@@ -1007,9 +1007,11 @@ class RecordRun(Base):
             self.assertEqual(self.decide(verd)[0], 1, verd)                   # fails loudly, publishes nothing
         self.assertEqual(self.decide(v("record", 80), nxt="5")[0], 1)         # the store moved meanwhile
         self.assertEqual(self.decide(verdict("record", 80, "e" * 64))[0], 1)  # verdict about another export
-        # the same export as the current record: nothing to do, whatever the verdict says
-        code, out, _ = self.decide(verdict("not-a-record", 90), export_sha=HEX)
-        self.assertEqual((code, out["action"]), (0, "none"))
+        # the same export as the current record, from a directory that differs from it: nothing
+        # can be published and the directory must be restored, so the run fails, whatever the verdict
+        for verd in (verdict("not-a-record", 90), verdict("record", 90)):
+            code, out, _ = self.decide(verd, export_sha=HEX)
+            self.assertEqual((code, out.get("action")), (1, None))
 
     def test_decide_on_the_axioms_board(self):
         def v(status, score):

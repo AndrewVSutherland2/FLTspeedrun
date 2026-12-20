@@ -983,9 +983,15 @@ def cmd_decide(a):
              % record_tag(board, cur["record"]))
         log("::notice::%s verified again: same export, score %d." % (record_tag(board, cur["record"]), cur["score"]))
         return set_outputs(action="none")
-    if cur and art["export_sha256"] == cur["export_sha256"]:
-        log("::notice::The export is identical to that of %s. Nothing to publish." % record_tag(board, cur["record"]))
-        return set_outputs(action="none")
+    # Here the directory differs from the tree of the current record (otherwise the mode would be
+    # "verify" or the run would have had nothing to do).  If it nevertheless gives the same export
+    # (a change of comments, say), nothing can be published, and the directory on the default
+    # branch is no longer the record: the judge refuses every submission to this board until it
+    # is restored.  That must not look like a success.
+    need(not (cur and art["export_sha256"] == cur["export_sha256"]),
+         "NOT PUBLISHED: %s on the default branch differs from %s but gives the same export. Restore the "
+         "directory to the tree of that record (SETUP.md, section 8.3); until then submissions to this "
+         "leaderboard are refused" % (BOARDS[board] + "/", record_tag(board, cur["record"]) if cur else "its record"))
     need(v["status"] == "record",
          "NOT PUBLISHED: %s on the default branch is not a record (verdict: %s)" % (BOARDS[board] + "/", v["status"]))
     need(cur is None or v["score"] < cur["score"],

@@ -200,7 +200,7 @@ class HostileRecords(Case):
 
     def test_no_unsafe_links(self):
         FIXED_LINK_PREFIXES = (
-            "https://github.com/", "https://doi.org/", "https://math.mit.edu/~drew/",
+            "https://github.com/", "https://doi.org/", "https://math.mit.edu/~drew",
             "https://www.anthropic.com/", "https://claude.dev/")
         self.assertTrue(self.audit.hrefs)
         for tag, href in self.audit.hrefs:

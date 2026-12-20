@@ -360,6 +360,8 @@ footer = '''
       <a href="{{mathlib_url}}">Mathlib&#160;{{mathlib_rev}}</a>.</p>
     <p>Repository: <a href="{{repo_url}}">{{repo_url}}</a>. This page is generated from the
       records in the repository whenever a new record is merged.</p>
+    <p>The contest is run by <a href="https://math.mit.edu/~drew">Andrew Sutherland</a>
+      (MIT).</p>
   </div>
 </footer>
 '''

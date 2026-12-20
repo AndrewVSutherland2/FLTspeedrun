@@ -210,9 +210,9 @@ and refuses every submission to a leaderboard while they differ, so repair it:
 
 For the same reason, never change a file under `proof/` or `proof-axioms/` on `main` except
 by merging a submission that the judge reported as a record. A change that leaves the export
-as it was (a comment, a blank line) publishes nothing, the run reports success, and the
-directory then differs from its record: submissions to that leaderboard are refused until
-the directory is restored.
+as it was (a comment, a blank line) can publish nothing, and the directory then differs from
+its record. The run fails with "NOT PUBLISHED: ... gives the same export", and submissions to
+that leaderboard are refused until the directory is restored.
 
 ### 8.4 Publishing by hand
 

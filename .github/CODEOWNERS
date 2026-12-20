@@ -2,7 +2,7 @@
 # pull request, so a pull request cannot change who owns what it touches.
 #
 # Everything belongs to the maintainers ...
-*                         @AndrewVSutherland2
+*                         @AndrewVSutherland2 @AndrewVSutherland
 
 # ... except what a submission may change.  A pattern with no owner removes ownership, so
 # a pull request confined to these paths needs no review by a code owner, while one that

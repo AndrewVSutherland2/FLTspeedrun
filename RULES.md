@@ -52,6 +52,10 @@ or delete Lean source files under `proof/`, under `proof-axioms/`, or both, and 
 request changes is a complete proof and is judged separately, against the record of its own
 leaderboard.
 
+Each directory that is changed must contain a valid proof that strictly improves the record of its
+leaderboard. If a pull request changes both directories, both must do so, or the pull request does
+not pass. The two entries share the one `submission.json`.
+
 **Source files.**
 
 - Every file is a Lean module with the extension `.lean`. Its path below `proof/` consists of
@@ -65,8 +69,9 @@ leaderboard.
 - At most 2,000 files, at most 1 MB (1,048,576 bytes) per file and at most 16 MB in total.
 - Only regular files: no symbolic links, and no two paths that differ only in the case of letters.
 
-Record 0 of each leaderboard is OpenAI's proof exactly as published. It predates these rules and is
-exempt from the limits on line length and on the size of a file.
+Record 0 of each leaderboard consists of OpenAI's Lean files exactly as published and a three-line
+entry file. It predates these rules, and it alone is exempt from the limits on line length and on
+the size of a file.
 
 **`submission.json`** has exactly these fields:
 
@@ -78,9 +83,15 @@ exempt from the limits on line length and on the size of a file.
 }
 ```
 
-`submitter` is at most 80 characters, each entry of `models` at most 60 (at most 8 entries; the
-list may be empty), and `summary` at most 300. They must be non-empty plain text without control
-characters, and are shown on the leaderboard exactly as submitted.
+`submission.json` is a regular UTF-8 file of at most 65,536 bytes in which each of the three keys
+appears exactly once. `submitter` has at most 80 characters (Unicode code points) and `summary` at
+most 300. `models` has at most 8 entries of at most 60 characters each; use `[]` if no AI model
+was used.
+
+Each string must be non-empty plain text: single ordinary spaces between words, no leading or
+trailing space, no control or formatting characters. The judge rejects any string that
+[`clean_text`](judge/textclean.py) would change, so the leaderboard shows the strings exactly as
+they were submitted.
 
 **License.** Submissions are released under the Apache License 2.0, like the rest of this
 repository. Keep the copyright and attribution notices already present in the files you modify.
@@ -169,14 +180,26 @@ memory), and each must finish within its limit:
 | Lean kernel (Lean `v4.36.0`), statement and axiom check by `lake comparator` | 90 minutes |
 | con-ron (as bundled with Lean `v4.36.0`) | 90 minutes |
 
-The export may be at most 4 GB (4,294,967,296 bytes), and each step may use at most 14,000 MB of
-memory. A step that exceeds a limit fails, and the submission is not accepted. con-ron also has a limit of its own on long computations; a proof that it refuses for that reason
-is not accepted either.
+Further limits:
+
+- **Export.** The export may be at most 4 GiB (4,294,967,296 bytes) uncompressed. The
+  [workflows](.github/scripts/fltci.py) also limit the artifact that carries it from the build to
+  the judge, compressed, to 1 GiB.
+- **Memory.** The build, the export and each kernel may use at most 14,000 MiB, measured as the
+  anonymous and shared memory resident in all their processes together. The scorer has an
+  address-space limit of 12,000 MiB.
+- **Structure of the export.** The limits listed under `limits.scorer` in
+  [`judge/config.json`](judge/config.json) bound the lines, names, universe levels,
+  expressions, declarations, numeric literals and universe parameters of an export. For example, a
+  line may have at most 16 MiB and a declaration at most 64 universe parameters.
+
+A step that exceeds a limit fails, and the submission is not accepted. con-ron also has a limit of
+its own on long computations; a proof that it refuses for that reason is not accepted either. The
+judge's run is final: a submission that passes only some of the time is not accepted.
 
 Other independent kernels (con-leche and nanoda, as bundled with Lean `v4.36.0`) may be run as
 well and their results reported with a record. They do not decide whether a submission is valid:
-neither of them can check every seed record within these limits. The judge's run is final; a submission that passes only some of the
-time is not accepted.
+neither of them can check every seed record within these limits.
 
 ## 7. Records
 
@@ -185,9 +208,14 @@ time is not accepted.
   appear on the leaderboards. Each record is shown with its score on both.
 - If two pull requests would both beat the record, the one merged first becomes the record, and
   the other must then beat the new record.
+- The judge's report on a pull request describes the proof before the merge. After the merge the
+  judge builds the merged commit again, and the score of that build is the one that is published,
+  provided the proof passes every check and still beats the record.
 - A record builds on the proof that is in its directory at the time, or replaces it entirely.
   Either way the whole proof must be present in the pull request.
-- A proof that improves both leaderboards is submitted in both directories.
+- To enter a proof on both leaderboards, submit it in both directories. To enter only one, change
+  only its directory and `submission.json`. The score on the other leaderboard is still shown, for
+  information.
 
 ## 8. Methods
 

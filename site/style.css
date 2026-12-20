@@ -274,3 +274,6 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
   section { break-inside: avoid; }
   a { color: inherit; }
 }
+
+/* the notes that follow the panel of current records */
+.record + p { margin-top: 1rem; }

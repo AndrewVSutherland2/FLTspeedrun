@@ -101,6 +101,12 @@ Do not add any job of `FLTspeedrun submission` (such as "Build proof") or of
 | Restrict updates, Restrict deletions, Block force pushes | on | A record tag, once created, cannot be moved or removed. |
 | Restrict creations | **off** | `record.yml` creates `main-NNNN` and `axioms-NNNN` with the workflow token, and that token cannot be put on a bypass list. |
 
+After saving, open both rulesets again and check them. `main` must list the status
+`FLTspeedrun judge` explicitly, with GitHub Actions as its source. `records` must show three
+separate inclusion patterns, one each for `main-*`, `axioms-*` and `base-*` (typed into one
+field, separated by commas, they become a single pattern that matches nothing). The
+`github-pages` environment must allow `main` and no other branch.
+
 Tags can still be created only by someone with write access or by a workflow job that was
 granted `contents: write`; the only such jobs are the publish jobs of `record.yml`.
 
@@ -187,9 +193,26 @@ instruction), start it:
 
     gh workflow run record.yml -f publish=true
 
+Check the outcome for each leaderboard whose directory changed: its release exists, and the
+proof directory at the record's tag is the one on `main`.
+
 If the run fails for a board, `main` holds in that board's directory a proof that is not
-a record, and the judge refuses further submissions to that board until this is repaired:
-revert the merge with a pull request (owner's bypass).
+a record. The judge compares each directory on `main` with the tree of its current record
+and refuses every submission to a leaderboard while they differ, so repair it:
+
+- If one board published and the other failed, keep the published one. Read the failed
+  job, remove the cause and run the workflow again for that board. If it cannot be
+  published, restore only that board's directory to the tree of its current record, with a
+  pull request (owner's bypass). Look at `submission.json` too: the two boards share it.
+- If both releases exist and only the deployment of the page failed, run
+  `gh workflow run pages.yml`. Leave the proofs and the releases as they are.
+- Never move or delete a record tag.
+
+For the same reason, never change a file under `proof/` or `proof-axioms/` on `main` except
+by merging a submission that the judge reported as a record. A change that leaves the export
+as it was (a comment, a blank line) publishes nothing, the run reports success, and the
+directory then differs from its record: submissions to that leaderboard are refused until
+the directory is restored.
 
 ### 8.4 Publishing by hand
 
@@ -236,3 +259,18 @@ Run these once, in order, before announcing the contest. Each names what must be
    merge box demands a code owner's review.
 5. Try to delete the tags `main-0000` and `axioms-0000` and to push to `main` directly.
    *Expected:* all refused.
+
+## 10. Opening submissions
+
+When the preview ends:
+
+1. Remove the notice from `site/content.toml` (`notice` under `[site]`), from the top of the
+   README and its "How to submit" section, and from the pull request template. Replace
+   "draft rules" and "once submissions open" wherever they appear.
+2. On the page, name the navigation item "Submit" again and restore the submission text of
+   the `submit` section; keep a visible link for feedback. Restore the entry for a new record
+   in `.github/ISSUE_TEMPLATE/config.yml`.
+3. Check that `proof/` and `proof-axioms/` on `main` are the trees of the current records
+   (`gh workflow run record.yml` verifies both again).
+4. Announce the opening. The seed scores quoted in the README stay as history; the
+   leaderboard is the place for current numbers.

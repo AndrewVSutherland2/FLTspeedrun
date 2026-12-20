@@ -1,11 +1,11 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Question about the rules, the score or how to submit
+  - name: Feedback on the contest
     url: https://github.com/AndrewVSutherland2/FLTspeedrun/discussions
-    about: Ask in Discussions. Open an issue only for a defect in the judge, the rules or the site.
+    about: Discuss the score, the draft rules or your experience of checking a proof. Open an issue only for a defect in the judge, the rules or the site.
   - name: A way to get an invalid proof accepted, or to attack the judge
     url: https://github.com/AndrewVSutherland2/FLTspeedrun/security/advisories/new
     about: Report it privately, so that it can be fixed before it is used.
-  - name: A new record
-    url: https://github.com/AndrewVSutherland2/FLTspeedrun/blob/main/README.md#how-to-submit
-    about: Records are submitted as pull requests, not as issues.
+  - name: Try the judge on your own machine
+    url: https://github.com/AndrewVSutherland2/FLTspeedrun/blob/main/judge/README.md#reproduce-the-seed-scores
+    about: Submissions are not yet open, but you can already reproduce the scores of record 17.

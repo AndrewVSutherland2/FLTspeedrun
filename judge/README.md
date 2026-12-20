@@ -48,31 +48,94 @@ The validity checks are identical for both boards. Both numbers are always compu
 reported; the board only says which one is compared with the current record. Records are
 numbered separately per board (release tags `main-NNNN` and `axioms-NNNN`).
 
-## Scoring a proof on your own machine
+## Reproduce the seed scores
 
-You need Linux (x86-64), [elan](https://github.com/leanprover/elan), git, Python 3.11 or
-later, `zstd` and, for the sandboxed build and the kernels,
-[bubblewrap](https://github.com/containers/bubblewrap). About 12 GB of disk and 8 GB of
-memory are enough. On Ubuntu 24.04 unprivileged user namespaces must be allowed for
-bubblewrap: `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`.
+You can rescore a published record without building anything. From the root of the repository, on
+Linux with Python 3.11 or later, `curl` and `zstd`, this fetches the base table and the export of
+record 17 and scores it. It takes about a minute, 4 GiB of memory and 1.2 GiB of temporary disk
+space. Both leaderboards have the same proof as record 17, so the one export gives both scores.
 
 ```sh
-# once
-judge/setup_base.sh ~/flt/base                 # packages and Mathlib's build cache, 8 GB
-judge/build_lean4export.sh                     # the pinned exporter, into ~/.cache/fltspeedrun
-judge/fetch_base_table.sh ~/flt/base.table     # the published base table, 94 MB
-
-# every time
-python3 judge/check_source.py --repo . --local                        # the source rules
-judge/build_export.sh --proof proof --base ~/flt/base --out ~/flt/out  # build and export
-python3 -I judge/fltscore.py score ~/flt/out/export.ndjson \
-    --base-table ~/flt/base.table --json ~/flt/out/score.json          # checks and both scores
-python3 -I judge/judge.py verify --export ~/flt/out/export.ndjson \
-    --base-table ~/flt/base.table --current-record 33920067 \
-    --out ~/flt/out/judge                                              # scores and, for a record, kernels
+(
+  set -eu
+  work=$(mktemp -d)
+  echo "Working in $work"
+  judge/fetch_base_table.sh "$work/base.table"
+  curl -fLsS -o "$work/export.ndjson.zst" \
+    https://github.com/AndrewVSutherland2/FLTspeedrun/releases/download/main-0017/export.ndjson.zst
+  zstd -dq "$work/export.ndjson.zst" -o "$work/export.ndjson"
+  python3 -I judge/fltscore.py score "$work/export.ndjson" \
+    --base-table "$work/base.table" --json "$work/score.json"
+)
 ```
 
-For board `axioms` use `--proof-dir proof-axioms`, `--proof proof-axioms` and `--board axioms`.
+The report should say `"accepted": true`, with `result.score` equal to **33,920,067** (main
+leaderboard) and `total.score` equal to **158,727,714** (from the axioms). Compare the SHA-256 of
+the export in the report with the one in the
+[release of the record](https://github.com/AndrewVSutherland2/FLTspeedrun/releases/tag/main-0017).
+The scorer checks the statement, the identity of the base declarations and the axioms, and
+computes the scores; it does not check the proof. For that, run the kernels as described next.
+
+## Scoring a proof on your own machine
+
+To build a proof from source and run the kernels you need Linux (x86-64),
+[elan](https://github.com/leanprover/elan), git, Python 3.11 or later, `curl`, `zstd` and
+[bubblewrap](https://github.com/containers/bubblewrap). Allow 20 GB of free disk space for a fresh
+installation and 8 GB of memory (16 GB if you want to check record 0).
+
+Check the sandbox first:
+
+```sh
+python3 -I judge/sandbox.py --self-test
+```
+
+If the test fails, your system probably does not let bubblewrap create user namespaces; Ubuntu
+24.04 restricts this through AppArmor. Either add an AppArmor profile that allows it for `bwrap`,
+or run the judge in a virtual machine kept for the purpose. The workflows of this repository
+switch the restriction off for the whole machine
+(`sysctl kernel.apparmor_restrict_unprivileged_userns=0`), which is reasonable on a runner that is
+thrown away afterwards and not on a machine you care about.
+
+Prepare the base and the exporter once, from the root of the repository:
+
+```sh
+judge/setup_base.sh "$HOME/flt/base"               # packages and Mathlib's build cache, 8 GB
+judge/build_lean4export.sh                         # the pinned exporter, into ~/.cache/fltspeedrun
+judge/fetch_base_table.sh "$HOME/flt/base.table"   # the published base table, 94 MB
+```
+
+Then, for the leaderboard `main` or `axioms`:
+
+```sh
+(
+  set -eu
+  board=main
+  case "$board" in
+    main) proof=proof ;;
+    axioms) proof=proof-axioms ;;
+    *) exit 1 ;;
+  esac
+  out=$(mktemp -d "$HOME/flt/$board.XXXXXX")
+  echo "Results in $out"
+  python3 -I judge/check_source.py --repo . --local --proof-dir "$proof"       # the source rules
+  judge/build_export.sh --proof "$proof" --base "$HOME/flt/base" --out "$out"  # build and export
+  python3 -I judge/judge.py verify --board "$board" \
+    --export "$out/export.ndjson" --base-table "$HOME/flt/base.table" \
+    --current-record none --out "$out/judge"                                   # scores and kernels
+)
+```
+
+With `--current-record none` there is no record to compare with, so the judge runs both kernels,
+and the verdict `record` only means that the proof passed every check. To see whether it beats
+the published record, give the current record of your leaderboard instead of `none`: the judge
+then stops before the kernels unless the score is strictly smaller. The current records are the
+last entries of the two lists in
+[records.json](https://andrewvsutherland2.github.io/FLTspeedrun/records.json):
+
+| Leaderboard | Directory | Number to pass | At record 17 |
+|---|---|---|---:|
+| `main` | `proof/` | `score` of the last entry of `boards.main` | `33920067` |
+| `axioms` | `proof-axioms/` | `total.score` of the last entry of `boards.axioms` | `158727714` |
 
 If you have already built the proof with `lake build` and only want the numbers,
 `judge/export_local.sh proof out.ndjson` exports without a sandbox (it runs the exporter

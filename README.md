@@ -1,30 +1,35 @@
 # FLTspeedrun
 
-**Find the shortest Lean proof of Fermat's Last Theorem.**
+**How short can a Lean proof of Fermat's Last Theorem be?**
 
-> **Status (20 December 2026).** The leaderboards and the seed records are public. Submissions are
-> **not yet open**: the automated judge is still being tested on GitHub and will be switched on
-> shortly. Until then the rules below may still change in detail.
+> **Public preview: submissions are not yet open.** Please wait for the opening announcement
+> before submitting a proof; the rules may still change. You may work on a proof in the meantime.
+> Opening a pull request early gives no priority: the record to beat is the one in force when a
+> pull request is merged. Meanwhile we welcome
+> [feedback from the Lean community](https://github.com/AndrewVSutherland2/FLTspeedrun/discussions).
 
-In December 2026 OpenAI released a Lean proof of Fermat's Last Theorem that is about 77 times
-shorter than the first complete Lean proof, published by Anthropic three months earlier. This
-repository hosts a public contest to find out how much shorter it can get. It contains the current
-record proof, the judge that checks and scores submissions, and the data behind the
-[leaderboard](https://andrewvsutherland2.github.io/FLTspeedrun/).
+The first complete Lean proof of Fermat's Last Theorem, published by Anthropic in September 2026,
+has [13,499,329 lines](https://math.mit.edu/~drew/flt/). (Anthropic later
+[reported](https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/) a second
+proof one-seventh that length, but has not released it.) The proof that OpenAI released in
+December 2026 has [176,218 lines](https://math.mit.edu/~drew/beal/), about 1/77 as many. Those
+are counts of source lines. This contest measures the proof terms that the Lean kernel checks,
+and asks how much smaller they can be made. This repository contains the current record proofs,
+the judge that checks and scores submissions, and the data behind the
+[leaderboards](https://andrewvsutherland2.github.io/FLTspeedrun/).
 
 - **The challenge.** Prove `theorem fermatLastTheorem : FermatLastTheorem` in Lean 4 on top of a
   frozen copy of Mathlib.
-- **The score.** *Canonical bytes*: the size of the proof the Lean kernel checks, not of the source
-  text. Smaller is better. The main leaderboard counts everything your proof adds to Mathlib; a
-  second leaderboard counts the whole proof, Mathlib included, down to the axioms.
-- **Where things stand.** On the main leaderboard OpenAI's proof scores 70,058,945 bytes and the
-  record at launch is 33,920,067. From the axioms the same two proofs measure 204,674,856 and
-  158,727,714.
-- **To enter.** Open a pull request that makes the proof in [`proof/`](proof) smaller. A new
-  record needs a strictly smaller score than the current one.
+- **The score.** *Canonical bytes*; smaller is better. The main leaderboard counts what a proof
+  adds to the frozen base. A second leaderboard counts the whole proof, following its
+  dependencies through Mathlib and Lean's core library down to the axioms.
+- **The seed records.** Record 0, OpenAI's proof, scores 70,058,945 bytes above the base and
+  204,674,856 from the axioms. Record 17 scores 33,920,067 and 158,727,714.
+- **Try it now.** [Reproduce the scores](judge/README.md#reproduce-the-seed-scores) on your own
+  machine, and tell us what you would change in the [draft rules](RULES.md).
 
-People, AI systems and any combination of the two are welcome. Any method that yields a proof the
-judge accepts is allowed.
+People working by hand, with AI systems, or with both are welcome. Any method that yields a proof
+the judge accepts is allowed.
 
 ## The challenge
 
@@ -85,7 +90,9 @@ been released.)
 
 **OpenAI.** On 14 December 2026 OpenAI added to its
 [`openai/math`](https://github.com/openai/math/tree/d8a83e95f2784780115951f4e26343f0de305676)
-repository a Lean proof of Beal's conjecture produced by "an unnamed internal OpenAI model", which
+repository a
+[Lean proof of Beal's conjecture](https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/lean/docs/385.md)
+produced by "an unnamed internal OpenAI model", which
 OpenAI describes as "giving a new proof of Fermat's Last Theorem". Fermat's Last Theorem is deduced
 from Beal's conjecture in a 40-line module. The theorem and everything it depends on outside
 Mathlib come to 925 modules and 176,218 lines. OpenAI's notes say that the proofs "use height
@@ -94,11 +101,14 @@ from the proof in the first paper"; for exponents 3 and 4 the Lean proof uses th
 Mathlib. An independent verification is recorded at <https://math.mit.edu/~drew/beal/>.
 
 **This contest.** A proof that fits in 176,218 lines invites the question of how short a Lean proof
-of Fermat's Last Theorem can be. The first record on the leaderboard is OpenAI's proof, unchanged.
-The records that follow it were produced between 17 and 20 December 2026 by GPT 6.3 Astra working
-with Andrew Sutherland: first by removing the parts of the argument needed only for Beal's
-conjecture, then by simplifying individual arguments, and finally by simplifying the proof terms
-themselves. They cut the score roughly in half. The contest is open to anyone who can do better.
+of Fermat's Last Theorem can be. Both leaderboards begin with the same 18 seed records. Record 0 is
+OpenAI's proof: its 925 Lean files unchanged, plus a three-line
+[entry file](https://github.com/AndrewVSutherland2/FLTspeedrun/blob/main-0000/proof/FLT.lean),
+926 modules and 176,221 lines in all. Records 1 to 17 were produced between 17 and 20 December
+2026 by GPT 6.3 Astra working with Andrew Sutherland: first by removing the parts of the argument
+needed only for Beal's conjecture, then by simplifying individual arguments, and finally by
+simplifying the proof terms themselves. Over those records the main score fell by 51.58% and the
+score from the axioms by 22.45%.
 
 ## The score
 
@@ -106,8 +116,9 @@ themselves. They cut the score roughly in half. The contest is open to anyone wh
 
 Lean source is turned by the elaborator into *declarations* (definitions and theorems), each of
 which is a term of Lean's type theory. These terms are what the kernel checks, and they are what
-the score measures. The source text is never measured: comments, layout, names, the choice of
-tactics and the division into files do not affect the score.
+the score measures. The source text is never measured: comments, layout, names and the division
+into files do not affect the score. Tactics are not charged either, but two tactics that prove the
+same goal can produce different terms, and so different scores.
 
 Take the theorem `fermatLastTheorem` and every declaration it depends on, directly or indirectly,
 that is not part of the frozen base. Write out the types and bodies of these declarations as one
@@ -156,11 +167,15 @@ its own leaderboard.
 
 ### What this means in practice
 
-- **Everything in the base is free, but each use is a node.** Referring to a Mathlib theorem costs
-  9 bytes plus the cost of its arguments; its proof costs nothing.
-- **Everything you add is charged once.** A lemma used in a hundred places is paid for once, and a
-  subterm that occurs a hundred times is stored once. Repetition that differs in any detail the
-  kernel sees is charged again.
+- **The base is free; references to it are not.** On the main leaderboard a reference to a
+  constant of the base costs 9 bytes, plus 4 for each universe argument, once for each distinct
+  instantiation. Its type and its proof cost nothing. The applications and arguments around it
+  have their own costs.
+- **Everything you add is charged once.** Let `n` be a bound variable, and suppose nothing below
+  has been counted yet. Then `Nat.succ n` costs 23 bytes: 9 for the constant, 5 for the variable
+  and 9 for the application. A second identical occurrence adds nothing, and
+  `Nat.succ (Nat.succ n)` adds only the 9 bytes of the outer application. Repetition that differs
+  in any detail the kernel sees is charged again.
 - **Data is charged by its length.** A numeral or string costs its length in bytes, so a large
   lookup table is not free.
 - **Computation is free in bytes but limited in time.** The kernel may do a great deal of work
@@ -185,21 +200,27 @@ the whole proof, starting from the axioms?
 
 ## How to submit
 
-1. Fork this repository and change the proof in [`proof/`](proof) for the main leaderboard, or
-   the one in [`proof-axioms/`](proof-axioms) for the leaderboard from the axioms. The entry point
-   is `FLT.lean` in that directory, which must make `fermatLastTheorem` available.
-2. Edit [`submission.json`](submission.json): your name as you want it shown, the AI model or
-   models you used (if any), and one sentence describing what you changed.
-3. Check your work locally (see [Working on the proof](#working-on-the-proof)).
-4. Open a pull request. It may change only Lean files under `proof/` and `proof-axioms/`, and
-   `submission.json`.
+> **Submissions are not yet open.** Until they are, please use
+> [Discussions](https://github.com/AndrewVSutherland2/FLTspeedrun/discussions) for feedback. The
+> steps below describe how to enter once submissions open.
 
-The judge then builds your proof, scores it and checks it, and reports the result on the pull
-request. If the score is strictly smaller than the current record of its leaderboard and every check
-passes, a maintainer merges the pull request and the leaderboard is updated. Only records are
-listed.
+1. Fork this repository. Change [`proof/`](proof) for the main leaderboard or
+   [`proof-axioms/`](proof-axioms) for the leaderboard from the axioms. Each of them is a
+   complete proof whose entry point `FLT.lean` must make `fermatLastTheorem` available.
+2. Update [`submission.json`](submission.json) with your name as you want it shown, the AI
+   models you used (`[]` if none) and one sentence saying what you changed.
+3. [Check and score your proof locally](judge/README.md#scoring-a-proof-on-your-own-machine), and
+   compare the score with the current record of the leaderboard you are entering.
+4. Open a pull request against `main`. It may change only Lean files under `proof/` and
+   `proof-axioms/`, and `submission.json`.
 
-The full rules are in [RULES.md](RULES.md).
+**Every directory you change must beat the record of its own leaderboard.** For example, if your
+proof saves 500 bytes above Mathlib but is 200 bytes larger from the axioms, change only `proof/`.
+A tie on either changed leaderboard also stops a pull request that changes both.
+
+The judge builds your proof, scores it and checks it, and reports the result on the pull request.
+A maintainer reviews that report before merging. The record to beat is the one in force when the
+pull request is merged. Only records are listed. The full rules are in [RULES.md](RULES.md).
 
 ## How submissions are checked
 
@@ -220,10 +241,18 @@ independent implementations of the Lean kernel.
 5. **Kernels.** The export is checked by the Lean kernel, through
    [`lake comparator`](https://github.com/leanprover/comparator), and by the independent kernel
    con-ron. Results of further kernels are reported where they could be run.
-6. **Record.** After the merge the export, the scores and the logs are published with the record,
-   so that anyone can check them again.
+6. **Record.** After the merge the judge builds and checks the proof once more. The record's
+   [release](https://github.com/AndrewVSutherland2/FLTspeedrun/releases) then carries its
+   leaderboard entry (`record.json`), the judge's verdict (`verdict.json`) and the proof export
+   (`export.ndjson.zst`), so that anyone can check it again. The logs of the workflow runs are
+   kept for a limited time: 14 days for builds and 90 days for verdicts.
 
 ## Working on the proof
+
+Building a Lean project runs its code. Use the commands below only on sources you trust. To look
+at someone else's submission, use the
+[sandboxed build](judge/README.md#scoring-a-proof-on-your-own-machine) from a checkout of the
+judge that you trust.
 
 ```bash
 cd proof

@@ -1,6 +1,6 @@
 # FLTspeedrun
 
-**How short can a Lean proof of Fermat's Last Theorem be?**
+**How compact can a Lean proof of Fermat's Last Theorem be?**
 
 > **Public preview: submissions are not yet open.** Please wait for the opening announcement
 > before submitting a proof; the rules may still change. You may work on a proof in the meantime.

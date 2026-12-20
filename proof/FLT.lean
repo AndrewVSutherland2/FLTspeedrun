@@ -48,3 +48,5 @@ set_option Elab.async false in
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16384 in
 compact_proof fermatLastTheorem from OAI.NumberTheory.Beal.sourceFLT
+
+-- CI test: a comment-only change. This is not a submission.

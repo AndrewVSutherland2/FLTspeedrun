@@ -235,7 +235,7 @@ Instructions for scoring a proof locally are in [`judge/README.md`](judge/README
 
 ## Credits
 
-The contest is run by Andrew Sutherland (MIT). The judge and the website were built with Claude
+The contest is run by [Andrew Sutherland](https://math.mit.edu/~drew) (MIT). The judge and the website were built with Claude
 Code. The proof in `proof/` derives from OpenAI's
 [`openai/math`](https://github.com/openai/math) repository; the leaderboard names the submitter
 and the models behind each record.

@@ -1,7 +1,5 @@
 {
-  "submitter": "Andrew Sutherland",
-  "models": [
-    "GPT 6.3 Astra"
-  ],
-  "summary": "Revises 67 modules and extends the proof-term pass to share closed proofs and combine consecutive equality steps."
+  "submitter": "AVScodex fork test",
+  "models": [],
+  "summary": "Comment-only change to exercise the judge from a fork; not a submission."
 }

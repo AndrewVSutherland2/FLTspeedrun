@@ -12,7 +12,8 @@ check_source.py -- validates the source of a submission, purely as data (RULES.m
   check_source.py --repo DIR --diff BASE HEAD
       DIR is a git repository.  Checks that the commits BASE and HEAD differ only in
       permitted paths (Lean modules under proof/ or proof-axioms/, submission.json) and
-      that the permitted paths of HEAD are regular files.  Reports which of the two
+      that the permitted paths of HEAD are regular files.  If a proof directory changed,
+      submission.json must have changed too (it names who the record is credited to).  Reports which of the two
       proof directories changed ("boards").  Reads git objects only.
   check_source.py --repo DIR [--proof-dir NAME] --extract REV DEST
       Writes NAME/ and submission.json of commit REV into the new directory DEST from
@@ -525,6 +526,11 @@ def check_diff(ck, repo, base, head):
         if kind != "blob" or mode not in ("100644", "100755"):
             ck.error("%s: not a regular file (mode %s)" % (show(path), mode))
     boards = sorted(b for b, d in dirs.items() if any(p.startswith(d + "/") for p in changed))
+    # The record is credited to whoever submission.json names.  A submission that leaves the
+    # file as it is would be credited to the submitter of the previous record.
+    if boards and "submission.json" not in changed:
+        ck.error("submission.json: not changed; a submission must update it with its own submitter, "
+                 "models and summary")
     return sorted(changed), boards
 
 

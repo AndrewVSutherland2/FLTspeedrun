@@ -457,11 +457,20 @@ class GitObjects(Base):
     def test_a_submission_passes(self):
         for files in ({"proof/FLT/A.lean": "theorem a : True := .intro\n", "proof/FLT/B.lean": "\n",
                        "submission.json": '{"a": 1}\n'},
-                      {"proof-axioms/FLT/A.lean": "-- x\n"},
-                      {"proof/FLT/A.lean": "-- y\n", "proof-axioms/FLT/A.lean": "-- y\n"},
+                      {"proof-axioms/FLT/A.lean": "-- x\n", "submission.json": '{"a": 2}\n'},
+                      {"proof/FLT/A.lean": "-- y\n", "proof-axioms/FLT/A.lean": "-- y\n",
+                       "submission.json": '{"a": 3}\n'},
                       {"submission.json": '{"b": 2}\n'}):
             ok, text = self.paths(*self.pull_request(files))
             self.assertTrue(ok, text)
+
+    def test_a_submission_must_update_submission_json(self):
+        # otherwise the record would be credited to the submitter of the previous one
+        for files in ({"proof/FLT/A.lean": "-- z\n"},
+                      {"proof/FLT/A.lean": "-- z\n", "proof-axioms/FLT/A.lean": "-- z\n"}):
+            ok, text = self.paths(*self.pull_request(files))
+            self.assertFalse(ok)
+            self.assertIn("submission.json: not changed", text)
 
     def test_other_paths_are_refused(self):
         for files in ({".github/workflows/judge.yml": "evil\n"}, {".github/workflows/new.yml": "x\n"},
@@ -545,7 +554,7 @@ class GitObjects(Base):
         return code, out, json.loads(out["gate"]) if out.get("gate") else {}, gh
 
     def test_gate(self):
-        good = self.pull_request({"proof/FLT/A.lean": "theorem a : True := .intro\n"})
+        good = self.pull_request({"proof/FLT/A.lean": "theorem a : True := .intro\n", "submission.json": '{"s": 1}\n'})
         code, out, gate, gh = self.gate(*good)
         self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "true", "1", "go"))
         self.assertEqual(json.loads(out["matrix"]), [{"board": "main", "dir": "proof", "current_score": "90",
@@ -566,15 +575,17 @@ class GitObjects(Base):
         self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (1, "false", "1", "error"))
 
     def test_gate_judges_each_changed_board(self):
-        both = self.pull_request({"proof/FLT/A.lean": "-- 2\n", "proof-axioms/FLT/A.lean": "-- 2\n"})
+        both = self.pull_request({"proof/FLT/A.lean": "-- 2\n", "proof-axioms/FLT/A.lean": "-- 2\n",
+                                  "submission.json": '{"s": 2}\n'})
         code, out, gate, _ = self.gate(*both)
         self.assertEqual([(m["board"], m["artifact"], m["current_score"]) for m in json.loads(out["matrix"])],
                          [("main", "submission-export-main", "90"), ("axioms", "submission-export-main", "500")])
-        differ = self.pull_request({"proof/FLT/A.lean": "-- 3\n", "proof-axioms/FLT/A.lean": "-- 4\n"})
+        differ = self.pull_request({"proof/FLT/A.lean": "-- 3\n", "proof-axioms/FLT/A.lean": "-- 4\n",
+                                    "submission.json": '{"s": 3}\n'})
         code, out, gate, _ = self.gate(*differ)
         self.assertEqual([m["artifact"] for m in json.loads(out["matrix"])],
                          ["submission-export-main", "submission-export-axioms"])
-        only = self.pull_request({"proof-axioms/FLT/A.lean": "-- 5\n"})
+        only = self.pull_request({"proof-axioms/FLT/A.lean": "-- 5\n", "submission.json": '{"s": 5}\n'})
         code, out, gate, _ = self.gate(*only, stale=["main"])
         self.assertEqual((gate["kind"], [m["board"] for m in json.loads(out["matrix"])]), ("go", ["axioms"]))
         nothing = self.pull_request({"submission.json": "{ }\n"})

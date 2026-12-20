@@ -1117,10 +1117,10 @@ def outcome(gate, verdicts):
     verdicts: {board: (summary, verdict.md)} for the boards whose judge reached a verdict."""
     kind = gate["kind"]
     if kind == "paths":
-        return ("failure", "Changes files other than Lean files under proof/, proof-axioms/ and submission.json",
+        return ("failure", "Does not follow the rules for the files of a submission (RULES.md, section 3)",
                 heading("not accepted",
-                        "A submission may change only Lean files under ~proof/~ and ~proof-axioms/~, and "
-                        "~submission.json~ (RULES.md, section 3). The check reported:\n\n".replace("~", TICK)
+                        "A submission may change only Lean files under ~proof/~ and ~proof-axioms/~, and it "
+                        "must update ~submission.json~ (RULES.md, section 3). The check reported:\n\n".replace("~", TICK)
                         + plain_block(gate.get("details", ""))))
     if kind == "no-proof":
         return ("failure", "Changes neither proof/ nor proof-axioms/",

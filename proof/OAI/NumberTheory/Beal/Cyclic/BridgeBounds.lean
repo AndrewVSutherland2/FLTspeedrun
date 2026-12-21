@@ -211,19 +211,17 @@ private lemma input_le (b : Input K) (hb : b.Bound) :
   exact le_sub_iff_add_le.mpr hb
 
 private lemma padded_le [IsGalois ℚ K] (hsi : SpectralInequality)
-    (band : Band) (narrow : band.hi ≤ 2 * band.lo) (F : FinPlace K → Flag)
+    (F : FinPlace K → Flag)
     (u : ι → Fin 2 → 𝓞 K) (i : ι)
-    (hstable : Stable band F) (hf : ∀ᶠ v in cofinite, (F v).Null) (hor : orbit u i)
+    (hstable : Stable F) (hf : ∀ᶠ v in cofinite, (F v).Null) (hor : orbit u i)
     (hu : lift (u i) ≠ 0) (hfits : ∀ v, (F v).Fits v (lift (u i))) :
-    wsum (fun v ↦ charge band (F v) (𝔼 σ, (F v).fee (gram σ u))) ≤
-      band.width * (ht (lift (u i)) + (𝔼 σ, rebate (lift (u i)) σ (gram σ u))
-        + 2 * band.len + 4 * theta band) := by
+    wsum (fun v ↦ charge freq (F v) (𝔼 σ, (F v).fee (gram σ u))) ≤
+      freq.width * (ht (lift (u i)) + (𝔼 σ, rebate (lift (u i)) σ (gram σ u))
+        + 2 * freq.len + 4 * theta freq) := by
   choose j hj using hor
   let e := Fintype.equivFin ι
   let L := Matrix.of (Sum.elim (u ∘ ⇑e.symm) (fun _ : Fin 2 ↦ 0))
   let b : Input K := {
-    band
-    narrow
     x := u i
     x_ne_zero := fun h ↦ hu (by rw [h]; rfl)
     flag := F
@@ -247,23 +245,23 @@ private lemma padded_le [IsGalois ℚ K] (hsi : SpectralInequality)
 
 /-- Stable frame bound. -/
 theorem stable_le [IsGalois ℚ K] (hsi : SpectralInequality)
-    (band : Band) (narrow : band.hi ≤ 2 * band.lo) (F : FinPlace K → Flag)
+    (F : FinPlace K → Flag)
     {y : Fin 2 → K} {L : ℝ} (hy : Framed y L)
-    (hstable : Stable band F) (hf : ∀ᶠ v in cofinite, (F v).Null) (hfits : ∀ v, (F v).Fits v y) :
-    wsum (fun v ↦ (F v).psi band - (F v).w * penalty (F v)) ≤
-      band.width * (ht y + log L + 2 * band.len + 4 * theta band) := by
+    (hstable : Stable F) (hf : ∀ᶠ v in cofinite, (F v).Null) (hfits : ∀ v, (F v).Fits v y) :
+    wsum (fun v ↦ (F v).psi freq - (F v).w * penalty (F v)) ≤
+      freq.width * (ht y + log L + 2 * freq.len + 4 * theta freq) := by
 
   obtain ⟨hne,rfl,w,z,hw,rfl,hz⟩ := hy
   refine frame hw z hz fun u ho a ha hu hg ↦ ?_
   have hn : lift (u base) ≠ 0 := by rw [hu]; exact smul_ne_zero ha hne
-  have h := padded_le hsi band narrow F u base hstable hf ho hn (by
+  have h := padded_le hsi F u base hstable hf ho hn (by
     rw [hu]; exact fun v ↦ (hfits v).smul ha)
   have fee (v : FinPlace K) (σ : K →+* ℂ) : (F v).fee (gram σ u) = penalty (F v) := by
     have hp := size_pos σ hn
     rw [(hg σ).2, scalar_fee _ (by positivity)]
   simp only [fee, Finset.expect_const Finset.univ_nonempty, hu, ht_smul ha hne] at h
   apply h.trans
-  have hb := band.width_pos
+  have hb := freq.width_pos
   have hreb : (𝔼 σ, rebate (a • row w z) σ (gram σ u)) ≤ log 4.001 := by
     refine Finset.expect_le Finset.univ_nonempty fun σ _ => ?_
     let H := size σ (lift (u base))
@@ -295,13 +293,13 @@ private lemma log_lower : 3.65 ≤ 2 * log (2 * π) := by
   linear_combination (norm := grind only) cmp + bound + 5 * hl
 
 private lemma budget_lower : 2 * freq.len + 4 * theta freq ≤ budget := by
-  simp [freq, Band.len, theta, budget]
+  simp [freq, Spectral.band, Band.len, theta, budget]
   rw [log_mul (by positivity) (by positivity), log_exp,
     show (2 : ℝ) - 1 = 1 by norm_num, div_one, log_one]
   linarith_grobner only [log_lower, one_half_lt_eulerMascheroniConstant]
 
 private lemma width_eq : freq.width = 1 := by
-  simp [freq, Band.width]; norm_num
+  simp [freq, Spectral.band, Band.width]; norm_num
 
 private def depth (A : Flag) (y : Fin 2 → K) (v : FinPlace K) : ℝ :=
   -log (v.abv (A.cross y)) - delta v y
@@ -409,7 +407,7 @@ private lemma line_le (h : Admissible y F g) (hy : y ≠ 0) {H : ℝ} (hH : 8 �
 
 private lemma stable_of_large (h : Admissible y F g) (hy : y ≠ 0)
     {H W : ℝ} (hH : 8 ≤ H) (hh : ht y ≤ H) (hw : Weighted.Total (fun v ↦ (F v).w) W)
-    (hl : sqrt 2 * H + 2 < W) : Stable freq F := by
+    (hl : sqrt 2 * H + 2 < W) : Stable F := by
   refine ⟨W / 2 - sqrt 2 * (H / 2), ?_, fun z hz ↦ ?_⟩
   · rw [width_eq]; linarith_grobner
   obtain ⟨l, hle, ht⟩ := h.line_le hy hH hh z hz
@@ -445,8 +443,7 @@ theorem bound [IsGalois ℚ K]
   rcases le_or_gt W (sqrt 2 * H + 2) with hW | hW
   · apply le_trans _ (le_add_of_nonneg_right (le_max_left ..))
     exact (hg.le (hw.mul _) (fun v ↦ (h.credible v).bound_g)).trans (small_bound hH hW)
-  have hn : freq.hi ≤ 2 * freq.lo := by simp [freq]
-  have hu := stable_le hsi freq hn F hy
+  have hu := stable_le hsi F hy
     (h.stable_of_large hy.ne_zero hH hh hw hW) h.finite h.fits
   rw [width_eq, one_mul] at hu
   refine (hg.le (total_wsum' ?_) (fun v ↦ (h.credible v).gain)).trans (hu.trans ?_)

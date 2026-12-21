@@ -55,11 +55,7 @@ section
 
 open Real Spectral Shape
 
-def freq : Band where
-  lo := 2⁻¹
-  hi := 1
-  pos := by norm_num
-  lt := by norm_num
+abbrev freq : Band := Spectral.band
 
 /-- A guaranteed contribution at a flag. The other inequalities on
 `F.w` and `g` are to handle instability. -/

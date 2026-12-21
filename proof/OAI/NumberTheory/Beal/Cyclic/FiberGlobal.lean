@@ -38,7 +38,7 @@ end
 variable {p : Nat.Primes} {X Y r : PadicAlgCl p.val} {x y t : ℝ}
 
 private lemma inactive (hx : Pays X x) (hy : Pays Y y) (cop : min x y = 0)
-    (hr : r ^ 2 = X / Y) : Local p r (-wild p.val) := by
+    (ht : VExact p.val (X-Y) 0) (hr : r ^ 2 = X / Y) : Local p r (-wild p.val) := by
   have vx := hx.nonneg
   have vy := hy.nonneg
   have hp : JExact (r ^ 2) (x-y) (x-y - (x+y)/4) := by
@@ -47,17 +47,10 @@ private lemma inactive (hx : Pays X x) (hy : Pays Y y) (cop : min x y = 0)
     rw [hr]
     exact JExact.div_loss (hx.rebate.mono (sub_le_sub_left h₁ _))
       (hy.rebate.mono (sub_le_sub_left h₂ _))
-  have h := hp.of_sq (b := wild p.val) VExact.two
-  rw [sub_sub _ ((x+y)/4) _] at h
-  refine .inactive h rfl ?_
-  have ab : |x-y| = x+y := by
-    rcases le_total x y with h | h
-    · rw [min_eq_left h] at cop
-      rw [cop, zero_sub, abs_neg, abs_of_nonneg vy, zero_add]
-    · rw [min_eq_right h] at cop
-      rw [cop, sub_zero, abs_of_nonneg vx, add_zero]
-  rw [abs_div, ab, abs_of_pos (by norm_num : (0:ℝ) < 2)]
-  rw [div_div, show (2:ℝ)*2 = 4 by norm_num, ← sub_sub, sub_self, zero_sub]
+  refine .inactive cop hp ?_ rfl
+  have h := ht.div hy.one.val
+  rw [sub_div, div_self hy.one.val.ne, ← hr] at h
+  exact h
 
 /-- Use four fifths of the depth and reserve four units at the wild prime.
 The same choice works for every Fermat exponent from five onwards. -/
@@ -100,8 +93,9 @@ lemma Input.gain {g : ℝ} (inp : Input X Y g)
       2 * (g - wild p.val) ≤ a + b := by
   obtain @⟨t,x,y,hx,hy,cop,ht,hm,rfl⟩ := inp
   rcases hm with h0 | hm
-  · refine ⟨_, _, inactive hx hy cop hr, inactive hx hy cop ((neg_sq r).trans hr), ?_⟩
-    rw [h0, mul_zero, zero_sub, two_mul]
+  · subst t
+    refine ⟨_, _, inactive hx hy cop ht.val hr, inactive hx hy cop ht.val ((neg_sq r).trans hr), ?_⟩
+    rw [mul_zero, zero_sub, two_mul]
   -- X and Y are units here.
   have vy : y = 0 := by
     by_cases eq : x = y

@@ -32,8 +32,9 @@ def unitGain (short : Bool) : ℝ := 2 * (ratio short - 1)
 
 /-- Local estimates available in cyclic height inequality. -/
 inductive Local (p : Nat.Primes) (x : PadicAlgCl p.val) (gain : ℝ) : Prop where
-  | inactive {m D : ℝ} (h : JExact x m (m - D)) (hg : gain = -wild p.val)
-      (hd : gain ≤ |m|/2 - D)
+  | inactive {u v : ℝ} (cop : min u v = 0)
+      (h : JExact (x^2) (u-v) (u-v - (u+v)/4))
+      (diff : VExact p.val (x^2-1) (0-v)) (hg : gain = -wild p.val)
   | active (short : Bool) {m : ℝ} (c : ℝ)
       (h : JExact (x - ε short) m (m - 1)) (hm : wild p.val < m - wild p.val)
       (hc : c ≤ depth p.val short m) (hd : c * (4/5) ≤ depth p.val short m - 1)

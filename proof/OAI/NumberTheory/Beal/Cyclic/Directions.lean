@@ -195,24 +195,21 @@ theorem corr_eq {t b : ℝ} {F : Flag} (hz : VExact p z t) (hp : VExact p (F.piv
       (hz.bound.of_norm_le (by simpa using hz'))
     rw [max_eq_right hz', min_eq_right ht, sub_mul, ← h, ← h', neg_sub_neg]
 
-theorem Witness.zero (hg : g = -wild p) (hcorr : corr w z = a * log p)
-    (ha : a ≤ wild p)
+theorem Witness.zero (hcorr : corr w z = 0)
     (F : Flag) (hp : F.pivot (row w z) ≠ 0)
-    (hd : g - 2*a ≤ 0) (hs : JBound (F.slope (row w z)) 0 (g - 2*a)) : Witness w z g := by
+    (hs : JBound (F.slope (row w z)) 0 (-wild p)) : Witness w z (-wild p) := by
   have hl := log_prime_pos p
   let F' : Flag := { bare F.mat F.det with
-    d := (g - 2*a) * log p
-    d_le := mul_nonpos_of_nonpos_of_nonneg hd hl.le }
-  refine ⟨by rw [hcorr]; gcongr, F', ⟨hp, ?_⟩, ?_, fun h ↦ (lt_irrefl 0 h).elim, ?_⟩
-  · change JBound (F.slope _) (0 / _) ((g - 2*a) * _ / _)
+    d := -wild p * log p
+    d_le := mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (wild_nonneg p)) hl.le }
+  refine ⟨hcorr.le.trans (mul_nonneg (wild_nonneg p) hl.le), F', ⟨hp, ?_⟩, ?_,
+    fun h ↦ (lt_irrefl 0 h).elim, ?_⟩
+  · change JBound (F.slope _) (0 / _) (-wild p * _ / _)
     rwa [zero_div, mul_div_cancel_right₀ _ hl.ne']
-  · exact Credible.zero _ rfl F'.d_le (by rw [hcorr]; dsimp [F']; exact le_of_eq (by grind only))
+  · exact Credible.zero _ rfl F'.d_le (by rw [hcorr, mul_zero, sub_zero])
   · intro hn _ _
-    have h : wild p = 0 := by simp [wild, hn]
-    have hg' : g = 0 := by rw [hg, h, neg_zero]
-    have he : g - 2*a = 0 := le_antisymm hd (sub_nonneg.mpr
-      ((mul_nonpos_of_nonneg_of_nonpos zero_le_two (ha.trans_eq h)).trans_eq hg'.symm))
-    exact ⟨hg', ⟨rfl, rfl, mul_eq_zero_of_left he _⟩⟩
+    have he : -wild p = 0 := by simp [wild, hn]
+    exact ⟨he, rfl, rfl, mul_eq_zero_of_left he _⟩
 
 theorem Witness.mark (hcorr : corr w z = a * log p) (ha : a ≤ wild p)
     (F : Flag) (hp : F.pivot (row w z) ≠ 0) (hn : F.cross (row w z) ≠ 0)

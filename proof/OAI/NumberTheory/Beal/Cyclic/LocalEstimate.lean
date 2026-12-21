@@ -9,124 +9,74 @@ namespace OAI.NumberTheory.Beal
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- Slope estimate from the jet Wronskian. -/
-theorem JBound.of_wronskian {x y : PadicAlgCl p} {b d : ℝ} (hx : VExact p x b) (hy : VBound p y b)
-    (hd : d ≤ 0) (h : ∀ j : Jet p, VBound p (x * j.D y - y * j.D x) (2*b+d)) :
-    JBound (y / x) 0 d := by
-  rw [div_eq_mul_inv]
-  refine ⟨by simpa using hy.mul hx.inv.bound, fun j ↦ ?_⟩
-  have hh := (j.proxy hy).mul ((j.proxy hx.bound).inv hx)
-  rw [add_neg_cancel] at hh
-  rw [hh.der_iff hd]
-  have hf := (hx.coe.inv.pow 2).bound.mul (h j)
-  rw [Nat.cast_ofNat, mul_neg, neg_add_cancel_left] at hf
-  apply hf.congr
-  simp only [PadicComplex.coe_eq, map_inv₀]
-  -- Cancel one copy of the denominator before collecting the two terms.
-  have hn := hx.coe.ne
-  rw [PadicComplex.coe_eq] at hn
-  rw [mul_sub, ← mul_assoc (_ ^ 2), sq, mul_assoc _ _ (algebraMap (PadicAlgCl p) ℂ_[p] x),
-    inv_mul_cancel₀ hn, mul_one]
-  grind only
-
 namespace Cyclic
 namespace Shape
 
 open Spectral
 
-variable {w z : PadicAlgCl p} {t D g : ℝ}
+variable {w z : PadicAlgCl p}
 
-private theorem wronskian (hw : Root w) (hz : JExact z t (t - D))
-    (hg : g ≤ -wild p) (hg' : g ≤ wild p - D + |t|) (j : Jet p) :
-    VBound p (row w z 0 * j.D (row w z 1) -
-      row w z 1 * j.D (row w z 0)) (2 * min 0 t + g) := by
-  rw [row_zero, row_one]
-  have hmin := min_le_left 0 t
-  have hmin' := min_le_right 0 t
-  have hwlock : j.Proxy w 0 (-wild p) :=
-    ⟨hw.jet.bound.der_val, by rw [sub_zero]; exact hw.jet.der j⟩
-  have hz' := j.proxy hz.val.bound
-  have hx := (Jet.Proxy.one.mono hmin).sub (hz'.mono hmin')
-  have hy := (hwlock.mono (add_le_of_nonpos_right hmin)).add
-    (hwlock.mul (hz'.mono hmin'))
-  -- Both error terms have the same lower bound.
-  have back := hy.val.coe.mul hx.err
-  rw [add_comm (-wild p + min 0 t)] at back
-  have herr := (hx.val.coe.mul hy.err).sub back
-  have hmain := hw.val_det.coe.bound.mul (hz.der j)
-  refine ((herr.mono ?_).add (hmain.mono ?_)).congr ?_
-  · rw [two_mul, add_assoc, add_comm (-wild p)]
-    exact add_le_add le_rfl (add_le_add le_rfl hg)
-  · rcases le_total 0 t with h | h
-    · rw [min_eq_left h, mul_zero, zero_add]
-      rwa [abs_of_nonneg h, sub_add_eq_add_sub, add_sub_assoc] at hg'
-    · rw [min_eq_right h, two_mul, add_assoc, ← add_sub_assoc, add_comm (wild p), add_sub_assoc]
-      rw [abs_of_nonpos h, ← sub_eq_add_neg, le_sub_iff_add_le, add_comm g] at hg'
-      exact add_le_add le_rfl hg'
-  · simp only [det, PadicComplex.coe_eq, map_sub, map_add, map_mul, map_one]
-    grind only
+/-- At an inactive place X − Y is a unit. Thus the factor 1 − z of 1 − z⁴
+already has maximal norm, so the first coordinate always works as pivot. -/
+private lemma pivot_exact {t : ℝ} (hz : VExact p z t)
+    (hd : VExact p ((z^2)^2 - 1) (4 * min 0 t)) :
+    VExact p (1-z) (min 0 t) := by
+  have hn : 1-z ≠ 0 := sub_ne_zero.mpr (fun e => hd.ne (by rw [← e, one_pow, one_pow, sub_self]))
+  obtain ⟨a,ha⟩ := VExact.exists (p := p) hn
+  have hb := ha.bound_iff.mp (VExact.one.bound.sub_min hz.bound)
+  have h := VExact.one.bound.add_min hz.bound
+  have hs : VBound p (1+z^2) (min 0 t + min 0 t) := by
+    rw [sq]
+    exact (VExact.one.bound.mono (add_nonpos (min_le_left ..) (min_le_left ..))).add
+      ((hz.bound.mono (min_le_right ..)).mul (hz.bound.mono (min_le_right ..)))
+  have he := (hs.mul (h.mul ha.bound)).neg
+  rw [← sq_sub_sq, one_pow, ← sq_sub_sq, one_pow, neg_sub] at he
+  have := hd.bound_iff.mp he
+  rwa [← show a = min 0 t by linarith_grobner only [this,hb]]
 
-/-- Pivot on a coordinate of maximal norm, then use the determinant to bound its depth. -/
-private theorem row_depth (hw : Root w) (hz : VExact p z t) (hne : z ^ 2 ≠ 1)
-    {P : Prop} (use : ∀ b : ℝ, min 0 t ≤ b → b - min 0 t ≤ wild p →
-      VBound p (row w z 0) b → VBound p (row w z 1) b →
-      (VExact p (row w z 0) b ∨ VExact p (row w z 1) b) → P) : P := by
-  rw [row_zero, row_one] at use
-  have hw' := hw.jet.val.bound
-  have h₀ := VExact.one.bound.sub_min hz.bound
-  have h₁ := hw'.add_min (hw'.mul hz.bound)
-  rw [zero_add] at h₁
-  have hx : 1 - z ≠ 0 := sub_ne_zero.mpr (by rintro rfl; simp at hne)
-  have pivot (b) (hb : min 0 t ≤ b) (hb₀ : VBound p (1-z) b)
-      (hb₁ : VBound p (w + w * z) b) (he : VExact p (1-z) b ∨ VExact p (w + w * z) b) : P := by
-    refine use b hb ?_ hb₀ hb₁ he
-    have h := hw'.mul hb₀
-    rw [zero_add] at h
-    rw [sub_le_iff_le_add, add_min, add_zero, le_min_iff, ← hw.val_det.bound_iff,
-      ← (hw.val_det.mul hz).bound_iff]
-    exact ⟨(hb₁.add h).congr (by rw [det, mul_sub, mul_one, add_assoc, add_sub_cancel]),
-      (hb₁.sub h).congr (by
-        rw [det, mul_sub, mul_one, sub_sub_eq_add_sub, add_assoc, add_sub_cancel_left, add_mul])⟩
-  rcases le_total ‖w + w * z‖ ‖1-z‖ with h | h
-  · refine (VExact.exists (p:=p) hx).elim fun b hb => ?_
-    exact pivot b (hb.bound_iff.mp h₀) hb.bound (hb.bound.of_norm_le h) (.inl hb)
-  · have hy := norm_pos_iff.mp ((norm_pos_iff.mpr hx).trans_le h)
-    refine (VExact.exists (p:=p) hy).elim fun b hb => ?_
-    exact pivot b (hb.bound_iff.mp h₁) (hb.bound.of_norm_le h) hb.bound (.inr hb)
-
-private theorem inactive_aux (hw : Root w)
-    (hz : JExact z t (t - D)) (hne : z ^ 2 ≠ 1) (hg : g = -wild p) (hg' : g ≤ wild p - D + |t|) :
-    Witness w z g := by
-  refine row_depth hw hz.val hne fun b blo bhi hx hy he => ?_
-  have hd : g - 2*(b - min 0 t) ≤ 0 := sub_nonpos.mpr
-    (hg.le.trans ((neg_nonpos.mpr (wild_nonneg p)).trans
-      (mul_nonneg zero_le_two (sub_nonneg.mpr blo))))
-  have h (j : Jet p) := (wronskian hw hz hg.le hg' j).mono
-    (show 2*b + (g - 2*(b - min 0 t)) ≤ _ by
-      rw [mul_sub, sub_sub_eq_add_sub, ← add_sub_assoc, add_sub_cancel_left, add_comm])
-  rcases he with he | he
-  · let F := bare !![1, 0; 0, 1] (by simp [Matrix.det_fin_two])
-    have hp : F.pivot (row w z) = row w z 0 := by simp [F, bare, Flag.pivot, Flag.β]
-    have hc : F.cross (row w z) = row w z 1 := by simp [F, bare, Flag.cross, Flag.α]
-    have he' : VExact p (F.pivot (row w z)) b := by rwa [hp]
-    apply Witness.zero hg (corr_eq hz.val he' (by rwa [hc])) bhi F he'.ne hd
-    simpa only [Flag.slope, hc, hp] using JBound.of_wronskian he hy hd h
-  · let F := bare !![0, 1; -1, 0] (by simp [Matrix.det_fin_two])
-    have hp : F.pivot (row w z) = row w z 1 := by simp [F, bare, Flag.pivot, Flag.β]
-    have hc : F.cross (row w z) = -(row w z 0) := by simp [F, bare, Flag.cross, Flag.α]
-    have he' : VExact p (F.pivot (row w z)) b := by rwa [hp]
-    apply Witness.zero hg (corr_eq hz.val he' (by rw [hc]; exact hx.neg)) bhi F he'.ne hd
-    rw [Flag.slope, hc, hp, neg_div]
-    exact (JBound.of_wronskian he hx hd (fun j ↦ by simpa using (h j).neg)).neg
-
-theorem witness_inactive {m : ℝ} (hw : Root w) (hne : z ^ 2 ≠ 1)
-    (hz : JExact (z ^ 2) m (m - D)) (hg : g = -wild p)
-    (hg' : g ≤ |m| / 2 - D) : Witness w z g := by
+-- Write the slope as 2w/(1-z) − w. The factor 2 absorbs one of the two
+-- losses from taking successive square roots, even at the prime 2.
+private theorem witness_inactive {u v : ℝ} (hw : Root w) (cop : min u v = 0)
+    (hz : JExact ((z^2)^2) (u-v) (u-v - (u+v)/4))
+    (hd : VExact p ((z^2)^2-1) (0-v)) : Witness w z (-wild p) := by
+  let t := (u-v)/2/2
+  let b := min 0 t
+  have hb : 4*b = 0-v := by
+    unfold b t
+    rw [mul_min_of_nonneg _ _ (by norm_num : (0:ℝ) ≤ 4), mul_zero,
+      show 4*((u-v)/2/2) = u-v by grind only, min_comm,
+      show 0-v = min u v - v by rw [cop], ← min_sub_sub_right, sub_self]
   have h := hz.of_sq (b := wild p) VExact.two
   rw [sub_sub] at h
-  apply inactive_aux hw h hne hg
-  rw [abs_div, abs_of_pos (by norm_num : (0:ℝ) < 2)]
-  linarith_grobner
+  have hz' := h.of_sq (b := wild p) VExact.two
+  rw [← hb] at hd
+  have hp := pivot_exact hz'.val hd
+  have hb₀ : b ≤ 0 := min_le_left ..
+  have hw₀ := wild_nonneg p
+  have hx : JExact (1-z) b (2*b - 2*wild p) :=
+    ((JExact.one.bound.mono hb₀ (by linarith_grobner only [hb₀,hw₀])).sub
+      (hz'.bound.mono (min_le_right ..) (by linarith_grobner only [hb]))).exact hp
+  have hi := hx.inv
+  rw [sub_right_comm, sub_self] at hi
+  have hdet : JExact (det w) (wild p) (-wild p) :=
+    (hw.jet.bound.add hw.jet.bound).exact hw.val_det
+  have hu : JBound (det w * (1-z)⁻¹) 0 (-wild p) := by
+    apply (hdet.mul hi).bound.mono (by linarith_grobner only [hw₀,hb₀])
+    exact le_min (by grind only) (by linarith_grobner only [hb₀])
+  let F := bare !![1, 0; 0, 1] (by simp [Matrix.det_fin_two])
+  have h₀ : F.pivot (row w z) = 1-z := by simp [F, bare, Flag.pivot, Flag.β, row]
+  have h₁ : F.cross (row w z) = w + w*z := by simp [F, bare, Flag.cross, Flag.α, row]
+  have hv : VExact p (F.pivot (row w z)) b := by rwa [h₀]
+  have hcross : VBound p (F.cross (row w z)) b := by
+    rw [h₁]
+    simpa only [zero_add] using hw.jet.val.bound.add_min (hw.jet.val.bound.mul hz'.val.bound)
+  have hc := corr_eq hz'.val hv hcross
+  change corr w z = (b-b)*_ at hc
+  rw [sub_self, zero_mul] at hc
+  apply Witness.zero hc F hv.ne
+  rw [Flag.slope, h₀, h₁, show (w + w*z)/(1-z) = det w * (1-z)⁻¹ - w by
+    rw [← div_eq_mul_inv, div_sub' hp.ne, det]; congr 1; grind only]
+  exact hu.sub hw.jet.bound
 
 open Real
 variable {b : Bool} {x M : PadicAlgCl p} {F : Flag}
@@ -203,7 +153,7 @@ theorem localBridge : LocalBridge := by
   subst t
   have hn (b : Bool) : z ^ 2 ≠ ε b := by cases b <;> assumption
   cases h with
-  | inactive hz hg hd => exact witness_inactive hw h₁ hz hg hd
+  | inactive cop hz hd hg => rw [hg]; exact witness_inactive hw cop hz hd
   | active b c hz ht hc hd hc₀ hg =>
     refine active_slope hw hz ht (hn b) fun hcorr hcl F hσ hp hne hs => ?_
     exact Witness.mark hcorr (vf_le p.val b) F hp hne b hσ hc₀ (hs.mono hc hd) hg hcl

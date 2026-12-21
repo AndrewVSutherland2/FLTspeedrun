@@ -74,7 +74,7 @@ def pull(number, sha, head_repo="fork/repo", ref="branch", base="main", state="o
             "base": {"ref": base, "repo": {"full_name": REPO}}}
 
 
-ASSET_IDS = {"main": 500, "axioms": 700}
+ASSET_IDS = {"main": 500, "axioms": 700, "tokens": 900}
 
 
 def release(board, n, draft=False, prerelease=False):
@@ -82,12 +82,18 @@ def release(board, n, draft=False, prerelease=False):
             "prerelease": prerelease, "assets": [{"id": ASSET_IDS[board] + n, "name": "record.json", "size": 300}]}
 
 
-def record(board, n, ranked, commit=SHA_A, sha=HEX, date="2026-12-20"):
-    """A record.json as judge/make_record.py writes it: "score" is always the main-board
-    number, "total" the from-the-axioms numbers; 'ranked' is the number of the record's board."""
-    main, total = (ranked, ranked * 5) if board == "main" else (max(1, ranked // 5), ranked)
-    return {"board": board, "record": n, "date": date, "score": main, "total": {"score": total},
-            "source": {"commit": commit}, "export": {"sha256": sha, "bytes": 10, "zst_bytes": 5}}
+def record(board, n, ranked, commit=SHA_A, sha=HEX, date="2026-12-20", entry=None):
+    """A record.json as judge/make_record.py writes it: "score" is always the canonical bytes
+    above the base, "total" the numbers from the axioms, "source"."tokens" the source tokens;
+    'ranked' is the number of the record's board."""
+    main, total, tokens = {"main": (ranked, ranked * 5, None), "axioms": (max(1, ranked // 5), ranked, None),
+                           "tokens": (ranked * 7, ranked * 30, ranked)}[board]
+    source = {"commit": commit} if tokens is None else {"commit": commit, "tokens": tokens}
+    out = {"board": board, "record": n, "date": date, "score": main, "total": {"score": total},
+           "source": source, "export": {"sha256": sha, "bytes": 10, "zst_bytes": 5}}
+    if entry is not None:                       # records published before entry numbers have none
+        out["entry"] = entry
+    return out
 
 
 def store_routes(records):
@@ -100,10 +106,11 @@ def store_routes(records):
     return routes
 
 
-def trees(commit, main="t1", axioms="a1"):
-    """The API's listing of the root tree of a commit, with the two proof directories."""
+def trees(commit, main="t1", axioms="a1", tokens="k1"):
+    """The API's listing of the root tree of a commit, with the three proof directories."""
     entries = [{"path": "README.md", "type": "blob", "sha": "x"}]
-    entries += [{"path": d, "type": "tree", "sha": s} for d, s in (("proof", main), ("proof-axioms", axioms)) if s]
+    entries += [{"path": d, "type": "tree", "sha": s}
+                for d, s in (("proof", main), ("proof-axioms", axioms), ("proof-tokens", tokens)) if s]
     return {"repos/%s/git/trees/%s" % (REPO, commit): {"tree": entries}}
 
 
@@ -373,23 +380,41 @@ class Boards(Base):
         with open(os.path.join(JUDGE, "config.json"), encoding="utf-8") as f:
             boards = json.load(f)["boards"]
         self.assertEqual({b: v["proof_dir"] for b, v in boards.items()}, F.BOARDS)
+        self.assertEqual(F.BOARDS, {"main": "proof", "axioms": "proof-axioms", "tokens": "proof-tokens"})
         for board, v in boards.items():
             self.assertEqual(v["release_tag_prefix"] + "0007", F.record_tag(board, 7))
             self.assertTrue(F.RECORD_TAG_RE.match(F.record_tag(board, 7)))
+        self.assertFalse(F.RECORD_TAG_RE.match("base-0001") or F.RECORD_TAG_RE.match("tokensx-0001"))
+        self.assertEqual(F.TOKEN_BOARDS, ["tokens"])
+        # the names a user sees: no board is "the main leaderboard"
+        self.assertEqual(F.BOARD_NAMES, {"main": "Bytes above Mathlib", "axioms": "Bytes from the axioms",
+                                         "tokens": "Source tokens"})
+        self.assertEqual((F.build_limit("main"), F.build_limit("axioms"), F.build_limit("tokens")), (None, None, 1800))
+
+    def test_ranked_score_of_each_board(self):
+        for board, n in (("main", 90), ("axioms", 500), ("tokens", 1046985)):
+            self.assertEqual(F.ranked_score(record(board, 0, n), board), n)
+        self.assertIsNone(F.ranked_score(record("main", 0, 90), "tokens"))       # main records have no count
 
     def test_identical_directories_are_built_once(self):
-        same = {"main": "t", "axioms": "t"}
+        same = {"main": "t", "axioms": "t", "tokens": "t"}
         self.assertEqual(F.assign_builds(["main", "axioms"], same), {"main": "main", "axioms": "main"})
-        meta = {"main": "parent", "axioms": "none"}
+        meta = {"main": "parent", "axioms": "none", "tokens": "parent"}
         self.assertEqual(F.build_matrix(F.assign_builds(["axioms", "main"], same), "x", meta),
-                         [{"dir": "proof", "artifact": "x-main", "metadata": "parent"}])
-        differ = {"main": "t", "axioms": "u"}
+                         [{"dir": "proof", "artifact": "x-main", "metadata": "parent", "board": "main"}])
+        differ = {"main": "t", "axioms": "u", "tokens": "v"}
         self.assertEqual(F.build_matrix(F.assign_builds(["main", "axioms"], differ), "x", meta),
-                         [{"dir": "proof", "artifact": "x-main", "metadata": "parent"},
-                          {"dir": "proof-axioms", "artifact": "x-axioms", "metadata": "none"}])
+                         [{"dir": "proof", "artifact": "x-main", "metadata": "parent", "board": "main"},
+                          {"dir": "proof-axioms", "artifact": "x-axioms", "metadata": "none", "board": "axioms"}])
         self.assertEqual(F.build_matrix(F.assign_builds(["axioms"], same), "x", meta),
-                         [{"dir": "proof-axioms", "artifact": "x-axioms", "metadata": "none"}])
+                         [{"dir": "proof-axioms", "artifact": "x-axioms", "metadata": "none", "board": "axioms"}])
         self.assertEqual(F.build_matrix(F.assign_builds([], same), "x", meta), [])
+        # the board tokens has a time limit of its own, so it is never built with the others
+        self.assertEqual(F.assign_builds(["main", "axioms", "tokens"], same),
+                         {"main": "main", "axioms": "main", "tokens": "tokens"})
+        self.assertEqual(F.build_matrix(F.assign_builds(["tokens", "main"], same), "x", meta),
+                         [{"dir": "proof", "artifact": "x-main", "metadata": "parent", "board": "main"},
+                          {"dir": "proof-tokens", "artifact": "x-tokens", "metadata": "parent", "board": "tokens"}])
 
 
 # ------------------------------------------------------------------------------ git objects
@@ -594,8 +619,9 @@ class GitObjects(Base):
 
     def test_what_a_pull_request_builds(self):
         base = self.run_git(self.origin, "rev-parse", "refs/heads/main")     # the metadata is found against it
-        main = {"dir": "proof", "artifact": "submission-export-main", "metadata": base}
-        axioms = {"dir": "proof-axioms", "artifact": "submission-export-axioms", "metadata": base}
+        main = {"dir": "proof", "artifact": "submission-export-main", "metadata": base, "board": "main"}
+        axioms = {"dir": "proof-axioms", "artifact": "submission-export-axioms", "metadata": base, "board": "axioms"}
+        tokens = {"dir": "proof-tokens", "artifact": "submission-export-tokens", "metadata": base, "board": "tokens"}
         self.assertEqual(self.builds(*self.pull_request({"proof/FLT/A.lean": "-- 1\n"})), (0, [main]))
         self.assertEqual(self.builds(*self.pull_request({"proof-axioms/FLT/A.lean": "-- 1\n"})), (0, [axioms]))
         both = {"proof/FLT/A.lean": "-- 2\n", "proof-axioms/FLT/A.lean": "-- 2\n"}
@@ -604,17 +630,25 @@ class GitObjects(Base):
         self.assertEqual(self.builds(*self.pull_request(differ)), (0, [main, axioms]))
         self.assertEqual(self.builds(*self.pull_request({ME: "{ }\n"})), (0, []))
         self.assertEqual(self.builds(*self.pull_request({}, remove=["proof-axioms"]))[0], 1)
+        self.assertEqual(self.builds(*self.pull_request({}, remove=["proof-tokens"]))[0], 1)
+        self.assertEqual(self.builds(*self.pull_request({"proof-tokens/FLT/A.lean": "-- 5\n"})), (0, [tokens]))
+        # identical to proof/, but with a time limit of its own: built on its own
+        three = {"proof/FLT/A.lean": "-- 6\n", "proof-axioms/FLT/A.lean": "-- 6\n", "proof-tokens/FLT/A.lean": "-- 6\n"}
+        self.assertEqual(self.builds(*self.pull_request(three)), (0, [main, tokens]))
 
-    def gate(self, number, sha, conclusion="success", stale=(), records=("main", "axioms"), login="me"):
+    def gate(self, number, sha, conclusion="success", stale=(), records=("main", "axioms", "tokens"), login="me",
+             tokens_record=100):
         os.environ.update(HEAD_SHA=sha, RUN_ID="5", RUN_CONCLUSION=conclusion, DEFAULT_BRANCH="main",
                           HEAD_REPO="fork/repo", HEAD_BRANCH="branch")
         tip = self.run_git(self.origin, "rev-parse", "refs/heads/main")
-        stored = [record("main", 0, 100, SHA_A), record("main", 1, 90, SHA_B), record("axioms", 0, 500, SHA_B)]
+        stored = [record("main", 0, 100, SHA_A), record("main", 1, 90, SHA_B), record("axioms", 0, 500, SHA_B),
+                  record("tokens", 0, tokens_record, SHA_B)]
         routes = store_routes([r for r in stored if r["board"] in records])
         routes["repos/%s/commits/%s/pulls?per_page=100" % (REPO, sha)] = [pull(number, sha, login=login)]
         routes["POST repos/%s/statuses/%s" % (REPO, sha)] = {}
-        routes.update(trees(tip, "t1", "a1"))
-        routes.update(trees(SHA_B, "t0" if "main" in stale else "t1", "a0" if "axioms" in stale else "a1"))
+        routes.update(trees(tip, "t1", "a1", "k1"))
+        routes.update(trees(SHA_B, "t0" if "main" in stale else "t1", "a0" if "axioms" in stale else "a1",
+                            "k0" if "tokens" in stale else "k1"))
         gh = self.fake(routes)
         work = os.path.join(self.tmp, "gate%d" % len(os.listdir(self.tmp)))
         code, text = self.quiet(F.main, ["gate", "--work", work, "--check-source", CHECK_SOURCE])
@@ -626,7 +660,7 @@ class GitObjects(Base):
         code, out, gate, gh = self.gate(*good)
         self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "true", "1", "go"))
         self.assertEqual(json.loads(out["matrix"]), [{"board": "main", "dir": "proof", "current_score": "90",
-                                                      "artifact": "submission-export-main"}])
+                                                      "artifact": "submission-export-main", "tokens": ""}])
         self.assertEqual(gate["boards"]["main"]["current_record"], 1)
         (path, status), = gh.sent("repos/%s/statuses/" % REPO)
         self.assertEqual((path.rsplit("/", 1)[1], status["state"]), (good[1], "pending"))
@@ -641,6 +675,8 @@ class GitObjects(Base):
         self.assertEqual(gate["kind"], "go")
         code, out, gate, _ = self.gate(*good, records=["axioms"])        # an error is reported, then fails
         self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (1, "false", "1", "error"))
+        code, out, gate, _ = self.gate(*good, records=["main", "axioms"])  # a board without records: irrelevant here
+        self.assertEqual(gate["kind"], "go")
 
     def test_gate_judges_each_changed_board(self):
         both = self.pull_request({"proof/FLT/A.lean": "-- 2\n", "proof-axioms/FLT/A.lean": "-- 2\n", ME: '{"s": 2}\n'})
@@ -657,6 +693,83 @@ class GitObjects(Base):
         nothing = self.pull_request({ME: "{ }\n"})
         code, out, gate, _ = self.gate(*nothing)
         self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "false", str(nothing[0]), "no-proof"))
+
+    def test_gate_counts_the_source_tokens(self):
+        # The tiny proof of these tests: "import FLT.A" (2 tokens) and "theorem a : True := ..." (6).
+        good = self.pull_request({"proof-tokens/FLT/A.lean": "theorem a : True := .intro -- shorter\n", ME: meta("Me")})
+        code, out, gate, gh = self.gate(*good)
+        self.assertEqual((code, out["go"], gate["kind"]), (0, "true", "go"))
+        self.assertEqual(json.loads(out["matrix"]), [{"board": "tokens", "dir": "proof-tokens", "current_score": "100",
+                                                      "artifact": "submission-export-tokens", "tokens": "8"}])
+        self.assertEqual(gate["boards"]["tokens"]["tokens"], 8)
+        # the count is not fewer than the record: refused before anything is judged, whatever the build did
+        for conclusion in ("success", "failure", "action_required"):
+            code, out, gate, gh = self.gate(*good, conclusion=conclusion, tokens_record=8)
+            self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "false", "1", "tokens"), conclusion)
+            self.assertIn("Source tokens of proof-tokens/: 8. Current record of the board: 8.", gate["details"])
+            self.assertEqual(gate["summary"], "Source tokens: 8 tokens, not fewer than the record 8")
+            self.assertEqual(gh.sent("repos/%s/statuses/" % REPO), [])               # the report job sets it
+            state, description, text = F.outcome(gate, {})
+            self.assertEqual((state, description), ("failure", gate["summary"]))
+            self.assertIn("    Source tokens of proof-tokens/: 8.", text)          # quoted as inert text
+        # with the other boards: one refusal is enough, no export is judged
+        both = self.pull_request({"proof/FLT/A.lean": "-- 7\n", "proof-tokens/FLT/A.lean": "theorem a : True := trivial -- 7\n",
+                                  ME: meta("Me")})
+        self.assertEqual(self.gate(*both, tokens_record=8)[2]["kind"], "tokens")
+        code, out, gate, _ = self.gate(*both)
+        self.assertEqual([(m["board"], m["artifact"], m["tokens"]) for m in json.loads(out["matrix"])],
+                         [("main", "submission-export-main", ""), ("tokens", "submission-export-tokens", "8")])
+        # stale: proof-tokens/ on main is not the record
+        self.assertEqual(self.gate(*good, stale=["tokens"])[2]["kind"], "not-current")
+        # no record of the board yet: an error, as for the other boards
+        self.assertEqual(self.gate(*good, records=["main", "axioms"])[2]["kind"], "error")
+
+    def test_gate_applies_the_rules_of_the_token_board(self):
+        frozen = "OAI/NumberTheory/Beal/Rate.lean"
+        cases = (({"proof-tokens/FLT/A.lean": "theorem a : True := by\n  aesop\n"},
+                  "tactic: FLT/A.lean:2: aesop: tactic not on the allowed list"),
+                 ({"proof-tokens/FLT/A.lean": "theorem a : True := by\n  exact?\n"}, "tactic: FLT/A.lean:2: exact?"),
+                 ({"proof-tokens/FLT/A.lean": "theorem a : True := trivial\nmacro \"x\" : term => `(1)\n"},
+                  "metaprogram: FLT/A.lean:2: macro"),
+                 ({"proof-tokens/" + frozen: "theorem r : True := trivial\n",
+                   "proof-tokens/FLT.lean": "import FLT.A\nimport OAI.NumberTheory.Beal.Rate\n"},
+                  "frozen: %s:1: %s: a frozen file must be byte for byte as in record 8" % (frozen, frozen)),
+                 ({"proof-tokens/FLT/A.lean": "theorem a : True := by\n  first | hint | hint | hint | hint | hint\n"},
+                  "restricted: FLT/A.lean:2: hint: occurs 5 times in the proof; at most 4 are permitted"),
+                 ({"proof-tokens/FLT/A.lean": "set_option maxHeartbeats 0 in\ntheorem a : True := trivial\n"},
+                  "option: FLT/A.lean:1: maxHeartbeats 0"))
+        for files, needle in cases:
+            number, sha = self.pull_request(dict(files, **{ME: meta("Me")}))
+            code, out, gate, gh = self.gate(number, sha)
+            self.assertEqual((code, out["go"], gate["kind"]), (0, "false", "tokens"), files)
+            self.assertIn(needle.replace("`", chr(96)), gate["details"])
+            self.assertTrue(gate["summary"].startswith("Source tokens: breaks the rules of the board ("), gate["summary"])
+            self.assertEqual(gh.sent("repos/%s/statuses/" % REPO), [])
+            self.assertIn(needle.replace("`", chr(96))[:20], F.outcome(gate, {})[2])
+
+    def test_the_advisory_check_before_the_build(self):
+        # build.yml, first job: the same refusal, without a token (the record comes from the public release)
+        saved = F.public_current_record
+        try:
+            for files, current, want, needle in (
+                    ({"proof-tokens/FLT/A.lean": "theorem a : True := .intro\n"}, 100, 0, "8 tokens, fewer than the record 100"),
+                    ({"proof-tokens/FLT/A.lean": "theorem a : True := .intro\n"}, 8, 1, "not fewer than the record 8"),
+                    ({"proof-tokens/FLT/A.lean": "theorem a : True := .intro\n"}, None, 0, "could not be read here"),
+                    ({"proof-tokens/FLT/A.lean": "theorem a : True := by\n  aesop\n"}, None, 1, "breaks the rules"),
+                    ({"proof/FLT/A.lean": "theorem a : True := by\n  aesop\n"}, 8, 0, "No directory of a board ranked")):
+                F.public_current_record = lambda repo, board, current=current: current
+                number, sha = self.pull_request(dict(files, **{ME: meta("Me")}))
+                pr_git = os.path.join(self.tmp, "tc%d.git" % number)
+                base, _ = F.fetch_pr_objects(REPO, number, sha, "main", pr_git)
+                code, text = self.quiet(F.main, ["token-check", "--head", sha, "--merge-base", base, "--pr-git-dir", pr_git,
+                                                 "--git-dir", os.path.join(self.tmp, "tk%d.git" % number)])
+                self.assertEqual(code, want, text)
+                self.assertIn(needle, text)
+                if want:
+                    self.assertIn("::error::Not built: Source tokens:", text)
+                    self.assertNotIn("\n::error::tactic", text)               # untrusted lines are indented
+        finally:
+            F.public_current_record = saved
 
     def test_gate_refuses_other_paths_whatever_the_build_says(self):
         bad = self.pull_request({"proof/FLT/A.lean": "-- x\n", ".github/workflows/submission.yml": "evil\n",
@@ -851,9 +964,14 @@ class Records(Base):
         self.assertEqual(F.read_records(REPO, "main", last=1)[0]["record"], 1)
         out = os.path.join(self.tmp, "records")
         code, text = self.quiet(F.main, ["records", "--out", out])
-        self.assertEqual((code, self.outputs(text)), (0, {"count": "3", "ready": "true", "main": "2", "axioms": "1"}))
+        self.assertEqual((code, self.outputs(text)),
+                         (0, {"count": "3", "ready": "true", "main": "2", "axioms": "1", "tokens": "0"}))
+        self.assertEqual(sorted(os.listdir(out)), ["axioms", "main"])         # no directory for a board without records
         self.assertEqual(sorted(os.listdir(os.path.join(out, "main"))), ["0000.json", "0001.json"])
         self.assertEqual(os.listdir(os.path.join(out, "axioms")), ["0000.json"])
+        # a board ranked by source tokens reads its records the same way
+        self.fake(store_routes([record("main", 0, 100), record("tokens", 0, 2121001), record("tokens", 1, 1514035)]))
+        self.assertEqual([r["score"] for r in F.read_records(REPO, "tokens")], [2121001, 1514035])
 
     def test_gaps_and_mismatches_are_errors(self):
         self.fake(store_routes([record("main", 0, 100), record("main", 2, 80)]))
@@ -874,10 +992,13 @@ class Records(Base):
         out = os.path.join(self.tmp, "records")
         code, text = self.quiet(F.main, ["records", "--out", out])
         self.assertEqual((code, self.outputs(text)["ready"]), (0, "false"))
-        self.assertEqual(sorted(os.listdir(out)), ["axioms", "main"])
-        self.fake(store_routes([record("main", 0, 100)]))                # one board alone is not enough
+        self.assertEqual(os.listdir(out), [])
+        # The page shows every board that has a record: a board just added, without records yet,
+        # is left out and does not stop the page of the others.
+        self.fake(store_routes([record("main", 0, 100), record("axioms", 0, 500)]))
         code, text = self.quiet(F.main, ["records", "--out", os.path.join(self.tmp, "r2")])
-        self.assertEqual(self.outputs(text)["ready"], "false")
+        self.assertEqual((self.outputs(text)["ready"], self.outputs(text)["tokens"]), ("true", "0"))
+        self.assertEqual(sorted(os.listdir(os.path.join(self.tmp, "r2"))), ["axioms", "main"])
 
 
 # ------------------------------------------------------------------------------ verdicts and reports
@@ -946,7 +1067,20 @@ class Verdicts(Base):
             self.assertEqual(got[0], state, verdicts)
             self.assertLessEqual(len(got[1]), 140)
             self.assertEqual(got[2].count("---"), 1)                     # one section per judged board
-            self.assertLess(got[2].index("Main leaderboard"), got[2].index("From the axioms"))
+            self.assertLess(got[2].index("Bytes above Mathlib"), got[2].index("Bytes from the axioms"))
+        three = dict(self.BOTH, boards=dict(self.BOTH["boards"], tokens={"dir": "proof-tokens", "current_score": 1046985,
+                                                                        "artifact": "submission-export-tokens",
+                                                                        "current_record": 8, "tokens": 1046983}))
+        for verdicts, state in (({"main": v("record", 90), "axioms": v("record", 450), "tokens": v("record", 1046983)},
+                                 "success"),
+                                ({"main": v("record", 90), "axioms": v("record", 450), "tokens": v("not-a-record", 1046985)},
+                                 "failure"),
+                                ({"main": v("record", 90), "axioms": v("record", 450)}, "error")):
+            got = F.outcome(three, verdicts)
+            self.assertEqual(got[0], state, verdicts)
+            self.assertLessEqual(len(got[1]), 140)
+            self.assertEqual(got[2].count("---"), 2)
+            self.assertIn("**Source tokens** (%sproof-tokens/%s)" % (F.TICK, F.TICK), got[2])
         big = {"main": v("record", 33900000), "axioms": v("record", 158000000)}
         boards = {"main": dict(self.BOTH["boards"]["main"], current_score=33920067),
                   "axioms": dict(self.BOTH["boards"]["axioms"], current_score=158727714)}
@@ -1058,6 +1192,15 @@ class Verdicts(Base):
         self.assertEqual(len(gh.sent("repos/%s/issues/" % REPO)), 0)
         gh, code = self.report(dict(self.GATE, kind="no-proof", boards={}), self.routes())
         self.assertEqual((code, self.statuses(gh)[0][1]["state"]), (0, "failure"))
+        self.assertIn("proof-tokens/", gh.sent("repos/%s/issues/7" % REPO)[0][1]["body"])
+        gh, code = self.report(dict(self.GATE, kind="tokens", boards={}, summary="Source tokens: 8 tokens, not fewer than "
+                                    "the record 8", details="Source tokens of proof-tokens/: 8.\n@x <b>"), self.routes())
+        (_, status), = self.statuses(gh)
+        self.assertEqual((code, status["state"], status["description"]),
+                         (0, "failure", "Source tokens: 8 tokens, not fewer than the record 8"))
+        body = gh.sent("repos/%s/issues/7" % REPO)[0][1]["body"]
+        self.assertIn("    Source tokens of proof-tokens/: 8.", body)
+        self.assertNotIn("\n@x", body)
         gh, code = self.report(dict(self.GATE, kind="not-current", details="proof-axioms/"), self.routes())
         self.assertEqual((code, self.statuses(gh)[0][1]["state"]), (0, "error"))
         gh, code = self.report(dict(self.GATE, kind="error", details="API down"), self.routes())
@@ -1104,10 +1247,12 @@ class Verdicts(Base):
 
 # ------------------------------------------------------------------------------ record.yml
 
-def store(*extra, axioms=True):
+def store(*extra, axioms=True, tokens=True):
     records = [record("main", 0, 100, SHA_A, date="2026-12-14"), record("main", 1, 90, SHA_B, date="2026-12-19")]
     if axioms:
         records.append(record("axioms", 0, 500, SHA_B, date="2026-12-19"))
+    if tokens:
+        records.append(record("tokens", 0, 1000, SHA_B, date="2026-12-19"))
     routes = store_routes(records)
     for e in extra:
         routes.update(e)
@@ -1120,12 +1265,25 @@ MERGED = {"repos/%s/commits/%s/pulls?per_page=100" % (REPO, SHA_C):
 
 
 class RecordRun(Base):
+    TOKENS = 990          # what the source tokens of proof-tokens/ at SHA_C come to in these tests
+
     def plan(self, routes, **environ):
         os.environ.update(GITHUB_SHA=SHA_C, GITHUB_REF="refs/heads/main", DEFAULT_BRANCH="main",
-                          GITHUB_EVENT_NAME="push")
+                          GITHUB_EVENT_NAME="push", RUNNER_TEMP=self.tmp)
         os.environ.update(environ)
         self.fake(routes)
-        code, text = self.quiet(F.main, ["plan-record"])
+        # The count of a board ranked by tokens is made from git objects (GitObjects tests that);
+        # here the fetch and the count are stand-ins.
+        saved = F.fetch_commit_objects, F.token_report
+        self.counted = []
+        F.fetch_commit_objects = lambda repo, sha, git_dir, metadata="parent": os.makedirs(git_dir)
+        F.token_report = lambda git_dir, sha, board, work: (self.counted.append((sha, board)) or
+                                                            {"tokens": self.TOKENS, "ok": True, "violations": [],
+                                                             "counts": {}, "problem": None})
+        try:
+            code, text = self.quiet(F.main, ["plan-record"])
+        finally:
+            F.fetch_commit_objects, F.token_report = saved
         out = self.outputs(text)
         for key in ("builds", "records"):
             if key in out:
@@ -1136,13 +1294,15 @@ class RecordRun(Base):
         code, out = self.plan(store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED))
         self.assertEqual(code, 0)
         # a commit that may become a record needs its metadata: the build looks for it too
-        self.assertEqual(out["builds"], [{"dir": "proof", "artifact": "record-export-main", "metadata": "parent"}])
+        self.assertEqual(out["builds"], [{"dir": "proof", "artifact": "record-export-main", "metadata": "parent",
+                                          "board": "main"}])
         (rec,) = out["records"]
         self.assertEqual({k: rec[k] for k in ("board", "dir", "mode", "publish", "next", "threshold", "pull_request",
-                                              "artifact", "metadata")},
+                                              "artifact", "metadata", "tokens", "entry")},
                          {"board": "main", "dir": "proof", "mode": "candidate", "publish": "true", "next": "2",
                           "threshold": "90", "pull_request": "12", "artifact": "record-export-main",
-                          "metadata": "parent"})
+                          "metadata": "parent", "tokens": "", "entry": "2"})
+        self.assertEqual(self.counted, [])                                     # nothing to count for this board
         self.assertEqual(out["proof_sha"], SHA_C)
         self.assertTrue(all(isinstance(v, str) for v in rec.values()))        # matrix values are strings
 
@@ -1153,8 +1313,65 @@ class RecordRun(Base):
         self.assertEqual(len(out["builds"]), 2)
         code, out = self.plan(store(trees(SHA_C, "same", "same"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED))
         self.assertEqual(out["builds"], [{"dir": "proof", "artifact": "record-export-main",      # built once
-                                          "metadata": "parent"}])
+                                          "metadata": "parent", "board": "main"}])
         self.assertEqual([r["artifact"] for r in out["records"]], ["record-export-main", "record-export-main"])
+
+    def test_push_that_changes_all_three(self):
+        code, out = self.plan(store(trees(SHA_C, "same", "same", "same"), trees(SHA_B, "t1", "a1", "k1"), AHEAD, MERGED))
+        self.assertEqual(code, 0)
+        self.assertEqual([(r["board"], r["next"], r["threshold"], r["artifact"], r["tokens"]) for r in out["records"]],
+                         [("main", "2", "90", "record-export-main", ""), ("axioms", "1", "500", "record-export-main", ""),
+                          ("tokens", "1", "1000", "record-export-tokens", "990")])
+        self.assertEqual([(b["dir"], b["board"]) for b in out["builds"]], [("proof", "main"), ("proof-tokens", "tokens")])
+        self.assertEqual(self.counted, [(SHA_C, "tokens")])                     # counted from the commit itself
+        code, out = self.plan(store(trees(SHA_C, "t1", "a1", "k2"), trees(SHA_B, "t1", "a1", "k1"), AHEAD, MERGED))
+        (rec,) = out["records"]
+        self.assertEqual((rec["board"], rec["mode"], rec["tokens"], rec["metadata"]), ("tokens", "candidate", "990", "parent"))
+
+    def test_entry_numbers(self):
+        # The store of these tests: main 0 and 1, axioms 0, tokens 0, all published before entry
+        # numbers existed, so their entries are their record numbers: the largest is 1.
+        self.fake(store())
+        self.assertEqual([r["entry"] for b in F.BOARDS for r in F.read_records(REPO, b)], [0, 1, 0, 0])
+        self.assertEqual(F.entry_for(REPO, SHA_C), 2)
+        self.assertEqual(F.entry_for(REPO, SHA_A), 0)          # a commit that already has a record keeps its entry
+        # two boards published from one commit share the entry of the run
+        code, out = self.plan(store(trees(SHA_C, "t2", "a2"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED))
+        self.assertEqual([(r["board"], r["entry"]) for r in out["records"]], [("main", "2"), ("axioms", "2")])
+        # ... and so do all three
+        code, out = self.plan(store(trees(SHA_C, "t2", "a2", "k2"), trees(SHA_B, "t1", "a1", "k1"), AHEAD, MERGED))
+        self.assertEqual([r["entry"] for r in out["records"]], ["2", "2", "2"])
+        # verifying the current records publishes nothing and needs no entry
+        code, out = self.plan(store(trees(SHA_C, "t1", "a1"), trees(SHA_B, "t1", "a1")),
+                              GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true")
+        self.assertEqual([r["entry"] for r in out["records"]], ["", "", ""])
+        # Once published, a later record on one board alone gets the next number.
+        later = store_routes([record("main", 0, 100, SHA_A), record("main", 1, 90, SHA_B),
+                              record("main", 2, 80, SHA_C, entry=2), record("axioms", 0, 500, SHA_B),
+                              record("axioms", 1, 450, SHA_C, entry=2), record("tokens", 0, 1000, SHA_B, entry=7)])
+        self.fake(later)
+        self.assertEqual(F.entry_for(REPO, "d" * 40), 8)        # one more than the largest of all boards
+        self.assertEqual(F.entry_for(REPO, SHA_C), 2)
+        # The re-run case: main was published for SHA_C, axioms failed and is run again for the
+        # same commit: it reuses the entry of main.
+        rerun = store_routes([record("main", 0, 100, SHA_A), record("main", 1, 90, SHA_B),
+                              record("main", 2, 80, SHA_C, entry=2), record("axioms", 0, 500, SHA_B),
+                              record("tokens", 0, 1000, SHA_B)])
+        rerun.update(trees(SHA_C, "t2", "a2"))
+        rerun.update(trees(SHA_B, "t1", "a1"))
+        rerun.update(AHEAD)
+        rerun.update(MERGED)
+        code, out = self.plan(rerun, GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true", INPUT_BOARD="axioms")
+        (rec,) = out["records"]
+        self.assertEqual((code, rec["board"], rec["mode"], rec["entry"]), (0, "axioms", "candidate", "2"))
+        # two published records of one commit with different entries are a contradiction
+        self.fake(store_routes([record("main", 0, 100, SHA_A, entry=0), record("axioms", 0, 500, SHA_A, entry=1)]))
+        with self.assertRaises(F.Fail):
+            F.entry_for(REPO, SHA_A)
+        for bad in (-1, "3", True, 1.5):
+            self.fake(store_routes([record("main", 0, 100, SHA_A, entry=bad)]))
+            with self.assertRaises(F.Fail):
+                F.read_records(REPO, "main")
 
     def test_push_that_does_not_change_a_proof(self):
         code, out = self.plan(store(trees(SHA_C, "t1", "a1"), trees(SHA_B, "t1", "a1")))
@@ -1163,12 +1380,13 @@ class RecordRun(Base):
     def test_manual_verification_uses_the_previous_thresholds(self):
         code, out = self.plan(store(trees(SHA_C, "t1", "a1"), trees(SHA_B, "t1", "a1")),
                               GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true")
-        self.assertEqual([(r["board"], r["mode"], r["publish"], r["threshold"]) for r in out["records"]],
-                         [("main", "verify", "false", "100"), ("axioms", "verify", "false", "none")])
+        self.assertEqual([(r["board"], r["mode"], r["publish"], r["threshold"], r["tokens"]) for r in out["records"]],
+                         [("main", "verify", "false", "100", ""), ("axioms", "verify", "false", "none", ""),
+                          ("tokens", "verify", "false", "none", "990")])
         # Verifying publishes nothing, so it needs no metadata.  The head of main is then
         # usually a commit that changes no file under submissions/, and the run must not fail.
-        self.assertEqual([r["metadata"] for r in out["records"]], ["none", "none"])
-        self.assertEqual([b["metadata"] for b in out["builds"]], ["none", "none"])
+        self.assertEqual([r["metadata"] for r in out["records"]], ["none", "none", "none"])
+        self.assertEqual([b["metadata"] for b in out["builds"]], ["none", "none", "none"])
         code, out = self.plan(store(trees(SHA_C, "t1", "a1"), trees(SHA_B, "t1", "a1")),
                               GITHUB_EVENT_NAME="workflow_dispatch", INPUT_BOARD="axioms")
         self.assertEqual([r["board"] for r in out["records"]], ["axioms"])
@@ -1176,18 +1394,21 @@ class RecordRun(Base):
     def test_only_a_candidate_needs_metadata(self):
         # main is a candidate, axioms is verified again: each job is told what it needs
         code, out = self.plan(store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED),
-                              GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true")
+                              GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true", INPUT_BOARD="both")
         self.assertEqual([(r["board"], r["mode"], r["metadata"]) for r in out["records"]],
-                         [("main", "candidate", "parent"), ("axioms", "verify", "none")])
+                         [("main", "candidate", "parent"), ("axioms", "verify", "none"), ("tokens", "verify", "none")])
         self.assertEqual([(b["dir"], b["metadata"]) for b in out["builds"]],
-                         [("proof", "parent"), ("proof-axioms", "none")])
+                         [("proof", "parent"), ("proof-axioms", "none"), ("proof-tokens", "none")])
         # one build for both boards: it looks for the metadata if either board is a candidate
         ahead = {"repos/%s/compare/%s...%s" % (REPO, SHA_B, SHA_C): {"status": "ahead"}}
         routes = store(trees(SHA_C, "same", "same"), trees(SHA_B, "same", "a1"), ahead, MERGED)
-        code, out = self.plan(routes, GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true")
+        code, out = self.plan(routes, GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true", INPUT_BOARD="all")
         self.assertEqual([(r["board"], r["mode"], r["metadata"]) for r in out["records"]],
-                         [("main", "verify", "none"), ("axioms", "candidate", "parent")])
-        self.assertEqual(out["builds"], [{"dir": "proof", "artifact": "record-export-main", "metadata": "parent"}])
+                         [("main", "verify", "none"), ("axioms", "candidate", "parent"), ("tokens", "verify", "none")])
+        self.assertEqual(out["builds"], [{"dir": "proof", "artifact": "record-export-main", "metadata": "parent",
+                                          "board": "main"},
+                                         {"dir": "proof-tokens", "artifact": "record-export-tokens", "metadata": "none",
+                                          "board": "tokens"}])
         # a dry run of a candidate asks for it as well: without metadata it could not be published
         code, out = self.plan(store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED),
                               GITHUB_EVENT_NAME="workflow_dispatch", INPUT_BOARD="main", INPUT_PUBLISH="false")
@@ -1200,7 +1421,7 @@ class RecordRun(Base):
         self.assertEqual(self.plan(routes)[0], 1)
 
     def test_a_board_without_records(self):
-        routes = store(trees(SHA_C, "t1", "a1"), trees(SHA_B, "t1", "a1"), axioms=False)
+        routes = store(trees(SHA_C, "t1", "a1", "k2"), trees(SHA_B, "t1", "a1"), axioms=False, tokens=False)
         code, out = self.plan(dict(routes))
         self.assertEqual((code, out["records"]), (0, []))                       # a push never seeds a board
         code, out = self.plan(dict(routes, **MERGED), GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true",
@@ -1208,10 +1429,16 @@ class RecordRun(Base):
         (rec,) = out["records"]
         self.assertEqual((code, rec["board"], rec["mode"], rec["next"], rec["threshold"], rec["date"]),
                          (0, "axioms", "candidate", "0", "none", "2026-12-14"))
-        empty = dict({"repos/%s/releases?per_page=100&page=1" % REPO: []}, **trees(SHA_C, "t1", None))
+        empty = dict({"repos/%s/releases?per_page=100&page=1" % REPO: []}, **trees(SHA_C, "t1", None, None))
         code, out = self.plan(dict(empty, **MERGED), GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true",
                               INPUT_BOARD="both", INPUT_EXPECT="", INPUT_DATE="")
-        self.assertEqual([r["board"] for r in out["records"]], ["main"])        # no proof-axioms/ in the commit
+        self.assertEqual([r["board"] for r in out["records"]], ["main"])        # no proof-axioms/, proof-tokens/
+        empty = dict({"repos/%s/releases?per_page=100&page=1" % REPO: []}, **trees(SHA_C, "t1", None, "k1"))
+        code, out = self.plan(dict(empty, **MERGED), GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true",
+                              INPUT_BOARD="tokens", INPUT_EXPECT="0", INPUT_DATE="2026-12-14")
+        (rec,) = out["records"]
+        self.assertEqual((code, rec["board"], rec["mode"], rec["next"], rec["threshold"], rec["tokens"]),
+                         (0, "tokens", "candidate", "0", "none", "990"))
 
     def test_inputs_are_validated(self):
         base = store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED)
@@ -1219,10 +1446,13 @@ class RecordRun(Base):
                   INPUT_EXPECT="", INPUT_BOARD="both")
         self.assertEqual(self.plan(dict(base), **ok)[0], 0)
         self.assertEqual(self.plan(dict(base), **dict(ok, INPUT_BOARD="main", INPUT_EXPECT="2"))[0], 0)
+        for board in ("all", "both", "main", "axioms", "tokens"):
+            self.assertEqual(self.plan(dict(base), **dict(ok, INPUT_BOARD=board))[0], 0, board)
         for bad in ({"INPUT_REF": "main"}, {"INPUT_REF": "$(id)"}, {"INPUT_DATE": "tomorrow"},
                     {"INPUT_DATE": "2026-02-31"}, {"INPUT_DATE": "2999-01-01"}, {"INPUT_DATE": "2026-12-01"},
                     {"INPUT_EXPECT": "2"}, {"INPUT_BOARD": "main", "INPUT_EXPECT": "7"},
-                    {"INPUT_BOARD": "main", "INPUT_EXPECT": "x"}, {"INPUT_BOARD": "all"},
+                    {"INPUT_BOARD": "main", "INPUT_EXPECT": "x"}, {"INPUT_BOARD": "everything"},
+                    {"INPUT_BOARD": "proof-tokens"},
                     {"GITHUB_REF": "refs/heads/feature"}):
             code, _ = self.plan(dict(base), **dict(ok, **bad))
             self.assertEqual(code, 1, bad)
@@ -1232,10 +1462,11 @@ class RecordRun(Base):
         F.write_json(os.path.join(work, "artifact", "artifact.json"), {"export_sha256": export_sha, "export_bytes": 10})
         if verd is not None:
             F.write_json(os.path.join(work, "verdict", "verdict.json"), verd)
-        os.environ.update(BOARD=board, MODE=mode, PUBLISH=publish, PROOF_SHA=SHA_C,
-                          NEXT=nxt or {"main": "2", "axioms": "1"}[board])
+        os.environ.update(BOARD=board, MODE=mode, PUBLISH=publish, PROOF_SHA=SHA_C, ENTRY="2",
+                          NEXT=nxt or {"main": "2", "axioms": "1", "tokens": "1"}[board])
         self.fake(store())
         code, text = self.quiet(F.main, ["decide", "--work", work])
+        self.last_text = text
         return code, self.outputs(text), work
 
     def test_decide(self):
@@ -1246,6 +1477,14 @@ class RecordRun(Base):
         self.assertEqual((code, out["action"], out["tag"]), (0, "publish", "main-0002"))
         self.assertTrue(out["export_url"].endswith("/releases/download/main-0002/export.ndjson.zst"))
         self.assertEqual(F.read_json(os.path.join(work, "decision.json"))["commit"], SHA_C)
+        self.assertEqual(F.read_json(os.path.join(work, "decision.json"))["entry"], 2)
+        os.environ["ENTRY"] = ""
+        work = os.path.join(self.tmp, "noentry")
+        F.write_json(os.path.join(work, "artifact", "artifact.json"), {"export_sha256": "f" * 64, "export_bytes": 10})
+        F.write_json(os.path.join(work, "verdict", "verdict.json"), v("record", 80))
+        os.environ.update(BOARD="main", MODE="candidate", PUBLISH="true", NEXT="2")
+        self.fake(store())
+        self.assertEqual(self.quiet(F.main, ["decide", "--work", work])[0], 1)     # a record needs its entry number
         self.assertEqual(self.decide(v("record", 80), publish="false")[1]["action"], "none")
         for verd in (v("record", 90), v("record", 95), v("not-a-record", 95), v("invalid", None),
                      v("error", None), None, {"status": "record", "score": 1}, v("record", 80, "axioms")):
@@ -1267,6 +1506,32 @@ class RecordRun(Base):
         self.assertEqual(self.decide(v("record", 500), board="axioms")[0], 1)   # its record is 500, not 90
         self.assertEqual(self.decide(verdict("record", 80, "f" * 64), board="axioms")[0], 1)   # a main verdict
 
+    def test_decide_on_the_token_board(self):
+        def v(status, score, sha="f" * 64):
+            return verdict(status, score, sha, "tokens")
+
+        code, out, work = self.decide(v("record", 999), board="tokens")
+        self.assertEqual((code, out["action"], out["tag"]), (0, "publish", "tokens-0001"))
+        self.assertEqual(F.read_json(os.path.join(work, "decision.json"))["score"], 999)
+        # Fewer tokens with the same export (parentheses removed, say) is a record on this board:
+        # the export of the record is not what decides here.
+        code, out, _ = self.decide(v("record", 999, HEX), board="tokens", export_sha=HEX)
+        self.assertEqual((code, out["action"]), (0, "publish"))
+        # A directory that differs from the record but has as many tokens (a comment) cannot be
+        # published, and must be restored: the run fails and says so.
+        for verd, sha in ((v("not-a-record", 1000, HEX), HEX), (v("not-a-record", 1000), "f" * 64),
+                          (v("not-a-record", 1200), "f" * 64)):
+            code, out, _ = self.decide(verd, board="tokens", export_sha=sha)
+            self.assertEqual((code, out.get("action")), (1, None))
+        self.decide(v("not-a-record", 1000), board="tokens")
+        self.assertIn("NOT PUBLISHED: proof-tokens/ on the default branch differs from tokens-0000 but does not have "
+                      "fewer tokens (1000, record 1000). Restore the directory", self.last_text)
+        self.assertEqual(self.decide(v("record", 999), board="tokens", nxt="2")[0], 1)
+        self.assertEqual(self.decide(verdict("record", 999, "f" * 64), board="tokens")[0], 1)    # a main verdict
+        self.assertEqual(self.decide(v("record", 1000, HEX), board="tokens", mode="verify", export_sha=HEX)[:2],
+                         (0, {"action": "none"}))
+        self.assertEqual(self.decide(v("record", 999, HEX), board="tokens", mode="verify", export_sha=HEX)[0], 1)
+
     def test_verify_mode(self):
         self.assertEqual(self.decide(verdict("record"), mode="verify", export_sha=HEX)[:2], (0, {"action": "none"}))
         self.assertEqual(self.decide(verdict("record", 90, "f" * 64), mode="verify")[0], 1)   # another export
@@ -1280,27 +1545,31 @@ class RecordRun(Base):
             F.write_json(os.path.join(work, "record.json"), record(board, number, 80))
             self.fake(routes)
             code, _ = self.quiet(F.main, ["stage-record", "--work", work])
-            found = {b: sorted(os.listdir(os.path.join(work, "records", b))) for b in F.BOARDS} if code == 0 else None
+            records = os.path.join(work, "records")
+            found = {b: sorted(os.listdir(os.path.join(records, b))) for b in sorted(os.listdir(records))} if code == 0 else None
             return code, found, work
 
         code, found, _ = stage("main", 2, store())
-        self.assertEqual((code, found), (0, {"main": ["0000.json", "0001.json", "0002.json"], "axioms": ["0000.json"]}))
+        self.assertEqual((code, found), (0, {"main": ["0000.json", "0001.json", "0002.json"], "axioms": ["0000.json"],
+                                             "tokens": ["0000.json"]}))
         self.assertEqual(stage("main", 3, store())[0], 1)                # the store is at 2
-        # the very first record: the other board is empty, and gets a stand-in for the check only
+        code, found, _ = stage("tokens", 1, store())
+        self.assertEqual((code, found["tokens"]), (0, ["0000.json", "0001.json"]))
+        # A board without records has no directory, and the page leaves it out: no stand-in.
         code, found, work = stage("main", 0, {"repos/%s/releases?per_page=100&page=1" % REPO: []})
-        self.assertEqual((code, found), (0, {"main": ["0000.json"], "axioms": ["0000.json"]}))
-        stand_in = F.read_json(os.path.join(work, "records", "axioms", "0000.json"))
-        self.assertEqual((stand_in["board"], stand_in["record"]), ("axioms", 0))
+        self.assertEqual((code, found), (0, {"main": ["0000.json"]}))
+        code, found, work = stage("main", 2, store(tokens=False))
+        self.assertEqual((code, sorted(found)), (0, ["axioms", "main"]))
 
     def test_publish_checks_the_record_against_the_run(self):
         work = os.path.join(self.tmp, "p")
         os.makedirs(os.path.join(work, "verdict"))
         decision = {"board": "axioms", "record": 1, "tag": "axioms-0001", "commit": SHA_C, "score": 450,
-                    "previous_score": 500, "export_sha256": "f" * 64, "export_bytes": 10}
+                    "previous_score": 500, "export_sha256": "f" * 64, "export_bytes": 10, "entry": 2}
         with open(os.path.join(work, "export.ndjson.zst"), "wb") as f:
             f.write(b"z" * 7)
         F.write_json(os.path.join(work, "verdict", "verdict.json"), {})
-        good = {"board": "axioms", "record": 1, "score": 90, "total": {"score": 450}, "source": {"commit": SHA_C},
+        good = {"board": "axioms", "record": 1, "entry": 2, "score": 90, "total": {"score": 450}, "source": {"commit": SHA_C},
                 "export": {"sha256": "f" * 64, "bytes": 10, "zst_bytes": 7}}
         done = {"repos/%s/releases/tags/axioms-0001" % REPO:
                 {"draft": False, "immutable": True, "assets": [{"name": n} for n in F.RECORD_ASSETS]},
@@ -1319,8 +1588,10 @@ class RecordRun(Base):
         self.assertEqual(created[0][2:7], ["axioms-0001", "--repo", REPO, "--target", SHA_C])
         for bad in (dict(good, board="main"), dict(good, record=2), dict(good, total={"score": 451}),
                     dict(good, source={"commit": SHA_A}), dict(good, export=dict(good["export"], zst_bytes=8)),
-                    dict(good, export=dict(good["export"], sha256="e" * 64))):
+                    dict(good, export=dict(good["export"], sha256="e" * 64)), dict(good, entry=3), dict(good, entry="2"),
+                    {k: v for k, v in good.items() if k != "entry"}):
             self.assertEqual(run(bad), (1, []), bad)
+        self.assertEqual(run(dict(good, entry=5), dict(decision, entry=5)), (1, []))          # not what the store says
         self.assertEqual(run(good, dict(decision, record=2, tag="axioms-0002")), (1, []))     # store is at 1
         self.assertEqual(run(good, dict(decision, tag="main-0001")), (1, []))                 # tag of another board
         taken = store()
@@ -1428,16 +1699,31 @@ class Workflows(unittest.TestCase):
         for word in ("fetch-artifact", "judge.py", "export", "prepare_host"):
             self.assertNotIn(word, report)
 
-    def test_both_boards_are_wired(self):
+    def test_every_board_is_wired(self):
         flows = workflows()
         for name in ("submission.yml", "record.yml"):
-            for path in ("'proof/**'", "'proof-axioms/**'", "'submissions/**'"):
+            for path in ["'%s/**'" % d for d in F.BOARDS.values()] + ["'submissions/**'"]:
                 self.assertIn("      - " + path, flows[name], name)
         for name in ("judge.yml", "record.yml"):
             self.assertIn("judge.py verify --board", flows[name], name)
+            # the score of a board ranked by source tokens comes from the matrix (gate or plan), not the build
+            self.assertEqual(flows[name].count("TOKENS: " + EXPRESSION + " matrix.tokens }}"), 1, name)
+            self.assertEqual(flows[name].count('${TOKENS:+--tokens "$TOKENS"}'), 1, name)
         self.assertIn("make_record.py --board", flows["record.yml"])
+        # one entry number for the run, from the plan job, on every record it writes
+        self.assertEqual(flows["record.yml"].count("ENTRY: " + EXPRESSION + " matrix.entry }}"), 1)
+        self.assertIn('--entry "$ENTRY"', flows["record.yml"])
         self.assertEqual(flows["build.yml"].count('--proof-dir "$PROOF_DIR"'), 2)
         self.assertEqual(flows["record.yml"].count('--proof-dir "$PROOF_DIR"'), 2)
+        self.assertIn("options: [all, %s]" % ", ".join(F.BOARDS), flows["record.yml"])
+        # each build has the time limit of its board
+        self.assertEqual(flows["build.yml"].count("BOARD: " + EXPRESSION + " matrix.board }}"), 1)
+        self.assertIn('${BOARD:+--board "$BOARD"}', flows["build.yml"])
+        # the first job of a pull request's build refuses a token directory before anything is built
+        plan = job(flows["build.yml"], "plan")
+        self.assertIn("fltci.py token-check", plan)
+        self.assertLess(plan.index("check_source.py --repo"), plan.index("fltci.py token-check"))
+        self.assertNotIn("fltci.py token-check", job(flows["build.yml"], "build"))
 
     def test_the_metadata_is_wired(self):
         flows = workflows()
@@ -1461,7 +1747,7 @@ class Workflows(unittest.TestCase):
         self.assertEqual(lines[0][0], "*")
         self.assertGreaterEqual(len(lines[0]), 2)                    # everything else has an owner
         self.assertEqual(sorted(line[0] for line in lines if len(line) == 1),
-                         ["/proof-axioms/**/*.lean", "/proof/**/*.lean", "/submissions/*.json"])
+                         sorted(["/%s/**/*.lean" % d for d in F.BOARDS.values()] + ["/submissions/*.json"]))
 
 
 if __name__ == "__main__":

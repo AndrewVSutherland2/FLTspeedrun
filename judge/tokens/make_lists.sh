@@ -8,7 +8,9 @@
 #   2. make_lists.py base writes base_tokens.txt and base_tactics.txt from the dump;
 #   3. flttokens.py words lists the keywords of base_tactics.txt that occur in record 0 (tag
 #      main-0000 of the git repository REPO, directory proof/), and make_lists.py allowed writes
-#      allowed_tactics.txt from that list.
+#      allowed_tactics.txt from that list;
+#   4. make_restricted.py writes restricted_words.txt: the limits of the restricted words, from
+#      record 8 (tag main-0008 of REPO, directory proof/).
 # The hand-made files (banned_words.txt, banned_names.txt, frozen_files.txt, options.txt) are not
 # touched.  Only trusted code and data are involved.  The result is deterministic.
 set -eu
@@ -30,3 +32,4 @@ python3 -I "$HERE/tokens/make_lists.py" base "$TMPD/syntax.json"
 python3 -I "$HERE/flttokens.py" words --repo "$REPO" --rev main-0000 --path proof \
   --list "$HERE/tokens/base_tactics.txt" --json "$TMPD/words.json" > /dev/null
 python3 -I "$HERE/tokens/make_lists.py" allowed "$TMPD/words.json"
+python3 -I "$HERE/tokens/make_restricted.py" "$REPO"

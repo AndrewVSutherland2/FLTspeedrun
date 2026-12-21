@@ -6,10 +6,14 @@
 #   gate    finds the pull request through the API from the head commit of the build run;
 #           computes what it changes with git plumbing on fetched commits and trees (no
 #           file contents).  A pull request that touches anything but Lean files under
-#           proof/ and proof-axioms/ and one metadata file under submissions/, the one
-#           named after the GitHub login of its author (from the API), is refused here,
-#           which also means that the build ran the workflow and the judge code of the
-#           default branch.
+#           proof/, proof-axioms/ and proof-tokens/ and one metadata file under
+#           submissions/, the one named after the GitHub login of its author (from the
+#           API), is refused here, which also means that the build ran the workflow and the
+#           judge code of the default branch.  Then, if proof-tokens/ changed, the gate
+#           fetches the files of the head (as data) and counts their source tokens with
+#           judge/flttokens.py: a directory that breaks the rules of that board or does not
+#           have fewer tokens than its record is refused, whatever the build did.  The count
+#           is the score of that board and goes to its judge job.
 #   judge   one job per changed directory (leaderboard).  Downloads that directory's export
 #           into the runner's temporary directory, unpacks it as data under size limits
 #           enforced while reading, and lets judge/judge.py score it and, only if it would
@@ -114,16 +118,18 @@ jobs:
 
       # The judge's exit status is not used: the report job reads verdict.json, and treats
       # a missing or unreadable verdict as an error, never as a pass.  No token is in the
-      # environment of the programs that read the export.
+      # environment of the programs that read the export.  TOKENS is the score of a board
+      # ranked by source tokens, counted by the gate; empty for the other boards.
       - name: Score and verify
         continue-on-error: true
         env:
           CURRENT_RECORD: ${{ matrix.current_score }}
+          TOKENS: ${{ matrix.tokens }}
         run: >-
           python3 -I judge/judge.py verify --board "$BOARD"
           --export "$RUNNER_TEMP/judge/artifact/export.ndjson"
           --base-table "$RUNNER_TEMP/judge/base.table"
-          --current-record "$CURRENT_RECORD"
+          --current-record "$CURRENT_RECORD" ${TOKENS:+--tokens "$TOKENS"}
           --build-json "$RUNNER_TEMP/judge/artifact/build.json"
           --out "$RUNNER_TEMP/judge/verdict"
 

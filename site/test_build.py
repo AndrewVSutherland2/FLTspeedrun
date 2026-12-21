@@ -646,6 +646,23 @@ class MalformedRecords(unittest.TestCase):
             diag = build.build(self.dir, None, CONTENT, strict=True)
             self.assertEqual(diag.warnings, [])
 
+    def test_entry_number_is_optional_and_defaults_to_the_record_number(self):
+        # Records published before entry numbers existed have none: their entry is their number.
+        records = json.loads(json.dumps(self.good))
+        records[0].pop("entry", None)
+        records[1]["entry"] = 7
+        write_records(self.dir, records, self.good_axioms, self.good_tokens)
+        build.build(self.dir, None, CONTENT, strict=True)
+        site = build.load_content(CONTENT)["site"]
+        parsed = [build.parse_record(self.dir / "main" / ("%04d.json" % i), "main", site, build.Diagnostics(strict=True))
+                  for i in (0, 1)]
+        self.assertEqual([r.entry for r in parsed], [0, 7])
+        self.assertEqual(parsed[1].as_json()["entry"], 7)
+        for bad in (-1, "7", 1.5, True, 10 ** 6):
+            records[1]["entry"] = bad
+            write_records(self.dir, records, self.good_axioms, self.good_tokens)
+            self.assertFails("main/0001.json: entry")
+
     def test_token_count_is_optional_except_where_it_ranks(self):
         # absent or null on the boards that rank by bytes ...
         for value in (KeyError, None, 1234):

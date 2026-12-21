@@ -88,6 +88,7 @@ Every key is required except `label` and `source.tokens`, and no other key is al
 | --- | --- | --- |
 | `board` | string | the id of a board of `boards.order`; equals the name of the directory the file is in |
 | `record` | integer | equals the `NNNN` of the file name |
+| `entry` | integer, optional | the number of the submission, the same on every board on which one commit set a record (0 to 999,999); absent in the records published before entry numbers existed, whose entry is then their `record` (`Record.entry` in `build.py`, `entry` in `records.json`) |
 | `label` | string, untrusted, optional | short name of the entry; shown up to 40 characters; may be absent or `null`, and is then left out of the page |
 | `date` | string | `YYYY-MM-DD`, a real date, not earlier than the previous record's on the same board |
 | `submitter` | string, untrusted | shown up to 80 characters |
@@ -96,7 +97,7 @@ Every key is required except `label` and `source.tokens`, and no other key is al
 | `score` | integer | canonical bytes above the frozen base; at least 1; equal to `declBytes + exprBytes + levelBytes` of `fields` |
 | `fields` | object | the parts of `score`: `closure`, `expressions`, `levels`, `declBytes`, `exprBytes`, `levelBytes` (integers, 0 or more) |
 | `total` | object | the same measurement from the axioms: the six keys of `fields` plus `score`, which equals the sum of its three byte counts and is at least the top-level `score` |
-| `source` | object | `commit` (40 lowercase hex digits), `dir` (`"proof"` or `"proof-axioms"`, the list `site.proof_dirs` in `content.toml`), `modules`, `lines`, `code_lines` (at most `lines`), `bytes` (integers, 1 or more), and optionally `tokens` (integer, 1 or more, or `null`; required on a board ranked by it) |
+| `source` | object | `commit` (40 lowercase hex digits), `dir` (an entry of the list `site.proof_dirs` in `content.toml`: `"proof"`, `"proof-axioms"` or `"proof-tokens"`; records 0 to 7 of the board `tokens` say `"proof"`, because their proofs are in `proof/` at their tags), `modules`, `lines`, `code_lines` (at most `lines`), `bytes` (integers, 1 or more), and optionally `tokens` (integer, 1 or more, or `null`; required on a board ranked by it) |
 | `export` | object | `sha256` (64 lowercase hex digits), `bytes`, `zst_bytes` (integers, 1 or more), `url` (string or `null`) |
 | `verification` | object | `build_seconds` (number, 0 or more) and `kernels`: a list of 1 to 8 objects `{name, result, seconds}` with distinct names of letters, digits, spaces and `. _ + -`, and `result` equal to `"pass"` |
 | `pr` | integer or `null` | pull request number |

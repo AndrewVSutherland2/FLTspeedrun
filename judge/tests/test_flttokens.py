@@ -252,7 +252,40 @@ def rule_tests():
           v[:1] == [("frozen", path)] and ("metaprogram", "Lean") in v and ("metaprogram", "syntax") in v, v)
     same("the content given by its blob id is exempt from rule 3 at the frozen path", violations(text, path, blob), [])
     same("but not at another path", violations(text, "Other.lean", blob), [("metaprogram", "Lean"), ("metaprogram", "syntax")])
+    # ---- restricted words: a limit for all files together, frozen files included
+    def restricted(files):
+        """Violations of check over several files: [(rule, file, line, word)]."""
+        rep = ft.cmd_check([(p, t.encode()) for p, t in files], R)
+        return [(v["rule"], v["file"], v["line"], v["word"]) for v in rep["violations"]], rep
+
+    same("hint has the limit of record 8 (4); bound 106; a word record 8 does not use has limit 0",
+         (R.restricted.get("hint"), R.restricted.get("bound"), R.restricted.get("peel"), R.restricted.get("skip")), (4, 106, 0, 0))
+    check("44 restricted words, all of them allowed tactic keywords", len(R.restricted) == 44 and set(R.restricted) <= R.allowed_tactics,
+          sorted(set(R.restricted) - R.allowed_tactics))
+    check("the frequent tactics are not restricted", not {"simp", "rw", "exact", "grind", "omega", "ring"} & set(R.restricted))
+    four = "theorem t : True := by\n  first | hint | hint\n"
+    v, rep = restricted([("A.lean", four), ("B.lean", four)])
+    same("as many uses as the limit, in two files: no violation", v, [])
+    check("the report gives the uses and the limit", rep["restricted"]["hint"] == {"uses": 4, "limit": 4}, rep["restricted"].get("hint"))
+    v, rep = restricted([("A.lean", four), ("B.lean", four), ("C.lean", "-- hint\ndef x := \"hint\"\nexample : True := by\n  hint\n")])
+    same("one more in a third file: one violation, at the first occurrence beyond the limit", v,
+         [("restricted", "C.lean", 4, "hint")])
+    check("its message says how often and how often permitted", "occurs 5 times in the proof; at most 4 are permitted"
+          in rep["violations"][0]["message"], rep["violations"])
+    v, _ = restricted([("A.lean", "def " + chr(0xab) + "hint" + chr(0xbb) + " := 1\ndef _root_.hint := 2\ndef hint' := 3\n"
+                                  "def X.hint := 4\ndef y := X.hint\ndef z := (h).hint\n" + "def w := hint\n" * 3)])
+    same("a quoted name and _root_ count; other names that contain the word do not", v, [("restricted", "A.lean", 9, "hint")])
+    v, _ = restricted([("A.lean", "theorem t : True := by\n  peel h\n")])
+    same("a word with limit 0 is banned", v, [("restricted", "A.lean", 2, "peel")])
+    path, blob = sorted(R.frozen.items())[0]
+    text = "-- " + "x" * 10 + "\n" + "def hint := 1\n" * 5
+    v, _ = restricted([(path, text)])
+    check("uses in a frozen file count too", ("restricted", path, 6, "hint") in v, v)
+
     # ---- data
+    same("seven frozen files: the three that define tactics and the four whose definitions they evaluate",
+         sorted(p.rsplit("/", 1)[-1] for p in R.frozen),
+         ["Bound.lean", "BoundCore.lean", "Pair.lean", "Rate.lean", "Scale.lean", "Tactic.lean", "Upper.lean"])
     check("frozen blob ids are 40 hexadecimal digits", all(len(b) == 40 and all(c in "0123456789abcdef" for c in b) for b in R.frozen.values()))
     check("options are well formed", all(k in ("nat", "bool") for k, _, _ in R.options.values()))
     check("the symbol table has the usual operators", {":=", "=>", "<;>", "->", "..", "@[", "⁻¹"} <= R.symbols)
@@ -294,6 +327,15 @@ def fixture_tests():
         same("record 8 (main-0008, proof/): pinned score", rep.get("total"), 1046985)
         rc, rep = cli("check", "--repo", top, "--rev", "main-0008", "--path", "proof")
         check("record 8 passes every rule", rc == 0 and rep.get("ok"), rep.get("counts"))
+        check("record 8 uses every restricted word exactly as often as its limit",
+              all(x["uses"] == x["limit"] for x in rep.get("restricted", {}).values()) and len(rep.get("restricted", {})) == 44,
+              rep.get("restricted"))
+        rc, rep = cli("check", "--repo", top, "--rev", "main-0000", "--path", "proof")
+        check("record 0 exceeds some limits (hint: 11 uses)", rc == 1 and rep["restricted"]["hint"] == {"uses": 11, "limit": 4},
+              rep.get("restricted", {}).get("hint"))
+        listing = subprocess.run(["git", "-C", top, "ls-tree", "-r", "main-0008", "--", "proof"], capture_output=True).stdout.decode()
+        blobs = {line.split("\t")[1][len("proof/"):]: line.split()[2] for line in listing.splitlines()}
+        same("the blob ids of the frozen files are those of record 8", {p: blobs.get(p) for p in R.frozen}, R.frozen)
     else:
         print("SKIP  record 8 (the tag main-0008 is not in this clone)")
 

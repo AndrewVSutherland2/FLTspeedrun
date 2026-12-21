@@ -4,16 +4,30 @@
   "repository": "https://github.com/AndrewVSutherland2/FLTspeedrun",
   "boards": {
     "main": {
+      "name": "Bytes above Mathlib",
       "proof_dir": "proof",
       "release_tag_prefix": "main-",
       "ranked": "result",
+      "unit": "canonical bytes",
       "description": "canonical bytes of the declarations that are not in the frozen base"
     },
     "axioms": {
+      "name": "Bytes from the axioms",
       "proof_dir": "proof-axioms",
       "release_tag_prefix": "axioms-",
       "ranked": "total",
+      "unit": "canonical bytes",
       "description": "canonical bytes of every declaration the theorem depends on; only the permitted axioms and the quotient primitives are free"
+    },
+    "tokens": {
+      "name": "Source tokens",
+      "proof_dir": "proof-tokens",
+      "release_tag_prefix": "tokens-",
+      "ranked": "tokens",
+      "unit": "tokens",
+      "description": "tokens of the Lean files of the proof directory, counted by judge/flttokens.py from the source; the export must pass the same checks as on the other boards",
+      "source_rules": "flttokens",
+      "build_export_seconds": 1800
     }
   },
   "entry_module": "FLT",

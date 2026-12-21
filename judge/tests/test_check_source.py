@@ -47,9 +47,16 @@ def tree(changes=None, remove=()):
     return d
 
 
+def with_dir(opts):
+    """The options, with --proof-dir proof unless they name a directory or are a diff (the
+    directory must always be named: no board is the default)."""
+    opts = list(opts)
+    return opts if "--proof-dir" in opts or "--diff" in opts else ["--proof-dir", "proof"] + opts
+
+
 def run(d, *opts):
     out = os.path.join(d, "report.json")
-    p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", d, "--json", out] + list(opts),
+    p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", d, "--json", out] + with_dir(opts),
                        capture_output=True)
     return p.returncode, json.load(open(out)) if os.path.exists(out) else {"errors": [p.stderr.decode()]}
 
@@ -65,9 +72,15 @@ def bad(name, needle, changes=None, remove=(), prepare=None, opts=()):
 def main():
     rc, r = run(tree())
     check("good tree", rc == 0 and r["ok"] and r["stats"]["modules"] == 4 and r["modules"] == ["Endgame", "FLT", "FLT.Sub", "OAI.A.B"], r)
-    check("statistics of the good tree",
+    import flttokens
+    tokens = sum(flttokens.count_text(GOOD[k])[0] for k in GOOD if k.endswith(".lean"))
+    check("statistics of the good tree, with its source tokens",
           r["stats"] == {"modules": 4, "lines": 20, "nonblank_lines": 16, "code_lines": 13,
-                         "bytes": sum(len(GOOD[k].encode()) for k in GOOD if k.endswith(".lean")), "max_line_chars": 44}, r["stats"])
+                         "bytes": sum(len(GOOD[k].encode()) for k in GOOD if k.endswith(".lean")), "max_line_chars": 44,
+                         "tokens": tokens} and tokens > 0 and "token_rules" not in r, r["stats"])
+    p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", tree()], capture_output=True)
+    check("the proof directory must be named: no board is the default", p.returncode == 2 and b"--proof-dir must be one of" in p.stderr,
+          p.stderr)
     check("submission is echoed", r["submission"]["submitter"] == "A. Person")
 
     # ---- line counting
@@ -194,6 +207,39 @@ def main():
     check("proof-axioms: violations are reported with that directory's name",
           rc == 1 and any("proof-axioms/Endgame.lean:2: line of 101" in e for e in r["errors"])
           and any("proof-axioms/notes.txt: not a permitted file" in e for e in r["errors"]), r)
+
+    # ---- the third board: proof-tokens/, the same rules and those of judge/flttokens.py check
+    def tokens_tree(changes=None):
+        d = tree(changes)
+        os.rename(os.path.join(d, "proof"), os.path.join(d, "proof-tokens"))
+        return d
+    clean = {"proof/OAI/A/B.lean": "module\n\npublic import Mathlib.NumberTheory.FLT.Basic\nimport all Init.Data.Nat.Basic\n\n"
+                                   "/-- doc -/\ndef x := 1\n"}
+    rc, r = run(tokens_tree(clean), "--proof-dir", "proof-tokens")
+    check("proof-tokens: good tree; the rules of the board pass and the tokens are counted",
+          rc == 0 and r["board"] == "tokens" and r["token_rules"] == {"ok": True, "counts": {}} and r["stats"]["tokens"] > 0, r)
+    aesop = dict(clean, **{"proof/FLT/Sub.lean": "import Mathlib\n\ntheorem y : True := by\n  aesop\n",
+                           "proof/OAI/A/B.lean": GOOD["proof/OAI/A/B.lean"]})
+    rc, r = run(tokens_tree(aesop), "--proof-dir", "proof-tokens")
+    check("proof-tokens: each violation of the rules of the board, with directory, file, line and word",
+          rc == 1 and "proof-tokens/FLT/Sub.lean:4: aesop: tactic not on the allowed list (rule tactic of the board)" in r["errors"]
+          and "proof-tokens/OAI/A/B.lean:4: meta: keyword that defines syntax or runs code (rule metaprogram of the board)"
+          in r["errors"] and r["token_rules"] == {"ok": False, "counts": {"tactic": 1, "metaprogram": 1}}, r)
+    rc, r = run(tree(aesop))
+    check("proof/ (board main): the same files pass, the rules of the board tokens are not applied",
+          rc == 0 and "token_rules" not in r and r["stats"]["tokens"] > 0, r)
+    rc, r = run(tokens_tree(dict(clean, **{"proof/FLT/Sub.lean": "import Mathlib\n\ntheorem y : True := by\n  first "
+                                           + " | ".join(["hint"] * 5) + "\n"})), "--proof-dir", "proof-tokens")
+    check("proof-tokens: a restricted word beyond its limit",
+          rc == 1 and any("proof-tokens/FLT/Sub.lean:4: hint: occurs 5 times in the proof; at most 4" in e for e in r["errors"]), r)
+    import flttokens
+    path = sorted(flttokens.rules().frozen)[0]
+    rc, r = run(tokens_tree(dict(clean, **{"proof/" + path: "theorem z : True := trivial\n",
+                                           "proof/FLT.lean": GOOD["proof/FLT.lean"] + "import " + path[:-5].replace("/", ".") + "\n"})),
+                "--proof-dir", "proof-tokens")
+    check("proof-tokens: a frozen file with other contents",
+          rc == 1 and any("proof-tokens/%s:1: %s: a frozen file must be byte for byte as in record 8" % (path, path) in e
+                          for e in r["errors"]), r)
     p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", d, "--proof-dir", "judge"], capture_output=True)
     check("any other directory name is refused", p.returncode == 2 and b"must be one of" in p.stderr)
 
@@ -245,8 +291,8 @@ def main():
                         ("a subdirectory", "submissions/a/b.json"), ("a hidden file", "submissions/.a.json"),
                         ("another extension", "submissions/a.txt"), ("an absolute path", "/etc/passwd"),
                         ("the shared file by name", "submission.json"), ("a commit id", "0" * 40), ("nothing", "")]:
-        p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", tree(), "--metadata", value],
-                           capture_output=True)
+        p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", tree(), "--proof-dir", "proof",
+                            "--metadata", value], capture_output=True)
         check("--metadata refuses %s" % what, p.returncode == 2 and b"submissions/NAME.json" in p.stderr, p.stderr)
 
     # ---- git modes: --diff and --extract
@@ -275,7 +321,7 @@ def main():
             if os.path.exists(out):
                 os.remove(out)
             p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo, "--json", out]
-                               + list(opts), capture_output=True)
+                               + with_dir(opts), capture_output=True)
             return p.returncode, json.load(open(out)) if os.path.exists(out) else {"errors": [p.stderr.decode()]}
 
         def said(r, needle):
@@ -481,7 +527,7 @@ def main():
                   all(c.isascii() and c.isprintable() for e in r["errors"] for c in e), r["errors"])
         fresh()
         for what, opts in (("--extract", ("--extract", base, os.path.join(TMP, "never-extracted"))), ("a tree", ())):
-            p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo] + list(opts)
+            p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo] + with_dir(opts)
                                + ["--metadata-name", "a-person"], capture_output=True)
             check("--metadata-name is refused with %s" % what,
                   p.returncode == 2 and b"--metadata-name goes only with --diff" in p.stderr
@@ -576,8 +622,8 @@ def main():
         check("extract: a commit without a parent has no metadata", rc == 1 and said(r, "has no parent"), r)
         for value in ("main", "HEAD^", "submissions/first.json", "0" * 39, ""):
             dest = os.path.join(TMP, "never"); shutil.rmtree(dest, ignore_errors=True)
-            p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo, "--extract", root, dest,
-                                "--metadata", value], capture_output=True)
+            p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo, "--proof-dir", "proof",
+                                "--extract", root, dest, "--metadata", value], capture_output=True)
             check("extract: --metadata %r is refused" % value, p.returncode == 2 and not os.path.exists(dest), p.stderr)
 
     print()

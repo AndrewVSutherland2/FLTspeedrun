@@ -3,7 +3,7 @@
 
 The judge proper lives in judge/ and knows nothing about GitHub.  This file is the
 other half: it finds the pull request behind a build, fetches build artifacts as data,
-reads the record stores (the main-NNNN and axioms-NNNN releases), and reports results.  It runs only
+reads the record stores (the BOARD-NNNN releases), and reports results.  It runs only
 from a trusted checkout (the default branch, or the pushed commit of main).
 
 Whatever a pull request or a build job supplies is treated as data: titles, branch
@@ -13,6 +13,9 @@ started with an argument list.
 
   gate            judge.yml: which pull request is this, what does it change, which boards are judged
   pr-objects      fetch commits and trees (no file contents) of a pull request; say what to build
+  token-check     build.yml, for a pull request (advisory): refuse a directory of a board ranked by
+                  source tokens that breaks the rules of that board or does not have fewer tokens
+                  than its record, before anything is built
   commit-objects  fetch one commit with its files (and the commit that its metadata is found
                   against), without checking anything out
   fetch-artifact  download and unpack a build artifact under hard size limits
@@ -24,9 +27,14 @@ started with an argument list.
   publish         record.yml: create the release of a new record
   report          judge.yml: post the comment and the commit status
 
-There are two leaderboards ("boards").  Each has its own directory, its own record store
-and its own numbering:  main   proof/          releases main-0000, main-0001, ...
+There are three leaderboards ("boards"), read from judge/config.json.  Each has its own
+directory, its own record store and its own numbering:
+                        main   proof/          releases main-0000, main-0001, ...
                         axioms proof-axioms/   releases axioms-0000, axioms-0001, ...
+                        tokens proof-tokens/   releases tokens-0000, tokens-0001, ...
+main and axioms rank numbers of the export (canonical bytes); tokens ranks the source tokens
+of its directory, counted by judge/flttokens.py from git objects by this file (never by the
+build), and has source rules of its own, which are checked before anything is built.
 
 Needs Python 3.10+, git, zstd and the gh command (token in GH_TOKEN).  Standard library only.
 """
@@ -47,17 +55,30 @@ STATUS_CONTEXT = "FLTspeedrun judge"
 COMMENT_MARKER = "<!-- fltspeedrun-judge -->"
 BOT_LOGIN = "github-actions[bot]"
 RECORD_ASSETS = ("record.json", "export.ndjson.zst", "verdict.json")
-# board -> the directory that holds its record proof.  The order is the order of display.
-# (The same table is in judge/config.json under "boards"; a test compares the two.)
-BOARDS = {"main": "proof", "axioms": "proof-axioms"}
-BOARD_NAMES = {"main": "Main leaderboard", "axioms": "From the axioms"}
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+JUDGE_DIR = os.path.join(ROOT, "judge")
+FLTTOKENS = os.path.join(JUDGE_DIR, "flttokens.py")
+
+
+def _board_config():
+    with open(os.path.join(JUDGE_DIR, "config.json"), encoding="utf-8") as f:
+        return json.load(f)["boards"]
+
+
+# The boards, from judge/config.json: board -> its configuration.  The order is that of the
+# file, and it is only an order: no board comes first in any other sense.
+BOARD_CONFIG = _board_config()
+BOARDS = {b: c["proof_dir"] for b, c in BOARD_CONFIG.items()}        # board -> its directory
+BOARD_NAMES = {b: c["name"] for b, c in BOARD_CONFIG.items()}        # board -> its display name
+# The boards ranked by the source tokens of their directory, with the rules of flttokens.py check.
+TOKEN_BOARDS = [b for b, c in BOARD_CONFIG.items() if c["ranked"] == "tokens"]
 SUBMISSION_ARTIFACT = "submission-export"      # submission.yml uploads NAME-BOARD
 
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 REPO_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$")
 BRANCH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$")
-RECORD_TAG_RE = re.compile(r"^(main|axioms)-(\d{4})$")
+RECORD_TAG_RE = re.compile(r"^(%s)-(\d{4})$" % "|".join(re.escape(b) for b in BOARDS))
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # Commit-message instructions that make GitHub skip push and pull_request workflows.
 SKIP_RE = re.compile(r"\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks:\s*true", re.I)
@@ -373,21 +394,30 @@ def tree_ids_api(repo, commit):
     return {board: found.get(directory) for board, directory in BOARDS.items()}
 
 
+def build_limit(board):
+    """The time limit of build and export for a board: its own (judge/config.json,
+    build_export_seconds), or None for the general one."""
+    return BOARD_CONFIG[board].get("build_export_seconds")
+
+
 def assign_builds(boards, trees):
-    """{board: the board whose build it uses}.  Directories with identical trees are built once:
-    the build does not depend on the directory's name, and both boards read their numbers
-    from the same export.  Every part of the pipeline derives this from the trees alone."""
+    """{board: the board whose build it uses}.  Directories with identical trees and the same
+    time limit for the build are built once: the build does not depend on the directory's
+    name, and the boards read their numbers from the same export.  (A board with a time limit
+    of its own, tokens, has a build of its own.)  Every part of the pipeline derives this from
+    the trees and the configuration alone."""
     first, out = {}, {}
     for board in BOARDS:
         if board in boards:
-            out[board] = first.setdefault(trees[board], board)
+            out[board] = first.setdefault((trees[board], build_limit(board)), board)
     return out
 
 
 def build_matrix(assignment, prefix, metadata):
-    """The builds a run has to make: one per distinct tree.  metadata: {board: where the build
-    finds the metadata of the commit}, as fetch_commit_objects and check_source.py take it."""
-    return [{"dir": BOARDS[b], "artifact": "%s-%s" % (prefix, b), "metadata": metadata[b]}
+    """The builds a run has to make: one per distinct tree and time limit.  metadata: {board:
+    where the build finds the metadata of the commit}, as fetch_commit_objects and
+    check_source.py take it.  board: the board whose time limit the build has."""
+    return [{"dir": BOARDS[b], "artifact": "%s-%s" % (prefix, b), "metadata": metadata[b], "board": b}
             for b in BOARDS if assignment.get(b) == b]
 
 
@@ -422,6 +452,133 @@ def cmd_commit_objects(a):
     fetch_commit_objects(repo_name(), a.sha, a.git_dir, a.metadata)
 
 
+# ---------------------------------------------------------------------------------------
+# Source tokens: the score and the rules of a board ranked by them, from git objects
+
+def unit(board):
+    return BOARD_CONFIG[board]["unit"]
+
+
+def token_report(git_dir, sha, board, work):
+    """judge/flttokens.py count and check on the directory of the board at commit sha, read from
+    the git objects of a repository that holds the commit with its files (fetch_commit_objects).
+    This is the score of the board: it is computed here, by trusted code, and never taken from a
+    build.  Returns {"tokens", "ok", "violations", "counts", "problem"}; a tree that flttokens.py
+    cannot read at all (over its limits, an unusual path: exit 2) has a "problem", which refuses it."""
+    need(SHA_RE.match(sha), "not a full commit id")
+    os.makedirs(work, exist_ok=True)
+    got = {}
+    for command in ("count", "check"):
+        dest = os.path.join(work, "%s-%s.json" % (board, command))
+        if os.path.exists(dest):
+            os.unlink(dest)
+        p = subprocess.run([sys.executable, "-I", FLTTOKENS, command, "--repo", os.path.abspath(git_dir), "--rev", sha,
+                            "--path", BOARDS[board], "--json", dest],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=600)
+        if p.returncode == 2:
+            problem = p.stderr.decode("utf-8", "replace").strip()[-300:] or "flttokens.py could not read the files"
+            return {"tokens": None, "ok": False, "violations": [], "counts": {}, "problem": problem}
+        need(p.returncode in (0, 1) and os.path.isfile(dest), "flttokens.py %s failed (exit %d)" % (command, p.returncode))
+        got[command] = read_json(dest)
+    tokens = got["count"].get("total")
+    need(isinstance(tokens, int) and not isinstance(tokens, bool) and tokens >= 0, "flttokens.py gave no count")
+    c = got["check"]
+    return {"tokens": tokens, "ok": c.get("ok") is True, "violations": c.get("violations") or [],
+            "counts": c.get("counts") or {}, "problem": None}
+
+
+def token_refusal(board, report, current):
+    """(summary, details) if the directory of the board must be refused before it is built, else
+    None.  current: the number of tokens of the current record of the board, or None if unknown.
+    The summary is made of numbers and fixed words only; the details quote file names and words
+    of the submission and are shown only as untrusted text."""
+    d = BOARDS[board] + "/"
+    name = BOARD_NAMES[board]
+    if report["problem"]:
+        return ("%s: the files of %s cannot be read" % (name, d),
+                "The source tokens of %s could not be counted: %s" % (d, report["problem"]))
+    n = report["tokens"]
+    lines = ["Source tokens of %s: %s. Current record of the board: %s."
+             % (d, number(n), number(current) if current is not None else "unknown")]
+    if not report["ok"]:
+        counts = report["counts"]
+        total = sum(counts.values())
+        lines.append("The directory breaks the rules of the board (%d violation%s: %s). Each is listed as rule: "
+                     "file:line: word: what is wrong." % (total, "" if total == 1 else "s",
+                                                          ", ".join("%s %d" % kv for kv in sorted(counts.items()))))
+        shown = report["violations"][:40]
+        for v in shown:
+            lines.append("%s: %s:%s: %s: %s" % (v.get("rule"), v.get("file"), v.get("line"), v.get("word") or "-",
+                                                v.get("message")))
+        if total > len(shown):
+            lines.append("... and %d more" % (total - len(shown)))
+        return ("%s: breaks the rules of the board (%d violation%s); %s tokens"
+                % (name, total, "" if total == 1 else "s", number(n)), "\n".join(lines))
+    if current is not None and n >= current:
+        lines.append("That is not strictly fewer than the current record, so it cannot be a record.")
+        return "%s: %s tokens, not fewer than the record %s" % (name, number(n), number(current)), "\n".join(lines)
+    return None
+
+
+def public_current_record(repo, board):
+    """The ranked number of the latest record of a board, read without a token (build.yml has
+    none): the highest tag BOARD-NNNN from git ls-remote, and the record.json of its release from
+    the public download URL.  None if it cannot be read: the check that uses it is advisory."""
+    e = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1")
+    try:
+        p = subprocess.run(["git", "ls-remote", "--tags", GIT_HOST + repo + ".git", "refs/tags/%s-*" % board],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=e, timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    numbers = []
+    for line in p.stdout.decode("utf-8", "replace").splitlines():
+        ref = line.partition("\t")[2]
+        m = RECORD_TAG_RE.match(ref[len("refs/tags/"):]) if ref.startswith("refs/tags/") else None
+        if m and m.group(1) == board:
+            numbers.append(int(m.group(2)))
+    if p.returncode != 0 or not numbers:
+        return None
+    n = max(numbers)
+    dest = os.path.join(os.environ.get("RUNNER_TEMP") or "/tmp", "current-%s.json" % board)
+    try:
+        fetch_url("%s%s/releases/download/%s/record.json" % (GIT_HOST, repo, record_tag(board, n)), dest, MAX_RECORD_JSON)
+        d = read_json(dest, MAX_RECORD_JSON)
+    except (Fail, OSError, ValueError):
+        return None
+    score = ranked_score(d, board) if isinstance(d, dict) and d.get("record") == n and d.get("board") == board else None
+    return score if isinstance(score, int) and not isinstance(score, bool) and score > 0 else None
+
+
+def cmd_token_check(a):
+    """build.yml, for a pull request, in the first job: refuse a changed directory of a board
+    ranked by source tokens that breaks the rules of the board or does not have fewer tokens
+    than its record, before anything is built.  Advisory: the gate of judge.yml, which runs from
+    the default branch, makes the same check, and its result is what counts."""
+    repo = repo_name()
+    need(SHA_RE.match(a.head) and SHA_RE.match(a.merge_base), "bad commit id")
+    before, after = tree_ids(a.pr_git_dir, a.merge_base), tree_ids(a.pr_git_dir, a.head)
+    boards = [b for b in TOKEN_BOARDS if before[b] != after[b] and after[b] is not None]
+    if not boards:
+        log("No directory of a board ranked by source tokens is changed.")
+        return
+    fetch_commit_objects(repo, a.head, a.git_dir, "none")
+    refused = []
+    for board in boards:
+        report = token_report(a.git_dir, a.head, board, os.path.join(os.path.dirname(os.path.abspath(a.git_dir)), "tokens"))
+        current = public_current_record(repo, board)
+        if current is None:
+            log("::notice::The current record of board %s could not be read here; the judge compares the count with it."
+                % board)
+        refusal = token_refusal(board, report, current)
+        if refusal:
+            refused.append(refusal[0])
+            log_untrusted(refusal[1], limit=60)
+        else:
+            log("%s: %s tokens, fewer than the record %s; the rules of the board are met."
+                % (BOARDS[board] + "/", number(report["tokens"]), number(current) if current is not None else "(unknown)"))
+    need(not refused, "Not built: " + "; ".join(refused))
+
+
 def set_status(repo, sha, state, description):
     """The commit status that the ruleset of main requires.  It is set on one exact commit."""
     need(SHA_RE.match(sha), "bad commit id")
@@ -447,9 +604,11 @@ def cmd_gate(a):
         out["go"] = kind == "go"
         out["gate"] = compact(gate)
         if kind == "go":
-            # strings only: a matrix value goes through GitHub's expression engine
+            # strings only: a matrix value goes through GitHub's expression engine.  tokens is
+            # the score of a board ranked by source tokens, counted in step 2, and empty elsewhere.
             out["matrix"] = compact([{"board": b, "dir": v["dir"], "artifact": v["artifact"],
-                                      "current_score": str(v["current_score"])}
+                                      "current_score": str(v["current_score"]),
+                                      "tokens": "" if v.get("tokens") is None else str(v["tokens"])}
                                      for b, v in gate["boards"].items()])
         set_outputs(**out)
         log("gate: " + kind)
@@ -484,13 +643,38 @@ def cmd_gate(a):
         if gone:
             return finish("paths", "the pull request removes %s/" % "/ and ".join(gone))
 
-        # 2. How did the build end?
+        # 2. A board ranked by source tokens: its score and its rules come from the source,
+        #    so a directory that breaks the rules or is not smaller than the record is refused
+        #    here, whatever the build did (build.yml stops such a pull request before it builds
+        #    anything, but this check is the one that counts).  The files of the head are
+        #    fetched only now, after the paths were accepted, and only read as data.
+        tokens, refused = {}, []
+        for board in [b for b in changed if b in TOKEN_BOARDS]:
+            store = read_records(repo, board, last=1)
+            need(store, "the board %s has no record yet: nothing to compare a submission with" % board)
+            src = os.path.join(a.work, "tokens.git")
+            if not os.path.exists(src):
+                fetch_commit_objects(repo, head_sha, src, "none")
+            report = token_report(src, head_sha, board, os.path.join(a.work, "tokens"))
+            refusal = token_refusal(board, report, store[-1]["score"])
+            if refusal:
+                refused.append(refusal)
+                log_untrusted(refusal[1], limit=60)
+            else:
+                tokens[board] = report["tokens"]
+                log("%s: %s tokens, fewer than the record %s"
+                    % (board, format(report["tokens"], ","), format(store[-1]["score"], ",")))
+        if refused:
+            gate["summary"] = "; ".join(s for s, _ in refused)[:140]
+            return finish("tokens", "\n\n".join(d for _, d in refused))
+
+        # 3. How did the build end?
         if conclusion == "action_required":
             return finish("awaiting-approval")
         if conclusion != "success":
             return finish("build-failed", conclusion)
 
-        # 3. For each changed board: what is its record, and is the proof on the default branch
+        # 4. For each changed board: what is its record, and is the proof on the default branch
         #    that record?  If not, a record is being published (or its publication failed)
         #    and there is nothing sound to compare with.
         assignment = assign_builds(changed, trees)
@@ -502,7 +686,7 @@ def cmd_gate(a):
             cur = store[-1]
             gate["boards"][board] = {
                 "dir": BOARDS[board], "artifact": "%s-%s" % (SUBMISSION_ARTIFACT, assignment[board]),
-                "current_score": cur["score"], "current_record": cur["record"]}
+                "current_score": cur["score"], "current_record": cur["record"], "tokens": tokens.get(board)}
             if on_main[board] != tree_ids_api(repo, cur["commit"])[board]:
                 behind.append(board)
         if behind:
@@ -739,9 +923,16 @@ def cmd_base_table(a):
 # The record store: one release per record, tag BOARD-NNNN on the record's commit
 
 def ranked_score(record, board):
-    """The number a record is ranked by on its board.  In record.json (judge/make_record.py)
-    "score" is always the main-board number and "total" holds the from-the-axioms numbers."""
-    return record.get("score") if board == "main" else (record.get("total") or {}).get("score")
+    """The number a record is ranked by on its board ("ranked" in judge/config.json).  In
+    record.json (judge/make_record.py) "score" is always the canonical bytes above the base,
+    "total" holds the numbers from the axioms, and "source"."tokens" the source tokens."""
+    ranked = BOARD_CONFIG[board]["ranked"]
+    if ranked == "result":
+        return record.get("score")
+    if ranked == "total":
+        return (record.get("total") or {}).get("score")
+    need(ranked == "tokens", "unknown ranking of board %s" % board)
+    return (record.get("source") or {}).get("tokens")
 
 
 def record_releases(repo, board):
@@ -773,27 +964,58 @@ def read_record(repo, board, number, rel, dest=None):
     need(isinstance(score, int) and not isinstance(score, bool) and score > 0, "bad score in %s" % tag)
     need(isinstance(commit, str) and SHA_RE.match(commit), "bad commit in %s" % tag)
     need(isinstance(sha, str) and HEX64_RE.match(sha), "bad export hash in %s" % tag)
+    entry = record_entry(d)
+    need(isinstance(entry, int) and not isinstance(entry, bool) and 0 <= entry < 10 ** 6, "bad entry in %s" % tag)
     if dest:
         with open(dest, "wb") as f:
             f.write(raw)
-    return {"record": number, "score": score, "commit": commit, "export_sha256": sha, "date": d.get("date")}
+    return {"record": number, "score": score, "commit": commit, "export_sha256": sha, "date": d.get("date"),
+            "entry": entry}
+
+
+def record_entry(d):
+    """The entry number of a record.json: the number of the submission, the same on every board
+    on which one commit set a record.  The records published before entry numbers existed (main
+    and axioms 0 to 18) have none; their entry is their record number, which is right for them
+    because the two boards had the same submissions until then.  (site/build.py has the same
+    rule where it reads a record file.)"""
+    return d.get("entry", d.get("record"))
+
+
+def entry_for(repo, commit):
+    """The entry number of a record about to be published for this commit of main: that of a
+    published record of any board for the same commit (a submission that set records on several
+    boards, or a board published again after the other had failed), otherwise one more than the
+    largest entry of all published records of all boards."""
+    need(SHA_RE.match(commit), "not a full commit id")
+    found, top = set(), -1
+    for board in BOARDS:
+        for r in read_records(repo, board):
+            top = max(top, r["entry"])
+            if r["commit"] == commit:
+                found.add(r["entry"])
+    need(len(found) <= 1, "the published records of commit %s have different entry numbers" % commit[:12])
+    return found.pop() if found else top + 1
 
 
 def read_records(repo, board, last=None, out_dir=None):
-    """The records of one board, oldest first; only the last few if 'last' is given."""
+    """The records of one board, oldest first; only the last few if 'last' is given.  With
+    out_dir, each record.json is written there (the directory only if there is a record)."""
     rels = record_releases(repo, board)
     if last:
         rels = rels[-last:]
-    if out_dir:
+    if out_dir and rels:
         os.makedirs(out_dir, exist_ok=True)
     return [read_record(repo, board, n, rel, os.path.join(out_dir, "%04d.json" % n) if out_dir else None)
             for n, rel in rels]
 
 
 def sync_records(repo, out):
-    """Every record.json, as OUT/main/NNNN.json and OUT/axioms/NNNN.json (what site/build.py reads).
-    Returns the number of records per board."""
+    """Every record.json, as OUT/BOARD/NNNN.json (what site/build.py reads).  A board without a
+    record gets no directory: the page leaves it out.  Returns the number of records per board."""
     counts = {}
+    if out:
+        os.makedirs(out, exist_ok=True)
     for board in BOARDS:
         counts[board] = len(read_records(repo, board, out_dir=os.path.join(out, board) if out else None))
         log("%s: %d record(s)" % (board, counts[board]))
@@ -801,9 +1023,10 @@ def sync_records(repo, out):
 
 
 def cmd_records(a):
-    """pages.yml.  "ready" says whether every board has a record; the page needs that."""
+    """pages.yml.  "ready" says whether some board has a record.  The page shows every board
+    that has one and leaves out a board that has none yet (one that was just added)."""
     counts = sync_records(repo_name(), a.out)
-    set_outputs(count=sum(counts.values()), ready=all(counts.values()), **counts)
+    set_outputs(count=sum(counts.values()), ready=any(counts.values()), **counts)
 
 
 def cmd_stage_record(a):
@@ -819,14 +1042,10 @@ def cmd_stage_record(a):
     with open(os.path.join(a.work, "record.json"), "rb") as f:
         raw = f.read()
     need(len(raw) <= MAX_RECORD_JSON, "record.json is too large")
+    os.makedirs(os.path.join(out, board), exist_ok=True)
     with open(os.path.join(out, board, "%04d.json" % number), "wb") as f:
         f.write(raw)
-    for other, count in counts.items():
-        if other != board and count == 0:
-            # The page needs a record on every board.  Until the other board has its first
-            # one, this record is checked against a copy of itself standing in that place.
-            write_json(os.path.join(out, other, "0000.json"), dict(json.loads(raw.decode("utf-8")), board=other, record=0))
-            log("::notice::Board %s has no record yet; the site check uses a stand-in there." % other)
+    # A board without any record has no directory, and the page leaves it out.
 
 
 # ---------------------------------------------------------------------------------------
@@ -844,7 +1063,7 @@ def summarize_verdict(v, board=None):
                not-a-record  valid as far as it was checked, but not below the threshold
                invalid       a rule is violated, a kernel rejected it, or a limit was exceeded
                error         the judge could not complete; says nothing about the submission
-      score    canonical bytes on the board that was judged (None if not computed)
+      score    the number ranked on the board that was judged (None if not computed)
       sha256   SHA-256 of the export, as read by the scorer and by the kernels
     """
     need(isinstance(v, dict) and v.get("schema") == 2, "verdict.json is not a verdict of schema 2")
@@ -925,9 +1144,10 @@ def cmd_plan_record(a):
             need(DATE_RE.match(d) and real_date(d), "date must be a date, as YYYY-MM-DD")
             need(d <= today_utc(), "date is in the future")
             date = d
-        board = os.environ.get("INPUT_BOARD", "").strip() or "both"
-        need(board == "both" or board in BOARDS, "board must be main, axioms or both")
-        if board != "both":
+        board = os.environ.get("INPUT_BOARD", "").strip() or "all"
+        need(board in ("all", "both") or board in BOARDS,
+             "board must be all or one of: %s" % ", ".join(BOARDS))         # "both": the name before tokens
+        if board not in ("all", "both"):
             want = [board]
         expect = os.environ.get("INPUT_EXPECT", "").strip()
         need(re.fullmatch(r"\d{0,4}", expect), "expect-record must be a number")
@@ -974,11 +1194,31 @@ def cmd_plan_record(a):
         # commit that changes no such file).
         plans[board] = {"board": board, "dir": BOARDS[board], "mode": mode, "publish": str(pub).lower(),
                         "next": str(nxt), "threshold": str(threshold), "date": date,
-                        "metadata": "parent" if mode == "candidate" else "none"}
+                        "metadata": "parent" if mode == "candidate" else "none", "tokens": ""}
+    # A board ranked by source tokens: its score is counted here, from git objects, and handed
+    # to the judge; nothing about it is taken from the build.  (Its rules are checked by
+    # judge/check_source.py in the build job and again in the publish job.)
+    for board in [b for b in plans if b in TOKEN_BOARDS]:
+        src = os.path.join(os.environ.get("RUNNER_TEMP") or "/tmp", "tokens.git")
+        if not os.path.exists(src):
+            fetch_commit_objects(repo, proof_sha, src, "none")
+        report = token_report(src, proof_sha, board, os.path.join(os.path.dirname(src), "tokens"))
+        if not report["tokens"]:
+            # The job of this board then fails (the judge needs the count); the others go on.
+            log("::error::%s: the source tokens of %s cannot be counted: %s"
+                % (board, BOARDS[board] + "/", "".join(ch if ch.isprintable() else "?" for ch in report["problem"] or "none")))
+            continue
+        plans[board]["tokens"] = str(report["tokens"])
+        log("%s: %s tokens in %s%s" % (board, number(report["tokens"]), BOARDS[board] + "/",
+                                       "" if report["ok"] else " (it breaks the rules of the board: %s)"
+                                       % ", ".join("%s %d" % kv for kv in sorted(report["counts"].items()))))
     assignment = assign_builds(list(plans), trees)
     pull = str(merged_pull_request(repo, proof_sha)) if plans else ""
+    # One entry number for the run: every board that this commit sets a record on gets the same.
+    entry = str(entry_for(repo, proof_sha)) if any(p["mode"] == "candidate" for p in plans.values()) else ""
     for board, plan in plans.items():
-        plan.update(artifact="record-export-%s" % assignment[board], pull_request=pull)
+        plan.update(artifact="record-export-%s" % assignment[board], pull_request=pull,
+                    entry=entry if plan["mode"] == "candidate" else "")
         log("%s: %s (record %s, threshold %s)" % (board, plan["mode"], plan["next"], plan["threshold"]))
     # A build that serves a candidate checks the metadata too, so that a commit without any
     # fails within a minute and not after the build.
@@ -994,6 +1234,8 @@ def cmd_decide(a):
     repo = repo_name()
     board, mode, publish, nxt = env("BOARD"), env("MODE"), env("PUBLISH") == "true", int(env("NEXT"))
     need(board in BOARDS, "unknown board")
+    entry = os.environ.get("ENTRY", "")
+    need(entry == "" or re.fullmatch(r"\d{1,6}", entry), "ENTRY must be a number")
     proof_sha = env("PROOF_SHA")
     art = read_json(os.path.join(a.work, "artifact", "artifact.json"))
     v = load_verdict(a.work, board)
@@ -1013,14 +1255,23 @@ def cmd_decide(a):
         log("::notice::%s verified again: same export, score %d." % (record_tag(board, cur["record"]), cur["score"]))
         return set_outputs(action="none")
     # Here the directory differs from the tree of the current record (otherwise the mode would be
-    # "verify" or the run would have had nothing to do).  If it nevertheless gives the same export
+    # "verify" or the run would have had nothing to do).  If it nevertheless gives the same number
     # (a change of comments, say), nothing can be published, and the directory on the default
     # branch is no longer the record: the judge refuses every submission to this board until it
-    # is restored.  That must not look like a success.
-    need(not (cur and art["export_sha256"] == cur["export_sha256"]),
-         "NOT PUBLISHED: %s on the default branch differs from %s but gives the same export. Restore the "
-         "directory to the tree of that record (SETUP.md, section 8.3); until then submissions to this "
-         "leaderboard are refused" % (BOARDS[board] + "/", record_tag(board, cur["record"]) if cur else "its record"))
+    # is restored.  That must not look like a success.  On a board ranked by numbers of the export
+    # the same export means the same number.  On a board ranked by source tokens a smaller source
+    # may well give the same export (a pair of parentheses less), so there the count decides.
+    restore = ("Restore the directory to the tree of that record (SETUP.md, section 8.3); until then submissions "
+               "to this leaderboard are refused")
+    if board in TOKEN_BOARDS:
+        need(not (cur and v["score"] is not None and v["score"] >= cur["score"]),
+             "NOT PUBLISHED: %s on the default branch differs from %s but does not have fewer tokens (%s, record %s). %s"
+             % (BOARDS[board] + "/", record_tag(board, cur["record"]) if cur else "its record",
+                v["score"], cur["score"] if cur else "", restore))
+    else:
+        need(not (cur and art["export_sha256"] == cur["export_sha256"]),
+             "NOT PUBLISHED: %s on the default branch differs from %s but gives the same export. %s"
+             % (BOARDS[board] + "/", record_tag(board, cur["record"]) if cur else "its record", restore))
     need(v["status"] == "record",
          "NOT PUBLISHED: %s on the default branch is not a record (verdict: %s)" % (BOARDS[board] + "/", v["status"]))
     need(cur is None or v["score"] < cur["score"],
@@ -1029,9 +1280,10 @@ def cmd_decide(a):
     if not publish:
         log("::notice::Valid, score %d: would be %s. Run again with publish: true to publish it." % (v["score"], tag))
         return set_outputs(action="none")
+    need(entry != "", "NOT PUBLISHED: the plan gave no entry number for this record")
     write_json(os.path.join(a.work, "decision.json"),
                {"board": board, "record": nxt, "tag": tag, "commit": proof_sha, "score": v["score"],
-                "previous_score": cur["score"] if cur else None,
+                "previous_score": cur["score"] if cur else None, "entry": int(entry),
                 "export_sha256": art["export_sha256"], "export_bytes": art["export_bytes"]})
     set_outputs(action="publish", tag=tag,
                 export_url="https://github.com/%s/releases/download/%s/export.ndjson.zst" % (repo, tag))
@@ -1057,6 +1309,8 @@ def cmd_publish(a):
     need(rec.get("record") == d["record"] and ranked_score(rec, board) == d["score"],
          "record.json: wrong record or score")
     need(rec.get("source", {}).get("commit") == commit, "record.json: wrong commit")
+    need(type(rec.get("entry")) is int and rec["entry"] == d.get("entry"), "record.json: wrong entry number")
+    need(entry_for(repo, commit) == d["entry"], "the entry numbers changed while this run was in progress")
     ex = rec.get("export", {})
     need(ex.get("sha256") == d["export_sha256"] and ex.get("bytes") == d["export_bytes"],
          "record.json: wrong export hash or size")
@@ -1072,17 +1326,17 @@ def cmd_publish(a):
     notes = os.path.join(a.work, "release-notes.md")
     prev = d.get("previous_score")
     with open(notes, "w", encoding="utf-8") as f:
-        f.write("FLT speedrun, %s, record %d: **%s canonical bytes**%s.\n\n"
+        f.write("FLT speedrun, %s, record %d: **%s %s**%s.\n\n"
                 "Proof: commit %s, directory %s. The assets are the leaderboard entry (record.json), "
                 "the export that was scored and checked (export.ndjson.zst; SHA-256 of the "
                 "uncompressed file: %s) and the judge's verdict (verdict.json).\n"
-                % (BOARD_NAMES[board].lower(), d["record"], format(d["score"], ","),
+                % (BOARD_NAMES[board], d["record"], format(d["score"], ","), unit(board),
                    " (previous record: %s)" % format(prev, ",") if prev else "", commit, BOARDS[board] + "/",
                    d["export_sha256"]))
     # gh creates a draft, uploads the assets and then publishes: the order an immutable
     # release needs.  The tag is created by GitHub on the commit when the release is published.
     gh(["release", "create", tag, "--repo", repo, "--target", commit,
-        "--title", "%s, record %d: %s canonical bytes" % (BOARD_NAMES[board], d["record"], format(d["score"], ",")),
+        "--title", "%s, record %d: %s %s" % (BOARD_NAMES[board], d["record"], format(d["score"], ","), unit(board)),
         "--notes-file", notes] + [files[n] for n in RECORD_ASSETS], retries=0)
     rel = api("repos/%s/releases/tags/%s" % (repo, tag))
     need(not rel.get("draft") and sorted(x["name"] for x in rel["assets"]) == sorted(RECORD_ASSETS),
@@ -1091,7 +1345,7 @@ def cmd_publish(a):
     need(ref["object"]["sha"] == commit, "the tag does not point at the record's commit")
     if not rel.get("immutable"):
         log("::warning::%s is not an immutable release. Enable release immutability (SETUP.md, section 1)." % tag)
-    log("::notice::Published %s: %d canonical bytes." % (tag, d["score"]))
+    log("::notice::Published %s: %d %s." % (tag, d["score"], unit(board)))
     set_outputs(published=True, tag=tag)
 
 
@@ -1130,6 +1384,11 @@ def heading(title, body):
     return "## FLTspeedrun judge: %s\n\n%s" % (title, body)
 
 
+def dir_list(sep=", "):
+    """The proof directories, each in backquotes, for the comments."""
+    return sep.join(TICK + d + "/" + TICK for d in BOARDS.values())
+
+
 def board_outcome(board, info, verdict, verdict_md):
     """(state, a few words for the status line, comment section) for one judged board."""
     label = "**%s** (%s%s/%s)" % (BOARD_NAMES[board], TICK, BOARDS[board], TICK)
@@ -1154,15 +1413,21 @@ def outcome(gate, verdicts):
     if kind == "paths":
         return ("failure", "Does not follow the rules for the files of a submission (RULES.md, section 3)",
                 heading("not accepted",
-                        "A submission may change only Lean files under ~proof/~ and ~proof-axioms/~, and it "
-                        "must add or update exactly one metadata file, ~submissions/YOUR-GITHUB-LOGIN.json~, "
-                        "named after the GitHub login of the author of the pull request (RULES.md, section 3). "
-                        "The check reported:\n\n".replace("~", TICK)
+                        ("A submission may change only Lean files under the proof directories (%s), and it "
+                         "must add or update exactly one metadata file, ~submissions/YOUR-GITHUB-LOGIN.json~, "
+                         "named after the GitHub login of the author of the pull request (RULES.md, section 3). "
+                         "The check reported:\n\n" % dir_list()).replace("~", TICK)
                         + plain_block(gate.get("details", ""))))
     if kind == "no-proof":
-        return ("failure", "Changes neither proof/ nor proof-axioms/",
-                heading("nothing to judge", "This pull request changes neither ~proof/~ nor ~proof-axioms/~."
-                        .replace("~", TICK)))
+        return ("failure", "Changes no proof directory (%s)" % ", ".join(d + "/" for d in BOARDS.values()),
+                heading("nothing to judge", "This pull request changes none of the proof directories %s."
+                        % dir_list(" ")))
+    if kind == "tokens":
+        return ("failure", gate.get("summary") or "Source tokens: not accepted",
+                heading("not accepted",
+                        "A directory of a leaderboard ranked by source tokens breaks the rules of that board, or "
+                        "does not have fewer tokens than its record. It was refused before anything was built "
+                        "(RULES.md). The check reported:\n\n" + plain_block(gate.get("details", ""), max_lines=60)))
     if kind == "awaiting-approval":
         return ("pending", "Only permitted files are changed; waiting for a maintainer to approve the build", None)
     if kind == "build-failed":
@@ -1279,6 +1544,13 @@ def main(argv=None):
     p.add_argument("--git-dir", required=True)
     p.add_argument("--artifact", required=True, help="prefix of the artifact names")
     p.set_defaults(fn=cmd_pr_objects)
+
+    p = sub.add_parser("token-check")
+    p.add_argument("--head", required=True)
+    p.add_argument("--merge-base", required=True)
+    p.add_argument("--pr-git-dir", required=True, help="the repository of pr-objects (commits and trees)")
+    p.add_argument("--git-dir", required=True, help="a new repository for the files of the head")
+    p.set_defaults(fn=cmd_token_check)
 
     p = sub.add_parser("commit-objects")
     p.add_argument("--sha", required=True)

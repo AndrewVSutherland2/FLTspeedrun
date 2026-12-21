@@ -75,6 +75,14 @@ THE RULES (check), on every .lean file, with the data in judge/tokens/:
                a dot (after dropping a leading _root_); not applied inside a frozen file
   frozen       a file at a path of frozen_files.txt has exactly the git blob id given there
   option       "set_option" is followed by an option of options.txt and a permitted value
+  restricted   a word of restricted_words.txt occurs as a token (a name of one component, after
+               dropping a leading _root_ and guillemets) at most as many times in all the files
+               together, frozen files included, as the file says: as often as in record 8 (0 for
+               a word that record 8 does not use, which is thus banned).  These are the 44
+               tactic keywords that are allowed only because record 0 has them as tokens, never
+               as tactics; most are ordinary names too (hint, bound, field, group, ...), so they
+               cannot be banned outright.  The violation names the file and line of the first
+               occurrence beyond the limit, in the order of the paths.
 """
 import argparse, hashlib, json, os, re, stat, subprocess, sys
 
@@ -158,6 +166,11 @@ class Rules:
         self.banned_names = [tuple(p.split(".")) for p in read_list("banned_names.txt")]
         self.frozen = dict(read_list("frozen_files.txt", 2))
         self.options = {name: (kind, lo, hi) for name, kind, lo, hi in read_list("options.txt", 4)}
+        self.restricted = {}
+        for word, limit in read_list("restricted_words.txt", 2):
+            if not is_word(word) or not limit.isdigit() or word in self.restricted:
+                raise ValueError("restricted_words.txt: bad line for %r" % word)
+            self.restricted[word] = int(limit)
 
 
 _RULES = []
@@ -403,8 +416,10 @@ def banned_name(comps, R):
     return None
 
 
-def check_text(path, text, R=None, blob=None):
-    """Violations (rule, line, word, message) of one file; blob is its git blob id."""
+def check_text(path, text, R=None, blob=None, hits=None):
+    """Violations (rule, line, word, message) of one file; blob is its git blob id.  If hits is a
+    list, the occurrences of restricted words are appended to it as (word, line): the limits
+    of that rule hold for all files together, so check_files applies them."""
     R = R or rules()
     out = []
     frozen = False
@@ -427,6 +442,8 @@ def check_text(path, text, R=None, blob=None):
             comps = strip_root(t[4])
             if kind == "word" and len(comps) == 1:
                 w = comps[0]
+                if hits is not None and w in R.restricted:
+                    hits.append((w, line))
                 if w in R.banned_tactics:
                     out.append(("tactic", line, w, "tactic not on the allowed list"))
                 if w in R.banned_words and not frozen:
@@ -613,20 +630,46 @@ def cmd_count(files, R):
             "per_file": per_file, "lexical_problems": problems}
 
 
+def restricted_violations(seen, R):
+    """The violations of the rule on restricted words, from their occurrences in all files:
+    seen is a list of (path, word, line) in the order of the paths and lines.  One violation
+    per word over its limit, at its first occurrence beyond the limit."""
+    count = {}; out = []
+    for path, word, line in seen:
+        count[word] = count.get(word, 0) + 1
+        if count[word] == R.restricted[word] + 1:
+            out.append((path, word, line))
+    total = {}
+    for _, word, _ in seen:
+        total[word] = total.get(word, 0) + 1
+    return [(path, "restricted", line, word,
+             "occurs %d times in the proof; at most %d are permitted (as in record 8)" % (total[word], R.restricted[word]))
+            for path, word, line in out]
+
+
 def cmd_check(files, R):
-    listed = []; counts = {}; by_file = {}
+    listed = []; counts = {}; by_file = {}; seen = []
+    found_all = []
     for path, data in files:
         text, ok = decode(data)
         found = [] if ok else [("lexical", 0, "", "not valid UTF-8")]
-        found += check_text(path, text, R, git_blob_id(data))
-        for rule, ln, word, msg in found:
-            counts[rule] = counts.get(rule, 0) + 1
-            by_file.setdefault(path, {})
-            by_file[path][rule] = by_file[path].get(rule, 0) + 1
-            if len(listed) < MAX_LISTED:
-                listed.append({"rule": rule, "file": path, "line": ln, "word": word, "message": msg})
+        hits = []
+        found += check_text(path, text, R, git_blob_id(data), hits)
+        seen.extend((path, w, ln) for w, ln in hits)
+        found_all.extend((path,) + v for v in found)
+    found_all.extend(restricted_violations(seen, R))
+    for path, rule, ln, word, msg in found_all:
+        counts[rule] = counts.get(rule, 0) + 1
+        by_file.setdefault(path, {})
+        by_file[path][rule] = by_file[path].get(rule, 0) + 1
+        if len(listed) < MAX_LISTED:
+            listed.append({"rule": rule, "file": path, "line": ln, "word": word, "message": msg})
+    uses = {}
+    for _, w, _ in seen:
+        uses[w] = uses.get(w, 0) + 1
     return {"board": "tokens", "ok": not counts, "violations": listed, "counts": counts,
-            "by_file": by_file, "files": len(files)}
+            "by_file": by_file, "files": len(files),
+            "restricted": {w: {"uses": uses.get(w, 0), "limit": n} for w, n in sorted(R.restricted.items())}}
 
 
 def main(argv=None):

@@ -240,7 +240,7 @@ def short(value) -> str:
 
 TOP_KEYS = ("board", "record", "date", "submitter", "models", "summary", "score", "fields",
             "total", "source", "export", "verification", "pr")
-OPTIONAL_TOP_KEYS = ("label",)
+OPTIONAL_TOP_KEYS = ("label", "entry")
 FIELD_KEYS = ("closure", "expressions", "levels", "declBytes", "exprBytes", "levelBytes")
 TOTAL_KEYS = FIELD_KEYS + ("score",)
 SOURCE_KEYS = ("commit", "dir", "modules", "lines", "code_lines", "bytes")
@@ -254,6 +254,7 @@ KERNEL_KEYS = ("name", "result", "seconds")
 class Record:
     board: str
     n: int
+    entry: int          # the submission's number, the same on every board it set a record on
     label: str | None
     date: dt.date
     submitter: str
@@ -278,7 +279,7 @@ class Record:
 
     def as_json(self) -> dict:
         out = {
-            "board": self.board, "record": self.n, "date": self.date.isoformat(),
+            "board": self.board, "record": self.n, "entry": self.entry, "date": self.date.isoformat(),
             "submitter": self.submitter, "models": list(self.models),
             "summary": self.summary, "score": self.score, "fields": dict(self.fields),
             "total": dict(self.total), "source": dict(self.source),
@@ -445,6 +446,11 @@ def parse_record(path: Path, board: str, site: dict, diag: Diagnostics) -> Recor
     n = c.integer(top["record"], "record", 0, MAX_RECORDS - 1)
     if "%04d.json" % n != path.name:
         c.fail("record", "is %d but the file is named %s" % (n, path.name))
+    # The entry number of the submission.  The records published before entry numbers existed
+    # (main and axioms 0 to 18) have none: their entry is their record number, which is right
+    # because those two boards had the same submissions until then.  This is the one place of
+    # the page where that rule is applied (.github/scripts/fltci.py has it for the workflows).
+    entry = n if top.get("entry") is None else c.integer(top["entry"], "entry", 0, 10 ** 6 - 1)
 
     date_text = c.pattern(top["date"], RE_DATE, "date", "a date YYYY-MM-DD")
     try:
@@ -537,7 +543,7 @@ def parse_record(path: Path, board: str, site: dict, diag: Diagnostics) -> Recor
     if pr is not None:
         pr = c.integer(pr, "pr", 1, 10**9)
 
-    return Record(board=board, n=n, label=label, date=date, submitter=submitter,
+    return Record(board=board, n=n, entry=entry, label=label, date=date, submitter=submitter,
                   models=tuple(models), summary=summary, score=score, fields=fields,
                   total=total, source=source, export=export, verification=verification, pr=pr)
 

@@ -1,9 +1,15 @@
 # The one place where submitted code runs.
 #
 # Called by submission.yml (for a pull request) and by record.yml (for a commit of main).
-# There are two proof directories, one per leaderboard: proof/ (main) and proof-axioms/
-# (from the axioms).  Each directory that has to be judged is built by its own job; two
-# directories with identical contents are built once.
+# There are three proof directories, one per leaderboard: proof/ (board main),
+# proof-axioms/ (board axioms) and proof-tokens/ (board tokens).  Each directory that has to
+# be judged is built by its own job; directories with identical contents and the same time
+# limit are built once (the board tokens has a limit of its own, judge/config.json).
+#
+# For a pull request, the first job also refuses a changed proof-tokens/ that breaks the
+# rules of its board or does not have fewer source tokens than its record, before anything
+# is built.  That check is advisory (this file can be changed by the pull request); the
+# gate of judge.yml makes it again from the default branch.
 #
 # The judge code comes from a trusted ref of this repository.  The submission is never
 # checked out: its commit is fetched into a bare repository and judge/check_source.py
@@ -35,7 +41,8 @@ on:
         default: 0
       builds:
         description: >-
-          JSON list of {dir, artifact, metadata}, one entry per directory to build.  metadata
+          JSON list of {dir, artifact, metadata, board}, one entry per directory to build.
+          board names the board whose time limit the build has.  metadata
           says where the metadata file of the commit is found: parent (the file under
           submissions/ that the commit adds or changes relative to its first parent) or none
           (the build needs none).  Leave empty for a pull request: the list is then derived
@@ -102,6 +109,16 @@ jobs:
           python3 -I judge/check_source.py --repo "$RUNNER_TEMP/pr.git" --diff "$MERGE_BASE" "$PROOF_REF"
           ${AUTHOR:+"--metadata-name=$AUTHOR"}
 
+      # The source tokens of proof-tokens/, if it changed, from git objects.  No token is
+      # needed: the current record is read from the public release.
+      - name: Source tokens and the rules of their board
+        if: inputs.pull-request != 0
+        env:
+          MERGE_BASE: ${{ steps.objects.outputs.merge_base }}
+        run: >-
+          python3 -I .github/scripts/fltci.py token-check --head "$PROOF_REF" --merge-base "$MERGE_BASE"
+          --pr-git-dir "$RUNNER_TEMP/pr.git" --git-dir "$RUNNER_TEMP/tokens.git"
+
       - name: Nothing to derive
         if: inputs.pull-request == 0
         run: echo "The caller named the directories to build."
@@ -122,6 +139,7 @@ jobs:
       PROOF_REF: ${{ inputs.proof-ref }}
       PROOF_DIR: ${{ matrix.dir }}
       METADATA: ${{ matrix.metadata }}
+      BOARD: ${{ matrix.board }}
     steps:
       - name: Check out the judge (trusted)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -157,7 +175,7 @@ jobs:
       - name: Build and export in the sandbox
         run: >-
           judge/build_export.sh --proof "$RUNNER_TEMP/submission/$PROOF_DIR" --base "$RUNNER_TEMP/base"
-          --out "$RUNNER_TEMP/out"
+          --out "$RUNNER_TEMP/out" ${BOARD:+--board "$BOARD"}
 
       # The log is the submission's own output.  It is shown between stop-commands markers
       # so that nothing in it is read as a workflow command, and kept as an artifact.

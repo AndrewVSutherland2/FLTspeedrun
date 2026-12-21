@@ -1,7 +1,7 @@
 # Builds the leaderboards from the record store and deploys them to GitHub Pages.
 #
 # The page is a pure function of site/ on main and of the record.json of every record
-# release of both boards (main-NNNN and axioms-NNNN).  It is rebuilt when a record is
+# release of every board (main-NNNN, axioms-NNNN, tokens-NNNN).  It is rebuilt when a record is
 # published (record.yml calls this workflow; a release created with the workflow token
 # does not start workflows by itself), when site/ changes on main, and by hand (after
 # creating or removing record releases manually, run:  gh workflow run pages.yml).
@@ -42,17 +42,17 @@ jobs:
         with:
           persist-credentials: false
 
-      # records/main/NNNN.json and records/axioms/NNNN.json
+      # records/BOARD/NNNN.json, for each board that has a record
       - name: Read the record store
         id: records
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I .github/scripts/fltci.py records --out "$RUNNER_TEMP/records"
 
-      # The page shows both leaderboards and needs a record on each.
+      # The page shows every leaderboard that has a record and leaves out one that has none.
       - name: Nothing to show yet
         if: steps.records.outputs.ready != 'true'
-        run: echo "::notice::Not every leaderboard has a record yet; the page is not built."
+        run: echo "::notice::No leaderboard has a record yet; the page is not built."
 
       - name: Build
         if: steps.records.outputs.ready == 'true'

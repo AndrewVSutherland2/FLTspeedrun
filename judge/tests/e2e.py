@@ -6,7 +6,7 @@ End-to-end tests of the judge.  They need Lean and the base (unlike the unit tes
   judge/build_lean4export.sh         (once)
   judge/fetch_base_table.sh TABLE    (once; or regenerate with judge/base/make_base_table.sh)
   python3 -I judge/tests/e2e.py --base BASE --table TABLE --work WORK [--only NAME,...]
-                                [--proof DIR [--board main|axioms] [--expect N] [--slow]]
+                                [--proof DIR --board NAME [--expect N] [--slow]]
 
 Part 1 (about ten minutes) builds the small trees of judge/tests/trees/ in the sandbox and
 judges them.  Each must be stopped at the stage named below:
@@ -28,9 +28,11 @@ judges them.  Each must be stopped at the stage named below:
                       runs out of its own fuel)
 The two bomb tests use a copy of config.json with limits of 45 seconds.
 
-Part 2 (with --proof DIR, a complete proof tree such as proof/ of this repository;
-30 to 60 minutes) runs the whole pipeline on it and expects a valid result (with
---expect N: exactly that score on the chosen board).  It then changes the export after
+Part 2 (with --proof DIR and --board NAME, a complete proof tree such as proof/ of this
+repository; 30 to 60 minutes) runs the whole pipeline on it and expects a valid result (with
+--expect N: exactly that score on the chosen board).  On a board ranked by source tokens the
+build has that board's time limit, and the count of the source check is the score given to
+the judge.  It then changes the export after
 the build in two ways (a literal of a base declaration: refused by the export checks; one
 line of the theorem's own proof: refused by the kernels) and changes the source in three
 ways that the source check must refuse (a line of 101 characters, an unused file, a file
@@ -85,10 +87,12 @@ class Env:
             json.dump(cfg, f, indent=2)
         return path
 
-    def build(self, case, proof, config=None, keep=False):
+    def build(self, case, proof, config=None, keep=False, board=None):
         out = os.path.join(self.work, case)
         shutil.rmtree(out, ignore_errors=True)
         cmd = ["sh", os.path.join(JUDGE, "build_export.sh"), "--proof", proof, "--base", self.base, "--out", out]
+        if board:
+            cmd += ["--board", board]
         if self.jobs:
             cmd += ["--jobs", self.jobs]
         if config:
@@ -98,11 +102,13 @@ class Env:
         p = run(cmd)
         return p.returncode, load(os.path.join(out, "build.json")), out
 
-    def judge(self, case, export, config=None, board="main", current="none", keep_going=False):
+    def judge(self, case, export, config=None, board="main", current="none", keep_going=False, tokens=None):
         out = os.path.join(self.work, case, "judge")
         shutil.rmtree(out, ignore_errors=True)
         cmd = [sys.executable, "-I", os.path.join(JUDGE, "judge.py"), "verify", "--export", export, "--base-table", self.table,
                "--current-record", current, "--board", board, "--out", out]
+        if tokens is not None:
+            cmd += ["--tokens", str(tokens)]
         if config:
             cmd += ["--config", config]
         if keep_going:
@@ -112,6 +118,8 @@ class Env:
 
     def source(self, repo, *opts):
         out = os.path.join(repo, "source.json")
+        if "--proof-dir" not in opts:
+            opts = ("--proof-dir", "proof") + tuple(opts)
         p = run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo, "--json", out] + list(opts))
         return p.returncode, load(out)
 
@@ -219,6 +227,8 @@ def part2(env, a):
     repo = as_repo(env.work, "proof_repo", proof, proof_dir, adopt=True)
     rc, r = env.source(repo, "--proof-dir", proof_dir)
     check("proof: the source check passes %s" % (r.get("stats"),), rc == 0 and r.get("ok"), r.get("errors"))
+    # the score of a board ranked by source tokens is the count of the source check
+    tokens = (r.get("stats") or {}).get("tokens") if cfg["boards"][a.board]["ranked"] == "tokens" else None
     # three changes of the source that the source check must refuse
     for what, change, needle in [
             ("a line of 101 characters", lambda d: open(os.path.join(d, "FLT.lean"), "a").write("-- " + "x" * 98 + "\n"), "line of 101 characters"),
@@ -231,17 +241,19 @@ def part2(env, a):
         check("proof with %s: refused by the source check" % what, rc == 1 and needle in " | ".join(r2.get("errors", [])), r2.get("errors"))
     shutil.rmtree(os.path.join(env.work, "proof_bad_repo"), ignore_errors=True)
     # the whole pipeline
-    rc, b, out = env.build("proof", proof)
-    check("proof: builds and exports (build %s s, export %s s)" % (b.get("seconds", {}).get("build"), b.get("seconds", {}).get("export")),
+    rc, b, out = env.build("proof", proof, board=a.board)
+    check("proof: builds and exports (build %s s, export %s s, limit %s s)"
+          % (b.get("seconds", {}).get("build"), b.get("seconds", {}).get("export"),
+             (b.get("build", {}).get("limits") or {}).get("seconds")),
           rc == 0 and b.get("ok"), b.get("reason"))
     export = os.path.join(out, "export.ndjson")
-    rc, v = env.judge("proof", export, board=a.board)
+    rc, v = env.judge("proof", export, board=a.board, tokens=tokens)
     check("proof: valid on board %s with score %s (main %s, total %s)"
           % (a.board, v.get("score"), (v.get("main") or {}).get("score"), (v.get("total") or {}).get("score")),
           rc == 0 and v.get("verdict") == "record" and v.get("valid") and all(k["result"] == "pass" for k in v["kernels"])
           and (a.expect is None or v.get("score") == a.expect), (rc, v.get("verdict"), reasons(v)))
     if rc == 0:
-        rc, v2 = env.judge("proof_not_better", export, board=a.board, current=str(v["score"]))
+        rc, v2 = env.judge("proof_not_better", export, board=a.board, current=str(v["score"]), tokens=tokens)
         check("proof: not a record against its own score; no kernel is run",
               rc == 1 and v2.get("verdict") == "not-a-record" and v2.get("kernels") == [], (rc, v2.get("verdict")))
     # the export changed after the build
@@ -312,9 +324,11 @@ def main():
     ap.add_argument("--base", required=True); ap.add_argument("--table", required=True); ap.add_argument("--work", required=True)
     ap.add_argument("--only", help="comma-separated names of part 1 (default: all)")
     ap.add_argument("--jobs", help="LEAN_NUM_THREADS for the builds")
-    ap.add_argument("--proof"); ap.add_argument("--board", default="main"); ap.add_argument("--expect", type=int)
+    ap.add_argument("--proof"); ap.add_argument("--board"); ap.add_argument("--expect", type=int)
     ap.add_argument("--slow", action="store_true"); ap.add_argument("--skip-part1", action="store_true")
     a = ap.parse_args()
+    if a.proof and not a.board:
+        ap.error("--proof needs --board (main, axioms or tokens)")
     env = Env(a)
     if not a.skip_part1:
         part1(env, set(a.only.split(",")) if a.only else None)

@@ -94,9 +94,9 @@ lemma ratio_bound (h : Large L) (hc : 1 + width L ≤ c.re) (hc₂ : c.re ≤ 2)
 
 lemma W_strip (h : Large L) (hc : 1 + width L ≤ c.re) (hc₂ : c.re ≤ 2)
     (hi : |c.im| ≤ 4 * height L) :
-    (W c).re ≤ ‖c-1‖⁻¹ + 2688 * L ∧
+    (W c).re ≤ ‖c-1‖⁻¹ + 1344 * L ∧
       ∀ ρ : ℂ, dist ρ c < 1/8 → F ρ = 0 →
-        (W c).re ≤ ‖c-1‖⁻¹ + 2688 * L - (1/(c-ρ)).re := by
+        (W c).re ≤ ‖c-1‖⁻¹ + 1344 * L - (1/(c-ρ)).re := by
   have hc' : 1 < c.re := (lt_add_of_pos_right 1 h.width_pos).trans_le hc
   have hl (z) (_hz : z ∈ ball c (1/2)) (he : F z = 0) : z.re ≤ c.re :=
     le_of_not_gt fun hg => F_ne (hc'.trans hg) he
@@ -205,7 +205,7 @@ public theorem D_strip (h : Large L) {z : ℂ} (hl : 1 - width L ≤ z.re)
   apply (norm_sub_le ..).trans
   rw [norm_neg,norm_one]
   refine (add_le_add le_rfl hlog).trans (le_trans ?_ h.big)
-  rw [show 16 * (21 * L) / (8 * width L) = 42000000000 * L ^ 2 by
+  rw [show 8 * (21 * L) / (8 * width L) = 21000000000 * L ^ 2 by
     unfold width
     field_simp
     ring]

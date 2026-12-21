@@ -61,8 +61,8 @@ lemma extract_pull (hs : s.Nonempty) (hL : L.supp ⊆ s) {T : I → X → K} {U 
   let P (a : s) (q : X × (s → J)) := ∃ z, L.rel a (f q) z ∧ T (e (q.2 a)) z ≠ 0
   let M (q) := if ∀ a, P a q then (1 : K) else 0
   refine p.val_le_of_pull_mul hf (g := M) ?_ (by intro q; unfold M; split <;> simp) ?_
-  · have mask : M = fun q => ∏ a, if P a q then (1:K) else 0 := by
-      ext; simp [M, Finset.prod_boole]
+  · have mask : M = fun q => ∏ a, if P a q then (1:K) else 0 :=
+      funext fun _ => Fintype.prod_boole.symm
     rw [mask]
     refine Layout.pure_prod fun a _ => Layout.At.pure (s := a.val) ?_
     intro x y r

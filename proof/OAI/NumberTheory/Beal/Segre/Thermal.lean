@@ -464,9 +464,10 @@ private lemma compare [Bose] [SegreTheory] (h : M.Fits g D t) :
     Asymptotic.const Z.U (mainTerm n * (g.ω * M.gain)) ≤
       (outputs g n (window Z g D t)).cost := by
   have hu := (trial_interp Z n h).cost half_mem
-  rw [fresh_double, smul_smul, show (1/2:ℝ)*2=1 by norm_num, one_smul, ← sub_le_iff_le_add] at hu
+  rw [fresh_double, smul_smul, div_mul_cancel₀ _ two_ne_zero, one_smul,
+    ← sub_le_iff_le_add] at hu
   have hb := smul_le_smul_of_nonneg_left ((M.trial_lower Z g n).trans hu) (zero_le_two (α := ℝ))
-  rw [smul_smul, show (2:ℝ)*(1 - 1/2)=1 by norm_num, one_smul,
+  rw [smul_smul, sub_half, mul_div_cancel₀ _ two_ne_zero, one_smul,
     ← map_smul, smul_eq_mul, ← mul_assoc, mul_div_cancel₀ _ (by norm_num)] at hb
   exact hb
 

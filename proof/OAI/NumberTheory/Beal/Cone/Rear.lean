@@ -123,7 +123,7 @@ theorem width_tail_union (hr : 0 ≤ r) (h : I ≤ J) :
 
 private theorem sign_up (I : Sector) : ∀ᵐ s ∂slopeVol,
     (s ∈ I → topTemp I.rear s < 0) ∧ (s ∉ I → 0 < topTemp I.rear s) := by
-  have k (u : ℝ) : ∀ᵐ s ∂slopeVol, s ≠ u := by simp [ae_iff]
+  have k (u : ℝ) : ∀ᵐ s ∂slopeVol, s ≠ u := Measure.ae_ne slopeVol _
   filter_upwards [k I.lo,k I.hi] with s l u
   simp only [(top_both _ _).1, Sector.mem_iff, high, max_lt_iff, lt_max_iff,
     mul_pos_iff_of_pos_right (xpos _), mul_neg_iff]

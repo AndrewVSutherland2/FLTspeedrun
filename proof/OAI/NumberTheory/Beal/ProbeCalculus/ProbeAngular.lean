@@ -30,7 +30,7 @@ theorem pull_tap (a : Plane) : (tap a : Probe L I Y).pull a f = tap a := by
 
 theorem pull_sup (a : Plane) : (F ⊔ G).pull a f = F.pull a f ⊔ G.pull a f := by
   refine ext fun _ _ => ?_
-  rw [has_pull,has_sup,has_sup,has_pull,has_pull, and_and_and_comm, and_self]
+  rw [has_pull,has_sup,has_sup,has_pull,has_pull, ← and_and_left]
 
 theorem pull_mono {F G : Probe L I Y} (h : F ≤ G) : F.pull a f ≤ G.pull a f := by
   rw [← sup_eq_right, ← pull_sup, sup_eq_right.mpr h]
@@ -222,7 +222,7 @@ private theorem separator_point (h : I.Split J K) (p q M ε : ℝ) (hε : 0 < ε
       have hb : 0 ≤ (n:ℝ) * (r-K.lo) :=
         mul_nonneg (Nat.cast_nonneg _) (sub_nonneg.mpr hr.1)
       exact max_le_max (sub_le_sub le_rfl (le_add_of_nonneg_right hb)) le_rfl
-    · have he : ∀ᵐ r ∂slopeVol, r ≠ K.lo := by simp [ae_iff]
+    · have he : ∀ᵐ r ∂slopeVol, r ≠ K.lo := Measure.ae_ne slopeVol _
       filter_upwards [ae_restrict_mem K.measurableSet, ae_restrict_of_ae he] with r hr ne
       apply tendsto_const_nhds.congr'
       filter_upwards [(tendsto_natCast_atTop_atTop.atTop_mul_const

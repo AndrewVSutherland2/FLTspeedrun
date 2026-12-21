@@ -80,7 +80,7 @@ theorem World.sees_join :
       W.Sees (Read.mk A p) x ∧ W.Sees (Read.mk A q) x := by
   simp only [sees_mk, ProbeRequest.join]
   rw [supplies_prod (x := fun i w => p.f i (x i w)) (y := fun i w => q.f i (x i w))]
-  rw [and_and_and_comm, and_self]
+  exact and_and_left
 
 theorem World.sees_join_rep :
     W.Sees (Read.mk A (R.rep.join S.rep)) x ↔ W.Sees R x ∧ W.Sees S x := by

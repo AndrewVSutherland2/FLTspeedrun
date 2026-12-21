@@ -356,7 +356,7 @@ theorem Ctx.price_mid (Γ₀ Γ₁ Γm : Ctx L C) (e₀ : Γ₀.A = Γm.A) (e₁
   apply Asymptotic.mk_mono
   filter_upwards [Γ₀.sep, Γ₁.sep, Γm.sep, h] with i h₀ h₁ hm hi
   have hs := Costs.cost_slide (Γm.A i) hi ⟨by norm_num, by norm_num⟩ h₀ h₁ hm
-  rw [show (1:ℝ) - 1/2 = 1/2 by norm_num, ← mul_add, one_div, inv_mul_eq_div] at hs
+  rw [sub_half, ← mul_add, one_div, inv_mul_eq_div] at hs
   exact (add_le_add hs hs).trans_eq (add_halves _)
 
 theorem slide_mid_shift {K : PriceModel} {X : Type} (b : Body K X) (s : Plane) :

@@ -170,8 +170,8 @@ end Flag
 def band : Band where
   lo := 2⁻¹
   hi := 1
-  pos := by norm_num
-  lt := by norm_num
+  pos := inv_pos.mpr zero_lt_two
+  lt := two_inv_lt_one
 
 lemma band_narrow : band.hi ≤ 2 * band.lo := by simp [band]
 

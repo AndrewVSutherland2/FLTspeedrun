@@ -129,7 +129,7 @@ private theorem gate_contrib (x y) (z w) (r : ℕ) :
     Finset.sum_mul, Finset.mul_sum, ite_mul, mul_ite, mul_zero, zero_mul]
   simp only [Finset.sum_comm (s := Finset.univ (α := Fin P.q)) (t := Finset.univ (α := P.Idx i)),
     Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, contrib]
-  rw [Finset.sum_comm]
+  exact Finset.sum_comm
 
 private theorem contrib_high (x y) (z w) (r : ℕ) (a b : P.Idx i) (h : r < P.deg a + P.deg b) :
     P.L.clip i (r / P.q) (P.contrib i x y z w r a b) = 0 := by

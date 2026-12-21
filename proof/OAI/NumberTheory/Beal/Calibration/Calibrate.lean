@@ -347,7 +347,7 @@ lemma aggregate {ι : Type} {u : Ultrafilter ι} {L : Series u}
   apply add_le_add _ le_rfl
   have hm := ((Read.interp_refl _ B).sup (Read.interp_finset_sup (d := Finset.univ)
     fun j _ => hI j)).cost (by constructor <;> norm_num)
-  rwa [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] at hm
+  rwa [sub_half] at hm
 
 /-- Renormalizing the aggregate inequality. -/
 lemma normalize {x y z p q d b : ℝ} (hd : 0 < d)

@@ -109,7 +109,7 @@ lemma W_strip (h : Large L) (hc : 1 + width L ≤ c.re) (hc₂ : c.re ≤ 2)
   linarith [h₂ ρ (mem_ball.mpr (by grind => linarith)) he]
 
 lemma zero_far {z : ℂ} (hz : 1/2 ≤ z.re) (h : F z = 0) : 1/2 ≤ ‖z-1‖ := by
-  have hn : z ≠ 0 := by intro he; rw [he, zero_re] at hz; grind => linarith
+  have hn := ne_zero_of_re_pos ((by norm_num : (0:ℝ) < 1/2).trans_le hz)
   rw [F,mul_eq_zero] at h
   have hh := congrArg (fun x => ‖x‖) (eq_neg_of_add_eq_zero_left (h.resolve_left hn))
   rw [norm_one,norm_neg,norm_mul] at hh

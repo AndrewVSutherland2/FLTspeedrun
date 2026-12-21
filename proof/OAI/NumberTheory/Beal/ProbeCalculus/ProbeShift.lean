@@ -275,7 +275,7 @@ theorem shiftSeq_mono (P : Probe L I X) {a b : ι → Plane}
     (h : ∀ᶠ i in u, ∀ r ∈ I, temp r (a i) ≤ temp r (b i)) : P.shiftSeq a ≤ P.shiftSeq b := by
   have hd := displacement_le (P.shiftSeq b) (tapSeq b) (a-b)
   rw [shiftSeq_shiftSeq, shiftSeq_tapSeq, add_sub_cancel, defect_eq_zero.mpr (tapSeq_mono h)] at hd
-  exact defect_eq_zero.mp (hd.antisymm (defect_nonneg ..))
+  exact defect_le_zero.mp hd
 
 theorem shift_mono (P : Probe L I X) (h : ∀ r ∈ I, temp r a ≤ temp r b) : P.shift a ≤ P.shift b :=
   P.shiftSeq_mono (.of_forall fun _ => h)

@@ -162,6 +162,14 @@ def transport (back : Bool) (a b h v : Expr) : Expr := Id.run do
   if h.isAppOfArity `congrArg 6 then
     let .const _ [u, _] := h.getAppFn | unreachable!
     let #[ty, _, x, y, f, p] := h.getAppArgs | unreachable!
+    -- Partial application of equality needs no motive or extra lambda.
+    if f.isAppOfArity `Eq 2 then
+      let refl := v.isAppOfArity `Eq.refl 2
+      if back then
+        if refl then return mkApp4 (mkConst `Eq.symm [u]) ty x y p
+        return mkApp6 (mkConst ``commonRight [u]) ty f.appArg! y x v p
+      if refl then return p
+      return mkApp6 (mkConst `Eq.trans [u]) ty f.appArg! x y v p
     -- If f is (fun t => t = c) or (fun t => c = t), use transitivity.
     -- The constant side c must be independent of t. Leaving the lambda
     -- lowers the indices of its outer variables by one.
@@ -185,6 +193,10 @@ def transport (back : Bool) (a b h v : Expr) : Expr := Id.run do
 def tidy (e : Expr) : Expr := Id.run do
   let t := e.consumeMData
   let .const n us := t.getAppFn | return t
+  if n == `rfl && t.isConst then return mkConst `Eq.refl us
+  if n == `trivial && t.isConst then return mkConst `True.intro
+  if n == `OfNat.ofNat && t.getAppNumArgs == 3 && t.appArg!.isAppOfArity `instOfNatNat 1 then
+    return t.appArg!.appArg!
   if n == `id && t.getAppNumArgs ≥ 2 then
     let args := t.getAppArgs
     return mkAppRange args[1]! 2 args.size args
@@ -192,16 +204,35 @@ def tidy (e : Expr) : Expr := Id.run do
     let v := t.getAppArgs
     let p := transport (n == `Eq.mpr) v[0]! v[1]! v[2]! v[3]!
     return mkAppRange p 4 v.size v
+  if (n == `Eq.mp || n == `Eq.mpr || n == `cast) && t.getAppNumArgs == 4 then
+    let #[x, y, p, v] := t.getAppArgs | unreachable!
+    if x == y || p.isAppOfArity `Eq.refl 2 then return v
+  if (n == `Eq.ndrec || n == `Eq.ndrec_symm || n == `Eq.rec) && t.getAppNumArgs == 6 then
+    let #[_, x, _, v, y, p] := t.getAppArgs | unreachable!
+    if x == y || p.isAppOfArity `Eq.refl 2 then return v
+  if (n == `And.left || n == `And.right) && t.getAppNumArgs == 3 then
+    if t.appArg!.isAppOfArity `And.intro 4 then
+      return if n == `And.left then t.appArg!.appFn!.appArg! else t.appArg!.appArg!
+  if (n == `Iff.mp || n == `Iff.mpr) && t.getAppNumArgs == 4 then
+    let #[a, b, p, v] := t.getAppArgs | unreachable!
+    if a == b then return v
+    if p.isAppOfArity `Iff.intro 4 then
+      return mkApp (if n == `Iff.mp then p.appFn!.appArg! else p.appArg!) v
+    if p.isAppOfArity `iff_of_eq 3 then return transport (n == `Iff.mpr) a b p.appArg! v
+  if n == `iff_of_eq && t.getAppNumArgs == 3 && t.appArg!.isAppOfArity `propext 3 then
+    return t.appArg!.appArg!
+  if n == `propext && t.getAppNumArgs == 3 && t.appArg!.isAppOfArity `iff_of_eq 3 then
+    return t.appArg!.appArg!
   if n == `congrArg && t.getAppNumArgs == 6 then
-    let #[_, b, x, _, f, p] := t.getAppArgs | unreachable!
+    let #[_, b, x, y, f, p] := t.getAppArgs | unreachable!
     if f.isLambda && f.bindingBody! == mkBVar 0 then return p
-    if p.isAppOfArity `Eq.refl 2 then
+    if x == y || p.isAppOfArity `Eq.refl 2 then
       return mkApp2 (mkConst `Eq.refl [us[1]!]) b (mkApp f x)
   if n == `Eq.trans && t.getAppNumArgs == 6 then
-    let #[ty, x, _, z, p, q] := t.getAppArgs | unreachable!
+    let #[ty, x, y, z, p, q] := t.getAppArgs | unreachable!
     if x == z then return mkApp2 (mkConst `Eq.refl us) ty x
-    if p.isAppOfArity `Eq.refl 2 then return q
-    if q.isAppOfArity `Eq.refl 2 then return p
+    if x == y || p.isAppOfArity `Eq.refl 2 then return q
+    if y == z || q.isAppOfArity `Eq.refl 2 then return p
   if n == `Eq.symm && t.getAppNumArgs == 4 then
     let p := t.appArg!
     if p.isAppOfArity `Eq.symm 4 then return p.appArg!
@@ -255,6 +286,16 @@ def peel (e : Expr) : Expr := Id.run do
 /-- Distribute a cast over an equality path before the postorder pass
 contracts the path. The intermediate propositions can then drop out. -/
 def splitCast (e : Expr) : CoreM TransformStep := do
+  -- A simplifier proof ends at True. Move the proof back one step at
+  -- a time so that the same transport rules apply to its entire path.
+  if e.isAppOfArity `of_eq_true 2 then
+    let h := e.appArg!
+    if h.isAppOfArity `eq_true 2 then return .visit h.appArg!
+    if h.isAppOfArity `eq_self 2 then
+      return .visit (mkAppN (mkConst `Eq.refl h.getAppFn.constLevels!) h.getAppArgs)
+    if h.isAppOfArity `Eq.trans 6 then
+      let #[_,a,b,_,p,q] := h.getAppArgs | unreachable!
+      return .visit (mkApp4 (mkConst `Eq.mpr [.zero]) a b p (mkApp2 (mkConst `of_eq_true) b q))
   let back := e.isAppOfArity `Eq.mpr 4
   unless back || e.isAppOfArity `Eq.mp 4 do return .continue
   unless e.getAppFn.constLevels! == [.zero] do return .continue
@@ -267,6 +308,7 @@ def splitCast (e : Expr) : CoreM TransformStep := do
   if h.isAppOfArity `Eq.symm 4 then
     let k := mkConst (if back then `Eq.mp else `Eq.mpr) [.zero]
     return .visit (mkApp4 k b a h.appArg! v)
+  if back && h.isAppOfArity `eq_true 2 then return .visit h.appArg!
   if back && h.isAppOfArity `eq_self 2 then
     return .visit (mkAppN (mkConst `Eq.refl h.getAppFn.constLevels!) h.getAppArgs)
   return .continue
@@ -755,8 +797,67 @@ def pack (e : Expr) : Expr := Id.run do
         #[b[0]!, a[1]!, a[5]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, b[6]!, b[7]!, a[4]!, a[7]!]
   return e
 
+/-- A recursor with a proposition-valued motive is substitution. In particular,
+a reversed equality can be used directly by Eq.substr. Ordinary data casts
+keep the recursor, which has the same definitional equation in either form. -/
+def shortenStep (e : Expr) : Expr := Id.run do
+  let .const n us := e.getAppFn | return e
+  if (n == `Eq.ndrec || n == `Eq.ndrec_symm) && e.getAppNumArgs == 6 then
+    let #[a, x, f, h, y, p] := e.getAppArgs | unreachable!
+    let rev := n == `Eq.ndrec_symm
+    let sym := p.isAppOfArity `Eq.symm 4
+    let p := if sym then p.appArg! else p
+    if us[0]! == .zero then
+      if f.isLambda && !f.bindingBody!.hasLooseBVar 0 then return h
+      let k := if rev != sym then `Eq.substr else `Eq.subst
+      return peel (mkApp6 (mkConst k [us[1]!]) a f x y p h)
+    if sym then
+      let k := if rev then `Eq.ndrec else `Eq.ndrec_symm
+      return mkApp6 (mkConst k us) a x f h y p
+  -- A single reversed congruence already has a packed form. This also
+  -- handles the two orientations not contracted by peel.
+  if n == ``leftRev && e.getAppNumArgs == 8 && e.appArg!.isAppOfArity `Eq.refl 2 then
+    let #[a, b, x, y, _, f, p, _] := e.getAppArgs | unreachable!
+    return mkApp6 (mkConst ``congrArg6Eqsymm us) a b f x y p
+  if n == ``rightRev && e.getAppNumArgs == 8 && e.appArg!.isAppOfArity `Eq.refl 2 then
+    let #[a, b, x, y, _, f, p, _] := e.getAppArgs | unreachable!
+    return mkApp6 (mkConst ``congrArg6Eqsymm us) a b f y x p
+  if n == `Eq.symm && e.getAppNumArgs == 4 then
+    let h := e.appArg!
+    if h.isAppOfArity ``commonLeft 6 || h.isAppOfArity ``commonRight 6 then
+      let #[ty, x, y, z, p, q] := h.getAppArgs | unreachable!
+      return mkApp6 h.getAppFn ty z y x q p
+    if h.isAppOfArity `congrArg 6 then
+      let #[a, b, x, y, f, p] := h.getAppArgs | unreachable!
+      return mkApp6 (mkConst ``congrArg6Eqsymm h.getAppFn.constLevels!) a b f x y p
+    if h.isAppOfArity ``mapLeft 8 then
+      let #[a, b, c, x, y, f, p, z] := h.getAppArgs | unreachable!
+      return mkAppN (mkConst ``mapLeft7Eqsymm h.getAppFn.constLevels!) #[a, b, c, f, x, y, p, z]
+  -- Casting an equation by congruence of Eq itself is transitivity.
+  if (n == `Eq.mpr || n == `Eq.mp) && us == [.zero] && e.getAppNumArgs == 4 then
+    let #[_, _, h, v] := e.getAppArgs | unreachable!
+    let back := n == `Eq.mpr
+    let refl := v.isAppOfArity `Eq.refl 2
+    if h.isAppOfArity ``mapLeft 8 then
+      let #[ty, _, _, x, y, f, p, z] := h.getAppArgs | unreachable!
+      unless f.isAppOfArity `Eq 1 do return e
+      let ls := f.getAppFn.constLevels!
+      if back then
+        if refl then return p
+        return tidy (mkApp6 (mkConst `Eq.trans ls) ty x y z p v)
+      if refl then return mkApp4 (mkConst `Eq.symm ls) ty x y p
+      return mkApp6 (mkConst ``commonLeft ls) ty y x z p v
+    if refl && h.isAppOfArity ``mapBoth 10 then
+      let #[ty, _, _, x, y, f, z, t, p, q] := h.getAppArgs | unreachable!
+      unless f.isAppOfArity `Eq 1 do return e
+      let ls := f.getAppFn.constLevels!
+      if back then return mkApp6 (mkConst ``commonRight ls) ty x y z p q
+      return mkApp6 (mkConst ``commonLeft ls) ty y x t p q
+  return e
+
 def clean (e : Expr) : CoreM Expr :=
-  Core.transform e (pre := splitCast) (post := fun t => return .done (peel (fuse (tidy t))))
+  Core.transform e (pre := splitCast) (post := fun t =>
+    return .done (shortenStep (peel (fuse (tidy t)))))
 
 /-- Contract applications of explicit lambdas and remove redundant abstractions.
 On the first pass we can also expand local lets. The depth bounds limit the
@@ -769,7 +870,7 @@ def reduce (e : Expr) (expandLets : Bool) : CoreM Expr := do
     let t := if t.approxDepth ≤ 128 && t.isHeadBetaTarget then t.headBeta else t
     -- Reduction can expose adjacent equality steps that were separated
     -- by a local definition or by the application of a lemma.
-    return .done (peel (fuse (tidy (Meta.Sym.etaReduce t)))))
+    return .done (shortenStep (peel (fuse (tidy (Meta.Sym.etaReduce t))))))
 
 /-- Count distinct subexpressions as a local heuristic. Each pass keeps the
 old term in case of a tie. -/
@@ -825,7 +926,7 @@ partial def factors (v : Expr) : MetaM (Array Expr) := do
 The variable numbers in a term normally shift every time we introduce a
 hypothesis. Naming the term once lets all those uses share the calculation.
 Keep small applications inline to pay for the type of each new let. -/
-def shareBody (v : Expr) : MetaM Expr := do
+def shareBody (v : Expr) (minSize : Nat) : MetaM Expr := do
   let mut tab : Std.HashMap Expr Expr := {}
   let mut lets := #[]
   let replace (m : Std.HashMap Expr Expr) (e : Expr) :=
@@ -837,7 +938,7 @@ def shareBody (v : Expr) : MetaM Expr := do
       if !y.hasFVar || y.isFVar then return false
       n.modify (· + 1)
       return true
-    if (← n.get) < 3 then continue
+    if (← n.get) < minSize then continue
     let f := mkFVar (← mkFreshFVarId)
     let ty ← inferType t
     lets := lets.push (f, replace tab ty, x)
@@ -853,7 +954,14 @@ def shareBody (v : Expr) : MetaM Expr := do
   return out
 
 def shareTheorem (v : Expr) : MetaM Expr :=
-  lambdaTelescope v fun xs b => do mkLambdaFVars xs (← shareBody b)
+  lambdaTelescope v fun xs b => do
+    -- The type of a new binding can be more expensive than its value.
+    -- Compare the actual bodies at different cutoffs for each theorem.
+    let a ← mkLambdaFVars xs (← shareBody b 3)
+    let c ← mkLambdaFVars xs (← shareBody b 7)
+    let d ← mkLambdaFVars xs (← shareBody b 2)
+    let e ← mkLambdaFVars xs (← shareBody b 5)
+    smaller (← smaller a c) (← smaller d e)
 
 end
 
@@ -915,8 +1023,8 @@ def specialize (p : Store) (order : Order) : CoreM Store := do
   return out
 
 /-- Check each changed declaration under a fresh name or inline its value.
-For several callers, permit only small proofs with no universe parameters.
-Use a lower cap for definitions to limit the cost of definitional equality. -/
+For several callers, share closed bodies after the main reduction pass.
+Limit the number of callers more strictly for definitions. -/
 def build (src dest : Name) : CoreM Unit := do
   let p := collect (← getEnv)
   let some (.thmInfo _) := p[src]? | throwError "expected a theorem of this project"

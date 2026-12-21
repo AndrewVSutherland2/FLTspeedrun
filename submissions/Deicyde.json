@@ -1,0 +1,5 @@
+{
+  "submitter": "Deicyde",
+  "models": ["GPT-6 (Codex)"],
+  "summary": "Build on dwrensha's #19 and xuanji's #20 by shortening equality proofs, choosing shared terms per theorem across the project and Mathlib, and using direct projections and shorter case splits on the main board."
+}

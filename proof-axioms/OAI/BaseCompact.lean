@@ -129,6 +129,11 @@ def buildAll (src dest : Name) : CoreM Unit := do
       if v.approxDepth ≤ 700 then
         v ← smaller v (← openBlocks v)
       v ← Core.transform v (pre := fun t => return .continue (some (pack t)))
+      -- Compare complete lambda terms, so that shifting de Bruijn
+      -- indices under a new let is reflected in the cost comparison.
+      if v.isLambda && v.approxDepth ≥ 20 && v.approxDepth ≤ 350 then
+        let candidate ← (shareTheorem v).run'
+        v ← smaller v candidate
     v := sub v tab
     unless src.isPrefixOf n do
       v ← smaller v (← reduce v false)

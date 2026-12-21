@@ -1,4 +1,5 @@
 import OAI.Proofs
+import OAI.Short
 
 /-!
 # Compacting the library part of a closed proof
@@ -17,6 +18,30 @@ caller, or checked again under a fresh name.
 namespace ShortFLT.Base
 open Lean ShortFLT.Proofs
 
+/-- Library theorems and the shorter proofs of the same statements in `OAI.Short`. -/
+def shorter : List (Name × Name) :=
+  [(`fermatLastTheoremThree, `ShortFLT.Library.flt3),
+    (`fermatLastTheoremFour, `ShortFLT.Library.flt4),
+    (`ContinuousMap.abs_mem_subalgebra_closure, `ShortFLT.Library.absC),
+    (`Complex.exists_root, `ShortFLT.Library.root),
+    (`Real.deriv_sqrt_aux, `ShortFLT.Library.dsqrt),
+    (`dense_differentiableAt_norm, `ShortFLT.Library.dnorm),
+    (`DifferentiableAt.norm, `ShortFLT.Library.dnormf),
+    (`Ideal.isIdempotentElem_iff_eq_bot_or_top_of_isLocalRing, `ShortFLT.Library.idem),
+    (`Cardinal.exists_infinite_fiber, `ShortFLT.Library.fiber),
+    (`Function.Exact.split_tfae', `ShortFLT.Library.split),
+    (`Matrix.det_vandermonde, `ShortFLT.Library.vander),
+    (`hasSum_fourier_series_of_summable, `ShortFLT.Library.fsum),
+    (`Submodule.FG.exists_rTensor_fg_inclusion_eq, `ShortFLT.Library.fgten)]
+
+/-- An expression of `b` with its universe parameters named as in `a`. -/
+def rename (a b : ConstantVal) (e : Expr) : Expr :=
+  e.instantiateLevelParams b.levelParams (a.levelParams.map Level.param)
+
+/-- Whether `b` states the same as `a`, up to the names of universe parameters. -/
+def sameStatement (a b : ConstantVal) : Bool :=
+  a.levelParams.length == b.levelParams.length && a.type == rename a b b.type
+
 /-- Every constant reachable from the root, with inductive blocks complete. -/
 def reach (env : Environment) (rt : Name) : Store := Id.run do
   -- Read the declarations from the module data, which carries the proofs of theorems.
@@ -24,6 +49,11 @@ def reach (env : Environment) (rt : Name) : Store := Id.run do
   for md in env.header.moduleData do
     for c in md.constants do all := all.insert c.name c
   for (n, c) in env.constants.map₂ do all := all.insert n c
+  for (n, m) in shorter do
+    if let (some (.thmInfo a), some (.thmInfo b)) := (all[n]?, all[m]?) then
+      if sameStatement a.toConstantVal b.toConstantVal then
+        let value := rename a.toConstantVal b.toConstantVal b.value
+        all := all.insert n (.thmInfo { a with value })
   let mut store : Store := {}
   let mut todo := [rt]
   while let n :: rest := todo do
@@ -90,6 +120,11 @@ def arrangeAll (p : Store) (rt : Name) : Order := Id.run do
 
 /-- The theorem passes of `compact_proof`, for every theorem that may change. -/
 def buildAll (src dest : Name) : CoreM Unit := do
+  for (n, m) in shorter do
+    let a ← getConstInfo n
+    let b ← getConstInfo m
+    unless sameStatement a.toConstantVal b.toConstantVal do
+      throwError "{m} does not have the statement of {n}"
   let p := reach (← getEnv) src
   let some (.thmInfo _) := p[src]? | throwError "expected a theorem"
   let order := arrangeAll p src

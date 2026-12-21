@@ -1,6 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-import Mathlib.NumberTheory.NumberField.Discriminant.Different
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import OAI.NumberTheory.Beal.JetBounds.JetLaws
 public import OAI.NumberTheory.Beal.Calibration.TaperRamp
 public import OAI.NumberTheory.Beal.ProbeCalculus.Residue
@@ -17,27 +18,40 @@ open NumberField Filter OAI.NumberTheory.Transcendence.Arith Spectral
 
 variable {K : Type} [Field K] [NumberField K]
 
+/-- An element with a power divisible by `p` has all its trace products divisible by `p`,
+since the trace of a nilpotent matrix over a field is zero. The trace form is invertible
+modulo `p`, so the coordinates of the element are divisible by `p`. -/
 theorem radical_of_unramified {p : ℕ} (hp : p.Prime)
     (hu : ¬(p : ℤ) ∣ discr K) : IsRadical (p : 𝓞 K) := by
-  have hun := (not_dvd_discr_iff_isUnramifiedIn K (𝓞 K) (Nat.prime_iff_prime_int.mp hp)).mp hu
   intro n x h
-  have hp0 : (p : K) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
-  suffices ht : IsIntegral ℤ ((x : K) / p) by
-    exact ⟨⟨_,ht⟩, RingOfIntegers.ext (by exact (mul_div_cancel₀ _ hp0).symm)⟩
-  rw [FinPlace.isIntegral_iff]
-  intro w
-  rw [map_div₀, div_le_one (w.abv.pos hp0)]
-  by_cases hw : w.resPrime.val = p
-  · subst p
-    have he : w.e = 1 := hun.ramificationIdx_eq_one ⟨w.under_int.symm⟩
-    have hs : w.step = w.resPrime.val := by simpa only [he, pow_one] using w.step_pow_e
-    have hx : x ∈ w.asIdeal := Ideal.IsPrime.mem_of_pow_mem inferInstance n
-      (Ideal.mem_of_dvd _ h w.resPrime_mem)
-    rw [w.abv_resPrime]
-    simpa [hs] using (w.mem_pow_iff x 1).mp (by simpa)
-  · have : w.abv p = 1 := by
-      simpa using (w.abv_eq_one_iff (p : 𝓞 K)).mpr (by rwa [w.prime_mem_iff p hp])
-    simpa only [this] using w.abv_le_one x
+  have := Fact.mk hp
+  let b := RingOfIntegers.basis K
+  let f := (Int.castRingHom (ZMod p)).mapMatrix.comp (Algebra.leftMulMatrix b).toRingHom
+  have f0 : f p = 0 := by
+    rw [map_natCast, ← map_natCast (Matrix.scalar _), ZMod.natCast_self, map_zero]
+  have t (y : 𝓞 K) : (Int.castRingHom (ZMod p)) (Algebra.trace ℤ (𝓞 K) (x * y)) = 0 := by
+    have hn : IsNilpotent (f (x * y)) := ⟨n, by
+      obtain ⟨z, hz⟩ := h
+      rw [← map_pow, mul_pow, hz, mul_assoc, map_mul, f0, zero_mul]⟩
+    have := (Matrix.isNilpotent_trace_of_isNilpotent hn).eq_zero
+    rw [Algebra.trace_eq_matrix_trace b, AddMonoidHom.map_trace]
+    exact this
+  have hd : ((Int.castRingHom (ZMod p)).mapMatrix (Algebra.traceMatrix ℤ b)).det ≠ 0 := by
+    rw [← RingHom.map_det, ← Algebra.discr_def, discr_eq_discr]
+    exact mt (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1 hu
+  have hv := Matrix.eq_zero_of_mulVec_eq_zero hd (v := Int.castRingHom
+      (ZMod p) ∘ b.equivFun x) <| by
+    ext i
+    have := RingHom.map_mulVec (Int.castRingHom (ZMod p)) (Algebra.traceMatrix ℤ b) (b.equivFun x) i
+    rw [Algebra.traceMatrix_of_basis_mulVec] at this
+    exact this.symm.trans (t _)
+  rw [← b.sum_equivFun x]
+  refine Finset.dvd_sum fun i _ => ?_
+  rw [zsmul_eq_mul]
+  have := map_dvd (Int.castRingHom (𝓞 K)) ((ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1
+    (congrFun hv i))
+  rw [map_natCast] at this
+  exact this.mul_right _
 
 structure Aux (s : Input K) (v : FinPlace K) (y : Fin 2) : Prop where
   unram : v.abv (discr K) = 1

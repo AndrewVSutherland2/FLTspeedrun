@@ -7,24 +7,30 @@ has [13,499,329 lines](https://math.mit.edu/~drew/flt/). (Anthropic later
 [reported](https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/) a second
 proof one-seventh that length, but has not released it.) The proof that OpenAI released in
 December 2026 has [176,218 lines](https://math.mit.edu/~drew/beal/), about 1/77 as many. Those
-are counts of source lines. This contest measures the proof terms that the Lean kernel checks,
-and asks how much smaller they can be made. This repository contains the current record proofs,
-the judge that checks and scores submissions, and the data behind the
+are counts of source lines. This contest asks how much smaller a proof can be made, measured in
+three ways, each with its own leaderboard: the proof terms that the Lean kernel checks, counted
+above Mathlib or down to the axioms, and the tokens of the Lean source. This repository contains
+the current record proofs, the judge that checks and scores submissions, and the data behind the
 [leaderboards](https://andrewvsutherland2.github.io/FLTspeedrun/).
 
 - **The challenge.** Prove `theorem fermatLastTheorem : FermatLastTheorem` in Lean 4 on top of a
   frozen copy of Mathlib.
-- **The score.** *Canonical bytes*; smaller is better. The main leaderboard counts what a proof
-  adds to the frozen base. A second leaderboard counts the whole proof, following its
-  dependencies through Mathlib and Lean's core library down to the axioms.
-- **The seed records.** Record 0, OpenAI's proof, scores 70,058,945 bytes above the base and
-  204,674,856 from the axioms. Record 17 scores 33,920,067 and 158,727,714.
-- **To enter.** Open a pull request that makes the proof in [`proof/`](proof) or
-  [`proof-axioms/`](proof-axioms) smaller; see [How to submit](#how-to-submit). You can
+- **The leaderboards.** On each of them smaller is better. *Bytes above Mathlib* counts the
+  canonical bytes that a proof adds to the frozen base. *Bytes from the axioms* counts the
+  canonical bytes of the whole proof, following its dependencies through Mathlib and Lean's core
+  library down to the axioms. *Source tokens* counts the tokens of the Lean source, with comments
+  free and every name one token, and allows only the tactics of the original proof.
+- **The seed records.** Record 0, OpenAI's proof, scores 70,058,945 bytes above Mathlib,
+  204,674,856 bytes from the axioms and 2,121,001 source tokens. Record 17 of the two leaderboards
+  of canonical bytes scores 33,920,067 and 158,727,714 bytes. Record 8 of Source tokens has
+  1,046,985 tokens.
+- **To enter.** Open a pull request that makes the proof in [`proof/`](proof),
+  [`proof-axioms/`](proof-axioms) or [`proof-tokens/`](proof-tokens) smaller on its leaderboard.
+  See [How to submit](#how-to-submit). You can
   [reproduce the scores](judge/README.md#reproduce-the-seed-scores) on your own machine first.
 
-People working by hand, with AI systems, or with both are welcome. Any method that yields a proof
-the judge accepts is allowed.
+People working by hand, with AI systems, or with both are welcome. Any method of finding a proof
+is allowed, as long as the proof meets the rules of its leaderboard.
 
 ## The challenge
 
@@ -50,9 +56,43 @@ The base is frozen for the whole season: **Lean 4.34.1** and **Mathlib at commit
 [`d13f23b7`](https://github.com/leanprover-community/mathlib4/tree/d13f23b723b8a846827a245b89c10fc7d3f11612)**
 (the tag `v4.34.1`), which are the versions OpenAI's proof was written for. Everything in the base
 is free to use. At this commit Mathlib proves the theorem for exponents 3 and 4 and reduces it to
-odd prime exponents and to coprime triples; it contains no proof of `FermatLastTheorem` itself.
+odd prime exponents and to coprime triples. It contains no proof of `FermatLastTheorem` itself.
 The only axioms allowed are Lean's three standard ones: `propext`, `Classical.choice` and
 `Quot.sound`.
+
+## The leaderboards
+
+There are three leaderboards. Each has its own directory, which holds its current record proof,
+and a pull request may enter any of them. They are listed here in a fixed order, which does not
+rank them.
+
+**Bytes above Mathlib** ([`proof/`](proof)) counts, in canonical bytes, the declarations that a
+proof adds on top of the frozen Lean and Mathlib. Mathlib is free here, in the way that the
+published literature is free to cite in a paper, and the contest is about the argument that has to
+be added to it.
+
+**Bytes from the axioms** ([`proof-axioms/`](proof-axioms)) charges for everything. It applies
+the same accounting to every declaration the theorem depends on, including those of Mathlib and of
+Lean's core library. Only Lean's three axioms and its built-in quotient type are free. Here it pays
+to depend on less of Mathlib, or to replace a proof in Mathlib by a smaller one of your own. At
+launch the records of the two leaderboards of canonical bytes were the same proof: 33,920,067 bytes
+above Mathlib and 158,727,714 bytes from the axioms, so about four fifths of the whole proof is
+Mathlib and core.
+
+**Source tokens** ([`proof-tokens/`](proof-tokens)) counts the tokens of the Lean source of a
+proof. Comments are free, a name is one token however long it is, and a long numeral or string
+costs one token for every four characters. The proof may use only the tactics that the original
+proof uses, may not define new syntax, tactics or metaprograms, and must build within 30 minutes.
+Whether it is a valid proof is checked exactly as on the other two leaderboards.
+
+**Why a third leaderboard.** Canonical bytes measure the proof that the kernel checks, so
+automation that produces large proof terms costs bytes. The original proof calls `ring` 686 times,
+`omega` 1,273 times and `linarith` 989 times. Record 18 of Bytes above Mathlib, set on 21 December
+2026, calls them 8, 30 and 36 times. Since record 8 its source has grown by 4 percent, counted
+in tokens, while its canonical bytes fell by 34 percent. Members of the Lean community pointed
+out that this pushes proofs away from the tactics that make them readable.
+Source tokens rewards the opposite: short arguments and standard tactics, with no penalty for
+descriptive names.
 
 ## Background
 
@@ -96,33 +136,34 @@ from the proof in the first paper"; for exponents 3 and 4 the Lean proof uses th
 Mathlib. An independent verification is recorded at <https://math.mit.edu/~drew/beal/>.
 
 **This contest.** A proof that fits in 176,218 lines invites the question of how short a Lean proof
-of Fermat's Last Theorem can be. Both leaderboards begin with the same 18 seed records. Record 0 is
-OpenAI's proof: its 925 Lean files unchanged, plus a three-line
+of Fermat's Last Theorem can be. The two leaderboards of canonical bytes begin with the same 18
+seed records. Record 0 is OpenAI's proof: its 925 Lean files unchanged, plus a three-line
 [entry file](https://github.com/AndrewVSutherland2/FLTspeedrun/blob/main-0000/proof/FLT.lean),
 926 modules and 176,221 lines in all. Records 1 to 17 were produced between 17 and 20 December
 2026 by GPT 6.3 Astra working with Andrew Sutherland: first by removing the parts of the argument
 needed only for Beal's conjecture, then by simplifying individual arguments, and finally by
-simplifying the proof terms themselves. Over those records the main score fell by 51.58% and the
-score from the axioms by 22.45%.
+simplifying the proof terms themselves. Over those records the score above Mathlib fell by 51.58%
+and the score from the axioms by 22.45%. Source tokens, added later, begins with the first nine of
+these records, 0 to 8, over which the number of tokens fell by 50.64%.
 
-## The score
+## How the scores work
 
-### What is measured
+### Canonical bytes
 
 Lean source is turned by the elaborator into *declarations* (definitions and theorems), each of
 which is a term of Lean's type theory. These terms are what the kernel checks, and they are what
-the score measures. The source text is never measured: comments, layout, names and the division
-into files do not affect the score. Tactics are not charged either, but two tactics that prove the
-same goal can produce different terms, and so different scores.
+canonical bytes measure. The source text is not measured in canonical bytes: comments, layout,
+names and the division into files do not affect them. Tactics are not charged either, but two
+tactics that prove the same goal can produce different terms, and so different scores.
 
 Take the theorem `fermatLastTheorem` and every declaration it depends on, directly or indirectly,
 that is not part of the frozen base. Write out the types and bodies of these declarations as one
 directed acyclic graph in which each distinct subterm appears exactly once, however often it is
 used. Before doing so, discard what the kernel does not look at (the names of bound variables,
 binder annotations, metadata) and refer to bound variables by de Bruijn index, so that terms
-differing only in such details become equal. The score is the size of this graph in bytes when
-every node is stored in a fixed-width format with one byte for its tag and four bytes for each
-pointer, index or count:
+differing only in such details become equal. The size of this graph in bytes, when every node is
+stored in a fixed-width format with one byte for its tag and four bytes for each pointer, index or
+count, is the score on Bytes above Mathlib:
 
 | Node | Bytes |
 |---|---:|
@@ -139,30 +180,17 @@ pointer, index or count:
 | Inductive block | 13 + 8 per inductive type + 4 per constructor |
 
 Recursors are generated by the kernel from their inductive types and cost nothing beyond the
-block. The record at launch consists of 8,933 declarations whose types and bodies contain
-3,741,541 distinct expression nodes and 57 distinct universe levels, for a total of 33,920,067
-bytes.
+block. Record 17 of Bytes above Mathlib, the record at launch, consists of 8,933 declarations
+whose types and bodies contain 3,741,541 distinct expression nodes and 57 distinct universe
+levels, for a total of 33,920,067 bytes.
 
-### Two leaderboards
+Bytes from the axioms builds the same graph from every declaration the theorem depends on,
+including those of Mathlib and of Lean's core library, and only Lean's three axioms and its
+built-in quotient type are left out.
 
-The **main leaderboard** uses the score exactly as described above. Mathlib is free there, in the
-way that the published literature is free to cite in a paper, and the contest is about the argument
-that has to be added to it. The record proof for this leaderboard is in [`proof/`](proof).
+### Canonical bytes in practice
 
-The second leaderboard, **from the axioms**, charges for everything. It applies the same accounting
-to every declaration the theorem depends on, including those of Mathlib and of Lean's core library;
-only Lean's three axioms and its built-in quotient type are free. Here it pays to depend on less of
-Mathlib, or to replace a proof in Mathlib by a smaller one of your own. The record proof for this
-leaderboard is in [`proof-axioms/`](proof-axioms). At launch the two records are the same proof:
-33,920,067 bytes above Mathlib and 158,727,714 bytes from the axioms, so about four fifths of the
-whole proof is Mathlib and core.
-
-A pull request may change either directory, or both. Each directory is judged against the record of
-its own leaderboard.
-
-### What this means in practice
-
-- **The base is free; references to it are not.** On the main leaderboard a reference to a
+- **The base is free on Bytes above Mathlib, and references to it are not.** A reference to a
   constant of the base costs 9 bytes, plus 4 for each universe argument, once for each distinct
   instantiation. Its type and its proof cost nothing. The applications and arguments around it
   have their own costs.
@@ -177,39 +205,91 @@ its own leaderboard.
   checking a small term. The rules bound that work by a time limit on the reference machine.
 - **Only the final term counts.** A custom tactic, a metaprogram that rewrites proof terms before
   they reach the kernel, or a program that searches for shorter terms adds nothing to the score
-  itself. All of these are allowed.
+  itself. On both leaderboards of canonical bytes all of these are allowed.
 
-### Why not count lines?
+### Source tokens
+
+Source tokens does not look at proof terms. It reads the Lean files in
+[`proof-tokens/`](proof-tokens) with a fixed lexer, [`judge/flttokens.py`](judge/flttokens.py),
+which does not use Lean's parser, so nothing that a submission declares can change how its text
+is counted.
+
+- Comments and doc comments are free, and so are spaces and line breaks.
+- Every name is one token, whatever its length: `h`, `hab` and `Nat.succ_le_of_lt` cost the same.
+  A name with a numeric projection, such as `h.1`, and a dot followed by a name, such as `.inl`,
+  are also one token each.
+- A numeral or a string literal costs one token for every four characters, delimiters included,
+  rounded up: `1` and `1000` cost one token, `12345678` costs two.
+- Every other token, such as a keyword, a tactic or a symbol, costs one. Symbols are read from a
+  fixed table of the multi-character symbols of the frozen base, so `:=` and `<;>` are one token
+  each.
+
+For example, the line
+
+```lean
+theorem foo (h : a ≤ b) : a < b + 1 := by omega
+```
+
+has 18 tokens: the keywords `theorem` and `by`, the tactic `omega`, the six names `foo`, `h`,
+`a`, `b`, `a` and `b`, the eight symbols `(`, `:`, `≤`, `)`, `:`, `<`, `+` and `:=`, and the
+numeral `1`. Renaming `h` to `h_le` changes nothing, and neither does a comment. The command
+`python3 judge/flttokens.py tokens FILE` prints this list for any file, with the cost of each
+token.
+
+The proof may use only the tactic keywords listed in
+[`judge/tokens/allowed_tactics.txt`](judge/tokens/allowed_tactics.txt): the tactics of the frozen
+base that the original proof uses, and the variants `case'`, `exacts` and `rfl'`. Every other
+tactic keyword of the base, such as `aesop` or `polyrith`, is refused wherever it occurs outside
+comments and strings, even as the name of a variable. A few allowed keywords are also ordinary
+names in the proof, such as `hint`, `bound` and `group`, and each of these may occur at most as
+often as in record 8. Keywords that define syntax or run code while the proof is built, such as
+`syntax`, `macro`, `elab` and `#eval`, are refused, and so are names that reach the
+metaprogramming interface, such as `Lean` and `Meta`. Notation (`notation`, `infix` and its
+relatives) stays allowed. The original proof's own tactics `rates` and `diag_bound` may be used.
+The seven files that define them or that they run are frozen, byte for byte as in record 8, and
+their tokens count.
+
+Strong tactics that the original proof uses, such as `grind`, are not banned by name. Their effort
+is limited instead: the build and export must finish within 30 minutes, where the other
+leaderboards allow 90, and `maxHeartbeats` and `maxRecDepth` may not be set above 1,600,000 and
+5,000. The exact rules are in [RULES.md](RULES.md), sections 3, 5.4 and 6.
+
+### Why lines are not the score
 
 Line counts reward layout. Before this contest settled on canonical bytes, one sequence of edits
 reduced the proof from 89,227 lines to 79,430 while the proof the kernel checks grew by 1.2
-million bytes. The leaderboards therefore rank by canonical bytes alone. They also report the number
-of lines, and the number of lines that are neither blank nor comments, because they say something
-about how readable a proof is. To keep those counts meaningful, no line of a submission may exceed
-100 characters.
+million bytes. The leaderboards therefore rank by canonical bytes or by tokens, which layout does
+not change. They also report the number of lines, and the number of lines that are neither blank
+nor comments, because they say something about how readable a proof is. To keep those counts
+meaningful, no line of a submission may exceed 100 characters.
 
-The score is not a measure of mathematical insight, and a shorter proof is not necessarily a
-better one. Each leaderboard gives a precise answer to one question. The main one: how much must
-be added to Mathlib for the Lean kernel to accept Fermat's Last Theorem? The second: how large is
-the whole proof, starting from the axioms?
+None of the scores measures mathematical insight, and a shorter proof is not necessarily a better
+one. Each leaderboard measures one precise thing. Bytes above Mathlib measures how much must be
+added to Mathlib for the Lean kernel to accept Fermat's Last Theorem. Bytes from the axioms
+measures the whole proof, starting from the axioms. Source tokens measures how much Lean source a
+proof needs when it uses only the tactics of the original proof.
 
 ## How to submit
 
-1. Fork this repository. Change [`proof/`](proof) for the main leaderboard or
-   [`proof-axioms/`](proof-axioms) for the leaderboard from the axioms. Each of them is a
-   complete proof whose entry point `FLT.lean` must make `fermatLastTheorem` available.
+1. Fork this repository. Change the directory of each leaderboard you enter: [`proof/`](proof)
+   for Bytes above Mathlib, [`proof-axioms/`](proof-axioms) for Bytes from the axioms and
+   [`proof-tokens/`](proof-tokens) for Source tokens. Each of them is a complete proof whose entry
+   point `FLT.lean` must make `fermatLastTheorem` available.
 2. Add a file `submissions/YOUR-GITHUB-LOGIN.json`, named after your GitHub user name, with your
    name as you want it shown, the AI models you used (`[]` if none) and one sentence saying what
    you changed. If you have submitted before, change your own file instead of adding another.
    [RULES.md, section 3](RULES.md#3-what-a-submission-may-contain) shows the format.
-3. [Check and score your proof locally](judge/README.md#scoring-a-proof-on-your-own-machine), and
-   compare the score with the current record of the leaderboard you are entering.
-4. Open a pull request against `main`. It may change only Lean files under `proof/` and
-   `proof-axioms/`, and your own file under `submissions/`.
+3. Check and score your proof locally, and compare the score with the current record of each
+   leaderboard you are entering. For the two leaderboards of canonical bytes, follow
+   [Scoring a proof on your own machine](judge/README.md#scoring-a-proof-on-your-own-machine).
+   For Source tokens, run the two commands of
+   [Checking a proof for Source tokens](#checking-a-proof-for-source-tokens).
+4. Open a pull request against `main`. It may change only Lean files under `proof/`,
+   `proof-axioms/` and `proof-tokens/`, and your own file under `submissions/`.
 
 **Every directory you change must beat the record of its own leaderboard.** For example, if your
 proof saves 500 bytes above Mathlib but is 200 bytes larger from the axioms, change only `proof/`.
-A tie on either changed leaderboard also stops a pull request that changes both.
+A tie with the record of any leaderboard you enter also stops the whole pull request.
 
 Every contestant has their own file under `submissions/`, so pull requests by different
 contestants conflict only if they change the same lines of Lean. When another submission is
@@ -220,8 +300,11 @@ An account without write access to this repository can have at most two pull req
 a time. GitHub refuses a third with a message about permissions that does not mention the limit.
 
 The judge builds your proof, scores it and checks it, and reports the result on the pull request.
-A maintainer reviews that report before merging. The record to beat is the one in force when the
-pull request is merged. Only records are listed. The full rules are in [RULES.md](RULES.md).
+A submission to Source tokens that breaks one of the rules of that leaderboard, or does not have
+fewer tokens than its record, is refused within a minute of the start of the judge's run, before
+anything is built. A maintainer reviews the judge's report before merging. The record to beat is
+the one in force when the pull request is merged. Only records are listed. The full rules are in
+[RULES.md](RULES.md).
 
 Questions and feedback are welcome in
 [Discussions](https://github.com/AndrewVSutherland2/FLTspeedrun/discussions).
@@ -230,22 +313,28 @@ Questions and feedback are welcome in
 
 Building a Lean project runs arbitrary code, so the judge does not trust the build. It trusts only
 a *proof export*: a file listing every declaration the theorem depends on, in the format read by
-independent implementations of the Lean kernel.
+independent implementations of the Lean kernel. For Source tokens it also reads the Lean source,
+as text that is never run.
 
 1. **Intake.** The pull request may touch only the permitted files, which must meet the size and
    format limits in the rules.
-2. **Build and export.** The proof is built from source in a sandbox with no network access, and
+2. **Tokens.** For `proof-tokens/` the judge checks the further rules of Source tokens and counts
+   the tokens, with `judge/flttokens.py`. A directory that breaks a rule, or does not have fewer
+   tokens than the record, is refused here, within a minute, before anything is built.
+3. **Build and export.** The proof is built from source in a sandbox with no network access, and
    `fermatLastTheorem` is exported with
-   [lean4export](https://github.com/leanprover/lean4export).
-3. **Statement, base and axioms.** From the export alone the judge checks that the theorem has
+   [lean4export](https://github.com/leanprover/lean4export). This must finish within 90 minutes,
+   or 30 minutes for Source tokens.
+4. **Statement, base and axioms.** From the export alone the judge checks that the theorem has
    exactly the type `FermatLastTheorem`, that every declaration with the name of a base
    declaration is identical to it, and that no axioms other than the three standard ones occur.
-4. **Score.** The canonical bytes are computed from the same export. A submission that does not
-   beat the current record stops here.
-5. **Kernels.** The export is checked by the Lean kernel, through
+5. **Score.** The canonical bytes are computed from the same export. On the two leaderboards of
+   canonical bytes a submission that does not beat the current record stops here. For Source
+   tokens they are reported for information.
+6. **Kernels.** The export is checked by the Lean kernel, through
    [`lake comparator`](https://github.com/leanprover/comparator), and by the independent kernel
    con-ron. Results of further kernels are reported where they could be run.
-6. **Record.** After the merge the judge builds and checks the proof once more. The record's
+7. **Record.** After the merge the judge builds and checks the proof once more. The record's
    [release](https://github.com/AndrewVSutherland2/FLTspeedrun/releases) then carries its
    leaderboard entry (`record.json`), the judge's verdict (`verdict.json`) and the proof export
    (`export.ndjson.zst`), so that anyone can check it again. The logs of the workflow runs are
@@ -259,22 +348,50 @@ at someone else's submission, use the
 judge that you trust.
 
 ```bash
-cd proof
+cd proof               # or proof-axioms, or proof-tokens
 lake exe cache get     # download the Mathlib build for the pinned commit
 lake build             # build the proof
 ```
 
-Instructions for scoring a proof locally are in [`judge/README.md`](judge/README.md).
+Instructions for scoring a proof in canonical bytes locally are in
+[`judge/README.md`](judge/README.md).
+
+### Checking a proof for Source tokens
+
+The rules of Source tokens and its score need only Python 3 and the files of `judge/`. The tool
+reads the Lean files as text and runs nothing from them, so it is safe to use on sources you do
+not trust. From the top of your clone of the repository:
+
+```bash
+python3 judge/flttokens.py check --dir proof-tokens   # the rules of RULES.md, section 3
+python3 judge/flttokens.py count --dir proof-tokens   # the score
+```
+
+`check` prints `flttokens check: ok` if there is no violation. Otherwise it prints one line for
+each violation, with the rule, the file, the line, the word and the reason, and exits with
+status 1. `count` prints the score. For record 8 it prints
+
+```
+tokens: 1046985 in 399 files (keyword 156641, name 421118, symbol 452490, string 293, number 16443, char 0)
+```
+
+The first number must be smaller than the current record of Source tokens. To check exactly what
+you have committed, rather than the files on disk, replace `--dir proof-tokens` by
+`--repo . --rev HEAD`. To see where the tokens of a file go,
+`python3 judge/flttokens.py tokens FILE` lists them one per line with their cost.
+
+The proof must also build in `proof-tokens/` with the commands above, and the judge's build and
+export must finish within 30 minutes on its runner. Record 8 builds there in about 12 minutes.
 
 ## Credits
 
 The contest is run by [Andrew Sutherland](https://math.mit.edu/~drew) (MIT). The judge and the website were built with Claude
-Code. The proof in `proof/` derives from OpenAI's
+Code. The proofs in `proof/`, `proof-axioms/` and `proof-tokens/` derive from OpenAI's
 [`openai/math`](https://github.com/openai/math) repository; the leaderboard names the submitter
 and the models behind each record.
 
 ## License
 
 Everything in this repository is released under the [Apache License 2.0](LICENSE), the license of
-the OpenAI proof from which the current record derives. By opening a pull request you agree to
+the OpenAI proof from which the current records derive. By opening a pull request you agree to
 release your submission under the same license.

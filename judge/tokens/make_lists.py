@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-make_lists.py base SYNTAX.json -- writes base_tokens.txt and base_tactics.txt (next to this
-    file) from the dump of DumpSyntax.lean.
+make_lists.py base SYNTAX.json -- writes base_tokens.txt, base_atoms.txt and base_tactics.txt
+    (next to this file) from the dump of DumpSyntax.lean.
 make_lists.py allowed WORDS.json -- writes allowed_tactics.txt from the output of
     flttokens.py words --json (the keywords of base_tactics.txt that occur in record 0).
 Both are run by make_lists.sh, which says how the inputs are made.
@@ -66,6 +66,24 @@ def main():
             "# judge/base/modules.txt imported at once and every scoped syntax activated.\n"
             % (d["lean_version"], d["lean_githash"], d["modules"]))
     toks = sorted(set(d["tokens"]))
+    # where each atom is active: in every file that imports its module ("global"), or only after
+    # "open" of one of the namespaces that declare it as scoped syntax
+    scopes = {}
+    for ns, ts in d["tokens_scoped"].items():
+        for t in ts:
+            scopes.setdefault(t, []).append(ns)
+    glob = set(d["tokens_global"])
+    assert set(toks) == glob | set(scopes), "the scoped and global tokens do not make up the table"
+    with open(os.path.join(HERE, "base_atoms.txt"), "w", encoding="utf-8") as f:
+        f.write("# base_atoms.txt -- every atom of the token table of the frozen base, and where it is active.\n"
+                "# Generated; do not edit.\n" + head +
+                "# The same atoms as base_tokens.txt.  Columns (tab-separated): atom, then \"global\" if a\n"
+                "# file that imports the module declaring it has it without any open, else the namespaces\n"
+                "# whose scoped syntax declares it (comma-separated): it is active only after open of one.\n"
+                "# judge/tokens/audit_atoms.py reads this file and the allowed atoms for the argument that\n"
+                "# Lean and flttokens.py read comments, strings and names alike (RULES.md, section 3).\n")
+        for t in toks:
+            f.write("%s\t%s\n" % (t, "global" if t in glob else ",".join(sorted(scopes[t]))))
     with open(os.path.join(HERE, "base_tokens.txt"), "w", encoding="utf-8") as f:
         f.write("# base_tokens.txt -- the token table of the frozen base.  Generated; do not edit.\n" + head +
                 "# One token per line, in code point order.  flttokens.py takes its multi-character\n"
@@ -102,7 +120,8 @@ def main():
         for k in sorted(origin):
             cats, mods = origin[k]
             f.write("%s\t%s\t%s\n" % (k, ",".join(sorted(cats)), ",".join(sorted(mods)) or "-"))
-    print("base_tokens.txt: %d tokens; base_tactics.txt: %d keywords" % (len(toks), len(origin)))
+    print("base_tokens.txt and base_atoms.txt: %d tokens (%d global); base_tactics.txt: %d keywords"
+          % (len(toks), len(glob), len(origin)))
 
 
 if __name__ == "__main__":

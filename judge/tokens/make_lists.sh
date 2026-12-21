@@ -5,12 +5,15 @@
 #   1. DumpSyntax.lean imports every module of judge/base/modules.txt with the frozen toolchain
 #      and the base packages of BASE_DIR (prepared by judge/setup_base.sh) and dumps the parser
 #      tables (about 15 seconds and 9 GB of memory);
-#   2. make_lists.py base writes base_tokens.txt and base_tactics.txt from the dump;
+#   2. make_lists.py base writes base_tokens.txt, base_atoms.txt (every atom with the namespaces
+#      whose scoped syntax declares it) and base_tactics.txt from the dump;
 #   3. flttokens.py words lists the keywords of base_tactics.txt that occur in record 0 (tag
 #      main-0000 of the git repository REPO, directory proof/), and make_lists.py allowed writes
 #      allowed_tactics.txt from that list;
 #   4. make_restricted.py writes restricted_words.txt: the limits of the restricted words, from
-#      record 8 (tag main-0008 of REPO, directory proof/).
+#      record 8 (tag main-0008 of REPO, directory proof/);
+#   5. make_atoms.py writes allowed_atoms.txt: the atoms of the notation commands of record 8, and
+#      audit_atoms.py checks the facts about all atoms that the rules on reading rest on.
 # The hand-made files (banned_words.txt, banned_names.txt, frozen_files.txt, options.txt) are not
 # touched.  Only trusted code and data are involved.  The result is deterministic.
 set -eu
@@ -33,3 +36,5 @@ python3 -I "$HERE/flttokens.py" words --repo "$REPO" --rev main-0000 --path proo
   --list "$HERE/tokens/base_tactics.txt" --json "$TMPD/words.json" > /dev/null
 python3 -I "$HERE/tokens/make_lists.py" allowed "$TMPD/words.json"
 python3 -I "$HERE/tokens/make_restricted.py" "$REPO"
+python3 -I "$HERE/tokens/make_atoms.py" --repo "$REPO" --rev main-0008 --path proof
+python3 -I "$HERE/tokens/audit_atoms.py" > /dev/null

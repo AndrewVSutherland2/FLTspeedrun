@@ -10,7 +10,9 @@
 # set_option structure target theorem universe variable); the term-level keywords that run code
 # or exist only for metaprograms (do-notation among them; "for" is left out because
 # "deriving instance ... for" needs it); the attributes that register code; every syntax
-# quotation token of the base and the backquote.  Edit only together with the rules.
+# quotation token of the base and the backquote; and the words and atoms after which Lean reads a
+# string with code inside its braces (string interpolation), which a file outside the frozen
+# files may not use.  Edit only together with the rules.
 #adaptation_note	command: # command (inspection, testing or evaluation)
 #aesop_rules	command: # command (inspection, testing or evaluation)
 #aesop_stats	command: # command (inspection, testing or evaluation)
@@ -457,3 +459,10 @@ tactic	attribute that registers code with the elaborator, the compiler or the ed
 `+	symbol: syntax quotation (metaprogramming)
 `@	symbol: syntax quotation (metaprogramming)
 ```	symbol: syntax quotation (metaprogramming)
+s!	term: string interpolation (code inside the braces of a string)
+f!	term: string interpolation (code inside the braces of a string)
+trace[	term: string interpolation (code inside the braces of a string)
+trace_goal[	term: string interpolation (code inside the braces of a string)
+Macro.trace[	term: string interpolation (code inside the braces of a string)
+aesop_trace[	term: string interpolation (code inside the braces of a string)
+aesop_trace![	term: string interpolation (code inside the braces of a string)

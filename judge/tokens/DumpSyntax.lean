@@ -13,7 +13,9 @@ table, with every scoped syntax extension activated (as if every namespace that 
 scoped syntax were opened).  For every syntax category it writes the leading and the
 trailing tokens of its parsing tables, and for the categories tactic, conv, command,
 term, attr and doElem, every syntax kind with its first tokens and the module that
-declares it.  It also writes the whole token table and the registered attributes.
+declares it.  It also writes the whole token table, the part of it that is active without
+any `open` (tokens_global), the tokens that each namespace with scoped syntax adds when it
+alone is opened (tokens_scoped), and the registered attributes.
 Nothing here depends on anything but the toolchain and the base packages.
 -/
 
@@ -97,6 +99,14 @@ unsafe def mainUnsafe (args : List String) : IO UInt32 := do
       ("kind_list", Json.arr kinds)])
   let tokensAll := sortStrs allState.tokens.values
   let tokensGlobal := sortStrs globalState.tokens.values
+  -- the tokens that each scoped namespace adds on its own (active only after `open` of it)
+  let globalSet : Std.HashSet String := tokensGlobal.foldl (·.insert ·) {}
+  let mut scopedTokens : Array (String × Json) := #[]
+  for ns in scopedNs do
+    let st := parserExtension.getState (parserExtension.activateScoped env ns)
+    let added := (sortStrs st.tokens.values).filter (fun t => !globalSet.contains t)
+    unless added.isEmpty do
+      scopedTokens := scopedTokens.push (ns.toString, Json.arr (added.map Json.str))
   let attrs ← attributeMapRef.get
   let attrNames := sortStrs (attrs.toList.map (·.1.toString)).toArray
   let out := Json.mkObj [
@@ -106,6 +116,7 @@ unsafe def mainUnsafe (args : List String) : IO UInt32 := do
     ("scoped_namespaces", Json.arr (scopedNs.map (Json.str ·.toString))),
     ("tokens", Json.arr (tokensAll.map Json.str)),
     ("tokens_global", Json.arr (tokensGlobal.map Json.str)),
+    ("tokens_scoped", Json.mkObj scopedTokens.toList),
     ("attributes", Json.arr (attrNames.map Json.str)),
     ("categories", Json.mkObj (cats.toList))]
   IO.FS.writeFile outFile (out.pretty 100000 ++ "\n")

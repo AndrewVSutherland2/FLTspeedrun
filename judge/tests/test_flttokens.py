@@ -206,7 +206,9 @@ def rule_tests():
     same("but not in a comment, a string, or as part of a dotted name",
          violations('-- aesop\n/- aesop -/ theorem a : "aesop" = "aesop" := Foo.aesop\n'), [])
     same("a quoted name counts as the word", violations("def \u00abaesop\u00bb := 1\n"), [("tactic", "aesop")])
-    same("an interpolated string is searched", violations('def x := s!"{aesop}"\n'), [("tactic", "aesop")])
+    v = violations('def x := s!"{aesop}"\n')
+    check("an interpolated string is searched, and refused outside a frozen file (s! is banned, a string may not "
+          "contain a brace)", ("tactic", "aesop") in v and ("metaprogram", "s!") in v and ("literal", '"{') in v, v)
     same("a banned # tactic is refused", violations("example : True := by\n  #check Nat\n  trivial\n"),
          [("tactic", "#check"), ("metaprogram", "#check")])
     for word in ("syntax", "macro", "macro_rules", "elab", "elab_rules", "declare_syntax_cat", "run_cmd", "run_elab", "run_meta",
@@ -305,7 +307,9 @@ def fixture_tests():
     same("pinned token totals of the fixtures", rep.get("per_file"), PINNED)
     check("the total is the sum, and the kinds add up", rep.get("total") == sum(PINNED.values()) == sum(rep["kinds"].values()), rep)
     rc, rep = cli("check", "--dir", d)
-    check("the fixtures pass the rules", rc == 0 and rep["ok"], rep)
+    check("the fixtures Basic and Names pass the rules; Literals breaks the rules on literals (a character literal, a "
+          "raw string, an interpolated string after s!)",
+          rc == 1 and rep["by_file"] == {"Literals.lean": {"layout": 1, "literal": 4, "metaprogram": 1}}, rep.get("by_file"))
     repo = os.path.join(TMP, "repo")
     os.makedirs(os.path.join(repo, "proof-tokens"))
     for name in PINNED:
@@ -323,36 +327,203 @@ def fixture_tests():
           rc == 1 and {(v["rule"], v["file"], v["line"], v["word"]) for v in rep.get("violations", [])} >=
           {("tactic", "Bad.lean", 2, "aesop"), ("metaprogram", "Bad.lean", 3, "macro")}, rep)
     rc, rep = cli("count", "--repo", repo, "--rev", "--upload-pack=x")
-    check("an option-like revision is refused", rc == 2, rep)
+    check("an option-like revision is refused as an error of the caller (exit 3)", rc == 3, rep)
     rc, rep = cli("count", "--repo", repo, "--rev", "HEAD", "--path", "../x")
-    check("a path outside the tree is refused", rc == 2, rep)
+    check("a path outside the tree is refused as an error of the caller (exit 3)", rc == 3, rep)
+    rc, rep = cli("count", "--repo", os.path.join(TMP, "no-such-repo"), "--rev", "HEAD")
+    check("a failure of git is an error of the tool (exit 3), not a refusal of the files", rc == 3, rep)
+    rc, rep = cli("count", "--repo", repo, "--rev", "0123456789012345678901234567890123456789")
+    check("an unknown commit is an error of the tool (exit 3)", rc == 3, rep)
+    big = os.path.join(TMP, "big")
+    os.makedirs(big)
+    with open(os.path.join(big, "A.lean"), "w") as f:
+        f.write("x " * (ft.MAX_FILE_BYTES // 2 + 1))
+    rc, rep = cli("check", "--dir", big)
+    check("files over the limits of the tool are refused (exit 2)", rc == 2, rep)
     top = os.path.dirname(JUDGE)
-    have = subprocess.run(["git", "-C", top, "rev-parse", "-q", "--verify", "main-0008^{commit}"], capture_output=True).returncode == 0
-    if have:
-        rc, rep = cli("count", "--repo", top, "--rev", "main-0008", "--path", "proof")
-        same("record 8 (main-0008, proof/): pinned score", rep.get("total"), 1046985)
-        rc, rep = cli("check", "--repo", top, "--rev", "main-0008", "--path", "proof")
-        check("record 8 passes every rule", rc == 0 and rep.get("ok"), rep.get("counts"))
+    proof = os.path.join(top, "proof-tokens")
+    tree = subprocess.run(["git", "-C", top, "rev-parse", "-q", "--verify", "HEAD:proof-tokens"], capture_output=True,
+                          text=True).stdout.strip()
+    if os.path.isdir(proof):
+        rc, rep = cli("check", "--dir", proof)
+        check("proof-tokens/ of this checkout passes every rule", rc == 0 and rep.get("ok"), rep.get("counts"))
+        sys.path.insert(0, os.path.join(JUDGE, "tokens"))
+        import make_atoms
+        found, problems = make_atoms.atoms_of(ft.files_from_dir(proof), R)
+        check("the notation atoms of proof-tokens/ are allowed atoms", not problems and set(found) <= R.allowed_atoms,
+              (problems, sorted(set(found) - R.allowed_atoms)))
+    if tree == RECORD8_TREE:
+        rc, rep = cli("count", "--dir", proof)
+        same("record 8 (proof-tokens/ of this checkout, tree %s): pinned score" % tree[:12], rep.get("total"), 1046985)
+        rc, rep = cli("check", "--dir", proof)
         check("record 8 uses every restricted word exactly as often as its limit",
               all(x["uses"] == x["limit"] for x in rep.get("restricted", {}).values()) and len(rep.get("restricted", {})) == 39,
               rep.get("restricted"))
+        same("the atoms of allowed_atoms.txt are exactly those that the notation commands of record 8 declare",
+             set(found), set(R.allowed_atoms))
+        blobs = {}
+        for p, data in ft.files_from_dir(proof):
+            blobs[p] = ft.git_blob_id(data)
+        same("the blob ids of the frozen files are those of record 8", {p: blobs.get(p) for p in R.frozen}, R.frozen)
+    else:
+        print("SKIP  the pinned checks of record 8 (proof-tokens/ is %s, not record 8)" % (tree[:12] or "not in git"))
+    have = subprocess.run(["git", "-C", top, "rev-parse", "-q", "--verify", "main-0000^{commit}"], capture_output=True).returncode == 0
+    if have:
         rc, rep = cli("check", "--repo", top, "--rev", "main-0000", "--path", "proof")
         check("record 0 exceeds some limits (hint: 11 uses)", rc == 1 and rep["restricted"]["hint"] == {"uses": 11, "limit": 4},
               rep.get("restricted", {}).get("hint"))
-        listing = subprocess.run(["git", "-C", top, "ls-tree", "-r", "main-0008", "--", "proof"], capture_output=True).stdout.decode()
-        blobs = {line.split("\t")[1][len("proof/"):]: line.split()[2] for line in listing.splitlines()}
-        same("the blob ids of the frozen files are those of record 8", {p: blobs.get(p) for p in R.frozen}, R.frozen)
     else:
-        print("SKIP  record 8 (the tag main-0008 is not in this clone)")
+        print("SKIP  record 0 (the tag main-0000 is not in this clone)")
+
+def reading_tests():
+    """The rules layout, literal, notation and reading, which keep Lean's reading and the lexer's
+    together, and the word rules on dot words, numeric names and guillemets."""
+    def rules_of(text, path="A.lean"):
+        return sorted(set(r for r, _ in violations(text, path)))
+    # ---- layout
+    same("comments and strings after white space or at the start pass",
+         violations('-- a\n/- b -/ def x := 1 -- c\n/-- d -/\ndef s : String := "e"\n'), [])
+    same("a comment directly after code is refused", rules_of("def x := 1--c\n"), ["layout"])
+    same("a block comment directly after a symbol is refused", rules_of("def x := (1)/- c -/\n"), ["layout"])
+    same("a string directly after a bracket is refused", rules_of('def s : String := ("x")\n'), ["layout"])
+    same("-- inside a symbol is refused (<- then -)", rules_of("def x := f <--y\n"), ["layout"])
+    same("/- inside a symbol is refused (// then -)", rules_of("def x := a //- b\n"), ["layout"])
+    for opener in ("/--", "/-!"):
+        for inner in ("--", "/-", "/--"):
+            same("a doc comment %s that begins with %s is refused" % (opener, inner),
+                 ("layout", inner[:2]) in violations("%s %s x -/\ndef y := 1\n" % (opener, inner)), True)
+    same("a doc comment that begins with text passes", violations("/-- text -- not a comment -/\ndef y := 1\n"), [])
+    # ---- literals
+    same("a character literal is refused", rules_of("def c : Char := 'x'\n"), ["literal"])
+    same("a raw string is refused", rules_of('def s : String := r"x"\n'), ["literal"])
+    same("a raw string with number signs is refused", rules_of('def s : String := r#"x"#\n'), ["literal"])
+    same("a string directly after a name is refused (Lean could read r and the string as a raw string)",
+         rules_of('def s : String := f"x"\n'), ["layout"])
+    same("a string with a brace is refused", rules_of('def s : String := "{x}"\n'), ["literal"])
+    same("a closing brace too", rules_of('def s : String := "x}"\n'), ["literal"])
+    same("primes in names pass", violations("def x'' := 1\ndef y := x'' + x'\n"), [])
+    same("a quote that Lean could take for a character literal is refused: one character between two quotes",
+         rules_of("def y := x'a'\n"), ["literal"])
+    same("a quote followed by a backslash is refused", rules_of("def y := x'" + BS + "n\n"), ["literal"])
+    same("after an atom with a quote too (the lexer reads one symbol, Lean may read a character)",
+         rules_of("def y := f " + chr(0x2211) + "'x'\n"), ["literal"])
+    same("inside guillemets quotes are part of the name", violations("def " + chr(0xab) + "a'b'c" + chr(0xbb) + " := 1\n"), [])
+    for w in ("s!", "f!", "m!", "throwError", "dbg_trace", "trace[", "Macro.trace["):
+        check("an interpolating word is banned: " + w, w in R.banned_words)
+    same("trace[ (an atom that begins like a name) is refused where Lean can read it",
+         ("reading", "trace[") in violations('def f := trace[x] "y"\n'), True)
+    same("the plain word trace is not", [v for v in violations("def f := trace x\n") if v[0] == "reading"], [])
+    # ---- notation
+    same("an allowed atom passes", violations('local notation "p" => (2 : Nat)\nscoped notation:max "eK" x => x\n'), [])
+    same("an atom with spaces around it is the atom", violations('local infixl:65 " p " => Nat.add\n'), [])
+    same("an atom not on the list is refused", violations('notation "' + chr(0x2298) + '" => 0\n'), [("notation", chr(0x2298))])
+    same("so is an atom with a comment marker", rules_of('infix:50 " ' + chr(0x2298) + '/- " => f\n'), ["notation"])
+    same("an atom with a backslash is refused", rules_of('notation "' + BS + 'u0070" => 0\n'), ["notation"])
+    same("two atoms in one literal are refused", rules_of('notation "p q" => 0\n'), ["notation"])
+    same("a notation command must reach =>", rules_of('notation "p"\ndef x := 1\n'), ["notation"])
+    same("only names, numerals, atoms and : ( ) := + - , before =>",
+         violations('notation:50 (name := foo) (priority := high + 1) "p" x:max => x\n'), [])
+    same("anything else before => is refused", rules_of('notation "p" x ' + "' '" + ' => x\n'), ["literal", "notation"])
+    same("prefix, postfix, infix, infixl and infixr are notation commands",
+         sorted(set(r for r, _ in violations("".join('%s "%s" => f\n' % (c, chr(0x2298))
+                                                  for c in ("prefix", "postfix", "infix", "infixl", "infixr"))))), ["notation"])
+    check("37 allowed atoms, the atoms of the notation commands of record 8", len(R.allowed_atoms) == 37, len(R.allowed_atoms))
+    sys.path.insert(0, os.path.join(JUDGE, "tokens"))
+    import audit_atoms
+    same("the facts about the atoms that the argument uses hold (audit_atoms.py)", audit_atoms.facts(), [])
+    # ---- reading: where Lean can begin a token that the lexer reads as part of a longer one
+    sigma = chr(0x3a3) + "K"                     # an allowed atom: a symbol, then a letter
+    same("after the allowed atom capital sigma K a word directly behind it can be a token of its own",
+         violations("def x := %saesop\n" % sigma), [("reading", "aesop")])
+    same("so a hidden set_option is refused", ("reading", "set_option") in violations("def x := %sset_option maxHeartbeats 0 in\n" % sigma), True)
+    same("and a hidden notation command", ("reading", "notation") in violations('def x := %snotation "p" => 1\n' % sigma), True)
+    same("an ordinary word there is harmless", violations("def x := %sfoo\n" % sigma), [])
+    same("with a space it is an ordinary word", violations("def x := %s foo\n" % sigma), [])
+    arrow = chr(0x2192) + "+o"                   # the base's order homomorphisms: the lexer reads this as one symbol
+    same("after an arrow atom of the base Lean may read a restricted word", violations("def f := a %srder\n" % arrow),
+         [("reading", "order")])
+    same("a banned atom that begins like a name is refused", ("reading", "compile_def%") in violations("compile_def% foo\n"), True)
+    same("projections after numeric components are fields, not keywords", violations("example := h.1.mono h2\n"), [])
+    same("the notation of the base for congruences passes", violations("example : a = b [ZMOD n] := h\n"), [])
+    # ---- dot words, numeric names, guillemets
+    same("a banned tactic after the focusing dot is refused (.native_decide is · native_decide)",
+         violations("theorem t : 2 + 2 = 4 := by\n  .native_decide\n"), [("tactic", "native_decide")])
+    same("a banned tactic as the first component of a numeric name is refused", violations("example := aesop.1\n"),
+         [("tactic", "aesop")])
+    v = ft.cmd_check([("A.lean", "example := by\n  exact .stop h\n  exact (h).stop\n  exact h.stop\n".encode())], R)
+    same("a restricted word after a dot counts unless the dot follows a name or a closing bracket",
+         v["restricted"]["stop"]["uses"], 1)
+    same("guillemets are removed before every word rule",
+         sorted(set(violations("def " + chr(0xab) + "aesop" + chr(0xbb) + " := " + chr(0xab) + "s!" + chr(0xbb) + "\n"))),
+         [("metaprogram", "s!"), ("tactic", "aesop")])
+    # ---- the rules on reading do not apply in a frozen file (which is fixed)
+    path, blob = sorted(R.frozen.items())[0]
+    text = "def x := 1--c\n"
+    same("a frozen file is exempt from the rules on reading", violations(text, path, ft.git_blob_id(text.encode())),
+         [("frozen", path), ("layout", "--")])
+    R2 = ft.Rules()
+    R2.frozen = dict(R.frozen); R2.frozen["F.lean"] = ft.git_blob_id(text.encode())
+    same("with its blob id, not even the rule layout applies",
+         [(r, w) for r, _, w, _ in ft.check_text("F.lean", text, R2, ft.git_blob_id(text.encode()))], [])
+
+
+def reading_fixture_tests():
+    """judge/tests/reading: the five inputs of the review that hid code from the lexer, and one
+    case for each rule that keeps the readings together; Lean compiles each of them (they were
+    made with Lean 4.34.1, see compare_reading.py).  ok/ passes."""
+    want = {
+        "guil": {"layout", "literal", "metaprogram"},     # a function named s! in guillemets before "{/-}"
+        "hidden": {"layout", "notation"},                 # notation atoms with comment markers
+        "interp": {"layout", "literal"},                  # a function k! before "{/-}"
+        "linec": {"layout", "notation"},                  # an atom ending in --
+        "rawtok": {"layout", "literal", "notation"},      # an atom ending in r before a string
+        "doccomment": {"layout"},                         # a doc comment that begins with a line comment
+        "dottactic": {"tactic"},                          # .native_decide
+        "hiddenoption": {"reading"},                      # set_option directly after an allowed atom ending in K
+        "hiddennotation": {"reading"},                    # a notation command directly after it
+        "charlit": {"literal"},
+        "brace": {"literal"},
+        "interpolation": {"literal", "metaprogram"},
+        "stringplace": {"layout"},
+        "atom": {"notation"},
+        "markerinsymbol": {"layout"},
+        "ok": set(),
+    }
+    top = os.path.join(HERE, "reading")
+    same("every fixture directory has an expectation", sorted(os.listdir(top)), sorted(want))
+    for name, rules_wanted in sorted(want.items()):
+        rc, rep = cli("check", "--dir", os.path.join(top, name))
+        got = set(rep.get("counts", {}))
+        check("reading fixture %s: %s" % (name, ", ".join(sorted(rules_wanted)) or "passes"),
+              got == rules_wanted and rc == (1 if rules_wanted else 0), (rc, rep.get("counts")))
+
+
+def memory_tests():
+    """Many violations: all are counted, a bounded number is kept."""
+    text = "theorem t : True := by\n" + "  aesop\n" * 20000 + "def x := " + "hint " * 20000 + "\n"
+    rep = ft.cmd_check([("A.lean", text.encode())], R)
+    check("20,000 banned tactics and 20,000 uses of a restricted word: all counted, %d listed" % ft.MAX_LISTED,
+          rep["counts"].get("tactic") == 20000 and rep["restricted"]["hint"]["uses"] == 20000
+          and len(rep["violations"]) == ft.MAX_LISTED, (rep["counts"], len(rep["violations"])))
+    msg = [v for v in rep["violations"] if v["rule"] == "restricted"]
+    uses = ft.Uses(R); uses.path = "A.lean"
+    for k in range(100000):
+        uses.append(("hint", k))
+    check("the occurrences of a restricted word keep a few places only",
+          len(uses.first["hint"]) == ft.Uses.SHOWN and uses.over["hint"][2] == 4, uses.over)
 
 
 PINNED = {"Basic.lean": 125, "Literals.lean": 80, "Names.lean": 112}
+RECORD8_TREE = "4e58d84404937e5f3131626c36c5111804da60f7"      # git tree of proof/ at main-0008
 
 
 def main():
     lexer_tests()
     hostile_tests()
     rule_tests()
+    reading_tests()
+    reading_fixture_tests()
+    memory_tests()
     fixture_tests()
     print()
     print("%d of %d checks FAILED" % (len(FAILED), COUNT[0]) if FAILED else "all %d checks passed" % COUNT[0])

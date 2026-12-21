@@ -7,7 +7,7 @@
 # with res, Rate/Pair.lean and Rate/Upper.lean below rates, Diagonal/BoundCore.lean and
 # Diagonal/Scale.lean below diag_bound), so that a submission cannot change what the frozen tactics
 # compute.  A file at one of these paths must have exactly this git blob id (SHA-1 of
-# "blob <size>" NUL <content>); rule 4 does not apply inside it, and its tokens count like any
+# "blob <size>" NUL <content>); rules 4 and 7 do not apply inside it, and its tokens count like any
 # other.  A submission may delete it.  Paths are relative to proof-tokens/.
 # Columns (tab-separated): path, blob id.
 OAI/NumberTheory/Beal/Rate.lean	64dc1ddbf3e9eff2d7616089c20fcafeb19b1357

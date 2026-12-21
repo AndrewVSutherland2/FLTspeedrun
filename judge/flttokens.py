@@ -12,10 +12,12 @@ text of the Lean files alone.
   without .lake/) or  --repo GITDIR --rev REV [--path DIR]  (the .lean blobs below DIR in commit
   REV, read with git plumbing, without a checkout; DIR defaults to proof-tokens).
 
-Nothing from SOURCE is executed or imported.  The text is read once, in time linear in its
-length and with memory bounded by its size.  Exit status: 0 success (count) or no violation
-(check), 1 violations, 2 malformed input, a limit exceeded or a usage error.  Standard library
-only; the rule data are the text files in judge/tokens/.
+Nothing from SOURCE is executed or imported.  The text is read in time linear in its length
+and with memory bounded by its size (not by the number of violations).  Exit status: 0 success
+(count) or no violation (check); 1 violations; 2 the files themselves exceed a limit of this
+tool or are not regular files (a refusal of the submission); 3 this tool could not do its work
+(git failed, bad arguments, an internal error), which says nothing about the submission.
+Standard library only; the rule data are the text files in judge/tokens/.
 
 THE LEXER.  A fixed reading of Lean 4 source that does not use Lean's parser, so that nothing a
 submission declares can change how its text is counted.  It reads the text from the start; at
@@ -68,7 +70,9 @@ THE RULES (check), on every .lean file, with the data in judge/tokens/:
   lexical      the file is valid UTF-8 and lexes without error (no unterminated comment, string,
                raw string, quoted name or interpolated string, no malformed character literal)
   tactic       no token is a tactic keyword of the base (base_tactics.txt) that is not on the
-               allowed list (allowed_tactics.txt)
+               allowed list (allowed_tactics.txt); a dot word counts as its name (".simp" is the
+               focusing dot and the tactic simp), and so does the first component of a name
+               whose second component is a number (Lean reads h.1 as h and the field 1)
   metaprogram  no token is a word of banned_words.txt (the backquote also as the start of a
                quoted name), and no name, other than a module name directly after "import" or
                "import all", equals an entry of banned_names.txt or begins with one followed by
@@ -76,14 +80,37 @@ THE RULES (check), on every .lean file, with the data in judge/tokens/:
   frozen       a file at a path of frozen_files.txt has exactly the git blob id given there
   option       "set_option" is followed by an option of options.txt and a permitted value
   restricted   a word of restricted_words.txt occurs as a token (a name of one component, after
-               dropping a leading _root_ and guillemets) at most as many times in all the files
-               together, frozen files included, as the file says: as often as in record 8 (0 for
-               a word that record 8 does not use, which is thus banned).  These are 39 of the
-               44 tactic keywords that are allowed only because record 0 has them as tokens, never
-               as tactics; most are ordinary names too (hint, bound, field, group, ...), so they
+               dropping a leading _root_ and guillemets, or a dot word that is not a field after
+               a name or a closing bracket) at most as many times in all the files together,
+               frozen files included, as the file says: as often as in record 8 (0 for a word
+               that record 8 does not use, which is thus banned).  These are 39 of the 44 tactic
+               keywords that are allowed only because record 0 has them as tokens, never as
+               tactics; most are ordinary names too (hint, bound, field, group, ...), so they
                cannot be banned outright.  The other five (_, fun, if, open, set_option) are
-               keywords of terms and commands and have no limit.  The violation names the file and line of the first
-               occurrence beyond the limit, in the order of the paths.
+               keywords of terms and commands and have no limit.  The violation names the file
+               and line of the first occurrence beyond the limit, in the order of the paths.
+The following four rules make sure that Lean and this lexer agree on what is a comment, a
+string and code, whatever notation is in scope; they do not apply inside a frozen file.
+  layout       a comment, and a string literal, begins at the start of the file or directly
+               after white space; "--" and "/-" occur in code only where a comment begins; a doc
+               comment (/-- or /-!) does not begin with a comment (Lean skips white space and
+               comments after the opening token, so it would end elsewhere)
+  literal      no raw string literal, no character literal, and no single quote that Lean could
+               take for the start of one (followed by a backslash, or by one character other
+               than a single quote and then a single quote); no string literal contains a brace
+               (so that no string is interpolated: the words that interpolate, s! m! f! and the
+               others, are banned words as well)
+  notation     a notation command (notation, infix, infixl, infixr, prefix, postfix) has only
+               names, numerals, string literals and the symbols : ( ) := + - , before its "=>",
+               and each string literal is a plain atom of allowed_atoms.txt, the atoms that the
+               notation commands of record 8 declare
+  reading      with any of the atoms of the base (base_tokens.txt, every scoped notation) and of
+               allowed_atoms.txt in Lean's token table, Lean never begins a token that a rule
+               looks at (a banned or restricted word, a banned name, set_option, a notation
+               command, a banned symbol) where the lexer does not begin the same token (for
+               instance after an atom that ends with a letter, as in the base's "->r" followed
+               directly by a word); the check follows every way in which Lean's tokenizer can
+               split the text
 """
 import argparse, hashlib, json, os, re, stat, subprocess, sys
 
@@ -122,6 +149,24 @@ OPEN_Q = "\u00ab"                # guillemets around a quoted name component
 CLOSE_Q = "\u00bb"
 BACKQUOTE = "\u0060"
 INTERPOLATING_WORDS = frozenset(["throwError", "throwErrorAt", "dbg_trace"])
+SPACE = " \t\r\n"
+# The commands that declare notation atoms (all of them are among the 40 permitted commands).
+NOTATION_WORDS = frozenset(["notation", "infix", "infixl", "infixr", "prefix", "postfix"])
+# Words that no rule bans but that the rules read, so that Lean must never read one of them
+# where the lexer reads none (rule reading).
+SPECIAL_WORDS = NOTATION_WORDS | frozenset(["set_option", "import"])
+# What may stand between a notation command and its "=>", besides string literals (the atoms)
+# and names (variables, precedences, priorities): ":42", ":max", "(name := x)", "(priority := high)".
+NOTATION_SYMBOLS = frozenset([":", "(", ")", ":=", "+", "-", ","])
+MAX_NOTATION_TOKENS = 100
+# A dot directly after one of these characters (or a name character) is a projection, as in
+# (f x).le or h.1.mono: Lean reads the name after it as a field, never as a keyword.  After any
+# other character, or after white space, a dot followed by a name can be Lean's focusing dot
+# followed by a tactic (".simp" is "· simp").
+CLOSERS = ")]}" + chr(0x27e9) + chr(0xbb)
+# Marks of the positions of a text, for rule reading: where the lexer begins a name, a symbol or
+# another token of code, and the positions inside such a token.
+NAME_START, SYM_START, OTHER_START, INSIDE = 1, 2, 3, 4
 
 
 def is_id_first(c):
@@ -151,7 +196,9 @@ def read_list(name, columns=1):
 
 
 class Rules:
-    def __init__(self):
+    def __init__(self, allowed_atoms=None):
+        """allowed_atoms: the atoms that notation commands may declare, instead of those of
+        allowed_atoms.txt (make_atoms.py, which writes that file, passes an empty set)."""
         tokens = read_list("base_tokens.txt")
         self.symbols = set(t for t in tokens if len(t) >= 2 and not is_id_first(t[0])
                            and t[0] not in DIGITS + '"' + OPEN_Q)
@@ -172,6 +219,27 @@ class Rules:
             if not is_word(word) or not limit.isdigit() or word in self.restricted:
                 raise ValueError("restricted_words.txt: bad line for %r" % word)
             self.restricted[word] = int(limit)
+        # Every atom that Lean's token table can hold in a file of a submission: the whole table
+        # of the base (every scoped notation activated) and the atoms of allowed_atoms.txt, the
+        # only ones that a notation command of a submission may declare.  (The frozen files add
+        # none: Lean's table with all of record 8 imported is the base's.)
+        self.allowed_atoms = frozenset(read_list("allowed_atoms.txt") if allowed_atoms is None else allowed_atoms)
+        for a in self.allowed_atoms:
+            if not a or any(c in SPACE or c in '"\'' + BACKQUOTE + OPEN_Q + CLOSE_Q for c in a) or "--" in a or "/-" in a:
+                raise ValueError("allowed_atoms.txt: an atom that the rules cannot admit: %r" % a)
+        self.atoms = frozenset(tokens) | self.allowed_atoms
+        by_first, type2 = {}, {}
+        for a in self.atoms:
+            by_first.setdefault(a[0], set()).add(len(a))
+            if is_id_first(a[0]) and not is_word(a):
+                type2.setdefault(a[0], set()).add(len(a))
+        # atoms that begin like a name but are not names (Type*, T(, the nonnegative reals)
+        self.type2_atoms = frozenset(a for a in self.atoms if is_id_first(a[0]) and not is_word(a))
+        self.atom_lengths = {c: sorted(ls, reverse=True) for c, ls in by_first.items()}
+        self.type2_lengths = {c: sorted(ls, reverse=True) for c, ls in type2.items()}
+        self.interesting_words = (self.banned_tactics | self.banned_words | frozenset(self.restricted)
+                                  | SPECIAL_WORDS)
+        self.interesting_atoms = frozenset(a for a in self.atoms if a in self.interesting_words)
 
 
 _RULES = []
@@ -205,6 +273,8 @@ class Lexer:
         self.errors = []
         self.error_count = 0
         self.last_close = text.rfind(CLOSE_Q)
+        self.on_comment = None          # called with the offset of every comment (rule layout)
+        self.comment_spans = None       # if a list: (start, end) of every comment is appended
 
     def error(self, offset, msg):
         self.error_count += 1
@@ -245,10 +315,16 @@ class Lexer:
                 i = RE_WS.match(text, i).end()
                 continue
             if c == "-" and text.startswith("-", i + 1):
+                if self.on_comment:
+                    self.on_comment(i)
                 j = text.find("\n", i)
+                if self.comment_spans is not None:
+                    self.comment_spans.append((i, n if j < 0 else j))
                 i = n if j < 0 else j
                 continue
             if c == "/" and text.startswith("-", i + 1):
+                if self.on_comment:
+                    self.on_comment(i)
                 j = i + 3; depth = 1
                 while depth:
                     m = RE_COMMENT_MARK.search(text, j) if j < n else None
@@ -258,6 +334,8 @@ class Lexer:
                         break
                     depth += 1 if m.group() == "/-" else -1
                     j = m.end()
+                if self.comment_spans is not None:
+                    self.comment_spans.append((i, j))
                 i = j
                 continue
             if interp and c == "}" and interp[-1] == 0:
@@ -352,24 +430,29 @@ class Lexer:
         return ("string", i, e, charge(e - i), None)
 
     def number(self, i):
-        text = self.text; n = len(text)
-        nxt = text[i + 1:i + 2].lower()
-        if text[i] == "0" and nxt and nxt in "box":
-            j = RE_BASE[nxt].match(text, i + 2).end()
-            if j == i + 2:
-                self.error(i, "numeric literal without digits")
-        else:
-            j = RE_DEC.match(text, i).end()
-            if not text.startswith("..", j):
-                if j < n and text[j] == ".":
-                    j = RE_DIGITS.match(text, j + 1).end() if text[j + 1:j + 2] in tuple(DIGITS) else j + 1
-                if j < n and text[j] in "eE":
-                    k = j + 1
-                    if text[k:k + 1] in ("+", "-"):
-                        k += 1
-                    if text[k:k + 1] in tuple(DIGITS):
-                        j = RE_DIGITS.match(text, k).end()
+        j = number_end(self.text, i)
+        if j == i + 2 and self.text[i] == "0" and self.text[i + 1].lower() in "box":
+            self.error(i, "numeric literal without digits")
         return ("number", i, j, charge(j - i), None)
+
+
+def number_end(text, i):
+    """The end of the numeric literal that starts with the digit at i (rule 5 of the lexer)."""
+    n = len(text)
+    nxt = text[i + 1:i + 2].lower()
+    if text[i] == "0" and nxt and nxt in "box":
+        return RE_BASE[nxt].match(text, i + 2).end()
+    j = RE_DEC.match(text, i).end()
+    if not text.startswith("..", j):
+        if j < n and text[j] == ".":
+            j = RE_DIGITS.match(text, j + 1).end() if text[j + 1:j + 2] in tuple(DIGITS) else j + 1
+        if j < n and text[j] in "eE":
+            k = j + 1
+            if text[k:k + 1] in ("+", "-"):
+                k += 1
+            if text[k:k + 1] in tuple(DIGITS):
+                j = RE_DIGITS.match(text, k).end()
+    return j
 
 
 def lex(text, R=None):
@@ -417,60 +500,286 @@ def banned_name(comps, R):
     return None
 
 
-def check_text(path, text, R=None, blob=None, hits=None):
-    """Violations (rule, line, word, message) of one file; blob is its git blob id.  If hits is a
-    list, the occurrences of restricted words are appended to it as (word, line): the limits
-    of that rule hold for all files together, so check_files applies them."""
+def is_projection(text, dot):
+    """Is the dot at offset dot directly after a name character or a closing bracket?"""
+    if dot == 0:
+        return False
+    c = text[dot - 1]
+    return c in CLOSERS or RE_ID_REST.match(c).end() == 1
+
+
+def lean_single(comps):
+    """Does Lean read a name of the lexer with these components as one identifier of a single
+    component (h of h.1.2, where .1 and .2 are field indices for Lean)?"""
+    return len(comps) == 1 or comps[1].isdigit()
+
+
+def interesting(comps, R):
+    """Does some rule look at a name with these components, as Lean would read it?"""
+    comps = strip_root(list(comps))
+    return (len(comps) == 1 and comps[0] in R.interesting_words) or banned_name(comps, R) is not None
+
+
+RE_LEAN_COMPONENT = re.compile("[A-Za-z_%s][A-Za-z0-9_'!?%s%s]*|%s[^%s]*%s" % (
+    LETTER_LIKE, LETTER_LIKE, SUBSCRIPTS, OPEN_Q, CLOSE_Q, CLOSE_Q))
+RE_LEAN_NAME = re.compile("(?:%s)(?:\\.(?:%s))*" % (RE_LEAN_COMPONENT.pattern, RE_LEAN_COMPONENT.pattern))
+
+
+def lean_components(s):
+    return [c[1:-1] if c.startswith(OPEN_Q) else c for c in RE_LEAN_COMPONENT.findall(s)]
+
+
+def lexer_symbol(text, q, R):
+    """The symbol that the lexer reads at q (outside interpolated strings)."""
+    for L in R.sym_lengths.get(text[q], ()):
+        s = text[q:q + L]
+        if len(s) == L and s in R.symbols:
+            return s
+    return text[q]
+
+
+def reading_problems(text, starts, marks, R):
+    """[(offset, word)]: the places where Lean, with some of the atoms of R.atoms in its token
+    table, can begin a token that a rule looks at (a banned or restricted word, a banned name,
+    set_option, a notation command, a banned symbol) where the lexer begins no such token.
+
+    starts: the offsets where the lexer begins a token of code; marks: per offset NAME_START,
+    SYM_START, OTHER_START, INSIDE (strictly inside a token of code) or 0.  Lean is assumed to
+    be able to begin a token wherever the lexer does; from there every way in which Lean's
+    tokenizer can continue is followed (an identifier as long as possible, or any atom of
+    R.atoms that matches, if it is at least as long; a numeral, or only its digits as a field
+    index), and every position strictly inside a token of the lexer that is reached is explored
+    in the same way.  The work is linear in the length of the text."""
+    n = len(text); out = []; todo = []; seen = set()
+    atoms, type2_atoms, interesting_atoms = R.atoms, R.type2_atoms, R.interesting_atoms
+
+    def explore(q):
+        c = text[q]
+        nexts = []
+        if c == OPEN_Q or is_id_first(c):
+            m = RE_LEAN_NAME.match(text, q)
+            if m is None:
+                return
+            ident = m.end()
+            nexts.append(ident)
+            if marks[q] != NAME_START and not (q > 0 and text[q - 1] == "." and is_projection(text, q - 1)):
+                comps = lean_components(m.group())
+                if interesting(comps, R):
+                    out.append((q, ".".join(comps)))
+            for L in R.type2_lengths.get(c, ()):
+                if L < ident - q:
+                    break
+                x = text[q:q + L]
+                if len(x) == L and x in type2_atoms:
+                    nexts.append(q + L)
+                    if x in interesting_atoms:
+                        out.append((q, x))
+        elif c in DIGITS:
+            nexts.append(number_end(text, q))
+            if c != "0":
+                nexts.append(RE_DIGITS.match(text, q).end())
+        else:
+            for L in R.atom_lengths.get(c, ()):
+                x = text[q:q + L]
+                if len(x) == L and x in atoms:
+                    nexts.append(q + L)
+                    if x in interesting_atoms and not (marks[q] == SYM_START and lexer_symbol(text, q, R) == x):
+                        out.append((q, x))
+        for e in nexts:
+            if e < n and marks[e] == INSIDE and e not in seen:
+                seen.add(e)
+                todo.append(e)
+
+    for q in starts:
+        explore(q)
+        while todo:
+            explore(todo.pop())
+    return out
+
+
+def _quote_hazard(text, s, e):
+    """Is there, in text[s:e] outside guillemets, a single quote that Lean could take for the
+    start of a character literal: followed by a backslash, or by one character other than a
+    single quote and then a single quote?"""
+    i = text.find("'", s, e)
+    while i >= 0:
+        q = text.rfind(OPEN_Q, s, i)
+        if q >= 0 and text.find(CLOSE_Q, q, i) < 0:          # inside guillemets
+            i = text.find(CLOSE_Q, i, e)
+            if i < 0:
+                return False
+        else:
+            a, b = text[i + 1:i + 2], text[i + 2:i + 3]
+            if a == "\\" or (a not in ("", "'") and b == "'"):
+                return True
+        i = text.find("'", i + 1, e)
+    return False
+
+
+class _Notation:
+    """The state of a notation command while its tokens up to "=>" are read."""
+    def __init__(self, line, word):
+        self.line, self.word, self.count = line, word, 0
+
+
+def check_text(path, text, R=None, blob=None, hits=None, sink=None):
+    """Violations (rule, line, word, message) of one file; blob is its git blob id.  If hits is
+    given (anything with append), the occurrences of restricted words are appended to it as
+    (word, line): the limits of that rule hold for all files together, so cmd_check applies
+    them.  If sink is given, each violation is passed to sink(rule, line, word, message) as it
+    is found and nothing is returned, so that the memory needed does not grow with their number."""
     R = R or rules()
-    out = []
+    found = []
+    add = sink if sink is not None else (lambda *v: found.append(v))
     frozen = False
     if path in R.frozen:
         if blob == R.frozen[path]:
             frozen = True
         else:
-            out.append(("frozen", 1, path, "a frozen file must be byte for byte as in record 8 (blob %s)" % R.frozen[path]))
+            add("frozen", 1, path, "a frozen file must be byte for byte as in record 8 (blob %s)" % R.frozen[path])
+    strict = not frozen         # the rules on how the text is read: layout, literal, notation, reading
+    n = len(text)
     lx = Lexer(text, R)
-    line = 1; pos = 0
+    state = {"line": 1, "pos": 0}
+
+    def line_at(off):
+        if off >= state["pos"]:
+            return state["line"] + text.count("\n", state["pos"], off)
+        return text.count("\n", 0, off) + 1
+
+    if strict:
+        def on_comment(i):
+            if i > 0 and text[i - 1] not in SPACE:
+                add("layout", line_at(i), text[i:i + 2], "a comment must begin at the start of a line or after a space")
+            if text.startswith("/-", i) and text[i + 2:i + 3] in ("-", "!"):
+                # Lean reads /-- and /-! as tokens and then skips white space and comments before
+                # the text of the doc comment, so a doc comment that begins with a comment ends
+                # elsewhere for Lean than for the lexer.
+                k = i + 3
+                while k < n and text[k] in SPACE:
+                    k += 1
+                if text.startswith("--", k) or text.startswith("/-", k):
+                    add("layout", line_at(k), text[k:k + 2], "a doc comment may not begin with a comment")
+        lx.on_comment = on_comment
+        marks = bytearray(n + 1)
+        starts = []
     p1 = p2 = None              # the two tokens before this one
     option = None               # (line, state, name) while reading "set_option NAME VALUE"
+    notation = None             # a notation command up to its "=>"
     for t in lx.tokens():
         kind, s, e = t[0], t[1], t[2]
-        line += text.count("\n", pos, s); pos = s
+        line = state["line"] + text.count("\n", state["pos"], s)
+        state["line"], state["pos"] = line, s
         if option is not None:
-            out.extend(_option_step(option, t, text, R))
+            for v in _option_step(option, t, text, R):
+                add(*v)
             option = (option[0], 1, ".".join(t[4]) if t[0] == "word" else None) if option[1] == 0 else None
-        if kind in ("word", "namelit"):
-            comps = strip_root(t[4])
-            if kind == "word" and len(comps) == 1:
+        if strict:
+            if kind in ("word", "symbol", "number"):
+                marks[s] = NAME_START if kind == "word" else SYM_START if kind == "symbol" else OTHER_START
+                marks[s + 1:e] = bytes([INSIDE]) * (e - s - 1)
+                starts.append(s)
+            elif kind == "dotword":
+                marks[s] = OTHER_START
+                marks[s + 1] = NAME_START
+                marks[s + 2:e] = bytes([INSIDE]) * (e - s - 2)
+                starts.append(s); starts.append(s + 1)
+            if kind == "string":
+                lit = text[s:e]
+                if text[s] in "\"r" and s > 0 and text[s - 1] not in SPACE:
+                    add("layout", line, lit[:40], "a string literal must begin at the start of a line or after a space")
+                if text[s] == "r":
+                    add("literal", line, lit[:40], "raw string literals are not permitted")
+                if "{" in lit or "}" in lit:
+                    add("literal", line, lit[:40], "a string literal may not contain a brace (Lean reads a brace "
+                        "in some strings as the start of code)")
+            elif kind == "char":
+                add("literal", line, text[s:e], "character literals are not permitted")
+            else:
+                if kind == "symbol" and ("-" in text[s:e] or "/" in text[s:e]):
+                    seg = text[s:e + 1]
+                    if any(0 <= seg.find(m) < e - s for m in ("--", "/-")):
+                        add("layout", line, text[s:e], "Lean may read a comment here: -- and /- may occur only "
+                            "where a comment begins, after a space")
+                if "'" in text[s:e] and _quote_hazard(text, s, e):
+                    add("literal", line, text[s:e][:40], "Lean may read a character literal here (a single quote "
+                        "followed by one character and a single quote, or by a backslash)")
+            if notation is not None:
+                notation = _notation_step(notation, t, text, R, add, line)
+        if kind in ("word", "namelit", "dotword"):
+            comps = strip_root(t[4]) if kind != "dotword" else list(t[4])
+            field = kind == "dotword" and is_projection(text, s)     # (f x).le: a field, not a keyword
+            if kind != "namelit" and lean_single(comps):
                 w = comps[0]
-                if hits is not None and w in R.restricted:
+                if hits is not None and w in R.restricted and not field:
                     hits.append((w, line))
                 if w in R.banned_tactics:
-                    out.append(("tactic", line, w, "tactic not on the allowed list"))
+                    add("tactic", line, w, "tactic not on the allowed list")
                 if w in R.banned_words and not frozen:
-                    out.append(("metaprogram", line, w, "keyword that defines syntax or runs code"))
-                if w == "set_option":
+                    add("metaprogram", line, w, "keyword that defines syntax or runs code")
+                if kind == "word" and w == "set_option":
                     option = (line, 0, None)
+                if kind == "word" and strict and w in NOTATION_WORDS and notation is None:
+                    notation = _Notation(line, w)
             if kind == "namelit" and BACKQUOTE in R.banned_words and not frozen:
-                out.append(("metaprogram", line, text[s:e], "quoted name (metaprogramming)"))
+                add("metaprogram", line, text[s:e], "quoted name (metaprogramming)")
             if not frozen and not _module_name(p1, p2):
                 p = banned_name(comps, R)
                 if p:
-                    out.append(("metaprogram", line, ".".join(comps), "name of the metaprogramming API (%s)" % p))
+                    add("metaprogram", line, ".".join(comps), "name of the metaprogramming API (%s)" % p)
         elif kind == "symbol":
             sym = text[s:e]
             if sym in R.banned_tactics:
-                out.append(("tactic", line, sym, "tactic not on the allowed list"))
+                add("tactic", line, sym, "tactic not on the allowed list")
             if sym in R.banned_words and not frozen:
-                out.append(("metaprogram", line, sym, "keyword that defines syntax or runs code"))
+                add("metaprogram", line, sym, "keyword that defines syntax or runs code")
         p2, p1 = p1, t
     if option is not None:
-        out.extend(_option_step(option, None, text, R))
-    line_of = lambda off: text.count("\n", 0, off) + 1
-    errs = [("lexical", line_of(off), "", msg) for off, msg in lx.errors]
+        for v in _option_step(option, None, text, R):
+            add(*v)
+    if notation is not None:
+        add("notation", notation.line, notation.word, "a notation command must reach \"=>\"")
+    if strict:
+        for off, word in reading_problems(text, starts, marks, R):
+            add("reading", line_at(off), word, "Lean can read this as a token of its own here, while the lexer "
+                "reads it as part of a longer token (it depends on the notation in scope); separate it with a space")
+    errs = [("lexical", text.count("\n", 0, off) + 1, "", msg) for off, msg in lx.errors]
     if lx.error_count > len(lx.errors):
         errs.append(("lexical", 0, "", "%d further lexical errors" % (lx.error_count - len(lx.errors))))
-    return errs + out
+    if sink is not None:
+        for v in errs:
+            sink(*v)
+        return None
+    return errs + found
+
+
+def _notation_step(notation, t, text, R, add, line):
+    """One token after a notation command: the new state, or None when the command is read.
+    Between the command and its "=>" only string literals (the atoms, which must be on the list
+    of allowed atoms), names, numerals and the symbols of NOTATION_SYMBOLS may occur."""
+    kind, s, e = t[0], t[1], t[2]
+    tx = text[s:e]
+    notation.count += 1
+    if kind == "symbol" and tx == "=>":
+        return None
+    if notation.count > MAX_NOTATION_TOKENS:
+        add("notation", notation.line, notation.word, "a notation command must reach \"=>\" within %d tokens"
+            % MAX_NOTATION_TOKENS)
+        return None
+    if kind == "string":
+        body = tx[1:-1] if len(tx) >= 2 and tx[0] == '"' and tx[-1] == '"' else None
+        atom = body.strip(SPACE) if body is not None and "\\" not in body else ""
+        if not atom or any(c in SPACE for c in atom):
+            add("notation", line, tx[:40], "a notation atom must be a plain string literal of one atom without "
+                "a backslash")
+        elif atom not in R.allowed_atoms:
+            add("notation", line, atom[:40], "notation atom not on the list of permitted atoms "
+                "(judge/tokens/allowed_atoms.txt)")
+        return notation
+    if kind in ("word", "number") or (kind == "symbol" and tx in NOTATION_SYMBOLS):
+        return notation
+    add("notation", line, tx[:40], "not permitted in a notation command before \"=>\"")
+    return None
 
 
 def _module_name(p1, p2):
@@ -506,7 +815,11 @@ def _option_step(option, t, text, R):
 
 # ----------------------------------------------------------------------------- sources
 class SourceError(Exception):
-    pass
+    """The files could not be read: an error of this tool or of its caller (exit status 3)."""
+
+
+class InputError(SourceError):
+    """The files themselves break a limit of this tool or are not regular files (exit status 2)."""
 
 
 def git_blob_id(data):
@@ -528,7 +841,7 @@ def _limits(sizes):
     for size in sizes:
         total += size
         if size > MAX_FILE_BYTES or total > MAX_TOTAL_BYTES:
-            raise SourceError("the files exceed the size limits (%d bytes per file, %d in total)"
+            raise InputError("the files exceed the size limits (%d bytes per file, %d in total)"
                               % (MAX_FILE_BYTES, MAX_TOTAL_BYTES))
 
 
@@ -550,10 +863,10 @@ def files_from_git(repo, rev, path):
         if not p.startswith(path + "/") or not p.endswith(".lean"):
             continue
         if kind != "blob" or mode not in ("100644", "100755"):
-            raise SourceError("%s is not a regular file (mode %s)" % (ascii(p), mode))
+            raise InputError("%s is not a regular file (mode %s)" % (ascii(p), mode))
         entries.append((p[len(path) + 1:], oid))
         if len(entries) > MAX_FILES:
-            raise SourceError("more than %d files" % MAX_FILES)
+            raise InputError("more than %d files" % MAX_FILES)
     if not entries:
         return []
     req = "".join(o + "\n" for _, o in entries).encode()
@@ -586,10 +899,10 @@ def files_from_dir(top):
                     todo.append(r)
             elif r.endswith(".lean"):
                 if not stat.S_ISREG(st.st_mode):
-                    raise SourceError("%s is not a regular file" % ascii(r))
+                    raise InputError("%s is not a regular file" % ascii(r))
                 found.append((r, st.st_size))
                 if len(found) > MAX_FILES:
-                    raise SourceError("more than %d files" % MAX_FILES)
+                    raise InputError("more than %d files" % MAX_FILES)
     _limits(size for _, size in found)
     out = []
     for r, _ in found:
@@ -631,52 +944,85 @@ def cmd_count(files, R):
             "per_file": per_file, "lexical_problems": problems}
 
 
+class Uses:
+    """The occurrences of the restricted words in all files: per word the number, the first
+    few places and the place of the first occurrence beyond its limit.  Memory does not grow
+    with the number of occurrences.  Set path before the occurrences of each file."""
+    SHOWN = 6
+
+    def __init__(self, R):
+        self.R = R; self.path = None
+        self.count = {}; self.first = {}; self.over = {}
+
+    def append(self, item):
+        word, line = item
+        c = self.count.get(word, 0) + 1
+        self.count[word] = c
+        if c <= self.SHOWN:
+            self.first.setdefault(word, []).append("%s:%d" % (self.path, line))
+        if c == self.R.restricted[word] + 1:
+            self.over[word] = (len(self.over), self.path, line)
+
+    def violations(self):
+        """(path, rule, line, word, message): one per word over its limit, at its first
+        occurrence beyond the limit, in the order in which those were found."""
+        out = []
+        for word, (_, path, line) in sorted(self.over.items(), key=lambda kv: kv[1][0]):
+            total = self.count[word]
+            out.append((path, "restricted", line, word,
+                        "occurs %d times in the proof; at most %d are permitted (as in record 8); it occurs at %s%s"
+                        % (total, self.R.restricted[word], ", ".join(self.first[word]),
+                           ", ..." if total > self.SHOWN else "")))
+        return out
+
+
 def restricted_violations(seen, R):
-    """The violations of the rule on restricted words, from their occurrences in all files:
-    seen is a list of (path, word, line) in the order of the paths and lines.  One violation
-    per word over its limit, at its first occurrence beyond the limit."""
-    count = {}; out = []
+    """The violations of the rule on restricted words from a list of occurrences (path, word,
+    line) in the order of the paths and lines (for tests and small inputs)."""
+    uses = Uses(R)
     for path, word, line in seen:
-        count[word] = count.get(word, 0) + 1
-        if count[word] == R.restricted[word] + 1:
-            out.append((path, word, line))
-    total, where = {}, {}
-    for path, word, line in seen:
-        total[word] = total.get(word, 0) + 1
-        where.setdefault(word, []).append("%s:%d" % (path, line))
-    return [(path, "restricted", line, word,
-             "occurs %d times in the proof; at most %d are permitted (as in record 8); it occurs at %s%s"
-             % (total[word], R.restricted[word], ", ".join(where[word][:6]), ", ..." if total[word] > 6 else ""))
-            for path, word, line in out]
+        uses.path = path
+        uses.append((word, line))
+    return uses.violations()
 
 
 def cmd_check(files, R):
-    listed = []; counts = {}; by_file = {}; seen = []
-    found_all = []
+    """The rules on all files.  At most MAX_LISTED violations are kept with their details; all
+    are counted.  Memory does not grow with the number of violations."""
+    listed = []; counts = {}; by_file = {}
+    uses = Uses(R)
+
+    def record(path, rule, line, word, msg):
+        counts[rule] = counts.get(rule, 0) + 1
+        f = by_file.setdefault(path, {})
+        f[rule] = f.get(rule, 0) + 1
+        if len(listed) < MAX_LISTED:
+            listed.append({"rule": rule, "file": path, "line": line, "word": word, "message": msg})
+
     for path, data in files:
         text, ok = decode(data)
-        found = [] if ok else [("lexical", 0, "", "not valid UTF-8")]
-        hits = []
-        found += check_text(path, text, R, git_blob_id(data), hits)
-        seen.extend((path, w, ln) for w, ln in hits)
-        found_all.extend((path,) + v for v in found)
-    found_all.extend(restricted_violations(seen, R))
-    for path, rule, ln, word, msg in found_all:
-        counts[rule] = counts.get(rule, 0) + 1
-        by_file.setdefault(path, {})
-        by_file[path][rule] = by_file[path].get(rule, 0) + 1
-        if len(listed) < MAX_LISTED:
-            listed.append({"rule": rule, "file": path, "line": ln, "word": word, "message": msg})
-    uses = {}
-    for _, w, _ in seen:
-        uses[w] = uses.get(w, 0) + 1
+        if not ok:
+            record(path, "lexical", 0, "", "not valid UTF-8")
+        uses.path = path
+        check_text(path, text, R, git_blob_id(data), uses,
+                   lambda rule, line, word, msg, path=path: record(path, rule, line, word, msg))
+    for v in uses.violations():
+        record(*v)
     return {"board": "tokens", "ok": not counts, "violations": listed, "counts": counts,
             "by_file": by_file, "files": len(files),
-            "restricted": {w: {"uses": uses.get(w, 0), "limit": n} for w, n in sorted(R.restricted.items())}}
+            "restricted": {w: {"uses": uses.count.get(w, 0), "limit": n} for w, n in sorted(R.restricted.items())}}
+
+
+class Parser(argparse.ArgumentParser):
+    """Bad arguments are an error of the caller: exit status 3, not 2."""
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        sys.stderr.write("flttokens: %s\n" % message)
+        sys.exit(3)
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = Parser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["count", "check", "tokens", "words"])
     ap.add_argument("file", nargs="?", help="for tokens: the file")
     ap.add_argument("--dir")
@@ -686,6 +1032,16 @@ def main(argv=None):
     ap.add_argument("--list", help="for words: a file with one word per line (first tab-separated field)")
     ap.add_argument("--json")
     a = ap.parse_args(argv)
+    try:
+        return run(a, ap)
+    except SystemExit:
+        raise
+    except BaseException as e:          # MemoryError, an unreadable rule file, a bug: never a verdict
+        sys.stderr.write("flttokens: internal error: %s\n" % show(type(e).__name__ + ": " + str(e)))
+        return 3
+
+
+def run(a, ap):
     R = rules()
     if a.command == "tokens":
         if not a.file:
@@ -706,9 +1062,12 @@ def main(argv=None):
             files = files_from_git(a.repo, a.rev, a.path)
         else:
             ap.error("give either --dir DIR or --repo GITDIR --rev REV")
-    except (SourceError, OSError, ValueError) as e:
+    except InputError as e:
         print("flttokens: %s" % show(str(e)), file=sys.stderr)
         return 2
+    except (SourceError, OSError, ValueError) as e:
+        print("flttokens: cannot read the files: %s" % show(str(e)), file=sys.stderr)
+        return 3
     if a.command == "count":
         report = cmd_count(files, R)
         print("tokens: %d in %d files (%s)" % (report["total"], report["files"],

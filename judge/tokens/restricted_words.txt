@@ -38,7 +38,7 @@ saturate	3
 skip	0
 slice	8
 solve	10
-stop	8
+stop	11
 sym	1
 tactic	3
 trace	7

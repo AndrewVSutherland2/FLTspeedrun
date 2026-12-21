@@ -32,21 +32,6 @@ variable {w z : K}
 
 lemma map (h : Root w) (σ : K →+* L) : Root (σ w) := by simpa [Root] using congrArg σ h
 
-lemma cases (h : Root w) (hz : Root z) : z = w ∨ z = -w :=
-  sq_eq_sq_iff_eq_or_eq_neg.mp (Eq.trans hz (Eq.symm h))
-
-open scoped ComplexConjugate
-
-lemma conj_ne {w : ℂ} (h : Root w) : conj w ≠ w := by
-  intro he
-  obtain ⟨x, rfl⟩ := Complex.conj_eq_iff_real.mp he
-  unfold Root at h
-  have hx : x^2 = -1 := by exact_mod_cast h
-  exact (neg_lt_zero.mpr (zero_lt_one : (0:ℝ) < 1)).not_ge (hx ▸ sq_nonneg x)
-
-lemma «conj» {w : ℂ} (h : Root w) : conj w = -w :=
-  (h.cases (h.map (starRingEnd ℂ))).resolve_left h.conj_ne
-
 end Root
 
 end
@@ -133,11 +118,9 @@ theorem Root.jet (hw : Root w) : JExact w 0 (-wild p) := by
 theorem Root.loss (hw : Root w) : JExact w 0 (0-1) :=
   hw.jet.mono (by rw [zero_sub]; exact neg_le_neg (wild_le p))
 
-theorem Root.jet_det (hw : Root w) : JExact (det w) (wild p) (wild p - 1) := by
+theorem Root.val_det (hw : Root w) : VExact p (det w) (wild p) := by
   rw [det, ← two_mul]
-  simpa only [add_zero] using! (JExact.two_of VExact.two).mul_loss hw.loss
-
-theorem Root.val_det (hw : Root w) : VExact p (det w) (wild p) := hw.jet_det.val
+  simpa only [add_zero] using! (VExact.two.mul hw.jet.val)
 
 end
 

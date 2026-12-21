@@ -13,15 +13,13 @@ namespace Fiber
 
 variable {p : ℕ} [Fact p.Prime]
 
-structure Pays (X : PadicAlgCl p) (x : ℝ) : Prop where
-  nonneg : 0 ≤ x
-  one : JExact X x (x - 1)
-  rebate : JExact X x (x - x/4)
-
 variable {X Y : PadicAlgCl p} {x y t : ℝ}
 
+/-- The fourth-root construction needs only a loss of one quarter of the
+order on each input. At an active place both orders vanish. -/
 inductive Input (X Y : PadicAlgCl p) (t : ℝ) : Prop where
-  | mk {x y : ℝ} (hx : Pays X x) (hy : Pays Y y) (cop : min x y = 0)
+  | mk {x y : ℝ} (hx : JExact X x (x - x/4)) (hy : JExact Y y (y - y/4))
+      (cop : min x y = 0)
       (ht : JExact (X - Y) t (t - 1)) (hm : t = 0 ∨ 5 ≤ t)
 
 lemma Input.primitive (h : Input X Y t) :
@@ -31,24 +29,25 @@ lemma Input.primitive (h : Input X Y t) :
   have hm : Antitone (fun x : ℝ => (p:ℝ)^(-x)) :=
     fun _ _ le => rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
       (neg_le_neg le)
-  rw [hx.one.val, hy.one.val, ← hm.map_min, cop, neg_zero, rpow_zero]
+  rw [hx.val, hy.val, ← hm.map_min, cop, neg_zero, rpow_zero]
 
 variable {w z : PadicAlgCl p}
 
-private lemma inactive (hx : Pays X x) (hy : Pays Y y) (cop : min x y = 0)
+private lemma inactive (hx : JExact X x (x - x/4)) (hy : JExact Y y (y - y/4))
+    (cop : min x y = 0)
     (ht : VExact p (X-Y) 0) (hw : Root w) (hr : (z^2)^2 = X / Y) :
     Witness w z 0 (-wild p) := by
-  have vx := hx.nonneg
-  have vy := hy.nonneg
+  have vx := cop.ge.trans (min_le_left ..)
+  have vy := cop.ge.trans (min_le_right ..)
   have hp : JExact ((z^2)^2) (x-y) (x-y - (x+y)/4) := by
     have h₁ : x / 4 ≤ (x+y)/4 := by gcongr; exact le_add_of_nonneg_right vy
     have h₂ : y / 4 ≤ (x+y)/4 := by gcongr; exact le_add_of_nonneg_left vx
     rw [hr]
-    exact JExact.div_loss (hx.rebate.mono (sub_le_sub_left h₁ _))
-      (hy.rebate.mono (sub_le_sub_left h₂ _))
+    exact JExact.div_loss (hx.mono (sub_le_sub_left h₁ _))
+      (hy.mono (sub_le_sub_left h₂ _))
   refine witness_inactive hw cop hp ?_
-  have h := ht.div hy.one.val
-  rw [sub_div, div_self hy.one.val.ne, ← hr] at h
+  have h := ht.div hy.val
+  rw [sub_div, div_self hy.val.ne, ← hr] at h
   exact h
 
 /-- Use four fifths of the depth and reserve four units at the wild prime.
@@ -92,13 +91,14 @@ lemma Input.gain (inp : Input X Y t) (hw : Root w) (hr : (z^2)^2 = X / Y) :
   have vy : y = 0 := by
     by_cases eq : x = y
     · rwa [eq, min_self] at cop
-    · have e := hx.one.val.sub_of_ne hy.one.val eq
+    · have e := hx.val.sub_of_ne hy.val eq
       rw [cop] at e
       have ht0 := ht.val.unique e
       exact ((show (0:ℝ) < 5 by norm_num).not_ge (hm.trans_eq ht0)).elim
   have close : JExact ((z^2)^2 - 1) t (t - 1) := by
-    have c := ht.div_loss hy.one
-    rw [sub_div, div_self hy.one.val.ne, vy, sub_zero] at c
+    subst y
+    have c := ht.div_loss (hy.mono (sub_le_sub_left (by norm_num : (0:ℝ)/4 ≤ 1) _))
+    rw [sub_div, div_self hy.val.ne, sub_zero] at c
     rwa [hr]
   obtain ⟨G, good, total⟩ := active_scale hm hw
   have v : VExact p (2:PadicAlgCl p) (wild p) := VExact.two

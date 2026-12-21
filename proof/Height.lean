@@ -39,13 +39,13 @@ private lemma ν_min (p : Nat.Primes) (hu : 0 < U) (hv : 0 < V) (h : U.Coprime V
   change ((((U.factorization ⊓ V.factorization) : ℕ →₀ ℕ) p.val : ℕ) : ℝ) = 0
   simp [← Nat.factorization_gcd hu.ne' hv.ne', h.gcd_eq_one]
 
-private lemma pays_int (p : Nat.Primes) (pos : 0 < U) {X : ℤ} (absEq : X.natAbs = U)
-    (full : ν p U = 0 ∨ ((4:ℕ):ℝ) ≤ ν p U) : Pays (X : PadicAlgCl p.val) (ν p U) := by
+private lemma power_jet (p : Nat.Primes) (pos : 0 < U) {X : ℤ} (absEq : X.natAbs = U)
+    (full : ν p U = 0 ∨ ((4:ℕ):ℝ) ≤ ν p U) :
+    JExact (X : PadicAlgCl p.val) (ν p U) (ν p U - ν p U / 4) := by
   have ne : X ≠ 0 := fun h => pos.ne' (by simp [← absEq, h])
   have one : JExact (X : PadicAlgCl p.val) (ν p U) (ν p U - 1) := by
     rw [ν, Nat.factorization_def U p.property, ← absEq]
     exact .intCast ne
-  refine ⟨Nat.cast_nonneg _, one, ?_⟩
   rcases full with e | large
   · simpa [e] using (JBound.intCast X).exact one.val
   · exact one.mono (by push_cast at large; linarith_grobner)
@@ -86,7 +86,7 @@ theorem fermat_bound (hsi : Spectral.SpectralInequality)
     have hxy : X ≠ Y := sub_ne_zero.mp (diff.symm ▸ Int.ofNat_ne_zero.mpr tp.ne')
     have hl (p : Nat.Primes) : Input (X : PadicAlgCl p.val) Y (ν p T) := by
       have h4 : 4 ≤ m := le_trans (by decide : 4 ≤ 5) hm
-      refine .mk (pays_int p hu absX (ν_order p a h4)) (pays_int p hv absY (ν_order p b h4))
+      refine .mk (power_jet p hu absX (ν_order p a h4)) (power_jet p hv absY (ν_order p b h4))
         (ν_min p hu hv h) ?_ (ν_order p c hm)
       rw [← Int.cast_sub, diff, Int.cast_natCast, ν, Nat.factorization_def _ p.property]
       exact .natCast tp.ne'

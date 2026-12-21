@@ -1,4 +1,5 @@
 import OAI.Proofs
+import OAI.BaseCompact
 import Endgame
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskPanel
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskRouting
@@ -47,4 +48,10 @@ end OAI.NumberTheory.Beal
 set_option Elab.async false in
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16384 in
-compact_proof fermatLastTheorem from OAI.NumberTheory.Beal.sourceFLT
+compact_proof fltStage from OAI.NumberTheory.Beal.sourceFLT
+
+-- Apply the same passes to the library theorems that the proof uses.
+set_option Elab.async false in
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 16384 in
+compact_base fermatLastTheorem from fltStage

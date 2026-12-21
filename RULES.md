@@ -90,37 +90,38 @@ scope.
 1. **Lexical.** Every file is valid UTF-8 and the lexer reads it without error. In particular no
    comment, string, raw string, quoted name component or interpolated string is left open, and no
    character literal is malformed.
-2. **Tactics.** The tactic keywords of the frozen base, of tactic mode and of conversion mode
-   (`conv`), are listed in [`judge/tokens/base_tactics.txt`](judge/tokens/base_tactics.txt). The
-   ones that may be used are listed in
-   [`judge/tokens/allowed_tactics.txt`](judge/tokens/allowed_tactics.txt): those that occur in
-   OpenAI's original proof (record 0), and the three variants `case'`, `exacts` and `rfl'`. No
-   other keyword of the first list may occur, whatever its role in the file, so such a keyword
-   cannot be the name of a variable either. A keyword written directly after a dot counts too,
-   because `.simp` is the focusing dot followed by `simp`, and so does the first part of a name
-   such as `simp.1`, which Lean reads as `simp` followed by a field number. For example `grind` and `simp_all` may be used,
-   because the original proof uses them, and `aesop`, `polyrith`, `exact?` and `native_decide`
-   may not.
-3. **Words with two roles.** Of the allowed tactic keywords, 44 occur in the original proof only
-   as names or as other syntax, never as tactics, for example `hint`, `bound` and `group`. Five
-   of them, `_`, `fun`, `if`, `open` and `set_option`, are keywords of terms and commands and
-   never names, and they may be used without limit. The other 39 are listed in
+2. **Vocabulary.** The words of the frozen base are listed in
+   [`judge/tokens/base_words.txt`](judge/tokens/base_words.txt): every atom of its syntax that
+   contains a letter or begins with a number sign, in every syntax category (terms, commands,
+   tactics, `conv`, attributes, levels and all the others, scoped syntax included), and the name
+   of every registered attribute. The ones that record 8 of Source tokens uses outside the frozen
+   files are listed in [`judge/tokens/allowed_words.txt`](judge/tokens/allowed_words.txt). No
+   other word of the first list may occur outside the frozen files, whatever its role in the
+   file, so such a word cannot be the name of a variable either. For example `grind`,
+   `simp_all` and `decide` may be used, because record 8 uses them, and `aesop`, `polyrith`,
+   `exact?`, `native_decide`, `eval%`, `#eval`, `run_tac`, `infix` and `example` may not.
+   A word occurs wherever Lean can begin an identifier: at the start of a name, after a dot that
+   is not part of a name (`.simp` is the focusing dot followed by `simp`, and so is the dot of a
+   field such as `(h x).bound`), and after a field index inside a name (`h.1.mono` is `h`, the
+   field index `1` and `mono`). A word of the base that begins like a name and goes on with
+   other characters, such as `eval%` or `Type*`, occurs wherever it is at least as long as the
+   name that begins at the same place, because Lean then reads it as one token.
+3. **Words used only as names.** Some allowed words are keywords that record 8 uses only as names,
+   never in their role, for example `hint`, `bound` and `trace`. The 40 of them that are
+   keywords of tactic mode, `conv`, `grind`, attributes or commands are listed in
    [`judge/tokens/restricted_words.txt`](judge/tokens/restricted_words.txt), each with the number
-   of times it occurs in record 8 of Source tokens, frozen files included. None of them may occur
-   more often than that, counted over all files of `proof-tokens/` together. A word written
-   directly after a dot counts as an occurrence, unless the dot follows a name or a closing
-   bracket, as in `(h x).bound`, where the word is the name of a field. The seven that
-   record 8 does not use (`done`, `exists`, `find`, `inclusion`, `nofun`, `peel` and `skip`)
-   may not occur at all.
+   of times it occurs in record 8, frozen files included. None of them may occur more often than
+   that, counted over all files of `proof-tokens/` together, wherever rule 2 finds a word.
 4. **No new syntax, tactics or metaprograms.** A submission may not define new syntax or tactics
    and may not run code while it is built.
-   - No word of [`judge/tokens/banned_words.txt`](judge/tokens/banned_words.txt) may occur. The list
-     holds the commands of the frozen base that define syntax or run code, such as `syntax`,
-     `macro`, `elab`, `run_cmd`, `initialize` and every command that starts with a number sign
-     (`#eval`, `#check` and the others), the keywords that run code or exist only for
-     metaprograms, such as `do`, the attributes that register code, such as `implemented_by`,
-     every syntax quotation, and the backquote. A quoted name such as `` `foo `` counts as an
-     occurrence of the backquote.
+   - Rule 2 refuses the commands, terms, tactics and attributes of the base that do so, because
+     record 8 uses none of them outside the frozen files: `syntax`, `macro`, `elab`,
+     `run_tac`, `initialize`, every command that starts with a number sign, `eval%`, `do`,
+     `implemented_by`, every syntax quotation, and the words after which Lean reads code inside
+     the braces of a string (`s!`, `m!`, `throwError` and the others).
+   - No word of [`judge/tokens/banned_words.txt`](judge/tokens/banned_words.txt) may occur. The
+     list holds the backquote and the few other things of that kind that are not words of the
+     base. A quoted name such as `` `foo `` counts as an occurrence of the backquote.
    - No name may equal an entry of
      [`judge/tokens/banned_names.txt`](judge/tokens/banned_names.txt), or begin with an entry
      followed by a dot. The list holds the namespaces, monads and types through which Lean's
@@ -129,11 +130,14 @@ scope.
      of its components removed and without a leading `_root_`. A module name directly after
      `import` is exempt. So `open Lean` is refused, because `Lean` is a banned name, while
      `import Mathlib.Tactic.Ring` is allowed.
-   - Notation is permitted: `notation`, `infix`, `infixl`, `infixr`, `prefix` and `postfix`, also
-     with `local` or `scoped`, but only with the atoms that the notation commands of record 8
-     declare (rule 7).
-   - The words after which Lean reads code inside the braces of a string (`s!`, `m!`, `f!`,
-     `throwError` and the others) are banned words.
+   - Notation is permitted with `notation`, also with `local` or `scoped`, but only with the
+     atoms that the notation commands of record 8 declare (rule 7). A notation abbreviates a term
+     and may not contain a tactic block: neither `by` nor the assumption brackets `‹ ›` may
+     occur from the word `notation` to the next word that can only begin a command (`theorem`,
+     `lemma`, `def`, `example`, `abbrev`, `namespace`, `section`, `end`, `variable`,
+     `universe`, `structure`, `inductive`, `mutual`, `attribute` or a notation command) or to
+     the end of the file. The other notation commands (`infix`, `infixl`, `infixr`, `prefix` and
+     `postfix`) are not used by record 8, so rule 2 refuses them.
 
    This rule does not apply inside a frozen file (rule 5).
 5. **Frozen files.** The original proof's own tactics `rates` and `diag_bound` may be used, and so
@@ -153,13 +157,15 @@ scope.
    [`judge/tokens/frozen_files.txt`](judge/tokens/frozen_files.txt) gives the git blob id of each
    file. A file at one of these paths must be byte for byte as in record 8 of Source tokens, which
    means that it has exactly that blob id. A submission may delete a frozen file. The tokens of a
-   frozen file count like all others. Rules 4 and 7 do not apply inside a frozen file, and rules
-   1, 2, 3 and 6 do.
+   frozen file count like all others. Rules 2, 4 and 7 do not apply inside a frozen file, and
+   rules 1, 3 and 6 do.
 6. **Options.** An option may be set only by `set_option` followed by an option and a value
    permitted by [`judge/tokens/options.txt`](judge/tokens/options.txt): `maxHeartbeats` at most
    1,600,000, `maxRecDepth` at most 5,000 and `exponentiation.threshold` at most 6,000, each
    written as a decimal numeral of at least 1, and `autoImplicit false`. No other option may be
-   set.
+   set. This holds wherever `set_option` occurs: as a command, in a term, in a tactic or `conv`
+   block, after a dot (`.set_option` is the focusing dot followed by `set_option`) and after
+   `open ... in`. The option is one name, so `_root_` or a dot in front of it is refused.
 7. **Comments, strings and notation.** Lean and the lexer must agree on what is a comment, what
    is a string and what is code, whatever notation is in scope, so that no code can hide from
    these rules.
@@ -181,8 +187,9 @@ scope.
    - Some atoms end with a letter, for example the arrow of order homomorphisms followed by `o`.
      Lean may then read a word directly after such an atom as a token of its own, where the lexer
      reads part of a longer name or symbol. Wherever Lean could do so, with any of these atoms in
-     scope, the word may not be one that these rules look at: a banned or restricted word, a
-     banned name, `set_option`, a notation command or a banned symbol. A space before the word is
+     scope, the word may not be one that these rules look at: a word of the base that record 8
+     does not use, a restricted word, a banned name, `set_option`, a notation command or `by`.
+     The same holds after a dot that Lean reads as a token of its own. A space before the word is
      always enough.
 
 Records 0 to 8 of Source tokens predate these rules (section 7). They are exempt from rules 2 to 7
@@ -395,8 +402,8 @@ memory), and each must finish within its limit:
 | Lean kernel (Lean `v4.36.0`), statement and axiom check by `lake comparator` | 90 minutes | 90 minutes |
 | con-ron (as bundled with Lean `v4.36.0`) | 90 minutes | 90 minutes |
 
-On Source tokens the limits also take the place of a ban on strong tactics. Tactics that the
-original proof uses, such as `grind`, are not banned by name. Their effort is limited instead: the
+On Source tokens the limits also take the place of a ban on strong tactics. Tactics that record
+8 uses, such as `grind`, are not banned by name. Their effort is limited instead: the
 build and export must finish within 30 minutes, and the options that bound the effort of a single
 proof may not be raised above `maxHeartbeats` 1,600,000 and `maxRecDepth` 5,000 (section 3,
 rule 6).
@@ -483,6 +490,13 @@ of section 3. The organizers may remove a record that turns out to rely on such 
 correct the judge or these rules when an error is found. Any such change is announced in this
 repository. If a complete proof of the theorem is found to be already present in the base, the
 season ends.
+
+The rules of Source tokens in section 3 are enforced by a mechanical check, `judge/flttokens.py
+check`. A submission that the check accepts although it contains what those rules forbid in
+words is not a record. Examples are a tactic outside the vocabulary, code that runs while the
+proof is built, and text that Lean and the lexer read differently. When such a case is found,
+the check is corrected and the record is withdrawn. Whether a case is of that kind is decided by
+running the corrected check on the submission.
 
 ## 10. Conduct
 

@@ -236,30 +236,29 @@ numeral `1`. Renaming `h` to `h_le` changes nothing, and neither does a comment.
 `python3 judge/flttokens.py tokens FILE` prints this list for any file, with the cost of each
 token.
 
-The proof may use only the tactic keywords listed in
-[`judge/tokens/allowed_tactics.txt`](judge/tokens/allowed_tactics.txt): the tactics of the frozen
-base that the original proof uses, and the variants `case'`, `exacts` and `rfl'`. Every other
-tactic keyword of the base, such as `aesop` or `polyrith`, is refused wherever it occurs outside
-comments and strings, even as the name of a variable. Some allowed keywords occur in the original
-proof only as names or as other syntax, never as tactics, such as `hint`, `bound` and `group`.
-The 39 of them listed in [`judge/tokens/restricted_words.txt`](judge/tokens/restricted_words.txt)
-may occur at most as often as in record 8, and the seven of these that record 8 does not use may
-not occur at all. The other five, `_`, `fun`, `if`, `open` and `set_option`, may be used
-freely. Keywords that define syntax or run code while the proof is built, such as
-`syntax`, `macro`, `elab` and `#eval`, are refused, and so are names that reach the
-metaprogramming interface, such as `Lean` and `Meta`. Notation (`notation`, `infix` and its
-relatives) stays allowed, with the atoms that record 8 declares, listed in
-[`judge/tokens/allowed_atoms.txt`](judge/tokens/allowed_atoms.txt). So that no code can hide from
-these rules, a comment or a string literal must begin at the start of a line or after a space,
-character literals, raw strings and braces in strings are not permitted, and a doc comment may
-not begin with another comment. The original proof's own tactics `rates` and `diag_bound` may be used.
-The eight files that define them or whose definitions they evaluate are frozen, byte for byte as
-in record 8, and their tokens count.
+The proof may use only the words of Lean's syntax that record 8 uses: the tactics, commands,
+term keywords and attributes of the frozen base that occur in its files outside the frozen ones,
+listed in [`judge/tokens/allowed_words.txt`](judge/tokens/allowed_words.txt). Every other word of
+the base, such as `aesop`, `polyrith`, `exact?`, `eval%` or `#eval`, is refused wherever Lean
+could read it as a token outside comments and strings, even as the name of a variable and after
+a dot, so `.native_decide` is refused as well. Some allowed words occur in record 8 only as names,
+never in their role, such as `hint`, `bound` and `trace`. The 40 of them listed in
+[`judge/tokens/restricted_words.txt`](judge/tokens/restricted_words.txt) may occur at most as
+often as in record 8. Commands that define syntax or run code while the proof is built, such as
+`syntax`, `macro`, `elab` and `#eval`, are among the refused words, and names that reach the
+metaprogramming interface, such as `Lean` and `Meta`, are refused too. Notation stays allowed with
+`notation` and the atoms that record 8 declares, listed in
+[`judge/tokens/allowed_atoms.txt`](judge/tokens/allowed_atoms.txt), but a notation may not contain
+a tactic block (`by`). Options may be set only as `options.txt` permits, wherever `set_option`
+stands. So that no code can hide from these rules, a comment or a string literal must begin at the
+start of a line or after a space, character literals, raw strings and braces in strings are not
+permitted, and a doc comment may not begin with another comment. The original proof's own tactics
+`rates` and `diag_bound` may be used. The eight files that define them or whose definitions they
+evaluate are frozen, byte for byte as in record 8, and their tokens count.
 
-Strong tactics that the original proof uses, such as `grind`, are not banned by name. Their effort
-is limited instead: the build and export must finish within 30 minutes, where the other
-leaderboards allow 90, and `maxHeartbeats` and `maxRecDepth` may not be set above 1,600,000 and
-5,000. The exact rules are in [RULES.md](RULES.md), sections 3, 5.4 and 6.
+Strong tactics that record 8 uses, such as `grind`, are not banned by name. Their effort is
+limited instead: the build and export must finish within 30 minutes, where the other leaderboards
+allow 90, and `maxHeartbeats` and `maxRecDepth` may not be set above 1,600,000 and 5,000. The exact rules are in [RULES.md](RULES.md), sections 3, 5.4 and 6.
 
 ### Why lines are not the score
 

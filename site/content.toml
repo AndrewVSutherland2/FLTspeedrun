@@ -156,7 +156,7 @@ intro = '''
   such as <code>ring</code>, <code>omega</code> and <code>linarith</code> produce, and so push
   proofs away from the tactics that make them readable. Here short arguments and standard
   tactics are what pay, and a descriptive name costs no more than a short one. A proof may use
-  only the tactics of the original proof and must build within 30&#160;minutes. The current
+  only the tactics and other syntax that entry 8 uses and must build within 30&#160;minutes. The current
   proof is in <a href="{{repo_url}}/blob/main/proof-tokens/FLT.lean"><code>proof-tokens/</code></a>,
   and the <a href="{{rules_url}}">rules</a> give the details.</p>
 '''
@@ -177,8 +177,9 @@ method = '''
   the keywords <code>theorem</code> and <code>by</code>, the tactic <code>omega</code>, six
   names, eight symbols and the numeral <code>1</code>. Renaming <code>h</code> to
   <code>h_le</code> would not change the count.</p>
-<p>A proof here may use only the tactics that the original proof uses, among them its own
-  tactics <code>rates</code> and <code>diag_bound</code>, whose files are frozen. It may not
+<p>A proof here may use only the tactics and other words of Lean’s syntax that entry 8 uses,
+  among them the original proof’s own tactics <code>rates</code> and <code>diag_bound</code>,
+  whose files are frozen. It may not
   define new syntax, tactics or metaprograms, and its build must finish within
   30&#160;minutes. Whether it is a valid proof is checked as on the other leaderboards.</p>
 '''

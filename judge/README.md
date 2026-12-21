@@ -184,7 +184,7 @@ pin and limit.
 | `project/` | the judge-owned `lakefile.toml`, `lake-manifest.json`, `lean-toolchain`; a proof directory carries identical copies and every build uses these |
 | `check_source.py` | the source rules of RULES.md section 3, on a checked-out tree, on a git diff (`--diff BASE HEAD`) or writing a tree and the metadata file from git objects (`--extract`); on a tree also the source tokens, and for `proof-tokens/` the rules of that board |
 | `flttokens.py` | the score of the board `tokens` (`count`) and its source rules (`check`), from the text of the Lean files, of a directory or of a commit read with git plumbing |
-| `tokens/` | the data of those rules: the symbol table and tactic keywords of the base, the allowed tactics, banned words and names, the frozen files, the options, the restricted words; the scripts that regenerate them |
+| `tokens/` | the data of those rules: the symbol table and the vocabulary of the base, the words that record 8 uses, banned words and names, the frozen files, the options, the restricted words; the scripts that regenerate them |
 | `setup_base.sh` | prepares the frozen base once |
 | `build_lean4export.sh` | builds the pinned exporter (and the `exportall` driver used for the base table) |
 | `build_export.sh` (`.py`) | sandboxed build and export; writes `export.ndjson` and `build.json` |
@@ -268,15 +268,15 @@ divided by four, rounded up; every other token counts one. The rules, with their
 | Rule | What is refused | Data |
 |---|---|---|
 | `lexical` | a file that is not UTF-8 or does not lex (an unterminated comment, string, quoted name) | |
-| `tactic` | a tactic keyword of the base that is not on the allowed list (those that occur in record 0, and `case'`, `rfl'`, `exacts`), wherever it occurs as a token | `base_tactics.txt`, `allowed_tactics.txt` |
-| `restricted` | one of 39 allowed keywords that record 0 has only as tokens, never as tactics (`hint`, `bound`, `field`, `group`, ...), used more often in all files together, frozen files included, than in record 8. One that record 8 does not use is banned. The five other such keywords, `_`, `fun`, `if`, `open` and `set_option`, are keywords of terms and commands and have no limit | `restricted_words.txt` |
-| `metaprogram` | a word that defines syntax or runs code (`syntax`, `macro`, `elab`, `#eval`, `initialize`, quotations ...) or a name of Lean's implementation and the metaprogramming API (`Lean`, `Qq`, `Mathlib`, `MetaM`, ...), except in a frozen file | `banned_words.txt`, `banned_names.txt` |
+| `vocabulary` | a word of the base (every atom of every syntax category that contains a letter or begins with `#`, and every registered attribute) that record 8 does not use outside the frozen files, wherever Lean can read it as a token: at the start of a name, after a dot that is not part of a name (`.simp`, `(h).le`), after a field index (`h.1.mono`); an atom that begins like a name (`eval%`, `Type*`) where it is at least as long as the name there; a symbol of the lexer. Not in a frozen file | `base_words.txt`, `allowed_words.txt` |
+| `restricted` | one of the 40 allowed words that record 8 uses only as names, never in their role (by Lean's own reading of record 8), among the keywords of tactic mode, conv, grind, attributes and commands (`hint`, `bound`, `trace`, `init`, ...), used more often in all files together, frozen files included, than in record 8, counted at the places of rule `vocabulary` | `restricted_words.txt` |
+| `metaprogram` | the backquote (quoted names, syntax quotations) and the few other entries of `banned_words.txt` that are not words of the vocabulary, or a name of Lean's implementation and the metaprogramming API (`Lean`, `Qq`, `Mathlib`, `MetaM`, `IO`, ...), except in a frozen file. The words that define syntax or run code (`syntax`, `macro`, `elab`, `#eval`, `eval%`, `initialize`, `implemented_by` ...) are refused by rule `vocabulary` | `banned_words.txt`, `banned_names.txt` |
 | `frozen` | a file at one of eight paths that is not byte for byte as in record 8 (the tactics `rates` and `diag_bound`, the positivity extension of `Rate.lean`, and the five files whose definitions those tactics evaluate: `Rate/Ladder.lean`, `Rate/Pair.lean`, `Rate/Upper.lean`, `Diagonal/BoundCore.lean`, `Diagonal/Scale.lean`). It may be deleted | `frozen_files.txt` |
-| `option` | `set_option` with an option or value not listed (`maxHeartbeats` up to 1,600,000, `maxRecDepth` up to 5,000, `exponentiation.threshold` up to 6,000, `autoImplicit false`) | `options.txt` |
+| `option` | `set_option`, at any place of rule `vocabulary` (command, term, tactic, conv, after a dot, after `open ... in`), that does not end its name or is not followed by an option of the list, written as one name, and a value it permits (`maxHeartbeats` up to 1,600,000, `maxRecDepth` up to 5,000, `exponentiation.threshold` up to 6,000, `autoImplicit false`) | `options.txt` |
 | `layout` | a comment or a string literal that does not begin at the start of the file or after white space, the pair `--` or `/-` in code where no comment begins, a doc comment that begins with another comment | |
 | `literal` | a raw string, a character literal, a single quote that Lean could take for the start of one, a string literal with a brace | |
-| `notation` | a notation command with anything but names, numerals, `: ( ) := + - ,` and atoms of the list before its `=>`, or with another atom | `allowed_atoms.txt` |
-| `reading` | a place where Lean, with some atoms of the base or of the list in scope, can read a word or symbol that a rule looks at as a token of its own while the lexer reads it as part of a longer token | `base_tokens.txt`, `allowed_atoms.txt` |
+| `notation` | a notation command with anything but names, numerals, `: ( ) := + - ,` and atoms of the list before its `=>`, or with another atom; `by` or the assumption brackets between its keyword and the next word that can only begin a command (`theorem`, `lemma`, `def`, `example`, `abbrev`, `namespace`, `section`, `end`, `variable`, `universe`, `structure`, `inductive`, `mutual`, `attribute`, a notation command; without guillemets) or the end of the file | `allowed_atoms.txt` |
+| `reading` | a place where Lean, with some atoms of the base or of the list in scope, can read a word or symbol that a rule looks at (a word of the vocabulary that record 8 does not use, a restricted word, a banned name, `set_option`, a notation command, `by`) as a token of its own while the lexer reads it as part of a longer token, after a dot too | `base_tokens.txt`, `allowed_atoms.txt` |
 
 The last four rules do not apply inside a frozen file. Together they make Lean and the lexer
 agree on what is a comment, a string and code, in any context. The argument is in the
@@ -295,7 +295,8 @@ namespaces that declare them, and the 37 atoms of `tokens/allowed_atoms.txt` (ru
 1. No atom contains white space, a double quote or a guillemet.
 2. No atom contains `-/`. The only atoms that contain `--` or `/-` are `/--` and `/-!`, which
    begin with `/-`.
-3. Every atom with a backquote begins with it and is a banned word.
+3. Every atom with a backquote begins with it and is banned (a word of the vocabulary that record
+   8 does not use, or an entry of `banned_words.txt`).
 4. No allowed atom contains a single quote, a backquote, a backslash or a brace.
 
 Take the first place where the two readings differ, so that both agree on everything before it.
@@ -318,17 +319,32 @@ token in the middle of what the lexer reads as one name or symbol. Rule `reading
 way in which Lean's tokenizer can split the code (an identifier as long as possible, or any atom
 of the table that matches and is at least as long, a numeral or only its digits), starting
 wherever the lexer begins a token, and refuses a file where such a split begins a word that a rule
-looks at where the lexer begins none. A word directly after a dot that follows a name or a closing
-bracket is a field for Lean and is not counted. `tokens/compare_reading.py`, with
+looks at where the lexer begins none. It explores after every dot that Lean reads as a token,
+the field after a closing bracket included. `tokens/compare_reading.py`, with
 `tokens/LeanReading.lean` and `tokens/lean_reading.sh`, compares Lean's own reading of a directory
-with the lexer's, for the organizers (not in CI). On record 8 it finds no difference outside the
-frozen files.
+with the lexer's, for the organizers (not in CI): comments, strings and code, and where words
+begin (every identifier that Lean reads where the lexer begins a token begins at a place of rule
+`vocabulary` and ends where the rule says, and every word-like atom of the base that Lean reads
+there is one the rules see). On record 8 it finds no difference outside the frozen files.
 
-`tokens/make_lists.sh BASE REPO` regenerates `base_tokens.txt`, `base_atoms.txt`,
-`base_tactics.txt` and `allowed_tactics.txt` (from the base with `DumpSyntax.lean`, and from
-record 0), `restricted_words.txt` (`tokens/make_restricted.py`) and `allowed_atoms.txt`
-(`tokens/make_atoms.py`) from record 8. The other files are written by hand and change only with
-the rules.
+**When the text after a dot is a token of its own.** Lean's tokenizer continues an identifier
+over a dot only when the dot directly follows a component of that identifier and is followed by
+a name start or a guillemet. Everywhere else a dot is a token, and what follows it is read as a
+new token: the focusing dot of tactic and conv blocks (`.set_option`, `.native_decide`), the dot
+of an anonymous constructor (`.inl`), the field after a closing bracket, a literal or the middle
+dot (`(f x).le`), and the field after a field index (`h.1.mono`, where Lean reads `h`, `.1` and
+`.mono`, while the lexer reads one name). After an atom that ends with a letter (`ΣK.x`) the dot is
+also a token, which rule `reading` covers. The word rules apply at all of these places: a field
+after a bracket is a raw identifier for Lean's parser, never a keyword, but the rules do not
+depend on the parser, so a restricted word there counts too.
+
+`tokens/make_lists.sh BASE REPO BUILD8` regenerates `base_tokens.txt`, `base_atoms.txt` and
+`base_words.txt` (from the base with `DumpSyntax.lean`: all modules of `base/modules.txt` at once,
+and the other 22 importable modules, the main modules of the toolchain's executables and
+Mathlib's cache tool, each on its own), `allowed_words.txt` (`tokens/make_vocabulary.py`),
+`restricted_words.txt` (`tokens/make_restricted.py`, from Lean's reading of record 8, built in
+BUILD8) and `allowed_atoms.txt` (`tokens/make_atoms.py`), all from record 8. The other files are
+written by hand and change only with the rules.
 
 ### `build_export.sh --proof DIR --base DIR --out DIR [--board NAME]`
 

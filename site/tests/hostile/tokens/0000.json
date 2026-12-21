@@ -1,0 +1,56 @@
+{
+  "board": "tokens",
+  "record": 0,
+  "label": "</h3><h3>pwned tile {{tiles}}",
+  "date": "2026-12-14",
+  "submitter": "</li></ul><script>alert(21)</script>",
+  "models": [
+    "</button><button onclick=alert(22)>tab</button>",
+    "{{recent}}{{overview}}"
+  ],
+  "summary": "</ol><img src=x onerror=alert(23)> {{boards}} </figure><svg><g onload=alert(26)></g></svg>",
+  "score": 900000,
+  "fields": {
+    "closure": 50,
+    "expressions": 5000,
+    "levels": 3,
+    "declBytes": 1000,
+    "exprBytes": 898990,
+    "levelBytes": 10
+  },
+  "total": {
+    "closure": 900,
+    "expressions": 90000,
+    "levels": 40,
+    "declBytes": 20000,
+    "exprBytes": 1979700,
+    "levelBytes": 300,
+    "score": 2000000
+  },
+  "source": {
+    "commit": "5d1b7c9e0f2a3b4c5d6e7f8091a2b3c4d5e6f708",
+    "dir": "proof",
+    "modules": 3,
+    "lines": 120,
+    "code_lines": 100,
+    "bytes": 4000,
+    "tokens": 1200
+  },
+  "export": {
+    "sha256": "a3c1f0e2d4b6a8c0e2f4a6b8c0d2e4f6a8b0c2d4e6f8a0b2c4d6e8f0a2b4c6d8",
+    "bytes": 90000,
+    "zst_bytes": 9000,
+    "url": "https://github.com/AndrewVSutherland2/FLTspeedrun/releases/download/tokens-0000/x?y=<script>"
+  },
+  "verification": {
+    "build_seconds": 12.5,
+    "kernels": [
+      {
+        "name": "lean4 kernel",
+        "result": "pass",
+        "seconds": 3
+      }
+    ]
+  },
+  "pr": null
+}

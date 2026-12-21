@@ -3,9 +3,10 @@
 # Every piece of fixed prose, every label and every fixed link on the page is
 # in this file; site/build.py contains none. Edit freely.
 #
-#   * Values under [html] are HTML fragments. They are emitted verbatim, in the
-#     order given by [page].sections, after {{placeholder}} substitution. Close
-#     every tag: the build checks that the page is well formed and fails if not.
+#   * Values under [html] and under [boards.ID.html] are HTML fragments. They
+#     are emitted verbatim after {{placeholder}} substitution, those of [html]
+#     in the order given by [page].sections. Close every tag: the build checks
+#     that the page is well formed and fails if not.
 #   * All other values are plain text and are escaped by the generator.
 #
 # The placeholders are listed in site/README.md.
@@ -13,7 +14,7 @@
 [site]
 title = "FLTspeedrun"
 subtitle = "the shortest Lean proof of Fermat's Last Theorem"
-description = "A public contest for the shortest Lean 4 proof of Fermat's Last Theorem, measured in canonical bytes: above a frozen Mathlib, and from the axioms."
+description = "A public contest for the shortest Lean 4 proof of Fermat's Last Theorem, with one leaderboard for each way of measuring a proof."
 lang = "en"
 repo_url = "https://github.com/AndrewVSutherland2/FLTspeedrun"
 default_branch = "main"
@@ -28,39 +29,148 @@ mathlib_rev = "d13f23b7"
 mathlib_url = "https://github.com/leanprover-community/mathlib4/tree/d13f23b723b8a846827a245b89c10fc7d3f11612"
 
 [page]
-sections = ["masthead", "record", "main_board", "axioms_board", "score", "submit", "background", "footer"]
+sections = ["masthead", "glance", "boards", "score", "submit", "background", "footer"]
 
 [chart]
 # "record": records are evenly spaced in the order they were set, with their
 #           dates shown underneath (the default; see site/README.md).
 # "date":   a time axis, drawn as a step line.
+# This is the chart of each leaderboard. The overview chart always uses dates.
 x = "record"
 
 [leaderboard]
 # Show which kernels checked each record, and how long the build took.
 show_verification = true
+# How many submissions the list of recent records shows.
+recent = 4
 
-# The two leaderboards. "main" ranks by the canonical bytes a proof adds on top
-# of the frozen base; "axioms" ranks by the canonical bytes of the whole proof.
-# col_score heads the ranked column of the board's table, col_other the
-# informational column that gives the same proof's size on the other measure,
-# and other_unit follows that number in the chart tooltip.
+# The leaderboards. The page shows, in this order, every board in "order" that
+# has a directory in the records (records/ID/NNNN.json). No board is shown
+# first by default: on a first visit the page selects the board whose record
+# changed most recently. The id is also the record tag (main-0017), the
+# directory name and the link of the board (#main), and is never shown.
+#
+#   name, description   display name and one-line description
+#   unit, unit_short    unit of the ranked number, long ("canonical bytes") and
+#                       short, as written after a number ("bytes")
+#   ranked              the number the board is ranked by: "score" (canonical
+#                       bytes above the frozen base), "total.score" (canonical
+#                       bytes from the axioms) or "source.tokens" (tokens of the source)
+#   slot                the board's colour, slot 1 to 8 of the chart palette in
+#                       style.css. It never changes, whatever boards are shown.
+#   format              group: digit-group separator; percent_places: decimals of
+#                       the board's percentages
+#   chart_title, chart_y_title, col_score
+#                       title of the board's chart, its vertical axis, and the
+#                       heading of the ranked column of its table
+#   also                the same proof on other measures, shown for information:
+#                       one column each (col) and a line in the chart tooltip
+#                       (tip). A column is shown once some record has the number.
+#   html                fragments: intro (above the board's chart), notes (below
+#                       its table), method (added to "How the scores work")
+[boards]
+order = ["main", "axioms", "tokens"]
+
 [boards.main]
-chart_title = "Main leaderboard: canonical bytes above the frozen base, for each record"
+name = "Bytes above Mathlib"
+description = "Canonical bytes that a proof adds on top of the frozen Mathlib."
+unit = "canonical bytes"
+unit_short = "bytes"
+ranked = "score"
+slot = 1
+format = { group = ",", percent_places = 2 }
+chart_title = "Bytes above Mathlib: canonical bytes above the frozen base, for each record"
+chart_y_title = "Canonical bytes"
 col_score = "Canonical bytes"
-col_other = "From the axioms"
-other_unit = "from the axioms"
+also = [
+  { measure = "total.score", col = "From the axioms", tip = "bytes from the axioms" },
+  { measure = "source.tokens", col = "Source tokens", tip = "source tokens" },
+]
+
+[boards.main.html]
+intro = '''
+<p class="prose">Mathlib is free here, in the way that the published literature is free to
+  cite: the contest is about the argument that has to be added to it. The current proof is in
+  <a href="{{repo_url}}/blob/main/proof/FLT.lean"><code>proof/</code></a>.</p>
+'''
+notes = '''
+<p class="prose small">The columns after the percentage of the baseline measure the same proof
+  in the other ways, for information. <strong>Lines</strong> counts every line of the Lean files
+  that make up the proof, <strong>code lines</strong> leaves out blank lines and lines that
+  contain only comments, and <strong>modules</strong> is the number of those files. The ranking
+  is by canonical bytes above Mathlib alone.</p>
+'''
+method = ""
 
 [boards.axioms]
-chart_title = "From the axioms: canonical bytes of the whole proof, for each record"
+name = "Bytes from the axioms"
+description = "Canonical bytes of the whole proof, Mathlib and Lean core included."
+unit = "canonical bytes"
+unit_short = "bytes"
+ranked = "total.score"
+slot = 2
+format = { group = ",", percent_places = 2 }
+chart_title = "Bytes from the axioms: canonical bytes of the whole proof, for each record"
+chart_y_title = "Canonical bytes"
 col_score = "Canonical bytes"
-col_other = "Above Mathlib"
-other_unit = "above Mathlib"
+also = [
+  { measure = "score", col = "Above Mathlib", tip = "bytes above Mathlib" },
+  { measure = "source.tokens", col = "Source tokens", tip = "source tokens" },
+]
+
+[boards.axioms.html]
+intro = '''
+<p class="prose">This leaderboard charges for everything. It applies the same accounting to
+  every declaration the theorem depends on, including those of Mathlib and of Lean’s core
+  library. Only Lean’s three axioms and its built-in quotient type are free. Here it pays to
+  depend on less of Mathlib, or to replace a proof in Mathlib by a smaller one. The current
+  proof is in <a href="{{repo_url}}/blob/main/proof-axioms/FLT.lean"><code>proof-axioms/</code></a>.</p>
+'''
+notes = '''
+<p class="prose small">The columns after the percentage of the baseline measure the same proof
+  in the other ways, and lines, code lines and modules count its Lean files. All of them are
+  shown for information: the ranking is by canonical bytes from the axioms alone.</p>
+'''
+method = ""
+
+[boards.tokens]
+name = "Source tokens"
+description = "Tokens in the Lean source of a proof, comments left out."
+unit = "tokens"
+unit_short = "tokens"
+ranked = "source.tokens"
+slot = 3
+format = { group = ",", percent_places = 2 }
+chart_title = "Source tokens: tokens of the Lean source, for each record"
+chart_y_title = "Tokens"
+col_score = "Tokens"
+also = [
+  { measure = "score", col = "Above Mathlib", tip = "bytes above Mathlib" },
+  { measure = "total.score", col = "From the axioms", tip = "bytes from the axioms" },
+]
+
+[boards.tokens.html]
+intro = '''
+<p class="prose">This leaderboard measures the source that a reader sees rather than the proof
+  terms that the kernel checks. A long name costs no more than a short one, and a tactic that
+  does a routine step costs only its own tokens. The <a href="{{rules_url}}">rules</a> say what
+  counts as a token.</p>
+'''
+notes = '''
+<p class="prose small">The columns after the percentage of the baseline give the size of the
+  same proof in canonical bytes, and lines, code lines and modules count its Lean files. All of
+  them are shown for information: the ranking is by source tokens alone.</p>
+'''
+method = '''
+<h3>Source tokens</h3>
+<p>The leaderboard of source tokens does not look at proof terms. It counts the tokens of the
+  Lean files of the proof, leaving out comments, and a long name costs no more than a short
+  one. The definition is in <a href="{{rules_url}}">RULES.md</a>.</p>
+'''
 
 [labels]
 skip_link = "Skip to content"
 record_word = "Record"
-bytes_word = "bytes"
 baseline_word = "baseline"
 of_baseline = "of baseline"
 versus_record = "vs record"
@@ -68,6 +178,7 @@ models_separator = ", "
 no_models = "none"
 record_name = "No. {{n}}"
 record_name_labelled = "No. {{n}} ({{label}})"
+missing = "–"
 
 col_record = "Record"
 col_date = "Date"
@@ -86,14 +197,30 @@ link_export = "export"
 link_pr = "PR"
 
 checked_by = "Checked by"
-build_time = "build"
+build_time = "Build"
 
-chart_desc = "Chart of canonical bytes for records 0 to {{last}}: from {{baseline}} bytes at record 0 down to {{current}} bytes at record {{last}}, a reduction of {{reduction}}%. Every value is listed in the table that follows."
+fact_reduction = "Reduction"
+fact_record = "Record"
+fact_by = "Set by"
+tile_reduction = "{{pct}} below the baseline of {{baseline}} {{unit}}"
+tile_record = "{{name}}, set on {{date}}"
+toggle_label = "Leaderboards"
+
+chart_desc = "Chart of {{unit}} for records 0 to {{last}}: from {{baseline}} at record 0 down to {{current}} at record {{last}}, a reduction of {{reduction}}%. Every value is listed in the table that follows."
 chart_help = "Progress chart. Use the left and right arrow keys to step through the records."
-chart_y_title = "Canonical bytes"
 chart_baseline = "Baseline"
 chart_row_record = "record"
 chart_row_date = "date"
+chart_caption = "Each record in the order in which it was set, with its date underneath. The vertical axis starts at zero, and the dashed line marks the baseline, record 0."
+chart_caption_date = "Each record at the date on which it was set. The vertical axis starts at zero, and the dashed line marks the baseline, record 0."
+axis_thousand = "K"
+axis_million = "M"
+
+overview_title = "Every leaderboard as a percentage of its own baseline, by date"
+overview_desc = "Step chart of each leaderboard as a percentage of its own baseline, by the dates of its records: {{boards}}. The tables of the leaderboards list every value."
+overview_desc_board = "{{name}} at {{pct}}% of its baseline at record {{last}}"
+overview_y_title = "% of baseline"
+overview_help = "Progress of every leaderboard. Use the left and right arrow keys to step through the dates of the records."
 
 months_short = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 months_long = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -103,36 +230,33 @@ months_long = ["January", "February", "March", "April", "May", "June", "July", "
 masthead = '''
 <header class="masthead">
   <div class="wrap">
-    <h1>FLTspeedrun</h1>
-    <p class="lede">How short can a Lean&#160;4 proof of Fermat’s Last Theorem be? This
-      contest counts <a href="#score">canonical bytes</a> in the proof terms that Lean’s
-      kernel checks; smaller is better.</p>
-    <p class="prose"><a href="#submit">How to submit</a> ·
-      <a href="{{rules_url}}">Read the rules</a> ·
-      <a href="{{repo_url}}/blob/main/judge/README.md#reproduce-the-seed-scores">Reproduce
-      the scores</a></p>
-    <p class="boards-intro">There are two leaderboards. The
-      <a href="#board-main">main leaderboard</a> counts what a proof adds on top of a frozen
-      Mathlib, which is free to use in the way that the published literature is free to cite.
-      The second, <a href="#board-axioms">from the axioms</a>, counts the whole proof,
-      including everything it uses from Mathlib and from Lean’s core library; only Lean’s
-      three axioms and its built-in quotient type are free.</p>
-    <div class="statement">
-      <p>Every record is a kernel-checked proof of exactly this statement:</p>
-      <pre><code>theorem fermatLastTheorem : FermatLastTheorem</code></pre>
-      <p>where Mathlib’s <code>FermatLastTheorem</code> unfolds to the proposition</p>
-      <pre><code>∀ n ≥ 3, ∀ a b c : ℕ, a ≠ 0 → b ≠ 0 → c ≠ 0 → a ^ n + b ^ n ≠ c ^ n</code></pre>
-      <p>That is: for every natural number <var>n</var>&#160;≥&#160;3 and all nonzero natural
-        numbers <var>a</var>, <var>b</var>, <var>c</var>, we have
-        <var>a</var><sup><var>n</var></sup>&#160;+&#160;<var>b</var><sup><var>n</var></sup>&#160;≠&#160;<var>c</var><sup><var>n</var></sup>.</p>
+    <div class="masthead-grid">
+      <div class="masthead-text">
+        <h1>FLTspeedrun</h1>
+        <p class="lede">How short can a Lean&#160;4 proof of Fermat’s Last Theorem be? Each
+          leaderboard on this page measures a kernel-checked proof in its own way, and on each
+          of them smaller is better.</p>
+        <p class="actions"><a class="button" href="#submit">How to take part</a>
+          <a href="{{rules_url}}">Read the rules</a>
+          <a href="{{repo_url}}/blob/main/judge/README.md#reproduce-the-seed-scores">Reproduce
+          the scores</a></p>
+      </div>
+      <div class="statement">
+        <p>Every record is a kernel-checked proof of exactly this statement:</p>
+        <pre><code>theorem fermatLastTheorem : FermatLastTheorem</code></pre>
+        <p>where Mathlib’s <code>FermatLastTheorem</code> unfolds to the proposition</p>
+        <pre><code>∀ n ≥ 3, ∀ a b c : ℕ, a ≠ 0 → b ≠ 0 → c ≠ 0 → a ^ n + b ^ n ≠ c ^ n</code></pre>
+        <p>That is: for every natural number <var>n</var>&#160;≥&#160;3 and all nonzero natural
+          numbers <var>a</var>, <var>b</var>, <var>c</var>, we have
+          <var>a</var><sup><var>n</var></sup>&#160;+&#160;<var>b</var><sup><var>n</var></sup>&#160;≠&#160;<var>c</var><sup><var>n</var></sup>.</p>
+      </div>
     </div>
     <nav aria-label="Sections">
       <ul>
-        <li><a href="#record">Current records</a></li>
-        <li><a href="#board-main">Main leaderboard</a></li>
-        <li><a href="#board-axioms">From the axioms</a></li>
-        <li><a href="#score">Score</a></li>
-        <li><a href="#submit">Submit</a></li>
+        <li><a href="#glance">Current records</a></li>
+        <li><a href="#boards">Leaderboards</a></li>
+        <li><a href="#score">How the scores work</a></li>
+        <li><a href="#submit">How to take part</a></li>
         <li><a href="#background">Background</a></li>
         <li><a href="{{repo_url}}">Repository</a></li>
       </ul>
@@ -141,101 +265,41 @@ masthead = '''
 </header>
 '''
 
-record = '''
-<section id="record" aria-labelledby="record-h">
+glance = '''
+<section id="glance" aria-labelledby="glance-h">
   <div class="wrap">
-    <div class="record">
-      <div class="record-row">
-        <div class="record-main">
-          <h2 id="record-h" class="eyebrow">Current record</h2>
-          <p class="hero"><span class="hero-number">{{main_score}}</span>
-            <span class="hero-unit">canonical bytes above Mathlib</span></p>
-        </div>
-        <dl class="facts">
-          <div><dt>Reduction</dt>
-            <dd><strong>{{main_reduction_pct}}%</strong> below the baseline of
-              {{main_baseline_score}} bytes</dd></div>
-          <div><dt>Record</dt>
-            <dd>{{main_record_name}}, set on
-              <time datetime="{{main_date_iso}}">{{main_date_long}}</time></dd></div>
-          <div><dt>Submitter</dt><dd>{{main_submitter}}</dd></div>
-          <div><dt>AI model(s)</dt><dd>{{main_models}}</dd></div>
-        </dl>
-      </div>
-      <div class="record-row second">
-        <div class="record-main">
-          <h3 class="eyebrow">From the axioms</h3>
-          <p class="hero"><span class="second-number">{{axioms_score}}</span>
-            <span class="hero-unit">canonical bytes, Mathlib and Lean core included</span></p>
-        </div>
-        <dl class="facts">
-          <div><dt>Reduction</dt>
-            <dd><strong>{{axioms_reduction_pct}}%</strong> below the baseline of
-              {{axioms_baseline_score}} bytes</dd></div>
-          <div><dt>Record</dt>
-            <dd>{{axioms_record_name}}, set on
-              <time datetime="{{axioms_date_iso}}">{{axioms_date_long}}</time></dd></div>
-          <div><dt>Set by</dt><dd>{{axioms_who}}</dd></div>
-        </dl>
+    <h2 id="glance-h">Current records</h2>
+    {{tiles}}
+    <p class="cta">A proof that is smaller than the current record of a leaderboard becomes the
+      next record there. <a href="#submit">How to take part</a></p>
+    <div class="overview">
+      <figure class="figure overview-figure" aria-labelledby="overview-h">
+        <h3 id="overview-h">Progress on each leaderboard</h3>
+        {{overview}}
+        <figcaption>Each line is one leaderboard, as a percentage of its own baseline,
+          record&#160;0, so that leaderboards with different units share one axis. Each step down
+          is a new record. The exact values are in the tables below.</figcaption>
+      </figure>
+      <div class="recent-box">
+        <h3 id="recent-h">Recent records</h3>
+        {{recent}}
+        <p class="small">A submission that set records on several leaderboards is listed
+          once.</p>
       </div>
     </div>
-    <p class="prose small">Records 0 to 17 are the seed records. Both leaderboards start
-      with the same 18 proofs. A proof can improve one score without improving the other, so
-      the two histories can diverge from record 18 on.</p>
-    <p class="prose small"><a href="{{repo_url}}/blob/main/proof/FLT.lean">Main proof</a> ·
-      <a href="{{repo_url}}/blob/main/proof-axioms/FLT.lean">Proof from the axioms</a> ·
-      <a href="{{repo_url}}/releases">Exports and verdicts</a></p>
   </div>
 </section>
 '''
 
-main_board = '''
-<section id="board-main" aria-labelledby="main-h">
+boards = '''
+<section id="boards" aria-labelledby="boards-h">
   <div class="wrap">
-    <h2 id="main-h">Main leaderboard</h2>
-    <p class="prose">Ranked by the canonical bytes that a proof adds on top of the frozen
-      base. Mathlib is free here: the contest is about the argument that has to be added
-      to it.</p>
-    <figure class="figure">
-      {{main_chart}}
-      <figcaption>Canonical bytes above the frozen base for each record of the main
-        leaderboard, in the order the records were set. The dashed line marks the baseline,
-        record&#160;0.</figcaption>
-    </figure>
-    <p class="prose">Every record set so far, newest first. Each one is a complete proof
-      whose score is strictly smaller than that of the record before it; record&#160;0 is the
-      baseline. The same data is available as <a href="{{records_json}}">records.json</a>.</p>
-    {{main_table}}
-    <p class="prose small"><strong>From the axioms</strong> is the size of the same proof on
-      the measure of the <a href="#board-axioms">second leaderboard</a>.
-      <strong>Lines</strong> counts every line of the Lean files that make up the proof;
-      <strong>code lines</strong> leaves out blank lines and lines that contain only comments;
-      <strong>modules</strong> is the number of those files. These four are shown for
-      information: the ranking is by canonical bytes alone.</p>
-  </div>
-</section>
-'''
-
-axioms_board = '''
-<section id="board-axioms" aria-labelledby="axioms-h">
-  <div class="wrap">
-    <h2 id="axioms-h">From the axioms</h2>
-    <p class="prose">This leaderboard charges for everything. It applies the same accounting
-      to every declaration the theorem depends on, including those of Mathlib and of Lean’s
-      core library; only Lean’s three axioms and its built-in quotient type are free. Here it
-      pays to depend on less of Mathlib, or to replace a proof in Mathlib by a smaller one.
-      Its records are numbered separately from those of the main leaderboard, and a record
-      on one need not be a record on the other.</p>
-    <figure class="figure">
-      {{axioms_chart}}
-      <figcaption>Canonical bytes of the whole proof for each record of the leaderboard from
-        the axioms, in the order the records were set. The dashed line marks the baseline,
-        record&#160;0.</figcaption>
-    </figure>
-    {{axioms_table}}
-    <p class="prose small"><strong>Above Mathlib</strong> is the score of the same proof on
-      the measure of the <a href="#board-main">main leaderboard</a>, shown for information
-      like the counts of lines and modules.</p>
+    <h2 id="boards-h">Leaderboards</h2>
+    <p class="prose">Every record of each leaderboard, newest first. Each one is a complete
+      proof whose score is strictly smaller than that of the record before it, and
+      record&#160;0 is the baseline. The same data is available as
+      <a href="{{records_json}}">records.json</a>.</p>
+    {{boards}}
   </div>
 </section>
 '''
@@ -243,24 +307,26 @@ axioms_board = '''
 score = '''
 <section id="score" aria-labelledby="score-h">
   <div class="wrap">
-    <h2 id="score-h">How the score works</h2>
+    <h2 id="score-h">How the scores work</h2>
     <div class="prose">
+      <h3>Canonical bytes</h3>
       <p>Starting at <code>fermatLastTheorem</code>, the scorer follows the declarations
         that the proof uses. It adds up the costs in the table below, counting each distinct
         expression and each distinct universe level once, however many declarations use it.
         The sum is the score, in <em>canonical bytes</em>. The costs are the sizes the nodes
         would have in a simple binary format with one-byte tags and four-byte references.</p>
-      <p>The main leaderboard stops at the frozen base: a reference to a theorem of Mathlib
-        costs a few bytes, and its proof is free. The leaderboard from the axioms follows the
-        dependencies through Mathlib and Lean’s core library; only Lean’s three axioms and its
-        built-in quotient type are free.</p>
+      <p>Bytes above Mathlib stops at the frozen base: a reference to a theorem of Mathlib
+        costs a few bytes, and its proof is free. Bytes from the axioms follows the
+        dependencies through Mathlib and Lean’s core library, and only Lean’s three axioms and
+        its built-in quotient type are free.</p>
       <p>For example, let <code>n</code> be a bound variable, and suppose that none of the
-        nodes below has been counted yet. On the main leaderboard <code>Nat.succ n</code>
-        costs 23 bytes: 9 for the constant, 5 for the variable and 9 for the application. A
+        nodes below has been counted yet. Above Mathlib, <code>Nat.succ n</code> costs
+        23 bytes: 9 for the constant, 5 for the variable and 9 for the application. A
         second, identical occurrence adds nothing. Wrapping it in another
         <code>Nat.succ</code> adds 9 bytes, for the one new application.</p>
-      <p>Comments, formatting and names cost nothing. Tactics are not charged either, but a
-        different tactic can produce a different proof term, and so a different score.</p>
+      <p>Comments, formatting and names cost nothing in canonical bytes. Tactics are not
+        charged either, but a different tactic can produce a different proof term, and so a
+        different score.</p>
     </div>
     <table class="costs">
       <caption>Cost of each record, in bytes</caption>
@@ -281,8 +347,11 @@ score = '''
         <tr><td>Inductive block</td><td class="num">13 + 8 per inductive type + 4 per constructor</td></tr>
       </tbody>
     </table>
-    <p class="prose">The complete definition, including what counts as the frozen base, is in
-      <a href="{{rules_url}}">RULES.md</a>.</p>
+    <div class="prose">
+      {{board_methods}}
+    </div>
+    <p class="prose">The complete definition of each score, including what counts as the
+      frozen base, is in <a href="{{rules_url}}">RULES.md</a>.</p>
   </div>
 </section>
 '''
@@ -335,7 +404,7 @@ background = '''
       <p>On 14&#160;December 2026 OpenAI released a
         <a href="https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/lean/docs/385.md">Lean
         proof of Beal’s conjecture</a> produced by an internal model, from which Fermat’s Last
-        Theorem follows; OpenAI describes it as a new proof of the theorem. The theorem and
+        Theorem follows. OpenAI describes it as a new proof of the theorem. The theorem and
         everything it depends on outside Mathlib come to
         <a href="https://math.mit.edu/~drew/beal/">925 modules and 176,218 lines</a>, about
         1/77 of the source lines of the first Lean proof. (The two projects use different

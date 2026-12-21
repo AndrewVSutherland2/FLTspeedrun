@@ -1,33 +1,122 @@
-/* FLTspeedrun: chart tooltips. Optional: the page is complete without it.
+/* FLTspeedrun: leaderboard tabs and chart tooltips. Optional: without this script
+   the page is complete, with every leaderboard shown one after the other.
    Record text reaches the DOM only through textContent. */
 (function () {
   'use strict';
 
-  var island = document.getElementById('chart-data');
-  var data;
-  try {
-    data = JSON.parse(island.textContent);
-  } catch (err) {
-    return;
-  }
+  var STORE = 'fltspeedrun.board';
 
   function each(list, fn) { Array.prototype.forEach.call(list, fn); }
 
-  each(document.querySelectorAll('.chart'), function (chart) {
+  function own(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
+
+  /* ---- leaderboard tabs ---------------------------------------------------- */
+
+  function setupTabs() {
+    var root = document.querySelector('[data-tabs]');
+    var list = root && root.querySelector('[role="tablist"]');
+    if (!list) { return; }
+    var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
+    var ids = [];
+    var panels = {};
+    var fallback = null;
+    tabs.forEach(function (tab) {
+      var id = tab.getAttribute('aria-controls');
+      var panel = id ? document.getElementById(id) : null;
+      if (!panel || own(panels, id)) { return; }
+      ids.push(id);
+      panels[id] = panel;
+      if (tab.getAttribute('aria-selected') === 'true') { fallback = id; }
+    });
+    /* Markup this script does not understand: leave every board on show. */
+    if (!ids.length || ids.length !== tabs.length) { return; }
+
+    function fragment() {
+      try { return decodeURIComponent(window.location.hash.slice(1)); } catch (err) { return ''; }
+    }
+
+    /* #main, and #main-17 (a record of that board), select the board main. */
+    function boardOf(name) {
+      for (var i = 0; i < ids.length; i++) {
+        if (name === ids[i] || name.indexOf(ids[i] + '-') === 0) { return ids[i]; }
+      }
+      return null;
+    }
+
+    function stored() {
+      try {
+        var id = window.localStorage.getItem(STORE);
+        return id && own(panels, id) ? id : null;
+      } catch (err) { return null; }
+    }
+
+    function remember(id) {
+      try { window.localStorage.setItem(STORE, id); } catch (err) { /* private mode, file:// */ }
+    }
+
+    function select(id) {
+      tabs.forEach(function (tab, i) {
+        var on = ids[i] === id;
+        tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        tab.tabIndex = on ? 0 : -1;
+        panels[ids[i]].hidden = !on;
+      });
+    }
+
+    function choose(id) {
+      select(id);
+      remember(id);
+      try { window.history.replaceState(null, '', '#' + id); } catch (err) { /* file:// */ }
+    }
+
+    /* Follow the fragment of the address, if it names a board or one of its records. */
+    function follow() {
+      var name = fragment();
+      var id = boardOf(name);
+      if (!id) { return false; }
+      select(id);
+      remember(id);
+      /* A panel keeps the toggle in view above it: see scroll-margin in style.css. */
+      var target = document.getElementById(name);
+      if (target && target.scrollIntoView) { target.scrollIntoView(); }
+      return true;
+    }
+
+    tabs.forEach(function (tab, i) {
+      var panel = panels[ids[i]];
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', tab.id);
+      tab.addEventListener('click', function () { choose(ids[i]); });
+      tab.addEventListener('keydown', function (event) {
+        var j;
+        if (event.key === 'ArrowRight') { j = (i + 1) % tabs.length; }
+        else if (event.key === 'ArrowLeft') { j = (i + tabs.length - 1) % tabs.length; }
+        else if (event.key === 'Home') { j = 0; }
+        else if (event.key === 'End') { j = tabs.length - 1; }
+        else { return; }
+        event.preventDefault();
+        tabs[j].focus();
+        choose(ids[j]);
+      });
+    });
+    window.addEventListener('hashchange', follow);
+
+    root.classList.add('tabbed');
+    list.hidden = false;
+    if (!follow()) { select(stored() || fallback || ids[0]); }
+  }
+
+  /* ---- chart tooltips ------------------------------------------------------ */
+
+  function setupChart(chart, rows) {
     var tip = chart.querySelector('.tip');
     var svgs = chart.querySelectorAll('svg');
-    var board = chart.getAttribute('data-board');
-    var rows = Object.prototype.hasOwnProperty.call(data, board) ? data[board] : null;
-    if (!tip || !svgs.length || !Array.isArray(rows) || !rows.length) { return; }
-
-    var keys = ['value', 'title', 'change', 'share', 'other', 'who'];
-    var lines = keys.map(function (key) {
-      var div = document.createElement('div');
-      div.className = 'tip-' + key;
-      tip.appendChild(div);
-      return div;
-    });
+    if (!tip || !svgs.length) { return; }
     var current = -1;
+
+    function snaps(svg) {
+      return (svg.getAttribute('data-snaps') || '').split(' ').map(Number);
+    }
 
     function visibleSvg() {
       for (var i = 0; i < svgs.length; i++) {
@@ -36,16 +125,41 @@
       return null;
     }
 
-    function mark(svg, name, attrs) {
-      var node = svg.querySelector(name);
-      if (!node) { return; }
-      Object.keys(attrs).forEach(function (key) { node.setAttribute(key, attrs[key]); });
+    function setAll(svg, selector, attrs) {
+      each(svg.querySelectorAll(selector), function (node) {
+        Object.keys(attrs).forEach(function (key) { node.setAttribute(key, attrs[key]); });
+      });
+    }
+
+    function fillTip(entry) {
+      while (tip.firstChild) { tip.removeChild(tip.firstChild); }
+      entry.forEach(function (row, k) {
+        if (!row || typeof row !== 'object') { return; }
+        var line = document.createElement('div');
+        line.className = k ? 'tip-row' : 'tip-row tip-first';
+        var slot = row.s;
+        if (typeof slot === 'number' && slot >= 1 && slot <= 8 && slot % 1 === 0) {
+          var key = document.createElement('span');
+          key.className = 'key slot-' + slot;
+          line.appendChild(key);
+        }
+        if (row.b) {
+          var strong = document.createElement('strong');
+          strong.textContent = String(row.b);
+          line.appendChild(strong);
+        }
+        if (row.t) {
+          var text = document.createElement('span');
+          text.textContent = (row.b ? ' ' : '') + String(row.t);
+          line.appendChild(text);
+        }
+        tip.appendChild(line);
+      });
     }
 
     function hide() {
       each(svgs, function (svg) {
-        mark(svg, '.crosshair', { visibility: 'hidden' });
-        mark(svg, '.halo', { visibility: 'hidden' });
+        setAll(svg, '.crosshair, .halo', { visibility: 'hidden' });
       });
       tip.hidden = true;
       current = -1;
@@ -54,58 +168,60 @@
     function show(index) {
       var svg = visibleSvg();
       if (!svg) { return; }
-      var points = svg.querySelectorAll('.pt');
-      if (!points.length) { return; }
-      index = Math.max(0, Math.min(points.length - 1, index));
-      var row = rows[index];
-      if (!row) { return; }
-      var cx = Number(points[index].getAttribute('cx'));
-      var cy = Number(points[index].getAttribute('cy'));
-      mark(svg, '.crosshair', { x1: cx, x2: cx, visibility: 'visible' });
-      mark(svg, '.halo', { cx: cx, cy: cy, visibility: 'visible' });
-      keys.forEach(function (key, k) {
-        var text = row[key] ? String(row[key]) : '';
-        lines[k].textContent = text;
-        lines[k].hidden = !text;
+      var xs = snaps(svg);
+      index = Math.max(0, Math.min(rows.length - 1, xs.length - 1, index));
+      var entry = rows[index];
+      if (!Array.isArray(entry) || !isFinite(xs[index])) { return; }
+      var x = xs[index];
+      var top = Infinity;
+      setAll(svg, '.halo', { visibility: 'hidden' });
+      setAll(svg, '.crosshair', { x1: x, x2: x, visibility: 'visible' });
+      each(svg.querySelectorAll('.pt[data-i="' + index + '"]'), function (pt) {
+        var cy = Number(pt.getAttribute('cy'));
+        setAll(svg, '.halo[data-s="' + Number(pt.getAttribute('data-s')) + '"]',
+               { cx: pt.getAttribute('cx'), cy: cy, visibility: 'visible' });
+        top = Math.min(top, cy);
       });
+      var box = svg.viewBox.baseVal;
+      if (top === Infinity) { top = box.height / 2; }
+      fillTip(entry);
       tip.hidden = false;
 
-      var box = svg.viewBox.baseVal;
       var s = svg.getBoundingClientRect();
       var c = chart.getBoundingClientRect();
-      var px = s.left - c.left + cx * s.width / box.width;
-      var py = s.top - c.top + cy * s.height / box.height;
+      var px = s.left - c.left + x * s.width / box.width;
+      var py = s.top - c.top + top * s.height / box.height;
       var w = tip.offsetWidth;
       var h = tip.offsetHeight;
-      /* Records only ever improve, so the line falls from left to right:
-         the space above and to the right of a point is always free of it,
+      /* Records only ever improve, so the lines fall from left to right:
+         the space above and to the right of a point is free of them,
          and so is the space below and to the left. */
       var left;
-      var top;
+      var y;
       if (px + 14 + w <= c.width) {
         left = px + 14;
-        top = Math.max(0, py - h - 12);
+        y = Math.max(0, py - h - 12);
       } else if (px - 14 - w >= 0) {
         left = px - 14 - w;
-        top = Math.min(py + 12, c.height - h);
+        y = Math.min(py + 12, c.height - h);
       } else {
         left = Math.max(0, Math.min(px - w / 2, c.width - w));
-        top = py - h - 14;
-        if (top < 0) { top = py + 14; }
+        y = py - h - 14;
+        if (y < 0) { y = py + 14; }
       }
       tip.style.left = left + 'px';
-      tip.style.top = top + 'px';
+      tip.style.top = y + 'px';
       current = index;
     }
 
     function nearest(svg, clientX) {
       var s = svg.getBoundingClientRect();
       var x = (clientX - s.left) * svg.viewBox.baseVal.width / s.width;
-      var points = svg.querySelectorAll('.pt');
+      var xs = snaps(svg);
       var best = 0;
       var distance = Infinity;
-      for (var i = 0; i < points.length; i++) {
-        var d = Math.abs(Number(points[i].getAttribute('cx')) - x);
+      for (var i = 0; i < xs.length; i++) {
+        var d = Math.abs(xs[i] - x);
         if (d < distance) { distance = d; best = i; }
       }
       return best;
@@ -144,5 +260,25 @@
       event.preventDefault();
       show(target);
     });
-  });
+  }
+
+  function setupCharts() {
+    var island = document.getElementById('chart-data');
+    var data;
+    try {
+      data = JSON.parse(island.textContent);
+    } catch (err) {
+      return;
+    }
+    var charts = data && typeof data === 'object' ? data.charts : null;
+    if (!charts || typeof charts !== 'object') { return; }
+    each(document.querySelectorAll('.chart'), function (chart) {
+      var key = chart.getAttribute('data-chart');
+      var rows = key && own(charts, key) ? charts[key] : null;
+      if (Array.isArray(rows) && rows.length) { setupChart(chart, rows); }
+    });
+  }
+
+  setupTabs();
+  setupCharts();
 })();

@@ -36,15 +36,9 @@ private theorem neg_smul (S : Finset Plane) (r : ℝ) :
     (S.image (r • ·)).image (-·) = (S.image (-·)).image (r • ·) := by
   simp only [Finset.image_image, Function.comp_def, smul_neg]
 
-theorem width_smul (hr : 0 ≤ r) (hs : S.Nonempty) :
-    Flat.width (S.image (r • ·)) = r * Flat.width S := by
-  rw [width_eq_integral_add,width_eq_integral_add,neg_smul,
-    funext (top_smul hr hs),funext (top_smul hr (hs.image (-·))),
-    integral_const_mul,integral_const_mul,mul_add]
-
 theorem width_zero_tail (hr : 0 ≤ r) :
     Flat.width (insert 0 (tail I r)) = r * Flat.width (insert 0 I.rear) := by
-  simpa [tail] using width_smul hr (Finset.insert_nonempty 0 I.rear)
+  simpa [tail] using Flat.width_scale (insert 0 I.rear) hr
 
 theorem width_mono (hs : S.Nonempty) (h : S ⊆ T) : Flat.width S ≤ Flat.width T := by
   rw [width_eq_integral_add,width_eq_integral_add]

@@ -43,15 +43,6 @@ public theorem soft_scale {I : Type*} [Fintype I] (w : ℝ) (f : I → WithBot �
   simp only [soft, ite_eq_right hw, ite_eq_right (mul_ne_zero ha.ne' hw), scaleBot_scaleBot,
     mul_inv_rev, inv_mul_cancel_right₀ ha.ne']
 
-open scoped RealInnerProductSpace in
-public theorem width_scale [DecidableEq Plane] (s : Finset Plane) {g : ℝ} (hg : 0 ≤ g) :
-    Flat.width (s.image (g • ·)) = g * Flat.width s := by
-  by_cases hs : s.Nonempty
-  · rw [Flat.width, dite_eq_left (hs.image _), Flat.width, dite_eq_left hs, mul_left_comm g,
-      ← MeasureTheory.integral_const_mul g]
-    simp only [Finset.sup'_image, Function.comp_def, real_inner_smul_right, Finset.mul₀_sup' hg]
-  simp [Flat.width, hs]
-
 private def priceScale {v : AbsoluteValue K ℝ} (P : PlanePrice v) {g : ℝ} (hg : 0 < g) :
     PlanePrice (powAbs v P.ultra (inv_pos.mpr hg)) where
   val L T := scaleBot g⁻¹ (P.val (L.map (g • ·)) T)
@@ -77,7 +68,7 @@ private def priceScale {v : AbsoluteValue K ℝ} (P : PlanePrice v) {g : ℝ} (h
     classical
     change scaleBot g⁻¹ (P.val (L.map (g • ·)) (∑ i, T i)) = _
     rw [P.direct (hs.image (g • ·)) _, soft_scale _ _ (inv_pos.mpr hg),
-      width_scale _ hg.le, inv_mul_cancel_left₀ hg.ne']
+      Flat.width_scale _ hg.le, inv_mul_cancel_left₀ hg.ne']
     · intro a ha i j x y hr
       obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp ha
       exact hT b hb i j x y (hr b rfl)

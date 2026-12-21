@@ -8,7 +8,7 @@ import OAI.Arithmetic
 namespace OAI.NumberTheory.Beal.Cone
 
 export OAI.NumberTheory.Transcendence.Tensor (Plane)
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory OAI.NumberTheory.Transcendence.Tensor.Flat
 
 /-- Closed slope interval of positive length. -/
 @[ext] structure Sector where
@@ -64,7 +64,7 @@ def topTemp (S : Finset Plane) (s : ℝ) : ℝ :=
 
 /-- Slope measure (probability measure on the line). -/
 def slopeVol : Measure ℝ :=
-  ((stdGaussian Plane).withDensity (fun g => ENNReal.ofReal (Real.sqrt (2 * Real.pi) * g 1))).map
+  ((stdGaussian Plane).withDensity (fun g => ENNReal.ofReal (widthFactor * g 1))).map
     fun g => g 0 / g 1
 
 def Sector.mass (I : Sector) : ℝ := slopeVol.real I
@@ -153,8 +153,9 @@ private def half (S : Finset Plane) : Plane → ℝ :=
   ({g : Plane | 0 < g 1} : Set Plane).indicator (Cap.support S)
 
 private lemma wt_top (S : Finset Plane) (g : Plane) :
-    (ENNReal.ofReal (√(2 * Real.pi) * g 1)).toReal * topTemp S (g 0 / g 1) =
-      √(2 * Real.pi) * half S g := by
+    (ENNReal.ofReal (widthFactor * g 1)).toReal * topTemp S (g 0 / g 1) =
+      widthFactor * half S g := by
+  have hw := widthFactor_pos
   simp only [half, Set.indicator, Set.mem_ofPred_eq]
   split
   · rename_i hg
@@ -182,7 +183,7 @@ theorem integrable_topTemp (S : Finset Plane) : Integrable (topTemp S) slopeVol 
   exact (half_integrable S).const_mul _
 
 private lemma integral_half (S) :
-    (∫ s, topTemp S s ∂slopeVol) = √(2 * Real.pi) * ∫ g, half S g ∂Cap.μ := by
+    (∫ s, topTemp S s ∂slopeVol) = widthFactor * ∫ g, half S g ∂Cap.μ := by
   rw [slopeVol, integral_map (by fun_prop) (by fun_prop),
     integral_withDensity_eq_integral_toReal_smul (by fun_prop)
       (.of_forall (fun _ => ENNReal.ofReal_lt_top))]
@@ -199,7 +200,7 @@ private lemma half_add (S) : ∀ᵐ g ∂Cap.μ,
 theorem width_eq_integral_add (S) :
     OAI.NumberTheory.Transcendence.Tensor.Flat.width S =
       (∫ s, topTemp S s ∂slopeVol) + ∫ s, topTemp (S.image (-·)) s ∂slopeVol := by
-  rw [Cap.width_eq, integral_half, integral_half, ← mul_add]
+  rw [OAI.NumberTheory.Transcendence.Tensor.Flat.width, integral_half, integral_half, ← mul_add]
   have m : MeasurePreserving (fun g => -g) Cap.μ Cap.μ :=
     ⟨by fun_prop, stdGaussian_map (LinearIsometryEquiv.neg ℝ)⟩
   let T := S.image (-·)

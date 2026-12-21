@@ -13,7 +13,8 @@ Facts:
   F2  no atom contains a double quote or a guillemet;
   F3  no atom contains "-/"; the only atoms that contain "--" or "/-" are "/--" and "/-!", the
       tokens of doc comments, which begin with "/-";
-  F4  every atom that contains a backquote begins with one, and is a banned word;
+  F4  every atom that contains a backquote begins with one, and is banned (a word of
+      banned_words.txt, or a word of the vocabulary that record 8 does not use);
   F5  no allowed atom contains a single quote, a backquote, a backslash, a brace, "--" or "/-",
       and none begins with "/".
 Classes, each covered by a rule and listed for information: atoms with a single quote (rule
@@ -63,7 +64,7 @@ def facts(base=None, allowed=None):
             bad.append("F2: %r contains a double quote or a guillemet" % a)
         if "-/" in a or (("--" in a or "/-" in a) and a not in ("/--", "/-!")):
             bad.append("F3: %r contains a comment marker" % a)
-        if ft.BACKQUOTE in a and not (a.startswith(ft.BACKQUOTE) and a in R.banned_words):
+        if ft.BACKQUOTE in a and not (a.startswith(ft.BACKQUOTE) and (a in R.banned_words or a in R.banned_vocabulary)):
             bad.append("F4: %r contains a backquote" % a)
     for a in sorted(allowed):
         if any(c in a for c in "'\\{}" + ft.BACKQUOTE) or "--" in a or "/-" in a or a.startswith("/"):

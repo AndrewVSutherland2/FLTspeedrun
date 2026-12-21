@@ -1,7 +1,9 @@
 # base_tokens.txt -- the token table of the frozen base.  Generated; do not edit.
 # Produced by judge/tokens/make_lists.sh from the frozen base: Lean 4.34.1
 # (commit 5045d0056413266e57c625dcd7c365b10e377c52) with all 11424 modules of
-# judge/base/modules.txt imported at once and every scoped syntax activated.
+# judge/base/modules.txt imported at once and every scoped syntax activated, and the 22 other
+# importable modules of the base (Cache, LakeMain, LeanChecker, LeanIR, Leanc),
+# each set imported on its own.
 # One token per line, in code point order.  flttokens.py takes its multi-character
 # symbols from here (tokens of two or more characters whose first character does not
 # start a name, a number, a string or a quoted name component) and uses the

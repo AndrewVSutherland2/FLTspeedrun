@@ -1,74 +1,87 @@
 #!/usr/bin/env python3
 """
-make_restricted.py REPO [--rev main-0008] [--path proof]
+make_restricted.py READING [--repo REPO --rev REV --path DIR | --dir DIR]
     writes restricted_words.txt (next to this file): the restricted words of the token board
     and their limits, from record 8 (by default tag main-0008, directory proof/, of the git
-    repository REPO).
+    repository REPO) and Lean's reading of it (READING: the output directory of lean_reading.sh,
+    run on a build of record 8).
 
-The restricted words are 39 of the 44 tactic keywords of allowed_tactics.txt that are allowed
-only because record 0 has them as tokens, although Lean's own parse of record 0 never shows them
-as the head of a tactic there (CANDIDATES; notes of the board, section 3).  Most are ordinary
-names as well (hint, bound, field, group, order, ...), so they cannot be banned outright
-without refusing record 8; instead each is capped.  The other five (PURE_KEYWORDS: _, fun, if,
-open, set_option) are keywords of terms and commands, never names, and their tactic forms run no
-automation, so they are not restricted at all.
-
-The limit of a word is the number of its occurrences as a token in all files of record 8,
-frozen files included, counted as flttokens.py check counts them, so record 8 meets every
-limit.  A word that record 8 does not use has limit 0, which bans it.  Only trusted code and
-data are involved, and the result is deterministic.
+A word of the vocabulary that record 8 uses (allowed_words.txt) is restricted if Lean reads it
+as an atom nowhere in record 8 outside the frozen files, that is, record 8 uses it only as a name
+(hint, bound, trace, field, group, ...), and if it is a keyword of tactic mode, conv mode, grind
+mode, attributes (a keyword of the attribute syntax or the name of a registered attribute) or
+commands (base_words.txt), where using it in its role would do something: run a tactic, give a
+declaration an attribute, declare something.  Such a word was allowed only because it
+is also a name, so a submission may use it at most as often as record 8 does, counted where the
+rule vocabulary looks (after every dot too), in all files together, frozen files included.  The
+other words that record 8 uses only as names are notation and precedence words (the Greek letters
+of scoped notations, max, low, ...), which do nothing but abbreviate a term or a number, and are
+not limited; nor is any word that record 8 uses in its role (by, fun, if, open, simp, ...).
+Only trusted code and data are involved, and the result is deterministic.
 """
-import argparse, os, sys
+import argparse, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import flttokens as ft
 
-# The keywords of allowed_tactics.txt that occur as tokens in record 0 but never as the head of
-# a tactic in Lean's parse of record 0 (notes of the token board, section 3).
-CANDIDATES = """_ absurd args bound clean compactness delta done empty exists fail field find focus fun group
-hint if impossible inclusion lift mono nofun open order peel pull recover reduce rel rename saturate
-set_option skip slice solve stop sym tactic trace transfer trunc valid whnf""".split()
+# The categories in which a keyword does something when it is used in its role.
+ACTIVE = ("tactic", "conv", "grind", "attr", "attribute", "command")
 
-# Candidates that are keywords of terms and commands rather than names.  A cap on them would
-# protect nothing (their tactic forms run no automation) and would only hinder golfing (turning
-# "by intro x; exact e" into "fun x => e" needs a fun), so they stay allowed without a limit.
-PURE_KEYWORDS = frozenset(["_", "fun", "if", "open", "set_option"])
+
+def lean_atoms(files, reading, R):
+    """The atoms that Lean reads in the files outside the frozen ones (LeanReading.lean output)."""
+    atoms = set()
+    for path, data in files:
+        if R.frozen.get(path) == ft.git_blob_id(data):
+            continue
+        mod = path[:-len(".lean")].replace("/", ".")
+        with open(os.path.join(reading, mod + ".ljson"), encoding="utf-8") as f:
+            for line in f:
+                x = json.loads(line)
+                if x[0] == "E" and x[1]:
+                    sys.exit("make_restricted.py: Lean reported errors in %s" % path)
+                if x[0] == "A":
+                    atoms.add(data[x[1]:x[2]].decode("utf-8"))
+    return atoms
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("repo")
+    ap.add_argument("reading")
+    ap.add_argument("--repo")
     ap.add_argument("--rev", default="main-0008")
     ap.add_argument("--path", default="proof")
+    ap.add_argument("--dir")
     a = ap.parse_args()
     R = ft.rules()
-    assert set(CANDIDATES) <= R.allowed_tactics, sorted(set(CANDIDATES) - R.allowed_tactics)
-    assert PURE_KEYWORDS <= set(CANDIDATES), sorted(PURE_KEYWORDS - set(CANDIDATES))
-    files = ft.files_from_git(a.repo, a.rev, a.path)
-    total = dict.fromkeys(CANDIDATES, 0)
+    files = ft.files_from_dir(a.dir) if a.dir else ft.files_from_git(a.repo, a.rev, a.path)
+    atoms = lean_atoms(files, a.reading, R)
+    chosen = sorted(w for w in R.allowed_words
+                    if w not in atoms and ft.is_word(w) and any(c in R.base_words[w] for c in ACTIVE))
+    total = dict.fromkeys(chosen, 0)
+    R.restricted = dict.fromkeys(chosen, 0)                # count every chosen word
     for path, data in files:
         text, _ = ft.decode(data)
         hits = []
-        R.restricted = dict.fromkeys(CANDIDATES, 0)        # count every candidate
-        ft.check_text(path, text, R, ft.git_blob_id(data), hits)
+        ft.check_text(path, text, R, ft.git_blob_id(data), hits, sink=lambda *v: None)
         for word, _ in hits:
             total[word] += 1
-    chosen = [w for w in CANDIDATES if w not in PURE_KEYWORDS]
+    where = "directory %s" % a.dir if a.dir else "%s, directory %s/" % (a.rev, a.path)
     with open(os.path.join(HERE, "restricted_words.txt"), "w", encoding="utf-8") as f:
         f.write("# restricted_words.txt -- the restricted words of the token board, with their limits.\n"
-                "# Generated by judge/tokens/make_restricted.py from record 8 (%s, directory %s/); do not edit.\n"
-                "# Each is a tactic keyword that is allowed only because record 0 has it as a token (mostly as\n"
-                "# an ordinary name), never as a tactic.  A submission may use each at most as often as record 8\n"
-                "# does, in all files of proof-tokens/ together, frozen files included; a word that record 8 does\n"
-                "# not use (limit 0) is banned.  This bounds, for example, the tactic hint, which can run aesop\n"
-                "# and exact?.  The keywords _, fun, if, open and set_option are such tactic keywords too, but\n"
-                "# they are never names and are allowed without a limit, so they are not listed.\n"
-                "# Columns (tab-separated): word, the most occurrences permitted.\n" % (a.rev, a.path))
+                "# Generated by judge/tokens/make_restricted.py from record 8 (%s) and Lean's\n"
+                "# reading of it; do not edit.  Each is a keyword of tactic mode, conv mode, grind mode,\n"
+                "# attributes or commands that record 8 uses only as a name (Lean reads it as an atom nowhere\n"
+                "# outside the frozen files), so that it is allowed by the vocabulary only as a name.  A\n"
+                "# submission may use each at most as often as record 8 does, in all files of proof-tokens/\n"
+                "# together, frozen files included, counted where the rule vocabulary looks.  This bounds, for\n"
+                "# example, the tactic hint, which can run aesop and exact?, and the tactic trace, which runs\n"
+                "# its argument.  Columns (tab-separated): word, the most occurrences permitted, the categories\n"
+                "# in which it is a keyword.\n" % where)
         for w in chosen:
-            f.write("%s\t%d\n" % (w, total[w]))
-    print("restricted_words.txt: %d words, %d of them with limit 0: %s"
-          % (len(chosen), sum(1 for w in chosen if not total[w]), " ".join(w for w in chosen if not total[w])))
+            f.write("%s\t%d\t%s\n" % (w, total[w], ",".join(c for c in R.base_words[w] if c != "token")))
+    print("restricted_words.txt: %d words" % len(chosen))
 
 
 if __name__ == "__main__":

@@ -69,26 +69,33 @@ delimiters included; every other token counts 1.  Comments count nothing.
 THE RULES (check), on every .lean file, with the data in judge/tokens/:
   lexical      the file is valid UTF-8 and lexes without error (no unterminated comment, string,
                raw string, quoted name or interpolated string, no malformed character literal)
-  tactic       no token is a tactic keyword of the base (base_tactics.txt) that is not on the
-               allowed list (allowed_tactics.txt); a dot word counts as its name (".simp" is the
-               focusing dot and the tactic simp), and so does the first component of a name
-               whose second component is a number (Lean reads h.1 as h and the field 1)
+  vocabulary   no word of the base (base_words.txt: every atom of the syntax of the base, of
+               every category, that contains a letter or begins with "#", and every registered
+               attribute) occurs unless record 8 uses it outside the frozen files
+               (allowed_words.txt); not applied inside a frozen file.  A word occurs at a place
+               where Lean begins an identifier: the start of a name of the lexer, the start of a
+               dot word (".simp" is the focusing dot and simp; "(h x).le" a field), and inside a
+               name each component after a field index ("h.1.mono": h, the index 1, mono); the
+               word is the identifier there if it has one component (after dropping a leading
+               _root_ and guillemets).  An atom that begins like a name (eval%, Type*) occurs at
+               such a place if it is at least as long as the identifier there, as Lean reads it;
+               a symbol of the lexer occurs as itself
   metaprogram  no token is a word of banned_words.txt (the backquote also as the start of a
-               quoted name), and no name, other than a module name directly after "import" or
-               "import all", equals an entry of banned_names.txt or begins with one followed by
-               a dot (after dropping a leading _root_); not applied inside a frozen file
+               quoted name), and no name read from a place of rule vocabulary, other than a
+               module name directly after "import" or "import all", equals an entry of
+               banned_names.txt or begins with one followed by a dot (after dropping a leading
+               _root_); not applied inside a frozen file
   frozen       a file at a path of frozen_files.txt has exactly the git blob id given there
-  option       "set_option" is followed by an option of options.txt and a permitted value
-  restricted   a word of restricted_words.txt occurs as a token (a name of one component, after
-               dropping a leading _root_ and guillemets, or a dot word that is not a field after
-               a name or a closing bracket) at most as many times in all the files together,
-               frozen files included, as the file says: as often as in record 8 (0 for a word
-               that record 8 does not use, which is thus banned).  These are 39 of the 44 tactic
-               keywords that are allowed only because record 0 has them as tokens, never as
-               tactics; most are ordinary names too (hint, bound, field, group, ...), so they
-               cannot be banned outright.  The other five (_, fun, if, open, set_option) are
-               keywords of terms and commands and have no limit.  The violation names the file
-               and line of the first occurrence beyond the limit, in the order of the paths.
+  option       "set_option", at any place of rule vocabulary (so after a dot, in a term, a tactic,
+               conv or "open ... in" as well), ends its name and is followed by an option of
+               options.txt, written as one name, and a permitted value
+  restricted   a word of restricted_words.txt occurs, at the places of rule vocabulary, at most as
+               many times in all the files together, frozen files included, as the file says: as
+               often as in record 8.  These are the words that record 8 uses only as names,
+               never in their role, among the keywords of tactic mode, conv mode, grind mode,
+               attributes and commands (hint, bound, trace, init, ...); make_restricted.py takes
+               them from Lean's own reading of record 8.  The violation names the file and line
+               of the first occurrence beyond the limit, in the order of the paths.
 The following four rules make sure that Lean and this lexer agree on what is a comment, a
 string and code, whatever notation is in scope; they do not apply inside a frozen file.
   layout       a comment, and a string literal, begins at the start of the file or directly
@@ -103,16 +110,20 @@ string and code, whatever notation is in scope; they do not apply inside a froze
   notation     a notation command (notation, infix, infixl, infixr, prefix, postfix) has only
                names, numerals, string literals and the symbols : ( ) := + - , before its "=>",
                and each string literal is a plain atom of allowed_atoms.txt, the atoms that the
-               notation commands of record 8 declare
+               notation commands of record 8 declare.  From its keyword up to the next word that
+               can only begin a command (theorem, lemma, def, example, abbrev, namespace, section,
+               end, variable, universe, structure, inductive, mutual, attribute or a notation
+               command, written without guillemets) or the end of the file, neither "by" nor the
+               assumption brackets occur: a notation abbreviates a term and is never a tactic
   reading      with any of the atoms of the base (base_tokens.txt, every scoped notation) and of
                allowed_atoms.txt in Lean's token table, Lean never begins a token that a rule
-               looks at (a banned or restricted word, a banned name, set_option, a notation
-               command, a banned symbol) where the lexer does not begin the same token (for
-               instance after an atom that ends with a letter, as in the base's "->r" followed
-               directly by a word); the check follows every way in which Lean's tokenizer can
-               split the text
+               looks at (a word of the vocabulary that is not allowed, a restricted word, a
+               banned name, set_option, a notation command, by) where the lexer does not begin
+               the same token (for instance after an atom that ends with a letter, as in the
+               base's "->r" followed directly by a word); the check follows every way in which
+               Lean's tokenizer can split the text, after every dot too
 """
-import argparse, hashlib, json, os, re, stat, subprocess, sys
+import argparse, bisect, hashlib, json, os, re, stat, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "tokens")
@@ -148,22 +159,30 @@ DIGITS = "0123456789"
 OPEN_Q = "\u00ab"                # guillemets around a quoted name component
 CLOSE_Q = "\u00bb"
 BACKQUOTE = "\u0060"
+RE_CLOSE_Q = re.compile(CLOSE_Q)
+RE_QUOTE_GUIL = re.compile("[%s%s']" % (OPEN_Q, CLOSE_Q))
 INTERPOLATING_WORDS = frozenset(["throwError", "throwErrorAt", "dbg_trace"])
 SPACE = " \t\r\n"
 # The commands that declare notation atoms (all of them are among the 40 permitted commands).
 NOTATION_WORDS = frozenset(["notation", "infix", "infixl", "infixr", "prefix", "postfix"])
+# The openers of a tactic block that the vocabulary permits: "by", and the assumption brackets
+# (U+2039 ... U+203A, short for "by assumption").  None may occur in a notation command (rule
+# notation), so that a notation is an abbreviation of a term and never a tactic.
+TACTIC_OPENERS = frozenset(["by", chr(0x2039)])
+# Keywords that can only begin a command: none of them can stand inside a term (in particular not
+# inside the attributes of a let rec, which is why instance and class are not among them).  The
+# body of a notation command, after its "=>", ends at the latest at the next of these words, read
+# as a word token without guillemets, or at the end of the file.
+NOTATION_END_WORDS = NOTATION_WORDS | frozenset(
+    "theorem lemma def example abbrev namespace section end variable universe structure inductive "
+    "mutual attribute".split())
 # Words that no rule bans but that the rules read, so that Lean must never read one of them
 # where the lexer reads none (rule reading).
-SPECIAL_WORDS = NOTATION_WORDS | frozenset(["set_option", "import"])
+SPECIAL_WORDS = NOTATION_WORDS | frozenset(["set_option", "import"]) | TACTIC_OPENERS
 # What may stand between a notation command and its "=>", besides string literals (the atoms)
 # and names (variables, precedences, priorities): ":42", ":max", "(name := x)", "(priority := high)".
 NOTATION_SYMBOLS = frozenset([":", "(", ")", ":=", "+", "-", ","])
 MAX_NOTATION_TOKENS = 100
-# A dot directly after one of these characters (or a name character) is a projection, as in
-# (f x).le or h.1.mono: Lean reads the name after it as a field, never as a keyword.  After any
-# other character, or after white space, a dot followed by a name can be Lean's focusing dot
-# followed by a tactic (".simp" is "· simp").
-CLOSERS = ")]}" + chr(0x27e9) + chr(0xbb)
 # Marks of the positions of a text, for rule reading: where the lexer begins a name, a symbol or
 # another token of code, and the positions inside such a token.
 NAME_START, SYM_START, OTHER_START, INSIDE = 1, 2, 3, 4
@@ -196,9 +215,11 @@ def read_list(name, columns=1):
 
 
 class Rules:
-    def __init__(self, allowed_atoms=None):
+    def __init__(self, allowed_atoms=None, allowed_words=None):
         """allowed_atoms: the atoms that notation commands may declare, instead of those of
-        allowed_atoms.txt (make_atoms.py, which writes that file, passes an empty set)."""
+        allowed_atoms.txt (make_atoms.py, which writes that file, passes an empty set);
+        allowed_words: the words of the vocabulary that may be used, instead of those of
+        allowed_words.txt (make_vocabulary.py, which writes that file, passes an empty set)."""
         tokens = read_list("base_tokens.txt")
         self.symbols = set(t for t in tokens if len(t) >= 2 and not is_id_first(t[0])
                            and t[0] not in DIGITS + '"' + OPEN_Q)
@@ -206,10 +227,16 @@ class Rules:
         for t in self.symbols:
             lengths.setdefault(t[0], set()).add(len(t))
         self.sym_lengths = {c: sorted(ls, reverse=True) for c, ls in lengths.items()}
-        self.base_tactics = frozenset(read_list("base_tactics.txt"))
-        self.keywords = frozenset(t for t in tokens if is_word(t)) | self.base_tactics
-        self.allowed_tactics = frozenset(read_list("allowed_tactics.txt"))
-        self.banned_tactics = self.base_tactics - self.allowed_tactics
+        # The vocabulary (rule vocabulary): every word-like atom of the base, of every syntax category
+        # (base_words.txt), and the ones that record 8 uses outside the frozen files
+        # (allowed_words.txt); the others are banned outside the frozen files.
+        self.base_words = {w: where.split(",") for w, where in read_list("base_words.txt", 2)}
+        self.allowed_words = frozenset(read_list("allowed_words.txt") if allowed_words is None else allowed_words)
+        self.banned_vocabulary = frozenset(self.base_words) - self.allowed_words
+        # words that the score counts as keywords (statistics only): the words of the token table
+        # and the leading and trailing keywords of tactic mode and conv mode
+        self.keywords = frozenset(t for t in tokens if is_word(t)) | frozenset(
+            w for w, where in self.base_words.items() if is_word(w) and ("tactic" in where or "conv" in where))
         self.banned_words = frozenset(read_list("banned_words.txt"))
         self.banned_names = [tuple(p.split(".")) for p in read_list("banned_names.txt")]
         self.frozen = dict(read_list("frozen_files.txt", 2))
@@ -237,9 +264,10 @@ class Rules:
         self.type2_atoms = frozenset(a for a in self.atoms if is_id_first(a[0]) and not is_word(a))
         self.atom_lengths = {c: sorted(ls, reverse=True) for c, ls in by_first.items()}
         self.type2_lengths = {c: sorted(ls, reverse=True) for c, ls in type2.items()}
-        self.interesting_words = (self.banned_tactics | self.banned_words | frozenset(self.restricted)
+        self.interesting_words = (self.banned_vocabulary | self.banned_words | frozenset(self.restricted)
                                   | SPECIAL_WORDS)
         self.interesting_atoms = frozenset(a for a in self.atoms if a in self.interesting_words)
+        self.banned_name_depth = max((len(p) for p in self.banned_names), default=1)
 
 
 _RULES = []
@@ -487,9 +515,11 @@ def count_text(text, R=None):
 
 # ----------------------------------------------------------------------------- the rules
 def strip_root(comps):
-    while len(comps) > 1 and comps[0] == "_root_":
-        comps = comps[1:]
-    return comps
+    """The components without the leading _root_ components (at least the last one is kept)."""
+    k = 0
+    while k < len(comps) - 1 and comps[k] == "_root_":
+        k += 1
+    return comps[k:] if k else comps
 
 
 def banned_name(comps, R):
@@ -500,33 +530,65 @@ def banned_name(comps, R):
     return None
 
 
-def is_projection(text, dot):
-    """Is the dot at offset dot directly after a name character or a closing bracket?"""
-    if dot == 0:
-        return False
-    c = text[dot - 1]
-    return c in CLOSERS or RE_ID_REST.match(c).end() == 1
-
-
 def lean_single(comps):
     """Does Lean read a name of the lexer with these components as one identifier of a single
     component (h of h.1.2, where .1 and .2 are field indices for Lean)?"""
     return len(comps) == 1 or comps[1].isdigit()
 
 
-def interesting(comps, R):
-    """Does some rule look at a name with these components, as Lean would read it?"""
-    comps = strip_root(list(comps))
-    return (len(comps) == 1 and comps[0] in R.interesting_words) or banned_name(comps, R) is not None
+def name_parts(text, s, e):
+    """The components of the name text[s:e] (a word token, or a dot word token after its dot):
+    [(start, end, component, numeric)], the guillemets of a quoted component removed."""
+    out = []; j = s
+    while j < e:
+        c = text[j]
+        if c == OPEN_Q:
+            k = text.find(CLOSE_Q, j + 1, e)
+            out.append((j, k + 1, text[j + 1:k], False)); j = k + 1
+        elif c in DIGITS:
+            k = RE_DIGITS.match(text, j).end()
+            out.append((j, k, text[j:k], True)); j = k
+        else:
+            k = RE_ID_REST.match(text, j + 1).end()
+            out.append((j, k, text[j:k], False)); j = k
+        j += 1                  # the dot between two components
+    return out
 
 
-RE_LEAN_COMPONENT = re.compile("[A-Za-z_%s][A-Za-z0-9_'!?%s%s]*|%s[^%s]*%s" % (
-    LETTER_LIKE, LETTER_LIKE, SUBSCRIPTS, OPEN_Q, CLOSE_Q, CLOSE_Q))
-RE_LEAN_NAME = re.compile("(?:%s)(?:\\.(?:%s))*" % (RE_LEAN_COMPONENT.pattern, RE_LEAN_COMPONENT.pattern))
+def lean_places(parts):
+    """Where Lean begins an identifier inside a name of the lexer: [(i, j)], the identifier that
+    consists of parts[i:j].  Lean's identifier goes on over every dot that is followed by a name
+    start or a guillemet, and ends before a dot that is followed by a digit; after the field index
+    (fieldIdx) the next component begins a token of its own.  So h.1.mono is the identifier h, the
+    field index 1 and the identifier mono, and the dot word .mono is the dot and the identifier
+    mono."""
+    out = []; i = 0; n = len(parts)
+    while i < n:
+        if parts[i][3]:
+            i += 1
+            continue
+        j = i + 1
+        while j < n and not parts[j][3]:
+            j += 1
+        out.append((i, j)); i = j
+    return out
 
 
-def lean_components(s):
-    return [c[1:-1] if c.startswith(OPEN_Q) else c for c in RE_LEAN_COMPONENT.findall(s)]
+def word_places(text, R):
+    """({offset: end}, {offset: symbol}): where the word rules look at an identifier (the start of
+    a name or dot word of the lexer, and each place inside one after a field index), with the
+    end of the identifier that Lean reads there, and the symbols of the lexer.  For
+    compare_reading.py, which checks them against Lean's own reading."""
+    places, symbols = {}, {}
+    for t in Lexer(text, R).tokens():
+        kind, s, e = t[0], t[1], t[2]
+        if kind in ("word", "dotword"):
+            parts = name_parts(text, s + 1 if kind == "dotword" else s, e)
+            for i, j in lean_places(parts):
+                places[parts[i][0]] = parts[j - 1][1]
+        elif kind == "symbol":
+            symbols[s] = text[s:e]
+    return places, symbols
 
 
 def lexer_symbol(text, q, R):
@@ -540,30 +602,67 @@ def lexer_symbol(text, q, R):
 
 def reading_problems(text, starts, marks, R):
     """[(offset, word)]: the places where Lean, with some of the atoms of R.atoms in its token
-    table, can begin a token that a rule looks at (a banned or restricted word, a banned name,
-    set_option, a notation command, a banned symbol) where the lexer begins no such token.
+    table, can begin a token that a rule looks at (a banned, restricted or special word, a banned
+    name, a banned atom, a tactic block opener) where the lexer begins no such token.
 
-    starts: the offsets where the lexer begins a token of code; marks: per offset NAME_START,
-    SYM_START, OTHER_START, INSIDE (strictly inside a token of code) or 0.  Lean is assumed to
-    be able to begin a token wherever the lexer does; from there every way in which Lean's
-    tokenizer can continue is followed (an identifier as long as possible, or any atom of
-    R.atoms that matches, if it is at least as long; a numeral, or only its digits as a field
-    index), and every position strictly inside a token of the lexer that is reached is explored
-    in the same way.  The work is linear in the length of the text."""
+    starts: the offsets where the lexer begins a token of code, and the places inside a name where
+    Lean begins an identifier (lean_places); marks: per offset NAME_START (where the word rules
+    look at the identifier and the atoms that begin like a name), SYM_START, OTHER_START, INSIDE
+    (strictly inside a token of code) or 0.  Lean is assumed to be able to begin a token wherever
+    the lexer does; from there every way in which Lean's tokenizer can continue is followed (an
+    identifier as long as possible, or any atom of R.atoms that matches, if it is at least as long;
+    a numeral, or only its digits as a field index), and every position strictly inside a token of
+    the lexer that is reached is explored in the same way.  An identifier is looked at wherever it
+    begins, after a dot too: the field after a closing bracket is a token of its own for Lean.
+    Each position is explored once, and each exploration costs time bounded by the length of the
+    identifier or numeral that begins there (a quoted component is skipped with a search in the
+    sorted positions of the closing guillemets), so the work is linear in the length of the text."""
     n = len(text); out = []; todo = []; seen = set()
     atoms, type2_atoms, interesting_atoms = R.atoms, R.type2_atoms, R.interesting_atoms
+    closes = [m.start() for m in RE_CLOSE_Q.finditer(text)]
+
+    def ident_end(q):
+        """The end of the identifier that Lean reads from q (a name start or a guillemet), or
+        None if Lean reads none there (an unterminated quoted component)."""
+        j = q
+        while True:
+            if text[j] == OPEN_Q:
+                k = bisect.bisect_right(closes, j)
+                if k == len(closes):
+                    return None if j == q else j - 1
+                j = closes[k] + 1
+            else:
+                j = RE_ID_REST.match(text, j + 1).end()
+            if j + 1 < n and text[j] == "." and (text[j + 1] == OPEN_Q or is_id_first(text[j + 1])):
+                j += 1
+                continue
+            return j
+
+    def components(q, end, limit):
+        """The first components (at most limit) of the identifier text[q:end], without guillemets."""
+        comps = []; j = q
+        while j < end and len(comps) < limit:
+            if text[j] == OPEN_Q:
+                k = text.find(CLOSE_Q, j + 1, end)
+                k = end if k < 0 else k
+                c = text[j + 1:k]; j = k + 1
+            else:
+                k = RE_ID_REST.match(text, j + 1, end).end()
+                c = text[j:k]; j = k
+            comps.append(c)
+            j += 1
+        return comps
 
     def explore(q):
         c = text[q]
         nexts = []
         if c == OPEN_Q or is_id_first(c):
-            m = RE_LEAN_NAME.match(text, q)
-            if m is None:
+            ident = ident_end(q)
+            if ident is None:
                 return
-            ident = m.end()
             nexts.append(ident)
-            if marks[q] != NAME_START and not (q > 0 and text[q - 1] == "." and is_projection(text, q - 1)):
-                comps = lean_components(m.group())
+            if marks[q] != NAME_START:
+                comps = components(q, ident, R.banned_name_depth + 1)
                 if interesting(comps, R):
                     out.append((q, ".".join(comps)))
             for L in R.type2_lengths.get(c, ()):
@@ -572,7 +671,7 @@ def reading_problems(text, starts, marks, R):
                 x = text[q:q + L]
                 if len(x) == L and x in type2_atoms:
                     nexts.append(q + L)
-                    if x in interesting_atoms:
+                    if x in interesting_atoms and marks[q] != NAME_START:
                         out.append((q, x))
         elif c in DIGITS:
             nexts.append(number_end(text, q))
@@ -597,22 +696,28 @@ def reading_problems(text, starts, marks, R):
     return out
 
 
+def interesting(comps, R):
+    """Does some rule look at a name with these components, as Lean would read it?"""
+    comps = strip_root(list(comps))
+    return (len(comps) == 1 and comps[0] in R.interesting_words) or banned_name(comps, R) is not None
+
+
 def _quote_hazard(text, s, e):
     """Is there, in text[s:e] outside guillemets, a single quote that Lean could take for the
     start of a character literal: followed by a backslash, or by one character other than a
-    single quote and then a single quote?"""
-    i = text.find("'", s, e)
-    while i >= 0:
-        q = text.rfind(OPEN_Q, s, i)
-        if q >= 0 and text.find(CLOSE_Q, q, i) < 0:          # inside guillemets
-            i = text.find(CLOSE_Q, i, e)
-            if i < 0:
-                return False
-        else:
+    single quote and then a single quote?  (One pass over the quotes and guillemets.)"""
+    inside = False
+    for m in RE_QUOTE_GUIL.finditer(text, s, e):
+        c = m.group()
+        if c == OPEN_Q:
+            inside = True
+        elif c == CLOSE_Q:
+            inside = False
+        elif not inside:
+            i = m.start()
             a, b = text[i + 1:i + 2], text[i + 2:i + 3]
             if a == "\\" or (a not in ("", "'") and b == "'"):
                 return True
-        i = text.find("'", i + 1, e)
     return False
 
 
@@ -622,12 +727,14 @@ class _Notation:
         self.line, self.word, self.count = line, word, 0
 
 
-def check_text(path, text, R=None, blob=None, hits=None, sink=None):
+def check_text(path, text, R=None, blob=None, hits=None, sink=None, seen=None):
     """Violations (rule, line, word, message) of one file; blob is its git blob id.  If hits is
     given (anything with append), the occurrences of restricted words are appended to it as
     (word, line): the limits of that rule hold for all files together, so cmd_check applies
     them.  If sink is given, each violation is passed to sink(rule, line, word, message) as it
-    is found and nothing is returned, so that the memory needed does not grow with their number."""
+    is found and nothing is returned, so that the memory needed does not grow with their number.
+    If seen is given (a dict), it counts the occurrences of the words of R.base_words, as the rule
+    vocabulary finds them (make_vocabulary.py)."""
     R = R or rules()
     found = []
     add = sink if sink is not None else (lambda *v: found.append(v))
@@ -666,6 +773,21 @@ def check_text(path, text, R=None, blob=None, hits=None, sink=None):
     p1 = p2 = None              # the two tokens before this one
     option = None               # (line, state, name) while reading "set_option NAME VALUE"
     notation = None             # a notation command up to its "=>"
+    body = None                 # a notation command after its "=>", up to a word that begins a command
+    vocabulary = not frozen
+
+    def atom_rules(x, line):
+        """The rules on an atom of the base that Lean reads here: x is a word of the vocabulary,
+        a word-like symbol or an atom that begins like a name."""
+        if seen is not None and x in R.base_words:
+            seen[x] = seen.get(x, 0) + 1
+        if vocabulary and x in R.banned_vocabulary:
+            add("vocabulary", line, x, "a word of the base that record 8 does not use (judge/tokens/allowed_words.txt)")
+        if vocabulary and x in R.banned_words:
+            add("metaprogram", line, x, "keyword that defines syntax or runs code")
+        if (notation is not None or body is not None) and x in TACTIC_OPENERS:
+            add("notation", line, x, "a notation may not contain a tactic block")
+
     for t in lx.tokens():
         kind, s, e = t[0], t[1], t[2]
         line = state["line"] + text.count("\n", state["pos"], s)
@@ -704,35 +826,57 @@ def check_text(path, text, R=None, blob=None, hits=None, sink=None):
                 if "'" in text[s:e] and _quote_hazard(text, s, e):
                     add("literal", line, text[s:e][:40], "Lean may read a character literal here (a single quote "
                         "followed by one character and a single quote, or by a backslash)")
+            if body is not None and kind == "word" and text[s:e] in NOTATION_END_WORDS:
+                body = None                 # a word that can only begin a command ends the notation
             if notation is not None:
+                command = notation
                 notation = _notation_step(notation, t, text, R, add, line)
-        if kind in ("word", "namelit", "dotword"):
-            comps = strip_root(t[4]) if kind != "dotword" else list(t[4])
-            field = kind == "dotword" and is_projection(text, s)     # (f x).le: a field, not a keyword
-            if kind != "namelit" and lean_single(comps):
-                w = comps[0]
-                if hits is not None and w in R.restricted and not field:
-                    hits.append((w, line))
-                if w in R.banned_tactics:
-                    add("tactic", line, w, "tactic not on the allowed list")
-                if w in R.banned_words and not frozen:
-                    add("metaprogram", line, w, "keyword that defines syntax or runs code")
-                if kind == "word" and w == "set_option":
-                    option = (line, 0, None)
-                if kind == "word" and strict and w in NOTATION_WORDS and notation is None:
-                    notation = _Notation(line, w)
-            if kind == "namelit" and BACKQUOTE in R.banned_words and not frozen:
+                if notation is None and kind == "symbol" and text[s:e] == "=>":
+                    body = command
+        if kind in ("word", "dotword"):
+            parts = name_parts(text, s + 1 if kind == "dotword" else s, e)
+            places = lean_places(parts)
+            for i, j in places:
+                p = parts[i][0]
+                if strict and p > s + 1:
+                    marks[p] = NAME_START
+                    starts.append(p)
+                comps = strip_root([x[2] for x in parts[i:j]])
+                ident = parts[j - 1][1]
+                if len(comps) == 1:
+                    w = comps[0]
+                    if hits is not None and w in R.restricted:
+                        hits.append((w, line))
+                    atom_rules(w, line)
+                    if w == "set_option":
+                        if j == len(parts):
+                            option = (line, 0, None)
+                        else:
+                            add("option", line, "set_option", "set_option must be followed by an option name")
+                    if strict and w in NOTATION_WORDS and notation is None:
+                        notation = _Notation(line, w)
+                        body = None
+                for L in R.type2_lengths.get(text[p], ()):
+                    if L < ident - p:
+                        break
+                    x = text[p:p + L]
+                    if len(x) == L and x in R.type2_atoms:
+                        atom_rules(x, line)
+                if not frozen and not (i == 0 and kind == "word" and _module_name(p1, p2)):
+                    # the components from here on, without leading _root_, as far as a banned name
+                    # can reach (so that a long name costs time linear in its length)
+                    k = i
+                    while k < len(parts) - 1 and parts[k][2] == "_root_" and not parts[k][3]:
+                        k += 1
+                    b = banned_name([x[2] for x in parts[k:k + R.banned_name_depth]], R)
+                    if b:
+                        add("metaprogram", line, ".".join(strip_root([x[2] for x in parts[i:j]]))[:200],
+                            "name of the metaprogramming API (%s)" % b)
+        elif kind == "namelit":
+            if BACKQUOTE in R.banned_words and not frozen:
                 add("metaprogram", line, text[s:e], "quoted name (metaprogramming)")
-            if not frozen and not _module_name(p1, p2):
-                p = banned_name(comps, R)
-                if p:
-                    add("metaprogram", line, ".".join(comps), "name of the metaprogramming API (%s)" % p)
         elif kind == "symbol":
-            sym = text[s:e]
-            if sym in R.banned_tactics:
-                add("tactic", line, sym, "tactic not on the allowed list")
-            if sym in R.banned_words and not frozen:
-                add("metaprogram", line, sym, "keyword that defines syntax or runs code")
+            atom_rules(text[s:e], line)
         p2, p1 = p1, t
     if option is not None:
         for v in _option_step(option, None, text, R):
@@ -740,8 +884,11 @@ def check_text(path, text, R=None, blob=None, hits=None, sink=None):
     if notation is not None:
         add("notation", notation.line, notation.word, "a notation command must reach \"=>\"")
     if strict:
-        for off, word in reading_problems(text, starts, marks, R):
-            add("reading", line_at(off), word, "Lean can read this as a token of its own here, while the lexer "
+        probs = sorted(reading_problems(text, starts, marks, R))
+        ln, at = 1, 0
+        for off, word in probs:
+            ln += text.count("\n", at, off); at = off
+            add("reading", ln, word, "Lean can read this as a token of its own here, while the lexer "
                 "reads it as part of a longer token (it depends on the notation in scope); separate it with a space")
     errs = [("lexical", text.count("\n", 0, off) + 1, "", msg) for off, msg in lx.errors]
     if lx.error_count > len(lx.errors):
@@ -790,7 +937,8 @@ def _module_name(p1, p2):
 
 
 def _option_step(option, t, text, R):
-    """One step of reading set_option NAME VALUE: state 0 expects the name, state 1 the value."""
+    """One step of reading set_option NAME VALUE: state 0 expects the name, state 1 the value.
+    The name must be one of options.txt (an allow-list), written as one name token."""
     where, state, name = option
     if state == 0:
         if t is None or t[0] != "word":

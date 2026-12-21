@@ -14,6 +14,15 @@ comments are read off.  Positions that Lean did not reach (after a parse error) 
 compared; files with errors are listed.  The lexer's reading: its tokens and comments.
 Disagreements inside a frozen file (byte for byte as in record 8) are listed apart: such a file
 cannot change, and the rules that keep the two readings together do not apply inside it.
+
+It also compares where words begin: every identifier that Lean reads where the lexer begins a
+token must begin where the word rules look at one (flttokens.word_places: the start of a name or
+dot word of the lexer, or the place after a field index inside one) and end where they say, and
+every atom of the base that Lean reads there and that contains a letter or begins with a number
+sign must begin at such a place (an atom such as eval% or Type*) or be the symbol of the lexer
+(the atoms that a notation command declares, such as capital sigma K, are rule notation's).  Words
+that Lean reads strictly inside a token of the lexer (after an atom of the lexer's table that is
+not in scope, such as R[X] read as [, X, ]) are reported apart: rule reading looks at them.
 """
 import argparse, json, os, sys
 
@@ -63,6 +72,38 @@ def mark_gap(text, cls, a, b, problems):
         else:
             problems.append("Lean skipped %r at offset %d, which is neither white space nor a comment" % (c, i))
             i += 1
+
+
+def word_like(a):
+    return a.startswith("#") or any(c.isalpha() for c in a)
+
+
+def compare_words(text, ljson, R):
+    """[(offset, what, word)]: where Lean begins a word that the word rules do not see as one,
+    and [(offset, word)]: word-like atoms that Lean reads inside a token of the lexer."""
+    off = char_offsets(text)
+    places, symbols = ft.word_places(text, R)
+    starts = set(t[1] for t in ft.Lexer(text, R).tokens())
+    bad, inside = [], []
+    for line in open(ljson, encoding="utf-8"):
+        x = json.loads(line)
+        if x[0] not in ("A", "I"):
+            continue
+        a, b = off[x[1]], off[x[2]]
+        s = text[a:b]
+        if a >= b:              # syntax that a macro made, with the position of the text it replaces
+            continue
+        if a not in places and a not in starts:
+            if x[0] == "I" or word_like(s):
+                inside.append((a, s))           # strictly inside a token of the lexer: rule reading
+        elif x[0] == "I":
+            if a not in places:
+                bad.append((a, "an identifier where the word rules see none", s))
+            elif places[a] != b:
+                bad.append((a, "an identifier that ends elsewhere than the word rules say", s))
+        elif word_like(s) and a not in places and symbols.get(a) != s and s in R.base_words:
+            bad.append((a, "a word-like atom where the lexer has another token", s))
+    return bad, inside
 
 
 def lean_classes(text, ljson, problems):
@@ -135,7 +176,7 @@ def main():
     R = ft.rules()
     files = [l.strip() for l in open(os.path.join(a.out, "files.txt")) if l.strip()]
     report = {"files": len(files), "compared_chars": 0, "disagreements": [], "frozen_disagreements": [],
-              "lean_errors": {}, "problems": []}
+              "lean_errors": {}, "problems": [], "word_disagreements": [], "words_inside": {}, "lean_words": 0}
     for rel in files:
         mod = rel[:-5].replace("/", ".")
         text = open(os.path.join(a.src, rel), encoding="utf-8").read()
@@ -150,6 +191,13 @@ def main():
         lexer = lexer_classes(text, R)
         report["compared_chars"] += sum(1 for c in lean if c != UNKNOWN)
         frozen = R.frozen.get(rel) == ft.git_blob_id(text.encode("utf-8"))
+        if not frozen:
+            bad, inside = compare_words(text, ljson, R)
+            for at, what, word in bad:
+                report["word_disagreements"].append({"file": rel, "line": text.count("\n", 0, at) + 1, "what": what,
+                                                     "text": word[:80]})
+            for _, word in inside:
+                report["words_inside"][word] = report["words_inside"].get(word, 0) + 1
         for s, e, lc, xc in compare(text, lean, lexer):
             line = text.count("\n", 0, s) + 1
             report["frozen_disagreements" if frozen else "disagreements"].append(
@@ -166,12 +214,18 @@ def main():
               % len(report["frozen_disagreements"]))
         for d in report["frozen_disagreements"][:5]:
             print("  %s:%d: Lean reads %s, the lexer %s: %s" % (d["file"], d["line"], d["lean"], d["lexer"], ascii(d["text"])))
-    print("compare_reading: %d files, %d characters compared, %d disagreement(s) outside the frozen files"
-          % (report["files"], report["compared_chars"], len(report["disagreements"])))
+    for d in report["word_disagreements"][:100]:
+        print("%s:%d: Lean reads %s: %s" % (d["file"], d["line"], d["what"], ascii(d["text"])))
+    if report["words_inside"]:
+        print("identifiers and word-like atoms that Lean reads inside a token of the lexer (rule reading looks at "
+              "them): %s" % ", ".join("%s %d" % (ascii(w), n) for w, n in sorted(report["words_inside"].items())))
+    print("compare_reading: %d files, %d characters compared, %d disagreement(s) outside the frozen files, "
+          "%d word(s) that the word rules do not see where Lean reads them"
+          % (report["files"], report["compared_chars"], len(report["disagreements"]), len(report["word_disagreements"])))
     if a.json:
         with open(a.json, "w", encoding="utf-8") as f:
             json.dump(report, f, indent=1, ensure_ascii=True)
-    return 1 if report["disagreements"] or report["problems"] else 0
+    return 1 if report["disagreements"] or report["problems"] or report["word_disagreements"] else 0
 
 
 if __name__ == "__main__":

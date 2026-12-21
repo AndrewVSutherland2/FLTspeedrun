@@ -166,23 +166,49 @@ def hostile_tests():
             break
     check("random text: no crash, tokens in order and inside the text, deterministic", ok, detail)
 
-    def timed(name, text, limit=20.0):
-        t0 = time.time()
-        try:
+    def seconds(text):
+        """The processor time of count and check on text, the best of three runs."""
+        best = None
+        for _ in range(3):
+            t0 = time.process_time()
             ft.count_text(text); ft.check_text("A.lean", text)
-            dt = time.time() - t0
-            check("%s (%.1f s)" % (name, dt), dt < limit, dt)
+            dt = time.process_time() - t0
+            best = dt if best is None else min(best, dt)
+        return best
+
+    def linear(name, make, n=20000, factor=8):
+        """The time for an input made of factor * n units is less than 2.5 * factor times that for
+        n units (plus 0.05 s for the noise of tiny times): linear work, not quadratic (a quadratic
+        rule takes factor ** 2 times as long).  It measures processor time, the best of three runs,
+        so a loaded machine does not make it fail."""
+        try:
+            small, large = seconds(make(n)), seconds(make(factor * n))
+            check("%s: linear time (%.2f s for %d, %.2f s for %d)" % (name, small, n, large, factor * n),
+                  large < 2.5 * factor * small + 0.05, (small, large))
         except Exception as e:
             check(name, False, repr(e))
-    n = 300000
-    timed("many unterminated guillemets in linear time", "\u00ab" * n)
-    timed("many comment openers in linear time", "/-" * n)
-    timed("many quotes in linear time", '"' * n + "'" * n)
-    timed("many raw string openers in linear time", 'r#"' * n)
-    timed("a very long line", "a" * (2 * n) + " " + "+" * n)
-    timed("many interpolation openers", 's!"{' * n)
-    timed("NUL bytes and control characters", "\x00\x01\x02\x7f" * n)
-    timed("many lines of set_option without values", "set_option\n" * n)
+    G = chr(0xab)
+    # the input of the second review (S2): rule reading scanned to the end of the text from each
+    # unterminated guillemet (16 files of 1 MiB took more than the 600 s of the judge job)
+    linear("many unterminated guillemets", lambda n: G * n)
+    linear("lines of names with unterminated guillemets", lambda n: ("x " + G) * n)
+    linear("many guillemets and one closing guillemet at the end", lambda n: G * n + chr(0xbb))
+    linear("a name with many primes (a quote hazard scan per prime)", lambda n: "a" + "'" * n)
+    linear("quoted components full of quotes", lambda n: (G + "'" * 10 + chr(0xbb) + " ") * (n // 10))
+    linear("many places where Lean reads a word that the lexer does not (rule reading)",
+           lambda n: ("a " + chr(0x2192) + "+order\n") * (n // 10))
+    linear("field indices and names after them", lambda n: "h" + ".1.mono" * (n // 6))
+    linear("a long dotted name", lambda n: "a" + ".b" * (n // 2))
+    linear("a long name of _root_ components", lambda n: "_root_." * (n // 7) + "x")
+    linear("banned names after field indices", lambda n: "h" + ".1.Lean" * (n // 7))
+    linear("many comment openers", lambda n: "/-" * n)
+    linear("many quotes", lambda n: '"' * n + "'" * n)
+    linear("many raw string openers", lambda n: 'r#"' * n)
+    linear("a very long line", lambda n: "a" * (2 * n) + " " + "+" * n)
+    linear("many interpolation openers", lambda n: 's!"{' * n)
+    linear("NUL bytes and control characters", lambda n: "\x00\x01\x02\x7f" * n)
+    linear("many lines of set_option without values", lambda n: "set_option\n" * n)
+    linear("many notation commands", lambda n: 'local notation "p" => 1\n' * (n // 10))
     data = b"theorem \xff\xfe x : True := trivial\n"
     text, valid = ft.decode(data)
     check("invalid UTF-8 is decoded with replacement and reported", not valid and total(text) == 8, (valid, total(text)))
@@ -194,33 +220,45 @@ def hostile_tests():
 
 
 def rule_tests():
-    same("allowed tactics pass", violations("example : 1 = 1 := by\n  norm_num\n  ring_nf\n"), [])
-    check("allowed tactics are tactic keywords of the base", R.allowed_tactics <= R.base_tactics, sorted(R.allowed_tactics - R.base_tactics))
-    check("the three variants are allowed", {"case'", "rfl'", "exacts"} <= R.allowed_tactics)
-    same("aesop, polyrith, lia, simp_all? and exact? are banned tactics; grind, simp_all and nlinarith are not (record 0 uses them)",
-         ([w for w in ("aesop", "polyrith", "lia", "simp_all?", "exact?") if w in R.banned_tactics],
-          [w for w in ("grind", "simp_all", "nlinarith") if w in R.allowed_tactics]),
-         (["aesop", "polyrith", "lia", "simp_all?", "exact?"], ["grind", "simp_all", "nlinarith"]))
-    same("a banned tactic is refused wherever it occurs as a word", violations("theorem a (aesop : Nat) : True := by\n  aesop\n"),
-         [("tactic", "aesop"), ("tactic", "aesop")])
+    same("allowed tactics pass", violations("theorem e : 1 = 1 := by\n  norm_num\n  ring_nf\n"), [])
+    check("the allowed words are words of the vocabulary of the base", R.allowed_words <= set(R.base_words),
+          sorted(R.allowed_words - set(R.base_words)))
+    check("the vocabulary has the words of every kind of syntax: tactics, terms, commands, attributes, conv",
+          all(any(c in where for where in R.base_words.values()) for c in ("tactic", "term", "command", "attr",
+                                                                              "attribute", "conv", "token")))
+    same("2151 words of the base, 320 that record 8 uses, 1831 banned",
+         (len(R.base_words), len(R.allowed_words), len(R.banned_vocabulary)), (2151, 320, 1831))
+    banned = ("aesop", "polyrith", "lia", "simp_all?", "exact?", "native_decide", "by?", "simp?", "eval%", "type_of%",
+              "#eval", "#print", "run_tac", "by_elab", "infix", "postfix", "case", "apply_fun")
+    same("banned: tactics, terms that run code, commands and notation commands that record 8 does not use",
+         [w for w in banned if w not in R.banned_vocabulary], [])
+    same("allowed: what record 8 uses, grind, simp_all and nlinarith among them",
+         [w for w in ("grind", "simp_all", "nlinarith", "omega", "decide", "by", "fun", "notation", "case'", "exacts",
+                      "Type*", "set_option") if w not in R.allowed_words], [])
+    same("a banned word is refused wherever it occurs as a word", violations("theorem a (aesop : Nat) : True := by\n  aesop\n"),
+         [("vocabulary", "aesop"), ("vocabulary", "aesop")])
     same("but not in a comment, a string, or as part of a dotted name",
          violations('-- aesop\n/- aesop -/ theorem a : "aesop" = "aesop" := Foo.aesop\n'), [])
-    same("a quoted name counts as the word", violations("def \u00abaesop\u00bb := 1\n"), [("tactic", "aesop")])
+    same("a quoted name counts as the word", violations("def \u00abaesop\u00bb := 1\n"), [("vocabulary", "aesop")])
     v = violations('def x := s!"{aesop}"\n')
     check("an interpolated string is searched, and refused outside a frozen file (s! is banned, a string may not "
-          "contain a brace)", ("tactic", "aesop") in v and ("metaprogram", "s!") in v and ("literal", '"{') in v, v)
-    same("a banned # tactic is refused", violations("example : True := by\n  #check Nat\n  trivial\n"),
-         [("tactic", "#check"), ("metaprogram", "#check")])
+          "contain a brace)", ("vocabulary", "aesop") in v and ("vocabulary", "s!") in v and ("literal", '"{') in v, v)
+    same("a banned # command is refused, in tactic mode too", violations("theorem e : True := by\n  #check Nat\n  trivial\n"),
+         [("vocabulary", "#check")])
     for word in ("syntax", "macro", "macro_rules", "elab", "elab_rules", "declare_syntax_cat", "run_cmd", "run_elab", "run_meta",
                  "by_elab", "initialize", "builtin_initialize", "simproc", "dsimproc", "#eval", "unsafe", "implemented_by", "extern",
-                 "partial", "meta", "axiom", "binder_predicate", "notation3", "unset_option", "include_str", "run_io", "do", BQ):
-        check("banned keyword: " + word, word in R.banned_words)
-    for word in ("theorem", "lemma", "def", "notation", "infix", "infixl", "infixr", "prefix", "postfix", "local", "open",
-                 "namespace", "section", "variable", "structure", "instance", "set_option", "import", "noncomputable"):
-        check("permitted keyword: " + word, word not in R.banned_words and word not in R.banned_tactics)
+                 "partial", "meta", "axiom", "binder_predicate", "notation3", "unset_option", "include_str", "run_io", "do",
+                 "csimp", "term_elab", "command_elab", "macro_inline", "eval%", "compile_def%", BQ):
+        check("banned keyword: " + word, word in R.banned_vocabulary or word in R.banned_words)
+    for word in ("theorem", "lemma", "def", "notation", "local", "scoped", "open", "namespace", "section", "variable",
+                 "structure", "instance", "set_option", "import", "noncomputable"):
+        check("permitted keyword: " + word, word not in R.banned_words and word not in R.banned_vocabulary)
     v = violations('syntax "foo" : tactic\nmacro_rules | ' + BQ + '(tactic| foo) => ' + BQ + '(tactic| rfl)\n')
-    check("a definition of syntax is refused for each keyword", ("metaprogram", "syntax") in v and ("metaprogram", "macro_rules") in v
-          and ("metaprogram", BQ + "(tactic|") in v, v)
+    check("a definition of syntax is refused for each keyword", ("vocabulary", "syntax") in v and ("vocabulary", "macro_rules") in v
+          and ("vocabulary", BQ + "(tactic|") in v, v)
+    same("banned_words.txt holds only what the vocabulary cannot: the backquote and the syntax quotations without a "
+         "letter, and two names", sorted(R.banned_words), sorted([BQ, BQ + "(", BQ + "+", BQ + "@", BQ * 3, "aesop_trace",
+                                                                  "level_parser"]))
     same("names of the metaprogramming API",
          violations("open Lean Elab in\ndef f := Lean.Meta.whnf\ndef g := _root_.Qq.q\ndef h := \u00abLean\u00bb.Name\n"
                     "def i := Mathlib.Tactic.Ring.x\n"),
@@ -233,7 +271,7 @@ def rule_tests():
     # ---- options
     same("permitted options", violations("set_option maxHeartbeats 400000 in\nset_option maxRecDepth 5000\n"
                                          "set_option exponentiation.threshold 6000\nset_option autoImplicit false\n"
-                                         "example : True := by\n  set_option maxHeartbeats 1600000 in trivial\n"), [])
+                                         "theorem e : True := by\n  set_option maxHeartbeats 1600000 in trivial\n"), [])
     same("options outside the limits", violations("set_option maxHeartbeats 0 in\nset_option maxHeartbeats 1600001\n"
                                                   "set_option maxRecDepth 5001\nset_option exponentiation.threshold 6001\n"),
          [("option", "maxHeartbeats 0"), ("option", "maxHeartbeats 1600001"), ("option", "maxRecDepth 5001"),
@@ -251,21 +289,22 @@ def rule_tests():
     text = "open Lean in\nsyntax \"x\" : term\n"
     v = violations(text, path, ft.git_blob_id(text.encode()))
     check("a frozen path with other content: rule 4 and rule 3 both report",
-          v[:1] == [("frozen", path)] and ("metaprogram", "Lean") in v and ("metaprogram", "syntax") in v, v)
+          v[:1] == [("frozen", path)] and ("metaprogram", "Lean") in v and ("vocabulary", "syntax") in v, v)
     same("the content given by its blob id is exempt from rule 3 at the frozen path", violations(text, path, blob), [])
-    same("but not at another path", violations(text, "Other.lean", blob), [("metaprogram", "Lean"), ("metaprogram", "syntax")])
+    same("but not at another path", violations(text, "Other.lean", blob), [("metaprogram", "Lean"), ("vocabulary", "syntax")])
     # ---- restricted words: a limit for all files together, frozen files included
     def restricted(files):
         """Violations of check over several files: [(rule, file, line, word)]."""
         rep = ft.cmd_check([(p, t.encode()) for p, t in files], R)
         return [(v["rule"], v["file"], v["line"], v["word"]) for v in rep["violations"]], rep
 
-    same("hint has the limit of record 8 (4); bound 106; a word record 8 does not use has limit 0",
-         (R.restricted.get("hint"), R.restricted.get("bound"), R.restricted.get("peel"), R.restricted.get("skip")), (4, 106, 0, 0))
-    check("39 restricted words, all of them allowed tactic keywords", len(R.restricted) == 39 and set(R.restricted) <= R.allowed_tactics,
-          sorted(set(R.restricted) - R.allowed_tactics))
-    check("the keywords _, fun, if, open and set_option are allowed and not restricted",
-          {"_", "fun", "if", "open", "set_option"} <= R.allowed_tactics - set(R.restricted))
+    same("hint has the limit of record 8 (4), bound 123, trace 13, init 5; peel, which record 8 does not use, is banned",
+         (R.restricted.get("hint"), R.restricted.get("bound"), R.restricted.get("trace"), R.restricted.get("init"),
+          "peel" in R.banned_vocabulary), (4, 123, 13, 5, True))
+    check("40 restricted words, all of them allowed words", len(R.restricted) == 40 and set(R.restricted) <= R.allowed_words,
+          sorted(set(R.restricted) - R.allowed_words))
+    check("the keywords fun, if, open and set_option are allowed and not restricted (record 8 uses them in their role)",
+          {"fun", "if", "open", "set_option"} <= R.allowed_words - set(R.restricted))
     many = "".join("theorem t%d : True := (fun _ => trivial) (if 0 = 0 then 1 else 2)\n" % i for i in range(12000))
     v, _ = restricted([("A.lean", "open Nat\nset_option maxHeartbeats 400000 in\n" + many)])
     same("12,000 uses each of _, fun and if (more than record 8 has) are no violation", v, [])
@@ -274,16 +313,17 @@ def rule_tests():
     v, rep = restricted([("A.lean", four), ("B.lean", four)])
     same("as many uses as the limit, in two files: no violation", v, [])
     check("the report gives the uses and the limit", rep["restricted"]["hint"] == {"uses": 4, "limit": 4}, rep["restricted"].get("hint"))
-    v, rep = restricted([("A.lean", four), ("B.lean", four), ("C.lean", "-- hint\ndef x := \"hint\"\nexample : True := by\n  hint\n")])
+    v, rep = restricted([("A.lean", four), ("B.lean", four), ("C.lean", "-- hint\ndef x := \"hint\"\ntheorem e : True := by\n  hint\n")])
     same("one more in a third file: one violation, at the first occurrence beyond the limit", v,
          [("restricted", "C.lean", 4, "hint")])
     check("its message says how often and how often permitted", "occurs 5 times in the proof; at most 4 are permitted"
           in rep["violations"][0]["message"], rep["violations"])
     v, _ = restricted([("A.lean", "def " + chr(0xab) + "hint" + chr(0xbb) + " := 1\ndef _root_.hint := 2\ndef hint' := 3\n"
                                   "def X.hint := 4\ndef y := X.hint\ndef z := (h).hint\n" + "def w := hint\n" * 3)])
-    same("a quoted name and _root_ count; other names that contain the word do not", v, [("restricted", "A.lean", 9, "hint")])
-    v, _ = restricted([("A.lean", "theorem t : True := by\n  peel h\n")])
-    same("a word with limit 0 is banned", v, [("restricted", "A.lean", 2, "peel")])
+    same("a quoted name, _root_ and a field after a bracket count; names that contain the word do not", v,
+         [("restricted", "A.lean", 8, "hint")])
+    same("a word that record 8 does not use is banned", violations("theorem t : True := by\n  peel h\n"),
+         [("vocabulary", "peel")])
     path, blob = sorted(R.frozen.items())[0]
     text = "-- " + "x" * 10 + "\n" + "def hint := 1\n" * 5
     v, _ = restricted([(path, text)])
@@ -307,9 +347,10 @@ def fixture_tests():
     same("pinned token totals of the fixtures", rep.get("per_file"), PINNED)
     check("the total is the sum, and the kinds add up", rep.get("total") == sum(PINNED.values()) == sum(rep["kinds"].values()), rep)
     rc, rep = cli("check", "--dir", d)
-    check("the fixtures Basic and Names pass the rules; Literals breaks the rules on literals (a character literal, a "
-          "raw string, an interpolated string after s!)",
-          rc == 1 and rep["by_file"] == {"Literals.lean": {"layout": 1, "literal": 4, "metaprogram": 1}}, rep.get("by_file"))
+    check("the fixture Names passes the rules; Basic uses example, which record 8 does not use; Literals breaks the "
+          "rules on literals (a character literal, a raw string, an interpolated string after s!)",
+          rc == 1 and rep["by_file"] == {"Basic.lean": {"vocabulary": 1},
+                                         "Literals.lean": {"layout": 1, "literal": 4, "vocabulary": 1}}, rep.get("by_file"))
     repo = os.path.join(TMP, "repo")
     os.makedirs(os.path.join(repo, "proof-tokens"))
     for name in PINNED:
@@ -325,7 +366,7 @@ def fixture_tests():
     rc, rep = cli("check", "--repo", repo, "--rev", "HEAD")
     check("check from git objects: exit 1, violations with file and line",
           rc == 1 and {(v["rule"], v["file"], v["line"], v["word"]) for v in rep.get("violations", [])} >=
-          {("tactic", "Bad.lean", 2, "aesop"), ("metaprogram", "Bad.lean", 3, "macro")}, rep)
+          {("vocabulary", "Bad.lean", 2, "aesop"), ("vocabulary", "Bad.lean", 3, "macro")}, rep)
     rc, rep = cli("count", "--repo", repo, "--rev", "--upload-pack=x")
     check("an option-like revision is refused as an error of the caller (exit 3)", rc == 3, rep)
     rc, rep = cli("count", "--repo", repo, "--rev", "HEAD", "--path", "../x")
@@ -357,7 +398,7 @@ def fixture_tests():
         same("record 8 (proof-tokens/ of this checkout, tree %s): pinned score" % tree[:12], rep.get("total"), 1046985)
         rc, rep = cli("check", "--dir", proof)
         check("record 8 uses every restricted word exactly as often as its limit",
-              all(x["uses"] == x["limit"] for x in rep.get("restricted", {}).values()) and len(rep.get("restricted", {})) == 39,
+              all(x["uses"] == x["limit"] for x in rep.get("restricted", {}).values()) and len(rep.get("restricted", {})) == 40,
               rep.get("restricted"))
         same("the atoms of allowed_atoms.txt are exactly those that the notation commands of record 8 declare",
              set(found), set(R.allowed_atoms))
@@ -409,24 +450,25 @@ def reading_tests():
          rules_of("def y := f " + chr(0x2211) + "'x'\n"), ["literal"])
     same("inside guillemets quotes are part of the name", violations("def " + chr(0xab) + "a'b'c" + chr(0xbb) + " := 1\n"), [])
     for w in ("s!", "f!", "m!", "throwError", "dbg_trace", "trace[", "Macro.trace["):
-        check("an interpolating word is banned: " + w, w in R.banned_words)
+        check("an interpolating word is banned: " + w, w in R.banned_vocabulary)
     same("trace[ (an atom that begins like a name) is refused where Lean can read it",
-         ("reading", "trace[") in violations('def f := trace[x] "y"\n'), True)
+         ("vocabulary", "trace[") in violations('def f := trace[x] "y"\n'), True)
     same("the plain word trace is not", [v for v in violations("def f := trace x\n") if v[0] == "reading"], [])
     # ---- notation
     same("an allowed atom passes", violations('local notation "p" => (2 : Nat)\nscoped notation:max "eK" x => x\n'), [])
-    same("an atom with spaces around it is the atom", violations('local infixl:65 " p " => Nat.add\n'), [])
+    same("an atom with spaces around it is the atom", violations('local notation:65 a " p " b => Nat.add a b\n'), [])
     same("an atom not on the list is refused", violations('notation "' + chr(0x2298) + '" => 0\n'), [("notation", chr(0x2298))])
-    same("so is an atom with a comment marker", rules_of('infix:50 " ' + chr(0x2298) + '/- " => f\n'), ["notation"])
+    same("so is an atom with a comment marker", rules_of('notation:50 a " ' + chr(0x2298) + '/- " b => f a b\n'), ["notation"])
     same("an atom with a backslash is refused", rules_of('notation "' + BS + 'u0070" => 0\n'), ["notation"])
     same("two atoms in one literal are refused", rules_of('notation "p q" => 0\n'), ["notation"])
     same("a notation command must reach =>", rules_of('notation "p"\ndef x := 1\n'), ["notation"])
     same("only names, numerals, atoms and : ( ) := + - , before =>",
          violations('notation:50 (name := foo) (priority := high + 1) "p" x:max => x\n'), [])
     same("anything else before => is refused", rules_of('notation "p" x ' + "' '" + ' => x\n'), ["literal", "notation"])
-    same("prefix, postfix, infix, infixl and infixr are notation commands",
+    same("prefix, postfix, infix, infixl and infixr are notation commands, and banned (record 8 does not use them)",
          sorted(set(r for r, _ in violations("".join('%s "%s" => f\n' % (c, chr(0x2298))
-                                                  for c in ("prefix", "postfix", "infix", "infixl", "infixr"))))), ["notation"])
+                                                  for c in ("prefix", "postfix", "infix", "infixl", "infixr"))))),
+         ["notation", "vocabulary"])
     check("37 allowed atoms, the atoms of the notation commands of record 8", len(R.allowed_atoms) == 37, len(R.allowed_atoms))
     sys.path.insert(0, os.path.join(JUDGE, "tokens"))
     import audit_atoms
@@ -440,22 +482,23 @@ def reading_tests():
     same("an ordinary word there is harmless", violations("def x := %sfoo\n" % sigma), [])
     same("with a space it is an ordinary word", violations("def x := %s foo\n" % sigma), [])
     arrow = chr(0x2192) + "+o"                   # the base's order homomorphisms: the lexer reads this as one symbol
-    same("after an arrow atom of the base Lean may read a restricted word", violations("def f := a %srder\n" % arrow),
-         [("reading", "order")])
-    same("a banned atom that begins like a name is refused", ("reading", "compile_def%") in violations("compile_def% foo\n"), True)
-    same("projections after numeric components are fields, not keywords", violations("example := h.1.mono h2\n"), [])
-    same("the notation of the base for congruences passes", violations("example : a = b [ZMOD n] := h\n"), [])
+    same("after an arrow atom of the base Lean may read a restricted word (the arrow is banned itself: record 8 does "
+         "not use it)", violations("def f := a %srder\n" % arrow), [("vocabulary", arrow), ("reading", "order")])
+    same("a banned atom that begins like a name is refused", ("vocabulary", "compile_def%") in violations("compile_def% foo\n"), True)
+    same("a restricted word after a field index is counted, not refused", violations("def e := h.1.mono h2\n"), [])
+    same("the notation of the base for congruences is read as one atom (banned: record 8 does not use it), no word "
+         "hides after it", violations("theorem e : a = b [ZMOD n] := h\n"), [("vocabulary", "[ZMOD")])
     # ---- dot words, numeric names, guillemets
     same("a banned tactic after the focusing dot is refused (.native_decide is · native_decide)",
-         violations("theorem t : 2 + 2 = 4 := by\n  .native_decide\n"), [("tactic", "native_decide")])
-    same("a banned tactic as the first component of a numeric name is refused", violations("example := aesop.1\n"),
-         [("tactic", "aesop")])
-    v = ft.cmd_check([("A.lean", "example := by\n  exact .stop h\n  exact (h).stop\n  exact h.stop\n".encode())], R)
-    same("a restricted word after a dot counts unless the dot follows a name or a closing bracket",
-         v["restricted"]["stop"]["uses"], 1)
+         violations("theorem t : 2 + 2 = 4 := by\n  .native_decide\n"), [("vocabulary", "native_decide")])
+    same("a banned tactic as the first component of a numeric name is refused", violations("def e := aesop.1\n"),
+         [("vocabulary", "aesop")])
+    v = ft.cmd_check([("A.lean", "def e := by\n  exact .stop h\n  exact (h).stop\n  exact h.stop\n".encode())], R)
+    same("a restricted word counts after every dot that Lean reads as a token of its own (.stop, (h).stop), not inside "
+         "a name (h.stop)", v["restricted"]["stop"]["uses"], 2)
     same("guillemets are removed before every word rule",
          sorted(set(violations("def " + chr(0xab) + "aesop" + chr(0xbb) + " := " + chr(0xab) + "s!" + chr(0xbb) + "\n"))),
-         [("metaprogram", "s!"), ("tactic", "aesop")])
+         [("vocabulary", "aesop"), ("vocabulary", "s!")])
     # ---- the rules on reading do not apply in a frozen file (which is fixed)
     path, blob = sorted(R.frozen.items())[0]
     text = "def x := 1--c\n"
@@ -467,23 +510,119 @@ def reading_tests():
          [(r, w) for r, _, w, _ in ft.check_text("F.lean", text, R2, ft.git_blob_id(text.encode()))], [])
 
 
+def third_round_tests():
+    """The rules of the third round: one vocabulary for all syntax, the word after every dot that
+    Lean reads as a token, options as an allow-list in every position, no tactic block in a
+    notation command."""
+    def rules_of(text, path="A.lean"):
+        return sorted(set(r for r, _ in violations(text, path)))
+    # ---- vocabulary: atoms that carry symbols are read the way Lean reads them
+    same("eval% (a term that runs code while the file is built) is one atom, not eval and %",
+         violations("def big : Nat := eval% (List.range 2000).foldl (fun a b => a * 31 + b) 7\n"),
+         [("vocabulary", "eval%")])
+    same("type_of% and eval% after a dot and after a field index",
+         violations("def e := (type_of% 1)\ndef e := .eval% 1\ndef e := h.1.eval% 2\n"),
+         [("vocabulary", "type_of%"), ("vocabulary", "eval%"), ("vocabulary", "eval%")])
+    same("an atom that begins like a name counts only if it is at least as long as the identifier there",
+         violations("def e := evalx% 1\n"), [])
+    same("by? and simp? are words of their own", violations("theorem e : True := by?\n  simp?\n"),
+         [("vocabulary", "by?"), ("vocabulary", "simp?")])
+    same("#eval and #print are refused", rules_of("#eval 1\n#print axioms x\n"), ["vocabulary"])
+    same("a word of the base used only inside a name is no use of it (Foo.aesop, h.symm)",
+         violations("def e := Foo.aesop\ndef e := h.native_decide\n"), [])
+    same("an attribute that registers code is refused (the names of the registered attributes are words of the "
+         "vocabulary)", violations("@[implemented_by f] def g := 1\n@[csimp] theorem h : f = g := rfl\n"),
+         [("vocabulary", "implemented_by"), ("vocabulary", "csimp")])
+    # ---- the word after a dot
+    same("set_option after the focusing dot obeys the option rule (the bypass of the second review, B1)",
+         violations("theorem t1 : True := by\n  .set_option maxRecDepth 100000 in\n  trivial\n"),
+         [("option", "maxRecDepth 100000")])
+    same("with permitted values it passes", violations("theorem t1 : True := by\n  .set_option maxRecDepth 5000 in\n  trivial\n"), [])
+    same("after a closing bracket, after a field index, after the middle dot",
+         violations("def e := (h).set_option maxRecDepth 9999\ndef e := h.1.set_option maxRecDepth 9999\n"
+                    "theorem e : True := by\n  " + chr(0xb7) + " set_option maxRecDepth 9999 in trivial\n"),
+         [("option", "maxRecDepth 9999")] * 3)
+    same("set_option that does not end its name is refused", violations("def e := h.1.set_option.2\n"),
+         [("option", "set_option")])
+    same("an option that is not on the list is refused in every position: command, term, tactic, conv, open ... in",
+         violations("set_option synthInstance.maxHeartbeats 0\n"
+                    "def e := (set_option synthInstance.maxHeartbeats 0 in 1)\n"
+                    "theorem e : True := by\n  set_option synthInstance.maxHeartbeats 0 in trivial\n"
+                    "theorem e : 1 = 1 := by\n  conv => set_option synthInstance.maxHeartbeats 0 in rfl\n"
+                    "open Nat in set_option synthInstance.maxHeartbeats 0 in\ndef e := 1\n"),
+         [("option", "synthInstance.maxHeartbeats")] * 5)
+    same("the name of an option is one name token: _root_ and a dot are refused",
+         violations("set_option _root_.maxRecDepth 100\nset_option .maxRecDepth 100\n"),
+         [("option", "_root_.maxRecDepth"), ("option", "set_option")])
+    same("the numeric limits hold after a dot, and in open ... in",
+         violations("open Nat in set_option maxHeartbeats 1600001 in\ndef e := 1\ntheorem e : True := by\n"
+                    "  .set_option exponentiation.threshold 6001 in trivial\n"),
+         [("option", "maxHeartbeats 1600001"), ("option", "exponentiation.threshold 6001")])
+    v = ft.cmd_check([("A.lean", "def e := by\n  .hint\n  exact (h).hint\n".encode())], R)
+    same("a restricted word after the focusing dot and after a bracket counts", v["restricted"]["hint"]["uses"], 2)
+    sigma = chr(0x3a3) + "K"
+    same("after an atom that ends with a letter, a dot is a token of its own for Lean: the word after it is looked at",
+         ("reading", "set_option") in violations("def x := %s.set_option maxRecDepth 100000 in 1\n" % sigma), True)
+    # ---- no tactic block in a notation command
+    nota = ('local notation "fee" => (by first | omega | positivity | nlinarith)\n'
+            'local notation "cap" h => (by nlinarith [h])\n')
+    same("a notation with a tactic block is refused (the notations of the second review, S1)", violations(nota),
+         [("notation", "by"), ("notation", "by")])
+    same("also when the body goes on at the start of the next line", violations('local notation "fee" =>\n(by omega)\n'),
+         [("notation", "by")])
+    same("and the assumption brackets", violations('local notation "fee" => ' + chr(0x2039) + "_" + chr(0x203a) + "\n"),
+         [("notation", chr(0x2039))])
+    same("the body ends at a word that can only begin a command: by after it is not in the notation",
+         violations('local notation "p" => 5\nopen Nat in\ntheorem t : True := by trivial\n'
+                    'local notation "p" => 6\n@[simp] lemma u : True := by trivial\n'), [])
+    same("a word in guillemets does not end it", violations('local notation "p" => f ' + chr(0xab) + "theorem" + chr(0xbb)
+                                                           + " (by omega)\n"), [("notation", "by")])
+    same("instance does not end it (it can stand in the attributes of a let rec), so by after it is refused",
+         violations('local notation "p" => 5\ninstance : Inhabited Nat := by exact ' + chr(0x27e8) + "0" + chr(0x27e9) + "\n"),
+         [("notation", "by")])
+    same("a term abbreviation passes", violations('local notation "p" => fun (x : Nat) => x + 1\n'), [])
+    # ---- the frozen files
+    text = "elab \"x\" : tactic => pure ()\n"
+    R2 = ft.Rules()
+    R2.frozen = dict(R.frozen); R2.frozen["F.lean"] = ft.git_blob_id(text.encode())
+    same("the vocabulary does not apply in a frozen file with its blob id",
+         [(r, w) for r, _, w, _ in ft.check_text("F.lean", text, R2, ft.git_blob_id(text.encode()))], [])
+    same("but at another path", rules_of(text), ["vocabulary"])
+    same("example, which record 8 does not use, is banned like every other such word", violations("example := 1\n"),
+         [("vocabulary", "example")])
+    # ---- record 8
+    top = os.path.dirname(JUDGE)
+    proof = os.path.join(top, "proof-tokens")
+    if os.path.isdir(proof):
+        n, bad = 0, []
+        for p, data in ft.files_from_dir(proof):
+            text = data.decode("utf-8")
+            n += sum(1 for t in ft.lex(text)[0] if t[0] == "word" and t[4] in (["notation"], ["infix"], ["infixl"],
+                                                                                ["infixr"], ["prefix"], ["postfix"]))
+            bad += [v for v in ft.check_text(p, text, R, ft.git_blob_id(data)) if v[0] == "notation"]
+        same("the 67 notation commands of proof-tokens/ pass the rule notation", (n, bad), (67, []))
+
+
 def reading_fixture_tests():
     """judge/tests/reading: the five inputs of the review that hid code from the lexer, and one
     case for each rule that keeps the readings together; Lean compiles each of them (they were
     made with Lean 4.34.1, see compare_reading.py).  ok/ passes."""
     want = {
-        "guil": {"layout", "literal", "metaprogram"},     # a function named s! in guillemets before "{/-}"
-        "hidden": {"layout", "notation"},                 # notation atoms with comment markers
+        "guil": {"layout", "literal", "vocabulary"},      # a function named s! in guillemets before "{/-}"
+        "hidden": {"layout", "notation", "vocabulary"},   # notation atoms with comment markers (and infix)
         "interp": {"layout", "literal"},                  # a function k! before "{/-}"
-        "linec": {"layout", "notation"},                  # an atom ending in --
-        "rawtok": {"layout", "literal", "notation"},      # an atom ending in r before a string
+        "linec": {"layout", "notation", "vocabulary"},    # an atom ending in -- (with infixl)
+        "rawtok": {"layout", "literal", "notation", "vocabulary"},   # an atom ending in r before a string
         "doccomment": {"layout"},                         # a doc comment that begins with a line comment
-        "dottactic": {"tactic"},                          # .native_decide
+        "dottactic": {"vocabulary"},                      # .native_decide
+        "dotoption": {"option"},                          # .set_option with values beyond the limits (review 2, B1)
+        "evalterm": {"vocabulary"},                       # eval%, a term that runs code (review 2, B2)
+        "notationtactic": {"notation"},                   # notations that are tactic macros (review 2, S1)
         "hiddenoption": {"reading"},                      # set_option directly after an allowed atom ending in K
         "hiddennotation": {"reading"},                    # a notation command directly after it
         "charlit": {"literal"},
         "brace": {"literal"},
-        "interpolation": {"literal", "metaprogram"},
+        "interpolation": {"literal", "vocabulary"},
         "stringplace": {"layout"},
         "atom": {"notation"},
         "markerinsymbol": {"layout"},
@@ -503,7 +642,7 @@ def memory_tests():
     text = "theorem t : True := by\n" + "  aesop\n" * 20000 + "def x := " + "hint " * 20000 + "\n"
     rep = ft.cmd_check([("A.lean", text.encode())], R)
     check("20,000 banned tactics and 20,000 uses of a restricted word: all counted, %d listed" % ft.MAX_LISTED,
-          rep["counts"].get("tactic") == 20000 and rep["restricted"]["hint"]["uses"] == 20000
+          rep["counts"].get("vocabulary") == 20000 and rep["restricted"]["hint"]["uses"] == 20000
           and len(rep["violations"]) == ft.MAX_LISTED, (rep["counts"], len(rep["violations"])))
     msg = [v for v in rep["violations"] if v["rule"] == "restricted"]
     uses = ft.Uses(R); uses.path = "A.lean"
@@ -522,6 +661,7 @@ def main():
     hostile_tests()
     rule_tests()
     reading_tests()
+    third_round_tests()
     reading_fixture_tests()
     memory_tests()
     fixture_tests()

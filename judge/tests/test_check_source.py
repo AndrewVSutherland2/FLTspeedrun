@@ -222,9 +222,11 @@ def main():
                            "proof/OAI/A/B.lean": GOOD["proof/OAI/A/B.lean"]})
     rc, r = run(tokens_tree(aesop), "--proof-dir", "proof-tokens")
     check("proof-tokens: each violation of the rules of the board, with directory, file, line and word",
-          rc == 1 and "proof-tokens/FLT/Sub.lean:4: aesop: tactic not on the allowed list (rule tactic of the board)" in r["errors"]
-          and "proof-tokens/OAI/A/B.lean:4: meta: keyword that defines syntax or runs code (rule metaprogram of the board)"
-          in r["errors"] and r["token_rules"] == {"ok": False, "counts": {"tactic": 1, "metaprogram": 1}}, r)
+          rc == 1 and "proof-tokens/FLT/Sub.lean:4: aesop: a word of the base that record 8 does not use "
+          "(judge/tokens/allowed_words.txt) (rule vocabulary of the board)" in r["errors"]
+          and "proof-tokens/OAI/A/B.lean:4: meta: a word of the base that record 8 does not use "
+          "(judge/tokens/allowed_words.txt) (rule vocabulary of the board)"
+          in r["errors"] and r["token_rules"] == {"ok": False, "counts": {"vocabulary": 2}}, r)
     rc, r = run(tree(aesop))
     check("proof/ (board main): the same files pass, the rules of the board tokens are not applied",
           rc == 0 and "token_rules" not in r and r["stats"]["tokens"] > 0, r)

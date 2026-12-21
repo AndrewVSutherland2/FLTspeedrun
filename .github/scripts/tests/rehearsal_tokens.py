@@ -24,8 +24,10 @@ Cases: (a) more tokens than the record; (b) a banned tactic (aesop); (c) a chang
 contain /- and -/, which the lexer of 0378c8d read as a comment (8,190 tokens fewer, with aesop,
 macro and maxHeartbeats 0 hidden in it).  (a) to (d) and (f) must be refused by the advisory
 check, before anything is built, and by the judge job, whose verdict reaches the comment;
-(e) must pass both and reach the judge with its token count.  Exit status 0 if every case
-behaves so.
+(e) must pass both and reach the judge with its token count.  (g), (h) and (i) are the bypasses
+of the second review, each with fewer tokens than the record: set_option after the focusing dot,
+the term eval%, and a notation that is a tactic macro; they must be refused like (b), each by
+its rule (EXPECTED_RULE).  Exit status 0 if every case behaves so.
 """
 import argparse, io, json, os, shutil, subprocess, sys, tempfile
 from contextlib import redirect_stdout
@@ -91,7 +93,15 @@ CASES = [
      [(SEED_FILE, "exact_mod_cast (Nat.card_pos)", "exact_mod_cast Nat.card_pos")], True),
     ("f", "hidden code (the bypass of the review): a file wrapped between notation atoms with /- and -/",
      [(WRAPPED, "*", None)], False),
+    ("g", "set_option after the focusing dot (bypass B1 of the second review), with fewer tokens",
+     [(SEED_FILE, SEED_LINE, "theorem rehearsalG : True := by\n  .set_option maxRecDepth 100000 in trivial")], False),
+    ("h", "eval%, a term that runs code while the file is built (bypass B2 of the second review), with fewer tokens",
+     [(SEED_FILE, SEED_LINE, "def rehearsalH : Nat := eval% 2")], False),
+    ("i", "a notation that is a tactic macro (S1 of the second review), with fewer tokens",
+     [(SEED_FILE, SEED_LINE, 'local notation "p" => (by omega)')], False),
 ]
+# The rule that must be among those that refuse each of the new cases (the judge job's report).
+EXPECTED_RULE = {"b": "vocabulary", "g": "option", "h": "vocabulary", "i": "notation"}
 SLASH = "\N{CIRCLED DIVISION SLASH}"
 
 
@@ -237,7 +247,7 @@ def main():
                                 "--batch-check"], capture_output=True, text=True).stdout.count(" blob ")
         print("judge.yml, gate: kind %s, go %s, matrix %s; file contents read: %d" % (gate["kind"], out["go"], out["matrix"], blobs))
         # 3. judge.yml, judge job of proof-tokens/ (read-only token): the count, then judge.py
-        verdicts, judged = {}, None
+        verdicts, judged, refused_by = {}, None, set()
         for m in matrix:
             if m["count"] != "true":
                 continue
@@ -246,7 +256,9 @@ def main():
             with redirect_stdout(buf):
                 F.main(["source-tokens", "--board", m["board"], "--head", sha, "--work", os.path.join(work, "tokens")])
             got = outputs(buf.getvalue())
-            report = json.load(open(os.path.join(work, "tokens", "report.json")))
+            with open(os.path.join(work, "tokens", "report.json")) as f:
+                report = json.load(f)
+            refused_by = set(report.get("counts") or {})
             print("judge job, source-tokens: judge %s, tokens %s, rules %s; files fetched: %d" % (
                 got["judge"], report["tokens"], "met" if report["ok"] else report["counts"],
                 subprocess.run(["git", "--git-dir", os.path.join(work, "tokens", "files.git"), "cat-file",
@@ -278,7 +290,8 @@ def main():
         if not valid:
             ok = (rc != 0 and gate["kind"] == "build-failed" and [m["built"] for m in matrix] == ["false"]
                   and judged is not None and judged[0] in ("invalid", "not-a-record") and state == "failure"
-                  and description.startswith("Not built: tokens") and blobs == 0)
+                  and description.startswith("Not built: tokens") and blobs == 0
+                  and (case not in EXPECTED_RULE or EXPECTED_RULE[case] in refused_by))
         else:
             ok = (rc == 0 and gate["kind"] == "go" and blobs == 0 and judged is not None
                   and judged[1] == record_tokens - 2
@@ -287,7 +300,7 @@ def main():
         if not ok:
             FAILED.append(case)
     shutil.rmtree(tmp, ignore_errors=True)
-    print("\n%s" % ("all six cases behave as expected" if not FAILED else "cases not as expected: " + ", ".join(FAILED)))
+    print("\n%s" % ("all %d cases behave as expected" % len(CASES) if not FAILED else "cases not as expected: " + ", ".join(FAILED)))
     return 1 if FAILED else 0
 
 

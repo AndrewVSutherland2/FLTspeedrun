@@ -791,7 +791,7 @@ class GitObjects(Base):
         # the rules of the board
         bad = self.pull_request({"proof-tokens/FLT/A.lean": "theorem a : True := by\n  aesop\n", ME: meta("Me")})
         code, out, report, _ = self.source_tokens(bad[1])
-        self.assertEqual((code, out["judge"], report["ok"], report["counts"]), (0, "false", False, {"tactic": 1}))
+        self.assertEqual((code, out["judge"], report["ok"], report["counts"]), (0, "false", False, {"vocabulary": 1}))
         self.assertEqual(report["violations"][0]["word"], "aesop")
         # over the source limits of judge/config.json, seen in the listing: no file is fetched
         for limits in ({"max_file_bytes": 30}, {"max_total_bytes": 40}, {"max_files": 1}):

@@ -2,7 +2,9 @@
 # Generated; do not edit.
 # Produced by judge/tokens/make_lists.sh from the frozen base: Lean 4.34.1
 # (commit 5045d0056413266e57c625dcd7c365b10e377c52) with all 11424 modules of
-# judge/base/modules.txt imported at once and every scoped syntax activated.
+# judge/base/modules.txt imported at once and every scoped syntax activated, and the 22 other
+# importable modules of the base (Cache, LakeMain, LeanChecker, LeanIR, Leanc),
+# each set imported on its own.
 # The same atoms as base_tokens.txt.  Columns (tab-separated): atom, then "global" if a
 # file that imports the module declaring it has it without any open, else the namespaces
 # whose scoped syntax declares it (comma-separated): it is active only after open of one.

@@ -818,9 +818,14 @@ class Boards(Case):
         self.assertEqual(roles(page).count("tab"), 2)
         self.assertEqual(page.count('<section class="panel'), 2)
         self.assertEqual(page.count('<g class="series slot-'), 2 * 2 + 2 * 2)
-        self.absent("Source tokens", page)
+        # "How to take part" names every leaderboard of the contest, as the README does.
+        # Nothing else on the page may name a board that has no records.
+        start = page.index('<section id="submit"')
+        outside = page[:start] + page[page.index("</section>", start):]
+        self.present("Source tokens", page[start:])
+        self.absent("Source tokens", outside)
         for word in ("Main leaderboard", "main leaderboard", "Main proof"):
-            self.absent(word, page.replace("for the main leaderboard", ""))
+            self.absent(word, page)
 
     def test_three_boards(self):
         main, axioms, tokens = three_boards()

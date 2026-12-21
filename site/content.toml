@@ -20,7 +20,7 @@ repo_url = "https://github.com/AndrewVSutherland2/FLTspeedrun"
 default_branch = "main"
 # To show a band at the top of the page, add a line of the form: notice = "Text of the notice."
 # The directories a record's source may be in (source.dir in a record).
-proof_dirs = ["proof", "proof-axioms"]
+proof_dirs = ["proof", "proof-axioms", "proof-tokens"]
 
 [base]
 lean_version = "4.34.1"
@@ -73,7 +73,7 @@ order = ["main", "axioms", "tokens"]
 
 [boards.main]
 name = "Bytes above Mathlib"
-description = "Canonical bytes that a proof adds on top of the frozen Mathlib."
+description = "Canonical bytes of the declarations that a proof adds on top of the frozen Mathlib."
 unit = "canonical bytes"
 unit_short = "bytes"
 ranked = "score"
@@ -135,7 +135,7 @@ method = ""
 
 [boards.tokens]
 name = "Source tokens"
-description = "Tokens in the Lean source of a proof, comments left out."
+description = "Tokens in the Lean source of a proof. Comments are free and every name is one token."
 unit = "tokens"
 unit_short = "tokens"
 ranked = "source.tokens"
@@ -151,21 +151,36 @@ also = [
 
 [boards.tokens.html]
 intro = '''
-<p class="prose">This leaderboard measures the source that a reader sees rather than the proof
-  terms that the kernel checks. A long name costs no more than a short one, and a tactic that
-  does a routine step costs only its own tokens. The <a href="{{rules_url}}">rules</a> say what
-  counts as a token.</p>
+<p class="prose">This leaderboard counts the tokens of the Lean source rather than the proof
+  terms that the kernel checks. Canonical bytes charge for the large proof terms that tactics
+  such as <code>ring</code>, <code>omega</code> and <code>linarith</code> produce, and so push
+  proofs away from the tactics that make them readable. Here short arguments and standard
+  tactics are what pay, and a descriptive name costs no more than a short one. A proof may use
+  only the tactics of the original proof and must build within 30&#160;minutes. The current
+  proof is in <a href="{{repo_url}}/blob/main/proof-tokens/FLT.lean"><code>proof-tokens/</code></a>,
+  and the <a href="{{rules_url}}">rules</a> give the details.</p>
 '''
 notes = '''
-<p class="prose small">The columns after the percentage of the baseline give the size of the
-  same proof in canonical bytes, and lines, code lines and modules count its Lean files. All of
-  them are shown for information: the ranking is by source tokens alone.</p>
+<p class="prose small">Records 0 to 8 are records 0 to 8 of Bytes above Mathlib, set before
+  this leaderboard existed. The columns after the percentage of the baseline give the size of
+  the same proof in canonical bytes, and lines, code lines and modules count its Lean files. All
+  of them are shown for information: the ranking is by source tokens alone.</p>
 '''
 method = '''
 <h3>Source tokens</h3>
-<p>The leaderboard of source tokens does not look at proof terms. It counts the tokens of the
-  Lean files of the proof, leaving out comments, and a long name costs no more than a short
-  one. The definition is in <a href="{{rules_url}}">RULES.md</a>.</p>
+<p>Source tokens does not look at proof terms. It counts the tokens of the Lean files in
+  <code>proof-tokens/</code>, read by a fixed lexer, <code>judge/flttokens.py</code>, that does
+  not use Lean’s parser. Comments are free, and a name is one token however long it is. A
+  numeral or a string costs one token for every four characters, rounded up, and every other
+  token, such as a keyword, a tactic or a symbol, costs one.</p>
+<p>For example, <code>theorem foo (h : a ≤ b) : a &lt; b + 1 := by omega</code> has 18 tokens:
+  the keywords <code>theorem</code> and <code>by</code>, the tactic <code>omega</code>, six
+  names, eight symbols and the numeral <code>1</code>. Renaming <code>h</code> to
+  <code>h_le</code> would not change the count.</p>
+<p>A proof here may use only the tactics that the original proof uses, among them its own
+  tactics <code>rates</code> and <code>diag_bound</code>, whose files are frozen. It may not
+  define new syntax, tactics or metaprograms, and its build must finish within
+  30&#160;minutes. Whether it is a valid proof is checked as on the other leaderboards.</p>
 '''
 
 [labels]
@@ -310,7 +325,8 @@ score = '''
     <h2 id="score-h">How the scores work</h2>
     <div class="prose">
       <h3>Canonical bytes</h3>
-      <p>Starting at <code>fermatLastTheorem</code>, the scorer follows the declarations
+      <p>Bytes above Mathlib and Bytes from the axioms measure the proof terms that the Lean
+        kernel checks. Starting at <code>fermatLastTheorem</code>, the scorer follows the declarations
         that the proof uses. It adds up the costs in the table below, counting each distinct
         expression and each distinct universe level once, however many declarations use it.
         The sum is the score, in <em>canonical bytes</em>. The costs are the sizes the nodes
@@ -329,9 +345,9 @@ score = '''
         different score.</p>
     </div>
     <table class="costs">
-      <caption>Cost of each record, in bytes</caption>
+      <caption>Cost of each node, in canonical bytes</caption>
       <thead>
-        <tr><th scope="col">Record</th><th scope="col" class="num">Bytes</th></tr>
+        <tr><th scope="col">Node</th><th scope="col" class="num">Bytes</th></tr>
       </thead>
       <tbody>
         <tr><td>Universe zero</td><td class="num">1</td></tr>
@@ -359,19 +375,30 @@ score = '''
 submit = '''
 <section id="submit" aria-labelledby="submit-h">
   <div class="wrap">
-    <h2 id="submit-h">How to submit</h2>
+    <h2 id="submit-h">How to take part</h2>
     <div class="prose">
-      <p>A submission is a pull request to the <a href="{{repo_url}}">repository</a>. Change
-        <code>proof/</code> for the main leaderboard, <code>proof-axioms/</code> for the
-        leaderboard from the axioms, or both, and add a file
+      <p>A submission is a pull request to the <a href="{{repo_url}}">repository</a>. Each
+        leaderboard has its own directory, which holds its current record proof:</p>
+      <ul>
+        <li><code>proof/</code> for Bytes above Mathlib,</li>
+        <li><code>proof-axioms/</code> for Bytes from the axioms,</li>
+        <li><code>proof-tokens/</code> for Source tokens.</li>
+      </ul>
+      <p>Change one, two or all three of them, and add a file
         <code>submissions/YOUR-GITHUB-LOGIN.json</code>, named after your GitHub user name, that
-        gives your name and the AI models you used. If you have submitted before, update your own
-        file instead. Each directory you change must beat the record of its own leaderboard.</p>
-      <p>The judge builds each changed proof in a sandbox, exports it, scores it and checks
-        the export with independent kernels, and reports on the pull request. A proof becomes
-        a record only if its score is strictly smaller than the current record; nothing else
-        is listed on this page. See the
-        <a href="{{readme_url}}#how-to-submit">submission instructions</a>.</p>
+        gives your name, the AI models you used and one sentence on what you changed. If you have
+        submitted before, update your own file instead. Each directory you change must beat the
+        record of its own leaderboard, or the pull request is not accepted.</p>
+      <p>The judge builds each changed proof in a sandbox, exports it, scores it, checks the
+        export with the Lean kernel and with the independent kernel con-ron, and reports on the
+        pull request. A proof for Source tokens is first checked against the rules of that
+        leaderboard, and its tokens are counted, in less than a minute and before anything is
+        built. A proof becomes a record only if its score is strictly smaller than the current
+        record, and only records are listed on this page. The
+        <a href="{{readme_url}}#how-to-submit">submission instructions</a> give the details, and
+        explain how to
+        <a href="{{readme_url}}#checking-a-proof-for-source-tokens">check a proof for Source
+        tokens</a> on your own machine.</p>
       <p>Feedback on the contest is welcome in
         <a href="{{repo_url}}/discussions">GitHub Discussions</a>. If you find a way to make
         the judge accept an invalid proof, please

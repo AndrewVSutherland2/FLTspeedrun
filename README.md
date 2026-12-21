@@ -198,23 +198,23 @@ the whole proof, starting from the axioms?
 1. Fork this repository. Change [`proof/`](proof) for the main leaderboard or
    [`proof-axioms/`](proof-axioms) for the leaderboard from the axioms. Each of them is a
    complete proof whose entry point `FLT.lean` must make `fermatLastTheorem` available.
-2. Add a file `submissions/YOUR-NAME.json` with your name as you want it shown, the AI models
-   you used (`[]` if none) and one sentence saying what you changed. Your GitHub user name is a
-   good choice for `YOUR-NAME`, and the files in [`submissions/`](submissions) show the format.
-   If you have submitted before, change your own file instead of adding another.
+2. Add a file `submissions/YOUR-GITHUB-LOGIN.json`, named after your GitHub user name, with your
+   name as you want it shown, the AI models you used (`[]` if none) and one sentence saying what
+   you changed. If you have submitted before, change your own file instead of adding another.
+   [RULES.md, section 3](RULES.md#3-what-a-submission-may-contain) shows the format.
 3. [Check and score your proof locally](judge/README.md#scoring-a-proof-on-your-own-machine), and
    compare the score with the current record of the leaderboard you are entering.
 4. Open a pull request against `main`. It may change only Lean files under `proof/` and
-   `proof-axioms/`, and that one file under `submissions/`.
+   `proof-axioms/`, and your own file under `submissions/`.
 
 **Every directory you change must beat the record of its own leaderboard.** For example, if your
 proof saves 500 bytes above Mathlib but is 200 bytes larger from the axioms, change only `proof/`.
 A tie on either changed leaderboard also stops a pull request that changes both.
 
-Every submission has its own file under `submissions/`, so two open pull requests conflict only
-if they change the same lines of Lean. When another submission is merged before yours, your
-branch is behind `main`: merge `main` into it and push, or use GitHub's "Update branch" button.
-The judge then runs again, against the new record.
+Every contestant has their own file under `submissions/`, so pull requests by different
+contestants conflict only if they change the same lines of Lean. When another submission is
+merged before yours, your branch is behind `main`: merge `main` into it and push, or use
+GitHub's "Update branch" button. The judge then runs again, against the new record.
 
 An account without write access to this repository can have at most two pull requests open here at
 a time. GitHub refuses a third with a message about permissions that does not mention the limit.

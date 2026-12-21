@@ -173,13 +173,14 @@ submission.
 
 A pull request from a contestant shows "workflows awaiting approval". Approve only if the
 pull request changes nothing but Lean files under `proof/` and `proof-axioms/`, and one
-file `submissions/NAME.json`:
+file `submissions/YOUR-GITHUB-LOGIN.json`, where `YOUR-GITHUB-LOGIN` is the GitHub login of
+the author of the pull request:
 
     gh pr diff NUMBER --name-only
 
-`NAME` is normally the contestant's GitHub user name. The judge checks the form of the name
-and that exactly one such file is added or changed. It does not check whose file it is, so
-look twice at a pull request that changes a file named after somebody else.
+A contestant who has submitted before updates their own file. The judge checks the name
+against the login of the author, in any letter case, so it refuses a pull request that adds
+a file under another name or changes the file of somebody else.
 
 (The judge also reports this, as the pending status "Only permitted files are changed", if
 GitHub starts it for runs that await approval; see section 9, step 3.)
@@ -235,6 +236,10 @@ as it was (a comment, a blank line) can publish nothing, and the directory then 
 its record. The run fails with "NOT PUBLISHED: ... gives the same export", and submissions to
 that leaderboard are refused until the directory is restored.
 
+Do not change files under `submissions/` on `main` by hand either. A commit of `main` that
+changes one of them while a proof directory differs from its record would be published as a
+record credited to that file.
+
 ### 8.4 Publishing by hand
 
 If verification succeeded but the release could not be created, the publish job has kept
@@ -271,10 +276,11 @@ Run these once, in order, before announcing the contest. Each names what must be
 2. Publish the seeds (section 7). *Expected:* releases `main-0000`, ... and `axioms-0000`,
    ..., each marked Immutable, each tag on its commit; the page shows both leaderboards.
 3. From a second account, open a pull request from a fork that changes one file under
-   `proof/` and adds `submissions/NAME.json`. *Expected:* no job starts; after approval one
-   build runs; a comment by `github-actions[bot]` with one section (main) and the status
-   `FLTspeedrun judge` appear on the head commit. Then change the same file under
-   `proof-axioms/` too. *Expected:* a section for each board; green only if both are records.
+   `proof/` and adds `submissions/LOGIN.json`, named after the login of that account.
+   *Expected:* no job starts; after approval one build runs; a comment by
+   `github-actions[bot]` with one section (main) and the status `FLTspeedrun judge` appear
+   on the head commit. Then change the same file under `proof-axioms/` too. *Expected:* a
+   section for each board; green only if both are records.
 4. From the fork, open a pull request that also edits `.github/workflows/submission.yml`.
    *Expected:* after approval, the comment says "not accepted", the status is red, and the
    merge box demands a code owner's review.

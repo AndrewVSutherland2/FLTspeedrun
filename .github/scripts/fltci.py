@@ -329,12 +329,15 @@ def fetch_commit_objects(repo, sha, git_dir, metadata="parent"):
         need(rc == 0 and got == commit, "commit %s was not fetched" % commit[:12])
 
 
-def run_diff_check(git_dir, merge_base, head_sha, check_source):
+def run_diff_check(git_dir, merge_base, head_sha, check_source, login=None):
     """judge/check_source.py --diff on the fetched objects.  Returns (ok, text shown to people).
     Its exit status is 0 for no violation and 1 for violations; anything else is a failure
-    of the check itself, which is an error and never read as either."""
+    of the check itself, which is an error and never read as either.  login: the GitHub login
+    of the author of the pull request, whose name the metadata file must have (an unusable
+    login is a violation, reported as such)."""
+    name = [] if login is None else ["--metadata-name=" + login]      # one argument, whatever it holds
     p = subprocess.run([sys.executable, "-I", check_source, "--repo", os.path.abspath(git_dir),
-                        "--diff", merge_base, head_sha],
+                        "--diff", merge_base, head_sha] + name,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
     text = p.stdout.decode("utf-8", "replace")
     need(p.returncode in (0, 1), "check_source.py --diff failed (exit %d): %s" % (p.returncode, text[-300:]))
@@ -466,7 +469,11 @@ def cmd_gate(a):
         git_dir = os.path.join(a.work, "pr.git")
         base, tip, changed, trees = pr_changes(repo, number, head_sha, default_branch, git_dir)
         gate.update(merge_base=base, base_tip=tip)
-        ok, text = run_diff_check(git_dir, base, head_sha, a.check_source)
+        # The metadata file of a submission is named after the GitHub login of the author of
+        # the pull request, as the API reports it (not anything the pull request contains).
+        login = (pr.get("user") or {}).get("login")
+        login = login if isinstance(login, str) and "\0" not in login else ""     # "" is refused
+        ok, text = run_diff_check(git_dir, base, head_sha, a.check_source, login)
         log_untrusted(text)
         out["pr"] = number
         if not ok:
@@ -1148,8 +1155,9 @@ def outcome(gate, verdicts):
         return ("failure", "Does not follow the rules for the files of a submission (RULES.md, section 3)",
                 heading("not accepted",
                         "A submission may change only Lean files under ~proof/~ and ~proof-axioms/~, and it "
-                        "must add or update exactly one metadata file of its own, ~submissions/NAME.json~ "
-                        "(RULES.md, section 3). The check reported:\n\n".replace("~", TICK)
+                        "must add or update exactly one metadata file, ~submissions/YOUR-GITHUB-LOGIN.json~, "
+                        "named after the GitHub login of the author of the pull request (RULES.md, section 3). "
+                        "The check reported:\n\n".replace("~", TICK)
                         + plain_block(gate.get("details", ""))))
     if kind == "no-proof":
         return ("failure", "Changes neither proof/ nor proof-axioms/",

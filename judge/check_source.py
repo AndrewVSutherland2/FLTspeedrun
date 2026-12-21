@@ -12,13 +12,17 @@ check_source.py -- validates the source of a submission, purely as data (RULES.m
       working copy, name yours: --metadata submissions/NAME.json.  With --metadata none
       only the proof directory is checked.
       --local ignores NAME/.lake (Lake's build directory in a working copy).
-  check_source.py --repo DIR --diff BASE HEAD
+  check_source.py --repo DIR --diff BASE HEAD [--metadata-name LOGIN]
       DIR is a git repository.  Checks that the commits BASE and HEAD differ only in
       permitted paths (Lean modules under proof/ or proof-axioms/, and one metadata file
       submissions/NAME.json that HEAD adds or modifies) and that the permitted paths of
       HEAD are regular files.  If a proof directory changed, there must be such a metadata
       file (it names who the record is credited to).  Reports which of the two proof
       directories changed ("boards") and the metadata file.  Reads commits and trees only.
+      With --metadata-name (the gate of a pull request passes the GitHub login of its
+      author), that file must be submissions/LOGIN.json, compared without regard to the
+      case of letters, as GitHub compares logins.  A LOGIN that is not a permitted NAME is
+      refused.
   check_source.py --repo DIR [--proof-dir NAME] --extract REV DEST [--metadata BASE|parent|none]
       Writes NAME/ of commit REV into the new directory DEST from git objects (no checkout,
       no hooks or filters), refusing anything not permitted, and the metadata of the commit
@@ -45,7 +49,8 @@ RE_COMPONENT = re.compile(r"[A-Za-z][A-Za-z0-9_]*\Z")
 # submissions/, so that two open pull requests never change the same file.  This pattern is
 # the whole rule for the name; it is matched against the full path, with fullmatch.
 METADATA_DIR = "submissions"
-RE_METADATA = re.compile(r"submissions/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\.json")
+RE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+RE_METADATA = re.compile(METADATA_DIR + "/" + RE_NAME.pattern + r"\.json")
 MAX_METADATA_BYTES = 65536
 # The first records had their metadata in this one file at the top of the repository, shared
 # by all submissions.  It is also the name under which --extract writes the metadata of a
@@ -545,11 +550,12 @@ def changed_paths(repo, base, head, *paths):
             for k in range(0, len(items) - 1, 2)]
 
 
-def changed_metadata(ck, repo, head, changes, required):
+def changed_metadata(ck, repo, head, changes, required, expected=None):
     """The metadata file of a submission: the one file submissions/NAME.json that the changes
     [(status, path)] leading to the commit HEAD add or modify.  Every other change under
     submissions/ is reported: a name that is not permitted, a deletion (so also a rename), a
-    second file.  Returns the path, or None if there is no such file or anything was reported.
+    second file, and, if expected is given (see own_metadata), any other name than that one.
+    Returns the path, or None if there is no such file or anything was reported.
     File names are untrusted: they are compared with RE_METADATA and never used otherwise."""
     found = []; ok = True
     for status, path in changes:
@@ -567,11 +573,16 @@ def changed_metadata(ck, repo, head, changes, required):
                  % (len(found), ", ".join(found[:3]) + (", ..." if len(found) > 3 else ""))); ok = False
     elif not found and ok and required:
         # The record is credited to whoever the metadata file names; without one there is nobody.
-        ck.error("no file under submissions/ is added or changed; a submission adds or updates its own "
-                 "submissions/NAME.json (submitter, models, summary)"); ok = False
+        ck.error("no file under submissions/ is added or changed; " +
+                 ("this pull request must add or update %s" % expected if expected else
+                  "a submission adds or updates submissions/YOUR-GITHUB-LOGIN.json (submitter, models, summary)"))
+        ok = False
     if len(found) != 1:
         return None
     path = found[0]
+    if expected and path.lower() != expected.lower():      # both match RE_METADATA, so both are ASCII
+        ck.error("the metadata file of this pull request must be %s (the GitHub login of its author), not %s"
+                 % (expected, path)); ok = False
     present = {p: (mode, kind) for mode, kind, oid, p in tree_entries(repo, head, [METADATA_DIR])}
     mode, kind = present.get(path, ("none", ""))
     if kind != "blob" or mode not in ("100644", "100755"):
@@ -582,21 +593,38 @@ def changed_metadata(ck, repo, head, changes, required):
     return path if ok else None
 
 
-MOVED = ("%s: no longer used; do not add or change it. Put the metadata in a new file "
-         "submissions/YOUR-NAME.json (RULES.md, section 3)" % SHARED_METADATA)
+MOVED = "%s: no longer used; do not add or change it. Put the metadata in %s (RULES.md, section 3)"
 
 
-def check_diff(ck, repo, base, head):
+def own_metadata(ck, repo, base, login):
+    """The metadata file that a pull request by the GitHub account login has to add or modify:
+    submissions/LOGIN.json, or the file of that name in other letter case if the commit BASE has
+    one (GitHub logins are case-insensitive).  None, after reporting it, if login is not a
+    permitted NAME.  login comes from the API, not from the pull request, but is checked anyway."""
+    if not RE_NAME.fullmatch(login):
+        ck.error("the author's GitHub login %s cannot be the NAME of submissions/NAME.json, so this pull request "
+                 "cannot be a submission" % show(login))
+        return None
+    want = "%s/%s.json" % (METADATA_DIR, login)
+    for mode, kind, oid, path in tree_entries(repo, base, [METADATA_DIR]):
+        if RE_METADATA.fullmatch(path) and path.lower() == want.lower():
+            return path
+    return want
+
+
+def check_diff(ck, repo, base, head, login=None):
     cfg = ck.cfg
     for rev in (base, head):
         if not re.fullmatch(r"[0-9a-f]{40}", rev):
             sys.stderr.write("check_source: --diff takes two full commit ids\n"); sys.exit(2)
+    expected = None if login is None else own_metadata(ck, repo, base, login)
     changes = changed_paths(repo, base, head)
     changed = [path for _, path in changes]
     moved = False
     for status, path in changes:
         if path == SHARED_METADATA and status != "D":
-            ck.error(MOVED); moved = True
+            ck.error(MOVED % (SHARED_METADATA, expected or "submissions/YOUR-GITHUB-LOGIN.json"))
+            moved = True
         elif not path.startswith(METADATA_DIR + "/") and not permitted_path(path, cfg):
             ck.error("%s: a submission may not touch this path" % show(path))
     dirs = proof_dirs(cfg)
@@ -604,7 +632,9 @@ def check_diff(ck, repo, base, head):
         if kind != "blob" or mode not in ("100644", "100755"):
             ck.error("%s: not a regular file (mode %s)" % (show(path), mode))
     boards = sorted(b for b, d in dirs.items() if any(p.startswith(d + "/") for p in changed))
-    metadata = changed_metadata(ck, repo, head, changes, required=bool(boards) and not moved)
+    metadata = changed_metadata(ck, repo, head, changes, required=bool(boards) and not moved, expected=expected)
+    if login is not None and expected is None:
+        metadata = None                           # the login was refused, so no file can be the right one
     return sorted(changed), boards, metadata
 
 
@@ -685,6 +715,9 @@ def main(argv=None):
                     help="the metadata file of the tree (submissions/NAME.json below DIR; by default submission.json, "
                          "as --extract writes it), or with --extract where the metadata of the commit is found "
                          "(a full commit id, or parent, the default); none for no metadata")
+    ap.add_argument("--metadata-name", metavar="LOGIN",
+                    help="with --diff: the GitHub login of the author of the pull request; the metadata file "
+                         "must then be submissions/LOGIN.json, in any letter case")
     ap.add_argument("--config")
     ap.add_argument("--local", action="store_true", help="ignore the .lake directory of the proof directory")
     ap.add_argument("--diff", nargs=2, metavar=("BASE", "HEAD"))
@@ -703,6 +736,8 @@ def main(argv=None):
     if a.proof_dir not in dirs.values():
         ap.error("--proof-dir must be one of: %s" % ", ".join(sorted(dirs.values())))
     which = a.metadata
+    if a.metadata_name is not None and not a.diff:
+        ap.error("--metadata-name goes only with --diff")
     if a.diff:
         if which is not None:
             ap.error("--metadata does not go with --diff")
@@ -717,7 +752,8 @@ def main(argv=None):
     report = {"ok": False, "errors": ck.errors}
     if a.diff:
         report["mode"] = "diff"
-        report["changed"], report["boards"], report["metadata"] = check_diff(ck, a.repo, a.diff[0], a.diff[1])
+        report["changed"], report["boards"], report["metadata"] = check_diff(ck, a.repo, a.diff[0], a.diff[1],
+                                                                             a.metadata_name)
     elif a.extract:
         report["proof_dir"] = a.proof_dir
         report["mode"] = "extract"

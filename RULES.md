@@ -48,9 +48,9 @@ and may not be changed.
 
 A submission is a pull request against the `main` branch of this repository. It may add, change
 or delete Lean source files under `proof/`, under `proof-axioms/`, or both, and it must add or
-change exactly one metadata file, `submissions/NAME.json`. It may not touch any other file. Each
-of the two directories that the pull request changes is a complete proof and is judged separately,
-against the record of its own leaderboard.
+change exactly one metadata file, `submissions/YOUR-GITHUB-LOGIN.json`. It may not touch any
+other file. Each of the two directories that the pull request changes is a complete proof and is
+judged separately, against the record of its own leaderboard.
 
 Each directory that is changed must contain a valid proof that strictly improves the record of its
 leaderboard. If a pull request changes both directories, both must do so, or the pull request does
@@ -76,12 +76,15 @@ the size of a file.
 **The metadata file.** A record is credited to the submitter named in the metadata file of its
 submission.
 
-- The file is `submissions/NAME.json`. `NAME` consists of 1 to 64 ASCII letters, digits, dots,
-  underscores and hyphens, and its first character is a letter or a digit. Your GitHub user name
-  is a good choice.
-- A pull request adds one such file, or changes one that exists already, such as the file of
-  your earlier submission. It may not delete or rename a file under `submissions/`, and it may
-  not touch a second file there.
+- The file is `submissions/YOUR-GITHUB-LOGIN.json`. Its name is the GitHub login (user name) of
+  the account that opens the pull request. Letter case does not matter, as GitHub ignores it in
+  logins.
+- Your first submission adds this file. If you have submitted before, change your own file
+  instead. A pull request may not touch any other file under `submissions/`, such as the file of
+  another contestant, and it may not delete or rename a file there.
+- The name must also fit the rule for these files: 1 to 64 ASCII letters, digits, dots,
+  underscores and hyphens, the first a letter or a digit. Every GitHub user name does. A pull
+  request from an account whose login does not, such as a bot, cannot be a submission.
 - No two files under `submissions/` may differ only in the case of letters.
 - What counts is the difference between the head of the pull request and the commit of `main`
   from which it branched, or which it merged last. Merging `main` into the branch of a pull

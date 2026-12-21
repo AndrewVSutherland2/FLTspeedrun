@@ -358,7 +358,7 @@ def main():
                 ("a good file and one with a bad name", {A: META, "submissions/notes.md": "x\n"}, "submissions/notes.md: not a permitted name"),
                 ("a NAME that differs from another only in case", {"submissions/First.json": META}, "differ only in letter case"),
                 ("a file whose name only starts like the directory", {"submissionsX": META}, "submissionsX: a submission may not touch this path"),
-                ("submission.json at the top", {"submission.json": META}, "Put the metadata in a new file submissions/YOUR-NAME.json"),
+                ("submission.json at the top", {"submission.json": META}, "Put the metadata in submissions/YOUR-GITHUB-LOGIN.json"),
                 ("submission.json at the top next to a good file", {A: META, "submission.json": META}, "submission.json: no longer used")]:
             h = commit(dict(LEAN, **more))
             rc, r = diff(h)
@@ -387,7 +387,7 @@ def main():
         h = commit(dict(LEAN, **{"submission.json": META}))
         rc, r = diff(h, old)
         check("diff: changing submission.json at the top is refused, and the message says where the metadata goes",
-              rc == 1 and r["metadata"] is None and said(r, "Put the metadata in a new file submissions/YOUR-NAME.json")
+              rc == 1 and r["metadata"] is None and said(r, "Put the metadata in submissions/YOUR-GITHUB-LOGIN.json")
               and not said(r, "no file under submissions/"), r)
         fresh(old)
         h = commit(dict(LEAN, **{A: META}), remove=("submission.json",))
@@ -417,6 +417,75 @@ def main():
         p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo, "--diff", base, base,
                             "--metadata", "none"], capture_output=True)
         check("diff: --metadata is not an option of --diff", p.returncode == 2, p.stderr)
+
+        # ---- --metadata-name LOGIN: the gate names the GitHub login of the author of the pull request
+        def by(login, head, since=None):
+            return source("--diff", since or base, head, "--metadata-name=" + login)
+
+        h = commit(dict(LEAN, **{A: META}))
+        rc, r = by("a-person", h)
+        check("diff --metadata-name: the file named after the author passes", rc == 0 and r["metadata"] == A, r)
+        rc, r = by("A-Person", h)
+        check("diff --metadata-name: the login in other letter case passes", rc == 0 and r["metadata"] == A, r)
+        rc, r = by("someone", h)
+        check("diff --metadata-name: a file named after somebody else is refused, and the message says which file",
+              rc == 1 and r["metadata"] is None
+              and said(r, "the metadata file of this pull request must be submissions/someone.json") and said(r, "not " + A), r)
+        rc, r = diff(h)
+        check("diff without --metadata-name: any permitted name passes, as before (record side, local use)",
+              rc == 0 and r["metadata"] == A and r["errors"] == [], r)
+        fresh()
+        h = commit(dict(LEAN, **{"submissions/A-PERSON.json": META}))
+        rc, r = by("a-person", h)
+        check("diff --metadata-name: a file in other letter case than the login passes",
+              rc == 0 and r["metadata"] == "submissions/A-PERSON.json", r)
+        fresh()
+        h = commit(dict(LEAN, **{"submissions/first.json": META}))
+        rc, r = by("a-person", h)
+        check("diff --metadata-name: modifying the file of another contestant is refused", rc == 1 and r["metadata"] is None
+              and said(r, "must be submissions/a-person.json (the GitHub login of its author), not submissions/first.json"), r)
+        rc, r = by("FIRST", h)
+        check("diff --metadata-name: a contestant who submitted before updates their own file",
+              rc == 0 and r["metadata"] == "submissions/first.json", r)
+        rc, r = diff(h)
+        check("diff without --metadata-name: modifying any existing file passes, as before", rc == 0, r)
+        fresh()
+        h = commit(dict(LEAN, **{A: META}))
+        rc, r = by("First", h)
+        check("diff --metadata-name: the file required is the existing one of that login, in its own letter case",
+              rc == 1 and said(r, "must be submissions/first.json (the GitHub login of its author), not " + A), r)
+        fresh()
+        h = commit({"submissions/first.json": META})
+        rc, r = by("a-person", h)
+        check("diff --metadata-name: changing the file of another contestant and nothing else is refused too",
+              rc == 1 and r["boards"] == [] and said(r, "must be submissions/a-person.json"), r)
+        fresh()
+        h = commit(LEAN)
+        rc, r = by("a-person", h)
+        check("diff --metadata-name: without a metadata file, the message names the file required",
+              rc == 1 and said(r, "no file under submissions/ is added or changed; this pull request must add or update "
+                                  "submissions/a-person.json"), r)
+        fresh(old)
+        h = commit(dict(LEAN, **{"submission.json": META}))
+        rc, r = by("a-person", h, old)
+        check("diff --metadata-name: changing submission.json at the top is refused, and the message names the file required",
+              rc == 1 and said(r, "submission.json: no longer used") and said(r, "Put the metadata in submissions/a-person.json"), r)
+        fresh()
+        h = commit(dict(LEAN, **{A: META}))
+        for login in ("dependabot[bot]", "", "-a", ".a", "a/b", "../a", "a person", "n" * 65, "a\nb", "a" + chr(0xe9)):
+            rc, r = by(login, h)
+            check("diff --metadata-name: the login %r cannot be a NAME and is refused" % login,
+                  rc == 1 and r["metadata"] is None and said(r, "cannot be the NAME of submissions/NAME.json, so this pull request "
+                                                                 "cannot be a submission"), r)
+            check("diff --metadata-name: the login %r: every message is one line of printable ASCII" % login,
+                  all(c.isascii() and c.isprintable() for e in r["errors"] for c in e), r["errors"])
+        fresh()
+        for what, opts in (("--extract", ("--extract", base, os.path.join(TMP, "never-extracted"))), ("a tree", ())):
+            p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo] + list(opts)
+                               + ["--metadata-name", "a-person"], capture_output=True)
+            check("--metadata-name is refused with %s" % what,
+                  p.returncode == 2 and b"--metadata-name goes only with --diff" in p.stderr
+                  and not os.path.exists(os.path.join(TMP, "never-extracted")), p.stderr)
 
         # ---- --extract: the proof directory, and the metadata of the commit as submission.json
         def extract(rev, *opts):

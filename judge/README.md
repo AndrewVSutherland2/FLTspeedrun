@@ -110,7 +110,7 @@ Then, for the leaderboard `main` or `axioms`:
 (
   set -eu
   board=main
-  metadata=submissions/YOUR-NAME.json     # your metadata file (RULES.md, section 3)
+  metadata=submissions/YOUR-GITHUB-LOGIN.json     # your metadata file (RULES.md, section 3)
   case "$board" in
     main) proof=proof ;;
     axioms) proof=proof-axioms ;;
@@ -179,21 +179,25 @@ file and 16,777,216 bytes in total, the three judge-owned files byte-identical t
 `project/`, every file reachable from `FLT.lean` through imports, every import a module of
 the proof or of the base (`base/modules.txt`), and the metadata file with exactly the
 three fields and plain text within the length limits. In a working copy, name your
-metadata file with `--metadata submissions/NAME.json`. Without the option the file is
-`DIR/submission.json`, the name under which `--extract` writes it, and `--metadata none`
-checks the proof directory alone. Import headers are read the way Lake reads them
-(`module`, `prelude`, `public`, `meta`, `import all`, comments). It prints and writes
-(`--json`) the statistics: modules, lines, non-blank lines, code lines (a line with a
-non-blank character outside comments; nested block comments, doc comments, strings that
-span lines, character literals and raw strings are understood; interpolated strings are
-read as plain strings), bytes and the longest line.
+metadata file with `--metadata submissions/YOUR-GITHUB-LOGIN.json`. Without the option
+the file is `DIR/submission.json`, the name under which `--extract` writes it, and
+`--metadata none` checks the proof directory alone. Import headers are read the way Lake
+reads them (`module`, `prelude`, `public`, `meta`, `import all`, comments). It prints and
+writes (`--json`) the statistics: modules, lines, non-blank lines, code lines (a line
+with a non-blank character outside comments; nested block comments, doc comments, strings
+that span lines, character literals and raw strings are understood; interpolated strings
+are read as plain strings), bytes and the longest line.
 
 `--diff BASE HEAD` reads two commits with git plumbing and accepts only changes to Lean
 modules under `proof/` or `proof-axioms/` and one added or modified metadata file
 `submissions/NAME.json`. It refuses a deletion or a rename under `submissions/`, a second
 file there, a name that does not fit the rule, two names that differ only in case, and
 any change to the former `submission.json` at the top of the repository. It reports which
-boards changed and which file is the metadata.
+boards changed and which file is the metadata. With `--metadata-name LOGIN` that file must
+be `submissions/LOGIN.json`, in any letter case. The gate of a pull request passes the
+GitHub login of its author, as the API reports it, so a contestant adds or updates
+`submissions/YOUR-GITHUB-LOGIN.json` and cannot change the file of somebody else. A login
+that does not fit the rule for the name (a bot account, for example) is refused.
 
 `--extract REV DEST [--metadata BASE|parent|none]` writes the proof directory of a commit
 from git objects, without a checkout, and the metadata of the commit as

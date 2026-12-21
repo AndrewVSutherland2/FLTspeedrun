@@ -68,8 +68,8 @@ class FakeGitHub:
         return found
 
 
-def pull(number, sha, head_repo="fork/repo", ref="branch", base="main", state="open", title="t"):
-    return {"number": number, "state": state, "title": title,
+def pull(number, sha, head_repo="fork/repo", ref="branch", base="main", state="open", title="t", login="me"):
+    return {"number": number, "state": state, "title": title, "user": {"login": login, "type": "User"},
             "head": {"sha": sha, "ref": ref, "repo": {"full_name": head_repo}},
             "base": {"ref": base, "repo": {"full_name": REPO}}}
 
@@ -468,8 +468,7 @@ class GitObjects(Base):
                        ME: '{"a": 1}\n'},
                       {"proof-axioms/FLT/A.lean": "-- x\n", ME: '{"a": 2}\n'},
                       {"proof/FLT/A.lean": "-- y\n", "proof-axioms/FLT/A.lean": "-- y\n", ME: '{"a": 3}\n'},
-                      {"proof/FLT/A.lean": "-- w\n", "submissions/first.json": '{"mine": "again"}\n'},   # modified
-                      {ME: '{"b": 2}\n'}):
+                      {"proof/FLT/A.lean": "-- w\n", "submissions/first.json": '{"mine": "again"}\n'}):  # modified
             ok, text = self.paths(*self.pull_request(files))
             self.assertTrue(ok, text)
             self.assertIn("metadata: " + [f for f in files if f.startswith("submissions/")][0], text)
@@ -492,8 +491,8 @@ class GitObjects(Base):
                              ({"submissions/m" + chr(0xe9) + ".json": "{}\n"}, "not a permitted name"),
                              ({"submissions/me.txt": "{}\n"}, "not a permitted name"),
                              ({"submissions/FIRST.json": "{}\n"}, "differ only in letter case"),
-                             ({"submission.json": "{}\n"}, "submissions/YOUR-NAME.json"),
-                             ({ME: "{}\n", "submission.json": "{}\n"}, "submissions/YOUR-NAME.json")):
+                             ({"submission.json": "{}\n"}, "submissions/YOUR-GITHUB-LOGIN.json"),
+                             ({ME: "{}\n", "submission.json": "{}\n"}, "submissions/YOUR-GITHUB-LOGIN.json")):
             ok, text = self.paths(*self.pull_request(dict(lean, **more)))
             self.assertFalse(ok, more)
             self.assertIn(needle, text)
@@ -529,7 +528,7 @@ class GitObjects(Base):
         git_dir = os.path.join(self.tmp, "merged.git")
         base, tip = F.fetch_pr_objects(REPO, number, after, "main", git_dir)
         self.assertEqual((base, tip), (first[1], first[1]))
-        ok, text = F.run_diff_check(git_dir, base, after, CHECK_SOURCE)
+        ok, text = F.run_diff_check(git_dir, base, after, CHECK_SOURCE, "two")             # as the gate runs it
         self.assertTrue(ok, text)
         self.assertIn("metadata: submissions/two.json", text)
         # and the build of that head finds the same file, whatever the last commit changed
@@ -606,13 +605,13 @@ class GitObjects(Base):
         self.assertEqual(self.builds(*self.pull_request({ME: "{ }\n"})), (0, []))
         self.assertEqual(self.builds(*self.pull_request({}, remove=["proof-axioms"]))[0], 1)
 
-    def gate(self, number, sha, conclusion="success", stale=(), records=("main", "axioms")):
+    def gate(self, number, sha, conclusion="success", stale=(), records=("main", "axioms"), login="me"):
         os.environ.update(HEAD_SHA=sha, RUN_ID="5", RUN_CONCLUSION=conclusion, DEFAULT_BRANCH="main",
                           HEAD_REPO="fork/repo", HEAD_BRANCH="branch")
         tip = self.run_git(self.origin, "rev-parse", "refs/heads/main")
         stored = [record("main", 0, 100, SHA_A), record("main", 1, 90, SHA_B), record("axioms", 0, 500, SHA_B)]
         routes = store_routes([r for r in stored if r["board"] in records])
-        routes["repos/%s/commits/%s/pulls?per_page=100" % (REPO, sha)] = [pull(number, sha)]
+        routes["repos/%s/commits/%s/pulls?per_page=100" % (REPO, sha)] = [pull(number, sha, login=login)]
         routes["POST repos/%s/statuses/%s" % (REPO, sha)] = {}
         routes.update(trees(tip, "t1", "a1"))
         routes.update(trees(SHA_B, "t0" if "main" in stale else "t1", "a0" if "axioms" in stale else "a1"))
@@ -671,18 +670,48 @@ class GitObjects(Base):
         self.assertEqual(self.gate(*gone)[2]["kind"], "paths")
 
     def test_gate_refuses_a_submission_without_its_own_metadata_file(self):
-        for files, needle in (({"proof/FLT/A.lean": "-- x\n"}, "no file under submissions/"),
-                              ({"proof/FLT/A.lean": "-- x\n", "submission.json": "{}\n"}, "submissions/YOUR-NAME.json"),
+        # The author of these pull requests is "me": the messages name the file required.
+        for files, needle in (({"proof/FLT/A.lean": "-- x\n"}, "this pull request must add or update " + ME),
+                              ({"proof/FLT/A.lean": "-- x\n", "submission.json": "{}\n"}, "Put the metadata in " + ME),
                               ({"proof/FLT/A.lean": "-- x\n", ME: "{}\n", "submissions/you.json": "{}\n"}, "exactly one"),
-                              ({"submission.json": "{}\n"}, "submissions/YOUR-NAME.json")):
+                              ({"submission.json": "{}\n"}, "Put the metadata in " + ME)):
             number, sha = self.pull_request(files)
             code, out, gate, gh = self.gate(number, sha)
             self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "false", str(number), "paths"), files)
             self.assertIn(needle, gate["details"])
             state, description, text = F.outcome(gate, {})
             self.assertEqual(state, "failure")
-            self.assertIn("submissions/NAME.json", text)
+            self.assertIn("submissions/YOUR-GITHUB-LOGIN.json", text)
             self.assertIn(needle, text)                     # the reason reaches the comment
+
+    def test_gate_requires_the_metadata_file_named_after_the_author(self):
+        # The login comes from the API's record of the pull request, not from anything in it.
+        lean = {"proof/FLT/A.lean": "-- n\n"}
+        mine = self.pull_request(dict(lean, **{ME: meta("Me")}))
+        for login in ("me", "Me", "ME"):                             # GitHub logins ignore letter case
+            self.assertEqual(self.gate(*mine, login=login)[2]["kind"], "go", login)
+        upper = self.pull_request(dict(lean, **{"submissions/ME.json": meta("Me")}))
+        self.assertEqual(self.gate(*upper)[2]["kind"], "go")
+        code, out, gate, gh = self.gate(*mine, login="weiwensangsang")
+        self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "false", str(mine[0]), "paths"))
+        self.assertIn("the metadata file of this pull request must be submissions/weiwensangsang.json", gate["details"])
+        self.assertEqual(gh.sent("repos/%s/statuses/" % REPO), [])                     # nothing else happened
+        state, description, text = F.outcome(gate, {})
+        self.assertEqual(state, "failure")
+        self.assertIn("must be submissions/weiwensangsang.json", text)                 # it reaches the comment
+        # the file of another contestant, with or without a change of a proof
+        for files in (dict(lean, **{"submissions/first.json": meta("Me")}), {"submissions/first.json": meta("Me")}):
+            code, out, gate, _ = self.gate(*self.pull_request(files))
+            self.assertEqual(gate["kind"], "paths", files)
+            self.assertIn("must be %s (the GitHub login of its author), not submissions/first.json" % ME, gate["details"])
+        # ... which its owner may update
+        own = self.pull_request(dict(lean, **{"submissions/first.json": meta("First")}))
+        self.assertEqual(self.gate(*own, login="First")[2]["kind"], "go")
+        # an account whose login cannot name a file cannot submit
+        for login in ("dependabot[bot]", "", None):
+            code, out, gate, _ = self.gate(*mine, login=login)
+            self.assertEqual((code, gate["kind"]), (0, "paths"), login)
+            self.assertIn("cannot be the NAME of submissions/NAME.json", gate["details"])
 
     def test_gate_ignores_a_superseded_build(self):
         number, old = self.pull_request({"proof/FLT/A.lean": "-- 1\n"})
@@ -1021,7 +1050,8 @@ class Verdicts(Base):
         self.assertEqual((code, self.statuses(gh)[0][1]["state"]), (0, "failure"))
         body = gh.sent("repos/%s/issues/7" % REPO)[0][1]["body"]
         self.assertIn("    M .github/workflows/judge.yml", body)
-        self.assertIn("exactly one metadata file of its own, %ssubmissions/NAME.json%s" % (F.TICK, F.TICK), body)
+        self.assertIn("exactly one metadata file, %ssubmissions/YOUR-GITHUB-LOGIN.json%s, named after the GitHub login"
+                      % (F.TICK, F.TICK), body)
         self.assertNotIn("submission.json", body)
         gh, code = self.report(dict(self.GATE, kind="awaiting-approval"), self.routes())
         self.assertEqual((code, self.statuses(gh)[0][1]["state"]), (0, "pending"))

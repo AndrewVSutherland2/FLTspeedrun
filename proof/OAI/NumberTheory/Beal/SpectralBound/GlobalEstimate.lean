@@ -182,7 +182,7 @@ variable [Fintype A]
 /-- Either marker budget or a slight overestimate, allowing the band enlargement. -/
 def capAt (S : State s q A) (l : ℝ) : ℝ :=
   2 * (s.band.len + 3 * S.P.angle.η) * l *
-    (Fintype.card (Letter s.m) * S.h + Module.finrank ℚ K)
+    (Fintype.card Letter * S.h + Module.finrank ℚ K)
 
 def shallow (S : State s q A) (l : ℝ) : Test K S.P.env := S.marks.scale (l / S.top)
 
@@ -267,7 +267,7 @@ def targetL : ℝ :=
     2 * s.band.width * (Module.finrank ℚ K * OAI.NumberTheory.ABC.logRootDiscriminant K)
 
 def targetR : ℝ :=
-  Module.finrank ℚ K * (s.band.width * (s.j + 2 * s.band.len + 4 * theta s.band)) +
+  Module.finrank ℚ K * (s.band.width * (s.j + 2 * s.band.len + 4 * theta)) +
     2 * s.band.width * (Module.finrank ℚ K * OAI.NumberTheory.ABC.logRootDiscriminant K)
 
 theorem bound_iff : s.Bound ↔ targetL s ≤ targetR s := by
@@ -361,7 +361,7 @@ def backlog : ℝ := 4 * s.band.width * s.band.len * S.h
 
 /-- Depth-proportional slack required in recession. -/
 def margin (g : Rate) : ℝ :=
-  6 * S.P.angle.η * (Fintype.card (Letter s.m) * S.h + Module.finrank ℚ K) +
+  6 * S.P.angle.η * (Fintype.card Letter * S.h + Module.finrank ℚ K) +
     g.r 40000 / S.top
 
 /-- Final fixed cost of errors, in units of ε. -/
@@ -374,7 +374,7 @@ structure Balanced (g : Rate) (ε : ℝ) : Prop where
   oldFee : S.κ * S.oldMarks.fee / S.denom ≤ ε
   fee : S.κ * S.marks.fee / S.denom ≤
     4 * Module.finrank ℚ K * s.band.width *
-      (S.width + (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε)) + ε
+      (S.width + (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta + ε)) + ε
   low (v) : v ∈ z.small →
     margin S g * z.low - (z.low / S.top) * (z.change v + ε) ≤ ε
   solvency : ∃ P : Finset Nat.Primes, Disjoint z.small (overPrimes K P) ∧
@@ -493,7 +493,7 @@ private theorem eventually_margin (s : Input K) :
     ∀ᶠ g : Rate in atTop, ∀ {q : ℕ} {A : Type} [Fintype A] [Nonempty A]
       (S : State s q A) {ε : ℝ}, S.Regular g ε →
         margin S g ∈ Set.Icc 0 (g.r (-150000)) := by
-  filter_upwards [Rate.big_n (Fintype.card (Letter s.m)),
+  filter_upwards [Rate.big_n (Fintype.card Letter),
     Rate.big_n (Module.finrank ℚ K)] with g hcard hrank q A _ _ S ε hr
   unfold margin
   constructor <;> rates [hr.top, hr.eta, S.h_nonneg, hr.h_le]

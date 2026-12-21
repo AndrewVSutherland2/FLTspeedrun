@@ -87,7 +87,7 @@ chooses the flag and gives an exact order for its slope. -/
 private theorem active_flag {b : Bool} (hw : Root w) {m : ℝ}
     (hz : JExact (z ^ 2 - ε b) m (m - 1)) (hu : JExact z 0 (0-1))
     (ht : wild p < m - wild p) :
-    ∃ F : Flag, penalty F = weightLog b ∧
+    ∃ F : Flag, F.penalty = weightLog b ∧
       VExact p (F.pivot (row w z)) (vf p b) ∧
       JExact (F.slope (row w z)) (depth p b m) (depth p b m - 1) := by
   have H : wild p < m := sub_pos.mp ((wild_nonneg p).trans_lt ht)
@@ -108,13 +108,13 @@ private theorem active_flag {b : Bool} (hw : Root w) {m : ℝ}
     rcases hs.peel_sq_one h₂.val H ht.le with h | h
     · rw [div_sub_one hp.ne] at h
       refine ⟨bare !![1,1;0,1] (by simp [Matrix.det_fin_two]), ?_, ?_⟩
-      · norm_num [penalty, Flag.α, bare, weightLog]
+      · norm_num [Flag.penalty, Flag.α, bare, weightLog]
       · simpa [Flag.slope, Flag.pivot, Flag.cross, Flag.α, Flag.β, bare, row, depth, vf,
           mul_div_cancel₀ _ (two_ne_zero : (2:ℝ) ≠ 0)]
           using And.intro hp h
     · rw [div_add_one hp.ne, ← sub_neg_eq_add, neg_sub] at h
       refine ⟨bare !![1,-1;0,1] (by simp [Matrix.det_fin_two]), ?_, ?_⟩
-      · norm_num [penalty, Flag.α, bare, weightLog]
+      · norm_num [Flag.penalty, Flag.α, bare, weightLog]
       · simpa [Flag.slope, Flag.pivot, Flag.cross, Flag.α, Flag.β, bare, row, depth, vf,
           mul_div_cancel₀ _ (two_ne_zero : (2:ℝ) ≠ 0)]
           using And.intro hp h
@@ -125,7 +125,7 @@ private theorem active_flag {b : Bool} (hw : Root w) {m : ℝ}
     · have hp := hw.loss.mul_loss (far h)
       rw [zero_add, show w*(2+(z-1)) = w+w*z by grind only] at hp
       refine ⟨bare !![0,1;-1,0] (by simp [Matrix.det_fin_two]), ?_, ?_⟩
-      · norm_num [penalty, Flag.α, bare, weightLog]
+      · norm_num [Flag.penalty, Flag.α, bare, weightLog]
       · simpa [Flag.slope, Flag.pivot, Flag.cross, Flag.α, Flag.β, bare, row, depth, vf,
           two_mul, ← sub_sub, add_comm (w*z)] using And.intro hp.val (h.div_loss hp)
     · have hp := far h.neg
@@ -133,7 +133,7 @@ private theorem active_flag {b : Bool} (hw : Root w) {m : ℝ}
       have hs := hw.loss.mul_loss h
       rw [zero_add, mul_add, mul_one, add_comm (w*z)] at hs
       refine ⟨bare !![1,0;0,1] (by simp [Matrix.det_fin_two]), ?_, ?_⟩
-      · norm_num [penalty, Flag.α, bare, weightLog]
+      · norm_num [Flag.penalty, Flag.α, bare, weightLog]
       · simpa [Flag.slope, Flag.pivot, Flag.cross, Flag.α, Flag.β, bare, row, depth, vf,
           two_mul, ← sub_sub, add_comm (w*z)] using And.intro hp.val (hs.div_loss hp)
 

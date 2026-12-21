@@ -51,14 +51,11 @@ open scoped nonZeroDivisors
 /-- For rational fourth powers, all the possible conjugates have the same norm. -/
 structure Framed (y : Fin 2 → K) : Prop where
   ne_zero : y ≠ 0
-  data : ∃ w z : K, Root w ∧ y = row w z ∧
-    ∀ τ : Gal(K/ℚ), (τ z)^4 = z^4
-
-variable {ι : Type} [Fintype ι]
+  data : ∃ (w z : K) (q : ℚ), Root w ∧ y = row w z ∧ z^4 = q
 
 private def lift (x : Fin 2 → 𝓞 K) : Fin 2 → K := fun i ↦ x i
 
-private def orbit (v : ι → Fin 2 → 𝓞 K) (i : ι) : Prop :=
+private def orbit (v : BaseRows → Fin 2 → 𝓞 K) (i : BaseRows) : Prop :=
   ∀ τ : Gal(K/ℚ), ∃ j, ∀ k, (v j k : K) = τ (v i k)
 
 private theorem clear_denoms {κ : Type} [Finite κ] (u : κ → K)
@@ -72,18 +69,13 @@ private theorem clear_denoms {κ : Type} [Finite κ] (u : κ → K)
 
 private def outer (σ : K →+* ℂ) (y : Fin 2 → K) (r t : Fin 2) : ℂ := conj (σ (y r)) * σ (y t)
 
-private def gram (σ : K →+* ℂ) (v : ι → Fin 2 → 𝓞 K) : Matrix (Fin 2) (Fin 2) ℂ :=
-  1 + Matrix.of (fun r t ↦ ∑ j, outer σ (lift (v j)) r t)
-
-private abbrev J := Bool × Bool × Bool
-
 -- Enumerate the rotation of z first, then the sign of z, then the sign of w.
 -- This order makes the cancellations in sum_rows occur in consecutive pairs.
-private def rows (w z : K) (j : J) :=
+private def rows (w z : K) (j : BaseRows) :=
   let a := bif j.1 then w*z else z
   row (bif j.2.2 then -w else w) (bif j.2.1 then -a else a)
 
-private def base : J := (false, false, false)
+private def base : BaseRows := (false, false, false)
 
 private lemma closed {w z : K} (hw : Root w) (hz : ∀ τ : Gal(K/ℚ), (τ z)^4 = z^4) (τ : Gal(K/ℚ)) :
     ∃ j, ∀ k, rows w z j k = τ (row w z k) := by
@@ -140,141 +132,114 @@ private lemma sum_rows (σ : K →+* ℂ) {w : K} (hw : Root w) (z : K) (r t : F
 
   have rot : size σ (row w (w*z)) = size σ (row w z) := by
     simp only [size, map_row, Q_row (hw.map σ), map_mul, norm_mul, mul_pow, hw', one_mul]
-  rw [Fintype.sum_prod_type, Fintype.sum_bool]
+  let e : (Bool × Bool × Bool) ≃ BaseRows := Equiv.refl _
+  rw [← e.sum_comp (fun j => outer σ (rows w z j) r t), Fintype.sum_prod_type, Fintype.sum_bool]
   apply (congrArg₂ (· + ·) (block (w*z)) (block z)).trans
   rw [rot, Matrix.one_apply]
   split
   · rw [mul_one, ← add_mul, two_add_two_eq_four]
   · rw [mul_zero, add_zero]
 
-/-- A single common denominator preserves the exact Gram identity. -/
-private lemma frame {w : K} (hw : Root w) (z : K) (hz : ∀ τ : Gal(K/ℚ), (τ z)^4 = z^4)
-    {P : Prop} (use : ∀ u : J → Fin 2 → 𝓞 K, orbit u base →
-      ∀ a : K, a ≠ 0 → lift (u base) = a • row w z →
-      (∀ σ : K →+* ℂ, let H := size σ (lift (u base))
-                      2 ≤ H ∧ gram σ u = ((1 + 4*H : ℝ) : ℂ) • 1) → P) : P := by
-  refine clear_denoms (K := K) (fun i : J × Fin 2 ↦ rows w z i.1 i.2) fun d hd v hv ↦ ?_
+/-- A single common denominator preserves the exact scalar Gram identity. -/
+private lemma frame {w : K} (hw : Root w) (z : K) (q : ℚ) (hz : z^4 = q)
+    {P : Prop} (use : ∀ (u : BaseRows → Fin 2 → 𝓞 K) (H : ℝ), orbit u base →
+      ∀ a : K, a ≠ 0 → lift (u base) = a • row w z → 2 ≤ H →
+      (∀ σ : K →+* ℂ, size σ (lift (u base)) = H) →
+      (∀ σ : K →+* ℂ,
+        let L : Matrix Spectral.Rows (Fin 2) (𝓞 K) := Matrix.of (Sum.elim u 0)
+        1 + (L.map fun x ↦ σ x)ᴴ * (L.map fun x ↦ σ x) =
+          ((1 + 4 * H : ℝ) : ℂ) • 1) → P) : P := by
+  refine clear_denoms (K := K) (fun i : BaseRows × Fin 2 ↦ rows w z i.1 i.2) fun d hd v hv ↦ ?_
   let a : K := d
-  let u (j : J) (k : Fin 2) : 𝓞 K := v (j,k)
-  have hu (j : J) (k : Fin 2) : (u j k : K) = a * rows w z j k := hv (j,k)
+  let u (j : BaseRows) (k : Fin 2) : 𝓞 K := v (j,k)
+  have hu (j : BaseRows) (k : Fin 2) : (u j k : K) = a * rows w z j k := hv (j,k)
   have hb : lift (u base) = a • row w z := funext (hu base)
-  refine use u ?_ a (by simp [a,hd]) hb fun σ ↦ ?_
+  let H : ℝ := (d : ℝ) ^ 2 * (2 * (1 + √|(q : ℝ)|))
+  have hH2 : 2 ≤ H := by
+    have hd' : (1 : ℝ) ≤ |(d : ℝ)| := by exact_mod_cast Int.one_le_abs hd
+    refine le_trans ?_ (le_mul_of_one_le_left (by positivity)
+      (by rwa [← sq_abs, one_le_sq_iff₀ (abs_nonneg _)]))
+    exact le_mul_of_one_le_right zero_le_two (le_add_of_nonneg_right (sqrt_nonneg _))
+  have hsize (σ : K →+* ℂ) : size σ (lift (u base)) = H := by
+    have hnorm : ‖σ z‖ ^ 2 = √|(q : ℝ)| := by
+      rw [← sqrt_sq (sq_nonneg _), ← pow_mul, ← norm_pow, ← map_pow, hz, map_ratCast,
+        Complex.norm_ratCast]
+    rw [hb, size_smul, size]
+    simp only [a, map_row, Q_row (hw.map σ), hnorm, map_intCast, Complex.norm_intCast, sq_abs, H]
+  refine use u H ?_ a (by simp [a,hd]) hb hH2 hsize fun σ ↦ ?_
   · intro τ
-    obtain ⟨j,hj⟩ := closed hw hz τ
+    have hz' (τ' : Gal(K/ℚ)) : (τ' z)^4 = z^4 := by rw [← map_pow, hz, map_ratCast]
+    obtain ⟨j,hj⟩ := closed hw hz' τ
     exact ⟨j, fun k ↦ by rw [hu, hu, hj, map_mul]; simp [a, rows, base]⟩
-  dsimp only
-  rw [hb, size_smul]
-  constructor
-  · simp only [a, size, map_row, Q_row (hw.map σ), map_intCast, Complex.norm_intCast]
-    have hd' : (1 : ℝ) ≤ |(d:ℝ)| := by exact_mod_cast Int.one_le_abs hd
-    refine le_trans ?_ (le_mul_of_one_le_left (by positivity) (one_le_pow₀ hd'))
-    exact le_mul_of_one_le_right zero_le_two (le_add_of_nonneg_right (sq_nonneg _))
   · ext r t
-    have h (j : J) : outer σ (lift (u j)) r t = (‖σ a‖:ℂ)^2 * outer σ (rows w z j) r t := by
+    have h (j : BaseRows) :
+        outer σ (lift (u j)) r t = (‖σ a‖:ℂ)^2 * outer σ (rows w z j) r t := by
       rw [← Complex.conj_mul']
       simp only [outer, lift, hu, map_mul]
       exact mul_mul_mul_comm _ _ _ _
-    simp only [gram, Matrix.add_apply, Matrix.of_apply, h, ← Finset.mul_sum,
-      sum_rows σ hw, Matrix.smul_apply, smul_eq_mul]
+    rw [Matrix.add_apply, Matrix.mul_apply, Fintype.sum_sum_type]
+    simp only [Matrix.of_apply, Matrix.map_apply, Matrix.conjTranspose_apply, Sum.elim_inl,
+      Sum.elim_inr, Pi.zero_apply, map_zero, star_zero, zero_mul,
+      Finset.sum_const_zero, add_zero, RCLike.star_def]
+    change (1 : Matrix (Fin 2) (Fin 2) ℂ) r t + ∑ j, outer σ (lift (u j)) r t = _
+    simp only [h, ← Finset.mul_sum, sum_rows σ hw, Matrix.smul_apply, smul_eq_mul]
+    rw [← hsize σ, hb, size_smul]
     push_cast
     rw [add_mul, one_mul, mul_assoc (4:ℂ), mul_left_comm _ 4, mul_assoc, mul_assoc]
-
-private def rebate (y : Fin 2 → K) (σ : K →+* ℂ) (M : Matrix (Fin 2) (Fin 2) ℂ) : ℝ :=
-  log ‖M.det‖ / 2 - log (size σ y)
-
-private def charge (band : Band) (F : Flag) (c : ℝ) : ℝ := F.psi band - F.w * c
-
-private lemma input_le (b : Input K) (hb : b.Bound) :
-    wsum (fun v ↦ charge b.band (b.flag v) (b.S v)) ≤
-      b.band.width * (ht (lift b.x) + (𝔼 σ, rebate (lift b.x) σ (b.Xi σ))
-        + 2 * b.band.len + 4 * theta b.band) := by
-  have hc := total_wsum (f := fun v ↦ charge b.band (b.flag v) (b.S v))
-    (b.finite_psi.sub (b.finite_w.mul_left b.S))
-  have h := hc.add ((total_wsum b.finite_δ).mul (2 * b.band.width))
-  have he (v) : charge b.band (b.flag v) (b.S v) + 2 * b.band.width * b.δ v =
-      (b.flag v).psi b.band + 2 * b.band.width * b.δ v - (b.flag v).w * b.S v := by
-    exact sub_add_eq_add_sub _ _ _
-  have he' := (h.congr he).eq
-  rw [wsum] at he'
-  rw [Input.Bound, he'] at hb
-  unfold rebate ht
-  rw [Finset.expect_sub_distrib]
-  change _ + 2 * b.band.width * wsum (fun v ↦ delta v (lift b.x)) ≤ _ at hb
-  rw [add_comm (_ - _) (_ - _), sub_add_sub_cancel, sub_add_eq_add_sub,
-    sub_add_eq_add_sub, mul_sub, ← mul_assoc, mul_comm _ 2]
-  exact le_sub_iff_add_le.mpr hb
-
-private lemma padded_le [IsGalois ℚ K] (hsi : SpectralInequality)
-    (F : FinPlace K → Flag)
-    (u : ι → Fin 2 → 𝓞 K) (i : ι)
-    (hstable : Stable F) (hf : ∀ᶠ v in cofinite, (F v).Null) (hor : orbit u i)
-    (hu : lift (u i) ≠ 0) (hfits : ∀ v, (F v).Fits v (lift (u i))) :
-    wsum (fun v ↦ charge freq (F v) (𝔼 σ, (F v).fee (gram σ u))) ≤
-      freq.width * (ht (lift (u i)) + (𝔼 σ, rebate (lift (u i)) σ (gram σ u))
-        + 2 * freq.len + 4 * theta freq) := by
-  choose j hj using hor
-  let e := Fintype.equivFin ι
-  let L := Matrix.of (Sum.elim (u ∘ ⇑e.symm) (fun _ : Fin 2 ↦ 0))
-  let b : Input K := {
-    x := u i
-    x_ne_zero := fun h ↦ hu (by rw [h]; rfl)
-    flag := F
-    fits := hfits
-    stable := hstable
-    finite := eventually_cofinite.mp hf
-    m := Fintype.card ι
-    L
-    slot := fun τ ↦ .inl (e (j τ))
-    slot_eq := fun τ k ↦ by simpa [L] using hj τ k
-    Ldummy := fun _ _ ↦ rfl
-  }
-  have hXi (σ) : b.Xi σ = gram σ u := by
-    unfold Input.Xi gram
-    dsimp only
-    congr 1
-    ext r t
-    rw [Matrix.mul_apply, Fintype.sum_sum_type]
-    simpa [b, L, outer, lift] using e.symm.sum_comp (fun i ↦ outer σ (lift (u i)) r t)
-  simpa only [Input.S, hXi] using input_le b (hsi b)
 
 /-- Stable frame bound. -/
 theorem stable_le [IsGalois ℚ K] (hsi : SpectralInequality)
     (F : FinPlace K → Flag)
     {y : Fin 2 → K} (hy : Framed y)
     (hstable : Stable F) (hf : ∀ᶠ v in cofinite, (F v).Null) (hfits : ∀ v, (F v).Fits v y) :
-    wsum (fun v ↦ (F v).psi freq - (F v).w * penalty (F v)) ≤
-      freq.width * (ht y + log 4.5 + 2 * freq.len + 4 * theta freq) := by
-
-  obtain ⟨hne,w,z,hw,rfl,hz⟩ := hy
-  refine frame hw z hz fun u ho a ha hu hg ↦ ?_
-  have hn : lift (u base) ≠ 0 := by rw [hu]; exact smul_ne_zero ha hne
-  have h := padded_le hsi F u base hstable hf ho hn (by
-    rw [hu]; exact fun v ↦ (hfits v).smul ha)
-  have fee (v : FinPlace K) (σ : K →+* ℂ) : (F v).fee (gram σ u) = penalty (F v) := by
-    have hp := size_pos σ hn
-    rw [(hg σ).2, scalar_fee _ (by positivity)]
-  simp only [fee, Finset.expect_const Finset.univ_nonempty, hu, ht_smul ha hne] at h
-  apply h.trans
-  have hb := freq.width_pos
-  have hreb : (𝔼 σ, rebate (a • row w z) σ (gram σ u)) ≤ log 4.5 := by
-    refine Finset.expect_le Finset.univ_nonempty fun σ _ => ?_
-    let H := size σ (lift (u base))
-    have hH : 2 ≤ H := (hg σ).1
-    have hp : 0 < H := size_pos σ hn
-    have hp' : 0 < 1 + 4*H := by positivity
-    rw [rebate, ← hu, (hg σ).2, Matrix.det_smul, Matrix.det_one, mul_one, norm_pow,
-      log_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hp', Fintype.card_fin]
-    change (↑(2:ℕ) : ℝ) * log (1+4*H) / 2 - log H ≤ _
-    rw [Nat.cast_ofNat, mul_div_cancel_left₀ _ (two_ne_zero : (2:ℝ) ≠ 0), ← log_div hp'.ne' hp.ne']
-    exact log_le_log (by positivity) ((div_le_iff₀ hp).mpr (by linarith_grobner))
-  gcongr
+    wsum (fun v ↦ (F v).psi freq - (F v).w * (F v).penalty) ≤
+      freq.width * (ht y + log 4.5 + 2 * freq.len + 4 * theta) := by
+  obtain ⟨hne, w, z, q, hw, rfl, hq⟩ := hy
+  refine frame hw z q hq fun u H ho a ha hu hH hsize hgram ↦ ?_
+  choose j hj using ho
+  let b : Input K := {
+    x := u base
+    x_ne_zero := fun h ↦ smul_ne_zero ha hne (by rw [← hu, h]; rfl)
+    flag := F
+    fits := fun v ↦ by
+      change (F v).Fits v (lift (u base))
+      rw [hu]
+      exact (hfits v).smul ha
+    stable := hstable
+    finite := eventually_cofinite.mp hf
+    L := Matrix.of (Sum.elim u 0)
+    pos := fun τ ↦ .inl (j τ)
+    slot_eq := fun τ k ↦ hj τ k
+    Ldummy := fun _ _ ↦ rfl
+    xi := 1 + 4 * H
+    xi_pos := by linarith_grobner only [hH]
+    gram_eq := hgram
+  }
+  have hb := hsi b
+  have hc := total_wsum (f := fun v ↦ (F v).psi freq - (F v).w * (F v).penalty)
+    (b.finite_psi.sub (b.finite_w.mul_left b.S))
+  have hsum := (hc.add ((total_wsum b.finite_δ).mul (2 * freq.width))).congr
+    (fun v ↦ sub_add_eq_add_sub ((F v).psi freq) ((F v).w * (F v).penalty)
+      (2 * freq.width * b.δ v))
+  have hb' := hsum.eq.symm.trans_le hb
+  change _ ≤ freq.width * (log (1 + 4 * H) + 2 * freq.len + 4 * theta) at hb'
+  have hht : ht (row w z) = log H - 2 * wsum b.δ := by
+    rw [← ht_smul ha hne, ← hu, ht]
+    simp only [hsize, Finset.expect_const Finset.univ_nonempty]
+    rfl
+  have hxi : log (1 + 4 * H) ≤ log H + log 4.5 := by
+    rw [← log_mul (by linarith_grobner only [hH]) (by norm_num)]
+    exact log_le_log (by linarith_grobner only [hH]) (by linarith_grobner only [hH])
+  have hx' := mul_le_mul_of_nonneg_left hxi freq.width_pos.le
+  rw [hht]
+  linear_combination (norm := grind only) hb' + hx'
 
 end
 
 section
 
 -- The frame cost combines with the archimedean factor since 4.5 · 2³ = 6².
-private lemma frame_cost : log 4.5 + 2 * freq.len + 4 * theta freq ≤ 1.1 := by
+private lemma frame_cost : log 4.5 + 2 * freq.len + 4 * theta ≤ 1.1 := by
   have h : (4.5:ℝ) * 2^3 ≤ (2 * π)^2 := by
     refine (show (4.5:ℝ) * 2^3 ≤ (2 * 3)^2 by norm_num).trans ?_
     gcongr
@@ -282,9 +247,11 @@ private lemma frame_cost : log 4.5 + 2 * freq.len + 4 * theta freq ≤ 1.1 := by
   replace h := log_le_log (by positivity) h
   rw [log_mul (by positivity) (by positivity), log_pow, log_pow] at h
   push_cast at h
-  simp [freq, Spectral.band, Band.len, theta]
-  rw [log_mul (by positivity) (by positivity), log_exp,
-    show (2 : ℝ) - 1 = 1 by norm_num, div_one, log_one]
+  unfold theta WindowPrice.psi
+  rw [show freq.len = log 2 by simp [freq, Spectral.band, Band.len],
+    show Spectral.band.lo / Spectral.band.hi = 2⁻¹ by simp [Spectral.band],
+    show (1:ℝ) - 2⁻¹ = 2⁻¹ by norm_num, log_inv, mul_div_cancel_left₀ _ (by norm_num),
+    log_mul (by positivity) (by positivity), log_exp]
   linarith_grobner only [h, log_two_lt_d9, one_half_lt_eulerMascheroniConstant]
 
 private lemma width_eq : freq.width = 1 := by
@@ -296,9 +263,9 @@ private def depth (A : Flag) (y : Fin 2 → K) (v : FinPlace K) : ℝ :=
 variable {y : Fin 2 → K}
 
 private lemma total_depth (A : Flag) (hA : A.cross y ≠ 0) (hy : y ≠ 0) :
-    ∃ D, Weighted.Total (depth A y) D ∧ D ≤ ht y / 2 + penalty A := by
+    ∃ D, Weighted.Total (depth A y) D ∧ D ≤ ht y / 2 + A.penalty := by
   refine ⟨_, (total_log (A.cross y)).neg.sub (total_wsum (finite_delta y)), ?_⟩
-  have h (σ : K →+* ℂ) : log ‖σ (A.cross y)‖ ≤ log (size σ y) / 2 + penalty A := by
+  have h (σ : K →+* ℂ) : log ‖σ (A.cross y)‖ ≤ log (size σ y) / 2 + A.penalty := by
     have hw : ‖σ (A.cross y)‖^2 ≤ Q (fun k ↦ A.α k) * size σ y := by
       rw [A.map_cross]
       exact wedge_le (fun i ↦ A.α i) (fun i ↦ σ (y i))
@@ -340,7 +307,7 @@ private lemma depth_ge (A B : Flag) (hA : A.cross y ≠ 0)
 structure Admissible (y : Fin 2 → K) (F : FinPlace K → Flag) (g : FinPlace K → ℝ) : Prop where
   fits : ∀ v, (F v).Fits v y
   cross : ∀ v, 0 < (F v).w → (F v).cross y ≠ 0
-  credible : ∀ v, Credible (F v) (penalty (F v)) (g v)
+  credible : ∀ v, Credible (F v) (F v).penalty (g v)
   finite : ∀ᶠ v in cofinite, (F v).Null
 
 namespace Admissible
@@ -517,15 +484,15 @@ private lemma single_bound [IsGalois ℚ K]
     (hh : ∀ v : FinPlace K, Witness (v.embedding w) (v.embedding z) (t v) (d v))
     {P : Prop} (use : ∀ D, Weighted.Total (fun v ↦ d v * lp v) D →
       D ≤ A + log 2 + 1.1 → P) : P := by
-  have hz4 : z^4 = (X:K) / Y := (eq_div_iff (Int.cast_ne_zero.mpr hy)).mpr hz
+  have hz4 : z^4 = (((X : ℚ) / Y : ℚ) : K) := by
+    push_cast
+    exact (eq_div_iff (Int.cast_ne_zero.mpr hy)).mpr hz
   refine assemble h₀ hh fun F hF he' ↦ ?_
   have hfr : Framed (row w z) := by
-    refine ⟨?_, w, z, hw, rfl, ?_⟩
-    · refine Function.ne_iff.mpr ⟨0, sub_ne_zero.mpr fun h ↦ ?_⟩
-      rw [← h, one_pow, one_mul] at hz
-      exact hne (by exact_mod_cast hz.symm)
-    · intro τ
-      rw [← map_pow, hz4, map_div₀, map_intCast, map_intCast]
+    refine ⟨?_, w, z, (X : ℚ) / Y, hw, rfl, hz4⟩
+    refine Function.ne_iff.mpr ⟨0, sub_ne_zero.mpr fun h ↦ ?_⟩
+    rw [← h, one_pow, one_mul] at hz
+    exact hne (by exact_mod_cast hz.symm)
   refine total_correction hw hy hz hp hA fun C hC hht ↦ ?_
   have hcle := hC.le (h₂.mul 2) fun v ↦
     mul_le_mul_of_nonneg_left (hh v).1 (by norm_num)

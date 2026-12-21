@@ -110,7 +110,7 @@ variable {S : State s q A} {v : FinPlace K}
 
 section
 
-theorem Scene.flagH_mem (z : Scene s) (i : Coord s.m) : flagH s z.U z.t v i ∈ Set.Icc 0 z.U :=
+theorem Scene.flagH_mem (z : Scene s) (i : Coord) : flagH s z.U z.t v i ∈ Set.Icc 0 z.U :=
   Act.mix_h_mem s v (sub_nonneg.mpr (z.flag_lt v).le) (z.flag_add_lt v).le (.inl i)
 
 open Matrix
@@ -121,7 +121,7 @@ def Tapped (W : World L.series) (c : Cut) (d : ℝ) (m : ℕ) {J : Type}
     (x : W.Val (fun _ => J → 𝓞 K)) : Prop := ∀ i, W.HasTapMod c d m (fun n w => x n w i)
 
 def Flagged (W : World L.series) (z : Scene s) (c : Cut) (d : ℝ)
-    (x : W.Val (fun _ => Coord s.m → 𝓞 K)) : Prop :=
+    (x : W.Val (fun _ => Coord → 𝓞 K)) : Prop :=
   ∀ i, W.HasTapMod c (d + flagH s z.U z.t v i) 0
     (fun n w => (cipherFlag s v *ᵥ x n w) i)
 
@@ -129,7 +129,7 @@ variable {z : Scene s} {c : Cut} {d : ℝ} {m : ℕ}
 
 section
 
-variable {x y : W.Val (fun _ => Coord s.m → 𝓞 K)}
+variable {x y : W.Val (fun _ => Coord → 𝓞 K)}
 
 theorem Tapped.left (h : Tapped W c d m (x+y)) (hy : Tapped W c d m y) : Tapped W c d m x := by
   rw [← add_sub_cancel_right x y]
@@ -185,7 +185,7 @@ theorem tapped_iff [Finite J] {x : W.Val (fun _ => J → 𝓞 K)} (ht : W.Typed 
 
 section
 
-variable {x y : W.Val (fun _ => Coord s.m → 𝓞 K)} {hk : 0 < κ}
+variable {x y : W.Val (fun _ => Coord → 𝓞 K)} {hk : 0 < κ}
 
 /-- Portal probe on y, from flagging x+y, feeding x, tapping y basally. -/
 theorem Flagged.flagOverlap (P : L.FlagOverlap hk s c d z.t z.U (z.loss v) m)
@@ -216,10 +216,10 @@ variable {L : ScaledModel v S.κ} {W : World L.series}
   {x y : W.Val (fun _ => S.P.Assign)} {z : Scene s} {m : ℕ} {H : ℝ}
 
 def X (W : World L.series) (j : A × Fin q) (x : W.Val (fun _ => S.P.Assign)) :
-    W.Val (fun _ => Coord s.m → 𝓞 K) := fun n w => S.X j (x n w)
+    W.Val (fun _ => Coord → 𝓞 K) := fun n w => S.X j (x n w)
 
 def Z (W : World L.series) (j : A × Fin q) (x : W.Val (fun _ => S.P.Assign)) :
-    W.Val (fun _ => Coord s.m → 𝓞 K) := fun n w => S.Z j (x n w)
+    W.Val (fun _ => Coord → 𝓞 K) := fun n w => S.Z j (x n w)
 
 open Calibration.State (archive flagTest mixTest)
 
@@ -338,18 +338,18 @@ variable {L : ScaledModel v S.κ} {W : World L.series}
 
 /-- Probe on reduced coordinate tuples, on the middle sector. -/
 abbrev Middle (L : ScaledModel v S.κ) (m : ℕ) [NeZero m] :=
-  Probe L.series S.P.angle.mid (fun _ => Coord s.m → ModO K m)
+  Probe L.series S.P.angle.mid (fun _ => Coord → ModO K m)
 
-def peek (Q : Middle L m) (f : S.P.Assign → Coord s.m → 𝓞 K) : Read L.series (fun _ => S.P.env) :=
+def peek (Q : Middle L m) (f : S.P.Assign → Coord → 𝓞 K) : Read L.series (fun _ => S.P.env) :=
   (Q.focus S.P.angle.all 0).read (fun _ x => residue m (f x))
 
-theorem sees_peek (Q : Middle L m) (f : S.P.Assign → Coord s.m → 𝓞 K) :
+theorem sees_peek (Q : Middle L m) (f : S.P.Assign → Coord → 𝓞 K) :
     W.Sees (peek Q f) x ↔
       W.Assigns (fun _ => S.P.env) x ∧
       W.Has (Q.focus S.P.angle.all 0) (fun n w => residue m (f (x n w))) :=
   World.sees_read (.of_forall fun _ => S.P.typed _)
 
-theorem sees_peek_tap (hx : W.Assigns (fun _ => S.P.env) x) (f : S.P.Assign → Coord s.m → 𝓞 K) :
+theorem sees_peek_tap (hx : W.Assigns (fun _ => S.P.env) x) (f : S.P.Assign → Coord → 𝓞 K) :
     W.Sees (peek (Probe.tap (up H) : Middle L m) f) x ↔
       Tapped W S.P.angle.cut H m (fun n w => f (x n w)) := by
   rw [sees_peek, and_iff_right hx]
@@ -357,7 +357,7 @@ theorem sees_peek_tap (hx : W.Assigns (fun _ => S.P.env) x) (f : S.P.Assign → 
     (hx.zero.map (fun _ => f))).symm
 
 def allowance (S : State s q A) (m : ℕ) (d H : ℝ) :=
-  ∑ _ : Coord s.m,
+  ∑ _ : Coord,
     S.P.angle.ω * ((H - d) * (Module.finrank ℚ K * log m))
 
 omit [Fintype A] in
@@ -372,7 +372,7 @@ private theorem cap_allowance (d H : ℝ) :
   grind
 
 private theorem peek_upgrade (Q : Middle L m) (hle : Q ≤ Probe.tap (up H)) {d gain : ℝ}
-    (hc : Asymptotic.const L.U gain ≤ Q.cap (up d)) (f : S.P.Assign → Coord s.m → 𝓞 K) :
+    (hc : Asymptotic.const L.U gain ≤ Q.cap (up d)) (f : S.P.Assign → Coord → 𝓞 K) :
     Afford (peek (Probe.tap (up H) : Middle L m) f) (peek Q f) (allowance S m d H - gain) := by
   unfold Afford peek
   refine (Probe.read_ub (.of_forall fun _ => S.P.typed _) _ _).weaken ?_

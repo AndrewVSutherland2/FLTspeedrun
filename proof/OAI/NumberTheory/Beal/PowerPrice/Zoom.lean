@@ -215,7 +215,7 @@ lemma frozen_scale (h : P.Valid) {g : ℝ} (hg : 0 < g) :
   exact mul_div_assoc ..
 
 def warm {v : FinPlace K} {κ : ℝ} (z : Z.Z v κ) : Asymptotic Z.U :=
-  mk Z.U fun j => (R (Z.b j)).bid P.arena (P.lab (Z.pr z j)) (wt Q (Z.b j))
+  mk Z.U fun j => (R (Z.b j)).bid P.arena (P.lab (z j)) (wt Q (Z.b j))
 
 lemma warm_le (h : P.Valid) {v : FinPlace K} {κ : ℝ} (hk : 0 < κ) (z : Z.Z v κ) :
     warm Z R Q z ≤ frozen Z R Q := by
@@ -233,8 +233,7 @@ private lemma debit_lower (h : P.Valid) (V : Finset (FinPlace K))
   apply smul_le_smul_of_nonneg_left _ v.place.weight_pos.le
   rw [← mk_const, mk_le]
   have ht (j) : 0 < κ / Z.b j := div_pos hk (Nat.cast_pos.mpr (Z.b_pos j))
-  refine Z.fatou _ (fun j => h.bdd _ _ _ (ht j)) (fun j => h.nonneg _ _ (ht j))
-    (hb v hv) (fun z => ?_)
+  refine Z.fatou _ (fun j => h.bdd _ _ _ (ht j)) (hb v hv) (fun z => ?_)
   specialize hg v hv z
   rw [frozen, warm, ← mk_const, ← mk_sub] at hg
   exact mk_le.mp hg

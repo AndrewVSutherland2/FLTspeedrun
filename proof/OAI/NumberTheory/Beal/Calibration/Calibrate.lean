@@ -23,7 +23,7 @@ variable {K : Type} [Field K] [NumberField K] {s : Input K}
 
 public structure Row (s : Input K) (A : Env X) where
   c : Cut
-  sig : X → Letter s.m → 𝓞 K
+  sig : X → Letter → 𝓞 K
   typed : A.Typed c.I sig
   d : ℝ
   U : ℝ
@@ -44,7 +44,7 @@ variable (r : Row s A)
 
 @[expose] public section
 
-def ans (a : Act K s.m) (x : X) : Letter s.m → 𝓞 K := a.mat *ᵥ r.sig x
+def ans (a : Act K) (x : X) : Letter → 𝓞 K := a.mat *ᵥ r.sig x
 
 def fwd := Act.pure s r.U r.t
 def bwd := Act.neg s r.U r.t r.T
@@ -52,16 +52,16 @@ def bwd := Act.neg s r.U r.t r.T
 section
 variable [Finite X] [Nonempty X]
 
-def taps (a : Act K s.m) (h : Letter s.m → ℝ) (m : ℕ) : Read L (fun _ => A) :=
+def taps (a : Act K) (h : Letter → ℝ) (m : ℕ) : Read L (fun _ => A) :=
   Finset.univ.sup fun i => Read.tapMod r.c (h i) m (fun x => r.ans a x i)
 
-def path (a : Act K s.m) : Read L (fun _ => A) := r.taps a (fun i => r.d + a.h i) 0
+def path (a : Act K) : Read L (fun _ => A) := r.taps a (fun i => r.d + a.h i) 0
 
-def endpt (a : Act K s.m) (m : ℕ) : Read L (fun _ => A) := r.path a ⊔ r.taps a (fun _ => r.H) m
+def endpt (a : Act K) (m : ℕ) : Read L (fun _ => A) := r.path a ⊔ r.taps a (fun _ => r.H) m
 
 end
 
-def price (a : Act K s.m) (m : ℕ) : ℝ :=
+def price (a : Act K) (m : ℕ) : ℝ :=
   ∑ i, r.c.J.mass * ((r.H - (r.d + a.h i)) * (finrank ℚ K * log m))
 
 end
@@ -74,10 +74,10 @@ lemma trans_eq (x : X) (i : Fin 2) :
     fromBlocks_mulVec, zero_mulVec, add_zero, Sum.elim_inl]
   simp only [mulVec, r.T.row, add_dotProduct, sum_dotProduct, smul_dotProduct, smul_eq_mul]
 
-lemma z_eq (x : X) (i : Coord s.m) : r.ans r.fwd x (.inr i) = r.ans r.bwd x (.inr i) := by rfl
+lemma z_eq (x : X) (i : Coord) : r.ans r.fwd x (.inr i) = r.ans r.bwd x (.inr i) := by rfl
 
 /-- Cipher rows forward, transverse rows backward. -/
-def hybrid (x : X) (i : Letter s.m) : 𝓞 K :=
+def hybrid (x : X) (i : Letter) : 𝓞 K :=
   match i with
   | .inl (.inr _) => r.ans r.bwd x i
   | _ => r.ans r.fwd x i
@@ -85,22 +85,22 @@ def hybrid (x : X) (i : Letter s.m) : 𝓞 K :=
 lemma fwd_unit : IsUnit r.fwd.mat := Act.pure_unit ..
 lemma bwd_unit : IsUnit r.bwd.mat := Act.neg_unit ..
 
-lemma typed_ans (a : Act K s.m) (i : Letter s.m) : A.Typed r.c.I (fun x => r.ans a x i) :=
+lemma typed_ans (a : Act K) (i : Letter) : A.Typed r.c.I (fun x => r.ans a x i) :=
   r.typed.post (fun v => (a.mat *ᵥ v) i)
 
-lemma typed_hybrid (i : Letter s.m) : A.Typed r.c.I (fun x => r.hybrid x i) := by
+lemma typed_hybrid (i : Letter) : A.Typed r.c.I (fun x => r.hybrid x i) := by
   rcases i with ((i | i) | i) <;> exact r.typed_ans _ _
 
-def mult : Letter s.m → ℕ
+def mult : Letter → ℕ
   | .inl (.inr _) => r.T.N
   | _ => 1
 
-lemma mult_dvd (i : Letter s.m) : r.mult i ∣ r.T.N := by
+lemma mult_dvd (i : Letter) : r.mult i ∣ r.T.N := by
   rcases i with ((i | i) | i) <;> simp [mult]
 
-lemma bwd_h (i : Letter s.m) : r.bwd.h i = -r.fwd.h i := Act.neg_h ..
+lemma bwd_h (i : Letter) : r.bwd.h i = -r.fwd.h i := Act.neg_h ..
 
-lemma fwd_h (i : Letter s.m) : r.fwd.h i ∈ Set.Icc 0 r.U := Act.pure_h_mem _ r.ht r.hU _
+lemma fwd_h (i : Letter) : r.fwd.h i ∈ Set.Icc 0 r.U := Act.pure_h_mem _ r.ht r.hU _
 
 section
 
@@ -118,14 +118,14 @@ lemma has_trans (i : Fin 2) {t : ℝ} {m : ℕ} (hy : W.HasTapMod r.c t m
   exact (hy.natCast_mul _).add
     (hasTapMod_pointwise_sum fun j _ => ((hc j).dvd (dvd_zero _)).mul_left _)
 
-lemma basis_change {a : Act K s.m} (ha : IsUnit a.mat) {t : ℝ} {m : ℕ}
-    (h : ∀ i, W.HasTapMod r.c t m (fun k w => r.ans a (x k w) i)) (b : Act K s.m) (i : Letter s.m) :
+lemma basis_change {a : Act K} (ha : IsUnit a.mat) {t : ℝ} {m : ℕ}
+    (h : ∀ i, W.HasTapMod r.c t m (fun k w => r.ans a (x k w) i)) (b : Act K) (i : Letter) :
     W.HasTapMod r.c t m (fun k w => r.ans b (x k w) i) :=
   hasTapMod_mulVec b.mat ((hasTapMod_mulVec_iff ha).mp h) i
 
 /-- Hybrid recoverability at any exact depth. -/
 lemma recover {t : ℝ} (h : ∀ i, W.HasTapMod r.c t 0 (fun k w => r.hybrid (x k w) i))
-    (a : Act K s.m) (i : Letter s.m) : W.HasTapMod r.c t 0 (fun k w => r.ans a (x k w) i) := by
+    (a : Act K) (i : Letter) : W.HasTapMod r.c t 0 (fun k w => r.ans a (x k w) i) := by
   refine r.basis_change r.fwd_unit ?_ a i
   rintro ((j | j) | j)
   · exact h (.inl (.inl j))
@@ -144,14 +144,14 @@ variable [Finite X] [Nonempty X]
 open World
 
 /-- The three interpolated supplies for one letter. -/
-def bundle (i : Letter s.m) (d y z : ℝ) : Read L (fun _ => A) :=
+def bundle (i : Letter) (d y z : ℝ) : Read L (fun _ => A) :=
   Read.tapMod r.c d 0 (fun x => r.hybrid x i) ⊔
     Read.tapMod r.c y r.m (fun x => r.ans r.bwd x i) ⊔
     Read.tapMod r.c z (r.m * r.mult i) (fun x => r.ans r.bwd x i)
 
 variable [Fact (¬ CountableInterFilter u.toFilter)] {W : World L} {x : W.Val (fun _ => X)}
 
-lemma sees_bundle (ha : W.Assigns (fun _ => A) x) {i : Letter s.m} {d y z : ℝ} :
+lemma sees_bundle (ha : W.Assigns (fun _ => A) x) {i : Letter} {d y z : ℝ} :
     W.Sees (r.bundle i d y z) x ↔
       W.HasTapMod r.c d 0 (fun k w => r.hybrid (x k w) i) ∧
       W.HasTapMod r.c y r.m (fun k w => r.ans r.bwd (x k w) i) ∧
@@ -159,12 +159,12 @@ lemma sees_bundle (ha : W.Assigns (fun _ => A) x) {i : Letter s.m} {d y z : ℝ}
   simp only [bundle, sees_sup, sees_tapMod (r.typed_hybrid _), sees_tapMod (r.typed_ans _ _),
     ha, true_and, and_assoc]
 
-lemma sees_taps (ha : W.Assigns (fun _ => A) x) {a : Act K s.m} {t : Letter s.m → ℝ} {m : ℕ} :
+lemma sees_taps (ha : W.Assigns (fun _ => A) x) {a : Act K} {t : Letter → ℝ} {m : ℕ} :
     W.Sees (r.taps a t m) x ↔
       ∀ i, W.HasTapMod r.c (t i) m (fun k w => r.ans a (x k w) i) := by
   simp [taps, sees_finset_sup, sees_tapMod (r.typed_ans _ _), ha]
 
-lemma bundle_fwd (i : Letter s.m) :
+lemma bundle_fwd (i : Letter) :
     r.bundle (L := L) i (r.d + r.fwd.h i) r.H (r.d + r.U) ≤ r.endpt r.fwd r.m := by
   refine Read.le_iff.mpr fun W x hx => ?_
   have ha := hx.assigns
@@ -184,7 +184,7 @@ lemma bundle_fwd (i : Letter s.m) :
     · exact r.has_trans i ((hm _).mono r.hH) hc
     · simpa [mult] using hz.mono r.hH
 
-lemma bundle_bwd (i : Letter s.m) :
+lemma bundle_bwd (i : Letter) :
     r.bundle (L := L) i (r.d + r.bwd.h i) (r.d + r.bwd.h i) (r.d + r.bwd.h i) ≤ r.path r.bwd := by
   refine Read.le_iff.mpr fun W x hx => ?_
   have ha := hx.assigns
@@ -199,10 +199,10 @@ lemma bundle_bwd (i : Letter s.m) :
   · simp [hybrid, r.z_eq, hx]
 
 /-- Midpoint heights for m. -/
-def hi (i : Letter s.m) : ℝ := r.d + (r.H - (r.d + r.fwd.h i)) / 2
+def hi (i : Letter) : ℝ := r.d + (r.H - (r.d + r.fwd.h i)) / 2
 
 /-- Midpoint heights for m * mult. -/
-def lo (i : Letter s.m) : ℝ := r.d + (r.U - r.fwd.h i) / 2
+def lo (i : Letter) : ℝ := r.d + (r.U - r.fwd.h i) / 2
 
 def mid : Read L (fun _ => A) := Finset.univ.sup fun i => r.bundle i r.d (r.hi i) (r.lo i)
 
@@ -227,21 +227,21 @@ lemma interp_mid : Read.Interp (1 / 2) (r.endpt r.fwd r.m) (r.path r.bwd) (r.mid
     (Read.interp_tapMod (r.typed_ans _ _) (center r.U))
 
 omit [Fact (¬ CountableInterFilter u.toFilter)] in
-lemma bundle_le_mid (i : Letter s.m) : r.bundle i r.d (r.hi i) (r.lo i) ≤ r.mid (L := L) :=
+lemma bundle_le_mid (i : Letter) : r.bundle i r.d (r.hi i) (r.lo i) ≤ r.mid (L := L) :=
   Finset.le_sup (f := fun i => r.bundle i r.d (r.hi i) (r.lo i)) (Finset.mem_univ i)
 
-lemma base_le_mid (a : Act K s.m) (m : ℕ) (i : Letter s.m) :
+lemma base_le_mid (a : Act K) (m : ℕ) (i : Letter) :
     Read.tapMod r.c r.d m (fun x => r.ans a x i) ≤ r.mid (L := L) := by
   refine Read.le_iff.mpr fun W x hx => World.sees_tapMod_of (r.typed_ans _ _) hx.assigns ?_
   exact (r.recover (fun j => ((r.sees_bundle hx.assigns).mp
     (hx.mono (r.bundle_le_mid j))).1) a i).dvd (dvd_zero _)
 
-def testPrice (i : Letter s.m) : ℝ :=
+def testPrice (i : Letter) : ℝ :=
   r.c.J.mass * ((r.H - r.d) * (finrank ℚ K * log r.M)) -
   (r.c.J.mass * ((r.H - (r.d + r.fwd.h i)) * (finrank ℚ K * log r.m)) +
     r.c.J.mass * ((r.U - r.fwd.h i) * (finrank ℚ K * log (r.mult i)))) / 2
 
-lemma ub_letter (i : Letter s.m) :
+lemma ub_letter (i : Letter) :
     (Read.tapMod r.c r.H r.M (fun x => r.ans r.bwd x i)).UB
       (r.mid (L := L)) (Asymptotic.const u (r.testPrice i)) := by
   obtain ⟨hlo, hmid, hhi⟩ : r.d ≤ r.lo i ∧ r.lo i ≤ r.hi i ∧ r.hi i ≤ r.H := by

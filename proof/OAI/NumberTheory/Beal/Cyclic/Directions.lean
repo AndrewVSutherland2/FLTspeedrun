@@ -57,33 +57,13 @@ lemma Q_row {w : ℂ} (hw : Root w) (z : ℂ) : Q (row w z) = 2 * (1 + ‖z‖^2
 
 lemma Q_alpha (F : Flag) : Q (fun i ↦ F.α i) = (F.α 0 : ℝ)^2 + (F.α 1 : ℝ)^2 := by simp [Q]
 
-lemma penalty_eq (F : Flag) : penalty F = log (Q (fun i ↦ F.α i)) / 2 := by rw [Q_alpha, penalty]
+lemma penalty_eq (F : Flag) : F.penalty = log (Q (fun i ↦ F.α i)) / 2 := by
+  rw [Q_alpha, Flag.penalty]
 
 lemma wedge_le (x y : Fin 2 → ℂ) : ‖x 0 * y 1 - x 1 * y 0‖^2 ≤ Q x * Q y := by
   refine (pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le _ _) 2).trans ?_
   rw [norm_mul, norm_mul, Q, Q]
   linear_combination (norm := grind only) sq_nonneg (‖x 0‖ * ‖y 0‖ - ‖x 1‖ * ‖y 1‖)
-
-lemma scalar_fee (F : Flag) {r : ℝ} (hr : 0 < r) :
-    F.fee ((r:ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ)) = penalty F := by
-  let a : Fin 2 → ℂ := fun i ↦ F.α i
-  have hp : 0 < Q a := Q_pos F.α_ne_zero
-  have ha : a ⬝ᵥ a = (Q a : ℂ) := by
-    rw [Q_alpha]
-    simp [dotProduct, Fin.sum_univ_two, a]
-    grind only
-  rw [penalty_eq]
-  let := invertibleOfNonzero (show (r:ℂ) ≠ 0 by exact_mod_cast hr.ne')
-  change log ‖((r:ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ)).det‖ / 4 +
-    log ‖(a ᵥ* ((r:ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ))⁻¹) ⬝ᵥ a‖ / 2 = _
-  rw [Matrix.inv_smul _ _ (by simp), invOf_eq_inv, inv_one, Matrix.vecMul_smul, Matrix.vecMul_one,
-    smul_dotProduct, smul_eq_mul, ha, norm_mul, norm_inv, Complex.norm_real,
-    Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hr, abs_of_pos hp,
-    log_mul (by positivity) hp.ne', log_inv, Matrix.det_smul, Matrix.det_one, mul_one,
-    norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr, log_pow, Fintype.card_fin]
-  change _ = log (Q a) / 2
-  push_cast
-  grind only
 
 section
 variable (p : ℕ)
@@ -191,7 +171,7 @@ theorem Witness.zero (hcorr : corr w z = 0)
 
 theorem Witness.mark {t : ℝ} (ht : t ≠ 0) (hcorr : corr w z = a * log p) (ha : a ≤ wild p)
     (F : Flag) (hp : F.pivot (row w z) ≠ 0) (hn : F.cross (row w z) ≠ 0)
-    (b : Bool) (hσ : penalty F = weightLog b) {c : ℝ} (hc : 0 < c)
+    (b : Bool) (hσ : F.penalty = weightLog b) {c : ℝ} (hc : 0 < c)
     (hs : JBound (F.slope (row w z)) c (c * (4/5)))
     (hg : g = 2*a + c * unitGain b) :
     Witness w z t g := by
@@ -206,7 +186,7 @@ theorem Witness.mark {t : ℝ} (ht : t ≠ 0) (hcorr : corr w z = a * log p) (ha
   refine ⟨by rw [hcorr]; gcongr, F', ⟨hp, ?_⟩, ?_, fun _ ↦ hn, ?_⟩
   · change JBound (F.slope _) (_ * c / _) (_ * c * _ / _)
     rwa [mul_assoc, mul_div_cancel_left₀ _ hl.ne', mul_div_cancel_left₀ _ hl.ne']
-  · change Credible F' (penalty F) _
+  · change Credible F' F.penalty _
     rw [hσ, hcorr, hg, show (2*a + c*unitGain b) * log p - 2*(a * log p) =
       log p * c * unitGain b by grind only]
     exact Credible.chosen b (mul_pos hl hc) rfl rfl

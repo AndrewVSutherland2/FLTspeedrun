@@ -7,8 +7,7 @@ import Mathlib.Order.Filter.Curry
 /-!
 ## Existence of a simultaneous zoom
 
-An abstract refinement lemma applied to all laws (thermal and cold-simulating)
-simultaneously, over an iterated-limit filter.
+Choose the cold samples first, then take the thermal product over the same ultrafilter.
 -/
 
 namespace OAI.NumberTheory.Beal.Gauss
@@ -32,31 +31,27 @@ public theorem exists_zoom {K A : Type} [Field K] [NumberField K] [Field A]
     have h := tt.const_mul (↑(n+1) : ℝ)
     rw [mul_zero] at h
     exact h hs
-  let r (o : Option ℝ) (x : ℕ × ℕ) := o.elim (t x.2) (fun κ => κ / b x)
-  obtain ⟨R⟩ := Mean.exists_refinement F (fun (p : FinPlace K × Option ℝ) x => S.mean p.1 (r p.2 x))
-  let z (v) := Classical.choice (R.mean (v, none)).nonempty
+  obtain ⟨I,U,r,tr,z,calm⟩ := Mean.cold F (fun v x => S.mean v (t x.2))
+    (fun x => tp x.2) (tt.comp (tendsto_snd.mono_left curry_le_prod))
+  choose M hM using fun v (κ : ℝ) => Mean.product U (fun j => S.mean v (κ / b (r j)))
   refine ⟨{
-    I := R.I
-    U := R.U
-    b := b ∘ R.index
+    I, U
+    b := b ∘ r
     b_pos := fun _ => Nat.succ_pos _
-    tendsto_b := tb.comp R.tendsto
-    t := fun j => t (R.index j).2
+    tendsto_b := tb.comp tr
+    t := fun j => t (r j).2
     t_pos := fun _ => tp _
-    tendsto_t := prod.comp R.tendsto
-    cold := fun v => R.pr (z v)
+    tendsto_t := prod.comp tr
+    cold := z
     calm_cold := ?_
-    Z := fun v κ => R.Z (v,some κ)
-    pr := fun {v κ} => R.pr (p := (v,some κ))
-    mean := fun v κ => R.mean (v,some κ)
-    fatou := fun {v κ} f hb hn {g} hg h =>
-      R.fatou (p := (v,some κ)) f hb hn g hg h
+    mean := M
+    fatou := fun {v κ} f hb {g} => hM v κ f hb g
   }⟩
-  · intro v f hb hn h
-    refine R.calm (z v) (fun x => f (b x) (t x.2))
-      (fun x => hb _ (Nat.succ_pos _) _ (tp _))
-      (fun x => hn _ (Nat.succ_pos _) _ (tp _)) ?_
-    intro s hs
-    exact mem_curry_iff.mpr (Eventually.of_forall fun n => ((h _ (Nat.succ_pos n)).comp tt') hs)
+  intro v f hb hn h
+  refine calm v (fun x => f (b x) (t x.2))
+    (fun x => hb _ (Nat.succ_pos _) _ (tp _))
+    (fun x => hn _ (Nat.succ_pos _) _ (tp _)) ?_
+  intro s hs
+  exact mem_curry_iff.mpr (Eventually.of_forall fun n => ((h _ (Nat.succ_pos n)).comp tt') hs)
 
 end OAI.NumberTheory.Beal.Gauss

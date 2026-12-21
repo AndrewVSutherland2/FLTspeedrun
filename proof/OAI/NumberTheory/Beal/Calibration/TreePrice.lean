@@ -84,7 +84,7 @@ private lemma net_le_basic (w : A → ℕ) (hh : ∀ i, x.f.h i ≤ g.r 500000) 
 
 -- An X letter takes two width steps. At the intermediate width,
 -- dropping the reserve takes the net price to a basic price at least as large.
-private lemma net_lower (hx : x.f.Sound) (hh : ∀ i, x.f.h i ≤ g.r 500000) (i : Letter s.m) :
+private lemma net_lower (hx : x.f.Sound) (hh : ∀ i, x.f.h i ≤ g.r 500000) (i : Letter) :
     r.price x + ((𝔼 a, x.f.h a) * finrank ℚ K * shift D i - 2 * g.r (-10000)) ≤
       r.net x (fun a => x.ix a + inc i) := by
   change r.basic x x.ix + _ ≤ _
@@ -100,7 +100,7 @@ private lemma net_lower (hx : x.f.Sound) (hh : ∀ i, x.f.h i ≤ g.r 500000) (i
     linear_combination (norm := grind only) g.r_pos (-10000)
 
 lemma idle_lower (l : ℕ) (hx : x.f.Sound) (hh : ∀ i, x.f.h i ≤ g.r 500000) :
-    r.refPrice x - Fintype.card (Letter s.m) * (2 * g.r (-10000)) ≤
+    r.refPrice x - Fintype.card Letter * (2 * g.r (-10000)) ≤
       (r.snap l x).resNet C .idle (D^2) (g.r 500000) := by
   have h := Finset.sum_le_sum (s := Finset.univ) (fun i _ => r.net_lower x hx hh i)
   simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib,
@@ -147,7 +147,7 @@ variable (a : Move s D)
 -- The 4 log D correction in slope_b cancels the same term in sum_row.
 -- What remains is the price at the parent plus the charge of this move.
 private theorem pred_bridge [IsGalois ℚ K] (hx : r.Valid l x) :
-    Fintype.card (Letter s.m) *
+    Fintype.card Letter *
       ((r.child l x a).f.pred (g.r 200000) + r.gap x) =
     r.refPrice x + a.charge (r.snap l x) := by
   rw [gap, ← add_sub_assoc, add_sub_right_comm, mul_add]
@@ -161,14 +161,14 @@ variable (r l x)
 
 omit [Nonempty A] [DecidableEq A] in
 private lemma price_scale_aux (z : ℝ) :
-    z / r.denom A = Fintype.card (Letter s.m) * (z / r.denom (A × Letter s.m)) := by
+    z / r.denom A = Fintype.card Letter * (z / r.denom (A × Letter)) := by
   rw [denom, denom, Fintype.card_prod, Nat.cast_mul, ← mul_assoc,
-    ← div_div _ _ (Fintype.card (Letter s.m) : ℝ), mul_div_cancel₀ _ (by positivity)]
+    ← div_div _ _ (Fintype.card Letter : ℝ), mul_div_cancel₀ _ (by positivity)]
 
 omit [Nonempty A] in
 private lemma price_child :
     (r.snap l x).cost C (a.test (r.snap l x)) =
-      Fintype.card (Letter s.m) * r.price (r.child l x a) := by
+      Fintype.card Letter * r.price (r.child l x a) := by
   let S := r.snap l x
   have slots : (r.data (r.child l x a)).slots =
       if a.mark then S.oldSlots + S.newSlots else S.oldSlots := by
@@ -189,16 +189,16 @@ private lemma price_child :
 omit [Nonempty A] in
 private lemma price_child_erase :
     (r.snap l x).cost C ((r.snap l x).taps a.act) =
-      Fintype.card (Letter s.m) * r.price (r.child l x a).erase := by
+      Fintype.card Letter * r.price (r.child l x a).erase := by
   have hs : (r.data (r.child l x a).erase).slots = 0 := by
     funext i; exact Frame.slots_erase (r.child l x a).f i
   rw [State.cost, price, SweepData.test, hs, Packet.markers_zero, zero_add]
   exact r.price_scale_aux _
 
 private theorem child_count [IsGalois ℚ K] (hm : a.mark = true) :
-    Fintype.card (Letter s.m) *
+    Fintype.card Letter *
       (𝔼 i, (((r.child l x a).f.slots i).card : ℝ)) =
-    Fintype.card (Letter s.m) * (r.snap l x).h + finrank ℚ K := by
+    Fintype.card Letter * (r.snap l x).h + finrank ℚ K := by
   rw [← Finset.univ_product_univ, Finset.expect_product, Finset.mul_expect]
   simp only [Fintype.card_mul_expect]
   simp only [child, Frame.slots_tensor, Multiset.card_add, Nat.cast_add, Finset.sum_add_distrib,
@@ -212,7 +212,7 @@ variable {r l x} [IsGalois ℚ K]
 theorem upper_exact (hx : r.Chosen l x) (hy : r.Valid (l+1) (r.child l x a)) :
     (r.snap l x).cost C (a.test (r.snap l x)) ≤
       r.refPrice x + a.charge (r.snap l x) +
-        Fintype.card (Letter s.m) * g.r (-2000) := by
+        Fintype.card Letter * g.r (-2000) := by
   rw [price_child, ← pred_bridge a hx.toValid, ← mul_add]
   apply mul_le_mul_of_nonneg_left _ (by positivity)
   have h := hx.next _ ⟨_,_, inferInstance, inferInstance, inferInstance, inferInstance, _, hy, rfl⟩
@@ -224,9 +224,9 @@ theorem bare_exact (hx : r.Chosen l x) (hm : a.mark = true) (hy : r.Valid (l+1) 
     (hreb : ∀ j i, ((r.child l x a).f.reb j).f i ≤ g.r 12000) :
     (r.snap l x).cost C ((r.snap l x).taps a.act) ≤
       r.refPrice x + a.charge (r.snap l x) - (r.snap l x).budget +
-        (Fintype.card (Letter s.m) * g.r (-2000) +
+        (Fintype.card Letter * g.r (-2000) +
          2 * s.band.len * g.r 12000 *
-           (Fintype.card (Letter s.m) * (r.snap l x).h + finrank ℚ K)) := by
+           (Fintype.card Letter * (r.snap l x).h + finrank ℚ K)) := by
   let y := r.child l x a
   have h : r.gap y.erase ≤ _ :=
     hx.next _ ⟨_,_, inferInstance, inferInstance, inferInstance, inferInstance, y.erase, hy', rfl⟩

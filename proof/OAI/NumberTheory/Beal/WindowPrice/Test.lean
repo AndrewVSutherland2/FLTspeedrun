@@ -11,10 +11,6 @@ open scoped Classical BigOperators
 namespace OAI.NumberTheory.Beal.WindowPrice
 open Cone
 
-/-- Multiplexed variant of ψ, taking the ratio (lo / hi) as argument. -/
-def psi (z : ℝ) : ℝ :=
-  (1 - Real.eulerMascheroniConstant - Real.log (1-z) - z * Real.log z / (1-z)) / 2
-
 section
 variable (K : Type) [Field K] [NumberField K] {X : Type} (A : Env X)
 

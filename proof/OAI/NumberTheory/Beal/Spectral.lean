@@ -112,6 +112,10 @@ structure JExact (x : PadicAlgCl p) (c d : ℝ) : Prop where
   val : VExact p x c
   der (j : Jet p) : VBound p (j.D x) d
 
+/-- Multiplexed variant of ψ, taking the ratio (lo / hi) as argument. -/
+def WindowPrice.psi (z : ℝ) : ℝ :=
+  (1 - Real.eulerMascheroniConstant - Real.log (1-z) - z * Real.log z / (1-z)) / 2
+
 end OAI.NumberTheory.Beal
 
 namespace OAI.NumberTheory.Beal.Spectral
@@ -158,10 +162,8 @@ def psi (band : Band) : ℝ :=
   ∫ u in band, min F.w (min (2 * F.c / u - F.w) (F.d / u))
     ∂(volume.map exp)
 
-/-- Flag norm penalty determined by the metric `M`. -/
-def fee (M : Matrix (Fin 2) (Fin 2) ℂ) : ℝ :=
-  let a : Fin 2 → ℂ := fun i ↦ F.α i
-  log ‖M.det‖ / 4 + log ‖(a ᵥ* M⁻¹) ⬝ᵥ a‖ / 2
+/-- Flag norm penalty. -/
+def penalty : ℝ := log ((F.α 0 : ℝ) ^ 2 + (F.α 1 : ℝ) ^ 2) / 2
 
 def Null : Prop := F.w = 0 ∧ F.c = 0 ∧ F.d = 0
 
@@ -173,7 +175,10 @@ def band : Band where
   pos := inv_pos.mpr zero_lt_two
   lt := two_inv_lt_one
 
-lemma band_narrow : band.hi ≤ 2 * band.lo := by simp [band]
+/-- Every prime separates consecutive dilates of the dyadic band. -/
+lemma band_simple (p : Nat.Primes) : band.hi ≤ p.val * band.lo := by
+  have hp : (2 : ℝ) ≤ p.val := by exact_mod_cast p.prop.two_le
+  exact le_trans (by simp [band]) (mul_le_mul_of_nonneg_right hp band.pos.le)
 
 def Stable (flag : FinPlace K → Flag) : Prop :=
   ∃ ρ > band.width, ∀ z : Fin 2 → K, z ≠ 0 →
@@ -182,11 +187,19 @@ def Stable (flag : FinPlace K → Flag) : Prop :=
 
 def delta (v : FinPlace K) (z : Fin 2 → K) : ℝ := -log (max (v.abv (z 0)) (v.abv (z 1)))
 
-/-- Sensor comparison fee after Gaussian normalization. -/
-def theta (band : Band) : ℝ :=
-  let q := band.hi / band.lo
-  (1 - eulerMascheroniConstant + q / (q - 1) * log q - log (q - 1)) / 2 -
-    log (2 * π * exp 1) / 2
+/-- Sensor comparison fee for the dyadic band after Gaussian normalization. -/
+def theta : ℝ := WindowPrice.psi (band.lo / band.hi) - log (2 * π * exp 1) / 2
+
+/-- The row indices encode a rotation and two signs. Keep the enumeration
+abstract so determinant identities do not compute permutations of all rows. -/
+def BaseRows := Bool × Bool × Bool
+
+instance : DecidableEq BaseRows := inferInstanceAs (DecidableEq (Bool × Bool × Bool))
+instance : Fintype BaseRows :=
+  have : Finite BaseRows := inferInstanceAs (Finite (Bool × Bool × Bool))
+  Fintype.ofFinite _
+
+abbrev Rows := BaseRows ⊕ Fin 2
 
 /-- Input data for the spectral inequality. Includes padding: the
 rows not targeted by slots may be arbitrary, with two zero rows. -/
@@ -197,11 +210,14 @@ structure Input (K : Type) [Field K] [NumberField K] where
   fits : ∀ v, (flag v).Fits v (fun i ↦ x i)
   stable : Stable flag
   finite : {v | ¬ (flag v).Null}.Finite
-  m : ℕ
-  L : Matrix (Fin m ⊕ Fin 2) (Fin 2) (𝓞 K)
-  slot : Gal(K/ℚ) → Fin m ⊕ Fin 2
-  slot_eq : ∀ τ i, L (slot τ) i = τ (x i : K)
+  L : Matrix Rows (Fin 2) (𝓞 K)
+  pos : Gal(K/ℚ) → Rows
+  slot_eq : ∀ τ i, L (pos τ) i = τ (x i : K)
   Ldummy : ∀ i j, L (.inr i) j = 0
+  xi : ℝ
+  xi_pos : 0 < xi
+  gram_eq : ∀ σ : K →+* ℂ,
+    1 + (L.map fun a ↦ σ a)ᴴ * (L.map fun a ↦ σ a) = (xi : ℂ) • 1
 
 namespace Input
 
@@ -209,22 +225,21 @@ variable (s : Input K)
 
 abbrev band (_s : Input K) : Band := Spectral.band
 
-abbrev Rows := Fin s.m ⊕ Fin 2
+abbrev Rows (_s : Input K) := Spectral.Rows
 
-def Xi (σ : K →+* ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  let T := s.L.map fun x ↦ σ x
-  1 + Tᴴ * T
+/-- `pos`, typed by `s.Rows` so that `s` can be recovered from a row. -/
+abbrev slot (τ : Gal(K/ℚ)) : s.Rows := s.pos τ
 
-def j : ℝ := 𝔼 σ : K →+* ℂ, log ‖(s.Xi σ).det‖ / 2
+def j : ℝ := log s.xi
 
-def S (v : FinPlace K) : ℝ := 𝔼 σ : K →+* ℂ, (s.flag v).fee (s.Xi σ)
+def S (v : FinPlace K) : ℝ := (s.flag v).penalty
 
 def δ (v : FinPlace K) : ℝ := delta v (fun i ↦ s.x i)
 
 def Bound : Prop :=
   ∑ᶠ v, v.place.weight *
     ((s.flag v).psi s.band + 2 * s.band.width * s.δ v - (s.flag v).w * s.S v) ≤
-  s.band.width * (s.j + 2 * s.band.len + 4 * theta s.band)
+  s.band.width * (s.j + 2 * s.band.len + 4 * theta)
 
 end Input
 

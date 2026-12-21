@@ -206,95 +206,47 @@ public theorem exists_regular (m : Mean X) :
 
 end
 
-section Barrier
+/-- At each index one can sample within any positive error of the mean. -/
+public theorem sample {X : Type*} (m : Mean X) {f : X → ℝ} (hf : Bdd f) {ε : ℝ} (he : 0 < ε) :
+    ∃ x, f x < m f + ε := by
+  by_contra! h
+  exact (lt_add_of_pos_right _ he).not_ge (m.const_le hf h)
 
-variable {I : Type} (U : Ultrafilter I) {X : I → Type}
-
-private abbrev Space (B : ∀ i, X i → ℝ) := {x : ∀ i, X i // ∃ c, ∀ᶠ i in U, B i (x i) ≤ c}
-
-private theorem barrier (m : ∀ i, Mean (X i)) (B : ∀ i, X i → ℝ) (hb : ∀ i, Bdd (B i))
-    (hn : ∀ i x, 0 ≤ B i x) (h0 : Tendsto (fun i => m i (B i)) U (𝓝 0)) :
-    ∃ M : Mean (Space U B),
-      ∀ (f : ∀ i, X i → ℝ), (∀ i, Bdd (f i)) → (∀ i x, 0 ≤ f i x) →
-      ∀ g : Space U B → ℝ, Bdd g →
-      (∀ z, ∀ ε : ℝ, 0 < ε → ∀ᶠ i in U, g z ≤ f i (z.val i) + ε) →
+/-- Impose the Fatou inequalities directly on the product of the sample spaces.
+For a single test we may choose each coordinate independently. -/
+public theorem product {I : Type} (U : Ultrafilter I) {X : I → Type} (m : ∀ i, Mean (X i)) :
+    ∃ M : Mean (∀ i, X i), ∀ (f : ∀ i, X i → ℝ), (∀ i, Bdd (f i)) →
+      ∀ g : (∀ i, X i) → ℝ, Bdd g →
+      (∀ z, ∀ ε : ℝ, 0 < ε → ∀ᶠ i in U, g z ≤ f i (z i) + ε) →
       ∀ ε : ℝ, 0 < ε → ∀ᶠ i in U, M g ≤ m i (f i) + ε := by
-  let S : Set (Space U B → ℝ) :=
-    {h | Bdd h ∧ ∃ (f : ∀ i, X i → ℝ) (c : ℝ),
-      (∀ i, Bdd (f i)) ∧ (∀ i x, 0 ≤ f i x) ∧
-      (∀ᶠ i in U, m i (f i) ≤ c) ∧
-      (∀ z, ∀ᶠ i in U, c ≤ h z + f i (z.val i))}
-  have hz : 0 ∈ S := by
-    refine ⟨Bdd.const _, fun i => 0, 0, fun i => Bdd.const _, fun i x => le_rfl, ?_, ?_⟩
-    · exact Eventually.of_forall (fun i => (map_zero _).le)
-    · simp
-  have ha : ∀ h ∈ S, ∀ h' ∈ S, h + h' ∈ S := by
-    rintro h ⟨bh,f,c,b,n,l,r⟩ h' ⟨bh',f',c',b',n',l',r'⟩
-    refine ⟨bh.add bh', fun i => f i + f' i, c+c', fun i => (b i).add (b' i),
-      fun i x => add_nonneg (n i x) (n' i x), ?_, ?_⟩
-    · filter_upwards [l,l'] with i hi hi'
-      simpa only [map_add] using add_le_add hi hi'
-    · intro z
-      filter_upwards [r z, r' z] with i hi hi'
-      exact (add_le_add hi hi').trans (add_add_add_comm ..).le
+  let S : Set ((∀ i, X i) → ℝ) :=
+    {h | Bdd h ∧ ∃ f : ∀ i, X i → ℝ, (∀ i, Bdd (f i)) ∧
+      ∀ z, ∀ᶠ i in U, m i (f i) ≤ h z + f i (z i)}
+  have hz : 0 ∈ S := ⟨Bdd.const _, fun _ => 0, fun _ => Bdd.const _, by simp⟩
+  have ha : ∀ h ∈ S, ∀ k ∈ S, h + k ∈ S := by
+    rintro h ⟨bh,f,b,r⟩ k ⟨bk,g,c,s⟩
+    refine ⟨bh.add bk, fun i => f i + g i, fun i => (b i).add (c i), fun z => ?_⟩
+    filter_upwards [r z, s z] with i hi hj
+    rw [map_add]
+    exact (add_le_add hi hj).trans (add_add_add_comm ..).le
   have hw : ∀ h ∈ S, ∀ ε : ℝ, 0 < ε → ∃ z, 0 ≤ h z + ε := by
-    rintro h ⟨-,f,c,b,n,l,r⟩ ε hε
-    -- Choose a point costing less than the mean plus half the error.
-    -- The barrier mean eventually fits in the other half.
-    have pick (i) : ∃ x, f i x + B i x < m i (f i) + m i (B i) + ε/2 := by
-      by_contra! h
-      have hle := (m i).const_le ((b i).add (hb i)) h
-      rw [map_add] at hle
-      exact (lt_add_of_pos_right _ (half_pos hε)).not_ge hle
-    choose x hx using pick
-    have bd : ∀ᶠ i in U, f i (x i) + B i (x i) ≤ c+ε := by
-      filter_upwards [l, h0.eventually (ge_mem_nhds (half_pos hε))] with i hi hb
-      refine (hx i).le.trans ((add_le_add_left (add_le_add hi hb) _).trans_eq ?_)
-      rw [add_assoc, add_halves]
-    let z : Space U B := ⟨x,c+ε,bd.mono fun i h =>
-      (le_add_of_nonneg_left (n i _)).trans h⟩
-    obtain ⟨i,hi,ri⟩ := (bd.and (r z)).exists
-    have hf : f i (z.val i) ≤ c + ε := (le_add_of_nonneg_right (hn i _)).trans hi
-    have aux := ri.trans (add_le_add_right hf _)
-    rw [add_left_comm] at aux
-    exact ⟨z, by simpa using aux⟩
-  obtain ⟨M,hM⟩ := solve S hz (fun _ h _ h' => ⟨_,ha _ h _ h',fun _ => le_rfl⟩) hw (fun _ h => h.1)
-  refine ⟨M, fun f b n g bg r ε hε => ?_⟩
+    rintro h ⟨-,f,b,r⟩ ε hε
+    choose z hz using fun i => (m i).sample (b i) hε
+    obtain ⟨i,hi⟩ := (r z).exists
+    exact ⟨z, by linarith only [hi, hz i]⟩
+  obtain ⟨M,hM⟩ := solve S hz (fun _ h _ k => ⟨_,ha _ h _ k,fun _ => le_rfl⟩) hw (fun _ h => h.1)
+  refine ⟨M, fun f b g bg r ε hε => ?_⟩
   by_contra h
-  have freq : ∃ᶠ i in U, ¬ M g ≤ m i (f i) + ε := not_eventually.mp h
-  have low : ∀ᶠ i in U, m i (f i) ≤ M g - ε :=
-    (Ultrafilter.frequently_iff_eventually.mp freq).mono fun i hi =>
-      le_sub_iff_add_le.mpr (not_le.mp hi).le
+  have low := Ultrafilter.frequently_iff_eventually.mp (not_eventually.mp h)
   have hh : (fun z => (M g - ε/2) - g z) ∈ S := by
-    refine ⟨(Bdd.const _).sub bg, f, M g - ε, b, n, low, fun z => ?_⟩
-    filter_upwards [r z _ (half_pos hε)] with i hi
-    rw [sub_add, sub_sub, sub_le_sub_iff_left]
-    grind_linarith
+    refine ⟨(Bdd.const _).sub bg, f, b, fun z => ?_⟩
+    filter_upwards [low, r z _ (half_pos hε)] with i hi hz
+    linarith only [hi, hz]
   have hle := hM _ hh
   rw [M.sub, M.const] at hle
   exact (sub_lt_self _ (half_pos hε)).not_ge (sub_nonneg.mp hle)
 
-end Barrier
-
 variable {J P : Type} {Y : P → J → Type}
-
-/-- A refinement of the index filter, sample sequences and means for a family of
-mean spaces at each index. -/
-public structure Refinement (F : Filter J) (m : ∀ p j, Mean (Y p j)) where
-  I : Type
-  U : Ultrafilter I
-  index : I → J
-  tendsto : Tendsto index U F
-  Z : P → Type
-  pr : ∀ {p}, Z p → ∀ i, Y p (index i)
-  mean : ∀ p, Mean (Z p)
-  calm {p} (z : Z p) (f : ∀ j, Y p j → ℝ)
-      (hb : ∀ j, Bdd (f j)) (hn : ∀ j y, 0 ≤ f j y) (h : Tendsto (fun j => m p j (f j)) F (𝓝 0)) :
-    Tendsto (fun i => f _ (pr z i)) U (𝓝 0)
-  fatou {p} (f : ∀ i, Y p (index i) → ℝ)
-      (hb : ∀ i, Bdd (f i)) (hn : ∀ i y, 0 ≤ f i y) (g : Z p → ℝ) (hg : Bdd g)
-      (h : ∀ z, ∀ ε : ℝ, 0 < ε → ∀ᶠ i in U, g z ≤ f i (pr z i) + ε) :
-    ∀ ε : ℝ, 0 < ε → ∀ᶠ i in U, mean p g ≤ m p _ (f i) + ε
 
 public theorem curry_neBot (F : Filter J) (G : Filter P) [F.NeBot] [G.NeBot] :
     (F.curry G).NeBot := by
@@ -304,8 +256,14 @@ public theorem curry_neBot (F : Filter J) (G : Filter P) [F.NeBot] [G.NeBot] :
   obtain ⟨_,hne⟩ := he.exists
   exact hne
 
-public theorem exists_refinement (F : Filter J) (m : ∀ p j, Mean (Y p j)) [F.NeBot] :
-    Nonempty (Refinement F m) := by
+/-- For cold samples, direct the choices by sums of the tests whose means vanish.
+Sample near the mean of the sum so that every constituent test vanishes. -/
+public theorem cold (F : Filter J) (m : ∀ p j, Mean (Y p j)) [F.NeBot]
+    {e : J → ℝ} (he : ∀ j, 0 < e j) (ht : Tendsto e F (𝓝 0)) :
+    ∃ (I : Type) (U : Ultrafilter I) (r : I → J), Tendsto r U F ∧
+      ∃ x : ∀ p i, Y p (r i), ∀ p (f : ∀ j, Y p j → ℝ),
+        (∀ j, Bdd (f j)) → (∀ j y, 0 ≤ f j y) → Tendsto (fun j => m p j (f j)) F (𝓝 0) →
+        Tendsto (fun i => f _ (x p i)) U (𝓝 0) := by
   classical
   let Q (p) := {f : ∀ j, Y p j → ℝ //
     (∀ j, Bdd (f j)) ∧ (∀ j y, 0 ≤ f j y) ∧ Tendsto (fun j => m p j (f j)) F (𝓝 0)}
@@ -331,24 +289,17 @@ public theorem exists_refinement (F : Filter J) (m : ∀ p j, Mean (Y p j)) [F.N
     tendsto_fst.mono_left (hu.trans curry_le_prod)
   have t₂ : Tendsto Prod.snd (U : Filter ((∀ p, Q p) × J)) F :=
     tendsto_snd.mono_left (hu.trans curry_le_prod)
-  let B (p) (i : I) := (i.1 p).val i.2
-  have hB (p) : Tendsto (fun i => m p _ (B p i)) U (𝓝 0) := by
-    exact fun s hs => hu (mem_curry_iff.mpr (Eventually.of_forall fun q => (q p).property.2.2 hs))
-  choose M hM using fun p => barrier U (fun i => m p _) (B p)
-    (fun i => (i.1 p).property.1 i.2) (fun i => (i.1 p).property.2.1 i.2) (hB p)
-  refine ⟨⟨I,U, Prod.snd, t₂, (fun p => Space U (B p)), (fun z => z.val), M, ?_, hM _⟩⟩
-  rintro p ⟨z,c,hc⟩ f b n h
-  change Tendsto (fun i => f _ (z i)) U (𝓝 0)
-  refine tendsto_order.2 ⟨fun _ hn => Eventually.of_forall fun i => lt_of_lt_of_le hn (n _ _), ?_⟩
-  intro ε hε
-  obtain ⟨a,ha,hac⟩ := exists_pos_lt_mul hε c
-  let g : Q p := ⟨fun j => a • f j, fun j => (b j).smul a,
-    fun j y => mul_nonneg ha.le (n j y), by
-      simpa only [map_smul,smul_eq_mul,mul_zero] using h.const_mul a⟩
-  let q := Function.update (Classical.arbitrary (∀ p, Q p)) p g
-  filter_upwards [t₁.eventually (eventually_ge_atTop q), hc] with i hi he
+  choose x hx using fun p (i : I) => (m p i.2).sample ((i.1 p).property.1 i.2) (he i.2)
+  refine ⟨I, U, Prod.snd, t₂, x, fun p f b n h => ?_⟩
+  let q := Function.update (Classical.arbitrary (∀ p, Q p)) p (⟨f,b,n,h⟩ : Q p)
+  have lim : Tendsto (fun i : I => m p i.2 ((i.1 p).val i.2)) U (𝓝 0) :=
+    fun s hs => hu (mem_curry_iff.mpr (Eventually.of_forall fun a => (a p).property.2.2 hs))
+  have l := lim.add (ht.comp t₂)
+  rw [zero_add] at l
+  refine squeeze_zero' (.of_forall fun i => n _ _) ?_ l
+  filter_upwards [t₁.eventually (eventually_ge_atTop q)] with i hi
   have hgi := hi p
-  rw [show q p = g from Function.update_self ..] at hgi
-  exact lt_of_mul_lt_mul_left (((hgi i.2 (z i)).trans he).trans_lt hac) ha.le
+  rw [show q p = _ from Function.update_self ..] at hgi
+  exact (hgi i.2 (x p i)).trans (hx p i).le
 
 end OAI.NumberTheory.Beal.Mean

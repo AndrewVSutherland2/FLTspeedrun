@@ -244,11 +244,9 @@ theorem cap_mark [IsGalois ℚ K] {j : ℕ} {g : Strip b} {t x : ℝ} {hx : 0 < 
       (j:ℝ) * Module.finrank ℚ K * s.band.len * t - ((j:ℝ)^2 / x) * loss s P := by
   have simple : g.Simple := by
     apply a.flat.onBand.simple
-    have hp : (2:ℝ) ≤ v.resPrime.val := by exact_mod_cast v.resPrime.prop.two_le
     change x * s.band.hi ≤ _ * (x * s.band.lo)
     rw [mul_left_comm]
-    exact mul_le_mul_of_nonneg_left
-      (Spectral.band_narrow.trans (mul_le_mul_of_nonneg_right hp s.band.pos.le)) hx.le
+    exact mul_le_mul_of_nonneg_left (Spectral.band_simple _) hx.le
   let : LinearOrder Gal(K/ℚ) := IsWellOrder.linearOrder WellOrderingRel
   have inj : Function.Injective (branch v 0) := fun _ _ h => emb_inj v (congrArg Prod.snd h)
   have cap (i : s.Rows) := T.cap_joint I (S := group s i) (σ := branch v 0)

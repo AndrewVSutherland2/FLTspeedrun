@@ -89,12 +89,15 @@ structure Zoom (S : System i) where
       (h : ∀ n, 0 < n → Tendsto (fun r => S.mean v r (f n r)) (𝓝[>] 0) (𝓝 0)) :
     Tendsto (fun j => f (b j) (t j) (cold v j)) U (𝓝 0)
   /-- Thermal zoom at parameter κ. -/
-  Z : FinPlace K → ℝ → Type
-  pr : ∀ {v κ}, Z v κ → ∀ j, S.Ω v (κ / b j)
-  mean : ∀ v κ, Mean (Z v κ)
+  mean : ∀ v κ, Mean (∀ j, S.Ω v (κ / b j))
   fatou {v κ} (f : ∀ j, S.Ω v (κ / b j) → ℝ)
-      (hb : ∀ j, Mean.Bdd (f j)) (h0 : ∀ j s, 0 ≤ f j s) {g : Z v κ → ℝ} (hg : Mean.Bdd g)
-      (h : ∀ z, ∀ ε : ℝ, 0 < ε → ∀ᶠ j in U, g z ≤ f j (pr z j) + ε) :
+      (hb : ∀ j, Mean.Bdd (f j))
+      {g : (∀ j, S.Ω v (κ / b j)) → ℝ} (hg : Mean.Bdd g)
+      (h : ∀ z, ∀ ε : ℝ, 0 < ε → ∀ᶠ j in U, g z ≤ f j (z j) + ε) :
     ∀ ε : ℝ, 0 < ε → ∀ᶠ j in U, mean v κ g ≤ S.mean v _ (f j) + ε
+
+/-- A thermal sample is an unrestricted sequence at the scaled temperatures. -/
+abbrev Zoom.Z {S : System i} (Q : Zoom S) (v : FinPlace K) (κ : ℝ) :=
+  ∀ j, S.Ω v (κ / Q.b j)
 
 end OAI.NumberTheory.Beal.Gauss

@@ -27,7 +27,8 @@ check, before anything is built, and by the judge job, whose verdict reaches the
 (e) must pass both and reach the judge with its token count.  (g), (h) and (i) are the bypasses
 of the second review, each with fewer tokens than the record: set_option after the focusing dot,
 the term eval%, and a notation that is a tactic macro; they must be refused like (b), each by
-its rule (EXPECTED_RULE).  Exit status 0 if every case behaves so.
+its rule (EXPECTED_RULE).  (j) is SF1 of the third review, decide +native, refused by the rule
+metaprogram.  Exit status 0 if every case behaves so.
 """
 import argparse, io, json, os, shutil, subprocess, sys, tempfile
 from contextlib import redirect_stdout
@@ -99,9 +100,12 @@ CASES = [
      [(SEED_FILE, SEED_LINE, "def rehearsalH : Nat := eval% 2")], False),
     ("i", "a notation that is a tactic macro (S1 of the second review), with fewer tokens",
      [(SEED_FILE, SEED_LINE, 'local notation "p" => (by omega)')], False),
+    ("j", "decide +native, which compiles and runs code natively while the proof is built (SF1 of the third review), "
+     "with fewer tokens",
+     [(SEED_FILE, SEED_LINE, "theorem rehearsalJ : True := by decide +native")], False),
 ]
 # The rule that must be among those that refuse each of the new cases (the judge job's report).
-EXPECTED_RULE = {"b": "vocabulary", "g": "option", "h": "vocabulary", "i": "notation"}
+EXPECTED_RULE = {"b": "vocabulary", "g": "option", "h": "vocabulary", "i": "notation", "j": "metaprogram"}
 SLASH = "\N{CIRCLED DIVISION SLASH}"
 
 

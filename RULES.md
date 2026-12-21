@@ -121,7 +121,12 @@ scope.
      the braces of a string (`s!`, `m!`, `throwError` and the others).
    - No word of [`judge/tokens/banned_words.txt`](judge/tokens/banned_words.txt) may occur. The
      list holds the backquote and the few other things of that kind that are not words of the
-     base. A quoted name such as `` `foo `` counts as an occurrence of the backquote.
+     base. A quoted name such as `` `foo `` counts as an occurrence of the backquote. The list
+     also holds four names of configuration fields. With `native` or `config`, `decide`
+     compiles the `Decidable` instance of the goal and runs it natively while the proof is
+     built, as in `decide +native` or `decide (config := ⟨false, true, true, false⟩)`. With
+     `oracle` or `preprocessors`, `linarith` and `nlinarith` run code that the file gives as a
+     value to construct the proof.
    - No name may equal an entry of
      [`judge/tokens/banned_names.txt`](judge/tokens/banned_names.txt), or begin with an entry
      followed by a dot. The list holds the namespaces, monads and types through which Lean's
@@ -133,11 +138,13 @@ scope.
    - Notation is permitted with `notation`, also with `local` or `scoped`, but only with the
      atoms that the notation commands of record 8 declare (rule 7). A notation abbreviates a term
      and may not contain a tactic block: neither `by` nor the assumption brackets `‹ ›` may
-     occur from the word `notation` to the next word that can only begin a command (`theorem`,
+     occur from the word `notation` to the next word that begins a command (`theorem`,
      `lemma`, `def`, `example`, `abbrev`, `namespace`, `section`, `end`, `variable`,
-     `universe`, `structure`, `inductive`, `mutual`, `attribute` or a notation command) or to
-     the end of the file. The other notation commands (`infix`, `infixl`, `infixr`, `prefix` and
-     `postfix`) are not used by record 8, so rule 2 refuses them.
+     `universe`, `structure`, `inductive`, `mutual`, `attribute`, a notation command, and
+     `instance` or `class` outside the brackets `@[ ]` of attributes), written after a space
+     or a line break, or to the end of the file. The other notation commands (`infix`,
+     `infixl`, `infixr`, `prefix` and `postfix`) are not used by record 8, so rule 2 refuses
+     them.
 
    This rule does not apply inside a frozen file (rule 5).
 5. **Frozen files.** The original proof's own tactics `rates` and `diag_bound` may be used, and so
@@ -407,6 +414,18 @@ On Source tokens the limits also take the place of a ban on strong tactics. Tact
 build and export must finish within 30 minutes, and the options that bound the effort of a single
 proof may not be raised above `maxHeartbeats` 1,600,000 and `maxRecDepth` 5,000 (section 3,
 rule 6).
+
+So the ways of asking an allowed tactic for more effort are permitted. These are the
+combinators `<;>`, `first`, `try`, `repeat'`, `iterate`, `all_goals` and `focus`, terms
+after `using`, a discharger `(disch := ...)` made of allowed tactics, `simp only`, the flags
+`+arith`, `+contextual` and `+kernel`, configuration values that use only allowed words, such
+as `(splitHypotheses := false)`, and the allowed automation itself, for example `simp`,
+`simp_all`, `simp_rw`, `grind`, `omega`, `decide`, `norm_num`, `linarith`, `nlinarith`,
+`positivity`, `gcongr`, `fun_prop`, `ring`, `ring_nf`, `field_simp` and `tauto`. A
+restricted word such as `focus` counts against its limit (section 3, rule 3). Native evaluation
+is not permitted. So `decide +native` is refused, and so is every use of the words `native` and
+`config`, and of `oracle` and `preprocessors`, through which `linarith` would run code given as
+a value (section 3, rule 4). All of this is bounded by the limit of 30 minutes on the build.
 
 Further limits, the same on all three leaderboards:
 

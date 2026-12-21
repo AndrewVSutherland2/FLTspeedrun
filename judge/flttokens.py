@@ -81,10 +81,12 @@ THE RULES (check), on every .lean file, with the data in judge/tokens/:
                such a place if it is at least as long as the identifier there, as Lean reads it;
                a symbol of the lexer occurs as itself
   metaprogram  no token is a word of banned_words.txt (the backquote also as the start of a
-               quoted name), and no name read from a place of rule vocabulary, other than a
-               module name directly after "import" or "import all", equals an entry of
-               banned_names.txt or begins with one followed by a dot (after dropping a leading
-               _root_); not applied inside a frozen file
+               quoted name; the words native and config, through which decide compiles and runs
+               code natively, and oracle and preprocessors, through which linarith runs code
+               given as a value, among them), and no name read from a place of rule
+               vocabulary, other than a module name directly after "import" or "import all",
+               equals an entry of banned_names.txt or begins with one followed by a dot (after
+               dropping a leading _root_); not applied inside a frozen file
   frozen       a file at a path of frozen_files.txt has exactly the git blob id given there
   option       "set_option", at any place of rule vocabulary (so after a dot, in a term, a tactic,
                conv or "open ... in" as well), ends its name and is followed by an option of
@@ -111,10 +113,12 @@ string and code, whatever notation is in scope; they do not apply inside a froze
                names, numerals, string literals and the symbols : ( ) := + - , before its "=>",
                and each string literal is a plain atom of allowed_atoms.txt, the atoms that the
                notation commands of record 8 declare.  From its keyword up to the next word that
-               can only begin a command (theorem, lemma, def, example, abbrev, namespace, section,
-               end, variable, universe, structure, inductive, mutual, attribute or a notation
-               command, written without guillemets) or the end of the file, neither "by" nor the
-               assumption brackets occur: a notation abbreviates a term and is never a tactic
+               begins a command (theorem, lemma, def, example, abbrev, namespace, section, end,
+               variable, universe, structure, inductive, mutual, attribute, a notation command,
+               and instance or class outside the attribute brackets "@[" ... "]"), written
+               without guillemets directly after white space, or the end of the file, neither
+               "by" nor the assumption brackets occur: a notation abbreviates a term and is never
+               a tactic
   reading      with any of the atoms of the base (base_tokens.txt, every scoped notation) and of
                allowed_atoms.txt in Lean's token table, Lean never begins a token that a rule
                looks at (a word of the vocabulary that is not allowed, a restricted word, a
@@ -169,13 +173,18 @@ NOTATION_WORDS = frozenset(["notation", "infix", "infixl", "infixr", "prefix", "
 # (U+2039 ... U+203A, short for "by assumption").  None may occur in a notation command (rule
 # notation), so that a notation is an abbreviation of a term and never a tactic.
 TACTIC_OPENERS = frozenset(["by", chr(0x2039)])
-# Keywords that can only begin a command: none of them can stand inside a term (in particular not
-# inside the attributes of a let rec, which is why instance and class are not among them).  The
-# body of a notation command, after its "=>", ends at the latest at the next of these words, read
-# as a word token without guillemets, or at the end of the file.
-NOTATION_END_WORDS = NOTATION_WORDS | frozenset(
+# Keywords that begin a command.  The body of a notation command, after its "=>", ends at the
+# latest at the next of these words, read as a word token without guillemets directly after white
+# space (so that Lean begins a token there too, whatever atoms are in scope), or at the end of the
+# file.  In the base, the words of NOTATION_END_WORDS are keywords only of the category command,
+# except instance and class (ATTRIBUTE_END_WORDS), which are also attributes: inside a term they
+# can stand only in the attribute brackets "@[ ... ]" of a let rec or where declaration.  So
+# these two end the body only outside such brackets.
+ATTRIBUTE_END_WORDS = frozenset(["instance", "class"])
+NOTATION_END_WORDS = NOTATION_WORDS | ATTRIBUTE_END_WORDS | frozenset(
     "theorem lemma def example abbrev namespace section end variable universe structure inductive "
     "mutual attribute".split())
+ATTRIBUTE_OPEN = "@["
 # Words that no rule bans but that the rules read, so that Lean must never read one of them
 # where the lexer reads none (rule reading).
 SPECIAL_WORDS = NOTATION_WORDS | frozenset(["set_option", "import"]) | TACTIC_OPENERS
@@ -237,7 +246,9 @@ class Rules:
         # and the leading and trailing keywords of tactic mode and conv mode
         self.keywords = frozenset(t for t in tokens if is_word(t)) | frozenset(
             w for w, where in self.base_words.items() if is_word(w) and ("tactic" in where or "conv" in where))
-        self.banned_words = frozenset(read_list("banned_words.txt"))
+        banned = dict(read_list("banned_words.txt", 2))
+        self.banned_words = frozenset(banned)
+        self.banned_reasons = banned         # the reason given in the file, for the message
         self.banned_names = [tuple(p.split(".")) for p in read_list("banned_names.txt")]
         self.frozen = dict(read_list("frozen_files.txt", 2))
         self.options = {name: (kind, lo, hi) for name, kind, lo, hi in read_list("options.txt", 4)}
@@ -774,6 +785,7 @@ def check_text(path, text, R=None, blob=None, hits=None, sink=None, seen=None):
     option = None               # (line, state, name) while reading "set_option NAME VALUE"
     notation = None             # a notation command up to its "=>"
     body = None                 # a notation command after its "=>", up to a word that begins a command
+    attr_depth = 0              # in body: the depth of brackets since an "@[" (0: outside attributes)
     vocabulary = not frozen
 
     def atom_rules(x, line):
@@ -784,7 +796,7 @@ def check_text(path, text, R=None, blob=None, hits=None, sink=None, seen=None):
         if vocabulary and x in R.banned_vocabulary:
             add("vocabulary", line, x, "a word of the base that record 8 does not use (judge/tokens/allowed_words.txt)")
         if vocabulary and x in R.banned_words:
-            add("metaprogram", line, x, "keyword that defines syntax or runs code")
+            add("metaprogram", line, x, "%s (judge/tokens/banned_words.txt)" % R.banned_reasons[x])
         if (notation is not None or body is not None) and x in TACTIC_OPENERS:
             add("notation", line, x, "a notation may not contain a tactic block")
 
@@ -826,13 +838,20 @@ def check_text(path, text, R=None, blob=None, hits=None, sink=None, seen=None):
                 if "'" in text[s:e] and _quote_hazard(text, s, e):
                     add("literal", line, text[s:e][:40], "Lean may read a character literal here (a single quote "
                         "followed by one character and a single quote, or by a backslash)")
-            if body is not None and kind == "word" and text[s:e] in NOTATION_END_WORDS:
-                body = None                 # a word that can only begin a command ends the notation
+            if body is not None:
+                if kind == "symbol" and (attr_depth or text[s:e] == ATTRIBUTE_OPEN):
+                    # brackets are counted by their characters, so that every way of splitting
+                    # the symbols into atoms gives the same depth
+                    attr_depth = max(0, attr_depth + text.count("[", s, e) - text.count("]", s, e))
+                elif (kind == "word" and text[s:e] in NOTATION_END_WORDS and s > 0 and text[s - 1] in SPACE
+                      and not (attr_depth and text[s:e] in ATTRIBUTE_END_WORDS)):
+                    body = None             # a word that begins a command ends the notation
             if notation is not None:
                 command = notation
                 notation = _notation_step(notation, t, text, R, add, line)
                 if notation is None and kind == "symbol" and text[s:e] == "=>":
                     body = command
+                    attr_depth = 0
         if kind in ("word", "dotword"):
             parts = name_parts(text, s + 1 if kind == "dotword" else s, e)
             places = lean_places(parts)

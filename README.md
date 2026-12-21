@@ -258,7 +258,12 @@ evaluate are frozen, byte for byte as in record 8, and their tokens count.
 
 Strong tactics that record 8 uses, such as `grind`, are not banned by name. Their effort is
 limited instead: the build and export must finish within 30 minutes, where the other leaderboards
-allow 90, and `maxHeartbeats` and `maxRecDepth` may not be set above 1,600,000 and 5,000. The exact rules are in [RULES.md](RULES.md), sections 3, 5.4 and 6.
+allow 90, and `maxHeartbeats` and `maxRecDepth` may not be set above 1,600,000 and 5,000.
+Within these limits the combinators such as `first` and `<;>`, `using`, a discharger made of
+allowed tactics, the flags `+arith`, `+contextual` and `+kernel` and configuration values made
+of allowed words may be used freely. Native evaluation may not: `decide +native` is refused, and
+so is every use of the words `native` and `config`. The exact rules are in [RULES.md](RULES.md),
+sections 3, 5.4 and 6.
 
 ### Why lines are not the score
 

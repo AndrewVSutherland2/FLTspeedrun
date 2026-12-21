@@ -257,8 +257,10 @@ def rule_tests():
     check("a definition of syntax is refused for each keyword", ("vocabulary", "syntax") in v and ("vocabulary", "macro_rules") in v
           and ("vocabulary", BQ + "(tactic|") in v, v)
     same("banned_words.txt holds only what the vocabulary cannot: the backquote and the syntax quotations without a "
-         "letter, and two names", sorted(R.banned_words), sorted([BQ, BQ + "(", BQ + "+", BQ + "@", BQ * 3, "aesop_trace",
-                                                                  "level_parser"]))
+         "letter, two names, and the four configuration fields through which an allowed tactic evaluates natively or "
+         "runs code given as a value", sorted(R.banned_words),
+         sorted([BQ, BQ + "(", BQ + "+", BQ + "@", BQ * 3, "aesop_trace", "level_parser", "native", "config", "oracle",
+                 "preprocessors"]))
     same("names of the metaprogramming API",
          violations("open Lean Elab in\ndef f := Lean.Meta.whnf\ndef g := _root_.Qq.q\ndef h := \u00abLean\u00bb.Name\n"
                     "def i := Mathlib.Tactic.Ring.x\n"),
@@ -577,9 +579,9 @@ def third_round_tests():
                     'local notation "p" => 6\n@[simp] lemma u : True := by trivial\n'), [])
     same("a word in guillemets does not end it", violations('local notation "p" => f ' + chr(0xab) + "theorem" + chr(0xbb)
                                                            + " (by omega)\n"), [("notation", "by")])
-    same("instance does not end it (it can stand in the attributes of a let rec), so by after it is refused",
+    same("instance ends it (SF2 of the third review), so by after it is not in the notation",
          violations('local notation "p" => 5\ninstance : Inhabited Nat := by exact ' + chr(0x27e8) + "0" + chr(0x27e9) + "\n"),
-         [("notation", "by")])
+         [])
     same("a term abbreviation passes", violations('local notation "p" => fun (x : Nat) => x + 1\n'), [])
     # ---- the frozen files
     text = "elab \"x\" : tactic => pure ()\n"
@@ -603,6 +605,94 @@ def third_round_tests():
         same("the 67 notation commands of proof-tokens/ pass the rule notation", (n, bad), (67, []))
 
 
+def native_tests():
+    """After the third review: SF1, no native evaluation (the words native and config, and the
+    fields oracle and preprocessors of linarith, in every spelling), and SF2, instance and class
+    end the body of a notation outside attribute brackets."""
+    L, RA = chr(0x27e8), chr(0x27e9)
+    G, GR = chr(0xab), chr(0xbb)
+    goal = "theorem t : (List.range 50).sum = 1225 := by\n  "
+    spellings = [
+        ("the flag", "decide +native", ["native"]),
+        ("the flag in guillemets", "decide +" + G + "native" + GR, ["native"]),
+        ("with another flag before it", "decide -kernel +native", ["native"]),
+        ("a value item", "decide (native := true)", ["native"]),
+        ("a value item with a computed value", "decide (native := !false)", ["native"]),
+        ("a value item on two lines", "decide (native :=\n    true)", ["native"]),
+        ("a configuration structure", "decide (config := { native := true })", ["config", "native"]),
+        ("a configuration structure on two lines", "decide (config := {\n    native := true })", ["config", "native"]),
+        ("a positional configuration", "decide (config := " + L + "false, true, true, false" + RA + ")", ["config"]),
+        ("a configuration by its constructor", "decide (config := .mk false true true false)", ["config"]),
+        ("a configuration computed by a function", "decide (config := (fun b => " + L + "false, b, true, false" + RA
+         + ") true)", ["config"]),
+        ("inside a combinator", "first | decide +native", ["native"]),
+        ("as the discharger of simp", "simp (disch := decide +native)", ["native"]),
+    ]
+    for what, tac, words in spellings:
+        same("native evaluation is refused: %s (%s)" % (what, tac.replace("\n", " ")), violations(goal + tac + "\n"),
+             [("metaprogram", w) for w in words])
+    same("a word that switches on native evaluation is refused wherever Lean begins an identifier: after a field "
+         "index, after a bracket, after the focusing dot, as a name", violations("def e := h.1.native\ndef f := (h).native\n"
+                                                                                "theorem t : True := by\n  .native\n"
+                                                                                "def native := 1\n"),
+         [("metaprogram", "native")] * 4)
+    same("and where Lean could read it after an atom that ends with a letter",
+         violations("def x := " + chr(0x3a3) + "Knative\n"), [("reading", "native")])
+    same("but not in a comment, a string or inside a dotted name", violations('-- native config\n/- oracle -/\n'
+                                                                            'def s : String := "native"\ndef g := Foo.native\n'), [])
+    same("linarith and nlinarith may not run code given as a value to build the proof",
+         violations("theorem t (a : Nat) (h : a < 2) : a < 3 := by\n  linarith (oracle := " + L + "fun _ _ => pure {}" + RA + ")\n"
+                    "theorem u (a : Nat) (h : a < 2) : a < 3 := by\n  nlinarith (preprocessors := [])\n"
+                    "theorem v (a : Nat) (h : a < 2) : a < 3 := by\n  linarith (config := { discharger := pure () })\n"),
+         [("metaprogram", "oracle"), ("metaprogram", "preprocessors"), ("metaprogram", "config")])
+    permitted = ("theorem t (a : Nat) (h : a < 2) : a < 3 := by\n"
+                 "  constructor <;> first | trivial | rfl\n  try simp\n  repeat' constructor\n  iterate 2 constructor\n"
+                 "  all_goals trivial\n  focus\n    simpa using h\n  simp (disch := omega) only [h]\n"
+                 "  simp +arith +contextual\n  decide +kernel\n  linarith (splitHypotheses := false)\n"
+                 "  first | simp | simp_all | simp_rw [h] | grind | omega | decide | norm_num | linarith | nlinarith"
+                 " | positivity | gcongr | fun_prop | ring | ring_nf | field_simp | tauto\n")
+    same("everything that RULES.md (section 6) names as permitted passes", violations(permitted), [])
+    v = ft.check_text("A.lean", goal + "decide +native\n", R)
+    check("the message names the reason", "natively" in v[0][3] and "banned_words.txt" in v[0][3], v)
+    same("decide +kernel (kernel reduction), and other flags and values of allowed words, pass",
+         violations("theorem t : 2 + 2 = 4 := by\n  decide +kernel\ntheorem u (a : Nat) : a + 1 = 1 + a := by\n"
+                    "  simp +arith +contextual\ntheorem w (a : Nat) (h : a < 2) : a < 3 := by\n"
+                    "  linarith (splitHypotheses := false)\n"), [])
+    # ---- SF2: instance and class end the body of a notation, outside attribute brackets
+    review = ("import Mathlib\n-- term abbreviation proving a decidable prop without by/" + chr(0x2039) + chr(0x203a) + "\n"
+              'local notation "PF" => of_decide_eq_true (Eq.refl true)\nexample : (2 = 2) := PF\n'
+              "-- doubt 6: instance ... := by right after a notation (should be falsely refused by check)\n"
+              'local notation "zero" => (0 : ' + chr(0x2115) + ")\ninstance : Inhabited " + chr(0x2115) + " := " + L
+              + "by exact 0" + RA + "\n")
+    same("the input of the third review (S/nota/N.lean): by after instance is no longer refused (its atoms and example "
+         "are, as before)", violations(review), [("notation", "PF"), ("vocabulary", "example"), ("notation", "zero")])
+    same("with allowed atoms and theorem instead of example it passes",
+         violations(review.replace('"PF"', '"p"').replace("PF\n", "p\n").replace('"zero"', '"eK"').replace("example", "theorem e")),
+         [])
+    same("a tactic block inside a notation is still refused when an instance follows",
+         violations('local notation "p" => (by omega)\ninstance : Inhabited Nat := ' + L + "0" + RA + "\n"),
+         [("notation", "by")])
+    same("instance inside the attribute brackets of a let rec does not end the notation",
+         violations('local notation "p" => let rec @[instance] f : Nat := 0; (by omega)\n'), [("notation", "by")])
+    same("nor class, nor instance after another attribute in the same brackets",
+         violations('local notation "p" => let rec @[class] f : Nat := 0; (by omega)\n'
+                    'local notation "fee" => let rec @[simp, instance 100] f : Nat := 0; (by omega)\n'),
+         [("notation", "by")] * 2)
+    same("brackets inside the attribute are counted, a bracket of a longer symbol too",
+         violations('local notation "p" => let rec @[simp [a, b], instance] f : Nat := 0; (by omega)\n'
+                    'local notation "fee" => let rec @[foo (a ' + chr(0x2192) + 'L[R] b), instance] f : Nat := 0; (by omega)\n'),
+         [("notation", "by")] * 2)
+    same("instance after attribute brackets and class end it; so does instance in the brackets of the next command, at "
+         "the def after them", violations('local notation "p" => 5\n@[simp] instance : Inhabited Nat := by exact ' + L + "0"
+                                          + RA + '\nlocal notation "fee" => 5\nclass Foo where\n  x : Nat := by exact 0\n'
+                                          'local notation "eK" => 5\n@[instance] def f : Inhabited Nat := by exact ' + L
+                                          + "0" + RA + "\n"), [])
+    same("a word that begins a command ends the notation only after white space (Lean could read it as part of a "
+         "longer name after an atom that is not in scope)",
+         violations('local notation "p" => f ' + chr(0x2202) + "Ltheorem (by omega)\n"
+                    'local notation "fee" => f (x)instance (by omega)\n'), [("notation", "by")] * 2)
+
+
 def reading_fixture_tests():
     """judge/tests/reading: the five inputs of the review that hid code from the lexer, and one
     case for each rule that keeps the readings together; Lean compiles each of them (they were
@@ -618,6 +708,7 @@ def reading_fixture_tests():
         "dotoption": {"option"},                          # .set_option with values beyond the limits (review 2, B1)
         "evalterm": {"vocabulary"},                       # eval%, a term that runs code (review 2, B2)
         "notationtactic": {"notation"},                   # notations that are tactic macros (review 2, S1)
+        "native": {"metaprogram"},                        # decide +native (review 3, SF1)
         "hiddenoption": {"reading"},                      # set_option directly after an allowed atom ending in K
         "hiddennotation": {"reading"},                    # a notation command directly after it
         "charlit": {"literal"},
@@ -662,6 +753,7 @@ def main():
     rule_tests()
     reading_tests()
     third_round_tests()
+    native_tests()
     reading_fixture_tests()
     memory_tests()
     fixture_tests()

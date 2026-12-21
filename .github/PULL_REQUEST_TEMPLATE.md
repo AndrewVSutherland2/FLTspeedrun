@@ -1,8 +1,3 @@
-> **Proof submissions are not yet open.** Please share feedback in
-> [Discussions](https://github.com/AndrewVSutherland2/FLTspeedrun/discussions). If you are
-> proposing a change to the site, the rules or the judge, delete the checklist below and
-> describe the change.
-
 <!--
 Submissions: keep this checklist. The judge reports on this pull request after a
 maintainer has approved the build. Rules: RULES.md. Questions: Discussions.

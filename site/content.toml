@@ -17,8 +17,7 @@ description = "A public contest for the shortest Lean 4 proof of Fermat's Last T
 lang = "en"
 repo_url = "https://github.com/AndrewVSutherland2/FLTspeedrun"
 default_branch = "main"
-# Shown in a band at the top of the page. Delete the line (or set it to "") to remove the band.
-notice = "Submissions are not yet open. Feedback from the Lean community is welcome."
+# To show a band at the top of the page, add a line of the form: notice = "Text of the notice."
 # The directories a record's source may be in (source.dir in a record).
 proof_dirs = ["proof", "proof-axioms"]
 
@@ -108,8 +107,8 @@ masthead = '''
     <p class="lede">How short can a Lean&#160;4 proof of Fermat’s Last Theorem be? This
       contest counts <a href="#score">canonical bytes</a> in the proof terms that Lean’s
       kernel checks; smaller is better.</p>
-    <p class="prose"><a href="{{repo_url}}/discussions">Give feedback</a> ·
-      <a href="{{rules_url}}">Read the draft rules</a> ·
+    <p class="prose"><a href="#submit">How to submit</a> ·
+      <a href="{{rules_url}}">Read the rules</a> ·
       <a href="{{repo_url}}/blob/main/judge/README.md#reproduce-the-seed-scores">Reproduce
       the scores</a></p>
     <p class="boards-intro">There are two leaderboards. The
@@ -133,7 +132,7 @@ masthead = '''
         <li><a href="#board-main">Main leaderboard</a></li>
         <li><a href="#board-axioms">From the axioms</a></li>
         <li><a href="#score">Score</a></li>
-        <li><a href="#submit">Feedback</a></li>
+        <li><a href="#submit">Submit</a></li>
         <li><a href="#background">Background</a></li>
         <li><a href="{{repo_url}}">Repository</a></li>
       </ul>
@@ -182,7 +181,7 @@ record = '''
     </div>
     <p class="prose small">Records 0 to 17 are the seed records. Both leaderboards start
       with the same 18 proofs. A proof can improve one score without improving the other, so
-      the two histories can diverge once submissions open.</p>
+      the two histories can diverge from record 18 on.</p>
     <p class="prose small"><a href="{{repo_url}}/blob/main/proof/FLT.lean">Main proof</a> ·
       <a href="{{repo_url}}/blob/main/proof-axioms/FLT.lean">Proof from the axioms</a> ·
       <a href="{{repo_url}}/releases">Exports and verdicts</a></p>
@@ -291,26 +290,22 @@ score = '''
 submit = '''
 <section id="submit" aria-labelledby="submit-h">
   <div class="wrap">
-    <h2 id="submit-h">Feedback on the contest</h2>
+    <h2 id="submit-h">How to submit</h2>
     <div class="prose">
-      <p><strong>Submissions are not yet open.</strong> Please wait for the opening
-        announcement before submitting a proof by pull request. You may work on a proof in
-        the meantime; opening a pull request early gives no priority, because the record to
-        beat is the one in force when a pull request is merged.</p>
-      <p>We would especially like to hear from Lean users:</p>
-      <ul>
-        <li>Can you reproduce the scores on your own machine?</li>
-        <li>Does the treatment of shared terms give the results you expect?</li>
-        <li>What would you change about the frozen base or the limits on checking?</li>
-      </ul>
-      <p><a href="{{repo_url}}/discussions">Share feedback in GitHub Discussions</a>. If you
-        find a way to make the judge accept an invalid proof, please
-        <a href="{{repo_url}}/security/advisories/new">report it privately</a>.</p>
-      <p>Once submissions open, a submission will be a pull request that changes
+      <p>A submission is a pull request to the <a href="{{repo_url}}">repository</a>. Change
         <code>proof/</code> for the main leaderboard, <code>proof-axioms/</code> for the
-        leaderboard from the axioms, or both. Each directory it changes must beat the record
-        of its own leaderboard. See the
+        leaderboard from the axioms, or both, and update <code>submission.json</code> with your
+        name and the AI models you used. Each directory you change must beat the record of
+        its own leaderboard.</p>
+      <p>The judge builds each changed proof in a sandbox, exports it, scores it and checks
+        the export with independent kernels, and reports on the pull request. A proof becomes
+        a record only if its score is strictly smaller than the current record; nothing else
+        is listed on this page. See the
         <a href="{{readme_url}}#how-to-submit">submission instructions</a>.</p>
+      <p>Feedback on the contest is welcome in
+        <a href="{{repo_url}}/discussions">GitHub Discussions</a>. If you find a way to make
+        the judge accept an invalid proof, please
+        <a href="{{repo_url}}/security/advisories/new">report it privately</a>.</p>
     </div>
   </div>
 </section>

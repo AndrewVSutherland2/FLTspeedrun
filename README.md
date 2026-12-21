@@ -2,12 +2,6 @@
 
 **How short can a Lean proof of Fermat's Last Theorem be?**
 
-> **Public preview: submissions are not yet open.** Please wait for the opening announcement
-> before submitting a proof; the rules may still change. You may work on a proof in the meantime.
-> Opening a pull request early gives no priority: the record to beat is the one in force when a
-> pull request is merged. Meanwhile we welcome
-> [feedback from the Lean community](https://github.com/AndrewVSutherland2/FLTspeedrun/discussions).
-
 The first complete Lean proof of Fermat's Last Theorem, published by Anthropic in September 2026,
 has [13,499,329 lines](https://math.mit.edu/~drew/flt/). (Anthropic later
 [reported](https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/) a second
@@ -25,8 +19,9 @@ the judge that checks and scores submissions, and the data behind the
   dependencies through Mathlib and Lean's core library down to the axioms.
 - **The seed records.** Record 0, OpenAI's proof, scores 70,058,945 bytes above the base and
   204,674,856 from the axioms. Record 17 scores 33,920,067 and 158,727,714.
-- **Try it now.** [Reproduce the scores](judge/README.md#reproduce-the-seed-scores) on your own
-  machine, and tell us what you would change in the [draft rules](RULES.md).
+- **To enter.** Open a pull request that makes the proof in [`proof/`](proof) or
+  [`proof-axioms/`](proof-axioms) smaller; see [How to submit](#how-to-submit). You can
+  [reproduce the scores](judge/README.md#reproduce-the-seed-scores) on your own machine first.
 
 People working by hand, with AI systems, or with both are welcome. Any method that yields a proof
 the judge accepts is allowed.
@@ -200,10 +195,6 @@ the whole proof, starting from the axioms?
 
 ## How to submit
 
-> **Submissions are not yet open.** Until they are, please use
-> [Discussions](https://github.com/AndrewVSutherland2/FLTspeedrun/discussions) for feedback. The
-> steps below describe how to enter once submissions open.
-
 1. Fork this repository. Change [`proof/`](proof) for the main leaderboard or
    [`proof-axioms/`](proof-axioms) for the leaderboard from the axioms. Each of them is a
    complete proof whose entry point `FLT.lean` must make `fermatLastTheorem` available.
@@ -224,6 +215,9 @@ a time. GitHub refuses a third with a message about permissions that does not me
 The judge builds your proof, scores it and checks it, and reports the result on the pull request.
 A maintainer reviews that report before merging. The record to beat is the one in force when the
 pull request is merged. Only records are listed. The full rules are in [RULES.md](RULES.md).
+
+Questions and feedback are welcome in
+[Discussions](https://github.com/AndrewVSutherland2/FLTspeedrun/discussions).
 
 ## How submissions are checked
 

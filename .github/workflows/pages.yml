@@ -31,6 +31,11 @@ jobs:
       contents: read
     outputs:
       ready: ${{ steps.records.outputs.ready }}
+      # deploy-pages refuses a run that holds two artifacts with one name, which is what
+      # re-running the failed jobs of a run produces.  Each attempt therefore names its
+      # own artifact, and the deploy job takes the name from the build job that made it
+      # (the outputs of a job that is not run again are kept).
+      artifact: github-pages-${{ github.run_attempt }}
     steps:
       - name: Check out the site generator
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,6 +62,7 @@ jobs:
         if: steps.records.outputs.ready == 'true'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: ${{ runner.temp }}/_site
 
   deploy:
@@ -78,3 +84,5 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}

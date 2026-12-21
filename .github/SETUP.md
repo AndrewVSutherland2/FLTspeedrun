@@ -201,7 +201,10 @@ a record. The judge compares each directory on `main` with the tree of its curre
 and refuses every submission to a leaderboard while they differ, so repair it:
 
 - If one board published and the other failed, keep the published one. Read the failed
-  job, remove the cause and run the workflow again for that board. If it cannot be
+  job. If the cause was the runner (a download, a package source), re-run the failed jobs
+  of the same run (`gh run rerun RUN_ID --failed`, or the button in the Actions tab): the
+  proof is not built again. Otherwise remove the cause and run the workflow again for that
+  board (`gh workflow run record.yml -f board=BOARD -f publish=true`). If it cannot be
   published, restore only that board's directory to the tree of its current record, with a
   pull request (owner's bypass). Look at `submission.json` too: the two boards share it.
 - If both releases exist and only the deployment of the page failed, run

@@ -30,7 +30,7 @@ private theorem mgf_product (f : A → ℝ) (h : A' → ℝ) :
   simp only [← Finset.univ_product_univ, Finset.expect_product, Finset.expect_add_distrib,
     Fintype.expect_const]
   simp only [add_sub_add_comm (𝔼 i, f i), mul_add, exp_add]
-  simp only [← Finset.mul_expect, ← Finset.expect_mul]
+  exact (Fintype.expect_mul_expect _ _).symm
 
 private theorem mgf_point {x y : ℝ} (hx : |x| ≤ g.r 1) (hy : |y| ≤ g.r 1) :
     exp (g.r (-5200) * (x-y)) ≤ g.r (-10100) + 1 + g.r (-5200) * (x-y) := by

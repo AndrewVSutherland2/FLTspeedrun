@@ -57,7 +57,6 @@ theorem prime_exists (K : Type) [Field K] [NumberField K] (N : ℕ) :
   obtain ⟨v, hv, hv'⟩ := place_exists K
     (show 1 ≤ exp (2 * g.r 70000) from one_le_exp_iff.mpr (by positivity))
   refine ⟨v, Nat.cast_lt.mp (hg.trans_lt hv), hv.le, fun σ z => ?_⟩
-  have : NeZero v.resPrime.val := ⟨v.resPrime.property.ne_zero⟩
   calc
     _ ≤ C * ((v.resPrime.val ^ 2 : ℕ) : ℝ) := ModO.norm_rep_le ..
     _ ≤ C * (2 * exp (2 * g.r 70000)) ^ 2 := by

@@ -83,8 +83,9 @@ the size of a file.
 following rules. They are checked on the text of every `.lean` file of `proof-tokens/`, by
 `judge/flttokens.py check` with the data files in [`judge/tokens/`](judge/tokens), before anything
 is built. A word *occurs* in a file if the lexer of section 5.4 reads it there as a token. Text
-inside comments and string literals is not read as words, so these rules do not look at it, with
-one exception: the terms inside the braces of an interpolated string are read as tokens.
+inside comments and string literals is not read as words, so these rules do not look at it. Rule
+7 makes sure that Lean reads the same text as comments and strings, whatever notation is in
+scope.
 
 1. **Lexical.** Every file is valid UTF-8 and the lexer reads it without error. In particular no
    comment, string, raw string, quoted name component or interpolated string is left open, and no
@@ -95,7 +96,9 @@ one exception: the terms inside the braces of an interpolated string are read as
    [`judge/tokens/allowed_tactics.txt`](judge/tokens/allowed_tactics.txt): those that occur in
    OpenAI's original proof (record 0), and the three variants `case'`, `exacts` and `rfl'`. No
    other keyword of the first list may occur, whatever its role in the file, so such a keyword
-   cannot be the name of a variable either. For example `grind` and `simp_all` may be used,
+   cannot be the name of a variable either. A keyword written directly after a dot counts too,
+   because `.simp` is the focusing dot followed by `simp`, and so does the first part of a name
+   such as `simp.1`, which Lean reads as `simp` followed by a field number. For example `grind` and `simp_all` may be used,
    because the original proof uses them, and `aesop`, `polyrith`, `exact?` and `native_decide`
    may not.
 3. **Words with two roles.** Of the allowed tactic keywords, 44 occur in the original proof only
@@ -104,7 +107,9 @@ one exception: the terms inside the braces of an interpolated string are read as
    never names, and they may be used without limit. The other 39 are listed in
    [`judge/tokens/restricted_words.txt`](judge/tokens/restricted_words.txt), each with the number
    of times it occurs in record 8 of Source tokens, frozen files included. None of them may occur
-   more often than that, counted over all files of `proof-tokens/` together. The seven that
+   more often than that, counted over all files of `proof-tokens/` together. A word written
+   directly after a dot counts as an occurrence, unless the dot follows a name or a closing
+   bracket, as in `(h x).bound`, where the word is the name of a field. The seven that
    record 8 does not use (`done`, `exists`, `find`, `inclusion`, `nofun`, `peel` and `skip`)
    may not occur at all.
 4. **No new syntax, tactics or metaprograms.** A submission may not define new syntax or tactics
@@ -125,7 +130,10 @@ one exception: the terms inside the braces of an interpolated string are read as
      `import` is exempt. So `open Lean` is refused, because `Lean` is a banned name, while
      `import Mathlib.Tactic.Ring` is allowed.
    - Notation is permitted: `notation`, `infix`, `infixl`, `infixr`, `prefix` and `postfix`, also
-     with `local` or `scoped`.
+     with `local` or `scoped`, but only with the atoms that the notation commands of record 8
+     declare (rule 7).
+   - The words after which Lean reads code inside the braces of a string (`s!`, `m!`, `f!`,
+     `throwError` and the others) are banned words.
 
    This rule does not apply inside a frozen file (rule 5).
 5. **Frozen files.** The original proof's own tactics `rates` and `diag_bound` may be used, and so
@@ -145,15 +153,39 @@ one exception: the terms inside the braces of an interpolated string are read as
    [`judge/tokens/frozen_files.txt`](judge/tokens/frozen_files.txt) gives the git blob id of each
    file. A file at one of these paths must be byte for byte as in record 8 of Source tokens, which
    means that it has exactly that blob id. A submission may delete a frozen file. The tokens of a
-   frozen file count like all others. Rule 4 does not apply inside a frozen file, and rules 1, 2,
-   3 and 6 do.
+   frozen file count like all others. Rules 4 and 7 do not apply inside a frozen file, and rules
+   1, 2, 3 and 6 do.
 6. **Options.** An option may be set only by `set_option` followed by an option and a value
    permitted by [`judge/tokens/options.txt`](judge/tokens/options.txt): `maxHeartbeats` at most
    1,600,000, `maxRecDepth` at most 5,000 and `exponentiation.threshold` at most 6,000, each
    written as a decimal numeral of at least 1, and `autoImplicit false`. No other option may be
    set.
+7. **Comments, strings and notation.** Lean and the lexer must agree on what is a comment, what
+   is a string and what is code, whatever notation is in scope, so that no code can hide from
+   these rules.
+   - A comment begins at the start of the file or directly after a space or a line break, and
+     so does a string literal. The pairs `--` and `/-` may occur outside comments and strings
+     only where a comment begins. A doc comment (`/--` or `/-!`) may not begin with another
+     comment, because Lean would read that one as a comment of its own.
+   - Raw string literals and character literals are not permitted. Outside comments and strings
+     no single quote may be followed by a backslash, or by one character and another single
+     quote, because Lean could read that as a character literal. A string literal may not
+     contain a brace, so no string is read as code.
+   - A notation command (`notation`, `infix`, `infixl`, `infixr`, `prefix` or `postfix`) may
+     have only names, numerals, string literals and the symbols `:` `(` `)` `:=` `+` `-` `,`
+     before its `=>`. Each string literal must be one atom of
+     [`judge/tokens/allowed_atoms.txt`](judge/tokens/allowed_atoms.txt), without a backslash.
+     These are the 37 atoms that the notation commands of record 8 declare. So Lean's token table
+     in a file of a submission holds only atoms of the frozen base, listed in
+     [`judge/tokens/base_atoms.txt`](judge/tokens/base_atoms.txt), and these 37.
+   - Some atoms end with a letter, for example the arrow of order homomorphisms followed by `o`.
+     Lean may then read a word directly after such an atom as a token of its own, where the lexer
+     reads part of a longer name or symbol. Wherever Lean could do so, with any of these atoms in
+     scope, the word may not be one that these rules look at: a banned or restricted word, a
+     banned name, `set_option`, a notation command or a banned symbol. A space before the word is
+     always enough.
 
-Records 0 to 8 of Source tokens predate these rules (section 7). They are exempt from rules 2 to 6
+Records 0 to 8 of Source tokens predate these rules (section 7). They are exempt from rules 2 to 7
 and from the time limit of section 6 that applies to Source tokens, in the same way as record 0 is
 exempt from the limit on line length. Record 8 satisfies all of them.
 
@@ -336,8 +368,10 @@ name with numeric components such as `h.1.2`, and a dot followed by a name such 
 Tokens of Lean's table that begin with a name character, such as `Type*`, are not used, so they
 are read as a name followed by symbols. The symbol table is one global table, while Lean's table
 depends on the imports and open namespaces of each file. Any word ending with an exclamation mark
-before a string makes the string interpolated. Subscript digits after notation such as that of
-Euclidean vectors are symbols, where Lean reads a numeral. On text that Lean refuses, such as an
+before a string makes the string interpolated. Outside the frozen files rule 7 of section 3
+forbids braces in strings, so there every string is a plain string for Lean and for the lexer.
+Subscript digits after notation such as that of Euclidean vectors are symbols, where Lean reads a
+numeral. On text that Lean refuses, such as an
 isolated carriage return or an invalid escape, the lexer still gives a definite reading, and
 section 3, rule 1, refuses the files where it matters.
 

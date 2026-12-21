@@ -1,6 +1,6 @@
 # FLTspeedrun
 
-**How short can a Lean proof of Fermat's Last Theorem be?**
+**How short can a Lean proof of Fermat's Last Theorem be? Can it fit in the margin?**
 
 The first complete Lean proof of Fermat's Last Theorem, published by Anthropic in September 2026,
 has [13,499,329 lines](https://math.mit.edu/~drew/flt/). (Anthropic later
@@ -248,7 +248,11 @@ not occur at all. The other five, `_`, `fun`, `if`, `open` and `set_option`, may
 freely. Keywords that define syntax or run code while the proof is built, such as
 `syntax`, `macro`, `elab` and `#eval`, are refused, and so are names that reach the
 metaprogramming interface, such as `Lean` and `Meta`. Notation (`notation`, `infix` and its
-relatives) stays allowed. The original proof's own tactics `rates` and `diag_bound` may be used.
+relatives) stays allowed, with the atoms that record 8 declares, listed in
+[`judge/tokens/allowed_atoms.txt`](judge/tokens/allowed_atoms.txt). So that no code can hide from
+these rules, a comment or a string literal must begin at the start of a line or after a space,
+character literals, raw strings and braces in strings are not permitted, and a doc comment may
+not begin with another comment. The original proof's own tactics `rates` and `diag_bound` may be used.
 The eight files that define them or whose definitions they evaluate are frozen, byte for byte as
 in record 8, and their tokens count.
 
@@ -323,7 +327,8 @@ as text that is never run.
    format limits in the rules.
 2. **Tokens.** For `proof-tokens/` the judge checks the further rules of Source tokens and counts
    the tokens, with `judge/flttokens.py`. A directory that breaks a rule, or does not have fewer
-   tokens than the record, is refused here, within a minute, before anything is built.
+   tokens than the record, is refused in the first minute of the build, before anything is built,
+   and the judge reports its count and the record.
 3. **Build and export.** The proof is built from source in a sandbox with no network access, and
    `fermatLastTheorem` is exported with
    [lean4export](https://github.com/leanprover/lean4export). This must finish within 90 minutes,

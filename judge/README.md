@@ -253,8 +253,11 @@ Exit status 0, 1 (violations) or 2.
 REV, read with git plumbing; DIR defaults to `proof-tokens`). `tokens FILE` prints the tokens
 of one file, `words SOURCE --list FILE` counts the words of a list. Output: `tokens: N in M
 files (...)` and `flttokens check: ok` or one line per violation (`rule: file:line: word:
-message`); `--json OUT` writes the report. Exit status 0, 1 (violations), 2 (unreadable input or
-a limit: 5,000 files, 4 MiB per file, 64 MiB in total).
+message`); `--json OUT` writes the report. Exit status 0, 1 (violations), 2 (the files exceed
+a limit of the tool, 5,000 files, 4 MiB per file and 64 MiB in total, or are not regular files: a
+refusal), 3 (the tool could not do its work: git failed, bad arguments, an internal error, which
+says nothing about the submission). Time is linear in the length of the input, and memory does
+not grow with the number of violations: 60 MiB of input take about 100 seconds and 180 MB.
 
 The lexer is fixed and does not use Lean's parser, so nothing a submission declares changes
 how it is counted; the top of the file states it rule by rule. Every name is one token, however
@@ -270,11 +273,62 @@ divided by four, rounded up; every other token counts one. The rules, with their
 | `metaprogram` | a word that defines syntax or runs code (`syntax`, `macro`, `elab`, `#eval`, `initialize`, quotations ...) or a name of Lean's implementation and the metaprogramming API (`Lean`, `Qq`, `Mathlib`, `MetaM`, ...), except in a frozen file | `banned_words.txt`, `banned_names.txt` |
 | `frozen` | a file at one of eight paths that is not byte for byte as in record 8 (the tactics `rates` and `diag_bound`, the positivity extension of `Rate.lean`, and the five files whose definitions those tactics evaluate: `Rate/Ladder.lean`, `Rate/Pair.lean`, `Rate/Upper.lean`, `Diagonal/BoundCore.lean`, `Diagonal/Scale.lean`). It may be deleted | `frozen_files.txt` |
 | `option` | `set_option` with an option or value not listed (`maxHeartbeats` up to 1,600,000, `maxRecDepth` up to 5,000, `exponentiation.threshold` up to 6,000, `autoImplicit false`) | `options.txt` |
+| `layout` | a comment or a string literal that does not begin at the start of the file or after white space, the pair `--` or `/-` in code where no comment begins, a doc comment that begins with another comment | |
+| `literal` | a raw string, a character literal, a single quote that Lean could take for the start of one, a string literal with a brace | |
+| `notation` | a notation command with anything but names, numerals, `: ( ) := + - ,` and atoms of the list before its `=>`, or with another atom | `allowed_atoms.txt` |
+| `reading` | a place where Lean, with some atoms of the base or of the list in scope, can read a word or symbol that a rule looks at as a token of its own while the lexer reads it as part of a longer token | `base_tokens.txt`, `allowed_atoms.txt` |
 
-`tokens/make_lists.sh BASE REPO` regenerates `base_tokens.txt`, `base_tactics.txt` and
-`allowed_tactics.txt` (from the base with `DumpSyntax.lean`, and from record 0), and
-`tokens/make_restricted.py REPO` regenerates `restricted_words.txt` from record 8. The other
-files are written by hand and change only with the rules.
+The last four rules do not apply inside a frozen file. Together they make Lean and the lexer
+agree on what is a comment, a string and code, in any context. The argument is in the
+section below.
+
+### How Lean and the lexer agree
+
+Lean reads a file token by token. After each token it skips white space and comments, and its
+token table decides how symbols are split. A submission could add atoms to that table with a
+notation command, and the reading of a symbol then changes. The argument rests on facts about
+every atom that the table can hold in a file of `proof-tokens/`: the atoms of the frozen base with
+every scoped notation, dumped by `tokens/DumpSyntax.lean` into `tokens/base_atoms.txt` with the
+namespaces that declare them, and the 37 atoms of `tokens/allowed_atoms.txt` (rule `notation`).
+`tokens/audit_atoms.py` checks these facts and lists the atoms of each kind:
+
+1. No atom contains white space, a double quote or a guillemet.
+2. No atom contains `-/`. The only atoms that contain `--` or `/-` are `/--` and `/-!`, which
+   begin with `/-`.
+3. Every atom with a backquote begins with it and is a banned word.
+4. No allowed atom contains a single quote, a backquote, a backslash or a brace.
+
+Take the first place where the two readings differ, so that both agree on everything before it.
+If the lexer begins a comment there, the character before it is white space (rule `layout`), and
+no atom contains white space, so Lean is between two tokens and skips the comment too. A doc
+comment ends at the same place for both, because Lean, after `/--`, skips only white space before
+the text (rule `layout`). If Lean begins a comment there, the text has `--` or `/-` in code, which
+rule `layout` allows only where the lexer begins a comment. A double quote is in no atom and in
+no name, so both begin a string at every double quote in code, and with no brace in the string
+both end it at the same place. A raw string needs `r` or `#` directly before a double quote, which
+rule `layout` refuses. A character literal needs a single quote followed by one character and a
+single quote, or by a backslash, which rule `literal` refuses. A quoted name needs a backquote,
+which is banned. A guillemet is in no atom, so both read the same name component up to the next
+closing guillemet. So comments and strings agree everywhere, and every token that Lean reads as
+code is code for the lexer.
+
+The words that the rules look at could still be split differently: an atom that ends with a name
+character, such as `ℝ≥0` or the arrow of order homomorphisms followed by `o`, can make Lean begin a
+token in the middle of what the lexer reads as one name or symbol. Rule `reading` follows every
+way in which Lean's tokenizer can split the code (an identifier as long as possible, or any atom
+of the table that matches and is at least as long, a numeral or only its digits), starting
+wherever the lexer begins a token, and refuses a file where such a split begins a word that a rule
+looks at where the lexer begins none. A word directly after a dot that follows a name or a closing
+bracket is a field for Lean and is not counted. `tokens/compare_reading.py`, with
+`tokens/LeanReading.lean` and `tokens/lean_reading.sh`, compares Lean's own reading of a directory
+with the lexer's, for the organizers (not in CI). On record 8 it finds no difference outside the
+frozen files.
+
+`tokens/make_lists.sh BASE REPO` regenerates `base_tokens.txt`, `base_atoms.txt`,
+`base_tactics.txt` and `allowed_tactics.txt` (from the base with `DumpSyntax.lean`, and from
+record 0), `restricted_words.txt` (`tokens/make_restricted.py`) and `allowed_atoms.txt`
+(`tokens/make_atoms.py`) from record 8. The other files are written by hand and change only with
+the rules.
 
 ### `build_export.sh --proof DIR --base DIR --out DIR [--board NAME]`
 
@@ -515,7 +569,8 @@ The unit tests cover the scoring rules on hand-built exports, what the hash cove
 about seventy malformed or dishonest exports, the input shapes that defeat naive scorers
 (colliding hashes, deep chains, shared terms), the limits, the source rules, the three
 boards, the lexer and the rules of the board `tokens` (`test_flttokens.py`, with record 8
-pinned at 1,046,985 tokens when the tag `main-0008` is present), the Markdown report with
+pinned at 1,046,985 tokens while `proof-tokens/` of the checkout is record 8, and the inputs of
+`tests/reading/` that hid code from the lexer before the rules on reading), the Markdown report with
 hostile strings and the record writer. The end-to-end
 test builds small adversarial proofs (`tests/trees/`) and says at which stage each must
 be stopped; see the top of `tests/e2e.py`.

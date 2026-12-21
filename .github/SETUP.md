@@ -310,6 +310,7 @@ same proofs and exports, the same dates, submitters, models and summaries, entry
    and shows the two boards that have records; a board without records is left out. Until
    step 4 the judge answers a pull request that changes `proof-tokens/` with "the board tokens
    has no record yet" (no verdict), and judges the other directories as before.
+   Do not merge any submission between this step and step 5.
 3. **Prepare the nine releases**, with the full SHA of the merge commit of step 2:
 
        python3 -I ~/FLTspeedrun-work/launch/seed_tokens.py --commit FULL_SHA --out DIR
@@ -323,9 +324,15 @@ same proofs and exports, the same dates, submitters, models and summaries, entry
    `verdict.json` with `judge/make_record.py`, checks the nine records with `site/build.py
    --check --strict` together with all published ones, and writes `DIR/commands.sh`: the nine
    `gh release create` commands. Read the files and the commands.
-4. **Publish**: `sh DIR/commands.sh`, then `gh workflow run pages.yml`. The releases carry
-   `record.json` and `verdict.json` only; the export of each is the asset of the release
-   `main-000N` of the same proof, to which `export.url` points.
+4. **Publish**, only while no run of **FLTspeedrun record** is in progress or queued (Actions,
+   that workflow), and with no submission merged until step 5 is done. Create all nine
+   releases in one go, `sh DIR/commands.sh`, and then rebuild the page once,
+   `gh workflow run pages.yml`. The releases carry `record.json` and `verdict.json` only. The
+   export of each is the asset of the release `main-000N` of the same proof, to which
+   `export.url` points. While only some of the nine exist, the latest record of `tokens` sits on
+   a commit without `proof-tokens/`, and a run started by a push publishes nothing for
+   `tokens` (it says that the board is being seeded), so a merge in that window cannot publish a
+   wrong record, but the page would show a partial board until it is rebuilt.
 5. **Check**: `gh release list` shows `tokens-0000` to `tokens-0008`, immutable; the tags
    `tokens-0000` to `tokens-0007` are on the commits of `main-0000` to `main-0007` (their proofs
    are in `proof/` there, which `source.dir` says) and `tokens-0008` is on the merge commit of

@@ -37,7 +37,10 @@ The page shows every board of `boards.order` that has a directory, in that order
 out the others: two boards today, three once `records/tokens/` exists. A directory that is not
 a board of `boards.order`, an empty board directory, or no board at all is an error, and so is
 a `.json` file directly in `records/`. (`pages.yml` builds once any board has a record, and
-writes no directory for a board that has none.) Each board numbers its records from `0000` (its baseline) without gaps, and
+writes no directory for a board that has none.) `records/published.txt`, if present, gives the
+time at which the release of each record was created, one line `BOARD-NNNN TIME` each
+(`fltci.py records` writes it from the release listing); it is used only to number the records
+published without an entry number (below). Each board numbers its records from `0000` (its baseline) without gaps, and
 each is checked for strict improvement on its own ranked number. A record on one board need
 not be a record on another, but every record carries every measurement it has: the page ranks
 a board by its own number and shows the others as informational columns.
@@ -51,6 +54,15 @@ and descriptions. Each table starts with two columns, Rank (1 for the current re
 2, 3, ... down the history) and Entry. The record number remains in the release tags
 (`main-0019`, `tokens-0009`) and so in the source and diff links built from them. Two records
 of one board may not have the same entry.
+
+The records published before entry numbers existed have no `entry` field. `derive_entries`
+gives them theirs, by the same rule as `derive_entries` in `.github/scripts/fltci.py` (the two
+must agree): those records of all boards are grouped by commit (one commit is one submission),
+the groups are ordered by their earliest date, then by the time at which their earliest release
+was created (only if `published.txt` has it for every one of them), then by their first record
+(the smallest record number, and of those the first board of `boards.order`), and numbered from
+0. For the records published so far that gives entry N to the commit of `main-000N` and
+`axioms-000N` (N up to 19) and entry 20 to `main-0020`. A record with the field keeps it.
 
 Each `[boards.ID]` table gives the board's display name and one-line description, its unit
 (long, as in "canonical bytes", and short, as written after a number), the measure it is ranked
@@ -99,7 +111,7 @@ Every key is required except `label` and `source.tokens`, and no other key is al
 | --- | --- | --- |
 | `board` | string | the id of a board of `boards.order`; equals the name of the directory the file is in |
 | `record` | integer | equals the `NNNN` of the file name |
-| `entry` | integer, optional | the number of the submission, the same on every board on which one commit set a record (0 to 999,999), and different from the entry of every other record of the same board; absent in the records published before entry numbers existed, whose entry is then their `record` (`Record.entry` in `build.py`, `entry` in `records.json`) |
+| `entry` | integer, optional | the number of the submission, the same on every board on which one commit set a record (0 to 999,999), and different from the entry of every other record of the same board; absent in the records published before entry numbers existed, whose entry is then derived from the commits (`derive_entries` in `build.py`, see Entries; `entry` in `records.json` has it) |
 | `label` | string, untrusted, optional | short name of the entry; shown up to 40 characters; may be absent or `null`, and is then left out of the page |
 | `date` | string | `YYYY-MM-DD`, a real date, not earlier than the previous record's on the same board |
 | `submitter` | string, untrusted | shown up to 80 characters |

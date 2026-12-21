@@ -533,11 +533,18 @@ the submission. A commit of `main` that sets records on several boards has one e
 all of them. The plan job of `record.yml` computes it once per run (`fltci.py`, `entry_for`):
 the entry of a published record of any board for the same commit if there is one (a board
 published again after the other had failed), otherwise one more than the largest entry of all
-published records. Records published before entry numbers existed (`main` and `axioms` 0 to 18)
-have no `entry`; their entry is their record number, which is right because the two boards had
-the same submissions until then. That rule is applied in two places only: the record store
-reader of `fltci.py` (`record_entry`) and `site/build.py` where it reads a record file
-(`Record.entry`, and `entry` in `records.json`). Records 0 to 8 of `tokens` have entries 0 to 8,
+published records, derived entries included. Records published before entry numbers existed
+(`main` 0 to 20 and `axioms` 0 to 19 so far) have no `entry`; theirs is derived from the commits:
+those records of all boards are grouped by commit, the groups ordered by their earliest date,
+then by the time at which their earliest release was created (`created_at` of the release
+listing), then by their first record (smallest record number, then the order of the boards), and
+numbered from 0. That gives entry N to the commit of `main-000N` and `axioms-000N` (N up to 19)
+and 20 to `main-0020`, and keeps two submissions apart even if each sets a record on one board
+only. The rule is applied in two places only, which must agree: the record store reader of
+`fltci.py` (`derive_entries`, `all_records`) and `site/build.py` (`derive_entries`, after it has
+read every board; `entry` in `records.json` has the result). `fltci.py records` writes the
+creation times next to the record files (`published.txt`, one line `BOARD-NNNN TIME` per record),
+so that the page orders by them too. Records 0 to 8 of `tokens` have entries 0 to 8,
 written explicitly. Two records of one board never have the same entry (`site/build.py` refuses
 it). The page identifies every record by its entry, shared by the records that one submission
 sets on different boards, and the release tags keep the record number of each board.

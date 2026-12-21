@@ -254,7 +254,7 @@ KERNEL_KEYS = ("name", "result", "seconds")
 class Record:
     board: str
     n: int
-    entry: int          # the submission's number, the same on every board it set a record on
+    entry: int | None   # the submission's number, the same on every board it set a record on
     label: str | None
     date: dt.date
     submitter: str
@@ -447,10 +447,8 @@ def parse_record(path: Path, board: str, site: dict, diag: Diagnostics) -> Recor
     if "%04d.json" % n != path.name:
         c.fail("record", "is %d but the file is named %s" % (n, path.name))
     # The entry number of the submission.  The records published before entry numbers existed
-    # (main and axioms 0 to 18) have none: their entry is their record number, which is right
-    # because those two boards had the same submissions until then.  This is the one place of
-    # the page where that rule is applied (.github/scripts/fltci.py has it for the workflows).
-    entry = n if top.get("entry") is None else c.integer(top["entry"], "entry", 0, 10 ** 6 - 1)
+    # have none: derive_entries gives them theirs, once every board is read.
+    entry = None if top.get("entry") is None else c.integer(top["entry"], "entry", 0, 10 ** 6 - 1)
 
     date_text = c.pattern(top["date"], RE_DATE, "date", "a date YYYY-MM-DD")
     try:
@@ -578,14 +576,6 @@ def load_board(directory: Path, board: str, ranked: str, site: dict,
         if r.measure(ranked) is None:
             raise BuildError("%s/%04d.json: %s: missing, and the %s leaderboard is ranked by it"
                              % (board, r.n, ranked, board))
-    # An entry is one submission, and a submission sets at most one record on a board. The
-    # entry also names the record's row on the page (#main-17), so it must be unique there.
-    holder: dict = {}
-    for r in records:
-        if r.entry in holder:
-            raise BuildError("%s/%04d.json: entry: %d is already the entry of record %d of the "
-                             "board" % (board, r.n, r.entry, holder[r.entry]))
-        holder[r.entry] = r.n
     for prev, cur in zip(records, records[1:]):
         name = "%s/%04d.json" % (board, cur.n)
         if cur.measure(ranked) >= prev.measure(ranked):
@@ -595,6 +585,54 @@ def load_board(directory: Path, board: str, ranked: str, site: dict,
             raise BuildError("%s: date %s is earlier than that of record %d (%s)"
                              % (name, cur.date, prev.n, prev.date))
     return records
+
+
+PUBLISHED_FILE = "published.txt"
+RE_PUBLISHED = re.compile(r"([a-z][a-z0-9_-]{0,30}-\d{4}) (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)")
+MAX_PUBLISHED_BYTES = 64 * MAX_RECORDS
+
+
+def read_published(root: Path) -> dict:
+    """{release tag: time} from root/published.txt, which .github/scripts/fltci.py writes next to
+    the records: the time at which the release of each record was created, one line
+    "BOARD-NNNN 2026-12-21T16:11:58Z" per record.  Empty if there is no such file."""
+    path = root / PUBLISHED_FILE
+    if not path.exists():
+        return {}
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_PUBLISHED_BYTES:
+        raise BuildError("%s: not a regular file of at most %d bytes" % (path, MAX_PUBLISHED_BYTES))
+    out = {}
+    for k, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        m = RE_PUBLISHED.fullmatch(line)
+        if m is None or m.group(1) in out:
+            raise BuildError("%s:%d: expected one line \"BOARD-NNNN TIME\" per record" % (path, k))
+        out[m.group(1)] = m.group(2)
+    return out
+
+
+def derive_entries(records: list, order: list, times: dict) -> dict:
+    """{(board, record number): entry} for the records without an entry number (published
+    before the field existed), as .github/scripts/fltci.py numbers them (derive_entries there,
+    the rule is the same): their groups by commit are ordered by their earliest date, then by
+    the time at which the earliest of their releases was created (only if published.txt has it
+    for every one of them), then by their first record (the smallest record number, and of those
+    the first board of boards.order), and numbered from 0.  For the records published so far
+    this gives entry N to the commit of main-N and axioms-N (N = 0 to 19), and 20 to that of
+    main-0020."""
+    without = [r for r in records if r.entry is None]
+    timed = all(r.tag in times for r in without)
+    groups: dict = {}
+    for r in without:
+        groups.setdefault(r.source["commit"], []).append(r)
+
+    def key(group):
+        return (min(r.date for r in group), min(times[r.tag] for r in group) if timed else "",
+                min((r.n, order.index(r.board)) for r in group))
+    out = {}
+    for number, group in enumerate(sorted(groups.values(), key=key)):
+        for r in group:
+            out[(r.board, r.n)] = number
+    return out
 
 
 def load_records(root: Path, content: dict, diag: Diagnostics) -> list[Board]:
@@ -608,17 +646,29 @@ def load_records(root: Path, content: dict, diag: Diagnostics) -> list[Board]:
         raise BuildError("%s: records belong in the subdirectories of the leaderboards (%s), "
                          "but %s is here" % (root, listed, short(stray[0])))
     unknown = sorted(p.name for p in root.iterdir()
-                     if p.name not in order and not p.name.startswith("."))
+                     if p.name not in order and p.name != PUBLISHED_FILE and not p.name.startswith("."))
     if unknown:
         raise BuildError("%s: %s is not a leaderboard of content.toml (boards.order lists %s)"
                          % (root, short(unknown[0]), listed))
-    boards = [Board(b, content["boards"][b],
-                    tuple(load_board(root / b, b, content["boards"][b]["ranked"],
-                                     content["site"], diag)))
+    loaded = [(b, load_board(root / b, b, content["boards"][b]["ranked"], content["site"], diag))
               for b in order if (root / b).exists()]
-    if not boards:
+    if not loaded:
         raise BuildError("%s: no leaderboard has records (expected one or more of %s)"
                          % (root, listed))
+    derived = derive_entries([r for _, records in loaded for r in records], order, read_published(root))
+    boards = []
+    for b, records in loaded:
+        records = [r if r.entry is not None else dataclasses.replace(r, entry=derived[(b, r.n)])
+                   for r in records]
+        # An entry is one submission, and a submission sets at most one record on a board. The
+        # entry also names the record's row on the page (#main-17), so it must be unique there.
+        holder: dict = {}
+        for r in records:
+            if r.entry in holder:
+                raise BuildError("%s/%04d.json: entry: %d is already the entry of record %d of the "
+                                 "board" % (b, r.n, r.entry, holder[r.entry]))
+            holder[r.entry] = r.n
+        boards.append(Board(b, content["boards"][b], tuple(records)))
     return boards
 
 

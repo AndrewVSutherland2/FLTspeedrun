@@ -77,9 +77,12 @@ def pull(number, sha, head_repo="fork/repo", ref="branch", base="main", state="o
 ASSET_IDS = {"main": 500, "axioms": 700, "tokens": 900}
 
 
-def release(board, n, draft=False, prerelease=False):
-    return {"id": 1000 + ASSET_IDS[board] + n, "tag_name": "%s-%04d" % (board, n), "draft": draft,
-            "prerelease": prerelease, "assets": [{"id": ASSET_IDS[board] + n, "name": "record.json", "size": 300}]}
+def release(board, n, draft=False, prerelease=False, created=None):
+    out = {"id": 1000 + ASSET_IDS[board] + n, "tag_name": "%s-%04d" % (board, n), "draft": draft,
+           "prerelease": prerelease, "assets": [{"id": ASSET_IDS[board] + n, "name": "record.json", "size": 300}]}
+    if created:
+        out["created_at"] = created
+    return out
 
 
 def record(board, n, ranked, commit=SHA_A, sha=HEX, date="2026-12-20", entry=None):
@@ -96,11 +99,13 @@ def record(board, n, ranked, commit=SHA_A, sha=HEX, date="2026-12-20", entry=Non
     return out
 
 
-def store_routes(records):
-    """Routes for a record store holding the given record.json objects (both boards)."""
+def store_routes(records, created=None):
+    """Routes for a record store holding the given record.json objects (both boards); created:
+    {(board, record): the time the release was created}, for the releases that have one."""
     other = {"id": 1, "tag_name": "base-v1", "draft": False, "prerelease": False, "assets": []}
     routes = {"repos/%s/releases?per_page=100&page=1" % REPO:
-              [release(r["board"], r["record"]) for r in records] + [other]}
+              [release(r["board"], r["record"], created=(created or {}).get((r["board"], r["record"])))
+               for r in records] + [other]}
     for r in records:
         routes["repos/%s/releases/assets/%d" % (REPO, ASSET_IDS[r["board"]] + r["record"])] = r
     return routes
@@ -1460,10 +1465,12 @@ class RecordRun(Base):
         self.assertEqual([(r["board"], r["mode"], r["publish"]) for r in out["records"]], [("tokens", "candidate", "false")])
 
     def test_entry_numbers(self):
-        # The store of these tests: main 0 and 1, axioms 0, tokens 0, all published before entry
-        # numbers existed, so their entries are their record numbers: the largest is 1.
+        # The store of these tests: main 0 (commit A) and 1, axioms 0, tokens 0 (commit B), all
+        # published before entry numbers existed, so their entries come from their commits:
+        # A is 0, B is 1, the largest is 1.
         self.fake(store())
-        self.assertEqual([r["entry"] for b in F.BOARDS for r in F.read_records(REPO, b)], [0, 1, 0, 0])
+        self.assertEqual([r["entry"] for b in F.BOARDS for r in F.read_records(REPO, b)], [None] * 4)
+        self.assertEqual([r["entry"] for rs in F.all_records(REPO).values() for r in rs], [0, 1, 1, 1])
         self.assertEqual(F.entry_for(REPO, SHA_C), 2)
         self.assertEqual(F.entry_for(REPO, SHA_A), 0)          # a commit that already has a record keeps its entry
         # two boards published from one commit share the entry of the run
@@ -1887,6 +1894,103 @@ class Workflows(unittest.TestCase):
         self.assertGreaterEqual(len(lines[0]), 2)                    # everything else has an owner
         self.assertEqual(sorted(line[0] for line in lines if len(line) == 1),
                          sorted(["/%s/**/*.lean" % d for d in F.BOARDS.values()] + ["/submissions/*.json"]))
+
+
+# The records as published on GitHub up to record 19 of main and axioms (record.json: date and
+# commit; release: created_at), without entry fields.  Record N of the two boards is one commit.
+PUBLISHED_DATES = (["2026-12-14"] + ["2026-12-17"] * 5 + ["2026-12-18"] * 3 + ["2026-12-19"] * 8
+                   + ["2026-12-20", "2026-12-21", "2026-12-21"])
+PUBLISHED_CREATED = ["2026-12-20T20:14:55Z", "2026-12-20T20:14:56Z", "2026-12-20T20:14:56Z", "2026-12-20T20:14:57Z",
+                     "2026-12-20T20:14:57Z", "2026-12-20T20:14:58Z", "2026-12-20T20:14:58Z", "2026-12-20T20:14:59Z",
+                     "2026-12-20T20:14:59Z", "2026-12-20T20:15:00Z", "2026-12-20T20:15:01Z", "2026-12-20T20:15:01Z",
+                     "2026-12-20T20:15:02Z", "2026-12-20T20:15:03Z", "2026-12-20T20:15:04Z", "2026-12-20T20:15:05Z",
+                     "2026-12-20T20:15:05Z", "2026-12-20T20:15:06Z", "2026-12-21T09:58:07Z", "2026-12-21T15:49:23Z"]
+
+
+def commit_of(k):
+    return "%040x" % (0xabc000 + k)
+
+
+class EntryNumbers(Base):
+    """The entry numbers of the records published before the field existed, derived from their
+    commits; site/test_build.py has the same cases for the page, and the last test here builds
+    the page from what the records command writes."""
+
+    def published(self):
+        """After pull request #16: main 0 to 20 and axioms 0 to 19 without entry fields, record N
+        of the two boards from one commit, main 20 alone (its own commit, the day of record 19)."""
+        records = [record(b, n, (1000 if b == "main" else 5000) - n, commit_of(n), date=PUBLISHED_DATES[n])
+                   for n in range(20) for b in ("main", "axioms")]
+        records.append(record("main", 20, 980, commit_of(20), date="2026-12-21"))
+        created = {(b, n): PUBLISHED_CREATED[n] for n in range(20) for b in ("main", "axioms")}
+        created[("main", 20)] = "2026-12-21T17:30:00Z"
+        return records, created
+
+    def entries(self, records, created=None):
+        self.fake(store_routes(records, created))
+        return {b: [r["entry"] for r in rs] for b, rs in F.all_records(REPO).items() if rs}
+
+    def test_the_published_records(self):
+        records, created = self.published()
+        want = {"main": list(range(21)), "axioms": list(range(20))}
+        self.assertEqual(self.entries(records, created), want)
+        self.assertEqual(self.entries(records), want)                       # without the times as well
+        self.fake(store_routes(records, created))
+        self.assertEqual(F.entry_for(REPO, commit_of(20)), 20)
+        self.assertEqual(F.entry_for(REPO, commit_of(7)), 7)
+        self.assertEqual(F.entry_for(REPO, "d" * 40), 21)
+
+    def test_a_record_of_another_commit_on_the_same_day(self):
+        records, created = self.published()
+        records.append(record("axioms", 20, 4970, commit_of(99), date="2026-12-21"))
+        created[("axioms", 20)] = "2026-12-21T18:00:00Z"
+        want = {"main": list(range(21)), "axioms": list(range(20)) + [21]}
+        self.assertEqual(self.entries(records, created), want)
+        self.assertEqual(self.entries(records), want)
+        self.fake(store_routes(records, created))
+        self.assertEqual(F.entry_for(REPO, "d" * 40), 22)
+        # had its release been created before that of main 20, it would have been entry 20
+        created[("axioms", 20)] = "2026-12-21T17:00:00Z"
+        self.assertEqual(self.entries(records, created),
+                         {"main": list(range(20)) + [21], "axioms": list(range(21))})
+
+    def test_token_seeds_and_a_later_record_keep_their_entries(self):
+        records, created = self.published()
+        records.append(record("axioms", 20, 4970, commit_of(99), date="2026-12-21"))
+        records += [record("tokens", n, 2000 - n, commit_of(n), date=PUBLISHED_DATES[n], entry=n) for n in range(9)]
+        records.append(record("tokens", 9, 1900, commit_of(22), date="2026-12-22", entry=22))
+        self.assertEqual(self.entries(records, created),
+                         {"main": list(range(21)), "axioms": list(range(20)) + [21],
+                          "tokens": list(range(9)) + [22]})
+        self.fake(store_routes(records, created))
+        self.assertEqual(F.entry_for(REPO, "d" * 40), 23)          # one more than the largest
+        self.assertEqual(F.entry_for(REPO, commit_of(22)), 22)
+        self.assertEqual(F.entry_for(REPO, commit_of(99)), 21)       # a derived entry counts too
+
+    def test_the_page_numbers_them_alike(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), "site"))
+        import build
+        import test_build as T                                      # records the page accepts
+        records = [T.sample_record(b, n, 50000000 - 100000 * n, 175000000 - 100000 * n, PUBLISHED_DATES[n],
+                                   commit=commit_of(n)) for n in range(20) for b in ("main", "axioms")]
+        records.append(T.sample_record("main", 20, 48000000, 55000000, "2026-12-21", commit=commit_of(20)))
+        records.append(T.sample_record("axioms", 20, 400000, 172000000, "2026-12-21", commit=commit_of(99)))
+        _, created = self.published()
+        created[("axioms", 20)] = "2026-12-21T17:00:00Z"            # created before main 20
+        self.fake(store_routes(records, created))
+        want = {b: [r["entry"] for r in rs] for b, rs in F.all_records(REPO).items() if rs}
+        out = os.path.join(self.tmp, "records")
+        code, _ = self.quiet(F.main, ["records", "--out", out])
+        self.assertEqual(code, 0)
+        with open(os.path.join(out, "published.txt"), encoding="utf-8") as f:
+            self.assertIn("axioms-0020 2026-12-21T17:00:00Z\n", f.read())
+        content = build.load_content(build.SITE_DIR / "content.toml")
+        boards = build.load_records(build.Path(out), content, build.Diagnostics(strict=True))
+        self.assertEqual({b.id: [r.entry for r in b.records] for b in boards}, want)
+        self.assertEqual(want["axioms"][20], 20)
+        os.remove(os.path.join(out, "published.txt"))                # without the times the page
+        boards = build.load_records(build.Path(out), content, build.Diagnostics(strict=True))
+        self.assertEqual([r.entry for r in boards[0].records][20], 20)      # falls back to the boards' order
 
 
 if __name__ == "__main__":

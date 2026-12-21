@@ -30,7 +30,7 @@ The record has these keys (site/README.md is the authority on the schema):
   "board"         a board of judge/config.json: "main", "axioms" or "tokens"
   "record"        N
   "entry"         E (records published before entry numbers existed have none; their entry
-                  is their record number)
+                  is derived from the commits, see derive_entries in .github/scripts/fltci.py)
   "label"         only if --label was given
   "date", "submitter", "models", "summary"
   "score"         canonical bytes above the frozen base (the number of board "main")

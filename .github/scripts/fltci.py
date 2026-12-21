@@ -86,6 +86,7 @@ REPO_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$")
 BRANCH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$")
 RECORD_TAG_RE = re.compile(r"^(%s)-(\d{4})$" % "|".join(re.escape(b) for b in BOARDS))
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+TIME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")        # a time as GitHub gives it
 # Commit-message instructions that make GitHub skip push and pull_request workflows.
 SKIP_RE = re.compile(r"\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks:\s*true", re.I)
 
@@ -1103,33 +1104,65 @@ def read_record(repo, board, number, rel, dest=None):
     need(isinstance(score, int) and not isinstance(score, bool) and score > 0, "bad score in %s" % tag)
     need(isinstance(commit, str) and SHA_RE.match(commit), "bad commit in %s" % tag)
     need(isinstance(sha, str) and HEX64_RE.match(sha), "bad export hash in %s" % tag)
-    entry = record_entry(d)
-    need(isinstance(entry, int) and not isinstance(entry, bool) and 0 <= entry < 10 ** 6, "bad entry in %s" % tag)
+    entry = d.get("entry")
+    need(entry is None or (isinstance(entry, int) and not isinstance(entry, bool) and 0 <= entry < 10 ** 6),
+         "bad entry in %s" % tag)
+    need(entry is not None or (isinstance(d.get("date"), str) and DATE_RE.fullmatch(d["date"])),
+         "bad date in %s" % tag)
     if dest:
         with open(dest, "wb") as f:
             f.write(raw)
-    return {"record": number, "score": score, "commit": commit, "export_sha256": sha, "date": d.get("date"),
-            "entry": entry}
+    created = rel.get("created_at")
+    return {"board": board, "record": number, "score": score, "commit": commit, "export_sha256": sha,
+            "date": d.get("date"), "entry": entry,
+            "created": created if isinstance(created, str) and TIME_RE.fullmatch(created) else None}
 
 
-def record_entry(d):
-    """The entry number of a record.json: the number of the submission, the same on every board
-    on which one commit set a record.  The records published before entry numbers existed (main
-    and axioms 0 to 18) have none; their entry is their record number, which is right for them
-    because the two boards had the same submissions until then.  (site/build.py has the same
-    rule where it reads a record file.)"""
-    return d.get("entry", d.get("record"))
+def derive_entries(records):
+    """Gives each record without an entry number (those published before the field existed) the
+    number that it would have had: the records of all boards that have none are grouped by their
+    commit (one commit is one submission), the groups are ordered by their earliest date, then by
+    the time at which the earliest of their releases was created (only if every such record has
+    that time: the release listing has it, the files of the page have it from published.txt),
+    then by their first record (the smallest record number, and of those the first board in the
+    order of the boards), and numbered from 0.  For the records published so far this gives entry
+    N to the commit of main-N and axioms-N (N = 0 to 19), and 20 to that of main-0020.  A record
+    with an entry number keeps it.  site/build.py applies the same rule to the files it reads
+    (derive_entries there); the two must agree.  'records' is a list of dicts with board, record,
+    date, commit, entry and created; the entries are filled in, and the list is returned."""
+    order = list(BOARDS)
+    without = [r for r in records if r["entry"] is None]
+    timed = all(r.get("created") for r in without)
+    groups = {}
+    for r in without:
+        groups.setdefault(r["commit"], []).append(r)
+
+    def key(group):
+        return (min(r["date"] for r in group), min(r["created"] for r in group) if timed else "",
+                min((r["record"], order.index(r["board"])) for r in group))
+    for number, group in enumerate(sorted(groups.values(), key=key)):
+        for r in group:
+            r["entry"] = number
+    return records
+
+
+def all_records(repo):
+    """{board: its records, oldest first} for every board, each record with its entry number
+    (derive_entries for those published without one)."""
+    out = {board: read_records(repo, board) for board in BOARDS}
+    derive_entries([r for board in BOARDS for r in out[board]])
+    return out
 
 
 def entry_for(repo, commit):
     """The entry number of a record about to be published for this commit of main: that of a
     published record of any board for the same commit (a submission that set records on several
     boards, or a board published again after the other had failed), otherwise one more than the
-    largest entry of all published records of all boards."""
+    largest entry of all published records of all boards (derived entries included)."""
     need(SHA_RE.match(commit), "not a full commit id")
     found, top = set(), -1
-    for board in BOARDS:
-        for r in read_records(repo, board):
+    for board, records in all_records(repo).items():
+        for r in records:
             top = max(top, r["entry"])
             if r["commit"] == commit:
                 found.add(r["entry"])
@@ -1150,14 +1183,22 @@ def read_records(repo, board, last=None, out_dir=None):
 
 
 def sync_records(repo, out):
-    """Every record.json, as OUT/BOARD/NNNN.json (what site/build.py reads).  A board without a
-    record gets no directory: the page leaves it out.  Returns the number of records per board."""
-    counts = {}
+    """Every record.json, as OUT/BOARD/NNNN.json (what site/build.py reads), and OUT/published.txt
+    with the time at which the release of each record was created (created_at of the release
+    listing), one line "BOARD-NNNN TIME" per record: the page needs it to number the records
+    published without an entry number as derive_entries does.  A board without a record gets no
+    directory: the page leaves it out.  Returns the number of records per board."""
+    counts, times = {}, []
     if out:
         os.makedirs(out, exist_ok=True)
     for board in BOARDS:
-        counts[board] = len(read_records(repo, board, out_dir=os.path.join(out, board) if out else None))
+        records = read_records(repo, board, out_dir=os.path.join(out, board) if out else None)
+        counts[board] = len(records)
+        times += ["%s %s\n" % (record_tag(board, r["record"]), r["created"]) for r in records if r["created"]]
         log("%s: %d record(s)" % (board, counts[board]))
+    if out and times:
+        with open(os.path.join(out, "published.txt"), "w", encoding="utf-8") as f:
+            f.write("".join(times))
     return counts
 
 

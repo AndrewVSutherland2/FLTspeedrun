@@ -173,9 +173,12 @@ def build_to(records: Path, out: Path, content: Path = CONTENT, **kwargs):
 
 
 def sample_record(board: str, n: int, score: int, total: int, date: str,
-                  tokens: int | None = None, entry: int | None = None) -> dict:
+                  tokens: int | None = None, entry: int | None = None,
+                  commit: str | None = None) -> dict:
     """A valid record: score bytes above the base, total bytes from the axioms, and
-    tokens of the source and the entry number if given (without one, the entry is n)."""
+    tokens of the source and the entry number if given.  Without a commit, the records
+    numbered n of all boards share one (as the seeds of main and axioms do); without an
+    entry number, the page derives one from the commits (derive_entries)."""
     decl, level = 500, 9
     record = {
         "board": board, "record": n, "label": "sample %d" % n, "date": date,
@@ -186,7 +189,7 @@ def sample_record(board: str, n: int, score: int, total: int, date: str,
         "total": {"closure": 900, "expressions": 9000, "levels": 30, "declBytes": 40 * decl,
                   "exprBytes": total - 40 * decl - 7 * level, "levelBytes": 7 * level,
                   "score": total},
-        "source": {"commit": hashlib.sha1(b"%s%d" % (board.encode(), n)).hexdigest(),
+        "source": {"commit": commit or hashlib.sha1(b"submission %d" % n).hexdigest(),
                    "dir": PROOF_DIR[board], "modules": 2, "lines": 50, "code_lines": 40,
                    "bytes": 2000},
         "export": {"sha256": hashlib.sha256(b"%s%d" % (board.encode(), n)).hexdigest(),
@@ -660,8 +663,9 @@ class MalformedRecords(unittest.TestCase):
             diag = build.build(self.dir, None, CONTENT, strict=True)
             self.assertEqual(diag.warnings, [])
 
-    def test_entry_number_is_optional_and_defaults_to_the_record_number(self):
-        # Records published before entry numbers existed have none: their entry is their number.
+    def test_entry_number_is_optional(self):
+        # Records published before entry numbers existed have none: the file gives none, and
+        # the page derives one from the commits once every board is read (EntryNumbers).
         records = json.loads(json.dumps(self.good))
         records[0].pop("entry", None)
         records[1]["entry"] = 7
@@ -670,7 +674,7 @@ class MalformedRecords(unittest.TestCase):
         site = build.load_content(CONTENT)["site"]
         parsed = [build.parse_record(self.dir / "main" / ("%04d.json" % i), "main", site, build.Diagnostics(strict=True))
                   for i in (0, 1)]
-        self.assertEqual([r.entry for r in parsed], [0, 7])
+        self.assertEqual([r.entry for r in parsed], [None, 7])
         self.assertEqual(parsed[1].as_json()["entry"], 7)
         for bad in (-1, "7", 1.5, True, 10 ** 6):
             records[1]["entry"] = bad
@@ -958,19 +962,21 @@ class Boards(Case):
 def entry_boards() -> tuple:
     """As on the site after the seeding of Source tokens, and two submissions later.
 
-    main and axioms: records 0 to 18 without an entry field (as published, so their entry
-    is their record number); tokens: records 0 to 8 with entries 0 to 8. Then entry 19
-    sets main record 19 and tokens record 9 (two boards, two record numbers), and entry
-    20 sets axioms record 19 only (one board)."""
+    main and axioms: records 0 to 18 without an entry field (as published; record N of the
+    two boards is one commit, so the page derives entry N for it); tokens: records 0 to 8
+    with entries 0 to 8. Then entry 19 sets main record 19 and tokens record 9 (two boards,
+    two record numbers), and entry 20 sets axioms record 19 only (one board)."""
     start = dt.date(2026, 12, 1)
     day = [(start + dt.timedelta(days=k)).isoformat() for k in range(21)]
     main = [main_record(n, 50000000 - 1000000 * n, day[n]) for n in range(19)]
     axioms = [axioms_record(n, 175000000 - 1000000 * n, day[n]) for n in range(19)]
     tokens = [tokens_record(n, 2121001 - 100000 * n, day[n], entry=n) for n in range(9)]
+    c19, c20 = hashlib.sha1(b"submission 19").hexdigest(), hashlib.sha1(b"submission 20").hexdigest()
     main.append(sample_record("main", 19, 30000000, 150000000, day[19], tokens=1040000,
-                              entry=19))
-    tokens.append(tokens_record(9, 1040000, day[19], entry=19))
-    late = sample_record("axioms", 19, 30000000, 150000000, day[20], entry=20)
+                              entry=19, commit=c19))
+    tokens.append(sample_record("tokens", 9, 600000, 7000000, day[19], tokens=1040000,
+                                entry=19, commit=c19))
+    late = sample_record("axioms", 19, 30000000, 150000000, day[20], entry=20, commit=c20)
     late["label"] = "<i>late</i> & \"axioms\""
     late["pr"] = 31
     axioms.append(late)
@@ -1427,6 +1433,105 @@ class Helpers(unittest.TestCase):
             build.check_page("<!doctype html><html><body><p>unclosed</body></html>")
         with self.assertRaises(build.BuildError):
             build.check_page('<html><body><p id="a"></p><p id="a"></p></body></html>')
+
+
+# The records as published on GitHub up to record 19 of main and axioms (record.json: date and
+# commit; release: created_at), with no entry field.  Record N of the two boards is one commit.
+PUBLISHED_DATES = (["2026-12-14"] + ["2026-12-17"] * 5 + ["2026-12-18"] * 3 + ["2026-12-19"] * 8
+                   + ["2026-12-20", "2026-12-21", "2026-12-21"])
+PUBLISHED_CREATED = {
+    "main": ["2026-12-20T20:14:55Z", "2026-12-20T20:14:56Z", "2026-12-20T20:14:56Z", "2026-12-20T20:14:57Z",
+             "2026-12-20T20:14:57Z", "2026-12-20T20:14:58Z", "2026-12-20T20:14:58Z", "2026-12-20T20:14:59Z",
+             "2026-12-20T20:14:59Z", "2026-12-20T20:15:00Z", "2026-12-20T20:15:01Z", "2026-12-20T20:15:01Z",
+             "2026-12-20T20:15:02Z", "2026-12-20T20:15:03Z", "2026-12-20T20:15:04Z", "2026-12-20T20:15:05Z",
+             "2026-12-20T20:15:05Z", "2026-12-20T20:15:06Z", "2026-12-21T09:58:07Z", "2026-12-21T15:49:23Z"],
+}
+PUBLISHED_CREATED["axioms"] = list(PUBLISHED_CREATED["main"])
+
+
+def submission(k: int) -> str:
+    return hashlib.sha1(b"published %d" % k).hexdigest()
+
+
+def published_boards() -> dict:
+    """The store after pull request #16: main 0 to 20 and axioms 0 to 19, without entry
+    fields; main 20 (its own commit, the same day as record 19) alone."""
+    main = [sample_record("main", n, 50000000 - 100000 * n, 50000000 + 5000000, PUBLISHED_DATES[n],
+                          commit=submission(n)) for n in range(20)]
+    axioms = [sample_record("axioms", n, 400000, 175000000 - 100000 * n, PUBLISHED_DATES[n],
+                            commit=submission(n)) for n in range(20)]
+    main.append(sample_record("main", 20, 50000000 - 100000 * 20, 55000000, "2026-12-21",
+                              commit=submission(20)))
+    for r in main + axioms:
+        r.pop("entry", None)
+    return {"main": main, "axioms": axioms}
+
+
+class EntryNumbers(Case):
+    """Records published before the entry field existed get their entry from the commits, as
+    .github/scripts/fltci.py gives it (test_fltci.py has the same cases)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name) / "records"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def entries(self, boards: dict, created: dict | None = None) -> dict:
+        if self.dir.exists():
+            shutil.rmtree(self.dir)
+        for board, records in boards.items():
+            write_board(self.dir, board, records)
+        if created is not None:
+            (self.dir / "published.txt").write_text("".join(
+                "%s-%04d %s\n" % (b, n, t) for b, ts in created.items() for n, t in enumerate(ts)),
+                encoding="utf-8")
+        content = build.load_content(CONTENT)
+        loaded = build.load_records(self.dir, content, build.Diagnostics(strict=True))
+        return {b.id: [r.entry for r in b.records] for b in loaded}
+
+    def test_the_order_of_the_boards_is_that_of_the_judge(self):
+        config = json.loads((build.REPO_DIR / "judge" / "config.json").read_text(encoding="utf-8"))
+        self.assertEqual(list(config["boards"]), build.load_content(CONTENT)["boards"]["order"])
+
+    def test_the_published_records(self):
+        boards = published_boards()
+        want = {"main": list(range(21)), "axioms": list(range(20))}
+        self.assertEqual(self.entries(boards), want)
+        created = {b: list(PUBLISHED_CREATED[b]) for b in ("main", "axioms")}
+        created["main"].append("2026-12-21T17:30:00Z")
+        self.assertEqual(self.entries(boards, created), want)
+
+    def test_a_record_of_another_commit_on_the_same_day(self):
+        boards = published_boards()
+        boards["axioms"].append(sample_record("axioms", 20, 400000, 170000000, "2026-12-21",
+                                              commit=submission(99)))
+        boards["axioms"][20].pop("entry", None)
+        want = {"main": list(range(21)), "axioms": list(range(20)) + [21]}
+        self.assertEqual(self.entries(boards), want)
+        created = {b: list(PUBLISHED_CREATED[b]) for b in ("main", "axioms")}
+        created["main"].append("2026-12-21T17:30:00Z")
+        created["axioms"].append("2026-12-21T18:00:00Z")
+        self.assertEqual(self.entries(boards, created), want)
+        # had its release been created first, it would have been entry 20 (and fltci.py agrees)
+        created["axioms"][20] = "2026-12-21T17:00:00Z"
+        self.assertEqual(self.entries(boards, created),
+                         {"main": list(range(20)) + [21], "axioms": list(range(21))})
+
+    def test_token_seeds_and_a_later_record_keep_their_entries(self):
+        boards = published_boards()
+        boards["axioms"].append(sample_record("axioms", 20, 400000, 170000000, "2026-12-21",
+                                              commit=submission(99)))
+        boards["axioms"][20].pop("entry", None)
+        boards["tokens"] = [sample_record("tokens", n, 600000, 7000000, PUBLISHED_DATES[n],
+                                          tokens=2121001 - 1000 * n, entry=n, commit=submission(n))
+                            for n in range(9)]
+        boards["tokens"].append(sample_record("tokens", 9, 600000, 7000000, "2026-12-22",
+                                              tokens=1000000, entry=22, commit=submission(22)))
+        got = self.entries(boards)
+        self.assertEqual(got, {"main": list(range(21)), "axioms": list(range(20)) + [21],
+                               "tokens": list(range(9)) + [22]})
 
 
 if __name__ == "__main__":

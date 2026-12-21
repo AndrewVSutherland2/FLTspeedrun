@@ -1,7 +1,7 @@
 {
-  "submitter": "Andrew Sutherland",
+  "submitter": "Deicyde",
   "models": [
-    "GPT 6.3 Astra"
+    "GPT-6 (Codex)"
   ],
-  "summary": "Revises 67 modules and extends the proof-term pass to share closed proofs and combine consecutive equality steps."
+  "summary": "Use a single bound for the exponent-five case, simplify the prime reduction, and compact equality transports, casts and shared proofs."
 }

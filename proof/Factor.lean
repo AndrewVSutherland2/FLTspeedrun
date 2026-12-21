@@ -147,15 +147,25 @@ private theorem fifth {a b z : ℤ} (hab : b < a) (hb : -32768 < b) (ha : a < 32
   have line : (7111*a - 24504*b) * (24504*a - 7111*b) *
       (6657*a + 64081*b) * (64081*a + 6657*b) = 0 := by
     simp only [mul_eq_zero, or_assoc]
-    clear eq cop div hz prim z
-    rcases ready with h|h|h|h|h <;> obtain ⟨k,hk⟩ := h <;>
-      have : k = 0 := by grind
-    all_goals rw [this, mul_zero] at hk
-    · exact (hab.ne (sub_eq_zero.mp hk).symm).elim
-    · exact .inl hk
-    · exact .inr (.inl hk)
-    · exact .inr (.inr (.inl hk))
-    · exact .inr (.inr (.inr hk))
+    have bound {x : ℤ} (lo : -32768 < x) (hi : x < 32768) : x.natAbs ≤ 32768 :=
+      Int.ofNat_le.mp ((Int.natCast_natAbs x).le.trans (abs_le.mpr ⟨lo.le, hi.le⟩))
+    have ba := bound (hb.trans hab) ha
+    have bb := bound hb (hab.trans ha)
+    -- Every coefficient has absolute value at most 64081.
+    have small {x y t : ℤ} (h : 101^5 ∣ t)
+        (ht : t.natAbs ≤ (x*a).natAbs + (y*b).natAbs)
+        (hx : x.natAbs ≤ 64081) (hy : y.natAbs ≤ 64081) : t = 0 := by
+      refine Int.eq_zero_of_dvd_of_natAbs_lt_natAbs h (ht.trans_lt ?_)
+      rw [Int.natAbs_mul, Int.natAbs_mul]
+      exact (Nat.add_le_add (Nat.mul_le_mul hx ba) (Nat.mul_le_mul hy bb)).trans_lt (by decide)
+    rcases ready with h|h|h|h|h
+    · have e := Int.eq_zero_of_dvd_of_natAbs_lt_natAbs h ((Int.natAbs_sub_le a b).trans_lt
+        ((Nat.add_le_add ba bb).trans_lt (by decide)))
+      exact (hab.ne (sub_eq_zero.mp e).symm).elim
+    · exact .inl (small h (Int.natAbs_sub_le _ _) (by decide) (by decide))
+    · exact .inr (.inl (small h (Int.natAbs_sub_le _ _) (by decide) (by decide)))
+    · exact .inr (.inr (.inl (small h (Int.natAbs_add_le _ _) (by decide) (by decide))))
+    · exact .inr (.inr (.inr (small h (Int.natAbs_add_le _ _) (by decide) (by decide))))
   have lift {x y : ℤ} (h : x = y) : (x : ZMod 11) = y :=
     congrArg (fun t : ℤ => (t : ZMod 11)) h
   have e := lines_mod_eleven a b (by simpa using lift line) z (by simpa using lift eq)

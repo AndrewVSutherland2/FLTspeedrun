@@ -6,7 +6,6 @@ public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 
 @[expose] public noncomputable section
 
@@ -223,7 +222,7 @@ end Input
 
 /-- The spectral inequality interface. -/
 def SpectralInequality : Prop :=
-  ∀ {K : Type} [Field K] [NumberField K] [IsGalois ℚ K] [IsTotallyComplex K]
+  ∀ {K : Type} [Field K] [NumberField K] [IsGalois ℚ K]
     (s : Input K), s.Bound
 
 end OAI.NumberTheory.Beal.Spectral

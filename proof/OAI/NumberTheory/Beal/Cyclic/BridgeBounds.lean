@@ -210,7 +210,7 @@ private lemma input_le (b : Input K) (hb : b.Bound) :
     sub_add_eq_add_sub, mul_sub, ← mul_assoc, mul_comm _ 2]
   exact le_sub_iff_add_le.mpr hb
 
-private lemma padded_le [IsGalois ℚ K] [IsTotallyComplex K] (hsi : SpectralInequality)
+private lemma padded_le [IsGalois ℚ K] (hsi : SpectralInequality)
     (band : Band) (narrow : band.hi ≤ 2 * band.lo) (F : FinPlace K → Flag)
     (u : ι → Fin 2 → 𝓞 K) (i : ι)
     (hstable : Stable band F) (hf : ∀ᶠ v in cofinite, (F v).Null) (hor : orbit u i)
@@ -246,7 +246,7 @@ private lemma padded_le [IsGalois ℚ K] [IsTotallyComplex K] (hsi : SpectralIne
   simpa only [Input.S, hXi] using input_le b (hsi b)
 
 /-- Stable frame bound. -/
-theorem stable_le [IsGalois ℚ K] [IsTotallyComplex K] (hsi : SpectralInequality)
+theorem stable_le [IsGalois ℚ K] (hsi : SpectralInequality)
     (band : Band) (narrow : band.hi ≤ 2 * band.lo) (F : FinPlace K → Flag)
     {y : Fin 2 → K} {L : ℝ} (hy : Framed y L)
     (hstable : Stable band F) (hf : ∀ᶠ v in cofinite, (F v).Null) (hfits : ∀ v, (F v).Fits v y) :
@@ -440,7 +440,7 @@ private lemma small_bound {q H W : ℝ} (hq : 1 < q) (hH : 8 ≤ H)
     2 * (r - 1) * hW + (r - 1)^2 * r * hH + 4 * (r - 1)^2 * hr'.le
 
 /-- Global bound for admissible frame data with no stability hypothesis. -/
-theorem bound [IsGalois ℚ K] [IsTotallyComplex K]
+theorem bound [IsGalois ℚ K]
     (h : Admissible q hq y F g) (hsi : SpectralInequality) (htop : q ≤ 2)
     {H L G : ℝ} (hy : Framed y L) (hH : 8 ≤ H) (hh : ht y ≤ H) (hg : Weighted.Total g G) :
     G ≤ H + max 0 (log L + budget q) := by
@@ -558,7 +558,7 @@ private lemma assemble (hq : 1 < q) {d : FinPlace K → ℝ}
     apply (flags v).2.2.1 hv
     simpa only [Flag.map_cross, map_row v.embedding, map_zero] using congrArg v.embedding h
 
-private lemma single_bound [IsGalois ℚ K] [IsTotallyComplex K]
+private lemma single_bound [IsGalois ℚ K]
     (hsi : SpectralInequality) (hlb : LocalBridge) (hq : 1 < q) (htop : q ≤ 2)
     (hy : Y ≠ 0) (hne : X ≠ Y) (hw : Root w) (hz : z^4 * Y = (X:K))
     (hp : ∀ v : FinPlace K, max ‖v.embedding X‖ ‖v.embedding Y‖ = 1)
@@ -601,7 +601,7 @@ private lemma single_bound [IsGalois ℚ K] [IsTotallyComplex K]
   exact (sub_le_sub_iff_right C).mp hbound
 
 /-- A single fourth root and its rotation supply the two local tests. -/
-theorem field_bound [IsGalois ℚ K] [IsTotallyComplex K]
+theorem field_bound [IsGalois ℚ K]
     (hsi : SpectralInequality) (hlb : LocalBridge) (hq : 1 < q) (htop : q ≤ 2)
     (hy : Y ≠ 0) (hne : X ≠ Y) (hw : Root w) (hz : z^4 * Y = (X:K))
     {g : Nat.Primes → ℝ} (hg : g.HasFiniteSupport) (hA : log (√‖(X:ℂ)‖ + √‖(Y:ℂ)‖) ≤ A)

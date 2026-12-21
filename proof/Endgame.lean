@@ -1,7 +1,5 @@
 import Height
 import OAI.NumberTheory.Beal.SpectralBound.Inequality
-import OAI.NumberTheory.Beal.Cyclic.LocalEstimate
-import OAI.NumberTheory.Beal.Cyclic.Bridge
 
 import Factor
 import Mathlib.NumberTheory.FLT.Three
@@ -14,9 +12,6 @@ namespace OAI.NumberTheory.Beal
 /-- The sole input from the diagonal argument is the four-terminal obstruction. -/
 theorem flt_of_noCrossing (hc : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossing) :
     FermatLastTheorem := by
-  -- Turn the spectral inequality and the local bridge into one global estimate.
-  have global := Cyclic.global_of_spectral (Spectral.inequality hc) Cyclic.localBridge
-
   -- Mathlib reduces to odd primes and supplies the exponent-three case.
   refine FermatLastTheorem.of_odd_primes fun p hp ho => ?_
   have alt : p = 3 ∨ 5 ≤ p := by
@@ -40,6 +35,6 @@ theorem flt_of_noCrossing (hc : OAI.NumberTheory.Transcendence.Tensor.Diagonal.N
   replace ha := Nat.pos_of_ne_zero ha
   replace hb := Nat.pos_of_ne_zero hb
   exact no_small_fermat ha hb hp h eq
-    (Cyclic.Fiber.fermat_bound global ha hb ab eq.symm h) ab
+    (Cyclic.Fiber.fermat_bound (Spectral.inequality hc) ha hb ab eq.symm h) ab
 
 end OAI.NumberTheory.Beal

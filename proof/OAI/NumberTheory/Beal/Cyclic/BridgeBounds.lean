@@ -1,6 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Cyclic.Directions
+public import OAI.NumberTheory.Beal.Cyclic.FiberGlobal
 public import OAI.NumberTheory.Beal.WeightedSum
 import Mathlib.Analysis.Real.Pi.Bounds
 import OAI.Arithmetic
@@ -441,10 +441,15 @@ private def lp (v : FinPlace K) := log v.resPrime.val
 private lemma lp_pos (v : FinPlace K) : 0 < lp v :=
   log_pos (by exact_mod_cast v.resPrime.property.one_lt)
 
-private lemma total_primes (K : Type) [Field K] [NumberField K]
-    {g : Nat.Primes → ℝ} (hg : g.HasFiniteSupport) :
-    Weighted.Total (fun v : FinPlace K ↦ g v.resPrime * lp v) (primeSum g) :=
-  total_resPrime K (hg.mul_left (fun p ↦ log p.val))
+/-- The same product formula counts the order of X − Y and the loss at 2. -/
+private lemma total_ord (n : ℤ) {t : FinPlace K → ℝ}
+    (h : ∀ v, VExact v.resPrime.val (n : PadicAlgCl v.resPrime.val) (t v)) :
+    Total (fun v ↦ t v * lp v) (log ‖(n:ℂ)‖) := by
+  have hn := (total_log (n:K)).neg
+  simp only [map_intCast, Finset.expect_const, Finset.univ_nonempty, neg_neg] at hn
+  refine hn.congr fun v ↦ ?_
+  rw [← v.norm_embedding, map_intCast]
+  exact (div_eq_iff (lp_pos v).ne').mp (h v).log_eq
 
 variable {w z : K} {X Y : ℤ} {A : ℝ}
 
@@ -493,27 +498,16 @@ private lemma total_correction (hw : Root w) (hy : Y ≠ 0) (hz : z^4 * Y = (X:K
     sub_le_sub_iff_right, le_sub_iff_add_le, add_comm A]
   exact h
 
-private lemma eventually_norm (x : K) (hx : x ≠ 0) :
-    ∀ᶠ v : FinPlace K in cofinite, ‖v.embedding x‖ = 1 := by
-  simpa using Place.eventually_iff_fin.mp (Place.eventually_one hx)
-
-/-- Assemble local witnesses into flags. Away from finitely many places
-both local tests are trivial, so the gains have finite support. -/
-private lemma assemble {d : FinPlace K → ℝ}
-    (h₁ : z^2 ≠ 1 ∧ z^2 ≠ -1)
-    (hh : ∀ v : FinPlace K, Witness (v.embedding w) (v.embedding z) (d v))
+/-- Both flags are null away from the support of 2 and X − Y. -/
+private lemma assemble {t d : FinPlace K → ℝ}
+    (h₀ : ∀ᶠ v in cofinite, t v = 0 ∧ wild v.resPrime.val = 0)
+    (hh : ∀ v : FinPlace K, Witness (v.embedding w) (v.embedding z) (t v) (d v))
     {P : Prop} (use : ∀ F, Admissible (row w z) F (fun v ↦ d v * lp v - 2 * corr w z v) →
       (∀ᶠ v in cofinite, d v = 0) → P) : P := by
-  -- Choose a flag at each place, retaining the four conclusions of the local bridge.
   let F v := (hh v).2.choose
   have flags (v) := (hh v).2.choose_spec
-  have hf : ∀ᶠ v in cofinite, d v = 0 ∧ (F v).Null := by
-    have ht : ∀ᶠ v : FinPlace K in cofinite, v.resPrime.val ≠ 2 := by
-      simpa [eventually_cofinite] using FinPlace.finite_resPrime K 2
-    filter_upwards [ht, eventually_norm (z^2 - 1) (sub_ne_zero.mpr h₁.1),
-      eventually_norm (z^2 + 1) (by simpa only [← sub_neg_eq_add, ne_eq, sub_eq_zero]
-        using h₁.2)] with v hv ha hb
-    exact (flags v).2.2.2 hv (by simpa using ha) (by simpa using hb)
+  have hf : ∀ᶠ v in cofinite, d v = 0 ∧ (F v).Null :=
+    h₀.mono fun v h ↦ (flags v).2.2.2 h.1 h.2
   refine use F ?_ (hf.mono fun _ h ↦ h.1)
   refine ⟨?_, ?_, fun v ↦ (flags v).2.1, hf.mono fun _ h ↦ h.2⟩
   · intro v
@@ -524,35 +518,27 @@ private lemma assemble {d : FinPlace K → ℝ}
     simpa only [Flag.map_cross, map_row v.embedding, map_zero] using congrArg v.embedding h
 
 private lemma single_bound [IsGalois ℚ K]
-    (hsi : SpectralInequality) (hlb : LocalBridge)
+    (hsi : SpectralInequality)
     (hy : Y ≠ 0) (hne : X ≠ Y) (hw : Root w) (hz : z^4 * Y = (X:K))
     (hp : ∀ v : FinPlace K, max ‖v.embedding X‖ ‖v.embedding Y‖ = 1)
     (hA : log (√‖(X:ℂ)‖ + √‖(Y:ℂ)‖) ≤ A) (hbig : 21 ≤ A) {d : FinPlace K → ℝ}
-    (hd : ∀ v : FinPlace K, Local v.resPrime (v.embedding (z^2)) (d v))
+    {t : FinPlace K → ℝ} (h₀ : ∀ᶠ v in cofinite, t v = 0 ∧ wild v.resPrime.val = 0)
+    (h₂ : Total (fun v : FinPlace K ↦ wild v.resPrime.val * lp v) (log 2))
+    (hh : ∀ v : FinPlace K, Witness (v.embedding w) (v.embedding z) (t v) (d v))
     {P : Prop} (use : ∀ D, Weighted.Total (fun v ↦ d v * lp v) D →
       D ≤ A + log 2 + max 0 (log 4.001 + budget) → P) : P := by
-  have hz4 : (z^2)^2 = (X:K) / Y := by
-    rw [← pow_mul]; exact (eq_div_iff (by exact_mod_cast hy)).mpr hz
-  have h₁ : z^2 ≠ 1 ∧ z^2 ≠ -1 := by
-    have h : (X:K) / Y ≠ 1 :=
-      mt (div_eq_one_iff_eq (by exact_mod_cast hy)).mp (by exact_mod_cast hne)
-    constructor <;> intro e <;> apply h <;> simp [← hz4, e]
-  have hh (v : FinPlace K) :=
-    hlb v.resPrime (v.embedding w) (v.embedding z) (v.embedding (z^2)) (d v)
-      (hw.map _) (by rw [map_pow])
-      (by simpa using v.embedding.injective.ne h₁.1)
-      (by simpa using v.embedding.injective.ne h₁.2) (hd v)
-  refine assemble h₁ hh fun F hF he' ↦ ?_
+  have hz4 : z^4 = (X:K) / Y := (eq_div_iff (by exact_mod_cast hy)).mpr hz
+  refine assemble h₀ hh fun F hF he' ↦ ?_
   have hfr : Framed (row w z) := by
     refine ⟨?_, w, z, hw, rfl, ?_⟩
-    · exact Function.ne_iff.mpr ⟨0, sub_ne_zero.mpr fun h ↦ h₁.1 (by rw [← h, one_pow])⟩
-    · rw [← pow_mul] at hz4
-      intro τ
-      rw [← map_pow, show z^4 = (X:K) / Y from hz4, map_div₀, map_intCast, map_intCast]
+    · refine Function.ne_iff.mpr ⟨0, sub_ne_zero.mpr fun h ↦ ?_⟩
+      rw [← h, one_pow, one_mul] at hz
+      exact hne (by exact_mod_cast hz.symm)
+    · intro τ
+      rw [← map_pow, hz4, map_div₀, map_intCast, map_intCast]
   refine total_correction hw hy hz hp hA fun C hC hht ↦ ?_
-  have hcle := hC.le ((total_primes K HasPrimeSum.two.fin).mul 2) fun v ↦
+  have hcle := hC.le (h₂.mul 2) fun v ↦
     mul_le_mul_of_nonneg_left (hh v).1 (by norm_num)
-  rw [HasPrimeSum.two.eq] at hcle
   -- At most twice log 2 is deducted, leaving at least 21 - log 2.
   have hH : 20 ≤ A + log 2 - C := by
     have hlog : log 2 ≤ 1 := log_two_lt_d9.le.trans (by norm_num)
@@ -567,37 +553,43 @@ private lemma single_bound [IsGalois ℚ K]
 
 /-- A single fourth root and its rotation supply the two local tests. -/
 theorem field_bound [IsGalois ℚ K]
-    (hsi : SpectralInequality) (hlb : LocalBridge)
+    (hsi : SpectralInequality)
     (hy : Y ≠ 0) (hne : X ≠ Y) (hw : Root w) (hz : z^4 * Y = (X:K))
-    {g : Nat.Primes → ℝ} (hg : g.HasFiniteSupport) (hA : log (√‖(X:ℂ)‖ + √‖(Y:ℂ)‖) ≤ A)
-    (hl : ∀ (p : Nat.Primes), max ‖(X : PadicAlgCl p.val)‖ ‖(Y : PadicAlgCl p.val)‖ = 1 ∧
-      ∀ r : PadicAlgCl p.val, r^2 = X / Y →
-        ∃ a b, Local p r a ∧ Local p (-r) b ∧ 2 * g p ≤ a + b)
-    (hbig : 21 ≤ A) : primeSum g ≤ A + log 2 + max 0 (log 4.001 + budget) := by
+    (hA : log (√‖(X:ℂ)‖ + √‖(Y:ℂ)‖) ≤ A)
+    {t : Nat.Primes → ℝ} (hl : ∀ p : Nat.Primes, Fiber.Input (X : PadicAlgCl p.val) Y (t p))
+    (hbig : 21 ≤ A) : 0.5507 * log ‖((X-Y : ℤ):ℂ)‖ ≤ A + Fiber.expense := by
+  have ht : Total (fun v : FinPlace K ↦ t v.resPrime * lp v) (log ‖((X-Y : ℤ):ℂ)‖) :=
+    total_ord _ (fun v ↦ by rw [Int.cast_sub]; exact (hl v.resPrime).primitive.1)
+  have h₂ : Total (fun v : FinPlace K ↦ wild v.resPrime.val * lp v) (log 2) := by
+    simpa using total_ord (K := K) (t := fun v ↦ wild v.resPrime.val) 2
+      (fun v ↦ by rw [Int.cast_ofNat]; exact VExact.two)
+  have h₀ : ∀ᶠ v : FinPlace K in cofinite, t v.resPrime = 0 ∧ wild v.resPrime.val = 0 := by
+    filter_upwards [ht.eventually, h₂.eventually] with v h k
+    exact ⟨(mul_eq_zero.mp h).resolve_right (lp_pos v).ne',
+      (mul_eq_zero.mp k).resolve_right (lp_pos v).ne'⟩
   have hp (v : FinPlace K) : max ‖v.embedding X‖ ‖v.embedding Y‖ = 1 := by
-    rw [map_intCast, map_intCast]; exact (hl v.resPrime).1
-  have hr (v : FinPlace K) : (v.embedding (z^2))^2 = (X : PadicAlgCl v.resPrime.val) / Y := by
-    rw [← map_pow, ← pow_mul, show z^(2*2) = (X:K) / Y from
+    rw [map_intCast, map_intCast]; exact (hl v.resPrime).primitive.2
+  have hr (v : FinPlace K) : ((v.embedding z)^2)^2 = (X : PadicAlgCl v.resPrime.val) / Y := by
+    rw [← pow_mul, ← map_pow, show z^(2*2) = (X:K) / Y from
       (eq_div_iff (by exact_mod_cast hy)).mpr hz, map_div₀, map_intCast, map_intCast]
-  -- Use a single pair of witnesses from the local test at every place.
-  let pair (v : FinPlace K) := (hl v.resPrime).2 _ (hr v)
+  let pair (v : FinPlace K) := (hl v.resPrime).gain (hw.map v.embedding) (hr v)
   let a v := (pair v).choose
   let b v := (pair v).choose_spec.choose
   have tests (v) := (pair v).choose_spec.choose_spec
-  have hw' : w^2 = -1 := hw
   have hz' : (w*z)^4 * Y = (X:K) := by
-    rw [mul_pow, show w^4 = 1 by rw [show 4 = 2*2 by decide, pow_mul, hw']; norm_num, one_mul, hz]
-  refine single_bound hsi hlb hy hne hw hz hp hA hbig (d := a)
+    have h : w^2 = -1 := hw
+    rw [mul_pow, show w^4 = 1 by rw [show 4 = 2*2 by decide, pow_mul, h]; norm_num, one_mul, hz]
+  refine single_bound hsi hy hne hw hz hp hA hbig (d := a) h₀ h₂
     (fun v ↦ (tests v).1) fun _ h₁ ha ↦ ?_
-  refine single_bound hsi hlb hy hne hw hz' hp hA hbig
-    (d := b) (fun v ↦ by rw [mul_pow, hw', neg_one_mul, map_neg]; exact (tests v).2.1)
-    fun _ h₂ hb ↦ ?_
-  have ht := ((total_primes K hg).mul 2).le (h₁.add h₂)
+  refine single_bound hsi hy hne hw hz' hp hA hbig (d := b) h₀ h₂
+    (fun v ↦ by rw [map_mul]; exact (tests v).2.1) fun _ h₃ hb ↦ ?_
+  have h := (((ht.mul 0.5507).sub h₂).mul 2).le (h₁.add h₃)
     (fun v ↦ by
-      rw [← add_mul, ← mul_assoc]
+      rw [← add_mul, ← mul_assoc, ← sub_mul, ← mul_assoc]
       exact mul_le_mul_of_nonneg_right (tests v).2.2 (lp_pos v).le)
+  rw [Fiber.expense, ← add_assoc, ← add_assoc, ← sub_le_iff_le_add]
   apply le_of_mul_le_mul_left _ (zero_lt_two : (0 : ℝ) < 2)
   rw [two_mul (A + _ + _)]
-  exact ht.trans (add_le_add ha hb)
+  exact h.trans (add_le_add ha hb)
 
 end OAI.NumberTheory.Beal.Cyclic.Bridge

@@ -30,16 +30,6 @@ def ratio (short : Bool) : ℝ := if short then 1.3856 else 1.1651
 
 def unitGain (short : Bool) : ℝ := 2 * (ratio short - 1)
 
-/-- Local estimates available in cyclic height inequality. -/
-inductive Local (p : Nat.Primes) (x : PadicAlgCl p.val) (gain : ℝ) : Prop where
-  | inactive {u v : ℝ} (cop : min u v = 0)
-      (h : JExact (x^2) (u-v) (u-v - (u+v)/4))
-      (diff : VExact p.val (x^2-1) (0-v)) (hg : gain = -wild p.val)
-  | active (short : Bool) {m : ℝ} (c : ℝ)
-      (h : JExact (x - ε short) m (m - 1)) (hm : wild p.val < m - wild p.val)
-      (hc : c ≤ depth p.val short m) (hd : c * (4/5) ≤ depth p.val short m - 1)
-      (hc0 : 0 < c) (hg : gain = 2 * vf p.val short + c * unitGain short)
-
 end OAI.NumberTheory.Beal.Cyclic.Shape
 
 namespace OAI.NumberTheory.Beal.Cyclic
@@ -64,18 +54,13 @@ def Shape.penalty (F : Flag) : ℝ := log ((F.α 0 : ℝ)^2 + (F.α 1 : ℝ)^2) 
 def Shape.corr {p : ℕ} [Fact p.Prime] (w z : PadicAlgCl p) : ℝ :=
   log (max 1 ‖z‖) - log (max ‖row w z 0‖ ‖row w z 1‖)
 
-def Shape.Witness {p : ℕ} [Fact p.Prime] (w z : PadicAlgCl p) (g : ℝ) : Prop :=
+def Shape.Witness {p : ℕ} [Fact p.Prime] (w z : PadicAlgCl p) (t g : ℝ) : Prop :=
   corr w z ≤ wild p * log p ∧
     ∃ F : Flag,
       F.FitsLocal (row w z) ∧
       Credible F (penalty F) (g * log p - 2 * corr w z) ∧
       (0 < F.w → F.cross (row w z) ≠ 0) ∧
-      (p ≠ 2 → ‖z ^ 2 - 1‖ = 1 → ‖z ^ 2 + 1‖ = 1 →
-        g = 0 ∧ F.Null)
-
-def LocalBridge : Prop :=
-  ∀ (p : Nat.Primes) (w z t : PadicAlgCl p.val) (d : ℝ),
-    Root w → z ^ 2 = t → t ≠ 1 → t ≠ -1 → Local p t d → Witness w z d
+      (t = 0 → wild p = 0 → g = 0 ∧ F.Null)
 
 end
 

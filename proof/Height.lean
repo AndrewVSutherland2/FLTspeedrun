@@ -4,7 +4,7 @@ at d8a83e95f278. Apache-2.0. ShortFLT9 modifies the proof to retain only the squ
 and exploit the stronger order hypotheses available in Fermat's equation.
 -/
 import Mathlib.Data.Nat.Factorization.Basic
-import OAI.NumberTheory.Beal.Cyclic.FiberGlobal
+import OAI.NumberTheory.Beal.Cyclic.Bridge
 import Mathlib.Analysis.Complex.ExponentialBounds
 import OAI.Arithmetic
 
@@ -52,7 +52,7 @@ private lemma pays_int (p : Nat.Primes) (pos : 0 < U) {X : ℤ} (absEq : X.natAb
 
 /-- At a putative large solution the square construction charges at most
 half the log height plus a constant, against the stronger local slope. -/
-theorem fermat_bound (global : Global Shape.Local)
+theorem fermat_bound (hsi : Spectral.SpectralInequality)
     {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (h : (a^m).Coprime (b^m))
     (eq : c^m = a^m + b^m) (hm : 5 ≤ m) : c^m < 2^75 := by
   by_contra! ge
@@ -81,25 +81,20 @@ theorem fermat_bound (global : Global Shape.Local)
     have h := log_le_log (by positivity : (0:ℝ) < 2^75) (show (2:ℝ)^75 ≤ T by exact_mod_cast ge)
     rw [log_pow] at h
     exact_mod_cast h
-  -- Sum the local gains over primes. The exceptional prime 2 costs log 2.
-  have loss : HasPrimeSum (fun p => wild p.val) (log 2) := HasPrimeSum.two
-  have net := ((HasPrimeSum.factorization T).const_mul 0.5507).sub loss
   have estimate : 0.5507 * log T ≤ (log 2 + log T)/2 + expense := by
-    rw [expense, ← add_assoc, ← add_assoc, ← sub_le_iff_le_add, ← net.eq]
     have hy : Y ≠ 0 := neg_ne_zero.mpr (Int.ofNat_ne_zero.mpr hv.ne')
     have hxy : X ≠ Y := sub_ne_zero.mp (diff.symm ▸ Int.ofNat_ne_zero.mpr tp.ne')
-    refine global X Y _ _ hy hxy net.fin ?_ ?_
-      (by linarith_grobner only [low, log_two_gt_d9])
-    · have norm (z : ℤ) : ‖(z:ℂ)‖ = z.natAbs := by simp
-      rwa [norm, norm, absX, absY]
-    · intro p
+    have hl (p : Nat.Primes) : Input (X : PadicAlgCl p.val) Y (ν p T) := by
       have h4 : 4 ≤ m := le_trans (by decide : 4 ≤ 5) hm
-      have inp : Input (X : PadicAlgCl p.val) Y (0.5507 * ν p T) := by
-        refine .mk (pays_int p hu absX (ν_order p a h4)) (pays_int p hv absY (ν_order p b h4))
-          (ν_min p hu hv h) ?_ (ν_order p c hm) rfl
-        rw [← Int.cast_sub, diff, Int.cast_natCast, ν, Nat.factorization_def _ p.property]
-        exact .natCast tp.ne'
-      exact ⟨inp.primitive, fun r hr => inp.gain hr⟩
+      refine .mk (pays_int p hu absX (ν_order p a h4)) (pays_int p hv absY (ν_order p b h4))
+        (ν_min p hu hv h) ?_ (ν_order p c hm)
+      rw [← Int.cast_sub, diff, Int.cast_natCast, ν, Nat.factorization_def _ p.property]
+      exact .natCast tp.ne'
+    have norm (z : ℤ) : ‖(z:ℂ)‖ = z.natAbs := by simp
+    have hh := global_of_spectral hsi X Y _ hy hxy
+      (by rwa [norm, norm, absX, absY] : _ ≤ (log 2 + log T)/2)
+      hl (by linarith_grobner only [low, log_two_gt_d9])
+    simpa [diff] using hh
   -- The slope difference 0.5507 − 1/2 already absorbs the losses at T = 2^75.
   linarith_grobner only [estimate, expense_two, low, log_two_gt_d9]
 

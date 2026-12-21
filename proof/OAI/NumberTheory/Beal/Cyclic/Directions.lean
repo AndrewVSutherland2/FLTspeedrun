@@ -180,7 +180,7 @@ private theorem norm_pivot (F : Flag) (z : Fin 2 → PadicAlgCl p) (h : ‖F.cro
   rw [norm_neg]
   exact max_le_max (aux ..) (aux ..)
 
-variable {q : ℝ} {w z : PadicAlgCl p} {g a : ℝ}
+variable {w z : PadicAlgCl p} {g a : ℝ}
 
 theorem corr_eq {t b : ℝ} {F : Flag} (hz : VExact p z t) (hp : VExact p (F.pivot (row w z)) b)
     (hc : VBound p (F.cross (row w z)) b) : corr w z = (b - min 0 t) * log p := by
@@ -195,10 +195,10 @@ theorem corr_eq {t b : ℝ} {F : Flag} (hz : VExact p z t) (hp : VExact p (F.piv
       (hz.bound.of_norm_le (by simpa using hz'))
     rw [max_eq_right hz', min_eq_right ht, sub_mul, ← h, ← h', neg_sub_neg]
 
-theorem Witness.zero (hq : 1 < q) (hg : g = -wild p) (hcorr : corr w z = a * log p)
+theorem Witness.zero (hg : g = -wild p) (hcorr : corr w z = a * log p)
     (ha : a ≤ wild p)
     (F : Flag) (hp : F.pivot (row w z) ≠ 0)
-    (hd : g - 2*a ≤ 0) (hs : JBound (F.slope (row w z)) 0 (g - 2*a)) : Witness hq w z g := by
+    (hd : g - 2*a ≤ 0) (hs : JBound (F.slope (row w z)) 0 (g - 2*a)) : Witness w z g := by
   have hl := log_prime_pos p
   let F' : Flag := { bare F.mat F.det with
     d := (g - 2*a) * log p
@@ -206,7 +206,7 @@ theorem Witness.zero (hq : 1 < q) (hg : g = -wild p) (hcorr : corr w z = a * log
   refine ⟨by rw [hcorr]; gcongr, F', ⟨hp, ?_⟩, ?_, fun h ↦ (lt_irrefl 0 h).elim, ?_⟩
   · change JBound (F.slope _) (0 / _) ((g - 2*a) * _ / _)
     rwa [zero_div, mul_div_cancel_right₀ _ hl.ne']
-  · exact Credible.zero hq _ rfl F'.d_le (by rw [hcorr]; dsimp [F']; exact le_of_eq (by grind only))
+  · exact Credible.zero _ rfl F'.d_le (by rw [hcorr]; dsimp [F']; exact le_of_eq (by grind only))
   · intro hn _ _
     have h : wild p = 0 := by simp [wild, hn]
     have hg' : g = 0 := by rw [hg, h, neg_zero]
@@ -214,25 +214,25 @@ theorem Witness.zero (hq : 1 < q) (hg : g = -wild p) (hcorr : corr w z = a * log
       ((mul_nonpos_of_nonneg_of_nonpos zero_le_two (ha.trans_eq h)).trans_eq hg'.symm))
     exact ⟨hg', ⟨rfl, rfl, mul_eq_zero_of_left he _⟩⟩
 
-theorem Witness.mark (hq : 1 < q) (hcorr : corr w z = a * log p) (ha : a ≤ wild p)
+theorem Witness.mark (hcorr : corr w z = a * log p) (ha : a ≤ wild p)
     (F : Flag) (hp : F.pivot (row w z) ≠ 0) (hn : F.cross (row w z) ≠ 0) (hσ : 0 ≤ penalty F)
     {c d : ℝ} (hd : 0 ≤ d) (hc : d ≤ c) (hs : JBound (F.slope (row w z)) c d)
-    (hg : g ≤ 2*a + score q (penalty F) c d) (b : Bool) (hclose : ‖z ^ 2 - ε b‖ < 1) :
-    Witness hq w z g := by
+    (hg : g ≤ 2*a + score (penalty F) c d) (b : Bool) (hclose : ‖z ^ 2 - ε b‖ < 1) :
+    Witness w z g := by
   have hl := log_prime_pos p
   let F' : Flag := { F with
     c := log p * c
     d := log p * d
-    w := chosenW q (penalty F) (log p * c) (log p * d)
+    w := chosenW (penalty F) (log p * c) (log p * d)
     w_nonneg := chosenW_nonneg ..
     c_nonneg := mul_nonneg hl.le (hd.trans hc)
     d_le := by gcongr }
   refine ⟨by rw [hcorr]; gcongr, F', ⟨hp, ?_⟩, ?_, fun _ ↦ hn, ?_⟩
   · change JBound (F.slope _) (_ * c / _) (_ * d / _)
     rwa [mul_div_cancel_left₀ _ hl.ne', mul_div_cancel_left₀ _ hl.ne']
-  · apply Credible.chosen hq hσ rfl (mul_nonneg hl.le hd)
-    change _ ≤ score q (penalty F) (log p * c) (log p * d)
-    rw [hcorr, score_scale _ _ _ _ hl.le]
+  · apply Credible.chosen hσ rfl (mul_nonneg hl.le hd)
+    change _ ≤ score (penalty F) (log p * c) (log p * d)
+    rw [hcorr, score_scale _ _ _ hl.le]
     linear_combination (norm := grind only) (log p) * hg
   · intro _ h₁ h₂
     exact (hclose.ne (by cases b <;> simpa [ε])).elim

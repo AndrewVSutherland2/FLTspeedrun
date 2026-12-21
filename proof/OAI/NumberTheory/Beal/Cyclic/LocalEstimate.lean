@@ -94,9 +94,9 @@ private theorem row_depth (hw : Root w) (hz : VExact p z t) (hne : z ^ 2 ≠ 1)
     refine (VExact.exists (p:=p) hy).elim fun b hb => ?_
     exact pivot b (hb.bound_iff.mp h₁) (hb.bound.of_norm_le h) hb.bound (.inr hb)
 
-private theorem inactive_aux {q : ℝ} (hq : 1 < q) (hw : Root w)
+private theorem inactive_aux (hw : Root w)
     (hz : JExact z t (t - D)) (hne : z ^ 2 ≠ 1) (hg : g = -wild p) (hg' : g ≤ wild p - D + |t|) :
-    Witness hq w z g := by
+    Witness w z g := by
   refine row_depth hw hz.val hne fun b blo bhi hx hy he => ?_
   have hd : g - 2*(b - min 0 t) ≤ 0 := sub_nonpos.mpr
     (hg.le.trans ((neg_nonpos.mpr (wild_nonneg p)).trans
@@ -109,22 +109,22 @@ private theorem inactive_aux {q : ℝ} (hq : 1 < q) (hw : Root w)
     have hp : F.pivot (row w z) = row w z 0 := by simp [F, bare, Flag.pivot, Flag.β]
     have hc : F.cross (row w z) = row w z 1 := by simp [F, bare, Flag.cross, Flag.α]
     have he' : VExact p (F.pivot (row w z)) b := by rwa [hp]
-    apply Witness.zero hq hg (corr_eq hz.val he' (by rwa [hc])) bhi F he'.ne hd
+    apply Witness.zero hg (corr_eq hz.val he' (by rwa [hc])) bhi F he'.ne hd
     simpa only [Flag.slope, hc, hp] using JBound.of_wronskian he hy hd h
   · let F := bare !![0, 1; -1, 0] (by simp [Matrix.det_fin_two])
     have hp : F.pivot (row w z) = row w z 1 := by simp [F, bare, Flag.pivot, Flag.β]
     have hc : F.cross (row w z) = -(row w z 0) := by simp [F, bare, Flag.cross, Flag.α]
     have he' : VExact p (F.pivot (row w z)) b := by rwa [hp]
-    apply Witness.zero hq hg (corr_eq hz.val he' (by rw [hc]; exact hx.neg)) bhi F he'.ne hd
+    apply Witness.zero hg (corr_eq hz.val he' (by rw [hc]; exact hx.neg)) bhi F he'.ne hd
     rw [Flag.slope, hc, hp, neg_div]
     exact (JBound.of_wronskian he hx hd (fun j ↦ by simpa using (h j).neg)).neg
 
-theorem witness_inactive {q m : ℝ} (hq : 1 < q) (hw : Root w) (hne : z ^ 2 ≠ 1)
+theorem witness_inactive {m : ℝ} (hw : Root w) (hne : z ^ 2 ≠ 1)
     (hz : JExact (z ^ 2) m (m - D)) (hg : g = -wild p)
-    (hg' : g ≤ |m| / 2 - D) : Witness hq w z g := by
+    (hg' : g ≤ |m| / 2 - D) : Witness w z g := by
   have h := hz.of_sq (b := wild p) VExact.two
   rw [sub_sub] at h
-  apply inactive_aux hq hw h hne hg
+  apply inactive_aux hw h hne hg
   rw [abs_div, abs_of_pos (by norm_num : (0:ℝ) < 2)]
   linarith_grobner
 
@@ -199,15 +199,15 @@ end Shape
 open Shape
 
 theorem localBridge : LocalBridge := by
-  intro p q hq w z t g hw he h₁ h₂ h
+  intro p w z t g hw he h₁ h₂ h
   subst t
   have hn (b : Bool) : z ^ 2 ≠ ε b := by cases b <;> assumption
   cases h with
-  | inactive hz hg hd => exact witness_inactive hq hw h₁ hz hg hd
+  | inactive hz hg hd => exact witness_inactive hw h₁ hz hg hd
   | active b c d hz ht hc hd hd₀ hdc hg =>
     refine active_slope hw hz ht (hn b) fun hcorr hcl F hσ hp hne hs => ?_
     rw [← hσ] at hg
-    exact Witness.mark hq hcorr (vf_le p.val b) F hp hne
+    exact Witness.mark hcorr (vf_le p.val b) F hp hne
       (hσ.ge.trans' (weightLog_nonneg b)) hd₀ hdc (hs.mono hc hd) hg b hcl
 
 end Cyclic

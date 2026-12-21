@@ -294,14 +294,14 @@ private lemma log_lower : 3.65 ≤ 2 * log (2 * π) := by
   rw [Nat.cast_ofNat, Nat.cast_ofNat] at cmp
   linear_combination (norm := grind only) cmp + bound + 5 * hl
 
-private lemma budget_lower {q : ℝ} (hq : 1 < q) :
-    2 * (freq q hq).len + 4 * theta (freq q hq) ≤ budget q := by
+private lemma budget_lower : 2 * freq.len + 4 * theta freq ≤ budget := by
   simp [freq, Band.len, theta, budget]
-  rw [log_mul (by positivity) (by positivity), log_exp]
+  rw [log_mul (by positivity) (by positivity), log_exp,
+    show (2 : ℝ) - 1 = 1 by norm_num, div_one, log_one]
   linarith_grobner only [log_lower, one_half_lt_eulerMascheroniConstant]
 
-private lemma width_eq {q : ℝ} (hq : 1 < q) : (freq q hq).width = q - 1 := by
-  simp [freq, Band.width]
+private lemma width_eq : freq.width = 1 := by
+  simp [freq, Band.width]; norm_num
 
 private def depth (A : Flag) (y : Fin 2 → K) (v : FinPlace K) : ℝ :=
   -log (v.abv (A.cross y)) - delta v y
@@ -350,16 +350,15 @@ private lemma depth_ge (A B : Flag) (hA : A.cross y ≠ 0)
   rw [depth, hf.delta_eq, neg_sub_neg, le_sub_comm]
   rwa [neg_add_eq_sub] at hl
 
-structure Admissible (q : ℝ) (hq : 1 < q)
-    (y : Fin 2 → K) (F : FinPlace K → Flag) (g : FinPlace K → ℝ) : Prop where
+structure Admissible (y : Fin 2 → K) (F : FinPlace K → Flag) (g : FinPlace K → ℝ) : Prop where
   fits : ∀ v, (F v).Fits v y
   cross : ∀ v, 0 < (F v).w → (F v).cross y ≠ 0
-  credible : ∀ v, Credible (F v) (penalty (F v)) q hq (g v)
+  credible : ∀ v, Credible (F v) (penalty (F v)) (g v)
   finite : ∀ᶠ v in cofinite, (F v).Null
 
 namespace Admissible
 
-variable {q : ℝ} {hq : 1 < q} {F : FinPlace K → Flag} {g : FinPlace K → ℝ}
+variable {F : FinPlace K → Flag} {g : FinPlace K → ℝ}
 
 private lemma exp_factor {H σ : ℝ} (hH : 8 ≤ H) (hσ : 0 ≤ σ) :
     exp (-σ / 2) * (H / 2 + σ) ≤ H / 2 := by
@@ -370,9 +369,9 @@ private lemma exp_factor {H σ : ℝ} (hH : 8 ≤ H) (hσ : 0 ≤ σ) :
 
 open scoped Classical
 
-private lemma line_le (h : Admissible q hq y F g) (hy : y ≠ 0) {H : ℝ} (hH : 8 ≤ H) (hh : ht y ≤ H)
+private lemma line_le (h : Admissible y F g) (hy : y ≠ 0) {H : ℝ} (hH : 8 ≤ H) (hh : ht y ≤ H)
     (z : Fin 2 → K) (hz : z ≠ 0) :
-    ∃ l ≤ sqrt q * (H / 2), Weighted.Total
+    ∃ l ≤ sqrt 2 * (H / 2), Weighted.Total
       (fun v ↦ if (F v).cross z = 0 then (F v).w else 0) l := by
   let f v := if (F v).cross z = 0 then (F v).w else 0
   have ht : Weighted.Total f (wsum f) := total_wsum' (by
@@ -391,7 +390,7 @@ private lemma line_le (h : Admissible q hq y F g) (hy : y ≠ 0) {H : ℝ} (hH :
   have hf : S.Finite := (eventually_cofinite.mp h.finite).subset (fun v hv hn ↦ hv.2.ne' hn.1)
   obtain ⟨w, ⟨hw, hp⟩, hw'⟩ := Set.exists_min_image S (fun v ↦ penalty (F v)) hf (not_not.mp hem)
   obtain ⟨D, hD, hle⟩ := total_depth (F w) (h.cross w hp) hy
-  refine (ht.le (hD.mul (sqrt q * exp (-penalty (F w) / 2))) ?_).trans ?_
+  refine (ht.le (hD.mul (sqrt 2 * exp (-penalty (F w) / 2))) ?_).trans ?_
   · intro v
     have hd : 0 ≤ depth (F w) y v := sub_nonneg.mpr (neg_le_neg
       (log_le_log (v.abv.pos (h.cross w hp)) ((F w).abv_cross_le ..)))
@@ -408,14 +407,11 @@ private lemma line_le (h : Admissible q hq y F g) (hy : y ≠ 0) {H : ℝ} (hH :
     apply le_trans _ (exp_factor hH ((h.credible w).nonneg hp))
     exact mul_le_mul_of_nonneg_left (hle.trans (by gcongr)) (exp_pos _).le
 
-private lemma stable_of_large (h : Admissible q hq y F g) (hy : y ≠ 0)
+private lemma stable_of_large (h : Admissible y F g) (hy : y ≠ 0)
     {H W : ℝ} (hH : 8 ≤ H) (hh : ht y ≤ H) (hw : Weighted.Total (fun v ↦ (F v).w) W)
-    (hl : sqrt q * H + 2 * (q - 1) < W) : Stable (freq q hq) F := by
-  refine ⟨W / 2 - sqrt q * (H / 2), ?_, fun z hz ↦ ?_⟩
-  · rw [width_eq, ← mul_div_assoc, ← sub_div, gt_iff_lt,
-      lt_div_iff₀ (show (0:ℝ) < 2 by norm_num), lt_sub_iff_add_lt,
-      mul_comm (q - 1), add_comm]
-    exact hl
+    (hl : sqrt 2 * H + 2 < W) : Stable freq F := by
+  refine ⟨W / 2 - sqrt 2 * (H / 2), ?_, fun z hz ↦ ?_⟩
+  · rw [width_eq]; linarith_grobner
   obtain ⟨l, hle, ht⟩ := h.line_le hy hH hh z hz
   apply (sub_le_sub_left hle (W / 2)).trans
   apply le_of_eq
@@ -427,45 +423,37 @@ private lemma stable_of_large (h : Admissible q hq y F g) (hy : y ≠ 0)
   · rw [neg_div, half_sub]
   · rw [sub_zero]
 
-private lemma small_bound {q H W : ℝ} (hq : 1 < q) (hH : 8 ≤ H)
-    (hW : W ≤ sqrt q * H + 2 * (q - 1)) : 2 * (1 - 1 / sqrt q) * W ≤ (q - 1) * H := by
-  obtain ⟨r, hr, hr', hrq⟩ : ∃ r : ℝ, r = sqrt q ∧ 1 < r ∧ q = r^2 :=
-    ⟨_, rfl, (lt_sqrt zero_le_one).mpr (by simpa using hq),
-      (sq_sqrt (zero_le_one.trans hq.le)).symm⟩
-  have hr0 : 0 < r := zero_lt_one.trans hr'
-  rw [← hr, hrq] at hW ⊢
-  rw [one_sub_div hr0.ne', ← mul_div_assoc, div_mul_eq_mul_div, div_le_iff₀ hr0]
-  have : 0 < r - 1 := sub_pos.mpr hr'
+private lemma small_bound {H W : ℝ} (hH : 8 ≤ H)
+    (hW : W ≤ sqrt 2 * H + 2) : 2 * (1 - 1 / sqrt 2) * W ≤ H := by
+  have h28 : (28 : ℝ) ≤ 20 * sqrt 2 := by
+    have := le_sqrt_of_sq_le (show (7 / 5 : ℝ) ^ 2 ≤ 2 by norm_num)
+    linarith_grobner only [this]
+  have hsq : sqrt 2 ^ 2 = 2 := sq_sqrt zero_le_two
+  rw [one_sub_div (by positivity), ← mul_div_assoc, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+  have h1 : 0 ≤ sqrt 2 - 1 := by linarith_grobner only [h28]
+  have h3 : 0 ≤ 3 * sqrt 2 - 4 := by linarith_grobner only [h28]
   linear_combination (norm := grind only)
-    2 * (r - 1) * hW + (r - 1)^2 * r * hH + 4 * (r - 1)^2 * hr'.le
+    2 * (sqrt 2 - 1) * hW + (3 * sqrt 2 - 4) * hH + h28 + 2 * H * hsq
 
 /-- Global bound for admissible frame data with no stability hypothesis. -/
 theorem bound [IsGalois ℚ K]
-    (h : Admissible q hq y F g) (hsi : SpectralInequality) (htop : q ≤ 2)
+    (h : Admissible y F g) (hsi : SpectralInequality)
     {H L G : ℝ} (hy : Framed y L) (hH : 8 ≤ H) (hh : ht y ≤ H) (hg : Weighted.Total g G) :
-    G ≤ H + max 0 (log L + budget q) := by
-  have hq' : 0 < q - 1 := sub_pos.mpr hq
+    G ≤ H + max 0 (log L + budget) := by
   let W := wsum (fun v ↦ (F v).w)
   have hw : Weighted.Total (fun v ↦ (F v).w) W := total_wsum' (h.finite.mono fun v hv ↦ hv.1)
-  rcases le_or_gt W (sqrt q * H + 2 * (q - 1)) with hW | hW
+  rcases le_or_gt W (sqrt 2 * H + 2) with hW | hW
   · apply le_trans _ (le_add_of_nonneg_right (le_max_left ..))
-    exact le_of_mul_le_mul_left
-      (((hg.mul _).le (hw.mul _) (fun v ↦ (h.credible v).bound_g)).trans
-        (small_bound hq hH hW)) hq'
-  have hn : (freq q hq).hi ≤ 2 * (freq q hq).lo := by
-    change 1 ≤ 2 * q⁻¹
-    rw [← div_eq_mul_inv, one_le_div (zero_lt_one.trans hq)]
-    exact htop
-  have hu := stable_le hsi (freq q hq) hn F hy
+    exact (hg.le (hw.mul _) (fun v ↦ (h.credible v).bound_g)).trans (small_bound hH hW)
+  have hn : freq.hi ≤ 2 * freq.lo := by simp [freq]
+  have hu := stable_le hsi freq hn F hy
     (h.stable_of_large hy.ne_zero hH hh hw hW) h.finite h.fits
-  rw [width_eq] at hu
-  apply le_of_mul_le_mul_left _ hq'
-  refine (((hg.mul _).le (total_wsum' ?_) (fun v ↦ (h.credible v).gain)).trans hu).trans ?_
+  rw [width_eq, one_mul] at hu
+  refine (hg.le (total_wsum' ?_) (fun v ↦ (h.credible v).gain)).trans (hu.trans ?_)
   · filter_upwards [h.finite] with v hv
     simp [hv.1, hv.psi_eq_zero]
-  · apply mul_le_mul_of_nonneg_left _ hq'.le
-    rw [add_assoc (ht y + log L), add_assoc]
-    exact add_le_add hh ((add_le_add le_rfl (budget_lower hq)).trans (le_max_right ..))
+  · rw [add_assoc (ht y + log L), add_assoc]
+    exact add_le_add hh ((add_le_add le_rfl budget_lower).trans (le_max_right ..))
 
 end Admissible
 
@@ -481,7 +469,7 @@ private lemma total_primes (K : Type) [Field K] [NumberField K]
     Weighted.Total (fun v : FinPlace K ↦ g v.resPrime * lp v) (primeSum g) :=
   total_resPrime K (hg.mul_left (fun p ↦ log p.val))
 
-variable {w z : K} {X Y : ℤ} {A q : ℝ}
+variable {w z : K} {X Y : ℤ} {A : ℝ}
 
 private def corr (w z : K) (v : FinPlace K) : ℝ := Shape.corr (v.embedding w) (v.embedding z)
 
@@ -534,10 +522,10 @@ private lemma eventually_norm (x : K) (hx : x ≠ 0) :
 
 /-- Assemble local witnesses into flags. Away from finitely many places
 both local tests are trivial, so the gains have finite support. -/
-private lemma assemble (hq : 1 < q) {d : FinPlace K → ℝ}
+private lemma assemble {d : FinPlace K → ℝ}
     (h₁ : z^2 ≠ 1 ∧ z^2 ≠ -1)
-    (hh : ∀ v : FinPlace K, Witness hq (v.embedding w) (v.embedding z) (d v))
-    {P : Prop} (use : ∀ F, Admissible q hq (row w z) F (fun v ↦ d v * lp v - 2 * corr w z v) →
+    (hh : ∀ v : FinPlace K, Witness (v.embedding w) (v.embedding z) (d v))
+    {P : Prop} (use : ∀ F, Admissible (row w z) F (fun v ↦ d v * lp v - 2 * corr w z v) →
       (∀ᶠ v in cofinite, d v = 0) → P) : P := by
   -- Choose a flag at each place, retaining the four conclusions of the local bridge.
   let F v := (hh v).2.choose
@@ -559,13 +547,13 @@ private lemma assemble (hq : 1 < q) {d : FinPlace K → ℝ}
     simpa only [Flag.map_cross, map_row v.embedding, map_zero] using congrArg v.embedding h
 
 private lemma single_bound [IsGalois ℚ K]
-    (hsi : SpectralInequality) (hlb : LocalBridge) (hq : 1 < q) (htop : q ≤ 2)
+    (hsi : SpectralInequality) (hlb : LocalBridge)
     (hy : Y ≠ 0) (hne : X ≠ Y) (hw : Root w) (hz : z^4 * Y = (X:K))
     (hp : ∀ v : FinPlace K, max ‖v.embedding X‖ ‖v.embedding Y‖ = 1)
     (hA : log (√‖(X:ℂ)‖ + √‖(Y:ℂ)‖) ≤ A) (hbig : 9 ≤ A) {d : FinPlace K → ℝ}
-    (hd : ∀ v : FinPlace K, Local v.resPrime q (v.embedding (z^2)) (d v))
+    (hd : ∀ v : FinPlace K, Local v.resPrime (v.embedding (z^2)) (d v))
     {P : Prop} (use : ∀ D, Weighted.Total (fun v ↦ d v * lp v) D →
-      D ≤ A + log 2 + max 0 (log 4.001 + budget q) → P) : P := by
+      D ≤ A + log 2 + max 0 (log 4.001 + budget) → P) : P := by
   have hz4 : (z^2)^2 = (X:K) / Y := by
     rw [← pow_mul]; exact (eq_div_iff (by exact_mod_cast hy)).mpr hz
   have h₁ : z^2 ≠ 1 ∧ z^2 ≠ -1 := by
@@ -573,11 +561,11 @@ private lemma single_bound [IsGalois ℚ K]
       mt (div_eq_one_iff_eq (by exact_mod_cast hy)).mp (by exact_mod_cast hne)
     constructor <;> intro e <;> apply h <;> simp [← hz4, e]
   have hh (v : FinPlace K) :=
-    hlb v.resPrime q hq (v.embedding w) (v.embedding z) (v.embedding (z^2)) (d v)
+    hlb v.resPrime (v.embedding w) (v.embedding z) (v.embedding (z^2)) (d v)
       (hw.map _) (by rw [map_pow])
       (by simpa using v.embedding.injective.ne h₁.1)
       (by simpa using v.embedding.injective.ne h₁.2) (hd v)
-  refine assemble hq h₁ hh fun F hF he' ↦ ?_
+  refine assemble h₁ hh fun F hF he' ↦ ?_
   have hfr : Framed (row w z) 4.001 := by
     refine ⟨?_, rfl, w, z, hw, rfl, ?_⟩
     · exact Function.ne_iff.mpr ⟨0, sub_ne_zero.mpr fun h ↦ h₁.1 (by rw [← h, one_pow])⟩
@@ -596,19 +584,19 @@ private lemma single_bound [IsGalois ℚ K]
     exact (show (8:ℝ) ≤ 9 - 1 by norm_num).trans (sub_le_sub_left hlog _)
   have hG := total_wsum' (f := fun v ↦ d v * lp v) (he'.mono fun v h ↦ by rw [h,zero_mul])
   refine use _ hG ?_
-  have hbound := hF.bound hsi htop hfr hH hht (hG.sub hC)
+  have hbound := hF.bound hsi hfr hH hht (hG.sub hC)
   rw [sub_add_eq_add_sub] at hbound
   exact (sub_le_sub_iff_right C).mp hbound
 
 /-- A single fourth root and its rotation supply the two local tests. -/
 theorem field_bound [IsGalois ℚ K]
-    (hsi : SpectralInequality) (hlb : LocalBridge) (hq : 1 < q) (htop : q ≤ 2)
+    (hsi : SpectralInequality) (hlb : LocalBridge)
     (hy : Y ≠ 0) (hne : X ≠ Y) (hw : Root w) (hz : z^4 * Y = (X:K))
     {g : Nat.Primes → ℝ} (hg : g.HasFiniteSupport) (hA : log (√‖(X:ℂ)‖ + √‖(Y:ℂ)‖) ≤ A)
     (hl : ∀ (p : Nat.Primes), max ‖(X : PadicAlgCl p.val)‖ ‖(Y : PadicAlgCl p.val)‖ = 1 ∧
       ∀ r : PadicAlgCl p.val, r^2 = X / Y →
-        ∃ a b, Local p q r a ∧ Local p q (-r) b ∧ 2 * g p ≤ a + b)
-    (hbig : 9 ≤ A) : primeSum g ≤ A + log 2 + max 0 (log 4.001 + budget q) := by
+        ∃ a b, Local p r a ∧ Local p (-r) b ∧ 2 * g p ≤ a + b)
+    (hbig : 9 ≤ A) : primeSum g ≤ A + log 2 + max 0 (log 4.001 + budget) := by
   have hp (v : FinPlace K) : max ‖v.embedding X‖ ‖v.embedding Y‖ = 1 := by
     rw [map_intCast, map_intCast]; exact (hl v.resPrime).1
   have hr (v : FinPlace K) : (v.embedding (z^2))^2 = (X : PadicAlgCl v.resPrime.val) / Y := by
@@ -622,9 +610,9 @@ theorem field_bound [IsGalois ℚ K]
   have hw' : w^2 = -1 := hw
   have hz' : (w*z)^4 * Y = (X:K) := by
     rw [mul_pow, show w^4 = 1 by rw [show 4 = 2*2 by decide, pow_mul, hw']; norm_num, one_mul, hz]
-  refine single_bound hsi hlb hq htop hy hne hw hz hp hA hbig (d := a)
+  refine single_bound hsi hlb hy hne hw hz hp hA hbig (d := a)
     (fun v ↦ (tests v).1) fun _ h₁ ha ↦ ?_
-  refine single_bound hsi hlb hq htop hy hne hw hz' hp hA hbig
+  refine single_bound hsi hlb hy hne hw hz' hp hA hbig
     (d := b) (fun v ↦ by rw [mul_pow, hw', neg_one_mul, map_neg]; exact (tests v).2.1)
     fun _ h₂ hb ↦ ?_
   have ht := ((total_primes K hg).mul 2).le (h₁.add h₂)

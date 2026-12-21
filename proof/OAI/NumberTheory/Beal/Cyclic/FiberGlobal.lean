@@ -12,11 +12,7 @@ open Real Shape
 
 namespace Fiber
 
-def q : ℝ := 2
-
-lemma one_lt_q : 1 < q := by norm_num [q]
-
-def unitGain (short : Bool) : ℝ := score q (weightLog short) 1 (4/5)
+def unitGain (short : Bool) : ℝ := score (weightLog short) 1 (4/5)
 
 section
 variable {p : ℕ} [Fact p.Prime]
@@ -44,7 +40,7 @@ end
 variable {p : Nat.Primes} {X Y r : PadicAlgCl p.val} {x y t : ℝ}
 
 private lemma inactive (hx : Pays X x) (hy : Pays Y y) (cop : min x y = 0)
-    (hr : r ^ 2 = X / Y) : Local p q r (-wild p.val) := by
+    (hr : r ^ 2 = X / Y) : Local p r (-wild p.val) := by
   have vx := hx.nonneg
   have vy := hy.nonneg
   have hp : JExact (r ^ 2) (x-y) (x-y - (x+y)/4) := by
@@ -72,7 +68,7 @@ private lemma active_scale (h : 2 * 0.5507 ≤ unitGain true + unitGain false)
     ∃ g : Bool → ℝ,
       (∀ (b : Bool) (r : PadicAlgCl p.val),
         JExact (r - ε b) (t - wild p.val) (t - wild p.val - 1) →
-        Local p q r (g b)) ∧
+        Local p r (g b)) ∧
       2 * (0.5507*t - wild p.val) ≤ g true + g false := by
   have vu : 0 ≤ wild p.val ∧ wild p.val ≤ 1 := by
     unfold wild; split <;> norm_num
@@ -96,7 +92,7 @@ private lemma active_scale (h : 2 * 0.5507 ≤ unitGain true + unitGain false)
       (mul_le_of_le_one_right hz (by norm_num)) ?_
     · exact vu.2.trans_lt ((show (1:ℝ) < 5 - 1 - 1 by norm_num).trans_le
         (sub_le_sub (sub_le_sub ht vu.2) vu.2))
-    · rw [score_scale_one _ _ _ hz]; exact le_rfl
+    · rw [score_scale_one _ _ hz]; exact le_rfl
   · have e := mul_le_mul_of_nonneg_left h hz
     simp only [vf, ite_true, Bool.false_eq_true, ite_false]
     unfold z at e ⊢
@@ -105,7 +101,7 @@ private lemma active_scale (h : 2 * 0.5507 ≤ unitGain true + unitGain false)
 /-- Mean local gain on the two roots. -/
 lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g : ℝ} (inp : Input X Y g)
     (hr : r ^ 2 = X / Y) :
-    ∃ a b, Local p q r a ∧ Local p q (-r) b ∧
+    ∃ a b, Local p r a ∧ Local p (-r) b ∧
       2 * (g - wild p.val) ≤ a + b := by
   obtain @⟨t,x,y,hx,hy,cop,ht,hm,rfl⟩ := inp
   rcases hm with h0 | hm
@@ -134,7 +130,7 @@ lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g : ℝ} (
     exact ⟨_, _, good false r (by simpa [ε] using e),
       good true (-r) (by simpa [ε, sub_eq_add_neg, add_comm] using e.neg), total⟩
 
-def expense : ℝ := log 2 + max 0 (log 4.001 + budget q) + log 2
+def expense : ℝ := log 2 + max 0 (log 4.001 + budget) + log 2
 
 end Fiber
 end OAI.NumberTheory.Beal.Cyclic

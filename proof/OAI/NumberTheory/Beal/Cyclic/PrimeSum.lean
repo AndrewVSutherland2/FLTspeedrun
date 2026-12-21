@@ -37,21 +37,21 @@ def primeSum (g : Nat.Primes → ℝ) : ℝ := ∑ᶠ p : Nat.Primes, g p * log 
 
 /-- Budget, ex δ and frame size. Uses numerical upper bound
 −2γ − 2 log (2π) < −4.65. -/
-def budget (q : ℝ) : ℝ := 2 * log q + 2 * (q / (q-1) * log q - log (q-1)) - 4.65
+def budget : ℝ := 6 * log 2 - 4.65
 
-abbrev LocalPred := (p : Nat.Primes) → ℝ → PadicAlgCl p.val → ℝ → Prop
+abbrev LocalPred := (p : Nat.Primes) → PadicAlgCl p.val → ℝ → Prop
 
 open Shape
 
 /-- A pair of conjugate local tests on the primitive rational ratio X/Y. -/
 def Global (Local : LocalPred) : Prop :=
-  ∀ (X Y : ℤ) (q A : ℝ) (g : Nat.Primes → ℝ),
-    Y ≠ 0 → X ≠ Y → 1 < q → q ≤ 2 → g.HasFiniteSupport →
+  ∀ (X Y : ℤ) (A : ℝ) (g : Nat.Primes → ℝ),
+    Y ≠ 0 → X ≠ Y → g.HasFiniteSupport →
     log (√‖(X:ℂ)‖ + √‖(Y:ℂ)‖) ≤ A →
     (∀ (p : Nat.Primes), max ‖(X : PadicAlgCl p.val)‖ ‖(Y : PadicAlgCl p.val)‖ = 1 ∧
       ∀ r : PadicAlgCl p.val, r^2 = X / Y →
-        ∃ a b, Local p q r a ∧ Local p q (-r) b ∧ 2 * g p ≤ a + b) →
-    9 ≤ A → primeSum g ≤ A + log 2 + max 0 (log 4.001 + budget q)
+        ∃ a b, Local p r a ∧ Local p (-r) b ∧ 2 * g p ≤ a + b) →
+    9 ≤ A → primeSum g ≤ A + log 2 + max 0 (log 4.001 + budget)
 
 end
 

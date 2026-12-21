@@ -18,7 +18,7 @@ open Real Shape
 private lemma expense_two : expense ≤ 2.283 := by
   have h := log_le_sub_one_of_pos (show (0:ℝ) < 4.001 / 2^2 by norm_num)
   rw [log_div (by positivity) (by positivity), log_pow] at h
-  norm_num [expense, budget, q, max_def] at *
+  norm_num [expense, budget, max_def] at *
   split <;> linarith_grobner only [h, log_two_lt_d9]
 
 private lemma gain : 2 * 0.5507 ≤ unitGain true + unitGain false := by
@@ -30,7 +30,7 @@ private lemma gain : 2 * 0.5507 ≤ unitGain true + unitGain false := by
   have h := le_sqrt_of_sq_le (show (1.38563:ℝ)^2 ≤ 2 * (4/5*(2-4/5)) by norm_num)
   rw [Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 2)] at h
   have hp := mul_le_mul he h (by norm_num) (exp_pos _).le
-  simp only [unitGain, score, weightLog, q, ite_true, Bool.false_eq_true, ite_false,
+  simp only [unitGain, score, weightLog, ite_true, Bool.false_eq_true, ite_false,
     neg_zero, zero_div, exp_zero, one_mul, mul_one]
   linear_combination 2 * h + 2 * hp
 
@@ -101,7 +101,7 @@ theorem fermat_bound (global : Global Shape.Local)
     rw [expense, ← add_assoc, ← add_assoc, ← sub_le_iff_le_add, ← net.eq]
     have hy : Y ≠ 0 := neg_ne_zero.mpr (Int.ofNat_ne_zero.mpr hv.ne')
     have hxy : X ≠ Y := sub_ne_zero.mp (diff.symm ▸ Int.ofNat_ne_zero.mpr tp.ne')
-    refine global X Y q _ _ hy hxy one_lt_q le_rfl net.fin ?_ ?_
+    refine global X Y _ _ hy hxy net.fin ?_ ?_
       (by linarith_grobner only [low, log_two_gt_d9])
     · have norm (z : ℤ) : ‖(z:ℂ)‖ = z.natAbs := by simp
       rwa [norm, norm, absX, absY]

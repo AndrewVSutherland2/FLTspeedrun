@@ -137,7 +137,7 @@ theorem tends_log_card : Tendsto (fun b => log (Nat.card (Seed b)) / b) atTop (�
     tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.comp tends_cutoff)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hu ?_ ?_
   · filter_upwards [eventually_ge_atTop (0 : ℝ)] with b hb
-    exact div_nonneg (log_nonneg (by exact_mod_cast (Nat.card_pos))) hb
+    exact div_nonneg (log_nonneg (by exact_mod_cast Nat.card_pos)) hb
   · filter_upwards [eventually_gt_atTop (0 : ℝ),
       tends_cutoff.eventually (eventually_ge_atTop 1)] with b hb hd
     have hd' : 0 < (cutoff b : ℝ) := by exact_mod_cast hd

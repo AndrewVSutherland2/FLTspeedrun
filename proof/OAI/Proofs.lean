@@ -111,23 +111,6 @@ theorem thenMap {x y : α} {z : β} (f : α → β) (p : z = f x) (q : x = y) :
 theorem chain {a b c d : α} (p : a = b) (q : b = c) (r : c = d) : a = d :=
   p.trans (q.trans r)
 
-/-- Transport a binary relation across one or both of its arguments. -/
-theorem leftBack {x y : α} (R : α → β → Prop) (p : x = y) (z : β) (h : R y z) :
-    R x z :=
-  p.symm ▸ h
-
-theorem leftFwd {x y : α} (R : α → β → Prop) (p : x = y) (z : β) (h : R x z) :
-    R y z :=
-  p ▸ h
-
-theorem bothBack {x y : α} (R : α → β → Prop) {z w : β} (p : x = y) (q : z = w)
-    (h : R y w) : R x z :=
-  p.symm ▸ q.symm ▸ h
-
-theorem bothFwd {x y : α} (R : α → β → Prop) {z w : β} (p : x = y) (q : z = w)
-    (h : R x z) : R y w :=
-  p ▸ q ▸ h
-
 end
 
 /-- Compose adjacent congruences, or absorb a reversal into transitivity. -/
@@ -182,43 +165,14 @@ def transport (back : Bool) (a b h v : Expr) : Expr := Id.run do
   if h.isAppOfArity `Eq.refl 2 || a == b then return v
   if h.isAppOfArity `propext 3 then
     return mkApp4 (mkConst (if back then `Iff.mpr else `Iff.mp)) a b h.appArg! v
-  -- The simplifier often changes one or both arguments of a relation.
-  -- When the relation is equality itself, a reflexive endpoint disappears.
-  if h.isAppOfArity ``mapLeft 8 then
-    let .const _ [u, w, _] := h.getAppFn | unreachable!
-    let #[ty, b, _, x, y, f, p, z] := h.getAppArgs | unreachable!
-    if f.isAppOfArity `Eq 1 then
-      let refl := v.isAppOfArity `Eq.refl 2
-      if back then
-        if refl then return p
-        return mkApp6 (mkConst `Eq.trans [u]) ty x y z p v
-      if refl then return mkApp4 (mkConst `Eq.symm [u]) ty x y p
-      return mkApp6 (mkConst ``commonLeft [u]) ty y x z p v
-    let c := if back then ``leftBack else ``leftFwd
-    return mkAppN (mkConst c [u, w]) #[ty, b, x, y, f, p, z, v]
-  if h.isAppOfArity ``mapBoth 10 then
-    let .const _ [u, w, _] := h.getAppFn | unreachable!
-    let #[ty, b, _, x, y, f, z, t, p, q] := h.getAppArgs | unreachable!
-    if f.isAppOfArity `Eq 1 && v.isAppOfArity `Eq.refl 2 then
-      if back then return mkApp6 (mkConst ``commonRight [u]) ty x y z p q
-      return mkApp6 (mkConst ``commonLeft [u]) ty y x t p q
-    let c := if back then ``bothBack else ``bothFwd
-    return mkAppN (mkConst c [u, w]) #[ty, b, x, y, f, z, t, p, q, v]
   if h.isAppOfArity `congrArg 6 then
     let .const _ [u, _] := h.getAppFn | unreachable!
     let #[ty, _, x, y, f, p] := h.getAppArgs | unreachable!
-    if f.isAppOfArity `Eq 2 then
-      let refl := v.isAppOfArity `Eq.refl 2
-      if back then
-        if refl then return mkApp4 (mkConst `Eq.symm [u]) ty x y p
-        return mkApp6 (mkConst ``commonRight [u]) ty f.appArg! y x v p
-      if refl then return p
-      return mkApp6 (mkConst `Eq.trans [u]) ty f.appArg! x y v p
     -- If f is (fun t => t = c) or (fun t => c = t), use transitivity.
     -- The constant side c must be independent of t. Leaving the lambda
     -- lowers the indices of its outer variables by one.
     if f.isLambda && f.bindingBody!.isAppOfArity `Eq 3 then
-      let #[dom, l, r] := f.bindingBody!.getAppArgs | unreachable!
+      let #[_, l, r] := f.bindingBody!.getAppArgs | unreachable!
       let refl := v.isAppOfArity `Eq.refl 2
       let (m, n) := if back then (x, y) else (y, x)
       if l == mkBVar 0 && !r.hasLooseBVar 0 then
@@ -229,134 +183,599 @@ def transport (back : Bool) (a b h v : Expr) : Expr := Id.run do
         let q := if back then mkApp4 (mkConst `Eq.symm [u]) ty x y p else p
         if refl then return q
         return mkApp6 (mkConst `Eq.trans [u]) ty (l.lowerLooseBVars 1 1) n m v q
-      -- A rewrite followed by reflexivity proves a congruence. Retain
-      -- only the changing side of the equation as the function.
-      if refl && !dom.hasLooseBVar 0 && (!l.hasLooseBVar 0 || !r.hasLooseBVar 0) then
-        let left := !r.hasLooseBVar 0
-        let g := mkLambda `t .default ty (if left then l else r)
-        let .const _ [w] := f.bindingBody!.getAppFn | unreachable!
-        let (i, j, q) := if left == back then (x, y, p)
-          else (y, x, mkApp4 (mkConst `Eq.symm [u]) ty x y p)
-        return mkApp6 (mkConst `congrArg [u, w]) ty (dom.lowerLooseBVars 1 1) i j g q
     if back then return mkApp6 (mkConst `Eq.substr [u]) ty f y x p v
     return mkApp6 (mkConst `Eq.subst [u]) ty f x y p v
   return mkApp4 (mkConst (if back then `Eq.mpr else `Eq.mp) [.zero]) a b h v
-
-/-- Strip the final conversion of a proposition to an equality with True. -/
-def finishTrue (a h : Expr) : Expr := Id.run do
-  if h.isAppOfArity `eq_true 2 then return h.appArg!
-  if h.isAppOfArity `eq_self 2 then
-    return mkApp2 (mkConst `Eq.refl h.getAppFn.constLevels!) h.appFn!.appArg! h.appArg!
-  return mkApp2 (mkConst `of_eq_true) a h
-
-/-- A simplifier proof of P usually ends with P = Q and Q = True.
-Transport the proof of Q directly, including for a fused congruence. -/
-def proveTrue (a h : Expr) : Expr := Id.run do
-  if h.isAppOfArity `Eq.trans 6 then
-    let #[_, _, b, _, p, q] := h.getAppArgs | unreachable!
-    return transport true a b p (finishTrue b q)
-  if h.isAppOfArity ``chain 8 then
-    let #[_, _, b, c, _, p, q, r] := h.getAppArgs | unreachable!
-    return transport true a b p (transport true b c q (finishTrue c r))
-  if h.isAppOfArity ``mapThen 8 then
-    let #[ty, b, x, y, _, f, p, q] := h.getAppArgs | unreachable!
-    let eq := mkApp6 (mkConst `congrArg h.getAppFn.constLevels!) ty b x y f p
-    return transport true a (mkApp f y) eq (finishTrue (mkApp f y) q)
-  return finishTrue a h
-
-/-- Cast a proof along each leg of a chain of proposition equalities.
-Each leg can be simplified independently, e.g. by substituting a variable. -/
-def through (back : Bool) (a b h v : Expr) : Expr := Id.run do
-  if a == b then return v
-  if h.isAppOfArity `Eq.symm 4 then return transport (!back) b a h.appArg! v
-  if h.isAppOfArity `Eq.trans 6 || h.isAppOfArity ``commonLeft 6 ||
-      h.isAppOfArity ``commonRight 6 then
-    let #[_, _, c, _, p, q] := h.getAppArgs | unreachable!
-    let left (r : Expr) := if h.isAppOf ``commonLeft then transport (!back) c a p r
-      else transport back a c p r
-    let right (r : Expr) := if h.isAppOf ``commonRight then transport (!back) b c q r
-      else transport back c b q r
-    return if back then left (right v) else right (left v)
-  if h.isAppOfArity ``chain 8 then
-    let #[_, _, c, d, _, p, q, r] := h.getAppArgs | unreachable!
-    if back then return transport true a c p (transport true c d q (transport true d b r v))
-    return transport false d b r (transport false c d q (transport false a c p v))
-  return transport back a b h v
 
 /-- Drop elaborator wrappers and contract common proof steps. -/
 def tidy (e : Expr) : Expr := Id.run do
   let t := e.consumeMData
   let .const n us := t.getAppFn | return t
-  if n == `rfl && t.isConst then return mkConst `Eq.refl us
-  if n == `trivial && t.isConst then return mkConst `True.intro
-  if n == `OfNat.ofNat && t.getAppNumArgs == 3 && t.appArg!.isAppOfArity `instOfNatNat 1 then
-    return t.appArg!.appArg!
-  if n == `of_eq_true && t.getAppNumArgs == 2 then
-    return proveTrue t.appFn!.appArg! t.appArg!
   if n == `id && t.getAppNumArgs ≥ 2 then
     let args := t.getAppArgs
     return mkAppRange args[1]! 2 args.size args
   if (n == `Eq.mp || n == `Eq.mpr) && us == [.zero] && t.getAppNumArgs ≥ 4 then
     let v := t.getAppArgs
-    let p := through (n == `Eq.mpr) v[0]! v[1]! v[2]! v[3]!
+    let p := transport (n == `Eq.mpr) v[0]! v[1]! v[2]! v[3]!
     return mkAppRange p 4 v.size v
-  if (n == `Eq.mp || n == `Eq.mpr || n == `cast) && t.getAppNumArgs == 4 then
-    let #[x, y, p, v] := t.getAppArgs | unreachable!
-    if x == y || p.isAppOfArity `Eq.refl 2 then return v
-  if (n == `Eq.ndrec || n == `Eq.ndrec_symm || n == `Eq.rec) && t.getAppNumArgs == 6 then
-    let #[_, x, _, v, y, p] := t.getAppArgs | unreachable!
-    if x == y || p.isAppOfArity `Eq.refl 2 then return v
-  if (n == `Eq.subst || n == `Eq.substr) && t.getAppNumArgs == 6 then
-    let #[ty, f, x, y, p, v] := t.getAppArgs | unreachable!
-    if x == y || p.isAppOfArity `Eq.refl 2 then return v
-    if p.isAppOfArity `Eq.symm 4 then
-      let c := if n == `Eq.subst then `Eq.substr else `Eq.subst
-      return mkApp6 (mkConst c us) ty f x y p.appArg! v
-  if (n == `And.left || n == `And.right) && t.getAppNumArgs == 3 then
-    if t.appArg!.isAppOfArity `And.intro 4 then
-      return if n == `And.left then t.appArg!.appFn!.appArg! else t.appArg!.appArg!
-  if (n == `Iff.mp || n == `Iff.mpr) && t.getAppNumArgs == 4 then
-    let #[a, b, p, v] := t.getAppArgs | unreachable!
-    if a == b then return v
-    if p.isAppOfArity `Iff.intro 4 then
-      return mkApp (if n == `Iff.mp then p.appFn!.appArg! else p.appArg!) v
-    if p.isAppOfArity `iff_of_eq 3 then return through (n == `Iff.mpr) a b p.appArg! v
-  if n == `iff_of_eq && t.getAppNumArgs == 3 && t.appArg!.isAppOfArity `propext 3 then
-    return t.appArg!.appArg!
-  if n == `propext && t.getAppNumArgs == 3 && t.appArg!.isAppOfArity `iff_of_eq 3 then
-    return t.appArg!.appArg!
   if n == `congrArg && t.getAppNumArgs == 6 then
-    let #[_, b, x, y, f, p] := t.getAppArgs | unreachable!
+    let #[_, b, x, _, f, p] := t.getAppArgs | unreachable!
     if f.isLambda && f.bindingBody! == mkBVar 0 then return p
-    if x == y || p.isAppOfArity `Eq.refl 2 then
+    if p.isAppOfArity `Eq.refl 2 then
       return mkApp2 (mkConst `Eq.refl [us[1]!]) b (mkApp f x)
   if n == `Eq.trans && t.getAppNumArgs == 6 then
-    let #[ty, x, y, z, p, q] := t.getAppArgs | unreachable!
+    let #[ty, x, _, z, p, q] := t.getAppArgs | unreachable!
     if x == z then return mkApp2 (mkConst `Eq.refl us) ty x
-    if x == y || p.isAppOfArity `Eq.refl 2 then return q
-    if y == z || q.isAppOfArity `Eq.refl 2 then return p
+    if p.isAppOfArity `Eq.refl 2 then return q
+    if q.isAppOfArity `Eq.refl 2 then return p
   if n == `Eq.symm && t.getAppNumArgs == 4 then
     let p := t.appArg!
     if p.isAppOfArity `Eq.symm 4 then return p.appArg!
     if p.isAppOfArity `Eq.refl 2 then return p
   return t
 
+theorem leftRev.{u,v} {α : Sort u} {β : Sort v} {x y : α} {z : β}
+    (g : α → β) (p : x = y) (h : g x = z) : g y = z :=
+  (congrArg g p).symm.trans h
+
+theorem rightRev.{u,v} {α : Sort u} {β : Sort v} {x y : α} {z : β}
+    (g : α → β) (p : y = x) (h : z = g x) : z = g y :=
+  h.trans (congrArg g p).symm
+
+/-- Keep the constant side of a rewritten equation outside the motive binder,
+so it shares its de Bruijn indices with the caller. -/
+def peel (e : Expr) : Expr := Id.run do
+  let rev := e.isAppOfArity `Eq.substr 6
+  unless rev || e.isAppOfArity `Eq.subst 6 do return e
+  let #[a, f, x, y, p, h] := e.getAppArgs | unreachable!
+  if x == y || p.isAppOfArity `Eq.refl 2 then return h
+  let [u] := e.getAppFn.constLevels! | return e
+  if p.isAppOfArity `Eq.symm 4 then
+    let op := if rev then `Eq.subst else `Eq.substr
+    return mkApp6 (mkConst op [u]) a f x y p.appArg! h
+  unless f.isLambda do return e
+  let body := f.bindingBody!
+  unless body.isAppOfArity `Eq 3 do return e
+  let #[b, l, r] := body.getAppArgs | unreachable!
+  if b.hasLooseBVar 0 then return e
+  let [v] := body.getAppFn.constLevels! | return e
+  let b := b.lowerLooseBVars 1 1
+  if !r.hasLooseBVar 0 && rev then
+    let g := Meta.Sym.etaReduce (mkLambda `t .default a l)
+    if h.isAppOfArity `Eq.refl 2 then
+      return mkApp6 (mkConst `congrArg [u,v]) a b y x g p
+    return mkAppN (mkConst ``mapThen [u,v]) #[a,b,y,x,r.lowerLooseBVars 1 1,g,p,h]
+  if !l.hasLooseBVar 0 && !rev then
+    let g := Meta.Sym.etaReduce (mkLambda `t .default a r)
+    if h.isAppOfArity `Eq.refl 2 then
+      return mkApp6 (mkConst `congrArg [u,v]) a b x y g p
+    return mkAppN (mkConst ``thenMap [u,v]) #[a,b,x,y,l.lowerLooseBVars 1 1,g,h,p]
+  if !r.hasLooseBVar 0 then
+    let g := Meta.Sym.etaReduce (mkLambda `t .default a l)
+    return mkAppN (mkConst ``leftRev [u,v]) #[a,b,x,y,r.lowerLooseBVars 1 1,g,p,h]
+  if !l.hasLooseBVar 0 then
+    let g := Meta.Sym.etaReduce (mkLambda `t .default a r)
+    return mkAppN (mkConst ``rightRev [u,v]) #[a,b,x,y,l.lowerLooseBVars 1 1,g,p,h]
+  return e
+
+/-- Distribute a cast over an equality path before the postorder pass
+contracts the path. The intermediate propositions can then drop out. -/
+def splitCast (e : Expr) : CoreM TransformStep := do
+  let back := e.isAppOfArity `Eq.mpr 4
+  unless back || e.isAppOfArity `Eq.mp 4 do return .continue
+  unless e.getAppFn.constLevels! == [.zero] do return .continue
+  let #[a,b,h,v] := e.getAppArgs | unreachable!
+  if h.isAppOfArity `Eq.trans 6 then
+    let #[_,_,c,_,p,q] := h.getAppArgs | unreachable!
+    let k := e.getAppFn
+    if back then return .visit (mkApp4 k a c p (mkApp4 k c b q v))
+    return .visit (mkApp4 k c b q (mkApp4 k a c p v))
+  if h.isAppOfArity `Eq.symm 4 then
+    let k := mkConst (if back then `Eq.mp else `Eq.mpr) [.zero]
+    return .visit (mkApp4 k b a h.appArg! v)
+  if back && h.isAppOfArity `eq_self 2 then
+    return .visit (mkAppN (mkConst `Eq.refl h.getAppFn.constLevels!) h.getAppArgs)
+  return .continue
+
+theorem Eqtrans5mapLeft.{u,v,w} (a : Sort u) (b : Sort v) (c : Sort w) (f : a→b→c) (x : a) (y :
+    a) (p : x=y) (t : b) (Z : c) (H : (f y t)=Z) : (f x t) = Z := (mapLeft f p t).trans H
+
+theorem Eqtrans5mapBoth.{u,v,w} (a : Sort u) (b : Sort v) (c : Sort w) (f : a→b→c) (x : a) (y :
+    a) (l : b) (r : b) (p : x=y) (q : l=r) (Z : c) (H : (f y r)=Z) : (f x l) = Z := (mapBoth f p
+    q).trans H
+
+theorem congrArg6Eqtrans.{u,i} (a : Sort u) (B : Sort i) (F : a→B) (x : a) (y : a) (z : a) (p :
+    x=y) (q : y=z) : F (x) = F (z) := congrArg F (p.trans q)
+
+theorem Eqmpr3mapLeft.{u,v} (a : Sort u) (b : Sort v) (f : a→b→Prop) (x : a) (y : a) (p : x=y)
+    (t : b) (H : (f y t)) : (f x t) := Eq.mpr (mapLeft f p t) H
+
+theorem congrArg6Eqsymm.{u,i} (a : Sort u) (B : Sort i) (F : a→B) (x : a) (y : a) (p : x=y) : F
+    (y) = F (x) := congrArg F (p.symm)
+
+theorem mapLeft7Eqtrans.{u,i,j} (a : Sort u) (B : Sort i) (C : Sort j) (F : a→B→C) (x : a) (y :
+    a) (z : a) (p : x=y) (q : y=z) (Z : B) : F (x) Z = F (z) Z := mapLeft F (p.trans q) Z
+
+theorem mapBoth9Eqtrans.{u,i,j} (a : Sort u) (B : Sort i) (C : Sort j) (F : a→B→C) (x : a) (y :
+    a) (z : a) (p : x=y) (q : y=z) (Z : B) (W : B) (H : Z=W) : F (x) Z = F (z) W := mapBoth F
+    (p.trans q) H
+
+theorem mapBoth10Eqtrans.{u,i,j} (a : Sort u) (B : Sort i) (C : Sort j) (F : B→a→C) (x : a) (y :
+    a) (z : a) (p : x=y) (q : y=z) (Z : B) (W : B) (H : Z=W) : F Z (x) = F W (z) := mapBoth F H
+    (p.trans q)
+
+theorem Eqtrans5congrFun'.{u,v} (a : Sort u) (b : Sort v) (f : a→b) (g : a→b) (p : f=g) (t : a)
+    (Z : b) (H : (g t)=Z) : (f t) = Z := (congrFun' p t).trans H
+
+theorem Eqmp3congrArg.{u} (a : Sort u) (f : a→Prop) (x : a) (y : a) (p : x=y) (H : (f x)) : (f
+    y) := Eq.mp (congrArg f p) H
+
+theorem Eqtrans5congrArg.{u,v} (a : Sort u) (b : Sort v) (f : a→b) (x : a) (y : a) (p : x=y) (Z
+    : b) (H : (f y)=Z) : (f x) = Z := (congrArg f p).trans H
+
+theorem mapLeft7mapLeft.{u,v,w,i,j} (a : Sort u) (b : Sort v) (c : Sort w) (B : Sort i) (C :
+    Sort j) (f : a→b→c) (F : c→B→C) (x : a) (y : a) (p : x=y) (t : b) (Z : B) : F (f x t) Z = F
+    (f y t) Z := mapLeft F (mapLeft f p t) Z
+
+theorem mapBoth10congrArg.{u,v,i,j} (a : Sort u) (b : Sort v) (B : Sort i) (C : Sort j) (f :
+    a→b) (F : B→b→C) (x : a) (y : a) (p : x=y) (Z : B) (W : B) (H : Z=W) : F Z (f x) = F W (f y)
+    := mapBoth F H (congrArg f p)
+
+theorem Eqmpr3mapBoth.{u,v} (a : Sort u) (b : Sort v) (f : a→b→Prop) (x : a) (y : a) (l : b) (r
+    : b) (p : x=y) (q : l=r) (H : (f y r)) : (f x l) := Eq.mpr (mapBoth f p q) H
+
+theorem congrArg6congrArg.{u,v,i} (a : Sort u) (b : Sort v) (B : Sort i) (f : a→b) (F : b→B) (x
+    : a) (y : a) (p : x=y) : F (f x) = F (f y) := congrArg F (congrArg f p)
+
+theorem mapLeft7mapThen.{u,v,i,j} (a : Sort u) (b : Sort v) (B : Sort i) (C : Sort j) (f : a→b)
+    (F : b→B→C) (x : a) (y : a) (z : b) (p : x=y) (q : f y=z) (Z : B) : F (f x) Z = F (z) Z :=
+    mapLeft F (mapThen f p q) Z
+
+theorem Eqtrans6mapBoth.{u,v,w} (a : Sort u) (b : Sort v) (c : Sort w) (f : a→b→c) (x : a) (y :
+    a) (l : b) (r : b) (p : x=y) (q : l=r) (Z : c) (H : Z=(f x l)) : Z = (f y r) := H.trans
+    (mapBoth f p q)
+
+theorem mapThen7Eqtrans.{u,i} (a : Sort u) (B : Sort i) (F : a→B) (x : a) (y : a) (z : a) (p :
+    x=y) (q : y=z) (Z : B) (H : F (z)=Z) : F (x) = Z := mapThen F (p.trans q) H
+
+theorem Eqtrans5congr.{u,v} (a : Sort u) (b : Sort v) (f : a→b) (g : a→b) (x : a) (y : a) (p :
+    f=g) (q : x=y) (Z : b) (H : (g y)=Z) : (f x) = Z := (congr p q).trans H
+
+theorem mapBoth9mapLeft.{u,v,w,i,j} (a : Sort u) (b : Sort v) (c : Sort w) (B : Sort i) (C :
+    Sort j) (f : a→b→c) (F : c→B→C) (x : a) (y : a) (p : x=y) (t : b) (Z : B) (W : B) (H : Z=W)
+    : F (f x t) Z = F (f y t) W := mapBoth F (mapLeft f p t) H
+
+theorem mapBoth10mapLeft.{u,v,w,i,j} (a : Sort u) (b : Sort v) (c : Sort w) (B : Sort i) (C :
+    Sort j) (f : a→b→c) (F : B→c→C) (x : a) (y : a) (p : x=y) (t : b) (Z : B) (W : B) (H : Z=W)
+    : F Z (f x t) = F W (f y t) := mapBoth F H (mapLeft f p t)
+
+theorem Eqtrans6mapLeft.{u,v,w} (a : Sort u) (b : Sort v) (c : Sort w) (f : a→b→c) (x : a) (y :
+    a) (p : x=y) (t : b) (Z : c) (H : Z=(f x t)) : Z = (f y t) := H.trans (mapLeft f p t)
+
+theorem mapLeft7mapBoth.{u,v,w,i,j} (a : Sort u) (b : Sort v) (c : Sort w) (B : Sort i) (C :
+    Sort j) (f : a→b→c) (F : c→B→C) (x : a) (y : a) (l : b) (r : b) (p : x=y) (q : l=r) (Z : B)
+    : F (f x l) Z = F (f y r) Z := mapLeft F (mapBoth f p q) Z
+
+theorem mapBoth9mapBoth.{u,v,w,i,j} (a : Sort u) (b : Sort v) (c : Sort w) (B : Sort i) (C :
+    Sort j) (f : a→b→c) (F : c→B→C) (x : a) (y : a) (l : b) (r : b) (p : x=y) (q : l=r) (Z : B)
+    (W : B) (H : Z=W) : F (f x l) Z = F (f y r) W := mapBoth F (mapBoth f p q) H
+
+theorem mapBoth9mapThen.{u,v,i,j} (a : Sort u) (b : Sort v) (B : Sort i) (C : Sort j) (f : a→b)
+    (F : b→B→C) (x : a) (y : a) (z : b) (p : x=y) (q : f y=z) (Z : B) (W : B) (H : Z=W) : F (f
+    x) Z = F (z) W := mapBoth F (mapThen f p q) H
+
+theorem Eqtrans5mapThen.{u,v} (a : Sort u) (b : Sort v) (f : a→b) (x : a) (y : a) (z : b) (p :
+    x=y) (q : f y=z) (Z : b) (H : (z)=Z) : (f x) = Z := (mapThen f p q).trans H
+
+theorem Eqtrans6Eqtrans.{u} (a : Sort u) (x : a) (y : a) (z : a) (p : x=y) (q : y=z) (Z : a) (H
+    : Z=(x)) : Z = (z) := H.trans (p.trans q)
+
+theorem Eqtrans5Eqtrans.{u} (a : Sort u) (x : a) (y : a) (z : a) (p : x=y) (q : y=z) (Z : a) (H
+    : (z)=Z) : (x) = Z := (p.trans q).trans H
+
+theorem congrArg6mapLeft.{u,v,w,i} (a : Sort u) (b : Sort v) (c : Sort w) (B : Sort i) (f :
+    a→b→c) (F : c→B) (x : a) (y : a) (p : x=y) (t : b) : F (f x t) = F (f y t) := congrArg F
+    (mapLeft f p t)
+
+theorem mapBoth10mapThen.{u,v,i,j} (a : Sort u) (b : Sort v) (B : Sort i) (C : Sort j) (f : a→b)
+    (F : B→b→C) (x : a) (y : a) (z : b) (p : x=y) (q : f y=z) (Z : B) (W : B) (H : Z=W) : F Z (f
+    x) = F W (z) := mapBoth F H (mapThen f p q)
+
+theorem mapThen7mapThen.{u,v,i} (a : Sort u) (b : Sort v) (B : Sort i) (f : a→b) (F : b→B) (x :
+    a) (y : a) (z : b) (p : x=y) (q : f y=z) (Z : B) (H : F (z)=Z) : F (f x) = Z := mapThen F
+    (mapThen f p q) H
+
+theorem mapBoth10mapBoth.{u,v,w,i,j} (a : Sort u) (b : Sort v) (c : Sort w) (B : Sort i) (C :
+    Sort j) (f : a→b→c) (F : B→c→C) (x : a) (y : a) (l : b) (r : b) (p : x=y) (q : l=r) (Z : B)
+    (W : B) (H : Z=W) : F Z (f x l) = F W (f y r) := mapBoth F H (mapBoth f p q)
+
+theorem Eqtrans6mapThen.{u,v} (a : Sort u) (b : Sort v) (f : a→b) (x : a) (y : a) (z : b) (p :
+    x=y) (q : f y=z) (Z : b) (H : Z=(f x)) : Z = (z) := H.trans (mapThen f p q)
+
+theorem Eqmp3mapLeft.{u,v} (a : Sort u) (b : Sort v) (f : a→b→Prop) (x : a) (y : a) (p : x=y) (t
+    : b) (H : (f x t)) : (f y t) := Eq.mp (mapLeft f p t) H
+
+theorem mapBoth9chain.{u,i,j} (a : Sort u) (B : Sort i) (C : Sort j) (F : a→B→C) (x : a) (y : a)
+    (z : a) (t : a) (p : x=y) (q : y=z) (r : z=t) (Z : B) (W : B) (H : Z=W) : F (x) Z = F (t) W
+    := mapBoth F (chain p q r) H
+
+theorem Eqmp3mapBoth.{u,v} (a : Sort u) (b : Sort v) (f : a→b→Prop) (x : a) (y : a) (l : b) (r :
+    b) (p : x=y) (q : l=r) (H : (f x l)) : (f y r) := Eq.mp (mapBoth f p q) H
+
+theorem mapLeft7chain.{u,i,j} (a : Sort u) (B : Sort i) (C : Sort j) (F : a→B→C) (x : a) (y : a)
+    (z : a) (t : a) (p : x=y) (q : y=z) (r : z=t) (Z : B) : F (x) Z = F (t) Z := mapLeft F
+    (chain p q r) Z
+
+theorem mapLeft7thenMap.{u,v,i,j} (a : Sort u) (b : Sort v) (B : Sort i) (C : Sort j) (f : a→b)
+    (F : b→B→C) (x : a) (y : a) (z : b) (p : z=f x) (q : x=y) (Z : B) : F (z) Z = F (f y) Z :=
+    mapLeft F (thenMap f p q) Z
+
+theorem Eqtrans6congrArg.{u,v} (a : Sort u) (b : Sort v) (f : a→b) (x : a) (y : a) (p : x=y) (Z
+    : b) (H : Z=(f x)) : Z = (f y) := H.trans (congrArg f p)
+
+theorem mapBoth9thenMap.{u,v,i,j} (a : Sort u) (b : Sort v) (B : Sort i) (C : Sort j) (f : a→b)
+    (F : b→B→C) (x : a) (y : a) (z : b) (p : z=f x) (q : x=y) (Z : B) (W : B) (H : Z=W) : F (z)
+    Z = F (f y) W := mapBoth F (thenMap f p q) H
+
+theorem mapBoth10chain.{u,i,j} (a : Sort u) (B : Sort i) (C : Sort j) (F : B→a→C) (x : a) (y :
+    a) (z : a) (t : a) (p : x=y) (q : y=z) (r : z=t) (Z : B) (W : B) (H : Z=W) : F Z (x) = F W
+    (t) := mapBoth F H (chain p q r)
+
+theorem Eqtrans6commonRight.{u} (a : Sort u) (x : a) (y : a) (z : a) (p : x=y) (q : z=y) (Z : a)
+    (H : Z=(x)) : Z = (z) := H.trans (commonRight p q)
+
+theorem mapLeft7Eqsymm.{u,i,j} (a : Sort u) (B : Sort i) (C : Sort j) (F : a→B→C) (x : a) (y :
+    a) (p : x=y) (Z : B) : F (y) Z = F (x) Z := mapLeft F (p.symm) Z
+
+theorem congrArg6congrFun'.{u,v,i} (a : Sort u) (b : Sort v) (B : Sort i) (f : a→b) (g : a→b) (F
+    : b→B) (p : f=g) (t : a) : F (f t) = F (g t) := congrArg F (congrFun' p t)
+
+theorem mapBoth10thenMap.{u,v,i,j} (a : Sort u) (b : Sort v) (B : Sort i) (C : Sort j) (f : a→b)
+    (F : B→b→C) (x : a) (y : a) (z : b) (p : z=f x) (q : x=y) (Z : B) (W : B) (H : Z=W) : F Z
+    (z) = F W (f y) := mapBoth F H (thenMap f p q)
+
+theorem Eqtrans6congrFun'.{u,v} (a : Sort u) (b : Sort v) (f : a→b) (g : a→b) (p : f=g) (t : a)
+    (Z : b) (H : Z=(f t)) : Z = (g t) := H.trans (congrFun' p t)
+
+theorem mapThen7chain.{u,i} (a : Sort u) (B : Sort i) (F : a→B) (x : a) (y : a) (z : a) (t : a)
+    (p : x=y) (q : y=z) (r : z=t) (Z : B) (H : F (t)=Z) : F (x) = Z := mapThen F (chain p q r) H
+
+theorem congrArg6mapBoth.{u,v,w,i} (a : Sort u) (b : Sort v) (c : Sort w) (B : Sort i) (f :
+    a→b→c) (F : c→B) (x : a) (y : a) (l : b) (r : b) (p : x=y) (q : l=r) : F (f x l) = F (f y r)
+    := congrArg F (mapBoth f p q)
+
+def pack (e : Expr) : Expr := Id.run do
+  let .const n ls := e.getAppFn | return e
+  if n == `Eq.trans && e.getAppNumArgs == 6 then
+    let a := e.getAppArgs
+    if a[4]!.isAppOfArity ``mapLeft 8 then
+      let q := a[4]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels!
+      return mkAppN (mkConst ``Eqtrans5mapLeft us)
+        #[b[0]!, b[1]!, b[2]!, b[5]!, b[3]!, b[4]!, b[6]!, b[7]!, a[3]!, a[5]!]
+    if a[4]!.isAppOfArity ``mapBoth 10 then
+      let q := a[4]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels!
+      return mkAppN (mkConst ``Eqtrans5mapBoth us)
+        #[b[0]!, b[1]!, b[2]!, b[5]!, b[3]!, b[4]!, b[6]!, b[7]!, b[8]!, b[9]!, a[3]!, a[5]!]
+    if a[4]!.isAppOfArity ``congrFun' 6 then
+      let q := a[4]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels!
+      return mkAppN (mkConst ``Eqtrans5congrFun' us)
+        #[b[0]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, a[3]!, a[5]!]
+    if a[4]!.isAppOfArity `congrArg 6 then
+      let q := a[4]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels!
+      return mkAppN (mkConst ``Eqtrans5congrArg us)
+        #[b[0]!, b[1]!, b[4]!, b[2]!, b[3]!, b[5]!, a[3]!, a[5]!]
+    if a[5]!.isAppOfArity ``mapBoth 10 then
+      let q := a[5]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels!
+      return mkAppN (mkConst ``Eqtrans6mapBoth us)
+        #[b[0]!, b[1]!, b[2]!, b[5]!, b[3]!, b[4]!, b[6]!, b[7]!, b[8]!, b[9]!, a[1]!, a[4]!]
+    if a[4]!.isAppOfArity ``congr 8 then
+      let q := a[4]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels!
+      return mkAppN (mkConst ``Eqtrans5congr us)
+        #[b[0]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, b[6]!, b[7]!, a[3]!, a[5]!]
+    if a[5]!.isAppOfArity ``mapLeft 8 then
+      let q := a[5]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels!
+      return mkAppN (mkConst ``Eqtrans6mapLeft us)
+        #[b[0]!, b[1]!, b[2]!, b[5]!, b[3]!, b[4]!, b[6]!, b[7]!, a[1]!, a[4]!]
+    if a[4]!.isAppOfArity ``mapThen 8 then
+      let q := a[4]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels!
+      return mkAppN (mkConst ``Eqtrans5mapThen us)
+        #[b[0]!, b[1]!, b[5]!, b[2]!, b[3]!, b[4]!, b[6]!, b[7]!, a[3]!, a[5]!]
+    if a[5]!.isAppOfArity `Eq.trans 6 then
+      let q := a[5]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels!
+      return mkAppN (mkConst ``Eqtrans6Eqtrans us)
+        #[b[0]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, a[1]!, a[4]!]
+    if a[4]!.isAppOfArity `Eq.trans 6 then
+      let q := a[4]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels!
+      return mkAppN (mkConst ``Eqtrans5Eqtrans us)
+        #[b[0]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, a[3]!, a[5]!]
+    if a[5]!.isAppOfArity ``mapThen 8 then
+      let q := a[5]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels!
+      return mkAppN (mkConst ``Eqtrans6mapThen us)
+        #[b[0]!, b[1]!, b[5]!, b[2]!, b[3]!, b[4]!, b[6]!, b[7]!, a[1]!, a[4]!]
+    if a[5]!.isAppOfArity `congrArg 6 then
+      let q := a[5]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels!
+      return mkAppN (mkConst ``Eqtrans6congrArg us)
+        #[b[0]!, b[1]!, b[4]!, b[2]!, b[3]!, b[5]!, a[1]!, a[4]!]
+    if a[5]!.isAppOfArity ``commonRight 6 then
+      let q := a[5]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels!
+      return mkAppN (mkConst ``Eqtrans6commonRight us)
+        #[b[0]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, a[1]!, a[4]!]
+    if a[5]!.isAppOfArity ``congrFun' 6 then
+      let q := a[5]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels!
+      return mkAppN (mkConst ``Eqtrans6congrFun' us)
+        #[b[0]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, a[1]!, a[4]!]
+  if n == `congrArg && e.getAppNumArgs == 6 then
+    let a := e.getAppArgs
+    if a[5]!.isAppOfArity `Eq.trans 6 then
+      let q := a[5]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!]
+      return mkAppN (mkConst ``congrArg6Eqtrans us)
+        #[b[0]!, a[1]!, a[4]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!]
+    if a[5]!.isAppOfArity `Eq.symm 4 then
+      let q := a[5]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!]
+      return mkAppN (mkConst ``congrArg6Eqsymm us)
+        #[b[0]!, a[1]!, a[4]!, b[1]!, b[2]!, b[3]!]
+    if a[5]!.isAppOfArity `congrArg 6 then
+      let q := a[5]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!]
+      return mkAppN (mkConst ``congrArg6congrArg us)
+        #[b[0]!, b[1]!, a[1]!, b[4]!, a[4]!, b[2]!, b[3]!, b[5]!]
+    if a[5]!.isAppOfArity ``mapLeft 8 then
+      let q := a[5]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!]
+      return mkAppN (mkConst ``congrArg6mapLeft us)
+        #[b[0]!, b[1]!, b[2]!, a[1]!, b[5]!, a[4]!, b[3]!, b[4]!, b[6]!, b[7]!]
+    if a[5]!.isAppOfArity ``congrFun' 6 then
+      let q := a[5]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!]
+      return mkAppN (mkConst ``congrArg6congrFun' us)
+        #[b[0]!, b[1]!, a[1]!, b[2]!, b[3]!, a[4]!, b[4]!, b[5]!]
+    if a[5]!.isAppOfArity ``mapBoth 10 then
+      let q := a[5]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!]
+      return mkAppN (mkConst ``congrArg6mapBoth us)
+        #[b[0]!, b[1]!, b[2]!, a[1]!, b[5]!, a[4]!, b[3]!, b[4]!, b[6]!, b[7]!, b[8]!, b[9]!]
+  if n == `Eq.mpr && e.getAppNumArgs == 4 && ls == [.zero] then
+    let a := e.getAppArgs
+    if a[2]!.isAppOfArity ``mapLeft 8 then
+      let q := a[2]!
+      let b := q.getAppArgs
+      let us := (q.getAppFn.constLevels!.dropLast)
+      return mkAppN (mkConst ``Eqmpr3mapLeft us)
+        #[b[0]!, b[1]!, b[5]!, b[3]!, b[4]!, b[6]!, b[7]!, a[3]!]
+    if a[2]!.isAppOfArity ``mapBoth 10 then
+      let q := a[2]!
+      let b := q.getAppArgs
+      let us := (q.getAppFn.constLevels!.dropLast)
+      return mkAppN (mkConst ``Eqmpr3mapBoth us)
+        #[b[0]!, b[1]!, b[5]!, b[3]!, b[4]!, b[6]!, b[7]!, b[8]!, b[9]!, a[3]!]
+  if n == ``mapLeft && e.getAppNumArgs == 8 then
+    let a := e.getAppArgs
+    if a[6]!.isAppOfArity `Eq.trans 6 then
+      let q := a[6]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!, ls[2]!]
+      return mkAppN (mkConst ``mapLeft7Eqtrans us)
+        #[b[0]!, a[1]!, a[2]!, a[5]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, a[7]!]
+    if a[6]!.isAppOfArity ``mapLeft 8 then
+      let q := a[6]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!, ls[2]!]
+      return mkAppN (mkConst ``mapLeft7mapLeft us)
+        #[b[0]!, b[1]!, b[2]!, a[1]!, a[2]!, b[5]!, a[5]!, b[3]!, b[4]!, b[6]!, b[7]!, a[7]!]
+    if a[6]!.isAppOfArity ``mapThen 8 then
+      let q := a[6]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!, ls[2]!]
+      return mkAppN (mkConst ``mapLeft7mapThen us)
+        #[b[0]!, b[1]!, a[1]!, a[2]!, b[5]!, a[5]!, b[2]!, b[3]!, b[4]!, b[6]!, b[7]!, a[7]!]
+    if a[6]!.isAppOfArity ``mapBoth 10 then
+      let q := a[6]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!, ls[2]!]
+      return mkAppN (mkConst ``mapLeft7mapBoth us)
+        #[b[0]!, b[1]!, b[2]!, a[1]!, a[2]!, b[5]!, a[5]!, b[3]!, b[4]!, b[6]!, b[7]!, b[8]!,
+          b[9]!, a[7]!]
+    if a[6]!.isAppOfArity ``chain 8 then
+      let q := a[6]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!, ls[2]!]
+      return mkAppN (mkConst ``mapLeft7chain us)
+        #[b[0]!, a[1]!, a[2]!, a[5]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, b[6]!, b[7]!, a[7]!]
+    if a[6]!.isAppOfArity ``thenMap 8 then
+      let q := a[6]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!, ls[2]!]
+      return mkAppN (mkConst ``mapLeft7thenMap us)
+        #[b[0]!, b[1]!, a[1]!, a[2]!, b[5]!, a[5]!, b[2]!, b[3]!, b[4]!, b[6]!, b[7]!, a[7]!]
+    if a[6]!.isAppOfArity `Eq.symm 4 then
+      let q := a[6]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!, ls[2]!]
+      return mkAppN (mkConst ``mapLeft7Eqsymm us)
+        #[b[0]!, a[1]!, a[2]!, a[5]!, b[1]!, b[2]!, b[3]!, a[7]!]
+  if n == ``mapBoth && e.getAppNumArgs == 10 then
+    let a := e.getAppArgs
+    if a[8]!.isAppOfArity `Eq.trans 6 then
+      let q := a[8]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!, ls[2]!]
+      return mkAppN (mkConst ``mapBoth9Eqtrans us)
+        #[b[0]!, a[1]!, a[2]!, a[5]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, a[6]!, a[7]!, a[9]!]
+    if a[9]!.isAppOfArity `Eq.trans 6 then
+      let q := a[9]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[0]!, ls[2]!]
+      return mkAppN (mkConst ``mapBoth10Eqtrans us)
+        #[b[0]!, a[0]!, a[2]!, a[5]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, a[3]!, a[4]!, a[8]!]
+    if a[9]!.isAppOfArity `congrArg 6 then
+      let q := a[9]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[0]!, ls[2]!]
+      return mkAppN (mkConst ``mapBoth10congrArg us)
+        #[b[0]!, b[1]!, a[0]!, a[2]!, b[4]!, a[5]!, b[2]!, b[3]!, b[5]!, a[3]!, a[4]!, a[8]!]
+    if a[8]!.isAppOfArity ``mapLeft 8 then
+      let q := a[8]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!, ls[2]!]
+      return mkAppN (mkConst ``mapBoth9mapLeft us)
+        #[b[0]!, b[1]!, b[2]!, a[1]!, a[2]!, b[5]!, a[5]!, b[3]!, b[4]!, b[6]!, b[7]!, a[6]!,
+          a[7]!, a[9]!]
+    if a[9]!.isAppOfArity ``mapLeft 8 then
+      let q := a[9]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[0]!, ls[2]!]
+      return mkAppN (mkConst ``mapBoth10mapLeft us)
+        #[b[0]!, b[1]!, b[2]!, a[0]!, a[2]!, b[5]!, a[5]!, b[3]!, b[4]!, b[6]!, b[7]!, a[3]!,
+          a[4]!, a[8]!]
+    if a[8]!.isAppOfArity ``mapBoth 10 then
+      let q := a[8]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!, ls[2]!]
+      return mkAppN (mkConst ``mapBoth9mapBoth us)
+        #[b[0]!, b[1]!, b[2]!, a[1]!, a[2]!, b[5]!, a[5]!, b[3]!, b[4]!, b[6]!, b[7]!, b[8]!,
+          b[9]!, a[6]!, a[7]!, a[9]!]
+    if a[8]!.isAppOfArity ``mapThen 8 then
+      let q := a[8]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!, ls[2]!]
+      return mkAppN (mkConst ``mapBoth9mapThen us)
+        #[b[0]!, b[1]!, a[1]!, a[2]!, b[5]!, a[5]!, b[2]!, b[3]!, b[4]!, b[6]!, b[7]!, a[6]!,
+          a[7]!, a[9]!]
+    if a[9]!.isAppOfArity ``mapThen 8 then
+      let q := a[9]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[0]!, ls[2]!]
+      return mkAppN (mkConst ``mapBoth10mapThen us)
+        #[b[0]!, b[1]!, a[0]!, a[2]!, b[5]!, a[5]!, b[2]!, b[3]!, b[4]!, b[6]!, b[7]!, a[3]!,
+          a[4]!, a[8]!]
+    if a[9]!.isAppOfArity ``mapBoth 10 then
+      let q := a[9]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[0]!, ls[2]!]
+      return mkAppN (mkConst ``mapBoth10mapBoth us)
+        #[b[0]!, b[1]!, b[2]!, a[0]!, a[2]!, b[5]!, a[5]!, b[3]!, b[4]!, b[6]!, b[7]!, b[8]!,
+          b[9]!, a[3]!, a[4]!, a[8]!]
+    if a[8]!.isAppOfArity ``chain 8 then
+      let q := a[8]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!, ls[2]!]
+      return mkAppN (mkConst ``mapBoth9chain us)
+        #[b[0]!, a[1]!, a[2]!, a[5]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, b[6]!, b[7]!, a[6]!,
+          a[7]!, a[9]!]
+    if a[8]!.isAppOfArity ``thenMap 8 then
+      let q := a[8]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!, ls[2]!]
+      return mkAppN (mkConst ``mapBoth9thenMap us)
+        #[b[0]!, b[1]!, a[1]!, a[2]!, b[5]!, a[5]!, b[2]!, b[3]!, b[4]!, b[6]!, b[7]!, a[6]!,
+          a[7]!, a[9]!]
+    if a[9]!.isAppOfArity ``chain 8 then
+      let q := a[9]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[0]!, ls[2]!]
+      return mkAppN (mkConst ``mapBoth10chain us)
+        #[b[0]!, a[0]!, a[2]!, a[5]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, b[6]!, b[7]!, a[3]!,
+          a[4]!, a[8]!]
+    if a[9]!.isAppOfArity ``thenMap 8 then
+      let q := a[9]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[0]!, ls[2]!]
+      return mkAppN (mkConst ``mapBoth10thenMap us)
+        #[b[0]!, b[1]!, a[0]!, a[2]!, b[5]!, a[5]!, b[2]!, b[3]!, b[4]!, b[6]!, b[7]!, a[3]!,
+          a[4]!, a[8]!]
+  if n == `Eq.mp && e.getAppNumArgs == 4 && ls == [.zero] then
+    let a := e.getAppArgs
+    if a[2]!.isAppOfArity `congrArg 6 then
+      let q := a[2]!
+      let b := q.getAppArgs
+      let us := (q.getAppFn.constLevels!.dropLast)
+      return mkAppN (mkConst ``Eqmp3congrArg us)
+        #[b[0]!, b[4]!, b[2]!, b[3]!, b[5]!, a[3]!]
+    if a[2]!.isAppOfArity ``mapLeft 8 then
+      let q := a[2]!
+      let b := q.getAppArgs
+      let us := (q.getAppFn.constLevels!.dropLast)
+      return mkAppN (mkConst ``Eqmp3mapLeft us)
+        #[b[0]!, b[1]!, b[5]!, b[3]!, b[4]!, b[6]!, b[7]!, a[3]!]
+    if a[2]!.isAppOfArity ``mapBoth 10 then
+      let q := a[2]!
+      let b := q.getAppArgs
+      let us := (q.getAppFn.constLevels!.dropLast)
+      return mkAppN (mkConst ``Eqmp3mapBoth us)
+        #[b[0]!, b[1]!, b[5]!, b[3]!, b[4]!, b[6]!, b[7]!, b[8]!, b[9]!, a[3]!]
+  if n == ``mapThen && e.getAppNumArgs == 8 then
+    let a := e.getAppArgs
+    if a[6]!.isAppOfArity `Eq.trans 6 then
+      let q := a[6]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!]
+      return mkAppN (mkConst ``mapThen7Eqtrans us)
+        #[b[0]!, a[1]!, a[5]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, a[4]!, a[7]!]
+    if a[6]!.isAppOfArity ``mapThen 8 then
+      let q := a[6]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!]
+      return mkAppN (mkConst ``mapThen7mapThen us)
+        #[b[0]!, b[1]!, a[1]!, b[5]!, a[5]!, b[2]!, b[3]!, b[4]!, b[6]!, b[7]!, a[4]!, a[7]!]
+    if a[6]!.isAppOfArity ``chain 8 then
+      let q := a[6]!
+      let b := q.getAppArgs
+      let us := q.getAppFn.constLevels! ++ [ls[1]!]
+      return mkAppN (mkConst ``mapThen7chain us)
+        #[b[0]!, a[1]!, a[5]!, b[1]!, b[2]!, b[3]!, b[4]!, b[5]!, b[6]!, b[7]!, a[4]!, a[7]!]
+  return e
+
 def clean (e : Expr) : CoreM Expr :=
-  Core.transform e (post := fun t => return .done (fuse (tidy t)))
+  Core.transform e (pre := splitCast) (post := fun t => return .done (peel (fuse (tidy t))))
 
 /-- Contract applications of explicit lambdas and remove redundant abstractions.
-Before inserting lemmas we can also expand local lets. The depth bounds
-limit growth when the same variable occurs many times. -/
-def reduce (e : Expr) (expandLets : Bool) (depth : UInt32 := 100)
-    (valueDepth : UInt32 := 32) : CoreM Expr := do
+On the first pass we can also expand local lets. The depth bounds limit the
+growth of intermediate terms when the same variable occurs many times. -/
+def reduce (e : Expr) (expandLets : Bool) : CoreM Expr := do
   Core.transform e (post := fun t => do
     let t := t.consumeMData
-    let t := if expandLets && t.isLet && t.approxDepth ≤ depth &&
-        t.letValue!.approxDepth ≤ valueDepth then t.letBody!.instantiate1 t.letValue! else t
+    let t := if expandLets && t.isLet && t.approxDepth ≤ 280 &&
+        t.letValue!.approxDepth ≤ 80 then t.letBody!.instantiate1 t.letValue! else t
     let t := if t.approxDepth ≤ 128 && t.isHeadBetaTarget then t.headBeta else t
     -- Reduction can expose adjacent equality steps that were separated
     -- by a local definition or by the application of a lemma.
-    return .done (fuse (tidy (Meta.Sym.etaReduce t))))
+    return .done (peel (fuse (tidy (Meta.Sym.etaReduce t)))))
 
 /-- Count distinct subexpressions as a local heuristic. Each pass keeps the
 old term in case of a tie. -/
@@ -368,6 +787,21 @@ def weight (e : Expr) : CoreM Nat := do
 def smaller (a b : Expr) : CoreM Expr := do
   if a == b then return a
   return if (← weight b) < (← weight a) then b else a
+
+/-- Open a block of local bindings in one substitution into its continuation.
+The values are indexed in source order. Avoid specializing applications here. -/
+def openBlocks (e : Expr) : CoreM Expr :=
+  Core.transform e (pre := fun t => do
+    if !t.isLet || t.approxDepth > 512 then return .continue
+    let mut rest := t
+    let mut values := #[]
+    while rest.isLet && values.size < 64 do
+      let v := rest.letValue!.instantiateRev values
+      if v.approxDepth > 160 then break
+      values := values.push v
+      rest := rest.letBody!
+    if values.isEmpty then return .continue
+    return .visit (rest.instantiateRev values))
 
 abbrev Repl := Std.HashMap Name (List Name × Expr)
 
@@ -401,10 +835,6 @@ def build (src dest : Name) : CoreM Unit := do
   -- Postpone these replacements until after reducing applications of
   -- lambdas. Otherwise each caller may specialize the entire proof.
   let mut shared : Repl := {}
-  -- Apply these additional substitutions only at declaration boundaries.
-  -- Their bodies thus do not change the earlier decisions about inlining
-  -- and beta reduction. Each closed proof is still shared across its uses.
-  let mut late : Repl := {}
   let mut lemmas : Nat := 0
   let mut defs : Nat := 0
   for n in order.sorted do
@@ -419,28 +849,22 @@ def build (src dest : Name) : CoreM Unit := do
     | .thmInfo a =>
       let mut v ← clean a.value
       v ← smaller v (← reduce v true)
-      -- Try a second pass through deeper lets before inserting any other lemmas.
-      -- Keep the result only when the number of distinct subterms decreases.
-      v ← smaller v (← reduce v true 240 72)
+      if v.approxDepth ≤ 700 then
+        v ← smaller v (← openBlocks v)
+      v ← Core.transform v (pre := fun t => return .continue (some (pack t)))
       v := sub v tab
       v ← smaller v (← reduce v false)
       if n != src && single && (← weight v) ≤ 12000 then
         tab := tab.insert n (c.levelParams, v)
       else
         v := sub v shared
-        if n != src && !single && uses ≤ 12 && c.levelParams.isEmpty && (← weight v) ≤ 5000 then
+        if n != src && c.levelParams.isEmpty && uses ≤ 96 then
           shared := shared.insert n ([], v)
-        else
-          v := sub v late
-          let ty := sub ty late
-          -- Limit the total amount of proof to recheck in the callers.
-          if n != src && c.levelParams.isEmpty && uses * (← weight v) ≤ 50000 then
-            late := late.insert n ([], v)
-          else if v != a.value || ty != a.type || n == src then
-            let name := if n == src then dest else dest ++ `lemmas ++ n
-            addDecl <| .thmDecl { a with name, all := [name], type := ty, value := v }
-            tab := tab.insert n (c.levelParams, mkConst name (c.levelParams.map Level.param))
-            lemmas := lemmas + 1
+        else if v != a.value || ty != a.type || n == src then
+          let name := if n == src then dest else dest ++ `lemmas ++ n
+          addDecl <| .thmDecl { a with name, all := [name], type := ty, value := v }
+          tab := tab.insert n (c.levelParams, mkConst name (c.levelParams.map Level.param))
+          lemmas := lemmas + 1
     | .defnInfo a =>
       -- A definition can contain proofs, for instance the laws of a
       -- ring homomorphism. Simplify those proofs before substitution.
@@ -449,14 +873,14 @@ def build (src dest : Name) : CoreM Unit := do
       let cheap := single && (← weight v) ≤ 800
       if cheap && !(`OAI.NumberTheory.Beal.Jets).isPrefixOf (privateToUserName n) then
         tab := tab.insert n (c.levelParams, v)
-      else
-        let v := sub v late
-        let ty := sub ty late
-        if v != a.value || ty != a.type then
-          let name := dest ++ `defs ++ n
-          addDecl <| .defnDecl { a with name, all := [name], type := ty, value := v }
-          tab := tab.insert n (c.levelParams, mkConst name (c.levelParams.map Level.param))
-          defs := defs + 1
+      else if c.levelParams.isEmpty && uses ≤ 24 &&
+          !(`OAI.NumberTheory.Beal.Jets).isPrefixOf (privateToUserName n) then
+        shared := shared.insert n ([], v)
+      else if v != a.value || ty != a.type then
+        let name := dest ++ `defs ++ n
+        addDecl <| .defnDecl { a with name, all := [name], type := ty, value := v }
+        tab := tab.insert n (c.levelParams, mkConst name (c.levelParams.map Level.param))
+        defs := defs + 1
     | _ => throwError "unexpected declaration {n}"
   unless (← getEnv).contains dest do throwError "result not generated"
   logInfo m!"Checked {lemmas} theorems and {defs} definitions."

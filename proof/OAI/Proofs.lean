@@ -797,6 +797,66 @@ def openBlocks (e : Expr) : CoreM Expr :=
     if values.isEmpty then return .continue
     return .visit (rest.instantiateRev values))
 
+section
+open Lean.Meta
+
+/-- Find expressions that recur under different numbers of binders. -/
+partial def factors (v : Expr) : MetaM (Array Expr) := do
+  let seen ← IO.mkRef ({} : Std.HashMap Expr Nat)
+  let found ← IO.mkRef #[]
+  let rec visit (t : Expr) (d : Nat) : MetaM Unit := do
+    unless t.hasFVar do return
+    if let some k := (← seen.get)[t]? then
+      if k != d && k != 0 && !t.isFVar && !t.hasLooseBVars then
+        found.modify (·.push t)
+        seen.modify (·.insert t 0)
+      return
+    seen.modify (·.insert t d)
+    match t with
+    | .lam _ a b _ | .forallE _ a b _ => visit a d; visit b (d+1)
+    | .letE _ a e b _ => visit a d; visit e d; visit b (d+1)
+    | .app f x => visit f d; visit x d
+    | .proj _ _ x | .mdata _ x => visit x d
+    | _ => pure ()
+  visit v 1
+  found.get
+
+/-- Give repeated calculations local names, starting with the smallest.
+The variable numbers in a term normally shift every time we introduce a
+hypothesis. Naming the term once lets all those uses share the calculation.
+Keep small applications inline to pay for the type of each new let. -/
+def shareBody (v : Expr) : MetaM Expr := do
+  let mut tab : Std.HashMap Expr Expr := {}
+  let mut lets := #[]
+  let replace (m : Std.HashMap Expr Expr) (e : Expr) :=
+    e.replace fun x => if x.hasFVar then m[x]? else some x
+  for t in (← factors v).qsort (·.approxDepth < ·.approxDepth) do
+    let x := replace tab t
+    let n ← IO.mkRef 0
+    x.forEach' fun y => do
+      if !y.hasFVar || y.isFVar then return false
+      n.modify (· + 1)
+      return true
+    if (← n.get) < 3 then continue
+    let f := mkFVar (← mkFreshFVarId)
+    let ty ← inferType t
+    lets := lets.push (f, replace tab ty, x)
+    tab := tab.insert t f
+  if lets.isEmpty then return v
+  let xs := lets.map (·.1)
+  let mut out := (replace tab v).abstract xs
+  for i in [:lets.size] do
+    let j := lets.size - 1 - i
+    let (_, ty, x) := lets[j]!
+    let as := xs.extract 0 j
+    out := mkLet `s (ty.abstract as) (x.abstract as) out
+  return out
+
+def shareTheorem (v : Expr) : MetaM Expr :=
+  lambdaTelescope v fun xs b => do mkLambdaFVars xs (← shareBody b)
+
+end
+
 abbrev Repl := Std.HashMap Name (List Name × Expr)
 
 /-- Replace constants throughout an expression. A replacement may be a new
@@ -878,6 +938,9 @@ def build (src dest : Name) : CoreM Unit := do
     let closed := c.levelParams != p[n]!.levelParams
     let uses := order.uses.getD n 0
     let single := uses == 1
+    -- Keep the p-adic typeclass arguments in their original form. Even
+    -- naming them by local lets can make definitional equality expensive.
+    let jets := (`OAI.NumberTheory.Beal.Jets).isPrefixOf (privateToUserName n)
     match c with
     | .thmInfo a =>
       let mut v ← clean a.value
@@ -885,6 +948,8 @@ def build (src dest : Name) : CoreM Unit := do
       if v.approxDepth ≤ 700 then
         v ← smaller v (← openBlocks v)
       v ← Core.transform v (pre := fun t => return .continue (some (pack t)))
+      if !jets && v.approxDepth ≤ 700 then
+        v ← smaller v (← (shareTheorem v).run')
       v := sub v tab
       v ← smaller v (← reduce v false)
       if n != src && single && (← weight v) ≤ 12000 then
@@ -904,10 +969,9 @@ def build (src dest : Name) : CoreM Unit := do
       let body ← smaller a.value (← reduce a.value true)
       let v := sub (sub body tab) shared
       let cheap := single && (← weight v) ≤ 800
-      if cheap && !(`OAI.NumberTheory.Beal.Jets).isPrefixOf (privateToUserName n) then
+      if cheap && !jets then
         tab := tab.insert n (c.levelParams, v)
-      else if c.levelParams.isEmpty && uses ≤ 24 &&
-          !(`OAI.NumberTheory.Beal.Jets).isPrefixOf (privateToUserName n) then
+      else if c.levelParams.isEmpty && uses ≤ 24 && !jets then
         shared := shared.insert n ([], v)
       else if v != a.value || ty != a.type || closed then
         let name := dest ++ `defs ++ n

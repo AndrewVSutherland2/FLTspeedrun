@@ -15,12 +15,6 @@ namespace OAI.NumberTheory.Beal.Cyclic.Fiber
 
 open Real Shape
 
-private lemma expense_two : expense ≤ 2.283 := by
-  have h := log_le_sub_one_of_pos (show (0:ℝ) < 4.001 / 2^2 by norm_num)
-  rw [log_div (by positivity) (by positivity), log_pow] at h
-  norm_num [expense, budget, max_def] at *
-  split <;> linarith_grobner only [h, log_two_lt_d9]
-
 variable {U V m : ℕ}
 
 private def ν (p : Nat.Primes) (U : ℕ) : ℝ := U.factorization p.val
@@ -54,7 +48,7 @@ private lemma power_jet (p : Nat.Primes) (pos : 0 < U) {X : ℤ} (absEq : X.natA
 half the log height plus a constant, against the stronger local slope. -/
 theorem fermat_bound (hsi : Spectral.SpectralInequality)
     {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (h : (a^m).Coprime (b^m))
-    (eq : c^m = a^m + b^m) (hm : 5 ≤ m) : c^m < 2^75 := by
+    (eq : c^m = a^m + b^m) (hm : 5 ≤ m) : c^m < 2^85 := by
   by_contra! ge
   let U := a^m
   let V := b^m
@@ -77,8 +71,8 @@ theorem fermat_bound (hsi : Spectral.SpectralInequality)
   have absX : X.natAbs = U := by simp [X]
   have absY : Y.natAbs = V := by simp [Y]
   have diff : X - Y = T := by simp [X, Y, eq]
-  have low : 75 * log 2 ≤ log T := by
-    have h := log_le_log (by positivity : (0:ℝ) < 2^75) (show (2:ℝ)^75 ≤ T by exact_mod_cast ge)
+  have low : 85 * log 2 ≤ log T := by
+    have h := log_le_log (by positivity : (0:ℝ) < 2^85) (show (2:ℝ)^85 ≤ T by exact_mod_cast ge)
     rw [log_pow] at h
     exact_mod_cast h
   have estimate : 0.5507 * log T ≤ (log 2 + log T)/2 + expense := by
@@ -95,7 +89,8 @@ theorem fermat_bound (hsi : Spectral.SpectralInequality)
       (by rwa [norm, norm, absX, absY] : _ ≤ (log 2 + log T)/2)
       hl (by linarith_grobner only [low, log_two_gt_d9])
     simpa [diff] using hh
-  -- The slope difference 0.5507 − 1/2 already absorbs the losses at T = 2^75.
-  linarith_grobner only [estimate, expense_two, low, log_two_gt_d9]
+  -- The slope difference 0.5507 − 1/2 already absorbs the losses at T = 2^85.
+  unfold expense at estimate
+  linarith_grobner only [estimate, low, log_two_gt_d9]
 
 end OAI.NumberTheory.Beal.Cyclic.Fiber

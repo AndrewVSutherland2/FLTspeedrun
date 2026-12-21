@@ -152,28 +152,23 @@ private lemma frame {w : K} (hw : Root w) (z : K) (hz : ∀ τ : Gal(K/ℚ), (τ
     {P : Prop} (use : ∀ u : J → Fin 2 → 𝓞 K, orbit u base →
       ∀ a : K, a ≠ 0 → lift (u base) = a • row w z →
       (∀ σ : K →+* ℂ, let H := size σ (lift (u base))
-                      1000 ≤ H ∧ gram σ u = ((1 + 4*H : ℝ) : ℂ) • 1) → P) : P := by
+                      2 ≤ H ∧ gram σ u = ((1 + 4*H : ℝ) : ℂ) • 1) → P) : P := by
   refine clear_denoms (K := K) (fun i : J × Fin 2 ↦ rows w z i.1 i.2) fun d hd v hv ↦ ?_
-  let a := 32 * (d:K)
-  let u (j : J) (k : Fin 2) : 𝓞 K := 32 * v (j,k)
-  have hu (j : J) (k : Fin 2) : (u j k : K) = a * rows w z j k := by
-    simp [u, hv, a, mul_assoc, map_ofNat]
+  let a : K := d
+  let u (j : J) (k : Fin 2) : 𝓞 K := v (j,k)
+  have hu (j : J) (k : Fin 2) : (u j k : K) = a * rows w z j k := hv (j,k)
   have hb : lift (u base) = a • row w z := funext (hu base)
   refine use u ?_ a (by simp [a,hd]) hb fun σ ↦ ?_
   · intro τ
     obtain ⟨j,hj⟩ := closed hw hz τ
-    exact ⟨j, fun k ↦ by rw [hu, hu, hj, map_mul]; simp [a, map_ofNat, rows, base]⟩
+    exact ⟨j, fun k ↦ by rw [hu, hu, hj, map_mul]; simp [a, rows, base]⟩
   dsimp only
   rw [hb, size_smul]
   constructor
-  · simp only [a, size, map_row, Q_row (hw.map σ), map_mul, map_intCast,
-      map_ofNat, norm_mul, Complex.norm_ofNat, Complex.norm_intCast, mul_pow]
+  · simp only [a, size, map_row, Q_row (hw.map σ), map_intCast, Complex.norm_intCast]
     have hd' : (1 : ℝ) ≤ |(d:ℝ)| := by exact_mod_cast Int.one_le_abs hd
-    -- The factor 32 alone more than covers the required norm threshold.
-    refine (show (1000:ℝ) ≤ 32^2 * 1 * (2 * (1 + 0)) by norm_num).trans ?_
-    gcongr
-    · exact one_le_pow₀ hd'
-    · exact sq_nonneg _
+    refine le_trans ?_ (le_mul_of_one_le_left (by positivity) (one_le_pow₀ hd'))
+    exact le_mul_of_one_le_right zero_le_two (le_add_of_nonneg_right (sq_nonneg _))
   · ext r t
     have h (j : J) : outer σ (lift (u j)) r t = (‖σ a‖:ℂ)^2 * outer σ (rows w z j) r t := by
       rw [← Complex.conj_mul']
@@ -248,7 +243,7 @@ theorem stable_le [IsGalois ℚ K] (hsi : SpectralInequality)
     {y : Fin 2 → K} (hy : Framed y)
     (hstable : Stable F) (hf : ∀ᶠ v in cofinite, (F v).Null) (hfits : ∀ v, (F v).Fits v y) :
     wsum (fun v ↦ (F v).psi freq - (F v).w * penalty (F v)) ≤
-      freq.width * (ht y + log 4.001 + 2 * freq.len + 4 * theta freq) := by
+      freq.width * (ht y + log 4.5 + 2 * freq.len + 4 * theta freq) := by
 
   obtain ⟨hne,w,z,hw,rfl,hz⟩ := hy
   refine frame hw z hz fun u ho a ha hu hg ↦ ?_
@@ -261,10 +256,10 @@ theorem stable_le [IsGalois ℚ K] (hsi : SpectralInequality)
   simp only [fee, Finset.expect_const Finset.univ_nonempty, hu, ht_smul ha hne] at h
   apply h.trans
   have hb := freq.width_pos
-  have hreb : (𝔼 σ, rebate (a • row w z) σ (gram σ u)) ≤ log 4.001 := by
+  have hreb : (𝔼 σ, rebate (a • row w z) σ (gram σ u)) ≤ log 4.5 := by
     refine Finset.expect_le Finset.univ_nonempty fun σ _ => ?_
     let H := size σ (lift (u base))
-    have hH : 1000 ≤ H := (hg σ).1
+    have hH : 2 ≤ H := (hg σ).1
     have hp : 0 < H := size_pos σ hn
     have hp' : 0 < 1 + 4*H := by positivity
     rw [rebate, ← hu, (hg σ).2, Matrix.det_smul, Matrix.det_one, mul_one, norm_pow,
@@ -278,24 +273,19 @@ end
 
 section
 
-private lemma log_lower : 3.65 ≤ 2 * log (2 * π) := by
-  have cmp := log_le_sub_one_of_pos (show (0:ℝ) < 2^5 / (2*π)^2 by positivity)
-  have bound : (2:ℝ)^5 / (2*π)^2 ≤ 0.812 := by
-    rw [div_le_iff₀ (by positivity)]
-    refine (show (2:ℝ)^5 ≤ 0.812 * (2 * 3.14)^2 by norm_num).trans ?_
+-- The frame cost combines with the archimedean factor since 4.5 · 2³ = 6².
+private lemma frame_cost : log 4.5 + 2 * freq.len + 4 * theta freq ≤ 1.1 := by
+  have h : (4.5:ℝ) * 2^3 ≤ (2 * π)^2 := by
+    refine (show (4.5:ℝ) * 2^3 ≤ (2 * 3)^2 by norm_num).trans ?_
     gcongr
-    exact pi_gt_d2.le
-  rw [log_div (by positivity) (by positivity), log_pow, log_pow] at cmp
-  have hl : (3.65 - 1 + 0.812) / 5 ≤ log 2 :=
-    le_trans (by norm_num) log_two_gt_d9.le
-  rw [Nat.cast_ofNat, Nat.cast_ofNat] at cmp
-  linear_combination (norm := grind only) cmp + bound + 5 * hl
-
-private lemma budget_lower : 2 * freq.len + 4 * theta freq ≤ budget := by
-  simp [freq, Spectral.band, Band.len, theta, budget]
+    exact pi_gt_three.le
+  replace h := log_le_log (by positivity) h
+  rw [log_mul (by positivity) (by positivity), log_pow, log_pow] at h
+  push_cast at h
+  simp [freq, Spectral.band, Band.len, theta]
   rw [log_mul (by positivity) (by positivity), log_exp,
     show (2 : ℝ) - 1 = 1 by norm_num, div_one, log_one]
-  linarith_grobner only [log_lower, one_half_lt_eulerMascheroniConstant]
+  linarith_grobner only [h, log_two_lt_d9, one_half_lt_eulerMascheroniConstant]
 
 private lemma width_eq : freq.width = 1 := by
   simp [freq, Spectral.band, Band.width]; norm_num
@@ -414,13 +404,13 @@ private lemma stable_of_large (h : Admissible y F g) (hy : y ≠ 0)
 theorem bound [IsGalois ℚ K]
     (h : Admissible y F g) (hsi : SpectralInequality)
     {H G : ℝ} (hy : Framed y) (hH : 20 ≤ H) (hh : ht y ≤ H) (hg : Weighted.Total g G) :
-    G ≤ H + max 0 (log 4.001 + budget) := by
+    G ≤ H + 1.1 := by
   let W := wsum (fun v ↦ (F v).w)
   have hw : Weighted.Total (fun v ↦ (F v).w) W := total_wsum' (h.finite.mono fun v hv ↦ hv.1)
   -- At height at least 20, even the crude bound 0.6 W suffices unless
   -- the total weight forces stability.
   rcases le_or_gt W (1.4 * (H + 1) + 2) with hW | hW
-  · apply le_trans _ (le_add_of_nonneg_right (le_max_left ..))
+  · apply le_trans _ (le_add_of_nonneg_right (by norm_num))
     exact (hg.le (hw.mul _) (fun v ↦ (h.credible v).bound_g)).trans
       (by linarith_grobner only [hH, hW])
   have hu := stable_le hsi F hy
@@ -429,8 +419,8 @@ theorem bound [IsGalois ℚ K]
   refine (hg.le (total_wsum' ?_) (fun v ↦ (h.credible v).gain)).trans (hu.trans ?_)
   · filter_upwards [h.finite] with v hv
     simp [hv.1, hv.psi_eq_zero]
-  · rw [add_assoc (ht y + log 4.001), add_assoc]
-    exact add_le_add hh ((add_le_add le_rfl budget_lower).trans (le_max_right ..))
+  · rw [add_assoc (ht y) (log 4.5), add_assoc]
+    exact add_le_add hh frame_cost
 
 end Admissible
 
@@ -526,7 +516,7 @@ private lemma single_bound [IsGalois ℚ K]
     (h₂ : Total (fun v : FinPlace K ↦ wild v.resPrime.val * lp v) (log 2))
     (hh : ∀ v : FinPlace K, Witness (v.embedding w) (v.embedding z) (t v) (d v))
     {P : Prop} (use : ∀ D, Weighted.Total (fun v ↦ d v * lp v) D →
-      D ≤ A + log 2 + max 0 (log 4.001 + budget) → P) : P := by
+      D ≤ A + log 2 + 1.1 → P) : P := by
   have hz4 : z^4 = (X:K) / Y := (eq_div_iff (by exact_mod_cast hy)).mpr hz
   refine assemble h₀ hh fun F hF he' ↦ ?_
   have hfr : Framed (row w z) := by

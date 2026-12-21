@@ -111,7 +111,7 @@ lemma Input.gain (inp : Input X Y t) (hw : Root w) (hr : (z^2)^2 = X / Y) :
     exact ⟨_, _, good false z (by simpa [ε] using e),
       good true (w*z) (by simpa [rot, ε, sub_eq_add_neg, add_comm] using e.neg), total⟩
 
-def expense : ℝ := log 2 + max 0 (log 4.001 + budget) + log 2
+def expense : ℝ := log 2 + 1.1 + log 2
 
 end Fiber
 end OAI.NumberTheory.Beal.Cyclic

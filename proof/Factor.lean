@@ -29,17 +29,17 @@ private def index : ℕ → ℕ
   | 11 => 86
   | 13 | 19 | 31 => 10
   | 17 | 71 => 8
-  | 37 | 43 | 67 | 73 => 4
+  | 37 | 43 | 67 | 73 | 79 => 4
   | 47 | 59 => 14
   | 61 => 16
   | _ => 2
 
 set_option maxHeartbeats 1600000 in
-private theorem table : ∀ i : Fin 75, 11 ≤ i.val → i.val.Prime →
+private theorem table : ∀ i : Fin 85, 11 ≤ i.val → i.val.Prime →
     let p := i.val
     let n := index p
     (p*n+1).Prime ∧ (∀ a : Fin (p*n+1), (a.val^p+1)^n % (p*n+1) = 1 → a.val = 0) ∧
-      2^75 ≤ (p*n+1)^p := by decide +kernel
+      2^85 ≤ (p*n+1)^p := by decide +kernel
 
 /- For exponents 5 and 7 the auxiliary prime can be smaller than the bases.
 For each pth root of unity modulo q, give a small fraction v/u lifting it
@@ -64,12 +64,12 @@ private abbrev Lines (p q r : ℕ) [NeZero q] (line : ℕ → ℤ × ℤ) :=
   ∀ t : ZMod q, t^p = 1 →
     let (u,v) := line t.val
     (u : ZMod q) * t = v ∧ (v : ZMod q) ≠ 0 ∧
-    v^p ≡ u^p [ZMOD (q:ℤ)^p] ∧ (u.natAbs + v.natAbs) * 32768 < q^p ∧
+    v^p ≡ u^p [ZMOD (q:ℤ)^p] ∧ (u.natAbs + v.natAbs) * 131072 < q^p ∧
     ∀ k : ZMod r, k^p = (↑(v^p - u^p : ℤ) : ZMod r) → v = u
 
 private theorem on_line {p q r : ℕ} [Fact q.Prime] (hp : p ≠ 0) (hn : ¬q ∣ p)
     {line : ℕ → ℤ × ℤ} (test : Lines p q r line)
-    {a b c : ℤ} (ha : a.natAbs ≤ 32768) (hb : b.natAbs ≤ 32768)
+    {a b c : ℤ} (ha : a.natAbs ≤ 131072) (hb : b.natAbs ≤ 131072)
     (eq : a^p-b^p = c^p) (hc : c ≠ 0) (h : (q:ℤ) ∣ c) (nb : ¬(q:ℤ) ∣ b) : False := by
   have pq := Nat.prime_iff_prime_int.mp (Fact.out : q.Prime)
   have H : b^p ≡ a^p [ZMOD (q:ℤ)^p] :=
@@ -114,7 +114,7 @@ private theorem on_line {p q r : ℕ} [Fact q.Prime] (hp : p ≠ 0) (hn : ¬q �
   exact pow_ne_zero p hc eq.symm
 
 private theorem small_aux {x y z p q r : ℕ} (hx : 0 < x) (hy : 0 < y) (xz : x < z) (yz : y < z)
-    (eq : x^p + y^p = z^p) (hp : Odd p) (hz : z ≤ 32768) (cop : (x^p).Coprime (y^p))
+    (eq : x^p + y^p = z^p) (hp : Odd p) (hz : z ≤ 131072) (cop : (x^p).Coprime (y^p))
     (hq : q.Prime) (hn : ¬q ∣ p) (h : q ∣ x ∨ q ∣ y ∨ q ∣ z)
     {line : ℕ → ℤ × ℤ} (test : @Lines p q r ⟨hq.ne_zero⟩ line) : False := by
   let : Fact q.Prime := ⟨hq⟩
@@ -141,13 +141,13 @@ private theorem small_aux {x y z p q r : ℕ} (hx : 0 < x) (hy : 0 < y) (xz : x 
       (by exact_mod_cast h) (by rw [dvd_neg]; exact_mod_cast ny)
 
 theorem no_small_fermat {x y z p : ℕ} (hx : 0 < x) (hy : 0 < y) (hp : p.Prime)
-    (h5 : 5 ≤ p) (eq : x^p + y^p = z^p) (small : z^p < 2^75)
+    (h5 : 5 ≤ p) (eq : x^p + y^p = z^p) (small : z^p < 2^85)
     (cop : (x^p).Coprime (y^p)) : False := by
   have xz : x < z := lt_of_pow_lt_pow_left' p (eq ▸ Nat.lt_add_of_pos_right (pow_pos hy p))
   have yz : y < z := lt_of_pow_lt_pow_left' p (eq ▸ Nat.lt_add_of_pos_left (pow_pos hx p))
-  have bound : z ≤ 32768 := by
+  have bound : z ≤ 131072 := by
     apply le_of_not_gt fun h => small.not_ge ?_
-    exact (show 2^75 ≤ 32768^5 by decide).trans
+    exact (show 2^85 ≤ 131072^5 by decide).trans
       ((Nat.pow_le_pow_left h.le _).trans (Nat.pow_le_pow_right (hx.trans xz) h5))
   by_cases h : p = 5
   · subst p
@@ -159,7 +159,7 @@ theorem no_small_fermat {x y z p : ℕ} (hx : 0 < x) (hy : 0 < y) (hp : p.Prime)
     exact small_aux hx hy xz yz eq (by decide) bound cop (q := 29) (by decide) (by decide)
       (auxiliary eq 4 (by decide) (by decide +kernel))
       (r := 43) (line := seventhLine) (by decide +kernel)
-  have lim : p < 75 := by
+  have lim : p < 85 := by
     apply lt_of_not_ge
     intro h'
     have two : 2 ≤ z := (Nat.succ_le_succ hx).trans (Nat.succ_le_of_lt xz)

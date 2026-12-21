@@ -26,8 +26,4 @@ open Real
 
 abbrev Qbar := AlgebraicClosure ℚ
 
-/-- Budget, ex δ and frame size. Uses numerical upper bound
-−2γ − 2 log (2π) < −4.65. -/
-def budget : ℝ := 6 * log 2 - 4.65
-
 end OAI.NumberTheory.Beal.Cyclic

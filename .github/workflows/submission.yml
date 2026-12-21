@@ -37,3 +37,4 @@ jobs:
       proof-ref: ${{ github.event.pull_request.head.sha }}
       pull-request: ${{ github.event.pull_request.number }}
       artifact: submission-export
+      author: ${{ github.event.pull_request.user.login }}

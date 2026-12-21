@@ -46,6 +46,13 @@ on:
         description: Prefix of the artifact names of a pull request (the board name is appended).
         type: string
         default: export
+      author:
+        description: >-
+          GitHub login of the author of the pull request, or empty.  Its metadata file must be
+          submissions/LOGIN.json; with the login given, a wrong name is refused here, in the
+          first minute, and not only by the judge after the build.
+        type: string
+        default: ''
 
 permissions: {}
 
@@ -90,7 +97,10 @@ jobs:
         if: inputs.pull-request != 0
         env:
           MERGE_BASE: ${{ steps.objects.outputs.merge_base }}
-        run: python3 -I judge/check_source.py --repo "$RUNNER_TEMP/pr.git" --diff "$MERGE_BASE" "$PROOF_REF"
+          AUTHOR: ${{ inputs.author }}
+        run: >-
+          python3 -I judge/check_source.py --repo "$RUNNER_TEMP/pr.git" --diff "$MERGE_BASE" "$PROOF_REF"
+          ${AUTHOR:+"--metadata-name=$AUTHOR"}
 
       - name: Nothing to derive
         if: inputs.pull-request == 0

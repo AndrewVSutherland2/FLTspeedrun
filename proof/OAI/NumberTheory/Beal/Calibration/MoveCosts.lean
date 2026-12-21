@@ -2,6 +2,7 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Calibration.Polar
 import OAI.NumberTheory.Beal.Calibration.LatticeApproximation
+import OAI.NumberTheory.Beal.Spectral.Basic
 import Mathlib.Analysis.Matrix.LDL
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.Data.Matrix.ColumnRowPartitioned
@@ -12,7 +13,7 @@ namespace OAI.NumberTheory.Beal.Calibration
 open Matrix NumberField Real Module Filter Spectral OAI.NumberTheory.Transcendence.Arith
 open scoped Topology ComplexOrder BigOperators ComplexConjugate
 
-variable {K : Type} [Field K] [NumberField K] {m : ℕ}
+variable {K : Type} [Field K] [NumberField K]
 
 namespace GS
 
@@ -127,17 +128,10 @@ end Gram
 
 /-!
 ## Lift lengths on the X alphabet to the full alphabet
-
-The matrix has blocks `[A cA; 0 I]` where `c=0` in pure and negative moves
-and `c=1` in the mixed move. We can process the X rows first even if
-depths are negative (in that case `c=0`); the Z rows simply need projection
-off the X row space. So given an orthogonalization for A, we build a
-certificate (`exists_lift`) by block formulas. There is a toll, negligible
-as the Z column log-scale w goes to −∞ and zero if `c=0`.
 -/
 section MoveLift
 
-variable {r : Coord m ↪ ℕ} {A : Matrix (Coord m) (Coord m) ℂ}
+variable {r : Coord ↪ ℕ} {A : Matrix Coord Coord ℂ}
 
 section
 variable (w c : ℝ)
@@ -162,7 +156,7 @@ lemma corr_norm :
 
 variable (O : Orth r A)
 
-def liftedL : Matrix (Letter m) (Letter m) ℂ := .fromBlocks O.L 0 (corr w c • A⁻¹) 1
+def liftedL : Matrix Letter Letter ℂ := .fromBlocks O.L 0 (corr w c • A⁻¹) 1
 
 lemma liftedL_mul (ha : A.det = 1) :
     liftedL w c O * fromBlocks A (c • A) 0 1 =
@@ -170,10 +164,10 @@ lemma liftedL_mul (ha : A.det = 1) :
   simp [liftedL, fromBlocks_multiply, nonsing_inv_mul _ (ha.symm ▸ isUnit_one), add_smul, mul_smul]
   exact smul_comm _ _ _
 
-def lengths : Letter m → ℝ := Sum.elim (fun i => O.len i + toll w c) (fun _ => w - toll w c)
+def lengths : Letter → ℝ := Sum.elim (fun i => O.len i + toll w c) (fun _ => w - toll w c)
 
-lemma norm_lifted (ha : A.det = 1) (i : Letter m) :
-    ∑ j, ‖(liftedL w c O * (fromBlocks A (c • A) 0 1 : Matrix (Letter m) (Letter m) ℂ)) i j‖ ^ 2 *
+lemma norm_lifted (ha : A.det = 1) (i : Letter) :
+    ∑ j, ‖(liftedL w c O * (fromBlocks A (c • A) 0 1 : Matrix Letter Letter ℂ)) i j‖ ^ 2 *
       exp (2 * Act.logScale w j) = exp (2 * lengths w c O i) := by
   rw [liftedL_mul w c O ha, Fintype.sum_sum_type]
   cases i with
@@ -185,14 +179,14 @@ lemma norm_lifted (ha : A.det = 1) (i : Letter m) :
     simpa [Act.logScale, lengths, Matrix.one_apply, -Complex.ofReal_add, -Complex.ofReal_mul,
       apply_ite, ite_mul] using corr_norm w c
 
-lemma total_lifted (ha : A.det = 1) : ∑ i, lengths w c O i = ∑ i : Letter m, Act.logScale w i := by
+lemma total_lifted (ha : A.det = 1) : ∑ i, lengths w c O i = ∑ i : Letter, Act.logScale w i := by
   rw [Fintype.sum_sum_type (f := Act.logScale w), Fintype.sum_sum_type]
   simp [Act.logScale, lengths, -Fintype.sum_sum_type, Finset.sum_add_distrib, O.total, vol_zero ha]
 
-def liftedRank (r : Coord m ↪ ℕ) : Letter m → ℕ := Sum.elim r (fun _ => Finset.univ.sup r + 1)
+def liftedRank (r : Coord ↪ ℕ) : Letter → ℕ := Sum.elim r (fun _ => Finset.univ.sup r + 1)
 
-lemma tri_lifted {h : Coord m → ℝ} (hr : ∀ i j, r j < r i → h i ≤ h j) (hc : c ≠ 0 → ∀ j, 0 ≤ h j)
-    (i j : Letter m) (hne : liftedL w c O i j ≠ 0) :
+lemma tri_lifted {h : Coord → ℝ} (hr : ∀ i j, r j < r i → h i ≤ h j) (hc : c ≠ 0 → ∀ j, 0 ≤ h j)
+    (i j : Letter) (hne : liftedL w c O i j ≠ 0) :
     i = j ∨ liftedRank r j < liftedRank r i ∧ Sum.elim h (fun _ => 0) i ≤
       Sum.elim h (fun _ => 0) j := by
   rcases i with i | i <;> rcases j with j | j <;>
@@ -208,8 +202,8 @@ lemma tri_lifted {h : Coord m → ℝ} (hr : ∀ i j, r j < r i → h i ≤ h j)
 
 end
 
-lemma exists_lift (a : Act K m) (w c : ℝ) (h : Coord m → ℝ) (r : Coord m ↪ ℕ)
-    (M : (K →+* ℂ) → Matrix (Coord m) (Coord m) ℂ) (P : (K →+* ℂ) → ℝ)
+lemma exists_lift (a : Act K) (w c : ℝ) (h : Coord → ℝ) (r : Coord ↪ ℕ)
+    (M : (K →+* ℂ) → Matrix Coord Coord ℂ) (P : (K →+* ℂ) → ℝ)
     (hmat : ∀ σ : K →+* ℂ, a.mat.map (fun x => σ x) =
       fromBlocks (M σ) (c • M σ) 0 1)
     (hdet : ∀ σ, (M σ).det = 1) (hh : a.h = Sum.elim h (fun _ => 0)) (hc : c ≠ 0 → ∀ j, 0 ≤ h j)
@@ -234,29 +228,29 @@ lemma exists_lift (a : Act K m) (w c : ℝ) (h : Coord m → ℝ) (r : Coord m �
   rw [Finset.sum_const, Finset.card_univ, Embeddings.card, nsmul_eq_mul, ← Finset.mul_sum]
 
 /-- A rank function with the first block up front. -/
-def front : Coord m ↪ ℕ :=
+def front : Coord ↪ ℕ :=
   ((Equiv.sumCongr (Fintype.equivFin _) (Equiv.refl _)).trans finSumFinEquiv).toEmbedding.trans
     Fin.valEmbedding
 
-lemma front_lt (i : XCoord m) (j : Fin 2) : front (.inl i) < front (m := m) (.inr j) :=
+lemma front_lt (i : XCoord) (j : Fin 2) : front (.inl i) < front (.inr j) :=
   lt_of_lt_of_le (Fintype.equivFin _ i).isLt (Nat.le_add_right _ _)
 
 /-- With second block up front. -/
-def back : Coord m ↪ ℕ :=
+def back : Coord ↪ ℕ :=
   ((Equiv.sumComm _ _).trans ((Equiv.sumCongr (Equiv.refl _) (Fintype.equivFin _)).trans
     finSumFinEquiv)).toEmbedding.trans Fin.valEmbedding
 
-lemma back_lt (i : XCoord m) (j : Fin 2) : back (m := m) (.inr j) < back (.inl i) :=
+lemma back_lt (i : XCoord) (j : Fin 2) : back (.inr j) < back (.inl i) :=
   lt_of_lt_of_le j.isLt (Nat.le_add_right _ _)
 
 def emb (σ : K →+* ℂ) : 𝓞 K →+* ℂ := σ.comp (algebraMap (𝓞 K) K)
 
 omit [NumberField K] in
-lemma det_map (M : Matrix (Coord m) (Coord m) (𝓞 K)) (hd : M.det = 1) (σ : K →+* ℂ) :
+lemma det_map (M : Matrix Coord Coord (𝓞 K)) (hd : M.det = 1) (σ : K →+* ℂ) :
     (M.map (emb σ)).det = 1 := ((emb σ).map_det M).symm.trans (hd ▸ _root_.map_one (emb σ))
 
-lemma lift_xOnly (M : Matrix (Coord m) (Coord m) (𝓞 K))
-    (h : Coord m → ℝ) (w : ℝ) (r : Coord m ↪ ℕ) (P : (K →+* ℂ) → ℝ) (hdet : M.det = 1)
+lemma lift_xOnly (M : Matrix Coord Coord (𝓞 K))
+    (h : Coord → ℝ) (w : ℝ) (r : Coord ↪ ℕ) (P : (K →+* ℂ) → ℝ) (hdet : M.det = 1)
     (hr : ∀ i j, r j < r i → h i ≤ h j)
     (hpred : ∀ σ (O : Orth r (M.map (emb σ))), ∑ i, h i * O.len i = P σ) :
     ∃ V : (Act.xOnly M h).Vol w, V.pred = ∑ σ, P σ := by
@@ -269,93 +263,73 @@ lemma lift_xOnly (M : Matrix (Coord m) (Coord m) (𝓞 K))
 end MoveLift
 
 /-!
-## Volumes via graph metric
-
-Cipher rows `C = [I, -L]` and `Y = [0, I]`. The residual `proj` of Y after
-eliminating C has Gram matrix inverse to the graph metric Xi. This gives
-volume formulas for appending a flag row to C.
+## Volumes via scalar graph metric
 -/
 section MoveGraph
 
 variable (s : Input K) (σ : K →+* ℂ)
 
-def linear : Matrix (XCoord s.m) (Fin 2) ℂ := s.L.map (emb σ)
+def linear : Matrix XCoord (Fin 2) ℂ := s.L.map (emb σ)
 
-def localJ : ℝ := log ‖(s.Xi σ).det‖ / 2
+def C : Matrix XCoord Coord ℂ := fromCols 1 (-(linear s σ))
 
-lemma sum_localJ : ∑ σ, localJ s σ = Module.finrank ℚ K * s.j := by
-  rw [← Fintype.card_mul_expect, Embeddings.card]; rfl
+def Y : Matrix (Fin 2) Coord ℂ := fromCols 0 1
 
-lemma xi_eq : s.Xi σ = 1 + (linear s σ)ᴴ * linear s σ := rfl
-
-lemma xi_pos : (s.Xi σ).PosDef :=
-  .add_posSemidef .one (posSemidef_conjTranspose_mul_self (linear s σ))
-
-lemma xi_ne : (s.Xi σ).det ≠ 0 := (xi_pos s σ).det_pos.ne'
-
-def C : Matrix (XCoord s.m) (Coord s.m) ℂ := fromCols 1 (-(linear s σ))
-
-def Y : Matrix (Fin 2) (Coord s.m) ℂ := fromCols 0 1
-
-def H : Matrix (Fin 2) (XCoord s.m) ℂ := (s.Xi σ)⁻¹ * (linear s σ)ᴴ
+def H : Matrix (Fin 2) XCoord ℂ := (s.xi : ℂ)⁻¹ • (linear s σ)ᴴ
 
 /-- Orthogonal residual of Y after eliminating C. -/
-def proj : Matrix (Fin 2) (Coord s.m) ℂ := Y s + H s σ * C s σ
+def proj : Matrix (Fin 2) Coord ℂ := Y + H s σ * C s σ
 
-lemma det_gram_C : (gram (C s σ)).det = (s.Xi σ).det := by
+lemma xi_ne : (s.xi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr s.xi_pos.ne'
+
+lemma det_gram_C : (gram (C s σ)).det = (s.xi : ℂ) ^ 2 := by
+  have h : 1 + (linear s σ)ᴴ * linear s σ = (s.xi : ℂ) • 1 := s.gram_eq σ
   simp [C, gram, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromCols_mul_fromRows]
-  exact det_one_add_mul_comm _ _
+  rw [det_one_add_mul_comm, h, det_smul, det_one, Fintype.card_fin, mul_one]
 
-lemma vol_C : vol (C s σ) = localJ s σ := by rw [vol, det_gram_C]; rfl
+lemma vol_C : vol (C s σ) = s.j := by
+  rw [vol, det_gram_C, norm_pow, Complex.norm_real, Real.norm_of_nonneg s.xi_pos.le, log_pow,
+    Input.j]
+  norm_num
 
-lemma rows_cipher : (cipher s).map (emb σ) = fromRows (C s σ) (Y s) := by
+lemma rows_cipher : (cipher s).map (emb σ) = fromRows (C s σ) Y := by
   ext (i | i) (j | j) <;> simp [cipher, C, Y, linear, one_apply, apply_ite (emb σ)]
 
-lemma proj_eq : proj s σ = fromCols (H s σ) (s.Xi σ)⁻¹ := by
-  have d : 1 - H s σ * linear s σ = (s.Xi σ)⁻¹ := by
-    rw [H, Matrix.mul_assoc, sub_eq_iff_eq_add, ← mul_one_add,
-      ← xi_eq, nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr (xi_ne s σ))]
+lemma proj_eq : proj s σ = fromCols (H s σ) ((s.xi : ℂ)⁻¹ • 1) := by
+  have hg : (linear s σ)ᴴ * linear s σ = (s.xi : ℂ) • 1 - 1 :=
+    eq_sub_iff_add_eq'.mpr (s.gram_eq σ)
+  have d : (1 : Matrix (Fin 2) (Fin 2) ℂ) - H s σ * linear s σ = (s.xi : ℂ)⁻¹ • 1 := by
+    rw [H, Matrix.smul_mul, hg, smul_sub, smul_smul, inv_mul_cancel₀ (xi_ne s), one_smul,
+      sub_sub_cancel]
   rw [← d]
   ext i (j | j) <;> simp [proj, Y, C, sub_eq_add_neg]
 
 lemma orth_proj : proj s σ * (C s σ)ᴴ = 0 := by
   simp [proj_eq, C, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromCols_mul_fromRows, H]
 
-lemma gram_proj : gram (proj s σ) = (s.Xi σ)⁻¹ := by
+lemma gram_proj : gram (proj s σ) = (s.xi : ℂ)⁻¹ • 1 := by
   rw [gram]
   nth_rw 2 [proj]
   rw [conjTranspose_add, conjTranspose_mul, Matrix.mul_add, ← Matrix.mul_assoc _ (C s σ)ᴴ,
     orth_proj]
   simp [proj_eq, Y, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromCols_mul_fromRows]
 
-lemma vol_proj : vol (proj s σ) = -localJ s σ := by simp [vol, gram_proj, localJ, neg_div]
-
-lemma det_gram_rows {i : Type*} [Fintype i] [DecidableEq i] (F : Matrix i (Fin 2) ℂ) :
-    (gram (fromRows (C s σ) (F * Y s))).det =
-      (s.Xi σ).det * (F * (s.Xi σ)⁻¹ * Fᴴ).det := by
-  let L : Matrix (XCoord s.m ⊕ i) (XCoord s.m ⊕ i) ℂ := fromBlocks 1 0 (F * H s σ) 1
-  have hd : L.det = 1 := by simp [L]
-  have he : L * fromRows (C s σ) (F * Y s) = fromRows (C s σ) (F * proj s σ) := by
-    simp [L, fromBlocks_mul_fromRows, proj, Matrix.mul_add, Matrix.mul_assoc, add_comm]
-  rw [← det_gram_mul hd, he, gram, conjTranspose_fromRows_eq_fromCols_conjTranspose,
-    fromRows_mul_fromCols, show F * proj s σ * (C s σ)ᴴ = 0 by
-      rw [Matrix.mul_assoc, orth_proj, Matrix.mul_zero],
-    det_fromBlocks_zero₂₁, ← gram, det_gram_C, ← gram, gram_mul, gram_proj]
+lemma vol_proj : vol (proj s σ) = -s.j := by
+  rw [vol, gram_proj, det_smul, det_one, Fintype.card_fin, mul_one, norm_pow, norm_inv,
+    Complex.norm_real, Real.norm_of_nonneg s.xi_pos.le, log_pow, log_inv, Input.j]
+  norm_num [neg_div]
 
 end MoveGraph
 
 /-!
 ## Costs for pure and mixed moves
-
-Use `Orth.initial` on the relevant prefixes of A: cipher rows
-(`head_len`) and cipher-plus-flag rows (`seg_len`).
 -/
 section MoveForward
 
 variable (s : Input K)
 
-lemma head_len (σ : K →+* ℂ) {A : Matrix (Coord s.m) (Coord s.m) ℂ}
-    (O : Orth front A) (h : A.submatrix Sum.inl id = C s σ) : ∑ i, O.len (.inl i) = localJ s σ := by
+lemma head_len (σ : K →+* ℂ) {A : Matrix Coord Coord ℂ}
+    (O : Orth front A) (h : A.submatrix Sum.inl id = C s σ) : ∑ i, O.len (.inl i) = s.j := by
   rw [O.initial Sum.inl Sum.inl_injective, h, vol_C]
   rintro i (j | j) hj
   · exact (hj ⟨_, rfl⟩).elim
@@ -364,7 +338,10 @@ lemma head_len (σ : K →+* ℂ) {A : Matrix (Coord s.m) (Coord s.m) ℂ}
 /-- Archimedean cost of the pure move. -/
 public lemma exists_pure (U t : ℝ) (htu : t ≤ U) (w : ℝ) :
     ∃ V : (Act.pure s U t).Vol w, V.pred = (U - t) * finrank ℚ K * s.j := by
-  rw [mul_assoc, ← sum_localJ, Finset.mul_sum]
+  have hsum : (U - t) * finrank ℚ K * s.j = ∑ _ : K →+* ℂ, (U - t) * s.j := by
+    rw [Finset.sum_const, Finset.card_univ, Embeddings.card, nsmul_eq_mul]
+    grind only
+  rw [hsum]
   refine lift_xOnly _ _ w front _ (cipher_det s) ?_ ?_
   · rintro (i | i) (j | j) h <;> simp [pureH, htu]
     exact (front_lt i j).not_gt h |>.elim
@@ -378,19 +355,19 @@ public lemma exists_pure (U t : ℝ) (htu : t ≤ U) (w : ℝ) :
 
 variable (v : FinPlace K) (σ : K →+* ℂ)
 
-def basisA : Matrix (Coord s.m) (Coord s.m) ℂ := (cipherFlag s v).map (emb σ)
+def basisA : Matrix Coord Coord ℂ := (cipherFlag s v).map (emb σ)
 
 lemma basisA_det : (basisA s v σ).det = 1 := det_map _ (cipherFlag_det s v) σ
 
 lemma basisA_head : (basisA s v σ).submatrix Sum.inl id = C s σ := by
   ext i (j | j) <;> simp [basisA, cipherFlag, C, linear, one_apply, apply_ite (emb σ)]
 
-def seg : XCoord m ⊕ Unit → Coord m := Sum.map id (fun _ => 0)
+def seg : XCoord ⊕ Unit → Coord := Sum.map id (fun _ => 0)
 
-theorem seg_injective : Function.Injective (@seg m) :=
+theorem seg_injective : Function.Injective seg :=
   Function.injective_id.sumMap (Function.injective_of_subsingleton _)
 
-theorem seg_lt (i : XCoord m ⊕ Unit) (j : Coord m) (h : j ∉ Set.range seg) :
+theorem seg_lt (i : XCoord ⊕ Unit) (j : Coord) (h : j ∉ Set.range seg) :
     front (seg i) < front j := by
   obtain j | j := j
   · exact (h ⟨.inl j, rfl⟩).elim
@@ -404,7 +381,7 @@ def α : Fin 2 → ℂ := fun i => (s.flag v).α i
 
 def flg : Matrix Unit (Fin 2) ℂ := .of (fun _ => α s v)
 
-lemma seg_rows : (basisA s v σ).submatrix seg id = fromRows (C s σ) (flg s v * Y s) := by
+lemma seg_rows : (basisA s v σ).submatrix seg id = fromRows (C s σ) (flg s v * Y) := by
   ext (i | _) j
   · exact congrFun (congrFun (basisA_head s v σ) i) j
   · obtain j | j := j <;>
@@ -412,41 +389,45 @@ lemma seg_rows : (basisA s v σ).submatrix seg id = fromRows (C s σ) (flg s v *
 
 lemma seg_det :
     (gram ((basisA s v σ).submatrix seg id)).det =
-      (s.Xi σ).det * ((α s v ᵥ* (s.Xi σ)⁻¹) ⬝ᵥ α s v) := by
-  rw [seg_rows, det_gram_rows, det_unique (n := Unit)]
-  simp only [flg, α, Matrix.mul_apply, vecMul, dotProduct, of_apply, conjTranspose_apply,
-    star_intCast]
+      ((s.xi * (((s.flag v).α 0 : ℝ) ^ 2 + ((s.flag v).α 1 : ℝ) ^ 2) : ℝ) : ℂ) := by
+  let L : Matrix (XCoord ⊕ Unit) (XCoord ⊕ Unit) ℂ := fromBlocks 1 0 (flg s v * H s σ) 1
+  have hd : L.det = 1 := by simp [L]
+  have he : L * fromRows (C s σ) (flg s v * Y) = fromRows (C s σ) (flg s v * proj s σ) := by
+    simp [L, fromBlocks_mul_fromRows, proj, Matrix.mul_add, Matrix.mul_assoc, add_comm]
+  rw [seg_rows, ← det_gram_mul hd, he, gram, conjTranspose_fromRows_eq_fromCols_conjTranspose,
+    fromRows_mul_fromCols, show flg s v * proj s σ * (C s σ)ᴴ = 0 by
+      rw [Matrix.mul_assoc, orth_proj, Matrix.mul_zero],
+    det_fromBlocks_zero₂₁, ← gram, det_gram_C, ← gram, gram_mul, gram_proj,
+    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, det_unique (n := Unit)]
+  have hne := xi_ne s
+  simp only [flg, α, Matrix.smul_apply, Matrix.mul_apply, of_apply, conjTranspose_apply,
+    star_intCast, Fin.sum_univ_two, smul_eq_mul]
+  push_cast
+  rw [sq (s.xi : ℂ), mul_assoc, mul_inv_cancel_left₀ hne]
+  grind only
 
 lemma seg_len (O : Orth front (basisA s v σ)) :
-    (∑ i, O.len (.inl i)) + O.len (.inr 0) =
-      localJ s σ / 2 + (s.flag v).fee (s.Xi σ) := by
+    (∑ i, O.len (.inl i)) + O.len (.inr 0) = s.j / 2 + s.S v := by
   have hlen := O.initial seg seg_injective seg_lt
-  rw [Fintype.sum_sum_type, Fintype.sum_unique (fun i : Unit => _), vol, seg_det] at hlen
-  have ne : (gram ((basisA s v σ).submatrix seg id)).det ≠ 0 :=
-    (O.pos.submatrix seg_injective).det_pos.ne'
-  rw [seg_det, mul_ne_zero_iff] at ne
-  refine hlen.trans ?_
-  rw [norm_mul, log_mul (norm_ne_zero_iff.mpr ne.1) (norm_ne_zero_iff.mpr ne.2), localJ]
-  unfold α
-  unfold Flag.fee
-  grobner
+  have hq := (s.flag v).α_sq_pos
+  rw [Fintype.sum_sum_type, Fintype.sum_unique (fun _ : Unit => _), vol, seg_det,
+    Complex.norm_real, Real.norm_of_nonneg (mul_pos s.xi_pos hq).le,
+    log_mul s.xi_pos.ne' hq.ne', add_div, ← Input.j, ← Flag.penalty, ← Input.S] at hlen
+  exact hlen
 
 lemma pred_flag (U t : ℝ) (O : Orth front (basisA s v σ)) :
-    ∑ i, flagH s U t v i * O.len i =
-      (U - t) * localJ s σ + (s.flag v).w * (s.flag v).fee (s.Xi σ) := by
+    ∑ i, flagH s U t v i * O.len i = (U - t) * s.j + (s.flag v).w * s.S v := by
   have h := O.total
   rw [vol_zero (basisA_det s v σ), Fintype.sum_sum_type, Fin.sum_univ_two] at h
   rw [Fintype.sum_sum_type, Fin.sum_univ_two]
   simp only [flagH, Sum.elim_inl, Sum.elim_inr, cons_val_zero, cons_val_one, ← Finset.mul_sum]
-  -- Telescope the total volume, the cipher prefix and the first flag prefix.
   linear_combination (norm := grobner)
     (t - (s.flag v).w / 2) * h +
     (U - t - (s.flag v).w / 2) * head_len s σ O (basisA_head s v σ) +
     (s.flag v).w * seg_len s v σ O
 
 lemma flagH_front {U t : ℝ} (h : t + (s.flag v).w / 2 ≤ U)
-    (i j : Coord s.m) (hij : front j < front i) : flagH s U t v i ≤ flagH s U t v j := by
-  -- The heights along the ordered rows are U, then t + w/2, then t - w/2.
+    (i j : Coord) (hij : front j < front i) : flagH s U t v i ≤ flagH s U t v j := by
   have hw := div_nonneg (s.flag v).w_nonneg zero_le_two
   have hle := (sub_le_self t hw).trans (le_add_of_nonneg_right hw)
   rcases i with i | i <;> rcases j with j | j
@@ -463,11 +444,11 @@ lemma exists_mix (U t : ℝ) (ht : 0 ≤ t - (s.flag v).w / 2) (hu : t + (s.flag
     ∃ V : (Act.mix s U t v).Vol w,
       V.pred = (U - t) * finrank ℚ K * s.j + finrank ℚ K * (s.flag v).w * s.S v +
         finrank ℚ K * (∑ i, flagH s U t v i) * toll w 1 := by
-  have hS : ∑ σ, (s.flag v).fee (s.Xi σ) = finrank ℚ K * s.S v := by
-    rw [← Fintype.card_mul_expect, Embeddings.card]; rfl
-  rw [mul_assoc (U - t), mul_comm _ (s.flag v).w, mul_assoc (s.flag v).w, ← hS,
-    ← sum_localJ, Finset.mul_sum, Finset.mul_sum (a := (s.flag v).w),
-    ← Finset.sum_add_distrib]
+  have hsum : (U - t) * finrank ℚ K * s.j + finrank ℚ K * (s.flag v).w * s.S v =
+      ∑ _ : K →+* ℂ, ((U - t) * s.j + (s.flag v).w * s.S v) := by
+    rw [Finset.sum_const, Finset.card_univ, Embeddings.card, nsmul_eq_mul]
+    grind only
+  rw [hsum]
   refine exists_lift _ w 1 _ front (basisA s v) _ ?_ (basisA_det s v) rfl ?_
     (flagH_front s v hu) (fun σ => pred_flag s v σ U t)
   · intro σ
@@ -496,24 +477,17 @@ end MoveForward
 
 /-!
 ## Negative move
-
-Use the two padded rows to facilitate a unimodular completion. The
-initial segment (`sent`) is now the pair `n Y + [B I] C`.
-Choose B by archimedean lattice rounding so that this pair approximates
-n times the projected rows (`approx_sent`); the identity block is
-acceptable because the two padded rows have coefficient zero in the
-projection matrix H.
 -/
 section MoveBackward
 
 variable (s : Input K)
 
-def shearCol (n : ℕ) : Matrix (XCoord s.m) (Fin 2) (𝓞 K) := fromRows 0 ((n - 1 : 𝓞 K) • 1)
+def shearCol (n : ℕ) : Matrix XCoord (Fin 2) (𝓞 K) := fromRows 0 ((n - 1 : 𝓞 K) • 1)
 
-variable (n : ℕ) (B : Matrix (Fin 2) (Fin s.m) (𝓞 K))
+variable (n : ℕ) (B : Matrix (Fin 2) BaseRows (𝓞 K))
 
-def backward : Matrix (Coord s.m) (Coord s.m) (𝓞 K) :=
-  fromBlocks 1 (shearCol s n) (fromCols B 1) ((n : 𝓞 K) • 1) * cipher s
+def backward : Matrix Coord Coord (𝓞 K) :=
+  fromBlocks 1 (shearCol n) (fromCols B 1) ((n : 𝓞 K) • 1) * cipher s
 
 lemma backward_det : (backward s n B).det = 1 := by
   simp [backward, shearCol, fromCols_mul_fromRows, sub_smul, cipher_det]
@@ -531,9 +505,9 @@ def negativeMove (hn : 0 < n) : Trans s where
 variable (σ : K →+* ℂ)
 
 /-- Last two rows. -/
-def sent : Matrix (Fin 2) (Coord s.m) ℂ := ((backward s n B).map (emb σ)).submatrix Sum.inr id
+def sent : Matrix (Fin 2) Coord ℂ := ((backward s n B).map (emb σ)).submatrix Sum.inr id
 
-lemma sent_eq : sent s n B σ = (n : ℂ) • Y s + fromCols (B.map (emb σ)) 1 * C s σ := by
+lemma sent_eq : sent s n B σ = (n : ℂ) • Y + fromCols (B.map (emb σ)) 1 * C s σ := by
   rw [sent, backward, Matrix.map_mul, rows_cipher]
   rw [fromBlocks_map, fromBlocks_mul_fromRows, fromCols_map,
     Matrix.map_smulₛₗ _ (emb σ) _ (by simp), map_natCast,
@@ -546,7 +520,7 @@ lemma sent_pos : (gram (sent s n B σ)).PosDef := by
   simp [isUnit_iff_isUnit_det, det_map _ (backward_det s n B)]
 
 lemma pred_negative (U t : ℝ) (O : Orth back ((backward s n B).map (emb σ))) :
-    ∑ i, pureH s (-U) (-t) i * O.len i = (U - t) * vol (sent s n B σ) := by
+    ∑ i, pureH (-U) (-t) i * O.len i = (U - t) * vol (sent s n B σ) := by
   have h := O.total
   rw [vol_zero (det_map _ (backward_det s n B) σ), Fintype.sum_sum_type] at h
   rw [sent, ← O.initial Sum.inr Sum.inr_injective, Fintype.sum_sum_type]
@@ -556,23 +530,17 @@ lemma pred_negative (U t : ℝ) (O : Orth back ((backward s n B).map (emb σ))) 
     · exact back_lt j i
     · exact (hj ⟨j, rfl⟩).elim
 
-lemma H_star : H s (star σ) = (H s σ).map conj := by
-  have hL : linear s (star σ) = (linear s σ).map conj := rfl
-  have hI (M : Matrix (Fin 2) (Fin 2) ℂ) : (M⁻¹).map conj = (M.map conj)⁻¹ := by
-    change (M⁻¹ᴴ)ᵀ = (Mᴴᵀ)⁻¹
-    rw [conjTranspose_nonsing_inv, transpose_nonsing_inv]
-  simp only [H, xi_eq, hL, Matrix.map_mul, conjTranspose_map conj (fun _ => rfl), hI]
-  rw [Matrix.map_add _ (by simp), Matrix.map_one _ (by simp) (by simp),
-    Matrix.map_mul, conjTranspose_map conj (fun _ => rfl)]
+lemma H_star (i : Fin 2) (j : XCoord) : H s (star σ) i j = conj (H s σ i j) := by
+  simp [H, linear, emb]
 
 lemma H_dummy (i j : Fin 2) : H s σ i (.inr j) = 0 := by
-  simp [H, Matrix.mul_apply, linear, s.Ldummy]
+  simp [H, linear, s.Ldummy]
 
 lemma approx_sent :
-    ∃ b : ℕ → Matrix (Fin 2) (Fin s.m) (𝓞 K), ∀ σ,
+    ∃ b : ℕ → Matrix (Fin 2) BaseRows (𝓞 K), ∀ σ,
       Tendsto (fun n : ℕ => (n : ℂ)⁻¹ • sent s n (b n) σ) atTop (𝓝 (proj s σ)) := by
   choose x hx using fun i j =>
-    ArchApprox.approximate (fun σ => H s σ i (.inl j)) (fun σ => by rw [H_star]; rfl)
+    ArchApprox.approximate (fun σ => H s σ i (.inl j)) (fun σ => H_star s σ i (.inl j))
   let b (n : ℕ) := Matrix.of (fun i j => x i j n)
   refine ⟨b, fun σ => ?_⟩
   have h : Tendsto (fun n : ℕ => (n : ℂ)⁻¹ • fromCols ((b n).map (emb σ)) 1) atTop (𝓝 (H s σ)) := by
@@ -583,7 +551,7 @@ lemma approx_sent :
       have ht : Tendsto (fun n : ℕ => (n : ℂ)⁻¹) atTop (𝓝 0) :=
         tendsto_inv₀_cobounded.comp tendsto_natCast_atTop_cobounded
       simpa only [zero_mul] using ht.mul_const ((1 : Matrix (Fin 2) (Fin 2) ℂ) i j)
-  have hc : Continuous (fun M : Matrix _ _ ℂ => Y s + M * C s σ) :=
+  have hc : Continuous (fun M : Matrix _ _ ℂ => Y + M * C s σ) :=
     continuous_const.add (continuous_id.matrix_mul continuous_const)
   refine ((hc.tendsto _).comp h).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with n hn
@@ -612,9 +580,9 @@ lemma exists_sent_le (u ε : ℝ) (he : 0 < ε) :
         u * finrank ℚ K * (2 * log n - s.j) + ε := by
   obtain ⟨b, hb⟩ := approx_sent s
   have ht (σ) : Tendsto (fun n : ℕ => vol (sent s n (b n) σ) - 2 * log n)
-      atTop (𝓝 (-localJ s σ)) := by
-    rw [← vol_proj]
-    have hne : (gram (proj s σ)).det ≠ 0 := by simp [gram_proj, det_nonsing_inv, xi_ne]
+      atTop (𝓝 (-s.j)) := by
+    rw [← vol_proj s σ]
+    have hne : (gram (proj s σ)).det ≠ 0 := by simp [gram_proj, xi_ne s]
     refine ((continuousAt_vol hne).tendsto.comp (hb σ)).congr' ?_
     filter_upwards [eventually_gt_atTop 0] with n hn
     rw [Function.comp_apply,
@@ -625,8 +593,8 @@ lemma exists_sent_le (u ε : ℝ) (he : 0 < ε) :
   obtain ⟨n, hn, hk⟩ := ((eventually_gt_atTop 0).and
     (hsum.eventually (ge_mem_nhds (lt_add_of_pos_right _ he)))).exists
   refine ⟨n, hn, b n, ?_⟩
-  rw [Finset.sum_sub_distrib, Finset.sum_neg_distrib, sum_localJ, Finset.sum_const,
-    Finset.card_univ, Embeddings.card, nsmul_eq_mul] at hk
+  simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Embeddings.card,
+    nsmul_eq_mul] at hk
   rw [← Finset.mul_sum]
   linear_combination (norm := grind only) hk
 
@@ -636,7 +604,7 @@ public lemma exists_neg (U t ε : ℝ) (htu : t ≤ U) (he : 0 < ε) :
       V.pred ≤ (U - t) * finrank ℚ K * (2 * log T.N - s.j) + ε := by
   obtain ⟨n, hn, B, hB⟩ := exists_sent_le s (U - t) ε he
   refine ⟨negativeMove s n B hn, fun w => ?_⟩
-  have hr (i j) (h : back j < back i) : pureH s (-U) (-t) i ≤ pureH s (-U) (-t) j := by
+  have hr (i j) (h : back j < back i) : pureH (-U) (-t) i ≤ pureH (-U) (-t) j := by
     rcases i with i | i <;> rcases j with j | j <;> simp [pureH, htu]
     exact (back_lt j i).not_gt h |>.elim
   obtain ⟨V, hV⟩ := lift_xOnly _ _ w back _ (backward_det s n B) hr

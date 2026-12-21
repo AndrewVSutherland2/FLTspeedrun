@@ -83,7 +83,7 @@ private theorem deviation {x y b : ℝ} (hx : |x - b| ≤ l * g.r 1)
   rw [add_sub_right_comm, Nat.cast_succ, add_mul, one_mul]
   exact (abs_add_le ..).trans (add_le_add hx hy)
 
-lemma ix_step {n : ℕ} (hn : n ∈ Set.Icc (g.n 500000) (g.n 500000 + 2 * l)) {m : ℕ} (i : Letter m) :
+lemma ix_step {n : ℕ} (hn : n ∈ Set.Icc (g.n 500000) (g.n 500000 + 2 * l)) (i : Letter) :
     n + inc i ∈ Set.Icc (g.n 500000) (g.n 500000 + 2 * (l+1)) := by
   have hi : inc i ≤ 2 := by cases i <;> simp [inc]
   rw [Nat.mul_add, Nat.mul_one, ← Nat.add_assoc]
@@ -114,7 +114,7 @@ theorem Valid.child [Fintype J] [Nonempty A] (hx : r.Valid l x)
     · exact deviation (hx.rebate j i.1) (ha.h i.2)
     · exact deviation (hx.h i.1) ha.rebate
   moment := by
-    change mgf g (fun i : A × Letter s.m => x.f.h i.1 + a.act.h i.2) ≤ _
+    change mgf g (fun i : A × Letter => x.f.h i.1 + a.act.h i.2) ≤ _
     rw [mgf_product, Nat.cast_add_one, add_mul, one_mul, exp_add]
     exact mul_le_mul hx.moment (mgf_small _ ha.h)
       (Finset.expect_nonneg (fun _ _ => (exp_pos _).le)) (exp_pos _).le

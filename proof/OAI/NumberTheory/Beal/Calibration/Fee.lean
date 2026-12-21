@@ -27,27 +27,6 @@ theorem WindowPrice.psi_mono_Ioo : MonotoneOn psi (Set.Ioo 0 1) := by
     exact div_nonneg (div_nonneg (neg_nonneg.mpr (log_nonpos a.le b.le))
       (sq_nonneg _)) (by norm_num)
 
-/-- Express the band correction using the reciprocal endpoint ratio.
-The remaining logarithmic term is independent of the band. -/
-theorem Spectral.theta_eq_psi (D : Band) :
-    theta D = psi (D.lo / D.hi) - log (2 * π * exp 1) / 2 := by
-  unfold theta psi
-  dsimp only
-  set q := D.hi / D.lo
-  have h : 1 < q := (one_lt_div D.pos).mpr D.lt
-  have p : 0 < q := zero_lt_one.trans h
-  have p' := sub_pos.mpr h
-  rw [← show q⁻¹ = D.lo / D.hi from inv_div ..]
-  -- Write both logarithms in terms of q and q-1.
-  have shift : 1 - q⁻¹ = (q-1)/q := by rw [sub_div, div_self p.ne', one_div]
-  have ratio : q / (q-1) = 1 + 1 / (q-1) := by
-    calc
-      _ = (q - 1 + 1) / (q - 1) := by rw [sub_add_cancel]
-      _ = _ := by rw [add_div, div_self p'.ne']
-  rw [shift, log_div p'.ne' p.ne', log_inv, inv_mul_eq_div,
-    div_div_div_cancel_right₀ p.ne', ratio, add_mul, one_mul, div_mul_eq_mul_div, one_mul]
-  grobner
-
 theorem WindowPrice.psi_le_of_len {D E : Band} (h : D.len ≤ E.len) :
     psi (E.lo / E.hi) ≤ psi (D.lo / D.hi) := by
   have m (I : Band) : I.lo / I.hi ∈ Set.Ioo (0:ℝ) 1 :=
@@ -107,16 +86,16 @@ variable {K : Type} [Field K] [NumberField K] {s : Input K} {q : ℕ} {A : Type}
   [Fintype A] {S : State s q A} {g : Rate} {ε : ℝ} (hr : S.Regular g ε)
 include hr
 
-private theorem fee_marker (i : A × Letter s.m) (z : Slot K) (hlen : z.band.len = s.band.len) :
+private theorem fee_marker (i : A × Letter) (z : Slot K) (hlen : z.band.len = s.band.len) :
     S.κ * (S.P.marker i z S.top).fee ≤
       S.P.angle.ω * q *
         (2 * (S.κ * (S.P.angle.leaf z.band).width) *
           ((S.P.leaf i).width +
-            (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε))) := by
+            (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta + ε))) := by
   let D := S.P.angle.leaf z.band
   have hpsi : psi (D.lo / D.hi) ≤ psi (s.band.lo / s.band.hi) :=
     psi_le_of_len (hlen.ge.trans (S.P.angle.leaf_len_ge z.band))
-  rw [theta_eq_psi]
+  rw [theta]
   have hk := S.κ_pos
   have hw := S.P.angle.omega_pos
   have hd := D.width_pos
@@ -127,17 +106,17 @@ variable [Nonempty A]
 
 theorem fee_old_le :
     S.κ * S.oldMarks.fee / S.denom ≤
-      S.h * (Fintype.card (Letter s.m) *
+      S.h * (Fintype.card Letter *
         (2 * (3 / exp (g.r 49000)) *
           max 0 (g.r 510000 +
-            (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε)))) := by
+            (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta + ε)))) := by
   rw [div_le_iff₀' hr.denom_pos, h, Finset.expect_mul, ← S.sum_eq_denom, S.oldMarks_eq_sum]
-  let M := max 0 (g.r 510000 + (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε))
+  let M := max 0 (g.r 510000 + (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta + ε))
   let c := 2 * (3 / exp (g.r 49000)) * M
   simp only [map_sum, Finset.mul_sum]
   refine Finset.sum_le_sum fun x _ => ?_
   calc
-    _ ≤ ∑ _ : S.old x, ∑ _ : Letter s.m, S.P.angle.ω * q * c := by
+    _ ≤ ∑ _ : S.old x, ∑ _ : Letter, S.P.angle.ω * q * c := by
       refine Finset.sum_le_sum fun z _ => Finset.sum_le_sum fun i _ =>
         (hr.fee_marker (x,i) z (hr.len x z Multiset.coe_mem)).trans ?_
       have hw := S.P.angle.omega_pos
@@ -158,8 +137,8 @@ theorem fee_new_le [IsGalois ℚ K] :
     S.κ * S.newMarks.fee / S.denom ≤
       Module.finrank ℚ K *
         (2 * (S.P.angle.leaf s.band).width *
-          (S.width + (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε))) := by
-  set C := OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε
+          (S.width + (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta + ε))) := by
+  set C := OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta + ε
   rw [div_le_iff₀' hr.denom_pos, width,
     ← Finset.expect_const (s := (Finset.univ : Finset A)) Finset.univ_nonempty C,
     ← Finset.expect_add_distrib, Finset.mul_expect, Finset.mul_expect,
@@ -187,8 +166,8 @@ theorem eventually_old_fee :
     ∀ᶠ g : Rate in atTop, ∀ {q : ℕ} {A : Type} [Fintype A] [Nonempty A]
       (S : State s q A) {ε : ℝ}, S.Regular g ε → ε ≤ 1 →
         S.κ * S.oldMarks.fee / S.denom ≤ g.r (-10000000) := by
-  filter_upwards [Rate.big_n (Fintype.card (Letter s.m)),
-    Rate.big_r (OAI.NumberTheory.ABC.logRootDiscriminant K), Rate.big_r (theta s.band)] with
+  filter_upwards [Rate.big_n (Fintype.card Letter),
+    Rate.big_r (OAI.NumberTheory.ABC.logRootDiscriminant K), Rate.big_r theta] with
     g hcard hdisc htheta q A _ _ S ε hr hε
   refine hr.fee_old_le.trans ?_
   have : g.r 10000000000 ≤ exp (g.r 49000) := g.r_le_exp (by rates)
@@ -199,18 +178,18 @@ theorem eventually_fee [IsGalois ℚ K] :
       (S : State s q A) {ε : ℝ}, S.Regular g ε → ε ≤ 1 →
         S.κ * S.marks.fee / S.denom ≤
           4 * Module.finrank ℚ K * s.band.width *
-            (S.width + (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε)) +
+            (S.width + (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta + ε)) +
             g.r (-9000000) := by
   filter_upwards [eventually_old_fee s, Rate.big_n (Module.finrank ℚ K),
     Rate.small s.band.pos, Rate.big_r (OAI.NumberTheory.ABC.logRootDiscriminant K),
-      Rate.big_r (theta s.band)] with
+      Rate.big_r theta] with
     g hold hrank hlo hdisc htheta q A _ _ S ε hr hε
   rw [marks, map_add, mul_add, add_div]
   refine (add_le_add (hold S hr hε) hr.fee_new_le).trans ?_
   have err : g.r (-10000000) +
       Module.finrank ℚ K *
         (2 * ((S.P.angle.leaf s.band).width - 2 * s.band.width) *
-          (S.width + (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε))) ≤
+          (S.width + (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta + ε))) ≤
       g.r (-9000000) := by rates [S.P.angle.leaf_width_sub s.band, hr.eta, hr.avg_width_le]
   linear_combination (norm := grind only) err
 

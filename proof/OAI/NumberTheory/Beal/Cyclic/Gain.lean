@@ -48,8 +48,6 @@ structure Credible (F : Flag) (σ g : ℝ) : Prop where
   bound_w : F.w ≤ 1.4 * F.c
   bound_g : g ≤ 0.6 * F.w
 
-def Shape.penalty (F : Flag) : ℝ := log ((F.α 0 : ℝ)^2 + (F.α 1 : ℝ)^2) / 2
-
 /-- Height correction at a finite place. -/
 def Shape.corr {p : ℕ} [Fact p.Prime] (w z : PadicAlgCl p) : ℝ :=
   log (max 1 ‖z‖) - log (max ‖row w z 0‖ ‖row w z 1‖)
@@ -58,7 +56,7 @@ def Shape.Witness {p : ℕ} [Fact p.Prime] (w z : PadicAlgCl p) (t g : ℝ) : Pr
   corr w z ≤ wild p * log p ∧
     ∃ F : Flag,
       F.FitsLocal (row w z) ∧
-      Credible F (penalty F) (g * log p - 2 * corr w z) ∧
+      Credible F F.penalty (g * log p - 2 * corr w z) ∧
       (0 < F.w → F.cross (row w z) ≠ 0) ∧
       (t = 0 → wild p = 0 → g = 0 ∧ F.Null)
 

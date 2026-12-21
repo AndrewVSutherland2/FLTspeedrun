@@ -41,7 +41,6 @@ theorem radical_of_unramified {p : ℕ} (hp : p.Prime)
 
 structure Aux (s : Input K) (v : FinPlace K) (y : Fin 2) : Prop where
   unram : v.abv (discr K) = 1
-  simple : s.band.hi ≤ v.resPrime.val * s.band.lo
   large : s.band.hi ≤ Real.log v.resPrime.val
   unit : v.abv (s.x y) = 1
 
@@ -58,16 +57,16 @@ theorem exists_aux (s : Input K) : ∃ v y, Aux s v y := by
       (discr_ne_zero K)))).and (Place.eventually_iff_fin.mp
         (Place.eventually_one (x := (s.x y : K)) (by exact_mod_cast hy)))
   obtain ⟨b,hb⟩ := ((eventually_cofinite.mp good).image (fun v => (v.resPrime.val : ℝ))).bddAbove
-  obtain ⟨N,hN⟩ := exists_nat_gt (max b (max (s.band.hi / s.band.lo) (Real.exp s.band.hi)))
+  obtain ⟨N,hN⟩ := exists_nat_gt (max b (Real.exp s.band.hi))
   obtain ⟨p,hp,hp'⟩ := Nat.exists_infinite_primes N
   let := Fact.mk hp'
   obtain ⟨v,hv⟩ := (Classical.ofNonempty : PPlace K p)
   have h := hN.trans_le (show (N : ℝ) ≤ v.resPrime.val by rw [hv]; exact_mod_cast hp)
-  rw [max_lt_iff, max_lt_iff] at h
+  rw [max_lt_iff] at h
   have hg : v.abv (discr K) = 1 ∧ v.abv (s.x y) = 1 :=
     of_not_not fun he => h.1.not_ge (hb ⟨v,he,rfl⟩)
-  exact ⟨v,y,hg.1,(div_le_iff₀ s.band.pos).mp h.2.1.le,
-    (Real.le_log_iff_exp_le (lt_trans (Real.exp_pos _) h.2.2)).mpr h.2.2.le,hg.2⟩
+  exact ⟨v,y,hg.1,
+    (Real.le_log_iff_exp_le (lt_trans (Real.exp_pos _) h.2)).mpr h.2.le,hg.2⟩
 
 section
 
@@ -143,7 +142,7 @@ variable {v : FinPlace K} {κ : ℝ} (L : ScaledModel v κ)
 open scoped Matrix
 
 /-- Packet carrying slot τ at index x. -/
-@[expose] def packet (s : Input K) (x : A) (τ : Gal(K/ℚ)) : A × Letter s.m :=
+@[expose] def packet (s : Input K) (x : A) (τ : Gal(K/ℚ)) : A × Letter :=
   (x, .inl (.inl (s.slot τ)))
 
 /-- Signal after transformation at the gate input. -/
@@ -250,16 +249,16 @@ theorem primed (j : A × Fin q) (τ : Gal(K/ℚ)) :
     (out S J h hδ ht x j.2 τ).smul (hp.focus S.P.angle.mid_le) (S.B j.1 x)
 
 /-- The reserve row to fill in last. -/
-@[expose] def endpoint (s : Input K) (y : Fin 2) : Letter s.m := .inl (.inr y)
+@[expose] def endpoint (y : Fin 2) : Letter := .inl (.inr y)
 
 variable {U t : ℝ}
 
 omit [NeZero N] h hδ ht in
 /-- Rearrange the cipher row to isolate the endpoint coefficient. -/
-private theorem cipher_gap (j : A × Fin q) (y : Fin 2) (reserve : ∀ i, i ≠ endpoint s y →
+private theorem cipher_gap (j : A × Fin q) (y : Fin 2) (reserve : ∀ i, i ≠ endpoint y →
       W.HasTapMod S.P.angle.cut H N
         (fun n w => S.resp (.pure s U t) j (z n w) i))
-    (k : XCoord s.m) :
+    (k : XCoord) :
     W.HasTapMod S.P.angle.cut H N (fun n w =>
       S.X j (z n w) (.inl k) - s.L k y * S.X j (z n w) (.inr y)) := by
   have ck := reserve (.inl (.inl k)) (by simp [endpoint])
@@ -276,16 +275,16 @@ private theorem cipher_gap (j : A × Fin q) (y : Fin 2) (reserve : ∀ i, i ≠ 
 /-- The endpoint response gets all taper jets. -/
 theorem harvest (j : A × Fin q) {y : Fin 2} (hv : Aux s v y) {d : ℝ}
     (floor : W.HasTapMod S.P.angle.cut d 0
-      (fun n w => S.resp (.pure s U t) j (z n w) (endpoint s y)))
-    (reserve : ∀ i, i ≠ endpoint s y →
+      (fun n w => S.resp (.pure s U t) j (z n w) (endpoint y)))
+    (reserve : ∀ i, i ≠ endpoint y →
       W.HasTapMod S.P.angle.cut H N (fun n w => S.resp (.pure s U t) j (z n w) i)) :
     W.HasResidue ((crop J j.2 d).focus S.P.angle.all 0)
-      (fun n w => S.resp (.pure s U t) j (z n w) (endpoint s y)) := by
+      (fun n w => S.resp (.pure s U t) j (z n w) (endpoint y)) := by
   simp only [S.resp_pure, endpoint, Sum.elim_inl, Sum.elim_inr] at floor ⊢
   refine has_crop J _ floor fun τ => ?_
   refine has_piece_of_unit J h j.2 τ (s.L (s.slot τ) y) ?_ floor ?_
   · rw [s.slot_eq]; simpa using hv.unit
-  let x (i : Coord s.m) (n w) := S.X j (z n w) i
+  let x (i : Coord) (n w) := S.X j (z n w) i
   have hx : W.HasResidue ((piece J j.2 τ).focus S.P.angle.all 0)
       (x (.inl (s.slot τ)) - s.L (s.slot τ) y • x (.inr y)) :=
     (cipher_gap S j y reserve (s.slot τ)).hasResidue dvd_rfl (piece_le J h _ _)
@@ -321,7 +320,7 @@ theorem reserve_ub [IsGalois ℚ K]
     refine le_sup_of_le_left (Read.le_iff.mpr fun W z hz => ?_)
     exact World.sees_tapMod_of (ft i) hz.assigns (((State.sees_taps.mp hz).2 j i).dvd (dvd_zero _))
   have dh (i) : d i ≤ H := (hd _ _).2
-  let k := endpoint s y
+  let k := endpoint y
   refine last_rebate k ?_ ?_
   · intro i
     rw [State.ask, Test.read_tap, cm, ← mul_assoc]
@@ -384,7 +383,7 @@ private theorem pack (L : ScaledModel v (H * S.κ)) (h : 0 < H) (hv : Aux s v y)
   have hk := mul_pos h S.κ_pos
   refine JetAPI.taper L hk hv.unram S.P.angle S.band ?_ H h ?_ N hN
   · rw [State.band, Band.hi_scale, Band.lo_scale, mul_left_comm (v.resPrime.val : ℝ)]
-    exact mul_le_mul_of_nonneg_left hv.simple S.κ_pos.le
+    exact mul_le_mul_of_nonneg_left (band_simple _) S.κ_pos.le
   · simpa [State.band, Band.hi_scale, ← mul_assoc] using mul_le_mul_of_nonneg_left hv.large hk.le
 
 theorem thermal (L : ScaledModel v (H * S.κ)) [L.WindowLaws]

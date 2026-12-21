@@ -19,7 +19,7 @@ namespace Cell
 variable (L : ScaledModel v S.κ) (l : ℝ) (j : A × Fin q) (b : Bool)
 
 /-- One leaf window. -/
-def win (i : Letter s.m) (o : Slot K) : Read L.series (fun _ => S.P.env) :=
+def win (i : Letter) (o : Slot K) : Read L.series (fun _ => S.P.env) :=
   (S.P.markerWin (j.1,i) o b j.2).read L (S.P.angle.leaf o.band) l 0
 
 def live : Read L.series (fun _ => S.P.env) :=
@@ -62,7 +62,7 @@ private theorem length_limit (hl : 0 ≤ l) (o : Slot K) (hlen : o.band.len = s.
   apply mul_le_mul_of_nonneg_right _ hl
   exact (S.P.angle.leaf_len_le o.band).trans_eq (by rw [hlen])
 
-theorem win_save [L.WindowLaws] (hl : 0 ≤ l) (i : Letter s.m) (o : Slot K)
+theorem win_save [L.WindowLaws] (hl : 0 ≤ l) (i : Letter) (o : Slot K)
     (hlen : o.band.len = s.band.len) {B : Read L.series (fun _ => S.P.env)}
     {g : ℝ → ℝ} (hg : Window 0 g) (hle : ∀ r, 0 < r → g r ≤ (S.P.angle.leaf o.band).up 0 l r)
     (hs : ∀ (W : World L.series) x, W.Sees B x →
@@ -76,7 +76,7 @@ theorem win_save [L.WindowLaws] (hl : 0 ≤ l) (i : Letter s.m) (o : Slot K)
 
 variable [L.WindowLaws]
 
-theorem win_full (hl : 0 ≤ l) (i : Letter s.m) (o : Slot K) (hlen : o.band.len = s.band.len) :
+theorem win_full (hl : 0 ≤ l) (i : Letter) (o : Slot K) (hlen : o.band.len = s.band.len) :
     Afford (win L l j b i o) ⊥ (S.P.angle.ω * limit S l) := by
   refine Afford.weaken (Win.read_ub_bot L _ hl le_rfl) ?_
   simp only [Packet.markerWin, Win.marker, Cut.full, Angle.mass_side, zero_mul, add_zero]
@@ -90,7 +90,7 @@ include h hl hr
 
 private theorem old_cost (o : S.old j.1) :
     Afford (Finset.univ.sup fun i => win L l j b i o) (live L l j b)
-      (S.P.angle.ω * (Fintype.card (Letter s.m) * limit S l - coupon o)) := by
+      (S.P.angle.ω * (Fintype.card Letter * limit S l - coupon o)) := by
   have hlen := hr.len _ _ (show o.1 ∈ _ from Multiset.coe_mem)
   rw [mul_sub, mul_left_comm]
   refine Afford.one (fun i => (win_full L l j b hl i o hlen).mono le_rfl bot_le) ?_
@@ -99,7 +99,7 @@ private theorem old_cost (o : S.old j.1) :
 
 private theorem full_cost :
     Afford (full L l j b) ⊥
-      (S.P.angle.ω * ((Multiset.card (S.old j.1) * (Fintype.card (Letter s.m) * limit S l)
+      (S.P.angle.ω * ((Multiset.card (S.old j.1) * (Fintype.card Letter * limit S l)
         - ∑ o : S.old j.1, coupon o) + (Module.finrank ℚ K * limit S l - d))) := by
   rw [mul_add]
   refine Afford.trans (Afford.attach ?_) (h.live_cost j b)
@@ -117,7 +117,7 @@ theorem bound [Nonempty A] :
   refine uc.trans (Asymptotic.const_le.mpr (le_of_eq ?_))
   rw [Fintype.card_bool, Nat.cast_ofNat, ← Finset.mul_sum]
   rw [S.sum_j_denom fun x => Multiset.card (S.old x) *
-    (Fintype.card (Letter s.m) * limit S l) - (∑ o : S.old x, coupon o) +
+    (Fintype.card Letter * limit S l) - (∑ o : S.old x, coupon o) +
       (Module.finrank ℚ K * limit S l - d)]
   rw [Finset.expect_add_distrib, Finset.expect_sub_distrib,
     Finset.expect_const Finset.univ_nonempty, ← Finset.expect_mul, ← State.h]

@@ -19,7 +19,7 @@ variable {K : Type} [Field K] [NumberField K]
 /-- A calibration snapshot with past data and a current band. The index
 `A` carries the other tensor factors (outside the current level). -/
 structure State (s : Input K) (q : ℕ) (A : Type) where
-  P : Packet K q (A × Letter s.m)
+  P : Packet K q (A × Letter)
   /-- Priming basis on the A-index. -/
   B : Matrix A A (𝓞 K)
   /-- Basal tap depths. -/
@@ -37,7 +37,7 @@ variable {s : Input K}
 
 /-- Current slots assign marker τ to the `slot τ` row in the first block
 of packets ("X"). -/
-def currentSlots (s : Input K) (D : Band) (i : Letter s.m) : Multiset (Slot K) :=
+def currentSlots (s : Input K) (D : Band) (i : Letter) : Multiset (Slot K) :=
   (Finset.univ.filter (fun τ => i = .inl (.inl (s.slot τ)))).val.map fun τ => ⟨τ, D⟩
 
 namespace State
@@ -47,9 +47,9 @@ variable {q : ℕ} {A : Type} (S : State s q A)
 /-- Current band (target, actual frequencies). -/
 def band : Band := s.band.scale S.κ S.κ_pos
 
-def oldSlots (j : A × Letter s.m) : Multiset (Slot K) := S.old j.1
+def oldSlots (j : A × Letter) : Multiset (Slot K) := S.old j.1
 
-def newSlots (j : A × Letter s.m) : Multiset (Slot K) := currentSlots s S.band j.2
+def newSlots (j : A × Letter) : Multiset (Slot K) := currentSlots s S.band j.2
 
 variable [Fintype A]
 
@@ -64,15 +64,15 @@ def newMarks : Test K S.P.env := S.P.markers S.newSlots S.top
 def marks : Test K S.P.env := S.oldMarks + S.newMarks
 
 /-- Exact taps after priming basis and current move. -/
-def taps (a : Act K s.m) : Test K S.P.env := S.P.taps (S.B ⊗ₖ a.mat) (fun j => S.d j.1 + a.h j.2)
+def taps (a : Act K) : Test K S.P.env := S.P.taps (S.B ⊗ₖ a.mat) (fun j => S.d j.1 + a.h j.2)
 
 /-- Reserve after priming basis and current move. -/
-def reserve (a : Act K s.m) (m : ℕ) (H : ℝ) : Test K S.P.env :=
+def reserve (a : Act K) (m : ℕ) (H : ℝ) : Test K S.P.env :=
   S.P.taps (S.B ⊗ₖ a.mat) (fun _ => H) m
 
 /-- Capacity increment from the exact taps to the reserve, in system
 normalization (assuming H above all depths). -/
-def resCost (a : Act K s.m) (m : ℕ) (H : ℝ) : ℝ :=
+def resCost (a : Act K) (m : ℕ) (H : ℝ) : ℝ :=
   𝔼 x : A, ∑ i, (H - (S.d x + a.h i)) * (Module.finrank ℚ K * log m)
 
 /-- Mean number of old markers per packet per leaf. -/
@@ -84,7 +84,7 @@ def width : ℝ := 𝔼 x : A, (S.P.leaf (x, .inl (.inr 0))).width
 /-- Budget for all markers, ignoring leaf band enlargement, normalized. -/
 def budget : ℝ :=
   2 * s.band.len * S.top *
-    (Fintype.card (Letter s.m) * S.h + Module.finrank ℚ K)
+    (Fintype.card Letter * S.h + Module.finrank ℚ K)
 
 /-- Effective coefficient per depth, after old-slot corrections. -/
 def b : ℝ := 2 * Module.finrank ℚ K * S.width - 2 * s.band.len * S.h
@@ -97,7 +97,7 @@ structure Regular (g : Rate) (ε : ℝ) : Prop where
   q_hi : q ≤ g.n 100000000
   eta : S.P.angle.η = g.r (-1000000000)
   width_le (i) : (S.P.leaf i).width ≤ g.r 510000
-  width_flat (x : A) (i j : Coord s.m) :
+  width_flat (x : A) (i j : Coord) :
     (S.P.leaf (x, .inl i)).width = (S.P.leaf (x, .inl j)).width
   shaped (i) : (S.P.leaf i).Shaped ε
   count (x : A) : Multiset.card (S.old x) ≤ g.n 12000
@@ -120,7 +120,7 @@ open scoped Kronecker Classical BigOperators
 variable {K : Type} [Field K] [NumberField K]
 
 theorem sum_currentSlots (s : Input K) (D : Band)
-    {M : Type*} [AddCommMonoid M] (f : Letter s.m → Slot K → M) :
+    {M : Type*} [AddCommMonoid M] (f : Letter → Slot K → M) :
     ∑ i, ((currentSlots s D i).map (f i)).sum =
       ∑ τ : Gal(K/ℚ), f (.inl (.inl (s.slot τ))) ⟨τ,D⟩ := by
   simp only [currentSlots, Multiset.map_map]
@@ -143,7 +143,7 @@ theorem newMarks_eq_sum :
 
 theorem oldMarks_eq_sum :
     S.oldMarks =
-      ∑ x : A, ∑ z : S.old x, ∑ i : Letter s.m, S.P.marker (x,i) z S.top := by
+      ∑ x : A, ∑ z : S.old x, ∑ i : Letter, S.P.marker (x,i) z S.top := by
   rw [oldMarks, Packet.markers, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun x _ => ?_
   rw [Finset.sum_comm]
@@ -154,8 +154,8 @@ theorem oldMarks_pure : S.oldMarks.Pure := S.P.markers_pure _ _
 theorem newMarks_pure : S.newMarks.Pure := S.P.markers_pure _ _
 theorem marks_pure : S.marks.Pure := (Test.all_add ..).mpr ⟨S.oldMarks_pure,S.newMarks_pure⟩
 
-theorem taps_taps (a : Act K s.m) : (S.taps a).Taps := S.P.taps_taps _ _ _
-theorem reserve_taps (a : Act K s.m) (m : ℕ) (H : ℝ) : (S.reserve a m H).Taps := S.P.taps_taps _ _ _
+theorem taps_taps (a : Act K) : (S.taps a).Taps := S.P.taps_taps _ _ _
+theorem reserve_taps (a : Act K) (m : ℕ) (H : ℝ) : (S.reserve a m H).Taps := S.P.taps_taps _ _ _
 
 /-- Change normalization. -/
 theorem sum_eq_denom (f : A → ℝ) : (∑ x, S.P.angle.ω * q * f x) = S.denom * 𝔼 x, f x := by
@@ -262,21 +262,21 @@ open Matrix NumberField Real Spectral OAI.NumberTheory.Transcendence.Arith
 
 section
 
-variable {K : Type} [Field K] [NumberField K] {m : ℕ}
+variable {K : Type} [Field K] [NumberField K]
 
 /-- The last two rows transmit a multiple of y plus a linear combination of the ciphers.
 The other rows allow completion to a unimodular matrix. -/
 structure Trans (s : Input K) where
   N : ℕ
   pos : 0 < N
-  A : Matrix (Fin 2) (XCoord s.m) (𝓞 K)
-  mat : Matrix (Coord s.m) (Coord s.m) (𝓞 K)
+  A : Matrix (Fin 2) XCoord (𝓞 K)
+  mat : Matrix Coord Coord (𝓞 K)
   unit : IsUnit mat
   row : ∀ (i : Fin 2),
     mat (.inr i) = (N : 𝓞 K) • (cipher s) (.inr i)
-      + ∑ j : XCoord s.m, A i j • (cipher s) (.inl j)
+      + ∑ j : XCoord, A i j • (cipher s) (.inl j)
 
-def Act.neg (s : Input K) (U t : ℝ) (T : Trans s) : Act K s.m := .xOnly T.mat (pureH s (-U) (-t))
+def Act.neg (_s : Input K) (U t : ℝ) (T : Trans _s) : Act K := .xOnly T.mat (pureH (-U) (-t))
 
 variable (s : Input K) (U t : ℝ) (v : FinPlace K) (T : Trans s)
 
@@ -295,10 +295,10 @@ lemma cipherFlag_unit : IsUnit (cipherFlag s v) := by simp [isUnit_iff_isUnit_de
 namespace Act
 
 omit [NumberField K] in
-lemma idle_unit : IsUnit (idle : Act K m).mat := isUnit_one
+lemma idle_unit : IsUnit (idle : Act K).mat := isUnit_one
 
 omit [NumberField K] in
-lemma xOnly_unit {M : Matrix (Coord m) (Coord m) (𝓞 K)} (hM : IsUnit M) (h : Coord m → ℝ) :
+lemma xOnly_unit {M : Matrix Coord Coord (𝓞 K)} (hM : IsUnit M) (h : Coord → ℝ) :
     IsUnit (xOnly M h).mat := by
   simpa [isUnit_iff_isUnit_det, xOnly, det_fromBlocks_zero₂₁] using hM
 
@@ -309,18 +309,18 @@ lemma neg_unit : IsUnit (Act.neg s U t T).mat := xOnly_unit T.unit _
 lemma mix_unit : IsUnit (Act.mix s U t v).mat := by
   simp [isUnit_iff_isUnit_det, mix, cipherFlag_det]
 
-lemma pure_h_sum : ∑ i, (Act.pure s U t).h i = Fintype.card (XCoord s.m) * U + 2 * t := by
+lemma pure_h_sum : ∑ i, (Act.pure s U t).h i = Fintype.card XCoord * U + 2 * t := by
   simp [Fintype.sum_sum_type, Act.pure, xOnly, pureH]
 
-lemma mix_h_sum : ∑ i, (Act.mix s U t v).h i = Fintype.card (XCoord s.m) * U + 2 * t := by
+lemma mix_h_sum : ∑ i, (Act.mix s U t v).h i = Fintype.card XCoord * U + 2 * t := by
   rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fin.sum_univ_two]
   simp [Act.mix, flagH]
   grobner
 
-lemma neg_h (i : Letter s.m) : (Act.neg s U t T).h i = -(Act.pure s U t).h i := by
+lemma neg_h (i : Letter) : (Act.neg s U t T).h i = -(Act.pure s U t).h i := by
   rcases i with ((i|i)|i) <;> simp [Act.neg, Act.pure, xOnly, pureH]
 
-lemma pure_h_mem {t U : ℝ} (ht : 0 ≤ t) (htu : t ≤ U) (i : Letter s.m) :
+lemma pure_h_mem {t U : ℝ} (ht : 0 ≤ t) (htu : t ≤ U) (i : Letter) :
     (Act.pure s U t).h i ∈ Set.Icc 0 U := by
   rcases i with ((i|i)|i)
   · exact ⟨ht.trans htu, le_rfl⟩
@@ -328,7 +328,7 @@ lemma pure_h_mem {t U : ℝ} (ht : 0 ≤ t) (htu : t ≤ U) (i : Letter s.m) :
   · exact ⟨le_rfl, ht.trans htu⟩
 
 lemma mix_h_mem {t U : ℝ} (ht : 0 ≤ t - (s.flag v).w/2) (htu : t + (s.flag v).w/2 ≤ U)
-    (i : Letter s.m) : (Act.mix s U t v).h i ∈ Set.Icc 0 U := by
+    (i : Letter) : (Act.mix s U t v).h i ∈ Set.Icc 0 U := by
   have hw := div_nonneg (s.flag v).w_nonneg zero_le_two
   have h := (sub_le_self t hw).trans (le_add_of_nonneg_right hw)
   have hU := (ht.trans h).trans htu
@@ -339,7 +339,7 @@ lemma mix_h_mem {t U : ℝ} (ht : 0 ≤ t - (s.flag v).w/2) (htu : t + (s.flag v
     · exact ⟨ht, h.trans htu⟩
   · exact ⟨le_rfl, hU⟩
 
-def idleVol (w : ℝ) : (idle : Act K m).Vol w where
+def idleVol (w : ℝ) : (idle : Act K).Vol w where
   len _ := logScale w
   rank _ := 0
   lo _ := 1
@@ -354,7 +354,7 @@ def idleVol (w : ℝ) : (idle : Act K m).Vol w where
     · exact fun j _ h => by simp [Ne.symm h]
   total _ := rfl
 
-lemma idle_pred (w : ℝ) : (idleVol (K := K) (m := m) w).pred = 0 := by simp [Vol.pred, idle]
+lemma idle_pred (w : ℝ) : (idleVol (K := K) w).pred = 0 := by simp [Vol.pred, idle]
 
 end Act
 
@@ -366,7 +366,7 @@ open WindowPrice
 /-- Price of an unmarked move (retaining older marks) including a reserve,
 minus capacity budget for that reserve. -/
 def State.resNet {s : Input K} {q : ℕ} {A : Type} [Fintype A]
-    (S : State s q A) (C : TestPrice K) (a : Act K s.m) (m : ℕ) (H : ℝ) : ℝ :=
+    (S : State s q A) (C : TestPrice K) (a : Act K) (m : ℕ) (H : ℝ) : ℝ :=
   S.cost C (S.oldMarks + S.taps a + S.reserve a m H) - S.resCost a m H
 
 def Polar (s : Input K) (C : TestPrice K) : Prop :=

@@ -1,10 +1,14 @@
 # Builds a submitted proof and hands its export to the judge.
 #
-# Runs for pull requests into main that touch proof/, proof-axioms/ or submission.json,
-# with a read-only token and no secrets.  The definition of this workflow comes from the
-# pull request's merge commit, so everything it reports is treated as attacker-controlled:
-# the verdict is reached by judge.yml, which runs from the default branch, re-derives
-# what the pull request changes, and checks the exports itself.
+# Runs for pull requests into main that touch proof/, proof-axioms/ or submissions/, with
+# a read-only token and no secrets.  The definition of this workflow comes from the pull
+# request's merge commit, so everything it reports is treated as attacker-controlled: the
+# verdict is reached by judge.yml, which runs from the default branch, re-derives what the
+# pull request changes, and checks the exports itself.
+#
+# submission.json, where the metadata of a submission used to be, is still among the
+# paths.  A pull request may not add or change it, and listing it makes sure that the
+# judge runs and says where the metadata goes now.
 name: FLTspeedrun submission
 
 on:
@@ -13,6 +17,7 @@ on:
     paths:
       - 'proof/**'
       - 'proof-axioms/**'
+      - 'submissions/**'
       - 'submission.json'
 
 permissions: {}

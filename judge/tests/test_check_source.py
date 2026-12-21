@@ -197,7 +197,7 @@ def main():
     p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", d, "--proof-dir", "judge"], capture_output=True)
     check("any other directory name is refused", p.returncode == 2 and b"must be one of" in p.stderr)
 
-    # ---- submission.json
+    # ---- the metadata file, under the name --extract gives it (submission.json)
     def sub(**kw):
         base = {"submitter": "A. Person", "models": ["Model 1"], "summary": "Shortened a lemma."}
         base.update(kw)
@@ -218,6 +218,36 @@ def main():
     bad("double space", "summary must be plain text", sub(summary="a  b"))
     rc, r = run(tree(sub(models=[], submitter="Ünïcödé Person 人", summary="x" * 300)))
     check("no models, non-ASCII name, summary of exactly 300 characters", rc == 0, r["errors"])
+
+    # ---- the metadata file of a working copy: --metadata submissions/NAME.json
+    META = json.dumps({"submitter": "A. Person", "models": ["Model 1"], "summary": "Shortened a lemma."})
+    mine = "submissions/a-person.json"
+    rc, r = run(tree({mine: META}, remove=("submission.json",)), "--metadata", mine)
+    check("--metadata names the metadata file of a working copy", rc == 0 and r["submission"]["submitter"] == "A. Person", r)
+    bad("a working copy without --metadata", "name your file: --metadata submissions/NAME.json", {mine: META}, remove=("submission.json",))
+    bad("--metadata: the file is missing", mine + " is missing", opts=("--metadata", mine))
+    bad("--metadata: not JSON", mine + " is not valid JSON", {mine: "{"}, opts=("--metadata", mine))
+    bad("--metadata: an extra field", mine + " must have exactly the fields", {mine: META[:-1] + ', "email": "x"}'}, opts=("--metadata", mine))
+    bad("--metadata: summary too long", mine + ": summary has 301 characters",
+        {mine: json.dumps({"submitter": "a", "models": [], "summary": "x" * 301})}, opts=("--metadata", mine))
+    bad("--metadata: too many models", mine + ": models must be a list of at most 8",
+        {mine: json.dumps({"submitter": "a", "models": ["m"] * 9, "summary": "s"})}, opts=("--metadata", mine))
+    bad("--metadata: a file of more than 65536 bytes", mine + " is not a regular file of at most 65536 bytes",
+        {mine: META + " " * 65536}, opts=("--metadata", mine))
+
+    def linked(d):
+        os.makedirs(os.path.join(d, "submissions"))
+        os.symlink("../submission.json", os.path.join(d, "submissions", "a-person.json"))
+    bad("--metadata: a symbolic link", mine + " is not a regular file", prepare=linked, opts=("--metadata", mine))
+    rc, r = run(tree(remove=("submission.json",)), "--metadata", "none")
+    check("--metadata none checks the proof directory alone", rc == 0 and r["submission"] is None and r["stats"]["modules"] == 4, r)
+    for what, value in [("a path outside submissions/", "../submission.json"), ("a path that climbs out", "submissions/../x.json"),
+                        ("a subdirectory", "submissions/a/b.json"), ("a hidden file", "submissions/.a.json"),
+                        ("another extension", "submissions/a.txt"), ("an absolute path", "/etc/passwd"),
+                        ("the shared file by name", "submission.json"), ("a commit id", "0" * 40), ("nothing", "")]:
+        p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", tree(), "--metadata", value],
+                           capture_output=True)
+        check("--metadata refuses %s" % what, p.returncode == 2 and b"submissions/NAME.json" in p.stderr, p.stderr)
 
     # ---- git modes: --diff and --extract
     if shutil.which("git"):
@@ -240,45 +270,134 @@ def main():
             g("add", "-A"); g("commit", "-q", "-m", "x", "--allow-empty")
             return g("rev-parse", "HEAD")
 
+        def source(*opts, out=None):
+            out = out or os.path.join(TMP, "git-report.json")
+            if os.path.exists(out):
+                os.remove(out)
+            p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo, "--json", out]
+                               + list(opts), capture_output=True)
+            return p.returncode, json.load(open(out)) if os.path.exists(out) else {"errors": [p.stderr.decode()]}
+
+        def said(r, needle):
+            return any(needle in e for e in r["errors"])
+
         g("init", "-q")
-        files = dict(GOOD)
+        files = {k: v for k, v in GOOD.items() if k != "submission.json"}
         for name in CFG["build"]["project_files"]:
             files["proof/" + name] = open(os.path.join(JUDGE, "project", name), "rb").read()
         files["README.md"] = "readme\n"; files["judge/x.py"] = "print(1)\n"
         for rel in list(files):                   # the second board starts as a copy of the first
             if rel.startswith("proof/"):
                 files["proof-axioms/" + rel[6:]] = files[rel]
-        base = commit(files)
+        FIRST = json.dumps({"submitter": "First Person", "models": [], "summary": "The record so far."})
+        # the layout of the first records: one shared file at the top
+        old = commit(dict(files, **{"submission.json": FIRST}))
+        # the layout since: one file per submission
+        base = commit({"submissions/first.json": FIRST}, remove=("submission.json",))
 
-        def diff(head):
-            out = os.path.join(TMP, "diff.json")
-            p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo, "--json", out,
-                                "--diff", base, head], capture_output=True)
-            return p.returncode, json.load(open(out))
+        def diff(head, since=None):
+            return source("--diff", since or base, head)
 
-        h = commit({"proof/OAI/A/B.lean": "def x := 2\n", "proof/OAI/New.lean": "def n := 1\n", "submission.json": "{}"},
-                   remove=("proof/Endgame.lean",))
+        def fresh(since=None):
+            g("reset", "-q", "--hard", since or base); g("clean", "-q", "-f", "-d")
+
+        A = "submissions/a-person.json"
+        LEAN = {"proof/OAI/A/B.lean": "def x := 2\n"}
+        h = commit(dict(LEAN, **{"proof/OAI/New.lean": "def n := 1\n", A: META}), remove=("proof/Endgame.lean",))
         rc, r = diff(h)
-        check("diff: changes to permitted paths only", rc == 0 and r["boards"] == ["main"]
-              and r["changed"] == ["proof/Endgame.lean", "proof/OAI/A/B.lean", "proof/OAI/New.lean", "submission.json"], r)
-        g("reset", "-q", "--hard", base)
-        h = commit({"proof-axioms/OAI/A/B.lean": "def x := 3\n", "submission.json": "{}"})
+        check("diff: Lean files and a new metadata file", rc == 0 and r["boards"] == ["main"] and r["metadata"] == A
+              and r["changed"] == ["proof/Endgame.lean", "proof/OAI/A/B.lean", "proof/OAI/New.lean", A], r)
+        fresh()
+        h = commit(dict(LEAN, **{"submissions/first.json": META}))
+        rc, r = diff(h)
+        check("diff: a metadata file that exists already may be modified", rc == 0 and r["metadata"] == "submissions/first.json", r)
+        fresh()
+        h = commit({"proof-axioms/OAI/A/B.lean": "def x := 3\n", A: META})
         rc, r = diff(h)
         check("diff: a change under proof-axioms/ is board axioms", rc == 0 and r["boards"] == ["axioms"], r)
-        g("reset", "-q", "--hard", base)
-        h = commit({"proof-axioms/OAI/A/B.lean": "def x := 3\n", "proof/OAI/A/B.lean": "def x := 3\n", "submission.json": "{}"})
+        fresh()
+        h = commit({"proof-axioms/OAI/A/B.lean": "def x := 3\n", "proof/OAI/A/B.lean": "def x := 3\n", A: META})
         rc, r = diff(h)
         check("diff: changes under both directories are reported as both boards", rc == 0 and r["boards"] == ["axioms", "main"], r)
-        g("reset", "-q", "--hard", base)
-        h = commit({"proof/OAI/A/B.lean": "def x := 4\n"})
+        fresh()
+        h = commit(LEAN)
         rc, r = diff(h)
-        check("diff: a proof change that leaves submission.json unchanged is refused",
-              rc == 1 and r["boards"] == ["main"] and any("submission.json: not changed" in e for e in r["errors"]), r)
-        g("reset", "-q", "--hard", base)
-        h = commit({"submission.json": "{}"})
+        check("diff: a proof change without a metadata file is refused",
+              rc == 1 and r["boards"] == ["main"] and r["metadata"] is None and said(r, "no file under submissions/ is added or changed"), r)
+        fresh()
+        h = commit({A: META})
         rc, r = diff(h)
-        check("diff: submission.json alone changes no board", rc == 0 and r["boards"] == [], r)
-        g("reset", "-q", "--hard", base)
+        check("diff: a metadata file alone changes no board", rc == 0 and r["boards"] == [] and r["metadata"] == A, r)
+        fresh()
+        long_name = "submissions/" + "n" * 64 + ".json"
+        h = commit(dict(LEAN, **{long_name: META}))
+        rc, r = diff(h)
+        check("diff: a NAME of 64 characters is accepted", rc == 0 and r["metadata"] == long_name, r)
+        fresh()
+        h = commit(dict(LEAN, **{"submissions/A.b_c-9.json": META}))
+        rc, r = diff(h)
+        check("diff: dots, underscores and dashes in NAME are accepted", rc == 0 and r["metadata"] == "submissions/A.b_c-9.json", r)
+        fresh()
+        for what, more, needle in [
+                ("two new metadata files", {A: META, "submissions/b.json": META}, "exactly one file under submissions/"),
+                ("a new metadata file and a modified one", {A: META, "submissions/first.json": META}, "exactly one file under submissions/"),
+                ("a NAME that starts with a dot", {"submissions/.a.json": META}, "submissions/.a.json: not a permitted name"),
+                ("a NAME that starts with a dash", {"submissions/-a.json": META}, "not a permitted name"),
+                ("a subdirectory of submissions/", {"submissions/a/b.json": META}, "submissions/a/b.json: not a permitted name"),
+                ("a NAME of 65 characters", {"submissions/" + "n" * 65 + ".json": META}, "not a permitted name"),
+                ("a NAME that is not ASCII", {"submissions/" + chr(0xe9) + ".json": META}, "not a permitted name"),
+                ("a NAME with a space", {"submissions/a b.json": META}, "not a permitted name"),
+                ("a line break after the name", {"submissions/a.json\n": META}, "not a permitted name"),
+                ("a line break in the name", {"submissions/a\nb.json": META}, "not a permitted name"),
+                ("markup in the name", {"submissions/<img src=x>.json": META}, "not a permitted name"),
+                ("an empty NAME", {"submissions/.json": META}, "not a permitted name"),
+                ("another extension", {"submissions/a.txt": META}, "submissions/a.txt: not a permitted name"),
+                ("the extension in capitals", {"submissions/a.JSON": META}, "not a permitted name"),
+                ("no extension", {"submissions/a": META}, "not a permitted name"),
+                ("a second extension", {"submissions/a.json.bak": META}, "not a permitted name"),
+                ("a good file and one with a bad name", {A: META, "submissions/notes.md": "x\n"}, "submissions/notes.md: not a permitted name"),
+                ("a NAME that differs from another only in case", {"submissions/First.json": META}, "differ only in letter case"),
+                ("a file whose name only starts like the directory", {"submissionsX": META}, "submissionsX: a submission may not touch this path"),
+                ("submission.json at the top", {"submission.json": META}, "Put the metadata in a new file submissions/YOUR-NAME.json"),
+                ("submission.json at the top next to a good file", {A: META, "submission.json": META}, "submission.json: no longer used")]:
+            h = commit(dict(LEAN, **more))
+            rc, r = diff(h)
+            check("diff: %s is refused" % what, rc == 1 and said(r, needle), r)
+            check("diff: %s: every message is one line of printable ASCII" % what,
+                  all(c.isascii() and c.isprintable() for e in r["errors"] for c in e), r["errors"])
+            fresh()
+        h = commit(dict(LEAN, **{A: META}), remove=("submissions/first.json",))
+        rc, r = diff(h)
+        check("diff: deleting a metadata file is refused", rc == 1 and r["metadata"] is None
+              and said(r, "submissions/first.json: a submission may not delete or rename"), r)
+        fresh()
+        g("mv", "submissions/first.json", A)
+        h = commit(LEAN)
+        rc, r = diff(h)
+        check("diff: renaming a metadata file is refused", rc == 1 and r["metadata"] is None
+              and said(r, "submissions/first.json: a submission may not delete or rename"), r)
+        fresh()
+        h = commit(LEAN, links=[(A, "first.json")])
+        rc, r = diff(h)
+        check("diff: a symbolic link as the metadata file is refused", rc == 1 and r["metadata"] is None
+              and said(r, A + ": not a regular file (mode 120000)"), r)
+        fresh()
+        # pull requests that started before submissions/ existed (merge base in the old layout)
+        fresh(old)
+        h = commit(dict(LEAN, **{"submission.json": META}))
+        rc, r = diff(h, old)
+        check("diff: changing submission.json at the top is refused, and the message says where the metadata goes",
+              rc == 1 and r["metadata"] is None and said(r, "Put the metadata in a new file submissions/YOUR-NAME.json")
+              and not said(r, "no file under submissions/"), r)
+        fresh(old)
+        h = commit(dict(LEAN, **{A: META}), remove=("submission.json",))
+        rc, r = diff(h, old)
+        check("diff: removing submission.json at the top is refused", rc == 1 and said(r, "submission.json: a submission may not touch this path"), r)
+        fresh(old)
+        h = commit(dict(LEAN, **{A: META}))
+        rc, r = diff(h, old)
+        check("diff: an old branch that leaves submission.json alone and adds its own file passes", rc == 0 and r["metadata"] == A, r)
+        fresh()
         for what, files, needle in [("the lakefile", {"proof/lakefile.toml": "x\n"}, "proof/lakefile.toml"),
                                     ("a file of the judge", {"judge/x.py": "print(2)\n"}, "judge/x.py"),
                                     ("a workflow", {".github/workflows/x.yml": "on: push\n"}, ".github/workflows/x.yml"),
@@ -287,26 +406,110 @@ def main():
                                     ("the lakefile of the second board", {"proof-axioms/lakefile.toml": "x\n"}, "proof-axioms/lakefile.toml"),
                                     ("a third proof directory", {"proof-other/FLT.lean": "1\n"}, "proof-other/FLT.lean"),
                                     ("a path with markup in its name", {"proof/<img src=x>.lean": "1\n"}, "may not touch")]:
-            h = commit(files)
+            h = commit(dict(files, **{A: META}))
             rc, r = diff(h)
             check("diff: touching %s is refused" % what, rc == 1 and any(needle in e for e in r["errors"]), r)
-            g("reset", "-q", "--hard", base)
-        h = commit({}, remove=("proof/Endgame.lean",), links=[("proof/Endgame.lean", "/etc/passwd")])
+            fresh()
+        h = commit({A: META}, remove=("proof/Endgame.lean",), links=[("proof/Endgame.lean", "/etc/passwd")])
         rc, r = diff(h)
         check("diff: a symbolic link at a permitted path is refused", rc == 1 and any("mode 120000" in e for e in r["errors"]), r)
-        g("reset", "-q", "--hard", base)
-        dest = os.path.join(TMP, "extracted")
-        p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo, "--extract", base, dest],
-                           capture_output=True)
+        fresh()
+        p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo, "--diff", base, base,
+                            "--metadata", "none"], capture_output=True)
+        check("diff: --metadata is not an option of --diff", p.returncode == 2, p.stderr)
+
+        # ---- --extract: the proof directory, and the metadata of the commit as submission.json
+        def extract(rev, *opts):
+            dest = tempfile.mkdtemp(dir=TMP); os.rmdir(dest)
+            rc, r = source("--extract", rev, dest, *opts)
+            return rc, r, dest
+
+        def written(dest):
+            return sorted(os.listdir(dest)) if os.path.isdir(dest) else None
+
+        def metadata_in(dest):
+            with open(os.path.join(dest, "submission.json")) as f:
+                return json.load(f)["submitter"]
+
+        MINE = json.dumps({"submitter": "Second Person", "models": ["Model 2"], "summary": "Shorter."})
+        merged = commit(dict(LEAN, **{A: MINE}))                         # main: a merged submission
+        rc, r, dest = extract(merged)
         rc2, r2 = run(dest)
         check("extract: the tree written from git objects passes the tree check, and nothing else is written",
-              p.returncode == 0 and rc2 == 0 and sorted(os.listdir(dest)) == ["proof", "report.json", "submission.json"], (p.stdout, r2))
-        dest = os.path.join(TMP, "extracted-axioms")
-        p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo, "--proof-dir", "proof-axioms",
-                            "--extract", base, dest], capture_output=True)
+              rc == 0 and rc2 == 0 and written(dest) == ["proof", "report.json", "submission.json"], (r, r2))
+        check("extract: the metadata of a commit of main is the file it adds, against its first parent",
+              r["metadata"] == A and metadata_in(dest) == "Second Person" and r2["submission"]["submitter"] == "Second Person", (r, r2))
+        rc, r, dest = extract(merged, "--proof-dir", "proof-axioms", "--metadata", "parent")
         rc2, r2 = run(dest, "--proof-dir", "proof-axioms")
         check("extract --proof-dir proof-axioms writes only that directory and submission.json",
-              p.returncode == 0 and rc2 == 0 and sorted(os.listdir(dest)) == ["proof-axioms", "report.json", "submission.json"], (p.stdout, r2))
+              rc == 0 and rc2 == 0 and written(dest) == ["proof-axioms", "report.json", "submission.json"], (r, r2))
+        again = commit({"proof/OAI/A/B.lean": "def x := 5\n", "submissions/first.json": MINE.replace("Second", "Third")})
+        rc, r, dest = extract(again)
+        check("extract: the metadata of a commit of main may be a file it modifies",
+              rc == 0 and r["metadata"] == "submissions/first.json" and metadata_in(dest) == "Third Person", r)
+        rc, r, dest = extract(again, "--metadata", base)
+        check("extract: against an older commit two files differ, and nothing is chosen",
+              rc == 1 and r["metadata"] is None and said(r, "exactly one file under submissions/")
+              and said(r, "relative to commit " + base[:12]) and written(dest) == ["proof"], r)
+        rc, r, dest = extract(again, "--metadata", merged)
+        check("extract: against a named commit (the merge base of a pull request)",
+              rc == 0 and r["metadata"] == "submissions/first.json" and metadata_in(dest) == "Third Person", r)
+        rc, r, dest = extract(again, "--metadata", "none")
+        rc2, r2 = run(dest, "--metadata", "none")
+        rc3, r3 = run(dest)
+        check("extract --metadata none writes the proof directory alone", rc == 0 and r["metadata"] is None and rc2 == 0
+              and r2["submission"] is None and written(dest) == ["proof", "report.json"] and rc3 == 1
+              and said(r3, "submission.json is missing"), (r, r2, r3))
+        other = commit({"README.md": "maintenance\n"})
+        rc, r, dest = extract(other)
+        check("extract: a commit of main that changes nothing under submissions/ has no metadata",
+              rc == 1 and r["metadata"] is None and said(r, "no file under submissions/ is added or changed")
+              and said(r, "relative to its first parent " + again[:12]) and written(dest) == ["proof"], r)
+        rc, r, dest = extract(other, "--metadata", "none")
+        check("extract: such a commit can still be written without metadata", rc == 0 and written(dest) == ["proof"], r)
+        two = commit({A: META, "submissions/first.json": META})
+        rc, r, dest = extract(two)
+        check("extract: a commit of main that changes two files under submissions/ has no metadata",
+              rc == 1 and r["metadata"] is None and said(r, "exactly one file under submissions/"), r)
+        gone = commit({}, remove=("submissions/first.json",))
+        rc, r, dest = extract(gone)
+        check("extract: a commit of main that deletes a file under submissions/ has no metadata",
+              rc == 1 and r["metadata"] is None and said(r, "may not delete or rename"), r)
+        for what, content, needle in [
+                ("that is not JSON", "{", A + " is not valid JSON"),
+                ("with a field too many", MINE[:-1] + ', "email": "x"}', A + " must have exactly the fields"),
+                ("with a summary that is too long", json.dumps({"submitter": "a", "models": [], "summary": "x" * 301}),
+                 A + ": summary has 301 characters"),
+                ("with a submitter that is too long", json.dumps({"submitter": "x" * 81, "models": [], "summary": "s"}),
+                 A + ": submitter has 81 characters"),
+                ("with too many models", json.dumps({"submitter": "a", "models": ["m"] * 9, "summary": "s"}),
+                 A + ": models must be a list of at most 8"),
+                ("with a control character", json.dumps({"submitter": "a" + chr(7), "models": [], "summary": "s"}),
+                 A + ": submitter must be plain text"),
+                ("that is not UTF-8", b'{"submitter": "\xff"}', A + " is not valid JSON")]:
+            h = commit({A: content})
+            rc, r, dest = extract(h)
+            check("extract: a metadata file %s is refused under its own name" % what, rc == 1 and said(r, needle), r)
+        h = commit({A: MINE + " " * 65536})
+        rc, r, dest = extract(h)
+        check("extract: a metadata file of more than 65536 bytes is refused and not written",
+              rc == 1 and said(r, A + " is not a regular file of at most 65536 bytes") and written(dest) == ["proof"], r)
+        rc, r, dest = extract(old)
+        check("extract: a commit in the old layout has its metadata in submission.json at the top",
+              rc == 0 and r["metadata"] == "submission.json" and metadata_in(dest) == "First Person"
+              and written(dest) == ["proof", "submission.json"], r)
+        rc, r, dest = extract(base)
+        check("extract: the commit that introduced submissions/ has the file it added",
+              rc == 0 and r["metadata"] == "submissions/first.json" and metadata_in(dest) == "First Person", r)
+        g("checkout", "-q", "--orphan", "island")
+        root = commit({})
+        rc, r, dest = extract(root)
+        check("extract: a commit without a parent has no metadata", rc == 1 and said(r, "has no parent"), r)
+        for value in ("main", "HEAD^", "submissions/first.json", "0" * 39, ""):
+            dest = os.path.join(TMP, "never"); shutil.rmtree(dest, ignore_errors=True)
+            p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo, "--extract", root, dest,
+                                "--metadata", value], capture_output=True)
+            check("extract: --metadata %r is refused" % value, p.returncode == 2 and not os.path.exists(dest), p.stderr)
 
     print()
     print("%d of %d checks FAILED" % (len(FAILED), COUNT[0]) if FAILED else "all %d checks passed" % COUNT[0])

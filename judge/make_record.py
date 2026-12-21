@@ -9,7 +9,8 @@ make_record.py -- write the record file that the site generator reads (site/READ
 
   --verdict       verdict.json written by judge.py; its verdict must be "record"
   --source-stats  the JSON written by check_source.py --json for the same tree
-  --submission    submission.json of the same tree
+  --submission    the metadata file of the same commit (submitter, models, summary), as
+                  check_source.py --extract writes it
   --board         the board the record belongs to (default main); it must be the board of
                   the verdict and of the source statistics.  Records are numbered
                   separately on each board.
@@ -83,7 +84,7 @@ def text(x, kind, what):
 
 def build(a):
     v = load(a.verdict, "the verdict"); st = load(a.source_stats, "the source statistics")
-    sub = load(a.submission, "submission.json")
+    sub = load(a.submission, "the metadata file")
     if v.get("verdict") != "record" or v.get("valid") is not True or v.get("record") is not True:
         raise Refuse("the verdict is %r, not a record" % v.get("verdict"))
     boards = load(os.path.join(HERE, "config.json"), "config.json")["boards"]
@@ -152,7 +153,7 @@ def build(a):
         raise Refuse("--date must be a calendar date YYYY-MM-DD")
     models = sub.get("models")
     if not isinstance(models, list) or len(models) > MAX_MODELS:
-        raise Refuse("submission.json: models must be a list of at most %d strings" % MAX_MODELS)
+        raise Refuse("the metadata file: models must be a list of at most %d strings" % MAX_MODELS)
     n = integer(a.record, "--record")
     record = {"board": a.board, "record": n}
     if a.label is not None:

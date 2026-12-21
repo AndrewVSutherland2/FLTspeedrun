@@ -117,7 +117,8 @@ class Env:
 
 
 def as_repo(work, name, tree, proof_dir="proof", adopt=False):
-    """A directory laid out like the repository: the tree as proof/, the judge's Lake files, submission.json."""
+    """A directory laid out as check_source.py --extract writes one: the tree as proof/, the judge's
+    Lake files, and the metadata file under the name submission.json."""
     repo = os.path.join(work, name)
     shutil.rmtree(repo, ignore_errors=True)
     shutil.copytree(tree, os.path.join(repo, proof_dir), ignore=shutil.ignore_patterns(".lake"))

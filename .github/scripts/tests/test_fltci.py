@@ -359,6 +359,12 @@ class PullRequests(Base):
 
 JUDGE = os.path.join(os.path.dirname(GITHUB), "judge")
 CHECK_SOURCE = os.path.join(JUDGE, "check_source.py")
+ME = "submissions/me.json"                     # the metadata file of a submission in these tests
+
+
+def meta(who):
+    """A metadata file that judge/check_source.py accepts."""
+    return json.dumps({"submitter": who, "models": [], "summary": "Shorter."}) + "\n"
 
 
 class Boards(Base):
@@ -374,14 +380,16 @@ class Boards(Base):
     def test_identical_directories_are_built_once(self):
         same = {"main": "t", "axioms": "t"}
         self.assertEqual(F.assign_builds(["main", "axioms"], same), {"main": "main", "axioms": "main"})
-        self.assertEqual(F.build_matrix(F.assign_builds(["axioms", "main"], same), "x"),
-                         [{"dir": "proof", "artifact": "x-main"}])
+        meta = {"main": "parent", "axioms": "none"}
+        self.assertEqual(F.build_matrix(F.assign_builds(["axioms", "main"], same), "x", meta),
+                         [{"dir": "proof", "artifact": "x-main", "metadata": "parent"}])
         differ = {"main": "t", "axioms": "u"}
-        self.assertEqual(F.build_matrix(F.assign_builds(["main", "axioms"], differ), "x"),
-                         [{"dir": "proof", "artifact": "x-main"}, {"dir": "proof-axioms", "artifact": "x-axioms"}])
-        self.assertEqual(F.build_matrix(F.assign_builds(["axioms"], same), "x"),
-                         [{"dir": "proof-axioms", "artifact": "x-axioms"}])
-        self.assertEqual(F.build_matrix(F.assign_builds([], same), "x"), [])
+        self.assertEqual(F.build_matrix(F.assign_builds(["main", "axioms"], differ), "x", meta),
+                         [{"dir": "proof", "artifact": "x-main", "metadata": "parent"},
+                          {"dir": "proof-axioms", "artifact": "x-axioms", "metadata": "none"}])
+        self.assertEqual(F.build_matrix(F.assign_builds(["axioms"], same), "x", meta),
+                         [{"dir": "proof-axioms", "artifact": "x-axioms", "metadata": "none"}])
+        self.assertEqual(F.build_matrix(F.assign_builds([], same), "x", meta), [])
 
 
 # ------------------------------------------------------------------------------ git objects
@@ -404,7 +412,7 @@ class GitObjects(Base):
         for key in ("uploadpack.allowFilter", "uploadpack.allowAnySHA1InWant"):
             self.run_git(self.origin, "config", key, "true")
         self.run_git(self.tmp, "clone", "-q", self.origin, self.wt)
-        files = {"README.md": "r\n", ".github/workflows/judge.yml": "v1\n", "submission.json": "{}\n"}
+        files = {"README.md": "r\n", ".github/workflows/judge.yml": "v1\n", "submissions/first.json": "{}\n"}
         for d in F.BOARDS.values():
             files.update({d + "/" + name: text for name, text in self.PROOF.items()})
         self.commit(files, "base")
@@ -430,6 +438,7 @@ class GitObjects(Base):
             with open(full, "w") as f:
                 f.write(text)
         for path, target in symlinks:
+            os.makedirs(os.path.dirname(os.path.join(self.wt, path)), exist_ok=True)
             os.symlink(target, os.path.join(self.wt, path))
         for path in remove:
             self.run_git(self.wt, "rm", "-q", "-r", path)
@@ -456,35 +465,94 @@ class GitObjects(Base):
 
     def test_a_submission_passes(self):
         for files in ({"proof/FLT/A.lean": "theorem a : True := .intro\n", "proof/FLT/B.lean": "\n",
-                       "submission.json": '{"a": 1}\n'},
-                      {"proof-axioms/FLT/A.lean": "-- x\n", "submission.json": '{"a": 2}\n'},
-                      {"proof/FLT/A.lean": "-- y\n", "proof-axioms/FLT/A.lean": "-- y\n",
-                       "submission.json": '{"a": 3}\n'},
-                      {"submission.json": '{"b": 2}\n'}):
+                       ME: '{"a": 1}\n'},
+                      {"proof-axioms/FLT/A.lean": "-- x\n", ME: '{"a": 2}\n'},
+                      {"proof/FLT/A.lean": "-- y\n", "proof-axioms/FLT/A.lean": "-- y\n", ME: '{"a": 3}\n'},
+                      {"proof/FLT/A.lean": "-- w\n", "submissions/first.json": '{"mine": "again"}\n'},   # modified
+                      {ME: '{"b": 2}\n'}):
             ok, text = self.paths(*self.pull_request(files))
             self.assertTrue(ok, text)
+            self.assertIn("metadata: " + [f for f in files if f.startswith("submissions/")][0], text)
 
-    def test_a_submission_must_update_submission_json(self):
-        # otherwise the record would be credited to the submitter of the previous one
+    def test_a_submission_must_add_or_update_its_metadata_file(self):
+        # otherwise the record could be credited to nobody
         for files in ({"proof/FLT/A.lean": "-- z\n"},
                       {"proof/FLT/A.lean": "-- z\n", "proof-axioms/FLT/A.lean": "-- z\n"}):
             ok, text = self.paths(*self.pull_request(files))
             self.assertFalse(ok)
-            self.assertIn("submission.json: not changed", text)
+            self.assertIn("no file under submissions/ is added or changed", text)
+
+    def test_exactly_one_metadata_file_with_a_permitted_name(self):
+        lean = {"proof/FLT/A.lean": "-- m\n"}
+        for more, needle in (({ME: "{}\n", "submissions/you.json": "{}\n"}, "exactly one file under submissions/"),
+                             ({ME: "{}\n", "submissions/first.json": "{ }\n"}, "exactly one file under submissions/"),
+                             ({"submissions/.me.json": "{}\n"}, "not a permitted name"),
+                             ({"submissions/me/me.json": "{}\n"}, "not a permitted name"),
+                             ({"submissions/" + "m" * 65 + ".json": "{}\n"}, "not a permitted name"),
+                             ({"submissions/m" + chr(0xe9) + ".json": "{}\n"}, "not a permitted name"),
+                             ({"submissions/me.txt": "{}\n"}, "not a permitted name"),
+                             ({"submissions/FIRST.json": "{}\n"}, "differ only in letter case"),
+                             ({"submission.json": "{}\n"}, "submissions/YOUR-NAME.json"),
+                             ({ME: "{}\n", "submission.json": "{}\n"}, "submissions/YOUR-NAME.json")):
+            ok, text = self.paths(*self.pull_request(dict(lean, **more)))
+            self.assertFalse(ok, more)
+            self.assertIn(needle, text)
+        ok, text = self.paths(*self.pull_request(dict(lean, **{ME: "{}\n"}), remove=["submissions/first.json"]))
+        self.assertFalse(ok)
+        self.assertIn("may not delete or rename", text)
+        self.run_git(self.wt, "checkout", "-q", "-B", "renamed", "origin/main")
+        self.run_git(self.wt, "mv", "submissions/first.json", ME)
+        sha = self.commit(lean, "rename")
+        self.run_git(self.wt, "push", "-q", "origin", "HEAD:refs/pull/70/head")
+        ok, text = self.paths(70, sha)
+        self.assertFalse(ok)
+        self.assertIn("may not delete or rename", text)
+        ok, text = self.paths(*self.pull_request(lean, symlinks=[(ME, "first.json")]))
+        self.assertFalse(ok)
+        self.assertIn(ME + ": not a regular file", text)
+
+    def test_two_submissions_do_not_conflict_and_stay_valid_after_merging_main(self):
+        # Two open pull requests, each with its own metadata file.  The first is merged; the
+        # second merges main into its branch, which needs no conflict to be resolved, and the
+        # diff from the new merge base still has exactly one file under submissions/.
+        first = self.pull_request({"proof/FLT/A.lean": "-- one\n", "submissions/one.json": meta("One")})
+        number, before = self.pull_request({"proof/FLT/B.lean": "-- two\n", "proof/FLT.lean": "import FLT.A\nimport FLT.B\n",
+                                            "submissions/two.json": meta("Two")})
+        self.assertTrue(self.paths(number, before)[0])
+        self.run_git(self.wt, "push", "-q", "origin", first[1] + ":refs/heads/main")       # the first is merged
+        old_base, tip = F.fetch_pr_objects(REPO, number, before, "main", os.path.join(self.tmp, "behind.git"))
+        self.assertNotEqual(old_base, tip)                                               # the second is now behind
+        self.run_git(self.wt, "fetch", "-q", "origin")
+        self.run_git(self.wt, "merge", "-q", "--no-edit", "origin/main")                 # no conflict
+        after = self.run_git(self.wt, "rev-parse", "HEAD")
+        self.run_git(self.wt, "push", "-q", "origin", "HEAD:refs/pull/%d/head" % number)
+        git_dir = os.path.join(self.tmp, "merged.git")
+        base, tip = F.fetch_pr_objects(REPO, number, after, "main", git_dir)
+        self.assertEqual((base, tip), (first[1], first[1]))
+        ok, text = F.run_diff_check(git_dir, base, after, CHECK_SOURCE)
+        self.assertTrue(ok, text)
+        self.assertIn("metadata: submissions/two.json", text)
+        # and the build of that head finds the same file, whatever the last commit changed
+        src = os.path.join(self.tmp, "merged-src.git")
+        F.fetch_commit_objects(REPO, after, src, base)
+        code, text, dest = self.extract(src, after, "proof", base)
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.read(dest, "submission.json"), meta("Two"))
 
     def test_other_paths_are_refused(self):
         for files in ({".github/workflows/judge.yml": "evil\n"}, {".github/workflows/new.yml": "x\n"},
                       {"judge/fltscore.py": "x\n"}, {"proof/lakefile.toml": "y\n"}, {"proof/build.sh": "x\n"},
                       {"proof-axioms/lakefile.toml": "y\n"}, {"proof-axioms/.gitattributes": "* text\n"},
                       {"proof/.gitattributes": "* text eol=crlf\n"}, {"README.md": "x\n"}, {"site/site.js": "x\n"},
-                      {"proof/Other.lean": "\n"}, {"proof/FLT/a b.lean": "\n"}, {"proof-other/FLT.lean": "\n"}):
-            ok, text = self.paths(*self.pull_request(dict(files, **{"proof/FLT/A.lean": "-- x\n"})))
+                      {"proof/Other.lean": "\n"}, {"proof/FLT/a b.lean": "\n"}, {"proof-other/FLT.lean": "\n"},
+                      {".github/CODEOWNERS": "* @mallory\n"}, {"submissions.json": "{}\n"}):
+            ok, text = self.paths(*self.pull_request(dict(files, **{"proof/FLT/A.lean": "-- x\n", ME: "{}\n"})))
             self.assertFalse(ok, files)
             self.assertIn("may not touch", text)
 
     def test_symlinks_are_refused(self):
         for link in ("proof/FLT/L.lean", "proof-axioms/FLT/L.lean"):
-            ok, text = self.paths(*self.pull_request({}, symlinks=[(link, "/etc/passwd")]))
+            ok, text = self.paths(*self.pull_request({ME: "{}\n"}, symlinks=[(link, "/etc/passwd")]))
             self.assertFalse(ok)
             self.assertIn("not a regular file", text)
 
@@ -526,15 +594,16 @@ class GitObjects(Base):
         return code, json.loads(out["builds"]) if "builds" in out else None
 
     def test_what_a_pull_request_builds(self):
-        main = {"dir": "proof", "artifact": "submission-export-main"}
-        axioms = {"dir": "proof-axioms", "artifact": "submission-export-axioms"}
+        base = self.run_git(self.origin, "rev-parse", "refs/heads/main")     # the metadata is found against it
+        main = {"dir": "proof", "artifact": "submission-export-main", "metadata": base}
+        axioms = {"dir": "proof-axioms", "artifact": "submission-export-axioms", "metadata": base}
         self.assertEqual(self.builds(*self.pull_request({"proof/FLT/A.lean": "-- 1\n"})), (0, [main]))
         self.assertEqual(self.builds(*self.pull_request({"proof-axioms/FLT/A.lean": "-- 1\n"})), (0, [axioms]))
         both = {"proof/FLT/A.lean": "-- 2\n", "proof-axioms/FLT/A.lean": "-- 2\n"}
         self.assertEqual(self.builds(*self.pull_request(both)), (0, [main]))             # identical: one build
         differ = {"proof/FLT/A.lean": "-- 3\n", "proof-axioms/FLT/A.lean": "-- 4\n"}
         self.assertEqual(self.builds(*self.pull_request(differ)), (0, [main, axioms]))
-        self.assertEqual(self.builds(*self.pull_request({"submission.json": "{ }\n"})), (0, []))
+        self.assertEqual(self.builds(*self.pull_request({ME: "{ }\n"})), (0, []))
         self.assertEqual(self.builds(*self.pull_request({}, remove=["proof-axioms"]))[0], 1)
 
     def gate(self, number, sha, conclusion="success", stale=(), records=("main", "axioms")):
@@ -554,7 +623,7 @@ class GitObjects(Base):
         return code, out, json.loads(out["gate"]) if out.get("gate") else {}, gh
 
     def test_gate(self):
-        good = self.pull_request({"proof/FLT/A.lean": "theorem a : True := .intro\n", "submission.json": '{"s": 1}\n'})
+        good = self.pull_request({"proof/FLT/A.lean": "theorem a : True := .intro\n", ME: '{"s": 1}\n'})
         code, out, gate, gh = self.gate(*good)
         self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "true", "1", "go"))
         self.assertEqual(json.loads(out["matrix"]), [{"board": "main", "dir": "proof", "current_score": "90",
@@ -575,32 +644,45 @@ class GitObjects(Base):
         self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (1, "false", "1", "error"))
 
     def test_gate_judges_each_changed_board(self):
-        both = self.pull_request({"proof/FLT/A.lean": "-- 2\n", "proof-axioms/FLT/A.lean": "-- 2\n",
-                                  "submission.json": '{"s": 2}\n'})
+        both = self.pull_request({"proof/FLT/A.lean": "-- 2\n", "proof-axioms/FLT/A.lean": "-- 2\n", ME: '{"s": 2}\n'})
         code, out, gate, _ = self.gate(*both)
         self.assertEqual([(m["board"], m["artifact"], m["current_score"]) for m in json.loads(out["matrix"])],
                          [("main", "submission-export-main", "90"), ("axioms", "submission-export-main", "500")])
-        differ = self.pull_request({"proof/FLT/A.lean": "-- 3\n", "proof-axioms/FLT/A.lean": "-- 4\n",
-                                    "submission.json": '{"s": 3}\n'})
+        differ = self.pull_request({"proof/FLT/A.lean": "-- 3\n", "proof-axioms/FLT/A.lean": "-- 4\n", ME: '{"s": 3}\n'})
         code, out, gate, _ = self.gate(*differ)
         self.assertEqual([m["artifact"] for m in json.loads(out["matrix"])],
                          ["submission-export-main", "submission-export-axioms"])
-        only = self.pull_request({"proof-axioms/FLT/A.lean": "-- 5\n", "submission.json": '{"s": 5}\n'})
+        only = self.pull_request({"proof-axioms/FLT/A.lean": "-- 5\n", ME: '{"s": 5}\n'})
         code, out, gate, _ = self.gate(*only, stale=["main"])
         self.assertEqual((gate["kind"], [m["board"] for m in json.loads(out["matrix"])]), ("go", ["axioms"]))
-        nothing = self.pull_request({"submission.json": "{ }\n"})
+        nothing = self.pull_request({ME: "{ }\n"})
         code, out, gate, _ = self.gate(*nothing)
         self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "false", str(nothing[0]), "no-proof"))
 
     def test_gate_refuses_other_paths_whatever_the_build_says(self):
-        bad = self.pull_request({"proof/FLT/A.lean": "-- x\n", ".github/workflows/submission.yml": "evil\n"})
+        bad = self.pull_request({"proof/FLT/A.lean": "-- x\n", ".github/workflows/submission.yml": "evil\n",
+                                 ME: "{}\n"})
         for conclusion in ("success", "action_required", "failure"):
             code, out, gate, gh = self.gate(*bad, conclusion=conclusion)
             self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "false", "1", "paths"), conclusion)
             self.assertIn("may not touch", gate["details"])
             self.assertEqual(out["matrix"], "[]")
-        gone = self.pull_request({}, remove=["proof-axioms"])
+        gone = self.pull_request({ME: "{}\n"}, remove=["proof-axioms"])
         self.assertEqual(self.gate(*gone)[2]["kind"], "paths")
+
+    def test_gate_refuses_a_submission_without_its_own_metadata_file(self):
+        for files, needle in (({"proof/FLT/A.lean": "-- x\n"}, "no file under submissions/"),
+                              ({"proof/FLT/A.lean": "-- x\n", "submission.json": "{}\n"}, "submissions/YOUR-NAME.json"),
+                              ({"proof/FLT/A.lean": "-- x\n", ME: "{}\n", "submissions/you.json": "{}\n"}, "exactly one"),
+                              ({"submission.json": "{}\n"}, "submissions/YOUR-NAME.json")):
+            number, sha = self.pull_request(files)
+            code, out, gate, gh = self.gate(number, sha)
+            self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "false", str(number), "paths"), files)
+            self.assertIn(needle, gate["details"])
+            state, description, text = F.outcome(gate, {})
+            self.assertEqual(state, "failure")
+            self.assertIn("submissions/NAME.json", text)
+            self.assertIn(needle, text)                     # the reason reaches the comment
 
     def test_gate_ignores_a_superseded_build(self):
         number, old = self.pull_request({"proof/FLT/A.lean": "-- 1\n"})
@@ -613,20 +695,118 @@ class GitObjects(Base):
         code, text = self.quiet(F.main, ["gate", "--work", os.path.join(self.tmp, "g")])
         self.assertEqual((code, self.outputs(text)["pr"]), (0, ""))
 
+    def extract(self, git_dir, sha, directory="proof", metadata=None):
+        """judge/check_source.py --extract, as the workflows run it.  Returns (exit status, output, DEST)."""
+        dest = os.path.join(self.tmp, "x%d" % len(os.listdir(self.tmp)))
+        p = subprocess.run([sys.executable, "-I", CHECK_SOURCE, "--repo", git_dir, "--proof-dir", directory,
+                            "--extract", sha, dest] + (["--metadata", metadata] if metadata else []),
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        return p.returncode, p.stdout.decode(), dest
+
+    def read(self, dest, name):
+        with open(os.path.join(dest, name)) as f:
+            return f.read()
+
+    def files_of(self, dest):
+        return sorted(os.path.relpath(os.path.join(d, f), dest) for d, _, fs in os.walk(dest) for f in fs)
+
     def test_extract_writes_only_the_permitted_files_of_one_directory(self):
-        number, sha = self.pull_request({"proof-axioms/FLT/B.lean": "-- b\n"})
+        base = self.run_git(self.origin, "rev-parse", "refs/heads/main")
+        number, sha = self.pull_request({"proof-axioms/FLT/B.lean": "-- b\n", ME: meta("Me"), "judge/evil.py": "x\n"})
         git_dir = os.path.join(self.tmp, "src.git")
-        F.fetch_commit_objects(REPO, sha, git_dir)
+        F.fetch_commit_objects(REPO, sha, git_dir, base)
         for directory, expect in (("proof", ["FLT.lean", "FLT/A.lean", "lakefile.toml"]),
                                   ("proof-axioms", ["FLT.lean", "FLT/A.lean", "FLT/B.lean", "lakefile.toml"])):
-            dest = os.path.join(self.tmp, "sub-" + directory)
-            p = subprocess.run([sys.executable, "-I", CHECK_SOURCE, "--repo", git_dir, "--proof-dir", directory,
-                                "--extract", sha, dest], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-            self.assertEqual(p.returncode, 0, p.stdout.decode())
-            found = sorted(os.path.relpath(os.path.join(d, f), dest) for d, _, fs in os.walk(dest) for f in fs)
-            self.assertEqual(found, sorted([directory + "/" + e for e in expect] + ["submission.json"]))
+            code, text, dest = self.extract(git_dir, sha, directory, base)
+            self.assertEqual(code, 0, text)
+            # the metadata file is written under a fixed name, whatever it is called
+            self.assertEqual(self.files_of(dest), sorted([directory + "/" + e for e in expect] + ["submission.json"]))
+            self.assertEqual(self.read(dest, "submission.json"), meta("Me"))
+        code, text, dest = self.extract(git_dir, sha, "proof", "none")
+        self.assertEqual((code, "submission.json" in self.files_of(dest)), (0, False), text)
+        # what the metadata file says is checked where it is read, under its own name
+        number, sha = self.pull_request({"proof/FLT/A.lean": "-- c\n", ME: '{"submitter": "Me"}\n'})
+        git_dir = os.path.join(self.tmp, "src2.git")
+        F.fetch_commit_objects(REPO, sha, git_dir, base)
+        code, text, dest = self.extract(git_dir, sha, "proof", base)
+        self.assertEqual(code, 1)
+        self.assertIn(ME + " must have exactly the fields", text)
         with self.assertRaises(F.Fail):
             F.fetch_commit_objects(REPO, SHA_A, os.path.join(self.tmp, "none.git"))
+        for bad in ("main", "HEAD~1", "", "submissions/me.json", SHA_A[:39]):
+            with self.assertRaises(F.Fail):
+                F.fetch_commit_objects(REPO, sha, os.path.join(self.tmp, "bad.git"), bad)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "bad.git")))
+
+    def merge(self, files, message="merged", remove=()):
+        """A commit on main, as a squash merge makes it."""
+        self.run_git(self.wt, "fetch", "-q", "origin")
+        self.run_git(self.wt, "checkout", "-q", "-B", "main", "origin/main")
+        sha = self.commit(files, message, remove=remove)
+        self.run_git(self.wt, "push", "-q", "origin", "HEAD:refs/heads/main")
+        return sha
+
+    def test_the_metadata_of_a_commit_of_main(self):
+        # record.yml: the one file under submissions/ in which the commit differs from its first parent
+        record = self.merge({"proof/FLT/A.lean": "-- record\n", "submissions/winner.json": meta("W 1")})
+        later = self.merge({"README.md": "maintenance\n"})
+        again = self.merge({"proof-axioms/FLT/A.lean": "-- record 2\n", "submissions/winner.json": meta("W 2")})
+        both = self.merge({"submissions/a.json": meta("A"), "submissions/b.json": meta("B")})
+        gone = self.merge({}, remove=["submissions/a.json"])
+
+        def metadata(sha, how=None):
+            git_dir = os.path.join(self.tmp, "c%d.git" % len(os.listdir(self.tmp)))
+            code, _ = self.quiet(F.main, ["commit-objects", "--sha", sha, "--git-dir", git_dir]
+                                 + (["--metadata", how] if how else []))
+            self.assertEqual(code, 0)
+            code, text, dest = self.extract(git_dir, sha, "proof", how)
+            return code, text, self.read(dest, "submission.json") if "submission.json" in self.files_of(dest) else None
+
+        for how in (None, "parent"):
+            code, text, found = metadata(record, how)
+            self.assertEqual((code, found), (0, meta("W 1")), text)
+            self.assertIn("metadata: submissions/winner.json", text)
+        self.assertEqual(metadata(again)[::2], (0, meta("W 2")))                 # a file that existed, modified
+        code, text, found = metadata(later)                                      # a commit that is no submission
+        self.assertEqual((code, found), (1, None))
+        self.assertIn("no file under submissions/ is added or changed", text)
+        self.assertIn("relative to its first parent " + record[:12], text)
+        self.assertEqual(metadata(later, "none")[::2], (0, None))                # verifying needs none
+        code, text, found = metadata(both)
+        self.assertEqual((code, found), (1, None))
+        self.assertIn("exactly one file under submissions/", text)
+        code, text, found = metadata(gone)
+        self.assertEqual((code, found), (1, None))
+        self.assertIn("may not delete or rename", text)
+        # fetched without the parent, the commit cannot say what it changed
+        alone = os.path.join(self.tmp, "alone.git")
+        F.fetch_commit_objects(REPO, record, alone, "none")
+        code, text, _ = self.extract(alone, record, "proof", "parent")
+        self.assertEqual(code, 1)
+        self.assertIn("has no parent in this repository", text)
+
+    def test_the_metadata_of_a_commit_in_the_old_layout(self):
+        # The first records were made from commits with one shared submission.json at the top of
+        # the tree.  Such a commit is still read as it was: the file is its metadata, whether or
+        # not the commit changed it.
+        self.run_git(self.wt, "checkout", "-q", "--orphan", "old")
+        files = {"README.md": "r\n", "submission.json": meta("Old 1")}
+        for d in F.BOARDS.values():
+            files.update({d + "/" + name: text for name, text in self.PROOF.items()})
+        self.run_git(self.wt, "rm", "-q", "-r", "--cached", "submissions")
+        os.remove(os.path.join(self.wt, "submissions", "first.json"))
+        seed = self.commit(files, "seed 0")
+        record = self.commit({"proof/FLT/A.lean": "-- old record\n", "submission.json": meta("Old 2")}, "record")
+        fix = self.commit({"README.md": "fixed\n"}, "maintenance")
+        self.run_git(self.wt, "push", "-q", "origin", "HEAD:refs/heads/old")
+        for sha, want in ((seed, meta("Old 1")), (record, meta("Old 2")), (fix, meta("Old 2"))):
+            git_dir = os.path.join(self.tmp, "o%d.git" % len(os.listdir(self.tmp)))
+            F.fetch_commit_objects(REPO, sha, git_dir)
+            code, text, dest = self.extract(git_dir, sha)
+            self.assertEqual(code, 0, text)
+            self.assertIn("metadata: submission.json", text)
+            self.assertEqual(self.read(dest, "submission.json"), want)
+            self.assertEqual([f for f in self.files_of(dest) if not f.startswith("proof/")], ["submission.json"])
 
 
 # ------------------------------------------------------------------------------ record store
@@ -839,7 +1019,10 @@ class Verdicts(Base):
         gh, code = self.report(dict(self.GATE, kind="paths", details="M .github/workflows/judge.yml\n@x"),
                                self.routes(), {"main": verdict("record", 1)})
         self.assertEqual((code, self.statuses(gh)[0][1]["state"]), (0, "failure"))
-        self.assertIn("    M .github/workflows/judge.yml", gh.sent("repos/%s/issues/7" % REPO)[0][1]["body"])
+        body = gh.sent("repos/%s/issues/7" % REPO)[0][1]["body"]
+        self.assertIn("    M .github/workflows/judge.yml", body)
+        self.assertIn("exactly one metadata file of its own, %ssubmissions/NAME.json%s" % (F.TICK, F.TICK), body)
+        self.assertNotIn("submission.json", body)
         gh, code = self.report(dict(self.GATE, kind="awaiting-approval"), self.routes())
         self.assertEqual((code, self.statuses(gh)[0][1]["state"]), (0, "pending"))
         self.assertEqual(len(gh.sent("repos/%s/issues/" % REPO)), 0)
@@ -855,7 +1038,11 @@ class Verdicts(Base):
                             {"main": verdict("record")})
         body = gh.sent("repos/%s/issues/7" % REPO)[0][1]["body"]
         self.assertIn("behind the default branch", body)
+        self.assertIn("merge the default branch into the branch of this pull request", body)   # what to do
+        self.assertIn("The judge then runs again", body)
         self.assertIn("skip workflows", body)
+        gh, _ = self.report(self.GATE, self.routes(), {"main": verdict("record")})                # up to date
+        self.assertNotIn("behind the default branch", gh.sent("repos/%s/issues/7" % REPO)[0][1]["body"])
 
     def test_verdict_artifact_is_read_as_data(self):
         path = os.path.join(self.tmp, "v.zip")
@@ -918,12 +1105,14 @@ class RecordRun(Base):
     def test_push_that_changes_one_directory(self):
         code, out = self.plan(store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED))
         self.assertEqual(code, 0)
-        self.assertEqual(out["builds"], [{"dir": "proof", "artifact": "record-export-main"}])
+        # a commit that may become a record needs its metadata: the build looks for it too
+        self.assertEqual(out["builds"], [{"dir": "proof", "artifact": "record-export-main", "metadata": "parent"}])
         (rec,) = out["records"]
         self.assertEqual({k: rec[k] for k in ("board", "dir", "mode", "publish", "next", "threshold", "pull_request",
-                                              "artifact")},
+                                              "artifact", "metadata")},
                          {"board": "main", "dir": "proof", "mode": "candidate", "publish": "true", "next": "2",
-                          "threshold": "90", "pull_request": "12", "artifact": "record-export-main"})
+                          "threshold": "90", "pull_request": "12", "artifact": "record-export-main",
+                          "metadata": "parent"})
         self.assertEqual(out["proof_sha"], SHA_C)
         self.assertTrue(all(isinstance(v, str) for v in rec.values()))        # matrix values are strings
 
@@ -933,7 +1122,8 @@ class RecordRun(Base):
                          [("main", "2", "90", "record-export-main"), ("axioms", "1", "500", "record-export-axioms")])
         self.assertEqual(len(out["builds"]), 2)
         code, out = self.plan(store(trees(SHA_C, "same", "same"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED))
-        self.assertEqual(out["builds"], [{"dir": "proof", "artifact": "record-export-main"}])   # built once
+        self.assertEqual(out["builds"], [{"dir": "proof", "artifact": "record-export-main",      # built once
+                                          "metadata": "parent"}])
         self.assertEqual([r["artifact"] for r in out["records"]], ["record-export-main", "record-export-main"])
 
     def test_push_that_does_not_change_a_proof(self):
@@ -945,9 +1135,34 @@ class RecordRun(Base):
                               GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true")
         self.assertEqual([(r["board"], r["mode"], r["publish"], r["threshold"]) for r in out["records"]],
                          [("main", "verify", "false", "100"), ("axioms", "verify", "false", "none")])
+        # Verifying publishes nothing, so it needs no metadata.  The head of main is then
+        # usually a commit that changes no file under submissions/, and the run must not fail.
+        self.assertEqual([r["metadata"] for r in out["records"]], ["none", "none"])
+        self.assertEqual([b["metadata"] for b in out["builds"]], ["none", "none"])
         code, out = self.plan(store(trees(SHA_C, "t1", "a1"), trees(SHA_B, "t1", "a1")),
                               GITHUB_EVENT_NAME="workflow_dispatch", INPUT_BOARD="axioms")
         self.assertEqual([r["board"] for r in out["records"]], ["axioms"])
+
+    def test_only_a_candidate_needs_metadata(self):
+        # main is a candidate, axioms is verified again: each job is told what it needs
+        code, out = self.plan(store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED),
+                              GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true")
+        self.assertEqual([(r["board"], r["mode"], r["metadata"]) for r in out["records"]],
+                         [("main", "candidate", "parent"), ("axioms", "verify", "none")])
+        self.assertEqual([(b["dir"], b["metadata"]) for b in out["builds"]],
+                         [("proof", "parent"), ("proof-axioms", "none")])
+        # one build for both boards: it looks for the metadata if either board is a candidate
+        ahead = {"repos/%s/compare/%s...%s" % (REPO, SHA_B, SHA_C): {"status": "ahead"}}
+        routes = store(trees(SHA_C, "same", "same"), trees(SHA_B, "same", "a1"), ahead, MERGED)
+        code, out = self.plan(routes, GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true")
+        self.assertEqual([(r["board"], r["mode"], r["metadata"]) for r in out["records"]],
+                         [("main", "verify", "none"), ("axioms", "candidate", "parent")])
+        self.assertEqual(out["builds"], [{"dir": "proof", "artifact": "record-export-main", "metadata": "parent"}])
+        # a dry run of a candidate asks for it as well: without metadata it could not be published
+        code, out = self.plan(store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED),
+                              GITHUB_EVENT_NAME="workflow_dispatch", INPUT_BOARD="main", INPUT_PUBLISH="false")
+        self.assertEqual([(r["mode"], r["publish"], r["metadata"]) for r in out["records"]],
+                         [("candidate", "false", "parent")])
 
     def test_must_descend_from_the_current_record(self):
         routes = store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"),
@@ -1186,13 +1401,37 @@ class Workflows(unittest.TestCase):
     def test_both_boards_are_wired(self):
         flows = workflows()
         for name in ("submission.yml", "record.yml"):
-            for path in ("'proof/**'", "'proof-axioms/**'", "'submission.json'"):
-                self.assertIn(path, flows[name], name)
+            for path in ("'proof/**'", "'proof-axioms/**'", "'submissions/**'"):
+                self.assertIn("      - " + path, flows[name], name)
         for name in ("judge.yml", "record.yml"):
             self.assertIn("judge.py verify --board", flows[name], name)
         self.assertIn("make_record.py --board", flows["record.yml"])
         self.assertEqual(flows["build.yml"].count('--proof-dir "$PROOF_DIR"'), 2)
         self.assertEqual(flows["record.yml"].count('--proof-dir "$PROOF_DIR"'), 2)
+
+    def test_the_metadata_is_wired(self):
+        flows = workflows()
+        # The old shared file still starts the judge for a pull request, which refuses it and
+        # says where the metadata goes.  A push to main is no longer about it.
+        self.assertIn("      - 'submission.json'", flows["submission.yml"])
+        self.assertNotIn("      - 'submission.json'", flows["record.yml"])
+        # Each job is told by its matrix where the metadata of the commit is found, and passes
+        # that on unchanged to the fetch and to the extraction; the tree check skips it for "none".
+        for name in ("build.yml", "record.yml"):
+            self.assertEqual(flows[name].count("METADATA: " + EXPRESSION + " matrix.metadata }}"), 1, name)
+            self.assertEqual(flows[name].count('commit-objects --sha'), 1, name)
+            self.assertEqual(flows[name].count('--metadata "$METADATA"'), 2, name)
+            self.assertEqual(flows[name].count("--metadata none"), 1, name)
+        self.assertIn('--submission "$RUNNER_TEMP/submission/submission.json"', flows["record.yml"])
+        self.assertIn("NOT PUBLISHED", flows["record.yml"])
+
+    def test_code_owners_leave_the_files_of_a_submission_alone(self):
+        with open(os.path.join(GITHUB, "CODEOWNERS"), encoding="utf-8") as f:
+            lines = [line.split() for line in f if line.strip() and not line.startswith("#")]
+        self.assertEqual(lines[0][0], "*")
+        self.assertGreaterEqual(len(lines[0]), 2)                    # everything else has an owner
+        self.assertEqual(sorted(line[0] for line in lines if len(line) == 1),
+                         ["/proof-axioms/**/*.lean", "/proof/**/*.lean", "/submissions/*.json"])
 
 
 if __name__ == "__main__":

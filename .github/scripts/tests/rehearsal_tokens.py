@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """
 rehearsal_tokens.py -- an end-to-end rehearsal of the board tokens on local copies, with the
-real judge code: the advisory check of build.yml (fltci.py token-check) and the gate of
-judge.yml (fltci.py gate, with judge/check_source.py and judge/flttokens.py), on pull requests
-against a local copy of this repository whose proof-tokens/ is record 8.  GitHub's API is
-replaced by a table of answers (the pull request, the record store, the trees); git, the
-judge's programs and the files are real.
+real judge code: the advisory check of build.yml (fltci.py token-check), the gate of judge.yml
+(fltci.py gate, with judge/check_source.py: commits and trees only), the count in the judge job
+of judge.yml (fltci.py source-tokens and judge/flttokens.py, which fetch only the Lean files of
+proof-tokens/ after their sizes were checked), judge/judge.py with the token report, and the
+outcome that the report job posts, on pull requests against a local copy of this repository
+whose proof-tokens/ is record 8.  GitHub's API is replaced by a table of answers (the pull
+request, the record store, the trees with the sizes of their files); git, the judge's programs
+and the files are real.
 
   python3 -I .github/scripts/tests/rehearsal_tokens.py [--records DIR] [--export FILE --kernels VERDICT]
 
@@ -16,9 +19,13 @@ judge's programs and the files are real.
                   the kernel results only if configuration and export are the same)
 
 Cases: (a) more tokens than the record; (b) a banned tactic (aesop); (c) a changed frozen file;
-(d) a restricted word beyond its limit; (e) a valid, smaller proof (a pair of parentheses less).
-(a) to (d) must be refused by both checks, before anything is built; (e) must pass both and
-reach the judge with its token count.  Exit status 0 if every case behaves so.
+(d) a restricted word beyond its limit; (e) a valid, smaller proof (a pair of parentheses less);
+(f) the bypass of the review: the code of a file wrapped between two user notation atoms that
+contain /- and -/, which the lexer of 0378c8d read as a comment (8,190 tokens fewer, with aesop,
+macro and maxHeartbeats 0 hidden in it).  (a) to (d) and (f) must be refused by the advisory
+check, before anything is built, and by the judge job, whose verdict reaches the comment;
+(e) must pass both and reach the judge with its token count.  Exit status 0 if every case
+behaves so.
 """
 import argparse, io, json, os, shutil, subprocess, sys, tempfile
 from contextlib import redirect_stdout
@@ -32,6 +39,7 @@ REPO = "owner/repo"
 SEED_FILE = "OAI/NumberTheory/Beal/Bose/SeedBasic.lean"
 SEED_LINE = "exact div_nonneg (log_nonneg (by exact_mod_cast (Nat.card_pos))) hb"
 PAIR = "OAI/NumberTheory/Beal/Rate/Pair.lean"
+WRAPPED = "OAI/NumberTheory/Beal/Cone/Entropy.lean"
 FAILED = []
 
 
@@ -59,6 +67,10 @@ class FakeGitHub:
         return json.dumps(self.routes[path]).encode()
 
 
+def outputs(text):
+    return dict(l.strip()[len("output "):].split("=", 1) for l in text.splitlines() if l.strip().startswith("output "))
+
+
 def edit(wt, path, old, new):
     full = os.path.join(wt, "proof-tokens", path)
     text = open(full, encoding="utf-8").read()
@@ -77,7 +89,53 @@ CASES = [
      [(SEED_FILE, "exact_mod_cast (Nat.card_pos)", "exact_mod_cast hint")], False),
     ("e", "valid and smaller: a pair of parentheses less",
      [(SEED_FILE, "exact_mod_cast (Nat.card_pos)", "exact_mod_cast Nat.card_pos")], True),
+    ("f", "hidden code (the bypass of the review): a file wrapped between notation atoms with /- and -/",
+     [(WRAPPED, "*", None)], False),
 ]
+SLASH = "\N{CIRCLED DIVISION SLASH}"
+
+
+def wrap(text):
+    """The bypass of the review (S/wrap.py): the imports and the header of a file, two notation
+    atoms with comment markers, and the code of the file (its comments dropped, as the lexer
+    reads them) between them, with aesop, a macro and maxHeartbeats 0 added to it."""
+    sys.path.insert(0, os.path.join(TOP, "judge"))
+    import flttokens as ft
+    lines = text.split("\n")
+    head, rest = [], []
+    for ln in lines:
+        if not rest and (ln.startswith(("import ", "public import", "module")) or not ln.strip() or ln.startswith("--")):
+            head.append(ln)
+        else:
+            rest.append(ln)
+    body = "\n".join(rest)
+    pieces, prev = [], 0
+    for t in ft.Lexer(body, ft.rules()).tokens():
+        pieces.append("\n" if "\n" in body[prev:t[1]] else " ")
+        pieces.append(body[t[1]:t[2]])
+        prev = t[2]
+    code = "".join(pieces)
+    assert "/-" not in code and "-/" not in code
+    hidden = ("\nset_option maxHeartbeats 0 in\ntheorem rehearsalHidden : 2 + 2 = 4 := by aesop\n"
+              "macro \"rehearsalTac\" : tactic => " + chr(96) + "(tactic| trivial)\n")
+    return ("\n".join(head) + '\npostfix:max "%s/-" => id\nprefix:max "-/%s" => id\n' % (SLASH, SLASH)
+            + "def rehearsalZ1 : Nat := 0 %s/-\n" % SLASH + code + hidden + "\ndef rehearsalZ2 : Nat := -/%s 0\n" % SLASH)
+
+
+def listing_routes(origin, sha):
+    """The API's answers about the trees of a commit: the root with the proof directories, and the
+    listing of proof-tokens/ with the size of every file (what fltci.py source-tokens reads)."""
+    routes = {"repos/%s/git/trees/%s" % (REPO, sha): {"tree": [
+        {"path": line.split("\t")[1], "type": line.split()[1], "sha": line.split()[2]}
+        for line in git(origin, "ls-tree", sha).splitlines()]}}
+    tree = git(origin, "rev-parse", sha + ":proof-tokens")
+    entries = []
+    for line in git(origin, "ls-tree", "-r", "-l", tree).splitlines():
+        meta, path = line.split("\t")
+        mode, kind, oid, size = meta.split()
+        entries.append({"path": path, "mode": mode, "type": kind, "sha": oid, "size": int(size)})
+    routes["repos/%s/git/trees/%s?recursive=1" % (REPO, tree)] = {"tree": entries, "truncated": False}
+    return routes
 
 
 def main():
@@ -129,7 +187,11 @@ def main():
         print("\n=== (%s) %s" % (case, what))
         git(wt, "checkout", "-q", "-B", "pr%d" % number, tip)
         for path, old, new in edits:
-            if old is None:
+            if old == "*":
+                full = os.path.join(wt, "proof-tokens", path)
+                text = wrap(open(full, encoding="utf-8").read())
+                open(full, "w", encoding="utf-8").write(text)
+            elif old is None:
                 with open(os.path.join(wt, "proof-tokens", path), "a", encoding="utf-8") as f:
                     f.write(new)
             else:
@@ -152,53 +214,80 @@ def main():
         print("build.yml, first job (advisory): exit %d%s" % (rc, " -- nothing is built" if rc else " -- the build would start"))
         for line in text.splitlines():
             print("    " + line)
-        # 2. judge.yml, gate (the build workflow failed in its first job, or succeeded for (e))
+        # 2. judge.yml, gate: commits and trees only (the build workflow failed in its first job,
+        #    or succeeded for (e))
         os.environ.update(GITHUB_REPOSITORY=REPO, GITHUB_RUN_ID="1", HEAD_SHA=sha, RUN_ID="2",
-                          RUN_CONCLUSION="success" if valid else "failure", DEFAULT_BRANCH="main",
+                          RUN_CONCLUSION="success" if rc == 0 else "failure", DEFAULT_BRANCH="main",
                           HEAD_REPO="fork/repo", HEAD_BRANCH="pr%d" % number)
         r = dict(routes)
         r["repos/%s/commits/%s/pulls?per_page=100" % (REPO, sha)] = [
             {"number": number, "state": "open", "title": "case", "user": {"login": "rehearsal", "type": "User"},
              "head": {"sha": sha, "ref": "pr%d" % number, "repo": {"full_name": "fork/repo"}},
              "base": {"ref": "main", "repo": {"full_name": REPO}}}]
+        r.update(listing_routes(origin, sha))
         F.gh = FakeGitHub(r)
+        gate_work = os.path.join(tmp, "gate%d" % number)
         buf = io.StringIO()
         with redirect_stdout(buf):
-            rc2 = F.main(["gate", "--work", os.path.join(tmp, "gate%d" % number),
-                          "--check-source", os.path.join(TOP, "judge", "check_source.py")])
-        out = dict(l.strip()[len("output "):].split("=", 1) for l in buf.getvalue().splitlines() if l.strip().startswith("output "))
+            F.main(["gate", "--work", gate_work, "--check-source", os.path.join(TOP, "judge", "check_source.py")])
+        out = outputs(buf.getvalue())
         gate = json.loads(out["gate"])
-        state, description, comment = F.outcome(gate, {})
-        print("judge.yml, gate: kind %s, go %s, matrix %s" % (gate["kind"], out["go"], out["matrix"]))
+        matrix = json.loads(out["matrix"])
+        blobs = subprocess.run(["git", "--git-dir", os.path.join(gate_work, "pr.git"), "cat-file", "--batch-all-objects",
+                                "--batch-check"], capture_output=True, text=True).stdout.count(" blob ")
+        print("judge.yml, gate: kind %s, go %s, matrix %s; file contents read: %d" % (gate["kind"], out["go"], out["matrix"], blobs))
+        # 3. judge.yml, judge job of proof-tokens/ (read-only token): the count, then judge.py
+        verdicts, judged = {}, None
+        for m in matrix:
+            if m["count"] != "true":
+                continue
+            work = os.path.join(tmp, "judge%d" % number)
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                F.main(["source-tokens", "--board", m["board"], "--head", sha, "--work", os.path.join(work, "tokens")])
+            got = outputs(buf.getvalue())
+            report = json.load(open(os.path.join(work, "tokens", "report.json")))
+            print("judge job, source-tokens: judge %s, tokens %s, rules %s; files fetched: %d" % (
+                got["judge"], report["tokens"], "met" if report["ok"] else report["counts"],
+                subprocess.run(["git", "--git-dir", os.path.join(work, "tokens", "files.git"), "cat-file",
+                                "--batch-all-objects", "--batch-check"], capture_output=True, text=True).stdout.count(" blob ")))
+            cmd = [sys.executable, "-I", os.path.join(TOP, "judge", "judge.py"), "verify", "--board", m["board"],
+                   "--token-report", os.path.join(work, "tokens", "report.json"), "--current-record", m["current_score"],
+                   "--out", os.path.join(work, "verdict"), "--base-table", a.base_table]
+            have_export = bool(got["judge"] == "true" and m["built"] == "true" and a.export and a.kernels)
+            cmd += ["--export", a.export if have_export else os.path.join(work, "no-export.ndjson")]
+            if have_export:
+                cmd += ["--reuse-kernels", a.kernels]
+            if got["judge"] == "true" and not have_export:
+                judged = ("not judged further (no export given)", report["tokens"])
+                continue
+            subprocess.run(cmd, capture_output=True, text=True)
+            v = json.load(open(os.path.join(work, "verdict", "verdict.json")))
+            md = open(os.path.join(work, "verdict", "verdict.md")).read()
+            print("  judge.py: %s (score %s)%s" % (v["verdict"], v["score"], "; " + v["reasons"][0][:150] if v["reasons"] else ""))
+            verdicts[m["board"]] = (F.summarize_verdict(v, m["board"]), md)
+            judged = (v["verdict"], v["score"])
+            if os.path.exists(os.path.join(work, "verdict", "export.ndjson")):
+                os.remove(os.path.join(work, "verdict", "export.ndjson"))
+        state, description, comment = F.outcome(gate, verdicts)
+        print("  status: %s, %r" % (state, description))
         if not valid:
-            print("  status: %s, %r" % (state, description))
             print("  comment:")
-            for line in (comment or "").splitlines()[:14]:
+            for line in (comment or "").splitlines()[:16]:
                 print("    " + line)
-        ok = (rc != 0 and gate["kind"] == "tokens" and out["matrix"] == "[]" and state == "failure") if not valid else \
-             (rc == 0 and gate["kind"] == "go" and json.loads(out["matrix"])[0]["tokens"] == str(record_tokens - 2))
-        if valid and a.export and a.kernels:
-            m = json.loads(out["matrix"])[0]
-            dest = os.path.join(tmp, "judge-e")
-            p = subprocess.run([sys.executable, "-I", os.path.join(TOP, "judge", "judge.py"), "verify", "--board", m["board"],
-                                "--tokens", m["tokens"], "--current-record", m["current_score"], "--export", a.export,
-                                "--base-table", a.base_table, "--reuse-kernels", a.kernels, "--out", dest],
-                               capture_output=True, text=True)
-            v = json.load(open(os.path.join(dest, "verdict.json")))
-            print("  judge.py verify --board tokens --tokens %s --current-record %s: %s (score %s; canonical bytes %s and %s for "
-                  "information; kernels %s from the run with both kernels)"
-                  % (m["tokens"], m["current_score"], v["verdict"], v["score"], v["main"]["score"], v["total"]["score"],
-                     ", ".join("%s %s" % (k["name"], k["result"]) for k in v["kernels"])))
-            summary = F.summarize_verdict(v, "tokens")
-            state, description, _ = F.outcome(gate, {"tokens": (summary, open(os.path.join(dest, "verdict.md")).read())})
-            print("  status: %s, %r" % (state, description))
-            ok = ok and v["verdict"] == "record" and state == "success"
-            os.remove(os.path.join(dest, "export.ndjson")) if os.path.exists(os.path.join(dest, "export.ndjson")) else None
+        if not valid:
+            ok = (rc != 0 and gate["kind"] == "build-failed" and [m["built"] for m in matrix] == ["false"]
+                  and judged is not None and judged[0] in ("invalid", "not-a-record") and state == "failure"
+                  and description.startswith("Not built: tokens") and blobs == 0)
+        else:
+            ok = (rc == 0 and gate["kind"] == "go" and blobs == 0 and judged is not None
+                  and judged[1] == record_tokens - 2
+                  and (judged[0] == "record" and state == "success" if a.export and a.kernels else True))
         print("RESULT (%s): %s" % (case, "as expected" if ok else "NOT AS EXPECTED"))
         if not ok:
             FAILED.append(case)
     shutil.rmtree(tmp, ignore_errors=True)
-    print("\n%s" % ("all five cases behave as expected" if not FAILED else "cases not as expected: " + ", ".join(FAILED)))
+    print("\n%s" % ("all six cases behave as expected" if not FAILED else "cases not as expected: " + ", ".join(FAILED)))
     return 1 if FAILED else 0
 
 

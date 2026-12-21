@@ -9,7 +9,7 @@
 # For a pull request, the first job also refuses a changed proof-tokens/ that breaks the
 # rules of its board or does not have fewer source tokens than its record, before anything
 # is built.  That check is advisory (this file can be changed by the pull request); the
-# gate of judge.yml makes it again from the default branch.
+# judge job of judge.yml makes it again from the default branch, and gives the count.
 #
 # The judge code comes from a trusted ref of this repository.  The submission is never
 # checked out: its commit is fetched into a bare repository and judge/check_source.py

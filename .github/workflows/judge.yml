@@ -9,15 +9,20 @@
 #           proof/, proof-axioms/ and proof-tokens/ and one metadata file under
 #           submissions/, the one named after the GitHub login of its author (from the
 #           API), is refused here, which also means that the build ran the workflow and the
-#           judge code of the default branch.  Then, if proof-tokens/ changed, the gate
-#           fetches the files of the head (as data) and counts their source tokens with
-#           judge/flttokens.py: a directory that breaks the rules of that board or does not
-#           have fewer tokens than its record is refused, whatever the build did.  The count
-#           is the score of that board and goes to its judge job.
+#           judge code of the default branch.  This job holds the token that writes
+#           statuses and never reads the contents of a file of the pull request.
 #   judge   one job per changed directory (leaderboard).  Downloads that directory's export
 #           into the runner's temporary directory, unpacks it as data under size limits
 #           enforced while reading, and lets judge/judge.py score it and, only if it would
-#           be a record of its board, run the kernels.  Read-only token.
+#           be a record of its board, run the kernels.  Read-only token.  For proof-tokens/
+#           it first counts the source tokens and checks the rules of that board: the sizes
+#           of the files are checked against the source limits from tree metadata, then
+#           only the Lean files of proof-tokens/ are fetched, as data, and
+#           judge/flttokens.py reads them with an empty environment under limits on time
+#           and memory.  A directory that breaks the rules or does not have fewer tokens
+#           than its record gets its verdict at once, without an export.  After a failed
+#           build (the build workflow refuses such a directory before building) this job
+#           runs for proof-tokens/ alone, so that the comment gives the count.
 #   report  one comment on the pull request, with a section per judged board, and the
 #           commit status "FLTspeedrun judge" on the exact commit that was judged: green
 #           only if every changed directory is a new record of its board.  This job holds
@@ -84,7 +89,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     permissions:
-      contents: read      # this repository's judge code
+      contents: read      # this repository's judge code, the trees and files of the pull request, the records
       actions: read       # the artifact of the build run
     strategy:
       fail-fast: false
@@ -98,13 +103,27 @@ jobs:
         with:
           persist-credentials: false
 
+      # A board ranked by source tokens: the count and the rules of the board, from the Lean
+      # files of its directory only.  Output judge=false: they decide the verdict at once.
+      - name: Count the source tokens
+        id: count
+        if: matrix.count == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: >-
+          python3 -I .github/scripts/fltci.py source-tokens --board "$BOARD" --head "$HEAD_SHA"
+          --work "$RUNNER_TEMP/judge/tokens"
+
       - name: Prepare the runner
+        if: matrix.built == 'true' && steps.count.outputs.judge != 'false'
         run: |
           .github/scripts/prepare_host.sh --free-disk 12 --sandbox \
             --toolchain "$(python3 -I judge/cfg.py judging.toolchain)"
           python3 -I judge/sandbox.py --self-test
 
       - name: Download the export (as data, under size limits)
+        if: matrix.built == 'true' && steps.count.outputs.judge != 'false'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
@@ -114,24 +133,27 @@ jobs:
           --name "$ARTIFACT" --out "$RUNNER_TEMP/judge/artifact"
 
       - name: Download the base table
+        if: matrix.built == 'true' && steps.count.outputs.judge != 'false'
         run: python3 -I .github/scripts/fltci.py base-table --out "$RUNNER_TEMP/judge/base.table"
 
       # The judge's exit status is not used: the report job reads verdict.json, and treats
       # a missing or unreadable verdict as an error, never as a pass.  No token is in the
-      # environment of the programs that read the export.  TOKENS is the score of a board
-      # ranked by source tokens, counted by the gate; empty for the other boards.
+      # environment of the programs that read the export.  On a board ranked by source
+      # tokens the report of the step above gives the count and the result of the rules.
       - name: Score and verify
         continue-on-error: true
         env:
           CURRENT_RECORD: ${{ matrix.current_score }}
-          TOKENS: ${{ matrix.tokens }}
-        run: >-
-          python3 -I judge/judge.py verify --board "$BOARD"
-          --export "$RUNNER_TEMP/judge/artifact/export.ndjson"
-          --base-table "$RUNNER_TEMP/judge/base.table"
-          --current-record "$CURRENT_RECORD" ${TOKENS:+--tokens "$TOKENS"}
-          --build-json "$RUNNER_TEMP/judge/artifact/build.json"
-          --out "$RUNNER_TEMP/judge/verdict"
+          COUNT: ${{ matrix.count }}
+        run: |
+          report=()
+          if [ "$COUNT" = true ]; then report=(--token-report "$RUNNER_TEMP/judge/tokens/report.json"); fi
+          python3 -I judge/judge.py verify --board "$BOARD" \
+            --export "$RUNNER_TEMP/judge/artifact/export.ndjson" \
+            --base-table "$RUNNER_TEMP/judge/base.table" \
+            --current-record "$CURRENT_RECORD" "${report[@]}" \
+            --build-json "$RUNNER_TEMP/judge/artifact/build.json" \
+            --out "$RUNNER_TEMP/judge/verdict"
 
       - name: Keep the verdict and the logs
         if: ${{ !cancelled() }}

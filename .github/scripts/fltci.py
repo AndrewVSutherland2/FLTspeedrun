@@ -16,6 +16,9 @@ started with an argument list.
   token-check     build.yml, for a pull request (advisory): refuse a directory of a board ranked by
                   source tokens that breaks the rules of that board or does not have fewer tokens
                   than its record, before anything is built
+  source-tokens   judge.yml, judge job of a board ranked by source tokens (read-only token): check
+                  the sizes of its files from tree metadata, fetch only their blobs, count and
+                  check them; the count and the result decide the verdict
   commit-objects  fetch one commit with its files (and the commit that its metadata is found
                   against), without checking anything out
   fetch-artifact  download and unpack a build artifact under hard size limits
@@ -34,7 +37,9 @@ directory, its own record store and its own numbering:
                         tokens proof-tokens/   releases tokens-0000, tokens-0001, ...
 main and axioms rank numbers of the export (canonical bytes); tokens ranks the source tokens
 of its directory, counted by judge/flttokens.py from git objects by this file (never by the
-build), and has source rules of its own, which are checked before anything is built.
+build), and has source rules of its own.  For a pull request the judge job of that board makes
+the count and the check, with a read-only token; the gate, which holds the token that writes
+statuses, reads commits and trees only.
 
 Needs Python 3.10+, git, zstd and the gh command (token in GH_TOKEN).  Standard library only.
 """
@@ -44,6 +49,7 @@ import hashlib
 import json
 import os
 import re
+import resource
 import struct
 import subprocess
 import sys
@@ -278,11 +284,16 @@ def find_pull_request(repo, head_sha, default_branch, head_repo="", head_branch=
     return sorted(cands, key=rank)[0]
 
 
-def git(git_dir, *args, tries=1, extra_env=None):
-    """git on a repository this script created.  Global and system configuration are ignored."""
+def _git_env():
     e = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1")
     e.pop("GIT_DIR", None)
     e.pop("GIT_WORK_TREE", None)
+    return e
+
+
+def git(git_dir, *args, tries=1, extra_env=None):
+    """git on a repository this script created.  Global and system configuration are ignored."""
+    e = _git_env()
     e.update(extra_env or {})
     for attempt in range(tries):
         p = subprocess.run(["git", "--git-dir", git_dir] + list(args), stdout=subprocess.PIPE,
@@ -472,9 +483,15 @@ def token_report(git_dir, sha, board, work):
         dest = os.path.join(work, "%s-%s.json" % (board, command))
         if os.path.exists(dest):
             os.unlink(dest)
-        p = subprocess.run([sys.executable, "-I", FLTTOKENS, command, "--repo", os.path.abspath(git_dir), "--rev", sha,
-                            "--path", BOARDS[board], "--json", dest],
-                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=600)
+        # An empty environment (flttokens.py finds git in the default path), and limits on memory
+        # and processor time: a failure or a limit reached is an error of the check, never a verdict.
+        try:
+            p = subprocess.run([sys.executable, "-I", FLTTOKENS, command, "--repo", os.path.abspath(git_dir), "--rev", sha,
+                                "--path", BOARDS[board], "--json", dest],
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={}, preexec_fn=_tokens_limits,
+                               timeout=TOKENS_SECONDS + 60)
+        except subprocess.TimeoutExpired:
+            raise Fail("flttokens.py %s did not finish within %d seconds" % (command, TOKENS_SECONDS + 60))
         if p.returncode == 2:
             problem = p.stderr.decode("utf-8", "replace").strip()[-300:] or "flttokens.py could not read the files"
             return {"tokens": None, "ok": False, "violations": [], "counts": {}, "problem": problem}
@@ -485,6 +502,128 @@ def token_report(git_dir, sha, board, work):
     c = got["check"]
     return {"tokens": tokens, "ok": c.get("ok") is True, "violations": c.get("violations") or [],
             "counts": c.get("counts") or {}, "problem": None}
+
+
+TOKENS_SECONDS = 600            # processor time for one run of flttokens.py
+TOKENS_MEMORY = 4 * GIB         # its address space
+
+
+def _tokens_limits():
+    """Run in the child before flttokens.py starts: limits on memory and processor time."""
+    resource.setrlimit(resource.RLIMIT_AS, (TOKENS_MEMORY, TOKENS_MEMORY))
+    resource.setrlimit(resource.RLIMIT_CPU, (TOKENS_SECONDS, TOKENS_SECONDS))
+
+
+def source_limits():
+    with open(os.path.join(JUDGE_DIR, "config.json"), encoding="utf-8") as f:
+        return json.load(f)["source_limits"]
+
+
+def fetch_board_files(repo, sha, board, git_dir):
+    """Fetch the commit sha with its trees, and of the files only the Lean files of the board's
+    directory, into a fresh bare repository, after their number and sizes were checked against
+    the source limits of judge/config.json using tree metadata alone (the API's listing of that
+    directory, with the size of every blob).  Returns None, or a problem with the files (a
+    refusal: over the limits, not regular files); a failure to fetch is a Fail (an error)."""
+    need(SHA_RE.match(sha), "not a full commit id")
+    need(not os.path.exists(git_dir), "%s already exists" % git_dir)
+    directory = BOARDS[board]
+    tree = tree_ids_api(repo, sha)[board]
+    if tree is None:
+        return "the commit has no %s/" % directory
+    listing = api("repos/%s/git/trees/%s?recursive=1" % (repo, tree))
+    need(not listing.get("truncated"), "the listing of %s/ is truncated" % directory)
+    lim = source_limits()
+    lean, total = {}, 0
+    for e in listing.get("tree", []):
+        path, kind = e.get("path"), e.get("type")
+        if not isinstance(path, str) or not path.endswith(".lean"):
+            continue
+        if kind != "blob" or e.get("mode") not in ("100644", "100755"):
+            return "%s/%s is not a regular file" % (directory, path)
+        size = e.get("size")
+        need(isinstance(size, int) and size >= 0 and SHA_RE.match(e.get("sha") or ""), "the listing gives no size")
+        if size > lim["max_file_bytes"]:
+            return "%s/%s has %d bytes; the limit is %d" % (directory, path, size, lim["max_file_bytes"])
+        total += size
+        lean[path] = (e["sha"], size)
+    if len(lean) > lim["max_files"]:
+        return "%s/ has %d Lean files; the limit is %d" % (directory, len(lean), lim["max_files"])
+    if total > lim["max_total_bytes"]:
+        return "the Lean files of %s/ have %d bytes in total; the limit is %d" % (directory, total, lim["max_total_bytes"])
+    os.makedirs(os.path.dirname(os.path.abspath(git_dir)), exist_ok=True)
+    rc, _, err = git(git_dir, "init", "--quiet", "--bare")
+    need(rc == 0, "git init failed: " + err)
+    git(git_dir, "remote", "add", "origin", GIT_HOST + repo + ".git")
+    rc, _, err = git(git_dir, "-c", "fetch.fsckObjects=true", "fetch", "--quiet", "--no-tags", "--depth=1",
+                     "--filter=blob:none", "origin", sha, tries=4)
+    need(rc == 0, "cannot fetch commit %s: %s" % (sha[:12], err[-300:]))
+    # From here on no object is fetched on demand: a missing one is an error.
+    git(git_dir, "config", "--unset-all", "remote.origin.promisor")
+    git(git_dir, "config", "--unset-all", "extensions.partialclone")
+    # the listing of the trees as fetched must be the API's
+    rc, out, err = git(git_dir, "ls-tree", "-r", "-z", "--full-tree", sha + "^{commit}", "--", directory,
+                       extra_env={"GIT_NO_LAZY_FETCH": "1"})
+    need(rc == 0, "cannot list %s/: %s" % (directory, err[-200:]))
+    got = {}
+    for item in out.split("\0"):
+        if item:
+            meta, path = item.split("\t", 1)
+            if path.endswith(".lean"):
+                got[path[len(directory) + 1:]] = meta.split()[2]
+    need(got == {p: oid for p, (oid, _) in lean.items()}, "the fetched trees of %s/ differ from the API's listing" % directory)
+    blobs = "".join(sorted(set(oid + "\n" for oid, _ in lean.values()))).encode()
+    if blobs:
+        for attempt in range(4):
+            p = subprocess.run(["git", "--git-dir", git_dir, "-c", "fetch.negotiationAlgorithm=noop", "fetch", "--quiet",
+                                "--no-tags", "--no-write-fetch-head", "--stdin", "origin"],
+                               input=blobs, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=_git_env())
+            if p.returncode == 0:
+                break
+            time.sleep(RETRY_DELAYS[min(attempt, len(RETRY_DELAYS) - 1)])
+        need(p.returncode == 0, "cannot fetch the files of %s/: %s" % (directory, p.stderr.decode("utf-8", "replace")[-300:]))
+    p = subprocess.run(["git", "--git-dir", git_dir, "cat-file", "--batch-check"], input=blobs,
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=dict(_git_env(), GIT_NO_LAZY_FETCH="1"))
+    sizes = {}
+    for line in p.stdout.decode("ascii", "replace").splitlines():
+        f = line.split()
+        if len(f) == 3 and f[1] == "blob":
+            sizes[f[0]] = int(f[2])
+    need(all(sizes.get(oid) == size for oid, size in lean.values()),
+         "the fetched files of %s/ are not those of the listing" % directory)
+    return None
+
+
+def cmd_source_tokens(a):
+    """judge.yml, the judge job of a board ranked by source tokens (read-only token): the count
+    and the rules of the board, from the Lean files of its directory at the head of the pull
+    request, fetched only after their sizes were checked (fetch_board_files).  Writes
+    WORK/report.json for judge.py --token-report and says whether the export must be judged."""
+    repo = repo_name()
+    need(a.board in TOKEN_BOARDS, "board %s is not ranked by source tokens" % a.board)
+    need(SHA_RE.match(a.head), "bad commit id")
+    os.makedirs(a.work, exist_ok=True)
+    store = read_records(repo, a.board, last=1)
+    need(store, "the board %s has no record yet: nothing to compare a submission with" % a.board)
+    current = store[-1]["score"]
+    git_dir = os.path.join(a.work, "files.git")
+    problem = fetch_board_files(repo, a.head, a.board, git_dir)
+    if problem:
+        report = {"tokens": None, "ok": False, "violations": [], "counts": {}, "problem": problem}
+    else:
+        report = token_report(git_dir, a.head, a.board, os.path.join(a.work, "flttokens"))
+    report.update(board=a.board, current_record=current, violations=report["violations"][:MAX_REPORTED])
+    write_json(os.path.join(a.work, "report.json"), report)
+    refusal = token_refusal(a.board, report, current)
+    if refusal:
+        log_untrusted(refusal[1], limit=60)
+    else:
+        log("%s: %s tokens, fewer than the record %s; the rules of the board are met."
+            % (BOARDS[a.board] + "/", number(report["tokens"]), number(current)))
+    set_outputs(judge=refusal is None, tokens=report["tokens"] or "")
+
+
+MAX_REPORTED = 100              # violations kept in the report of source-tokens
 
 
 def token_refusal(board, report, current):
@@ -591,7 +730,9 @@ def set_status(repo, sha, state, description):
 
 def cmd_gate(a):
     """Everything judge.yml decides before it spends time: all of it from the event, the
-    API and fetched git objects; nothing from an artifact, nothing executed."""
+    API and fetched commits and trees; no file contents, nothing from an artifact, nothing
+    executed.  (This job holds the token that writes statuses.  The source tokens of a board
+    ranked by them are counted by its judge job, which has a read-only token.)"""
     repo = repo_name()
     head_sha = env("HEAD_SHA")
     conclusion = env("RUN_CONCLUSION")
@@ -601,14 +742,16 @@ def cmd_gate(a):
 
     def finish(kind, details=""):
         gate.update(kind=kind, details=details[:4000])
-        out["go"] = kind == "go"
+        # judge jobs run for every changed board of a pull request that is judged, and after a
+        # failed build for the boards ranked by source tokens (their count says whether the
+        # build workflow refused them before building, and the comment gives it)
+        out["go"] = kind in ("go", "build-failed") and bool(gate["boards"])
         out["gate"] = compact(gate)
-        if kind == "go":
-            # strings only: a matrix value goes through GitHub's expression engine.  tokens is
-            # the score of a board ranked by source tokens, counted in step 2, and empty elsewhere.
+        if out["go"]:
+            # strings only: a matrix value goes through GitHub's expression engine
             out["matrix"] = compact([{"board": b, "dir": v["dir"], "artifact": v["artifact"],
                                       "current_score": str(v["current_score"]),
-                                      "tokens": "" if v.get("tokens") is None else str(v["tokens"])}
+                                      "count": str(b in TOKEN_BOARDS).lower(), "built": str(kind == "go").lower()}
                                      for b, v in gate["boards"].items()])
         set_outputs(**out)
         log("gate: " + kind)
@@ -643,38 +786,23 @@ def cmd_gate(a):
         if gone:
             return finish("paths", "the pull request removes %s/" % "/ and ".join(gone))
 
-        # 2. A board ranked by source tokens: its score and its rules come from the source,
-        #    so a directory that breaks the rules or is not smaller than the record is refused
-        #    here, whatever the build did (build.yml stops such a pull request before it builds
-        #    anything, but this check is the one that counts).  The files of the head are
-        #    fetched only now, after the paths were accepted, and only read as data.
-        tokens, refused = {}, []
-        for board in [b for b in changed if b in TOKEN_BOARDS]:
-            store = read_records(repo, board, last=1)
-            need(store, "the board %s has no record yet: nothing to compare a submission with" % board)
-            src = os.path.join(a.work, "tokens.git")
-            if not os.path.exists(src):
-                fetch_commit_objects(repo, head_sha, src, "none")
-            report = token_report(src, head_sha, board, os.path.join(a.work, "tokens"))
-            refusal = token_refusal(board, report, store[-1]["score"])
-            if refusal:
-                refused.append(refusal)
-                log_untrusted(refusal[1], limit=60)
-            else:
-                tokens[board] = report["tokens"]
-                log("%s: %s tokens, fewer than the record %s"
-                    % (board, format(report["tokens"], ","), format(store[-1]["score"], ",")))
-        if refused:
-            gate["summary"] = "; ".join(s for s, _ in refused)[:140]
-            return finish("tokens", "\n\n".join(d for _, d in refused))
-
-        # 3. How did the build end?
+        # 2. How did the build end?
         if conclusion == "action_required":
             return finish("awaiting-approval")
         if conclusion != "success":
+            # The build workflow refuses a directory of a board ranked by source tokens that
+            # breaks the rules of the board or does not have fewer tokens than its record,
+            # before it builds anything.  The judge job of such a board counts again (without
+            # an export) and its verdict goes into the comment.
+            on_main = tree_ids_api(repo, tip)
+            for board in [b for b in changed if b in TOKEN_BOARDS]:
+                store = read_records(repo, board, last=1)
+                if store and on_main[board] == tree_ids_api(repo, store[-1]["commit"])[board]:
+                    gate["boards"][board] = {"dir": BOARDS[board], "artifact": "", "current_score": store[-1]["score"],
+                                             "current_record": store[-1]["record"]}
             return finish("build-failed", conclusion)
 
-        # 4. For each changed board: what is its record, and is the proof on the default branch
+        # 3. For each changed board: what is its record, and is the proof on the default branch
         #    that record?  If not, a record is being published (or its publication failed)
         #    and there is nothing sound to compare with.
         assignment = assign_builds(changed, trees)
@@ -686,10 +814,11 @@ def cmd_gate(a):
             cur = store[-1]
             gate["boards"][board] = {
                 "dir": BOARDS[board], "artifact": "%s-%s" % (SUBMISSION_ARTIFACT, assignment[board]),
-                "current_score": cur["score"], "current_record": cur["record"], "tokens": tokens.get(board)}
+                "current_score": cur["score"], "current_record": cur["record"]}
             if on_main[board] != tree_ids_api(repo, cur["commit"])[board]:
                 behind.append(board)
         if behind:
+            gate["boards"] = {}
             return finish("not-current", ", ".join(BOARDS[b] + "/" for b in behind))
         set_status(repo, head_sha, "pending",
                    "Checking the export: the score first, the kernels only if it would be a record")
@@ -697,10 +826,12 @@ def cmd_gate(a):
     except Superseded as e:
         log(str(e))
         out["pr"] = ""
+        gate["boards"] = {}
         return finish("none")
     except Fail as e:
         # Report the failure on the pull request (the report job still runs), then fail.
         out["pr"] = number
+        gate["boards"] = {}
         finish("error", str(e))
         raise
 
@@ -955,10 +1086,18 @@ def read_record(repo, board, number, rel, dest=None):
     assets = [x for x in rel.get("assets", []) if x["name"] == "record.json"]
     need(len(assets) == 1, "release %s has no record.json" % tag)
     need(assets[0]["size"] <= MAX_RECORD_JSON, "record.json of %s is too large" % tag)
-    raw = gh(["api", "-H", "Accept: application/octet-stream",
-              "repos/%s/releases/assets/%d" % (repo, assets[0]["id"])])
+    try:
+        raw = gh(["api", "-H", "Accept: application/octet-stream",
+                  "repos/%s/releases/assets/%d" % (repo, assets[0]["id"])])
+    except Fail as e:
+        raise Fail("release %s: record.json cannot be downloaded: %s" % (tag, str(e)[-200:]))
     need(len(raw) <= MAX_RECORD_JSON, "record.json of %s is too large" % tag)
-    d = json.loads(raw.decode("utf-8"))
+    try:
+        d = json.loads(raw.decode("utf-8"))
+    except ValueError as e:                  # UnicodeDecodeError and JSONDecodeError are ValueErrors
+        raise Fail("release %s: record.json cannot be read: %s" % (tag, e))
+    need(isinstance(d, dict) and isinstance(d.get("source", {}), dict) and isinstance(d.get("export", {}), dict)
+         and isinstance(d.get("total") or {}, dict), "release %s: record.json does not have the form of a record" % tag)
     need(d.get("record") == number and d.get("board", board) == board, "record.json of %s names another record" % tag)
     score, commit, sha = ranked_score(d, board), d.get("source", {}).get("commit"), d.get("export", {}).get("sha256")
     need(isinstance(score, int) and not isinstance(score, bool) and score > 0, "bad score in %s" % tag)
@@ -1165,13 +1304,22 @@ def cmd_plan_record(a):
         if trees[board] is None:
             log("::notice::%s: the commit has no %s Nothing to do." % (board, directory))
             continue
+        cur_tree = tree_ids_api(repo, cur["commit"])[board] if cur else None
         if cur is None:
             # Nothing is published automatically before the first record of a board exists.
             if not (dispatch and publish):
                 log("::notice::%s: no record yet. Publish the first one with a manual run (publish: true)." % board)
                 continue
             mode = "candidate"
-        elif trees[board] == tree_ids_api(repo, cur["commit"])[board]:
+        elif cur_tree is None and not dispatch:
+            # The latest record of the board was published from a commit that has no directory of
+            # the board (records 0 to 7 of tokens come from proof/ of the main records): its
+            # records are still being seeded.  A push never makes a candidate of such a board.
+            log("::notice::%s: record %d was published from a commit without %s (the board is being seeded). "
+                "Nothing is published by a push; run record.yml by hand once the seeding is complete."
+                % (board, cur["record"], directory))
+            continue
+        elif trees[board] == cur_tree:
             # The directory is the current record.  A push changes nothing; a manual run verifies
             # it again, against the score it had to beat when it was published.
             if not dispatch:
@@ -1422,20 +1570,27 @@ def outcome(gate, verdicts):
         return ("failure", "Changes no proof directory (%s)" % ", ".join(d + "/" for d in BOARDS.values()),
                 heading("nothing to judge", "This pull request changes none of the proof directories %s."
                         % dir_list(" ")))
-    if kind == "tokens":
-        return ("failure", gate.get("summary") or "Source tokens: not accepted",
-                heading("not accepted",
-                        "A directory of a leaderboard ranked by source tokens breaks the rules of that board, or "
-                        "does not have fewer tokens than its record. It was refused before anything was built "
-                        "(RULES.md). The check reported:\n\n" + plain_block(gate.get("details", ""), max_lines=60)))
     if kind == "awaiting-approval":
         return ("pending", "Only permitted files are changed; waiting for a maintainer to approve the build", None)
     if kind == "build-failed":
         timed_out = gate.get("details") == "timed_out"
-        return ("failure", "The build exceeded its time limit" if timed_out else "The build did not succeed",
-                heading("the build failed",
-                        "The proof could not be built and exported%s. The build log (linked below) and the "
-                        "logs artifacts of that run say why." % (" within the time limit" if timed_out else "")))
+        failed = ("failure", "The build exceeded its time limit" if timed_out else "The build did not succeed",
+                  heading("the build failed",
+                          "The proof could not be built and exported%s. The build log (linked below) and the "
+                          "logs artifacts of that run say why." % (" within the time limit" if timed_out else "")))
+        # A board ranked by source tokens was counted again by its judge job.  If its count or its
+        # rules refuse it, that is why nothing was built: the build workflow refuses such a pull
+        # request before it builds anything.
+        refused = [board_outcome(b, gate["boards"][b], *verdicts[b]) for b in BOARDS
+                   if b in verdicts and b in gate.get("boards", {}) and verdicts[b][0]["status"] in ("invalid", "not-a-record")]
+        if not refused:
+            return failed
+        note = heading("not built",
+                       "A directory of a leaderboard ranked by source tokens breaks the rules of that board, or does "
+                       "not have fewer tokens than its record, so the build workflow refused the pull request before "
+                       "it built anything (RULES.md). The judge counted it again:")
+        return ("failure", "Not built: " + "; ".join(r[1] for r in refused),
+                "\n\n---\n\n".join([note] + [r[2] for r in refused]))
     if kind == "not-current":
         return ("error", "The default branch is ahead of the latest record; a maintainer will run the judge again",
                 heading("not judged yet",
@@ -1483,7 +1638,7 @@ def cmd_report(a):
     build_run = "%s/%s/actions/runs/%d" % (server, repo, gate["build_run"])
 
     verdicts, problems = {}, []
-    if gate["kind"] == "go":
+    if gate["kind"] in ("go", "build-failed"):
         wanted = {"verdict.json": MIB, "verdict.md": MIB}
         for board in gate.get("boards", {}):
             try:
@@ -1551,6 +1706,12 @@ def main(argv=None):
     p.add_argument("--pr-git-dir", required=True, help="the repository of pr-objects (commits and trees)")
     p.add_argument("--git-dir", required=True, help="a new repository for the files of the head")
     p.set_defaults(fn=cmd_token_check)
+
+    p = sub.add_parser("source-tokens")
+    p.add_argument("--board", required=True)
+    p.add_argument("--head", required=True)
+    p.add_argument("--work", required=True)
+    p.set_defaults(fn=cmd_source_tokens)
 
     p = sub.add_parser("commit-objects")
     p.add_argument("--sha", required=True)

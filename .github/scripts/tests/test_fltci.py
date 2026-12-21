@@ -660,7 +660,8 @@ class GitObjects(Base):
         code, out, gate, gh = self.gate(*good)
         self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "true", "1", "go"))
         self.assertEqual(json.loads(out["matrix"]), [{"board": "main", "dir": "proof", "current_score": "90",
-                                                      "artifact": "submission-export-main", "tokens": ""}])
+                                                      "artifact": "submission-export-main", "count": "false",
+                                                      "built": "true"}])
         self.assertEqual(gate["boards"]["main"]["current_record"], 1)
         (path, status), = gh.sent("repos/%s/statuses/" % REPO)
         self.assertEqual((path.rsplit("/", 1)[1], status["state"]), (good[1], "pending"))
@@ -694,58 +695,149 @@ class GitObjects(Base):
         code, out, gate, _ = self.gate(*nothing)
         self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "false", str(nothing[0]), "no-proof"))
 
-    def test_gate_counts_the_source_tokens(self):
-        # The tiny proof of these tests: "import FLT.A" (2 tokens) and "theorem a : True := ..." (6).
+    def blobs_under(self, top):
+        """The blob objects in all the git repositories below top."""
+        found = []
+        for d, subdirs, _ in os.walk(top):
+            if os.path.isfile(os.path.join(d, "HEAD")) and os.path.isdir(os.path.join(d, "objects")):
+                kinds = subprocess.run(["git", "--git-dir", d, "cat-file", "--batch-all-objects", "--batch-check"],
+                                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.decode()
+                found += [line for line in kinds.splitlines() if " blob " in line]
+        return found
+
+    def test_gate_reads_no_file_of_the_pull_request(self):
+        # The gate holds the token that writes statuses: commits and trees only, as on the other
+        # boards.  The board ranked by source tokens gets a judge job that counts (count: true).
         good = self.pull_request({"proof-tokens/FLT/A.lean": "theorem a : True := .intro -- shorter\n", ME: meta("Me")})
         code, out, gate, gh = self.gate(*good)
         self.assertEqual((code, out["go"], gate["kind"]), (0, "true", "go"))
         self.assertEqual(json.loads(out["matrix"]), [{"board": "tokens", "dir": "proof-tokens", "current_score": "100",
-                                                      "artifact": "submission-export-tokens", "tokens": "8"}])
-        self.assertEqual(gate["boards"]["tokens"]["tokens"], 8)
-        # the count is not fewer than the record: refused before anything is judged, whatever the build did
-        for conclusion in ("success", "failure", "action_required"):
-            code, out, gate, gh = self.gate(*good, conclusion=conclusion, tokens_record=8)
-            self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "false", "1", "tokens"), conclusion)
-            self.assertIn("Source tokens of proof-tokens/: 8. Current record of the board: 8.", gate["details"])
-            self.assertEqual(gate["summary"], "Source tokens: 8 tokens, not fewer than the record 8")
-            self.assertEqual(gh.sent("repos/%s/statuses/" % REPO), [])               # the report job sets it
-            state, description, text = F.outcome(gate, {})
-            self.assertEqual((state, description), ("failure", gate["summary"]))
-            self.assertIn("    Source tokens of proof-tokens/: 8.", text)          # quoted as inert text
-        # with the other boards: one refusal is enough, no export is judged
+                                                      "artifact": "submission-export-tokens", "count": "true",
+                                                      "built": "true"}])
+        self.assertNotIn("tokens", gate["boards"]["tokens"])
+        work = os.path.join(self.tmp, sorted(d for d in os.listdir(self.tmp) if d.startswith("gate"))[-1])
+        self.assertEqual(self.blobs_under(work), [])
+        # waiting for approval: the answer needs no file content either
+        code, out, gate, gh = self.gate(*good, conclusion="action_required", tokens_record=8)
+        self.assertEqual((code, out["go"], out["matrix"], gate["kind"]), (0, "false", "[]", "awaiting-approval"))
+        self.assertEqual(gh.sent("repos/%s/statuses/" % REPO), [])
+        # a failed build (the build workflow refuses a token directory before building): a judge
+        # job counts proof-tokens/ again, without an export, so that the comment gives the count
         both = self.pull_request({"proof/FLT/A.lean": "-- 7\n", "proof-tokens/FLT/A.lean": "theorem a : True := trivial -- 7\n",
                                   ME: meta("Me")})
-        self.assertEqual(self.gate(*both, tokens_record=8)[2]["kind"], "tokens")
+        code, out, gate, gh = self.gate(*both, conclusion="failure")
+        self.assertEqual((code, out["go"], gate["kind"], gate["details"]), (0, "true", "build-failed", "failure"))
+        self.assertEqual([(m["board"], m["count"], m["built"], m["artifact"]) for m in json.loads(out["matrix"])],
+                         [("tokens", "true", "false", "")])
+        self.assertEqual(gh.sent("repos/%s/statuses/" % REPO), [])
         code, out, gate, _ = self.gate(*both)
-        self.assertEqual([(m["board"], m["artifact"], m["tokens"]) for m in json.loads(out["matrix"])],
-                         [("main", "submission-export-main", ""), ("tokens", "submission-export-tokens", "8")])
-        # stale: proof-tokens/ on main is not the record
+        self.assertEqual([(m["board"], m["count"]) for m in json.loads(out["matrix"])], [("main", "false"), ("tokens", "true")])
+        # a failed build of proof/ alone: nothing to count
+        main_only = self.pull_request({"proof/FLT/A.lean": "-- 8\n", ME: meta("Me")})
+        code, out, gate, _ = self.gate(*main_only, conclusion="failure")
+        self.assertEqual((out["go"], out["matrix"], gate["kind"]), ("false", "[]", "build-failed"))
+        # no record of the board yet, or proof-tokens/ on main is not the record: nothing to compare with
+        self.assertEqual(self.gate(*good, conclusion="failure", records=["main", "axioms"])[1]["go"], "false")
+        self.assertEqual(self.gate(*good, conclusion="failure", stale=["tokens"])[1]["go"], "false")
         self.assertEqual(self.gate(*good, stale=["tokens"])[2]["kind"], "not-current")
-        # no record of the board yet: an error, as for the other boards
         self.assertEqual(self.gate(*good, records=["main", "axioms"])[2]["kind"], "error")
 
-    def test_gate_applies_the_rules_of_the_token_board(self):
-        frozen = "OAI/NumberTheory/Beal/Rate.lean"
-        cases = (({"proof-tokens/FLT/A.lean": "theorem a : True := by\n  aesop\n"},
-                  "tactic: FLT/A.lean:2: aesop: tactic not on the allowed list"),
-                 ({"proof-tokens/FLT/A.lean": "theorem a : True := by\n  exact?\n"}, "tactic: FLT/A.lean:2: exact?"),
-                 ({"proof-tokens/FLT/A.lean": "theorem a : True := trivial\nmacro \"x\" : term => `(1)\n"},
-                  "metaprogram: FLT/A.lean:2: macro"),
-                 ({"proof-tokens/" + frozen: "theorem r : True := trivial\n",
-                   "proof-tokens/FLT.lean": "import FLT.A\nimport OAI.NumberTheory.Beal.Rate\n"},
-                  "frozen: %s:1: %s: a frozen file must be byte for byte as in record 8" % (frozen, frozen)),
-                 ({"proof-tokens/FLT/A.lean": "theorem a : True := by\n  first | hint | hint | hint | hint | hint\n"},
-                  "restricted: FLT/A.lean:2: hint: occurs 5 times in the proof; at most 4 are permitted"),
-                 ({"proof-tokens/FLT/A.lean": "set_option maxHeartbeats 0 in\ntheorem a : True := trivial\n"},
-                  "option: FLT/A.lean:1: maxHeartbeats 0"))
-        for files, needle in cases:
-            number, sha = self.pull_request(dict(files, **{ME: meta("Me")}))
-            code, out, gate, gh = self.gate(number, sha)
-            self.assertEqual((code, out["go"], gate["kind"]), (0, "false", "tokens"), files)
-            self.assertIn(needle.replace("`", chr(96)), gate["details"])
-            self.assertTrue(gate["summary"].startswith("Source tokens: breaks the rules of the board ("), gate["summary"])
-            self.assertEqual(gh.sent("repos/%s/statuses/" % REPO), [])
-            self.assertIn(needle.replace("`", chr(96))[:20], F.outcome(gate, {})[2])
+    def source_tokens(self, sha, tokens_record=100, limits=None):
+        """fltci.py source-tokens as the judge job runs it: the API's listing of the trees (with
+        sizes) from the local repository, the files fetched from it.  Returns (exit, outputs, report)."""
+        routes = store_routes([record("tokens", 0, tokens_record, SHA_B)])
+        root = self.run_git(self.origin, "ls-tree", sha)
+        routes["repos/%s/git/trees/%s" % (REPO, sha)] = {"tree": [
+            {"path": line.split("\t")[1], "type": line.split()[1], "sha": line.split()[2]} for line in root.splitlines()]}
+        tree = self.run_git(self.origin, "rev-parse", sha + ":proof-tokens")
+        listing = self.run_git(self.origin, "ls-tree", "-r", "-l", tree)
+        entries = []
+        for line in listing.splitlines():
+            meta_, path = line.split("\t")
+            mode, kind, oid, size = meta_.split()
+            entries.append({"path": path, "mode": mode, "type": kind, "sha": oid, "size": int(size)})
+        routes["repos/%s/git/trees/%s?recursive=1" % (REPO, tree)] = {"tree": entries, "truncated": False}
+        self.fake(routes)
+        work = os.path.join(self.tmp, "st%d" % len(os.listdir(self.tmp)))
+        saved = F.source_limits
+        if limits:
+            F.source_limits = lambda: dict(saved(), **limits)
+        try:
+            code, text = self.quiet(F.main, ["source-tokens", "--board", "tokens", "--head", sha, "--work", work])
+        finally:
+            F.source_limits = saved
+        report = json.load(open(os.path.join(work, "report.json"))) if os.path.exists(os.path.join(work, "report.json")) else None
+        return code, self.outputs(text), report, work
+
+    def test_the_judge_job_counts_the_source_tokens(self):
+        # The tiny proof of these tests: "import FLT.A" (2 tokens) and "theorem a : True := ..." (6).
+        number, sha = self.pull_request({"proof-tokens/FLT/A.lean": "theorem a : True := .intro -- shorter\n",
+                                         "proof/FLT/A.lean": "-- not fetched\n", ME: meta("Me")})
+        code, out, report, work = self.source_tokens(sha)
+        self.assertEqual((code, out["judge"], out["tokens"]), (0, "true", "8"))
+        self.assertEqual((report["tokens"], report["ok"], report["current_record"], report["problem"]), (8, True, 100, None))
+        # only the Lean files of proof-tokens/ were fetched
+        lean = {line.split()[2] for line in self.run_git(self.origin, "ls-tree", "-r", sha, "--", "proof-tokens").splitlines()
+                if line.endswith(".lean")}
+        self.assertEqual({line.split()[0] for line in self.blobs_under(work)}, lean)
+        # not fewer than the record
+        code, out, report, _ = self.source_tokens(sha, tokens_record=8)
+        self.assertEqual((code, out["judge"], report["tokens"]), (0, "false", 8))
+        # the rules of the board
+        bad = self.pull_request({"proof-tokens/FLT/A.lean": "theorem a : True := by\n  aesop\n", ME: meta("Me")})
+        code, out, report, _ = self.source_tokens(bad[1])
+        self.assertEqual((code, out["judge"], report["ok"], report["counts"]), (0, "false", False, {"tactic": 1}))
+        self.assertEqual(report["violations"][0]["word"], "aesop")
+        # over the source limits of judge/config.json, seen in the listing: no file is fetched
+        for limits in ({"max_file_bytes": 30}, {"max_total_bytes": 40}, {"max_files": 1}):
+            code, out, report, work = self.source_tokens(sha, limits=limits)
+            self.assertEqual((code, out["judge"], report["tokens"]), (0, "false", None), limits)
+            self.assertIn("the limit is", report["problem"])
+            self.assertEqual(self.blobs_under(work), [])
+        # the verdicts: judge.py decides from the report without an export
+        for (s, rec), want in (((sha, 8), "not-a-record"), ((bad[1], 100), "invalid"), ((sha, 100), "error")):
+            _, _, _, work = self.source_tokens(s, tokens_record=rec)
+            p = subprocess.run([sys.executable, "-I", os.path.join(GITHUB, "..", "judge", "judge.py"), "verify",
+                                "--board", "tokens", "--export", os.path.join(work, "none.ndjson"), "--base-table",
+                                os.path.join(work, "none.table"), "--current-record", str(rec), "--token-report",
+                                os.path.join(work, "report.json"), "--out", os.path.join(work, "verdict")],
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            v = json.load(open(os.path.join(work, "verdict", "verdict.json")))
+            self.assertEqual(v["verdict"], want, p.stdout.decode())
+            if want == "invalid":
+                self.assertTrue(any("aesop" in r for r in v["reasons"]), v["reasons"])
+            if want == "error":                                     # fewer tokens, but there is no export here
+                self.assertEqual(v["tokens"], 8)
+
+    def test_flttokens_runs_with_an_empty_environment_and_limits(self):
+        fake = os.path.join(self.tmp, "fake_flttokens.py")
+        with open(fake, "w") as f:
+            f.write("import json, os, resource, sys\n"
+                    "out = sys.argv[sys.argv.index('--json') + 1]\n"
+                    "json.dump({'total': 5, 'ok': True, 'env': dict(os.environ),\n"
+                    "           'as': resource.getrlimit(resource.RLIMIT_AS)[0],\n"
+                    "           'cpu': resource.getrlimit(resource.RLIMIT_CPU)[0]}, open(out, 'w'))\n")
+        saved = F.FLTTOKENS
+        F.FLTTOKENS = fake
+        os.environ["GH_TOKEN"] = "secret"
+        try:
+            report = F.token_report(self.tmp, SHA_A, "tokens", os.path.join(self.tmp, "t"))
+            got = json.load(open(os.path.join(self.tmp, "t", "tokens-check.json")))
+            self.assertEqual((report["tokens"], report["ok"]), (5, True))
+            self.assertEqual({k: v for k, v in got["env"].items() if k != "LC_CTYPE"}, {})      # not even PATH
+            self.assertEqual((got["as"], got["cpu"]), (F.TOKENS_MEMORY, F.TOKENS_SECONDS))
+            # exit 2: the files are refused; exit 3 (git failed, an internal error) or a crash: an error
+            with open(fake, "w") as f:
+                f.write("import sys\nsys.stderr.write('flttokens: too large\\n')\nsys.exit(2)\n")
+            self.assertEqual(F.token_report(self.tmp, SHA_A, "tokens", os.path.join(self.tmp, "t"))["problem"],
+                             "flttokens: too large")
+            for body in ("import sys\nsys.exit(3)\n", "raise MemoryError\n", "import os\nos.kill(os.getpid(), 9)\n"):
+                with open(fake, "w") as f:
+                    f.write(body)
+                with self.assertRaises(F.Fail):
+                    F.token_report(self.tmp, SHA_A, "tokens", os.path.join(self.tmp, "t"))
+        finally:
+            F.FLTTOKENS = saved
 
     def test_the_advisory_check_before_the_build(self):
         # build.yml, first job: the same refusal, without a token (the record comes from the public release)
@@ -954,6 +1046,21 @@ class GitObjects(Base):
 # ------------------------------------------------------------------------------ record store
 
 class Records(Base):
+    def test_an_unreadable_release_is_named(self):
+        for body in (b"not json", b"\xff\xfe", json.dumps([1]).encode(), json.dumps({"record": 0, "source": 3}).encode()):
+            routes = store_routes([record("main", 0, 100)])
+            routes["repos/%s/releases/assets/%d" % (REPO, ASSET_IDS["main"])] = body
+            self.fake(routes)
+            with self.assertRaises(F.Fail) as cm:
+                F.read_records(REPO, "main")
+            self.assertIn("main-0000", str(cm.exception), body)
+        routes = store_routes([record("main", 0, 100)])
+        routes["repos/%s/releases/assets/%d" % (REPO, ASSET_IDS["main"])] = F.Fail("gh api failed: HTTP 502")
+        self.fake(routes)
+        with self.assertRaises(F.Fail) as cm:
+            F.entry_for(REPO, SHA_C)
+        self.assertIn("release main-0000: record.json cannot be downloaded", str(cm.exception))
+
     def test_each_board_has_its_own_numbering(self):
         routes = store_routes([record("main", 1, 90), record("main", 0, 100), record("axioms", 0, 500)])
         routes["repos/%s/releases?per_page=100&page=1" % REPO] += [release("main", 2, draft=True),
@@ -1193,14 +1300,20 @@ class Verdicts(Base):
         gh, code = self.report(dict(self.GATE, kind="no-proof", boards={}), self.routes())
         self.assertEqual((code, self.statuses(gh)[0][1]["state"]), (0, "failure"))
         self.assertIn("proof-tokens/", gh.sent("repos/%s/issues/7" % REPO)[0][1]["body"])
-        gh, code = self.report(dict(self.GATE, kind="tokens", boards={}, summary="Source tokens: 8 tokens, not fewer than "
-                                    "the record 8", details="Source tokens of proof-tokens/: 8.\n@x <b>"), self.routes())
+        # after a failed build, the judge job of a board ranked by source tokens counted it again:
+        # a refusal by the count or the rules is what the comment says, with the judge's report
+        tokens_gate = dict(self.GATE, kind="build-failed", details="failure",
+                           boards={"tokens": {"dir": "proof-tokens", "artifact": "", "current_score": 8,
+                                              "current_record": 0}})
+        gh, code = self.report(tokens_gate, self.routes(), {"tokens": verdict("not-a-record", 8, board="tokens")})
         (_, status), = self.statuses(gh)
-        self.assertEqual((code, status["state"], status["description"]),
-                         (0, "failure", "Source tokens: 8 tokens, not fewer than the record 8"))
+        self.assertEqual((code, status["state"], status["description"]), (0, "failure", "Not built: tokens not a record (8)"))
         body = gh.sent("repos/%s/issues/7" % REPO)[0][1]["body"]
-        self.assertIn("    Source tokens of proof-tokens/: 8.", body)
-        self.assertNotIn("\n@x", body)
+        self.assertIn("refused the pull request before it built anything", body)
+        self.assertIn("Source tokens", body)
+        gh, code = self.report(tokens_gate, self.routes(), {"tokens": verdict("error", None, None, board="tokens")})
+        (_, status), = self.statuses(gh)
+        self.assertEqual((code, status["state"], status["description"]), (0, "failure", "The build did not succeed"))
         gh, code = self.report(dict(self.GATE, kind="not-current", details="proof-axioms/"), self.routes())
         self.assertEqual((code, self.statuses(gh)[0][1]["state"]), (0, "error"))
         gh, code = self.report(dict(self.GATE, kind="error", details="API down"), self.routes())
@@ -1327,6 +1440,24 @@ class RecordRun(Base):
         code, out = self.plan(store(trees(SHA_C, "t1", "a1", "k2"), trees(SHA_B, "t1", "a1", "k1"), AHEAD, MERGED))
         (rec,) = out["records"]
         self.assertEqual((rec["board"], rec["mode"], rec["tokens"], rec["metadata"]), ("tokens", "candidate", "990", "parent"))
+
+    def test_a_board_being_seeded_is_never_a_candidate_of_a_push(self):
+        # tokens has records 0 and 1 so far; their commits are those of main 0 and 1, which have no
+        # proof-tokens/.  A submission to proof/ is merged: tokens must not become a candidate.
+        recs = [record("main", 0, 100, SHA_A, date="2026-12-14"), record("main", 1, 90, SHA_B, date="2026-12-19"),
+                record("axioms", 0, 500, SHA_B, date="2026-12-19"),
+                record("tokens", 0, 2000, SHA_A, date="2026-12-14"), record("tokens", 1, 1500, SHA_B, date="2026-12-19")]
+        routes = store_routes(recs)
+        routes.update(trees(SHA_C, "t2", "a1", "k1"))
+        routes.update(trees(SHA_B, "t1", "a1", None))          # the commit of record 1: no proof-tokens/
+        routes.update(AHEAD); routes.update(MERGED)
+        code, out = self.plan(routes)
+        self.assertEqual(code, 0)
+        self.assertEqual([(r["board"], r["mode"]) for r in out["records"]], [("main", "candidate")])
+        self.assertEqual(self.counted, [])
+        # a manual run may (the organizers seed the board that way)
+        code, out = self.plan(routes, GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="false", INPUT_BOARD="tokens")
+        self.assertEqual([(r["board"], r["mode"], r["publish"]) for r in out["records"]], [("tokens", "candidate", "false")])
 
     def test_entry_numbers(self):
         # The store of these tests: main 0 and 1, axioms 0, tokens 0, all published before entry
@@ -1706,9 +1837,17 @@ class Workflows(unittest.TestCase):
                 self.assertIn("      - " + path, flows[name], name)
         for name in ("judge.yml", "record.yml"):
             self.assertIn("judge.py verify --board", flows[name], name)
-            # the score of a board ranked by source tokens comes from the matrix (gate or plan), not the build
-            self.assertEqual(flows[name].count("TOKENS: " + EXPRESSION + " matrix.tokens }}"), 1, name)
-            self.assertEqual(flows[name].count('${TOKENS:+--tokens "$TOKENS"}'), 1, name)
+        # the score of a board ranked by source tokens never comes from the build: record.yml has it
+        # from its plan job, judge.yml counts it in the judge job (read-only token) before anything else
+        self.assertEqual(flows["record.yml"].count("TOKENS: " + EXPRESSION + " matrix.tokens }}"), 1)
+        self.assertEqual(flows["record.yml"].count('${TOKENS:+--tokens "$TOKENS"}'), 1)
+        judge = job(flows["judge.yml"], "judge")
+        self.assertIn("fltci.py source-tokens --board", judge)
+        self.assertIn("if: matrix.count == 'true'", judge)
+        self.assertIn('report=(--token-report "$RUNNER_TEMP/judge/tokens/report.json")', judge)
+        self.assertLess(judge.index("source-tokens"), judge.index("Prepare the runner"))
+        self.assertEqual(judge.count("if: matrix.built == 'true' && steps.count.outputs.judge != 'false'"), 3)
+        self.assertNotIn("token", job(flows["judge.yml"], "gate").replace("GH_TOKEN: " + EXPRESSION + " github.token }}", ""))
         self.assertIn("make_record.py --board", flows["record.yml"])
         # one entry number for the run, from the plan job, on every record it writes
         self.assertEqual(flows["record.yml"].count("ENTRY: " + EXPRESSION + " matrix.entry }}"), 1)

@@ -32,7 +32,7 @@ theorem sum_pulse [DecidableEq K] (s : Multiset (Socket K)) (k : Socket K) :
   | cons j s ih =>
     rw [Multiset.map_cons, Multiset.sum_cons, Pi.add_apply, ih,
       Multiset.count_cons, Multiset.count_cons]
-    have h : k = j.swap ↔ k.swap = j := by rw [← Prod.swap_injective.eq_iff, Prod.swap_swap]
+    have h : k = j.swap ↔ k.swap = j := Prod.swap_eq_iff_eq_swap.symm
     rw [Nat.cast_add, Nat.cast_add, add_sub_add_comm, add_comm]
     congr 1
     simp only [pulse, Pi.add_apply, postAt_apply, h, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,

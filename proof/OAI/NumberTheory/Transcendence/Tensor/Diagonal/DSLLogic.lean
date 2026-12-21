@@ -234,12 +234,12 @@ theorem Bit.ite {P : σ → Prop} [DecidablePred P] {a b : σ → Bool}
 theorem Digits.ite {P : σ → Prop} [DecidablePred P] {x y : σ → ℤ}
     (h : Test w S k P) (g : Digits w S l x) (i : Digits w S m y) :
     Digits w S (k+l+m+1) (fun s => if P s then x s else y s) :=
-  fun j => (Bit.ite h (g j) (i j)).congr (by intro s; by_cases t : P s <;> simp [t])
+  fun j => (Bit.ite h (g j) (i j)).congr fun s => (apply_ite_left Int.testBit (P s) _ _ j).symm
 
 theorem Codec.Easy.ite {c : Codec α} {P : σ → Prop} [DecidablePred P] {x y : σ → α}
     (h : Test w S k P) (g : c.Easy w S l x) (i : c.Easy w S m y) :
     c.Easy w S (k+l+m+1) (fun s => if P s then x s else y s) :=
-  fun j => (Bit.ite h (g j) (i j)).congr (by intro s; by_cases t : P s <;> simp [t])
+  fun j => (Bit.ite h (g j) (i j)).congr fun s => (apply_ite_left c.val (P s) _ _ j).symm
 
 /-- Case analysis. `.pull` is used to formalize the promise of each branch. -/
 theorem Bit.by_cases {P : σ → Prop} {a : σ → Bool} (h : Test w S k P)
@@ -297,7 +297,7 @@ theorem fast_short (hw : c.len ≤ max 4 w) : c.Fast w (c.len+1) where
   test := by
     have h := Bit.gate (I:=c.idx) (fun i => Bit.coord (k:=0) i) hw
       (fun u => decide (u ∈ Set.range c.val))
-    exact (h.test.congr (by simp)).mono (by simp)
+    exact (h.test.congr (fun _ => decide_eq_true_iff)).mono (by simp)
 
 /-- Partial-domain test `R` over a fast codec can be enforced on arbitrary strings. -/
 theorem Fast.test_exists (h : c.Fast w k) {R : α → Prop} (g : Test w c.src l R) :

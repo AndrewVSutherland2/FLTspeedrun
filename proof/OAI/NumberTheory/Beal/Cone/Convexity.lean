@@ -402,7 +402,7 @@ theorem Body.slide_backed (b : Body L X) (R : Rows X) (t x y : ℝ) :
 theorem Body.stage_convex [Costs] (b : Body L X) (R : Rows X) :
     ConvexOn ℝ Set.univ (fun r => (b.backed R r).ord - r * R.base) := by
   refine ⟨convex_univ, fun x _ y _ s t hs ht he => ?_⟩
-  have hst : s = 1-t := by linarith_grobner only [he]
+  have hst : s = 1-t := eq_sub_of_add_eq he
   subst s
   dsimp only [smul_eq_mul]
   refine (sub_le_sub_right (Costs.ord_slide (b.slide_backed R t x y)

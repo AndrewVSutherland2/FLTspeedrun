@@ -109,7 +109,7 @@ namespace OAI.NumberTheory.Beal.Spectral
 
 public theorem inequality (hc : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossing) :
     SpectralInequality := by
-  intro K _ _ _ _ s
+  intro K _ _ _ s
   have := Cone.costs
   have := bose
   have := univBose

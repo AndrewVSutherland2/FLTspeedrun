@@ -62,10 +62,11 @@ theorem sectorSegment_fraction (g : IsGeodesic X) (a b : X) {t : ℝ} (ht : t �
   constructor
   · calc
       dist a _ = dist (sectorSegment g a b 0) (sectorSegment g a b t) := by rw [h.1]
-      _ = _ := by simpa [abs_of_nonneg ht.1] using h.2.2 0 (by norm_num) t ht
+      _ = _ := by simpa [abs_of_nonneg ht.1] using h.2.2 0 unitInterval.zero_mem t ht
   · calc
       dist _ b = dist (sectorSegment g a b t) (sectorSegment g a b 1) := by rw [h.2.1]
-      _ = _ := by simpa [abs_of_nonpos (sub_nonpos.mpr ht.2)] using h.2.2 t ht 1 (by norm_num)
+      _ = _ := by
+        simpa [abs_of_nonpos (sub_nonpos.mpr ht.2)] using h.2.2 t ht 1 unitInterval.one_mem
 
 theorem SectorBusemann.fraction_unique (hB : SectorBusemann X) {a b z w : X} {t : ℝ}
     (ht : t ∈ Icc 0 1) (hz : SectorFraction a b z t) (hw : SectorFraction a b w t) :

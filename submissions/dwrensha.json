@@ -1,0 +1,5 @@
+{
+  "submitter": "dwrensha",
+  "models": ["Gemini Neon", "GPT-6.3-Astra"],
+  "summary": "Read local flags directly from the slope, apply Dedekind–Mertens to the Segre bound, balance the Minkowski box by Dirichlet approximation, and unify the small-exponent arguments."
+}

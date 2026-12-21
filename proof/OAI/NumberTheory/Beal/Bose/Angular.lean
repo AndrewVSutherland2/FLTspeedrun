@@ -24,14 +24,6 @@ theorem Angular.add {f g : Sector → ℝ} (hf : Angular f) (hg : Angular g) :
 theorem Angular.mul {f : Sector → ℝ} (hf : Angular f) (c : ℝ) : Angular (fun I => c * f I) :=
   fun _ _ _ h => by dsimp only; rw [hf h, mul_add]
 
-theorem angular_mass : Angular Sector.mass := by
-  intro I J K h
-  have e : J ⊔ K = I :=
-    le_antisymm (sup_le h.left_le h.right_le)
-      (Sector.le_iff.mpr (by simp; exact ⟨.inl h.1.ge, .inr h.2.2.ge⟩))
-  rw [← e]
-  exact Sector.mass_add h.2.1
-
 /-- Every sufficiently large sector can be split around `I`. -/
 theorem eventually_split (I : Sector) :
     ∀ᶠ D in (atTop : Filter Sector),

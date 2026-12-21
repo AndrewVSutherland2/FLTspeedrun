@@ -398,7 +398,7 @@ private theorem up_X (hr : Ready z S m H) (j : A × Fin q) :
   have hle : d ≤ H := (le_add_of_nonneg_right z.U_pos.le).trans (hr.ceil _)
   rw [← sub_zero (allowance ..)]
   refine (peek_upgrade (Probe.tap (up d))
-    (Probe.tap_mono (by simp [hle])) (by simp [Probe.cap, d]) _).mono le_rfl ?_
+    (Probe.tap_mono (LocalModel.G.up_le hle)) (by simp [Probe.cap, d]) _).mono le_rfl ?_
   refine le_trans ?_ (archive_le_reserveReading P)
   exact Read.le_iff.mpr fun W x hx => (sees_peek_tap hx.assigns (S.X j)).mpr
     ((sees_archive.mp hx).2.1 j).dvd

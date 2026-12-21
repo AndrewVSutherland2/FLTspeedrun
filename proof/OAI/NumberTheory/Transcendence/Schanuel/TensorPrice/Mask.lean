@@ -520,7 +520,7 @@ lemma mask_basis (r : Raw K S) (hz : r.obj ≠ 0) [Finite X] (L : Layout S X) (i
   obtain ⟨x,z⟩ := r.exists_ne hz
   refine ⟨r.val x,z,_,Layout.pure_eq (r.lay.prod L).local_id
     ((r.lay.prod L).local_const _ (x,i)),?_,?_⟩
-  · intro; split <;> simp
+  · exact fun p => (ite_eq_or_eq (id p = (x,i)) 1 0).symm
   · simp [finsum_eq_sum_of_fintype, ite_and]
 
 /-- A product of masked packets is itself a masked packet. -/

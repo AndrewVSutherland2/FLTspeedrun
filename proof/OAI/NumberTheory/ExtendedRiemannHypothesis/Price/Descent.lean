@@ -50,27 +50,23 @@ open OAI.NumberTheory.Transcendence Tensor Arith NumberField
 variable {K F X : Type} [Field K] [NumberField K] [Field F] [NumberField F]
 
 namespace Price
+open scoped BigOperators
 
-private def logArch (T : X → K) : Place K → ℝ
-  | .inf v => Real.log (archEu v T)
-  | .fin _ => 0
+/-- Counting complex conjugates separately gives exactly the usual local weights. -/
+public lemma arch_eq_expect (T : X → K) :
+    arch T = 𝔼 σ : K →+* ℂ, Real.log (archEu (.mk σ) T) := by
+  classical
+  symm
+  rw [Finset.expect_eq_sum_div_card, Finset.card_univ, Embeddings.card,
+    ← Finset.sum_fiberwise' _ InfinitePlace.mk (fun v => Real.log (archEu v T)), Finset.sum_div]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  rw [Finset.sum_const, InfinitePlace.card_filter_mk_eq, nsmul_eq_mul]
+  exact mul_div_right_comm _ _ _
 
-private lemma finite_arch (T : X → K) : Function.HasFiniteSupport (logArch T) :=
-  (Set.finite_range Place.inf).subset (by
-    rintro (_ | _) h
-    · exact ⟨_, rfl⟩
-    · exact (h rfl).elim)
-
-private lemma arch_eq (T : X → K) : arch T = ∑ᶠ v, v.weight * logArch T v := by
-  have hf : Function.HasFiniteSupport (fun v => v.weight * logArch T v) :=
-    (finite_arch T).mul_right Place.weight
-  rw [Place.finsum_split hf]
-  simp [logArch, arch]
-
-/-- The archimedean term in product formula is invariant under field extension. -/
+/-- Every embedding has the same number of extensions. -/
 public lemma arch_map (i : K →+* F) (T : X → K) : arch (i ∘ T) = arch T := by
-  rw [arch_eq, arch_eq, ← Place.weighted_comap i (finite_arch T)]
-  exact finsum_congr fun w => by cases w <;> rfl
+  rw [arch_eq_expect, arch_eq_expect]
+  exact Emb.expect_comp i (fun σ => Real.log (archEu (.mk σ) T))
 
 end Price
 
@@ -83,24 +79,23 @@ private lemma weight_above (i : K →+* F) (v : FinPlace K) :
   rw [← Place.sum_weight_above i v.place, ← (FinPlace.aboveEquiv i v).sum_comp]
   rfl
 
-/-- Product formula test on a subfield, retaining samples above it. -/
-public theorem ProductFormulaAt.from_subfield {H : ColdPrice A} {j : F →+* A}
-    (h : H.ProductFormulaAt j) (i : K →+* F) (L : Layout Plane X) {T : X → K}
+/-- Test a tensor over the extension at places of the base field. Keep a sample
+of maximum price in each fiber, with the weight of the whole fiber. -/
+public theorem ProductFormulaAt.query_above {H : ColdPrice A} {j : F →+* A}
+    (h : H.ProductFormulaAt j) (i : K →+* F) (L : Layout Plane X) {T : X → F}
     (hn : T ≠ 0) (hi : ∀ x, IsIntegral ℤ (T x)) (s : Finset (FinPlace K)) {t : ℝ} (ht : 0 < t) :
     ∃ P : s → (Σ w, Sample H j t w),
       (∀ v : s, ∀ x : K, (P v).2.av (j (i x)) = v.val.abv x ^ t) ∧
       0 ≤ (∑ v : s, v.val.place.weight *
-        ((P v).2.price.real L (j ∘ i ∘ T) - H.real L (j ∘ i ∘ T))) + t * Price.arch T := by
+        ((P v).2.price.real L (j ∘ T) - H.real L (j ∘ T))) + t * Price.arch T := by
   have hinj : Function.Injective (fun k : (Σ v : s, FinPlace.Above i v) => k.2.val) := by
     rintro ⟨v, w⟩ ⟨v', w'⟩ (e : w.val = w'.val)
-    grind
-  have hn' : i ∘ T ≠ 0 := by simpa [funext_iff] using hn
-  have hi' : ∀ x, IsIntegral ℤ ((i ∘ T) x) := fun x =>
-    (hi x).map_of_comp_eq (.id ℤ) i (Subsingleton.elim ..)
-  obtain ⟨P, hP⟩ := h.query L hn' hi' hinj ht
-  rw [Price.arch_map, Fintype.sum_sigma] at hP
+    exact Sigma.subtype_ext (Subtype.ext (w.property.symm.trans
+      ((congrArg (FinPlace.comap i) e).trans w'.property))) e
+  obtain ⟨P, hP⟩ := h.query L hn hi hinj ht
+  rw [Fintype.sum_sigma] at hP
   choose w hw using fun v : s => Finite.exists_max (fun w =>
-    (P ⟨v, w⟩).price.real L (j ∘ i ∘ T))
+    (P ⟨v, w⟩).price.real L (j ∘ T))
   refine ⟨fun v => ⟨_, P ⟨v, w v⟩⟩, fun v x => ?_, ?_⟩
   · refine ((P ⟨v, w v⟩).av_map _).trans ?_
     change (w v).val.abv (i x) ^ t = _
@@ -224,8 +219,11 @@ lemma Grows.pf (g : Grows u φ) (h : ∀ i, ∃ q : ColdPrice (F i), q.ProductFo
       0 ≤ (∑ v : s, v.val.place.weight *
         ((P v).2.price.real L (φ i ∘ j ∘ T) - (p i).real L (φ i ∘ j ∘ T))) + t * arch T := by
     filter_upwards [g j] with i ⟨e, he⟩
-    rw [← Function.comp_assoc, he]
-    exact ColdPrice.ProductFormulaAt.from_subfield (hp i) e L hn hi s ht
+    rw [← Function.comp_assoc, he, ← arch_map e T]
+    have hn' : e ∘ T ≠ 0 := by simpa [funext_iff] using hn
+    have hi' : ∀ x, IsIntegral ℤ ((e ∘ T) x) := fun x =>
+      (hi x).map_of_comp_eq (.id ℤ) e (Subsingleton.elim ..)
+    exact ColdPrice.ProductFormulaAt.query_above (hp i) e L hn' hi' s ht
   -- Choose samples `P i v` over the tower (dummy samples outside `B`).
   obtain ⟨B, hB, h⟩ := eventually_iff_exists_mem.mp stage
   have : ∀ i, Nonempty (Local (p i) t) := fun i => local_nonempty (p i) (hp i) ht

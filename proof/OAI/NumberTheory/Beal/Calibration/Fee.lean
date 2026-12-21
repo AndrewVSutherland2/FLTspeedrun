@@ -20,7 +20,7 @@ theorem WindowPrice.psi_mono_Ioo : MonotoneOn psi (Set.Ioo 0 1) := by
       ((X.mul (X.log hx0.ne')).div Y h1.ne')).div_const 2 using 1
     grind [Pi.mul_apply]
   apply monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ioo _ _) (f' := fun x => -log x / (1-x)^2 / 2)
-  · exact fun x hx => (h x hx).continuousAt.continuousWithinAt
+  · exact HasDerivAt.continuousOn h
   · exact fun x hx => (h x (interior_subset hx)).hasDerivWithinAt
   · intro x hx
     obtain ⟨a,b⟩ := interior_subset hx
@@ -79,7 +79,7 @@ theorem leaf_width_sub : (a.leaf D).width - 2 * D.width ∈ Set.Icc 0 (6 * a.η 
   have lo : 2 / (1-a.η) - 2 = 2 / (1-a.η) * a.η := by
     have h := div_mul_cancel₀ (2:ℝ) hm.ne'
     rw [mul_sub, mul_one] at h
-    exact sub_eq_iff_eq_add'.mpr (eq_add_of_sub_eq h)
+    exact sub_eq_iff_comm.mp h
   have hi : 2 - 2 / (1+a.η) = 2 / (1+a.η) * a.η := by
     have h := div_mul_cancel₀ (2:ℝ) (show 1+a.η ≠ 0 by positivity)
     rw [mul_add, mul_one] at h

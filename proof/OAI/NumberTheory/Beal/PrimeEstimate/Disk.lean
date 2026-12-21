@@ -11,6 +11,7 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.Complex.BorelCaratheodory
 import Mathlib.Analysis.Complex.HasPrimitives
+import Mathlib.Analysis.Complex.Liouville
 import OAI.Arithmetic
 
 /-! # Local logarithmic derivative bounds
@@ -33,7 +34,7 @@ variable {f : ℂ → ℂ} {c : ℂ} {R L : ℝ}
 public theorem disk_free (hR : 0 < R) (hL : 0 < L)
     (hf : DifferentiableOn ℂ f (ball c R)) (hn : ∀ z ∈ ball c R, f z ≠ 0)
     (hb : ∀ z ∈ ball c R, ‖f z‖ ≤ Real.exp L * ‖f c‖) {z : ℂ} (hz : dist z c ≤ R/4) :
-    ‖logDeriv f z‖ ≤ 16 * L / R := by
+    ‖logDeriv f z‖ ≤ 8 * L / R := by
   have hc : c ∈ ball c R := mem_ball_self hR
   have hd : DifferentiableOn ℂ (logDeriv f) (ball c R) := (hf.deriv isOpen_ball).div hf hn
   obtain ⟨g,hc0,hg⟩ := hd.isExactOn_ball.with_val_at c 0
@@ -52,27 +53,25 @@ public theorem disk_free (hR : 0 < R) (hL : 0 < L)
     simp only [Pi.smul_apply, smul_eq_mul, hc0, exp_zero, mul_one, norm_mul, norm_exp] at h
     rw [mul_comm (Real.exp L)] at h
     exact Real.exp_le_exp.mp ((mul_le_mul_iff_right₀ (norm_pos_iff.mpr ha)).mp h)
-  have hsub : ball z (R/4) ⊆ ball c R :=
-    fun w hw => mem_ball.mpr (by linarith_grobner [mem_ball.mp hw,dist_triangle w z c])
-  have hz' : z ∈ ball z (R/4) := mem_ball_self (by positivity)
-  have hnorm (w : ℂ) (hw : w ∈ ball z (R/4)) : ‖g w‖ ≤ 2*L := by
-    have hw' : ‖w-c‖ < R/2 := by
-      rw [← dist_eq_norm_sub]
-      linarith_grobner [mem_ball.mp hw,dist_triangle w z c]
-    have hm : Set.MapsTo (· + c) (ball 0 R) (ball c R) := by
-      intro u hu
-      simpa [mem_ball,dist_eq_norm_sub] using hu
-    have hh := borelCaratheodory_zero hL
-      (hgd.comp (by fun_prop) hm) (fun u hu => hre _ (hm hu)) hR
-      (show w-c ∈ ball 0 R from mem_ball_zero_iff.mpr (by linarith_grobner)) (by simpa)
-    rw [Function.comp_apply,sub_add_cancel] at hh
-    exact hh.trans ((div_le_iff₀ (by linarith_grobner)).mpr
-      (mul_le_mul_of_nonneg_left (by linarith_grobner) (by positivity)))
-  rw [← (hg z (hsub hz')).deriv, show 16 * L / R = 4 * L / (R/4) by field_simp; grobner]
-  apply norm_deriv_le_div_of_mapsTo_ball (hgd.mono hsub) _ (by positivity)
-  intro w hw
-  rw [mem_closedBall, dist_eq_norm_sub]
-  linarith_grobner [hnorm z hz', hnorm w hw, norm_sub_le (g w) (g z)]
+  -- Cauchy's estimate on the circle about z only needs the size of the logarithm
+  -- on that circle. The circle lies in the concentric disk of half the original radius.
+  have hsub : closedBall z (R/4) ⊆ ball c R := closedBall_subset_ball' (by linarith_grobner)
+  rw [← (hg z (hsub (mem_closedBall_self (by positivity)))).deriv,
+    show 8 * L / R = 2 * L / (R/4) by field_simp; grobner]
+  refine norm_deriv_le_of_forall_mem_sphere_norm_le (by positivity)
+    (hgd.diffContOnCl_ball hsub) fun w hw => ?_
+  have hw' : ‖w-c‖ ≤ R/2 := by
+    rw [← dist_eq_norm_sub]
+    linarith_grobner [mem_sphere.mp hw, dist_triangle w z c]
+  have hm : Set.MapsTo (· + c) (ball 0 R) (ball c R) := by
+    intro u hu
+    simpa [mem_ball,dist_eq_norm_sub] using hu
+  have hh := borelCaratheodory_zero hL
+    (hgd.comp (by fun_prop) hm) (fun u hu => hre _ (hm hu)) hR
+    (show w-c ∈ ball 0 R from mem_ball_zero_iff.mpr (hw'.trans_lt (half_lt_self hR))) (by simpa)
+  rw [Function.comp_apply,sub_add_cancel] at hh
+  exact hh.trans ((div_le_iff₀ (by linarith_grobner)).mpr
+    (mul_le_mul_of_nonneg_left (by linarith_grobner) (by positivity)))
 
 lemma peel_bound (hR : 0 < R) (hf : DifferentiableOn ℂ f (ball c R))
     {m : ℝ} (hm : 0 < m) (hb : ∀ z ∈ ball c R, ‖f z‖ ≤ m * ‖f c‖)
@@ -85,8 +84,7 @@ lemma peel_bound (hR : 0 < R) (hf : DifferentiableOn ℂ f (ball c R))
   calc
     _ ≤ m * ‖f c‖ / (R/2) := by
       by_cases h : z ∈ ball ρ (R/2)
-      · have hsub : ball ρ (R/2) ⊆ ball c R :=
-          fun w hw => mem_ball.mpr (by linarith_grobner [mem_ball.mp hw,dist_triangle w ρ c])
+      · have hsub : ball ρ (R/2) ⊆ ball c R := ball_subset_ball' (by linarith_grobner)
         refine norm_dslope_le_div_of_mapsTo_ball (hf.mono hsub) ?_ h
         intro w hw
         simpa only [mem_closedBall,h0,dist_zero_right] using hb w (hsub hw)
@@ -102,9 +100,9 @@ lemma peel_bound (hR : 0 < R) (hf : DifferentiableOn ℂ f (ball c R))
 public theorem disk_lower (hR : 0 < R) (hL : 0 < L)
     (hf : DifferentiableOn ℂ f (ball c R)) (hc : f c ≠ 0)
     (hl : ∀ z ∈ ball c R, f z = 0 → z.re ≤ c.re) (hb : ∀ z ∈ ball c R, ‖f z‖ ≤ Real.exp L * ‖f c‖) :
-    -(64 * L / R) ≤ (logDeriv f c).re ∧
+    -(32 * L / R) ≤ (logDeriv f c).re ∧
       ∀ ρ ∈ ball c (R/4), f ρ = 0 →
-      (1 / (c-ρ)).re - 64 * L / R ≤ (logDeriv f c).re := by
+      (1 / (c-ρ)).re - 32 * L / R ≤ (logDeriv f c).re := by
   obtain ⟨n,hn⟩ := pow_unbounded_of_one_lt (Real.exp L) (by norm_num : (1:ℝ) < 2)
   have hm : 0 < Real.exp L := Real.exp_pos _
   generalize he : Real.exp L = m at hn hb hm
@@ -117,7 +115,7 @@ public theorem disk_lower (hR : 0 < R) (hL : 0 < L)
     exact (not_lt_of_ge hh (mul_lt_of_lt_one_left (norm_pos_iff.mpr hc) hn)).elim
   | succ n ih =>
     have bonus (ρ : ℂ) (hr : ρ ∈ ball c (R/4)) (h0 : f ρ = 0) :
-        (1 / (c-ρ)).re - 64 * L / R ≤ (logDeriv f c).re := by
+        (1 / (c-ρ)).re - 32 * L / R ≤ (logDeriv f c).re := by
       let g := dslope f ρ
       have hprod (w) : (w-ρ) * g w = f w := by simpa [h0] using sub_smul_dslope f ρ w
       obtain ⟨hc₁,hc₂⟩ := mul_ne_zero_iff.mp (show (c-ρ) * g c ≠ 0 by rw [hprod]; exact hc)
@@ -138,7 +136,7 @@ public theorem disk_lower (hR : 0 < R) (hL : 0 < L)
     · have h := disk_free (by positivity) hL (hf.mono hsub) hnz
         (fun z hz => (hb z (hsub hz)).trans (mul_le_mul_of_nonneg_right he (norm_nonneg _)))
         (z := c) (by rw [dist_self]; positivity)
-      rw [show 64*L/R = 16*L/(R/4) by field_simp; grobner]
+      rw [show 32*L/R = 8*L/(R/4) by field_simp; grobner]
       exact (abs_le.mp ((abs_re_le_norm _).trans h)).1
     · push Not at hnz
       obtain ⟨ρ,hr,h0⟩ := hnz

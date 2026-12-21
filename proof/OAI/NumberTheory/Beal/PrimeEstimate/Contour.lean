@@ -75,7 +75,7 @@ lemma rectangle (h : Large L) (hx : 0 ≤ x) (hb : 1 < b)
   apply shifted (a := 1 - width L) (by grind => linarith) (by linarith [h.height]) (by positivity)
   · intro s hs hi
     have hd := (D_strip h hs.1 (hs.2.trans hb') hi).1
-    have hn : s ^ 2 ≠ 0 := pow_ne_zero _ (line_ne (by linarith_grobner [hs.1]))
+    have hn : s ^ 2 ≠ 0 := pow_ne_zero _ (ne_zero_of_re_pos (by linarith_grobner [hs.1]))
     unfold integrand kernel
     fun_prop
   intro s hs hi he

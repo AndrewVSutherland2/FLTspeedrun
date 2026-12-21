@@ -347,6 +347,7 @@ private theorem tame {B ε C c : ℝ} (hB : 0 ≤ B) (hlo : ∀ z : P.L.Digits P
   have hu : 0 ≤ u := (exp_pos _).le
   let V := R * (R * (R * u))
   have hV : 0 ≤ V := by positivity
+  have hVV := mul_nonneg hV hV
   refine ⟨fun σ x y k => ?_⟩
   rw [exp_add, two_mul, exp_add, ← pow_two, mul_comm]
   refine le_trans ?_ (mul_le_mul_of_nonneg_right hc (sq_nonneg _))
@@ -358,11 +359,11 @@ private theorem tame {B ε C c : ℝ} (hB : 0 ≤ B) (hlo : ∀ z : P.L.Digits P
     rw [map_mul, norm_mul]
     exact mul_le_mul (hM i j) (hz j σ) (norm_nonneg _) hR₀
   rw [Stage.gate, Stage.mul, show R ^ 9 * u ^ 2 = R * (R * (R * (V * V))) by unfold V; grobner]
-  refine P.sum_le hq (by positivity) (fun i =>
-    P.sum_le hq (by positivity) (fun j => ?_))
+  have hRV := mul_nonneg hR₀ hVV
+  refine P.sum_le hq (mul_nonneg hR₀ hRV) (fun i => P.sum_le hq hRV (fun j => ?_))
   have h := mul_le_mul (hv _ (hx x) i) (hv _ (hx y) j) (norm_nonneg _) hV
   split_ifs
-  · simpa [map_mul, norm_mul] using h.trans (le_mul_of_one_le_left (by positivity) hR)
+  · simpa [map_mul, norm_mul] using h.trans (le_mul_of_one_le_left hVV hR)
   · rw [map_mul, norm_mul, map_mul, norm_mul]
     exact mul_le_mul (hd σ) h (by positivity) hR₀
   · rw [map_zero, norm_zero]

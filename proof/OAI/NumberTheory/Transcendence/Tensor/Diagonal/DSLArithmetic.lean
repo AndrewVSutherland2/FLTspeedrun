@@ -81,7 +81,7 @@ theorem mask {a : σ → Bool} (h : Low w S k n x) (ha : Bit w S l a) :
   intro i hi
   exact ((Bit.input (k:=0) (.inr (Set.mem_singleton a))).map₂
     (.input (k:=0) (.inl ⟨⟨i,hi⟩,rfl⟩)) (fun b t => if b then t else Int.testBit 0 i)).congr
-      (by intro s; cases a s <;> rfl)
+      (fun s => (apply_ite_left Int.testBit (a s = true) (x s) 0 i).symm)
 
 private def carry (a b c : Bool) : Bool := (a && b) || ((a || b) && c)
 private def parity (a b c : Bool) : Bool := xor (xor a b) c
@@ -97,12 +97,12 @@ private theorem ripple (u v : ℤ) (c : Bool) :
     cases a <;> cases b <;> cases t <;> decide
   have shift (a : Bool) (x y : ℤ) : Int.bit a (x + y) = Int.bit a y + 2*x := by
     rw [Int.bit_val, Int.bit_val, mul_add]
-    ac_rfl
+    exact add_rotate _ _ _
   have split (x : ℤ) : x = Int.bit x.bodd 0 + 2*x.div2 := by
     rw [← shift, add_zero, Int.bit_decomp]
   conv => rhs; rw [split u, split v]
   rw [shift, table, mul_add]
-  ac_rfl
+  rw [add_right_comm, add_add_add_comm (Int.bit u.bodd 0) (2*u.div2)]
 
 theorem add_carry (h : Low w S k n x) (g : Low w S l n y) {a : σ → Bool} (ha : Bit w S m a) :
     Low w S (k+l+m+2*n) n (fun s => x s + y s + (a s).toNat) := by

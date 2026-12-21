@@ -31,7 +31,7 @@ theorem World.sees_right {S : Read L B} :
 
 theorem World.sees_prod {R : Read L A} {S : Read L B} :
     W.Sees (R.prod S) z ↔ W.Sees R (fun i w => (z i w).1) ∧ W.Sees S (fun i w => (z i w).2) := by
-  rw [Read.prod, sees_sup, sees_left, sees_right, and_and_and_comm, and_self]
+  rw [Read.prod, sees_sup, sees_left, sees_right, ← and_and_left]
   exact and_iff_right_of_imp fun h => assigns_prod.mpr ⟨h.1.assigns, h.2.assigns⟩
 
 theorem Read.prod_cost (R : Read L A) (S : Read L B) : (R.prod S).cost = R.cost + S.cost :=
@@ -64,7 +64,7 @@ theorem World.sees_pi {R : ∀ j, Read L (A j)} {x : W.Val (fun i => ∀ j, X j 
   conv_rhs =>
     enter [j]
     rw [← Read.mk_rep (R j), sees_mk]
-  rw [forall_and]
+  exact forall_and.symm
 
 theorem Read.pi_cost (R : ∀ j, Read L (A j)) : (pi R).cost = ∑ j, (R j).cost := cost_pi R
 

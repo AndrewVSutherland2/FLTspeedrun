@@ -296,9 +296,7 @@ private lemma batch {ι : Type} {u : Ultrafilter ι} {L : Series u}
   refine (Read.realizes_finset_sup (fun d _ => h d)).congr (.of_forall fun z => ?_)
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => ?_
-  let f : Leg (L.lab z) (X z) →+ Body (L.lab z) (X z) :=
-    ⟨⟨(·.atSite (a j)), Leg.atSite_zero _⟩, fun x y => x.atSite_add y _⟩
-  exact (map_sum f (p z j) Finset.univ).symm
+  exact (Leg.place_sum Finset.univ (p z j) (a j)).symm
 
 private lemma realizes_fresh :
     (fresh Z g n M.G).Realizes
@@ -464,9 +462,10 @@ private lemma compare [Bose] [SegreTheory] (h : M.Fits g D t) :
     Asymptotic.const Z.U (mainTerm n * (g.ω * M.gain)) ≤
       (outputs g n (window Z g D t)).cost := by
   have hu := (trial_interp Z n h).cost half_mem
-  rw [fresh_double, smul_smul, show (1/2:ℝ)*2=1 by norm_num, one_smul, ← sub_le_iff_le_add] at hu
+  rw [fresh_double, smul_smul, div_mul_cancel₀ _ two_ne_zero, one_smul,
+    ← sub_le_iff_le_add] at hu
   have hb := smul_le_smul_of_nonneg_left ((M.trial_lower Z g n).trans hu) (zero_le_two (α := ℝ))
-  rw [smul_smul, show (2:ℝ)*(1 - 1/2)=1 by norm_num, one_smul,
+  rw [smul_smul, sub_half, mul_div_cancel₀ _ two_ne_zero, one_smul,
     ← map_smul, smul_eq_mul, ← mul_assoc, mul_div_cancel₀ _ (by norm_num)] at hb
   exact hb
 

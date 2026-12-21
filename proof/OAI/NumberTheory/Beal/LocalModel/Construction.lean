@@ -16,9 +16,7 @@ private theorem primitive {B : Type} [Field B] [CharZero B] {x : B} (hx : IsAlge
     ∃ f : ℤ[X], f.IsPrimitive ∧ aeval x f = 0 := by
   let := IsLocalization.isAlgebraic ℚ (nonZeroDivisors ℤ)
   obtain ⟨f, hn, he⟩ := hx.restrictScalars ℤ
-  refine ⟨f.primPart, f.isPrimitive_primPart, ?_⟩
-  rw [f.eq_C_content_mul_primPart, map_mul, aeval_C] at he
-  exact (mul_eq_zero.mp he).resolve_left (Int.cast_ne_zero.mpr (mt content_eq_zero_iff.mp hn))
+  exact ⟨f.primPart, f.isPrimitive_primPart, aeval_primPart_eq_zero hn he⟩
 
 private theorem integral_of_primitive {R : Type} [CommRing R] {p : ℕ}
     (hp : p.Prime) (hr : (p : R) = 0) {x : R} {f : ℤ[X]} (hf : f.IsPrimitive) (he : aeval x f = 0) :

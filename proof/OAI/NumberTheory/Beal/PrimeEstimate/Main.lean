@@ -184,16 +184,5 @@ lemma mertens :
 public theorem result : Result where
   theta := pnt
   mertens := mertens
-  exists_prime := by
-    obtain ⟨d,hd,h⟩ := mertens
-    refine ⟨d/2, by positivity, ?_⟩
-    filter_upwards [h,eventually_gt_atTop 0] with x h hx
-    let y := x + δ (d/2) x
-    change ∃ p, x < lp p ∧ lp p < y
-    by_contra! hn
-    have he := (abs_le.mp (h y (le_add_of_nonneg_right (exp_pos _).le) ∅
-      (fun p hp hq => (hq.not_ge (hn p hp)).elim) (by simp))).1
-    simp [y, δ] at he
-    nlinarith_grobner [sqrt_pos.2 hx]
 
 end OAI.NumberTheory.Beal.PrimeEstimate

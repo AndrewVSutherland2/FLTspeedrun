@@ -341,9 +341,7 @@ public theorem exists_refinement (F : Filter J) (m : ∀ p j, Mean (Y p j)) [F.N
   change Tendsto (fun i => f _ (z i)) U (𝓝 0)
   refine tendsto_order.2 ⟨fun _ hn => Eventually.of_forall fun i => lt_of_lt_of_le hn (n _ _), ?_⟩
   intro ε hε
-  obtain ⟨a,ha,hac⟩ : ∃ a : ℝ, 0 < a ∧ c < a * ε := by
-    obtain ⟨a,ha⟩ := exists_gt (max 0 (c/ε))
-    exact ⟨a,(max_lt_iff.mp ha).1, (div_lt_iff₀ hε).mp (max_lt_iff.mp ha).2⟩
+  obtain ⟨a,ha,hac⟩ := exists_pos_lt_mul hε c
   let g : Q p := ⟨fun j => a • f j, fun j => (b j).smul a,
     fun j y => mul_nonneg ha.le (n j y), by
       simpa only [map_smul,smul_eq_mul,mul_zero] using h.const_mul a⟩

@@ -24,7 +24,7 @@ private theorem split (i : I) (f : X i → ℝ) (g : (∀ j : {j // j ≠ i}, X 
   refine (Fintype.expect_equiv (Equiv.piSplitAt i X) _ (fun p => f p.1 * g p.2)
     (fun _ => rfl)).trans ?_
   rw [← univ_product_univ, expect_product]
-  simp only [← mul_expect, ← expect_mul]
+  exact (Fintype.expect_mul_expect f g).symm
 
 private theorem marginal (i : I) (f : X i → ℝ) : (𝔼 x : ∀ j, X j, f (x i)) = 𝔼 y, f y := by
   simpa using split i f (fun _ => 1)

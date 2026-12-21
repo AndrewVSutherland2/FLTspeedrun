@@ -328,7 +328,6 @@ lemma increment [Profiles] [IsGalois ℚ K] [JetAPI K]
   obtain ⟨N, hN⟩ := eventually_atTop.mp (Read.tile_ub (RingOfIntegers.basis K) ht hf ε hε)
   refine ⟨N, fun {v} hu hv {ι} _ {D} hc T hw => ?_⟩
   have hp : N ≤ v.resPrime.val := by exact_mod_cast hv.trans (log_le_self (prime_pos _).le)
-  have : NeZero v.resPrime.val := ⟨v.resPrime.property.ne_zero⟩
   let cap := c.J.mass * t * Module.finrank ℚ K * log v.resPrime.val
   have lo : cap ≤ P.C.cost (tile c.J t D v.resPrime.val) := tile_lower P ht hu hc
   suffices P.C.cost (T + Test.tap ⟨c, f, hf, 0⟩ t) + P.C.cost (tile c.J t D v.resPrime.val)

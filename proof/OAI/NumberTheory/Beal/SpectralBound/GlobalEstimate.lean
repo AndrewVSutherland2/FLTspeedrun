@@ -479,7 +479,7 @@ private theorem eventually_ready :
   filter_upwards [Rate.big_r z.U, Rate.big_r z.low, Rate.big_r (2 / s.band.lo)] with
     g hU hlow hfar q A _ S ε hr m hm hM
   exact {
-    q_pos := by rates [hr.q_lo]
+    q_pos := hr.q_pos
     m_pos := hm
     dvd := hM
     basal x := (hr.d_bounds x).1

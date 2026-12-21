@@ -293,7 +293,7 @@ private lemma simultaneous [Nonempty G] (L : G → X → ℝ) {T Q : ℕ}
       ∑ _ : X, ∑ c, p univ c := sum_le_sum fun x _ => by
     simpa using growth (univ.erase x) x (by simp)
   exact (mul_le_mul_of_nonneg_left a (show (0:ℝ) ≤ 4 * (Q:ℝ)^2 by positivity)).trans_eq
-    (by simp; ac_rfl)
+    (by simp; rw [mul_mul_mul_comm, ← mul_assoc])
 
 private lemma phase_sum {S : Type} [Fintype S] (f : S → ℝ) :
     phase (∑ x, f x) = ∏ x, phase (f x) := by simp [phase,Complex.exp_sum,Finset.sum_mul]
@@ -353,7 +353,7 @@ private theorem quantize (w : I → X → ℤ) (Y : X → ℤ) {Q T : ℕ} (r : 
       · exact sum_congr rfl fun x _ => by rw [mul_left_comm]
       · exact sum_congr rfl fun x _ => sum_congr rfl fun i _ => by
           simp only [div_eq_mul_inv]
-          ac_rfl
+          rw [mul_right_comm _ (N:ℝ)⁻¹, mul_assoc _ _ (N:ℝ)⁻¹, mul_left_comm, mul_assoc]
     simp only [← Complex.re_sum,expand, pha_add,phase_sum (S:=I),pha_nat,
       ← mul_sum, ← Fintype.prod_sum (fun (i : I) (j : Fin N) =>
         phase (-(a i:ℝ) / N) ^ j.val)]

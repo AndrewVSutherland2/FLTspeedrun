@@ -6,7 +6,6 @@ public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 
 @[expose] public noncomputable section
 
@@ -168,7 +167,15 @@ def Null : Prop := F.w = 0 ∧ F.c = 0 ∧ F.d = 0
 
 end Flag
 
-def Stable (band : Band) (flag : FinPlace K → Flag) : Prop :=
+def band : Band where
+  lo := 2⁻¹
+  hi := 1
+  pos := inv_pos.mpr zero_lt_two
+  lt := two_inv_lt_one
+
+lemma band_narrow : band.hi ≤ 2 * band.lo := by simp [band]
+
+def Stable (flag : FinPlace K → Flag) : Prop :=
   ∃ ρ > band.width, ∀ z : Fin 2 → K, z ≠ 0 →
     ρ ≤ ∑ᶠ v, v.place.weight *
         (if (flag v).cross z = 0 then -(flag v).w/2 else (flag v).w/2)
@@ -184,23 +191,23 @@ def theta (band : Band) : ℝ :=
 /-- Input data for the spectral inequality. Includes padding: the
 rows not targeted by slots may be arbitrary, with two zero rows. -/
 structure Input (K : Type) [Field K] [NumberField K] where
-  band : Band
   x : Fin 2 → 𝓞 K
   x_ne_zero : x ≠ 0
   flag : FinPlace K → Flag
   fits : ∀ v, (flag v).Fits v (fun i ↦ x i)
-  stable : Stable band flag
+  stable : Stable flag
   finite : {v | ¬ (flag v).Null}.Finite
   m : ℕ
   L : Matrix (Fin m ⊕ Fin 2) (Fin 2) (𝓞 K)
   slot : Gal(K/ℚ) → Fin m ⊕ Fin 2
   slot_eq : ∀ τ i, L (slot τ) i = τ (x i : K)
   Ldummy : ∀ i j, L (.inr i) j = 0
-  narrow : band.hi ≤ 2 * band.lo
 
 namespace Input
 
 variable (s : Input K)
+
+abbrev band (_s : Input K) : Band := Spectral.band
 
 abbrev Rows := Fin s.m ⊕ Fin 2
 
@@ -223,7 +230,7 @@ end Input
 
 /-- The spectral inequality interface. -/
 def SpectralInequality : Prop :=
-  ∀ {K : Type} [Field K] [NumberField K] [IsGalois ℚ K] [IsTotallyComplex K]
+  ∀ {K : Type} [Field K] [NumberField K] [IsGalois ℚ K]
     (s : Input K), s.Bound
 
 end OAI.NumberTheory.Beal.Spectral

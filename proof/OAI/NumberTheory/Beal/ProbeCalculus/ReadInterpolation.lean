@@ -265,7 +265,7 @@ theorem sees_raise {t : ℝ} (ht : 0 ≤ t) : W.Sees (R.raise t) x ↔ (W.shift 
     change (W.shiftSeq (-s)).Assigns A x ↔ _
     rw [assigns_shift, neg_neg, assigns_iff, and_assoc]
     exact and_congr_right (fun _ => ⟨fun h => ⟨At.cool h (fun _ => by simpa), h⟩, And.right⟩)
-  rw [sees_sup, sees_tap, sees_mk, sees_mk, e, and_and_and_comm, and_self, ← and_assoc]
+  rw [sees_sup, sees_tap, sees_mk, sees_mk, e, ← and_and_left, ← and_assoc]
   refine and_congr Iff.rfl ?_
   change _ ↔ (W.shiftSeq (-s)).Supplies _ _
   rw [← supplies_shift (W := W.shiftSeq _) (s := s),

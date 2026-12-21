@@ -156,7 +156,7 @@ variable [Profiles] {s : Spectral.Input K}
 
 set_option maxHeartbeats 800000 in
 theorem Ready.leafPack [IsGalois ℚ K] {g : Strip b} {t : ℝ}
-    (h : Ready T) (a : Marker.Active s P 1 g t (1/2) (by norm_num)) (I : Sector) :
+    (h : Ready T) (a : Marker.Active s P 1 g t (1/2) one_half_pos) (I : Sector) :
     Nonempty (L.LeafPack h.pos s I t (Marker.loss s P)) := by
   let M := T.mark s I 1 g
   refine ⟨⟨v.resPrime.val ^ b.n, M.raw, M.floor, ?_, ?_⟩⟩
@@ -168,7 +168,7 @@ theorem Ready.leafPack [IsGalois ℚ K] {g : Strip b} {t : ℝ}
     (D.window_up ..) ?_).mpr ⟨ht _, hf _, World.supplies_full.mpr ?_⟩
   · intro r hr
     rw [a.flat.2 r hr, freq_zero]
-    have eq : r ∈ s.band.scale (1/2) (by norm_num) ↔ κ*r ∈ D := by
+    have eq : r ∈ s.band.scale (1/2) one_half_pos ↔ κ*r ∈ D := by
       rw [Band.mem_scale, Band.mem_scale]
       rw [← mul_one_div κ 2, mul_div_mul_left _ _ h.pos.ne']
     by_cases hm : κ*r ∈ D
@@ -196,7 +196,7 @@ theorem flagOverlap [IsGalois ℚ K] (lower : Lower K)
         Nonempty (L.FlagOverlap hk s c d A U loss N)) := by
   obtain ⟨P, hp⟩ := lower v
   refine ⟨Marker.loss s P, Marker.loss_nonneg s P, ?_, ?_⟩
-  · filter_upwards [Marker.eventually_active s P 1 (1/2) (by norm_num)] with t ht
+  · filter_upwards [Marker.eventually_active s P 1 (1/2) one_half_pos] with t ht
     obtain ⟨b, hb⟩ := ht.exists
     intro κ L hk I
     obtain ⟨T, hr⟩ := hp L hk b

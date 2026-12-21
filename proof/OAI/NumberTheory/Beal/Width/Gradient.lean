@@ -129,7 +129,7 @@ private theorem gate_contrib (x y) (z w) (r : ℕ) :
     Finset.sum_mul, Finset.mul_sum, ite_mul, mul_ite, mul_zero, zero_mul]
   simp only [Finset.sum_comm (s := Finset.univ (α := Fin P.q)) (t := Finset.univ (α := P.Idx i)),
     Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, contrib]
-  rw [Finset.sum_comm]
+  exact Finset.sum_comm
 
 private theorem contrib_high (x y) (z w) (r : ℕ) (a b : P.Idx i) (h : r < P.deg a + P.deg b) :
     P.L.clip i (r / P.q) (P.contrib i x y z w r a b) = 0 := by
@@ -157,7 +157,7 @@ private theorem contrib_head (x y) (z w) (r : ℕ) (a b : Fin (P.N i)) (h : a.va
   rw [h] at hc
   congr 1
   rw [hc, pow_add, pow_add]
-  ac_rfl
+  rw [mul_mul_mul_comm, ← mul_assoc, mul_comm _ (P.L.δ ^ c)]
 
 end Setup
 
@@ -302,8 +302,7 @@ theorem ig_rev (s) (a : Fin n) : ig n s a + ig n s a.rev = 2 * center n s := by
     rw [input_weights, wo]
     congr 1
     rw [Nat.sub_sub, Nat.add_comm 1, rev_sum, two_mul, Nat.add_sub_cancel]
-  rw [ig, ig, ← mul_add, ← Nat.cast_add, h, Nat.cast_mul, Nat.cast_ofNat, center]
-  ac_rfl
+  rw [ig, ig, ← mul_add, ← Nat.cast_add, h, Nat.cast_mul, Nat.cast_ofNat, center, mul_left_comm]
 
 theorem og_rev (s H) (r : Fin (2 * n - 1)) :
     og n s H r + og n s H r.rev = 2 * (center n s + H) := by
@@ -315,8 +314,7 @@ theorem og_rev (s H) (r : Fin (2 * n - 1)) :
     rw [weight, weight, Fin.rev_rev, ← Nat.add_assoc, Nat.add_comm _ r.val,
       ← Nat.add_assoc, rev_sum, Nat.sub_add_cancel (length_pos r)]
   rw [og, og, add_add_add_comm, ← mul_add, ← Nat.cast_add, h, Nat.cast_mul, Nat.cast_ofNat, center,
-    mul_add, two_mul H]
-  ac_rfl
+    mul_add, two_mul H, mul_left_comm (2*s) 2]
 
 @[simp] theorem og_zero (n : ℕ) (H : ℝ) (r : ℕ) : og n 0 H r = H := by simp [og]
 
@@ -339,8 +337,7 @@ theorem leading_eq (s H) (a b : Fin n) :
     2 * og n s H (a.val + b.val) = (ig n s a + H) + (ig n s b + H) := by
   have h := input_weights a b
   rw [og, ig, ig, add_add_add_comm _ H, ← mul_add, ← Nat.cast_add, h, Nat.cast_mul, Nat.cast_ofNat,
-    mul_add, two_mul H]
-  ac_rfl
+    mul_add, two_mul H, mul_left_comm (2*s) 2]
 
 variable (g : Angle)
 

@@ -248,7 +248,7 @@ theorem cap_mark [IsGalois ℚ K] {j : ℕ} {g : Strip b} {t x : ℝ} {hx : 0 < 
     change x * s.band.hi ≤ _ * (x * s.band.lo)
     rw [mul_left_comm]
     exact mul_le_mul_of_nonneg_left
-      (s.narrow.trans (mul_le_mul_of_nonneg_right hp s.band.pos.le)) hx.le
+      (Spectral.band_narrow.trans (mul_le_mul_of_nonneg_right hp s.band.pos.le)) hx.le
   let : LinearOrder Gal(K/ℚ) := IsWellOrder.linearOrder WellOrderingRel
   have inj : Function.Injective (branch v 0) := fun _ _ h => emb_inj v (congrArg Prod.snd h)
   have cap (i : s.Rows) := T.cap_joint I (S := group s i) (σ := branch v 0)

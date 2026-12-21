@@ -478,7 +478,8 @@ theorem plan (e : ℕ) (ha : p.a = 2^(m+1))
   · intro r hr
     rw [depth, patchBits, width, quota, terminals, Scale.D, pow_two,
       show ∀ a b c d : ℕ, a * (b * (s.N * c * d)) = s.N * (a * (b * (c*d)))
-        from fun _ _ _ _ => by ac_rfl]
+        from fun _ _ _ _ => by
+          rw [Nat.mul_assoc s.N, Nat.mul_left_comm _ s.N, Nat.mul_left_comm _ s.N]]
     apply Nat.mul_le_mul_left
     rw [s.B_eq (t+1), s.B_eq z]
     have ht' := (Nat.add_le_add_left (by decide : 1 ≤ 50) t).trans ht

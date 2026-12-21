@@ -265,7 +265,9 @@ theorem child {C : ℕ} (hk : k ≤ w) (hP : P.Small C) :
       exact add_add_add_comm ..
     have vert : spt.q.vert (inc i) = spt.q.cross (inc i) := by
       simp only [Quad.vert, Quad.cross, inc, Quad.e23, Quad.e14, Quad.e13, Quad.e24]
-      ac_rfl
+      rw [add_add_add_comm]
+      conv_lhs => lhs; rw [add_comm]
+      exact add_add_add_comm ..
     rw [cost, spt.cost, hor, vert, ← add_mul]
     exact add_le_add le_rfl (Nat.mul_le_mul_right _ t.width)
   · change W.cost _ + k ≤ P.web.cost _
@@ -434,7 +436,7 @@ theorem straighten (cross : CrossingRule) (N C : ℕ) :
   intro s hs hsN P hP
   have he : P.energy < (cap*(2*J)+1) * (w/J) := calc
     _ ≤ (N*N) * (32*w*(N*N)) := energy_le P.web hP.load
-    _ = cap*w := by unfold cap; ac_rfl
+    _ = cap*w := by unfold cap; rw [mul_right_comm 32, ← mul_assoc]
     _ ≤ cap*(2*J) * (w/J) := by
       simpa only [mul_assoc cap] using Nat.mul_le_mul_left _ (div_lower w J hJ hw)
     _ < _ := Nat.mul_lt_mul_of_pos_right (Nat.lt_succ_self _) (Nat.div_pos hw hJ)

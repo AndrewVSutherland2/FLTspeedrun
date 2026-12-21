@@ -89,7 +89,7 @@ lemma roof_lip (j : J) (t u : ℝ) {r : ℝ} (hr : 0 < r) :
 
 private lemma ae_no_tie_aux (a b c d : ℝ) (h : a ≠ c) : ∀ᵐ r ∂logHaar, a - b/r ≠ c - d/r := by
   have hn : ∀ᵐ r ∂logHaar, r ≠ (b-d)/(a-c) := by
-    rw [ae_iff]; simp
+    exact Measure.ae_ne logHaar _
   filter_upwards [hn, logHaar_ae_pos] with r hr hr'
   -- Two lines of different heights can agree at just one positive radius.
   intro e

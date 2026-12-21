@@ -1,8 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.Price
-public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-import OAI.NumberTheory.Transcendence.Shared.GaussianAbsolute
+public import OAI.NumberTheory.Transcendence.Shared.GaussianAbsolute
 
 @[expose] public noncomputable section
 
@@ -13,11 +12,19 @@ section
 open MeasureTheory ProbabilityTheory
 open scoped RealInnerProductSpace Classical
 
-/-- Gaussian mean width in the normalization of EP. -/
-def width (S : Finset Plane) : ℝ :=
-  if h : S.Nonempty then Real.sqrt (2 * Real.pi) *
-    (∫ g, S.sup' h (fun x => ⟪g, x⟫) ∂stdGaussian Plane)
-  else 0
+def Cap.support (s : Finset Plane) (g : Plane) :=
+  if h : s.Nonempty then s.sup' h (fun x => ⟪x, g⟫) else 0
+
+/-- Gaussian mean width, normalized to agree with distance on pairs. -/
+def width (s : Finset Plane) : ℝ := widthFactor * ∫ g, Cap.support s g ∂stdGaussian Plane
+
+lemma width_scale [DecidableEq Plane] (s : Finset Plane) {r : ℝ} (hr : 0 ≤ r) :
+    width (s.image (r • ·)) = r * width s := by
+  rw [width, width, mul_left_comm r, ← integral_const_mul r]
+  by_cases hs : s.Nonempty
+  · simp only [Cap.support, dite_eq_left (hs.image _), dite_eq_left hs,
+      Finset.sup'_image, Function.comp_def, real_inner_smul_left, Finset.mul₀_sup' hr]
+  simp [Cap.support, hs]
 
 end
 
@@ -50,16 +57,15 @@ lemma marginal (x : Plane) : μ.map (fun g => ⟪x, g⟫) = gaussianReal 0 (‖x
     (IsGaussian.map_eq_gaussianReal (μ := stdGaussian Plane)
       (InnerProductSpace.toDual ℝ _ x))
 
-lemma abs_projection (x : Plane) : √(2 * Real.pi) * (∫ g, |⟪x, g⟫| ∂μ) = 2 * ‖x‖ := by
+lemma abs_projection (x : Plane) : widthFactor * (∫ g, |⟪x, g⟫| ∂μ) = 2 * ‖x‖ := by
   have h : μ.map (fun g => ⟪x, g⟫) = (gaussianReal 0 1).map (fun t => ‖x‖ * t) := by
     rw [marginal, gaussianReal_map_const_mul, mul_zero, mul_one]
     congr 1
-    ext
-    exact Real.coe_toNNReal _ (by positivity)
+    exact Real.toNNReal_of_nonneg (sq_nonneg ‖x‖)
   rw [← integral_map (φ := fun g => ⟪x, g⟫) (f := fun t => |t|) (by fun_prop) (by fun_prop), h,
     integral_map (by fun_prop) (by fun_prop)]
   simp only [abs_mul, abs_norm, integral_const_mul]
-  rw [mul_left_comm, normalized_integral_abs_gaussianReal, mul_comm]
+  rw [mul_left_comm, widthFactor_mul, mul_comm]
 
 lemma projection_ae {x : Plane} (hx : x ≠ 0) : ∀ᵐ g ∂μ, ⟪x, g⟫ ≠ 0 := by
   have h : (‖x‖^2).toNNReal ≠ 0 := by positivity
@@ -69,16 +75,6 @@ lemma projection_ae {x : Plane} (hx : x ≠ 0) : ∀ᵐ g ∂μ, ⟪x, g⟫ ≠ 
   simp [marginal, ae_iff]
 
 variable {s : Finset Plane}
-
-def support (s : Finset Plane) (g : Plane) :=
-  if h : s.Nonempty then s.sup' h (fun x => ⟪x, g⟫) else 0
-
-lemma width_eq (s : Finset Plane) : width s = √(2 * Real.pi) * ∫ g, support s g ∂μ := by
-  by_cases h : s.Nonempty
-  · simp only [width, support, dite_eq_left h]
-    exact congrArg (_ * ·) (integral_congr_ae (.of_forall fun g =>
-      congrArg _ (funext (fun x => real_inner_comm ..))))
-  · simp [width, support, h]
 
 lemma support_one (x g : Plane) : support {x} g = ⟪x, g⟫ := by simp [support]
 
@@ -135,22 +131,21 @@ lemma width_triangle (a b c : Plane) : width {a, b, c} = perim3 a b c := by
       support_one, inner_sub_left, range_three]
   have hμ : MeasurePreserving (fun g => -g) μ μ :=
     ⟨by fun_prop, stdGaussian_map (LinearIsometryEquiv.neg ℝ)⟩
-  have hi := (integrable s).aestronglyMeasurable
-  have hn : Integrable (fun g => support s (-g)) μ := (hμ.integrable_comp hi).mpr (integrable s)
-  have hm : (∫ g, support s (-g) ∂μ) = ∫ g, support s g ∂μ := by
-    rw [← integral_map hμ.measurable.aemeasurable (f := support s) (by rwa [hμ.map_eq]), hμ.map_eq]
+  have hn : Integrable (fun g => support s (-g)) μ := by
+    simpa only [Function.comp_def] using hμ.integrable_comp_of_integrable (integrable s)
+  have hm := hμ.integral_comp measurableEmbedding_neg (support s)
   have heq := integral_congr_ae (μ := μ) (.of_forall eq)
   have hab : Integrable (fun g => |⟪a-b, g⟫| + |⟪b-c, g⟫|) μ := (integ _).abs.add (integ _).abs
   rw [integral_add (integrable _) hn, hm, integral_div,
     integral_add hab (integ _).abs,
     integral_add (integ _).abs (integ _).abs] at heq
 
-  have hlin := congrArg (√(2 * Real.pi) * ·) heq
+  have hlin := congrArg (widthFactor * ·) heq
   -- The integral over opposite directions counts the same width twice.
   rw [mul_add, ← mul_div_assoc, mul_add, mul_add, abs_projection, abs_projection,
     abs_projection, ← mul_add 2, ← mul_add 2, mul_div_cancel_left₀ _ two_ne_zero] at hlin
   change width s = _
-  rw [width_eq, perim3, dist_eq_norm, dist_eq_norm, dist_eq_norm, ← hlin, add_self_div_two]
+  rw [width, perim3, dist_eq_norm, dist_eq_norm, dist_eq_norm, ← hlin, add_self_div_two]
 
 lemma width_pair (a b : Plane) : width {a, b} = dist a b := by
   simpa [perim3, dist_comm b a] using width_triangle a b b
@@ -182,14 +177,14 @@ lemma far (hs : s.Nonempty) {ε : ℝ} (he : 0 < ε) :
       filter_upwards [eventually_ge_atTop (support s g / |⟪u, g⟫|)] with r hr
       rw [hd, abs_mul, max_eq_left]
       exact sub_nonpos.mpr ((div_le_iff₀ (abs_pos.mpr hg)).mp (hr.trans (le_abs_self _)))
-  have ev := lim.const_mul (√(2 * Real.pi))
+  have ev := lim.const_mul widthFactor
   rw [mul_zero] at ev
   obtain ⟨r, hsmall, hr⟩ := ((ev.eventually (ge_mem_nhds he)).and
     (eventually_gt_atTop (s.sup' hs norm / ‖u‖))).exists
   refine ⟨z r, fun x hx => (Finset.le_sup' norm hx).trans_lt ?_, ?_⟩
   · rw [norm_smul, Real.norm_eq_abs]
     exact (div_lt_iff₀ (norm_pos_iff.mpr hu)).mp (hr.trans_le (le_abs_self _))
-  rw [← width_pair, width_eq, width_eq, ← sub_le_iff_le_add', ← mul_sub,
+  rw [← width_pair, width, width, ← sub_le_iff_le_add', ← mul_sub,
     ← integral_sub (integrable _) (integrable _)]
   exact hsmall
 
@@ -383,7 +378,7 @@ lemma step {t u : ℝ} (ht : k.start ≤ t) (hu : t ≤ u)
   sub := Finset.insert_subset_insert _ (Finset.subset_insert ..)
   exact_gain := by
     rw [← width_triangle, ← width_pair]
-    simp only [width_eq, ← mul_sub, ← integral_sub (integrable _) (integrable _)]
+    simp only [width, ← mul_sub, ← integral_sub (integrable _) (integrable _)]
     exact congrArg _ (integral_congr_ae (.of_forall (k.increment ht hu hb htb hub)))
 
 end Frame

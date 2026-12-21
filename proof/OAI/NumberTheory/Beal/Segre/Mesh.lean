@@ -55,7 +55,7 @@ lemma radial_residual {w : ℝ → ℝ} (hw : Radial 0 w) : Radial 0 (M.residual
     (fun _ hr => max_le (h.le hr) (sub_le_self _ (hw.le hr)))
 
 lemma residual_mid (w : ℝ → ℝ) (r : ℝ) : M.F r ≤ (1 - 1/2)*w r + (1/2)*M.residual w r := by
-  rw [show (1:ℝ) - 1/2 = 1/2 by norm_num, ← mul_add, one_div_mul_eq_div,
+  rw [sub_half, ← mul_add, one_div_mul_eq_div,
     le_div_iff₀' two_pos, ← sub_le_iff_le_add']
   exact le_max_right ..
 

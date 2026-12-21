@@ -32,21 +32,6 @@ variable {w z : K}
 
 lemma map (h : Root w) (σ : K →+* L) : Root (σ w) := by simpa [Root] using congrArg σ h
 
-lemma cases (h : Root w) (hz : Root z) : z = w ∨ z = -w :=
-  sq_eq_sq_iff_eq_or_eq_neg.mp (Eq.trans hz (Eq.symm h))
-
-open scoped ComplexConjugate
-
-lemma conj_ne {w : ℂ} (h : Root w) : conj w ≠ w := by
-  intro he
-  obtain ⟨x, rfl⟩ := Complex.conj_eq_iff_real.mp he
-  unfold Root at h
-  have hx : x^2 = -1 := by exact_mod_cast h
-  exact (neg_lt_zero.mpr (zero_lt_one : (0:ℝ) < 1)).not_ge (hx ▸ sq_nonneg x)
-
-lemma «conj» {w : ℂ} (h : Root w) : conj w = -w :=
-  (h.cases (h.map (starRingEnd ℂ))).resolve_left h.conj_ne
-
 end Root
 
 end
@@ -113,11 +98,6 @@ theorem vf_le (b : Bool) : vf p b ≤ wild p := by
   · exact le_rfl
   · exact half_le_self (wild_nonneg p)
 
-theorem depth_pos (b : Bool) {m : ℝ} (h : wild p < m - wild p) :
-    0 < depth p b m := by
-  rw [depth, sub_pos, two_mul]
-  exact (add_le_add (vf_le p b) (vf_le p b)).trans_lt (lt_sub_iff_add_lt.mp h)
-
 variable [Fact p.Prime]
 
 /-- Determinant of the rows at 0 and infinity. -/
@@ -138,11 +118,9 @@ theorem Root.jet (hw : Root w) : JExact w 0 (-wild p) := by
 theorem Root.loss (hw : Root w) : JExact w 0 (0-1) :=
   hw.jet.mono (by rw [zero_sub]; exact neg_le_neg (wild_le p))
 
-theorem Root.jet_det (hw : Root w) : JExact (det w) (wild p) (wild p - 1) := by
+theorem Root.val_det (hw : Root w) : VExact p (det w) (wild p) := by
   rw [det, ← two_mul]
-  simpa only [add_zero] using! (JExact.two_of VExact.two).mul_loss hw.loss
-
-theorem Root.val_det (hw : Root w) : VExact p (det w) (wild p) := hw.jet_det.val
+  simpa only [add_zero] using! (VExact.two.mul hw.jet.val)
 
 end
 
@@ -180,7 +158,7 @@ private theorem norm_pivot (F : Flag) (z : Fin 2 → PadicAlgCl p) (h : ‖F.cro
   rw [norm_neg]
   exact max_le_max (aux ..) (aux ..)
 
-variable {q : ℝ} {w z : PadicAlgCl p} {g a : ℝ}
+variable {w z : PadicAlgCl p} {g a : ℝ}
 
 theorem corr_eq {t b : ℝ} {F : Flag} (hz : VExact p z t) (hp : VExact p (F.pivot (row w z)) b)
     (hc : VBound p (F.cross (row w z)) b) : corr w z = (b - min 0 t) * log p := by
@@ -195,110 +173,45 @@ theorem corr_eq {t b : ℝ} {F : Flag} (hz : VExact p z t) (hp : VExact p (F.piv
       (hz.bound.of_norm_le (by simpa using hz'))
     rw [max_eq_right hz', min_eq_right ht, sub_mul, ← h, ← h', neg_sub_neg]
 
-theorem Witness.zero (hq : 1 < q) (hg : g = -wild p) (hcorr : corr w z = a * log p)
-    (ha : a ≤ wild p)
+theorem Witness.zero (hcorr : corr w z = 0)
     (F : Flag) (hp : F.pivot (row w z) ≠ 0)
-    (hd : g - 2*a ≤ 0) (hs : JBound (F.slope (row w z)) 0 (g - 2*a)) : Witness hq w z g := by
+    (hs : JBound (F.slope (row w z)) 0 (-wild p)) : Witness w z 0 (-wild p) := by
   have hl := log_prime_pos p
   let F' : Flag := { bare F.mat F.det with
-    d := (g - 2*a) * log p
-    d_le := mul_nonpos_of_nonpos_of_nonneg hd hl.le }
-  refine ⟨by rw [hcorr]; gcongr, F', ⟨hp, ?_⟩, ?_, fun h ↦ (lt_irrefl 0 h).elim, ?_⟩
-  · change JBound (F.slope _) (0 / _) ((g - 2*a) * _ / _)
+    d := -wild p * log p
+    d_le := mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (wild_nonneg p)) hl.le }
+  refine ⟨hcorr.le.trans (mul_nonneg (wild_nonneg p) hl.le), F', ⟨hp, ?_⟩, ?_,
+    fun h ↦ (lt_irrefl 0 h).elim, ?_⟩
+  · change JBound (F.slope _) (0 / _) (-wild p * _ / _)
     rwa [zero_div, mul_div_cancel_right₀ _ hl.ne']
-  · exact Credible.zero hq _ rfl F'.d_le (by rw [hcorr]; dsimp [F']; exact le_of_eq (by grind only))
-  · intro hn _ _
-    have h : wild p = 0 := by simp [wild, hn]
-    have hg' : g = 0 := by rw [hg, h, neg_zero]
-    have he : g - 2*a = 0 := le_antisymm hd (sub_nonneg.mpr
-      ((mul_nonpos_of_nonneg_of_nonpos zero_le_two (ha.trans_eq h)).trans_eq hg'.symm))
-    exact ⟨hg', ⟨rfl, rfl, mul_eq_zero_of_left he _⟩⟩
+  · exact Credible.zero _ rfl F'.d_le (by rw [hcorr, mul_zero, sub_zero])
+  · intro _ hn
+    have he : -wild p = 0 := by rw [hn, neg_zero]
+    exact ⟨he, rfl, rfl, mul_eq_zero_of_left he _⟩
 
-theorem Witness.mark (hq : 1 < q) (hcorr : corr w z = a * log p) (ha : a ≤ wild p)
-    (F : Flag) (hp : F.pivot (row w z) ≠ 0) (hn : F.cross (row w z) ≠ 0) (hσ : 0 ≤ penalty F)
-    {c d : ℝ} (hd : 0 ≤ d) (hc : d ≤ c) (hs : JBound (F.slope (row w z)) c d)
-    (hg : g ≤ 2*a + score q (penalty F) c d) (b : Bool) (hclose : ‖z ^ 2 - ε b‖ < 1) :
-    Witness hq w z g := by
+theorem Witness.mark {t : ℝ} (ht : t ≠ 0) (hcorr : corr w z = a * log p) (ha : a ≤ wild p)
+    (F : Flag) (hp : F.pivot (row w z) ≠ 0) (hn : F.cross (row w z) ≠ 0)
+    (b : Bool) (hσ : penalty F = weightLog b) {c : ℝ} (hc : 0 < c)
+    (hs : JBound (F.slope (row w z)) c (c * (4/5)))
+    (hg : g = 2*a + c * unitGain b) :
+    Witness w z t g := by
   have hl := log_prime_pos p
   let F' : Flag := { F with
     c := log p * c
-    d := log p * d
-    w := chosenW q (penalty F) (log p * c) (log p * d)
-    w_nonneg := chosenW_nonneg ..
-    c_nonneg := mul_nonneg hl.le (hd.trans hc)
-    d_le := by gcongr }
+    d := log p * c * (4/5)
+    w := ratio b * (log p * c)
+    w_nonneg := (mul_pos (ratio_pos b) (mul_pos hl hc)).le
+    c_nonneg := (mul_pos hl hc).le
+    d_le := mul_le_of_le_one_right (mul_pos hl hc).le (by norm_num) }
   refine ⟨by rw [hcorr]; gcongr, F', ⟨hp, ?_⟩, ?_, fun _ ↦ hn, ?_⟩
-  · change JBound (F.slope _) (_ * c / _) (_ * d / _)
-    rwa [mul_div_cancel_left₀ _ hl.ne', mul_div_cancel_left₀ _ hl.ne']
-  · apply Credible.chosen hq hσ rfl (mul_nonneg hl.le hd)
-    change _ ≤ score q (penalty F) (log p * c) (log p * d)
-    rw [hcorr, score_scale _ _ _ _ hl.le]
-    linear_combination (norm := grind only) (log p) * hg
-  · intro _ h₁ h₂
-    exact (hclose.ne (by cases b <;> simpa [ε])).elim
+  · change JBound (F.slope _) (_ * c / _) (_ * c * _ / _)
+    rwa [mul_assoc, mul_div_cancel_left₀ _ hl.ne', mul_div_cancel_left₀ _ hl.ne']
+  · change Credible F' (penalty F) _
+    rw [hσ, hcorr, hg, show (2*a + c*unitGain b) * log p - 2*(a * log p) =
+      log p * c * unitGain b by grind only]
+    exact Credible.chosen b (mul_pos hl hc) rfl rfl
+  · exact fun e ↦ (ht e).elim
 
 end
-
-/-- Square of the content has good jet bounds even at a square long
-flag at `p = 2`. -/
-structure Content (M : PadicAlgCl p) (r δ : ℝ) : Prop where
-  jet : JExact M r (2*r - δ - 1)
-  sq : JExact (M^2) (2*r) (2*r - 1)
-
-theorem Content.of_loss {M : PadicAlgCl p} {r δ : ℝ}
-    (h : JExact M r (r - 1)) (hr : r ≤ δ) : Content M r δ := by
-  have hδ : 2*r - δ ≤ r := by rw [two_mul, sub_le_iff_le_add]; exact add_le_add le_rfl hr
-  refine ⟨h.mono (sub_le_sub hδ le_rfl), ?_⟩
-  exact_mod_cast h.pow_loss 2
-
-structure TargetRow (w x : PadicAlgCl p) (b : Bool) (F : Flag) (M : PadicAlgCl p) : Prop where
-  pow : x ^ 2 = ε b
-  unit : VExact p x 0
-  penalty : penalty F = weightLog b
-  left : 1 - x = M * F.α 0
-  right : w + w * x = M * F.α 1
-  content : Content M (vf p b) (wild p)
-
-variable {w : PadicAlgCl p} {b : Bool}
-
-private theorem long_content (hw : Root w) : Content (1 - w) (wild p / 2) (wild p) := by
-  have hi : (1-w)^2 = -(det w) := by unfold det; linear_combination (norm := grind only) hw.sq
-  have hs : JExact ((1-w)^2) (wild p) (wild p - 1) := hi.symm ▸ hw.jet_det.neg
-  constructor
-  · rw [mul_div_cancel₀ _ (by norm_num : (2:ℝ) ≠ 0), sub_self]
-    apply (((JExact.one.mono (by norm_num)).bound).sub hw.loss.bound).exact
-    simpa using hs.val.of_pow (by decide)
-  · rwa [mul_div_cancel₀ _ (by norm_num : (2:ℝ) ≠ 0)]
-
-/-- The two signs of each square root give the coordinate axes and diagonals. -/
-theorem exists_near_target {z : PadicAlgCl p} (hw : Root w)
-    {m : ℝ} (hz : JExact (z ^ 2 - ε b) m (m - 1)) (hm : wild p < m - wild p) :
-    ∃ x F M, TargetRow w x b F M ∧
-      JBound (z - x) (m - wild p) (m - wild p - 1) := by
-  have H : wild p < m := sub_pos.mp ((wild_nonneg p).trans_lt hm)
-  cases b
-  · have hr : JExact (z^2 - w^2) m (m-1) := by rw [hw.sq]; exact hz
-    rcases hr.peel_sq hw.loss VExact.two H hm.le with h | h
-    · refine ⟨w, bare !![1,-1;0,1] (by simp [Matrix.det_fin_two]), 1-w,
-        ⟨hw.sq, hw.jet.val, ?_, ?_, ?_, long_content hw⟩, h.bound⟩
-      all_goals norm_num [penalty, Flag.α, bare, weightLog]
-      rw [← sq, hw.sq, sub_eq_add_neg]
-    · have hn : Root (-w) := by simpa [Root] using hw
-      refine ⟨-w, bare !![1,1;0,1] (by simp [Matrix.det_fin_two]), 1-(-w),
-        ⟨hn.sq, hn.jet.val, ?_, ?_, ?_, long_content hn⟩, by rw [sub_neg_eq_add]; exact h.bound⟩
-      all_goals norm_num [penalty, Flag.α, bare, weightLog]
-      rw [← sq, hw.sq, neg_neg, add_comm]
-  · rcases hz.peel_sq_one VExact.two H hm.le with h | h
-    · refine ⟨1, bare !![0,1;-1,0] (by simp [Matrix.det_fin_two]), det w,
-        ⟨one_pow _, VExact.one, ?_, ?_, ?_, Content.of_loss hw.jet_det le_rfl⟩, h.bound⟩
-      all_goals norm_num [penalty, Flag.α, bare, weightLog, det]
-    · refine ⟨-1, bare !![1,0;0,1] (by simp [Matrix.det_fin_two]), 2,
-        ⟨?_, VExact.one.neg, ?_, ?_, ?_, Content.of_loss (JExact.two_of VExact.two) le_rfl⟩,
-        by rw [sub_neg_eq_add]; exact h.bound⟩
-      all_goals norm_num [penalty, Flag.α, bare, weightLog, ε]
-
-theorem weightLog_nonneg (b : Bool) : 0 ≤ weightLog b := by
-  cases b <;> simp only [weightLog] <;>
-    first | exact le_rfl | exact div_nonneg (log_nonneg (by norm_num)) (by norm_num)
 
 end OAI.NumberTheory.Beal.Cyclic.Shape

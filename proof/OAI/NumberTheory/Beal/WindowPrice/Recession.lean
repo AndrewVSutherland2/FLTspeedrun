@@ -325,7 +325,7 @@ private lemma raise_top {a b H q t : ℝ} (ht : 0 < t) (h : H ≤ a + b) (ha : a
 omit [Profiles] in
 private lemma cold_midpoint (q t b : ℝ) :
     q + t⁻¹*b = (1-1/2)*(2*q) + 1/2*(2*t⁻¹*b) := by
-  rw [mul_assoc 2, show (1-1/2 : ℝ) = 1/2 by norm_num, one_div,
+  rw [mul_assoc 2, sub_half, one_div,
     inv_mul_cancel_left₀ two_ne_zero, inv_mul_cancel_left₀ two_ne_zero]
 
 /-- Extrapolate with a pure test by absorbing the entire slope into the

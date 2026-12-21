@@ -29,7 +29,5 @@ structure Result : Prop where
       (∀ p : Nat.Primes, x < log p.val → log p.val < y → p ∈ s) →
       (∀ p ∈ s, x ≤ log p.val ∧ log p.val ≤ y) →
       |(∑ p ∈ s, log p.val / p.val) - (y - x)| ≤ exp (-c * √x)
-  exists_prime : ∃ c : ℝ, 0 < c ∧ ∀ᶠ x : ℝ in atTop,
-    ∃ p : Nat.Primes, x < log p.val ∧ log p.val < x + exp (-c * √x)
 
 end OAI.NumberTheory.Beal.PrimeEstimate

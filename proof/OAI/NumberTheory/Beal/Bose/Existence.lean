@@ -87,7 +87,7 @@ theorem ratio_upper (hh : 0 < h) (hs : 0 < s) (hm : 0 < m) (ha : L.av m = 1) :
   have hg : Angular g := hd.sub (g := fun A => A.mass*h*log m) (by
     intro X Y Z hSplit
     dsimp only
-    rw [angular_mass hSplit, add_mul, add_mul])
+    rw [hSplit.mass, add_mul, add_mul])
   have low (A) : -((m-1 : ℝ)*s) ≤ g A := by
     unfold g
     rw [neg_le_sub_iff_le_add]

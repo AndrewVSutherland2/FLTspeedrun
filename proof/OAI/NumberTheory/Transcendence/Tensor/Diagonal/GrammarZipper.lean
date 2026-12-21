@@ -195,8 +195,7 @@ theorem socket_unique (t : T) (d : Dart (w t).V) (hd : d ∉ Set.range (w t).stu
   rw [dite_eq_right hd] at h
   split at h
   · exact (Sum.inr_ne_inl (congrArg Prod.fst h)).elim
-  · have e := Sum.inl.inj (congrArg Prod.fst h)
-    exact ⟨congrArg Prod.fst e, congrArg Prod.snd e⟩
+  · exact Prod.mk_inj.mp (Sum.inl.inj (congrArg Prod.fst h))
 
 theorem count_eq [DecidableEq (Vert w)] {m : Multiset (Vert w)}
     (h : Bal (sock w edge) m) (t : T) (v v' : (w t).V) : m.count ⟨t,v⟩ = m.count ⟨t,v'⟩ := by
@@ -416,11 +415,8 @@ def terms (m : Multiset L.R) := ∑ i : Fin b, (m.map L.terminal).count (some i)
 theorem terms_zero (m : Multiset L.R) : L.terms m = 0 ↔ ∀ r ∈ m, L.terminal r = none := by
   simp [terms, Finset.sum_eq_zero_iff, Multiset.mem_map]
   constructor
-  · intro h r hr
-    cases he : L.terminal r with
-    | none => rfl
-    | some i => exact (h i r hr he).elim
-  · exact fun h i r hr => by simp [h r hr]
+  · exact fun h r hr => Option.eq_none_iff_forall_ne_some.mpr fun i => h i r hr
+  · exact fun h i r hr => Option.eq_none_iff_forall_ne_some.mp (h r hr) i
 
 theorem Valid.terms {L} {m : Multiset (L : Knit b D).R} (h : L.Valid x m) : L.terms m = b := by
   obtain ⟨V,_,f,rfl⟩ := Multiset.exists_tab m

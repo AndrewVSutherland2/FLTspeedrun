@@ -518,12 +518,12 @@ theorem interp_path : Read.Interp (1/2) (r.path L 0) (r.path L (2 * r.H)) (r.pat
       Read.interp_finset_sup fun _ _ => Read.interp_tap _
         (up_mid (by rw [Setup.inp, ig_zero, widen_zero, zero_add]
                     unfold Setup.inp widen ig
-                    ac_rfl))
+                    rw [mul_assoc 2, mul_left_comm]))
   · exact Read.interp_finset_sup fun _ _ => Read.interp_finset_sup fun _ _ =>
       Read.interp_finset_sup fun _ _ => Read.interp_read_mask (r.pfx_typed L ..)
         P.angle.mid_le (up_mid (by
           rw [og_zero, og, og, mul_add, two_mul r.H]
-          ac_rfl))
+          rw [mul_assoc 2, add_left_comm]))
 
 theorem sees_path {s : ℝ} (hx : W.Assigns (fun _ => r.large.env) x) :
     W.Sees (r.path L s) x ↔ W.Sees (r.core.read L) x ∧

@@ -213,12 +213,10 @@ theorem Clip.high_bound {B L w N : ℕ} {d : ℤ} {e : I → ℤ} (h : Clip B L 
   rw [← Int.ofNat_le, Int.natCast_mul]
   apply le_of_mul_le_mul_left _ (show 0 < 2*(L : ℤ)*w by positivity)
   unfold bit at total
-  convert total using 1 <;> ac_rfl
+  convert total using 1 <;> simp only [mul_assoc, mul_comm, mul_left_comm]
 
 theorem Near.omit_pos {d : ℤ} (hd : 0 < d) (v : ℤ) : Near 0 (2 ^ d * v) 0 := by
-  obtain ⟨n,hn⟩ : ∃ n : ℕ, d = n + 1 := by
-    refine ⟨(d - 1).toNat, ?_⟩
-    rw [Int.toNat_of_nonneg (sub_nonneg.mpr (show 1 ≤ d from hd)), sub_add_cancel]
+  obtain ⟨n,hn⟩ := Int.eq_succ_of_zero_lt hd
   refine ⟨2 ^ n * v, ?_⟩
   rw [hn, zpow_add_one₀ (by norm_num : (2:ℝ) ≠ 0), zpow_natCast]
   push_cast
@@ -318,7 +316,7 @@ theorem clip_prod [DecidableEq I] {J : I → Type} [∀ i, Fintype (J i)] (B C L
       have payment := mul_le_mul_of_nonneg_left s (show 0 ≤ 2*((C:ℤ)+2)*w by positivity)
       refine payment.trans ((le_of_eq ?_).trans
         (le_sub_iff_add_le.mpr (add_le_of_nonpos_right hd)))
-      ac_rfl
+      simp only [mul_assoc, mul_comm, mul_left_comm]
     · have h₀ : 2 ≤ 8*B := (show 2 ≤ 8 by decide).trans (Nat.le_mul_of_pos_right _ hB)
       have h2 : 2*(C+2) ≤ L := (Nat.mul_le_mul_right _ h₀).trans hL
       have bound : budget ≤ L*(w:ℤ)*N := by

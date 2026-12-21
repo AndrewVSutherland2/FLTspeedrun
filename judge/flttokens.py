@@ -639,11 +639,13 @@ def restricted_violations(seen, R):
         count[word] = count.get(word, 0) + 1
         if count[word] == R.restricted[word] + 1:
             out.append((path, word, line))
-    total = {}
-    for _, word, _ in seen:
+    total, where = {}, {}
+    for path, word, line in seen:
         total[word] = total.get(word, 0) + 1
+        where.setdefault(word, []).append("%s:%d" % (path, line))
     return [(path, "restricted", line, word,
-             "occurs %d times in the proof; at most %d are permitted (as in record 8)" % (total[word], R.restricted[word]))
+             "occurs %d times in the proof; at most %d are permitted (as in record 8); it occurs at %s%s"
+             % (total[word], R.restricted[word], ", ".join(where[word][:6]), ", ..." if total[word] > 6 else ""))
             for path, word, line in out]
 
 

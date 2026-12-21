@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""
+rehearsal_tokens.py -- an end-to-end rehearsal of the board tokens on local copies, with the
+real judge code: the advisory check of build.yml (fltci.py token-check) and the gate of
+judge.yml (fltci.py gate, with judge/check_source.py and judge/flttokens.py), on pull requests
+against a local copy of this repository whose proof-tokens/ is record 8.  GitHub's API is
+replaced by a table of answers (the pull request, the record store, the trees); git, the
+judge's programs and the files are real.
+
+  python3 -I .github/scripts/tests/rehearsal_tokens.py [--records DIR] [--export FILE --kernels VERDICT]
+
+  --records DIR   record.json files of the board tokens (DIR/tokens-0008/record.json, as written by
+                  the seeding script); without it a record 8 with 1,046,985 tokens is made up
+  --export FILE --kernels VERDICT   for case (e): the export of the built proof and the verdict of
+                  an earlier judge run on it with both kernels (judge.py --reuse-kernels takes
+                  the kernel results only if configuration and export are the same)
+
+Cases: (a) more tokens than the record; (b) a banned tactic (aesop); (c) a changed frozen file;
+(d) a restricted word beyond its limit; (e) a valid, smaller proof (a pair of parentheses less).
+(a) to (d) must be refused by both checks, before anything is built; (e) must pass both and
+reach the judge with its token count.  Exit status 0 if every case behaves so.
+"""
+import argparse, io, json, os, shutil, subprocess, sys, tempfile
+from contextlib import redirect_stdout
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOP = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+sys.path.insert(0, os.path.dirname(HERE))
+import fltci as F  # noqa: E402
+
+REPO = "owner/repo"
+SEED_FILE = "OAI/NumberTheory/Beal/Bose/SeedBasic.lean"
+SEED_LINE = "exact div_nonneg (log_nonneg (by exact_mod_cast (Nat.card_pos))) hb"
+PAIR = "OAI/NumberTheory/Beal/Rate/Pair.lean"
+FAILED = []
+
+
+def git(cwd, *args):
+    env = dict(os.environ, GIT_AUTHOR_NAME="r", GIT_AUTHOR_EMAIL="r@example.org", GIT_COMMITTER_NAME="r",
+               GIT_COMMITTER_EMAIL="r@example.org", GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1")
+    p = subprocess.run(["git", "-C", cwd, "-c", "protocol.file.allow=always"] + list(args), env=env, capture_output=True, text=True)
+    if p.returncode:
+        raise SystemExit("git %s: %s" % (" ".join(args), p.stderr))
+    return p.stdout.strip()
+
+
+class FakeGitHub:
+    def __init__(self, routes):
+        self.routes, self.sent = routes, []
+
+    def __call__(self, args, stdin=None, retries=0):
+        method = args[args.index("--method") + 1] if "--method" in args else "GET"
+        path = [x for x in args[1:] if x.startswith("repos/")][0]
+        if method != "GET":
+            self.sent.append((method, path, json.loads(stdin) if stdin else None))
+            return b"{}"
+        if path not in self.routes:
+            raise F.Fail("gh api failed: Not Found (HTTP 404) [%s]" % path)
+        return json.dumps(self.routes[path]).encode()
+
+
+def edit(wt, path, old, new):
+    full = os.path.join(wt, "proof-tokens", path)
+    text = open(full, encoding="utf-8").read()
+    assert text.count(old) == 1, (path, old)
+    open(full, "w", encoding="utf-8").write(text.replace(old, new))
+
+
+CASES = [
+    ("a", "more tokens than the record (a theorem added)",
+     [("FLT.lean", None, "\ntheorem rehearsalExtra : True := trivial\n")], False),
+    ("b", "a banned tactic (aesop)",
+     [(SEED_FILE, "by exact_mod_cast (Nat.card_pos)", "by aesop")], False),
+    ("c", "a changed frozen file (a comment in Rate/Pair.lean), and fewer tokens elsewhere",
+     [(PAIR, None, "-- a comment\n"), (SEED_FILE, "exact_mod_cast (Nat.card_pos)", "exact_mod_cast Nat.card_pos")], False),
+    ("d", "a restricted word beyond its limit (a fifth hint), with fewer tokens",
+     [(SEED_FILE, "exact_mod_cast (Nat.card_pos)", "exact_mod_cast hint")], False),
+    ("e", "valid and smaller: a pair of parentheses less",
+     [(SEED_FILE, "exact_mod_cast (Nat.card_pos)", "exact_mod_cast Nat.card_pos")], True),
+]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--records"); ap.add_argument("--export"); ap.add_argument("--kernels")
+    ap.add_argument("--base-table", default="/home/claude/FLTspeedrun-work/judge-work/basetable/base.table")
+    a = ap.parse_args()
+    tmp = tempfile.mkdtemp(prefix="rehearsal-tokens-")
+    F.GIT_HOST = "file://" + tmp + "/"
+    F.RETRY_DELAYS = (0, 0, 0)
+    os.environ.update(GITHUB_REPOSITORY=REPO, GITHUB_RUN_ID="1")
+    os.environ.pop("GITHUB_OUTPUT", None)
+    origin, wt = os.path.join(tmp, REPO + ".git"), os.path.join(tmp, "wt")
+    os.makedirs(origin)
+    git(origin, "init", "-q", "--bare", "-b", "main")
+    for key in ("uploadpack.allowFilter", "uploadpack.allowAnySHA1InWant"):
+        git(origin, "config", key, "true")
+    git(tmp, "clone", "-q", origin, wt)
+    # main: this repository's tree as it is committed (proof/, proof-axioms/, proof-tokens/ ...)
+    archive = subprocess.run(["git", "-C", TOP, "archive", "HEAD"], capture_output=True, check=True).stdout
+    subprocess.run(["tar", "-x", "-C", wt], input=archive, check=True)
+    os.makedirs(os.path.join(wt, "submissions"), exist_ok=True)
+    git(wt, "add", "-A"); git(wt, "commit", "-q", "-m", "main")
+    git(wt, "push", "-q", "origin", "HEAD:refs/heads/main")
+    tip = git(wt, "rev-parse", "HEAD")
+    tree_of = lambda c: {"tree": [{"path": d, "type": "tree", "sha": git(wt, "rev-parse", "%s:%s" % (c, d))}
+                                  for d in F.BOARDS.values()]}
+    # the record store: record 8 of tokens (from the seeding script, or made up), on a commit
+    # whose proof-tokens/ is the tree on main, as after the seeding
+    if a.records:
+        rec8 = json.load(open(os.path.join(a.records, "tokens-0008", "record.json")))
+    else:
+        rec8 = {"board": "tokens", "record": 8, "entry": 8, "date": "2026-12-18", "score": 50124499,
+                "total": {"score": 174483032}, "source": {"commit": "e" * 40, "tokens": 1046985},
+                "export": {"sha256": "0" * 64, "bytes": 1, "zst_bytes": 1}}
+    releases = [{"id": 900 + n, "tag_name": "tokens-%04d" % n, "draft": False, "prerelease": False,
+                 "assets": [{"id": 9000 + n, "name": "record.json", "size": 2000}]} for n in range(9)]
+    routes = {"repos/%s/releases?per_page=100&page=1" % REPO: releases,
+              "repos/%s/git/trees/%s" % (REPO, tip): tree_of(tip),
+              "repos/%s/git/trees/%s" % (REPO, rec8["source"]["commit"]): tree_of(tip)}
+    for n in range(9):
+        routes["repos/%s/releases/assets/%d" % (REPO, 9000 + n)] = dict(rec8, record=n, source=dict(rec8["source"], tokens=rec8["source"]["tokens"] + 8 - n))
+    routes["repos/%s/releases/assets/9008" % REPO] = rec8
+    record_tokens = rec8["source"]["tokens"]
+    print("record 8 of tokens: %s tokens; proof-tokens/ on main is tree %s" % (format(record_tokens, ","), tree_of(tip)["tree"][2]["sha"]))
+    F.public_current_record = lambda repo, board: record_tokens if board == "tokens" else None
+
+    for number, (case, what, edits, valid) in enumerate(CASES, start=1):
+        print("\n=== (%s) %s" % (case, what))
+        git(wt, "checkout", "-q", "-B", "pr%d" % number, tip)
+        for path, old, new in edits:
+            if old is None:
+                with open(os.path.join(wt, "proof-tokens", path), "a", encoding="utf-8") as f:
+                    f.write(new)
+            else:
+                edit(wt, path, old, new)
+        os.makedirs(os.path.join(wt, "submissions"), exist_ok=True)
+        with open(os.path.join(wt, "submissions", "rehearsal.json"), "w") as f:
+            json.dump({"submitter": "Rehearsal", "models": [], "summary": "Case %s." % case}, f)
+        git(wt, "add", "-A"); git(wt, "commit", "-q", "-m", "case %s" % case)
+        sha = git(wt, "rev-parse", "HEAD")
+        git(wt, "push", "-q", "origin", "HEAD:refs/pull/%d/head" % number)
+        # 1. build.yml, first job: pr-objects, the path check, token-check
+        work = os.path.join(tmp, "build%d" % number)
+        os.makedirs(work)
+        base, _ = F.fetch_pr_objects(REPO, number, sha, "main", os.path.join(work, "pr.git"))
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = F.main(["token-check", "--head", sha, "--merge-base", base, "--pr-git-dir", os.path.join(work, "pr.git"),
+                         "--git-dir", os.path.join(work, "tokens.git")])
+        text = buf.getvalue()
+        print("build.yml, first job (advisory): exit %d%s" % (rc, " -- nothing is built" if rc else " -- the build would start"))
+        for line in text.splitlines():
+            print("    " + line)
+        # 2. judge.yml, gate (the build workflow failed in its first job, or succeeded for (e))
+        os.environ.update(GITHUB_REPOSITORY=REPO, GITHUB_RUN_ID="1", HEAD_SHA=sha, RUN_ID="2",
+                          RUN_CONCLUSION="success" if valid else "failure", DEFAULT_BRANCH="main",
+                          HEAD_REPO="fork/repo", HEAD_BRANCH="pr%d" % number)
+        r = dict(routes)
+        r["repos/%s/commits/%s/pulls?per_page=100" % (REPO, sha)] = [
+            {"number": number, "state": "open", "title": "case", "user": {"login": "rehearsal", "type": "User"},
+             "head": {"sha": sha, "ref": "pr%d" % number, "repo": {"full_name": "fork/repo"}},
+             "base": {"ref": "main", "repo": {"full_name": REPO}}}]
+        F.gh = FakeGitHub(r)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc2 = F.main(["gate", "--work", os.path.join(tmp, "gate%d" % number),
+                          "--check-source", os.path.join(TOP, "judge", "check_source.py")])
+        out = dict(l.strip()[len("output "):].split("=", 1) for l in buf.getvalue().splitlines() if l.strip().startswith("output "))
+        gate = json.loads(out["gate"])
+        state, description, comment = F.outcome(gate, {})
+        print("judge.yml, gate: kind %s, go %s, matrix %s" % (gate["kind"], out["go"], out["matrix"]))
+        if not valid:
+            print("  status: %s, %r" % (state, description))
+            print("  comment:")
+            for line in (comment or "").splitlines()[:14]:
+                print("    " + line)
+        ok = (rc != 0 and gate["kind"] == "tokens" and out["matrix"] == "[]" and state == "failure") if not valid else \
+             (rc == 0 and gate["kind"] == "go" and json.loads(out["matrix"])[0]["tokens"] == str(record_tokens - 2))
+        if valid and a.export and a.kernels:
+            m = json.loads(out["matrix"])[0]
+            dest = os.path.join(tmp, "judge-e")
+            p = subprocess.run([sys.executable, "-I", os.path.join(TOP, "judge", "judge.py"), "verify", "--board", m["board"],
+                                "--tokens", m["tokens"], "--current-record", m["current_score"], "--export", a.export,
+                                "--base-table", a.base_table, "--reuse-kernels", a.kernels, "--out", dest],
+                               capture_output=True, text=True)
+            v = json.load(open(os.path.join(dest, "verdict.json")))
+            print("  judge.py verify --board tokens --tokens %s --current-record %s: %s (score %s; canonical bytes %s and %s for "
+                  "information; kernels %s from the run with both kernels)"
+                  % (m["tokens"], m["current_score"], v["verdict"], v["score"], v["main"]["score"], v["total"]["score"],
+                     ", ".join("%s %s" % (k["name"], k["result"]) for k in v["kernels"])))
+            summary = F.summarize_verdict(v, "tokens")
+            state, description, _ = F.outcome(gate, {"tokens": (summary, open(os.path.join(dest, "verdict.md")).read())})
+            print("  status: %s, %r" % (state, description))
+            ok = ok and v["verdict"] == "record" and state == "success"
+            os.remove(os.path.join(dest, "export.ndjson")) if os.path.exists(os.path.join(dest, "export.ndjson")) else None
+        print("RESULT (%s): %s" % (case, "as expected" if ok else "NOT AS EXPECTED"))
+        if not ok:
+            FAILED.append(case)
+    shutil.rmtree(tmp, ignore_errors=True)
+    print("\n%s" % ("all five cases behave as expected" if not FAILED else "cases not as expected: " + ", ".join(FAILED)))
+    return 1 if FAILED else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

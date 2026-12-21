@@ -1437,7 +1437,7 @@ def outcome(gate, verdicts):
                         "The proof could not be built and exported%s. The build log (linked below) and the "
                         "logs artifacts of that run say why." % (" within the time limit" if timed_out else "")))
     if kind == "not-current":
-        return ("error", "main is ahead of the latest record; a maintainer will run the judge again",
+        return ("error", "The default branch is ahead of the latest record; a maintainer will run the judge again",
                 heading("not judged yet",
                         "On the default branch, %s is not the latest published record of its board (a record "
                         "is being published, or its publication failed), so there is no record to compare "

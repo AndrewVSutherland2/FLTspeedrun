@@ -244,14 +244,16 @@ and refuses every submission to a leaderboard while they differ, so repair it:
 - If the run stops with "NOT PUBLISHED: ... the commit has no metadata", the commit it built
   changes no file under `submissions/`, or more than one. It is then not the commit that
   merged the submission. Run the workflow again with `-f ref=FULL_SHA` naming that commit.
-- If both releases exist and only the deployment of the page failed, run
+- If every release of the run exists and only the deployment of the page failed, run
   `gh workflow run pages.yml`. Leave the proofs and the releases as they are.
 - Never move or delete a record tag.
 
-For the same reason, never change a file under `proof/` or `proof-axioms/` on `main` except
-by merging a submission that the judge reported as a record. A change that leaves the export
-as it was (a comment, a blank line) can publish nothing, and the directory then differs from
-its record. The run fails with "NOT PUBLISHED: ... gives the same export", and submissions to
+For the same reason, never change a file under `proof/`, `proof-axioms/` or `proof-tokens/` on
+`main` except by merging a submission that the judge reported as a record. A change that leaves
+the ranked number as it was (a comment, a blank line) can publish nothing, and the directory
+then differs from its record. The run fails with "NOT PUBLISHED: ... gives the same export"
+(or, for `proof-tokens/`, "... does not have fewer tokens"; there a smaller source with the same
+export is a record), and submissions to
 that leaderboard are refused until the directory is restored.
 
 Do not change files under `submissions/` on `main` by hand either. A commit of `main` that
@@ -338,17 +340,22 @@ Run these once, in order, before announcing the contest. Each names what must be
 1. Push `main`. *Expected:* the Actions tab lists six workflows and shows no "invalid
    workflow file" (in particular `record.yml`, which uses `queue: max`).
 2. Publish the seeds (section 7). *Expected:* releases `main-0000`, ... and `axioms-0000`,
-   ..., each marked Immutable, each tag on its commit; the page shows both leaderboards.
+   ..., each marked Immutable, each tag on its commit; the page shows every leaderboard that has
+   records (the board `tokens` was added later, section 8.6).
 3. From a second account, open a pull request from a fork that changes one file under
    `proof/` and adds `submissions/LOGIN.json`, named after the login of that account.
    *Expected:* no job starts; after approval one build runs; a comment by
    `github-actions[bot]` with one section (main) and the status `FLTspeedrun judge` appear
    on the head commit. Then change the same file under `proof-axioms/` too. *Expected:* a
-   section for each board; green only if both are records.
+   section for each board; green only if both are records. Then a pull request from the fork
+   that changes `proof-tokens/` with `aesop` in one proof. *Expected:* the first job of the
+   build fails within a minute ("Not built: Source tokens: breaks the rules of the board"), no
+   build runs, and the comment lists the violation with its file, line and word.
 4. From the fork, open a pull request that also edits `.github/workflows/submission.yml`.
    *Expected:* after approval, the comment says "not accepted", the status is red, and the
    merge box demands a code owner's review.
-5. Try to delete the tags `main-0000` and `axioms-0000` and to push to `main` directly.
+5. Try to delete the tags `main-0000`, `axioms-0000` and `tokens-0000` and to push to `main`
+   directly.
    *Expected:* all refused.
 
 ## 10. Opening submissions
@@ -361,7 +368,7 @@ When the preview ends:
 2. On the page, name the navigation item "Submit" again and restore the submission text of
    the `submit` section; keep a visible link for feedback. Restore the entry for a new record
    in `.github/ISSUE_TEMPLATE/config.yml`.
-3. Check that `proof/` and `proof-axioms/` on `main` are the trees of the current records
-   (`gh workflow run record.yml` verifies both again).
+3. Check that the proof directories on `main` are the trees of the current records
+   (`gh workflow run record.yml` verifies every board again).
 4. Announce the opening. The seed scores quoted in the README stay as history; the
    leaderboard is the place for current numbers.

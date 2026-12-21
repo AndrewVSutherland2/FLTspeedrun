@@ -781,7 +781,14 @@ def reduce (e : Expr) (expandLets : Bool) : CoreM Expr := do
 old term in case of a tie. -/
 def weight (e : Expr) : CoreM Nat := do
   let n ← IO.mkRef 0
-  e.forEach fun _ => n.modify (· + 1)
+  e.forEach fun t => n.modify (· + match t with
+    | .app .. | .lam .. | .forallE .. => 9
+    | .bvar .. | .sort .. => 5
+    | .const _ us => 9 + 4 * us.length
+    | .letE .. | .proj .. => 13
+    | .lit (.natVal _) => 6
+    | .lit (.strVal s) => 5 + s.utf8ByteSize
+    | _ => 0)
   n.get
 
 def smaller (a b : Expr) : CoreM Expr := do
@@ -823,6 +830,293 @@ def collect (env : Environment) : Store := Id.run do
   for (n, c) in env.constants.map₂ do store := store.insert n c
   return store
 
+
+/-! ## Templates
+
+An open subterm that occurs with different bound variables cannot be shared.
+We abstract such a subterm over its free variables (and those its binder types
+need) into a closed lambda, and apply it to the variables. The applied lambda
+reduces to the original subterm by beta, and every occurrence shares the same
+closed lambda. We choose a template when the nodes that would disappear
+outweigh the new applications. -/
+namespace Templ
+
+
+def nodeCost : Expr → Nat
+  | .app .. | .lam .. | .forallE .. => 9
+  | .bvar .. | .sort .. => 5
+  | .const _ us => 9 + 4 * us.length
+  | .letE .. | .proj .. => 13
+  | .lit (.natVal _) => 6
+  | .lit (.strVal s) => 5 + s.utf8ByteSize
+  | _ => 0
+
+/-- Cost of the nodes of `e` that have loose bound variables (open part). -/
+partial def openCost (e : Expr) : Nat := Id.run do
+  let mut seen : Std.HashSet Expr := {}
+  let mut st := [e]
+  let mut c := 0
+  while true do
+    match st with
+    | [] => break
+    | x :: rest =>
+      st := rest
+      if !x.hasLooseBVars || seen.contains x then continue
+      seen := seen.insert x
+      c := c + nodeCost x
+      match x with
+      | .app f a => st := f :: a :: st
+      | .lam _ t b _ | .forallE _ t b _ => st := t :: b :: st
+      | .letE _ t v b _ => st := t :: v :: b :: st
+      | .proj _ _ b | .mdata _ b => st := b :: st
+      | _ => pure ()
+  return c
+
+partial def dagCostT (es : Array Expr) : Nat := Id.run do
+  let mut seen : Std.HashSet Expr := {}
+  let mut st := es.toList
+  let mut c := 0
+  while true do
+    match st with
+    | [] => break
+    | x :: rest =>
+      st := rest
+      if seen.contains x then continue
+      seen := seen.insert x
+      c := c + nodeCost x
+      match x with
+      | .app f a => st := f :: a :: st
+      | .lam _ t b _ | .forallE _ t b _ => st := t :: b :: st
+      | .letE _ t v b _ => st := t :: v :: b :: st
+      | .proj _ _ b | .mdata _ b => st := b :: st
+      | _ => pure ()
+  return c
+
+/-- Loose bound variables of `e`, as indices relative to `e`. -/
+def looseSet (e : Expr) : Array Nat := Id.run do
+  let n := e.looseBVarRange
+  let mut out := #[]
+  for i in [:n] do
+    if e.hasLooseBVar i then out := out.push i
+  return out
+
+/-- Context entry: binder type (relative to its own position) and whether it is a let. -/
+abbrev Ctx := List (Expr × Bool)   -- head = innermost (bvar 0)
+
+/-- Build the closed template of `s` in context `ctx`, with its argument indices
+(outermost first). `none` if a free variable is let-bound or out of context. -/
+def template (s : Expr) (ctx : Ctx) : Option (Expr × Array Nat) := Id.run do
+  let mut vs : Std.HashSet Nat := {}
+  let mut todo := (looseSet s).toList
+  while true do
+    match todo with
+    | [] => break
+    | i :: rest =>
+      todo := rest
+      if vs.contains i then continue
+      let some (ty, isLet) := ctx[i]? | return none
+      if isLet then return none
+      vs := vs.insert i
+      for j in looseSet ty do todo := (i + 1 + j) :: todo
+  let order := (vs.toArray.qsort (· > ·))      -- outermost first
+  let f := order.size
+  let mut pos : Std.HashMap Nat Nat := {}
+  for k in [:f] do pos := pos.insert order[k]! k
+  -- binder types
+  let mut tys : Array Expr := #[]
+  for k in [:f] do
+    let v := order[k]!
+    let (ty, _) := ctx[v]!
+    let r := ty.looseBVarRange
+    let args := (List.range r).toArray.map fun j =>
+      match pos[v + 1 + j]? with
+      | some m => mkBVar (k - 1 - m)
+      | none => mkBVar 0
+    tys := tys.push (ty.instantiate args)
+  let r := s.looseBVarRange
+  let args := (List.range r).toArray.map fun i =>
+    match pos[i]? with
+    | some m => mkBVar (f - 1 - m)
+    | none => mkBVar 0
+  let mut body := s.instantiate args
+  for k' in [:f] do
+    let k := f - 1 - k'
+    body := mkLambda (Name.mkSimple s!"x{k}") .default tys[k]! body
+  return some (body, order)
+
+structure Cfg where
+  minDepth : Nat := 3
+  maxDepth : Nat := 24
+  minOpen : Nat := 60
+  minSave : Int := 0
+
+def candidate (cfg : Cfg) (e : Expr) : Bool :=
+  e.hasLooseBVars && e.approxDepth.toNat ≥ cfg.minDepth && e.approxDepth.toNat ≤ cfg.maxDepth &&
+    !e.isBVar && !e.getAppFn.isLambda
+
+/-- Pass 1: collect distinct members of each template. -/
+partial def count (cfg : Cfg) (root : Expr) : Std.HashMap Expr (Array Expr × Nat) := Id.run do
+  let mut seen : Std.HashSet Expr := {}
+  let mut groups : Std.HashMap Expr (Array Expr × Nat) := {}
+  let mut st : List (Expr × Ctx) := [(root, [])]
+  while true do
+    match st with
+    | [] => break
+    | (e, ctx) :: rest =>
+      st := rest
+      if seen.contains e then continue
+      seen := seen.insert e
+      if candidate cfg e then
+        if let some (t, order) := template e ctx then
+          match groups[t]? with
+          | some (ms, f) => groups := groups.insert t (ms.push e, f)
+          | none => groups := groups.insert t (#[e], order.size)
+      match e with
+      | .app f a => st := (f, ctx) :: (a, ctx) :: st
+      | .lam _ t b _ | .forallE _ t b _ =>
+        st := (t, ctx) :: (b, (t, false) :: ctx) :: st
+      | .letE _ t v b _ =>
+        st := (t, ctx) :: (v, ctx) :: (b, (t, true) :: ctx) :: st
+      | .proj _ _ b | .mdata _ b => st := (b, ctx) :: st
+      | _ => pure ()
+  return groups
+
+def children : Expr → List Expr
+  | .app f a => [f, a]
+  | .lam _ t b _ | .forallE _ t b _ => [t, b]
+  | .letE _ t v b _ => [t, v, b]
+  | .proj _ _ b | .mdata _ b => [b]
+  | _ => []
+
+/-- In-degree of every distinct node (number of distinct parents). -/
+partial def indegrees (root : Expr) : Std.HashMap Expr Nat := Id.run do
+  let mut seen : Std.HashSet Expr := {}
+  let mut deg : Std.HashMap Expr Nat := {}
+  let mut st := [root]
+  while true do
+    match st with
+    | [] => break
+    | x :: rest =>
+      st := rest
+      if seen.contains x then continue
+      seen := seen.insert x
+      for c in children x do
+        deg := deg.insert c (deg.getD c 0 + 1)
+        st := c :: st
+  return deg
+
+/-- Cost of the nodes that disappear when every member is replaced. -/
+partial def removedCost (deg : Std.HashMap Expr Nat) (ms : Array Expr) : Nat := Id.run do
+  let mut removed : Std.HashSet Expr := {}
+  let mut hits : Std.HashMap Expr Nat := {}
+  let mut st := ms.toList
+  let mut c := 0
+  for m in ms do removed := removed.insert m
+  c := ms.foldl (fun a m => a + nodeCost m) 0
+  while true do
+    match st with
+    | [] => break
+    | x :: rest =>
+      st := rest
+      for ch in children x do
+        if removed.contains ch then continue
+        let h := hits.getD ch 0 + 1
+        hits := hits.insert ch h
+        if h ≥ deg.getD ch 0 then
+          removed := removed.insert ch
+          c := c + nodeCost ch
+          st := ch :: st
+  return c
+
+def choose (cfg : Cfg) (deg : Std.HashMap Expr Nat)
+    (groups : Std.HashMap Expr (Array Expr × Nat)) :
+    Std.HashSet Expr × Int := Id.run do
+  let mut out : Std.HashSet Expr := {}
+  let mut tot : Int := 0
+  for (t, (ms, f)) in groups.toList do
+    if ms.size < 2 then continue
+    let c := openCost t.getLambdaBody
+    if c < cfg.minOpen then continue
+    let u := removedCost deg ms
+    let sav : Int := (u : Int) - c - ms.size * (9 * f + 5) - 9 * f - 30
+    if sav > cfg.minSave then
+      out := out.insert t
+      tot := tot + sav
+  return (out, tot)
+
+structure RS where
+  memo : Std.HashMap (Expr × Nat) Expr := {}
+  next : Nat := 1
+  tmemo : Std.HashMap Expr Expr := {}
+
+abbrev RM := StateM RS
+
+/-- Pass 2: rebuild, replacing chosen occurrences by applied templates.
+`cid` identifies the context; closed terms are memoized independently of it. -/
+partial def rebuild (cfg : Cfg) (chosen : Std.HashSet Expr) (e : Expr) (ctx : Ctx) (cid : Nat)
+    (forbid : Option Expr) : RM Expr := do
+  let key := (e, if e.hasLooseBVars then cid else 0)
+  if forbid.isNone then
+    if let some r := (← get).memo[key]? then return r
+  let r ← go
+  if forbid.isNone then modify fun s => { s with memo := s.memo.insert key r }
+  return r
+where
+  fresh : RM Nat := modifyGet fun s => (s.next, { s with next := s.next + 1 })
+  go : RM Expr := do
+    if candidate cfg e then
+      if let some (t, order) := template e ctx then
+        if chosen.contains t && forbid != some t then
+          let t' ← match (← get).tmemo[t]? with
+            | some r => pure r
+            | none => do
+              let r ← rebuildTempl t order.size [] t
+              modify fun s => { s with tmemo := s.tmemo.insert t r }
+              pure r
+          return mkAppN t' (order.map mkBVar)
+    match e with
+    | .app f a =>
+      return e.updateApp! (← rebuild cfg chosen f ctx cid none)
+        (← rebuild cfg chosen a ctx cid none)
+    | .lam _ t b _ =>
+      let c ← fresh
+      return e.updateLambdaE! (← rebuild cfg chosen t ctx cid none)
+        (← rebuild cfg chosen b ((t, false) :: ctx) c none)
+    | .forallE _ t b _ =>
+      let c ← fresh
+      return e.updateForallE! (← rebuild cfg chosen t ctx cid none)
+        (← rebuild cfg chosen b ((t, false) :: ctx) c none)
+    | .letE _ t v b _ =>
+      let c ← fresh
+      return e.updateLetE! (← rebuild cfg chosen t ctx cid none)
+        (← rebuild cfg chosen v ctx cid none)
+        (← rebuild cfg chosen b ((t, true) :: ctx) c none)
+    | .proj _ _ b => return e.updateProj! (← rebuild cfg chosen b ctx cid none)
+    | .mdata _ b => rebuild cfg chosen b ctx cid none
+    | _ => return e
+  rebuildTempl (t : Expr) (n : Nat) (ctx : Ctx) (self : Expr) : RM Expr := do
+    match n, t with
+    | 0, body => rebuild cfg chosen body ctx (← fresh) (some self)
+    | n + 1, .lam nm ty b bi =>
+      let ty' ← rebuild cfg chosen ty ctx (← fresh) none
+      let b' ← rebuildTempl b n ((ty, false) :: ctx) self
+      return .lam nm ty' b' bi
+    | _, _ => return t
+
+
+/-- One round: abstract repeated open subterms into shared closed templates. -/
+def round (cfg : Cfg) (v : Expr) : Expr :=
+  let g := count cfg v
+  let deg := indegrees v
+  let (ch, _) := choose cfg deg g
+  ((rebuild cfg ch v [] 0 none).run {}).1
+
+def templatize (v : Expr) : Expr :=
+  let cfg : Cfg := { maxDepth := 48, minSave := 0, minOpen := 30 }
+  round cfg (round cfg v)
+
+end Templ
+
 /-- Check each changed declaration under a fresh name or inline its value.
 For several callers, permit only small proofs with no universe parameters.
 Use a lower cap for definitions to limit the cost of definitional equality. -/
@@ -862,6 +1156,7 @@ def build (src dest : Name) : CoreM Unit := do
           shared := shared.insert n ([], v)
         else if v != a.value || ty != a.type || n == src then
           let name := if n == src then dest else dest ++ `lemmas ++ n
+          if n == src then v := Templ.templatize v
           addDecl <| .thmDecl { a with name, all := [name], type := ty, value := v }
           tab := tab.insert n (c.levelParams, mkConst name (c.levelParams.map Level.param))
           lemmas := lemmas + 1

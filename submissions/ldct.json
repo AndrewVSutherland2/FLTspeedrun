@@ -1,0 +1,5 @@
+{
+  "submitter": "xuanji",
+  "models": ["Claude Opus 5.5"],
+  "summary": "Share open subterms that differ only in their bound variables through closed lambda templates, and measure proof terms in canonical bytes when choosing between rewrites."
+}

@@ -1,7 +1,5 @@
 {
-  "submitter": "Andrew Sutherland",
-  "models": [
-    "GPT 6.3 Astra"
-  ],
-  "summary": "Revises 67 modules and extends the proof-term pass to share closed proofs and combine consecutive equality steps."
+  "submitter": "weiwensangsang",
+  "models": ["GPT-6 (Codex)"],
+  "summary": "Share more proof bodies, combine frequent pairs of equality steps and put common arguments first to share application prefixes."
 }

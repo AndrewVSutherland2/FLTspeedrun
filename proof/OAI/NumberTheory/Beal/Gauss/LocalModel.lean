@@ -52,10 +52,10 @@ def coldLab (v : FinPlace K) : ScaledModel v 0 :=
 /-- Thermal zoom laboratory attached to a thermal zoom sample. -/
 def thermalLab {v : FinPlace K} {κ : ℝ} (hκ : 0 < κ) (z : Q.Z v κ) : ScaledModel v κ :=
   ScaledModel.ofPrices v κ (S.arena.emb.comp i) S.hasQbar Q.U
-    (fun j => S.lab (Q.pr z j)) (fun j => Q.b j) (fun j => κ / Q.b j)
+    (fun j => S.lab (z j)) (fun j => Q.b j) (fun j => κ / Q.b j)
     Q.b_pos_real (fun j => div_pos hκ (Q.b_pos_real j)) Q.tendsto_b_real
     (by simp only [Q.thermal_bt]; exact tendsto_const_nhds) (fun _ => Q.thermal_bt κ)
-    (fun j => S.av_base (div_pos hκ (Q.b_pos_real j)) (Q.pr z j))
+    (fun j => S.av_base (div_pos hκ (Q.b_pos_real j)) (z j))
 
 theorem coldLab_price (v : FinPlace K) (j : Q.I) :
     ((Q.coldLab v).lab j).toPriceAt = S.lab (Q.cold v j) := rfl

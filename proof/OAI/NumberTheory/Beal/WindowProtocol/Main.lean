@@ -102,11 +102,11 @@ private lemma melt (v₀ v : FinPlace K) (hk : 0 < κ) (δ : D → ℝ) {ε : �
     congrArg (Asymptotic.mk Z.U) (funext fun k =>
       congrArg (fun μ => P.baseCost 1 T (Z.b k) 0 (fun I => μ I (Z.b k)))
         (UnivBose.μ_eq hs (Z.t_pos k) (div_pos hk (Z.b_pos_real k))
-          (Z.cold v₀ k) (Z.pr z k) ((Z.coldLab v₀).lab k) ((Z.thermalLab hk z).lab k) rfl rfl))
+          (Z.cold v₀ k) (z k) ((Z.coldLab v₀).lab k) ((Z.thermalLab hk z).lab k) rfl rfl))
   have hc : P.correction v κ 0 = P.dues κ v := by simp [Mux.correction, Mux.dues, Win.slope]
   rw [← hc, hb]
   exact ht true (Z.thermalLab hk z) (fun k => Z.b k)
-    ⟨1, one_pos, fun _ => (one_mul _).symm⟩ S.arena rfl (fun k => S.generic_lab (Z.pr z k))
+    ⟨1, one_pos, fun _ => (one_mul _).symm⟩ S.arena rfl (fun k => S.generic_lab (z k))
 
 public lemma dominance (v₀ : FinPlace K) (hd : ∀ i, (P.win i).d = 1)
     (hk : 0 < κ) (z : Z.Z v κ) (δ : D → ℝ) :

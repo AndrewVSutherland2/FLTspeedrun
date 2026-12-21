@@ -190,7 +190,14 @@ def delta (v : FinPlace K) (z : Fin 2 → K) : ℝ := -log (max (v.abv (z 0)) (v
 /-- Sensor comparison fee for the dyadic band after Gaussian normalization. -/
 def theta : ℝ := WindowPrice.psi (band.lo / band.hi) - log (2 * π * exp 1) / 2
 
-abbrev BaseRows := Bool × Bool × Bool
+/-- The row indices encode a rotation and two signs. Keep the enumeration
+abstract so determinant identities do not compute permutations of all rows. -/
+def BaseRows := Bool × Bool × Bool
+
+instance : DecidableEq BaseRows := inferInstanceAs (DecidableEq (Bool × Bool × Bool))
+instance : Fintype BaseRows :=
+  have : Finite BaseRows := inferInstanceAs (Finite (Bool × Bool × Bool))
+  Fintype.ofFinite _
 
 abbrev Rows := BaseRows ⊕ Fin 2
 

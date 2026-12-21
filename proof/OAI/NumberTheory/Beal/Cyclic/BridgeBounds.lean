@@ -132,7 +132,8 @@ private lemma sum_rows (σ : K →+* ℂ) {w : K} (hw : Root w) (z : K) (r t : F
 
   have rot : size σ (row w (w*z)) = size σ (row w z) := by
     simp only [size, map_row, Q_row (hw.map σ), map_mul, norm_mul, mul_pow, hw', one_mul]
-  rw [Fintype.sum_prod_type, Fintype.sum_bool]
+  let e : (Bool × Bool × Bool) ≃ BaseRows := Equiv.refl _
+  rw [← e.sum_comp (fun j => outer σ (rows w z j) r t), Fintype.sum_prod_type, Fintype.sum_bool]
   apply (congrArg₂ (· + ·) (block (w*z)) (block z)).trans
   rw [rot, Matrix.one_apply]
   split

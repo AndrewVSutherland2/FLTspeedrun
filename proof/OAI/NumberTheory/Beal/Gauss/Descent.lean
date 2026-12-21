@@ -54,14 +54,7 @@ variable [Fintype X]
 
 private theorem arch_le (j : K →+* E) (k : E →+* A) {U : X → E} (hn : U ≠ 0)
     {M} (h : Arch (k.comp j) (k ∘ U) M) : Price.arch U ≤ 𝔼 σ, M σ := by
-  classical
-  have expect (f : InfinitePlace E → ℝ) : (𝔼 σ, f (.mk σ)) = ∑ v, (Place.inf v).weight * f v := by
-    rw [Finset.expect_eq_sum_div_card, Finset.card_univ, Embeddings.card,
-      ← Finset.sum_fiberwise' _ InfinitePlace.mk, Finset.sum_div]
-    refine Finset.sum_congr rfl fun v _ => ?_
-    rw [Finset.sum_const, InfinitePlace.card_filter_mk_eq, nsmul_eq_mul]
-    exact mul_div_right_comm _ _ _
-  rw [Price.arch, ← expect (fun v => Real.log (Price.archEu v U)), ← Emb.expect_comp j]
+  rw [Price.arch_eq_expect, ← Emb.expect_comp j]
   refine Finset.expect_le_expect fun τ _ => ?_
   rw [Real.log_le_iff_le_exp (Price.archEu_pos _ hn)]
   obtain ⟨σ,rfl⟩ := Emb.exists_comp_eq k τ

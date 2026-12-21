@@ -50,27 +50,23 @@ open OAI.NumberTheory.Transcendence Tensor Arith NumberField
 variable {K F X : Type} [Field K] [NumberField K] [Field F] [NumberField F]
 
 namespace Price
+open scoped BigOperators
 
-private def logArch (T : X → K) : Place K → ℝ
-  | .inf v => Real.log (archEu v T)
-  | .fin _ => 0
+/-- Counting complex conjugates separately gives exactly the usual local weights. -/
+public lemma arch_eq_expect (T : X → K) :
+    arch T = 𝔼 σ : K →+* ℂ, Real.log (archEu (.mk σ) T) := by
+  classical
+  symm
+  rw [Finset.expect_eq_sum_div_card, Finset.card_univ, Embeddings.card,
+    ← Finset.sum_fiberwise' _ InfinitePlace.mk (fun v => Real.log (archEu v T)), Finset.sum_div]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  rw [Finset.sum_const, InfinitePlace.card_filter_mk_eq, nsmul_eq_mul]
+  exact mul_div_right_comm _ _ _
 
-private lemma finite_arch (T : X → K) : Function.HasFiniteSupport (logArch T) :=
-  (Set.finite_range Place.inf).subset (by
-    rintro (_ | _) h
-    · exact ⟨_, rfl⟩
-    · exact (h rfl).elim)
-
-private lemma arch_eq (T : X → K) : arch T = ∑ᶠ v, v.weight * logArch T v := by
-  have hf : Function.HasFiniteSupport (fun v => v.weight * logArch T v) :=
-    (finite_arch T).mul_right Place.weight
-  rw [Place.finsum_split hf]
-  simp [logArch, arch]
-
-/-- The archimedean term in product formula is invariant under field extension. -/
+/-- Every embedding has the same number of extensions. -/
 public lemma arch_map (i : K →+* F) (T : X → K) : arch (i ∘ T) = arch T := by
-  rw [arch_eq, arch_eq, ← Place.weighted_comap i (finite_arch T)]
-  exact finsum_congr fun w => by cases w <;> rfl
+  rw [arch_eq_expect, arch_eq_expect]
+  exact Emb.expect_comp i (fun σ => Real.log (archEu (.mk σ) T))
 
 end Price
 

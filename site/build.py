@@ -578,6 +578,14 @@ def load_board(directory: Path, board: str, ranked: str, site: dict,
         if r.measure(ranked) is None:
             raise BuildError("%s/%04d.json: %s: missing, and the %s leaderboard is ranked by it"
                              % (board, r.n, ranked, board))
+    # An entry is one submission, and a submission sets at most one record on a board. The
+    # entry also names the record's row on the page (#main-17), so it must be unique there.
+    holder: dict = {}
+    for r in records:
+        if r.entry in holder:
+            raise BuildError("%s/%04d.json: entry: %d is already the entry of record %d of the "
+                             "board" % (board, r.n, r.entry, holder[r.entry]))
+        holder[r.entry] = r.n
     for prev, cur in zip(records, records[1:]):
         name = "%s/%04d.json" % (board, cur.n)
         if cur.measure(ranked) >= prev.measure(ranked):
@@ -914,7 +922,7 @@ def render_board_svg(board: Board, mode: str, size: ChartSize, content: dict) ->
     out = [
         el("title", {"id": svg_id + "-title"}, C["chart_title"]),
         el("desc", {"id": svg_id + "-desc"}, fill(esc(L["chart_desc"]), {
-            "unit": C["unit"], "last": last.n,
+            "unit": C["unit"], "count": n, "first": recs[0].entry, "last": last.entry,
             "baseline": "%s %s" % (board.fmt(baseline), C["unit_short"]),
             "current": "%s %s" % (board.fmt(values[-1]), C["unit_short"]),
             "reduction": board.pct(baseline - values[-1], baseline),
@@ -938,12 +946,14 @@ def render_board_svg(board: Board, mode: str, size: ChartSize, content: dict) ->
     if mode == "date":
         out.extend(date_axis(first, days, xa, xb, y1, size, content, one_year))
     else:
+        # One position per record, in the order they were set, each labelled by its entry.
         stride = nice_stride(n, size.max_ticks)
-        for i in range(0, n, stride):
-            out.append(el("text", {"class": "tick", "x": num(xs[i]), "y": row1,
-                                   "text-anchor": "middle"}, recs[i].n))
+        ticks = [(xs[i], "%d" % recs[i].entry) for i in range(0, n, stride)]
+        for x, text in place_labels(ticks, x0, x1, size, gap=4.0):
+            out.append(el("text", {"class": "tick", "x": num(x), "y": row1,
+                                   "text-anchor": "middle"}, text))
         out.append(el("text", {"class": "row-label", "x": x0 - 8, "y": row1,
-                               "text-anchor": "end"}, L["chart_row_record"]))
+                               "text-anchor": "end"}, L["chart_row_entry"]))
         grouped = date_groups(list(recs), months, one_year)
         kind = next((k for k in ("day", "month", "year")
                      if len(grouped[k]) <= size.max_groups), "year")
@@ -987,7 +997,7 @@ def render_board_svg(board: Board, mode: str, size: ChartSize, content: dict) ->
             "cx": num(xs[i]), "cy": num(ys[i]), "r": num(radius + 1 if is_last else radius),
             "stroke-width": num(ring),
         }, el("title", None, "%s %d: %s %s, %s" % (
-            L["record_word"], r.n, board.fmt(values[i]), C["unit_short"], r.date.isoformat()))))
+            L["entry_word"], r.entry, board.fmt(values[i]), C["unit_short"], r.date.isoformat()))))
     series.append(el("circle", {"class": "halo", "data-s": 0, "cx": 0, "cy": 0,
                                 "r": num(radius + 4), "visibility": "hidden"}))
     out.append(el("g", {"class": "series " + board.slot}, *series))
@@ -1062,7 +1072,7 @@ def render_overview_svg(boards: list[Board], size: ChartSize, content: dict) -> 
     svg_id = "chart-overview-%s" % size.name
     parts = [fill(esc(L["overview_desc_board"]), {
         "name": b.conf["name"], "pct": b.pct(b.value(b.last), b.baseline),
-        "count": len(b.records), "last": b.last.n}, "labels.overview_desc_board") for b in boards]
+        "count": len(b.records), "last": b.last.entry}, "labels.overview_desc_board") for b in boards]
     out = [
         el("title", {"id": svg_id + "-title"}, L["overview_title"]),
         el("desc", {"id": svg_id + "-desc"}, fill(esc(L["overview_desc"]), {
@@ -1100,7 +1110,7 @@ def render_overview_svg(boards: list[Board], size: ChartSize, content: dict) -> 
                 "cx": num(xs[i]), "cy": num(ys[i]), "r": num(radius + 1 if is_last else radius),
                 "stroke-width": num(ring),
             }, el("title", None, "%s, %s %d: %s%%, %s" % (
-                b.conf["name"], L["record_word"].lower(), r.n,
+                b.conf["name"], L["entry_word"].lower(), r.entry,
                 b.pct(b.value(r), b.baseline), r.date.isoformat()))))
         series.append(el("circle", {"class": "halo", "data-s": s, "cx": 0, "cy": 0,
                                     "r": num(radius + 4), "visibility": "hidden"}))
@@ -1171,13 +1181,19 @@ def untrusted(text: str) -> Markup:
     return el("span", {"class": "u"}, text)
 
 
-def record_name(r: Record, content: dict) -> Markup:
-    """No. 17, or No. 17 (label)."""
+def entry_name(r: Record, content: dict) -> Markup:
+    """Entry 17, or Entry 17 (label): how the page names a record, by the number of its
+    submission, which is the same on every board (the record number is only in the tags)."""
     L = content["labels"]
     if r.label is None:
-        return fill(esc(L["record_name"]), {"n": r.n}, "labels.record_name")
-    return fill(esc(L["record_name_labelled"]), {"n": r.n, "label": untrusted(r.label)},
-                "labels.record_name_labelled")
+        return fill(esc(L["entry_name"]), {"n": r.entry}, "labels.entry_name")
+    return fill(esc(L["entry_name_labelled"]), {"n": r.entry, "label": untrusted(r.label)},
+                "labels.entry_name_labelled")
+
+
+def row_id(board: Board, r: Record) -> str:
+    """The id of a record's row in its board's table, by entry: main-17, tokens-17."""
+    return "%s-%d" % (board.id, r.entry)
 
 
 def key_mark() -> Markup:
@@ -1203,7 +1219,7 @@ def render_links(board: Board, i: int, content: dict) -> Markup:
     for text, url in links:
         assert url.startswith(repo + "/"), url
         items.append(el("li", None, el("a", {
-            "href": url, "aria-label": "%s, %s %d" % (text, L["record_word"].lower(), r.n),
+            "href": url, "aria-label": "%s, %s %d" % (text, L["entry_word"].lower(), r.entry),
         }, text)))
     return el("ul", {"class": "links"}, *items)
 
@@ -1220,15 +1236,17 @@ def render_checks(r: Record, content: dict) -> Markup:
 def render_table(board: Board, content: dict) -> Markup:
     """The table of one leaderboard, newest record first.
 
-    The ranked number comes first, then the informational measures of the
-    same proof ("also" in content.toml, those that some record has)."""
+    Each row starts with its rank (1 for the current record) and its entry; then
+    the ranked number, then the informational measures of the same proof ("also"
+    in content.toml, those that some record has)."""
     L = content["labels"]
     C = board.conf
     recs = board.records
     baseline = board.baseline
     also = board.also()
     columns = [
-        ("rec", L["col_record"], False), ("date", L["col_date"], False),
+        ("rank", L["col_rank"], True), ("entry", L["col_entry"], True),
+        ("date", L["col_date"], False),
         ("score", C["col_score"], True), ("change", L["col_change"], True),
         ("pct", L["col_pct"], True),
     ] + [("also", a["col"], True) for a in also] + [
@@ -1261,7 +1279,8 @@ def render_table(board: Board, content: dict) -> Markup:
         else:
             change = el("span", {"class": "muted"}, L["baseline_word"])
         content_of = {
-            "rec": el("span", {"class": "recno"}, r.n),
+            "rank": el("span", {"class": "rankno"}, len(recs) - i),
+            "entry": el("span", {"class": "entryno"}, r.entry),
             "date": el("time", {"datetime": iso}, iso),
             "score": el("strong", None, board.fmt(board.value(r))),
             "change": change,
@@ -1283,7 +1302,7 @@ def render_table(board: Board, content: dict) -> Markup:
                     "span", {"class": "muted"}, L["missing"])
             else:
                 body = content_of[key]
-            cells.append(cell(key, header, is_num, body, tag="th" if key == "rec" else "td"))
+            cells.append(cell(key, header, is_num, body, tag="th" if key == "entry" else "td"))
         main = el("tr", {"class": "main", "role": "row"}, *cells)
         note_parts = []
         if r.label is not None:
@@ -1294,7 +1313,7 @@ def render_table(board: Board, content: dict) -> Markup:
         note = el("tr", {"class": "note", "role": "row"},
                   el("td", {"colspan": len(columns), "role": "cell"},
                      el("div", {"class": "note-inner"}, *note_parts)))
-        bodies.append(el("tbody", {"class": "rec", "id": "%s-%d" % (board.id, r.n),
+        bodies.append(el("tbody", {"class": "rec", "id": row_id(board, r),
                                    "role": "rowgroup"}, main, note))
 
     heading = "%s-h" % board.id
@@ -1326,7 +1345,7 @@ def render_tiles(boards: list[Board], content: dict) -> Markup:
                 "baseline": b.fmt(b.baseline), "unit": C["unit_short"]},
                 "labels.tile_reduction")),
             (L["fact_record"], fill(esc(L["tile_record"]), {
-                "name": record_name(last, content),
+                "name": entry_name(last, content),
                 "date": el("time", {"datetime": iso},
                            fmt_date_long(last.date, L["months_long"]))},
                 "labels.tile_record")),
@@ -1346,19 +1365,18 @@ def render_tiles(boards: list[Board], content: dict) -> Markup:
 
 
 def recent_events(boards: list[Board], count: int) -> list:
-    """The latest records across all boards, those of one commit taken together.
+    """The latest entries across all boards: one per entry, with each record it set.
 
-    Returns [(date, [(board, index), ...])], newest first."""
+    Returns [(date, [(board, index), ...])], newest first (by date, then by entry);
+    the records of an entry are in the order of the boards."""
     groups: dict = {}
     for b in boards:
         for i, r in enumerate(b.records):
-            groups.setdefault(r.source["commit"], []).append((b, i))
+            groups.setdefault(r.entry, []).append((b, i))
 
     def key(item):
-        commit, members = item
-        recs = [b.records[i] for b, i in members]
-        return (max(r.date for r in recs), max(r.pr or 0 for r in recs),
-                max(r.n for r in recs), commit)
+        entry, members = item
+        return (max(b.records[i].date for b, i in members), entry)
 
     ordered = sorted(groups.items(), key=key, reverse=True)[:count]
     return [(max(b.records[i].date for b, i in members), members) for _, members in ordered]
@@ -1374,11 +1392,12 @@ def render_recent(boards: list[Board], content: dict) -> Markup:
             r = b.records[i]
             step = change_text(b, i)[1] if i else L["baseline_word"]
             rows.append(el("li", {"class": b.slot},
-                           el("a", {"href": "#%s-%d" % (b.id, r.n)}, key_mark(),
-                              b.conf["name"], " ", record_name(r, content)),
+                           el("a", {"href": "#" + row_id(b, r)}, key_mark(), b.conf["name"]),
                            " ", el("span", {"class": "ev-step"}, step)))
         items.append(el("li", {"class": "event"},
                         el("p", {"class": "ev-meta"},
+                           el("span", {"class": "ev-entry"}, entry_name(lead, content)),
+                           " %s " % MIDDOT,
                            el("time", {"datetime": date.isoformat()},
                               day_label(date, L["months_short"], True)),
                            " %s " % MIDDOT, untrusted(who_text(lead, content))),
@@ -1441,12 +1460,12 @@ CONTENT_SHAPE = {
     "leaderboard": ("show_verification", "recent"),
     "boards": ("order",),
     "labels": (
-        "skip_link", "record_word", "baseline_word", "of_baseline", "versus_record",
-        "models_separator", "no_models", "record_name", "record_name_labelled", "missing",
-        "col_record", "col_date", "col_submitter", "col_models", "col_change", "col_pct",
+        "skip_link", "entry_word", "baseline_word", "of_baseline", "versus_entry",
+        "models_separator", "no_models", "entry_name", "entry_name_labelled", "missing",
+        "col_rank", "col_entry", "col_date", "col_submitter", "col_models", "col_change", "col_pct",
         "col_lines", "col_code", "col_modules", "col_links",
         "link_source", "link_diff", "link_export", "link_pr", "checked_by", "build_time",
-        "chart_desc", "chart_help", "chart_baseline", "chart_row_record", "chart_row_date",
+        "chart_desc", "chart_help", "chart_baseline", "chart_row_entry", "chart_row_date",
         "chart_caption", "chart_caption_date", "axis_thousand", "axis_million",
         "overview_title", "overview_desc", "overview_desc_board", "overview_y_title",
         "overview_help", "toggle_label", "fact_reduction", "fact_record", "fact_by",
@@ -1601,13 +1620,13 @@ def chart_data(boards: list[Board], content: dict) -> dict:
         for i, r in enumerate(b.records):
             if i:
                 absolute, relative = change_text(b, i)
-                change = "%s (%s) %s %d" % (absolute, relative, L["versus_record"],
-                                           b.records[i - 1].n)
+                change = "%s (%s) %s %d" % (absolute, relative, L["versus_entry"],
+                                           b.records[i - 1].entry)
                 share = "%s%% %s" % (b.pct(b.value(r), b.baseline), L["of_baseline"])
             else:
                 change = L["baseline_word"][:1].upper() + L["baseline_word"][1:]
                 share = ""
-            title = ["%s %d" % (L["record_word"], r.n)]
+            title = ["%s %d" % (L["entry_word"], r.entry)]
             if r.label is not None:
                 title.append(r.label)
             title.append(r.date.isoformat())
@@ -1638,7 +1657,7 @@ def chart_data(boards: list[Board], content: dict) -> dict:
             if offsets[i] == snap:
                 when = r.date
             rows.append({"s": b.conf["slot"], "b": "%s%%" % b.pct(b.value(r), b.baseline),
-                         "t": "%s, %s %d" % (b.conf["name"], L["record_word"].lower(), r.n)})
+                         "t": "%s, %s %d" % (b.conf["name"], L["entry_word"].lower(), r.entry)})
         entries.append([{"t": fmt_date_long(when, L["months_long"])}] + rows)
     charts["overview"] = entries
     return {"charts": charts}
@@ -1655,7 +1674,8 @@ def board_values(board: Board, content: dict) -> dict:
         "baseline_score": board.fmt(board.baseline),
         "reduction_pct": board.pct(board.baseline - board.value(last), board.baseline),
         "record_no": last.n,
-        "record_name": record_name(last, content),
+        "entry": last.entry,
+        "entry_name": entry_name(last, content),
         "record_count": len(board.records),
         "submitter": untrusted(last.submitter),
         "models": untrusted(models_text(last, content)),

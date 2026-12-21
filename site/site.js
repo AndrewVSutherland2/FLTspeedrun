@@ -35,7 +35,7 @@
       try { return decodeURIComponent(window.location.hash.slice(1)); } catch (err) { return ''; }
     }
 
-    /* #main, and #main-17 (a record of that board), select the board main. */
+    /* #main, and #main-17 (the row of entry 17 on that board), select the board main. */
     function boardOf(name) {
       for (var i = 0; i < ids.length; i++) {
         if (name === ids[i] || name.indexOf(ids[i] + '-') === 0) { return ids[i]; }

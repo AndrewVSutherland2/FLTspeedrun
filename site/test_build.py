@@ -173,9 +173,9 @@ def build_to(records: Path, out: Path, content: Path = CONTENT, **kwargs):
 
 
 def sample_record(board: str, n: int, score: int, total: int, date: str,
-                  tokens: int | None = None) -> dict:
+                  tokens: int | None = None, entry: int | None = None) -> dict:
     """A valid record: score bytes above the base, total bytes from the axioms, and
-    tokens of the source if given."""
+    tokens of the source and the entry number if given (without one, the entry is n)."""
     decl, level = 500, 9
     record = {
         "board": board, "record": n, "label": "sample %d" % n, "date": date,
@@ -198,6 +198,8 @@ def sample_record(board: str, n: int, score: int, total: int, date: str,
     }
     if tokens is not None:
         record["source"]["tokens"] = tokens
+    if entry is not None:
+        record["entry"] = entry
     return record
 
 
@@ -209,8 +211,8 @@ def axioms_record(n: int, total: int, date: str) -> dict:
     return sample_record("axioms", n, 400000, total, date)
 
 
-def tokens_record(n: int, tokens: int, date: str) -> dict:
-    return sample_record("tokens", n, 600000, 7000000, date, tokens=tokens)
+def tokens_record(n: int, tokens: int, date: str, entry: int | None = None) -> dict:
+    return sample_record("tokens", n, 600000, 7000000, date, tokens=tokens, entry=entry)
 
 
 def write_board(root: Path, board: str, records: list) -> None:
@@ -234,11 +236,13 @@ def write_records(root: Path, main: list, axioms: list | None = None,
 
 
 def three_boards() -> tuple:
+    """Entries 0 (record 0 of every board), 1 and 2 (main), 3 (tokens) and 4 (axioms)."""
     main = [main_record(0, 1000000, "2026-12-14"), main_record(1, 900000, "2026-12-15"),
             main_record(2, 800000, "2026-12-16")]
     axioms = [axioms_record(0, 9000000, "2026-12-14"),
-              sample_record("axioms", 1, 450000, 7654321, "2026-12-20")]
-    tokens = [tokens_record(0, 1711387, "2026-12-14"), tokens_record(1, 1065643, "2026-12-18")]
+              sample_record("axioms", 1, 450000, 7654321, "2026-12-20", entry=4)]
+    tokens = [tokens_record(0, 1711387, "2026-12-14"),
+              tokens_record(1, 1065643, "2026-12-18", entry=3)]
     return main, axioms, tokens
 
 
@@ -368,7 +372,11 @@ class HostileRecords(Case):
 
         main, axioms, tokens = (charts["board-" + b] for b in BOARDS)
         self.present("<script>alert(1)</script>", main[0][1]["t"])
-        self.assertEqual(axioms[0][1]["t"], "Record 0 %s 2026-12-14" % build.MIDDOT)
+        # records are named by their entry, the same on every board, never by record number
+        self.assertEqual(axioms[0][1]["t"], "Entry 0 %s 2026-12-14" % build.MIDDOT)
+        self.assertTrue(axioms[1][1]["t"].startswith("Entry 4 %s " % build.MIDDOT), axioms[1][1])
+        self.assertTrue(axioms[1][2]["t"].endswith(" vs entry 0"), axioms[1][2])
+        self.assertTrue(tokens[1][1]["t"].startswith("Entry 3 %s " % build.MIDDOT), tokens[1][1])
         self.assertEqual(main[0][0]["b"], "900,000 bytes")
         self.assertIn("2,000,000 bytes from the axioms", lines(main[0]))
         self.assertEqual(axioms[1][0]["b"], "1,500,000 bytes")
@@ -431,14 +439,17 @@ class HostileRecords(Case):
         tokens_tile = tiles[2]
         self.present("Zo" + chr(0xEB) + ' <b>bold</b> & "quotes" and a line separator',
                      tokens_tile)
-        self.present('No. 1 (<button role="tab" aria-selected="true">), set on', tokens_tile)
+        self.present('Entry 3 (<button role="tab" aria-selected="true">), set on', tokens_tile)
         self.present("</svg><svg onload=alert(24)>, <rect width=100% onclick=alert(27)>",
                      tokens_tile)
         recent = "".join(texts_in(self.page, "recent"))
         for needle in ('</script><script>alert(25)</script> data-chart="overview" {{main_score}}',
                        "<form action=https://evil.example/><input name=q></form>",
-                       "Source tokens No. 1 (<button role=\"tab\" aria-selected=\"true\">)"):
+                       'Entry 3 (<button role="tab" aria-selected="true">)'):
             self.present(needle, recent)
+        # the label inside "Entry 3 (...)" is escaped where it is emitted
+        self.present('Entry 3 (<span class="u">&lt;button role=&quot;tab&quot; '
+                     'aria-selected=&quot;true&quot;&gt;</span>)', self.page)
         # and never an attribute value
         for tag, a in attrs_of(self.page):
             for name, value in a.items():
@@ -470,6 +481,9 @@ class HostileRecords(Case):
         self.assertNotIn("label", data["boards"]["axioms"][0])
         self.assertIn("label", data["boards"]["axioms"][1])
         self.assertEqual([r["source"]["tokens"] for r in data["boards"]["tokens"]], [1200, 1000])
+        # every record has its entry: given in the file, or else its record number
+        self.assertEqual({b: [r["entry"] for r in data["boards"][b]] for b in BOARDS},
+                         {"main": [0, 1, 2], "axioms": [0, 4], "tokens": [0, 3]})
         self.assertNotIn("tokens", data["boards"]["main"][0]["source"])
 
     def test_date_axis_variant_passes_the_same_audit(self):
@@ -791,8 +805,9 @@ class Boards(Case):
         self.present("800,000 canonical bytes", tiles[0])
         self.present("Bytes from the axioms", tiles[1])
         self.present("7,654,321 canonical bytes", tiles[1])
-        self.present('No. 2 (<span class="u">sample 2</span>), set on', page)
-        self.present("No. 1, set on", page)                      # no label: nothing in brackets
+        self.present('Entry 2 (<span class="u">sample 2</span>), set on', page)
+        self.present("Entry 4, set on", page)                    # no label: nothing in brackets
+        self.absent("No. ", page)
         self.present("<strong>20.00%</strong> below the baseline of 1,000,000 bytes", page)
         self.present("<strong>14.95%</strong> below the baseline of 9,000,000 bytes", page)
         # each table ranks by its own number and shows the others for information
@@ -844,9 +859,10 @@ class Boards(Case):
         self.present(">Tokens</text>", page)                      # the y-axis title
         self.present(">1.5M</text>", page)                        # its compact ticks
         self.present("Baseline 1,711,387", page)
-        self.present("from 1,711,387 tokens at record 0 down to 1,065,643 tokens at record 1",
-                     page)
-        self.present("from 1,000,000 bytes at record 0 down to 800,000 bytes at record 2", page)
+        self.present("for the 2 records of this leaderboard, from 1,711,387 tokens at entry 0, "
+                     "the baseline, down to 1,065,643 tokens at entry 3", page)
+        self.present("for the 3 records of this leaderboard, from 1,000,000 bytes at entry 0, "
+                     "the baseline, down to 800,000 bytes at entry 2", page)
         # a board, its tab, its panel, its tile and its lines share one colour slot
         for board, slot in (("main", 1), ("axioms", 2), ("tokens", 3)):
             self.present('<section class="panel slot-%d" id="%s"' % (slot, board), page)
@@ -869,9 +885,9 @@ class Boards(Case):
         for pct in ("80.00%", "85.05%", "62.27%"):
             self.present('class="end-label" x="', page)
             self.present(">%s</text>" % pct, page)
-        self.present("Bytes above Mathlib at 80.00% of its baseline at record 2, Bytes from the "
-                     "axioms at 85.05% of its baseline at record 1, Source tokens at 62.27% of "
-                     "its baseline at record 1", page)
+        self.present("Bytes above Mathlib at 80.00% of its baseline at entry 2, Bytes from the "
+                     "axioms at 85.05% of its baseline at entry 4, Source tokens at 62.27% of "
+                     "its baseline at entry 3", page)
         # the legend names every board, in boards.order
         legend = texts_in(page, "legend")
         self.assertEqual(legend, ["Bytes above MathlibBytes from the axiomsSource tokens"])
@@ -885,23 +901,27 @@ class Boards(Case):
                 self.assertEqual(ys[0], size.top)
                 self.assertEqual(ys, sorted(ys))
 
-    def test_recent_records_group_by_commit_newest_first(self):
+    def test_recent_records_group_by_entry_newest_first(self):
         main, axioms, tokens = three_boards()
-        # the same commit sets records on two boards: one entry
-        axioms[1]["source"]["commit"] = main[2]["source"]["commit"]
+        # one submission sets records on two boards: one entry, listed once
+        axioms[1]["entry"] = 2
         axioms[1]["date"] = "2026-12-16"
         page, _ = self.build(main, axioms, tokens)
         events = texts_in(page, "event")
         self.assertEqual(len(events), 4)
-        self.present("18 Dec 2026", events[0])
-        self.present("Source tokens No. 1 (sample 1)", events[0])
+        self.present("Entry 3 (sample 1) %s 18 Dec 2026" % build.MIDDOT, events[0])
+        self.present("Source tokens", events[0])
         self.present(build.MINUS + "37.73%", events[0])
-        self.present("16 Dec 2026", events[1])
-        self.present("Bytes above Mathlib No. 2 (sample 2)", events[1])
-        self.present("Bytes from the axioms No. 1 (sample 1)", events[1])
-        self.present("15 Dec 2026", events[2])
+        self.absent("Bytes", events[0])
+        self.present("Entry 2 (sample 2) %s 16 Dec 2026" % build.MIDDOT, events[1])
+        self.present("Bytes above Mathlib", events[1])
+        self.present("Bytes from the axioms", events[1])
+        self.present("Entry 1 (sample 1) %s 15 Dec 2026" % build.MIDDOT, events[2])
+        self.present("Entry 0 (sample 0) %s 14 Dec 2026" % build.MIDDOT, events[3])
+        for e in events:
+            self.absent("No. ", e)
         hrefs = [a.get("href") for t, a in attrs_of(page) if t == "a"]
-        for target in ("#tokens-1", "#main-2", "#axioms-1", "#main-1"):
+        for target in ("#tokens-3", "#main-2", "#axioms-2", "#main-1"):
             self.assertIn(target, hrefs)
 
     def test_a_board_without_a_directory_is_left_out(self):
@@ -933,6 +953,212 @@ class Boards(Case):
         self.present("1 065 643", page)
         self.present("37.7% below the baseline of 1 711 387 tokens", texts_in(page, "tile")[2])
         self.present("<strong>20.00%</strong> below the baseline of 1,000,000 bytes", page)
+
+
+def entry_boards() -> tuple:
+    """As on the site after the seeding of Source tokens, and two submissions later.
+
+    main and axioms: records 0 to 18 without an entry field (as published, so their entry
+    is their record number); tokens: records 0 to 8 with entries 0 to 8. Then entry 19
+    sets main record 19 and tokens record 9 (two boards, two record numbers), and entry
+    20 sets axioms record 19 only (one board)."""
+    start = dt.date(2026, 12, 1)
+    day = [(start + dt.timedelta(days=k)).isoformat() for k in range(21)]
+    main = [main_record(n, 50000000 - 1000000 * n, day[n]) for n in range(19)]
+    axioms = [axioms_record(n, 175000000 - 1000000 * n, day[n]) for n in range(19)]
+    tokens = [tokens_record(n, 2121001 - 100000 * n, day[n], entry=n) for n in range(9)]
+    main.append(sample_record("main", 19, 30000000, 150000000, day[19], tokens=1040000,
+                              entry=19))
+    tokens.append(tokens_record(9, 1040000, day[19], entry=19))
+    late = sample_record("axioms", 19, 30000000, 150000000, day[20], entry=20)
+    late["label"] = "<i>late</i> & \"axioms\""
+    late["pr"] = 31
+    axioms.append(late)
+    for r in main + axioms + tokens:
+        r["summary"] = "Shortened a lemma, entry %d." % r.get("entry", r["record"])
+        if r is not late:
+            r.pop("label")
+    for r in main[:19] + axioms[:19]:
+        r.pop("entry", None)
+    return main, axioms, tokens
+
+
+class Rows(HTMLParser):
+    """(tbody id, rank, entry) of every row of the leaderboards, in page order."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rows = []
+        self.cell = None
+        self.inside = False
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "tbody" and a.get("class") == "rec":
+            self.rows.append([a.get("id"), "", ""])
+            self.inside = True
+        elif tag in ("td", "th") and self.inside:
+            classes = (a.get("class") or "").split()
+            self.cell = 1 if "c-rank" in classes else 2 if "c-entry" in classes else None
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th"):
+            self.cell = None
+        elif tag == "tbody":
+            self.inside = False
+
+    def handle_data(self, data):
+        if self.cell:
+            self.rows[-1][self.cell] += data
+
+
+def table_rows(page: str) -> dict:
+    parser = Rows()
+    parser.feed(page)
+    out: dict = {}
+    for rid, rank, entry in parser.rows:
+        out.setdefault(rid.rsplit("-", 1)[0], []).append((rid, rank, entry))
+    return out
+
+
+def svg_of(page: str, key: str) -> str:
+    """The markup of the svg element whose title id starts with key (chart-tokens-wide ...)."""
+    start = page.index('aria-labelledby="%s-title' % key)
+    return page[start:page.index("</svg>", start)]
+
+
+class Entries(Case):
+    """Records are named by entry, the same on every board; tags keep record numbers."""
+
+    @classmethod
+    def setUpClass(cls):
+        main, axioms, tokens = entry_boards()
+        with tempfile.TemporaryDirectory() as tmp:
+            write_records(Path(tmp), main, axioms, tokens)
+            cls.page, cls.diag = build_to(Path(tmp), Path(tmp) / "out", strict=True)
+            cls.data = json.loads((Path(tmp) / "out" / "records.json").read_text())
+        audit = Audit()
+        audit.feed(cls.page)
+        cls.text = "".join(audit.text)
+        cls.island = json.loads(audit.raw["script"][0])["charts"]
+        cls.attrs = audit.attrs
+
+    def test_rank_and_entry_are_the_first_two_columns(self):
+        heads = [t for t in texts_in(self.page, "board")]
+        self.assertEqual(len(heads), 3)
+        for board in BOARDS:
+            table = self.page[self.page.index('aria-labelledby="%s-h">' % board):]
+            head = table[:table.index("</thead>")]
+            self.assertLess(head.index(">Rank<"), head.index(">Entry<"))
+            self.assertLess(head.index(">Entry<"), head.index(">Date<"))
+        rows = table_rows(self.page)
+        # rank 1 at the top for the current record, then 2, 3, ... down the history
+        self.assertEqual([r[1] for r in rows["tokens"]], [str(k) for k in range(1, 11)])
+        self.assertEqual([r[2] for r in rows["tokens"]], ["19"] + [str(n) for n in range(8, -1, -1)])
+        self.assertEqual([r[0] for r in rows["tokens"]][:2], ["tokens-19", "tokens-8"])
+        self.assertEqual([r[2] for r in rows["main"]][:2], ["19", "18"])
+        self.assertEqual([r[2] for r in rows["axioms"]][:2], ["20", "18"])
+        self.assertEqual([r[1] for r in rows["axioms"]][-1], "20")
+        self.present('<th class="c-entry num" data-label="Entry" scope="row" role="rowheader">'
+                     '<span class="entryno">19</span></th>', self.page)
+
+    def test_release_tags_keep_the_record_numbers(self):
+        hrefs = [v for _, n, v in self.attrs if n == "href"]
+        for tail in ("/tree/tokens-0009/proof", "/compare/tokens-0008...tokens-0009",
+                     "/tree/main-0019/proof", "/compare/main-0018...main-0019",
+                     "/tree/axioms-0019/proof-axioms", "/compare/axioms-0018...axioms-0019",
+                     "/pull/31", "/releases/download/tokens-0009/export.ndjson.zst"):
+            self.assertIn(REPO + tail, hrefs)
+        self.absent("tokens-0019", self.page)
+        self.absent("axioms-0020", self.page)
+        # the pull request stays in the links column, named by its number
+        self.present('aria-label="PR #31, entry 20">PR #31</a>', self.page)
+        self.present('aria-label="source, entry 19">source</a>', self.page)
+
+    def test_the_same_entry_on_two_boards(self):
+        tiles = texts_in(self.page, "tile")
+        self.present("Entry 19, set on 20 December 2026", tiles[0])
+        self.present("Entry 20 (<i>late</i> & \"axioms\"), set on 21 December 2026", tiles[1])
+        self.present("Entry 19, set on 20 December 2026", tiles[2])
+        events = texts_in(self.page, "event")
+        self.assertEqual(len(events), 4)
+        self.assertTrue(events[0].startswith("Entry 20 (<i>late</i> & \"axioms\") %s 21 Dec 2026"
+                                             % build.MIDDOT), events[0])
+        self.present("Bytes from the axioms", events[0])
+        self.absent("Source tokens", events[0])
+        self.assertTrue(events[1].startswith("Entry 19 %s 20 Dec 2026" % build.MIDDOT), events[1])
+        self.present("Bytes above Mathlib", events[1])
+        self.present("Source tokens", events[1])
+        self.absent("axioms", events[1])
+        self.assertTrue(events[2].startswith("Entry 18 %s " % build.MIDDOT), events[2])
+        self.present("Bytes from the axioms", events[2])     # entry 18 on main and axioms only
+        recent = self.page[self.page.index('<ol class="recent"'):]
+        recent = recent[:recent.index("</ol>")]
+        for target in ("#axioms-20", "#main-19", "#tokens-19", "#main-18", "#axioms-18"):
+            self.present('href="%s"' % target, recent)
+        ids = {v for _, n, v in self.attrs if n == "id"}
+        for _, n, v in self.attrs:
+            if n == "href" and v.startswith("#"):
+                self.assertIn(v[1:], ids, v)
+
+    def test_charts_label_and_tooltip_by_entry(self):
+        tokens, axioms = self.island["board-tokens"], self.island["board-axioms"]
+        self.assertTrue(tokens[-1][1]["t"].startswith("Entry 19 %s " % build.MIDDOT), tokens[-1])
+        self.assertTrue(tokens[-1][2]["t"].endswith(" vs entry 8"), tokens[-1])
+        self.assertTrue(axioms[-1][1]["t"].startswith("Entry 20 %s <i>late</i>" % build.MIDDOT))
+        self.assertTrue(axioms[-1][2]["t"].endswith(" vs entry 18"), axioms[-1])
+        last = self.island["overview"][-1]
+        self.assertEqual([row["t"] for row in last[1:]],
+                         ["Bytes above Mathlib, entry 19", "Bytes from the axioms, entry 20",
+                          "Source tokens, entry 19"])
+        # one tick per record in order on a board's own axis, labelled by entry
+        for size in ("wide", "compact"):
+            svg = svg_of(self.page, "chart-tokens-" + size)
+            ticks = [t.split(">")[-1] for t in svg.split("</text>")
+                     if 'class="tick"' in t and 'text-anchor="middle"' in t]
+            self.assertEqual(ticks[:-1], ["0", "1", "2", "3", "4", "5", "6", "7", "8", "19"]
+                             if size == "wide" else ["0", "2", "4", "6", "8"])
+            self.present(">entry</text>", svg)
+            self.present("<title>Entry 19: 1,040,000 tokens, 2026-12-20</title>", svg)
+            self.present("for the 10 records of this leaderboard, from 2,121,001 tokens at "
+                         "entry 0, the baseline, down to 1,040,000 tokens at entry 19", svg)
+        svg = svg_of(self.page, "chart-overview-wide")
+        self.present("Source tokens at 49.03% of its baseline at entry 19", svg)
+        self.present("Bytes from the axioms at 85.71% of its baseline at entry 20", svg)
+        self.present("<title>Source tokens, entry 19: 49.03%, 2026-12-20</title>", svg)
+
+    def test_no_record_number_is_shown(self):
+        import re
+        shown = [self.text] + [v for _, n, v in self.attrs if n in ("aria-label", "data-help")]
+        shown.append(json.dumps(self.island, ensure_ascii=False))
+        for s in shown:
+            self.assertIsNone(re.search(r"\b(?:[Rr]ecords? \d|No\. \d)", s), s[:200])
+        self.present("Entry 20", self.text)
+
+    def test_records_json_has_both_numbers(self):
+        boards = self.data["boards"]
+        self.assertEqual([r["record"] for r in boards["tokens"]], list(range(10)))
+        self.assertEqual([r["entry"] for r in boards["tokens"]], list(range(9)) + [19])
+        self.assertEqual([r["entry"] for r in boards["main"]], list(range(20)))
+        self.assertEqual([r["entry"] for r in boards["axioms"]], list(range(19)) + [20])
+        self.assertEqual(self.diag.warnings, [])
+
+    def test_an_entry_sets_at_most_one_record_on_a_board(self):
+        main, axioms, tokens = entry_boards()
+        tokens[9]["entry"] = 8
+        with tempfile.TemporaryDirectory() as tmp:
+            write_records(Path(tmp), main, axioms, tokens)
+            with self.assertRaises(build.BuildError) as caught:
+                build.build(Path(tmp), None, CONTENT)
+        self.assertIn("tokens/0009.json: entry: 8 is already the entry of record 8", str(caught.exception))
+        # and a record without the field may not take the entry of another either
+        main, axioms, tokens = entry_boards()
+        main[19]["entry"] = 3
+        with tempfile.TemporaryDirectory() as tmp:
+            write_records(Path(tmp), main, axioms, tokens)
+            with self.assertRaises(build.BuildError) as caught:
+                build.build(Path(tmp), None, CONTENT)
+        self.assertIn("main/0019.json: entry: 3 is already the entry of record 3", str(caught.exception))
 
 
 class Toggle(Case):

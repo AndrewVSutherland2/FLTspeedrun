@@ -161,8 +161,8 @@ intro = '''
   and the <a href="{{rules_url}}">rules</a> give the details.</p>
 '''
 notes = '''
-<p class="prose small">Records 0 to 8 are records 0 to 8 of Bytes above Mathlib, set before
-  this leaderboard existed. The columns after the percentage of the baseline give the size of
+<p class="prose small">Entries 0 to 8 are the first nine records of Bytes above Mathlib, set
+  before this leaderboard existed. The columns after the percentage of the baseline give the size of
   the same proof in canonical bytes, and lines, code lines and modules count its Lean files. All
   of them are shown for information: the ranking is by source tokens alone.</p>
 '''
@@ -185,17 +185,18 @@ method = '''
 
 [labels]
 skip_link = "Skip to content"
-record_word = "Record"
+entry_word = "Entry"
 baseline_word = "baseline"
 of_baseline = "of baseline"
-versus_record = "vs record"
+versus_entry = "vs entry"
 models_separator = ", "
 no_models = "none"
-record_name = "No. {{n}}"
-record_name_labelled = "No. {{n}} ({{label}})"
+entry_name = "Entry {{n}}"
+entry_name_labelled = "Entry {{n}} ({{label}})"
 missing = "–"
 
-col_record = "Record"
+col_rank = "Rank"
+col_entry = "Entry"
 col_date = "Date"
 col_submitter = "Submitter"
 col_models = "AI model(s)"
@@ -221,19 +222,19 @@ tile_reduction = "{{pct}} below the baseline of {{baseline}} {{unit}}"
 tile_record = "{{name}}, set on {{date}}"
 toggle_label = "Leaderboards"
 
-chart_desc = "Chart of {{unit}} for records 0 to {{last}}: from {{baseline}} at record 0 down to {{current}} at record {{last}}, a reduction of {{reduction}}%. Every value is listed in the table that follows."
+chart_desc = "Chart of {{unit}} for the {{count}} records of this leaderboard, from {{baseline}} at entry {{first}}, the baseline, down to {{current}} at entry {{last}}, a reduction of {{reduction}}%. Every value is listed in the table that follows."
 chart_help = "Progress chart. Use the left and right arrow keys to step through the records."
 chart_baseline = "Baseline"
-chart_row_record = "record"
+chart_row_entry = "entry"
 chart_row_date = "date"
-chart_caption = "Each record in the order in which it was set, with its date underneath. The vertical axis starts at zero, and the dashed line marks the baseline, record 0."
-chart_caption_date = "Each record at the date on which it was set. The vertical axis starts at zero, and the dashed line marks the baseline, record 0."
+chart_caption = "Each record in the order in which it was set, labelled by its entry number, with its date underneath. The vertical axis starts at zero, and the dashed line marks the baseline, the first record."
+chart_caption_date = "Each record at the date on which it was set. The vertical axis starts at zero, and the dashed line marks the baseline, the first record."
 axis_thousand = "K"
 axis_million = "M"
 
 overview_title = "Every leaderboard as a percentage of its own baseline, by date"
 overview_desc = "Step chart of each leaderboard as a percentage of its own baseline, by the dates of its records: {{boards}}. The tables of the leaderboards list every value."
-overview_desc_board = "{{name}} at {{pct}}% of its baseline at record {{last}}"
+overview_desc_board = "{{name}} at {{pct}}% of its baseline at entry {{last}}"
 overview_y_title = "% of baseline"
 overview_help = "Progress of every leaderboard. Use the left and right arrow keys to step through the dates of the records."
 
@@ -248,9 +249,9 @@ masthead = '''
     <div class="masthead-grid">
       <div class="masthead-text">
         <h1>FLTspeedrun</h1>
-        <p class="lede">How short can a Lean&#160;4 proof of Fermat’s Last Theorem be? Each
-          leaderboard on this page measures a kernel-checked proof in its own way, and on each
-          of them smaller is better.</p>
+        <p class="lede">How short can a Lean&#160;4 proof of Fermat’s Last Theorem be? Can it
+          fit in the margin? Each leaderboard on this page measures a kernel-checked proof in
+          its own way.</p>
         <p class="actions"><a class="button" href="#submit">How to take part</a>
           <a href="{{rules_url}}">Read the rules</a>
           <a href="{{repo_url}}/blob/main/judge/README.md#reproduce-the-seed-scores">Reproduce
@@ -291,15 +292,15 @@ glance = '''
       <figure class="figure overview-figure" aria-labelledby="overview-h">
         <h3 id="overview-h">Progress on each leaderboard</h3>
         {{overview}}
-        <figcaption>Each line is one leaderboard, as a percentage of its own baseline,
-          record&#160;0, so that leaderboards with different units share one axis. Each step down
+        <figcaption>Each line is one leaderboard, as a percentage of its own baseline, its
+          first record, so that leaderboards with different units share one axis. Each step down
           is a new record. The exact values are in the tables below.</figcaption>
       </figure>
       <div class="recent-box">
         <h3 id="recent-h">Recent records</h3>
         {{recent}}
-        <p class="small">A submission that set records on several leaderboards is listed
-          once.</p>
+        <p class="small">Each entry is one submission. It is listed once, with every
+          leaderboard on which it set a record.</p>
       </div>
     </div>
   </div>
@@ -311,8 +312,10 @@ boards = '''
   <div class="wrap">
     <h2 id="boards-h">Leaderboards</h2>
     <p class="prose">Every record of each leaderboard, newest first. Each one is a complete
-      proof whose score is strictly smaller than that of the record before it, and
-      record&#160;0 is the baseline. The same data is available as
+      proof whose score is strictly smaller than that of the record before it. Rank&#160;1 is
+      the current record, and the last one, entry&#160;0, is the baseline. Every record has an
+      entry number, shared by the records that one submission sets on different
+      leaderboards. The same data, with the entry numbers, is available as
       <a href="{{records_json}}">records.json</a>.</p>
     {{boards}}
   </div>
@@ -436,7 +439,8 @@ background = '''
         <a href="https://math.mit.edu/~drew/beal/">925 modules and 176,218 lines</a>, about
         1/77 of the source lines of the first Lean proof. (The two projects use different
         versions of Mathlib.)</p>
-      <p>Record&#160;0 here is that proof: its 925 files unchanged, plus a three-line
+      <p>Entry&#160;0, the first record of every leaderboard here, is that proof: its 925
+        files unchanged, plus a three-line
         <a href="{{repo_url}}/blob/main-0000/proof/FLT.lean">entry file</a>. This contest asks
         how much smaller a Lean proof of Fermat’s Last Theorem can be made. A longer account
         is in the <a href="{{readme_url}}#background">README</a>.</p>

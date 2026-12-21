@@ -210,6 +210,7 @@ main > section:first-child { border-top: 0; padding-top: 2rem; }
 .recent .event { padding: 0.7rem 0 0.75rem; border-top: 1px solid var(--rule); }
 .recent .event:first-child { border-top: 0; padding-top: 0.25rem; }
 .ev-meta { margin: 0 0 0.3rem; font-size: 0.8125rem; color: var(--text-2); }
+.ev-entry { font-weight: 650; color: var(--text); }
 .ev-boards { list-style: none; margin: 0; padding: 0; font-size: 0.875rem; line-height: 1.5; }
 .ev-boards li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.75rem; align-items: baseline; }
 .ev-boards a { color: var(--text); text-decoration-color: var(--axis); }
@@ -327,8 +328,12 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
 .board tr.main > :first-child, .board thead th:first-child { padding-left: 0.25rem; }
 .board tr.main > :last-child, .board thead th:last-child { padding-right: 0.25rem; }
 .board tbody.rec:target { background: var(--plane); }
-.board tbody .c-rec { text-align: left; font-weight: 400; width: 2.9rem; min-width: 2.9rem; }
-.board .recno { font-weight: 700; font-size: 1rem; }
+/* Rank (1 is the current record) and entry (the submission, the same on every board). */
+.board .c-rank, .board .c-entry { box-sizing: border-box; text-align: right; font-weight: 400; }
+.board .c-rank { width: 2.9rem; min-width: 2.9rem; }
+.board .c-entry { width: 3.6rem; min-width: 3.6rem; padding-right: 0.9rem; }
+.board .rankno { color: var(--text-2); }
+.board .entryno { font-weight: 700; font-size: 1rem; }
 .board .reclabel { font-weight: 650; color: var(--text); margin-right: 0.2rem; }
 .board .c-also { color: var(--text-2); }
 .board .c-date { white-space: nowrap; }
@@ -362,9 +367,10 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
 @media (min-width: 60rem) {
   .board tr.note > td { padding-left: 0.25rem; }
   /* When the table is wider than the window it scrolls sideways inside
-     .table-wrap; the record number stays in view. */
-  .board .c-rec { position: sticky; left: 0; background: var(--surface); }
-  .board tbody.rec:target .c-rec { background: var(--plane); }
+     .table-wrap; the rank and the entry stay in view. */
+  .board .c-rank, .board .c-entry { position: sticky; left: 0; background: var(--surface); }
+  .board .c-entry { left: 2.9rem; }
+  .board tbody.rec:target .c-rank, .board tbody.rec:target .c-entry { background: var(--plane); }
   .board .note-inner { position: sticky; left: 0.25rem; max-width: min(calc(100vw - 3rem), 73rem); }
 }
 
@@ -380,8 +386,8 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
   .board tr.main > :first-child, .board tr.main > :last-child { padding: 0; }
   .board [data-label]::before { content: attr(data-label); display: block; font-size: 0.6875rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-2); }
   .board .c-date::before, .board .c-links::before { display: none; }
-  .board .c-rec { grid-column: span 4; font-size: 1rem; width: auto; }
-  .board .c-rec::before { display: inline; margin-right: 0.4rem; }
+  .board .c-rank, .board .c-entry { grid-column: span 2; font-size: 1rem; width: auto; white-space: nowrap; }
+  .board .c-rank::before, .board .c-entry::before { display: inline; margin-right: 0.4rem; }
   .board tr.main > .c-date { grid-column: span 2; text-align: right; color: var(--text-2); align-self: center; }
   .board .c-score { grid-column: span 3; }
   .board .c-score strong { font-size: 1.1875rem; }

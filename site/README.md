@@ -36,11 +36,21 @@ records directory has one subdirectory per leaderboard, named by its id:
 The page shows every board of `boards.order` that has a directory, in that order, and leaves
 out the others: two boards today, three once `records/tokens/` exists. A directory that is not
 a board of `boards.order`, an empty board directory, or no board at all is an error, and so is
-a `.json` file directly in `records/`. (`pages.yml` builds only when every board it fetches
-has a record.) Each board numbers its records from `0000` (its baseline) without gaps, and
+a `.json` file directly in `records/`. (`pages.yml` builds once any board has a record, and
+writes no directory for a board that has none.) Each board numbers its records from `0000` (its baseline) without gaps, and
 each is checked for strict improvement on its own ranked number. A record on one board need
 not be a record on another, but every record carries every measurement it has: the page ranks
 a board by its own number and shows the others as informational columns.
+
+**Entries.** The record number counts the records of one board, so the same submission can
+have different numbers on different boards (record 19 of Bytes above Mathlib and record 9 of
+Source tokens, say). The page therefore never shows it. It names every record by its entry
+(`entry`, the number of the submission, the same on every board on which it set a record):
+"Entry 19" in the tiles, the tables, the list of recent records, the chart labels, tooltips
+and descriptions. Each table starts with two columns, Rank (1 for the current record, then
+2, 3, ... down the history) and Entry. The record number remains in the release tags
+(`main-0019`, `tokens-0009`) and so in the source and diff links built from them. Two records
+of one board may not have the same entry.
 
 Each `[boards.ID]` table gives the board's display name and one-line description, its unit
 (long, as in "canonical bytes", and short, as written after a number), the measure it is ranked
@@ -70,15 +80,16 @@ board (`<section id="BOARD">` with its heading, description, chart and table). T
 `hidden` in the HTML and no panel is: without JavaScript every board is shown, one after the
 other, and the tiles link to them. `site.js` shows the tab list, turns the panels into tab
 panels and shows only the selected one. It selects, in this order, the board named by the
-address (`#tokens`, or a record of it such as `#tokens-7`), the board chosen on the last visit
+address (`#tokens`, or the row of an entry on it such as `#tokens-7`), the board chosen on the last visit
 (`localStorage` key `fltspeedrun.board`; ignored where storage is unavailable), and the board
 the build marked as selected. Clicking a tab, or the arrow keys, Home and End on a focused tab,
 select a board and put its id in the address. Printing shows every board.
 
-**Recent records.** The latest `leaderboard.recent` submissions across all boards, newest
-first: records of different boards that come from the same commit are one entry. Each entry
-gives the date, submitter and models, each board's record number and step (percentage change
-from the previous record), and the summary.
+**Recent records.** The latest `leaderboard.recent` entries across all boards, newest first
+(by date, then by entry): the records of different boards that have the same entry are one
+item. Each item gives the entry, the date, submitter and models, one line for each board on
+which the entry set a record with its step (percentage change from the previous record of
+that board), and the summary.
 
 ## Record schema
 
@@ -88,7 +99,7 @@ Every key is required except `label` and `source.tokens`, and no other key is al
 | --- | --- | --- |
 | `board` | string | the id of a board of `boards.order`; equals the name of the directory the file is in |
 | `record` | integer | equals the `NNNN` of the file name |
-| `entry` | integer, optional | the number of the submission, the same on every board on which one commit set a record (0 to 999,999); absent in the records published before entry numbers existed, whose entry is then their `record` (`Record.entry` in `build.py`, `entry` in `records.json`) |
+| `entry` | integer, optional | the number of the submission, the same on every board on which one commit set a record (0 to 999,999), and different from the entry of every other record of the same board; absent in the records published before entry numbers existed, whose entry is then their `record` (`Record.entry` in `build.py`, `entry` in `records.json`) |
 | `label` | string, untrusted, optional | short name of the entry; shown up to 40 characters; may be absent or `null`, and is then left out of the page |
 | `date` | string | `YYYY-MM-DD`, a real date, not earlier than the previous record's on the same board |
 | `submitter` | string, untrusted | shown up to 80 characters |
@@ -111,8 +122,8 @@ The page derives everything else: change from the previous record, percent of ba
 the links. The release tag of a record is its board and number, `main-0017` or `tokens-0004`.
 Source and diff links are built from the tags and `source.dir`
 (`REPO/tree/main-0017/proof`, `REPO/compare/main-0016...main-0017`) and the pull-request link
-from `pr`, so a record cannot choose where they point. `source.commit` is used only to
-group the records of one submission in the list of recent records, never for links.
+from `pr`, so a record cannot choose where they point. `source.commit` is checked but not
+used by the page: the records of one submission are grouped by `entry`.
 `export.url` is the only URL a record supplies; it is used only if it is an
 `https://github.com/OWNER/REPO/...` link into this repository with a plain path (no query,
 fragment, `..`, `%` escapes or unusual characters).
@@ -120,7 +131,7 @@ fragment, `..`, `%` escapes or unusual characters).
 `records.json` repeats the validated records (text already sanitized, a rejected
 `export.url` replaced by `null`) as
 `{"schema": 2, "repository": ..., "boards": {"main": [...], "axioms": [...], ...}}`, one list per
-board shown.
+board shown. Every record there has `entry`, with the fallback applied.
 
 ## What fails and what warns
 
@@ -191,7 +202,8 @@ the page-wide fragments should not name a board's placeholders):
 | `{{board_methods}}` | the `method` fragments of the boards shown |
 | `{{BOARD_name}}`, `{{BOARD_unit}}` | the board's display name and unit |
 | `{{BOARD_score}}` | the ranked number of the board's current record |
-| `{{BOARD_record_no}}`, `{{BOARD_record_name}}` | its number; "No. 17" or, with a label, "No. 17 (label)" |
+| `{{BOARD_entry}}`, `{{BOARD_entry_name}}` | its entry; "Entry 17" or, with a label, "Entry 17 (label)" |
+| `{{BOARD_record_no}}` | its number on the board, as in its release tag (for links to the tag, not for display) |
 | `{{BOARD_submitter}}`, `{{BOARD_models}}`, `{{BOARD_who}}` | who set it; `who` is both on one line |
 | `{{BOARD_date_iso}}`, `{{BOARD_date_long}}` | its date |
 | `{{BOARD_baseline_score}}`, `{{BOARD_baseline_submitter}}`, `{{BOARD_baseline_date_iso}}`, `{{BOARD_baseline_date_long}}` | record 0 of the board |
@@ -199,7 +211,7 @@ the page-wide fragments should not name a board's placeholders):
 | `{{repo_url}}`, `{{rules_url}}`, `{{readme_url}}`, `{{records_json}}` | links |
 | `{{lean_version}}`, `{{lean_url}}`, `{{mathlib_rev}}`, `{{mathlib_url}}` | the frozen base, from `[base]` |
 
-The ids `BOARD`, `BOARD-h`, `BOARD-N`, `tab-BOARD` and `chart-...` are generated; a
+The ids `BOARD`, `BOARD-h`, `BOARD-N` (the row of entry N), `tab-BOARD` and `chart-...` are generated; a
 fragment must not use them. An unknown placeholder, an unclosed tag or a repeated id stops the
 build.
 
@@ -218,7 +230,7 @@ legend above names the boards. Its tooltip lists, at each date, the record that 
 board.
 
 **A board's chart.** `chart.x = "record"` (the default) spaces the records evenly in the order
-they were set and shows their dates in a second row underneath, grouped by day, then by month,
+they were set, labels them by entry, and shows their dates in a second row underneath, grouped by day, then by month,
 then by year as the history grows. Every record stays visible and reachable however unevenly
 records arrive. `chart.x = "date"` draws a step line against time, which shows how long each
 record stood but compresses any burst of records into a vertical cliff. The vertical axis

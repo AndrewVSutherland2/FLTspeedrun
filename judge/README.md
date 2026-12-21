@@ -520,7 +520,7 @@ be stopped; see the top of `tests/e2e.py`.
 
 ## What the judge does not do
 
-- It does not decide what a record is worth beyond the two numbers, and it does not merge.
+- It does not decide what a record is worth beyond the numbers it reports, and it does not merge.
 - The sandbox is not part of the argument for a verdict. It protects the machine that
   builds. A build that escapes it can still only hand over an export.
 - A kernel-special name introduced after Lean 4.34.1 is not protected by the base table.

@@ -34,9 +34,7 @@ theorem prime_unramified (K : Type) [Field K] [NumberField K] :
 /-- Tile noise: one residue class mod the square. -/
 abbrev tile (v : FinPlace K) : Noise K where
   α := ModO K (v.resPrime.val ^ 2)
-  fin := by
-    have : NeZero v.resPrime.val := ⟨v.resPrime.property.ne_zero⟩
-    infer_instance
+  fin := inferInstance
   play := ModO.rep (RingOfIntegers.basis K)
 
 /-- Containing band. -/

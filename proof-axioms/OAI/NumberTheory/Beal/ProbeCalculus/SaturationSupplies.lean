@@ -135,7 +135,7 @@ theorem shift_shift (W : World L) (a b : Plane) :
 
 theorem assigns_iff : W.Assigns A x ↔ W.Local A x ∧ W.At 0 x := by
   simp only [Assigns, Local, At, AtSeq, Known, Sum.elim_inr, Ctx.Assigns]
-  rw [eventually_and, and_and_and_comm, and_self]; rfl
+  rw [eventually_and, ← and_and_left]; rfl
 
 section
 variable {c d : Chart L}

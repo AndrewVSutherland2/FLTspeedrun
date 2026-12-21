@@ -395,7 +395,7 @@ theorem raw_cool (P : BProbe L I X) (h : 0 ≤ t) :
 theorem cool_sup (P Q : BProbe L I X) (t : ℝ) : (P ⊔ Q).cool t = P.cool t ⊔ Q.cool t := by
   apply raw_injective
   simp only [cool, raw_sup, Probe.shift_sup]
-  rw [sup_sup_sup_comm _ (Probe.tap 0), sup_idem]
+  exact sup_sup_distrib_right _ _ _
 
 theorem cool_finset_sup (s : Finset κ) (p : κ → BProbe L I X) (t : ℝ) :
     (s.sup p).cool t = s.sup (fun i => (p i).cool t) :=

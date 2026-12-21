@@ -451,8 +451,7 @@ lemma Covers.finite_tail (h : Covers q s) (hq : 1 < q) (hs : IsBand s) :
       le_mul_of_one_le_left (hA0.trans_le hr.1).le (one_le_zpow₀ hq.le hk0.le)
     exact (hr'.trans h₂).not_gt (hAu.trans_le hr.1)
 
-  obtain ⟨n, rfl⟩ : ∃ n : ℕ, k = -(n : ℤ) := by
-    exact ⟨(-k).toNat, by rw [Int.toNat_of_nonneg (neg_nonneg.mpr hk0), neg_neg]⟩
+  obtain ⟨n, rfl⟩ := Int.exists_eq_neg_ofNat hk0
   rw [zpow_neg, zpow_natCast, ← div_eq_inv_mul] at hk h₁
   refine ⟨n, ?_, hk⟩
   rw [le_div_iff₀' (pow_pos hq0 _)] at h₁

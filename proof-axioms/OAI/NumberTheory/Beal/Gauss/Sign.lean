@@ -209,7 +209,7 @@ theorem Good.scale (h : Good a p) {g : ℝ} (hg : 0 < g) : Good (a.scale g) (p.s
     have hm : (L.map (g • ·)).supp ⊆ (s.image (g • ·) : Set Plane) := by
       simpa only [Layout.supp_map, Finset.coe_image] using Set.image_mono hL
     have h' := h.lower (g • w) (hs.image _) hm hD hd
-    rw [map_smul, smul_eq_mul, width_scale _ hg.le] at h'
+    rw [map_smul, smul_eq_mul, Flat.width_scale _ hg.le] at h'
     rw [PriceAt.scale_real, PriceAt.scale_real, Arena.scale_eval, Arena.scale_emb]
     apply le_of_mul_le_mul_left _ hg
     rwa [mul_sub, mul_inv_cancel_left₀ hg.ne', mul_add, mul_inv_cancel_left₀ hg.ne',

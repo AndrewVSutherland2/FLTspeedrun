@@ -30,7 +30,7 @@ theorem pull_tap (a : Plane) : (tap a : Probe L I Y).pull a f = tap a := by
 
 theorem pull_sup (a : Plane) : (F ⊔ G).pull a f = F.pull a f ⊔ G.pull a f := by
   refine ext fun _ _ => ?_
-  rw [has_pull,has_sup,has_sup,has_pull,has_pull, and_and_and_comm, and_self]
+  rw [has_pull,has_sup,has_sup,has_pull,has_pull, ← and_and_left]
 
 theorem pull_mono {F G : Probe L I Y} (h : F ≤ G) : F.pull a f ≤ G.pull a f := by
   rw [← sup_eq_right, ← pull_sup, sup_eq_right.mpr h]
@@ -132,8 +132,8 @@ theorem defect_pull_interval (h : (G.pull a f).len - (F.pull a f).len = G.len - 
     (U.pull a f).defect (V.pull a f) = U.defect V := by
   -- The length change is antitone, so equality at the endpoints forces constancy.
   have swap {a b c d : Asymptotic u} (k : a - b ≤ c - d) : a - c ≤ b - d := by
-    rw [le_sub_iff_add_le, sub_add_eq_add_sub, sub_le_iff_le_add, add_comm b]
-    rwa [le_sub_iff_add_le, sub_add_eq_add_sub, sub_le_iff_le_add] at k
+    rw [sub_le_sub_iff, add_comm b]
+    exact sub_le_sub_iff.mp k
   have constant {T} (h₀ : F ≤ T) (h₁ : T ≤ G) :
       (T.pull a f).len - T.len = (F.pull a f).len - F.len := by
     have lo := defect_pull_le f T F a
@@ -177,7 +177,7 @@ theorem defect_res_le (P Q : Probe L I X) (h : J ≤ I) :
 theorem res_sup (P Q : Probe L I X) (h : J ≤ I) : (P ⊔ Q).res J = P.res J ⊔ Q.res J := by
   refine ext fun W x => ?_
   rw [has_res h, has_sup, has_sup, has_res h, has_res h]
-  exact ⟨fun h => ⟨⟨h.1, h.2.1⟩, h.1, h.2.2⟩, fun h => ⟨h.1.1, h.1.2, h.2.2⟩⟩
+  exact and_and_left
 
 theorem res_shiftSeq (P : Probe L I X) (s : ι → Plane) (h : J ≤ I) :
     (P.shiftSeq s).res J = (P.res J).shiftSeq s := by
@@ -222,7 +222,7 @@ private theorem separator_point (h : I.Split J K) (p q M ε : ℝ) (hε : 0 < ε
       have hb : 0 ≤ (n:ℝ) * (r-K.lo) :=
         mul_nonneg (Nat.cast_nonneg _) (sub_nonneg.mpr hr.1)
       exact max_le_max (sub_le_sub le_rfl (le_add_of_nonneg_right hb)) le_rfl
-    · have he : ∀ᵐ r ∂slopeVol, r ≠ K.lo := by simp [ae_iff]
+    · have he : ∀ᵐ r ∂slopeVol, r ≠ K.lo := Measure.ae_ne slopeVol _
       filter_upwards [ae_restrict_mem K.measurableSet, ae_restrict_of_ae he] with r hr ne
       apply tendsto_const_nhds.congr'
       filter_upwards [(tendsto_natCast_atTop_atTop.atTop_mul_const

@@ -285,15 +285,14 @@ a frame, with optional markers. See `TreeFrame.lean` for context.
 section
 
 open Spectral Filter
-variable {m : ℕ}
 
 /-- Width increment: X packets expand twice, Z packets once. -/
-def inc : Letter m → ℕ := Sum.elim (fun _ => 2) (fun _ => 1)
+def inc : Letter → ℕ := Sum.elim (fun _ => 2) (fun _ => 1)
 
 /-- Corresponding increment of output scale. -/
-def shift (D : ℕ) (i : Letter m) : ℝ := 2 * (inc i * log D)
+def shift (D : ℕ) (i : Letter) : ℝ := 2 * (inc i * log D)
 
-theorem shift_eq (D : ℕ) (i : Letter m) : shift D i = 4 * log D + Act.logScale (-2 * log D) i := by
+theorem shift_eq (D : ℕ) (i : Letter) : shift D i = 4 * log D + Act.logScale (-2 * log D) i := by
   cases i <;> simp only [shift, inc, Act.logScale, Sum.elim_inl, Sum.elim_inr] <;>
     push_cast <;> grobner
 
@@ -302,7 +301,7 @@ credit at increment `t` if the X rows of the inverse matrix
 only involve rows tapped to at least that increment.
 -/
 structure Move (s : Input K) (D : ℕ) where
-  act : Act K s.m
+  act : Act K
   vol : act.Vol (-2 * log D)
   mark : Bool
   t : ℝ
@@ -314,12 +313,12 @@ namespace Move
 variable {s : Input K} {D : ℕ}
 variable (a : Move s D) (b : Band)
 
-def active (τ : Gal(K/ℚ)) : Finset (Letter s.m) :=
+def active (τ : Gal(K/ℚ)) : Finset Letter :=
   if a.mark then {.inl (.inl (s.slot τ))} else ∅
 
 /-- One-letter frame. Each rebate uses just one active position
 (and none, if markers are off). -/
-def frame : Frame K (Letter s.m) Gal(K/ℚ) where
+def frame : Frame K Letter Gal(K/ℚ) where
   mat := a.act.mat
   h := a.act.h
   scale := shift D
@@ -358,7 +357,7 @@ theorem sound : (a.frame b).Sound where
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ => (mul_left_comm ..)
 
-theorem slots (i : Letter s.m) :
+theorem slots (i : Letter) :
     (a.frame b).slots i = if a.mark then currentSlots s b i else 0 := by
   by_cases h : a.mark
   · simp only [Frame.slots, frame, active, h, ite_true, Finset.mem_singleton, currentSlots]
@@ -397,7 +396,7 @@ theorem sum_row (top : ℝ) :
 
 theorem sum_slope :
     (∑ i, (a.frame b).slope i) =
-      Module.finrank ℚ K * (∑ i : Letter s.m, shift D i)
+      Module.finrank ℚ K * (∑ i : Letter, shift D i)
         - (if a.mark then 2 * b.len * Module.finrank ℚ K else 0) := by
   rw [← Fintype.card_mul_expect, Frame.mean_slope _ (a.sound b) b.len (fun _ => rfl),
     mul_sub, mul_left_comm _ (Module.finrank ℚ K : ℝ), mul_left_comm _ (2 * b.len)]
@@ -471,7 +470,7 @@ open Spectral WindowPrice
 
 /-- Bounds for data fixed while choosing `g`. -/
 structure Bounds (s : Input K) (D : ℕ) (g : Rate) : Prop where
-  letters : (Fintype.card (Letter s.m) : ℝ) ≤ g.r 1
+  letters : (Fintype.card Letter : ℝ) ≤ g.r 1
   degree : (Module.finrank ℚ K : ℝ) ≤ g.r 1
   band_lo : |log s.band.lo| ≤ g.r 1
   band_hi : |log s.band.hi| ≤ g.r 1
@@ -564,15 +563,15 @@ def snap : State s r.fam.q A where
 
 /-- Child for one move (accepts non-bounded moves too, which needn't
 give valid children). -/
-def child (a : Move s D) : Node K (A × Letter s.m) (J ⊕ Gal(K/ℚ)) where
+def child (a : Move s D) : Node K (A × Letter) (J ⊕ Gal(K/ℚ)) where
   ix i := x.ix i.1 + inc i.2
   f := x.f.tensor (a.frame (r.snap l x).band)
 
 /-- Baseline price to use on snapshot: parent price with a simple
 width adjustment, using the deepened packet family. -/
 def refPrice : ℝ :=
-  Fintype.card (Letter s.m) * r.price x +
-  (𝔼 j, x.f.h j) * Module.finrank ℚ K * (∑ i : Letter s.m, shift D i)
+  Fintype.card Letter * r.price x +
+  (𝔼 j, x.f.h j) * Module.finrank ℚ K * (∑ i : Letter, shift D i)
 
 def heights : Set ℝ :=
   {y | ∃ (A J : Type) (_ : Fintype A) (_ : DecidableEq A) (_ : Nonempty A) (_ : Fintype J)

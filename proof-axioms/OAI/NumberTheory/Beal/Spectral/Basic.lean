@@ -48,6 +48,12 @@ theorem α_ne_zero [Nontrivial R] : (fun i ↦ (F.α i : R)) ≠ 0 := by
   have hd := F.det_cast (R := R)
   simp [hc] at hd
 
+theorem α_sq_pos : 0 < (F.α 0 : ℝ) ^ 2 + (F.α 1 : ℝ) ^ 2 := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp (F.α_ne_zero (R := ℝ))
+  rcases show i = 0 ∨ i = 1 by omega with rfl | rfl
+  · exact add_pos_of_pos_of_nonneg (sq_pos_of_ne_zero hi) (sq_nonneg _)
+  · exact add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_ne_zero hi)
+
 theorem coords (z : Fin 2 → R) (i : Fin 2) : z i = F.pivot z * F.α i + F.cross z * F.β i := by
   rw [pivot, cross]
   rcases show i = 0 ∨ i = 1 by omega with rfl | rfl

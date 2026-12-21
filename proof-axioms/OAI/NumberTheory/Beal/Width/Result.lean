@@ -189,7 +189,7 @@ private theorem total {H : ℝ} (hH : 0 ≤ H) (hh : H ≤ g.r 500000) :
   refine Finset.sum_le_sum fun i _ => ?_
   refine le_trans ?_ (gain_bound (n := P.N i) ha hH hh ?_ ?_ (P.L.k i))
   · rw [Setup.N, Low.len, Nat.cast_mul]
-    exact le_of_eq (by ac_rfl)
+    exact le_of_eq (by simp only [mul_assoc, mul_comm, mul_left_comm])
   · rw [Setup.N, Low.len, Nat.cast_mul]
     rates [hs.q_lo, show 1 ≤ P.L.m i from P.L.pos i]
   · rw [Setup.N, Low.len, Nat.cast_mul]
@@ -240,7 +240,7 @@ private theorem solo_bound (t) (ht : 0 ≤ t) (hh : t ≤ g.r 500000) (n) :
     have he : 0 < eK := Module.finrank_pos
     rw [hd, P.leaf_zero, P.S.width P.pos, start, mul_div_cancel₀ _ (by positivity),
       Nat.card_eq_fintype_card]
-    exact le_of_eq (by ac_rfl)
+    exact le_of_eq (by rw [mul_mul_mul_comm])
   | succ n ih =>
     refine le_trans ?_ ((add_le_add ih (total P hs ha ht hh)).trans (solo_gain C sat P n ht))
     rw [P.leaf_succ, P.width_expand, ← mul_add, ← add_mul, ← mul_add]

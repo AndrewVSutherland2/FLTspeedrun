@@ -144,7 +144,7 @@ private def markers (S : State s q A) (t : ℝ) : ℝ :=
 
 /-- Predicted increment for the pure move. -/
 private def target (S : State s q A) (U t : ℝ) : ℝ :=
-  S.b * (Fintype.card (XCoord s.m) * U + 2 * t) +
+  S.b * (Fintype.card XCoord * U + 2 * t) +
   (U-t) * finrank ℚ K * s.j + markers S t
 
 /-- The negative move and the idle lower estimate turn polarity into a lower
@@ -551,7 +551,7 @@ end Run
 open Filter
 
 private theorem eventual_bounds (s : Input K) (D : ℕ) : ∀ᶠ g in atTop, Bounds s D g := by
-  filter_upwards [Rate.big_r (Fintype.card (Letter s.m)), Rate.big_r (finrank ℚ K),
+  filter_upwards [Rate.big_r (Fintype.card Letter), Rate.big_r (finrank ℚ K),
     Rate.big_r |log s.band.lo|, Rate.big_r |log s.band.hi|,
     Rate.big_r s.band.len, Rate.big_r (log D)] with g a b c d e f
   exact ⟨a,b,c,d,e,f⟩

@@ -71,9 +71,6 @@ private lemma u_cont {x : ℝ} (σ : ℝ) (hx : 0 < x) : ContinuousAt (u σ) x :
       (fun t : ℝ => exp (-(σ : ℂ)*t)) x by fun_prop)).congr
     ((eventually_ge_nhds hx).mono fun _ h => (u_apply σ h).symm)
 
-lemma line_ne {s : ℂ} (hs : 0 < s.re) : s ≠ 0 := by
-  intro he; rw [he,zero_re] at hs; exact lt_irrefl _ hs
-
 private lemma lap_one {s : ℂ} (hs : 0 < s.re) : lap (fun _ => 1) s = 1/s := by
   simp only [lap, ofReal_one,one_mul]
   rw [integral_exp_mul_complex_Ioi (by simpa using hs),
@@ -102,7 +99,7 @@ lemma kernel_cont (h : 1 < σ) : Continuous (fun v => kernel ⟨σ,v⟩) := by
   refine continuous_iff_continuousAt.mpr fun v => ?_
   have hs : 0 < (⟨σ,v⟩ : ℂ).re := zero_lt_one.trans h
   exact (((D_diff hs (F_ne h)).continuousAt.div (continuousAt_id.pow _)
-    (pow_ne_zero _ (line_ne hs))).comp
+    (pow_ne_zero _ (ne_zero_of_re_pos hs))).comp
     (line_cont σ).continuousAt)
 
 lemma kernel_int (h : 1 < σ) (h₂ : σ ≤ 2) : Integrable (fun v => kernel ⟨σ,v⟩) :=

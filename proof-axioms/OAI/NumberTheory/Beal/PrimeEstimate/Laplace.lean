@@ -2,6 +2,7 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import Mathlib.NumberTheory.LSeries.SumCoeff
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import OAI.Arithmetic
 
 /-! # Laplace transforms used for PNT
@@ -50,31 +51,28 @@ lemma Growth.norm_lap (h : Growth f a C) (hs : a < s.re) : ‖lap f s‖ ≤ C /
 
 lemma Growth.differentiable (h : Growth f a C) (hs : a < s.re) : DifferentiableAt ℂ (lap f) s := by
   have hm := h.meas
-  let b := (s.re-a)/4
-  have hb : 0 < b := by unfold b; linarith_grobner
-  have hn : {z : ℂ | a + 2*b < z.re} ∈ nhds s :=
-    (isOpen_lt continuous_const continuous_re).mem_nhds
-      (show a + 2*b < s.re by unfold b; linarith_grobner)
+  obtain ⟨b,hab,hb⟩ := exists_between hs
+  have hn : {z : ℂ | b < z.re} ∈ nhds s :=
+    (isOpen_lt continuous_const continuous_re).mem_nhds hb
+  -- Differentiating inserts x. On this half-plane its majorant is a gamma density.
+  have hi : IntegrableOn (fun x : ℝ => x * Real.exp ((a-b)*x)) (Ioi 0) := by
+    simpa only [Real.rpow_one, neg_sub] using
+      integrableOn_rpow_mul_exp_neg_mul_rpow (s := 1) (p := 1)
+        (neg_one_lt_zero.trans zero_lt_one) zero_lt_one (sub_pos.mpr hab)
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (F := fun z x => (f x : ℂ) * exp (-z*x)) hn
     (Eventually.of_forall fun _ => ?_) (h.integrable hs)
     (F' := fun z x => (f x : ℂ) * exp (-z*x) * (-(x : ℂ))) ?_ ?_
-    ((integrableOn_exp_mul_Ioi (neg_neg_of_pos hb) 0).integrable.const_mul (C/b))
-    ?_).2.differentiableAt
+    (hi.integrable.const_mul C) ?_).2.differentiableAt
   · fun_prop
   · fun_prop
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx z hz
     change 0 < x at hx
-    change a + 2 * b < z.re at hz
-    have hc := h.nonneg
-    rw [norm_mul, norm_neg, norm_real, Real.norm_of_nonneg hx.le]
-    have hx' : x ≤ b⁻¹ * Real.exp (b*x) :=
-      (le_inv_mul_iff₀ hb).mpr (by linarith_grobner [Real.add_one_le_exp (b*x)])
-    calc
-      _ ≤ (C * Real.exp ((a-z.re)*x)) * (b⁻¹ * Real.exp (b*x)) :=
-        mul_le_mul (h.bound_mul z x hx.le) hx' hx.le (by positivity)
-      _ = C/b * Real.exp ((a-z.re+b)*x) := by rw [add_mul, Real.exp_add]; grobner
-      _ ≤ C/b * Real.exp (-b*x) := by gcongr; linarith_grobner
+    change b < z.re at hz
+    rw [norm_mul, norm_neg, norm_real, Real.norm_of_nonneg hx.le, mul_comm _ x, mul_left_comm C]
+    refine mul_le_mul_of_nonneg_left ((h.bound_mul z x hx.le).trans ?_) hx.le
+    exact mul_le_mul_of_nonneg_left
+      (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (sub_le_sub_left hz.le _) hx.le)) h.nonneg
   · refine Eventually.of_forall fun x z _ => ?_
     simpa [← mul_assoc] using (((hasDerivAt_id' z).neg.mul_const (x : ℂ)).cexp.const_mul (f x : ℂ))
 

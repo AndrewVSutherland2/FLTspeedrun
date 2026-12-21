@@ -145,9 +145,7 @@ theorem pair_rev (a b : State s) (j : Fin s.n) : pair a b j = pair b a j.rev := 
     rw [Fin.val_rev]
     exact Nat.not_lt.mpr (Nat.le_sub_of_add_le ((Nat.add_le_add le_rfl h).trans hl.le))
   simp only [pair, Fin.rev_rev]
-  by_cases h : j.val < (stateCodec s).len
-  · rw [dite_eq_left h, dite_eq_right (disjoint h), dite_eq_left h]
-  · simp only [dite_eq_right h]
+  exact dite_dite_comm _ _ disjoint
 
 def index (k : (stateCodec s).idx) : Fin s.n :=
   ⟨((stateCodec s).pos k).val, ((stateCodec s).pos k).isLt.trans

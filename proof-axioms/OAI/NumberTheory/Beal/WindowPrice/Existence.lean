@@ -122,7 +122,7 @@ private lemma stretch_v (g : Factor) (v : FinPlace K) (hk : 0 < κ) (z : Z.Z v �
     (P.stretch g).cost (Z.thermalLab hk z) 0 =
       g.val * P.cost (scaledWarm Z v hk g z) 0 := by
   rw [scaledWarm, Gauss.Zoom.covary P e (Z.thermalLab hk z) S.arena rfl
-    (fun k => S.generic_lab (Z.pr z k)), mul_inv_cancel_left₀ g.property.ne']
+    (fun k => S.generic_lab (z k)), mul_inv_cancel_left₀ g.property.ne']
   rfl
 
 include hs

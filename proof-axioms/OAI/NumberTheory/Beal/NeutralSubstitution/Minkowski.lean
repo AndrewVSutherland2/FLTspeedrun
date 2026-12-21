@@ -183,7 +183,7 @@ lemma minkowski (A : Set (FinPlace K)) (hA : A.Finite) :
   let E (v : FinPlace K) := if v ∈ A then log v.step else 0
   have hE : ∀ᶠ v in cofinite, E v = 0 :=
     hA.eventually_cofinite_notMem.mono fun _ h => ite_eq_right h
-  refine ⟨log 2 + |spanLoss K| - spanLoss K + fieldLoss K + mean (away E), ?_⟩
+  refine ⟨fieldLoss K + (log 2 + spanLoss K) + mean (away E), ?_⟩
   intro F hc hd he r m hm hf hi
   choose l t z data using fun v => triangle (F v) v (hd v) (E := E v)
     (by
@@ -206,33 +206,18 @@ lemma minkowski (A : Set (FinPlace K)) (hA : A.Finite) :
   have hb := right.2.1
   have hb' := right.2.2
   have hlog : 0 < log 2 := log_pos one_lt_two
-  -- Split the volume estimate once. A coordinate with effective mean u
-  -- needs only a bound on its remaining archimedean loss.
+  -- Both coordinates will have effective mean q after balancing.
   let q := (mean (away l) + mean (away t)) / 2
   have hq : m / 2 ≤ q + mean (away E) := by
     rw [div_le_iff₀ two_pos, add_mul, div_mul_cancel₀ _ two_ne_zero, mul_comm _ 2]
     exact hm'
-  have budget (u d : ℝ) (hu : q ≤ u) (hd : d ≤ log 2 + |spanLoss K|) :
-      fieldLoss K - spanLoss K - u + d ≤
-        log 2 + |spanLoss K| - spanLoss K + fieldLoss K + mean (away E) - m/2 := by
+  have budget (d : ℝ) (hd : d ≤ log 2 + spanLoss K) :
+      fieldLoss K - q + d ≤
+        fieldLoss K + (log 2 + spanLoss K) + mean (away E) - m/2 := by
     rw [le_sub_iff_add_le]
-    refine (add_le_add (add_le_add le_rfl hd) (hq.trans (add_le_add hu le_rfl))).trans_eq ?_
-    rw [← add_assoc, add_right_comm _ _ u, sub_add_cancel,
-      sub_add_eq_add_sub, sub_add_eq_add_sub (log 2 + _) (spanLoss K) (fieldLoss K),
-      add_comm (fieldLoss K)]
-  -- If the second mean is large enough, use the vertical axis alone.
-  by_cases hle : mean (away l) ≤ mean (away t)
-  · refine ⟨![0,b], fun h => hb0 (congrFun h 1), fun v => hbox v _
-      (by simpa using (exp_pos (l v)).le) (by simpa using hb v), fun w => ?_⟩
-    refine Fin.forall_fin_two.mpr
-      ⟨by simpa using (exp_pos _).le, (hb' w).trans (exp_le_exp.mpr ?_)⟩
-    have hq' : q ≤ mean (away t) := by
-      unfold q
-      rw [div_le_iff₀ two_pos, mul_two]
-      exact add_le_add hle le_rfl
-    simpa only [add_zero] using budget _ 0 hq' (add_nonneg hlog.le (abs_nonneg _))
-  -- Otherwise transfer half the gap between the two means using the grid.
-  have habs := le_abs_self (spanLoss K)
+    refine (add_le_add (add_le_add le_rfl hd) hq).trans_eq ?_
+    rw [← add_assoc, add_right_comm _ _ q, sub_add_cancel]
+  -- Balance the two means by a single application of the grid estimate.
   refine (scaled hl0 (fun v => (data v).2.2.1)).elim fun a left => ?_
   have ha0 := left.1
   have ha := left.2.1
@@ -241,8 +226,7 @@ lemma minkowski (A : Set (FinPlace K)) (hA : A.Finite) :
   obtain ⟨c,hc⟩ := FinPlace.strong_approx (fun v => z v * a / b)
     (h0.mono fun v h => by rw [h.2.2, zero_mul, zero_div])
     (fun _ => zero_lt_one) (Eventually.of_forall fun _ => le_rfl)
-  have hs' : 0 ≤ s := (half_pos (sub_pos.mpr (lt_of_not_ge hle))).le
-  refine (grid c hs').elim fun x row => row.elim fun y hgrid => ?_
+  refine (grid c s).elim fun x row => row.elim fun y hgrid => ?_
   have hx0 := hgrid.1
   have hx := hgrid.2.1
   have hy := hgrid.2.2.1
@@ -254,7 +238,11 @@ lemma minkowski (A : Set (FinPlace K)) (hA : A.Finite) :
   have htq : mean (away t) + s = q := by
     unfold q s
     rw [add_div, sub_div, ← add_sub_assoc, add_comm, add_sub_assoc, sub_half]
-  refine ⟨![a*x,b*(c*x-y)], fun h => mul_ne_zero ha0 hx0 (congrFun h 0), fun v => ?_, ?_⟩
+  refine ⟨![a*x,b*(c*x-y)], ?_, fun v => ?_, ?_⟩
+  · intro h
+    have e : x = 0 := (mul_eq_zero.mp (show a*x = 0 from congrFun h 0)).resolve_left ha0
+    have f : c*x-y = 0 := (mul_eq_zero.mp (show b*(c*x-y) = 0 from congrFun h 1)).resolve_left hb0
+    exact hx0 e (by simpa [e] using f)
   · have hx := (FinPlace.isIntegral_iff x).mp hx v
     apply hbox
     · rw [Matrix.cons_val_zero, map_mul]
@@ -275,11 +263,11 @@ lemma minkowski (A : Set (FinPlace K)) (hA : A.Finite) :
     · refine (mul_le_mul (ha' w) (hx' w) (w.1.nonneg _) (exp_pos _).le).trans ?_
       rw [← exp_add, exp_le_exp]
       rw [add_assoc s, ← add_assoc _ s, sub_add_eq_add_sub, ← sub_sub_eq_add_sub, hlq]
-      exact budget _ _ le_rfl (add_le_add le_rfl habs)
+      exact budget _ le_rfl
     · refine (mul_le_mul (hb' w) (hy' w) (w.1.nonneg _) (exp_pos _).le).trans ?_
       rw [← exp_add, exp_le_exp]
       rw [← add_assoc _ (-s), ← sub_eq_add_neg, ← sub_add_eq_sub_sub, htq]
-      exact budget _ _ le_rfl (habs.trans (le_add_of_nonneg_left hlog.le))
+      exact budget _ (le_add_of_nonneg_left hlog.le)
 
 end Box
 

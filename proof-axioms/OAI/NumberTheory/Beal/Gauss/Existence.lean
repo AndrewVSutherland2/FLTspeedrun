@@ -304,9 +304,7 @@ private theorem poly_lower (w : ν → ℝ) (f : A → ℝ) {P : MvPolynomial ν
     {C : Prop} (use : ∀ b : ℝ, 0 < b → (∀ {v : AbsoluteValue A ℝ} (_h : ∀ c, v c ≤ f c)
       {I : Type} {u : Ultrafilter I} {x : I → ν → A}, Orthogonal v u x w →
       ∀ᶠ i in u, b < v (eval (x i) P)) → C) : C := by
-  obtain ⟨d,hd⟩ : ∃ d, P.coeff d ≠ 0 := by
-    by_contra! h
-    exact hP (MvPolynomial.ext _ _ fun d => by simp [h])
+  obtain ⟨d,hd⟩ := MvPolynomial.ne_zero_iff.mp hP
   let c := P.coeff d
   let r := max (f c⁻¹) 0 + 1
   have rp : 0 < r := add_pos_of_nonneg_of_pos (le_max_right _ _) zero_lt_one

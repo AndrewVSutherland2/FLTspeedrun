@@ -218,7 +218,16 @@ private theorem tree (hv : IsNonarchimedean v) (hs : ∀ x ∈ S, v x ≤ 1)
     have hx x (h : x ∈ s₁) := norm_one hv (h₁.2.2.2 x h)
     have dis : Disjoint s₁ s₀ := disjoint_left.mpr fun x h k => (hn₀ x k).ne (hx x h)
     refine ⟨s₁ ∪ s₀, ?_, ?_, h₁.2.2.1.union h₀.2.2.1 dis ?_⟩
-    · rw [card_union_of_disjoint dis, h₁.1, h₀.1]; omega
+    · have halves (k : ℕ) : (k+1)/2 + k/2 = k := by
+        induction k with
+        | zero => rfl
+        | succ k ih =>
+          rw [Nat.add_div_right k (by decide : 0 < 2), Nat.add_right_comm,
+            Nat.add_comm (k/2), ih]
+      rw [card_union_of_disjoint dis, h₁.1, h₀.1, ← Nat.add_assoc,
+        Nat.add_right_comm (d/2) 1]
+      simpa only [Nat.succ_eq_add_one, Nat.sub_add_cancel hd] using congrArg Nat.succ
+        (congrArg Nat.succ (halves (d-1)))
     · exact fun x h => (mem_union.mp h).elim (h₁.2.1 x) (h₀.2.1 x)
     · intro x h y k
       rw [sub_eq_add_neg, hv.add_eq_left_of_lt (AbsoluteValue.map_neg _), hx x h]
@@ -345,27 +354,25 @@ private theorem av_nat (hv : IsNonarchimedean v) (hp : p.Prime) (hl : v p < 1)
 
 private def defect (p m : ℕ) : ℝ := (m:ℝ) / (p-1) - padicValNat p m.factorial
 
-private theorem defect_nonneg (hp : p.Prime) (m : ℕ) : 0 ≤ defect p m := by
+-- Legendre's formula makes the cost of dropping one base-p digit at most one.
+private theorem defect_eq (hp : p.Prime) (m : ℕ) :
+    defect p m = ((p.digits m).sum : ℝ) / (p-1) := by
   have : Fact p.Prime := ⟨hp⟩
   have h : (1:ℝ) < p := by exact_mod_cast hp.one_lt
-  rw [defect, sub_nonneg, le_div_iff₀' (sub_pos.mpr h), ← Nat.cast_one (R := ℝ),
-    ← Nat.cast_sub hp.one_lt.le]
-  exact_mod_cast (sub_one_mul_padicValNat_factorial (p := p) m).trans_le (Nat.sub_le ..)
+  rw [defect, sub_eq_iff_eq_add', ← sub_eq_iff_eq_add, ← sub_div,
+    div_eq_iff (sub_pos.mpr h).ne', mul_comm, ← Nat.cast_one (R := ℝ),
+    ← Nat.cast_sub hp.one_lt.le, ← Nat.cast_sub (Nat.digit_sum_le p m)]
+  exact_mod_cast (sub_one_mul_padicValNat_factorial (p := p) m).symm
 
 private theorem defect_step (hp : p.Prime) (m : ℕ) : defect p m ≤ defect p (m/p) + 1 := by
-  have : Fact p.Prime := ⟨hp⟩
   have h : (1:ℝ) < p := by exact_mod_cast hp.one_lt
-  have hm : (m:ℝ) + 1 ≤ (p:ℝ) * ((m/p:ℕ) + 1 : ℝ) := by
-    exact_mod_cast (show m + 1 ≤ p * (m/p+1) from
-      (Nat.div_lt_iff_lt_mul hp.pos).mp (Nat.lt_succ_self _) |>.trans_eq (Nat.mul_comm ..))
-  rw [defect, ← padicValNat_mul_div_factorial, padicValNat_factorial_mul, Nat.cast_add, defect]
-  -- Cancel the common factorial valuation. Clearing the remaining
-  -- denominator leaves precisely the quotient estimate above.
-  rw [← sub_sub, sub_right_comm, sub_add_eq_add_sub, sub_le_sub_iff_right,
-    sub_le_iff_le_add, add_assoc, ← sub_le_iff_le_add', ← sub_div,
-    div_le_iff₀ (sub_pos.mpr h), add_comm (1:ℝ), mul_comm, sub_mul, one_mul,
-    ← sub_sub, sub_right_comm _ _ (1:ℝ), sub_le_sub_iff_right, le_sub_iff_add_le]
-  exact hm
+  obtain rfl | hm := eq_or_ne m 0
+  · simp
+  rw [defect_eq hp, defect_eq hp, Nat.digits_eq_cons_digits_div hp.one_lt hm,
+    List.sum_cons, Nat.cast_add, add_div, add_comm]
+  gcongr
+  rw [div_le_one (sub_pos.mpr h), le_sub_iff_add_le]
+  exact_mod_cast Nat.mod_lt m hp.pos
 
 private theorem defect_le_nat (hp : p.Prime) (m s : ℕ) : defect p m ≤ s + (m:ℝ)/(s+1) := by
   have h : (2:ℝ) ≤ p := by exact_mod_cast hp.two_le
@@ -403,7 +410,9 @@ private theorem vp_multinomial_le (hp : p.Prime) {ι : Type} (s : Finset ι) (f 
   calc
     _ ≤ ∑ i ∈ s, defect p (f i) := by
       simp only [defect, sum_sub_distrib, ← sum_div]
-      have := defect_nonneg hp (∑ i ∈ s, f i)
+      have : 0 ≤ defect p (∑ i ∈ s, f i) := by
+        rw [defect_eq hp]
+        exact div_nonneg (by positivity) (sub_nonneg.mpr (by exact_mod_cast hp.one_lt.le))
       rw [defect, Nat.cast_sum] at this
       rw [le_sub_iff_add_le, add_comm, e']
       exact sub_nonneg.mp this

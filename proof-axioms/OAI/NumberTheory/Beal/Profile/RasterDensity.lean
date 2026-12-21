@@ -25,7 +25,7 @@ lemma bend_line : bend b k (line a h s) = line b a k ⊔ line b h (s + k) := by
   rw [Pi.sup_apply]
   dsimp only [line, bend]
   rw [← max_sub_sub_right, sub_sub, add_div]
-  ac_rfl
+  exact sup_sup_distrib_left _ _ _
 
 lemma eventual_cost_bend (μ : Measure ℝ) [Spectrum μ]
     (hf : Radial a f) (hg : Radial a g) (hk : 0 ≤ k) :
@@ -285,7 +285,7 @@ lemma Cert.pull (hf : Cert a f P)
     rw [Pi.sup_apply, bend_bend le_rfl hd.nonneg hr, add_comm k t]
     -- Subtract the common tilt from both branches before taking the maximum.
     simp only [bend, add_div, ← max_sub_sub_right, sub_sub]
-    ac_rfl
+    exact (sup_sup_distrib_left _ _ _).symm
 
 end
 

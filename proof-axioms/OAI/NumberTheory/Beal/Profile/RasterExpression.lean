@@ -48,7 +48,7 @@ inductive Span (a : ℝ) : (ℝ → ℝ) → L.Screen I S → Prop
 def clip (a : ℝ) (f : ℝ → ℝ) : ℝ → ℝ := fun r => max a (f r⁻¹)
 
 lemma clip_hi : clip a (f ⊔ g) = clip a f ⊔ clip a g := by
-  funext r; simp only [Pi.sup_apply, clip]; ac_rfl
+  funext r; simp only [Pi.sup_apply, clip]; exact sup_sup_distrib_left _ _ _
 
 lemma clip_lo : clip a (f ⊓ g) = clip a f ⊓ clip a g := funext fun _ => sup_inf_left ..
 

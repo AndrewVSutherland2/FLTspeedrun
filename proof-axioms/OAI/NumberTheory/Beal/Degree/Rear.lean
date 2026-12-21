@@ -67,8 +67,8 @@ def Bonus (s : I → J → ℝ) (M : Legs J I L) (g : Ω → J → (I → ℕ) �
 
 end determinant
 
-/-- Fixed loss in the direct reduction of convolution monomials. -/
-def segreLoss (K : ℕ) := K*(2*K)
+/-- Dedekind–Mertens loss for two polynomials of formal degree K - 1. -/
+def segreLoss (K : ℕ) := K - 1
 
 /-- Extractable degree for Segre bonus. -/
 def segreCount {K : ℕ} (k : Bool × Fin K → ℕ) : ℕ :=

@@ -60,9 +60,7 @@ lemma psi_estimate (h : Large L) (hx : x = 10^12 * L^2) : |error x| ≤ 3 * exp 
 
 lemma theta_estimate (h : Large L) (hx : x = 10^12 * L^2) : |θ (exp x) - exp x| ≤ exp (x-L) := by
   have hL := h.one
-  have he : √(exp x) = exp (x/2) := by
-    rw [sqrt_eq_rpow,rpow_def_of_pos (exp_pos x),log_exp]
-    ring_nf
+  have he := (exp_half x).symm
   have hz := abs_psi_sub_theta_le_sqrt_mul_log (one_le_exp (show 0 ≤ x by rw [hx]; positivity))
   rw [he,log_exp,mul_right_comm] at hz
   have hz' : |ψ (exp x) - θ (exp x)| ≤ exp (x-2*L) := by

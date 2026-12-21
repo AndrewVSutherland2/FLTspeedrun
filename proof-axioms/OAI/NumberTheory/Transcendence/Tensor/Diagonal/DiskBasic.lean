@@ -46,7 +46,7 @@ theorem area_append : area (a ++ b) = area a + area b + wedge a.sum b.sum := by
   | cons _ _ ih =>
     simp only [List.cons_append, area_cons, ih, List.sum_append, wedge_add,
       List.sum_cons, add_wedge]
-    ac_rfl
+    simp only [add_assoc, add_comm, add_left_comm]
 
 
 theorem area_append_closed (h : a.sum + b.sum = 0) : area (a ++ b) = area a + area b := by

@@ -145,11 +145,9 @@ theorem val_by_pin (x : s.Input) :
   have : ∃ i : Fin (s.D + 1), S.exponent m.val = -(i.val : ℤ) := by
     -- The two exponent bounds place its negative in the pin range.
     have h := Int.toNat_of_nonneg (neg_nonneg.mpr m.property.hi)
-    have h' : -S.exponent m.val ≤ (s.D : ℤ) := by
-      rw [← neg_le_neg_iff, neg_neg]
-      exact m.property.lo
+    have h' : -S.exponent m.val ≤ (s.D : ℤ) := Int.neg_le_iff.mpr m.property.lo
     refine ⟨⟨_, Nat.lt_succ_of_le (Int.ofNat_le.mp (h.trans_le h'))⟩, ?_⟩
-    exact (neg_neg _).symm.trans (congrArg Neg.neg h.symm)
+    exact Int.eq_neg_comm.mp h
   obtain ⟨i, hi⟩ := this
   symm
   rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]

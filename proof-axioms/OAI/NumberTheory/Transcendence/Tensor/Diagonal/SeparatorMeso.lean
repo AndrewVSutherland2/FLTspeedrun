@@ -95,7 +95,7 @@ theorem ite [DecidablePred P] (h : Query S n P) (g : Amount S m x) (f : Amount S
     · exact (f.mono (Nat.le_succ_of_le (Nat.le_add_left ..))).bound s
   · unfold NDigits
     exact (Digits.ite h g.digits.cast f.digits.cast).congr
-      (fun s => by cases Decidable.em (P s) <;> simp [*])
+      (fun s => (Nat.cast_ite (P s) (x s) (y s)).symm)
 
 theorem scale (h : Amount S n x) {k : ℕ} (hk : k ≤ 2 ^ m) :
     Amount S ((m+n+2)*(0+n+3*(m+n+2))) (fun s => k * x s) := by

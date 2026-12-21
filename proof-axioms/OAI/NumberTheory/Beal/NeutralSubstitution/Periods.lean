@@ -135,19 +135,27 @@ private def Close (δ L x y : ℝ) : Prop := ∃ n : ℤ, |x - y - n * L| ≤ δ
 private lemma add_period (hpnt : PrimeEstimate.Result) {δ : ℝ} (hδ : 0 < δ)
     {ι : Type} [Fintype ι] (L : ι → ℝ) (hL : ∀ i, 0 < L i) (d R : ℝ) :
     ∃ p : Nat.Primes, R ≤ log p.val ∧ ∀ i, Close δ (L i) (log p.val) d := by
-  obtain ⟨c, hc, hc'⟩ := hpnt.exists_prime
-  have herr : ∀ᶠ x : ℝ in atTop, exp (-c * √x) ≤ δ / 2 := by
+  obtain ⟨c, hc, hc'⟩ := hpnt.mertens
+  have herr : ∀ᶠ x : ℝ in atTop, exp (-c * √x) < δ / 2 := by
     simp only [neg_mul]
     exact (tendsto_exp_neg_atTop_nhds_zero.comp <| tendsto_sqrt_atTop.const_mul_atTop hc)
-      |>.eventually_le_const (half_pos hδ)
+      |>.eventually_lt_const (half_pos hδ)
   have hfact (i) : Fact (0 < L i) := ⟨hL i⟩
   let a (i) : AddCircle (L i) := (1 : ℝ)
   have hrec := (mapClusterPt_zero_atTop_nsmul a).frequently
     (p := fun x => ‖x‖ < δ / 2)
     (continuous_norm.continuousAt.eventually (gt_mem_nhds <| by simpa using half_pos hδ))
-  obtain ⟨n, hn, ⟨p, hp, hp'⟩, he, hR⟩ := (hrec.and_eventually
+  obtain ⟨n, hn, h, he, hR⟩ := (hrec.and_eventually
     ((tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds (g := fun _ => d)).eventually
       (hc'.and <| herr.and (eventually_ge_atTop R)))).exists
+  -- The interval has more length than the Mertens error, so it contains a prime.
+  let x := (n : ℝ) + d
+  obtain ⟨p,hp,hp'⟩ : ∃ p : Nat.Primes, x < log p.val ∧ log p.val < x + δ/2 := by
+    by_contra! empty
+    have bound := h (x + δ/2) (le_add_of_nonneg_right (half_pos hδ).le) ∅
+      (fun p lo hi => (hi.not_ge (empty p lo)).elim) (by simp)
+    rw [Finset.sum_empty, zero_sub, add_sub_cancel_left, abs_neg, abs_of_pos (half_pos hδ)] at bound
+    exact he.not_ge bound
   refine ⟨p, hR.trans hp.le, fun i => ?_⟩
   have hi := (norm_le_pi_norm _ i).trans hn.le
   simp only [Pi.smul_apply, a, ← AddCircle.coe_nsmul] at hi
@@ -156,7 +164,7 @@ private lemma add_period (hpnt : PrimeEstimate.Result) {δ : ℝ} (hδ : 0 < δ)
   refine ⟨round ((L i)⁻¹ * n), ?_⟩
   have err : |log p.val - (n + d)| ≤ δ/2 := by
     rw [abs_of_pos (sub_pos.mpr hp), sub_le_iff_le_add']
-    exact hp'.le.trans (add_le_add le_rfl he)
+    exact hp'.le
   rw [← sub_add_sub_cancel (log p.val - d) (n : ℝ), sub_sub, add_comm d]
   exact (abs_add_le _ _).trans ((add_le_add err hi).trans_eq (add_halves _))
 

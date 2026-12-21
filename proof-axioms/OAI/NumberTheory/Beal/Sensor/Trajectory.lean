@@ -98,7 +98,7 @@ structure Winner (j : Fin (N+1)) (r : ℝ) : Prop where
   lt {k : Fin (N+1)} : k ≠ j → lead B j.val r < lead B k.val r
 
 theorem ae_winner (N : ℕ) : ∀ᵐ r ∂logHaar, r < B.lo ∨ ∃ j : Fin (N+1), Winner B j r := by
-  have h (x : ℝ) : ∀ᵐ r ∂logHaar, r ≠ x := by simp [ae_iff]
+  have h (x : ℝ) : ∀ᵐ r ∂logHaar, r ≠ x := Measure.ae_ne logHaar _
   filter_upwards [h B.lo, ae_all_iff.mpr (fun n => h (bandAt B n).hi)] with r hr he
   rcases hr.lt_or_gt with hr|hr
   · exact .inl hr

@@ -4,7 +4,6 @@ public import OAI.NumberTheory.Transcendence.Arith.Place.Product
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 import OAI.NumberTheory.Transcendence.Arith.Place.Approx
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
-import OAI.Arithmetic
 
 @[expose] public noncomputable section
 
@@ -129,7 +128,7 @@ open scoped NNReal ENNReal
 private theorem minkowskiBound_le (I : (FracIdeal K)ˣ) :
     (minkowskiBound K I).toReal ≤
       exp (log (FractionalIdeal.absNorm I.val) +
-        |log (discr K)| + finrank ℚ K) := by
+        (log (discr K) / 2) + finrank ℚ K) := by
   rw [minkowskiBound, volume_fundamentalDomain_fractionalIdealLatticeBasis,
     volume_fundamentalDomain_latticeBasis]
   simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_inv,
@@ -142,9 +141,8 @@ private theorem minkowskiBound_le (I : (FracIdeal K)ˣ) :
       (pow_le_one₀ (by norm_num) (by norm_num))).trans ?_
     refine (le_exp_log _).trans (exp_le_exp.mpr ?_)
     rw [log_sqrt (abs_nonneg _), log_abs]
-    linarith_grobner [le_abs_self (log (discr K)), abs_nonneg (log (discr K))]
   · rw [← mul_one (finrank ℚ K : ℝ), exp_nat_mul]
-    exact pow_le_pow_left₀ zero_le_two (by linarith_grobner [add_one_le_exp (1:ℝ)]) _
+    exact pow_le_pow_left₀ zero_le_two (one_add_one_eq_two.ge.trans (add_one_le_exp 1)) _
 
 private theorem exp_le_volume (f : InfinitePlace K → ℝ) :
     exp (∑ w, w.mult * f w) ≤
@@ -156,7 +154,7 @@ private theorem exp_le_volume (f : InfinitePlace K → ℝ) :
 
 theorem exists_small_scalar {R : Place K → ℝ} (hR : Light R)
     (hf : ∀ v : Place K, ¬ v.IsInf → ∃ a : K, v.abv a = exp (R v))
-    (hm : |log (discr K)| / finrank ℚ K + 1 < mean R) :
+    (hm : (log (discr K) / 2) / finrank ℚ K + 1 < mean R) :
     ∃ a : K, a ≠ 0 ∧ ∀ v, v.abv a ≤ exp (R v) := by
   obtain ⟨I, hI, hlog⟩ := FinPlace.exists_fracIdeal (R := fun v => R (.fin v))
     (Place.eventually_iff_fin.mp hR.eventually)
@@ -166,9 +164,10 @@ theorem exists_small_scalar {R : Place K → ℝ} (hR : Light R)
     refine lt_of_lt_of_le ?_ (exp_le_volume (fun w => R (.inf w)))
     refine (minkowskiBound_le I).trans_lt (exp_lt_exp.mpr ?_)
     rw [hlog, finsum_neg_distrib]
-    have hpos := finrank_pos (K := K)
-    linear_combination (norm := grind only) ↑(finrank ℚ K) * hm + finrank_mul_mean hR -
-      mul_div_cancel₀ |log (discr K)| hpos.ne'
+    have h := mul_lt_mul_of_pos_left hm (finrank_pos (K := K))
+    rw [mul_add, mul_div_cancel₀ _ (finrank_pos (K := K)).ne', mul_one, finrank_mul_mean hR] at h
+    rw [add_assoc, neg_add_lt_iff_lt_add, add_comm (∑ᶠ _ : FinPlace K, _)]
+    exact h
   obtain ⟨x, hx, hx0, hx'⟩ := exists_ne_zero_mem_ideal_lt K I
     (lt_of_not_ge (fun he => h.not_ge (ENNReal.toReal_mono (minkowskiBound_lt_top K I).ne he)))
   refine ⟨x, hx0, ?_⟩
@@ -178,10 +177,10 @@ theorem exists_small_scalar {R : Place K → ℝ} (hR : Light R)
 
 /-- The prescribed integral basis gives an explicit error term for counting. -/
 def spanLoss (K : Type*) [Field K] [NumberField K] : ℝ :=
-  log (⨆ w : InfinitePlace K, ∑ i, w (integralBasis K i))
+  |log (⨆ w : InfinitePlace K, ∑ i, w (integralBasis K i))|
 
 def fieldLoss (K : Type*) [Field K] [NumberField K] : ℝ :=
-  2 + |log (discr K)| / finrank ℚ K + spanLoss K
+  (log (discr K) / 2) / finrank ℚ K + 2
 
 /-- Extend a finite-place budget by zero at infinity. -/
 def away (f : FinPlace K → ℝ) : Place K → ℝ
@@ -194,21 +193,31 @@ lemma light_away {l : FinPlace K → ℝ} (hl : ∀ᶠ v in cofinite, l v = 0) :
 theorem scaled {l : FinPlace K → ℝ} (hl : ∀ᶠ v in cofinite, l v = 0)
     (he : ∀ v, ∃ a, v.abv a = exp (l v)) :
     ∃ a : K, a ≠ 0 ∧ (∀ v : FinPlace K, v.abv a ≤ exp (l v)) ∧
-      ∀ w : InfinitePlace K, w a ≤ exp (fieldLoss K - spanLoss K - mean (away l)) := by
-  have h := (light_away hl).hasMean.add (hasMean_arch (fieldLoss K - spanLoss K - mean (away l)))
+      ∀ w : InfinitePlace K, w a ≤ exp (fieldLoss K - mean (away l)) := by
+  have h := (light_away hl).hasMean.add (hasMean_arch (fieldLoss K - mean (away l)))
   obtain ⟨a, ha0, ha⟩ := exists_small_scalar h.light (fun v hv => by
       rw [arch_eq_zero hv, add_zero]
       cases v with
       | inf _ => exact (hv rfl).elim
-      | fin v => exact he v) (by rw [h.eq]; unfold fieldLoss; linarith_grobner)
+      | fin v => exact he v) (by
+        rw [h.eq, add_sub_cancel, fieldLoss]
+        exact add_lt_add_right one_lt_two _)
   exact ⟨a, ha0, fun v => by simpa [away, arch] using ha (.fin v),
     fun w => by simpa [away, arch, InfinitePlace.coe_apply] using! ha (.inf w)⟩
 
 /-- Dirichlet approximation for multiplication by c in an integral basis. -/
-theorem grid (c : K) {s : ℝ} (hs : 0 ≤ s) :
-    ∃ x y : K, x ≠ 0 ∧ IsIntegral ℤ x ∧ IsIntegral ℤ y ∧
+theorem grid (c : K) (s : ℝ) :
+    ∃ x y : K, (x = 0 → y ≠ 0) ∧ IsIntegral ℤ x ∧ IsIntegral ℤ y ∧
       (∀ w : InfinitePlace K, w x ≤ exp (s + log 2 + spanLoss K)) ∧
       ∀ w : InfinitePlace K, w (c*x-y) ≤ exp (-s + spanLoss K) := by
+  -- For a nonpositive parameter the vertical unit vector already works.
+  obtain hs | hs := le_total 0 s
+  case inr =>
+    refine ⟨0, 1, fun _ => one_ne_zero, isIntegral_zero, isIntegral_one,
+      fun w => by rw [map_zero]; exact (exp_pos _).le, fun w => ?_⟩
+    rw [mul_zero, zero_sub, show w (-1) = 1 from (w.1.map_neg _).trans (map_one w)]
+    exact one_le_exp (add_nonneg (neg_nonneg.mpr hs)
+      (show 0 ≤ spanLoss K from abs_nonneg _))
   let b := integralBasis K
   let I := Module.Free.ChooseBasisIndex ℤ (𝓞 K)
   let z (u : I → ℤ) := ∑ i, (u i : ℚ) • b i
@@ -224,7 +233,7 @@ theorem grid (c : K) {s : ℝ} (hs : 0 ≤ s) :
     have hw : (∑ i, w (b i)) ≤ exp (spanLoss K) :=
       (le_ciSup (f := fun v : InfinitePlace K => ∑ i, v (b i))
         (Set.finite_range _).bddAbove w).trans
-        (le_exp_log _)
+        ((le_exp_log _).trans (exp_le_exp.mpr (le_abs_self _)))
     rw [exp_add, ← b.sum_repr x]
     refine le_trans (b := ∑ i, w _) (w.1.sum_le ..) ?_
     refine le_trans ?_ (mul_le_mul_of_nonneg_left hw (exp_pos _).le)
@@ -233,22 +242,23 @@ theorem grid (c : K) {s : ℝ} (hs : 0 ≤ s) :
     rw [Rat.smul_def, map_mul, InfinitePlace.map_ratCast]
     exact mul_le_mul_of_nonneg_right (h i) (w.1.nonneg _)
   let N := ⌊exp s⌋₊+1
-  have hl : exp s ≤ N := by simpa [N] using (Nat.lt_floor_add_one (exp s)).le
   have hu : (N:ℝ) ≤ exp (s + log 2) := by
     simp only [N, Nat.cast_add, Nat.cast_one, exp_add, exp_log zero_lt_two]
-    linarith_grobner [Nat.floor_le (exp_pos s).le, one_le_exp hs]
+    rw [mul_two]
+    exact add_le_add (Nat.floor_le (exp_pos s).le) (one_le_exp hs)
   let v (u : I → Fin (N+1)) (i : I) : ℤ := (u i).val
   let f (u) (i : I) : ℝ := b.repr (c*z (v u)) i
-  let g (u) (i) := Int.fract (f u i) * N
-  let bin (u) (i) : Fin N := ⟨⌊g u i⌋₊,
-    (Nat.floor_lt (mul_nonneg (Int.fract_nonneg _) (by positivity))).mpr
-      (mul_lt_of_lt_one_left (by positivity) (Int.fract_lt_one _))⟩
+  -- Use intervals of width exp (-s) directly.
+  let g (u) (i) := Int.fract (f u i) * exp s
+  let bin (u) (i) : Fin N := ⟨⌊g u i⌋₊, Nat.lt_succ_of_le
+    (Nat.floor_mono (mul_le_of_le_one_left (exp_pos s).le (Int.fract_lt_one _).le))⟩
   obtain ⟨u,t,ne,e⟩ := Fintype.exists_ne_map_eq_of_card_lt bin (by
     simp only [Fintype.card_fun, Fintype.card_fin]
     exact Nat.pow_lt_pow_left (Nat.lt_succ_self N) Fintype.card_pos.ne')
   refine ⟨z (v u) - z (v t), z (fun i => ⌊f u i⌋ - ⌊f t i⌋), ?_,
     (int _).sub (int _), int _, norm ?_, norm ?_⟩
   · intro h
+    exfalso
     apply ne
     funext i
     simpa [repr, v, Fin.ext_iff] using congrArg (fun x => b.repr x i) (sub_eq_zero.mp h)
@@ -265,17 +275,12 @@ theorem grid (c : K) {s : ℝ} (hs : 0 ≤ s) :
     push_cast
     change |f u i - f t i - _| ≤ _
     have eq : ⌊g u i⌋₊ = ⌊g t i⌋₊ := congrArg Fin.val (congrFun e i)
-    have h (a) := Nat.floor_le (show 0 ≤ g a i from mul_nonneg (Int.fract_nonneg _) (by positivity))
-    have k (a) := Nat.lt_floor_add_one (g a i)
-    have h' : |g u i - g t i| ≤ 1 := by
-      rw [abs_sub_le_iff]
-      have he := congrArg (Nat.cast : ℕ → ℝ) eq
-      constructor <;> linarith_grobner [h u,h t,k u,k t]
-    rw [exp_neg, ← one_div, le_div_iff₀ (exp_pos s)]
-    refine (mul_le_mul_of_nonneg_left hl (abs_nonneg _)).trans ?_
-    rw [← abs_of_nonneg (Nat.cast_nonneg (α := ℝ) N), ← abs_mul]
-    convert h' using 2
-    unfold g Int.fract
-    grobner
+    have pos (a) : 0 ≤ g a i := mul_nonneg (Int.fract_nonneg _) (exp_pos _).le
+    have h := congrArg (Nat.cast : ℕ → ℤ) eq
+    rw [Int.natCast_floor_eq_floor (pos u), Int.natCast_floor_eq_floor (pos t)] at h
+    have close := (Int.abs_sub_lt_one_of_floor_eq_floor h).le
+    unfold g Int.fract at close
+    rwa [← sub_mul, sub_sub_sub_comm, abs_mul, abs_of_pos (exp_pos _),
+      ← le_div_iff₀ (exp_pos s), one_div, ← exp_neg] at close
 
 end OAI.NumberTheory.Transcendence.Arith.Gauge

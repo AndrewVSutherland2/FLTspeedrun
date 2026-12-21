@@ -394,8 +394,7 @@ theorem kraft {Z : Type} [Finite Z] [Nonempty Z] {e : Z → Fin n → X} (he : F
   let W (w : Fin n → X) := ∏ i, Real.exp (-c (w i))
   have hw : ∑ w, W w ≤ Real.exp d ^ n := by
     refine le_trans ?_ (pow_le_pow_left₀ (by positivity) hc n)
-    exact le_of_eq (by simpa [W] using
-      (Fintype.prod_sum (fun (_ : Fin n) x => Real.exp (-c x))).symm)
+    exact (Fintype.sum_pow (fun x => Real.exp (-c x)) n).symm.le
   rw [Real.log_le_iff_le_exp (Nat.cast_pos.mpr Nat.card_pos),Real.exp_add,Real.exp_nat_mul,
     ← div_le_iff₀' (Real.exp_pos B), div_eq_mul_inv,← Real.exp_neg]
   rw [show (Nat.card Z : ℝ) * Real.exp (-B) = ∑ _z : Z, Real.exp (-B) by

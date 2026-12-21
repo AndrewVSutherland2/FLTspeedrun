@@ -47,14 +47,14 @@ and may not be changed.
 ## 3. What a submission may contain
 
 A submission is a pull request against the `main` branch of this repository. It may add, change
-or delete Lean source files under `proof/`, under `proof-axioms/`, or both, and it must update
-`submission.json`. It may not touch any other file. Each of the two directories that the pull
-request changes is a complete proof and is judged separately, against the record of its own
-leaderboard.
+or delete Lean source files under `proof/`, under `proof-axioms/`, or both, and it must add or
+change exactly one metadata file, `submissions/YOUR-GITHUB-LOGIN.json`. It may not touch any
+other file. Each of the two directories that the pull request changes is a complete proof and is
+judged separately, against the record of its own leaderboard.
 
 Each directory that is changed must contain a valid proof that strictly improves the record of its
 leaderboard. If a pull request changes both directories, both must do so, or the pull request does
-not pass. The two entries share the one `submission.json`.
+not pass. The two entries share the one metadata file.
 
 **Source files.**
 
@@ -73,7 +73,26 @@ Record 0 of each leaderboard consists of OpenAI's Lean files exactly as publishe
 entry file. It predates these rules, and it alone is exempt from the limits on line length and on
 the size of a file.
 
-**`submission.json`** has exactly these fields:
+**The metadata file.** A record is credited to the submitter named in the metadata file of its
+submission.
+
+- The file is `submissions/YOUR-GITHUB-LOGIN.json`. Its name is the GitHub login (user name) of
+  the account that opens the pull request. Letter case does not matter, as GitHub ignores it in
+  logins.
+- Your first submission adds this file. If you have submitted before, change your own file
+  instead. A pull request may not touch any other file under `submissions/`, such as the file of
+  another contestant, and it may not delete or rename a file there.
+- The name must also fit the rule for these files: 1 to 64 ASCII letters, digits, dots,
+  underscores and hyphens, the first a letter or a digit. Every GitHub user name does. A pull
+  request from an account whose login does not, such as a bot, cannot be a submission.
+- No two files under `submissions/` may differ only in the case of letters.
+- What counts is the difference between the head of the pull request and the commit of `main`
+  from which it branched, or which it merged last. Merging `main` into the branch of a pull
+  request therefore changes nothing here.
+- Earlier records kept this information in a single file `submission.json` at the top of the
+  repository. That file no longer exists, and a pull request may not add it.
+
+The file has exactly these fields:
 
 ```json
 {
@@ -83,10 +102,10 @@ the size of a file.
 }
 ```
 
-`submission.json` is a regular UTF-8 file of at most 65,536 bytes in which each of the three keys
-appears exactly once. `submitter` has at most 80 characters (Unicode code points) and `summary` at
-most 300. `models` has at most 8 entries of at most 60 characters each; use `[]` if no AI model
-was used.
+It is a regular UTF-8 file of at most 65,536 bytes in which each of the three keys appears
+exactly once. `submitter` has at most 80 characters (Unicode code points) and `summary` at most
+300. `models` has at most 8 entries of at most 60 characters each; use `[]` if no AI model was
+used.
 
 Each string must be non-empty plain text: single ordinary spaces between words, no leading or
 trailing space, no control or formatting characters. The judge rejects any string that
@@ -216,8 +235,8 @@ neither of them can check every seed record within these limits.
 - A participant may have at most two pull requests open at a time; GitHub enforces this for
   accounts without write access to the repository.
 - To enter a proof on both leaderboards, submit it in both directories. To enter only one, change
-  only its directory and `submission.json`. The score on the other leaderboard is still shown, for
-  information.
+  only its directory and your metadata file. The score on the other leaderboard is still shown,
+  for information.
 
 ## 8. Methods
 

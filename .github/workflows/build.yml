@@ -7,10 +7,11 @@
 #
 # The judge code comes from a trusted ref of this repository.  The submission is never
 # checked out: its commit is fetched into a bare repository and judge/check_source.py
-# writes the permitted files (Lean modules of the directory, submission.json) from git
-# objects.  The Lean files are compiled only inside the sandbox of judge/build_export.sh
-# (bubblewrap: no network, no home directory, no credentials).  The jobs have a read-only
-# token and no secrets, and they write no cache.
+# writes the permitted files (the Lean modules of the directory, and the one metadata file
+# under submissions/ that the submission adds or changes) from git objects.  The Lean
+# files are compiled only inside the sandbox of judge/build_export.sh (bubblewrap: no
+# network, no home directory, no credentials).  The jobs have a read-only token and no
+# secrets, and they write no cache.
 #
 # For a pull request this file is read from the pull request's merge commit, so a pull
 # request can change it.  Nothing downstream relies on these jobs being honest: judge.yml
@@ -25,7 +26,7 @@ on:
         type: string
         required: true
       proof-ref:
-        description: Full SHA of the commit whose proof directories and submission.json are built.
+        description: Full SHA of the commit whose proof directories are built.
         type: string
         required: true
       pull-request:
@@ -34,14 +35,24 @@ on:
         default: 0
       builds:
         description: >-
-          JSON list of {dir, artifact}, one entry per directory to build.  Leave empty for a
-          pull request: the list is then derived from the directories it changes.
+          JSON list of {dir, artifact, metadata}, one entry per directory to build.  metadata
+          says where the metadata file of the commit is found: parent (the file under
+          submissions/ that the commit adds or changes relative to its first parent) or none
+          (the build needs none).  Leave empty for a pull request: the list is then derived
+          from the directories it changes, and metadata is its merge base.
         type: string
         default: ''
       artifact:
         description: Prefix of the artifact names of a pull request (the board name is appended).
         type: string
         default: export
+      author:
+        description: >-
+          GitHub login of the author of the pull request, or empty.  Its metadata file must be
+          submissions/LOGIN.json; with the login given, a wrong name is refused here, in the
+          first minute, and not only by the judge after the build.
+        type: string
+        default: ''
 
 permissions: {}
 
@@ -86,7 +97,10 @@ jobs:
         if: inputs.pull-request != 0
         env:
           MERGE_BASE: ${{ steps.objects.outputs.merge_base }}
-        run: python3 -I judge/check_source.py --repo "$RUNNER_TEMP/pr.git" --diff "$MERGE_BASE" "$PROOF_REF"
+          AUTHOR: ${{ inputs.author }}
+        run: >-
+          python3 -I judge/check_source.py --repo "$RUNNER_TEMP/pr.git" --diff "$MERGE_BASE" "$PROOF_REF"
+          ${AUTHOR:+"--metadata-name=$AUTHOR"}
 
       - name: Nothing to derive
         if: inputs.pull-request == 0
@@ -107,6 +121,7 @@ jobs:
     env:
       PROOF_REF: ${{ inputs.proof-ref }}
       PROOF_DIR: ${{ matrix.dir }}
+      METADATA: ${{ matrix.metadata }}
     steps:
       - name: Check out the judge (trusted)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,14 +129,19 @@ jobs:
           ref: ${{ inputs.trusted-ref }}
           persist-credentials: false
 
+      # The metadata file is chosen by comparing two commits ($METADATA says which), read
+      # from git objects and written as submission.json next to the proof directory.  Its
+      # own name is never used as a path.
       - name: Fetch and validate the submission (as data)
         run: |
           mkdir -p "$RUNNER_TEMP/out"
-          python3 -I .github/scripts/fltci.py commit-objects --sha "$PROOF_REF" --git-dir "$RUNNER_TEMP/src.git"
+          python3 -I .github/scripts/fltci.py commit-objects --sha "$PROOF_REF" --git-dir "$RUNNER_TEMP/src.git" \
+            --metadata "$METADATA"
           python3 -I judge/check_source.py --repo "$RUNNER_TEMP/src.git" --proof-dir "$PROOF_DIR" \
-            --extract "$PROOF_REF" "$RUNNER_TEMP/submission"
+            --extract "$PROOF_REF" "$RUNNER_TEMP/submission" --metadata "$METADATA"
+          none=; if [ "$METADATA" = none ]; then none=1; fi
           python3 -I judge/check_source.py --repo "$RUNNER_TEMP/submission" --proof-dir "$PROOF_DIR" \
-            --json "$RUNNER_TEMP/out/source.json"
+            ${none:+--metadata none} --json "$RUNNER_TEMP/out/source.json"
 
       - name: Prepare the runner
         run: |

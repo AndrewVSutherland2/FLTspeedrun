@@ -294,9 +294,10 @@ submit = '''
     <div class="prose">
       <p>A submission is a pull request to the <a href="{{repo_url}}">repository</a>. Change
         <code>proof/</code> for the main leaderboard, <code>proof-axioms/</code> for the
-        leaderboard from the axioms, or both, and update <code>submission.json</code> with your
-        name and the AI models you used. Each directory you change must beat the record of
-        its own leaderboard.</p>
+        leaderboard from the axioms, or both, and add a file
+        <code>submissions/YOUR-GITHUB-LOGIN.json</code>, named after your GitHub user name, that
+        gives your name and the AI models you used. If you have submitted before, update your own
+        file instead. Each directory you change must beat the record of its own leaderboard.</p>
       <p>The judge builds each changed proof in a sandbox, exports it, scores it and checks
         the export with independent kernels, and reports on the pull request. A proof becomes
         a record only if its score is strictly smaller than the current record; nothing else

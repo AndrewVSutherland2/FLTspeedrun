@@ -10,4 +10,4 @@
 # files in the proof directories that belong to the judge) cannot be merged without one.
 /proof/**/*.lean
 /proof-axioms/**/*.lean
-/submission.json
+/submissions/*.json

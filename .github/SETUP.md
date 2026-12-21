@@ -85,7 +85,7 @@ If a second maintainer account is given write access, add it to the first line o
 | Restrict deletions | on | `main` holds every record's commit. |
 | Block force pushes | on | Record tags and the leaderboard's links point at commits of `main`. |
 | Require linear history | on | Matches squash merging. |
-| Require a pull request before merging | on; required approvals **0**; tick **Require review from Code Owners**; allowed merge methods: **Squash** | Every change is a pull request, and one that touches anything but Lean files under `proof/` and `proof-axioms/` and `submission.json` cannot be merged without a code owner's explicit approval. |
+| Require a pull request before merging | on; required approvals **0**; tick **Require review from Code Owners**; allowed merge methods: **Squash** | Every change is a pull request, and one that touches anything but Lean files under `proof/` and `proof-axioms/` and JSON files directly under `submissions/` cannot be merged without a code owner's explicit approval. |
 | Require status checks to pass | on; tick **Require branches to be up to date before merging**; add the check **`FLTspeedrun judge`** (type the name and press +; choose the source **GitHub Actions** once the status has been reported for the first time) | Only a commit the judge accepted can be merged (every directory it changes is a new record of its leaderboard), and because the branch must contain the current `main`, the tree that is merged is exactly the tree that was judged. |
 
 Do not add any job of `FLTspeedrun submission` (such as "Build proof") or of
@@ -145,8 +145,11 @@ submission.
    release it names (`base-v1`) with the asset `base.table.zst`, as described in
    `judge/README.md`.
 2. **Seed records.** Each seed is a commit of `main` whose `proof/` (or `proof-axioms/`)
-   and `submission.json` are that record. Publish them in order, board by board, with
-   the same workflow that publishes every later record:
+   is that record, and which adds or changes the one file under `submissions/` that names
+   its submitter. (The seeds of season 1 are older than that directory. Their commits have
+   a single `submission.json` at the top instead, and the workflow still reads it from
+   such a commit.) Publish them in order, board by board, with the same workflow that
+   publishes every later record:
 
        gh workflow run record.yml -f board=main -f ref=FULL_SHA -f publish=true \
            -f expect-record=N -f date=YYYY-MM-DD -f label="SHORT NAME"
@@ -169,10 +172,15 @@ submission.
 ### 8.1 Approving a build
 
 A pull request from a contestant shows "workflows awaiting approval". Approve only if the
-pull request changes nothing but Lean files under `proof/` and `proof-axioms/`, and
-`submission.json`:
+pull request changes nothing but Lean files under `proof/` and `proof-axioms/`, and one
+file `submissions/YOUR-GITHUB-LOGIN.json`, where `YOUR-GITHUB-LOGIN` is the GitHub login of
+the author of the pull request:
 
     gh pr diff NUMBER --name-only
+
+A contestant who has submitted before updates their own file. The judge checks the name
+against the login of the author, in any letter case, so it refuses a pull request that adds
+a file under another name or changes the file of somebody else.
 
 (The judge also reports this, as the pending status "Only permitted files are changed", if
 GitHub starts it for runs that await approval; see section 9, step 3.)
@@ -193,6 +201,13 @@ instruction), start it:
 
     gh workflow run record.yml -f publish=true
 
+The record is credited to the submitter named in the metadata of the commit that is built:
+the one file under `submissions/` that this commit adds or changes relative to its parent.
+The command above builds the head of `main`. If `main` has moved on since the submission
+was merged, name the commit that merged it, here and in the commands below:
+
+    gh workflow run record.yml -f publish=true -f ref=FULL_SHA
+
 Check the outcome for each leaderboard whose directory changed: its release exists, and the
 proof directory at the record's tag is the one on `main`.
 
@@ -201,9 +216,16 @@ a record. The judge compares each directory on `main` with the tree of its curre
 and refuses every submission to a leaderboard while they differ, so repair it:
 
 - If one board published and the other failed, keep the published one. Read the failed
-  job, remove the cause and run the workflow again for that board. If it cannot be
+  job. If the cause was the runner (a download, a package source), re-run the failed jobs
+  of the same run (`gh run rerun RUN_ID --failed`, or the button in the Actions tab): the
+  proof is not built again. Otherwise remove the cause and run the workflow again for that
+  board (`gh workflow run record.yml -f board=BOARD -f publish=true`). If it cannot be
   published, restore only that board's directory to the tree of its current record, with a
-  pull request (owner's bypass). Look at `submission.json` too: the two boards share it.
+  pull request (owner's bypass). Leave the file under `submissions/` as it is: it is read
+  only from the commit that adds or changes it.
+- If the run stops with "NOT PUBLISHED: ... the commit has no metadata", the commit it built
+  changes no file under `submissions/`, or more than one. It is then not the commit that
+  merged the submission. Run the workflow again with `-f ref=FULL_SHA` naming that commit.
 - If both releases exist and only the deployment of the page failed, run
   `gh workflow run pages.yml`. Leave the proofs and the releases as they are.
 - Never move or delete a record tag.
@@ -213,6 +235,10 @@ by merging a submission that the judge reported as a record. A change that leave
 as it was (a comment, a blank line) can publish nothing, and the directory then differs from
 its record. The run fails with "NOT PUBLISHED: ... gives the same export", and submissions to
 that leaderboard are refused until the directory is restored.
+
+Do not change files under `submissions/` on `main` by hand either. A commit of `main` that
+changes one of them while a proof directory differs from its record would be published as a
+record credited to that file.
 
 ### 8.4 Publishing by hand
 
@@ -250,7 +276,8 @@ Run these once, in order, before announcing the contest. Each names what must be
 2. Publish the seeds (section 7). *Expected:* releases `main-0000`, ... and `axioms-0000`,
    ..., each marked Immutable, each tag on its commit; the page shows both leaderboards.
 3. From a second account, open a pull request from a fork that changes one file under
-   `proof/`. *Expected:* no job starts; after approval one build runs; a comment by
+   `proof/` and adds `submissions/LOGIN.json`, named after the login of that account.
+   *Expected:* no job starts; after approval one build runs; a comment by
    `github-actions[bot]` with one section (main) and the status `FLTspeedrun judge` appear
    on the head commit. Then change the same file under `proof-axioms/` too. *Expected:* a
    section for each board; green only if both are records.

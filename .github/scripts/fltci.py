@@ -13,7 +13,8 @@ started with an argument list.
 
   gate            judge.yml: which pull request is this, what does it change, which boards are judged
   pr-objects      fetch commits and trees (no file contents) of a pull request; say what to build
-  commit-objects  fetch one commit with its files, without checking anything out
+  commit-objects  fetch one commit with its files (and the commit that its metadata is found
+                  against), without checking anything out
   fetch-artifact  download and unpack a build artifact under hard size limits
   base-table      download and verify the base table pinned in judge/config.json
   records         read the record store; optionally write every record.json to a directory
@@ -303,29 +304,40 @@ def fetch_pr_objects(repo, pr, head_sha, default_branch, git_dir):
     return bases[0], tip
 
 
-def fetch_commit_objects(repo, sha, git_dir):
-    """Fetch one commit with its trees and files (no history) into a fresh bare repository,
-    from which judge/check_source.py --extract writes the permitted files.  Nothing is
-    checked out, so no attribute, filter or hook of the fetched tree is ever applied."""
+def fetch_commit_objects(repo, sha, git_dir, metadata="parent"):
+    """Fetch one commit with its trees and files into a fresh bare repository, from which
+    judge/check_source.py --extract writes the permitted files.  Nothing is checked out, so
+    no attribute, filter or hook of the fetched tree is ever applied.
+
+    The metadata of a commit is the one file under submissions/ in which it differs from
+    another commit, so that commit is fetched as well: the first parent ("parent": one more
+    level of history) or the commit named by a full id (the merge base of a pull request).
+    "none" fetches the commit alone.  check_source.py --extract takes the same value."""
     need(SHA_RE.match(sha), "not a full commit id")
+    need(metadata in ("parent", "none") or SHA_RE.match(metadata), "metadata must be parent, none or a full commit id")
     need(not os.path.exists(git_dir), "%s already exists" % git_dir)
     os.makedirs(os.path.dirname(os.path.abspath(git_dir)), exist_ok=True)
     rc, _, err = git(git_dir, "init", "--quiet", "--bare")
     need(rc == 0, "git init failed: " + err)
     git(git_dir, "remote", "add", "origin", GIT_HOST + repo + ".git")
-    rc, _, err = git(git_dir, "-c", "fetch.fsckObjects=true", "fetch", "--quiet", "--no-tags", "--depth=1",
-                     "origin", sha, tries=4)
+    wanted = [sha] if metadata in ("parent", "none") else [sha, metadata]
+    rc, _, err = git(git_dir, "-c", "fetch.fsckObjects=true", "fetch", "--quiet", "--no-tags",
+                     "--depth=%d" % (2 if metadata == "parent" else 1), "origin", *wanted, tries=4)
     need(rc == 0, "cannot fetch commit %s: %s" % (sha[:12], err[-300:]))
-    rc, got, _ = git(git_dir, "rev-parse", "--verify", "--quiet", sha + "^{commit}")
-    need(rc == 0 and got == sha, "commit %s was not fetched" % sha[:12])
+    for commit in wanted:
+        rc, got, _ = git(git_dir, "rev-parse", "--verify", "--quiet", commit + "^{commit}")
+        need(rc == 0 and got == commit, "commit %s was not fetched" % commit[:12])
 
 
-def run_diff_check(git_dir, merge_base, head_sha, check_source):
+def run_diff_check(git_dir, merge_base, head_sha, check_source, login=None):
     """judge/check_source.py --diff on the fetched objects.  Returns (ok, text shown to people).
     Its exit status is 0 for no violation and 1 for violations; anything else is a failure
-    of the check itself, which is an error and never read as either."""
+    of the check itself, which is an error and never read as either.  login: the GitHub login
+    of the author of the pull request, whose name the metadata file must have (an unusable
+    login is a violation, reported as such)."""
+    name = [] if login is None else ["--metadata-name=" + login]      # one argument, whatever it holds
     p = subprocess.run([sys.executable, "-I", check_source, "--repo", os.path.abspath(git_dir),
-                        "--diff", merge_base, head_sha],
+                        "--diff", merge_base, head_sha] + name,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
     text = p.stdout.decode("utf-8", "replace")
     need(p.returncode in (0, 1), "check_source.py --diff failed (exit %d): %s" % (p.returncode, text[-300:]))
@@ -372,9 +384,11 @@ def assign_builds(boards, trees):
     return out
 
 
-def build_matrix(assignment, prefix):
-    """The builds a run has to make: one per distinct tree."""
-    return [{"dir": BOARDS[b], "artifact": "%s-%s" % (prefix, b)} for b in BOARDS if assignment.get(b) == b]
+def build_matrix(assignment, prefix, metadata):
+    """The builds a run has to make: one per distinct tree.  metadata: {board: where the build
+    finds the metadata of the commit}, as fetch_commit_objects and check_source.py take it."""
+    return [{"dir": BOARDS[b], "artifact": "%s-%s" % (prefix, b), "metadata": metadata[b]}
+            for b in BOARDS if assignment.get(b) == b]
 
 
 def compact(obj):
@@ -397,13 +411,15 @@ def cmd_pr_objects(a):
     base, _, changed, trees = pr_changes(repo_name(), a.pr, a.head, a.default_branch, a.git_dir)
     gone = [BOARDS[b] for b in changed if trees[b] is None]
     need(not gone, "the pull request removes %s/" % "/ and ".join(gone))
-    builds = build_matrix(assign_builds(changed, trees), a.artifact)
+    # The metadata of a pull request is the file under submissions/ that its head adds or
+    # modifies relative to the merge base.
+    builds = build_matrix(assign_builds(changed, trees), a.artifact, dict.fromkeys(BOARDS, base))
     log("changed: %s" % (", ".join(BOARDS[b] + "/" for b in changed) or "no proof directory"))
     set_outputs(merge_base=base, builds=compact(builds))
 
 
 def cmd_commit_objects(a):
-    fetch_commit_objects(repo_name(), a.sha, a.git_dir)
+    fetch_commit_objects(repo_name(), a.sha, a.git_dir, a.metadata)
 
 
 def set_status(repo, sha, state, description):
@@ -453,7 +469,11 @@ def cmd_gate(a):
         git_dir = os.path.join(a.work, "pr.git")
         base, tip, changed, trees = pr_changes(repo, number, head_sha, default_branch, git_dir)
         gate.update(merge_base=base, base_tip=tip)
-        ok, text = run_diff_check(git_dir, base, head_sha, a.check_source)
+        # The metadata file of a submission is named after the GitHub login of the author of
+        # the pull request, as the API reports it (not anything the pull request contains).
+        login = (pr.get("user") or {}).get("login")
+        login = login if isinstance(login, str) and "\0" not in login else ""     # "" is refused
+        ok, text = run_diff_check(git_dir, base, head_sha, a.check_source, login)
         log_untrusted(text)
         out["pr"] = number
         if not ok:
@@ -948,14 +968,23 @@ def cmd_plan_record(a):
             mode = "candidate"
         need(not (expect and mode == "candidate") or int(expect) == nxt,
              "%s: this would be record %d, not %s" % (board, nxt, expect))
+        # A record is credited from the metadata of its commit: the one file under submissions/
+        # that the commit adds or modifies relative to its first parent.  Verifying the current
+        # record again publishes nothing and needs none (the head of main is then usually a
+        # commit that changes no such file).
         plans[board] = {"board": board, "dir": BOARDS[board], "mode": mode, "publish": str(pub).lower(),
-                        "next": str(nxt), "threshold": str(threshold), "date": date}
+                        "next": str(nxt), "threshold": str(threshold), "date": date,
+                        "metadata": "parent" if mode == "candidate" else "none"}
     assignment = assign_builds(list(plans), trees)
     pull = str(merged_pull_request(repo, proof_sha)) if plans else ""
     for board, plan in plans.items():
         plan.update(artifact="record-export-%s" % assignment[board], pull_request=pull)
         log("%s: %s (record %s, threshold %s)" % (board, plan["mode"], plan["next"], plan["threshold"]))
-    set_outputs(proof_sha=proof_sha, builds=compact(build_matrix(assignment, "record-export")),
+    # A build that serves a candidate checks the metadata too, so that a commit without any
+    # fails within a minute and not after the build.
+    wanted = {b: "parent" if any(p["metadata"] == "parent" for x, p in plans.items() if assignment[x] == b) else "none"
+              for b in plans}
+    set_outputs(proof_sha=proof_sha, builds=compact(build_matrix(assignment, "record-export", wanted)),
                 records=compact([plans[b] for b in BOARDS if b in plans]))
 
 
@@ -1126,7 +1155,9 @@ def outcome(gate, verdicts):
         return ("failure", "Does not follow the rules for the files of a submission (RULES.md, section 3)",
                 heading("not accepted",
                         "A submission may change only Lean files under ~proof/~ and ~proof-axioms/~, and it "
-                        "must update ~submission.json~ (RULES.md, section 3). The check reported:\n\n".replace("~", TICK)
+                        "must add or update exactly one metadata file, ~submissions/YOUR-GITHUB-LOGIN.json~, "
+                        "named after the GitHub login of the author of the pull request (RULES.md, section 3). "
+                        "The check reported:\n\n".replace("~", TICK)
                         + plain_block(gate.get("details", ""))))
     if kind == "no-proof":
         return ("failure", "Changes neither proof/ nor proof-axioms/",
@@ -1210,7 +1241,9 @@ def cmd_report(a):
         notes = []
         if gate.get("merge_base") and gate.get("merge_base") != gate.get("base_tip"):
             notes.append("This branch is behind the default branch. The verdict is about the branch as it "
-                         "is; it must be brought up to date (and judged again) before it can be merged.")
+                         "is; it must be brought up to date (and judged again) before it can be merged. "
+                         "To do that, merge the default branch into the branch of this pull request, "
+                         "resolve the conflicts if GitHub reports any, and push. The judge then runs again.")
         if SKIP_RE.search(now.get("title") or ""):
             notes.append("Maintainers: the title of this pull request contains an instruction that makes "
                          "GitHub skip workflows. Remove it from the merge commit message, or the record "
@@ -1250,6 +1283,7 @@ def main(argv=None):
     p = sub.add_parser("commit-objects")
     p.add_argument("--sha", required=True)
     p.add_argument("--git-dir", required=True)
+    p.add_argument("--metadata", default="parent", help="parent, none, or the full id of a commit to fetch as well")
     p.set_defaults(fn=cmd_commit_objects)
 
     p = sub.add_parser("fetch-artifact")

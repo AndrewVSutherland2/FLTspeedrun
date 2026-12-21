@@ -1,6 +1,6 @@
 # Publishes records.
 #
-# Runs when main receives a commit that touches proof/, proof-axioms/ or submission.json
+# Runs when main receives a commit that touches proof/, proof-axioms/ or submissions/
 # (in practice: when a maintainer merges a submission), and by hand to verify the current
 # records again or to publish a commit of main that has no record yet (seeding, recovery).
 #
@@ -13,6 +13,10 @@
 # published only if the export is valid and its score is strictly smaller than the
 # current record of its board.  The record is a release, tag BOARD-NNNN on the commit, with
 # the assets record.json, export.ndjson.zst and verdict.json.  No workflow pushes to main.
+#
+# A record is credited to the submitter named in the metadata of its commit: the one file
+# under submissions/ that the commit adds or changes relative to its first parent.  A
+# commit from before submissions/ existed has its metadata in submission.json at its top.
 name: FLTspeedrun record
 
 on:
@@ -21,7 +25,7 @@ on:
     paths:
       - 'proof/**'
       - 'proof-axioms/**'
-      - 'submission.json'
+      - 'submissions/**'
   workflow_dispatch:
     inputs:
       ref:
@@ -125,6 +129,7 @@ jobs:
       MODE: ${{ matrix.mode }}
       PUBLISH: ${{ matrix.publish }}
       NEXT: ${{ matrix.next }}
+      METADATA: ${{ matrix.metadata }}
     steps:
       - name: Check out the judge
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -132,15 +137,26 @@ jobs:
           persist-credentials: false
 
       # The statistics shown on the leaderboard are computed here, from git objects, and
-      # not taken from the build job, which ran the proof's code.
-      - name: Source statistics
+      # not taken from the build job, which ran the proof's code.  So is the metadata of
+      # the commit, which --extract writes as submission.json: $METADATA is parent for a
+      # commit that may become a record, and none when the current record is verified again.
+      - name: Source statistics and metadata
         run: |
           mkdir -p "$RUNNER_TEMP/record"
-          python3 -I .github/scripts/fltci.py commit-objects --sha "$PROOF_SHA" --git-dir "$RUNNER_TEMP/src.git"
+          python3 -I .github/scripts/fltci.py commit-objects --sha "$PROOF_SHA" --git-dir "$RUNNER_TEMP/src.git" \
+            --metadata "$METADATA"
           python3 -I judge/check_source.py --repo "$RUNNER_TEMP/src.git" --proof-dir "$PROOF_DIR" \
-            --extract "$PROOF_SHA" "$RUNNER_TEMP/submission"
+            --extract "$PROOF_SHA" "$RUNNER_TEMP/submission" --metadata "$METADATA" || {
+            [ "$METADATA" = none ] || echo "::error::NOT PUBLISHED: the files of commit $PROOF_SHA were" \
+              "refused, or the commit has no metadata (the lines above say which). A record is credited" \
+              "from the one file under submissions/ that its commit adds or changes relative to its first" \
+              "parent. To publish a submission that was merged earlier, run this workflow with ref set to" \
+              "the commit that merged it (SETUP.md, section 8.3)"
+            exit 1
+          }
+          none=; if [ "$METADATA" = none ]; then none=1; fi
           python3 -I judge/check_source.py --repo "$RUNNER_TEMP/submission" --proof-dir "$PROOF_DIR" \
-            --json "$RUNNER_TEMP/record/source.json"
+            ${none:+--metadata none} --json "$RUNNER_TEMP/record/source.json"
 
       - name: Prepare the runner
         run: |
@@ -190,6 +206,7 @@ jobs:
         run: |
           work=$RUNNER_TEMP/record
           zstd -q -T0 -12 --long=27 "$work/artifact/export.ndjson" -o "$work/export.ndjson.zst"
+          # submission.json is the metadata file of the commit, as the first step wrote it
           python3 -I judge/make_record.py --board "$BOARD" --verdict "$work/verdict/verdict.json" \
             --source-stats "$work/source.json" --submission "$RUNNER_TEMP/submission/submission.json" \
             --record "$NEXT" --date "$RECORD_DATE" --commit "$PROOF_SHA" \

@@ -48,10 +48,19 @@ free_disk() {
   fi
 }
 
+# apt-get update exits with an error if any one source fails, and the runner image lists
+# sources that the judge never uses (on 2026-12-21 packages.microsoft.com answered 403 and
+# stopped a record job).  Its status is therefore not used: Ubuntu's own indexes are
+# refreshed whatever the other sources do, and what counts is that the package installs.
+apt_install() {
+  sudo apt-get update --quiet \
+    || echo "prepare_host: apt-get update reported errors; installing anyway" >&2
+  sudo apt-get install --yes --quiet --no-install-recommends "$@"
+}
+
 enable_sandbox() {
   if ! command -v bwrap > /dev/null 2>&1; then
-    retry 3 sudo apt-get update --quiet
-    retry 3 sudo apt-get install --yes --quiet --no-install-recommends bubblewrap
+    retry 3 apt_install bubblewrap
   fi
   if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
     sudo sysctl --quiet --write kernel.apparmor_restrict_unprivileged_userns=0

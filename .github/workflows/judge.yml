@@ -6,8 +6,10 @@
 #   gate    finds the pull request through the API from the head commit of the build run;
 #           computes what it changes with git plumbing on fetched commits and trees (no
 #           file contents).  A pull request that touches anything but Lean files under
-#           proof/ and proof-axioms/ and submission.json is refused here, which also means
-#           that the build ran the workflow and the judge code of the default branch.
+#           proof/ and proof-axioms/ and one metadata file under submissions/, the one
+#           named after the GitHub login of its author (from the API), is refused here,
+#           which also means that the build ran the workflow and the judge code of the
+#           default branch.
 #   judge   one job per changed directory (leaderboard).  Downloads that directory's export
 #           into the runner's temporary directory, unpacks it as data under size limits
 #           enforced while reading, and lets judge/judge.py score it and, only if it would

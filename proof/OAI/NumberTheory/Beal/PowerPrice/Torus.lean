@@ -90,7 +90,7 @@ private lemma energy (x : X) (s : S) :
   rw [sign_energy, mul_sum]
   · refine sum_congr rfl fun i _ => ?_
     rw [norm_mul, mul_pow, hz, show radius (X:=X) ρ m α b _ = α + ρ s i from rfl]
-    simp only [sq, two_mul, exp_add]; ac_rfl
+    rw [← Real.exp_nat_mul, Nat.cast_ofNat, mul_add, exp_add, mul_assoc]
   · intro i j h
     simpa using h
 

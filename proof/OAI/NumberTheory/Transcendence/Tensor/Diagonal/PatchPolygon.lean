@@ -278,10 +278,11 @@ def SeparableAt (S : Slice) (g : X.el → ℤ) : Prop :=
 def Separable (g : X.el → ℤ) : Prop := ∀ S, SeparableAt S g
 
 lemma Local.post {i : ℕ} {f : X.el → α} (hf : Local i f) (p : α → β) :
-    Local i (fun x => p (f x)) := fun S x y => by beta_reduce; rw [hf]; split <;> rfl
+    Local i (fun x => p (f x)) := fun S x y => by beta_reduce; rw [hf, apply_ite p]
 
 lemma Local.pair {i : ℕ} {f : X.el → α} {g : X.el → β} (hf : Local i f) (hg : Local i g) :
-    Local i (fun x => (f x, g x)) := fun S x y => by beta_reduce; rw [hf,hg]; split <;> rfl
+    Local i (fun x => (f x, g x)) :=
+      fun S x y => by beta_reduce; rw [hf, hg, apply_ite₂ Prod.mk]
 
 lemma Local.separable {i : ℕ} {g : X.el → ℤ} (h : Local i g) : Separable g :=
   fun S x y => by rw [h,h]; split; exact rfl; exact mul_comm ..

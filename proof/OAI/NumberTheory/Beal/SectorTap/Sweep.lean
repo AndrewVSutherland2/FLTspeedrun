@@ -143,7 +143,7 @@ private theorem charge_le {s : ℝ} (hs : 0 ≤ s) (z : ℂ) :
   -- The three constant terms each cost at most one.
   refine (add_le_add (add_le_add le_rfl hl) le_rfl).trans_eq ?_
   rw [show (2 : ℝ) - 1 = 1 by norm_num, show (3 : ℝ) = 1 + 1 + 1 by norm_num]
-  ac_rfl
+  simp only [add_assoc, add_comm, add_left_comm]
 
 theorem tap_floor_bound {ι : Type} {u : Ultrafilter ι} (L : Series u)
     {X : Type} [Fintype X] [Nonempty X] {E : Env X} {J : Sector}
@@ -369,7 +369,7 @@ private theorem fee_small {d R H n m : ℝ} (hd : 50 ≤ d) (hm : 8 * m ≤ d) (
   grw [h]
   rw [show 2 * (H * (n*m) * (4*R) * exp (-d/4)) = n * (8*m*H*R*exp (-d/4)) by
     rw [show (8:ℝ) = 2*4 by norm_num]
-    ac_rfl]
+    simp only [mul_assoc, mul_comm, mul_left_comm]]
   gcongr
 
 private theorem overhead {d m : ℝ} (hd : 50 ≤ d) (hm : 8 * m ≤ d) (hm0 : 0 ≤ m) :

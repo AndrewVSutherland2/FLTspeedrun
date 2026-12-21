@@ -238,11 +238,7 @@ over the half-width can be true. -/
 private theorem left_cut {i n t : ℕ} (hi : i < n) :
     n - (t - n) ≤ i ↔ n + n - t ≤ i := by
   by_cases ht : n ≤ t
-  · have e : n + n - t = n - (t - n) := by
-      calc
-        _ = n + n - (n + (t - n)) := by rw [Nat.add_sub_of_le ht]
-        _ = _ := Nat.add_sub_add_left ..
-    rw [e]
+  · rw [Nat.sub_sub_right n ht]
   · rw [Nat.sub_eq_zero_of_le (Nat.le_of_not_ge ht), Nat.sub_zero]
     have h := Nat.add_lt_add hi (Nat.lt_of_not_ge ht)
     exact iff_of_false (Nat.not_le.mpr hi) (Nat.not_le.mpr (Nat.lt_sub_iff_add_lt.mpr h))

@@ -141,7 +141,7 @@ lemma exists_mask (a b c : Plane) [NeZero m] {I : Type} (e : I ↪ Vec k m)
     fun x y r => by dsimp; rw [hh' x y r, hv x y r]
   convert! (bound_zero_sum hl hr (hg.then_apply (fun z => top (e z))) P hw).trans
     (WithBot.coe_le_coe.mpr (mul_le_mul_of_nonneg_right hp log_two.le)) using 3
-  congr 1
+  exact ite_cond_congr rfl
 
 end Code
 
@@ -190,7 +190,7 @@ theorem Step.attach [Finite I] [Nonempty I] (h : Step s t a b c) {p : ℝ} (m : 
     (Finset.mem_insert.mp w.property).imp Subtype.ext (fun h => ⟨⟨_, h⟩, rfl⟩)
   let test (z : (↥u → I) × I × I) := m.test (z.1 (j ia)) z.2.1 (z.1 (j ib)) z.2.2 (z.1 ic)
   refine ⟨fun z => (fun i => z.1 (j i), z), fun z => if test z then 1 else 0,
-    fun _ _ _ e => ⟨fun i => e.1 (j i), e⟩, by intro; dsimp only; split <;> simp, ?_, ?_⟩
+    fun _ _ _ e => ⟨fun i => e.1 (j i), e⟩, fun z => (ite_eq_or_eq (test z) 1 0).symm, ?_, ?_⟩
   · exact m.bound (L := output u a b I) (fun _ _ e => e.1 (j ia) rfl) (fun _ _ e => e.2.1 rfl)
       (fun _ _ e => e.1 (j ib) rfl) (fun _ _ e => e.2.2 rfl)
       (fun _ _ e => e.1 ic rfl)

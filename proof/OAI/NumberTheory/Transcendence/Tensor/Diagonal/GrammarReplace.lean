@@ -601,11 +601,8 @@ end
 /-! ### Accounting identities -/
 
 theorem charge_cases (t : C.Tag) (v : (C.win t).V) :
-    C.output.charge ⟨t,v⟩ = C.charge t.1 t.2 ∨ C.output.charge ⟨t,v⟩ = 0 := by
-  simp only [output]
-  split
-  · exact .inl rfl
-  · exact .inr rfl
+    C.output.charge ⟨t,v⟩ = C.charge t.1 t.2 ∨ C.output.charge ⟨t,v⟩ = 0 :=
+  ite_eq_or_eq (v = ofNonempty) _ _
 
 variable {c : L.Cfg x} (P : L.Exhibit c)
 

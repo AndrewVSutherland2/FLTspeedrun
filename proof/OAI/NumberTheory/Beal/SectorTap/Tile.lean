@@ -445,7 +445,7 @@ private theorem fee_bound {n H D R ℓ w v x y : ℝ}
         mul_comm (exp _ )⁻¹]
       congr 2
       rw [← he]
-      ac_rfl
+      rw [mul_mul_mul_comm, mul_comm _ 4, mul_mul_mul_comm]
     _ ≤ H*n * ((R + 14 + 4*D) * exp (-ℓ/4)) :=
       mul_le_mul_of_nonneg_left (absorb hD hR hℓ) (by positivity)
     _ = _ := by rw [fee, mul_assoc (H*n)]
@@ -632,7 +632,7 @@ private theorem tile_small (a n d D R : ℝ) (ha : 0 ≤ a) (hn : 0 ≤ n) (ε :
       rw [← time, add_assoc, add_assoc, ← add_mul, ← sub_eq_neg_add, ← sub_one_mul]
       norm_num
     rw [delay, exp_add, exp_add, exp_log hp0]
-    ac_rfl
+    rw [mul_comm _ (p:ℝ), mul_left_comm 2, ← mul_assoc 2]
   calc
     _ ≤ a * (n * (log p + 2*exp R * exp (-t))) + 2 * fee n d D R (4*t) := by gcongr
     _ = a*n*log p + C*exp (-t) := by

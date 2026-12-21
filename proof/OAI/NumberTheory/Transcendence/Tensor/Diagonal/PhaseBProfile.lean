@@ -219,8 +219,7 @@ theorem valid_iff (x : s.Input) (m : Multiset A.Row) :
     A.Valid x m ↔ A.Admits x (A.publicSum m) := by
   rw [admits_iff, publicSum_eq]
   simp only [Sum.elim_inl, Sum.elim_inr, extra, hot, Int.ofNat_le,
-    show -(A.exponent m) ≤ s.D ↔ -(s.D : ℤ) ≤ A.exponent m from by
-      rw [← neg_le_neg_iff, neg_neg]]
+    Int.neg_le_iff (x := A.exponent m) (y := s.D)]
   exact ⟨fun h => ⟨h.charges, h.size, h.lo, h.hi⟩, fun ⟨c, s, l, h⟩ => ⟨s, l, h, c⟩⟩
 
 theorem load_publicSum (m : Multiset A.Row) : load (A.publicSum m) ≤ load (A.charges m) + 3 := by

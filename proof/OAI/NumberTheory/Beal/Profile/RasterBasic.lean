@@ -48,7 +48,7 @@ lemma bend_bend (hh : a ≤ h) (hk : 0 ≤ k) {r : ℝ} (hr : 0 < r) :
 lemma bend_sup (h k : ℝ) (f g : ℝ → ℝ) : bend h k (f ⊔ g) = bend h k f ⊔ bend h k g := by
   funext r
   simp only [bend, Pi.sup_apply, ← max_sub_sub_right]
-  ac_rfl
+  exact sup_sup_distrib_left _ _ _
 
 lemma bend_shift (h k : ℝ) (f : ℝ → ℝ) (t : ℝ) :
     bend (h + t) k (fun r => f r + t) = fun r => bend h k f r + t := by

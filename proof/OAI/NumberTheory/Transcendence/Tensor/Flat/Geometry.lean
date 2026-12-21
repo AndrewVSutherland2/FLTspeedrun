@@ -61,8 +61,7 @@ lemma abs_projection (x : Plane) : widthFactor * (∫ g, |⟪x, g⟫| ∂μ) = 2
   have h : μ.map (fun g => ⟪x, g⟫) = (gaussianReal 0 1).map (fun t => ‖x‖ * t) := by
     rw [marginal, gaussianReal_map_const_mul, mul_zero, mul_one]
     congr 1
-    ext
-    exact Real.coe_toNNReal _ (by positivity)
+    exact Real.toNNReal_of_nonneg (sq_nonneg ‖x‖)
   rw [← integral_map (φ := fun g => ⟪x, g⟫) (f := fun t => |t|) (by fun_prop) (by fun_prop), h,
     integral_map (by fun_prop) (by fun_prop)]
   simp only [abs_mul, abs_norm, integral_const_mul]

@@ -92,7 +92,7 @@ public theorem synthesize (D : Subring R) (x : Bool × Fin n → R)
       r^(d+1) * ∏ i, (x i)^bump c i := by
     simp only [bump, pow_add, prod_mul_distrib]
     simp [Fintype.prod_prod_type, apply_ite, z]
-    ac_rfl
+    rw [mul_mul_mul_comm, mul_comm (x (false, _))]
   have hs : s < 2*n - 1 := by
     apply Nat.lt_sub_of_add_lt
     unfold s

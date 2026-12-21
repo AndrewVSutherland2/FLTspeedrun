@@ -79,7 +79,8 @@ lemma defect (hf : Completion a f P) (hg : Completion a g R) : P.defect R = C (c
   have combine {x y z : Asymptotic (U B)} (h₁ : x ≤ C d + (y + C d))
       (h₂ : y ≤ C d + (z + C d)) : x - z ≤ C d + C d + C d + C d := by
     apply sub_le_iff_le_add.mpr
-    exact (h₁.trans (add_le_add le_rfl (add_le_add h₂ le_rfl))).trans_eq (by ac_rfl)
+    exact (h₁.trans (add_le_add le_rfl (add_le_add h₂ le_rfl))).trans_eq
+      (by simp only [add_comm, add_left_comm])
   rw [← hm] at lo hi
   exact ⟨combine (pc pf' pg) hi, combine lo (pc pf pg')⟩
 

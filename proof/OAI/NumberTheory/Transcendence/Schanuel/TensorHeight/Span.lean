@@ -305,7 +305,7 @@ theorem LocalExpansion.exit (h : LocalExpansion L v a b W) (hb : 0 ≤ b) (hc : 
         _ = _ := by
           rw [two_add, two_add, two_add]
           dsimp only [t]
-          ac_rfl
+          simp only [mul_assoc, mul_comm, mul_left_comm]
 
 theorem SpanBound.exit (h : SpanBound L v a b W) (hb : 0 ≤ b) (hc : 0 ≤ c)
     (hneg : a + b + c + 2 * bits X < 0) (hw : ∀ r j, W r j → r ≠ 0 → 0 ≤ j → r ∈ A) :

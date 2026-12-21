@@ -91,13 +91,8 @@ private theorem ShiftedCrossingCost.pair {x y : E} {f g : E →L[ℝ] ℝ}
 
   -- A violation leaves an open interval of shifts that improve both cuts.
   obtain ⟨δ, hl, hr⟩ := exists_between
-    (show S - gain (-g) m < gain g p - S by
-      rw [lt_sub_iff_add_lt, sub_add_eq_add_sub, sub_lt_iff_lt_add]
-      exact hfail)
-  have hmin : -S < δ := by
-    refine lt_of_le_of_lt ?_ hl
-    rw [← neg_sub (gain (-g) m) S, neg_le_neg_iff]
-    exact sub_le_iff_le_add.mpr (cap hg' m)
+    (show S - gain (-g) m < gain g p - S from sub_lt_sub_iff.mpr hfail)
+  have hmin : -S < δ := (neg_le_sub_iff_le_add'.mpr (cap hg' m)).trans_lt hl
   have hmax : δ < S := hr.trans_le (sub_le_iff_le_add.mpr (cap hg p))
   have dir {r : ℝ} {v : E →L[ℝ] ℝ} {z : E} (hr : 0 ≤ r) (hz : r < gain v z) :
       Real.sqrt r * ‖z‖ < t * f z + u * v z := by

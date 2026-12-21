@@ -24,22 +24,23 @@ private theorem auxiliary {x y z p : ℕ} (eq : x^p + y^p = z^p) (n : ℕ) (hq :
     ← Nat.cast_add, eq, Nat.cast_pow, Nat.cast_pow, ← div_pow, ← pow_mul]
   exact ZMod.pow_card_sub_one_eq_one (div_ne_zero hz hy)
 
-/-- For prime exponents at least 11, a single auxiliary prime suffices. -/
+/-- Choose the auxiliary prime q = p·index(p)+1 for each exponent. -/
 private def index : ℕ → ℕ
+  | 5 => 20
   | 11 => 86
   | 13 | 19 | 31 => 10
   | 17 | 71 => 8
-  | 37 | 43 | 67 | 73 | 79 => 4
+  | 7 | 37 | 43 | 67 | 73 | 79 => 4
   | 47 | 59 => 14
   | 61 => 16
   | _ => 2
 
 set_option maxHeartbeats 1600000 in
-private theorem table : ∀ i : Fin 85, 11 ≤ i.val → i.val.Prime →
+private theorem table : ∀ i : Fin 85, 5 ≤ i.val → i.val.Prime →
     let p := i.val
     let n := index p
     (p*n+1).Prime ∧ (∀ a : Fin (p*n+1), (a.val^p+1)^n % (p*n+1) = 1 → a.val = 0) ∧
-      2^85 ≤ (p*n+1)^p := by decide +kernel
+      (p = 5 ∨ p = 7 ∨ 2^85 ≤ (p*n+1)^p) := by decide +kernel
 
 /- For exponents 5 and 7 the auxiliary prime can be smaller than the bases.
 For each pth root of unity modulo q, give a small fraction v/u lifting it
@@ -119,26 +120,21 @@ private theorem small_aux {x y z p q r : ℕ} (hx : 0 < x) (hy : 0 < y) (xz : x 
     {line : ℕ → ℤ × ℤ} (test : @Lines p q r ⟨hq.ne_zero⟩ line) : False := by
   let : Fact q.Prime := ⟨hq⟩
   have e : (x:ℤ)^p + (y:ℤ)^p = (z:ℤ)^p := by exact_mod_cast eq
-  have prim (a : q ∣ x) (b : q ∣ y) : False := by
-    have d := Nat.dvd_gcd (a.trans (dvd_pow_self _ hp.pos.ne'))
-      (b.trans (dvd_pow_self _ hp.pos.ne'))
-    exact hq.not_dvd_one (cop.gcd_eq_one ▸ d)
+  have prim {a b : ℕ} (ab : (a^p).Coprime (b^p)) (ha : q ∣ a) (hb : q ∣ b) : False :=
+    hq.not_dvd_one (ab.gcd_eq_one ▸ Nat.dvd_gcd (ha.trans (dvd_pow_self a hp.pos.ne'))
+      (hb.trans (dvd_pow_self b hp.pos.ne')))
   have go := @on_line p q r _ hp.pos.ne' hn line test
   rcases h with h|h|h
   · exact go (a := z) (b := y) (c := x) hz (yz.le.trans hz) (sub_eq_iff_eq_add.mpr e.symm)
-      (by exact_mod_cast hx.ne') (by exact_mod_cast h) (by exact_mod_cast prim h)
+      (by exact_mod_cast hx.ne') (by exact_mod_cast h) (by exact_mod_cast prim cop h)
   · rw [add_comm] at e
     exact go (a := z) (b := x) (c := y) hz (xz.le.trans hz) (sub_eq_iff_eq_add.mpr e.symm)
-      (by exact_mod_cast hy.ne') (by exact_mod_cast h) (by exact_mod_cast fun a => prim a h)
-  · have ny (b : q ∣ y) : False := by
-      apply prim _ b
-      apply hq.dvd_of_dvd_pow (n := p)
-      rw [Nat.dvd_add_iff_left (b.trans (dvd_pow_self _ hp.pos.ne')), eq]
-      exact h.trans (dvd_pow_self _ hp.pos.ne')
+      (by exact_mod_cast hy.ne') (by exact_mod_cast h) (by exact_mod_cast prim cop.symm h)
+  · have zy : (z^p).Coprime (y^p) := eq ▸ Nat.coprime_add_self_left.mpr cop
     exact go (a := x) (b := -(y:ℤ)) (c := z) (xz.le.trans hz)
       (by rw [Int.natAbs_neg]; exact yz.le.trans hz)
       (by rwa [hp.neg_pow, sub_neg_eq_add]) (by exact_mod_cast (hx.trans xz).ne')
-      (by exact_mod_cast h) (by rw [dvd_neg]; exact_mod_cast ny)
+      (by exact_mod_cast h) (by rw [dvd_neg]; exact_mod_cast prim zy h)
 
 theorem no_small_fermat {x y z p : ℕ} (hx : 0 < x) (hy : 0 < y) (hp : p.Prime)
     (h5 : 5 ≤ p) (eq : x^p + y^p = z^p) (small : z^p < 2^85)
@@ -149,29 +145,24 @@ theorem no_small_fermat {x y z p : ℕ} (hx : 0 < x) (hy : 0 < y) (hp : p.Prime)
     apply le_of_not_gt fun h => small.not_ge ?_
     exact (show 2^85 ≤ 131072^5 by decide).trans
       ((Nat.pow_le_pow_left h.le _).trans (Nat.pow_le_pow_right (hx.trans xz) h5))
-  by_cases h : p = 5
-  · subst p
-    exact small_aux hx hy xz yz eq (by decide) bound cop (q := 101) (by decide) (by decide)
-      (auxiliary eq 20 (by decide) (by decide +kernel))
-      (r := 11) (line := fifthLine) (by decide +kernel)
-  by_cases h7 : p = 7
-  · subst p
-    exact small_aux hx hy xz yz eq (by decide) bound cop (q := 29) (by decide) (by decide)
-      (auxiliary eq 4 (by decide) (by decide +kernel))
-      (r := 43) (line := seventhLine) (by decide +kernel)
   have lim : p < 85 := by
     apply lt_of_not_ge
     intro h'
     have two : 2 ≤ z := (Nat.succ_le_succ hx).trans (Nat.succ_le_of_lt xz)
     exact small.not_ge ((Nat.pow_le_pow_right (by decide) h').trans
       (Nat.pow_le_pow_left two p))
-  have lower : 11 ≤ p := by
-    by_contra! below
-    have check : ∀ i : Fin 11, 5 ≤ i.val → i.val.Prime → i.val = 5 ∨ i.val = 7 := by decide
-    exact (check ⟨p, below⟩ h5 hp).elim h h7
-  obtain ⟨hq,test,hb⟩ := table ⟨p,lim⟩ lower hp
+  obtain ⟨hq,test,cases⟩ := table ⟨p,lim⟩ h5 hp
+  have aux := auxiliary eq (index p) hq test
+  clear test hq
+  -- Unless p is 5 or 7, the auxiliary prime exceeds every base.
+  change p = 5 ∨ p = 7 ∨ 2^85 ≤ (p * index p + 1)^p at cases
+  rcases cases with rfl | rfl | hb
+  · exact small_aux hx hy xz yz eq (by decide) bound cop (q := 101) (by decide) (by decide) aux
+      (r := 11) (line := fifthLine) (by decide +kernel)
+  · exact small_aux hx hy xz yz eq (by decide) bound cop (q := 29) (by decide) (by decide) aux
+      (r := 43) (line := seventhLine) (by decide +kernel)
   have hz : z < p * index p + 1 := lt_of_pow_lt_pow_left' p (small.trans_le hb)
-  rcases auxiliary eq (index p) hq test with h | h | h
+  rcases aux with h | h | h
   · exact (xz.trans hz).not_ge (Nat.le_of_dvd hx h)
   · exact (yz.trans hz).not_ge (Nat.le_of_dvd hy h)
   · exact hz.not_ge (Nat.le_of_dvd (hx.trans xz) h)

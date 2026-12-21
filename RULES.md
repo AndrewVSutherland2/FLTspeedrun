@@ -98,11 +98,15 @@ one exception: the terms inside the braces of an interpolated string are read as
    cannot be the name of a variable either. For example `grind` and `simp_all` may be used,
    because the original proof uses them, and `aesop`, `polyrith`, `exact?` and `native_decide`
    may not.
-3. **Words with two roles.** Some words are both an allowed tactic keyword and an ordinary name
-   in the proof, for example `hint`, `bound` and `group`. They are listed in
-   [`judge/tokens/capped_words.txt`](judge/tokens/capped_words.txt), each with the number of times
-   it occurs in record 8 of Source tokens. None of them may occur more often than that, counted
-   over all files of `proof-tokens/` together.
+3. **Words with two roles.** Of the allowed tactic keywords, 44 occur in the original proof only
+   as names or as other syntax, never as tactics, for example `hint`, `bound` and `group`. Five
+   of them, `_`, `fun`, `if`, `open` and `set_option`, are keywords of terms and commands and
+   never names, and they may be used without limit. The other 39 are listed in
+   [`judge/tokens/restricted_words.txt`](judge/tokens/restricted_words.txt), each with the number
+   of times it occurs in record 8 of Source tokens, frozen files included. None of them may occur
+   more often than that, counted over all files of `proof-tokens/` together. The seven that
+   record 8 does not use (`done`, `exists`, `find`, `inclusion`, `nofun`, `peel` and `skip`)
+   may not occur at all.
 4. **No new syntax, tactics or metaprograms.** A submission may not define new syntax or tactics
    and may not run code while it is built.
    - No word of [`judge/tokens/banned_words.txt`](judge/tokens/banned_words.txt) may occur. The list
@@ -125,10 +129,11 @@ one exception: the terms inside the braces of an interpolated string are read as
 
    This rule does not apply inside a frozen file (rule 5).
 5. **Frozen files.** The original proof's own tactics `rates` and `diag_bound` may be used, and so
-   may its extension of `positivity` for `Rate.r` and `Rate.n`. The seven files that define them
-   or that they run are frozen:
+   may its extension of `positivity` for `Rate.r` and `Rate.n`. The eight files that define them
+   or whose definitions they evaluate are frozen:
 
    - `OAI/NumberTheory/Beal/Rate.lean`
+   - `OAI/NumberTheory/Beal/Rate/Ladder.lean`
    - `OAI/NumberTheory/Beal/Rate/Pair.lean`
    - `OAI/NumberTheory/Beal/Rate/Tactic.lean`
    - `OAI/NumberTheory/Beal/Rate/Upper.lean`
@@ -401,10 +406,14 @@ neither of them can check every seed record within these limits.
   accounts without write access to the repository.
 - To enter the same proof on several leaderboards, put it in the directory of each of them. To
   enter only one, change only its directory and your metadata file.
+- Every record has an entry number, shared by the records that one submission sets on different
+  leaderboards, and the leaderboard page identifies records by it. A record also has a number on
+  its own leaderboard, counted from 0, which names its release tag, such as `main-0018` or
+  `tokens-0008`.
 
 **The first records of Source tokens.** Source tokens was added after the other two leaderboards.
-Its records 0 to 8 are records 0 to 8 of Bytes above Mathlib: the
-same proofs, counted in the `proof/` directory of the tags `main-0000` to `main-0008`. They were set
+Its records 0 to 8 are records 0 to 8 of Bytes above Mathlib, with the same entry numbers 0 to 8:
+the same proofs, counted in the `proof/` directory of the tags `main-0000` to `main-0008`. They were set
 before the leaderboard existed and are exempt as stated in section 3. After record 8 the source of
 the proofs on Bytes above Mathlib grew: records 9 to 18 of that leaderboard all have more tokens
 than record 8. Record 8 is the proof with which `proof-tokens/` starts.

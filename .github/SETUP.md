@@ -20,7 +20,8 @@ board `tokens` ranks the source tokens of its directory (`judge/flttokens.py`), 
 of its own and a build limit of 30 minutes; a directory that breaks those rules or does not have
 fewer tokens than the record is refused before anything is built. Each record also carries an
 entry number, the number of the submission, which is the same on every board on which one
-commit set a record.
+commit set a record. The page identifies records by their entry numbers, and the release tags
+keep the record number of each board.
 
 Order: sections 1 to 4 before the first push; then push `main`, create the base-table
 release and the seed records (section 7); then the rulesets of section 5, which end direct

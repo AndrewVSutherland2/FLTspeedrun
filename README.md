@@ -240,14 +240,17 @@ The proof may use only the tactic keywords listed in
 [`judge/tokens/allowed_tactics.txt`](judge/tokens/allowed_tactics.txt): the tactics of the frozen
 base that the original proof uses, and the variants `case'`, `exacts` and `rfl'`. Every other
 tactic keyword of the base, such as `aesop` or `polyrith`, is refused wherever it occurs outside
-comments and strings, even as the name of a variable. A few allowed keywords are also ordinary
-names in the proof, such as `hint`, `bound` and `group`, and each of these may occur at most as
-often as in record 8. Keywords that define syntax or run code while the proof is built, such as
+comments and strings, even as the name of a variable. Some allowed keywords occur in the original
+proof only as names or as other syntax, never as tactics, such as `hint`, `bound` and `group`.
+The 39 of them listed in [`judge/tokens/restricted_words.txt`](judge/tokens/restricted_words.txt)
+may occur at most as often as in record 8, and the seven of these that record 8 does not use may
+not occur at all. The other five, `_`, `fun`, `if`, `open` and `set_option`, may be used
+freely. Keywords that define syntax or run code while the proof is built, such as
 `syntax`, `macro`, `elab` and `#eval`, are refused, and so are names that reach the
 metaprogramming interface, such as `Lean` and `Meta`. Notation (`notation`, `infix` and its
 relatives) stays allowed. The original proof's own tactics `rates` and `diag_bound` may be used.
-The seven files that define them or that they run are frozen, byte for byte as in record 8, and
-their tokens count.
+The eight files that define them or whose definitions they evaluate are frozen, byte for byte as
+in record 8, and their tokens count.
 
 Strong tactics that the original proof uses, such as `grind`, are not banned by name. Their effort
 is limited instead: the build and export must finish within 30 minutes, where the other
@@ -337,8 +340,12 @@ as text that is never run.
 7. **Record.** After the merge the judge builds and checks the proof once more. The record's
    [release](https://github.com/AndrewVSutherland2/FLTspeedrun/releases) then carries its
    leaderboard entry (`record.json`), the judge's verdict (`verdict.json`) and the proof export
-   (`export.ndjson.zst`), so that anyone can check it again. The logs of the workflow runs are
-   kept for a limited time: 14 days for builds and 90 days for verdicts.
+   (`export.ndjson.zst`), so that anyone can check it again. (Records 0 to 8 of Source tokens
+   carry no export of their own: they point to the export of the record of Bytes above Mathlib
+   with the same number.) Every record has an entry number, shared by the records that one
+   submission sets on different leaderboards, and the leaderboard page identifies records by it.
+   The logs of the workflow runs are kept for a limited time: 14 days for builds and 90 days for
+   verdicts.
 
 ## Working on the proof
 
@@ -381,7 +388,8 @@ you have committed, rather than the files on disk, replace `--dir proof-tokens` 
 `python3 judge/flttokens.py tokens FILE` lists them one per line with their cost.
 
 The proof must also build in `proof-tokens/` with the commands above, and the judge's build and
-export must finish within 30 minutes on its runner. Record 8 builds there in about 12 minutes.
+export must finish within 30 minutes on its runner. On four processor cores, record 8 builds and
+exports in about 7 minutes.
 
 ## Credits
 

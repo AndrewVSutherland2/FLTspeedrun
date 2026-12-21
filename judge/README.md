@@ -266,9 +266,9 @@ divided by four, rounded up; every other token counts one. The rules, with their
 |---|---|---|
 | `lexical` | a file that is not UTF-8 or does not lex (an unterminated comment, string, quoted name) | |
 | `tactic` | a tactic keyword of the base that is not on the allowed list (those that occur in record 0, and `case'`, `rfl'`, `exacts`), wherever it occurs as a token | `base_tactics.txt`, `allowed_tactics.txt` |
-| `restricted` | one of 44 allowed keywords that record 0 has only as tokens, never as tactics (`hint`, `bound`, `field`, `group`, ...), used more often in all files together, frozen files included, than in record 8; one that record 8 does not use is banned | `restricted_words.txt` |
+| `restricted` | one of 39 allowed keywords that record 0 has only as tokens, never as tactics (`hint`, `bound`, `field`, `group`, ...), used more often in all files together, frozen files included, than in record 8. One that record 8 does not use is banned. The five other such keywords, `_`, `fun`, `if`, `open` and `set_option`, are keywords of terms and commands and have no limit | `restricted_words.txt` |
 | `metaprogram` | a word that defines syntax or runs code (`syntax`, `macro`, `elab`, `#eval`, `initialize`, quotations ...) or a name of Lean's implementation and the metaprogramming API (`Lean`, `Qq`, `Mathlib`, `MetaM`, ...), except in a frozen file | `banned_words.txt`, `banned_names.txt` |
-| `frozen` | a file at one of seven paths that is not byte for byte as in record 8 (the tactics `rates` and `diag_bound`, the positivity extension of `Rate.lean`, and the four files whose definitions those tactics evaluate); it may be deleted | `frozen_files.txt` |
+| `frozen` | a file at one of eight paths that is not byte for byte as in record 8 (the tactics `rates` and `diag_bound`, the positivity extension of `Rate.lean`, and the five files whose definitions those tactics evaluate: `Rate/Ladder.lean`, `Rate/Pair.lean`, `Rate/Upper.lean`, `Diagonal/BoundCore.lean`, `Diagonal/Scale.lean`). It may be deleted | `frozen_files.txt` |
 | `option` | `set_option` with an option or value not listed (`maxHeartbeats` up to 1,600,000, `maxRecDepth` up to 5,000, `exponentiation.threshold` up to 6,000, `autoImplicit false`) | `options.txt` |
 
 `tokens/make_lists.sh BASE REPO` regenerates `base_tokens.txt`, `base_tactics.txt` and
@@ -484,7 +484,9 @@ have no `entry`; their entry is their record number, which is right because the 
 the same submissions until then. That rule is applied in two places only: the record store
 reader of `fltci.py` (`record_entry`) and `site/build.py` where it reads a record file
 (`Record.entry`, and `entry` in `records.json`). Records 0 to 8 of `tokens` have entries 0 to 8,
-written explicitly.
+written explicitly. Two records of one board never have the same entry (`site/build.py` refuses
+it). The page identifies every record by its entry, shared by the records that one submission
+sets on different boards, and the release tags keep the record number of each board.
 
 The schema of a record is the one of `site/README.md`; a record of the board `tokens` is a
 record like the others, with `source.tokens` set. Records 0 to 8 of that board point

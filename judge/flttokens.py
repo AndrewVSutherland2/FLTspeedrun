@@ -78,10 +78,11 @@ THE RULES (check), on every .lean file, with the data in judge/tokens/:
   restricted   a word of restricted_words.txt occurs as a token (a name of one component, after
                dropping a leading _root_ and guillemets) at most as many times in all the files
                together, frozen files included, as the file says: as often as in record 8 (0 for
-               a word that record 8 does not use, which is thus banned).  These are the 44
-               tactic keywords that are allowed only because record 0 has them as tokens, never
+               a word that record 8 does not use, which is thus banned).  These are 39 of the
+               44 tactic keywords that are allowed only because record 0 has them as tokens, never
                as tactics; most are ordinary names too (hint, bound, field, group, ...), so they
-               cannot be banned outright.  The violation names the file and line of the first
+               cannot be banned outright.  The other five (_, fun, if, open, set_option) are
+               keywords of terms and commands and have no limit.  The violation names the file and line of the first
                occurrence beyond the limit, in the order of the paths.
 """
 import argparse, hashlib, json, os, re, stat, subprocess, sys

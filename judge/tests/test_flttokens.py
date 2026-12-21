@@ -260,8 +260,13 @@ def rule_tests():
 
     same("hint has the limit of record 8 (4); bound 106; a word record 8 does not use has limit 0",
          (R.restricted.get("hint"), R.restricted.get("bound"), R.restricted.get("peel"), R.restricted.get("skip")), (4, 106, 0, 0))
-    check("44 restricted words, all of them allowed tactic keywords", len(R.restricted) == 44 and set(R.restricted) <= R.allowed_tactics,
+    check("39 restricted words, all of them allowed tactic keywords", len(R.restricted) == 39 and set(R.restricted) <= R.allowed_tactics,
           sorted(set(R.restricted) - R.allowed_tactics))
+    check("the keywords _, fun, if, open and set_option are allowed and not restricted",
+          {"_", "fun", "if", "open", "set_option"} <= R.allowed_tactics - set(R.restricted))
+    many = "".join("theorem t%d : True := (fun _ => trivial) (if 0 = 0 then 1 else 2)\n" % i for i in range(12000))
+    v, _ = restricted([("A.lean", "open Nat\nset_option maxHeartbeats 400000 in\n" + many)])
+    same("12,000 uses each of _, fun and if (more than record 8 has) are no violation", v, [])
     check("the frequent tactics are not restricted", not {"simp", "rw", "exact", "grind", "omega", "ring"} & set(R.restricted))
     four = "theorem t : True := by\n  first | hint | hint\n"
     v, rep = restricted([("A.lean", four), ("B.lean", four)])
@@ -283,9 +288,10 @@ def rule_tests():
     check("uses in a frozen file count too", ("restricted", path, 6, "hint") in v, v)
 
     # ---- data
-    same("seven frozen files: the three that define tactics and the four whose definitions they evaluate",
+    same("eight frozen files: the three that define tactics and the five whose definitions they evaluate",
          sorted(p.rsplit("/", 1)[-1] for p in R.frozen),
-         ["Bound.lean", "BoundCore.lean", "Pair.lean", "Rate.lean", "Scale.lean", "Tactic.lean", "Upper.lean"])
+         ["Bound.lean", "BoundCore.lean", "Ladder.lean", "Pair.lean", "Rate.lean", "Scale.lean", "Tactic.lean", "Upper.lean"])
+    check("Rate/Ladder.lean (the definition res, used by rates) is frozen", "OAI/NumberTheory/Beal/Rate/Ladder.lean" in R.frozen)
     check("frozen blob ids are 40 hexadecimal digits", all(len(b) == 40 and all(c in "0123456789abcdef" for c in b) for b in R.frozen.values()))
     check("options are well formed", all(k in ("nat", "bool") for k, _, _ in R.options.values()))
     check("the symbol table has the usual operators", {":=", "=>", "<;>", "->", "..", "@[", "⁻¹"} <= R.symbols)
@@ -328,7 +334,7 @@ def fixture_tests():
         rc, rep = cli("check", "--repo", top, "--rev", "main-0008", "--path", "proof")
         check("record 8 passes every rule", rc == 0 and rep.get("ok"), rep.get("counts"))
         check("record 8 uses every restricted word exactly as often as its limit",
-              all(x["uses"] == x["limit"] for x in rep.get("restricted", {}).values()) and len(rep.get("restricted", {})) == 44,
+              all(x["uses"] == x["limit"] for x in rep.get("restricted", {}).values()) and len(rep.get("restricted", {})) == 39,
               rep.get("restricted"))
         rc, rep = cli("check", "--repo", top, "--rev", "main-0000", "--path", "proof")
         check("record 0 exceeds some limits (hint: 11 uses)", rc == 1 and rep["restricted"]["hint"] == {"uses": 11, "limit": 4},

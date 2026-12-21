@@ -4,9 +4,9 @@
 # an ordinary name), never as a tactic.  A submission may use each at most as often as record 8
 # does, in all files of proof-tokens/ together, frozen files included; a word that record 8 does
 # not use (limit 0) is banned.  This bounds, for example, the tactic hint, which can run aesop
-# and exact?.
+# and exact?.  The keywords _, fun, if, open and set_option are such tactic keywords too, but
+# they are never names and are allowed without a limit, so they are not listed.
 # Columns (tab-separated): word, the most occurrences permitted.
-_	22249
 absurd	1
 args	4
 bound	106
@@ -20,16 +20,13 @@ fail	2
 field	4
 find	0
 focus	18
-fun	11564
 group	15
 hint	4
-if	594
 impossible	1
 inclusion	0
 lift	44
 mono	52
 nofun	0
-open	1018
 order	17
 peel	0
 pull	31
@@ -38,7 +35,6 @@ reduce	10
 rel	56
 rename	4
 saturate	3
-set_option	38
 skip	0
 slice	8
 solve	10

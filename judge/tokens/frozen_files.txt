@@ -1,16 +1,19 @@
-# frozen_files.txt -- rule 4 of the token board: files that must stay byte for byte as in record 8.
-# The first three are the files of record 8 (tag main-0008, directory proof/) that rule 3 would
+# frozen_files.txt -- rule 5 of the token board (RULES.md, section 3): files that must stay byte
+# for byte as in record 8.
+# The first three are the files of record 8 (tag main-0008, directory proof/) that rule 4 would
 # refuse: they define OpenAI's custom tactics rates (Rate/Tactic.lean) and diag_bound
-# (Diagonal/Bound.lean) and a positivity extension for Rate.r (Rate.lean).  The other four hold the
-# ordinary definitions that these tactics evaluate while a proof is elaborated (Rate/Pair.lean and
-# Rate/Upper.lean below rates, Diagonal/BoundCore.lean and Diagonal/Scale.lean below diag_bound), so
-# that a submission cannot change what the frozen tactics compute.  A file at one of these paths
-# must have exactly this git blob id (SHA-1 of "blob <size>" NUL <content>); rule 3 does not apply
-# inside it, and its tokens count like any other.  A submission may delete it.  Paths are relative
-# to proof-tokens/.  Columns (tab-separated): path, blob id.
+# (Diagonal/Bound.lean) and a positivity extension for Rate.r (Rate.lean).  The other five hold the
+# ordinary definitions that these tactics evaluate while a proof is elaborated (Rate/Ladder.lean
+# with res, Rate/Pair.lean and Rate/Upper.lean below rates, Diagonal/BoundCore.lean and
+# Diagonal/Scale.lean below diag_bound), so that a submission cannot change what the frozen tactics
+# compute.  A file at one of these paths must have exactly this git blob id (SHA-1 of
+# "blob <size>" NUL <content>); rule 4 does not apply inside it, and its tokens count like any
+# other.  A submission may delete it.  Paths are relative to proof-tokens/.
+# Columns (tab-separated): path, blob id.
 OAI/NumberTheory/Beal/Rate.lean	64dc1ddbf3e9eff2d7616089c20fcafeb19b1357
 OAI/NumberTheory/Beal/Rate/Tactic.lean	12feb24acedf7fda27b16ca6b407eca2ef597cfd
 OAI/NumberTheory/Transcendence/Tensor/Diagonal/Bound.lean	8a4bd2d340c3b77a0e705018e7c6b0b5f5286f50
+OAI/NumberTheory/Beal/Rate/Ladder.lean	9eef59fca722ee8e07dd987be1a5f5b4c7bb0e3b
 OAI/NumberTheory/Beal/Rate/Pair.lean	0f701dc5afa3f55d6e33f2be58e23519b135299e
 OAI/NumberTheory/Beal/Rate/Upper.lean	98b8225b1ab91a22958950cfde3b235d00f20c7d
 OAI/NumberTheory/Transcendence/Tensor/Diagonal/BoundCore.lean	373cf5ab1ea6e16dcfdd6947dd07aa2fbcb72420

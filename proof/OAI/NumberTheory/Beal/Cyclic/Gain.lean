@@ -25,27 +25,19 @@ def depth (p : ℕ) (short : Bool) (m : ℝ) : ℝ := m - 2 * vf p short
 def ε {R : Type*} [One R] [Neg R] (short : Bool) : R :=
   if short then 1 else -1
 
-/-- Weight estimate per unit in jet parameters c,d. -/
-def score (σ c d : ℝ) : ℝ := 2 * (exp (-σ / 2) * sqrt 2 * sqrt (d * (2*c - d)) - c)
+/-- Fixed weights per unit depth for axes and diagonals, respectively. -/
+def ratio (short : Bool) : ℝ := if short then 1.3856 else 1.1651
+
+def unitGain (short : Bool) : ℝ := 2 * (ratio short - 1)
 
 /-- Local estimates available in cyclic height inequality. -/
 inductive Local (p : Nat.Primes) (x : PadicAlgCl p.val) (gain : ℝ) : Prop where
   | inactive {m D : ℝ} (h : JExact x m (m - D)) (hg : gain = -wild p.val)
       (hd : gain ≤ |m|/2 - D)
-  | active (short : Bool) {m : ℝ} (c d : ℝ)
+  | active (short : Bool) {m : ℝ} (c : ℝ)
       (h : JExact (x - ε short) m (m - 1)) (hm : wild p.val < m - wild p.val)
-      (hc : c ≤ depth p.val short m) (hd : d ≤ depth p.val short m - 1) (hd0 : 0 ≤ d) (hdc : d ≤ c)
-      (hg : gain ≤ 2 * vf p.val short + score (weightLog short) c d)
-
-theorem score_scale (σ c d : ℝ) {t : ℝ} (ht : 0 ≤ t) :
-    score σ (t*c) (t*d) = t * score σ c d := by
-  unfold score
-  rw [mul_left_comm 2 t, ← mul_sub, mul_mul_mul_comm t d, ← sq,
-    Real.sqrt_mul (sq_nonneg t), Real.sqrt_sq ht, mul_left_comm _ t,
-    ← mul_sub, mul_left_comm 2 t]
-
-theorem score_scale_one (σ d : ℝ) {t : ℝ} (ht : 0 ≤ t) :
-    score σ t (t*d) = t * score σ 1 d := by simpa using score_scale σ 1 d ht
+      (hc : c ≤ depth p.val short m) (hd : c * (4/5) ≤ depth p.val short m - 1)
+      (hc0 : 0 < c) (hg : gain = 2 * vf p.val short + c * unitGain short)
 
 end OAI.NumberTheory.Beal.Cyclic.Shape
 
@@ -61,9 +53,9 @@ abbrev freq : Band := Spectral.band
 `F.w` and `g` are to handle instability. -/
 structure Credible (F : Flag) (σ g : ℝ) : Prop where
   gain : g ≤ F.psi freq - F.w * σ
-  nonneg (h : 0 < F.w) : 0 ≤ σ
-  bound_w : F.w ≤ sqrt 2 * exp (-σ / 2) * F.c
-  bound_g : g ≤ 2 * (1 - 1 / sqrt 2) * F.w
+  penalty_le (h : 0 < F.w) : σ ≤ 1/2
+  bound_w : F.w ≤ 1.4 * F.c
+  bound_g : g ≤ 0.6 * F.w
 
 def Shape.penalty (F : Flag) : ℝ := log ((F.α 0 : ℝ)^2 + (F.α 1 : ℝ)^2) / 2
 
@@ -183,49 +175,45 @@ private theorem psi_split (F : Flag) :
   rw [le_sub_iff_add_le, ← two_mul, mul_assoc]
   exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right F.d_le (exp_pos _).le) zero_le_two
 
-def chosenW (σ c d : ℝ) : ℝ := exp (-σ / 2) * sqrt 2 * sqrt (d * (2*c-d))
+open Shape
 
-theorem chosenW_nonneg (σ c d : ℝ) : 0 ≤ chosenW σ c d := by
-  unfold chosenW; positivity
+lemma ratio_pos (b : Bool) : 0 < ratio b := by cases b <;> norm_num [ratio]
 
-theorem Credible.chosen {F : Flag} {σ : ℝ} (hσ : 0 ≤ σ)
-    (hw : F.w = chosenW σ F.c F.d) (hd : 0 ≤ F.d) {g : ℝ} (hg : g ≤ Shape.score σ F.c F.d) :
-    Credible F σ g := by
-  change g ≤ 2 * (chosenW σ F.c F.d - F.c) at hg
-  rw [← hw] at hg
-  have hc := F.c_nonneg
-  rcases hd.eq_or_lt with hd | hd
-  · have hw' : F.w = 0 := by simp [hw, chosenW, ← hd]
-    refine Credible.zero σ hw' hd.ge ?_
-    rw [← hd]
-    rw [hw'] at hg
-    exact hg.trans (mul_nonpos_of_nonneg_of_nonpos zero_le_two (sub_nonpos.mpr hc))
-  have hd' : 0 < 2 * F.c - F.d := by
-    rw [two_mul, add_sub_assoc]
-    exact add_pos_of_pos_of_nonneg (hd.trans_le F.d_le) (sub_nonneg.mpr F.d_le)
-  have hw' : 0 < F.w := by rw [hw]; unfold chosenW; positivity
-  have hupper : F.w ≤ sqrt 2 * exp (-σ / 2) * F.c := by
-    rw [hw, chosenW, mul_comm (sqrt 2)]
-    gcongr
-    rw [Real.sqrt_le_left hc]
-    linear_combination (norm := grind only) sq_nonneg (F.c - F.d)
-  constructor
-  · apply hg.trans
-    have hlog : log F.w = -σ / 2 + log 2 / 2 + (log F.d + log (2 * F.c - F.d)) / 2 := by
-      rw [hw, chosenW, log_mul (by positivity) (by positivity),
-        log_mul (by positivity) (by positivity), log_exp, log_sqrt zero_le_two,
-        log_sqrt (by positivity), log_mul hd.ne' hd'.ne']
+-- Squaring clears the half-log fee for a diagonal. Both resulting inequalities
+-- are rational, and the two weights give mean gain exactly 0.5507.
+private lemma ratio_log (b : Bool) :
+    2 * log (ratio b) + weightLog b ≤ log 2 + log (4/5) + log (6/5) := by
+  apply le_of_mul_le_mul_left _ (show (0:ℝ) < 2 by norm_num)
+  rw [← exp_le_exp, mul_add, ← mul_assoc, show (2:ℝ) * 2 = 4 by norm_num,
+    exp_add, show (4:ℝ) = ↑(4:ℕ) by norm_num, exp_nat_mul, exp_log (ratio_pos b),
+    show (2:ℝ) = ↑(2:ℕ) by norm_num, exp_nat_mul (_ + _) 2, exp_add, exp_add,
+    exp_log (by norm_num), exp_log (by norm_num), exp_log (by norm_num)]
+  cases b <;> norm_num [ratio, weightLog, exp_log]
+  rw [mul_div_cancel₀ _ (by norm_num : (2:ℝ) ≠ 0), exp_log zero_lt_two]
+  norm_num
+
+theorem Credible.chosen {F : Flag} (b : Bool) (hc : 0 < F.c)
+    (hw : F.w = ratio b * F.c) (hd : F.d = F.c * (4/5)) :
+    Credible F (weightLog b) (F.c * unitGain b) := by
+  have hw' : 0 < F.w := hw.symm ▸ mul_pos (ratio_pos b) hc
+  have hd' : 0 < F.d := by rw [hd]; positivity
+  have he : 2 * F.c - F.d = F.c * (6/5) := by rw [hd]; grind only
+  have he' : 0 < 2 * F.c - F.d := by rw [he]; positivity
+  have hu : F.w ≤ 1.4 * F.c := by
+    rw [hw]
+    exact mul_le_mul_of_nonneg_right (by cases b <;> norm_num [ratio]) hc.le
+  rw [unitGain, mul_left_comm, mul_sub, mul_one, mul_comm F.c, ← hw]
+  refine ⟨?_, ?_, hu, by linarith_grobner only [hu,hc]⟩
+  · have hl : 2 * log F.w + weightLog b ≤ log 2 + log F.d + log (2 * F.c - F.d) := by
+      rw [hw, he, hd, log_mul (ratio_pos b).ne' hc.ne', log_mul hc.ne' (by norm_num),
+        log_mul hc.ne' (by norm_num)]
+      linarith_grobner only [ratio_log b]
     rw [psi_split]
     linear_combination (norm := grind only)
-      integral_min (-log 2) hd hw' + integral_min (-log 2) hd' hw' + 2 * F.w * hlog
-  · exact fun _ ↦ hσ
-  · exact hupper
-  · apply hg.trans
-    have hlow : (1 / sqrt 2) * F.w ≤ F.c := by
-      rw [one_div, inv_mul_le_iff₀ (by positivity)]
-      have hs := exp_le_one_iff.mpr (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hσ) zero_le_two)
-      exact hupper.trans (mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (by positivity) hs) hc)
-    rw [mul_assoc, sub_mul, one_mul]
-    exact mul_le_mul_of_nonneg_left (sub_le_sub_left hlow _) zero_le_two
+      integral_min (-log 2) hd' hw' + integral_min (-log 2) he' hw' + F.w * hl
+  · intro _
+    have h := log_le_sub_one_of_pos (show (0:ℝ) < 2 by norm_num)
+    cases b <;> simp [weightLog]
+    linarith_grobner only [h]
 
 end OAI.NumberTheory.Beal.Cyclic

@@ -215,25 +215,26 @@ theorem Witness.zero (hg : g = -wild p) (hcorr : corr w z = a * log p)
     exact ⟨hg', ⟨rfl, rfl, mul_eq_zero_of_left he _⟩⟩
 
 theorem Witness.mark (hcorr : corr w z = a * log p) (ha : a ≤ wild p)
-    (F : Flag) (hp : F.pivot (row w z) ≠ 0) (hn : F.cross (row w z) ≠ 0) (hσ : 0 ≤ penalty F)
-    {c d : ℝ} (hd : 0 ≤ d) (hc : d ≤ c) (hs : JBound (F.slope (row w z)) c d)
-    (hg : g ≤ 2*a + score (penalty F) c d) (b : Bool) (hclose : ‖z ^ 2 - ε b‖ < 1) :
+    (F : Flag) (hp : F.pivot (row w z) ≠ 0) (hn : F.cross (row w z) ≠ 0)
+    (b : Bool) (hσ : penalty F = weightLog b) {c : ℝ} (hc : 0 < c)
+    (hs : JBound (F.slope (row w z)) c (c * (4/5)))
+    (hg : g = 2*a + c * unitGain b) (hclose : ‖z ^ 2 - ε b‖ < 1) :
     Witness w z g := by
   have hl := log_prime_pos p
   let F' : Flag := { F with
     c := log p * c
-    d := log p * d
-    w := chosenW (penalty F) (log p * c) (log p * d)
-    w_nonneg := chosenW_nonneg ..
-    c_nonneg := mul_nonneg hl.le (hd.trans hc)
-    d_le := by gcongr }
+    d := log p * c * (4/5)
+    w := ratio b * (log p * c)
+    w_nonneg := (mul_pos (ratio_pos b) (mul_pos hl hc)).le
+    c_nonneg := (mul_pos hl hc).le
+    d_le := mul_le_of_le_one_right (mul_pos hl hc).le (by norm_num) }
   refine ⟨by rw [hcorr]; gcongr, F', ⟨hp, ?_⟩, ?_, fun _ ↦ hn, ?_⟩
-  · change JBound (F.slope _) (_ * c / _) (_ * d / _)
-    rwa [mul_div_cancel_left₀ _ hl.ne', mul_div_cancel_left₀ _ hl.ne']
-  · apply Credible.chosen hσ rfl (mul_nonneg hl.le hd)
-    change _ ≤ score (penalty F) (log p * c) (log p * d)
-    rw [hcorr, score_scale _ _ _ hl.le]
-    linear_combination (norm := grind only) (log p) * hg
+  · change JBound (F.slope _) (_ * c / _) (_ * c * _ / _)
+    rwa [mul_assoc, mul_div_cancel_left₀ _ hl.ne', mul_div_cancel_left₀ _ hl.ne']
+  · change Credible F' (penalty F) _
+    rw [hσ, hcorr, hg, show (2*a + c*unitGain b) * log p - 2*(a * log p) =
+      log p * c * unitGain b by grind only]
+    exact Credible.chosen b (mul_pos hl hc) rfl rfl
   · intro _ h₁ h₂
     exact (hclose.ne (by cases b <;> simpa [ε])).elim
 
@@ -296,9 +297,5 @@ theorem exists_near_target {z : PadicAlgCl p} (hw : Root w)
         ⟨?_, VExact.one.neg, ?_, ?_, ?_, Content.of_loss (JExact.two_of VExact.two) le_rfl⟩,
         by rw [sub_neg_eq_add]; exact h.bound⟩
       all_goals norm_num [penalty, Flag.α, bare, weightLog, ε]
-
-theorem weightLog_nonneg (b : Bool) : 0 ≤ weightLog b := by
-  cases b <;> simp only [weightLog] <;>
-    first | exact le_rfl | exact div_nonneg (log_nonneg (by norm_num)) (by norm_num)
 
 end OAI.NumberTheory.Beal.Cyclic.Shape

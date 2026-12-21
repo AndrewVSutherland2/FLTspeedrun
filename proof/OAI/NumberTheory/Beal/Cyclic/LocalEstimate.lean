@@ -204,11 +204,9 @@ theorem localBridge : LocalBridge := by
   have hn (b : Bool) : z ^ 2 ≠ ε b := by cases b <;> assumption
   cases h with
   | inactive hz hg hd => exact witness_inactive hw h₁ hz hg hd
-  | active b c d hz ht hc hd hd₀ hdc hg =>
+  | active b c hz ht hc hd hc₀ hg =>
     refine active_slope hw hz ht (hn b) fun hcorr hcl F hσ hp hne hs => ?_
-    rw [← hσ] at hg
-    exact Witness.mark hcorr (vf_le p.val b) F hp hne
-      (hσ.ge.trans' (weightLog_nonneg b)) hd₀ hdc (hs.mono hc hd) hg b hcl
+    exact Witness.mark hcorr (vf_le p.val b) F hp hne b hσ hc₀ (hs.mono hc hd) hg hcl
 
 end Cyclic
 end OAI.NumberTheory.Beal

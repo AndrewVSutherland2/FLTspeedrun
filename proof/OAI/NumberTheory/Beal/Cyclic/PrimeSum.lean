@@ -51,7 +51,7 @@ def Global (Local : LocalPred) : Prop :=
     (∀ (p : Nat.Primes), max ‖(X : PadicAlgCl p.val)‖ ‖(Y : PadicAlgCl p.val)‖ = 1 ∧
       ∀ r : PadicAlgCl p.val, r^2 = X / Y →
         ∃ a b, Local p r a ∧ Local p (-r) b ∧ 2 * g p ≤ a + b) →
-    9 ≤ A → primeSum g ≤ A + log 2 + max 0 (log 4.001 + budget)
+    21 ≤ A → primeSum g ≤ A + log 2 + max 0 (log 4.001 + budget)
 
 end
 

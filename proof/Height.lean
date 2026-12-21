@@ -21,19 +21,6 @@ private lemma expense_two : expense ≤ 2.283 := by
   norm_num [expense, budget, max_def] at *
   split <;> linarith_grobner only [h, log_two_lt_d9]
 
-private lemma gain : 2 * 0.5507 ≤ unitGain true + unitGain false := by
-  have he : 0.84089 ≤ exp (-(log 2 / 2) / 2) := by
-    apply (pow_le_pow_iff_left₀ (by norm_num) (exp_pos _).le (by decide : 4 ≠ 0)).mp
-    rw [← exp_nat_mul, show ((4:ℕ):ℝ) * (-(log 2/2)/2) = -log 2 by push_cast; grobner,
-        exp_neg, exp_log (by norm_num)]
-    norm_num
-  have h := le_sqrt_of_sq_le (show (1.38563:ℝ)^2 ≤ 2 * (4/5*(2-4/5)) by norm_num)
-  rw [Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 2)] at h
-  have hp := mul_le_mul he h (by norm_num) (exp_pos _).le
-  simp only [unitGain, score, weightLog, ite_true, Bool.false_eq_true, ite_false,
-    neg_zero, zero_div, exp_zero, one_mul, mul_one]
-  linear_combination 2 * h + 2 * hp
-
 variable {U V m : ℕ}
 
 private def ν (p : Nat.Primes) (U : ℕ) : ℝ := U.factorization p.val
@@ -112,7 +99,7 @@ theorem fermat_bound (global : Global Shape.Local)
           (ν_min p hu hv h) ?_ (ν_order p c hm) rfl
         rw [← Int.cast_sub, diff, Int.cast_natCast, ν, Nat.factorization_def _ p.property]
         exact .natCast tp.ne'
-      exact ⟨inp.primitive, fun r hr => inp.gain gain hr⟩
+      exact ⟨inp.primitive, fun r hr => inp.gain hr⟩
   -- The slope difference 0.5507 − 1/2 already absorbs the losses at T = 2^75.
   linarith_grobner only [estimate, expense_two, low, log_two_gt_d9]
 

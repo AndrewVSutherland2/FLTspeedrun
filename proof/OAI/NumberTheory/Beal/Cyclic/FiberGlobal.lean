@@ -12,8 +12,6 @@ open Real Shape
 
 namespace Fiber
 
-def unitGain (short : Bool) : ℝ := score (weightLog short) 1 (4/5)
-
 section
 variable {p : ℕ} [Fact p.Prime]
 
@@ -63,7 +61,7 @@ private lemma inactive (hx : Pays X x) (hy : Pays Y y) (cop : min x y = 0)
 
 /-- Use four fifths of the depth and reserve four units at the wild prime.
 The same choice works for every Fermat exponent from five onwards. -/
-private lemma active_scale (h : 2 * 0.5507 ≤ unitGain true + unitGain false)
+private lemma active_scale
     (ht : 5 ≤ t) (p : Nat.Primes) :
     ∃ g : Bool → ℝ,
       (∀ (b : Bool) (r : PadicAlgCl p.val),
@@ -73,7 +71,7 @@ private lemma active_scale (h : 2 * 0.5507 ≤ unitGain true + unitGain false)
   have vu : 0 ≤ wild p.val ∧ wild p.val ≤ 1 := by
     unfold wild; split <;> norm_num
   let z := t - 4*wild p.val
-  have hz : 0 ≤ z := by unfold z; linarith_grobner [vu.2]
+  have hz : 0 < z := by unfold z; linarith_grobner [vu.2]
   -- Both flag lengths give depth at least z plus the wild loss.
   have base (b : Bool) : z + wild p.val ≤ depth p.val b (t - wild p.val) := by
     have hb : vf p.val b ≤ wild p.val := by
@@ -87,19 +85,16 @@ private lemma active_scale (h : 2 * 0.5507 ≤ unitGain true + unitGain false)
     linear_combination (norm := grind only) (ht + vu.1) / 5
   refine ⟨fun b => 2*vf p.val b + z*unitGain b, ?_, ?_⟩
   · intro b r hr
-    refine Local.active b z (z*(4/5)) hr ?_ ((le_add_of_nonneg_right vu.1).trans (base b))
-      (hd.trans (sub_le_sub (base b) le_rfl)) (by positivity)
-      (mul_le_of_le_one_right hz (by norm_num)) ?_
-    · exact vu.2.trans_lt ((show (1:ℝ) < 5 - 1 - 1 by norm_num).trans_le
-        (sub_le_sub (sub_le_sub ht vu.2) vu.2))
-    · rw [score_scale_one _ _ hz]; exact le_rfl
-  · have e := mul_le_mul_of_nonneg_left h hz
-    simp only [vf, ite_true, Bool.false_eq_true, ite_false]
-    unfold z at e ⊢
-    linarith_grobner only [e, vu.1]
+    exact Local.active b z hr
+      (vu.2.trans_lt ((show (1:ℝ) < 5 - 1 - 1 by norm_num).trans_le
+        (sub_le_sub (sub_le_sub ht vu.2) vu.2)))
+      ((le_add_of_nonneg_right vu.1).trans (base b))
+      (hd.trans (sub_le_sub (base b) le_rfl)) hz rfl
+  · norm_num [vf, z, unitGain, ratio]
+    linarith_grobner only [vu.1]
 
 /-- Mean local gain on the two roots. -/
-lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g : ℝ} (inp : Input X Y g)
+lemma Input.gain {g : ℝ} (inp : Input X Y g)
     (hr : r ^ 2 = X / Y) :
     ∃ a b, Local p r a ∧ Local p (-r) b ∧
       2 * (g - wild p.val) ≤ a + b := by
@@ -119,7 +114,7 @@ lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g : ℝ} (
     have c := ht.div_loss hy.one
     rw [sub_div, div_self hy.one.val.ne, vy, sub_zero] at c
     rwa [hr]
-  obtain ⟨G, good, total⟩ := active_scale h hm p
+  obtain ⟨G, good, total⟩ := active_scale hm p
   have v : VExact p.val (2:PadicAlgCl p.val) (wild p.val) := VExact.two
   have hm' := v.two_le.trans ((show (1:ℝ) ≤ 5 - 1 by norm_num).trans (sub_le_sub hm v.two_le))
   rcases close.peel_sq_one v (v.two_le.trans_lt ((show (1:ℝ) < 5 by norm_num).trans_le hm))

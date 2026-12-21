@@ -18,7 +18,7 @@ statement is compared with a frozen copy, the axioms are listed, and two indepen
 kernels re-check every declaration.
 
 ```
- pull request ──► check_source.py     data only: paths, sizes, imports, submission.json
+ pull request ──► check_source.py     data only: paths, sizes, imports, the metadata file
         │
         ▼
  build_export.sh  (sandbox: no network, read-only base, time and memory limits)
@@ -110,6 +110,7 @@ Then, for the leaderboard `main` or `axioms`:
 (
   set -eu
   board=main
+  metadata=submissions/YOUR-NAME.json     # your metadata file (RULES.md, section 3)
   case "$board" in
     main) proof=proof ;;
     axioms) proof=proof-axioms ;;
@@ -117,7 +118,8 @@ Then, for the leaderboard `main` or `axioms`:
   esac
   out=$(mktemp -d "$HOME/flt/$board.XXXXXX")
   echo "Results in $out"
-  python3 -I judge/check_source.py --repo . --local --proof-dir "$proof"       # the source rules
+  python3 -I judge/check_source.py --repo . --local --proof-dir "$proof" \
+    --metadata "$metadata"                                                     # the source rules
   judge/build_export.sh --proof "$proof" --base "$HOME/flt/base" --out "$out"  # build and export
   python3 -I judge/judge.py verify --board "$board" \
     --export "$out/export.ndjson" --base-table "$HOME/flt/base.table" \
@@ -153,7 +155,7 @@ pin and limit.
 |---|---|
 | `config.json` | toolchains, package revisions, the exporter's commit, theorem and statement, permitted axioms, forbidden constants, the boards, source limits, time and memory limits, SHA-256 of the base table and of the challenge export |
 | `project/` | the judge-owned `lakefile.toml`, `lake-manifest.json`, `lean-toolchain`; a proof directory carries identical copies and every build uses these |
-| `check_source.py` | the source rules of RULES.md section 3, on a checked-out tree, on a git diff (`--diff BASE HEAD`) or writing a tree from git objects (`--extract`) |
+| `check_source.py` | the source rules of RULES.md section 3, on a checked-out tree, on a git diff (`--diff BASE HEAD`) or writing a tree and the metadata file from git objects (`--extract`) |
 | `setup_base.sh` | prepares the frozen base once |
 | `build_lean4export.sh` | builds the pinned exporter (and the `exportall` driver used for the base table) |
 | `build_export.sh` (`.py`) | sandboxed build and export; writes `export.ndjson` and `build.json` |
@@ -169,14 +171,17 @@ pin and limit.
 
 ### `check_source.py`
 
-`--repo DIR [--proof-dir proof|proof-axioms]` checks a tree: only `.lean` files whose
-paths are permitted module names (`FLT`, `FLT.*`, `OAI.*`, `Endgame`, `Height`,
-`Factor`), no symbolic links, UTF-8, Unix line endings, final newline, at most 100
-characters (Unicode code points) per line, at most 2,000 files, 1,048,576 bytes per file
-and 16,777,216 bytes in total, the three judge-owned files byte-identical to `project/`,
-every file reachable from `FLT.lean` through imports, every import a module of the proof
-or of the base (`base/modules.txt`), and `submission.json` with exactly the three fields
-and plain text within the length limits. Import headers are read the way Lake reads them
+`--repo DIR [--proof-dir proof|proof-axioms] [--metadata FILE|none]` checks a tree: only
+`.lean` files whose paths are permitted module names (`FLT`, `FLT.*`, `OAI.*`, `Endgame`,
+`Height`, `Factor`), no symbolic links, UTF-8, Unix line endings, final newline, at most
+100 characters (Unicode code points) per line, at most 2,000 files, 1,048,576 bytes per
+file and 16,777,216 bytes in total, the three judge-owned files byte-identical to
+`project/`, every file reachable from `FLT.lean` through imports, every import a module of
+the proof or of the base (`base/modules.txt`), and the metadata file with exactly the
+three fields and plain text within the length limits. In a working copy, name your
+metadata file with `--metadata submissions/NAME.json`. Without the option the file is
+`DIR/submission.json`, the name under which `--extract` writes it, and `--metadata none`
+checks the proof directory alone. Import headers are read the way Lake reads them
 (`module`, `prelude`, `public`, `meta`, `import all`, comments). It prints and writes
 (`--json`) the statistics: modules, lines, non-blank lines, code lines (a line with a
 non-blank character outside comments; nested block comments, doc comments, strings that
@@ -184,9 +189,22 @@ span lines, character literals and raw strings are understood; interpolated stri
 read as plain strings), bytes and the longest line.
 
 `--diff BASE HEAD` reads two commits with git plumbing and accepts only changes to Lean
-modules under `proof/` or `proof-axioms/` and to `submission.json`; it reports which
-boards changed. `--extract REV DEST` writes the proof directory and `submission.json` of
-a commit from git objects, without a checkout. Exit status 0, 1 (violations) or 2.
+modules under `proof/` or `proof-axioms/` and one added or modified metadata file
+`submissions/NAME.json`. It refuses a deletion or a rename under `submissions/`, a second
+file there, a name that does not fit the rule, two names that differ only in case, and
+any change to the former `submission.json` at the top of the repository. It reports which
+boards changed and which file is the metadata.
+
+`--extract REV DEST [--metadata BASE|parent|none]` writes the proof directory of a commit
+from git objects, without a checkout, and the metadata of the commit as
+`DEST/submission.json`. The metadata is the one file under `submissions/` that the commit
+adds or modifies relative to the commit `BASE` (for a pull request, its merge base) or
+relative to its first parent (`parent`, the default, for a commit of `main`). The file is
+checked under its own name and written under the fixed one, so its name is never used as
+a path. A commit that still has a `submission.json` at the top of its tree predates
+`submissions/`, and `parent` takes that file as it is. `none` writes no metadata.
+
+Exit status 0, 1 (violations) or 2.
 
 ### `build_export.sh --proof DIR --base DIR --out DIR`
 
@@ -365,6 +383,7 @@ a few punctuation marks before they are written into it.
 ### `make_record.py`
 
 `--verdict FILE --source-stats FILE --submission FILE --board B --record N --date D --commit SHA [--label T] [--pr N] [--export-url URL] [--export-zst FILE] --out FILE`
+(`--submission` is the metadata file of the commit, as `check_source.py --extract` wrote it)
 writes the record with the keys `board`, `record`, `label` (if given), `date`,
 `submitter`, `models`, `summary`, `score` and `fields` (board `main`: above the base),
 `total` (board `axioms`: an object with `score` and the six fields), `source` (`commit`,

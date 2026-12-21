@@ -1,3 +1,4 @@
+import Mathlib.NumberTheory.Multiplicity
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.Int.Basic
 
@@ -40,167 +41,124 @@ private theorem table : ∀ i : Fin 75, 11 ≤ i.val → i.val.Prime →
     (p*n+1).Prime ∧ (∀ a : Fin (p*n+1), (a.val^p+1)^n % (p*n+1) = 1 → a.val = 0) ∧
       2^75 ≤ (p*n+1)^p := by decide +kernel
 
-/- There are four auxiliary primes and just three bases. Two primes must divide
-the same base, although even the smallest possible product is 29 · 71 > 1680. -/
-set_option maxRecDepth 5000 in
-private theorem seventh {x y z : ℕ} (hx : 0 < x) (hy : 0 < y) (xz : x < z) (yz : y < z)
-    (eq : x^7+y^7=z^7) (hz : z < 1681) : False := by
-  let base : Fin 3 → ℕ := fun i => if i = 0 then x else if i = 1 then y else z
+/- For exponents 5 and 7 the auxiliary prime can be smaller than the bases.
+For each pth root of unity modulo q, give a small fraction v/u lifting it
+modulo q^p. A second modulus r rules out v^p - u^p being a nonzero pth power. -/
+private def fifthLine : ℕ → ℤ × ℤ
+  | 36 => (7111, 24504)
+  | 84 => (64081, -6657)
+  | 87 => (24504, 7111)
+  | 95 => (6657, -64081)
+  | _  => (1, 1)
 
-  -- Place each prime in a box labelled by a base it divides.
-  have place {q : ℕ} (h : q ∣ x ∨ q ∣ y ∨ q ∣ z) : ∃ i, q ∣ base i := by
-    rcases h with h | h | h
-    · exact ⟨0, h⟩
-    · exact ⟨1, h⟩
-    · exact ⟨2, h⟩
+private def seventhLine : ℕ → ℤ × ℤ
+  | 7  => (11431, -69014)
+  | 16 => (35916, -54499)
+  | 20 => (54499, -35916)
+  | 23 => (57933, -73606)
+  | 24 => (73606, -57933)
+  | 25 => (69014, -11431)
+  | _  => (1, 1)
 
-  obtain ⟨i, hi⟩ := place (auxiliary eq 4 (by decide) (by decide +kernel))
-  obtain ⟨j, hj⟩ := place (auxiliary eq 10 (by decide) (by decide +kernel))
-  obtain ⟨k, hk⟩ := place (auxiliary eq 16 (by decide) (by decide +kernel))
-  obtain ⟨l, hl⟩ := place (auxiliary eq 70 (by decide) (by decide +kernel))
+private abbrev Lines (p q r : ℕ) [NeZero q] (line : ℕ → ℤ × ℤ) :=
+  ∀ t : ZMod q, t^p = 1 →
+    let (u,v) := line t.val
+    (u : ZMod q) * t = v ∧ (v : ZMod q) ≠ 0 ∧
+    v^p ≡ u^p [ZMOD (q:ℤ)^p] ∧ (u.natAbs + v.natAbs) * 32768 < q^p ∧
+    ∀ k : ZMod r, k^p = (↑(v^p - u^p : ℤ) : ZMod r) → v = u
 
-  -- A common box would contain a positive multiple of the product.
-  have clash {a b : Fin 3} {p q : ℕ} (ha : p ∣ base a) (hb : q ∣ base b)
-      (same : a = b) (cop : p.Coprime q) (big : 1681 ≤ p*q) : False := by
-    subst b
-    have bounds : 0 < base a ∧ base a < 1681 := by
-      unfold base
-      split
-      · exact ⟨hx, xz.trans hz⟩
-      split
-      · exact ⟨hy, yz.trans hz⟩
-      · exact ⟨hx.trans xz, hz⟩
-    exact bounds.2.not_ge (big.trans (Nat.le_of_dvd bounds.1 (cop.mul_dvd_of_dvd_of_dvd ha hb)))
+private theorem on_line {p q r : ℕ} [Fact q.Prime] (hp : p ≠ 0) (hn : ¬q ∣ p)
+    {line : ℕ → ℤ × ℤ} (test : Lines p q r line)
+    {a b c : ℤ} (ha : a.natAbs ≤ 32768) (hb : b.natAbs ≤ 32768)
+    (eq : a^p-b^p = c^p) (hc : c ≠ 0) (h : (q:ℤ) ∣ c) (nb : ¬(q:ℤ) ∣ b) : False := by
+  have pq := Nat.prime_iff_prime_int.mp (Fact.out : q.Prime)
+  have H : b^p ≡ a^p [ZMOD (q:ℤ)^p] :=
+    Int.modEq_iff_dvd.mpr (eq ▸ pow_dvd_pow_of_dvd h p)
+  have nb' := mt (ZMod.intCast_zmod_eq_zero_iff_dvd b q).mp nb
+  have ht : ((a : ZMod q) / b)^p = 1 := by
+    rw [div_pow, div_eq_one_iff_eq (pow_ne_zero _ nb'), ← Int.cast_pow, ← Int.cast_pow]
+    exact (ZMod.intCast_eq_intCast_iff ..).mpr (H.symm.of_dvd (dvd_pow_self _ hp))
+  have data := test _ ht
+  generalize line ((a : ZMod q) / b).val = pair at data
+  obtain ⟨u,v⟩ := pair
+  obtain ⟨he,nv,hv,hs,check⟩ := data
+  rw [← mul_div_assoc, div_eq_iff nb'] at he
+  have he' : (q:ℤ) ∣ u*a - v*b := by
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, Int.cast_mul, Int.cast_mul,
+      he, sub_self]
+  have nva : ¬(q:ℤ) ∣ u*a := by
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_mul, he]
+    exact mul_ne_zero nv nb'
+  -- Lifting the exponent upgrades the line congruence to the full precision q^p.
+  have hd : (q:ℤ)^p ∣ u*a - v*b := by
+    rw [pow_dvd_iff_le_emultiplicity, ← emultiplicity_pow_sub_pow_of_prime pq he' nva
+      (mt Int.natCast_dvd_natCast.mp hn), ← pow_dvd_iff_le_emultiplicity, mul_pow, mul_pow]
+    exact Int.modEq_iff_dvd.mp (hv.mul H)
+  have lin : u*a = v*b := by
+    apply sub_eq_zero.mp
+    refine Int.eq_zero_of_dvd_of_natAbs_lt_natAbs hd ((Int.natAbs_sub_le ..).trans_lt ?_)
+    rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast]
+    rw [add_mul] at hs
+    exact lt_of_le_of_lt (Nat.add_le_add (Nat.mul_le_mul_left _ ha) (Nat.mul_le_mul_left _ hb)) hs
+  -- The remaining pth power is (u*c/b)^p, and its base must be integral.
+  have key : (u*c)^p = b^p * (v^p-u^p) := by
+    rw [mul_pow, ← eq, mul_sub, ← mul_pow, lin, mul_pow, mul_sub, mul_comm (v^p), mul_comm (u^p)]
+  obtain ⟨k,hk⟩ := (Int.pow_dvd_pow_iff hp).mp (show b^p ∣ (u*c)^p from ⟨_, key⟩)
+  have bn : b ≠ 0 := fun e => nb (e ▸ dvd_zero _)
+  rw [hk, mul_pow] at key
+  have kpow := mul_left_cancel₀ (pow_ne_zero p bn) key
+  have e := check k (by rw [← kpow, Int.cast_pow])
+  rw [e] at lin
+  have un : u ≠ 0 := fun h => nva (by rw [h, zero_mul]; exact dvd_zero _)
+  rw [mul_left_cancel₀ un lin, sub_self] at eq
+  exact pow_ne_zero p hc eq.symm
 
-  have pigeonhole : ∀ a b c d : Fin 3, a = b ∨ a = c ∨ a = d ∨ b = c ∨ b = d ∨ c = d :=
-    by decide +kernel
-  rcases pigeonhole i j k l with h | h | h | h | h | h
-  · exact clash hi hj h (by decide) (by decide)
-  · exact clash hi hk h (by decide) (by decide)
-  · exact clash hi hl h (by decide) (by decide)
-  · exact clash hj hk h (by decide) (by decide)
-  · exact clash hj hl h (by decide) (by decide)
-  · exact clash hk hl h (by decide) (by decide)
-
-private theorem separate {a b : ℤ} (h : 101^5 ∣ a*b) :
-    101^5 ∣ a ∨ 101^5 ∣ b ∨ 101 ∣ a ∧ 101 ∣ b := by
-  have hp : Prime (101 : ℤ) := by decide
-  by_cases ha : 101 ∣ a
-  · by_cases hb : 101 ∣ b
-    · exact .inr (.inr ⟨ha,hb⟩)
-    · exact .inl (hp.pow_dvd_of_dvd_mul_right 5 hb h)
-  · exact .inr (.inl (hp.pow_dvd_of_dvd_mul_left 5 ha h))
-
-private lemma distinct {a b x y u v : ℤ} (nb : ¬ 101 ∣ b) (h : 101 ∣ x*a+y*b)
-    (k : 101 ∣ u*a+v*b) (det : ¬ 101 ∣ x*v-u*y) : False := by
-  have hp : Prime (101 : ℤ) := by decide
-  apply nb
-  refine (hp.dvd_mul.mp ?_).resolve_left det
-  convert dvd_sub (dvd_mul_of_dvd_right k x) (dvd_mul_of_dvd_right h u) using 1
-  grobner
-
-/- The five linear factors have distinct projective roots modulo 101.
-Expressing their slopes as small rational numbers makes all factors
-smaller than 101^5 in absolute value for |a|, |b| below 32768. -/
-set_option maxHeartbeats 350000 in
-private theorem roots {a b : ℤ} (h : 101^5 ∣ a^5-b^5) (cop : ¬(101 ∣ a ∧ 101 ∣ b)) :
-    101^5 ∣ a-b ∨ 101^5 ∣ 7111*a-24504*b ∨ 101^5 ∣ 24504*a-7111*b ∨
-    101^5 ∣ 6657*a+64081*b ∨ 101^5 ∣ 64081*a+6657*b := by
-  have hp : Prime (101 : ℤ) := by decide
-  have hh : 101^5 ∣ (a-b) * (7111*a-24504*b) * (24504*a-7111*b) *
-      (6657*a+64081*b) * (64081*a+6657*b) := by
-    convert dvd_add (dvd_mul_of_dvd_right h 74331945498931848)
-      (dvd_mul_right (101^5) (35318763*a^4*b - 285346685*a^3*b^2 +
-        285346685*a^2*b^3 - 35318763*a*b^4)) using 1
-    grobner
-  have nb (hb : 101 ∣ b) : False := by
-    apply cop
-    refine ⟨hp.dvd_of_dvd_pow (n := 5) ?_, hb⟩
-    have div : 101 ∣ a^5-b^5 := dvd_trans (dvd_pow_self _ (by decide : 5 ≠ 0)) h
-    simpa using dvd_add div (hb.trans (dvd_pow_self _ (by decide : 5 ≠ 0)))
-  repeat' rcases separate hh with hh|hh|hh
-  all_goals try simp only [hp.dvd_mul] at hh
-  all_goals try solve | repeat' first | exact hh | exact Or.inl hh | right
-  all_goals
-    rw [show a-b = 1*a+(-1)*b by grobner] at hh
-    simp only [sub_eq_add_neg, ← neg_mul] at hh
-    obtain ⟨left,right⟩ := hh
-    repeat' (refine Or.elim left ?_ ?_ <;> clear left <;> intro left)
-    all_goals exact (distinct nb left right (by decide)).elim
-
-/- Modulo 11 the four lines reduce to just two, a = 7b and a = 8b.
-Both 7 and 8 have fifth power −1. If b ≠ 0, then (c/b)^5 = −2, whereas
-every fifth power is 0, 1 or −1. If b = 0, all coordinates vanish.
-The finite check below covers both cases at once. -/
-set_option maxHeartbeats 1600000 in
-private theorem lines_mod_eleven : ∀ a b : ZMod 11,
-    (7111*a - 24504*b) * (24504*a - 7111*b) *
-      (6657*a + 64081*b) * (64081*a + 6657*b) = 0 →
-    ∀ c : ZMod 11, a^5 - b^5 = c^5 → a = 0 ∧ b = 0 ∧ c = 0 := by decide +kernel
-
-private theorem fifth {a b z : ℤ} (hab : b < a) (hb : -32768 < b) (ha : a < 32768)
-    (eq : a^5-b^5=z^5) (hz : 101 ∣ z) (cop : ¬(101 ∣ a ∧ 101 ∣ b))
-    (prim : ¬(11 ∣ a ∧ 11 ∣ b ∧ 11 ∣ z)) : False := by
-  have div : (101:ℤ)^5 ∣ a^5 - b^5 := eq.symm ▸ pow_dvd_pow_of_dvd hz _
-  have ready := roots div cop
-  -- The factors are too small to be nonzero multiples of 101^5.
-  have line : (7111*a - 24504*b) * (24504*a - 7111*b) *
-      (6657*a + 64081*b) * (64081*a + 6657*b) = 0 := by
-    simp only [mul_eq_zero, or_assoc]
-    clear eq cop div hz prim z
-    rcases ready with h|h|h|h|h <;> obtain ⟨k,hk⟩ := h <;>
-      have : k = 0 := by grind
-    all_goals rw [this, mul_zero] at hk
-    · exact (hab.ne (sub_eq_zero.mp hk).symm).elim
-    · exact .inl hk
-    · exact .inr (.inl hk)
-    · exact .inr (.inr (.inl hk))
-    · exact .inr (.inr (.inr hk))
-  have lift {x y : ℤ} (h : x = y) : (x : ZMod 11) = y :=
-    congrArg (fun t : ℤ => (t : ZMod 11)) h
-  have e := lines_mod_eleven a b (by simpa using lift line) z (by simpa using lift eq)
-  apply prim
-  simpa only [ZMod.intCast_zmod_eq_zero_iff_dvd, Nat.cast_ofNat] using e
+private theorem small_aux {x y z p q r : ℕ} (hx : 0 < x) (hy : 0 < y) (xz : x < z) (yz : y < z)
+    (eq : x^p + y^p = z^p) (hp : Odd p) (hz : z ≤ 32768) (cop : (x^p).Coprime (y^p))
+    (hq : q.Prime) (hn : ¬q ∣ p) (h : q ∣ x ∨ q ∣ y ∨ q ∣ z)
+    {line : ℕ → ℤ × ℤ} (test : @Lines p q r ⟨hq.ne_zero⟩ line) : False := by
+  let : Fact q.Prime := ⟨hq⟩
+  have e : (x:ℤ)^p + (y:ℤ)^p = (z:ℤ)^p := by exact_mod_cast eq
+  have prim (a : q ∣ x) (b : q ∣ y) : False := by
+    have d := Nat.dvd_gcd (a.trans (dvd_pow_self _ hp.pos.ne'))
+      (b.trans (dvd_pow_self _ hp.pos.ne'))
+    exact hq.not_dvd_one (cop.gcd_eq_one ▸ d)
+  have go := @on_line p q r _ hp.pos.ne' hn line test
+  rcases h with h|h|h
+  · exact go (a := z) (b := y) (c := x) hz (yz.le.trans hz) (sub_eq_iff_eq_add.mpr e.symm)
+      (by exact_mod_cast hx.ne') (by exact_mod_cast h) (by exact_mod_cast prim h)
+  · rw [add_comm] at e
+    exact go (a := z) (b := x) (c := y) hz (xz.le.trans hz) (sub_eq_iff_eq_add.mpr e.symm)
+      (by exact_mod_cast hy.ne') (by exact_mod_cast h) (by exact_mod_cast fun a => prim a h)
+  · have ny (b : q ∣ y) : False := by
+      apply prim _ b
+      apply hq.dvd_of_dvd_pow (n := p)
+      rw [Nat.dvd_add_iff_left (b.trans (dvd_pow_self _ hp.pos.ne')), eq]
+      exact h.trans (dvd_pow_self _ hp.pos.ne')
+    exact go (a := x) (b := -(y:ℤ)) (c := z) (xz.le.trans hz)
+      (by rw [Int.natAbs_neg]; exact yz.le.trans hz)
+      (by rwa [hp.neg_pow, sub_neg_eq_add]) (by exact_mod_cast (hx.trans xz).ne')
+      (by exact_mod_cast h) (by rw [dvd_neg]; exact_mod_cast ny)
 
 theorem no_small_fermat {x y z p : ℕ} (hx : 0 < x) (hy : 0 < y) (hp : p.Prime)
     (h5 : 5 ≤ p) (eq : x^p + y^p = z^p) (small : z^p < 2^75)
     (cop : (x^p).Coprime (y^p)) : False := by
   have xz : x < z := lt_of_pow_lt_pow_left' p (eq ▸ Nat.lt_add_of_pos_right (pow_pos hy p))
   have yz : y < z := lt_of_pow_lt_pow_left' p (eq ▸ Nat.lt_add_of_pos_left (pow_pos hx p))
+  have bound : z ≤ 32768 := by
+    apply le_of_not_gt fun h => small.not_ge ?_
+    exact (show 2^75 ≤ 32768^5 by decide).trans
+      ((Nat.pow_le_pow_left h.le _).trans (Nat.pow_le_pow_right (hx.trans xz) h5))
   by_cases h : p = 5
   · subst p
-    have hz : z < 32768 := lt_of_pow_lt_pow_left' 5 (small.trans_le (by decide))
-    have prim {q : ℕ} (hq : 1 < q) : ¬(q ∣ x ∧ q ∣ y) := by
-      rintro ⟨a,b⟩
-      have d := Nat.dvd_gcd (a.trans (dvd_pow_self x (by decide : 5 ≠ 0)))
-        (b.trans (dvd_pow_self y (by decide : 5 ≠ 0)))
-      rw [cop.gcd_eq_one] at d
-      exact hq.not_ge (Nat.le_of_dvd Nat.one_pos d)
-    have n : ¬((101 : ℤ) ∣ x ∧ (101 : ℤ) ∣ y) := by exact_mod_cast prim (q := 101) (by decide)
-    have m : ¬((11 : ℤ) ∣ x ∧ (11 : ℤ) ∣ y) := by exact_mod_cast prim (q := 11) (by decide)
-    have e : (x:ℤ)^5 + (y:ℤ)^5 = (z:ℤ)^5 := by exact_mod_cast eq
-    have top : (z : ℤ) < 32768 := by exact_mod_cast hz
-    have low (t : ℕ) : (-32768 : ℤ) < t :=
-      lt_of_lt_of_le (by decide : (-32768 : ℤ) < 0) (Int.natCast_nonneg _)
-    -- Write the sum as a difference with the multiple of 101 on the right.
-    rcases auxiliary eq 20 (by decide) (by decide +kernel) with h | h | h
-    · have a : (101 : ℤ) ∣ x := by exact_mod_cast h
-      exact fifth (by exact_mod_cast yz) (low y) top (sub_eq_iff_eq_add.mpr e.symm) a
-        (fun k => n ⟨a, k.2⟩) (fun k => m ⟨k.2.2, k.2.1⟩)
-    · have b : (101 : ℤ) ∣ y := by exact_mod_cast h
-      rw [add_comm] at e
-      exact fifth (by exact_mod_cast xz) (low x) top (sub_eq_iff_eq_add.mpr e.symm) b
-        (fun k => n ⟨k.2, b⟩) (fun k => m ⟨k.2.1, k.2.2⟩)
-    · have c : (101 : ℤ) ∣ z := by exact_mod_cast h
-      have neg : -(y:ℤ) < x := (neg_nonpos.mpr (Int.natCast_nonneg _)).trans_lt
-        (by exact_mod_cast hx)
-      exact fifth neg (by rw [neg_lt_neg_iff]; exact_mod_cast yz.trans hz)
-        (by exact_mod_cast xz.trans hz)
-        (by rwa [(by decide : Odd 5).neg_pow, sub_neg_eq_add]) c
-        (fun k => n ⟨k.1, dvd_neg.mp k.2⟩) (fun k => m ⟨k.1, dvd_neg.mp k.2.1⟩)
+    exact small_aux hx hy xz yz eq (by decide) bound cop (q := 101) (by decide) (by decide)
+      (auxiliary eq 20 (by decide) (by decide +kernel))
+      (r := 11) (line := fifthLine) (by decide +kernel)
   by_cases h7 : p = 7
   · subst p
-    exact seventh hx hy xz yz eq (lt_of_pow_lt_pow_left' 7 (small.trans_le (by decide)))
+    exact small_aux hx hy xz yz eq (by decide) bound cop (q := 29) (by decide) (by decide)
+      (auxiliary eq 4 (by decide) (by decide +kernel))
+      (r := 43) (line := seventhLine) (by decide +kernel)
   have lim : p < 75 := by
     apply lt_of_not_ge
     intro h'

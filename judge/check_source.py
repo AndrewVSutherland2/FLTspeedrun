@@ -2,28 +2,31 @@
 """
 check_source.py -- validates the source of a submission, purely as data (RULES.md section 3).
 
-  check_source.py --repo DIR [--proof-dir NAME] [--metadata FILE|none] [--json OUT] [--local]
+  check_source.py --repo DIR --proof-dir NAME [--metadata FILE|none] [--json OUT] [--local]
       DIR is a tree containing the proof directory and the metadata file of a submission.
-      NAME is proof (the default, board "main") or proof-axioms (board "axioms"); the
-      same rules apply to both.  Checks every file under it, the import closure of the
-      entry module and the metadata file, and prints statistics (modules, lines,
-      non-blank lines, code lines, bytes).
+      NAME is the directory of a board (judge/config.json, "boards": proof, proof-axioms,
+      proof-tokens); the same rules apply to all.  Checks every file under it, the import
+      closure of the entry module and the metadata file, and prints statistics (modules,
+      lines, non-blank lines, code lines, bytes, and the source tokens of
+      judge/flttokens.py).  A board whose configuration names "source_rules": "flttokens"
+      (the board tokens) also has the rules of flttokens.py check: allowed tactics only, no
+      metaprograms, frozen files, permitted options, restricted words.
       The metadata file is DIR/submission.json, which is where --extract writes it.  In a
       working copy, name yours: --metadata submissions/NAME.json.  With --metadata none
       only the proof directory is checked.
       --local ignores NAME/.lake (Lake's build directory in a working copy).
   check_source.py --repo DIR --diff BASE HEAD [--metadata-name LOGIN]
       DIR is a git repository.  Checks that the commits BASE and HEAD differ only in
-      permitted paths (Lean modules under proof/ or proof-axioms/, and one metadata file
+      permitted paths (Lean modules under the proof directories, and one metadata file
       submissions/NAME.json that HEAD adds or modifies) and that the permitted paths of
       HEAD are regular files.  If a proof directory changed, there must be such a metadata
-      file (it names who the record is credited to).  Reports which of the two proof
-      directories changed ("boards") and the metadata file.  Reads commits and trees only.
+      file (it names who the record is credited to).  Reports which proof directories
+      changed ("boards") and the metadata file.  Reads commits and trees only.
       With --metadata-name (the gate of a pull request passes the GitHub login of its
       author), that file must be submissions/LOGIN.json, compared without regard to the
       case of letters, as GitHub compares logins.  A LOGIN that is not a permitted NAME is
       refused.
-  check_source.py --repo DIR [--proof-dir NAME] --extract REV DEST [--metadata BASE|parent|none]
+  check_source.py --repo DIR --proof-dir NAME --extract REV DEST [--metadata BASE|parent|none]
       Writes NAME/ of commit REV into the new directory DEST from git objects (no checkout,
       no hooks or filters), refusing anything not permitted, and the metadata of the commit
       as DEST/submission.json.  The metadata is the one file under submissions/ that REV
@@ -452,6 +455,36 @@ class Checker:
                 err("proof/%s is not imported, directly or indirectly, by %s" % (modules[mod], entry))
         return stats, modules
 
+    def check_tokens(self, repo, stats):
+        """The source tokens of the proof directory (judge/flttokens.py count), as a statistic
+        for every board, and for a board whose configuration says "source_rules": "flttokens"
+        the rules of flttokens.py check, each violation an error.  Returns the summary of the
+        rules, or None if the board has none.  Nothing is counted if the tree was not read
+        (it exceeded a limit), and the rules then cannot pass."""
+        import flttokens as ft
+        board = [b for b, v in self.cfg["boards"].items() if v["proof_dir"] == self.dir][0]
+        has_rules = self.cfg["boards"][board].get("source_rules") == "flttokens"
+        stats["tokens"] = None
+        if not stats["modules"]:
+            if has_rules:
+                self.error("%s/: the rules of the board could not be checked" % self.dir)
+            return {"ok": False, "counts": {}} if has_rules else None
+        try:
+            files = ft.files_from_dir(os.path.join(repo, self.dir))
+        except (ft.SourceError, OSError) as e:
+            self.error("%s/: cannot count the source tokens: %s" % (self.dir, show(str(e))))
+            return {"ok": False, "counts": {}} if has_rules else None
+        R = ft.rules()
+        stats["tokens"] = ft.cmd_count(files, R)["total"]
+        if not has_rules:
+            return None
+        report = ft.cmd_check(files, R)
+        for v in report["violations"]:
+            self.error("%s/%s:%d: %s: %s (rule %s of the board)"
+                       % (self.dir, show(v["file"]), v["line"], show(v["word"]) if v["word"] else "-",
+                          v["message"], v["rule"]))
+        return {"ok": report["ok"], "counts": report["counts"]}
+
     def check_submission(self, repo, rel=SHARED_METADATA):
         """The metadata file of the tree: rel below repo.  Returns its contents, or None."""
         err = self.error
@@ -709,7 +742,8 @@ def extract(ck, repo, rev, dest, which="parent"):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", required=True)
-    ap.add_argument("--proof-dir", default="proof", help="proof (board main) or proof-axioms (board axioms)")
+    ap.add_argument("--proof-dir", help="the proof directory of a board (judge/config.json): proof, proof-axioms or "
+                    "proof-tokens; needed except with --diff")
     ap.add_argument("--json")
     ap.add_argument("--metadata", metavar="WHICH",
                     help="the metadata file of the tree (submissions/NAME.json below DIR; by default submission.json, "
@@ -733,8 +767,8 @@ def main(argv=None):
     if a.max_file_bytes:
         cfg["source_limits"]["max_file_bytes"] = a.max_file_bytes
     dirs = proof_dirs(cfg)
-    if a.proof_dir not in dirs.values():
-        ap.error("--proof-dir must be one of: %s" % ", ".join(sorted(dirs.values())))
+    if not a.diff and a.proof_dir not in dirs.values():
+        ap.error("--proof-dir must be one of: %s" % ", ".join(dirs.values()))
     which = a.metadata
     if a.metadata_name is not None and not a.diff:
         ap.error("--metadata-name goes only with --diff")
@@ -748,7 +782,7 @@ def main(argv=None):
     elif which not in (None, "none") and not RE_METADATA.fullmatch(which):
         ap.error("--metadata takes submissions/NAME.json (NAME: at most 64 letters, digits, dots, underscores "
                  "and dashes, the first a letter or digit) or none")
-    ck = Checker(cfg, a.proof_dir)
+    ck = Checker(cfg, a.proof_dir or "")
     report = {"ok": False, "errors": ck.errors}
     if a.diff:
         report["mode"] = "diff"
@@ -763,6 +797,9 @@ def main(argv=None):
         report["proof_dir"] = a.proof_dir
         report["board"] = [b for b, d in dirs.items() if d == a.proof_dir][0]
         stats, modules = ck.check_tree(a.repo, a.local)
+        rules = ck.check_tokens(a.repo, stats)
+        if rules is not None:
+            report["token_rules"] = rules
         report["stats"] = stats
         report["max_line_chars_limit"] = cfg["source_limits"]["max_line_chars"]
         report["submission"] = None if which == "none" else ck.check_submission(a.repo, which or SHARED_METADATA)
@@ -781,7 +818,8 @@ def main(argv=None):
         print("metadata: %s" % (report["metadata"] or "none"))
     if report["mode"] == "tree":
         print("source: %(modules)d modules, %(lines)d lines, %(nonblank_lines)d non-blank, %(code_lines)d code, "
-              "%(bytes)d bytes, longest line %(max_line_chars)d" % report["stats"])
+              "%(bytes)d bytes, longest line %(max_line_chars)d" % report["stats"]
+              + ", %s tokens" % (report["stats"]["tokens"] if report["stats"]["tokens"] is not None else "no count of"))
     print("check_source: %s" % ("ok" if report["ok"] else "%d problem(s)" % len(ck.errors)))
     return 0 if report["ok"] else 1
 

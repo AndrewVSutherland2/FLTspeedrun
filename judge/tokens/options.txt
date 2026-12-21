@@ -1,0 +1,9 @@
+# options.txt -- rule 5 of the token board: the options that set_option may set, and their values.
+# set_option must be followed by one of these names and then by a value: for nat, a decimal
+# numeral (digits only) between the two bounds; for bool, one of the two listed words.
+# The upper bounds are the largest values that record 8 (main-0008) uses; autoImplicit appears
+# only as false there.  No other option may be set.  Columns (tab-separated): name, kind, low, high.
+maxHeartbeats	nat	1	1600000
+maxRecDepth	nat	1	5000
+exponentiation.threshold	nat	1	6000
+autoImplicit	bool	false	false

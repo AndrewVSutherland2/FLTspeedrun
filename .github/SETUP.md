@@ -5,10 +5,23 @@ workflow, and the token used for automation cannot read or change Actions settin
 has to be set by hand in the GitHub web interface. Every item says where it is, what to
 choose and, in one sentence, why.
 
-There are two leaderboards. The main one ranks what a proof adds to Mathlib; its record
-proof is in `proof/` and its records are the releases `main-0000`, `main-0001`, ... The
-second, from the axioms, ranks the whole proof; its record proof is in `proof-axioms/` and
-its records are the releases `axioms-0000`, `axioms-0001`, ...
+There are three leaderboards, of equal standing, each with its own directory and its own
+records (`judge/config.json`, `"boards"`, is the list every program reads):
+
+| Board | Name on the page | Record proof | Records |
+|---|---|---|---|
+| `main` | Bytes above Mathlib | `proof/` | releases `main-0000`, `main-0001`, ... |
+| `axioms` | Bytes from the axioms | `proof-axioms/` | releases `axioms-0000`, `axioms-0001`, ... |
+| `tokens` | Source tokens | `proof-tokens/` | releases `tokens-0000`, `tokens-0001`, ... |
+
+A pull request may change one, two or all three directories; each changed directory is judged
+on its own board, and the status is green only if every one of them is a new record there. The
+board `tokens` ranks the source tokens of its directory (`judge/flttokens.py`), has source rules
+of its own and a build limit of 30 minutes; a directory that breaks those rules or does not have
+fewer tokens than the record is refused before anything is built. Each record also carries an
+entry number, the number of the submission, which is the same on every board on which one
+commit set a record. The page identifies records by their entry numbers, and the release tags
+keep the record number of each board.
 
 Order: sections 1 to 4 before the first push; then push `main`, create the base-table
 release and the seed records (section 7); then the rulesets of section 5, which end direct
@@ -85,7 +98,7 @@ If a second maintainer account is given write access, add it to the first line o
 | Restrict deletions | on | `main` holds every record's commit. |
 | Block force pushes | on | Record tags and the leaderboard's links point at commits of `main`. |
 | Require linear history | on | Matches squash merging. |
-| Require a pull request before merging | on; required approvals **0**; tick **Require review from Code Owners**; allowed merge methods: **Squash** | Every change is a pull request, and one that touches anything but Lean files under `proof/` and `proof-axioms/` and JSON files directly under `submissions/` cannot be merged without a code owner's explicit approval. |
+| Require a pull request before merging | on; required approvals **0**; tick **Require review from Code Owners**; allowed merge methods: **Squash** | Every change is a pull request, and one that touches anything but Lean files under `proof/`, `proof-axioms/` and `proof-tokens/` and JSON files directly under `submissions/` cannot be merged without a code owner's explicit approval. |
 | Require status checks to pass | on; tick **Require branches to be up to date before merging**; add the check **`FLTspeedrun judge`** (type the name and press +; choose the source **GitHub Actions** once the status has been reported for the first time) | Only a commit the judge accepted can be merged (every directory it changes is a new record of its leaderboard), and because the branch must contain the current `main`, the tree that is merged is exactly the tree that was judged. |
 
 Do not add any job of `FLTspeedrun submission` (such as "Build proof") or of
@@ -97,14 +110,14 @@ Do not add any job of `FLTspeedrun submission` (such as "Build proof") or of
 |---|---|---|
 | Enforcement status | Active | |
 | Bypass list | empty | |
-| Target tags | three patterns: `main-*`, `axioms-*` and `base-*` | The record stores of the two leaderboards and the base table. |
+| Target tags | four patterns: `main-*`, `axioms-*`, `tokens-*` and `base-*` | The record stores of the three leaderboards and the base table. |
 | Restrict updates, Restrict deletions, Block force pushes | on | A record tag, once created, cannot be moved or removed. |
-| Restrict creations | **off** | `record.yml` creates `main-NNNN` and `axioms-NNNN` with the workflow token, and that token cannot be put on a bypass list. |
+| Restrict creations | **off** | `record.yml` creates `main-NNNN`, `axioms-NNNN` and `tokens-NNNN` with the workflow token, and that token cannot be put on a bypass list. |
 
 After saving, open both rulesets again and check them. `main` must list the status
-`FLTspeedrun judge` explicitly, with GitHub Actions as its source. `records` must show three
-separate inclusion patterns, one each for `main-*`, `axioms-*` and `base-*` (typed into one
-field, separated by commas, they become a single pattern that matches nothing). The
+`FLTspeedrun judge` explicitly, with GitHub Actions as its source. `records` must show four
+separate inclusion patterns, one each for `main-*`, `axioms-*`, `tokens-*` and `base-*` (typed
+into one field, separated by commas, they become a single pattern that matches nothing). The
 `github-pages` environment must allow `main` and no other branch.
 
 Tags can still be created only by someone with write access or by a workflow job that was
@@ -154,9 +167,11 @@ submission.
        gh workflow run record.yml -f board=main -f ref=FULL_SHA -f publish=true \
            -f expect-record=N -f date=YYYY-MM-DD -f label="SHORT NAME"
 
-   and likewise with `board=axioms`. With `board=both` (and no `expect-record`) one run
-   handles both directories of the commit; if they are identical, as at launch, the proof
-   is built once and judged for each board. Runs queue and execute one at a time. A run
+   and likewise with `board=axioms` or `board=tokens`. With `board=all` (and no
+   `expect-record`; `both`, its former name, is still accepted) one run handles every
+   directory of the commit; directories that are identical and have the same time limit
+   (`main` and `axioms`) are built once and judged for each board. The board `tokens` was
+   seeded differently, by hand (section 8.6). Runs queue and execute one at a time. A run
    refuses to publish unless the proof is valid, strictly smaller than the previous
    record of its board and a descendant of that record's commit, and unless `N` is the
    next number of the board. The page is built once each leaderboard has a record.
@@ -172,9 +187,9 @@ submission.
 ### 8.1 Approving a build
 
 A pull request from a contestant shows "workflows awaiting approval". Approve only if the
-pull request changes nothing but Lean files under `proof/` and `proof-axioms/`, and one
-file `submissions/YOUR-GITHUB-LOGIN.json`, where `YOUR-GITHUB-LOGIN` is the GitHub login of
-the author of the pull request:
+pull request changes nothing but Lean files under `proof/`, `proof-axioms/` and
+`proof-tokens/`, and one file `submissions/YOUR-GITHUB-LOGIN.json`, where `YOUR-GITHUB-LOGIN`
+is the GitHub login of the author of the pull request:
 
     gh pr diff NUMBER --name-only
 
@@ -183,7 +198,10 @@ against the login of the author, in any letter case, so it refuses a pull reques
 a file under another name or changes the file of somebody else.
 
 (The judge also reports this, as the pending status "Only permitted files are changed", if
-GitHub starts it for runs that await approval; see section 9, step 3.)
+GitHub starts it for runs that await approval; see section 9, step 3.) A pull request that
+changes `proof-tokens/` is checked against the rules of that board before anything is built:
+if the comment already says "not accepted" with a list of violations or a token count that is
+not below the record, there is nothing to approve.
 
 ### 8.2 Merging a record
 
@@ -195,8 +213,9 @@ button, and remove any `[skip ci]`-style text from the commit message.
 
 ### 8.3 After the merge
 
-The run **FLTspeedrun record** starts on `main`, publishes `main-NNNN`, `axioms-NNNN` or
-both, and redeploys the page. If no run starts (the commit message contained a skip
+The run **FLTspeedrun record** starts on `main`, publishes a record (`main-NNNN`,
+`axioms-NNNN`, `tokens-NNNN`) for each board whose directory changed, all with the same entry
+number, and redeploys the page. If no run starts (the commit message contained a skip
 instruction), start it:
 
     gh workflow run record.yml -f publish=true
@@ -226,14 +245,16 @@ and refuses every submission to a leaderboard while they differ, so repair it:
 - If the run stops with "NOT PUBLISHED: ... the commit has no metadata", the commit it built
   changes no file under `submissions/`, or more than one. It is then not the commit that
   merged the submission. Run the workflow again with `-f ref=FULL_SHA` naming that commit.
-- If both releases exist and only the deployment of the page failed, run
+- If every release of the run exists and only the deployment of the page failed, run
   `gh workflow run pages.yml`. Leave the proofs and the releases as they are.
 - Never move or delete a record tag.
 
-For the same reason, never change a file under `proof/` or `proof-axioms/` on `main` except
-by merging a submission that the judge reported as a record. A change that leaves the export
-as it was (a comment, a blank line) can publish nothing, and the directory then differs from
-its record. The run fails with "NOT PUBLISHED: ... gives the same export", and submissions to
+For the same reason, never change a file under `proof/`, `proof-axioms/` or `proof-tokens/` on
+`main` except by merging a submission that the judge reported as a record. A change that leaves
+the ranked number as it was (a comment, a blank line) can publish nothing, and the directory
+then differs from its record. The run fails with "NOT PUBLISHED: ... gives the same export"
+(or, for `proof-tokens/`, "... does not have fewer tokens"; there a smaller source with the same
+export is a record), and submissions to
 that leaderboard are refused until the directory is restored.
 
 Do not change files under `submissions/` on `main` by hand either. A commit of `main` that
@@ -243,19 +264,24 @@ record credited to that file.
 ### 8.4 Publishing by hand
 
 If verification succeeded but the release could not be created, the publish job has kept
-everything in the artifact `record-verdict-BOARD` (BOARD is `main` or `axioms`):
+everything in the artifact `record-verdict-BOARD` (BOARD is `main`, `axioms` or `tokens`):
 
     gh run download RUN_ID -n record-verdict-BOARD -D out
-    gh release create BOARD-NNNN --target COMMIT_SHA --title "BOARD record N: SCORE canonical bytes" \
+    gh release create BOARD-NNNN --target COMMIT_SHA --title "NAME, record N: SCORE UNIT" \
         --notes "Published by hand from run RUN_ID." \
         out/record.json out/export.ndjson.zst out/verdict/verdict.json
     gh workflow run pages.yml
+
+(NAME and UNIT as in the titles of the other releases of the board: "Bytes above Mathlib" and
+"canonical bytes", "Bytes from the axioms" and "canonical bytes", "Source tokens" and "tokens".)
+The record file already carries its entry number; do not change it.
 
 ### 8.5 Other routine actions
 
 | Task | Command |
 |---|---|
-| Verify the current records of both boards again (rebuild, compare the export, run every kernel) | `gh workflow run record.yml` |
+| Verify the current records of all boards again (rebuild, compare the export, run every kernel) | `gh workflow run record.yml` |
+| Verify the current record of one board | `gh workflow run record.yml -f board=tokens` (or `main`, `axioms`) |
 | Rebuild the page (after editing or removing a release by hand) | `gh workflow run pages.yml` |
 | Judge a pull request again (after a failure of the infrastructure) | re-run the failed **FLTspeedrun judge** run from the Actions tab |
 
@@ -267,6 +293,59 @@ Maintenance pull requests (anything under `judge/`, `site/`, `.github/`) run **F
 CI** and are merged by the owner with the ruleset bypass. When a pinned action publishes a
 security fix, update its SHA in the workflows by such a pull request.
 
+### 8.6 Introducing the board `tokens` (once)
+
+The board `tokens` starts from history: its records 0 to 8 are records 0 to 8 of `main` (the
+same proofs and exports, the same dates, submitters, models and summaries, entry numbers 0 to
+8), and `proof-tokens/` starts as record 8. They are published by hand, once, in this order.
+
+1. **Tag ruleset.** Add the pattern `tokens-*` to the ruleset `records` (section 5.2) and
+   check that it shows four separate patterns. Do this first: the tags created below must be
+   protected from the moment they exist.
+2. **Merge the maintenance pull request** that adds the board (code, workflows, `CODEOWNERS`,
+   documents, and `proof-tokens/` with the Lean files of `main-0008:proof` and the judge's
+   Lake files), with the bypass. It changes `proof-tokens/`, so **FLTspeedrun record** runs:
+   it finds no record of `tokens` and does nothing for it ("no record yet"), and nothing for
+   the other boards, whose directories did not change. The page is rebuilt (`site/` changed)
+   and shows the two boards that have records; a board without records is left out. Until
+   step 4 the judge answers a pull request that changes `proof-tokens/` with "the board tokens
+   has no record yet" (no verdict), and judges the other directories as before.
+   Do not merge any submission between this step and step 5.
+3. **Prepare the nine releases before the merge, and finish them with the merge commit.** Two
+   scripts do this; they are kept outside the repository with the other launch material, and
+   neither publishes anything. *Before* step 2, the preparation runs on the commit that will be
+   merged (the head of the maintenance pull request; prepare it again if the branch changes):
+   it reads the published records `main-0000` to `main-0008`, counts the tokens of each proof
+   with `judge/flttokens.py`, runs `judge/judge.py verify --board tokens` with both kernels on
+   each of the nine exports (local copies, checked against the SHA-256 of the main releases;
+   about half an hour on 16 cores), and writes the records with `judge/make_record.py`, record
+   8 as a draft. *Right after* step 2, the second script takes the full SHA of the merge commit,
+   in about a minute: it checks that the commit is on `main`, that its `proof-tokens/` is the
+   tree of `main-0008:proof` with the judge's Lake files and that its code is the code that was
+   prepared, that no `tokens-*` release exists and that the ruleset protects `tokens-*`; it
+   writes record 8 on the merge commit, checks the nine records with `site/build.py --check
+   --strict` together with all published ones and with the record store reader of the
+   workflows, and writes, in its output directory `DIR`, the nine `tokens-000N/record.json` and
+   `verdict.json` and `commands.sh`: the nine `gh release create` commands, in the order
+   `tokens-0000` to `tokens-0008`, followed by the rebuild of the page (step 4). Read the files
+   and the commands.
+4. **Publish**, only while no run of **FLTspeedrun record** is in progress or queued (Actions,
+   that workflow), and with no submission merged until step 5 is done. Create all nine
+   releases in one go, `sh DIR/commands.sh`, and then rebuild the page once,
+   `gh workflow run pages.yml`. The releases carry `record.json` and `verdict.json` only. The
+   export of each is the asset of the release `main-000N` of the same proof, to which
+   `export.url` points. While only some of the nine exist, the latest record of `tokens` sits on
+   a commit without `proof-tokens/`, and a run started by a push publishes nothing for
+   `tokens` (it says that the board is being seeded), so a merge in that window cannot publish a
+   wrong record, but the page would show a partial board until it is rebuilt.
+5. **Check**: `gh release list` shows `tokens-0000` to `tokens-0008`, immutable; the tags
+   `tokens-0000` to `tokens-0007` are on the commits of `main-0000` to `main-0007` (their proofs
+   are in `proof/` there, which `source.dir` says) and `tokens-0008` is on the merge commit of
+   step 2 (`proof-tokens/`); the page shows three boards. Then
+   `gh workflow run record.yml -f board=tokens` verifies record 8 of `tokens` again on hosted
+   runners: it must end with "verified again: same export, score 1046985", and its build time is
+   the first measurement of the 30-minute limit on a runner.
+
 ## 9. Checks after setup
 
 Run these once, in order, before announcing the contest. Each names what must be seen.
@@ -274,17 +353,22 @@ Run these once, in order, before announcing the contest. Each names what must be
 1. Push `main`. *Expected:* the Actions tab lists six workflows and shows no "invalid
    workflow file" (in particular `record.yml`, which uses `queue: max`).
 2. Publish the seeds (section 7). *Expected:* releases `main-0000`, ... and `axioms-0000`,
-   ..., each marked Immutable, each tag on its commit; the page shows both leaderboards.
+   ..., each marked Immutable, each tag on its commit; the page shows every leaderboard that has
+   records (the board `tokens` was added later, section 8.6).
 3. From a second account, open a pull request from a fork that changes one file under
    `proof/` and adds `submissions/LOGIN.json`, named after the login of that account.
    *Expected:* no job starts; after approval one build runs; a comment by
    `github-actions[bot]` with one section (main) and the status `FLTspeedrun judge` appear
    on the head commit. Then change the same file under `proof-axioms/` too. *Expected:* a
-   section for each board; green only if both are records.
+   section for each board; green only if both are records. Then a pull request from the fork
+   that changes `proof-tokens/` with `aesop` in one proof. *Expected:* the first job of the
+   build fails within a minute ("Not built: Source tokens: breaks the rules of the board"), no
+   build runs, and the comment lists the violation with its file, line and word.
 4. From the fork, open a pull request that also edits `.github/workflows/submission.yml`.
    *Expected:* after approval, the comment says "not accepted", the status is red, and the
    merge box demands a code owner's review.
-5. Try to delete the tags `main-0000` and `axioms-0000` and to push to `main` directly.
+5. Try to delete the tags `main-0000`, `axioms-0000` and `tokens-0000` and to push to `main`
+   directly.
    *Expected:* all refused.
 
 ## 10. Opening submissions
@@ -297,7 +381,7 @@ When the preview ends:
 2. On the page, name the navigation item "Submit" again and restore the submission text of
    the `submit` section; keep a visible link for feedback. Restore the entry for a new record
    in `.github/ISSUE_TEMPLATE/config.yml`.
-3. Check that `proof/` and `proof-axioms/` on `main` are the trees of the current records
-   (`gh workflow run record.yml` verifies both again).
+3. Check that the proof directories on `main` are the trees of the current records
+   (`gh workflow run record.yml` verifies every board again).
 4. Announce the opening. The seed scores quoted in the README stay as history; the
    leaderboard is the place for current numbers.

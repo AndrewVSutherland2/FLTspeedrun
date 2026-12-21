@@ -11,15 +11,17 @@ build can write anything into its own output. So nothing a build produces is tru
 with one exception that is treated purely as data: a **proof export**, the list of every
 declaration the theorem depends on, written by
 [lean4export](https://github.com/leanprover/lean4export). The contestant's source is built
-and exported inside a sandbox. Every check and both scores are then computed from the
-export by code that never runs or loads anything else the build produced. A build that
+and exported inside a sandbox. Every check and the scores in canonical bytes are then computed
+from the export by code that never runs or loads anything else the build produced; the score
+of the board `tokens` is computed from the source itself, read from git objects. A build that
 cheats can only produce a different export, which is judged on its own merits: the
 statement is compared with a frozen copy, the axioms are listed, and two independent
 kernels re-check every declaration.
 
 ```
  pull request ──► check_source.py     data only: paths, sizes, imports, the metadata file
-        │
+        │         flttokens.py        proof-tokens/ only: the source tokens (its score) and the
+        │                             rules of that board, from git objects, before any build
         ▼
  build_export.sh  (sandbox: no network, read-only base, time and memory limits)
         │   lake build +FLT, then lean4export
@@ -35,18 +37,29 @@ kernels re-check every declaration.
    verdict.json, verdict.md ──► make_record.py ──► records/BOARD/NNNN.json
 ```
 
-## The two boards
+## The three boards
 
-One export gives two numbers, both in canonical bytes ([`RULES.md`](../RULES.md), section 5):
+There are three leaderboards, of equal standing. Each has its own proof directory, its own
+records and its own numbering (release tags `main-NNNN`, `axioms-NNNN`, `tokens-NNNN`), and
+`config.json` (`"boards"`) is the one place that lists them; every program and workflow reads
+them from there.
 
-| Board | Proof directory | What is counted | Field of the scorer's report |
-|---|---|---|---|
-| `main` | `proof/` | the declarations that are not in the frozen base | `result` |
-| `axioms` | `proof-axioms/` | every declaration the theorem depends on, base declarations included; only the three permitted axioms and `Quot`, `Quot.mk`, `Quot.lift`, `Quot.ind` are free | `total` |
+| Board | Name on the page | Proof directory | What is ranked | Where the number comes from |
+|---|---|---|---|---|
+| `main` | Bytes above Mathlib | `proof/` | canonical bytes of the declarations that are not in the frozen base | `result` of the scorer's report |
+| `axioms` | Bytes from the axioms | `proof-axioms/` | canonical bytes of every declaration the theorem depends on, base declarations included; only the three permitted axioms and `Quot`, `Quot.mk`, `Quot.lift`, `Quot.ind` are free | `total` of the scorer's report |
+| `tokens` | Source tokens | `proof-tokens/` | tokens of the Lean files of the directory | `flttokens.py count`, from the source |
 
-The validity checks are identical for both boards. Both numbers are always computed and
-reported; the board only says which one is compared with the current record. Records are
-numbered separately per board (release tags `main-NNNN` and `axioms-NNNN`).
+The validity checks of the export are identical on all three boards, and both numbers in
+canonical bytes are always computed and reported. On `main` and `axioms` the board says which
+of them is compared with the current record. On `tokens` neither is: the score is the number
+of source tokens, which the workflows count from git objects with `flttokens.py`, by trusted
+code and never from anything the build produced, and hand to `judge.py verify --tokens`. The
+board `tokens` also has rules of its own for the source (`flttokens.py check`, below), and its
+build and export must finish within 30 minutes instead of 90 (`build_export_seconds` of the
+board). A directory that breaks those rules, or does not have fewer tokens than the record, is
+refused before anything is built. Records 0 to 8 of the board are records 0 to 8 of `main`
+(the same proofs, the same exports) and are exempt from its rules.
 
 ## Reproduce the seed scores
 
@@ -69,8 +82,11 @@ space. Both leaderboards have the same proof as record 17, so the one export giv
 )
 ```
 
-The report should say `"accepted": true`, with `result.score` equal to **33,920,067** (main
-leaderboard) and `total.score` equal to **158,727,714** (from the axioms). Compare the SHA-256 of
+The report should say `"accepted": true`, with `result.score` equal to **33,920,067** (bytes
+above Mathlib) and `total.score` equal to **158,727,714** (bytes from the axioms). The score of
+the board `tokens` needs no export: `python3 -I judge/flttokens.py count --repo . --rev
+tokens-0008` counts the source of its record 8 (**1,046,985** tokens), and
+`python3 -I judge/flttokens.py check --repo . --rev tokens-0008` checks its rules. Compare the SHA-256 of
 the export in the report with the one in the
 [release of the record](https://github.com/AndrewVSutherland2/FLTspeedrun/releases/tag/main-0017).
 The scorer checks the statement, the identity of the base declarations and the axioms, and
@@ -104,40 +120,51 @@ judge/build_lean4export.sh                         # the pinned exporter, into ~
 judge/fetch_base_table.sh "$HOME/flt/base.table"   # the published base table, 94 MB
 ```
 
-Then, for the leaderboard `main` or `axioms`:
+Then, for one leaderboard, set `board` to `main`, `axioms` or `tokens`:
 
 ```sh
 (
   set -eu
-  board=main
+  board=CHOOSE                                    # main, axioms or tokens
   metadata=submissions/YOUR-GITHUB-LOGIN.json     # your metadata file (RULES.md, section 3)
   case "$board" in
     main) proof=proof ;;
     axioms) proof=proof-axioms ;;
-    *) exit 1 ;;
+    tokens) proof=proof-tokens ;;
+    *) echo "board must be main, axioms or tokens"; exit 1 ;;
   esac
   out=$(mktemp -d "$HOME/flt/$board.XXXXXX")
   echo "Results in $out"
   python3 -I judge/check_source.py --repo . --local --proof-dir "$proof" \
-    --metadata "$metadata"                                                     # the source rules
-  judge/build_export.sh --proof "$proof" --base "$HOME/flt/base" --out "$out"  # build and export
-  python3 -I judge/judge.py verify --board "$board" \
+    --metadata "$metadata"                                 # the source rules (for tokens, its own too)
+  tokens=$(python3 -I judge/flttokens.py count --dir "$proof" | sed -n 's/^tokens: \([0-9]*\) .*/\1/p')
+  judge/build_export.sh --board "$board" --proof "$proof" --base "$HOME/flt/base" \
+    --out "$out"                                           # build and export, the board's time limit
+  python3 -I judge/judge.py verify --board "$board" --tokens "$tokens" \
     --export "$out/export.ndjson" --base-table "$HOME/flt/base.table" \
-    --current-record none --out "$out/judge"                                   # scores and kernels
+    --current-record none --out "$out/judge"               # scores and kernels
 )
 ```
+
+The token count is the score of the board `tokens`; on the other boards `judge.py` only records
+it.
 
 With `--current-record none` there is no record to compare with, so the judge runs both kernels,
 and the verdict `record` only means that the proof passed every check. To see whether it beats
 the published record, give the current record of your leaderboard instead of `none`: the judge
 then stops before the kernels unless the score is strictly smaller. The current records are the
-last entries of the two lists in
+last entries of the lists in
 [records.json](https://andrewvsutherland2.github.io/FLTspeedrun/records.json):
 
-| Leaderboard | Directory | Number to pass | At record 17 |
+| Leaderboard | Directory | Number to pass | At record 17 of `main` and `axioms`, record 8 of `tokens` |
 |---|---|---|---:|
 | `main` | `proof/` | `score` of the last entry of `boards.main` | `33920067` |
 | `axioms` | `proof-axioms/` | `total.score` of the last entry of `boards.axioms` | `158727714` |
+| `tokens` | `proof-tokens/` | `source.tokens` of the last entry of `boards.tokens` | `1046985` |
+
+On the board `tokens`, `flttokens.py check --dir proof-tokens` (which `check_source.py
+--proof-dir proof-tokens` also runs) tells you within seconds whether the judge would refuse
+the directory before building it.
 
 If you have already built the proof with `lake build` and only want the numbers,
 `judge/export_local.sh proof out.ndjson` exports without a sandbox (it runs the exporter
@@ -155,7 +182,9 @@ pin and limit.
 |---|---|
 | `config.json` | toolchains, package revisions, the exporter's commit, theorem and statement, permitted axioms, forbidden constants, the boards, source limits, time and memory limits, SHA-256 of the base table and of the challenge export |
 | `project/` | the judge-owned `lakefile.toml`, `lake-manifest.json`, `lean-toolchain`; a proof directory carries identical copies and every build uses these |
-| `check_source.py` | the source rules of RULES.md section 3, on a checked-out tree, on a git diff (`--diff BASE HEAD`) or writing a tree and the metadata file from git objects (`--extract`) |
+| `check_source.py` | the source rules of RULES.md section 3, on a checked-out tree, on a git diff (`--diff BASE HEAD`) or writing a tree and the metadata file from git objects (`--extract`); on a tree also the source tokens, and for `proof-tokens/` the rules of that board |
+| `flttokens.py` | the score of the board `tokens` (`count`) and its source rules (`check`), from the text of the Lean files, of a directory or of a commit read with git plumbing |
+| `tokens/` | the data of those rules: the symbol table and the vocabulary of the base, the words that record 8 uses, banned words and names, the frozen files, the options, the restricted words; the scripts that regenerate them |
 | `setup_base.sh` | prepares the frozen base once |
 | `build_lean4export.sh` | builds the pinned exporter (and the `exportall` driver used for the base table) |
 | `build_export.sh` (`.py`) | sandboxed build and export; writes `export.ndjson` and `build.json` |
@@ -171,7 +200,8 @@ pin and limit.
 
 ### `check_source.py`
 
-`--repo DIR [--proof-dir proof|proof-axioms] [--metadata FILE|none]` checks a tree: only
+`--repo DIR --proof-dir NAME [--metadata FILE|none]` checks a tree (NAME is the directory of a
+board: `proof`, `proof-axioms` or `proof-tokens`; there is no default): only
 `.lean` files whose paths are permitted module names (`FLT`, `FLT.*`, `OAI.*`, `Endgame`,
 `Height`, `Factor`), no symbolic links, UTF-8, Unix line endings, final newline, at most
 100 characters (Unicode code points) per line, at most 2,000 files, 1,048,576 bytes per
@@ -188,8 +218,14 @@ with a non-blank character outside comments; nested block comments, doc comments
 that span lines, character literals and raw strings are understood; interpolated strings
 are read as plain strings), bytes and the longest line.
 
+On a tree it also counts the source tokens of the directory (`stats.tokens`, by
+`flttokens.py`), for every board, and for a board whose configuration says
+`"source_rules": "flttokens"` (the board `tokens`) it applies the rules of `flttokens.py
+check`: each violation is an error that names the directory, the file, the line and the word,
+and the report has `token_rules` (`ok`, `counts` by rule).
+
 `--diff BASE HEAD` reads two commits with git plumbing and accepts only changes to Lean
-modules under `proof/` or `proof-axioms/` and one added or modified metadata file
+modules under the proof directories (`proof/`, `proof-axioms/`, `proof-tokens/`) and one added or modified metadata file
 `submissions/NAME.json`. It refuses a deletion or a rename under `submissions/`, a second
 file there, a name that does not fit the rule, two names that differ only in case, and
 any change to the former `submission.json` at the top of the repository. It reports which
@@ -210,7 +246,107 @@ a path. A commit that still has a `submission.json` at the top of its tree preda
 
 Exit status 0, 1 (violations) or 2.
 
-### `build_export.sh --proof DIR --base DIR --out DIR`
+### `flttokens.py`
+
+`count SOURCE` gives the score of the board `tokens`, `check SOURCE` its rules. SOURCE is
+`--dir DIR` or `--repo GITDIR --rev REV [--path DIR]` (the `.lean` blobs below DIR of commit
+REV, read with git plumbing; DIR defaults to `proof-tokens`). `tokens FILE` prints the tokens
+of one file, `words SOURCE --list FILE` counts the words of a list. Output: `tokens: N in M
+files (...)` and `flttokens check: ok` or one line per violation (`rule: file:line: word:
+message`); `--json OUT` writes the report. Exit status 0, 1 (violations), 2 (the files exceed
+a limit of the tool, 5,000 files, 4 MiB per file and 64 MiB in total, or are not regular files: a
+refusal), 3 (the tool could not do its work: git failed, bad arguments, an internal error, which
+says nothing about the submission). Time is linear in the length of the input, and memory does
+not grow with the number of violations: 60 MiB of input take about 100 seconds and 180 MB.
+
+The lexer is fixed and does not use Lean's parser, so nothing a submission declares changes
+how it is counted; the top of the file states it rule by rule. Every name is one token, however
+long; comments count nothing; string and numeric literals count their length in characters
+divided by four, rounded up; every other token counts one. The rules, with their data in
+`tokens/`:
+
+| Rule | What is refused | Data |
+|---|---|---|
+| `lexical` | a file that is not UTF-8 or does not lex (an unterminated comment, string, quoted name) | |
+| `vocabulary` | a word of the base (every atom of every syntax category that contains a letter or begins with `#`, and every registered attribute) that record 8 does not use outside the frozen files, wherever Lean can read it as a token: at the start of a name, after a dot that is not part of a name (`.simp`, `(h).le`), after a field index (`h.1.mono`); an atom that begins like a name (`eval%`, `Type*`) where it is at least as long as the name there; a symbol of the lexer. Not in a frozen file | `base_words.txt`, `allowed_words.txt` |
+| `restricted` | one of the 40 allowed words that record 8 uses only as names, never in their role (by Lean's own reading of record 8), among the keywords of tactic mode, conv, grind, attributes and commands (`hint`, `bound`, `trace`, `init`, ...), used more often in all files together, frozen files included, than in record 8, counted at the places of rule `vocabulary` | `restricted_words.txt` |
+| `metaprogram` | the backquote (quoted names, syntax quotations) and the few other entries of `banned_words.txt` that are not words of the vocabulary (among them the configuration fields `native` and `config`, through which `decide` evaluates natively, and `oracle` and `preprocessors`, through which `linarith` runs code given as a value), or a name of Lean's implementation and the metaprogramming API (`Lean`, `Qq`, `Mathlib`, `MetaM`, `IO`, ...), except in a frozen file. The words that define syntax or run code (`syntax`, `macro`, `elab`, `#eval`, `eval%`, `initialize`, `implemented_by` ...) are refused by rule `vocabulary` | `banned_words.txt`, `banned_names.txt` |
+| `frozen` | a file at one of eight paths that is not byte for byte as in record 8 (the tactics `rates` and `diag_bound`, the positivity extension of `Rate.lean`, and the five files whose definitions those tactics evaluate: `Rate/Ladder.lean`, `Rate/Pair.lean`, `Rate/Upper.lean`, `Diagonal/BoundCore.lean`, `Diagonal/Scale.lean`). It may be deleted | `frozen_files.txt` |
+| `option` | `set_option`, at any place of rule `vocabulary` (command, term, tactic, conv, after a dot, after `open ... in`), that does not end its name or is not followed by an option of the list, written as one name, and a value it permits (`maxHeartbeats` up to 1,600,000, `maxRecDepth` up to 5,000, `exponentiation.threshold` up to 6,000, `autoImplicit false`) | `options.txt` |
+| `layout` | a comment or a string literal that does not begin at the start of the file or after white space, the pair `--` or `/-` in code where no comment begins, a doc comment that begins with another comment | |
+| `literal` | a raw string, a character literal, a single quote that Lean could take for the start of one, a string literal with a brace | |
+| `notation` | a notation command with anything but names, numerals, `: ( ) := + - ,` and atoms of the list before its `=>`, or with another atom; `by` or the assumption brackets between its keyword and the next word that begins a command (`theorem`, `lemma`, `def`, `example`, `abbrev`, `namespace`, `section`, `end`, `variable`, `universe`, `structure`, `inductive`, `mutual`, `attribute`, a notation command, and `instance` or `class` outside the brackets `@[ ]` of attributes; without guillemets, directly after white space) or the end of the file | `allowed_atoms.txt` |
+| `reading` | a place where Lean, with some atoms of the base or of the list in scope, can read a word or symbol that a rule looks at (a word of the vocabulary that record 8 does not use, a restricted word, a banned name, `set_option`, a notation command, `by`) as a token of its own while the lexer reads it as part of a longer token, after a dot too | `base_tokens.txt`, `allowed_atoms.txt` |
+
+The last four rules do not apply inside a frozen file. Together they make Lean and the lexer
+agree on what is a comment, a string and code, in any context. The argument is in the
+section below.
+
+### How Lean and the lexer agree
+
+Lean reads a file token by token. After each token it skips white space and comments, and its
+token table decides how symbols are split. A submission could add atoms to that table with a
+notation command, and the reading of a symbol then changes. The argument rests on facts about
+every atom that the table can hold in a file of `proof-tokens/`: the atoms of the frozen base with
+every scoped notation, dumped by `tokens/DumpSyntax.lean` into `tokens/base_atoms.txt` with the
+namespaces that declare them, and the 37 atoms of `tokens/allowed_atoms.txt` (rule `notation`).
+`tokens/audit_atoms.py` checks these facts and lists the atoms of each kind:
+
+1. No atom contains white space, a double quote or a guillemet.
+2. No atom contains `-/`. The only atoms that contain `--` or `/-` are `/--` and `/-!`, which
+   begin with `/-`.
+3. Every atom with a backquote begins with it and is banned (a word of the vocabulary that record
+   8 does not use, or an entry of `banned_words.txt`).
+4. No allowed atom contains a single quote, a backquote, a backslash or a brace.
+
+Take the first place where the two readings differ, so that both agree on everything before it.
+If the lexer begins a comment there, the character before it is white space (rule `layout`), and
+no atom contains white space, so Lean is between two tokens and skips the comment too. A doc
+comment ends at the same place for both, because Lean, after `/--`, skips only white space before
+the text (rule `layout`). If Lean begins a comment there, the text has `--` or `/-` in code, which
+rule `layout` allows only where the lexer begins a comment. A double quote is in no atom and in
+no name, so both begin a string at every double quote in code, and with no brace in the string
+both end it at the same place. A raw string needs `r` or `#` directly before a double quote, which
+rule `layout` refuses. A character literal needs a single quote followed by one character and a
+single quote, or by a backslash, which rule `literal` refuses. A quoted name needs a backquote,
+which is banned. A guillemet is in no atom, so both read the same name component up to the next
+closing guillemet. So comments and strings agree everywhere, and every token that Lean reads as
+code is code for the lexer.
+
+The words that the rules look at could still be split differently: an atom that ends with a name
+character, such as `ℝ≥0` or the arrow of order homomorphisms followed by `o`, can make Lean begin a
+token in the middle of what the lexer reads as one name or symbol. Rule `reading` follows every
+way in which Lean's tokenizer can split the code (an identifier as long as possible, or any atom
+of the table that matches and is at least as long, a numeral or only its digits), starting
+wherever the lexer begins a token, and refuses a file where such a split begins a word that a rule
+looks at where the lexer begins none. It explores after every dot that Lean reads as a token,
+the field after a closing bracket included. `tokens/compare_reading.py`, with
+`tokens/LeanReading.lean` and `tokens/lean_reading.sh`, compares Lean's own reading of a directory
+with the lexer's, for the organizers (not in CI): comments, strings and code, and where words
+begin (every identifier that Lean reads where the lexer begins a token begins at a place of rule
+`vocabulary` and ends where the rule says, and every word-like atom of the base that Lean reads
+there is one the rules see). On record 8 it finds no difference outside the frozen files.
+
+**When the text after a dot is a token of its own.** Lean's tokenizer continues an identifier
+over a dot only when the dot directly follows a component of that identifier and is followed by
+a name start or a guillemet. Everywhere else a dot is a token, and what follows it is read as a
+new token: the focusing dot of tactic and conv blocks (`.set_option`, `.native_decide`), the dot
+of an anonymous constructor (`.inl`), the field after a closing bracket, a literal or the middle
+dot (`(f x).le`), and the field after a field index (`h.1.mono`, where Lean reads `h`, `.1` and
+`.mono`, while the lexer reads one name). After an atom that ends with a letter (`ΣK.x`) the dot is
+also a token, which rule `reading` covers. The word rules apply at all of these places: a field
+after a bracket is a raw identifier for Lean's parser, never a keyword, but the rules do not
+depend on the parser, so a restricted word there counts too.
+
+`tokens/make_lists.sh BASE REPO BUILD8` regenerates `base_tokens.txt`, `base_atoms.txt` and
+`base_words.txt` (from the base with `DumpSyntax.lean`: all modules of `base/modules.txt` at once,
+and the other 22 importable modules, the main modules of the toolchain's executables and
+Mathlib's cache tool, each on its own), `allowed_words.txt` (`tokens/make_vocabulary.py`),
+`restricted_words.txt` (`tokens/make_restricted.py`, from Lean's reading of record 8, built in
+BUILD8) and `allowed_atoms.txt` (`tokens/make_atoms.py`), all from record 8. The other files are
+written by hand and change only with the rules.
+
+### `build_export.sh --proof DIR --base DIR --out DIR [--board NAME]`
 
 Copies only the permitted `.lean` files of DIR into a fresh workspace, adds the judge's
 own Lake files, and runs `lake build +FLT` and then lean4export inside the sandbox:
@@ -221,8 +357,10 @@ own Lake files, and runs `lake build +FLT` and then lean4export inside the sandb
   `/work` (the only writable place besides a scratch `/tmp`); no home directory, no
   `/etc`, no other part of the machine;
 - an empty environment;
-- 90 minutes for build and export together, 14,000 MB of anonymous memory summed over the
-  process tree (sampled once a second), 4 GiB per written file.
+- a time limit for build and export together: 90 minutes (`limits.build_export_seconds`), or
+  the board's own with `--board NAME` (`build_export_seconds` of the board: 30 minutes for
+  `tokens`); 14,000 MB of anonymous memory summed over the process tree (sampled once a
+  second), 4 GiB per written file.
 
 The export is made for the theorem and the list of built-in constants that Comparator
 uses (`export.targets_before` and `targets_after` in `config.json`). The paths inside the
@@ -345,14 +483,20 @@ declined input; `detail` says which) or `not-run`, with wall and CPU seconds and
 memory. Only `pass` is a pass. Without `--keep-going` the run stops at the first kernel
 that does not pass. Exit status 0 all passed, 1 not all, 2 the kernels could not be run.
 
-### `judge.py verify --export FILE --base-table TABLE --board main|axioms --current-record N --out DIR`
+### `judge.py verify --board NAME --export FILE --base-table TABLE --current-record N [--tokens T] --out DIR`
 
 FILE may be zstd-compressed (`.zst`); it is decompressed with a cap on the output size.
-`N` is the score to beat on the board, or `none`. `--reuse-kernels VERDICT` takes the
+`N` is the score to beat on the board, or `none`; the board must be named. On the board
+`tokens` the score is `T`, the source tokens of the proof as `flttokens.py count` gives them,
+which the caller computes from the source (the workflows: from git objects); if `T` is not
+strictly below `N` the verdict is `not-a-record` at once, without reading the export, and
+otherwise the export goes through exactly the checks and kernels of the other boards, its
+canonical bytes reported for information. On the other boards `T` is optional and only
+recorded. `--reuse-kernels VERDICT` takes the
 kernel results from an earlier `verdict.json` of this judge instead of running the
 kernels again, provided that verdict was made with the same `config.json` for an export
 with the same SHA-256 and has a result for every required kernel; this is meant for
-judging one export on both boards. Otherwise the option is ignored. Steps: the scorer; if the board's score
+judging one export on several boards. Otherwise the option is ignored. Steps: the scorer; if the board's score
 is not strictly below N the verdict is `not-a-record` and no kernel runs; otherwise the
 kernels. Exit status 0 for `record`, 1 for `not-a-record` and `invalid`, 2 for `error`
 (the judge could not complete, which says nothing about the submission).
@@ -362,12 +506,13 @@ kernels. Exit status 0 for `record`, 1 for `not-a-record` and `invalid`, 2 for `
 | Key | Meaning |
 |---|---|
 | `schema` | 2 |
-| `board` | `main` or `axioms` |
+| `board` | `main`, `axioms` or `tokens` |
 | `verdict` | `record` (valid, and strictly below N or N is `none`), `not-a-record`, `invalid`, `error` |
 | `valid` | true only if every check of RULES.md section 4 passed, the kernels included |
 | `record` | true only for the verdict `record` |
 | `current_record` | N or null |
-| `score` | the number ranked on this board (`main.score` or `total.score`), or null |
+| `score` | the number ranked on this board (`main.score`, `total.score` or the source tokens), or null |
+| `tokens` | the source tokens given with `--tokens`; present only if given |
 | `main`, `total` | the seven fields of the two boards, or null |
 | `reasons` | why the submission is not valid or not a record; may quote names from the export |
 | `checks` | `export`: `pass`, `fail`, `error`, `not-run`; `kernels`: `pass`, `fail`, `error`, `not-run` |
@@ -386,14 +531,44 @@ a few punctuation marks before they are written into it.
 
 ### `make_record.py`
 
-`--verdict FILE --source-stats FILE --submission FILE --board B --record N --date D --commit SHA [--label T] [--pr N] [--export-url URL] [--export-zst FILE] --out FILE`
+`--board B --verdict FILE --source-stats FILE --submission FILE --record N --entry E --date D --commit SHA [--label T] [--pr N] [--export-url URL] [--export-zst FILE | --zst-bytes N] [--source-dir DIR] --out FILE`
 (`--submission` is the metadata file of the commit, as `check_source.py --extract` wrote it)
-writes the record with the keys `board`, `record`, `label` (if given), `date`,
-`submitter`, `models`, `summary`, `score` and `fields` (board `main`: above the base),
-`total` (board `axioms`: an object with `score` and the six fields), `source` (`commit`,
-`dir`, `modules`, `lines`, `code_lines`, `bytes`), `export`, `verification`, `pr`. It
-refuses a verdict that is not a record, a kernel that did not pass, an unpinned base
-table, or a mismatch of boards.
+writes the record with the keys `board`, `record`, `entry`, `label` (if given), `date`,
+`submitter`, `models`, `summary`, `score` and `fields` (canonical bytes above the base),
+`total` (from the axioms: an object with `score` and the six fields), `source` (`commit`,
+`dir`, `modules`, `lines`, `code_lines`, `bytes`, and `tokens` when the source statistics
+have the count), `export`, `verification`, `pr`. The ranked number is `score` on `main`,
+`total.score` on `axioms` and `source.tokens` on `tokens`, where the verdict's score must equal
+the count of the source statistics. It refuses a verdict that is not a record, a kernel that
+did not pass, an unpinned base table, a mismatch of boards, or a missing or non-integer entry
+number. `--source-dir DIR` is for the organizers only: it was used once, for records 0 to 7 of
+`tokens`, whose proofs are in `proof/` at the commits of `main-0000` to `main-0007`.
+
+**Entry numbers.** Record numbers differ from board to board; the entry number `E` identifies
+the submission. A commit of `main` that sets records on several boards has one entry number on
+all of them. The plan job of `record.yml` computes it once per run (`fltci.py`, `entry_for`):
+the entry of a published record of any board for the same commit if there is one (a board
+published again after the other had failed), otherwise one more than the largest entry of all
+published records, derived entries included. Records published before entry numbers existed
+(`main` 0 to 20 and `axioms` 0 to 19 so far) have no `entry`; theirs is derived from the commits:
+those records of all boards are grouped by commit, the groups ordered by their earliest date,
+then by the time at which their earliest release was created (`created_at` of the release
+listing), then by their first record (smallest record number, then the order of the boards), and
+numbered from 0. That gives entry N to the commit of `main-000N` and `axioms-000N` (N up to 19)
+and 20 to `main-0020`, and keeps two submissions apart even if each sets a record on one board
+only. The rule is applied in two places only, which must agree: the record store reader of
+`fltci.py` (`derive_entries`, `all_records`) and `site/build.py` (`derive_entries`, after it has
+read every board; `entry` in `records.json` has the result). `fltci.py records` writes the
+creation times next to the record files (`published.txt`, one line `BOARD-NNNN TIME` per record),
+so that the page orders by them too. Records 0 to 8 of `tokens` have entries 0 to 8,
+written explicitly. Two records of one board never have the same entry (`site/build.py` refuses
+it). The page identifies every record by its entry, shared by the records that one submission
+sets on different boards, and the release tags keep the record number of each board.
+
+The schema of a record is the one of `site/README.md`; a record of the board `tokens` is a
+record like the others, with `source.tokens` set. Records 0 to 8 of that board point
+`export.url` at the export of the release `main-000N` of the same proof (same SHA-256): those
+nine exports are not published twice.
 
 ## Regenerating the frozen data
 
@@ -410,19 +585,22 @@ recorded in `config.json`.
 
 ```sh
 judge/tests/run_unit_tests.sh                    # no Lean needed, half a minute
-python3 -I judge/tests/e2e.py --base BASE --table TABLE --work WORK [--proof proof --slow]
+python3 -I judge/tests/e2e.py --base BASE --table TABLE --work WORK [--proof proof --board main --slow]
 ```
 
 The unit tests cover the scoring rules on hand-built exports, what the hash covers,
 about seventy malformed or dishonest exports, the input shapes that defeat naive scorers
-(colliding hashes, deep chains, shared terms), the limits, the source rules, the two
-boards, the Markdown report with hostile strings and the record writer. The end-to-end
+(colliding hashes, deep chains, shared terms), the limits, the source rules, the three
+boards, the lexer and the rules of the board `tokens` (`test_flttokens.py`, with record 8
+pinned at 1,046,985 tokens while `proof-tokens/` of the checkout is record 8, and the inputs of
+`tests/reading/` that hid code from the lexer before the rules on reading), the Markdown report with
+hostile strings and the record writer. The end-to-end
 test builds small adversarial proofs (`tests/trees/`) and says at which stage each must
 be stopped; see the top of `tests/e2e.py`.
 
 ## What the judge does not do
 
-- It does not decide what a record is worth beyond the two numbers, and it does not merge.
+- It does not decide what a record is worth beyond the numbers it reports, and it does not merge.
 - The sandbox is not part of the argument for a verdict. It protects the machine that
   builds. A build that escapes it can still only hand over an export.
 - A kernel-special name introduced after Lean 4.34.1 is not protected by the base table.

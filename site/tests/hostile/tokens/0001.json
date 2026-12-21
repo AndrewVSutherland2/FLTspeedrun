@@ -1,0 +1,57 @@
+{
+  "board": "tokens",
+  "record": 1,
+  "entry": 3,
+  "label": "<button role=\"tab\" aria-selected=\"true\">",
+  "date": "2026-12-17",
+  "submitter": "Zoë <b>bold</b> & \"quotes\"   and a line separator",
+  "models": [
+    "</svg><svg onload=alert(24)>",
+    "<rect width=100% onclick=alert(27)>"
+  ],
+  "summary": "</script><script>alert(25)</script> data-chart=\"overview\" {{main_score}}",
+  "score": 850000,
+  "fields": {
+    "closure": 50,
+    "expressions": 5000,
+    "levels": 3,
+    "declBytes": 1001,
+    "exprBytes": 848989,
+    "levelBytes": 10
+  },
+  "total": {
+    "closure": 900,
+    "expressions": 90000,
+    "levels": 40,
+    "declBytes": 20000,
+    "exprBytes": 2179700,
+    "levelBytes": 300,
+    "score": 2200000
+  },
+  "source": {
+    "commit": "6e2c8d0f1a3b5c7d9e0f2a4b6c8d0e1f3a5b7c9d",
+    "dir": "proof",
+    "modules": 3,
+    "lines": 110,
+    "code_lines": 90,
+    "bytes": 3900,
+    "tokens": 1000
+  },
+  "export": {
+    "sha256": "b4d2e1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7f9",
+    "bytes": 90000,
+    "zst_bytes": 9000,
+    "url": "https://github.com/AndrewVSutherland2/FLTspeedrun/../../evil"
+  },
+  "verification": {
+    "build_seconds": 12.5,
+    "kernels": [
+      {
+        "name": "lean4 kernel",
+        "result": "pass",
+        "seconds": 3
+      }
+    ]
+  },
+  "pr": 77
+}

@@ -4,14 +4,19 @@ maintainer has approved the build. Rules: RULES.md. Questions: Discussions.
 For changes to the judge, the site or the workflows, delete the checklist and describe the change.
 -->
 
-**What changed** (one or two sentences; the one-line summary for the leaderboard goes in `submissions/YOUR-GITHUB-LOGIN.json`):
+**What changed**, in one or two sentences (the one-line summary for the leaderboard goes in `submissions/YOUR-GITHUB-LOGIN.json`):
 
-**Leaderboard:** main (`proof/`) / from the axioms (`proof-axioms/`) / both
+**Leaderboards entered** (keep the lines of the directories you changed, with the score you measured, and delete the others):
 
-- [ ] This pull request changes only Lean files under `proof/` or `proof-axioms/`, and one file `submissions/YOUR-GITHUB-LOGIN.json` named after my GitHub user name.
+- Bytes above Mathlib (`proof/`): canonical bytes above the frozen base =
+- Bytes from the axioms (`proof-axioms/`): canonical bytes from the axioms =
+- Source tokens (`proof-tokens/`): tokens =
+
+Each line claims that the proof in that directory is valid and that its score is strictly smaller than the current record of that leaderboard.
+
+- [ ] This pull request changes only Lean files under `proof/`, `proof-axioms/` or `proof-tokens/`, and one file `submissions/YOUR-GITHUB-LOGIN.json` named after my GitHub user name.
 - [ ] Every directory I changed is meant as a new record of its leaderboard (a changed directory that is not a record fails the whole pull request).
 - [ ] I added that file, or updated it if I have submitted before, and checked the name, the AI models (or `[]`) and the one-sentence summary that will appear on the leaderboard.
-- [ ] I built the proof locally (`lake build +FLT` in the directory) and scored it as described in `judge/README.md`; the score is strictly smaller than the current record of that leaderboard.
+- [ ] For `proof/` and `proof-axioms/`: I built the proof locally (`lake build +FLT` in the directory) and scored it as described in `judge/README.md`.
+- [ ] For `proof-tokens/`: `python3 judge/flttokens.py check --dir proof-tokens` prints `flttokens check: ok`, `python3 judge/flttokens.py count --dir proof-tokens` gives the number of tokens above, and the proof builds with `lake build +FLT` in `proof-tokens/`.
 - [ ] I have the right to release this work under the Apache License 2.0, as the rest of this repository is, and I do so.
-
-Score measured locally (canonical bytes), per leaderboard:

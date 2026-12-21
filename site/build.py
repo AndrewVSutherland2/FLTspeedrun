@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Static site generator for FLTspeedrun.
 
-Reads the records in records/main/NNNN.json and records/axioms/NNNN.json (one
-directory per leaderboard), validates them, and writes a single self-contained
+Reads the records in records/BOARD/NNNN.json (one directory per leaderboard;
+which leaderboards exist, their order and all their wording are defined in
+site/content.toml), validates them, and writes a single self-contained
 index.html (plus records.json) to the output directory.
 
     python3 site/build.py                    # records/ -> _site/
@@ -28,6 +29,7 @@ import re
 import sys
 import tomllib
 import unicodedata
+from fractions import Fraction
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -36,7 +38,6 @@ SITE_DIR = Path(__file__).resolve().parent
 REPO_DIR = SITE_DIR.parent
 
 SCHEMA_VERSION = 2
-BOARDS = ("main", "axioms")      # the leaderboards, in the order they appear on the page
 
 # ---------------------------------------------------------------------------
 # Limits. Everything a record can make the page grow by is bounded here.
@@ -51,6 +52,8 @@ MAX_MODELS = 8
 MAX_KERNELS = 8
 MAX_COMBINING_RUN = 3        # consecutive combining marks kept after a base
 MAX_URL_LENGTH = 300
+MAX_BOARDS = 8               # one colour slot of the chart palette each
+MAX_RECENT = 20
 
 MINUS = chr(0x2212)
 ELLIPSIS = chr(0x2026)
@@ -68,6 +71,7 @@ RE_GITHUB_URL = re.compile(r"https://github\.com/[A-Za-z0-9._~/#-]{1,250}")
 RE_URL_TAIL = re.compile(r"(?:/[A-Za-z0-9._~+-]+)+")
 RE_PLACEHOLDER = re.compile(r"\{\{\s*([a-z0-9_]+)\s*\}\}")
 RE_PLAIN_NAME = re.compile(r"[A-Za-z0-9._-]{1,60}")
+RE_BOARD_ID = re.compile(r"[a-z][a-z0-9]{0,19}")    # reaches ids, URLs and file names
 
 
 class BuildError(Exception):
@@ -236,10 +240,11 @@ def short(value) -> str:
 
 TOP_KEYS = ("board", "record", "date", "submitter", "models", "summary", "score", "fields",
             "total", "source", "export", "verification", "pr")
-OPTIONAL_TOP_KEYS = ("label",)
+OPTIONAL_TOP_KEYS = ("label", "entry")
 FIELD_KEYS = ("closure", "expressions", "levels", "declBytes", "exprBytes", "levelBytes")
 TOTAL_KEYS = FIELD_KEYS + ("score",)
 SOURCE_KEYS = ("commit", "dir", "modules", "lines", "code_lines", "bytes")
+OPTIONAL_SOURCE_KEYS = ("tokens",)
 EXPORT_KEYS = ("sha256", "bytes", "zst_bytes", "url")
 VERIFICATION_KEYS = ("build_seconds", "kernels")
 KERNEL_KEYS = ("name", "result", "seconds")
@@ -249,6 +254,7 @@ KERNEL_KEYS = ("name", "result", "seconds")
 class Record:
     board: str
     n: int
+    entry: int | None   # the submission's number, the same on every board it set a record on
     label: str | None
     date: dt.date
     submitter: str
@@ -257,20 +263,14 @@ class Record:
     score: int          # canonical bytes above the frozen base
     fields: dict        # the parts of that measurement
     total: dict         # the same measurement from the axioms, with its own "score"
-    source: dict
+    source: dict        # with "tokens" only if the record has that count
     export: dict
     verification: dict
     pr: int | None
 
-    @property
-    def ranked(self) -> int:
-        """The number this record's leaderboard ranks by."""
-        return self.score if self.board == "main" else self.total["score"]
-
-    @property
-    def other(self) -> int:
-        """The other measurement of the same proof, shown for information."""
-        return self.total["score"] if self.board == "main" else self.score
+    def measure(self, path: str) -> int | None:
+        """One of the MEASURES of this record, or None if the record lacks it."""
+        return MEASURES[path](self)
 
     @property
     def tag(self) -> str:
@@ -279,7 +279,7 @@ class Record:
 
     def as_json(self) -> dict:
         out = {
-            "board": self.board, "record": self.n, "date": self.date.isoformat(),
+            "board": self.board, "record": self.n, "entry": self.entry, "date": self.date.isoformat(),
             "submitter": self.submitter, "models": list(self.models),
             "summary": self.summary, "score": self.score, "fields": dict(self.fields),
             "total": dict(self.total), "source": dict(self.source),
@@ -293,6 +293,54 @@ class Record:
         if self.label is not None:
             out["label"] = self.label
         return out
+
+
+# The numbers a leaderboard can be ranked by, or show for information, by their
+# path in the record. content.toml chooses among them ("ranked", "also"); this
+# table, like the rest of the record schema, lives here.
+MEASURES = {
+    "score": lambda r: r.score,                      # canonical bytes above the frozen base
+    "total.score": lambda r: r.total["score"],       # canonical bytes from the axioms
+    "source.tokens": lambda r: r.source.get("tokens"),   # tokens of the source
+}
+
+
+@dataclasses.dataclass(frozen=True)
+class Board:
+    """One leaderboard: its definition from content.toml and its records, in order."""
+    id: str
+    conf: dict
+    records: tuple
+
+    def value(self, r: Record) -> int:
+        return r.measure(self.conf["ranked"])
+
+    @property
+    def baseline(self) -> int:
+        return self.value(self.records[0])
+
+    @property
+    def last(self) -> Record:
+        return self.records[-1]
+
+    @property
+    def slot(self) -> str:
+        """The class that gives the board its colour, the same everywhere on the page."""
+        return "slot-%d" % self.conf["slot"]
+
+    def fmt(self, n: int) -> str:
+        return fmt_int(n, self.conf["format"]["group"])
+
+    def pct(self, num: int, den: int) -> str:
+        return fmt_pct(num, den, self.conf["format"]["percent_places"])
+
+    def change_pct(self, delta: int, den: int) -> str:
+        return fmt_change_pct(delta, den, self.conf["format"]["percent_places"])
+
+    def also(self) -> list:
+        """The informational measures to show: those that some record of the board has."""
+        return [a for a in self.conf["also"]
+                if any(r.measure(a["measure"]) is not None for r in self.records)]
 
 
 def _no_duplicate_keys(pairs):
@@ -398,6 +446,9 @@ def parse_record(path: Path, board: str, site: dict, diag: Diagnostics) -> Recor
     n = c.integer(top["record"], "record", 0, MAX_RECORDS - 1)
     if "%04d.json" % n != path.name:
         c.fail("record", "is %d but the file is named %s" % (n, path.name))
+    # The entry number of the submission.  The records published before entry numbers existed
+    # have none: derive_entries gives them theirs, once every board is read.
+    entry = None if top.get("entry") is None else c.integer(top["entry"], "entry", 0, 10 ** 6 - 1)
 
     date_text = c.pattern(top["date"], RE_DATE, "date", "a date YYYY-MM-DD")
     try:
@@ -434,7 +485,7 @@ def parse_record(path: Path, board: str, site: dict, diag: Diagnostics) -> Recor
         c.fail("total.score", "is %d, smaller than score (%d): the whole proof cannot be "
                "smaller than the part of it above the base" % (total_score, score))
 
-    s = c.obj(top["source"], SOURCE_KEYS, "source")
+    s = c.obj(top["source"], SOURCE_KEYS, "source", OPTIONAL_SOURCE_KEYS)
     source = {
         "commit": c.pattern(s["commit"], RE_COMMIT, "source.commit",
                             "a full commit id (40 lowercase hexadecimal digits)"),
@@ -446,6 +497,8 @@ def parse_record(path: Path, board: str, site: dict, diag: Diagnostics) -> Recor
     }
     if source["code_lines"] > source["lines"]:
         c.fail("source.code_lines", "exceeds source.lines")
+    if s.get("tokens") is not None:          # absent or null: the record has no token count
+        source["tokens"] = c.integer(s["tokens"], "source.tokens", 1)
 
     e = c.obj(top["export"], EXPORT_KEYS, "export")
     export = {
@@ -488,15 +541,16 @@ def parse_record(path: Path, board: str, site: dict, diag: Diagnostics) -> Recor
     if pr is not None:
         pr = c.integer(pr, "pr", 1, 10**9)
 
-    return Record(board=board, n=n, label=label, date=date, submitter=submitter,
+    return Record(board=board, n=n, entry=entry, label=label, date=date, submitter=submitter,
                   models=tuple(models), summary=summary, score=score, fields=fields,
                   total=total, source=source, export=export, verification=verification, pr=pr)
 
 
-def load_board(directory: Path, board: str, site: dict, diag: Diagnostics) -> list[Record]:
+def load_board(directory: Path, board: str, ranked: str, site: dict,
+               diag: Diagnostics) -> list[Record]:
     """The records of one leaderboard, in order, each improving on the one before."""
     if not directory.is_dir():
-        raise BuildError("%s: no such directory (the records of the %s leaderboard)"
+        raise BuildError("%s: not a directory (the records of the %s leaderboard)"
                          % (directory, board))
     names = sorted(p.name for p in directory.iterdir() if p.name.endswith(".json"))
     bad = [name for name in names if not RE_FILE.fullmatch(name)]
@@ -518,34 +572,115 @@ def load_board(directory: Path, board: str, site: dict, diag: Diagnostics) -> li
         if path.is_symlink() or not path.is_file():
             raise BuildError("%s/%s: not a regular file" % (board, name))
         records.append(parse_record(path, board, site, diag))
+    for r in records:
+        if r.measure(ranked) is None:
+            raise BuildError("%s/%04d.json: %s: missing, and the %s leaderboard is ranked by it"
+                             % (board, r.n, ranked, board))
     for prev, cur in zip(records, records[1:]):
         name = "%s/%04d.json" % (board, cur.n)
-        if cur.ranked >= prev.ranked:
+        if cur.measure(ranked) >= prev.measure(ranked):
             raise BuildError("%s: %d does not improve on record %d (%d)"
-                             % (name, cur.ranked, prev.n, prev.ranked))
+                             % (name, cur.measure(ranked), prev.n, prev.measure(ranked)))
         if cur.date < prev.date:
             raise BuildError("%s: date %s is earlier than that of record %d (%s)"
                              % (name, cur.date, prev.n, prev.date))
     return records
 
 
-def load_records(root: Path, site: dict, diag: Diagnostics) -> dict:
-    """All records: {"main": [...], "axioms": [...]}."""
+PUBLISHED_FILE = "published.txt"
+RE_PUBLISHED = re.compile(r"([a-z][a-z0-9_-]{0,30}-\d{4}) (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)")
+MAX_PUBLISHED_BYTES = 64 * MAX_RECORDS
+
+
+def read_published(root: Path) -> dict:
+    """{release tag: time} from root/published.txt, which .github/scripts/fltci.py writes next to
+    the records: the time at which the release of each record was created, one line
+    "BOARD-NNNN 2026-12-21T16:11:58Z" per record.  Empty if there is no such file."""
+    path = root / PUBLISHED_FILE
+    if not path.exists():
+        return {}
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_PUBLISHED_BYTES:
+        raise BuildError("%s: not a regular file of at most %d bytes" % (path, MAX_PUBLISHED_BYTES))
+    out = {}
+    for k, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        m = RE_PUBLISHED.fullmatch(line)
+        if m is None or m.group(1) in out:
+            raise BuildError("%s:%d: expected one line \"BOARD-NNNN TIME\" per record" % (path, k))
+        out[m.group(1)] = m.group(2)
+    return out
+
+
+def derive_entries(records: list, order: list, times: dict) -> dict:
+    """{(board, record number): entry} for the records without an entry number (published
+    before the field existed), as .github/scripts/fltci.py numbers them (derive_entries there,
+    the rule is the same): their groups by commit are ordered by their earliest date, then by
+    the time at which the earliest of their releases was created (only if published.txt has it
+    for every one of them), then by their first record (the smallest record number, and of those
+    the first board of boards.order), and numbered from 0.  For the records published so far
+    this gives entry N to the commit of main-N and axioms-N (N = 0 to 19), and 20 to that of
+    main-0020."""
+    without = [r for r in records if r.entry is None]
+    timed = all(r.tag in times for r in without)
+    groups: dict = {}
+    for r in without:
+        groups.setdefault(r.source["commit"], []).append(r)
+
+    def key(group):
+        return (min(r.date for r in group), min(times[r.tag] for r in group) if timed else "",
+                min((r.n, order.index(r.board)) for r in group))
+    out = {}
+    for number, group in enumerate(sorted(groups.values(), key=key)):
+        for r in group:
+            out[(r.board, r.n)] = number
+    return out
+
+
+def load_records(root: Path, content: dict, diag: Diagnostics) -> list[Board]:
+    """The leaderboards that have a directory under root, in the order of boards.order."""
+    order = content["boards"]["order"]
+    listed = ", ".join(b + "/" for b in order)
     if not root.is_dir():
         raise BuildError("%s: no such directory" % root)
     stray = sorted(p.name for p in root.iterdir() if p.name.endswith(".json"))
     if stray:
-        raise BuildError("%s: records belong in the subdirectories %s, but %s is here"
-                         % (root, " and ".join(b + "/" for b in BOARDS), short(stray[0])))
-    return {board: load_board(root / board, board, site, diag) for board in BOARDS}
+        raise BuildError("%s: records belong in the subdirectories of the leaderboards (%s), "
+                         "but %s is here" % (root, listed, short(stray[0])))
+    unknown = sorted(p.name for p in root.iterdir()
+                     if p.name not in order and p.name != PUBLISHED_FILE and not p.name.startswith("."))
+    if unknown:
+        raise BuildError("%s: %s is not a leaderboard of content.toml (boards.order lists %s)"
+                         % (root, short(unknown[0]), listed))
+    loaded = [(b, load_board(root / b, b, content["boards"][b]["ranked"], content["site"], diag))
+              for b in order if (root / b).exists()]
+    if not loaded:
+        raise BuildError("%s: no leaderboard has records (expected one or more of %s)"
+                         % (root, listed))
+    derived = derive_entries([r for _, records in loaded for r in records], order, read_published(root))
+    boards = []
+    for b, records in loaded:
+        records = [r if r.entry is not None else dataclasses.replace(r, entry=derived[(b, r.n)])
+                   for r in records]
+        # An entry is one submission, and a submission sets at most one record on a board. The
+        # entry also names the record's row on the page (#main-17), so it must be unique there.
+        holder: dict = {}
+        for r in records:
+            if r.entry in holder:
+                raise BuildError("%s/%04d.json: entry: %d is already the entry of record %d of the "
+                                 "board" % (b, r.n, r.entry, holder[r.entry]))
+            holder[r.entry] = r.n
+        boards.append(Board(b, content["boards"][b], tuple(records)))
+    return boards
 
 
 # ---------------------------------------------------------------------------
 # Formatting (integer arithmetic, so the output is the same everywhere)
 # ---------------------------------------------------------------------------
 
-def fmt_int(n: int) -> str:
-    return (MINUS if n < 0 else "") + format(abs(n), ",")
+def fmt_int(n: int, group: str = ",") -> str:
+    text = format(abs(n), ",")
+    if group != ",":
+        text = text.replace(",", group)
+    return (MINUS if n < 0 else "") + text
 
 
 def fmt_pct(num: int, den: int, places: int = 2) -> str:
@@ -557,11 +692,12 @@ def fmt_pct(num: int, den: int, places: int = 2) -> str:
     return "%d.%0*d" % (q // scale, places, q % scale)
 
 
-def fmt_change_pct(delta: int, base: int) -> str:
+def fmt_change_pct(delta: int, base: int, places: int = 2) -> str:
     sign = MINUS if delta < 0 else ""
-    text = fmt_pct(delta, base)
+    text = fmt_pct(delta, base, places)
     if delta and not text.strip("0."):
-        return sign + "<0.01%"
+        smallest = "1" if places == 0 else "0." + "0" * (places - 1) + "1"
+        return sign + "<" + smallest + "%"
     return sign + text + "%"
 
 
@@ -582,18 +718,20 @@ def fmt_date_long(date: dt.date, months: list) -> str:
     return "%d %s %d" % (date.day, months[date.month - 1], date.year)
 
 
-def fmt_axis(value: int, step: int) -> str:
+def fmt_axis(value: int, step: int, group: str = ",", thousand: str = "K",
+             million: str = "M") -> str:
+    """A tick label, compact in one style per axis: 0.5M 1M 1.5M, or 20K 40K, or 200 400."""
     if value == 0:
         return "0"
-    for unit, suffix in ((10**6, "M"), (10**3, "K")):
-        if step >= unit:
+    for unit, smallest, suffix in ((10**6, 10**5, million), (10**3, 10**3, thousand)):
+        if step >= smallest:
             whole, frac = divmod(value * 10 // unit, 10)
             return ("%d.%d%s" % (whole, frac, suffix)) if frac else ("%d%s" % (whole, suffix))
-    return format(value, ",")
+    return fmt_int(value, group)
 
 
 # ---------------------------------------------------------------------------
-# Chart
+# Charts
 # ---------------------------------------------------------------------------
 
 @dataclasses.dataclass(frozen=True)
@@ -611,9 +749,14 @@ class ChartSize:
     font: float       # px, for estimating label widths
 
 
+# A leaderboard's own chart, and the overview of every leaderboard, each in two
+# sizes: the compact one is shown below 640 px so that text stays legible on a phone.
 WIDE = ChartSize("wide", 760, 400, 58, 14, 30, 56, 12, 10, 8, 12.0)
 COMPACT = ChartSize("compact", 380, 340, 48, 8, 28, 54, 8, 6, 5, 11.5)
+OVERVIEW_WIDE = ChartSize("wide", 760, 360, 46, 66, 30, 34, 8, 10, 8, 12.0)
+OVERVIEW_COMPACT = ChartSize("compact", 340, 290, 38, 56, 28, 34, 6, 5, 4, 11.5)
 CHAR_WIDTH = 0.6    # of the font size; a deliberately generous estimate
+LABEL_GAP = 14      # px between the centres of two end labels of the overview
 
 
 def nice_axis(vmax: int, intervals: int = 5) -> tuple[int, int]:
@@ -732,13 +875,76 @@ def date_tick_options(first: dt.date, days: int, months: list, one_year: bool):
                for d in starts if d.month == 1 and d.year % stride == 0], 0
 
 
-def render_chart_svg(recs: list[Record], mode: str, size: ChartSize, content: dict) -> Markup:
+def marker_size(spacing: float) -> tuple[float, float]:
+    """Radius and surface ring of the markers, smaller where records crowd together."""
+    return (4.0, 2.0) if spacing >= 10 else (3.0, 1.0) if spacing >= 6 else (2.0, 0.0)
+
+
+def date_axis(first: dt.date, days: int, xa: float, xb: float, y1: float,
+              size: ChartSize, content: dict, one_year: bool) -> list:
+    """Ticks and labels of a time axis over [first, first + days): the finest ticks
+    that are few enough and whose labels all fit."""
     L = content["labels"]
-    board = recs[0].board
+    months = L["months_short"]
+    x0, x1 = size.left, size.width - size.right
+    row1 = y1 + 18
+    slot = (xb - xa) / days
+    chosen = None
+    for ticks, day_step in date_tick_options(first, days, months, one_year):
+        if not ticks:
+            continue
+        # a day's label sits in the middle of that day, a month's or year's at its start
+        centres = [(xa + slot * (offset + (0.5 if day_step else 0)), text)
+                   for offset, text in ticks]
+        placed = place_labels(centres, x0, x1, size)
+        chosen = (ticks, day_step, placed)
+        if len(ticks) <= size.max_ticks and len(placed) == len(ticks):
+            break
+    ticks, day_step, placed = chosen
+    out = []
+    for offset, _ in ticks:
+        if offset or day_step != 1:
+            x = num(xa + slot * offset)
+            out.append(el("line", {"class": "axis", "x1": x, "x2": x, "y1": y1, "y2": y1 + 5}))
+    for x, text in placed:
+        out.append(el("text", {"class": "tick", "x": num(x), "y": row1,
+                               "text-anchor": "middle"}, text))
+    row_label = ("%d" % first.year) if day_step and one_year else L["chart_row_date"]
+    out.append(el("text", {"class": "row-label", "x": x0 - 8, "y": row1,
+                           "text-anchor": "end"}, row_label))
+    return out
+
+
+def day_offsets(dates: list, first: dt.date) -> list:
+    """Where each date falls on a time axis, in days from first, exactly: the records
+    of one day share that day evenly (one record of a day sits at its middle)."""
+    per_day: dict = {}
+    for d in dates:
+        per_day[d] = per_day.get(d, 0) + 1
+    seen: dict = {}
+    offsets = []
+    for d in dates:
+        k = seen.get(d, 0)
+        seen[d] = k + 1
+        offsets.append((d - first).days + Fraction(2 * k + 1, 2 * per_day[d]))
+    return offsets
+
+
+def day_positions(dates: list, first: dt.date, xa: float, xb: float, days: int) -> list:
+    """x of each date on a time axis over [xa, xb]."""
+    return [xa + (xb - xa) * float(o) / days for o in day_offsets(dates, first)]
+
+
+def render_board_svg(board: Board, mode: str, size: ChartSize, content: dict) -> Markup:
+    """The progress chart of one leaderboard, its ranked number against record or date."""
+    L = content["labels"]
+    C = board.conf
+    recs = board.records
     months = L["months_short"]
     n = len(recs)
     last = recs[-1]
-    baseline = recs[0].ranked
+    values = [board.value(r) for r in recs]
+    baseline = values[0]
     x0, x1 = size.left, size.width - size.right
     y0, y1 = size.top, size.height - size.bottom
     xa, xb = x0 + size.pad, x1 - size.pad
@@ -752,31 +958,24 @@ def render_chart_svg(recs: list[Record], mode: str, size: ChartSize, content: di
     first = recs[0].date
     days = (last.date - first).days + 1
     if mode == "date":
-        per_day: dict = {}
-        for r in recs:
-            per_day[r.date] = per_day.get(r.date, 0) + 1
-        seen: dict = {}
-        xs = []
-        for r in recs:
-            k = seen.get(r.date, 0)
-            seen[r.date] = k + 1
-            offset = (r.date - first).days + (k + 0.5) / per_day[r.date]
-            xs.append(xa + (xb - xa) * offset / days)
+        xs = day_positions([r.date for r in recs], first, xa, xb, days)
     elif n == 1:
         xs = [(xa + xb) / 2]
     else:
         xs = [xa + (xb - xa) * i / (n - 1) for i in range(n)]
-    ys = [Y(r.ranked) for r in recs]
+    ys = [Y(v) for v in values]
 
     spacing = (xb - xa) / max(n - 1, 1)
-    radius, ring = (4.0, 2.0) if spacing >= 10 else (3.0, 1.0) if spacing >= 6 else (2.0, 0.0)
+    radius, ring = marker_size(spacing)
 
-    svg_id = "chart-%s-%s" % (board, size.name)
+    svg_id = "chart-%s-%s" % (board.id, size.name)
     out = [
-        el("title", {"id": svg_id + "-title"}, content["boards"][board]["chart_title"]),
+        el("title", {"id": svg_id + "-title"}, C["chart_title"]),
         el("desc", {"id": svg_id + "-desc"}, fill(esc(L["chart_desc"]), {
-            "last": last.n, "baseline": fmt_int(baseline), "current": fmt_int(last.ranked),
-            "reduction": fmt_pct(baseline - last.ranked, baseline),
+            "unit": C["unit"], "count": n, "first": recs[0].entry, "last": last.entry,
+            "baseline": "%s %s" % (board.fmt(baseline), C["unit_short"]),
+            "current": "%s %s" % (board.fmt(values[-1]), C["unit_short"]),
+            "reduction": board.pct(baseline - values[-1], baseline),
         }, "labels.chart_desc")),
     ]
 
@@ -786,44 +985,26 @@ def render_chart_svg(recs: list[Record], mode: str, size: ChartSize, content: di
             y = num(Y(value))
             out.append(el("line", {"class": "grid", "x1": x0, "x2": x1, "y1": y, "y2": y}))
         out.append(el("text", {"class": "tick", "x": x0 - 8, "y": num(Y(value) + 4),
-                               "text-anchor": "end"}, fmt_axis(value, step)))
-    out.append(el("text", {"class": "axis-title", "x": 0, "y": 13}, L["chart_y_title"]))
+                               "text-anchor": "end"},
+                      fmt_axis(value, step, C["format"]["group"], L["axis_thousand"],
+                               L["axis_million"])))
+    out.append(el("text", {"class": "axis-title", "x": 0, "y": 13}, C["chart_y_title"]))
     out.append(el("line", {"class": "axis", "x1": x0, "x2": x1, "y1": y1, "y2": y1}))
 
     # --- x axis
     row1, row2 = y1 + 18, y1 + 42
     if mode == "date":
-        # The finest ticks that are few enough and whose labels all fit.
-        slot = (xb - xa) / days
-        chosen = None
-        for ticks, day_step in date_tick_options(first, days, months, one_year):
-            if not ticks:
-                continue
-            centres = [(xa + slot * (offset + (0.5 if day_step == 1 else 0)), text)
-                       for offset, text in ticks]
-            placed = place_labels(centres, x0, x1, size)
-            chosen = (ticks, day_step, placed)
-            if len(ticks) <= size.max_ticks and len(placed) == len(ticks):
-                break
-        ticks, day_step, placed = chosen
-        for offset, _ in ticks:
-            if offset or day_step != 1:
-                x = num(xa + slot * offset)
-                out.append(el("line", {"class": "axis", "x1": x, "x2": x, "y1": y1, "y2": y1 + 5}))
-        for x, text in placed:
+        out.extend(date_axis(first, days, xa, xb, y1, size, content, one_year))
+    else:
+        # One position per record, in the order they were set, each labelled by its entry.
+        stride = nice_stride(n, size.max_ticks)
+        ticks = [(xs[i], "%d" % recs[i].entry) for i in range(0, n, stride)]
+        for x, text in place_labels(ticks, x0, x1, size, gap=4.0):
             out.append(el("text", {"class": "tick", "x": num(x), "y": row1,
                                    "text-anchor": "middle"}, text))
-        row_label = ("%d" % first.year) if day_step and one_year else L["chart_row_date"]
         out.append(el("text", {"class": "row-label", "x": x0 - 8, "y": row1,
-                               "text-anchor": "end"}, row_label))
-    else:
-        stride = nice_stride(n, size.max_ticks)
-        for i in range(0, n, stride):
-            out.append(el("text", {"class": "tick", "x": num(xs[i]), "y": row1,
-                                   "text-anchor": "middle"}, recs[i].n))
-        out.append(el("text", {"class": "row-label", "x": x0 - 8, "y": row1,
-                               "text-anchor": "end"}, L["chart_row_record"]))
-        grouped = date_groups(recs, months, one_year)
+                               "text-anchor": "end"}, L["chart_row_entry"]))
+        grouped = date_groups(list(recs), months, one_year)
         kind = next((k for k in ("day", "month", "year")
                      if len(grouped[k]) <= size.max_groups), "year")
         groups = grouped[kind]
@@ -843,11 +1024,12 @@ def render_chart_svg(recs: list[Record], mode: str, size: ChartSize, content: di
     yb = Y(baseline)
     out.append(el("line", {"class": "ref", "x1": x0, "x2": x1, "y1": num(yb), "y2": num(yb)}))
     out.append(el("text", {"class": "ref-label", "x": x1, "y": num(yb - 7), "text-anchor": "end"},
-                  "%s %s" % (L["chart_baseline"], fmt_int(baseline))))
+                  "%s %s" % (L["chart_baseline"], board.fmt(baseline))))
 
     # --- the series: a light wash, a 2px line, one marker per record
     out.append(el("line", {"class": "crosshair", "x1": 0, "x2": 0, "y1": y0, "y2": y1,
                            "visibility": "hidden"}))
+    series = []
     if n > 1:
         path = ["M%s,%s" % (num(xs[0]), num(ys[0]))]
         for i in range(1, n):
@@ -856,50 +1038,181 @@ def render_chart_svg(recs: list[Record], mode: str, size: ChartSize, content: di
             else:
                 path.append("L%s,%s" % (num(xs[i]), num(ys[i])))
         d = "".join(path)
-        out.append(el("path", {"class": "area", "d": "%sV%sH%sZ" % (d, num(y1), num(xs[0]))}))
-        out.append(el("path", {"class": "line", "d": d}))
+        series.append(el("path", {"class": "area", "d": "%sV%sH%sZ" % (d, num(y1), num(xs[0]))}))
+        series.append(el("path", {"class": "line", "d": d}))
     for i, r in enumerate(recs):
         is_last = i == n - 1
-        out.append(el("circle", {
-            "class": "pt pt-last" if is_last else "pt", "data-i": i,
+        series.append(el("circle", {
+            "class": "pt pt-last" if is_last else "pt", "data-i": i, "data-s": 0,
             "cx": num(xs[i]), "cy": num(ys[i]), "r": num(radius + 1 if is_last else radius),
             "stroke-width": num(ring),
         }, el("title", None, "%s %d: %s %s, %s" % (
-            L["record_word"], r.n, fmt_int(r.ranked), L["bytes_word"], r.date.isoformat()))))
-    out.append(el("circle", {"class": "halo", "cx": 0, "cy": 0, "r": num(radius + 4),
-                             "visibility": "hidden"}))
+            L["entry_word"], r.entry, board.fmt(values[i]), C["unit_short"], r.date.isoformat()))))
+    series.append(el("circle", {"class": "halo", "data-s": 0, "cx": 0, "cy": 0,
+                                "r": num(radius + 4), "visibility": "hidden"}))
+    out.append(el("g", {"class": "series " + board.slot}, *series))
 
     # --- one direct label: the current record
     if n > 1:
         below = ys[-1] + radius + 17
         y_label = below if below <= y1 - 5 else ys[-1] - radius - 9
         out.append(el("text", {"class": "end-label", "x": num(min(xs[-1] + radius + 1, x1)),
-                               "y": num(y_label), "text-anchor": "end"}, fmt_int(last.ranked)))
+                               "y": num(y_label), "text-anchor": "end"}, board.fmt(values[-1])))
 
     return el("svg", {
         "class": "c-" + size.name, "viewBox": "0 0 %d %d" % (size.width, size.height),
         "width": size.width, "height": size.height, "role": "img",
         "aria-labelledby": "%s-title %s-desc" % (svg_id, svg_id),
+        "data-snaps": " ".join(num(x) for x in xs),
     }, *out)
 
 
-def render_chart(recs: list[Record], mode: str, content: dict) -> Markup:
-    return el("div", {"class": "chart", "data-board": recs[0].board,
-                      "data-help": content["labels"]["chart_help"]},
-              render_chart_svg(recs, mode, WIDE, content),
-              render_chart_svg(recs, mode, COMPACT, content),
+def chart_box(key: str, help_text: str, wide: Markup, compact: Markup) -> Markup:
+    """A chart in its two sizes, with the (empty) tooltip that site.js fills."""
+    return el("div", {"class": "chart", "data-chart": key, "data-help": help_text},
+              wide, compact,
               el("div", {"class": "tip", "role": "status", "aria-live": "polite",
                          "hidden": True}))
 
 
+def render_board_chart(board: Board, mode: str, content: dict) -> Markup:
+    return chart_box("board-" + board.id, content["labels"]["chart_help"],
+                     render_board_svg(board, mode, WIDE, content),
+                     render_board_svg(board, mode, COMPACT, content))
+
+
+def overview_layout(boards: list[Board], size: ChartSize) -> dict:
+    """Where the overview puts each record: x by date, y as a percentage of the
+    board's own baseline (so that boards with different units share one axis)."""
+    first = min(b.records[0].date for b in boards)
+    end = max(b.last.date for b in boards)
+    days = (end - first).days + 1
+    x0, x1 = size.left, size.width - size.right
+    y0, y1 = size.top, size.height - size.bottom
+    xa, xb = x0 + size.pad, x1 - size.pad
+
+    def X(offset) -> float:
+        return xa + (xb - xa) * float(offset) / days
+
+    lines = []
+    found = set()
+    for b in boards:
+        offsets = day_offsets([r.date for r in b.records], first)
+        ys = [y1 - (y1 - y0) * b.value(r) / b.baseline for r in b.records]
+        lines.append((offsets, [X(o) for o in offsets], ys))
+        found.update(offsets)
+    # The positions a reader can step through: every distinct date position of a
+    # record, exact, so that they are the same in every size of the chart.
+    snaps = sorted(found)
+    return {"first": first, "days": days, "x0": x0, "x1": x1, "y0": y0, "y1": y1,
+            "xa": xa, "xb": xb, "lines": lines, "snaps": snaps,
+            "snap_x": [X(s) for s in snaps], "index": {s: i for i, s in enumerate(snaps)}}
+
+
+def render_overview_svg(boards: list[Board], size: ChartSize, content: dict) -> Markup:
+    L = content["labels"]
+    lay = overview_layout(boards, size)
+    x0, x1, y0, y1, xa, xb = (lay[k] for k in ("x0", "x1", "y0", "y1", "xa", "xb"))
+    first, days = lay["first"], lay["days"]
+    one_year = first.year == max(b.last.date for b in boards).year
+
+    def Y(pct: float) -> float:
+        return y1 - (y1 - y0) * pct / 100
+
+    svg_id = "chart-overview-%s" % size.name
+    parts = [fill(esc(L["overview_desc_board"]), {
+        "name": b.conf["name"], "pct": b.pct(b.value(b.last), b.baseline),
+        "count": len(b.records), "last": b.last.entry}, "labels.overview_desc_board") for b in boards]
+    out = [
+        el("title", {"id": svg_id + "-title"}, L["overview_title"]),
+        el("desc", {"id": svg_id + "-desc"}, fill(esc(L["overview_desc"]), {
+            "boards": Markup(", ".join(parts))}, "labels.overview_desc")),
+    ]
+    for value in range(0, 101, 20):
+        if value:
+            y = num(Y(value))
+            out.append(el("line", {"class": "grid", "x1": x0, "x2": x1, "y1": y, "y2": y}))
+        out.append(el("text", {"class": "tick", "x": x0 - 8, "y": num(Y(value) + 4),
+                               "text-anchor": "end"}, "%d%%" % value))
+    out.append(el("text", {"class": "axis-title", "x": 0, "y": 13}, L["overview_y_title"]))
+    out.append(el("line", {"class": "axis", "x1": x0, "x2": x1, "y1": y1, "y2": y1}))
+    out.extend(date_axis(first, days, xa, xb, y1, size, content, one_year))
+    out.append(el("line", {"class": "crosshair", "x1": 0, "x2": 0, "y1": y0, "y2": y1,
+                           "visibility": "hidden"}))
+
+    # One step line per board (a record stands until the next one), carried on to
+    # the last day shown, with a marker on each record.
+    ends = []
+    for s, (b, (offsets, xs, ys)) in enumerate(zip(boards, lay["lines"])):
+        n = len(xs)
+        spacing = min((xs[i + 1] - xs[i] for i in range(n - 1)), default=xb - xa)
+        radius, ring = marker_size(spacing)
+        d = "M%s,%s" % (num(xs[0]), num(ys[0]))
+        for i in range(1, n):
+            d += "H%sV%s" % (num(xs[i]), num(ys[i]))
+        d += "H%s" % num(xb)
+        series = [el("path", {"class": "line", "d": d})]
+        for i, r in enumerate(b.records):
+            is_last = i == n - 1
+            series.append(el("circle", {
+                "class": "pt pt-last" if is_last else "pt", "data-s": s,
+                "data-i": lay["index"][offsets[i]],
+                "cx": num(xs[i]), "cy": num(ys[i]), "r": num(radius + 1 if is_last else radius),
+                "stroke-width": num(ring),
+            }, el("title", None, "%s, %s %d: %s%%, %s" % (
+                b.conf["name"], L["entry_word"].lower(), r.entry,
+                b.pct(b.value(r), b.baseline), r.date.isoformat()))))
+        series.append(el("circle", {"class": "halo", "data-s": s, "cx": 0, "cy": 0,
+                                    "r": num(radius + 4), "visibility": "hidden"}))
+        out.append(el("g", {"class": "series " + b.slot}, *series))
+        ends.append((ys[-1], b))
+
+    # Direct labels at the right-hand end: the current percentage of each board.
+    # Where two would collide they are spread apart and joined to their line.
+    ends.sort(key=lambda e: e[0])
+    placed = []
+    for y, b in ends:
+        placed.append(max(y, placed[-1] + LABEL_GAP) if placed else y)
+    overflow = placed[-1] - (y1 - 2) if placed else 0
+    if overflow > 0:
+        placed = [p - overflow for p in placed]
+        for i in range(len(placed) - 2, -1, -1):
+            placed[i] = min(placed[i], placed[i + 1] - LABEL_GAP)
+    for (y, b), ly in zip(ends, placed):
+        if abs(ly - y) > 1:
+            out.append(el("path", {"class": "leader " + b.slot,
+                                   "d": "M%s,%sL%s,%s" % (num(xb), num(y), num(x1 + 4), num(ly))}))
+        out.append(el("text", {"class": "end-label", "x": num(x1 + 7), "y": num(ly + 4)},
+                      "%s%%" % b.pct(b.value(b.last), b.baseline)))
+
+    return el("svg", {
+        "class": "c-" + size.name, "viewBox": "0 0 %d %d" % (size.width, size.height),
+        "width": size.width, "height": size.height, "role": "img",
+        "aria-labelledby": "%s-title %s-desc" % (svg_id, svg_id),
+        "data-snaps": " ".join(num(x) for x in lay["snap_x"]),
+    }, *out)
+
+
+def render_overview(boards: list[Board], content: dict) -> Markup:
+    """The legend and the overview chart of every leaderboard."""
+    legend = el("ul", {"class": "legend", "role": "list"}, *[
+        el("li", {"class": b.slot}, el("span", {"class": "key", "aria-hidden": "true"}),
+           b.conf["name"]) for b in boards])
+    return cat(legend, chart_box("overview", content["labels"]["overview_help"],
+                                 render_overview_svg(boards, OVERVIEW_WIDE, content),
+                                 render_overview_svg(boards, OVERVIEW_COMPACT, content)))
+
+
 # ---------------------------------------------------------------------------
-# Leaderboard
+# Leaderboards
 # ---------------------------------------------------------------------------
 
-def change_text(recs: list[Record], i: int) -> tuple[str, str]:
+def change_text(board: Board, i: int) -> tuple[str, str]:
     """(absolute, relative) change from the previous record of the board, formatted."""
-    delta = recs[i].ranked - recs[i - 1].ranked
-    return fmt_int(delta), fmt_change_pct(delta, recs[i - 1].ranked)
+    recs = board.records
+    prev = board.value(recs[i - 1])
+    delta = board.value(recs[i]) - prev
+    return board.fmt(delta), board.change_pct(delta, prev)
 
 
 def models_text(r: Record, content: dict) -> str:
@@ -913,11 +1226,50 @@ def who_text(r: Record, content: dict) -> str:
     return (" %s " % MIDDOT).join(parts)
 
 
-def render_links(recs: list[Record], i: int, content: dict) -> Markup:
+def untrusted(text: str) -> Markup:
+    """Contestant text, as text content of its own span (it wraps anywhere)."""
+    return el("span", {"class": "u"}, text)
+
+
+# A word of a name longer than this wraps anywhere, like the rest of the contestant's text.
+NAME_WORD_MAX = 40
+
+
+def untrusted_name(text: str) -> Markup:
+    """A name (submitter, models): untrusted(), with each word in a span of its own (class
+    w), so that the line breaks between words, not inside one or at its hyphens."""
+    return el("span", {"class": "u"}, *[
+        el("span", {"class": "w"}, part) if not part.isspace() and len(part) <= NAME_WORD_MAX
+        else part
+        for part in re.split(r"(\s+)", text) if part])
+
+
+def entry_name(r: Record, content: dict) -> Markup:
+    """Entry 17, or Entry 17 (label): how the page names a record, by the number of its
+    submission, which is the same on every board (the record number is only in the tags)."""
+    L = content["labels"]
+    if r.label is None:
+        return fill(esc(L["entry_name"]), {"n": r.entry}, "labels.entry_name")
+    return fill(esc(L["entry_name_labelled"]), {"n": r.entry, "label": untrusted(r.label)},
+                "labels.entry_name_labelled")
+
+
+def row_id(board: Board, r: Record) -> str:
+    """The id of a record's row in its board's table, by entry: main-17, tokens-17."""
+    return "%s-%d" % (board.id, r.entry)
+
+
+def key_mark() -> Markup:
+    """The short line in the board's colour that stands for the board."""
+    return el("span", {"class": "key", "aria-hidden": "true"})
+
+
+def render_links(board: Board, i: int, content: dict) -> Markup:
     """Links of one record. All but the export link are built here, from the
     release tag (main-0017) and the proof directory, never taken from the record."""
     L = content["labels"]
     repo = content["site"]["repo_url"]
+    recs = board.records
     r = recs[i]
     links = [(L["link_source"], "%s/tree/%s/%s" % (repo, r.tag, r.source["dir"]))]
     if i > 0:
@@ -930,7 +1282,7 @@ def render_links(recs: list[Record], i: int, content: dict) -> Markup:
     for text, url in links:
         assert url.startswith(repo + "/"), url
         items.append(el("li", None, el("a", {
-            "href": url, "aria-label": "%s, %s %d" % (text, L["record_word"].lower(), r.n),
+            "href": url, "aria-label": "%s, %s %d" % (text, L["entry_word"].lower(), r.entry),
         }, text)))
     return el("ul", {"class": "links"}, *items)
 
@@ -939,35 +1291,35 @@ def render_checks(r: Record, content: dict) -> Markup:
     L = content["labels"]
     kernels = ", ".join("%s (%s)" % (k["name"], fmt_duration(k["seconds"]))
                         for k in r.verification["kernels"])
-    return el("span", {"class": "checks"}, "%s %s; %s %s." % (
+    return el("span", {"class": "checks"}, "%s %s. %s %s." % (
         L["checked_by"], kernels, L["build_time"],
         fmt_duration(r.verification["build_seconds"])))
 
 
-def render_table(recs: list[Record], content: dict) -> Markup:
+def render_table(board: Board, content: dict) -> Markup:
     """The table of one leaderboard, newest record first.
 
-    The ranked number is "score"; the same proof's size on the other
-    leaderboard's measure is the informational column "other".
-    """
+    Each row starts with its rank (1 for the current record) and its entry; then
+    the ranked number, then the informational measures of the same proof ("also"
+    in content.toml, those that some record has)."""
     L = content["labels"]
-    board = recs[0].board
-    B = content["boards"][board]
-    baseline = recs[0].ranked
+    C = board.conf
+    recs = board.records
+    baseline = board.baseline
+    also = board.also()
     columns = [
-        ("rec", L["col_record"], False), ("date", L["col_date"], False),
+        ("rank", L["col_rank"], True), ("entry", L["col_entry"], True),
+        ("date", L["col_date"], False),
+        ("score", C["col_score"], True), ("change", L["col_change"], True),
+        ("pct", L["col_pct"], True),
+    ] + [("also", a["col"], True) for a in also] + [
         ("who", L["col_submitter"], False), ("models", L["col_models"], False),
-        ("score", B["col_score"], True), ("change", L["col_change"], True),
-        ("pct", L["col_pct"], True), ("other", B["col_other"], True),
         ("lines", L["col_lines"], True), ("code", L["col_code"], True),
         ("modules", L["col_modules"], True), ("links", L["col_links"], False),
     ]
-    numeric = {key: is_num for key, _, is_num in columns}
-    header = {key: text for key, text, _ in columns}
 
-    def cell(key: str, *children, tag: str = "td") -> Markup:
-        attrs = {"class": "c-" + key + (" num" if numeric[key] else ""),
-                 "data-label": header[key]}
+    def cell(key: str, header: str, numeric: bool, *children, tag: str = "td") -> Markup:
+        attrs = {"class": "c-" + key + (" num" if numeric else ""), "data-label": header}
         if tag == "th":
             attrs.update({"scope": "row", "role": "rowheader"})
         else:
@@ -984,24 +1336,37 @@ def render_table(recs: list[Record], content: dict) -> Markup:
         r = recs[i]
         iso = r.date.isoformat()
         if i:
-            absolute, relative = change_text(recs, i)
+            absolute, relative = change_text(board, i)
             change = cat(el("span", {"class": "d-abs"}, absolute), " ",
                          el("span", {"class": "d-rel"}, relative))
         else:
             change = el("span", {"class": "muted"}, L["baseline_word"])
-        main = el("tr", {"class": "main", "role": "row"},
-                  cell("rec", el("span", {"class": "recno"}, r.n), tag="th"),
-                  cell("date", el("time", {"datetime": iso}, iso)),
-                  cell("who", el("span", {"class": "u"}, r.submitter)),
-                  cell("models", el("span", {"class": "u"}, models_text(r, content))),
-                  cell("score", el("strong", None, fmt_int(r.ranked))),
-                  cell("change", change),
-                  cell("pct", fmt_pct(r.ranked, baseline) + "%"),
-                  cell("other", fmt_int(r.other)),
-                  cell("lines", fmt_int(r.source["lines"])),
-                  cell("code", fmt_int(r.source["code_lines"])),
-                  cell("modules", fmt_int(r.source["modules"])),
-                  cell("links", render_links(recs, i, content)))
+        content_of = {
+            "rank": el("span", {"class": "rankno"}, len(recs) - i),
+            "entry": el("span", {"class": "entryno"}, r.entry),
+            "date": el("time", {"datetime": iso}, iso),
+            "score": el("strong", None, board.fmt(board.value(r))),
+            "change": change,
+            "pct": board.pct(board.value(r), baseline) + "%",
+            "who": untrusted_name(r.submitter),
+            "models": untrusted_name(models_text(r, content)),
+            "lines": fmt_int(r.source["lines"], C["format"]["group"]),
+            "code": fmt_int(r.source["code_lines"], C["format"]["group"]),
+            "modules": fmt_int(r.source["modules"], C["format"]["group"]),
+            "links": render_links(board, i, content),
+        }
+        cells = []
+        a = 0
+        for key, header, is_num in columns:
+            if key == "also":
+                v = r.measure(also[a]["measure"])
+                a += 1
+                body = fmt_int(v, C["format"]["group"]) if v is not None else el(
+                    "span", {"class": "muted"}, L["missing"])
+            else:
+                body = content_of[key]
+            cells.append(cell(key, header, is_num, body, tag="th" if key == "entry" else "td"))
+        main = el("tr", {"class": "main", "role": "row"}, *cells)
         note_parts = []
         if r.label is not None:
             note_parts += [el("span", {"class": "reclabel u"}, r.label), " "]
@@ -1011,14 +1376,138 @@ def render_table(recs: list[Record], content: dict) -> Markup:
         note = el("tr", {"class": "note", "role": "row"},
                   el("td", {"colspan": len(columns), "role": "cell"},
                      el("div", {"class": "note-inner"}, *note_parts)))
-        bodies.append(el("tbody", {"class": "rec", "id": "%s-%d" % (board, r.n),
+        bodies.append(el("tbody", {"class": "rec", "id": row_id(board, r),
                                    "role": "rowgroup"}, main, note))
 
-    heading = "%s-h" % board
+    heading = "%s-h" % board.id
     table = el("table", {"class": "board", "role": "table", "aria-labelledby": heading},
                head, *bodies)
     return el("div", {"class": "table-wrap", "role": "region", "tabindex": 0,
                       "aria-labelledby": heading}, table)
+
+
+def render_tiles(boards: list[Board], content: dict) -> Markup:
+    """One tile per leaderboard, all of equal weight: the current record at a glance."""
+    L = content["labels"]
+    tiles = []
+    for b in boards:
+        C = b.conf
+        last = b.last
+        value = b.value(last)
+        reduction = b.pct(b.baseline - value, b.baseline)
+        iso = last.date.isoformat()
+        # A bar for the reduction, the track being the whole baseline.
+        meter = el("svg", {"class": "meter", "width": "100%", "height": 6,
+                           "aria-hidden": "true", "focusable": "false"},
+                   el("rect", {"class": "meter-track", "width": "100%", "height": 6, "rx": 3}),
+                   el("rect", {"class": "meter-fill", "width": reduction + "%", "height": 6,
+                               "rx": 3}))
+        facts = [
+            (L["fact_reduction"], fill(esc(L["tile_reduction"]), {
+                "pct": el("strong", None, reduction + "%"),
+                "baseline": b.fmt(b.baseline), "unit": C["unit_short"]},
+                "labels.tile_reduction")),
+            (L["fact_record"], fill(esc(L["tile_record"]), {
+                "name": entry_name(last, content),
+                "date": el("time", {"datetime": iso},
+                           fmt_date_long(last.date, L["months_long"]))},
+                "labels.tile_record")),
+            (L["fact_by"], untrusted_name(who_text(last, content))),
+        ]
+        tiles.append(el(
+            "li", {"class": "tile " + b.slot},
+            el("h3", {"class": "tile-name"},
+               el("a", {"href": "#" + b.id}, key_mark(), C["name"])),
+            el("p", {"class": "tile-desc"}, C["description"]),
+            el("p", {"class": "tile-value"}, el("span", {"class": "tile-number"}, b.fmt(value)),
+               " ", el("span", {"class": "tile-unit"}, C["unit"])),
+            meter,
+            el("dl", {"class": "tile-facts"}, *[
+                el("div", None, el("dt", None, dt_), el("dd", None, dd_)) for dt_, dd_ in facts])))
+    return el("ul", {"class": "tiles", "role": "list"}, *tiles)
+
+
+def recent_events(boards: list[Board], count: int) -> list:
+    """The latest entries across all boards: one per entry, with each record it set.
+
+    Returns [(date, [(board, index), ...])], newest first (by date, then by entry);
+    the records of an entry are in the order of the boards."""
+    groups: dict = {}
+    for b in boards:
+        for i, r in enumerate(b.records):
+            groups.setdefault(r.entry, []).append((b, i))
+
+    def key(item):
+        entry, members = item
+        return (max(b.records[i].date for b, i in members), entry)
+
+    ordered = sorted(groups.items(), key=key, reverse=True)[:count]
+    return [(max(b.records[i].date for b, i in members), members) for _, members in ordered]
+
+
+def render_recent(boards: list[Board], content: dict) -> Markup:
+    L = content["labels"]
+    items = []
+    for date, members in recent_events(boards, content["leaderboard"]["recent"]):
+        lead = members[0][0].records[members[0][1]]
+        rows = []
+        for b, i in members:
+            r = b.records[i]
+            step = change_text(b, i)[1] if i else L["baseline_word"]
+            rows.append(el("li", {"class": b.slot},
+                           el("a", {"href": "#" + row_id(b, r)}, key_mark(), b.conf["name"]),
+                           " ", el("span", {"class": "ev-step"}, step)))
+        items.append(el("li", {"class": "event"},
+                        el("p", {"class": "ev-meta"},
+                           el("span", {"class": "ev-entry"}, entry_name(lead, content)),
+                           " %s " % MIDDOT,
+                           el("time", {"datetime": date.isoformat()},
+                              day_label(date, L["months_short"], True)),
+                           " %s " % MIDDOT, untrusted_name(who_text(lead, content))),
+                        el("ul", {"class": "ev-boards", "role": "list"}, *rows),
+                        el("p", {"class": "ev-summary u"}, lead.summary)))
+    return el("ol", {"class": "recent", "role": "list"}, *items)
+
+
+def latest_board(boards: list[Board]) -> Board:
+    """The board whose record changed most recently: by date, then by pull request
+    number; a tie goes to the board listed first in boards.order."""
+    return max(boards, key=lambda b: (b.last.date, b.last.pr or 0))
+
+
+def render_boards(boards: list[Board], content: dict, chart_mode: str, values: dict) -> Markup:
+    """The toggle and one panel per leaderboard.
+
+    Without JavaScript the toggle stays hidden and every panel is shown, one after
+    the other. site.js shows the toggle and only the selected panel."""
+    L = content["labels"]
+    selected = latest_board(boards)
+    panels = []
+    for b in boards:
+        C = b.conf
+        caption = L["chart_caption_date"] if chart_mode == "date" else L["chart_caption"]
+        panels.append(el(
+            "section", {"class": "panel " + b.slot, "id": b.id,
+                        "aria-labelledby": "%s-h" % b.id},
+            el("h3", {"id": "%s-h" % b.id, "class": "panel-title"}, key_mark(), C["name"]),
+            el("p", {"class": "panel-desc"}, C["description"]),
+            fill(C["html"]["intro"], values, "boards.%s.html.intro" % b.id),
+            el("figure", {"class": "figure"}, render_board_chart(b, chart_mode, content),
+               el("figcaption", None, caption)),
+            render_table(b, content),
+            fill(C["html"]["notes"], values, "boards.%s.html.notes" % b.id)))
+    if len(boards) < 2:
+        return el("div", {"class": "boards"}, *panels)
+    tabs = []
+    for b in boards:
+        on = b is selected
+        tabs.append(el("button", {
+            "type": "button", "role": "tab", "id": "tab-" + b.id, "class": "tab " + b.slot,
+            "aria-controls": b.id, "aria-selected": "true" if on else "false",
+            "tabindex": 0 if on else -1}, key_mark(), el("span", None, b.conf["name"])))
+    toggle = el("div", {"class": "tablist", "role": "tablist", "aria-label": L["toggle_label"],
+                        "hidden": True}, *tabs)
+    return el("div", {"class": "boards", "data-tabs": True}, toggle, *panels)
 
 
 # ---------------------------------------------------------------------------
@@ -1031,21 +1520,91 @@ CONTENT_SHAPE = {
     "base": ("lean_version", "lean_url", "mathlib_rev", "mathlib_url"),
     "page": ("sections",),
     "chart": ("x",),
-    "leaderboard": ("show_verification",),
-    "boards": BOARDS,
+    "leaderboard": ("show_verification", "recent"),
+    "boards": ("order",),
     "labels": (
-        "skip_link", "record_word", "bytes_word", "baseline_word", "of_baseline",
-        "versus_record", "models_separator", "no_models", "record_name",
-        "record_name_labelled", "col_record", "col_date", "col_submitter", "col_models",
-        "col_change", "col_pct", "col_lines", "col_code", "col_modules", "col_links",
+        "skip_link", "entry_word", "baseline_word", "of_baseline", "versus_entry",
+        "models_separator", "no_models", "entry_name", "entry_name_labelled", "missing",
+        "col_rank", "col_entry", "col_date", "col_submitter", "col_models", "col_change", "col_pct",
+        "col_lines", "col_code", "col_modules", "col_links",
         "link_source", "link_diff", "link_export", "link_pr", "checked_by", "build_time",
-        "chart_desc", "chart_help", "chart_y_title", "chart_baseline", "chart_row_record",
-        "chart_row_date", "months_short", "months_long"),
+        "chart_desc", "chart_help", "chart_baseline", "chart_row_entry", "chart_row_date",
+        "chart_caption", "chart_caption_date", "axis_thousand", "axis_million",
+        "overview_title", "overview_desc", "overview_desc_board", "overview_y_title",
+        "overview_help", "toggle_label", "fact_reduction", "fact_record", "fact_by",
+        "tile_reduction", "tile_record", "months_short", "months_long"),
     "html": (),
 }
-BOARD_KEYS = ("chart_title", "col_score", "col_other", "other_unit")
+BOARD_TEXT_KEYS = ("name", "description", "unit", "unit_short", "chart_title",
+                   "chart_y_title", "col_score")
+BOARD_KEYS = BOARD_TEXT_KEYS + ("ranked", "slot", "format", "also", "html")
+BOARD_FORMAT_KEYS = ("group", "percent_places")
+BOARD_ALSO_KEYS = ("measure", "col", "tip")
+BOARD_HTML_KEYS = ("intro", "notes", "method")
 CHART_MODES = ("record", "date")
 MONTH_KEYS = ("months_short", "months_long")
+
+
+def _exact_keys(value, keys, where: str) -> dict:
+    if not isinstance(value, dict):
+        raise BuildError("%s must be a table" % where)
+    missing = [k for k in keys if k not in value]
+    extra = sorted(k for k in value if k not in keys)
+    if missing:
+        raise BuildError("%s: missing %s" % (where, ", ".join(missing)))
+    if extra:
+        raise BuildError("%s: unknown key(s) %s" % (where, ", ".join(short(k) for k in extra)))
+    return value
+
+
+def check_boards(boards: dict, name: str) -> None:
+    """The [boards] table: which leaderboards exist, in which order, and their wording."""
+    order = boards["order"]
+    if (not isinstance(order, list) or not 1 <= len(order) <= MAX_BOARDS
+            or not all(isinstance(b, str) and RE_BOARD_ID.fullmatch(b) for b in order)
+            or len(set(order)) != len(order)):
+        raise BuildError("%s: boards.order must list 1 to %d distinct ids of lowercase letters "
+                         "and digits" % (name, MAX_BOARDS))
+    stray = sorted(k for k in boards if k != "order" and k not in order)
+    if stray:
+        raise BuildError("%s: [boards.%s] is not listed in boards.order" % (name, stray[0]))
+    slots = set()
+    for b in order:
+        where = "%s: boards.%s" % (name, b)
+        t = _exact_keys(boards.get(b), BOARD_KEYS, where)
+        for key in BOARD_TEXT_KEYS:
+            if not isinstance(t[key], str) or not t[key]:
+                raise BuildError("%s.%s must be a non-empty string" % (where, key))
+        if t["ranked"] not in MEASURES:
+            raise BuildError("%s.ranked must be one of %s" % (where, ", ".join(MEASURES)))
+        if type(t["slot"]) is not int or not 1 <= t["slot"] <= MAX_BOARDS or t["slot"] in slots:
+            raise BuildError("%s.slot must be a colour slot from 1 to %d that no other board "
+                             "uses" % (where, MAX_BOARDS))
+        slots.add(t["slot"])
+        f = _exact_keys(t["format"], BOARD_FORMAT_KEYS, where + ".format")
+        if not isinstance(f["group"], str) or len(f["group"]) > 2 or any(
+                ch.isdigit() or ch in "-." + MINUS for ch in f["group"]):
+            raise BuildError("%s.format.group must be a digit-group separator of at most two "
+                             "characters (or empty)" % where)
+        if type(f["percent_places"]) is not int or not 0 <= f["percent_places"] <= 4:
+            raise BuildError("%s.format.percent_places must be an integer from 0 to 4" % where)
+        if not isinstance(t["also"], list):
+            raise BuildError("%s.also must be a list" % where)
+        seen = {t["ranked"]}
+        for i, a in enumerate(t["also"]):
+            a = _exact_keys(a, BOARD_ALSO_KEYS, "%s.also[%d]" % (where, i))
+            if a["measure"] not in MEASURES or a["measure"] in seen:
+                raise BuildError("%s.also[%d].measure must be one of %s, other than the ranked "
+                                 "one and not repeated" % (where, i, ", ".join(MEASURES)))
+            seen.add(a["measure"])
+            for key in ("col", "tip"):
+                if not isinstance(a[key], str) or not a[key]:
+                    raise BuildError("%s.also[%d].%s must be a non-empty string" % (where, i, key))
+        h = _exact_keys(t["html"], BOARD_HTML_KEYS, where + ".html")
+        for key in BOARD_HTML_KEYS:
+            if not isinstance(h[key], str):
+                raise BuildError("%s.html.%s must be a string (an HTML fragment, may be empty)"
+                                 % (where, key))
 
 
 def load_content(path: Path) -> dict:
@@ -1077,14 +1636,13 @@ def load_content(path: Path) -> dict:
         fixed_link(content["base"][key], "%s: base.%s" % (name, key))
     if content["chart"]["x"] not in CHART_MODES:
         raise BuildError("%s: chart.x must be one of %s" % (name, ", ".join(CHART_MODES)))
-    if type(content["leaderboard"]["show_verification"]) is not bool:
+    board_conf = content["leaderboard"]
+    if type(board_conf["show_verification"]) is not bool:
         raise BuildError("%s: leaderboard.show_verification must be true or false" % name)
-    for board in BOARDS:
-        table = content["boards"][board]
-        for key in BOARD_KEYS:
-            if not isinstance(table, dict) or not isinstance(table.get(key), str) or not table[key]:
-                raise BuildError("%s: boards.%s.%s must be a non-empty string"
-                                 % (name, board, key))
+    if type(board_conf["recent"]) is not int or not 1 <= board_conf["recent"] <= MAX_RECENT:
+        raise BuildError("%s: leaderboard.recent must be an integer from 1 to %d"
+                         % (name, MAX_RECENT))
+    check_boards(content["boards"], name)
     for key, value in labels.items():
         if key in MONTH_KEYS:
             if not isinstance(value, list) or len(value) != 12 or not all(
@@ -1111,60 +1669,77 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
            "%3C/svg%3E")
 
 
-def tooltip_data(boards: dict, content: dict) -> dict:
-    """Display strings for the chart tooltips: one list per board, one entry per record."""
+def chart_data(boards: list[Board], content: dict) -> dict:
+    """What the chart tooltips show, one entry per position a reader can step to.
+
+    Each entry is a list of rows {"s": colour slot, "b": bold text, "t": text},
+    every key optional. site.js writes them with textContent only."""
     L = content["labels"]
     sep = " %s " % MIDDOT
-    data = {}
-    for board, recs in boards.items():
-        baseline = recs[0].ranked
+    charts = {}
+    for b in boards:
+        C = b.conf
         rows = []
-        for i, r in enumerate(recs):
+        for i, r in enumerate(b.records):
             if i:
-                absolute, relative = change_text(recs, i)
-                change = "%s (%s) %s %d" % (absolute, relative, L["versus_record"],
-                                           recs[i - 1].n)
-                share = "%s%% %s" % (fmt_pct(r.ranked, baseline), L["of_baseline"])
+                absolute, relative = change_text(b, i)
+                change = "%s (%s) %s %d" % (absolute, relative, L["versus_entry"],
+                                           b.records[i - 1].entry)
+                share = "%s%% %s" % (b.pct(b.value(r), b.baseline), L["of_baseline"])
             else:
                 change = L["baseline_word"][:1].upper() + L["baseline_word"][1:]
                 share = ""
-            title = ["%s %d" % (L["record_word"], r.n)]
+            title = ["%s %d" % (L["entry_word"], r.entry)]
             if r.label is not None:
                 title.append(r.label)
             title.append(r.date.isoformat())
-            rows.append({
-                "value": "%s %s" % (fmt_int(r.ranked), L["bytes_word"]),
-                "title": sep.join(title),
-                "change": change,
-                "share": share,
-                "other": "%s %s" % (fmt_int(r.other), content["boards"][board]["other_unit"]),
-                "who": who_text(r, content),
-            })
-        data[board] = rows
-    return data
+            entry = [{"b": "%s %s" % (b.fmt(b.value(r)), C["unit_short"])},
+                     {"t": sep.join(title)}, {"t": change}]
+            if share:
+                entry.append({"t": share})
+            for a in b.also():
+                v = r.measure(a["measure"])
+                if v is not None:
+                    entry.append({"t": "%s %s" % (fmt_int(v, C["format"]["group"]), a["tip"])})
+            entry.append({"t": who_text(r, content)})
+            rows.append(entry)
+        charts["board-" + b.id] = rows
+
+    # The overview: at each position, every board's record standing at that time.
+    lay = overview_layout(boards, OVERVIEW_WIDE)
+    entries = []
+    for snap in lay["snaps"]:
+        rows = []
+        when = None
+        for b, (offsets, _, _) in zip(boards, lay["lines"]):
+            standing = [i for i, o in enumerate(offsets) if o <= snap]
+            if not standing:
+                continue
+            i = standing[-1]
+            r = b.records[i]
+            if offsets[i] == snap:
+                when = r.date
+            rows.append({"s": b.conf["slot"], "b": "%s%%" % b.pct(b.value(r), b.baseline),
+                         "t": "%s, %s %d" % (b.conf["name"], L["entry_word"].lower(), r.entry)})
+        entries.append([{"t": fmt_date_long(when, L["months_long"])}] + rows)
+    charts["overview"] = entries
+    return {"charts": charts}
 
 
-def board_values(recs: list[Record], content: dict, chart_mode: str) -> dict:
-    """The placeholders of one leaderboard, to be prefixed with its name."""
+def board_values(board: Board, content: dict) -> dict:
+    """The placeholders of one leaderboard, to be prefixed with its id."""
     L = content["labels"]
-    first, last = recs[0], recs[-1]
-
-    def untrusted(text: str) -> Markup:
-        return el("span", {"class": "u"}, text)
-
-    if last.label is None:
-        name = fill(esc(L["record_name"]), {"n": last.n}, "labels.record_name")
-    else:
-        name = fill(esc(L["record_name_labelled"]), {"n": last.n, "label": untrusted(last.label)},
-                    "labels.record_name_labelled")
+    first, last = board.records[0], board.last
     return {
-        "score": fmt_int(last.ranked),
-        "other_score": fmt_int(last.other),
-        "baseline_score": fmt_int(first.ranked),
-        "reduction_pct": fmt_pct(first.ranked - last.ranked, first.ranked),
+        "name": board.conf["name"],
+        "unit": board.conf["unit"],
+        "score": board.fmt(board.value(last)),
+        "baseline_score": board.fmt(board.baseline),
+        "reduction_pct": board.pct(board.baseline - board.value(last), board.baseline),
         "record_no": last.n,
-        "record_name": name,
-        "record_count": len(recs),
+        "entry": last.entry,
+        "entry_name": entry_name(last, content),
+        "record_count": len(board.records),
         "submitter": untrusted(last.submitter),
         "models": untrusted(models_text(last, content)),
         "who": untrusted(who_text(last, content)),
@@ -1173,12 +1748,10 @@ def board_values(recs: list[Record], content: dict, chart_mode: str) -> dict:
         "baseline_submitter": untrusted(first.submitter),
         "baseline_date_iso": first.date.isoformat(),
         "baseline_date_long": fmt_date_long(first.date, L["months_long"]),
-        "chart": render_chart(recs, chart_mode, content),
-        "table": render_table(recs, content),
     }
 
 
-def build_page(boards: dict, content: dict, chart_mode: str, notice: str | None,
+def build_page(boards: list[Board], content: dict, chart_mode: str, notice: str | None,
                css: str, js: str) -> str:
     site, base, L = content["site"], content["base"], content["labels"]
     repo = site["repo_url"]
@@ -1195,9 +1768,17 @@ def build_page(boards: dict, content: dict, chart_mode: str, notice: str | None,
         "lean_version": base["lean_version"], "lean_url": base["lean_url"],
         "mathlib_rev": base["mathlib_rev"], "mathlib_url": base["mathlib_url"],
     }
-    for board in BOARDS:
-        for key, value in board_values(boards[board], content, chart_mode).items():
-            values["%s_%s" % (board, key)] = value
+    for board in boards:
+        for key, value in board_values(board, content).items():
+            values["%s_%s" % (board.id, key)] = value
+    # The board fragments may use every placeholder above; the generated parts follow.
+    values["board_methods"] = Markup("\n".join(
+        fill(b.conf["html"]["method"], values, "boards.%s.html.method" % b.id).strip("\n")
+        for b in boards if b.conf["html"]["method"].strip()))
+    values["tiles"] = render_tiles(boards, content)
+    values["overview"] = render_overview(boards, content)
+    values["recent"] = render_recent(boards, content)
+    values["boards"] = render_boards(boards, content, chart_mode, dict(values))
 
     names = content["page"]["sections"]
     inner = [name for name in names if name not in ("masthead", "footer")]
@@ -1231,7 +1812,7 @@ def build_page(boards: dict, content: dict, chart_mode: str, notice: str | None,
     ]
     tail = [
         cat(Markup('<script type="application/json" id="chart-data">'),
-            safe_json(tooltip_data(boards, content)), Markup("</script>")),
+            safe_json(chart_data(boards, content)), Markup("</script>")),
         cat(Markup("<script>"), Markup(js), Markup("</script>")),
     ]
     page = "\n".join([
@@ -1308,7 +1889,7 @@ def build(records_dir: Path, out_dir: Path | None, content_path: Path,
     """Validate the records and render the site; write it unless out_dir is None."""
     diag = Diagnostics(strict)
     content = load_content(content_path)
-    boards = load_records(records_dir, content["site"], diag)
+    boards = load_records(records_dir, content, diag)
     try:
         css = (content_path.parent / "style.css").read_text(encoding="utf-8")
         js = (content_path.parent / "site.js").read_text(encoding="utf-8")
@@ -1319,7 +1900,7 @@ def build(records_dir: Path, out_dir: Path | None, content_path: Path,
         notice = content["site"].get("notice") or None
     page = build_page(boards, content, chart_mode or content["chart"]["x"], notice, css, js)
     payload = {"schema": SCHEMA_VERSION, "repository": content["site"]["repo_url"],
-               "boards": {board: [r.as_json() for r in recs] for board, recs in boards.items()}}
+               "boards": {b.id: [r.as_json() for r in b.records] for b in boards}}
     records_json = json.dumps(payload, ensure_ascii=True, sort_keys=True, indent=1) + "\n"
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -1331,8 +1912,8 @@ def build(records_dir: Path, out_dir: Path | None, content_path: Path,
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Build the FLTspeedrun site.")
     parser.add_argument("--records", type=Path, default=REPO_DIR / "records",
-                        help="directory holding main/ and axioms/, each with NNNN.json "
-                             "records (default: records/)")
+                        help="directory with one subdirectory of NNNN.json records per "
+                             "leaderboard, named by its id (default: records/)")
     parser.add_argument("--out", type=Path, default=REPO_DIR / "_site",
                         help="output directory (default: _site/)")
     parser.add_argument("--content", type=Path, default=SITE_DIR / "content.toml",

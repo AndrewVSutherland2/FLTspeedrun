@@ -34,6 +34,8 @@ def put(name, text):
 
 def verify(export, table, current, *opts):
     out = tempfile.mkdtemp(dir=TMP)
+    if "--board" not in opts:
+        opts = ("--board", "main") + tuple(opts)
     p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "judge.py"), "verify", "--export", export, "--base-table", table,
                         "--current-record", str(current), "--out", out, "--unpinned-table"] + list(opts), capture_output=True)
     v = json.load(open(os.path.join(out, "verdict.json"))) if os.path.exists(os.path.join(out, "verdict.json")) else None
@@ -79,6 +81,24 @@ def main():
     p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "judge.py"), "verify", "--export", good, "--base-table", table,
                         "--current-record", "none", "--out", tempfile.mkdtemp(dir=TMP), "--board", "other"], capture_output=True)
     check("an unknown board is refused", p.returncode == 2 and b"--board must be one of" in p.stderr, p.stderr)
+    p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "judge.py"), "verify", "--export", good, "--base-table", table,
+                        "--current-record", "none", "--out", tempfile.mkdtemp(dir=TMP)], capture_output=True)
+    check("the board must be named: none is the default", p.returncode == 2 and b"--board" in p.stderr, p.stderr)
+    # ---- board tokens: the score is the number of source tokens given by the caller
+    rc, v, md = verify(good, table, 40, "--board", "tokens")
+    check("board tokens: without --tokens the judge cannot judge", rc == 2 and v["verdict"] == "error"
+          and "give --tokens" in v["reasons"][0], v)
+    rc, v, md = verify(good, table, 40, "--board", "tokens", "--tokens", "40")
+    check("board tokens: as many tokens as the record: not-a-record at once, the export is not even read",
+          rc == 1 and v["verdict"] == "not-a-record" and v["score"] == 40 and v["main"] is None and v["checks"]["export"] == "not-run"
+          and "not strictly fewer than the current record 40" in v["reasons"][0] and "40 tokens (Source tokens)" in md, (v, md))
+    rc, v, md = verify(put("ax2.ndjson", proof(lambda b, k: b.axiom("cheat", k["True"]))), table, 40, "--board", "tokens",
+                       "--tokens", "39")
+    check("board tokens: fewer tokens, but the export breaks the rules of every board: invalid",
+          rc == 1 and v["verdict"] == "invalid" and any("new axiom cheat" in r for r in v["reasons"]), v)
+    for bad in ("0", "-3", "1e3", "x", "1" * 16):
+        rc, v, md = verify(good, table, 40, "--board", "tokens", "--tokens", bad)
+        check("board tokens: --tokens %s is refused" % bad, rc == 2 and v is None, (rc, v))
     rc, v, md = verify(good, table, 30)
     check("score above twice the record: not-a-record without an exact score",
           rc == 1 and v["verdict"] == "not-a-record" and v["score"] is None and "exceeds 60" in v["reasons"][0], v)
@@ -98,6 +118,15 @@ def main():
     check("reuse: same configuration and same export: the kernels are not run again",
           rc == 0 and v["verdict"] == "record" and v["board"] == "axioms" and v["score"] == 111 and v["kernels"] == kernels
           and v["kernels_reused_from"]["board"] == "main" and "earlier run" in md, (rc, v))
+    rc, v, md = verify(good, table, 40, "--board", "tokens", "--tokens", "39", "--reuse-kernels", put("prev.json", json.dumps(prev)))
+    check("board tokens: fewer tokens and a valid export: a record; canonical bytes are reported for information",
+          rc == 0 and v["verdict"] == "record" and v["board"] == "tokens" and v["score"] == 39 and v["tokens"] == 39
+          and v["main"]["score"] == 62 and v["total"]["score"] == 111 and v["current_record"] == 40
+          and "39 tokens (Source tokens)" in md and "| main | 62 |" in md and "| axioms | 111 |" in md
+          and "ranked here" not in md and "for information" in md, (rc, v, md))
+    rc, v, md = verify(good, table, "none", "--board", "main", "--tokens", "39", "--reuse-kernels", put("prev.json", json.dumps(prev)))
+    check("board main: a token count given anyway is only recorded", rc == 0 and v["score"] == 62 and v["tokens"] == 39
+          and "Source tokens of the proof (for information): 39" in md, (rc, v))
     bad = json.loads(json.dumps(prev)); bad["kernels"][0].update(result="fail", detail="rejected")
     for k in bad["kernels"][1:]:
         k.update(result="not-run")
@@ -177,6 +206,10 @@ def main():
         out = os.path.join(TMP, "%04d.json" % n)
         if os.path.exists(out):
             os.remove(out)
+        if "--board" not in extra:
+            extra = ["--board", "main"] + list(extra)
+        if "--entry" not in extra:
+            extra = ["--entry", str(n + 3)] + list(extra)
         p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "make_record.py"), "--verdict", put("v.json", json.dumps(verdict)),
                             "--source-stats", put("s.json", json.dumps(stats)), "--submission", put("sub.json", json.dumps(sub)),
                             "--record", str(n), "--date", "2026-12-20", "--commit", "0123456789abcdef0123456789abcdef01234567",
@@ -185,7 +218,7 @@ def main():
 
     rc, r, err = make(extra=["--label", "v17 compact", "--pr", "12", "--export-url",
                              "https://github.com/AndrewVSutherland2/FLTspeedrun/releases/download/record-0017/export.ndjson.zst"])
-    want = {"board": "main", "record": 17, "label": "v17 compact", "date": "2026-12-20", "submitter": "Andrew Sutherland", "models": ["GPT 6.3 Astra"],
+    want = {"board": "main", "record": 17, "entry": 20, "label": "v17 compact", "date": "2026-12-20", "submitter": "Andrew Sutherland", "models": ["GPT 6.3 Astra"],
             "summary": "Compacted proof terms.", "score": 33920067,
             "fields": {k: record["main"][k] for k in ("closure", "expressions", "levels", "declBytes", "exprBytes", "levelBytes")},
             "total": {k: record["total"][k] for k in ("score", "closure", "expressions", "levels", "declBytes", "exprBytes", "levelBytes")},
@@ -222,6 +255,46 @@ def main():
     rc, r, err = make(verdict=dict(ax, score=33920067), stats=dict(stats, board="axioms", proof_dir="proof-axioms"),
                       extra=["--board", "axioms"])
     check("refuses a verdict whose ranked score is not its board's", rc == 1 and "ranked score" in err, err)
+    # board tokens: the ranked number is the token count of the source statistics
+    tk = json.loads(json.dumps(record)); tk.update(board="tokens", score=1046983, current_record=1046985, tokens=1046983)
+    tstats = dict(stats, board="tokens", proof_dir="proof-tokens", stats=dict(stats["stats"], tokens=1046983))
+    rc, r, err = make(verdict=tk, stats=tstats, extra=["--board", "tokens"])
+    check("a record of board tokens: source.tokens is the ranked number, both canonical-byte numbers are kept",
+          rc == 0 and r["board"] == "tokens" and r["source"]["tokens"] == 1046983 and r["source"]["dir"] == "proof-tokens"
+          and r["score"] == 33920067 and r["total"]["score"] == 158727714, (r, err))
+    rc, r, err = make(verdict=dict(tk, score=1046984), stats=tstats, extra=["--board", "tokens"])
+    check("board tokens: refuses a verdict whose score is not the count of the source", rc == 1 and "ranked score" in err, err)
+    rc, r, err = make(verdict=tk, stats=dict(tstats, stats=stats["stats"]), extra=["--board", "tokens"])
+    check("board tokens: refuses source statistics without a count", rc == 1 and "no token count" in err, err)
+    rc, r, err = make(verdict=tk, stats=stats, extra=["--board", "tokens"])
+    check("board tokens: refuses the statistics of another directory", rc == 1 and "statistics are for board" in err, err)
+    rc, r, err = make(verdict=tk, stats=dict(stats, stats=dict(stats["stats"], tokens=1046983)),
+                      extra=["--board", "tokens", "--source-dir", "proof"])
+    check("board tokens, history: --source-dir proof for a record whose proof is in proof/ of its commit",
+          rc == 0 and r["source"]["dir"] == "proof" and r["source"]["tokens"] == 1046983, (r, err))
+    rc, r, err = make(verdict=tk, stats=tstats, extra=["--board", "tokens", "--source-dir", "judge"])
+    check("--source-dir must be the directory of a board", rc == 1 and "--source-dir" in err, err)
+    rc, r, err = make(stats=dict(stats, stats=dict(stats["stats"], tokens=1088218)))
+    check("board main: a token count of the source is recorded for information", rc == 0 and r["source"]["tokens"] == 1088218
+          and r["score"] == 33920067, (r, err))
+    p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "make_record.py"), "--verdict", put("v.json", json.dumps(record)),
+                        "--source-stats", put("s.json", json.dumps(stats)), "--submission", put("sub.json", json.dumps(sub)),
+                        "--record", "1", "--date", "2026-12-20", "--commit", "0" * 40, "--out", os.path.join(TMP, "x.json")],
+                       capture_output=True)
+    check("make_record: the board must be named", p.returncode == 2 and b"--board" in p.stderr, p.stderr)
+    for args, what in ((["--board", "main"], "a record without an entry number"),
+                       (["--board", "main", "--entry", "x"], "an entry number that is not an integer"),
+                       (["--board", "main", "--entry", "1.5"], "an entry number that is not an integer")):
+        p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "make_record.py"), "--verdict", put("v.json", json.dumps(record)),
+                            "--source-stats", put("s.json", json.dumps(stats)), "--submission", put("sub.json", json.dumps(sub)),
+                            "--record", "1", "--date", "2026-12-20", "--commit", "0" * 40, "--out", os.path.join(TMP, "x.json")]
+                           + args, capture_output=True)
+        check("make_record refuses " + what, p.returncode == 2 and b"--entry" in p.stderr and not os.path.exists(os.path.join(TMP, "x.json")),
+              p.stderr)
+    rc, r, err = make(extra=["--entry", "-1"])
+    check("make_record refuses a negative entry number", rc == 1 and "--entry must be an integer of at least 0" in err, err)
+    rc, r, err = make(n=0, extra=["--entry", "0"])
+    check("entry 0 (the first submission)", rc == 0 and r["entry"] == 0, (r, err))
     rc, r, err = make(sub={"submitter": "A" + chr(0x202e) + "  B\n" + "x" * 200, "models": ["m" * 100, "ok"], "summary": HOSTILE})
     check("contestant text is cleaned and clamped", rc == 0 and r["submitter"].startswith("A B x") and len(r["submitter"]) == 80
           and len(r["models"][0]) == 60 and "\n" not in r["summary"] and chr(0x202e) not in r["summary"], (r, err))
@@ -238,13 +311,19 @@ def main():
               all(textclean.clean_text(s, n) == sb.clean_text(s, n) for s in samples for n in (5, 40, 300)))
         import pathlib
         site_cfg = {"repo_url": CFG["repository"], "proof_dirs": sorted(v["proof_dir"] for v in CFG["boards"].values())}
+        # the measure of the site that each board of the judge ranks by (site/build.py, MEASURES)
+        site_ranked = {"result": "score", "total": "total.score", "tokens": "source.tokens"}
+        check("every board of the judge is ranked by a measure of the site",
+              all(site_ranked[c["ranked"]] in sb.MEASURES for c in CFG["boards"].values()))
         for board, vv, st2, extra in (("main", record, stats, []),
-                                      ("axioms", ax, dict(stats, board="axioms", proof_dir="proof-axioms"), ["--board", "axioms"])):
+                                      ("axioms", ax, dict(stats, board="axioms", proof_dir="proof-axioms"), ["--board", "axioms"]),
+                                      ("tokens", tk, tstats, ["--board", "tokens"])):
             rc, r, err = make(verdict=vv, stats=st2, n=0, extra=extra + ["--label", "OpenAI original"])
             diag = sb.Diagnostics()
             try:
                 rec = sb.parse_record(pathlib.Path(os.path.join(TMP, "0000.json")), board, site_cfg, diag)
-                ok = rec.score == 33920067 and rec.ranked == vv["score"] and not diag.warnings
+                ok = (rec.score == 33920067 and rec.measure(site_ranked[CFG["boards"][board]["ranked"]]) == vv["score"]
+                      and not diag.warnings)
             except TypeError as e:                # the site generator's interface changed: not a verdict on the record
                 print("SKIP  site generator interface: %s" % e); continue
             except Exception as e:                # noqa: its validation refused the record

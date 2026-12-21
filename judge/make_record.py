@@ -2,26 +2,35 @@
 """
 make_record.py -- write the record file that the site generator reads (site/README.md).
 
-  make_record.py --verdict FILE --source-stats FILE --submission FILE --record N
-                 --date YYYY-MM-DD --commit SHA [--board main|axioms] [--label TEXT] [--pr N]
+  make_record.py --board NAME --verdict FILE --source-stats FILE --submission FILE --record N
+                 --entry E --date YYYY-MM-DD --commit SHA [--label TEXT] [--pr N]
                  [--export-url URL] [--export-zst FILE | --zst-bytes N]
-                 [--build-json FILE] --out FILE
+                 [--build-json FILE] [--source-dir DIR] --out FILE
 
   --verdict       verdict.json written by judge.py; its verdict must be "record"
   --source-stats  the JSON written by check_source.py --json for the same tree
   --submission    the metadata file of the same commit (submitter, models, summary), as
                   check_source.py --extract writes it
-  --board         the board the record belongs to (default main); it must be the board of
-                  the verdict and of the source statistics.  Records are numbered
-                  separately on each board.
+  --board         the board the record belongs to (judge/config.json, "boards"); it must
+                  be the board of the verdict and of the source statistics.  Records are
+                  numbered separately on each board.
   --record N      number of the record on its board (0 is the baseline)
+  --entry E       the entry number of the submission: the same on every board on which one
+                  commit sets a record, and one more than the largest so far for a new one
+                  (the record workflow computes it, .github/scripts/fltci.py entry_for)
   --commit SHA    the commit that holds the proof (40 hexadecimal digits)
   --label         short name of the entry (optional; left out of the record if not given)
   --export-zst    the compressed export that is published with the record (for its size)
+  --source-dir    ORGANIZERS, for the history of a new board only: the proof of the record
+                  is in this directory of its commit (that of another board), and the
+                  source statistics are for it.  Used once, for records 0 to 7 of the board
+                  tokens, whose proofs are in proof/ at the commits of main-0000 to main-0007.
 
 The record has these keys (site/README.md is the authority on the schema):
-  "board"         "main" or "axioms"
+  "board"         a board of judge/config.json: "main", "axioms" or "tokens"
   "record"        N
+  "entry"         E (records published before entry numbers existed have none; their entry
+                  is derived from the commits, see derive_entries in .github/scripts/fltci.py)
   "label"         only if --label was given
   "date", "submitter", "models", "summary"
   "score"         canonical bytes above the frozen base (the number of board "main")
@@ -29,12 +38,16 @@ The record has these keys (site/README.md is the authority on the schema):
   "total"         the same proof measured from the axioms (the number of board "axioms"):
                   an object with score, closure, expressions, levels, declBytes, exprBytes,
                   levelBytes
-  "source"        commit, dir (proof or proof-axioms), modules, lines, code_lines, bytes
+  "source"        commit, dir (the proof directory at that commit), modules, lines, code_lines,
+                  bytes, and tokens (the source tokens of judge/flttokens.py) when the source
+                  statistics have them
   "export"        sha256, bytes, zst_bytes, url
   "verification"  build_seconds, kernels: [{name, result: "pass", seconds}]
   "pr"            number or null
-"score" and "fields" are the main-board numbers on both boards.  The number that is
-ranked is "score" on board "main" and "total"."score" on board "axioms".
+"score" and "fields" are the main-board numbers on every board.  The number that is
+ranked is "score" on board "main", "total"."score" on board "axioms" and
+"source"."tokens" on board "tokens"; on that board the verdict's score must equal the token
+count of the source statistics.
 
 Refuses to write anything unless the verdict is a record with every kernel passed, and
 unless the result satisfies the constraints of the site's schema.  Standard library only.
@@ -91,8 +104,14 @@ def build(a):
     if a.board not in boards or v.get("board") != a.board:
         raise Refuse("the verdict is for board %r, not %r" % (v.get("board"), a.board))
     proof_dir = boards[a.board]["proof_dir"]
-    if st.get("board") != a.board or st.get("proof_dir") != proof_dir:
-        raise Refuse("the source statistics are for board %r, not %r" % (st.get("board"), a.board))
+    source_board = a.board
+    if a.source_dir is not None:
+        other = [b for b, c in boards.items() if c["proof_dir"] == a.source_dir]
+        if not other:
+            raise Refuse("--source-dir must be the directory of a board")
+        proof_dir, source_board = a.source_dir, other[0]
+    if st.get("board") != source_board or st.get("proof_dir") != proof_dir:
+        raise Refuse("the source statistics are for board %r, not %r" % (st.get("board"), source_board))
     if not (v.get("base_table") or {}).get("pinned"):
         raise Refuse("the verdict was made with a base table other than the published one")
     if st.get("ok") is not True or st.get("mode") != "tree":
@@ -107,7 +126,15 @@ def build(a):
     total.update((k, integer(t.get(k), "total." + k)) for k in FIELD_KEYS)
     if total["score"] != total["declBytes"] + total["exprBytes"] + total["levelBytes"] or total["score"] < score:
         raise Refuse("the total is not the sum of its parts, or is below the score")
-    if v.get("score") != (score if a.board == "main" else total["score"]):
+    stats = st.get("stats") or {}
+    tokens = stats.get("tokens")
+    if tokens is not None:
+        tokens = integer(tokens, "tokens", 1)
+    ranked = boards[a.board]["ranked"]
+    if ranked == "tokens" and tokens is None:
+        raise Refuse("the source statistics have no token count, and board %s is ranked by it" % a.board)
+    want = {"result": score, "total": total["score"], "tokens": tokens}.get(ranked)
+    if want is None or v.get("score") != want:
         raise Refuse("the verdict's ranked score does not match its board")
     kernels = []
     for k in v.get("kernels") or []:
@@ -118,11 +145,12 @@ def build(a):
         kernels.append({"name": k["name"], "result": "pass", "seconds": round(float(k["seconds"]), 1)})
     if not 1 <= len(kernels) <= 8 or len(set(k["name"] for k in kernels)) != len(kernels):
         raise Refuse("the verdict must list between 1 and 8 distinct kernels")
-    stats = st.get("stats") or {}
     source = {"commit": a.commit, "dir": proof_dir, "modules": integer(stats.get("modules"), "modules", 1),
               "lines": integer(stats.get("lines"), "lines", 1),
               "code_lines": integer(stats.get("code_lines"), "code_lines", 1),
               "bytes": integer(stats.get("bytes"), "bytes", 1)}
+    if tokens is not None:
+        source["tokens"] = tokens
     if not re.fullmatch(r"[0-9a-f]{40}", a.commit):
         raise Refuse("--commit must be 40 lowercase hexadecimal digits")
     if source["code_lines"] > source["lines"]:
@@ -155,7 +183,7 @@ def build(a):
     if not isinstance(models, list) or len(models) > MAX_MODELS:
         raise Refuse("the metadata file: models must be a list of at most %d strings" % MAX_MODELS)
     n = integer(a.record, "--record")
-    record = {"board": a.board, "record": n}
+    record = {"board": a.board, "record": n, "entry": integer(a.entry, "--entry", 0)}
     if a.label is not None:
         record["label"] = text(a.label, "label", "--label")
     record.update({
@@ -182,8 +210,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--verdict", required=True); ap.add_argument("--source-stats", required=True)
     ap.add_argument("--submission", required=True); ap.add_argument("--record", type=int, required=True)
+    ap.add_argument("--entry", type=int, required=True)
     ap.add_argument("--date", required=True); ap.add_argument("--commit", required=True)
-    ap.add_argument("--board", default="main")
+    ap.add_argument("--board", required=True)
+    ap.add_argument("--source-dir", help="ORGANIZERS: the proof is in this directory of the commit (history of a new board)")
     ap.add_argument("--label"); ap.add_argument("--pr", type=int); ap.add_argument("--export-url")
     ap.add_argument("--export-zst"); ap.add_argument("--zst-bytes", type=int); ap.add_argument("--build-json")
     ap.add_argument("--out", required=True)
@@ -199,8 +229,9 @@ def main():
         return 1
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(data)
-    print("make_record: wrote %s (board %s, record %d, score %d, total %d)"
-          % (a.out, record["board"], record["record"], record["score"], record["total"]["score"]))
+    print("make_record: wrote %s (board %s, record %d, score %d, total %d, tokens %s)"
+          % (a.out, record["board"], record["record"], record["score"], record["total"]["score"],
+             record["source"].get("tokens")))
     return 0
 
 

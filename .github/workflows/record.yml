@@ -1,12 +1,15 @@
 # Publishes records.
 #
-# Runs when main receives a commit that touches proof/, proof-axioms/ or submissions/
+# Runs when main receives a commit that touches proof/, proof-axioms/, proof-tokens/ or submissions/
 # (in practice: when a maintainer merges a submission), and by hand to verify the current
 # records again or to publish a commit of main that has no record yet (seeding, recovery).
 #
 # Each leaderboard has its own directory and its own record store: proof/ with releases
-# main-NNNN, proof-axioms/ with releases axioms-NNNN.  A run handles whichever directories
-# differ from their board's current record and may publish zero, one or two records.
+# main-NNNN, proof-axioms/ with releases axioms-NNNN, proof-tokens/ with releases tokens-NNNN.
+# A run handles whichever directories differ from their board's current record and may publish
+# zero, one, two or three records.  The board tokens is ranked by the source tokens of its
+# directory, which the plan job counts from git objects (judge/flttokens.py) and hands to the
+# judge; its source rules are checked by judge/check_source.py before the build and again here.
 #
 # Nothing a pull request ran is reused.  The proof is built again from the commit in the
 # sandbox, and the export is verified again exactly as judge.yml does.  A record is
@@ -25,6 +28,7 @@ on:
     paths:
       - 'proof/**'
       - 'proof-axioms/**'
+      - 'proof-tokens/**'
       - 'submissions/**'
   workflow_dispatch:
     inputs:
@@ -35,8 +39,8 @@ on:
       board:
         description: Which leaderboard
         type: choice
-        options: [both, main, axioms]
-        default: both
+        options: [all, main, axioms, tokens]
+        default: all
       publish:
         description: Publish a record if the proof is valid and strictly smaller than the current record
         type: boolean
@@ -130,6 +134,8 @@ jobs:
       PUBLISH: ${{ matrix.publish }}
       NEXT: ${{ matrix.next }}
       METADATA: ${{ matrix.metadata }}
+      # the entry number of the submission, the same on every board of this run (plan job)
+      ENTRY: ${{ matrix.entry }}
     steps:
       - name: Check out the judge
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -176,16 +182,18 @@ jobs:
         run: python3 -I .github/scripts/fltci.py base-table --out "$RUNNER_TEMP/record/base.table"
 
       # The judge's exit status is not used: the next step reads verdict.json.  No token
-      # is in the environment of the programs that read the export.
+      # is in the environment of the programs that read the export.  TOKENS is the score of a
+      # board ranked by source tokens, counted by the plan job from git objects; empty elsewhere.
       - name: Score and verify
         continue-on-error: true
         env:
           THRESHOLD: ${{ matrix.threshold }}
+          TOKENS: ${{ matrix.tokens }}
         run: >-
           python3 -I judge/judge.py verify --board "$BOARD"
           --export "$RUNNER_TEMP/record/artifact/export.ndjson"
           --base-table "$RUNNER_TEMP/record/base.table"
-          --current-record "$THRESHOLD"
+          --current-record "$THRESHOLD" ${TOKENS:+--tokens "$TOKENS"}
           --build-json "$RUNNER_TEMP/record/artifact/build.json"
           --out "$RUNNER_TEMP/record/verdict"
 
@@ -209,7 +217,7 @@ jobs:
           # submission.json is the metadata file of the commit, as the first step wrote it
           python3 -I judge/make_record.py --board "$BOARD" --verdict "$work/verdict/verdict.json" \
             --source-stats "$work/source.json" --submission "$RUNNER_TEMP/submission/submission.json" \
-            --record "$NEXT" --date "$RECORD_DATE" --commit "$PROOF_SHA" \
+            --record "$NEXT" --entry "$ENTRY" --date "$RECORD_DATE" --commit "$PROOF_SHA" \
             ${RECORD_LABEL:+--label "$RECORD_LABEL"} ${PULL_REQUEST:+--pr "$PULL_REQUEST"} \
             --export-zst "$work/export.ndjson.zst" --export-url "$EXPORT_URL" --out "$work/record.json"
           python3 -I .github/scripts/fltci.py stage-record --work "$work"

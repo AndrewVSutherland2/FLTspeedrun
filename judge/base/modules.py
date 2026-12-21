@@ -4,6 +4,8 @@
   modules.py list  --base DIR --toolchain DIR      print the base modules found on disk
   modules.py check --base DIR --toolchain DIR      compare them with modules.txt (must be equal)
   modules.py digest --base DIR --toolchain DIR     SHA-256 over the compiled files of modules.txt
+  modules.py others --base DIR --toolchain DIR     print the importable modules that are not base
+                                                   modules (those excluded below)
 
 DIR for --base is a directory prepared by judge/setup_base.sh; --toolchain is the
 directory of the pinned Lean toolchain.
@@ -36,8 +38,8 @@ def library_dirs(base, toolchain):
     return dirs
 
 
-def found(base, toolchain):
-    """module name -> path of its .olean"""
+def found(base, toolchain, excluded=True):
+    """module name -> path of its .olean (without the excluded ones unless excluded is False)"""
     mods = {}
     for d in library_dirs(base, toolchain):
         for root, _, files in os.walk(d):
@@ -46,7 +48,7 @@ def found(base, toolchain):
                     continue
                 rel = os.path.relpath(os.path.join(root, f), d)[:-len(".olean")]
                 mod = rel.replace(os.sep, ".")
-                if mod in EXCLUDED_MODULES or mod.split(".")[0] in EXCLUDED_ROOTS:
+                if excluded and (mod in EXCLUDED_MODULES or mod.split(".")[0] in EXCLUDED_ROOTS):
                     continue
                 if mod in mods:
                     sys.exit("module %s is compiled in two places" % mod)
@@ -61,10 +63,18 @@ def normative():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["list", "check", "digest"])
+    ap.add_argument("cmd", choices=["list", "check", "digest", "others"])
     ap.add_argument("--base", required=True)
     ap.add_argument("--toolchain", required=True)
     a = ap.parse_args()
+    if a.cmd == "others":
+        # every module that a file could import but that is not a base module: the main modules
+        # of the toolchain's executables and Mathlib's cache tool (judge/tokens/make_lists.sh
+        # dumps their syntax too, each imported on its own)
+        everything, base = found(a.base, a.toolchain, excluded=False), found(a.base, a.toolchain)
+        for m in sorted(set(everything) - set(base)):
+            print(m)
+        return 0
     mods = found(a.base, a.toolchain)
     if a.cmd == "list":
         for m in sorted(mods):

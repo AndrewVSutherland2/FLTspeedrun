@@ -1,0 +1,52 @@
+# banned_names.txt -- rule 3 of the token board: names that reach the metaprogramming API.
+# A file is refused if a name (a word, a dotted name or a quoted name, read with the guillemets
+# of quoted components removed and a leading _root_ dropped) equals one of these or begins with
+# one of these followed by a dot, except in a frozen file (frozen_files.txt) and except a module
+# name directly after the word import.  A bare root such as Lean also catches open Lean and
+# namespace Lean.  Columns (tab-separated): name, reason.
+Lean	Lean's own implementation: elaborator, meta level, syntax, environment
+Lake	the build system
+Qq	quoted expressions for metaprograms
+Aesop	the Aesop proof search framework
+Plausible	the Plausible testing framework
+ProofWidgets	editor widgets
+ImportGraph	the import graph tools
+LeanSearchClient	online search
+Cli	command-line parsing
+Mathlib	Mathlib's own namespace: tactics, meta code, linters, utilities (not its mathematics)
+Batteries.Tactic	tactic implementations
+Batteries.Lean	extensions of Lean's implementation
+Batteries.Util	metaprogramming utilities
+Batteries.CodeAction	editor code actions
+Batteries.Linter	linters
+Std.Tactic	tactic implementations
+Elab	Lean.Elab after open Lean
+Meta	Lean.Meta or Mathlib.Meta after open
+Tactic	Lean.Elab.Tactic or Mathlib.Tactic after open
+Parser	Lean.Parser after open Lean
+PrettyPrinter	Lean.PrettyPrinter after open Lean
+Macro	Lean.Macro after open Lean
+MetaM	the meta monad
+TacticM	the tactic monad
+TermElabM	the term elaboration monad
+CommandElabM	the command elaboration monad
+CoreM	the core monad
+MacroM	the macro monad
+AttrM	the attribute monad
+ImportM	the import monad
+DelabM	the delaborator monad
+Syntax	syntax trees
+TSyntax	typed syntax trees
+Expr	expressions of the kernel language
+MVarId	metavariables
+FVarId	local hypotheses of the meta level
+LocalContext	local contexts of the meta level
+Environment	the environment of declarations
+Name	Lean.Name after open Lean
+IO	input and output
+EIO	input and output
+BaseIO	input and output
+unsafeBaseIO	input and output from pure code
+unsafeEIO	input and output from pure code
+unsafeIO	input and output from pure code
+unsafeCast	unchecked casts

@@ -2,10 +2,15 @@
 """
 build_export.py -- build a proof tree from source and export the theorem, in a sandbox.
 
-  build_export.sh --proof DIR --base DIR --out DIR [--exporter FILE] [--work DIR]
-                  [--keep-work] [--jobs N] [--config FILE]
+  build_export.sh --proof DIR --base DIR --out DIR [--board NAME] [--exporter FILE]
+                  [--work DIR] [--keep-work] [--jobs N] [--config FILE]
 
-  --proof DIR     directory holding FLT.lean and the other Lean files (a proof/ tree)
+  --proof DIR     directory holding FLT.lean and the other Lean files (a proof directory)
+  --board NAME    the board the proof is built for (judge/config.json, "boards"); its
+                  build_export_seconds, if it has one, is the time limit for build and
+                  export together (the board tokens: 30 minutes).  Without it, or for a
+                  board without its own limit, the limit is limits.build_export_seconds
+                  (90 minutes).
   --base DIR      base directory prepared by setup_base.sh
   --out DIR       receives export.ndjson, build.json, build.log, export.log
   --exporter FILE the pinned lean4export binary
@@ -84,17 +89,26 @@ def stage(proof, ws, cfg):
     return {"files": files, "bytes": nbytes}
 
 
+def build_seconds(cfg, board):
+    """The time limit of build and export together: the board's own, or the general one."""
+    own = cfg["boards"].get(board, {}).get("build_export_seconds") if board else None
+    return own if own else cfg["limits"]["build_export_seconds"]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--proof", required=True); ap.add_argument("--base", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--exporter"); ap.add_argument("--work"); ap.add_argument("--keep-work", action="store_true")
     ap.add_argument("--jobs", type=int, default=0)
+    ap.add_argument("--board")
     ap.add_argument("--config", default=os.environ.get("FLT_JUDGE_CONFIG") or os.path.join(HERE, "config.json"))
     a = ap.parse_args()
     with open(a.config, "rb") as f:
         raw = f.read()
     cfg = json.loads(raw.decode("utf-8"))
+    if a.board is not None and a.board not in cfg["boards"]:
+        ap.error("--board must be one of: %s" % ", ".join(cfg["boards"]))
     out = os.path.abspath(a.out); os.makedirs(out, exist_ok=True)
     for name in ("export.ndjson", "export.ndjson.partial", "build.json"):
         if os.path.exists(os.path.join(out, name)):
@@ -155,7 +169,8 @@ def main():
         return finish(1, "stage", str(e))
 
     # ---- 2. build, in the sandbox
-    limits = cfg["limits"]; budget = limits["build_export_seconds"]
+    limits = cfg["limits"]; budget = build_seconds(cfg, a.board)
+    result["board"] = a.board
     env = [("PATH", "/judge/toolchain/bin:/usr/bin"), ("HOME", "/tmp"), ("LANG", "C.UTF-8")]
     if a.jobs:
         env.append(("LEAN_NUM_THREADS", str(a.jobs)))

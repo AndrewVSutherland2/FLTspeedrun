@@ -1,0 +1,24 @@
+# banned_words.txt -- words and symbols that are banned outside the frozen files although they are
+# not words of the vocabulary (base_words.txt), whose words record 8 does not use are banned by the
+# rule vocabulary of flttokens.py check.  Until the third round of review this file listed by hand
+# the commands, keywords and attributes of the base that define syntax or run code (468 entries);
+# every one of them that is an atom of the base or the name of a registered attribute is now
+# banned by the vocabulary, and these are the rest.  The last four are not atoms of the base but
+# names of configuration fields: native and config are the only ways in which an allowed tactic
+# (decide) can be made to compile and run code natively while the proof is built, and oracle and
+# preprocessors the ways in which one (linarith, nlinarith) runs code that the file gives as a
+# value to construct the proof.  Record 8 uses none of the four.  A file is refused if one of
+# these occurs where the rules look for words, or for the backquote also as the start of a quoted
+# name, except in a frozen file (frozen_files.txt).  Columns (tab-separated): word, reason.  Edit
+# only together with the rules.
+aesop_trace	term: metaprogramming (Aesop)
+level_parser	attribute that registers code with the elaborator
+`	symbol: quoted names and syntax quotations (metaprogramming)
+`(	symbol: syntax quotation (metaprogramming)
+`+	symbol: syntax quotation (metaprogramming)
+`@	symbol: syntax quotation (metaprogramming)
+```	symbol: syntax quotation (metaprogramming)
+native	configuration field of decide: the Decidable instance is compiled and run natively while the proof is built (decide +native)
+config	configuration as one value, which can set every field without naming it, native among them (decide (config := ...))
+oracle	configuration field of linarith and nlinarith: code given as a value finds the certificate of the proof
+preprocessors	configuration field of linarith and nlinarith: code given as a value transforms the hypotheses and their proofs

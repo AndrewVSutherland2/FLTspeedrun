@@ -1,0 +1,5 @@
+{
+  "submitter": "xuanji",
+  "models": ["Claude Opus 5.5"],
+  "summary": "Apply the proof-term compaction pass to the Mathlib theorems in the closure, copying definitions that refer to them under fresh names."
+}

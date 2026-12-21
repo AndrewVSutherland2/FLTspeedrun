@@ -144,7 +144,7 @@ private lemma sum_rows (σ : K →+* ℂ) {w : K} (hw : Root w) (z : K) (r t : F
   apply (congrArg₂ (· + ·) (block (w*z)) (block z)).trans
   rw [rot, Matrix.one_apply]
   split
-  · rw [mul_one, ← add_mul, show (2:ℂ) + 2 = 4 by norm_num]
+  · rw [mul_one, ← add_mul, two_add_two_eq_four]
   · rw [mul_zero, add_zero]
 
 /-- A single common denominator preserves the exact Gram identity. -/
@@ -447,7 +447,7 @@ private def corr (w z : K) (v : FinPlace K) : ℝ := Shape.corr (v.embedding w) 
 
 /-- For the primitive pair X,Y, the height correction at every finite place
 is determined by the single denominator Y. -/
-private lemma finite_eq (hy : Y ≠ 0) (hz : z^4 * Y = (X:K))
+private lemma finite_eq (hz : z^4 * Y = (X:K))
     (v : FinPlace K) (hp : max ‖v.embedding X‖ ‖v.embedding Y‖ = 1) :
     2 * delta v (row w z) - log (v.abv Y) / 2 = 2 * corr w z v := by
   rw [v.norm_embedding, v.norm_embedding, ← hz, map_mul, map_pow] at hp
@@ -458,7 +458,7 @@ private lemma finite_eq (hy : Y ≠ 0) (hz : z^4 * Y = (X:K))
       max_mul_of_nonneg _ _ (v.abv.nonneg _), one_mul]
     exact hp
   have hl := congrArg log he
-  rw [log_mul (by positivity) (v.abv.pos (by exact_mod_cast hy)).ne', log_pow,
+  rw [log_mul (left_ne_zero_of_mul_eq_one he) (right_ne_zero_of_mul_eq_one he), log_pow,
     log_one, Nat.cast_ofNat] at hl
   rw [corr, Shape.corr, ← map_row, ← map_row]
   simp only [v.norm_embedding, Spectral.delta]
@@ -472,11 +472,11 @@ private lemma total_correction (hw : Root w) (hy : Y ≠ 0) (hz : z^4 * Y = (X:K
     {P : Prop} (use : ∀ C, Weighted.Total (fun v ↦ 2 * corr w z v) C →
       ht (row w z) ≤ A + log 2 - C → P) : P := by
   have hd := (total_wsum (finite_delta (row w z))).mul 2
-  refine use _ ((hd.sub ((total_log (Y:K)).div 2)).congr (fun v ↦ finite_eq hy hz v (hp v))) ?_
+  refine use _ ((hd.sub ((total_log (Y:K)).div 2)).congr (fun v ↦ finite_eq hz v (hp v))) ?_
   have he (σ : K →+* ℂ) : log (size σ (row w z)) + log ‖σ Y‖ / 2 ≤ log 2 + A := by
     have h : ‖(X:ℂ)‖ = ‖σ z‖^4 * ‖(Y:ℂ)‖ := by simpa using congrArg (fun x ↦ ‖σ x‖) hz.symm
     refine le_trans ?_ (add_le_add le_rfl hA)
-    have hp' : 0 < ‖(Y:ℂ)‖ := norm_pos_iff.mpr (by exact_mod_cast hy)
+    have hp' : 0 < ‖(Y:ℂ)‖ := norm_pos_iff.mpr (Int.cast_ne_zero.mpr hy)
     simp only [size, map_row]
     rw [h, sqrt_mul (by positivity), show 4 = 2*2 by decide, pow_mul, sqrt_sq (by positivity),
       ← add_one_mul, Q_row (hw.map σ),
@@ -517,7 +517,7 @@ private lemma single_bound [IsGalois ℚ K]
     (hh : ∀ v : FinPlace K, Witness (v.embedding w) (v.embedding z) (t v) (d v))
     {P : Prop} (use : ∀ D, Weighted.Total (fun v ↦ d v * lp v) D →
       D ≤ A + log 2 + 1.1 → P) : P := by
-  have hz4 : z^4 = (X:K) / Y := (eq_div_iff (by exact_mod_cast hy)).mpr hz
+  have hz4 : z^4 = (X:K) / Y := (eq_div_iff (Int.cast_ne_zero.mpr hy)).mpr hz
   refine assemble h₀ hh fun F hF he' ↦ ?_
   have hfr : Framed (row w z) := by
     refine ⟨?_, w, z, hw, rfl, ?_⟩
@@ -561,14 +561,15 @@ theorem field_bound [IsGalois ℚ K]
     rw [map_intCast, map_intCast]; exact (hl v.resPrime).primitive.2
   have hr (v : FinPlace K) : ((v.embedding z)^2)^2 = (X : PadicAlgCl v.resPrime.val) / Y := by
     rw [← pow_mul, ← map_pow, show z^(2*2) = (X:K) / Y from
-      (eq_div_iff (by exact_mod_cast hy)).mpr hz, map_div₀, map_intCast, map_intCast]
+      (eq_div_iff (Int.cast_ne_zero.mpr hy)).mpr hz, map_div₀, map_intCast, map_intCast]
   let pair (v : FinPlace K) := (hl v.resPrime).gain (hw.map v.embedding) (hr v)
   let a v := (pair v).choose
   let b v := (pair v).choose_spec.choose
   have tests (v) := (pair v).choose_spec.choose_spec
   have hz' : (w*z)^4 * Y = (X:K) := by
     have h : w^2 = -1 := hw
-    rw [mul_pow, show w^4 = 1 by rw [show 4 = 2*2 by decide, pow_mul, h]; norm_num, one_mul, hz]
+    rw [mul_pow, show w^4 = 1 by rw [show 4 = 2*2 by decide, pow_mul, h, neg_one_pow_two],
+      one_mul, hz]
   refine single_bound hsi hy hne hw hz hp hA hbig (d := a) h₀ h₂
     (fun v ↦ (tests v).1) fun _ h₁ ha ↦ ?_
   refine single_bound hsi hy hne hw hz' hp hA hbig (d := b) h₀ h₂

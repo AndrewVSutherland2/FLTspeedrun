@@ -1,5 +1,5 @@
 {
   "submitter": "dwrensha",
-  "models": ["Gemini Neon", "GPT-6 (Codex)"],
+  "models": ["Carbon", "Neon", "Opus 5.5", "Astra 6.3"],
   "summary": "Use one scalar metric for all embeddings, separate cold sampling from the product mean, and share repeated calculations across local hypotheses."
 }

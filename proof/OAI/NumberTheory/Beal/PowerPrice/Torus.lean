@@ -19,7 +19,7 @@ private lemma sign_energy {ν ι : Type} [Fintype ι] [Fintype (ν → Bool)]
   · rw [← Fintype.expect_const (ι := ν → Bool) ⟪z i, z i⟫]
     refine expect_congr rfl fun d _ => ?_
     split
-    · rw [inner_neg_left, inner_neg_right, neg_neg]
+    · exact inner_neg_neg _ _
     · rfl
   · intro j _ h
     rw [← neg_eq_self, ← expect_neg_distrib]

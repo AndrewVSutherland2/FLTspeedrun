@@ -368,7 +368,7 @@ theorem Ctx.price_shift_double (Γ : Ctx L C) (s : ι → Plane) :
       Γ.price + (Γ.shift (s+s)).price := by
   rw [← shift_shift, price_shift (Γ.shift s), price_shift]
   simp only [shift_A]
-  rw [add_assoc Γ.price, add_left_comm _ Γ.price, add_assoc Γ.price]
+  exact (add_left_comm _ _ _).symm
 
 /-! ### Saturation high up -/
 

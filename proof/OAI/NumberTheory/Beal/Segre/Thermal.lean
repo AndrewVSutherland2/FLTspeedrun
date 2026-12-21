@@ -296,9 +296,7 @@ private lemma batch {ι : Type} {u : Ultrafilter ι} {L : Series u}
   refine (Read.realizes_finset_sup (fun d _ => h d)).congr (.of_forall fun z => ?_)
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => ?_
-  let f : Leg (L.lab z) (X z) →+ Body (L.lab z) (X z) :=
-    ⟨⟨(·.atSite (a j)), Leg.atSite_zero _⟩, fun x y => x.atSite_add y _⟩
-  exact (map_sum f (p z j) Finset.univ).symm
+  exact (Leg.place_sum Finset.univ (p z j) (a j)).symm
 
 private lemma realizes_fresh :
     (fresh Z g n M.G).Realizes

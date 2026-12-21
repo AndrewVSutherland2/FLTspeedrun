@@ -2,14 +2,15 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Gauss.Core
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Sampling
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Descent
 import OAI.NumberTheory.Transcendence.Arith.Place.RelativeLemmas
 
 /-!
 ## Descent for product formula
 
 Test at a prescribed finite set of places of the base field, although
-coefficients needn't belong to it. Weight-descent code adapted from
-`OAI.NumberTheory.ExtendedRiemannHypothesis/Price/Descent.lean`.
+coefficients needn't belong to it. Use the same choice of samples above
+each place as in the construction of the global price.
 -/
 
 noncomputable section
@@ -80,33 +81,16 @@ public theorem descend {H : ColdPrice A} (pf : H.ProductFormula)
     ∃ p : ∀ v, H.Sample i t v,
       ∑ v ∈ V, v.place.weight * (H.real L T - (p v).price.real L T) ≤ t * 𝔼 σ, M σ) ?_
   intro E _ _ j k U hn hi h
-  have inj : Function.Injective (fun z : (Σ v : V, FinPlace.Above j v) => z.2.val) := by
-    rintro ⟨v,w⟩ ⟨v',w'⟩ (e : w.val = w'.val)
-    have hv : v = v' := Subtype.ext (w.property.symm.trans
-      ((congrArg (FinPlace.comap j) e).trans w'.property))
-    subst v'
-    exact congrArg (Sigma.mk v) (Subtype.ext e)
   have hun : U ≠ 0 := by rintro rfl; exact hn (funext fun _ => map_zero k)
   have hui (x) := (isIntegral_algHom_iff k.toIntAlgHom k.injective (x := U x)).mp (hi x)
-  obtain ⟨P,hP⟩ := ColdPrice.ProductFormulaAt.query (pf k) L hun hui inj ht
-  rw [Fintype.sum_sigma] at hP
-  choose w hw using fun v : V => Finite.exists_max (fun w =>
-    (P ⟨v,w⟩).price.real L (k ∘ U))
+  obtain ⟨P,he,hP⟩ := ColdPrice.ProductFormulaAt.query_above (pf k) j L hun hui V ht
   let q (v : V) : H.Sample (k.comp j) t v :=
-    ⟨(P ⟨v,w v⟩).av, (P ⟨v,w v⟩).price,
-      fun x => ((P ⟨v,w v⟩).av_map (j x)).trans (by
-        change (w v).val.abv (j x) ^ t = _
-        rw [← FinPlace.abv_comap, (w v).property]),
-      (P ⟨v,w v⟩).upper⟩
+    ⟨(P v).2.av, (P v).2.price, he v, (P v).2.upper⟩
   let p v : H.Sample (k.comp j) t v :=
     if hv : v ∈ V then q ⟨v,hv⟩ else (ColdPrice.ProductFormulaAt.sample_nonempty (pf _) ht v).some
   refine ⟨p, le_trans ?_ (mul_le_mul_of_nonneg_left (arch_le _ _ hun h) ht.le)⟩
   rw [← sub_nonneg, sub_eq_add_neg, add_comm, ← Finset.sum_attach, ← Finset.sum_neg_distrib]
   refine hP.trans (add_le_add (Finset.sum_le_sum fun v _ => ?_) le_rfl)
-  rw [← mul_neg, neg_sub, ← Place.sum_weight_above j v.val.place,
-    ← (FinPlace.aboveEquiv j v.val).sum_comp, Finset.sum_mul,
-    show p v.val = q v from dite_eq_left v.property]
-  exact Finset.sum_le_sum fun z _ => mul_le_mul_of_nonneg_left
-    (sub_le_sub (hw v z) le_rfl) z.val.place.weight_pos.le
+  rw [← mul_neg, neg_sub, show p v.val = q v from dite_eq_left v.property]
 
 end OAI.NumberTheory.Beal.Gauss

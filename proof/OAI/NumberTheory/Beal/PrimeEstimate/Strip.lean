@@ -100,7 +100,7 @@ lemma W_strip (h : Large L) (hc : 1 + width L ≤ c.re) (hc₂ : c.re ≤ 2)
   have hc' : 1 < c.re := (lt_add_of_pos_right 1 h.width_pos).trans_le hc
   have hl (z) (_hz : z ∈ ball c (1/2)) (he : F z = 0) : z.re ≤ c.re :=
     le_of_not_gt fun hg => F_ne (hc'.trans hg) he
-  obtain ⟨h₁,h₂⟩ := disk_lower (by norm_num) (by linarith_grobner [h.one])
+  obtain ⟨h₁,h₂⟩ := disk_lower one_half_pos (by linarith_grobner [h.one])
     (disk_Fdiff hc') (F_ne hc') hl (ratio_bound h hc hc₂ hi)
   have hp := re_le_norm (1/(c-1))
   rw [norm_div, norm_one, one_div ‖c-1‖] at hp
@@ -109,14 +109,14 @@ lemma W_strip (h : Large L) (hc : 1 + width L ≤ c.re) (hc₂ : c.re ≤ 2)
   linarith [h₂ ρ (mem_ball.mpr (by grind => linarith)) he]
 
 lemma zero_far {z : ℂ} (hz : 1/2 ≤ z.re) (h : F z = 0) : 1/2 ≤ ‖z-1‖ := by
-  have hn := ne_zero_of_re_pos ((by norm_num : (0:ℝ) < 1/2).trans_le hz)
+  have hn := ne_zero_of_re_pos (one_half_pos.trans_le hz)
   rw [F,mul_eq_zero] at h
   have hh := congrArg (fun x => ‖x‖) (eq_neg_of_add_eq_zero_left (h.resolve_left hn))
   rw [norm_one,norm_neg,norm_mul] at hh
   have hb := growth_floorErr.norm_lap (show 0 < z.re by grind => linarith)
   have hb₂ := hb.trans (show 1 / (z.re - 0) ≤ 2 by
     rw [sub_zero]
-    exact (one_div_le_one_div_of_le (by norm_num) hz).trans (by norm_num))
+    exact (one_div_le_one_div_of_le one_half_pos hz).trans (by norm_num))
   linarith_grobner [mul_le_mul_of_nonneg_left hb₂ (norm_nonneg (z-1))]
 
 lemma pole_high (σ t : ℝ) (ht : 1/4 ≤ |t|) : ‖(⟨σ,t⟩ : ℂ) - 1‖⁻¹ ≤ 4 := by
@@ -199,7 +199,8 @@ public theorem D_strip (h : Large L) {z : ℂ} (hl : 1 - width L ≤ z.re)
   have hb := ratio_bound h hc.ge (by grind => linarith) (show |z.im| ≤ _ by grind => linarith)
   have hL := h.pos
   have hlog := disk_free (z := z) (by positivity) (by positivity)
-    ((disk_Fdiff (by linarith)).mono hsub) hn (fun w hw => hb w (hsub hw)) (by linarith)
+    ((disk_Fdiff (lt_add_of_pos_right 1 hd)).mono hsub) hn
+    (fun w hw => hb w (hsub hw)) (by linarith)
   rw [D]
   apply (norm_sub_le ..).trans
   rw [norm_neg,norm_one]

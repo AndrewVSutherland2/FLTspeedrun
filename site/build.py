@@ -1231,6 +1231,19 @@ def untrusted(text: str) -> Markup:
     return el("span", {"class": "u"}, text)
 
 
+# A word of a name longer than this wraps anywhere, like the rest of the contestant's text.
+NAME_WORD_MAX = 40
+
+
+def untrusted_name(text: str) -> Markup:
+    """A name (submitter, models): untrusted(), with each word in a span of its own (class
+    w), so that the line breaks between words, not inside one or at its hyphens."""
+    return el("span", {"class": "u"}, *[
+        el("span", {"class": "w"}, part) if not part.isspace() and len(part) <= NAME_WORD_MAX
+        else part
+        for part in re.split(r"(\s+)", text) if part])
+
+
 def entry_name(r: Record, content: dict) -> Markup:
     """Entry 17, or Entry 17 (label): how the page names a record, by the number of its
     submission, which is the same on every board (the record number is only in the tags)."""
@@ -1335,8 +1348,8 @@ def render_table(board: Board, content: dict) -> Markup:
             "score": el("strong", None, board.fmt(board.value(r))),
             "change": change,
             "pct": board.pct(board.value(r), baseline) + "%",
-            "who": untrusted(r.submitter),
-            "models": untrusted(models_text(r, content)),
+            "who": untrusted_name(r.submitter),
+            "models": untrusted_name(models_text(r, content)),
             "lines": fmt_int(r.source["lines"], C["format"]["group"]),
             "code": fmt_int(r.source["code_lines"], C["format"]["group"]),
             "modules": fmt_int(r.source["modules"], C["format"]["group"]),
@@ -1399,7 +1412,7 @@ def render_tiles(boards: list[Board], content: dict) -> Markup:
                 "date": el("time", {"datetime": iso},
                            fmt_date_long(last.date, L["months_long"]))},
                 "labels.tile_record")),
-            (L["fact_by"], untrusted(who_text(last, content))),
+            (L["fact_by"], untrusted_name(who_text(last, content))),
         ]
         tiles.append(el(
             "li", {"class": "tile " + b.slot},
@@ -1450,7 +1463,7 @@ def render_recent(boards: list[Board], content: dict) -> Markup:
                            " %s " % MIDDOT,
                            el("time", {"datetime": date.isoformat()},
                               day_label(date, L["months_short"], True)),
-                           " %s " % MIDDOT, untrusted(who_text(lead, content))),
+                           " %s " % MIDDOT, untrusted_name(who_text(lead, content))),
                         el("ul", {"class": "ev-boards", "role": "list"}, *rows),
                         el("p", {"class": "ev-summary u"}, lead.summary)))
     return el("ol", {"class": "recent", "role": "list"}, *items)

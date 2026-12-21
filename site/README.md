@@ -190,6 +190,10 @@ the tiles, the list of recent records and the chart tooltips.
   styling: no `style=` attributes in `content.toml`, and no inline event handlers.
 * After assembling the page the build parses it again and fails unless every tag is balanced
   and every `id` is unique.
+* Record text wraps anywhere (class `u`), so that it never widens the page. Names (submitter
+  and models) wrap only between words: each word of up to `NAME_WORD_MAX` (40) characters is a
+  span of its own (class `w`), which the tables keep on one line; a longer word wraps anywhere.
+  A table wider than the window scrolls sideways inside its frame.
 
 `test_build.py` builds from `tests/hostile/` (on all three boards: script and markup injection
 in every text field, aimed also at the tiles, the tab list and the list of recent records,

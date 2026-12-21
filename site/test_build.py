@@ -1328,8 +1328,27 @@ class Shapes(unittest.TestCase):
             write_records(Path(tmp), [record])
             page, diag = build_to(Path(tmp), Path(tmp) / "out", strict=True)
         self.assertEqual(diag.warnings, [])
-        self.assertEqual(page.count('<span class="u">none</span>'), 1)    # the table
+        self.assertEqual(page.count('<span class="u"><span class="w">none</span></span>'), 1)  # the table
         self.assertIn("A. Tester", texts_in(page, "tile")[0])
+
+    def test_names_wrap_between_words(self):
+        """Each word of a name is a span of its own (it wraps between words, not inside one or
+        at its hyphens), in the table, the tile and the recent records; a word longer than
+        NAME_WORD_MAX characters is not, and wraps anywhere like the rest of the text."""
+        long_word = "x" * (build.NAME_WORD_MAX + 1)
+        record = main_record(0, 1000000, "2026-12-14")
+        record["submitter"] = "weiwensangsang"
+        record["models"] = ["Gemini Neon", "GPT-6.3-Astra", long_word]
+        with tempfile.TemporaryDirectory() as tmp:
+            write_records(Path(tmp), [record])
+            page, diag = build_to(Path(tmp), Path(tmp) / "out", strict=True)
+        self.assertEqual(diag.warnings, [])
+        self.assertEqual(page.count('<span class="u"><span class="w">weiwensangsang</span></span>'),
+                         1)                                                   # the table
+        self.assertEqual(page.count('<span class="w">GPT-6.3-Astra,</span>'), 3)
+        self.assertEqual(page.count('<span class="w">Neon,</span> '), 3)
+        self.assertEqual(page.count(' %s</span>' % long_word), 3)
+        self.assertNotIn('<span class="w">' + long_word, page)
 
     def test_two_records_same_day(self):
         self.render([main_record(0, 1000000, "2026-12-14"),

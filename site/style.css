@@ -90,6 +90,7 @@ body {
 
 .wrap { max-width: 76rem; margin: 0 auto; padding: 0 1.25rem; }
 .prose { max-width: 44rem; }
+div.prose + p { margin-top: 0.9rem; }
 .small { font-size: 0.875rem; color: var(--text-2); }
 .muted { color: var(--text-2); }
 
@@ -125,6 +126,8 @@ pre code { font-size: 1em; }
 
 /* Text that comes from a record: wrap anywhere, never widen the page. */
 .u { overflow-wrap: anywhere; word-break: break-word; }
+/* A word of a name: the line breaks between words, and inside one only if it is longer than the line. */
+.u .w { display: inline-block; }
 
 .skip { position: absolute; left: -999rem; top: 0; background: var(--surface); padding: 0.5rem 0.75rem; z-index: 10; }
 .skip:focus { left: 0.5rem; top: 0.5rem; }
@@ -337,8 +340,6 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
 .board .reclabel { font-weight: 650; color: var(--text); margin-right: 0.2rem; }
 .board .c-also { color: var(--text-2); }
 .board .c-date { white-space: nowrap; }
-.board .c-who { min-width: 6.5rem; max-width: 11rem; }
-.board .c-models { min-width: 6.5rem; max-width: 11rem; }
 .board .c-score strong { font-weight: 700; }
 .board .c-change { white-space: nowrap; }
 .board .d-rel { display: block; font-size: 0.8125rem; color: var(--text-2); }
@@ -372,6 +373,8 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
   .board .c-entry { left: 2.9rem; }
   .board tbody.rec:target .c-rank, .board tbody.rec:target .c-entry { background: var(--plane); }
   .board .note-inner { position: sticky; left: 0.25rem; max-width: min(calc(100vw - 3rem), 73rem); }
+  /* A name takes the width of its longest word. */
+  .board .w { white-space: nowrap; }
 }
 
 /* ---- narrower screens: each record becomes a card ---- */
@@ -389,22 +392,26 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
   .board .c-rank, .board .c-entry { grid-column: span 2; font-size: 1rem; width: auto; white-space: nowrap; }
   .board .c-rank::before, .board .c-entry::before { display: inline; margin-right: 0.4rem; }
   .board tr.main > .c-date { grid-column: span 2; text-align: right; color: var(--text-2); align-self: center; }
-  .board .c-score { grid-column: span 3; }
+  /* Each group of fields starts a row of the card: the measures, the people, the files. */
+  .board .c-score { grid-column: 1 / span 3; }
   .board .c-score strong { font-size: 1.1875rem; }
   .board .c-change { grid-column: span 3; white-space: normal; }
   .board .d-rel { display: inline; font-size: inherit; }
-  .board .c-pct, .board .c-also { grid-column: span 2; }
-  .board .c-also { color: inherit; }
-  .board .c-who, .board .c-models { grid-column: span 3; }
-  .board .c-lines, .board .c-code, .board .c-modules { grid-column: span 2; }
-  .board .c-links { grid-column: span 6; }
+  .board .c-pct { grid-column: 1 / span 2; }
+  .board .c-also { grid-column: span 2; color: inherit; }
+  .board .c-who { grid-column: 1 / span 3; }
+  .board .c-models { grid-column: span 3; }
+  .board .c-lines { grid-column: 1 / span 2; }
+  .board .c-code, .board .c-modules { grid-column: span 2; }
+  .board .c-links { grid-column: 1 / span 6; }
   .board tr.note { margin-top: 0.6rem; }
   .board tr.note > td { font-size: 0.875rem; }
   .costs { font-size: 0.875rem; }
 }
 
 @media (max-width: 26rem) {
-  .board .c-pct, .board .c-also { grid-column: span 3; }
+  .board .c-pct { grid-column: 1 / span 3; }
+  .board .c-also { grid-column: span 3; }
   .tile-facts > div { grid-template-columns: 4.75rem minmax(0, 1fr); }
 }
 

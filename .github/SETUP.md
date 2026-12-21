@@ -311,19 +311,24 @@ same proofs and exports, the same dates, submitters, models and summaries, entry
    step 4 the judge answers a pull request that changes `proof-tokens/` with "the board tokens
    has no record yet" (no verdict), and judges the other directories as before.
    Do not merge any submission between this step and step 5.
-3. **Prepare the nine releases**, with the full SHA of the merge commit of step 2:
-
-       python3 -I ~/FLTspeedrun-work/launch/seed_tokens.py --commit FULL_SHA --out DIR
-
-   (the script is kept outside the repository with the other launch material). It checks that
-   the commit is on `main` and that its `proof-tokens/` is the tree of `main-0008:proof` with
-   the judge's Lake files, reads the published records `main-0000` to `main-0008`, counts the
-   tokens of each proof with `judge/flttokens.py`, runs `judge/judge.py verify --board tokens`
-   with both kernels on each of the nine exports (local copies, checked against the SHA-256 of
-   the main releases; about an hour on 16 cores), writes `DIR/tokens-000N/record.json` and
-   `verdict.json` with `judge/make_record.py`, checks the nine records with `site/build.py
-   --check --strict` together with all published ones, and writes `DIR/commands.sh`: the nine
-   `gh release create` commands. Read the files and the commands.
+3. **Prepare the nine releases before the merge, and finish them with the merge commit.** Two
+   scripts do this; they are kept outside the repository with the other launch material, and
+   neither publishes anything. *Before* step 2, the preparation runs on the commit that will be
+   merged (the head of the maintenance pull request; prepare it again if the branch changes):
+   it reads the published records `main-0000` to `main-0008`, counts the tokens of each proof
+   with `judge/flttokens.py`, runs `judge/judge.py verify --board tokens` with both kernels on
+   each of the nine exports (local copies, checked against the SHA-256 of the main releases;
+   about half an hour on 16 cores), and writes the records with `judge/make_record.py`, record
+   8 as a draft. *Right after* step 2, the second script takes the full SHA of the merge commit,
+   in about a minute: it checks that the commit is on `main`, that its `proof-tokens/` is the
+   tree of `main-0008:proof` with the judge's Lake files and that its code is the code that was
+   prepared, that no `tokens-*` release exists and that the ruleset protects `tokens-*`; it
+   writes record 8 on the merge commit, checks the nine records with `site/build.py --check
+   --strict` together with all published ones and with the record store reader of the
+   workflows, and writes, in its output directory `DIR`, the nine `tokens-000N/record.json` and
+   `verdict.json` and `commands.sh`: the nine `gh release create` commands, in the order
+   `tokens-0000` to `tokens-0008`, followed by the rebuild of the page (step 4). Read the files
+   and the commands.
 4. **Publish**, only while no run of **FLTspeedrun record** is in progress or queued (Actions,
    that workflow), and with no submission merged until step 5 is done. Create all nine
    releases in one go, `sh DIR/commands.sh`, and then rebuild the page once,

@@ -213,6 +213,8 @@ neither of them can check every seed record within these limits.
   provided the proof passes every check and still beats the record.
 - A record builds on the proof that is in its directory at the time, or replaces it entirely.
   Either way the whole proof must be present in the pull request.
+- A participant may have at most two pull requests open at a time; GitHub enforces this for
+  accounts without write access to the repository.
 - To enter a proof on both leaderboards, submit it in both directories. To enter only one, change
   only its directory and `submission.json`. The score on the other leaderboard is still shown, for
   information.

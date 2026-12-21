@@ -218,6 +218,9 @@ the whole proof, starting from the axioms?
 proof saves 500 bytes above Mathlib but is 200 bytes larger from the axioms, change only `proof/`.
 A tie on either changed leaderboard also stops a pull request that changes both.
 
+An account without write access to this repository can have at most two pull requests open here at
+a time. GitHub refuses a third with a message about permissions that does not mention the limit.
+
 The judge builds your proof, scores it and checks it, and reports the result on the pull request.
 A maintainer reviews that report before merging. The record to beat is the one in force when the
 pull request is merged. Only records are listed. The full rules are in [RULES.md](RULES.md).

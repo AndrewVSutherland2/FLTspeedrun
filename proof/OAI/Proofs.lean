@@ -1236,7 +1236,7 @@ def build (src dest : Name) : CoreM Unit := do
       v := sub (← project fields v) tab
       v ← smaller v (← reduce v false)
       if !jets then v ← pruneLets v
-      if n != src && single && !padic && (← weight v) ≤ 12000 then
+      if n != src && single && !padic && (← weight v) ≤ 200 then
         tab := tab.insert n (c.levelParams, v)
       else
         v := sub v shared

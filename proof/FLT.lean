@@ -1,3 +1,4 @@
+import OAI.Patterns
 import OAI.Proofs
 import Endgame
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskPanel
@@ -47,4 +48,10 @@ end OAI.NumberTheory.Beal
 set_option Elab.async false in
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16384 in
-compact_proof fermatLastTheorem from OAI.NumberTheory.Beal.sourceFLT
+compact_proof fermatStage from OAI.NumberTheory.Beal.sourceFLT
+
+-- State the frequent arrangements of functions in that proof once each.
+set_option Elab.async false in
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+share_patterns fermatLastTheorem from fermatStage

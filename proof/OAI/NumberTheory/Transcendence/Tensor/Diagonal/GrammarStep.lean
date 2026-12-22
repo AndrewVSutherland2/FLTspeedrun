@@ -118,10 +118,9 @@ theorem fiber [SparseGenus] (hw : 0 < w) (hg : GateOK G S)
   change Near _ _
     (∑ z : Choices A P, (p.gate w N G).coeff j (bill (nextTuple A P z)) *
       ((∏ i, (A i).output.weight (nextTuple A P z i) : ℤ) : ℝ))
-  simp_rw [bill_next P h, nextTuple, fun i => (A i).weight (P i)
-    (fun d t => ((h i).alt d t).small), fun i => (P i).weight (p.wide (h i).ready)]
-  simp only [Fintype.prod_sum]
-  simp_rw [Int.cast_sum, Finset.mul_sum]
+  simp only [bill_next P h, nextTuple, fun i => (A i).weight (P i)
+    (fun d t => ((h i).alt d t).small), fun i => (P i).weight (p.wide (h i).ready),
+    Fintype.prod_sum, Int.cast_sum, Finset.mul_sum]
   rw [Finset.sum_comm]
   refine Near.sum_budget (n := p.C * patchBits w * N)
     (k := p.bits w * N) ?_ (by simpa using data_count P (w := w) hv) ?_

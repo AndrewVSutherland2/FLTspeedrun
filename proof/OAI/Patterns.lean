@@ -1,6 +1,7 @@
 import Lean.Elab.Command
 import Lean.Meta.InferType
 import Lean.Util.InstantiateLevelParams
+import OAI.Proofs
 
 /-!
 # Sharing repeated patterns
@@ -42,6 +43,39 @@ def Node.key (n : Node) : UInt64 :=
     | .var => 1 | .atom => 2 | .app => 3 | .lam => 4 | .pi => 5 | .letE => 6 | .proj => 7
   mixHash (mixHash (mixHash k (hash n.a)) (hash n.b)) (hash n.c)
 
+open Meta in
+/-- For each number `k` of arguments from 2 to `n`, the type `∀ a₁ … aₖ, Sort v` and the
+function of that type which gives the type of `f a₁ … aₖ`. -/
+def Meta.motives (f : Expr) (n : Nat) : MetaM (Array (Expr × Expr)) := do
+  let type ← inferType f
+  let mut r := #[]
+  for k in [2:n + 1] do
+    let some m ← forallBoundedTelescope type k fun xs rest => do
+        if xs.size < k then return none
+        let rest ← Core.betaReduce rest
+        let v := (← getLevel rest).normalize
+        let kind ← Core.betaReduce (← mkForallFVars xs (.sort v))
+        return some (kind, ← mkLambdaFVars xs rest)
+      | return r
+    r := r.push m
+  return r
+
+open Meta in
+/-- For a type `A = ∀ a₁ … aₖ, Sort v` of motives, a function which receives `a₁ … aₖ`,
+then a motive `C : A` paired with some `f : ∀ a₁ … aₖ, C a₁ … aₖ`, and returns
+`f a₁ … aₖ`. Also the function which forms such a pair. -/
+def Meta.packing (kind : Expr) : MetaM (Expr × Expr) := do
+  let k := kind.getForallBinderNames.length
+  forallBoundedTelescope kind k fun xs _ => do
+    let (family, level) ← withLocalDeclD `C kind fun c => do
+      let type ← mkForallFVars xs (mkAppN c xs)
+      return (← mkLambdaFVars #[c] type, (← getLevel type).normalize)
+    let us := [(← getLevel kind).normalize, level]
+    let pair := mkApp2 (.const ``PSigma us) kind family
+    let apply ← withLocalDeclD `p pair fun p =>
+      mkLambdaFVars (xs.push p) (mkAppN (.proj ``PSigma 1 p) xs)
+    return (apply, mkApp2 (.const ``PSigma.mk us) kind family)
+
 structure Graph where
   nodes : IO.Ref (Array Node)
   /-- The number of parents. A node with none does not count. -/
@@ -67,6 +101,8 @@ structure Graph where
   env : Environment
   infer : Expr → IO (Option Expr)
   same : Expr → Expr → IO Bool
+  motives : Expr → Nat → IO (Option (Array (Expr × Expr)))
+  packing : Expr → IO (Option (Expr × Expr))
   /-- The expressions of nodes, for use in the previous function and in comparisons. -/
   exprs : IO.Ref (Std.HashMap Nat Expr)
 
@@ -81,7 +117,8 @@ variable {α β : Type} [BEq α] [Hashable α]
 @[noinline] def look (r : IO.Ref (Std.HashMap α β)) (a : α) : IO (Option β) :=
   return (← r.get)[a]?
 /-- Whether a flag is set, new nodes having none. -/
-@[noinline] def flag (r : IO.Ref (Array Bool)) (i : Nat) : IO Bool := return (← r.get).getD i false
+@[noinline] def flag (r : IO.Ref (Array Bool)) (i : Nat) : IO Bool := do
+  return (← r.get).getD i false
 end
 
 variable (g : Graph)
@@ -1016,9 +1053,10 @@ def reorder (f : Nat) (users : Array Nat) (n : Nat) : IO Unit := do
   if (← g.total.get) ≥ start then rollback g mark
   dec g pattern
 
-def reorderAll : IO Unit := do
+/-- The calls of each closed function with a given number of arguments, functions which
+occur in other ones first. -/
+def groups : IO (Array (Nat × Nat × Array Nat)) := do
   let size ← count g.nodes
-  g.changed.modify fun a => a ++ Array.replicate (size - a.size) false
   let mut full := Array.replicate size false
   for x in [1:size] do
     if (← refs g x) > 0 then
@@ -1039,19 +1077,153 @@ def reorderAll : IO Unit := do
     if xs.size > 2 then order := order.push (← height g memo f, f, n, xs)
   order := order.qsort fun a b => a.1 < b.1 || a.1 == b.1 && (a.2.1 < b.2.1 ||
     a.2.1 == b.2.1 && a.2.2.1 < b.2.2.1)
-  for (_, f, n, xs) in order do reorder g f xs n
+  return order.map (·.2)
+
+def reorderAll : IO Unit := do
+  let size ← count g.nodes
+  g.changed.modify fun a => a ++ Array.replicate (size - a.size) false
+  for (f, n, xs) in ← groups g do reorder g f xs n
+  g.log.set #[]
+
+/-! ### Arguments which occur together
+
+Many functions receive the same arguments first, for example two rings and their
+structures. So we state each such list once, as the function `fun p => p.2 a₁ … aₖ`,
+and apply it to the functions, paired with a motive for their types. -/
+
+/-- A function with its calls. For each `k` there is the type of motives with the
+motive, and hashes of the different lists of the first `k` arguments. -/
+structure Client where
+  f : Nat
+  n : Nat
+  places : Array Nat
+  calls : Array (Array Nat)
+  motives : Array (Expr × Expr)
+  lists : Array (Array UInt64)
+  deriving Inhabited
+
+/-- Choose for each client how many arguments to take from a list, or 0. Start with a
+low price for the lists, because they only pay if several clients use them. -/
+def chooseLists (clients : Array Client) : Array Nat := Id.run do
+  let mut choice := Array.replicate clients.size 0
+  let mut users : Std.HashMap UInt64 Nat := {}
+  for price in [2, 4, 7, 9, 9, 9] do
+    for h : i in [:clients.size] do
+      let c := clients[i]
+      let old := choice[i]!
+      if old > 0 then
+        for l in c.lists[old - 2]! do users := users.modify l (· - 1)
+      let mut best := (0, 0)
+      for h : j in [:c.lists.size] do
+        let k := j + 2
+        let mut new := 0
+        for l in c.lists[j] do
+          if users.getD l 0 == 0 then new := new + 1
+        let saved := 9 * (k - 1) * c.lists[j].size
+        let cost := price * k * new + 9 * (2 * k + 8)
+        if saved > cost + best.2 then best := (k, saved - cost)
+      choice := choice.set! i best.1
+      if best.1 > 0 then
+        for l in c.lists[best.1 - 2]! do
+          users := users.alter l fun n => some (n.getD 0 + 1)
+  return choice
+
+def bundle : IO Unit := do
+  let size ← count g.nodes
+  g.changed.modify fun a => a ++ Array.replicate (size - a.size) false
+  let mut clients := #[]
+  for (f, n, xs) in ← groups g do
+    if xs.size < 3 then continue
+    let some motives ← g.motives (← toExpr g g.exprs {} f) (min n 12) | continue
+    let mut places := #[]
+    let mut calls := #[]
+    for x in xs do
+      let (h, args) ← openSpine g x
+      if h == f && args.size == n then
+        places := places.push x
+        calls := calls.push args
+    let mut lists := #[]
+    let mut keys : Array UInt64 := calls.map fun args => hash args[0]!
+    for h : j in [:motives.size] do
+      keys := keys.zipWith (fun k args => mixHash k (hash args[j + 1]!)) calls
+      let kind := hash motives[j].1
+      lists := lists.push ((Std.HashSet.ofArray keys).toArray.map (mixHash kind))
+    clients := clients.push { f, n, places, calls, motives, lists }
+  let packs ← IO.mkRef ({} : Std.HashMap Expr (Nat × Nat))
+  -- The new contents of the calls, if `k` arguments come from a list.
+  let form (c : Client) (k : Nat) : IO (Array (Nat × Node)) := do
+    let (kind, motive) := c.motives[k - 2]!
+    let (list, pair) ← match ← look packs kind with
+      | some p => pure p
+      | none =>
+        let some (list, pair) ← g.packing kind | return #[]
+        let p := (← ofExpr g list, ← ofExpr g pair)
+        packs.modify (·.insert kind p)
+        pure p
+    let p ← app g (← app g pair (← ofExpr g motive)) c.f
+    let parts ← openParts g list
+    let mut change := #[]
+    for x in c.places, args in c.calls do
+      if (← refs g x) == 0 || parts.contains x then continue
+      let mut l := list
+      for a in args[:k] do l ← app g l a
+      let mut y := l
+      let mut last := p
+      for a in args[k:] do
+        y ← app g y last
+        last := a
+      change := change.push (x, { kind := .app, a := y, b := last })
+    return change
+  -- First the lists which several functions could use, then what pays one by one.
+  let mark ← count g.log
+  let start ← g.total.get
+  let old ← clients.mapM fun c => c.places.mapM fun x => return (x, ← node g x)
+  for calls in old do
+    for (x, n) in calls do
+      let changed ← flag g.changed x
+      g.log.modify (·.push (x, n, changed))
+  let mut now := old
+  let choice := chooseLists clients
+  for h : i in [:clients.size] do
+    if choice[i]! > 0 then
+      let change ← form clients[i] choice[i]!
+      for (x, n) in change do assign g x n
+      now := now.set! i change
+  for _ in [:2] do
+    for h : i in [:clients.size] do
+      let c := clients[i]
+      let mut size ← g.total.get
+      if choice[i]! > 0 then
+        for (x, n) in old[i]! do assign g x n
+        if (← g.total.get) < size then
+          size ← g.total.get
+          now := now.set! i old[i]!
+        else for (x, n) in now[i]! do assign g x n
+      for h : j in [:c.lists.size] do
+        if c.lists[j].size * (j + 1) ≤ j + 6 then continue
+        let change ← form c (j + 2)
+        for (x, n) in change do assign g x n
+        if (← g.total.get) < size then
+          size ← g.total.get
+          now := now.set! i change
+        else for (x, n) in now[i]! do assign g x n
+  if (← g.total.get) ≥ start then rollback g mark
+  for calls in old do
+    for (x, n) in calls do
+      if (← node g x).key != n.key then g.changed.modify (·.set! x true)
   g.log.set #[]
 
 /-! ### The command -/
 
-inductive Pass | patterns | terms | order
+inductive Pass | patterns | terms | order | bundle
 
 def isOwn (stage n : Name) : Bool := stage.isPrefixOf (privateToUserName n) || stage.isPrefixOf n
 
 /-- Rewrite the proof `src` and its lemmas in the namespace `src`, and state everything
-in that namespace again under `dest`. Definitions and statements only change their names,
-because a definition can cite a lemma, whose proof is new. -/
-def build (src dest : Name) (passes : List Pass) : CoreM Unit := do
+in that namespace again under `dest`. Definitions and statements only change their names.
+A definition can cite a lemma, for instance for the laws of a structure. Then it receives
+the new proof itself, which saves the statement, unless the lemma should `keep` its name. -/
+def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM Unit := do
   let env ← getEnv
   let core ← read
   let state ← get
@@ -1093,7 +1265,9 @@ def build (src dest : Name) (passes : List Pass) : CoreM Unit := do
     changed := ← IO.mkRef #[]
     find := ← IO.mkRef {}, atoms := ← IO.mkRef #[], atomIds := ← IO.mkRef {}
     total := ← IO.mkRef 0, log := ← IO.mkRef #[], terms := ← IO.mkRef {}
-    types := ← IO.mkRef {}, keep := ← IO.mkRef #[true], env, infer, same, exprs := ← IO.mkRef {} }
+    types := ← IO.mkRef {}, keep := ← IO.mkRef #[true], env, infer, same
+    motives := fun f n => run (Meta.motives f n), packing := fun a => run (Meta.packing a)
+    exprs := ← IO.mkRef {} }
   -- Keep all nodes of the statements and definitions.
   let mut kept : Array Nat := #[]
   let mut proofs : Array (Name × Nat) := #[]
@@ -1120,6 +1294,7 @@ def build (src dest : Name) (passes : List Pass) : CoreM Unit := do
     | .patterns => state ← round g state
     | .terms => shareTerms g roots
     | .order => reorderAll g
+    | .bundle => bundle g
     sizes := sizes.push (← g.total.get)
   logInfo m!"{last} kept nodes, {proofs.size} proofs, bytes {sizes}"
   let names ← names.get
@@ -1135,6 +1310,10 @@ def build (src dest : Name) (passes : List Pass) : CoreM Unit := do
       let value ← match proof.find? c.name with
         | some x => toExpr g memo names x
         | none => new a.value
+      -- Put the proof itself in the place of the lemma, which saves the statement.
+      if c.name != src && isProof c && !keep (c.name.replacePrefix (src ++ `lemmas) .anonymous) then
+        memo.modify (·.insert (← atom g (.const c.name [])) value)
+        continue
       addDecl <| .thmDecl { a with name, type, value, all := [name] }
     | .defnInfo a =>
       addDecl <| .defnDecl { a with name, type, value := ← new a.value, all := [name] }
@@ -1152,7 +1331,7 @@ open Lean.Elab.Command in
 elab "share_patterns " dest:ident " from " src:ident : command => do
   let src ← resolveGlobalConstNoOverload src
   let dest := (← getCurrNamespace) ++ dest.getId
-  liftCoreM <| build src dest
-    [.terms, .patterns, .patterns, .patterns, .terms, .patterns, .order]
+  liftCoreM <| build src dest Proofs.keepPadic
+    [.terms, .patterns, .patterns, .patterns, .terms, .patterns, .order, .bundle]
 
 end ShortFLT.Patterns

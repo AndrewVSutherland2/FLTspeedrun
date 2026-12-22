@@ -1016,93 +1016,6 @@ def openBlocks (e : Expr) : CoreM Expr :=
     if values.isEmpty then return .continue
     return .visit (rest.instantiateRev values))
 
-section
-open Lean.Meta
-
-/-- Find expressions that recur under different numbers of binders. -/
-partial def factors (v : Expr) : MetaM (Array Expr) := do
-  let seen ← IO.mkRef ({} : Std.HashMap Expr Nat)
-  let found ← IO.mkRef #[]
-  let rec visit (t : Expr) (d : Nat) : MetaM Unit := do
-    unless t.hasFVar do return
-    if let some k := (← seen.get)[t]? then
-      if k != d && k != 0 && !t.isFVar && !t.hasLooseBVars then
-        found.modify (·.push t)
-        seen.modify (·.insert t 0)
-      return
-    seen.modify (·.insert t d)
-    match t with
-    | .lam _ a b _ | .forallE _ a b _ => visit a d; visit b (d+1)
-    | .letE _ a e b _ => visit a d; visit e d; visit b (d+1)
-    | .app f x => visit f d; visit x d
-    | .proj _ _ x | .mdata _ x => visit x d
-    | _ => pure ()
-  visit v 1
-  found.get
-
-/-- Give repeated calculations local names, starting with the smallest.
-The variable numbers in a term normally shift every time we introduce a
-hypothesis. Naming the term once lets all those uses share the calculation.
-Keep small applications inline to pay for the type of each new let. -/
-def shareBody (v : Expr) (minSize := 3) (maxLets := 0) : MetaM Expr := do
-  let mut tab : Std.HashMap Expr Expr := {}
-  let mut lets := #[]
-  let replace (m : Std.HashMap Expr Expr) (e : Expr) :=
-    e.replace fun x => if x.hasFVar then m[x]? else some x
-  for t in (← factors v).qsort (·.approxDepth < ·.approxDepth) do
-    if maxLets != 0 && lets.size ≥ maxLets then break
-    let x := replace tab t
-    let n ← IO.mkRef 0
-    x.forEach' fun y => do
-      if !y.hasFVar || y.isFVar then return false
-      n.modify (· + 1)
-      return true
-    if (← n.get) < minSize then continue
-    let f := mkFVar (← mkFreshFVarId)
-    let ty ← inferType t
-    lets := lets.push (f, replace tab ty, x)
-    tab := tab.insert t f
-  if lets.isEmpty then return v
-  let xs := lets.map (·.1)
-  let mut out := (replace tab v).abstract xs
-  for i in [:lets.size] do
-    let j := lets.size - 1 - i
-    let (_, ty, x) := lets[j]!
-    let as := xs.extract 0 j
-    out := mkLet `s (ty.abstract as) (x.abstract as) out
-  return out
-
-/-- A term involving an inner hypothesis only becomes a candidate when we
-open that binder. Work outwards from nested functions and keep a local
-binding only when it reduces the number of distinct subexpressions. -/
-def shareNested (v : Expr) : MetaM Expr :=
-  Meta.transform v
-    (pre := fun t => return if t.approxDepth < 16 then .done t else .continue)
-    (post := fun t => do
-      if !t.isLambda && !t.isLet then return .done t
-      lambdaLetTelescope t fun xs b => do
-        let x ← shareBody b 5 8
-        if x == b then return .done t
-        let r ← mkLambdaFVars xs x (generalizeNondepLet := false)
-        return .done (← smaller t r))
-
-/-- More selective factoring can avoid paying for the types of small lets. -/
-def shareTheorem (v : Expr) : MetaM Expr := do
-  let top ← lambdaTelescope v fun xs b => do
-    let a ← mkLambdaFVars xs (← shareBody b)
-    let c ← mkLambdaFVars xs (← shareBody b 7)
-    let d ← mkLambdaFVars xs (← shareBody b 2)
-    let e ← mkLambdaFVars xs (← shareBody b 5)
-    smaller (← smaller a c) (← smaller d e)
-  -- Keep the nested pass out of large expressions and bound the extra
-  -- binder depth even if several nested scopes each benefit from sharing.
-  if v.approxDepth > 220 || (← weight v) > 3600 then return top
-  let nested ← shareNested v
-  if nested.approxDepth > v.approxDepth + 16 then return top
-  smaller top nested
-
-end
-
 abbrev Repl := Std.HashMap Name (List Name × Expr)
 
 /-- Replace constants throughout an expression. A replacement may be a new
@@ -1231,12 +1144,10 @@ def build (src dest : Name) : CoreM Unit := do
         v ← smaller v (← openBlocks v)
       v ← Core.transform v (pre := fun t =>
         return .continue (some (pack (packIntro (useFields t)))))
-      if !jets && v.approxDepth ≤ 700 then
-        v ← smaller v (← (shareTheorem v).run')
       v := sub (← project fields v) tab
       v ← smaller v (← reduce v false)
       if !jets then v ← pruneLets v
-      if n != src && single && !padic && (← weight v) ≤ 200 then
+      if n != src && single && !padic && (← weight v) ≤ 500 then
         tab := tab.insert n (c.levelParams, v)
       else
         v := sub v shared
@@ -1251,8 +1162,6 @@ def build (src dest : Name) : CoreM Unit := do
       -- A definition can contain proofs, for instance the laws of a
       -- ring homomorphism. Simplify those proofs before substitution.
       let mut body ← smaller a.value (← reduce a.value true)
-      if !jets && body.approxDepth ≤ 320 then
-        body ← smaller body (← (shareTheorem body).run')
       let mut body' := sub (← project fields body) tab
       if !jets && body'.approxDepth ≤ 320 then
         body' ← smaller body' (← reduce body' false)

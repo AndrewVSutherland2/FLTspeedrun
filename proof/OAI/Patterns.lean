@@ -295,7 +295,8 @@ where go (memo : IO.Ref (Std.HashMap (Nat × Nat) Nat)) (x d : Nat) : IO Nat := 
   if let some y := ← look memo (x, d) then return y
   let n ← node g x
   let y ← match n.kind with
-    | .var => f (n.a - d) d
+    -- The recorded range can be too large after a change.
+    | .var => if n.a < d then pure x else f (n.a - d) d
     | .atom => pure x
     | .app => app g (← go memo n.a d) (← go memo n.b d)
     | .lam | .pi => make g { n with a := ← go memo n.a d, b := ← go memo n.b (d + 1) }
@@ -1235,7 +1236,7 @@ def ordered (roots : Array Nat) : IO (Array Nat) := do
   for x in roots do visit 100000 x
   order.get
 
-/-- Let equal terms be the same node again. -/
+/-- Let equal terms be the same node again, and find their free variables anew. -/
 def merge (roots : Array Nat) : IO Unit := do
   let same ← IO.mkRef (Array.replicate (← count g.nodes) 0)
   let mut known : Std.HashMap UInt64 Nat := {}
@@ -1250,11 +1251,17 @@ def merge (roots : Array Nat) : IO Unit := do
     | some y => same.modify (·.set! x y)
     | none =>
       if new.key != n.key then assign g x new
+      let (r, free) ← extent g new
+      g.range.modify (·.set! x r)
+      g.free.modify (·.set! x free)
       known := known.insert new.key x
       same.modify (·.set! x x)
   for x in roots do
     let y ← at! same x
     if y != x then assign g x (← node g y)
+  -- Forget other nodes, whose free variables can be out of date.
+  g.find.set known
+  g.terms.set {}
   g.spines.set #[]
 
 /-- A simpler form of a node, if there is one. -/
@@ -1281,35 +1288,53 @@ def simpler (x : Nat) : IO (Option Nat) := do
     return args[c.numParams + i]!
   | _ => return none
 
-/-- Undo functions with few calls if they do not pay any more. -/
-def unfold (roots : Array Nat) : IO Unit := do
-  let mut calls : Std.HashMap Nat (Array (Nat × Array Nat)) := {}
+/-- Take the size of the open part of a term, written as a tree, from a budget. -/
+partial def spend (x budget : Nat) : IO Nat := do
+  if budget == 0 || x == 0 || (← range g x) == 0 then return budget
+  let (a, b, c) := kids (← node g x)
+  spend c (← spend b (← spend a (budget - 1)))
+
+/-- Undo functions with few calls if they do not pay any more. The kernel checks the
+value of a function again for each call, so `limit` is the largest size if there are
+several calls. -/
+def unfold (roots : Array Nat) (limit : Nat) : IO Unit := do
+  let size ← count g.nodes
+  -- For each application its head, if this is a function with few calls.
+  let heads ← IO.mkRef (Array.replicate size 0)
+  let places ← IO.mkRef (Array.replicate size (#[] : Array Nat))
   let mut order := #[]
   for x in ← ordered g roots do
     let n ← node g x
-    if n.kind == .lam then
+    match n.kind with
+    | .lam =>
       if (← refs g x) ≤ 12 then
+        heads.modify (·.set! x x)
         order := order.push x
-        calls := calls.insert x #[]
-    else if n.kind == .app then
-      let (f, args) ← spine g x
-      if calls.contains f && !(← at! g.keep x) then
-        calls := calls.modify f (·.push (x, args))
+    | .app =>
+      let f ← at! heads n.a
+      if f != 0 then
+        heads.modify (·.set! x f)
+        unless ← at! g.keep x do places.modify (·.modify f (·.push x))
+    | _ => pure ()
   for f in order do
-    let places := calls[f]!
-    if places.isEmpty then continue
+    let mut calls := #[]
+    for x in ← at! places f do
+      if (← refs g x) > 0 then
+        -- Other changes can have reached this call.
+        let (f', args) ← spine g x
+        if f' == f then calls := calls.push (x, args)
+    if calls.isEmpty then continue
     let mut k := 0
     let mut body := f
-    while (← node g body).kind == .lam && places.any (·.2.size > k) do
+    while (← node g body).kind == .lam && calls.any (·.2.size > k) do
       body := (← node g body).b
       k := k + 1
+    if calls.size > 1 then if (← spend g body limit) == 0 then continue
     let before ← g.total.get
     let mut old := #[]
-    for (x, args) in places do
+    for (x, args) in calls do
       if args.size != k || (← refs g x) == 0 then continue
-      -- Other changes can have reached this call.
-      let (f', args) ← spine g x
-      if f' != f || args.size != k then continue
+      -- Another call can be inside this one, but its new form is equal.
       old := old.push (x, ← node g x)
       assign g x (← node g (← subst g body args))
     if (← g.total.get) < before then
@@ -1318,7 +1343,7 @@ def unfold (roots : Array Nat) : IO Unit := do
   merge g roots
 
 /-- Rewrite each node where it saves something, then undo functions. -/
-def simplify (roots : Array Nat) : IO Unit := do
+def simplify (roots : Array Nat) (limit : Nat) : IO Unit := do
   for x in ← ordered g roots do
     if (← refs g x) == 0 || (← at! g.keep x) then continue
     let some y ← simpler g x | continue
@@ -1328,13 +1353,12 @@ def simplify (roots : Array Nat) : IO Unit := do
     if (← g.total.get) < before then
       g.changed.modify fun a => if x < a.size then a.set! x true else a
     else assign g x old
-  merge g roots
-  unfold g roots
+  unfold g roots limit
   g.log.set #[]
 
 /-! ### The command -/
 
-inductive Pass | patterns | terms | order | bundle | simplify
+inductive Pass | patterns | terms | order | bundle | simplify (limit : Nat)
 
 /-- Whether a module belongs to the project and not to Mathlib. -/
 def isOwn (module : Name) : Bool :=
@@ -1415,7 +1439,7 @@ def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM 
   let roots := kept ++ proofs.map (·.2)
   for pass in passes do
     match pass with
-    | .simplify => simplify g roots
+    | .simplify limit => simplify g roots limit
     | .patterns => state ← round g state
     | .terms => shareTerms g roots
     | .order => reorderAll g
@@ -1466,6 +1490,6 @@ elab "share_patterns " dest:ident " from " src:ident : command => do
   let src ← resolveGlobalConstNoOverload src
   let dest := (← getCurrNamespace) ++ dest.getId
   liftCoreM <| build src dest Proofs.keepPadic
-    [.simplify, .terms, .patterns, .simplify, .patterns, .patterns, .order, .bundle, .simplify]
+    [.simplify 300000, .terms, .patterns, .patterns, .order, .simplify 64, .bundle]
 
 end ShortFLT.Patterns

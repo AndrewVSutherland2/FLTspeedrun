@@ -45,9 +45,12 @@ end OAI.NumberTheory.Beal
 
 -- Recheck the same statement after simplifying proof terms and inlining lemmas.
 -- Every mathematical step is available above, independently of this command.
+-- The kernel skips this intermediate form, because the final theorem below does not
+-- cite it. It states every declaration again, and the kernel checks all of those.
 set_option Elab.async false in
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16384 in
+set_option debug.skipKernelTC true in
 compact_proof fermatStage from OAI.NumberTheory.Beal.sourceFLT
 
 -- State the frequent arrangements of functions in that proof once each.

@@ -901,10 +901,11 @@ def shareTerms (roots : Array Nat) : IO Unit := do
       let size := 64 * 18 * vars + s.own[xs[0]!]!
       if saved > size then order := order.push (saved - size, xs)
   order := order.qsort fun a b => a.1 > b.1 || a.1 == b.1 && a.2[0]! < b.2[0]!
-  for (_, xs) in order do
+  -- State all functions before the first change. Then their bodies take part in it.
+  let trials ← order.mapM fun (_, xs) => return (← abstract g s xs[0]!, xs)
+  for (pattern, xs) in trials do
     let start ← g.total.get
     let mark ← count g.log
-    let pattern ← abstract g s xs[0]!
     inc g pattern
     let parts ← openParts g pattern
     for x in xs do
@@ -920,14 +921,137 @@ def shareTerms (roots : Array Nat) : IO Unit := do
     dec g pattern
   g.log.set #[]
 
+/-! ### The order of arguments
+
+Two calls share their first arguments, but not a later one if an earlier one differs. So
+let the arguments which vary least come first, as far as their types allow this. -/
+
+/-- The height of a term. -/
+partial def height (memo : IO.Ref (Std.HashMap Nat Nat)) (x : Nat) : IO Nat := do
+  if x == 0 then return 0
+  if let some h := ← look memo x then return h
+  let (a, b, c) := kids (← node g x)
+  let h := max (← height memo a) (max (← height memo b) (← height memo c)) + 1
+  memo.modify (·.insert x h)
+  return h
+
+/-- The types of `n` arguments of a function and its value there. All are terms with
+`n` variables. -/
+def expand (f n : Nat) : IO (Option (Array Nat × Nat)) := do
+  let mut types := #[]
+  if (← node g f).kind == .lam then
+    let mut f := f
+    for i in [:n] do
+      let { kind, a, b, .. } ← node g f
+      unless kind == .lam do return none
+      types := types.push (← lift g a (n - i))
+      f := b
+    return some (types, f)
+  let some t ← tele g f | return none
+  let mut t := t
+  let mut value := f
+  for i in [:n] do
+    let some s ← t.expose g | return none
+    types := types.push (← s.domain g)
+    let v ← var g (n - 1 - i)
+    t ← s.step g v
+    value ← app g value v
+  return some (types, value)
+
+/-- Choose the next argument, always the one which leads to the fewest partial
+applications. Returns the order if it saves something. -/
+def bestOrder (types : Array Nat) (calls : Array (Array Nat)) : IO (Option (Array Nat)) := do
+  let n := types.size
+  let mut free := #[]
+  for t in types do free := free.push (← at! g.free t)
+  let mut order := #[]
+  let mut used := 0
+  let mut keys : Array UInt64 := Array.replicate calls.size 1
+  let mut before : Array UInt64 := keys
+  let mut nodes := 0
+  let mut nodesBefore := 0
+  for i in [:n] do
+    let mut best := (0, calls.size + 1, keys)
+    for j in [:n] do
+      unless order.contains j || free[j]! &&& used != free[j]! do
+        let next := calls.zipWith (fun args k => mixHash k (hash args[j]!)) keys
+        let count := (Std.HashSet.ofArray next).size
+        if count < best.2.1 then best := (j, count, next)
+    if best.2.1 > calls.size then return none
+    order := order.push best.1
+    used := used ||| 1 <<< (n - 1 - best.1)
+    nodes := nodes + best.2.1
+    keys := best.2.2
+    before := calls.zipWith (fun args k => mixHash k (hash args[i]!)) before
+    nodesBefore := nodesBefore + (Std.HashSet.ofArray before).size
+  return if nodes < nodesBefore then some order else none
+
+/-- Change the order of the arguments of a function for all its calls. -/
+def reorder (f : Nat) (users : Array Nat) (n : Nat) : IO Unit := do
+  let some (types, value) ← expand g f n | return
+  let mut calls := #[]
+  let mut places := #[]
+  for x in users do
+    -- A change of another function can have changed this call too.
+    let (h, args) ← openSpine g x
+    if h == f && args.size == n then
+      places := places.push x
+      calls := calls.push args
+  let some order ← bestOrder g types calls | return
+  let place (bound i d : Nat) : IO Nat :=
+    var g (bound - 1 - (order.idxOf? (n - 1 - i)).getD 0 + d)
+  let mut pattern ← mapVars g (place n) value
+  for i in [:n] do
+    let k := n - 1 - i
+    pattern ← make g { kind := .lam, a := ← mapVars g (place k) types[order[k]!]!, b := pattern }
+  let start ← g.total.get
+  let mark ← count g.log
+  inc g pattern
+  let parts ← openParts g pattern
+  for x in places, args in calls do
+    if (← refs g x) == 0 || parts.contains x then continue
+    let mut y := pattern
+    for i in order.pop do y ← app g y args[i]!
+    replace g x { kind := .app, a := y, b := args[order.back!]! }
+  if (← g.total.get) ≥ start then rollback g mark
+  dec g pattern
+
+def reorderAll : IO Unit := do
+  let size ← count g.nodes
+  g.changed.modify fun a => a ++ Array.replicate (size - a.size) false
+  let mut full := Array.replicate size false
+  for x in [1:size] do
+    if (← refs g x) > 0 then
+      let n ← node g x
+      let (a, b, c) := kids n
+      if n.kind != .app then full := full.set! a true
+      full := (full.set! b true).set! c true
+  let mut groups : Std.HashMap (Nat × Nat) (Array Nat) := {}
+  for x in [1:size] do
+    if full[x]! && (← refs g x) > 0 && !(← at! g.keep x) then
+      if ← isCall g x then
+        let (h, args) ← openSpine g x
+        if args.size > 1 then
+          groups := groups.alter (h, args.size) fun a => some ((a.getD #[]).push x)
+  let memo ← IO.mkRef {}
+  let mut order := #[]
+  for ((f, n), xs) in groups do
+    if xs.size > 2 then order := order.push (← height g memo f, f, n, xs)
+  order := order.qsort fun a b => a.1 < b.1 || a.1 == b.1 && (a.2.1 < b.2.1 ||
+    a.2.1 == b.2.1 && a.2.2.1 < b.2.2.1)
+  for (_, f, n, xs) in order do reorder g f xs n
+  g.log.set #[]
+
 /-! ### The command -/
+
+inductive Pass | patterns | terms | order
 
 def isOwn (stage n : Name) : Bool := stage.isPrefixOf (privateToUserName n) || stage.isPrefixOf n
 
 /-- Rewrite the proof `src` and its lemmas in the namespace `src`, and state everything
 in that namespace again under `dest`. Definitions and statements only change their names,
 because a definition can cite a lemma, whose proof is new. -/
-def build (src dest : Name) (passes : List Bool) : CoreM Unit := do
+def build (src dest : Name) (passes : List Pass) : CoreM Unit := do
   let env ← getEnv
   let core ← read
   let state ← get
@@ -991,8 +1115,11 @@ def build (src dest : Name) (passes : List Bool) : CoreM Unit := do
   let mut state : State := {}
   let mut sizes := #[start]
   let roots := kept ++ proofs.map (·.2)
-  for terms in passes do
-    if terms then shareTerms g roots else state ← round g state
+  for pass in passes do
+    match pass with
+    | .patterns => state ← round g state
+    | .terms => shareTerms g roots
+    | .order => reorderAll g
     sizes := sizes.push (← g.total.get)
   logInfo m!"{last} kept nodes, {proofs.size} proofs, bytes {sizes}"
   let names ← names.get
@@ -1026,6 +1153,6 @@ elab "share_patterns " dest:ident " from " src:ident : command => do
   let src ← resolveGlobalConstNoOverload src
   let dest := (← getCurrNamespace) ++ dest.getId
   liftCoreM <| build src dest
-    [true, false, false, false, true, false]
+    [.terms, .patterns, .patterns, .patterns, .terms, .patterns, .order]
 
 end ShortFLT.Patterns

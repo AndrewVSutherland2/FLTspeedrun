@@ -1,5 +1,5 @@
 {
   "submitter": "Felix Pernegger",
-  "models": ["Claude Opus 5.6"],
-  "summary": "Share the proofs for composing pure tensors and for turning on the grid, replace some expensive tactic calls by short terms, remove unused lemmas, and remove unneeded imports throughout the project."
+  "models": ["Opus 5.6"],
+  "summary": "Minor optimizations, tighten up the import graph, remove unused declarations."
 }

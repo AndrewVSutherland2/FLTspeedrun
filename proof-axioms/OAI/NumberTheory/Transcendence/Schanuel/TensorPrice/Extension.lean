@@ -1,6 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Mask
+public import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
 # TensorPrice: stretching sites, price extension.

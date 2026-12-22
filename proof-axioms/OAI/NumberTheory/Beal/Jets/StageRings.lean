@@ -273,7 +273,7 @@ variable (K) in
 lemma xi_regular (s) : F.xi K s ∈ nonZeroDivisors _ := by
   rw [mem_nonZeroDivisors_iff_left, xi, incl]
   intro x hx
-  rw [← Algebra.smul_def, smul_eq_zero] at hx
+  rw [← Algebra.smul_def, (F.basis K).smul_eq_zero] at hx
   exact hx.resolve_left (F.ξ_ne _)
 
 lemma kernel_prod_bound {s} {σ : Branch p K} {x}
@@ -326,32 +326,243 @@ private lemma Match.place {σ τ : Branch p K} (h : Match σ τ) : v σ = v τ :
   rw [← sub_add_cancel (τ x) (σ x ^ p.val)]
   exact (IsUltrametricDist.norm_add_le_max ..).trans_lt (max_lt (h x) hlt)
 
-section Inertia
+section Digits
 
-variable [IsGalois ℚ K]
+variable {F : Type*} [NormedField F] [IsUltrametricDist F]
+open Finset
 
+/-- Raising to the power `p` brings close integral elements closer. -/
+private lemma pow_close {p : ℕ} {r : ℝ} (hr : ‖(p : F)‖ ≤ r) {a b : F} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1)
+    (h : ‖a - b‖ ≤ r) : ‖a ^ p - b ^ p‖ ≤ r * ‖a - b‖ := by
+  have r0 := (norm_nonneg _).trans hr
+  have k (i : ℕ) : ‖a ^ i - b ^ i‖ ≤ r := by
+    induction i with
+    | zero => rwa [pow_zero, pow_zero, sub_self, norm_zero]
+    | succ i ih =>
+      rw [pow_succ, pow_succ, show a ^ i * a - b ^ i * b = a ^ i * (a - b) + (a ^ i - b ^ i) * b by
+            ring]
+      refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_) <;> rw [norm_mul]
+      · exact (mul_le_of_le_one_left (norm_nonneg _) (by
+              rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) ha)).trans h
+      · exact (mul_le_of_le_one_right (norm_nonneg _) hb).trans ih
+  rw [← geom_sum₂_mul, norm_mul]
+  refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+  have : ∑ i ∈ range p, a ^ i * b ^ (p - 1 - i) =
+      ∑ i ∈ range p, (a ^ i - b ^ i) * b ^ (p - 1 - i) + p * b ^ (p - 1) := by
+    rw [← nsmul_eq_mul, ← card_range p, ← sum_const, card_range, ← sum_add_distrib]
+    refine sum_congr rfl fun i hi => ?_
+    rw [sub_mul, ← pow_add, Nat.add_sub_cancel' (Nat.le_sub_one_of_lt (mem_range.1 hi)),
+        sub_add_cancel]
+  have q (i : ℕ) : ‖b ^ i‖ ≤ 1 := by rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hb
+  rw [this]
+  refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
+  · refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg r0 fun i _ => ?_
+    rw [norm_mul]
+    exact (mul_le_of_le_one_right (norm_nonneg _) (q _)).trans (k i)
+  · rw [norm_mul]
+    exact (mul_le_of_le_one_right (norm_nonneg _) (q _)).trans hr
+
+private lemma pow_tendsto {p : ℕ} (hp : ‖(p : F)‖ < 1) {a b : F} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1)
+    (h : ‖a - b‖ < 1) :
+    Filter.Tendsto (fun N => ‖a ^ p ^ N - b ^ p ^ N‖) Filter.atTop (nhds 0) := by
+  let r := max ‖(p : F)‖ ‖a - b‖
+  have r0 : 0 ≤ r := le_max_of_le_left (norm_nonneg _)
+  have r1 : r < 1 := max_lt hp h
+  refine squeeze_zero (fun _ => norm_nonneg _) (fun N => ?_)
+      (tendsto_pow_atTop_nhds_zero_of_lt_one r0 r1)
+  have : ‖a ^ p ^ N - b ^ p ^ N‖ ≤ r ^ N * ‖a - b‖ := by
+    induction N with
+    | zero => simp
+    | succ N ih =>
+      rw [pow_succ, pow_mul, pow_mul, pow_succ', mul_assoc]
+      refine (pow_close (le_max_left _ ‖a - b‖) ?_ ?_ ?_).trans (mul_le_mul_of_nonneg_left ih r0)
+      · rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) ha
+      · rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hb
+      · exact ih.trans ((mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ r0 r1.le)).trans
+            (le_max_right _ _))
+  exact this.trans (mul_le_of_le_one_right (pow_nonneg r0 _) h.le)
+
+/-- Ring homomorphisms from a discretely valued field that agree on the residue field
+number at most the ramification index. -/
+private theorem card_le {K ι : Type*} [Field K] [Finite ι] (t : ι → K →+* F)
+    (ht : Function.Injective t)
+    (w : K → ℝ) (hw : ∀ i x, ‖t i x‖ = w x) (hm : ∀ i j x, w x ≤ 1 → ‖t i x - t j x‖ < 1)
+    {p e : ℕ} (p0 : (p : K) ≠ 0) (p1 : ‖(p : F)‖ < 1) {π : K} (πo : w π ≤ 1) (π1 : ∀ x, w x < 1 →
+        w x ≤ w π)
+    (πe : w π ^ e = w p) (R : Set K) (hR : R.Finite) (R1 : ∀ r ∈ R, w r ≤ 1)
+    (hr : ∀ N x, w x ≤ 1 → ∃ r ∈ R, w (x - r ^ p ^ N) < 1) : Nat.card ι ≤ e := by
+  classical
+  have := Fintype.ofFinite ι
+  rw [Nat.card_eq_fintype_card]
+  by_contra! hc
+  obtain ⟨i₀⟩ : Nonempty ι := Fintype.card_pos_iff.1 ((Nat.zero_le _).trans_lt hc)
+  have wm x y : w (x * y) = w x * w y := by simp only [← hw i₀, map_mul, norm_mul]
+  have wp (x : K) (n : ℕ) : w (x ^ n) = w x ^ n := by simp only [← hw i₀, map_pow, norm_pow]
+  have w0 x : 0 ≤ w x := hw i₀ x ▸ norm_nonneg _
+  have wne {x} (h : x ≠ 0) : 0 < w x := hw i₀ x ▸ norm_pos_iff.2 ((map_ne_zero _).2 h)
+  have wi x : w x⁻¹ = (w x)⁻¹ := by simp only [← hw i₀, map_inv₀, norm_inv]
+  have hp : w p = ‖(p : F)‖ := by rw [← hw i₀, map_natCast]
+  have π0 : π ≠ 0 := by
+    rintro rfl
+    have := (π1 p (hp ▸ p1)).not_gt
+    rw [show w (0 : K) = 0 by rw [← hw i₀, map_zero, norm_zero]] at this
+    exact this (wne p0)
+  -- A linear relation between the embeddings on the first powers of the uniformizer.
+  obtain ⟨φ, φ0, hφ⟩ : ∃ φ : ι → F, φ ≠ 0 ∧ ∀ k < e, ∑ i, φ i * t i (π ^ k) = 0 := by
+    let M : (ι → F) →ₗ[F] (Fin e → F) := Matrix.toLin' (.of fun k i => t i (π ^ (k : ℕ)))
+    obtain ⟨φ, h, h0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+      (LinearMap.ker_ne_bot_of_finrank_lt (f := M) (by simpa using hc))
+    refine ⟨φ, h0, fun k hk => ?_⟩
+    refine (sum_congr rfl fun i _ => mul_comm _ _).trans (congrFun (LinearMap.mem_ker.1 h) ⟨k, hk⟩)
+  let L (x : K) : F := ∑ i, φ i * t i x
+  let C := ∑ i, ‖φ i‖
+  have C0 : 0 ≤ C := sum_nonneg fun _ _ => norm_nonneg _
+  have b (c : ι → F) (B : ℝ) (h : ∀ i, ‖c i‖ ≤ B) : ‖∑ i, φ i * c i‖ ≤ C * B := by
+    rw [sum_mul]
+    refine (norm_sum_le _ _).trans (sum_le_sum fun i _ => ?_)
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_left (h i) (norm_nonneg _)
+  have Lsub x y : L (x - y) = L x - L y := by simp only [L, map_sub, mul_sub, sum_sub_distrib]
+  have Lp x : L (p * x) = p * L x := by
+    simp only [L, map_mul, map_natCast, mul_sum, mul_left_comm]
+  have main (n : ℕ) : ∀ x, w x ≤ 1 → ‖L x‖ ≤ C * ‖(p : F)‖ ^ n := by
+    induction n with
+    | zero => exact fun x hx => b _ _ fun i => by rwa [hw, pow_zero]
+    | succ n ih =>
+      intro x hx
+      let ε := ‖(p : F)‖ ^ (n + 1)
+      have ε0 : 0 < ε := pow_pos (hp ▸ wne p0) _
+      obtain ⟨N, hN⟩ : ∃ N, ∀ r ∈ R, ∀ i, ‖t i r ^ p ^ N - t i₀ r ^ p ^ N‖ < ε :=
+        (((Set.Finite.eventually_all hR).2 fun r h => Filter.eventually_all.2 fun i =>
+          (pow_tendsto p1 ((hw i r).trans_le (R1 r h)) ((hw i₀ r).trans_le (R1 r h))
+            (hm i i₀ r (R1 r h))).eventually_lt_const ε0)).exists
+      have digits (k : ℕ) (hk : k ≤ e) : ∃ y, w y ≤ 1 ∧ ‖L x - L (π ^ k * y)‖ ≤ C * ε := by
+        induction k with
+        | zero => exact ⟨x, hx, by rw [pow_zero, one_mul, sub_self, norm_zero]; positivity⟩
+        | succ k ik =>
+          obtain ⟨y, hy, h⟩ := ik (Nat.le_of_succ_le hk)
+          obtain ⟨r, hr, h1⟩ := hr N y hy
+          refine ⟨π⁻¹ * (y - r ^ p ^ N), ?_, ?_⟩
+          · rw [wm, wi]
+            exact inv_mul_le_one_of_le₀ (π1 _ h1) (w0 _)
+          rw [pow_succ, mul_assoc, mul_inv_cancel_left₀ π0, mul_sub, Lsub, ← sub_add]
+          refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le h ?_)
+          have : L (π ^ k * r ^ p ^ N) =
+              ∑ i, φ i * (t i (π ^ k) * (t i r ^ p ^ N - t i₀ r ^ p ^ N)) := by
+            have := congrArg (· * t i₀ r ^ p ^ N) (hφ k hk)
+            simp only [sum_mul, zero_mul, mul_assoc, map_pow] at this
+            simp only [mul_sub, sum_sub_distrib, this, sub_zero, L, map_mul, map_pow]
+          rw [this]
+          refine b _ _ fun i => ?_
+          rw [norm_mul, hw, wp]
+          exact (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (w0 _) πo)).trans (hN r hr i).le
+      obtain ⟨y, hy, h⟩ := digits e le_rfl
+      have h2 : π ^ e * y = p * ((p : K)⁻¹ * (π ^ e * y)) := (mul_inv_cancel_left₀ p0 _).symm
+      have h3 := ih ((p : K)⁻¹ * (π ^ e * y)) (by
+        rw [wm, wm, wi, wp, πe, inv_mul_cancel_left₀ (wne p0).ne']; exact hy)
+      rw [← sub_add_cancel (L x) (L (π ^ e * y))]
+      refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le h ?_)
+      rw [h2, Lp, norm_mul]
+      refine (mul_le_mul_of_nonneg_left h3 (norm_nonneg _)).trans_eq ?_
+      rw [mul_left_comm, ← pow_succ']
+  have z x (hx : w x ≤ 1) : L x = 0 := by
+    have := ge_of_tendsto' ((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _) p1).const_mul C)
+      fun n => main n x hx
+    rw [mul_zero] at this
+    exact norm_le_zero_iff.1 this
+  have z' x : L x = 0 := by
+    obtain ⟨n, hn⟩ := (((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _) p1).mul_const
+      (w x)).eventually_le_const (by rw [zero_mul]; exact one_pos)).exists
+    have k (n : ℕ) : L ((p : K) ^ n * x) = p ^ n * L x := by
+      induction n with
+      | zero => rw [pow_zero, pow_zero, one_mul, one_mul]
+      | succ n ih => rw [pow_succ', mul_assoc, Lp, ih, pow_succ', mul_assoc]
+    have := z (p ^ n * x) (by rwa [wm, wp, hp])
+    rw [k] at this
+    exact (mul_eq_zero.1 this).resolve_left (pow_ne_zero _ (norm_pos_iff.1 (hp ▸ wne p0)))
+  have li := Fintype.linearIndependent_iff.1 ((linearIndependent_monoidHom K F).comp
+    (fun i => (t i : K →* F)) fun i j h => ht (RingHom.ext fun x => DFunLike.congr_fun h x)) φ (by
+      ext x; simpa using z' x)
+  exact φ0 (funext li)
+
+end Digits
+
+/-- Every integer at `w` is close to an algebraic integer. -/
+private lemma near (w : FinPlace K) {x : K} (hx : w.abv x ≤ 1) :
+    ∃ a : 𝓞 K, w.abv (x - a) < 1 := by
+  obtain ⟨a, b, e⟩ := w.exists_primeCompl_mul_eq_of_integer x ((w.abv_le_one_iff x).1 hx)
+  change x * (b.val : K) = a at e
+  obtain ⟨c, d, hd, h⟩ := Ideal.IsMaximal.exists_inv (I := w.asIdeal) inferInstance b.2
+  refine ⟨c * a, ?_⟩
+  have h : (c : K) * b.val + d = 1 := congrArg (algebraMap (𝓞 K) K) h
+  have : x - (c * a : 𝓞 K) = x * d := by
+    change x - (c : K) * (a : K) = _
+    rw [← e]
+    linear_combination (norm := grind only) (-x) * h
+  rw [this, map_mul]
+  exact (mul_le_of_le_one_left (w.abv.nonneg _) hx).trans_lt ((w.abv_lt_one_iff d).2 hd)
+
+/-- Every integer at `w` is close to the `p ^ N`-th power of a representative of a residue. -/
+private lemma digit (w : FinPlace K) (N : ℕ) {x : K} (hx : w.abv x ≤ 1) :
+    ∃ q : 𝓞 K ⧸ w.asIdeal, w.abv (x - (q.out : K) ^ w.resPrime.val ^ N) < 1 := by
+  have := Fact.mk w.resPrime.2
+  have : Finite (𝓞 K ⧸ w.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.ne_bot
+  have := (CharP.charP_iff_prime_eq_zero w.resPrime.2 (R := 𝓞 K ⧸ w.asIdeal)).2
+    ((map_natCast (Ideal.Quotient.mk _) _).symm.trans
+      (Ideal.Quotient.eq_zero_iff_mem.2 w.resPrime_mem))
+  obtain ⟨a, ha⟩ := near w hx
+  obtain ⟨q, hq⟩ := Finite.surjective_of_injective
+    (iterateFrobenius_inj (𝓞 K ⧸ w.asIdeal) w.resPrime.val N) (Ideal.Quotient.mk _ a)
+  refine ⟨q, ?_⟩
+  have hq : a - q.out ^ w.resPrime.val ^ N ∈ w.asIdeal := by
+    rw [← Ideal.Quotient.eq, map_pow, Ideal.Quotient.mk_out]
+    exact hq.symm
+  rw [← sub_add_sub_cancel x (a : K)]
+  have hq := (w.abv_lt_one_iff _).2 hq
+  push_cast at hq
+  exact (w.isNonarchimedean _ _).trans_lt (max_lt ha hq)
+
+/-- The embeddings that match `σ` agree on the residue field of its place, so there are at
+most as many as the ramification index. -/
 private lemma card_match (σ : Branch p K) : Nat.card {τ // Match σ τ} ≤ (v σ).e := by
-  rcases isEmpty_or_nonempty {τ // Match σ τ} with h|⟨⟨τ,ht⟩⟩
-  · simp
-  let := τ.toAlgebra
-  let e : Branch p K ≃ Gal(K/ℚ) :=
-    (RingHom.equivRatAlgHom K ℂ_[p]).trans (Normal.algHomEquivAut ℚ ℂ_[p] K)
-  have he υ x : τ (e υ x) = υ x := RingHom.congr_fun (e.symm_apply_apply υ) x
-  have card : Nat.card ((v τ).asIdeal.inertia Gal(K/ℚ)) = (v τ).e := by
-    rw [Ideal.card_inertia_eq_ramificationIdxIn ((v τ).asIdeal.under ℤ),
-      Ideal.ramificationIdxIn_eq_ramificationIdx _ (v τ).asIdeal Gal(K/ℚ)]
-    rfl
-  rw [ht.place, ← card]
-  have hm υ (hu : Match σ υ) : e υ ∈ (v τ).asIdeal.inertia Gal(K/ℚ) := by
-    intro x
-    change _ ∈ (v τ).asIdeal
-    rw [← FinPlace.abv_lt_one_iff, v_abv]
-    change ‖τ (e υ x - x)‖ < 1
-    simpa only [map_sub, he] using hu.overlap ht x
-  exact Nat.card_le_card_of_injective (fun υ => ⟨_, hm υ υ.property⟩)
-    (fun _ _ h => Subtype.ext (e.injective (congrArg Subtype.val h)))
-
-end Inertia
+  let w := v σ
+  have wp : w.resPrime.val = p := (PPlace.ofHom p σ).property
+  have wp' : w.abv p = (p : ℝ)⁻¹ := by simpa only [wp] using w.abv_resPrime
+  have p1 : (1 : ℝ) < p := Nat.one_lt_cast.2 p.2.one_lt
+  obtain ⟨π, hπ⟩ := w.exists_abv_eq_step_zpow (-1)
+  rw [zpow_neg_one] at hπ
+  have hw (τ : {τ // Match σ τ}) (x : K) : ‖τ.1 x‖ = w.abv x := by
+    rw [← v_abv, ← τ.2.place]
+  have : Finite (𝓞 K ⧸ w.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.ne_bot
+  refine card_le (fun τ : {τ // Match σ τ} => τ.1) Subtype.val_injective w.abv hw
+    (fun τ υ x hx => ?_) (p := p) (Nat.cast_ne_zero.2 p.2.ne_zero) ?_ (π := π) ?_
+        (fun x hx => ?_) ?_
+    (Set.range fun q : 𝓞 K ⧸ w.asIdeal => (q.out : K)) (Set.finite_range _) ?_ fun N x hx => ?_
+  · obtain ⟨a, ha⟩ := near w hx
+    have : τ.1 x - υ.1 x = τ.1 (x - a) + -υ.1 (x - a) + (τ.1 a - υ.1 a) := by
+      rw [map_sub, map_sub]
+      ring
+    rw [this]
+    refine (IsUltrametricDist.norm_add_le_max ..).trans_lt (max_lt
+      ((IsUltrametricDist.norm_add_le_max ..).trans_lt (max_lt ?_ ?_)) (τ.2.overlap υ.2 a))
+    · rwa [hw]
+    · rwa [norm_neg, hw]
+  · rw [Local.norm_p]
+    exact inv_lt_one_of_one_lt₀ p1
+  · rw [hπ]
+    exact (inv_lt_one_of_one_lt₀ w.one_lt_step).le
+  · rcases eq_or_ne x 0 with rfl | h0
+    · rw [map_zero]
+      exact w.abv.nonneg _
+    rw [w.abv_eq_step h0] at hx ⊢
+    rw [hπ, ← zpow_neg_one]
+    exact zpow_le_zpow_right₀ w.one_lt_step.le
+      (Int.le_sub_one_of_lt ((zpow_lt_one_iff_right₀ w.one_lt_step).1 hx))
+  · rw [hπ, inv_pow, w.step_pow_e, wp, wp']
+  · rintro _ ⟨q, rfl⟩
+    exact w.abv_le_one _
+  · obtain ⟨q, hq⟩ := digit w N hx
+    exact ⟨_, ⟨q, rfl⟩, wp ▸ hq⟩
 
 private def radius (σ : Branch p K) := (v σ).step⁻¹
 
@@ -422,8 +633,6 @@ private lemma separate (s) (σ : Branch p K) (T : Finset (Branch p K)) (h : ∀ 
     · intro υ hu
       rw [map_sub, norm_sub_of_lt, hxm _ hu]
       simpa only [hxm _ hu] using (F.norm_ev_le_of_dvd _ _ (dvd_mul_left ..)).trans_lt (hym _ hu)
-
-variable [IsGalois ℚ K]
 
 private lemma candidate (s) (σ : Branch p K) :
     ∃ x, F.ev s σ x = 0 ∧ (∏ τ, ‖F.ev (s+1) τ x‖) = ‖(p.val : ℂ_[p])‖ := by

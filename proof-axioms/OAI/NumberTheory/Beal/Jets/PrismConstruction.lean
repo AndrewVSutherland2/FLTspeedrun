@@ -13,7 +13,7 @@ open NumberField
 namespace Fontaine
 
 variable {p : Nat.Primes} (F : Fontaine p)
-variable {K : Type} [Field K] [NumberField K] [IsGalois ℚ K]
+variable {K : Type} [Field K] [NumberField K]
 
 def eta (s : ℕ) : Branch p K → F.R K := (F.factor K s).choose
 
@@ -115,13 +115,13 @@ lemma contact_discr [LinearOrder (Branch p K)] (s) :
 
 open DualNumber TrivSqZeroExt
 
-omit [NumberField K] [IsGalois ℚ K] in
+omit [NumberField K] in
 def dualEv (s : ℕ) (σ : Branch p K) : F.R K →+* DualNumber ℂ_[p] :=
   Over.pair (F.dual.comp (F.frob s).toRingHom)
     ((algebraMap ℂ_[p] _).comp (restriction σ))
 
 section
-omit [NumberField K] [IsGalois ℚ K]
+omit [NumberField K]
 
 lemma dualEv_incl (s) (σ : Branch p K) (x) :
     F.dualEv s σ (F.incl K x) = F.dual (F.frob s x) := Over.pair_l ..
@@ -218,7 +218,7 @@ lemma lifts : (F.prism K).Lifts where
 end Fontaine
 
 /-- The coefficient prisms for the local jet construction. -/
-public theorem prisms (K : Type) [Field K] [NumberField K] [IsGalois ℚ K] : Prisms K := by
+public theorem prisms (K : Type) [Field K] [NumberField K] : Prisms K := by
   intro p
   obtain ⟨F⟩ := nonempty_fontaine p
   exact ⟨_, F.lifts K⟩

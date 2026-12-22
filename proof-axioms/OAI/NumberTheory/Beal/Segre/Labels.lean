@@ -19,6 +19,7 @@ lemma modp_eq_zero {p : Nat.Primes} {R : Type} [CommRing R] {x : R} :
 private lemma map_int_eval {A R : Type} [CommRing A] [CommRing R] (f : A →+* R) (x : A) (g : ℤ[X]) :
     f (aeval x g) = aeval (f x) g := (aeval_algHom_apply f.toIntAlgHom x g).symm
 
+attribute [-instance] instIsNoetherianRingOfIsArtinianRing in
 private lemma exists_model (p : Nat.Primes) (F : Type) [Field F] [Finite F] [CharP F p.val] :
     ∃ (g : ℤ[X]) (s : F → ℤ[X]), g.Monic ∧ 0 < g.natDegree ∧
       ∀ (R : Type) [CommRing R] (x : R), (p.val : R) = 0 → aeval x g = 0 →

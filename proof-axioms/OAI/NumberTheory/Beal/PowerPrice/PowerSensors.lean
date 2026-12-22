@@ -1,6 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Cone.Environment
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Defs
 
 @[expose] public noncomputable section

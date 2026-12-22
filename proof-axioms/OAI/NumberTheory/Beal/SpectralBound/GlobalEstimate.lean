@@ -224,6 +224,10 @@ end
 
 section
 
+-- Instance search otherwise proves simple facts about number fields through flatness.
+attribute [-instance] Module.FaithfullyFlat.faithfulSMul Module.Flat.isTorsionFree
+  Module.Flat.instOfIsDedekindDomainOfIsTorsionFree
+
 open WindowPrice Spectral Calibration Weighted
 open NumberField Real OAI.NumberTheory.Transcendence.Arith Filter
 

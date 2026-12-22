@@ -27,6 +27,8 @@ open Real
 variable (K : Type) [Field K] [NumberField K]
 
 section
+-- Finite fields are Noetherian as fields; the instance through Artinian rings is a detour.
+attribute [-instance] instIsNoetherianRingOfIsArtinianRing
 variable (F : Type) [Field F] [Finite F]
 
 private lemma encode (p : ℕ) [Fact p.Prime] [CharP F p] :

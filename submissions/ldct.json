@@ -1,5 +1,5 @@
 {
   "submitter": "xuanji",
   "models": ["Claude Opus 5.6"],
-  "summary": "Replace fourteen library proofs by shorter ones, among them Fermat for the exponents 3 and 4 by integer descent, the density of the points where a norm is differentiable by a contact argument instead of Rademacher's theorem, and the summation of Fourier series without a Hilbert basis."
+  "summary": "Replace many more library proofs by shorter ones, among them Goursat's and Cauchy's theorems, the analyticity of holomorphic functions and lattice point counting, and drop detours of the proof itself through the zeta function, ramification theory and Gaussian measures."
 }

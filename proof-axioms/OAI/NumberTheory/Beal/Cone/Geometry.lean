@@ -1,6 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.Flat.Geometry
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import OAI.Arithmetic
 
 @[expose] public noncomputable section
@@ -8,7 +13,7 @@ import OAI.Arithmetic
 namespace OAI.NumberTheory.Beal.Cone
 
 export OAI.NumberTheory.Transcendence.Tensor (Plane)
-open MeasureTheory ProbabilityTheory OAI.NumberTheory.Transcendence.Tensor.Flat
+open MeasureTheory OAI.NumberTheory.Transcendence.Tensor.Flat
 
 /-- Closed slope interval of positive length. -/
 @[ext] structure Sector where
@@ -64,7 +69,7 @@ def topTemp (S : Finset Plane) (s : ℝ) : ℝ :=
 
 /-- Slope measure (probability measure on the line). -/
 def slopeVol : Measure ℝ :=
-  ((stdGaussian Plane).withDensity (fun g => ENNReal.ofReal (widthFactor * g 1))).map
+  (Cap.μ.withDensity (fun g => ENNReal.ofReal (widthFactor * g 1))).map
     fun g => g 0 / g 1
 
 def Sector.mass (I : Sector) : ℝ := slopeVol.real I
@@ -107,14 +112,14 @@ public noncomputable section
 /-!
 ## Slope integration and sectorial widths
 
-Companion to `OAI.NumberTheory.Beal.Cone.Sector`. Link Gaussian width and slope integration;
+Companion to `OAI.NumberTheory.Beal.Cone.Sector`. Link mean width and slope integration;
 deduce an elementary formula for the slope mass of an interval via a test
 two-point width (integral of an absolute value) and its derivative.
 -/
 
 namespace OAI.NumberTheory.Beal.Cone
 
-open MeasureTheory ProbabilityTheory Filter Topology OAI.NumberTheory.Transcendence.Tensor.Flat
+open MeasureTheory Filter Topology OAI.NumberTheory.Transcendence.Tensor.Flat
 open scoped RealInnerProductSpace Classical
 
 variable {S T : Finset Plane} {a : Plane}
@@ -202,7 +207,7 @@ theorem width_eq_integral_add (S) :
       (∫ s, topTemp S s ∂slopeVol) + ∫ s, topTemp (S.image (-·)) s ∂slopeVol := by
   rw [OAI.NumberTheory.Transcendence.Tensor.Flat.width, integral_half, integral_half, ← mul_add]
   have m : MeasurePreserving (fun g => -g) Cap.μ Cap.μ :=
-    ⟨by fun_prop, stdGaussian_map (LinearIsometryEquiv.neg ℝ)⟩
+    Cap.preserving (LinearIsometryEquiv.neg ℝ)
   let T := S.image (-·)
   have i : Integrable (fun g => half T (-g)) Cap.μ :=
     m.integrable_comp_of_integrable (half_integrable T)

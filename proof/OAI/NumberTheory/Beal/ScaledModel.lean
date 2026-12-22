@@ -2,7 +2,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Asymptotic.Iteration
 public import OAI.NumberTheory.Beal.LocalModel
-public import OAI.SetTheory.CountableIncompleteness
+
+import OAI.SetTheory.CountableIncompleteness
 
 @[expose] public noncomputable section
 
@@ -40,10 +41,6 @@ variable {v : FinPlace K} {κ : ℝ} (L : ScaledModel v κ)
 
 include L in
 theorem nonneg : 0 ≤ κ := ge_of_tendsto' L.tendsto_bt fun i => (mul_pos (L.b_pos i) (L.t_pos i)).le
-
-theorem tendsto_t : Tendsto L.t L.u (𝓝 0) :=
-  (L.tendsto_bt.div_atTop L.tendsto_b).congr fun i =>
-    mul_div_cancel_left₀ _ (L.b_pos i).ne'
 
 /-- Total index type -/
 abbrev ι := L.I × LocalModel.ι L.B

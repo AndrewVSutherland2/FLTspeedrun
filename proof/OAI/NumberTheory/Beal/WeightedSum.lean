@@ -1,6 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Arith.Place.Product
+public import OAI.NumberTheory.Transcendence.Arith.Place.Defs
+
+import Mathlib.Algebra.FiniteSupport.Basic
+import OAI.NumberTheory.Transcendence.Arith.Place.Product
 
 @[expose] public noncomputable section
 

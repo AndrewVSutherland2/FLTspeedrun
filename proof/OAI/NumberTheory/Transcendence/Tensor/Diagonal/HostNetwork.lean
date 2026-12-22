@@ -1,8 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Host
-public import OAI.NumberTheory.Transcendence.Shared.Batcher
 public import Mathlib.Logic.Equiv.Fin.Basic
+public import OAI.NumberTheory.Transcendence.Shared.Batcher
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Host
+
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!

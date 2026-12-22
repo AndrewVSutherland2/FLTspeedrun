@@ -1,12 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Calibration.Polar
+
+import Mathlib.Analysis.Matrix.LDL
+import Mathlib.Data.Matrix.ColumnRowPartitioned
 import OAI.NumberTheory.Beal.Calibration.LatticeApproximation
 import OAI.NumberTheory.Beal.Spectral.Basic
-import Mathlib.Analysis.Matrix.LDL
-import Mathlib.LinearAlgebra.Matrix.Block
-import Mathlib.Data.Matrix.ColumnRowPartitioned
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.Calibration

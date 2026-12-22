@@ -1,7 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Kernel
-public import Mathlib.Data.List.InsertIdx
+
+import Mathlib.Order.Filter.Finite
 
 /-! # Identity and coefficient extraction
 

@@ -1,9 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Gauss.Core
+
 import OAI.NumberTheory.Beal.Gauss.Limit
 import OAI.NumberTheory.Transcendence.Arith.Place.Value
-import Mathlib.RingTheory.Algebraic.Integral
 
 /-!
 ## Compact box of prices

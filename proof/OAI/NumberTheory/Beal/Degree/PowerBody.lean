@@ -1,8 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
-public import OAI.NumberTheory.Beal.Cone.Costs
 public import OAI.NumberTheory.Beal.Bose.Cost
+public import OAI.NumberTheory.Beal.Cone.Convexity
+
+import OAI.NumberTheory.Beal.Cone.Back
+import OAI.NumberTheory.Beal.Cone.Costs
 
 @[expose] public noncomputable section
 

@@ -1,9 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.NumberTheory.Padics.Complex
-public import Mathlib.NumberTheory.Padics.RingHoms
-public import Mathlib.RingTheory.AdicCompletion.Topology
-import Mathlib.Topology.Algebra.Valued.LocallyCompact
+public import Mathlib.NumberTheory.Padics.PadicNumbers
+public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.Topology.Algebra.Valued.NormedValued
+
+import Mathlib.RingTheory.AdicCompletion.Topology
 
 /-! # Valuation ring of p-adic integers for the Fontaine argument -/
 

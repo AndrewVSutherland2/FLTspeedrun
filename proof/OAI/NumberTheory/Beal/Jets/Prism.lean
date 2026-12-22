@@ -3,7 +3,6 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 public import Mathlib.NumberTheory.Padics.Complex
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 @[expose] public section
 

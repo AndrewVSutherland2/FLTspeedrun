@@ -1,10 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Arith.Place.Value
 public import Mathlib.NumberTheory.Padics.Complex
-import Mathlib.NumberTheory.Padics.ProperSpace
-import Mathlib.NumberTheory.ClassNumber.Finite
+public import OAI.NumberTheory.Transcendence.Arith.Place.Value
+
 import Mathlib.NumberTheory.ClassNumber.AdmissibleAbs
+import Mathlib.NumberTheory.ClassNumber.Finite
 
 /-! # Finite places and embeddings
 

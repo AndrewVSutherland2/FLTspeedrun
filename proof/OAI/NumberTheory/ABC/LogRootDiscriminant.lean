@@ -1,7 +1,7 @@
 module -- Omitted unused declarations for ShortFLT, adapted from OpenAI.
 
-public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 
 /-! # The logarithmic root discriminant -/
 

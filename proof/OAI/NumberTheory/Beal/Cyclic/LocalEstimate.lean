@@ -1,7 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Cyclic.Directions
+public import OAI.NumberTheory.Beal.Cyclic.Gain
+
 import OAI.Arithmetic
+import OAI.NumberTheory.Beal.Cyclic.Directions
+import OAI.NumberTheory.Beal.Jets.Peel
 
 @[expose] public noncomputable section
 

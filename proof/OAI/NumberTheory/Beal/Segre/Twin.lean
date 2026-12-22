@@ -1,8 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Algebra.BigOperators.Fin
 public import OAI.NumberTheory.Beal.Angle
-public import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
+public import OAI.NumberTheory.Beal.ProbeCalculus.ReadBridge
+
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
 
 @[expose] public noncomputable section
 

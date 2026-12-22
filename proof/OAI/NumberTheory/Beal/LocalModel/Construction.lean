@@ -1,7 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-import Mathlib.Data.Nat.Prime.Int
-import Mathlib.Algebra.Field.ZMod
 public import OAI.NumberTheory.Beal.LocalModel
+
 
 @[expose] public noncomputable section
 

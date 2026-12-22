@@ -1,8 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Flat.Geometry
-public import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
 public import OAI.NumberTheory.Transcendence.Arith.Place.Defs
+public import OAI.NumberTheory.Transcendence.Tensor.Flat.Geometry
+
+import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
 
 @[expose] public noncomputable section
 
@@ -331,8 +332,6 @@ section
 variable (v : InfinitePlace K)
 
 lemma archEu_nonneg (T : X → K) : 0 ≤ archEu v T := Real.sqrt_nonneg _
-
-@[simp] lemma archEu_zero : archEu v (0 : X → K) = 0 := by simp [archEu]
 
 @[simp] lemma archEu_neg (T : X → K) : archEu v (-T) = archEu v T := by
   simp [archEu, InfinitePlace.coe_apply]

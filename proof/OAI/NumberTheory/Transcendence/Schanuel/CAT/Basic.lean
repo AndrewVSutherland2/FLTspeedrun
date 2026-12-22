@@ -1,7 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
-public import Mathlib.Tactic.LinearCombination
+
 public import Mathlib.Topology.UnitInterval
+public import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
+
+import Mathlib.Tactic.LinearCombination
 import OAI.Arithmetic
 
 /-!

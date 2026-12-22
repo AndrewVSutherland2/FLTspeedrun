@@ -2,6 +2,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
 
+import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
+
 /-! # Multiplexing local reindexings
 
 Each word of a fixed type is a local pullback of every other. A shared label

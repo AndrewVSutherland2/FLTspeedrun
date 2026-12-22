@@ -3,6 +3,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 public import OAI.NumberTheory.Beal.JetBounds.Mark
 public import OAI.NumberTheory.Beal.JetBounds.Taper
 
+import OAI.NumberTheory.Beal.Spectral.Basic
+
 @[expose] public noncomputable section
 
 namespace OAI.NumberTheory.Beal.Jets

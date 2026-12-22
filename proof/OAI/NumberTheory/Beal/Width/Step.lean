@@ -1,9 +1,14 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
+
 public import OAI.NumberTheory.Beal.Width.Gradient
 public import OAI.NumberTheory.Beal.WindowPrice.Standard
+
 import OAI.NumberTheory.Beal.Packet.Bounds
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 import OAI.NumberTheory.Beal.ProbeCalculus.TapMatrix
-import OAI.Arithmetic
+import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
+import OAI.NumberTheory.Beal.SectorTap.Interpolation
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.Width

@@ -1,12 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Bose.SeedTest
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Function.ContinuousMapDense
-public import OAI.NumberTheory.Beal.Bose.Measure
 public import OAI.NumberTheory.Beal.Bose.Gauss
+
+import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import OAI.NumberTheory.Beal.Bose.Measure
+import OAI.NumberTheory.Beal.Bose.ResidueLabels
+import OAI.NumberTheory.Beal.Bose.SeedTest
 import OAI.NumberTheory.Beal.Bose.Universality
-import OAI.Arithmetic
 
 public noncomputable section
 

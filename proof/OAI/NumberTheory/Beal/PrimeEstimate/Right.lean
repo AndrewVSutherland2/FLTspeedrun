@@ -1,9 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.PrimeEstimate.Laplace
-public import Mathlib.Analysis.Calculus.LogDeriv
-public import Mathlib.NumberTheory.LSeries.Dirichlet
 public import Mathlib.NumberTheory.Chebyshev
+public import Mathlib.NumberTheory.LSeries.RiemannZeta
+public import OAI.NumberTheory.Beal.PrimeEstimate.Laplace
+
+import Mathlib.NumberTheory.LSeries.Dirichlet
 import OAI.Arithmetic
 
 /-! # Right half-plane ingredients for the zero-free strip -/

@@ -1,8 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.Ring
+
 
 /-! # Elementary disk calculus and joining port maps -/
 

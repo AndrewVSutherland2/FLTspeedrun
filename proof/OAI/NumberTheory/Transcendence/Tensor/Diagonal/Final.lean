@@ -1,8 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Host
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSpec
-import Mathlib.Tactic.NormNum
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Host
+
+import Mathlib.Tactic.NormNum.Ineq
 
 /-!
 # Modular tensor diagonal: final step

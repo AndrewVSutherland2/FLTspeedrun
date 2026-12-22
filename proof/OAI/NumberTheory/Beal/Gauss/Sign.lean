@@ -1,10 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import OAI.NumberTheory.Beal.Gauss.Core
+
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
 import OAI.NumberTheory.Transcendence.Shared.MvPolynomial.Support
-import OAI.Arithmetic
+import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
 
 public noncomputable section
 

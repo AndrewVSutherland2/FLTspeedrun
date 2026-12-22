@@ -1,7 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
+
+public import OAI.NumberTheory.Beal.Cut
+public import OAI.NumberTheory.Beal.Profile.RasterComplete
 public import OAI.NumberTheory.Beal.ScaledModel.Series
-public import OAI.NumberTheory.Beal.Profile.ProductBinary
-public import OAI.NumberTheory.Beal.ProbeCalculus.Pack
 
 public noncomputable section
 

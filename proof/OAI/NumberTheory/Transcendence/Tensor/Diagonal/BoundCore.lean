@@ -2,6 +2,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
 
+import Mathlib.Algebra.Group.Nat.Defs
+
 /-!
 Lemmas for the `diag_bound` tactic. Internal use only.
 -/

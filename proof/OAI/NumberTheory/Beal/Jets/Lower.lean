@@ -2,7 +2,9 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.JetBounds.Cover
 public import OAI.NumberTheory.Beal.Jets.PrismLift
+
 import OAI.NumberTheory.Beal.Jets.Main
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets

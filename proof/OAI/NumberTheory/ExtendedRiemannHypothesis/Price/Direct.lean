@@ -1,8 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
+
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.BlockRestrictions
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
 import OAI.NumberTheory.Transcendence.Tensor.Flat.Profile
+import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
+import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
 
 noncomputable section
 

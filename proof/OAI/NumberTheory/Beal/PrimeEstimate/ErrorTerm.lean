@@ -1,6 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 @[expose] public noncomputable section
 

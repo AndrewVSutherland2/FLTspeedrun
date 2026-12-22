@@ -2,9 +2,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.PrimeEstimate.Inversion
 public import OAI.NumberTheory.Beal.PrimeEstimate.Strip
-import Mathlib.Analysis.Complex.CauchyIntegral
+
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import OAI.Arithmetic
 
 /-! # Contour shift to estimate the smoothed error -/

@@ -1,6 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Degree.PowerBody
+
+import OAI.NumberTheory.Beal.Cone.Back
+import OAI.NumberTheory.Beal.Cone.Costs
 import OAI.NumberTheory.Beal.Degree.LegSum
 
 public noncomputable section

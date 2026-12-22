@@ -2,6 +2,8 @@ module -- Revised for ShortFLT6, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.ScaledModel
 public import OAI.NumberTheory.Transcendence.Arith.Place.FixedEmbedding
+
+import Mathlib.Analysis.Normed.Field.Instances
 import OAI.NumberTheory.Beal.Gauss.PriceAt
 
 noncomputable section

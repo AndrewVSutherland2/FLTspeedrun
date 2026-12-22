@@ -1,13 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.Combinatorics.WeakComposition
-public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-public import Mathlib.Data.Nat.Choose.Multinomial
-import Mathlib.Algebra.MvPolynomial.Coeff
 public import OAI.NumberTheory.Beal.Degree.Tensor
+
+import Mathlib.Algebra.MvPolynomial.Coeff
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
-import Mathlib.Algebra.BigOperators.Field
+import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
 @[expose] public noncomputable section
 

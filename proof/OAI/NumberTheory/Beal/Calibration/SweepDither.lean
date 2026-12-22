@@ -1,7 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Calibration.SweepProtocol
+
 import OAI.NumberTheory.Beal.Packet.Full
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
 
 public noncomputable section
 open NumberField Real Module Matrix

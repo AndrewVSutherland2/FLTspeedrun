@@ -1,11 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.LinearAlgebra.Matrix.Block
-import Mathlib.Data.Prod.Lex
-public import Mathlib.Data.Nat.Choose.Vandermonde
-public import Mathlib.Data.Finset.Sort
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Algebra.Polynomial.Laurent
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.Order.Filter.AtTopBot.Defs
+
+import Mathlib.Data.Nat.Choose.Vandermonde
+import Mathlib.LinearAlgebra.Matrix.Block
 import OAI.NumberTheory.Transcendence.Shared.Compound
 
 /-! # State labels, fields, channel dimensions and the Pascal inverse

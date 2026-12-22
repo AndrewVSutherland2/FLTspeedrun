@@ -2,8 +2,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 public import OAI.NumberTheory.Beal.Sensor.Bracket
 public import OAI.NumberTheory.Beal.WindowProtocol.Near
 
-import OAI.NumberTheory.Beal.Sensor.Trajectory
 import OAI.NumberTheory.Beal.Sensor.Toll
+import OAI.NumberTheory.Beal.Sensor.Trajectory
 
 /-!
 # Taking the large-spacing limit

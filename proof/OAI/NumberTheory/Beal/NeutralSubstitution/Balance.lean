@@ -1,8 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.WindowPrice.Recession
 public import OAI.NumberTheory.Beal.JetBounds.JetLaws
 public import OAI.NumberTheory.Beal.NeutralSubstitution.Auxiliary
+public import OAI.NumberTheory.Beal.WindowPrice.Recession
+
 import OAI.Arithmetic
 
 @[expose] public noncomputable section

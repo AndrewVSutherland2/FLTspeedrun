@@ -1,7 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.WindowPrice.Grid
-public import OAI.NumberTheory.Beal.WindowProtocol.Main
+public import OAI.NumberTheory.Beal.Bose.Gauss
+public import OAI.NumberTheory.Beal.Degree.Rear
+public import OAI.NumberTheory.Beal.WindowPrice.Recession
+
+import OAI.NumberTheory.Beal.Gauss.Zoom
+import OAI.NumberTheory.Beal.WindowPrice.Grid
+import OAI.NumberTheory.Beal.WindowProtocol.Main
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice

@@ -1,5 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
+
 public import OAI.NumberTheory.Beal.ProbeCalculus.RawProbes
+
+import OAI.NumberTheory.Beal.Cone.Costs
 
 @[expose] public noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
@@ -30,10 +33,6 @@ theorem FLE.add (h : FLE L b c) (k : FLE L b' c') :
 theorem FLE.comap (h : FLE L b c) (f : ∀ i, Y i → X i) :
     FLE L (fun i => (b i).comap (f i)) (fun i => (c i).comap (f i)) :=
   fun ε hε => (h ε hε).mono fun _ hi => hi.comap _
-
-theorem FLE.add_right (h : FLE L b c) (d : ∀ i, Body (L.lab i) (X i)) :
-    FLE L (fun i => b i + d i) (fun i => c i + d i) :=
-  h.add (fle_eq (Eventually.of_forall fun _ => rfl))
 
 theorem FLE.add_left (h : FLE L b c) (d : ∀ i, Body (L.lab i) (X i)) :
     FLE L (fun i => d i + b i) (fun i => d i + c i) :=

@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
 public import Mathlib.Topology.Order.WithTop
+public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
 
 /-!
 # Soft maximum API
@@ -160,8 +160,6 @@ lemma expBot_soft (hw : w ≠ 0) (c : I → WithBot ℝ) :
   rw [soft, ite_eq_right h, scaleBot_eq_bot, logBot_eq_bot,
       Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => expBot_nonneg _)]
   simp
-
-@[simp] lemma soft_bot (w : ℝ) : soft w (fun _ : I => ⊥) = ⊥ := by simp
 
 @[simp] lemma soft_empty [IsEmpty I] (w : ℝ) (c : I → WithBot ℝ) : soft w c = ⊥ := by simp
 

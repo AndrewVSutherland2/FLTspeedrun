@@ -1,8 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Arith.Place.Defs
+
 import Mathlib.RingTheory.Valuation.Integral
-import Mathlib.RingTheory.Valuation.ValuationSubring
 
 /-! # Place absolute values
 
@@ -232,11 +232,6 @@ namespace Place
 
 variable (v : Place K)
 
-@[simp] lemma abv_comap (f : K →+* L) (w : Place L) (x : K) : (w.comap f).abv x = w.abv (f x) := by
-  cases w with
-  | inf _ => rfl
-  | fin _ => exact FinPlace.abv_comap ..
-
 lemma isNontrivial : v.abv.IsNontrivial := by
   cases v with
   | inf w => exact w.isNontrivial
@@ -300,8 +295,6 @@ lemma FinPlace.finite_resPrime (K : Type*) [Field K] [NumberField K] (p : ℕ) :
     exact v.abv_resPrime_lt_one.ne
   · grind
 
-instance : Fintype (PPlace K p) := (FinPlace.finite_resPrime K p).fintype
-
 lemma Place.finite_base (K : Type*) [Field K] [NumberField K] (b : Option Nat.Primes) :
     {v : Place K | v.base = b}.Finite := by
   cases b with
@@ -312,14 +305,9 @@ lemma Place.finite_base (K : Type*) [Field K] [NumberField K] (b : Option Nat.Pr
     · cases h
     · exact ⟨w, congrArg Subtype.val (Option.some.inj h), rfl⟩
 
-instance (b : Option Nat.Primes) : Finite {v : Place K // v.base = b} :=
-  (Place.finite_base K b).to_subtype
-
 lemma Place.finite_comap (f : K →+* L) (v : Place K) : {w : Place L | w.comap f = v}.Finite := by
   apply (finite_base L v.base).subset
   rintro w rfl
   exact (w.base_comap f).symm
-
-instance : Countable (Place K) := Countable.of_equiv _ (Equiv.sigmaFiberEquiv Place.base)
 
 end OAI.NumberTheory.Transcendence.Arith

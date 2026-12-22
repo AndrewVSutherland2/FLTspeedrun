@@ -90,8 +90,6 @@ def atom (I : Sector) (X : Type) : Env X where
   valid := ⟨Rows.atom I X, funext fun _ => funext fun _ => funext fun _ =>
     propext Rows.atom_rel⟩
 
-instance : Inhabited (Env X) := ⟨atom default X⟩
-
 @[simp] theorem atom_rel {x x' : X} : (atom I X).rel J x x' ↔ (I ≤ J → x = x') := Iff.rfl
 
 def prod (A : Env X) (B : Env Y) : Env (X × Y) where

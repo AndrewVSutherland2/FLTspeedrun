@@ -1,11 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Degree.SingularValues
-import Mathlib.Algebra.BigOperators.Field
 public import OAI.NumberTheory.Beal.Cone.Convexity
+public import OAI.NumberTheory.Beal.Degree.SingularValues
+
 import OAI.NumberTheory.Beal.Cone.Ordinary
 import OAI.NumberTheory.Beal.Gauss.Diagonal
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
 
 @[expose] public noncomputable section
 

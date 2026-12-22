@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.PowerPrice.Trial
 public import OAI.NumberTheory.Beal.PowerPrice.Penalty
+public import OAI.NumberTheory.Beal.PowerPrice.Trial
 
 noncomputable section
 

@@ -4,8 +4,9 @@ The one-letter increment uses Mathlib's quadratic estimate for the exponential.
 -/
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Calibration.TreePrice
+public import OAI.NumberTheory.Beal.Calibration.TreeDefinitions
 
+import OAI.NumberTheory.Beal.Calibration.TreePrice
 import OAI.NumberTheory.Beal.Rate.Tactic
 
 public section

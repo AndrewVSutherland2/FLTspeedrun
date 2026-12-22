@@ -1,11 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
+
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskEuler
+
 import Mathlib.GroupTheory.Perm.Cycle.Basic
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.Abel
-import OAI.Arithmetic
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskEuler
 
 /-!
 # Routing boundary flows and a minor sparsity estimate

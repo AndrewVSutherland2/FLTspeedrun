@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.ProbeCalculus.Partition
-import OAI.Arithmetic
+
 
 public noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel.BoseImpl

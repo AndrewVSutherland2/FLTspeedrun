@@ -1,7 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Calibration.SweepProtocol
 public import OAI.NumberTheory.Beal.Calibration.SweepPrime
+public import OAI.NumberTheory.Beal.Calibration.SweepProtocol
+
 import OAI.NumberTheory.Beal.Rate.Tactic
 
 @[expose] public noncomputable section

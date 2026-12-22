@@ -2,6 +2,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Cone.AtSite
 
+import OAI.NumberTheory.Beal.Cone.Geometry
+
 public section
 namespace OAI.NumberTheory.Beal.Cone.Leg
 

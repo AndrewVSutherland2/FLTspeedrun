@@ -1,9 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Wick
 public import Mathlib.RingTheory.PowerSeries.WellKnown
-public import Mathlib.Order.Filter.Finite
-import Mathlib.Tactic.LinearCombination
+public import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Wick
+
+import Mathlib.Order.Filter.Finite
 
 /-! # The two tails of the Wick kernel
 

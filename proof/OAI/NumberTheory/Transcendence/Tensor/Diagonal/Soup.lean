@@ -1,10 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
-public import Mathlib.Algebra.BigOperators.Finprod
-import Mathlib.Algebra.BigOperators.Ring.Finset
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
+
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!

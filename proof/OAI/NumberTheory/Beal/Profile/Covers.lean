@@ -1,8 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import OAI.NumberTheory.Beal.Spectral
+
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 @[expose] public noncomputable section
 
@@ -32,8 +32,6 @@ instance : NullSingletonClass logHaar where
   measure_singleton r := by
     rw [logHaar_apply]
     exact (Set.subsingleton_singleton.preimage exp_injective).countable.measure_zero _
-
-instance : SigmaFinite logHaar := exp_measurableEmbedding.sigmaFinite_map
 
 lemma logHaar_Icc (ha : 0 < a) (hb : 0 < b) :
     logHaar (Icc a b) = ENNReal.ofReal (log b - log a) := by

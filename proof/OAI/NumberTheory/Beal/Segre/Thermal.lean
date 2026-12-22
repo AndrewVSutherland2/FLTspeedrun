@@ -1,13 +1,18 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Segre.Twin
-public import OAI.NumberTheory.Beal.Profile.Existence
 public import OAI.NumberTheory.Beal.Degree.Rear
+public import OAI.NumberTheory.Beal.Profile.Definitions
+public import OAI.NumberTheory.Beal.Profile.ProductBinary
+public import OAI.NumberTheory.Beal.Segre.Twin
+
+import OAI.NumberTheory.Beal.Degree.LegSum
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+import OAI.NumberTheory.Beal.Profile.Existence
 import OAI.NumberTheory.Beal.ScaledModel.Rate
 import OAI.NumberTheory.Beal.Segre.Content
 import OAI.NumberTheory.Beal.Segre.Grid
 import OAI.NumberTheory.Beal.Segre.Labels
-import OAI.Arithmetic
 
 noncomputable section
 

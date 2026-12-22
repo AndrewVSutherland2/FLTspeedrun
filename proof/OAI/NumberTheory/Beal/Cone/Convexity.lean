@@ -2,8 +2,9 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Cone.AtSite
 public import OAI.NumberTheory.Beal.Cone.Environment
-public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Push
+
 import OAI.Arithmetic
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Push
 
 @[expose] public noncomputable section
 

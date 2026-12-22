@@ -1,13 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+public import OAI.NumberTheory.Beal.JetBounds.Frame
 public import OAI.NumberTheory.Beal.Jets.FontaineBase
-public import Mathlib.RingTheory.Discriminant
-public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
-public import Mathlib.NumberTheory.RamificationInertia.Galois
-import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
-import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Norm
 public import OAI.NumberTheory.Beal.Jets.LateGhost
-public import OAI.NumberTheory.Beal.JetBounds.Cover
+public import OAI.NumberTheory.Beal.ScaledModel
+
+import Mathlib.NumberTheory.RamificationInertia.Galois
 
 public noncomputable section
 

@@ -1,9 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Defect
-public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Comparison
-public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Boundary
 public import OAI.NumberTheory.Transcendence.Schanuel.Cube.Basic
+public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Defect
+public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Menu
+
+import OAI.NumberTheory.Transcendence.Arith.Place.Value
+import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Boundary
+import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Comparison
 
 /-!
 # No tile discount

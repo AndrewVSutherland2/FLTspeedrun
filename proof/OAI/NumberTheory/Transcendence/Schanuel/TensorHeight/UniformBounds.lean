@@ -1,6 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Weights
+public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Powers
+
+import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Weights
 import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Mask
 
 /-!

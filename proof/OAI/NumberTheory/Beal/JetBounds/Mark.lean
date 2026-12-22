@@ -1,7 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.JetBounds.Optimization
 public import OAI.NumberTheory.Beal.JetBounds.Cover
+public import OAI.NumberTheory.Beal.JetBounds.Optimization
+
+import OAI.NumberTheory.Beal.Spectral.Basic
 
 @[expose] public noncomputable section
 

@@ -1,8 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Order.Filter.CountableInter
 public import Mathlib.Order.Filter.Ultrafilter.Defs
-public import Mathlib.Order.Filter.AtTopBot.Basic
+
+import Mathlib.Order.Filter.AtTopBot.Tendsto
 import Mathlib.Order.Filter.Finite
 
 /-!

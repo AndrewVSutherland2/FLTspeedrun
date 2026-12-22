@@ -1,10 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchPolygon
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchStraighten
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchSpec
+
 import Mathlib.Algebra.BigOperators.Field
-import OAI.Arithmetic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchStraighten
 
 /-!
 # Initial polygon

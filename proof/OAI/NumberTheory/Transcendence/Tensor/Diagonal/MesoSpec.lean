@@ -1,9 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSL
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLogic
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
+
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLogic
 
 /-!
 # Local certification of a mesoscopic partition

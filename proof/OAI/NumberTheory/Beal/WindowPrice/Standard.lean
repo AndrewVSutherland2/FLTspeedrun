@@ -1,8 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.WindowPrice.Test
 public import OAI.NumberTheory.Beal.ScaledModel.ProfileClosure
-public import OAI.NumberTheory.Beal.SectorTap
+public import OAI.NumberTheory.Beal.WindowPrice.Test
+
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+import OAI.NumberTheory.Beal.Profile.Existence
+import OAI.NumberTheory.Beal.SectorTap.Exact
+import OAI.NumberTheory.Beal.SectorTap.Interpolation
 
 @[expose] public noncomputable section
 

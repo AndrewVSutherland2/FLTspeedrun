@@ -1,13 +1,16 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-import Mathlib.NumberTheory.NumberField.Discriminant.Different
-public import OAI.NumberTheory.Beal.JetBounds.JetLaws
-public import OAI.NumberTheory.Beal.Calibration.TaperRamp
-public import OAI.NumberTheory.Beal.ProbeCalculus.Residue
 public import OAI.NumberTheory.Beal.Calibration.PrimedEval
-import OAI.NumberTheory.Beal.Packet.Bounds
+public import OAI.NumberTheory.Beal.Calibration.TaperRamp
+public import OAI.NumberTheory.Beal.JetBounds.JetLaws
+public import OAI.NumberTheory.Beal.ProbeCalculus.Residue
+
+import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import OAI.NumberTheory.Beal.Calibration.TaperCollect
+import OAI.NumberTheory.Beal.Packet.Bounds
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
 import OAI.NumberTheory.Beal.ProbeCalculus.ResidueBound
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 
 public noncomputable section
 

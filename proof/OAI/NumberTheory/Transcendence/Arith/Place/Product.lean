@@ -1,8 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Arith.Place.Padic
 public import OAI.NumberTheory.Transcendence.Arith.Adelic.Defs
-public import Mathlib.Algebra.FiniteSupport.Basic
+public import OAI.NumberTheory.Transcendence.Arith.Place.Padic
+
+import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.NumberTheory.NumberField.ProductFormula
 
 /-! # Sums over places

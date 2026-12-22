@@ -1,9 +1,13 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import OAI.NumberTheory.Beal.Bose
-import OAI.NumberTheory.Beal.Segre.Roof
 public import OAI.NumberTheory.Beal.Degree.Transfer
+
+import OAI.NumberTheory.Beal.Cone.Costs
+import OAI.NumberTheory.Beal.Cone.Entropy
+import OAI.NumberTheory.Beal.Degree.LegSum
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
+import OAI.NumberTheory.Beal.Segre.Roof
 
 @[expose] public noncomputable section
 

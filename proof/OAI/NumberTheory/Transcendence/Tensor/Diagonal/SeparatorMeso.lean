@@ -1,10 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLArithmetic
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.MesoSpec
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SeparatorConstruction
+
+import Mathlib.Algebra.BigOperators.Fin
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
-public import Mathlib.Algebra.BigOperators.Fin
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLArithmetic
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLogic
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SeparatorConstruction
 
 /-! # Bit costs of reading and testing separator labels
 

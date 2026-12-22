@@ -2,6 +2,9 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarZipper
 
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Set.Finite.Range
+
 /-!
 # Factorization of configurations through windows
 

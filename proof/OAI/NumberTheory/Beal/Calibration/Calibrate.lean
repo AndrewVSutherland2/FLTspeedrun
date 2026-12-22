@@ -1,16 +1,19 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Calibration.Polar
-import OAI.NumberTheory.Beal.ProbeCalculus.TapMatrix
-import OAI.NumberTheory.Beal.ProbeCalculus.ResidueBound
-public import OAI.NumberTheory.Beal.WindowPrice.Recession
-import OAI.NumberTheory.Beal.Calibration.PrimedEval
 public import OAI.NumberTheory.Beal.JetBounds.JetLaws
-import OAI.NumberTheory.Beal.Calibration.TreeSelect
+public import OAI.NumberTheory.Beal.WindowPrice.Recession
+
+import OAI.NumberTheory.Beal.Calibration.PrimedEval
 import OAI.NumberTheory.Beal.Calibration.Sweep
-import OAI.NumberTheory.Beal.Width.Result
-import OAI.NumberTheory.Beal.Segre
+import OAI.NumberTheory.Beal.Calibration.TreeSelect
 import OAI.NumberTheory.Beal.Degree.Segre
+import OAI.NumberTheory.Beal.ProbeCalculus.ResidueBound
+import OAI.NumberTheory.Beal.ProbeCalculus.TapMatrix
+import OAI.NumberTheory.Beal.SectorTap.Exact
+import OAI.NumberTheory.Beal.SectorTap.Interpolation
+import OAI.NumberTheory.Beal.Segre
+import OAI.NumberTheory.Beal.Width.Result
 
 noncomputable section
 

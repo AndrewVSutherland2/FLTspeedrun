@@ -1,8 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Profile.Definitions
-public import OAI.NumberTheory.Beal.ScaledModel.Val
+public import OAI.NumberTheory.Beal.Profile.ProductBinary
 public import OAI.NumberTheory.Beal.Profile.Saturation
+public import OAI.NumberTheory.Beal.ScaledModel.Val
+
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 
 @[expose] public noncomputable section
 

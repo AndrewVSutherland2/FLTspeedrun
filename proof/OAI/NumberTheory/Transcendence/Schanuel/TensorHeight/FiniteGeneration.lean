@@ -1,10 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.Basic.Real.Basic
-import Mathlib.Data.Fintype.Option
+public import Mathlib.GroupTheory.Finiteness
+
 import Mathlib.Algebra.Order.Pi
-import Mathlib.Algebra.Order.Monoid.TypeTags
+import Mathlib.Data.Fintype.Option
 
 /-!
 # Finite generation and grouping words into blocks

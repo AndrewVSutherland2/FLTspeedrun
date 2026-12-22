@@ -1,16 +1,20 @@
-import Height
-import OAI.NumberTheory.Beal.SpectralBound.Inequality
+module
+
+public import Mathlib.NumberTheory.FLT.Basic
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchCrossing
 
 import Factor
-import Mathlib.NumberTheory.FLT.Three
+import Height
 import Mathlib.NumberTheory.FLT.Four
+import Mathlib.NumberTheory.FLT.Three
+import OAI.NumberTheory.Beal.SpectralBound.Inequality
 
 set_option autoImplicit false
 
 namespace OAI.NumberTheory.Beal
 
 /-- The sole input from the diagonal argument is the four-terminal obstruction. -/
-theorem flt_of_noCrossing (hc : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossing) :
+public theorem flt_of_noCrossing (hc : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossing) :
     FermatLastTheorem := by
   -- Mathlib reduces to odd primes and supplies the exponent-three case.
   refine FermatLastTheorem.of_odd_primes fun p hp ho => ?_

@@ -1,8 +1,8 @@
 module -- Revised for ShortFLT4, adapted from OpenAI.
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Data.Fintype.Basic
-public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Filter.AtTopBot.Defs
 
 /-! # The crossing rule

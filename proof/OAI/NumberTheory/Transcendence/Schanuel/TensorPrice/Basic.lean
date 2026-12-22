@@ -1,9 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Tensor
-public import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
 public import Mathlib.NumberTheory.NumberField.Basic
-public import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
+public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Tensor
 
 @[expose] public noncomputable section
 
@@ -220,8 +218,6 @@ instance : Zero (Price K S) := ⟨⟨fun _ => 0, {
 }⟩⟩
 
 @[simp] lemma zero_apply (x) : (0 : Price K S) x = 0 := rfl
-
-instance : Nonempty (Price K S) := ⟨0⟩
 
 /-! ### Pointwise topology -/
 

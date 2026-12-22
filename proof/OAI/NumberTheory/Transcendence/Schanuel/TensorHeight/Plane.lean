@@ -2,6 +2,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Defect
 
+import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
+
 /-!
 # From obstructions on finite sets of sites to the planar height bound
 -/

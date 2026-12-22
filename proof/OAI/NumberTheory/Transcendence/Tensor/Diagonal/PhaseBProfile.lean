@@ -1,10 +1,13 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SoupFast
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Jobs
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLArithmetic
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLift
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Jobs
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SoupFast
+
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Sort
-import Mathlib.Order.Hom.Set
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
 
 /-!

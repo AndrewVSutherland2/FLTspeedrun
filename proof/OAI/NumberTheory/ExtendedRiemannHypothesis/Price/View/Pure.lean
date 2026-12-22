@@ -1,7 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
-public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Expansion
+public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Defs
+
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Expansion
 
 /-!
 # Pure factors on views

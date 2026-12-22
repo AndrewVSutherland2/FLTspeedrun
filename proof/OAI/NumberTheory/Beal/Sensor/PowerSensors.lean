@@ -1,9 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.Sensor.Multiplexing
-public import OAI.NumberTheory.Beal.ProbeCalculus.Partition
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
-public import OAI.NumberTheory.Beal.PowerPrice.PowerSensors
 public import OAI.NumberTheory.Beal.Bose.SeedBasic
+public import OAI.NumberTheory.Beal.PowerPrice.PowerSensors
+public import OAI.NumberTheory.Beal.ProbeCalculus.Partition
+public import OAI.NumberTheory.Beal.Sensor.Multiplexing
+
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
 
 /-!
 # Sending the multiplexed windows

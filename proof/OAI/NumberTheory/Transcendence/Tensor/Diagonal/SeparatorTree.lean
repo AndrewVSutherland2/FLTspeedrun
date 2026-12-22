@@ -1,8 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Data.Finset.Max
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
+
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Local parent trees and aggregation

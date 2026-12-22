@@ -1,7 +1,6 @@
 module -- Omitted unused declarations for ShortFLT, adapted from OpenAI.
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Algebra.Field.GeomSum
 
 @[expose] public section
 

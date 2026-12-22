@@ -1,9 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Defect
 public import OAI.NumberTheory.Transcendence.Schanuel.Cube.Basic
-import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Plane
+public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Defect
+
 import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Amplification
+import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Plane
 
 @[expose] public noncomputable section
 

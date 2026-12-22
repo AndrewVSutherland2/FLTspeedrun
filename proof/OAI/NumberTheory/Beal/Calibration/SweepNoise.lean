@@ -3,6 +3,9 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 public import OAI.NumberTheory.Beal.Calibration.SweepInstantiate
 public import OAI.NumberTheory.Beal.SectorTap.Sweep
 
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+import OAI.NumberTheory.Beal.SectorTap.Exact
+
 public noncomputable section
 open NumberField Real Module Matrix
 open scoped BigOperators

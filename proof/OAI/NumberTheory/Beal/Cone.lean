@@ -1,5 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.Cone.Costs
+
+public import OAI.NumberTheory.Beal.Cone.Convexity
+
+import OAI.NumberTheory.Beal.Cone.Back
 
 namespace OAI.NumberTheory.Beal.Cone
 

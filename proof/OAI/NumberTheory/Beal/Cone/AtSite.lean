@@ -1,8 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Cone.PriceModel
 public import OAI.NumberTheory.Beal.Cone.Family
-public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
+public import OAI.NumberTheory.Beal.Cone.PriceModel
+
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Pure
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Push
 
@@ -438,7 +439,6 @@ theorem view_join {I : Type*} [Fintype I] (v : I → View Plane X) :
 variable {Z : Type} (a : Plane) (S T : Finset Plane) (f : X → Y)
 
 @[simp] theorem tap_add_self : tap L a f + tap L a f = tap L a f := view_add_self ..
-@[simp] theorem taps_add_self : taps L S f + taps L S f = taps L S f := view_add_self ..
 
 theorem tap_mono {f : X → Y} {g : X → Z} (h : ∀ x x', g x = g x' → f x = f x') :
     tap L a f ≤ tap L a g := view_mono L (fun _ _ _ k ha => h _ _ (k ha))

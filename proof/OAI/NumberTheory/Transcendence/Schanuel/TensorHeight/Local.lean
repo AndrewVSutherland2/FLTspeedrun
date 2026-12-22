@@ -1,8 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
-public import OAI.NumberTheory.Transcendence.Arith.Place.Product
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
+
+import Mathlib.Algebra.FiniteSupport.Basic
+import OAI.NumberTheory.Transcendence.Arith.Place.Product
+import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
 
 /-!
 # Local and global estimates

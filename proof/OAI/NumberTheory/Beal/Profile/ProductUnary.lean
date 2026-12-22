@@ -1,8 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Profile.RasterComplete
 public import OAI.NumberTheory.Beal.Cut
-import OAI.Arithmetic
+public import OAI.NumberTheory.Beal.Profile.RasterComplete
+
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 
 @[expose] public noncomputable section
 

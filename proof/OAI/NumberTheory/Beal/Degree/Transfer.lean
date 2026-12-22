@@ -1,10 +1,13 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-import OAI.NumberTheory.Beal.Gauss.Sign
 public import OAI.NumberTheory.Beal.Degree.PowerBody
 public import OAI.NumberTheory.Beal.Degree.Span
-public import OAI.NumberTheory.Beal.Degree.LegSum
-import OAI.Arithmetic
+
+import OAI.NumberTheory.Beal.Cone.Costs
+import OAI.NumberTheory.Beal.Cone.Entropy
+import OAI.NumberTheory.Beal.Cone.Ordinary
+import OAI.NumberTheory.Beal.Degree.LegSum
+import OAI.NumberTheory.Beal.Gauss.Sign
 
 @[expose] public noncomputable section
 

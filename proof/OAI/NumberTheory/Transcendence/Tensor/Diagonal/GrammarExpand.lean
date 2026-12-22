@@ -1,10 +1,13 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarReset
 public import Mathlib.Data.Fin.VecNotation
-import Mathlib.Tactic.Positivity
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarReset
+
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Tactic.Linarith.Frontend
+import Mathlib.Tactic.Positivity.Basic
 import OAI.Arithmetic
-import Mathlib.Tactic.Ring
 
 /-!
 # The catalog for a compression round

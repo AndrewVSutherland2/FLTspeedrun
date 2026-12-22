@@ -1,8 +1,13 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.NumberTheory.LSeries.SumCoeff
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+public import Mathlib.NumberTheory.LSeries.Basic
+
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.NumberTheory.LSeries.SumCoeff
 import OAI.Arithmetic
 
 /-! # Laplace transforms used for PNT

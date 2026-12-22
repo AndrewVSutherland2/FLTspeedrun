@@ -1,9 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Gauss.Core
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Sampling
+
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Descent
-import OAI.NumberTheory.Transcendence.Arith.Place.RelativeLemmas
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Sampling
+import OAI.NumberTheory.Transcendence.Arith.Adelic.Defs
 
 /-!
 ## Descent for product formula

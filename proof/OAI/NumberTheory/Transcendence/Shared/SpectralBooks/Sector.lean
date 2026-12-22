@@ -1,17 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 
-public import Mathlib.Analysis.Normed.Module.Basic
-
-public import Mathlib.Analysis.Convex.Topology
-import Mathlib.Tactic.Module
-public import Mathlib.Algebra.Order.Algebra
-public import Mathlib.Analysis.Normed.Group.Basic
-public import Mathlib.Data.EReal.Operations
-public import Mathlib.Topology.Algebra.InfiniteSum.Order
-public import Mathlib.Topology.MetricSpace.Bounded
-import OAI.Arithmetic
+import Mathlib.Analysis.Convex.Topology
 
 /-! # Busemann convex sectors
 

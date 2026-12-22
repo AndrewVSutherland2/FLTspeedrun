@@ -1,7 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SoupFast
+
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLArithmetic
 
 /-!
 # The diagonal host (specification)

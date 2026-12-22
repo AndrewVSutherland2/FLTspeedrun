@@ -1,7 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Calibration.TreeDefinitions
-import Mathlib.Tactic.LinearCombination
+
+import OAI.NumberTheory.Beal.Packet.Laws
 
 public noncomputable section
 namespace OAI.NumberTheory.Beal.Calibration.Tree

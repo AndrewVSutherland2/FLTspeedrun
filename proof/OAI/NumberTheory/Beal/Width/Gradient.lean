@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.Width.Setup
 public import OAI.NumberTheory.Beal.Segre.Twin
-import OAI.Arithmetic
+public import OAI.NumberTheory.Beal.Width.Setup
+
 
 @[expose] public noncomputable section
 namespace OAI.NumberTheory.Beal.Width

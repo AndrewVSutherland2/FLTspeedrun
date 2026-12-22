@@ -1,7 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Span
-public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Signs
+
+import OAI.NumberTheory.Transcendence.Arith.Place.Value
+import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Signs
+import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
+import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
 
 /-!
 # Span bounds for restrictions of tensor powers

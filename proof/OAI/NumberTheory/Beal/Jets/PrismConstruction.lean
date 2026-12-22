@@ -1,8 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Jets.PrismLift
-import OAI.NumberTheory.Beal.Jets.FontaineWitt
+
 import OAI.NumberTheory.Beal.Jets.FontaineDual
+import OAI.NumberTheory.Beal.Jets.FontaineWitt
 import OAI.NumberTheory.Beal.Jets.StageRings
 
 noncomputable section

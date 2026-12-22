@@ -1,11 +1,13 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Calibration.SweepSetup
+public import OAI.NumberTheory.Beal.Rate
 public import OAI.NumberTheory.Beal.Residue
-import OAI.NumberTheory.Beal.Residue.Norm
-import Mathlib.NumberTheory.Bertrand
+public import OAI.NumberTheory.Transcendence.Arith.Place.Defs
 
+import Mathlib.NumberTheory.Bertrand
 import OAI.NumberTheory.Beal.Rate.Tactic
+import OAI.NumberTheory.Beal.Residue.Norm
+import OAI.NumberTheory.Beal.WindowPrice.Test
 
 public noncomputable section
 

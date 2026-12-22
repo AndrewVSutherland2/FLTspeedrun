@@ -1,8 +1,8 @@
 module
 
+public import Mathlib.RingTheory.WittVector.Teichmuller
 public import OAI.NumberTheory.Beal.Jets.Prism
 public import OAI.NumberTheory.Transcendence.Arith.Local.Basic
-public import Mathlib.RingTheory.WittVector.Teichmuller
 
 @[expose] public section
 

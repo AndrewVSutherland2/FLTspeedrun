@@ -2,6 +2,7 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.SectorTap.Basic
 
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 import OAI.NumberTheory.Beal.SectorTap.Tile
 
 public noncomputable section

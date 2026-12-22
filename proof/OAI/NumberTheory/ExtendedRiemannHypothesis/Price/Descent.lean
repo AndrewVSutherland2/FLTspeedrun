@@ -1,9 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Sampling
+
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
-import Mathlib.FieldTheory.PrimitiveElement
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Sampling
+import OAI.NumberTheory.Transcendence.Arith.Place.Product
 import OAI.NumberTheory.Transcendence.Arith.Place.RelativeLemmas
 
 /-!

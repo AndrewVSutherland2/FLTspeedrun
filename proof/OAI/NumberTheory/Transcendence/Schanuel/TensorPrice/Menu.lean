@@ -75,18 +75,12 @@ instance : CommMonoid (Menu K S) :=
 
 instance : Tropical.SupDistrib (Menu K S) := ⟨fun _ _ _ => SetLike.coe_injective Set.union_mul⟩
 
-def coeHom : Menu K S →* Set (Obj K S) := ⟨⟨SetLike.coe,rfl⟩,fun _ _ => rfl⟩
-
 @[simp] lemma coe_one : (↑(1 : Menu K S) : Set (Obj K S)) = 1 := rfl
-@[simp] lemma mem_one : x ∈ (1 : Menu K S) ↔ x = 1 := Iff.rfl
 @[simp] lemma coe_mul (m n : Menu K S) : ↑(m*n) = (m : Set (Obj K S)) * (n : Set (Obj K S)) := rfl
 @[simp] lemma coe_pow (m : Menu K S) (n : ℕ) :
     (↑(m^n) : Set (Obj K S)) = (m : Set (Obj K S)) ^ n := rfl
 lemma mul_mem {m n : Menu K S} (hx : x ∈ m) (hy : y ∈ n) : x*y ∈ m*n := Set.mul_mem_mul hx hy
 lemma pow_mem {m : Menu K S} (hx : x ∈ m) (n : ℕ) : x^n ∈ m^n := Set.pow_mem_pow hx
-
-@[simp] lemma coe_prod {J : Type*} (s : Finset J) (f : J → Menu K S) :
-    (↑(∏ i ∈ s, f i) : Set (Obj K S)) = ∏ i ∈ s, (f i : Set (Obj K S)) := map_prod coeHom _ _
 
 lemma single_mul (hx : x ≠ 0) (hy : y ≠ 0) :
     single (x*y) (mul_ne_zero hx hy) = single x hx * single y hy :=

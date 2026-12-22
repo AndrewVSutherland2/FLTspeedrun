@@ -2,6 +2,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Expansion
 
+import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Mask
+
 /-!
 # Price defects from local approximations
 -/

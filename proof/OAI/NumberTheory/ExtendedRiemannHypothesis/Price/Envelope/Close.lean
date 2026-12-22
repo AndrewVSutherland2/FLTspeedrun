@@ -1,6 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Envelope.Wire
+
 import OAI.NumberTheory.Transcendence.Tensor.Flat.Upgrade
 
 noncomputable section

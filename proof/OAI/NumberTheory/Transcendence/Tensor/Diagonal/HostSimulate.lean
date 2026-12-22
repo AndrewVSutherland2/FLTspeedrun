@@ -1,8 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.HostPacket
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PhaseBProfile
+
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
 
 /-!
 # A host for the score

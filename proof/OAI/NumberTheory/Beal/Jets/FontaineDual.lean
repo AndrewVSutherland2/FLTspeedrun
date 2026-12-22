@@ -1,9 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Jets.FontaineBase
 public import Mathlib.Algebra.DualNumber
+public import OAI.NumberTheory.Beal.Jets.FontaineBase
+
 import Mathlib.RingTheory.Smooth.Field
-import Mathlib.LinearAlgebra.Dual.Lemmas
 
 @[expose] public noncomputable section
 namespace OAI.NumberTheory.Beal.Jets

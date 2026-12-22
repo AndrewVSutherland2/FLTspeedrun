@@ -1,8 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Arith.Place.Padic
 public import Mathlib.RingTheory.FractionalIdeal.Norm
-public import Mathlib.RingTheory.DedekindDomain.Factorization
+public import OAI.NumberTheory.Transcendence.Arith.Place.Value
 
 /-! # Approximation and fractional ideals
 

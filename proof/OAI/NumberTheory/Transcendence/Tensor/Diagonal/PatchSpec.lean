@@ -1,8 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+public import Mathlib.Basic.Real.Basic
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
-public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchCrossing
+
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
 # Local rules and open partition functions

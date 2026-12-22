@@ -3,6 +3,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSocket
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SoupFast
 
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+
 /-!
 # Socket balance by soup charges
 

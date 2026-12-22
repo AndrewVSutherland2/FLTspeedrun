@@ -1,9 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+public import Mathlib.Order.Interval.Finset.Fin
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLArithmetic
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.HostNetwork
-public import Mathlib.Data.Prod.Lex
+
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Finset.Max
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
-import Mathlib.Order.Interval.Finset.Fin
 
 /-!
 # Distributed cargo check
@@ -107,8 +110,6 @@ theorem addr_middle {l m n : Letter s} (hl : l ≤ m) (hn : m ≤ n) (e : l.addr
     (by rw [e]; exact Prod.Lex.monotone_fst _ _ hn))
 
 end Letter
-
-instance (s : Scale) : Finite (Letter s) := (letterCodec s).finite_dom
 
 
 namespace Cargo

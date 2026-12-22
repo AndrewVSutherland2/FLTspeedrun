@@ -1,7 +1,7 @@
 module
 
-public import Mathlib.Algebra.Order.Ring.Nat
-public import Mathlib.Data.Nat.Log
+public import Mathlib.Data.Nat.Basic
+public import Mathlib.Order.Monotone.Defs
 
 /-!
 # Scale book for the modular tensor-network diagonal

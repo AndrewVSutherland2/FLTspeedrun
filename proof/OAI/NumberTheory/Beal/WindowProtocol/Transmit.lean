@@ -1,9 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.WindowProtocol.Balance
-public import OAI.NumberTheory.Beal.Sensor.Bracket
-public import OAI.NumberTheory.Beal.PowerPrice.Loss
+public import OAI.NumberTheory.Beal.Degree.Rear
 public import OAI.NumberTheory.Beal.Gauss.LocalModel
+public import OAI.NumberTheory.Beal.Sensor.Bracket
+
+import OAI.NumberTheory.Beal.PowerPrice.Loss
+import OAI.NumberTheory.Beal.WindowProtocol.Fee
 
 @[expose] public noncomputable section
 

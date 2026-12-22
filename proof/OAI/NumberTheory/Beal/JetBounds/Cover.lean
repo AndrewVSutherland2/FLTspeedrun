@@ -1,8 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.JetBounds.Gate
-public import OAI.NumberTheory.Beal.JetBounds.MarkerReadings
-public import OAI.NumberTheory.Beal.JetBounds.Separation
+public import OAI.NumberTheory.Beal.JetBounds.JetLaws
+
+import OAI.NumberTheory.Beal.JetBounds.MarkerReadings
+import OAI.NumberTheory.Beal.JetBounds.Separation
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 
 @[expose] public noncomputable section
 

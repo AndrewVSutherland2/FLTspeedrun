@@ -1,8 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.PrimeEstimate.Right
-import OAI.NumberTheory.Beal.PrimeEstimate.Disk
+
 import OAI.Arithmetic
+import OAI.NumberTheory.Beal.PrimeEstimate.Disk
 
 /-! # Zero-free strip
 

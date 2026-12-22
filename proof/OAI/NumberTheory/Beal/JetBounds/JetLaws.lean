@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Packet
 public import OAI.NumberTheory.Beal.Frobenius
+public import OAI.NumberTheory.Beal.Packet
 public import OAI.NumberTheory.Beal.ScaledModel.ProfileClosure
 
 @[expose] public noncomputable section

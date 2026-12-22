@@ -1,7 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.Sensor.Bracket
-public import OAI.NumberTheory.Beal.Sensor.Listening
+
 public import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
+public import OAI.NumberTheory.Beal.Sensor.Bracket
+
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+import OAI.NumberTheory.Beal.Profile.Existence
+import OAI.NumberTheory.Beal.Sensor.Listening
 
 /-!
 # Readings for the sensor argument

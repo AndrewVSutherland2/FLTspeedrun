@@ -1,7 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.WindowPrice.Standard
+
 import Mathlib.Analysis.Convex.Continuous
+import OAI.NumberTheory.Beal.ProbeCalculus.ReadFresh
 
 @[expose] public noncomputable section
 

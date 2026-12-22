@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Profile.Covers
-import Mathlib.Analysis.Calculus.ParametricIntegral
+
 
 @[expose] public noncomputable section
 namespace OAI.NumberTheory.Beal.Segre

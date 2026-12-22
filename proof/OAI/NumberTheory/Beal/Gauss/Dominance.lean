@@ -2,6 +2,9 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Gauss.Mirror
 
+import OAI.NumberTheory.Beal.Cone.Costs
+import OAI.NumberTheory.Beal.Cone.Ordinary
+
 @[expose] public noncomputable section
 
 /-!

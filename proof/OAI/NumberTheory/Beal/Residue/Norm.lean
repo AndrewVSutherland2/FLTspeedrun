@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Residue
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
+public import OAI.NumberTheory.Beal.Residue
 
 @[expose] public noncomputable section
 

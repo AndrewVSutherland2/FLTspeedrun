@@ -2,7 +2,7 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Calibration.Polar
 public import OAI.NumberTheory.Beal.PrimeEstimate.ErrorTerm
-import OAI.Arithmetic
+
 
 @[expose] public noncomputable section
 

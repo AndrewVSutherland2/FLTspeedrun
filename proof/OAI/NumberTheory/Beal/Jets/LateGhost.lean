@@ -1,6 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.ABC.Witt.Shape
+
 import Mathlib.RingTheory.WittVector.Identities
 
 public noncomputable section

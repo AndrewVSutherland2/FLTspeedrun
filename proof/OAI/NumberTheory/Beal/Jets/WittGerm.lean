@@ -1,7 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Jets.LateGhost
-public import Mathlib.Order.Filter.Finite
+public import OAI.NumberTheory.ABC.Witt.Basic
 
 /-!
 # Witt vectors of germs to germs of truncated Witt vectors

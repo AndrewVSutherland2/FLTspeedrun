@@ -1,6 +1,5 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Analysis.SpecialFunctions.Exp
 public import OAI.NumberTheory.Beal.Gauss.System
 public import OAI.NumberTheory.Beal.Mean.Refine
 

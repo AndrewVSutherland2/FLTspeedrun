@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT6, adapted from OpenAI.
 
-public import Mathlib.Data.Set.PowersetCard
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 
 noncomputable section

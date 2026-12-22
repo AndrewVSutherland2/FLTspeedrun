@@ -1,8 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Bose.RadialBounds
-public import OAI.NumberTheory.Beal.Bose.ResidueLabels
+
 import OAI.NumberTheory.Beal.Bose.Newton
+import OAI.NumberTheory.Beal.Bose.ResidueLabels
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
+import OAI.NumberTheory.Beal.ProbeCalculus.ReadFresh
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 
 public noncomputable section
 

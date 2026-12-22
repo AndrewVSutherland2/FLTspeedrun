@@ -1,6 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
+public import OAI.NumberTheory.Beal.ProbeCalculus.ReadLogic
 
 public noncomputable section
 namespace OAI.NumberTheory.Beal.Calibration.Taper

@@ -2,6 +2,9 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.ProbeCalculus.Constructors
 
+import OAI.NumberTheory.Beal.Cone.Costs
+import OAI.NumberTheory.Beal.Cone.Entropy
+
 @[expose] public noncomputable section
 
 namespace OAI.NumberTheory.Beal.ProbeCalculus

@@ -1,6 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Arith.Place.Value
+
 import OAI.NumberTheory.Transcendence.Arith.Place.Padic
 
 /-!
@@ -29,12 +30,5 @@ variable (K) in
 lemma pPlaces_nonempty (p : ℕ) [Fact p.Prime] : (pPlaces K p).Nonempty := by
   let v : PPlace K p := Classical.ofNonempty
   exact ⟨v.1, mem_pPlaces.mpr v.2⟩
-
-variable (K) in
-lemma card_pPlaces_le (p : ℕ) [Fact p.Prime] : (pPlaces K p).card ≤ Module.finrank ℚ K := by
-  rw [← Embeddings.card K (PadicAlgCl p), ← Finset.card_univ]
-  refine Finset.card_le_card_of_surjOn (fun σ => (PPlace.ofEmb σ).val) fun v hv => ?_
-  let w : PPlace K p := ⟨v, mem_pPlaces.mp hv⟩
-  exact ⟨w.embedding, Finset.mem_univ _, congrArg Subtype.val w.ofEmb_embedding⟩
 
 end OAI.NumberTheory.Transcendence.Arith

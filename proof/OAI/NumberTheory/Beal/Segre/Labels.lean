@@ -1,9 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-import Mathlib.FieldTheory.PrimitiveElement
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.Algebra.Order.Ring.IsNonarchimedean
-
 public import OAI.NumberTheory.Beal.LocalModel
+
 
 @[expose] public noncomputable section
 namespace OAI.NumberTheory.Beal.Segre

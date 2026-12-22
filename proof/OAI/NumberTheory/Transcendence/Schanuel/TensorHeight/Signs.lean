@@ -1,7 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import OAI.NumberTheory.Transcendence.Tensor.Price
+
+import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
 import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
 
 /-!

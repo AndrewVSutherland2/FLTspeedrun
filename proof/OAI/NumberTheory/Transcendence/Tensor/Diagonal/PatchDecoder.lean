@@ -1,9 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchSpec
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
-import Mathlib.Basic.Finite.Sum
+
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Basic.Finite.Sum
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
 
 /-!
 # Grafting open networks

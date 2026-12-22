@@ -1,8 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Gauss.System
+
 import OAI.NumberTheory.Beal.Mean.Refine
-import Mathlib.Order.Filter.Curry
 
 /-!
 ## Existence of a simultaneous zoom

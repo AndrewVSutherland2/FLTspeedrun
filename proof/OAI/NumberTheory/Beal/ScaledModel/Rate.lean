@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.ScaledModel
 public import OAI.NumberTheory.Beal.Degree.Rear
+public import OAI.NumberTheory.Beal.ScaledModel
 
 namespace OAI.NumberTheory.Beal
 open OAI.NumberTheory.Transcendence.Arith Filter Topology Real

@@ -1,8 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Arith.Place.Approx
-public import OAI.NumberTheory.Transcendence.Arith.Place.Product
-import Mathlib.RingTheory.DedekindDomain.Different
+public import OAI.NumberTheory.Transcendence.Arith.Place.Value
+
+import OAI.NumberTheory.Transcendence.Arith.Place.Product
 
 /-! # Basic facts on places in extensions -/
 

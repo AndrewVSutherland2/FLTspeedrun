@@ -1,9 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.SectorTap
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
-import OAI.NumberTheory.Beal.Residue.Norm
+public import OAI.NumberTheory.Beal.SectorTap.Basic
+
 import Mathlib.NumberTheory.NumberField.House
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+import OAI.NumberTheory.Beal.Residue.Norm
+import OAI.NumberTheory.Beal.SectorTap
+import OAI.NumberTheory.Beal.SectorTap.Exact
 import OAI.NumberTheory.Beal.SectorTap.Tile
 
 @[expose] public noncomputable section

@@ -1,7 +1,15 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Topology.Algebra.InfiniteSum.Real
-public import OAI.Arithmetic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Group.Submonoid.Defs
+public import Mathlib.Topology.Algebra.Order.Group
+public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+
+import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Topology.Order.Compact
+import OAI.Arithmetic
 
 /-!
 ## A simultaneous selection trick with no measures

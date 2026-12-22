@@ -1,6 +1,5 @@
 module -- Adapted from OpenAI and ShortFLT9.
 
-public import OAI.NumberTheory.Beal.Spectral.Basic
 public import OAI.NumberTheory.Beal.JetBounds.Aligned
 
 /-!

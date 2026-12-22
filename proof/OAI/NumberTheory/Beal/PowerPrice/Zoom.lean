@@ -1,10 +1,14 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+public import OAI.NumberTheory.Beal.Asymptotic
 public import OAI.NumberTheory.Beal.Degree.PowerBody
-import OAI.NumberTheory.Transcendence.Arith.Place.Value
 public import OAI.NumberTheory.Beal.Gauss.Mirror
 public import OAI.NumberTheory.Beal.PowerPrice.Torus
-public import OAI.NumberTheory.Beal.Asymptotic
+
+import OAI.NumberTheory.Beal.Cone.Costs
+import OAI.NumberTheory.Beal.Cone.Entropy
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
+import OAI.NumberTheory.Transcendence.Arith.Place.Value
 
 @[expose] public noncomputable section
 

@@ -3,6 +3,9 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Local
 public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Basic
 
+import OAI.NumberTheory.Transcendence.Arith.Place.Value
+import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
+
 /-!
 # Local expansions and bounds on the span of tensors
 -/

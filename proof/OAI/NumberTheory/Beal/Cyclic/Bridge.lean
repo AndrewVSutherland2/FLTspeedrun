@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-import Mathlib.FieldTheory.Galois.GaloisClosure
-
 public import OAI.NumberTheory.Beal.Cyclic.FiberGlobal
+
+import Mathlib.FieldTheory.Galois.GaloisClosure
 import OAI.NumberTheory.Beal.Cyclic.BridgeBounds
 
 noncomputable section

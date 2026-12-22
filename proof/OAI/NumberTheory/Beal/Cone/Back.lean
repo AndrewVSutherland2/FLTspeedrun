@@ -1,9 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Cone.Ordinary
+public import OAI.NumberTheory.Beal.Cone.Rear
+
+import OAI.NumberTheory.Beal.Cone.Ordinary
 import OAI.NumberTheory.Beal.Gauss.Diagonal
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
-public import OAI.NumberTheory.Beal.Cone.Rear
 
 public noncomputable section
 

@@ -1,11 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.WindowProtocol.Fee
 public import OAI.NumberTheory.Beal.Gauss.LocalModel
-public import OAI.NumberTheory.Beal.Bose.Gauss
-public import OAI.NumberTheory.Beal.Sensor.Main
-public import OAI.NumberTheory.Beal.Degree.Rear
+public import OAI.NumberTheory.Beal.Sensor.Read
+public import OAI.NumberTheory.Beal.WindowProtocol.Fee
 
+import OAI.NumberTheory.Beal.Bose.Gauss
+import OAI.NumberTheory.Beal.Sensor.Main
+import OAI.NumberTheory.Beal.WindowProtocol.Balance
 import OAI.NumberTheory.Beal.WindowProtocol.Transmit
 
 noncomputable section

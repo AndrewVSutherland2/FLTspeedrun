@@ -1,15 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
-public import Mathlib.Analysis.Normed.Field.WithAbs
-public import Mathlib.Analysis.Normed.Field.Instances
-public import Mathlib.Analysis.Normed.Module.Completion
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.Ideal.Int
-public import Mathlib.RingTheory.RamificationInertia.Inertia
-public import Mathlib.RingTheory.RamificationInertia.Ramification
 
 /-! # Places of a number field
 
@@ -203,7 +196,6 @@ variable (v : PPlace K p)
 
 @[simp] lemma deg_place : v.place.deg = v.val.deg := rfl
 @[simp] lemma base_place : v.place.base = some v.val.resPrime := rfl
-@[simp] lemma not_isInf : ¬v.place.IsInf := Option.some_ne_none _
 
 end PPlace
 

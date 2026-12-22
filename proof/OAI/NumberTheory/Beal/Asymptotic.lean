@@ -1,11 +1,15 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-import Mathlib.Topology.Algebra.Group.ContinuousDiv
-public import Mathlib.Algebra.Order.Module.Field
-public import Mathlib.Topology.Algebra.Ring.Real
-public import Mathlib.LinearAlgebra.Pi
 
-import Mathlib.LinearAlgebra.Quotient.Defs
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Module.Pi
+public import Mathlib.Order.Filter.Ultrafilter.Defs
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.Topology.Algebra.Group.ContinuousDiv
+import Mathlib.Topology.Algebra.Order.Field
+import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import Mathlib.Topology.Order.Compact
 import OAI.Arithmetic
 
 /-!
@@ -163,8 +167,6 @@ theorem const_nonneg : 0 ≤ const u a ↔ 0 ≤ a := by rw [← map_zero (const
 
 @[simp]
 theorem const_pos : 0 < const u a ↔ 0 < a := by rw [← map_zero (const u), const_lt]
-
-instance : Nontrivial (Asymptotic u) := ⟨⟨_, _, (const_pos.mpr one_pos).ne⟩⟩
 
 theorem const_max (x y : ℝ) : const u (max x y) = max (const u x) (const u y) :=
   const_strictMono.monotone.map_max

@@ -75,8 +75,8 @@ theorem map_join [Finite I] (V : I → View S X) (p : S → S') :
   ext fun _ _ _ => ⟨fun h i s e => h s e i, fun h s e i => h i s e⟩
 
 theorem map_finset_sup {J : Type*} (t : Finset J) (V : J → View S X) (p : S → S') :
-    (t.sup V).map p = t.sup fun j => (V j).map p := by
-  ext; grind [rel_map, rel_finset_sup]
+    (t.sup V).map p = t.sup fun j => (V j).map p :=
+  Finset.apply_sup_eq_sup_comp (fun U : View S X => U.map p) (fun U W => map_sup U W p) (map_bot p)
 
 theorem map_copy (s : S) (f : X → A) (p : S → S') : (copy s f).map p = copy (p s) f := by
   ext; grind [rel_map, rel_copy]

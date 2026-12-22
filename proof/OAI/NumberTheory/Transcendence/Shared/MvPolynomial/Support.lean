@@ -1,9 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Shared.MvPolynomial.Coefficient
-
-public import Mathlib.Algebra.MvPolynomial.Monad
 public import Mathlib.Data.Finsupp.Weight
+
+import Mathlib.Data.Fintype.BigOperators
 
 /-! # Counting possible exponents of multivariate polynomials -/
 

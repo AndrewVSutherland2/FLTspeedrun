@@ -1,6 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Real.Sqrt
 
 /-! # Geometry interface for finite wire metrics
 

@@ -19,12 +19,12 @@ Authors: María Inés de Frutos-Fernández
 -/
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.Algebra.Order.AbsoluteValue.Basic
-public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.LinearAlgebra.Matrix.Swap
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+
+import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import Mathlib.LinearAlgebra.Matrix.Swap
 
 @[expose] public section
 noncomputable section

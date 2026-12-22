@@ -1,11 +1,15 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.NeutralSubstitution.Periods
 public import OAI.NumberTheory.Beal.NeutralSubstitution.Minkowski
+public import OAI.NumberTheory.Beal.NeutralSubstitution.Periods
 public import OAI.NumberTheory.Transcendence.Arith.Place.Budget
-import OAI.NumberTheory.Beal.WeightedSum
-import OAI.NumberTheory.Beal.Spectral.Basic
+
+import Mathlib.Algebra.FiniteSupport.Basic
 import OAI.Arithmetic
+import OAI.NumberTheory.Beal.Spectral.Basic
+import OAI.NumberTheory.Beal.WeightedSum
+import OAI.NumberTheory.Transcendence.Arith.Place.Product
+
 @[expose] public noncomputable section
 
 namespace OAI.NumberTheory.Beal.NeutralSubstitution

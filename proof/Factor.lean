@@ -1,6 +1,9 @@
-import Mathlib.NumberTheory.Multiplicity
+module
+
+public import Mathlib.Data.Nat.Prime.Defs
+
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.RingTheory.Int.Basic
+import Mathlib.NumberTheory.Multiplicity
 
 /-! An elementary sieve for the remaining small solutions of Fermat's equation. -/
 
@@ -136,7 +139,7 @@ private theorem small_aux {x y z p q r : ℕ} (hx : 0 < x) (hy : 0 < y) (xz : x 
       (by rwa [hp.neg_pow, sub_neg_eq_add]) (by exact_mod_cast (hx.trans xz).ne')
       (by exact_mod_cast h) (by rw [dvd_neg]; exact_mod_cast prim zy h)
 
-theorem no_small_fermat {x y z p : ℕ} (hx : 0 < x) (hy : 0 < y) (hp : p.Prime)
+public theorem no_small_fermat {x y z p : ℕ} (hx : 0 < x) (hy : 0 < y) (hp : p.Prime)
     (h5 : 5 ≤ p) (eq : x^p + y^p = z^p) (small : z^p < 2^85)
     (cop : (x^p).Coprime (y^p)) : False := by
   have xz : x < z := lt_of_pow_lt_pow_left' p (eq ▸ Nat.lt_add_of_pos_right (pow_pos hy p))

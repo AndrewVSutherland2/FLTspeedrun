@@ -1,5 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 public import OAI.NumberTheory.Transcendence.Arith.Gauge.Minkowski
+
 import OAI.NumberTheory.Transcendence.Arith.Place.Approx
 
 @[expose] public noncomputable section

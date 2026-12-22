@@ -1,8 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 public import OAI.NumberTheory.Beal.Packet
 
-import OAI.NumberTheory.Transcendence.Arith.Adelic.Defs
 import OAI.Arithmetic
+import OAI.NumberTheory.Transcendence.Arith.Adelic.Defs
 public noncomputable section
 open NumberField
 open scoped BigOperators

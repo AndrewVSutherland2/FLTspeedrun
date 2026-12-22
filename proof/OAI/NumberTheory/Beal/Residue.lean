@@ -4,7 +4,6 @@ For the free module construction, compare Mathlib.LinearAlgebra.FreeModule.ModN.
 module
 
 public import Mathlib.NumberTheory.NumberField.Basic
-public import Mathlib.Data.ZMod.Basic
 
 public section
 noncomputable section

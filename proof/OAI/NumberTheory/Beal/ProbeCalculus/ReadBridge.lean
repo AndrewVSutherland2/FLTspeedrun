@@ -1,7 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.ProbeCalculus.ReadInterpolation
 public import OAI.NumberTheory.Beal.ProbeCalculus.ProbeAngular
+public import OAI.NumberTheory.Beal.ProbeCalculus.ReadInterpolation
+
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 
 @[expose] public noncomputable section
 

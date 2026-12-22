@@ -9,12 +9,12 @@ Authors: Michael Stoll
 -/
 module
 
+public import OAI.NumberTheory.Beal.Degree.Rear
 public import OAI.NumberTheory.Beal.Segre.Twin
 public import OAI.NumberTheory.Beal.WindowPrice.Recession
-public import OAI.NumberTheory.Beal.Profile.Existence
-public import OAI.NumberTheory.Beal.Degree.Rear
+
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
 import OAI.NumberTheory.Beal.Segre.Thermal
-import OAI.NumberTheory.Beal.Segre.Twin
 import OAI.NumberTheory.Transcendence.Arith.Place.Below
 
 noncomputable section

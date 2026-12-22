@@ -1,8 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.PrimeEstimate.Right
+
 import Mathlib.Analysis.Fourier.Convolution
-import Mathlib.Analysis.Fourier.Inversion
 import OAI.Arithmetic
 
 /-! # smoothed Perron on log scale, via Fourier inversion -/

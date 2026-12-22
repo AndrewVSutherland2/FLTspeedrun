@@ -16,10 +16,11 @@ apply that function instead.
 The proof is held as a directed graph with one node for each distinct
 subterm, together with the number of its parents. So the bytes saved by a
 replacement are known exactly, and a pattern which does not pay for its own
-statement is withdrawn. The types of the arguments of a pattern are read off from
-the types of the functions that it applies. In the definitions and statements only
-the paths to instances change, and nothing in the statement of the theorem itself. The
-kernel checks the result like any other proof.
+statement is withdrawn. Copies of a calculation which sit below different numbers of
+variables become equal with the help of unused local definitions. The types of the
+arguments of a pattern are read off from the types of the functions that it applies.
+In the definitions and statements only the paths to instances change, and nothing in
+the statement of the theorem itself. The kernel checks the result like any other proof.
 -/
 
 namespace ShortFLT.Patterns
@@ -1413,6 +1414,252 @@ def simplify (roots : Array Nat) (limit : Nat) : IO Unit := do
   unfold g roots limit
   g.log.set #[]
 
+/-! ### Unused variables
+
+A term has another form at each depth, since its variables are counted from the inside.
+So the same calculation below two and below three binders shares nothing. With an unused
+local definition around the first one, both have the same depth and become equal. -/
+
+def width (n : Node) : Nat := match n.kind with
+  | .var => 5
+  | .atom => 0
+  | .app | .lam | .pi => 9
+  | .letE | .proj => 13
+
+/-- Tables of plain numbers, which several threads can read without counting references:
+the nodes as one number each, the body of a local definition, the number of uses and of
+free variables, and a hash table of all nodes in use. -/
+structure Tables where
+  code : Array Nat
+  body : Array Nat
+  refs : Array Nat
+  range : Array Nat
+  keys : Array Nat
+  values : Array Nat
+
+/-- The state of a thread. Entries carry the number of the trial, `stamp`, so that we need
+not clear the tables. For terms outside of all local variables there is one table for each
+depth, and an entry which is a node in use stays. -/
+structure Trial where
+  here : Array Nat
+  localKeys : Array Nat := Array.replicate 16381 0
+  localValues : Array Nat := Array.replicate 16381 0
+  newKeys : Array Nat := Array.replicate 2039 0
+  newValues : Array Nat := Array.replicate 2039 0
+  count : Nat := 0
+  bytes : Nat := 0
+
+/-- Numbers of nodes are below this. -/
+def bound : Nat := 33554432
+
+/-- The size of the hash table of all nodes, a prime number. -/
+def slots : Nat := 7259741
+
+/-- A node as a number. -/
+@[inline] def pack (kind a b : Nat) : Nat := (kind * bound + a) * bound + b
+
+def Kind.code : Kind → Nat
+  | .atom => 0 | .var => 1 | .app => 2 | .lam => 3 | .pi => 4 | .letE => 5 | .proj => 6
+
+/-- The key of a node, given its number and the body of a local definition. -/
+@[inline] def keyOf (code body : Nat) : Nat :=
+  if body == 0 then code
+  else pack 7 ((code / bound % bound * 7919 + code % bound) % bound) body
+
+partial def Tables.search (t : Tables) (key slot : Nat) : Nat :=
+  let k := t.keys[slot]!
+  if k == key then t.values[slot]!
+  else if k == 0 then 0
+  else search t key (if slot + 1 == t.keys.size then 0 else slot + 1)
+
+partial def emptySlot (keys : Array Nat) (slot : Nat) : Nat :=
+  if keys[slot]! == 0 then slot
+  else emptySlot keys (if slot + 1 == keys.size then 0 else slot + 1)
+
+def Tables.make (nodes : Array Node) (refs range : Array Nat) : Tables := Id.run do
+  let mut code := Array.mkEmpty nodes.size
+  let mut body := Array.mkEmpty nodes.size
+  let mut keys := Array.replicate slots 0
+  let mut values := Array.replicate slots 0
+  let mut x := 0
+  for n in nodes do
+    let m := pack n.kind.code n.a n.b
+    code := code.push m
+    body := body.push n.c
+    if refs[x]! > 0 && range[x]! > 0 then
+      let key := keyOf m n.c
+      let slot := emptySlot keys (key % slots)
+      keys := keys.set! slot key
+      values := values.set! slot x
+    x := x + 1
+  return { code, body, refs, range, keys, values }
+
+/-- The bytes which we save together with one use of each of the given nodes, or 0 if
+there are more than `most`. The table `seen` counts the uses which go away. -/
+partial def Tables.freed (t : Tables) (most stamp : Nat) (todo seen : Array Nat) (sum : Nat) :
+    Nat × Array Nat :=
+  if todo.size == 0 then (sum, seen) else
+  let x := todo.back!
+  let todo := todo.pop
+  let refs := t.refs[x]!
+  if refs == 1 then enter x todo seen
+  else
+    let old := seen[x]!
+    let k := if old / bound == stamp then old + 1 else stamp * bound + 1
+    let seen := seen.set! x k
+    if k % bound == refs then enter x todo seen else freed t most stamp todo seen sum
+where enter (x : Nat) (todo seen : Array Nat) : Nat × Array Nat :=
+  let m := t.code[x]!
+  let b := m % bound
+  let m := m / bound
+  let a := m % bound
+  let kind := m / bound
+  if kind == 0 then freed t most stamp todo seen sum
+  else if kind == 1 then freed t most stamp todo seen (sum + 5)
+  else
+    let sum := sum + if kind ≥ 5 then 13 else 9
+    if sum > most then (0, seen)
+    else if kind == 6 then freed t most stamp (todo.push a) seen sum
+    else if kind == 5 then freed t most stamp (((todo.push a).push b).push t.body[x]!) seen sum
+    else freed t most stamp ((todo.push a).push b) seen sum
+
+/-- The slot of a new term in this trial, or the one where it can be stored. -/
+partial def Trial.slot (s : Trial) (stamp key slot : Nat) : Nat :=
+  if s.newValues[slot]! / bound != stamp || s.newKeys[slot]! == key then slot
+  else Trial.slot s stamp key (if slot + 1 == 2039 then 0 else slot + 1)
+
+/-- The form of a term below `k` more variables, not counting its `d` local ones. Stop when
+the new terms have more than `most` bytes. -/
+partial def Tables.deeper (t : Tables) (k most stamp x d : Nat) (s : Trial) : Nat × Trial :=
+  if t.range[x]! ≤ d then (x, s) else
+  if s.bytes > most then (0, s) else
+  if d == 0 then
+    let v := s.here[x]!
+    if v != 0 && (v < bound || v / bound == stamp) then (v % bound, s) else
+    let (y, s) := form s
+    (y, { s with here := s.here.set! x (if y < t.code.size then y else stamp * bound + y) })
+  else
+    let key := (stamp * bound + x) * 256 + d
+    let slot := (x * 31 + d * 7919) % 16381
+    if s.localKeys[slot]! == key then (s.localValues[slot]!, s) else
+    let (y, s) := form s
+    (y, { s with
+      localKeys := s.localKeys.set! slot key
+      localValues := s.localValues.set! slot y })
+where
+  form (s : Trial) : Nat × Trial :=
+    let m := t.code[x]!
+    let b := m % bound
+    let m := m / bound
+    let a := m % bound
+    let kind := m / bound
+    if kind == 1 then known 5 (pack 1 (a + k) b) s
+    else
+      let (a, s) := deeper t k most stamp a d s
+      if kind == 2 then
+        let (b, s) := deeper t k most stamp b d s
+        known 9 (pack 2 a b) s
+      else if kind == 6 then known 13 (pack 6 a b) s
+      else if kind == 5 then
+        let (b, s) := deeper t k most stamp b d s
+        let (c, s) := deeper t k most stamp t.body[x]! (d + 1) s
+        known 13 (keyOf (pack 5 a b) c) s
+      else
+        let (b, s) := deeper t k most stamp b (d + 1) s
+        known 9 (pack kind a b) s
+  known (bytes key : Nat) (s : Trial) : Nat × Trial :=
+    if s.bytes > most then (0, s) else
+    let y := t.search key (key % slots)
+    if y != 0 then (y, s) else
+    let slot := s.slot stamp key (key % 2039)
+    let v := s.newValues[slot]!
+    if v / bound == stamp then (v % bound, s) else
+    let y := t.code.size + s.count
+    (y, { s with
+      newKeys := s.newKeys.set! slot key
+      newValues := s.newValues.set! slot (stamp * bound + y)
+      count := s.count + 1
+      bytes := s.bytes + bytes })
+
+/-- The best number of unused variables for each of the given terms, with the bytes saved. -/
+def Tables.trials (t : Tables) (places : Array Nat) : Array (Nat × Nat × Nat) := Id.run do
+  let mut seen := Array.replicate t.code.size 0
+  let mut own := Array.mkEmpty places.size
+  let mut stamp := 0
+  for x in places do
+    stamp := stamp + 1
+    let m := t.code[x]!
+    let (bytes, seen') := t.freed 2000 stamp #[m / bound % bound, m % bound] seen 9
+    seen := seen'
+    own := own.push bytes
+  let mut best := Array.replicate places.size 0
+  let mut depth := Array.replicate places.size 0
+  for k in [1:9] do
+    let mut s : Trial := { here := Array.replicate t.code.size 0 }
+    for i in [0:places.size] do
+      let most := own[i]! - 13 * k - best[i]!
+      if most ≤ 9 then continue
+      let (_, s') := t.deeper k most (i + 1) places[i]! 0 { s with count := 0, bytes := 0 }
+      s := s'
+      if s.bytes < most then
+        best := best.set! i (best[i]! + most - s.bytes)
+        depth := depth.set! i k
+  let mut r := #[]
+  for i in [0:places.size] do
+    if depth[i]! > 0 then r := r.push (best[i]!, places[i]!, depth[i]!)
+  return r
+
+/-- Put unused variables around terms where this makes the proofs shorter. -/
+def align (proofs : Array Nat) : IO Unit := do
+  let prop ← atom g (.const ``True [])
+  let proof ← atom g (.const ``True.intro [])
+  inc g prop; inc g proof
+  -- The terms in proofs, but not the types of variables, and 64 times their own bytes.
+  let size ← count g.nodes
+  let mut own := Array.replicate size 0
+  let mut inside := Array.replicate size false
+  for x in proofs do inside := inside.set! x true
+  let order ← ordered g proofs
+  for x in order do
+    let n ← node g x
+    let mut bytes := 64 * width n
+    let (a, b, c) := kids n
+    for y in [a, b, c] do
+      if y != 0 then bytes := bytes + own[y]! / (← refs g y)
+    own := own.set! x bytes
+  let mut places := #[]
+  for x in order.reverse do
+    if inside[x]! then
+      let n ← node g x
+      match n.kind with
+      | .var | .atom => pure ()
+      | .app => inside := (inside.set! n.a true).set! n.b true
+      | .lam | .pi => inside := inside.set! n.b true
+      | .letE => inside := (inside.set! n.b true).set! n.c true
+      | .proj => inside := inside.set! n.a true
+      if n.kind == .app || n.kind == .lam then
+        if own[x]! ≥ 64 * 24 && own[x]! ≤ 64 * 2000 then
+          if (← range g x) > 0 && !(← at! g.keep x) then places := places.push x
+  let threads := 4
+  let t := Tables.make (← g.nodes.get) (← g.refs.get) (← g.range.get)
+  let tasks := (Array.range threads).map fun i =>
+    Task.spawn (prio := .dedicated) fun _ => t.trials <|
+      places.extract (places.size * i / threads) (places.size * (i + 1) / threads)
+  let mut found := #[]
+  for task in tasks do found := found ++ task.get
+  found := found.qsort fun a b => a.1 > b.1 || a.1 == b.1 && a.2.1 > b.2.1
+  for (_, x, k) in found do
+    if (← refs g x) == 0 then continue
+    let n ← node g x
+    if n.kind == .letE then continue
+    let before ← g.total.get
+    let mut y ← lift g x k
+    if y == x then continue
+    for _ in [1:k] do y ← make g { kind := .letE, a := prop, b := proof, c := y }
+    assign g x { kind := .letE, a := prop, b := proof, c := y }
+    if (← g.total.get) ≥ before then assign g x n
+  dec g prop; dec g proof
+
 /-! ### Instances
 
 The same instance can be found along several paths, for example the addition of the real
@@ -1540,7 +1787,7 @@ def oneInstance (place : Name → Nat) (origin roots : Array Nat)
 
 /-! ### The command -/
 
-inductive Pass | patterns | terms | order | bundle | simplify (limit : Nat)
+inductive Pass | patterns | terms | order | bundle | align | simplify (limit : Nat)
 
 /-- Whether a module belongs to the project and not to Mathlib. -/
 def isOwn (module : Name) : Bool :=
@@ -1656,6 +1903,7 @@ def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM 
     | .terms => shareTerms g roots
     | .order => reorderAll g
     | .bundle => bundle g
+    | .align => align g (proofs.map (·.2))
     sizes := sizes.push (← g.total.get)
   logInfo m!"{proofs.size} proofs, bytes {sizes}"
   let names ← names.get
@@ -1704,7 +1952,7 @@ elab "share_patterns " dest:ident " from " src:ident : command => do
   let src ← resolveGlobalConstNoOverload src
   let dest := (← getCurrNamespace) ++ dest.getId
   liftCoreM <| build src dest keepLemma
-    [.simplify 300000, .terms, .patterns, .patterns, .order, .simplify 64, .bundle, .patterns,
-      .simplify 64]
+    [.simplify 300000, .terms, .align, .patterns, .patterns, .order, .simplify 64, .bundle,
+      .patterns, .simplify 64, .align]
 
 end ShortFLT.Patterns

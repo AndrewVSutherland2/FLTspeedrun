@@ -1,6 +1,6 @@
-module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Basic
-@[expose] public noncomputable section
+-- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Basic
+noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.Cube
 open Tensor TensorPrice Filter Topology
 open scoped Classical BigOperators
@@ -15,7 +15,7 @@ structure Outline (H : Price K Plane) where
   [fintype : Fintype B] [nonempty : Nonempty B]
   b : B → Plane
   unit : ∃ i j, dist (b i) (b j) = 1
-  U : Set (Price K B)
+  U : Set _
   nhds : U ∈ 𝓝 (H.pull b)
   β : ℝ
   nonneg : 0 ≤ β
@@ -36,12 +36,12 @@ structure Device (K S B : Type) [Field K] where
   X : Type
   [hidden : Fintype X]
   tile : Tile → S → X
-  scaffold : Raw K (B ⊕ X)
+  scaffold : Raw K <| B ⊕ X
   live : scaffold.obj ≠ 0
   indicator : ∀ x, scaffold.val x = 0 ∨ scaffold.val x = 1
 attribute [instance] Device.tiles Device.hidden
-def Device.place {B : Type} (d : Device K S B) (i : d.Tile) : Obj K S →*₀ Obj K (B ⊕ d.X) :=
-  Obj.map (Sum.inr ∘ d.tile i)
+def Device.place {B } (d : Device K S B) (i : d.Tile) : Obj K S →*₀ Obj K (B ⊕ d.X) :=
+  Obj.map <| Sum.inr ∘ d.tile i
 
 /--
 Behavior contracts:
@@ -52,22 +52,22 @@ Behavior contracts:
   The error allowances are local, per-tile, and their average is at most 1.
 * Rough upper price away from U.
 -/
-structure Good {H : Price K Plane} (w : Outline H) (s : S → Plane) (T : Obj K S)
-    (L : Finset (Obj K S)) (d : Device K S w.B) : Prop where
+structure Good {H : Price K Plane} (w : Outline H) s T
+    (L : Finset _) (d : Device K S w.B)  where
   sparse : (Function.support d.scaffold.val).ncard ≤ 2 ^ (w.C * d.J)
-  lower (q : Price K (w.B ⊕ d.X)) : q.pull Sum.inl ∈ w.U →
+  lower (q : Price ..) : q.pull Sum.inl ∈ w.U →
     d.J * (w.β + H.pull s T - 1) ≤
       q d.scaffold.obj + ∑ i, q (d.place i T)
-  upper {B' : Type} [Finite B'] (f : w.B → B') (p : Price K B') : p.pull f ∈ w.U →
-    ∃ q' : Price K (B' ⊕ d.X), q'.pull Sum.inl = p ∧
-      let q := q'.pull (Sum.map f id)
+  upper {B' } [Finite B'] f p : p.pull f ∈ w.U →
+    ∃ q' : Price K <| B' ⊕ d.X, q'.pull Sum.inl = p ∧
+      let q := q'.pull <| Sum.map f id
       q d.scaffold.obj ≤ d.J * (w.β + 1) ∧
-      ∃ e : d.Tile → ℝ, (∀ i, 0 ≤ e i) ∧ (∑ i, e i) ≤ (d.N:ℝ)*d.J ∧
+      ∃ e : d.Tile → ℝ, (∀ i, 0 ≤ e i) ∧ ∑ i, e i ≤ d.N*d.J ∧
         ∀ i, ∀ W ∈ L, d.N * q (d.place i W) ≤ H.pull s W + e i
-  rough {B' : Type} (f : w.B → B') (p : Price K B') :
-    ∃ q' : Price K (B' ⊕ d.X), q'.pull Sum.inl = p ∧
-      let q := q'.pull (Sum.map f id)
-      q d.scaffold.obj ≤ (w.C:ℝ)*d.J*p.width f ∧
+  rough {B' } f p :
+    ∃ q' : Price K <| B' ⊕ d.X, q'.pull Sum.inl = p ∧
+      let q := q'.pull <| Sum.map f id
+      q d.scaffold.obj ≤ w.C*d.J*p.width f ∧
         ∀ i W, q (d.place i W) = 0
 
 /--
@@ -75,14 +75,14 @@ Square-style amplification ability for a price on the plane.
 For any testing placement, object and menu, obtain a boundary
 then arbitrarily fine good devices.
 -/
-def Square (H : Price K Plane) : Prop :=
-  ∀ {S : Type} [Finite S] [Nonempty S] (s : S → Plane)
-    (T : Obj K S) (L : Finset (Obj K S)),
-    ∃ w : Outline H, ∀ t : ℕ, ∃ d : Device K S w.B, t ≤ d.N ∧ Good w s T L d
+def Square (H : Price K Plane)  :=
+  ∀ {S } [Finite S] [Nonempty S] s
+    T L,
+    ∃ w : Outline H, ∀ t , ∃ d : Device K S w.B, t ≤ d.N ∧ Good w s T L d
 
 /-- Positive homogeneity. -/
-def Homog (p : Price K Plane) : Prop := ∀ (t : ℝ), 0 ≤ t → ∀ x, p.pull (t • ·) x = t * p x
-def Amplification : Prop :=
-  ∀ (K : Type) [Field K] [NumberField K],
+def Homog (p : Price K Plane)  := ∀ t, 0 ≤ t → ∀ x, p.pull (t • ·) x = t * p x
+def Amplification  :=
+  ∀ K [Field K] [NumberField K],
     ∃ H : Price K Plane, H.d = dist ∧ Homog H ∧ Square H
 end OAI.NumberTheory.Transcendence.Schanuel.Cube

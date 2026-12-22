@@ -1,14 +1,11 @@
-module -- Revised for ShortFLT9, adapted from OpenAI.
-public import Mathlib.Order.Filter.CountableInter
-public import Mathlib.Order.Filter.Ultrafilter.Defs
-public import Mathlib.Order.Filter.AtTopBot.Basic
-import Mathlib.Order.Filter.Finite
+-- Revised for ShortFLT9, adapted from OpenAI.
+import Mathlib
 
 /-!
 # Countable incompleteness of ultrafilters
 -/
 
-public section
+section
 namespace OAI.SetTheory
 open Filter Set
 /-- An ultrafilter fails to be closed under countable intersections precisely when

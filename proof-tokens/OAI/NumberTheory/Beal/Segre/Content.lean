@@ -1,6 +1,5 @@
-module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.Segre.Twin
-public import Mathlib.Algebra.Ring.Subring.Defs
+-- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Segre.Twin
 namespace OAI.NumberTheory.Beal.Segre
 open Finset
 variable {R : Type*} [CommRing R] {n : ℕ}
@@ -8,7 +7,7 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 `t` absent from the two lists and take the first exponent above `t` in each.
 Every other term of the same convolution coefficient then increases some
 exponent below `t`, so its total exponential weight is smaller. -/
-public theorem synthesize (D : Subring R) (x : Bool × Fin n → R)
+theorem synthesize (D : Subring R) x
     (hx : ∀ i, x i ∈ D) (r : R) (hc : ∀ i : Fin (2*n-1), r * coeff x i ∈ D)
     (k : Bool × Fin n → ℕ) {d : ℕ} (hd : d ≤ min (∑ i, k (false,i)) (∑ i, k (true,i)) - n*(2*n)) :
     r^d * ∏ i, (x i)^k i ∈ D := by
@@ -51,7 +50,7 @@ public theorem synthesize (D : Subring R) (x : Bool × Fin n → R)
   have big b : L (b,a b) < w t := by
     have high : t ≤ u (b,a b) := by grind
     refine lt_of_lt_of_le (b := w (u (b,a b)))
-      (Nat.sub_lt (by unfold w; positivity) (by unfold w; positivity)) ?_
+      (by grind) ?_
     exact Nat.pow_le_pow_right (by decide) (by omega)
   have small b i (hi : i < a b) : 2*w t ≤ L (b,i) := by
     have low : u (b,i) < t := by
@@ -95,5 +94,5 @@ public theorem synthesize (D : Subring R) (x : Bool × Fin n → R)
     have := small false i
     have := small true j
     omega
-  · exact D.zero_mem
+  simp
 end OAI.NumberTheory.Beal.Segre

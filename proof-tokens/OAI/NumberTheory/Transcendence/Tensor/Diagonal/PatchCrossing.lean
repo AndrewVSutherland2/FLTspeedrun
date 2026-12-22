@@ -1,8 +1,5 @@
-module -- Revised for ShortFLT4, adapted from OpenAI.
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Data.Fintype.Basic
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.Order.Filter.AtTopBot.Defs
+-- Revised for ShortFLT4, adapted from OpenAI.
+import Mathlib
 
 /-! # The crossing rule
 
@@ -19,19 +16,19 @@ lemma and its use in OpenAI, *Robust Euclidean Tensor Costs and Coefficient
 Lower Bounds for Arithmetic Circuits*.
 -/
 
-@[expose] public section
+section
 noncomputable section
 open Filter
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 namespace Crossing
 /-- Colors of a wire of bit width `w`. -/
-abbrev Label (w : ℕ) := Fin (2 ^ w)
+abbrev Label w := Fin <| 2 ^ w
 
 /-- A local array at one terminal, meeting internal wires of widths `u` and `v`. -/
-abbrev Table (w u v : ℕ) := Label w → Label u → Label v → ℤ
+abbrev Table w u v := Label w → Label u → Label v → ℤ
 
 /-- One summand of a wire replacement. -/
-structure Term (w : ℕ) where
+structure Term w where
   u : ℕ
   v : ℕ
   width : u + v ≤ w
@@ -45,7 +42,7 @@ structure Term (w : ℕ) where
   bound₄ : ∀ x i a, |t₄ x i a| ≤ 1
 
 /-- Contract around the square 1-2-3-4. -/
-def Term.contract {w} (t : Term w) (x₁ x₂ x₃ x₄ : Label w) : ℤ :=
+def Term.contract {w} (t : Term w) (x₁ x₂ x₃ x₄ : Label w)  :=
   ∑ i, ∑ j, ∑ a, ∑ b,
     t.t₁ x₁ i b * t.t₂ x₂ i a * t.t₃ x₃ j a * t.t₄ x₄ j b
 end Crossing
@@ -53,8 +50,8 @@ end Crossing
 open Crossing
 /-- The test on an arbitrary finite domain allows a crossing to be
 substituted inside a larger contraction by summing over all other labels. -/
-def CrossingRule : Prop :=
-  ∀ A D : ℕ, 0 < D → ∀ᶠ w : ℕ in atTop,
+def CrossingRule  :=
+  ∀ A D , 0 < D → ∀ᶠ w  in atTop,
     ∃ (r : ℕ) (t : Fin r → Term w),
       r ≤ 2 ^ (w / D) ∧
       ∀ (U : Type) [Fintype U] (a b c d : U → Label w) (f : U → ℤ),
@@ -62,6 +59,6 @@ def CrossingRule : Prop :=
         (∀ i, ∑ u, f u * (t i).contract (a u) (b u) (c u) (d u) = 0) →
         ∑ u, f u * (if a u = c u ∧ b u = d u then 1 else 0) = 0
 
-class NoCrossing : Prop where
+class NoCrossing  where
   impossible : ¬ CrossingRule
 end OAI.NumberTheory.Transcendence.Tensor.Diagonal

@@ -1,5 +1,5 @@
-module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.Cone.PriceModel
+-- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Cone.PriceModel
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
 noncomputable section
 namespace OAI.NumberTheory.Beal
@@ -8,91 +8,88 @@ variable {K : Type} [Field K]
 section
 variable (v : AbsoluteValue K ℝ) (hv : IsNonarchimedean v) {a : ℝ} (ha : 0 < a)
 include hv ha in
-private theorem ultraPow : IsNonarchimedean (fun x => v x ^ a) := by
-  intro x y
-  rw [← Real.rpow_max (v.nonneg _) (v.nonneg _) ha.le]
-  exact Real.rpow_le_rpow (v.nonneg _) (hv x y) ha.le
+theorem ultraPow : IsNonarchimedean fun x => v x ^ a := fun x y => Real.rpow_max (v.nonneg _)
+  (v.nonneg _) ha.le ▸ Real.rpow_le_rpow (v.nonneg _) (hv ..) ha.le
 
 /-- Real power of an ultrametric absolute value. -/
-public def powAbs (v : AbsoluteValue K ℝ) (hv : IsNonarchimedean v)
-    {a : ℝ} (ha : 0 < a) : AbsoluteValue K ℝ where
+def powAbs  : AbsoluteValue K ℝ where
   toFun x := v x ^ a
-  map_mul' x y := by rw [map_mul, Real.mul_rpow (v.nonneg _) (v.nonneg _)]
+  map_mul' x y := by rw [map_mul, Real.mul_rpow (v.nonneg _) <| v.nonneg _]
   nonneg' x := Real.rpow_nonneg (v.nonneg _) _
   eq_zero' x := (Real.rpow_eq_zero (v.nonneg _) ha.ne').trans v.eq_zero
-  add_le' x y := (ultraPow v hv ha x y).trans (max_le
-    (le_add_of_nonneg_right (Real.rpow_nonneg (v.nonneg _) _))
-    (le_add_of_nonneg_left (Real.rpow_nonneg (v.nonneg _) _)))
+  add_le' x y := (ultraPow v hv ha ..).trans <| max_le
+    (le_add_of_nonneg_right <| Real.rpow_nonneg (v.nonneg _) _)
+    <| le_add_of_nonneg_left <| Real.rpow_nonneg (v.nonneg _) _
 
-public theorem powAbs_apply (x : K) : powAbs v hv ha x = v x ^ a := by unfold powAbs; rfl
-public theorem powAbs_ultra : IsNonarchimedean (powAbs v hv ha) := ultraPow v hv ha
+theorem powAbs_apply x : powAbs v hv ha x = v x ^ a := rfl
+theorem powAbs_ultra : IsNonarchimedean <| powAbs v hv ha := ultraPow v hv ha
 end
 
-public theorem soft_scale {I : Type*} [Fintype I] (w : ℝ) (f : I → WithBot ℝ) {a : ℝ} (ha : 0 < a) :
-    scaleBot a (soft w f) = soft (a*w) (fun i => scaleBot a (f i)) := by
+theorem soft_scale {I } [Fintype I] w (f : I → WithBot ℝ) {a } (ha : 0 < a) :
+    scaleBot a (soft w f) = soft (a*w) fun i => scaleBot a <| f i := by
   by_cases hw : w = 0
-  · rw [hw, mul_zero, soft_zero, soft_zero]
-    exact Finset.apply_sup_eq_sup_comp_of_linearOrder _ (scaleBot_mono ha.le) rfl
-  simp only [soft, ite_eq_right hw, ite_eq_right (mul_ne_zero ha.ne' hw), scaleBot_scaleBot,
+  rw [hw, mul_zero, soft_zero, soft_zero]
+  exact Finset.apply_sup_eq_sup_comp_of_linearOrder _ (scaleBot_mono ha.le) rfl
+  simp only [soft, ite_eq_right hw, ite_eq_right <| mul_ne_zero ha.ne' hw, scaleBot_scaleBot,
     mul_inv_rev, inv_mul_cancel_right₀ ha.ne']
 
 open scoped RealInnerProductSpace in
-public theorem width_scale [DecidableEq Plane] (s : Finset Plane) {g : ℝ} (hg : 0 ≤ g) :
+theorem width_scale [DecidableEq Plane] s {g } (hg : 0 ≤ g) :
     Flat.width (s.image (g • ·)) = g * Flat.width s := by
   by_cases hs : s.Nonempty
-  · rw [Flat.width, dite_eq_left (hs.image _), Flat.width, dite_eq_left hs, mul_left_comm g,
-      ← MeasureTheory.integral_const_mul g]
-    simp only [Finset.sup'_image, Function.comp_def, real_inner_smul_right, Finset.mul₀_sup' hg]
+  rw [Flat.width, dite_eq_left <| hs.image _, Flat.width, dite_eq_left hs, mul_left_comm g,
+    ← MeasureTheory.integral_const_mul g]
+  simp only [Finset.sup'_image, Function.comp_def, real_inner_smul_right, Finset.mul₀_sup' hg]
   simp [Flat.width, hs]
 
-private def priceScale {v : AbsoluteValue K ℝ} (P : PlanePrice v) {g : ℝ} (hg : 0 < g) :
-    PlanePrice (powAbs v P.ultra (inv_pos.mpr hg)) where
-  val L T := scaleBot g⁻¹ (P.val (L.map (g • ·)) T)
+def priceScale {v : AbsoluteValue K ℝ} (P : PlanePrice v) {g : ℝ} (hg : 0 < g) :
+    PlanePrice <| powAbs v P.ultra <| inv_pos.mpr hg where
+  val L T := scaleBot g⁻¹ <| P.val (L.map (g • ·)) T
   ultra := powAbs_ultra _ _ _
   val_eq_bot := by intros; rw [scaleBot_eq_bot, P.val_eq_bot]
   val_tmul L M T U := by rw [Layout.map_prod, P.val_tmul, scaleBot_add]
   val_smul L c T := by
     rw [P.val_smul, powAbs_apply, scaleBot_add]
     rcases (v.nonneg c).eq_or_lt with hx | hx
-    · simp [← hx, Real.zero_rpow (inv_pos.mpr hg).ne']
+    simp [← hx, Real.zero_rpow (inv_pos.mpr hg).ne']
     simp only [logBot, ite_eq_right hx.ne', ite_eq_right (Real.rpow_pos_of_pos hx _).ne',
       Real.log_rpow hx, scaleBot_coe]
   mono_kernel hf hi h := by
-    apply scaleBot_mono (inv_nonneg.mpr hg.le)
+    apply scaleBot_mono <| inv_nonneg.mpr hg.le
     apply P.mono_kernel _ _ h
-    · simpa only [← Layout.map_prod] using hf.map _
-    · intro i
-      apply (Real.rpow_le_rpow_iff (v.nonneg _) zero_le_one (inv_pos.mpr hg)).mp
-      simpa only [powAbs_apply, Real.one_rpow] using hi i
+    simpa   using hf.map _
+    intro i
+    apply (Real.rpow_le_rpow_iff (v.nonneg _) zero_le_one <| inv_pos.mpr hg).mp
+    simpa  [powAbs_apply] using hi i
   width_nonneg := P.width_nonneg
   width_singleton := P.width_singleton
   direct {X I} _ _ {s L T} hs hL hT := by
     classical
-    change scaleBot g⁻¹ (P.val (L.map (g • ·)) (∑ i, T i)) = _
-    rw [P.direct (hs.image (g • ·)) _, soft_scale _ _ (inv_pos.mpr hg),
+    rw [P.direct (hs.image _) _, soft_scale _ _ <| inv_pos.mpr hg,
       width_scale _ hg.le, inv_mul_cancel_left₀ hg.ne']
-    · intro a ha i j x y hr
-      obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp ha
-      exact hT b hb i j x y (hr b rfl)
-    · simpa only [Layout.supp_map, Finset.coe_image] using Set.image_mono hL
+    intro a ha i j x y hr
+    obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp ha
+    exact hT b hb i j x y <| hr b rfl
+    simpa   using Set.image_mono hL
 
 namespace Cone.PriceAt
 variable (p : PriceAt K) {g : ℝ} (hg : 0 < g)
 /-- Use bigger units for both valuation and price. -/
-public def scale (p : PriceAt K) {g : ℝ} (hg : 0 < g) : PriceAt K where
-  av := powAbs p.av p.ultra (inv_pos.mpr hg)
+def scale  : PriceAt K where
+  av := powAbs p.av p.ultra _
   price := priceScale p.price hg
   onto x hx := by
-    obtain ⟨u, hu⟩ := p.onto _ (Real.rpow_pos_of_pos hx g)
-    exact ⟨u, by rw [powAbs_apply, hu, ← Real.rpow_mul hx.le,
-      mul_inv_cancel₀ hg.ne', Real.rpow_one]⟩
+    obtain ⟨u, hu⟩ := p.onto _ <| Real.rpow_pos_of_pos hx g
+    use u
+    rw [powAbs_apply, hu, ← Real.rpow_mul hx.le,
+      mul_inv_cancel₀ hg.ne', Real.rpow_one]
 
-public theorem scale_av (x : K) :
+theorem scale_av x :
     (p.scale hg).av x = p.av x ^ g⁻¹ := powAbs_apply _ p.ultra (inv_pos.mpr hg) x
 
 variable {X : Type} [Finite X] (L : Layout Plane X) (T : X → K)
-public theorem scale_real : (p.scale hg).price.real L T = g⁻¹ * p.price.real (L.map (g • ·)) T := by
-  simp only [FlexPrice.real, scale, priceScale]
+theorem scale_real : (p.scale hg).price.real L T = g⁻¹ * p.price.real (L.map (g • ·)) T := by
+  simp  [FlexPrice.real, scale, priceScale]
   cases p.price.val _ T <;> simp [scaleBot_coe]
 end Cone.PriceAt
 end OAI.NumberTheory.Beal

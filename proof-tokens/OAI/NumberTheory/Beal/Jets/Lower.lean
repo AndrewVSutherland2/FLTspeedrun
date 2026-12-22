@@ -1,6 +1,4 @@
-module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.JetBounds.Cover
-public import OAI.NumberTheory.Beal.Jets.PrismLift
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Jets.Main
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
@@ -9,26 +7,26 @@ namespace Build
 variable {K : Type} [Field K] [NumberField K] [IsGalois ℚ K]
 variable {v : FinPlace K} {κ : ℝ}
 local notation "p" => v.resPrime.val
-private def reindex (v : FinPlace K) : Gal(K/ℚ) ≃ (K →+* ℂ_[v.resPrime]) :=
-  Equiv.ofBijective (emb v) ⟨emb_inj v, emb_surj v⟩
+def reindex (v : FinPlace K)  :=
+  Equiv.ofBijective _ ⟨emb_inj v, emb_surj v⟩
 
 variable (Z : ScaledModel v κ) [Z.WindowLaws] (hκ : 0 < κ) (b : Budget v.resPrime)
-private def ghost (s : Slot v.resPrime K) (I : Sector) (g : Strip b) : BProbe Z.series I (X Z b) :=
+def ghost (s : Slot v.resPrime K) I (g : Strip b)  :=
   if hs : s.1 ≤ b.shifts then
     ((high Z hκ b hs).heights I g).pull
-      (fun j => (listen Z b s.1 ((reindex v).symm s.2) j).toAddMonoidHom)
+      fun j => (listen Z b s.1 ((reindex v).symm s.2) j).toAddMonoidHom
   else ⊥
 
 variable {Z hκ b}
 variable {s : Slot v.resPrime K}
 local notation "G" => ghost Z hκ b
-private lemma ghost_tracks (hs : s.1 ≤ b.shifts) (I : Sector) : Tracks (G s I) := by
+lemma ghost_tracks (hs : s.1 ≤ b.shifts) I : Tracks <| G s I := by
   unfold ghost
   simpa only [dite_eq_left hs] using ((high Z hκ b hs).tracks I).pull _
 
 variable {P : Prism v.resPrime K} {C : Coeff Z.U P.R (X Z b)}
 variable (hκ)
-private def assemble (hC : Placed Z b C) : Frame Z.series P b where
+def assemble (hC : Placed Z b C) : Frame Z.series P b where
   X := X Z b
   literal := lit Z b
   C := C
@@ -74,37 +72,36 @@ private def assemble (hC : Placed Z b C) : Frame Z.series P b where
   le_cap_ghost hs I _ _ _ hD hg := by
     simpa [ghost, dite_eq_left hs] using le_cap_high Z hκ b hs I hD hg _
 
-private lemma realized (hC : Placed Z b C) : Realized (assemble hκ hC) := by
+lemma realized (hC : Placed Z b C) : Realized <| assemble hκ hC := by
   intro n hn τ g W c x ht ha
-  let l (j : Z.ι) (z : 𝓞 K) := lit Z b j (modO _ z)
+  let l j z := lit Z b j <| modO _ z
   let y := τ⁻¹ • x
-  let z : W.Val Z.R := fun j ω => Z.glob j (y j ω)
-  change W.Has ((G (n, emb v τ) c.J g).raw.focus c.I 0) (fun j ω => l j (x j ω)) ↔ _
-  have ty : W.Typed c.I y := ht.map (fun _ => (τ⁻¹ • ·))
-  have ay : W.At 0 y := ha.map (fun _ => (τ⁻¹ • ·))
-  have em : (reindex v).symm (emb v τ) = τ := (reindex v).symm_apply_apply τ
-  rw [ghost, dite_eq_left (show (n, emb v τ).1 ≤ b.shifts from hn), em, BProbe.raw_pull,
+  let z  := fun j ω => Z.glob j <| y j ω
+  change W.Has ((G _ ..).raw.focus ..) (fun j ω => l ..) ↔ _
+  have ty : W.Typed c.I y := ht.map fun _ => (τ⁻¹ • ·)
+  have ay  := ha.map fun _ => (τ⁻¹ • ·)
+  have em : (reindex v).symm (emb ..) = τ := (reindex v).symm_apply_apply τ
+  rw [ghost, dite_eq_left <| by omega, em, BProbe.raw_pull,
       ← Probe.pull_focus _ _ _ c.le, World.has_pull,
-      and_iff_right (World.has_tap.mpr ⟨ht.map l, ha.map l⟩)]
-  have e : (fun j ω => (listen Z b n τ j).toAddMonoidHom (l j (x j ω))) =
-      fun j ω => (Red.mk _).toAddMonoidHom (z j ω) := by
-    funext j ω
-    change listen _ _ _ _ _ (lit _ _ _ (modO _ _)) = _
-    rw [lit_modO, listen_r, branch_def]
-    rfl
+      and_iff_right <| World.has_tap.mpr ⟨ht.map l, ha.map l⟩]
   have hp := (high Z hκ b hn).has_focus c g z
-  rw [and_iff_right (World.has_tap.mpr ⟨ty.map _,ay.map _⟩)] at hp
-  rw [e, ← hp]
-  exact ⟨fun h => ⟨ty,ay,h⟩, fun h => h.has⟩
+  rw [and_iff_right <| World.has_tap.mpr ⟨ty.map _,ay.map _⟩] at hp
+  rw [(by
+    funext 
+    change listen _ _ _ _ _ (lit _ _ _ _) = _
+    rw [lit_modO, listen_r]
+    rfl : (fun j ω => (listen ..).toAddMonoidHom _) =
+      fun j ω => (Red.mk _).toAddMonoidHom <| z ..), ← hp]
+  use .mk ty ay, fun h => h.has
 end Build
 
 /-- The lower jet theorem. The hypotheses are two other components:
 the profile laws, and the arithmetic prisms. -/
-public theorem lower [Profiles] (K : Type) [Field K] [NumberField K] [IsGalois ℚ K]
+theorem lower [Profiles] K [Field K] [NumberField K] [IsGalois ℚ K]
     (h : Prisms K) : Lower K := by
   intro v
   obtain ⟨P,hP⟩ := h v.resPrime
-  refine ⟨P, ?_⟩
+  use P
   intro κ Z hκ b
   obtain ⟨_,hC⟩ := place Z b hP
   exact ⟨_, realized hκ hC⟩

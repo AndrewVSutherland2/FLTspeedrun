@@ -1,40 +1,36 @@
-module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Defect
+-- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Defect
 
 /-!
 # From obstructions on finite sets of sites to the planar height bound
 -/
 
-@[expose] public noncomputable section
+noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 open Tensor TensorPrice Filter
 set_option maxHeartbeats 50000
-theorem fence_plane {K} [Field K] [NumberField K] [Places K] (H : Price K Plane)
-    (h : ∀ {S} [Finite S] [Nonempty S] (f : S → Plane), FiniteObstruction K S (H.pull f)) :
+theorem fence_plane {K} [Field K] [NumberField K] [Places K] H
+    (h : ∀ {S} [Finite S] [Nonempty S] f, FiniteObstruction K S <| H.pull f) :
     FiniteObstruction K Plane H := by
   intro X tX L v hn hv a ha δ hd fail
   -- As in Tensor/Flat/Complete
-  let S := insert (0 : Plane) L.supp
+  let S := insert 0 L.supp
   let f : S → Plane := Subtype.val
-  have : Nonempty S := ⟨⟨_, Set.mem_insert _ _⟩⟩
   have : Finite S := L.finite_supp.insert _
-  obtain ⟨g, hg⟩ := (Subtype.val_injective (p := (· ∈ S))).hasLeftInverse
-  have eg (x : Plane) (hx : x ∈ L.supp) : f (g x) = x :=
-    congrArg f (hg ⟨x, Set.mem_insert_of_mem _ hx⟩)
+  obtain ⟨g, hg⟩ := Subtype.val_injective (p := (· ∈ S)).hasLeftInverse
+  have eg x hx  :=
+    congrArg f <| hg ⟨x, Set.mem_insert_of_mem _ hx⟩
   let M := L.map g
-  have e : M.map f = L := by
-    rw [← Layout.map_comp]
-    exact (L.map_congr (g:=id) (fun x => eg x)).trans L.map_id
+  have e : M.map f = L
+  rw [← Layout.map_comp]
+  exact (L.map_congr  fun x => eg x).trans L.map_id
   apply h f M v hn hv a ha δ hd
-  have eq : H.pull f (Raw.of M v).obj = H (Raw.of L v).obj := by rw [← e]; rfl
-  refine fail.mono fun n h => ?_
-  have en : (M.pow n).map f = L.pow n := by simp only [Layout.pow, Layout.map_pi, e]
-  intro t
+  apply fail.mono
+  intro n h t
   obtain ⟨w, hw, g⟩ := h t
-  refine ⟨w, hw, ?_⟩
-  rw [eq]
+  use w, hw
+  rw [(by rw [← e]; rfl : H.pull f _ = H (Raw.of L v).obj)]
   intro nz
-  have mapnz : Obj.map f (Raw.of (M.pow n) (tpow v n - w)).obj ≠ 0 := by simpa using nz
-  rw [← en] at g
-  exact g mapnz
+  rw [← (by simp  [Layout.pow, Layout.map_pi, e] : (M.pow n).map f = L.pow n)] at g
+  exact g (by simpa  : Obj.map f _ ≠ 0)
 end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

@@ -1,8 +1,8 @@
-module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.ScaledModel
-public import OAI.NumberTheory.Beal.ProbeCalculus.Definitions
+-- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.ScaledModel
+import OAI.NumberTheory.Beal.ProbeCalculus.Definitions
 
-public noncomputable section
+noncomputable section
 
 namespace OAI.NumberTheory.Beal.ScaledModel
 variable {K : Type} [Field K] [NumberField K]

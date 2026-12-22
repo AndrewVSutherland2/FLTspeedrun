@@ -1,11 +1,5 @@
-module -- Revised for ShortFLT9, adapted from OpenAI.
-public import Mathlib.SetTheory.Cardinal.NatCard
-public import Mathlib.Data.Fintype.BigOperators
-public import Mathlib.Algebra.Ring.Fin
-public import Mathlib.Algebra.Field.Rat
-public import Mathlib.Algebra.BigOperators.Finprod
-public import Mathlib.Algebra.Module.Pi
-public import Mathlib.Algebra.Module.LinearMap.Defs
+-- Revised for ShortFLT9, adapted from OpenAI.
+import Mathlib
 
 /-!
 # Port maps
@@ -21,14 +15,14 @@ All definitions here are combinatorial. Cf. the `PortGraph` API in
 type. Connectivity does not take into account the cyclic order.
 -/
 
-@[expose] public noncomputable section
+noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 abbrev Port := Fin 4
 abbrev Dart (V : Type) := V × Port
 
 variable {I V W α β : Type}
 abbrev onDart (f : V → W) (d : Dart V) : Dart W := (f d.1, d.2)
-@[ext] structure Map (V : Type) where
+@[ext] structure Map V where
   flip : Dart V → Dart V
   involutive : Function.Involutive flip
 
@@ -38,85 +32,91 @@ Stub peers are flagged only implicitly, which works well with name-injective lab
   self : α
   nbr : Port → α × Port
 
-def Env.map (f : α → β) (e : Env α) : Env β := ⟨f e.self, fun i => onDart f (e.nbr i)⟩
+def Env.map (f : α → β) (e : Env α) : Env β := ⟨f e.self, fun i => onDart f <| e.nbr i⟩
 def Env.equiv : Env α ≃ α × (Port → α × Port) where
   toFun e := (e.self, e.nbr)
   invFun p := ⟨p.1, p.2⟩
 
-instance [Finite α] : Finite (Env α) := Finite.of_equiv _ Env.equiv.symm
+instance [Finite α] : Finite <| Env α := Finite.of_equiv _ Env.equiv.symm
 theorem Env.card : Nat.card (Env α) = Nat.card α * (Nat.card α * 4)^4 := by
   rw [Nat.card_congr equiv, Nat.card_prod, Nat.card_fun, Nat.card_prod, Nat.card_fin]
 
 namespace Map
 variable (G : Map V)
-@[simp] theorem flip_flip (d : Dart V) : G.flip (G.flip d) = d := G.involutive d
-def env (L : V → α) (v : V) : Env α := ⟨L v, fun i => onDart L (G.flip (v, i))⟩
-@[simp] theorem env_self (L : V → α) (v : V) : (G.env L v).self = L v := rfl
-@[simp] theorem env_nbr (L : V → α) (v : V) (i : Port) :
+@[simp] theorem flip_flip d : G.flip (G.flip d) = d := G.involutive d
+def env (L : V → α) (v : V) : Env α := ⟨L v, fun i => onDart L <| G.flip (v, i)⟩
+@[simp] theorem env_self (L : V → α) v : (G.env L v).self = L v := rfl
+@[simp] theorem env_nbr (L : V → α) v i :
     (G.env L v).nbr i = (L (G.flip (v, i)).1, (G.flip (v, i)).2) := rfl
-def Adj (x y : V) := ∃ i, (G.flip (x, i)).1 = y
+def Adj x y := ∃ i, (G.flip (x, i)).1 = y
 def Reach := Relation.ReflTransGen G.Adj
 def Preconn := ∀ x y, G.Reach x y
-theorem adj_flip (d : Dart V) : G.Adj d.1 (G.flip d).1 := ⟨d.2, rfl⟩
+theorem adj_flip d : G.Adj d.1 (G.flip d).1 := ⟨d.2, rfl⟩
 
 variable {G} {x y z : V}
 theorem Adj.reach (h : G.Adj x y) : G.Reach x y := .tail .refl h
-theorem reach_flip (G : Map V) (d : Dart V) : G.Reach d.1 (G.flip d).1 := (G.adj_flip d).reach
+theorem reach_flip (G : Map V) d : G.Reach d.1 (G.flip d).1 := (G.adj_flip d).reach
 theorem Adj.symm (h : G.Adj x y) : G.Adj y x := by
   rcases h with ⟨i, rfl⟩
-  simpa using G.adj_flip (G.flip (x, i))
+  simpa using G.adj_flip <| G.flip _
 
-@[refl] theorem Reach.refl (x : V) : G.Reach x x := Relation.ReflTransGen.refl
-@[simp] theorem reach_refl (G : Map V) (x : V) : G.Reach x x := .refl x
+@[refl] theorem Reach.refl x : G.Reach x x := Relation.ReflTransGen.refl
+@[simp] theorem reach_refl (G : Map V) x : G.Reach x x := .refl x
 theorem Reach.trans (h : G.Reach x y) (h' : G.Reach y z) : G.Reach x z :=
   Relation.ReflTransGen.trans h h'
 theorem Reach.induct (h : G.Reach x y) {P : V → Prop} (base : P x)
-    (step : ∀ (v : V) (i : Port), P v → P (G.flip (v, i)).1) : P y := by
+    (step : ∀ v i, P v → P (G.flip (v, i)).1) : P y := by
   induction h with
-  | refl => exact base
+  | refl => assumption
   | tail _ s ih =>
-    rcases s with ⟨i, rfl⟩
-    exact step _ i ih
+    rcases s 
+    grind
 
 theorem Reach.symm (h : G.Reach x y) : G.Reach y x :=
-  h.induct (P := (G.Reach · x)) (.refl _) fun v i hv => (G.adj_flip (v, i)).symm.reach.trans hv
+  h.induct (P := (G.Reach · x)) (.refl _) fun v i => (G.adj_flip (v, i)).symm.reach.trans
 theorem Reach.map (h : G.Reach x y) {H : Map W} (f : V → W)
-    (he : ∀ d, H.Reach (f d.1) (f (G.flip d).1)) : H.Reach (f x) (f y) :=
-  h.induct (P := fun y => H.Reach (f x) (f y)) (.refl _) fun v i hv => hv.trans (he (v, i))
+    (he : ∀ d, H.Reach (f d.1) <| f (G.flip d).1) : H.Reach (f x) <| f y :=
+  h.induct (P := fun y => H.Reach ..) (.refl _) fun v i hv => by
+  apply hv.trans
+  grind
 
 theorem Reach.const (h : G.Reach x y) (f : V → α) (hc : ∀ d, f d.1 = f (G.flip d).1) : f x = f y :=
-  h.induct (P := fun y => f x = f y) rfl fun v i hv => hv.trans (hc (v, i))
-def induce (G : Map V) (p : V → Prop) : Map (Subtype p) := by
+  by
+  apply h.induct (P := fun y => f x = f y) rfl
+  grind
+def induce (G : Map V) (p : V → Prop) : Map <| Subtype p := by
   classical
-  let f : Dart (Subtype p) → Dart (Subtype p) :=
-    fun d => if h : p (G.flip (d.1, d.2)).1 then
+  let f : Dart (Subtype p) → Dart _ :=
+    fun d => if h : p _ then
       (⟨(G.flip (d.1, d.2)).1, h⟩, (G.flip (d.1, d.2)).2)
     else d
-  refine ⟨f, fun d => ?_⟩
-  rcases d with ⟨⟨x, hx⟩, i⟩
+  use f
+  rintro ⟨⟨x, hx⟩, i⟩
   by_cases h : p (G.flip (x, i)).1 <;> simp [f, h, hx]
 
-theorem induce_flip_of_pos (G : Map V) (p : V → Prop) (d : Dart (Subtype p))
-    (h : p (G.flip (d.1, d.2)).1) :
-    (G.induce p).flip d = (⟨(G.flip (d.1, d.2)).1, h⟩, (G.flip (d.1, d.2)).2) := by simp [induce, h]
+theorem induce_flip_of_pos (G : Map V) p d
+    h :
+    (G.induce p).flip d = (⟨(G.flip (d.1, d.2)).1, h⟩, (G.flip (d.1, d.2)).2) := by simp_all
+      [induce]
 
-theorem induce_flip_of_neg (G : Map V) (p : V → Prop) (d : Dart (Subtype p))
-    (h : ¬p (G.flip (d.1, d.2)).1) : (G.induce p).flip d = d := by simp [induce, h]
-def Part (G : Map V) (p : V → I) : Prop := ∀ i, (G.induce (p · = i)).Preconn
+theorem induce_flip_of_neg (G : Map V) p d
+    (h : ¬p (G.flip (d.1, d.2)).1) : (G.induce p).flip d = d := by simp_all [induce]
+def Part (G : Map V) (p : V → I)  := ∀ i, (G.induce (p · = i)).Preconn
 def rename (G : Map V) (e : V ≃ W) : Map W where
-  flip d := onDart e (G.flip (e.symm d.1, d.2))
+  flip d := onDart e <| G.flip (e.symm d.1, d.2)
   involutive := fun d => by simp [onDart]
 
-theorem rename_flip (G : Map V) (e : V ≃ W) (d : Dart W) :
+theorem rename_flip (G : Map V) e (d : Dart W) :
     (G.rename e).flip d = onDart e (G.flip (e.symm d.1, d.2)) := rfl
-theorem rename_flip_apply (G : Map V) (e : V ≃ W) (d : Dart V) :
+theorem rename_flip_apply (G : Map V) (e : V ≃ W) d :
     (G.rename e).flip (e d.1, d.2) = onDart e (G.flip d) := by simp [rename_flip]
 theorem Preconn.rename (h : G.Preconn) (e : V ≃ W) : (G.rename e).Preconn := by
   intro x y
   obtain ⟨x, rfl⟩ := e.surjective x
   obtain ⟨y, rfl⟩ := e.surjective y
-  refine (h x y).map e fun d => ?_
-  simpa [rename_flip, onDart] using (G.rename e).reach_flip (e d.1, d.2)
+  apply (h ..).map e
+  intro d
+  simpa [rename_flip] using (G.rename e).reach_flip (e d.1, d.2)
 end Map
 
 /-!
@@ -147,56 +147,61 @@ These results are proved separately.
 namespace Map
 variable {V : Type}
 abbrev Plane := ℚ × ℚ
-def wedge (x y : Plane) : ℚ := x.1 * y.2 - x.2 * y.1
+def wedge (x y : Plane)  := x.1 * y.2 - x.2 * y.1
 
 /-- Twice the signed area, starting from the origin. -/
 def area : List Plane → ℚ
   | [] => 0
   | p :: l => area l + wedge p l.sum
 
-def vertexArea (u : Dart V → Plane) (v : V) : ℚ := area [u (v,0), u (v,1), u (v,2), u (v,3)]
-def totalArea (u : Dart V → Plane) : ℚ := ∑ᶠ v, vertexArea u v
+def vertexArea (u : Dart V → Plane) (v : V)  := area [u (v,0), u (v,1), u (v,2), u (v,3)]
+def totalArea (u : Dart V → Plane)  := ∑ᶠ v, vertexArea u v
 
 /-- Flow with given exposed darts (elsewhere, stubs have zero). -/
 structure Flow {A : Type} [AddCommGroup A]
-    (G : Map V) (boundary : List (Dart V)) (u : Dart V → A) : Prop where
-  sum (v : V) : ∑ p, u (v,p) = 0
-  neg (d : Dart V) (hd : d ∉ boundary) : u (G.flip d) = - u d
+    (G : Map V) (boundary : List _) (u : Dart V → A)  where
+  sum v : ∑ p, u (v,p) = 0
+  neg d (hd : d ∉ boundary) : u (G.flip d) = - u d
 
 /-- Disk identity (used with boundary a duplicate-free list of stubs). -/
-def Disk (G : Map V) (boundary : List (Dart V)) : Prop :=
-  ∀ u : Dart V → Plane, G.Flow boundary u → totalArea u = area (boundary.map u)
+def Disk (G : Map V) boundary  :=
+  ∀ u , G.Flow boundary u → totalArea u = area (boundary.map u)
 
 /-- Ability to lift boundary flows as if in a disk, to use when replacing a patch. -/
-def OpenLift (G : Map V) (boundary : List (Dart V)) : Prop :=
-  ∀ l : List Plane, l.length = boundary.length → l.sum = 0 →
+def OpenLift (G : Map V) boundary  :=
+  ∀ l , l.length = boundary.length → l.sum = 0 →
     ∃ u, G.Flow boundary u ∧ boundary.map u = l ∧ totalArea u = area l
 
 /-- Closed port map of limited genus (at most k linear constraints
 suffice to test that a flow pairs trivially with everything). -/
-def Limited (G : Map V) (k : ℕ) : Prop :=
-  ∃ test : (Dart V → ℚ) →ₗ[ℚ] (Fin k → ℚ), ∀ u : Dart V → Plane,
+def Limited (G : Map V) (k : ℕ)  :=
+  ∃ test : (Dart V → ℚ) →ₗ[ℚ] Fin k → ℚ, ∀ u ,
     G.Flow [] u → test (fun d => (u d).1) = 0 → totalArea u = 0
 
 /-- A connected disk with numbered terminals, using port zero at each. -/
-structure Panel (G : Map V) {b : ℕ} (terminal : V → Option (Fin b)) : Prop where
+structure Panel (G : Map V) {b } (terminal : V → Option _)  where
   preconn : G.Preconn
-  each (i : Fin b) : ∃! v, terminal v = some i
-  stub (v : V) : terminal v ≠ none → G.flip (v,0) = (v,0)
+  each i : ∃! v, terminal v = some i
+  stub v : terminal v ≠ none → G.flip (v,0) = (v,0)
   disk_of (r : Fin b → V) (hr : ∀ i, terminal (r i) = some i) :
-    G.Disk (List.ofFn fun i => (r i,0))
+    G.Disk <| List.ofFn fun i => (r i,0)
 
 namespace Panel
 variable {G : Map V} {b : ℕ} {terminal : V → Option (Fin b)} (h : G.Panel terminal)
-def root (i : Fin b) : V := (h.each i).exists.choose
-theorem terminal_root (i : Fin b) : terminal (h.root i) = some i := (h.each i).exists.choose_spec
-theorem eq_root {v : V} {i : Fin b} (hv : terminal v = some i) : v = h.root i :=
-  (h.each i).unique hv (h.terminal_root i)
+def root (i : Fin b)  := (h.each i).exists.choose
+theorem terminal_root i : terminal (h.root i) = some i := (h.each i).exists.choose_spec
+theorem eq_root {v } {i } (hv : terminal v = some i) : v = h.root i :=
+  (h.each i).unique hv <| h.terminal_root i
 theorem root_injective : Function.Injective h.root :=
-  fun i j e => Option.some.inj (by rw [← h.terminal_root, ← h.terminal_root, e])
-@[simp] theorem flip_root (i : Fin b) : G.flip (h.root i,0) = (h.root i,0) :=
-  h.stub _ (by simp [h.terminal_root])
-theorem disk : G.Disk (List.ofFn fun i => (h.root i,0)) := h.disk_of _ h.terminal_root
+  by
+  intro i j e
+  apply Option.some.inj
+  rw [← h.terminal_root, ← h.terminal_root, e]
+@[simp] theorem flip_root i : G.flip (h.root i,0) = (h.root i,0) :=
+  by
+  apply h.stub
+  simp [h.terminal_root]
+theorem disk : G.Disk <| List.ofFn fun i => (h.root i,0) := h.disk_of _ h.terminal_root
 end Panel
 end Map
 
@@ -223,64 +228,63 @@ namespace Map
 variable {I V : Type}
 open Classical in
 /-- Arcs of a simple cluster graph on clusters in `s`. -/
-def arcs (G : Map V) (p : V → I) (s : Finset I) : Finset (I × I) :=
+def arcs (G : Map V) (p : V → I) (s : Finset I)  :=
   (s ×ˢ s).filter fun z => z.1 ≠ z.2 ∧ ∃ d, p d.1 = z.1 ∧ p (G.flip d).1 = z.2
-@[simp] theorem mem_arcs (G : Map V) (p : V → I) (s : Finset I) (z : I × I) :
+@[simp] theorem mem_arcs (G : Map V) p s (z : I × I) :
     z ∈ G.arcs p s ↔ z.1 ∈ s ∧ z.2 ∈ s ∧ z.1 ≠ z.2 ∧
       ∃ d, p d.1 = z.1 ∧ p (G.flip d).1 = z.2 := by simp [arcs, and_assoc]
 
-def Sparse (G : Map V) (k : ℕ) : Prop :=
-  ∀ {I : Type} [Finite I] (p : V → I), G.Part p → ∀ s,
+def Sparse (G : Map V) (k : ℕ)  :=
+  ∀ {I } [Finite I] (p : V → I), G.Part p → ∀ s,
     (G.arcs p s).card ≤ 200 * (s.card + k)
 
-def cross (G : Map V) (p : V → I) : ℕ := Nat.card {d : Dart V // p d.1 ≠ p (G.flip d).1}
+def cross (G : Map V) (p : V → I)  := Nat.card {d  // p d.1 ≠ p (G.flip d).1}
 theorem card_range_le_cross_add_one (G : Map V) [Finite V] (h : G.Preconn)
     (p : V → I) : Nat.card (Set.range p) ≤ G.cross p + 1 := by
   cases isEmpty_or_nonempty V
-  · exact (Nat.card_le_card_of_surjective (Set.rangeFactorization p)
-      Set.rangeFactorization_surjective).trans (by simp)
-  let x : V := Classical.arbitrary V
-  let f (d : Option {d : Dart V // p d.1 ≠ p (G.flip d).1}) : Set.range p :=
-    Set.rangeFactorization p (d.elim x fun d => d.val.1)
+  simp_all
+  let f (d : Option {d  // p d.1 ≠ p (G.flip d).1})  :=
+    Set.rangeFactorization p <| d.elim (Classical.arbitrary V) fun d => d.val.1
 
-  have sur : Surjective f := by
+  simpa [cross] using Nat.card_le_card_of_surjective f <| by
     rintro ⟨_, y, rfl⟩
-    apply (h x y).induct (P := fun z => ∃ d, f d = Set.rangeFactorization p z) ⟨none, rfl⟩
+    apply (h ..).induct (P := fun z => ∃ d, f d = Set.rangeFactorization p z) ⟨none, rfl⟩
     rintro v i ⟨d, hd⟩
     by_cases hc : p v = p (G.flip (v, i)).1
-    · exact ⟨d, hd.trans (Subtype.ext hc)⟩
-    · exact ⟨some ⟨G.flip (v, i), by simpa using Ne.symm hc⟩, rfl⟩
-  simpa [cross] using Nat.card_le_card_of_surjective f sur
+    use d
+    simp_all
+    use some ⟨G.flip _, by simpa using Ne.symm hc⟩
+    rfl
 end Map
 
 /-- The separator specification. -/
-structure Cut {V I : Type} (G : Map V) (name key : V → I) (a K : ℕ) : Prop where
+structure Cut {V I } (G : Map V) (name key : V → I) a K  where
   part : G.Part key
   leader : ∀ v, ∃ w, key w = key v ∧ name w = key v
   small : ∀ i, Nat.card {v // key v = i} ≤ K
   bound : ∀ k, G.Sparse k → a * G.cross key ≤ Nat.card V + K * k
 
-structure SepScheme (M a K : ℕ) where
+structure SepScheme M a K where
   alphabet : Type
   finite : Finite alphabet
-  test : Env (Fin M × alphabet) → Prop
+  test : Env _ → Prop
   key : alphabet → Fin M
-  valid {V : Type} [Finite V] (G : Map V) (n : V → Fin M) (hn : Injective n) :
-    ∃! c : V → alphabet, ∀ v, test (G.env (fun v => (n v, c v)) v)
-  cut {V : Type} [Finite V] (G : Map V) (n : V → Fin M) (hn : Injective n)
-    (c : V → alphabet) (hc : ∀ v, test (G.env (fun v => (n v, c v)) v)) :
-    Cut G n (fun v => key (c v)) a K
+  valid {V : Type} [Finite V] (G : Map V) n (hn : Injective n) :
+    ∃! c : V → alphabet, ∀ v, test <| G.env (fun v => (n v, c v)) v
+  cut {V : Type} [Finite V] G n (hn : Injective n)
+    (c : V → alphabet) (hc : ∀ v, test <| G.env (fun v => (n v, c v)) v) :
+    Cut G n (fun v => key <| c v) a K
 attribute [instance] SepScheme.finite
 
 /-- Bounded-scale statement. -/
-class HasSeparator : Prop where
-  scheme (a : ℕ) : ∃ K e : ℕ, 0 < K ∧ ∀ M, ∃ S : SepScheme M a K,
+class HasSeparator  where
+  scheme a : ∃ K e , 0 < K ∧ ∀ M, ∃ S : SepScheme M a K,
     Nat.card S.alphabet ≤ (M + 2)^e
 
 /-! ## Related local certificates  -/
 
 /-- Certifies connectivity and assigns unique names. -/
-structure NameScheme (M : ℕ) where
+structure NameScheme M where
   alphabet : Type
   finite : Finite alphabet
   card : Nat.card alphabet ≤ (M+2)^10
@@ -288,16 +292,16 @@ structure NameScheme (M : ℕ) where
   name : alphabet → Fin M
   valid {V : Type} [Finite V] (G : Map V) (root : V → Bool)
     (hm : Nat.card V ≤ M) (hr : ∃! v, root v = true) (hg : G.Preconn) :
-    ∃! c, ∀ v, test (G.env c v) (root v)
+    ∃! c, ∀ v, test (G.env c v) <| root v
   sound {V : Type} [Finite V] (G : Map V) (root : V → Bool) (hr : ∃! v, root v = true)
-    (c : V → alphabet) (hc : ∀ v, test (G.env c v) (root v)) :
-    G.Preconn ∧ Injective (fun v => name (c v)) ∧ Nat.card V ≤ M
+    c (hc : ∀ v, test (G.env c v) <| root v) :
+    G.Preconn ∧ Injective (fun v => name <| c v) ∧ Nat.card V ≤ M
   rooted {V : Type} [Finite V] (G : Map V) (root : V → Bool)
-    (c : V → alphabet) (hc : ∀ v, test (G.env c v) (root v)) (v : V) :
+    c (hc : ∀ v, test (G.env c v) <| root v) (v : V) :
     ∃ w, root w = true
 attribute [instance] NameScheme.finite
 /-- Provides every vertex the total of local contributions. -/
-structure SumScheme (M B : ℕ) where
+structure SumScheme M B where
   alphabet : Type
   finite : Finite alphabet
   card : Nat.card alphabet ≤ (M+B+2)^10
@@ -307,13 +311,13 @@ structure SumScheme (M B : ℕ) where
   valid {V : Type} [Finite V] (G : Map V) (root : V → Bool)
     (hm : Nat.card V ≤ M) (hr : ∃! v, root v = true) (hg : G.Preconn)
     (wt : V → ℕ) (hw : ∀ v, wt v ≤ B) :
-    ∃! c, ∀ v, test (G.env c v) (root v) (wt v)
+    ∃! c, ∀ v, test (G.env c v) (root v) <| wt v
   sound {V : Type} [Fintype V] (G : Map V) (root : V → Bool)
     (hr : ∃! v, root v = true) (wt : V → ℕ)
-    (c : V → alphabet) (hc : ∀ v, test (G.env c v) (root v) (wt v)) (v : V) :
+    c (hc : ∀ v, test (G.env c v) (root v) <| wt v) v :
     total (c v) = ∑ u, wt u
 attribute [instance] SumScheme.finite
-class HasNames : Prop where
-  names (M : ℕ) : Nonempty (NameScheme M)
-  sums (M B : ℕ) : Nonempty (SumScheme M B)
+class HasNames  where
+  names M : Nonempty <| NameScheme M
+  sums M B : Nonempty <| SumScheme M B
 end OAI.NumberTheory.Transcendence.Tensor.Diagonal

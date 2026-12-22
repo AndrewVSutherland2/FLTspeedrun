@@ -1,0 +1,7 @@
+{
+  "submitter": "Andrew Sutherland",
+  "models": [
+    "Claude Opus 5.6"
+  ],
+  "summary": "Drop the module system's keywords, replace individual Mathlib imports by the whole library, and shorten 9,287 declarations with an automatic golfer that re-elaborates every edit and keeps it only if the statement is unchanged."
+}

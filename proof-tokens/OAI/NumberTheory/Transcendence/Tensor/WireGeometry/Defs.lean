@@ -1,5 +1,5 @@
-module -- Revised for ShortFLT9, adapted from OpenAI.
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+-- Revised for ShortFLT9, adapted from OpenAI.
+import Mathlib
 
 /-! # Geometry interface for finite wire metrics
 
@@ -12,7 +12,7 @@ See §2 of *Robust Euclidean tensor costs...* for context about the
 ordinary and modular spectra.
 -/
 
-@[expose] public section
+section
 namespace OAI.NumberTheory.Transcendence.Tensor.WireGeometry
 /-- We work with closed sets of distance matrices and therefore state
 conditions as predicates on arbitrary matrices of reals. -/
@@ -20,10 +20,10 @@ abbrev Distance (I : Type) := I → I → ℝ
 
 variable {I J : Type}
 /-- Pull a distance matrix back to an arbitrary list of sites. -/
-def Distance.pull (d : Distance J) (f : I → J) : Distance I := fun x y => d (f x) (f y)
+def Distance.pull (d : Distance J) (f : I → J) : Distance I := fun x y => d (f x) <| f y
 
 /-- The pseudometric condition, as a predicate on distance matrices. -/
-structure IsPseudo (d : Distance I) : Prop where
+structure IsPseudo (d : Distance I)  where
   self : ∀ x, d x x = 0
   comm : ∀ x y, d x y = d y x
   triangle : ∀ x y z, d x z ≤ d x y + d y z
@@ -35,21 +35,21 @@ abbrev IsPseudo.space {d : Distance I} (h : IsPseudo d) : PseudoMetricSpace I wh
   dist_triangle := h.triangle
 
 /-- Strict violation of the four-point condition. -/
-def NonTree (d : Distance I) : Prop :=
+def NonTree (d : Distance I)  :=
   ∃ a b c e, max (d a c + d b e) (d a e + d b c) < d a b + d c e
 
 /-- A point a fraction of the way from a to b. -/
-def Between (d : Distance I) (a b z : I) (t : ℝ) : Prop := d a z = t * d a b ∧ d z b = (1-t) * d a b
+def Between (d : Distance I) (a b z : I) (t : ℝ)  := d a z = t * d a b ∧ d z b = (1-t) * d a b
 
 /-- Metric conditions obtained from wire prices. -/
-structure WireLaws (d : Distance I) : Prop extends IsPseudo d where
+structure WireLaws (d : Distance I)  extends IsPseudo d where
   /-- Joint convexity of distance (Busemann convexity). -/
-  convex : ∀ a b z a' b' z', ∀ t ∈ Set.Icc (0 : ℝ) 1,
+  convex : ∀ a b z a' b' z', ∀ t ∈ Set.Icc 0 1,
     Between d a b z t → Between d a' b' z' t →
     d z z' ≤ (1-t) * d a a' + t * d b b'
   /-- The numerical inequality from the shifted crossing. A replacement
 must pay the cost of two wires in at least one of its two layouts. -/
-  crossing : ∀ x y z w, ∀ t u δ : ℝ,
+  crossing : ∀ x y z w, ∀ t u δ ,
     0 < t → 0 < u → -(t^2+u^2) < δ → δ < t^2+u^2 → ∀ p p' m m',
     t * d x y + u * d z w ≤
     max
@@ -59,15 +59,15 @@ must pay the cost of two wires in at least one of its two layouts. -/
 /-- Abstract family of finite pseudometrics, with insertion of intermediate
 points and the laws from wire prices. -/
 structure Family where
-  good : ∀ {I : Type} [Fintype I] [Nonempty I], Distance I → Prop
-  closed : ∀ (I : Type) [Fintype I] [Nonempty I], IsClosed {d : Distance I | good d}
-  pull : ∀ {I J : Type} [Fintype I] [Nonempty I] [Fintype J] [Nonempty J]
-    {d : Distance J}, good d → ∀ f : I → J, good (d.pull f)
-  smul : ∀ {I : Type} [Fintype I] [Nonempty I] {d : Distance I}, good d →
+  good : ∀ {I } [Fintype I] [Nonempty I], Distance I → Prop
+  closed : ∀ I [Fintype I] [Nonempty I], IsClosed {d : Distance I | good d}
+  pull : ∀ {I J } [Fintype I] [Nonempty I] [Fintype J] [Nonempty J]
+    {d }, good d → ∀ f : I → J, good <| d.pull f
+  smul : ∀ {I } [Fintype I] [Nonempty I] {d : Distance I}, good d →
     ∀ s : ℝ, 0 < s → good (s • d)
-  insert : ∀ {I : Type} [Fintype I] [Nonempty I] {d : Distance I}, good d →
-    ∀ a b : I, ∀ t ∈ Set.Icc (0 : ℝ) 1,
-    ∃ d' : Distance (Option I), good d' ∧ d'.pull some = d ∧
+  insert : ∀ {I } [Fintype I] [Nonempty I] {d }, good d →
+    ∀ a b , ∀ t ∈ Set.Icc 0 1,
+    ∃ d' : Distance <| Option I, good d' ∧ d'.pull some = d ∧
       Between d' (some a) (some b) none t
-  laws : ∀ {I : Type} [Fintype I] [Nonempty I] {d : Distance I}, good d → WireLaws d
+  laws : ∀ {I } [Fintype I] [Nonempty I] {d : Distance I}, good d → WireLaws d
 end OAI.NumberTheory.Transcendence.Tensor.WireGeometry

@@ -1,76 +1,76 @@
-module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.Calibration.Polar
+-- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Calibration.Polar
 import OAI.NumberTheory.Beal.Rate.Tactic
 
-public noncomputable section
+noncomputable section
 
 namespace OAI.NumberTheory.Beal
 open WindowPrice Spectral Real NumberField
 open scoped Classical BigOperators
-theorem WindowPrice.psi_mono_Ioo : MonotoneOn psi (Set.Ioo 0 1) := by
-  have h (x : ℝ) (hx : x ∈ Set.Ioo (0:ℝ) 1) : HasDerivAt psi (-log x / (1-x)^2 / 2) x := by
-    have hx0 := hx.1
-    have h1 : 0 < 1 - x := sub_pos.mpr hx.2
-    have X := hasDerivAt_id' x
-    have Y := X.const_sub 1
-    convert! (((Y.log h1.ne').const_sub (1 - eulerMascheroniConstant)).sub
-      ((X.mul (X.log hx0.ne')).div Y h1.ne')).div_const 2 using 1
-    grind [Pi.mul_apply]
-  apply monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ioo _ _) (f' := fun x => -log x / (1-x)^2 / 2)
-  · exact fun x hx => (h x hx).continuousAt.continuousWithinAt
-  · exact fun x hx => (h x (interior_subset hx)).hasDerivWithinAt
-  · intro x hx
-    obtain ⟨a,b⟩ := interior_subset hx
-    exact div_nonneg (div_nonneg (neg_nonneg.mpr (log_nonpos a.le b.le))
-      (sq_nonneg _)) (by norm_num)
+theorem WindowPrice.psi_mono_Ioo : MonotoneOn psi <| Set.Ioo 0 1 := by
+  have h x (hx : x ∈ Set.Ioo 0 1) : HasDerivAt psi (-log x / (1-x)^2 / 2) x
+  have h1  := sub_pos.mpr hx.2
+  have X := hasDerivAt_id' x
+  have Y := X.const_sub 1
+  convert! (((Y.log h1.ne').const_sub _).sub
+    <| (X.mul <| X.log hx.1.ne').div Y h1.ne').div_const 2 using 1
+  grind [Pi.mul_apply]
+  apply monotoneOn_of_hasDerivWithinAt_nonneg <| convex_Ioo .. 
+  exact fun x hx => (h x hx).continuousAt.continuousWithinAt
+  exact fun x hx => (h x <| interior_subset hx).hasDerivWithinAt
+  intro x hx
+  obtain ⟨a,b⟩ := interior_subset hx
+  apply div_nonneg <| div_nonneg (neg_nonneg.mpr <| log_nonpos a.le b.le)
+    <| sq_nonneg _
+  norm_num
 
-theorem Spectral.theta_eq_psi (D : Band) :
+theorem Spectral.theta_eq_psi D :
     theta D = psi (D.lo / D.hi) - log (2 * π * exp 1) / 2 := by
   unfold theta psi
-  dsimp only
   set q := D.hi / D.lo
   have h : 1 < q := (one_lt_div D.pos).mpr D.lt
-  have p : 0 < q := zero_lt_one.trans h
   have p' := sub_pos.mpr h
-  rw [← show q⁻¹ = D.lo / D.hi from inv_div ..]
-  rw [show 1-q⁻¹ = (q-1)/q by field_simp, log_div p'.ne' p.ne', log_inv]
+  rw [← show q⁻¹ = D.lo / D.hi from inv_div .., show 1-q⁻¹ = (q-1)/q by field_simp, log_div p'.ne'
+    (zero_lt_one.trans h).ne', log_inv]
   field_simp
   ring
 
 theorem WindowPrice.psi_le_of_len {D E : Band} (h : D.len ≤ E.len) :
     psi (E.lo / E.hi) ≤ psi (D.lo / D.hi) := by
-  have m (I : Band) : I.lo / I.hi ∈ Set.Ioo (0:ℝ) 1 :=
+  have m (I : Band) : I.lo / I.hi ∈ Set.Ioo _ 1 :=
     ⟨div_pos I.pos I.hi_pos, (div_lt_one I.hi_pos).mpr I.lt⟩
-  apply psi_mono_Ioo (m E) (m D)
-  simpa only [Band.exp_len, one_div, inv_div] using
-    one_div_le_one_div_of_le (exp_pos _) (exp_le_exp.mpr h)
+  apply psi_mono_Ioo (m E) <| m D
+  simpa   using
+    one_div_le_one_div_of_le (exp_pos _) <| exp_le_exp.mpr h
 
 namespace Angle
 variable (a : Angle) (D : Band)
 theorem leaf_width_crude : (a.leaf D).width ≤ 3 / D.lo := by
   calc
-    _ ≤ 1 / (a.leaf D).lo := sub_le_self _ (one_div_nonneg.mpr (a.leaf D).hi_pos.le)
+    _ ≤ 1 / (a.leaf D).lo := sub_le_self _ <| one_div_nonneg.mpr (a.leaf D).hi_pos.le
     _ ≤ _ := by
       rw [div_le_div_iff₀ (a.leaf D).pos D.pos, leaf_lo, ← mul_assoc]
       gcongr
-      · exact D.pos.le
-      · linarith [a.small]
+      exact D.pos.le
+      linarith [a.small]
 
 theorem leaf_width_sub : (a.leaf D).width - 2 * D.width ∈ Set.Icc 0 (6 * a.η / D.lo) := by
   have d := D.pos
   have e := D.hi_pos
   have ha := a.pos
-  have hm : 0 < 1-a.η := by linarith [a.small]
+  have hm : 0 < 1-a.η
+  linarith [a.small]
   rw [show (a.leaf D).width - 2 * D.width =
       2/(1-a.η) * a.η / D.lo + 2/(1+a.η) * a.η / D.hi by
         rw [Band.width, Band.width, leaf_lo, leaf_hi]; field_simp; ring]
-  refine ⟨by positivity, ?_⟩
+  constructor
+  positivity
   calc
     _ ≤ 3 * a.η / D.lo + 3 * a.η / D.lo := by
       gcongr
-      · rw [div_le_iff₀ hm]; linarith [a.small]
-      · rw [div_le_iff₀ (by positivity)]; linarith
-      · exact D.lt.le
+      rw [div_le_iff₀ hm]; linarith [a.small]
+      rw [div_le_iff₀ <| by positivity]; linarith
+      exact D.lt.le
     _ = _ := by ring
 end Angle
 
@@ -78,21 +78,20 @@ namespace Calibration.State.Regular
 variable {K : Type} [Field K] [NumberField K] {s : Input K} {q : ℕ} {A : Type}
   [Fintype A] {S : State s q A} {g : Rate} {ε : ℝ} (hr : S.Regular g ε)
 include hr
-private theorem fee_marker (i : A × Letter s.m) (z : Slot K) (hlen : z.band.len = s.band.len) :
+theorem fee_marker i z (hlen : z.band.len = s.band.len) :
     S.κ * (S.P.marker i z S.top).fee ≤
       S.P.angle.ω * q *
         (2 * (S.κ * (S.P.angle.leaf z.band).width) *
           ((S.P.leaf i).width +
             (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε))) := by
   let D := S.P.angle.leaf z.band
-  have hpsi : psi (D.lo / D.hi) ≤ psi (s.band.lo / s.band.hi) :=
-    psi_le_of_len (hlen.ge.trans (S.P.angle.leaf_len_ge z.band))
   rw [theta_eq_psi]
   have hk := S.κ_pos
   have hw := S.P.angle.omega_pos
   have hd := D.width_pos
-  refine (mul_le_mul_of_nonneg_left (S.P.fee_marker_le i z S.top (hr.shaped i)) hk.le).trans ?_
-  linear_combination (S.κ * 2 * S.P.angle.ω * q * D.width) * hpsi
+  apply (mul_le_mul_of_nonneg_left (S.P.fee_marker_le i z S.top <| hr.shaped i) hk.le).trans
+  linear_combination S.κ * 2 * S.P.angle.ω * q * D.width * psi_le_of_len (hlen.ge.trans <|
+    S.P.angle.leaf_len_ge z.band)
 
 variable [Nonempty A]
 theorem fee_old_le :
@@ -102,27 +101,28 @@ theorem fee_old_le :
           max 0 (g.r 510000 +
             (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε)))) := by
   rw [div_le_iff₀' hr.denom_pos, h, Finset.expect_mul, ← S.sum_eq_denom, S.oldMarks_eq_sum]
-  let M := max 0 (g.r 510000 + (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε))
-  let c := 2 * (3 / exp (g.r 49000)) * M
   simp only [map_sum, Finset.mul_sum]
-  refine Finset.sum_le_sum fun x _ => ?_
+  apply Finset.sum_le_sum
+  intro x _
   calc
-    _ ≤ ∑ _ : S.old x, ∑ _ : Letter s.m, S.P.angle.ω * q * c := by
+    _ ≤ ∑ _ , ∑ _ , S.P.angle.ω * q * (2 * (3 / exp (g.r 49000)) * max 0 (g.r 510000 +
+      (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε))) := by
       refine Finset.sum_le_sum fun z _ => Finset.sum_le_sum fun i _ =>
-        (hr.fee_marker (x,i) z (hr.len x z Multiset.coe_mem)).trans ?_
+        (hr.fee_marker _ z <| hr.len x z Multiset.coe_mem).trans ?_
       have hw := S.P.angle.omega_pos
-      apply mul_le_mul_of_nonneg_left _ (by positivity)
+      apply mul_le_mul_of_nonneg_left _ <| by positivity
       have hk := S.κ_pos
       have hd := (S.P.angle.leaf z.1.band).width_pos
-      apply mul_le_mul_of_nonneg _ _ (by positivity) (le_max_left ..)
-      · apply mul_le_mul_of_nonneg_left _ (by norm_num)
-        refine (mul_le_mul_of_nonneg_left (S.P.angle.leaf_width_crude _) hk.le).trans ?_
-        rw [← mul_div_assoc, mul_comm S.κ, ← div_div_eq_mul_div]
-        exact div_le_div_of_nonneg_left (by norm_num) (exp_pos _) (hr.freq x z Multiset.coe_mem).1
-      · exact le_max_of_le_right (add_le_add (hr.width_le _) le_rfl)
+      apply mul_le_mul_of_nonneg _ _ (by positivity) <| le_max_left ..
+      apply mul_le_mul_of_nonneg_left _ <| by norm_num
+      apply (mul_le_mul_of_nonneg_left (S.P.angle.leaf_width_crude _) hk.le).trans
+      rw [← mul_div_assoc, mul_comm S.κ, ← div_div_eq_mul_div]
+      apply div_le_div_of_nonneg_left _ (exp_pos _) (hr.freq x z Multiset.coe_mem).1
+      norm_num
+      exact le_max_of_le_right <| add_le_add (hr.width_le _) le_rfl
     _ = _ := by
-      simp only [Finset.sum_const, Finset.card_univ, Multiset.card_coe, nsmul_eq_mul]
-      rw [mul_left_comm _ (S.P.angle.ω * _), mul_left_comm _ (S.P.angle.ω * _)]
+      simp
+      rw [mul_left_comm _ <| S.P.angle.ω * _, mul_left_comm ..]
 
 theorem fee_new_le [IsGalois ℚ K] :
     S.κ * S.newMarks.fee / S.denom ≤
@@ -135,13 +135,12 @@ theorem fee_new_le [IsGalois ℚ K] :
     ← Finset.expect_add_distrib, Finset.mul_expect, Finset.mul_expect,
     ← S.sum_eq_denom, S.newMarks_eq_sum]
   simp only [map_sum, Finset.mul_sum]
-  refine Finset.sum_le_sum fun x _ => ?_
-  rw [mul_left_comm (S.P.angle.ω * _), ← IsGalois.card_aut_eq_finrank,
+  apply Finset.sum_le_sum
+  intro x _
+  rw [mul_left_comm _, ← IsGalois.card_aut_eq_finrank,
     Nat.card_eq_fintype_card, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
-  refine Finset.sum_le_sum fun τ _ => (hr.fee_marker _ _ (s.band.len_scale _ S.κ_pos)).trans ?_
-  rw [hr.width_flat x _ (.inr 0)]
-  dsimp only
-  rw [band, S.P.angle.leaf_scale, Band.width_scale, mul_div_cancel₀ _ S.κ_pos.ne']
+  refine Finset.sum_le_sum fun τ _ => (hr.fee_marker _ _ <| s.band.len_scale _ S.κ_pos).trans ?_
+  rw [hr.width_flat .., band, S.P.angle.leaf_scale, Band.width_scale, mul_div_cancel₀ _ S.κ_pos.ne']
 end Calibration.State.Regular
 end OAI.NumberTheory.Beal
 
@@ -149,33 +148,33 @@ namespace OAI.NumberTheory.Beal.Calibration.State
 open WindowPrice Spectral Real NumberField Filter
 variable {K : Type} [Field K] [NumberField K] (s : Input K)
 theorem eventually_old_fee :
-    ∀ᶠ g : Rate in atTop, ∀ {q : ℕ} {A : Type} [Fintype A] [Nonempty A]
-      (S : State s q A) {ε : ℝ}, S.Regular g ε → ε ≤ 1 →
+    ∀ᶠ g  in atTop, ∀ {q } {A } [Fintype A] [Nonempty A]
+      (S : State s q A) {ε }, S.Regular g ε → ε ≤ 1 →
         S.κ * S.oldMarks.fee / S.denom ≤ g.r (-10000000) := by
-  filter_upwards [Rate.big_n (Fintype.card (Letter s.m)),
-    Rate.big_r (OAI.NumberTheory.ABC.logRootDiscriminant K), Rate.big_r (theta s.band)] with
+  filter_upwards [Rate.big_n <| Fintype.card <| Letter s.m,
+    Rate.big_r <| OAI.NumberTheory.ABC.logRootDiscriminant K, Rate.big_r <| theta s.band] with
     g hcard hdisc htheta q A _ _ S ε hr hε
-  refine hr.fee_old_le.trans ?_
-  have : g.r 10000000000 ≤ exp (g.r 49000) := g.r_le_exp (by rates)
+  apply hr.fee_old_le.trans
+  have : g.r _ ≤ exp (g.r 49000) := g.r_le_exp <| by rates
   rates [S.h_nonneg, hr.h_le]
 
 theorem eventually_fee [IsGalois ℚ K] :
-    ∀ᶠ g : Rate in atTop, ∀ {q : ℕ} {A : Type} [Fintype A] [Nonempty A]
-      (S : State s q A) {ε : ℝ}, S.Regular g ε → ε ≤ 1 →
+    ∀ᶠ g  in atTop, ∀ {q } {A } [Fintype A] [Nonempty A]
+      (S : State s q A) {ε }, S.Regular g ε → ε ≤ 1 →
         S.κ * S.marks.fee / S.denom ≤
           4 * Module.finrank ℚ K * s.band.width *
             (S.width + (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε)) +
             g.r (-9000000) := by
-  filter_upwards [eventually_old_fee s, Rate.big_n (Module.finrank ℚ K),
-    Rate.small s.band.pos, Rate.big_r (OAI.NumberTheory.ABC.logRootDiscriminant K),
-      Rate.big_r (theta s.band)] with
+  filter_upwards [eventually_old_fee s, Rate.big_n <| Module.finrank ℚ K,
+    Rate.small s.band.pos, Rate.big_r <| OAI.NumberTheory.ABC.logRootDiscriminant K,
+      Rate.big_r <| theta s.band] with
     g hold hrank hlo hdisc htheta q A _ _ S ε hr hε
   rw [marks, map_add, mul_add, add_div]
-  refine (add_le_add (hold S hr hε) hr.fee_new_le).trans ?_
-  have err : g.r (-10000000) +
+  apply (add_le_add (hold S hr hε) hr.fee_new_le).trans
+  linear_combination (by rates [S.P.angle.leaf_width_sub s.band, hr.eta, hr.avg_width_le] : g.r
+    (-10000000) +
       Module.finrank ℚ K *
-        (2 * ((S.P.angle.leaf s.band).width - 2 * s.band.width) *
-          (S.width + (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε))) ≤
-      g.r (-9000000) := by rates [S.P.angle.leaf_width_sub s.band, hr.eta, hr.avg_width_le]
-  linear_combination err
+        2 * ((S.P.angle.leaf s.band).width - 2 * s.band.width) *
+          (S.width + OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε) ≤
+      g.r (-9000000))
 end OAI.NumberTheory.Beal.Calibration.State

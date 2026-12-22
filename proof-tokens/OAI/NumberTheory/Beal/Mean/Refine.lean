@@ -1,19 +1,12 @@
-module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.Mean.Basic
-import Mathlib.Analysis.Convex.Cone.Extension
-import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.Tactic.Linarith
-import Mathlib.Topology.Algebra.Group.ContinuousDiv
-public import Mathlib.Topology.Algebra.Ring.Real
-public import Mathlib.Order.Filter.Ultrafilter.Basic
-import Mathlib.Order.Filter.Curry
+-- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Mean.Basic
 noncomputable section
 namespace OAI.NumberTheory.Beal.Mean
 section
 variable {X : Type*}
 /-- A mean can satisfy any additive family of bounded-cost inequalities
 which is weakly feasible one inequality at a time. -/
-public theorem solve (S : Set (X → ℝ)) (hz : 0 ∈ S)
+theorem solve (S : Set (X → ℝ)) (hz : 0 ∈ S)
     (ha : ∀ f ∈ S, ∀ g ∈ S, ∃ h ∈ S, ∀ x, h x ≤ f x + g x)
     (hw : ∀ f ∈ S, ∀ ε : ℝ, 0 < ε → ∃ x, 0 ≤ f x + ε) (hb : ∀ f ∈ S, Bdd f) :
     ∃ m : Mean X, ∀ f ∈ S, 0 ≤ m f := by
@@ -103,8 +96,7 @@ public theorem solve (S : Set (X → ℝ)) (hz : 0 ∈ S)
         (sub_nonneg.mpr (Nat.floor_le ht))).trans
       (mul_le_of_le_one_left ((abs_nonneg _).trans (hd y))
         (by linarith only [Nat.lt_floor_add_one t]))
-  change _ ≤ t * f y + _
-  linarith only [h₁]
+  linarith
 end
 
 open Filter Topology
@@ -118,66 +110,66 @@ convergence step with rear prices.
 
 section
 variable {X : Type*} [TopologicalSpace X]
-@[expose] public def Regular (m : Mean X) :=
-  ∀ g : ℝ → X → ℝ, (∀ t, Continuous (g t)) → Antitone g →
-    ∀ f : X → ℝ, Bdd f → (∀ x, Tendsto (fun t => g t x) atTop (𝓝 (f x))) →
-    Tendsto (fun t => m (g t)) atTop (𝓝 (m f))
+def Regular (m : Mean X) :=
+  ∀ g : ℝ → X → ℝ, (∀ t, Continuous <| g t) → Antitone g →
+    ∀ f , Bdd f → (∀ x, Tendsto (fun t => g t x) atTop <| 𝓝 <| f x) →
+    Tendsto (fun t => m <| g t) atTop (𝓝 <| m f)
 
 variable [CompactSpace X]
-public theorem bdd_of_continuous {f : X → ℝ} (hf : Continuous f) : Bdd f := by
+theorem bdd_of_continuous {f : X → ℝ} (hf : Continuous f) : Bdd f := by
   obtain ⟨c,hc⟩ := (isCompact_range hf.abs).bddAbove
-  exact ⟨c,fun x => hc ⟨x,rfl⟩⟩
+  use c, fun x => by
+    apply hc
+    simp
 
-public theorem exists_regular (m : Mean X) :
-    ∃ n : Mean X, n.Regular ∧ ∀ f : X → ℝ, Continuous f → n f = m f := by
-  let S : Set (X → ℝ) :=
-    {f | Bdd f ∧ ∃ g : ℝ → X → ℝ, (∀ t, Continuous (g t)) ∧ Antitone g ∧
-      (∀ x, Tendsto (fun t => g t x) atTop (𝓝 (f x))) ∧ ∀ t, 0 ≤ m (g t)}
-  have single (f : X → ℝ) (hf : Continuous f) (h : 0 ≤ m f) : f ∈ S :=
-    ⟨bdd_of_continuous hf, fun _ => f, fun _ => hf, antitone_const,
-      fun _ => tendsto_const_nhds, fun _ => h⟩
-  have addS : ∀ f ∈ S, ∀ g ∈ S, f + g ∈ S := by
+theorem exists_regular (m : Mean X) :
+    ∃ n : Mean X, n.Regular ∧ ∀ f , Continuous f → n f = m f := by
+  let S  :=
+    {f | Bdd f ∧ ∃ g : ℝ → X → ℝ, (∀ t, Continuous <| g t) ∧ Antitone g ∧
+      (∀ x, Tendsto (fun t => g t x) atTop <| 𝓝 <| f x) ∧ ∀ t, 0 ≤ m (g t)}
+  have single f hf (h : 0 ≤ m f) : f ∈ S :=
+    ⟨bdd_of_continuous hf, fun _ => f, by grind, antitone_const,
+      by simp, by grind⟩
+  obtain ⟨n,hn⟩ := solve S (single 0 continuous_const <| by simp)
+    (fun _ h _ h' => ⟨_,(by
     rintro f ⟨b,g,c,a,l,h⟩ f' ⟨b',g',c',a',l',h'⟩
-    exact ⟨b.add b', g + g', fun t => (c t).add (c' t),
-      fun _ _ le x => add_le_add (a le x) (a' le x),
-      fun x => (l x).add (l' x),
-      fun t => by rw [Pi.add_apply,map_add]; exact add_nonneg (h t) (h' t)⟩
-  have wit : ∀ f ∈ S, ∀ ε : ℝ, 0 < ε → ∃ x, 0 ≤ f x + ε := by
+    use b.add b', g + g', fun t => (c t).add <| c' t, fun _ _ le x => add_le_add (a le x) <| a' le
+      x, fun x => (l x).add <| l' x
+    intro 
+    simp; grind : ∀ f ∈ S, ∀ g ∈ S, f + g ∈ S) _ h _ h',by simp⟩) (by
     rintro f ⟨-,g,c,a,l,h⟩ ε hε
     let A t := {x | -ε ≤ g t x}
-    have cl t : IsClosed (A t) := isClosed_le continuous_const (c t)
-    have mono {s t} (hst : s ≤ t) : A t ⊆ A s := fun x hx => le_trans hx (a hst x)
-    have ne t : (A t).Nonempty := by
-      by_contra hempty
-      have low := m.le_const (bdd_of_continuous (c t))
-        (fun x => le_of_not_ge (fun hx => hempty ⟨x,hx⟩))
-      exact (neg_lt_zero.mpr hε).not_ge ((h t).trans low)
+    have cl t : IsClosed <| A t := isClosed_le continuous_const <| c t
+    have mono {s t} hst : A t ⊆ A s := fun x hx => le_trans hx <| a hst x
+    have ne t : (A t).Nonempty
+    by_contra hempty
+    have low := m.le_const (bdd_of_continuous <| c t)
+      fun x => le_of_not_ge fun hx => hempty ⟨x,hx⟩
+    grind
     obtain ⟨x,hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed A
-      (fun s t => ⟨max s t, mono (le_max_left _ _), mono (le_max_right _ _)⟩)
+      (fun s t => ⟨max s t, mono <| by simp, mono <| by simp⟩)
       ne (fun t => (cl t).isCompact) cl
-    exact ⟨x, neg_le_iff_add_nonneg.mp (ge_of_tendsto' (l x) (Set.mem_iInter.mp hx))⟩
-  obtain ⟨n,hn⟩ := solve S (single 0 continuous_const (map_zero m).ge)
-    (fun _ h _ h' => ⟨_,addS _ h _ h',fun _ => le_rfl⟩) wit (fun _ h => h.1)
-  have ge (f : X → ℝ) (c : Continuous f) : m f ≤ n f := by
-    have pos := hn _ (single _ (c.sub (continuous_const (y := m f))) (by simp))
-    simpa only [map_sub,n.const,sub_nonneg] using pos
-  have eq (f : X → ℝ) (c : Continuous f) : n f = m f :=
-    le_antisymm (by simpa only [map_neg, neg_le_neg_iff] using ge (-f) c.neg) (ge f c)
+    use x, neg_le_iff_add_nonneg.mp <| ge_of_tendsto' (l x) <| Set.mem_iInter.mp hx) fun _ h => h.1
+  have ge f (c : Continuous f) : m f ≤ n f
+  have pos := hn _ <| single _ (c.sub <| continuous_const (y := m f)) <| by simp
+  simp_all
+  have eq f (c : Continuous f)  :=
+    le_antisymm (by simpa   using ge _ c.neg) <| by grind
   refine ⟨n, ?_, eq⟩
   intro g c a f b l
-  have bg t := bdd_of_continuous (c t)
+  have bg t := bdd_of_continuous <| c t
   rw [tendsto_order]
   constructor
-  · intro _ h
-    refine Eventually.of_forall fun t => h.trans_le (n.mono b (bg t) fun x => ?_)
-    exact le_of_tendsto (l x) ((eventually_ge_atTop t).mono fun _ ht => a ht x)
+  intro _ h
+  refine Eventually.of_forall fun t => h.trans_le <| n.mono b (bg t) fun x => ?_
+  exact le_of_tendsto (l x) ((eventually_ge_atTop t).mono fun _ ht => a ht x)
   · intro r hr
     obtain ⟨t,ht⟩ : ∃ t, n (g t) < r := by
       by_contra! h
       have mem : (fun x => f x - r) ∈ S :=
-        ⟨b.sub (.const _), fun t x => g t x - r, fun t => (c t).sub continuous_const,
+        ⟨b.sub (.const _), fun t x => g t x - r, by fun_prop,
           fun _ _ le x => sub_le_sub_right (a le x) _, fun x => (l x).sub_const r,
-          fun t => by rw [m.sub,m.const, ← eq _ (c t)]; exact sub_nonneg.mpr (h t)⟩
+          fun t => by rw [m.sub,m.const, ← eq _ (c t)]; grind⟩
       apply hr.not_ge
       simpa only [n.sub,n.const,sub_nonneg] using hn _ mem
     exact (eventually_ge_atTop t).mono fun s hs =>
@@ -186,8 +178,8 @@ end
 
 section Barrier
 variable {I : Type} (U : Ultrafilter I) {X : I → Type}
-private abbrev Space (B : ∀ i, X i → ℝ) := {x : ∀ i, X i // ∃ c, ∀ᶠ i in U, B i (x i) ≤ c}
-private theorem barrier (m : ∀ i, Mean (X i)) (B : ∀ i, X i → ℝ) (hb : ∀ i, Bdd (B i))
+abbrev Space (B : ∀ i, X i → ℝ) := {x : ∀ i, X i // ∃ c, ∀ᶠ i in U, B i (x i) ≤ c}
+theorem barrier (m : ∀ i, Mean (X i)) (B : ∀ i, X i → ℝ) (hb : ∀ i, Bdd (B i))
     (hn : ∀ i x, 0 ≤ B i x) (h0 : Tendsto (fun i => m i (B i)) U (𝓝 0)) :
     ∃ M : Mean (Space U B),
       ∀ (f : ∀ i, X i → ℝ), (∀ i, Bdd (f i)) → (∀ i x, 0 ≤ f i x) →
@@ -240,82 +232,81 @@ private theorem barrier (m : ∀ i, Mean (X i)) (B : ∀ i, X i → ℝ) (hb : �
     linarith only [hi]
   have hle := hM _ hh
   rw [M.sub, M.const] at hle
-  linarith only [hle,hε]
+  linarith
 end Barrier
 
 variable {J P : Type} {Y : P → J → Type}
 /-- A refinement of the index filter, sample sequences and means for a family of
 mean spaces at each index. -/
-public structure Refinement (F : Filter J) (m : ∀ p j, Mean (Y p j)) where
+structure Refinement F (m : ∀ p j, Mean _) where
   I : Type
   U : Ultrafilter I
   index : I → J
   tendsto : Tendsto index U F
   Z : P → Type
-  pr : ∀ {p}, Z p → ∀ i, Y p (index i)
-  mean : ∀ p, Mean (Z p)
-  calm {p} (z : Z p) (f : ∀ j, Y p j → ℝ)
-      (hb : ∀ j, Bdd (f j)) (hn : ∀ j y, 0 ≤ f j y) (h : Tendsto (fun j => m p j (f j)) F (𝓝 0)) :
-    Tendsto (fun i => f _ (pr z i)) U (𝓝 0)
-  fatou {p} (f : ∀ i, Y p (index i) → ℝ)
-      (hb : ∀ i, Bdd (f i)) (hn : ∀ i y, 0 ≤ f i y) (g : Z p → ℝ) (hg : Bdd g)
-      (h : ∀ z, ∀ ε : ℝ, 0 < ε → ∀ᶠ i in U, g z ≤ f i (pr z i) + ε) :
-    ∀ ε : ℝ, 0 < ε → ∀ᶠ i in U, mean p g ≤ m p _ (f i) + ε
+  pr : ∀ {p}, Z p → ∀ i, Y p <| index i
+  mean : ∀ p, Mean _
+  calm {p} z (f : ∀ j, Y p j → ℝ)
+      (hb : ∀ j, Bdd <| f j) (hn : ∀ j y, 0 ≤ f j y) (h : Tendsto (fun j => m p j <| f j) F <| 𝓝 0)
+        :
+    Tendsto (fun i => f _ <| pr z i) U <| 𝓝 0
+  fatou {p} (f : ∀ i, Y .. → ℝ)
+      (hb : ∀ i, Bdd <| f i) (hn : ∀ i y, 0 ≤ f i y) g (hg : Bdd g)
+      (h : ∀ z, ∀ ε , 0 < ε → ∀ᶠ i in U, g z ≤ f i (pr z i) + ε) :
+    ∀ ε , 0 < ε → ∀ᶠ i in U, mean p g ≤ m p _ (f i) + ε
 
-public theorem curry_neBot (F : Filter J) (G : Filter P) [F.NeBot] [G.NeBot] :
+theorem curry_neBot (F : Filter J) (G : Filter P) [F.NeBot] [G.NeBot] :
     (F.curry G).NeBot := by
-  refine Filter.neBot_iff.mpr fun h => ?_
-  have hf : ∀ᶠ _ in F.curry G, False := by rw [h]; simp
-  obtain ⟨_,he⟩ := (eventually_curry_iff.mp hf).exists
-  obtain ⟨_,hne⟩ := he.exists
-  exact hne
+  apply Filter.neBot_iff.mpr
+  intro h
+  obtain ⟨_,he⟩ := (eventually_curry_iff.mp (by rw [h]; simp : ∀ᶠ _ in F.curry G, False)).exists
+  obtain ⟨⟩ := he.exists
+  assumption
 
-public theorem exists_refinement (F : Filter J) (m : ∀ p j, Mean (Y p j)) [F.NeBot] :
-    Nonempty (Refinement F m) := by
+theorem exists_refinement (F : Filter J) (m : ∀ p j, Mean <| Y p j) [F.NeBot] :
+    Nonempty <| Refinement F m := by
   classical
-  let Q (p) := {f : ∀ j, Y p j → ℝ //
-    (∀ j, Bdd (f j)) ∧ (∀ j y, 0 ≤ f j y) ∧ Tendsto (fun j => m p j (f j)) F (𝓝 0)}
-  have qne (p) : Nonempty (Q p) := ⟨fun j => 0, fun j => Bdd.const _, fun j y => le_rfl, by simp⟩
-  have qdir (p) : IsDirectedOrder (Q p) := by
-    constructor
-    rintro ⟨f,b,n,h⟩ ⟨g,c,n',k⟩
-    refine ⟨⟨f+g, fun j => (b j).add (c j),
-      fun j y => add_nonneg (n j y) (n' j y), ?_⟩,
-      fun j y => le_add_of_nonneg_right (n' j y), fun j y => le_add_of_nonneg_left (n j y)⟩
-    simpa only [Pi.add_apply,map_add,add_zero] using h.add k
-  have qd : IsDirectedOrder (∀ p, Q p) := by
-    constructor
-    intro x y
-    choose z hx hy using fun p => exists_ge_ge (x p) (y p)
-    exact ⟨z,hx,hy⟩
+  let Q p := {f : ∀ j, Y .. → ℝ //
+    (∀ j, Bdd <| f j) ∧ (∀ j y, 0 ≤ f j y) ∧ Tendsto (fun j => m p j <| f j) F (𝓝 0)}
+  have qne p : Nonempty <| Q p
+  use fun j => 0, fun j => Bdd.const _
+  simp
+  have qdir p : IsDirectedOrder <| Q p
+  constructor
+  rintro ⟨f,b,n,h⟩ ⟨g,c,n',k⟩
+  use ⟨_, fun j => (b j).add <| c j,
+    fun j y => add_nonneg (n ..) <| n' .., ?_⟩, fun j y => le_add_of_nonneg_right <| n' .., fun j y
+      => le_add_of_nonneg_left <| n ..
+  simpa   using h.add k
+  have qd : IsDirectedOrder <| ∀ p, Q p
+  constructor
+  intro x y
+  choose z hx hy using fun p => exists_ge_ge _ <| y p
+  use z, hx, hy
   let I := (∀ p, Q p) × J
   let G : Filter I := atTop.curry F
-  have : G.NeBot := curry_neBot _ _
+  have : G.NeBot := curry_neBot ..
   let U := Ultrafilter.of G
-  have hu : (U : Filter I) ≤ G := Ultrafilter.of_le _
-  have t₁ : Tendsto Prod.fst (U : Filter ((∀ p, Q p) × J)) atTop :=
-    tendsto_fst.mono_left (hu.trans curry_le_prod)
-  have t₂ : Tendsto Prod.snd (U : Filter ((∀ p, Q p) × J)) F :=
-    tendsto_snd.mono_left (hu.trans curry_le_prod)
-  let B (p) (i : I) := (i.1 p).val i.2
-  have hB (p) : Tendsto (fun i => m p _ (B p i)) U (𝓝 0) := by
-    exact fun s hs => hu (mem_curry_iff.mpr (Eventually.of_forall fun q => (q p).property.2.2 hs))
-  choose M hM using fun p => barrier U (fun i => m p _) (B p)
-    (fun i => (i.1 p).property.1 i.2) (fun i => (i.1 p).property.2.1 i.2) (hB p)
-  refine ⟨⟨I,U, Prod.snd, t₂, (fun p => Space U (B p)), (fun z => z.val), M, ?_, hM _⟩⟩
+  have hu : U ≤ G := Ultrafilter.of_le _
+  let B p (i : I) := (i.1 p).val i.2
+  have hB p : Tendsto (fun i => m p _ <| B p i) U <| 𝓝 0
+  exact fun s hs => hu <| mem_curry_iff.mpr <| Eventually.of_forall fun q => (q p).property.2.2 hs
+  choose M hM using fun p => barrier U _ _
+    (fun i => (i.1 p).property.1 i.2) (fun i => (i.1 p).property.2.1 i.2) <| hB p
+  refine .intro ⟨I,U, Prod.snd, tendsto_snd.mono_left <| hu.trans curry_le_prod, _, _, M, ?_, hM _⟩
   rintro p ⟨z,c,hc⟩ f b n h
-  change Tendsto (fun i => f _ (z i)) U (𝓝 0)
-  refine tendsto_order.2 ⟨fun _ hn => Eventually.of_forall fun i => lt_of_lt_of_le hn (n _ _), ?_⟩
+  refine tendsto_order.2 ⟨fun _ hn => Eventually.of_forall fun i => lt_of_lt_of_le hn <| n .., ?_⟩
   intro ε hε
-  obtain ⟨a,ha,hac⟩ : ∃ a : ℝ, 0 < a ∧ c < a * ε := by
-    obtain ⟨a,ha⟩ := exists_gt (max 0 (c/ε))
-    exact ⟨a,(max_lt_iff.mp ha).1, (div_lt_iff₀ hε).mp (max_lt_iff.mp ha).2⟩
-  let g : Q p := ⟨fun j => a • f j, fun j => (b j).smul a,
-    fun j y => mul_nonneg ha.le (n j y), by
-      simpa only [map_smul,smul_eq_mul,mul_zero] using h.const_mul a⟩
-  let q := Function.update (Classical.arbitrary (∀ p, Q p)) p g
-  filter_upwards [t₁.eventually (eventually_ge_atTop q), hc] with i hi he
+  obtain ⟨a,ha,hac⟩ : ∃ a , 0 < a ∧ c < a * ε
+  obtain ⟨a,ha⟩ := exists_gt <| max 0 <| c/ε
+  use a, (max_lt_iff.mp ha).1, (div_lt_iff₀ hε).mp (max_lt_iff.mp ha).2
+  let g : Q p
+  use fun j => a • f j, fun j => (b j).smul a, fun j y => mul_nonneg ha.le <| n ..
+  simpa   using h.const_mul a
+  let q := Function.update (Classical.arbitrary _) p g
+  filter_upwards [(tendsto_fst.mono_left <| hu.trans curry_le_prod).eventually <|
+    eventually_ge_atTop q, hc] with i hi he
   have hgi := hi p
   rw [show q p = g from Function.update_self ..] at hgi
-  exact lt_of_mul_lt_mul_left (((hgi i.2 (z i)).trans he).trans_lt hac) ha.le
+  exact lt_of_mul_lt_mul_left (((hgi ..).trans he).trans_lt hac) ha.le
 end OAI.NumberTheory.Beal.Mean

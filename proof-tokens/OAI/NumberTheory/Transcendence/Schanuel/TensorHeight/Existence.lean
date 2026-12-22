@@ -1,17 +1,15 @@
-module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Defect
-public import OAI.NumberTheory.Transcendence.Schanuel.Cube.Basic
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Plane
 import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Amplification
-@[expose] public noncomputable section
+noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 section
 open Tensor TensorPrice
 /-- A homogeneous arithmetic price realizing the plane metric
 and the finite-place height obstruction. -/
-def HeightObstruction : Prop :=
-  ∀ (K : Type) [Field K] [NumberField K],
-    ∃ H : Price K Plane, H.d = dist ∧ Cube.Homog H ∧
+def HeightObstruction  :=
+  ∀ K [Field K] [NumberField K],
+    ∃ H , H.d = dist ∧ Cube.Homog H ∧
       ∀ [Places K], FiniteObstruction K Plane H
 end
 
@@ -25,7 +23,6 @@ plane metric. The cube amplifier gives the obstruction on every finite set of pl
 theorem HeightObstruction.of_estimates : Cube.Amplification → HeightObstruction := by
   intro cube K _ _
   obtain ⟨H, metric, hom, square⟩ := cube K
-  refine ⟨H, metric, hom, ?_⟩
-  intro places
-  exact fence_plane H (fun f => fence_square H metric square f)
+  use H, metric, hom
+  exact fence_plane H <| fence_square H metric square
 end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

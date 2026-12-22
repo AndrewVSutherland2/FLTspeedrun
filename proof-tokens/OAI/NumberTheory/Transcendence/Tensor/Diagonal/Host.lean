@@ -1,5 +1,5 @@
-module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SoupFast
+-- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SoupFast
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
 
 /-!
@@ -26,7 +26,7 @@ stabilizer-rank reference. We go directly by local checking of trace
 data (no general machine model).
 -/
 
-@[expose] public noncomputable section
+noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 namespace Scale
 open Codec
@@ -36,45 +36,54 @@ abbrev Header := s.pid × Bool × s.Pin
 abbrev Invoc := s.Header × s.Cables
 abbrev pidCodec : Codec s.pid := word _
 abbrev pinCodec : Codec s.Pin := (fin _).prod bool
-abbrev headerCodec : Codec s.Header := s.pidCodec.prod (bool.prod s.pinCodec)
-abbrev cablesCodec : Codec s.Cables := pi (fun _ => word _)
+abbrev headerCodec : Codec s.Header := s.pidCodec.prod <| bool.prod s.pinCodec
+abbrev cablesCodec : Codec s.Cables := pi fun _ => word _
 abbrev invocCodec : Codec s.Invoc := s.headerCodec.prod s.cablesCodec
 
 /-! ## Host codec bounds  -/
 
 set_option exponentiation.threshold 6000
 variable {w : ℕ}
-theorem pid_len : s.pidCodec.len = s.L := by simp [pidCodec]
+theorem pid_len : s.pidCodec.len = s.L := by simp 
 theorem pin_len : s.pinCodec.len ≤ 2*s.L+2 := by
-  rw [pinCodec, len_prod, len_bool, len_fin, Nat.succ_le_succ_iff,
-    Nat.clog_le_iff_le_pow (by decide)]
-  rw [D, N, ← pow_mul, Nat.mul_comm s.L]
-  exact Nat.pow_lt_pow_right (by decide) (Nat.lt_succ_self _)
+  rw [len_prod, len_bool, len_fin, Nat.succ_le_succ_iff,
+    Nat.clog_le_iff_le_pow <| by decide, D, N, ← pow_mul, Nat.mul_comm s.L]
+  apply Nat.pow_lt_pow_right _ <| Nat.lt_succ_self _
+  decide
 
 theorem header_len : s.headerCodec.len ≤ 3*s.L+3 := by
-  rw [headerCodec, len_prod, len_prod, len_bool, s.pid_len]
+  rw [len_prod, len_prod, len_bool, s.pid_len]
   have := s.pin_len
   omega
 
 theorem cables_len : s.cablesCodec.len = s.L*s.n := by simp [cablesCodec, len_pi]
-theorem fast_pidCodec : s.pidCodec.Fast w s.L := (fast_word _).mono (by rw [Nat.card_fin])
-theorem fast_pinCodec : s.pinCodec.Fast w (s.B (10^8)) := by
+theorem fast_pidCodec : s.pidCodec.Fast w s.L := by
+  apply (fast_word _).mono
+  simp
+theorem fast_pinCodec : s.pinCodec.Fast w <| s.B <| 10^8 := by
   have h := s.pin_len
-  rw [pinCodec, len_prod, len_bool, len_fin, Nat.succ_le_succ_iff] at h
-  exact ((fast_fin _).prod fast_bool).mono (by diag_bound s [h])
+  simp at h
+  apply ((fast_fin _).prod fast_bool).mono
+  diag_bound s [h]
 
-theorem fast_headerCodec : s.headerCodec.Fast w (s.B (10^9)) :=
-  (s.fast_pidCodec.prod (fast_bool.prod s.fast_pinCodec)).mono (by diag_bound s)
-theorem fast_cablesCodec : s.cablesCodec.Fast w (s.B (peak+10^8)) :=
-  (Fast.pi fun _ => fast_word _).mono (by simp only [Nat.card_fin]; diag_bound s)
-theorem fast_invocCodec : s.invocCodec.Fast w (s.B (peak+10^9)) :=
-  (s.fast_headerCodec.prod s.fast_cablesCodec).mono (by diag_bound s)
-theorem easy_neighbor {σ : Type} {S : Signals σ} {k : ℕ} {p : σ → s.pid}
-    (h : s.pidCodec.Easy w S k p) (i : Fin s.L) :
-    s.pidCodec.Easy w S (k+1) (fun x => s.neighbor (p x) i) := by
+theorem fast_headerCodec : s.headerCodec.Fast w <| s.B <| 10^9 :=
+  by
+  apply (s.fast_pidCodec.prod <| fast_bool.prod s.fast_pinCodec).mono
+  diag_bound s
+theorem fast_cablesCodec : s.cablesCodec.Fast w <| s.B <| peak+10^8 :=
+  by
+  apply (Fast.pi fun _ => fast_word _).mono
+  simp only [Nat.card_fin]; diag_bound s
+theorem fast_invocCodec : s.invocCodec.Fast w <| s.B <| peak+10^9 :=
+  by
+  apply (s.fast_headerCodec.prod s.fast_cablesCodec).mono
+  diag_bound s
+theorem easy_neighbor {σ } {S } {k } {p : σ → s.pid}
+    (h : s.pidCodec.Easy w S k p) i :
+    s.pidCodec.Easy w S (k+1) fun x => s.neighbor (p x) i := by
   intro j
   change Fin s.L at j
-  exact (h j).map (fun b => if j = i then !b else b)
+  exact (h j).map fun b => if j = i then !b else b
 end Scale
 
 namespace Host
@@ -84,13 +93,13 @@ def run (F : Host s) : s.Invoc → ℤ
   | ((p, b, i), c) => F p b i c
 
 /-- Local tensors are simple deterministic bounded signed tables. -/
-structure Fast (F : Host s) : Prop where
-  bound (p b i c) : |F p b i c| ≤ 1
-  digits : Digits (s.B 50) s.invocCodec.src (s.B (10^1200)) F.run
+structure Fast (F : Host s)  where
+  bound p b i c : |F p b i c| ≤ 1
+  digits : Digits (s.B 50) s.invocCodec.src (s.B <| 10^1200) F.run
 end Host
 
 /-- Diagonalizing host specification. -/
-def HostDiagonal : Prop :=
-  ∀ s : Scale, ∃ F : Host s, F.Fast ∧
+def HostDiagonal  :=
+  ∀ s , ∃ F : Host s, F.Fast ∧
     ∀ S : Soup s, S.SmallB → S.FastB → ∃ x, F.val x = 1 + S.val x
 end OAI.NumberTheory.Transcendence.Tensor.Diagonal

@@ -1,16 +1,15 @@
-module -- Omitted unused declarations for ShortFLT, adapted from OpenAI.
-public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+-- Omitted unused declarations for ShortFLT, adapted from OpenAI.
+import Mathlib
 
 /-! # The logarithmic root discriminant -/
 
-@[expose] public section
+section
 noncomputable section
 namespace OAI.NumberTheory.ABC
 open NumberField Real
 /-- The logarithmic root discriminant. -/
-def logRootDiscriminant (K : Type*) [Field K] [NumberField K] : ℝ :=
-  Real.log |(discr K : ℝ)| / Module.finrank ℚ K
+def logRootDiscriminant K [Field K] [NumberField K]  :=
+  Real.log |discr K| / Module.finrank ℚ K
 
 variable (K : Type*) [Field K] [NumberField K]
 end OAI.NumberTheory.ABC

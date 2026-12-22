@@ -261,4 +261,3 @@ theorem chord [MetricSpace T] [CAT.Space T] (p : Price ..) (e : p.d = dist)
   apply joint p a b _ t.2 ..
   intro 
   exact e ▸ CAT.between ..
-end OAI.NumberTheory.Transcendence.Schanuel.Cube.Geodesic

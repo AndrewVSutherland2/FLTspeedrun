@@ -123,6 +123,3 @@ def backing  :=
 def Bracket  :=
   R.raw - R.backing - const L.u R.protocol ∈
     Set.Icc (-const L.u (S.error T true)) (const L.u <| S.error T false)
-end Run
-end Schedule
-end OAI.NumberTheory.Beal.WindowPrice.Mux

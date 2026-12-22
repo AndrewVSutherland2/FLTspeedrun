@@ -124,5 +124,3 @@ lemma exists_fracIdeal {R } (hR : HasFiniteSupport R)
   rw [map_finprod g <| hf.mono fun v hv => by simp [f,hv], finprod_congr hg, log_finprod fun v => by
     positivity]
   simp
-end FinPlace
-end OAI.NumberTheory.Transcendence.Arith

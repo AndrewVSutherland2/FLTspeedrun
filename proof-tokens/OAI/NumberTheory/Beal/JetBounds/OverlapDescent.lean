@@ -7,11 +7,9 @@ open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
 variable {ι : Type} {u : Ultrafilter ι} {L : Series u}
 open OAI.NumberTheory.Transcendence.Arith Spectral
 variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {P : Prism v.resPrime K} {s : Input K}
-variable {b : Budget v.resPrime}
+  {v : FinPlace K} {P : Prism v.resPrime K} {s : Input K} {b : Budget v.resPrime}
 section
-variable (c : Clearing s v P)
-variable (T : Frame L P b) (I : Sector)
+variable (c : Clearing s v P) (T : Frame L P b) (I : Sector)
 namespace Frame
 def envelope (g : Strip b)  :=
   T.C.star c.a <| T.joint I 2 Finset.univ (fun σ => (0,σ)) g
@@ -71,8 +69,7 @@ variable {I : Sector}
 
 namespace Coeff
 variable {X : ι → Type} [∀ i, CommRing (X i)]
-variable {R : Type} [CommRing R] (C : Coeff u R X)
-variable (f g : ∀ i, Y i →+ X i)
+variable {R : Type} [CommRing R] (C : Coeff u R X) (f g : ∀ i, Y i →+ X i)
 /-- Linear combination. -/
 def row (x y : R) i  := (C.act x i).comp (f i) + (C.act y i).comp (g i)
 
@@ -415,5 +412,3 @@ theorem descend (hu : 0 ≤ U)
   simp only [pull_pull, pull_bot] at he
   rw [want, pull_pull]
   exact he.le
-end FlagOverlap
-end OAI.NumberTheory.Beal.Jets

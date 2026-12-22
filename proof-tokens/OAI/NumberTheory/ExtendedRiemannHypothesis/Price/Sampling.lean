@@ -5,7 +5,6 @@ import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
 # Interface lemmas for the product formula
 -/
 
-noncomputable section
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.ColdPrice
 open OAI.NumberTheory.Transcendence Tensor Arith
 variable {K A X : Type} [Field K] [NumberField K] [Field A] [Finite X]
@@ -39,4 +38,3 @@ lemma ProductFormulaAt.query {H } {i : K →+* A}
       exact .intro j rfl⟩
   rw [← e.sum_comp] at hP
   use fun j => P <| e j, hP
-end OAI.NumberTheory.ExtendedRiemannHypothesis.ColdPrice

@@ -168,4 +168,3 @@ theorem coupons p {a b } (one : p.d a b = 1) {U } (mem : U ∈ 𝓝 p)
   constructor
   linarith  
   linarith  
-end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

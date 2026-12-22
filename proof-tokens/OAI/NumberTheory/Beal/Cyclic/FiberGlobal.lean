@@ -97,5 +97,3 @@ lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g } (inp :
     good true _ <| by simpa [ε, sub_eq_add_neg, add_comm] using e.neg, total⟩
 
 def expense  := log 2 + max 0 (log 4.001 + budget q) + log 2
-end Fiber
-end OAI.NumberTheory.Beal.Cyclic

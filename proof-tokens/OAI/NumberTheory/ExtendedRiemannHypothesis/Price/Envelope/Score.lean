@@ -379,5 +379,3 @@ theorem win {f } (hf : f ∈ C.scores) : ∃ p, 0 ≤ f p := by
   intro 
   rw [← mul_div_assoc]
   exact C.av_bound v <| (entry_le_logSup ..).trans he
-end Setting
-end OAI.NumberTheory.ExtendedRiemannHypothesis.Envelope

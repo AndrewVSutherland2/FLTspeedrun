@@ -60,4 +60,3 @@ def Act.pure (U t : ℝ) : Act K s.m := .xOnly (cipher s) <| pureH s U t
 def Act.mix (U t : ℝ) (v : FinPlace K) : Act K s.m := ⟨.fromBlocks (cipherFlag s v) (cipherFlag s v)
   0 1,
     Sum.elim (flagH s U t v) fun _ => 0⟩
-end OAI.NumberTheory.Beal.Calibration

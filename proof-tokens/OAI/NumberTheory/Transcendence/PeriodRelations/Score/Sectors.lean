@@ -59,5 +59,3 @@ theorem sum_piece (L : Layout S X) (T : X → K) n :
     ∑ q : Sector L n, piece q T = tpow T n := by
   ext 
   simp [piece,mask]
-end
-end OAI.NumberTheory.Transcendence.PeriodRelations.Score

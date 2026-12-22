@@ -2,10 +2,8 @@
 import OAI.NumberTheory.Beal.Degree.ExposedDeterminant
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree
-open OAI.Combinatorics
-open Filter Cone Real
-variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable (L : LocalModel B p)
+open OAI.Combinatorics Filter Cone Real
+variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes} (L : LocalModel B p)
 abbrev model (s : ℝ) i (v : Unit → L.R i) : B :=
   L.lab.scl s * L.lift i (v ())
 theorem model_av {s } (hs : 0 ≤ s) i v : L.lab.av (model L s i v) ≤ 1 :=
@@ -108,4 +106,3 @@ theorem penaltyTheory [Costs] [Bose] : PenaltyTheory where
     intro x
     apply (hz x).le.trans
     simpa
-end OAI.NumberTheory.Beal.Degree

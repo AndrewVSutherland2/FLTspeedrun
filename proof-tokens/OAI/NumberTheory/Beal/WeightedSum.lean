@@ -127,4 +127,3 @@ theorem sum_overPrimes s (f : Nat.Primes → ℝ) :
   refine (Finset.sum_congr rfl fun v hv =>
     congrArg _ (Set.indicator_of_mem (mem_overPrimes.mp hv) _).symm).trans <| he.symm.trans ?_
   exact Finset.sum_congr rfl fun p hp => Set.indicator_of_mem hp _
-end OAI.NumberTheory.Beal.Weighted

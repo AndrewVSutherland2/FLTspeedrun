@@ -440,4 +440,3 @@ theorem PatchImpliesCompression.assemblyStep
   let p : Grammar.Params := .mk (2^(m+1)) K M (Nat.pow_pos <| by decide) hK
   obtain ⟨T,hT⟩ := p.plan m z t e rfl <| exp p.L p.H p.ML <| p.ML.trans_le p.LH
   use T, fun s hs _ _ _ => (hT s hs).compress sep
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

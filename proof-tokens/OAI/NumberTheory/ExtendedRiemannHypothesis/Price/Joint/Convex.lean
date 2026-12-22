@@ -63,4 +63,3 @@ theorem val_translation L (T : X → K) z :
   by_cases h : T = 0
   simp [h]
   rw [p.val_eq_real _ h, p.val_eq_real _ h, p.translation]
-end OAI.NumberTheory.ExtendedRiemannHypothesis.Price

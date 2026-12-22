@@ -104,5 +104,3 @@ theorem uniformly {U } (hf : U.Finite)
     exact h.mul (h.mono (p _) Set.subset_union_left le_rfl)
       <| h.mono (q _ <| Submonoid.prod_mem _ fun y hy =>
         pow_mem (Submonoid.subset_closure hy) _) Set.subset_union_right le_rfl
-end Batch
-end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

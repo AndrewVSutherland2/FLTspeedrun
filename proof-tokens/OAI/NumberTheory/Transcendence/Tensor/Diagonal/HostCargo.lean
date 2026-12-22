@@ -365,5 +365,3 @@ theorem test {x : σ → CargoBlock s} {v : σ → Dir s → Cert s} (hp : s.pid
     (sorter_quick hp fun _ _ => test_letter_le) hx fun d => (hv d).fst).and <| ((shiftNet s).test 
     (shift_quick hp <| bundleCodec s) hy fun d => (hv d).snd.snd).and <| test_all_fin hstep).mono
   diag_bound s [sort_depth s, sh_depth s, (fast_letter s w).len_le, (fast_bundle s w).len_le]
-end Cargo
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Host

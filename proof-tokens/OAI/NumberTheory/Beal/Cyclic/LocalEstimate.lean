@@ -1,6 +1,5 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cyclic.Directions
-noncomputable section
 namespace OAI.NumberTheory.Beal
 variable {p : ℕ} [Fact p.Prime]
 /-- Slope estimate from the jet Wronskian. -/
@@ -175,5 +174,3 @@ theorem localBridge : LocalBridge := by
     rw [← hσ] at hg
     exact Witness.mark hq hcorr (vf_le ..) F hp hne
       (hσ.ge.trans' <| weightLog_nonneg b) hd₀ hdc (hs.mono hc hd) hg b hcl
-end Cyclic
-end OAI.NumberTheory.Beal

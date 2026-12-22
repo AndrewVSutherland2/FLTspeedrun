@@ -56,4 +56,3 @@ lemma hull_map_le_mul (hg : ∀ y, 0 ≤ g y) (e : A →+ B) {r }
 
 lemma hull_map_le (hg : ∀ y, 0 ≤ g y) (e : A →+ B) (h : ∀ x, g (e x) ≤ f x) x :
     hull g (e x) ≤ hull f x := one_mul (hull f x) ▸ hull_map_le_mul hf hg e zero_le_one (by simpa) x
-end OAI.NumberTheory.ExtendedRiemannHypothesis.Envelope

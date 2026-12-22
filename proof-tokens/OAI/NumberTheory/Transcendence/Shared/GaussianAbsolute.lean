@@ -30,5 +30,3 @@ theorem normalized_integral_abs_gaussianReal :
   simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero, smul_eq_mul]
   rw [ mul_assoc, ← mul_assoc, mul_inv_cancel₀ <| by positivity]
   grind
-end
-end OAI.NumberTheory.Transcendence

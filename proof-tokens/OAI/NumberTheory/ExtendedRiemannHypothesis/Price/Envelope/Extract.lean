@@ -224,5 +224,3 @@ theorem extract (hn : ∀ x, 0 ≤ p x) (hu : p 1 = 1)
     have f := inherit_eq h <| Set.mem_iInter₂.mp old z hz
     intro 
     rw [f,(by simpa [h1] using f 1 : )]
-end OrbitCone
-end OAI.NumberTheory.ExtendedRiemannHypothesis.Envelope

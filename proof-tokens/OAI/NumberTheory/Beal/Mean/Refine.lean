@@ -309,4 +309,3 @@ theorem exists_refinement (F : Filter J) (m : ∀ p j, Mean <| Y p j) [F.NeBot] 
   have hgi := hi p
   rw [show q p = g from Function.update_self ..] at hgi
   exact lt_of_mul_lt_mul_left (((hgi ..).trans he).trans_lt hac) ha.le
-end OAI.NumberTheory.Beal.Mean

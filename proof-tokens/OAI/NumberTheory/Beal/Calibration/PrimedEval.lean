@@ -115,9 +115,9 @@ namespace OAI.NumberTheory.Beal.Calibration.State
 open WindowPrice ProbeCalculus Spectral Matrix NumberField OAI.NumberTheory.Transcendence.Arith
 open scoped Classical
 variable {K : Type} [Field K] [NumberField K]
-variable {s : Input K} {q : ℕ} {A : Type} [Fintype A] {S : State s q A}
-variable {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ} {W : World L.series}
-variable {x : W.Val (fun _ => S.P.Assign)} {m : ℕ} {a : Act K s.m} {H : ℝ}
+  {s : Input K} {q : ℕ} {A : Type} [Fintype A] {S : State s q A}
+  {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ} {W : World L.series}
+  {x : W.Val (fun _ => S.P.Assign)} {m : ℕ} {a : Act K s.m} {H : ℝ}
 theorem sees_ask {f } :
     W.Sees ((S.ask f H m).read L) x ↔ W.Assigns (fun _ => S.P.env) x ∧
       W.HasTapMod S.P.angle.cut H m fun i w => f <| x i w := by
@@ -140,4 +140,3 @@ theorem sees_reserve :
   intro hx
   simp only [Finset.mem_univ, forall_true_left, Test.read_sum, World.sees_finset_sup,
     sees_ask, hx, true_and]
-end OAI.NumberTheory.Beal.Calibration.State

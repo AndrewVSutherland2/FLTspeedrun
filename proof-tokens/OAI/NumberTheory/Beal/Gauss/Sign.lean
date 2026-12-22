@@ -26,10 +26,10 @@ end
 /-! Power and limit conveniences for price arguments. -/
 
 open OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor Filter
-open Topology
+  Topology
 section
 variable {S K X : Type} [Field K] [Finite X] {v : AbsoluteValue K ℝ}
-variable (p : FlexPrice S v) (L : Layout S X) {T : X → K}
+  (p : FlexPrice S v) (L : Layout S X) {T : X → K}
 theorem real_tpow (hT : T ≠ 0) n : p.real (L.pow n) (tpow T n) = n * p.real L T := by
   simp [tpow, Layout.pow, p.real_tpi _ fun _ => hT]
 
@@ -66,7 +66,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss
 section
 open Cone OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor Filter
-open Topology
+  Topology
 variable {A B ν X : Type} [Field A] [Field B] [Finite ν] [Finite X]
 /-- Polynomial tensor price. -/
 def poly (a : Arena A B) (p : PriceAt B) L
@@ -313,7 +313,7 @@ end
 
 section
 open Cone OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
-open OAI.NumberTheory.Transcendence.Arith Filter Topology
+  OAI.NumberTheory.Transcendence.Arith Filter Topology
 open scoped BigOperators
 structure Params (K ν : Type) [Field K] [NumberField K] where
   V : Finset <| FinPlace K
@@ -339,8 +339,7 @@ def PolynomialFormula (S : System i) (d : Params K ν)
   ∑ v ∈ d.V, v.place.weight * S.mean v d.t (fun s => c - f (S.lab s) d.w) ≤
     𝔼 σ, (d.t * M σ + (f S.cold (d.w₁ σ) - c) + d.q * (f S.cold (d.w₂ σ) - c))
 
-variable {S : System i} {d : Params K ν} {M : (K →+* ℂ) → ℝ}
-variable {f g : Profile S ν} {c b : ℝ}
+variable {S : System i} {d : Params K ν} {M : (K →+* ℂ) → ℝ} {f g : Profile S ν} {c b : ℝ}
 def Bounded (S : System i) (f : Profile S ν) := ∀ v t w, Mean.Bdd fun s : S.Ω v t => f (S.lab s) w
 theorem PolynomialFormula.transfer (hs : Core S) {n } (hn : 0 < n)
     (h : PolynomialFormula S d (fun σ => n * M σ) g b) (hg : Bounded S g) (hf : Bounded S f)
@@ -535,4 +534,3 @@ theorem Core.pf_sign [Finite ν] [Nonempty J] {S : System i} (hs : Core S)
     simpa only [R, anorm, Function.comp_apply, reflect_eval] using ha σ z hz).transfer hs (by
       positivity) (hs.bounded_poly _) (hs.bounded_poly _) fun p hg w => ?_
   rw [hmul p hg, hmul _ hs.cold_good, mul_sub]
-end OAI.NumberTheory.Beal.Gauss

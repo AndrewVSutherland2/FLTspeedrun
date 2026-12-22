@@ -437,4 +437,3 @@ theorem assemblyStep : CompressionImpliesPhaseB := by
   change volume s * s.B 1 ≤ _
   diag_bound s
   simp only [E.value_eq, E.value_near]
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Recut

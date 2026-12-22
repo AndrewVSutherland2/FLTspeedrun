@@ -94,7 +94,7 @@ namespace OAI.NumberTheory.Beal.Calibration.Tree
 open Real NumberField Module Spectral WindowPrice
 open scoped BigOperators Classical
 variable {K : Type} [Field K] [NumberField K]
-variable {s : Input K} {C : TestPrice K} {D : ℕ} {g : Rate} {ε : ℝ}
+  {s : Input K} {C : TestPrice K} {D : ℕ} {g : Rate} {ε : ℝ}
 section
 variable {A : Type}
 open Filter OAI.NumberTheory.Transcendence.Arith
@@ -325,8 +325,7 @@ lemma freq_bounds {t } (ht : t < l) (hl : l ≤ g.n 10000) :
     (g.r_pos _).le).trans <| (band ..).lt.le.trans r.band_hi
 end Estimates
 
-variable {r : Run s C D g ε} {x : Node K A J}
-variable [Fintype A] [DecidableEq A] [Fintype J] [IsGalois ℚ K]
+variable {r : Run s C D g ε} {x : Node K A J} [Fintype A] [DecidableEq A] [Fintype J] [IsGalois ℚ K]
 lemma Valid.count (hx : r.Valid l x) : Fintype.card J ≤ g.n 12000 := by
   obtain ⟨tag,h,hi⟩ := hx.tags
   apply (Fintype.card_le_of_injective (fun j => (⟨_, (h j).1⟩, (x.f.reb j).slot.σ) : J → Fin l ×
@@ -459,4 +458,3 @@ theorem selection [IsGalois ℚ K] s (width : Width.API C.cost)
     with g b sw f
   obtain ⟨F,hF⟩ := f
   exact Run.exists_sharp ⟨F,hF,hD,hL,b,width,sw⟩
-end OAI.NumberTheory.Beal.Calibration.Tree

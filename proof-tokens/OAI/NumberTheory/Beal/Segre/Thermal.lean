@@ -82,10 +82,10 @@ end
 
 section
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile ScaledModel Degree Filter
-open MeasureTheory Real
+  MeasureTheory Real
 open scoped Topology
 variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ}
-variable (Z : ScaledModel v κ) (g : Angle) (n : ℕ) (D : Band) (t : ℝ)
+  (Z : ScaledModel v κ) (g : Angle) (n : ℕ) (D : Band) (t : ℝ)
 /-! ## Discounted monomials in the convolution legs -/
 
 section
@@ -427,8 +427,8 @@ end
 
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile ScaledModel Degree Filter Real
 variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ}
-variable (Z : ScaledModel v κ) [Z.WindowLaws] (g : Angle) (n : ℕ) (D E : Band) {t : ℝ}
-variable (F : Type) [Field F] [Finite F]
+  (Z : ScaledModel v κ) [Z.WindowLaws] (g : Angle) (n : ℕ) (D E : Band) {t : ℝ}
+  (F : Type) [Field F] [Finite F]
 local instance {p } {R } [CommRing R] [Finite R] : Finite <| Modp p R :=
   Finite.of_surjective _ Ideal.Quotient.mk_surjective
 abbrev low := ∀ r, 0 < r → r * (D.up 0 t r - 0) ≤ κ * log v.resPrime.val
@@ -560,4 +560,3 @@ lemma thermal [Bose] [SegreTheory] [CharP F v.resPrime.val] (hk : 0 < κ) (ht : 
     have := g.pos
     have := g.omega_pos
     positivity : 0 ≤ (6*n + 6*√(2*n)) * g.η * t * g.ω * log (Nat.card F))
-end OAI.NumberTheory.Beal.Segre

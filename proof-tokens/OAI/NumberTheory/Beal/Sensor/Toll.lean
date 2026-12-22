@@ -117,4 +117,3 @@ theorem win_seed I {F } [Field F] [CharZero F] [IsAlgClosed F] (σ : F →+* L.B
   apply monotone_pack
   intro i
   simpa   using (L.lab i).bose.ask_seed I h _ σ <| div_pos hs <| L.b_pos i
-end OAI.NumberTheory.Beal.ScaledModel

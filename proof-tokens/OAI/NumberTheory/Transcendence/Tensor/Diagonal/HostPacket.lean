@@ -231,8 +231,7 @@ end
 
 /-! ## Complexity -/
 
-variable {σ : Type} {w k : ℕ} {S : Signals σ}
-variable {h : σ → s.Header} {u : σ → Plan s}
+variable {σ : Type} {w k : ℕ} {S : Signals σ} {h : σ → s.Header} {u : σ → Plan s}
 theorem easy_letters (hh : s.headerCodec.Easy w S k h) (hu : (planCodec s).Easy w S k u) :
     (blockCodec _ <| letterCodec s).Easy w S (k+1) fun a => letters (h a) <| u a := by
   apply easy_pi_iff.mpr
@@ -269,4 +268,3 @@ theorem digits_weight (hu : (planCodec s).Easy w S 0 u) :
     fun j _ a => (u ..).body.wt.property).mono
   simp
   diag_bound s
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Host

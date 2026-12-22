@@ -348,5 +348,3 @@ lemma label_pow (f : I â†’ S) n : (label K f X).obj ^ n = (label K f <| Fin n â†
   intro p
   simp [shared, Finset.prod_boole, funext_iff]
   exact if_congr (forall_comm.trans <| forall_congr' fun _ => forall_comm) rfl rfl
-end Raw
-end OAI.NumberTheory.Transcendence.Schanuel.TensorPrice

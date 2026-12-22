@@ -7,12 +7,11 @@ namespace OAI.NumberTheory.Beal.WindowPrice.Mux
 open Cone Gauss OAI.NumberTheory.Transcendence.Arith Filter Topology Asymptotic
 open scoped BigOperators
 variable {K X J D : Type} [Field K] [NumberField K] [Finite X] [Nonempty X]
-variable [Fintype J] [Fintype D] {A : Env X} {N : ℕ} (P : Mux K A J D N)
-variable {F : Type} [Field F] [CharZero F] [IsAlgClosed F]
+  [Fintype J] [Fintype D] {A : Env X} {N : ℕ} (P : Mux K A J D N)
+  {F : Type} [Field F] [CharZero F] [IsAlgClosed F]
 /-! ## Scaling the cold and thermal quotes -/
 
-variable {v : FinPlace K} {κ : ℝ}
-variable (h : ℝ) (δ : D → ℝ) (β : D → Fin (N+1) → ℝ) (live : Bool)
+variable {v : FinPlace K} {κ : ℝ} (h : ℝ) (δ : D → ℝ) (β : D → Fin (N+1) → ℝ) (live : Bool)
 section
 variable (e : K →+* F) (L : ScaledModel v κ) (a : Arena F L.B)
 lemma bid_scale [Costs] {g } hg (b : L.I → ℝ) T :
@@ -63,4 +62,3 @@ lemma eventually_payable (v : FinPlace K) (hs : S.Valid) :
     one_pos hT) (fun _ => rfl) (P.floorScore_pos one_pos hT) P.weight_pos _ he
   intro 
   exact mul_div_mul_left _ _ (height_pos one_pos hT).ne'
-end OAI.NumberTheory.Beal.WindowPrice.Mux

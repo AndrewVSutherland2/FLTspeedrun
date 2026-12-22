@@ -143,4 +143,3 @@ def view [Finite X] (L : Layout S X) : OAI.NumberTheory.ExtendedRiemannHypothesi
 
 @[simp] theorem rel_view [Finite X] (L : Layout ..) (s : S) (x y : X) :
     L.view.rel s x y ↔ L.rel s x y := Iff.rfl
-end OAI.NumberTheory.Transcendence.Tensor.Layout

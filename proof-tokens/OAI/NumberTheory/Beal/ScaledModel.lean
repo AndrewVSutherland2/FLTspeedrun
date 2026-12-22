@@ -63,5 +63,3 @@ def glob : 𝓞 K →+* L.R j :=
 
 @[simp] theorem red_emb (x : 𝓞 K) : L.red j (L.emb x) = L.glob j x :=
   (L.lab _).red_of_mem _
-end ScaledModel
-end OAI.NumberTheory.Beal

@@ -177,4 +177,3 @@ end Input
 def SpectralInequality  :=
   ∀ {K } [Field K] [NumberField K] [IsGalois ℚ K] [IsTotallyComplex K]
     (s : Input K), s.Bound
-end OAI.NumberTheory.Beal.Spectral

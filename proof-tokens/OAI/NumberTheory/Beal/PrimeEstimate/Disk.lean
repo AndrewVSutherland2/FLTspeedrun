@@ -17,7 +17,6 @@ divide off the zero; the disk norm / value-at-center ratio drops by a factor ≥
 When there are no zeros nearby, just use Borel–Carathéodory on a log.
 -/
 
-noncomputable section
 open Complex Metric
 namespace OAI.NumberTheory.Beal.PrimeEstimate
 variable {f : ℂ → ℂ} {c : ℂ} {R L : ℝ}
@@ -141,4 +140,3 @@ theorem disk_lower (hR : 0 < R) (hL : 0 < L)
     apply le_trans _ <| bonus ρ hr h0
     simp
     exact div_nonneg (sub_nonneg.mpr <| hl ρ (hsub hr) h0) <| normSq_nonneg _
-end OAI.NumberTheory.Beal.PrimeEstimate

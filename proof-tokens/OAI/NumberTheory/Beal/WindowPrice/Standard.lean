@@ -337,5 +337,3 @@ theorem testPrice_le_of_ub {t t' : Test K A} {c }
     L.testPrice.cost t ≤ L.testPrice.cost t' + c := by
   rw [← Asymptotic.const_le , map_add, const_testPrice, const_testPrice]
   exact h.cost
-end ScaledModel
-end OAI.NumberTheory.Beal

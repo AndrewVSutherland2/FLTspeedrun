@@ -14,8 +14,7 @@ The tensor price uses bits, so divide the natural logarithms by log 2.
 
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Height
 noncomputable section
-open OAI.NumberTheory.Transcendence Tensor Flat Schanuel
-open TensorHeight TensorPrice Arith NumberField
+open OAI.NumberTheory.Transcendence Tensor Flat Schanuel TensorHeight TensorPrice Arith NumberField
 /-- The arithmetic price is already a price with the trivial absolute value.
 The cap argument recovers its label widths over the number field itself. -/
 theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
@@ -78,5 +77,3 @@ theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
     simp [LocalBound, unit, archEu_tpow, Real.exp_nat_mul, r, Real.exp_log <| archEu_pos σ hT]
     simp
     exact fun nz => (nz <| Raw.obj_zero.mpr rfl).elim
-end
-end OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Height

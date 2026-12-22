@@ -100,5 +100,3 @@ theorem saturate {f} (cf : Continuous f) (hf : E.ScoreApprox f) :
   have := h _ <| E.penalties.nsmul_mem hg n
   simp at this
   linarith
-end ScoreSystem
-end OAI.NumberTheory.Transcendence.Schanuel.ThermalPrice

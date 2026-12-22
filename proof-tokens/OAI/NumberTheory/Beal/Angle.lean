@@ -56,5 +56,3 @@ lemma side_le b : g.side b ≤ g.all := by
   cases b <;> simp [g.left_le,g.right_le]
 
 @[simp] lemma mass_side b : (g.side b).mass = g.ω := by cases b <;> simp
-end Angle
-end OAI.NumberTheory.Beal

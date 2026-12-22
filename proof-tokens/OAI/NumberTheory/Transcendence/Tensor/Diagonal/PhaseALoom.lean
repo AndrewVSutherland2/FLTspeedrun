@@ -353,6 +353,3 @@ theorem smallA (hL : L.Regular) (hd : Nat.card L.D ≤ s.B 1) : P.soup.SmallA wh
   cap := le_rfl
   sparse _ _ h := (P.sparse_result hL hd h).1
   group _ _ h := (P.sparse_result hL hd h).2
-end CutParams
-end Loom
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

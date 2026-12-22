@@ -18,7 +18,7 @@ namespace OAI.NumberTheory.Transcendence.Arith
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
 namespace PPlace
 variable (p : ℕ) [Fact p.Prime]
-variable {F : Type*} [NormedField F] [NormedAlgebra ℚ_[p] F] [IsUltrametricDist F]
+  {F : Type*} [NormedField F] [NormedAlgebra ℚ_[p] F] [IsUltrametricDist F]
 lemma exists_place (σ : K →+* F) : ∃ v : PPlace K p, v.val.abv = NumberField.place σ := by
   refine exists_abv_eq ?_ Fact.out ?_
   intro x y
@@ -118,5 +118,3 @@ def embedding  := v.has_embedding.choose
 @[simp] lemma ofEmb_embedding : ofEmb v.embedding = v := v.has_embedding.choose_spec
 @[simp] lemma norm_embedding x : ‖v.embedding x‖ = v.val.abv x :=
   (ofHom_eq_iff ..).mp v.ofEmb_embedding x
-end PPlace
-end OAI.NumberTheory.Transcendence.Arith

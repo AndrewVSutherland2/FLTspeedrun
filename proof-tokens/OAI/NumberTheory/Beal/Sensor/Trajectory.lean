@@ -439,5 +439,3 @@ theorem tends_reduction :
   intro j _
   exact (integrable_indicator_iff <| hm _).mpr
     <| ((logHaar_integrableOn_Ici_inv z.B.pos).mono_set <| region_subset ..).const_mul _
-end Trajectory
-end OAI.NumberTheory.Beal.Sensor

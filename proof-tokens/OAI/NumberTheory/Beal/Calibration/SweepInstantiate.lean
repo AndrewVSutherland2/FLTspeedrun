@@ -39,8 +39,7 @@ theorem span_simple (hp : PrimeOK g v) : (span g).hi ≤ v.resPrime.val * (span 
   rw [mul_comm]
   exact hp.hi
 
-variable [Fintype A] [DecidableEq A] [Fintype J]
-variable {s : SweepData K q A J}
+variable [Fintype A] [DecidableEq A] [Fintype J] {s : SweepData K q A J}
 theorem Valid.slot_le (hs : s.Valid g) j : (s.reb j).slot.band ≤ span g :=
   Band.le_iff.mpr ⟨hs.freq_lo j, hs.freq_hi j⟩
 theorem Valid.slot_disjoint (hs : s.Valid g) {j k } (hne : j ≠ k)
@@ -78,5 +77,3 @@ theorem Valid.mix_norm (hs : s.Valid g) (hp : PrimeOK g v)
   rw [exp_add M 1, ← mul_two]
   apply mul_le_mul_of_nonneg_left _ (exp_pos M).le
   linarith [Real.add_one_le_exp 1]
-end SweepData
-end OAI.NumberTheory.Beal.Calibration

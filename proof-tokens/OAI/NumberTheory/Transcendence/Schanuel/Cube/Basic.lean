@@ -85,4 +85,3 @@ def Homog (p : Price K Plane)  := ∀ t, 0 ≤ t → ∀ x, p.pull (t • ·) x 
 def Amplification  :=
   ∀ K [Field K] [NumberField K],
     ∃ H : Price K Plane, H.d = dist ∧ Homog H ∧ Square H
-end OAI.NumberTheory.Transcendence.Schanuel.Cube

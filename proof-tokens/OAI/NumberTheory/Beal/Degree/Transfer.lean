@@ -68,8 +68,7 @@ theorem block_eq s d (w : Data L X I n) (j : J) x :
 end
 
 namespace Scene
-variable [Finite X] [Fintype I] (C : Scene L X I J)
-variable {s : I → J → ℝ}
+variable [Finite X] [Fintype I] (C : Scene L X I J) {s : I → J → ℝ}
 theorem gen_raw {D } n j (e : D → ℕ)
     (h : ∀ i, (Leg.power L <| C.input s j i).Gen fun k => C.input s j i ^ e k) :
     (copiesLeg (C.raw s j) n).Gen
@@ -360,7 +359,7 @@ theorem lcd_mat d (g : J → (I → ℕ) → ℝ) j :
   simp [Finset.expect_sum_comm, sp, expect_gain]
 
 variable [Finite X] [Nonempty X] [Fintype J] [Costs] [CharZero L.K]
-variable {C : Scene L X I J} {s : I → J → ℝ} {d : J → I → ℕ}
+  {C : Scene L X I J} {s : I → J → ℝ} {d : J → I → ℕ}
 def loss (n : ℕ) (d : I → ℕ) (a t w : ℝ)  := (∑ i, (3*a*d i - (n*t + d i / t) * w)) / n
 theorem Good.gain {q ε a t } (h : C.Good s ε n d) (hq : 0 < q) {S } (hs : S ≤ L.int)
     (sym : C.Symmetry q S) (ha : 0 < a) (hu : ∃ x ∈ S, L.av x = exp (-a))
@@ -523,4 +522,3 @@ theorem transfer [Costs] [Nonempty X] [Nonempty Y]
   intro u
   apply (err_small u).trans
   simpa using hb.le
-end OAI.NumberTheory.Beal.Degree.Penalty

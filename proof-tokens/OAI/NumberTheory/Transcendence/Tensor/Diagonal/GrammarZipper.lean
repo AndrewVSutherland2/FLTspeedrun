@@ -480,5 +480,3 @@ theorem card_soups [Fintype I] {Z : I → Type} [∀ i, Finite <| Z i]
     refine hf <| funext fun i => Multiset.map_injective (key i).injective ?_
     simpa using congrArg (fun l : List _ => (l : Multiset <| Fin m)) <| congrFun h i : Injective fun
       y i => ((f ..).map <| key i).toList)  fun y => by simpa using hn y
-end Grammar
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

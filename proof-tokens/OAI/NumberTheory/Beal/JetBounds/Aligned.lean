@@ -3,8 +3,7 @@ import OAI.NumberTheory.Beal.JetBounds.Curved
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u}
-variable {p : Nat.Primes} {K : Type} [Field K]
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {p : Nat.Primes} {K : Type} [Field K]
 section
 /-! ## Reduction -/
 
@@ -198,9 +197,8 @@ end Frame
 end
 
 namespace Frame
-variable [NumberField K] {b : Budget p} {P : Prism p K}
-variable (T : Frame L P b) (I : Sector)
-variable {m j : ℕ} {s : Slot p K} {f g : Strip b} {t : ℝ}
+variable [NumberField K] {b : Budget p} {P : Prism p K} (T : Frame L P b) (I : Sector)
+  {m j : ℕ} {s : Slot p K} {f g : Strip b} {t : ℝ}
 /-! ## Blocks -/
 
 /-- Frame probe for a whole shifted ξ to depth j. -/
@@ -367,10 +365,8 @@ theorem jet_unit (hs : s.1 ≤ b.shifts) (hj : j ≤ 2) {a } (ha : ‖P.ev s a�
   simp [T.cap_jet I hs hj, Prism.w, ha]
 end Frame
 
-variable [NumberField K] {b : Budget p} {P : Prism p K}
-variable (T : Frame L P b) (I : Sector)
-variable {m j : ℕ} {s : Slot p K} {f g : Strip b} {t : ℝ}
-variable {D : Band} {α : Type*}
+variable [NumberField K] {b : Budget p} {P : Prism p K} (T : Frame L P b) (I : Sector)
+  {m j : ℕ} {s : Slot p K} {f g : Strip b} {t : ℝ} {D : Band} {α : Type*}
 namespace Strip
 open Profile MeasureTheory
 /-- Supported on the band with at least the given energy there. -/
@@ -548,5 +544,3 @@ theorem cap_star_joint (hs : ∀ i ∈ S, (σ i).1 ≤ b.shifts) (inj : Set.InjO
     (fun _ => T.cap_joint I hs inj hj₀ hj) ha hg, T.cap_joint I hs inj hj₀ hj
       <| hg.mono <| le_add_of_nonneg_right <| P.charge_nonneg ..,
     mul_add, sub_add_eq_sub_sub]
-end Frame
-end OAI.NumberTheory.Beal.Jets

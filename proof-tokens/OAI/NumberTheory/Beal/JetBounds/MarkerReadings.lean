@@ -1,11 +1,9 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.JetBounds.JetLaws
-noncomputable section
 namespace OAI.NumberTheory.Beal
 open NumberField OAI.NumberTheory.Transcendence.Arith ProbeCalculus Cone Profile Filter
 variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ} {W : World L.series}
-variable {s : Slot K} {t : ℝ}
+  {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ} {W : World L.series} {s : Slot K} {t : ℝ}
 theorem ScaledModel.RealizesProfile.untwist {c } {f }
     {τ : Gal(K/ℚ)} {x }
     (hx : L.RealizesProfile W c f <| τ⁻¹ • x) : W.Typed c.I x ∧ W.At 0 x := smul_inv_smul τ x ▸
@@ -78,5 +76,3 @@ theorem feeds_out {q } {A } (P : Packet K ..)
   exact hz ..
   exact (hz ..).smul P.stage.δ
   exact ScaledModel.Feeds.zero
-end Packet
-end OAI.NumberTheory.Beal

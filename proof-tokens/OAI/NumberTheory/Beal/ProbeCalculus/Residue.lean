@@ -4,9 +4,8 @@ import OAI.NumberTheory.Beal.SectorTap.Basic
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open NumberField Cone Filter Matrix
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L}
-variable {I J : Sector}
-variable {K : Type} [Field K] [NumberField K] {N : ℕ} [NeZero N]
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L} {I J : Sector}
+  {K : Type} [Field K] [NumberField K] {N : ℕ} [NeZero N]
 local notation "Res" I:arg => Probe L I (fun _ => ModO K N)
 local notation "OVal" W:arg => World.Val W (fun _ => 𝓞 K)
 def World.HasResidue (W : World L) (P : Res I) (x : OVal W)  :=
@@ -61,5 +60,3 @@ theorem HasTapMod.hasResidue {c } {d } {m } {P : Res c.J}
 theorem HasTapMod.hasResidue_exact {c } {d } {P : Res c.J}
     (hx : W.HasTapMod c d 0 x) (hp : P ≤ Probe.tap (up d)) : W.HasResidue (P.focus c.I 0) x :=
   hx.hasResidue (dvd_zero _) hp
-end World
-end OAI.NumberTheory.Beal.ProbeCalculus

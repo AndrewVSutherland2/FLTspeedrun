@@ -133,4 +133,3 @@ theorem fence_of_no_discount (ng : PriceDefect p → False) : FiniteObstruction 
     grind
     rw [block, p.pow, mul_left_comm _, div_mul_cancel₀ _ hc.ne']
     linarith  
-end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

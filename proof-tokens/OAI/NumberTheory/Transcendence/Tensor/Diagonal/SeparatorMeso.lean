@@ -27,8 +27,7 @@ structure Amount (S : Source σ) n (x : σ → ℕ)  where
   bound : ∀ s, x s ≤ 2 ^ n
   digits : NDigits S.scale.mesoWidth S.inputs n x
 
-variable {S : Source σ} {n m l : ℕ} {P : σ → Prop}
-variable {c : Codec α} {d : Codec β}
+variable {S : Source σ} {n m l : ℕ} {P : σ → Prop} {c : Codec α} {d : Codec β}
 namespace Access
 variable {x y : σ → α}
 theorem mono (h : Access S n c x) (le : n ≤ m) : Access S m c x := ⟨h.len.trans le, h.easy.mono le⟩
@@ -360,4 +359,3 @@ theorem meso s : Nonempty <| MesoScheme s := by
 end Separator.Fast
 
 theorem HasMeso.assemblyStep : HasMeso := .mk Separator.Fast.meso
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

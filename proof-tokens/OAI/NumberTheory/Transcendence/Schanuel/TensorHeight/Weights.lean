@@ -161,4 +161,3 @@ theorem redeem [Finite S] {A : Alpha ..} (hf : A.Finite)
   linarith  [mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg n) room,
     h2, bits_nonneg <| LocalIndex K]
   linarith  [h2, bits_nonneg <| LocalIndex K]
-end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

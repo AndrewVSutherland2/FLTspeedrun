@@ -241,4 +241,3 @@ theorem eventually_floorScore_lt [Finite D] {h } (hh : 0 < h)
   filter_upwards [(P.tendsto_coeffScore hh i t.1).eventually
     <| eventually_gt_atTop <| (if t.2.isSome then 0 else δ i) - β i t.1] 
   grind [score]
-end OAI.NumberTheory.Beal.WindowPrice.Mux

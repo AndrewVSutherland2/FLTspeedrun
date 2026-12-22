@@ -9,8 +9,7 @@ namespace OAI.NumberTheory.Beal.Calibration
 open WindowPrice
 variable {K : Type} [Field K] [NumberField K] {q : ℕ} {A J : Type}
 namespace SweepData
-variable [Fintype A] [DecidableEq A] [Fintype J]
-variable {s : SweepData K q A J} {g : Rate}
+variable [Fintype A] [DecidableEq A] [Fintype J] {s : SweepData K q A J} {g : Rate}
 def leafTerm (s : SweepData K q A J) (a : A)  := s.base * s.vol a
 def bandTerm (s : SweepData K q A J) (a : A)  :=
   ∑ j ∈ s.labels a, 2 * (s.band j).len * (s.top - (s.reb j).f a)
@@ -115,5 +114,3 @@ theorem dither_testPrice (hs : s.Valid g) (ht : s.base ≤ s.top)
   grw [hs.tail, depth_mean hs]
   apply le_of_eq
   abel
-end SweepData
-end OAI.NumberTheory.Beal.Calibration

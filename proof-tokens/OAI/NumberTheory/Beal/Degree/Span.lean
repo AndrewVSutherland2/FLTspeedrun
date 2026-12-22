@@ -6,8 +6,7 @@ namespace OAI.NumberTheory.Beal.Degree
 open OAI.Combinatorics
 section
 open Matrix
-variable {n : ℕ}
-variable {R S : Type} [CommSemiring R] [CommSemiring S]
+variable {n : ℕ} {R S : Type} [CommSemiring R] [CommSemiring S]
 namespace Homog
 variable {d : ℕ}
 def idx (m : WeakComposition n d)  := Finsupp.equivFunOnFinite.symm m.val
@@ -105,8 +104,7 @@ theorem rep_action x :
 end
 
 open Matrix Real
-variable {K : Type} [Field K] {v : AbsoluteValue K ℝ}
-variable {I : Type} {n : ℕ} {S : Subring K}
+variable {K : Type} [Field K] {v : AbsoluteValue K ℝ} {I : Type} {n : ℕ} {S : Subring K}
 section
 open Finset
 open scoped Classical
@@ -477,4 +475,3 @@ theorem rep_span [Fintype I] [DecidableEq I] [CharZero K]
     ← add_sub_assoc, exp_sub, le_div_iff₀ <| exp_pos _, exp_sum]
   exact le_trans (mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun _ _ => (exp_pos _).le)
     fun _ _ => hg _) <| v.nonneg _) bound
-end OAI.NumberTheory.Beal.Degree

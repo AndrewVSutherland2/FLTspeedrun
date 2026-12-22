@@ -25,4 +25,3 @@ structure Result  where
       |(∑ p ∈ s, log p.val / p.val) - (y - x)| ≤ exp (-c * √x)
   exists_prime : ∃ c , 0 < c ∧ ∀ᶠ x  in atTop,
     ∃ p : Nat.Primes, x < log p.val ∧ log p.val < x + exp (-c * √x)
-end OAI.NumberTheory.Beal.PrimeEstimate

@@ -524,5 +524,3 @@ theorem decode w m (hne : m ≠ 0)
   have bits := (E.tokens_iff j hx).mp <| by rwa [decorated]
   subst x
   use j, rfl, .mk _ hx, decorated
-end Stage
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Recut

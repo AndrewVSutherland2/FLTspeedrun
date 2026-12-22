@@ -12,8 +12,7 @@ Case splits combine potentially partial witnesses (`by_cases`, `cover`).
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 open scoped Classical
-variable {σ τ α β I : Type}
-variable {S : Signals σ} {w k l m : ℕ}
+variable {σ τ α β I : Type} {S : Signals σ} {w k l m : ℕ}
 /-! ### Parallel derivations -/
 
 theorem Makes.range [Finite I] {a : I → σ → Bool} (h : ∀ i, Bit w S k <| a i) :
@@ -469,5 +468,3 @@ theorem Fast.sum (h : c.Fast w k) (g : d.Fast w l) : (c.sum d).Fast w <| 3*(k+l)
   have hd := Easy.id (w:=w) (k:=0) <| c.option.prod d.option
   apply (hd.fst.isSome.map₂ hd.snd.isSome (· != ·)).test.congr
   rintro ⟨(_|a),(_|b)⟩ <;> simp 
-end Codec
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

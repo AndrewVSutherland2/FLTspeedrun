@@ -39,5 +39,3 @@ abbrev int  := L.core.int
 theorem onto : ∀ x , 0 < x → ∃ a, L.av a = x := L.core.onto
 theorem ultra : IsNonarchimedean L.av := L.core.ultra
 theorem mem_int {a } : a ∈ L.int ↔ L.av a ≤ 1 := Iff.rfl
-end PriceModel
-end OAI.NumberTheory.Beal.Cone

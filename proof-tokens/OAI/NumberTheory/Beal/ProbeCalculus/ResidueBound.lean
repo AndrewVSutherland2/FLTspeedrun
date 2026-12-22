@@ -103,5 +103,3 @@ lemma tapMod_grow (hg : A.Typed c.I g) (hab : a ≤ b) (hM : M ≠ 0) :
   rw [cap_modO, sub_self, mul_zero, zero_mul, map_zero, sub_zero,
       ← mask, ← tapMod_ne_zero, sup_idem] at h
   assumption
-end Read
-end OAI.NumberTheory.Beal.ProbeCalculus

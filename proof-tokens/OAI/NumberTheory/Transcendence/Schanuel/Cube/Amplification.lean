@@ -204,4 +204,3 @@ theorem of_estimates
   intro K _ _
   obtain ⟨H, h⟩ := base <| ex K
   use H, h.dist, h.homog, reduction Challenge.wins h
-end OAI.NumberTheory.Transcendence.Schanuel.Cube

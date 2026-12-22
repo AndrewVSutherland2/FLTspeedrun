@@ -21,4 +21,3 @@ structure Prism.Lifts (P : Prism p K)  where
     f = g
 
 def Prisms K [Field K] [NumberField K]  := ∀ p , ∃ P : Prism p K, P.Lifts
-end OAI.NumberTheory.Beal.Jets

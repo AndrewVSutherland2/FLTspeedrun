@@ -249,4 +249,3 @@ theorem weightLog_nonneg b : 0 ≤ weightLog b := by
   cases b <;>
     first | rfl | apply div_nonneg <| log_nonneg <| by norm_num
                   norm_num
-end OAI.NumberTheory.Beal.Cyclic.Shape

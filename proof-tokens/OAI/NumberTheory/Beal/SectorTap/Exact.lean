@@ -1,13 +1,11 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.SectorTap.Tile
 
-noncomputable section
 
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Cone Filter NumberField
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L}
-variable {K : Type} [Field K]
-variable {c : Cut} {d : ℝ}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L} {K : Type} [Field K]
+  {c : Cut} {d : ℝ}
 namespace World
 -- Decode in a shadowed setting: x is the signal, y the box variable.
 theorem decode {x y } (hdiff : W.HasTapMod c d 0 <| x - y)
@@ -139,5 +137,3 @@ theorem comap_tapMod {Y } [Finite Y] [Nonempty Y] {B }
     World.sees_tapMod <| by exact hf.comp hg]
   use fun ⟨_,_,h⟩ => .intro hx h, fun ⟨_,h⟩ =>
     ⟨hx,hx.map <| .of_forall fun _ => hg,h⟩
-end Read
-end OAI.NumberTheory.Beal.ProbeCalculus

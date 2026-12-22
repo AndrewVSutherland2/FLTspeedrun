@@ -23,7 +23,7 @@ structure Frame K [Field K] [NumberField K] (A J : Type) where
 
 namespace Frame
 variable [Fintype A] [Fintype A'] [DecidableEq A] [DecidableEq A']
-variable (x : Frame K A J) (y : Frame K A' J')
+  (x : Frame K A J) (y : Frame K A' J')
 /-- Purely algebraic/archimedean certificate. -/
 structure Sound  where
   unit : IsUnit x.mat
@@ -269,8 +269,7 @@ structure Move (s : Input K) (D : ℕ) where
   cover : mark = true → ∀ i j, act.mat⁻¹ (.inl i) j ≠ 0 → t ≤ act.h j
 
 namespace Move
-variable {s : Input K} {D : ℕ}
-variable (a : Move s D) (b : Band)
+variable {s : Input K} {D : ℕ} (a : Move s D) (b : Band)
 def active (τ : Gal(K/ℚ)) : Finset <| Letter s.m :=
   if a.mark then {.inl <| .inl <| s.slot τ} else ∅
 
@@ -424,8 +423,7 @@ structure Node K [Field K] [NumberField K] A J where
   f : Frame K A J
   ix : A → ℕ
 
-variable {s : Input K} {C : TestPrice K} {D : ℕ} {g : Rate} {ε : ℝ}
-variable {A J : Type}
+variable {s : Input K} {C : TestPrice K} {D : ℕ} {g : Rate} {ε : ℝ} {A J : Type}
 def Node.erase (x : Node K A J) : Node K A Empty := .mk x.f.erase x.ix
 
 /-- Band multiplier at a level. -/
@@ -439,8 +437,7 @@ def root : Node K Unit Empty where
   ix _ := g.n 500000
   f := .root (g.r 11000) <| 2 * (r.fam.leaf <| g.n 500000).width
 
-variable (l : ℕ) [Fintype A] [DecidableEq A] [Fintype J]
-variable (x : Node K A J)
+variable (l : ℕ) [Fintype A] [DecidableEq A] [Fintype J] (x : Node K A J)
 /-- Test priced at a node. Levels don't enter directly here.
 Slots and widths have already been chosen. -/
 def data : SweepData K r.fam.q A J := .mk (r.fam.packet x.ix) x.f.mat x.f.h (g.r 200000) x.f.slots
@@ -515,4 +512,3 @@ structure Sharp C (D : ℕ) g ε base  extends S.Regular g ε where
     S.cost C (a.test S) ≤ base + a.charge S + g.r (-1500)
   bare (a : Move s D) (ha : a.Small g) (hm : a.mark = true) :
     S.cost C (S.taps a.act) ≤ base + a.charge S - S.budget + g.r 30000
-end OAI.NumberTheory.Beal.Calibration.Tree

@@ -161,5 +161,3 @@ lemma bezout s c (hc : ∀ σ, P.ev (s, σ) c ≠ 0) n (hn : n ≠ 0) :
     P.common_teich Finset.univ _ n x fun σ _ => hx σ
   use z, b, hz, hnz
   rwa [P.xi_eq_prod, ← Finset.sum_mul]
-end Prism
-end OAI.NumberTheory.Beal.Jets

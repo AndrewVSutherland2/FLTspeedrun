@@ -56,5 +56,3 @@ theorem prime_exists K [Field K] [NumberField K] N :
         rw [pow_succ, sq, ← exp_add, ← exp_add]; ring]
       linear_combination exp _ ^ 2 * hc
     _ ≤ exp _ := exp_le_exp.mpr <| by rates
-end Sweep
-end OAI.NumberTheory.Beal.Calibration

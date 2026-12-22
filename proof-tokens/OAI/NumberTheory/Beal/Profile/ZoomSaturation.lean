@@ -12,12 +12,10 @@ abbrev ScaledModel.WindowLaws {K } [Field K] [NumberField K]
 
 namespace ScaledModel.Zooming
 open OAI.NumberTheory.Beal.LocalModel.G LocalModel Cone Profile ProbeCalculus MeasureTheory Filter
-open Set
-open OAI.NumberTheory.Transcendence.Arith
+  Set OAI.NumberTheory.Transcendence.Arith
 open scoped Topology ENNReal
-variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ}
-variable (Z : ScaledModel v κ)
-variable {I J : Sector} {S : Shape} {a b : ℝ} {f g : ℝ → ℝ}
+variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ} (Z : ScaledModel v κ)
+  {I J : Sector} {S : Shape} {a b : ℝ} {f g : ℝ → ℝ}
 /-- Profile in physical frequencies. -/
 abbrev phys (i : Z.I) (f : ℝ → ℝ) (r : ℝ)  := f <| Z.b i * r
 lemma radial (hf : Radial a f) i : Radial a <| phys Z i f := hf.dilate <| Z.b_pos i
@@ -129,12 +127,10 @@ end OAI.NumberTheory.Beal
 
 namespace OAI.NumberTheory.Beal.ScaledModel.Zooming
 open OAI.NumberTheory.Beal.LocalModel.G LocalModel Cone Profile ProbeCalculus MeasureTheory Filter
-open Set
-open OAI.NumberTheory.Transcendence.Arith
+  Set OAI.NumberTheory.Transcendence.Arith
 open scoped Topology ENNReal
-variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ}
-variable (Z : ScaledModel v κ)
-variable {I J : Sector} {S : Shape} {a b : ℝ} {f g : ℝ → ℝ}
+variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ} (Z : ScaledModel v κ)
+  {I J : Sector} {S : Shape} {a b : ℝ} {f g : ℝ → ℝ}
 section
 lemma phys_dilate i d :
     phys Z i (fun r => f <| d * r) = fun r => phys Z i f <| d * r := by grind
@@ -327,8 +323,7 @@ end
 open Saturation
 variable {F : Type} [Finite F] [Nonempty F] {s : Set ℝ} {q : ℕ} {t : ℝ}
 attribute [local instance] Profiles.bose
-variable [Profiles]
-variable (hs : IsBand s) (hq : ∃ n : ℕ, 0 < n ∧ q = v.resPrime.val ^ n)
+variable [Profiles] (hs : IsBand s) (hq : ∃ n : ℕ, 0 < n ∧ q = v.resPrime.val ^ n)
     (hc : Covers q s) (l : Z.I → F → Z.B)
 include hs hq hc
 theorem read_sat (hl : ∀ᶠ i in Z.u, Labels (Z.lab i) q <| l i) :
@@ -371,4 +366,3 @@ theorem at_of_win (hl : ∀ᶠ i in Z.u,
   rw [World.sees_tap, World.sees_read <| Eventually.of_forall fun _ => Env.typed_atom,
     World.assigns_atom] at hw
   exact (hw ⟨⟨hy.of_factors hi, hz.of_factors hi⟩, hx⟩).2
-end OAI.NumberTheory.Beal.ScaledModel.Zooming

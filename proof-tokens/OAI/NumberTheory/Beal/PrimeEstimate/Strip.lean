@@ -179,4 +179,3 @@ theorem D_strip (h : Large L) {z } (hl : 1 - width L ≤ z.re)
     unfold width
     grind]
   linarith [one_le_pow₀ (n := 2) h.one]
-end OAI.NumberTheory.Beal.PrimeEstimate

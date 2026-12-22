@@ -266,8 +266,8 @@ section
 variable {K : Type} [Field K] [NumberField K] {A : Type} [Fintype A]
 variable {B : Matrix A A (𝓞 K)} {h : A → ℝ}
 variable {ι : Type} {u : Ultrafilter ι} [Fact (¬ CountableInterFilter u.toFilter)] {L : Series u}
-variable {X Y : Type} [Finite X] [Nonempty X] [Finite Y] [Nonempty Y]
-variable {c : Cut} {t H δ : ℝ} {E : Env X} {F : Env Y}
+  {X Y : Type} [Finite X] [Nonempty X] [Finite Y] [Nonempty Y]
+  {c : Cut} {t H δ : ℝ} {E : Env X} {F : Env Y}
 theorem transfer {f : A → X → 𝓞 K} {proj } {y : Y → A → 𝓞 K}
     {e : Read L fun _ => F} {p } (ht : t ≤ H) (hh : ∀ a, h a ≤ H)
     (hf : ∀ a, E.Typed c.I <| f a) (hy : F.Typed c.J y) (k : Extension E proj e δ)
@@ -353,4 +353,3 @@ theorem sweep_entropy K [Field K] [NumberField K] : ∀ᶠ d in atTop, SweepEntr
   apply fee_small hd hm hR hH
   positivity
   positivity
-end OAI.NumberTheory.Beal.ProbeCalculus.SectorTap

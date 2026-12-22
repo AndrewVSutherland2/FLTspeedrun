@@ -257,4 +257,3 @@ lemma Menu.mem_sup' {J } {s : Finset J} hs {f : J → Menu ..} {x : Obj K S} :
   exact fun _ a _ => Or.rec a
   exact fun i hi hx => ⟨i,hi,hx⟩
   exact fun ⟨i,hi,hx⟩ => Menu.le_iff.mp (Finset.le_sup' f hi) hx
-end OAI.NumberTheory.Transcendence.Schanuel.TensorPrice

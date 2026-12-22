@@ -92,5 +92,3 @@ theorem rep_bound (b : Module.Basis ι ℤ <| 𝓞 K) [NeZero n] (x : ModO K n) 
     b.equivFun (rep b x) i ∈ Set.Ico 0 (n : ℤ) := by
   rw [rep, b.equivFun.apply_symm_apply, ZMod.cast_eq_val]
   use Int.natCast_nonneg _, Int.ofNat_lt.mpr <| ZMod.val_lt _
-end ModO
-end OAI.NumberTheory.Beal

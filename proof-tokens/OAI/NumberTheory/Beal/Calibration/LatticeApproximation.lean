@@ -1,6 +1,5 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import Mathlib
-noncomputable section
 namespace OAI.NumberTheory.Beal.ArchApprox
 open NumberField Module Filter
 open scoped ComplexConjugate Topology
@@ -28,4 +27,3 @@ lemma approximate (v : (K →+* ℂ) → ℂ) (hv : ∀ σ, v (star σ) = conj (
     Complex.continuous_ofReal.continuousAt.tendsto.comp <| ((tendsto_nat_floor_mul_div_atTop <|
       posPart_nonneg a i).sub
     <| tendsto_nat_floor_mul_div_atTop <| negPart_nonneg a i).comp tendsto_natCast_atTop_atTop
-end OAI.NumberTheory.Beal.ArchApprox

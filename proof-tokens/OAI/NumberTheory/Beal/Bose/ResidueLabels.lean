@@ -4,8 +4,7 @@ import OAI.NumberTheory.Beal.Bose.SeedBasic
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel
 open Filter Polynomial
-variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable (L : LocalModel B p)
+variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes} (L : LocalModel B p)
 section split
 open Finset
 variable {D : Type} [Fintype D] {x : D → B} {P : Polynomial B}
@@ -60,8 +59,7 @@ end split
 
 section Teich
 open Seed
-variable {A : Type} [Field A] [CharZero A] [IsAlgClosed A]
-variable (emb : A →+* B) (n : ℕ)
+variable {A : Type} [Field A] [CharZero A] [IsAlgClosed A] (emb : A →+* B) (n : ℕ)
 omit [CharZero B] in
 theorem teich_integral' (i : Fin <| q p n) : IsIntegral ℤ <| emb <| teich A i :=
   (teich_integral ..).map emb.toIntAlgHom
@@ -231,5 +229,3 @@ theorem teich_extn {A } [Field A] [CharZero A] [IsAlgClosed A] (emb : A →+* B)
     L.red_mul (natCast_mem ..) <| he .., red_natCast]
   rfl
   exact fun j l h => L.not_red_sub_mem_p (hc j) (hc l) <| L.teich_sep emb n h
-end
-end OAI.NumberTheory.Beal.LocalModel

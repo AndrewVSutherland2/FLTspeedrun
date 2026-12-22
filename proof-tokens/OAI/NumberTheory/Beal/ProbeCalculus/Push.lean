@@ -9,9 +9,8 @@ variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L}
 variable {X Y Z : ι → Type} [∀ i, Finite (X i)] [∀ i, AddCommGroup (X i)]
 variable [∀ i, Finite (Y i)] [∀ i, AddCommGroup (Y i)]
 variable [∀ i, Finite (Z i)] [∀ i, AddCommGroup (Z i)]
-variable {I : Sector} {a : Plane}
-variable {P P' : Probe L I X} {Q : Probe L I Y}
-variable {x : W.Val X} {y : W.Val Y} {f : ∀ i, X i →+ Y i}
+variable {I : Sector} {a : Plane} {P P' : Probe L I X} {Q : Probe L I Y}
+  {x : W.Val X} {y : W.Val Y} {f : ∀ i, X i →+ Y i}
 lemma World.Has.post_tapSeq {s} (hx : W.Has (Probe.tapSeq s : Probe L I X) x) (g : ∀ i, X i → Y i) :
     W.Has (Probe.tapSeq s : Probe L I Y) fun i ω => g i <| x i ω := by
   rw [World.has_tapSeq] at hx ⊢
@@ -94,5 +93,3 @@ lemma push_eq_of_exact (g : ∀ i, Z i →+ X i)
   have : (P.push f).cap a = Q.cap a
   grind [cap_push, add_sub_cancel_right]
   exact (eq_of_len ((pull_le_iff_le_push hf hp).mp hq) <| sub_left_inj.mp this.symm).symm
-end Probe
-end OAI.NumberTheory.Beal.ProbeCalculus

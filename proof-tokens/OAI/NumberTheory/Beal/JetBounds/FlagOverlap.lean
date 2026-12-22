@@ -49,8 +49,7 @@ theorem gets_cool (hd : 0 ≤ d) (hx : Gets W c d ⊥ x)
   rw [Gets, shift_cool P hd, Probe.focus_sup _ _ _ c.le, World.has_sup]
   use hp, gets_bot.mp hx
 
-variable {K : Type} [Field K] [NumberField K]
-variable {α : Type} {x : α → W.Val (fun _ => 𝓞 K)}
+variable {K : Type} [Field K] [NumberField K] {α : Type} {x : α → W.Val (fun _ => 𝓞 K)}
 def reduceTuple n (W : World L) (x : α → W.Val fun _ => 𝓞 K) :
     W.Val fun _ => α → ModO K n := fun i w j => modO n <| x j i w
 theorem basal [Finite α] (hx : ∀ i, W.HasTapMod c d 0 <| x i) n [NeZero n] :
@@ -69,11 +68,9 @@ end
 
 open OAI.NumberTheory.Transcendence.Arith Profile
 variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ} {W : World L.series}
-variable {P : Prism v.resPrime K} {b : Budget v.resPrime}
-variable {T : Frame L.series P b}
-variable {s : Spectral.Input K}
-variable {A U : ℝ} {x : overlapCoords s → W.Val (fun _ => 𝓞 K)}
+  {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ} {W : World L.series}
+  {P : Prism v.resPrime K} {b : Budget v.resPrime} {T : Frame L.series P b} {s : Spectral.Input K}
+  {A U : ℝ} {x : overlapCoords s → W.Val (fun _ => 𝓞 K)}
 /-! ## Taps -/
 
 theorem gets_listen (hd : 0 ≤ d) (hx : ∀ i, W.HasTapMod c d 0 <| x i) {t } (ht : 0 ≤ t)
@@ -120,11 +117,11 @@ theorem by_marker [Profiles] (h : Ready T) (hd : 0 ≤ d) (hu : 0 ≤ U)
 end FlagOverlap
 
 open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
-open OAI.NumberTheory.Transcendence.Arith Profile
+  OAI.NumberTheory.Transcendence.Arith Profile
 variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ} {W : World L.series}
-variable {P : Prism v.resPrime K} {b : Budget v.resPrime}
-variable {T : Frame L.series P b} {x y : W.Val (fun _ => 𝓞 K)}
+  {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ} {W : World L.series}
+  {P : Prism v.resPrime K} {b : Budget v.resPrime}
+  {T : Frame L.series P b} {x y : W.Val (fun _ => 𝓞 K)}
 section
 variable [Profiles] {s : Spectral.Input K}
 set_option maxHeartbeats 800000 in
@@ -202,4 +199,3 @@ theorem flagOverlap [IsGalois ℚ K] (lower : Lower K)
   exact (via hx).mpr <| by_marker  ⟨hk, hr⟩ hd hu size hx hf
   intro W x hx hc ha hb
   exact (via hx).mpr <| by_taps hd hu hA hx hc ha hb
-end OAI.NumberTheory.Beal.Jets

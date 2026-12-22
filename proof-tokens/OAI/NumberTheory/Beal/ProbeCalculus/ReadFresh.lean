@@ -3,8 +3,7 @@ import OAI.NumberTheory.Beal.ProbeCalculus.ReadLogic
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L}
-variable {X Y Z : ι → Type}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L} {X Y Z : ι → Type}
 variable {A : ∀ i, Env (X i)} {B : ∀ i, Env (Y i)} {C : ∀ i, Env (Z i)}
 variable {I J K : Sector} {a b c : Plane} {s t : ι → Plane}
 variable {D : ι → Type} [∀ i, Finite (D i)] [∀ i, Nonempty (D i)]
@@ -19,8 +18,7 @@ theorem Ctx.Assigns.prod {x } {y }
   exact fun _ _ _ h => ⟨hx h.1, hy h.2⟩
 
 variable [∀ i, Finite (X i)] [∀ i, Nonempty (X i)]
-variable {R S T R' S' : Read L A} {d e : Asymptotic u}
-variable {x : ∀ i, D i → X i}
+variable {R S T R' S' : Read L A} {d e : Asymptotic u} {x : ∀ i, D i → X i}
 variable [∀ i, Finite (Y i)] [∀ i, Nonempty (Y i)]
 variable {y : ∀ i, H i → Y i}
 namespace Read
@@ -206,5 +204,3 @@ theorem bound_fresh {D T : Read ..} {E }
     comap_sup (Eventually.of_forall fun _ => Env.local_fst) ..
   rw [sup_right_comm, ← left_sup, ← left_sup, cost_left] at k
   exact le_trans (cost_decouple' le_sup_left D <| ht.trans <| sup_le_sup le_sup_right le_rfl) k
-end Read
-end OAI.NumberTheory.Beal.ProbeCalculus

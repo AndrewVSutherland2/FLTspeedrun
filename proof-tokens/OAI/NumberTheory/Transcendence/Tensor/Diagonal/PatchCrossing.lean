@@ -61,4 +61,3 @@ def CrossingRule  :=
 
 class NoCrossing  where
   impossible : ¬ CrossingRule
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

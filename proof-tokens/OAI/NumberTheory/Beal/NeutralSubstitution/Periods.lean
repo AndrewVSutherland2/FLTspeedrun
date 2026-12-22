@@ -270,4 +270,3 @@ lemma covering (hpnt : PrimeEstimate.Result) {N } (f : Fin N → ℝ)
     ← log_lt_iff_lt_exp hpos, log_mul (zpow_pos (prime_pos p) _).ne' hu.ne',
     log_zpow]
   grind
-end OAI.NumberTheory.Beal.NeutralSubstitution

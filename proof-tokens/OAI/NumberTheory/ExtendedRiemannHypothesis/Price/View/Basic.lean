@@ -80,4 +80,3 @@ namespace OAI.NumberTheory.Transcendence.Tensor.Layout
 open OAI.NumberTheory.ExtendedRiemannHypothesis
 variable {S S' X Y : Type} [Finite X] [Finite Y]
 @[simp] theorem separates_view (L : Layout S X) : L.view.Separates := fun _ _ => L.separate
-end OAI.NumberTheory.Transcendence.Tensor.Layout

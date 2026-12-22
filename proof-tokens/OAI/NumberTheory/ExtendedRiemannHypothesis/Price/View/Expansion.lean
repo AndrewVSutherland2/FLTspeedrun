@@ -45,5 +45,3 @@ def layout : Layout S V.Space where
 theorem rel_layout_encode s x y :
     V.layout.rel s (V.encode x) (V.encode y) ↔ V.rel s x y :=
   ⟨Quotient.exact, @Quotient.sound X (V.setoid s) x y⟩
-
-end OAI.NumberTheory.ExtendedRiemannHypothesis.View

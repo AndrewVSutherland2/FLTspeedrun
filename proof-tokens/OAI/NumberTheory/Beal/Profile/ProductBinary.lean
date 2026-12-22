@@ -44,9 +44,7 @@ open OAI.NumberTheory.Beal.LocalModel.G Cone Profile ProbeCalculus MeasureTheory
 open scoped Topology ENNReal
 section
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable {L : LocalModel B p} {I J : Sector} {S : Shape}
-variable {a : ℝ} {f : ℝ → ℝ}
-variable {D : Type} [Finite D]
+  {L : LocalModel B p} {I J : Sector} {S : Shape} {a : ℝ} {f : ℝ → ℝ} {D : Type} [Finite D]
 /-- A finite menu lattice rule. If at each radius satisfying
 all demands under the target at that radius forces `good`,
 the target itself is good.
@@ -296,15 +294,13 @@ lemma finite_menu (he : EnergyLe I J K f g h) (hf : Radial u f) (hg : Radial v g
 end
 
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable {L : LocalModel B p} {I J : Sector} {S : Shape}
-variable [Bose] {T V : Shape} {D : Cut} {W : World L.series}
-variable {a b u v t : ℝ} {f g h : ℝ → ℝ} {s : Set ℝ}
+  {L : LocalModel B p} {I J : Sector} {S : Shape}
+  [Bose] {T V : Shape} {D : Cut} {W : World L.series} {a b u v t : ℝ} {f g h : ℝ → ℝ} {s : Set ℝ}
 abbrev scale (c : B) (x : Val W S) : Val W S := fun i w => sc L S c i <| x i w
 abbrev product (β : Shape.Bilin S T V) (x : Val W S) (y : Val W T) : Val W V :=
   fun i w => β.f (x i w) <| y i w
 
-variable (β : Shape.Bilin S T V)
-variable {x : Val W S} {y : Val W T}
+variable (β : Shape.Bilin S T V) {x : Val W S} {y : Val W T}
 lemma input (hI : I ≤ J) {j } (ht : 0 ≤ t) (hu : ∀ r ∈ I, temp r j ≤ u)
     (hx : W.Has (q L I S b u t) x) : W.Has (L.query J S (up b) j t) x := by
   refine ((World.has_res hI).mp <| hx.mono ?_).2
@@ -427,4 +423,3 @@ theorem read_product_le (hf : Radial u f) (hg : Radial v g) (hh : Radial a h)
       (add_le_add (weight_mono h₁ l₁) (weight_mono h₂ l₂))
   · rw [raster_defect h₁ hf, raster_defect h₂ hg, zero_add, ← map_add, Asymptotic.const_le]
     exact (add_le_add n₁ n₂).trans_eq (add_halves _)
-end OAI.NumberTheory.Beal.LocalModel.H

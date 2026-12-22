@@ -73,5 +73,3 @@ lemma factorization (n : ℕ) : HasPrimeSum (fun p => n.factorization p.val) <| 
 
 lemma two : HasPrimeSum (fun q => if q.val = 2 then 1 else 0) <| log 2 := by
   simpa [Nat.prime_two.factorization, Finsupp.single_apply, eq_comm] using factorization 2
-end HasPrimeSum
-end OAI.NumberTheory.Beal.Cyclic

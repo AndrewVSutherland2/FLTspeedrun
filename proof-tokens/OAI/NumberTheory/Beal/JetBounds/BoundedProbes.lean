@@ -6,8 +6,7 @@ open Cone Filter
 variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {I : Sector}
 variable {X Y : ι → Type} [∀ i, Finite (X i)] [∀ i, AddCommGroup (X i)]
 variable [∀ i, Finite (Y i)] [∀ i, AddCommGroup (Y i)]
-variable {a b : Plane} {P : Probe L I X} {F G : Probe L I Y}
-variable (f : ∀ i, X i →+ Y i)
+variable {a b : Plane} {P : Probe L I X} {F G : Probe L I Y} (f : ∀ i, X i →+ Y i)
 /-- A probe free on all floor-tapped assignments in the kernel descends
 along a surjection. The quotient is its pushforward. -/
 theorem pull_push_of_kernel (hf : ∀ i, Function.Surjective <| f i) (hp : tap a ≤ P)
@@ -37,9 +36,8 @@ variable {ι : Type} {u : Ultrafilter ι} {L : Series u}
 variable {I J K : Sector} {X Y Z : ι → Type} [∀ i, Finite (X i)] [∀ i, AddCommGroup (X i)]
 variable [∀ i, Finite (Y i)] [∀ i, AddCommGroup (Y i)]
 variable [∀ i, Finite (Z i)] [∀ i, AddCommGroup (Z i)]
-variable {P Q R : BProbe L I X} {F G : BProbe L I Y}
-variable {W : World L} {x : W.Val X} {y : W.Val Y}
-variable {κ : Type*} {s : Finset κ}
+variable {P Q R : BProbe L I X} {F G : BProbe L I Y} {W : World L} {x : W.Val X} {y : W.Val Y}
+  {κ : Type*} {s : Finset κ}
 /-! ## Lattice -/
 
 theorem raw_injective : Function.Injective (raw : BProbe L I X → _) := fun _ _ => BProbe.ext
@@ -366,5 +364,3 @@ theorem shift_cool (P : BProbe L I X) (h : 0 ≤ t) :
 theorem defect_up (P : BProbe L I X) (h : 0 ≤ t) :
     P.raw.defect (Probe.tap <| up t) = scale u I (P.cool t).cap := by
   grind [Probe.defect, shift_cool, Probe.len_shift, add_sub_cancel_right, scale_cap]
-end BProbe
-end OAI.NumberTheory.Beal.ProbeCalculus

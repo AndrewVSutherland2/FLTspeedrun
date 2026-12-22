@@ -189,4 +189,3 @@ theorem Tight.triangle a b c : W {a,b,c} ≤ perim3 a b c := by
     <| (mul_le_mul_of_nonneg_left bits_group <| by unfold perim3; positivity).trans hp
   rwa [← bits_congr e, bits_fun, Nat.card_fin, bits_bool, mul_one, mul_one,
     mul_le_mul_iff_left₀ <| Nat.cast_pos.mpr hn] at h
-end OAI.NumberTheory.Transcendence.Tensor.Flat

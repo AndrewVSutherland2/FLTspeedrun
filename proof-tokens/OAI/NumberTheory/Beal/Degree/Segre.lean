@@ -2,8 +2,7 @@
 import OAI.NumberTheory.Beal.Degree.ExposedDeterminant
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree.Segre
-open OAI.Combinatorics
-open Finset Real
+open OAI.Combinatorics Finset Real
 open scoped BigOperators
 section
 variable {I : Type} [Fintype I] [DecidableEq I]
@@ -132,4 +131,3 @@ theorem segreTheory [Costs] : SegreTheory where
     linear_combination e j / b ω * count_lip hkl +
       mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right (hes j) hb.le) (sub_nonneg.mpr <|
         Finset.sum_le_sum fun i _ => Nat.cast_le.mpr <| hkl i)
-end OAI.NumberTheory.Beal.Degree

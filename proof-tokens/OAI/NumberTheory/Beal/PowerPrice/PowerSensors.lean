@@ -30,5 +30,3 @@ lemma signal_typed {I } (h : R.Typed I) e (z : ∀ s, ι s → B) s :
     R.env.Typed (I s) <| R.signal e z s := by
   intro x x' hr
   simp  [signal, h s _ hr]
-end Rig
-end OAI.NumberTheory.Beal.PowerPrice

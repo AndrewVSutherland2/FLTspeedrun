@@ -10,4 +10,3 @@ open Cone
   le : J ≤ I
 
 @[simps] def Cut.full (I : Sector) : Cut := .mk I I le_rfl
-end OAI.NumberTheory.Beal

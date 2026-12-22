@@ -254,9 +254,6 @@ structure Valid  where
 variable (lower : Bool) (j : Fin N) {r : ℝ}
 theorem channel_eq_cap (h : ∀ k ≠ j, c.cap r ≤ p.line k r) : p.channel c lower j r = c.cap r :=
   ite_eq_left fun _ => h
-theorem channel_upper : p.channel c false j = c.cap := by
-  ext ; simp [channel]
-
 variable {c}
 theorem channel_le (hc : c.Valid) (hr : 0 < r) : p.channel c lower j r ≤ c.cap r := by
   unfold channel; split; rfl; exact hc.radial_cap.le hr
@@ -360,5 +357,3 @@ variable (g d : ℝ) (hd : 0 < d)
 @[simp] theorem start_scale : (P.scale g d hd).start = P.start := rfl
 @[simp] theorem page_scale : (P.scale g d hd).page = P.page := rfl
 @[simp] theorem top_scale i j : (P.scale g d hd).top i j = g * P.top i j := rfl
-end Mux
-end OAI.NumberTheory.Beal.WindowPrice

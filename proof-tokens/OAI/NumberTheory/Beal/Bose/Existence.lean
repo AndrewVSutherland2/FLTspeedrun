@@ -229,7 +229,7 @@ end
 open Cone ProbeCalculus Profile Filter Real MeasureTheory
 open scoped Topology
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable [Costs] (L : LocalModel B p) (I : Sector)
+  [Costs] (L : LocalModel B p) (I : Sector)
 def F x := L.pot I x 1
 theorem convex_pot {s } (hs : 0 < s) : ConvexOn ℝ Set.univ fun x => L.pot I x s := by
   use convex_univ
@@ -342,4 +342,3 @@ theorem bose [Cone.Costs] : Bose where
   tends_seed_loss 
 
 theorem univBose [Cone.Costs] : UnivBose := universality
-end OAI.NumberTheory.Beal

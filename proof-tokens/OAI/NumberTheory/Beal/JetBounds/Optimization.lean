@@ -200,5 +200,3 @@ theorem eventually p D f
   intro r hr
   rw [hfree.of_mem hr]
   grind
-end Design
-end OAI.NumberTheory.Beal.Jets

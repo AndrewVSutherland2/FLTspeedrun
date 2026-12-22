@@ -6,8 +6,7 @@ namespace OAI.NumberTheory.Beal.Calibration.Tree
 open Real NumberField Module Spectral WindowPrice
 open scoped BigOperators Classical
 variable {K : Type} [Field K] [NumberField K]
-variable {s : Input K} {C : TestPrice K} {D : ℕ} {g : Rate} {ε : ℝ}
-variable {A J : Type} {l : ℕ}
+  {s : Input K} {C : TestPrice K} {D : ℕ} {g : Rate} {ε : ℝ} {A J : Type} {l : ℕ}
 namespace Run
 variable (r : Run s C D g ε)
 lemma q_pos : 0 < r.fam.q := lt_of_lt_of_le (g.n_pos _) r.good.q_lo
@@ -207,5 +206,3 @@ theorem bare_exact (hx : r.Chosen l x) (hm : a.mark = true) (hy : r.Valid (l+1) 
   apply le_of_eq
   rw [show (r.snap ..).top = g.r _ from rfl]
   ring
-end Run
-end OAI.NumberTheory.Beal.Calibration.Tree

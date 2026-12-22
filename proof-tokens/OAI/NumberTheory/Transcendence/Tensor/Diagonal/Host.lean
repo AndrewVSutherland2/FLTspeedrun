@@ -102,4 +102,3 @@ end Host
 def HostDiagonal  :=
   ∀ s , ∃ F : Host s, F.Fast ∧
     ∀ S : Soup s, S.SmallB → S.FastB → ∃ x, F.val x = 1 + S.val x
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

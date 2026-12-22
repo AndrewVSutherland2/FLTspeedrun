@@ -8,14 +8,12 @@ import OAI.NumberTheory.Beal.NeutralSubstitution
 import OAI.NumberTheory.Beal.PrimeEstimate.Main
 import OAI.NumberTheory.Beal.JetBounds.LocalJets
 import OAI.NumberTheory.Beal.Calibration.Calibrate
-noncomputable section
 namespace OAI.NumberTheory.Beal.SpectralBound
 open Calibration Spectral ProbeCalculus WindowPrice Cone Profile
-open NumberField OAI.NumberTheory.Transcendence.Arith
+  NumberField OAI.NumberTheory.Transcendence.Arith
 open scoped Classical BigOperators
 variable {K : Type} [Field K] [NumberField K] {s : Input K} {q : ℕ} {A : Type} [Fintype A]
-variable {S : State s q A} {v : FinPlace K}
-variable {z : Scene s} {m : ℕ} {H : ℝ}
+  {S : State s q A} {v : FinPlace K} {z : Scene s} {m : ℕ} {H : ℝ}
 theorem slot_request (hr : Ready z S m H) {L : ScaledModel v S.κ} {W }
     {x } {r } (hr0 : 0 < r)
     (hx : W.Sees (((S.neutralTest z.U).scale r).read L) x) j τ :
@@ -95,4 +93,3 @@ theorem inequality (hc : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossi
   have := Jets.jets K
   exact SpectralBound.bound PrimeEstimate.result (SpectralBound.source P s <|
     NeutralSubstitution.rule PrimeEstimate.result P s) <| Calibration.calibrate s P
-end OAI.NumberTheory.Beal.Spectral

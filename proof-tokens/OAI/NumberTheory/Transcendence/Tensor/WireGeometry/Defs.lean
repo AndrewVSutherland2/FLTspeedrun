@@ -70,4 +70,3 @@ structure Family where
     ∃ d' : Distance <| Option I, good d' ∧ d'.pull some = d ∧
       Between d' (some a) (some b) none t
   laws : ∀ {I } [Fintype I] [Nonempty I] {d : Distance I}, good d → WireLaws d
-end OAI.NumberTheory.Transcendence.Tensor.WireGeometry

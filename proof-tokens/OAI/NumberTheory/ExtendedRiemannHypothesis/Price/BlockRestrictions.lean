@@ -8,7 +8,6 @@ selects one map per site. In the reverse direction each site tests whether
 its chosen word agrees with the input block. This uses only zero-one masks.
 -/
 
-noncomputable section
 
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.FlexPrice
 open OAI.NumberTheory.Transcendence.Tensor
@@ -93,4 +92,3 @@ lemma extract_pull (hs : s.Nonempty) (hL : L.supp ⊆ s) {T } {U }
   by_contra hn
   exact hb fun c d => he <| (uniq i hn hp c).symm.trans <| uniq i hn hp d
   simp
-end OAI.NumberTheory.ExtendedRiemannHypothesis.FlexPrice

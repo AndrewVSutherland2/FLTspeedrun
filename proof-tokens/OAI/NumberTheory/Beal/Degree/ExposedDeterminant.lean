@@ -3,8 +3,7 @@ import OAI.NumberTheory.Beal.Degree.Rear
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree
 open Filter Topology Cone Real
-variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable {Ω I J : Type} [Fintype I] [Fintype J]
+variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes} {Ω I J : Type} [Fintype I] [Fintype J]
 theorem cost_plain [Costs] u (L : Ω → LocalModel B p) b
     (rate : Rate u L b) S d h (s : I → J → ℝ) (hs : 0 ≤ s) :
     multiCost u L S d h (plain L b s) =
@@ -237,5 +236,3 @@ theorem gain [DecidableEq I] M
     (Rear.symmetry _ _ _ _ _ _ he.1)
     (by positivity) he.2 p.property L.av_p_lt (sqrt_pos.mpr hp) _ _
     (fun j => (load_net ..).mpr <| bonus j) fun j => (ok j).1
-end Trial
-end OAI.NumberTheory.Beal.Degree

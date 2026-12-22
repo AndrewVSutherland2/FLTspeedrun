@@ -93,4 +93,3 @@ theorem pnt : ∃ c , 0 < c ∧ ∀ᶠ x  in atTop, |th x - exp x| ≤ exp (x - 
     eventually_ge_atTop 0] with x h hx
   rw [th_eq]
   grind [theta_estimate]
-end OAI.NumberTheory.Beal.PrimeEstimate

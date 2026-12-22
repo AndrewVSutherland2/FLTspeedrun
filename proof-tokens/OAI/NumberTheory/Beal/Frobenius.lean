@@ -14,4 +14,3 @@ theorem frob_spec [IsGalois ℚ K] : ∀ x : 𝓞 K, v.abv (frob v x - x ^ v.res
   suffices ∃ σ : Gal(K/ℚ), ∀ x : 𝓞 K, v.abv (σ x - x ^ v.resPrime.val) < 1 from
     Classical.epsilon_spec this
   use σ, fun x => (v.abv_lt_one_iff <| σ • x - x ^ v.resPrime.val).mpr <| hσ x
-end OAI.NumberTheory.Beal

@@ -109,5 +109,3 @@ variable {u v} {z t : Asymptotic u}
 theorem outer_le : outer u v z ≤ outer u v t ↔ z ≤ t := by
   change outerFn .. ≤ outerFn .. ↔ _
   simp [outerFn, pack_const_le, mk_rep]
-end Asymptotic
-end OAI.NumberTheory.Beal

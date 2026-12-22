@@ -3,10 +3,10 @@ import OAI.NumberTheory.Beal.SpectralBound.Exchange
 noncomputable section
 namespace OAI.NumberTheory.Beal.SpectralBound
 open Calibration Spectral ProbeCalculus WindowPrice Cone Profile
-open NumberField OAI.NumberTheory.Transcendence.Arith
+  NumberField OAI.NumberTheory.Transcendence.Arith
 open scoped Classical BigOperators
 variable {K : Type} [Field K] [NumberField K] {s : Input K} {q : ℕ} {A : Type} [Fintype A]
-variable {S : State s q A} {v : FinPlace K}
+  {S : State s q A} {v : FinPlace K}
 namespace Cell
 variable (L : ScaledModel v S.κ) (l : ℝ) (j : A × Fin q) (b : Bool)
 /-- One leaf window. -/
@@ -187,5 +187,3 @@ theorem near_lab [Nonempty A] (hz : Prepared z) (hv : v ∈ z.small) (hr : Ready
     simp only [sub_zero]
     use .inl <| .inr 0, (win_full L _ _ _ z.low_pos.le _ _ hlen).mono le_rfl bot_le : Plan L z.low _
       fun _ => 0).bound z.low_pos.le hr
-end Near
-end OAI.NumberTheory.Beal.SpectralBound

@@ -5,7 +5,6 @@ import OAI.NumberTheory.Beal.Spectral
 Basic lemmas on spectral input data (`OAI.NumberTheory.Beal.Spectral`).
 -/
 
-noncomputable section
 namespace OAI.NumberTheory.Beal.Spectral
 open Real NumberField OAI.NumberTheory.Transcendence.Arith Filter Function
 open scoped Matrix
@@ -153,5 +152,3 @@ theorem exists_bound_w : ∃ t, ∀ v, (s.flag v).w ≤ t := by
   by_cases hv : (s.flag v).Null
   exact Or.inl hv.1
   exact Or.inr ⟨v, hv, rfl⟩
-end Input
-end OAI.NumberTheory.Beal.Spectral

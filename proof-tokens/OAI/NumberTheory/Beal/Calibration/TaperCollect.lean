@@ -1,7 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
 
-noncomputable section
 namespace OAI.NumberTheory.Beal.Calibration.Taper
 open ProbeCalculus Cone
 variable {ι : Type} {u : Ultrafilter ι} {L : Series u}
@@ -32,4 +31,3 @@ theorem last_rebate {b } j (h : ∀ i, (R i).UB T <| Asymptotic.const u <| e i)
       le_sup_of_le_right <| Finset.le_sup <| by simp [s, hi]).sup_right _).mono le_rfl <| sup_le
         le_rfl le_sup_right).trans
   simpa only [sup_idem] using (collect'  fun i _ => h i).sup_left T
-end OAI.NumberTheory.Beal.Calibration.Taper

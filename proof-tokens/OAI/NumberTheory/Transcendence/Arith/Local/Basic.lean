@@ -62,4 +62,3 @@ instance [CompleteSpace K] : IsAdicComplete (Ideal.span {(p : integers K)}) <| i
     use n
     rw [ball]; exact (Metric.closedBall_subset_closedBall hn.le).trans hs : IsAdic
       I).isAdicComplete_iff.mpr ⟨inferInstance, inferInstance⟩
-end OAI.NumberTheory.Transcendence.Arith.Local

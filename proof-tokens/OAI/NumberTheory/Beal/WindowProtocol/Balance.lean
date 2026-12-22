@@ -8,8 +8,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux
 open Cone Sensor Real Finset OAI.NumberTheory.Transcendence.Arith
 open scoped BigOperators
-variable {K X J D : Type} [Field K] [NumberField K]
-variable {A : Env X} {N : ℕ} (P : Mux K A J D N)
+variable {K X J D : Type} [Field K] [NumberField K] {A : Env X} {N : ℕ} (P : Mux K A J D N)
 /-! ## Bounding the root mean square of the slot noise -/
 
 section
@@ -76,8 +75,7 @@ lemma carrier_second σ i j :
     simp [div_pow, mul_div_cancel₀ _ <| pow_ne_zero 2 (by simp [(P.win i).ne] : 0 < ‖σ (P.win
       i).d‖).ne']
 
-variable {F : Type} [Field F] [CharZero F] [IsAlgClosed F]
-variable (e : K →+* F)
+variable {F : Type} [Field F] [CharZero F] [IsAlgClosed F] (e : K →+* F)
 lemma slotNoise (σ : F →+* ℂ) i j :
     ∑ o, exp (2*P.radius (σ.comp e) i (j,o)) *
       𝔼 x, ‖σ <| P.coefficient e true b i (j,o) x‖^2 ≤
@@ -199,4 +197,3 @@ lemma payable {V } (hc : P.Covered V)
   specialize h α
   simp_rw [mul_add, sum_add_distrib, P.dues_eq hc, expect_sub_distrib, Fintype.expect_const] at h
   linarith
-end OAI.NumberTheory.Beal.WindowPrice.Mux

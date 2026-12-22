@@ -122,5 +122,3 @@ theorem sim_equiv (e : t.idx ≃ u.idx) (hl : ∀ a i j, t.lay.rel a i j ↔ u.l
   intro 
   grind
   grind
-end Fam
-end OAI.NumberTheory.Beal.Cone

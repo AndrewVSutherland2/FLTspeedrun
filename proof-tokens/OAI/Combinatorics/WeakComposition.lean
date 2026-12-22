@@ -199,5 +199,3 @@ lemma expect_mul_log_le d i :
     _ ≤ _ := by
       rw [expect_sub_distrib, ← expect_mul .., expect_val, mul_sub]
       exact sub_le_sub_right (expect_mul_harmonic_le ..) _
-end WeakComposition
-end OAI.Combinatorics

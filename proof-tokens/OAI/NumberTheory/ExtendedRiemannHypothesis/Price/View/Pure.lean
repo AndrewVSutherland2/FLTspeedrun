@@ -65,4 +65,3 @@ theorem pure_eq [CommMonoidWithZero K] [DecidableEq Y] (hs : W.Separates)
     intro hi
     apply W.rel_of_notMem
     simpa [s] using hi : (∀ i ∈ s, W.rel i (f x) <| g x) ↔ f x = g x)]
-end OAI.NumberTheory.ExtendedRiemannHypothesis.View

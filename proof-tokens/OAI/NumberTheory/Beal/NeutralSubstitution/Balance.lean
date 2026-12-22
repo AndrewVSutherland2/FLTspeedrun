@@ -356,5 +356,3 @@ lemma balance (hn : ∀ v, 0 ≤ n v) {S H V }
   rw [← Finset.sum_sdiff <| Finset.union_subset hSV hHV, Finset.sum_union hSH] at hpf
   unfold charge
   linarith [inside S wf hS, inside H w0 hH]
-end
-end OAI.NumberTheory.Beal.NeutralSubstitution

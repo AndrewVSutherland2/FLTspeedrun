@@ -7,8 +7,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Jets.Build
 section
 open Cone ProbeCalculus Profile Filter
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {I : Sector}
-variable {p : Nat.Primes} {b : Budget p}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {I : Sector} {p : Nat.Primes} {b : Budget p}
 variable {A X Y : ι → Type} [∀ i, Finite (A i)] [∀ i, Nonempty (A i)]
 variable [∀ i, Finite (X i)] [∀ i, AddCommGroup (X i)]
 variable [∀ i, Finite (Y i)] [∀ i, AddCommGroup (Y i)]
@@ -67,7 +66,7 @@ end
 section
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Filter
 variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {κ a : ℝ} {Z : ScaledModel v κ} {b : Budget v.resPrime}
+  {v : FinPlace K} {κ a : ℝ} {Z : ScaledModel v κ} {b : Budget v.resPrime}
 /-- Stage writable as quotient of a shape, supporting all strips. -/
 structure Project (Z : ScaledModel v κ) (b : Budget v.resPrime) (a : ℝ) (S : Shape)
     {Y : Z.ι → Type} [∀ j, CommRing <| Y j] (q : ∀ j, S.X (Z.R j) →+ Y j)  where
@@ -88,8 +87,7 @@ lemma energy_strip (ha : 0 < a) {g : Strip b} {E E' }
     mul_le_mul_of_nonneg_left (hg _ <| div_pos hr ha) ha.le
 
 namespace Project
-variable [Z.WindowLaws]
-variable {I : Sector} {S : Shape}
+variable [Z.WindowLaws] {I : Sector} {S : Shape}
 variable {Y : Z.ι → Type} [∀ j, CommRing (Y j)] [∀ j, Finite (Y j)]
 variable {q : ∀ j, S.X (Z.R j) →+ Y j} (P : Project Z b a S q)
 lemma tracks_win (ha : 0 < a) {F : Strip b → BProbe ..}
@@ -192,11 +190,9 @@ end Project
 end
 
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Filter
-open OAI.NumberTheory.ABC.Witt
-variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {κ : ℝ}
-variable (Z : ScaledModel v κ) [Z.WindowLaws] (hκ : 0 < κ) (b : Budget v.resPrime)
-variable {k s : ℕ}
+  OAI.NumberTheory.ABC.Witt
+variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ}
+  (Z : ScaledModel v κ) [Z.WindowLaws] (hκ : 0 < κ) (b : Budget v.resPrime) {k s : ℕ}
 section
 local notation "p" => v.resPrime.val
 lemma enough (hs : s ≤ b.shifts) : p^s * b.energy ≤ b.n * Real.log p := by
@@ -297,8 +293,7 @@ end
 
 section
 local notation "p" => v.resPrime.val
-variable {I : Sector} {Ω : World Z.series}
-variable {D : Band} {t : ℝ}
+variable {I : Sector} {Ω : World Z.series} {D : Band} {t : ℝ}
 omit [Z.WindowLaws] in
 lemma small_int i (z : ℤ) : (Z.lab i).av z < 1 ↔ (z : ZMod p) = 0 := by
   rw [← map_intCast Z.emb, Z.av_emb, ← v.norm_embedding, map_intCast,
@@ -515,4 +510,3 @@ lemma teich_main {P : Prism ..} {C } (hC : Placed Z b C)
   refine BProbe.pull_congr _ <| he.mono fun j hj x => ?_
   change proj i (C.rep c j * x) = _
   simp [hj, proj_l_mul]
-end OAI.NumberTheory.Beal.Jets.Build

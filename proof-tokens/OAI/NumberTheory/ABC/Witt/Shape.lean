@@ -4,8 +4,7 @@ import OAI.NumberTheory.Beal.Profile.Shape
 noncomputable section
 open OAI.NumberTheory.Beal.Profile
 namespace OAI.NumberTheory.ABC.Witt.W
-variable {R T : Type} [CommRing R] [CommRing T]
-variable {p : ℕ} [Fact p.Prime] {m n : ℕ}
+variable {R T : Type} [CommRing R] [CommRing T] {p : ℕ} [Fact p.Prime] {m n : ℕ}
 /-! ## Truncated operations -/
 
 lemma trunc_surjective (h : m ≤ n) : Function.Surjective <| trunc (p := p) (R := R) h :=
@@ -127,4 +126,3 @@ abbrev trunc_op (h : m ≤ n) : Shape.Unary 1 1 (shape p n) <| shape p m where
   f := (trunc h).toAddMonoidHom
   map_f _ _ := rfl
   f_scale c x := map_mul (trunc h) ..
-end OAI.NumberTheory.ABC.Witt.W

@@ -5,8 +5,7 @@ noncomputable section
 
 namespace OAI.NumberTheory.Beal.ProbeCalculus.Read
 open Cone Filter NumberField
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u}
-variable {t : ℝ}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {t : ℝ}
 section
 variable {X Y : ι → Type}
 variable [∀ i, Finite (X i)] [∀ i, Nonempty (X i)] {A : ∀ i, Env (X i)}
@@ -43,7 +42,7 @@ theorem interp_read_mask {a b c } (h : c = (1 - t) • a + t • b) :
 end
 
 variable {K X : Type} [Field K] [NumberField K]
-variable [Finite X] [Nonempty X] {A : Env X} {c : Cut} {f : X → 𝓞 K}
+  [Finite X] [Nonempty X] {A : Env X} {c : Cut} {f : X → 𝓞 K}
 theorem interp_tapMod (hf : A.Typed c.I f) {d₀ d₁ d } {m } (h : d = (1-t) * d₀ + t * d₁) :
     Interp t (tapMod c d₀ m f : Read L fun _ => A) (tapMod c d₁ m f) <| tapMod c d m f := by
   have hd : up d = (1-t) • up d₀ + t • up d₁
@@ -55,4 +54,3 @@ theorem interp_tapMod (hf : A.Typed c.I f) {d₀ d₁ d } {m } (h : d = (1-t) * 
   rw [tapMod_ne_zero, tapMod_ne_zero, tapMod_ne_zero]
   apply interp_read_mask _ c.le hd
   exact .of_forall fun _ => hf.post _
-end OAI.NumberTheory.Beal.ProbeCalculus.Read

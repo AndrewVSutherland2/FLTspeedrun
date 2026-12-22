@@ -94,4 +94,3 @@ theorem eventually_bits_types (I : Type) [Finite I] {ε } (hε : 0 < ε) :
   let := Fintype.ofFinite I
   filter_upwards [eventually_poly_le _ hε] with n hn
   rwa [bits_le_iff, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow]
-end OAI.NumberTheory.Transcendence.Tensor

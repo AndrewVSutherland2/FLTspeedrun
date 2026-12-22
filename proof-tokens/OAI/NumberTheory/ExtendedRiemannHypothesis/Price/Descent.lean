@@ -242,4 +242,3 @@ end Tower
 theorem LocalProductFormula.global (h : LocalProductFormula) : ∃ H : ColdPrice A,
     H.ProductFormula :=
   Tower.grows_project.pf fun _ => h _
-end OAI.NumberTheory.ExtendedRiemannHypothesis.Price

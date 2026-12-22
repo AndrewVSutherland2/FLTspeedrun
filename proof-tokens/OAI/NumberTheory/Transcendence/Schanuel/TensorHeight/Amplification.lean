@@ -128,8 +128,7 @@ lemma upper (h : Good w s z L d)
   nlinarith
 end Square
 
-variable [NumberField K] [Places K]
-variable {H : Price K Plane} {w : Outline H} {s : S → Plane}
+variable [NumberField K] [Places K] {H : Price K Plane} {w : Outline H} {s : S → Plane}
   {D C Y : Menu K w.B}
 
 lemma grid_finance (sale : PriceDefect <| H.pull s)
@@ -185,4 +184,3 @@ theorem fence_square H (metric : H.d = dist)
   apply Finance.tx
   intro T _ _ f
   apply grid_finance <;> assumption
-end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

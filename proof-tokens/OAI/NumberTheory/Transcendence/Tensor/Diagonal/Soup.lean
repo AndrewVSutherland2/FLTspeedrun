@@ -172,5 +172,3 @@ theorem val_eq_one_add (S : Soup s) x
   rw [val, S.val_by_pin]
   simp only [Fintype.sum_prod_type, Fintype.sum_bool, ← mul_add, ← Int.cast_add, h]
   simp_all [Int.cast_add, mul_add, Finset.sum_add_distrib]
-end Host
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

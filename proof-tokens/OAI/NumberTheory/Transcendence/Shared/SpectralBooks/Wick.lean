@@ -420,5 +420,3 @@ theorem finite_normal_mul_normal N l r :
       ∑ p : Matching l r, p.weight (contractionPolynomial N) •
         normal (LaurentPolynomial ℤ) (creationField N) (annihilationField N) p.residual :=
   normal_mul_normal _ _ _ (annihilationField_creationField N) (annihilationField_anticommute N) ..
-end
-end OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion

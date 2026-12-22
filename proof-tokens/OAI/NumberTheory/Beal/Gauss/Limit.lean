@@ -8,10 +8,9 @@ For prices with bounded absolute values, take the pointwise limit of those
 absolute values first, then apply the general convergence result in Price.Limit.
 -/
 
-noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss
 open OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.ExtendedRiemannHypothesis.Price
-open OAI.NumberTheory.Transcendence.Tensor Filter Topology
+  OAI.NumberTheory.Transcendence.Tensor Filter Topology
 variable {A : Type} [Field A] {I : Type*} {F : I → Type} [∀ i, Field (F i)]
 variable {φ : ∀ i, A → F i} {S : Type} {W : Finset S → ℝ}
 variable {w : ∀ i, AbsoluteValue (F i) ℝ}
@@ -31,4 +30,3 @@ theorem price_limit [Nonempty S] {u : Ultrafilter I} (m : Model u φ)
   grind
   obtain ⟨Q, hQ⟩ := m.price_limit_of_tendsto tr P
   use v, Q
-end OAI.NumberTheory.Beal.Gauss

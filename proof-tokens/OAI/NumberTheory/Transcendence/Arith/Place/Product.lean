@@ -60,8 +60,7 @@ end Place
 
 open Function
 section
-variable {α β M : Type*} [DecidableEq β] [AddCommMonoid M]
-variable (p : α → β) {f : α → M}
+variable {α β M : Type*} [DecidableEq β] [AddCommMonoid M] (p : α → β) {f : α → M}
 lemma finsum_fiber (hf : HasFiniteSupport f) :
     ∑ᶠ b, ∑ᶠ a, (if p a = b then f a else 0) = ∑ᶠ a, f a := by
   rw [finsum_eq_sum f hf, ← finsum_sum_filter p]
@@ -185,5 +184,3 @@ lemma weighted_base K [Field K] [NumberField K]
   intro b
   calc _ = (∑ᶠ v : Place K, if v.base = b then v.weight else 0) * f b := by simp_all [finsum_mul]
        _ = _ := by rw [sum_weight_base, one_mul]
-end Place
-end OAI.NumberTheory.Transcendence.Arith

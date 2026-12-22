@@ -150,8 +150,7 @@ structure Model l (φ : ∀ i, A → F i)  where
   add x y : ∀ᶠ i in l, φ i (x + y) = φ i x + φ i y
   mul x y : ∀ᶠ i in l, φ i (x * y) = φ i x * φ i y
 
-variable {l : Filter I} {φ : ∀ i, A → F i}
-variable {S X Y : Type} {W : Finset S → ℝ}
+variable {l : Filter I} {φ : ∀ i, A → F i} {S X Y : Type} {W : Finset S → ℝ}
 namespace Model
 variable (m : Model l φ)
 include m
@@ -450,4 +449,3 @@ lemma isCompact_of_bddAbove {C : Set <| FlexPrice S v} (hc : IsClosed C)
   exact (isClosedEmbedding_pointwise.isCompact_preimage
     <| isCompact_univ_pi fun T => isCompact_Icc ..).of_isClosed_subset hc
       fun p hp T _ => ⟨bot_le, bdd T p hp⟩
-end OAI.NumberTheory.ExtendedRiemannHypothesis.FlexPrice

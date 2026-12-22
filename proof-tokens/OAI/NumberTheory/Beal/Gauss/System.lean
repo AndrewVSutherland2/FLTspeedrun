@@ -22,7 +22,6 @@ def num (ν : Type) [Finite ν] : ν ↪ ℕ := ⟨_, (Countable.exists_injectiv
 variable {ν : Type} [Finite ν]
 def x (w : ν → ℝ) j := a.var (w j) <| num ν j
 def eval (w : ν → ℝ)  := MvPolynomial.eval₂Hom a.emb <| a.x w
-theorem scale_eval g (w : ν → ℝ) : (a.scale g).eval w = a.eval (g • w) := rfl
 @[simp] theorem eval_C (w : ν → ℝ) c : a.eval w (MvPolynomial.C c) = a.emb c := by simp [eval]
 @[simp] theorem eval_X w (j : ν) : a.eval w (MvPolynomial.X j) = a.x w j := by simp [eval]
 def Generic (p : PriceAt B) := ∀ r n, p.av (a.var r n) = Real.exp (-r)
@@ -76,4 +75,3 @@ structure Zoom (S : System i) where
       (hb : ∀ j, Mean.Bdd <| f j) (h0 : ∀ j s, 0 ≤ f j s) {g : Z v κ → ℝ} (hg : Mean.Bdd g)
       (h : ∀ z, ∀ ε , 0 < ε → ∀ᶠ j in U, g z ≤ f j (pr z j) + ε) :
     ∀ ε , 0 < ε → ∀ᶠ j in U, mean v κ g ≤ S.mean v _ (f j) + ε
-end OAI.NumberTheory.Beal.Gauss

@@ -269,4 +269,3 @@ lemma Match.limit_gridFee [Nonempty X] {t } (hm : P.Match t) :
     exact (hasSum_geometric_of_lt_one (ratio_pos _).le
       <| ratio_lt _).tendsto_sum_nat.comp <| tendsto_add_atTop_nat 1) <| inv_ne_zero (sub_pos.mpr <|
         ratio_lt _).ne'
-end OAI.NumberTheory.Beal.WindowPrice.Mux

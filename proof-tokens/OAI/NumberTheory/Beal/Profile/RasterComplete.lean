@@ -5,9 +5,8 @@ namespace OAI.NumberTheory.Beal.LocalModel.G
 open Cone Profile ProbeCalculus MeasureTheory Filter Set
 open scoped Topology ENNReal
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable {L : LocalModel B p} {I J : Sector} {S : Shape}
-variable {a b h k s t : ℝ} {f g : ℝ → ℝ} {c : B}
-variable {P R : L.Screen I S}
+  {L : LocalModel B p} {I J : Sector} {S : Shape} {a b h k s t : ℝ} {f g : ℝ → ℝ} {c : B}
+  {P R : L.Screen I S}
 local notation "C" => Asymptotic.const (U B)
 local notation "ν" => L.μShape I S 1
 /-- Completion of the correspondence. -/
@@ -117,4 +116,3 @@ def raster (L : LocalModel B p) I S (a : ℝ) (f : ℝ → ℝ) : L.Screen I S :
 lemma raster_completion {L : LocalModel B p} {I } {S } {a f} [Bose]
     (hf : Radial a f) : Completion a f <| L.raster I S a f :=
   Classical.epsilon_spec <| Completion.ex hf
-end OAI.NumberTheory.Beal.LocalModel

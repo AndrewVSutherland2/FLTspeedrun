@@ -17,4 +17,3 @@ theorem ColdPrice.exists_pf (hc : NoCrossing) A
   (Envelope.localProductFormula_of_height <| Price.Height.exists_of_heightObstruction
     <| TensorHeight.HeightObstruction.of_estimates
       <| Cube.of_estimates fun K _ _ => @TensorPrice.plane hc K _ _).global
-end OAI.NumberTheory.ExtendedRiemannHypothesis

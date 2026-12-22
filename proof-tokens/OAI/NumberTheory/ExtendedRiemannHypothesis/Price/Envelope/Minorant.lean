@@ -107,8 +107,6 @@ def envelope : Obj K S → ℝ :=
   Quotient.lift _ fun _ _ h =>
     le_antisymm (rate_le_rel p hw h) <| rate_le_rel p hw <| Raw.Rel.symm h
 
-lemma envelope_chip [Finite X] (L : Layout S X) T :
-    envelope p hw (chip L T) = rate p w L T := rfl
 lemma envelope_nonneg x : 0 ≤ envelope p hw x := by
   induction x using Obj.induct
   exact rate_nonneg ..
@@ -245,4 +243,3 @@ theorem exists_minorant [Finite X] L T :
   obtain ⟨_, ⟨I, _, U, hU, rfl⟩, h⟩ := exists_lt_of_csInf_lt (offers_nonempty ..) hn
   use I, inferInstance, U, hU
   rwa [← (expW_strictMono hw).lt_iff_lt, expW_soft hw]
-end OAI.NumberTheory.ExtendedRiemannHypothesis.Envelope

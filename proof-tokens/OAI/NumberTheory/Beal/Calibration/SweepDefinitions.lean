@@ -22,7 +22,7 @@ structure Rebate K [Field K] [CharZero K] (A : Type) where
   D : Matrix A A <| 𝓞 K
 
 variable {K : Type} [Field K] [NumberField K]
-variable {q : ℕ} {A : Type} {J : Type} [Fintype A] [DecidableEq A] [Fintype J]
+  {q : ℕ} {A : Type} {J : Type} [Fintype A] [DecidableEq A] [Fintype J]
 /-- Certificate requirements for a rebate. -/
 structure Rebate.Valid (r : Rebate K A) (B : Matrix A A <| 𝓞 K) (h : A → ℝ)  where
   factor : r.F * B = r.C
@@ -94,4 +94,3 @@ def SweepUpper K [Field K] [NumberField K] (g : Rate)
   ∀ {q } {A J } [Fintype A] [DecidableEq A] [Nonempty A] [Fintype J]
     (s : SweepData K q A J), s.Valid g →
       cost s.test / (q * s.P.angle.ω * Fintype.card A) ≤ s.pred + g.r 7500
-end OAI.NumberTheory.Beal.Calibration

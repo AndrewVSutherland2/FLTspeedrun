@@ -188,4 +188,3 @@ lemma stretch [Finite S'] p i (f g : S' → S)
   simpa  using stretch_finite p i (fun b  => cond b f g)
     (by grind) (fun b => cond b ..)
     (by grind) <| by simp
-end OAI.NumberTheory.Transcendence.Schanuel.TensorPrice

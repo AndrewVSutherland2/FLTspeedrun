@@ -36,7 +36,7 @@ lemma exists_model (p : Nat.Primes) (F : Type) [Field F] [Finite F] [CharP F p.v
   simp_all
 
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes} (L : LocalModel B p)
-variable (F : Type) [Field F] [Finite F]
+  (F : Type) [Field F] [Finite F]
 lemma small (z : L.O) (hz : modp p z = 0) : L.av z < 1 := by
   obtain ⟨z',rfl⟩ := modp_eq_zero.mp hz
   simp
@@ -93,4 +93,3 @@ lemma labels [CharP F p.val] :
   filter_upwards [L.eventually_mem_S hxO] with i hi
   obtain ⟨r,φ,hr,hφ⟩ := special _ hi _ (L.π i)
   exact ⟨φ, by simpa only [hr, LocalModel.red_coe] using hφ⟩
-end OAI.NumberTheory.Beal.Segre

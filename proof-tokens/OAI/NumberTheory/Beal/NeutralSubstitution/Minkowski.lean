@@ -215,5 +215,3 @@ lemma minkowski (A : Set _) (hA : A.Finite) :
   apply (mul_le_mul (hb' w) (hy' w) (w.1.nonneg _) (exp_pos _).le).trans
   rw [← exp_add, exp_le_exp]
   unfold s; linarith [le_abs_self <| spanLoss K, log_pos one_lt_two]
-end Box
-end OAI.NumberTheory.Beal.NeutralSubstitution

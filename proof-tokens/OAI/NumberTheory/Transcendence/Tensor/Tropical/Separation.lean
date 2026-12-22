@@ -442,4 +442,3 @@ theorem Compatible.extend [SupDistrib A] (hR : Compatible R)
   apply (g (hC.pow hx n) (hC.upper <| hC.pow hw _) hr).trans
   rw [Nat.cast_succ, add_mul, one_mul, ← hvw, ← hv.pow, ← hv.pow]
   exact add_le_add_left (hv.mono hl) _
-end OAI.NumberTheory.Transcendence.Tensor.Tropical

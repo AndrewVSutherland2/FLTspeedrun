@@ -4,9 +4,8 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
 open scoped Classical
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L}
-variable {X Y Z : ι → Type}
-variable {I J K : Sector} {a b c : Plane} {s t : ι → Plane}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L} {X Y Z : ι → Type}
+  {I J K : Sector} {a b c : Plane} {s t : ι → Plane}
 variable {x x' : W.Val X} {y : W.Val Y} [∀ i, Finite (X i)] [∀ i, AddCommGroup (X i)]
 variable [∀ i, Finite (Y i)] [∀ i, AddCommGroup (Y i)]
 structure Probe (L : Series u) I (X : ι → Type)
@@ -316,5 +315,3 @@ theorem modular Q (h : P ≤ R) : P ⊔ Q ⊓ R = (P ⊔ Q) ⊓ R := by
   exact has_inf.mpr ⟨y, has_sup.mpr ⟨by simpa using hp.sub <| hz.mono h, hy⟩, hz⟩
 
 theorem ask_id (P Q : Probe L I X) : P.ask Q (fun _ => .id _) = P ⊔ Q := rfl
-end Probe
-end OAI.NumberTheory.Beal.ProbeCalculus

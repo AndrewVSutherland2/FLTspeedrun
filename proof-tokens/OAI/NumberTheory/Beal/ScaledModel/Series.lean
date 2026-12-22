@@ -11,4 +11,3 @@ variable {K : Type} [Field K] [NumberField K]
 /-- Total series for the probe calculus in a zoom lab. -/
 abbrev series (Z : ScaledModel v κ) : ProbeCalculus.Series Z.U :=
   ⟨fun j => (Z.lab j.1).toPriceAt.lab⟩
-end OAI.NumberTheory.Beal.ScaledModel

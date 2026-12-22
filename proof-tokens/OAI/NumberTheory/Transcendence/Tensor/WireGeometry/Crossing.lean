@@ -192,4 +192,3 @@ theorem price_laws : WireLaws fun a b => Ω {a,b} where
     apply le_of_mul_le_mul_right _ log_pos
     grind
   crossing := crossing P
-end OAI.NumberTheory.Transcendence.Tensor.WireGeometry

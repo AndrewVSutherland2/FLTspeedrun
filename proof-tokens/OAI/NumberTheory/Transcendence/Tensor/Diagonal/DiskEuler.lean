@@ -575,5 +575,3 @@ theorem criterion_runs [Fintype V] :
   rw [criterion, n.finrank_C r perm mark, n.follows_iff r perm mark,
     n.finrank_A r.key r.inj _]
   simp [n.marked r mark]
-end Net
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map.Euler

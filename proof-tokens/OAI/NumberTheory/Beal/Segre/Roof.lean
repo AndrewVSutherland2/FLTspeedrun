@@ -4,8 +4,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
 open Profile Filter MeasureTheory Set
 open scoped Topology
-variable {J : Type*} [Fintype J] [Nonempty J]
-variable (h s : J → ℝ)
+variable {J : Type*} [Fintype J] [Nonempty J] (h s : J → ℝ)
 /-- Profile given by queries (heights `h`, scores `s`). -/
 def roof (r : ℝ)  := Finset.univ.sup' Finset.univ_nonempty fun j => max 0 <| h j - s j / r
 lemma hinge_le_roof j r : max 0 (h j - s j / r) ≤ roof h s r :=
@@ -137,5 +136,3 @@ lemma exposure (hh : Function.Injective h) j (hp : 0 < h j) (hs : 0 < s j) :
     (half_pos hs) hp
   filter_upwards [deriv_roof h s hh j hp] with r hr
   exact hr.sub_const _
-end exposure
-end OAI.NumberTheory.Beal.Segre

@@ -14,8 +14,7 @@ open Tensor
 open scoped Classical
 open Filter Topology
 open scoped Pointwise
-variable {K S S' I X : Type} [Field K]
-variable {A B C : Alpha K S} {r : ℝ} {m : ℕ} {x : Obj K S}
+variable {K S S' I X : Type} [Field K] {A B C : Alpha K S} {r : ℝ} {m : ℕ} {x : Obj K S}
 def Rate (A : Alpha K S) (m : ℕ) (x : Obj K S) (r : ℝ)  :=
   ∀ c , 0 < c → ∀ ε , 0 < ε →
     ∃ D , D.Finite ∧ D ⊆ A ∧
@@ -545,4 +544,3 @@ lemma AsymptoticOrder.of_iterates {g } (l : Live V) (h : ∀ d , 0 < d → ∃ j
   apply tn.mono <| words_pad hk
   rw [Nat.cast_mul,mul_assoc]
   rw [mul_assoc,← Nat.cast_mul]
-end OAI.NumberTheory.Transcendence.Schanuel.TensorPrice

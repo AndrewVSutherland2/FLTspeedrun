@@ -27,8 +27,7 @@ theorem integral_of_primitive {R : Type} [CommRing R] {p : ℕ}
     simpa using congrArg (fun g  => g.coeff i) h : IsAlgebraic (ZMod p) x).isIntegral
 
 section
-variable {B : Type} [Field B] (p : Nat.Primes) (P : PriceAt B)
-variable {S : Subring B}
+variable {B : Type} [Field B] (p : Nat.Primes) (P : PriceAt B) {S : Subring B}
 def ball (hS : S ≤ P.int) (n : ℕ) : Ideal S where
   carrier := {x | P.av x ≤ P.av p.val ^ n}
   add_mem' {x y} hx hy := (P.ultra ..).trans <| max_le hx hy
@@ -146,4 +145,3 @@ theorem mem_make {p } {P } {hp }
     {halg } {base } {x } (hx : x ∈ base)
     (ho : x ∈ (make p P hp halg base).O) (i : ι B) : x ∈ (make p P hp halg base).S i :=
   (exists_of_price p P hp halg base).choose_spec.2 _ hx ho i
-end OAI.NumberTheory.Beal.LocalModel

@@ -5,7 +5,6 @@ import OAI.NumberTheory.Beal.Asymptotic
 # ε-close to a real constant
 -/
 
-set_option autoImplicit false
 section
 noncomputable section
 namespace OAI.NumberTheory.Beal.Asymptotic
@@ -49,5 +48,3 @@ lemma le (h : Tracks f r) (h' : Tracks g s) (hle : ∀ t, f t ≤ g t) : r ≤ s
 
 lemma eq (h : Tracks f r) (h' : Tracks g s) (he : ∀ t, f t = g t) : r = s :=
   le_antisymm (h.le h' fun t => (he t).le) <| h'.le h fun t => (he t).ge
-end Tracks
-end OAI.NumberTheory.Beal.Asymptotic

@@ -277,7 +277,6 @@ lemma ref_unit r (v : ι → Vec) : dist (refPos r v <| anchor r 0) (refPos r v 
 
 /-- Legs of the corner label. -/
 def pins (c : Cell ι r) (z : Corner ι)  := anchor r <| c.val + z.val
-lemma pins_zero (c : Cell ι r) : pins c boxZero = anchor r c.val := rfl
 lemma pins_mem (c : Cell ι r) (z : Corner ι) :
     c.val + z.val ∈ box ι (r.side+1) := box_add c.property z.property
 lemma cell_plus (c : Cell ι r) : c.val ∈ box ι (r.side+1) :=
@@ -296,4 +295,3 @@ def span b (c : Cell ι r) : Posts b c → Sites ι r b
 
 /-- The grid stencil. -/
 def place (x : Tile ι r b) (i : ι) : Hidden ι r b := ⟨_, grid_unit_step x.property i⟩
-end OAI.NumberTheory.Transcendence.Schanuel.Cube

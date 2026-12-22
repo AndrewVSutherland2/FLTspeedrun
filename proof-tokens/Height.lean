@@ -5,7 +5,6 @@ and exploit the stronger order hypotheses available in Fermat's equation.
 -/
 import OAI.NumberTheory.Beal.Cyclic.FiberGlobal
 noncomputable section
-set_option autoImplicit false
 namespace OAI.NumberTheory.Beal.Cyclic.Fiber
 open Real Shape
 lemma expense_two : expense ≤ 2.283 := by
@@ -98,4 +97,3 @@ theorem fermat_bound (global : Global Shape.Local)
   exact .natCast (by omega : 0 < T).ne'
   use inp.primitive, fun r => inp.gain gain
   grind [expense_two, log_two_gt_d9]
-end OAI.NumberTheory.Beal.Cyclic.Fiber

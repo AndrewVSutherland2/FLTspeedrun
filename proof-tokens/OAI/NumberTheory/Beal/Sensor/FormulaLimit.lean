@@ -14,7 +14,7 @@ bracket estimate.
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux
 open Cone Sensor OAI.NumberTheory.Transcendence.Arith MeasureTheory Profile Asymptotic Filter
-open Topology
+  Topology
 open scoped Classical
 variable {K : Type} [Field K] [NumberField K] {X : Type} {A : Env X}
   {J D : Type} {N : ℕ} {P : Mux K A J D N}
@@ -129,5 +129,3 @@ theorem Run.final_bound [Finite X] [Nonempty X] (R : S.Run T L) (h : R.Bracket) 
   exact abs_le.mpr ⟨(neg_le_neg <| const_le.mpr <| he _).trans h.1, h.2.trans <| const_le.mpr <| he
     _⟩
   rwa [Near, R.adjustment_eq, ← map_sub, ← const_abs, const_le]
-end Schedule
-end OAI.NumberTheory.Beal.WindowPrice.Mux

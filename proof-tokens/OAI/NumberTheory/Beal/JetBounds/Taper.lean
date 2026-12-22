@@ -3,9 +3,8 @@ import OAI.NumberTheory.Beal.JetBounds.Cover
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u}
-variable {p : Nat.Primes} {K : Type} [Field K]
-variable {I : Sector} {t : ℝ}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {p : Nat.Primes} {K : Type} [Field K]
+  {I : Sector} {t : ℝ}
 namespace ProbeCalculus.BProbe
 variable {X Y : ι → Type} [∀ i, AddCommGroup (X i)] [∀ i, Finite (X i)]
 variable [∀ i, AddCommGroup (Y i)] [∀ i, Finite (Y i)]
@@ -85,8 +84,7 @@ section
 variable {p : Nat.Primes}
 /-! ## Rectangles -/
 
-variable {κ : ℝ} {D B : Band} {t u H : ℝ}
-variable {b : Budget p} {g : Strip b}
+variable {κ : ℝ} {D B : Band} {t u H : ℝ} {b : Budget p} {g : Strip b}
 theorem Strip.Flat.cool (hf : g.Flat D t) {d } (hd : 0 ≤ d) :
     (g.cool d).Flat D <| max (t-d) 0 := by
   use le_max_right ..
@@ -143,11 +141,10 @@ end
 open OAI.NumberTheory.Transcendence.Arith
 namespace Sweep
 variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ} {W : World L.series}
-variable {P : Prism v.resPrime K} {b : Budget v.resPrime}
-variable (T : Frame L.series P b) {x y : W.Val (fun _ => 𝓞 K)}
-variable {B : Band} {H : ℝ} (C : Chart b κ B H) (c : Cut)
-variable {i : OAI.NumberTheory.Beal.Slot K} {t d : ℝ}
+  {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ} {W : World L.series}
+  {P : Prism v.resPrime K} {b : Budget v.resPrime}
+  (T : Frame L.series P b) {x y : W.Val (fun _ => 𝓞 K)}
+  {B : Band} {H : ℝ} (C : Chart b κ B H) (c : Cut) {i : OAI.NumberTheory.Beal.Slot K} {t d : ℝ}
 def jet (i : OAI.NumberTheory.Beal.Slot K) (t : ℝ)  :=
   T.jet c.J (0,emb v i.σ) 2 <| C.rect i.band t
 
@@ -218,8 +215,7 @@ def pack [Profiles] (C : Chart b κ B H) c (h : Ready T)
   joint y hy inB apart hd hd' := joint T C c hu inB apart hd hd' y hy
 end Sweep
 
-variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {κ : ℝ}
+variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ}
 theorem sweep [Profiles] (lower : Lower K) (L : ScaledModel v κ) (hk : 0 < κ)
     (hu : v.abv (discr K) = 1) c (B : Band) (simple : B.hi ≤ v.resPrime.val * B.lo)
     H (pos : 0 < H) : Nonempty <| L.SweepPack c B H := by
@@ -237,9 +233,9 @@ theorem Coeff.star_merge {ι } {u } {L }
     C.star a m ≤ z := by rw [hm, C.star_sup, hx, hy, bot_sup_eq]
 
 variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ} {W : World L.series}
-variable {P : Prism v.resPrime K} {b : Budget v.resPrime}
-variable {T : Frame L.series P b} {x y : W.Val (fun _ => 𝓞 K)}
+  {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ} {W : World L.series}
+  {P : Prism v.resPrime K} {b : Budget v.resPrime}
+  {T : Frame L.series P b} {x y : W.Val (fun _ => 𝓞 K)}
 structure Taper (T : Frame L.series P b) (a : Angle) D H N  where
   ready : Ready T
   C : Chart b κ D H
@@ -248,9 +244,7 @@ structure Taper (T : Frame L.series P b) (a : Angle) D H N  where
   good : v.abv (discr K) = 1
 
 namespace Taper
-variable {a : Angle} {D : Band} {H : ℝ} {N : ℕ}
-variable (S : Taper T a D H N)
-variable (τ : Gal(K/ℚ)) {t u : ℝ}
+variable {a : Angle} {D : Band} {H : ℝ} {N : ℕ} (S : Taper T a D H N) (τ : Gal(K/ℚ)) {t u : ℝ}
 abbrev Fits (H t u : ℝ) := 0 ≤ u ∧ u ≤ t ∧ t ≤ H
 def layer j t := T.jet a.mid (0,emb v τ) j <| S.C.rect D t
 
@@ -365,4 +359,3 @@ theorem taper [Profiles] (lower : Lower K) (L : ScaledModel v κ) (hk : 0 < κ)
     simp, by simp⟩
   exact ⟨Taper.pack  ⟨.mk hk h, .mk hk simple pos.le <| by rwa [need, mul_assoc, inv_mul_le_iff₀ hk,
     mul_comm D.hi], le_rfl, dvd, hu⟩⟩
-end OAI.NumberTheory.Beal.Jets

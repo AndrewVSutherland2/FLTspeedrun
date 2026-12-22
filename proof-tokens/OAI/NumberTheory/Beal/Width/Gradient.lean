@@ -354,5 +354,3 @@ def large := P.packet fun a => P.expand <| r.l a
 def base := r.old.markers r.s r.top + r.old.taps r.B r.h
 def core := r.large.markers r.s r.top + r.large.taps r.B r.h
 def reserve := r.large.taps r.B (fun _ => r.H) <| D ^ 2
-end Run
-end OAI.NumberTheory.Beal.Width

@@ -6,12 +6,10 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss.Zoom
 open Cone WindowPrice OAI.NumberTheory.Transcendence.Arith Asymptotic Filter Topology
 open scoped BigOperators
-variable {K : Type} [Field K] [NumberField K]
-variable {F : Type} [Field F] [CharZero F] [IsAlgClosed F]
-variable {e : K →+* F} {S : System e} (Z : Zoom S)
-variable {X : Type} [Finite X] [Nonempty X] {A : Env X}
-variable {J D : Type} [Fintype J] [Fintype D] {N : ℕ} (P : Mux K A J D N)
-variable {v : FinPlace K} {κ h : ℝ} [Costs] [Bose] [Profiles]
+variable {K : Type} [Field K] [NumberField K] {F : Type} [Field F] [CharZero F] [IsAlgClosed F]
+  {e : K →+* F} {S : System e} (Z : Zoom S) {X : Type} [Finite X] [Nonempty X] {A : Env X}
+  {J D : Type} [Fintype J] [Fintype D] {N : ℕ} (P : Mux K A J D N)
+  {v : FinPlace K} {κ h : ℝ} [Costs] [Bose] [Profiles]
 lemma net e (L : ScaledModel v κ) (a : Arena F L.B)
     (he : a.emb.comp e = L.emb) (ha : ∀ k, a.Generic (L.lab k).toPriceAt)
     b (hb : ∃ g > 0, ∀ k, L.b k = g * b k) (hh : 0 < h) δ :
@@ -131,4 +129,3 @@ theorem sheet v₀ {V } (hc : P.Covered V) hk :
         P.correction v₀ 0 (P.beta κ α σ) - C by simp [H,
           Mux.correction, Mux.offset, sub_right_comm]]
       exact ((hσ σ).diff h₀).upper
-end OAI.NumberTheory.Beal.Gauss.Zoom

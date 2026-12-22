@@ -4,7 +4,6 @@ import OAI.NumberTheory.Beal.SpectralBound.Inequality
 import OAI.NumberTheory.Beal.Cyclic.LocalEstimate
 import OAI.NumberTheory.Beal.Cyclic.Bridge
 import Factor
-set_option autoImplicit false
 namespace OAI.NumberTheory.Beal
 /-- The sole input from the diagonal argument is the four-terminal obstruction. -/
 theorem flt_of_noCrossing (hc : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossing) :
@@ -28,4 +27,3 @@ theorem flt_of_noCrossing (hc : OAI.NumberTheory.Transcendence.Tensor.Diagonal.N
   replace hb := Nat.pos_of_ne_zero hb
   exact no_small_fermat ha hb hp h eq (Cyclic.Fiber.fermat_bound (Cyclic.global_of_spectral
     (Spectral.inequality hc) Cyclic.localBridge) ha hb ab eq.symm h) ab
-end OAI.NumberTheory.Beal

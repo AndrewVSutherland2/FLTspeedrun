@@ -481,5 +481,3 @@ theorem glue_subs [Finite I] {W' } (h : ∀ i, (W i).Subs <| W' i)
     _ = _ := by
       rw [hp.disk u' hu', List.map_ofFn, List.map_ofFn, Function.comp_def, hx]
       rfl
-end Window
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

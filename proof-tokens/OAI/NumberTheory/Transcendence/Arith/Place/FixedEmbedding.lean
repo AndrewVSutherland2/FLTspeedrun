@@ -14,5 +14,3 @@ variable {K : Type*} [Field K] [NumberField K] (v : FinPlace K)
 def embedding  := PPlace.embedding ⟨v, rfl⟩
 @[simp] lemma norm_embedding x : ‖v.embedding x‖ = v.abv x :=
   PPlace.norm_embedding ..
-end FinPlace
-end OAI.NumberTheory.Transcendence.Arith

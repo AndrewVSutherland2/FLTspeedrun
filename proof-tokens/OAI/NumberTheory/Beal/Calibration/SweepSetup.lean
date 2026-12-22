@@ -75,6 +75,3 @@ theorem level_le a j (ha : j ∈ s.labels a) : s.level a j ≤ g.r 12000 := by
     by_contra! hf
     simpa [Matrix.mul_apply, hf] using Matrix.ext_iff.mpr h a a : ∃ b, (s.reb j).F a b ≠ 0)
   exact (hs.level_le_depth a b j ha hb).trans <| hs.depth_le b
-end Valid
-end SweepData
-end OAI.NumberTheory.Beal.Calibration

@@ -3,8 +3,7 @@ import OAI.NumberTheory.Beal.Residue
 noncomputable section
 open NumberField Module
 namespace OAI.NumberTheory.Beal.ModO
-variable {K : Type*} [Field K] [NumberField K]
-variable {ι : Type*} [Fintype ι]
+variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι]
 /-- Norm loss bound for an integral basis. -/
 def repConstant (b : Basis ι ℤ <| 𝓞 K)  := ∑ σ : K →+* ℂ, ∑ i, ‖σ <| b i‖
 theorem repConstant_nonneg (b : Basis ι ℤ <| 𝓞 K) : 0 ≤ repConstant b := by
@@ -30,4 +29,3 @@ theorem norm_rep_le {n } [NeZero n] (b : Basis ι ..) (x : ModO K n) (σ : K →
   obtain ⟨h₁, h₂⟩ := rep_bound b x i
   rw [abs_of_nonneg <| Int.cast_nonneg h₁]
   exact_mod_cast h₂.le
-end OAI.NumberTheory.Beal.ModO

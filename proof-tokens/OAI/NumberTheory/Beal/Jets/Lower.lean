@@ -4,8 +4,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Filter NumberField Build
 namespace Build
-variable {K : Type} [Field K] [NumberField K] [IsGalois ℚ K]
-variable {v : FinPlace K} {κ : ℝ}
+variable {K : Type} [Field K] [NumberField K] [IsGalois ℚ K] {v : FinPlace K} {κ : ℝ}
 local notation "p" => v.resPrime.val
 def reindex (v : FinPlace K)  :=
   Equiv.ofBijective _ ⟨emb_inj v, emb_surj v⟩
@@ -105,4 +104,3 @@ theorem lower [Profiles] K [Field K] [NumberField K] [IsGalois ℚ K]
   intro κ Z hκ b
   obtain ⟨_,hC⟩ := place Z b hP
   exact ⟨_, realized hκ hC⟩
-end OAI.NumberTheory.Beal.Jets

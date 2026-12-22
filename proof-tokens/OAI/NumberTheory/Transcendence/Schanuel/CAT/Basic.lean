@@ -100,4 +100,3 @@ theorem cross_le (a b c d : X) : cross a b c d ≤ dist a b * dist c d := by
   intro 
   rw [dist_comm c d, ← cross_neg]
   exact (sq_nonneg _).trans <| cn_joint ..
-end OAI.NumberTheory.Transcendence.Schanuel.CAT

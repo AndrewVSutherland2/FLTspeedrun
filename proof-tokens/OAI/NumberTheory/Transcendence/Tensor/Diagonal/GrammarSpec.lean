@@ -253,4 +253,3 @@ def HasCompression  :=
 
 /-- Assembly node. -/
 def PatchImpliesCompression  := PatchRule → HasCompression
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

@@ -508,4 +508,3 @@ theorem Well.tiny {b } {U : Kit b D} (h : Well U K w Z n)
     Tiny U width height where
   records := h.card.trans <| Nat.pow_le_pow_right (by decide) hr
   charge r d := (h.charge ..).trans <| by exact_mod_cast hz
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar

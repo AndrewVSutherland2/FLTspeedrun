@@ -78,6 +78,3 @@ lemma sh_wire (ha : a ∈ s) (hb : b ∈ s) :
   use fun x => (x ⟨_, ha⟩, x ⟨_, hb⟩), fun _ _ _ r => ⟨r ⟨_, ha⟩, r ⟨_, hb⟩⟩
   intro g
   rw [Layout.sum_shared_mul _, wire_mul]
-end Push
-end
-end OAI.NumberTheory.Transcendence.Tensor.Flat

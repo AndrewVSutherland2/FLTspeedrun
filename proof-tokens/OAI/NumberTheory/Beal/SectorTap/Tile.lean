@@ -236,8 +236,7 @@ end
 
 variable {ι : Type} {u : Ultrafilter ι} {X : Type} [Finite X] [Nonempty X]
 section
-variable {L : Series u} {Y Z : Type} [Finite Y] [Nonempty Y]
-variable {A : Env X} {B : Env Y}
+variable {L : Series u} {Y Z : Type} [Finite Y] [Nonempty Y] {A : Env X} {B : Env Y}
 /-- Extend an environment, with auxiliary readings `e` in the extension.
 A comparison of original readings may be carried out upstairs given `e`,
 paying error `δ`. -/
@@ -251,8 +250,7 @@ structure Extension A (f : Y → X) (e : Read L fun _ => B) δ  where
     r.Bound s (d + Asymptotic.const u δ)
 
 namespace Extension
-variable {f : Y → X} {e : Read L (fun _ => B)} {δ : ℝ}
-variable {W : World L} {y : W.Val (fun _ => Y)}
+variable {f : Y → X} {e : Read L (fun _ => B)} {δ : ℝ} {W : World L} {y : W.Val (fun _ => Y)}
 theorem loc_ev (h : Extension A f e δ) : ∀ᶠ _ in (u : Filter ι), B.Local A f :=
   .of_forall fun _ => h.loc
 theorem sees (h : Extension A f e δ) {r : Read L fun _ => A} :
@@ -361,8 +359,7 @@ theorem fee_bound {n H D R ℓ w v x y }
     _ = _ := by rw [fee, mul_assoc <| H*n]
 
 variable {K J S : Type} [Field K] [Finite J] [Finite S]
-variable {A : Env X} {c : Cut} {H D R ℓ : ℝ} {r : J → ℝ}
-variable {f : X → J → 𝓞 K}
+  {A : Env X} {c : Cut} {H D R ℓ : ℝ} {r : J → ℝ} {f : X → J → 𝓞 K}
 theorem exists_one (L : Series u) b
     {I T } (houter : I ≤ c.I) (hle : T ≤ I) (hinner : c.J ≤ T)
     (hside : T.lo = I.lo ∨ T.hi = I.hi) (hD : I.hi - I.lo ≤ D)
@@ -425,10 +422,8 @@ end OAI.NumberTheory.Beal.ProbeCalculus.SectorTap
 
 namespace OAI.NumberTheory.Beal.ProbeCalculus.Read
 open Cone SectorTap NumberField Filter Real
-variable {ι : Type} {u : Ultrafilter ι}
-variable {K S : Type} [Field K] [NumberField K] [Finite S]
-variable {X : Type} [Finite X] [Nonempty X] {A : Env X}
-variable {c : Cut} {d R ℓ : ℝ} {f : X → 𝓞 K}
+variable {ι : Type} {u : Ultrafilter ι} {K S : Type} [Field K] [NumberField K] [Finite S]
+  {X : Type} [Finite X] [Nonempty X] {A : Env X} {c : Cut} {d R ℓ : ℝ} {f : X → 𝓞 K}
 -- Cost estimate before choosing the slack parameter.
 theorem tile_bound L (b : Module.Basis S ℤ _)
     (hd : 0 ≤ d) (hR : 0 ≤ R) (hℓ : 0 ≤ ℓ) (hf : A.Typed c.I f)
@@ -533,4 +528,3 @@ theorem tile_ub (b : Module.Basis S ..)
   refine (tile_bound L b hd hR hℓ (hf.comp Env.local_fst) (by grind) p
     <| Env.local_atom.mp Env.local_snd).weaken <| Asymptotic.const_le.mpr ?_
   simp_all
-end OAI.NumberTheory.Beal.ProbeCalculus.Read

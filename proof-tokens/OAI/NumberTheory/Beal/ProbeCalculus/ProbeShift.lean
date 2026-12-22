@@ -4,8 +4,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
 open scoped Classical
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L}
-variable {X Y Z : ι → Type}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L} {X Y Z : ι → Type}
 variable {A : ∀ i, Env (X i)} {B : ∀ i, Env (Y i)}
 variable {C : ι → Type} [∀ i, Finite (C i)] [∀ i, Nonempty (C i)]
 variable {I J K : Sector} {a b c : Plane} {s t : ι → Plane}
@@ -311,5 +310,3 @@ theorem exists_limit (hu : ∃ n : ι → ℕ, Tendsto n u atTop) (F : ℕ → P
   have hb := hk (q,m)
   use Asymptotic.mk_mono <| hb.mono fun _ hi => ((hi hq).2 hm).1.trans h2, Asymptotic.mk_mono <|
     hb.mono fun _ hi => ((hi hq).2 hm).2.trans h2
-end Probe
-end OAI.NumberTheory.Beal.ProbeCalculus

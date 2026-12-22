@@ -459,6 +459,3 @@ theorem factor_count d : Fintype.card (A.J d) ≤ 2^(p.C * patchBits w) := by
   simp
   exact (h.count d).trans <| Nat.pow_le_pow_right (by decide)
     <| Nat.mul_le_mul_right _ <| by unfold C; omega
-end Correct
-end Params
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar

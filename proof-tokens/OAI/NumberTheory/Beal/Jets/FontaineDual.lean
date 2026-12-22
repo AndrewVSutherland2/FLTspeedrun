@@ -182,5 +182,3 @@ lemma D_mul x y : ‖F.D (x*y) - x * F.D y - y * F.D x‖ ≤ ‖x‖ * ‖y‖ 
     <| F.scale_mem _ (F.frac_mul (F.jet_spec _).2 (F.jet_spec _).2) <| by simp
   simp at h
   rwa [sub_sub, mul_comm y]
-end Fontaine
-end OAI.NumberTheory.Beal.Jets

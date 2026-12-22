@@ -107,4 +107,3 @@ theorem socketCharge_sparse [Fintype Y] {sock : X → Port → Socket K}
     _ = _ := by
       rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul,
         Nat.card_eq_fintype_card, Fintype.card_subtype]
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

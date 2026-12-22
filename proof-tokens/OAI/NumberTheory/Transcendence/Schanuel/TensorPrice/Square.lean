@@ -207,4 +207,3 @@ lemma plane [NoCrossing] K [Field K] [CharZero K] :
     ∃ q : Price K Plane, q.d = dist := by
   obtain ⟨p,h⟩ := Square.nonTree K
   exact Cube.Geodesic.plane p h
-end OAI.NumberTheory.Transcendence.Schanuel.TensorPrice

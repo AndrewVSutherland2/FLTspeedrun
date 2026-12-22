@@ -191,5 +191,3 @@ theorem mk_const_mul a f :
 theorem mk_sum {J } s (f : J → ι → ℝ) :
     mk u (fun i => ∑ j ∈ s, f j i) = ∑ j ∈ s, mk u (f j) := by
   simp  [ map_sum, ← Finset.sum_apply]
-end Asymptotic
-end OAI.NumberTheory.Beal

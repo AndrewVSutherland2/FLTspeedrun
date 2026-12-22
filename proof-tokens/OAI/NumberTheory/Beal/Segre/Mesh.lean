@@ -129,5 +129,3 @@ lemma gain_ge (M : Mesh) (A : Band) c
     _ = _ := by
         rw [integral_finsetSum _ <| by simp_all]
         grind [integral_const_mul, gain, exposure]
-end Mesh
-end OAI.NumberTheory.Beal.Segre

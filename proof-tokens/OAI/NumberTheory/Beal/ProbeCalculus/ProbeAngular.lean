@@ -4,9 +4,8 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
 open scoped Classical
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L}
-variable {X Y Z : ι → Type}
-variable {I J K : Sector} {a b c : Plane} {s t : ι → Plane}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L} {X Y Z : ι → Type}
+  {I J K : Sector} {a b c : Plane} {s t : ι → Plane}
 variable {x x' : W.Val X} {y : W.Val Y} [∀ i, Finite (X i)] [∀ i, AddCommGroup (X i)]
 variable [∀ i, Finite (Y i)] [∀ i, AddCommGroup (Y i)]
 namespace Probe
@@ -544,5 +543,3 @@ theorem has_mask_pi {κ : Type} [Finite κ] {X : κ → ι → Type}
       rw [Finset.sum_apply, Finset.sum_apply, Finset.univ_sum_single]
     rw [e]
     exact has_sum fun j _ => (hx j).mask_map h (fun i => AddMonoidHom.single (X · i) j)
-end World
-end OAI.NumberTheory.Beal.ProbeCalculus

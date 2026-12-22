@@ -261,4 +261,3 @@ lemma Frame.reduce [Profiles] (F : Frame K)
     obtain ⟨J', T, s, hi, hg⟩ := grow_sector a.cut.le fun e => hbad ⟨ha, e⟩
     refine ok_grow F t' a d s hi <| ih _ ?_ _ rfl
     simpa [← he, fuel_run, weight, fuel_pull, grow] 
-end OAI.NumberTheory.Beal.WindowPrice

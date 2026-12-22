@@ -75,5 +75,3 @@ lemma witt_teich (x : ∀ i, X i) :
       mk u fun i => W.teich <| x i := by
   rw [← WittVector.map_teichmuller, witt, RingHom.liftOfSurjective_comp_apply]
   exact congrArg _ <| funext fun i => W.map_teich ..
-end GermRing
-end OAI.NumberTheory.Beal.Jets

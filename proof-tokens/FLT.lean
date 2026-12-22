@@ -18,4 +18,3 @@ theorem noCrossing : NoCrossing := NoCrossing.assemblyStep Host.assemblyStep
 
 /-- Fermat's Last Theorem for all natural exponents greater than two. -/
 theorem _root_.fermatLastTheorem : FermatLastTheorem := flt_of_noCrossing noCrossing
-end OAI.NumberTheory.Beal

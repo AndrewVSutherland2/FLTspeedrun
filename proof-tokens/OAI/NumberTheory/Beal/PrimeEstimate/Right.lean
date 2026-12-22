@@ -179,4 +179,3 @@ lemma three_four_one {σ } (hs : 1 < σ) t :
   apply (show 0 ≤ Λ n / n^σ * (2 * (1 + Real.cos _)^2)
     from mul_nonneg (div_nonneg vonMangoldt_nonneg <| by positivity) <| by positivity).trans
   apply le_of_eq; ring
-end OAI.NumberTheory.Beal.PrimeEstimate

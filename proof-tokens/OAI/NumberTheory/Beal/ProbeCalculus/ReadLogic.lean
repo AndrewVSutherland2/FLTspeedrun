@@ -3,8 +3,7 @@ import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L}
-variable {X Y Z : ι → Type}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L} {X Y Z : ι → Type}
 variable {A : ∀ i, Env (X i)} {B : ∀ i, Env (Y i)} {C : ∀ i, Env (Z i)}
 variable {I J K : Sector} {a b c : Plane} {s t : ι → Plane}
 variable {D : ι → Type} [∀ i, Finite (D i)] [∀ i, Nonempty (D i)]
@@ -122,8 +121,7 @@ theorem Ctx.request_ext (Γ : Ctx ..) (p : ProbeRequest L X) (x : ∀ i, D i →
     Γ.Ext (Γ.request p x) fun _ => Prod.fst := att_ext ..
 
 variable [∀ i, Finite (X i)] [∀ i, Nonempty (X i)]
-variable {R S T R' S' : Read L A} {d e : Asymptotic u}
-variable {x : ∀ i, D i → X i}
+variable {R S T R' S' : Read L A} {d e : Asymptotic u} {x : ∀ i, D i → X i}
 /-- Evaluation. Canonical only on assignments. -/
 def Ctx.eval (Γ : Ctx L D) (R : Read L A) (x : ∀ i, D i → X i)  := Γ.charge R.rep x
 theorem Read.mk_le_iff :
@@ -389,5 +387,3 @@ theorem cost_comap {f : ∀ i, Y i ≃ X i} (hf : ∀ᶠ i in u, (B i).IsIso (A 
     apply le_antisymm <;> apply Body.tap_mono
     exact fun _ _ h => (f i).injective h
     exact fun _ _ => congrArg _ : (Ctx.base ..).Iso ..).eval R fun _ => id
-end Read
-end OAI.NumberTheory.Beal.ProbeCalculus

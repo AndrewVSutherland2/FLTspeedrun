@@ -1,7 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Transcendence.Arith.Adelic.Defs
-noncomputable section
 open NumberField
 open scoped BigOperators
 namespace OAI.NumberTheory.Beal
@@ -122,5 +121,3 @@ lemma fee_marker_le a s h {ε } (sh : (P.leaf a).Shaped ε) :
   positivity
   apply (div_le_div_of_nonneg_right (expect_log_le hW) <| by norm_num).trans
   rwa [Finset.expect_add_distrib, Finset.expect_const Finset.univ_nonempty]
-end Packet
-end OAI.NumberTheory.Beal

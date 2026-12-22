@@ -535,5 +535,3 @@ theorem Small.thin (h : P.Small C) {k } (hk : N*N*k ≤ w) (hs : 0 < s) (hsN : s
   apply thin_noncrossing hplan hs hsN _ fun _ _ ha => h.interval_span hk ha hsave
   rintro _ _ ⟨e,rfl,rfl,_⟩
   exact e.lt
-end Polygon
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Patch

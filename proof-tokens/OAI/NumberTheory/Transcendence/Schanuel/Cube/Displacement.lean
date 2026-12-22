@@ -21,7 +21,7 @@ structure Frame (v : ι → Vec) r b t (X : Type) [MetricSpace X] where
 
 namespace Frame
 variable {v : ι → Vec} {r b : Batch} {t : ℝ} {X : Type} [MetricSpace X]
-variable (D : Frame v r b t X) {x : ι → ℕ} (i j : ι)
+  (D : Frame v r b t X) {x : ι → ℕ} (i j : ι)
 include D in
 lemma tol_pos : 0 < t := r.hpos.trans_le D.tol
 lemma m_pos : 0 < D.m := by grind [D.twice, N_pos]
@@ -454,5 +454,3 @@ lemma Net.upper [Space X] (h : Net v A) b {C } (hc : 0 ≤ C) :
   rw [Function.comp_apply, dist_self]
   have := r.hpos
   positivity
-end Setup
-end OAI.NumberTheory.Transcendence.Schanuel.Cube

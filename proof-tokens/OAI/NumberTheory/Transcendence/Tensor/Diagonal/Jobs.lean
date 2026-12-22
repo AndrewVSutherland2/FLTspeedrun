@@ -295,5 +295,3 @@ theorem exists_contents_eq m (h : m.card ≤ Fintype.card I) :
   let e := (Fintype.orderIsoFinOfCardEq I rfl).symm
   use (v ∘ Tuple.sort v) ∘ e.toEquiv, (Tuple.monotone_sort v).comp e.monotone
   rw [contents_equiv, contents_equiv, hv]
-end Recut
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

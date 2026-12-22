@@ -137,4 +137,3 @@ lemma arch_exists [NumberField K] [Fintype S] [Fintype X] [Nonempty X]
   rw [exp_sum]
   exact prod_le_prod₀ (fun _ _ => norm_nonneg _) fun s _ => entry R σ hz d x s _ hb <| hm s
   simpa only [expect_sum_comm] using sum_le_sum fun s _ => average R σ hz s hb (hm s) <| hB ..
-end OAI.NumberTheory.Beal.PowerPrice

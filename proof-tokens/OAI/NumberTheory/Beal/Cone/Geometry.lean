@@ -316,5 +316,3 @@ lemma w_pair a b : I.w {a,b} = I.width fun s => max (temp s a) <| temp s b :=
 lemma w_pair_sub a b : I.w {a,b} - I.dot b = I.w {a-b, 0} := by
   rw [w_pair, dot, ← width_sub, w_pair]
   simp [← max_sub_sub_right]
-end Sector
-end OAI.NumberTheory.Beal.Cone

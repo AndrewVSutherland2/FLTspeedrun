@@ -319,4 +319,3 @@ theorem TDiag.left (h : TDiag v A d) e : TDiag v (dia e * A) <| e*d := by
   simp [mul_assoc, dia_mul] at hn
   exact t σ hn
   simp [mul_assoc, dia_mul, hd]
-end OAI.NumberTheory.Beal.Degree

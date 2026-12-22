@@ -28,14 +28,15 @@ structure Order where
   fixed : NameSet := {}
   uses : Std.HashMap Name Nat := {}
 
-/-- Retain the p-adic constructions in the indicated namespaces. Replacing
-their underlying definitions by fresh copies can make reduction of a
-typeclass instance expensive during kernel checking. -/
+/-- The p-adic constructions. Their lemmas keep names of their own, since
+expanding all of them in one term is expensive during kernel checking. -/
 def keepPadic (n : Name) : Bool :=
   let n := privateToUserName n
   [`OAI.NumberTheory.Beal.Jets.Fontaine, `OAI.NumberTheory.Beal.Jets.WittBuild,
     `OAI.NumberTheory.Beal.Jets.GermRing, `OAI.NumberTheory.Beal.Jets.Prism,
-    `OAI.NumberTheory.Beal.Jets.Build].any
+    `OAI.NumberTheory.Beal.Jets.Build,
+    `OAI.NumberTheory.Beal.Jets.nonempty_fontaine, `OAI.NumberTheory.Beal.Jets.prisms,
+    `OAI.NumberTheory.Beal.Jets.lower].any
     (fun root => root.isPrefixOf n)
 
 /-- Traverse the type and constructor signatures together. A recursor is
@@ -62,7 +63,6 @@ def arrange (p : Store) (rt : Name) : Order := Id.run do
     let some c := p[n]? | continue
     seen := seen.insert n
     todo := (n, true) :: todo
-    if c.isDefinition && keepPadic n then fixed := fixed.insert n
     if let .opaqueInfo .. := c then fixed := fixed.insert n
     for i in deps p c do
       if p.contains i then
@@ -940,6 +940,13 @@ def reduceField (env : Environment) (t : Expr) : Expr := Id.run do
   if x.getAppNumArgs != a.numParams + a.numFields then return t
   return mkAppN x.getAppArgs[a.numParams + i]! t.getAppArgs
 
+/-- The predicate of `Nat.Primes` occurs inside the types of all p-adic numbers.
+Keep it as it is written in the statements: otherwise the kernel has to compare the
+two forms by unfolding the constructions of these fields. -/
+def etaReduce (e : Expr) : Expr :=
+  if e.isLambda && e.bindingBody! == mkApp (mkConst `Nat.Prime) (mkBVar 0) then e
+  else Meta.Sym.etaReduce e
+
 /-- Contract applications of explicit lambdas and remove redundant abstractions.
 On the first pass we can also expand local lets. The depth bounds limit the
 growth of intermediate terms when the same variable occurs many times. -/
@@ -953,7 +960,7 @@ def reduce (e : Expr) (expandLets : Bool) : CoreM Expr := do
     let t := reduceField env t
     -- Reduction can expose adjacent equality steps that were separated
     -- by a local definition or by the application of a lemma.
-    return .done (shortenStep (peel (fuse (tidy (Meta.Sym.etaReduce t))))))
+    return .done (shortenStep (peel (fuse (tidy (etaReduce t))))))
 
 /-- Count distinct subexpressions as a local heuristic. Each pass keeps the
 old term in case of a tie. -/
@@ -1190,6 +1197,12 @@ def build (src dest : Name) : CoreM Unit := do
   let order := arrange p src
   let specialized ← specialize p order
   let fields := fieldsOf p order (← getEnv)
+  -- The lemmas cited by a definition keep their names. Otherwise the kernel
+  -- meets their whole proofs again whenever it compares or checks the definition.
+  let mut data : NameSet := {}
+  for n in order.sorted do
+    let c := specialized[n]!
+    unless c.isTheorem do data := data ++ deps p c
   let mut tab : Repl := {}
   -- A lemma used by several callers can still have one shared body.
   -- Postpone these replacements until after reducing applications of
@@ -1209,6 +1222,7 @@ def build (src dest : Name) : CoreM Unit := do
     -- Keep the p-adic typeclass arguments in their original form. Even
     -- naming them by local lets can make definitional equality expensive.
     let jets := (`OAI.NumberTheory.Beal.Jets).isPrefixOf (privateToUserName n)
+    let padic := keepPadic n || data.contains n
     match c with
     | .thmInfo a =>
       let mut v ← clean a.value
@@ -1222,11 +1236,11 @@ def build (src dest : Name) : CoreM Unit := do
       v := sub (← project fields v) tab
       v ← smaller v (← reduce v false)
       if !jets then v ← pruneLets v
-      if n != src && single && (← weight v) ≤ 12000 then
+      if n != src && single && !padic && (← weight v) ≤ 12000 then
         tab := tab.insert n (c.levelParams, v)
       else
         v := sub v shared
-        if n != src && c.levelParams.isEmpty && uses ≤ 96 then
+        if n != src && !padic && c.levelParams.isEmpty && uses ≤ 96 then
           shared := shared.insert n ([], v)
         else if v != a.value || ty != a.type || n == src || closed then
           let name := if n == src then dest else dest ++ `lemmas ++ n

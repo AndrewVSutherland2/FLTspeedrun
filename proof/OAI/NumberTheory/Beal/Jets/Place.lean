@@ -34,7 +34,10 @@ private lemma mod_eq {j : Z.ι} {k : ℕ} (hk : k ∣ p^b.n) {x y : Z.R j}
   rw [← sub_eq_zero, ← map_sub, Red.mk_eq_zero]
   exact (Nat.cast_dvd_cast hk).trans (by rwa [Nat.cast_pow])
 
-private def sectionRed {k : ℕ} (hk : k ∣ p^b.n) : OC v.resPrime →+* G (fun j => Red k (Z.R j)) where
+private lemma sectionRed {k : ℕ} (hk : k ∣ p^b.n) :
+    ∃ f : OC v.resPrime →+* G (fun j => Red k (Z.R j)),
+      ∀ x : OC v.resPrime, f x = mk (fun j => Red.mk k (Z.sec b.n x j)) := by
+  refine ⟨{
   toFun x := mk (fun j => Red.mk k (Z.sec b.n x j))
   map_one' := by simp; exact map_one mk
   map_zero' := by simp; exact map_zero mk
@@ -45,10 +48,7 @@ private def sectionRed {k : ℕ} (hk : k ∣ p^b.n) : OC v.resPrime →+* G (fun
   map_mul' x y := by
     rw [← map_mul, GermRing.eq]
     filter_upwards [Z.sec_mul b.n x.property y.property] with j h
-    exact (mod_eq Z b hk h).trans (map_mul ..)
-
-private lemma sectionRed_def {k : ℕ} (hk : k ∣ p^b.n) (x : OC v.resPrime) :
-    sectionRed Z b hk x = mk (fun j => Red.mk k (Z.sec b.n x j)) := rfl
+    exact (mod_eq Z b hk h).trans (map_mul ..) }, fun _ => rfl⟩
 
 private structure PlacedGerm (φ : P.R →+* G (X Z b)) : Prop where
   of (x : 𝓞 K) : φ (P.of x) = mk (fun _ => Over.r x)
@@ -62,38 +62,39 @@ private theorem exists_germ (h : P.Lifts) : ∃ φ, PlacedGerm (P := P) Z b φ :
     (GermRing.map (fun _ => Over.l)).comp GermRing.witt
   have hp : p ∣ p^b.n := dvd_pow_self _
     (Nat.ne_of_gt (Nat.lt_of_lt_of_le (by decide) b.big))
+  obtain ⟨g,hg⟩ := sectionRed Z b hp
   obtain ⟨φ,ho,ht⟩ := h.lift (2*b.n) (GermRing.cast_zero (fun _ => Red.cast_self))
-    (sectionRed Z b hp) o f
+    g o f
   refine ⟨φ, ho, fun {x} hx => ?_⟩
   obtain ⟨z,hz,he⟩ := ht x hx
   refine ⟨z,?_,he⟩
-  simp [hz, sectionRed_def, RingHom.comp_apply, GermRing.witt_teich, GermRing.map_mk, f]
-
-private def evalHom (i : Slot v.resPrime K) : P.R →+* G (Q Z b) :=
-  (sectionRed Z b dvd_rfl).comp ((P.ev i).codRestrict (OC v.resPrime) (P.norm_ev_le_one i))
-
-private lemma evalHom_def (i : Slot v.resPrime K) (x : P.R) :
-    evalHom Z b i x = mk (fun j => Red.mk _ (Z.sec b.n (P.ev i x) j)) :=
-  sectionRed_def Z b dvd_rfl _
+  simp [hz, hg, RingHom.comp_apply, GermRing.witt_teich, GermRing.map_mk, f]
 
 private lemma eval_germ (h : P.Lifts) {φ} (hφ : PlacedGerm (P := P) Z b φ)
-    (s : ℕ) (τ : Gal(K/ℚ)) : (GermRing.map (listen Z b s τ)).comp φ = evalHom Z b (s, emb v τ) := by
+    (s : ℕ) (τ : Gal(K/ℚ)) (x : P.R) : GermRing.map (listen Z b s τ) (φ x) =
+      mk (fun j => Red.mk _ (Z.sec b.n (P.ev (s, emb v τ) x) j)) := by
+  obtain ⟨g,hg⟩ := sectionRed Z b dvd_rfl
+  let i : Slot v.resPrime K := (s, emb v τ)
+  let e := g.comp ((P.ev i).codRestrict (OC v.resPrime) (P.norm_ev_le_one i))
+  have he y : e y = mk (fun j => Red.mk _ (Z.sec b.n (P.ev i y) j)) := hg _
+  rw [← he]
+  suffices hf : (GermRing.map (listen Z b s τ)).comp φ = e from DFunLike.congr_fun hf x
   apply h.hom_ext
   · refine ⟨b.n, ?_⟩
     simpa [← Nat.cast_pow] using GermRing.cast_zero (fun _ => Red.cast_self)
   · intro x
-    rw [RingHom.comp_apply, hφ.of, GermRing.map_mk, evalHom_def, P.ev_of, GermRing.eq]
+    rw [RingHom.comp_apply, hφ.of, GermRing.map_mk, he, P.ev_of, GermRing.eq]
     refine Eventually.of_forall fun j => ?_
     rw [listen_r, branch_def, emb_apply, ← Z.sec_embedding b.n]
     rfl
   · intro x hx
-    obtain ⟨z,hz,he⟩ := hφ.teich hx
+    obtain ⟨z,hz,hv⟩ := hφ.teich hx
     have he' : P.ev (s, emb v τ) x = (z : ℂ_[p]) ^ (p ^ (2*b.n+s)) := by
-      rw [pow_add, pow_mul, ← he (emb v τ)]
+      rw [pow_add, pow_mul, ← hv (emb v τ)]
       simpa only [zero_add] using P.teich_consistent hx 0 s (emb v τ) (emb v τ)
-    rw [RingHom.comp_apply, hz, GermRing.map_mk, evalHom_def, he', GermRing.eq]
-    have hm := map_pow (sectionRed Z b dvd_rfl) z (p^(2*b.n+s))
-    rw [sectionRed_def, sectionRed_def, ← map_pow, GermRing.eq] at hm
+    rw [RingHom.comp_apply, hz, GermRing.map_mk, he, he', GermRing.eq]
+    have hm := map_pow g z (p^(2*b.n+s))
+    rw [hg, hg, ← map_pow, GermRing.eq] at hm
     filter_upwards [hm] with j hj
     simpa [listen_l, late, W.late_teich, map_pow] using hj.symm
 
@@ -119,8 +120,8 @@ public theorem place (h : P.Lifts) : ∃ C, Placed (P := P) Z b C := by
       rw [P.teich_w hx i (0, i.2), Prism.w, he, norm_pow, Real.log_pow]
       simp
   · intro s τ
-    have := DFunLike.congr_fun (eval_germ Z b h hφ s τ) (P.eta (s, emb v τ))
-    rw [RingHom.comp_apply, ← hf, GermRing.map_mk, evalHom_def, P.ev_eta_self, GermRing.eq] at this
+    have := eval_germ Z b h hφ s τ (P.eta (s, emb v τ))
+    rw [← hf, GermRing.map_mk, P.ev_eta_self, GermRing.eq] at this
     simpa using this
 
 end OAI.NumberTheory.Beal.Jets.Build

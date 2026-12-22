@@ -132,14 +132,13 @@ abbrev t : B p →* W p := WittVector.teichmuller p
 
 lemma Φ_t (s) (x) : Φ p s (t p x) = t p (φ p s x) := map_teichmuller p (φ p s).toRingHom x
 
-def flat (x : ℂ_[p]) : B p :=
-  if h : ‖x‖ ≤ 1 then (surj_untilt (p := p) ⟨x,h⟩).choose else 0
+def flat (x : ℂ_[p]) : B p := Classical.epsilon fun y => (y.untilt : ℂ_[p]) = x
 
-lemma untilt_flat (x) (hx : ‖x‖ ≤ 1) : ((flat p x).untilt : ℂ_[p]) = x := by
-  rw [flat, dite_eq_left hx]
-  exact congrArg Subtype.val (surj_untilt _).choose_spec
+lemma untilt_flat (x) (hx : ‖x‖ ≤ 1) : ((flat p x).untilt : ℂ_[p]) = x :=
+  Classical.epsilon_spec ((surj_untilt ⟨x,hx⟩).imp fun _ => congrArg Subtype.val)
 
-def model : Fontaine p where
+public theorem _root_.OAI.NumberTheory.Beal.Jets.nonempty_fontaine (p : Nat.Primes) :
+    Nonempty (Fontaine p) := ⟨{
   A := W p
   θ := θ p
   norm_le x := (fontaineTheta (OC p) p x).property
@@ -183,10 +182,9 @@ def model : Fontaine p where
     · exact congrArg g (PreTilt.mk_untilt_eq_coeff_zero y).symm
     · exact congrArg Subtype.val (show x.untilt = y.untilt ^ (p.val ^ m) from
         (congrArg PreTilt.untilt ((φ p m).apply_symm_apply x).symm).trans (map_pow _ y _))
-  hom_ext hp f g h := eq_of_apply_teichmuller_eq f g hp (fun x => h _ ⟨x,rfl⟩)
+  hom_ext hp f g h := eq_of_apply_teichmuller_eq f g hp (fun x => h _ ⟨x,rfl⟩) }⟩
 
 end WittBuild
 
-public theorem nonempty_fontaine (p : Nat.Primes) : Nonempty (Fontaine p) := ⟨WittBuild.model p⟩
 
 end OAI.NumberTheory.Beal.Jets

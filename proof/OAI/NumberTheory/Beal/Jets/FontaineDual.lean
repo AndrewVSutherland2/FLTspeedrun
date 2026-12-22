@@ -100,11 +100,16 @@ lemma exists_dual :
   obtain ⟨g,hg,hgu⟩ := dual_surj f _ surj hk ((map_ne_zero_iff _ hinj).mpr F.param_ne)
   exact ⟨g.comp i, fun x => (hg (i x)).trans (hf x), hgu⟩
 
-def dual := F.exists_dual.choose
+def dual : F.A →+* DualNumber ℂ_[p] :=
+  @Classical.epsilon _ ⟨(algebraMap ℂ_[p] _).comp F.θ⟩
+    fun g => (∀ x, fst (g x) = F.θ x) ∧ snd (g F.param) = -1
 
-@[simp] lemma fst_dual x : fst (F.dual x) = F.θ x := F.exists_dual.choose_spec.1 x
+lemma dual_spec : (∀ x, fst (F.dual x) = F.θ x) ∧ snd (F.dual F.param) = -1 :=
+  Classical.epsilon_spec F.exists_dual
 
-@[simp] lemma snd_dual_param : snd (F.dual F.param) = -1 := F.exists_dual.choose_spec.2
+@[simp] lemma fst_dual x : fst (F.dual x) = F.θ x := F.dual_spec.1 x
+
+@[simp] lemma snd_dual_param : snd (F.dual F.param) = -1 := F.dual_spec.2
 
 /-- Teichmüller fractions, as a subset of the dual numbers. -/
 def Fraction (x : DualNumber ℂ_[p]) : Prop :=

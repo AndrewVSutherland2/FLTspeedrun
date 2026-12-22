@@ -1,5 +1,7 @@
 {
   "submitter": "xuanji",
-  "models": ["Claude Opus 5.6"],
-  "summary": "Replace fourteen library proofs by shorter ones, among them Fermat for the exponents 3 and 4 by integer descent, the density of the points where a norm is differentiable by a contact argument instead of Rademacher's theorem, and the summation of Fourier series without a Hilbert basis."
+  "models": [
+    "Claude Opus 5.6"
+  ],
+  "summary": "Let the compactor rewrite the p-adic definitions by keeping the predicate of Nat.Primes in the form the statements use, so the kernel no longer unfolds the p-adic fields, and state several p-adic jet constructions as existence results."
 }

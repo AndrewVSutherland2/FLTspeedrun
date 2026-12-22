@@ -1117,23 +1117,25 @@ def project (fields : Fields) (e : Expr) : CoreM Expr :=
 section
 open Lean.Meta
 
-/-- Whether two terms agree by computation, with a small budget for each call and for all calls
-that share `spent`. -/
-def agree (spent : IO.Ref Nat) (a b : Expr) : MetaM Bool := do
+/-- Whether two terms agree by computation, with a budget of heartbeats for this call. Calls
+that share `spent` stop when they have used `total` together. -/
+def agree (spent : IO.Ref Nat) (each total : Nat) (a b : Expr) : MetaM Bool := do
   if a == b then return true
-  if a.hasLooseBVars || b.hasLooseBVars || (← spent.get) > 20000000 then return false
+  if a.hasLooseBVars || b.hasLooseBVars || (← spent.get) > total then return false
   let start ← IO.getNumHeartbeats
   let r ← tryCatchRuntimeEx
-    (withCurrHeartbeats <| withTheReader Core.Context ({ · with maxHeartbeats := 500000 }) <|
+    (withCurrHeartbeats <| withTheReader Core.Context ({ · with maxHeartbeats := each }) <|
       withTransparency .default <| withNewMCtxDepth <| isDefEq a b)
     fun _ => return false
   let stop ← IO.getNumHeartbeats
   spent.modify (· + (stop - start))
   return r
 
-/-- Drop the steps of a proof that hold by computation. -/
+/-- Drop the steps of a proof that hold by computation, and those whose claim is already
+proved by an argument. -/
 def dropSteps (v : Expr) : MetaM Expr := do
-  let agree := agree (← IO.mkRef 0)
+  let near := agree (← IO.mkRef 0) 60000 10000000
+  let agree := agree (← IO.mkRef 0) 500000 20000000
   Meta.transform v (pre := fun t => do
     let args := t.getAppArgs
     let .const n _ := t.getAppFn | return .continue
@@ -1148,6 +1150,15 @@ def dropSteps (v : Expr) : MetaM Expr := do
       if ← agree args[1]! args[4]! then return .visit args[3]!
     unless (← getEnv).find? n matches some (.thmInfo _) do return .continue
     let type := (← inferType t).headBeta
+    if args.size ≤ 24 then
+      for x in args.reverse do
+        if x.hasLooseBVars || x.isSort then continue
+        let ty ← inferType x
+        if ty.isSort || ty.isForall != type.isForall then continue
+        if ty.getAppFn != type.getAppFn && !(ty.getAppFn.isConst && type.getAppFn.isConst) then
+          continue
+        if ← isProp ty then
+          if ← near ty type then return .visit x
     if let some (_, a, b) := type.eq? then
       if ← agree a b then return .done (← mkEqRefl a)
     else if let some (a, b) := type.iff? then
@@ -1195,8 +1206,7 @@ def build (src dest : Name) : CoreM Unit := do
     match c with
     | .thmInfo a =>
       let mut v ← clean a.value
-      if !jets then
-        v ← smaller v (← try clean (← (dropSteps v).run') catch _ => pure v)
+      v ← smaller v (← try clean (← (dropSteps v).run') catch _ => pure v)
       v ← smaller v (← reduce v true)
       if v.approxDepth ≤ 700 then
         v ← smaller v (← openBlocks v)

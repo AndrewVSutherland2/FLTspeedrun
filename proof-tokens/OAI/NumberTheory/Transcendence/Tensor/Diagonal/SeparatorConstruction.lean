@@ -532,4 +532,3 @@ theorem HasSeparator.assemblyStep : HasSeparator where
     refine ⟨_, _, ?_, fun M =>
       ⟨Separator.scheme M _ _ le_rfl Nat.lt_two_pow_self.le le_rfl, Separator.card ..⟩⟩
     exact Nat.mul_pos (Nat.pow_pos <| by decide) <| Nat.succ_pos _
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

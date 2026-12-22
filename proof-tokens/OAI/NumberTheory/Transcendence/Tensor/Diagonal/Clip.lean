@@ -267,4 +267,3 @@ theorem clip_prod [DecidableEq I] {J : I → Type} [∀ i, Fintype <| J i] B C L
     exact_mod_cast Nat.mul_le_mul_right N <| Nat.mul_le_mul_right w <| (Nat.mul_le_mul_right _ (by
       omega : 2 ≤ 8*B)).trans hL
   linarith [show 0 ≤ S.card* 2*B*(C+2)*w by positivity]
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

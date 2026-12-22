@@ -106,5 +106,3 @@ lemma ξ_ne s : F.ξ s ≠ 0 := by
   grind
 lemma param_ne : F.param ≠ 0 := by
   simpa only [← F.frob_ξ 0] using (map_ne_zero_iff _ (F.frob _).injective).mpr <| F.ξ_ne _
-end Fontaine
-end OAI.NumberTheory.Beal.Jets

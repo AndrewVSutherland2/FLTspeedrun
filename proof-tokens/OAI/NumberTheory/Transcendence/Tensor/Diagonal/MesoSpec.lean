@@ -70,4 +70,3 @@ structure MesoScheme (s : Scale) extends SepScheme s.mesoNames s.mesoShrink s.me
 
 class HasMeso  where
   scheme s : Nonempty <| MesoScheme s
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

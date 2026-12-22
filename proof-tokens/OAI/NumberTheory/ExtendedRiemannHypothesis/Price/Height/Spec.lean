@@ -30,4 +30,3 @@ def ColdPrice.height {K } [Field K] [NumberField K] (H : ColdPrice K)  :=
 def Price.HeightInput  :=
   ∀ K [Field K] [NumberField K],
     ∃ H : ColdPrice K, H.height
-end OAI.NumberTheory.ExtendedRiemannHypothesis

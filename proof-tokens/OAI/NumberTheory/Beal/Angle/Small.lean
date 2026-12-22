@@ -78,4 +78,3 @@ theorem exists_angle (he : 0 < η) (he' : η ≤ 1/10) : ∃ g : Angle, g.η = �
 
 /-- Choose an angle with specified parameter. -/
 instance : Nonempty Angle := (exists_angle (by norm_num) le_rfl).nonempty
-end OAI.NumberTheory.Beal.Angle

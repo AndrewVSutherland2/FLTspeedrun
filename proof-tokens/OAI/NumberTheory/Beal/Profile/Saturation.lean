@@ -8,8 +8,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel.H
 open Cone Profile ProbeCalculus G Filter MeasureTheory OAI.NumberTheory.ABC.Witt
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable {L : LocalModel B p} {I : Sector} {a d : ℝ} {f : ℝ → ℝ} [Bose]
-variable {Ω : World L.series}
+  {L : LocalModel B p} {I : Sector} {a d : ℝ} {f : ℝ → ℝ} [Bose] {Ω : World L.series}
 omit [Bose] in
 def Low (a d : ℝ) (f : ℝ → ℝ)  := ∀ r, 0 < r → r * (f r - a) ≤ d
 local notation "T" => (Probe.tap (up a) : L.Screen I Shape.id)
@@ -96,7 +95,7 @@ namespace OAI.NumberTheory.Beal.LocalModel.Saturation
 open Cone Profile ProbeCalculus G H Filter Set MeasureTheory
 open scoped Topology
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable {L : LocalModel B p} {F : Type} [Finite F] {q : ℕ}
+  {L : LocalModel B p} {F : Type} [Finite F] {q : ℕ}
 structure Labels (L : LocalModel B p) q (l : F → B)  where
   mem : ∀ x, l x ∈ L.O
   fixed : ∀ x, L.av (l x ^ q - l x) < 1
@@ -325,4 +324,3 @@ theorem bound (hl : Labels L q l) (hq : ∃ m , q = p.val ^ m)
   apply (finite_bound hl hq hk hs hA h hD ht).weaken
   rw [← map_add, Asymptotic.const_le, add_mul]
   exact add_le_add le_rfl <| (le_div_iff₀ ht).mp hD'
-end OAI.NumberTheory.Beal.LocalModel.Saturation

@@ -121,4 +121,3 @@ theorem ramp_account a D (h : 0 < H) (hq : 0 < q) {M e }
         Fintype.card_fin]
       unfold  waste
       linear_combination e * D.len * ramp_sum h hq hM
-end OAI.NumberTheory.Beal.Calibration.Taper

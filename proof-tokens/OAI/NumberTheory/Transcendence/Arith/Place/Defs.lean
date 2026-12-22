@@ -166,5 +166,3 @@ variable (v : PPlace K p)
 @[simp] lemma deg_place : v.place.deg = v.val.deg := rfl
 @[simp] lemma base_place : v.place.base = some v.val.resPrime := rfl
 @[simp] lemma not_isInf : ¬v.place.IsInf := Option.some_ne_none _
-end PPlace
-end OAI.NumberTheory.Transcendence.Arith

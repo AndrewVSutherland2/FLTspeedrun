@@ -67,4 +67,3 @@ lemma expect_pen_le {r b } (hr : 0 < r) (hb : 0 < b) {n } d i :
   simp only [G]
   rw [← add_div, log_div (by positivity) hb.ne', log_mul hb.ne' hr.ne']
   linear_combination WeakComposition.expect_mul_log_le d i / (2*b) + r/2 * mul_inv_cancel₀ hb.ne'
-end OAI.NumberTheory.Beal.PowerPrice

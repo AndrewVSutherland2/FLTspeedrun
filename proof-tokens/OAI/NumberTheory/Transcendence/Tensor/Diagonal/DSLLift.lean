@@ -96,8 +96,7 @@ theorem patch_injective (e : c.idx ↪ I) : Function.Injective <| c.patch e :=
 def intoFin (c : Codec α) {n } (h : c.len ≤ n)  :=
   (Finite.equivFin c.idx).toEmbedding.trans <| Fin.castLEEmb h
 
-variable [Finite I]
-variable {S : Signals σ} {x : σ → α}
+variable [Finite I] {S : Signals σ} {x : σ → α}
 theorem Easy.patch (h : c.Easy w S k x) (e : c.idx ↪ I) :
     (word _).Easy w S k fun s => c.patch e <| x s := by
   intro j
@@ -229,6 +228,3 @@ theorem realize (hn : width c .. ≤ n) (hq : max 4 w ≤ q) (hk : 0 < k)
   obtain ⟨t, ht, _⟩ := hE i i
   use (decide_eq_decide.mp <| hi t ht).mp ht.1
   exact fun ⟨hx, rfl⟩ i => decide_eq_true ⟨x, i, hx, rfl⟩
-end
-end JointPairs
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

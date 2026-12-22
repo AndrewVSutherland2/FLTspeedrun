@@ -152,4 +152,3 @@ def PatchRule  :=
 
 /-- Assembly node supplying the patch rule from the crossing rule. -/
 def CrossingImpliesPatch  := CrossingRule → PatchRule
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

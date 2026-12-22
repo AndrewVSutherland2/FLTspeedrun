@@ -284,4 +284,3 @@ lemma Place.finite_comap f (v : Place K) : {w : Place L | w.comap f = v}.Finite 
   exact (w.base_comap f).symm
 
 instance : Countable <| Place K := Countable.of_equiv _ <| Equiv.sigmaFiberEquiv Place.base
-end OAI.NumberTheory.Transcendence.Arith

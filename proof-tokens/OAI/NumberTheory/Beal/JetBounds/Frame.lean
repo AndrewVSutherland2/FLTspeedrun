@@ -128,4 +128,3 @@ structure Frame (L : Series u) (P : Prism p K) (b : Budget p) where
   le_cap_ghost {s } (hs : s.1 ≤ b.shifts) I g {D } {t} :
     Period p D → g.Flat D t → g.area ≤ (ghost s I g).cap
 attribute [instance] Frame.ring Frame.finite
-end OAI.NumberTheory.Beal.Jets

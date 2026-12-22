@@ -1,9 +1,7 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cyclic.BridgeBounds
-noncomputable section
 namespace OAI.NumberTheory.Beal.Cyclic
-open Bridge Spectral Real OAI.NumberTheory.Transcendence.Arith NumberField
-open Shape
+open Bridge Spectral Real OAI.NumberTheory.Transcendence.Arith NumberField Shape
 lemma exists_field {S } (h : S.Finite) :
     ∃ (K : Type) (_ : Field K) (_ : NumberField K) (_ : IsGalois ℚ K)
       (f : K →+* Qbar), S ⊆ Set.range f := by
@@ -38,4 +36,3 @@ theorem global_of_spectral (hsi : SpectralInequality) (hlb : LocalBridge) :
     apply f.injective
     rw [map_mul, map_pow, map_intCast, map_intCast, hz, div_mul_cancel₀ _ <| by exact_mod_cast hy] :
       z'^4 * Y = X) hg hA hl hbig
-end OAI.NumberTheory.Beal.Cyclic

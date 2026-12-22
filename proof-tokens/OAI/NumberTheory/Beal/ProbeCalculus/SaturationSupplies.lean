@@ -4,13 +4,11 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
 open scoped Classical
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u}
-variable {X Y Z : ι → Type}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {X Y Z : ι → Type}
 variable {A : ∀ i, Env (X i)} {B : ∀ i, Env (Y i)}
 variable {C : ι → Type} [∀ i, Finite (C i)] [∀ i, Nonempty (C i)]
-variable {I J K : Sector}
-variable {W : World L} {a b : Plane} {s t : ι → Plane}
-variable {x x' : W.Val X} {y : W.Val Y}
+variable {I J K : Sector} {W : World L} {a b : Plane} {s t : ι → Plane}
+  {x x' : W.Val X} {y : W.Val Y}
 open Saturation
 namespace World
 theorem adm_const (W : World L) (f : ∀ i, X i) : W.Adm fun i _ => f i :=
@@ -359,5 +357,3 @@ theorem supplies_pi {κ } [Fintype κ] {X : κ → ι → Type}
   have hloc  := local_pi.mpr hy
   exact ⟨_, hloc, free_sum.mpr ⟨had.pair hloc.1, fun j =>
     free_comap.mpr ⟨had.pair hloc.1, hf j⟩⟩⟩
-end World
-end OAI.NumberTheory.Beal.ProbeCalculus

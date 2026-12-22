@@ -158,5 +158,3 @@ theorem tends_div_q p :
   apply div_le_div_of_nonneg_right <| (sqrt_sqrt_pow hb).symm.le.trans
     <| pow_le_pow_left₀ (sqrt_nonneg _) (Nat.lt_floor_add_one _).le _
   positivity
-end Seed
-end OAI.NumberTheory.Beal

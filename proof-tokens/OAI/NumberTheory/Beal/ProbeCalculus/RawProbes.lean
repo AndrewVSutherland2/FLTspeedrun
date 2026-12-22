@@ -40,14 +40,12 @@ section
 variable {κ : Type} (u : Ultrafilter ι) {v : Ultrafilter κ}
 abbrev Series.pack (L : ι → Series v) : Series <| tensor u v := ⟨fun z => (L z.1).lab z.2⟩
 
-variable {L : ι → Series v}
-variable {X : ι → κ → Type}
+variable {L : ι → Series v} {X : ι → κ → Type}
 end
 
 /-! ### Contexts and raw probes -/
 
-variable {L : Series u}
-variable {X Y Z : ι → Type}
+variable {L : Series u} {X Y Z : ι → Type}
 variable {A : ∀ i, Env (X i)} {B : ∀ i, Env (Y i)}
 variable {C : ι → Type} [∀ i, Finite (C i)] [∀ i, Nonempty (C i)]
 variable {D : ι → Type} [∀ i, Finite (D i)] [∀ i, Nonempty (D i)]
@@ -173,10 +171,8 @@ abbrev pack u {L : ι → Series v} {X : ι → κ → Type}
 end Raw
 end
 
-variable {Γ : Ctx L C} {Δ : Ctx L D} {Θ : Ctx L E}
-variable {I J : Sector} {s t : ι → Plane}
-variable {f : ∀ i, D i → C i} {e : ∀ i, D i ≃ C i}
-variable {x x' : ∀ i, C i → X i} {y : ∀ i, C i → Y i}
+variable {Γ : Ctx L C} {Δ : Ctx L D} {Θ : Ctx L E} {I J : Sector} {s t : ι → Plane}
+  {f : ∀ i, D i → C i} {e : ∀ i, D i ≃ C i} {x x' : ∀ i, C i → X i} {y : ∀ i, C i → Y i}
 namespace Ctx
 /-! ### Extension and isomorphism -/
 
@@ -436,6 +432,3 @@ theorem exists_at (Γ : Ctx L C) : ∃ t : ι → ℝ, Γ.At (fun i => up <| t i
   rw [more_b,hc,Body.comap_tap,← Body.taps_singleton]
   apply (Costs.free_low hg _).choose_spec ((hI i).comp he) _ hd
   simp [t,hg]
-end Ctx
-end ProbeCalculus
-end OAI.NumberTheory.Beal

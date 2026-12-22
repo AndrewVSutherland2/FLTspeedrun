@@ -127,6 +127,3 @@ def tap (u : A → 𝓞 K) (h : ℝ) (m  := 0)  := ∑ i, Test.tap (P.rowTap u i
 
 /-- Array of taps after taking linear combinations. -/
 def taps (B : Matrix A A <| 𝓞 K) (h : A → ℝ) (m  := 0)  := ∑ a, P.tap (B a) (h a) m
-end
-end Packet
-end OAI.NumberTheory.Beal

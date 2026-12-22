@@ -331,4 +331,3 @@ theorem Tight.overhead {K } [Field K] [CharZero K] {W } (hw : Tight W)
       fun x hx => hm x <| Finset.mem_of_mem_erase hx
     rw [coeff _ <| Finset.insert_nonempty .., coeff _ hne, bits_bool, mul_one, mul_one] at hu
     exact sub_nonpos.mp <| hu.trans <| sub_nonpos.mpr <| ih _ (Finset.erase_ssubset hz) hne
-end OAI.NumberTheory.Transcendence.Tensor.Flat

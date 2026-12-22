@@ -219,4 +219,3 @@ theorem LocalBound.unit [Unique X] (t : LocalIndex K) : LocalBound t (fun _ : X 
 theorem LocalBound.pow {t } {v : X → K} {a} (h : LocalBound t v a) n :
     LocalBound t (tpow v n) <| n * a := by
   simpa  using LocalBound.pi (Y := Fin n)   fun _ => h
-end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

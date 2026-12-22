@@ -1,7 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
 
-noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus.Read
 open Cone
 variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {X : ι → Type}
@@ -24,4 +23,3 @@ theorem raise_tap {Y : ι → Type} a (f : ∀ i, X i → Y i) (ht : 0 ≤ t) :
   intro W x ha
   rw [World.sees_raise ht, World.sees_tap, World.shift_at, World.sees_sup, World.sees_raise ht,
     World.sees_bot, World.sees_tap, sub_neg_eq_add, and_iff_right ha]
-end OAI.NumberTheory.Beal.ProbeCalculus.Read

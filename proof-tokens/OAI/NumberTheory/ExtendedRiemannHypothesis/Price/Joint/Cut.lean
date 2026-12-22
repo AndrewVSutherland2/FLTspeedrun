@@ -78,4 +78,3 @@ theorem cut [Nonempty A] T {d c } (h : |c| < d * log (Nat.card A)) :
   use Level Q b, inferInstance, nonempty_Level <| by omega, fun i => create K <| e i, fun j t k =>
     contract K (e j) k t, fun _ _ _ => v_create .., fun _ _ _ => v_contract .., h₂, fun _ _ _ _ =>
       rfl
-end OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint

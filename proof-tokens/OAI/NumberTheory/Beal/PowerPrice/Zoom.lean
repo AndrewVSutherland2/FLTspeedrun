@@ -7,8 +7,7 @@ import OAI.NumberTheory.Beal.Asymptotic
 noncomputable section
 namespace OAI.NumberTheory.Beal.PowerPrice.Rig
 open Cone
-variable {A X S B : Type} [Field A] [Field B] {ι : S → Type}
-variable (R : Rig A X ι)
+variable {A X S B : Type} [Field A] [Field B] {ι : S → Type} (R : Rig A X ι)
 lemma absorb_tap [Finite X] L :
     Body.view L R.tap + Body.tap L 0 id = Body.view L R.tap := by
   rw [Body.tap, ← Body.view_sup, sup_eq_left.mpr R.tap_zero.copy_le]
@@ -29,8 +28,7 @@ variable [Finite X]
 def leg (p : PriceAt B) (e : A →+* B) (z : ∀ s, ι s → B) (s : S) (f : ℕ → ℝ)  :=
   Leg.series p.lab (R.signal e z s) f
 
-variable [Fintype S]
-variable (p : PriceAt B) (e : A →+* B) (z : ∀ s, ι s → B) (f : S → ℕ → ℝ)
+variable [Fintype S] (p : PriceAt B) (e : A →+* B) (z : ∀ s, ι s → B) (f : S → ℕ → ℝ)
 def body  := Body.view p.lab R.tap + ∑ s, (R.leg p e z s <| f s).atSite (up <| R.top s)
 lemma sep_body : (R.body p e z f).Sep := (Body.sep_view R.separates).add_right _
 def charge  := (R.body p e z f).cost R.env
@@ -55,9 +53,8 @@ lemma charges_mono m α {b ε } (hb : 0 < b) (hε : 0 ≤ ε) (s : S) :
 namespace Rig
 variable [Fintype S] [∀ s, Fintype (ι s)] (R : Rig A X ι)
 section Finite
-variable [Finite X] [Nonempty X]
-variable {a : Arena A B} {p : PriceAt B} (ha : a.Generic p)
-variable (w : ∀ s, ι s → ℝ)
+variable [Finite X] [Nonempty X] {a : Arena A B} {p : PriceAt B} (ha : a.Generic p)
+  (w : ∀ s, ι s → ℝ)
 def bid (a : Arena A B) (p : PriceAt B) (w : ∀ s, ι s → ℝ)  := R.trial.price a p <| extend X w 0
 
 include ha
@@ -156,7 +153,7 @@ end
 open Gauss Cone OAI.NumberTheory.Transcendence.Arith Finset Asymptotic Filter Topology
 open scoped BigOperators
 variable {K A S : Type} [Field K] [NumberField K] [Field A]
-variable {e : K →+* A} {P : System e} (Z : Zoom P)
+  {e : K →+* A} {P : System e} (Z : Zoom P)
 variable {ι : S → Type} [Fintype S] [∀ s, Fintype (ι s)]
 variable {X : ℕ → Type} (R : ∀ n, Rig A (X n) ι) [∀ n, Nonempty (X n)]
 variable (Q : ∀ s, ι s → ℝ)
@@ -274,4 +271,3 @@ theorem pf [Costs] (h : P.Valid) {m } (hm : ∀ s, 0 < m s) (hp : Payable Z R Q 
   rw [mk_const_mul]
   exact smul_le_smul_of_nonneg_left (hp α _ <| by positivity)
     <| add_nonneg (by positivity) <| sum_nonneg fun v _ => v.place.weight_pos.le
-end OAI.NumberTheory.Beal.PowerPrice

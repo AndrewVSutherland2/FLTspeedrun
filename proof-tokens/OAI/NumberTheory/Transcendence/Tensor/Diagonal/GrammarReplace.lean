@@ -542,6 +542,3 @@ theorem weight {l } (hs : ∀ d j v, ((C.alt d j).rule v).Small l) j :
     (Zipper.tab_present ..)
     (Zipper.matches_glue C.win C.edge (C.tag P j) P.inv P.fits)
     fun v => hs ..
-end Catalog
-end CutDeck
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar

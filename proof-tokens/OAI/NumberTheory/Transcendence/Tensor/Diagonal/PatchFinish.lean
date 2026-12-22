@@ -516,4 +516,3 @@ theorem CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
   rw [← h.leg]
   use (hr _).fst .., (hr _).snd ..
   simp [hn, fun i => (hu i).2 x hx]
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

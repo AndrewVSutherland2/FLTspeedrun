@@ -6,14 +6,11 @@ The one-letter increment uses Mathlib's quadratic estimate for the exponential.
 import OAI.NumberTheory.Beal.Calibration.TreePrice
 import OAI.NumberTheory.Beal.Rate.Tactic
 section
-noncomputable section
-set_option autoImplicit false
 namespace OAI.NumberTheory.Beal.Calibration.Tree
 open Real NumberField Module Spectral WindowPrice
 open scoped BigOperators Classical
 variable {K : Type} [Field K] [NumberField K]
-variable {s : Input K} {C : TestPrice K} {D : ℕ} {g : Rate} {ε : ℝ}
-variable {A J : Type} {l : ℕ}
+  {s : Input K} {C : TestPrice K} {D : ℕ} {g : Rate} {ε : ℝ} {A J : Type} {l : ℕ}
 section Moment
 variable {A' : Type} [Fintype A] [Nonempty A] [Fintype A'] [Nonempty A']
 theorem mgf_product f h :
@@ -115,5 +112,3 @@ theorem Valid.child [Fintype J] [Nonempty A] (hx : r.Valid l x)
     exact ((hb j).1.ne <| congrArg Prod.fst h).elim
     exact ((hb k).1.ne <| congrArg Prod.fst h.symm).elim
     exact congrArg Sum.inr <| congrArg Prod.snd h
-end Run
-end OAI.NumberTheory.Beal.Calibration.Tree

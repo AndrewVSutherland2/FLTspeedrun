@@ -18,7 +18,7 @@ abbrev flat B {Ω : Type} (u : Ultrafilter Ω)  :=
 
 section determinant
 variable {J I : Type} [Fintype J]
-variable {Ω : Type} (u : Ultrafilter Ω) (L : Ω → LocalModel B p) (b : Ω → ℝ)
+  {Ω : Type} (u : Ultrafilter Ω) (L : Ω → LocalModel B p) (b : Ω → ℝ)
 /-- Price of fresh single input with powers at the lines j, scores s j before
 division by zoom. Includes the floor tap. -/
 def oneCost (S : Sector) (d : Plane) (h : J → Plane) (s : J → ℝ) : Asymptotic <| flat B u :=
@@ -254,5 +254,3 @@ theorem cost_raw [Costs] s (hs : 0 ≤ s) :
   rw [Leg.comap_power]
   rfl
   exact fun x => L.int.mul_mem (L.lab.scl_mem_int.mpr <| hs ..) <| L.lift_av x
-end Rear
-end OAI.NumberTheory.Beal.Degree

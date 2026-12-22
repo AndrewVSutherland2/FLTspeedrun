@@ -83,5 +83,3 @@ each input coordinate occurs as some output coordinate with matching weights. -/
 def Unary.Reflects {m n } {S T } (g : Unary m n S T)  :=
   ∀ i, ∃ j, m * S.w i = n * T.w j ∧
     ∀ {R } [CommRing R] (x : S.X R), T.coord (g.f x) j = S.coord x i
-end Shape
-end OAI.NumberTheory.Beal.Profile

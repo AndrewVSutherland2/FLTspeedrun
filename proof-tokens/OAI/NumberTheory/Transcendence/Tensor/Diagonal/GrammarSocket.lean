@@ -234,4 +234,3 @@ theorem Map.match_env {G : Map V} {e : V → Env A} :
 
 theorem Map.match_env_of (G : Map V) (f : V → A) : G.Match <| onPorts Env.sock <| G.env f :=
   match_env.mpr fun _ => rfl
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

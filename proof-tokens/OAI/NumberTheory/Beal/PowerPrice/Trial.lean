@@ -76,5 +76,3 @@ lemma av_mark {a : Arena A B} {p } (ha : a.Generic p)
   rename_i h
   rw [map_one, h, hf, neg_zero, Real.exp_zero]
   exact ha ..
-end Rig
-end OAI.NumberTheory.Beal.PowerPrice

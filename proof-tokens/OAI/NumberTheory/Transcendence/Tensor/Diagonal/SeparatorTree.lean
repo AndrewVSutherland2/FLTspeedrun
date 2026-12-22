@@ -429,4 +429,3 @@ end Separator
 
 theorem HasNames.assemblyStep : HasNames :=
   ⟨fun M => ⟨Separator.Parent.nameScheme M⟩, fun M B => ⟨Separator.Parent.sumScheme ..⟩⟩
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

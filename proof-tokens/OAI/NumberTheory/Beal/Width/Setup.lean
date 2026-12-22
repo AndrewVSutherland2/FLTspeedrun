@@ -373,4 +373,3 @@ theorem exists_setup (hD : 1 < D) {ε } (hε : 0 < ε) :
   simpa [P.leaf_zero, P.S.width P.pos] using hw.trans <| by rates 
   rates 
   exact Nat.cast_le (α := ℝ).mpr hq |>.trans_eq <| g.cast_n _
-end OAI.NumberTheory.Beal.Width

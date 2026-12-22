@@ -190,5 +190,3 @@ lemma exists_gain_gt g D {t b } (ht : 0 ≤ t) (hb : b < D.len * t) :
     simp [f, Band.len, div_div_div_cancel_right₀ _] : f 0 = D.len * t).symm).exists
   obtain ⟨G⟩ := exists_grid hd ht
   exact ⟨G.mesh, G.fits, h.trans_le G.gain⟩
-end Mesh
-end OAI.NumberTheory.Beal.Segre

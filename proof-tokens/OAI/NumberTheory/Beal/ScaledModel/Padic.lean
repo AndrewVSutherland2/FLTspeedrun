@@ -10,7 +10,7 @@ namespace CPLift
 variable {p : ℕ} [Fact p.Prime] {F : Type}
 section
 variable [NormedField F] [IsAlgClosed F] [CompleteSpace F]
-variable (w : PPlace K p) (e : K →+* F) (he : ∀ x, ‖e x‖ = w.place.abv x)
+  (w : PPlace K p) (e : K →+* F) (he : ∀ x, ‖e x‖ = w.place.abv x)
 include he
 lemma algCl : ∃ f : PadicAlgCl p →+* F, (∀ x, ‖f x‖ = ‖x‖) ∧ ∀ x, f (w.embedding x) = e x := by
   -- The closure of K inside the algebraic closure contains ℚp, by density of ℚ.
@@ -252,5 +252,3 @@ theorem sec_mul (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) :
     (L.lab i).eventually_mem_S <| L.cp_mem_O i n <| by rw [norm_mul]; exact
         (mul_le_of_le_one_left (norm_nonneg _) hx).trans hy] with j hd h1 h2 h3
   rwa [LocalModel.red_sub _ h3 <| mul_mem h1 h2, LocalModel.red_mul _ h1 h2] at hd
-end
-end OAI.NumberTheory.Beal.ScaledModel

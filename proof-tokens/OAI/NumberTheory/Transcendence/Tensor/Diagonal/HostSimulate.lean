@@ -549,4 +549,3 @@ theorem assemblyStep : HostDiagonal := by
   let J : S.Session := .mk x y fun t u => hy ..
   use J.input, val_eq_one_add _ _ _ ?_
   simp [verifier_count, J.score_pinCounts]
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Host

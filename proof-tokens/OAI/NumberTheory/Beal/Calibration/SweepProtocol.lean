@@ -110,5 +110,3 @@ structure Tags.Valid H  where
     t.probe j d ≤ Probe.tap (up d)
   stable j {d } (hd : d ∈ Set.Icc s.base H) :
     (t.probe j d).ScalarStable
-end SweepData
-end OAI.NumberTheory.Beal.Calibration

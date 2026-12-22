@@ -373,8 +373,7 @@ end Noises
 
 /-! ## The combined transmission and its recovery bounds. -/
 
-variable [Fintype J] [Fintype D] [Finite X] [Nonempty X]
-variable {W : World L.series} {z : W.Val R.Data}
+variable [Fintype J] [Fintype D] [Finite X] [Nonempty X] {W : World L.series} {z : W.Val R.Data}
 theorem sees_transcript f :
     W.Sees (R.transcript f) z ↔
       W.Sees R.pageBase (fun k w => (z k w).1) ∧
@@ -440,4 +439,3 @@ theorem recover : (R.noises R.winMode).right R.pageEnv ≤ R.padded ⊔ R.side.l
 
 theorem padded_lower : (R.pages true).cost + (R.noises R.winMode).cost ≤ R.padded.cost :=
   Read.cost_decouple' (R.pages_lower.trans le_sup_left) R.side R.recover
-end OAI.NumberTheory.Beal.WindowPrice.Mux.Schedule.Run

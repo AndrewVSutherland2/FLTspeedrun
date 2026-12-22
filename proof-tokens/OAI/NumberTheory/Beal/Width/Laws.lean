@@ -80,5 +80,3 @@ structure API [NumberField K] (c : Cost K)  where
 
   eventual D (hD : 1 < D) ε (hε : 0 < ε) :
     ∀ᶠ g in atTop, ∃ F : Family K, F.Good c g D ε
-end Width
-end OAI.NumberTheory.Beal

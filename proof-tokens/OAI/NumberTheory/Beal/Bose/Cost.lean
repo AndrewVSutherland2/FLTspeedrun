@@ -71,5 +71,3 @@ theorem boseCost_sub_nat_le (hd : 0 ≤ d) (hs : 0 < s) {n : ℕ} (hn : 0 < n) :
   simpa using sum_le_sum (s := range n) fun i _ =>
     exp_le_one_iff.mpr <| div_nonpos_of_nonpos_of_nonneg
       (neg_nonpos.mpr <| mul_nonneg (Nat.cast_nonneg i) hs.le) hd
-end
-end OAI.NumberTheory.Beal

@@ -4,7 +4,7 @@ import OAI.NumberTheory.Beal.Gauss.Descent
 noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss
 open Cone OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Arith
-open OAI.NumberTheory.Transcendence.Tensor Filter Topology
+  OAI.NumberTheory.Transcendence.Tensor Filter Topology
 open scoped BigOperators
 variable {A B K : Type} [Field A] [Field B] [Field K] [NumberField K]
   {H : ColdPrice A} {a : Arena A B} {i : K →+* A}
@@ -195,4 +195,3 @@ theorem core_of_prices [CharZero B] (pf : H.ProductFormula)
   exact fun v t => ⟨_, (b ..).compact, hr t v, (b ..).continuous_price⟩
   intro X _ L T hn hi m h V t ht
   exact eq _ hi ▸ (hm _ ht).2 ⟨X,L,T,hn,hi,m,h⟩ V
-end OAI.NumberTheory.Beal.Gauss

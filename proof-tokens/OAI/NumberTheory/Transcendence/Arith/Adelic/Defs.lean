@@ -68,6 +68,3 @@ lemma expect_comp i (f : (E →+* A) → ℝ) :
     NumberField.Embeddings.card,
     ← Module.finrank_mul_finrank ℚ E F, Nat.cast_mul,
     ← mul_assoc, mul_comm (Module.finrank .. : ℝ)]
-end
-end Emb
-end OAI.NumberTheory.Transcendence.Arith

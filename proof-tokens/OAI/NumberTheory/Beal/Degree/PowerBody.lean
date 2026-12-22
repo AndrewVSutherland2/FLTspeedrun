@@ -287,5 +287,3 @@ theorem frameLE_pay_sum {I } S b {f : I → Body L X} {e : I → ℝ}
 variable {a b c d : Body L X} {e : ℝ}
 theorem FrameLE.sandwich (h : b.FrameLE c e) (hab : a ≤ b) (hcd : c ≤ d) : a.FrameLE d e := by
   simpa using ((frameLE_of_le hab).trans h).trans <| frameLE_of_le hcd
-end
-end OAI.NumberTheory.Beal.Cone.Body

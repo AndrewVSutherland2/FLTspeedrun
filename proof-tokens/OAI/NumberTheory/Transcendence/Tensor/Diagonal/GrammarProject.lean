@@ -317,4 +317,3 @@ theorem Deck.bundle_eq {b : I → ℕ} (L : ∀ i, Deck ..) (C : CostGate D)
   have hc i  := by
     simpa using congrArg (fun c => (L i).cost c.rows) (u i).2.symm
   simp only [hc, CostGate.coeff, ite_mul, zero_mul]
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

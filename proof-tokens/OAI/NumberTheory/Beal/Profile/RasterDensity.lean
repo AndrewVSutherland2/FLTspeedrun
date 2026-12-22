@@ -5,9 +5,8 @@ namespace OAI.NumberTheory.Beal.LocalModel.G
 open Cone Profile ProbeCalculus MeasureTheory Filter Set
 open scoped Topology ENNReal
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable {L : LocalModel B p} {I J : Sector} {S : Shape}
-variable {a b h k s t : ℝ} {f g : ℝ → ℝ} {c : B}
-variable {P R : L.Screen I S}
+  {L : LocalModel B p} {I J : Sector} {S : Shape} {a b h k s t : ℝ} {f g : ℝ → ℝ} {c : B}
+  {P R : L.Screen I S}
 section
 local notation "Q" => q L I S
 local notation "C" => Asymptotic.const (U B)
@@ -447,4 +446,3 @@ lemma cert_dense (hf : Radial a f) {ε } (hε : 0 < ε) :
     exact ⟨_, radial_tent hs, ⟨cert_tent hs, h⟩, k⟩ : ∃ j, Radial .. ∧ p j ∧ cost ν .. ≤ ε)
   refine ⟨_, c, k, (cost_triangle ν hj hg hf).trans ?_⟩
   rwa [cost_of_le _ h, zero_add]
-end OAI.NumberTheory.Beal.LocalModel.G

@@ -160,4 +160,3 @@ theorem width_tail_sub I (hs : S.Nonempty) (ht : T.Nonempty) :
   intro 
   rw [width_eq_integral_add,width_eq_integral_add,Finset.image_union,Finset.image_union,
     tail, neg_smul, add_sub_add_comm]
-end OAI.NumberTheory.Beal.Cone.Proof

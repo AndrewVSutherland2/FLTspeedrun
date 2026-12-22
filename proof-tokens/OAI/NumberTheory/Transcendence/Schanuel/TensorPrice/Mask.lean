@@ -10,8 +10,7 @@ open scoped Classical
 open Filter Topology
 open scoped Pointwise
 section
-variable {K S S' I X : Type} [Field K]
-variable {Y J : Type}
+variable {K S S' I X : Type} [Field K] {Y J : Type}
 section
 variable [Finite I] [Finite J] [Finite X] [Finite Y]
 namespace Raw
@@ -578,4 +577,3 @@ lemma AsymptoticSpan.mask {x } (buy : AsymptoticSpan x V) (hl : Live V) :
   obtain ⟨r,rfl⟩ := y.exists_rep
   obtain ⟨s,rfl⟩ := z.exists_rep
   exact rate_mask hc hm _ _ k hy
-end OAI.NumberTheory.Transcendence.Schanuel.TensorPrice

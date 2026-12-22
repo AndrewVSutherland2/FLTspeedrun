@@ -340,5 +340,3 @@ theorem iterates G n (hn : Function.Injective n)
     _ ≤ 2^b * Nat.card V := Nat.mul_le_mul_right _ hb
   have := Nat.mul_le_mul_right (G.cross <| p <| 4096*b) ha
   grind
-end Separator
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

@@ -450,4 +450,3 @@ lemma DualBound.word_unmap {f } {g } (h : Function.LeftInverse g f)
   by_cases hz : w = 0
   simp [hz]
   exact r w <| Finset.mem_filter.mpr ⟨hm,hz⟩
-end OAI.NumberTheory.Transcendence.Schanuel.TensorPrice

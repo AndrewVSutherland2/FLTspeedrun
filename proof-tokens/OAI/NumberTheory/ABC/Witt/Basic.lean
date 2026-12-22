@@ -129,5 +129,3 @@ theorem slot_teich_mul r (x : W p s R) j :
   change (ofFull (teichmuller p r) * _).slot _ = _
   rw [← map_mul, scale_full]
   rfl
-end W
-end OAI.NumberTheory.ABC.Witt

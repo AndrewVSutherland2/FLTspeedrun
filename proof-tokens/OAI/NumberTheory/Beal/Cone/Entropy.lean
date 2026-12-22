@@ -8,9 +8,7 @@ open Body OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcende
 open scoped Classical
 open Filter Topology
 section
-variable [Costs]
-variable {L : PriceModel} {X Y : Type} [Finite X] [Nonempty X]
-variable {b c : Body L X}
+variable [Costs] {L : PriceModel} {X Y : Type} [Finite X] [Nonempty X] {b c : Body L X}
 /-- The corrected stage is convex and bounded above on the positive ray,
 so it is antitone. -/
 theorem stage_anti R (b : Body L X) : Antitone <| stage b R := by
@@ -456,8 +454,7 @@ theorem concentration {b : Body L X} R (hb : b.Sep) ε (hε : 0 < ε) :
     _ = _ := by rw [← Finset.mul_sum]; ring
 end
 
-variable {I : Sector} {S : Finset Plane} {f : X → Y}
-variable {r : ℝ} {R : Rows X} {b : Body L X} {n : ℕ}
+variable {I : Sector} {S : Finset Plane} {f : X → Y} {r : ℝ} {R : Rows X} {b : Body L X} {n : ℕ}
 def diff I S T r :=
   Flat.width (S ∪ T ∪ tail I r) - Flat.width (S ∪ tail I r)
 theorem diff_nonneg I S T r : 0 ≤ diff I S T r :=
@@ -602,4 +599,3 @@ theorem free_low [Finite X] (hb : b.Sep) I :
   rw [comap_taps] at hhold
   refine (cost_taps_eq (hc.add_right d) (hf.post _) (Finset.singleton_nonempty _) hhold T ?_).le
   exact fun s hs a ha => (hT a ha s hs).trans <| (hh p).trans <| ht p ⟨s,hs,rfl⟩
-end OAI.NumberTheory.Beal.Cone.Proof

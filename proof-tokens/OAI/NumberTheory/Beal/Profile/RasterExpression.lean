@@ -5,9 +5,8 @@ namespace OAI.NumberTheory.Beal.LocalModel.G
 open Cone Profile ProbeCalculus MeasureTheory Filter Set
 open scoped Topology ENNReal
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable {L : LocalModel B p} {I J : Sector} {S : Shape}
-variable {a b h k s t : ℝ} {f g : ℝ → ℝ} {c : B}
-variable {P R : L.Screen I S}
+  {L : LocalModel B p} {I J : Sector} {S : Shape} {a b h k s t : ℝ} {f g : ℝ → ℝ} {c : B}
+  {P R : L.Screen I S}
 local notation "Q" => q L I S
 local notation "C" => Asymptotic.const (U B)
 local notation "ν" => L.μShape I S 1
@@ -338,5 +337,3 @@ lemma raise (hf : Rep a f P) (hh : a ≤ h) :
   rw [← pull_one]
   apply (hf.pull hh score_one).congr
   simp [bend]
-end Rep
-end OAI.NumberTheory.Beal.LocalModel.G

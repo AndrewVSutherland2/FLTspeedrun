@@ -190,6 +190,3 @@ theorem exists_wire_tight {Y } [Finite Y] L
     mul_nonpos_of_nonneg_of_nonpos w.val.place.weight_pos.le <| C.wire_nonpos ..] at h
   exact sub_eq_zero.mp <| (mul_eq_zero.mp <| h v <| Finset.mem_univ _).resolve_left
     v.val.place.weight_pos.ne'
-end Setting
-end Envelope
-end OAI.NumberTheory.ExtendedRiemannHypothesis

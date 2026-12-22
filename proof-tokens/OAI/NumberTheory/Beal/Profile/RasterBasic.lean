@@ -13,8 +13,7 @@ namespace OAI.NumberTheory.Beal.LocalModel.G
 open Cone Profile ProbeCalculus MeasureTheory Filter Set
 open scoped Topology ENNReal
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable {L : LocalModel B p} {I J : Sector} {S : Shape}
-variable {a b h s t k : ℝ} {f g j : ℝ → ℝ}
+  {L : LocalModel B p} {I J : Sector} {S : Shape} {a b h s t k : ℝ} {f g j : ℝ → ℝ}
 def bend (h k : ℝ) (f : ℝ → ℝ) : ℝ → ℝ := fun r => max h <| f r - k / r
 def line (a b s : ℝ)  := bend a s fun _ => b
 lemma radial_line (hs : 0 < s) : Radial a <| line a b s := .hinge _ _ hs
@@ -282,4 +281,3 @@ lemma pull_sc_sup_tap (hh : a ≤ h) (P : L.Screen I S) c :
 
 lemma pull_q [Bose] (hc : Score L c k) (hs : 0 ≤ s) :
     (Q a b s).pull (up a) (sc L S c) = Q a b (s + k) := L.bose.pull_query_scale hs hc.mem hc.av
-end OAI.NumberTheory.Beal.LocalModel.G

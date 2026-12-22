@@ -375,5 +375,3 @@ theorem straighten (cross : CrossingRule) N C :
     _ ≤ cap*(2*J) * (w/J) := by
       simpa only [mul_assoc cap] using Nat.mul_le_mul_left _ <| div_lower w J hJ hw
     _ < _ := Nat.mul_lt_mul_of_pos_right (Nat.lt_succ_self _) <| Nat.div_pos hw hJ
-end Polygon
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Patch

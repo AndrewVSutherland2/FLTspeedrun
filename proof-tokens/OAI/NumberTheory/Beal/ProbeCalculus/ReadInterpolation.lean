@@ -4,8 +4,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
 section
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L}
-variable {X Y Z : ι → Type}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L} {X Y Z : ι → Type}
 variable {A : ∀ i, Env (X i)} {B : ∀ i, Env (Y i)} {C : ∀ i, Env (Z i)}
 variable {I J K : Sector} {a b c : Plane} {s t : ι → Plane}
 variable {D : ι → Type} [∀ i, Finite (D i)] [∀ i, Nonempty (D i)]
@@ -503,5 +502,3 @@ theorem interp_ticket_shift (p : ProbeRequest L X) (h : c = (1 - t) • a + t �
   subst c
   exact .of_forall fun i => (Body.Slide.refl _).shift ..
   simpa  [Raw.seed_shift] using Ctx.price_shift_mix _ h
-end Read
-end OAI.NumberTheory.Beal.ProbeCalculus

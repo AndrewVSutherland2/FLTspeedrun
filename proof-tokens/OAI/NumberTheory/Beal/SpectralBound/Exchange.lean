@@ -90,10 +90,10 @@ theorem Afford.win {K } [Field K] [NumberField K] {v } {κ }
 end
 
 open Calibration Spectral ProbeCalculus WindowPrice Cone Profile
-open NumberField OAI.NumberTheory.Transcendence.Arith
+  NumberField OAI.NumberTheory.Transcendence.Arith
 open scoped Classical BigOperators
 variable {K : Type} [Field K] [NumberField K] {s : Input K} {q : ℕ} {A : Type} [Fintype A]
-variable {S : State s q A} {v : FinPlace K}
+  {S : State s q A} {v : FinPlace K}
 section
 theorem Scene.flagH_mem (z : Scene s) i : flagH s z.U z.t v i ∈ Set.Icc 0 z.U :=
   Act.mix_h_mem s v (sub_nonneg.mpr (z.flag_lt v).le) (z.flag_add_lt v).le <| .inl i
@@ -441,4 +441,3 @@ theorem exchange_lab [Nonempty A] [L.WindowLaws]
   calc
     _ ≤ _ := add_le_add le_rfl <| Read.UB.cost <| upgrade P hr
     _ ≤ _ := by rw [← add_assoc]; exact add_le_add (decouple L P hr) le_rfl
-end OAI.NumberTheory.Beal.SpectralBound

@@ -7,8 +7,7 @@ open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
 variable {ι : Type} {u : Ultrafilter ι} {L : Series u}
 open OAI.NumberTheory.Transcendence.Arith Spectral
 variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {P : Prism v.resPrime K} {s : Input K}
-variable {b : Budget v.resPrime}
+  {v : FinPlace K} {P : Prism v.resPrime K} {s : Input K} {b : Budget v.resPrime}
 /-- Hot and cold coefficients in the row of the slot. -/
 def hot (s : Input K) (v : FinPlace K) (τ : Gal(K/ℚ))  := (s.flag v).pivot <| s.L <| s.slot τ
 def cold (s : Input K) (v : FinPlace K) (τ : Gal(K/ℚ))  := (s.flag v).cross <| s.L <| s.slot τ
@@ -240,5 +239,3 @@ theorem cap_mark [IsGalois ℚ K] {j } {g } {t x } {hx }
     ← Finset.mul_sum, ← Finset.mul_sum, loss]
   unfold collisions
   ring
-end Frame
-end OAI.NumberTheory.Beal.Jets

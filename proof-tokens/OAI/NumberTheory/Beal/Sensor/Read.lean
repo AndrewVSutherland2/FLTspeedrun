@@ -43,4 +43,3 @@ def read (s : J)  :=
 
 /-- Total price of the protocol. -/
 def cost [Fintype J]  := ∑ s, Asymptotic.st (P.read L δ s).cost
-end OAI.NumberTheory.Beal.WindowPrice.Mux

@@ -5,7 +5,6 @@ The lattice point estimate uses Mathlib's tendsto_card_div_pow_atTop_volume'.
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ABC.LogRootDiscriminant
 noncomputable section
-set_option autoImplicit false
 namespace OAI.NumberTheory.Beal.Width
 open NumberField Module Matrix Filter MeasureTheory Real
 open scoped Topology Pointwise Kronecker
@@ -251,4 +250,3 @@ theorem exists_sphere_block {ε L } (hε : 0 < ε) (hL : 0 ≤ L) :
   apply hs.trans_eq
   rw [radius, ← mul_assoc, mul_pow, sq_sqrt <| by positivity]
   simp  [Nat.cast_mul, Nat.cast_ofNat, mul_assoc]
-end OAI.NumberTheory.Beal.Width

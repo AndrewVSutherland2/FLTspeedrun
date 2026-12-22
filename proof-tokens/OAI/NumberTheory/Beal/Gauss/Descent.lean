@@ -11,10 +11,9 @@ coefficients needn't belong to it. Weight-descent code adapted from
 `OAI.NumberTheory.ExtendedRiemannHypothesis/Price/Descent.lean`.
 -/
 
-noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss
 open OAI.NumberTheory.ExtendedRiemannHypothesis NumberField OAI.NumberTheory.Transcendence.Arith
-open OAI.NumberTheory.Transcendence.Tensor
+  OAI.NumberTheory.Transcendence.Tensor
 open scoped BigOperators
 variable {A K E X : Type} [Field K] [NumberField K] [Field E] [NumberField E]
   [Field A] [CharZero A] [Algebra.IsAlgebraic ℚ A]
@@ -97,4 +96,3 @@ theorem descend {H : ColdPrice A} (pf : H.ProductFormula)
     show p v.val = q v from dite_eq_left v.property]
   exact Finset.sum_le_sum fun z _ => mul_le_mul_of_nonneg_left
     (sub_le_sub (hw ..) le_rfl) z.val.place.weight_pos.le
-end OAI.NumberTheory.Beal.Gauss

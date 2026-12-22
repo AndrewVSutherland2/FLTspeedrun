@@ -328,5 +328,3 @@ theorem exists_scaled_dimensions t u δ (ht : 0 < t) (hu : 0 < u)
   convert h.sub <| d.const_mul 2 using 1
   funext ; unfold   s; push_cast; ring
   ring
-end Fermion
-end OAI.NumberTheory.Transcendence.Shared.SpectralBooks

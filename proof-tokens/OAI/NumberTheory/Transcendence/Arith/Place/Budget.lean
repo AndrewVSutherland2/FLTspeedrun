@@ -40,5 +40,3 @@ lemma eventually_abvMax (hx : (Set.range x).Finite) (hx0 : x ≠ 0) :
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hx0
   filter_upwards [eventually_abvMax_le_one hx, eventually_one hi] with v hv hv'
   exact hv.antisymm <| hv'.symm.le.trans <| v.le_abvMax hx i
-end Place
-end OAI.NumberTheory.Transcendence.Arith

@@ -254,4 +254,3 @@ theorem benign_power [Nonempty X] {m }
   rcases hd a.1 fun j => (x j, y j) with e|e
   simp [g, e]
   simp [g, e]
-end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

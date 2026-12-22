@@ -663,5 +663,3 @@ theorem correct [SparseGenus] (B : Bus s) : B.Correct where
     obtain ⟨V,_,f,G,rfl,h⟩ := hm.weavable
     let S : Snapshot .. := .mk V G f h hm.inputs
     use S.deal, S.deal_records
-end Bus
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

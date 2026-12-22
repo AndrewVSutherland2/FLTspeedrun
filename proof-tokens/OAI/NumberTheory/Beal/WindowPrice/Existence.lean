@@ -48,8 +48,7 @@ end TestPrice
 
 namespace Pool
 variable [NumberField K] {F : Type} [Field F] [CharZero F] [IsAlgClosed F]
-variable {e : K →+* F} {S : Gauss.System e} (Z : Gauss.Zoom S)
-variable (v₀ : FinPlace K) {κ : ℝ}
+  {e : K →+* F} {S : Gauss.System e} (Z : Gauss.Zoom S) (v₀ : FinPlace K) {κ : ℝ}
 /-- Cold lab at given scale. -/
 def frozen (g : Factor)  := (Z.coldLab v₀).scale g.val g.property
 
@@ -95,8 +94,7 @@ lemma W_cost v (hk : 0 < κ) :
 end
 
 variable {X : Type} [Finite X] [Nonempty X] {A : Env X}
-variable {D : Type} [Fintype D] (P : Mux K A Unit D 1)
-variable [Costs] [Bose] [Profiles] (hs : S.Valid)
+  {D : Type} [Fintype D] (P : Mux K A Unit D 1) [Costs] [Bose] [Profiles] (hs : S.Valid)
 /-! ## Single-scale properties -/
 
 lemma stretch g δ :
@@ -206,4 +204,3 @@ theorem from_inputs [Cone.Costs] [Degree.PenaltyTheory] [UnivBose] [Profiles]
   obtain ⟨S, hs⟩ := g <| algebraMap K <| AlgebraicClosure K
   obtain ⟨Z⟩ := Gauss.exists_zoom S
   exact (Pool.frame ..).reduce fun _ => Pool.literal Z (Classical.ofNonempty : PPlace K 2).val hs
-end OAI.NumberTheory.Beal.WindowPrice

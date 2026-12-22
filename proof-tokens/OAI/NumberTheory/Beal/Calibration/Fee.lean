@@ -2,7 +2,6 @@
 import OAI.NumberTheory.Beal.Calibration.Polar
 import OAI.NumberTheory.Beal.Rate.Tactic
 
-noncomputable section
 
 namespace OAI.NumberTheory.Beal
 open WindowPrice Spectral Real NumberField
@@ -177,4 +176,3 @@ theorem eventually_fee [IsGalois ℚ K] :
         2 * ((S.P.angle.leaf s.band).width - 2 * s.band.width) *
           (S.width + OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε) ≤
       g.r (-9000000))
-end OAI.NumberTheory.Beal.Calibration.State

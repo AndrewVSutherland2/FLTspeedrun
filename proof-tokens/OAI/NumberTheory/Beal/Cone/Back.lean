@@ -93,8 +93,7 @@ end
 variable {L : PriceModel} {X Y Z : Type}
 section
 section
-variable {b c : Body L X}
-variable {t u : Fam L.K X}
+variable {b c : Body L X} {t u : Fam L.K X}
 /-- Feed through a tensor `A`: if a family available from body `c` gets converted
 to body `b` upon contraction with `A`, the price of using `b` instead of `c` is
 at most the price of `A`. -/
@@ -145,8 +144,7 @@ theorem frame_sum {I } s {b c : I → Body L X} {d : I → ℝ}
 end
 
 section
-variable {I : Type}
-variable {M N : Leg L X} {f g : I → X → L.K} {a p : Plane}
+variable {I : Type} {M N : Leg L X} {f g : I → X → L.K} {a p : Plane}
 theorem sim_atSite [Finite I] a (hg : ∀ i, g i ∈ M.space) :
     (M.atSite a).out.Sim L.int <| Fam.atom a g := by
   obtain ⟨_,_,h⟩ := M.exists_gen
@@ -293,8 +291,7 @@ theorem taps_insert p S (f : X → Y) :
 end
 
 open Filter Topology
-variable [Finite X] [Nonempty X] {b : Body L X}
-variable {a : Plane}
+variable [Finite X] [Nonempty X] {b : Body L X} {a : Plane}
 section
 variable [Finite Y] [AddCommGroup Y] {c : Body L Y}
 abbrev mixed (b : Body L X) (c : Body L Y) (f : X → Y) (p : Plane)  :=
@@ -489,8 +486,7 @@ theorem free_rear {f } (hr : 0 ≤ r) (hb : b.Sep) (h : Holds b <| (view L <| R.
   simpa [width_tail_union hr i.2] using ord_taps_image (hb.add_right c) (tail_ne ..) k <| tail I r
 end
 
-variable [Finite Y] [Nonempty Y] {R : Rows X} {R' : Rows Y}
-variable {e : X ≃ Y} {r : ℝ}
+variable [Finite Y] [Nonempty Y] {R : Rows X} {R' : Rows Y} {e : X ≃ Y} {r : ℝ}
 omit [Nonempty Y] in
 theorem le_iso (he : R.env.IsIso R'.env e) (b : Body L Y) (hr : 0 ≤ r) :
     (b.backed R' r).ord ≤ ((b.comap e).backed R r).ord := by
@@ -520,4 +516,3 @@ theorem stage_iso (he : R.env.IsIso R'.env e) (b : Body L Y) (hr : 0 ≤ r) :
     rw [comap_tap,← taps_singleton,← taps_singleton]
     exact taps_congr fun _ _ => e.injective.eq_iff : (tap L 0 id).comap e = tap ..), ord_iso he _
       hr, ord_std _ _ hr]
-end OAI.NumberTheory.Beal.Cone.Proof

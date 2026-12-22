@@ -517,4 +517,3 @@ lemma Smooth.expense (e : p.d = dist) {A } {g} (h : Smooth b.n (A ∘ mark r b) 
   apply (Geodesic.chord p e ..).trans
   rw [coe_halfTime]
   linarith  
-end OAI.NumberTheory.Transcendence.Schanuel.Cube

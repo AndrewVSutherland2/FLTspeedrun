@@ -11,9 +11,8 @@ open Cone ProbeCalculus
 variable {K : Type} [Field K] [NumberField K] {q : ℕ} {A J : Type}
 namespace SweepData
 open OAI.NumberTheory.Transcendence.Arith Sweep WindowPrice
-variable [Fintype A] [DecidableEq A] [Fintype J]
-variable {s : SweepData K q A J} {g : Rate}
-variable {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ}
+variable [Fintype A] [DecidableEq A] [Fintype J] {s : SweepData K q A J} {g : Rate}
+  {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ}
 variable (r : L.SweepPack s.P.angle.cut (span g) (g.r 12000))
 def tags : s.Tags L.series where
   N := r.N
@@ -63,5 +62,3 @@ theorem tags_valid [L.WindowLaws] (hs : s.Valid g) : (tags r).Valid (tile v) <| 
   defect j d hd := by
     apply (r.defect _ (hs.slot_le j) (hs.base_nonneg.trans hd.1) hd.2 le_rfl).le.trans
     simp [band, mul_assoc]
-end SweepData
-end OAI.NumberTheory.Beal.Calibration

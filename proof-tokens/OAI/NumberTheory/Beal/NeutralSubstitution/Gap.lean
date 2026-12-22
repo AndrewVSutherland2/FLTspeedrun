@@ -7,7 +7,7 @@ noncomputable section
 
 namespace OAI.NumberTheory.Beal.NeutralSubstitution
 open Real NumberField OAI.NumberTheory.Transcendence.Arith Filter
-open Cone ProbeCalculus WindowPrice Profile Spectral
+  Cone ProbeCalculus WindowPrice Profile Spectral
 open scoped Classical
 variable {K : Type} [Field K] [NumberField K]
 section
@@ -483,4 +483,3 @@ lemma gap T (ht : ∀ j, 0 ≤ Y.t j) {ε } (hε : 0 < ε) :
   apply le_trans _ <| hR p hp ..
   apply P.C_transfer.cost_mono
   gcongr; exact le_self_add
-end OAI.NumberTheory.Beal.NeutralSubstitution

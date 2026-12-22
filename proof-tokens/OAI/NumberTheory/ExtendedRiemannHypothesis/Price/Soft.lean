@@ -270,4 +270,3 @@ lemma continuous_soft (hw : 0 ≤ w) : Continuous <| soft (I := I) w := by
   simp  [ite_eq_right hp.ne']
   exact (continuous_scaleBot hp).comp <| continuous_logBot.comp <| continuous_finsetSum _ fun i _ =>
     continuous_expBot.comp <| (continuous_scaleBot <| inv_pos.mpr hp).comp <| continuous_apply i
-end OAI.NumberTheory.ExtendedRiemannHypothesis

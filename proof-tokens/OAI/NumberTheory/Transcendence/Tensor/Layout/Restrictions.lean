@@ -5,8 +5,7 @@ noncomputable section
 
 namespace OAI.NumberTheory.Transcendence.Tensor.Layout
 section
-variable {S S' S'' X Y Z I K : Type}
-variable {A : I → Type}
+variable {S S' S'' X Y Z I K : Type} {A : I → Type}
 variable (L : Layout S X) (M : Layout S Y) (N : Layout S Z) (D : ∀ i, Layout S (A i))
 /-! ## Supports -/
 
@@ -95,7 +94,6 @@ theorem local_id : L.Local L id := fun _ _ _ => id
 theorem local_const y : L.Local M fun _ => y := fun s _ _ _ => M.refl ..
 theorem local_fst : (L.prod M).Local L Prod.fst := fun _ _ _ h => h.1
 theorem local_snd : (L.prod M).Local M Prod.snd := fun _ _ _ h => h.2
-theorem local_eval i : (pi D).Local (D i) fun x => x i := fun _ _ _ h => h i
 theorem local_comap (e : Y ≃ X) : (L.comap e).Local L e := fun _ _ _ => id
 theorem local_atom_iff s f : L.Local (atom s Y) f ↔ L.At s f := by
   constructor
@@ -217,9 +215,8 @@ contraction (summing out variables of a product layout). These give a
 calculus of restrictions on finite formats.
 -/
 
-variable {S S' X Y Z X' Y' I K K' : Type}
-variable {L : Layout S X} {M : Layout S Y} {N : Layout S Z}
-variable {T T' : X → K} {U : Y → K} {V : Z → K}
+variable {S S' X Y Z X' Y' I K K' : Type} {L : Layout S X} {M : Layout S Y} {N : Layout S Z}
+  {T T' : X → K} {U : Y → K} {V : Z → K}
 section Monoid
 variable [CommMonoid K]
 theorem Pure.congr (h : L.Pure T) (e : ∀ x, T x = T' x) : L.Pure T' := funext e ▸ h
@@ -262,10 +259,6 @@ theorem Pure.pull {f } (h : L.Pure T) (hf : M.Local L f) : M.Pure fun y => T <| 
 
 theorem Pure.tmul (h : L.Pure T) (k : M.Pure U) : (L.prod M).Pure <| tmul T U :=
   (h.pull <| L.local_fst M).mul <| k.pull <| L.local_snd M
-theorem pure_tpi {A : I → Type} [Fintype I] {D : ∀ i, Layout S _}
-    {T : ∀ i, A i → K} (h : ∀ i, (D i).Pure <| T i) : (pi D).Pure <| tpi T :=
-  pure_prod fun i _ => (h i).pull <| local_eval D i
-
 theorem Pure.map (h : L.Pure T) (f : S → S') : (L.map f).Pure T := by
   obtain ⟨s,c,g,hg,e⟩ := h
   exact funext e ▸ (pure_const ..).mul <| pure_prod fun i _ => ((hg i).map f).pure
@@ -516,4 +509,3 @@ theorem res_sum_shared [Finite X] [Fintype I] {U : I → Y → K} (s : Finset S)
     (hL : L.supp ⊆ s) (hM : M.supp ⊆ s) (h : ∀ i, L.Res T M <| U i) :
     (L.prod <| shared (fun a : s => (a:S)) I).Res (tmul T <| Tensor.shared s I K) M
       fun y => ∑ i, U i y := sum_shared_kernel (RingHom.id K) s hL hM h
-end OAI.NumberTheory.Transcendence.Tensor.Layout

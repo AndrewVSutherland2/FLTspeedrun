@@ -108,8 +108,7 @@ theorem rel_equivalence (A : Env X) I : Equivalence <| A.rel I := by
   obtain ⟨R,rfl⟩ := A.rows_exists
   use fun _ _ _ => rfl, fun h i hi => (h i hi).symm, fun h k i hi => (h i hi).trans <| k i hi
 
-variable {A : Env X} {B : Env Y} {C : Env Z}
-variable {f : X → Y} {g : Y → Z} {x x' : X}
+variable {A : Env X} {B : Env Y} {C : Env Z} {f : X → Y} {g : Y → Z} {x x' : X}
 @[simp] theorem rel_refl : A.rel I x x := (A.rel_equivalence I).refl x
 theorem rel_anti (hle : I ≤ J) (h : A.rel J x x') : A.rel I x x' := by
   obtain ⟨R,rfl⟩ := A.rows_exists
@@ -152,5 +151,3 @@ namespace Rows
   Env.ext fun _ _ _ => R.prod_rel S
 @[simp] theorem env_pi [Fintype κ] {X : κ → Type} (R : ∀ i, Rows <| X i) :
     (pi R).env = Env.pi fun i => (R i).env := Env.ext fun _ _ _ => pi_rel _
-end Rows
-end OAI.NumberTheory.Beal.Cone

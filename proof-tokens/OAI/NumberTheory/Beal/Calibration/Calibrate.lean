@@ -263,9 +263,8 @@ end OAI.NumberTheory.Beal.Calibration.PolarAux
 namespace OAI.NumberTheory.Beal.Calibration
 section
 open ProbeCalculus Cone WindowPrice Spectral PolarAux
-open Real Module OAI.NumberTheory.Transcendence.Arith
-variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {κ : ℝ}
+  Real Module OAI.NumberTheory.Transcendence.Arith
+variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ}
 /-- Aggregating interpolations with upgrade allowances. -/
 lemma aggregate {ι } {u : Ultrafilter ι} {L }
     {X } [Finite X] [Nonempty X] {A : Env X}
@@ -334,4 +333,3 @@ theorem calibrate {K } [Field K] [NumberField K] [IsGalois ℚ K]
   exact Tree.calibration_of_selection (Tree.selection s (Width.of_saturated P <| Segre.saturated P)
     <| sweepUpper ..)
     (polar s P) <| taper ..
-end OAI.NumberTheory.Beal.Calibration

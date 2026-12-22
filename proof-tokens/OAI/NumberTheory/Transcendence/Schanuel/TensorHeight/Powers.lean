@@ -53,8 +53,7 @@ theorem fits_scaled {v : X → K} a g :
   rw [Real.rpow_neg <| by norm_num, inv_pow, inv_mul_le_iff₀ <| by positivity, two_add,
     mul_pow, mul_comm _]
 
-variable {L : Layout S X} {M : Layout S Y} {v : X → K} {z : Y → K}
-variable {W : WeightTest K S}
+variable {L : Layout S X} {M : Layout S Y} {v : X → K} {z : Y → K} {W : WeightTest K S}
 theorem liquid_power [Fintype S] [Nonempty X] (res : L.Res v M z) :
     ∃ d, ∀ n a b W,
       0 ≤ b →
@@ -265,5 +264,3 @@ lemma liquid [Finite S] (h : PowerBound P x a b) {ε } (he : 0 < ε) :
   have le : bits (InfinitePlace K) + charge d n ≤ ε*n
   linarith  [(div_le_iff₀ <| half_pos he).mp hn, cn]
   use n, np, (g n).mono (by gcongr) le fun _ _ => id
-end PowerBound
-end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

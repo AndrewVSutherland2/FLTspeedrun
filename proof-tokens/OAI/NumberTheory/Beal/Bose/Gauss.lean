@@ -13,4 +13,3 @@ class UnivBose  where
       {p p'} (L : LocalModel S.B p) (L' : LocalModel S.B p')
       (h : L.toPriceAt = S.lab s) (h' : L'.toPriceAt = S.lab s') :
     L.μ = L'.μ
-end OAI.NumberTheory.Beal

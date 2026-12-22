@@ -35,4 +35,3 @@ theorem gen_sum {I } [Fintype I] {M : I → Leg ..} {D : I → Type} {f : ∀ i,
   rintro ⟨g,hg,rfl⟩
   choose k hk using fun i => Set.mem_range.mp <| hg <| Finset.mem_univ i
   use k, Finset.prod_congr rfl fun i _ => hk i
-end OAI.NumberTheory.Beal.Cone.Leg

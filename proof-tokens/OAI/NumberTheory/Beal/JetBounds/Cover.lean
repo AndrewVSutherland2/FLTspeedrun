@@ -5,7 +5,7 @@ import OAI.NumberTheory.Beal.JetBounds.Separation
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open Cone ProbeCalculus Filter NumberField
-open ProbeCalculus.BProbe OAI.NumberTheory.Transcendence.Arith Profile
+  ProbeCalculus.BProbe OAI.NumberTheory.Transcendence.Arith Profile
 variable {K : Type} [Field K] [NumberField K]
 /-- The embedding for markers that apply τ⁻¹. -/
 def emb (v : FinPlace K) (τ : Gal(K/ℚ)) : K →+* ℂ_[v.resPrime] :=
@@ -13,7 +13,7 @@ def emb (v : FinPlace K) (τ : Gal(K/ℚ)) : K →+* ℂ_[v.resPrime] :=
 theorem emb_apply v τ (x : K) : emb v τ x = v.embedding (τ⁻¹ x) := rfl
 
 variable {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ}
-variable {P : Prism v.resPrime K} {b : Budget v.resPrime}
+  {P : Prism v.resPrime K} {b : Budget v.resPrime}
 /-- Ghost windows on global literals are the ordinary windows at
 shifted frequencies. -/
 def Realized (F : Frame L.series P b)  :=
@@ -32,8 +32,7 @@ def Available (v : FinPlace K) (P : Prism v.resPrime K)  :=
 /-- Lower jet interface. -/
 def Lower K [Field K] [NumberField K]  := ∀ v : FinPlace K, ∃ P, Available v P
 
-variable {W : World L.series}
-variable {T : Frame L.series P b} {x y : W.Val (fun _ => 𝓞 K)}
+variable {W : World L.series} {T : Frame L.series P b} {x y : W.Val (fun _ => 𝓞 K)}
 /-! ## Choosing the budget -/
 
 theorem exists_budget p E s n :
@@ -122,8 +121,7 @@ theorem scaled_win (hk : 0 < κ) m (g : Strip b) : Window 0 fun r => g <| r / fr
   simpa  [div_eq_inv_mul] using g.win.dilate <| inv_pos.mpr <| freq_pos   hk
 
 namespace Ready
-variable (h : Ready T)
-variable {m : ℕ} {τ : Gal(K/ℚ)} {g : Strip b} {f : ℝ → ℝ}
+variable (h : Ready T) {m : ℕ} {τ : Gal(K/ℚ)} {g : Strip b} {f : ℝ → ℝ}
 include h
 theorem iff_realizesProfile (hm : m ≤ b.shifts) (ht : W.Typed c.I x) (hf : W.At 0 x) :
     W.SuppliesAtCut c (T.jet c.J (m,emb v τ) 1 g) (T.push W x) ↔
@@ -206,8 +204,7 @@ end
 end Strip
 
 namespace Ready
-variable [Profiles] (h : Ready T)
-variable {m : ℕ} {τ : Gal(K/ℚ)} {g : Strip b}
+variable [Profiles] (h : Ready T) {m : ℕ} {τ : Gal(K/ℚ)} {g : Strip b}
 include h
 theorem leaf {I } (hm : m ≤ b.shifts)
     (hx : L.RealizesProfile W (.full I) ((a.leaf D).up 0 t) <| τ⁻¹ • x) :
@@ -217,9 +214,8 @@ theorem leaf {I } (hm : m ≤ b.shifts)
     fun r hr => by simp [Strip.leaf, Strip.clip_apply, hr]
 
 section
-variable (hm : m ≤ b.shifts)
-variable (hx : L.RealizesProfile W (.full a.left) ((a.leaf D).up 0 l) (τ⁻¹ • x))
-variable (hy : L.RealizesProfile W (.full a.right) ((a.leaf D).up 0 u) (τ⁻¹ • y))
+variable (hm : m ≤ b.shifts) (hx : L.RealizesProfile W (.full a.left) ((a.leaf D).up 0 l) (τ⁻¹ • x))
+  (hy : L.RealizesProfile W (.full a.right) ((a.leaf D).up 0 u) (τ⁻¹ • y))
 variable (hl : 0 ≤ l) (hu : 0 ≤ u) (hg : g.Wants (freq v κ m) D t)
 include hm hx hy hl hu hg
 theorem mul_one (ht : t ≤ (1-a.η)/2 * (l+u)) :
@@ -482,4 +478,3 @@ theorem covers (lower : Lower K) (hk : 0 < κ) (hu : v.abv (discr K) = 1)
         Nat.lt_succ_self _⟩
   simpa [R.up_of_mem _ _ hr'] using ((D i).up_of_mem _ _ hn).ge
   use (a,0), Finset.mem_univ _, (R.up_of_notMem _ _ hr').trans_le <| (hf _).le hr
-end OAI.NumberTheory.Beal.Jets

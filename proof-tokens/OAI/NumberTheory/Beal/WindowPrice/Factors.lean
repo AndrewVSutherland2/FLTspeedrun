@@ -55,4 +55,3 @@ lemma factorMean_le {f } {c } (hf : Bdd f)
   refine exists_targets.choose_spec _ ⟨(Bdd.const c).sub hf,
     J, inferInstance, inferInstance, w, fun g => ?_⟩
   simpa only [mul_sub, Finset.sum_sub_distrib,  Finset.sum_mul] using sub_nonneg.mpr <| h g
-end OAI.NumberTheory.Beal.WindowPrice

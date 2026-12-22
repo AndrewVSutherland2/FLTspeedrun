@@ -242,5 +242,3 @@ theorem tendsto_stage {R } (hR : T.env = R.env) w v t :
   simp  [Trial.stage, T.tape_ord]
   exact (hc ..).sub continuous_const
   exact fun _ _ h _ => Costs.stage_antitone R (T.body_sep ..) h
-end Core
-end OAI.NumberTheory.Beal.Gauss

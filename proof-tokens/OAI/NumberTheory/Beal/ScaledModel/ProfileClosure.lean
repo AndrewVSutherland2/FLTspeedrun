@@ -187,5 +187,3 @@ theorem of_cover {ι } {s : Finset ι} {f : ι → ℝ → ℝ}
     obtain ⟨f', hf', hx', h'⟩ := ih hx.2 hf.2
     exact ⟨_, hf.1.sup hf', hx.1.sup hx' hf.1 hf', by simp,
       by grind⟩
-end ScaledModel.RealizesProfile
-end OAI.NumberTheory.Beal

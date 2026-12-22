@@ -42,8 +42,7 @@ end
 
 section
 open Cone OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
-variable {A B : Type} [Field A] [Field B]
-variable {ν X : Type}
+variable {A B : Type} [Field A] [Field B] {ν X : Type}
 def coeff (P : X → MvPolynomial ν A) (d : ν →₀ ℕ) : X → A := fun x => (P x).coeff d
 
 /-- A price on the arena is good if variables have the desired valuations
@@ -88,7 +87,7 @@ A Gauss system satisfying the product formula inequality for constant tensors.
 -/
 
 open Cone OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
-open OAI.NumberTheory.Transcendence.Arith
+  OAI.NumberTheory.Transcendence.Arith
 variable {A B K : Type} [Field A] [Field B] [Field K] [NumberField K]
 /-- ℓ¹ archimedean bound for an ordinary tensor. -/
 def Arch {X : Type} [Fintype X] i (T : X → A) (M : (K →+* ℂ) → ℝ) :=
@@ -119,4 +118,3 @@ structure Core {i : K →+* A} (S : System i)  where
     ∑ v ∈ V, v.place.weight * S.mean v t (fun s =>
       S.cold.price.real L (S.arena.emb ∘ T) - (S.lab s).price.real L (S.arena.emb ∘ T)) ≤
       t * 𝔼 σ, M σ
-end OAI.NumberTheory.Beal.Gauss

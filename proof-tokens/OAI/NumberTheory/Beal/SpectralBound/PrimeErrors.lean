@@ -206,5 +206,3 @@ theorem Regular.sum_rebate {S : State s q A} {g } {δ }
   apply hc.sum_amount _ S.κ_pos
   grind
   grind
-end Calibration.State
-end OAI.NumberTheory.Beal

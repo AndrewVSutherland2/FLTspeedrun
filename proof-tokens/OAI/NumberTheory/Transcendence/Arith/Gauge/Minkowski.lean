@@ -253,4 +253,3 @@ theorem grid c {s } (hs : 0 ≤ s) :
     constructor <;> linarith [h u,h t,k u,k t] : |g u i - g t i| ≤ 1) 
   unfold g Int.fract
   ring
-end OAI.NumberTheory.Transcendence.Arith.Gauge

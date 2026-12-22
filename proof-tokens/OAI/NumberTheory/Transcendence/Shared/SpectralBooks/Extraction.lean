@@ -290,4 +290,3 @@ theorem truncatedIdentity_of_laurent (h : LaurentCrossingIdentity) : TruncatedId
   intro N
   rw [ite_eq_right <| fun he ↦ hab <| congrArg weight he, mul_zero]
   exact (truncatedRhs_eq_zero_of_weight_ne hi hij hab ..).symm
-end OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion

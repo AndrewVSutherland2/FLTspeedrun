@@ -7,9 +7,8 @@ namespace OAI.NumberTheory.Beal.Degree
 section
 open Real Matrix
 section hinge
-variable {K n : Type} [Field K] [Fintype n] [DecidableEq n]
-variable {v : AbsoluteValue K ℝ}
-variable {A B : GL n K} {d e : n → Kˣ}
+variable {K n : Type} [Field K] [Fintype n] [DecidableEq n] {v : AbsoluteValue K ℝ}
+  {A B : GL n K} {d e : n → Kˣ}
 /--
 The diagonal of a triangular representative is majorized (in log-price) by the
 singular values. Replace low-price rows with diagonal rows at a price threshold
@@ -226,7 +225,7 @@ end SAT
 end
 
 open Cone Real Matrix OAI.NumberTheory.ExtendedRiemannHypothesis
-open OAI.NumberTheory.Transcendence.Tensor
+  OAI.NumberTheory.Transcendence.Tensor
 structure Stage (L : PriceModel) (X J : Type) where
   c : Fam L.K X
   h : J → Plane
@@ -450,5 +449,3 @@ theorem det [∀ j, Nonempty <| D j] {Γ } (U : Γ → ∀ j, GL _ L.K)
   obtain ⟨w', e, he, hf⟩ := hsymm ..
   rw [Lines.act_mul]
   exact (S.val_le_reindex e he fun j x => congrArg ((B j).val.mulVec ·) <| hf ..).trans <| hx w'
-end Stage
-end OAI.NumberTheory.Beal.Degree

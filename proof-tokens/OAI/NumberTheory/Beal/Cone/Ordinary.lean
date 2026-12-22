@@ -2,13 +2,11 @@
 import OAI.NumberTheory.Beal.Cone.Convexity
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
 
-noncomputable section
 
 namespace OAI.NumberTheory.Beal.Cone.Proof
 open Body OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
 open scoped Classical
-variable {L : PriceModel} {X Y : Type} [Finite X]
-variable {t u : Fam L.K X} {b c : Body L X}
+variable {L : PriceModel} {X Y : Type} [Finite X] {t u : Fam L.K X} {b c : Body L X}
 /-- A simulation gives a (possibly non-strict) price decrease for totals. -/
 theorem val_le_of_sim (h : t.Sim L.int u) :
     L.price.val u.lay u.total ≤ L.price.val t.lay t.total := by
@@ -92,4 +90,3 @@ theorem ord_taps L X [Finite X] [Nonempty X]
   simp; exact View.supp_copies ..
   exact fun a ha _ _ h => (V.rel_layout_encode ..).mp h ha
   rw [soft_const,zero_add,Nat.card_eq_fintype_card]
-end OAI.NumberTheory.Beal.Cone.Proof

@@ -152,5 +152,3 @@ theorem Pure.covered (ht : t.Pure) s : t.Covered s := by
 
 theorem Taps.fee [Finite X] (ht : t.Taps) : t.fee = 0 := by
   induction t using induct2 <;> simp_all
-end Test
-end OAI.NumberTheory.Beal.WindowPrice

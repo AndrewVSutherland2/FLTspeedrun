@@ -234,5 +234,3 @@ lemma compact_of (E : Set <| Price K S) (he : IsClosed E)
 
 lemma d_nonneg a b : 0 ≤ p.d a b := p.nonneg _
 lemma width_nonneg [Finite I] (g : I → S) : 0 ≤ p.width g := p.nonneg _
-end Price
-end OAI.NumberTheory.Transcendence.Schanuel.TensorPrice

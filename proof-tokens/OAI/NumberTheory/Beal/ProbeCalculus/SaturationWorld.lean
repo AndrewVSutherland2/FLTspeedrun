@@ -4,8 +4,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
 open scoped Classical
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u}
-variable {X Y Z : ι → Type}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {X Y Z : ι → Type}
 variable {A : ∀ i, Env (X i)} {B : ∀ i, Env (Y i)}
 variable {C : ι → Type} [∀ i, Finite (C i)] [∀ i, Nonempty (C i)]
 variable {I J K : Sector}
@@ -262,5 +261,3 @@ variable {W : World L}
 theorem eventually_ge {c } (hc : W.root ≤ c) : ∀ᶠ d in W.charts, c ≤ d :=
   eventually_ge_atTop (.mk c hc : Set.Ici W.root)
 theorem eventually_root_le (W : World L) : ∀ᶠ c in W.charts, W.root ≤ c := eventually_ge le_rfl
-end World
-end OAI.NumberTheory.Beal.ProbeCalculus

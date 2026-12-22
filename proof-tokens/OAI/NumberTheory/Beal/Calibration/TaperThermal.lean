@@ -197,7 +197,7 @@ variable {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ}
 
 section
 variable {W : World L.series} {z : W.Val (fun _ => S.P.Assign)}
-variable (h : 0 < H) (hδ : (v.resPrime.val : 𝓞 K) ∣ S.P.stage.δ)
+  (h : 0 < H) (hδ : (v.resPrime.val : 𝓞 K) ∣ S.P.stage.δ)
   (ht : W.Sees (tint S L H) z)
 include h hδ ht
 theorem out x k τ :
@@ -366,4 +366,3 @@ theorem thermal (L : ScaledModel v <| H * S.κ) [L.WindowLaws]
   grind [State.marks, Test.read_add]
   rw [← map_add, Asymptotic.const_le]
   linear_combination total S h hq hm t
-end OAI.NumberTheory.Beal.Calibration.Taper

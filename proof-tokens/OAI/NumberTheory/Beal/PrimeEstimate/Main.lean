@@ -178,4 +178,3 @@ theorem result : Result := by
   (fun p hp hq => (hq.not_ge <| hn p hp).elim) <| by simp).1
   simp [y, δ] at he
   nlinarith [sqrt_pos.2 hx]
-end OAI.NumberTheory.Beal.PrimeEstimate

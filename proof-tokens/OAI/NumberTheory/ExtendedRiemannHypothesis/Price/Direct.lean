@@ -148,4 +148,3 @@ lemma le_block_of_shared (hs : s.Nonempty) (hw : 0 ≤ w)
   exact p.extract_pull hs ((L.supp_pow n).trans hL) (word_block hb n) Subtype.val
     Subtype.val_injective
     fun g => word_pull L T <| g.property.trans (Classical.choice hn).property.symm
-end OAI.NumberTheory.ExtendedRiemannHypothesis.FlexPrice

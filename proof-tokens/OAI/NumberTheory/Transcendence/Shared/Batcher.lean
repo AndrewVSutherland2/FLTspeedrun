@@ -302,4 +302,3 @@ theorem logbook_succ (x : Wires b α) i :
   simp only [logbook, Fin.val_succ, Fin.val_castSucc,
     List.take_succ_eq_append_getElem i.isLt, List.foldl_append]
   rfl
-end OAI.NumberTheory.Transcendence.Batcher

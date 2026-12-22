@@ -332,5 +332,3 @@ theorem zoom_le (h : Radial F) b : zoom F b ≤ logHaar := by
   exact Measure.map_mono (h.ν_le hb) negExp_me.measurable
   rw [zoom, ite_eq_right hb]
   exact bot_le
-end Radial
-end OAI.NumberTheory.Beal.LocalModel.BoseImpl

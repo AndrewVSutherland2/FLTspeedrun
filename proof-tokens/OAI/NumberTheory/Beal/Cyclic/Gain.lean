@@ -197,4 +197,3 @@ theorem Credible.chosen {F } hq {σ } (hσ : 0 ≤ σ)
   exact hupper.trans <| mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (by positivity)
     <| exp_le_one_iff.mpr <| by linarith) hc
   grind
-end OAI.NumberTheory.Beal.Cyclic

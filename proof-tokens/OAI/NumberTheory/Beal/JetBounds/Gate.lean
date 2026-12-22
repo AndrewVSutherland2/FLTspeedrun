@@ -4,15 +4,13 @@ import OAI.NumberTheory.Beal.JetBounds.Aligned
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u}
-variable {p : Nat.Primes} {K : Type} [Field K]
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {p : Nat.Primes} {K : Type} [Field K]
 namespace ProbeCalculus.World
 variable {c : Cut} {W : World L}
 section
 variable {X Y : ι → Type} [∀ i, Finite (X i)] [∀ i, AddCommGroup (X i)]
 variable [∀ i, Finite (Y i)] [∀ i, AddCommGroup (Y i)]
-variable {P Q : BProbe L c.J X} {F : BProbe L c.J Y}
-variable {x x' : W.Val X}
+variable {P Q : BProbe L c.J X} {F : BProbe L c.J Y} {x x' : W.Val X}
 /-- Supplied through a cut (focused with floor zero). -/
 def SuppliesAtCut (W : World L) (c : Cut) (P : BProbe L c.J X) (x : W.Val X)  :=
   W.Has (P.raw.focus c.I 0) x
@@ -67,8 +65,7 @@ abbrev output (a : Angle) : Cut := .mk a.all a.mid a.mid_le
 
 namespace Frame
 variable [NumberField K] {b : Budget p} {P : Prism p K}
-variable (T : Frame L P b) {s : Slot p K} {f g k : Strip b}
-variable {I : Sector} {c : Cut} {a : Angle}
+  (T : Frame L P b) {s : Slot p K} {f g k : Strip b} {I : Sector} {c : Cut} {a : Angle}
 def etaVal (W : World L) (s : Slot p K) : W.Val T.X := fun i _ => T.C.rep (P.eta s) i
 
 variable {W : World L} {x y : W.Val T.X}
@@ -111,6 +108,3 @@ theorem gate_two (hs : s.1 ≤ b.shifts) (hf : Strip.Gate a f ⊥ k) (hg : Strip
   refine (T.gate_one hs hg (by rwa [jet_bot]) hy).add
     <| (T.gate_F hf hx' ?_).mono <| T.jet_le _ _ _ _
   simp [F_bot, hz]
-end Frame
-end Jets
-end OAI.NumberTheory.Beal

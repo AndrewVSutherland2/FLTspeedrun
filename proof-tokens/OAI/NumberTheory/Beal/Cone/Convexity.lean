@@ -5,8 +5,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Cone.Body
 open OAI.NumberTheory.ExtendedRiemannHypothesis
 open scoped Classical
-variable {L : PriceModel} {X Y Z : Type} [Finite X]
-variable {b c : Body L X} {V : View Plane X} {f : X → Y}
+variable {L : PriceModel} {X Y Z : Type} [Finite X] {b c : Body L X} {V : View Plane X} {f : X → Y}
 /-- `b` carries taps jointly determining `f`. -/
 def Encodes (b : Body L X) (f : X → Y)  :=
   ∃ V , b + view L V ≤ b ∧
@@ -383,4 +382,3 @@ variable [Nonempty X] {b c : Body L X}
 theorem Body.FrameLE.stage {d } (h : b.FrameLE c d) R r :
     (b.backed R r).ord ≤ (c.backed R r).ord + d := by
   simpa  [backed, add_comm _] using h id _ <| sep_view <| R.backs_separates r
-end OAI.NumberTheory.Beal.Cone

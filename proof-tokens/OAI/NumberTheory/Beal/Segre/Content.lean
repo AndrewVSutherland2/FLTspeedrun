@@ -95,4 +95,3 @@ theorem synthesize (D : Subring R) x
     have := small true j
     omega
   simp
-end OAI.NumberTheory.Beal.Segre

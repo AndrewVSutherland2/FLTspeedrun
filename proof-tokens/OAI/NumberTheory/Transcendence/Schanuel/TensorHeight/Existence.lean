@@ -25,4 +25,3 @@ theorem HeightObstruction.of_estimates : Cube.Amplification → HeightObstructio
   obtain ⟨H, metric, hom, square⟩ := cube K
   use H, metric, hom
   exact fence_plane H <| fence_square H metric square
-end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

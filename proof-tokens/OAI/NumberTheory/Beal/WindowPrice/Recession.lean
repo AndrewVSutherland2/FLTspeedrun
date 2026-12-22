@@ -379,6 +379,3 @@ theorem recession_add {s } (hs : s ∈ Set.Icc 0 1) {t } (ht : t.Pure)
   apply P.C_transfer.mix hs
   apply (Test.Mix.refl ..).add
   simpa using Test.Mix.scale (r := 1)     m <| by ring
-end System
-end WindowPrice
-end OAI.NumberTheory.Beal

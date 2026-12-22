@@ -3,8 +3,7 @@ import OAI.NumberTheory.Beal.ProbeCalculus.RawProbes
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u}
-variable {X Y Z : ι → Type}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {X Y Z : ι → Type}
 section
 variable {b c d b' c' : ∀ i, Body (L.lab i) (X i)}
 /-- Frame upper bound with vanishing error. -/
@@ -208,5 +207,3 @@ abbrev pi {κ } [Fintype κ] {X : κ → ι → Type}
       using (Body.sep_pi hi).comap fun x y e =>
       Prod.ext (funext fun j => (Prod.mk.inj <| congrFun e j).1)
         <| funext fun j => (Prod.mk.inj <| congrFun e j).2
-end Raw
-end OAI.NumberTheory.Beal.ProbeCalculus

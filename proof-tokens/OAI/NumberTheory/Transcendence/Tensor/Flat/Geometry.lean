@@ -342,5 +342,3 @@ theorem chain (q : Finset Plane → ℝ) {z } (hs : s.Nonempty)
   obtain ⟨c, hc, hc'⟩ := k.cover v
   exact h₂.not_ge <| csInf_le ⟨_, hb⟩
     ⟨h₁.le, hq.trans_le <| h <| k.step h₁.le h₂.le hc hc' <| hv c hc hc'⟩
-end Cap
-end OAI.NumberTheory.Transcendence.Tensor.Flat

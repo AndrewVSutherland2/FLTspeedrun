@@ -65,5 +65,3 @@ def scale (L : ScaledModel v κ) (g : ℝ) (hg : 0 < g)  :=
   intro i x
   rw [Cone.PriceAt.scale_av, L.av_emb,
     ← Real.rpow_mul <| v.abv.nonneg _, div_eq_mul_inv]
-end ScaledModel
-end OAI.NumberTheory.Beal

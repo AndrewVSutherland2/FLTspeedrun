@@ -5,9 +5,8 @@ import OAI.NumberTheory.Beal.Jets.WittGerm
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets.Build
 open OAI.NumberTheory.Transcendence.Arith NumberField Filter OAI.NumberTheory.ABC.Witt
-variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {κ : ℝ}
-variable (Z : ScaledModel v κ) (b : Budget v.resPrime) {P : Prism v.resPrime K}
+variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ}
+  (Z : ScaledModel v κ) (b : Budget v.resPrime) {P : Prism v.resPrime K}
 local notation "p" => v.resPrime.val
 local notation "u" => Z.U.toFilter
 local notation "G" => GermRing u
@@ -116,4 +115,3 @@ theorem place (h : P.Lifts) : ∃ C, Placed (P := P) Z b C := by
   have := DFunLike.congr_fun (eval_germ Z b h hφ s τ) <| P.eta (s, emb v τ)
   rw [RingHom.comp_apply, ← hf, GermRing.map_mk, evalHom_def, GermRing.eq] at this
   simpa 
-end OAI.NumberTheory.Beal.Jets.Build

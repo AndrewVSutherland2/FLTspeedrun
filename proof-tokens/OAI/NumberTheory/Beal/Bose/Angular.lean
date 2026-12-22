@@ -58,4 +58,3 @@ theorem tends_mass : Tendsto Sector.mass atTop <| 𝓝 1 := by
     exact iSup_le fun n => le_iSup (fun I : Sector => slopeVol I) _ : ⨆ I : Sector, slopeVol I = 1)]
       at lim
   exact (ENNReal.tendsto_toReal <| by simp).comp lim
-end OAI.NumberTheory.Beal.LocalModel.BoseImpl

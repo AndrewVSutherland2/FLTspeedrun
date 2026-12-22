@@ -89,4 +89,3 @@ theorem engine [Finite S] [Nonempty S] x V (b : Price .. → ℝ)
     tendsto_id).eventually upgrade] with n t u
   apply DualBound.word_unmap hg
   simpa  using u t
-end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

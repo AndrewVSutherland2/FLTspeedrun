@@ -123,4 +123,3 @@ class Bose  where
     Tendsto (fun i => Seed.loss p h (b i) <| s i) z <| 𝓝 0
 
 theorem LocalModel.bose [Bose] (L : LocalModel B p) : L.BoseLaws := Bose.laws L
-end OAI.NumberTheory.Beal

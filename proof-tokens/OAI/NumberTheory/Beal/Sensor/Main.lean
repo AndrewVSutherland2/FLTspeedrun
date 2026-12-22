@@ -442,4 +442,3 @@ theorem _root_.OAI.NumberTheory.Beal.WindowPrice.Mux.near_bid
   unfold Mux.bid
   simp_rw [PowerPrice.Rig.bid_eq _ <| h₂ _]
   exact R.final_bound R.bracket_of_cost he ha.le
-end OAI.NumberTheory.Beal.WindowPrice.Mux.Schedule.Run

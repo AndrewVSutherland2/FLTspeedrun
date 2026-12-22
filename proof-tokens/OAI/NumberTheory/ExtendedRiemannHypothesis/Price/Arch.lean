@@ -364,8 +364,7 @@ lemma arch_tmul [Finite X] [Finite Y] {T : X → K} {U : Y → K} (hT : T ≠ 0)
   rw [archEu_tmul, Real.log_mul (archEu_pos v hT).ne' (archEu_pos v hU).ne', mul_add]
 end Price
 
-variable [NumberField K]
-variable {A : Type} [Field A]
+variable [NumberField K] {A : Type} [Field A]
 namespace ColdPrice
 /-- A thermal sample above a fixed place of K.
 `av` is the valuation *with* the parameter included. -/
@@ -393,4 +392,3 @@ end ColdPrice
 def Price.LocalProductFormula  :=
   ∀ F [Field F] [NumberField F],
     ∃ H : ColdPrice F, H.ProductFormulaAt <| RingHom.id F
-end OAI.NumberTheory.ExtendedRiemannHypothesis

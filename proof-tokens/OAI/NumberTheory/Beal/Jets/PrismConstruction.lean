@@ -6,8 +6,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open NumberField
 namespace Fontaine
-variable {p : Nat.Primes} (F : Fontaine p)
-variable {K : Type} [Field K] [NumberField K] [IsGalois ℚ K]
+variable {p : Nat.Primes} (F : Fontaine p) {K : Type} [Field K] [NumberField K] [IsGalois ℚ K]
 def eta (s : ℕ)  := (F.factor K s).choose
 
 variable (K) in
@@ -203,4 +202,3 @@ theorem prisms K [Field K] [NumberField K] [IsGalois ℚ K] : Prisms K := by
   intro p
   obtain ⟨F⟩ := nonempty_fontaine p
   exact ⟨_, F.lifts K⟩
-end OAI.NumberTheory.Beal.Jets

@@ -439,5 +439,3 @@ theorem card_le {C } {c : Codec C} {w k } (h : c.Fast w k) :
 theorem profile_card x : Nat.card {p // A.Allowed x p} ≤ 2 ^ volume s := by
   apply (Capsule.profile_bound _ _ (fun _ h => h.distinct) fun _ h => h.volume).trans
   diag_bound s [card_le A.data.key_fast, card_le A.packet_fast]
-end Starter
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Recut

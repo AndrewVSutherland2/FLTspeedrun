@@ -320,4 +320,3 @@ attribute [instance] SumScheme.finite
 class HasNames  where
   names M : Nonempty <| NameScheme M
   sums M B : Nonempty <| SumScheme M B
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

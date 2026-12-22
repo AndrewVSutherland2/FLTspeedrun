@@ -518,4 +518,3 @@ theorem auxiliary (hpnt : PrimeEstimate.Result) (hS : ∀ v ∉ S, (s.flag v).w 
   intro i
   change exp _ / (exp g * exp _) = _
   field_simp
-end OAI.NumberTheory.Beal.NeutralSubstitution

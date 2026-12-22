@@ -595,4 +595,3 @@ theorem spanned_of_small_family {l} {I : Type} [Fintype I] (a : I → Bdy ..)
 theorem card_bdy : Fintype.card (Bdy w s) = 2^(2*w*s) := by
   simp only [Bdy, Msg, Label, Fintype.card_fun, Fintype.card_prod, Fintype.card_fin,
     two_mul, pow_mul, pow_add]
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Patch

@@ -11,8 +11,7 @@ section
 /-! ## Testing at a fresh letter -/
 
 section
-variable {ι : Type} {U : Ultrafilter ι} {L : Series U} {I : Sector}
-variable {X Y : ι → Type}
+variable {ι : Type} {U : Ultrafilter ι} {L : Series U} {I : Sector} {X Y : ι → Type}
 abbrev Test (L : Series U) I (X : ι → Type) [∀ i, Finite <| X i] [∀ i, Nonempty <| X i] :=
   Read L fun i => Env.atom I <| X i
 theorem etype {f : ∀ i, X i → Y i} : ∀ᶠ i in U, (Env.atom I _).Typed I <| f i :=
@@ -58,7 +57,7 @@ end
 /-! ## Query and tap -/
 
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes} [Costs]
-variable {L : LocalModel B p} {s : ℝ} {I : Sector} {S : Shape} {a b c d : Plane}
+  {L : LocalModel B p} {s : ℝ} {I : Sector} {S : Shape} {a b c d : Plane}
 theorem realizes_test (hs : 0 ≤ s) : (test <| L.query I S a c s).Realizes <| L.queryBody S a c s :=
   (realizes_query_body hs etype).congr <| .of_forall fun _ => Body.comap_id _
 theorem realizes_test_leg (hs : 0 ≤ s) :
@@ -212,8 +211,7 @@ theorem cap_query S [Fintype S.D] (hs : 0 ≤ s) :
 end
 
 section
-variable [Costs] {L : LocalModel B p} {I : Sector} {S T V : Shape} {a c d : Plane}
-variable {s s' t : ℝ}
+variable [Costs] {L : LocalModel B p} {I : Sector} {S T V : Shape} {a c d : Plane} {s s' t : ℝ}
 section Pull
 theorem pull_query_scale {k } {u } (hs : 0 ≤ s) (hu : u ∈ L.O) (hk : L.av u = Real.exp (-k)) :
     (L.query I S a c s).pull a (fun i => S.scale <| L.red i u) = L.query I S a c (s+k) := by
@@ -531,4 +529,3 @@ theorem cost_tap {Y } [Finite Y] [Nonempty Y] (hh : 0 ≤ h) :
     (Read.tap (up h) fun _ => id : Test L.series I fun _ => Y).cost =
       Asymptotic.const _ (I.mass*h*Real.log (Nat.card Y)) := by
   simp [Read.cost_tap_atom, hh, Asymptotic.mk_const]
-end OAI.NumberTheory.Beal.LocalModel.BoseImpl

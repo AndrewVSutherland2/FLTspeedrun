@@ -138,8 +138,7 @@ variable {G : ι B → Type} [∀ i, Finite (G i)] [∀ i, AddCommGroup (G i)]
 variable {m : ℕ}
 section Lower
 open BoseSlice Finset
-variable (I : Sector) (f : ∀ i, G i →+ L.R i)
-variable {x : ∀ i, Fin m → L.R i}
+variable (I : Sector) (f : ∀ i, G i →+ L.R i) {x : ∀ i, Fin m → L.R i}
 variable (hx : ∀ᶠ i in U B, ∀ j, x i j ∈ Set.range (f i))
 variable (hsep : ∀ᶠ i in U B,
   Pairwise fun j k => L.av (L.lift i (x i j) - L.lift i (x i k)) = 1)
@@ -246,8 +245,7 @@ open Real Topology Seed
 /-! ## Teichmüller labels on a finite slot -/
 
 variable (L : LocalModel B p) (I : Sector) {h s : ℝ}
-variable {A : Type} [Field A] [CharZero A] [IsAlgClosed A]
-variable (emb : A →+* B)
+  {A : Type} [Field A] [CharZero A] [IsAlgClosed A] (emb : A →+* B)
 section Slot
 variable [Costs] (n : ℕ)
 abbrev teichLabel i (z : Fin <| q p n)  := L.red i <| emb <| teich A z
@@ -451,4 +449,3 @@ theorem tends_seed_loss {Z : Type} {z } p h
   filter_upwards [hcut.eventually <| eventually_gt_atTop p.val] with i hi
   rw [Seed.loss, ite_eq_left <| show p.val < cutoff _ from hi]
   rfl
-end OAI.NumberTheory.Beal.LocalModel.BoseImpl

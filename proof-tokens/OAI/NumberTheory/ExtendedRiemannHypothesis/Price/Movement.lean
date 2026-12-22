@@ -123,4 +123,3 @@ lemma continuous_real_map (p : PlanePrice v) (L : Layout I X) T :
   simp only [Flat.Cap.width_pair]
   simpa using (by fun_prop : Continuous fun f  =>
       ∑ i ∈ L.finite_supp.toFinset, dist (f i) (g i) * Real.log _).tendsto g
-end OAI.NumberTheory.ExtendedRiemannHypothesis.Price

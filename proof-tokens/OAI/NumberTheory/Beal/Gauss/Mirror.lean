@@ -7,7 +7,7 @@ namespace OAI.NumberTheory.Beal.Gauss
 open OAI.NumberTheory.Transcendence.Arith Cone OAI.NumberTheory.ExtendedRiemannHypothesis
 open scoped BigOperators
 variable {K A B : Type} [Field K] [NumberField K] [Field A] [Field B] {i : K →+* A}
-variable {ν X : Type} [Finite ν] [Finite X]
+  {ν X : Type} [Finite ν] [Finite X]
 namespace Trial
 variable (T : Trial A ν X) (a : Arena A B) (p : PriceAt B) (w : ν → ℝ)
 def body  := Body.view p.lab T.tap + ∑ s, (T.leg a p w s).atSite (T.site s)
@@ -58,11 +58,9 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss
 section
 open OAI.NumberTheory.Transcendence.Arith Filter Topology
-variable {K A : Type} [Field K] [NumberField K] [Field A] {i : K →+* A}
-variable {S : System i}
+variable {K A : Type} [Field K] [NumberField K] [Field A] {i : K →+* A} {S : System i}
 namespace System.Valid
-variable {ν X : Type} [Finite ν] [Finite X] [Nonempty X]
-variable (h : S.Valid)
+variable {ν X : Type} [Finite ν] [Finite X] [Nonempty X] (h : S.Valid)
 include h
 theorem dominated (T : Trial A ν X) w {v t} (ht : 0 < t) (s : S.Ω v t) :
     T.price S.arena (S.lab s) w ≤ S.coldPrice T w := sub_nonneg.mp <| h.nonneg T w ht s
@@ -97,7 +95,7 @@ end
 
 section
 open OAI.NumberTheory.Transcendence.Tensor Cone OAI.NumberTheory.ExtendedRiemannHypothesis Filter
-open Topology
+  Topology
 variable {A B ν X : Type} [Field A] [Field B]
 /-- Two bodies can use the same generating family before re-placement. -/
 def MatchBody {p q : PriceAt B} (b : Body p.lab X) (c : Body q.lab X)  :=
@@ -178,7 +176,7 @@ theorem slide_view L (V : View Plane X) f g t :
   exact slide_sum _ fun _ _ => slide_tap ..
 
 variable {A B ν : Type} [Field A] [Field B] [Finite ν] [Costs] [Nonempty X]
-variable (T : Trial A ν X) (a : Arena A B) (p : PriceAt B) (w : ν → ℝ)
+  (T : Trial A ν X) (a : Arena A B) (p : PriceAt B) (w : ν → ℝ)
 theorem Trial.view_le_price : (view p.lab T.tap).cost T.env ≤ T.price a p w :=
   Costs.cost_mono _ (sep_view fun _ _ => T.sep _ _) (T.body_sep ..) <| Body.le_add ..
 theorem Trial.mirror : - (T.scale <| -1).price a p w ≤ T.price a p w := by
@@ -198,4 +196,3 @@ theorem Trial.mirror : - (T.scale <| -1).price a p w ≤ T.price a p w := by
     <| le_trans ?_ <| T.view_le_price ..
   rw [show (T.scale _).env = T.env from rfl]
   linarith  
-end OAI.NumberTheory.Beal.Gauss

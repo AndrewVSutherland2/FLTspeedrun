@@ -234,4 +234,3 @@ end PanelChecker
 
 theorem HasPanelCert.assemblyStep [HasNames] : HasPanelCert :=
   ⟨fun M _ _ => ⟨PanelChecker.cert (HasNames.names M).some (HasNames.sums ..).some⟩⟩
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

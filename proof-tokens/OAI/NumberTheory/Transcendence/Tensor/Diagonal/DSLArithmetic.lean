@@ -16,8 +16,7 @@ ripple step on `Int.bit`; raw finite words and signed values are linked too.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 open scoped Classical
-variable {σ τ α β I : Type}
-variable {S : Signals σ} {w k l m : ℕ}
+variable {σ τ α β I : Type} {S : Signals σ} {w k l m : ℕ}
  {n : ℕ}
 
 def lowBits (n : ℕ) (x : σ → ℤ) : Signals σ := Set.range fun i : Fin n => fun s => (x s).testBit i
@@ -402,5 +401,3 @@ theorem Easy.order_le (h : c.Easy w S k x) (g : c.Easy w S l y) :
     Test w S ((c.len+3)*(k+l+3)+1) fun s => c.order.le (x s) <| y s :=
   h.encNat.fin_val.le g.encNat.fin_val _
     (fun _ => (c.encNat _).isLt.le) fun _ => (c.encNat _).isLt.le
-end Codec
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

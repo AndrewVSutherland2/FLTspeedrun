@@ -344,4 +344,3 @@ theorem coeff_clear_pow_multiplier (f : LaurentPolynomial ℤ) L s :
   change (AddMonoidAlgebra.single .. * (AddMonoidAlgebra.single .. * f)).coeff
     s = _
   simp only [AddMonoidAlgebra.coeff_single_mul_apply, one_mul, neg_zero, zero_add, sub_eq_neg_add]
-end OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion

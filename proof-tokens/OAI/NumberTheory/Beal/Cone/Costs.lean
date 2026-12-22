@@ -45,4 +45,3 @@ theorem Costs.stage_antitone R (hb : b.Sep) :
     Antitone fun r => (b.backed R r).ord - r * R.base :=
   antitone_of_convex_bdd (b.stage_convex R)
     (Costs.tendsto_cost R hb).isBoundedUnder_le
-end OAI.NumberTheory.Beal.Cone

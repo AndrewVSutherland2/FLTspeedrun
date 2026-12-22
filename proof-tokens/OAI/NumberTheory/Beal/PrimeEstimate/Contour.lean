@@ -4,7 +4,6 @@ import OAI.NumberTheory.Beal.PrimeEstimate.Strip
 
 /-! # Contour shift to estimate the smoothed error -/
 
-noncomputable section
 open Complex MeasureTheory Set
 namespace OAI.NumberTheory.Beal.PrimeEstimate
 lemma shifted {a b T M } (hab : a ≤ b) (hw : b-a ≤ T) (hM : 0 ≤ M) (f : ℂ → ℂ)
@@ -139,4 +138,3 @@ theorem smooth_bound (h : Large L) (hx : 10^11 * L^2 ≤ x) (hx' : x ≤ 10^13 *
       gcongr
       linarith [h.exp]
     _ ≤ _ := by rw [← Real.exp_add,Real.exp_le_exp]; linarith
-end OAI.NumberTheory.Beal.PrimeEstimate

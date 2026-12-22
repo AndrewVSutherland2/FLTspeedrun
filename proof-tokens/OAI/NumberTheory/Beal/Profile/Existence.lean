@@ -14,8 +14,7 @@ open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Filter Meas
 variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ}
 section
 variable {Z : ScaledModel v κ} [WindowLaws Z] {W : World Z.series}
-variable {I J : Sector} {c : Cut} {S T V : Shape}
-variable {a b t : ℝ} {f g h : ℝ → ℝ}
+  {I J : Sector} {c : Cut} {S T V : Shape} {a b t : ℝ} {f g h : ℝ → ℝ}
 omit [WindowLaws Z] in
 lemma view_full : Z.view (.full I) S a f = Z.win I S a f := Probe.focus_self ..
 lemma win_mono₂ (hf : Radial a f) (hg : Radial b g) (hab : a ≤ b) (h : ∀ r, 0 < r → f r ≤ g r) :
@@ -191,8 +190,7 @@ lemma interp_win {m } (hf : Radial a f) (hg : Radial b g) (hh : Radial m h)
   simpa  [view_full] using! interp_view (c := Cut.full I) hf hg hh ht hle hx
 end
 
-variable {Z : ScaledModel v κ} [WindowLaws Z] [Bose]
-variable {I : Sector} {t s : ℝ}
+variable {Z : ScaledModel v κ} [WindowLaws Z] [Bose] {I : Sector} {t s : ℝ}
 lemma realizes_hinge (hs : 0 < s)
     {u : Z.I → Z.B} (hu : ∀ᶠ i in Z.u, (Z.lab i).av (u i) = Real.exp (-(s / Z.b i)))
     {X : Z.ι → Type} [∀ j, Finite <| X j] [∀ j, Nonempty <| X j] {A }
@@ -215,4 +213,3 @@ end OAI.NumberTheory.Beal.ScaledModel
 
 namespace OAI.NumberTheory.Beal
 theorem profiles [Bose] : Profiles := ⟨‹Bose›⟩
-end OAI.NumberTheory.Beal

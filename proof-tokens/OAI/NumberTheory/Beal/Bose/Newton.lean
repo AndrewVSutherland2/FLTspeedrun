@@ -71,8 +71,7 @@ theorem lower {d s t } (hd : 0 < d) (hs : 0 < s) (hm : 0 < m)
     _ = _ := by simp
 
 open Cone Finset
-variable {L : PriceModel} {X D : Type} {M : Leg L X}
-variable {s : ℝ}
+variable {L : PriceModel} {X D : Type} {M : Leg L X} {s : ℝ}
 theorem rescue_of_spikes [Costs] [Finite X] c
     (h : ∀ w , ∃ g ∈ M.space, L.av (g w) = exp (-s) ∧ ∀ v ≠ w, g v = 0) :
     (Body.tap L c id).FrameLE (M.atSite c) s := by
@@ -170,4 +169,3 @@ theorem rescue_slice c (hs : 0 ≤ s) (hu : L.av u = exp (-s)) {x : Fin m → L.
   intro v hv
   obtain ⟨i, hi⟩ := descent hv
   use .mk i ⟨_, hi⟩, sub_self _
-end OAI.NumberTheory.Beal.BoseSlice

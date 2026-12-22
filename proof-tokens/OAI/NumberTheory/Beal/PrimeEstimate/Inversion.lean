@@ -121,4 +121,3 @@ lemma inversion {x } (hx : 0 < x) (h : 1 < σ) (h₂ : σ ≤ 2) :
   rw [Real.inner_apply,mk_eq_add_mul_I]
   push_cast
   ring
-end OAI.NumberTheory.Beal.PrimeEstimate

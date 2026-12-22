@@ -20,8 +20,7 @@ structure Trial A ν X [Field A] where
 
 namespace Trial
 attribute [instance] finS finIdx
-variable {A B K ν X : Type} [Field A] [Field B] [Field K]
-variable (T : Trial A ν X)
+variable {A B K ν X : Type} [Field A] [Field B] [Field K] (T : Trial A ν X)
 instance (s ) : Nonempty <| T.idx s := (T.unit s).nonempty
 def scale (g : ℝ)  :=
   { T with
@@ -52,5 +51,3 @@ def leg : Leg p.lab X :=
   use k, funext fun x => by dsimp only; rw [hk, map_one]; rfl
 
 theorem gen_leg : (T.leg a p w s).Gen fun k x => a.eval w <| T.coeff s k x := rfl
-end Trial
-end OAI.NumberTheory.Beal.Gauss

@@ -6,8 +6,7 @@ section
 open ProbeCalculus Cone Filter
 variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {I : Sector}
 variable {X : ι → Type} [∀ i, CommRing (X i)] [∀ i, Finite (X i)]
-variable {P Q : BProbe L I X}
-variable {κ : Type*} {s : Finset κ}
+variable {P Q : BProbe L I X} {κ : Type*} {s : Finset κ}
 namespace ProbeCalculus.BProbe
 /-- Closed under pull by arbitrary sequences of scalars. -/
 def Stable (P : BProbe L I X)  := ∀ c : ∀ i, X i, P.pull (fun i => .mulLeft <| c i) ≤ P
@@ -32,8 +31,7 @@ end ProbeCalculus.BProbe
 
 namespace Jets.Coeff
 open ProbeCalculus.BProbe
-variable {R : Type} [CommRing R] (C : Coeff u R X)
-variable {a b : R}
+variable {R : Type} [CommRing R] (C : Coeff u R X) {a b : R}
 omit [∀ i, Finite _] in
 theorem zero : ∀ᶠ i in u, C.rep 0 i = 0 := by simpa using C.add 0 0
 
@@ -297,8 +295,7 @@ end ProbeCalculus.BProbe
 
 namespace Jets
 open ProbeCalculus.BProbe
-variable {p : Nat.Primes} {b : Budget p}
-variable {D : Band} {t E : ℝ} {f g k : Strip b}
+variable {p : Nat.Primes} {b : Budget p} {D : Band} {t E : ℝ} {f g k : Strip b}
 namespace Curved
 variable {X Y : ι → Type} [∀ i, Finite (X i)] [∀ i, AddCommGroup (X i)]
 variable [∀ i, Finite (Y i)] [∀ i, AddCommGroup (Y i)]
@@ -332,8 +329,7 @@ theorem cost_sat {Z : ι → Type} [∀ i, Finite <| Z i] [∀ i, Nonempty <| Z 
       grind
 end Curved
 
-variable {K : Type} [Field K] [NumberField K]
-variable {P : Prism p K} (T : Frame L P b)
+variable {K : Type} [Field K] [NumberField K] {P : Prism p K} (T : Frame L P b)
 theorem cap_tap_prime K [Field K] [NumberField K] (p : Nat.Primes) m (ht : 0 ≤ t) :
     (tap t : BProbe L I fun _ => ModO K <| p.val ^ m).cap =
       m * (Module.finrank ℚ K * (Real.log p.val * t)) := by
@@ -400,6 +396,3 @@ theorem lit_star a (A : BProbe L I T.X) :
   filter_upwards [T.compatible a] with i h x
   change T.C.rep .. * T.literal i x = T.literal i (modO _ a * x)
   rw [map_mul, h]
-end Frame
-end Jets
-end OAI.NumberTheory.Beal

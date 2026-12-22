@@ -9,11 +9,10 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ScaledModel
 section
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Filter MeasureTheory
-open OAI.NumberTheory.ABC.Witt
+  OAI.NumberTheory.ABC.Witt
 variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ}
-variable {Z : ScaledModel v κ} [WindowLaws Z] {Ω : World Z.series}
-variable {c : Cut} {a : ℝ} {f : ℝ → ℝ}
-variable {p : ℕ} [Fact p.Prime] {m n : ℕ}
+  {Z : ScaledModel v κ} [WindowLaws Z] {Ω : World Z.series} {c : Cut} {a : ℝ} {f : ℝ → ℝ}
+  {p : ℕ} [Fact p.Prime] {m n : ℕ}
 lemma view_cap_of_integrable {S} (hf : Radial a f) (hi : Integrable (fun r => f r - a) logHaar) :
     (Z.view c S a f).cap (up a) =
       Asymptotic.const Z.U (Nat.card S.D * c.J.mass * ∫ r, f r - a ∂logHaar) := by
@@ -74,9 +73,8 @@ lemma has_view_ghost (hf : Radial a f)
 end
 
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Filter
-open OAI.NumberTheory.ABC.Witt Jets
-variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ}
-variable (L : ScaledModel v κ)
+  OAI.NumberTheory.ABC.Witt Jets
+variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ} (L : ScaledModel v κ)
 local notation "p" => v.resPrime.val
 variable {x : ℂ_[v.resPrime.val]}
 /-- A fixed-precision section lifts its valuation from a single lab element. -/
@@ -94,8 +92,7 @@ lemma val_sec m (hx : ‖x‖ ≤ 1) (h : x ≠ 0) : L.Val (L.sec m x) <| κ * -
   rw [L.av_cp, Real.log_rpow <| norm_pos_iff.mpr h, mul_assoc, mul_neg]
 
 variable {L} [WindowLaws L]
-variable {c : Cut} {a : ℝ} {f : ℝ → ℝ}
-variable {n : ℕ} {Ω : World L.series}
+variable {c : Cut} {a : ℝ} {f : ℝ → ℝ} {n : ℕ} {Ω : World L.series}
 omit [WindowLaws L] in
 lemma pow_root (L : ScaledModel v κ) n :
     ∃ y, L.Val y (κ * (Real.log p / p^n)) ∧
@@ -147,4 +144,3 @@ lemma has_view_scalar_kernel (hf : Radial a f)
   apply has_view_of_dvd hf (L.val_p.pow n) _ ht ha <| Eventually.of_forall fun j ω => ?_
   rwa [mul_left_comm]
   simpa only [Nat.cast_pow] using Red.mk_eq_zero.mp <| hk ..
-end OAI.NumberTheory.Beal.ScaledModel

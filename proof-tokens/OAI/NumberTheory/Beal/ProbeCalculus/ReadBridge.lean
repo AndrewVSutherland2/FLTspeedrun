@@ -172,8 +172,7 @@ end Read
 end
 
 /-! ### Packing probes -/
-variable {L : ι → Series v}
-variable {I J : Sector}
+variable {L : ι → Series v} {I J : Sector}
 namespace Probe
 variable [∀ i j, Finite (X i j)] [∀ i j, AddCommGroup (X i j)]
     [∀ i j, Finite (Y i j)] [∀ i j, AddCommGroup (Y i j)]
@@ -244,8 +243,7 @@ theorem pack_congr (h : ∀ᶠ i in u, P i = Q i) : pack u P = pack u Q :=
 end Probe
 end
 
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L}
-variable {X Y Z : ι → Type}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L} {X Y Z : ι → Type}
 variable {A : ∀ i, Env (X i)} {B : ∀ i, Env (Y i)} {C : ∀ i, Env (Z i)}
 variable {I J K : Sector} {a b c : Plane} {s t : ι → Plane}
 variable {D : ι → Type} [∀ i, Finite (D i)] [∀ i, Nonempty (D i)]
@@ -360,5 +358,3 @@ theorem pack_read [∀ i j, Finite <| Y i j] [∀ i j, AddCommGroup <| Y i j]
       (Probe.pack u P).read fun z => f z.1 z.2 := by
   rw [Probe.pack, Probe.read_mk _ <| (eventually_tensor ..).mpr hf]
   exact pack_eq_mk (p := fun i => .mk ..) _ <| .of_forall fun _ => rfl
-end Read
-end OAI.NumberTheory.Beal.ProbeCalculus

@@ -287,5 +287,3 @@ theorem mono (h : c.Fast w k) {k' } (hk : k ≤ k') : c.Fast w k' :=
   ⟨h.len_le.trans hk, h.test.mono hk⟩
 theorem widen (h : c.Fast w k) {w' } (hw : w ≤ w') : c.Fast w' k :=
   ⟨h.len_le, Bit.widen h.test hw⟩
-end Codec.Fast
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

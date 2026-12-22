@@ -572,6 +572,3 @@ lemma exists_neg U t ε (htu : t ≤ U) (he : 0 < ε) :
   obtain ⟨V, hV⟩ := lift_xOnly _ _ w back _ (backward_det ..) hr
     fun σ => pred_negative s n B σ U t
   use V, hV.trans_le hB
-end MoveBackward
-end GS
-end OAI.NumberTheory.Beal.Calibration

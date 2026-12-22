@@ -46,7 +46,7 @@ lemma Between.swap (dsymm : ∀ x y, d x y = d y x) (h : Between d a b x t) :
     Between d b a x <| 1 - t := by simp_all [Between, sub_sub_cancel]
 
 variable {F : ((M → S) → ℝ) → Prop} {f g : (M → S) → ℝ} {i : M} {z : M → S}
-variable (splitter : Splits d F) (dself : ∀ x, d x x = 0) (dsymm : ∀ x y, d x y = d y x)
+  (splitter : Splits d F) (dself : ∀ x, d x x = 0) (dsymm : ∀ x y, d x y = d y x)
 include splitter dsymm in
 lemma single (hf : F f) (ht : t ∈ Set.Icc 0 1) (hz : Between d a b (z i) t) :
     f z ≤ (1 - t) * f (update z i a) + t * f (update z i b) := by
@@ -133,4 +133,3 @@ theorem Splits.joint (s : Finset M) (ht : t ∈ Set.Icc 0 1) {p q z }
         mul_le_of_le_one_right ht' ht.2, mul_le_mul_of_nonneg_left hq (by
           linarith  [hu, sq_nonneg t] : 0 ≤ t - u n),
         mul_le_mul_of_nonneg_left hc (mul_nonneg (mul_nonneg ht' ht.1) <| by positivity : 0 ≤ u n)]
-end OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint

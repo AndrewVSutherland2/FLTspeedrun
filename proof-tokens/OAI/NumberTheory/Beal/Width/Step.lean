@@ -199,7 +199,7 @@ end
 
 section
 variable {K : Type} [Field K] [NumberField K] {D : ℕ}
-variable {P : Setup K D} {A : Type} [Fintype A] [DecidableEq A] (r : Run P A)
+  {P : Setup K D} {A : Type} [Fintype A] [DecidableEq A] (r : Run P A)
 namespace Setup
 variable (P)
 abbrev CO i := Fin <| 2 * P.N i - 1
@@ -341,9 +341,8 @@ end
 
 namespace Run
 variable {K : Type} [Field K] [NumberField K] {D : ℕ}
-variable {P : Setup K D} {A : Type} [Fintype A] [DecidableEq A] (r : Run P A)
-variable {v : FinPlace K} (L : ScaledModel v 0) {W : World L.series}
-variable {x : W.Val (fun _ => r.large.Assign)}
+  {P : Setup K D} {A : Type} [Fintype A] [DecidableEq A] (r : Run P A)
+  {v : FinPlace K} (L : ScaledModel v 0) {W : World L.series} {x : W.Val (fun _ => r.large.Assign)}
 section
 variable {r L}
 /-- Reserve taps supply prefixes at the flat gradient. -/
@@ -574,5 +573,3 @@ theorem step (sat : Segre.Saturated L.series) :
   have hp := Pure.val_le L.series P.angle (P.N i) (P.L.k i) sat r.nonneg
   exact sub_le_sub (add_le_add hp hp) (Pure.cost_digits _ _ _ _
      fun j => cap_nonneg _ r.nonneg ..).le
-end Run
-end OAI.NumberTheory.Beal.Width

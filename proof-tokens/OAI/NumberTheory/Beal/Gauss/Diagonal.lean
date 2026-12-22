@@ -3,7 +3,7 @@ import OAI.NumberTheory.Transcendence.PeriodRelations.Score.Sectors
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
 import OAI.NumberTheory.Beal.Gauss.Sign
 open OAI.NumberTheory.Transcendence Tensor PeriodRelations.Score
-open OAI.NumberTheory.ExtendedRiemannHypothesis
+  OAI.NumberTheory.ExtendedRiemannHypothesis
 open scoped Classical
 variable {K X : Type} [Field K] [Finite X]
 namespace OAI.NumberTheory.Beal.Gauss.Diagonal
@@ -93,4 +93,3 @@ theorem diag (p : PriceAt K) (D : Layout ..)
     (1-t)*p.price.real (D.map Prod.fst) (T*d₀) +
     t*p.price.real (D.map Prod.snd) (T*d₁) :=
   Gauss.Diagonal.bound p.price D Prod.fst Prod.snd T d₀ d₁ ht hd₀ hd₁ n₀ n₁ hn
-end OAI.NumberTheory.Beal.Cone.PriceAt

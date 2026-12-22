@@ -40,7 +40,7 @@ def HasSpanBound (r : Obj K S) (a b : ℝ) (W : WeightTest K S)  :=
     (Raw.of L v).obj = r → SpanBound L v a b W
 
 variable {L : Layout S X} {M : Layout S Y} {v : X → K} {z : Y → K}
-variable {a b a' b' : ℝ} {W W' W'' : WeightTest K S}
+  {a b a' b' : ℝ} {W W' W'' : WeightTest K S}
 namespace LocalExpansion
 theorem mono (h : LocalExpansion L v a b W) (ea : a ≤ a') (eb : b ≤ b')
     (ew : ∀ r j, W r j → W' r j) : LocalExpansion L v a' b' W' := by
@@ -272,5 +272,3 @@ theorem SpanBound.exit (h : SpanBound L v a b W) (hb : 0 ≤ b) (hc : 0 ≤ c)
   simp_rw [mul_left_comm .., ← Finset.mul_sum]
   rw [test i f hf _, mul_zero]
   exact fun z h => hz z <| Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, h⟩
-end DiskExit
-end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

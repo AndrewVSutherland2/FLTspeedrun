@@ -40,4 +40,3 @@ theorem not_countableInterFilter_iff_exists_tendsto_atTop {ι : Type*} (u : Ultr
     have he : ∀ᶠ x in u, ∀ n : ℕ, n ≤ f x := eventually_countable_forall.mpr (tendsto_atTop.mp hf)
     obtain ⟨x, hx⟩ := he.exists
     exact Nat.not_succ_le_self _ (hx (f x + 1))
-end OAI.SetTheory

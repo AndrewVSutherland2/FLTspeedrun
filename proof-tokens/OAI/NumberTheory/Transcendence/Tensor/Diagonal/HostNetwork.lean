@@ -350,4 +350,3 @@ theorem test_slot_zero {p } (hp : s.pidCodec.Easy w S k p) i :
   exact h' j hj ▸ (Nat.zero_testBit _).symm
   intro e _ _
   rw [e, Nat.zero_testBit]
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Host

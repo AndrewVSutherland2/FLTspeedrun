@@ -23,4 +23,3 @@ theorem Separates.injective {V : View S X} (h : V.Separates) : Function.Injectiv
   obtain ⟨b,hb⟩ := Quotient.exists_rep _
   use a, b, fun e => h <| ha.symm.trans <| (Quotient.sound e).trans hb
   exact fun ⟨x, y, h⟩ => ⟨_, _, fun k => h <| (V.rel_layout_encode ..).mp k⟩
-end OAI.NumberTheory.ExtendedRiemannHypothesis.View

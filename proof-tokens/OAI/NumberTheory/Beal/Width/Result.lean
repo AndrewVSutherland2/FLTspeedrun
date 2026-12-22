@@ -76,8 +76,7 @@ theorem reserve [Profiles] (C : WindowPrice.System K) (P : Packet K q A) base
 
 namespace Slices
 open scoped Kronecker
-variable {J : Type} [Fintype J]
-variable (P : Packet K q (A × J))
+variable {J : Type} [Fintype J] (P : Packet K q (A × J))
 def assemble : (∀ j, (P.slice j).Assign) ≃ P.Assign where
   toFun x a := x a.2 a.1
   invFun x j a := x _
@@ -257,4 +256,3 @@ theorem of_saturated [Profiles] (C : WindowPrice.System K)
       <| (g.r_strictMono.monotone <| by decide).trans hs
     obtain ⟨P, rfl, hP⟩ := h a
     exact ⟨_, good C sat P hP ha⟩
-end OAI.NumberTheory.Beal.Width

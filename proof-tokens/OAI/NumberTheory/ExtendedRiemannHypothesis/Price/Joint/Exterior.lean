@@ -10,8 +10,7 @@ in the middle of either matrix product.
 
 section
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint
-open OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
-open Finset
+open OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion Finset
 abbrev Level Q b := {S : FockState Q // S.val.card = b}
 theorem card_level Q b : Fintype.card (Level Q b) = Q.choose b := by
   rw [Fintype.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ (range Q).powerset) (·.card =
@@ -85,4 +84,3 @@ lemma exists_level (Q : ℕ) (hq : 0 < Q) {d c } (h : |c| < d * log Q) :
   push_cast at u l
   simp only [Nat.card_eq_fintype_card, card_level]
   exact ⟨b, by omega, by linarith  , by linarith  ⟩
-end OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint

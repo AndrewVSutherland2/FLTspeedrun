@@ -111,5 +111,3 @@ theorem has_mul_auto (hf : Radial 0 f)
     L.view_const, World.has_tap, World.shift_typed, World.shift_at,
     sub_neg_eq_add, up_zero, zero_add]
   grind
-end Listen
-end OAI.NumberTheory.Beal.Sensor

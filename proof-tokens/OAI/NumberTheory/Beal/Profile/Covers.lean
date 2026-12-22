@@ -422,4 +422,3 @@ lemma Covers.finite_tail (h : Covers q s) (hq : 1 < q) (hs : IsBand s) :
   by_contra! hn
   exact hN.not_ge <| (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hq.le hn) hl.le).trans
     <| h₁.trans hr.2
-end OAI.NumberTheory.Beal.Profile

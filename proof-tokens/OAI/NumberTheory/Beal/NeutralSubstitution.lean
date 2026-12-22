@@ -1,10 +1,9 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.NeutralSubstitution.Gap
 
-noncomputable section
 namespace OAI.NumberTheory.Beal.NeutralSubstitution
 open Real NumberField OAI.NumberTheory.Transcendence.Arith Filter
-open Cone ProbeCalculus WindowPrice Profile Spectral
+  Cone ProbeCalculus WindowPrice Profile Spectral
 open scoped Classical
 variable {K : Type} [Field K] [NumberField K]
 open scoped Topology
@@ -64,4 +63,3 @@ theorem rule [IsGalois ℚ K] [Profiles] [JetAPI K]
     fun i hi => (r.hits v i hi).1.2 hv
   exact fun v hv _ => cooled Y a hd hk P T hv ht hT hδ (r.range v)
     fun i hi => ⟨(r.hits v i hi).1.1, (r.hits v i hi).2⟩
-end OAI.NumberTheory.Beal.NeutralSubstitution

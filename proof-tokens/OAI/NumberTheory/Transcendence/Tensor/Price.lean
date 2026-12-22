@@ -194,4 +194,3 @@ def bits (X : Type)  := Real.logb 2 <| Nat.card X
 
 /-- Half the perimeter. -/
 def perim3 [Dist S] (a b c : S) := (dist a b + dist b c + dist c a)/2
-end OAI.NumberTheory.Transcendence.Tensor

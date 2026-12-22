@@ -115,5 +115,3 @@ theorem ShiftedCrossingCost.innerProductSpace [FiniteDimensional ℝ E]
     rw [(by rw [two_smul]; abel : x + y + (x - y) = (2 : ℝ) • x), (by rw [two_smul]; abel : x + y -
       (x - y) = (2 : ℝ) • y), norm_smul, norm_smul, Real.norm_ofNat] at h'
     linarith [lower (x, y)]
-end
-end OAI.NumberTheory.Transcendence.Shared.SpectralBooks

@@ -1,6 +1,5 @@
 -- Revised for ShortFLT6, adapted from OpenAI.
 import Mathlib
-noncomputable section
 /-! # Principal-minor form of Cauchy–Binet
 
 Taking the leading coefficient after swapping the factors in det(1+XAB)
@@ -8,8 +7,7 @@ gives the required sum over subsets without choosing enumerations. -/
 
 namespace OAI.NumberTheory.Transcendence.CauchyBinet
 open Matrix Polynomial
-variable {R m n : Type*} [CommRing R]
-variable [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+variable {R m n : Type*} [CommRing R] [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 theorem coeff_det_one_add_X_smul_card (M : Matrix n n R) :
     (Matrix.det <| 1 + (X : R[X]) • M.map C).coeff (Fintype.card n) = M.det := by
   rw [Matrix.coeff_det_one_add_X_smul_eq_sum_minors, ← Finset.card_univ, Finset.powersetCard_self,
@@ -28,5 +26,3 @@ theorem det_mul_eq_sum_principal_minors (A : Matrix n m R) (B : Matrix m n R) :
         Matrix.det ((B * A).submatrix Subtype.val (Subtype.val : s → m)) := by
   rw [← coeff_det_one_add_X_smul_card _, det_one_add_X_mul_comm ..,
     Matrix.coeff_det_one_add_X_smul_eq_sum_minors]
-end OAI.NumberTheory.Transcendence.CauchyBinet
-

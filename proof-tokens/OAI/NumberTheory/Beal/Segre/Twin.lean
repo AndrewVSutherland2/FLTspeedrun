@@ -243,5 +243,3 @@ theorem compare : (outputs g n P).cost ≤ (outputs g n Q).cost := by
     simpa  [Read.comap_bot hf] using (inputs_ub ..).comap hf : D.UB ..).bound Q').trans ?_
   rw [bot_sup_eq, Read.cost_right .., inputs_cost, inputs_cost]
   exact add_le_add le_rfl <| Finset.sum_le_sum fun _ _ => h.match_cap _
-end Twin
-end OAI.NumberTheory.Beal.Segre

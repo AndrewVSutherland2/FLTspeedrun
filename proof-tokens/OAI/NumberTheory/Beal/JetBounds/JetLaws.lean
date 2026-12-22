@@ -6,8 +6,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal
 open NumberField OAI.NumberTheory.Transcendence.Arith ProbeCalculus Cone Filter Profile
 open scoped Classical
-variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {κ : ℝ}
+variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ}
 /-! ### Marker propagation -/
 
 /-- Syntactic supply of two jet layers on the slot's band, through
@@ -176,4 +175,3 @@ class JetAPI K [Field K] [NumberField K] [IsGalois ℚ K]  where
       {W } {I } {x } :
     (∀ (σ : Gal(K/ℚ)) i, L.RealizesProfile W (.full I) ((D i).up 0 t) <| σ • x) →
     W.At (up t) fun i w => modO v.resPrime.val <| x i w
-end OAI.NumberTheory.Beal

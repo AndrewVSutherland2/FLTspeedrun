@@ -369,4 +369,3 @@ theorem CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
   use A, sa, fa
   intro x
   rw [v]; exact near c ha x
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

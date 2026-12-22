@@ -565,4 +565,3 @@ theorem truncatedRhs_eq_zero_of_weight_ne {i j α β }
   trans 0
   grind [sum_eq_zero, blockMode]
   exact (mul_eq_zero_of_right _ <| sum_eq_zero fun k _ => by grind [blockMode]).symm
-end OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion

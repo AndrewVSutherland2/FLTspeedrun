@@ -49,8 +49,7 @@ structure LocalModel B [Field B] [CharZero B] (p : Nat.Primes) extends PriceAt B
   π_eq_zero : ∀ {i} x, π i x = 0 ↔ av x ≤ av p.val ^ prec i
 attribute [instance] LocalModel.commRing LocalModel.finite
 namespace LocalModel
-variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable (L : LocalModel B p) {i : ι B} {x y : B}
+variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes} (L : LocalModel B p) {i : ι B} {x y : B}
 open scoped Classical
 theorem mem_O_of_isIntegral (hx : IsIntegral ℤ x) : x ∈ L.O :=
   L.mem_O_of_alg
@@ -125,6 +124,3 @@ theorem lift_av x : L.av (L.lift i x) ≤ 1 := L.av_le_one_of_mem <| L.lift_mem 
 @[simp] theorem red_lift x : L.red i (L.lift i x) = x := (L.lift_aux ..).choose_spec.2.1
 theorem lift_red_sub (hx : x ∈ L.S i) : L.av (L.lift i (L.red i x) - x) ≤ L.threshold i :=
   (L.red_eq_iff (L.lift_mem _) hx).mp <| L.red_lift _
-end LocalModel
-end
-end OAI.NumberTheory.Beal

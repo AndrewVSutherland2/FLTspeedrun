@@ -11,10 +11,9 @@ import OAI.NumberTheory.Beal.WindowPrice.Recession
 import OAI.NumberTheory.Beal.Segre.Thermal
 import OAI.NumberTheory.Transcendence.Arith.Place.Below
 noncomputable section
-set_option autoImplicit false
 namespace OAI.NumberTheory.Beal.Segre
 open NumberField OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Degree WindowPrice Filter
-open Real
+  Real
 variable (K : Type) [Field K] [NumberField K]
 section
 variable (F : Type) [Field F] [Finite F]
@@ -101,4 +100,3 @@ theorem saturated [Profiles] [Bose] [SegreTheory] (P : WindowPrice.System K)
   intro L
   rw [← Asymptotic.const_le , hr]
   exact thermal L g n F one_pos ht
-end OAI.NumberTheory.Beal.Segre

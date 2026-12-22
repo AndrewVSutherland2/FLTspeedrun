@@ -4,8 +4,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal
 section
 open Real
-variable {p : ℕ} {a b c : ℝ}
-variable {K : Type*} [NormedField K] {x y : K}
+variable {p : ℕ} {a b c : ℝ} {K : Type*} [NormedField K] {x y : K}
 theorem VBound.zero : VBound p (0 : K) a := by
   rw [VBound, norm_zero]
   positivity
@@ -387,4 +386,3 @@ theorem JExact.peel_sq_one (hx : JExact (x^2 - 1) m <| m-1) (ht : VExact p (2 : 
     (hm : w < m) (hm' : w ≤ m-w) :
     JExact (x-1) (m-w) (m-w-1) ∨ JExact (x+1) (m-w) (m-w-1) :=
   peel_sq (by rwa [one_pow]) (one.mono <| by norm_num) ht hm hm'
-end OAI.NumberTheory.Beal

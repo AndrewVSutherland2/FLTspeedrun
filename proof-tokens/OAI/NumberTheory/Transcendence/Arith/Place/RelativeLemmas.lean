@@ -43,5 +43,3 @@ def aboveEquiv : Above i v ≃ Place.Above i (fin v) :=
 
 instance : Fintype <| Above i v := Fintype.ofEquiv _ (aboveEquiv ..).symm
 instance : Nonempty <| Above i v := ⟨(aboveEquiv ..).symm <| Classical.arbitrary _⟩
-end FinPlace
-end OAI.NumberTheory.Transcendence.Arith

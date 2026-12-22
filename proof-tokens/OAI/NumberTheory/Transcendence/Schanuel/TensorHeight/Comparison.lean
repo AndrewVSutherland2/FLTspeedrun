@@ -89,5 +89,3 @@ lemma tx (h : ∀ {T} [Finite T] [Nonempty T] (f : S → T),
   simp [hz, AsymptoticSpan.zero]
   exact (((h f).pow pos).spectator <| Menu.single ..).buy
     (Menu.mul_mem (Menu.mem_single (left_ne_zero_of_mul <| rel.ne hz) |>.mpr rfl) hx) rel
-end Finance
-end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

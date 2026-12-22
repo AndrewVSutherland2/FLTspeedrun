@@ -110,4 +110,3 @@ lemma lseries_lap (c : ℕ → ℝ) (hc : ∀ n, 0 ≤ c n) (hf : Growth f 1 C)
   have h := hf.bound _ <| Real.log_nonneg hn'
   rw [he,one_mul,Real.exp_log <| by linarith] at h
   simp_all
-end OAI.NumberTheory.Beal.PrimeEstimate

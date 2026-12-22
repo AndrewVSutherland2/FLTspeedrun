@@ -9,8 +9,7 @@ noncomputable section
 namespace OAI.NumberTheory.Transcendence.Arith
 open NumberField
 open scoped Classical
-variable (K : Type*) [Field K] [NumberField K]
-variable {L : Type*} [Field L] [NumberField L]
+variable (K : Type*) [Field K] [NumberField K] {L : Type*} [Field L] [NumberField L]
 /-- Finite places over `p`. -/
 def pPlaces (p : ℕ)  := (FinPlace.finite_resPrime K p).toFinset
 
@@ -22,12 +21,3 @@ variable (K) in
 lemma pPlaces_nonempty p [Fact p.Prime] : (pPlaces K p).Nonempty := by
   let v : PPlace K p := Classical.ofNonempty
   use v.1, mem_pPlaces.mpr v.2
-
-variable (K) in
-lemma card_pPlaces_le p [Fact p.Prime] : (pPlaces K p).card ≤ Module.finrank ℚ K := by
-  rw [← Embeddings.card K <| PadicAlgCl p]
-  apply Finset.card_le_card_of_surjOn fun σ => (PPlace.ofEmb σ).val
-  intro v hv
-  let w : PPlace .. := ⟨v, mem_pPlaces.mp hv⟩
-  use w.embedding, Finset.mem_univ _, congrArg Subtype.val w.ofEmb_embedding
-end OAI.NumberTheory.Transcendence.Arith

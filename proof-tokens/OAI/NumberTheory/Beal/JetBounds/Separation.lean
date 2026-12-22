@@ -3,9 +3,8 @@ import OAI.NumberTheory.Beal.JetBounds.Aligned
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u}
-variable {p : Nat.Primes} {K : Type} [Field K]
-variable {α β : Type*} {S : Finset α} {I : Sector}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {p : Nat.Primes} {K : Type} [Field K]
+  {α β : Type*} {S : Finset α} {I : Sector}
 namespace ProbeCalculus.BProbe
 variable {X : ι → Type} [∀ i, Finite (X i)] [∀ i, AddCommGroup (X i)]
 theorem additive_down {A B : α → BProbe L I X}
@@ -47,8 +46,7 @@ instance : DistribLattice <| Strip b where
 end Strip
 
 namespace Frame
-variable [NumberField K] {P : Prism p K} (T : Frame L P b)
-variable {m j : ℕ}
+variable [NumberField K] {P : Prism p K} (T : Frame L P b) {m j : ℕ}
 theorem le_F_sup g A (hle : ∀ i ∈ S, A i ≤ T.F I (g i)) :
     S.sup A ≤ T.F I (S.sup g) :=
   Finset.sup_le fun i hi => (hle i hi).trans <| T.F_mono I <| Finset.le_sup hi
@@ -104,6 +102,3 @@ theorem additive_slots (σ : α → K →+* ℂ_[p]) (g : α → Strip b) (A : �
   exact fun i hi => (hle i <| by simp_all).trans <| T.jet_le _ _ _ _
   intro i hi k hk hik
   apply hd <;> simp_all
-end Frame
-end Jets
-end OAI.NumberTheory.Beal

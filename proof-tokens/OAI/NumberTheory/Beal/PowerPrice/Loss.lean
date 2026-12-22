@@ -48,9 +48,8 @@ lemma restore (h : ∀ t ≠ s , b t = a t)
   grind [sum_congr]
 end Rig
 
-variable [PenaltyTheory]
-variable {K : Type} [Field K] [NumberField K]
-variable {e : K →+* A} {P : System e} (Z : Zoom P)
+variable [PenaltyTheory] {K : Type} [Field K] [NumberField K]
+  {e : K →+* A} {P : System e} (Z : Zoom P)
 variable {X : ℕ → Type} (R : ∀ n, Rig A (X n) ι) [∀ n, Finite (X n)] [∀ n, Nonempty (X n)]
 variable (Q : ∀ s, ι s → ℝ)
 omit [PenaltyTheory] in
@@ -112,4 +111,3 @@ theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace K) (h : P.Valid)
   funext j
   rw [(R _).restore _ _ _ s _ _ (hgf j) (htop' j) <| hg j, (R _).absorb]
   rfl
-end OAI.NumberTheory.Beal.PowerPrice

@@ -9,8 +9,7 @@ noncomputable section
 
 namespace OAI.NumberTheory.Beal.LocalModel
 open Cone ProbeCalculus Profile
-variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable (L : LocalModel B p)
+variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes} (L : LocalModel B p)
 /-- Inner laboratory series. -/
 abbrev series : Series <| U B := ⟨fun _ => L.lab⟩
 
@@ -43,9 +42,7 @@ namespace OAI.NumberTheory.Beal.LocalModel.BoseImpl
 open Cone ProbeCalculus Profile Filter
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
 section
-variable {L : LocalModel B p} {i : ι B} {u v : B}
-variable {E F : Type} [Finite E]
-variable (S T V : Shape)
+variable {L : LocalModel B p} {i : ι B} {u v : B} {E F : Type} [Finite E] (S T V : Shape)
 /-- Chosen lift coordinatewise. -/
 def select (x : S.X <| L.R i) : S.X <| L.S i :=
   S.coord.symm fun d => ⟨L.lift i <| S.coord x d, L.lift_mem _⟩
@@ -174,8 +171,7 @@ theorem le_weighted_unary {g : Shape.Unary m n ..}
   simpa  [obs, ← pow_mul, hj, hw] using component_le T (u ^ n) (fun e => g.f _) j
 end
 
-variable {L : LocalModel B p} {i : ι B} {u : B} {s : ℝ}
-variable {a c : Plane} {S : Shape} {I : Sector}
+variable {L : LocalModel B p} {i : ι B} {u : B} {s : ℝ} {a c : Plane} {S : Shape} {I : Sector}
 theorem int_scl (L : LocalModel B p) (hs : 0 ≤ s) : L.av (L.lab.scl s) ≤ 1 :=
   L.lab.scl_mem_int.mpr hs
 theorem av_scl (L : LocalModel B p) s : L.av (L.lab.scl s) = Real.exp (-s) := L.lab.av_scl s
@@ -342,4 +338,3 @@ theorem realizes_read_ask {x : ∀ i, X i → B}
       fun i => (Leg.power L.lab fun z => u * x i z).atSite c := by
   rw [← Read.realizes_add_tap_zero_iff x, ← bot_sup_eq <| (L.ask ..).read _, ← Read.tap_zero x]
   exact realizes_tap_sup_read_ask hx hu hs
-end OAI.NumberTheory.Beal.LocalModel.BoseImpl

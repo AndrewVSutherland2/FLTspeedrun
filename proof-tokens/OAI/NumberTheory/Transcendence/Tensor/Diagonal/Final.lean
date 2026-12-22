@@ -40,4 +40,3 @@ theorem NoCrossing.assemblyStep (diag : HostDiagonal) (patch : CrossingImpliesPa
   intro crossing
   have h := compress <| patch crossing
   exact diagonal_impossible diag (a h) <| b h
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

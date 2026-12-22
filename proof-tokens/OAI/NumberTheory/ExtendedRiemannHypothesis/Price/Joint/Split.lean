@@ -262,4 +262,3 @@ theorem real_between (L : Layout ..) (T : X → K) (a b z : M → S)
   intro i hi
   simp at hi
   simp [modify, hi]
-end OAI.NumberTheory.ExtendedRiemannHypothesis.Price

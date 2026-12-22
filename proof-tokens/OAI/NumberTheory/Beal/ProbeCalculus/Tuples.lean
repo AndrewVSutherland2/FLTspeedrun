@@ -78,4 +78,3 @@ theorem Read.cost_tap_id_atom_up {I } {X } [Finite X] [Nonempty X]
     (tap (up h) fun _ => id : Read L fun _ => Env.atom I X).cost =
       Asymptotic.const u (I.mass * h * Real.log (Nat.card X)) := by
   simp [cost_tap_atom, Asymptotic.mk_const, hh]
-end OAI.NumberTheory.Beal.ProbeCalculus

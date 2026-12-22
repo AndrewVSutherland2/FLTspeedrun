@@ -8,8 +8,7 @@ def Red (k : ℕ) (R : Type) [CommRing R] := R ⧸ Ideal.span {(k : R)}
 deriving CommRing
 
 namespace Red
-variable {R : Type} [CommRing R]
-variable (k : ℕ)
+variable {R : Type} [CommRing R] (k : ℕ)
 def mk : R →+* Red k R := Ideal.Quotient.mk _
 lemma surj : Function.Surjective <| mk k (R := R) := Ideal.Quotient.mk_surjective
 
@@ -22,8 +21,7 @@ end OAI.NumberTheory.Beal.Jets
 
 namespace OAI.NumberTheory.ABC.Witt.W
 open OAI.NumberTheory.Beal.Jets
-variable {R T : Type} [CommRing R] [CommRing T]
-variable {p : ℕ} [Fact p.Prime] {n m : ℕ}
+variable {R T : Type} [CommRing R] [CommRing T] {p : ℕ} [Fact p.Prime] {n m : ℕ}
 lemma map_surj (f : R →+* T) (hf : Function.Surjective f) :
     Function.Surjective <| map (p := p) (s := n) f := by
   intro x
@@ -87,4 +85,3 @@ lemma teich_dvd_of_reduction {r } (hr : r ^ p^n ∣ (p : R))
   ext
   rw [slot_teich_mul]
   exact hy _
-end OAI.NumberTheory.ABC.Witt.W

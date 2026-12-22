@@ -4,8 +4,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
 open scoped Classical
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L}
-variable {X Y Z : ι → Type}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L} {X Y Z : ι → Type}
 variable {C : ι → Type} [∀ i, Finite (C i)] [∀ i, Nonempty (C i)]
 variable {I J K : Sector} {a b c : Plane} {s t : ι → Plane}
 variable {x x' : W.Val X} {y : W.Val Y} [∀ i, Finite (X i)] [∀ i, AddCommGroup (X i)]
@@ -276,5 +275,3 @@ theorem len_pi {κ } [Fintype κ] {X : κ → ι → Type}
   simp_rw [len_def]
   unfold Raw.len
   rw [(Raw.port_pi ..).price, Ctx.price_pi, Raw.seed_price_pi, Finset.sum_sub_distrib]
-end Probe
-end OAI.NumberTheory.Beal.ProbeCalculus

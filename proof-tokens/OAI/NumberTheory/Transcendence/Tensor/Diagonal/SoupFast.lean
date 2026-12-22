@@ -380,8 +380,7 @@ on the state type. These lemmas are especially for use in the
 second cut in the tensor diagonal; near-linear costs are not needed.
 -/
 
-variable {σ τ C : Type} {S : Signals σ}
-variable {w k l m : ℕ}
+variable {σ τ C : Type} {S : Signals σ} {w k l m : ℕ}
 namespace Codec.Emits
 variable {c : Codec C} {q : σ → C → ℤ}
 theorem pull (h : c.Emits w S k q) (f : τ → σ) : c.Emits w (S.pull f) k fun t => q <| f t := by
@@ -549,4 +548,3 @@ theorem Bit.sumElim {f } {g } (h : Bit w a.src k f) (i : Bit w b.src l g) :
   grind
   apply ((i.comp <| (t.pull Subtype.val).getRight hr).mono <| by simp).congr
   rintro ⟨(x|y),h⟩ <;> simp at h; rfl
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

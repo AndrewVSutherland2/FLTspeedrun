@@ -7,7 +7,7 @@ section
 open Cone Profile ProbeCalculus MeasureTheory Filter Set
 open scoped Topology ENNReal
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable {L : LocalModel B p} {I J : Sector} {S : Shape}
+  {L : LocalModel B p} {I J : Sector} {S : Shape}
 open G
 section
 abbrev layer (L : LocalModel B p) (D : Cut) S (a : ℝ) (f : ℝ → ℝ) : L.Screen D.I S :=
@@ -200,8 +200,7 @@ end
 open OAI.NumberTheory.Beal.LocalModel.G Cone Profile ProbeCalculus MeasureTheory Filter Set
 open scoped Topology ENNReal
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable {L : LocalModel B p} {I J : Sector} {S : Shape}
-variable {a b h k s t : ℝ} {c : B} {f g : ℝ → ℝ} [Bose]
+  {L : LocalModel B p} {I J : Sector} {S : Shape} {a b h k s t : ℝ} {c : B} {f g : ℝ → ℝ} [Bose]
 namespace H
 def transferred k (f g : ℝ → ℝ) r := min (f r) <| g r + k / r
 
@@ -283,8 +282,7 @@ namespace OAI.NumberTheory.Beal.LocalModel.H
 open OAI.NumberTheory.Beal.LocalModel.G Cone Profile ProbeCalculus MeasureTheory Filter Set
 open scoped Topology ENNReal
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
-variable {L : LocalModel B p} {I J : Sector} {S : Shape}
-variable {T : Shape} {a d : ℝ} {f : ℝ → ℝ}
+  {L : LocalModel B p} {I J : Sector} {S : Shape} {T : Shape} {a d : ℝ} {f : ℝ → ℝ}
 def re d (f : ℝ → ℝ) r := f <| d * r
 lemma re_line a b s d : re d (line a b s) = line a b (s / d) := by
   funext 
@@ -509,4 +507,3 @@ lemma raster_pull_bilin_le {V } (hf : Radial a f) (g : Shape.Bilin V ..)
   obtain ⟨_, h⟩ := exists_score L hk
   rw [div_one]
   exact ⟨_, _, h, h, Eventually.of_forall fun _ _ => g.scale_r ..⟩
-end OAI.NumberTheory.Beal.LocalModel.H

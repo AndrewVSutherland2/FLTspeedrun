@@ -46,4 +46,3 @@ theorem sweepUpper K [Field K] [NumberField K] [IsGalois ℚ K]
   rw [s.P.angle.omega_eq]
   have : Real.exp (-g.r 11 / 4) ≤ g.r _ := g.exp_le_r <| by rates
   rates [hs.angle, hs.top, hs.count, hs.base, Real.exp_pos <| -g.r 11 / 4]
-end OAI.NumberTheory.Beal.Calibration

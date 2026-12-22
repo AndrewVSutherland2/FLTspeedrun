@@ -198,7 +198,7 @@ end
 
 section
 open WindowPrice Spectral Calibration Weighted
-open NumberField Real OAI.NumberTheory.Transcendence.Arith Filter
+  NumberField Real OAI.NumberTheory.Transcendence.Arith Filter
 variable {K : Type} [Field K] [NumberField K] {s : Input K}
 theorem exists_covers (s : Input K) : ∃ small, Covers s small := by
   let P v := (s.flag v).Null ∧ s.δ v = 0 ∧ v.abv (discr K) = 1
@@ -267,8 +267,7 @@ theorem Scene.sum_charge (z : Scene s) :
 end
 
 section
-open Calibration Spectral Cone ProbeCalculus
-open NumberField OAI.NumberTheory.Transcendence.Arith Filter
+open Calibration Spectral Cone ProbeCalculus NumberField OAI.NumberTheory.Transcendence.Arith Filter
 variable {K : Type} [Field K] [NumberField K] (s : Input K)
 def LeafReady (v : FinPlace K) (l loss : ℝ)  :=
   ∀ {κ} (L : ScaledModel v κ) hk I,
@@ -304,7 +303,7 @@ theorem exists_prepared [IsGalois ℚ K] [JetAPI K] : ∃ z : Scene s, Prepared 
 end
 
 open WindowPrice Calibration Spectral Weighted
-open NumberField Real OAI.NumberTheory.Transcendence.Arith Filter
+  NumberField Real OAI.NumberTheory.Transcendence.Arith Filter
 open scoped Classical
 variable {K : Type} [Field K] [NumberField K] {s : Input K}
   {q : ℕ} {A : Type} [Fintype A] (z : Scene s) (S : State s q A)
@@ -514,4 +513,3 @@ theorem bound (hp : PrimeEstimate.Result) {C }
   have hready := hrdy S hgood.toRegular hm hM
   obtain ⟨W,hrecord⟩ := hz S m _ hready
   exact (.mk hready hrecord hgood <| hbal S ⟨hε, by rates ⟩ hgood.toRegular : Settled ..).bound
-end OAI.NumberTheory.Beal.SpectralBound

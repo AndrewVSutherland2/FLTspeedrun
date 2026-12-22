@@ -225,7 +225,7 @@ end
 
 section
 open Filter Topology Cone OAI.NumberTheory.ExtendedRiemannHypothesis
-open OAI.NumberTheory.Transcendence.Tensor
+  OAI.NumberTheory.Transcendence.Tensor
 variable {ν A B : Type} [Field A] [Field B]
 /-- Compose a ring model with passage to fractions. -/
 theorem model_fraction {I R : Type} [CommRing R] [IsDomain R]
@@ -476,4 +476,3 @@ theorem existence (hc : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossin
   obtain ⟨S,hs⟩ := core_of_prices h e i
   use S
   exact valid hs
-end OAI.NumberTheory.Beal.Gauss

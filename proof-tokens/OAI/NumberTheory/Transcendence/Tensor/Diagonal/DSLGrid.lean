@@ -372,4 +372,3 @@ theorem Codec.Fast.slab {α } {c : Codec α} {w k b } (h : c.Fast w k)
       _ ≤ _ := by rw [pow_two]; exact Nat.mul_le_mul (by omega) <| by omega
   rw [show 4 = 2+2 from rfl, pow_add]
   exact Nat.mul_le_mul hn hn
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

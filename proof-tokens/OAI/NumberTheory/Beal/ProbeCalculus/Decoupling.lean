@@ -3,15 +3,12 @@ import OAI.NumberTheory.Beal.ProbeCalculus.Constructors
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u}
-variable {X Y Z : ι → Type}
+variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {X Y Z : ι → Type}
 variable {C : ι → Type} [∀ i, Finite (C i)] [∀ i, Nonempty (C i)]
 variable {D : ι → Type} [∀ i, Finite (D i)] [∀ i, Nonempty (D i)]
 section
-variable {Γ : Ctx L C} {Δ : Ctx L D}
-variable {s t : ι → Plane}
-variable {f : ∀ i, D i → C i} {e : ∀ i, D i ≃ C i}
-variable {x x' : ∀ i, C i → X i} {y : ∀ i, C i → Y i}
+variable {Γ : Ctx L C} {Δ : Ctx L D} {s t : ι → Plane} {f : ∀ i, D i → C i} {e : ∀ i, D i ≃ C i}
+  {x x' : ∀ i, C i → X i} {y : ∀ i, C i → Y i}
 /-- Swap the last two factors. -/
 def swap3 (A B C : Type) : (A × B) × C ≃ (A × C) × B where
   toFun x := ((x.1.1,x.2),x.1.2)
@@ -263,9 +260,7 @@ theorem Supplies.neg (h : Γ.Supplies P x) : Γ.Supplies P <| -x := by
 end Ctx
 end
 
-variable {Γ : Ctx L C}
-variable {s : ι → Plane}
-variable {x x' : ∀ i, C i → X i} {y : ∀ i, C i → Y i}
+variable {Γ : Ctx L C} {s : ι → Plane} {x x' : ∀ i, C i → X i} {y : ∀ i, C i → Y i}
 /-- Adversarial choice along a sequence of tails. -/
 theorem ray_uniform s (p : ι → ℝ → Prop)
     (h : ∀ t : ι → ℝ, s ≤ t → ∀ᶠ i in u, p i <| t i) : ∀ᶠ i in u, ∀ t, s i ≤ t → p i t := by
@@ -569,5 +564,3 @@ theorem Ctx.inc_pi {C : κ → ι → Type} [∀ j i, Finite <| C j i] [∀ j i,
       fun _ => Equiv.arrowProdEquivProdArrow ..).price, price_pi, price_pi, Raw.seed_price_pi,
         Finset.sum_sub_distrib,
     Finset.sum_sub_distrib]
-end
-end OAI.NumberTheory.Beal.ProbeCalculus

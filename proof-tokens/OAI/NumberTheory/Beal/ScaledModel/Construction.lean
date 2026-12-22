@@ -9,10 +9,8 @@ open NumberField OAI.NumberTheory.Transcendence.Arith Filter Topology
 open scoped Classical
 namespace OAI.NumberTheory.Beal.ScaledModel
 open Cone
-variable {K : Type} [Field K] [NumberField K]
-variable (v : FinPlace K) (κ : ℝ)
-variable {B : Type} [Field B] [CharZero B]
-variable (emb : K →+* B)
+variable {K : Type} [Field K] [NumberField K] (v : FinPlace K) (κ : ℝ)
+  {B : Type} [Field B] [CharZero B] (emb : K →+* B)
 open RingOfIntegers
 def makeBase  := Finset.univ.image fun i => emb <| basis K i
 
@@ -54,4 +52,3 @@ def ofPrices {I } (u : Ultrafilter I) (P : I → PriceAt B) (b t : I → ℝ)
   bt_eq 
   av_emb 
   emb_mem x i j := make_mem ..
-end OAI.NumberTheory.Beal.ScaledModel

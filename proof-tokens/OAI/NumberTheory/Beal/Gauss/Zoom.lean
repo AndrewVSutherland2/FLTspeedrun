@@ -50,4 +50,3 @@ theorem exists_zoom {K A } [Field K] [NumberField K] [Field A]
   intro s hs
   exact mem_curry_iff.mpr <| Eventually.of_forall fun n => (h _ <| Nat.succ_pos n).comp
     (tendsto_nhdsWithin_iff.mpr ⟨tt, Eventually.of_forall tp⟩) hs
-end OAI.NumberTheory.Beal.Gauss

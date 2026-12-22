@@ -159,4 +159,3 @@ def model : Fontaine p := ⟨_,
 end WittBuild
 
 theorem nonempty_fontaine p : Nonempty <| Fontaine p := ⟨WittBuild.model p⟩
-end OAI.NumberTheory.Beal.Jets

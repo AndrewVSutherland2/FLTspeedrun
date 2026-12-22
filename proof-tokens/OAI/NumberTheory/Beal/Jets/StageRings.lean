@@ -420,9 +420,8 @@ noncomputable section
 
 namespace OAI.NumberTheory.Beal.Jets.Build
 open OAI.NumberTheory.Transcendence.Arith NumberField OAI.NumberTheory.ABC.Witt
-variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {κ : ℝ}
-variable (Z : ScaledModel v κ) (b : Budget v.resPrime)
+variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ}
+  (Z : ScaledModel v κ) (b : Budget v.resPrime)
 local notation "p" => v.resPrime.val
 abbrev T n j := W p n <| Red p <| Z.R j
 abbrev X j := Over K <| T Z b.n j
@@ -454,4 +453,3 @@ lemma listen_sum s τ j x :
       ∑ i, late Z b s j (Over.proj i x) * branch Z b τ j (Over.basis K i) := by
   conv_lhs => rw [← Over.sum x]
   simp
-end OAI.NumberTheory.Beal.Jets.Build

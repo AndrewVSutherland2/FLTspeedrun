@@ -149,8 +149,7 @@ structure Body (L : PriceModel) X where
   init : Fam.unit .. ∈ lower
 
 namespace Body
-variable {L : PriceModel} {X Y Z : Type}
-variable {b c d : Body L X} {t u : Fam L.K X}
+variable {L : PriceModel} {X Y Z : Type} {b c d : Body L X} {t u : Fam L.K X}
 /-- `b` is represented by `t`. -/
 def Gen (b : Body ..) (t : Fam L.K X) := b.lower = {s | t.Sim L.int s}
 def out (b : Body L X)  := b.principal.choose
@@ -297,8 +296,7 @@ end Body
 
 variable {X Y I J : Type}
 namespace Fam
-variable {K : Type} [CommRing K] {R : Subring K}
-variable [Finite I] {D : Layout Plane I} {e : X → I}
+variable {K : Type} [CommRing K] {R : Subring K} [Finite I] {D : Layout Plane I} {e : X → I}
 theorem sim_basis_kernel {t : Fam K X} {k : X × t.idx → R}
     (hk : ((D.view.comap e).prod t.lay.view).Pure k) (h : ∀ x j, t.coeff x j = k (x,j)) :
     (basis D e).Sim R t := by
@@ -411,8 +409,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Cone.Leg
 open OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
 open scoped Classical
-variable {L : PriceModel} {X Y I J : Type}
-variable {M N : Leg L X} {f : I → X → L.K} {g : J → X → L.K}
+variable {L : PriceModel} {X Y I J : Type} {M N : Leg L X} {f : I → X → L.K} {g : J → X → L.K}
 theorem Gen.sim [Finite I] [Finite J] (hf : M.Gen f) a
     (hg : ∀ j, g j ∈ M.space) : (Fam.atom a f).Sim L.int <| Fam.atom a g := by
   let := Fintype.ofFinite I
@@ -480,4 +477,3 @@ theorem atSite_mono (h : M ≤ N) a : M.atSite a ≤ N.atSite a := by
     (Body.tap ..).Gen <| Fam.basis D e)).mpr <|
     Fam.sim_equiv (Equiv.refl _) (fun _ _ _ => Iff.rfl) ?_
   simp [Fam.atom,Fam.basis,e,Subtype.ext_iff]
-end OAI.NumberTheory.Beal.Cone.Leg

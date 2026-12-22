@@ -74,4 +74,3 @@ theorem localProductFormula_of_height (h : Price.HeightInput) :
   intro K _ _
   obtain ⟨H, height⟩ := h K
   use H, thermalize H height
-end OAI.NumberTheory.ExtendedRiemannHypothesis.Envelope

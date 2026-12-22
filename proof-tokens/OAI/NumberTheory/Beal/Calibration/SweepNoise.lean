@@ -10,10 +10,9 @@ open Cone ProbeCalculus
 variable {K : Type} [Field K] [NumberField K] {q : ℕ} {A J : Type}
 namespace SweepData
 open OAI.NumberTheory.Transcendence.Arith Sweep SectorTap Filter
-variable [Fintype A] [DecidableEq A] [Fintype J]
-variable {s : SweepData K q A J} {g : Rate}
-variable {ι : Type} {u : Ultrafilter ι} [Fact (¬ CountableInterFilter u.toFilter)]
-variable (L : Series u) {v : FinPlace K}
+variable [Fintype A] [DecidableEq A] [Fintype J] {s : SweepData K q A J} {g : Rate}
+  {ι : Type} {u : Ultrafilter ι} [Fact (¬ CountableInterFilter u.toFilter)]
+  (L : Series u) {v : FinPlace K}
 def residual (hs : s.Valid g) :
     Residual s.B s.depth (fun a => 2 * (s.P.leaf a).width) s.len := .mk s.rank s.lo hs.diag (fun σ a
       b h => (hs.tri σ a b h).imp_right fun ⟨hr, hd⟩ => ⟨hr, max_le_max_left _ hd⟩) (fun σ a =>
@@ -60,5 +59,3 @@ theorem noiseBound (hs : s.Valid g) (hp : PrimeOK g v)
     linarith  [ha, g.r_pos 490000]
     linarith  
     exact fun σ a x => (hs.mix_norm hp ..).trans <| exp_le_exp.mpr <| add_le_add le_rfl hd
-end SweepData
-end OAI.NumberTheory.Beal.Calibration

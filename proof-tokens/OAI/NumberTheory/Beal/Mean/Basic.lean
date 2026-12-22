@@ -110,5 +110,3 @@ lemma Bdd.sum {I } s (f : I → X → ℝ)
     simp  [Finset.sum_insert his]
     exact (hf i <| by simp).add <| ih fun j hj => by
       grind
-end Mean
-end OAI.NumberTheory.Beal

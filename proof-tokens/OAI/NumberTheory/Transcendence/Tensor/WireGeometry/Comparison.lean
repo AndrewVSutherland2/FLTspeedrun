@@ -367,4 +367,3 @@ theorem Family.plane F [Realizable F] (hd : F.good d) (hnt : NonTree d)
   have hzw := hLe.triangle (some z) none <| some w
   rw [heq, hLe.comm _] at hzw
   grind
-end OAI.NumberTheory.Transcendence.Tensor.WireGeometry

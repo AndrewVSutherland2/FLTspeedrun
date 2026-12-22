@@ -595,4 +595,3 @@ theorem SparseGenus.assemblyStep : SparseGenus where
             ext j; simpa only [mem_filter, mem_univ, true_and, List.mem_toFinset]
               using (mem ..).symm,
           List.toFinset_card_of_nodup <| nod i, Nat.cast_id]
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal

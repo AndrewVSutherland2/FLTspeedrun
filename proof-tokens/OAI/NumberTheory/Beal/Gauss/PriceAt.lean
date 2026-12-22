@@ -91,5 +91,3 @@ variable {X : Type} [Finite X] (L : Layout Plane X) (T : X → K)
 theorem scale_real : (p.scale hg).price.real L T = g⁻¹ * p.price.real (L.map (g • ·)) T := by
   simp  [FlexPrice.real, scale, priceScale]
   cases p.price.val _ T <;> simp [scaleBot_coe]
-end Cone.PriceAt
-end OAI.NumberTheory.Beal

@@ -153,7 +153,7 @@ lies in the parameter domain, so Busemann convexity compares the two speeds.
 open Set Filter
 open scoped Topology
 variable {X E : Type*} [PseudoMetricSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
-variable {C : Set E} (H : E → X)
+  {C : Set E} (H : E → X)
     (hseg : ∀ p ∈ C, ∀ q ∈ C, ∀ t : ℝ, t ∈ Icc 0 1 →
       dist (H p) (H ((1 - t) • p + t • q)) = t * dist (H p) (H q))
     (hcon : ∀ z ∈ C, ∀ p ∈ C, ∀ q ∈ C, ∀ t : ℝ, t ∈ Icc 0 1 →
@@ -290,5 +290,3 @@ theorem sectorMap_triangle_seminorm g (hB : SectorBusemann X)
   exact fun _ hp _ hq _ ht ↦ (hfrac hp hq ht).1
   intro z hz p hp q hq t ht
   simpa using hB _ _ _ _ _ _ t ht (hfrac hz hp ht) <| hfrac hz hq ht
-end
-end OAI.NumberTheory.Transcendence.Shared.SpectralBooks

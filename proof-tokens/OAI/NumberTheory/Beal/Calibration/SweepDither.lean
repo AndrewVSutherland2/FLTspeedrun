@@ -10,9 +10,8 @@ open Cone ProbeCalculus
 variable {K : Type} [Field K] [NumberField K] {q : ℕ} {A J : Type}
 namespace SweepData
 variable [Fintype A] [DecidableEq A] [Fintype J]
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L}
-variable {s : SweepData K q A J}
-variable (n : Noise K) (t : s.Tags L)
+  {ι : Type} {u : Ultrafilter ι} {L : Series u} {W : World L} {s : SweepData K q A J}
+  (n : Noise K) (t : s.Tags L)
 namespace Tags
 def initial  :=
   s.noisy .. ⊔ (t.markers ⊔ s.basal L).prod (s.noiseTap n L s.base)
@@ -198,6 +197,3 @@ theorem dither (hs : s.Valid g) (ht : t.Valid n H)
     (padded_upper hs ht hb hH).trans <| add_le_add (initial_upper hs ht hb) le_rfl
   rw [winnings_cost ht] at h
   grind
-end Tags
-end SweepData
-end OAI.NumberTheory.Beal.Calibration

@@ -3,8 +3,7 @@ import OAI.NumberTheory.Beal.Cyclic.Directions
 import OAI.NumberTheory.Beal.WeightedSum
 noncomputable section
 namespace OAI.NumberTheory.Beal.Cyclic.Bridge
-open Spectral Weighted NumberField OAI.NumberTheory.Transcendence.Arith
-open Filter Topology Real Shape
+open Spectral Weighted NumberField OAI.NumberTheory.Transcendence.Arith Filter Topology Real Shape
 open scoped ComplexConjugate Matrix BigOperators
 variable {K : Type} [Field K] [NumberField K]
 section
@@ -506,4 +505,3 @@ theorem field_bound [IsGalois ℚ K] [IsTotallyComplex K]
   linarith  [((total_primes K hg).mul 2).le (h₁.add h₂)
     fun v ↦ by rw [← add_mul, ← mul_assoc]; exact mul_le_mul_of_nonneg_right (hs v) (lp_pos v).le,
       ha, hb]
-end OAI.NumberTheory.Beal.Cyclic.Bridge

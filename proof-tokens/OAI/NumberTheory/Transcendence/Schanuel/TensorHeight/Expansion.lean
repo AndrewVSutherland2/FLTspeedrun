@@ -108,4 +108,3 @@ theorem PowerBound.binary [NumberField K] [Places K]
         (e <| f.val i).2 k
   linarith  [AtMost.sum ((L.supp_pow n).trans hg) each hn, mul_le_mul_of_nonneg_left low <| (P.price
     k).width_nonneg g]
-end OAI.NumberTheory.Transcendence.Schanuel.TensorHeight

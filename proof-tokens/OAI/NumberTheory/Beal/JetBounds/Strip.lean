@@ -12,8 +12,7 @@ import OAI.NumberTheory.Beal.JetBounds.Frame
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open Profile MeasureTheory Filter
-variable {p : Nat.Primes}
-variable {b : Budget p} {D D' : Band} {t r : ℝ}
+variable {p : Nat.Primes} {b : Budget p} {D D' : Band} {t r : ℝ}
 theorem prime_gt (p : Nat.Primes) : (1 : ℝ) < p.val := by exact_mod_cast p.prop.one_lt
 theorem log_prime_pos (p : Nat.Primes) : 0 < Real.log p.val := Real.log_pos <| prime_gt _
 theorem Period.len (h : Period p D) : D.len = Real.log p.val := by
@@ -74,7 +73,6 @@ theorem Flat.ceil (h : g.Flat D t) : g.Ceil t := by
 /-! ## Lattice -/
 
 instance : PartialOrder <| Strip b := PartialOrder.lift val fun _ _ => Strip.ext
-theorem le_def : f ≤ g ↔ ∀ r, f r ≤ g r := .rfl
 theorem le_of_pos (h : ∀ r, 0 < r → f r ≤ g r) : f ≤ g := by
   intro r
   rcases lt_or_ge 0 r with hr | hr
@@ -339,5 +337,3 @@ theorem reflect (h : g.On D) {E } (hE : 0 < E) :
   rw [hk.of_mem hd, hr.of_mem hd]
   grind
   simp [hk.onBand hd, hr.onBand hd, h hd]
-end Strip
-end OAI.NumberTheory.Beal.Jets

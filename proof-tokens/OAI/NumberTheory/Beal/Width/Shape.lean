@@ -406,4 +406,3 @@ theorem exists_shapes (hD : 0 < D) {B ε } (hB : 0 ≤ B) (hε : 0 < ε) :
     hp.trans <| (mul_le_mul_of_nonneg_right hLe <| sq_nonneg _).trans_eq ?_
   rw [← exp_add, ← exp_nat_mul, ← exp_nat_mul, ← exp_add]
   grind
-end OAI.NumberTheory.Beal.Width

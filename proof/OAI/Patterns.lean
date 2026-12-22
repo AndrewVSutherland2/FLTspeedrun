@@ -110,13 +110,11 @@ def bytes (n : Node) : IO Nat := do
 /-- Leave the scope of a variable. -/
 def unbind (free : Nat) : Nat := free >>> 1 ||| free &&& (1 <<< 61)
 
-/-- The node with given contents, new nodes having no parents yet. -/
-def make (n : Node) : IO Nat := do
-  let key := n.key
-  if let some x := ← look g.find key then return x
-  let (r, free) ← match n.kind with
-    | .var => pure (n.a + 1, 1 <<< min n.a 61)
-    | .atom => pure (0, 0)
+/-- The number of variables in scope and the set of free variables. -/
+def extent (n : Node) : IO (Nat × Nat) := do
+  match n.kind with
+    | .var => return (n.a + 1, 1 <<< min n.a 61)
+    | .atom => return (0, 0)
     | .app => join (← range g n.a, ← at! g.free n.a) (← range g n.b, ← at! g.free n.b)
     | .lam | .pi =>
       join (← range g n.a, ← at! g.free n.a) ((← range g n.b) - 1, unbind (← at! g.free n.b))
@@ -124,7 +122,15 @@ def make (n : Node) : IO Nat := do
       join (← range g n.a, ← at! g.free n.a) <|
         ← join (← range g n.b, ← at! g.free n.b)
           ((← range g n.c) - 1, unbind (← at! g.free n.c))
-    | .proj => pure (← range g n.a, ← at! g.free n.a)
+    | .proj => return (← range g n.a, ← at! g.free n.a)
+where
+  join (s t : Nat × Nat) : IO (Nat × Nat) := return (max s.1 t.1, s.2 ||| t.2)
+
+/-- The node with given contents, new nodes having no parents yet. -/
+def make (n : Node) : IO Nat := do
+  let key := n.key
+  if let some x := ← look g.find key then return x
+  let (r, free) ← extent g n
   let x ← count g.nodes
   g.nodes.modify (·.push n)
   g.refs.modify (·.push 0)
@@ -133,8 +139,6 @@ def make (n : Node) : IO Nat := do
   g.keep.modify (·.push false)
   g.find.modify (·.insert key x)
   return x
-where
-  join (s t : Nat × Nat) : IO (Nat × Nat) := return (max s.1 t.1, s.2 ||| t.2)
 
 def atom (e : Expr) : IO Nat := do
   if let some i := ← look g.atomIds e then return ← make g { kind := .atom, a := i }
@@ -189,7 +193,7 @@ def assign (x : Nat) (n : Node) : IO Unit := do
 
 def replace (x : Nat) (n : Node) : IO Unit := do
   let old ← node g x
-  let changed ← at! g.changed x
+  let changed ← flag g.changed x
   g.log.modify (·.push (x, old, changed))
   g.changed.modify (·.set! x true)
   assign g x n
@@ -534,6 +538,13 @@ where
       s ← make g { kind := .lam, a, b := s }
       t ← make g { kind := .lam, a, b := t }
     g.same (← toExpr g g.exprs {} s) (← toExpr g g.exprs {} t)
+  /-- The domain of a function, which is compared with the expected one later. -/
+  domain (types : IO.Ref (Array Nat)) (d : Nat) : IO (Option Nat) := do
+    if (← range g d) == 0 then return d
+    if calls.contains d then return (← body types d).map (·.1)
+    let i := (holes.idxOf? d).get!
+    if (← at! types i) == 0 then return none
+    return ← var g (holes.size - 1 - i)
   /-- An argument of known type. -/
   arg (types : IO.Ref (Array Nat)) (a type : Nat) : IO (Option Nat) := do
     if (← range g a) == 0 then
@@ -546,7 +557,7 @@ where
       if let some (d, b) ← constant g a then
         let n ← node g (← toPi g type)
         unless n.kind == .pi do return none
-        let some d ← arg types d n.a | return none
+        let some d ← domain types d | return none
         unless ← same types d n.a do return none
         let some t ← outside g 1 n.b | return none
         let some b ← arg types b t | return none
@@ -734,6 +745,181 @@ def round (state : State) : IO State := do
   g.spines.set #[]
   return { first := false, skip, found }
 
+/-! ### Terms which differ in their variables
+
+A function in the previous part has only calls in its body. Here we also share terms
+with binders, if they are equal except for the names of the free variables. The types of
+these variables come from their binders, and have to agree as well. -/
+
+/-- A binder of a place in the proof, with its type, or 0 for a local definition. -/
+structure Scope where
+  outer : Nat := 0
+  type : Nat := 0
+  deriving Inhabited
+
+/-- What we know about each term: a place where it occurs, a hash which ignores the
+names of variables (or 0), and its size in units of 1/64 byte. The size of a shared
+term is divided between its parents. -/
+structure Survey where
+  scopes : Array Scope := #[{}, {}]
+  scope : Array Nat
+  form : Array UInt64
+  own : Array Nat
+  order : Array Nat := #[]
+
+/-- The variables `sub` as a part of `all`. -/
+def within (sub all : Nat) : UInt64 := Id.run do
+  if sub == all then return 1
+  let mut h : UInt64 := 2
+  let mut i := 0
+  let mut sub := sub
+  let mut all := all
+  while sub > 0 do
+    if all &&& 1 == 1 then
+      if sub &&& 1 == 1 then h := mixHash h (hash i)
+      i := i + 1
+    sub := sub >>> 1
+    all := all >>> 1
+  return h
+
+def manyVars (free : Nat) : Bool := free ≥ 1 <<< 60
+
+def survey (roots : Array Nat) : IO Survey := do
+  let size ← count g.nodes
+  let mut s : Survey := {
+    scope := Array.replicate size 0, form := Array.replicate size 0, own := Array.replicate size 0 }
+  let mut todo := roots.map (·, 1, false)
+  while h : todo.size > 0 do
+    let (x, scope, done) := todo[todo.size - 1]
+    todo := todo.pop
+    let n ← node g x
+    let free ← at! g.free x
+    if done then
+      let (a, b, c) := kids n
+      let mut own := 64 * (← bytes g n)
+      for y in [a, b, c] do
+        if y != 0 then own := own + s.own[y]! / (← refs g y)
+      s := { s with own := s.own.set! x own, order := s.order.push x }
+      if free == 0 then s := { s with form := s.form.set! x (hash x) }
+      else if !manyVars free then
+        let inner := free <<< 1 ||| 1
+        let part (y all : Nat) (h : UInt64) : IO UInt64 := do
+          return mixHash h (mixHash s.form[y]! (within (← at! g.free y) all))
+        let form ← match n.kind with
+          | .var => pure 3
+          | .atom => pure 0
+          | .app => part a free (← part b free 4)
+          | .lam => part a free (← part b inner 5)
+          | .pi => part a free (← part b inner 6)
+          | .letE => part a free (← part b free (← part c inner 7))
+          | .proj => part a free (hash n.b)
+        s := { s with form := s.form.set! x form }
+    else if s.scope[x]! == 0 then
+      let scope := if free == 0 then 1 else scope
+      s := { s with scope := s.scope.set! x scope }
+      todo := todo.push (x, scope, true)
+      match n.kind with
+      | .var | .atom => pure ()
+      | .app => todo := (todo.push (n.b, scope, false)).push (n.a, scope, false)
+      | .lam | .pi =>
+        todo := (todo.push (n.b, s.scopes.size, false)).push (n.a, scope, false)
+        s := { s with scopes := s.scopes.push { outer := scope, type := n.a } }
+      | .letE =>
+        todo := (todo.push (n.c, s.scopes.size, false)).push (n.b, scope, false)
+        todo := todo.push (n.a, scope, false)
+        s := { s with scopes := s.scopes.push { outer := scope } }
+      | .proj => todo := todo.push (n.a, scope, false)
+  return s
+
+/-- A hash of a term with the types of its variables. There is none if a variable has a
+value or if the types have other variables, whose names could depend on the place. -/
+def signature (s : Survey) (x : Nat) : IO (Option UInt64) := do
+  let free ← at! g.free x
+  let mut h := s.form[x]!
+  let mut scope := s.scope[x]!
+  let mut i := 0
+  while free >>> i != 0 do
+    let { outer, type } := s.scopes[scope]!
+    if (free >>> i) &&& 1 == 1 then
+      if type == 0 then return none
+      let more ← at! g.free type
+      if more != 0 && (manyVars more || i > 58) then return none
+      let more := more <<< (i + 1)
+      if free ||| more != free then return none
+      h := mixHash h (mixHash s.form[type]! (within more free))
+    scope := outer
+    i := i + 1
+  return some h
+
+/-- The free variables of a term from the outermost on. -/
+def variables (x : Nat) : IO (Array Nat) := do
+  let free ← at! g.free x
+  return (Array.range 62).reverse.filter fun i => (free >>> i) &&& 1 == 1
+
+/-- State a term as a function of its variables. -/
+def abstract (s : Survey) (x : Nat) : IO Nat := do
+  let vars ← variables g x
+  let place (bound shift i d : Nat) : IO Nat :=
+    var g (bound - 1 - (vars.idxOf? (i + shift)).getD 0 + d)
+  let mut types := Array.replicate vars.size 0
+  let mut scope := s.scope[x]!
+  for i in [:vars[0]! + 1] do
+    let { outer, type } := s.scopes[scope]!
+    if let some k := vars.idxOf? i then
+      types := types.set! k (← mapVars g (place k (i + 1)) type)
+    scope := outer
+  let mut f ← mapVars g (place vars.size 0) x
+  for t in types.reverse do f ← make g { kind := .lam, a := t, b := f }
+  return f
+
+/-- One pass: group the terms, then replace the members of each group, the most
+profitable group first. -/
+def shareTerms (roots : Array Nat) : IO Unit := do
+  let size ← count g.nodes
+  g.changed.modify fun a => a ++ Array.replicate (size - a.size) false
+  let s ← survey g roots
+  let mut full := Array.replicate size false
+  let mut forms : Std.HashMap UInt64 Nat := {}
+  for x in s.order do
+    let n ← node g x
+    let (a, b, c) := kids n
+    if n.kind != .app then full := full.set! a true
+    full := (full.set! b true).set! c true
+    if s.own[x]! ≥ 64 * 27 && s.form[x]! != 0 then
+      forms := forms.alter s.form[x]! fun k => some (k.getD 0 + 1)
+  let mut groups : Std.HashMap UInt64 (Array Nat) := {}
+  for x in s.order do
+    if full[x]! && s.own[x]! ≥ 64 * 27 && forms.getD s.form[x]! 0 > 1 then
+      if (← range g x) > 0 && !(← at! g.keep x) then
+        if let some h ← signature g s x then
+          groups := groups.alter h fun xs => some ((xs.getD #[]).push x)
+  let mut order : Array (Nat × Array Nat) := #[]
+  for (_, xs) in groups do
+    if xs.size > 1 then
+      let vars := (← variables g xs[0]!).size
+      let saved := xs.foldl (fun n x => n + (s.own[x]! - 64 * 9 * vars)) 0
+      let size := 64 * 18 * vars + s.own[xs[0]!]!
+      if saved > size then order := order.push (saved - size, xs)
+  order := order.qsort fun a b => a.1 > b.1 || a.1 == b.1 && a.2[0]! < b.2[0]!
+  for (_, xs) in order do
+    let start ← g.total.get
+    let mark ← count g.log
+    let pattern ← abstract g s xs[0]!
+    inc g pattern
+    let parts ← openParts g pattern
+    for x in xs do
+      if (← refs g x) == 0 || parts.contains x then continue
+      let vars ← variables g x
+      let before ← g.total.get
+      let here ← count g.log
+      let mut f := pattern
+      for v in vars.pop do f ← app g f (← var g v)
+      replace g x { kind := .app, a := f, b := ← var g vars.back! }
+      if (← g.total.get) ≥ before then rollback g here
+    if (← g.total.get) ≥ start then rollback g mark
+    dec g pattern
+  g.log.set #[]
+
 /-! ### The command -/
 
 def isOwn (stage n : Name) : Bool := stage.isPrefixOf (privateToUserName n) || stage.isPrefixOf n
@@ -741,7 +927,7 @@ def isOwn (stage n : Name) : Bool := stage.isPrefixOf (privateToUserName n) || s
 /-- Rewrite the proof `src` and its lemmas in the namespace `src`, and state everything
 in that namespace again under `dest`. Definitions and statements only change their names,
 because a definition can cite a lemma, whose proof is new. -/
-def build (src dest : Name) (rounds : Nat) : CoreM Unit := do
+def build (src dest : Name) (passes : List Bool) : CoreM Unit := do
   let env ← getEnv
   let core ← read
   let state ← get
@@ -804,8 +990,9 @@ def build (src dest : Name) (rounds : Nat) : CoreM Unit := do
   let start ← g.total.get
   let mut state : State := {}
   let mut sizes := #[start]
-  for _ in [:rounds] do
-    state ← round g state
+  let roots := kept ++ proofs.map (·.2)
+  for terms in passes do
+    if terms then shareTerms g roots else state ← round g state
     sizes := sizes.push (← g.total.get)
   logInfo m!"{last} kept nodes, {proofs.size} proofs, bytes {sizes}"
   let names ← names.get
@@ -838,6 +1025,7 @@ open Lean.Elab.Command in
 elab "share_patterns " dest:ident " from " src:ident : command => do
   let src ← resolveGlobalConstNoOverload src
   let dest := (← getCurrNamespace) ++ dest.getId
-  liftCoreM <| build src dest 4
+  liftCoreM <| build src dest
+    [true, false, false, false, true, false]
 
 end ShortFLT.Patterns

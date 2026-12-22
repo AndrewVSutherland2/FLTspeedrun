@@ -1,6 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Probability.Distributions.Gaussian.Real
+
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 @[expose] public noncomputable section

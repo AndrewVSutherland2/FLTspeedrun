@@ -1,6 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Finset.Defs
+
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Data.Finset.Insert
 
 /-!
 # Coupling motions

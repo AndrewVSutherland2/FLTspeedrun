@@ -1,8 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Envelope.Score
+
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
 import OAI.NumberTheory.Transcendence.Schanuel.ThermalPrice.CompactSelection
+import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
 
 /-!
 # Wire calibration by concatenation

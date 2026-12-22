@@ -1,6 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
+
+public import OAI.NumberTheory.Beal.Profile.ZoomSaturation
 public import OAI.NumberTheory.Beal.Sensor.Multiplexing
-public import OAI.NumberTheory.Beal.Profile.Existence
+
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
+import OAI.NumberTheory.Beal.Profile.Existence
 
 /-! Capacities used in the cost proof. -/
 

@@ -1,6 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Degree.Rear
+
 import OAI.NumberTheory.Beal.Degree.ExposedDeterminant
 
 noncomputable section

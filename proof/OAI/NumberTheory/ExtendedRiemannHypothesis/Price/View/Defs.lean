@@ -1,6 +1,5 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Data.Set.Finite.Lattice
 public import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
 
 @[expose] public section
@@ -63,8 +62,6 @@ instance : OrderBot (View S X) where
   bot_le _ _ _ _ _ := trivial
 
 @[simp] theorem rel_bot (s : S) (x y : X) : (⊥ : View S X).rel s x y := trivial
-
-instance : Inhabited (View S X) := ⟨⊥⟩
 
 /-- Supremum: combined information. -/
 instance : SemilatticeSup (View S X) where

@@ -1,7 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Algebra.Order.BigOperators.Expect
 
 @[expose] public noncomputable section
 
@@ -345,8 +344,6 @@ lemma ref_unit (r) (v : ι → Vec) : dist (refPos r v (anchor r 0)) (refPos r v
 
 /-- Legs of the corner label. -/
 def pins (c : Cell ι r) (z : Corner ι) : Boundary ι r := anchor r (c.val + z.val)
-
-lemma pins_zero (c : Cell ι r) : pins c boxZero = anchor r c.val := by simp [pins, boxZero]
 
 lemma pins_mem (c : Cell ι r) (z : Corner ι) :
     c.val + z.val ∈ box ι (r.side+1) := box_add c.property z.property

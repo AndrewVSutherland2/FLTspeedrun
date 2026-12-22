@@ -1,10 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Algebra.Order.BigOperators.Expect
 public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 
-import Mathlib.Tactic.LinearCombination
 import OAI.Arithmetic
 
 @[expose] public noncomputable section

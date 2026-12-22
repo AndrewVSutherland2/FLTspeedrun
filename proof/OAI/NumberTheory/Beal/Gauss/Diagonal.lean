@@ -1,10 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Cone.PriceModel
-import OAI.NumberTheory.Transcendence.PeriodRelations.Score.Sectors
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
+
 import OAI.NumberTheory.Beal.Gauss.Sign
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
+import OAI.NumberTheory.Transcendence.PeriodRelations.Score.Sectors
 
 open OAI.NumberTheory.Transcendence Tensor PeriodRelations.Score
 open OAI.NumberTheory.ExtendedRiemannHypothesis

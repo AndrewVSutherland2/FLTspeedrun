@@ -1,6 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
-public import Mathlib.Analysis.SpecificLimits.Basic
+
+public import Mathlib.Analysis.Complex.Norm
+public import Mathlib.NumberTheory.NumberField.Basic
+
+import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 
 @[expose] public noncomputable section
 

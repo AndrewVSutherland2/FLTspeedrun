@@ -1,12 +1,16 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.WindowPrice.Recession
+public import OAI.NumberTheory.Beal.Calibration.TreeDefinitions
 public import OAI.NumberTheory.Beal.JetBounds.JetLaws
-import OAI.NumberTheory.Beal.Calibration.TaperThermal
+public import OAI.NumberTheory.Beal.WindowPrice.Recession
+
 import OAI.NumberTheory.Beal.Calibration.Fee
-import OAI.NumberTheory.Beal.Rate.Tactic
 import OAI.NumberTheory.Beal.Calibration.MoveCosts
-public import OAI.NumberTheory.Beal.Calibration.TreeValidity
+import OAI.NumberTheory.Beal.Calibration.TaperThermal
+import OAI.NumberTheory.Beal.Calibration.TreePrice
+import OAI.NumberTheory.Beal.Calibration.TreeValidity
+import OAI.NumberTheory.Beal.Packet.Laws
+import OAI.NumberTheory.Beal.Rate.Tactic
 
 @[expose] public noncomputable section
 

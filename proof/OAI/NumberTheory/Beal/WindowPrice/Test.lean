@@ -1,8 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+public import OAI.NumberTheory.Beal.Cone.Environment
 public import OAI.NumberTheory.Beal.Cut
 public import OAI.NumberTheory.Beal.Spectral
-public import OAI.NumberTheory.Beal.Cone.Environment
 
 @[expose] public noncomputable section
 open NumberField OAI.NumberTheory.Transcendence.Arith

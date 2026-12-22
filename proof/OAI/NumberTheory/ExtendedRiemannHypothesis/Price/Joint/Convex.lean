@@ -1,6 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Split
+public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
+
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Split
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Movement
 
 /-!

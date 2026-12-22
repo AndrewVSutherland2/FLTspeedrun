@@ -1,11 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import OAI.NumberTheory.Transcendence.Arith.Place.FixedEmbedding
-public import Mathlib.Algebra.BigOperators.Expect
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
+public import OAI.NumberTheory.Transcendence.Arith.Place.FixedEmbedding
 
 @[expose] public noncomputable section
 
@@ -29,8 +25,6 @@ instance : SetLike Band ℝ where
     exact Band.ext h1 h2
 
 instance : PartialOrder Band := PartialOrder.lift _ SetLike.coe_injective
-
-instance : IsConcreteLE Band ℝ := ⟨Iff.rfl⟩
 
 variable {I J : Band} {r : ℝ}
 

@@ -1,8 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Powers
-public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.FiniteGeneration
-public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Duality
+
+import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.FiniteGeneration
+import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Duality
+import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
 
 /-!
 # Grouping words and restricting to nonnegative weights

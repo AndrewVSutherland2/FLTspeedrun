@@ -1,11 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
 public import Mathlib.Logic.Equiv.Fin.Basic
-import Mathlib.Algebra.BigOperators.Fin
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PhaseALoom
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Host
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSpec
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Host
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PhaseALoom
+
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Cable assemblies

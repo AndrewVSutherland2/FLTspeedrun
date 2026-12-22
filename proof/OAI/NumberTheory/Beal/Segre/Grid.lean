@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Segre.Mesh
-import OAI.Arithmetic
+
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre

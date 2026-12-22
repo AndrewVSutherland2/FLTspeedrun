@@ -1,7 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Segre.Twin
-public import Mathlib.Algebra.Ring.Subring.Defs
 
 namespace OAI.NumberTheory.Beal.Segre
 

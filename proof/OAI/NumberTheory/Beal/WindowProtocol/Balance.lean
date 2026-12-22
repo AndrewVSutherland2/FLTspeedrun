@@ -1,11 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.WindowProtocol.Fee
-public import OAI.NumberTheory.Beal.Sensor.PowerSensors
 public import OAI.NumberTheory.Beal.PowerPrice.Zoom
-import OAI.NumberTheory.Beal.WeightedSum
+public import OAI.NumberTheory.Beal.Sensor.PowerSensors
+public import OAI.NumberTheory.Beal.WindowProtocol.Fee
+
 import OAI.NumberTheory.Beal.Packet.Laws
-import OAI.Arithmetic
+import OAI.NumberTheory.Beal.WeightedSum
 noncomputable section
 
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux

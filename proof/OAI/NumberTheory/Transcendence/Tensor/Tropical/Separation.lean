@@ -1,6 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Topology.Algebra.Ring.Real
+public import Mathlib.Basic.Real.Basic
+
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Order.Zorn
 
 @[expose] public noncomputable section

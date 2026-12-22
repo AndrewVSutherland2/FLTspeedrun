@@ -1,10 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Coupling
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Movement
+
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Coupling
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Cut
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Movement
 
 /-!
 # Splitting priced landscapes, and joint placement convexity

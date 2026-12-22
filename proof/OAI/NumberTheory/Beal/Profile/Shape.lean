@@ -1,6 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
+
 public import Mathlib.Algebra.Ring.Hom.Defs
-public import Mathlib.Basic.Finite.Prod
+public import Mathlib.Data.Fintype.EquivFin
+
+import Mathlib.Basic.Finite.Prod
 
 @[expose] public noncomputable section
 

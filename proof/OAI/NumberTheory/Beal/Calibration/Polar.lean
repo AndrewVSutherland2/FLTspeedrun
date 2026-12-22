@@ -1,11 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Calibration.Move
+public import OAI.NumberTheory.Beal.Packet
 public import OAI.NumberTheory.Beal.Rate
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
-public import OAI.NumberTheory.Beal.Packet.Laws
-public import Mathlib.Data.Multiset.Fintype
 public import OAI.NumberTheory.Beal.WindowPrice.Standard
+
+import OAI.NumberTheory.Beal.Packet.Laws
 
 @[expose] public noncomputable section
 

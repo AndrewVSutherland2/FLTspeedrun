@@ -1,7 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SeparatorTree
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SeparatorProgress
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SeparatorTree
+
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # A bounded-arity decision rule

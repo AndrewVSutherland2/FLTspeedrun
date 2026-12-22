@@ -1,7 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Schanuel.Cube.Grid
 public import OAI.NumberTheory.Transcendence.Schanuel.CAT.Basic
+public import OAI.NumberTheory.Transcendence.Schanuel.Cube.Grid
+
 import OAI.Arithmetic
 
 @[expose] public noncomputable section

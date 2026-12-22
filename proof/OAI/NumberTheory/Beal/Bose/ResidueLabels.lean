@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.LocalModel
 public import OAI.NumberTheory.Beal.Bose.SeedBasic
-import Mathlib.Algebra.Group.TransferInstance
+public import OAI.NumberTheory.Beal.LocalModel
+
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel

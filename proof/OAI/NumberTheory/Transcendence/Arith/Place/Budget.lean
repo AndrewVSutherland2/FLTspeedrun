@@ -1,7 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Arith.Place.Product
-public import Mathlib.NumberTheory.Height.NumberField
+public import OAI.NumberTheory.Transcendence.Arith.Place.Defs
+
+import OAI.NumberTheory.Transcendence.Arith.Place.Value
 
 /-! # Height budgets and denominators in number fields
 

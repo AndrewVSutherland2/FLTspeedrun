@@ -1,8 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Profile.ProductUnary
 public import OAI.NumberTheory.ABC.Witt.Shape
 public import OAI.NumberTheory.Beal.ProbeCalculus.Push
+public import OAI.NumberTheory.Beal.Profile.RasterComplete
+
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+import OAI.NumberTheory.Beal.Profile.ProductUnary
 
 public noncomputable section
 

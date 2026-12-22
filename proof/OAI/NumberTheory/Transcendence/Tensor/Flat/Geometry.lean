@@ -1,7 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Price
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import OAI.NumberTheory.Transcendence.Shared.GaussianAbsolute
+public import OAI.NumberTheory.Transcendence.Tensor.Price
 
 @[expose] public noncomputable section
 

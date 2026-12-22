@@ -1,11 +1,13 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PhaseBProfile
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSpec
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLGrid
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
-import Mathlib.Tactic.NormNum
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PhaseBProfile
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SocketCharge
+
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Tactic.NormNum.Pow
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLGrid
 
 @[expose] public noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Recut

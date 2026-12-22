@@ -1,9 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.RingTheory.WittVector.Truncated
 public import Mathlib.RingTheory.WittVector.Teichmuller
+public import Mathlib.RingTheory.WittVector.Truncated
+
 import Mathlib.Algebra.Ring.TransferInstance
-public import Mathlib.FieldTheory.Perfect
 
 @[expose] public noncomputable section
 

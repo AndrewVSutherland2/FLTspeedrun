@@ -1,6 +1,5 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Cone.Geometry
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Expansion
 
 @[expose] public noncomputable section
@@ -74,14 +73,8 @@ theorem Sim.trans (h : t.Sim R u) (k : u.Sim R v) : t.Sim R v := by
   rw [sim_iff] at h k ⊢
   obtain ⟨f, hf, e⟩ := h
   obtain ⟨g, hg, e'⟩ := k
-  let a (p : (t.idx × v.idx) × u.idx) := (p.1.1, p.2)
-  let b (p : (t.idx × v.idx) × u.idx) := (p.2, p.1.2)
-  have ha : ((t.lay.prod v.lay).prod u.lay).Local (t.lay.prod u.lay) a :=
-    fun _ _ _ h => ⟨h.1.1, h.2⟩
-  have hb : ((t.lay.prod v.lay).prod u.lay).Local (u.lay.prod v.lay) b :=
-    fun _ _ _ h => ⟨h.2, h.1.2⟩
-  refine ⟨_, ((hf.pull ha).mul (hg.pull hb)).contract, fun x j => ?_⟩
-  simp only [e', e, a, b, Finset.sum_mul, AddSubmonoidClass.coe_finsetSum, Subring.coe_mul,
+  refine ⟨_, hf.compose hg, fun x j => ?_⟩
+  simp only [e', e, Finset.sum_mul, AddSubmonoidClass.coe_finsetSum, Subring.coe_mul,
     Finset.mul_sum, mul_assoc]
   rw [Finset.sum_comm]
 
@@ -111,10 +104,7 @@ theorem Sim.tmul {v w : Fam K X} (h : t.Sim R u) (k : v.Sim R w) : (t.tmul v).Si
   rw [sim_iff] at h k ⊢
   obtain ⟨f,hf,e⟩ := h
   obtain ⟨g,hg,d⟩ := k
-  let D := (t.tmul v).lay.prod (u.tmul w).lay
-  have hl : D.Local (t.lay.prod u.lay) (fun x => (x.1.1,x.2.1)) := fun _ _ _ h => ⟨h.1.1,h.2.1⟩
-  have hr : D.Local (v.lay.prod w.lay) (fun x => (x.1.2,x.2.2)) := fun _ _ _ h => ⟨h.1.2,h.2.2⟩
-  refine ⟨_, (hf.pull hl).mul (hg.pull hr), fun x j => ?_⟩
+  refine ⟨_, hf.tmul₂ hg, fun x j => ?_⟩
   simp only [Fam.tmul, Fintype.sum_prod_type, e, d, Finset.sum_mul_sum, Subring.coe_mul]
   exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => mul_mul_mul_comm ..
 

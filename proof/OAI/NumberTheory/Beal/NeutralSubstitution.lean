@@ -1,6 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.NeutralSubstitution.Balance
+
 import OAI.NumberTheory.Beal.NeutralSubstitution.Gap
 
 public noncomputable section

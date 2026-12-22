@@ -2,10 +2,11 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import Mathlib.Algebra.Order.Positive.Ring
 public import OAI.NumberTheory.Beal.Mean.Basic
-import OAI.NumberTheory.Beal.Mean.Refine
-import Mathlib.Data.Fintype.BigOperators
+
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fintype.BigOperators
+import OAI.NumberTheory.Beal.Mean.Refine
 
 /-!
 # Scale averaging

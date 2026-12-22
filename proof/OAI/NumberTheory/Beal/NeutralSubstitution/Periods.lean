@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.Spectral
 public import OAI.NumberTheory.Beal.PrimeEstimate.ErrorTerm
-import Mathlib.Analysis.Normed.Group.AddCircle
+public import OAI.NumberTheory.Beal.Spectral
+
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 import OAI.Arithmetic
 

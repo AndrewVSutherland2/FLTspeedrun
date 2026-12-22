@@ -1,10 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-public import Mathlib.Analysis.SpecificLimits.Basic
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Data.Nat.Prime.Defs
-import OAI.Arithmetic
+
 
 @[expose] public noncomputable section
 

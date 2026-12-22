@@ -1,8 +1,9 @@
 module
 
 public import OAI.NumberTheory.Beal.PrimeEstimate.ErrorTerm
-import OAI.NumberTheory.Beal.PrimeEstimate.Contour
+
 import OAI.Arithmetic
+import OAI.NumberTheory.Beal.PrimeEstimate.Contour
 
 /-! # Desmoothing and removing prime powers -/
 

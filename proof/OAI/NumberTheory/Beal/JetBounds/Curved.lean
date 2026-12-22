@@ -2,6 +2,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.JetBounds.Strip
 
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+
 @[expose] public noncomputable section
 
 namespace OAI.NumberTheory.Beal

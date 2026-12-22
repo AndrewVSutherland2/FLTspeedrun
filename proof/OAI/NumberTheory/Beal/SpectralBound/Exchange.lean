@@ -1,10 +1,15 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.SpectralBound.GlobalEstimate
+
 import OAI.NumberTheory.Beal.JetBounds.MarkerReadings
-import OAI.NumberTheory.Beal.ProbeCalculus.TapMatrix
 import OAI.NumberTheory.Beal.Packet.Bounds
+import OAI.NumberTheory.Beal.Packet.Laws
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+import OAI.NumberTheory.Beal.ProbeCalculus.TapMatrix
 import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
+import OAI.NumberTheory.Beal.Profile.Existence
 
 @[expose] public noncomputable section
 

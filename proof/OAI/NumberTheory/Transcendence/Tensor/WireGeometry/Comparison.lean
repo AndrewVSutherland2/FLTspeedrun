@@ -1,9 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Sector
-import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Rigidity
+public import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
+
+import Mathlib.Analysis.InnerProductSpace.OfNorm
 import OAI.Arithmetic
+import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Rigidity
 
 /-! # Realization in geodesic metric spaces
 

@@ -1,9 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.PowerPrice.Zoom
-public import OAI.NumberTheory.Beal.ScaledModel.Rate
 
 import OAI.NumberTheory.Beal.Gauss.LocalModel
+import OAI.NumberTheory.Beal.ScaledModel.Rate
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
 
 noncomputable section
 

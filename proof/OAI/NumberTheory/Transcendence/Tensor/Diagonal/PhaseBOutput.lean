@@ -1,8 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-import Mathlib.Data.Set.Finite.Range
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PhaseBRows
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Final
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PhaseBRows
+
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Set.Finite.Range
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
 
 /-!

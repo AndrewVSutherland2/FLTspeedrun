@@ -1,5 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.Cone.Entropy
+
+public import OAI.NumberTheory.Beal.Cone.Convexity
+
+import OAI.NumberTheory.Beal.Cone.Entropy
+import OAI.NumberTheory.Beal.Cone.Ordinary
 
 public noncomputable section
 namespace OAI.NumberTheory.Beal.Cone

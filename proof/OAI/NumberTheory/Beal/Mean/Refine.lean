@@ -1,13 +1,15 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+public import Mathlib.Order.Filter.Ultrafilter.Defs
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import OAI.NumberTheory.Beal.Mean.Basic
+
 import Mathlib.Analysis.Convex.Cone.Extension
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Algebra.Group.ContinuousDiv
-public import Mathlib.Topology.Algebra.Ring.Real
-public import Mathlib.Order.Filter.Ultrafilter.Basic
-import Mathlib.Order.Filter.Curry
+import Mathlib.Topology.Algebra.Order.Field
+import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import Mathlib.Topology.Order.Compact
 
 noncomputable section
 

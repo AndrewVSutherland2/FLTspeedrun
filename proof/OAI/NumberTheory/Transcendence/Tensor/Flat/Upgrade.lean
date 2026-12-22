@@ -1,8 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.Price.Width
-import Mathlib.LinearAlgebra.Vandermonde
+
 import OAI.Arithmetic
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
+import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
+import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
 
 @[expose] public noncomputable section
 

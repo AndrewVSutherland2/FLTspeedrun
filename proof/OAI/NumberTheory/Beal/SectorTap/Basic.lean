@@ -1,10 +1,13 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Cut
-public import OAI.SetTheory.CountableIncompleteness
+public import OAI.NumberTheory.Beal.ProbeCalculus.ReadBridge
 public import OAI.NumberTheory.Beal.Residue
-public import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
-public import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
+
+import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+import OAI.SetTheory.CountableIncompleteness
 
 public noncomputable section
 

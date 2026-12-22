@@ -1,6 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
+public import OAI.NumberTheory.Beal.ProbeCalculus.ReadFresh
+public import OAI.NumberTheory.Beal.ProbeCalculus.ReadInterpolation
+
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 
 public noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus

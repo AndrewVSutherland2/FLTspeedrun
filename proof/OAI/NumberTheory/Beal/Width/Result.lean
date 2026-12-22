@@ -1,12 +1,15 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
+
+public import OAI.NumberTheory.Beal.Segre.Twin
 public import OAI.NumberTheory.Beal.Width.Laws
 public import OAI.NumberTheory.Beal.WindowPrice.Recession
-public import OAI.NumberTheory.Beal.Segre.Twin
-import OAI.NumberTheory.Beal.Width.Step
+
 import OAI.NumberTheory.Beal.Angle.Small
-import OAI.NumberTheory.Beal.Rate.Tactic
 import OAI.NumberTheory.Beal.Packet.Bounds
 import OAI.NumberTheory.Beal.ProbeCalculus.ResidueBound
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+import OAI.NumberTheory.Beal.Rate.Tactic
+import OAI.NumberTheory.Beal.Width.Step
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.Width

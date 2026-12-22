@@ -1,10 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.LocalModel
-public import OAI.NumberTheory.Beal.Profile.Shape
 public import OAI.NumberTheory.Beal.Degree.PowerBody
-public import OAI.NumberTheory.Beal.Degree.LegSum
-public import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
+public import OAI.NumberTheory.Beal.LocalModel
+public import OAI.NumberTheory.Beal.ProbeCalculus.ReadBridge
+public import OAI.NumberTheory.Beal.Profile.Shape
+
+import OAI.NumberTheory.Beal.Degree.LegSum
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
 
 public noncomputable section
 

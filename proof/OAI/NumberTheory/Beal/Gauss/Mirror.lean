@@ -1,9 +1,13 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+public import OAI.NumberTheory.Beal.Cone.Convexity
 public import OAI.NumberTheory.Beal.Gauss.Trial
-public import OAI.NumberTheory.Beal.Gauss.Zoom
-public import OAI.NumberTheory.Beal.Cone.Costs
+
 import OAI.Arithmetic
+import OAI.NumberTheory.Beal.Cone.Costs
+import OAI.NumberTheory.Beal.Cone.Entropy
+import OAI.NumberTheory.Beal.Cone.Ordinary
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
 
 @[expose] public noncomputable section
 

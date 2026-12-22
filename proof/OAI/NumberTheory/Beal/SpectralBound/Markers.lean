@@ -1,7 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.SpectralBound.Exchange
+
 import OAI.NumberTheory.Beal.Packet.Bounds
+import OAI.NumberTheory.Beal.Packet.Laws
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 
 @[expose] public noncomputable section
 

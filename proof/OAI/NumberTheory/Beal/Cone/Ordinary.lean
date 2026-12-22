@@ -1,7 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
+
 public import OAI.NumberTheory.Beal.Cone.Convexity
+
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Push
 
 public noncomputable section
 

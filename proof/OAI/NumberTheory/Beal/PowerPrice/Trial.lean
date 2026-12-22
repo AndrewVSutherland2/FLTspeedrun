@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.PowerPrice.PowerSensors
 public import OAI.NumberTheory.Beal.Gauss.Trial
+public import OAI.NumberTheory.Beal.PowerPrice.PowerSensors
 
 @[expose] public noncomputable section
 

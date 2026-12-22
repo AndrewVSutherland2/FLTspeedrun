@@ -1,8 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-import Mathlib.RingTheory.Invariant.Galois
-
 public import OAI.NumberTheory.Transcendence.Arith.Place.Defs
+
 import Mathlib.RingTheory.Frobenius
+import Mathlib.RingTheory.Invariant.Galois
 
 public noncomputable section
 open NumberField OAI.NumberTheory.Transcendence.Arith

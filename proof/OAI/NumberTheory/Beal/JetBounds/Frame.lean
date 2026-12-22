@@ -1,10 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Profile.Covers
-public import OAI.NumberTheory.Beal.Residue
 public import OAI.NumberTheory.Beal.Angle
 public import OAI.NumberTheory.Beal.JetBounds.BoundedProbes
 public import OAI.NumberTheory.Beal.Jets.Prism
+public import OAI.NumberTheory.Beal.ProbeCalculus.ReadBridge
+public import OAI.NumberTheory.Beal.Profile.Covers
+public import OAI.NumberTheory.Beal.Residue
 
 @[expose] public noncomputable section
 namespace OAI.NumberTheory.Beal.Jets

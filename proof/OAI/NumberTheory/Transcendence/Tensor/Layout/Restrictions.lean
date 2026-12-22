@@ -1,10 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Basic.Finite.Prod
 public import OAI.NumberTheory.Transcendence.Tensor.Price
-public import Mathlib.Data.Set.Finite.Basic
-public import Mathlib.Data.Fintype.BigOperators
-public import Mathlib.Algebra.BigOperators.Ring.Finset
 
 @[expose] public noncomputable section
 
@@ -44,10 +40,10 @@ theorem supp_comap (e : Y ≃ X) : (L.comap e).supp = L.supp := by
   exact ⟨fun ⟨x,y,h⟩ => ⟨e x,e y,h⟩, fun ⟨x,y,h⟩ => ⟨e.symm x, e.symm y, by simpa⟩⟩
 
 @[simp]
-theorem supp_map (f : S → S') : (L.map f).supp = f '' L.supp := by
-  ext t
-  simp only [supp, Set.mem_ofPred_eq, rel_map, not_forall, Set.mem_image]
-  grind
+theorem supp_map (f : S → S') : (L.map f).supp = f '' L.supp :=
+  Set.ext fun _ => ⟨fun ⟨x,y,h⟩ => by_contra fun k =>
+    h fun s e => by_contra fun n => k ⟨s,⟨x,y,n⟩,e⟩,
+    fun ⟨s,⟨x,y,h⟩,e⟩ => ⟨x,y,fun k => h (k s e)⟩⟩
 
 /-- Support sites can be told apart by their agreement tests. -/
 theorem injOn_rel : Set.InjOn L.rel L.supp := by
@@ -108,8 +104,6 @@ theorem local_const (y : Y) : L.Local M (fun _ => y) := fun s _ _ _ => M.refl s 
 theorem local_fst : (L.prod M).Local L Prod.fst := fun _ _ _ h => h.1
 
 theorem local_snd : (L.prod M).Local M Prod.snd := fun _ _ _ h => h.2
-
-theorem local_eval (i : I) : (pi D).Local (D i) (fun x => x i) := fun _ _ _ h => h i
 
 theorem local_comap (e : Y ≃ X) : (L.comap e).Local L e := fun _ _ _ => id
 
@@ -296,10 +290,6 @@ theorem Pure.pull {f : Y → X} (h : L.Pure T) (hf : M.Local L f) : M.Pure (fun 
 theorem Pure.tmul (h : L.Pure T) (k : M.Pure U) : (L.prod M).Pure (tmul T U) :=
   (h.pull (L.local_fst M)).mul (k.pull (L.local_snd M))
 
-theorem pure_tpi {A : I → Type} [Fintype I] {D : ∀ i, Layout S (A i)}
-    {T : ∀ i, A i → K} (h : ∀ i, (D i).Pure (T i)) : (pi D).Pure (tpi T) :=
-  pure_prod (fun i _ => (h i).pull (local_eval D i))
-
 theorem Pure.map (h : L.Pure T) (f : S → S') : (L.map f).Pure T := by
   obtain ⟨s,c,g,hg,e⟩ := h
   rw [funext e]
@@ -416,18 +406,29 @@ theorem Pure.contract [Fintype Y] {T : X × Y → K} (h : (L.prod M).Pure T) :
 theorem res_kernel [Fintype X] (T : X → K) {f : X × Y → K} (hf : (L.prod M).Pure f) :
     L.Res T M (fun y => ∑ x, T x * f (x,y)) := (L.res_iff M ..).mpr ⟨f, hf, fun _ => rfl⟩
 
+/-- Sum out the shared index of two pure tensors. -/
+theorem Pure.compose [Fintype Y] {f : X × Y → K} {g : Y × Z → K}
+    (hf : (L.prod M).Pure f) (hg : (M.prod N).Pure g) :
+    (L.prod N).Pure (fun p => ∑ y, f (p.1,y) * g (y,p.2)) :=
+  Pure.contract (((hf.pull (show ((L.prod N).prod M).Local (L.prod M) (fun p => (p.1.1,p.2)) from
+    fun _ _ _ h => ⟨h.1.1,h.2⟩)).mul (hg.pull (show ((L.prod N).prod M).Local (M.prod N)
+      (fun p => (p.2,p.1.2)) from fun _ _ _ h => ⟨h.2,h.1.2⟩))))
+
+theorem Pure.tmul₂ {f : X × Y → K} {g : X' × Y' → K} {L' : Layout S X'} {M' : Layout S Y'}
+    (hf : (L.prod M).Pure f) (hg : (L'.prod M').Pure g) :
+    ((L.prod L').prod (M.prod M')).Pure (fun p => f (p.1.1,p.2.1) * g (p.1.2,p.2.2)) :=
+  (hf.pull (show ((L.prod L').prod (M.prod M')).Local (L.prod M) (fun p => (p.1.1,p.2.1)) from
+    fun _ _ _ h => ⟨h.1.1,h.2.1⟩)).mul (hg.pull (show ((L.prod L').prod (M.prod M')).Local
+      (L'.prod M') (fun p => (p.1.2,p.2.2)) from fun _ _ _ h => ⟨h.1.2,h.2.2⟩))
+
 theorem Res.trans [Finite X] [Finite Y] (h : L.Res T M U) (k : M.Res U N V) : L.Res T N V := by
   let := Fintype.ofFinite X
   let := Fintype.ofFinite Y
   rw [res_iff] at h k ⊢
   obtain ⟨f,hf,e⟩ := h
   obtain ⟨g,hg,e'⟩ := k
-  let a (p : (X × Z) × Y) := (p.1.1, p.2)
-  let b (p : (X × Z) × Y) := (p.2, p.1.2)
-  have ha : ((L.prod N).prod M).Local (L.prod M) a := fun _ _ _ h => ⟨h.1.1,h.2⟩
-  have hb : ((L.prod N).prod M).Local (M.prod N) b := fun _ _ _ h => ⟨h.2,h.1.2⟩
-  refine ⟨_, ((hf.pull ha).mul (hg.pull hb)).contract, fun z => ?_⟩
-  simp only [e', e, a, b, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  refine ⟨_, hf.compose hg, fun z => ?_⟩
+  simp only [e', e, Finset.sum_mul, Finset.mul_sum, mul_assoc]
   rw [Finset.sum_comm]
 
 /-- Pull back along a local map, multiply by a pure tensor and sum out
@@ -481,14 +482,9 @@ theorem Res.tmul [Finite X] [Finite X']
   rw [res_iff] at h h' ⊢
   obtain ⟨f,hf,e⟩ := h
   obtain ⟨g,hg,e'⟩ := h'
-  let D := (L.prod L').prod (M.prod M')
-  let a (p : (X × X') × (Y × Y')) := (p.1.1, p.2.1)
-  let b (p : (X × X') × (Y × Y')) := (p.1.2, p.2.2)
-  have ha : D.Local (L.prod M) a := fun _ _ _ h => ⟨h.1.1,h.2.1⟩
-  have hb : D.Local (L'.prod M') b := fun _ _ _ h => ⟨h.1.2,h.2.2⟩
-  refine ⟨_, (hf.pull ha).mul (hg.pull hb), fun y => ?_⟩
+  refine ⟨_, hf.tmul₂ hg, fun y => ?_⟩
   rw [tmul_apply, e, e', Finset.sum_mul, Fintype.sum_prod_type]
-  simp only [Finset.mul_sum, tmul_apply, a, b]
+  simp only [Finset.mul_sum, tmul_apply]
   grind
 
 /-! ## Multiplexing restrictions -/

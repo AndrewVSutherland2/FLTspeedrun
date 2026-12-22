@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-import Mathlib.Algebra.Order.Floor.Semifield
 public import OAI.NumberTheory.Beal.Rate.Upper
+
 
 /-! Internal interval arithmetic lemmas for the rates tactic. -/
 

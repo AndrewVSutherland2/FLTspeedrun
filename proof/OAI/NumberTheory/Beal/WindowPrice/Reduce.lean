@@ -1,6 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+public import OAI.NumberTheory.Beal.ProbeCalculus.ReadFresh
 public import OAI.NumberTheory.Beal.WindowPrice.Recession
+
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+import OAI.NumberTheory.Beal.SectorTap.Exact
 
 noncomputable section
 

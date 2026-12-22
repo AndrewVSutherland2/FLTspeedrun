@@ -1,6 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
+
+public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Basic
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchCrossing
-public import OAI.NumberTheory.Transcendence.Schanuel.Cube.Geodesic
+
+import OAI.NumberTheory.Transcendence.Schanuel.Cube.Geodesic
+import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Mask
 
 /-!
 # A bounded integer test obstruction for arithmetic tensor prices

@@ -229,7 +229,4 @@ theorem exists_angle (he : 0 < η) (he' : η ≤ 1/10) : ∃ g : Angle, g.η = �
         (r₁.le.trans hy.1) (hy.2.trans r₂.le) hz.1 hz.2
   }, rfl⟩
 
-/-- Choose an angle with specified parameter. -/
-instance : Nonempty Angle := ((exists_angle (by norm_num : (0:ℝ) < 1/10) le_rfl).nonempty)
-
 end OAI.NumberTheory.Beal.Angle

@@ -2,7 +2,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Cyclic.PrimeSum
 public import OAI.NumberTheory.Beal.Spectral
-public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import OAI.Arithmetic
 
 @[expose] public noncomputable section

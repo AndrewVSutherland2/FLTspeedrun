@@ -2,6 +2,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Calibration.Polar
 
+import OAI.NumberTheory.Beal.SectorTap.Exact
+
 @[expose] public noncomputable section
 
 namespace OAI.NumberTheory.Beal.Calibration

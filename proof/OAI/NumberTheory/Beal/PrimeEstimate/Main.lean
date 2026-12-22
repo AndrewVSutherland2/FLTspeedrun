@@ -1,11 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.PrimeEstimate.Desmooth
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import OAI.NumberTheory.Beal.PrimeEstimate.ErrorTerm
+
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import OAI.Arithmetic
+import OAI.NumberTheory.Beal.PrimeEstimate.Desmooth
 
 /-! # Prime number theorem estimates for Beal (partial summation and completion)
 

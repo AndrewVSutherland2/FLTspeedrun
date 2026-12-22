@@ -1,11 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Envelope.Hull
+
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Envelope.Extract
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Envelope.Hull
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
 import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Tensor
+import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
 
 /-!
 # Extracting a multiplicative minorant

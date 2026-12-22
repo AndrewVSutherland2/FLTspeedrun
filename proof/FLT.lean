@@ -1,4 +1,3 @@
-import OAI.Proofs
 import Endgame
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskPanel
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskRouting
@@ -8,6 +7,7 @@ import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchFinish
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PhaseA
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PhaseBOutput
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SeparatorMeso
+import OAI.Proofs
 
 /-!
 # Fermat's Last Theorem

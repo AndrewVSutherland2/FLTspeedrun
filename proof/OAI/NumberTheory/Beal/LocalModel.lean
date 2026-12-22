@@ -1,7 +1,7 @@
 module -- Omitted unused declarations for ShortFLT, adapted from OpenAI.
 
-public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import OAI.NumberTheory.Beal.Cone.PriceModel
+
 import OAI.NumberTheory.Transcendence.Arith.Place.Value
 
 @[expose] public section

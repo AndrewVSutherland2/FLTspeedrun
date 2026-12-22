@@ -1,7 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import OAI.NumberTheory.Beal.SectorTap.Basic
+
+import OAI.NumberTheory.Beal.ProbeCalculus.ReadFresh
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 
 public noncomputable section
 
@@ -520,25 +522,6 @@ theorem with_cast (L : Series u) (b : Module.Basis S ℤ (𝓞 K)) (hD : c.I.hi 
   refine ((stage₁.2 W _ hsees.1 j).add (stage₂.2 W z hsees.2 j)).congr <|
     .of_forall fun _ => funext fun _ => ?_
   exact sub_add_sub_cancel _ _ _
-
-/-- Shadow lemma. There is an extension with fresh box variables of type
-`c.J`, whose difference from the original vector is supplied exactly on that
-sector to depth `H`. The ambient environment for the extension is a product
-of an unspecified environment and fresh box variables (so means of box-only
-functions use just box-uniform means). -/
-theorem exists_cast (L : Series u) (b : Module.Basis S ℤ (𝓞 K)) (hD : c.I.hi - c.I.lo ≤ D)
-    (hH : 0 ≤ H) (hR : 0 ≤ R) (hℓ : 0 ≤ ℓ)
-    (hf : A.Typed c.I f) (hr : ∀ j, 0 ≤ r j) (hub : ∀ j, r j ≤ R)
-    (hx : ∀ x j i, |(b.equivFun (f x j) i : ℝ)| ≤ exp (r j)) :
-    ∃ (Y : Type) (_ : Finite Y) (_ : Nonempty Y) (B : Env Y)
-      (e : Read L (fun _ => B.prod (Env.atom c.J (Box S (fun j => r j + ℓ + ℓ)))))
-      (proj : Y × Box S (fun j => r j + ℓ + ℓ) → X),
-      Extension A proj e (2 * fee (Nat.card (J × S)) H D R ℓ) ∧
-      ∀ (W : World L) z, W.Sees e z → ∀ j, W.HasTapMod c H 0
-        (fun i w => f (proj (z i w)) j - (z i w).2.val b j) := by
-  refine with_cast (c := c) L b hD hH hR hℓ hf hr hub hx ?_
-  intro Y _ _ B e proj k hs
-  exact ⟨Y, inferInstance, inferInstance, B, e, proj, k, hs⟩
 
 end OAI.NumberTheory.Beal.ProbeCalculus.SectorTap
 

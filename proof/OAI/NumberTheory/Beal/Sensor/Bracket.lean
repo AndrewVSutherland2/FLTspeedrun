@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.Sensor.Read
-public import OAI.NumberTheory.Beal.Sensor.PowerSensors
 public import OAI.NumberTheory.Beal.PowerPrice.Zoom
+public import OAI.NumberTheory.Beal.Sensor.PowerSensors
+public import OAI.NumberTheory.Beal.Sensor.Read
 
 /-!
 # Bracket estimate (internal interface)

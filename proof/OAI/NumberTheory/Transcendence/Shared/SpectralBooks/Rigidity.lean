@@ -1,11 +1,11 @@
 module -- Revised for ShortFLT6, adapted from OpenAI.
 
-import Mathlib.Analysis.Calculus.Deriv.Slope
+public import Mathlib.Analysis.InnerProductSpace.Defs
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+
 import Mathlib.Analysis.Calculus.FDeriv.Norm
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.Rademacher
-public import Mathlib.Analysis.InnerProductSpace.OfNorm
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.InnerProductSpace.OfNorm
 
 /-! # Inner product rigidity
 

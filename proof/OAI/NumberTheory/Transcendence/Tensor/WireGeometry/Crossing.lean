@@ -1,13 +1,13 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
-public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Movement
+
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Split
-import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
-import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Extraction
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Movement
 import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Energy
+import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Extraction
+import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
 
 /-! # Wire geometry from prices with the trivial absolute value
 

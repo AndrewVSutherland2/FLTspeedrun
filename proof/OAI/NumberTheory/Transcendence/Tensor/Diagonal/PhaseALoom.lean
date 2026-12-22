@@ -2,6 +2,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.MesoSpec
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SocketCharge
+
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
 
 /-!
@@ -75,9 +77,6 @@ structure Valid (x : s.Input) (m : Multiset L.R) : Prop extends L.Checks x m whe
   weavable : L.Weavable m
 
 abbrev Config (x : s.Input) := {m // L.Valid x m}
-
-instance (x : s.Input) : Finite (L.Config x) :=
-  Multiset.finite_of_cardBound s.loomCap (fun _ h => h.size)
 
 def term (m : Multiset L.R) : ℝ := (2 : ℝ) ^ (m.map L.exp).sum * (m.map L.weight).prod
 

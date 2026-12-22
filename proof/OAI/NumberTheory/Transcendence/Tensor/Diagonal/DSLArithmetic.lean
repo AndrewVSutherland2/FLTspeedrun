@@ -1,10 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLogic
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Int.NatAbs
+public import Mathlib.Data.Int.Bitwise
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSL
+
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Int.NatAbs
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLogic
 
 /-!
 # Bit bookkeeping: arithmetic

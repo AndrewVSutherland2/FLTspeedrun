@@ -1,8 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Module.LinearMap.Defs
+public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Algebra.BigOperators.Pi
-public import Mathlib.Algebra.Module.LinearMap.Basic
+
+import Mathlib.Algebra.BigOperators.Pi
 
 @[expose] public noncomputable section
 
@@ -76,10 +79,6 @@ lemma le_const {f : X → ℝ} {c : ℝ} (hf : Bdd f) (h : ∀ x, f x ≤ c) : m
 
 lemma const_le {f : X → ℝ} {c : ℝ} (hf : Bdd f) (h : ∀ x, c ≤ f x) : c ≤ m f :=
   (m.const c).ge.trans (m.mono (.const c) hf h)
-
-lemma abs_le {f : X → ℝ} {c : ℝ} (h : ∀ x, |f x| ≤ c) : |m f| ≤ c :=
-  _root_.abs_le.mpr ⟨m.const_le ⟨c,h⟩ fun x => (_root_.abs_le.mp (h x)).1,
-    m.le_const ⟨c,h⟩ fun x => (_root_.abs_le.mp (h x)).2⟩
 
 include m in
 lemma nonempty : Nonempty X := by

@@ -1,12 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.SetTheory.Cardinal.NatCard
-public import Mathlib.Data.Fintype.BigOperators
-public import Mathlib.Algebra.Ring.Fin
-public import Mathlib.Algebra.Field.Rat
 public import Mathlib.Algebra.BigOperators.Finprod
-public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Module.LinearMap.Defs
+public import Mathlib.Algebra.Module.Pi
+public import Mathlib.Algebra.Ring.Rat
+public import Mathlib.SetTheory.Cardinal.Finite
+
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Port maps

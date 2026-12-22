@@ -1,10 +1,13 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLift
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSL
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSpec
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
+
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLift
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLogic
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
 
 /-!
 A grid can use the very same helper columns as the short-address challenge.
@@ -154,15 +157,31 @@ def turn : Dart (V n m) → Dart (V n m)
 
 attribute [local simp] turn
 
+/-- `turn` fixes a dart or crosses one edge of the grid. -/
+theorem turn_ind (Q : Dart (V n m) → Dart (V n m) → Prop) (h : ∀ d, Q d d)
+    (h₁ : ∀ i j, Q ((Fin.succ i,j),0) ((i.castSucc,j),2) ∧ Q ((i.castSucc,j),2) ((Fin.succ i,j),0))
+    (h₂ : ∀ i j, Q ((i,Fin.castSucc j),1) ((i,j.succ),3) ∧ Q ((i,j.succ),3) ((i,j.castSucc),1)) :
+    ∀ d, Q d (turn d) := by
+  rintro ⟨⟨i,j⟩,p⟩
+  fin_cases p
+  · exact Fin.cases (h _) (fun i => (h₁ i j).1) i
+  · refine Fin.lastCases ?_ (fun j => ?_) j
+    · simpa using h _
+    · simpa using (h₂ i j).1
+  · refine Fin.lastCases ?_ (fun i => ?_) i
+    · simpa using h _
+    · simpa using (h₁ i j).2
+  · exact Fin.cases (h _) (fun j => (h₂ i j).2) j
+
 def grid (n m : ℕ) : Map (V n m) where
   flip := turn
   involutive := by
-    rintro ⟨⟨i,j⟩,p⟩
-    fin_cases p
-    · cases i using Fin.cases <;> simp
-    · cases j using Fin.lastCases <;> simp
-    · cases i using Fin.lastCases <;> simp
-    · cases j using Fin.cases <;> simp
+    have h := turn_ind (n := n) (m := m) (fun d e => turn d = e → turn e = d)
+      (fun _ h => h) (fun i j => ⟨fun _ => ?_, fun _ => rfl⟩)
+      (fun i j => ⟨fun _ => rfl, fun _ => ?_⟩)
+    · exact fun d => h d rfl
+    · simp
+    · simp
 
 @[simp] theorem flip : (grid n m).flip = turn := rfl
 
@@ -314,14 +333,11 @@ def run (a : α) : ∀ v, State L v := fun v => ⟨(L.row a v.1, L.col a v.2), L
 
 def valid (u : ∀ v, State L v) : Prop := (grid n m).Match (LocalRule.messages (rule L) u)
 
-theorem valid_run (a : α) : valid L (run L a) := by
-  rintro ⟨⟨i,j⟩,p⟩
+theorem valid_run (a : α) : valid L (run L a) := fun d => by
   rw [flip]
-  fin_cases p
-  · cases i using Fin.cases <;> simp <;> rfl
-  · cases j using Fin.lastCases <;> simp <;> rfl
-  · cases i using Fin.lastCases <;> simp <;> rfl
-  · cases j using Fin.cases <;> simp <;> rfl
+  exact turn_ind (fun d e => LocalRule.messages (rule L) (run L a) e =
+    LocalRule.messages (rule L) (run L a) d) (fun _ => rfl)
+    (fun _ _ => ⟨rfl,rfl⟩) (fun _ _ => ⟨rfl,rfl⟩) d
 
 theorem range_of_valid {u : ∀ v, State L v} (h : valid L u) : u ∈ Set.range (run L) := by
   let x i := (u (i,0)).val.1

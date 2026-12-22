@@ -1,8 +1,5 @@
 import Lean.Elab.Command
 import Lean.Meta.Sym.Eta
-import Lean.Meta.Transform
-import Lean.Util.ForEachExpr
-import Lean.Util.InstantiateLevelParams
 
 /-!
 # Sharing and inlining in a closed proof

@@ -1,8 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Profile.Existence
 public import OAI.NumberTheory.Beal.Jets.LateGhost
+public import OAI.NumberTheory.Beal.Profile.ZoomSaturation
 public import OAI.NumberTheory.Beal.ScaledModel.Padic
+
+import OAI.NumberTheory.Beal.Profile.Existence
 import OAI.NumberTheory.Transcendence.Arith.Local.Basic
 
 public noncomputable section

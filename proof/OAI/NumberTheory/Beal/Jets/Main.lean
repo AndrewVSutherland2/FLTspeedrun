@@ -1,7 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Jets.WittScale
 public import OAI.NumberTheory.Beal.Jets.Place
+
+import OAI.NumberTheory.Beal.Jets.WittScale
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+import OAI.NumberTheory.Beal.Profile.Existence
 
 public noncomputable section
 

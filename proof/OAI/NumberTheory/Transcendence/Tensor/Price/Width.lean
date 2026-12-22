@@ -1,7 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.Flat.Profile
+
 import OAI.Arithmetic
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
+import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
 
 /-!
 # One code for triangles and cap masks

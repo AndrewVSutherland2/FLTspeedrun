@@ -1,13 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Data.Fin.Tuple.Basic
-public import Mathlib.Order.MinMax
-public import Mathlib.Data.List.OfFn
-public import Mathlib.Data.List.FinRange
-public import Mathlib.Data.Nat.Basic
-public import Mathlib.Order.BooleanAlgebra.Basic
-public import Mathlib.Algebra.BigOperators.Intervals
-public import Mathlib.Data.Nat.Bitwise
+public import Mathlib.Order.Fin.Basic
+
+import Batteries.Data.Nat.Bitwise.Lemmas
+import Mathlib.Algebra.Divisibility.Basic
+import Mathlib.Algebra.Ring.Nat
+import Mathlib.Data.List.FinRange
+import Mathlib.Order.MinMax
 
 /-!
 # Bitonic sorting

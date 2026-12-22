@@ -1,9 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchDecoder
+
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Combinatorics.Additive.Dissociation
 import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum.Basic
+import Mathlib.Tactic.Positivity.Basic
 
 /-!
 # Signed generation on a cut

@@ -1,9 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.Gauss.Box
+
+public import OAI.NumberTheory.Beal.Gauss.Core
+
+import OAI.NumberTheory.Beal.Gauss.Box
 import OAI.NumberTheory.Beal.Gauss.Descent
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
 import OAI.NumberTheory.Transcendence.Arith.Place.Product
-import OAI.Arithmetic
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss

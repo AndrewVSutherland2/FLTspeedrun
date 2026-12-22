@@ -1,9 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import OAI.NumberTheory.Beal.Cone.Back
+
+import OAI.NumberTheory.Beal.Cone.Ordinary
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
-import OAI.Arithmetic
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
 
 public noncomputable section
 

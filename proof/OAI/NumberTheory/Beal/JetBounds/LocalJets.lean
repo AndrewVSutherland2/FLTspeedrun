@@ -1,9 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.JetBounds.JetLaws
-import OAI.NumberTheory.Beal.Jets.PrismConstruction
-import OAI.NumberTheory.Beal.Jets.Lower
+
 import OAI.NumberTheory.Beal.JetBounds.FlagOverlap
+import OAI.NumberTheory.Beal.Jets.Lower
+import OAI.NumberTheory.Beal.Jets.PrismConstruction
 
 namespace OAI.NumberTheory.Beal.Jets
 

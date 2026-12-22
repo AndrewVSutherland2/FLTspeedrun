@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Spectral
-import OAI.Arithmetic
+
 
 @[expose] public noncomputable section
 
@@ -181,8 +181,6 @@ variable {j : Jet p} {dx dy : ℂ_[p]}
 
 theorem mono (hx : j.Proxy x dx a) (h : b ≤ a) : j.Proxy x dx b := ⟨hx.val.mono h, hx.err.mono h⟩
 
-theorem one : j.Proxy 1 0 0 := ⟨VExact.one.bound, by rw [sub_zero]; exact j.D_one⟩
-
 -- The errors in the two linear terms can be added before using the jet error.
 private theorem combine {s u v du dv : ℂ_[p]} (h : VBound p (s - u - v) a)
     (hu : VBound p (u - du) a) (hv : VBound p (v - dv) a) :
@@ -200,10 +198,6 @@ theorem neg (hx : j.Proxy x dx a) : j.Proxy (-x) (-dx) a := by
   rw [neg_add_cancel, D_zero] at h
   apply ((h.add hx.err).neg).congr
   rw [zero_sub, sub_add_sub_cancel, neg_sub, sub_neg_eq_add, sub_neg_eq_add, add_comm]
-
-theorem sub (hx : j.Proxy x dx a) (hy : j.Proxy y dy a) : j.Proxy (x-y) (dx-dy) a := by
-  rw [sub_eq_add_neg, sub_eq_add_neg]
-  exact hx.add hy.neg
 
 theorem mul (hx : j.Proxy x dx a) (hy : j.Proxy y dy b) : j.Proxy (x*y) (x*dy+y*dx) (a+b) := by
   refine ⟨hx.val.mul hy.val, ?_⟩
@@ -317,11 +311,6 @@ private lemma inverse_loss (b d : ℝ) : -b - d ≤ b - d - 2*b := by
 
 theorem JBound.mul_loss (hx : JBound x a (a-d)) (hy : JBound y b (b-d)) :
     JBound (x*y) (a+b) (a+b-d) := (hx.mul hy).mono le_rfl (product_loss a b d)
-
-theorem JBound.div_loss (hx : JBound x a (a-d)) (hy : JExact y b (b-d)) :
-    JBound (x/y) (a-b) (a-b-d) := by
-  rw [div_eq_mul_inv, sub_eq_add_neg a b]
-  exact hx.mul_loss (hy.inv.bound.mono le_rfl (inverse_loss b d))
 
 theorem JExact.mul_loss (hx : JExact x a (a-d)) (hy : JExact y b (b-d)) :
     JExact (x*y) (a+b) (a+b-d) := (hx.mul hy).mono (product_loss a b d)

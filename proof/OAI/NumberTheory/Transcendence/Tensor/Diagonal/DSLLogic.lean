@@ -1,8 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSL
-import Mathlib.Data.Fin.VecNotation
+
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fin.VecNotation
 
 /-!
 # Bit bookkeeping: Boolean calculus

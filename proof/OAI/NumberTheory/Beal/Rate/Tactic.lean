@@ -8,9 +8,8 @@ Authors: Leonardo de Moura
 -/
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Rate.Pair
+
 public meta import OAI.NumberTheory.Beal.Rate.Pair
-public meta import Lean.Elab.Tactic.ElabTerm
 
 /-!
 # Rates tactic

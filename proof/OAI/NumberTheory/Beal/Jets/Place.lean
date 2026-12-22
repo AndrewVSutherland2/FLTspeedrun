@@ -1,7 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+public import OAI.NumberTheory.Beal.JetBounds.Cover
 public import OAI.NumberTheory.Beal.Jets.StageRings
 public import OAI.NumberTheory.Beal.ScaledModel.Padic
+
 import OAI.NumberTheory.Beal.Jets.WittGerm
 
 noncomputable section

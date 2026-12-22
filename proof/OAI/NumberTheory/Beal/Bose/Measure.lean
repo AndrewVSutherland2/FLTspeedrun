@@ -1,11 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Analysis.Convex.Deriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import OAI.NumberTheory.Beal.Bose
+
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.Layercake
-import OAI.Arithmetic
 
 public noncomputable section
 

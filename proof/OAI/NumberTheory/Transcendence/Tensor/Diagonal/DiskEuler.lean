@@ -1,7 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
+
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.Algebra.BigOperators.Fin
+
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.LinearCombination
 
 /-!

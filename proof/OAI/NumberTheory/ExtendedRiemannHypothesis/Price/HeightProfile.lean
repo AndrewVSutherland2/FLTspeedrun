@@ -2,6 +2,9 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Height.Spec
 public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Existence
+
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
+import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Mask
 import OAI.NumberTheory.Transcendence.Tensor.Flat.Upgrade
 
 /-!

@@ -1,13 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Fin.Tuple.Sort
-import Mathlib.Algebra.BigOperators.Ring.Finset
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Soup
-public import Mathlib.Data.Fintype.Powerset
-public import Mathlib.Basic.Finite.Sigma
-public import Mathlib.Data.Fintype.BigOperators
+
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Basic.Finite.Sigma
+import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
 # Grouping multisets into jobs

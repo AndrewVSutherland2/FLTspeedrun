@@ -1,9 +1,14 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+public import OAI.NumberTheory.Beal.Cyclic.Directions
 public import OAI.NumberTheory.Beal.Cyclic.FiberGlobal
 public import OAI.NumberTheory.Beal.WeightedSum
+
+import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 import OAI.Arithmetic
+import OAI.NumberTheory.Beal.Jets.Peel
+import OAI.NumberTheory.Beal.Spectral.Basic
 
 @[expose] public noncomputable section
 

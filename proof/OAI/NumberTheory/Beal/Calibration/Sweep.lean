@@ -1,12 +1,13 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Calibration.SweepDefinitions
-public import OAI.NumberTheory.Beal.WindowPrice.Recession
 public import OAI.NumberTheory.Beal.JetBounds.JetLaws
-import OAI.NumberTheory.Beal.Calibration.SweepTag
-import OAI.NumberTheory.Beal.Calibration.SweepNoise
-import OAI.NumberTheory.Beal.Calibration.SweepDither
+public import OAI.NumberTheory.Beal.WindowPrice.Recession
+
 import OAI.NumberTheory.Beal.Calibration.SweepBookkeeping
+import OAI.NumberTheory.Beal.Calibration.SweepDither
+import OAI.NumberTheory.Beal.Calibration.SweepNoise
+import OAI.NumberTheory.Beal.Calibration.SweepTag
 import OAI.NumberTheory.Beal.Packet.Laws
 import OAI.NumberTheory.Beal.Rate.Tactic
 

@@ -1,7 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 public import OAI.NumberTheory.Beal.Sensor.Multiplexing
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import OAI.Arithmetic
+
 
 /-!
 # Limiting regions for noise

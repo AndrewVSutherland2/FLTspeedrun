@@ -1,10 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Bose.Gauss
+
 import OAI.NumberTheory.Beal.Bose.SeedTest
-import OAI.NumberTheory.Beal.PowerPrice.Zoom
 import OAI.NumberTheory.Beal.Gauss.LocalModel
-import OAI.Arithmetic
+import OAI.NumberTheory.Beal.Gauss.Zoom
+import OAI.NumberTheory.Beal.PowerPrice.Zoom
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel.BoseImpl

@@ -1,9 +1,13 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.NeutralSubstitution.Balance
-public import OAI.NumberTheory.Beal.WindowPrice.LocalLaws
+
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
+import OAI.NumberTheory.Beal.Profile.Existence
+import OAI.NumberTheory.Beal.SectorTap.Exact
 import OAI.NumberTheory.Beal.SectorTap.Tile
+import OAI.NumberTheory.Transcendence.Arith.Place.Product
 
 public noncomputable section
 

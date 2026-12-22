@@ -1,9 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Clip
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSocket
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchSpec
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Clip
 
 /-!
 # A language of local rules generating disk maps

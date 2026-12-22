@@ -1,9 +1,15 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.Sensor.Bracket
 
+public import OAI.NumberTheory.Beal.Sensor.Bracket
 public import OAI.NumberTheory.Beal.WindowProtocol.Near
-import OAI.NumberTheory.Beal.Sensor.Readings
+
+import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
+import OAI.NumberTheory.Beal.ProbeCalculus.Raise
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+import OAI.NumberTheory.Beal.Profile.Existence
 import OAI.NumberTheory.Beal.Sensor.FormulaLimit
+import OAI.NumberTheory.Beal.Sensor.Listening
+import OAI.NumberTheory.Beal.Sensor.Readings
 import OAI.NumberTheory.Beal.Sensor.Toll
 
 /-! Main theorem on sensor costs. -/

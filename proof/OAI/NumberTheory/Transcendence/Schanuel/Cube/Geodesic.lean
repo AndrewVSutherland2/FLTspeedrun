@@ -1,9 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Extension
-public import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Comparison
 public import OAI.NumberTheory.Transcendence.Schanuel.CAT.Basic
+public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Basic
+
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Split
+import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Extension
+import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Mask
+import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Comparison
 
 @[expose] public noncomputable section
 

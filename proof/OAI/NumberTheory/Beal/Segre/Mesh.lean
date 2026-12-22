@@ -1,8 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Segre.Roof
 public import OAI.NumberTheory.Beal.Angle
 public import OAI.NumberTheory.Beal.Profile.ProductBinary
+public import OAI.NumberTheory.Beal.Segre.Roof
 
 @[expose] public noncomputable section
 namespace OAI.NumberTheory.Beal.Segre

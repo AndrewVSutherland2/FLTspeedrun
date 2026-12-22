@@ -1,6 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.Packet.Laws
+public import OAI.NumberTheory.Beal.Packet
+
+import OAI.NumberTheory.Beal.Packet.Laws
 
 @[expose] public noncomputable section
 

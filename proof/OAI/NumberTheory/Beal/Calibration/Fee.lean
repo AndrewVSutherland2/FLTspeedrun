@@ -1,6 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Calibration.Polar
+
+import OAI.NumberTheory.Beal.Packet.Laws
 import OAI.NumberTheory.Beal.Rate.Tactic
 
 public noncomputable section
@@ -18,7 +20,11 @@ theorem WindowPrice.psi_mono_Ioo : MonotoneOn psi (Set.Ioo 0 1) := by
     have Y := X.const_sub 1
     convert! (((Y.log h1.ne').const_sub (1 - eulerMascheroniConstant)).sub
       ((X.mul (X.log hx0.ne')).div Y h1.ne')).div_const 2 using 1
-    grind [Pi.mul_apply]
+    change _ = (-(-1 / (1-x)) - ((1 * log x + x * (1/x)) * (1-x) - x * log x * -1) / (1-x)^2) / 2
+    refine congrArg (· / 2) ?_
+    rw [mul_one_div_cancel hx0.ne', show (1 * log x + 1) * (1-x) - x * log x * -1 =
+      log x + (1-x) by grobner, add_div, sq (1-x), div_mul_cancel_left₀ h1.ne', neg_div, neg_div,
+      neg_neg, one_div, sub_add_cancel_right]
   apply monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ioo _ _) (f' := fun x => -log x / (1-x)^2 / 2)
   · exact HasDerivAt.continuousOn h
   · exact fun x hx => (h x (interior_subset hx)).hasDerivWithinAt

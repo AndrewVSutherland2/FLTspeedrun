@@ -1,6 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.Width.Shape
 public import OAI.NumberTheory.Beal.Width.Laws
+public import OAI.NumberTheory.Beal.Width.Shape
+
 import OAI.NumberTheory.Beal.Rate.Tactic
 
 noncomputable section

@@ -1,16 +1,19 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.SpectralBound.GlobalEstimate
-import OAI.NumberTheory.Beal.JetBounds.MarkerReadings
-import OAI.NumberTheory.Beal.SpectralBound.Markers
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchCrossing
+
 import OAI.NumberTheory.Beal.Bose.Existence
-public import OAI.NumberTheory.Beal.Gauss.Existence
+import OAI.NumberTheory.Beal.Calibration.Calibrate
 import OAI.NumberTheory.Beal.Degree.Penalty
-import OAI.NumberTheory.Beal.WindowPrice.Existence
+import OAI.NumberTheory.Beal.Gauss.Existence
+import OAI.NumberTheory.Beal.JetBounds.LocalJets
+import OAI.NumberTheory.Beal.JetBounds.MarkerReadings
 import OAI.NumberTheory.Beal.NeutralSubstitution
 import OAI.NumberTheory.Beal.PrimeEstimate.Main
-import OAI.NumberTheory.Beal.JetBounds.LocalJets
-import OAI.NumberTheory.Beal.Calibration.Calibrate
+import OAI.NumberTheory.Beal.Profile.Existence
+import OAI.NumberTheory.Beal.SpectralBound.Markers
+import OAI.NumberTheory.Beal.WindowPrice.Existence
 
 noncomputable section
 

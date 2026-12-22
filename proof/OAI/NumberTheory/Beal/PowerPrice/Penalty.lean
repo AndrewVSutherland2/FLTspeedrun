@@ -2,7 +2,6 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.Combinatorics.WeakComposition
 
-import Mathlib.Tactic.LinearCombination
 
 @[expose] public noncomputable section
 

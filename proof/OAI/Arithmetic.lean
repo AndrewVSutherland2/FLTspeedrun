@@ -1,6 +1,6 @@
 module
 
-public import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Linarith.Frontend
 
 /-!
 # Checking linear combinations

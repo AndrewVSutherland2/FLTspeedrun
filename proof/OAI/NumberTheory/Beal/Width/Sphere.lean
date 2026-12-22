@@ -4,13 +4,10 @@ The lattice point estimate uses Mathlib's tendsto_card_div_pow_atTop_volume'.
 -/
 module -- Revised for ShortFLT9, adapted from OpenAI.
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import OAI.NumberTheory.ABC.LogRootDiscriminant
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
-import Mathlib.Analysis.BoxIntegral.UnitPartition
-import Mathlib.Analysis.Convex.Measure
-import Mathlib.NumberTheory.NumberField.Discriminant.Basic
+
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 
 noncomputable section
 set_option autoImplicit false

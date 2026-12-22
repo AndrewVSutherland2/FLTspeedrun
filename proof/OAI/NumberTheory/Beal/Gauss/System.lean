@@ -2,7 +2,6 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Gauss.PriceAt
 public import OAI.NumberTheory.Beal.Mean.Basic
-public import Mathlib.Algebra.MvPolynomial.Eval
 
 @[expose] public noncomputable section
 

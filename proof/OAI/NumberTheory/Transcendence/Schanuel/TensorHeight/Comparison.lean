@@ -1,7 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.UniformBounds
-public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Mask
+public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Menu
+
+import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Mask
 
 /-!
 # Asymptotic order from price comparisons after arbitrary site maps

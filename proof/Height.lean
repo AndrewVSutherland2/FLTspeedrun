@@ -3,10 +3,13 @@ Adapted from OpenAI's Cyclic/Rational.lean and Cyclic/FiberNumbers.lean
 at d8a83e95f278. Apache-2.0. ShortFLT9 modifies the proof to retain only the square construction
 and exploit the stronger order hypotheses available in Fermat's equation.
 -/
-import Mathlib.Data.Nat.Factorization.Basic
-import OAI.NumberTheory.Beal.Cyclic.Bridge
-import Mathlib.Analysis.Complex.ExponentialBounds
+module
+
+public import OAI.NumberTheory.Beal.Spectral
+
 import OAI.Arithmetic
+import OAI.NumberTheory.Beal.Cyclic.Bridge
+import OAI.NumberTheory.Beal.Jets.Peel
 
 noncomputable section
 set_option autoImplicit false
@@ -46,7 +49,7 @@ private lemma power_jet (p : Nat.Primes) (pos : 0 < U) {X : ℤ} (absEq : X.natA
 
 /-- At a putative large solution the square construction charges at most
 half the log height plus a constant, against the stronger local slope. -/
-theorem fermat_bound (hsi : Spectral.SpectralInequality)
+public theorem fermat_bound (hsi : Spectral.SpectralInequality)
     {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (h : (a^m).Coprime (b^m))
     (eq : c^m = a^m + b^m) (hm : 5 ≤ m) : c^m < 2^85 := by
   by_contra! ge

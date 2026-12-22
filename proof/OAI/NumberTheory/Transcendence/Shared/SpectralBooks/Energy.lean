@@ -1,7 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
+
 import Mathlib.Tactic.IntervalCases
 import OAI.Arithmetic
 

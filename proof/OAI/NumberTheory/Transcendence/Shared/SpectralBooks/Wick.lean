@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
-import Mathlib.Tactic.LinearCombination
+
 
 /-! # Abstract Wick expansion, reversal and CAR
 

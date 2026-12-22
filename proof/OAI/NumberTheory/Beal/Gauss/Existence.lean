@@ -1,20 +1,18 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
-public import Mathlib.Algebra.Order.AbsoluteValue.Basic
-import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import OAI.NumberTheory.Beal.Gauss.Limit
-import Mathlib.Order.Filter.FilterProduct
-import Mathlib.Algebra.MvPolynomial.Rename
-import Mathlib.RingTheory.Localization.FractionRing
-import OAI.NumberTheory.Beal.Gauss.MeanFormula
-public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Global
 public import OAI.NumberTheory.Beal.Gauss.Mirror
-import OAI.NumberTheory.Beal.Gauss.Dominance
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchCrossing
+
+import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
+import Mathlib.Order.Filter.FilterProduct
+import OAI.NumberTheory.Beal.Cone.Costs
+import OAI.NumberTheory.Beal.Cone.Entropy
 import OAI.NumberTheory.Beal.Gauss.Descent
-import OAI.Arithmetic
+import OAI.NumberTheory.Beal.Gauss.Dominance
+import OAI.NumberTheory.Beal.Gauss.Limit
+import OAI.NumberTheory.Beal.Gauss.MeanFormula
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Global
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
 
 noncomputable section
 
@@ -422,10 +420,6 @@ private theorem extending : Extending (arena : Arena A B) := by
   simpa only [map_neg,sub_eq_add_neg] using hxe.interpolate P hs hL hD hd conv
 
 end
-
-public theorem exists_extending (A : Type) [Field A] [CharZero A] :
-    ∃ (B : Type) (_ : Field B) (_ : CharZero B) (a : Arena A B), Extending a :=
-  ⟨FractionRing (MvPolynomial Vars A), inferInstance, inferInstance, arena, extending⟩
 
 end
 

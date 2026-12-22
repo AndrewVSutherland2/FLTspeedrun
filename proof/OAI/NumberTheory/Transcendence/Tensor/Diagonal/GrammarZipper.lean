@@ -3,6 +3,9 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarProject
 
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.SetTheory.Cardinal.NatCard
+
 /-!
 # Programming assemblies of windows
 

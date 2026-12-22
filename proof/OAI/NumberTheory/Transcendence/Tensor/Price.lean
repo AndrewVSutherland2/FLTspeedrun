@@ -1,9 +1,5 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Algebra.BigOperators.Finprod
-public import Mathlib.Algebra.Ring.Defs
-public import Mathlib.Data.Fintype.Pi
-public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 

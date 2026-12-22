@@ -1,7 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
-public import OAI.NumberTheory.Beal.WindowPrice.Test
 public import OAI.NumberTheory.ABC.LogRootDiscriminant
 public import OAI.NumberTheory.Beal.Angle
+public import OAI.NumberTheory.Beal.WindowPrice.Test
+
 import OAI.Arithmetic
 
 @[expose] public noncomputable section

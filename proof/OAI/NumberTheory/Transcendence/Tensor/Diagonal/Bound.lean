@@ -1,8 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.BoundCore
+
 public meta import OAI.NumberTheory.Transcendence.Tensor.Diagonal.BoundCore
-public meta import Lean.Elab.Tactic.ElabTerm
 
 /-!
 # Slack bound tactic for the tensor-network diagonal

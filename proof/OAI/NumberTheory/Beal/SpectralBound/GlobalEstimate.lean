@@ -3,11 +3,11 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 public import OAI.NumberTheory.Beal.Calibration.PrimedEval
 public import OAI.NumberTheory.Beal.NeutralSubstitution.Balance
 public import OAI.NumberTheory.Beal.SpectralBound.PrimeErrors
-public import OAI.NumberTheory.Beal.Spectral.Basic
 public import OAI.NumberTheory.Beal.WeightedSum
+
 import OAI.NumberTheory.Beal.Calibration.Fee
 import OAI.NumberTheory.Beal.Rate.Tactic
-import OAI.Arithmetic
+import OAI.NumberTheory.Beal.Spectral.Basic
 
 @[expose] public noncomputable section
 

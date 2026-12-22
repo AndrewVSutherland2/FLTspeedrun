@@ -1,9 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.HostCargo
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLift
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.HostCargo
+
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
 
 /-!
 # Packets and plans

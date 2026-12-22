@@ -9,7 +9,10 @@ Authors: Stefan Kebekus
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import Mathlib.Analysis.Calculus.LogDeriv
-public import Mathlib.Analysis.Complex.BorelCaratheodory
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Complex.Exponential
+
+import Mathlib.Analysis.Complex.BorelCaratheodory
 import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Analysis.Complex.Liouville
 import OAI.Arithmetic

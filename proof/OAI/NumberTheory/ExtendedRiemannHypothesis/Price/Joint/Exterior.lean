@@ -1,7 +1,7 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Wick
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Wick
 
 /-! # Exterior powers
 

@@ -1,10 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Direct
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Envelope.Minorant
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Height.Spec
+
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Envelope.Minorant
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
+import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
 
 @[expose] public noncomputable section
 

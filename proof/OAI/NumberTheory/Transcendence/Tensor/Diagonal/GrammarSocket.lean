@@ -2,7 +2,9 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import Mathlib.Basic.Finite.Sigma
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
+
 import Mathlib.Data.Multiset.Fintype
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Soup calculus for the tensor-network diagonal

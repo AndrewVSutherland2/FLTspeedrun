@@ -1,7 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.ScaledModel
 public import OAI.NumberTheory.Beal.LocalModel.Construction
+public import OAI.NumberTheory.Beal.ScaledModel
+
 import OAI.NumberTheory.Transcendence.Arith.Place.Value
 
 /-! Constructor for zoom laboratories. -/

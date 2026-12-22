@@ -1,9 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Beal.WindowPrice.Reduce
-public import OAI.NumberTheory.Beal.WindowProtocol.Fee
 public import OAI.NumberTheory.Beal.Sensor.Read
 public import OAI.NumberTheory.Beal.WindowPrice.Factors
+public import OAI.NumberTheory.Beal.WindowPrice.Reduce
+public import OAI.NumberTheory.Beal.WindowProtocol.Fee
 
 @[expose] public noncomputable section
 

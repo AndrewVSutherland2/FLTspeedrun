@@ -3,6 +3,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 public import OAI.NumberTheory.Beal.Packet
 public import OAI.NumberTheory.Beal.WindowPrice.Standard
 
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+
 public noncomputable section
 
 namespace OAI.NumberTheory.Beal.Packet

@@ -1,9 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Analysis.SpecificLimits.Basic
-public import Mathlib.Tactic.Linarith
-public import Mathlib.Tactic.Positivity
-public import Mathlib.Algebra.BigOperators.Field
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Order.Filter.AtTopBot.Defs
+
+import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Simultaneous multiplicative extraction

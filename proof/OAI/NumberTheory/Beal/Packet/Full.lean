@@ -1,7 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Packet
-public import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
+public import OAI.NumberTheory.Beal.ProbeCalculus.ReadInterpolation
+
+import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
 
 public noncomputable section
 namespace OAI.NumberTheory.Beal.Packet

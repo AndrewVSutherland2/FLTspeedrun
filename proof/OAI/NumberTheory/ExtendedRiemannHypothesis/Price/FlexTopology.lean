@@ -1,7 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
+public import Mathlib.Topology.Order.WithTop
+public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
 public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Tensor
+
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
+import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
 
 @[expose] public noncomputable section
 
@@ -433,8 +437,6 @@ lemma isEmbedding_pointwise : IsEmbedding (pointwise (S := S) (v := v)) :=
     suffices @f = @g by cases this; rfl
     funext X _ L T
     exact congrFun h (.of L T)⟩
-
-instance : T2Space (FlexPrice S v) := isEmbedding_pointwise.t2Space
 
 @[fun_prop]
 lemma continuous_val [Finite X] (L : Layout S X) (T : X → K) :

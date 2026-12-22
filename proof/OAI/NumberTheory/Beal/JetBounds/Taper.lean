@@ -1,6 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.JetBounds.Cover
+public import OAI.NumberTheory.Beal.JetBounds.MarkerReadings
+
+import OAI.NumberTheory.Beal.JetBounds.Separation
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 
 @[expose] public noncomputable section
 

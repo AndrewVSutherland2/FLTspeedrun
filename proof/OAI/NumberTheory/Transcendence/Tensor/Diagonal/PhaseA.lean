@@ -1,10 +1,15 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PhaseABus
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Final
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.MesoSpec
+
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Tactic.NormNum.Pow
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLArithmetic
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLGrid
-import Mathlib.Tactic.NormNum
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PhaseABus
 
 /-!
 # Local descriptions through mesoscopic certification

@@ -1,9 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.Data.Set.Finite.Range
-import Mathlib.Logic.Equiv.Fin.Basic
-
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSpec
+
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Projections of soup languages

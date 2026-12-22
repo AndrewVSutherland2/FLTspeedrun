@@ -1,11 +1,15 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Crossing
 public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Direct
-public import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Movement
 public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Menu
+public import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
+public import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
+
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Movement
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
 import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Signs
+import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
+import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Crossing
 
 @[expose] public noncomputable section
 
@@ -117,10 +121,6 @@ lemma label [Nonempty X] (g : I → S) : p (Raw.label K g X).obj = p.width g * b
     rw [add_mul, one_mul, add_sub_cancel_left]
   exact ⟨(sub_le_sub h2 (mul_le_mul_of_nonneg_right lo (p.width_nonneg g))).trans_eq gap,
     (sub_le_sub (mul_le_mul_of_nonneg_right hi (p.width_nonneg g)) h1).trans_eq gap⟩
-
-lemma edge [Nonempty X] (a b : S) : p (Raw.edge K a b X).obj = p.d a b * bits X := by
-  rw [d,Raw.edge_label,Raw.edge_label,p.label]
-  rfl
 
 end Price
 

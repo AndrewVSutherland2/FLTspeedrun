@@ -1,8 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Schanuel.Cube.Basic
+
+import OAI.NumberTheory.Transcendence.Schanuel.Cube.Geodesic
 import OAI.NumberTheory.Transcendence.Schanuel.Cube.Scaffold
-import OAI.Arithmetic
+import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Mask
 
 namespace OAI.NumberTheory.Transcendence.Schanuel.Cube
 

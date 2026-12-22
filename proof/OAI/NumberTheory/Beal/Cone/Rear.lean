@@ -1,5 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 public import OAI.NumberTheory.Beal.Cone.Convexity
+
 import OAI.Arithmetic
 
 public noncomputable section
@@ -125,9 +126,14 @@ private theorem sign_up (I : Sector) : ∀ᵐ s ∂slopeVol,
     (s ∈ I → topTemp I.rear s < 0) ∧ (s ∉ I → 0 < topTemp I.rear s) := by
   have k (u : ℝ) : ∀ᵐ s ∂slopeVol, s ≠ u := Measure.ae_ne slopeVol _
   filter_upwards [k I.lo,k I.hi] with s l u
-  simp only [(top_both _ _).1, Sector.mem_iff, high, max_lt_iff, lt_max_iff,
-    mul_pos_iff_of_pos_right (xpos _), mul_neg_iff]
-  grind [xpos]
+  rw [(top_both _ _).1]
+  exact ⟨fun ⟨a,b⟩ => max_lt neg_one_lt_zero (max_lt
+      (mul_neg_of_neg_of_pos (sub_neg.mpr (b.lt_of_ne u)) (xpos _))
+      (mul_neg_of_neg_of_pos (sub_neg.mpr (neg_lt_neg (a.lt_of_ne l.symm))) (xpos _))),
+    fun n => lt_max_of_lt_right ((lt_or_ge s I.lo).elim
+      (fun h => lt_max_of_lt_right (mul_pos (sub_pos.mpr (neg_lt_neg h)) (xpos _)))
+      fun h => lt_max_of_lt_left (mul_pos
+        (sub_pos.mpr (not_le.mp fun k => n ⟨h,k⟩)) (xpos _)))⟩
 
 private theorem top_limit {B : Finset Plane} (hs : S.Nonempty) (ht : T.Nonempty)
     (hb : B.Nonempty) {W : Set ℝ} (hw : MeasurableSet W)

@@ -2,7 +2,7 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Profile.Covers
 public import OAI.NumberTheory.Beal.WindowPrice.Test
-import OAI.Arithmetic
+
 
 @[expose] public noncomputable section
 

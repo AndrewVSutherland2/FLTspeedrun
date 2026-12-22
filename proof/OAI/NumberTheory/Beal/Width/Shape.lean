@@ -1,8 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 public import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
-public import OAI.NumberTheory.Beal.Width.Sphere
 public import OAI.NumberTheory.Beal.Packet
-import OAI.Arithmetic
+public import OAI.NumberTheory.Beal.Width.Sphere
+
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.Width

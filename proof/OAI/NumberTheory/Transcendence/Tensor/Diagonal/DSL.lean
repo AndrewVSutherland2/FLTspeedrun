@@ -1,11 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.SetTheory.Cardinal.NatCard
-public import Mathlib.Basic.Finite.Prod
-public import Mathlib.Basic.Finite.Sum
+public import Batteries.Data.Int
 public import Mathlib.Basic.Finite.Sigma
-public import Mathlib.Data.Int.Bitwise
+public import Mathlib.Basic.Finite.Sum
 public import Mathlib.Data.Nat.Log
+public import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Bit constraints for witness graphs

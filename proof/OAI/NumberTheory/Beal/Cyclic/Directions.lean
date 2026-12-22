@@ -1,11 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.Tactic.LinearCombination
 public import OAI.NumberTheory.Beal.Cyclic.Gain
-public import OAI.NumberTheory.Beal.Spectral.Basic
-public import OAI.NumberTheory.Beal.Jets.Peel
-import OAI.Arithmetic
+
+import OAI.NumberTheory.Beal.Jets.Peel
+import OAI.NumberTheory.Beal.Spectral.Basic
 
 @[expose] public noncomputable section
 

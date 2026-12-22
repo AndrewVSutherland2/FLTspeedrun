@@ -1,8 +1,9 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Calibration.SweepInstantiate
-public import OAI.NumberTheory.Beal.WindowPrice.Standard
 public import OAI.NumberTheory.Beal.JetBounds.JetLaws
+public import OAI.NumberTheory.Beal.WindowPrice.Standard
+
 import OAI.NumberTheory.Beal.JetBounds.MarkerReadings
 import OAI.NumberTheory.Beal.Packet.Bounds
 

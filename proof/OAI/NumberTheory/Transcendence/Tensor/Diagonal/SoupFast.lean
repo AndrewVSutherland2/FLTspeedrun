@@ -1,8 +1,11 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Soup
 public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Clip
-public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLArithmetic
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLogic
+public import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Soup
+
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLArithmetic
 
 /-!
 # Bit-complexity requirements on a Soup and Phase B specification

@@ -1,7 +1,10 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 public import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Basic
+
+import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
+import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
+import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
 
 /-!
 # Dual bounds for words of tensors

@@ -183,97 +183,120 @@ open scoped ENNReal
 
 variable {Z : Type*} {l : Filter Z} {ν : Z → Measure ℝ} {ρ : Measure ℝ} {f : ℝ → ℝ}
 
-private theorem cell (hf : Integrable f) (hρ : ρ ≤ volume)
-    {a b ε : ℝ} (hab : a ≤ b) (he : 0 ≤ ε) (hm : ∀ x ∈ Ioc a b, dist (f x) (f a) ≤ ε) :
-    dist (∫ x in a..b, f x ∂ρ) (ρ.real (Ioc a b) * f a) ≤ ε * (b - a) := by
-  have hvol : volume (Ioc a b) < ∞ := by simp
-  have hfin := lt_of_le_of_lt (hρ _) hvol
-  rw [intervalIntegral.integral_of_le hab, dist_eq_norm, ← smul_eq_mul, ← setIntegral_const,
-    ← integral_sub (hf.mono_measure hρ).integrableOn (integrableOn_const hfin.ne)]
-  simp only [dist_eq_norm] at hm
-  refine (norm_setIntegral_le_of_norm_le_const hfin hm).trans (mul_le_mul_of_nonneg_left ?_ he)
-  calc
-    _ ≤ volume.real (Ioc a b) := ENNReal.toReal_mono hvol.ne (hρ _)
-    _ = b - a := volume_real_Ioc.trans (max_eq_left (sub_nonneg.mpr hab))
+private theorem approx {u : Z → ℝ} {v : ℝ}
+    (h : ∀ ε > 0, ∃ (u' : Z → ℝ) (v' : ℝ), Tendsto u' l (𝓝 v') ∧
+      (∀ᶠ i in l, dist (u i) (u' i) ≤ ε) ∧ dist v v' ≤ ε) : Tendsto u l (𝓝 v) := by
+  refine Metric.tendsto_nhds.mpr fun ε he => ?_
+  obtain ⟨u', v', h1, h2, h3⟩ := h (ε / 3) (by positivity)
+  filter_upwards [h2, Metric.tendsto_nhds.mp h1 (ε / 3) (by positivity)] with i hi hs
+  apply (dist_triangle4 _ (u' i) v' _).trans_lt
+  rw [dist_comm v']
+  exact (add_lt_add_of_lt_of_le (add_lt_add_of_le_of_lt hi hs) h3).trans_eq (add_thirds ε)
 
 variable (hν : ∀ᶠ i in l, ν i ≤ volume) (hρ : ρ ≤ volume)
     (h : ∀ a b : ℝ, a < b →
       Tendsto (fun i => (ν i).real (Ioc a b)) l (𝓝 (ρ.real (Ioc a b))))
 
-include hν hρ h
+include hν hρ
 
-private theorem interval (hf : Integrable f) (hc : UniformContinuous f)
-    {a b ε : ℝ} (hab : a < b) (he : 0 < ε) :
-    ∀ᶠ i in l, dist (∫ x in a..b, f x ∂(ν i)) (∫ x in a..b, f x ∂ρ) < ε * (b-a) := by
-  have he3 : 0 < ε / 3 := by positivity
-  obtain ⟨δ, hδ, hcont⟩ := Metric.uniformContinuous_iff.mp hc _ he3
-  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt ((b-a)/δ) (show (1:ℝ) < 2 by norm_num)
-  rw [div_lt_iff₀ hδ] at hn
-  induction n generalizing a b with
-  | zero =>
-    rw [pow_zero, one_mul] at hn
-    have hm (x : ℝ) (hx : x ∈ Ioc a b) : dist (f x) (f a) ≤ ε / 3 :=
-      (hcont (by
-        rw [Real.dist_eq, abs_of_pos (sub_pos.mpr hx.1)]
-        exact (sub_le_sub hx.2 le_rfl).trans_lt hn)).le
-    filter_upwards [hν, (Metric.tendsto_nhds.mp ((h a b hab).mul_const (f a))) _
-      (mul_pos he3 (sub_pos.mpr hab))] with i hi hsmall
-    apply (dist_triangle4 _ ((ν i).real (Ioc a b) * f a) (ρ.real (Ioc a b) * f a) _).trans_lt
-    rw [dist_comm _ (∫ x in a..b, f x ∂ρ)]
-    refine (add_lt_add_of_lt_of_le
-      (add_lt_add_of_le_of_lt (cell hf hi hab.le he3.le hm) hsmall)
-      (cell hf hρ hab.le he3.le hm)).trans_eq ?_
-    rw [← add_mul, ← add_mul, add_thirds]
-  | succ n ih =>
-    let m := (a+b)/2
-    -- Both subintervals have half the length.
-    have hhalf : (b-a)/2 < 2^n * δ := by
-      rwa [div_lt_iff₀ two_pos, mul_right_comm, ← pow_succ]
-    have hl : m - a = (b-a)/2 := by
-      rw [show m = (a+b)/2 from rfl, div_sub' two_ne_zero, two_mul, add_sub_add_left_eq_sub]
-    have hr : b - m = (b-a)/2 := by
-      rw [show m = (a+b)/2 from rfl, sub_div' two_ne_zero, mul_two, add_sub_add_right_eq_sub]
-    filter_upwards [hν,
-      ih (left_lt_add_div_two.mpr hab) (hl.trans_lt hhalf),
-      ih (add_div_two_lt_right.mpr hab) (hr.trans_lt hhalf)] with i hi hi₁ hi₂
-    have add {μ : Measure ℝ} (hμ : μ ≤ volume) :=
-      intervalIntegral.integral_add_adjacent_intervals (a := a) (b := m) (c := b)
-        (hf.mono_measure hμ).intervalIntegrable (hf.mono_measure hμ).intervalIntegrable
-    rw [← add hi, ← add hρ]
-    apply (dist_add_add_le ..).trans_lt
-    exact (add_lt_add hi₁ hi₂).trans_eq (by rw [← mul_add, hl, hr, add_halves])
+private theorem mono {B : ℕ → Set ℝ} (hB : Monotone B) (hm : ∀ n, MeasurableSet (B n))
+    (hs : ∀ n, Tendsto (fun i => (ν i).real (B n)) l (𝓝 (ρ.real (B n))))
+    (hf : volume (⋃ n, B n) ≠ ∞) :
+    Tendsto (fun i => (ν i).real (⋃ n, B n)) l (𝓝 (ρ.real (⋃ n, B n))) := by
+  refine approx fun ε he => ?_
+  obtain ⟨n, hn⟩ := ((Metric.tendsto_nhds.1 ((ENNReal.tendsto_toReal hf).comp
+    (tendsto_measure_iUnion_atTop hB))) ε he).exists
+  have hu := subset_iUnion B n
+  have key {μ : Measure ℝ} (hμ : μ ≤ volume) :
+      dist (μ.real (⋃ n, B n)) (μ.real (B n)) ≤ ε := by
+    have e {μ : Measure ℝ} (hμ : μ ≤ volume) := measureReal_sdiff hu (hm n)
+      ((hμ _).trans_lt hf.lt_top).ne
+    rw [Real.dist_eq, ← e hμ, abs_of_nonneg measureReal_nonneg]
+    refine (ENNReal.toReal_mono (measure_ne_top_of_subset sdiff_subset hf) (hμ _)).trans ?_
+    rw [← measureReal_def, e le_rfl]
+    rw [dist_comm] at hn
+    exact (le_abs_self _).trans hn.le
+  exact ⟨_, _, hs n, hν.mono fun i hi => key hi, key hρ⟩
 
-private theorem compact (hf : Integrable f) (hc : Continuous f) (hk : HasCompactSupport f)
-    {ε : ℝ} (he : 0 < ε) : ∀ᶠ i in l, dist (∫ x, f x ∂(ν i)) (∫ x, f x ∂ρ) < ε := by
-  obtain ⟨r, hr, hs⟩ := hk.isCompact.isBounded.subset_ball_lt 0 0
-  have lt := neg_lt_self hr
-  have e (μ : Measure ℝ) : (∫ x in (-r)..r, f x ∂μ) = ∫ x, f x ∂μ := by
-    rw [intervalIntegral.integral_of_le lt.le]
-    refine setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_
-    by_contra hfx
-    have := hs (subset_tsupport _ hfx)
-    rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_lt] at this
-    exact hx ⟨this.1, this.2.le⟩
-  simpa only [e, div_mul_cancel₀ _ (sub_pos.mpr lt).ne'] using
-    interval hν hρ h hf (hk.uniformContinuous_of_continuous hc) lt
-      (div_pos he (sub_pos.mpr lt))
+include h
+
+private theorem inIoc {A : Set ℝ} (hA : MeasurableSet A) (a b : ℝ) :
+    Tendsto (fun i => (ν i).real (A ∩ Ioc a b)) l (𝓝 (ρ.real (A ∩ Ioc a b))) := by
+  have fin {μ : Measure ℝ} (hμ : μ ≤ volume) (s : Set ℝ) : μ (s ∩ Ioc a b) ≠ ∞ :=
+    ((hμ _).trans_lt ((measure_mono inter_subset_right).trans_lt measure_Ioc_lt_top)).ne
+  have hI (a b : ℝ) : Tendsto (fun i => (ν i).real (Ioc a b)) l (𝓝 (ρ.real (Ioc a b))) := by
+    rcases lt_or_ge a b with hab | hab
+    · exact h a b hab
+    · simp only [Ioc_eq_empty_of_le hab, measureReal_empty, tendsto_const_nhds]
+  induction A, hA using MeasurableSpace.induction_on_inter
+    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Ioc ℝ)) (isPiSystem_Ioc id id) with
+  | empty => simp only [empty_inter, measureReal_empty, tendsto_const_nhds]
+  | basic t ht =>
+    obtain ⟨c, d, -, rfl⟩ := ht
+    rw [Ioc_inter_Ioc]
+    exact hI _ _
+  | compl t ht ih =>
+    have e {μ : Measure ℝ} (hμ : μ ≤ volume) :
+        μ.real (tᶜ ∩ Ioc a b) = μ.real (Ioc a b) - μ.real (t ∩ Ioc a b) := by
+      rw [← measureReal_sdiff inter_subset_right (ht.inter measurableSet_Ioc)
+          ((hμ _).trans_lt measure_Ioc_lt_top).ne,
+        sdiff_inter_self_eq_sdiff, sdiff_eq, inter_comm]
+    rw [e hρ]
+    exact ((hI a b).sub ih).congr' (hν.mono fun i hi => (e hi).symm)
+  | iUnion g hd hg ih =>
+    rw [iUnion_inter, ← iUnion_accumulate]
+    refine mono hν hρ monotone_accumulate (fun n => .biUnion (to_countable _) fun k _ =>
+      (hg k).inter measurableSet_Ioc) (fun n => ?_)
+      (by rw [iUnion_accumulate, ← iUnion_inter]; exact fin le_rfl _)
+    induction n with
+    | zero => simpa only [accumulate_zero_nat] using ih 0
+    | succ n hn =>
+      have e {μ : Measure ℝ} (hμ : μ ≤ volume) := measureReal_union (μ := μ)
+        (s₁ := accumulate (fun k => g k ∩ Ioc a b) n) (s₂ := g (n + 1) ∩ Ioc a b)
+        (disjoint_iUnion₂_left.2 fun k hk => ((hd (Nat.lt_succ_of_le hk).ne).mono
+          inter_subset_left inter_subset_left))
+        ((hg _).inter measurableSet_Ioc)
+        (by rw [accumulate_def, ← iUnion₂_inter]; exact fin hμ _) (fin hμ _)
+      rw [accumulate_succ, e hρ]
+      exact (hn.add (ih _)).congr' (hν.mono fun i hi => (e hi).symm)
 
 /-- Extend convergence of interval measures, under domination by volume,
 to all L¹ test functions. -/
 theorem weak_of_Ioc (hf : Integrable f) :
     Tendsto (fun i => ∫ x, f x ∂(ν i)) l (𝓝 (∫ x, f x ∂ρ)) := by
-  refine Metric.tendsto_nhds.mpr fun ε he => ?_
-  have he3 : 0 < ε / 3 := by positivity
-  obtain ⟨g,hk,herr,hc,hg⟩ := hf.exists_hasCompactSupport_integral_sub_le he3
-  have err {μ : Measure ℝ} (hμ : μ ≤ volume) : dist (∫ x, f x ∂μ) (∫ x, g x ∂μ) ≤ ε / 3 := by
-    rw [dist_eq_norm, ← integral_sub (hf.mono_measure hμ) (hg.mono_measure hμ)]
-    exact (norm_integral_le_integral_norm _).trans
-      ((integral_mono_measure hμ (.of_forall fun _ => norm_nonneg _) (hf.sub hg).norm).trans herr)
-  filter_upwards [hν, compact hν hρ h hg hc hk he3] with i hi hsmall
-  apply (dist_triangle4 _ (∫ x, g x ∂(ν i)) (∫ x, g x ∂ρ) _).trans_lt
-  rw [dist_comm _ (∫ x, f x ∂ρ)]
-  exact (add_lt_add_of_lt_of_le (add_lt_add_of_le_of_lt (err hi) hsmall)
-    (err hρ)).trans_eq (add_thirds ε)
+  refine Integrable.induction (fun f : ℝ → ℝ =>
+    Tendsto (fun i => ∫ x, f x ∂(ν i)) l (𝓝 (∫ x, f x ∂ρ))) ?_ ?_ ?_ ?_ hf
+  · intro c s hs hf
+    simp only [integral_indicator_const c hs]
+    refine .smul_const ?_ c
+    have e : s = ⋃ n : ℕ, s ∩ Ioc (-n : ℝ) n := by
+      rw [← inter_iUnion, inter_eq_left.2]
+      intro x _
+      obtain ⟨n, hn⟩ := exists_nat_gt |x|
+      exact mem_iUnion.2 ⟨n, (abs_lt.1 hn).1, (abs_lt.1 hn).2.le⟩
+    rw [e] at hf ⊢
+    refine mono hν hρ (fun m n hmn => inter_subset_inter_right _ (Ioc_subset_Ioc
+      (neg_le_neg (Nat.cast_le.2 hmn)) (Nat.cast_le.2 hmn)))
+      (fun n => hs.inter measurableSet_Ioc) (fun n => inIoc hν hρ h hs _ _) hf.ne
+  · intro f g _ hf hg h1 h2
+    have e {μ : Measure ℝ} (hμ : μ ≤ volume) :=
+      integral_add' (hf.mono_measure hμ) (hg.mono_measure hμ)
+    rw [e hρ]
+    exact (h1.add h2).congr' (hν.mono fun i hi => (e hi).symm)
+  · refine isClosed_of_closure_subset fun f hf => approx fun ε he => ?_
+    obtain ⟨g, hg, hd⟩ := Metric.mem_closure_iff.1 hf ε he
+    have err {μ : Measure ℝ} (hμ : μ ≤ volume) : dist (∫ x, f x ∂μ) (∫ x, g x ∂μ) ≤ ε := by
+      have hf := L1.integrable_coeFn f
+      have hg := L1.integrable_coeFn g
+      rw [dist_eq_norm, ← integral_sub (hf.mono_measure hμ) (hg.mono_measure hμ)]
+      rw [L1.dist_eq_integral_dist] at hd
+      simp only [dist_eq_norm] at hd
+      exact (norm_integral_le_integral_norm _).trans ((integral_mono_measure hμ
+        (.of_forall fun _ => norm_nonneg _) (hf.sub hg).norm).trans hd.le)
+    exact ⟨_, _, hg, hν.mono fun i hi => err hi, err hρ⟩
+  · intro f g hfg _ hf
+    rw [← integral_congr_ae (hfg.filter_mono (ae_mono hρ))]
+    exact hf.congr' (hν.mono fun i hi => integral_congr_ae (hfg.filter_mono (ae_mono hi)))
 
 end
 

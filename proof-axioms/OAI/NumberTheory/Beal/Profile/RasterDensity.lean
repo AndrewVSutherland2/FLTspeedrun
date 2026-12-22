@@ -8,7 +8,7 @@ import OAI.Arithmetic
 namespace OAI.NumberTheory.Beal.LocalModel.G
 
 open Cone Profile ProbeCalculus MeasureTheory Filter Set
-open scoped Topology ENNReal
+open scoped Topology ENNReal NNReal
 variable {B : Type} [Field B] [CharZero B] {p : Nat.Primes}
 variable {L : LocalModel B p} {I J : Sector} {S : Shape}
 variable {a b h k s t : ℝ} {f g : ℝ → ℝ} {c : B}
@@ -353,6 +353,56 @@ lemma approx_of_local (hf : Radial a f) (p : (ℝ → ℝ) → Prop) (hc : p (fu
   have hx := interior_subset hn
   exact ⟨n, hx⟩
 
+/-- A lower semicontinuous majorant by countably many level sets. -/
+private lemma level_lsc (μ : Measure ℝ) [IsFiniteMeasure μ] (f : ℝ → ℝ≥0) (hf : AEMeasurable f μ)
+    {ε : ℝ≥0∞} (hε : ε ≠ 0) : ∃ g : ℝ → ℝ≥0∞, (∀ x, (f x : ℝ≥0∞) < g x) ∧ LowerSemicontinuous g ∧
+      ∫⁻ x, g x ∂μ ≤ ∫⁻ x, f x ∂μ + ε := by
+  obtain ⟨δ, h0, hδ⟩ := ENNReal.exists_nnreal_pos_mul_lt
+    (ENNReal.add_ne_top.2 ⟨measure_ne_top μ univ, ENNReal.one_ne_top⟩) hε
+  obtain ⟨η, hη, hs⟩ := ENNReal.exists_pos_sum_of_countable' one_ne_zero ℕ
+  let A (k : ℕ) : Set ℝ := {x | ((k + 1 : ℕ) : ℝ≥0) ≤ f x / δ}
+  choose U hU ho hm using fun k => (A k).exists_isOpen_le_add μ (hη k).ne'
+  have hA (k) : AEMeasurable ((A k).indicator (1 : ℝ → ℝ≥0∞)) μ :=
+    aemeasurable_one.indicator₀ (nullMeasurableSet_le aemeasurable_const (hf.div_const δ))
+  have hm' (k x) : x ∈ A k ↔ k < ⌊f x / δ⌋₊ :=
+    (Nat.le_floor_iff' (a := f x / δ) k.succ_ne_zero).symm
+  have hN (x) : ∑' k, (A k).indicator (1 : ℝ → ℝ≥0∞) x = (⌊f x / δ⌋₊ : ℝ≥0∞) := by
+    rw [tsum_eq_sum (s := Finset.range ⌊f x / δ⌋₊) fun k hk => indicator_of_notMem
+      (fun h => hk (Finset.mem_range.2 ((hm' k x).1 h))) _,
+      Finset.sum_congr rfl fun k hk => indicator_of_mem ((hm' k x).2 (Finset.mem_range.1 hk)) _]
+    simp
+  refine ⟨fun x => δ * (1 + ∑' k, (U k).indicator 1 x), fun x => ?_, ?_, ?_⟩
+  · refine lt_of_lt_of_le ?_ (mul_le_mul_right (add_le_add_right ((hN x).symm.trans_le
+      (ENNReal.tsum_le_tsum fun k =>
+        indicator_le_indicator_of_subset (hU k) (fun _ => zero_le) x)) 1)
+      (δ : ℝ≥0∞))
+    have := (div_lt_iff₀' h0).1 (Nat.lt_floor_add_one (f x / δ))
+    rw [add_comm]
+    exact_mod_cast this
+  · exact (ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp_lowerSemicontinuous
+      (lowerSemicontinuous_const.add (lowerSemicontinuous_tsum fun k =>
+        (ho k).lowerSemicontinuous_indicator zero_le_one)) fun x y h => mul_le_mul_right h _
+  · rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top, lintegral_add_left measurable_const,
+      lintegral_one, lintegral_tsum fun k =>
+        (measurable_one.indicator (ho k).measurableSet).aemeasurable]
+    simp only [lintegral_indicator_one (ho _).measurableSet]
+    have h1 : ∑' k, μ (U k) ≤ ∑' k, μ (A k) + 1 :=
+      (ENNReal.tsum_le_tsum hm).trans (ENNReal.tsum_add.trans_le (add_le_add_right hs.le _))
+    have h2 : δ * ∑' k, μ (A k) ≤ ∫⁻ x, f x ∂μ := by
+      have : ∑' k, μ (A k) = ∫⁻ x, (⌊f x / δ⌋₊ : ℝ≥0∞) ∂μ := by
+        simp only [← hN]
+        rw [lintegral_tsum hA]
+        exact tsum_congr fun k => (lintegral_indicator_one₀
+          (nullMeasurableSet_le aemeasurable_const (hf.div_const δ))).symm
+      rw [this, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+      refine lintegral_mono fun x => ?_
+      have := (le_div_iff₀' h0).1 (Nat.floor_le (zero_le (a := f x / δ)))
+      rw [← ENNReal.coe_natCast, ← ENNReal.coe_mul]
+      exact ENNReal.coe_le_coe.2 this
+    calc _ ≤ (δ : ℝ≥0∞) * (μ univ + (∑' k, μ (A k) + 1)) := by gcongr
+      _ = δ * ∑' k, μ (A k) + δ * (μ univ + 1) := by rw [← mul_add, add_left_comm]
+      _ ≤ _ := add_le_add h2 hδ.le
+
 /-- A lower semicontinuous majorant arbitrarily close in defect. -/
 lemma exists_lsc (hf : Radial a f) (hε : 0 < ε) :
     ∃ g, Radial a g ∧ LowerSemicontinuous g ∧
@@ -368,52 +418,64 @@ lemma exists_lsc (hf : Radial a f) (hε : 0 < ε) :
     simpa only [Pi.add_def, sub_add_cancel] using
       ((integrable_base μ hj).mono_measure (show ρ ≤ μ from Measure.restrict_le_self)).add
         (integrable_const a)
-  obtain ⟨F, hF, hFl, hFi, hFt, hFε⟩ := exists_lt_lowerSemicontinuous_integral_lt f (int _ hf) hε
-  let g (r : ℝ) := if l < r then (min (F r) (M : EReal)).toReal else a
-  have hbot (r) : ⊥ < F r := (EReal.bot_lt_coe _).trans (hF r)
-  have ge {r} (hr : l < r) : (g r : EReal) = min (F r) M := by
-    rw [show g r = _ from ite_eq_left hr]
-    exact EReal.coe_toReal
-      ((min_le_right ..).trans_lt (EReal.coe_lt_top _)).ne
-      (lt_min (hbot _) (EReal.bot_lt_coe _)).ne'
+  have fm : AEMeasurable (fun r => (f r - a).toNNReal) ρ :=
+    ((int _ hf).1.aemeasurable.sub_const a).real_toNNReal
+  obtain ⟨F, hF, hFl, hFε⟩ := level_lsc ρ
+    (fun r => (f r - a).toNNReal) fm (ENNReal.ofReal_pos.2 hε).ne'
+  let k (x : ℝ≥0∞) : ℝ := (min x (M - a).toNNReal).toReal + a
+  have hk : Continuous k := (ENNReal.continuousOn_toReal.comp_continuous
+    (continuous_id.min continuous_const) fun _ => (min_le_right _ _).trans_lt
+      ENNReal.coe_lt_top |>.ne).add_const a
+  have km : Monotone k := fun x y h => add_le_add_left (ENNReal.toReal_mono
+    ((min_le_right _ _).trans_lt ENNReal.coe_lt_top).ne (min_le_min_right _ h)) a
+  let g (r : ℝ) := k ((Ioi l).indicator F r)
+  have ga (r) : a ≤ g r := le_add_of_nonneg_left ENNReal.toReal_nonneg
+  have hg0 {r} (hr : ¬ l < r) : g r = a := by
+    simp only [g, k, indicator_of_notMem (show r ∉ Ioi l from hr), zero_min, ENNReal.toReal_zero,
+      zero_add]
   have hgf (r : ℝ) (hr : 0 < r) : f r ≤ g r := by
     by_cases h : l < r
-    · rw [← EReal.coe_le_coe_iff, ge h]
-      exact le_min (hF r).le (EReal.coe_le_coe_iff.mpr (hM r hr))
-    · exact le_of_eq ((he r hr ((not_lt.mp h).trans_lt hl')).trans (ite_eq_right h).symm)
-  have ga (r) : a ≤ g r := by
+    · refine sub_le_iff_le_add.1 ?_
+      rw [indicator_of_mem (show r ∈ Ioi l from h)]
+      exact (Real.le_coe_toNNReal _).trans (ENNReal.toReal_mono (a := (f r - a).toNNReal)
+        ((min_le_right _ _).trans_lt ENNReal.coe_lt_top).ne (le_min (hF r).le
+          (ENNReal.coe_le_coe.2 (Real.toNNReal_mono (sub_le_sub_right (hM r hr) a)))))
+    · exact le_of_eq ((he r hr ((not_lt.mp h).trans_lt hl')).trans (hg0 h).symm)
+  have hgl : LowerSemicontinuous g := hk.comp_lowerSemicontinuous (fun r t ht => by
+    change t < (Ioi l).indicator F r at ht
     by_cases h : l < r
-    · exact (hf.le (hl.trans h)).trans (hgf _ (hl.trans h))
-    · exact (show g r = a from ite_eq_right h).ge
-  have hgl : LowerSemicontinuous g := by
-    intro r t ht
-    change t < g r at ht
-    by_cases h : l < r
-    · rw [← EReal.coe_lt_coe_iff, ge h, lt_min_iff] at ht
-      filter_upwards [hFl r _ ht.1, lt_mem_nhds h] with x hx kx
-      change t < g x
-      simpa only [← EReal.coe_lt_coe_iff, ge kx] using lt_min hx ht.2
-    · rw [show g r = a from ite_eq_right h] at ht
-      exact Eventually.of_forall fun x => ht.trans_le (ga x)
+    · rw [indicator_of_mem (show r ∈ Ioi l from h)] at ht
+      filter_upwards [hFl r _ ht, lt_mem_nhds h] with x hx kx
+      exact hx.trans_eq (indicator_of_mem (show x ∈ Ioi l from kx) F).symm
+    · rw [indicator_of_notMem (show r ∉ Ioi l from h)] at ht
+      exact absurd ht not_lt_zero) km
   have hg : Radial a g := by
-    refine ⟨hgl.measurable, fun r _ => ga r, ⟨M, ?_⟩, ?_⟩
-    · intro r hr
-      by_cases h : l < r
-      · simpa only [← EReal.coe_le_coe_iff, ge h] using min_le_right ..
-      · exact (show g r = a from ite_eq_right h).le.trans ((hf.le hr).trans (hM r hr))
+    refine ⟨hgl.measurable, fun r _ => ga r, ⟨M, fun r hr => ?_⟩, ?_⟩
+    · refine le_sub_iff_add_le.1 ((ENNReal.toReal_mono ENNReal.coe_ne_top
+        (min_le_right _ _)).trans_eq
+        (Real.coe_toNNReal _ (sub_nonneg.2 ((hf.le hr).trans (hM r hr)))))
     · filter_upwards [mem_nhdsWithin_of_mem_nhds (ge_mem_nhds hl)]
-      exact fun r hr => ite_eq_right (not_lt.mpr hr)
+      exact fun r hr => hg0 (not_lt.mpr hr)
   refine ⟨g, hg, hgl, hgf, ?_⟩
   rw [cost_of_ge μ hgf, ← setIntegral_eq_integral_of_ae_compl_eq_zero (s := Ioi l)]
-  · rw [integral_sub (int _ hg) (int _ hf), sub_le_iff_le_add']
-    apply le_trans _ hFε.le
-    apply integral_mono_ae (int _ hg) hFi
-    filter_upwards [hFt, ae_restrict_mem measurableSet_Ioi] with r hr h
-    change g r ≤ (F r).toReal
-    rw [← EReal.coe_le_coe_iff, EReal.coe_toReal hr.ne (hbot r).ne', ge h]
-    exact min_le_left ..
+  · have hfa := (int _ hf).sub (integrable_const a)
+    have h0 : ∀ᵐ r ∂ρ, 0 ≤ f r - a := (ae_restrict_mem measurableSet_Ioi).mono
+      fun r hr => sub_nonneg.2 (hf.le (hl.trans hr))
+    have hp : ∫⁻ r, ((f r - a).toNNReal : ℝ≥0∞) ∂ρ = ENNReal.ofReal (∫ r, f r - a ∂ρ) :=
+      (ofReal_integral_eq_lintegral_ofReal hfa h0).symm
+    rw [hp, ← ENNReal.ofReal_add (integral_nonneg_of_ae h0) hε.le] at hFε
+    have hga : ∫ r, g r - a ∂ρ ≤ ∫ r, f r - a ∂ρ + ε := by
+      rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun r => sub_nonneg.2 (ga r))
+        ((int _ hg).sub (integrable_const a)).1]
+      refine ENNReal.toReal_le_of_le_ofReal (add_nonneg (integral_nonneg_of_ae h0) hε.le)
+        ((lintegral_mono fun r => ?_).trans hFε)
+      rw [show g r - a = _ from add_sub_cancel_right _ _]
+      exact ENNReal.ofReal_toReal_le.trans ((min_le_left _ _).trans (indicator_le_self _ _ r))
+    have := integral_sub ((int _ hg).sub (integrable_const a)) hfa
+    simp only [Pi.sub_apply, sub_sub_sub_cancel_right] at this
+    exact this.trans_le (sub_le_iff_le_add'.2 hga)
   · refine Spectrum.positive.mono fun r hr hlo => ?_
-    rw [show g r = a from ite_eq_right hlo, he r hr ((not_lt.mp hlo).trans_lt hl'), sub_self]
+    rw [hg0 hlo, he r hr ((not_lt.mp hlo).trans_lt hl'), sub_self]
 
 end
 

@@ -91,32 +91,32 @@ lemma f_pos : 0 < v.f := Nat.pos_of_ne_zero fun h => v.isPrime.ne_top
 
 lemma deg_pos : 0 < v.deg := Nat.mul_pos v.e_pos v.f_pos
 
-/-- The Mathlib finite place (alternative absolute value normalization). -/
-def mathlib : FinitePlace K := FinitePlace.equivHeightOneSpectrum.symm v
+/-- The absolute value of Mathlib (alternative absolute value normalization). -/
+def mathlib : AbsoluteValue K ℝ := NumberField.HeightOneSpectrum.adicAbv K v
 
-lemma isNonarchimedean' : IsNonarchimedean (fun x => v.mathlib.val x ^ (v.deg : ℝ)⁻¹) := by
+lemma isNonarchimedean' : IsNonarchimedean (fun x => v.mathlib x ^ (v.deg : ℝ)⁻¹) := by
   intro x y
-  rcases le_max_iff.mp (v.mathlib.add_le x y) with h | h
-  · exact le_max_of_le_left (Real.rpow_le_rpow (v.mathlib.val.nonneg _) h (by positivity))
-  · exact le_max_of_le_right (Real.rpow_le_rpow (v.mathlib.val.nonneg _) h (by positivity))
+  rcases le_max_iff.mp (NumberField.HeightOneSpectrum.adicAbv_add_le_max K v x y) with h | h
+  · exact le_max_of_le_left (Real.rpow_le_rpow (v.mathlib.nonneg _) h (by positivity))
+  · exact le_max_of_le_right (Real.rpow_le_rpow (v.mathlib.nonneg _) h (by positivity))
 
 /-- The absolute value extending the usual p-adic one. For Mathlib's
 normalization `v.mathlib`, take this to the power `v.deg`. -/
 def abv : AbsoluteValue K ℝ where
-  toFun x := v.mathlib.val x ^ (v.deg : ℝ)⁻¹
-  map_mul' x y := by rw [map_mul, Real.mul_rpow (v.mathlib.val.nonneg x) (v.mathlib.val.nonneg y)]
-  nonneg' x := Real.rpow_nonneg (v.mathlib.val.nonneg x) _
+  toFun x := v.mathlib x ^ (v.deg : ℝ)⁻¹
+  map_mul' x y := by rw [map_mul, Real.mul_rpow (v.mathlib.nonneg x) (v.mathlib.nonneg y)]
+  nonneg' x := Real.rpow_nonneg (v.mathlib.nonneg x) _
   eq_zero' x :=
-    (Real.rpow_eq_zero_iff_of_nonneg (v.mathlib.val.nonneg x)).trans
-      ⟨fun h => v.mathlib.val.eq_zero.mp h.1,
-        fun h => ⟨v.mathlib.val.eq_zero.mpr h, inv_ne_zero (Nat.cast_ne_zero.mpr v.deg_pos.ne')⟩⟩
+    (Real.rpow_eq_zero_iff_of_nonneg (v.mathlib.nonneg x)).trans
+      ⟨fun h => v.mathlib.eq_zero.mp h.1,
+        fun h => ⟨v.mathlib.eq_zero.mpr h, inv_ne_zero (Nat.cast_ne_zero.mpr v.deg_pos.ne')⟩⟩
   add_le' _ _ := v.isNonarchimedean'.add_le
-    (fun x => Real.rpow_nonneg (v.mathlib.val.nonneg x) _)
+    (fun x => Real.rpow_nonneg (v.mathlib.nonneg x) _)
 
 lemma isNonarchimedean : IsNonarchimedean v.abv := v.isNonarchimedean'
 
 lemma abv_pow_deg (x : K) : v.abv x ^ v.deg = v.mathlib x :=
-  Real.rpow_inv_natCast_pow (v.mathlib.val.nonneg _) v.deg_pos.ne'
+  Real.rpow_inv_natCast_pow (v.mathlib.nonneg _) v.deg_pos.ne'
 
 /-- Restrict a finite place along a field embedding. -/
 def comap (g : K →+* L) (w : FinPlace L) : FinPlace K :=
@@ -198,9 +198,8 @@ def comap (f : K →+* L) (w : Place L) : Place K := match w with
 end Place
 
 lemma FinPlace.abv_lt_one_iff (v : FinPlace K) (x : 𝓞 K) : v.abv (x:K) < 1 ↔ x ∈ v.asIdeal := by
-  rw [← pow_lt_one_iff_of_nonneg (v.abv.nonneg _) v.deg_pos.ne', v.abv_pow_deg, mathlib,
-    FinitePlace.equivHeightOneSpectrum_symm_apply]
-  exact FinitePlace.norm_lt_one_iff_mem K v x
+  rw [← pow_lt_one_iff_of_nonneg (v.abv.nonneg _) v.deg_pos.ne', v.abv_pow_deg]
+  exact v.adicAbv_coe_lt_one_iff (NumberField.HeightOneSpectrum.one_lt_absNorm_nnreal v) x
 
 namespace PPlace
 variable (v : PPlace K p)

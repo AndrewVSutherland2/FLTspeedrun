@@ -140,14 +140,45 @@ private lemma add_period (hpnt : PrimeEstimate.Result) {δ : ℝ} (hδ : 0 < δ)
     simp only [neg_mul]
     exact (tendsto_exp_neg_atTop_nhds_zero.comp <| tendsto_sqrt_atTop.const_mul_atTop hc)
       |>.eventually_lt_const (half_pos hδ)
-  have hfact (i) : Fact (0 < L i) := ⟨hL i⟩
-  let a (i) : AddCircle (L i) := (1 : ℝ)
-  have hrec := (mapClusterPt_zero_atTop_nsmul a).frequently
-    (p := fun x => ‖x‖ < δ / 2)
-    (continuous_norm.continuousAt.eventually (gt_mem_nhds <| by simpa using half_pos hδ))
-  obtain ⟨n, hn, h, he, hR⟩ := (hrec.and_eventually
+  obtain ⟨M, hM⟩ := eventually_atTop.1
     ((tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds (g := fun _ => d)).eventually
-      (hc'.and <| herr.and (eventually_ge_atTop R)))).exists
+      (hc'.and <| herr.and (eventually_ge_atTop R)))
+  -- By the pigeonhole principle some multiple of `M + 1` is close to all the lattices.
+  obtain ⟨n, hn, hMn⟩ : ∃ n : ℕ, (∀ i, ∃ z : ℤ, |(n : ℝ) - z * L i| ≤ δ/2) ∧ M ≤ n := by
+    obtain ⟨N, hN⟩ := exists_nat_gt (∑ i, L i / (δ/2))
+    have hN0 : (0:ℝ) < N :=
+      (Finset.sum_nonneg fun i _ => (div_pos (hL i) (half_pos hδ)).le).trans_lt hN
+    let y (k : ℕ) (i : ι) : ℝ := (k * (M + 1) : ℕ) / L i
+    obtain ⟨a, b, hab, h⟩ := Finite.exists_ne_map_eq_of_infinite
+      fun (k : ℕ) (i : ι) => (⟨⌊Int.fract (y k i) * N⌋₊, by
+        refine (Nat.floor_lt (mul_nonneg (Int.fract_nonneg _) hN0.le)).2 ?_
+        exact mul_lt_of_lt_one_left hN0 (Int.fract_lt_one _)⟩ : Fin N)
+    wlog hlt : a < b generalizing a b
+    · exact this b a hab.symm h.symm (hab.lt_or_gt.resolve_left hlt)
+    refine ⟨(b - a) * (M + 1), fun i => ⟨⌊y b i⌋ - ⌊y a i⌋, ?_⟩,
+      (Nat.le_succ M).trans (Nat.le_mul_of_pos_left _ (Nat.sub_pos_of_lt hlt))⟩
+    have h1 : ⌊Int.fract (y a i) * N⌋₊ = ⌊Int.fract (y b i) * N⌋₊ :=
+      congrArg Fin.val (congrFun h i)
+    have hp (k) : 0 ≤ Int.fract (y k i) * N := mul_nonneg (Int.fract_nonneg _) hN0.le
+    have h2 := (Nat.floor_eq_iff (hp a)).1 h1
+    have h3 := (Nat.floor_eq_iff (hp b)).1 rfl
+    have hi : L i / (δ/2) < N := (Finset.single_le_sum
+      (fun i _ => (div_pos (hL i) (half_pos hδ)).le) (Finset.mem_univ i)).trans_lt hN
+    have h4 : |(Int.fract (y b i) - Int.fract (y a i)) * N| ≤ 1 :=
+      abs_le.2 ⟨by linarith [h2.2, h3.1], by linarith [h2.1, h3.2]⟩
+    rw [abs_mul, abs_of_pos hN0, ← le_div_iff₀ hN0] at h4
+    have e : (((b - a) * (M + 1) : ℕ) : ℝ) - ((⌊y b i⌋ - ⌊y a i⌋ : ℤ) : ℝ) * L i =
+        (Int.fract (y b i) - Int.fract (y a i)) * L i := by
+      simp only [Int.fract, y]
+      push_cast [Nat.cast_sub hlt.le]
+      field_simp [(hL i).ne']
+      ring
+    rw [e, abs_mul, abs_of_pos (hL i)]
+    rw [div_lt_iff₀ (half_pos hδ)] at hi
+    refine (mul_le_mul_of_nonneg_right h4 (hL i).le).trans ?_
+    rw [one_div, inv_mul_le_iff₀ hN0]
+    exact hi.le
+  obtain ⟨h, he, hR⟩ := hM n hMn
   -- The interval has more length than the Mertens error, so it contains a prime.
   let x := (n : ℝ) + d
   obtain ⟨p,hp,hp'⟩ : ∃ p : Nat.Primes, x < log p.val ∧ log p.val < x + δ/2 := by
@@ -157,11 +188,9 @@ private lemma add_period (hpnt : PrimeEstimate.Result) {δ : ℝ} (hδ : 0 < δ)
     rw [Finset.sum_empty, zero_sub, add_sub_cancel_left, abs_neg, abs_of_pos (half_pos hδ)] at bound
     exact he.not_ge bound
   refine ⟨p, hR.trans hp.le, fun i => ?_⟩
-  have hi := (norm_le_pi_norm _ i).trans hn.le
-  simp only [Pi.smul_apply, a, ← AddCircle.coe_nsmul] at hi
-  rw [AddCircle.norm_eq, nsmul_eq_mul, mul_one] at hi
-  -- Split the error equally between the prime interval and recurrence on the torus.
-  refine ⟨round ((L i)⁻¹ * n), ?_⟩
+  -- Split the error equally between the prime interval and the recurrence.
+  obtain ⟨z, hi⟩ := hn i
+  refine ⟨z, ?_⟩
   have err : |log p.val - (n + d)| ≤ δ/2 := by
     rw [abs_of_pos (sub_pos.mpr hp), sub_le_iff_le_add']
     exact hp'.le

@@ -1,6 +1,5 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import OAI.NumberTheory.Beal.JetBounds.JetLaws
 public import OAI.NumberTheory.Beal.Calibration.TaperRamp
@@ -18,6 +17,37 @@ open NumberField Filter OAI.NumberTheory.Transcendence.Arith Spectral
 
 variable {K : Type} [Field K] [NumberField K]
 
+open Module in
+/-- The trace of a nilpotent endomorphism vanishes: factor it through its range, which is
+smaller, and cycle the trace. -/
+private theorem trace_nilpotent {k : Type*} [Field k] (d : ℕ) : ∀ {V : Type*} [AddCommGroup V]
+    [Module k V] [FiniteDimensional k V] {f : V →ₗ[k] V}, finrank k V = d → IsNilpotent f →
+    LinearMap.trace k V f = 0 := by
+  induction d using Nat.strong_induction_on with
+  | _ d ih =>
+    intro V _ _ _ f hd ⟨n, hn⟩
+    rcases subsingleton_or_nontrivial V with hV | hV
+    · rw [Subsingleton.elim f 0, map_zero]
+    have hr : finrank k f.range < d := hd ▸ Submodule.finrank_lt fun h => by
+      have hs := (LinearMap.range_eq_top.1 h).iterate n
+      rw [← Module.End.coe_pow, hn] at hs
+      obtain ⟨v, hv⟩ := exists_ne (0 : V)
+      obtain ⟨w, hw⟩ := hs v
+      exact hv hw.symm
+    have hf : f = f.range.subtype ∘ₗ f.rangeRestrict := rfl
+    have hp (m : ℕ) (v : f.range) :
+        ((((f.rangeRestrict ∘ₗ f.range.subtype) ^ m) v : f.range) : V) = (f ^ m) v := by
+      induction m with
+      | zero => rfl
+      | succ m ih =>
+        rw [pow_succ', pow_succ', Module.End.mul_apply, Module.End.mul_apply, ← ih]
+        rfl
+    conv_lhs => rw [hf]
+    rw [LinearMap.trace_comp_comm']
+    refine ih _ hr rfl ⟨n, LinearMap.ext fun v => Subtype.ext ((hp n v).trans ?_)⟩
+    rw [hn]
+    rfl
+
 /-- An element with a power divisible by `p` has all its trace products divisible by `p`,
 since the trace of a nilpotent matrix over a field is zero. The trace form is invertible
 modulo `p`, so the coordinates of the element are divisible by `p`. -/
@@ -33,7 +63,8 @@ theorem radical_of_unramified {p : ℕ} (hp : p.Prime)
     have hn : IsNilpotent (f (x * y)) := ⟨n, by
       obtain ⟨z, hz⟩ := h
       rw [← map_pow, mul_pow, hz, mul_assoc, map_mul, f0, zero_mul]⟩
-    have := (Matrix.isNilpotent_trace_of_isNilpotent hn).eq_zero
+    have := trace_nilpotent _ rfl (hn.map (Matrix.toLinAlgEquiv' (R := ZMod p)))
+    erw [Matrix.trace_toLin'_eq] at this
     rw [Algebra.trace_eq_matrix_trace b, AddMonoidHom.map_trace]
     exact this
   have hd : ((Int.castRingHom (ZMod p)).mapMatrix (Algebra.traceMatrix ℤ b)).det ≠ 0 := by

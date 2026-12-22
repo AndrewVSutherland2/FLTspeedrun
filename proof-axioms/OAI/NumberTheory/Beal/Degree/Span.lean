@@ -243,7 +243,46 @@ private structure TestGrid (K V : Type) where
 
 attribute [instance] TestGrid.finite
 
-open Polynomial in
+/-- Divided differences of powers. -/
+private theorem divided {s : Finset K} {d : ℕ} (hs : #s = d + 1) (m : ℕ) (hm : m ≤ d) :
+    ∑ x ∈ s, x ^ m * (∏ y ∈ s.erase x, (x - y))⁻¹ = if m = d then 1 else 0 := by
+  induction d generalizing s m with
+  | zero =>
+    obtain ⟨a, rfl⟩ := card_eq_one.mp hs
+    obtain rfl := Nat.le_zero.mp hm
+    simp
+  | succ d ih =>
+    have step (n : ℕ) {a : K} (ha : a ∈ s) :
+        ∑ x ∈ s, x ^ n * (x - a) * (∏ y ∈ s.erase x, (x - y))⁻¹ =
+          ∑ x ∈ s.erase a, x ^ n * (∏ y ∈ (s.erase a).erase x, (x - y))⁻¹ := by
+      rw [← sum_erase _ (a := a) (by rw [sub_self, mul_zero, zero_mul])]
+      refine sum_congr rfl fun x hx => ?_
+      obtain ⟨hxa, hx⟩ := mem_erase.mp hx
+      rw [erase_right_comm, ← mul_prod_erase (s.erase x) _ (mem_erase.mpr ⟨hxa.symm, ha⟩),
+        mul_inv, mul_assoc, mul_inv_cancel_left₀ (sub_ne_zero.mpr hxa)]
+    have card {a : K} (ha : a ∈ s) : #(s.erase a) = d + 1 := by
+      rw [card_erase_of_mem ha, hs, Nat.add_sub_cancel]
+    have h0 : ∑ x ∈ s, x ^ 0 * (∏ y ∈ s.erase x, (x - y))⁻¹ = 0 := by
+      obtain ⟨a, ha, b, hb, hab⟩ := one_lt_card.mp ((Nat.succ_lt_succ d.succ_pos).trans_eq hs.symm)
+      have := (step 0 ha).trans ((ih (card ha) 0 d.zero_le).trans
+        ((ih (card hb) 0 d.zero_le).symm.trans (step 0 hb).symm))
+      rw [← sub_eq_zero, ← sum_sub_distrib] at this
+      refine (mul_eq_zero.mp (Eq.trans ?_ this)).resolve_left (sub_ne_zero.mpr hab.symm)
+      rw [mul_sum]
+      exact sum_congr rfl fun x _ => by ring
+    induction m with
+    | zero => rw [h0, ite_eq_right d.succ_ne_zero.symm]
+    | succ m ihm =>
+      obtain ⟨a, ha⟩ := card_pos.mp ((d + 1).succ_pos.trans_eq hs.symm)
+      have hm' := Nat.succ_le_succ_iff.mp hm
+      have h1 := step m ha
+      have h2 := ihm (Nat.le_of_succ_le hm)
+      rw [ite_eq_right (Nat.lt_succ_of_le hm').ne] at h2
+      rw [ih (card ha) m hm'] at h1
+      simp only [Nat.succ_inj]
+      rw [← h1, ← sub_zero (∑ x ∈ s, _), ← mul_zero a, ← h2, mul_sum, ← sum_sub_distrib]
+      exact sum_congr rfl fun x _ => by ring
+
 private theorem extract1 (hv : IsNonarchimedean v) (hs : ∀ x ∈ S, v x ≤ 1)
     {a : ℝ} (ha : 0 < a) (hu : ∃ ϖ ∈ S, v ϖ = exp (-a)) (d : ℕ) :
     ∃ g : TestGrid K K, (∀ x, g.point x ∈ S) ∧
@@ -266,12 +305,8 @@ private theorem extract1 (hv : IsNonarchimedean v) (hs : ∀ x ∈ S, v x ≤ 1)
     apply (one_div_le_one_div_of_le (pow_pos hp _) (hsp _ x.property)).trans
     rw [e, ← exp_nat_mul, one_div, ← exp_neg, mul_neg, neg_neg, mul_comm]
   · intro m hmd
-    have deg : (X^m : K[X]).degree < #s := by
-      rw [degree_X_pow, hc]; exact_mod_cast Nat.lt_succ_of_le hmd
-    have := Lagrange.coeff_eq_sum Function.injective_id.injOn deg
-    rw [← sum_attach] at this
-    simpa only [eval_pow, eval_X, id_eq, div_eq_mul_inv, hc, Nat.add_sub_cancel, coeff_X_pow,
-      eq_comm (a := d), attach_eq_univ] using this.symm
+    exact (sum_coe_sort s fun x => x ^ m * (∏ y ∈ s.erase x, (x - y))⁻¹).trans
+      (divided hc m hmd)
 
 /-- Top coefficient on one variable, after an affine substitution. -/
 private lemma affine {R : Type} [CommRing R] (φ : K →+* R) {g : TestGrid K K} {d : ℕ}
@@ -471,20 +506,55 @@ private theorem isometry (hv : IsNonarchimedean v) (hs : ∀ x ∈ S, v x ≤ 1)
   rw [he, Matrix.add_apply, Matrix.one_apply, vecMulVec_apply]
   exact add_mem (by split <;> simp) (mul_mem (hx i) (mul_mem hπ (hy j)))
 
+/-- The multinomial theorem for a linear form, with the factorials cleared. -/
+private lemma factorial_coeff (y : Fin n → K) (d : ℕ) (s : Fin n →₀ ℕ) (hs : ∑ i, s i = d) :
+    (∏ i, ((s i).factorial : K)) * ((∑ i, y i • X i) ^ d).coeff s =
+      d.factorial * ∏ i, y i ^ s i := by
+  induction d generalizing s with
+  | zero =>
+    obtain rfl : s = 0 := Finsupp.ext fun i => Finset.sum_eq_zero_iff.1 hs i (Finset.mem_univ i)
+    simp
+  | succ d ih =>
+    have step (i : Fin n) : (∏ i, ((s i).factorial : K)) *
+        ((∑ i, y i • X i) ^ d * (y i • X i)).coeff s = s i * (d.factorial * ∏ i, y i ^ s i) := by
+      rw [mul_smul_comm, coeff_smul, coeff_mul_X', smul_eq_mul]
+      split_ifs with h
+      · obtain ⟨t, rfl⟩ : ∃ t, s = t + Finsupp.single i 1 :=
+          ⟨_, (tsub_add_cancel_of_le (Finsupp.single_le_iff.2
+            (Nat.one_le_iff_ne_zero.2 (Finsupp.mem_support_iff.1 h)))).symm⟩
+        have ht : ∑ j, t j = d := by
+          simpa [Finset.sum_add_distrib, Finsupp.single_apply] using hs
+        have h1 (j) : ((t + Finsupp.single i 1 : Fin n →₀ ℕ) j).factorial =
+            (if i = j then t j + 1 else 1) * (t j).factorial := by
+          by_cases h : i = j <;> simp [h, Nat.factorial_succ]
+        have h2 (j) : y j ^ (t + Finsupp.single i 1 : Fin n →₀ ℕ) j =
+            (if i = j then y j else 1) * y j ^ t j := by
+          by_cases h : i = j <;> simp [h, pow_succ']
+        simp only [h1, h2, Nat.cast_mul, Finset.prod_mul_distrib, add_tsub_cancel_right,
+          Nat.cast_ite, Nat.cast_one, Finset.prod_ite_eq, Finset.mem_univ, ite_true]
+        have := ih t ht
+        rw [Finsupp.add_apply, Finsupp.single_eq_same]
+        linear_combination ((t i + 1 : ℕ) : K) * y i * this
+      · rw [Finsupp.notMem_support_iff.1 h, mul_zero, mul_zero, Nat.cast_zero, zero_mul]
+    rw [pow_succ, Finset.mul_sum, coeff_sum, Finset.mul_sum, Finset.sum_congr rfl fun i _ => step i,
+      ← Finset.sum_mul, ← Nat.cast_sum, hs, Nat.factorial_succ, Nat.cast_mul, mul_assoc]
+
 /-- After extracting the row, the remaining column test is one multinomial
 coefficient. Isolating this identity keeps the interpolation grids out of it. -/
-private lemma power_coeff {d : ℕ} (j : WeakComposition n d) (ϖ : K) (y : Fin n → K) :
+private lemma power_coeff [CharZero K] {d : ℕ} (j : WeakComposition n d) (ϖ : K) (y : Fin n → K) :
     ((C ϖ * ∑ i, y i • X i) ^ d).coeff (Homog.idx j) =
       Homog.mon d y j * (ϖ^d * (Nat.multinomial univ j.val : K)) := by
-  have hsum : (Homog.idx j).sum (fun _ m => m) = d := by
-    rw [Finsupp.sum_fintype _ _ (fun _ => rfl)]
-    exact j.property
-  rw [mul_pow, ← map_pow, coeff_C_mul, coeff_linearCombination_X_pow_of_fintype]
-  simp only [hsum, ite_true, Finsupp.prod_fintype _ _ (fun _ => pow_zero _),
-    Homog.idx_apply, ← Finsupp.multinomial_of_support_subset (Finset.subset_univ _)]
+  have h := factorial_coeff y d (Homog.idx j) j.property
+  have h1 : (∏ i, ((j.val i).factorial : K)) * Nat.multinomial univ j.val = d.factorial := by
+    rw [← Nat.cast_prod, ← Nat.cast_mul, Nat.multinomial_spec, j.property]
+  have h0 : (∏ i, ((j.val i).factorial : K)) ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun i _ => Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+  rw [mul_pow, ← map_pow, coeff_C_mul]
+  refine mul_left_cancel₀ h0 ?_
+  simp only [Homog.idx_apply] at h
+  rw [mul_left_comm, h, ← h1]
   unfold Homog.mon
-  rw [← mul_assoc, mul_comm]
-  rfl
+  ring
 
 /-- A rank-one update acts by a common linear form on each coordinate. -/
 private lemma rank_one_lin (ϖ : K) (x y : Fin n → K) (i : Fin n) :
@@ -493,7 +563,7 @@ private lemma rank_one_lin (ϖ : K) (x y : Fin n → K) (i : Fin n) :
   simp [Homog.lin, vecMulVec_apply, Matrix.mulVec, dotProduct, Matrix.one_apply,
     add_mul, ite_mul, sum_add_distrib, smul_eq_C_mul, Finset.mul_sum, mul_assoc, mul_left_comm]
 
-private lemma rank1 (hv : IsNonarchimedean v) (hs : ∀ x ∈ S, v x ≤ 1)
+private lemma rank1 [CharZero K] (hv : IsNonarchimedean v) (hs : ∀ x ∈ S, v x ≤ 1)
     {a : ℝ} (ha : 0 < a) {ϖ : K} (hπ : ϖ ∈ S) (hp : v ϖ = exp (-a))
     {d : ℕ} (m l : WeakComposition n d) :
     ∃ g : TestGrid K (GL (Fin n) K),

@@ -3,5 +3,5 @@
   "models": [
     "Claude Opus 5.6"
   ],
-  "summary": "State frequent arrangements of functions in the finished proof term once, as closed functions (OAI/Patterns.lean). Share argument lists, use one form of each instance, align copies at different binder depths with unused lets, undo functions that do not pay, drop proof steps that hold by computation."
+  "summary": "Replace 357 library proofs by shorter ones, fold small lemmas and definitions of the whole closure into their users, make equal terms at different depths the same expression, and state frequent arrangements of functions once each as closed functions of their arguments."
 }

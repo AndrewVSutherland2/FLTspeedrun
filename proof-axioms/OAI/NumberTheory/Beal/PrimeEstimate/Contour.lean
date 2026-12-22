@@ -65,6 +65,14 @@ lemma tail {T B : ℝ} (hT : 0 < T) (hB : 0 ≤ B) (f : ℝ → ℂ) (hf : ∀ v
 
 variable {L x b : ℝ}
 
+private lemma exp_one_le : Real.exp 1 ≤ 3 := by
+  have h := mul_le_mul_of_nonneg_left (Real.add_one_le_exp (-(1 / 6))) (Real.exp_pos (1 / 6)).le
+  rw [← Real.exp_add, add_neg_cancel, Real.exp_zero] at h
+  have h1 : Real.exp (1 / 6) ≤ 6 / 5 := by linarith
+  calc Real.exp 1 = Real.exp (1 / 6) ^ 6 := by rw [← Real.exp_nat_mul]; norm_num
+    _ ≤ (6 / 5) ^ 6 := pow_le_pow_left₀ (Real.exp_pos _).le h1 6
+    _ ≤ 3 := by norm_num
+
 lemma rectangle (h : Large L) (hx : 0 ≤ x) (hb : 1 < b)
     (hb' : b ≤ 1 + width L) (hr : (b-1)*x ≤ 1) (hl : 100*L ≤ width L*x) :
     ‖∫ t in Ioc (-height L) (height L), integrand x ⟨b,t⟩‖ ≤
@@ -117,11 +125,11 @@ public theorem smooth_bound (h : Large L) (hx : 10^11 * L^2 ≤ x) (hx' : x ≤ 
     rw [width,one_div, le_inv_mul_iff₀ (by grind => linarith)]
     linarith_grobner
   have hx₀ : 0 < x := by nlinarith_grobner
-  have hright (v : ℝ) : ‖integrand x ⟨b,v⟩‖ ≤ 60 * Real.exp L / (1+v^2) := by
+  have hright (v : ℝ) : ‖integrand x ⟨b,v⟩‖ ≤ 60 * Real.exp (2*L) / (1+v^2) := by
     rw [integrand_norm]
-    apply (mul_le_mul ((Real.exp_le_exp.mpr hr).trans Real.exp_one_lt_three.le)
+    apply (mul_le_mul ((Real.exp_le_exp.mpr hr).trans exp_one_le)
       (kernel_right hb hb₂ v) (norm_nonneg _) (by norm_num)).trans
-    rw [he, div_inv_eq_mul]
+    rw [he, inv_pow, div_inv_eq_mul, ← Real.exp_nat_mul, Nat.cast_ofNat]
     grind only
   rw [← mul_le_mul_iff_right₀ (Real.exp_pos (-x)), ← Real.exp_add,
     ← abs_of_pos (Real.exp_pos (-x)), ← abs_mul, ← Real.norm_eq_abs,
@@ -136,10 +144,12 @@ public theorem smooth_bound (h : Large L) (hx : 10^11 * L^2 ≤ x) (hx' : x ≤ 
     (tail (zero_lt_one.trans_le h.height) (by positivity) _ hright))).trans
   rw [height,mul_assoc,← Real.exp_add, mul_div_assoc,mul_div_assoc,← Real.exp_sub]
   calc
-    _ ≤ 4 * Real.exp (-8*L) + 2 * (60 * Real.exp (-8*L)) := by
+    _ ≤ 4 * Real.exp (-8*L) + 2 * (60 * Real.exp (-7*L)) := by
       gcongr <;> linarith_grobner
-    _ = 124 * Real.exp (-8*L) := by grind only
-    _ ≤ Real.exp L * Real.exp (-8*L) := by
+    _ = 4 * Real.exp (-8*L) + 120 * Real.exp (-7*L) := by grind only
+    _ ≤ 4 * Real.exp (-7*L) + 120 * Real.exp (-7*L) := by gcongr; norm_num
+    _ = 124 * Real.exp (-7*L) := by grind only
+    _ ≤ Real.exp L * Real.exp (-7*L) := by
       gcongr
       linarith_grobner [h.exp]
     _ ≤ _ := by rw [← Real.exp_add,Real.exp_le_exp]; linarith_grobner

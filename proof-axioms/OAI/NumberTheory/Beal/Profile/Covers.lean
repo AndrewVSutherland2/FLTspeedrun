@@ -19,7 +19,7 @@ def logHaar : Measure ℝ := volume.map exp
 variable {a b : ℝ}
 
 lemma exp_measurableEmbedding : MeasurableEmbedding exp :=
-  continuous_exp.measurableEmbedding exp_injective
+  .of_measurable_inverse measurable_exp (range_exp ▸ measurableSet_Ioi) measurable_log log_exp
 
 lemma logHaar_apply (s : Set ℝ) : logHaar s = volume (exp ⁻¹' s) :=
   exp_measurableEmbedding.map_apply _ _
@@ -50,8 +50,7 @@ lemma logHaar_mul (ha : 0 < a) : MeasurePreserving (fun r => a * r) logHaar logH
     ← Measure.map_map continuous_exp.measurable m.measurable, m.map_eq]
 
 lemma mul_me (ha : 0 < a) : MeasurableEmbedding (fun r => a * r) :=
-  (continuous_const.mul continuous_id').measurableEmbedding
-    (fun _ _ e => mul_left_cancel₀ ha.ne' e)
+  measurableEmbedding_mulLeft₀ ha.ne'
 
 lemma logHaar_integral_mul (ha : 0 < a) (f : ℝ → ℝ) : ∫ r, f (a * r) ∂logHaar = ∫ r, f r ∂logHaar :=
   (logHaar_mul ha).integral_comp (mul_me ha) _

@@ -1,9 +1,8 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Arith.Place.Product
-public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 import OAI.NumberTheory.Transcendence.Arith.Place.Approx
-import Mathlib.NumberTheory.NumberField.Discriminant.Basic
+import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 
 @[expose] public noncomputable section
 
@@ -95,10 +94,9 @@ end
 /-!
 # Minkowski bounds over a number field
 
-We work directly over the field (the target centers in the field itself).
-A log-radius will be assumed exact at finite places, not falling strictly
-between two values. The homogeneous problem is Minkowski's theorem on a
-convex body in a fractional ideal. We use one scalar in each coordinate and a
+An integral ideal has a small nonzero element by the pigeonhole principle, and
+radii that are exact at the finite places are those of an integral ideal after
+multiplication by an integer. We use one scalar in each coordinate and a
 simultaneous approximation in the integral basis.
 
 -/
@@ -122,65 +120,12 @@ theorem finrank_mul_mean {R : Place K → ℝ} (hR : Light R) :
     rw [Place.weight, ← mul_assoc, mul_div_cancel₀ _ finrank_pos.ne']
   exact this.trans (Place.finsum_split (hR.hasFiniteSupport.mul_right _))
 
-open mixedEmbedding MeasureTheory
-open scoped NNReal ENNReal
-
-private theorem minkowskiBound_le (I : (FracIdeal K)ˣ) :
-    (minkowskiBound K I).toReal ≤
-      exp (log (FractionalIdeal.absNorm I.val) +
-        (log (discr K) / 2) + finrank ℚ K) := by
-  rw [minkowskiBound, volume_fundamentalDomain_fractionalIdealLatticeBasis,
-    volume_fundamentalDomain_latticeBasis]
-  simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_inv,
-    ENNReal.toReal_ofNat, ENNReal.coe_toReal, Real.coe_sqrt, coe_nnnorm, Int.norm_eq_abs]
-  rw [ENNReal.toReal_ofReal (Rat.cast_nonneg.mpr (FractionalIdeal.absNorm_nonneg _)),
-    exp_add, exp_add, mixedEmbedding.finrank]
-  refine mul_le_mul (mul_le_mul (le_exp_log _) ?_ (by positivity) (by positivity))
-    ?_ (by positivity) (by positivity)
-  · refine (mul_le_of_le_one_left (sqrt_nonneg _)
-      (pow_le_one₀ (by norm_num) (by norm_num))).trans ?_
-    refine (le_exp_log _).trans (exp_le_exp.mpr ?_)
-    rw [log_sqrt (abs_nonneg _), log_abs]
-  · rw [← mul_one (finrank ℚ K : ℝ), exp_nat_mul]
-    exact pow_le_pow_left₀ zero_le_two (one_add_one_eq_two.ge.trans (add_one_le_exp 1)) _
-
-private theorem exp_le_volume (f : InfinitePlace K → ℝ) :
-    exp (∑ w, w.mult * f w) ≤
-      (volume (convexBodyLT K fun w => (exp (f w)).toNNReal)).toReal := by
-  rw [convexBodyLT_volume, ENNReal.toReal_mul, ENNReal.coe_toReal, ENNReal.coe_toReal,
-    NNReal.coe_prod]
-  simp_rw [NNReal.coe_pow, Real.coe_toNNReal _ (exp_pos _).le, exp_sum, exp_nat_mul]
-  exact le_mul_of_one_le_left (by positivity) (one_le_convexBodyLTFactor _)
-
-theorem exists_small_scalar {R : Place K → ℝ} (hR : Light R)
-    (hf : ∀ v : Place K, ¬ v.IsInf → ∃ a : K, v.abv a = exp (R v))
-    (hm : (log (discr K) / 2) / finrank ℚ K + 1 < mean R) :
-    ∃ a : K, a ≠ 0 ∧ ∀ v, v.abv a ≤ exp (R v) := by
-  obtain ⟨I, hI, hlog⟩ := FinPlace.exists_fracIdeal (R := fun v => R (.fin v))
-    (Place.eventually_iff_fin.mp hR.eventually)
-    (fun v => hf (.fin v) (by simp))
-  have h : (minkowskiBound K I).toReal <
-      (volume (convexBodyLT K fun w => (exp (R (.inf w))).toNNReal)).toReal := by
-    refine lt_of_lt_of_le ?_ (exp_le_volume (fun w => R (.inf w)))
-    refine (minkowskiBound_le I).trans_lt (exp_lt_exp.mpr ?_)
-    rw [hlog, finsum_neg_distrib]
-    have h := mul_lt_mul_of_pos_left hm (finrank_pos (K := K))
-    rw [mul_add, mul_div_cancel₀ _ (finrank_pos (K := K)).ne', mul_one, finrank_mul_mean hR] at h
-    rw [add_assoc, neg_add_lt_iff_lt_add, add_comm (∑ᶠ _ : FinPlace K, _)]
-    exact h
-  obtain ⟨x, hx, hx0, hx'⟩ := exists_ne_zero_mem_ideal_lt K I
-    (lt_of_not_ge (fun he => h.not_ge (ENNReal.toReal_mono (minkowskiBound_lt_top K I).ne he)))
-  refine ⟨x, hx0, ?_⟩
-  rintro (w | w)
-  · exact le_trans (hx' w).le (Real.coe_toNNReal _ (exp_pos _).le).le
-  · exact hI x hx w
-
 /-- The prescribed integral basis gives an explicit error term for counting. -/
 def spanLoss (K : Type*) [Field K] [NumberField K] : ℝ :=
   |log (⨆ w : InfinitePlace K, ∑ i, w (integralBasis K i))|
 
-def fieldLoss (K : Type*) [Field K] [NumberField K] : ℝ :=
-  (log (discr K) / 2) / finrank ℚ K + 2
+/-- Logarithm of the constant in the pigeonhole bound for small elements of ideals. -/
+def fieldLoss (K : Type*) [Field K] [NumberField K] : ℝ := log (FinPlace.exists_small K).choose
 
 /-- Extend a finite-place budget by zero at infinity. -/
 def away (f : FinPlace K → ℝ) : Place K → ℝ
@@ -190,20 +135,96 @@ def away (f : FinPlace K → ℝ) : Place K → ℝ
 lemma light_away {l : FinPlace K → ℝ} (hl : ∀ᶠ v in cofinite, l v = 0) :
     Light (away l) := Place.eventually_iff_fin.mpr hl
 
+/-- After multiplication by an integer `d`, the exact radii `l` are those of an integral ideal,
+which contains a small element. -/
 theorem scaled {l : FinPlace K → ℝ} (hl : ∀ᶠ v in cofinite, l v = 0)
     (he : ∀ v, ∃ a, v.abv a = exp (l v)) :
     ∃ a : K, a ≠ 0 ∧ (∀ v : FinPlace K, v.abv a ≤ exp (l v)) ∧
       ∀ w : InfinitePlace K, w a ≤ exp (fieldLoss K - mean (away l)) := by
-  have h := (light_away hl).hasMean.add (hasMean_arch (fieldLoss K - mean (away l)))
-  obtain ⟨a, ha0, ha⟩ := exists_small_scalar h.light (fun v hv => by
-      rw [arch_eq_zero hv, add_zero]
-      cases v with
-      | inf _ => exact (hv rfl).elim
-      | fin v => exact he v) (by
-        rw [h.eq, add_sub_cancel, fieldLoss]
-        exact add_lt_add_right one_lt_two _)
-  exact ⟨a, ha0, fun v => by simpa [away, arch] using ha (.fin v),
-    fun w => by simpa [away, arch, InfinitePlace.coe_apply] using! ha (.inf w)⟩
+  choose a ha using he
+  obtain ⟨d, hd0, hd⟩ : ∃ d : ℕ, d ≠ 0 ∧ ∀ v : FinPlace K, v.abv d * exp (l v) ≤ 1 := by
+    have hs := eventually_cofinite.mp hl
+    obtain ⟨c, hc⟩ := IsLocalization.exist_integer_multiples (nonZeroDivisors (𝓞 K)) hs.toFinset a
+    have hN := Ideal.absNorm_mem (Ideal.span {c.val})
+    obtain ⟨e, he⟩ := Ideal.mem_span_singleton.mp hN
+    refine ⟨(Ideal.span {c.val}).absNorm, fun h => nonZeroDivisors.ne_zero c.2
+      (Ideal.span_singleton_eq_bot.mp (Ideal.absNorm_eq_zero_iff.mp h)), fun v => ?_⟩
+    have h1 : v.abv ((Ideal.span {c.val}).absNorm : K) = v.abv (c.val : K) * v.abv (e : K) := by
+      rw [← map_mul]
+      exact congrArg v.abv ((map_natCast (algebraMap (𝓞 K) K) _).symm.trans
+        ((congrArg _ he).trans (map_mul _ _ _)))
+    by_cases h : l v = 0
+    · rw [h, exp_zero, mul_one, h1]
+      exact mul_le_one₀ (v.abv_le_one _) (v.abv.nonneg _) (v.abv_le_one _)
+    · obtain ⟨z, hz⟩ := hc v (hs.mem_toFinset.mpr h)
+      have h2 : v.abv (c.val : K) * exp (l v) = v.abv (z : K) := by
+        rw [← ha, ← map_mul]; exact congrArg _ hz.symm
+      rw [h1, mul_right_comm, h2]
+      exact mul_le_one₀ (v.abv_le_one _) (v.abv.nonneg _) (v.abv_le_one _)
+  have hdK : (d : K) ≠ 0 := Nat.cast_ne_zero.mpr hd0
+  have hdR : (0 : ℝ) < d := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hd0)
+  have hm (v : FinPlace K) : ∃ m : ℕ, v.abv d * exp (l v) = v.step ^ (-(m : ℤ)) := by
+    have h := v.abv_eq_step (mul_ne_zero hdK (v.abv.pos_iff.mp ((exp_pos _).trans_eq (ha v).symm)))
+    rw [map_mul, ha] at h
+    have h0 := hd v
+    rw [h, ← zpow_zero v.step, zpow_le_zpow_iff_right₀ v.one_lt_step] at h0
+    obtain ⟨m, hm⟩ := Int.exists_eq_neg_ofNat h0
+    exact ⟨m, by rw [h, hm]⟩
+  choose m hm using hm
+  have hf : ∀ᶠ v in cofinite, m v = 0 := by
+    filter_upwards [hl, Place.eventually_iff_fin.mp (Place.eventually_one hdK)] with v h1 h2
+    have h := hm v
+    rw [show v.abv d = 1 from h2, h1, exp_zero, one_mul, ← zpow_zero v.step,
+      (zpow_right_strictMono₀ v.one_lt_step).injective.eq_iff] at h
+    exact Int.ofNat_eq_zero.mp (neg_eq_zero.mp h.symm)
+  have ht := eventually_cofinite.mp hf
+  let I := ∏ v ∈ ht.toFinset, v.asIdeal ^ m v
+  have hI : I ≠ ⊥ := Finset.prod_ne_zero_iff.mpr fun v _ => pow_ne_zero _ v.ne_bot
+  obtain ⟨hC, h⟩ := (FinPlace.exists_small K).choose_spec
+  obtain ⟨x, hx, hx0, k, hk, hw⟩ := h I hI
+  have hxK : (x : K) ≠ 0 := RingOfIntegers.coe_ne_zero_iff.mpr hx0
+  have hlog (v : FinPlace K) : (v.deg : ℝ) * (l v + log (v.abv d)) =
+      -log ((v.asIdeal ^ m v).absNorm : ℝ) := by
+    rw [map_pow, Nat.cast_pow, ← v.step_pow_deg, add_comm, ← log_exp (l v),
+      ← log_mul (v.abv.pos hdK).ne' (exp_pos _).ne', hm, log_zpow, log_pow, log_pow]
+    push_cast
+    ring
+  have hmean : finrank ℚ K * (mean (away l) - log d) = -log (I.absNorm : ℝ) := by
+    have h := ((light_away hl).hasMean.add (hasMean_log (d : K))).sub (hasMean_arch (log d))
+    rw [add_zero] at h
+    rw [← h.eq, finrank_mul_mean h.light, Finset.sum_eq_zero, zero_add, map_prod, Nat.cast_prod,
+      log_prod fun v _ => Nat.cast_ne_zero.mpr
+        (mt Ideal.absNorm_eq_zero_iff.mp (pow_ne_zero _ v.ne_bot)), ← Finset.sum_neg_distrib]
+    · rw [finsum_eq_sum_of_support_subset (s := ht.toFinset)]
+      · exact Finset.sum_congr rfl fun v _ => by simpa [away, arch] using hlog v
+      · intro v hv
+        refine ht.mem_toFinset.mpr fun h0 => hv ?_
+        have := hlog v
+        rw [h0, pow_zero] at this
+        simpa [away, arch] using this
+    · intro w _
+      have : log (w.val (d : K)) = log d := congrArg log (InfinitePlace.map_natCast w d)
+      simp [away, arch, Place.abv, this]
+  refine ⟨x / d, div_ne_zero hxK hdK, fun v => ?_, fun w => ?_⟩
+  · rw [map_div₀, div_le_iff₀ (v.abv.pos hdK), mul_comm, hm]
+    by_cases h : m v = 0
+    · rw [h]; exact (v.abv_le_one x).trans (by simp)
+    · exact (v.mem_pow_iff x _).mp
+        (Ideal.le_of_dvd (Finset.dvd_prod_of_mem _ (ht.mem_toFinset.mpr h)) hx)
+  · have h1 := hw w.embedding
+    rw [w.norm_embedding_eq] at h1
+    have h2 : 0 < w (x : K) := w.pos_iff.mpr hxK
+    have hk0 : (0 : ℝ) < k := pos_of_mul_pos_left (h2.trans_le h1) hC.le
+    have h3 := log_le_log h2 h1
+    rw [log_mul hk0.ne' hC.ne'] at h3
+    have h4 : finrank ℚ K * log k ≤ log (I.absNorm : ℝ) := by
+      rw [← log_pow]
+      exact log_le_log (pow_pos hk0 _) (by exact_mod_cast hk)
+    have h5 := le_of_mul_le_mul_left
+      (show finrank ℚ K * log k ≤ finrank ℚ K * (log d - mean (away l)) by linarith) finrank_pos
+    rw [map_div₀, InfinitePlace.map_natCast, ← log_le_iff_le_exp (div_pos h2 hdR),
+      log_div h2.ne' hdR.ne', fieldLoss]
+    linarith
 
 /-- Dirichlet approximation for multiplication by c in an integral basis. -/
 theorem grid (c : K) (s : ℝ) :

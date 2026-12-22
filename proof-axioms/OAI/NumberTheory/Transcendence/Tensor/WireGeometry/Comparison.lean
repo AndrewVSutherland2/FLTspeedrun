@@ -181,11 +181,8 @@ theorem sector_E {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] (h : Local F (dist : Distance E))
     (x y : E) {D : ℝ → ℝ} (hD : ∀ t ∈ Icc (0 : ℝ) 1, D t = ‖x - t • y‖) :
     SectorLaws F ‖x‖ ‖y‖ ‖x-y‖ D := by
-  -- Use the parallelogram identity to obtain the structure extending
-  -- the *given* normed space structure.
-  let : InnerProductSpace ℝ E := InnerProductSpace.ofNorm ℝ (by
-    obtain ⟨_⟩ := h.shifted.innerProductSpace
-    exact parallelogram_law_with_norm_mul ℝ)
+  -- The parallelogram identity gives an inner product on the *given* normed space.
+  let : InnerProductSpace ℝ E := innerOfLaw h.shifted.parallelogram
   refine ⟨fun t ht => ?_, fun hn => h.acute hn x y⟩
   rw [hD t ht, norm_sub_sq_real, norm_sub_sq_real,
     real_inner_smul_right, norm_smul, Real.norm_of_nonneg ht.1]

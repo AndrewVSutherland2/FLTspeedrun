@@ -55,7 +55,7 @@ lemma valToReal_nonneg (z) : 0 ≤ v.valToReal z := NNReal.coe_nonneg _
 lemma valToReal_strictMono : StrictMono v.valToReal :=
   fun _ _ h => WithZeroMulInt.toNNReal_strictMono v.one_lt_step_nn h
 
-private lemma toNNReal_exp {b : ℝ≥0} (hb : b ≠ 0) (n : ℤ) :
+lemma toNNReal_exp {b : ℝ≥0} (hb : b ≠ 0) (n : ℤ) :
     (WithZeroMulInt.toNNReal hb (exp n) : ℝ) = (b : ℝ) ^ n := by rfl
 
 @[simp] lemma valToReal_zero : v.valToReal 0 = 0 := rfl
@@ -65,8 +65,7 @@ private lemma toNNReal_exp {b : ℝ≥0} (hb : b ≠ 0) (n : ℤ) :
 
 lemma abv_eq_val (x : K) : v.abv x = v.valToReal (v.valuation K x) := by
   apply (pow_left_inj₀ (v.abv.nonneg _) (v.valToReal_nonneg _) v.deg_pos.ne').mp
-  rw [abv_pow_deg, mathlib, FinitePlace.equivHeightOneSpectrum_symm_apply,
-    FinitePlace.norm_embedding']
+  rw [abv_pow_deg, mathlib, NumberField.HeightOneSpectrum.adicAbv_def]
   generalize v.valuation K x = z
   by_cases hz : z = 0
   · simp [hz, zero_pow v.deg_pos.ne']
@@ -98,6 +97,13 @@ lemma abv_eq_one_iff (x : 𝓞 K) : v.abv (x:K) = 1 ↔ x ∉ v.asIdeal := by
 lemma mem_pow_iff (x : 𝓞 K) (n : ℕ) : x ∈ v.asIdeal ^ n ↔ v.abv (x:K) ≤ v.step ^ (-(n:ℤ)) := by
   rw [abv_le_step_zpow_iff, RingOfIntegers.coe_eq_algebraMap,
     HeightOneSpectrum.valuation_of_algebraMap, v.intValuation_le_pow_iff_mem]
+
+lemma finite_int {a : 𝓞 K} (ha : a ≠ 0) :
+    Function.HasFiniteMulSupport fun w : FinPlace K => w.mathlib (a : K) := by
+  refine (Ideal.finite_factors (mt Ideal.span_singleton_eq_bot.mp ha)).subset fun w hw => ?_
+  rw [Set.mem_ofPred_eq, Ideal.dvd_span_singleton]
+  exact not_not.mp fun h => hw ((w.adicAbv_coe_eq_one_iff
+    (NumberField.HeightOneSpectrum.one_lt_absNorm_nnreal w) a).mpr h)
 
 lemma isIntegral_iff (x : K) : IsIntegral ℤ x ↔ ∀ v : FinPlace K, v.abv x ≤ 1 := by
   refine ⟨fun h v => v.abv_le_one ⟨x,h⟩, fun h => ?_⟩
@@ -258,9 +264,11 @@ lemma eventually_iff_fin {P : Place K → Prop} :
 lemma eventually_one {x : K} (hx : x ≠ 0) : ∀ᶠ v : Place K in cofinite, v.abv x = 1 := by
   rw [eventually_iff_fin]
   have h : ∀ᶠ w : FinPlace K in cofinite, w.mathlib x = 1 := by
-    rw [eventually_cofinite]
-    exact ((FinitePlace.hasFiniteMulSupport hx : {w : FinitePlace K | w x ≠ 1}.Finite).preimage
-      FinitePlace.equivHeightOneSpectrum.symm.injective.injOn)
+    obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (𝓞 K) x
+    have ha : a ≠ 0 := by rintro rfl; simp at hx
+    filter_upwards [FinPlace.finite_int ha, FinPlace.finite_int (nonZeroDivisors.ne_zero hb)]
+      with w h₁ h₂
+    exact (map_div₀ _ _ _).trans (by rw [h₁, h₂, div_one])
   filter_upwards [h] with w hw
   apply (pow_left_inj₀ ((fin w).abv.nonneg _) zero_le_one w.deg_pos.ne').mp
   rwa [abv_fin, w.abv_pow_deg, one_pow]

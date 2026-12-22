@@ -26,7 +26,10 @@ private lemma exists_model (p : Nat.Primes) (F : Type) [Field F] [Finite F] [Cha
         ∃ φ : F →+* R, ∀ y, aeval x (s y) = φ y := by
   have : Fact p.val.Prime := ⟨p.prop⟩
   let := (ZMod.castHom (dvd_refl p.val) F).toAlgebra
-  let pb := Field.powerBasisOfFiniteOfSeparable (ZMod p.val) F
+  obtain ⟨a, ha⟩ := Field.exists_primitive_element_of_finite_top (ZMod p.val) F
+  let pb := (IntermediateField.adjoin.powerBasis
+    (Algebra.IsIntegral.isIntegral (R := ZMod p.val) a)).map
+      ((IntermediateField.equivOfEq ha).trans IntermediateField.topEquiv)
   have hmono := minpoly.monic pb.isIntegral_gen
   have hsurj : Function.Surjective (algebraMap ℤ (ZMod p.val)) := ZMod.intCast_surjective
   refine (lifts_and_natDegree_eq_and_monic

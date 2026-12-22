@@ -252,11 +252,11 @@ def project (s : Finset A) (x : A) : stage s :=
 omit [Algebra.IsAlgebraic ℚ A] in
 lemma grows_project : Grows (Ultrafilter.of atTop) (project (A := A)) := by
   intro K _ _ j
-  obtain ⟨a, ha⟩ := Field.exists_primitive_element ℚ K
-  filter_upwards [(eventually_finset_mem_atTop (j a)).filter_mono (Ultrafilter.of_le _)] with s hs
-  have h : ℚ⟮a⟯ ≤ (stage s).comap j.toRatAlgHom := adjoin_simple_le_iff.mpr (subset_adjoin _ _ hs)
-  rw [ha] at h
-  have he (x : K) : j x ∈ stage s := h (IntermediateField.mem_top)
+  obtain ⟨t, ht⟩ : (⊤ : Submodule ℚ K).FG := Module.Finite.fg_top
+  filter_upwards [(eventually_ge_atTop (t.image j)).filter_mono (Ultrafilter.of_le _)] with s hs
+  have h : Submodule.span ℚ (t : Set K) ≤ ((stage s).comap j.toRatAlgHom).toSubmodule :=
+    Submodule.span_le.2 fun a ha => subset_adjoin _ _ (hs (Finset.mem_image_of_mem j ha))
+  have he (x : K) : j x ∈ stage s := h (ht ▸ Submodule.mem_top)
   exact ⟨j.codRestrict _ he, funext fun x => dite_eq_left (he x)⟩
 
 end Tower

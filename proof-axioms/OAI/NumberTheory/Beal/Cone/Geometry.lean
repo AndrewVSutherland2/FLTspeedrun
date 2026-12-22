@@ -189,10 +189,21 @@ theorem integrable_topTemp (S : Finset Plane) : Integrable (topTemp S) slopeVol 
 
 private lemma integral_half (S) :
     (∫ s, topTemp S s ∂slopeVol) = widthFactor * ∫ g, half S g ∂Cap.μ := by
-  rw [slopeVol, integral_map (by fun_prop) (by fun_prop),
-    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (.of_forall (fun _ => ENNReal.ofReal_lt_top))]
-  simp_rw [smul_eq_mul, wt_top, integral_const_mul]
+  have h (c : ℝ) : ∫⁻ s, ENNReal.ofReal (c * topTemp S s) ∂slopeVol =
+      ∫⁻ g, ENNReal.ofReal (c * (widthFactor * half S g)) ∂Cap.μ := by
+    rw [slopeVol, lintegral_map (by fun_prop) (by fun_prop),
+      lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
+    refine lintegral_congr fun g => ?_
+    rw [← wt_top, mul_left_comm, ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+      ENNReal.ofReal_toReal ENNReal.ofReal_ne_top]
+    rfl
+  have h1 := h 1
+  have h2 := h (-1)
+  simp only [one_mul, neg_one_mul] at h1 h2
+  rw [← integral_const_mul,
+    integral_eq_lintegral_pos_part_sub_lintegral_neg_part (integrable_topTemp S),
+    integral_eq_lintegral_pos_part_sub_lintegral_neg_part ((half_integrable S).const_mul _),
+    h1, h2]
 
 private lemma half_add (S) : ∀ᵐ g ∂Cap.μ,
     half S g + half (S.image (-·)) (-g) = Cap.support S g := by

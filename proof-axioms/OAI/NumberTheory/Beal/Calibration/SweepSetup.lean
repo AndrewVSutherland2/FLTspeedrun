@@ -10,6 +10,13 @@ open scoped BigOperators
 namespace OAI.NumberTheory.Beal.Calibration
 open WindowPrice
 
+/-- A right inverse of a square matrix is a left inverse, by determinants. -/
+private theorem left_inv_of_right_inv {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {M N : Matrix n n R} (h : M * N = 1) : N * M = 1 := by
+  have hu : IsUnit M.det := .of_mul_eq_one _ ((Matrix.det_mul M N).symm.trans (h ▸ Matrix.det_one))
+  rw [← one_mul N, ← Matrix.nonsing_inv_mul M hu, mul_assoc M⁻¹, h, mul_one,
+    Matrix.nonsing_inv_mul M hu]
+
 variable {K : Type} [Field K] [NumberField K] {q : ℕ} {A J : Type}
 
 namespace SweepData
@@ -88,7 +95,8 @@ theorem level_le_depth (a b : A) (j : J) (ha : j ∈ s.labels a)
 
 theorem level_le (a : A) (j : J) (ha : j ∈ s.labels a) : s.level a j ≤ g.r 12000 := by
   have h := (hs.rebate j).inv
-  rw [mul_eq_one_comm, ← (hs.rebate j).factor, mul_assoc] at h
+  replace h := left_inv_of_right_inv h
+  rw [← (hs.rebate j).factor, mul_assoc] at h
   have hex : ∃ b, (s.reb j).F a b ≠ 0 := by
     by_contra! hf
     simpa [Matrix.mul_apply, hf] using Matrix.ext_iff.mpr h a a

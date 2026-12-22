@@ -263,13 +263,11 @@ private theorem model_fraction {I R : Type} [CommRing R] [IsDomain R]
     (use : ∀ φ : I → B → A, Price.Model u φ →
       (∀ r, ∀ᶠ i in u, φ i (algebraMap R B r) = eval i r) → C) : C := by
   let e : R →+* Germ (u : Filter I) A := (Germ.coeRingHom (u : Filter I)).comp (RingHom.pi eval)
-  have ie : Function.Injective e := by
-    rw [injective_iff_map_eq_zero]
-    intro r eq
-    by_contra ne
-    obtain ⟨i,hne,hz⟩ := ((h _ ne).and (Germ.coe_eq.mp eq)).exists
-    exact hne hz
-  let k : B →+* Germ (u : Filter I) A := IsFractionRing.lift ie
+  -- A nonzero value has an inverse for almost every index.
+  have unit (y : nonZeroDivisors R) : IsUnit (e y) :=
+    .of_mul_eq_one ((fun i => (eval i y)⁻¹ : I → A) : Germ (u : Filter I) A)
+      (Germ.coe_eq.mpr ((h y (nonZeroDivisors.ne_zero y.2)).mono fun i hi => mul_inv_cancel₀ hi))
+  let k : B →+* Germ (u : Filter I) A := IsLocalization.lift unit
   choose rep hr using fun b => Quotient.exists_rep (k b)
   have hr : ∀ b, ((rep b : I → A) : Germ (u : Filter I) A) = k b := hr
   refine use (fun i b => rep b i) ⟨?_,?_,?_,?_⟩ ?_
@@ -279,7 +277,7 @@ private theorem model_fraction {I R : Type} [CommRing R] [IsDomain R]
       (congrArg₂ (· + ·) (hr x).symm (hr y).symm)))
   · exact fun x y => Germ.coe_eq.mp ((hr _).trans ((map_mul k x y).trans
       (congrArg₂ (· * ·) (hr x).symm (hr y).symm)))
-  · exact fun r => Germ.coe_eq.mp ((hr _).trans (IsFractionRing.lift_algebraMap ie r))
+  · exact fun r => Germ.coe_eq.mp ((hr _).trans (IsLocalization.lift_eq unit r))
 
 open MvPolynomial
 section

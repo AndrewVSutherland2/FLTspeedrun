@@ -5,7 +5,6 @@ and exploit the stronger order hypotheses available in Fermat's equation.
 -/
 import Mathlib.Data.Nat.Factorization.Basic
 import OAI.NumberTheory.Beal.Cyclic.Bridge
-import Mathlib.Analysis.Complex.ExponentialBounds
 import OAI.Arithmetic
 
 noncomputable section
@@ -43,6 +42,16 @@ private lemma power_jet (p : Nat.Primes) (pos : 0 < U) {X : ℤ} (absEq : X.natA
   rcases full with e | large
   · simpa [e] using (JBound.intCast X).exact one.val
   · exact one.mono (by push_cast at large; linarith_grobner)
+
+private lemma le_log_two : 0.66 ≤ log 2 := by
+  have h := pow_le_pow_left₀ (by norm_num) (add_one_le_exp (-0.0825)) 8
+  rw [← exp_nat_mul] at h
+  have h1 := log_le_log (by norm_num) h
+  rw [log_exp] at h1
+  have h2 : log ((-0.0825 + 1) ^ 8) ≥ log (2⁻¹) := log_le_log (by norm_num) (by norm_num)
+  rw [log_inv] at h2
+  push_cast at h1
+  linarith
 
 /-- At a putative large solution the square construction charges at most
 half the log height plus a constant, against the stronger local slope. -/
@@ -87,10 +96,10 @@ theorem fermat_bound (hsi : Spectral.SpectralInequality)
     have norm (z : ℤ) : ‖(z:ℂ)‖ = z.natAbs := by simp
     have hh := global_of_spectral hsi X Y _ hy hxy
       (by rwa [norm, norm, absX, absY] : _ ≤ (log 2 + log T)/2)
-      hl (by linarith_grobner only [low, log_two_gt_d9])
+      hl (by linarith_grobner only [low, le_log_two])
     simpa [diff] using hh
   -- The slope difference 0.5507 − 1/2 already absorbs the losses at T = 2^85.
   unfold expense at estimate
-  linarith_grobner only [estimate, low, log_two_gt_d9]
+  linarith_grobner only [estimate, low, le_log_two]
 
 end OAI.NumberTheory.Beal.Cyclic.Fiber

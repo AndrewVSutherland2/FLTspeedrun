@@ -255,26 +255,67 @@ private theorem hinge_int (h : Radial F) (a : ℝ) :
   filter_upwards [h.pos] with x hx ha
   exact max_eq_right (sub_nonpos.mpr (le_of_not_ge fun e => ha ⟨hx.le,e⟩))
 
+/-- A function with increments bounded by the variation of `g` on every step vanishes. -/
+private theorem eq_zero_of_steps {G g : ℝ → ℝ} {a : ℝ} (ha : 0 ≤ a) (h0 : G 0 = 0)
+    (h : ∀ x y, x ≤ y → |G y - G x| ≤ (y - x) * (g y - g x)) : G a = 0 := by
+  have key (n : ℕ) : |G a| ≤ a * (g a - g 0) / (n + 1) := by
+    have hn : (0 : ℝ) < n + 1 := by positivity
+    let x (i : ℕ) : ℝ := i * (a / (n + 1))
+    have hx (i) : x (i + 1) - x i = a / (n + 1) := by simp only [x]; push_cast; ring
+    have h1 := (Finset.abs_sum_le_sum_abs _ (Finset.range (n + 1))).trans
+      (Finset.sum_le_sum fun i _ => (h (x i) (x (i + 1))
+        (sub_nonneg.mp (by rw [hx]; positivity))).trans_eq (by rw [hx]))
+    have e0 : x 0 = 0 := by simp [x]
+    have e1 : x (n + 1) = a := by simp only [x]; push_cast; exact mul_div_cancel₀ _ hn.ne'
+    rw [← Finset.mul_sum, Finset.sum_range_sub (fun i => G (x i)),
+      Finset.sum_range_sub (fun i => g (x i)), e0, e1, h0, sub_zero] at h1
+    exact h1.trans_eq (by ring)
+  have := ge_of_tendsto' ((tendsto_const_div_atTop_nhds_zero_nat (a * (g a - g 0))).comp
+    (tendsto_add_atTop_nat 1)) fun n => (key n).trans_eq (by simp)
+  exact abs_nonpos_iff.mp this
+
 private theorem hinge_eq (h : Radial F) (a : ℝ) : ∫ x, max (a - x) 0 ∂(cdf F).measure = F a := by
-  rw [(h.hinge_int a).integral_eq_integral_Ioc_meas_le (M := max a 0)
-    (.of_forall fun _ => le_max_right ..) (h.pos.mono fun x hx =>
-      max_le_max (sub_le_self a hx.le) le_rfl)]
-  have hd (t) : HasDerivAt (fun x => -F (a - x)) (deriv F (a - t)) t := by
-    simpa using! ((h.diff _).hasDerivAt.comp t ((hasDerivAt_id' t).const_sub a)).neg
-  calc
-    _ = ∫ t in Ioc 0 (max a 0), deriv F (a - t) := by
-      refine setIntegral_congr_fun measurableSet_Ioc fun t ht => ?_
-      have n (x) : 0 ≤ deriv F x := by
-        rw [← h.deriv_zero (min_le_right x 0)]; exact h.mono_deriv (min_le_left x 0)
-      rw [show {x | t ≤ max (a-x) 0} = Iic (a-t) by
-        ext; simp [not_le.mpr ht.1, le_sub_comm]]
-      rw [Measure.real, h.Iic_eq, ENNReal.toReal_ofReal (n _)]
-    _ = F a := by
-      have hc := h.cont_deriv.comp (continuous_const.sub continuous_id' : Continuous (a - ·))
-      rw [← intervalIntegral.integral_of_le (le_max_right ..),
-          intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd t)
-            (hc.intervalIntegrable ..)]
-      simp [h.nonpos]
+  rcases le_total a 0 with ha | ha
+  · rw [h.nonpos ha]
+    exact integral_eq_zero_of_ae (h.pos.mono fun x hx =>
+      max_eq_right (sub_nonpos.mpr (ha.trans hx.le)))
+  have n (x) : 0 ≤ deriv F x := by
+    rw [← h.deriv_zero (min_le_right x 0)]; exact h.mono_deriv (min_le_left x 0)
+  -- Both sides grow on `[x, y]` by an amount between `(y-x) F'(x)` and `(y-x) F'(y)`.
+  refine sub_eq_zero.mp (eq_zero_of_steps (g := deriv F) (G := fun a =>
+    (∫ x, max (a - x) 0 ∂(cdf F).measure) - F a) ha ?_ fun x y hxy => ?_)
+  · rw [h.nonpos le_rfl, sub_zero]
+    exact integral_eq_zero_of_ae (h.pos.mono fun x hx => max_eq_right (sub_nonpos.mpr hx.le))
+  have hi (z : ℝ) : Integrable ((Iic z).indicator fun _ => y - x) (cdf F).measure :=
+    (integrableOn_const (by rw [h.Iic_eq]; exact ENNReal.ofReal_ne_top)).integrable_indicator
+      measurableSet_Iic
+  have he (z : ℝ) : ∫ t, (Iic z).indicator (fun _ => y - x) t ∂(cdf F).measure =
+      (y - x) * deriv F z := by
+    rw [integral_indicator_const _ measurableSet_Iic, Measure.real, h.Iic_eq,
+      ENNReal.toReal_ofReal (n _), smul_eq_mul, mul_comm]
+  have hs := (h.hinge_int y).sub (h.hinge_int x)
+  have lo := integral_mono (hi x) hs fun t => by
+    simp only [Pi.sub_apply, indicator, mem_Iic]
+    split_ifs with ht
+    · rw [max_eq_left (by linarith), max_eq_left (by linarith)]; linarith
+    · exact sub_nonneg.mpr (max_le_max (by linarith) le_rfl)
+  have up := integral_mono hs (hi y) fun t => by
+    simp only [Pi.sub_apply, indicator, mem_Iic]
+    split_ifs with ht
+    · rw [max_eq_left (by linarith)]
+      linarith [le_max_left (x - t) 0]
+    · rw [max_eq_right (by linarith), max_eq_right (by linarith), sub_zero]
+  rw [he, integral_sub' (h.hinge_int y) (h.hinge_int x)] at lo up
+  have mv : (y - x) * deriv F x ≤ F y - F x ∧ F y - F x ≤ (y - x) * deriv F y := by
+    rcases hxy.eq_or_lt with rfl | hlt
+    · simp
+    obtain ⟨c, hc, e⟩ := exists_deriv_eq_slope F hlt h.diff.continuous.continuousOn
+      h.diff.differentiableOn
+    rw [eq_div_iff (sub_pos.mpr hlt).ne', mul_comm] at e
+    rw [← e]
+    exact ⟨mul_le_mul_of_nonneg_left (h.mono_deriv hc.1.le) (sub_nonneg.mpr hxy),
+      mul_le_mul_of_nonneg_left (h.mono_deriv hc.2.le) (sub_nonneg.mpr hxy)⟩
+  exact abs_le.mpr ⟨by linarith [mv.1, mv.2], by linarith [mv.1, mv.2]⟩
 
 private theorem hinge_id (a x : ℝ) (ht : 0 < s / b) :
     max (a - s / (b/x)) 0 = (s/b) * max (a / (s/b) - x) 0 := by
@@ -347,12 +388,15 @@ theorem ν_le (h : Radial F) (hb : 0 < b) : ν F b ≤ volume := by
   simp
 
 theorem negExp_me : MeasurableEmbedding (fun x => exp (-x)) :=
-  (continuous_exp.comp continuous_neg).measurableEmbedding
-    (exp_injective.comp neg_injective)
+  Profile.exp_measurableEmbedding.comp (MeasurableEquiv.neg ℝ).measurableEmbedding
 
 theorem negExp_eq : logHaar = volume.map (fun x => exp (-x)) := by
   change volume.map exp = volume.map (exp ∘ Neg.neg)
-  rw [← Measure.map_map measurable_exp measurable_neg, Measure.map_neg_eq_self]
+  have h : (volume : Measure ℝ).map Neg.neg = volume := by
+    have := Real.map_volume_mul_left (neg_ne_zero.2 (one_ne_zero (α := ℝ)))
+    simpa only [neg_one_mul, inv_neg, inv_one, abs_neg, abs_one, ENNReal.ofReal_one, one_smul]
+      using this
+  rw [← Measure.map_map measurable_exp measurable_neg, h]
 
 theorem zoom_le (h : Radial F) (b : ℝ) : zoom F b ≤ logHaar := by
   by_cases hb : 0 < b

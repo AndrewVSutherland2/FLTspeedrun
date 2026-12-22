@@ -28,14 +28,15 @@ structure Order where
   fixed : NameSet := {}
   uses : Std.HashMap Name Nat := {}
 
-/-- Retain the p-adic constructions in the indicated namespaces. Replacing
-their underlying definitions by fresh copies can make reduction of a
-typeclass instance expensive during kernel checking. -/
+/-- The p-adic constructions. Their lemmas keep names of their own, since
+expanding all of them in one term is expensive during kernel checking. -/
 def keepPadic (n : Name) : Bool :=
   let n := privateToUserName n
   [`OAI.NumberTheory.Beal.Jets.Fontaine, `OAI.NumberTheory.Beal.Jets.WittBuild,
     `OAI.NumberTheory.Beal.Jets.GermRing, `OAI.NumberTheory.Beal.Jets.Prism,
-    `OAI.NumberTheory.Beal.Jets.Build].any
+    `OAI.NumberTheory.Beal.Jets.Build,
+    `OAI.NumberTheory.Beal.Jets.nonempty_fontaine, `OAI.NumberTheory.Beal.Jets.prisms,
+    `OAI.NumberTheory.Beal.Jets.lower].any
     (fun root => root.isPrefixOf n)
 
 /-- Traverse the type and constructor signatures together. A recursor is
@@ -62,7 +63,6 @@ def arrange (p : Store) (rt : Name) : Order := Id.run do
     let some c := p[n]? | continue
     seen := seen.insert n
     todo := (n, true) :: todo
-    if c.isDefinition && keepPadic n then fixed := fixed.insert n
     if let .opaqueInfo .. := c then fixed := fixed.insert n
     for i in deps p c do
       if p.contains i then
@@ -540,19 +540,15 @@ def useFields (e : Expr) : Expr := Id.run do
     let some c := constant m | return e
     let (h, f) := if k == "rec" then (y, x) else (x, y)
     return mkApp4 (mkConst `Nonempty.elim us) a c h f
-  -- A case split may return a function. Preserve any arguments supplied
-  -- after the minor premise, including equations introduced by cases.
-  if e.getAppNumArgs < 5 then return e
-  let args := e.getAppArgs
-  let #[a, b, m, x, y] := args.extract 0 5 | unreachable!
+  if e.getAppNumArgs != 5 then return e
+  let #[a, b, m, x, y] := e.getAppArgs | unreachable!
   let (v, f) := if k == "rec" then (y, x) else (x, y)
   if ind == `Exists then
     let some c := constant m | return e
-    return mkAppRange (mkApp5 (mkConst `Exists.elim us) a b c v f) 5 args.size args
+    return mkApp5 (mkConst `Exists.elim us) a b c v f
   unless us.head? == some .zero do return e
   unless [`And, `Iff, `Prod, `Subtype, `Sigma, `PProd, `PSigma].contains ind do return e
   let body := mkApp2 f (.proj ind 0 v) (.proj ind 1 v)
-  let body := mkAppRange body 5 args.size args
   return if body.approxDepth ≤ 320 then body.headBeta else body
 
 def pack (e : Expr) : Expr := Id.run do
@@ -930,43 +926,9 @@ def shortenStep (e : Expr) : Expr := Id.run do
       return mkApp6 (mkConst ``commonLeft ls) ty y x t p q
   return e
 
-/-- When the result is a proof, a case split can keep its two branches
-without retaining a decision procedure. A branch that proves the goal
-independently of its hypothesis already suffices on its own. -/
-def logicStep (e : Expr) : Expr := Id.run do
-  let .const n us := e.getAppFn | return e
-  let cases (p c l r : Expr) :=
-    if l.isLambda && !l.bindingBody!.hasLooseBVar 0 then l.bindingBody!.lowerLooseBVars 1 1
-    else if r.isLambda && !r.bindingBody!.hasLooseBVar 0 then r.bindingBody!.lowerLooseBVars 1 1
-    else mkApp4 (mkConst `Classical.byCases) p c l r
-  if n == `Decidable.em && e.getAppNumArgs == 2 then
-    return mkApp (mkConst `Classical.em) e.appFn!.appArg!
-  if n == `Decidable.byContradiction && e.getAppNumArgs == 3 then
-    let #[p, _, h] := e.getAppArgs | unreachable!
-    return mkApp2 (mkConst `Classical.byContradiction) p h
-  if n == `Or.elim && e.getAppNumArgs == 6 then
-    let #[p, _, c, h, l, r] := e.getAppArgs | unreachable!
-    if h.isAppOfArity `Classical.em 1 || h.isAppOfArity `Decidable.em 2 then
-      return cases p c l r
-  if us != [.zero] || e.getAppNumArgs != 5 then return e
-  if n == `ite then
-    let l := e.appFn!.appArg!
-    let r := e.appArg!
-    return if l.approxDepth < r.approxDepth then l else r
-  if n == `Decidable.byCases || n == `dite then
-    let #[a, b, _, l, r] := e.getAppArgs | unreachable!
-    let (p, c) := if n == `dite then (b, a) else (a, b)
-    return cases p c l r
-  if n == `Decidable.casesOn || n == `Decidable.recOn || n == `Decidable.rec then
-    let #[p, m, x, y, z] := e.getAppArgs | unreachable!
-    unless m.isLambda && !m.bindingBody!.hasLooseBVar 0 do return e
-    let c := m.bindingBody!.lowerLooseBVars 1 1
-    return if n == `Decidable.rec then cases p c y x else cases p c z y
-  return e
-
 def clean (e : Expr) : CoreM Expr :=
   Core.transform e (pre := splitCast) (post := fun t =>
-    return .done (logicStep (shortenStep (peel (fuse (tidy t))))))
+    return .done (shortenStep (peel (fuse (tidy t)))))
 
 /-- When inlining exposes a concrete constructor, retain only the selected
 field. A function-valued field can have further arguments of its own. -/
@@ -977,6 +939,13 @@ def reduceField (env : Environment) (t : Expr) : Expr := Id.run do
   if a.induct != ind || i ≥ a.numFields then return t
   if x.getAppNumArgs != a.numParams + a.numFields then return t
   return mkAppN x.getAppArgs[a.numParams + i]! t.getAppArgs
+
+/-- The predicate of `Nat.Primes` occurs inside the types of all p-adic numbers.
+Keep it as it is written in the statements: otherwise the kernel has to compare the
+two forms by unfolding the constructions of these fields. -/
+def etaReduce (e : Expr) : Expr :=
+  if e.isLambda && e.bindingBody! == mkApp (mkConst `Nat.Prime) (mkBVar 0) then e
+  else Meta.Sym.etaReduce e
 
 /-- Contract applications of explicit lambdas and remove redundant abstractions.
 On the first pass we can also expand local lets. The depth bounds limit the
@@ -991,7 +960,7 @@ def reduce (e : Expr) (expandLets : Bool) : CoreM Expr := do
     let t := reduceField env t
     -- Reduction can expose adjacent equality steps that were separated
     -- by a local definition or by the application of a lemma.
-    return .done (shortenStep (peel (fuse (tidy (Meta.Sym.etaReduce t))))))
+    return .done (shortenStep (peel (fuse (tidy (etaReduce t))))))
 
 /-- Count distinct subexpressions as a local heuristic. Each pass keeps the
 old term in case of a tie. -/
@@ -1015,44 +984,6 @@ def localCost (v : Expr) : CoreM Nat := do
     | .letE .. | .proj .. => n.modify (· + 13)
     | _ => pure ()
   n.get
-
-/-- The two fields of one subtype witness can replace both bound variables
-of an existential elimination. Compare the cost with and without a local name
-for the witness, and keep the original if neither form pays for itself. -/
-def witnessStep (e : Expr) : CoreM Expr := do
-  let .const n us := e.getAppFn | return e
-  if n == `Nonempty.elim && e.getAppNumArgs == 4 then
-    let #[a, _, h, f] := e.getAppArgs | unreachable!
-    return mkApp f (mkApp2 (mkConst `Classical.choice us) a h)
-  if n != `Exists.elim || e.getAppNumArgs < 5 || e.approxDepth > 280 then return e
-  let args := e.getAppArgs
-  let #[a, p, _, h, f] := args.extract 0 5 | unreachable!
-  if !f.isLambda || !f.bindingBody!.isLambda then return e
-  let w := mkApp3 (mkConst `Classical.indefiniteDescription us) a p h
-  let apply (k x : Expr) :=
-    (mkApp2 k (.proj `Subtype 0 x) (.proj `Subtype 1 x)).headBeta
-  let named := mkLet `w (mkApp2 (mkConst `Subtype us) a p) w
-    (apply (f.liftLooseBVars 0 1) (mkBVar 0))
-  let mut result := e
-  let mut cost ← localCost e
-  let options := if w.approxDepth > 72 then #[named] else #[named, apply f w]
-  for body in options do
-    let t := mkAppRange body 5 args.size args
-    if t.approxDepth > e.approxDepth + 16 then continue
-    let size ← localCost t
-    if size < cost then
-      result := t
-      cost := size
-  return result
-
-/-- Substitution can expose another case split at the root. Visit it
-before packing introductions and equalities in the remaining proof. -/
-def packProof (v : Expr) : CoreM Expr :=
-  Core.transform v (pre := fun t => do
-    let r := useFields t
-    if r != t then return .visit r
-    return .continue (some (pack (packIntro t))))
-    (post := fun t => return .done (← witnessStep t))
 
 /-- Projection and inlining can remove uses of a shared term. Try eliminating
 individual bindings from the inside out, limiting the work on large proofs. -/
@@ -1156,44 +1087,19 @@ def shareNested (v : Expr) : MetaM Expr :=
         return .done (← smaller t r))
 
 /-- More selective factoring can avoid paying for the types of small lets. -/
-def shareTop (v : Expr) : MetaM Expr :=
-  lambdaTelescope v fun xs b => do
+def shareTheorem (v : Expr) : MetaM Expr := do
+  let top ← lambdaTelescope v fun xs b => do
     let a ← mkLambdaFVars xs (← shareBody b)
     let c ← mkLambdaFVars xs (← shareBody b 7)
     let d ← mkLambdaFVars xs (← shareBody b 2)
     let e ← mkLambdaFVars xs (← shareBody b 5)
     smaller (← smaller a c) (← smaller d e)
-
-def shareTheorem (v : Expr) : MetaM Expr := do
-  let top ← shareTop v
   -- Keep the nested pass out of large expressions and bound the extra
   -- binder depth even if several nested scopes each benefit from sharing.
   if v.approxDepth > 220 || (← weight v) > 3600 then return top
   let nested ← shareNested v
   if nested.approxDepth > v.approxDepth + 16 then return top
   smaller top nested
-
-/-- In a proof that will be inlined, a hypothesis type can still contain a
-long expression also used in the proof or the types of other hypotheses.
-Name it before the last few binders, so the types share the same calculation.
-Compare closed candidates, where the actual variable indices are visible. -/
-def shareHypotheses (v best : Expr) : MetaM Expr := do
-  let n := v.getNumHeadLambdas
-  if n < 2 || v.approxDepth > 480 then return best
-  let mut out := best
-  let mut cost ← localCost best
-  for k in [n-1, n/2, 3*n/4, n/3].eraseDups do
-    if k == 0 then continue
-    let candidate ← lambdaBoundedTelescope v k fun xs b => do
-      let x ← shareBody b 3 32
-      if x == b then return v
-      mkLambdaFVars xs x
-    if candidate == v || candidate == out then continue
-    let score ← localCost candidate
-    if score < cost then
-      out := candidate
-      cost := score
-  return out
 
 end
 
@@ -1255,8 +1161,8 @@ def specialize (p : Store) (order : Order) : CoreM Store := do
   return out
 
 /-- Fully applied projections carry explicit structure parameters.
-The primitive projection needs just the receiver. This also applies to
-class methods, with the instance as receiver. -/
+The primitive projection needs just the receiver. Leave class projections
+and the p-adic constructions alone to preserve their reduction behavior. -/
 abbrev Fields := Std.HashMap Name (Nat × Name × Nat)
 
 def fieldsOf (p : Store) (order : Order) (env : Environment) : Fields := Id.run do
@@ -1267,7 +1173,7 @@ def fieldsOf (p : Store) (order : Order) (env : Environment) : Fields := Id.run 
     names := names ++ p[n]!.getUsedConstantsAsSet
   for n in names do
     let some f := env.getProjectionFnInfo? n | continue
-    if f.numParams == 0 then continue
+    if f.fromClass || f.numParams == 0 then continue
     if (`OAI.NumberTheory.Beal.Jets).isPrefixOf (privateToUserName n) then continue
     let some (.ctorInfo c) := env.find? f.ctorName | continue
     fields := fields.insert n (f.numParams, c.induct, f.i)
@@ -1290,10 +1196,13 @@ def build (src dest : Name) : CoreM Unit := do
   let some (.thmInfo _) := p[src]? | throwError "expected a theorem of this project"
   let order := arrange p src
   let specialized ← specialize p order
-  let env ← getEnv
-  let allFields := fieldsOf p order env
-  let plainFields := allFields.filter fun n _ =>
-    !((env.getProjectionFnInfo? n).any (·.fromClass))
+  let fields := fieldsOf p order (← getEnv)
+  -- The lemmas cited by a definition keep their names. Otherwise the kernel
+  -- meets their whole proofs again whenever it compares or checks the definition.
+  let mut data : NameSet := {}
+  for n in order.sorted do
+    let c := specialized[n]!
+    unless c.isTheorem do data := data ++ deps p c
   let mut tab : Repl := {}
   -- A lemma used by several callers can still have one shared body.
   -- Postpone these replacements until after reducing applications of
@@ -1304,41 +1213,34 @@ def build (src dest : Name) : CoreM Unit := do
   for n in order.sorted do
     if order.fixed.contains n then continue
     let c := specialized[n]!
-    -- Keep the p-adic typeclass arguments in their original form. Even
-    -- naming them by local lets can make definitional equality expensive.
-    let jets := (`OAI.NumberTheory.Beal.Jets).isPrefixOf (privateToUserName n)
-    let fields := if jets then plainFields else allFields
     -- Earlier constants can also occur in a declaration's type, for
     -- example as arguments recording positivity or nonvanishing.
     let ty := sub (sub (← project fields c.type) tab) shared
     let closed := c.levelParams != p[n]!.levelParams
     let uses := order.uses.getD n 0
     let single := uses == 1
+    -- Keep the p-adic typeclass arguments in their original form. Even
+    -- naming them by local lets can make definitional equality expensive.
+    let jets := (`OAI.NumberTheory.Beal.Jets).isPrefixOf (privateToUserName n)
+    let padic := keepPadic n || data.contains n
     match c with
     | .thmInfo a =>
       let mut v ← clean a.value
       v ← smaller v (← reduce v true)
       if v.approxDepth ≤ 700 then
         v ← smaller v (← openBlocks v)
-      v ← packProof v
+      v ← Core.transform v (pre := fun t =>
+        return .continue (some (pack (packIntro (useFields t)))))
       if !jets && v.approxDepth ≤ 700 then
-        let best ← smaller v (← (shareTheorem v).run')
-        -- Retained statements already share terms with their proof. Also
-        -- leave the initial lambda chain intact for small single-use lemmas
-        -- whose applications can beta-reduce after substitution.
-        if n != src && c.levelParams.isEmpty && uses ≤ 96 &&
-            (!single || best.approxDepth > 128) then
-          v ← (shareHypotheses v best).run'
-        else
-          v := best
+        v ← smaller v (← (shareTheorem v).run')
       v := sub (← project fields v) tab
       v ← smaller v (← reduce v false)
       if !jets then v ← pruneLets v
-      if n != src && single && (← weight v) ≤ 12000 then
+      if n != src && single && !padic && (← weight v) ≤ 12000 then
         tab := tab.insert n (c.levelParams, v)
       else
         v := sub v shared
-        if n != src && c.levelParams.isEmpty && uses ≤ 96 then
+        if n != src && !padic && c.levelParams.isEmpty && uses ≤ 96 then
           shared := shared.insert n ([], v)
         else if v != a.value || ty != a.type || n == src || closed then
           let name := if n == src then dest else dest ++ `lemmas ++ n

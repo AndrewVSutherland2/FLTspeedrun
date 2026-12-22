@@ -2,7 +2,8 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import Mathlib.NumberTheory.LSeries.SumCoeff
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.Tactic
 import OAI.Arithmetic
 
@@ -57,11 +58,17 @@ lemma Growth.hasDeriv (h : Growth f a C) (hs : a < s.re) :
   obtain ⟨b,hab,hb⟩ := exists_between hs
   have hn : {z : ℂ | b < z.re} ∈ nhds s :=
     (isOpen_lt continuous_const continuous_re).mem_nhds hb
-  -- Differentiating inserts x. On this half-plane its majorant is a gamma density.
+  -- Differentiating inserts x, which is absorbed by half of the exponential decay.
+  have hc : 0 < (b-a)/2 := half_pos (sub_pos.mpr hab)
   have hi : IntegrableOn (fun x : ℝ => x * Real.exp ((a-b)*x)) (Ioi 0) := by
-    simpa only [Real.rpow_one, neg_sub] using
-      integrableOn_rpow_mul_exp_neg_mul_rpow (s := 1) (p := 1)
-        (neg_one_lt_zero.trans zero_lt_one) zero_lt_one (sub_pos.mpr hab)
+    refine ((integrableOn_exp_mul_Ioi (neg_lt_zero.mpr hc) 0).integrable.const_mul
+      ((b-a)/2)⁻¹).mono' (by fun_prop) ((ae_restrict_mem measurableSet_Ioi).mono fun x hx => ?_)
+    change 0 < x at hx
+    rw [Real.norm_of_nonneg (by positivity), ← div_eq_inv_mul, le_div_iff₀ hc, mul_right_comm,
+      show (a-b)*x = -((b-a)/2)*x - x*((b-a)/2) by ring, Real.exp_sub, mul_div_left_comm]
+    refine mul_le_of_le_one_right (Real.exp_pos _).le
+      (div_le_one_of_le₀ ?_ (Real.exp_pos _).le)
+    exact (le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _)
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (F := fun z x => (f x : ℂ) * exp (-z*x)) hn
     (Eventually.of_forall fun _ => ?_) (h.integrable hs)
@@ -86,10 +93,12 @@ lemma Growth.sub (hf : Growth f a C) (hg : Growth g a D) : Growth (fun x => f x 
   ⟨hf.meas.sub hg.meas, fun x hx => by
     rw [add_mul]; exact (abs_sub _ _).trans (add_le_add (hf.bound x hx) (hg.bound x hx))⟩
 
-lemma growth_exp : Growth Real.exp 1 1 :=
-  ⟨Real.measurable_exp, fun x _ => by rw [abs_of_pos (Real.exp_pos _), one_mul, one_mul]⟩
+lemma growth_exp (ha : 1 ≤ a) : Growth Real.exp a 1 :=
+  ⟨Real.measurable_exp, fun x hx => by
+    rw [abs_of_pos (Real.exp_pos _), one_mul]
+    exact Real.exp_le_exp.2 (le_mul_of_one_le_left hx ha)⟩
 
-lemma lap_sub_exp (hf : Growth f 1 C) (hs : 1 < s.re) :
+lemma lap_sub_exp (hf : Growth f a C) (ha : a < s.re) (hs : 1 < s.re) :
     lap (fun x => f x - Real.exp x) s = lap f s - 1/(s-1) := by
   have he : lap Real.exp s = 1/(s-1) := by
     have he (x : ℝ) : (Real.exp x : ℂ) * exp (-s * x) = exp ((1-s)*x) := by
@@ -100,7 +109,8 @@ lemma lap_sub_exp (hf : Growth f 1 C) (hs : 1 < s.re) :
     rw [integral_exp_mul_complex_Ioi (by simpa using hs), ← neg_sub s 1]
     simp only [ofReal_zero, mul_zero, exp_zero, neg_div_neg_eq]
   rw [← he]
-  simpa [lap, ofReal_sub, sub_mul] using integral_sub (hf.integrable hs) (growth_exp.integrable hs)
+  simpa [lap, ofReal_sub, sub_mul] using integral_sub (hf.integrable ha)
+    ((growth_exp le_rfl).integrable hs)
 
 /-- Sum over the jumps of a counting function `f` under the integral. -/
 lemma hasSum_lap (c : ℕ → ℝ) (hc : ∀ n, 0 ≤ c n) {k : ℝ → ℂ}
@@ -163,11 +173,11 @@ lemma term_exp (c : ℂ) {n : ℕ} (hn : n ≠ 0) : c / (n : ℂ) ^ s = c * exp 
     mul_comm (Complex.log _), neg_mul]
 
 /-- Partial sums of nonnegative coefficients give a Dirichlet series as a transform. -/
-lemma lseries_lap (c : ℕ → ℝ) (hc : ∀ n, 0 ≤ c n) (hf : Growth f 1 C)
-    (he : ∀ x, f x = ∑ k ∈ Finset.Icc 1 ⌊Real.exp x⌋₊, c k) (hs : 1 < s.re) :
+lemma lseries_lap (c : ℕ → ℝ) (hc : ∀ n, 0 ≤ c n) (hf : Growth f a C)
+    (he : ∀ x, f x = ∑ k ∈ Finset.Icc 1 ⌊Real.exp x⌋₊, c k) (ha : a < s.re) (hs : 1 < s.re) :
     LSeriesHasSum (fun n => (c n : ℂ)) s (s * lap f s) := by
   have h0 : s ≠ 0 := by rintro rfl; exact absurd hs (by norm_num)
-  refine ((hasSum_lap c hc he (by fun_prop) (hf.integrable hs)).mul_left s).congr_fun fun n => ?_
+  refine ((hasSum_lap c hc he (by fun_prop) (hf.integrable ha)).mul_left s).congr_fun fun n => ?_
   rw [LSeries.term_def]
   split
   · rw [mul_zero]
@@ -176,24 +186,24 @@ lemma lseries_lap (c : ℕ → ℝ) (hc : ∀ n, 0 ≤ c n) (hf : Growth f 1 C)
     field_simp
 
 /-- The derivative of the transform has the logarithms as additional factors. -/
-lemma lseries_log (c : ℕ → ℝ) (hc : ∀ n, 0 ≤ c n) (hf : Growth f 1 C)
-    (he : ∀ x, f x = ∑ k ∈ Finset.Icc 1 ⌊Real.exp x⌋₊, c k) (hs : 1 < s.re) :
+lemma lseries_log (c : ℕ → ℝ) (hc : ∀ n, 0 ≤ c n) (hf : Growth f a C)
+    (he : ∀ x, f x = ∑ k ∈ Finset.Icc 1 ⌊Real.exp x⌋₊, c k) (ha : a < s.re) (hs : 1 < s.re) :
     ∃ L, HasDerivAt (fun z => z * lap f z) (-L) s ∧
       LSeriesHasSum (fun n => (c n : ℂ) * Real.log n) s L := by
-  obtain ⟨hi, hd⟩ := hf.hasDeriv hs
+  obtain ⟨hi, hd⟩ := hf.hasDeriv ha
   have hx : Growth (fun x => x) 1 1 := ⟨measurable_id, fun x hx => by
     rw [abs_of_nonneg hx, one_mul, one_mul]; 
     exact (lt_add_one x).le.trans (Real.add_one_le_exp x)⟩
   let k (x : ℝ) : ℂ := s * (x * exp (-s*x)) - exp (-s*x)
   have e (x : ℝ) : (f x : ℂ) * k x =
       -s * ((f x : ℂ) * exp (-s*x) * (-(x : ℂ))) - (f x : ℂ) * exp (-s*x) := by grind only
-  have hk := (hi.const_mul (-s)).sub (hf.integrable hs)
+  have hk := (hi.const_mul (-s)).sub (hf.integrable ha)
   have h := hasSum_lap c hc he (k := k) (by fun_prop) (by
     simp only [IntegrableOn, e]; exact hk)
   refine ⟨_, ?_, h.congr_fun fun n => ?_⟩
   · refine ((hasDerivAt_id' s).mul hd).congr_deriv ?_
     simp only [e]
-    rw [integral_sub (hi.const_mul (-s)) (hf.integrable hs), integral_const_mul, lap]
+    rw [integral_sub (hi.const_mul (-s)) (hf.integrable ha), integral_const_mul, lap]
     grind only
   rw [LSeries.term_def]
   split

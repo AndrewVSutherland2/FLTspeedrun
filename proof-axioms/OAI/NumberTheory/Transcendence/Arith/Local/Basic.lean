@@ -2,7 +2,7 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.NumberTheory.Padics.RingHoms
-public import Mathlib.RingTheory.AdicCompletion.Topology
+public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 
 /-! # Valuation ring of p-adic integers for the Fontaine argument -/
@@ -47,33 +47,27 @@ theorem p_mem_maximalIdeal : (p : integers K) ∈ maximalIdeal (integers K) :=
 
 /-! # Adic completeness of the integer ring for the Fontaine map -/
 
-/-! ### Adic topology -/
-
 instance [CompleteSpace K] : IsAdicComplete (Ideal.span {(p : integers K)}) (integers K) := by
   have hc : IsClosed (integers K : Set K) := by
     rw [show (integers K : Set K) = Metric.closedBall 0 1 by
       ext; rw [Metric.mem_closedBall, dist_zero_right]; rfl]
     exact Metric.isClosed_closedBall
   have : CompleteSpace (integers K) := hc.completeSpace_coe
-  let I := Ideal.span {(p : integers K)}
-  have ball (n : ℕ) : (↑(I ^ n) : Set (integers K)) =
-      Metric.closedBall 0 (‖(p : K)‖ ^ n) := by
-    unfold I
-    rw [Ideal.span_singleton_pow]
-    ext x
-    rw [SetLike.mem_coe, Ideal.mem_span_singleton, dvd_iff_norm_le, norm_pow,
-      Metric.mem_closedBall, dist_zero_right]
+  have hm (n : ℕ) (x y : integers K) :
+      x ≡ y [SMOD (Ideal.span {(p : integers K)} ^ n • ⊤ : Ideal (integers K))] ↔
+        ‖x - y‖ ≤ ‖(p : K)‖ ^ n := by
+    rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow,
+      Ideal.mem_span_singleton, dvd_iff_norm_le, norm_pow]
     rfl
-  have ha : IsAdic I := by
-    refine isAdic_iff.mpr ⟨fun n => ?_, fun s hs => ?_⟩
-    · apply (I ^ n).toAddSubgroup.isOpen_of_mem_nhds (g := 0)
-      change ↑(I ^ n) ∈ nhds (0 : integers K)
-      rw [ball, norm_p]
-      exact Metric.closedBall_mem_nhds 0 (pow_pos (inv_pos.mpr
-        (by exact_mod_cast (Fact.out (p := p.Prime)).pos)) _)
-    · obtain ⟨r, hr, hs⟩ := Metric.nhds_basis_closedBall.mem_iff.mp hs
-      obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hr (norm_p_lt_one p K)
-      exact ⟨n, by rw [ball]; exact (Metric.closedBall_subset_closedBall hn.le).trans hs⟩
-  exact ha.isAdicComplete_iff.mpr ⟨inferInstance, inferInstance⟩
+  have ht := tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _) (norm_p_lt_one p K)
+  have hh : IsHausdorff (Ideal.span {(p : integers K)}) (integers K) := ⟨fun x h =>
+    norm_le_zero_iff.mp (ge_of_tendsto' ht fun n => by simpa using (hm n x 0).mp (h n))⟩
+  have hp : IsPrecomplete (Ideal.span {(p : integers K)}) (integers K) := ⟨fun f h => by
+    have hc : CauchySeq f := cauchySeq_of_le_tendsto_0' _ (fun n m hnm => by
+      rw [dist_eq_norm]; exact (hm ..).mp (h hnm)) ht
+    obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete hc
+    refine ⟨L, fun n => (hm ..).mpr (le_of_tendsto (hL.const_sub (f n)).norm ?_)⟩
+    exact (Filter.eventually_ge_atTop n).mono fun m hnm => (hm ..).mp (h hnm)⟩
+  exact ⟨⟩
 
 end OAI.NumberTheory.Transcendence.Arith.Local

@@ -154,7 +154,8 @@ lemma zero_free (h : Large L) {ρ : ℂ} (hr : 1 - 100 * width L ≤ ρ.re)
     change ‖(σ : ℂ) - 1‖⁻¹ = _
     rw [← ofReal_one,← ofReal_sub,norm_real,Real.norm_of_nonneg (sub_nonneg.mpr hs.le)]
     unfold σ width
-    grind
+    rw [add_sub_cancel_left, mul_one_div, inv_div]
+    linear_combination (norm := grind only) 0
   have hp : 0 < σ - ρ.re := sub_pos.mpr (hr'.trans_lt hs)
   have hp' : σ - ρ.re ≤ 1100 * width L := by unfold σ; linarith_grobner
   have e : (⟨σ,t⟩ : ℂ) - ρ = ((σ - ρ.re : ℝ) : ℂ) := by apply Complex.ext <;> simp [t]
@@ -169,7 +170,7 @@ lemma zero_free (h : Large L) {ρ : ℂ} (hr : 1 - 100 * width L ≤ ρ.re)
     unfold width
     field_simp
     norm_num
-  have ht₂ : 1/4 ≤ |2*t| := by grind
+  have ht₂ : 1/4 ≤ |2*t| := by rw [abs_mul, abs_two]; linarith_grobner only [ht']
   linarith_grobner only [hpos,h₁,h₂,h₃,e₁,hinv,h.one,pole_high σ t ht',pole_high σ _ ht₂]
 
 /-- Logarithmic derivative (with pole subtracted and constant adjusted)

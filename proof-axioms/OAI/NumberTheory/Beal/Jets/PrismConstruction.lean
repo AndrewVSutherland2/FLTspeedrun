@@ -15,15 +15,19 @@ namespace Fontaine
 variable {p : Nat.Primes} (F : Fontaine p)
 variable {K : Type} [Field K] [NumberField K]
 
-def eta (s : ℕ) : Branch p K → F.R K := (F.factor K s).choose
+def eta (s : ℕ) : Branch p K → F.R K :=
+  Classical.epsilon fun e => F.xi K s = ∏ σ, e σ ∧ ∀ σ, F.ev s σ (e σ) = 0
+
+lemma eta_spec (s) : F.xi K s = ∏ σ, F.eta s σ ∧ ∀ σ : Branch p K, F.ev s σ (F.eta s σ) = 0 :=
+  Classical.epsilon_spec (F.factor K s)
 
 variable (K) in
-lemma xi_eq (s) : F.xi K s = ∏ σ, F.eta s σ := (F.factor K s).choose_spec.1
+lemma xi_eq (s) : F.xi K s = ∏ σ, F.eta s σ := (F.eta_spec s).1
 
 lemma eta_dvd (s) (σ : Branch p K) : F.eta s σ ∣ F.xi K s := by
   simp_all [F.xi_eq, Finset.dvd_prod_of_mem]
 
-lemma ev_eta (s) (σ : Branch p K) : F.ev s σ (F.eta s σ) = 0 := (F.factor K s).choose_spec.2 σ
+lemma ev_eta (s) (σ : Branch p K) : F.ev s σ (F.eta s σ) = 0 := (F.eta_spec s).2 σ
 
 lemma kernel (s) (σ : Branch p K) (x) : F.ev s σ x = 0 ↔ F.eta s σ ∣ x := by
   classical
@@ -222,5 +226,6 @@ public theorem prisms (K : Type) [Field K] [NumberField K] : Prisms K := by
   intro p
   obtain ⟨F⟩ := nonempty_fontaine p
   exact ⟨_, F.lifts K⟩
+
 
 end OAI.NumberTheory.Beal.Jets

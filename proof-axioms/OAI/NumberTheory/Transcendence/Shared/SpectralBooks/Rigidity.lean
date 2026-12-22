@@ -4,14 +4,14 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.FDeriv.Norm
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.Rademacher
-public import Mathlib.Analysis.InnerProductSpace.OfNorm
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-! # Inner product rigidity
 
 Moving the two centers along the diagonals gives the parallelogram law
-at smooth points. By density, every compatible norm comes from an inner product.
-See `ShiftedCrossingCost.innerProductSpace`.
+at smooth points. By density, the law holds everywhere.
+See `ShiftedCrossingCost.parallelogram`.
 -/
 
 namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks
@@ -133,10 +133,10 @@ private theorem ShiftedCrossingCost.lower [Nontrivial E] (cost : ShiftedCrossing
     sub_le_comm, add_sub_cancel_left] at h
   exact h
 
-/-- The two crossed placements force the norm to come from a real inner product. -/
-public theorem ShiftedCrossingCost.innerProductSpace [FiniteDimensional ℝ E]
-    (cost : ShiftedCrossingCost E) : Nonempty (InnerProductSpace ℝ E) := by
-  refine ⟨InnerProductSpace.ofNorm ℝ fun x y => ?_⟩
+/-- The two crossed placements force the parallelogram law. -/
+public theorem ShiftedCrossingCost.parallelogram [FiniteDimensional ℝ E]
+    (cost : ShiftedCrossingCost E) (x y : E) :
+    ‖x + y‖ ^ 2 + ‖x - y‖ ^ 2 = 2 * (‖x‖ ^ 2 + ‖y‖ ^ 2) := by
   cases subsingleton_or_nontrivial E with
   | inl h => simp [Subsingleton.elim x 0, Subsingleton.elim y 0]
   | inr h =>
@@ -152,7 +152,43 @@ public theorem ShiftedCrossingCost.innerProductSpace [FiniteDimensional ℝ E]
     dsimp only at h'
     rw [hp, hm, norm_smul, norm_smul, Real.norm_ofNat] at h'
     rw [mul_pow, mul_pow, ← mul_add, sq (2 : ℝ), mul_assoc, mul_le_mul_iff_right₀ zero_lt_two] at h'
-    simpa only [sq] using le_antisymm h' (lower (x, y))
+    exact le_antisymm h' (lower (x, y))
+
+section Law
+variable (h : ∀ x y : E, ‖x + y‖ ^ 2 + ‖x - y‖ ^ 2 = 2 * (‖x‖ ^ 2 + ‖y‖ ^ 2))
+
+/-- The inner product with `z` determined by the norm. It is additive by the parallelogram law. -/
+@[expose] public def polar (z : E) : E →+ ℝ :=
+  have mid (x y : E) : (‖x + z‖ ^ 2 - ‖x - z‖ ^ 2) + (‖y + z‖ ^ 2 - ‖y - z‖ ^ 2) =
+      2 * (‖(2:ℝ)⁻¹ • (x + y) + z‖ ^ 2 - ‖(2:ℝ)⁻¹ • (x + y) - z‖ ^ 2) := by
+    have a := h ((2:ℝ)⁻¹ • (x + y) + z) ((2:ℝ)⁻¹ • (x - y))
+    have b := h ((2:ℝ)⁻¹ • (x + y) - z) ((2:ℝ)⁻¹ • (x - y))
+    rw [show (2:ℝ)⁻¹ • (x + y) + z + (2:ℝ)⁻¹ • (x - y) = x + z by module,
+      show (2:ℝ)⁻¹ • (x + y) + z - (2:ℝ)⁻¹ • (x - y) = y + z by module] at a
+    rw [show (2:ℝ)⁻¹ • (x + y) - z + (2:ℝ)⁻¹ • (x - y) = x - z by module,
+      show (2:ℝ)⁻¹ • (x + y) - z - (2:ℝ)⁻¹ • (x - y) = y - z by module] at b
+    linear_combination a - b
+  .mk' (fun x => (‖x + z‖ ^ 2 - ‖x - z‖ ^ 2) / 4) fun x y => by
+    have a := mid x y
+    have b := mid (x + y) 0
+    rw [zero_add, zero_sub, norm_neg, sub_self, add_zero, add_zero] at b
+    linear_combination (b - a) / 4
+
+/-- The inner product of a norm satisfying the parallelogram law. -/
+public abbrev innerOfLaw : InnerProductSpace ℝ E where
+  __ := ‹NormedSpace ℝ E›
+  inner x y := (‖x + y‖ ^ 2 - ‖x - y‖ ^ 2) / 4
+  norm_sq_eq_re_inner x := by
+    rw [sub_self, norm_zero, ← two_smul ℝ, norm_smul, Real.norm_ofNat]
+    exact (by ring : ‖x‖ ^ 2 = ((2 * ‖x‖) ^ 2 - 0 ^ 2) / 4)
+  conj_inner_symm x y := by
+    rw [add_comm, norm_sub_rev]; rfl
+  add_left x y z := map_add (polar h z) x y
+  smul_left x y r := map_real_smul (polar h y) (by
+    change Continuous fun x => (‖x + y‖ ^ 2 - ‖x - y‖ ^ 2) / 4
+    fun_prop) r x
+
+end Law
 
 end
 

@@ -83,8 +83,8 @@ theorem frob_spec [IsGalois ℚ K] : ∀ x : 𝓞 K, v.abv (frob v x - (x : K) ^
   let a : Gal(K/ℚ) →* (𝓞 K →+* 𝓞 K) :=
     { toFun := fun σ => RingOfIntegers.mapRingHom σ, map_one' := rfl, map_mul' := fun _ _ => rfl }
   have inv (x : 𝓞 K) (h : ∀ σ, a σ x = x) : x ∈ Set.range (algebraMap ℤ (𝓞 K)) := by
-    obtain ⟨r, hr⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F := ℚ) (x : K)).2 fun σ =>
-      congrArg (fun z : 𝓞 K => (z : K)) (h σ)
+    obtain ⟨r, hr⟩ : (x : K) ∈ Set.range (algebraMap ℚ K) :=
+      (IsGalois.mem_range_algebraMap_iff_fixed _).2 fun σ => congrArg (fun z : 𝓞 K => (z : K)) (h σ)
     have hi : IsIntegral ℤ (algebraMap ℚ K r) := by rw [hr]; exact RingOfIntegers.isIntegral_coe x
     obtain ⟨n, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.1 (isIntegral_algebraMap_iff.1 hi)
     exact ⟨n, RingOfIntegers.ext (by simpa using hr)⟩

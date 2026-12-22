@@ -488,8 +488,8 @@ theorem Res.tmul [Finite X] [Finite X']
   have hb : D.Local (L'.prod M') b := fun _ _ _ h => ⟨h.1.2,h.2.2⟩
   refine ⟨_, (hf.pull ha).mul (hg.pull hb), fun y => ?_⟩
   rw [tmul_apply, e, e', Finset.sum_mul, Fintype.sum_prod_type]
-  simp only [Finset.mul_sum, tmul_apply, a, b]
-  grind
+  simp only [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => mul_mul_mul_comm ..
 
 /-! ## Multiplexing restrictions -/
 

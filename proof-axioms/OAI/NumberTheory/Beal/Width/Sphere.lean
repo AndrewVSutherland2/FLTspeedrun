@@ -25,7 +25,7 @@ section Ellipsoid
 variable {ι : Type} [Fintype ι]
 
 private theorem count_convex {s : Set (ι → ℝ)} (hk : IsCompact s) (hc : Convex ℝ s)
-    (hz : 0 ∈ s) {L : ℝ} (hL : 0 ≤ L) (hv : L < volume.real s) :
+    (hf : volume (frontier s) = 0) (hz : 0 ∈ s) {L : ℝ} (hL : 0 ≤ L) (hv : L < volume.real s) :
     ∀ᶠ t : ℝ in atTop, ∃ S : Finset (ι → ℤ),
       L * t ^ Fintype.card ι < S.card ∧
         ∀ a ∈ S, (fun i => (a i : ℝ)) ∈ t • s := by
@@ -34,8 +34,7 @@ private theorem count_convex {s : Set (ι → ℝ)} (hk : IsCompact s) (hc : Con
     have hy := hx.trans_le hxy
     refine ⟨_, hc.smul_mem_of_zero_mem hz hu ⟨div_nonneg hx.le hy.le, (div_le_one hy).mpr hxy⟩, ?_⟩
     simp only [smul_smul, mul_div_cancel₀ _ hy.ne']
-  have lim := tendsto_card_div_pow_atTop_volume' s hk.isBounded hk.measurableSet
-    (hc.addHaar_frontier _) hm
+  have lim := tendsto_card_div_pow_atTop_volume' s hk.isBounded hk.measurableSet hf hm
   filter_upwards [eventually_gt_atTop 0, lim.eventually (lt_mem_nhds hv)] with t ht h
   let A := s ∩ t⁻¹ • (Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι)) : Set (ι → ℝ))
   have ha : L * t ^ Fintype.card ι < Nat.card A := (lt_div_iff₀ (pow_pos ht _)).mp h
@@ -68,6 +67,16 @@ private theorem count_ellipsoid {M : Matrix ι ι ℝ} (hM : M.det ≠ 0)
   have hc : Convex ℝ s :=
     (convex_closedBall (0 : EuclideanSpace ℝ ι) r).linear_preimage e.toLinearMap
   have hz : 0 ∈ s := by simpa [s] using hr
+  -- The boundary lies over a sphere.
+  have hf : volume (frontier s) = 0 := by
+    have hs : frontier s ⊆ (toLin' M) ⁻¹' (WithLp.toLp 2 ⁻¹'
+        (Metric.sphere (0 : EuclideanSpace ℝ ι) r)) :=
+      (e.toHomeomorph.preimage_frontier _).symm.subset.trans
+        (Set.preimage_mono Metric.frontier_closedBall_subset_sphere)
+    refine measure_mono_null hs ?_
+    rw [Measure.addHaar_preimage_linearMap _ (by rwa [LinearMap.det_toLin']),
+      (PiLp.volume_preserving_toLp ι).measure_preimage
+        Metric.isClosed_sphere.measurableSet.nullMeasurableSet, Measure.addHaar_sphere, mul_zero]
   have hv' : L < volume.real s := by
     change L < volume.real ((toLin' M) ⁻¹' (WithLp.toLp 2 ⁻¹'
       (Metric.closedBall (0 : EuclideanSpace ℝ ι) r)))
@@ -81,7 +90,7 @@ private theorem count_ellipsoid {M : Matrix ι ι ℝ} (hM : M.det ≠ 0)
       ENNReal.toReal_ofReal hr,
       ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by positivity)]
     exact hv
-  filter_upwards [eventually_gt_atTop 0, count_convex hk' hc hz hL hv'] with t ht h
+  filter_upwards [eventually_gt_atTop 0, count_convex hk' hc hf hz hL hv'] with t ht h
   obtain ⟨S, hS, hs⟩ := h
   refine ⟨S, by rwa [← hk], fun a ha => ?_⟩
   suffices h : ‖e (fun j => (a j : ℝ))‖ ^ 2 ≤ (t * r) ^ 2 by

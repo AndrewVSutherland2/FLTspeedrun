@@ -174,9 +174,23 @@ private lemma pha_neg (x : ℝ) : phase (-x) = conj (phase x) := by
 private lemma pha_norm (x : ℝ) : ‖phase x‖ = 1 := by simp [phase, Complex.norm_exp]
 
 private lemma pha_near (x : ℝ) : |x - round x| ≤ ‖phase x - 1‖ := by
-  have h := Real.le_sin_mul (by positivity : 0 ≤ 2 * |x - round x|) (by
-    rw [mul_comm, ← le_div_iff₀ (by norm_num)]
-    exact abs_sub_round x)
+  have h : |x - round x| ≤ 2 * Real.sin (π * |x - round x|) := by
+    have h1 := abs_sub_round x
+    have h0 := abs_nonneg (x - round x)
+    have hp := Real.pi_le_four
+    have hp' := Real.two_le_pi
+    generalize |x - round x| = t at *
+    rcases h0.eq_or_lt with rfl | h0
+    · simp
+    have hy : 0 < π * t / 2 := by positivity
+    have hy1 : π * t / 2 ≤ 1 := by nlinarith
+    have hs := Real.sin_gt_sub_cube hy
+    have hc := Real.one_sub_sq_div_two_le_cos (x := π * t / 2)
+    rw [show π * t = 2 * (π * t / 2) by ring, Real.sin_two_mul]
+    have hs' : 3 / 4 * (π * t / 2) ≤ Real.sin (π * t / 2) := by nlinarith [mul_pos hy hy]
+    have hc' : 1 / 2 ≤ Real.cos (π * t / 2) := by nlinarith
+    have := mul_le_mul hs' hc' (by norm_num) (by nlinarith)
+    nlinarith
   have he : phase x = Complex.exp (Complex.I * ((2 * π * (x - round x) : ℝ) : ℂ)) := by
     rw [show (Complex.I * ((2 * π * (x - round x) : ℝ) : ℂ)) =
         ((x:ℂ) * (2 * ↑π * Complex.I)) - (round x:ℂ) * (2 * ↑π * Complex.I) by
@@ -187,13 +201,10 @@ private lemma pha_near (x : ℝ) : |x - round x| ≤ ‖phase x - 1‖ := by
     rfl
   rw [he, Complex.norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs, abs_mul,
     abs_of_pos (by norm_num : (0:ℝ)<2),Real.abs_sin_eq_sin_abs_of_abs_le_pi]
-  · rw [show |2 * π * (x - round x) / 2| = π/2 * (2 * |x - round x|) by
-      rw [abs_div, abs_mul, abs_of_pos (by positivity : 0 < 2*π),abs_of_pos (by norm_num : (0:ℝ)<2)]
-      rw [mul_assoc, mul_div_cancel_left₀ _ (by norm_num : (2:ℝ) ≠ 0), ← mul_assoc,
-        div_mul_cancel₀ _ (by norm_num : (2:ℝ) ≠ 0)]]
-    exact (show |x - round x| ≤ 2 * |x - round x| from
-      le_mul_of_one_le_left (abs_nonneg _) (by norm_num)).trans
-      (h.trans (le_mul_of_one_le_left (le_trans (by positivity) h) (by norm_num)))
+  · rw [show |2 * π * (x - round x) / 2| = π * |x - round x| by
+      rw [mul_assoc, mul_div_cancel_left₀ _ (by norm_num : (2:ℝ) ≠ 0), abs_mul,
+        abs_of_pos Real.pi_pos]]
+    exact h
   · rw [abs_div, abs_mul, abs_of_pos (by positivity : 0 < 2*π),abs_of_pos (by norm_num : (0:ℝ)<2)]
     rw [mul_assoc, mul_div_cancel_left₀ _ (by norm_num : (2:ℝ) ≠ 0)]
     exact mul_le_of_le_one_right Real.pi_pos.le ((abs_sub_round x).trans (by norm_num))

@@ -3,7 +3,9 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 public import OAI.NumberTheory.Transcendence.Arith.Place.Padic
 public import OAI.NumberTheory.Transcendence.Arith.Adelic.Defs
 public import Mathlib.Algebra.FiniteSupport.Basic
-import Mathlib.NumberTheory.NumberField.ProductFormula
+import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+import Mathlib.RingTheory.DedekindDomain.Factorization
+import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 
 /-! # Sums over places
 
@@ -17,7 +19,7 @@ import Mathlib.NumberTheory.NumberField.ProductFormula
 
 
 open NumberField
-open scoped Classical BigOperators
+open scoped Classical BigOperators NNReal
 
 namespace OAI.NumberTheory.Transcendence.Arith
 
@@ -44,16 +46,50 @@ lemma finprod_split {M : Type*} [CommMonoid M] {f : Place K → M}
     (hf.inter_of_right _), finprod_mem_range inf_injective, finprod_mem_range fin_injective,
     finprod_eq_prod_of_fintype]
 
+private lemma finprod_int {x : 𝓞 K} (hx : x ≠ 0) :
+    ∏ᶠ v : FinPlace K, v.mathlib (x : K) = |(Algebra.norm ℤ x : ℝ)|⁻¹ := by
+  have hs : Ideal.span {x} ≠ 0 := mt Ideal.span_singleton_eq_bot.mp hx
+  let φ : Ideal (𝓞 K) →* ℝ := (Nat.castRingHom ℝ).toMonoidHom.comp Ideal.absNorm.toMonoidHom
+  have e (v : FinPlace K) : v.mathlib (x : K) = (φ (v.maxPowDividing (Ideal.span {x})))⁻¹ := by
+    have h0 : (v.asIdeal.absNorm : ℝ≥0) ≠ 0 := HeightOneSpectrum.absNorm_ne_zero v
+    rw [FinPlace.mathlib, HeightOneSpectrum.adicAbv_def, RingOfIntegers.coe_eq_algebraMap,
+      IsDedekindDomain.HeightOneSpectrum.valuation_of_algebraMap,
+      IsDedekindDomain.HeightOneSpectrum.intValuation_if_neg _ hx,
+      IsDedekindDomain.HeightOneSpectrum.maxPowDividing, map_pow]
+    refine (FinPlace.toNNReal_exp h0 _).trans ?_
+    rw [zpow_neg, zpow_natCast]
+    rfl
+  simp_rw [e]
+  rw [finprod_inv_distrib, ← φ.map_finprod (Ideal.hasFiniteMulSupport hs),
+    Ideal.finprod_heightOneSpectrum_factorization hs]
+  change ((Ideal.absNorm (Ideal.span {x}) : ℕ) : ℝ)⁻¹ = _
+  rw [Ideal.absNorm_span_singleton, Nat.cast_natAbs, Int.cast_abs]
+
 lemma finprod_abv_pow_deg {x : K} (hx : x ≠ 0) : ∏ᶠ v : Place K, v.abv x ^ v.deg = 1 := by
   have h : Function.HasFiniteMulSupport (fun v : Place K => v.abv x ^ v.deg) := by
     refine (hasFiniteMulSupport hx).subset ?_
     exact fun v hv (e : v.abv x = 1) => hv (by change v.abv x ^ _ = _; rw [e, one_pow])
-  have hf : (∏ᶠ v : FinPlace K, v.mathlib x) = ∏ᶠ v : FinitePlace K, v x :=
-    finprod_comp_equiv FinitePlace.equivHeightOneSpectrum.symm (f := fun v => v x)
+  have hf : (∏ᶠ v : FinPlace K, v.mathlib x) = |(Algebra.norm ℚ x : ℝ)|⁻¹ := by
+    obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (𝓞 K) x
+    have hb := nonZeroDivisors.ne_zero hb
+    have ha : a ≠ 0 := by rintro rfl; simp at hx
+    simp_rw [map_div₀]
+    rw [finprod_div_distrib (FinPlace.finite_int ha) (FinPlace.finite_int hb)]
+    refine (congrArg₂ _ (finprod_int ha) (finprod_int hb)).trans ?_
+    have hd : Algebra.norm ℚ (algebraMap (𝓞 K) K a / algebraMap (𝓞 K) K b) =
+        Algebra.norm ℚ (algebraMap (𝓞 K) K a) / Algebra.norm ℚ (algebraMap (𝓞 K) K b) := by
+      have hb' : algebraMap (𝓞 K) K b ≠ 0 := RingOfIntegers.coe_ne_zero_iff.mpr hb
+      exact eq_div_of_mul_eq (Algebra.norm_ne_zero_iff.mpr hb')
+        (by rw [← map_mul, div_mul_cancel₀ _ hb'])
+    rw [hd, Rat.cast_div, abs_div, inv_div_inv, inv_div, ← RingOfIntegers.coe_eq_algebraMap,
+      ← RingOfIntegers.coe_eq_algebraMap, ← Algebra.coe_norm_int, ← Algebra.coe_norm_int,
+      Rat.cast_intCast, Rat.cast_intCast]
   rw [finprod_split h]
   simp_rw [abv_fin, deg_fin, FinPlace.abv_pow_deg]
   rw [hf]
-  exact prod_abs_eq_one hx
+  refine (congrArg (· * _) (InfinitePlace.prod_eq_abs_norm x)).trans ?_
+  rw [Rat.cast_abs]
+  exact mul_inv_cancel₀ (abs_pos.mpr (Rat.cast_ne_zero.mpr (Algebra.norm_ne_zero_iff.mpr hx))).ne'
 
 lemma product_formula (x : K) : ∑ᶠ v : Place K, v.weight * Real.log (v.abv x) = 0 := by
   by_cases hx : x = 0

@@ -266,6 +266,40 @@ theorem Test.Mix.interp [L.WindowLaws] (h : Test.Mix (1-s) s x y z) (hs : s ∈ 
   | run h => simpa [Test.read_run, Test.read_run, Test.read_run] using Cmd.interp_read L _ hs h
   | add _ _ hx hy => simpa using hx.sup hy
 
+/-- A convex function on the line is continuous: near `x` it lies between chords through
+`x - 1`, `x` and `x + 1`. -/
+theorem continuous_of_convex {g : ℝ → ℝ} (h : ConvexOn ℝ Set.univ g) : Continuous g := by
+  have key (x t : ℝ) (e : ℝ) (he : e = 1 ∨ e = -1) (h0 : 0 ≤ t) (h1 : t ≤ 1) :
+      |g (x + e * t) - g x| ≤ t * (|g (x + e) - g x| + |g (x - e) - g x|) := by
+    have a := h.2 (Set.mem_univ x) (Set.mem_univ (x + e)) (sub_nonneg.2 h1) h0 (sub_add_cancel 1 t)
+    have hp : 0 < 1 + t := by linarith
+    have b := h.2 (Set.mem_univ (x + e * t)) (Set.mem_univ (x - e)) (inv_nonneg.2 hp.le)
+      (div_nonneg h0 hp.le) (by field_simp)
+    simp only [smul_eq_mul] at a b
+    rw [show (1 - t) * x + t * (x + e) = x + e * t by ring] at a
+    rw [show (1 + t)⁻¹ * (x + e * t) + t / (1 + t) * (x - e) = x by field_simp; ring,
+      show (1 + t)⁻¹ * g (x + e * t) + t / (1 + t) * g (x - e) =
+        (g (x + e * t) + t * g (x - e)) / (1 + t) by field_simp, le_div_iff₀ hp] at b
+    have h2 := mul_le_mul_of_nonneg_left (le_abs_self (g (x + e) - g x)) h0
+    have h3 := mul_le_mul_of_nonneg_left (le_abs_self (g (x - e) - g x)) h0
+    have h4 := mul_nonneg h0 (abs_nonneg (g (x + e) - g x))
+    have h5 := mul_nonneg h0 (abs_nonneg (g (x - e) - g x))
+    rw [abs_le]
+    constructor <;> linarith
+  refine continuous_iff_continuousAt.2 fun x => tendsto_iff_norm_sub_tendsto_zero.2 ?_
+  refine squeeze_zero' (.of_forall fun _ => norm_nonneg _) (g := fun y =>
+    |y - x| * (|g (x + 1) - g x| + |g (x - 1) - g x|)) ?_ ?_
+  · filter_upwards [Metric.closedBall_mem_nhds x one_pos] with y hy
+    rw [Metric.mem_closedBall, Real.dist_eq] at hy
+    rcases le_total 0 (y - x) with h0 | h0
+    · have := key x _ 1 (.inl rfl) (abs_nonneg _) hy
+      rwa [abs_of_nonneg h0, one_mul, add_sub_cancel, ← abs_of_nonneg h0] at this
+    · have := key x _ (-1) (.inr rfl) (abs_nonneg _) hy
+      rwa [abs_of_nonpos h0, neg_one_mul, neg_neg, add_sub_cancel, ← abs_of_nonpos h0,
+        sub_neg_eq_add, ← sub_eq_add_neg, add_comm |g (x - 1) - g x|] at this
+  · have : Continuous fun y => |y - x| * (|g (x + 1) - g x| + |g (x - 1) - g x|) := by fun_prop
+    simpa using this.tendsto x
+
 namespace TestPrice.At
 variable [Profiles] {b : TestPrice K} (hb : b.At v κ)
 include hb
@@ -277,7 +311,7 @@ theorem continuous_cost {t : ℝ → Test K A} (ht : ∀ x y s, s ∈ Set.Icc (0
       Test.Mix (1-s) s (t x) (t y) (t ((1-s)*x + s*y))) :
     Continuous (fun x => b.cost (t x)) := by
   suffices h : ConvexOn ℝ Set.univ (fun x => b.cost (t x)) from
-    continuousOn_univ.mp (h.continuousOn isOpen_univ)
+    continuous_of_convex h
   refine ⟨convex_univ, fun x _ y _ a s ha hs h => ?_⟩
   obtain rfl : a = 1-s := eq_sub_iff_add_eq.mpr h
   have hs' : s ∈ Set.Icc (0 : ℝ) 1 := ⟨hs, sub_nonneg.mp ha⟩

@@ -238,12 +238,21 @@ end
 
 section
 
+private lemma log_two_le : log 2 ≤ 0.7 := by
+  have h := pow_le_pow_left₀ (by norm_num)
+    (quadratic_le_exp_of_nonneg (show (0:ℝ) ≤ 0.175 by norm_num)) 4
+  rw [← exp_nat_mul] at h
+  refine (log_le_iff_le_exp two_pos).2 (le_trans (by norm_num) (h.trans_eq ?_))
+  congr 1; norm_num
+
 -- The frame cost combines with the archimedean factor since 4.5 · 2³ = 6².
 private lemma frame_cost : log 4.5 + 2 * freq.len + 4 * theta ≤ 1.1 := by
   have h : (4.5:ℝ) * 2^3 ≤ (2 * π)^2 := by
     refine (show (4.5:ℝ) * 2^3 ≤ (2 * 3)^2 by norm_num).trans ?_
     gcongr
-    exact pi_gt_three.le
+    have := sin_le (x := π / 6) (by positivity)
+    rw [sin_pi_div_six] at this
+    linarith
   replace h := log_le_log (by positivity) h
   rw [log_mul (by positivity) (by positivity), log_pow, log_pow] at h
   push_cast at h
@@ -252,7 +261,7 @@ private lemma frame_cost : log 4.5 + 2 * freq.len + 4 * theta ≤ 1.1 := by
     show Spectral.band.lo / Spectral.band.hi = 2⁻¹ by simp [Spectral.band],
     show (1:ℝ) - 2⁻¹ = 2⁻¹ by norm_num, log_inv, mul_div_cancel_left₀ _ (by norm_num),
     log_mul (by positivity) (by positivity), log_exp]
-  linarith_grobner only [h, log_two_lt_d9, one_half_lt_eulerMascheroniConstant]
+  linarith_grobner only [h, log_two_le, one_half_lt_eulerMascheroniConstant]
 
 private lemma width_eq : freq.width = 1 := by
   simp [freq, Spectral.band, Band.width]; norm_num
@@ -498,7 +507,7 @@ private lemma single_bound [IsGalois ℚ K]
     mul_le_mul_of_nonneg_left (hh v).1 (by norm_num)
   -- At most twice log 2 is deducted, leaving at least 21 - log 2.
   have hH : 20 ≤ A + log 2 - C := by
-    have hlog : log 2 ≤ 1 := log_two_lt_d9.le.trans (by norm_num)
+    have hlog : log 2 ≤ 1 := log_two_le.trans (by norm_num)
     refine le_trans ?_ (sub_le_sub (add_le_add_left hbig _) hcle)
     rw [two_mul, ← sub_sub, add_sub_cancel_right]
     exact (show (20:ℝ) ≤ 21 - 1 by norm_num).trans (sub_le_sub_left hlog _)

@@ -40,19 +40,20 @@ public theorem disk_free (hR : 0 < R) (hL : 0 < L)
   obtain ⟨g,hc0,hg⟩ := hd.isExactOn_ball.with_val_at c 0
   have hgd : DifferentiableOn ℂ g (ball c R) :=
     fun w hw => (hg w hw).differentiableAt.differentiableWithinAt
-  have hlog : Set.EqOn (logDeriv f) (logDeriv (fun w => exp (g w))) (ball c R) := by
-    intro w hw
-    symm
-    rw [logDeriv_apply,(hg w hw).cexp.deriv]
-    exact mul_div_cancel_left₀ _ (exp_ne_zero _)
-  obtain ⟨a,ha,he⟩ := (logDeriv_eqOn_iff hf hgd.cexp isOpen_ball
-    (convex_ball ..).isPreconnected (fun _ _ => exp_ne_zero _) hn).mp hlog
+  have hF (w) (hw : w ∈ ball c R) : HasDerivAt (fun w => f w * exp (-g w)) 0 w := by
+    refine ((hf.differentiableAt (isOpen_ball.mem_nhds hw)).hasDerivAt.mul
+      (hg w hw).neg.cexp).congr_deriv ?_
+    have := div_mul_cancel₀ (deriv f w) (hn w hw)
+    rw [logDeriv_apply]
+    linear_combination -(exp (-g w)) * this
   have hre (w : ℂ) (hw : w ∈ ball c R) : (g w).re ≤ L := by
-    have h := hb w hw
-    rw [he hw,he hc] at h
-    simp only [Pi.smul_apply, smul_eq_mul, hc0, exp_zero, mul_one, norm_mul, norm_exp] at h
-    rw [mul_comm (Real.exp L)] at h
-    exact Real.exp_le_exp.mp ((mul_le_mul_iff_right₀ (norm_pos_iff.mpr ha)).mp h)
+    have h := (convex_ball c R).norm_image_sub_le_of_norm_hasDerivWithin_le
+      (fun w hw => (hF w hw).hasDerivWithinAt) (fun _ _ => norm_zero.le) hc hw
+    rw [zero_mul, norm_le_zero_iff, sub_eq_zero, hc0, neg_zero, exp_zero, mul_one] at h
+    have h' := hb w hw
+    rw [← h, norm_mul, norm_exp, neg_re, mul_left_comm, ← Real.exp_add] at h'
+    exact sub_nonneg.1 (Real.one_le_exp_iff.1 ((le_mul_iff_one_le_right
+      (norm_pos_iff.2 (hn w hw))).1 h'))
   -- Cauchy's estimate on the circle about z only needs the size of the logarithm
   -- on that circle. The circle lies in the concentric disk of half the original radius.
   have hsub : closedBall z (R/4) ⊆ ball c R := closedBall_subset_ball' (by linarith_grobner)

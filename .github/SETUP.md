@@ -37,8 +37,8 @@ pushes to `main`; then the checks of section 9.
 | Features → Discussions | on | The issue chooser sends questions there. |
 | Features → Wikis | off | Nothing here uses a wiki, and a wiki is one more place anyone can write to. |
 | Pull Requests → Allow squash merging | on, default commit message **Pull request title** | One commit per record keeps `main` linear, and the title is then the only contestant text in the commit message. |
-| Pull Requests → Allow merge commits, Allow rebase merging | off | One merge method, so that what lands on `main` is always the tree that was judged. |
-| Pull Requests → Always suggest updating pull request branches | on | A submission must contain the current records before it can be merged (section 5). |
+| Pull Requests → Allow merge commits, Allow rebase merging | off | One merge method, one commit on `main` per submission, so that each directory it changes lands there as the tree that was judged (section 8.7). |
+| Pull Requests → Always suggest updating pull request branches | **off** | A submission has to be updated only when a record changes a directory that it changes too, and the judge then says so (section 8.7). Updating starts a new build and judgment, so GitHub should not suggest it otherwise. |
 | Pull Requests → Allow auto-merge | off | A person decides each merge after reading the judge's comment. |
 | Pull Requests → Automatically delete head branches | on | Housekeeping for branches of this repository; forks are not affected. |
 | Releases → Enable release immutability | on | A published record (its tag and its three assets) can then never be altered, by anyone. |
@@ -99,10 +99,13 @@ If a second maintainer account is given write access, add it to the first line o
 | Block force pushes | on | Record tags and the leaderboard's links point at commits of `main`. |
 | Require linear history | on | Matches squash merging. |
 | Require a pull request before merging | on; required approvals **0**; tick **Require review from Code Owners**; allowed merge methods: **Squash** | Every change is a pull request, and one that touches anything but Lean files under `proof/`, `proof-axioms/` and `proof-tokens/` and JSON files directly under `submissions/` cannot be merged without a code owner's explicit approval. |
-| Require status checks to pass | on; tick **Require branches to be up to date before merging**; add the check **`FLTspeedrun judge`** (type the name and press +; choose the source **GitHub Actions** once the status has been reported for the first time) | Only a commit the judge accepted can be merged (every directory it changes is a new record of its leaderboard), and because the branch must contain the current `main`, the tree that is merged is exactly the tree that was judged. |
+| Require status checks to pass | on, with **Require branches to be up to date before merging** unticked (off), and with the check **`FLTspeedrun judge`** (type the name and press +, then choose the source **GitHub Actions** once the status has been reported for the first time) | Only a commit the judge accepted can be merged: every directory it changes is a new record of its leaderboard, and the pull request is current for each of them (section 8.7). GitHub's own requirement is off because it applies to the whole repository. With it, any merge sends every open submission on every leaderboard back to a new build and judgment of 30 to 45 minutes, although nothing that concerns it changed. The judge and `stale.yml` check the same thing for each leaderboard instead. The squash merge of a pull request that is current leaves each directory it changes exactly as it was judged, and `record.yml` builds and verifies the merged commit again before it publishes. |
 
 Do not add any job of `FLTspeedrun submission` (such as "Build proof") or of
 `FLTspeedrun CI` as a required check: see section 6.
+
+Until the per-board rule was in place, **Require branches to be up to date before merging** was
+ticked. Section 8.8 gives the steps that switch it off.
 
 ### 5.2 Tag ruleset `records`
 
@@ -136,6 +139,16 @@ it alone holds `statuses: write`; a workflow started by a pull request from a fo
 read-only token whatever its file says, so it cannot create or change a status. The status
 is set on the exact commit whose export was judged, so a later push to the pull request
 starts without it.
+
+With **Require branches to be up to date before merging** off, the commit that is merged is not the
+commit that was judged: the squash merge combines it with the current `main`. So the status says
+one more thing, that the pull request is current for every directory it changes, and that makes
+each of those directories after the merge exactly the tree that was judged. The report job of
+`judge.yml` reads the tip of `main` before it writes success and again after, and `stale.yml`
+sets the status of an open pull request to failure as soon as a push to `main` changes one of its
+directories. Only the report job ever writes success. If `stale.yml` does not run (an outage of
+GitHub Actions), a pull request that is no longer current keeps its green status. Your merge tool
+therefore checks this itself (section 8.7), and `record.yml` publishes nothing that is not a record.
 
 One gap remains, and the other rules close it. Check runs and commit statuses share one
 namespace, and a pull request can add a workflow with a job *named* `FLTspeedrun judge`.
@@ -198,24 +211,46 @@ against the login of the author, in any letter case, so it refuses a pull reques
 a file under another name or changes the file of somebody else.
 
 (The judge also reports this, as the pending status "Only permitted files are changed", if
-GitHub starts it for runs that await approval; see section 9, step 3.) A pull request that
+GitHub starts it for runs that await approval; see section 9, step 3.) If the judge reports
+instead that the pull request is not current, there is nothing to approve: the author has to merge
+`main` first, which starts a new build. A pull request that
 changes `proof-tokens/` is checked against the rules of that board before anything is built:
 if the comment already says "not accepted" with a list of violations or a token count that is
 not below the record, there is nothing to approve.
 
 ### 8.2 Merging a record
 
-Merge when all of these hold: the comment by `github-actions[bot]` has a section for each
-directory the pull request changes, and each says the proof is valid and smaller than the
-record of its leaderboard; the status `FLTspeedrun judge` is green on the last commit;
-GitHub asks for no code-owner review and offers the merge without a bypass. Use the squash
-button, and remove any `[skip ci]`-style text from the commit message.
+Merge when all of these hold:
+
+- the comment by `github-actions[bot]` has a section for each directory the pull request changes,
+  and each says the proof is valid and smaller than the record of its leaderboard,
+- the status `FLTspeedrun judge` is green on the last commit,
+- the pull request is current for each of those directories (section 8.7, where the checks of
+  your merge tool are listed),
+- GitHub reports no conflict, asks for no code-owner review and offers the merge without a bypass,
+- and it is the turn of this pull request (below).
+
+Use the squash button, and remove any `[skip ci]`-style text from the commit message.
+
+**The order** (RULES.md, section 7). For each leaderboard, look at the open pull requests that
+change its directory. Among those that can be merged now, merge the one submitted first. The
+judge's comment gives the time at which the pull request received the commit that was judged
+("Commit ..., submitted ... UTC"). A pull request that changes several directories is merged only
+when it is first for each of their leaderboards. Before merging, look for an earlier submission to
+the same leaderboard that is waiting only for the judge: its build or its judgment is running, or
+its comment says "not judged yet" because it was set aside while a record was being published (run
+its judge again first, section 8.5). Wait for that verdict, but not longer than one hour after the
+later pull request could have been merged. A pull request that is waiting for its author (not
+valid, not a record, not current, in conflict) has no claim on the order. After each merge, the
+next pull request of the same leaderboard is usually no longer current, and `stale.yml` marks it
+within a few minutes.
 
 ### 8.3 After the merge
 
 The run **FLTspeedrun record** starts on `main`, publishes a record (`main-NNNN`,
 `axioms-NNNN`, `tokens-NNNN`) for each board whose directory changed, all with the same entry
-number, and redeploys the page. If no run starts (the commit message contained a skip
+number, and redeploys the page. The run **FLTspeedrun stale** starts as well and marks the open
+pull requests that the merge has made stale (section 8.7). If no run starts (the commit message contained a skip
 instruction), start it:
 
     gh workflow run record.yml -f publish=true
@@ -284,6 +319,7 @@ The record file already carries its entry number; do not change it.
 | Verify the current record of one board | `gh workflow run record.yml -f board=tokens` (or `main`, `axioms`) |
 | Rebuild the page (after editing or removing a release by hand) | `gh workflow run pages.yml` |
 | Judge a pull request again (after a failure of the infrastructure) | re-run the failed **FLTspeedrun judge** run from the Actions tab |
+| Mark the stale pull requests again (after a run of **FLTspeedrun stale** that failed) | `gh workflow run stale.yml` |
 
 Never delete a record release. The records of a leaderboard are numbered without gaps and
 the workflows stop if a number is missing; a deleted immutable release also leaves its tag
@@ -346,11 +382,86 @@ same proofs and exports, the same dates, submitters, models and summaries, entry
    runners: it must end with "verified again: same export, score 1046985", and its build time is
    the first measurement of the 30-minute limit on a runner.
 
+### 8.7 Per-board currency and the marker
+
+A pull request is *current* for a leaderboard if the leaderboard's directory on `main` is the same
+tree as at the merge base of the pull request with `main`: nobody has changed that directory since
+the branch was created or last updated. A pull request can be merged only if it is current for every
+leaderboard whose directory it changes. Changes to other directories, to `submissions/`, to the
+judge or to the page do not matter (RULES.md, section 7). This is sound because `record.yml`
+rebuilds and verifies the merged commit before it publishes, and because the squash merge of a
+current pull request leaves each directory it changes exactly as it was judged.
+
+Three places check it, all from commits and trees, never from the contents of a file:
+
+| Where | When | What it writes if the pull request is not current |
+|---|---|---|
+| the gate of `judge.yml` | when a judgment starts, before the approval of the build matters | nothing is judged, and the report writes the status failure, "main changed DIR/ after this branch was last updated: merge main and push", and a comment "not current" that says what to do |
+| the report of `judge.yml` | when the judgment ends: it reads the tip of `main` through the API before it writes success and again after it | the same failure, and the same note at the top of the comment, with the verdict below it marked as for information only |
+| `stale.yml` (**FLTspeedrun stale**) | after every push to `main` that changes `proof/`, `proof-axioms/` or `proof-tokens/`, and by hand (`gh workflow run stale.yml`) | for every open pull request into `main`: the same failure on its head commit and the note at the top of the judge's comment (or a comment that holds the note), each only if it is not there yet |
+
+Only the report ever writes success, and it reads the tip of `main` itself, so a judgment that began
+before a push cannot undo a mark. A pull request that is current is left alone. The marker writes
+nothing that is already there, so it can be run again at any time. A failure on one pull request
+(its head gone, an error of the API) is listed at the end of its run, which then fails, and does not
+stop the others. If the API's rate limit is reached, the run stops and says so: run it again later.
+It needs four calls of the API for each pull request that it marks, two for one that is already
+marked and none for one that is current.
+
+**What your merge tool checks.** GitHub no longer checks that a branch is up to date, so before it
+merges pull request N with head commit H, the tool checks:
+
+1. The status `FLTspeedrun judge` of H is `success` and was created by `github-actions[bot]`
+   (a commit status, not a check run of the same name, section 6).
+2. Main has not changed what was judged. Read the tip T of `main`, and the merge base M of H and T
+   (exactly one). The changed directories are those whose tree differs between M and H. For each of
+   them the tree at T must be the tree at M.
+3. The squash merge is the judged tree. The three-way merge R of H into T (what GitHub's squash
+   makes, `git merge-tree --write-tree T H`) has no conflict, each changed directory in R is its
+   tree at H, and between T and R nothing else changes but exactly one file under `submissions/`,
+   named after the author of the pull request and added or modified. (If that file on `main`
+   already has the same contents, the squash commit has no metadata and `record.yml` cannot
+   publish it: the author must change the file.)
+4. The record is still the one the judge compared with. For each changed directory, the latest
+   release of its leaderboard has the score that the status names as the record, and its commit has
+   that directory as `main` has it.
+5. The judge has not changed meanwhile: no commit of `main` after the success of step 1 changes
+   `judge/`, `.github/scripts/`, `.github/workflows/build.yml` or
+   `.github/workflows/record.yml`. Otherwise build and judge it again first (re-run its run of
+   **FLTspeedrun submission**).
+6. It is its turn (section 8.2): on each leaderboard whose directory it changes, no other pull
+   request that passes steps 1 to 5 was submitted earlier, and no earlier one that is current waits
+   only for the judge (its build or judgment is running or awaits your approval, or it was set aside
+   while a record was published), unless N passed step 1 more than an hour ago.
+
+### 8.8 Switching to the per-board rule (once)
+
+In this order:
+
+1. **Merge the maintenance pull request** that adds `stale.yml` (with the bypass), while **Require
+   branches to be up to date before merging** is still ticked in the ruleset `main`. Check that the
+   Actions tab lists **FLTspeedrun stale** and that **FLTspeedrun CI** passes on `main`. Until step
+   3 GitHub still asks every pull request to be up to date, which the judge's comment no longer
+   mentions: merge as before.
+2. **Watch the marker work on the next record.** When the record is merged, **FLTspeedrun record**
+   and **FLTspeedrun stale** both start. The log of the latter ends with a line "current N, not
+   current M (newly marked K), skipped S, failed 0". Check one pull request of each kind: one that
+   changes the directory of the new record has the status failure "main changed DIR/ after this
+   branch was last updated: merge main and push" and the note at the top of the judge's comment, and
+   one that changes only other directories keeps its status and its comment. Then run
+   `gh workflow run stale.yml` once more. Its log must say "newly marked 0".
+3. **Switch the setting off**: untick **Require branches to be up to date before merging** in the
+   ruleset `main` (section 5.1) and turn off **Always suggest updating pull request branches**
+   (section 1). Open both again and check them. From now on your merge tool makes the checks of
+   section 8.7.
+4. **Tell the contestants** in Discussions that a record on one leaderboard no longer holds up
+   submissions to the others, and that the order of RULES.md, section 7 applies.
+
 ## 9. Checks after setup
 
 Run these once, in order, before announcing the contest. Each names what must be seen.
 
-1. Push `main`. *Expected:* the Actions tab lists six workflows and shows no "invalid
+1. Push `main`. *Expected:* the Actions tab lists seven workflows and shows no "invalid
    workflow file" (in particular `record.yml`, which uses `queue: max`).
 2. Publish the seeds (section 7). *Expected:* releases `main-0000`, ... and `axioms-0000`,
    ..., each marked Immutable, each tag on its commit; the page shows every leaderboard that has

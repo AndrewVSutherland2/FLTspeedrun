@@ -28,7 +28,10 @@ started with an argument list.
   decide          record.yml: turn a verdict into publish / nothing to do / failure
   stage-record    record.yml: lay out all records, with the new one, for the site's check
   publish         record.yml: create the release of a new record
-  report          judge.yml: post the comment and the commit status
+  report          judge.yml: post the comment and the commit status, after checking again that the
+                  pull request is current
+  mark-stale      stale.yml: after a push to the default branch, mark the open pull requests that
+                  are no longer current (commits and trees only)
 
 There are three leaderboards ("boards"), read from judge/config.json.  Each has its own
 directory, its own record store and its own numbering:
@@ -40,6 +43,14 @@ of its directory, counted by judge/flttokens.py from git objects by this file (n
 build), and has source rules of its own.  For a pull request the judge job of that board makes
 the count and the check, with a read-only token; the gate, which holds the token that writes
 statuses, reads commits and trees only.
+
+A pull request is current for a board if the board's directory on the default branch is the
+tree it had at the merge base of the pull request (RULES.md, section 7).  It can be merged only if
+it is current for every board whose directory it changes: changes to other directories, to
+submissions/ and to the judge do not matter.  The gate refuses to judge a pull request that is not
+current, the report refuses success to one that is no longer current when the judge has finished,
+and mark-stale sets the status of every open pull request to failure as soon as a push makes it
+stale.  Only the report writes success, and only after checking the tip of the default branch.
 
 Needs Python 3.10+, git, zstd and the gh command (token in GH_TOKEN).  Standard library only.
 """
@@ -59,6 +70,8 @@ import zipfile
 
 STATUS_CONTEXT = "FLTspeedrun judge"
 COMMENT_MARKER = "<!-- fltspeedrun-judge -->"
+# The note on a pull request that is not current, at the top of the judge's comment.
+STALE_START, STALE_END = "<!-- fltspeedrun-stale -->", "<!-- /fltspeedrun-stale -->"
 BOT_LOGIN = "github-actions[bot]"
 RECORD_ASSETS = ("record.json", "export.ndjson.zst", "verdict.json")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -292,12 +305,12 @@ def _git_env():
     return e
 
 
-def git(git_dir, *args, tries=1, extra_env=None):
+def git(git_dir, *args, tries=1, extra_env=None, stdin=None):
     """git on a repository this script created.  Global and system configuration are ignored."""
     e = _git_env()
     e.update(extra_env or {})
     for attempt in range(tries):
-        p = subprocess.run(["git", "--git-dir", git_dir] + list(args), stdout=subprocess.PIPE,
+        p = subprocess.run(["git", "--git-dir", git_dir] + list(args), input=stdin, stdout=subprocess.PIPE,
                            stderr=subprocess.PIPE, env=e)
         if p.returncode == 0 or attempt == tries - 1:
             return p.returncode, p.stdout.decode("utf-8", "replace").strip(), p.stderr.decode("utf-8", "replace").strip()
@@ -444,6 +457,93 @@ def pr_changes(repo, pr, head_sha, default_branch, git_dir):
     before, after = tree_ids(git_dir, base), tree_ids(git_dir, head_sha)
     changed = [b for b in BOARDS if before[b] != after[b]]
     return base, tip, changed, after
+
+
+# ---------------------------------------------------------------------------------------
+# Currency: has the default branch changed a directory of the pull request since its merge base?
+
+def stale_boards(before, now, boards):
+    """The boards among 'boards' whose directory is not the same tree in 'now' as in 'before'
+    ({board: tree id or None}, as tree_ids gives them).  With the trees of the merge base of a pull
+    request as 'before', the changed boards of the pull request as 'boards' and the trees of the tip
+    of the default branch as 'now', these are the boards for which the pull request is not current."""
+    return [b for b in BOARDS if b in boards and before.get(b) != now.get(b)]
+
+
+def dir_names(boards, tick=False):
+    """The directories of the boards, in the order of the boards: "proof/", "proof/ and proof-axioms/" ..."""
+    names = [(TICK + BOARDS[b] + "/" + TICK) if tick else BOARDS[b] + "/" for b in BOARDS if b in boards]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def stale_description(boards, branch):
+    """The status description of a pull request that is not current (at most 140 characters)."""
+    return ("%s changed %s after this branch was last updated: merge %s and push"
+            % (branch, dir_names(boards), branch))[:140]
+
+
+def stale_block(boards, branch, head_sha):
+    """The note at the top of the judge's comment on a pull request that is not current.  Our own
+    text only (directory names from the configuration, a branch name that BRANCH_RE accepted, a
+    commit id), between two markers, so that mark-stale can find it and replace it."""
+    need(BRANCH_RE.match(branch) and SHA_RE.match(head_sha), "bad branch or commit")
+    one = len([b for b in BOARDS if b in boards]) == 1
+    text = ("%s has changed %s since this branch was created or last updated, and this pull request changes %s "
+            "too. It cannot be merged until its branch contains %s (RULES.md, section 7), and a verdict from "
+            "before %s does not count. Records on other leaderboards and changes to other files do not matter."
+            "\n\nTo bring the branch up to date, merge %s into it, resolve the conflicts if GitHub reports any, and "
+            "push. The judge then runs again, against the current record. This note is about commit %s."
+            % (TICK + branch + TICK, dir_names(boards, tick=True), "that directory" if one else "those directories",
+               "that change" if one else "those changes", "the change" if one else "the changes",
+               TICK + branch + TICK, head_sha))
+    return "%s\n%s\n%s" % (STALE_START, heading("not current", text), STALE_END)
+
+
+def with_stale_block(body, block):
+    """The judge's comment (a body that begins with COMMENT_MARKER) with the note 'block' directly
+    after the marker, in place of the note that is there.  A note is only ever at that place, and
+    its own text holds no STALE_END, so the first STALE_END after it ends it: what follows (which
+    may quote a submission) is never searched."""
+    rest = body[len(COMMENT_MARKER):] if body.startswith(COMMENT_MARKER) else body
+    if rest.startswith("\n\n" + STALE_START):
+        end = rest.find(STALE_END)
+        if end >= 0:
+            rest = rest[end + len(STALE_END):]
+    out = COMMENT_MARKER + "\n\n" + block + "\n\n" + rest.lstrip("\n")
+    return out if len(out) <= MAX_COMMENT else out[:MAX_COMMENT - 20] + "\n\n(truncated)"
+
+
+MAX_COMMENT = 65000                 # GitHub refuses comments longer than 65,536 characters
+
+
+def branch_tip(repo, branch):
+    """The commit at the tip of a branch of this repository, as the API reports it now."""
+    need(BRANCH_RE.match(branch), "unexpected branch name")
+    ref = api("repos/%s/git/ref/heads/%s" % (repo, urllib.parse.quote(branch, safe="/")))
+    obj = ref.get("object") if isinstance(ref, dict) else None
+    sha = obj.get("sha") if isinstance(obj, dict) else None
+    need(isinstance(sha, str) and SHA_RE.match(sha) and obj.get("type") == "commit",
+         "cannot read the tip of %s" % branch)
+    return sha
+
+
+def currency_now(repo, gate, branch):
+    """(tip of the default branch now, the changed boards of the pull request that are not current
+    with it), from the gate's findings and two calls of the API.  A gate of an earlier version of
+    this file recorded neither the changed boards nor their trees at the merge base: they are then
+    the boards it judged and the trees of the merge base as the API lists them."""
+    base = gate.get("merge_base")
+    need(isinstance(base, str) and SHA_RE.match(base), "the gate gave no merge base")
+    changed = gate.get("changed")
+    if changed is None:
+        changed = list(gate.get("boards") or {})
+    need(isinstance(changed, list) and all(b in BOARDS for b in changed), "the gate gave no changed boards")
+    before = gate.get("base_trees")
+    if before is None:
+        before = tree_ids_api(repo, base)
+    need(isinstance(before, dict), "the gate gave no trees")
+    tip = branch_tip(repo, branch)
+    return tip, stale_boards(before, tree_ids_api(repo, tip), changed)
 
 
 def cmd_pr_objects(a):
@@ -738,7 +838,11 @@ def cmd_gate(a):
     head_sha = env("HEAD_SHA")
     conclusion = env("RUN_CONCLUSION")
     default_branch = env("DEFAULT_BRANCH")
-    gate = {"kind": "none", "head_sha": head_sha, "build_run": int(env("RUN_ID")), "details": "", "boards": {}}
+    # When the pull request received the commit: the creation time of the build run (RULES.md,
+    # section 7, uses it to order submissions; the comment shows it)
+    submitted = os.environ.get("RUN_CREATED", "")
+    gate = {"kind": "none", "head_sha": head_sha, "build_run": int(env("RUN_ID")), "details": "", "boards": {},
+            "default_branch": default_branch, "submitted": submitted if TIME_RE.fullmatch(submitted) else ""}
     out = {"go": False, "pr": "", "matrix": "[]", "gate": ""}
 
     def finish(kind, details=""):
@@ -787,7 +891,19 @@ def cmd_gate(a):
         if gone:
             return finish("paths", "the pull request removes %s/" % "/ and ".join(gone))
 
-        # 2. How did the build end?
+        # 2. Is it current?  For each board it changes, the board's directory on the default branch
+        #    must still be the tree it had at the merge base (RULES.md, section 7).  Other
+        #    directories, submissions/ and the judge do not matter.  A pull request that is not
+        #    current is not judged: its author has to merge the default branch, which starts a new
+        #    build.  This comes before the approval of the build, which is then not needed.
+        before = tree_ids(git_dir, base)
+        gate.update(changed=changed, base_trees={b: before[b] for b in changed})
+        stale = stale_boards(before, tree_ids(git_dir, tip), changed)
+        if stale:
+            gate["stale"] = stale
+            return finish("stale", dir_names(stale))
+
+        # 3. How did the build end?
         if conclusion == "action_required":
             return finish("awaiting-approval")
         if conclusion != "success":
@@ -803,7 +919,7 @@ def cmd_gate(a):
                                              "current_record": store[-1]["record"]}
             return finish("build-failed", conclusion)
 
-        # 3. For each changed board: what is its record, and is the proof on the default branch
+        # 4. For each changed board: what is its record, and is the proof on the default branch
         #    that record?  If not, a record is being published (or its publication failed)
         #    and there is nothing sound to compare with.
         assignment = assign_builds(changed, trees)
@@ -1595,9 +1711,34 @@ def board_outcome(board, info, verdict, verdict_md):
     return "failure", "%s not valid" % board, section
 
 
-def outcome(gate, verdicts):
+def outcome(gate, verdicts, stale=(), branch=None):
     """(status state, status description, comment text or None) for the commit that was judged.
-    verdicts: {board: (summary, verdict.md)} for the boards whose judge reached a verdict."""
+    verdicts: {board: (summary, verdict.md)} for the boards whose judge reached a verdict.  stale:
+    the changed boards that are not current with the default branch (branch) as the report found
+    it when the judge had finished, or for the kind "stale" as the gate found it.  A pull request
+    that is not current fails, whatever its verdicts, which the comment then shows for information."""
+    if gate["kind"] == "stale":
+        stale = gate.get("stale") or gate.get("changed") or list(BOARDS)
+    if not stale:
+        return verdict_outcome(gate, verdicts)
+    branch = branch or gate.get("default_branch") or "main"
+    text = stale_block(stale, branch, gate["head_sha"])
+    if gate["kind"] in RECHECKED:
+        judged = verdict_outcome(gate, verdicts)[2]
+        if judged:
+            text += ("\n\n**For information only.** What follows was found before %s changed %s, and it does "
+                     "not count.\n\n%s" % (TICK + branch + TICK, dir_names(stale, tick=True), judged))
+    return "failure", stale_description(stale, branch), text
+
+
+# The kinds of gate after which the report checks again whether the pull request is current: those
+# with a verdict or a build.  (The gate itself checked just before; after any other kind the status
+# is not success anyway, and stale.yml marks the pull request if a push makes it stale.)
+RECHECKED = ("go", "build-failed")
+
+
+def verdict_outcome(gate, verdicts):
+    """outcome() for a pull request that is current, or of which nothing more is known."""
     kind = gate["kind"]
     if kind == "paths":
         return ("failure", "Does not follow the rules for the files of a submission (RULES.md, section 3)",
@@ -1691,33 +1832,235 @@ def cmd_report(a):
             except (Fail, ValueError) as e:
                 problems.append("%s: %s" % (board, e))
                 log("%s: %s" % (board, e))
-    state, description, text = outcome(gate, verdicts)
+    # Is the pull request still current?  The judge jobs take half an hour or more, and the default
+    # branch may have moved meanwhile (the gate checked it at the start).  Success is written only
+    # after this check, and checked once more after it was written: a push before the second check
+    # is seen here, and a later one starts stale.yml, which then marks the pull request after this.
+    branch, stale, unchecked = None, [], None
+    if gate["kind"] in RECHECKED:
+        try:
+            branch = default_branch_for(repo, gate)
+            tip, stale = currency_now(repo, gate, branch)
+            log("%s is at %s: %s" % (branch, tip, "not current for " + dir_names(stale) if stale else "current"))
+        except Fail as e:
+            unchecked = str(e)
+    state, description, text = outcome(gate, verdicts, stale, branch)
+    if unchecked and state == "success":
+        state, description, text = unchecked_outcome(branch, text)
     # The status is bound to the commit that was judged, whatever the pull request is now.
     set_status(repo, head_sha, state, description)
+    if state == "success":
+        try:
+            tip, stale = currency_now(repo, gate, branch)
+        except Fail as e:
+            unchecked = str(e)
+        if stale or unchecked:
+            log("%s moved while the status was written: %s" % (branch, "not current for " + dir_names(stale)
+                                                                if stale else unchecked))
+            state, description, text = outcome(gate, verdicts, stale, branch)
+            if not stale:
+                state, description, text = unchecked_outcome(branch, text)
+            set_status(repo, head_sha, state, description)
+    if unchecked:
+        problems.append("the default branch could not be checked: %s" % unchecked)
 
     now = api("repos/%s/pulls/%d" % (repo, pr))
     if now["head"]["sha"] != head_sha or now["state"] != "open":
         log("The pull request has moved on from %s; leaving its comment alone." % head_sha[:12])
     elif text is not None:
         notes = []
-        if gate.get("merge_base") and gate.get("merge_base") != gate.get("base_tip"):
-            notes.append("This branch is behind the default branch. The verdict is about the branch as it "
-                         "is; it must be brought up to date (and judged again) before it can be merged. "
-                         "To do that, merge the default branch into the branch of this pull request, "
-                         "resolve the conflicts if GitHub reports any, and push. The judge then runs again.")
         if SKIP_RE.search(now.get("title") or ""):
             notes.append("Maintainers: the title of this pull request contains an instruction that makes "
                          "GitHub skip workflows. Remove it from the merge commit message, or the record "
                          "will not be published.")
+        when = gate.get("submitted") or ""
+        when = ", submitted %s UTC" % when[:-1].replace("T", " ") if TIME_RE.fullmatch(when) else ""
         body = "\n\n".join(
             [COMMENT_MARKER, text,
-             "Commit %s. [Build log](%s), [judge log](%s)." % (head_sha, build_run, judge_run)]
+             "Commit %s%s. [Build log](%s), [judge log](%s)." % (head_sha, when, build_run, judge_run)]
             + ["> " + n for n in notes] +
             ["<sub>Posted by the judge workflow of this repository; replaced when the pull request "
              "changes. The verdict is about the commit named above and no other.</sub>"])
         upsert_comment(repo, pr, body)
     if state == "error" and gate["kind"] != "not-current":
         raise Fail("no verdict: %s" % ("; ".join(problems) or gate.get("details") or "see the jobs of this run"))
+
+
+def default_branch_for(repo, gate):
+    """The default branch, from the event (DEFAULT_BRANCH), else from the gate, else from the API
+    (a run that began before the report step was given DEFAULT_BRANCH)."""
+    branch = os.environ.get("DEFAULT_BRANCH") or gate.get("default_branch") or api("repos/%s" % repo).get("default_branch")
+    need(isinstance(branch, str) and BRANCH_RE.match(branch), "unexpected default branch name")
+    return branch
+
+
+def unchecked_outcome(branch, text):
+    """A pull request whose verdicts are a pass, when the default branch could not be read: never
+    success.  The verdicts stay in the comment."""
+    name = TICK + branch + TICK if branch else "the default branch"
+    return ("error", "Could not check whether the default branch changed the directories of this pull request",
+            heading("no verdict", "The judge could not check whether %s changed a directory of this pull request "
+                    "while it was judged. A maintainer will run the judge again." % name)
+            + ("\n\n" + text if text else ""))
+
+
+# ---------------------------------------------------------------------------------------
+# stale.yml: mark the open pull requests that a push to the default branch made stale
+
+def open_pull_requests(repo, branch):
+    """[(number, head commit)] of the open pull requests into the branch, oldest first.  Only the
+    number and the head commit of each are used: titles, branch names and everything else in the
+    listing are attacker-chosen and never read."""
+    found = {}
+    for p in api_pages("repos/%s/pulls?state=open&base=%s" % (repo, urllib.parse.quote(branch, safe=""))):
+        number, head = p.get("number"), (p.get("head") or {}).get("sha")
+        base = p.get("base") or {}
+        if (type(number) is int and number > 0 and isinstance(head, str) and SHA_RE.match(head)
+                and p.get("state") == "open" and base.get("ref") == branch
+                and ((base.get("repo") or {}).get("full_name") or "").lower() == repo.lower()):
+            found[number] = head
+        else:
+            log("an entry of the listing is not an open pull request into %s with a commit id; skipped" % branch)
+    return sorted(found.items())
+
+
+def fetch_heads(repo, branch, numbers, git_dir):
+    """Fetch the commits and trees (no file contents, nothing checked out) of the default branch
+    and of the heads of the given pull requests into a fresh bare repository, with the same plumbing
+    as fetch_pr_objects.  Returns (tip of the branch, {number: head commit as fetched}).  A pull
+    request whose head cannot be fetched (closed meanwhile, say) is missing from the second; the
+    others are fetched anyway."""
+    need(BRANCH_RE.match(branch), "unexpected default branch name")
+    need(not os.path.exists(git_dir), "%s already exists" % git_dir)
+    os.makedirs(os.path.dirname(os.path.abspath(git_dir)), exist_ok=True)
+    rc, _, err = git(git_dir, "init", "--quiet", "--bare")
+    need(rc == 0, "git init failed: " + err)
+    git(git_dir, "remote", "add", "origin", GIT_HOST + repo + ".git")
+    base = "+refs/heads/%s:refs/judge/base" % branch
+    specs = ["+refs/pull/%d/head:refs/judge/pull/%d" % (n, n) for n in numbers]
+
+    def fetch(refspecs, tries):
+        return git(git_dir, "-c", "fetch.fsckObjects=true", "fetch", "--quiet", "--no-tags", "--filter=blob:none",
+                   "--stdin", "origin", tries=tries, stdin="".join(s + "\n" for s in refspecs).encode())
+
+    rc, _, err = fetch([base] + specs, 4)
+    if rc != 0:
+        # One missing ref fails the whole fetch: then the branch, and each pull request on its own.
+        log("fetching all heads at once failed; fetching them one at a time")
+        rc, _, err = fetch([base], 4)
+        need(rc == 0, "cannot fetch %s: %s" % (branch, err[-300:]))
+        for n, spec in zip(numbers, specs):
+            if fetch([spec], 2)[0] != 0:
+                log("#%d: its head cannot be fetched" % n)
+    rc, tip, _ = git(git_dir, "rev-parse", "--verify", "--quiet", "refs/judge/base^{commit}")
+    need(rc == 0 and SHA_RE.match(tip), "cannot resolve %s" % branch)
+    rc, listing, _ = git(git_dir, "for-each-ref", "--format=%(objecttype) %(objectname) %(refname)", "refs/judge/pull/")
+    heads = {}
+    for line in listing.splitlines():
+        kind, sha, ref = (line.split(" ") + ["", "", ""])[:3]
+        number = ref[len("refs/judge/pull/"):]
+        if kind == "commit" and SHA_RE.match(sha) and number.isdigit():
+            heads[int(number)] = sha
+    return tip, heads
+
+
+def stale_comment(repo, pr, block):
+    """Put the note 'block' at the top of the judge's comment on the pull request, or add a comment
+    with the judge's marker that holds it (the judge replaces it when it runs again).  Returns
+    whether anything was written: nothing if the comment already has this note."""
+    mine = [c for c in api_pages("repos/%s/issues/%d/comments" % (repo, pr))
+            if (c.get("user") or {}).get("login") == BOT_LOGIN and (c.get("body") or "").startswith(COMMENT_MARKER)]
+    if mine:
+        body = mine[-1].get("body") or ""
+        new = with_stale_block(body, block)
+        if new == body:
+            return False
+        api("repos/%s/issues/comments/%d" % (repo, mine[-1]["id"]), method="PATCH", body={"body": new})
+    else:
+        api("repos/%s/issues/%d/comments" % (repo, pr), method="POST", retries=0,
+            body={"body": "\n\n".join([COMMENT_MARKER, block, "<sub>Posted by the workflows of this repository. "
+                                        "The judge replaces this comment when it runs again.</sub>"])})
+    return True
+
+
+def mark_stale(repo, pr, head, boards, branch):
+    """The status failure, with the description of stale_description, on the head commit, and the
+    note in the judge's comment, each only if it is not there yet.  Returns what was written."""
+    description = stale_description(boards, branch)
+    wrote = []
+    combined = api("repos/%s/commits/%s/status" % (repo, head))
+    ours = [s for s in (combined or {}).get("statuses") or [] if s.get("context") == STATUS_CONTEXT]
+    if not (ours and ours[0].get("state") == "failure" and ours[0].get("description") == description):
+        set_status(repo, head, "failure", description)
+        wrote.append("status")
+    if stale_comment(repo, pr, stale_block(boards, branch, head)):
+        wrote.append("comment")
+    return wrote
+
+
+def cmd_mark_stale(a):
+    """stale.yml, after a push to the default branch that changes a proof directory: for every open
+    pull request into it, find the boards it changes and its merge base with the tip of the branch
+    as it is now, from commits and trees only, and mark the pull request if it is not current for
+    one of them (mark_stale).  Pull requests that are current are left alone.  A failure on one pull
+    request is reported at the end and does not stop the others; running it again is harmless."""
+    repo = repo_name()
+    branch = env("DEFAULT_BRANCH")
+    need(BRANCH_RE.match(branch), "unexpected default branch name")
+    need(env("GITHUB_REF") == "refs/heads/" + branch, "this workflow must run on %s" % branch)
+    pulls = open_pull_requests(repo, branch)
+    log("%d open pull request(s) into %s" % (len(pulls), branch))
+    counts = {"current": 0, "stale": 0, "marked": 0, "skipped": 0}
+    failed = []
+    if pulls:
+        git_dir = os.path.join(a.work, "heads.git")
+        tip, heads = fetch_heads(repo, branch, [n for n, _ in pulls], git_dir)
+        now = tree_ids(git_dir, tip)
+        log("%s is at %s" % (branch, tip))
+        trees = {}
+
+        def trees_of(commit):
+            if commit not in trees:
+                trees[commit] = tree_ids(git_dir, commit)
+            return trees[commit]
+
+        for number, head in pulls:
+            try:
+                if number not in heads:
+                    raise Fail("its head could not be fetched")
+                if heads[number] != head:
+                    log("#%d: its head moved after the listing; the judgment of the new head checks it" % number)
+                    counts["skipped"] += 1
+                    continue
+                rc, out, _ = git(git_dir, "merge-base", "--all", tip, head)
+                bases = out.split()
+                if rc != 0 or len(bases) != 1 or not SHA_RE.match(bases[0]):
+                    log("#%d: no single merge base with %s; the judge refuses it as it is" % (number, branch))
+                    counts["skipped"] += 1
+                    continue
+                before, after = trees_of(bases[0]), trees_of(head)
+                stale = stale_boards(before, now, [b for b in BOARDS if before[b] != after[b]])
+                if not stale:
+                    counts["current"] += 1
+                    continue
+                counts["stale"] += 1
+                wrote = mark_stale(repo, number, head, stale, branch)
+                counts["marked"] += bool(wrote)
+                log("#%d: not current for %s (head %s): %s" % (number, dir_names(stale), head[:12],
+                                                               "wrote the " + " and the ".join(wrote) if wrote
+                                                               else "already marked"))
+            except Fail as e:
+                failed.append(number)
+                log("#%d: FAILED: %s" % (number, "".join(ch if ch.isprintable() else "?" for ch in str(e))[:300]))
+                if re.search(r"rate limit|HTTP 429", str(e), re.I):
+                    log("the API rate limit is reached: the remaining pull requests are left for the next run")
+                    failed += [n for n, _ in pulls if n > number]
+                    break
+    log("current %(current)d, not current %(stale)d (newly marked %(marked)d), skipped %(skipped)d" % counts
+        + ", failed %d" % len(failed))
+    set_outputs(open=len(pulls), failed=len(failed), **counts)
+    need(not failed, "%d pull request(s) could not be checked or marked (#%s); run this workflow again"
+         % (len(failed), ", #".join(str(n) for n in failed[:20])))
 
 
 # ---------------------------------------------------------------------------------------
@@ -1780,7 +2123,7 @@ def main(argv=None):
     p.set_defaults(fn=cmd_plan_record)
 
     for name, fn in (("decide", cmd_decide), ("stage-record", cmd_stage_record), ("publish", cmd_publish),
-                     ("report", cmd_report)):
+                     ("report", cmd_report), ("mark-stale", cmd_mark_stale)):
         p = sub.add_parser(name)
         p.add_argument("--work", required=True)
         p.set_defaults(fn=fn)

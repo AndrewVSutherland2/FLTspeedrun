@@ -56,7 +56,7 @@ verdict.json (schema in judge/README.md) has "verdict": "record", "not-a-record"
 "invalid" or "error".  Exit status: 0 record; 1 not-a-record or invalid; 2 error (the
 judge could not complete: not a statement about the submission).
 """
-import argparse, hashlib, json, os, platform, subprocess, sys, time
+import argparse, hashlib, json, math, os, platform, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -109,6 +109,17 @@ def fmt(n):
     return "{:,}".format(n)
 
 
+def fmt_change(d, base):
+    """A relative change in percent, with its sign: three decimals, and two significant digits when
+    it is below 0.01 percent in magnitude, so that a change of a few tokens does not read as zero
+    (2 of 1,046,985 is -0.00019%, not -0.000%).  No change is +0.000%."""
+    p = 100.0 * d / base
+    if d == 0 or abs(p) >= 0.01:
+        return "%+.3f%%" % p
+    places = 1 - math.floor(math.log10(abs(p)))
+    return "%+.*f%%" % (places, p)
+
+
 # The rows of the table of canonical bytes: the boards ranked by a number of the scorer, and
 # the key of the verdict that holds it.
 MEASURED = (("result", "main"), ("total", "total"))
@@ -124,8 +135,8 @@ def render(v, cfg):
         out.append("**Score on this board: %s %s (%s).**" % (fmt(v["score"]), board["unit"], board["name"]))
         if v["current_record"] is not None:
             d = v["score"] - v["current_record"]
-            out.append("Current record: %s (%s%s, %+.3f%%)." % (fmt(v["current_record"]), "+" if d >= 0 else "-",
-                                                             fmt(abs(d)), 100.0 * d / v["current_record"]))
+            out.append("Current record: %s (%s%s, %s)." % (fmt(v["current_record"]), "+" if d >= 0 else "-",
+                                                         fmt(abs(d)), fmt_change(d, v["current_record"])))
     elif v["current_record"] is not None:
         out.append("Current record on this board: %s." % fmt(v["current_record"]))
     if v.get("tokens") is not None and board["ranked"] != "tokens":

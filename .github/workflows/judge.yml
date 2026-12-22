@@ -5,7 +5,9 @@
 #
 #   gate    finds the pull request through the API from the head commit of the build run;
 #           computes what it changes with git plumbing on fetched commits and trees (no
-#           file contents).  A pull request that touches anything but Lean files under
+#           file contents), and whether it is current: main must not have changed any of the
+#           directories it changes since its merge base (RULES.md, section 7).  A pull request
+#           that is not current is not judged.  A pull request that touches anything but Lean files under
 #           proof/, proof-axioms/ and proof-tokens/ and one metadata file under
 #           submissions/, the one named after the GitHub login of its author (from the
 #           API), is refused here, which also means that the build ran the workflow and the
@@ -25,8 +27,10 @@
 #           runs for proof-tokens/ alone, so that the comment gives the count.
 #   report  one comment on the pull request, with a section per judged board, and the
 #           commit status "FLTspeedrun judge" on the exact commit that was judged: green
-#           only if every changed directory is a new record of its board.  This job holds
-#           the write permissions and never sees an export.
+#           only if every changed directory is a new record of its board and the pull request
+#           is still current with the tip of main as it is then (checked through the API
+#           before and after the status is written).  stale.yml marks it if main moves later.
+#           This job holds the write permissions and never sees an export.
 name: FLTspeedrun judge
 
 on:
@@ -76,6 +80,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          # when the pull request received the commit (RULES.md, section 7 orders submissions by it)
+          RUN_CREATED: ${{ github.event.workflow_run.created_at }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
@@ -190,4 +196,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GATE: ${{ needs.gate.outputs.gate }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: python3 -I .github/scripts/fltci.py report --work "$RUNNER_TEMP/report"

@@ -304,8 +304,13 @@ A tie with the record of any leaderboard you enter also stops the whole pull req
 
 Every contestant has their own file under `submissions/`, so pull requests by different
 contestants conflict only if they change the same lines of Lean. When another submission is
-merged before yours, your branch is behind `main`: merge `main` into it and push, or use
-GitHub's "Update branch" button. The judge then runs again, against the new record.
+merged before yours, it matters only if it changed a directory that your pull request changes
+too. A record on another leaderboard, or a change to the judge or the page, leaves your submission
+as it was judged, and it can still be merged. If a new record changed one of your directories, the
+judge marks your pull request as not current and says so in its comment. Merge `main` into your
+branch, resolve the conflicts if GitHub reports any, and push. The judge then runs again, against
+the new record. When several submissions to one leaderboard are ready to be merged, the one
+submitted first is merged first ([RULES.md, section 7](RULES.md#7-records)).
 
 An account without write access to this repository can have at most two pull requests open here at
 a time. GitHub refuses a third with a message about permissions that does not mention the limit.

@@ -52,6 +52,8 @@ class FakeGitHub:
         if key not in self.routes:
             raise F.Fail("gh api failed: gh: Not Found (HTTP 404) [%s]" % key)
         value = self.routes[key]
+        if isinstance(value, Answers):
+            value = value.next()
         if isinstance(value, Exception):
             raise value
         return value if isinstance(value, bytes) else json.dumps(value).encode()
@@ -66,6 +68,23 @@ class FakeGitHub:
             if path.startswith(prefix):
                 found.append((path, json.loads(stdin) if stdin else None))
         return found
+
+
+class Answers:
+    """Successive answers of one route, for state that changes between two calls (the tip of main):
+    each call takes the next, and the last is repeated."""
+
+    def __init__(self, *values):
+        self.values = list(values)
+
+    def next(self):
+        return self.values.pop(0) if len(self.values) > 1 else self.values[0]
+
+
+def tip_route(sha, branch="main"):
+    """The API's answer for the tip of a branch."""
+    return {"repos/%s/git/ref/heads/%s" % (REPO, branch): {"ref": "refs/heads/" + branch,
+                                                           "object": {"sha": sha, "type": "commit"}}}
 
 
 def pull(number, sha, head_repo="fork/repo", ref="branch", base="main", state="open", title="t", login="me"):
@@ -684,6 +703,37 @@ class GitObjects(Base):
         code, out, gate, _ = self.gate(*good, records=["main", "axioms"])  # a board without records: irrelevant here
         self.assertEqual(gate["kind"], "go")
 
+    def test_gate_refuses_a_pull_request_that_is_not_current(self):
+        # The rule is per board: main may move in other directories and other files.
+        one = self.pull_request({"proof/FLT/A.lean": "-- one\n", ME: meta("Me")})
+        two = self.pull_request({"proof/FLT/A.lean": "-- two\n", "proof-axioms/FLT/A.lean": "-- two\n", ME: meta("Me")})
+        self.merge({"proof-axioms/FLT/B.lean": "-- record\n", "submissions/other.json": meta("O")})   # a record of axioms
+        self.merge({"judge/x.py": "x\n", "site/y.js": "y\n", "submissions/third.json": meta("T")})   # and more
+        code, out, gate, gh = self.gate(*one)
+        self.assertEqual((code, out["go"], gate["kind"], gate["changed"]), (0, "true", "go", ["main"]))
+        self.assertNotEqual(gate["merge_base"], gate["base_tip"])            # behind main, which does not matter
+        self.assertEqual(gate["base_trees"], {"main": self.run_git(self.origin, "rev-parse", gate["merge_base"] + ":proof")})
+        code, out, gate, gh = self.gate(*two)                                # a directory of its own changed
+        self.assertEqual((code, out["go"], out["pr"], out["matrix"], gate["kind"], gate["stale"], gate["details"]),
+                         (0, "false", "2", "[]", "stale", ["axioms"], "proof-axioms/"))
+        self.assertEqual(gh.sent("repos/%s/statuses/" % REPO), [])          # not even pending: nothing is judged
+        self.assertEqual(F.outcome(gate, {})[:2],
+                         ("failure", "main changed proof-axioms/ after this branch was last updated: merge main and push"))
+        self.merge({"proof/FLT/B.lean": "-- record\n", "submissions/other.json": meta("O 2")})          # a record of main
+        for conclusion in ("success", "action_required", "failure"):        # nothing to approve or to report first
+            code, out, gate, _ = self.gate(*one, conclusion=conclusion)
+            self.assertEqual((out["go"], gate["kind"], gate["stale"]), ("false", "stale", ["main"]), conclusion)
+        self.assertEqual(self.gate(*two)[2]["stale"], ["main", "axioms"])
+        # The author merges main and pushes: current again, and judged.
+        self.run_git(self.wt, "checkout", "-q", "pr1")
+        self.run_git(self.wt, "fetch", "-q", "origin")
+        self.run_git(self.wt, "merge", "-q", "--no-edit", "origin/main")
+        after = self.run_git(self.wt, "rev-parse", "HEAD")
+        self.run_git(self.wt, "push", "-q", "origin", "HEAD:refs/pull/1/head")
+        code, out, gate, _ = self.gate(1, after)
+        self.assertEqual((code, out["go"], gate["kind"], gate["merge_base"], gate["base_tip"]),
+                         (0, "true", "go", gate["base_tip"], self.run_git(self.origin, "rev-parse", "refs/heads/main")))
+
     def test_gate_judges_each_changed_board(self):
         both = self.pull_request({"proof/FLT/A.lean": "-- 2\n", "proof-axioms/FLT/A.lean": "-- 2\n", ME: '{"s": 2}\n'})
         code, out, gate, _ = self.gate(*both)
@@ -1024,6 +1074,228 @@ class GitObjects(Base):
         self.assertEqual(code, 1)
         self.assertIn("has no parent in this repository", text)
 
+    def test_a_record_merged_after_main_moved_in_other_files(self):
+        # The new normal: a pull request judged against main at M is merged after main has moved on in
+        # other files (a record of another board with its contestant's metadata, a maintenance commit).
+        # The squash merge leaves proof/ exactly as judged, and record.yml publishes it: the plan sees
+        # a candidate of main only, and the metadata is found relative to the first parent, which is
+        # not M.
+        m = self.run_git(self.origin, "rev-parse", "refs/heads/main")
+        number, head = self.pull_request({"proof/FLT/A.lean": "-- judged\n", "proof/FLT/B.lean": "-- b\n",
+                                          "proof/FLT.lean": "import FLT.A\nimport FLT.B\n", ME: meta("Me")})
+        axioms = self.merge({"proof-axioms/FLT/A.lean": "-- axioms record\n", "submissions/other.json": meta("O")})
+        later = self.merge({"judge/x.py": "x\n", "site/y.js": "y\n", "README.md": "r2\n"})
+        tree = self.run_git(self.origin, "merge-tree", "--write-tree", later, head)      # what a squash merge makes
+        merged = self.run_git(self.origin, "commit-tree", tree, "-p", later, "-m", "Shorter (#%d)" % number)
+        self.run_git(self.origin, "update-ref", "refs/heads/main", merged)
+
+        def rev(commit, path):
+            return self.run_git(self.origin, "rev-parse", "%s:%s" % (commit, path))
+
+        self.assertEqual(rev(merged, "proof"), rev(head, "proof"))                     # the tree that was judged
+        self.assertEqual(rev(merged, "proof-axioms"), rev(axioms, "proof-axioms"))     # the record of axioms
+        self.assertNotEqual(rev(later, "submissions"), rev(m, "submissions"))
+        # record.yml, plan: the API's trees are those of the repository
+        routes = store_routes([record("main", 0, 100, m), record("axioms", 0, 500, axioms), record("tokens", 0, 1000, m)])
+        for c in (merged, m, axioms):
+            routes["repos/%s/git/trees/%s" % (REPO, c)] = {"tree": [
+                {"path": line.split("\t")[1], "type": line.split()[1], "sha": line.split()[2]}
+                for line in self.run_git(self.origin, "ls-tree", c).splitlines()]}
+        routes["repos/%s/compare/%s...%s" % (REPO, m, merged)] = {"status": "ahead"}
+        routes["repos/%s/commits/%s/pulls?per_page=100" % (REPO, merged)] = [
+            {"number": number, "merged_at": "x", "merge_commit_sha": merged}]
+        os.environ.update(GITHUB_SHA=merged, GITHUB_REF="refs/heads/main", DEFAULT_BRANCH="main",
+                          GITHUB_EVENT_NAME="push", RUNNER_TEMP=self.tmp)
+        self.fake(routes)
+        code, text = self.quiet(F.main, ["plan-record"])
+        out = self.outputs(text)
+        self.assertEqual(code, 0, text)
+        self.assertEqual([(r["board"], r["mode"], r["metadata"], r["pull_request"]) for r in json.loads(out["records"])],
+                         [("main", "candidate", "parent", str(number))])
+        self.assertEqual(json.loads(out["builds"]), [{"dir": "proof", "artifact": "record-export-main",
+                                                      "metadata": "parent", "board": "main"}])
+        # the build and the publish job: the files of proof/ as judged, and the metadata of the submission
+        git_dir = os.path.join(self.tmp, "merged.git")
+        F.fetch_commit_objects(REPO, merged, git_dir, "parent")
+        code, text, dest = self.extract(git_dir, merged, "proof", "parent")
+        self.assertEqual(code, 0, text)
+        self.assertIn("metadata: " + ME, text)
+        self.assertEqual(self.read(dest, "submission.json"), meta("Me"))
+        self.assertEqual(self.read(dest, "proof/FLT/A.lean"), "-- judged\n")
+        self.assertEqual(sorted(f for f in self.files_of(dest) if f.startswith("proof/FLT")),
+                         ["proof/FLT.lean", "proof/FLT/A.lean", "proof/FLT/B.lean"])
+
+    def mark(self, listing, statuses=None, comments=None, broken=None):
+        """fltci.py mark-stale on the local repositories.  listing: the API's open pull requests;
+        statuses and comments: what the API has already for a head commit and a pull request;
+        broken: {pull request: the error of the API when its status is written}.  Returns (exit,
+        output, fake)."""
+        os.environ.update(DEFAULT_BRANCH="main", GITHUB_REF="refs/heads/main")
+        routes = {}
+        for page in range(0, max(1, len(listing)), 100):
+            routes["repos/%s/pulls?state=open&base=main&per_page=100&page=%d" % (REPO, page // 100 + 1)] = listing[page:page + 100]
+        for p in listing:
+            n, sha = p["number"], p["head"]["sha"]
+            routes["repos/%s/commits/%s/status" % (REPO, sha)] = (statuses or {}).get(sha, {"state": "pending", "statuses": []})
+            routes["repos/%s/issues/%d/comments?per_page=100&page=1" % (REPO, n)] = (comments or {}).get(n, [])
+            routes["POST repos/%s/statuses/%s" % (REPO, sha)] = F.Fail(broken[n]) if n in (broken or {}) else {}
+            routes["POST repos/%s/issues/%d/comments" % (REPO, n)] = {}
+            routes["PATCH repos/%s/issues/comments/%d" % (REPO, 9000 + n)] = {}
+        gh = self.fake(routes)
+        work = os.path.join(self.tmp, "mark%d" % len(os.listdir(self.tmp)))
+        code, text = self.quiet(F.main, ["mark-stale", "--work", work])
+        self.assertEqual(self.blobs_under(work), [])                       # commits and trees only
+        return code, text, gh
+
+    def written(self, gh):
+        """{head commit: the statuses written, pull request number: the comments written} from the
+        calls of the fake (the comment of pull request N, if there is one, has the id 9000 + N)."""
+        out = {}
+        for path, body in gh.sent("repos/%s/" % REPO):
+            kind, what = path.split("/")[3:5]
+            if kind == "issues" and what == "comments":
+                what = str(int(path.split("/")[5]) - 9000)
+            out.setdefault(what, []).append(body)
+        return out
+
+    def test_the_marker(self):
+        hostile = dict(title="$(touch /tmp/pwned) ::error::x\n[skip ci]", ref="; rm -rf ~ #\n::warning::")
+        main_only = self.pull_request({"proof/FLT/A.lean": "-- 1\n", ME: meta("Me")})
+        axioms_only = self.pull_request({"proof-axioms/FLT/A.lean": "-- 2\n", ME: meta("Me")})
+        both = self.pull_request({"proof/FLT/A.lean": "-- 3\n", "proof-axioms/FLT/A.lean": "-- 3\n", ME: meta("Me")})
+        metadata_only = self.pull_request({ME: meta("Me")})
+        maintenance = self.pull_request({"judge/x.py": "x\n"})
+        tokens_only = self.pull_request({"proof-tokens/FLT/A.lean": "-- 6\n", ME: meta("Me")})
+        prs = [main_only, axioms_only, both, metadata_only, maintenance, tokens_only]
+        listing = [pull(n, sha, **hostile) for n, sha in prs]
+        # nothing has changed yet: nothing to mark, and nothing is read but the listing
+        code, text, gh = self.mark(listing)
+        self.assertEqual((code, gh.sent("repos/%s/" % REPO)), (0, []))
+        self.assertEqual([a[3] for a, _ in gh.calls], ["repos/%s/pulls?state=open&base=main&per_page=100&page=1" % REPO])
+        self.assertIn("current 6, not current 0", text)
+        # a maintenance commit and a record of tokens: only the pull request on tokens
+        self.merge({"judge/y.py": "y\n", "site/z.js": "z\n"})
+        self.merge({"proof-tokens/FLT/B.lean": "-- record\n", "submissions/other.json": meta("O")})
+        code, text, gh = self.mark(listing)
+        self.assertEqual(sorted(self.written(gh)), sorted([tokens_only[1], str(tokens_only[0])]))
+        # a record of main: the pull requests on main, whatever else they change, and no other
+        self.merge({"proof/FLT/B.lean": "-- record\n", "submissions/other.json": meta("O 2")})
+        code, text, gh = self.mark(listing)
+        self.assertEqual(code, 0)
+        written = self.written(gh)
+        self.assertEqual(sorted(written), sorted([main_only[1], both[1], tokens_only[1], str(main_only[0]),
+                                                  str(both[0]), str(tokens_only[0])]))
+        self.assertEqual(written[main_only[1]], [{"state": "failure", "context": "FLTspeedrun judge",
+                                                  "description": "main changed proof/ after this branch was last "
+                                                                 "updated: merge main and push",
+                                                  "target_url": "https://github.com/owner/repo/actions/runs/77"}])
+        self.assertEqual(written[both[1]][0]["description"],
+                         "main changed proof/ after this branch was last updated: merge main and push")
+        note = written[str(main_only[0])][0]["body"]
+        self.assertTrue(note.startswith(F.COMMENT_MARKER + "\n\n" + F.STALE_START))
+        self.assertIn("This note is about commit %s." % main_only[1], note)
+        for word in ("pwned", "rm -rf", "::warning::", "skip ci"):            # the listing is data
+            self.assertNotIn(word, text)
+            self.assertNotIn(word, json.dumps(written))
+        # Again, with what the first run wrote now on GitHub: nothing is written twice.
+        marked = {sha: {"state": "failure", "statuses": [dict(written[sha][0], state="failure")]}
+                  for sha in (main_only[1], both[1], tokens_only[1])}
+        comments = {n: [{"id": 9000 + n, "user": {"login": "github-actions[bot]"}, "body": written[str(n)][0]["body"]}]
+                    for n in (main_only[0], both[0], tokens_only[0])}
+        code, text, gh = self.mark(listing, marked, comments)
+        self.assertEqual((code, gh.sent("repos/%s/" % REPO)), (0, []))
+        self.assertIn("already marked", text)
+        # The judge's comment gets the note at its top, its verdict kept below; a comment of somebody
+        # else with the marker is not touched.  A note for proof/ only becomes one for both directories.
+        judged = (F.COMMENT_MARKER + "\n\n**Bytes above Mathlib** (%sproof/%s)\n\n## FLTspeedrun judge, board main: "
+                  "new record\n\nfile <!-- /fltspeedrun-stale --> name\n\nCommit x." % (F.TICK, F.TICK))
+        theirs = {"id": 1, "user": {"login": "mallory"}, "body": F.COMMENT_MARKER + " mine"}
+        comments = {main_only[0]: [theirs, {"id": 9000 + main_only[0], "user": {"login": "github-actions[bot]"}, "body": judged}]}
+        code, text, gh = self.mark(listing, marked, comments)
+        self.assertNotIn("repos/%s/issues/comments/1" % REPO, [p for p, _ in gh.sent("repos/%s/issues/" % REPO)])
+        (path, body), = [x for x in gh.sent("repos/%s/issues/" % REPO) if x[0].endswith("/%d" % (9000 + main_only[0]))]
+        self.assertTrue(body["body"].startswith(F.COMMENT_MARKER + "\n\n" + F.STALE_START))
+        self.assertTrue(body["body"].endswith("\n\n" + judged[len(F.COMMENT_MARKER):].lstrip("\n")))
+        self.merge({"proof-axioms/FLT/B.lean": "-- record\n", "submissions/other.json": meta("O 3")})
+        comments = {both[0]: [{"id": 9000 + both[0], "user": {"login": "github-actions[bot]"},
+                               "body": F.with_stale_block(judged, F.stale_block(["main"], "main", both[1]))}]}
+        code, text, gh = self.mark(listing, marked, comments)
+        new = dict(self.written(gh))
+        self.assertEqual(new[both[1]][0]["description"],
+                         "main changed proof/ and proof-axioms/ after this branch was last updated: merge main and push")
+        body = new[str(both[0])][0]["body"]
+        self.assertEqual(body.count(F.STALE_START), 1)
+        self.assertIn("has changed %sproof/%s and %sproof-axioms/%s since" % ((F.TICK,) * 4), body)
+        self.assertTrue(body.endswith(judged[len(F.COMMENT_MARKER):].lstrip("\n")))
+        self.assertEqual(new[axioms_only[1]][0]["description"],
+                         "main changed proof-axioms/ after this branch was last updated: merge main and push")
+
+    def test_the_marker_goes_on_after_a_failure(self):
+        prs = [self.pull_request({"proof/FLT/A.lean": "-- %d\n" % i, ME: meta("Me")}) for i in range(3)]
+        self.merge({"proof/FLT/B.lean": "-- record\n", "submissions/other.json": meta("O")})
+        # #2 cannot be marked, #9 is listed but has no head (closed meanwhile), and #3 moved on after
+        # the listing (its new judgment checks it): the others are marked, and the run fails at the end
+        listing = [pull(n, sha) for n, sha in prs] + [pull(9, SHA_C)]
+        listing[2] = pull(3, SHA_A)
+        code, text, gh = self.mark(listing, broken={2: "gh api failed: HTTP 500"})
+        self.assertEqual(code, 1)
+        # (the status of #2 was tried, and its comment was not written)
+        self.assertEqual(sorted(self.written(gh)), sorted([prs[0][1], prs[1][1], "1"]))
+        self.assertIn("#2: FAILED", text)
+        self.assertIn("#9: FAILED: its head could not be fetched", text)
+        self.assertIn("#3: its head moved after the listing", text)
+        self.assertIn("2 pull request(s) could not be checked or marked (#2, #9)", text)
+        # with the API's rate limit reached, the rest is left for the next run
+        code, text, gh = self.mark([pull(n, sha) for n, sha in prs],
+                                   broken={1: "gh api failed: HTTP 403: API rate limit exceeded for installation"})
+        self.assertEqual((code, sorted(self.written(gh))), (1, [prs[0][1]]))            # tried, and nothing after it
+        self.assertIn("the remaining pull requests are left for the next run", text)
+        self.assertIn("3 pull request(s) could not be checked or marked (#1, #2, #3)", text)
+        # zero open pull requests
+        code, text, gh = self.mark([])
+        self.assertEqual((code, gh.sent("repos/%s/" % REPO)), (0, []))
+        self.assertIn("0 open pull request(s) into main", text)
+
+    def test_the_marker_with_many_pull_requests(self):
+        # 150 heads, made with plumbing in the origin: one in three on main (proof/), the others on
+        # proof-axioms/ or only on submissions/.  Then a record of main: exactly the first third is marked.
+        base = self.run_git(self.origin, "rev-parse", "refs/heads/main")
+        index = os.path.join(self.tmp, "index")
+        heads, on_main = [], []
+        for i in range(150):
+            d = ("proof", "proof-axioms", "submissions")[i % 3]
+            blob = subprocess.run(["git", "--git-dir", self.origin, "hash-object", "-w", "--stdin"],
+                                  input=("-- %d\n" % i).encode(), stdout=subprocess.PIPE, check=True).stdout.decode().strip()
+            e = dict(os.environ, GIT_INDEX_FILE=index, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.org",
+                     GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.org")
+            subprocess.run(["git", "--git-dir", self.origin, "read-tree", base], env=e, check=True)
+            path = "submissions/p%d.json" % i if d == "submissions" else d + "/FLT/A.lean"
+            subprocess.run(["git", "--git-dir", self.origin, "update-index", "--add", "--cacheinfo", "100644,%s,%s" % (blob, path)],
+                           env=e, check=True)
+            tree = subprocess.run(["git", "--git-dir", self.origin, "write-tree"], env=e, stdout=subprocess.PIPE,
+                                  check=True).stdout.decode().strip()
+            sha = subprocess.run(["git", "--git-dir", self.origin, "commit-tree", tree, "-p", base, "-m", "pr %d" % i], env=e,
+                                 stdout=subprocess.PIPE, check=True).stdout.decode().strip()
+            self.run_git(self.origin, "update-ref", "refs/pull/%d/head" % (100 + i), sha)
+            heads.append((100 + i, sha))
+            if d == "proof":
+                on_main.append((100 + i, sha))
+        self.merge({"proof/FLT/B.lean": "-- record\n", "submissions/other.json": meta("O")})
+        listing = [pull(n, sha) for n, sha in reversed(heads)]               # the API lists the newest first
+        code, text, gh = self.mark(listing)
+        self.assertEqual(code, 0, text[-500:])
+        self.assertIn("150 open pull request(s)", text)
+        self.assertIn("current 100, not current 50 (newly marked 50)", text)
+        written = self.written(gh)
+        self.assertEqual(sorted(k for k in written if len(k) == 40), sorted(sha for _, sha in on_main))
+        self.assertEqual(sorted(int(k) for k in written if len(k) < 40), [n for n, _ in on_main])
+        # the order of the work is the order of the pull requests, oldest first
+        marked = [int(line.split(":")[0][1:]) for line in text.splitlines() if line.startswith("#")]
+        self.assertEqual(marked, sorted(marked))
+        # the API: two pages of listing, then per stale pull request one status read and one comment
+        # read, one status and one comment written; nothing for the 100 that are current
+        self.assertEqual(len(gh.calls), 2 + 50 * 4)
+
     def test_the_metadata_of_a_commit_in_the_old_layout(self):
         # The first records were made from commits with one shared submission.json at the top of
         # the tree.  Such a commit is still read as it was: the file is its metadata, whether or
@@ -1116,12 +1388,17 @@ class Records(Base):
 # ------------------------------------------------------------------------------ verdicts and reports
 
 class Verdicts(Base):
+    # The gate found the pull request current: proof/ on main (commit B) is t1, as at its merge base.
     GATE = {"kind": "go", "pr": 7, "head_sha": SHA_A, "build_run": 5, "merge_base": SHA_B, "base_tip": SHA_B,
-            "details": "", "boards": {"main": {"dir": "proof", "artifact": "submission-export-main",
-                                               "current_score": 100, "current_record": 3}}}
-    BOTH = dict(GATE, boards=dict(GATE["boards"], axioms={"dir": "proof-axioms", "current_score": 500,
-                                                           "artifact": "submission-export-axioms",
-                                                           "current_record": 0}))
+            "details": "", "default_branch": "main", "submitted": "2026-12-21T10:00:05Z",
+            "changed": ["main"], "base_trees": {"main": "t1"},
+            "boards": {"main": {"dir": "proof", "artifact": "submission-export-main",
+                                "current_score": 100, "current_record": 3}}}
+    BOTH = dict(GATE, changed=["main", "axioms"], base_trees={"main": "t1", "axioms": "a1"},
+                boards=dict(GATE["boards"], axioms={"dir": "proof-axioms", "current_score": 500,
+                                                    "artifact": "submission-export-axioms",
+                                                    "current_record": 0}))
+    STALE_MAIN = "main changed proof/ after this branch was last updated: merge main and push"
 
     def test_only_a_well_formed_record_is_a_pass(self):
         self.assertEqual(F.summarize_verdict(verdict("record", 5), "main"),
@@ -1154,6 +1431,8 @@ class Verdicts(Base):
                   (gate("paths", details="x"), {}, "failure"), (gate("no-proof"), {}, "failure"),
                   (gate("build-failed", details="failure"), {}, "failure"),
                   (gate("awaiting-approval"), {}, "pending"), (gate("not-current", details="proof/"), {}, "error"),
+                  (gate("stale", stale=["main"], details="proof/"), {}, "failure"),
+                  (gate("stale", stale=["main"], details="proof/"), {"main": v("record")}, "failure"),
                   (gate("error"), {"main": v("record")}, "error"), (gate("paths"), {"main": v("record")}, "failure"),
                   (gate("go", boards={}), {"main": v("record")}, "error")]
         states = []
@@ -1233,11 +1512,21 @@ class Verdicts(Base):
             F.read_artifact_members = saved
         return gh, code
 
-    def routes(self, head=SHA_A, comments=(), title="t"):
-        return {"repos/%s/pulls/7" % REPO: pull(7, head, title=title),
-                "repos/%s/issues/7/comments?per_page=100&page=1" % REPO: list(comments),
-                "POST repos/%s/statuses/%s" % (REPO, SHA_A): {}, "POST repos/%s/issues/7/comments" % REPO: {},
-                "PATCH repos/%s/issues/comments/55" % REPO: {}}
+    def routes(self, head=SHA_A, comments=(), title="t", tip=SHA_B, **on_main):
+        """The API as the report sees it.  tip: the tip of main when the report looks; on_main: the
+        trees of its proof directories, if not those of the merge base (t1, a1, k1)."""
+        routes = {"repos/%s/pulls/7" % REPO: pull(7, head, title=title),
+                  "repos/%s/issues/7/comments?per_page=100&page=1" % REPO: list(comments),
+                  "POST repos/%s/statuses/%s" % (REPO, SHA_A): {}, "POST repos/%s/issues/7/comments" % REPO: {},
+                  "PATCH repos/%s/issues/comments/55" % REPO: {}}
+        routes.update(tip_route(tip))
+        routes.update(trees(SHA_B))
+        routes.update(trees(tip, **on_main))
+        return routes
+
+    def comment(self, gh):
+        (_, body), = gh.sent("repos/%s/issues/7" % REPO)
+        return body["body"]
 
     def statuses(self, gh):
         return gh.sent("repos/%s/statuses/" % REPO)
@@ -1321,19 +1610,116 @@ class Verdicts(Base):
         self.assertEqual((code, status["state"], status["description"]), (0, "failure", "The build did not succeed"))
         gh, code = self.report(dict(self.GATE, kind="not-current", details="proof-axioms/"), self.routes())
         self.assertEqual((code, self.statuses(gh)[0][1]["state"]), (0, "error"))
+        # not current when the gate looked: nothing was judged, and the comment says what to do
+        gh, code = self.report(dict(self.GATE, kind="stale", stale=["axioms"], details="proof-axioms/", boards={},
+                                    changed=["main", "axioms"]), self.routes())
+        (_, status), = self.statuses(gh)
+        self.assertEqual((code, status["state"], status["description"]),
+                         (0, "failure", "main changed proof-axioms/ after this branch was last updated: merge main and push"))
+        body = self.comment(gh)
+        self.assertIn("%smain%s has changed %sproof-axioms/%s since this branch was created or last updated"
+                      % ((F.TICK,) * 4), body)
+        self.assertNotIn("For information only", body)
         gh, code = self.report(dict(self.GATE, kind="error", details="API down"), self.routes())
         self.assertEqual((code, self.statuses(gh)[0][1]["state"]), (1, "error"))
 
     def test_notes(self):
-        gh, _ = self.report(dict(self.GATE, base_tip=SHA_C), self.routes(title="smaller [skip ci]"),
+        # Behind main, in files that do not matter: no note about it, and the verdict counts.
+        gh, _ = self.report(dict(self.GATE, base_tip=SHA_C), self.routes(title="smaller [skip ci]", tip=SHA_C,
+                                                                        axioms="a2", tokens="k2"),
                             {"main": verdict("record")})
-        body = gh.sent("repos/%s/issues/7" % REPO)[0][1]["body"]
-        self.assertIn("behind the default branch", body)
-        self.assertIn("merge the default branch into the branch of this pull request", body)   # what to do
-        self.assertIn("The judge then runs again", body)
+        self.assertEqual(self.statuses(gh)[0][1]["state"], "success")
+        body = self.comment(gh)
+        self.assertNotIn("behind", body)
+        self.assertNotIn(F.STALE_START, body)
         self.assertIn("skip workflows", body)
-        gh, _ = self.report(self.GATE, self.routes(), {"main": verdict("record")})                # up to date
-        self.assertNotIn("behind the default branch", gh.sent("repos/%s/issues/7" % REPO)[0][1]["body"])
+        # when the pull request received the commit (RULES.md, section 7, orders by it)
+        self.assertIn("Commit %s, submitted 2026-12-21 10:00:05 UTC. [Build log]" % SHA_A, body)
+        gh, _ = self.report(dict(self.GATE, submitted=""), self.routes(), {"main": verdict("record")})
+        self.assertIn("Commit %s. [Build log]" % SHA_A, self.comment(gh))
+
+    def test_a_pull_request_that_main_overtook_is_not_a_pass(self):
+        # The gate found it current.  While the judge jobs ran, a record on the same board was
+        # merged: proof/ on main is now t2.  The verdict is shown for information, and it fails.
+        gh, code = self.report(self.GATE, self.routes(tip=SHA_C, main="t2"), {"main": verdict("record")})
+        self.assertEqual(code, 0)
+        (path, status), = self.statuses(gh)
+        self.assertEqual((path, status["state"], status["description"]),
+                         ("repos/%s/statuses/%s" % (REPO, SHA_A), "failure", self.STALE_MAIN))
+        body = self.comment(gh)
+        self.assertTrue(body.startswith(F.COMMENT_MARKER + "\n\n" + F.STALE_START + "\n## FLTspeedrun judge: not current"))
+        self.assertIn("merge %smain%s into it, resolve the conflicts if GitHub reports any, and push. The judge then "
+                      "runs again" % (F.TICK, F.TICK), body)
+        self.assertIn("This note is about commit %s." % SHA_A, body)
+        self.assertLess(body.index(F.STALE_END), body.index("**For information only.**"))
+        self.assertLess(body.index("**For information only.**"), body.index("Score 90"))     # the verdict, below
+        # A record on another board, a change of other files: it stays a pass.
+        gh, _ = self.report(self.GATE, self.routes(tip=SHA_C, axioms="a2", tokens="k2"), {"main": verdict("record")})
+        self.assertEqual([s["state"] for _, s in self.statuses(gh)], ["success"])
+        # Two boards: not current if either changed, and the description names what changed.
+        two = {"main": verdict("record"), "axioms": verdict("record", 450, board="axioms")}
+        for change, dirs in (({"main": "t2"}, "proof/"), ({"axioms": "a2"}, "proof-axioms/"),
+                             ({"main": "t2", "axioms": "a2"}, "proof/ and proof-axioms/")):
+            gh, code = self.report(self.BOTH, self.routes(tip=SHA_C, **change), two)
+            (_, status), = self.statuses(gh)
+            self.assertEqual((code, status["state"], status["description"]),
+                             (0, "failure", "main changed %s after this branch was last updated: merge main and push" % dirs))
+            self.assertEqual(self.comment(gh).count("---"), 1)                  # both sections, for information
+        # Not a record, or a failed build: it fails anyway, and the comment says what to do first.
+        gh, _ = self.report(self.GATE, self.routes(tip=SHA_C, main="t2"), {"main": verdict("not-a-record", 100)})
+        self.assertEqual(self.statuses(gh)[0][1]["description"], self.STALE_MAIN)
+        gh, _ = self.report(dict(self.GATE, kind="build-failed", details="failure", boards={}),
+                            self.routes(tip=SHA_C, main="t2"))
+        self.assertEqual(self.statuses(gh)[0][1]["description"], self.STALE_MAIN)
+        self.assertIn("the build failed", self.comment(gh))
+
+    def test_a_judgment_that_began_before_the_push_cannot_undo_the_mark(self):
+        # The interleaving of stale.yml and judge.yml.  The gate saw main at B, where the pull request
+        # was current, and the kernels started.  Then a record of proof/ was merged (main at C) and
+        # stale.yml set the status of the head to failure.  The report that ends this judgment must
+        # not set it back to success: it reads the tip of main itself.
+        gh, code = self.report(self.GATE, self.routes(tip=SHA_C, main="t2"), {"main": verdict("record")})
+        self.assertEqual([(s["state"], s["description"]) for _, s in self.statuses(gh)], [("failure", self.STALE_MAIN)])
+        # The push lands between the report's look at main and its status: the report writes success,
+        # looks again, and writes failure.  (A push after that starts stale.yml, which marks it then.)
+        routes = self.routes()
+        routes.update(trees(SHA_C, main="t2"))
+        routes["repos/%s/git/ref/heads/main" % REPO] = Answers(*[tip_route(c)["repos/%s/git/ref/heads/main" % REPO]
+                                                                 for c in (SHA_B, SHA_C)])
+        gh, code = self.report(self.GATE, routes, {"main": verdict("record")})
+        self.assertEqual((code, [s["state"] for _, s in self.statuses(gh)]), (0, ["success", "failure"]))
+        self.assertEqual(self.statuses(gh)[-1][1]["description"], self.STALE_MAIN)
+        self.assertIn(F.STALE_START, self.comment(gh))                       # the comment says the last word
+        # ... in another directory only: the success stands
+        routes = self.routes()
+        routes.update(trees(SHA_C, axioms="a2"))
+        routes["repos/%s/git/ref/heads/main" % REPO] = Answers(*[tip_route(c)["repos/%s/git/ref/heads/main" % REPO]
+                                                                 for c in (SHA_B, SHA_C)])
+        gh, code = self.report(self.GATE, routes, {"main": verdict("record")})
+        self.assertEqual((code, [s["state"] for _, s in self.statuses(gh)]), (0, ["success"]))
+        # main cannot be read: never success (the run fails, a maintainer runs the judge again)
+        for answers in ((F.Fail("gh api failed: HTTP 502"),), (tip_route(SHA_B)["repos/%s/git/ref/heads/main" % REPO],
+                                                               F.Fail("gh api failed: HTTP 502"))):
+            routes = self.routes()
+            routes["repos/%s/git/ref/heads/main" % REPO] = Answers(*answers)
+            gh, code = self.report(self.GATE, routes, {"main": verdict("record")})
+            self.assertEqual(code, 1)
+            self.assertEqual(self.statuses(gh)[-1][1]["state"], "error")
+            self.assertNotIn("success", [s["state"] for _, s in self.statuses(gh)][-1:])
+            self.assertIn("could not check whether %smain%s changed" % (F.TICK, F.TICK), self.comment(gh))
+
+    def test_a_gate_of_the_previous_version(self):
+        # A judgment in progress when this version is merged: its gate recorded neither the changed
+        # boards, nor their trees, nor the default branch, and its workflow gives the report no
+        # DEFAULT_BRANCH.  The report takes them from the boards judged, the API and the repository.
+        old = {k: v for k, v in self.GATE.items() if k not in ("changed", "base_trees", "default_branch", "submitted")}
+        os.environ.pop("DEFAULT_BRANCH", None)
+        routes = dict(self.routes(tip=SHA_C, main="t2"), **{"repos/%s" % REPO: {"default_branch": "main"}})
+        gh, code = self.report(old, routes, {"main": verdict("record")})
+        self.assertEqual(self.statuses(gh)[0][1]["description"], self.STALE_MAIN)
+        gh, code = self.report(old, dict(self.routes(tip=SHA_C, axioms="a2"), **{"repos/%s" % REPO: {"default_branch": "main"}}),
+                               {"main": verdict("record")})
+        self.assertEqual(self.statuses(gh)[0][1]["state"], "success")
 
     def test_verdict_artifact_is_read_as_data(self):
         path = os.path.join(self.tmp, "v.zip")
@@ -1806,7 +2192,8 @@ class Workflows(unittest.TestCase):
         self.assertEqual(write, {"build.yml": [], "ci.yml": [], "submission.yml": [],
                                  "judge.yml": ["pull-requests", "statuses"],
                                  "pages.yml": ["id-token", "pages"],
-                                 "record.yml": ["contents", "id-token", "pages"]})
+                                 "record.yml": ["contents", "id-token", "pages"],
+                                 "stale.yml": ["pull-requests", "statuses"]})
 
     def test_submitted_code_never_meets_a_token(self):
         flows = workflows()
@@ -1816,7 +2203,7 @@ class Workflows(unittest.TestCase):
             self.assertNotIn("github.token", flows[name], name)
         # elsewhere the token is given to single steps, never to a whole job, and never to
         # the step that runs the kernels on the export
-        for name in ("judge.yml", "record.yml", "pages.yml"):
+        for name in ("judge.yml", "record.yml", "pages.yml", "stale.yml"):
             for line in flows[name].splitlines():
                 if "GH_TOKEN:" in line:
                     self.assertTrue(line.startswith(" " * 10 + "GH_TOKEN"), "%s: %r" % (name, line))
@@ -1870,6 +2257,28 @@ class Workflows(unittest.TestCase):
         self.assertIn("fltci.py token-check", plan)
         self.assertLess(plan.index("check_source.py --repo"), plan.index("fltci.py token-check"))
         self.assertNotIn("fltci.py token-check", job(flows["build.yml"], "build"))
+
+    def test_the_marker_is_wired(self):
+        flows = workflows()
+        stale = flows["stale.yml"]
+        # every push to main that changes a proof directory, and by hand; nothing else
+        on = stale[stale.index("\non:"):stale.index("\npermissions:")]
+        self.assertEqual(re.findall(r"^\s+- '([^']+)'$", on, re.M), ["%s/**" % d for d in F.BOARDS.values()])
+        self.assertIn("    branches: [main]", on)
+        self.assertEqual(re.findall(r"^  ([a-z_]+):", on, re.M), ["push", "workflow_dispatch"])
+        # one job, with exactly the permissions it needs, reading the code of main and nothing of a pull request
+        mark = job(stale, "mark")
+        self.assertEqual(re.findall(r"^\s+([a-z-]+): (read|write)\b", mark, re.M),
+                         [("contents", "read"), ("pull-requests", "write"), ("statuses", "write")])
+        self.assertNotIn("ref:", stale)
+        self.assertEqual([b for b in run_blocks(stale) if "shell: bash" not in b],       # (defaults: run: shell:)
+                         ['python3 -I .github/scripts/fltci.py mark-stale --work "$RUNNER_TEMP/stale"'])
+        self.assertIn("DEFAULT_BRANCH: " + EXPRESSION + " github.event.repository.default_branch }}", mark)
+        self.assertIn("cancel-in-progress: false", stale)
+        # judge.yml: the gate passes the time of the build run, the report the default branch
+        judge = flows["judge.yml"]
+        self.assertIn("RUN_CREATED: " + EXPRESSION + " github.event.workflow_run.created_at }}", job(judge, "gate"))
+        self.assertIn("DEFAULT_BRANCH: " + EXPRESSION + " github.event.repository.default_branch }}", job(judge, "report"))
 
     def test_the_metadata_is_wired(self):
         flows = workflows()

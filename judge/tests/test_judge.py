@@ -190,6 +190,16 @@ def main():
     md = judge.render(record, CFG)
     check("report for a record", "new record" in md and "33,920,067" in md and "-79,933" in md and "| con-ron | pass | 900 s | 6,000 MB |" in md
           and "| axioms | 158,727,714 | 103,656 |" in md, md)
+    check("the change from the record, absolute and relative", "Current record: 34,000,000 (-79,933, -0.235%)." in md, md)
+    small = json.loads(json.dumps(record)); small.update(board="tokens", score=1046983, current_record=1046985, tokens=1046983)
+    md = judge.render(small, CFG)
+    check("a change of 2 tokens is not shown as zero", "Current record: 1,046,985 (-2, -0.00019%)." in md and "0.000%" not in md, md)
+    check("relative changes: three decimals, two significant digits below 0.01 percent, never a zero for a change",
+          [judge.fmt_change(d, b) for d, b in ((-2, 1046985), (3, 1046985), (-1, 33920067), (-104, 1046985), (-105, 1046985),
+                                                (-79933, 34000000), (0, 1046985), (1, 3))]
+          == ["-0.00019%", "+0.00029%", "-0.0000029%", "-0.0099%", "-0.010%", "-0.235%", "+0.000%", "+33.333%"]
+          and all(judge.fmt_change(d, 33920067).strip("+-%.0") for d in range(-50, 50) if d),
+          [judge.fmt_change(d, b) for d, b in ((-2, 1046985), (3, 1046985), (-1, 33920067))])
     bad = json.loads(json.dumps(record)); bad["verdict"] = "invalid"; bad["kernels"][1].update(result="fail", detail=HOSTILE)
     bad["reasons"] = ["con-ron: fail (" + HOSTILE + ")"]
     bad["optional_kernels"] = [dict(record["kernels"][1], id="nanoda", name="nanoda", result="error", detail=HOSTILE)]

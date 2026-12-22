@@ -1,0 +1,68 @@
+# Marks the open submissions that a push to main has made stale.
+#
+# A pull request is current for a leaderboard if the leaderboard's directory on main is the same
+# tree as at the merge base of the pull request (RULES.md, section 7).  It can be merged only if
+# it is current for every leaderboard whose directory it changes.  Changes to other directories,
+# to submissions/, to the judge or to the page do not matter.  The judge checks this when it
+# starts and again when it reports; this workflow covers the pull requests that the judge has
+# already reported on.
+#
+# After every push to main that changes proof/, proof-axioms/ or proof-tokens/ (in practice: a
+# record was merged), and by hand, it lists the open pull requests into main and fetches the
+# commits and trees of main and of their heads into a bare repository: no file contents, nothing
+# checked out, nothing of a pull request executed.  For each pull request it finds the
+# directories that the head changes relative to the merge base with the tip of main, as it is
+# when the run fetches it, and whether main changed any of them since that merge base.  If so,
+# the status "FLTspeedrun judge" on the head commit becomes failure, "main changed DIR/ after this
+# branch was last updated: merge main and push", and the judge's comment gets a note at its top
+# that says what to do (or a comment with that note is added).  Pull requests that are current
+# are left alone.  What is already written is not written again, so a run can be repeated.  Of a
+# pull request only its number and its head commit id are used: titles, branch names and file
+# names never reach a command line, a path or the log.  A failure on one pull request is
+# reported at the end of the run and does not stop the others.
+#
+# Only the report job of judge.yml ever sets the status to success, and only after it has
+# checked the tip of main itself, so a judgment that began before a push cannot undo a mark.
+name: FLTspeedrun stale
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'proof/**'
+      - 'proof-axioms/**'
+      - 'proof-tokens/**'
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+# One run at a time.  A newer run waits and replaces one that is waiting, never one that is
+# running; each run compares with the tip of main as it is when the run fetches it.
+concurrency:
+  group: stale
+  cancel-in-progress: false
+
+jobs:
+  mark:
+    name: Mark stale pull requests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read        # this repository's scripts; the commits and trees of main and of the pull requests
+      pull-requests: write  # the list of open pull requests; the note in the judge's comment
+      statuses: write       # the status "FLTspeedrun judge" on the head commit of a stale pull request
+    steps:
+      - name: Check out the judge (default branch)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Mark the pull requests that are not current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 -I .github/scripts/fltci.py mark-stale --work "$RUNNER_TEMP/stale"

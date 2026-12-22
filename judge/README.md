@@ -527,7 +527,9 @@ kernels. Exit status 0 for `record`, 1 for `not-a-record` and `invalid`, 2 for `
 
 `verdict.md` is a short report for a pull-request comment. Strings that can come from a
 submission (names quoted in reasons, kernel messages) are reduced to letters, digits and
-a few punctuation marks before they are written into it.
+a few punctuation marks before they are written into it. It gives the score and its difference
+from the current record, as a number and in percent: with three decimals, or with two significant
+digits for a change below 0.01 percent, so that a change of a few tokens does not read as zero.
 
 ### `make_record.py`
 
@@ -601,6 +603,9 @@ be stopped; see the top of `tests/e2e.py`.
 ## What the judge does not do
 
 - It does not decide what a record is worth beyond the numbers it reports, and it does not merge.
+- It does not decide when a pull request can be merged. The workflows in `.github/` do that around
+  it: their status is green only if the pull request is also current for every directory it changes
+  (RULES.md, section 7), and `stale.yml` turns it red when a new record changes one of them.
 - The sandbox is not part of the argument for a verdict. It protects the machine that
   builds. A build that escapes it can still only hand over an export.
 - A kernel-special name introduced after Lean 4.34.1 is not protected by the base table.

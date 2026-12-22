@@ -457,6 +457,21 @@ neither of them can check every seed record within these limits.
   leaderboards.
 - If two pull requests would both beat the record, the one merged first becomes the record, and
   the other must then beat the new record.
+- A pull request can be merged only while it is *current* for every leaderboard whose directory it
+  changes: that directory on `main` must be as it was at the commit of `main` from which the pull
+  request branched, or which it merged last. A record on another leaderboard, or a change to any
+  other file, does not affect this. When a new record changes a directory that an open pull
+  request also changes, the judge marks that pull request as not current. Its author then has to
+  merge `main` into the branch and push, and the judge runs again, against the new record.
+- When several submissions to one leaderboard can be merged at the same time, the one submitted
+  first is merged first. A submission counts as submitted at the time its pull request received
+  the commit that is judged, and the judge's comment gives that time. A submission that cannot be
+  merged has no claim on the order: one that is not valid, is not a record, is not current or is
+  in conflict with `main`, and one that is waiting for its author. If an earlier submission to the
+  same leaderboard is waiting only for a verdict of the judge, because its judge is still running
+  or because it was set aside while a record was being published, a later one is not merged
+  before that verdict. The later one waits at most one hour, counted from the time it could have
+  been merged.
 - The judge's report on a pull request describes the proof before the merge. After the merge the
   judge builds the merged commit again, and the score of that build is the one that is published,
   provided the proof passes every check and still beats the record.
@@ -521,4 +536,5 @@ running the corrected check on the submission.
 
 Submissions are public. Do not submit material you have no right to release under the license of
 this repository. Submissions that attempt to attack the judge, its infrastructure or other
-participants are rejected, and their authors may be excluded.
+participants are rejected, and their authors may be excluded. If a submission builds on another
+contestant's open pull request, please say so in its summary.

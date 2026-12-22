@@ -1213,11 +1213,132 @@ def bundle : IO Unit := do
       if (← node g x).key != n.key then g.changed.modify (·.set! x true)
   g.log.set #[]
 
+/-! ### Functions which are no longer needed
+
+The other passes leave some functions with a single call, and some of the form
+`fun x => f x`. Here we remove those if it saves something. We do the
+same with local definitions and with projections of explicit pairs. -/
+
+/-- The nodes of the proofs, parts first. -/
+def ordered (roots : Array Nat) : IO (Array Nat) := do
+  let seen ← IO.mkRef (Array.replicate (← count g.nodes) false)
+  let order ← IO.mkRef #[]
+  let rec visit (fuel x : Nat) : IO Unit := do
+    match fuel with
+    | 0 => throw <| IO.userError "deep recursion"
+    | fuel + 1 =>
+      if x == 0 || (← at! seen x) then return
+      seen.modify (·.set! x true)
+      let (a, b, c) := kids (← node g x)
+      visit fuel a; visit fuel b; visit fuel c
+      order.modify (·.push x)
+  for x in roots do visit 100000 x
+  order.get
+
+/-- Let equal terms be the same node again. -/
+def merge (roots : Array Nat) : IO Unit := do
+  let same ← IO.mkRef (Array.replicate (← count g.nodes) 0)
+  let mut known : Std.HashMap UInt64 Nat := {}
+  for x in ← ordered g roots do
+    let n ← node g x
+    let kids := n.kind != .var && n.kind != .atom
+    let a ← if kids then at! same n.a else pure n.a
+    let b ← if kids && n.kind != .proj then at! same n.b else pure n.b
+    let c ← if n.kind == .letE then at! same n.c else pure n.c
+    let new := { n with a, b, c }
+    match known[new.key]? with
+    | some y => same.modify (·.set! x y)
+    | none =>
+      if new.key != n.key then assign g x new
+      known := known.insert new.key x
+      same.modify (·.set! x x)
+  for x in roots do
+    let y ← at! same x
+    if y != x then assign g x (← node g y)
+  g.spines.set #[]
+
+/-- A simpler form of a node, if there is one. -/
+def simpler (x : Nat) : IO (Option Nat) := do
+  let n ← node g x
+  match n.kind with
+  | .lam =>
+    let { kind, a, b, .. } ← node g n.b
+    unless kind == .app && (← node g b).kind == .var && (← node g b).a == 0 do return none
+    if (← at! g.free a) &&& 1 == 1 then return none
+    -- The kernel finds `fun p => Nat.Prime p` in statements.
+    if let some (c, _) ← constant? g a then if c.name == `Nat.Prime then return none
+    mapVars g (fun i d => var g (i - 1 + d)) a
+  | .app =>
+    let f ← node g n.a
+    unless f.kind == .lam && (← refs g n.a) == 1 do return none
+    subst g f.b #[n.b]
+  | .letE => subst g n.c #[n.b]
+  | .proj =>
+    let (f, args) ← spine g n.a
+    let some (.ctorInfo c, _) ← constant? g f | return none
+    let .proj s i _ := (← at! g.atoms n.b) | return none
+    unless c.induct == s && args.size == c.numParams + c.numFields do return none
+    return args[c.numParams + i]!
+  | _ => return none
+
+/-- Undo functions with few calls if they do not pay any more. -/
+def unfold (roots : Array Nat) : IO Unit := do
+  let mut calls : Std.HashMap Nat (Array (Nat × Array Nat)) := {}
+  let mut order := #[]
+  for x in ← ordered g roots do
+    let n ← node g x
+    if n.kind == .lam then
+      if (← refs g x) ≤ 12 then
+        order := order.push x
+        calls := calls.insert x #[]
+    else if n.kind == .app then
+      let (f, args) ← spine g x
+      if calls.contains f && !(← at! g.keep x) then
+        calls := calls.modify f (·.push (x, args))
+  for f in order do
+    let places := calls[f]!
+    if places.isEmpty then continue
+    let mut k := 0
+    let mut body := f
+    while (← node g body).kind == .lam && places.any (·.2.size > k) do
+      body := (← node g body).b
+      k := k + 1
+    let before ← g.total.get
+    let mut old := #[]
+    for (x, args) in places do
+      if args.size != k || (← refs g x) == 0 then continue
+      -- Other changes can have reached this call.
+      let (f', args) ← spine g x
+      if f' != f || args.size != k then continue
+      old := old.push (x, ← node g x)
+      assign g x (← node g (← subst g body args))
+    if (← g.total.get) < before then
+      for (x, _) in old do g.changed.modify fun a => if x < a.size then a.set! x true else a
+    else for (x, n) in old.reverse do assign g x n
+  merge g roots
+
+/-- Rewrite each node where it saves something, then undo functions. -/
+def simplify (roots : Array Nat) : IO Unit := do
+  for x in ← ordered g roots do
+    if (← refs g x) == 0 || (← at! g.keep x) then continue
+    let some y ← simpler g x | continue
+    let old ← node g x
+    let before ← g.total.get
+    assign g x (← node g y)
+    if (← g.total.get) < before then
+      g.changed.modify fun a => if x < a.size then a.set! x true else a
+    else assign g x old
+  merge g roots
+  unfold g roots
+  g.log.set #[]
+
 /-! ### The command -/
 
-inductive Pass | patterns | terms | order | bundle
+inductive Pass | patterns | terms | order | bundle | simplify
 
-def isOwn (stage n : Name) : Bool := stage.isPrefixOf (privateToUserName n) || stage.isPrefixOf n
+/-- Whether a module belongs to the project and not to Mathlib. -/
+def isOwn (module : Name) : Bool :=
+  #[`OAI, `Factor, `Endgame, `Height, `ShortFLT, `Stage, `FLT].contains module.getRoot
 
 /-- Rewrite the proof `src` and its lemmas in the namespace `src`, and state everything
 in that namespace again under `dest`. Definitions and statements only change their names.
@@ -1225,6 +1346,7 @@ A definition can cite a lemma, for instance for the laws of a structure. Then it
 the new proof itself, which saves the statement, unless the lemma should `keep` its name. -/
 def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM Unit := do
   let env ← getEnv
+  let own := env.header.moduleNames.map isOwn
   let core ← read
   let state ← get
   -- Use little time on a comparison. A pattern is not worth more.
@@ -1245,9 +1367,11 @@ def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM 
     match fuel with
     | 0 => throwError "deep recursion"
     | fuel + 1 =>
-      if !isOwn src n || (← seen.get).contains n then return
+      if let some i := env.getModuleIdxFor? n then unless own[i.toNat]! do return
+      if (← seen.get).contains n then return
       seen.modify (·.insert n)
-      names.modify (·.insert n (n.replacePrefix src dest))
+      names.modify (·.insert n (if src.isPrefixOf n then n.replacePrefix src dest else
+        dest ++ `base ++ n))
       let some c := env.find? n | return
       match c with
       | .ctorInfo a => return ← visit fuel a.induct
@@ -1291,6 +1415,7 @@ def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM 
   let roots := kept ++ proofs.map (·.2)
   for pass in passes do
     match pass with
+    | .simplify => simplify g roots
     | .patterns => state ← round g state
     | .terms => shareTerms g roots
     | .order => reorderAll g
@@ -1300,6 +1425,12 @@ def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM 
   let names ← names.get
   let memo ← IO.mkRef {}
   let new (e : Expr) : CoreM Expr := do toExpr g memo names (← ofExpr g e)
+  -- Proofs in types make the kernel slow, so lemmas in types keep their names too.
+  let mut cited : NameSet := {}
+  for c in ← order.get do
+    cited := cited ++ c.type.getUsedConstantsAsSet
+    if let .inductInfo a := c then
+      for k in a.ctors do cited := cited ++ (env.find? k).get!.type.getUsedConstantsAsSet
   let mut proof : NameMap Nat := {}
   for (n, x) in proofs do proof := proof.insert n x
   for c in ← order.get do
@@ -1311,7 +1442,8 @@ def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM 
         | some x => toExpr g memo names x
         | none => new a.value
       -- Put the proof itself in the place of the lemma, which saves the statement.
-      if c.name != src && isProof c && !keep (c.name.replacePrefix (src ++ `lemmas) .anonymous) then
+      if c.name != src && isProof c && !cited.contains c.name &&
+          !keep (c.name.replacePrefix (src ++ `lemmas) .anonymous) then
         memo.modify (·.insert (← atom g (.const c.name [])) value)
         continue
       addDecl <| .thmDecl { a with name, type, value, all := [name] }
@@ -1323,6 +1455,8 @@ def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM 
       let ctors ← a.ctors.mapM fun k => do
         return { name := (names.find? k).get!, type := ← new (env.find? k).get!.type }
       addDecl <| .inductDecl a.levelParams a.numParams [{ name, type, ctors }] false
+    | .opaqueInfo a =>
+      addDecl <| .opaqueDecl { a with name, type, value := ← new a.value, all := [name] }
     | _ => throwError "unexpected declaration {c.name}"
   unless root.levelParams.isEmpty do throwError "unexpected universe parameter"
 
@@ -1332,6 +1466,6 @@ elab "share_patterns " dest:ident " from " src:ident : command => do
   let src ← resolveGlobalConstNoOverload src
   let dest := (← getCurrNamespace) ++ dest.getId
   liftCoreM <| build src dest Proofs.keepPadic
-    [.terms, .patterns, .patterns, .patterns, .terms, .patterns, .order, .bundle]
+    [.simplify, .terms, .patterns, .simplify, .patterns, .patterns, .order, .bundle, .simplify]
 
 end ShortFLT.Patterns

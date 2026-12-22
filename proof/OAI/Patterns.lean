@@ -1614,7 +1614,7 @@ def align (proofs : Array Nat) : IO Unit := do
   let prop ← atom g (.const ``True [])
   let proof ← atom g (.const ``True.intro [])
   inc g prop; inc g proof
-  -- The terms in proofs, but not the types of variables, and 64 times their own bytes.
+  -- The terms in proofs, and 64 times their own bytes.
   let size ← count g.nodes
   let mut own := Array.replicate size 0
   let mut inside := Array.replicate size false
@@ -1634,8 +1634,8 @@ def align (proofs : Array Nat) : IO Unit := do
       match n.kind with
       | .var | .atom => pure ()
       | .app => inside := (inside.set! n.a true).set! n.b true
-      | .lam | .pi => inside := inside.set! n.b true
-      | .letE => inside := (inside.set! n.b true).set! n.c true
+      | .lam | .pi => inside := (inside.set! n.a true).set! n.b true
+      | .letE => inside := ((inside.set! n.a true).set! n.b true).set! n.c true
       | .proj => inside := inside.set! n.a true
       if n.kind == .app || n.kind == .lam then
         if own[x]! ≥ 64 * 24 && own[x]! ≤ 64 * 2000 then
@@ -1953,6 +1953,6 @@ elab "share_patterns " dest:ident " from " src:ident : command => do
   let dest := (← getCurrNamespace) ++ dest.getId
   liftCoreM <| build src dest keepLemma
     [.simplify 300000, .terms, .align, .patterns, .patterns, .order, .simplify 64, .bundle,
-      .patterns, .simplify 64, .align]
+      .patterns, .simplify 64, .align, .align]
 
 end ShortFLT.Patterns

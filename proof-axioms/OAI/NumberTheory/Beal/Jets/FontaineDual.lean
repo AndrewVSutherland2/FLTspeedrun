@@ -2,8 +2,13 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Beal.Jets.FontaineBase
 public import Mathlib.Algebra.DualNumber
-import Mathlib.RingTheory.Smooth.Field
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.Algebra.Polynomial.Identities
+import Mathlib.Algebra.Polynomial.Reverse
+import Mathlib.FieldTheory.Minpoly.Field
+import Mathlib.FieldTheory.Separable
+import Mathlib.Order.Zorn
+import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.Tactic
 
 @[expose] public noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
@@ -16,52 +21,138 @@ section
 
 variable {K : Type} [Field K] [CharZero K] {S : Type} [CommRing S]
 
-open KaehlerDifferential TensorProduct
+open Polynomial in
+/-- A field of characteristic zero lifts through a kernel of square zero. Take a maximal
+subring `T` that meets the kernel only in zero. It contains the inverses of its elements,
+so it is a field. A transcendental element of `K` lifts to any preimage, and an algebraic
+one to the root found by one Newton step, so `T` maps onto `K`. -/
+private lemma exists_section {K R : Type*} [Field K] [CharZero K] [CommRing R] (f : R →+* K)
+    (surj : Function.Surjective f) (nil : ∀ x, f x = 0 → x * x = 0) :
+    ∃ σ : K →+* R, ∀ x, f (σ x) = x := by
+  have unit (t : R) (h : f t ≠ 0) : ∃ s, t * s = 1 := by
+    obtain ⟨s, hs⟩ := surj (f t)⁻¹
+    have := nil (t * s - 1) (by rw [map_sub, map_mul, hs, mul_inv_cancel₀ h, map_one, sub_self])
+    exact ⟨s * (2 - t * s), by linear_combination -this⟩
+  obtain ⟨T, hT, max⟩ := zorn_le₀ {T : Subring R | ∀ x ∈ T, f x = 0 → x = 0} fun c hc h => by
+    rcases c.eq_empty_or_nonempty with rfl | hne
+    · refine ⟨⊥, fun x hx h => ?_, by simp⟩
+      obtain ⟨n, rfl⟩ := Subring.mem_bot.1 hx
+      rw [map_intCast, Int.cast_eq_zero] at h
+      rw [h, Int.cast_zero]
+    · refine ⟨sSup c, fun x hx => ?_, fun _ => le_sSup⟩
+      obtain ⟨T, hT, hx⟩ := (Subring.mem_sSup_of_directedOn hne h.directedOn).1 hx
+      exact hc hT x hx
+  -- A lift that satisfies the equations of its image can be adjoined to `T`.
+  have ext (y : R) (h : ∀ Q : T[X], f (Q.eval₂ T.subtype y) = 0 → Q.eval₂ T.subtype y = 0) :
+      y ∈ T := by
+    refine max (y := (eval₂RingHom T.subtype y).range) ?_ (fun t ht => ⟨C ⟨t, ht⟩, eval₂_C _ _⟩)
+      ⟨X, eval₂_X _ _⟩
+    rintro _ ⟨Q, rfl⟩
+    exact h Q
+  have inv (t : R) (ht : t ∈ T) (h : f t ≠ 0) : ∃ s ∈ T, t * s = 1 := by
+    obtain ⟨s, hs⟩ := unit t h
+    refine ⟨s, ext s fun Q hQ => ?_, hs⟩
+    let : Invertible s := ⟨t, hs, mul_comm t s ▸ hs⟩
+    rw [← eval₂_reverse_mul_pow T.subtype s Q] at hQ ⊢
+    change f (Q.reverse.eval₂ T.subtype (⟨t, ht⟩ : T).1 * _) = 0 at hQ
+    change Q.reverse.eval₂ T.subtype (⟨t, ht⟩ : T).1 * _ = 0
+    have hs0 : f s ≠ 0 := fun h => by simpa [h] using congrArg f hs
+    rw [map_mul, map_pow, mul_eq_zero_iff_right (pow_ne_zero _ hs0)] at hQ
+    rw [show Q.reverse.eval₂ T.subtype (⟨t, ht⟩ : T).1 = _ from
+      eval₂_at_apply T.subtype (⟨t, ht⟩ : T)] at hQ ⊢
+    exact (congrArg (· * _) (hT _ (Subtype.prop _) hQ)).trans (zero_mul _)
+  let φ := f.comp T.subtype
+  have inj : Function.Injective φ := (injective_iff_map_eq_zero φ).2 fun t h =>
+    Subtype.ext (hT _ t.2 h)
+  have : CharZero T := (φ.charZero_iff inj).2 inferInstance
+  let : Field T := IsField.toField
+    { exists_pair_ne := ⟨0, 1, zero_ne_one⟩
+      mul_comm := mul_comm
+      mul_inv_cancel := fun {t} h => by
+        obtain ⟨s, hs, e⟩ := inv t.1 t.2 fun h' => h (Subtype.ext (hT _ t.2 h'))
+        exact ⟨⟨s, hs⟩, Subtype.ext e⟩ }
+  have full (x : K) : ∃ y ∈ T, f y = x := by
+    let := φ.toAlgebra
+    obtain ⟨y, rfl⟩ := surj x
+    have key (Q : T[X]) (y) : f (Q.eval₂ T.subtype y) = aeval (f y) Q := hom_eval₂ _ _ _ _
+    by_cases hx : IsIntegral T (f y)
+    · let P := minpoly T (f y)
+      have h0 : f (P.eval₂ T.subtype y) = 0 := (key _ _).trans (minpoly.aeval _ _)
+      have h1 : f (P.derivative.eval₂ T.subtype y) ≠ 0 := by
+        rw [key]
+        exact (minpoly.irreducible hx).separable.aeval_derivative_ne_zero (minpoly.aeval _ _)
+      obtain ⟨c, hc⟩ := unit _ h1
+      let z := y + -(P.eval₂ T.subtype y * c)
+      have hz : f z = f y := by rw [map_add, map_neg, map_mul, h0, zero_mul, neg_zero, add_zero]
+      have hr : P.eval₂ T.subtype z = 0 := by
+        obtain ⟨k, hk⟩ := binomExpansion (P.map T.subtype) y (-(P.eval₂ T.subtype y * c))
+        rw [derivative_map, eval_map, eval_map, eval_map] at hk
+        rw [hk]
+        linear_combination (-(P.eval₂ T.subtype y)) * hc + (k * c ^ 2) * nil _ h0
+      refine ⟨z, ext z fun Q hQ => ?_, hz⟩
+      rw [key, hz] at hQ
+      obtain ⟨q, rfl⟩ := minpoly.dvd T _ hQ
+      rw [eval₂_mul, hr, zero_mul]
+    · refine ⟨y, ext y fun Q hQ => ?_, rfl⟩
+      by_contra h
+      have hQ0 : Q ≠ 0 := by rintro rfl; exact h (eval₂_zero _ _)
+      exact hx (isAlgebraic_iff_isIntegral.1 ⟨Q, hQ0, (key _ _).symm.trans hQ⟩)
+  let e : T ≃+* K := .ofBijective φ ⟨inj, fun x => let ⟨y, hy, h⟩ := full x; ⟨⟨y, hy⟩, h⟩⟩
+  exact ⟨T.subtype.comp e.symm, e.apply_symm_apply⟩
 
--- Smoothness of K splits the conormal map, so the differential of the kernel
--- generator survives in the fiber. Pair it with a functional taking value one.
-set_option maxHeartbeats 500000 in
+-- A lift of `K` to the quotient by `u ^ 2` identifies this quotient with the dual numbers.
 private lemma dual_surj [IsDomain S] (f : S →+* K) (u : S) (surj : Function.Surjective f)
     (ker : ∀ x, f x = 0 ↔ u ∣ x) (hu : u ≠ 0) :
     ∃ g : S →+* K[ε], (∀ x, fst (g x) = f x) ∧ snd (g u) = -1 := by
-  obtain ⟨s, hs⟩ := exists_isTranscendenceBasis ℚ K
-  have := hs.isAlgebraic_field
-  have : Algebra.FormallySmooth ℚ K := .of_algebraicIndependent_of_isSeparable hs.1
-  have : Algebra.FormallySmooth ℤ ℚ := .of_isLocalization (nonZeroDivisors ℤ)
-  have : Algebra.FormallySmooth ℤ K := .comp ℤ ℚ K
-  let := f.toAlgebra
-  let g := (IsScalarTower.toAlgHom ℤ S K).kerSquareLift
-  have nil : IsNilpotent (RingHom.ker g.toRingHom) :=
-    ⟨2, by unfold g; rw [AlgHom.ker_kerSquareLift, Ideal.cotangentIdeal_square]; rfl⟩
-  have sg : Function.Surjective g := Function.Surjective.of_comp
-    (g := Ideal.Quotient.mk _) (show Function.Surjective f from surj)
-  obtain ⟨L, hL⟩ := (retractionKerCotangentToTensorEquivSection (R := ℤ)
-    (show Function.Surjective (algebraMap S K) from surj)).symm
-    ⟨Algebra.FormallySmooth.liftOfSurjective (AlgHom.id ℤ K) g sg nil,
-      AlgHom.ext (Algebra.FormallySmooth.liftOfSurjective_apply (AlgHom.id ℤ K) g sg nil)⟩
-  let a : RingHom.ker (algebraMap S K) := ⟨u, (ker u).mpr dvd_rfl⟩
-  have ne : (1 : K) ⊗ₜ[S] D ℤ S u ≠ 0 := by
-    intro h
-    have hz := LinearMap.congr_fun hL ((RingHom.ker (algebraMap S K)).toCotangent a)
-    change L ((1 : K) ⊗ₜ[S] D ℤ S u) = _ at hz
-    rw [h, map_zero, LinearMap.id_apply, eq_comm, Ideal.toCotangent_eq_zero] at hz
-    have hk : RingHom.ker (algebraMap S K) = Ideal.span {u} :=
-      Ideal.ext fun x => (ker x).trans Ideal.mem_span_singleton.symm
-    change u ∈ _ at hz
-    rw [hk, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hz
-    obtain ⟨x, hx⟩ := hz
-    have : 1 = u * x := mul_left_cancel₀ hu (by rw [mul_one, ← mul_assoc, ← sq, ← hx])
-    simpa [(ker u).mpr dvd_rfl] using congrArg f this
-  obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_eq_one K ne
-  -- Pair the universal derivation with the negative functional, so d(u) = -1.
-  let d := ((-φ).restrictScalars S ∘ₗ TensorProduct.mk S K _ 1).compDer (D ℤ S)
-  refine ⟨{ toFun := fun x => (⟨f x, d x⟩ : DualNumber K)
-            map_zero' := TrivSqZeroExt.ext (map_zero f) (map_zero d)
-            map_one' := TrivSqZeroExt.ext (map_one f) d.map_one_eq_zero
-            map_add' := fun x y => TrivSqZeroExt.ext (map_add f x y) (map_add d x y)
-            map_mul' := fun x y => TrivSqZeroExt.ext (map_mul f x y) ?_ },
-            fun _ => rfl, congrArg Neg.neg hφ⟩
-  exact (d.leibniz x y).trans (congrArg (f x * d y + ·) (mul_comm (f y) (d x)))
+  let I := Ideal.span {u ^ 2}
+  let q := Ideal.Quotient.mk I
+  have hq (x : S) : q x = 0 ↔ u ^ 2 ∣ x :=
+    Ideal.Quotient.eq_zero_iff_mem.trans Ideal.mem_span_singleton
+  let f' : S ⧸ I →+* K := Ideal.Quotient.lift I f fun x hx =>
+    (ker x).2 ((Dvd.intro_left _ (sq u).symm).trans (Ideal.mem_span_singleton.1 hx))
+  have hu' : q u * q u = 0 := by rw [← map_mul, hq, sq]
+  have hk (z) (h : f' z = 0) : ∃ w, z = q u * w := by
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
+    obtain ⟨w, rfl⟩ := (ker x).1 h
+    exact ⟨q w, map_mul q u w⟩
+  obtain ⟨σ, hσ⟩ := exists_section f' (fun x => let ⟨y, h⟩ := surj x; ⟨q y, h⟩) fun z h => by
+    obtain ⟨w, rfl⟩ := hk z h
+    rw [mul_mul_mul_comm, hu', zero_mul]
+  have hfu : f' (q u) = 0 := (ker u).2 dvd_rfl
+  let ψ : K[ε] →+* S ⧸ I :=
+    { toFun := fun z => σ (fst z) - σ (snd z) * q u
+      map_zero' := by simp
+      map_one' := by simp
+      map_add' := fun x y => by simp only [fst_add, snd_add, map_add]; ring
+      map_mul' := fun x y => by
+        simp only [fst_mul, DualNumber.snd_mul, map_add, map_mul]
+        linear_combination -(σ (snd x) * σ (snd y)) * hu' }
+  have fψ (z) : f' (ψ z) = fst z := by
+    change f' (σ (fst z) - σ (snd z) * q u) = _
+    rw [map_sub, map_mul, hfu, mul_zero, sub_zero, hσ]
+  let e : K[ε] ≃+* S ⧸ I :=
+    .ofBijective ψ ⟨(injective_iff_map_eq_zero ψ).2 fun z h => ?_, fun z => ?_⟩
+  · refine ⟨(e.symm : S ⧸ I →+* K[ε]).comp q, fun x => ?_, ?_⟩
+    · exact (fψ _).symm.trans (congrArg f' (e.apply_symm_apply (q x)))
+    · change snd (e.symm (q u)) = -1
+      rw [show q u = e (inr (-1)) by
+        change _ = σ (fst (inr (-1))) - σ (snd (inr (-1))) * q u
+        simp, e.symm_apply_apply, snd_inr]
+  · have h0 : fst z = 0 := by rw [← fψ, h, map_zero]
+    refine TrivSqZeroExt.ext h0 ?_
+    obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (σ (snd z))
+    have h : σ (fst z) - σ (snd z) * q u = 0 := h
+    rw [h0, map_zero, zero_sub, neg_eq_zero, ← hs] at h
+    have := (hq (s * u)).1 ((map_mul q s u).trans h)
+    rw [sq] at this
+    exact (hσ _).symm.trans ((congrArg f' hs).symm.trans
+      ((ker s).2 ((mul_dvd_mul_iff_right hu).1 this)))
+  · obtain ⟨w, hw⟩ := hk (z - σ (f' z)) (by rw [map_sub, hσ, sub_self])
+    obtain ⟨v, hv⟩ := hk (w - σ (f' w)) (by rw [map_sub, hσ, sub_self])
+    refine ⟨inl (f' z) + inr (-f' w), ?_⟩
+    change σ (fst (inl (f' z) + inr (-f' w))) - σ (snd (inl (f' z) + inr (-f' w))) * q u = z
+    simp only [fst_add, snd_add, fst_inl, fst_inr, snd_inl, snd_inr, add_zero, zero_add, map_neg]
+    linear_combination -hw - q u * hv - v * hu'
 
 end
 

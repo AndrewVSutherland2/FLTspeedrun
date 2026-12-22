@@ -1,5 +1,6 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 public import OAI.NumberTheory.Transcendence.Schanuel.Cube.Geodesic
 public import OAI.NumberTheory.Transcendence.Schanuel.Cube.Basic
 public import OAI.NumberTheory.Transcendence.Schanuel.Cube.Displacement

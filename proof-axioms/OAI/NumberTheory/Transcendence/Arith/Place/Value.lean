@@ -107,12 +107,8 @@ lemma isIntegral_iff (x : K) : IsIntegral ℤ x ↔ ∀ v : FinPlace K, v.abv x 
 
 lemma valuation_resPrime : v.valuation K v.resPrime.val = exp (-(v.e : ℤ)) := by
   have hp := v.resPrime.property.ne_zero
-  have he : v.e = multiplicity v.asIdeal (Ideal.span {(v.resPrime.val : 𝓞 K)}) := by
-    rw [e, Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity (v.asIdeal.under ℤ),
-      under_int, Ideal.map_span, Set.image_singleton, map_natCast]
-    exact Ideal.map_ne_bot_of_ne_bot (by simp_all [under_int])
   rw [← map_natCast (algebraMap (𝓞 K) K), HeightOneSpectrum.valuation_of_algebraMap,
-    v.intValuation_eq_exp_neg_multiplicity (by exact_mod_cast hp), he]
+    v.intValuation_eq_exp_neg_multiplicity (by exact_mod_cast hp), e]
 
 lemma abv_resPrime : v.abv v.resPrime.val = (v.resPrime.val : ℝ)⁻¹ := by
   rw [abv_eq_val, valuation_resPrime, valToReal_exp, zpow_neg, zpow_natCast, step_pow_e]

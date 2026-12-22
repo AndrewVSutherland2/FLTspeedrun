@@ -68,25 +68,31 @@ lemma under_int : v.asIdeal.under ℤ = Ideal.span {(v.resPrime.val : ℤ)} :=
 abbrev place : Place K := .fin v
 
 /-- Absolute ramification index. -/
-def e : ℕ := v.asIdeal.ramificationIdx ℤ
+def e : ℕ := multiplicity v.asIdeal (Ideal.span {(v.resPrime.val : 𝓞 K)})
 
 /-- Absolute inertia degree. -/
-def f : ℕ := v.asIdeal.inertiaDeg ℤ
+def f : ℕ := Nat.log v.resPrime.val v.asIdeal.absNorm
+
+lemma absNorm_eq : Ideal.absNorm v.asIdeal = v.resPrime.val ^ v.f := by
+  have h := Ideal.absNorm_dvd_absNorm_of_le ((Ideal.span_singleton_le_iff_mem _).2 v.resPrime_mem)
+  rw [Ideal.absNorm_span_singleton, ← map_natCast (algebraMap ℤ (𝓞 K)), Algebra.norm_algebraMap,
+    Int.natAbs_pow, Int.natAbs_natCast] at h
+  obtain ⟨n, -, h⟩ := (Nat.dvd_prime_pow v.resPrime.property).1 h
+  rw [f, h, Nat.log_pow v.resPrime.property.one_lt]
 
 def deg : ℕ := v.e * v.f
 
-local instance : AddMonoid.FG (𝓞 K) := AddMonoid.fg_of_addGroup_fg
-
-lemma e_pos : 0 < v.e := Ideal.ramificationIdx_pos ..
-lemma f_pos : 0 < v.f := Ideal.inertiaDeg_pos ..
+lemma e_pos : 0 < v.e := multiplicity_pos_of_dvd (Ideal.dvd_span_singleton.2 v.resPrime_mem)
+  (.of_prime_left v.prime (by
+    rw [Ideal.zero_eq_bot, Ne, Ideal.span_singleton_eq_bot]
+    exact_mod_cast v.resPrime.property.ne_zero))
+lemma f_pos : 0 < v.f := Nat.pos_of_ne_zero fun h => v.isPrime.ne_top
+  (Ideal.absNorm_eq_one_iff.1 (v.absNorm_eq.trans (h ▸ pow_zero _)))
 
 lemma deg_pos : 0 < v.deg := Nat.mul_pos v.e_pos v.f_pos
 
 /-- The Mathlib finite place (alternative absolute value normalization). -/
 def mathlib : FinitePlace K := FinitePlace.equivHeightOneSpectrum.symm v
-
-lemma absNorm_eq : Ideal.absNorm v.asIdeal = v.resPrime.val ^ v.f :=
-  (Ideal.absNorm_pow_inertiaDeg (v.asIdeal.under ℤ) v.asIdeal).symm
 
 lemma isNonarchimedean' : IsNonarchimedean (fun x => v.mathlib.val x ^ (v.deg : ℝ)⁻¹) := by
   intro x y
@@ -162,9 +168,7 @@ section
 variable (w : InfinitePlace K) (z : FinPlace K)
 
 @[simp] lemma abv_fin : (fin z).abv = z.abv := rfl
-omit [NumberField K] in
 @[simp] lemma deg_inf : (inf w).deg = w.mult := rfl
-omit [NumberField K] in
 @[simp] lemma deg_fin : (fin z).deg = z.deg := rfl
 @[simp] lemma base_inf : (inf w).base = none := rfl
 @[simp] lemma base_fin : (fin z).base = some z.resPrime := rfl

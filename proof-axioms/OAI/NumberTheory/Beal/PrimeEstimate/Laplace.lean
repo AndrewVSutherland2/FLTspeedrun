@@ -3,6 +3,7 @@ module -- Revised for ShortFLT9, adapted from OpenAI.
 public import Mathlib.NumberTheory.LSeries.SumCoeff
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.Tactic
 import OAI.Arithmetic
 
 /-! # Laplace transforms used for PNT
@@ -49,7 +50,9 @@ lemma Growth.norm_lap (h : Growth f a C) (hs : a < s.re) : ‖lap f s‖ ≤ C /
   rw [integral_const_mul,integral_exp_mul_Ioi (sub_neg.mpr hs), mul_zero, Real.exp_zero,
     neg_div, ← div_neg, neg_sub, mul_one_div]
 
-lemma Growth.differentiable (h : Growth f a C) (hs : a < s.re) : DifferentiableAt ℂ (lap f) s := by
+lemma Growth.hasDeriv (h : Growth f a C) (hs : a < s.re) :
+    Integrable (fun x : ℝ => (f x : ℂ) * exp (-s*x) * (-(x : ℂ))) (volume.restrict (Ioi 0)) ∧
+      HasDerivAt (lap f) (∫ x : ℝ in Ioi 0, (f x : ℂ) * exp (-s*x) * (-(x : ℂ))) s := by
   have hm := h.meas
   obtain ⟨b,hab,hb⟩ := exists_between hs
   have hn : {z : ℂ | b < z.re} ∈ nhds s :=
@@ -63,7 +66,7 @@ lemma Growth.differentiable (h : Growth f a C) (hs : a < s.re) : DifferentiableA
     (F := fun z x => (f x : ℂ) * exp (-z*x)) hn
     (Eventually.of_forall fun _ => ?_) (h.integrable hs)
     (F' := fun z x => (f x : ℂ) * exp (-z*x) * (-(x : ℂ))) ?_ ?_
-    (hi.integrable.const_mul C) ?_).2.differentiableAt
+    (hi.integrable.const_mul C) ?_)
   · fun_prop
   · fun_prop
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx z hz
@@ -75,6 +78,9 @@ lemma Growth.differentiable (h : Growth f a C) (hs : a < s.re) : DifferentiableA
       (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (sub_le_sub_left hz.le _) hx.le)) h.nonneg
   · refine Eventually.of_forall fun x z _ => ?_
     simpa [← mul_assoc] using (((hasDerivAt_id' z).neg.mul_const (x : ℂ)).cexp.const_mul (f x : ℂ))
+
+lemma Growth.differentiable (h : Growth f a C) (hs : a < s.re) : DifferentiableAt ℂ (lap f) s :=
+  (h.hasDeriv hs).2.differentiableAt
 
 lemma Growth.sub (hf : Growth f a C) (hg : Growth g a D) : Growth (fun x => f x - g x) a (C+D) :=
   ⟨hf.meas.sub hg.meas, fun x hx => by
@@ -96,25 +102,121 @@ lemma lap_sub_exp (hf : Growth f 1 C) (hs : 1 < s.re) :
   rw [← he]
   simpa [lap, ofReal_sub, sub_mul] using integral_sub (hf.integrable hs) (growth_exp.integrable hs)
 
+/-- Sum over the jumps of a counting function `f` under the integral. -/
+lemma hasSum_lap (c : ℕ → ℝ) (hc : ∀ n, 0 ≤ c n) {k : ℝ → ℂ}
+    (he : ∀ x, f x = ∑ k ∈ Finset.Icc 1 ⌊Real.exp x⌋₊, c k) (hk : Measurable k)
+    (hi : IntegrableOn (fun x => (f x : ℂ) * k x) (Ioi 0)) :
+    HasSum (fun n : ℕ => if n = 0 then 0 else (c n : ℂ) * ∫ x in Ioi (Real.log n), k x)
+      (∫ x in Ioi 0, (f x : ℂ) * k x) := by
+  let d (n : ℕ) (x : ℝ) : ℝ := if n = 0 then 0 else (Ici (Real.log n)).indicator (fun _ => c n) x
+  have hd (n x) : 0 ≤ d n x := by
+    unfold d; split
+    · rfl
+    · exact indicator_nonneg (fun _ _ => hc n) x
+  have hm (n) : Measurable (d n) := by
+    unfold d; split
+    · fun_prop
+    · exact measurable_const.indicator measurableSet_Ici
+  have hs (x) : HasSum (d · x) (f x) := by
+    have (n : ℕ) (h : 1 ≤ n) : n ≤ ⌊Real.exp x⌋₊ ↔ Real.log n ≤ x := by
+      rw [Nat.le_floor_iff (Real.exp_pos x).le, Real.log_le_iff_le_exp (by exact_mod_cast h)]
+    rw [he, Finset.sum_congr rfl fun n hn => ?_]
+    · refine hasSum_sum_of_ne_finset_zero fun n hn => ?_
+      unfold d; split
+      · rfl
+      · rename_i h0
+        have h1 := Nat.one_le_iff_ne_zero.2 h0
+        exact indicator_of_notMem (fun h => hn (Finset.mem_Icc.2 ⟨h1, (this n h1).2 h⟩)) _
+    · have hn := Finset.mem_Icc.1 hn
+      unfold d
+      rw [ite_eq_right (Nat.one_le_iff_ne_zero.1 hn.1),
+        indicator_of_mem (mem_Ici.2 ((this n hn.1).1 hn.2))]
+  rw [← integral_Ici_eq_integral_Ioi]
+  have hn (n x) : ‖(d n x : ℂ) * k x‖ = d n x * ‖k x‖ := by
+    rw [norm_mul, norm_real, Real.norm_of_nonneg (hd n x)]
+  have hf (x) : 0 ≤ f x := (hs x).nonneg fun n => hd n x
+  refine (hasSum_integral_of_dominated_convergence (F := fun n x => (d n x : ℂ) * k x)
+    (fun n x => d n x * ‖k x‖) (fun n => ((hm n).complex_ofReal.mul hk).aestronglyMeasurable)
+    (fun n => .of_forall fun x => (hn n x).le)
+    (.of_forall fun x => ((hs x).mul_right _).summable) ?_
+    (.of_forall fun x => ((hasSum_ofReal.2 (hs x)).mul_right _))).congr_fun ?_
+  · refine (((integrableOn_Ici_iff_integrableOn_Ioi).2 hi).norm).congr (.of_forall fun x => ?_)
+    change ‖(f x : ℂ) * k x‖ = ∑' n, d n x * ‖k x‖
+    rw [((hs x).mul_right _).tsum_eq, norm_mul, norm_real, Real.norm_of_nonneg (hf x)]
+  · intro n
+    unfold d
+    split
+    · simp
+    · rename_i h0
+      have h : 0 ≤ Real.log n := Real.log_natCast_nonneg n
+      have h' : ∫ x in Ici 0, (Ici (Real.log n)).indicator (fun x => (c n : ℂ) * k x) x =
+          ∫ x in Ici (Real.log n), (c n : ℂ) * k x := by
+        rw [setIntegral_indicator measurableSet_Ici, inter_eq_right.2 (Ici_subset_Ici.2 h)]
+      rw [← integral_const_mul, ← integral_Ici_eq_integral_Ioi, ← h']
+      refine integral_congr_ae (.of_forall fun x => ?_)
+      by_cases hx : x ∈ Ici (Real.log n)
+      · simp only [indicator_of_mem hx]
+      · simp only [indicator_of_notMem hx, ofReal_zero, zero_mul]
+
+lemma term_exp (c : ℂ) {n : ℕ} (hn : n ≠ 0) : c / (n : ℂ) ^ s = c * exp (-s * Real.log n) := by
+  rw [cpow_def_of_ne_zero (Nat.cast_ne_zero.2 hn), div_eq_mul_inv, ← exp_neg, natCast_log,
+    mul_comm (Complex.log _), neg_mul]
+
+/-- Partial sums of nonnegative coefficients give a Dirichlet series as a transform. -/
 lemma lseries_lap (c : ℕ → ℝ) (hc : ∀ n, 0 ≤ c n) (hf : Growth f 1 C)
     (he : ∀ x, f x = ∑ k ∈ Finset.Icc 1 ⌊Real.exp x⌋₊, c k) (hs : 1 < s.re) :
-    LSeries (fun n => (c n : ℂ)) s = s * lap f s := by
-  have hi : Real.exp '' Ioi 0 = Ioi 1 := by simp
-  rw [LSeries_eq_mul_integral_of_nonneg c zero_le_one hs _ hc, ← hi,
-    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
-      (fun x _ => (Real.hasDerivAt_exp x).hasDerivWithinAt) Real.exp_injective.injOn]
-  · congr 1
-    unfold lap
-    refine setIntegral_congr_fun measurableSet_Ioi (fun x _ => ?_)
-    rw [abs_of_pos (Real.exp_pos _), real_smul, he, ofReal_sum, mul_left_comm,
-      cpow_def_of_ne_zero (ofReal_ne_zero.mpr (Real.exp_pos x).ne'),
-      ← ofReal_log (Real.exp_pos x).le, Real.log_exp, ofReal_exp, ← exp_add]
-    rw [show (x : ℂ) + (x : ℂ)* -(s+1) = -s*x by grobner]
-  · refine isBigO_iff.mpr ⟨C, ?_⟩
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    have h := hf.bound _ (Real.log_nonneg hn')
-    rw [he,one_mul,Real.exp_log (by linarith_grobner), Nat.floor_natCast] at h
-    simpa [Real.norm_eq_abs] using h
+    LSeriesHasSum (fun n => (c n : ℂ)) s (s * lap f s) := by
+  have h0 : s ≠ 0 := by rintro rfl; exact absurd hs (by norm_num)
+  refine ((hasSum_lap c hc he (by fun_prop) (hf.integrable hs)).mul_left s).congr_fun fun n => ?_
+  rw [LSeries.term_def]
+  split
+  · rw [mul_zero]
+  · rename_i hn
+    rw [integral_exp_mul_complex_Ioi (by rw [neg_re]; linarith_grobner), term_exp _ hn]
+    field_simp
+
+/-- The derivative of the transform has the logarithms as additional factors. -/
+lemma lseries_log (c : ℕ → ℝ) (hc : ∀ n, 0 ≤ c n) (hf : Growth f 1 C)
+    (he : ∀ x, f x = ∑ k ∈ Finset.Icc 1 ⌊Real.exp x⌋₊, c k) (hs : 1 < s.re) :
+    ∃ L, HasDerivAt (fun z => z * lap f z) (-L) s ∧
+      LSeriesHasSum (fun n => (c n : ℂ) * Real.log n) s L := by
+  obtain ⟨hi, hd⟩ := hf.hasDeriv hs
+  have hx : Growth (fun x => x) 1 1 := ⟨measurable_id, fun x hx => by
+    rw [abs_of_nonneg hx, one_mul, one_mul]; 
+    exact (lt_add_one x).le.trans (Real.add_one_le_exp x)⟩
+  let k (x : ℝ) : ℂ := s * (x * exp (-s*x)) - exp (-s*x)
+  have e (x : ℝ) : (f x : ℂ) * k x =
+      -s * ((f x : ℂ) * exp (-s*x) * (-(x : ℂ))) - (f x : ℂ) * exp (-s*x) := by grind only
+  have hk := (hi.const_mul (-s)).sub (hf.integrable hs)
+  have h := hasSum_lap c hc he (k := k) (by fun_prop) (by
+    simp only [IntegrableOn, e]; exact hk)
+  refine ⟨_, ?_, h.congr_fun fun n => ?_⟩
+  · refine ((hasDerivAt_id' s).mul hd).congr_deriv ?_
+    simp only [e]
+    rw [integral_sub (hi.const_mul (-s)) (hf.integrable hs), integral_const_mul, lap]
+    grind only
+  rw [LSeries.term_def]
+  split
+  · rfl
+  rename_i hn
+  rw [term_exp _ hn, mul_assoc]
+  congr 1
+  have ht : Tendsto (fun x : ℝ => -((x : ℂ) * exp (-s*x))) atTop (nhds 0) := by
+    rw [← neg_zero]
+    refine (squeeze_zero_norm' ((eventually_ge_atTop 0).mono fun x h => hx.bound_mul s x h) ?_).neg
+    rw [← mul_zero (1 : ℝ)]
+    exact (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by
+      linarith_grobner))).const_mul 1
+  have h0 : Ioi (Real.log n) ⊆ Ioi 0 := Ioi_subset_Ioi (Real.log_natCast_nonneg n)
+  have h1 : Growth (fun _ => 1) 1 1 := ⟨measurable_const, fun x hx => by
+    rw [abs_one, one_mul, one_mul]; exact Real.one_le_exp hx⟩
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto' (f := fun x : ℝ => -((x : ℂ) * exp (-s*x)))
+    ?_ ?_ ht, zero_sub, neg_neg]
+  · intro x _
+    have := ((hasDerivAt_id' (x : ℂ)).const_mul (-s)).cexp
+    refine ((hasDerivAt_id' (x : ℂ)).mul this).neg.comp_ofReal.congr_deriv ?_
+    unfold k; grind only
+  · refine IntegrableOn.mono_set (Integrable.sub ((hx.integrable hs).const_mul s) ?_) h0
+    simpa only [ofReal_one, one_mul] using h1.integrable hs
 
 end OAI.NumberTheory.Beal.PrimeEstimate

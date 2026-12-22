@@ -1,7 +1,12 @@
 module -- Revised for ShortFLT9, adapted from OpenAI.
 
 public import OAI.NumberTheory.Transcendence.Tensor.Price
-public import OAI.NumberTheory.Transcendence.Shared.GaussianAbsolute
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 @[expose] public noncomputable section
 
@@ -9,14 +14,20 @@ namespace OAI.NumberTheory.Transcendence.Tensor.Flat
 
 section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory
 open scoped RealInnerProductSpace Classical
+
+/-- Lebesgue measure on the unit disc. Only its invariance under isometries matters. -/
+abbrev Cap.μ : Measure Plane := volume.restrict (Metric.closedBall 0 1)
+
+/-- Fix the scale by requiring a unit segment to have width one. -/
+def widthFactor : ℝ := 2 / ∫ g, |⟪EuclideanSpace.single 0 1, g⟫| ∂Cap.μ
 
 def Cap.support (s : Finset Plane) (g : Plane) :=
   if h : s.Nonempty then s.sup' h (fun x => ⟪x, g⟫) else 0
 
-/-- Gaussian mean width, normalized to agree with distance on pairs. -/
-def width (s : Finset Plane) : ℝ := widthFactor * ∫ g, Cap.support s g ∂stdGaussian Plane
+/-- Mean width, normalized to agree with distance on pairs. -/
+def width (s : Finset Plane) : ℝ := widthFactor * ∫ g, Cap.support s g ∂Cap.μ
 
 lemma width_scale [DecidableEq Plane] (s : Finset Plane) {r : ℝ} (hr : 0 ≤ r) :
     width (s.image (r • ·)) = r * width s := by
@@ -41,38 +52,51 @@ the new point; move along that line from first contact with the
 existing hull to the new point, tracking which off-line neighbor works.
 -/
 
-open MeasureTheory ProbabilityTheory Filter Topology
+open MeasureTheory Filter Topology
 open scoped RealInnerProductSpace Classical
 
 namespace Cap
 
-abbrev μ := stdGaussian Plane
-
 lemma integ (x : Plane) : Integrable (fun g => ⟪x, g⟫) μ :=
-  IsGaussian.integrable_dual μ (InnerProductSpace.toDual ℝ _ x)
+  (show Continuous fun g => ⟪x, g⟫ by fun_prop).continuousOn.integrableOn_compact
+    (isCompact_closedBall _ _)
 
-lemma marginal (x : Plane) : μ.map (fun g => ⟪x, g⟫) = gaussianReal 0 (‖x‖^2).toNNReal := by
-  simpa only [LinearIsometryEquiv.norm_map, variance_dual_stdGaussian,
-    integral_strongDual_stdGaussian] using!
-    (IsGaussian.map_eq_gaussianReal (μ := stdGaussian Plane)
-      (InnerProductSpace.toDual ℝ _ x))
+lemma preserving (A : Plane ≃ₗᵢ[ℝ] Plane) : MeasurePreserving A μ μ := by
+  have h := A.measurePreserving.restrict_preimage
+    (measurableSet_closedBall (x := (0 : Plane)) (ε := 1))
+  rwa [A.preimage_closedBall, map_zero] at h
 
-lemma abs_projection (x : Plane) : widthFactor * (∫ g, |⟪x, g⟫| ∂μ) = 2 * ‖x‖ := by
-  have h : μ.map (fun g => ⟪x, g⟫) = (gaussianReal 0 1).map (fun t => ‖x‖ * t) := by
-    rw [marginal, gaussianReal_map_const_mul, mul_zero, mul_one]
-    congr 1
-    exact Real.toNNReal_of_nonneg (sq_nonneg ‖x‖)
-  rw [← integral_map (φ := fun g => ⟪x, g⟫) (f := fun t => |t|) (by fun_prop) (by fun_prop), h,
-    integral_map (by fun_prop) (by fun_prop)]
-  simp only [abs_mul, abs_norm, integral_const_mul]
-  rw [mul_left_comm, widthFactor_mul, mul_comm]
+lemma abs_inner (x : Plane) :
+    ∫ g, |⟪x, g⟫| ∂μ = ‖x‖ * ∫ g, |⟪EuclideanSpace.single 0 1, g⟫| ∂μ := by
+  let y : Plane := ‖x‖ • EuclideanSpace.single 0 1
+  have hy : ‖y‖ = ‖x‖ := by simp [y, norm_smul]
+  -- A reflection takes the standard direction to that of `x`.
+  let A := (ℝ ∙ (y - x))ᗮ.reflection
+  have hA : A y = x := Submodule.reflection_sub hy
+  rw [← (preserving A).integral_comp A.toHomeomorph.measurableEmbedding, ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun g => ?_)
+  have h := A.inner_map_map y g
+  rw [hA, real_inner_smul_left] at h
+  exact (congrArg _ h).trans (by rw [abs_mul, abs_norm])
 
 lemma projection_ae {x : Plane} (hx : x ≠ 0) : ∀ᵐ g ∂μ, ⟪x, g⟫ ≠ 0 := by
-  have h : (‖x‖^2).toNNReal ≠ 0 := by positivity
-  have := nullSingletonClass_gaussianReal (μ := 0) h
-  refine (ae_map_iff (f := fun g => ⟪x, g⟫) (p := (· ≠ 0))
-    (by fun_prop) (measurableSet_singleton _).compl).mp ?_
-  simp [marginal, ae_iff]
+  refine ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1
+    (Measure.addHaar_submodule volume (ℝ ∙ x)ᗮ fun h => ?_) |>.mono fun g hg h => hg ?_)
+  · have : x ∈ (ℝ ∙ x)ᗮ := h ▸ Submodule.mem_top
+    exact hx (inner_self_eq_zero.1 (Submodule.mem_orthogonal_singleton_iff_inner_right.1 this))
+  · exact Submodule.mem_orthogonal_singleton_iff_inner_right.2 h
+
+lemma moment_pos : 0 < ∫ g, |⟪EuclideanSpace.single 0 1, g⟫| ∂μ := by
+  refine (integral_nonneg fun _ => abs_nonneg _).lt_of_ne' fun h => ?_
+  have h := (integral_eq_zero_iff_of_nonneg (fun _ => abs_nonneg _) (integ _).abs).1 h
+  have : ∀ᵐ g ∂μ, False := by
+    filter_upwards [h, projection_ae (x := EuclideanSpace.single 0 1) (by simp)] with g a b
+    exact b (abs_eq_zero.1 a)
+  rw [Filter.eventually_false_iff_eq_bot, ae_eq_bot, Measure.restrict_eq_zero] at this
+  exact (Metric.measure_closedBall_pos volume 0 one_pos).ne' this
+
+lemma abs_projection (x : Plane) : widthFactor * (∫ g, |⟪x, g⟫| ∂μ) = 2 * ‖x‖ := by
+  rw [abs_inner, mul_left_comm, widthFactor, div_mul_cancel₀ _ moment_pos.ne', mul_comm]
 
 variable {s : Finset Plane}
 
@@ -85,6 +109,9 @@ lemma ins (hs : s.Nonempty) (x g : Plane) : support (insert x s) g = max ⟪x, g
 lemma le_support {x : Plane} (hx : x ∈ s) (g : Plane) : ⟪x, g⟫ ≤ support s g := by
   rw [support, dite_eq_left ⟨x, hx⟩]
   exact Finset.le_sup' (fun x => ⟪x, g⟫) hx
+
+lemma _root_.OAI.NumberTheory.Transcendence.Tensor.Flat.widthFactor_pos : 0 < widthFactor :=
+  div_pos zero_lt_two moment_pos
 
 lemma integrable (s : Finset Plane) : Integrable (support s) μ := by
   rcases s.eq_empty_or_nonempty with rfl|hs
@@ -129,8 +156,7 @@ lemma width_triangle (a b c : Plane) : width {a, b, c} = perim3 a b c := by
       (|⟪a-b, g⟫| + |⟪b-c, g⟫| + |⟪c-a, g⟫|) / 2 := by
     simp [s, ins (Finset.insert_nonempty ..), ins (Finset.singleton_nonempty _),
       support_one, inner_sub_left, range_three]
-  have hμ : MeasurePreserving (fun g => -g) μ μ :=
-    ⟨by fun_prop, stdGaussian_map (LinearIsometryEquiv.neg ℝ)⟩
+  have hμ : MeasurePreserving (fun g => -g) μ μ := preserving (LinearIsometryEquiv.neg ℝ)
   have hn : Integrable (fun g => support s (-g)) μ := by
     simpa only [Function.comp_def] using hμ.integrable_comp_of_integrable (integrable s)
   have hm := hμ.integral_comp measurableEmbedding_neg (support s)

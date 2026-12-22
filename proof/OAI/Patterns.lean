@@ -17,8 +17,9 @@ The proof is held as a directed graph with one node for each distinct
 subterm, together with the number of its parents. So the bytes saved by a
 replacement are known exactly, and a pattern which does not pay for its own
 statement is withdrawn. The types of the arguments of a pattern are read off from
-the types of the functions that it applies. The definitions and all statements
-are left as they are, and the kernel checks the result like any other proof.
+the types of the functions that it applies. In the definitions and statements only
+the paths to instances change, and nothing in the statement of the theorem itself. The
+kernel checks the result like any other proof.
 -/
 
 namespace ShortFLT.Patterns
@@ -290,9 +291,10 @@ where save (e : Expr) : IO Expr := do memo.modify (·.insert x e); return e
 the variable and the number of binders crossed. -/
 partial def mapVars (f : Nat → Nat → IO Nat) (x : Nat) : IO Nat := do
   go (← IO.mkRef {}) x 0
-where go (memo : IO.Ref (Std.HashMap (Nat × Nat) Nat)) (x d : Nat) : IO Nat := do
+where go (memo : IO.Ref (Std.HashMap Nat Nat)) (x d : Nat) : IO Nat := do
   if (← range g x) ≤ d then return x
-  if let some y := ← look memo (x, d) then return y
+  let key := x <<< 16 ||| d
+  if let some y := ← look memo key then return y
   let n ← node g x
   let y ← match n.kind with
     -- The recorded range can be too large after a change.
@@ -303,7 +305,7 @@ where go (memo : IO.Ref (Std.HashMap (Nat × Nat) Nat)) (x d : Nat) : IO Nat := 
     | .letE =>
       make g { n with a := ← go memo n.a d, b := ← go memo n.b d, c := ← go memo n.c (d + 1) }
     | .proj => make g { n with a := ← go memo n.a d }
-  memo.modify (·.insert (x, d) y)
+  memo.modify (·.insert key y)
   return y
 
 def lift (x k : Nat) : IO Nat :=
@@ -742,6 +744,59 @@ structure State where
   skip : Std.HashSet UInt64 := {}
   found : Array (UInt64 × Site) := #[]
 
+/-- The arrangements at the given places which are worth a count. Nothing changes in
+the graph, so several threads can look for them, each with its own references.
+These must not be shared, because every change of a shared table makes a copy. -/
+def scan (skip : Std.HashSet UInt64) (places : Array Nat) : IO (Array (UInt64 × Site)) := do
+  -- Afterwards all values of constant functions are nodes already.
+  let mut todo := #[]
+  let mut seen : Std.HashSet Nat := {}
+  for x in [1:← count g.nodes] do
+    if (← refs g x) > 0 then if let some (_, b) ← constant g x then todo := todo.push b
+  while h : todo.size > 0 do
+    let x := todo[todo.size - 1]
+    todo := todo.pop
+    if x == 0 || seen.contains x || (← range g x) == 0 then continue
+    seen := seen.insert x
+    let (a, b, c) := kids (← node g x)
+    todo := (todo.push a).push b |>.push c
+    if let some (_, b) ← constant g x then todo := todo.push b
+  let threads := 4
+  let nodes ← g.nodes.get
+  let refs ← g.refs.get
+  let range ← g.range.get
+  let free ← g.free.get
+  let spines ← g.spines.get
+  let atoms ← g.atoms.get
+  let find ← g.find.get
+  let env := g.env
+  let look (i : Nat) : IO (Array (UInt64 × Site)) := do
+    -- With a last entry which is taken away again, each thread has its own tables.
+    let g : Graph := {
+      nodes := ← IO.mkRef (nodes.push default).pop, refs := ← IO.mkRef (refs.push 0).pop
+      range := ← IO.mkRef (range.push 0).pop, free := ← IO.mkRef (free.push 0).pop
+      spines := ← IO.mkRef (spines.push default).pop, atoms := ← IO.mkRef atoms
+      find := ← IO.mkRef find, keep := ← IO.mkRef #[], applied := ← IO.mkRef #[]
+      changed := ← IO.mkRef #[], log := ← IO.mkRef #[], atomIds := ← IO.mkRef {}
+      total := ← IO.mkRef 0, terms := ← IO.mkRef {}, types := ← IO.mkRef {}
+      exprs := ← IO.mkRef {}, env, infer := fun _ => return none
+      same := fun _ _ => return false, motives := fun _ _ => return none
+      packing := fun _ => return none }
+    let mut found := #[]
+    for x in places.extract (places.size * i / threads) (places.size * (i + 1) / threads) do
+      for (c, s) in ← choices g t x do
+        if s.own > s.holes.size && !skip.contains s.key then
+          found := found.push (s.key, {
+            x, calls := c, saved := 9 * (s.own - s.holes.size)
+            size := 9 * (2 * s.holes.size + c.size + 1) })
+    if (← count g.nodes) != nodes.size then
+      throw <| IO.userError s!"{(← count g.nodes) - nodes.size} new terms in a search"
+    return found
+  let tasks ← (Array.range threads).mapM fun i => IO.asTask (look i) .dedicated
+  let mut found := #[]
+  for task in tasks do found := found ++ (← IO.ofExcept task.get)
+  return found
+
 /-- One pass: count the arrangements, then try them, the most profitable first. -/
 def round (state : State) : IO State := do
   let { first, skip, found := old } := state
@@ -750,12 +805,7 @@ def round (state : State) : IO State := do
   for (k, s) in old do
     unless fresh[s.x]! || skip.contains k do
       if (← refs g s.x) > 0 then found := found.push (k, s)
-  for x in calls do
-    for (c, s) in ← choices g kinds x do
-      if s.own > s.holes.size && !skip.contains s.key then
-        found := found.push (s.key, {
-          x, calls := c, saved := 9 * (s.own - s.holes.size)
-          size := 9 * (2 * s.holes.size + c.size + 1) })
+  found := found ++ (← scan g kinds skip calls)
   let mut tally : Std.HashMap UInt64 Tally := {}
   for (k, s) in found do
     tally := tally.alter k fun t =>
@@ -1288,12 +1338,6 @@ def simpler (x : Nat) : IO (Option Nat) := do
     return args[c.numParams + i]!
   | _ => return none
 
-/-- Take the size of the open part of a term, written as a tree, from a budget. -/
-partial def spend (x budget : Nat) : IO Nat := do
-  if budget == 0 || x == 0 || (← range g x) == 0 then return budget
-  let (a, b, c) := kids (← node g x)
-  spend c (← spend b (← spend a (budget - 1)))
-
 /-- Undo functions with few calls if they do not pay any more. The kernel checks the
 value of a function again for each call, so `limit` is the largest size if there are
 several calls. -/
@@ -1303,8 +1347,19 @@ def unfold (roots : Array Nat) (limit : Nat) : IO Unit := do
   let heads ← IO.mkRef (Array.replicate size 0)
   let places ← IO.mkRef (Array.replicate size (#[] : Array Nat))
   let mut order := #[]
+  -- The size of the open part of each term, written as a tree.
+  let mut tree := Array.replicate size 0
+  -- 64 times the bytes of each term, where several users of a part share its bytes.
+  let mut own := Array.replicate size 0
   for x in ← ordered g roots do
     let n ← node g x
+    let (a, b, c) := kids n
+    let mut bytes := 64 * (← bytes g n)
+    for y in [a, b, c] do
+      if y != 0 then bytes := bytes + own[y]! / (← refs g y)
+    own := own.set! x bytes
+    if (← range g x) > 0 then
+      tree := tree.set! x (min limit (tree[a]! + tree[b]! + tree[c]! + 1))
     match n.kind with
     | .lam =>
       if (← refs g x) ≤ 12 then
@@ -1329,7 +1384,7 @@ def unfold (roots : Array Nat) (limit : Nat) : IO Unit := do
     while (← node g body).kind == .lam && calls.any (·.2.size > k) do
       body := (← node g body).b
       k := k + 1
-    if calls.size > 1 then if (← spend g body limit) == 0 then continue
+    if calls.size > 1 && tree.getD body 0 ≥ limit then continue
     let before ← g.total.get
     let mut old := #[]
     for (x, args) in calls do
@@ -1337,6 +1392,8 @@ def unfold (roots : Array Nat) (limit : Nat) : IO Unit := do
       -- Another call can be inside this one, but its new form is equal.
       old := old.push (x, ← node g x)
       assign g x (← node g (← subst g body args))
+      -- In the end we save at most the bytes of the function.
+      if 64 * (← g.total.get) > 64 * before + own[f]! then break
     if (← g.total.get) < before then
       for (x, _) in old do g.changed.modify fun a => if x < a.size then a.set! x true else a
     else for (x, n) in old.reverse do assign g x n
@@ -1356,6 +1413,131 @@ def simplify (roots : Array Nat) (limit : Nat) : IO Unit := do
   unfold g roots limit
   g.log.set #[]
 
+/-! ### Instances
+
+The same instance can be found along several paths, for example the addition of the real
+numbers as an additive monoid or as a ring. Such terms agree by computation. Here all of
+them become the one which is used most. A term with variables is treated as a closed
+function of these. -/
+
+/-- Whether a constant is an instance or the projection to one, after all its arguments. -/
+partial def isInstance (env : Environment) : Expr → Bool
+  | .forallE _ _ b _ => isInstance env b
+  | t => match t.getAppFn with
+    | .const n _ => isClass env n
+    | _ => false
+
+/-- The types of the free variables of a term of the given type, as far as the types of the
+constants tell, with holes for the other variables. -/
+partial def varTypes (env : Environment) (e type : Expr) (r : Array (Option Expr)) :
+    Option (Array (Option Expr)) := do
+  if !e.hasLooseBVars then return r
+  match e with
+  | .bvar i =>
+    let r := r ++ Array.replicate (i + 1 - r.size) none
+    return if r[i]!.isSome then r else r.set! i (some type)
+  | .app .. =>
+    let .const n us := e.getAppFn | none
+    let mut t := (← env.find? n).instantiateTypeLevelParams us
+    let mut r := r
+    for a in e.getAppArgs do
+      let .forallE _ d b _ := t | none
+      r ← varTypes env a d r
+      t := b.instantiate1 a
+    return r
+  | _ => none
+
+open Meta in
+/-- A term as a closed function of its free variables, the type of this function,
+and the variables, the outer ones first. -/
+def Meta.closed (e : Expr) : MetaM (Option (Expr × Expr × Array Nat)) := do
+  if !e.hasLooseBVars then return some (e, ← inferType e, #[])
+  let some types := varTypes (← getEnv) e default #[] | return none
+  let hole := .const `hole []
+  let rec go (i : Nat) (values fvars : Array Expr) (vars : Array Nat) := do
+    match i with
+    | 0 =>
+      let f ← mkLambdaFVars fvars (e.instantiate values)
+      return some (f, ← inferType f, vars)
+    | i + 1 =>
+      let some type := types[i]! | go i values fvars vars
+      let type := type.instantiate values
+      if type.hasLooseBVars || (type.find? (· == hole)).isSome then return none
+      withLocalDeclD `x type fun x => go i (values.set! i x) (fvars.push x) (vars.push i)
+  go types.size (Array.replicate types.size hole) #[] #[]
+
+/-- Choose one instance for each type. Returns the new node for each node. An
+instance which cites declarations of the project can be used only after them, so we need
+the position of each declaration, or 0 outside of the project, and that of the first one
+with a given node, or 0 if we do not know this. -/
+def oneInstance (place : Name → Nat) (origin roots : Array Nat)
+    (closed : Expr → IO (Option (Expr × Expr × Array Nat))) : IO (Array Nat) := do
+  let size ← count g.nodes
+  -- A node comes after its parts.
+  let order ← ordered g roots
+  -- The nodes which are instances, and the number of terms which use them.
+  let mut inst := Array.replicate size false
+  let mut uses := Array.replicate size 0
+  for x in order do
+    let n ← node g x
+    match n.kind with
+    | .atom =>
+      if let some (c, _) ← constant? g x then
+        if isInstance g.env c.type then inst := inst.set! x true
+    | .app =>
+      if inst[n.a]! then inst := inst.set! x true
+      if inst[n.b]! then uses := uses.modify n.b (· + 1)
+    | _ =>
+      let (a, b, c) := kids n
+      for y in [a, b, c] do
+        if inst[y]! then uses := uses.modify y (· + 1)
+  let mut terms := #[]
+  let mut total : Std.HashMap Expr Nat := {}
+  let mut types : Std.HashMap Expr Expr := {}
+  for x in order do
+    if uses[x]! > 0 then
+      let some (f, type, vars) ← closed (← toExpr g g.exprs {} x) | continue
+      if type.getForallBody.isForall then continue
+      terms := terms.push (x, f, vars)
+      types := types.insert f type
+      total := total.alter f fun n => some (n.getD 0 + uses[x]!)
+  let mut groups : Std.HashMap Expr (Array Expr) := {}
+  for (f, _) in total do
+    groups := groups.alter types[f]! fun fs => some ((fs.getD #[]).push f)
+  let mut sorted : Std.HashMap Expr (Array (Expr × Array Name)) := {}
+  for (type, fs) in groups do
+    if fs.size == 1 then continue
+    let fs := fs.map fun f => (f, total[f]!)
+    let fs := fs.qsort fun (e, m) (f, n) => m > n || m == n && e.lt f
+    sorted := sorted.insert type <|
+      fs.map fun (f, _) => (f, f.getUsedConstants.filter (place · > 0))
+  let mut agree : Std.HashMap (Expr × Expr) Bool := {}
+  let mut new := Array.range size
+  for (x, f, vars) in terms do
+    let some fs := sorted[types[f]!]? | continue
+    let known := f.getUsedConstants
+    for (e, own) in fs do
+      if e == f then break
+      unless own.all fun n => place n < origin[x]! || known.contains n do continue
+      let same ← match agree[(e, f)]? with
+        | some b => pure b
+        | none => g.same f e
+      agree := agree.insert (e, f) same
+      if same then
+        new := new.set! x (← ofExpr g (e.beta (vars.map .bvar)))
+        break
+  for x in order do
+    if new[x]! != x then continue
+    let n ← node g x
+    if n.kind == .var || n.kind == .atom then continue
+    let (a, b, c) := kids n
+    let a' := new[a]!
+    let b' := if n.kind == .proj then n.b else new[b]!
+    let c' := new[c]!
+    if a' != a || b' != b && n.kind != .proj || c' != c then
+      new := new.set! x (← make g { n with a := a', b := b', c := c' })
+  return new
+
 /-! ### The command -/
 
 inductive Pass | patterns | terms | order | bundle | simplify (limit : Nat)
@@ -1365,7 +1547,8 @@ def isOwn (module : Name) : Bool :=
   #[`OAI, `Factor, `Endgame, `Height, `ShortFLT, `Stage, `FLT].contains module.getRoot
 
 /-- Rewrite the proof `src` and its lemmas in the namespace `src`, and state everything
-in that namespace again under `dest`. Definitions and statements only change their names.
+in that namespace again under `dest`. Definitions and statements only
+change their names and the paths to instances.
 A definition can cite a lemma, for instance for the laws of a structure. Then it receives
 the new proof itself, which saves the statement, unless the lemma should `keep` its name. -/
 def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM Unit := do
@@ -1416,21 +1599,50 @@ def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM 
     types := ← IO.mkRef {}, keep := ← IO.mkRef #[true], env, infer, same
     motives := fun f n => run (Meta.motives f n), packing := fun a => run (Meta.packing a)
     exprs := ← IO.mkRef {} }
-  -- Keep all nodes of the statements and definitions.
-  let mut kept : Array Nat := #[]
-  let mut proofs : Array (Name × Nat) := #[]
-  let isProof (c : ConstantInfo) := c.isTheorem && c.levelParams.isEmpty
+  -- The nodes of the statements and values. The position of a declaration is also that
+  -- of all nodes which occur there first.
+  let mut types : NameMap Nat := {}
+  let mut values : NameMap Nat := {}
+  let mut places : NameMap Nat := {}
+  let mut origin := #[0]
   for c in ← order.get do
-    kept := kept.push (← ofExpr g c.type)
+    let place := places.size + 1
+    places := places.insert c.name place
+    types := types.insert c.name (← ofExpr g c.type)
     if let .inductInfo a := c then
-      for k in a.ctors do kept := kept.push (← ofExpr g (env.find? k).get!.type)
-    else unless isProof c do
-      kept := kept.push (← ofExpr g (c.value! (allowOpaque := true)))
-  let last ← count g.nodes
-  g.keep.modify fun a => a.map fun _ => true
+      for k in a.ctors do types := types.insert k (← ofExpr g (env.find? k).get!.type)
+    else
+      values := values.insert c.name (← ofExpr g (c.value! (allowOpaque := true)))
+    origin := origin ++ Array.replicate ((← count g.nodes) - origin.size) place
+  let place (n : Name) := match env.getModuleIdxFor? n with
+    | some i => if own[i.toNat]! then places.getD n (places.size + 1) else 0
+    | none => places.size + 1
+  -- With the same form for the parts of instances, more of these agree in a second round.
+  for _ in [0:2] do
+    let roots := types.valuesArray ++ values.valuesArray
+    let new ← oneInstance g place origin roots fun e => return (← run (Meta.closed e)).join
+    types := types.foldl (init := types) fun r n x => if n == src then r else r.insert n new[x]!
+    values := values.foldl (init := values) fun r n x => r.insert n new[x]!
+    let mut first := Array.replicate (← count g.nodes) (places.size + 1)
+    for x in [1:new.size] do
+      let y := new[x]!
+      first := first.set! y (min first[y]! origin[x]!)
+    origin := first.map fun n => if n > places.size then 0 else n
+  -- Keep all nodes of the statements and definitions.
+  let isProof (c : ConstantInfo) := c.isTheorem && c.levelParams.isEmpty
+  let mut kept : Array Nat := types.valuesArray
+  let mut proofs : Array (Name × Nat) := #[]
   for c in ← order.get do
-    if isProof c then
-      proofs := proofs.push (c.name, ← ofExpr g (c.value! (allowOpaque := true)))
+    if let some x := values.find? c.name then
+      if isProof c then proofs := proofs.push (c.name, x) else kept := kept.push x
+  let mut todo := kept
+  while h : todo.size > 0 do
+    let x := todo[todo.size - 1]
+    todo := todo.pop
+    unless ← at! g.keep x do
+      g.keep.modify (·.set! x true)
+      let (a, b, c) := kids (← node g x)
+      todo := ((todo.push a).push b).push c
   for x in kept do inc g x
   for (_, x) in proofs do inc g x
   let start ← g.total.get
@@ -1445,26 +1657,21 @@ def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM 
     | .order => reorderAll g
     | .bundle => bundle g
     sizes := sizes.push (← g.total.get)
-  logInfo m!"{last} kept nodes, {proofs.size} proofs, bytes {sizes}"
+  logInfo m!"{proofs.size} proofs, bytes {sizes}"
   let names ← names.get
   let memo ← IO.mkRef {}
-  let new (e : Expr) : CoreM Expr := do toExpr g memo names (← ofExpr g e)
+  let typeOf (n : Name) : CoreM Expr := toExpr g memo names (types.find? n).get!
+  let value (n : Name) : CoreM Expr := toExpr g memo names (values.find? n).get!
   -- Proofs in types make the kernel slow, so lemmas in types keep their names too.
   let mut cited : NameSet := {}
-  for c in ← order.get do
-    cited := cited ++ c.type.getUsedConstantsAsSet
-    if let .inductInfo a := c then
-      for k in a.ctors do cited := cited ++ (env.find? k).get!.type.getUsedConstantsAsSet
-  let mut proof : NameMap Nat := {}
-  for (n, x) in proofs do proof := proof.insert n x
+  let old ← IO.mkRef {}
+  for (_, x) in types do cited := cited ++ (← toExpr g old {} x).getUsedConstantsAsSet
   for c in ← order.get do
     let name := (names.find? c.name).get!
-    let type ← new c.type
+    let type ← typeOf c.name
     match c with
     | .thmInfo a =>
-      let value ← match proof.find? c.name with
-        | some x => toExpr g memo names x
-        | none => new a.value
+      let value ← value c.name
       -- Put the proof itself in the place of the lemma, which saves the statement.
       if c.name != src && isProof c && !cited.contains c.name &&
           !keep (c.name.replacePrefix (src ++ `lemmas) .anonymous) then
@@ -1472,15 +1679,15 @@ def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM 
         continue
       addDecl <| .thmDecl { a with name, type, value, all := [name] }
     | .defnInfo a =>
-      addDecl <| .defnDecl { a with name, type, value := ← new a.value, all := [name] }
+      addDecl <| .defnDecl { a with name, type, value := ← value c.name, all := [name] }
     | .inductInfo a =>
       unless a.all == [c.name] && a.numNested == 0 do
         throwError "unsupported inductive block {c.name}"
       let ctors ← a.ctors.mapM fun k => do
-        return { name := (names.find? k).get!, type := ← new (env.find? k).get!.type }
+        return { name := (names.find? k).get!, type := ← typeOf k }
       addDecl <| .inductDecl a.levelParams a.numParams [{ name, type, ctors }] false
     | .opaqueInfo a =>
-      addDecl <| .opaqueDecl { a with name, type, value := ← new a.value, all := [name] }
+      addDecl <| .opaqueDecl { a with name, type, value := ← value c.name, all := [name] }
     | _ => throwError "unexpected declaration {c.name}"
   unless root.levelParams.isEmpty do throwError "unexpected universe parameter"
 
@@ -1497,6 +1704,7 @@ elab "share_patterns " dest:ident " from " src:ident : command => do
   let src ← resolveGlobalConstNoOverload src
   let dest := (← getCurrNamespace) ++ dest.getId
   liftCoreM <| build src dest keepLemma
-    [.simplify 300000, .terms, .patterns, .patterns, .order, .simplify 64, .bundle]
+    [.simplify 300000, .terms, .patterns, .patterns, .order, .simplify 64, .bundle, .patterns,
+      .simplify 64]
 
 end ShortFLT.Patterns

@@ -537,15 +537,19 @@ def useFields (e : Expr) : Expr := Id.run do
     let some c := constant m | return e
     let (h, f) := if k == "rec" then (y, x) else (x, y)
     return mkApp4 (mkConst `Nonempty.elim us) a c h f
-  if e.getAppNumArgs != 5 then return e
-  let #[a, b, m, x, y] := e.getAppArgs | unreachable!
+  -- A case split may return a function. Preserve any arguments supplied
+  -- after the minor premise, including equations introduced by cases.
+  if e.getAppNumArgs < 5 then return e
+  let args := e.getAppArgs
+  let #[a, b, m, x, y] := args.extract 0 5 | unreachable!
   let (v, f) := if k == "rec" then (y, x) else (x, y)
   if ind == `Exists then
     let some c := constant m | return e
-    return mkApp5 (mkConst `Exists.elim us) a b c v f
+    return mkAppRange (mkApp5 (mkConst `Exists.elim us) a b c v f) 5 args.size args
   unless us.head? == some .zero do return e
   unless [`And, `Iff, `Prod, `Subtype, `Sigma, `PProd, `PSigma].contains ind do return e
   let body := mkApp2 f (.proj ind 0 v) (.proj ind 1 v)
+  let body := mkAppRange body 5 args.size args
   return if body.approxDepth ≤ 320 then body.headBeta else body
 
 def pack (e : Expr) : Expr := Id.run do
@@ -1226,8 +1230,11 @@ def build (src dest : Name) : CoreM Unit := do
       v ← smaller v (← reduce v true)
       if v.approxDepth ≤ 700 then
         v ← smaller v (← openBlocks v)
-      v ← Core.transform v (pre := fun t =>
-        return .continue (some (pack (packIntro (useFields t)))))
+      v ← Core.transform v (pre := fun t => do
+        -- Substitution can expose another case split at the root.
+        let r := useFields t
+        if r != t then return .visit r
+        return .continue (some (pack (packIntro t))))
       if !jets && v.approxDepth ≤ 700 then
         v ← smaller v (← (shareTheorem v).run')
       v := sub (← project fields v) tab

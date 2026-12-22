@@ -1134,8 +1134,8 @@ def agree (spent : IO.Ref Nat) (each total : Nat) (a b : Expr) : MetaM Bool := d
 /-- Drop the steps of a proof that hold by computation, and those whose claim is already
 proved by an argument. -/
 def dropSteps (v : Expr) : MetaM Expr := do
-  let near := agree (← IO.mkRef 0) 60000 10000000
-  let agree := agree (← IO.mkRef 0) 500000 20000000
+  let near := agree (← IO.mkRef 0) 40000 10000000
+  let agree := agree (← IO.mkRef 0) 100000 20000000
   Meta.transform v (pre := fun t => do
     let args := t.getAppArgs
     let .const n _ := t.getAppFn | return .continue
@@ -1168,6 +1168,16 @@ def dropSteps (v : Expr) : MetaM Expr := do
 
 end
 
+/-- The first steps for the proof of a lemma. They do not depend on the other lemmas. -/
+def prepare (v : Expr) : CoreM Expr := do
+  let mut v ← clean v
+  v ← smaller v (← try clean (← (dropSteps v).run') catch _ => pure v)
+  v ← smaller v (← reduce v true)
+  if v.approxDepth ≤ 700 then
+    v ← smaller v (← openBlocks v)
+  Core.transform v (pre := fun t =>
+    return .continue (some (pack (packIntro (useFields t)))))
+
 /-- Check each changed declaration under a fresh name or inline its value.
 For several callers, share closed bodies after the main reduction pass.
 Limit the number of callers more strictly for definitions. -/
@@ -1183,6 +1193,14 @@ def build (src dest : Name) : CoreM Unit := do
   for n in order.sorted do
     let c := specialized[n]!
     unless c.isTheorem do data := data ++ deps p c
+  -- Several lemmas can go through the first steps at a time.
+  let context ← read
+  let state ← get
+  let mut ready : NameMap (Task (Except Exception Expr)) := {}
+  for n in order.sorted do
+    if order.fixed.contains n then continue
+    if let .thmInfo a := specialized[n]! then
+      ready := ready.insert n (← EIO.asTask ((prepare a.value).run' context state))
   let mut tab : Repl := {}
   -- A lemma used by several callers can still have one shared body.
   -- Postpone these replacements until after reducing applications of
@@ -1205,13 +1223,8 @@ def build (src dest : Name) : CoreM Unit := do
     let padic := keepPadic n || data.contains n
     match c with
     | .thmInfo a =>
-      let mut v ← clean a.value
-      v ← smaller v (← try clean (← (dropSteps v).run') catch _ => pure v)
-      v ← smaller v (← reduce v true)
-      if v.approxDepth ≤ 700 then
-        v ← smaller v (← openBlocks v)
-      v ← Core.transform v (pre := fun t =>
-        return .continue (some (pack (packIntro (useFields t)))))
+      let some task := ready.find? n | throwError "missing proof of {n}"
+      let mut v ← ofExcept (task.get.mapError fun _ => "the proof of a lemma was not simplified")
       v := sub (← project fields v) tab
       v ← smaller v (← reduce v false)
       if !jets then v ← pruneLets v

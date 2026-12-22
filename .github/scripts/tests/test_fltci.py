@@ -825,19 +825,19 @@ class GitObjects(Base):
         return code, self.outputs(text), report, work
 
     def test_the_judge_job_counts_the_source_tokens(self):
-        # The tiny proof of these tests: "import FLT.A" (2 tokens) and "theorem a : True := ..." (6).
+        # The tiny proof of these tests: "import FLT.A" (free) and "theorem a : True := ..." (6 tokens).
         number, sha = self.pull_request({"proof-tokens/FLT/A.lean": "theorem a : True := .intro -- shorter\n",
                                          "proof/FLT/A.lean": "-- not fetched\n", ME: meta("Me")})
         code, out, report, work = self.source_tokens(sha)
-        self.assertEqual((code, out["judge"], out["tokens"]), (0, "true", "8"))
-        self.assertEqual((report["tokens"], report["ok"], report["current_record"], report["problem"]), (8, True, 100, None))
+        self.assertEqual((code, out["judge"], out["tokens"]), (0, "true", "6"))
+        self.assertEqual((report["tokens"], report["ok"], report["current_record"], report["problem"]), (6, True, 100, None))
         # only the Lean files of proof-tokens/ were fetched
         lean = {line.split()[2] for line in self.run_git(self.origin, "ls-tree", "-r", sha, "--", "proof-tokens").splitlines()
                 if line.endswith(".lean")}
         self.assertEqual({line.split()[0] for line in self.blobs_under(work)}, lean)
         # not fewer than the record
-        code, out, report, _ = self.source_tokens(sha, tokens_record=8)
-        self.assertEqual((code, out["judge"], report["tokens"]), (0, "false", 8))
+        code, out, report, _ = self.source_tokens(sha, tokens_record=6)
+        self.assertEqual((code, out["judge"], report["tokens"]), (0, "false", 6))
         # the rules of the board
         bad = self.pull_request({"proof-tokens/FLT/A.lean": "theorem a : True := by\n  aesop\n", ME: meta("Me")})
         code, out, report, _ = self.source_tokens(bad[1])
@@ -850,7 +850,7 @@ class GitObjects(Base):
             self.assertIn("the limit is", report["problem"])
             self.assertEqual(self.blobs_under(work), [])
         # the verdicts: judge.py decides from the report without an export
-        for (s, rec), want in (((sha, 8), "not-a-record"), ((bad[1], 100), "invalid"), ((sha, 100), "error")):
+        for (s, rec), want in (((sha, 6), "not-a-record"), ((bad[1], 100), "invalid"), ((sha, 100), "error")):
             _, _, _, work = self.source_tokens(s, tokens_record=rec)
             p = subprocess.run([sys.executable, "-I", os.path.join(GITHUB, "..", "judge", "judge.py"), "verify",
                                 "--board", "tokens", "--export", os.path.join(work, "none.ndjson"), "--base-table",
@@ -862,7 +862,7 @@ class GitObjects(Base):
             if want == "invalid":
                 self.assertTrue(any("aesop" in r for r in v["reasons"]), v["reasons"])
             if want == "error":                                     # fewer tokens, but there is no export here
-                self.assertEqual(v["tokens"], 8)
+                self.assertEqual(v["tokens"], 6)
 
     def test_flttokens_runs_with_an_empty_environment_and_limits(self):
         fake = os.path.join(self.tmp, "fake_flttokens.py")
@@ -899,8 +899,8 @@ class GitObjects(Base):
         saved = F.public_current_record
         try:
             for files, current, want, needle in (
-                    ({"proof-tokens/FLT/A.lean": "theorem a : True := .intro\n"}, 100, 0, "8 tokens, fewer than the record 100"),
-                    ({"proof-tokens/FLT/A.lean": "theorem a : True := .intro\n"}, 8, 1, "not fewer than the record 8"),
+                    ({"proof-tokens/FLT/A.lean": "theorem a : True := .intro\n"}, 100, 0, "6 tokens, fewer than the record 100"),
+                    ({"proof-tokens/FLT/A.lean": "theorem a : True := .intro\n"}, 6, 1, "not fewer than the record 6"),
                     ({"proof-tokens/FLT/A.lean": "theorem a : True := .intro\n"}, None, 0, "could not be read here"),
                     ({"proof-tokens/FLT/A.lean": "theorem a : True := by\n  aesop\n"}, None, 1, "breaks the rules"),
                     ({"proof/FLT/A.lean": "theorem a : True := by\n  aesop\n"}, 8, 0, "No directory of a board ranked")):

@@ -135,7 +135,7 @@ method = ""
 
 [boards.tokens]
 name = "Source tokens"
-description = "Tokens in the Lean source of a proof. Comments are free and every name is one token."
+description = "Tokens in the Lean source of a proof. Comments and imports are free and every name is one token."
 unit = "tokens"
 unit_short = "tokens"
 ranked = "source.tokens"
@@ -170,7 +170,8 @@ method = '''
 <h3>Source tokens</h3>
 <p>Source tokens does not look at proof terms. It counts the tokens of the Lean files in
   <code>proof-tokens/</code>, read by a fixed lexer, <code>judge/flttokens.py</code>, that does
-  not use Lean’s parser. Comments are free, and a name is one token however long it is. A
+  not use Lean’s parser. Comments are free, and so are imports and the words that only set
+  visibility, such as <code>public</code>. A name is one token however long it is. A
   numeral or a string costs one token for every four characters, rounded up, and every other
   token, such as a keyword, a tactic or a symbol, costs one.</p>
 <p>For example, <code>theorem foo (h : a ≤ b) : a &lt; b + 1 := by omega</code> has 18 tokens:

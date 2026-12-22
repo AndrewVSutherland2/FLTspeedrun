@@ -143,6 +143,37 @@ def lexer_tests():
     same("score of a small proof", total("theorem t (n : ℕ) : n + 0 = n := by\n  simp -- done\n"), 16)
 
 
+def free_tests():
+    """The tokens that count nothing: the header, the section of a module and visibility."""
+    body = "theorem t : True := trivial\n"
+    n = total(body)
+    same("the header of a module is free",
+         total("module\npublic import A.B\nimport C\npublic meta import D\nimport all E\n" + body), n)
+    same("imports without the module system are free", total("-- c\nimport Mathlib\nimport A.B /- d -/ import C\n" + body), n)
+    same("a file of imports counts nothing", total("module\npublic import A\n"), 0)
+    same("an empty file counts nothing", (total(""), total("module")), (0, 0))
+    for opening in ("public section", "@[expose] public section", "public meta section"):
+        same("%s after the header is free" % opening, total("module\nimport A\n%s\n" % opening + body), n)
+    same("noncomputable section costs the same in a module and outside",
+         (total("module\n@[expose] public noncomputable section\n" + body), total("noncomputable section\n" + body)), (n + 2, n + 2))
+    same("a plain section after the header counts", total("import A\nsection\n" + body), n + 1)
+    same("only the first section is free", total("module\npublic section\npublic section\n" + body), n + 1)
+    same("a later public section counts one", total(body + "public section\n"), n + 1)
+    same("visibility is free on every declaration",
+         [total(w + " " + body) for w in ("public", "private", "meta", "@[expose]", "@[expose] public")], [n] * 5)
+    same("expose is free only as @[expose]",
+         [total(s) for s in ("expose", "@[expose, simp]", "@[simp, expose]", "attribute [expose] f", "@[expose")], [1, 5, 5, 5, 2])
+    same("longer names and quoted names are not visibility",
+         [total(s) for s in ("private.x", "x.private", ".public", "\u00abpublic\u00bb", "\u00abmeta\u00bb", "privateX")], [1] * 6)
+    same("import and module count after the header", (total(body + "import A"), total(body + "module")), (n + 2, n + 1))
+    same("import without a module name counts", (total("import"), total("import 1"), total("public import")), (1, 2, 1))
+    same("strings and comments are not visibility", total('"private" -- public\n'), 3)
+    text = "module\nimport A\npublic section\n@[expose] public def f := 12345 -- c\n"
+    toks_ = ft.lex(text)[0]
+    same("every token is still listed once and in order", [t for t, _ in ft.scored(text, toks_)], toks_)
+    same("a token costs its charge or nothing", [c for _, c in ft.scored(text, toks_)], [0] * 5 + [0] * 4 + [1, 1, 1, 2])
+
+
 def hostile_tests():
     random.seed(20261221)
     alphabet = ['"', "'", "-", "/", "{", "}", "r", "#", "s!", "\u00ab", "\u00bb", BS, "\n", " ", "a", "1", ".", BQ, "(",
@@ -157,6 +188,9 @@ def hostile_tests():
                 if not (pos <= t[1] < t[2] <= len(text)) or t[3] < 1:
                     ok = False; detail = (text, t); break
                 pos = t[2]
+            costs = list(ft.scored(text, ts))
+            if [t for t, _ in costs] != ts or any(c not in (0, t[3]) for t, c in costs):
+                ok = False; detail = ("scored", text)
             if ft.lex(text)[0] != ts:
                 ok = False; detail = ("not deterministic", text)
             ft.check_text("A.lean", text)
@@ -397,7 +431,7 @@ def fixture_tests():
               (problems, sorted(set(found) - R.allowed_atoms)))
     if tree == RECORD8_TREE:
         rc, rep = cli("count", "--dir", proof)
-        same("record 8 (proof-tokens/ of this checkout, tree %s): pinned score" % tree[:12], rep.get("total"), 1046985)
+        same("record 8 (proof-tokens/ of this checkout, tree %s): pinned score" % tree[:12], rep.get("total"), 1040384)
         rc, rep = cli("check", "--dir", proof)
         check("record 8 uses every restricted word exactly as often as its limit",
               all(x["uses"] == x["limit"] for x in rep.get("restricted", {}).values()) and len(rep.get("restricted", {})) == 40,
@@ -743,12 +777,13 @@ def memory_tests():
           len(uses.first["hint"]) == ft.Uses.SHOWN and uses.over["hint"][2] == 4, uses.over)
 
 
-PINNED = {"Basic.lean": 125, "Literals.lean": 80, "Names.lean": 112}
+PINNED = {"Basic.lean": 123, "Literals.lean": 80, "Names.lean": 112}
 RECORD8_TREE = "4e58d84404937e5f3131626c36c5111804da60f7"      # git tree of proof/ at main-0008
 
 
 def main():
     lexer_tests()
+    free_tests()
     hostile_tests()
     rule_tests()
     reading_tests()

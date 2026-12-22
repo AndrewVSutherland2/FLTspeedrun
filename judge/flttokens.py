@@ -64,7 +64,16 @@ returns, invalid escapes, malformed literals) the lexer still gives a definite r
 
 THE SCORE is the sum over all tokens: a string literal (or piece of an interpolated string) or a
 numeric literal counts ceil(n / 4) tokens, where n is its length in characters as written,
-delimiters included; every other token counts 1.  Comments count nothing.
+delimiters included; every other token counts 1.  Comments count nothing, and neither do the
+tokens that only say what a file imports and what it shows to other files, so that a score never
+improves by importing more than is needed or by leaving the module system:
+  header       at the start of a file, "module" and the import lines (each "public", "meta",
+               "import", "all" and the name of the module)
+  section      directly after the header, one "section" that follows "public" or "public meta",
+               with or without "@[expose]" before it (the "public section" of a module)
+  visibility   anywhere, the words "public", "private" and "meta", written without guillemets,
+               and the three tokens of "@[expose]".  The three words are keywords of the base, so
+               none of them can be used as a name; "expose" is not, and is free only in that form
 
 THE RULES (check), on every .lean file, with the data in judge/tokens/:
   lexical      the file is valid UTF-8 and lexes without error (no unterminated comment, string,
@@ -514,13 +523,75 @@ def kind_of(tok, R):
     return k
 
 
+VISIBILITY_WORDS = frozenset(["public", "private", "meta"])
+EXPOSE = ("@[", "expose", "]")
+
+
+def scored(text, tokens):
+    """(token, what it counts in the score) for every token of a text, in order: its charge, or 0
+    for the header, the section of a module and visibility (THE SCORE, at the top of this file).
+    It looks a few tokens ahead and keeps no others."""
+    tokens = iter(tokens)
+    ahead = []
+
+    def at(k):
+        """The text of the k-th token from here if it is short, otherwise or past the end ""."""
+        while len(ahead) <= k:
+            t = next(tokens, None)
+            if t is None:
+                return ""
+            ahead.append(t)
+        _, start, end = ahead[k][:3]
+        return text[start:end] if end - start <= 8 else ""
+
+    def expose(k):
+        return all(at(k + i) == s for i, s in enumerate(EXPOSE))
+
+    def free(k):
+        out = [(t, 0) for t in ahead[:k]]
+        del ahead[:k]
+        return out
+
+    if at(0) == "module":
+        yield from free(1)
+    while True:
+        k = 0
+        for w in ("public", "meta"):
+            k += at(k) == w
+        if at(k) != "import":
+            break
+        k += 1
+        k += at(k) == "all"
+        at(k)
+        if len(ahead) <= k or ahead[k][0] != "word":
+            break
+        yield from free(k + 1)
+    k = len(EXPOSE) if expose(0) else 0
+    if at(k) == "public":
+        k += 1
+        k += at(k) == "meta"
+        if at(k) == "section":
+            yield from free(k + 1)
+    while True:
+        first = at(0)
+        if not ahead:
+            return
+        if first in VISIBILITY_WORDS:
+            yield from free(1)
+        elif first == EXPOSE[0] and expose(0):
+            yield from free(len(EXPOSE))
+        else:
+            t = ahead.pop(0)
+            yield t, t[3]
+
+
 def count_text(text, R=None):
     """(score, charges by kind, number of lexical errors, first errors) of one text."""
     R = R or rules()
     lx = Lexer(text, R)
     kinds = dict.fromkeys(KINDS, 0)
-    for t in lx.tokens():
-        kinds[kind_of(t, R)] += t[3]
+    for t, cost in scored(text, lx.tokens()):
+        kinds[kind_of(t, R)] += cost
     return sum(kinds.values()), kinds, lx.error_count, lx.errors
 
 
@@ -1216,8 +1287,8 @@ def run(a, ap):
         with open(a.file, "rb") as f:
             text, _ = decode(f.read(MAX_FILE_BYTES + 1))
         lx = Lexer(text, R)
-        for t in lx.tokens():
-            print("%s\t%d\t%d\t%d\t%s" % (kind_of(t, R) if t[0] == "word" else t[0], t[1], t[2], t[3],
+        for t, cost in scored(text, lx.tokens()):
+            print("%s\t%d\t%d\t%d\t%s" % (kind_of(t, R) if t[0] == "word" else t[0], t[1], t[2], cost,
                                           json.dumps(text[t[1]:t[2]], ensure_ascii=True)))
         for off, msg in lx.errors:
             print("error\t%d\t%s" % (off, msg))

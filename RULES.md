@@ -374,7 +374,19 @@ applies gives the next token.
 
 A string literal (raw strings included), a piece of an interpolated string and a numeric literal
 count as many tokens as their length in characters, delimiters included, divided by four and
-rounded up. Every other token counts as one. The score is the sum over all tokens of all files.
+rounded up. Every other token counts as one, except the free tokens below. The score is the sum
+over all tokens of all files.
+
+**Free tokens.** The tokens that only say what a file imports and what it shows to other files
+count nothing, so that importing more than is needed, or leaving the module system, does not
+improve a score. They are:
+
+- the header at the start of a file: `module`, and the import lines, each with its `public`,
+  `meta`, `import`, `all` and module name;
+- directly after the header, one `section` that follows `public` or `public meta`, with or without
+  `@[expose]` before it, as in the `public section` of a module;
+- anywhere, the words `public`, `private` and `meta`, written without guillemets, and the three
+  tokens of `@[expose]`. In a longer list of attributes `expose` counts like any other.
 
 On text that Lean accepts, the lexer differs from Lean's own reading in a few deliberate ways. A
 name with numeric components such as `h.1.2`, and a dot followed by a name such as `.inl` or the
@@ -493,17 +505,21 @@ before the leaderboard existed and are exempt as stated in section 3. After reco
 the proofs on Bytes above Mathlib grew: records 9 to 18 of that leaderboard all have more tokens
 than record 8. Record 8 is the proof with which `proof-tokens/` starts.
 
-| Record | Tokens |
-|---:|---:|
-| 0 | 2,121,001 |
-| 1 | 1,514,035 |
-| 2 | 1,310,488 |
-| 3 | 1,261,761 |
-| 4 | 1,250,145 |
-| 5 | 1,243,795 |
-| 6 | 1,160,729 |
-| 7 | 1,083,440 |
-| 8 | 1,046,985 |
+Records 0 to 9 were set when the free tokens of section 5.4 still counted. The table gives both
+numbers: the one published when the record was set, and the one by the present rule.
+
+| Record | Tokens as published | Tokens by section 5.4 |
+|---:|---:|---:|
+| 0 | 2,121,001 | 2,105,954 |
+| 1 | 1,514,035 | 1,501,917 |
+| 2 | 1,310,488 | 1,298,863 |
+| 3 | 1,261,761 | 1,250,429 |
+| 4 | 1,250,145 | 1,238,832 |
+| 5 | 1,243,795 | 1,232,480 |
+| 6 | 1,160,729 | 1,150,750 |
+| 7 | 1,083,440 | 1,076,712 |
+| 8 | 1,046,985 | 1,040,384 |
+| 9 | 889,674 | 888,013 |
 
 ## 8. Methods
 

@@ -85,7 +85,8 @@ space. Both leaderboards have the same proof as record 17, so the one export giv
 The report should say `"accepted": true`, with `result.score` equal to **33,920,067** (bytes
 above Mathlib) and `total.score` equal to **158,727,714** (bytes from the axioms). The score of
 the board `tokens` needs no export: `python3 -I judge/flttokens.py count --repo . --rev
-tokens-0008` counts the source of its record 8 (**1,046,985** tokens), and
+tokens-0008` counts the source of its record 8 (**1,040,384** tokens; published as 1,046,985,
+before imports and visibility were free), and
 `python3 -I judge/flttokens.py check --repo . --rev tokens-0008` checks its rules. Compare the SHA-256 of
 the export in the report with the one in the
 [release of the record](https://github.com/AndrewVSutherland2/FLTspeedrun/releases/tag/main-0017).
@@ -261,7 +262,8 @@ not grow with the number of violations: 60 MiB of input take about 100 seconds a
 
 The lexer is fixed and does not use Lean's parser, so nothing a submission declares changes
 how it is counted; the top of the file states it rule by rule. Every name is one token, however
-long; comments count nothing; string and numeric literals count their length in characters
+long; comments, imports and visibility (`module`, `public`, `private`, `meta`, `@[expose]`; RULES.md,
+section 5.4) count nothing; string and numeric literals count their length in characters
 divided by four, rounded up; every other token counts one. The rules, with their data in
 `tokens/`:
 
@@ -594,7 +596,7 @@ The unit tests cover the scoring rules on hand-built exports, what the hash cove
 about seventy malformed or dishonest exports, the input shapes that defeat naive scorers
 (colliding hashes, deep chains, shared terms), the limits, the source rules, the three
 boards, the lexer and the rules of the board `tokens` (`test_flttokens.py`, with record 8
-pinned at 1,046,985 tokens while `proof-tokens/` of the checkout is record 8, and the inputs of
+pinned at 1,040,384 tokens while `proof-tokens/` of the checkout is record 8, and the inputs of
 `tests/reading/` that hid code from the lexer before the rules on reading), the Markdown report with
 hostile strings and the record writer. The end-to-end
 test builds small adversarial proofs (`tests/trees/`) and says at which stage each must

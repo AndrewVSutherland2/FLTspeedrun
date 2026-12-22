@@ -19,11 +19,12 @@ the current record proofs, the judge that checks and scores submissions, and the
   canonical bytes that a proof adds to the frozen base. *Bytes from the axioms* counts the
   canonical bytes of the whole proof, following its dependencies through Mathlib and Lean's core
   library down to the axioms. *Source tokens* counts the tokens of the Lean source, with comments
-  free and every name one token, and allows only the tactics of the original proof.
+  and imports free and every name one token, and allows only the tactics of the original proof.
 - **The seed records.** Record 0, OpenAI's proof, scores 70,058,945 bytes above Mathlib,
   204,674,856 bytes from the axioms and 2,121,001 source tokens. Record 17 of the two leaderboards
   of canonical bytes scores 33,920,067 and 158,727,714 bytes. Record 8 of Source tokens has
-  1,046,985 tokens.
+  1,046,985 tokens. (These token counts are the published ones, from before imports were free;
+  [RULES.md](RULES.md), section 7, also gives them by the present rule.)
 - **To enter.** Open a pull request that makes the proof in [`proof/`](proof),
   [`proof-axioms/`](proof-axioms) or [`proof-tokens/`](proof-tokens) smaller on its leaderboard.
   See [How to submit](#how-to-submit). You can
@@ -80,10 +81,10 @@ above Mathlib and 158,727,714 bytes from the axioms, so about four fifths of the
 Mathlib and core.
 
 **Source tokens** ([`proof-tokens/`](proof-tokens)) counts the tokens of the Lean source of a
-proof. Comments are free, a name is one token however long it is, and a long numeral or string
-costs one token for every four characters. The proof may use only the tactics that the original
-proof uses, may not define new syntax, tactics or metaprograms, and must build within 30 minutes.
-Whether it is a valid proof is checked exactly as on the other two leaderboards.
+proof. Comments and imports are free, a name is one token however long it is, and a long numeral
+or string costs one token for every four characters. The proof may use only the tactics that the
+original proof uses, may not define new syntax, tactics or metaprograms, and must build within
+30 minutes. Whether it is a valid proof is checked exactly as on the other two leaderboards.
 
 **Why a third leaderboard.** Canonical bytes measure the proof that the kernel checks, so
 automation that produces large proof terms costs bytes. The original proof calls `ring` 686 times,
@@ -215,6 +216,9 @@ which does not use Lean's parser, so nothing that a submission declares can chan
 is counted.
 
 - Comments and doc comments are free, and so are spaces and line breaks.
+- The tokens that only say what a file imports and what it shows to other files are free: `module`
+  and the import lines, the `public section` after them, and `public`, `private`, `meta` and
+  `@[expose]` anywhere. Precise imports and the module system therefore cost nothing.
 - Every name is one token, whatever its length: `h`, `hab` and `Nat.succ_le_of_lt` cost the same.
   A name with a numeric projection, such as `h.1`, and a dot followed by a name, such as `.inl`,
   are also one token each.
@@ -393,7 +397,7 @@ each violation, with the rule, the file, the line, the word and the reason, and 
 status 1. `count` prints the score. For record 8 it prints
 
 ```
-tokens: 1046985 in 399 files (keyword 156641, name 421118, symbol 452490, string 293, number 16443, char 0)
+tokens: 1040384 in 399 files (keyword 152298, name 419546, symbol 451804, string 293, number 16443, char 0)
 ```
 
 The first number must be smaller than the current record of Source tokens. To check exactly what

@@ -1484,12 +1484,19 @@ def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM 
     | _ => throwError "unexpected declaration {c.name}"
   unless root.levelParams.isEmpty do throwError "unexpected universe parameter"
 
+/-- Lemmas which keep their names. In the p-adic definitions a proof in the place of a lemma
+costs `con-ron` a lot of time and memory. -/
+def keepLemma (n : Name) : Bool :=
+  let m := privateToUserName n
+  Proofs.keepPadic n || (`OAI.NumberTheory.Beal.Jets).isPrefixOf m ||
+    (`OAI.NumberTheory.Beal.ProbeCalculus).isPrefixOf m
+
 open Lean.Elab.Command in
 /-- Share the repeated patterns of a compacted proof. -/
 elab "share_patterns " dest:ident " from " src:ident : command => do
   let src ← resolveGlobalConstNoOverload src
   let dest := (← getCurrNamespace) ++ dest.getId
-  liftCoreM <| build src dest Proofs.keepPadic
+  liftCoreM <| build src dest keepLemma
     [.simplify 300000, .terms, .patterns, .patterns, .order, .simplify 64, .bundle]
 
 end ShortFLT.Patterns

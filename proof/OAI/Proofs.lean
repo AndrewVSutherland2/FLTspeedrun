@@ -36,7 +36,20 @@ def keepPadic (n : Name) : Bool :=
     `OAI.NumberTheory.Beal.Jets.GermRing, `OAI.NumberTheory.Beal.Jets.Prism,
     `OAI.NumberTheory.Beal.Jets.Build,
     `OAI.NumberTheory.Beal.Jets.nonempty_fontaine, `OAI.NumberTheory.Beal.Jets.prisms,
-    `OAI.NumberTheory.Beal.Jets.lower].any
+    `OAI.NumberTheory.Beal.Jets.lower,
+    -- The large parts of the main proof. Kernels free their memory after each theorem.
+    `OAI.NumberTheory.Beal.noCrossing, `OAI.NumberTheory.Beal.Calibration.calibrate,
+    `OAI.NumberTheory.Beal.WindowPrice.from_inputs, `OAI.NumberTheory.Beal.Gauss.existence,
+    `OAI.NumberTheory.Beal.Gauss.exists_zoom, `OAI.NumberTheory.Beal.PrimeEstimate.result,
+    `OAI.NumberTheory.Beal.Degree.penaltyTheory, `OAI.NumberTheory.Beal.Degree.segreTheory,
+    `OAI.NumberTheory.Beal.Cyclic.Fiber.fermat_bound,
+    `OAI.NumberTheory.Beal.NeutralSubstitution.rule,
+    `OAI.NumberTheory.Beal.SpectralBound.source, `OAI.NumberTheory.Beal.SpectralBound.bound,
+    `OAI.NumberTheory.Beal.Calibration.Tree.selection,
+    `OAI.NumberTheory.Beal.Calibration.sweepUpper, `OAI.NumberTheory.Beal.Calibration.taper,
+    `OAI.NumberTheory.Beal.Calibration.polar, `OAI.NumberTheory.Beal.Width.of_saturated,
+    `OAI.NumberTheory.Beal.Segre.saturated, `OAI.NumberTheory.Beal.Cone.costs,
+    `OAI.NumberTheory.Beal.univBose, `OAI.NumberTheory.Beal.no_small_fermat].any
     (fun root => root.isPrefixOf n)
 
 /-- Traverse the type and constructor signatures together. A recursor is
@@ -1101,6 +1114,49 @@ def project (fields : Fields) (e : Expr) : CoreM Expr :=
     let args := t.getAppArgs
     return .done (mkAppRange (.proj ind i args[k]!) (k+1) args.size args))
 
+section
+open Lean.Meta
+
+/-- Whether two terms agree by computation, with a small budget for each call and for all calls
+that share `spent`. -/
+def agree (spent : IO.Ref Nat) (a b : Expr) : MetaM Bool := do
+  if a == b then return true
+  if a.hasLooseBVars || b.hasLooseBVars || (← spent.get) > 20000000 then return false
+  let start ← IO.getNumHeartbeats
+  let r ← tryCatchRuntimeEx
+    (withCurrHeartbeats <| withTheReader Core.Context ({ · with maxHeartbeats := 500000 }) <|
+      withTransparency .default <| withNewMCtxDepth <| isDefEq a b)
+    fun _ => return false
+  let stop ← IO.getNumHeartbeats
+  spent.modify (· + (stop - start))
+  return r
+
+/-- Drop the steps of a proof that hold by computation. -/
+def dropSteps (v : Expr) : MetaM Expr := do
+  let agree := agree (← IO.mkRef 0)
+  Meta.transform v (pre := fun t => do
+    let args := t.getAppArgs
+    let .const n _ := t.getAppFn | return .continue
+    if n == ``Eq.refl then return .done t
+    if n == ``id && args.size == 2 then return .visit args[1]!
+    if n == ``Eq.trans && args.size == 6 then
+      if ← agree args[1]! args[2]! then return .visit args[5]!
+      if ← agree args[2]! args[3]! then return .visit args[4]!
+    if (n == ``Eq.mp || n == ``Eq.mpr || n == ``Iff.mp || n == ``Iff.mpr) && args.size == 4 then
+      if ← agree args[0]! args[1]! then return .visit args[3]!
+    if (n == ``Eq.rec || n == ``Eq.ndrec) && args.size == 6 then
+      if ← agree args[1]! args[4]! then return .visit args[3]!
+    unless (← getEnv).find? n matches some (.thmInfo _) do return .continue
+    let type := (← inferType t).headBeta
+    if let some (_, a, b) := type.eq? then
+      if ← agree a b then return .done (← mkEqRefl a)
+    else if let some (a, b) := type.iff? then
+      if n != ``Iff.refl && n != ``Iff.rfl && (← agree a b) then
+        return .done (mkApp (mkConst ``Iff.refl) a)
+    return .continue)
+
+end
+
 /-- Check each changed declaration under a fresh name or inline its value.
 For several callers, share closed bodies after the main reduction pass.
 Limit the number of callers more strictly for definitions. -/
@@ -1139,6 +1195,8 @@ def build (src dest : Name) : CoreM Unit := do
     match c with
     | .thmInfo a =>
       let mut v ← clean a.value
+      if !jets then
+        v ← smaller v (← try clean (← (dropSteps v).run') catch _ => pure v)
       v ← smaller v (← reduce v true)
       if v.approxDepth ≤ 700 then
         v ← smaller v (← openBlocks v)

@@ -3,5 +3,5 @@
   "models": [
     "Claude Opus 5.6"
   ],
-  "summary": "State frequent arrangements of functions in the finished proof term once each, as closed functions of their arguments (new file OAI/Patterns.lean). Share argument lists that occur together, undo functions which do not pay, and put lemma proofs directly into the definitions that cite them."
+  "summary": "State frequent arrangements of functions in the finished proof term once each, as closed functions of their arguments (new file OAI/Patterns.lean). Share argument lists that occur together, undo functions which do not pay, and drop proof steps that hold by computation."
 }

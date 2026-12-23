@@ -3,11 +3,10 @@ import OAI.NumberTheory.Beal.Calibration.TreeDefinitions
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.Calibration.Tree
-open Real NumberField Module Spectral WindowPrice
-open scoped BigOperators Classical
-variable {K : Type} [Field K] [NumberField K]
-variable {s : Input K} {«C» : TestPrice K} {D : ℕ} {g : Rate} {ε : ℝ}
-variable {A «J» : Type} {l : ℕ}
+open Real  Module  WindowPrice
+open scoped BigOperators 
+variable {K } [Field K] [NumberField K]
+  {s } {«C» : TestPrice K} {D g ε A «J» } {l : ℕ}
 namespace Run
 variable (r : Run s «C» D g ε)
 lemma q_pos : OVal r.fam.q := lt_of_lt_of_le F g.n_pos _ r.good.q_lo
@@ -24,7 +23,7 @@ lemma root_gap : -g.r (-10000) ≤ r.gap r.root := by
   apply Eq.trans_le _ <| r.good.launch _
     (g.n_strictMono.monotone <| by decide) _ (by positivity)
     <| g.r_strictMono.monotone <| by decide
-  simp  [root, Frame.pred_root, denom, Fintype.card_unit, Nat.cast_one]
+  simp  [root, Frame.pred_root, denom]
   ring
 
 variable [Fintype A] [DecidableEq A] [Fintype «J»]
@@ -32,10 +31,7 @@ variable [Fintype A] [DecidableEq A] [Fintype «J»]
 
 section Widen
 variable (x : Node K A «J»)
--- Cost on width variants, with or without reserve, minus the
--- capacity budget in the former case.
-section
-variable («w» : A → ℕ)
+variable («w» )
 def basic :=
   let «P» := r.fam.packet «w»
   C.cost (P.markers x.f.slots F g.r 200000 + P.taps x.f.mat x.f.h) / r.denom A
@@ -45,7 +41,6 @@ def net :=
   C.cost (P.markers x.f.slots F g.r 200000 + P.taps x.f.mat x.f.h +
       P.taps x.f.mat (k g.r 500000) (D^2)) / r.denom A -
     𝔼 a, (g.r 500000 - x.f.h a) * (finrank ℚ K * log (D^2 : ))
-end
 
 lemma div_transfer {a b c d : ℝ} : OVal d → a + d * c ≤ b → a / d + c ≤ b / d := by
   intro hd h
@@ -61,12 +56,12 @@ lemma idle_lower l : x.f.Sound → (Q i x.f.h i ≤ g.r 500000) → r.refPrice x
     F Letter s.m * M 2 F g.r (-10000) ≤
       X r.snap l x resNet «C» .idle (D^2) F g.r 500000 := by
   let localVal := -10000
-  have auxLemma (hx : x.f.Sound) (hh : Q i x.f.h i ≤ g.r 500000) (i : Letter s.m) :
+  have auxLemma hx hh  (i : Letter s.m) :
     r.price x + ((𝔼 a, x.f.h a) * finrank ℚ K * shift D i - 2 * g.r localVal) ≤
       r.net x (x.ix · + inc i)
-  have auxLemma «w» (hx : x.f.Sound) (hh : Q i x.f.h i ≤ g.r 500000) :
-    r.basic x «w» + ((𝔼 i, x.f.h i) * finrank ℚ K * M 2 F log D - g.r localVal) ≤
-      r.net x («w» · + 1)
+  have auxLemma «w» (hx : x.f.Sound) hh  :
+    r.basic x «w» + (𝔼 i, x.f.h i) * finrank ℚ K * M 2 F log D - g.r localVal ≤
+      r.net x _
   rw [net, le_sub_iff_add_le, ← Finset.expect_mul, Finset.expect_sub_distrib, Fintype.expect_const]
   apply Eq.trans_le _ <| div_transfer F r.denom_pos A
     <| r.good.step «w» _ hx.unit x.f.slots _ (g.r_strictMono.monotone <| by decide) _ hh
@@ -77,21 +72,21 @@ lemma idle_lower l : x.f.Sound → (Q i x.f.h i ≤ g.r 500000) → r.refPrice x
   cases i with
   | inl  =>
     apply le_trans _ <| auxLemma _ hx hh
-    simp  [shift, inc, Sum.elim_inl, Nat.cast_ofNat]
+    simp  [shift, inc]
     linear_combination h₁.trans <| (by
       have hD  := Nat.zero_lt_one.trans r.one |>.ne'
       apply div_transfer' <| r.denom_pos A
       rw [denom, mul_assoc .., Fintype.card_mul_expect]
-      apply r.width.reserve <;> simp_all : r.net x (x.ix · + 1) ≤ r.basic x
+      apply r.width.reserve <;> simp_all : r.net x _ ≤ r.basic x
           (x.ix · + 1))
   | inr  =>
     apply le_trans _ h₁
-    simp  [shift, inc, Sum.elim_inr, Nat.cast_one]
+    simp  [shift, inc]
     linear_combination g.r_pos _
   intro hx hh
   have h := Finset.sum_le_sum (s := Finset.univ) μ i _ auxLemma hx hh i
   simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib,
-    Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
+    Finset.sum_const, nsmul_eq_mul] at h
   rw [← Finset.mul_sum] at h
   rw [refPrice, add_sub_assoc]
   refine h.trans <| le_of_eq J
@@ -121,8 +116,7 @@ lemma Valid.band_len j : (x.f.reb j).slot.band.len = s.band.len := by
 end
 
 variable [Nonempty A]
-
-variable (a : Move s D)
+  (a : Move s D)
 theorem pred_bridge [IsGalois ℚ K] : r.Valid l x → Fintype.card F Letter s.m *
       B w (r.child l x a).f.pred g.r 200000 F r.gap x =
     r.refPrice x + a.charge G r.snap l x := by
@@ -131,9 +125,8 @@ theorem pred_bridge [IsGalois ℚ K] : r.Valid l x → Fintype.card F Letter s.m
   change _ * (V x.f.tensor _ pred _ - x.f.pred _) + _ = _
   rw [Frame.pred_tensor, (by
     rw [x.f.mean_slope hx.sound _ hx.band_len, State.b, State.width, State.h]
-    simp  [snap, Width.Family.packet_leaf, inc, Sum.elim_inl, r.width_add,
-      Finset.expect_add_distrib, Fintype.expect_const, hx.scale, ← Finset.mul_expect,
-      Nat.cast_ofNat]
+    simp  [snap,  inc, r.width_add,
+      Finset.expect_add_distrib,  hx.scale, ← Finset.mul_expect]
     ring: 𝔼 i,x.f.slope i = X r.snap l x b - finrank ℚ K
         * M 4 F log D),a.sum_row,a.sum_slope,refPrice,Move.charge,State.band,
     Band.len_scale]
@@ -183,7 +176,7 @@ theorem upper_exact : r.Chosen l x → G r.Valid u l W r.child l x a → (r.snap
   rw [price_child, ← pred_bridge a hx.toValid, ← mul_add]
   apply mul_le_mul_of_nonneg_left _ <| by positivity
   have h := hx.next _ ⟨_,_, inferInstance, inferInstance, inferInstance, inferInstance, _, hy, rfl⟩
-  grind [gap, sub_le_iff_le_add']
+  grind [gap]
 
 theorem bare_exact : r.Chosen l x → a.mark = true → G r.Valid u l W r.child l x a → r.Valid
     u l (r.child l x a).erase → (R j i (r.child l x a |>.f.reb j).f i ≤ g.r 12000) →
@@ -201,8 +194,8 @@ theorem bare_exact : r.Chosen l x → a.mark = true → G r.Valid u l W r.child 
     rw [← Finset.univ_product_univ, Finset.expect_product, Finset.mul_expect]
     simp only [Fintype.card_mul_expect]
     simp only [child, Frame.slots_tensor, Multiset.card_add, Nat.cast_add, Finset.sum_add_distrib,
-      ← Nat.cast_sum, a.count, hm, ite_true, Finset.expect_add_distrib, Fintype.expect_const,
-        Nat.cast_mul, Nat.cast_id, Finset.sum_const, nsmul_eq_mul, Finset.card_univ,
+      ← Nat.cast_sum, a.count, hm,  Finset.expect_add_distrib, Fintype.expect_const,
+        Nat.cast_mul,  Finset.sum_const, nsmul_eq_mul,
       ← Finset.mul_expect]
     rfl : Fintype.card F Letter s.m *
         𝔼 i, (r.child l x a |>.f.slots i |>.card : ℝ) =

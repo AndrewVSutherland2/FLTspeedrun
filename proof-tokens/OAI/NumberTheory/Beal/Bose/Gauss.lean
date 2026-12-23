@@ -2,9 +2,8 @@
 import OAI.NumberTheory.Beal.Bose
 import OAI.NumberTheory.Beal.Gauss.Mirror
 
-noncomputable section
+
 namespace OAI.NumberTheory.Beal
-open Cone Gauss
 /-- Law class: Bose universality. -/
 class UnivBose  where
   μ_eq {K A } [Field K] [NumberField K] [Field A] [CharZero A] [IsAlgClosed A]

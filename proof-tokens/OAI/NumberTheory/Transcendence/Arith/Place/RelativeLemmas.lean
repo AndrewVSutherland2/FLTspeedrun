@@ -6,8 +6,8 @@ import OAI.NumberTheory.Transcendence.Arith.Place.Product
 
 noncomputable section
 
-open NumberField Function Filter Topology
-open scoped Classical
+open    
+  Classical
 namespace OAI.NumberTheory.Transcendence.Arith
 variable {K L : Type*} [Field K] [NumberField K]
   [Field L] [NumberField L]
@@ -34,7 +34,7 @@ omit [NumberField K] [NumberField L] in
 lemma over' (h : w.comap i = v) : V fin «w» comap i = fin v := congrArg fin h
 abbrev Above (i : K →+* L) v := {«w» // comap i «w» = v}
 
-variable (i : K →+* L) (v : FinPlace K)
+variable (i ) (v : FinPlace K)
 def aboveEquiv : Above i v ≃ Place.Above i F fin v :=
   Equiv.ofBijective (⟨_, over' ·.property⟩)
     ⟨names _ _ h Subtype.ext <| Place.fin.inj <| congrArg Subtype.val h, by

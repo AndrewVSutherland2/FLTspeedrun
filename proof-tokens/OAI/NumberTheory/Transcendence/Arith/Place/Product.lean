@@ -13,7 +13,7 @@ import OAI.NumberTheory.Transcendence.Arith.Adelic.Defs
 noncomputable section
 
 open NumberField
-open scoped Classical BigOperators
+  Classical BigOperators
 namespace OAI.NumberTheory.Transcendence.Arith
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
 namespace Place
@@ -41,7 +41,7 @@ lemma product_formula x : ∑ᶠ v : Place K, v.weight * Real.log F v.abv x = 0 
   have h := congrArg Real.log <| (by
     rw [finprod_split <| by
       apply hasFiniteMulSupport hx |>.subset
-      exact fun v hv (e : v.abv x = 1) => by
+      exact names v hv (e : v.abv x = 1)  by
         apply hv
         change v.abv x ^ _ = _; rw [e, one_pow]]
     simp_rw [abv_fin, deg_fin, FinPlace.abv_pow_deg]
@@ -52,14 +52,13 @@ lemma product_formula x : ∑ᶠ v : Place K, v.weight * Real.log F v.abv x = 0 
     _ = (∑ᶠ v : Place K, Real.log (v.abv x ^ v.deg)) *
         (Module.finrank ℚ K : ℝ)⁻¹ := by
           rw [finsum_mul]
-          grind [weight, Real.log_pow, finsum_congr]
+          grind [weight, Real.log_pow]
     _ = 0 := by rw [h, zero_mul]
 end Place
 
 open Function
-section
 variable {α β «M» : Type*} [DecidableEq β] [AddCommMonoid «M»]
-variable (p : α → β) {f : α → «M»}
+  (p : α → β) {f : α → «M»}
 lemma finsum_fiber (hf : HasFiniteSupport f) :
     ∑ᶠ b, ∑ᶠ a, (if p a = b then f a else 0) = ∑ᶠ a, f a := by
   rw [finsum_eq_sum f hf, ← finsum_sum_filter p]
@@ -72,7 +71,6 @@ lemma finsum_fiber (hf : HasFiniteSupport f) :
   intro h0
   apply h
   simp [h0]
-end
 
 namespace Emb
 
@@ -103,7 +101,7 @@ lemma expect_place b (f : Place K → ℝ) :
   | inf «w» =>
     exact (Nat.card_congr <| Equiv.subtypeEquivRight ν σ Place.inf.injEq .. |>.to_iff).trans
       (by
-      simpa only [Nat.card_eq_fintype_card, Fintype.card_subtype] using w.card_filter_mk_eq :
+      simpa  [ Fintype.card_subtype] using w.card_filter_mk_eq :
         Nat.card {σ  // InfinitePlace.mk σ = «w»} = w.mult)
   | fin «w» =>
     let «u» : PPlace .. := .«mk» «w» rfl

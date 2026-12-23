@@ -99,7 +99,7 @@ lemma ker {«u» : «B» p} (hu : (u.untilt : ℂ_[p]) = p.val) x (hx : θ p x =
   simp_all
   obtain ⟨z,hz⟩ : T p.val F «W» p ∣ y - -WittVector.teichmuller p a * ξ
   rw [← Ideal.mem_span_singleton, ← ker_constantCoeff, RingHom.mem_ker, map_sub, map_mul, map_sub,
-    map_neg, map_natCast, ha]
+    map_neg,  ha]
   simp [mul_comm]
   refine ⟨_, z, J, hz⟩
   have := congrArg F θ p hz.symm

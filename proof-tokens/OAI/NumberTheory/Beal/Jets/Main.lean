@@ -6,12 +6,11 @@ noncomputable section
 
 namespace OAI.NumberTheory.Beal.Jets.Build
 section
-open Cone ProbeCalculus Profile Filter
-variable {ι «u»} {«L» : Series «u»} {I}
-  {p} {b : Budget p}
-  {A «X» Y : ι → Type} [Q i Finite F A i] [Q i Nonempty F A i]
-variable [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+open Cone ProbeCalculus  Filter
+variable {ι «u»} {«L» : Series «u»} {I p} {b : Budget p}
+  { «X» Y : ι → Type}  
+  [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
+  [Q i Finite F Y i] [Q i AddCommGroup F Y i]
 structure Tracks («P» : Strip b → BProbe «L» I «X»)  where
   ceil {t g} : g.Ceil t → V «P» g Ceil t
   sup {f g h} : (Q r OVal r → h r = max F f r F g r) → «P» h = «P» f ⊔ «P» g
@@ -90,7 +89,7 @@ lemma energy_strip (ha : OVal a) {g : Strip b} {«E» E' }
 
 namespace Project
 variable [Z.WindowLaws]
-variable {I «S»}
+  {I «S»}
   {Y : Z.ι → Type} [Q j CommRing F Y j] [Q j Finite F Y j]
   {q : Q j S.X F Z.R j →+ Y j} («P» : Project «Z» b a «S» q)
 lemma tracks_win (ha : OVal a) {«F» : Strip b → BProbe ..}
@@ -120,7 +119,7 @@ lemma tracks_win (ha : OVal a) {«F» : Strip b → BProbe ..}
       <| Eventually.of_forall k Env.typed_atom
 
 include «P» in
-def pull_push I (g : Strip b) := Probe.pull_push_of_kernel q P.surj
+def pull_push I g  := Probe.pull_push_of_kernel q P.surj
     F Z.tap_le_win_zero G radial_strip P.pos g <| P.kills I g
 
 include «P» in
@@ -194,10 +193,10 @@ end
 
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Filter
   OAI.NumberTheory.ABC.Witt
-variable {«K» : Type} [Field «K»] [NumberField «K»]
-  {v : FinPlace «K»} {κ : ℝ}
-variable («Z» : ScaledModel v κ) [Z.WindowLaws] (hκ : OVal κ) (b : Budget v.resPrime)
-  {«k» s : ℕ}
+variable {«K» } [Field «K»] [NumberField «K»]
+  {v : FinPlace «K»} {κ }
+  («Z» : ScaledModel v κ) [Z.WindowLaws] (hκ : OVal κ) (b : Budget v.resPrime)
+  {«k» s }
 section
 local notation "p" => v.resPrime.val
 lemma enough : s ≤ b.shifts → p^s * b.energy ≤ b.n * Real.log p := by
@@ -246,7 +245,7 @@ lemma deep : «k» ≤ b.n → Project «Z» b (κ / p^ M 2 b.n) Res W.shape (Y 
     (by rwa [up_zero]) hz
 
 /-- The base probe. -/
-abbrev base I (g : Strip b)  :=
+abbrev base I g   :=
   deep «Z» hκ b le_rfl |>.heights I g
 
 variable {I} {Ω : World Z.series}
@@ -259,7 +258,7 @@ lemma has_late (hs : s ≤ b.shifts) g {x} : Ω.Has (base «Z» hκ b I g).raw x
   let localVal' := deep «Z» hκ b le_rfl
   obtain ⟨y,hy,rfl⟩ := localVal' |>.has.mp hx
   have hw : Window 0 (g <| · / (κ / p^ M 2 b.n))
-  simpa only [div_eq_inv_mul] using g.win.dilate <| inv_pos.mpr localVal'.pos
+  simpa  [div_eq_inv_mul] using g.win.dilate <| inv_pos.mpr localVal'.pos
   rw [← Z.view_full] at hy
   obtain ⟨z,hz,rfl⟩ := Z.has_trunc_lift hw.toRadial hw.logIntegrable hy
     <| show b.n ≤ u B M 2 b.n  s  by omega
@@ -304,7 +303,7 @@ end
 section
 local notation "p" => v.resPrime.val
 variable {I} {Ω : World Z.series}
-variable {D t}
+  {D t}
 omit [Z.WindowLaws] in
 lemma small_int i (z : ℤ) : V Z.lab i av z < 1 ↔ T z F ZMod p = 0 := by
   rw [← map_intCast Z.emb, Z.av_emb, ← v.norm_embedding, map_intCast,
@@ -334,10 +333,8 @@ omit [Z.WindowLaws] in
 lemma final_eq «k» j (x : ℕ) :
     W.map F Red.mk p F W.final T x F Z.R j =
       T p W «T» «Z» u «k» j ^«k» * T x W «T» «Z» u «k» j := by
-  rw [W.map_final, W.p_pow_final Red.cast_self, mul_comm]
+  rw [ W.p_pow_final Red.cast_self, mul_comm]
   simpa using map_nsmul (W.final («p» := p) ) x T 1 Res Red
-
-include hκ
 
 section
 variable (hD : Period v.resPrime D) {g }
@@ -361,13 +358,13 @@ lemma deep_at (hg : g.Flat D t)
       exact X congrArg F W.trunc k.le_succ G congrFun G congrFun he j ω trans <| map_natCast ..
     let d m  := T (m / p^«k» : ) F ZMod p
     have he m : m % p^ u «k» = m % p^«k» + p^«k» * V d m val
-    simp [pow_succ, Nat.mod_mul, d, ZMod.val_natCast]
+    simp [pow_succ, Nat.mod_mul, d]
     simp_rw [he]
     apply hy.map₂ _ names _ m z m + p^«k» * (z : ZMod p).val
     let «M» := localVal'
     apply digit «Z» b hD hg  G mul_pos G pow_pos w one_pos.trans prime_one_lt v.resPrime _ M.pos  _
     have e := Z.view_pull_final («p» := p) (c := .full I) (n := «k») <| radial_strip M.pos g
-    simp  [← div_eq_inv_mul, div_div, Z.view_full, up_zero] at e
+    simp  [← div_eq_inv_mul, div_div, Z.view_full] at e
     rw [← e, ← M.pull]
     let localVal := μ j m T V d m val F Z.R j
     have hd  :=
@@ -380,7 +377,7 @@ lemma deep_at (hg : g.Flat D t)
     refine Eventually.of_forall ν j funext ν ω J
     have h  := by
       let localVal'' := u «k»
-      simpa only [Nat.cast_add, t_cast .., Nat.cast_mul, zero_mul, add_zero] using
+      simpa  [ t_cast ..,  zero_mul] using
         congrArg (Nat.cast («R» := «T» «Z» localVal'' j)) <| Nat.mod_add_div G x j ω <| p^localVal''
     rw [he, Nat.cast_add, Nat.cast_mul, Nat.cast_pow] at h
     exact sub_eq_iff_eq_add'.mpr h.symm |>.trans (final_eq ..).symm
@@ -429,8 +426,8 @@ open Over
 def mainProbe I (g : Strip b) : BProbe Z.series I <| «X» «Z» b :=
   Finset.univ.sup ν i base «Z» hκ b I g |>.pull k proj i
 
-variable {«Z» b hκ} {I «J» : Sector} {Ω : World Z.series} {g : Strip b}
-  {x y : Ω.Val G «X» «Z» b}
+variable {«Z» b hκ I «J» } {Ω : World Z.series} {g }
+  {x y }
 local notation "L" => mainProbe «Z» hκ b
 local notation "ΣK" "B" => base «Z» hκ b
 local notation "K" => deep «Z» hκ b le_rfl
@@ -461,7 +458,7 @@ lemma cap_main : X L I g «cap» = b.n * M G Module.finrank ℚ «K» g.area := 
     rw [BProbe.pull_finset_sup]
     simp_rw [BProbe.pull_pull]
     rfl : L I g = Q.pull _), BProbe.cap_pull _ _ <| Eventually.of_forall k equiv.surjective]
-  simp [«Q», BProbe.cap_tuple, Finset.sum_const, base, Project.cap, Ix, mul_left_comm]
+  simp [«Q», BProbe.cap_tuple,  base, Project.cap,  mul_left_comm]
 
 lemma has_main_mul (hx : Ω.Has X L I g raw x) (y : Q j «X» ..) :
     Ω.Has X L I g raw μ j ω y j * x j ω := by
@@ -493,7 +490,7 @@ lemma gate_main a {f g h } : Strip.Gate a f g h → Ω.Has X L a.left f raw x �
   rw [Pi.mul_apply, Pi.mul_apply, mul_comm, mul_comm _ <| x ..]
 
 lemma saturate_main {D t}: Period v.resPrime D → g.Flat D t → X L I g pull
-    (ν j lit .. |>.toAddMonoidHom) = BProbe.tap t :=
+    ν j lit .. |>.toAddMonoidHom = BProbe.tap t :=
   by
   intro hD hg
   refine le_antisymm (BProbe.le_tap hg.1 |>.mpr <| tracks_main.ceil hg.ceil |>.pull hg.1 _)

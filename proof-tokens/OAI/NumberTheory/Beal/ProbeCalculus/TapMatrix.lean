@@ -1,11 +1,11 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.SectorTap.Basic
 
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.ProbeCalculus.World
 open NumberField Matrix
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
-variable {K} [Field K] {c d m}
+  {K} [Field K] {c d m}
 /-- Multiplication scaling the modulus too. -/
 lemma HasTapMod.natCast_mul {x : W.Val k 𝓞 K} (h : W.HasTapMod c d m x) n :
     W.HasTapMod c d M m n μ i «w» T n F 𝓞 K * x i «w» where

@@ -13,9 +13,9 @@ bracket estimate.
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux
-open Cone Sensor OAI.NumberTheory.Transcendence.Arith MeasureTheory Profile Asymptotic Filter
-open Topology
-open scoped Classical
+open Cone Sensor  MeasureTheory Profile Asymptotic Filter
+  Topology
+  Classical
 variable {K} [Field K] [NumberField K] {«X»} {A : Env «X»}
   {«J» D N} {«P» : Mux K A «J» D N}
 
@@ -89,7 +89,7 @@ theorem tends_error [Fintype D] [Fintype «J»] lower :
 
 variable [Fintype D]
 /-- Exact residual reduction, across sensors and pieces. -/
-def adjustment («T» : ℝ)  :=
+def adjustment «T»   :=
   S i S a a.val.mass *
     ∫ r, X S.path i a reduction F S.γ i «T» r ∂logHaar
 
@@ -99,13 +99,13 @@ theorem tends_adjustment : Tendsto S.adjustment atTop <| 𝓝 <| P.correction v 
   rw [weight, div_mul_eq_mul_div, mul_div_assoc, (by
     simpa [P.win i |>.cut.partition_parts.mass] using Finset.sum_attach .. |>.symm : (P.win
       i).cut.I.mass = ∑ a : P.Piece i, a.val.mass), (by
-    simp  [γ, mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, sum_prob, one_mul] : S j prob .. *
+    simp  [γ, mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, sum_prob] : S j prob .. *
       S.β .. + (P.win i).slope .. =
       S j prob F P.base i j * S.γ i j), Finset.sum_mul]
   exact tendsto_finsetSum _ μ a _ S.path .. |>.tends_reduction _ |>.const_mul a.val.mass
 
 variable [Bose] {«T» L}
-variable [Fintype «J»]
+  [Fintype «J»]
 
 variable {«S»} in
 theorem Run.final_bound [Finite «X»] [Nonempty «X»] («R» : S.Run «T» L) (h : R.Bracket) {ε } :

@@ -25,7 +25,7 @@ def vanishing : Submodule ℝ <| ι → ℝ where
     simpa using Tendsto.const_mul c hf
 
 /-- Families of reals modulo differences converging to zero. -/
-def Asymptotic := (ι → ℝ) ⧸ vanishing «u»
+def Asymptotic := _ ⧸ vanishing «u»
 
 namespace Asymptotic
 instance : AddCommGroup <| Asymptotic «u» := inferInstanceAs (AddCommGroup <| _ ⧸ vanishing «u»)
@@ -39,7 +39,7 @@ theorem mk_surjective : Function.Surjective <| «mk» «u» := vanishing «u» |
 def const  := «mk» «u» |>.comp <| LinearMap.pi k .id
 theorem mk_const a : «mk» «u» (k a) = const «u» a := rfl
 
-variable {«u»} {f g : ι → ℝ} {a b : ℝ}
+variable {«u» f g } {a b : ℝ}
 theorem mk_eq : «mk» «u» f = «mk» «u» g ↔ Tendsto (ν i f i - g i) «u» F 𝓝 0 :=
   Submodule.Quotient.eq ..
 theorem mk_eq_const : «mk» «u» f = const «u» a ↔ Tendsto f «u» F 𝓝 a := by
@@ -60,7 +60,7 @@ theorem const_eq_zero : const «u» a = 0 ↔ a = 0 := by
   simpa   using const_inj   (b := 0)
 
 /-- An arbitrary representative. -/
-def rep (x : Asymptotic «u»)  := mk_surjective «u» x |>.choose
+def rep x   := mk_surjective «u» x |>.choose
 
 @[simp]
 theorem mk_rep x : «mk» «u» x.rep = x := mk_surjective .. |>.choose_spec
@@ -185,5 +185,5 @@ theorem mk_sub f g : «mk» «u» (ν i f i - g i) = «mk» «u» f - «mk» «u
 theorem mk_const_mul a f :
     «mk» «u» (a * f ·) = a • «mk» «u» f := map_smul _ a f
 theorem mk_sum {«J» } s (f : «J» → ι → ℝ) :
-    «mk» «u» (∑ j ∈ s, f j ·) = ∑ j ∈ s, «mk» «u» F f j := by
-  simp  [ map_sum, ← Finset.sum_apply]
+    «mk» «u» (fee j  s f j ·) = fee j  s «mk» «u» F f j := by
+  simp  [  ← Finset.sum_apply]

@@ -7,23 +7,21 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Duality
 This file proves the general purchase rule `splice`,
 and develops properties of transactions preparing for separation.
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorPrice
 open Tensor
-open scoped Classical
-open Filter Topology
-open scoped Pointwise
+  Classical
+open Filter 
+  Pointwise
 variable {K «S» I} [Field K]
   {A «B» «C» : Alpha K «S»} {r m} {x : Obj K «S»}
-def Rate (A : Alpha K «S») (m : ℕ) (x : Obj K «S») (r : ℝ)  :=
+def Rate (A : Alpha K «S») m x r   :=
   Q c OVal c → Q ε OVal ε →
     E D D.Finite ∧ D ⊆ A ∧
       tail n atTop DualBound G Words D M m n M c (m*n : ) M B r ε (m*n : ) <| x^n
 
 /-- Replace all words in B: charge r per copy, plus slack, with
 precision budget permitted to increase on short words. -/
-def Elastic (A «B» : Alpha K «S») (r : ℝ)  :=
+def Elastic (A «B» : Alpha K «S») r   :=
   Q c OVal c → Q ε OVal ε →
     E D D.Finite ∧ D ⊆ A ∧
       tail N atTop ∀ n ≤ N, Local x G Words «B» n DualBound G Words D n M c N B M r n M ε N x
@@ -65,7 +63,7 @@ lemma elastic_of : Complete A → Z r → B.Finite → (R m x (m,x) ∈ «B» �
              have eq  := by
                change (Multiplicative.ofAdd n,x) ∈ Submonoid.closure _ at h
                simpa [Alpha.generators] using h
-             rw [eq.1,eq.2,Nat.cast_zero,mul_zero]
+             rw [eq.1,eq.2]
              apply DualBound.refl word_one _ |>.mono Set.Subset.rfl le_rfl
              positivity
   | @insert p «B» _ hf ih =>
@@ -143,7 +141,7 @@ lemma rate_multiples (h : Q c OVal c → Q ε OVal ε →
   rintro _ ⟨_,g,_,«k»,rfl⟩
   exact word_mul G words_mono Set.subset_union_left g <| words_mono Set.subset_union_right «k»
   have h₁ := Nat.mul_le_mul_left m <| Nat.le_add_right M «J» n i
-  linarith only [(by gcongr : ε/2 * (m * M «J» n : ) ≤ ε/2 * L), mul_le_mul_of_nonneg_left
+  linarith  [(by gcongr : ε/2 * (m * M «J» n : ) ≤ ε/2 * L), mul_le_mul_of_nonneg_left
     F Nat.cast_le.mpr hi.le hp |>.trans
       <| hM.trans <| mul_le_mul_of_nonneg_left F Nat.cast_le.mpr G Nat.le_mul_of_pos_left _ hm <|
         by positivity]
@@ -239,7 +237,7 @@ lemma AsymptoticSpan.padded: (AsymptoticSpan x <| «V» ^ m) → OVal m → Rate
   intro h hm c _ ε he
   obtain ⟨D,f,g,t⟩ := h _ M ε m <| by positivity
   refine ⟨_, f.image _, J, t.mono μ _ tn tn.mono F words_pad hm J J⟩
-  rintro _ ⟨⟨n,y⟩,hy,rfl⟩
+  rintro _ ⟨_,hy,rfl⟩
   obtain ⟨z,hz,r⟩ := g hy
   use z
   constructor
@@ -249,7 +247,7 @@ lemma AsymptoticSpan.padded: (AsymptoticSpan x <| «V» ^ m) → OVal m → Rate
   rw [zero_add,mul_assoc,Nat.cast_mul]
 
 def AsymptoticSpan.substitute (h : AsymptoticSpan x U) (hl : Live «V»)
-    (g : R m y (m,y) ∈ Packets U → OVal m → AsymptoticSpan y («V» ^ m)) :=
+    (g : R m y (m,y) ∈ Packets U → OVal m → AsymptoticSpan y _) :=
   buy_iff.mpr <| buy_iff.mp h |>.substitute hl.complete one_pos
     fun _ _ hy hm => g _ _ hy hm |>.padded hm
 
@@ -387,8 +385,8 @@ lemma AsymptoticOrder.union: AsymptoticOrder U «W» → AsymptoticOrder «V» �
 /-! ### Exact sum-of-restrictions tickets -/
 
 /-- Express x as sum of restrictions, with controlled bit count. -/
-def Supplied (x : Obj K «S») («V» : Set <| Obj K «S») (p : ℝ)  :=
-  ∃ (r : Raw ..), r.obj = x ∧
+def Supplied x  («V» : Set <| Obj K «S») p   :=
+  ∃ r : Raw .., r.obj = x ∧
     ∃ («J» : Type) (_ : Fintype «J») (_ : Nonempty «J»), bits «J» ≤ p ∧
       ∃ t : «J» → r.X → K, (Q i r.val i = S j t j i) ∧
         Q j ∃ y ∈ «V», y.Res X Raw.of r.lay F t j obj

@@ -17,9 +17,7 @@ The shifted crossing supplies a lower bound on the larger of the two placement c
 On each cut use the derivative to measure the gain from a small displacement,
 then balance these two gains with a single shift.
 -/
-
-noncomputable section
-open Filter Topology
+open  Topology
 variable {«E»} [NormedAddCommGroup «E»] [NormedSpace ℝ «E»]
 /-- The limiting cost inequality for two shifted crossing factorizations, with arbitrary
 centers on the two cuts. Each displayed cost accounts for one half of its symmetric placement. -/
@@ -35,8 +33,8 @@ theorem eventually_cost_lt {x y z } {f g : «E» →L[ℝ] ℝ} {t «u» r } : �
   intro hx hy hf hg hz
   let localVal := ‖z‖ * r
   let cost ε := t * ‖x - ε • z‖ + «u» * ‖y - ε • z‖ + ε * localVal
-  have along {a } {p : «E» →L[ℝ] ℝ} (h : HasFDerivAt (‖·‖) p a) :
-      HasDerivAt (fun ε : ℝ => ‖a - ε • z‖) (-p z) 0
+  have along {a } {p : «E» →L[ℝ] ℝ} (h : HasFDerivAt _ p a) :
+      HasDerivAt (fun ε : ℝ => ‖a - ε • z‖) _ 0
   simpa [HasLineDerivAt, sub_eq_add_neg] using h.hasLineDerivAt <| -z
   filter_upwards [(by
     simpa [Pi.add_def] using (along hf |>.const_mul t |>.add <| along hg |>.const_mul «u»).add
@@ -61,10 +59,10 @@ theorem ShiftedCrossingCost.pair {x y } {f g : «E» →L[ℝ] ℝ}
   let gain (v : «E» →L[ℝ] ℝ) z := 2 * (t * f z + «u» * v z) - ‖z‖ ^ 2
   have hg'  := by
     simpa using hg.hasFDerivAt_norm_smul_neg <| show -1 < 0 by norm_num
-  have bound {a z } {v : «E» →L[ℝ] ℝ} (h : HasFDerivAt (‖·‖) v a)  := by
+  have bound {a z } {v : «E» →L[ℝ] ℝ} (h : HasFDerivAt _ v a)  := by
     simpa using le_abs_self _ |>.trans <| v.le_of_opNorm_le
       F h.le_of_lipschitz lipschitzWith_one_norm z
-  have «cap» {a v } (h : HasFDerivAt (‖·‖) v a) z : gain v z ≤ 2 * «S»
+  have «cap» {a v } (h : HasFDerivAt _ v a) z : gain v z ≤ 2 * «S»
   linarith [mul_le_mul_of_nonneg_left (bound (z := z) hf) ht.le,
     mul_le_mul_of_nonneg_left (bound (z := z) h) hu.le,
     sq_nonneg <| t-«u», sq_nonneg <| t+«u»-‖z‖]
@@ -99,7 +97,7 @@ theorem ShiftedCrossingCost.lower [Nontrivial «E»] (cost : ShiftedCrossingCost
     F norm_smul_inv_norm hy0
     w hx.hasFDerivAt.hasFDerivAt_norm_smul_pos inv_pos.mpr hp
     w hy.hasFDerivAt.hasFDerivAt_norm_smul_pos inv_pos.mpr hq hp hq B x y <| x-y
-  simp  [neg_apply, map_add, map_sub, hx.fderiv_norm_self, hy.fderiv_norm_self] at h
+  simp  [ hx.fderiv_norm_self, hy.fderiv_norm_self] at h
   linarith
 
 /-- The two crossed placements force the norm to come from a real inner product. -/
@@ -110,7 +108,7 @@ theorem ShiftedCrossingCost.innerProductSpace [FiniteDimensional ℝ «E»]
   | inl  => simp [Subsingleton.elim x 0, Subsingleton.elim y 0]
   | inr  =>
     have dense := dense_differentiableAt_norm («E» := «E»)
-    have lower : ∀ p : «E» × «E», 2 * (‖p.1‖ ^ 2 + ‖p.2‖ ^ 2) ≤ ‖p.1 + p.2‖ ^ 2 + ‖p.1 - p.2‖ ^ 2 :=
+    have lower : ∀ p : «E» × «E», 2 * _ ≤ ‖p.1 + p.2‖ ^ 2 + ‖p.1 - p.2‖ ^ 2 :=
       (dense.prod dense).induction (μ _ hp cost.lower hp.1 hp.2)
         <| isClosed_le (by fun_prop) <| by fun_prop
     have h' := lower (x + y, x - y)

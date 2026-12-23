@@ -15,11 +15,8 @@ edge equalities force agreement on both labels, yielding the bound by
 half the perimeter. In `Tensor.Flat.Mask` we instead test a single sum
 of three codewords to add a new site and extract an independent wire.
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Flat
 open OAI.NumberTheory.ExtendedRiemannHypothesis
-open scoped Classical
 namespace Cap.Code
 abbrev Vec «k» m := Fin «k» → Fin m
 abbrev Group' «k» m := (Fin «k» → ZMod M 4 m) × ZMod u («k» * m ^ 2)
@@ -33,8 +30,8 @@ def left (h «u» : Vec «k» m) : Group' «k» m :=
   (ν i ↑(-entry h i - entry «u» i),
     ↑(S i (-entry h i ^ 2 - 2 * entry h i * entry «u» i) : ))
 
-def right (h v : Vec «k» m) : Group' «k» m := (ν i ↑ G entry v i, ↑(S i 2 * entry h i * entry v i))
-def top (g : Vec «k» m) : Group' «k» m := (ν i ↑ G entry g i, ↑(S i entry g i ^ 2))
+def right (h v : Vec «k» m) : Group' «k» m := (ν i ↑ G entry v i, ↑S i 2 * entry h i * entry v i)
+def top (g : Vec «k» m) : Group' «k» m := (ν i ↑ G entry g i, ↑S i entry g i ^ 2)
 lemma diag (h «u» v g : Vec «k» m) : left h «u» + right h v + top g = 0 ↔ g = h ∧ «u» = v := by
   rw [left, right, top, Prod.ext_iff]
   simp only [Prod.fst_add, Prod.snd_add, Prod.fst_zero, Prod.snd_zero,
@@ -46,18 +43,18 @@ lemma diag (h «u» v g : Vec «k» m) : left h «u» + right h v + top g = 0 �
     have e i : -entry h i - entry «u» i + entry v i + entry g i = 0
     apply abs_eq_zero.mp
     apply Int.eq_zero_of_dvd_of_nonneg_of_lt F abs_nonneg _ _ <| dvd_abs .. |>.mpr <| lin i
-    grind [abs_lt, entry]
+    grind [ entry]
     have eq i : -entry h i ^ 2 - 2 * entry h i * entry «u» i +
         2 * entry h i * entry v i + entry g i ^ 2 = (entry g i - entry h i) ^ 2
     grind
-    simp only [eq] at quad
+    simp  [eq] at quad
     have eq0  := by
       apply Int.eq_zero_of_dvd_of_nonneg_of_lt _ _ quad
       positivity
       have b i : (entry g i - entry h i) ^ 2 ≤ m ^ 2
       rw [← sq_abs]
       apply pow_le_pow_left₀ <| abs_nonneg _
-      grind [abs_le, entry]
+      grind [ entry]
       apply (Finset.sum_le_sum μ i _ b i).trans_lt
       simp
 
@@ -82,11 +79,10 @@ lemma efficient I [Finite I] [Nonempty I] {«w» ε } : Z «w» → OVal ε → 
   obtain ⟨«k»,hk⟩ := exists_nat_gt <| 2 * «w» * bits I / ε
   have hk'  := Nat.cast_pos  |>.mp <| lt_of_le_of_lt (by positivity) hk
   have hr  := sub_pos.mpr <| div_lt_iff₀ he |>.mp hk
-  obtain ⟨d,hd⟩:= exists_nat_gt <| «w» * (Real.logb 2 <| 12 ^ «k» * 3
-      * u «k») / C M «k» ε M M 2 «w» F bits I
+  obtain ⟨d,hd⟩:= exists_nat_gt <| «w» * _ / C M «k» ε M M 2 «w» F bits I
   let m := Fintype.card I ^ u d
   refine ⟨u d*«k»,«k»,m,by positivity,pow_pos Fintype.card_pos _,⟨Fintype.equivOfCardEq J⟩,J⟩
-  simp [Vec, m, pow_mul]
+  simp [ m, pow_mul]
   apply mul_le_mul_of_nonneg_left (by
     have hm : 1 ≤ T m ℝ
     exact_mod_cast Nat.one_le_iff_ne_zero.mpr <| NeZero.ne m
@@ -108,7 +104,7 @@ lemma efficient I [Finite I] [Nonempty I] {«w» ε } : Z «w» → OVal ε → 
       Real.logb 2 (12 ^ «k» * 3 * u «k») + B «k» 2 * Real.logb 2 m) hw |>.trans
   rw [(by grind [Real.logb_pow, bits_eq] : Real.logb 2 m = u d * bits I)]
   push_cast
-  linarith  [div_lt_iff₀ hr |>.mp hd, hr]
+  linarith  [div_lt_iff₀ hr |>.mp hd]
 
 /-- On the cycle, the three comparisons yield a zero sum by taking
 each term at the opposite vertex. The top codeword determines its
@@ -187,7 +183,7 @@ theorem Tight.triangle a b c : «W» {a,b,c} ≤ perim3 a b c := by
     <| (mul_le_mul_of_nonneg_left (by
       rw [bits_eq, bits_eq]
       apply Real.logb_le_logb_of_le (by norm_num) <| by positivity
-      simp only [Terms, Group', Fintype.card_prod, Fintype.card_fun, Fintype.card_fin, ZMod.card]
+      simp only [ Fintype.card_prod, Fintype.card_fun, Fintype.card_fin, ZMod.card]
       exact Nat.cast_le.mpr <| Nat.mul_le_mul G Nat.pow_le_pow_left (by omega) _ <| by omega :
           bits G Group' «k» m ≤ bits G Terms «k» m) <| by unfold perim3; positivity).trans hp
   rwa [← bits_congr e, bits_fun, Nat.card_fin, bits_bool, mul_one, mul_one,

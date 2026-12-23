@@ -1,35 +1,34 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Gauss.System
 import OAI.NumberTheory.Beal.Mean.Refine
-noncomputable section
+
 /-!
 ## Monomials
 -/
 
 namespace OAI.NumberTheory.Beal.Gauss
-section
 variable {«ν» A «B» : Type}
 /-- Pairing of an exponent vector with weights or log radii. -/
 def wt (d : «ν» →₀ ℕ) : («ν» → ℝ) →ₗ[ℝ] ℝ where
   toFun «w» := d.sum μ j n n * «w» j
-  map_add' «w» z := by simp [Finsupp.sum, Pi.add_apply, mul_add, Finset.sum_add_distrib]
+  map_add' «w» z := by simp [ mul_add]
   map_smul' c «w» := by
-    simp [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finsupp.sum, Finset.mul_sum, mul_left_comm]
+    simp [ Finsupp.sum, Finset.mul_sum, mul_left_comm]
 
 @[fun_prop] theorem continuous_wt (d : «ν» →₀ ℕ) : Continuous <| wt d := by
-  change Continuous fun «w» : «ν» → ℝ => ∑ j ∈ d.support, d j * «w» j
+  change Continuous fun «w» : «ν» → ℝ => fee j  d.support d j * «w» j
   fun_prop
 
 section
 variable [CommMonoid A]
 def mon (d : «ν» →₀ ℕ) (x : «ν» → A)  := d.prod μ j n x j ^ n
 theorem mon_mul d (x y : «ν» → A) : mon d M x y = mon d x * mon d y := by
-  simp [mon, Finsupp.prod, Pi.mul_apply, mul_pow, Finset.prod_mul_distrib]
+  simp [mon,  mul_pow]
 
 theorem mon_radius {«F» } [FunLike «F» ..] [MonoidHomClass «F» ..]
     {f : «F»} {x : «ν» → A} {«w» } (h : Q j f F x j = Real.exp F «w» j) d :
     f G mon d x = Real.exp G wt d «w» := by
-  simp_all [mon, Finsupp.prod, wt, Finsupp.sum, map_prod, Real.exp_sum, Real.exp_nat_mul]
+  simp_all [mon, Finsupp.prod, wt, Finsupp.sum,  Real.exp_sum, Real.exp_nat_mul]
 end
 
 open MvPolynomial
@@ -41,10 +40,9 @@ theorem expand {«P» } {D : Finset _}
   rw [eval₂_eq, Finset.sum_subset h _, ← Finset.sum_attach]
   exact Finset.sum_congr rfl μ _ _ mul_comm ..
   grind
-end
 
 section
-open Cone OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
+open  OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
 variable {A «B» : Type} [Field A] [Field «B»]
   {«ν» «X» : Type}
 def coeff («P» : «X» → MvPolynomial «ν» A) (d : «ν» →₀ ℕ) : «X» → A := ν x «P» x |>.coeff d
@@ -74,7 +72,7 @@ theorem eval_ne {a : Arena A «B»} [Finite «ν»] {«w» } (h : Function.Injec
   exact Function.ne_iff.mpr mk x map_ne_zero_iff _ h |>.mpr hx
 
 /-- Ability to extend prices while preserving boundedness of sets of absolute values. -/
-def Extending (a : Arena A «B»)  :=
+def Extending a   :=
   ∀ f : A → ℝ, ∃ g : «B» → ℝ,
     ∀ v («P» : PlanePrice v),
       (Q x v x ≤ f x) →
@@ -92,8 +90,8 @@ end
 A Gauss system satisfying the product formula inequality for constant tensors.
 -/
 
-open Cone OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
-  OAI.NumberTheory.Transcendence.Arith
+open Cone  OAI.NumberTheory.Transcendence.Tensor
+  
 variable {A «B» K : Type} [Field A] [Field «B»] [Field K] [NumberField K]
 /-- ℓ¹ archimedean bound for an ordinary tensor. -/
 def Arch {«X» : Type} [Fintype «X»] i («T» : «X» → A) («M» : (K →+* ℂ) → ℝ) :=
@@ -105,7 +103,7 @@ def Dominates (a : Arena A «B») (p : PriceAt «B») (b : Arena A «B») (q : P
     (Q x IsIntegral ℤ <| «T» x) →
     q.price.real L (b.emb ∘ «T») ≤ p.price.real L (a.emb ∘ «T»)
 
-open scoped BigOperators
+open  BigOperators
 structure Core {i : K →+* A} («S» : System i)  where
   cold_good : Good S.arena S.cold
   good {v t} (s : S.Ω v t) : Good S.arena <| S.lab s

@@ -24,7 +24,7 @@ programs would not give the same rules unchanged.
 
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
-open scoped Classical
+open  Classical
 variable {σ α}
 abbrev Signals (σ : Type) := Set <| σ → Bool
 
@@ -40,7 +40,7 @@ inductive Makes «w» : Signals σ → ℕ → Signals σ → Prop
       (h : Makes «w» (insert (ν x f (A · x)) «S») «k» D) : Makes «w» «S» u «k» D
 
 section
-variable («w» : ℕ) («S» : Signals σ) («k» : ℕ)
+variable («w» «S» ) («k» )
 def Bit (b : σ → Bool)  := Makes «w» «S» «k» {b}
 def Test («P» : σ → Prop)  := Bit «w» «S» «k» (decide <| «P» ·)
 def Digits (z : σ → ℤ)  :=
@@ -66,7 +66,7 @@ def ofFn (x : σ → α) : Signals σ := Set.range μ i s c.val F x s i
 def src  := c.ofFn id
 
 /-- Cost per encoded bit of a label-valued function. -/
-def Easy («w» : ℕ) («S» : Signals σ) («k» : ℕ) (x : σ → α)  :=
+def Easy «w» «S» «k»  (x : σ → α)  :=
   Q i Bit «w» «S» «k» ν s c.val F x s i
 
 /-- Recognizable presentation at cost `k` and using at most `k` bits. -/
@@ -253,7 +253,7 @@ end Bit
 
 namespace Test
 variable {«P»}
-variable (h : Test «w» «S» «k» «P»)
+  (h : Test «w» «S» «k» «P»)
 include h in
 theorem mono {k' } (hk : «k» ≤ k') : Test «w» «S» k' «P» := Bit.mono h hk
 theorem const p : Test «w» «S» «k» k p := Bit.const _
@@ -275,7 +275,7 @@ theorem Bit.test {b } : Bit «w» «S» «k» b → Test «w» «S» «k» (b ·
   simp
 namespace Digits
 variable {x}
-variable (h : Digits «w» «S» «k» x)
+  (h : Digits «w» «S» «k» x)
 include h in
 theorem mono {k' } (hk : «k» ≤ k') : Digits «w» «S» k' x := ν i h i |>.mono hk
 include h in
@@ -289,7 +289,7 @@ end Digits
 
 namespace Codec.Easy
 variable {c : Codec α} {x}
-variable (h : c.Easy «w» «S» «k» x)
+  (h : c.Easy «w» «S» «k» x)
 include h in
 theorem mono {k' } (hk : «k» ≤ k') : c.Easy «w» «S» k' x := ν i h i |>.mono hk
 include h in
@@ -307,7 +307,7 @@ theorem Codec.Easy.id (c : Codec α) : c.Easy «w» c.src «k» id := Bit.src c
 
 namespace Codec.Fast
 variable {c : Codec α}
-variable (h : c.Fast «w» «k»)
+  (h : c.Fast «w» «k»)
 include h
 theorem mono {k' } (hk : «k» ≤ k') : c.Fast «w» k' :=
   mk F h.len_le.trans hk h.test.mono hk

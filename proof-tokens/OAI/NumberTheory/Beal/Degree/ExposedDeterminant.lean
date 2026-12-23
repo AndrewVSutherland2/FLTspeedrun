@@ -3,8 +3,7 @@ import OAI.NumberTheory.Beal.Degree.Rear
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree
 open Filter Topology Cone Real
-variable {«B» : Type} [Field «B»] [CharZero «B»] {p : Nat.Primes}
-variable {Ω I «J» : Type} [Fintype I] [Fintype «J»]
+variable {«B» } [Field «B»] [CharZero «B»] {p Ω I «J» } [Fintype I] [Fintype «J»]
 
 theorem expose {«X» : Type} {«u» }
     A {a f } : HasDerivAt f (-a) 0 → f 0 = 0 → (tail t F 𝓝 0 ∃ r : «X» → ℝ,
@@ -13,7 +12,7 @@ theorem expose {«X» : Type} {«u» }
   rw [tendsto_order]
   constructor
   intro b hb
-  obtain ⟨t, ht, (hp ), r, hr, he⟩ :=
+  obtain ⟨t, ht, hp , r, hr, he⟩ :=
     ((tendsto_order.mp hf.tendsto_slope_zero_right |>.2 _ <| neg_lt_neg hb).and <|
       eventually_mem_nhdsWithin.and <| h.filter_mono nhdsWithin_le_nhds).exists
   filter_upwards [he, tendsto_order.mp hr |>.2 _ <| by
@@ -21,7 +20,7 @@ theorem expose {«X» : Type} {«u» }
     simpa [h0,div_eq_inv_mul] using ht] with x hx hxe
   exact neg_lt_neg_iff.mp <| mul_lt_mul_iff_left₀ hp |>.mp <| hx.trans_lt hxe
   intro b hb
-  obtain ⟨t, ht, (hp ), r, hr, he⟩ :=
+  obtain ⟨t, ht, hp , r, hr, he⟩ :=
     ((tendsto_order.mp hf.tendsto_slope_zero_left |>.1 _ <| neg_lt_neg hb).and <|
       eventually_mem_nhdsWithin.and <| h.filter_mono nhdsWithin_le_nhds).exists
   filter_upwards [he, tendsto_order.mp hr |>.2 _ <| lt_div_iff_of_neg hp |>.mp <| by simpa
@@ -90,8 +89,8 @@ instance : Nonempty <| Report I «J» := .intro mk 1 0
 def Valid (r : Sample «B» Ω → Report I «J»)  :=
   tail z T.full V T.scene z Good F T.scores z.1.1 cap 1  F T.zoom z V r z n V r z D
 
-variable {«T»} {r : Sample «B» Ω → Report I «J»}
-def Report.frac (r : Report I «J») (b : ℝ) (j : «J») (i : I)  := r.D j i/r.n/b
+variable {«T» r }
+def Report.frac (r : Report I «J») (b : ℝ) j i   := r.D j i/r.n/b
 theorem Valid.scale (hr : T.Valid r) i j :
     Tendsto (ν z r z |>.frac F T.zoom z j i) T.full <| 𝓝 <| T.a i j := by
   have auxLemma [Costs] «u» (L : Ω → LocalModel «B» p) b
@@ -116,7 +115,7 @@ theorem Valid.scale (hr : T.Valid r) i j :
   have hs : Z s
   intro «u» v
   have := T.hs «u» v
-  simp  [s, Pi.add_apply, Pi.single_apply, ite_apply, Pi.zero_apply]
+  simp  [s,  Pi.single_apply, ite_apply]
   grind
   refine receipt _ (add_zero F f t ▸ (by
     rw [← Asymptotic.mk_eq_const, ← T.diff_outer, (by
@@ -131,7 +130,7 @@ theorem Valid.scale (hr : T.Valid r) i j :
   rw [sub_add, le_sub_iff_add_le']
   refine le_trans G add_le_add le_rfl J <| hz.perturb
     μ i j div_nonneg Res hs hp.le
-  simp [scores, zoom, s, Pi.single_apply, ite_apply, add_div, ite_div, mul_ite, Report.frac]
+  simp [ s, Pi.single_apply, ite_apply, add_div, ite_div,  Report.frac]
   apply le_of_eq
   ring
 
@@ -161,18 +160,18 @@ Here `g` records the monomial bonuses (`Bonus`), assumed monotone-net,
 and `G` lower bounds their uniform-composition expectations.
 -/
 theorem gain [DecidableEq I] «M»
-    g («G» : «J» → ℝ × (I → ℝ) → ℝ) : (Q j ContinuousAt F «G» j (0, ν i T.a i j)) →
+    g («G» : «J» → ℝ × _ → ℝ) : (Q j ContinuousAt F «G» j (0, ν i T.a i j)) →
         Bonus T.u T.L T.b T.s «M» g → (tail ω T.u Q j Monotone W net F T.scores ω F g ω j ∧
       ∀ d (n : ℕ) [NeZero n],
-        «G» j (1/T.b ω, ν i d i/n/T.b ω) ≤ mean d n G g ω j) → Asymptotic.const _ (S j «G» j
-            (0, ν i T.a i j)) ≤ T.cost «M» - T.cost T.raw :=
+        «G» j (1/T.b ω, ν i d i/n/T.b ω) ≤ mean d n G g ω j) → Asymptotic.const _ S j «G» j
+            (0, ν i T.a i j) ≤ T.cost «M» - T.cost T.raw :=
   by
   intro ct bonus ok
   obtain ⟨r,hr⟩ : E r T.Valid r
   have e : tail z T.full ∃ r : Report I «J»,
       V T.scene z Good F T.scores z.1.1 cap 1  F T.zoom z r.n r.D := by
     filter_upwards [T.pos] with z hz
-    obtain ⟨n,hn,D,hd⟩ := (T.scene z).good (s := T.scores z.1.1)
+    obtain ⟨n,hn,D,hd⟩ := T.scene z|>.good (s := T.scores z.1.1)
       (μ i j div_nonneg X T.hs i j le hz.le) F one_div_pos.mpr hz
     let : NeZero n := ⟨hn.ne'⟩
     exact ⟨mk n D,hd⟩
@@ -196,8 +195,8 @@ theorem gain [DecidableEq I] «M»
       unfold  Report.frac
       field_simp
       grind
-  have t:= V (tendsto_finsetSum _ fun j
-      (_: j ∈ Finset.univ) => lim j).sub F T.large.const_div_atTop 1 sub (by
+  have t:= V (tendsto_finsetSum _ μ j
+      (_: j ∈ Finset.univ)  lim j).sub F T.large.const_div_atTop 1 sub (by
       simpa [Scene.budget] using tendsto_finsetSum Finset.univ
         μ j _ tendsto_finsetSum Finset.univ μ _ _ V boseCost_tendsto_atTop G dist T.d F T.h j comp
             T.large: Tendsto

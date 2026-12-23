@@ -13,7 +13,6 @@ for place weights uses only these finite averages at each rational place.
 
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Arith
-section
 -- Kept local; one may re-enable in client code.
 
 /-- Algebraic closure of the corresponding completion of ℚ.
@@ -21,20 +20,15 @@ Reduces to `ℂ`/`PadicAlgCl` when the place has constructor form. -/
 abbrev closureAt : Option Nat.Primes → Type
   | none => ℂ
   | some p => PadicAlgCl p.val
-
-section
 variable (p)
 instance : NontriviallyNormedField <| closureAt p := by cases p <;> infer_instance
 instance : CharZero <| closureAt p := by cases p <;> infer_instance
 instance : IsAlgClosed <| closureAt p := by cases p <;> infer_instance
-end
-end
 
 namespace Emb
 /-! ## Restricting embeddings -/
 
-open scoped BigOperators
-section
+open  BigOperators
 variable {«E» «F» A} [Field «E»] [Field «F»] [Field A]
 /-- An embedding into an algebraically closed field extends across an algebraic extension. -/
 lemma exists_comp_eq [CharZero «E»] [CharZero «F»] [Algebra.IsAlgebraic ℚ «F»] [IsAlgClosed A]
@@ -61,7 +55,7 @@ lemma expect_comp i (f : («E» →+* A) → ℝ) :
               = Module.finrank «E» «F»)
   apply mul_left_cancel₀ <| show (Fintype.card <| «F» →+* A : ℝ) ≠ 0 from by positivity
   rw [Fintype.card_mul_expect, ← Fintype.sum_fiberwise' ..]
-  simp only [Finset.sum_const, Finset.card_univ, fibers, nsmul_eq_mul]
+  simp  [ fibers]
   rw [← Finset.mul_sum, ← Fintype.card_mul_expect, NumberField.Embeddings.card,
     NumberField.Embeddings.card,
     ← Module.finrank_mul_finrank ℚ «E» «F», Nat.cast_mul,

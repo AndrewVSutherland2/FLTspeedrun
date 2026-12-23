@@ -55,7 +55,7 @@ structure Emissions (c : Codec «C») «w» «S» «k»
   spec : Q x charge x = S i postAt G dst i x G amount i x
 
 /-- Can emit sparse charges at cost budget `k`. -/
-def Emits (c : Codec «C») («w» : ℕ) («S» : Signals σ) («k» : ℕ) (charge : σ → «C» → ℤ)  :=
+def Emits (c : Codec «C») «w»  («S» : Signals σ) «k» charge   :=
   ∃ (I : Type) (_ : Fintype I), Fintype.card I ≤ «k» ∧
     Nonempty (c.Emissions «w» «S» «k» charge I)
 end Codec
@@ -82,7 +82,7 @@ structure FastData (A : Soup s) «w» «k» where
   ext_emits : coord.Emits «w» V inputCodec s src «k» ν p A.extCharge p.1 p.2
 
 variable (A : Soup s)
-def Fast («w» «k» : ℕ)  := Nonempty <| A.FastData «w» «k»
+def Fast «w» «k»   := Nonempty <| A.FastData «w» «k»
 def FastA := A.Fast F s.B 1000 <| s.B <| 10^200
 def FastB := A.Fast F s.B 30000 <| s.B <| 10^600
 end Soup
@@ -145,7 +145,7 @@ section
 variable (h : c.Emits «w» «S» «k» q)
 include h
 theorem congr {q'} (he : R x b q x b = q' x b) :
-    c.Emits «w» «S» «k» q' := (funext (funext <| he ·)) ▸ h
+    c.Emits «w» «S» «k» q' := funext (funext <| he ·) ▸ h
 theorem mono {k'} : «k» ≤ k' → c.Emits «w» «S» k' q := by
   intro hk
   obtain ⟨I,_,hI,⟨r⟩⟩ := h
@@ -221,7 +221,7 @@ theorem single {d z}: c.Easy «w» «S» «k» d → Digits «w» «S» «k» z 
 
 theorem finset_sum {I } s {t : I → ℕ} {f : I → σ → «C» → ℤ}
     (h : Local i s c.Emits «w» «S» F t i <| f i) :
-    c.Emits «w» «S» (∑ i ∈ s, t i) (∑ i ∈ s, f i ·) := by
+    c.Emits «w» «S» (fee i  s t i) (fee i  s f i ·) := by
   induction s using Finset.induction_on with
   | empty => simpa using zero ..
   | insert a s ha ih =>
@@ -244,11 +244,11 @@ theorem dense [Fintype «C»] (hq : Q b Digits «w» «S» «k» (q · b))
     small b x := hm ..
     spec x := by
       ext
-      simp [Finset.sum_apply, postAt_apply]
+      simp [ postAt_apply]
   }⟩⟩
 
 variable {D} {d : Codec D}
-variable (h : c.Emits «w» «S» «k» q)
+  (h : c.Emits «w» «S» «k» q)
 include h in
 /-- Transfer into a larger coordinate type, possibly state-dependently. -/
 theorem embed (send : σ → «C» → D) (h_inj : Q x Function.Injective <| send x)
@@ -263,7 +263,7 @@ theorem embed (send : σ → «C» → D) (h_inj : Q x Function.Injective <| sen
       r.small,
       ν x J⟩
   ext b
-  simp  [Finset.sum_apply, postAt_apply]
+  simp  [ postAt_apply]
   by_cases hb : b ∈ Set.range F send x
   obtain ⟨a,rfl⟩ := hb
   simpa  [h_inj x |>.eq_iff, h_send] using r.apply ..
@@ -315,17 +315,15 @@ section support
 variable {«C» D : Type*}
 theorem load_eq_sum [Fintype «C»] (q : «C» → ℤ) : load q = S a if q a ≠ 0 then 1 else 0 := by
   rw [← Finset.sum_filter]
-  simp [load, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp [load,  Fintype.card_subtype]
 
 variable [Finite «C»]
-section
 variable (q : «C» → ℤ)
 theorem load_le_card : load q ≤ Nat.card «C» :=
   Nat.card_le_card_of_injective _ Subtype.val_injective
 theorem load_pos_iff : OVal load q ↔ E a q a ≠ 0 := by
   rw [load, Nat.card_pos_iff]
-  use fun ⟨.intro mk a h,_⟩ => .intro a h, fun mk a h => .intro ⟨a,h⟩ inferInstance
-end
+  use ν ⟨.intro mk a h,_⟩  .intro a h, fun mk a h => .intro ⟨a,h⟩ inferInstance
 
 theorem load_zero : load (0 : «C» → ℤ) = 0 := by
   let := Fintype.ofFinite «C»
@@ -338,7 +336,7 @@ theorem load_add_le (q q' : «C» → ℤ) : load B q q' ≤ load q + load q' :=
   grind [Pi.add_apply]
 
 theorem load_finset_sum_le s (q : D → «C» → ℤ) :
-    load (∑ i ∈ s, q i) ≤ ∑ i ∈ s, load F q i := Finset.le_sum_of_subadditive _ load_zero.le
+    load fee i  s q i ≤ fee i  s load F q i := Finset.le_sum_of_subadditive _ load_zero.le
       load_add_le ..
 
 theorem load_postAt_le (a : «C») z : load G postAt a z ≤ 1 := by
@@ -357,7 +355,7 @@ theorem load_sum_elim [Finite D] (q : «C» → ℤ) (q' : D → ℤ) :
     load G Sum.elim q q' = load q + load q' := by
   let := Fintype.ofFinite «C»
   let := Fintype.ofFinite D
-  simp only [load_eq_sum, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
+  simp only [load_eq_sum, Fintype.sum_sum_type]
   rfl
 end support
 
@@ -379,7 +377,7 @@ theorem load_charges (d : A.FastData «w» «k») m :
 theorem sum_bound (m : Multiset A.Row) (f : A.Row → ℤ) {t }
     (h : Q r V f r natAbs ≤ t) : (m.map f).sum.natAbs ≤ m.card * t := by
   apply Multiset.le_sum_of_subadditive _ le_rfl Int.natAbs_add_le _ |>.trans
-  simpa using Multiset.sum_map_le_sum_map  (g := k t)
+  simpa using Multiset.sum_map_le_sum_map  _
     (f := Int.natAbs ∘ f) μ r _ h r
 
 variable (d : A.FastData «w» «k»)
@@ -407,10 +405,9 @@ second cut in the tensor diagonal; near-linear costs are not needed.
 -/
 
 variable {σ τ «C»} {«S» : Signals σ}
-variable {«w» «k» l m}
+  {«w» «k» l m}
 namespace Codec.Emits
 variable {c : Codec «C»} {q}
-section
 variable (h : c.Emits «w» «S» «k» q)
 include h in
 theorem pull (f : τ → σ) : c.Emits «w» F S.pull f «k» (q <| f ·) := by
@@ -518,7 +515,6 @@ theorem eval {d } : c.Easy «w» «S» l d → Digits «w» «S»
   intro s; exact r.apply .. ▸ hb ..
   apply Nat.mul_le_mul_right
   simpa
-end
 
 def zeroCost n «k» := «k» * u M B B «k» «k»  2 B W evalCost n «k» «k» 2
 
@@ -555,9 +551,9 @@ theorem Digits.optionElim (h : Digits «w» a.src «k» f) d :
   apply Digits.by_cases (l:=«k») (m:=0) F isSome_test a J J |>.mono
   simp
   apply (h.comp get_present |>.mono <| by simp).congr
-  rintro ⟨(_|x),h⟩ <;> simp at h; rfl
+  rintro ⟨_|x,h⟩ <;> simp at h; rfl
   apply Digits.const d |>.congr
-  rintro ⟨(_|x),h⟩ <;> simp at h; rfl
+  rintro ⟨_|x,h⟩ <;> simp at h; rfl
 
 theorem Codec.Emits.optionElim : c.Emits «w» a.src «k» f → c.Emits «w» a.option.src
     u «k» ν x x.elim 0 f :=
@@ -566,18 +562,18 @@ theorem Codec.Emits.optionElim : c.Emits «w» a.src «k» f → c.Emits «w» a
   apply by_cases (l:=«k») (m:=0) F isSome_test a .. |>.mono
   simp
   apply (h.comp get_present |>.mono <| by simp).congr
-  rintro ⟨(_|x),h⟩ _ <;> simp at h; rfl
+  rintro ⟨_|x,h⟩ _ <;> simp at h; rfl
   apply zero.congr
-  rintro ⟨(_|x),h⟩ _ <;> simp at h; rfl
+  rintro ⟨_|x,h⟩ _ <;> simp at h; rfl
 
 theorem Codec.Easy.optionMap (h : b.Easy «w» a.src «k» f) :
     b.option.Easy «w» a.option.src u «k» <| Option.map f := by
   apply by_cases (l:=«k») (m:=0) F isSome_test a J J |>.mono
   simp
   apply (h.some.comp get_present |>.mono <| by simp).congr
-  rintro ⟨(_|x),h⟩ <;> simp at h; rfl
+  rintro ⟨_|x,h⟩ <;> simp at h; rfl
   apply const none |>.congr
-  rintro ⟨(_|x),h⟩ <;> simp at h; rfl
+  rintro ⟨_|x,h⟩ <;> simp at h; rfl
 
 theorem Bit.sumElim {g } (h : Bit «w» a.src «k» f) (i : Bit «w» b.src l g) :
     Bit «w» V a.sum b src u B «k» l <| Sum.elim f g := by
@@ -585,8 +581,8 @@ theorem Bit.sumElim {g } (h : Bit «w» a.src «k» f) (i : Bit «w» b.src l g)
   apply by_cases (l:=«k») (m:=l) t.isLeft.test .. |>.mono
   simp
   apply ((h.comp <| t.pull Subtype.val |>.getLeft ν s s.property).mono <| by simp).congr
-  rintro ⟨(x|y),h⟩ <;> simp at h; rfl
+  rintro ⟨x|y,h⟩ <;> simp at h; rfl
   have hr (s : {s : α ⊕ β // ¬ s.isLeft}) : s.val.isRight
   grind
   apply ((i.comp <| t.pull Subtype.val |>.getRight hr).mono <| by simp).congr
-  rintro ⟨(x|y),h⟩ <;> simp at h; rfl
+  rintro ⟨x|y,h⟩ <;> simp at h; rfl

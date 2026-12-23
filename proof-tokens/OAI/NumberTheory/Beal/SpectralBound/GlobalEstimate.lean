@@ -5,8 +5,7 @@ import OAI.NumberTheory.Beal.SpectralBound.PrimeErrors
 import OAI.NumberTheory.Beal.Calibration.Fee
 noncomputable section
 namespace OAI.NumberTheory.Beal.Calibration.State
-open WindowPrice Spectral NumberField OAI.NumberTheory.Transcendence.Arith
-open scoped Classical
+open WindowPrice Spectral  OAI.NumberTheory.Transcendence.Arith
 variable {K} [Field K] [NumberField K] {s : Input K} {q A}
   [Fintype A] («S» : State s q A)
 
@@ -16,26 +15,23 @@ def signals (t : ℝ) : NeutralSubstitution.Signals K S.P.env <| A × Fin q wher
   y j x i := S.X j x <| .inr i
   typed _ := S.P.typed _
   t j := S.d j.1 + t
-
-section
-variable (U : ℝ)
+variable (U )
 def lockTest :=
   S j S i S.ask (ν x cipherVal s G S.X j x i) B F S.d j.1 U +
   S j S i S.ask (S.Z j · i) F S.d j.1
 
 /-- Test with markers, cipher and Z. -/
 def neutralTest := S.marks + S.lockTest U
-end
 
 /-- With exact flag taps on X. -/
-def flagTest (U t : ℝ) (v : FinPlace K)  :=
+def flagTest U t v   :=
   S.neutralTest U + V S.signals t flagTaps F s.flag v
 
 /-- Archive: only old markers and basal taps. -/
 def archive  := S.oldMarks + S.taps .idle
 
 /-- Archive with reserve. -/
-def archivePlus (m : ℕ) (H : ℝ)  := S.archive + S.reserve .idle m H
+def archivePlus m H   := S.archive + S.reserve .idle m H
 theorem neutralTest_add U t c :
     S.neutralTest U + V S.signals t taps c = S.pureTest U C t c := by
   rw [neutralTest, add_assoc]
@@ -60,7 +56,7 @@ theorem flagTaps_eq U t v :
   apply congrArg _
   fin_cases i <;> simp [signals, flagH] <;> ring
 
-theorem lockTest_taps U : S.lockTest U |>.Taps := by simp [lockTest, ask, Test.Taps]
+theorem lockTest_taps U : S.lockTest U |>.Taps := by simp [lockTest, ask]
 theorem neutralTest_pure U : S.neutralTest U |>.Pure :=
   Test.all_add .. |>.mpr mk S.marks_pure S.lockTest_taps U |>.pure
 theorem fee_neutralTest U : V S.neutralTest U «fee» = S.marks.fee := by
@@ -73,8 +69,6 @@ theorem archivePlus_pure m H : S.archivePlus m H |>.Pure :=
 theorem fee_archivePlus m H : X S.archivePlus m H «fee» = S.oldMarks.fee := by
   rw [archivePlus, archive, map_add, map_add, S.taps_taps _ |>.«fee»,
     S.reserve_taps _ _ _ |>.«fee», add_zero, add_zero]
-
-section Splice
 open Cone
 /-- Take X-side from the first assignment and Z-side from the second. -/
 def splice (x y : S.P.Assign) : S.P.Assign
@@ -103,7 +97,6 @@ theorem splice_rel {I x x' y y' } : S.P.env.rel I x x' → S.P.env.rel I y y' �
 theorem swapZ_isIso : S.P.env.prod S.P.env |>.IsIso F S.P.env.prod S.P.env S.swapZ := by
   rw [Env.isIso_iff]
   constructor <;> exact fun _ _ _ h => mk G S.splice_rel h.1 h.2 S.splice_rel h.2 h.1
-end Splice
 end OAI.NumberTheory.Beal.Calibration.State
 
 namespace OAI.NumberTheory.Beal.SpectralBound
@@ -137,7 +130,7 @@ structure Scene s where
   M_pos : OVal «M»
 
 variable {s : Input K}
-def Scene.gain (z : Scene s) (v : FinPlace K)  :=
+def Scene.gain (z : Scene s) v   :=
   Module.finrank ℚ K *
     (2 * s.band.len * z.t + V s.flag v psi s.band + 2 * s.band.width * s.δ v) -
     2 * s.band.width * log w v.abv discr K -
@@ -157,15 +150,13 @@ structure Ready (z : Scene s) («S» : State s q A) m H  where
   far_le : 2 / s.band.lo ≤ S.top
 
 variable [Fintype A]
-section
-variable («S» : State s q A) (l : ℝ)
+variable («S» : State s q A) (l )
 /-- Either marker budget or a slight overestimate, allowing the band enlargement. -/
 def capAt :=
   2 * B s.band.len M 3 S.P.angle.η * l *
     B M w Fintype.card Letter s.m S.h G Module.finrank ℚ K
 
 def shallow := S.marks.scale <| l / S.top
-end
 
 /-- Exact comparison record on a snapshot. -/
 structure Record (z : Scene s) («S» : State s q A) m H
@@ -196,30 +187,26 @@ structure Record (z : Scene s) («S» : State s q A) m H
     S.cost F «W» v W S.mixTest z.U z.t v + S.cost F «W» v S.archive
 
 /-- Ability to record the comparisons, for suitable setup. -/
-def Source (s : Input K) («C» : TestPrice K)  :=
+def Source (s : Input K) «C»   :=
   E z ∀ {q A } [Fintype A] [Nonempty A] («S» : State s q A) m H,
       Ready z «S» m H → E «W» Record z «S» m H «C» «W»
 end
 
 section
-open WindowPrice Spectral Calibration Weighted
-  NumberField Real OAI.NumberTheory.Transcendence.Arith Filter
-variable {K : Type} [Field K] [NumberField K] {s : Input K}
-
-section
+open  Spectral Calibration Weighted
+  NumberField Real  
+variable {K } [Field K] [NumberField K] {s : Input K}
 variable (z : Scene s)
 def Scene.t_pos := s.band.width_pos.trans z.width_lt
 theorem Scene.U_pos : OVal z.U := z.t_pos.trans z.t_lt
-end
 
-variable {z : Scene s} {q : ℕ} {A : Type} {«S» : State s q A} {m : ℕ} {H : ℝ}
+variable {z q } {A } {«S» : State s q A} {m H }
 theorem Ready.top_pos (h : Ready z «S» m H) : OVal S.top := z.low_pos.trans_le h.low_le
 theorem Ready.denom_pos [Fintype A] [Nonempty A] (h : Ready z «S» m H) : OVal S.denom :=
   S.denom_pos h.q_pos
 
 variable (s)
-section
-variable (v : FinPlace K)
+variable (v )
 /-- Local contribution to target spectral inequality. -/
 def summand :=
   V s.flag v psi s.band + 2 * s.band.width * s.δ v - V s.flag v «w» * s.S v
@@ -228,7 +215,6 @@ def summand :=
 def charge :=
   Module.finrank ℚ K * summand s v -
     2 * s.band.width * log w v.abv discr K
-end
 
 def targetL  :=
   Module.finrank ℚ K * wsum F summand s +
@@ -246,20 +232,18 @@ theorem bound_iff : s.Bound ↔ targetL s ≤ targetR s := by
 end
 
 section
-open Calibration Spectral Cone ProbeCalculus
+open  Spectral  
   NumberField OAI.NumberTheory.Transcendence.Arith Filter
 variable {K} [Field K] [NumberField K] (s : Input K)
-section
-variable (v : FinPlace K)
-def LeafReady (l loss : ℝ)  :=
+variable (v )
+def LeafReady l loss   :=
   ∀ {κ} (L : ScaledModel v κ) hk I,
     Nonempty <| L.LeafPack hk s I l loss
 
-def HasOverlap (t U loss : ℝ) («M» : ℕ)  :=
+def HasOverlap t U loss «M»   :=
   ∀ {κ} (L : ScaledModel v κ) hk
     m [NeZero m] (_ : «M» ∣ m) c d (_ : Z d),
     Nonempty <| L.FlagOverlap hk s c d t U loss m
-end
 
 structure Prepared {s : Input K} (z : Scene s)  where
   leaf v : v ∈ z.small → LeafReady s v z.low F z.loss v
@@ -297,13 +281,12 @@ theorem exists_prepared [IsGalois ℚ K] [JetAPI K] : ∃ z : Scene s, Prepared 
   exact fun v hv κ L hk m _ dvd => hp v hv L hk m <| Finset.dvd_prod_of_mem q hv |>.trans dvd
 end
 
-open WindowPrice Calibration Spectral Weighted
+open  Calibration Spectral Weighted
   NumberField Real OAI.NumberTheory.Transcendence.Arith Filter
-open scoped Classical
 variable {K} [Field K] [NumberField K] {s : Input K}
   {q A} [Fintype A] (z : Scene s) («S» : State s q A)
 
-def Scene.change (v : FinPlace K)  :=
+def Scene.change v   :=
   Module.finrank ℚ K * B M M 2 s.band.len z.t M V s.flag v «w» F s.S v
 theorem Scene.charge_eq v : charge s v = z.gain v + 4 * z.loss v - z.change v := by
   unfold charge summand gain change
@@ -320,7 +303,7 @@ def margin (g : Rate)  :=
 /-- Final fixed cost of errors, in units of ε. -/
 def Scene.penalty  :=
   2 + 4 * Module.finrank ℚ K * s.band.width + 1 +
-    ∑ v ∈ z.small, u M 3 v.place.weight
+    fee v  z.small u M 3 v.place.weight
 
 /-- Bounds on error terms and net ability to pay backlog. -/
 structure Balanced g ε  where

@@ -23,7 +23,7 @@ variable {«w» z : K}
 lemma map (h : Root «w») (σ : K →+* L) : Root <| σ «w» := by simpa [Root] using congrArg σ h
 lemma cases : Root «w» → Root z → z = «w» ∨ z = -«w» := by grind [Root]
 
-open scoped ComplexConjugate
+open  ComplexConjugate
 variable {«w» : ℂ} (h : Root «w»)
 include h
 lemma conj_ne : conj «w» ≠ «w» := by
@@ -40,7 +40,6 @@ end Root
 end
 
 open Real Spectral
-open scoped ComplexConjugate Matrix
 def «Q» (y : Fin 2 → ℂ)  := ‖y 0‖^2 + ‖y 1‖^2
 lemma Q_pos {y } : y ≠ 0 → OVal «Q» y := by
   intro hy
@@ -51,7 +50,7 @@ lemma Q_pos {y } : y ≠ 0 → OVal «Q» y := by
 lemma Q_smul (a : ℂ) y : «Q» (a • y) = ‖a‖^2 * «Q» y := by simp [«Q», mul_pow, mul_add]
 lemma Q_row {«w» } (hw : Root «w») z : «Q» G row «w» z = 2 * (1 + ‖z‖^2) := by
   simp [«Q»,row,← mul_one_add,mul_pow, (by rw [← norm_pow, hw, norm_neg, norm_one] : ‖«w»‖^2 = 1), ←
-    Complex.normSq_eq_norm_sq, Complex.normSq_sub, Complex.normSq_add, map_one]
+    Complex.normSq_eq_norm_sq, Complex.normSq_sub, Complex.normSq_add]
   ring
 
 lemma Q_alpha («F» : Flag) : «Q» (F.α ·) = F.α 0^2 + F.α 1^2 := by simp [«Q»]
@@ -92,16 +91,14 @@ theorem depth_pos b {m } : wild p < m - wild p → OVal depth p b m := by
   unfold depth; linarith [vf_le p b]
 
 variable [Fact p.Prime]
-section
 variable {K } [Field K]
 /-- Determinant of the rows at 0 and infinity. -/
 def det («w» : K)  := «w» + «w»
 theorem row_zero («w» z : K) : row «w» z 0 = 1 - z := rfl
 theorem row_one («w» z : K) : row «w» z 1 = «w» + «w» * z := rfl
-end
 
 variable {p} {«w» : PadicAlgCl p}
-variable (hw : Root «w»)
+  (hw : Root «w»)
 include hw
 theorem Root.sq : «w» ^ 2 = -1 := hw
 theorem Root.jet : JExact «w» 0 <| -wild p := by
@@ -119,7 +116,6 @@ theorem Root.val_det : VExact p F det «w» <| wild p := hw.jet_det.val
 end
 
 variable {p : ℕ} [Fact p.Prime]
-section
 /-- A spectral flag with only its matrix specified. -/
 def bare («M»: Matrix _ F Fin 2 ℤ) (hM: M.det = 1) : Flag := .«mk» «M» hM 0 0 0 le_rfl le_rfl le_rfl
 
@@ -196,7 +192,6 @@ theorem Witness.mark (hq : 1 < q) (hcorr : corr «w» z = a * log p) (ha : a ≤
   linear_combination log p * hg
   intro _ h₁ h₂
   exact (hclose.ne <| by cases b <;> simpa [ε]).elim
-end
 
 /-- Square of the content has good jet bounds even at a square long
 flag at `p = 2`. -/

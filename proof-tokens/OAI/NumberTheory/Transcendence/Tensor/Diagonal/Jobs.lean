@@ -19,10 +19,8 @@ while ensuring correctness of multiplicities.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 open Classical
-open scoped BigOperators
 namespace Jobs
 variable {Key Row Job : Type*}
-section grouping
 /-- Multiset fiber at a tag. -/
 def fiber (tag : Row → Key) : Multiset Row →+ Key → Multiset Row where
   toFun s «k» := s.filter (tag · = «k»)
@@ -42,8 +40,6 @@ variable (tag : Row → Key)
 theorem fiber_apply s «k» : fiber tag s «k» = s.filter (tag · = «k») := rfl
 theorem mem_fiber {r s «k» } :
     r ∈ fiber tag s «k» ↔ r ∈ s ∧ tag r = «k» := Multiset.mem_filter
-
-end grouping
 
 /-!
 In applications `Key` may group jobs individually (unique key per job).
@@ -104,7 +100,7 @@ theorem tally [Finite Job] [Q j Finite <| State j] {«R» } [AddCommMonoid «R»
     (test : Q p Distinct key p → Q c valid W aggregate emit p c ↔ outer p ∧ inner p c) :
     ∑ᶠ m : {m // valid m}, f m.val =
       ∑ᶠ p : {p // outer p}, ∑ᶠ c : {c // inner p.val c}, f W aggregate emit p.val c.val := by
-  have auxLemma' {p } (hp : Distinct key p) c j :
+  have auxLemma' {p } hp  c j :
     j ∈ p ↔ E s fiber tag W aggregate emit p c F key j = emit j s
   use (⟨_, h.read hp c ⟨j,·⟩⟩)
   rintro ⟨s,hs⟩
@@ -234,7 +230,7 @@ variable {I α : Type*} [Fintype I]
 export Multiset (contents)
 
 theorem mem_contents (v : I → Option α) a : a ∈ contents v ↔ E i v i = some a := by
-  simp  [contents, Multiset.mem_sum, Finset.mem_univ, true_and]
+  simp  [contents]
   apply exists_congr
   intro i
   cases v i <;> simp [eq_comm]

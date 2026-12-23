@@ -1,9 +1,9 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cyclic.BridgeBounds
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.Cyclic
-open Bridge Spectral Real OAI.NumberTheory.Transcendence.Arith NumberField
-open Shape
+open Bridge Spectral   NumberField
+  Shape
 lemma exists_field {«S» } : S.Finite → ∃ (K : Type) (_ : Field K) (_ : NumberField K) (_ :
     IsGalois ℚ K)
       (f : K →+* Qbar), «S» ⊆ Set.range f := by

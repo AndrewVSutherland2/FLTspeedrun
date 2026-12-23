@@ -4,7 +4,7 @@ import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Expansion
 noncomputable section
 namespace OAI.NumberTheory.Beal.Cone
 open OAI.NumberTheory.Transcendence.Tensor OAI.NumberTheory.ExtendedRiemannHypothesis
-open scoped Classical
+  Classical
 /-- A family of placed tensors, indexed by assignments `X`,
 sharing a single layout. -/
 structure Fam (K «X» : Type) where
@@ -15,7 +15,6 @@ structure Fam (K «X» : Type) where
 attribute [instance] Fam.finite
 namespace Fam
 variable {K K' «X» Y I}
-section
 variable (t : Fam K «X»)
 /-- Pull back in assignments. -/
 abbrev comap (f : Y → «X») : Fam K Y := .«mk» t.idx t.lay (t.coeff <| f ·)
@@ -25,7 +24,6 @@ abbrev map (f : Plane → Plane) : Fam K «X» := .«mk» t.idx F t.lay.map f t.
 
 /-- Change coefficients. -/
 abbrev mapCoeff (f : K → K') : Fam K' «X» := .«mk» t.idx t.lay μ x i f <| t.coeff x i
-end
 abbrev unit K «X» [One K] : Fam K «X» := receipt Unit Res .subsingle μ _ _ 1
 
 /-- Place a list of observations, indexed by `I`, at a single site. -/
@@ -76,7 +74,7 @@ theorem Sim.trans : t.Sim «R» «u» → u.Sim «R» v → t.Sim «R» v := by
       |>.«Local»
     F t.lay.prod u.lay a) mul F hg.pull (fun _ _ _ h => ⟨h.2, h.1.2⟩ : t.lay.prod v.lay |>.prod
       u.lay |>.«Local» F u.lay.prod v.lay b) contract μ x j J
-  simp only [e', e, a, b, Finset.sum_mul, AddSubmonoidClass.coe_finsetSum, Subring.coe_mul,
+  simp only [e', e,  Finset.sum_mul, AddSubmonoidClass.coe_finsetSum, Subring.coe_mul,
     Finset.mul_sum, mul_assoc]
   rw [Finset.sum_comm]
 
@@ -114,11 +112,11 @@ theorem Sim.tmul {v «w» } : t.Sim «R» «u» → v.Sim «R» «w» → V t.tm
   refine receipt _ w V hf.pull (fun _ _ _ h => ⟨h.1.1,h.2.1⟩: D.Local F t.lay.prod u.lay ν x
       (x.1.1,x.2.1)) mul hg.pull (fun _ _ _ h => ⟨h.1.2,h.2.2⟩: D.Local
         F v.lay.prod w.lay ν x (x.1.2,x.2.2)) μ x j J
-  simp only [Fam.tmul, Fintype.sum_prod_type, e, d, Finset.sum_mul_sum, Subring.coe_mul]
+  simp only [ Fintype.sum_prod_type, e, d, Finset.sum_mul_sum, Subring.coe_mul]
   grind
 
 /-- The body is allowed to be dropped: can simulate the constant 1. -/
-def Init («R» : Subring K) (t : Fam K «X»)  := t.Sim «R» <| unit ..
+def Init «R»  (t : Fam K «X»)  := t.Sim «R» <| unit ..
 theorem init_unit : unit K «X» |>.Init «R» := sim_refl _
 theorem init_coord i (h : Q x t.coeff x i = 1) : t.Init «R» :=
   sim_pull _ (fun _ _ _ _ => t.lay.refl ..) μ x _ h x |>.symm
@@ -126,7 +124,7 @@ section
 variable (h : t.Init «R»)
 include h
 theorem Init.tmul («k» : u.Init «R») : t.tmul «u» |>.Init «R» :=
-  Sim.tmul h «k» |>.trans <| init_coord ((),()) k mul_one _
+  Sim.tmul h «k» |>.trans <| init_coord P()() k mul_one _
 theorem Init.comap (f : Y → «X») : t.comap f |>.Init «R» := Sim.comap h f
 theorem Init.map f : t.map f |>.Init «R» :=
   Sim.map h f |>.trans <| init_coord () k rfl

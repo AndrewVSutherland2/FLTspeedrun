@@ -1,20 +1,20 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cut
 import OAI.NumberTheory.Beal.JetBounds.Aligned
-noncomputable section
+
 namespace OAI.NumberTheory.Beal
-open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»}
-variable {p K} [Field K]
+open ProbeCalculus    ProbeCalculus.BProbe
+variable {ι } {«u» : Ultrafilter ι} {L : Series «u»}
+  {p K} [Field K]
 namespace ProbeCalculus.World
 variable {c : Cut} {«W» : World L}
 section
-variable {«X» Y : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+variable {«X» Y } [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
+  [Q i Finite F Y i] [Q i AddCommGroup F Y i]
   {«P» «Q»} {«F» : BProbe L c.J Y}
   {x x' : W.Val «X»}
 /-- Supplied through a cut (focused with floor zero). -/
-def SuppliesAtCut («W» : World L) (c : Cut) («P» : BProbe L c.J «X») (x : W.Val «X»)  :=
+def SuppliesAtCut («W» : World L) (c : Cut) («P» : BProbe L c.J «X») x   :=
   W.Has G P.raw.focus c.I 0 x
 @[simp] theorem supplies_full {I } {«P» : BProbe L I «X»} :
     W.SuppliesAtCut F .full I «P» x ↔ W.Has P.raw x := by
@@ -43,7 +43,7 @@ theorem SuppliesAtCut.image {f } (hx : W.SuppliesAtCut c F F.pull f x) :
     W.SuppliesAtCut c «F» μ i «w» f i <| x i «w» := supplies_pull.mp hx |>.2
 theorem supplies_sup : W.SuppliesAtCut c («P» ⊔ «Q») x ↔ W.SuppliesAtCut c «P» x ∧
     W.SuppliesAtCut c «Q» x := by
-  simp  [SuppliesAtCut, raw_sup, Probe.focus_sup _ _ _ c.le, has_sup]
+  simp  [SuppliesAtCut,  Probe.focus_sup _ _ _ c.le]
 
 theorem supplies_finset_sup {α } {«S» : Finset α} {p }
     (hx : W.SuppliesAtCut c ⊥ x) :
@@ -54,7 +54,7 @@ theorem supplies_finset_sup {α } {«S» : Finset α} {p }
   | insert _ _ _ ih => rw [Finset.sup_insert, supplies_sup, ih, Finset.forall_mem_insert]
 end
 
-variable {«X» : ι → Type} [Q i Finite F «X» i] [Q i CommRing F «X» i]
+variable {«X» } [Q i Finite F «X» i] [Q i CommRing F «X» i]
   {«P»} {x : W.Val «X»}
 theorem SuppliesAtCut.mul_const (hx : W.SuppliesAtCut c «P» x) (h : P.Stable) (d : Q i «X» i) :
     W.SuppliesAtCut c «P» μ i «w» d i * x i «w» := V hx.mono F h d image
@@ -71,8 +71,7 @@ abbrev output (a : Angle) : Cut := .«mk» a.all a.mid a.mid_le
 
 namespace Frame
 variable [NumberField K] {b} {«P» : Prism p K}
-  («T» : Frame L «P» b) {s f g «k»}
-variable {I c a}
+  («T» : Frame L «P» b) {s f g «k» I c a}
 def etaVal («W» : World L) : Slot p K → W.Val T.X := names s i _ T.C.rep F P.eta s i
 
 variable {«W» : World L} {x y : W.Val T.X}
@@ -117,4 +116,4 @@ theorem gate_two : s.1 ≤ b.shifts → Strip.Gate a f ⊥ «k» → Strip.Gate 
   rw [cancel]
   refine T.gate_one hs hg (by rwa [jet_bot]) hy |>.add
     <| T.gate_F hf hx' J |>.mono <| T.jet_le _ _ _ _
-  simp [F_bot, hz]
+  simp [ hz]

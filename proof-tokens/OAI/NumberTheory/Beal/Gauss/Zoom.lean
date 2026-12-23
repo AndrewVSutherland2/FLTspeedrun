@@ -10,7 +10,7 @@ simultaneously, over an iterated-limit filter.
 -/
 
 namespace OAI.NumberTheory.Beal.Gauss
-open OAI.NumberTheory.Transcendence.Arith Filter Topology
+open OAI.NumberTheory.Transcendence.Arith Filter 
 theorem exists_zoom {K A } [Field K] [NumberField K] [Field A]
     {i : K →+* A} («S» : System i) : Nonempty <| Zoom «S» := by
   let «F» : Filter <| ℕ × ℕ := atTop.curry atTop

@@ -1,12 +1,12 @@
 -- Omitted unused declarations for ShortFLT, adapted from OpenAI.
 import FLT.Terms
-section
+
 namespace OAI.NumberTheory.Beal
 noncomputable section
 open Real Filter Topology
 /-- Geometric wire cost at distance (or positive part of displacement) `d`.
 For score `s>0`. -/
-def boseCost (d s : ℝ)  := -max d 0 * log C 1 F exp (-s / max d 0)
+def boseCost d s   := -max d 0 * log C 1 F exp (-s / max d 0)
 
 variable {d s t : ℝ}
 theorem boseCost_of_nonneg (hd : Z d) s : boseCost d s = -d * log C 1 F exp (-s / d) := by
@@ -55,7 +55,7 @@ theorem boseCost_sub_nat {n: ℕ}: OVal n → boseCost d s - boseCost d M n s = 
   intro hn
   rcases hd.eq_or_lt with h | h
   simp [← h]
-  have hpow (i : ℕ) : exp _ = exp (-s / d) ^ i
+  have hpow i  : exp _ = exp (-s / d) ^ i
   rw [← exp_nat_mul, ← mul_div_assoc, mul_neg]
   simp_rw [hpow]
   rw [geom_sum_eq X aux h hs ne, ← neg_div_neg_eq, neg_sub, neg_sub, ← hpow,

@@ -3,8 +3,6 @@ import OAI.NumberTheory.Beal.PrimeEstimate.Inversion
 import OAI.NumberTheory.Beal.PrimeEstimate.Strip
 
 /-! # Contour shift to estimate the smoothed error -/
-
-noncomputable section
 open Complex MeasureTheory Set
 namespace OAI.NumberTheory.Beal.PrimeEstimate
 lemma shifted {a b «T» «M» } (hab : a ≤ b) (hw : b-a ≤ «T») (hM : Z «M») (f : ℂ → ℂ)
@@ -31,7 +29,7 @@ lemma shifted {a b «T» «M» } (hab : a ≤ b) (hw : b-a ≤ «T») (hM : Z «
     ‖v b‖ = ‖I * v b‖ := by simp
     _ ≤ ‖I * v a‖ + ‖h _ - h «T»‖ := by
       rw [show I * v b = I * v a - (h (-«T») - h «T») by linear_combination (by
-    simp only [h,v,mk_eq_add_mul_I]
+    simp  [h,v,mk_eq_add_mul_I]
     apply integral_boundary_rect_eq_zero_of_differentiableOn f ⟨a,_⟩ mk b «T»
     simp  [uIcc_of_le hab,uIcc_of_le ht]
     exact μ s hs (hd s hs.1 <| abs_le.mpr hs.2).differentiableWithinAt : h _ - h «T» + I * v b -
@@ -138,7 +136,7 @@ theorem smooth_bound : Large L → 10^11 * L^2 ≤ x → x ≤ 10^13 * L^2 → |
   calc
     _ ≤ 4 * Real.exp _ + 2 * M 60 F Real.exp (-8*L) := by
       gcongr <;> linarith
-    _ = 124 * Real.exp (-8*L) := by ring
+    _ = 124 * Real.exp _ := by ring
     _ ≤ localVal * Real.exp _ := by
       gcongr
       linarith [h.exp]

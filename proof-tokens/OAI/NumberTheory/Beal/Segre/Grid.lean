@@ -2,8 +2,8 @@
 import OAI.NumberTheory.Beal.Segre.Mesh
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
-open Real Set Filter
-open scoped Topology
+open  Set Filter
+  Topology
 namespace Mesh
 structure Small (g : Angle) (D : Band) (d : ℝ)  where
   pos : OVal d
@@ -64,8 +64,8 @@ abbrev mesh : Mesh where
 lemma challenge (j «k» : G.net) {r } : Z r → G.C * (C r j.val^2 - C r k.val^2) ≤ G.mesh.gap j r :=
   by
   intro hr
-  have h : Z r * G.mesh.G r - (r * M M 2 G.C  k.val - G.C * k.val^2) := G.mesh.gap_nonneg «k» hr
-  change _ ≤ r * G.mesh.G r - (r * M M 2 G.C  j.val - G.C * j.val^2)
+  have h : Z r * G.mesh.G r - _ := G.mesh.gap_nonneg «k» hr
+  change _ ≤ r * G.mesh.G r - _
   linarith
 
 lemma close j {r } : Z r → G.paid j → G.mesh.gap j r < G.bonus j → |r-j.val| < 3*d := by
@@ -80,7 +80,7 @@ lemma close j {r } : Z r → G.paid j → G.mesh.gap j r < G.bonus j → |r-j.va
   apply mul_le_mul_of_nonneg_left _ G.pos.le
   have hh := pow_le_pow_left₀ G add_nonneg F abs_nonneg _ G.small.pos.le hk 2
   rw [add_sq, sq_abs, sq_abs] at hh
-  linarith  [hh, mul_nonneg F abs_nonneg C r k.val G.small.pos.le]
+  linarith  [ mul_nonneg F abs_nonneg C r k.val G.small.pos.le]
 
 lemma fits : G.mesh.Fits g D t := by
   intro x hx y hy z r₁ r₂ r h₁ h₂ _ he hz j hb
@@ -94,15 +94,15 @@ lemma fits : G.mesh.Fits g D t := by
   constructor
   grind
   grind
-  use (by
+  use by
     have hxy : |x-y| ≤ 2
     obtain ⟨⟩ := g.left_le hx
     obtain ⟨⟩ := g.right_le hy
-    grind [abs_le, g.all_lo, g.all_hi]
+    grind [ g.all_lo, g.all_hi]
     let localVal := r * C M 2 z  B x y
     have herr : |localVal| ≤ 12*d
     rw [(by linear_combination B x y*he - 2*hz : localVal =
-        C r₁ r₂*C x y), abs_mul, show 12*d
+        C r₁ r₂*C x y), show 12*d
       = 6*d*2 by ring]
     grind [mul_le_mul]
     rw [abs_mul, abs_of_pos <| D.pos.trans_le hr.1] at herr
@@ -111,7 +111,7 @@ lemma fits : G.mesh.Fits g D t := by
     linarith  [hx.1, hy.1, (abs_lt.mp <| mul_lt_mul_iff_right₀ D.pos |>.mp
         <| hm.trans_lt G.small.low).1]
     linarith  [hx.2, hy.2, (abs_lt.mp <| mul_lt_mul_iff_right₀ D.pos |>.mp
-        <| hm.trans_lt G.small.high).2]), hr
+        <| hm.trans_lt G.small.high).2], hr
   change 2 * G.bonus j ≤ r*t
   rw [bonus, ite_eq_left hp, mul_left_comm, mul_comm r]
   apply mul_le_mul_of_nonneg_left _ G.ht

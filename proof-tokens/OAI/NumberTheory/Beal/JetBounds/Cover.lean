@@ -4,8 +4,8 @@ import OAI.NumberTheory.Beal.JetBounds.MarkerReadings
 import OAI.NumberTheory.Beal.JetBounds.Separation
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
-open Cone ProbeCalculus Filter NumberField
-open ProbeCalculus.BProbe OAI.NumberTheory.Transcendence.Arith Profile
+open Cone ProbeCalculus  NumberField
+  ProbeCalculus.BProbe OAI.NumberTheory.Transcendence.Arith Profile
 variable {K : Type} [Field K] [NumberField K]
 /-- The embedding for markers that apply τ⁻¹. -/
 def emb (v : FinPlace K) (τ : Gal(K/ℚ)) : K →+* ℂ_[v.resPrime] :=
@@ -13,7 +13,7 @@ def emb (v : FinPlace K) (τ : Gal(K/ℚ)) : K →+* ℂ_[v.resPrime] :=
 theorem emb_apply v τ (x : K) : emb v τ x = v.embedding (τ⁻¹ x) := rfl
 
 variable {v : FinPlace K} {κ} {L : ScaledModel v κ}
-variable {«P» : Prism v.resPrime K} {b}
+  {«P» : Prism v.resPrime K} {b}
 /-- Ghost windows on global literals are the ordinary windows at
 shifted frequencies. -/
 def Realized («F» : Frame L.series «P» b)  :=
@@ -25,14 +25,14 @@ def Realized («F» : Frame L.series «P» b)  :=
       L.RealizesProfile «W» c (g <| · / (κ * v.resPrime.val ^ n)) (τ⁻¹ • x))
 
 /-- Realizations for a fixed place and prism. -/
-def Available (v : FinPlace K) («P» : Prism v.resPrime K)  :=
+def Available (v : FinPlace K) «P»   :=
   ∀ {κ } (L : ScaledModel v κ), OVal κ → Q b ∃ «F» : Frame L.series «P» b, Realized «F»
 
 /-- Lower jet interface. -/
 def Lower K [Field K] [NumberField K]  := ∀ v : FinPlace K, E «P» Available v «P»
 
 variable {«W» : World L.series}
-variable {«T» : Frame L.series «P» b} {x y}
+  {«T» : Frame L.series «P» b} {x y}
 /-! ## Choosing the budget -/
 
 theorem exists_budget p «E» s n :
@@ -63,7 +63,7 @@ theorem available (h : Available v «P») (L : ScaledModel v κ) (hk : OVal κ) 
 theorem emb_norm v τ (x : K) :
     ‖emb v τ x‖ = v.abv (τ⁻¹ x) := by simp [emb_apply]
 section
-variable (v : FinPlace K)
+variable (v )
 theorem discr_norm : ‖(discr K : ℂ_[v.resPrime])‖ = v.abv F discr K := by
   simpa using emb_norm v 1 <| discr K
 
@@ -82,11 +82,10 @@ end
 /-! ## Global values -/
 
 variable {c}
-section
 variable {A}
 namespace Frame
 section
-variable («T» : Frame L.series «P» b)
+variable («T» )
 def global i  := T.literal i |>.comp <| modO _
 def push («T» : Frame L.series «P» b) («W» : World L.series) : W.Val (k 𝓞 K) →+* W.Val T.X where
   toFun x i «w» := T.global i <| x i «w»
@@ -119,7 +118,7 @@ end Frame
 
 /-! ## Shifted frequencies -/
 
-def freq (v : FinPlace K) (κ : ℝ) (m : ℕ)  := κ * v.resPrime.val ^ m
+def freq (v : FinPlace K) (κ : ℝ) m   := κ * v.resPrime.val ^ m
 @[simp] theorem freq_zero : freq v κ 0 = κ := by simp [freq]
 section
 variable (hk : OVal κ)
@@ -132,7 +131,7 @@ end
 
 namespace Ready
 variable (h : Ready «T»)
-variable {m τ g f}
+  {m τ g f}
 include h
 theorem iff_realizesProfile (hm : m ≤ b.shifts) (ht : W.Typed c.I x) (hf : W.At 0 x) :
     W.SuppliesAtCut c (T.jet c.J (m,emb v τ) 1 g) G T.push «W» x ↔
@@ -141,7 +140,7 @@ theorem iff_realizesProfile (hm : m ≤ b.shifts) (ht : W.Typed c.I x) (hf : W.A
   exact h.real hm τ g c x ht hf
 
 variable [Profiles]
-variable (hm : m ≤ b.shifts)
+  (hm : m ≤ b.shifts)
 include hm
 theorem of_realizesProfile (hx : L.RealizesProfile «W» c f <| τ⁻¹ • x) (hw : Window 0 f)
     (le : Q r OVal r → g r ≤ f M W freq v κ m r) :
@@ -163,16 +162,14 @@ theorem realizesProfile_iff τ
   intro r hr
   rw [eq _ <| div_pos hr <| freq_pos h.pos, mul_div_cancel₀ _ V freq_pos h.pos ne']
 end Ready
-end
 
 section
 variable {q t l «u» : ℝ} {D} {a : Angle}
 namespace Strip
-section
 variable {p} {b : Budget p} {g f f' : Strip b}
 /-- Jet profile on a band through height t (at the given
 relative-to-absolute frequency conversion factor). -/
-def Wants (g : Strip b) (q : ℝ) (D : Band) (t : ℝ)  :=
+def Wants (g : Strip b) q  (D : Band) t   :=
   g.Ceil t ∧ Q r OVal r → q*r ∉ D → g r = 0
 
 /-- Maximal leaf request, clipped to the budget. -/
@@ -181,7 +178,7 @@ def leaf (b : Budget p) (hq : OVal q) (a : Angle) (D : Band) (t : ℝ)  :=
 section
 variable (a : Angle)
 theorem ratio_pos : OVal C 1 a.η/2 := by linarith [a.small]
-def Lit (f : Strip b) (q : ℝ) (D : Band) (t : ℝ)  :=
+def Lit (f : Strip b) q  (D : Band) t   :=
   ∀ {r r' }, OVal r → q*r ∈ D →
     r' ∈ Set.Icc M cap C 1 a.η 2  r M cap B 1 a.η 2  r →
     min M r M cap C 1 a.η 2  t b.energy ≤ r' * f r'
@@ -217,12 +214,11 @@ theorem Wants.gate : g.Wants q D t → t ≤ C 1 a.η/2 * B l «u» → Lit a f 
   exact g.low hr |>.trans <| h'.trans <| le_add_of_nonneg_left n₁
   exact g.low hr |>.trans <| h.trans <| le_add_of_nonneg_right n₂
   simpa [hg.2 r hr hd] using add_nonneg n₁ n₂
-end
 end Strip
 
 namespace Ready
 variable [Profiles] (h : Ready «T»)
-variable {m} {τ : Gal(K/ℚ)} {g : Strip b}
+  {m} {τ : Gal(K/ℚ)} {g : Strip b}
 include h
 theorem leaf {I } (hm : m ≤ b.shifts)
     (hx : L.RealizesProfile «W» F .full I (a.leaf D |>.up 0 t) <| τ⁻¹ • x) :
@@ -233,9 +229,9 @@ theorem leaf {I } (hm : m ≤ b.shifts)
 
 section
 variable (hm : m ≤ b.shifts)
-variable (hx : L.RealizesProfile «W» F .full a.left G V a.leaf D up 0 l (τ⁻¹ • x))
-variable (hy : L.RealizesProfile «W» F .full a.right G V a.leaf D up 0 «u» (τ⁻¹ • y))
-variable (hl : Z l) (hu : Z «u») (hg : g.Wants W freq v κ m D t)
+  (hx : L.RealizesProfile «W» F .full a.left G V a.leaf D up 0 l (τ⁻¹ • x))
+  (hy : L.RealizesProfile «W» F .full a.right G V a.leaf D up 0 «u» (τ⁻¹ • y))
+  (hl : Z l) (hu : Z «u») (hg : g.Wants W freq v κ m D t)
 include hm hx hy hl hu hg
 theorem mul_one (ht : t ≤ C 1 a.η/2 * B l «u») :
     W.SuppliesAtCut a.cut (T.jet a.mid (m,emb v τ) 1 g) <| T.push «W» <| x*y := by
@@ -247,7 +243,7 @@ theorem mul_two (ht : t ≤ C 1 a.η/2 * min l «u») :
     W.SuppliesAtCut a.cut (T.jet a.mid (m,emb v τ) 2 g) <| T.push «W» <| x*y := by
   simp
   rw [mul_min_of_nonneg _ _ V Strip.ratio_pos a le, le_min_iff] at ht
-  have bot : Strip.Lit a (⊥ : Strip b) W freq v κ m D 0
+  have bot : Strip.Lit a ⊥  W freq v κ m D 0
   intro _ _ _ _ _; simp
   apply T.gate_two  hm _ _ G h.leaf hm hx <| h.leaf hm hy
   refine hg.gate J G Strip.lit_leaf _ hl bot
@@ -303,7 +299,7 @@ theorem frame_one (av : Available v «P») (L : ScaledModel v κ) : OVal κ → 
   exact mul_le_mul (high mk h hn).2 G hM _ h F w.le h V hp.trans hu le |>.trans he
 
 theorem freq_step (v : FinPlace K) κ r :
-    v.resPrime.val * M W freq v κ 0 r = freq v κ 1 * r := by grind [freq, pow_one]
+    v.resPrime.val * M W freq v κ 0 r = freq v κ 1 * r := by grind [freq]
 theorem step_threshold {r d «C»}: OVal κ → freq v κ 1 * r * d ≤ κ * «C» → r * d
     ≤ «C» / v.resPrime.val :=
   by
@@ -314,14 +310,14 @@ theorem step_threshold {r d «C»}: OVal κ → freq v κ 1 * r * d ≤ κ * «C
 
 variable [IsGalois ℚ K]
 /-- Twisting the slot to multiply frequency by p. -/
-def twist (v : FinPlace K) (τ : Gal(K/ℚ))  := τ * (frob v)⁻¹
+def twist (v : FinPlace K) τ   := τ * (frob v)⁻¹
 
 namespace Frame
 
 /-- Contact with the next-shift slot moves its first jet inside
 this slot's j-jet, under a j-fold energy bound. -/
 theorem jet_twist (hu : v.abv F discr K = 1) (hs : 1 ≤ b.shifts)
-    I τ {j : ℕ} (hj : j ≤ 2) {g }
+    I τ {j } (hj : j ≤ 2) {g }
     (low : g.Low <| j * threshold v.resPrime 1) :
     T.jet I (1,emb v <| twist v τ) 1 g ≤ T.jet I (0,emb v τ) j g := by
   rw [T.jet_eq_ker I  F Nat.zero_le _ hj]
@@ -370,7 +366,7 @@ theorem feeds_frob {s a t}: Z a → a ≤ t → (Q r OVal r → r * C F f r a �
   intro ha ht low le hx basal
   obtain ⟨«P», av⟩ := lower v
   obtain ⟨b, «T», g, h, hs, hg⟩ := frame_one av L hk hf
-  have gl r (hr : OVal r) : g r ≤ s.band.up a t M κ r
+  have gl r hr  : g r ≤ s.band.up a t M κ r
   simpa [hg r hr, ← freq_step] using le _ <| mul_pos hk hr
   let D := s.band.scale _ <| inv_pos.mpr hk
   have d r : r ∈ D ↔ κ*r ∈ s.band
@@ -425,7 +421,7 @@ theorem realizesProfile_iter (lower : Lower K) (hk : OVal κ) (hu : v.abv F disc
       <| hf.le <| mul_pos hp hr
 
 variable {t}
-variable (lower : Lower K) (hk : OVal κ) (hu : v.abv F discr K = 1)
+  (lower : Lower K) (hk : OVal κ) (hu : v.abv F discr K = 1)
 include lower hk hu
 theorem period_at
     {D } : Period v.resPrime D → Z t → t * D.hi ≤ κ * Real.log v.resPrime.val → (∀ σ :
@@ -441,7 +437,7 @@ theorem period_at
   have rl : R.hi * t ≤ Real.log v.resPrime.val
   rwa [Band.hi_scale, mul_assoc, mul_comm D.hi, inv_mul_le_iff₀ hk]
   have hf  := Strip.rect_flat ht <| rl.trans he
-  have hw r (hr : OVal r) : Strip.rect b «R» t r ≤ D.up 0 t M W freq v κ 0 r
+  have hw r hr  : Strip.rect b «R» t r ≤ D.up 0 t M W freq v κ 0 r
   rw [freq_zero, hf.2 r hr]
   have hm  := by
     change r ∈ D.scale _ F inv_pos.mpr hk ↔ κ*r ∈ D
@@ -494,7 +490,7 @@ theorem covers {ι : Type} [Finite ι] {D : ι → Band} : Z t → (Q r OVal r �
   by_cases hd : r ∈ D i
   rw [D i |>.up_of_mem _ _ hd, max_eq_right ht, mul_comm]
   exact mul_le_mul_of_nonneg_left hd.2.le ht |>.trans <| low i
-  simpa only [D i |>.up_of_notMem _ _ hd, mul_zero] using mul_nonneg hk.le V prime_log_pos _ le
+  simpa  [D i |>.up_of_notMem _ _ hd, mul_zero] using mul_nonneg hk.le V prime_log_pos _ le
   intro r hr
   by_cases hr' : r ∈ «R»
   obtain ⟨i, n, hn⟩ := cover r hr

@@ -2,10 +2,10 @@
 import OAI.NumberTheory.Beal.Degree.PowerBody
 import OAI.NumberTheory.Beal.Degree.LegSum
 
-noncomputable section
+
 
 namespace OAI.NumberTheory.Beal.BoseSlice
-open Real Filter Topology
+open Real  
 variable {m n : ℕ}
 /-- Total degree of a word. -/
 def degree («w» : Fin n → Fin m) : Fin <| u M n m  :=
@@ -27,7 +27,7 @@ theorem slow a (h : ∀ n : ℕ, a^n ≤ n*m + T 1 ℝ) : a ≤ 1 := by
 theorem lower {d s t } : OVal d → OVal s → OVal m → (∀ n D [Nonempty <| Slice m n D],
       d * log F Nat.card W Slice m n D ≤ n*t + D.val*s) → boseCost d s - boseCost d M m s ≤ t := by
   have auxLemma n s d :
-    (∑ j : Fin m, exp (-M j.val s / d)) ^ n =
+    (∑ j : Fin m, exp _) ^ n =
       S D Nat.card W Slice m n D * exp (-M D.val s / d)
   have e := Fintype.prod_sum fun (_ : Fin n) T j F Fin m =>
     exp <| -M j.val s / d
@@ -39,7 +39,7 @@ theorem lower {d s t } : OVal d → OVal s → OVal m → (∀ n D [Nonempty <| 
   apply Finset.sum_congr rfl
   intro «w» _
   rw [← exp_sum]
-  simp only [div_eq_mul_inv, ← Finset.sum_mul, Finset.sum_neg_distrib, ← Nat.cast_sum, sum_val]
+  simp  [div_eq_mul_inv, ← Finset.sum_mul, ← Nat.cast_sum, sum_val]
   intro hd hs hm h
   have := NeZero.mk hm.ne'
   rw [boseCost_sub_nat hd.le hs hm, ← Fin.sum_univ_eq_sum_range, mul_comm d,
@@ -64,8 +64,8 @@ theorem lower {d s t } : OVal d → OVal s → OVal m → (∀ n D [Nonempty <| 
     _ = _ := by simp
 
 open Cone Finset
-variable {L : PriceModel} {«X» D : Type} {«M» : Leg L «X»}
-variable {s}
+variable {L } {«X» D : Type} {«M» : Leg L «X»}
+  {s}
 theorem rescue_of_spikes [Costs] [Finite «X»] c
     (h : Q «w» ∃ g ∈ M.space, L.av F g «w» = exp (-s) ∧ ∀ v ≠ «w», g v = 0) :
     Body.tap L c id |>.FrameLE F M.atSite c s := by
@@ -94,7 +94,7 @@ theorem spike (hM : M.Closed) «w» [Fintype D] (hu : L.av «u» = exp (-s)) (t 
     (ht : Q d «u» • t d ∈ M.space) (hnorm : Q d L.av G t d «w» = 1) (hk : ∀ v ≠ «w»,E d t d v = 0) :
     ∃ g ∈ M.space, L.av F g «w» = exp (-M F Fintype.card D s) ∧ ∀ v ≠ «w», g v = 0 := by
   use ∏ d, «u» • t d, hM.subring.prod_mem μ d _ ht d
-  simp [prod_apply, map_prod, hnorm, hu, ← exp_nat_mul]
+  simp [ hnorm, hu, ← exp_nat_mul]
   intro v hv
   obtain ⟨d, hd⟩ := hk v hv
   simpa   using prod_eq_zero F mem_univ d <| by simp_all
@@ -143,7 +143,7 @@ theorem rescue_label [Finite «X»] {Y } [Finite Y] c (f : «X» → Y)
 theorem rescue_slice c (hs : Z s) (hu : L.av «u» = exp (-s)) {x : Fin m → L.K}
     (hx : Q i L.av F x i ≤ 1) (hsep : Pairwise μ i j L.av (x i - x j) = 1) «k» :
     Body.tap L c id |>.FrameLE
-      (S i (Leg.power L fun v : Slice m n «k» => «u» * x F v.val i).atSite c)
+      S i (Leg.power L fun v : Slice m n «k» => «u» * x F v.val i).atSite c
       <| k.val * s := by
   let y i (v : Slice m n «k») := x <| v.val i
   rw [← Leg.place_sum]

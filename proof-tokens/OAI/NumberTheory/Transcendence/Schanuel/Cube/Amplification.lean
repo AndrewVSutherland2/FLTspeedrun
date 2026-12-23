@@ -1,8 +1,8 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Schanuel.Cube.Scaffold
 namespace OAI.NumberTheory.Transcendence.Schanuel.Cube
-open Tensor TensorPrice CAT Finset Filter Topology
-open scoped Classical BigOperators
+open Tensor TensorPrice CAT Finset  
+  BigOperators
 namespace Challenge
 variable {K ι} [Field K] [Fintype ι]
 /-- Requirements on coefficient A and coarse grid r. -/
@@ -20,7 +20,7 @@ variable {c : Challenge K ι} {A r b}
 lemma Ready.frame (ok : Ready c A r)
     {«X» } [MetricSpace «X»] [Space «X»] {p : Price ..} (e : p.d = dist)
     {a } (near : c.Near <| p.pull a)
-    (D : Frame c.v r b W tol c.v c.allowance r.h «X») : D.F = a ∘ far r → ∃ err : (ι → ℕ) → ℝ,
+    (D : Frame c.v r b W tol c.v c.allowance r.h «X») : D.F = a ∘ far r → ∃ err : _ → ℝ,
         (Q x Z err x) ∧
       𝔼 x ∈ grid ι D.m, err x ≤ 1/2 ∧
       Q x c.price c.T ≤ N r b * p.pull G stencil D.g x c.T + err x ∧
@@ -36,7 +36,7 @@ lemma Ready.frame (ok : Ready c A r)
   let f := stencil D.g x
   let g := D.y x
   -- Price upper bounds for the chord positions.
-  have up «W» (hW : «W» ∈ c.L) : q.pull g «W» ≤ c.price «W» + c.η
+  have up «W» hW  : q.pull g «W» ≤ c.price «W» + c.η
   have t := Geodesic.chord p e (k D.g x) D.F G Frame.time r b «W»
   rw [show p.pull _ «W» = 0 from Price.colocate ..] at t
   apply (mul_le_mul_of_nonneg_left t <| by positivity).trans
@@ -62,7 +62,7 @@ lemma Ready.frame (ok : Ready c A r)
     q.pull f |>.nonneg c.T]
   intro «W» hW
   change q.pull f «W» ≤ _
-  linarith  [ok.motion q f g hW, up «W» hW, c.le, bill]
+  linarith  [ok.motion q f g hW, up «W» hW, c.le]
 
 variable [Nonempty ι]
 lemma tiles_real r b : # G grid ι G N r b = N r b * T W «J» ι r b ℝ := by
@@ -72,7 +72,7 @@ lemma tiles_real r b : # G grid ι G N r b = N r b * T W «J» ι r b ℝ := by
 lemma Ready.lower (ok : Ready c A r) (q : Price K <| Sites ..) (h : c.Near <| q.pull Sum.inl) :
     «J» ι r b * C B w baseline c.ref r F c.price c.T 1 ≤
       q (scaffold ..).obj + ∑ x : Tile .., q (device K ι r b |>.place x c.T) := by
-  have auxLemma (ok : Ready c A r) (q : Price K <| Sites ..) : w c.Near q.pull Sum.inl →
+  have auxLemma _ _ : w c.Near q.pull Sum.inl →
     q (scaffold ..).obj ≤
       «J» ι r b * B w baseline q.pull Sum.inl F c.price c.T → «J» ι r b * C F c.price c.T cap 3 4 ≤
       ∑ x : Tile .., q (device K ι r b |>.place x c.T)

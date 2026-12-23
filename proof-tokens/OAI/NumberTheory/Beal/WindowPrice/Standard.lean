@@ -21,7 +21,7 @@ structure TestPrice K [Field K] where
   cost {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»} : Test K A → ℝ
 
 namespace TestPrice
-variable {K} [Field K] {b b' : TestPrice K}
+variable {K} [Field K] {b b' }
 /-- Affine expressions in prices. -/
 inductive Aff : (TestPrice K → ℝ) → Prop
   | const c : Aff k c
@@ -46,7 +46,7 @@ theorem Aff.div_const (hf : Aff f) c : Aff (f · / c) := by
   simpa  [div_eq_inv_mul] using hf.const_mul _
 
 theorem Aff.sum {ι } s {f : TestPrice K → ι → ℝ}
-    (hf : Local i s Aff (f · i)) : Aff (∑ i ∈ s, f · i) := by
+    (hf : Local i s Aff (f · i)) : Aff (fee i  s f · i) := by
   classical
   induction s using Finset.induction_on with
   | empty => simpa using Aff.const ..
@@ -77,16 +77,14 @@ end TestPrice
 end OAI.NumberTheory.Beal.WindowPrice
 
 namespace OAI.NumberTheory.Beal
-open NumberField OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile
-variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ} (L : ScaledModel v κ)
+open  OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile
+variable {K } [Field K] [NumberField K] {v : FinPlace K} {κ } (L : ScaledModel v κ)
 namespace WindowPrice
 variable {«X»} {A : Env «X»}
-section
 variable («w» : Win K A)
 /-- Top correction before division by frequency. -/
-def Win.slope (v : FinPlace K) (κ : ℝ)  := κ * - Real.log F v.abv w.d
+def Win.slope (v : FinPlace K) κ   := κ * - Real.log F v.abv w.d
 @[simp] theorem Win.slope_zero : w.slope v 0 = 0 := by simp [slope]
-end
 @[simp] theorem Win.slope_one {«w» : Win K A} : w.d = 1 → w.slope v κ = 0 := by
   intro h
   simp [slope, h]
@@ -108,7 +106,7 @@ def Test.read (t : Test K A)  :=
 namespace Test
 @[simp] theorem read_zero : read L T 0 G Test K A = ⊥ := by simp [read]
 @[simp] theorem read_add (t t' : Test K A) : read L B t t' = t.read L ⊔ t'.read L := by
-  simp [read, Multiset.sup_add]
+  simp [read]
 
 @[simp] theorem read_run (c : Cmd K A) h : read L G run c h = c.read L h := by
   simp [read, run]
@@ -117,7 +115,7 @@ theorem read_tap (t : Tap K A) h : read L G tap t h = t.read L h := by simp
 theorem read_win («w» : Win K A) D h :
     (win «w» D h).read L = w.read L D h G w.slope v κ := by simp
 @[simp] theorem read_sum {ι } s (t : ι → Test K A) :
-    read L (∑ i ∈ s, t i) = s.sup ν i t i |>.read L := by
+    read L fee i  s t i = s.sup ν i t i |>.read L := by
   classical
   induction s using Finset.induction_on <;> simp_all
 end Test
@@ -130,8 +128,8 @@ def ScaledModel.testPrice : WindowPrice.TestPrice K where
 
 namespace WindowPrice
 open Filter
-variable {«X» : Type} [Finite «X»] [Nonempty «X»] {A : Env «X»}
-variable {L} {«W» : World L.series} {x : W.Val (k «X»)}
+variable {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»}
+  {L} {«W» : World L.series} {x }
 theorem Tap.sees_read {t : Tap K A} {h } :
     W.Sees G t.read L h x ↔ W.Assigns (k A) x ∧
       W.HasTapMod t.cut h t.m μ j ω t.x <| x j ω := World.sees_tapMod t.typed
@@ -204,7 +202,7 @@ theorem read_ub_excess {a b } (h₀ : Local r D Z a + b/r)
   apply integral_mono hi (D.window_lid ..).logIntegrable
   intro r
   by_cases hr : r ∈ D
-  simp only [f, g, sub_zero, D.lid_of_mem _ _ _ hr]
+  simp only [f, g,  D.lid_of_mem _ _ _ hr]
   grind
   simp [f, g, D.lid_of_notMem _ _ _ hr]
 
@@ -249,12 +247,9 @@ theorem interp_read {t H } : t ∈ Set.Icc 0 1 → H ≤ C 1 t*h + t*h' → Read
 end Win
 
 variable (L)
-
-section
 variable (t : Tap K A)
 theorem Tap.read_bot {h } : h ≤ 0 → t.read L h = ⊥ := Read.tapMod_nonpos t.typed
 @[simp] theorem Tap.read_zero : t.read L 0 = ⊥ := t.read_bot L le_rfl
-end
 
 variable {Y} [Finite Y] [Nonempty Y] {«E» : Env Y} {f} (hf : E.Local A f)
 
@@ -273,8 +268,7 @@ theorem Test.read_pull (t : Test ..) : (t.pull hf).read L = V t.read L comap k f
 
 theorem Tap.interp_read (x : Tap K A) {t h h' H } (hle : H ≤ C 1 t*h + t*h') :
     Read.Interp t G x.read L h G x.read L h' <| x.read L H :=
-  Read.interp_tapMod x.typed rfl |>.mono le_rfl le_rfl (Read.tapMod_mono x.typed hle : x.read L _
-      ≤ x.read L _)
+  Read.interp_tapMod x.typed rfl |>.mono le_rfl le_rfl (Read.tapMod_mono x.typed hle )
 
 theorem Cmd.interp_read [L.WindowLaws] (c : Cmd K A) {t h h' H } : t ∈ Set.Icc 0 1 → H ≤ C 1 t*h
     + t*h' → Read.Interp t G c.read L h G c.read L h' G c.read L H :=

@@ -3,15 +3,15 @@ import OAI.NumberTheory.Beal.JetBounds.Mark
 import OAI.NumberTheory.Beal.JetBounds.Taper
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
-open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»}
+open ProbeCalculus  Filter NumberField ProbeCalculus.BProbe
+variable {ι } {«u» : Ultrafilter ι} {L : Series «u»}
 open OAI.NumberTheory.Transcendence.Arith Spectral
-variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {«P» : Prism v.resPrime K} {s : Input K}
-variable {b : Budget v.resPrime}
+variable {K } [Field K] [NumberField K]
+  {v : FinPlace K} {«P» : Prism v.resPrime K} {s : Input K}
+  {b : Budget v.resPrime}
 section
 variable (c : Clearing s v «P»)
-variable («T» : Frame L «P» b) (I)
+  («T» : Frame L «P» b) (I)
 namespace Frame
 def envelope (g : Strip b)  :=
   T.C.star c.a <| T.joint I 2 Finset.univ (ν σ (0,σ)) g
@@ -23,15 +23,15 @@ end
 
 section
 variable {Y : ι → Type} [Q i AddCommGroup F Y i] [Q i Finite F Y i]
-variable {I : Sector}
+  {I }
 /-! ## Linear combinations with coefficients -/
 
 namespace Coeff
-variable {«X» : ι → Type} [Q i CommRing F «X» i]
-variable {«R»} [CommRing «R»] («C» : Coeff «u» «R» «X»)
-variable (f g : Q i Y i →+ «X» i)
+variable {«X» } [Q i CommRing F «X» i]
+  {«R»} [CommRing «R»] («C» : Coeff «u» «R» «X»)
+  (f g : Q i Y i →+ «X» i)
 /-- Linear combination. -/
-def row (x y : «R») i  := X C.act x i comp F f i + X C.act y i comp F g i
+def row x y  i  := X C.act x i comp F f i + X C.act y i comp F g i
 
 omit [Q i Finite _] in
 theorem row_apply x y i a :
@@ -54,13 +54,13 @@ theorem row_mod {x y x' y' a } : C.star a «Q» = ⊥ → a ∣ x-x' → a ∣ y
   by
   intro h hx hy
   have hb := C.row_le f g «Q» C x x' <| y-y'
-  rw [C.kill_dvd h hx, C.kill_dvd h hy, pull_bot] at hb
+  rw [C.kill_dvd h hx, C.kill_dvd h hy] at hb
   have h : Q.pull (C.row f g x y) ≤ Q.pull (C.row f g C x x' <| y-y') ⊔
       Q.pull (C.row f g x' y')
   refine pull_congr _ J |>.trans_le <| pull_add_le _ _ _
   filter_upwards [C.add C x x' x', C.add C y y' y'] with i h «k» z
   simp at h «k»
-  simp only [Pi.add_apply, AddMonoidHom.add_apply, row_apply, h, «k», add_mul]
+  simp  [ row_apply, h, «k», add_mul]
   exact add_add_add_comm ..
   simp_all
 end Coeff
@@ -78,19 +78,19 @@ end Blocks
 
 variable (α β : Q i Y i →+ T.X i)
 /-- Requests on the linear rows of the slots. -/
-def requests I (s : Input K) (D : Band) (U : ℝ)  :=
+def requests I s D U   :=
   Finset.univ.sup ν τ (T.jet I W branch v 0 τ 2 <| Strip.rect b D U).pull
       <| T.C.row α β F P.of W hot s v τ <| P.of <| cold s v τ
 
-variable {D : Band} {A U H «B» : ℝ} (c : Clearing s v «P»)
+variable {D A U H «B» } (c : Clearing s v «P»)
 /-- Common argument. -/
 def common := T.C.row α β c.z <| c.t₀ + P.xi 0 * c.t₁
 
 /-- Supply frame probes on a form up to height t. -/
-def Covers («G» : BProbe L I Y) (t : ℝ)  := ∀ «Q» : BProbe .., Q.Ceil t → Q.pull α ≤ «G»
+def Covers («G» : BProbe L I Y) t   := ∀ «Q» : BProbe .., Q.Ceil t → Q.pull α ≤ «G»
 
-variable {α β} {«G» : BProbe L I Y}
-variable («R» : Design b D F s.flag v A U c.Z H «B»)
+variable {α β «G» }
+  («R» : Design b D F s.flag v A U c.Z H «B»)
 /-- Extra first-layer request on β. -/
 def extra (β : Q i Y i →+ T.X i)  := T.block I 0 1 R.extra |>.pull β
 
@@ -173,15 +173,15 @@ end Frame
 
 /-! ## Net band price -/
 
-variable (s : Input K) (v : FinPlace K)
+variable (s ) (v : FinPlace K)
 /-- Price of the slot requests after flag taps, for one frequency band. -/
-def remainder (A U : ℝ) (D : Band)  :=
+def remainder A U D   :=
   Module.finrank ℚ K * (2*C U A*D.len - V s.flag v psi D - 2 * s.δ v * D.width)
     + 2 * Real.log w v.abv discr K * D.width
 
 /-- Condition for a budget, uniformly in the frame. -/
 def Priced («P» : Prism v.resPrime K)
-    (b : Budget v.resPrime) (A U : ℝ) (D : Band)  :=
+    b A U D   :=
   ∀ {ι «u» } {L : Series «u»} («T» : Frame L «P» b)
     {I } {Y : ι → Type} [Q i AddCommGroup <| Y i] [Q i Finite <| Y i]
     {α β } {«G» : BProbe L I Y},
@@ -210,7 +210,7 @@ def flag (f : Fin 2 → ℤ) : Coord s b →+ b.alphabet K where
   map_add' x y := by simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
 
 section
-variable (s) (b : Budget v.resPrime)
+variable (s b )
 abbrev alpha : Coord s b →+ b.alphabet K := flag V s.flag v α
 abbrev beta : Coord s b →+ b.alphabet K := flag V s.flag v β
 end
@@ -233,7 +233,7 @@ theorem covers {«Q» : BProbe L I k Coord s b} f {t } : Z t → listen t f ≤ 
   rw [← pull_pull]
   exact X pull_mono _ F V le_tap ht mpr G hr.pull ht _ trans h
 
-def want I (U : ℝ) (D : Band) (τ : Gal(K/ℚ))  :=
+def want I U D τ   :=
   (T.jet I W branch v 0 τ 2 <| Strip.rect b D U).pull <| lit «T» <| entry <| s.slot τ
 def marker s I U :=
   Finset.univ.sup <| want (s := s) «T» I U s.band
@@ -275,25 +275,25 @@ theorem defect_marker : V s.flag v «w» /2 ≤ A → Z U → Priced s v «P» b
     refine pull_congr _ (by
       filter_upwards [T.compatible <| hot s v τ, T.compatible <| cold s v τ] with i h1 h2 x
       have lp a : lit «T» a i x = T.literal i _ := rfl
-      simp only [f, g, lp, j, Pi.add_apply, AddMonoidHom.add_apply, Coeff.row_apply,
-        auxLemma, map_add, map_mul, h1, h2] : tail i «u» Q x lit «T» _ i x =
+      simp  [f, g, lp, j,  Coeff.row_apply,
+        auxLemma, h1, h2] : tail i «u» Q x lit «T» _ i x =
             B f g i x) |>.trans_le <|
           pull_add_le _ _ _ |>.trans <| sup_le_sup J J
     apply covers «T» _ hu
     exact le_sup_of_le_left <| Finset.le_sup_of_le F Finset.mem_univ j le_rfl
     exact T.ceil_jet _ _ _ (Strip.le_rect hu |>.mp le_rfl).2
-    exact Finset.le_sup_of_le F Finset.mem_univ τ le_rfl : Finset.univ.sup (want «T» I U s.band)
+    exact Finset.le_sup_of_le F Finset.mem_univ τ le_rfl : Finset.univ.sup _
         ≤ taps A U ⊔
       T.requests G lit «T» Res alpha G lit «T» G beta s b I s s.band U) le_rfl |>.trans
   rw [sup_comm, defect, sup_right_idem]
   apply h «T»
   apply covers
-  linarith  [hA, localVal |>.w_nonneg]
+  linarith  [ localVal |>.w_nonneg]
   exact le_sup_of_le_right le_sup_left
   exact covers «T» _ F sub_nonneg.mpr hA <| le_sup_of_le_right le_sup_right
 
 /-- Target overlap. -/
-def gain (s : Input K) (v : FinPlace K) (A loss : ℝ)  :=
+def gain (s : Input K) v A loss   :=
   Module.finrank ℚ K * (2 * s.band.len * A + V s.flag v psi s.band +
     2 * s.band.width * s.δ v) -
     2 * s.band.width * Real.log w v.abv discr K - 4 * loss
@@ -319,7 +319,7 @@ theorem eventually_gain [IsGalois ℚ K] «P» : V s.flag v «w» /2 ≤ A →
   intro b ι «u» L «T» I g D hg
   rw [Frame.envelope, T.cap_star_joint I (by simp)
     (fun _ _ _ _ => congrArg Prod.snd) (by decide) le_rfl (μ _ _ c.a_ne _) hg]
-  simp only [Prism.charge, c.a_w, Finset.sum_const, Finset.card_univ, Embeddings.card,
+  simp  [Prism.charge, c.a_w, Finset.sum_const, Finset.card_univ, Embeddings.card,
     nsmul_eq_mul, Nat.cast_ofNat]
   have he : -Real.log w v.abv discr K ≤
       2 * P.contacts Finset.univ ν σ (0,σ)
@@ -367,7 +367,7 @@ variable {n n' }
 def lower {α : Type} : n ∣ n' → ι → (α → ModO K n') →+ α → ModO K n :=
   μ h i AddMonoidHom.pi ν «k» down h i |>.comp <| Pi.evalAddMonoidHom _ «k»
 theorem surj_lower α (h : n ∣ n') :
-    ∀ᶠ (i : ι) in «u», Function.Surjective <| lower (K := K) (α := α) h i :=
+    ∀ᶠ i : ι in «u», Function.Surjective <| lower (K := K) (α := α) h i :=
   Eventually.of_forall k surj_reduce h |>.comp_left
 
 theorem lower_modO {α } (h : n ∣ n') (i : ι) (x : α → 𝓞 K) :
@@ -376,8 +376,6 @@ end
 
 def mulAll : ℕ → ι → Coord s b →+ Coord s b :=
   μ n i AddMonoidHom.pi ν «k» mulBy n i |>.comp <| Pi.evalAddMonoidHom _ «k»
-
-variable («T» : Frame L «P» b)
 
 /-- Descend to precision fixed from U. -/
 theorem descend (hu : Z U)
@@ -393,7 +391,7 @@ theorem descend (hu : Z U)
   choose y hy using (down_ker hd i _ <| congrFun hx ·)
   use y, funext hy
   refine le_bot_iff.mp <| pull_mono _ inf_le_left |>.trans J
-  simp only [marker, pull_finset_sup]
+  simp only [ pull_finset_sup]
   apply Finset.sup_le
   intro τ _
   let i := branch v 0 τ
@@ -403,12 +401,12 @@ theorem descend (hu : Z U)
         T.kill_teich_p_pow I _ _ (by
         obtain ⟨onD, hc⟩ := Strip.le_rect   hu |>.mp le_rfl
         apply onD.low hc |>.mono
-        rwa [threshold_zero] : Strip.rect .. |>.Low <| e * threshold v.resPrime 0)) <| dvd_of_eq
+        rwa [threshold_zero] )) <| dvd_of_eq
             (sub_sub_cancel ..).symm |>.trans <|
           sub_dvd_pow_sub_pow ..]
       exact T.C.kill_dvd (T.kill_jet I F Nat.zero_le _ le_rfl _) <| pow_dvd_pow_of_dvd
           (P.xi_def i.1 ▸ P.eta_dvd_xi
-        i |>.trans <| sub_dvd_pow_sub_pow ..) 2 : T.C.star (v.resPrime.val ^ M e 2 : )
+        i |>.trans <| sub_dvd_pow_sub_pow ..) 2 : T.C.star _
             (T.jet I i 2 _) = ⊥), pull_bot] : (T.jet I
       .. |>.pull T.lit).pull _ = ⊥)
   simp only [pull_pull, pull_bot] at he

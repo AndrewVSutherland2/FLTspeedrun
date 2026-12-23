@@ -11,8 +11,6 @@ construction. This yields a tensor on the free combination of the data
 at each site. It is typically sparse when V carries redundant shares;
 if V doesn't separate then some X terms can contribute to the same entry.
 -/
-
-noncomputable section
 open OAI.NumberTheory.Transcendence.Tensor
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.View
 

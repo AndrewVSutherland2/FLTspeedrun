@@ -18,9 +18,6 @@ certify *even those* as good panels with small cuts.
 
 We also give initialization from a slab here.
 -/
-
-section
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar
 open Function
 variable {b D rate K «w» «Z» n}
@@ -87,27 +84,22 @@ def test (e : Env p.Label)  :=
   p.sep.test (e.map ν l (p.cert.name l.2.1,l.2.2))
 
 abbrev Tile := {e // p.test e}
-section
 variable (r : p.Tile)
 abbrev data := r.1.self.1
 def terminal r := p.data r |>.1
 def name := p.cert.name r.1.self.2.1
 def part := p.sep.key r.1.self.2.2
 abbrev sock := r.1.sock
-end
 def rule (r : p.Tile) : LocalRule where
   state := {s  // p.profile s = p.data r}
   msg s := p.send s.1
   wt s := U.wt s.1
 
 variable {«V»}
-section
 variable {«G» : Map «V»} {f } (hm : G.Match <| onPorts p.sock f)
 def realize v :=
   Map.match_env (e := (f · |>.1)).mp hm v
 def pass v := p.realize hm v ▸ (f v).2
-end
-section
 variable [Finite «V»]
 theorem sound (hne : Nonempty «V») {«G» } {f : «V» → p.Tile}
     (hm : G.Match <| onPorts p.sock f) (hr : (Multiset.tab f |>.map p.terminal).count F some 0
@@ -145,14 +137,13 @@ theorem unique_lift {«G» : Map «V»} (a : «V» → Profile ..) : G.Panel (a 
   exact funext ν v Subtype.ext <| p.realize hm v |>.trans <| by rw [(funext ν v Prod.ext
     V ha v symm <| Prod.ext G congrFun he v <| congrFun (us _ ν v by
     rw [← he]
-    exact p.pass hm v |>.2) v : (ν v (f v).1.self) = l)]
-end
+    exact p.pass hm v |>.2) v : _ = l)]
 
 variable [Finite D]
 def deck : CutDeck b D rate K where
   «R» := p.Tile
   terminal := p.terminal
-  bit r := (p.data r).2.1
+  bit r := p.data r|>.2.1
   K := Dart p.Label
   sock := p.sock
   pos := U.pos
@@ -196,7 +187,7 @@ def refines : p.deck.full.Refines U where
     have  := hu _ ⟨
       by
         intro v
-        rw [comp_apply, ← hf]; exact (g v).2.2,
+        rw [comp_apply, ← hf]; exact g v|>.2.2,
       p.deck.toDeck.match_full.mp hg |>.1⟩
     subst t
     funext v
@@ -234,7 +225,7 @@ theorem ready {e } (hb : b ≤ n) (hsep : Nat.card p.sep.alphabet ≤ B n 2^e)
     gcongr
     apply p.cert.card.trans
     gcongr
-    change _ ≤ (maxLabel * M maxLabel 4^4 + 2)^K
+    change _ ≤ _^K
     have r : Nat.card p.deck.R ≤ Nat.card _ :=
       Nat.card_le_card_of_injective _ Subtype.val_injective
     rw [Env.card] at r
@@ -300,7 +291,7 @@ variable («S» : Slab b)
 def socket : S.V → Port → Socket F Dart S.V := μ v i ((v,i), S.G.flip (v,i))
 theorem socket_match : S.G.Match <| onPorts F socket «S» id := by
   intro
-  simp [socket, onPorts]
+  simp [socket]
 
 theorem socket_inj : Injective <| onPorts F socket «S» id := μ _ _ congrArg Prod.fst
 theorem canonical r {m } : m ≠ 0 → Bal F socket «S» m → (m.map S.terminal).count F some r ≤ 1 → m
@@ -335,7 +326,7 @@ theorem canonical_of [Finite «V»] (hne : Nonempty «V») r {«G» : Map «V»}
   exact bal_tab.mpr mk «G» ν d (Socket.pair_swap.mp <| hm d).1
   simpa using hr
 
-variable (hb : OVal b) {n «u» : ℕ} (hs : S.Small n «u»)
+variable (hb ) {n «u» : ℕ} (hs : S.Small n «u»)
 def kit : Kit b Unit where
   «R» := «R» «S»
   terminal r := S.terminal r.1
@@ -356,8 +347,6 @@ def kit : Kit b Unit where
   heat _ := 0
   wt r := S.rule r.1 |>.wt r.2
   cheap r := hs.small r.1 |>.wt r.2
-
-section
 variable {x } (c : (kit «S» hb hs).Cfg x)
 theorem rows_map :
     c.rows.map Sigma.fst = Multiset.tab id := by
@@ -412,7 +401,6 @@ theorem value x :
 theorem size : c.rows.card ≤ n := by
   erw [← Multiset.card_map Sigma.fst, rows_map .., Multiset.card_tab]
   exact hs.size
-end
 
 theorem well (h : n * eK «u» ≤ eK «w») : Well W kit «S» hb hs K «w» «Z» n where
   size := size «S» hb hs
@@ -431,27 +419,22 @@ end Init
 /-! ## Accounting across bundles -/
 
 variable {I : Type} [Fintype I] {b : I → ℕ} {x : Q i Fin F b i → Bool}
-section
 variable {L : Q i Knit _ D}
-def volume (q : ℕ) (c : Q i L i |>.Cfg <| x i)  :=
+def volume q  (c : Q i L i |>.Cfg <| x i)  :=
   S i V L i mass q V c i rows
 def bill (c : Q i L i |>.Cfg <| x i)  := S i V L i cost V c i rows
 theorem size_le_volume {q } (hq : OVal q) (c : Q i L i |>.Cfg <| x i) :
     S i (c i).rows.card ≤ volume q c := Finset.sum_le_sum μ _ _ Knit.card_le_mass _ hq _
-end
-
-section
 variable {U L : Q i Knit F b i D} (p : Q i V U i Proj F L i)
 theorem volume_proj q («u» : Q i U i |>.Cfg <| x i) :
     volume q (ν i p i |>.cfg <| «u» i) = volume q «u» := by simp [volume]
 theorem bill_proj («u» : Q i U i |>.Cfg <| x i) :
     bill (ν i p i |>.cfg <| «u» i) = bill «u» := by simp [bill]
-end
 
 /-- Resource accounting invariant on a bundle. The condition `P`
 can impose a lower bound on the exponent. -/
-def Budgeted (U : Q i Kit F b i D) («G» : CostGate D) (x : Q i Fin F b i → Bool) (j : ℤ)
-    (q N : ℕ) («P» : ℤ → Prop)  :=
+def Budgeted (U : Q i Kit F b i D) («G» : CostGate D) (x : Q i Fin F b i → Bool) j q N
+    («P» : ℤ → Prop)  :=
   ∀ c : Q i U i |>.Cfg <| x i, G.Accept j F bill c →
     volume q c ≤ N ∧ «P» G G.exponent j F bill c
 
@@ -492,9 +475,9 @@ theorem bundle : j ≤ 0 → bundleValue (ν i kit _ F hb i <| hs i) gate x j =
       (kit _ F hb i <| hs i).cost m = 0
   change Multiset <| «R» _ at m
   simp [Knit.cost, kit]
-  simp only [bundleValue, free, Finset.sum_const_zero, ha, reduceIte]
+  simp only [bundleValue, free, Finset.sum_const_zero, ha]
   simp_rw [ν i value _ F hb i <| hs i]
-  simp [Fintype.prod_sum, Int.cast_sum, Finset.mul_sum, CostGate.exponent]
+  simp [Fintype.prod_sum,  Finset.mul_sum, CostGate.exponent]
 
 theorem budgeted : (S i b i) * n ≤ N → (Q e «P» e) → Budgeted (ν i kit _ F hb i
     <| hs i) gate x j q N «P» :=

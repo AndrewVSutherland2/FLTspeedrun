@@ -1,7 +1,7 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Profile.ZoomSaturation
 
-noncomputable section
+
 
 namespace OAI.NumberTheory.Beal.ScaledModel
 export Zooming
@@ -10,7 +10,7 @@ export Zooming
   win_pull_scale win_pull_unary_le win_pull_unary win_pull_bilin_le
   has_view_bilin_mixed at_of_win interp_view)
 
-open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Filter MeasureTheory
+open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile  MeasureTheory
 variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
 section
 variable {«Z» : ScaledModel v κ} [WindowLaws «Z»] {«W» : World Z.series}
@@ -181,8 +181,6 @@ lemma view_cap_zero : Window 0 f → (Z.view c «S» 0 f).«cap» 0 =
       Asymptotic.const Z.U (Nat.card S.D * c.J.mass * ∫ r, f r ∂logHaar) := by
   intro hf
   rw [view, up_zero, Probe.cap_focus _ _ c.le, win_cap_zero hf]
-
-section
 variable (D : Band)
 lemma win_cap_up :
     (Z.win I .id a <| D.up a t).«cap» F up a =
@@ -193,7 +191,6 @@ lemma view_cap_up :
     (Z.view c .id a <| D.up a t).«cap» F up a =
       Asymptotic.const Z.U M M c.J.mass D.len C G max a t a := by
   rw [view, Probe.cap_focus _ _ c.le, win_cap_up]
-end
 
 lemma interp_win {m } (hf : Radial a f) (hg : Radial b g) (hh : Radial m h)
     (ht : t ∈ Set.Icc 0 1) (hle : Q r OVal r → h r ≤ C 1 t * f r + t * g r)
@@ -205,7 +202,7 @@ lemma interp_win {m } (hf : Radial a f) (hg : Radial b g) (hh : Radial m h)
 end
 
 variable {«Z» : ScaledModel v κ} [WindowLaws «Z»] [Bose]
-variable {I t s}
+  {I t s}
 lemma realizes_hinge (hs : OVal s)
     {«u» : Z.I → Z.B} (hu : tail i Z.u V Z.lab i av F «u» i = Real.exp (-cap s F Z.b i))
     {«X» : Z.ι → Type} [Q j Finite <| «X» j] [Q j Nonempty <| «X» j] {A }

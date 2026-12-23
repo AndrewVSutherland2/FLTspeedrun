@@ -1,12 +1,11 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.LocalModel
 import OAI.NumberTheory.Beal.Bose.SeedBasic
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.LocalModel
 open Filter Polynomial
 variable {«B»} [Field «B»] [CharZero «B»] {p}
   (L : LocalModel «B» p)
-section split
 open Finset
 variable {D : Type} [Fintype D] {x : D → «B»} {«P»}
 structure Good («P» : Polynomial «B») (x : D → «B»)  where
@@ -56,13 +55,9 @@ theorem close {z } : L.av F P.eval z < 1 → E i L.av C z F x i = L.av F P.eval 
       h.sep hji.symm]
   simp
 end Good
-end split
-
-section Teich
 open Seed
 variable {A} [Field A] [CharZero A] [IsAlgClosed A]
-  (emb : A →+* «B») (n : ℕ)
-section
+  (emb : A →+* «B») (n )
 variable (i : Fin <| q p n)
 omit [CharZero «B»] in
 def teich_integral' := teich_integral A i |>.map emb.toIntAlgHom
@@ -90,7 +85,6 @@ theorem teich_good : Good L («X» ^ q p n - «X») fun i : Fin <| q p n => emb 
     exact pow_lt_one₀ F L.av.nonneg _ L.av_p_lt <| Nat.succ_ne_zero _
 
 theorem teich_mem : emb G teich A i ∈ L.O := L.teich_good .. |>.mem i
-end
 theorem teich_sep :
     Pairwise fun i j : Fin <| q p n => L.av (emb G teich A i - emb G teich A j) = 1 :=
   L.teich_good .. |>.sep
@@ -111,8 +105,6 @@ theorem teich_add_aux (i j : Fin <| q p n) :
     rw [hr, hx, hy]; ring : localVal ^ q .. - localVal = p.val * M M x y r), Subring.coe_mul,
       map_mul]
   exact mul_le_of_le_one_right F L.av.nonneg _ <| L.av_le_one (x*y*r).property
-
-end Teich
 
 /-- Residue-separated roots for the power-root branching argument. -/
 theorem branches {m : ℕ} : OVal m → L.av m = 1 → ∃ x : Fin m → «B», (Q i x i ∈ L.O) ∧ (Q i x i ^ m
@@ -137,8 +129,6 @@ theorem branches {m : ℕ} : OVal m → L.av m = 1 → ∃ x : Fin m → «B», 
   exact ν i L.mem_O_of_isIntegral <| IsIntegral.of_pow hm <| by rw [hx]; exact isIntegral_one
   simp [derivative_X_pow, h, hx']
   use x, g.mem, hx, g.sep
-
-section
 variable {m}
 /-- A group law on the product of a label and its small-noise coordinate,
 together with the additive evaluation in the stage ring. -/

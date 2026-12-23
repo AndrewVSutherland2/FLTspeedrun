@@ -3,11 +3,11 @@ import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
-variable {ι} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
+variable {ι «u» } {L : Series «u»} {«W» : World L}
   {«X» Y «Z» : ι → Type}
   {A : Q i Env F «X» i} {«B» : Q i Env F Y i} {«C» : Q i Env F «Z» i}
-  {I : Sector} {b}
-  {D : ι → Type} [Q i Finite F D i] [Q i Nonempty F D i]
+  {I : Sector} 
+  {D } [Q i Finite F D i] [Q i Nonempty F D i]
   {H : ι → Type} [Q i Finite F H i] [Q i Nonempty F H i]
   {Γ : Ctx L D} {Δ : Ctx L H}
 section
@@ -19,7 +19,7 @@ structure ProbeRequest (L : Series «u») («X» : ι → Type) where
   f : Q i «X» i → Y i
 attribute [instance] ProbeRequest.fin ProbeRequest.grp
 namespace ProbeRequest
-def semantics A (p : ProbeRequest L «X») («W» : World L) (x : W.Val «X»)  :=
+def semantics A (p : ProbeRequest L «X») («W» : World L) x   :=
   W.Assigns A x ∧ W.Supplies p.P μ i «w» p.f i <| x i «w»
 abbrev join (p q : ProbeRequest L «X») : ProbeRequest L «X» :=
   receipt _ F p.P.prod q.P μ i x (p.f i x, q.f i x)
@@ -33,15 +33,13 @@ def Read (L : Series «u») {«X» : ι → Type} (A : Q i Env <| «X» i)
 
 variable [Q i Finite F «X» i] [Q i Nonempty F «X» i]
   {«R» «S» : Read L A} {p q : ProbeRequest L «X»} {x}
-def World.Sees («W» : World L) («R» : Read L A) (x : W.Val «X»)  := «R».1 «W» x
+def World.Sees «W»  («R» : Read L A) x   := «R».1 «W» x
 
 namespace Read
 def «mk» (A : Q i Env <| «X» i) (p : ProbeRequest L «X») : Read L A := receipt _ p rfl
-section
-variable («R» : Read L A)
+variable («R» )
 def rep := «R».2.choose
 @[simp] theorem mk_rep : «mk» A R.rep = «R» := Subtype.ext «R».2.choose_spec
-end
 @[elab_as_elim, cases_eliminator] theorem ind {«M» : Read .. → Prop}
     («R» : Read L A) («mk» : Q p «M» <| «mk» A p) : «M» «R» := by
   rw [← mk_rep «R»]
@@ -114,7 +112,7 @@ end
 /-! ### Evaluation in a context -/
 
 section
-variable (Γ : Ctx L D) (p : ProbeRequest ..) (x : Q i D i → «X» i)
+variable (Γ ) (p : ProbeRequest ..) (x : Q i D i → «X» i)
 /-- Request a ticket. -/
 abbrev Ctx.request :=
   Γ.att p.P μ i z p.f i <| x i z
@@ -132,7 +130,7 @@ variable [Q i Finite F «X» i] [Q i Nonempty F «X» i]
   {«R» «S» «T» R' S' : Read L A} {d e : Asymptotic «u»}
   {x : Q i D i → «X» i}
 /-- Evaluation. Canonical only on assignments. -/
-def Ctx.eval (Γ : Ctx L D) («R» : Read L A) (x : Q i D i → «X» i)  := Γ.charge R.rep x
+def Ctx.eval (Γ : Ctx L D) («R» : Read L A) x   := Γ.charge R.rep x
 theorem Read.mk_le_iff :
     «mk» A p ≤ «mk» A q ↔
       ∀ D [Q i Finite <| D i] [Q i Nonempty <| D i]
@@ -227,7 +225,7 @@ end Ctx
 namespace Read
 def cost («R» : Read L A)  := Ctx.base L A |>.eval «R» k id
 section
-variable («R» «S» : Read L A) (d : Asymptotic «u»)
+variable («R» «S» d )
 def UB :=
   ∀ ⦃D ⦄ [Q i Finite <| D i] [Q i Nonempty <| D i]
     ⦃Γ : Ctx L D⦄ ⦃x ⦄,
@@ -349,7 +347,7 @@ abbrev ProbeRequest.comap (p : ProbeRequest L «X») (f : Q i Y i → «X» i) :
   .«mk» _ p.P μ i y p.f i <| f i y
 
 variable [Q i Finite F Y i] [Q i Nonempty F Y i]
-def Read.comap («R» : Read L A) (f : Q i Y i → «X» i)  := «mk» «B» <| R.rep.comap f
+def Read.comap («R» : Read L A) f   := «mk» «B» <| R.rep.comap f
 
 namespace World
 variable {x : W.Val «X»}
@@ -375,12 +373,12 @@ include hf
 theorem comap_mk p : («mk» A p |>.comap f : Read L «B») = «mk» «B» F p.comap f := by
   apply ext
   intro «W» x hx
-  simp  [sees_comap hf, sees_mk, hx, hx.map hf, true_and]
+  simp  [sees_comap hf,  hx.map hf]
 
 theorem comap_bot : ((⊥ : Read L A).comap f : Read L «B») = ⊥ := by
   apply ext
   intro «W» x hx
-  simp [sees_comap hf, hx, hx.map hf]
+  simp [sees_comap hf,  hx.map hf]
 
 theorem comap_sup («R» «S»: Read L A): («R» ⊔ «S» |>.comap f: Read L «B»)
     = R.comap f ⊔ S.comap f:= by
@@ -395,7 +393,7 @@ theorem comap_comap [Q i Finite <| «Z» i] [Q i Nonempty <| «Z» i]
   intro «W» x hx
   simp [sees_comap hg, sees_comap hf, sees_comap (by
     filter_upwards [hf,hg] with i hi ki using hi.comp ki : tail i «u» V «C» i «Local» _ ν z f ..),
-      hx, hx.map hg]
+       hx.map hg]
 
 theorem comap_mono : «R» ≤ «S» → (R.comap f : Read L «B») ≤ S.comap f := by
   intro h

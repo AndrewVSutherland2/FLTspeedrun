@@ -1,6 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.Cone
 open OAI.NumberTheory.ExtendedRiemannHypothesis
 structure PriceAt K [Field K] where

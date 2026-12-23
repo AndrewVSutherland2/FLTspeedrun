@@ -17,8 +17,6 @@ This file gives:
 * the equivalence of balancing and realizability;
 * local environments as sockets.
 -/
-
-section
 noncomputable section
 namespace Multiset
 variable {I «J» «X» Y : Type*}
@@ -45,7 +43,6 @@ theorem prod_tab [Fintype I] [CommMonoid «X»] (f : I → «X») : V tab f prod
   rw [tab_def]; rfl
 
 variable [Finite I] [Finite «J»]
-section
 variable (f : I → «X»)
 @[simp]
 theorem map_tab (g : «X» → Y) : Multiset.map g F tab f = tab (g <| f ·) := map_map ..
@@ -56,8 +53,7 @@ theorem mem_tab {f : I → «X»} {x } : x ∈ tab f ↔ E i f i = x := by simp 
 @[simp]
 theorem card_tab : card F tab f = Nat.card I := by
   let := Fintype.ofFinite I
-  simp [tab_def, Nat.card_eq_fintype_card]
-end
+  simp [tab_def]
 
 theorem nodup_tab {f : I → «X»} : Nodup F tab f ↔ Function.Injective f := by
   let := Fintype.ofFinite I
@@ -66,7 +62,7 @@ theorem nodup_tab {f : I → «X»} : Nodup F tab f ↔ Function.Injective f := 
 theorem count_tab [DecidableEq «X»] (f : I → «X») x :
     count x F tab f = Nat.card {i // f i = x} := by
   let := Fintype.ofFinite I
-  simp [tab_def, count_map, Nat.card_eq_fintype_card, Fintype.card_subtype, eq_comm ]
+  simp [tab_def, count_map,  Fintype.card_subtype, eq_comm ]
   rfl
 
 theorem tab_reindex (e : I ≃ «J») (g : «J» → «X») : tab (g <| e ·) = tab g := by
@@ -193,7 +189,7 @@ theorem InBal.filter {s } (hs : InBal s)
     _ = (s.map Prod.swap).filter p := by rw [hs]
     _ = _ := by
       rw [Multiset.filter_map]
-      simp_all [congrArg, Multiset.filter_congr, Prod.swap]
+      simp_all [ Prod.swap]
 
 theorem inBal_count [DecidableEq K] {s : Multiset <| Socket K} :
     InBal s ↔ Q «k» s.count k.swap = s.count «k» := by
@@ -220,8 +216,6 @@ theorem bal_tab {sock : «X» → Port → Socket K} {f } :
   rw [Bal, sockets_tab, inBal_tab]
   use fun receipt g hg h => .intro ⟨g,hg⟩ h, fun mk «G» h => receipt _ G.involutive h
 end
-
-section
 variable {s : Dart «V» → Socket K}
 theorem Map.Match.unique {«G» H : Map «V»} : G.Match s → H.Match s →
     Function.Injective s → «G» = H :=
@@ -234,7 +228,6 @@ theorem Map.Match.rename {«G» : Map «V»} (h : G.Match s) (e : «V» ≃ «W�
     G.rename e |>.Match <| s ∘ onDart e.symm := by
   intro d
   simpa [Map.rename_flip, onDart] using h _
-end
 
 variable {A}
 /-- Read-only overlap of local environments. -/

@@ -5,31 +5,25 @@ namespace OAI.NumberTheory.Beal.Calibration.Taper
 variable {q}
 /-- Depth to try to reach for a leaf. -/
 def ramp (H : ℝ) (i : Fin q)  := H - H / q * i.val
-
-section
-variable (a : Angle) (H : ℝ) (i : Fin q)
+variable (a : Angle) (H ) (i : Fin q)
 /-- Depth received in output first jet. -/
 def top₁ := C 1 a.η / 2 * B H G ramp H i
 
 /-- Depth received in output second jet. -/
 def top₂ := C 1 a.η / 2 * ramp H i
-end
-
-section
 variable (a : Angle) (D : Band)
 /-- Two-leaf charge at batch index i. -/
-def charge (e H «M» : ℝ) (i : Fin q)  :=
+def charge e H «M»  (i : Fin q)  :=
   e * 2 * V a.leaf D len * max C G ramp H i «M» 0
 
 /-- Two-jet rebate at index i (conservatively: subtract both layer capacities
 through depth d, even if reporting a negative rebate). -/
-def rebate (e H d : ℝ) (i : Fin q)  :=
+def rebate e H d  (i : Fin q)  :=
   e * D.len * (top₁ a H i + top₂ a H i - 2 * d)
 
 /-- Error bound for taper account. -/
-def waste (e H «M» : ℝ) (q : ℕ)  :=
+def waste e H «M»  (q : ℕ)  :=
   e * B M D.len (H / q / 2 + «M»^2 / H + 2 * a.η * H) M M 6 a.η H
-end
 
 variable {H}
 theorem ramp_nonneg (h : OVal H) (i : Fin q) : Z ramp H i := by
@@ -121,7 +115,7 @@ theorem ramp_account a D (h : OVal H) (hq : OVal q) {«M» e }
             apply Finset.sum_le_sum
             intro i _
             simpa [f, ramp, mul_add, sub_sub] using quad_step «M» Res ramp <| by positivity
-          _ = q * localVal + (f q - f 0) / «u» := by
+          _ = q * localVal + _ / «u» := by
             rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
               nsmul_eq_mul, ← Finset.sum_div, Fin.sum_univ_eq_sum_range ν «k» f u «k» - f «k»,
               Finset.sum_range_sub]

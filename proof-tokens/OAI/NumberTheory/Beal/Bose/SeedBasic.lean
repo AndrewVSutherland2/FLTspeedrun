@@ -3,28 +3,24 @@ import FLT.Terms
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open Filter Real
-open scoped Topology
+  Topology
 namespace Seed
 /-- Field size in one slot (`n+1` is extension degree). -/
-def q (p : Nat.Primes) (n : ℕ)  := p.val ^ u n
+def q (p : Nat.Primes) n   := p.val ^ u n
 
 variable (p n)
 theorem one_lt_q : 1 < q p n := one_lt_pow₀ p.property.one_lt <| Nat.succ_ne_zero _
 instance : NeZero <| q p n := ⟨X lt_trans zero_lt_one Res one_lt_q ne'⟩
-
-section Labels
 variable (A : Type) [Field A] [CharZero A] [IsAlgClosed A]
-variable {p n}
+  {p n}
 /-- Primitive root of order `q p n - 1`. -/
-def root (p : Nat.Primes) (n : ℕ)  :=
+def root p n   :=
   haveI : NeZero _ := ⟨V Nat.sub_pos_of_lt G one_lt_q p n ne'⟩
   X HasEnoughRootsOfUnity.exists_primitiveRoot A C G q p n 1 choose
 
 theorem root_isPrimitiveRoot p n : IsPrimitiveRoot W root A p n <| q p n - 1 :=
   haveI : NeZero _ := ⟨V Nat.sub_pos_of_lt G one_lt_q p n ne'⟩
-  (HasEnoughRootsOfUnity.exists_primitiveRoot ..).choose_spec
-
-section
+  HasEnoughRootsOfUnity.exists_primitiveRoot ..|>.choose_spec
 variable (x : Fin <| q p n)
 /-- Single slot value, with label `0` duplicating label `1`. -/
 def slot := root A p n ^ C x.val 1
@@ -55,18 +51,16 @@ theorem teich_pow : teich A x ^ q p n = teich A x := by
 
 theorem teich_integral : IsIntegral ℤ <| teich A x := by
   grind [teich, isIntegral_zero, slot_integral]
-end
 
 theorem teich_injective : Function.Injective <| teich A (p := p) (n := n) := by
   intro x y h
-  have step (hx : x ≠ 0) (hy : y ≠ 0) (e : slot A x = slot A y)  := by
+  have step hx hy  (e : slot A x = slot A y)  := by
     have  := root_isPrimitiveRoot .. |>.pow_inj (by omega) (by omega) e
     omega
   grind [teich, slot_ne_zero]
-end Labels
 
 /-- Prime cutoff. -/
-def cutoff (b : ℝ)  := ⌊√ √b⌋₊
+def cutoff b   := ⌊√ √b⌋₊
 abbrev Index b := {p : Nat.Primes // p.val < cutoff b}
 def embed b : Index b ↪ Fin F cutoff b :=
   ⟨ν x .«mk» x.val.val x.property, names _ _ h Subtype.ext <| Subtype.ext <| congrArg Fin.val h⟩
@@ -83,10 +77,7 @@ variable {b}
 instance : Finite <| Seed b := by unfold Seed; infer_instance
 instance : Nonempty <| Seed b := by unfold Seed; infer_instance
 local instance (b ) : Fintype <| Index b := Fintype.ofFinite _
-
-section Value
 variable (A) [Field A] [CharZero A] [IsAlgClosed A]
-section
 variable (x : Seed b)
 /-- Seed value, a root of unity. -/
 def value := ∏ p, slot A F x p
@@ -102,11 +93,9 @@ theorem value_finOrder : IsOfFinOrder <| value A x :=
 theorem value_integral : IsIntegral ℤ <| value A x :=
   Finset.prod_induction _ _ (μ _ _ IsIntegral.mul)
     isIntegral_one μ _ _ slot_integral ..
-end
 
 @[simp] theorem norm_embedding_value (σ : A →+* ℂ) (x : Seed b) : ‖σ <| value A x‖ = 1 :=
   V σ.toMonoidHom.isOfFinOrder Res value_finOrder norm_eq_one
-end Value
 
 theorem tends_cutoff : Tendsto cutoff atTop atTop :=
   tendsto_nat_floor_atTop.comp <| tendsto_sqrt_atTop.comp tendsto_sqrt_atTop
@@ -157,7 +146,7 @@ theorem tends_div_q p :
   filter_upwards [eventually_ge_atTop _] with b hb
   exact div_nonneg hb <| Nat.cast_nonneg _
   filter_upwards [eventually_ge_atTop _] with b hb
-  simp  [Function.comp_apply, q, Nat.cast_pow, Nat.cast_add, Nat.cast_one]
+  simp  [ q]
   apply div_le_div_of_nonneg_right <| sqrt_sqrt_pow hb |>.symm.le.trans
     <| pow_le_pow_left₀ F sqrt_nonneg _ V Nat.lt_floor_add_one _ le _
   positivity

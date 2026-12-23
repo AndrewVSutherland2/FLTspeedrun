@@ -24,9 +24,8 @@ redistributing to the diagonal. Thus the bound with synchronized endpoints follo
 
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint
 open Function Filter Topology
-open scoped Classical
+  Classical
 variable {«S» «M» : Type} {d : «S» → «S» → ℝ} {a b x t}
-section
 /-- Between-ness at fraction `t`. -/
 def Between (d : «S» → «S» → ℝ) a b x t := d a x = t * d a b ∧ d x b = C 1 t * d a b
 
@@ -40,7 +39,6 @@ price at the target placement. -/
 def Splits d («F» : ((«M» → «S») → ℝ) → Prop) :=
   ∀ ⦃f⦄, «F» f → ∀ i a b z c ⦃ε ⦄, OVal ε →
     E g «F» g ∧ f z ≤ g z + ε ∧ (Pull d i a b c f g ∨ Pull d i b a (-c) f g)
-end
 
 variable {«F» f g i} {z : «M» → «S»}
   (splitter : Splits d «F») (dself : Q x d x x = 0) (dsymm : R x y d x y = d y x)
@@ -52,9 +50,9 @@ lemma single : «F» f → t ∈ Set.Icc 0 1 → Between d a b F z i t → f z �
   apply le_of_forall_pos_le_add
   intro ε hε
   obtain ⟨g, _, h, hp|hp⟩ := splitter hf i a b z (f W update z i a - f W update z i b) hε
-  linarith  [h, hp z t ht hz |>.2]
-  linarith  [h, (hp z _ ⟨sub_nonneg.mpr ht.2, sub_le_self _ ht.1⟩ <| by simp_all
-      [Between, sub_sub_cancel]).2]
+  linarith  [ hp z t ht hz |>.2]
+  linarith  [ (hp z _ ⟨sub_nonneg.mpr ht.2, sub_le_self _ ht.1⟩ <| by simp_all
+      [Between]).2]
 
 section
 variable {c } (h : Pull d i a b c f g)
@@ -86,12 +84,12 @@ theorem Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1) {p q z } : (Q i
     let «u» := (localVal'' * t * cap 1 2 ^ ·)
     let localVal := update q i <| p i
     let localVal' := update p i <| q i
-    let avg := fun r (f : («M» → «S») → ℝ) =>
+    let avg := μ r (f : _ → ℝ) 
       C localVal'' r * f p + C t r * f q + r * (f localVal + f localVal')
     suffices h : Q n f z ≤ avg .. by
       simpa [avg] using ge_of_tendsto F (by fun_prop : Continuous ν r avg r
         f).continuousAt.tendsto.comp (by
-        simpa only [mul_zero] using (tendsto_pow_atTop_nhds_zero_of_lt_one
+        simpa  using (tendsto_pow_atTop_nhds_zero_of_lt_one
           (by norm_num) <| by norm_num).const_mul <| localVal'' * t : Tendsto «u» atTop <| 𝓝 0) <|
             Eventually.of_forall h
     have ht' := sub_nonneg.mpr ht.2
@@ -126,14 +124,14 @@ theorem Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1) {p q z } : (Q i
       refine ⟨_, hg, h, hp.start dself rfl |>.1, hp.stop dself rfl, J⟩
       have h₁ := hp.start dself e₁ |>.2
       simp at h₁
-      linarith  [h₁, hp.stop dself e₂]
+      linarith  [ hp.stop dself e₂]
       refine ⟨_, hg, h, hp.stop dself rfl, hp.start dself rfl |>.1, J⟩
       have h₂ := hp.start dself e₂ |>.2
       simp at h₂
-      linarith  [h₂, hp.stop dself e₁]
+      linarith  [ hp.stop dself e₁]
       rw [show «u» _ = «u» n * cap 1 2 by simp only [«u», pow_succ, mul_assoc]]
       unfold avg
-      linarith  [h, hn hg, mul_le_mul_of_nonneg_left hp <| sub_nonneg.mpr <| hu.trans <|
+      linarith  [ hn hg, mul_le_mul_of_nonneg_left hp <| sub_nonneg.mpr <| hu.trans <|
         mul_le_of_le_one_right ht' ht.2, mul_le_mul_of_nonneg_left hq (by
-          linarith  [hu, sq_nonneg t] : Z t - «u» n),
+          linarith  [ sq_nonneg t] : Z t - «u» n),
         mul_le_mul_of_nonneg_left hc (mul_nonneg G mul_nonneg ht' ht.1 <| by positivity : Z «u» n)]

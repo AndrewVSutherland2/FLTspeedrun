@@ -8,9 +8,8 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Signs
 
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
-open Tensor TensorPrice Arith NumberField
-open scoped Classical
-set_option maxHeartbeats 50000
+open Tensor TensorPrice  NumberField
+  Classical
 variable {K «S» «X» Y : Type} [Field K] [NumberField K] [Places K] [Fintype «X»] [Fintype Y]
 /-- Overhead for polynomially many terms. -/
 def charge (d n : ℕ)  := d * bits F Fin u n
@@ -49,8 +48,8 @@ theorem fits_scaled {v : «X» → K} a g :
   rw [Real.rpow_neg <| by norm_num, inv_pow, inv_mul_le_iff₀ <| by positivity, two_add,
     mul_pow, mul_comm _]
 
-variable {L : Layout «S» «X»} {«M»} {v : «X» → K} {z : Y → K}
-  {«W» : WeightTest K «S»}
+variable {L : Layout «S» «X»} {«M» v } {z : Y → K}
+  {«W» }
 theorem liquid_power [Fintype «S»] [Nonempty «X»] : L.Res v «M» z → E d ∀ n a b «W»,
       Z b →
       (∀ r s j, Obj.Res r s → «W» r j → s ≠ 0 → «W» s j) →
@@ -100,7 +99,7 @@ theorem liquid_power [Fintype «S»] [Nonempty «X»] : L.Res v «M» z → E d 
   apply mul_le_mul_of_nonneg <| card_le_rpow_bits _
   have little e  := by
     have a := fits_scaled (σ:=e.1) F wt e 0 (v:=«w» _ e.2)
-    rw [zero_add, Real.rpow_zero, one_pow] at a
+    rw [zero_add] at a
     exact a.mp (g ..).1
   apply (Finset.sum_le_sum μ e _ little e).trans
   simp
@@ -130,7 +129,6 @@ structure WeightedPrices K «S» [Field K] (I : Type «u») where
   nonneg : Q i Z slope i
 
 variable {I : Type «u»}
-section
 variable («P» : WeightedPrices K «S» I)
 /-- Price cut: allowable given a bill at each price. -/
 def WeightedPrices.within (b : I → ℝ) : WeightTest K «S» :=
@@ -139,16 +137,15 @@ def WeightedPrices.within (b : I → ℝ) : WeightTest K «S» :=
 /-- A bond: if nonzero, comes by restriction from a tensor with vaults
 for its powers, at mass per copy `a`, logarithmic overhead and bill
 per copy `b`. -/
-def PowerBound (x : Obj K «S») (a : ℝ) (b : I → ℝ)  :=
+def PowerBound x a  (b : I → ℝ)  :=
   x ≠ 0 →
   ∃ («X» : Type) (_ : Fintype «X») (L : Layout ..) (v : «X» → K),
     Obj.Res X Raw.of L v obj x ∧
     E d Q n LocalExpansion F L.pow n G tpow v n M n a G charge d n
       <| P.within (n * b ·)
-end
 
 namespace PowerBound
-variable {«P» : WeightedPrices K «S» I} {x y : Obj K «S»} {a a'} {b b' : I → ℝ}
+variable {«P» : WeightedPrices K «S» I} {x y a a'} {b b' }
 lemma mono : PowerBound «P» x a b → a ≤ a' → (Q i b i ≤ b' i) → PowerBound «P» x a' b' := by
   intro h _ hb hx
   obtain ⟨«X», tX, L, v, rel, d, g⟩ := h hx
@@ -209,7 +206,7 @@ lemma one : PowerBound «P» 1 0 k 0 := by
 
 lemma prod {«J» } t (x : «J» → Obj ..) (a : «J» → ℝ) (b : «J» → I → ℝ)
     (h : Local j t PowerBound «P» F x j F a j <| b j) :
-    PowerBound «P» (∏ j ∈ t, x j) (∑ j ∈ t, a j) (∑ j ∈ t, b j ·) := by
+    PowerBound «P» (∏ j ∈ t, x j) (fee j  t a j) (fee j  t b j ·) := by
   induction t using Finset.induction_on with
   | empty => simpa using one
   | insert j t hj ih =>
@@ -219,7 +216,7 @@ lemma prod {«J» } t (x : «J» → Obj ..) (a : «J» → ℝ) (b : «J» → 
 
 /-- Crude bound on a fixed object after arbitrary site relabeling. -/
 theorem crude x :
-    E a ∀ {«T» } {«J» : Type «u»} («P» : WeightedPrices K «T» «J») (f : «S» → «T»),
+    E a ∀ {«T» } {«J» } («P» : WeightedPrices K «T» «J») (f : «S» → «T»),
       PowerBound «P» G Obj.map f x a (P.price · <| Obj.map f x) := by
   obtain ⟨r, rfl⟩ := x.exists_rep
   let := Fintype.ofFinite r.X
@@ -264,5 +261,5 @@ lemma liquid [Finite «S»] (h : PowerBound «P» x a b) {ε } : OVal ε → (E 
       filter_upwards [eventually_poly_le d <| half_pos he] with n hn
       exact (Real.rpow_le_rpow_left_iff <| by norm_num).mp <| two_charge .. |>.le.trans hn).exists
   have le : localVal + charge d n ≤ ε*n
-  linarith  [V div_le_iff₀ F half_pos he mp hn, cn]
+  linarith  [V div_le_iff₀ F half_pos he mp hn]
   use n, np, g n |>.mono (by gcongr) le μ _ _ id

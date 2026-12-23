@@ -62,7 +62,7 @@ lemma ratio_bound : Local z G ball c cap 1 2 ‖«F» z‖ ≤ Real.exp M 21 L *
   apply dist_triangle z c 0 |>.trans
   simp
   have hn := norm_le_abs_re_add_abs_im c
-  grind [mem_ball, dist_comm]
+  grind [mem_ball]
   let localVal := Real.exp L * ‖«F» c‖
   have hcenter : 140 ≤ localVal
   calc
@@ -140,7 +140,7 @@ lemma zero_free {ρ } : 1 - 100 * width L ≤ ρ.re → |ρ.im| ≤ 2 * height L
     grind [dist_comm, dist_eq, norm_real, Real.norm_of_nonneg]) he
   rw [e, ← ofReal_one, ← ofReal_div, ofReal_re, ofReal_one] at h₂
   linarith  [three_four_one (by grind : 1 < σ) t,(W_strip h (c := .«mk» ..) hs' hs₂
-    <| show |0| ≤ 4 * height L by grind).1,h₂,(W_strip h (c := .«mk» ..) hs' hs₂
+    <| show |0| ≤ 4 * height L by grind).1,(W_strip h (c := .«mk» ..) hs' hs₂
     <| show |2*ρ.im| ≤ 4 * height L by grind).1,(by
     change ‖ T σ ℂ - 1‖⁻¹ = _
     rw [← ofReal_one,← ofReal_sub,norm_real,Real.norm_of_nonneg <| by linarith]
@@ -174,7 +174,7 @@ theorem D_strip {z } : 1 - width L ≤ z.re → z.re ≤ 1 + width L → |z.im| 
   apply zero_free h <| by linarith [disk_re hw]
   have hi' := abs_im_le_norm <| «w»-c
   rw [sub_im, ← dist_eq] at hi'
-  grind [abs_sub_abs_le_abs_sub, mem_ball]
+  grind [ mem_ball]
   use D_diff (by linarith) <| hn z <| mem_ball.mpr <| by linarith
   have hsub : ball c M 8  F width L ⊆ ball c cap 1 2
   apply ball_subset_ball

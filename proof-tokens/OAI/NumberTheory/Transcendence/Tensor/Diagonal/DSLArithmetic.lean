@@ -15,15 +15,14 @@ ripple step on `Int.bit`; raw finite words and signed values are linked too.
 
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
-open scoped Classical
-variable {σ τ α β I : Type}
-variable {«S» : Signals σ} {«w» «k» l m : ℕ}
- {n : ℕ}
+open  Classical
+variable {σ  α  I : Type}
+  {«S» : Signals σ} {«w» «k» l m n }
 
 def lowBits (n : ℕ) (x : σ → ℤ) : Signals σ := Set.range fun i : Fin n => ν s x s |>.testBit i
 
 /-- One derivation of all the low `n` bits of `x`. -/
-def Low («w» : ℕ) («S» : Signals σ) («k» n : ℕ) (x : σ → ℤ)  := Makes «w» «S» «k» <| lowBits n x
+def Low «w»  («S» : Signals σ) «k» n x   := Makes «w» «S» «k» <| lowBits n x
 
 namespace Low
 variable {x y : σ → ℤ}
@@ -41,7 +40,7 @@ theorem const a : Low «w» «S» «k» n k a :=
   by
   apply Makes.stop
   rintro _ ⟨i,rfl⟩; exact .inr mk _ rfl
-def bit {i } (hi : i < n) := Makes.bit h mk G .«mk» i hi rfl
+def bit {i } hi  := Makes.bit h mk G .«mk» i hi rfl
 end
 theorem of_bit (h : ∀ i < n, Bit «w» «S» «k» ν s x s |>.testBit i) : Low «w» «S» M n «k» n x := by
   simpa [Low, lowBits] using Makes.range fun i : Fin n => h i i.isLt
@@ -51,7 +50,7 @@ theorem cons {a }: Bit «w» «S» l a → Low «w» «S» «k» n x → Low «w
   by
   intro ha h
   apply Makes.sub <| Makes.union ha h
-  rintro _ ⟨⟨(_ | i),hi⟩,rfl⟩
+  rintro _ ⟨⟨_ | i,hi⟩,rfl⟩
   left; exact Set.mem_singleton_iff.mpr <| funext ν s Int.testBit_bit_zero ..
   right; use mk i Nat.lt_of_succ_lt_succ hi, funext ν s Int.testBit_bit_succ .. |>.symm
 
@@ -84,12 +83,9 @@ theorem mask {a } : Low «w» «S» «k» n x → Bit «w» «S» l a → Low «
   apply (V Bit.input w .inr Set.mem_singleton a map₂
     (.input («k»:=0) <| .inl mk G .«mk» i hi rfl) μ b t if b then t else Int.testBit 0 i).congr
   intro s; cases a s <;> rfl
-
-section
-variable (a b c : Bool)
+variable (a b c )
 def carry := a && b || (a || b) && c
 def parity := xor G xor a b c
-end
 
 section
 variable (h : Low «w» «S» «k» n x) (g : Low «w» «S» l n y)
@@ -195,8 +191,7 @@ theorem of_small (h : ∀ i < n+2, Bit «w» «S» «k» ν s x s |>.testBit i)
   intro s
   rw [testBit_hi F hx s <| by omega, testBit_hi F hx s <| by omega]
 
-def of_low (h : Low «w» «S» «k» B n 2 x) (hx : Q s V x s natAbs ≤ eK n) := of_small (k h.bit) hx
-section
+def of_low (h : Low «w» «S» «k» B n 2 x) hx  := of_small (k h.bit) hx
 variable (h : Digits «w» «S» «k» x) (g : Digits «w» «S» l y)
 include h g in
 theorem add n (bd : Q s (x s + y s).natAbs ≤ eK n) :
@@ -237,7 +232,6 @@ theorem le n
     Test «w» «S» u M B n 3 B B «k» l 3 ν s x s
         ≤ y s:= Nat.add_comm «k» l ▸ g.lt h n hy hx |>.not.congr
       k not_lt
-end
 
 variable (t) {z : I → σ → ℤ}
 theorem sum (h : Local i t Digits «w» «S» «k» <| z i) n
@@ -280,7 +274,7 @@ theorem Digits.eq {x y } (h : Digits «w» «S» «k» x) (g : Digits «w» «S�
 /-! ### Naturals -/
 
 /-- Specialization of `Digits` to naturals. -/
-def NDigits («w» : ℕ) («S» : Signals σ) («k» : ℕ) (x : σ → ℕ)  := Digits «w» «S» «k» (x ·)
+def NDigits «w» «S» «k»  (x : σ → ℕ)  := Digits «w» «S» «k» (x ·)
 
 namespace NDigits
 variable {x y}
@@ -379,10 +373,10 @@ theorem fast_signed n : signed n |>.Fast «w» <| 7*n+37 := by
       (Bit.coord  · |>.not) : NDigits «w» _ 1 _).lt (.const («k»:=0) _) _
   (k Nat.ofBits_lt_two_pow _ |>.le) k h).congr ν «u» (by
     constructor
-    rintro ⟨⟨(a|a),ha⟩,rfl⟩
+    rintro ⟨⟨a|a,ha⟩,rfl⟩
     exact Or.inl <| Nat.ofBits_testBit .. |>.trans_le <| Nat.mod_le .. |>.trans ha
     right
-    simp  [signed, Int.testBit, Bool.not_not, Nat.ofBits_testBit]
+    simp  [signed, Int.testBit, Nat.ofBits_testBit]
     exact Nat.mod_le .. |>.trans_lt <| ha
     rintro (hu|hu)
     use mk F Nat.ofBits «u» hu, funext <| k Nat.testBit_ofBits_lt ..
@@ -390,7 +384,7 @@ theorem fast_signed n : signed n |>.Fast «w» <| 7*n+37 := by
     intro T i F Fin _
     change (! V Nat.ofBits _ testBit i) = «u» i
     simp : «u» ∈ Set.range V signed n val ↔
-      Nat.ofBits «u» ≤ eK n ∨ Nat.ofBits (! «u» ·) < eK n).symm).mono
+      Nat.ofBits «u» ≤ eK n ∨ Nat.ofBits _ < eK n).symm).mono
   omega
 
 /-! ### Packing and ordering -/
@@ -407,7 +401,7 @@ def encNat : α ↪ Fin eK c.len where
 def embedFin (hm : eK c.len ≤ m)  := c.encNat.trans <| Fin.castLEEmb hm
 abbrev order  := LinearOrder.lift' c.encNat c.encNat.injective
 
-variable {c} {x y : σ → α}
+variable {c x y }
 theorem easy_encNat_iff :
     V fin _ Easy «w» «S» «k» (c.encNat <| x ·) ↔ c.Easy «w» «S» «k» x := by
   rw [easy_fin_iff]

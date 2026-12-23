@@ -4,7 +4,6 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Profile
 section
 open MeasureTheory Set Filter Real
-open scoped ENNReal
 /-- Logarithmic measure on positive reals, as a measure on `ℝ`. -/
 def logHaar  := volume.map exp
 
@@ -34,8 +33,8 @@ lemma logHaar_mul : MeasurePreserving (a * ·) logHaar logHaar := by
   constructor
   fun_prop
   rw [logHaar, Measure.map_map (by fun_prop) continuous_exp.measurable,
-    show (a * ·) ∘ exp = exp ∘ (log a + ·) from by
-      ext ; simp  [Function.comp_apply, exp_add, exp_log ha],
+    show _ ∘ exp = exp ∘ (log a + ·) from by
+      ext ; simp  [ exp_add, exp_log ha],
     ← Measure.map_map continuous_exp.measurable m.measurable, m.map_eq]
 
 lemma mul_me : MeasurableEmbedding (a * ·) :=
@@ -67,7 +66,7 @@ lemma logHaar_integrableOn_Ici_inv : IntegrableOn (·⁻¹) F Ici a logHaar := b
 end
 
 open MeasureTheory Set Filter
-open scoped Topology ENNReal
+  Topology ENNReal
 /-- Radial profile at floor `a`. -/
 structure Radial a (f : ℝ → ℝ)  where
   measurable : Measurable f
@@ -90,7 +89,6 @@ lemma Radial.const a : Radial a k a :=
   ⟨measurable_const, μ _ _ le_rfl, mk a μ _ _ le_rfl, Eventually.of_forall k rfl⟩
 lemma Window.const a : Window a k a :=
   mk F .const _ Eventually.of_forall k rfl
-section
 variable (hf : Radial a f)
 include hf in
 lemma Radial.lower : E l OVal l ∧ Q r OVal r → r < l → f r = a := by
@@ -189,7 +187,6 @@ lemma Radial.dilate (ht : OVal t) : Radial a (f <| t * ·) := by
     simpa   using X @tendsto_id ℝ F 𝓝 0 const_mul t
     filter_upwards [self_mem_nhdsWithin] with r hr using mul_pos ht hr : Tendsto ..).eventually
       hf.near
-end
 
 lemma Window.dilate : Window a f → OVal t → Window a (f <| t * ·) :=
   μ hf ht mk F hf.toRadial.dilate ht tendsto_id.const_mul_atTop ht |>.eventually hf.far
@@ -199,13 +196,13 @@ lemma Radial.hinge a b : OVal t → Radial a (max a <| b - t / ·) := by
   refine ⟨by fun_prop, μ _ _ le_max_left .., mk G max a b J, J⟩
   exact μ _ hr max_le_max_left _ <| sub_le_self _ <| div_nonneg ht.le hr.le
   filter_upwards [(by
-    simpa  [div_eq_mul_inv] using tendsto_inv_nhdsGT_zero.const_mul_atTop ht : ).eventually <|
+    simpa   using tendsto_inv_nhdsGT_zero.const_mul_atTop ht : ).eventually <|
       eventually_ge_atTop _] with r hr
   exact max_eq_left <| sub_le_comm.mpr hr
 
 open Classical in
 /-- Height `t` on `s`, clipped below at `a`; height `a` elsewhere. -/
-def rise (a t : ℝ) (s : Set ℝ) (r : ℝ)  :=
+def rise (a t : ℝ) (s : Set ℝ) r   :=
   if r ∈ s then max a t else a
 lemma radial_rise a t (hs : MeasurableSet s)
     (h : ∀ᶠ r in 𝓝[>] 0, r ∉ s) : Radial a <| rise a t s := by
@@ -405,7 +402,7 @@ end OAI.NumberTheory.Beal.Band
 namespace OAI.NumberTheory.Beal.Profile
 open Set
 /-- Every positive frequency is in the set up to a power of `q`. -/
-def Covers (q : ℝ) (s : Set ℝ)  := Q r OVal r → ∃ «k» : ℤ, q ^ «k» * r ∈ s
+def Covers q  (s : Set ℝ)  := Q r OVal r → ∃ «k» : ℤ, q ^ «k» * r ∈ s
 
 variable {q a s}
 lemma Covers.dilate (h: Covers q s) (ha: OVal a): Covers q <| (a

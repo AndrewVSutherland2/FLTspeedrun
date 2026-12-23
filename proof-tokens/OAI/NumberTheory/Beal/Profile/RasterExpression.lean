@@ -2,11 +2,11 @@
 import OAI.NumberTheory.Beal.Profile.RasterBasic
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel.G
-open Cone Profile ProbeCalculus MeasureTheory Filter Set
-open scoped Topology ENNReal
+open Cone Profile ProbeCalculus MeasureTheory Filter 
+open scoped Topology 
 variable {«B»} [Field «B»] [CharZero «B»] {«p»}
   {«L» : LocalModel «B» «p»} {I «J» «S»}
-  {a b h «k» s t : ℝ} {f g : ℝ → ℝ} {c}
+  {a b h «k» s  : ℝ} {f g : ℝ → ℝ} {c}
   {«P» «R» : L.Screen I «S»}
 local notation "p" => q «L» I «S»
 local notation "L" => Asymptotic.const (U «B»)
@@ -90,12 +90,10 @@ lemma lipschitz : tail s atTop Monotone ν «u» f «u» + s * «u» := by
     simpa only [Pi.sup_apply,  max_add_add_right] using x.max y
   | lo _ _ x y =>
     filter_upwards [x, y] with s x y
-    simpa only [Pi.inf_apply,  min_add_add_right] using x.min y
+    simpa  [  min_add_add_right] using x.min y
 end
 
 variable [Bose]
-
-section
 variable (hf : Span a f «P»)
 include hf in
 lemma res (h : «J» ≤ I) : Span a f <| P.res «J» := by
@@ -146,7 +144,7 @@ lemma layer_mono {«X» Y : L.Screen ..} : «P» ≤ «R» → «X» ≤ Y → P
     ≤ R.defect «X» - R.defect Y :=
   by
   intro h hxy
-  have e : Q «Z» R.defect («P» ⊔ «Z») = R.defect «Z» - P.defect «Z»
+  have e : Q «Z» R.defect _ = R.defect «Z» - P.defect «Z»
   intro ; unfold Probe.defect
   rw [← sup_assoc, sup_eq_left.mpr h, sub_sub_sub_cancel_right]
   have he : R.defect _ ≤ R.defect («P» ⊔ «X») := Probe.defect_mono le_rfl <| sup_le_sup_left hxy _
@@ -243,7 +241,6 @@ lemma defect (hg : Span a g «R») :
   rw [cost_eq_sub K hf.radial hg.radial, map_sub, ← clip_hi, ← hi hf hg |>.«cap», ← hg.cap]
   unfold Probe.defect Probe.cap
   simp
-end
 
 omit [Bose] in
 /-- Comparing with a steep line through a crossing point.
@@ -256,7 +253,7 @@ lemma through {x r } : a ≤ h → Z «k» → (Antitone ν «u» f «u» - «k�
     * «u») r - clip a f r) 0 =
       clip h (b - B s «k» * ·) r - h - C W clip h (ν «u» f «u» - «k» * «u») r h := by
   intro hh hk ha hx hs hb hr
-  simp only [clip]
+  simp  [clip]
   have h₀ := mul_nonneg hk <| inv_nonneg.mpr hr.le
   rcases le_total r⁻¹ x with hl | hl <;>
     have h₁ := ha hl <;> have h₂ := hs hl <;> grind
@@ -306,7 +303,7 @@ lemma pull: Span a f «P» → a ≤ h → Score «L» c «k» → Span h (ν «
 end Span
 
 /-- Clipped representation by a lattice expression. -/
-def Rep (a : ℝ) (f : ℝ → ℝ) («P» : L.Screen I «S»)  :=
+def Rep a  (f : ℝ → ℝ) («P» : L.Screen I «S»)  :=
   E e Span a e «P» ∧ Q r OVal r → clip a e r = f r
 
 namespace Rep

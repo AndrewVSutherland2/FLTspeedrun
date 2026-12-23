@@ -4,9 +4,9 @@ import OAI.NumberTheory.Beal.JetBounds.Aligned
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open Filter MeasureTheory Spectral Profile
-def density (f : Flag) («u» : ℝ)  := min f.w <| min C cap M 2 f.c «u» f.w <| f.d / «u»
+def density (f : Flag) «u»   := min f.w <| min C cap M 2 f.c «u» f.w <| f.d / «u»
 
-variable {p : Nat.Primes} {D : Band}
+variable {p D }
 structure Design (b : Budget p) D (f : Flag) A U «Z» H «B» where
   /-- Hot profile. -/
   g : Strip b
@@ -30,7 +30,7 @@ structure Design (b : Budget p) D (f : Flag) A U «Z» H «B» where
     2*C U A*D.len + 2*«Z» * D.width - f.psi D
 
 namespace Strip
-open scoped Classical
+open  Classical
 variable {b : Budget p} {g h : Strip b} {t : ℝ}
 theorem On.le (hg : g.On D) (hle : Local r D g r ≤ h r) : g ≤ h :=
   ν r if hr : r ∈ D then hle r hr else V hg hr trans_le <| h.nonneg _
@@ -176,7 +176,7 @@ theorem eventually p D f
   have ok {r} (hr : r ∈ D) :
       Z last r ∧ last r ≤ first r ∧ last r ≤ lo + B «Z» f.c/r ∧
         last r ≤ ask r + B «Z» f.d/r
-  simp only [last, density, mul_div_assoc, add_div]
+  simp  [last, density, mul_div_assoc, add_div]
   have hp := D.mem_pos hr
   apply optimum f.w_nonneg hA F fc hr ..
   positivity
@@ -190,9 +190,9 @@ theorem eventually p D f
       (mul_le_mul hr.1 F peak hr pos V D.mem_pos hr le)
   apply ht.onBand.le_tilt hc
   intro r hr
-  rw [ht.of_mem hr, vg _ hr]; exact (add_sub_cancel_right ..).ge
+  rw [ht.of_mem hr, vg _ hr]; exact add_sub_cancel_right ..|>.ge
   apply ok'.le; intro r hr
-  rw [vk _ hr, vh _ hr]; exact (ok hr).2.1
+  rw [vk _ hr, vh _ hr]; exact ok hr|>.2.1
   apply oh.le_tilt hB; intro r hr
   rw [vh _ hr, vg _ hr]; exact gap hr
   apply hfree.onBand.le; intro r hr

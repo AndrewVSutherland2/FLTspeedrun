@@ -84,7 +84,7 @@ theorem Fast.digits_extend {z r}: Digits «w» c.src r z →
   apply hc.test_image_exists hf hb V hz i test |>.congr
   intro y
   by_cases hy : E x f x = y
-  grind [hb.injective.eq_iff, hb.injective.extend_apply]
+  grind [ hb.injective.extend_apply]
   simp [not_exists.mp hy]
   exact Nat.zero_testBit _
 end
@@ -93,9 +93,8 @@ end
 
 variable {I : Type}
 /-- Zero-padded wiring. -/
-def patch (c : Codec α) (e : c.idx ↪ I) (x : α)  :=
+def patch (c : Codec α) (e : c.idx ↪ I) x   :=
   Function.extend e F c.val x k false
-section
 variable (e : c.idx ↪ I)
 theorem patch_apply x i : c.patch e x F e i = c.val x i :=
   e.injective.extend_apply ..
@@ -103,7 +102,6 @@ theorem patch_outside x {j } : j ∉ Set.range e → c.patch e x j = false :=
   Function.extend_apply' _ _ _
 theorem patch_injective : Function.Injective <| c.patch e :=
   names _ _ h c.inj <| funext ν i by rw [← patch_apply e, h, patch_apply]
-end
 def intoFin (c : Codec α) {n } (h : c.len ≤ n)  :=
   Finite.equivFin c.idx |>.toEmbedding.trans <| Fin.castLEEmb h
 
@@ -143,7 +141,7 @@ variable {«S» D q}
 abbrev Script «k» q := Fin «k» → Fin q → Bool
 theorem helpers (hq : max 4 «w» ≤ q) (h : Makes «w» «S» «k» D) (I : Type) :
     ∃ H : σ → Script ..,
-      ∀ («E» : I → Set σ), (R i j «E» i ∩ «E» j |>.Nonempty) →
+      ∀ «E» : I → Set σ, (R i j «E» i ∩ «E» j |>.Nonempty) →
       Q x (Local b F available «S» E i Local t F «E» i b t = b x) →
       ∀ y : Script «k» q, (Q l E i Local t F «E» i H t l = y l) →
         H x = y ∧ Local b D E i Local t F «E» i b t = b x := by
@@ -160,7 +158,7 @@ theorem helpers (hq : max 4 «w» ≤ q) (h : Makes «w» «S» «k» D) (I : Ty
     use ν x Fin.cons F recd x <| H x
     intro «E» hE x hx y hy
     obtain ⟨j, hj⟩ := hy 0
-    have ha t (ht : t ∈ «E» j)  := by
+    have ha t ht   := by
       funext a
       obtain ⟨i, hb⟩ := hx _ <| hA a
       obtain ⟨«u», hu, hui⟩ := hE ..
@@ -185,30 +183,26 @@ def view (c : Codec σ) : σ → Script «k» q → c.idx ⊕ Fin «k» → Fin 
   ν x Sum.elim μ i _ c.val x i
 
 /-! ### Short-address challenges -/
-
-section
 open Codec
 abbrev scriptCodec «k» q : Codec <| Script «k» q := pi k word _
-section
 variable (c : Codec σ)
 def count «k» := Nat.card <| (c.idx ⊕ Fin «k») × (c.idx ⊕ Fin «k»)
 theorem count_eq «k» : count c «k» = B c.len «k» ^ 2 := by
-  simp [count, Nat.card_prod, Nat.card_sum, len, pow_two]
+  simp [count,  len, pow_two]
 
 def width «k» q := Nat.clog 2 G count c «k» + B q q
 def pair «k» : Fin G count c «k» ≃ (c.idx ⊕ Fin «k») × (c.idx ⊕ Fin «k») :=
   Finite.equivFin _ |>.symm
 abbrev queryCodec «k» q :=
   w V fin G count c «k» prod V word F Fin q prod w word Fin q
-end
 
 variable {c : Codec σ} {n}
 /-- The tests: one short-address request per pair of columns. -/
-def request (hn : width c «k» q ≤ n) (x : σ) (y : Script «k» q)
+def request (hn : width c «k» q ≤ n) x y 
     i  :=
   queryCodec .. |>.patch (queryCodec .. |>.intoFin <| (by
     have e m : V fin m len = Nat.clog .. := Nat.card_fin _
-    simp [queryCodec, e, width] : (queryCodec c «k» q).len = width c «k» q).le.trans hn)
+    simp [ e, width] : (queryCodec c «k» q).len = width c «k» q).le.trans hn)
     (i, view c x y (pair c «k» i).1, view c x y (pair c «k» i).2)
 
 theorem easy_request (hn : width .. ≤ n) {«S» r x } {y : α → Script ..}
@@ -219,7 +213,7 @@ theorem easy_request (hn : width .. ≤ n) {«S» r x } {y : α → Script ..}
   exact Easy.patch G Easy.prod F .const _ w V h _ prod h _ _
 
 theorem realize (hn : width c .. ≤ n) (hq : max 4 «w» ≤ q) (hk : OVal «k»)
-    {«R» } : Test «w» c.src «k» «R» → ∃ (allow : (Fin n → Bool) → Bool) (H : σ → Script «k» q),
+    {«R» } : Test «w» c.src «k» «R» → ∃ (allow : _ → Bool) (H : σ → Script «k» q),
       R x y (Q i allow (request hn x y i) = true) ↔ «R» x ∧ H x = y := by
   intro h
   classical

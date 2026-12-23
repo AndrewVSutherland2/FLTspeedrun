@@ -4,13 +4,11 @@ import OAI.NumberTheory.Beal.JetBounds.MarkerReadings
 import OAI.NumberTheory.Beal.Packet.Bounds
 
 noncomputable section
-open NumberField Real Module Matrix
-open scoped BigOperators
 namespace OAI.NumberTheory.Beal.Calibration
-open Cone ProbeCalculus
+open  ProbeCalculus
 variable {K} [Field K] [NumberField K] {q A «J»}
 namespace SweepData
-open OAI.NumberTheory.Transcendence.Arith Sweep WindowPrice
+open OAI.NumberTheory.Transcendence.Arith  WindowPrice
 variable [Fintype A] [DecidableEq A] [Fintype «J»]
   {s : SweepData K q A «J»} {g}
   {v : FinPlace K} {κ} {L : ScaledModel v κ}
@@ -34,7 +32,7 @@ theorem tags_valid [L.WindowLaws] (hs : s.Valid g) : tags r |>.Valid F tile v <|
 
     exact r.supply _ (s.P.feeds_out x a
       G le_trans (by gcongr; exact hd.2) hs.spacious
-      ((s.P.sees_markers.mp hx).2 a _ <| by
+      (s.P.sees_markers.mp hx|>.2 a _ <| by
       simpa only [hs.slots_eq] using Multiset.mem_sum.mpr receipt j ha by simp) i) F hs.slot_le j
         F hs.base_nonneg.trans hd.1 hd.2
   joint := ν a by
@@ -49,7 +47,7 @@ theorem tags_valid [L.WindowLaws] (hs : s.Valid g) : tags r |>.Valid F tile v <|
       exact hs.slot_disjoint (hne <| congrArg _ ·) : (b : Set <| Slot K).Pairwise _)
         hs.base_nonneg hs.base.2
     simp only [b, Finset.sup_map, Finset.sum_map, Angle.cut_J, Angle.mass_mid, mul_assoc] at h
-    simp only [← Finset.sum_mul, ← Finset.mul_sum, mul_assoc]
+    simp  [← Finset.sum_mul, ← Finset.mul_sum, mul_assoc]
     assumption
   ceil j _ hd := r.ceil _ F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
   stable j _ hd a := r.stable _ a F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2

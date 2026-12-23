@@ -12,17 +12,13 @@ also `splitPower` usage in `Tensor/Flat/Laws`).
 Price width and one bit of column bound per factor pay for the
 summation along each fiber; weights are consistent by histogram.
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 open Tensor TensorPrice
-open scoped Classical
-set_option maxHeartbeats 50000
 variable {K «S» «X» Y : Type} [Field K] [Fintype «X»] [Fintype Y]
 /-- Price bound, required only on nonzero tensors. -/
-def AtMost (p : Price K «S») (x : Obj K «S») (b : ℝ)  := x ≠ 0 → p x ≤ b
+def AtMost (p : Price K «S») x b   := x ≠ 0 → p x ≤ b
 
-variable {p : Price K «S»} {x : Obj K «S»} {b b'}
+variable {p : Price K «S»} {x b b'}
   {I} [Finite I] {L : Layout «S» «X»} {g : I → «S»}
 
 lemma AtMost.mono (h : AtMost p x b) (le : b ≤ b') : AtMost p x b' := ν hx h hx |>.trans le
@@ -34,7 +30,7 @@ lemma AtMost.pi {n v } {b : Fin n → ℝ}
     (h : Q i AtMost p X Raw.of L F v i obj <| b i) :
     AtMost p X Raw.of F L.pow n F tpi v obj <| S i b i := by
   change AtMost p (Raw.pi ν i Raw.of ..).obj _
-  simp_all [Raw.pi_obj, prod]
+  simp_all [ prod]
 
 lemma AtMost.sum (hg : L.supp ⊆ Set.range g)
     {v : Y → «X» → K} (h : Q i AtMost p X Raw.of L F v i obj b) :
@@ -74,7 +70,7 @@ theorem PowerBound.binary [NumberField K] [Places K]
   intro hv hg hu split
   intro
   use «X», inferInstance, L, v, .refl _, Fintype.card Bool, fun n =>
-    ⟨hv.pow n, _, by rw [tax_scale]; gcongr, ν t ?_⟩
+    ⟨hv.pow n, _, by rw [tax_scale]; gcongr, ν t J⟩
   obtain ⟨«w», j, eq, e⟩ := split t
   let «T» := Bool → Fin B n 1
   let wt (r : «T»)  := ∑ i, (r i).val * j i
@@ -96,14 +92,14 @@ theorem PowerBound.binary [NumberField K] [Places K]
     Nat.cast_le (α := ℝ).mpr <| Fintype.card_subtype_le (wordType · = r)
   constructor
   have each (f : «F»)  := by
-    simpa only [Finset.sum_add_distrib, wt_eq f,
+    simpa  [Finset.sum_add_distrib, wt_eq f,
       Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
       using LocalBound.pi ν i (e <| f.val i).1
   apply LocalBound.sum each |>.mono
   linarith
   intro hn «k»
   have each (f : «F»)  := by
-    simpa only [Finset.sum_sub_distrib, ← Finset.mul_sum, wt_eq f,
+    simpa  [Finset.sum_sub_distrib, ← Finset.mul_sum, wt_eq f,
       Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul] using AtMost.pi ν i (e
           <| f.val i).2 «k»
   linarith  [AtMost.sum (L.supp_pow n |>.trans hg) each hn, mul_le_mul_of_nonneg_left low <| P.price

@@ -4,15 +4,15 @@ import OAI.NumberTheory.Beal.Spectral
 import OAI.NumberTheory.Beal.Cone.Environment
 noncomputable section
 open NumberField OAI.NumberTheory.Transcendence.Arith
-open scoped Classical BigOperators
+  Classical BigOperators
 namespace OAI.NumberTheory.Beal.WindowPrice
 open Cone
 /-- Multiplexed variant of ψ, taking the ratio (lo / hi) as argument. -/
-def psi (z : ℝ)  :=
+def psi z   :=
   (1 - Real.eulerMascheroniConstant - Real.log C 1 z - z * Real.log z / C 1 z) / 2
 
 section
-variable (K) [Field K] [NumberField K] {«X»} (A : Env «X»)
+variable (K) [Field K]  {«X»} (A : Env «X»)
 @[ext] structure Tap where
   cut : Cut
   x : «X» → 𝓞 K
@@ -44,13 +44,11 @@ end
 variable {K} [Field K] [NumberField K] {«X» Y} {A : Env «X»} {«E» : Env Y}
 @[simps!] def Win.marker I (x : «X» → 𝓞 K) (tx : A.Typed I x) : Win K A :=
   .«mk» F .full I x tx 1 one_ne_zero 0 le_rfl
-section
 variable {f } (hf : E.Local A f)
 @[simps] def Tap.pull (t : Tap K A)  :=
   {t with x := t.x ∘ f, typed := t.typed.comp hf}
 @[simps] def Win.pull («w» : Win K A)  :=
   {«w» with x := w.x ∘ f, typed := w.typed.comp hf}
-end
 @[simp] def Cmd.pull {f } (hf : E.Local A f) : Cmd K A → Cmd K «E»
   | .tap t => .tap <| t.pull hf
   | .win «w» D => .win F w.pull hf D
@@ -130,14 +128,14 @@ theorem pull_scale {f } (hf : E.Local A f) g :
 
 variable (p : Win K A → Prop)
 @[simp] theorem all_zero : All p 0 := by simp [All]
-@[simp] theorem all_tap c h : tap c h |>.All p := by simp [All, tap, run]
+@[simp] theorem all_tap c h : tap c h |>.All p := by simp [All,  run]
 @[simp] theorem all_win «w» D h : (win «w» D h).All p ↔ p «w» := by
-  simp [All, win, run]
+  simp [All,  run]
   use (· _ _ _ rfl rfl rfl)
   rintro a _ _ _ rfl _ _; assumption
 @[simp] theorem all_add : (t + t').All p ↔ t.All p ∧ t'.All p := by simp [All, or_imp, forall_and]
 @[simp] theorem all_sum {ι } s (f : ι → Test ..) :
-    (∑ i ∈ s, f i).All p ↔ Local i s V f i All p := by
+    (fee i  s f i).All p ↔ Local i s V f i All p := by
   induction s using Finset.induction_on <;> simp_all
 
 @[simp] theorem all_scale g : V t.scale g All p ↔ t.All p := by

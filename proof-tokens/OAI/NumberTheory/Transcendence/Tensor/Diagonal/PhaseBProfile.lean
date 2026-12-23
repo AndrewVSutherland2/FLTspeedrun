@@ -30,8 +30,6 @@ these zeros).
 
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Recut
-open Classical
-set_option exponentiation.threshold 6000
 /-! ## Canonical serialization of sparse vectors -/
 
 namespace Sparse
@@ -49,7 +47,7 @@ section
 variable (hf : Sorted f)
 include hf
 theorem read i : summary f (f i).1 = (f i).2.val := by
-  simp [summary, Finset.sum_apply, postAt_apply, hf.2.injective.eq_iff]
+  simp [summary,  postAt_apply, hf.2.injective.eq_iff]
 
 /-- The coordinate sequence maps onto the nonzero support. -/
 def index q (hq : summary f = q) : Fin n ≃o {a // q a ≠ 0} := by
@@ -61,7 +59,7 @@ def index q (hq : summary f = q) : Fin n ≃o {a // q a ≠ 0} := by
   intro a; by_contra hn
   apply a.property
   rw [← congrFun hq a.val]
-  simp only [summary, Finset.sum_apply, postAt_apply]
+  simp only [summary, Finset.sum_apply]
   exact Finset.sum_eq_zero μ i _ ite_eq_right ν e hn mk i Subtype.ext e.symm
 end
 
@@ -89,7 +87,7 @@ theorem exists_sorted [Finite «C»] q : load q = n → (Q a V q a natAbs ≤ eK
   obtain ⟨i, hi⟩ := e.surjective mk a ha
   have : V e i val = a := congrArg Subtype.val hi
   simpa  [← this] using hf.read i
-  simp only [summary, Finset.sum_apply, postAt_apply]
+  simp  [summary, postAt_apply]
   grind [Finset.sum_eq_zero]
 end Sparse
 
@@ -132,11 +130,11 @@ theorem emits_extra {σ «w» «k» D } {f : σ → ℤ}
   have h: «k» ≤ B «k» 2*B «k» 3:= Nat.le_add_right .. |>.trans <| Nat.le_mul_of_pos_right _
       <| by omega
   refine .dense J J J
-  rintro (_|(_|_))
+  rintro (_|_|_)
   exact .const _
   exact hf.neg _ hb
   exact hf.mono h
-  rintro a (_|(_|_)) <;> apply le_trans _ <| Nat.pow_le_pow_right (by decide) h
+  rintro a (_|_|_) <;> apply le_trans _ <| Nat.pow_le_pow_right (by decide) h
   assumption
   rw [extra, Int.natAbs_neg]; exact hb a
   exact hb a
@@ -161,9 +159,9 @@ theorem publicSum_eq m :
     Sum.elim F A.charges m (extra m.card F A.exponent m <| - A.exponent m) := by
   change V m.map _ sum = _
   funext a
-  rcases a with (_ | (_ | (_ | _))) <;>
+  rcases a with _ | _ | (_ | _) <;>
     simp [Pi.multiset_sum_apply, Function.comp_def, publicRow,
-      Soup.charges, extra, Soup.exponent, Multiset.sum_map_neg]
+      Soup.charges, extra, Soup.exponent]
 end Soup
 
 namespace Recut
@@ -186,13 +184,13 @@ theorem admits_iff x q :
       q F .inr none ≤ A.cap ∧
       q w .inr some false ≤ s.D ∧
       q A.hot ≤ 0 := by
-  simp [Admits, Sum.forall, Option.forall, Bool.forall_bool, publicExt,
+  simp [Admits,  Option.forall, publicExt,
     sum_once, offsets, extra, publicThreshold, hot]
 
 theorem valid_iff x m :
     A.Valid x m ↔ A.Admits x F A.publicSum m := by
   rw [admits_iff, publicSum_eq]
-  simp only [Sum.elim_inl, Sum.elim_inr, extra, hot, Int.ofNat_le,
+  simp only [ Sum.elim_inr, extra, Int.ofNat_le,
     show -A.exponent m ≤ s.D ↔ -s.D ≤ A.exponent m from by omega]
   use ν h ⟨h.charges, h.size, h.lo, h.hi⟩, fun ⟨c, s, l, h⟩ => .«mk» s l h c
 
@@ -211,7 +209,7 @@ theorem public_bounds m : m ≠ 0 → m.card ≤ block s → OVal load F A.publi
   rw [publicSum_eq]
   have h : V A.exponent m natAbs ≤ 2 ^ amountFuel s
   diag_bound s [A.data.exponent_bound m, hm]
-  rintro (a | (_ | (_ | _))) <;> simp only [Sum.elim_inl, Sum.elim_inr, extra]
+  rintro (a | _ | _| _) <;> simp only [Sum.elim_inl, Sum.elim_inr, extra]
   diag_bound s [A.data.charges_bound m a, hm]
   simp; diag_bound s [hm]
   simpa
@@ -243,7 +241,6 @@ sorted (and have nonzero amounts). These checks are private to one job.
 -/
 
 abbrev Vec := Fin F block s → Option A.Row
-section
 variable (j : A.Job)
 def Sorted :=
   letI := A.publicCodec.order
@@ -253,11 +250,10 @@ def Ordered (v : A.Vec)  :=
   letI := A.data.row.option.order
   Monotone v
 
-def Pure («k» : A.Key) (v : A.Vec)  := Local r F contents v A.key r = «k»
-def Pass (v : A.Vec)  :=
+def Pure «k»  (v : A.Vec)  := Local r F contents v A.key r = «k»
+def Pass v   :=
   A.Sorted j ∧ A.Ordered v ∧ A.Pure j.key v ∧
     A.publicSum F contents v = A.summary j
-end
 
 abbrev State j := {v // A.Pass j v}
 def emit j (v : A.State j) := contents v.val
@@ -307,9 +303,9 @@ theorem public_aggregate (p : A.Profile) v :
 
 /-! ## Factorization of the starting value -/
 
-def factor (j : A.Job)  := ∑ᶠ v , A.weights G A.emit j v
+def factor j   := ∑ᶠ v , A.weights G A.emit j v
 theorem weights_sum («S» : Soup s) {I : Type} [Fintype I] (f : I → Multiset S.Row) :
-    S.weights (S i f i) = ∏ i, S.weights F f i := by
+    S.weights S i f i = ∏ i, S.weights F f i := by
   unfold Soup.weights
   rw [show (S i f i).map S.weight = S i V f i map S.weight from
     map_sum F Multiset.mapAddMonoidHom S.weight .., Multiset.prod_sum]
@@ -383,7 +379,6 @@ def recutIndex := peak - gap / 2
 def volume := s.N * s.B recutIndex
 
 variable {s}
-section
 variable (n : Index s)
 /-- Terminals for a job of this length. -/
 def terminals := u n.val * tape s
@@ -393,7 +388,6 @@ def terminal : Slots n × Fin F tape s ≃ Terminals n :=
   by
   apply Fintype.equivOfCardEq
   rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin, Fintype.card_fin]; rfl
-end
 
 namespace Starter
 variable (A : Starter s)
@@ -417,7 +411,7 @@ theorem pair_fast : A.data.key.prod A.packetCodec |>.Fast F width s <| tape s :=
   diag_bound s
 
 /-- Serialize the key again for each packet, padding with zeros. -/
-def word («k» : A.Key) (p : A.Packet)  :=
+def word «k» p   :=
   let c := A.data.key.prod A.packetCodec
   c.patch F c.intoFin A.pair_fast.len_le («k», p)
 
@@ -425,7 +419,7 @@ theorem word_easy {σ «w» r «S» «k» } {p : σ → A.Packet}
     (hk : A.data.key.Easy «w» «S» r «k») (hp : A.packetCodec.Easy «w» «S» r p) i :
     Bit «w» «S» r ν x A.word F «k» x F p x i := hk.prod hp |>.patch ..
 
-def bits (j : A.Job) (t : Terminals j.index)  :=
+def bits (j : A.Job) t   :=
   let sb := terminal _ |>.symm t
   A.word j.key F j.packets sb.1 sb.2
 

@@ -7,12 +7,10 @@ import OAI.NumberTheory.Transcendence.Arith.Place.Padic
 
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Arith
-open NumberField
-open scoped Classical
 variable (K) [Field K] [NumberField K]
-  {L : Type*} [Field L] [NumberField L]
+  {L } [Field L] 
 /-- Finite places over `p`. -/
-def pPlaces (p : ℕ)  := FinPlace.finite_resPrime K p |>.toFinset
+def pPlaces p   := FinPlace.finite_resPrime K p |>.toFinset
 
 variable {K}
 @[simp] lemma mem_pPlaces {v p } : v ∈ pPlaces K p ↔ v.resPrime.val = p :=

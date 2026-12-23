@@ -25,8 +25,6 @@ This is a variant of the linked-processor universal simulation in the
 stabilizer-rank reference. We go directly by local checking of trace
 data (no general machine model).
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 namespace Scale
 open Codec
@@ -56,7 +54,7 @@ theorem header_len : s.headerCodec.len ≤ 3*s.L+3 := by
   have := s.pin_len
   omega
 
-theorem cables_len : s.cablesCodec.len = s.L*s.n := by simp [cablesCodec, len_pi]
+theorem cables_len : s.cablesCodec.len = s.L*s.n := by simp [cablesCodec]
 theorem fast_pidCodec : s.pidCodec.Fast «w» s.L := by
   apply fast_word _ |>.mono
   simp
@@ -88,7 +86,7 @@ namespace Host
 variable {s}
 /-- Uncurried. -/
 def run («F» : Host s) : s.Invoc → ℤ
-  | ((p, b, i), c) => «F» p b i c
+  | P(p, b, i) c => «F» p b i c
 
 /-- Local tensors are simple deterministic bounded signed tables. -/
 structure Fast («F» : Host s)  where

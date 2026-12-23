@@ -5,22 +5,19 @@ The one-letter increment uses Mathlib's quadratic estimate for the exponential.
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Calibration.TreePrice
 import OAI.NumberTheory.Beal.Rate.Tactic
-section
-noncomputable section
-set_option autoImplicit false
+
 namespace OAI.NumberTheory.Beal.Calibration.Tree
-open Real NumberField Module Spectral WindowPrice
-open scoped BigOperators Classical
+open Real    WindowPrice
+open scoped BigOperators 
 variable {K} [Field K] [NumberField K]
-  {s} {«C» : TestPrice K} {D} {g : Rate} {ε}
-  {A «J»} {l : ℕ}
+  {s} {«C» : TestPrice K} {D} {g : Rate} {ε A «J»} {l : ℕ}
 section Moment
 variable {A'} [Fintype A] [Nonempty A] [Fintype A'] [Nonempty A']
 theorem mgf_product f h :
     mgf g (fun i : A × A' => f i.1 + h i.2) = mgf g f * mgf g h := by
   unfold mgf
-  simp only [← Finset.univ_product_univ, Finset.expect_product, Finset.expect_add_distrib,
-    Fintype.expect_const, add_sub_add_comm _, mul_add, exp_add, ← Finset.mul_expect,
+  simp  [← Finset.univ_product_univ, Finset.expect_product, Finset.expect_add_distrib,
+      add_sub_add_comm _, mul_add, exp_add, ← Finset.mul_expect,
       Finset.expect_mul]
 
 theorem mgf_point {x y } : |x| ≤ g.r 1 → |y| ≤ g.r 1 → exp M F g.r (-5200) C x y ≤ g.r (-10100)
@@ -38,7 +35,7 @@ theorem mgf_tail {f : A → ℝ} : l ≤ g.r 10000 → mgf g f ≤ exp M l F g.r
   intro hl h
   apply le_of_mul_le_mul_left _ <| g.r_pos <| -5200
   have hpt x y : g.r (-5200) * max C C x F g.r 6000 y 0 ≤
-      exp (-g.r 800) * exp M F g.r (-5200) C x y
+      exp _ * exp M F g.r _ C x y
   rw [← exp_add, mul_max_of_nonneg _ _ V g.r_pos _ le, mul_zero, sub_right_comm,
     mul_sub, ← g.r_add, neg_add_eq_sub (a := g.r 800)]
   exact max_le G le_trans F le_add_of_nonneg_right zero_le_one F add_one_le_exp _ V exp_pos _ le
@@ -61,7 +58,7 @@ theorem valid_root (r : Run s «C» D g ε) : r.Valid 0 r.root where
   len _ _ := by simp [root, Frame.root]
   h _ := by simp [root, Frame.root]
   rebate j := Empty.elim j
-  moment := by simp [mgf, root, Frame.root]
+  moment := by simp [mgf]
 
 theorem deviation {x y b } : |x - b| ≤ l * g.r 1 → |y| ≤ g.r 1 → |x + y - b| ≤ ↑ u l * g.r 1 :=
   by grind

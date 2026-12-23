@@ -5,11 +5,10 @@ import OAI.NumberTheory.Beal.PowerPrice.Zoom
 import OAI.NumberTheory.Beal.Gauss.LocalModel
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel.BoseImpl
-open Cone ProbeCalculus Profile Filter Gauss PowerPrice
-open OAI.NumberTheory.Transcendence.Arith OAI.NumberTheory.ExtendedRiemannHypothesis
-open scoped Topology
-variable {«B»} [Field «B»] [CharZero «B»] {p}
-variable {A} [Field A] [CharZero A] [IsAlgClosed A]
+open Cone   Filter Gauss PowerPrice
+  OAI.NumberTheory.Transcendence.Arith OAI.NumberTheory.ExtendedRiemannHypothesis
+  Topology
+variable {«B»} [Field «B»] [CharZero «B»] {p A} [Field A] [CharZero A] [IsAlgClosed A]
 variable (A) in
 def sensor (I : Sector) (b h : ℝ) : Rig A F Seed b fun _ : Unit => Unit where
   env := Env.atom I _
@@ -33,7 +32,7 @@ theorem trial_bounds (L : LocalModel «B» p) {«P» } (e : L.toPriceAt = «P»)
   have eq : (request L I localVal h 1).cost =
       Asymptotic.const _ (sensor A I b h |>.bid a L.toPriceAt 1)
   rw [Rig.bid_eq _ ha, Rig.cost_eq_power]
-  simp  [Fintype.sum_unique, show default = () from rfl, (by
+  simp  [ (by
     ext
     rw [Rig.signal, Fintype.sum_unique]
     rfl : (sensor A I b h).signal a.emb W vars _ a 1 _ = («u» * c ·))]
@@ -55,9 +54,9 @@ variable {K} [Field K] [NumberField K] {i : K →+* A} {«S» : System i}
 
 def colder : Q.I → LocalModel S.B v.resPrime := Q.coldLab v |>.lab
 
-variable (hv : S.Valid) {v' : FinPlace K} {t : ℝ} (ht : OVal t)
+variable (hv : S.Valid) {v' t } (ht : OVal t)
     (z : S.Ω v' t) (L : LocalModel S.B p) (e : L.toPriceAt = S.lab z)
-include hv ht z e
+include hv ht  e
 /-- Each warm potential is a limit of lower bounds for the same cold sequence. -/
 theorem cold_bounds I h :
     E a Tendsto a Q.U F 𝓝 W L.pot I h 1 ∧

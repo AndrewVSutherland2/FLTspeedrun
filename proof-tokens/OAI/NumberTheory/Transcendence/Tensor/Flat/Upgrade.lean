@@ -23,8 +23,8 @@ by taking wide digits, so the asymptotic cost remains the triangle bound.
 -/
 
 namespace OAI.NumberTheory.Transcendence.Tensor.Flat
-open OAI.NumberTheory.ExtendedRiemannHypothesis Filter
-open scoped Classical
+open OAI.NumberTheory.ExtendedRiemannHypothesis 
+  Classical
 namespace Cap
 open Code
 variable {K : Type} [Field K] [CharZero K]
@@ -73,7 +73,7 @@ lemma bound_zero_sum {«X» } [Finite «X»] [Nonempty «X»] {«k» m } [NeZero
   apply Finset.sum_congr rfl
   intro i _
   rw [Finset.mul_sum]
-  simp only [Finset.prod_mul_distrib]
+  simp  [Finset.prod_mul_distrib]
   ring
   let t i (x : «G» × «G» × «G») := U i x.1 * «V» i x.2.1 * «R» i x.2.2
   have ht i : P.val «M» F t i ≤ 0
@@ -145,7 +145,7 @@ the original sites. The surviving wire has almost the full width.
 -/
 
 namespace Cap
-variable {s t : Finset Plane} {a b c} {I : Type}
+variable {s t : Finset Plane} {a b c I }
 /-- The new label and the independent wire. -/
 abbrev output s a b I := sh s I |>.prod <| Layout.wire a b I
 
@@ -190,7 +190,7 @@ theorem Step.attach [Finite I] [Nonempty I] (h : Step s t a b c) {p } (m : Mask 
   use hy ..
 
 /-- A cap pays for the price increase together with an extracted wire. -/
-def Pays (I : Type) (q : Finset Plane → ℝ)  :=
+def Pays I  (q : Finset Plane → ℝ)  :=
   ∀ ⦃s t a b c⦄, Step s t a b c → ∀ ⦃n ⦄ ⦃r⦄, Mask a b c (Fin n → I) r →
     (q t + dist a b * bits I) * n ≤ q s * n + r
 
@@ -232,11 +232,9 @@ lemma Pays.lower: Pays I q → (∀ ⦃«u» a b⦄,a ∈ «u» → b ∈ «u» 
         ε * localVal' = δ)]
 
 /-! ### A common bound for arithmetic and local prices -/
-
+variable {K } [Field K] {v : AbsoluteValue K ℝ} {p : FlexPrice Plane v}
 section
-variable {K : Type} [Field K] {v : AbsoluteValue K ℝ} {p : FlexPrice Plane v}
-section
-variable (p : FlexPrice Plane v)
+variable (p )
 /-- Wire costs realized by the flexible price. -/
 def Wires :=
   ∀ a b «J» [Finite «J»] [Nonempty «J»],
@@ -312,8 +310,6 @@ theorem le_shared : s.Nonempty → ↑ M F width s w Real.log Fintype.card I ≤
   intro «u» a b ha hb
   have g := push_le p <| Push.sh_wire (I := I) ha hb
   rwa [edge_price _ hw, price_val, WithBot.coe_le_coe, mul_le_mul_iff_left₀ log_two] at g
-
-end
 end Cap
 
 open Cap

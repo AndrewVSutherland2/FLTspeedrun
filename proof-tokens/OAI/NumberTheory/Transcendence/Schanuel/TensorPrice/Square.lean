@@ -15,8 +15,8 @@ tables are integral, so the argument works in any characteristic-zero field.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorPrice
 open Tensor Tensor.WireGeometry Tensor.Diagonal Tensor.Diagonal.Crossing
-open scoped Classical Pointwise
-open Filter Topology
+  Pointwise
+open Filter 
 namespace Square
 abbrev «S» := Fin 4
 
@@ -51,8 +51,8 @@ abbrev target n := pair K 0 2 1 3 n
 abbrev bdry «u» v := pair K 0 1 2 3 «u» |>.prod <| pair K 0 3 2 1 v
 lemma pair_power {a b c d } n :
     (bridge K a b * bridge K c d) ^ n = (pair K a b c d n).obj := by
-  simp  [pair, bridge, Raw.prod_obj, mul_pow, Raw.edge_pow, Raw.edge_equiv K _ _
-    (Fintype.equivOfCardEq _ : (Fin n → Fin 2) ≃ Label n)]
+  simp  [ mul_pow, Raw.edge_pow, Raw.edge_equiv K _ _
+    (Fintype.equivOfCardEq _ : _ ≃ Label n)]
 
 lemma stock_split {x } {n : ℕ} : x ∈ stock K ^ n → ∃ «u» v, «u» + v = n ∧ x = Side₁ K ^ «u»
     * Side₂ K ^ v :=
@@ -82,8 +82,8 @@ abbrev same (t : Label n) : «X» n := ((t,t),(t,t))
 lemma diag_sum (f : (bdry ..).«X» → K) :
     S y (bdry K «u» v).val y * f y =
       S i S j S a S b f (diag K i j b a) := by
-  simp only [Fintype.sum_prod_type, mul_assoc,  Finset.mul_sum]
-  simp [wire, diag]
+  simp only [Fintype.sum_prod_type]
+  simp [wire]
 
 /-- A pure zero-one mask factors into local zero-one masks by taking supports. -/
 lemma factor_mask {«J»} {L: Layout ..} {«k»}: L.Pure «k» → (Q x «k» x = 0 ∨ «k» x = 1) → ∃ g: «S» →
@@ -163,12 +163,12 @@ lemma to_rule (h : AsymptoticSpan F cross K <| stock K) : CrossingRule := by
   refine ⟨_, (t <| e ·), J, J⟩
   simpa  using small_card hD hn card
   intro U inst a b c d f hf hz
-  let φ «u»  := ((a «u»,c «u»),(b «u»,d «u»))
+  let φ «u»  := P(a «u»,c «u»)(b «u»,d «u»)
   let g x := S «u» if φ «u» = x then f «u» else 0
   have pairSum (v : «X» n → ℤ) : S x g x * v x = S «u» f «u» * v F φ «u»
-  simp [g, Finset.sum_mul, ite_mul, zero_mul, Finset.sum_comm]
+  simp [g, Finset.sum_mul,  Finset.sum_comm]
   have hsize x : ShortEntry M u A n T F g x K
-  refine ShortEntry.int _ <| le_trans (show |(g x:ℝ)| ≤ eK  M A n by
+  refine ShortEntry.int _ <| le_trans (show |_| ≤ eK  M A n by
     exact_mod_cast Finset.abs_sum_le_sum_abs .. |>.trans <| (Finset.sum_le_sum μ i _ by
       split <;> simp).trans hf) J
   rw [← Real.rpow_natCast]
@@ -185,10 +185,10 @@ lemma to_rule (h : AsymptoticSpan F cross K <| stock K) : CrossingRule := by
   push_cast
   refine Eq.trans (Finset.sum_congr rfl μ x _ J) <| test _ hsize μ «w» hw by
     rw [show «w» = ν x T Res rel K from funext <| eq mk «w» hw]
-    simpa only [Int.cast_sum,Int.cast_mul,Int.cast_zero] using
+    simpa  [Int.cast_mul] using
       congrArg (Int.cast : ℤ → K) <| annih _
   have hLocal : (target ..).val x = T F Y x K
-  by_cases h : x.1.1 = x.1.2 <;> by_cases g : x.2.1 = x.2.2 <;> simp [Y,wire,h,g]
+  by_cases h : x.1.1 = x.1.2 <;> by_cases g : x.2.1 = x.2.2 <;> simp [Y,wire,h]
   exact congrArg _ hLocal.symm
 
 lemma nonTree [NoCrossing] : ∃ p : Price K «S», NonTree p.d := by
@@ -199,7 +199,7 @@ lemma nonTree [NoCrossing] : ∃ p : Price K «S», NonTree p.d := by
       (AsymptoticOrder.of_prices _ _ F Set.finite_singleton _ J
       (Set.finite_singleton _ |>.insert _) F live K J) rfl
     use cross K, rfl, mul_ne_zero auxLemma <| auxLemma
-    rintro p _ (rfl )
+    rintro p _ rfl 
     have pair a b c d : p _ = p.d a b + p.d c d :=
       p.mul auxLemma <| auxLemma
     have g : p F cross K ≤ max w p Side₁ K w p Side₂ K

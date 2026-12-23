@@ -4,16 +4,16 @@ import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
 section
-variable {n : ℕ} {«F» : Type*} [NonUnitalNonAssocSemiring «F»]
+variable {n } {«F» : Type*} [NonUnitalNonAssocSemiring «F»]
 /-- Coefficients of the product of the two short polynomials. -/
 def coeff (x : Bool × Fin n → «F») («k» : ℕ)  :=
   ∑ i : Fin n, ∑ j : Fin n,
     if i + j = «k» then x (false,i) * x (true,j) else 0
 
-lemma map_coeff {F' : Type*} [NonUnitalNonAssocSemiring F']
+lemma map_coeff {F' } [NonUnitalNonAssocSemiring F']
     {«G» } [FunLike «G» ..] [AddMonoidHomClass «G» ..] [MulHomClass «G» «F» F']
     (f : «G») (x : Bool × Fin n → «F») «k» : f G coeff x «k» = coeff (f <| x ·) «k» := by
-  simp [coeff, map_sum, apply_ite, map_mul, map_zero]
+  simp [coeff,  apply_ite]
 end
 
 section
@@ -24,7 +24,7 @@ abbrev env (g : Angle) n «R» : Env <| Bool × Fin n → «R» :=
 lemma typed {g n «R» Y } (f : (Bool × Fin n → «R») → Y) :
     env g .. |>.Typed g.all f := names _ _ he congrArg f <| funext ν i he i <| g.side_le i.1
 
-variable {ι : Type} {«u» : Ultrafilter ι}
+variable {ι } {«u» : Ultrafilter ι}
 /-- Read probe on each output coordinate. -/
 def outputs {L : Series «u»} g n {«R» }
     [Q i CommRing <| «R» i] [Q i Finite <| «R» i]
@@ -45,7 +45,7 @@ end
 
 open Cone ProbeCalculus Filter
 section
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
+variable {ι } {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
   (g : Angle) (n : ℕ) {«R» : ι → Type} [Q i CommRing F «R» i] [Q i Finite F «R» i]
 abbrev envs g n («R» : ι → Type) := (env g n <| «R» ·)
 abbrev Sides (L: Series «u») (g: Angle) («R»: ι → Type) [Q i CommRing <| «R» i] [Q i Finite
@@ -98,7 +98,7 @@ lemma assigns_iff :
 
 lemma outputs_sup : outputs g n («P» ⊔ «Q») = outputs g n «P» ⊔ outputs g n «Q» := by
   apply Read.ext
-  simp_all [World.sees_sup, sees_outputs, true_and, World.has_sup, forall_and]
+  simp_all [ sees_outputs, forall_and]
 
 lemma outputs_le : «P» ≤ «Q» → outputs g n «P» ≤ outputs g n «Q» := by
   intro h
@@ -155,7 +155,7 @@ lemma has_coeff (h : R i j W.Has «P» <| get «W» x (false,i) * get «W» x (t
     W.Has «P» <| prodCoeff «W» x «k» := by
   rw [← sub_zero <| prodCoeff «W» x «k», ← (by
     funext
-    simp [prodCoeff, coeff] : prodCoeff «W» 0 «k» = 0)]
+    simp [ coeff] : prodCoeff «W» 0 «k» = 0)]
   apply has_coeff_diff
   intro i j
   change W.Has «P» <| _ - 0 * 0
@@ -170,15 +170,13 @@ lemma outputs_le_inputs A (h : ∀ («W» : World L) x y,
 
 end
 
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»}
+variable {ι «u» } {L : Series «u»}
   {g : Angle} {«R» «S» : ι → Type} [Q i CommRing F «R» i] [Q i Finite F «R» i]
-variable [Q i CommRing F «S» i] [Q i Finite F «S» i]
-section
+  [Q i CommRing F «S» i] [Q i Finite F «S» i]
 variable («W» : World L)
 abbrev Base «J» x := W.Has (Probe.tap 0 : Probe L «J» «R») x
 abbrev labelAll {n } : (Q i «S» i → «R» i) → Vector «W» n «S» → Vector «W» n «R» :=
   fun label y z «w» i => label z <| y z «w» i
-end
 structure Twin n (A : Sides L g «R») («B» : Sides L g «S»)
     («P» : Probe L g.all «R») («Q» : Probe L g.all «S») (label : Q i «S» i → «R» i)  where
   match_cap b : V A b defect F Probe.tap 0 ≤ V «B» b defect F Probe.tap 0
@@ -192,15 +190,14 @@ structure Twin n (A : Sides L g «R») («B» : Sides L g «S»)
     W.Has «P» W prodCoeff «W» W labelAll «W» label y «k»
 
 namespace Twin
-variable {n : ℕ} {A : Sides L g «R»} {«B» : Sides L g «S»}
-  {«P»: Probe L g.all «R»} {«Q»: Probe L g.all «S»} {label: Q i «S» i → «R» i}
+variable {n A } {«B» «P»} {«Q»: Probe L g.all «S»} {label: Q i «S» i → «R» i}
       (h: Twin n A «B» «P» «Q» label)
 include h
 
 theorem compare : (outputs g n «P»).cost ≤ (outputs g n «Q»).cost := by
   let localVal := inputs g n A
   let localVal' := outputs g n «P»
-  have auxLemma {«W» } {x : Vector ..} {y : Vector «W» ..} : W.Assigns W envs g n «R» x → W.Sees
+  have auxLemma {«W» } {x } {y : Vector «W» ..} : W.Assigns W envs g n «R» x → W.Sees
     W outputs g n «Q» y → G W.Sees localVal C x W labelAll «W» label y → W.Sees
     localVal' x
   intro hx hy he

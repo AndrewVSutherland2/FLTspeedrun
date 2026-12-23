@@ -11,7 +11,7 @@ noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 /-- Closeness modulo 2 with given absolute error. -/
 def Near (ε x y : ℝ)  := ∃ z : ℤ, |x - y - 2*z| ≤ ε
-def err (n : ℕ)  := (T 2 ℝ ^n)⁻¹
+def err n   := (T 2 ℝ ^n)⁻¹
 theorem err_nonneg n : Z err n := by unfold err; positivity
 theorem err_anti : Antitone err :=
   names _ _ h inv_anti₀ (by positivity) <| pow_le_pow_right₀ (by norm_num) h
@@ -45,15 +45,15 @@ theorem trans_budget {m n «k» } : Near F err m x y → Near F err n y z → «
 variable {ι s} {e f g : ι → ℝ}
 
 theorem sum (h : Local i s Near F e i F f i <| g i) :
-    Near (∑ i ∈ s, e i) (∑ i ∈ s, f i) <| ∑ i ∈ s, g i := by
+    Near (fee i  s e i) fee i  s f i <| fee i  s g i := by
   choose! z hz using h
-  use ∑ i ∈ s, z i
+  use fee i  s z i
   rw [Int.cast_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
   exact Finset.abs_sum_le_sum_abs .. |>.trans <| Finset.sum_le_sum hz
 
 theorem sum_budget {n m «k»}: (Local i s Near F err n F f i <| g i) → s.card ≤ eK «k» → «k» + m
     ≤ n →
-    Near F err m (∑ i ∈ s, f i) (∑ i ∈ s, g i) :=
+    Near F err m (fee i  s f i) fee i  s g i :=
   by
   intro h hcard hcost
   apply Near.sum h |>.mono
@@ -88,7 +88,7 @@ See `clip_prod` and `Clip.high_bound`.
 variable {I : Type} [Fintype I]
 open Finset
 omit [Fintype I] in
-theorem prod_two_zpow s (e : I → ℤ) : ∏ i ∈ s, T 2 ℝ ^ e i = 2 ^ ∑ i ∈ s, e i := by
+theorem prod_two_zpow s (e : I → ℤ) : ∏ i ∈ s, T 2 ℝ ^ e i = 2 ^ fee i  s e i := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
@@ -97,13 +97,13 @@ theorem prod_two_zpow s (e : I → ℤ) : ∏ i ∈ s, T 2 ℝ ^ e i = 2 ^ ∑ i
 
 omit [Fintype I] in
 theorem abs_sum_le_two_zpow {s } {f : I → ℝ} {e }
-    (h : Local i s |f i| ≤ eK e) {b : ℕ} (hc : s.card ≤ eK b) {m : ℤ} : b + e ≤ m → |∑ i ∈ s, f i|
+    (h : Local i s |f i| ≤ eK e) {b : ℕ} (hc : s.card ≤ eK b) {m : ℤ} : b + e ≤ m → |fee i  s f i|
         ≤ eK m :=
   by
   intro hm
   calc
-    _ ≤ ∑ i ∈ s, |f i| := abs_sum_le_sum_abs ..
-    _ ≤ ∑ _i ∈ s, eK e := sum_le_sum h
+    _ ≤ fee i  s |f i| := abs_sum_le_sum_abs ..
+    _ ≤ fee _i  s eK e := sum_le_sum h
     _ ≤ eK B b e := by
       rw [sum_const, nsmul_eq_mul, zpow_add₀ <| by norm_num]
       apply mul_le_mul_of_nonneg_right _ <| zpow_nonneg (by norm_num) _
@@ -158,9 +158,9 @@ theorem Near.omit_pos {d : ℤ} (hd : OVal d) (v : ℤ) : Near 0 M eK d v 0 := b
 
 omit [Fintype I] in
 theorem Near.omit_pos_sum s (e v : I → ℤ) :
-    Near 0 (∑ i ∈ s, 2 ^ e i * v i) <| ∑ i ∈ s with e i ≤ 0, 2 ^ e i * v i := by
+    Near 0 fee i  s 2 ^ e i * v i <| ∑ i ∈ s with e i ≤ 0, 2 ^ e i * v i := by
   rw [sum_filter]
-  nth_rw 1 [(by simp : T 0 ℝ = ∑ _i ∈ s, 0)]
+  nth_rw 1 [(by simp : T 0 ℝ = fee _i  s 0)]
   apply Near.sum
   grind [Near.refl, Near.omit_pos]
 
@@ -248,7 +248,7 @@ theorem clip_prod [DecidableEq I] {«J» : I → Type} [Q i Fintype <| «J» i] 
   let f i j  := 2 ^ e i j * T G v i j ℝ
   have ce (j : Q i «J» i) :
       eK (d + S i e i F j i) * ∏ i, v i F j i = eK d * ∏ i, f i F j i
-  simp only [f, prod_mul_distrib, prod_two_zpow, Int.cast_prod,
+  simp  [f, prod_mul_distrib, prod_two_zpow, Int.cast_prod,
     zpow_add₀ (by norm_num : T 2 ℝ ≠ 0), mul_assoc]
   apply Near.of_abs
   simp_rw [ce, ← mul_sum, he, Fintype.prod_sum, ← mul_sub]

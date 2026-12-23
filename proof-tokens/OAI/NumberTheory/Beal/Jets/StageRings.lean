@@ -7,7 +7,7 @@ noncomputable section
 
 namespace OAI.NumberTheory.Beal.Jets
 open NumberField
-open scoped TensorProduct
+  TensorProduct
 variable (K : Type) [Field K] [NumberField K] (A : Type) [CommRing A]
 /-- Extension of coefficients by the ring of integers of K. -/
 def Over := A ⊗[ℤ] 𝓞 K
@@ -59,7 +59,6 @@ lemma pair_r x : pair f g F Algebra.TensorProduct.includeRight x = g x := by
 end
 
 variable {n : ℕ}
-section
 variable (hn : T n A = 0)
 def literal : ModO K n →+* Over K A :=
   by
@@ -68,7 +67,6 @@ def literal : ModO K n →+* Over K A :=
 
 omit [NumberField K] in
 lemma literal_modO (x : 𝓞 K) : literal hn G modO n x = r x := ModO.lift_modO ..
-end
 lemma literal_proj hn (f : ZMod n →+* A) x i :
     proj i G literal hn x = f (ModO.equiv F basis K n x i) := by
   obtain ⟨x,rfl⟩ := modO_surjective x
@@ -85,10 +83,8 @@ namespace Fontaine
 open NumberField Module OAI.NumberTheory.Transcendence Arith
 abbrev Branch (p : Nat.Primes) (K : Type) [Field K] := K →+* ℂ_[p]
 
-variable {p : Nat.Primes} {K : Type} [Field K] [NumberField K]
+variable {p K } [Field K] [NumberField K]
 /-! ## Arithmetic embeddings -/
-
-section
 variable (σ : Branch p K)
 lemma branch_norm (x : 𝓞 K) : ‖σ x‖ ≤ 1 := by
   rw [← PPlace.abv_ofHom p]
@@ -96,7 +92,6 @@ lemma branch_norm (x : 𝓞 K) : ‖σ x‖ ≤ 1 := by
 
 omit [NumberField K] in
 def restriction : 𝓞 K →+* ℂ_[p] := σ.comp <| algebraMap ..
-end
 lemma branch_ext {σ τ : Branch p K} (h : ∀ x : 𝓞 K, σ x = τ x) : σ = τ :=
   IsFractionRing.ringHom_ext  h
 
@@ -149,7 +144,7 @@ lemma unram_ext (hd : ‖(discr K : ℂ_[p])‖ = 1)
 
 /-! ## Tensor extension -/
 
-open scoped TensorProduct
+open  TensorProduct
 variable («F» : Fontaine p)
 section
 omit [NumberField K]
@@ -195,9 +190,9 @@ def basis : Basis G Branch p K F.A <| F.R K := arithBasis .. |>.baseChange F.A
 lemma basis_apply τ : F.basis K τ = F.const K W arithBasis p K τ :=
   Basis.baseChange_apply ..
 
-open scoped Matrix
+open  Matrix
 lemma ev_repr s x :
-    evaluation p K *ᵥ (ν j F.atShift s <| F.basis K |>.repr x j) =
+    evaluation p K *ᵥ ν j F.atShift s <| F.basis K |>.repr x j =
       (F.ev s · x) := by
   funext
   conv_rhs => rw [← F.basis K |>.sum_repr x, map_sum]
@@ -207,8 +202,6 @@ lemma ev_repr s x :
   change _ = F.ev _ _ M G F.incl K _ _
   rw [map_mul, ev_incl, basis_apply, ev_const, mul_comm]
   rfl
-
-section
 variable (s) (x : F.R K)
 lemma shift_norm : F.atShift s G Algebra.norm F.A x = ∏ σ, F.ev s σ x := by
   classical
@@ -218,15 +211,14 @@ lemma shift_norm : F.atShift s G Algebra.norm F.A x = ∏ σ, F.ev s σ x := by
   rw [← Matrix.det_mul, (by
     ext σ τ
     simp
-    simpa only [Matrix.mul_apply, «M», Matrix.map_apply,
-      Algebra.leftMulMatrix_eq_repr_mul, Matrix.mulVec, dotProduct, map_mul,
-      basis_apply, ev_const, evaluation, Matrix.of_apply] using
+    simpa  [Matrix.mul_apply, «M», Matrix.map_apply,
+      Algebra.leftMulMatrix_eq_repr_mul, Matrix.mulVec, dotProduct, 
+      basis_apply,  evaluation] using
       congrFun G F.ev_repr s M x G F.basis K τ σ : evaluation p K * V F.atShift s mapMatrix «M» =
       Matrix.diagonal _ * evaluation p K), Matrix.det_mul, Matrix.det_diagonal, mul_comm]
 
 lemma norm_prod_ev : ∏ σ, ‖F.ev s σ x‖ = ‖F.atShift s <| Algebra.norm F.A x‖ := by
   rw [F.shift_norm, norm_prod]
-end
 
 variable (K) in
 def xi s := F.incl K <| F.ξ s
@@ -287,12 +279,9 @@ lemma Match.overlap {σ τ υ : Branch p K} (ht : Match σ τ) (hu : Match σ υ
     (x : 𝓞 K) : ‖τ x - υ x‖ < 1 := sub_add_sub_cancel _ _ F υ x ▸ IsUltrametricDist.norm_add_le_max
       .. |>.trans_lt
     <| max_lt F ht x <| norm_sub_rev .. |>.trans_lt <| hu x
-
-section
 variable (σ : Branch p K)
 def v := PPlace.ofHom p σ |>.val
 @[simp] lemma v_abv x : V v σ abv x = ‖σ x‖ := PPlace.abv_ofHom ..
-end
 lemma Match.place {σ τ : Branch p K} (h : Match σ τ) : v σ = v τ := by
   apply IsDedekindDomain.HeightOneSpectrum.ext
   apply Ideal.IsMaximal.eq_of_le inferInstance (v τ).isPrime.ne_top
@@ -301,18 +290,14 @@ lemma Match.place {σ τ : Branch p K} (h : Match σ τ) : v σ = v τ := by
   exact sub_add_cancel F τ x _ ▸ IsUltrametricDist.norm_add_le_max .. |>.trans_lt <| max_lt F h x <|
     by
     simpa  using pow_lt_one₀ F norm_nonneg _ hx p.prop.ne_zero
-
-section
 variable (σ : Branch p K)
 def radius := (v σ).step⁻¹
 lemma rad_pos : OVal radius σ := inv_pos.mpr V v σ step_pos
 lemma rad_lt : radius σ < 1 := inv_lt_one_of_one_lt₀ V v σ one_lt_step
-end
 
 variable («F» : Fontaine p)
 /-- vanishing test element -/
-def test (s : ℕ) (σ : Branch p K) (x : 𝓞 K)  := F.const K x - F.incl K G F.br s F σ x
-section
+def test s  (σ : Branch p K) x   := F.const K x - F.incl K G F.br s F σ x
 variable (s) (σ τ : Branch p K)
 lemma ev_test x : F.ev s τ W F.test s σ x = τ x - σ x := by
   rw [test, map_sub, ev_const, ev_incl, F.br_spec _ <| branch_norm ..]
@@ -322,7 +307,6 @@ lemma ev_test_self s (σ : Branch p K) x :
 lemma ev_succ_test x :
     F.ev u s τ W F.test s σ x = τ x - σ x ^ p.val := by
   rw [test, map_sub, ev_const, ev_incl, F.br_succ _ <| branch_norm ..]
-end
 
 open Filter in
 /-- A mismatch detector. -/
@@ -386,11 +370,11 @@ lemma candidate s (σ : Branch p K) :
   use x, hx, F.kernel_prod_bound hx |>.antisymm J
   rw [← (by
     rw [radius, inv_pow, FinPlace.step_pow_e, Local.norm_p, v, PPlace.ofHom .. |>.property] : radius
-      σ ^ V v σ e = ‖(p.val : ℂ_[p])‖), ← Fintype.prod_subtype_mul_prod_subtype <| Match σ]
+      σ ^ V v σ e = ‖_‖), ← Fintype.prod_subtype_mul_prod_subtype <| Match σ]
   let localVal' := {τ // Match σ τ}
   have h1 (τ : localVal') := hxm τ τ.property
   have h2 (τ: {τ // ¬ Match σ τ}):= hxt τ <| Finset.mem_filter.mpr mk F Finset.mem_univ _ τ.property
-  simp only [h1,h2,norm_one,Finset.prod_const,one_pow,mul_one,Finset.card_univ]
+  simp  [h1,h2,one_pow]
   apply pow_le_pow_of_le_one V rad_pos σ le V rad_lt σ le
   simpa  using (by
     rcases isEmpty_or_nonempty localVal' with h|⟨⟨τ,ht⟩⟩
@@ -431,10 +415,9 @@ lemma factor s : ∃ e : Branch .. → F.R K, F.xi K s = ∏ σ, e σ ∧ Q σ F
       obtain ⟨y, hy⟩ := hu.2 1
       exact isUnit_iff_dvd_one.mpr mk y hy.symm
     have h : ∏ τ, ‖F.ev u s τ <| ∏ σ, e σ‖ = ‖(p.val : ℂ_[p])‖ ^ Fintype.card G Branch p K
-    simp [map_prod, norm_prod, Finset.prod_comm, hp, Finset.prod_const, Finset.card_univ]
+    simp [ Finset.prod_comm, hp, Finset.prod_const]
     rw [hu] at h
-    simp only [map_mul,norm_mul,norm_ev_xi_succ,Finset.prod_mul_distrib,
-      Finset.prod_const,Finset.card_univ] at h
+    simp  [norm_ev_xi_succ,Finset.prod_mul_distrib] at h
     exact V mul_eq_left₀ X pow_pos F normP_pos p _ ne' mp h |>.ge
   refine ⟨ν σ e σ * if σ = Classical.ofNonempty then z else 1, J, ν σ by rw [map_mul, he,
     zero_mul]⟩
@@ -459,7 +442,7 @@ def lit j : ModO K (p^b.n) →+* «X» «Z» b j := Over.literal <| t_cast ..
 lemma lit_modO j x : lit «Z» b j G modO _ x = Over.r x := Over.literal_modO ..
 
 section
-variable (s : ℕ)
+variable (s )
 /-- Scalar ghost map. -/
 def late j : «T» «Z» b.n j →+* «Q» «Z» b j :=
   W.late <| show b.n ≤ u B M 2 b.n  s  by omega

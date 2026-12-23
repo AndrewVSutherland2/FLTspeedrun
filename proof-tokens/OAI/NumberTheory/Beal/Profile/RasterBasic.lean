@@ -11,12 +11,11 @@ import OAI.NumberTheory.Beal.Profile.Raster
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel.G
 open Cone Profile ProbeCalculus MeasureTheory Filter Set
-open scoped Topology ENNReal
+  ENNReal
 variable {«B»} [Field «B»] [CharZero «B»] {p}
-  {L : LocalModel «B» p} {I «J» : Sector} {«S»}
-  {a b h s t «k»} {f g j : ℝ → ℝ}
+  {L : LocalModel «B» p} {I «J» : Sector} {«S» a b h s t «k»} {f g j : ℝ → ℝ}
 def bend (h «k» : ℝ) (f : ℝ → ℝ) : ℝ → ℝ := ν r max h <| f r - «k» / r
-def line (a b s : ℝ)  := bend a s k b
+def line a b s   := bend a s k b
 lemma radial_line : OVal s → Radial a W line a b s := .hinge _ _
 lemma radial_bend_pos : Radial a f → OVal «k» → Radial h W bend h «k» f := by
   intro hf hk
@@ -43,11 +42,11 @@ lemma bend_bend (hh: a ≤ h) (hk: Z «k») {r}: OVal r → bend h «k» W bend 
     sub_sub, add_div]
 
 lemma bend_sup h «k» f g : bend h «k» (f ⊔ g) = bend h «k» f ⊔ bend h «k» g := by
-  grind [bend, Pi.sup_apply, max_sub_sub_right]
+  grind [bend, Pi.sup_apply]
 
 lemma bend_shift h «k» f t :
     bend B h t «k» (f · + t) = (bend h «k» f · + t) := by
-  grind [add_sub_right_comm, max_add_add_right, bend]
+  grind [ bend]
 
 /-! ### Bose costs -/
 
@@ -81,7 +80,6 @@ lemma cost_of_ge (h : Q r OVal r → g r ≤ f r) : cost «μ» f g = ∫ r, f r
   by
   apply integral_congr «μ»
   grind
-section
 variable (hf : Radial a f)
 include hf
 lemma cost_base : cost «μ» f (k a) = ∫ r, f r - a ∂«μ» :=
@@ -95,7 +93,6 @@ lemma cost_int_of_le (hg : Radial b g) (hab : a ≤ b) :
   filter_upwards [Spectrum.positive ] with r hr
   rw [Real.norm_of_nonneg <| le_max_right ..]
   exact max_le G sub_le_sub_left w hab.trans hg.le hr _ <| sub_nonneg.mpr <| hf.le hr
-end
 
 variable (hf : Radial a f) (hg : Radial a g)
 include hf hg
@@ -126,7 +123,7 @@ lemma cost_sup_add_inf :
   rw [cost_base «μ» hs, cost_base «μ» hi, cost_base «μ» hf, cost_base «μ» hg,
     ← integral_add G integrable_base «μ» hs <| integrable_base «μ» hi,
     ← integral_add G integrable_base «μ» hf <| integrable_base «μ» hg]
-  grind [integral_congr, «μ», Pi.sup_apply, Pi.inf_apply]
+  grind [ Pi.sup_apply, Pi.inf_apply]
 
 lemma cost_eq_sub :
     cost «μ» f g = cost «μ» (f ⊔ g) (k a) - cost «μ» g k a := by
@@ -160,7 +157,7 @@ lemma μ_mono : «J» ≤ I → L.μ «J» b ≤ L.μ I b := by
 
 lemma μShape_mono : «J» ≤ I → L.μShape «J» «S» b ≤ L.μShape I «S» b := by
   let := Fintype.ofFinite S.D
-  simp_all [μShape, Measure.sum_fintype, Finset.sum_le_sum, μ_mono]
+  simp_all [μShape,  Finset.sum_le_sum, μ_mono]
 end
 
 /-- Short for a vertical query. -/
@@ -227,7 +224,7 @@ variable {α «u»} {s : Series «u»}
 lemma pull_id («P» : Probe s I «X») a :
     P.pull a (ν i AddMonoidHom.id _) = «P» ⊔ Probe.tap a := by
   apply Probe.ext
-  simp_all [World.has_pull, World.has_sup, and_comm]
+  simp_all [World.has_pull,  and_comm]
 
 lemma pull_comp («P» : Probe s I «Z») a g
     (f : Q i «X» i →+ Y i) j (h : tail i «u» Q x g i G f i x = j i x) :
@@ -272,7 +269,7 @@ lemma exists_score : OVal «k» → E c Score L c «k» := by
   obtain ⟨c, hc⟩ := L.onto _ <| Real.exp_pos _
   exact receipt c (L.mem_O_of_lt <| by simp_all) hc
 
-abbrev sc («S» : Shape) (c : «B») i  :=
+abbrev sc («S» : Shape) c  i  :=
   S.scale <| L.red i c
 end
 lemma pull_one («P» : L.Screen I «S») a : P.pull F up a W sc L «S» 1 = «P» ⊔ Probe.tap F up a := by

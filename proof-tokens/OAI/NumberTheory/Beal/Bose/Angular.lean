@@ -1,12 +1,11 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.Partition
 
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.LocalModel.BoseImpl
 open Cone Filter MeasureTheory Topology
 /-- Sector additivity. -/
 def Angular (f : Sector → ℝ)  := ∀ ⦃I «J» K ⦄, I.Split «J» K → f I = f «J» + f K
-section
 variable {f g }
 theorem Angular.sub : Angular f → Angular g → Angular ν I f I - g I := by
   intro hf hg _ _ _ h
@@ -38,7 +37,6 @@ theorem Angular.le_of_tendsto (hf : Angular f)
   filter_upwards [eventually_split I] with D hD
   obtain ⟨«J»,K,«E»,h₁,h₂⟩ := hD
   exact show f I ≤ f D by rw [hf h₁, hf h₂]; linarith [hf0 «J», hf0 K].trans <| hg D
-end
 
 theorem tends_mass : Tendsto Sector.mass atTop <| 𝓝 1 := by
   let «J» (n : ℕ) : Sector

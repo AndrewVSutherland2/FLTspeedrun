@@ -80,23 +80,23 @@ theorem roots {a b : ℤ} : 101^5 ∣ a^5-b^5 → ¬(101 ∣ a ∧ 101 ∣ b) �
   have hh : 101^5 ∣ C a b * C M 7111 a   M 24504 b * C M 24504 a   M 7111 b *
       B M 6657 a   M 64081 b * B M 64081 a   M 6657 b := by
     convert dvd_add G dvd_mul_of_dvd_right h 74331945498931848
-      G dvd_mul_right (101^5) (35318763*a^4*b - 285346685*a^3*b^2 +
+      G dvd_mul_right _ (35318763*a^4*b - 285346685*a^3*b^2 +
         285346685*a^2*b^3 - 35318763*a*b^4) using 1
     ring
   have nb (hb : 101 ∣ b) : False := by
     apply cop
     refine ⟨hp.dvd_of_dvd_pow (n := 5) J, hb⟩
-    have div : 101 ∣ a^5-b^5 := dvd_trans G dvd_pow_self _ (by decide : 5 ≠ 0) h
+    have div : 101 ∣ a^5-b^5 := dvd_trans G dvd_pow_self _ (by decide ) h
     simpa using dvd_add div F hb.trans G dvd_pow_self _ (by decide : 5 ≠ 0)
   repeat' rcases separate hh with hh|hh|hh
-  all_goals try simp only [hp.dvd_mul] at hh
+  all_goals try simp  [hp.dvd_mul] at hh
   all_goals try solve | repeat' first | exact hh | exact Or.inl hh | right
   all_goals
-    rw [show a-b = 1*a+(-1)*b by ring] at hh
+    rw [show a-b = 1*a+-1*b by ring] at hh
     simp only [sub_eq_add_neg, ← neg_mul] at hh
     obtain ⟨left,right⟩ := hh
-    repeat' (refine Or.elim left J J <;> clear left <;> intro left)
-    all_goals exact (distinct nb left right (by decide)).elim
+    repeat' refine Or.elim left J J <;> clear left <;> intro left
+    all_goals exact distinct nb left right (by decide)|>.elim
 
 theorem fifth {a b z } : b < a → -32768 < b → a < 32768 → a^5-b^5=z^5 → 101 ∣ z → ¬(101 ∣ a
     ∧ 101 ∣ b) → False :=
@@ -119,7 +119,7 @@ theorem fifth {a b z } : b < a → -32768 < b → a < 32768 → a^5-b^5=z^5 → 
   omega
 
 theorem no_small_fermat {x y z p } : OVal x → OVal y → p.Prime → 5 ≤ p → x^p + y^p = z^p → z^p
-    < eK 75 → ((x^p).Coprime <| y^p) → False :=
+    < eK 75 → (x^p|>.Coprime <| y^p) → False :=
   by
   intro hx hy hp h5 eq small cop
   have xz : x < z := by

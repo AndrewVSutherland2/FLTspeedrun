@@ -2,11 +2,10 @@
 import OAI.NumberTheory.Beal.ProbeCalculus.Push
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus.Probe
-open Cone Filter
 variable {ι «u»} {L : Series «u»} {I}
   {«X» Y : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
-  {a b} {«P» : Probe L I «X»} {«F» «G»}
+  [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+  {a b} {«P» : Probe L I «X»} 
   (f : Q i «X» i →+ Y i)
 /-- A probe free on all floor-tapped assignments in the kernel descends
 along a surjection. The quotient is its pushforward. -/
@@ -23,7 +22,7 @@ theorem pull_push_of_kernel : (Q i Function.Surjective <| f i) → tap a ≤ «P
 end OAI.NumberTheory.Beal.ProbeCalculus.Probe
 
 namespace OAI.NumberTheory.Beal.ProbeCalculus
-open Cone Filter
+open Cone 
 /-- Probe with bounded length above floor zero. -/
 @[ext]
 structure BProbe {ι «u» } L I («X» : ι → Type)
@@ -33,12 +32,12 @@ structure BProbe {ι «u» } L I («X» : ι → Type)
   bd : E r raw.len ≤ Asymptotic.const «u» r
 
 namespace BProbe
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»}
-  {I «J» K : Sector} {«X» Y «Z» : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
-variable [Q i Finite F «Z» i] [Q i AddCommGroup F «Z» i]
-  {«P» «Q» «R» : BProbe L I «X»} {«F» «G» : BProbe L I Y}
-  {«W» : World L} {x : W.Val «X»} {y : W.Val Y}
+variable {ι «u» } {L : Series «u»}
+  {I «J» K } {«X» Y «Z» : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
+  [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+  [Q i Finite F «Z» i] [Q i AddCommGroup F «Z» i]
+  {«P» «Q»  : BProbe L I «X»} {«F» «G» : BProbe L I Y}
+  {«W» : World L} {x } 
   {κ : Type*} {s : Finset κ}
 /-! ## Lattice -/
 
@@ -169,7 +168,7 @@ theorem defect_sup {«P» «Q» P' Q' : BProbe L I «X»} :
   grind [sup_comm, defect_sup_right]
 
 theorem defect_finset_sup s (p q : κ → BProbe L I «X») :
-    V s.sup p defect F s.sup q ≤ ∑ i ∈ s, V p i defect F q i := by
+    V s.sup p defect F s.sup q ≤ fee i  s V p i defect F q i := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
@@ -178,11 +177,9 @@ theorem defect_finset_sup s (p q : κ → BProbe L I «X») :
     grind [defect_sup.trans]
 
 theorem cap_finset_sup_le s (p : κ → BProbe L I «X») :
-    V s.sup p «cap» ≤ ∑ i ∈ s, V p i «cap» := by simpa using defect_finset_sup s p k ⊥
+    V s.sup p «cap» ≤ fee i  s V p i «cap» := by simpa using defect_finset_sup s p k ⊥
 
 /-! ## Pull -/
-
-section Pull
 variable (f : Q i «X» i →+ Y i)
 
 def pull («F» : BProbe L I Y) (f : Q i «X» i →+ Y i) : BProbe L I «X» :=
@@ -208,7 +205,7 @@ theorem cap_pull_le («F» : BProbe L I Y) : V F.pull f «cap» ≤ F.cap := by
 theorem cap_pull («F» : BProbe L I Y) (hf : tail i «u» Function.Surjective <| f i) :
     V F.pull f «cap» = F.cap := by
   apply scale_inj ..
-  rw [scale_cap, scale_cap, raw_pull]
+  rw [scale_cap,  raw_pull]
   simpa   using Probe.cap_pull_of_surjective f F.raw F.floor hf
 
 theorem pull_le_iff (hf: tail i «u» Function.Surjective <| f i): F.pull f ≤ G.pull f ↔ «F»
@@ -232,7 +229,6 @@ theorem has_pull :
     W.Has V F.pull f raw x ↔
       W.Has (Probe.tap 0 : Probe L I «X») x ∧
       W.Has F.raw μ i «w» f i <| x i «w» := World.has_pull
-end Pull
 
 /-- Capacity of a tuple with independent probes on its coordinates. -/
 theorem cap_tuple {α } [Fintype α] («Q» : α → BProbe L I «X») :
@@ -249,7 +245,7 @@ theorem cap_tuple {α } [Fintype α] («Q» : α → BProbe L I «X») :
     (f := ν i «Q» i |>.pull _)
     <| Finset.mem_univ i).2
 
-def eq_semantic (h : ∀ («W» : World L) x, W.Has (Probe.tap 0 : Probe L I «X») x →
+def eq_semantic (h : ∀ («W» : World L) x, W.Has _ x →
       (W.Has P.raw x ↔ W.Has Q.raw x)) := le_antisymm
     (le_iff.mpr names «W» x hx (h «W» x <| hx.mono Q.floor).mpr hx)
     <| le_iff.mpr names «W» x hx (h «W» x <| hx.mono P.floor).mp hx
@@ -261,7 +257,7 @@ theorem tap_map {a } (hx : W.Has (Probe.tap a : Probe L I «X») x) (f : Q i «X
 
 @[simp] theorem pull_id («P» : BProbe L I «X») : P.pull (ν i .id _) = «P» := by
   apply eq_semantic
-  simp_all [has_pull, and_iff_right]
+  simp_all [has_pull]
 
 theorem pull_pull («F» : BProbe L I «Z») f (g : Q i «X» i →+ Y i) :
     V F.pull f pull g = F.pull ν i f i |>.comp <| g i := by
@@ -288,7 +284,7 @@ theorem pull_add_le («F» : BProbe L I Y) (f g : Q i «X» i →+ Y i) :
 /-! ## Ceilings -/
 
 /-- A ceiling, i.e. vertical tap upper bound. -/
-def Ceil («P» : BProbe L I «X») (t : ℝ)  := P.raw ≤ Probe.tap F up t
+def Ceil («P» : BProbe L I «X») t   := P.raw ≤ Probe.tap F up t
 
 variable {t t'}
 theorem Ceil.of_le (h : Q.Ceil t) (hp : «P» ≤ «Q») : P.Ceil t := raw_mono hp |>.trans h
@@ -309,8 +305,6 @@ theorem ceil_finset_sup {p : κ → BProbe L I «X»} : Z t → (Local i s V p i
 theorem Ceil.pull (h : F.Ceil t) (ht : Z t) (f : Q i «X» i →+ Y i) : F.pull f |>.Ceil t :=
   Probe.le_iff.mpr names _ _ hx has_pull.mpr mk w hx.mono Probe.tap_mono
       (by simp_all) tap_map hx _ |>.mono h
-
-section Tap
 variable {A} [Finite A] [AddCommGroup A]
 theorem len_up t :
     (Probe.tap <| up t : Probe L I k A).len =
@@ -330,8 +324,7 @@ theorem le_tap {«P» : BProbe L I k A} (h : Z t) :
 theorem cap_tap : Z t → (tap t : BProbe L I k A).«cap» = t * Real.log F Nat.card A := by
   intro h
   apply scale_inj «u» I
-  simp_all [scale_cap, raw_tap, len_up]
-end Tap
+  simp_all [ raw_tap, len_up]
 
 /-! ## Cooling down to the floor -/
 
@@ -349,7 +342,7 @@ theorem cool_le («P» : BProbe L I «X») t : P.cool t ≤ «P» := by
   apply raw_cool_le «P»
   simp
 theorem raw_cool («P»: BProbe L I «X») : Z t → V P.cool t raw = P.raw.shift (-up t) ⊔ Probe.tap 0 :=
-  by simp_all [cool, max_eq_left]
+  by simp_all [cool]
 @[simp] theorem cool_bot t : (⊥ : BProbe L I «X»).cool t = ⊥ := le_bot_iff.mp <| cool_le _ _
 theorem cool_sup («P» «Q» : BProbe L I «X») t : («P» ⊔ «Q»).cool t = P.cool t ⊔ Q.cool t := by
   apply raw_injective
@@ -363,16 +356,16 @@ theorem cool_finset_sup (s : Finset κ) (p : κ → BProbe L I «X») t :
 theorem cool_pull («F» : BProbe L I Y) (f : Q i «X» i →+ Y i) t :
     V F.pull f cool t = V F.cool t pull f := by
   apply raw_injective
-  simp only [cool, raw_pull, Probe.pull_sup, Probe.shift_pull, zero_add, Probe.pull_tap]
-  simp [← Probe.pull_raise, sup_eq_left.mpr _]
+  simp  [cool, raw_pull, Probe.pull_sup, Probe.shift_pull,  Probe.pull_tap]
+  simp [← Probe.pull_raise]
 
 theorem shift_cool («P» : BProbe L I «X») : Z t → (P.cool t).raw.shift F up t = P.raw ⊔ Probe.tap
     F up t :=
   by
-  simp_all [raw_cool, Probe.shift_sup, Probe.shift_shift, neg_add_cancel, Probe.shift_zero,
-    Probe.shift_tap, zero_add]
+  simp_all [raw_cool, Probe.shift_sup, Probe.shift_shift, 
+    Probe.shift_tap]
 
 theorem defect_up («P» : BProbe L I «X») : Z t → P.raw.defect w Probe.tap up t = scale «u» I
     V P.cool t «cap» :=
   by
-  grind [Probe.defect, shift_cool, Probe.len_shift, add_sub_cancel_right, scale_cap]
+  grind [Probe.defect, shift_cool, Probe.len_shift,  scale_cap]

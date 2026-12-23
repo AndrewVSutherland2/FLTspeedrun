@@ -1,9 +1,9 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Beal.Rate
-noncomputable section
+
 open NumberField Filter
-open scoped Kronecker
+  Kronecker
 namespace OAI.NumberTheory.Beal
 open Cone WindowPrice
 def Packet.slice {K } [Field K] {q A L } («P» : Packet K q <| A × L)

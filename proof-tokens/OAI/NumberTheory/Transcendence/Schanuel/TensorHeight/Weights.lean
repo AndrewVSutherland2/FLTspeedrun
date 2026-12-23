@@ -6,13 +6,9 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Duality
 /-!
 # Grouping words and restricting to nonnegative weights
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 open Tensor TensorPrice
-open scoped Classical
 open Filter Multiplicative
-set_option maxHeartbeats 50000
 abbrev GradedTensor K «S» [Field K] := (Multiplicative ℕ × Obj K «S») × Multiplicative ℤ
 
 variable {K «S»} [Field K] {I}
@@ -39,14 +35,12 @@ def issues: F Submonoid G GradedTensor K «S» → ℕ → WeightTest K «S»:= 
   «M»
 
 variable [NumberField K] [Places K]
-section
-variable («P» : WeightedPrices K «S» I) (b : I → ℝ)
+variable («P» : WeightedPrices K «S» I) (b )
 def reserve (s : Set <| GradedTensor K «S»)  := Submonoid.closure <| s ∩ P.bank b
-def Cashable (a δ : ℝ)
+def Cashable a δ 
     (t : Multiplicative ℕ × Obj K «S») s c  :=
   let n := toAdd t.1
   HasSpanBound t.2 B M n a B M n δ  c B M n δ  c <| issues W reserve «P» b s n
-end
 
 lemma batch («P» : WeightedPrices K «S» I) b a δ :
     Batch <| Cashable «P» b a δ where
@@ -55,15 +49,15 @@ lemma batch («P» : WeightedPrices K «S» I) b a δ :
     gcongr
     gcongr
   one := by
-    simp  [Cashable, Prod.snd_one, Prod.fst_one, toAdd_one, Nat.cast_zero, zero_mul, add_zero]
+    simp  [Cashable]
     exact HasSpanBound.one <| Submonoid.one_mem _
   mul hx hy := by
-    simp  [Cashable, Prod.snd_mul, Prod.fst_mul, toAdd_mul, Nat.cast_add, add_mul]
+    simp  [Cashable, add_mul]
     rw [add_add_add_comm <| _*δ, add_add_add_comm _]
     exact hx.mul hy fun _ _ _ _ hr hs _ => Submonoid.mul_mem _ hr hs
 
 variable {«P» : WeightedPrices K «S» I} {b : I → ℝ} {a δ}
-lemma cash {n : ℕ} {x : Obj K «S»} {e c : ℝ} : OVal n → HasSpanBound x B M n a e e (P.within
+lemma cash {n : ℕ} {x } {e c } : OVal n → HasSpanBound x B M n a e e (P.within
     (n * b ·)) → e ≤ n*δ + c → E s s.Finite ∧ Cashable «P» b a δ (ofAdd n, x) s c :=
   by
   intro hn h le
@@ -156,5 +150,5 @@ theorem redeem (r : Raw ..) {c ε } : OVal c → OVal ε → a + ε/2 + c + 2 * 
     Set.Subset.rfl le_rfl J
   rw [bits_fun, Nat.card_fin]
   linarith  [mul_nonpos_of_nonneg_of_nonpos F Nat.cast_nonneg n room,
-    h2, bits_nonneg <| LocalIndex K]
-  linarith  [h2, bits_nonneg <| LocalIndex K]
+     bits_nonneg <| LocalIndex K]
+  linarith  [ bits_nonneg <| LocalIndex K]

@@ -6,7 +6,7 @@ import OAI.NumberTheory.Beal.ProbeCalculus.Pack
 noncomputable section
 
 namespace OAI.NumberTheory.Beal.ScaledModel
-open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Filter MeasureTheory
+open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile  
 variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
   («Z» : ScaledModel v κ)
 /-- Radial profile probe (for `Radial a f`). Includes windows and profiles with tails. -/

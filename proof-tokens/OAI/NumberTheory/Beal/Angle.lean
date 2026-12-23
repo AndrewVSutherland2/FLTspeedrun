@@ -1,6 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cone.Geometry
-noncomputable section
+
 namespace OAI.NumberTheory.Beal
 open Cone
 /-- The sectors about a bilinear gate. All slopes in `[-1,1]`. Left, right
@@ -49,7 +49,7 @@ lemma radii {x y z r₁ r₂ r } (hx : x ∈ g.left) (hy : y ∈ g.right) (hz : 
   g.radii_wide hx hy F g.mid_le_wide hz hr he hv
 attribute [simp] mass_left mass_right mass_mid
 /-- Inputs numbered zero (`false`) and one (`true`). -/
-def side (b : Bool)  := cond b g.right g.left
+def side b   := cond b g.right g.left
 @[simp] lemma side_false : g.side false = g.left := rfl
 @[simp] lemma side_true : g.side true = g.right := rfl
 lemma side_le b : g.side b ≤ g.all := by

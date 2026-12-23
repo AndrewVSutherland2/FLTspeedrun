@@ -11,7 +11,7 @@ the two copies, and each other cell tests a two-column projection.
 
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
-open scoped Classical
+open  Classical
 structure RealizationLoom {α : Type} {b } (lab : α → Fin b → Bool) (wt : α → ℤ) n m where
   le : b ≤ u m
   Word : Type
@@ -54,17 +54,15 @@ def grid n m : Map <| «V» n m := by
 @[simp] theorem flip : X grid n m flip = turn := rfl
 
 /-! ### Disk calculation by sweeping rows  -/
-
-section
 open Map
 
 theorem row_sweep («u» r d l : Fin _ → Plane) : (Q j «u» j + r j + d j + l j = 0) → (∀ j :
     Fin m, l j.succ = - r j.castSucc) → r F Fin.last m = 0 → (List.ofFn «u» ++
     V List.ofFn d reverse).sum + l 0 = 0 ∧
     S j area [«u» j,r j,d j,l j] = area (List.ofFn «u» ++ V List.ofFn d reverse) := by
-  have auxLemma «u» r d l (closed : «u» + r + d + l = 0) «X» (h : X.sum = r) :
-    («u» :: («X» ++ [d])).sum + l = 0 ∧
-    area [«u»,r,d,l] + area «X» = area («u» :: («X» ++ [d]))
+  have auxLemma «u» r d l closed  «X» (h : X.sum = r) :
+    («u» :: «X» ++ [d]).sum + l = 0 ∧
+    area [«u»,r,d,l] + area «X» = area («u» :: «X» ++ [d])
   constructor
   simpa [h, ← add_assoc]
   change area ([«u»,r,d] ++ [l]) + _ = _
@@ -111,7 +109,7 @@ theorem disk hb : grid n m |>.Disk <| List.ofFn fun «k» : Fin b => (start hb �
   rw [← area_map_neg <| List.ofFn ν j «u» ((i.castSucc,j),2), List.map_ofFn]
   exact congrArg (area ∘ List.ofFn) <| funext ν j by
     simpa using hu.neg ((i.castSucc,j),2) <| off _ _ <| by decide
-  rw [totalArea_eq, Fintype.sum_prod_type, List.map_ofFn]
+  rw [totalArea_eq, Fintype.sum_prod_type]
   simp_rw [hrow]
   rw [Finset.sum_sub_distrib, Fin.sum_univ_succ,
     Fin.sum_univ_castSucc _, (by
@@ -119,7 +117,7 @@ theorem disk hb : grid n m |>.Disk <| List.ofFn fun «k» : Fin b => (start hb �
     rw [area_prefix _ F Nat.zero_le _ μ j _ by
       apply hu.zero _ <| off _ _ <| by decide
       simp]
-    simp : A _ 2 = 0), add_zero]
+    simp : A _ 2 = 0)]
   simp_rw [hstep]
   simp
   apply area_prefix ..
@@ -129,7 +127,6 @@ theorem disk hb : grid n m |>.Disk <| List.ofFn fun «k» : Fin b => (start hb �
   obtain ⟨«k»,he⟩ := List.mem_ofFn.mp he
   have hj' : Fin.castLE hb «k» = j := congrArg (·.1.2) he
   grind
-end
 
 def terminal b (v : «V» n m) : Option <| Fin b :=
   if h : v.1 = 0 ∧ v.2.val < b then some ⟨v.2,h.2⟩ else none
@@ -137,7 +134,7 @@ theorem terminal_iff hb (v : «V» n m) «k» :
     terminal b v = some «k» ↔ v = start hb «k» := by grind [terminal, start, Prod.ext]
 theorem panel (hb : b ≤ u m) : grid n m |>.Panel <| terminal b where
   preconn := by
-    have h i j : grid n m |>.Reach (0,0) (i,j)
+    have h i j : grid n m |>.Reach (00) (i,j)
     induction i using Fin.induction with
     | zero =>
       induction j using Fin.induction with
@@ -148,7 +145,7 @@ theorem panel (hb : b ≤ u m) : grid n m |>.Panel <| terminal b where
     | succ i ih =>
       apply ih.trans
       simpa using grid .. |>.reach_flip ((i.castSucc,j),2)
-    exact fun (i,j) (i',j') => h .. |>.symm.trans <| h ..
+    exact fun (ij) (iq') => h .. |>.symm.trans <| h ..
   each «k» := by simp [terminal_iff hb]
   stub := by
     rintro ⟨⟩ h
@@ -184,7 +181,7 @@ def run : α → Q v State L v := μ a v mk (L.row .., L.col ..) L.valid a ..
 def valid («u» : Q v State L v)  := grid .. |>.Match <| LocalRule.messages F rule L «u»
 
 theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := by
-  have auxLemma' {«X» Y : Type} {f : «X» → ℤ} {g : Y → ℤ} {e } (he : Function.Injective e)
+  have auxLemma' {«X» Y } {f : «X» → ℤ} {g : Y → ℤ} {e } (he : Function.Injective e)
     (hz : ∀ x ∉ Set.range e , f x = 0) (hv : Q y f F e y = g y) : ∑ᶠ x, f x = ∑ᶠ y, g y
   rw [← funext hv, ← finsum_mem_range he]
   apply finsum_congr
@@ -219,7 +216,7 @@ theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := 
       (i,0)) μ «u» hu ite_eq_right ν h hu <|
       auxLemma h.1
   intro a
-  simp only [show slab L |>.G.Match
+  simp  [show slab L |>.G.Match
     <| LocalRule.messages V slab L rule _ from (by
       rintro ⟨⟨i,j⟩,p⟩
       fin_cases p
@@ -251,7 +248,7 @@ theorem small {«w» } (h : Nat.card L.Word ≤ eK «w») : slab L |>.Small M u 
     rw [Nat.card_prod, pow_add]
     exact Nat.mul_le_mul h h
     intro s
-    change |if v = (0,0) then L.score s.val.2 else 1| ≤ 1
+    change |if v = (00) then L.score s.val.2 else 1| ≤ 1
     have := L.small s.val.2
     grind
 end LoomGrid

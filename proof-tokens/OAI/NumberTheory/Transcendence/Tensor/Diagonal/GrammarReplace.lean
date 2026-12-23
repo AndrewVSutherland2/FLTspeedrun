@@ -31,8 +31,6 @@ of alternative windows per descriptor. We show how to build a new deck
 representing all assemblies of the alternatives. Each new configuration
 is uniquely an old configuration with one choice per part.
 -/
-
-section
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar
 open Function Window Classical
@@ -48,7 +46,7 @@ structure CutDeck b D rate «cap» extends Deck b D where
           Injective (name ∘ f) ∧ Cut «G» (name ∘ f) (part ∘ f) rate «cap»
 
 namespace CutDeck
-variable {b : ℕ} {D : Type} {rate «cap» : ℕ} {x : Fin b → Bool}
+variable {b D } {rate «cap» x }
     (L : CutDeck b D rate «cap»)
 
 def outer (s : Socket L.K)  := L.peer s.1 ≠ L.peer s.2
@@ -82,7 +80,6 @@ variable (d : L.Desc)
 def layout  := d.spec.choose
 abbrev «k» := d.layout.k
 abbrev «W» : Window b d.k := d.layout.W
-section
 variable (v : d.W.V)
 abbrev row := d.layout.row v
 theorem tab_row : Multiset.tab d.row = d.rows := d.spec.choose_spec
@@ -90,7 +87,6 @@ theorem tab_row : Multiset.tab d.row = d.rows := d.spec.choose_spec
 /-- Boundary sockets. -/
 def edge s := onPorts L.sock d.row <| d.W.stub s
 abbrev rule := L.rule <| d.row v
-end
 abbrev size := d.rows.card
 abbrev terms := L.terms d.rows
 abbrev mass q := L.mass q d.rows
@@ -102,7 +98,7 @@ theorem k_le : d.k ≤ 4 * d.size := by
 
 def size_pos := d.card ▸ Nat.card_pos
 theorem terms_zero : d.terms = 0 ↔ Q v d.W.terminal v = none := by
-  simp [terms, Knit.terms_zero, ← d.tab_row, «W», row, d.layout.term]
+  simp [ Knit.terms_zero, ← d.tab_row,  d.layout.term]
 
 theorem k_pos (h : d.terms = 0) : OVal d.k := d.layout.pos <| d.terms_zero.mp h
 end Desc
@@ -232,7 +228,7 @@ theorem exhibit [HasOpenLift] (c : L.Cfg x) : Nonempty <| L.Exhibit c := by
     rintro ⟨⟨«u»,hu⟩,j⟩
     refine L.outer_iff hm («u»,j) |>.trans <| Iff.trans J V range _ symm
     grind
-    rintro ⟨«u»,j⟩ hd
+    rintro _ hd
     exact G.induce_flip_of_pos _ _ (not_not.mp ν h hd <| range _ |>.mpr h) ▸ hm _
     intro he
     by_contra hk
@@ -366,27 +362,20 @@ namespace Catalog
 variable {«E»} («C» : L.Catalog «E»)
 abbrev «J» d := Fin <| C.count d
 abbrev Tag := (d : L.Desc) × C.J d
-section
 variable (t : C.Tag)
 abbrev win := C.alt t.1 t.2 |>.«W»
 abbrev edge := t.1.edge
-end
 abbrev «R» := Vert C.win
-section
 variable (r : C.R)
 def bit := C.alt .. |>.bit r.2
 def terminal := C.win r.1 |>.terminal r.2
-end
 abbrev sock := Zipper.sock C.win C.edge
-
-section
 variable (p : Multiset C.Tag)
 /-- Input expansion of a multiset of tags. -/
 def before := flat <| p.map Sigma.fst
 
 /-- Output expansion. -/
 def after := p.bind <| Zipper.rows C.win
-end
 
 /-- Repackaging map (inverse of `after` on balanced records). -/
 abbrev pack := Zipper.pack C.win
@@ -463,14 +452,12 @@ theorem valid_after p :
 /-- Send a new configuration to the old. -/
 def back («u» : C.output.Cfg x) : L.Cfg x :=
   mk _ C.valid_after _ |>.mp <| V C.after_pack u.valid.bal symm ▸ u.valid
-
-section
 variable {c : L.Cfg x} («P» : L.Exhibit c)
 abbrev Choices := (i : P.I) → C.J <| P.d i
 abbrev tag : C.Choices «P» → P.I → C.Tag := μ j i mk _ j i
 abbrev tags j := Multiset.tab <| C.tag «P» j
 theorem before_tags j : C.before G C.tags «P» j = c.rows := by
-  simp_all [before, tags, Multiset.map_tab, P.rows]
+  simp_all [before,  P.rows]
 
 /-- Expand an exhibit with a tuple of choices. -/
 def expand : C.Choices «P» → C.output.Cfg x := by
@@ -496,7 +483,6 @@ def equiv : C.Choices «P» ≃ {«u» // C.back «u» = c} := by
     (k rfl) (k rfl) (by
     rw [← C.pack_after <| C.tags .., ← C.pack_after <| C.tags «P» «k»]
     exact congrArg (C.pack ·.val.rows) h : C.tags .. = C.tags ..)) i).2
-end
 
 /-! ### Accounting identities -/
 

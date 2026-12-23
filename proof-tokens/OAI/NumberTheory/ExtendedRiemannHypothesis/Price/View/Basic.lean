@@ -9,8 +9,6 @@ relations, but views bundle additional properties. This API lets one
 work either at the level of views (e.g. as a semilattice), or at the
 level of local data by reducing to `rel`.
 -/
-
-section
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.View
 variable {«S» S' S'' «X» A «B» I}
 /-! ## Suprema -/
@@ -27,7 +25,7 @@ theorem join_eq_sup {«J»} [Fintype «J»] («V»: «J» → View «S» «X»):
 
 /-! ## Signals held -/
 
-variable {«V» «W» : View «S» «X»} {s : «S»} {f : «X» → A}
+variable {«V»  : View «S» «X»} {s : «S»} {f : «X» → A}
 @[simp] theorem copies_le_iff {t } : copies t f ≤ «V» ↔ Local s t V.Has s f :=
   ⟨fun h _ hs _ _ «k» => h «k» hs, fun h _ _ _ «k» e => h _ e «k»⟩
 theorem has_copies {t } (hs : s ∈ t) (f : «X» → A) : copies t f |>.Has s f :=
@@ -38,23 +36,18 @@ theorem copies_eq_sup (t : Finset «S») (f : «X» → A) : copies t f = t.sup 
   ext ; grind [rel_copies, rel_finset_sup, rel_copy]
 
 @[simp] theorem copies_empty (f : «X» → A) : copies (∅ : Finset «S») f = ⊥ := by ext; simp
-section
-variable (s : «S»)
+variable (s )
 @[simp] theorem copies_singleton (f : «X» → A) : copies {s} f = copy s f := by ext; simp
 theorem copies_union [DecidableEq «S»] (t «u» : Finset «S») (f : «X» → A) :
     copies (t ∪ «u») f = copies t f ⊔ copies «u» f := by simp [copies_eq_sup, Finset.sup_union]
 @[simp] theorem copy_const (a : A) : copy s (fun _ : «X» => a) = ⊥ := by ext; simp
-end
 
 /-! ## Label changes and site changes -/
-
-section
-variable («V» : View «S» «X»)
+variable («V» )
 @[simp] theorem map_id : V.map id = «V» := by ext; simp
 theorem map_map p (q : S' → S'') : V V.map p map q = V.map (q ∘ p) := by
   ext
   use names h s e h _ e s rfl, fun h _ e s e' => h s <| congrArg q e' |>.trans e
-end
 
 @[simp] theorem map_bot (p : «S» → S') : (⊥ : View «S» «X»).map p = ⊥ := by ext; simp
 theorem map_sup («V» «W»: View «S» «X») (p : «S» → S') : («V» ⊔ «W»).map p = V.map p ⊔ W.map p := by
@@ -82,6 +75,5 @@ end OAI.NumberTheory.ExtendedRiemannHypothesis.View
 /-! ## Compatibility with layout operations -/
 
 namespace OAI.NumberTheory.Transcendence.Tensor.Layout
-open OAI.NumberTheory.ExtendedRiemannHypothesis
-variable {«S» «X» Y} [Finite «X»] [Finite Y]
+variable {«S» «X» Y} [Finite «X»] 
 @[simp] theorem separates_view (L : Layout «S» «X») : L.view.Separates := μ _ _ L.separate

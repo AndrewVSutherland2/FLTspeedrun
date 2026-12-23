@@ -4,7 +4,6 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 namespace Fontaine
 open DualNumber TrivSqZeroExt
-section
 variable {K : Type} [Field K] [CharZero K] {«S» : Type} [CommRing «S»]
 open KaehlerDifferential TensorProduct
 -- Smoothness of K splits the conormal map, so the differential of the kernel
@@ -47,12 +46,11 @@ lemma dual_surj [IsDomain «S»] (f: «S» →+* K) «u»: Function.Surjective f
             map_mul' := J }, k rfl, congrArg Neg.neg hφ⟩
   all_goals
     intros
-    simp [d, Derivation.leibniz, tmul_add,
+    simp [d,  tmul_add,
       Algebra.smul_def, RingHom.algebraMap_toAlgebra, add_comm] <;> try rfl
   rename_i x y
   rw [← mul_neg, mul_comm <| f y, ← neg_mul]
   rfl
-end
 
 variable {p} («F» : Fontaine p)
 lemma exists_dual :
@@ -94,7 +92,7 @@ def dual := F.exists_dual.choose
 @[simp] lemma snd_dual_param : snd F F.dual F.param = -1 := F.exists_dual.choose_spec.2
 
 /-- Teichmüller fractions, as a subset of the dual numbers. -/
-def Fraction (x : DualNumber ℂ_[p])  :=
+def Fraction x   :=
   ∃ a ∈ F.T, ∃ b ∈ F.T, F.θ b ≠ 0 ∧ x * F.dual b = F.dual a
 lemma frac_mul {x y} : F.Fraction x → F.Fraction y → F.Fraction M x y := by
   rintro ⟨a,ha,b,hb,b0,he⟩ ⟨c,hc,d,hd,d0,he'⟩
@@ -109,7 +107,7 @@ lemma frac_range {x} : F.Fraction x → ‖fst x‖ ≤ 1 → x ∈ F.dual.range
   use c, (by rwa [isUnit_iff_isUnit_fst, F.fst_dual, isUnit_iff_ne_zero] : IsUnit _).mul_left_cancel
     <| by rw [← map_mul, ← he, mul_comm]
 
-def jet (x : ℂ_[p])  :=
+def jet x   :=
   if ‖x‖ ≤ 1 then F.dual <| F.bracket x else (F.dual <| F.bracket x⁻¹)⁻¹
 lemma jet_spec x : fst F F.jet x = x ∧ F.Fraction F F.jet x := by
   unfold jet
@@ -121,11 +119,11 @@ lemma jet_spec x : fst F F.jet x = x ∧ F.Fraction F F.jet x := by
     have hs  :=
       F.bracket_spec <| by rw [norm_inv]; exact inv_le_one_of_one_le₀ V not_le.mp h le
     rw [fst_inv, F.fst_dual, hs, inv_inv]
-    have hne : F.θ (F.bracket x⁻¹) ≠ 0
+    have hne : F.θ _ ≠ 0
     apply hs ▸ inv_ne_zero
     rintro rfl; simp at h
     refine ⟨rfl, _, F.T.one_mem, _, F.bracket_mem _, hne, J⟩
-    simp_all [map_one, F.fst_dual, TrivSqZeroExt.inv_mul_cancel]
+    simp_all [ TrivSqZeroExt.inv_mul_cancel]
 
 @[simp] lemma fst_jet x : fst F F.jet x = x := F.jet_spec x |>.1
 def D x := snd <| F.jet x

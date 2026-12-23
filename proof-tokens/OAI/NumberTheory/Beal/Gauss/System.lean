@@ -20,13 +20,11 @@ theorem scale_var g r n : V a.scale g var r n = a.var M g r n := rfl
 def num («ν»: Type) [Finite «ν»] : «ν» ↪ ℕ := mk _ Countable.exists_injective_nat «ν» |>.choose_spec
 
 variable {«ν»} [Finite «ν»]
-section
 variable («w» : «ν» → ℝ)
 def x j := a.var F «w» j <| num «ν» j
 def eval := MvPolynomial.eval₂Hom a.emb <| a.x «w»
 
 @[simp] theorem eval_C c : a.eval «w» F MvPolynomial.C c = a.emb c := by simp [eval]
-end
 @[simp] theorem eval_X «w» (j : «ν») : a.eval «w» F MvPolynomial.X j = a.x «w» j := by simp [eval]
 def Generic (p : PriceAt «B») := R r n p.av G a.var r n = Real.exp (-r)
 variable {a : Arena A «B»} {p } (h : a.Generic p)

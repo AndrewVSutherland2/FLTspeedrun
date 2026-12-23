@@ -2,14 +2,11 @@
 import OAI.NumberTheory.Beal.ProbeCalculus.ProbeBasic
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
-open OAI.NumberTheory.Beal.Cone Filter
-open scoped Classical
+open OAI.NumberTheory.Beal.Cone 
 variable {ι «u»} {L : Series «u»} {«W» : World L}
-  {«X» Y : ι → Type}
-  {«C» : ι → Type} [Q i Finite F «C» i] [Q i Nonempty F «C» i]
-variable {I «J» a b c}
-variable {x} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+  {«X» Y «C» : ι → Type} [Q i Finite F «C» i] [Q i Nonempty F «C» i]
+  {I «J» a b c x} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
+  [Q i Finite F Y i] [Q i AddCommGroup F Y i]
 namespace Raw
 /-- The context on a free sector-I port and seed, carrying the probe itself. -/
 @[simps]
@@ -33,8 +30,8 @@ namespace Ctx
 /-- Exchange seeds and change variable in the port. -/
 def portSwap {A «G» U «V» : Type} [AddCommGroup «G»] (x : A → «G») :
     (A × «G» × «V») × U ≃ (A × «G» × U) × «V» where
-  toFun z := ((z.1.1, x z.1.1 + z.1.2.1, z.2), z.1.2.2)
-  invFun z := ((z.1.1, -x z.1.1 + z.1.2.1, z.2), z.1.2.2)
+  toFun z := P(z.1.1, x z.1.1 + z.1.2.1, z.2) z.1.2.2
+  invFun z := P(z.1.1, -x z.1.1 + z.1.2.1, z.2) z.1.2.2
   left_inv _ := by simp
   right_inv _ := by simp
 
@@ -50,12 +47,12 @@ theorem port_swap «P» «Q» {Γ : Ctx L «C»} {x : Q i «C» i → «X» i} (
     have ha := additiveEnv_atom («X» := «X» i) I
     use receipt hc G ha.add F ha.neg G Env.local_atom.mpr hi hc hy hv, hu
   body := .of_forall ν i by
-    simp  [prod_b, att_b, Raw.port_b, Body.comap_add, Body.comap_comap,
-      Function.comp_def, portSwap, Equiv.coe_fn_mk, neg_add_cancel_left]
+    simp  [
+      Function.comp_def, portSwap]
     grind
 
 variable {Γ : Ctx L «C»} {x : Q i «C» i → «X» i}
-variable («P») {«Q» }
+  («P») {«Q» }
 theorem port_mixed : Γ.Typed I x → Γ.Supplies «Q» x → V Γ.prod F Q.port I inc «P»
     (μ i z x i z.1 + z.2.1) + Q.len I =
       V P.port I inc «Q» (k Prod.fst) + P.len I := by
@@ -83,12 +80,10 @@ def inc_le_port (hx : Γ.Typed I x) (hq : Γ.Supplies «Q» x) := Γ.inc_le_inc_
 end Ctx
 
 namespace Probe
-section
 variable («P» : Probe L I «X»)
 /-- Length, the port cost above seed cost. -/
 def len := P.rep.len I
 theorem len_def : P.len = P.rep.len I := rfl
-end
 theorem port_inc_eq_zero {«P» «Q» : Raw L «X»} :
     V Q.port I inc «P» (k Prod.fst) = 0 ↔ «mk» I «P» ≤ «mk» I «Q» := by
   rw [mk_le_mk]
@@ -111,7 +106,7 @@ theorem len_strictMono : StrictMono (len : Probe L I «X» → Asymptotic «u»)
   rw [port_inc_eq_zero.mpr h.le] at e
   have hpos  :=
     lt_of_le_of_ne (P.port I |>.inc_nonneg _ _) <| Ne.symm <| mt port_inc_eq_zero.mp h.not_ge
-  grind [len_mk, lt_add_of_pos_left]
+  grind [len_mk]
 
 theorem len_mono : Monotone (len : Probe L I «X» → Asymptotic «u») := len_strictMono.monotone
 variable (h : «P» ≤ «Q»)
@@ -128,11 +123,11 @@ namespace Raw
 variable («P» : Raw L «X») («Q» : Raw L Y) (f : Q i «X» i →+ Y i)
 theorem seed_ask : X P.ask «Q» f seed = V P.prod «Q» seed := by
   refine Ctx.ext rfl <| funext ν i J
-  simp [seed_b, ask, Body.comap_comap, Function.comp_def, map_zero]
+  simp [ Function.comp_def]
 
 theorem seed_tr I : (P.tr I «Q» f).seed = X P.ask «Q» f port I := by
   refine Ctx.ext rfl <| funext ν i J
-  simp [seed_b, port_b, tr, ask, Body.comap_comap, Function.comp_def, zero_add]
+  simp [ Function.comp_def]
 
 def trEquiv i : Y i × «X» i × P.Y i × Q.Y i ≃ («X» i × P.Y i) × Y i × Q.Y i where
   toFun z := ((z.2.1,z.2.2.1),(z.1 + f i z.2.1,z.2.2.2))
@@ -145,7 +140,7 @@ theorem len_ask I :
   rw [len, len, Ctx.inc,  (⟨.of_forall fun _ _ _ _ => and_assoc,
     .of_forall ν i by
         simp
-        rfl⟩ : P.ask «Q» f |>.port I |>.Iso (P.port I |>.att «Q» μ i z f i z.1)
+        rfl⟩ : P.ask «Q» f |>.port I |>.Iso _
       k Equiv.prodAssoc ..).price, seed_ask, seed_price_prod]
   abel
 
@@ -168,14 +163,13 @@ theorem len_ask_add_tr: I ≤ «J» → X P.ask «Q» f len I + (P.tr I «Q» f)
   abel
 end Raw
 
-def Probe.cap («P» : Probe L I «X») (a : Plane)  :=
+def Probe.cap («P» : Probe L I «X») a   :=
   P.len - (Probe.tap a : Probe L I «X»).len
 
 namespace Probe
-section
 variable («P» «Q» : Probe L I «X»)
 def defect := («P» ⊔ «Q»).len - Q.len
-def Close (d : Asymptotic «u»)  := P.defect «Q» ≤ d ∧ Q.defect «P» ≤ d
+def Close d   := P.defect «Q» ≤ d ∧ Q.defect «P» ≤ d
 theorem len_ask_add_tr («P» : Probe L I «X») («Q» : Probe L «J» Y) f : I ≤ «J» → X P.ask «Q» f len +
     X P.tr «Q» f len = P.len + Q.len :=
   by
@@ -184,7 +178,6 @@ theorem len_ask_add_tr («P» : Probe L I «X») («Q» : Probe L «J» Y) f : I
 
 theorem len_sup_add_len_inf : («P» ⊔ «Q»).len + («P» ⊓ «Q»).len = P.len + Q.len :=
   len_ask_add_tr «P» «Q» _ le_rfl
-end
 theorem defect_mk I («P» «Q» : Raw L «X») :
     X «mk» I «P» defect G «mk» I «Q» = V Q.port I inc «P» k Prod.fst := by
   rw [defect, sup_comm, ← ask_id, ← mk_ask _ _ _ le_rfl, len_mk, len_mk,
@@ -198,7 +191,7 @@ theorem Ctx.inc_le_defect {«P» «Q» } {Γ : Ctx L «C»} {x : Q i «C» i →
 
 /-! ### Defect and approximation -/
 
-variable {«P» «Q» «R» : Probe L I «X»}
+variable {«P» «Q»  : Probe L I «X»}
 namespace Probe
 theorem defect_nonneg («P» «Q» : Probe L I «X») : Z P.defect «Q» := sub_nonneg.mpr <| len_mono
   le_sup_right
@@ -274,8 +267,6 @@ theorem port_pi {κ } [Fintype κ] {«X» : κ → ι → Type}
         simp
         rfl⟩
 end Raw
-
-variable {«P» «Q» «R» : Probe L I «X»}
 namespace Probe
 theorem len_pi {κ } [Fintype κ] {«X» : κ → ι → Type}
     [R j i Finite <| «X» j i] [R j i AddCommGroup <| «X» j i] («P» : Q j Probe L I <| «X» j) :

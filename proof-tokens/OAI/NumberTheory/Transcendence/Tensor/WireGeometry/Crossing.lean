@@ -73,7 +73,7 @@ theorem shifted K [Field K] t «u» δ: OVal t → OVal «u» → -(t^2 + «u»^
   · rw [card_channel, Fintype.card_coe]
   · funext ⟨mk i j,a,b⟩
     by_cases he : a = b <;> by_cases he' : i = j <;>
-      simpa [«W», wire, Cut.eval, rev, Factors.entry, he, he'] using
+      simpa [«W», wire, Cut.eval, rev, Factors.entry,  he'] using
         congrArg (Int.cast : ℤ → K) (hF i j a b).symm
 
 theorem nonempty_of_bits_eq {x } {n : ℕ} : OVal n → OVal x → bits «X» = x * n → Nonempty «X» := by
@@ -106,7 +106,7 @@ lemma cut [Fintype «X»] [Fintype Y] [Fintype «R»] [Nonempty «R»]
   rw [h.2.1.1 rfl, h.2.2.1 rfl, h.1.1 rfl]
   intro a b h; dsimp
   rw [h.2.1.2 rfl, h.2.2.2 rfl, h.1.2 rfl]
-  simp [Fintype.sum_prod_type, Cut.eval, «W», wire]
+  simp [Fintype.sum_prod_type, Cut.eval,  wire]
   have swap a b :
       P.real (localVal |>.prod <| wl a b «X») (f.eval ∘ Prod.swap) =
         P.real (wl a b «X» |>.prod <| localVal) f.eval
@@ -125,7 +125,7 @@ lemma cut [Fintype «X»] [Fintype Y] [Fintype «R»] [Nonempty «R»]
   linarith
 
 lemma real_wire a b : P.real W wl a b Bool G «W» K Bool = Ω {a,b} * Real.log 2 := by
-  simp [FlexPrice.real, wl, «W», P.val_wire]
+  simp [FlexPrice.real,  P.val_wire]
 
 /-- The width on pairs obeys the wire laws. -/
 theorem price_laws : WireLaws μ a b Ω {a,b} where
@@ -141,7 +141,7 @@ theorem price_laws : WireLaws μ a b Ω {a,b} where
     intro a b z a' b' z' t ht h h'
     let place (c d : «S») (i : Bool) := if i then d else c
     have he c d : (wl false true Bool).map G place c d = wl c d Bool
-    simp [wl, Layout.wire, place]
+    simp [ place]
     have hc := P.real_between W wl false true Bool G «W» K Bool
       G place a a' G place b b' G place z z' ht <| by intro i _; cases i; assumption; assumption
     rw [he, he, he, real_wire, real_wire, real_wire] at hc

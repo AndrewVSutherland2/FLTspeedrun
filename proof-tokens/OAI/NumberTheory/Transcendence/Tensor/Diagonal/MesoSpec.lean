@@ -12,8 +12,6 @@ cables). Here we want a certificate as in the bounded-scale separator, now
 with the test and key functions themselves of low bit complexity.
 
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 /-! ### Environment codec -/
 

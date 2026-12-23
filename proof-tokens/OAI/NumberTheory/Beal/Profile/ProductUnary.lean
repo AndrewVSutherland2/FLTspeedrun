@@ -4,16 +4,15 @@ import OAI.NumberTheory.Beal.Cut
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel
 section
-open Cone Profile ProbeCalculus MeasureTheory Filter Set
-open scoped Topology ENNReal
-variable {«B» : Type} [Field «B»] [CharZero «B»] {«p» : Nat.Primes}
-variable {«L» : LocalModel «B» «p»} {I «J» : Sector} {«S» : Shape}
+open Cone Profile ProbeCalculus MeasureTheory  
+variable {«B» } [Field «B»] [CharZero «B»] {«p» }
+  {«L» : LocalModel «B» «p»} {I «J» } {«S» : Shape}
 open «G»
 section
 abbrev layer («L» : LocalModel «B» «p») (D : Cut) «S» (a : ℝ) (f : ℝ → ℝ) : L.Screen D.I «S» :=
   L.raster D.J «S» a f |>.focus D.I <| up a
 
-variable {a b «k» s t : ℝ} {f g : ℝ → ℝ} {c : «B»} {D : Cut} [Bose]
+variable {a b «k» s  : ℝ} {f g : ℝ → ℝ} {c D } [Bose]
 local notation "K" => L.raster I «S»
 local notation "ΣK" "ν" => L.μShape I «S» 1
 local notation "p" => L.layer D «S»
@@ -98,7 +97,7 @@ lemma raster_inf (hg : Radial a g) : K a f ⊓ K a g = K a (f ⊓ g) := by
   apply sub_right_inj (a := K a f |>.len).mp
   rw [← Probe.defect_of_ge hl, ← Probe.defect_eq_sub_inf, raster_defect hf hs, raster_defect hf hg]
   exact congrArg _ <| cost_congr _ μ _ _ by
-    grind [Pi.inf_apply, sub_self, max_assoc, max_self]
+    grind 
 end
 
 lemma layer_const : p a (k a) = Probe.tap F up a := by
@@ -178,15 +177,15 @@ lemma interp_layer {D a b m f g h t }
   obtain ⟨r, ea, eb, em, hr⟩ :=
     (hf.near.and <| hg.near.and <| hh.near.and self_mem_nhdsWithin).exists
   have hm := hle r hr
-  rw [ea, eb, em] at hm
-  exact layer_const («L» := «L») .. ▸ fit F .const _ C b a μ r hr by linarith  [hf.le hr, hm]
-    μ r hr by linarith  [hg.le hr, hm]
+  rw [ea, eb] at hm
+  exact layer_const («L» := «L») .. ▸ fit F .const _ C b a μ r hr by linarith  [hf.le hr]
+    μ r hr by linarith  [hg.le hr]
   -- Rationals suffice to cover the desired profile.
-  have hcov r (hr : OVal r) y (_ : m < y) (hy : y < h r) : ∃ d : ℚ, y ≤ j' d r
+  have hcov r hr  y _  (hy : y < h r) : ∃ d : ℚ, y ≤ j' d r
   obtain ⟨d, hd⟩ := Rat.denseRange_cast.exists_mem_open (isOpen_lt continuous_const <| by fun_prop :
     IsOpen {d | y < j' ..})
     ⟨g r - f r, lt_max_of_lt_right <| lt_min hy <| lt_min
-      (by linarith  [hy, hle r hr]) <| by linarith  [hy, hle r hr]⟩
+      (by linarith  [ hle r hr]) <| by linarith  [ hle r hr]⟩
   use d, le_of_lt hd
 
   apply Read.interp_of_approx
@@ -204,11 +203,10 @@ lemma interp_layer {D a b m f g h t }
   rwa [layer_defect hh hj, Asymptotic.const_le]
 end
 
-open OAI.NumberTheory.Beal.LocalModel.G Cone Profile ProbeCalculus MeasureTheory Filter Set
-open scoped Topology ENNReal
-variable {«B» : Type} [Field «B»] [CharZero «B»] {«p» : Nat.Primes}
-variable {«L» : LocalModel «B» «p»} {I «J» : Sector} {«S» : Shape}
-variable {a b h «k» s t : ℝ} {c : «B»} {f g : ℝ → ℝ} [Bose]
+open OAI.NumberTheory.Beal.LocalModel.G Cone Profile ProbeCalculus  Filter 
+variable {«B» } [Field «B»] [CharZero «B»] {«p» }
+  {«L» : LocalModel «B» «p»} {I «J» «S» }
+  {a  h «k» s t : ℝ} {c } {f g : ℝ → ℝ} [Bose]
 namespace H
 def transferred «k» (f g : ℝ → ℝ) r := min F f r <| g r + «k» / r
 
@@ -253,7 +251,7 @@ lemma eventual_transfer : Score «L» c «k» → OVal s → Measurable f → (Q
   apply raster_congr F ht.raise ha <| hd.of_le w hd.measurable.min measurable_const.max hm
       (μ _ hp le_min F hd.le hp <| le_max_left ..) μ _ _ min_le_left ..
   intro r hp
-  simp only [Pi.inf_apply, transferred, line, bend]
+  simp  [ transferred, line, bend]
   rw [← max_add_add_right, sub_add_cancel, sup_inf_left, ← max_assoc .., max_eq_left ha]
   rcases lt_or_ge r l with hlt | hrl
   have : max .. = a := he r hp hlt
@@ -279,7 +277,7 @@ lemma eventual_transfer_lines (hc : Score «L» c «k») (hs : OVal s) (ht : OVa
   let f := (j - t / ·)
   have he : Q b bend b «k» f = line b j B t «k»
   intro ; funext
-  dsimp  [f, bend, line]
+  dsimp  [ bend, line]
   rw [sub_sub, add_div]
   simpa only [he] using!
     eventual_transfer     (f := f) hc hs (by fun_prop)
@@ -287,11 +285,9 @@ lemma eventual_transfer_lines (hc : Score «L» c «k») (hs : OVal s) (ht : OVa
 end OAI.NumberTheory.Beal.LocalModel
 
 namespace OAI.NumberTheory.Beal.LocalModel.H
-open OAI.NumberTheory.Beal.LocalModel.G Cone Profile ProbeCalculus MeasureTheory Filter Set
-open scoped Topology ENNReal
-variable {«B» : Type} [Field «B»] [CharZero «B»] {«p» : Nat.Primes}
-variable {«L» : LocalModel «B» «p»} {I «J» : Sector} {«S» : Shape}
-variable {«T» : Shape} {a d : ℝ} {f : ℝ → ℝ}
+open OAI.NumberTheory.Beal.LocalModel.G Cone Profile ProbeCalculus  Filter Set
+variable {«B» } [Field «B»] [CharZero «B»] {«p» }
+  {«L» : LocalModel «B» «p»} {I «J» } {«S» «T» : Shape} {a d f }
 def re d (f : ℝ → ℝ) r := f <| d * r
 lemma re_line a b s d : re d W line a b s = line a b cap s d := by
   funext
@@ -320,8 +316,8 @@ lemma has_line {s b } (hs : OVal s) {«W» : World L.series} {x}
 
 lemma lsc_le : Radial a f → LowerSemicontinuous f → X L a f pull F up a φ ≤ K a G re d f := by
   have auxLemma {s b h } (hs : OVal s) :
-    (L a <| line a b s ⊓ line a h (-s)).pull F up a φ ≤
-      K a (re d <| line a b s ⊓ line a h (-s))
+    (L a <| line a b s ⊓ line a h _).pull F up a φ ≤
+      K a (re d <| line a b s ⊓ line a h _)
   change _ ≤ K a (re d W line a b s ⊓ re d W line a h _)
   rw [re_line, re_line]
   obtain ⟨«k», hk⟩ := exists_gt s
@@ -455,7 +451,7 @@ lemma eq (ex : Q b (q «L» I «T» a b 1).pull F up a φ = q «L» I «S» a b 
   exact piecewise_eq_of_mem _ _ _ hx ▸ V le_sub_iff_add_le.mpr hb.le trans Res le_max_right
 end Law
 
-variable {m n : ℕ} (hm : OVal m) (hn : OVal n)
+variable {m n } (hm : OVal m) (hn : OVal n)
 omit [Bose] in
 lemma score_pow {c «k» } (hc : Score «L» c «k») (n : ℕ) : Score «L» (c ^ n) <| n * «k» :=
   by

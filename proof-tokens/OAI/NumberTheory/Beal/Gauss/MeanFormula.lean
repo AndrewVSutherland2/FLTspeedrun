@@ -4,8 +4,8 @@ import OAI.NumberTheory.Beal.Gauss.Descent
 noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss
 open Cone OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Arith
-open OAI.NumberTheory.Transcendence.Tensor Filter Topology
-open scoped BigOperators
+  OAI.NumberTheory.Transcendence.Tensor Filter Topology
+  BigOperators
 variable {A «B» K : Type} [Field A] [Field «B»] [Field K] [NumberField K]
   {H : ColdPrice A} {a : Arena A «B»} {i : K →+* A}
 
@@ -38,15 +38,13 @@ def Test.prod (r q : Test i) : Test i :=
 namespace Box
 section
 omit [NumberField K]
-section
 variable (b : Box H a) (r : Test i)
-def loss (s : b.Ω)  :=
+def loss s   :=
   H.real r.L r.T - (b.lab s).price.real r.L (a.emb ∘ r.T)
 theorem nonneg s : Z b.loss r s :=
   sub_nonneg.mpr <| b.upper s r.L r.int
 theorem continuous_loss : Continuous <| b.loss r :=
   continuous_const.sub <| b.continuous_price ..
-end
 theorem loss_prod (b : Box H a) (r q : Test i) s :
     b.loss F r.prod q s = b.loss r s + b.loss q s := by
   have ne (r : Test i) : a.emb ∘ r.T ≠ 0
@@ -100,9 +98,9 @@ def Exact (H : ColdPrice A) (a : Arena A «B») (p : PriceAt «B») :=
 theorem core_of_prices [CharZero «B»] (pf : H.ProductFormula)
     (he : Extending a) (i : K →+* A) :
     ∃ «S» : System i, Core «S» := by
-  have auxLemma (pf : H.ProductFormula) (he : Extending a) i t :
-    ∃ b : FinPlace K → Box H a, ∃ «M» : Q v Mean _, (Q v «M» v |>.Regular) ∧
-      (OVal t → (Q v b v |>.Base i v t) ∧ ∀ (r : Test i) «V»,
+  have auxLemma pf _ i t :
+    ∃ b : FinPlace K → Box H a, ∃ «M» : Q v Mean _, _ ∧
+      (OVal t → Q v b v |>.Base i v t ∧ ∀ (r : Test i) «V»,
         ∑ v ∈ «V», v.place.weight * «M» v (b v |>.loss r) ≤ t * 𝔼 σ, r.M σ)
   classical
   obtain ⟨«u»,hu,eq⟩ : E «u» OVal «u» ∧ (OVal t → t = «u»)
@@ -121,7 +119,7 @@ theorem core_of_prices [CharZero «B»] (pf : H.ProductFormula)
     refine le_trans F le_of_eq J <| add_le_add G mono r Finset.subset_union_left
       <| mono q Finset.subset_union_right
     simp  [charge, Box.loss_prod, show V r.prod q «M» = r.M + q.M from rfl,
-      Pi.add_apply, Finset.expect_add_distrib, mul_add, Finset.sum_add_distrib]
+       Finset.expect_add_distrib, mul_add, Finset.sum_add_distrib]
     ring) (by
     rintro _ ⟨r,«V»,rfl⟩ ε hε
     exact charge_witness pf hu b hb .. |>.imp μ _ h add_nonneg h hε.le) <| by
@@ -143,13 +141,13 @@ theorem core_of_prices [CharZero «B»] (pf : H.ProductFormula)
   rfl
   obtain ⟨p,hp,eq⟩ : E p Good a p ∧ Exact H a p
   obtain ⟨v⟩ : Nonempty _
-  obtain ⟨(_ | v),h⟩ := Place.base_surjective (K := K) <| some mk 2 Nat.prime_two
+  obtain ⟨_ | v,h⟩ := Place.base_surjective (K := K) <| some mk 2 Nat.prime_two
   cases h
   exact .intro v
   choose b hb using ν v exists_box he H i ..
   let «S» (r : Test i) := {s | V b v loss r s ≤ 0}
   have ne r : «S» r |>.Nonempty
-  have small {t } (ht : OVal t) (hle : t ≤ 1) :
+  have small {t } ht hle  :
       E s v.place.weight * V b v loss r s ≤ t * 𝔼 σ, r.M σ
   obtain ⟨s,hs⟩ := charge_witness pf ht b (ν «u» hb «u» _ ht hle) r {v}
   use s v
@@ -170,8 +168,8 @@ theorem core_of_prices [CharZero «B»] (pf : H.ProductFormula)
     «S» (by
     intro r q
     have h s (hs : s ∈ «S» F r.prod q) : s ∈ «S» r ∧ s ∈ «S» q
-    simp  [«S»,Set.mem_ofPred_eq,Box.loss_prod] at hs ⊢
-    constructor <;> linarith  [hs,b v |>.nonneg r s,b v |>.nonneg q s]
+    simp  [«S»,Box.loss_prod] at hs ⊢
+    constructor <;> linarith  [b v |>.nonneg r s,b v |>.nonneg q s]
     use r.prod q, μ s hs h s hs |>.1, μ s hs h s hs |>.2) ne (cl · |>.isCompact) cl
   refine receipt _ (b v |>.good s) J
   intro «X» _ L «T» hi
@@ -196,6 +194,6 @@ theorem core_of_prices [CharZero «B»] (pf : H.ProductFormula)
   have h := H.hom L «T» hg
   rw [H.val_eq_real _ hn,H.val_eq_real _ hn, scaleBot_coe,WithBot.coe_eq_coe] at h
   rw [h, inv_mul_cancel_left₀ hg.ne']
-  exact μ v t ⟨_, b .. |>.compact, hr t v, (b ..).continuous_price⟩
+  exact μ v t ⟨_, b .. |>.compact, hr t v, b ..|>.continuous_price⟩
   intro «X» _ L «T» hn hi m h «V» t ht
   exact eq _ hi ▸ (hm _ ht).2 ⟨«X»,L,«T»,hn,hi,m,h⟩ «V»

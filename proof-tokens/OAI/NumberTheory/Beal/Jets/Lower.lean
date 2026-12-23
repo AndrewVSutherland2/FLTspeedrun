@@ -2,30 +2,28 @@
 import OAI.NumberTheory.Beal.Jets.Main
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
-open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Filter NumberField Build
+open OAI.NumberTheory.Transcendence.Arith  ProbeCalculus Filter  Build
 namespace Build
-variable {K : Type} [Field K] [NumberField K] [IsGalois ℚ K]
-variable {v : FinPlace K} {κ : ℝ}
-local notation "p" => v.resPrime.val
+variable {K } [Field K] [NumberField K] [IsGalois ℚ K]
+  {v : FinPlace K} {κ }
 def reindex (v : FinPlace K)  :=
   Equiv.ofBijective _ mk F emb_inj v emb_surj v
 
 variable («Z» : ScaledModel v κ) [Z.WindowLaws] (hκ b)
-def ghost (s : Slot v.resPrime K) I (g : Strip b)  :=
+def ghost (s : Slot v.resPrime K) I g   :=
   if hs : s.1 ≤ b.shifts then
-    (high «Z» hκ b hs |>.heights I g).pull
+    high «Z» hκ b hs |>.heights I g|>.pull
       (listen «Z» b s.1 F V reindex v symm s.2 · |>.toAddMonoidHom)
   else ⊥
 
-variable {«Z» hκ b}
-variable {s : Slot v.resPrime K}
+variable {«Z» hκ b s }
 local notation "L" => ghost «Z» hκ b
 lemma ghost_tracks (hs : s.1 ≤ b.shifts) I : Tracks <| L s I := by
   unfold ghost
   simpa only [dite_eq_left hs] using high «Z» hκ b hs |>.tracks I |>.pull _
 
 variable {«P» : Prism v.resPrime K} {«C» : Coeff Z.U P.R G «X» «Z» b}
-variable (hκ)
+  (hκ)
 def assemble (hC : Placed «Z» b «C») : Frame Z.series «P» b where
   «X» := «X» «Z» b
   literal := lit «Z» b
@@ -59,7 +57,7 @@ def assemble (hC : Placed «Z» b «C») : Frame Z.series «P» b where
     let τ := reindex v |>.symm s.2
     have he : emb v τ = s.2 := reindex v |>.apply_symm_apply _
     have h := hC.eta s.1 τ
-    rw [he, Prod.mk.eta] at h
+    rw [he] at h
     refine BProbe.pull_congr _ (h.mono names j hj x J) |>.trans F BProbe.pull_zero _
     change listen «Z» b s.1 τ j M G C.rep _ j x = 0
     rw [map_mul, hj, zero_mul]
@@ -90,7 +88,7 @@ lemma realized (hC : Placed «Z» b «C») : Realized <| assemble hκ hC := by
     funext
     change listen _ _ _ _ _ (lit _ _ _ _) = _
     rw [lit_modO, listen_r]
-    rfl : (μ j ω listen .. |>.toAddMonoidHom _) =
+    rfl : μ j ω listen .. |>.toAddMonoidHom _ =
       μ j ω Red.mk _ |>.toAddMonoidHom <| z ..), ← hp]
   use .«mk» ty ay, ν h h.has
 end Build

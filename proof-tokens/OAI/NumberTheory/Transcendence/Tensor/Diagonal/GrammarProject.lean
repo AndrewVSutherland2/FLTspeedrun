@@ -11,8 +11,6 @@ is unique liftability, which simplifies annotation by deterministic certificates
 We apply this in particular to "decks": knits with an extra layer of
 numerical states.
 -/
-
-section
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 variable {b D}
@@ -58,12 +56,9 @@ theorem valid_iff {m } : U.Valid x m ↔ Bal U.sock m ∧ L.Valid x F m.map p.fo
   assumption
   simpa [roots, p.terminal] using hr
   simpa [Exposes, p.terminal, p.bit] using he
-
-section
 variable (c : U.Cfg x)
 def cfg : L.Cfg x := mk _ p.valid_iff.mp c.valid |>.2
 @[simp] theorem rows_cfg : V p.cfg c rows = c.rows.map p.forget := rfl
-end
 
 /-- Lift assignments over one graph realization correspond bijectively
 to the configurations over the projected one. -/
@@ -138,7 +133,7 @@ theorem Socket.recode {«X» K } [Finite «X»] (s : «X» → Port → Socket K
     E t SameMatches s t ∧
       (R x i max (t x i).1 (t x i).2 < Nat.card «X» * 16) ∧
       Q x «P» x → Q i max (t x i).1 (t x i).2 < Nat.card {x // «P» x} * 8 := by
-  have auxLemma {«X» Y K : Type} [Finite «X»] [Finite Y] (f : «X» → K) (g : Y → K) :
+  have auxLemma {«X» Y K } [Finite «X»] [Finite Y] (f : «X» → K) (g : Y → K) :
     E enc Set.InjOn enc F Set.range f ∧
       (Q x enc F f x < Nat.card Y + Nat.card «X») ∧
       Q y enc F g y < Nat.card Y
@@ -188,7 +183,7 @@ def Socket.pair {K L : Type} : Socket K → Socket L → Socket (K × L) :=
   μ s t ((s.1, t.1), (s.2, t.2))
 theorem Socket.pair_swap {K L } {a c : Socket K} {b d : Socket L} :
     pair a b = X pair c d swap ↔ a = c.swap ∧ b = d.swap := by
-  simp [pair, Prod.ext_iff]
+  simp [ Prod.ext_iff]
   tauto
 
 /-- A two-layer kit. Bottom layer is the structure; the remaining
@@ -287,7 +282,7 @@ open Classical
 variable {I : Type} [Fintype I]
   {«X» Y : I → Type} [Q i Fintype F «X» i] [Q i Fintype F Y i]
 theorem Grammar.sum_pi_fiber {«R» } [AddCommMonoid «R»]
-    (π : Q i Y i → «X» i) (g : (Q i Y i) → «R») :
+    (π : Q i Y i → «X» i) (g : _ → «R») :
     S y g y = ∑ x : Q i «X» i, ∑ y : Q i {y // π i y = x i}, g (y · |>.1) := by
   rw [← (Equiv.trans
       { toFun := μ p i ⟨_, p.2 i⟩
@@ -314,4 +309,4 @@ theorem Deck.bundle_eq {b : I → ℕ} (L : Q i Deck ..) («C» : CostGate D)
   intro «u» _
   have hc i  := by
     simpa using congrArg (ν c L i |>.cost c.rows) («u» i).2.symm
-  simp only [hc, CostGate.coeff, ite_mul, zero_mul]
+  simp  [hc, CostGate.coeff, ite_mul]

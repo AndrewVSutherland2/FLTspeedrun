@@ -46,8 +46,6 @@ class Realizable «F»  where
       I → «X»),
       «Local» «F» T dist F Distance «X» ∧ (R x y dist F f x F f y = d x y) ∧
       ∀ x y : «X», Local t G Icc 0 1 E z Between dist x y z t
-
-variable [Fintype I] [Nonempty I]
 /-- In a Busemann space with fractions, they trace out geodesics. -/
 theorem geodesic_of_fraction {«X» : Type} [MetricSpace «X»] : SectorBusemann «X» → (∀ x y :
     «X», Local t G Icc 0 1 E z SectorFraction x y z t) → IsGeodesic «X» :=
@@ -93,21 +91,19 @@ The sector-to-linear-space argument follows in part the release's
 
 open Set Filter Topology OAI.NumberTheory.Transcendence.Shared.SpectralBooks
 variable {«F»}
-def HasPlane («F» : Family)  := «Local» «F» T dist F Distance G EuclideanSpace ℝ F Fin 2
+def HasPlane «F»   := «Local» «F» T dist F Distance G EuclideanSpace ℝ F Fin 2
 
 /-! ## Sector geometry -/
-
-section Linear
 variable {«E» : Type} [NormedAddCommGroup «E»]
 theorem Local.shifted [NormedSpace ℝ «E»]: «Local» «F» T dist F Distance «E» →
     ShiftedCrossingCost «E»:= by
   intro h x y hx hy t «u» δ ht hu hl hr p m
-  have ha (z : «E») : dist z (-z) = 2 * ‖z‖
+  have ha (z : «E») : dist z _ = 2 * ‖z‖
   rw [dist_eq_norm, sub_neg_eq_add, ← two_smul ℝ, norm_smul, Real.norm_ofNat]
   have hh := h.laws.crossing x (-x) y (-y) t «u» δ ht hu hl hr p (-p) m <| -m
   rw [ha, ha, ha, ha, hx, hy, dist_neg_neg, dist_neg_neg, dist_neg_neg,
     show dist y (-m) = dist .. by simpa using dist_neg_neg (-y) m] at hh
-  simp only [dist_eq_norm, le_max_iff] at hh
+  simp  [dist_eq_norm] at hh
   grind
 
 variable [InnerProductSpace ℝ «E»] [FiniteDimensional ℝ «E»]
@@ -117,8 +113,6 @@ theorem isometry_of_dim {E' : Type} [NormedAddCommGroup E'] [InnerProductSpace �
   obtain ⟨f, hf⟩ := finrank_le_iff_exists_linearMap.mp h
   exact ⟨f.range.subtypeₗᵢ.comp (stdOrthonormalBasis .. |>.equiv Res stdOrthonormalBasis
     <| finCongr V LinearMap.finrank_range_of_inj hf symm).toLinearIsometry⟩
-
-end Linear
 
 /-- Two consequences of realizing the lengths in a Euclidean sector. -/
 structure SectorLaws «F» a c d (D : ℝ → ℝ)  where
@@ -220,10 +214,10 @@ theorem sector (h : «Local» «F» T dist F Distance «X») (g : IsGeodesic «X
 
 variable {I} [Fintype I] [Nonempty I] {d : Distance I}
 /-- Cannot shrink the metric preserving distances from o and the edge xy. -/
-def Tight («F» : Family) (o x y : I) (d : Distance I)  :=
+def Tight («F» : Family) (o x y : I) d   :=
   Q e F.good e → e ≤ d → e o = d o → e x y = d x y → e = d
 
-variable {o x y : I}
+variable {o x y }
 /-- Tightness plus a saturated triangle forces exact radial scaling. -/
 theorem Tight.scaling (htg : Tight «F» o x y d) (hs : d o x + d o y = d x y)
     (h : «Local» «F» T dist F Distance «X») {p : I → «X»} (hp : R i j dist F p i F p j = d i j)
@@ -278,7 +272,7 @@ theorem glue {t L c dx dy D «E» } : t ∈ Icc 0 1 → Z L → SectorLaws «F»
   have hya := hy.acute hn hh.2
   rcases h0.eq_or_lt with h | h
   nlinarith
-  linarith  [he, mul_le_mul_of_nonneg_left hxa.le h1, mul_lt_mul_of_pos_left hya h]
+  linarith  [ mul_le_mul_of_nonneg_left hxa.le h1, mul_lt_mul_of_pos_left hya h]
 
 theorem comparisons [Realizable «F»] (hd : F.good d) {t } (ht : t ∈ Icc 0 1)
     (ho : Between d x y o t) z :
@@ -343,7 +337,7 @@ theorem Family.plane «F» [Realizable «F»] (hd : F.good d) (hnt : NonTree d)
   have hL := F.laws hd
   let localVal := d x y
   have hp : OVal localVal
-  linarith  [h.1, hL.triangle z x «w», hL.triangle x y «w», hL.comm x z]
+  linarith  [ hL.triangle z x «w», hL.triangle x y «w», hL.comm x z]
   let a := (d x z - d y z + localVal)/2
   have ha : a ∈ Icc 0 localVal
   unfold a

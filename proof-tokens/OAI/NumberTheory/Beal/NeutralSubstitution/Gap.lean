@@ -7,9 +7,8 @@ noncomputable section
 
 namespace OAI.NumberTheory.Beal.NeutralSubstitution
 open Real NumberField OAI.NumberTheory.Transcendence.Arith Filter
-open Cone ProbeCalculus WindowPrice Profile Spectral
-open scoped Classical
-variable {K : Type} [Field K] [NumberField K]
+  Cone ProbeCalculus WindowPrice Profile Spectral
+variable {K } [Field K] [NumberField K]
 section
 section
 variable {v : FinPlace K} {κ} {L : ScaledModel v κ}
@@ -23,7 +22,7 @@ def tapped_conj (σ : Gal(K/ℚ)) {y : W.Val k 𝓞 K} {t }
     (hy : W.HasTapMod c t 0 y) := hy.map k ⟨⟨(σ • ·), smul_zero _⟩, smul_add _⟩
 
 /-- The row `χ` applied to `y` realizes the specified profile after clearing denominators. -/
-def RealizesRow («W» : World L.series) (c : Cut) (D : Band) (t : ℝ) (χ : Row K)
+def RealizesRow («W» : World L.series) c  (D : Band) t  (χ : Row K)
     (y : Fin 2 → W.Val k 𝓞 K)  :=
   L.RealizesProfile «W» c (D.lid 0 t <| κ * -log F v.abv V clearRow χ d)
     μ j ω S i V clearRow χ num i * y i j ω
@@ -76,7 +75,7 @@ lemma RealizesRow.of_flag {«F»} hk (σ: Gal(K/ℚ)): (Q i W.HasTapMod c (t + i
   have e (z : ℤ) : σ • T z F 𝓞 K = z
   apply RingOfIntegers.ext
   change σ z = _; simp
-  simp [flagBox, Fin.sum_univ_two, e]
+  simp [ e]
   ring!
   intro i hai r hr
   rw [D.scale .. |>.up_of_mem _ _ hr]
@@ -121,10 +120,8 @@ end
 
 /-! ### The cost of denominator places -/
 
-variable {v : FinPlace K} {κ} {L : ScaledModel v κ} {«W»}
-  {c s D}
-
-variable [IsGalois ℚ K] [JetAPI K]
+variable {v : FinPlace K} {κ} {L : ScaledModel v κ} {«W» c s D}
+  [IsGalois ℚ K] [JetAPI K]
 /-- Shift a two-layer feed up the Frobenius ladder; obtain a boost
 worth two denominators. -/
 lemma two_layer hk (hu : v.abv F discr K = 1)
@@ -163,7 +160,7 @@ lemma RealizesRow.of_loose [L.WindowLaws]
     (hx : Q τ L.Feeds «W» c ⟨τ, s.band.scale κ hk⟩ M a B t δ
       μ j ω S i s.L F s.slot τ i * y i j ω)
     {χ } (h : Loose s frob v χ) : RealizesRow «W» c G D.scale κ hk M a t χ <| σ • y := by
-  let x  := μ j ω S i s.L w s.slot frob v i * (σ • y) i j ω
+  let x  := μ j ω S i s.L w s.slot frob v i * σ • y i j ω
   let g := D.scale κ hk |>.lid 0 M a t <| κ * M 2 F log v.resPrime.val
   obtain ⟨b, e, hb, he, heq⟩ := h
   apply RealizesRow.of_linearCombination (ι := Option _) (·.elim x <| σ • y)
@@ -195,7 +192,7 @@ lemma RealizesRow.of_loose [L.WindowLaws]
   rw [add_mul, div_mul_cancel₀ _ hr0.ne']
   exact add_le_add le_rfl <| mul_le_mul_of_nonneg_left
     F V log_le_iff_le_exp F v.abv.pos hi mpr hb hk.le
-  simp only [Option.elim, Band.up_of_mem _ _ _ hr]
+  simp  [ Band.up_of_mem _ _ _ hr]
   apply V add_le_of_nonpos_right G mul_nonpos_of_nonneg_of_nonpos hk.le G log_nonpos F
       v.abv.nonneg _ F he i trans
   gcongr; exact D.scale .. |>.pos.le.trans hr.1; exact le_max_right ..
@@ -223,8 +220,7 @@ lemma sees_tile {«W» x }
     (ha : W.Assigns (k Env.atom I _) x) :
     W.Sees (tile I t D n |>.read L) x ↔ ∀ σ: Gal(K/ℚ),Q i L.RealizesProfile «W» F .full I
         (D i |>.up 0 t) <| σ • μ j ω play <| x j ω:= by
-  simp only [tile, Test.read_sum, World.sees_finset_sup, ha, true_and, Finset.mem_univ,
-    forall_true_left, Test.read_win, Win.sees_read,
+  simp  [tile, World.sees_finset_sup, ha, Win.sees_read,
     Win.slope_one («w» := Win.marker ..) rfl, Band.lid_zero]
   rfl
 
@@ -232,7 +228,7 @@ variable {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»}
   (c) {f} {«T» : Test K A}
 
 /-- Coverage of a signal through windows by a test, in one lab. -/
-def HasWindows (L : ScaledModel v κ) (D : ι → Band) (t : ℝ)
+def HasWindows (L : ScaledModel v κ) (D : ι → Band) t 
     (f : «X» → 𝓞 K) («T» : Test K A)  :=
   R «W» x W.Sees F T.read L x → ∀ (σ : Gal(K/ℚ)) i,
     L.RealizesProfile «W» c (D i |>.up 0 t) <| σ • μ j ω f <| x j ω
@@ -244,9 +240,9 @@ lemma decouple [L.WindowLaws] hf : HasWindows c L D t f «T» → («T»
   intro hw
   refine Read.cost_decouple J (Read.tapMod c t 0 play) J
   intro «W» x
-  rw [World.sees_sup, World.sees_left, World.sees_tapMod <| (by
+  rw [World.sees_sup, World.sees_left, World.sees_tapMod <| by
     intro x y h
-    simp  [hf h.1, h.2 c.le]), World.sees_right]
+    simp  [hf h.1, h.2 c.le], World.sees_right]
   rintro ⟨⟨ha, ht⟩, -, hs⟩
   have hy := World.assigns_prod.mp ha |>.2
   use ha, sees_tile hy |>.mpr μ σ i J
@@ -256,9 +252,9 @@ lemma decouple [L.WindowLaws] hf : HasWindows c L D t f «T» → («T»
     <| .of_forall ν j funext ν ω by simp
   intro «W» x
   rw [World.sees_sup, World.sees_sup, World.sees_left,
-    World.sees_tapMod <| (by
+    World.sees_tapMod <| by
       intro x y h
-      simp  [hf h.1, h.2 c.le]), World.sees_right,
+      simp  [hf h.1, h.2 c.le], World.sees_right,
     World.sees_tapMod <| Env.typed_atom.mono c.le, World.sees_left, Test.read_add,
     World.sees_sup, Test.read_tap, Tap.sees_read]
   rintro ⟨⟨⟨ha, ht⟩, -, hs⟩, -, -, hy⟩
@@ -282,7 +278,7 @@ lemma increment [Profiles] [IsGalois ℚ K] [JetAPI K]
     obtain ⟨«M», hM⟩ := (Set.finite_range ν i t * V D i hi / log v.resPrime.val).bddAbove
     use max 1 «M»,lt_max_of_lt_left zero_lt_one,ν i w V div_le_iff₀ F prime_log_pos _ mp V hM F
         Set.mem_range_self i trans Res le_max_right
-    apply le_trans _ <| P.dom v hk <| by simp [tile, Test.Pure, Win.marker]
+    apply le_trans _ <| P.dom v hk <| by simp [tile,  Win.marker]
     apply P.W_transfer v hk |>.le F .const _ <| .cost _
     intro L
     rw [← Asymptotic.const_le , (by
@@ -303,7 +299,7 @@ lemma increment [Profiles] [IsGalois ℚ K] [JetAPI K]
   rw [← Asymptotic.const_le («u» := L.U), map_add, map_add]
   simp only [L.const_testPrice]
   apply (decouple c hf <| hw L).trans
-  simpa only [sup_bot_eq, Read.cost_left] using
+  simpa  [ Read.cost_left] using
     (hN _ (by exact_mod_cast hv.trans <| log_le_self V prime_pos _ le : ) L.series |>.sup_left <|
       T.read L |>.left _).cost
 end
@@ -312,8 +308,7 @@ end
 
 variable {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»}
   {«J»} [Fintype «J»] (Y : Signals K A «J»)
-
-variable {s : Input K} {«S» d p m}
+  {s : Input K} {«S» d p m}
   (a : Aux s frob «S» d p m) (hd) {κ : ℝ} (hk : OVal κ) {v : FinPlace K}
 
 section
@@ -331,7 +326,7 @@ lemma sees_taps d :
 lemma sees_taps_scale r :
     W.Sees (Y.taps 0 |>.scale r |>.read L) x ↔
       R j «k» W.HasTapMod Y.cut M r F Y.t j 0 <| signal Y x j «k» := by
-  simp [Signals.taps, Test.tap, Cmd.read, ha]; rfl
+  simp [Signals.taps,  ha]; rfl
 
 lemma sees_flag «F» :
     W.Sees (Y.flagTaps «F» |>.read L) x ↔
@@ -409,7 +404,7 @@ lemma cooled [IsGalois ℚ K] [JetAPI K] (hv : v ∉ «S») (ht : Q j Z Y.t j) (
   obtain ⟨h₁, h₂⟩ := h
   rw [map_add, Test.read_add]
   refine World.sees_sup.mpr mk h₁ J
-  simp only [Signals.star, map_sum, Test.win, Test.scale_run]
+  simp only [Signals.star, map_sum,  Test.scale_run]
   apply sees_aux Y a hd hk hx.assigns _ |>.mpr
   intro i «k» j σ
   have hy := sees_taps_scale Y hx.assigns r |>.mp h₂ j
@@ -433,12 +428,12 @@ variable (s «S») in
 lemma gap «T» (ht : Q j Z Y.t j) {ε } : OVal ε → E «R» Q p «R» ≤ log p.val → ∀ {m} (a :
     Aux s frob «S» d p m),
       (P.C.cost B «T» F Y.taps 0 - P.C.cost B «T» W Y.star a hd hk) * log p.val ≤ ε := by
-  have auxLemma (ht : Q j Z Y.t j) :
+  have auxLemma _ :
     Q ε OVal ε → E «R» Q p «R» ≤ log p.val →
       ∀ {m} (a : Aux s frob «S» d p m) «T»,
       P.C.cost («T» + Y.star a hd hk + Y.taps 0) ≤
         P.C.cost B «T» W Y.star a hd hk + ε / log p.val
-  have auxLemma («Q» : Test .. → Prop) (h0 : «Q» 0)
+  have auxLemma («Q» : Test .. → Prop) h0 
     (ht : R j «k» «Q» <| Test.tap G Y.arg j «k» <| Y.t j)
     (ha : R x y «Q» x → «Q» y → «Q» B x y) : «Q» <| Y.taps 0
   simp only [Signals.taps, sub_zero]

@@ -15,14 +15,13 @@ arguments with charged cuts.
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint
 open OAI.NumberTheory.Transcendence.Tensor Real
 variable {A Y «R» K : Type} [Field K] [Fintype A]
-section
 /-- Relative to input tensor `T`, the output `U` has the following diagram.
 Its legs `i` and `s` attach to one vertex, and leg `t` to another. Also at
 this second vertex: the `j` leg of tensor `T`. The wire connecting the two
 vertices has alphabet `B`; the vertices apply integral maps.
 
 Additionally we have the size bound `d * log (#B / #R) ≤ c` (the shift). -/
-def HasCut (v : AbsoluteValue K ℝ) («T» : A × Y → K) (U : (A × Y) × «R» × «R» → K) (d c : ℝ)  :=
+def HasCut (v : AbsoluteValue K ℝ) («T» : A × Y → K) (U : _ × «R» × «R» → K) (d c : ℝ)  :=
   ∃ («B» : Type) (_ : Fintype «B») (_ : Nonempty «B») (f g : A → «R» → «B» → K),
     (∀ i s «k», v W f i s «k» ≤ 1) ∧ (∀ j t «k», v W g j t «k» ≤ 1) ∧
     d * C w log Nat.card «B» w log Nat.card «R» ≤ c ∧
@@ -30,7 +29,6 @@ def HasCut (v : AbsoluteValue K ℝ) («T» : A × Y → K) (U : (A × Y) × «R
 
 /-- Swap the legs of the additional wire. -/
 def flipWire {«X» : Type} (U : «X» × «R» × «R» → K) : «X» × «R» × «R» → K := ν z U (z.1,z.2.swap)
-end
 
 variable (v : AbsoluteValue K ℝ)
 open OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion

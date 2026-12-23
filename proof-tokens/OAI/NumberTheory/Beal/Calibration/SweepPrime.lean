@@ -3,12 +3,10 @@ import OAI.NumberTheory.Beal.Calibration.SweepSetup
 import OAI.NumberTheory.Beal.Residue.Norm
 import OAI.NumberTheory.Beal.Rate.Tactic
 
-noncomputable section
 
-open NumberField Real Module Matrix
-open scoped BigOperators
+
+open NumberField Real  
 namespace OAI.NumberTheory.Beal.Calibration
-open WindowPrice
 variable {K : Type} [Field K] [NumberField K]
 open OAI.NumberTheory.Transcendence.Arith Filter
 namespace Sweep
@@ -50,7 +48,7 @@ theorem prime_exists K [Field K] [NumberField K] N :
   use v, Nat.cast_lt.mp <| hg.trans_lt hv, hv.le
   intro σ z
   calc
-    _ ≤ «C» * (v.resPrime.val ^ 2 : ) := ModO.norm_rep_le ..
+    _ ≤ «C» * _ := ModO.norm_rep_le ..
     _ ≤ «C» * M 2 F exp _ ^ 2 := by
       have : Z «C» := ModO.repConstant_nonneg _
       simp; gcongr

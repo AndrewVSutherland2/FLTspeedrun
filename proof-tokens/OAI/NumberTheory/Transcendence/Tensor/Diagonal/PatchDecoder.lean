@@ -23,7 +23,6 @@ abbrev Signal := ℕ × ℕ
 
 namespace Network
 variable {«V» «W»}
-section
 variable (A : Network «V»)
 abbrev States := Q v A.rule v |>.state
 abbrev msg : A.States → Dart «V» → Signal := LocalRule.messages A.rule
@@ -36,7 +35,6 @@ def weight (s : A.States)  := ∏ᶠ v, V A.rule v wt F s v
 open Classical in
 def eval l x  :=
   ∑ᶠ s, if A.Legal l s x then A.weight s else 0
-end
 structure Good (A : Network «V») (l : List _)  where
   nodup : l.Nodup
   stub d : d ∈ l → A.graph.flip d = d
@@ -58,8 +56,7 @@ structure Joint (A : Network «V») («B» : Network «W») l
 
 namespace Joint
 open Classical
-variable {A : Network «V»} {«B» : Network «W»} {l r p}
-  {q t} («J» : Joint A «B» l p r q t)
+variable {A : Network «V»} {«B» : Network «W»} {l r p q t} («J» : Joint A «B» l p r q t)
 
 def legs (_ : Joint A «B» l p r q t)  := l.map left ++ t.map right ++ r.map left
 def swap (_ : Joint A «B» l p r q t) : Dart («V» ⊕ «W») → Dart («V» ⊕ «W»)
@@ -76,10 +73,10 @@ def graft : Network <| «V» ⊕ «W» where
     rw [Function.Involutive, darts]
     constructor
     intro d
-    by_cases h : d = p <;> simp [h, swap, left, right, onDart,
+    by_cases h : d = p <;> simp [h, swap, 
       A.graph.involutive.eq_iff, J.first.stub ..]
     intro d
-    by_cases h : d = q <;> simp [h, swap, left, right, onDart,
+    by_cases h : d = q <;> simp [h, swap, 
       B.graph.involutive.eq_iff, J.second.stub ..]
 
 theorem flip_left d :
@@ -87,17 +84,17 @@ theorem flip_left d :
 theorem flip_right d :
     J.graft.graph.flip F right d = if d = q then left p else right <| B.graph.flip d := rfl
 theorem left_mem d : left d ∈ J.legs ↔ d ∈ l ++ p::r ∧ d ≠ p := by
-  have ne (e : Dart «W») : right e ≠ left d
+  have ne e  : right e ≠ left d
   simp
   have hp := (List.nodup_cons.mp <| List.nodup_middle.mp J.first.nodup).1
-  simp [legs, left_inj.eq_iff, ne]
+  simp [legs]
   grind
 
 theorem right_mem d : right d ∈ J.legs ↔ d ∈ q::t ∧ d ≠ q := by
-  have ne (e : Dart «V») : left e ≠ right d
+  have ne e  : left e ≠ right d
   simp
   have hq := List.nodup_cons.mp J.second.nodup |>.1
-  simp [legs, right_inj.eq_iff, ne]
+  simp [legs]
   grind
 
 /-- Only the two grafted darts acquire a new matching condition.
@@ -193,11 +190,11 @@ theorem eval_graft [Finite «V»] [Finite «W»] {I : Type} [Fintype I]
   let localVal := J.split s
   simp only [hi, (by
     simp only [legal, J.matches_iff _ Prod.swap_swap]
-    simp only [legs, List.map_append, List.map_cons, List.map_map, msg_left, msg_right]
+    simp only [legs, List.map_append, List.map_cons, List.map_map]
     rw [List.append_eq_append_iff_of_size_eq_left <| by simp [hx,hy],
       List.append_eq_append_iff_of_size_eq_left <| by simp [hx],
       List.append_eq_append_iff_of_size_eq_left <| by simp [hx]]
-    simp only [List.cons.injEq, true_and]
+    simp only [List.cons.injEq]
     tauto : J.graft.Legal J.legs s (x ++ y ++ z) ↔
       A.Legal (l ++ p::r) localVal.1
         (x ++ X B.msg localVal.2 q swap :: z) ∧
@@ -216,7 +213,7 @@ variable (A : Network «V»)
 
 theorem to_piece [Finite «V»] {s «w» l} (h : A.Good l) (hl : l.length = s)
     (hw : Q v A.rule v |>.Small «w») (hn : Nat.card «V» ≤ 3*s) z :
-    ∃ t : Piece s, t.e = z ∧ (Q v t.rule v |>.Small «w») ∧
+    ∃ t : Piece s, t.e = z ∧ Q v t.rule v |>.Small «w» ∧
       Q x t.eval x = A.eval l F List.ofFn x := by
   have auxLemma {s } (legs : Fin s → Dart «V») x :
     A.eval F List.ofFn legs F List.ofFn x = A.graph.partition A.rule legs x
@@ -225,7 +222,7 @@ theorem to_piece [Finite «V»] {s «w» l} (h : A.Good l) (hl : l.length = s)
   intro «u»
   apply if_congr _ rfl rfl
   have eq : V List.ofFn legs map F A.msg «u» = List.ofFn x ↔ Q i A.msg «u» F legs i = x i
-  simp_all [List.map_ofFn, List.ofFn_inj, funext_iff]
+  simp_all [ funext_iff]
   use by
     intro h
     constructor
@@ -267,7 +264,6 @@ abbrev Bdy «w» s := Fin s → Msg «w»
 variable {«w» s}
 def send (a : Msg «w») : Signal := (a.1, a.2)
 def encode (x : Bdy «w» s)  := send ∘ x
-section
 variable (i : Label «w»)
 def diag : Signal := (i,i)
 theorem send_inj : Function.Injective <| @send «w» := by
@@ -276,21 +272,20 @@ theorem send_inj : Function.Injective <| @send «w» := by
 
 theorem diag_inj : Function.Injective <| @diag «w» := names _ _ e Fin.ext <| congrArg Prod.fst e
 
-def Fits («w» : ℕ) (x : Signal)  := x.1 < eK «w» ∧ x.2 < eK «w»
+def Fits «w»  (x : Signal)  := x.1 < eK «w» ∧ x.2 < eK «w»
 theorem Fits.mono {d x } : Fits d x → d ≤ «w» → Fits «w» x :=
   μ h hd let e := Nat.pow_le_pow_right (by decide) hd
   mk F h.1.trans_le e h.2.trans_le e
 
 theorem fits_diag : Fits «w» <| diag i := .intro i.isLt i.isLt
-end
 theorem fits_send (a : Msg «w») : Fits «w» <| send a := mk a.1.isLt a.2.isLt
 
 namespace Node
-def port (p : Port) : Dart Unit := ((),p)
+def port (p : Port) : Dart Unit := P()p
 def legs («k» : ℕ)  := List.ofFn port |>.take «k»
 @[simp] theorem mem_legs {«k» } p : port p ∈ legs «k» ↔ p.val < «k» := by
   simp only [legs, List.mem_take_iff_getElem, List.getElem_ofFn, port, Prod.mk.injEq,
-    true_and, Fin.ext_iff, List.length_ofFn]
+     Fin.ext_iff]
   simp
 
 variable {α} [Finite α] (f : α → List Signal) (g)
@@ -383,7 +378,7 @@ theorem leaf («k» : Fin s) (g : Msg «w» → Label d → ℤ) (hg : R a i |g 
   omega
   intro a d hd; exact List.mem_singleton.mp hd ▸ fits_send _
   apply eval _ _ (by decide : 2 ≤ 4) (k rfl) _ (x «k»,i)
-  simp [Function.Injective, f, diag_inj.eq_iff, send_inj.eq_iff, Prod.ext_iff]
+  simp [Function.Injective, f, diag_inj.eq_iff, send_inj.eq_iff]
 
 variable {l r} {L «R» : Bdy «w» s → Label d → ℤ}
 theorem fork (hL : Decoder l L) (hR : Decoder r «R») (g : Label d → Label d → Label d → ℤ)
@@ -434,15 +429,12 @@ theorem fork (hL : Decoder l L) (hR : Decoder r «R») (g : Label d → Label d 
   rw [hR]
   congr
   apply eval _ _ (by decide : 3 ≤ 4) (k rfl) _ («k»,i,j)
-  simp [Function.Injective, f, diag_inj.eq_iff, Prod.ext_iff]
+  simp [Function.Injective, f, diag_inj.eq_iff]
 end Decoder
-
-section
 variable (t : Piece s)
 /-- All boundary values of a decoder are bounded, even when its internal width is larger. -/
-def Piece.supported («w» : ℕ)  := Q x (¬ Q i Fits «w» <| x i) → t.eval x = 0
-def Piece.small («w» b : ℕ)  := (Q v t.rule v |>.Small b) ∧ t.supported «w»
-end
+def Piece.supported «w»   := Q x (¬ Q i Fits «w» <| x i) → t.eval x = 0
+def Piece.small «w» b   := Q v t.rule v |>.Small b ∧ t.supported «w»
 theorem Piece.small.mono {t : Piece s} {b c } : t.small «w» b → b ≤ c → t.small «w» c :=
   μ h hle ⟨ν v h.1 v |>.mono hle,h.2⟩
 
@@ -519,7 +511,7 @@ theorem Thin.fork {l r} : Thin τ d l → Thin τ d r → l.Disjoint r → (Span
   rintro ⟨a,L,dL,eL⟩ ⟨b,«R»,dR,eR⟩ hd ⟨rep,h⟩
   choose g hg eg using μ i j h <| splice l F a i _
   refine ⟨rep, _, dL.fork dR g hg, μ x z J⟩
-  simp only [Finset.mul_sum]
+  simp  [Finset.mul_sum]
   rw [(by
     rw [auxLemma, show splice l x x = x by funext; simp [splice]] : splice _ x z = splice l x
       _), eL]
@@ -555,8 +547,7 @@ theorem exists_digits n x : |x| ≤ eK n → ∃ g : Fin u n → ℤ, (Q i |g i|
     intro j
     simpa using hg j
     rw [Fin.sum_univ_succ]
-    simp  [Fin.val_zero, pow_zero, one_mul, Fin.cons_zero, Fin.val_succ,
-      Fin.cons_succ, pow_succ', mul_assoc, ← Finset.mul_sum,  eq]
+    simp  [ pow_succ', mul_assoc, ← Finset.mul_sum]
     omega
 
 def Piece.term (t : Piece s) (x : Bdy «w» s)  := eK t.e * T w t.eval encode x ℝ
@@ -577,9 +568,9 @@ theorem Thin.expand (h : Thin τ d <| List.ofFn id) e n (hb : Q x |τ x| ≤ eK 
     funext; simp [splice]
     simp  [sp, eg, Finset.sum_mul] at eq'
     rw [eq', Finset.sum_comm]
-    simp only [et, Finset.mul_sum, mul_assoc] : τ x = S «k» eK k.val * V t «k» eval F encode x)]
-  simp  [Int.cast_sum, Int.cast_mul, Int.cast_pow, Int.cast_ofNat, Finset.mul_sum,
-    Piece.term, ht, zpow_add₀ _, zpow_natCast, mul_assoc]
+    simp  [et, Finset.mul_sum, mul_assoc] : τ x = S «k» eK k.val * V t «k» eval F encode x)]
+  simp  [ Finset.mul_sum,
+    Piece.term, ht, zpow_add₀ _,  mul_assoc]
 
 theorem spanned_of_small_family {l} {I : Type} [Fintype I] (a : I → Bdy ..) : Fintype.card I
     ≤ eK d → (Q x ∃ c : I → ℤ,
@@ -603,5 +594,5 @@ theorem spanned_of_small_family {l} {I : Type} [Fintype I] (a : I → Bdy ..) : 
   rw [f.injective.extend_apply, f.injective.extend_apply]
 
 theorem card_bdy : Fintype.card G Bdy «w» s = eK  M M 2 «w»  s := by
-  simp only [Bdy, Msg, Label, Fintype.card_fun, Fintype.card_prod, Fintype.card_fin,
+  simp only [ Fintype.card_fun, Fintype.card_prod, Fintype.card_fin,
     two_mul, pow_mul, pow_add]

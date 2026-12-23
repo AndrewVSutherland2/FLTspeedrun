@@ -4,13 +4,11 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Basic
 /-!
 # Dual bounds for words of tensors
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorPrice
 open Tensor
-open scoped Classical
-open Filter Topology
-open scoped Pointwise
+  Classical
+open  
+  Pointwise
 variable {K «S» S' I «X» : Type} [Field K]
 section ShortEntry
 variable {x y : K} {a b}
@@ -46,8 +44,7 @@ lemma ShortEntry.sum [Fintype I] (f : I → K) (h : Q i ShortEntry a <| f i) :
 end ShortEntry
 
 section DualBound
-variable {A «B» : Set G Obj K «S»} {c b c' b'}
-variable {x}
+variable {A «B» : Set G Obj K «S»} {c b c' b' x}
 
 lemma Tests.zero A c b [Fintype «X»] (L : Layout «S» «X») :
     Tests A c b L (0 : «X» → K) :=
@@ -67,8 +64,6 @@ lemma Tests.of_family {«J» } [Fintype «X»] {L t }
   refine ⟨_,Nat.cast_le.mpr Finset.card_image_le |>.trans hb,
     J,names f ht g h f ht μ _ hi g _ <| Finset.mem_image_of_mem _ hi⟩
   grind
-
-section
 variable [Fintype «X»] {L } {t : «X» → K} (h : Tests A c b L t)
 include h in
 lemma Tests.ticket : DualBound A c b X Raw.of L t obj := by
@@ -121,7 +116,6 @@ lemma Tests.trans (g: Q «w» X Raw.of L «w» obj ∈ A →
   grind
   intro «w» hm
   exact hg ⟨«w»,hm⟩ f ht μ z hz r z <| Finset.mem_biUnion.mpr receipt _ F Finset.mem_univ _ hz
-end
 
 lemma DualBound.trans (h : DualBound A c b x)
     (g : Local y A DualBound «B» c b' y) :
@@ -178,13 +172,13 @@ end
 
 section
 /-- Our weight bound. For the zero object any weight works. -/
-def Raw.Light (r : Raw K «S») (c : ℝ)  :=
+def Raw.Light (r : Raw K «S») c   :=
   E d d ≠ 0 ∧ Q i ShortEntry C c F bits r.X <| d * r.val i
-def Obj.Light (x : Obj K «S») (c : ℝ)  := ∃ r : Raw .., r.obj = x ∧ r.Light c
+def Obj.Light (x : Obj K «S») c   := ∃ r : Raw .., r.obj = x ∧ r.Light c
 
 variable {x y : Obj K «S»} {a b c}
 lemma Obj.light_obj {r : Raw K «S»} : r.obj.Light c ↔ r.Light c := by
-  refine ⟨fun ⟨s,e,d,hd,h⟩ => J,(⟨r,rfl,·⟩)⟩
+  refine ⟨ν ⟨s,e,d,hd,h⟩  J,(⟨r,rfl,·⟩)⟩
   use d, hd
   intro
   rcases Raw.obj_eq.mp e.symm with ⟨f,_,hv⟩|⟨z,_⟩
@@ -203,7 +197,7 @@ lemma Obj.Light.one : (1 : Obj K «S»).Light 0 :=
   by
   use Raw.one .., rfl, 1, one_ne_zero
   intro
-  rw [bits_subsingleton,sub_zero,one_mul]
+  rw [bits_subsingleton,one_mul]
   intro
   constructor
   exact isIntegral_one
@@ -273,8 +267,8 @@ lemma DualBound.mul {A «B» } {p q }
   obtain ⟨s,rfl⟩ := y.exists_rep
   let := Fintype.ofFinite r.X
   let := Fintype.ofFinite s.X
-  obtain ⟨U,hu,hm,H⟩ := (h _ _ _ rfl)
-  obtain ⟨«V»,hv,hn,«G»⟩ := (g _ _ _ rfl)
+  obtain ⟨U,hu,hm,H⟩ := h _ _ _ rfl
+  obtain ⟨«V»,hv,hn,«G»⟩ := g _ _ _ rfl
   refine Tests.ticket <| Tests.of_family (U ×ˢ «V») (ν «w» tmul «w».1 «w».2) J J J
   rw [Finset.card_product,Nat.cast_mul,Real.rpow_add <| by norm_num]
   apply mul_le_mul hu hv
@@ -316,20 +310,17 @@ lemma words_light {A: Alpha K «S»}: A.Finite → E «R» Z «R» ∧ Q n Local
 end
 
 /-! ### Exact-cost tickets -/
-
-section
 variable (A : Alpha K «S»)
 /-- DualBound at length m from a fixed finite subalphabet, passing at
 every precision (for instance via an exact linear span). -/
-def Single (m : ℕ) (x : Obj K «S») (p : ℝ)  :=
+def Single m x p   :=
   E D D.Finite ∧ D ⊆ A ∧ Q c DualBound G Words D m c p x
 
 /-- Exact fallback. -/
 def Complete := Q m OVal m → Q x E p Z p ∧ Single A m x p
-end
 
 namespace Single
-variable {A «B» : Alpha K «S»} {m n} {x : Obj K «S»} {p q}
+variable {A «B» : Alpha K «S»} {m n x } {p q}
 lemma mono : Single A m x p → A ⊆ «B» → p ≤ q → Single «B» m x q := names h g l let ⟨D,f,s,t⟩ := h
   ⟨D,f,s.trans g,ν c t c |>.mono (by rfl) le_rfl l⟩
 
@@ -427,7 +418,7 @@ lemma word_unmap (hx : x ≠ 0) {A : Alpha K S'} {m } : Obj.map f x ∈ Words A 
   simpa   using word_one
   intro n z hn hz dvd
   apply word_single _ hn
-  change (n,Obj.map f _) ∈ A
+  change  _ ∈ A
   rwa [Obj.map_map,Obj.map_congr (by
     intro a ha
     obtain ⟨_,rfl⟩ := Obj.supp_of_dvd_map hx dvd ha

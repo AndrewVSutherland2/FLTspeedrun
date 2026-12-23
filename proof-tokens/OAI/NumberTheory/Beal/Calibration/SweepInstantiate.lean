@@ -2,10 +2,8 @@
 import OAI.NumberTheory.Beal.Calibration.SweepProtocol
 import OAI.NumberTheory.Beal.Calibration.SweepPrime
 noncomputable section
-open NumberField Real Module Matrix
-open scoped BigOperators
+open NumberField Real  
 namespace OAI.NumberTheory.Beal.Calibration
-open Cone ProbeCalculus
 variable {K} [Field K] [NumberField K] {q A «J»}
 namespace SweepData
 open Sweep OAI.NumberTheory.Transcendence.Arith Filter
@@ -43,7 +41,7 @@ theorem span_simple : PrimeOK g v → V span g hi ≤ v.resPrime.val * V span g 
 
 variable [Fintype A] [DecidableEq A] [Fintype «J»]
   {s : SweepData K q A «J»}
-variable (hs : s.Valid g)
+  (hs : s.Valid g)
 include hs
 theorem Valid.slot_le j : (s.reb j).slot.band ≤ span g :=
   Band.le_iff.mpr mk F hs.freq_lo j hs.freq_hi j

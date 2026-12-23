@@ -4,11 +4,11 @@ import OAI.NumberTheory.Beal.Cone.Environment
 noncomputable section
 namespace OAI.NumberTheory.Beal.Cone.Body
 open OAI.NumberTheory.ExtendedRiemannHypothesis
-open scoped Classical
+  Classical
 variable {L} {«X» Y «Z» : Type} [Finite «X»]
-  {b c : Body L «X»} {«V» : View Plane «X»} {f : «X» → Y}
+  {b  : Body L «X»} {«V» : View Plane «X»} {f : «X» → Y}
 section
-variable (b : Body L «X»)
+variable (b )
 /-- `b` carries taps jointly determining `f`. -/
 def Encodes (f : «X» → Y)  :=
   E «V» b + view L «V» ≤ b ∧
@@ -16,7 +16,6 @@ def Encodes (f : «X» → Y)  :=
 
 def Sep := b.Encodes id
 end
-section
 variable {g : «X» → «Z»}
 theorem Encodes.mono : b.Encodes f → (R x x' f x = f x' → g x = g x') → b.Encodes g :=
   by
@@ -38,7 +37,6 @@ theorem Encodes.pair : b.Encodes f → b.Encodes g → b.Encodes ν x (f x, g x)
   refine ⟨«V» ⊔ «W», J, names x y r Prod.ext (hV x y (r · |>.1)) <| hW x y (r · |>.2)⟩
   rw [view_sup, ← add_assoc]
   exact add_le_add hb le_rfl |>.trans hc
-end
 
 theorem Encodes.map (h : b.Encodes f) p : b.map p |>.Encodes f := by
   obtain ⟨«V»,hb,hV⟩ := h
@@ -61,15 +59,14 @@ theorem encodes_pi {I : Type} [Finite I] {Y : I → Type} {f : «X» → Q i Y i
 
 theorem Sep.add_right (h : b.Sep) c : b+c |>.Sep := Encodes.add_right h c
 theorem Sep.add_left (h : b.Sep) c : c+b |>.Sep := Encodes.add_left h c
-section
 variable [Finite Y]
 theorem Sep.encodes_comap (h : b.Sep) (r : Y → «X») : b.comap r |>.Encodes r :=
-  (by
+  by
   obtain ⟨«V»,hb,hV⟩ := h
   use V.comap r
   constructor
   simpa using comap_mono hb r
-  exact μ _ _ hV _ _ : b.comap r |>.Encodes <| id ∘ r)
+  exact μ _ _ hV _ _ 
 theorem Sep.comap (h : b.Sep) {r : Y → «X»} (hr : Function.Injective r) :
     b.comap r |>.Sep := h.encodes_comap r |>.mono names _ _ e hr e
 theorem Sep.map (h : b.Sep) p : b.map p |>.Sep := Encodes.map h p
@@ -77,7 +74,6 @@ theorem Sep.shift (h : b.Sep) a : b.shift a |>.Sep := h.map _
 theorem Sep.prod {c : Body L Y} (h : b.Sep) («k» : c.Sep) :
     b.comap Prod.fst + c.comap Prod.snd |>.Sep :=
   h.encodes_comap Prod.fst |>.add_right _ |>.pair <| k.encodes_comap Prod.snd |>.add_left _
-end
 
 theorem sep_pi {I } [Fintype I] {Y : I → Type} [Q i Finite <| Y i]
     {b : Q i Body L _} (h : Q i b i |>.Sep) :
@@ -100,7 +96,7 @@ end OAI.NumberTheory.Beal.Cone.Body
 namespace OAI.NumberTheory.Beal.Cone
 section
 open OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor Filter
-open scoped Classical
+  Classical
 variable {L «X» Y}
 /-! ### Backs -/
 
@@ -113,8 +109,6 @@ def Sector.rearSide (sign s : ℝ) : Finset Plane :=
 
 def Sector.rear (I : Sector)  :=
   insert (up <| -1) <| Sector.rearSide 1 I.hi ∪ Sector.rearSide (-1) (-I.lo)
-
-section
 variable («R» : Rows «X»)
 /-- The rear taps at scale `r`. -/
 def Rows.backs (r : ℝ)  :=
@@ -131,9 +125,8 @@ def Rows.base :=
   S i Flat.width G insert 0 V R.tag i rear * Real.log w Nat.card R.α i
 
 /-- Translation cost. -/
-def Rows.drift (a : Plane)  := S i V R.tag i dot a * Real.log w Nat.card R.α i
-end
-def Env.drift (A : Env «X») (a : Plane)  := A.rows.drift a
+def Rows.drift a   := S i V R.tag i dot a * Real.log w Nat.card R.α i
+def Env.drift (A : Env «X») a   := A.rows.drift a
 
 namespace Body
 /-- Ordinary price of the total. Intended with sep, nonempty finite assignments. -/
@@ -142,7 +135,7 @@ def ord (b : Body L «X»)  := L.price.real b.out.lay b.out.total
 section
 variable [Finite «X»] (b : Body L «X»)
 /-- Add backs. -/
-def backed («R» : Rows «X») (r : ℝ)  := b + view L F R.backs r
+def backed («R» : Rows «X») r   := b + view L F R.backs r
 theorem sep_backed «R» r : b.backed «R» r |>.Sep :=
   V sep_view F R.backs_separates r add_left b
 
@@ -155,7 +148,7 @@ end
 ordinary-price contexts with separation. Implies a corresponding
 statement for cone prices (even when separation uses added bodies,
 since with backs assignment taps are automatic). -/
-def FrameLE (b c : Body L «X») (d : ℝ)  :=
+def FrameLE (b c : Body L «X») d   :=
   ∀ ⦃Y ⦄ [Finite Y] [Nonempty Y] f (s : Body L Y), s.Sep →
     (s + b.comap f).ord ≤ (s + c.comap f).ord + d
 
@@ -165,8 +158,6 @@ theorem FrameLE.trans {b c e : Body L «X»} {d d' } : b.FrameLE c d → c.Frame
   intro h «k» Y _ _ f s hs
   rw [add_comm d, ← add_assoc]
   exact h f s hs |>.trans <| add_le_add W «k» f s hs le_rfl
-
-section
 variable {b c : Body L «X»}
 theorem FrameLE.mono {d d' } : b.FrameLE c d → d ≤ d' → b.FrameLE c d' :=
   fun h hle Y _ _ f s hs => h f s hs |>.trans <| add_le_add le_rfl hle
@@ -187,7 +178,6 @@ theorem FrameLE.comap {d } (h : b.FrameLE c d) (f : Y → «X») :
     b.comap f |>.FrameLE F c.comap f d := by
   intro «Z» _ _ g s hs
   simpa   using h _ s hs
-end
 
 /-- A formal interpolation. `Slide t b₀ b₁ bm` implies
 `price(bm) ≤ (1-t) price(b₀) + t price(b₁)` when `0 ≤ t ≤ 1`.
@@ -216,7 +206,7 @@ theorem slide_tap [Finite «X»] t (f : «X» → Y) a p :
 
 theorem slide_sum {I t } s {b c e : I → Body L «X»}
     (h : Local i s Slide t F b i F c i <| e i) :
-    Slide t (∑ i ∈ s, b i) (∑ i ∈ s, c i) <| ∑ i ∈ s, e i := by
+    Slide t (fee i  s b i) fee i  s c i <| fee i  s e i := by
   induction s using Finset.induction_on with
   | empty => exact .refl _
   | insert i s hi ih =>
@@ -231,7 +221,7 @@ end Body
 end
 
 open OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
-open scoped Classical
+  Classical
 variable {K «X» I}
 theorem Fam.Sim.tpi [Fintype I] [CommRing K] {«R» } {t «u» : I → Fam K «X»}
     (h : Q i t i |>.Sim «R» <| «u» i) : Fam.tpi t |>.Sim «R» <| Fam.tpi «u» := by
@@ -244,7 +234,7 @@ theorem Fam.Sim.tpi [Fintype I] [CommRing K] {«R» } {t «u» : I → Fam K «X
       (t i |>.lay.prod _) <| a i := fun _ _ _ h => mk F h.1 i h.2 i
   use ν p ∏ i, f i G a i p, Layout.pure_prod μ i _ (hf i).1.pull <| ha i
   intro x y
-  simp only [Fam.tpi, (hf · |>.2), Fintype.prod_sum, Finset.prod_mul_distrib, a,
+  simp only [ (hf · |>.2), Fintype.prod_sum, Finset.prod_mul_distrib, a,
     SubmonoidClass.coe_finsetProd]
 
 theorem Body.gen_sum {L } [Fintype I] {b : I → Body L «X»} {t }
@@ -288,7 +278,7 @@ variable [CommSemiring K] [Finite «X»] {«V» : View Plane «X»}
 theorem total_view_tmul_encode t (h : V.Separates) x j :
     (view K «V» |>.tmul t).total (V.encode x, j) = t.coeff x j := by
   let := Fintype.ofFinite «X»
-  simp [total_apply, view, tmul, basis, h.injective.eq_iff]
+  simp [total_apply,  h.injective.eq_iff]
 
 variable {n}
 theorem total_batch_encode t (h : V.Separates) {s }
@@ -320,27 +310,24 @@ theorem total_batch_ne t {s } (j : Fin n → V.Space × t.idx) :
   rw [ite_eq_right hi, zero_mul]
 
 variable {K'} [CommSemiring K']
-variable (t) (φ : K →+* K')
+  (t) (φ : K →+* K')
 theorem total_view_tmul_map (j : V.Space × t.idx) :
     (view .. |>.tmul <| t.mapCoeff φ).total j =
       φ (view .. |>.tmul t |>.total j) := by
   let := Fintype.ofFinite «X»
-  simp [total_apply, view, tmul, basis, mapCoeff, apply_ite φ]
+  simp [total_apply,  apply_ite φ]
 
 theorem total_batch_map s
     (j : Fin n → V.Space × t.idx) :
     V (view .. |>.tmul <| t.mapCoeff φ).batch s total j =
       φ (view .. |>.tmul t |>.batch s |>.total j) := by
-  simp [total_apply, batch, tpi, comap, view, tmul, basis, mapCoeff, apply_ite φ]
+  simp [total_apply,  apply_ite φ]
 end Fam
 end OAI.NumberTheory.Beal.Cone
 end
 
-noncomputable section
-
 namespace OAI.NumberTheory.Beal.Cone
-open Body OAI.NumberTheory.ExtendedRiemannHypothesis Filter
-open scoped Classical Topology
+open Body  Filter
 /-- The only abstract law is convexity along slides. The other ordinary
 pricing laws follow directly from the price model. -/
 class Costs  where
@@ -365,7 +352,7 @@ theorem antitone_of_convex_bdd {f : ℝ → ℝ} : ConvexOn ℝ Set.univ f → a
 
 variable {«X» Y} [Finite «X»]
 theorem Body.taps_eq_sum L s (f : «X» → Y) :
-    taps L s f = ∑ a ∈ s, tap L a f := by
+    taps L s f = fee a  s tap L a f := by
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s h ih =>
@@ -377,7 +364,7 @@ theorem Rows.view_backs L («R» : Rows «X») r :
   rw [backs, ← map_view, view_join, sum_map]
   apply Finset.sum_congr rfl
   intro i _
-  rw [← Body.taps, Body.taps_eq_sum, sum_map]
+  rw [← Body.taps, Body.taps_eq_sum]
   simp
 
 variable {L}
@@ -390,7 +377,7 @@ theorem Body.stage_convex [Costs] (b : Body L «X») «R» :
   linarith
   subst s
   apply sub_le_sub_right (Costs.ord_slide (by
-    simp only [backed, Rows.view_backs]
+    simp  [backed, Rows.view_backs]
     refine .add F .refl _ <| slide_sum _ μ i _ slide_sum _ μ a _ J
     simp_all [add_smul, mul_smul, slide_tap] : Slide t G b.backed «R» x G b.backed «R» y
         <| b.backed «R» <| C 1 t*x + t*y)

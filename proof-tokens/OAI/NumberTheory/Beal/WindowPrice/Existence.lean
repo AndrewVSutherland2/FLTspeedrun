@@ -4,16 +4,15 @@ import OAI.NumberTheory.Beal.WindowProtocol.Main
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice
 open Cone OAI.NumberTheory.Transcendence.Arith Mean
-variable {K : Type} [Field K]
+variable {K } [Field K]
 /-! ## Averaging prices and transferring affine bounds -/
 
 namespace TestPrice
-variable {ι : Type*} (p : Mean ι) (b : ι → TestPrice K)
+variable {ι } (p : Mean ι) (b : ι → TestPrice K)
 def mean : TestPrice K where
   cost t := p ν i b i |>.cost t
 
-variable [pr : Profiles] [NumberField K] {v : FinPlace K} {κ : ℝ} {b}
-include pr
+variable [pr : Profiles] [NumberField K] {v κ } {b}
 variable (h : Q i V b i At v κ)
 include h in
 lemma cost_bdd {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Test K A) :
@@ -25,7 +24,7 @@ lemma cost_bdd {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Tes
     h i |>.cost_le_of_ub (t := t)  (t' := 0)
       ν L by tauto
 
-lemma Aff.mean_info {f } : Aff f → (∀ i, b i |>.At v κ) → f (mean p b) = p (f <| b ·)
+lemma Aff.mean_info {f } : Aff f → (Q i b i |>.At v κ) → f (mean p b) = p (f <| b ·)
     ∧ Bdd (f <| b ·) :=
   by
   intro hf h
@@ -45,8 +44,8 @@ lemma Aff.mean_info {f } : Aff f → (∀ i, b i |>.At v κ) → f (mean p b) = 
 include h in
 lemma mean_transfer : mean p b |>.Transfer b := by
   refine ⟨names hf hg he J⟩
-  obtain ⟨ef,bf⟩ := hf.mean_info p h
-  obtain ⟨eg,bg⟩ := hg.mean_info p h
+  obtain _ := hf.mean_info p h
+  obtain _ := hg.mean_info p h
   grind [p.mono]
 
 include h in
@@ -61,11 +60,11 @@ variable [NumberField K] {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F
 def frozen (g : Factor)  := Z.coldLab v₀ |>.scale g.val g.property
 
 /-- Thermal lab at given scale. -/
-def scaledWarm v (hk : OVal κ) (g : Factor) (z : Z.Z v κ)  :=
+def scaledWarm v hk  (g : Factor) (z : Z.Z v κ)  :=
   Z.thermalLab hk z |>.scale g.val g.property
 
 /-- Thermal bill at given scale. -/
-def thermal (v : FinPlace K) (hk : OVal κ) (g : Factor)  :=
+def thermal v  (hk : OVal κ) g   :=
   TestPrice.mean Res Z.mean (scaledWarm «Z» v hk g · |>.testPrice)
 lemma thermal_at [Profiles] v (hk : OVal κ) g :
     thermal «Z» v hk g |>.At v κ := TestPrice.mean_at _ k ScaledModel.testPrice_at _
@@ -82,11 +81,9 @@ def frame : Frame K := by
 
 variable {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Test K A)
 /-- product formula gap for a test, before fee. -/
-def gap s (hk : OVal κ) (g : Factor)  :=
-  ∑ v ∈ s, v.place.weight * ((frozen «Z» v₀ g).testPrice.cost t - (thermal «Z» v hk g).cost t)
+def gap s (hk : OVal κ) g   :=
+  fee v  s v.place.weight * ((frozen «Z» v₀ g).testPrice.cost t - (thermal «Z» v hk g).cost t)
     - C w (frozen «Z» v₀ g).testPrice.cost t.discount κ F (frozen «Z» v₀ g).testPrice.cost t
-
-include pr
 
 lemma C_cost :
     (frame «Z» v₀).C.cost t = factorMean ν g frozen «Z» v₀ g |>.testPrice.cost t := rfl
@@ -97,7 +94,7 @@ end
 
 variable {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»}
   {D} [Fintype D] («P» : Mux K A Unit D 1)
-variable [Costs] [Bose] [Profiles] (hs : S.Valid)
+  [Costs] [Bose] [Profiles] (hs : S.Valid)
 /-! ## Single-scale properties -/
 
 lemma stretch g δ :
@@ -169,7 +166,7 @@ lemma final_gap «V» (hc : t.Covered «V») (hk : OVal κ) :
       refine le_trans F le_of_eq J ineq
       simp only [gap, mul_sub, Finset.mul_sum, Finset.sum_sub_distrib]
       congr 2
-      all_goals rw [Finset.sum_comm]; simp only [mul_left_comm, thermal, TestPrice.mean] : ∑ s :
+      all_goals rw [Finset.sum_comm]; simp  [mul_left_comm, thermal, TestPrice.mean] : ∑ s :
           Mux.WindowProtocol D n, X P.factor g s val * gap «Z» v₀ t «V» hk G P.factor g s ≤
         (∑ s : Mux.WindowProtocol D n, X P.factor g s val) * M κ F P.gridFee n)
 

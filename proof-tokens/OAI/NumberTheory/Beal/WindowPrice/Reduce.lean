@@ -3,12 +3,11 @@ import OAI.NumberTheory.Beal.WindowPrice.Recession
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice
 section
-open Filter Cone ProbeCalculus Asymptotic
+open  Cone ProbeCalculus Asymptotic
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»}
   {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»} {«G»} [AddCommGroup «G»] [Finite «G»]
   {I «J» J' «T»}
-
-variable («R» : Read L k A) {f } (hf : A.Typed I f)
+  («R» : Read L k A) {f } (hf : A.Typed I f)
 include hf
 lemma fresh
     (h: «T» ≤ I) {«P» «Q»: Probe L I _}: «P» ≤ «Q» → P.res «T» = .tap 0 → Q.defect «P»
@@ -66,12 +65,12 @@ lemma grow_mask (hs : J'.Bisect «J» «T») (hi : J' ≤ I) {t } : Z t → (R.l
   have hl := hs.left_le.trans hi
   have hr := hs.right_le.trans hi
   let localVal := m J'
-  have hon {U } (hu : U ≤ J') : localVal.res U = Probe.tap F up t
+  have hon {U } hu  : localVal.res U = Probe.tap F up t
   rw [← Probe.res_res _ hi hu, Probe.res_mask _ _ hi, Probe.res_tap _ hu]
   have hle : m «J» ≤ localVal :=
     (Probe.focus_le_iff hl <| Probe.tap_le_mask hi μ _ _ by simp [ht]).mpr
       V hon hs.left_le ge
-  have len {U } (hu : U ≤ I) :
+  have len {U } hu  :
       V m U len = const «u» M M U.mass t w Real.log Nat.card «G»
   simpa [Probe.len_tap, mk_const, m, Probe.mask] using Probe.cap_focus
     (Probe.tap <| up t : Probe L U k «G») 0 hu
@@ -98,12 +97,11 @@ surcharge, and approximate exact taps by residue ones via the shadow
 results.
 -/
 
-open Cone Filter ProbeCalculus OAI.NumberTheory.Transcendence.Arith Topology
-open scoped Classical
+open Cone Filter ProbeCalculus  
+  Classical
 variable {K} [Field K] [NumberField K] {«X»} {A : Env «X»}
 def Tap.Literal (a : Tap K A)  := a.m ≠ 0 ∧ a.cut.J = a.cut.I
 def Test.Literal (t : Test K A)  := R a h (.tap a, h) ∈ t → a.Literal
-section Grow
 variable {J' «T» : Sector} (a : Tap K A) (s : J'.Bisect a.cut.J «T») (hi)
 /-- Add a new noise atom to the value. -/
 def grow : Tap K <| A.prod <| Env.atom «T» <| ModO K a.m :=
@@ -114,11 +112,8 @@ def grow : Tap K <| A.prod <| Env.atom «T» <| ModO K a.m :=
       rw [a.typed e.1, e.2 <| s.right_le.trans hi],
     a.m⟩
 
-end Grow
-
 section Pull
 variable {Y} {«E» : Env Y} (t : Test K A)
-section
 variable {f} (hf : E.Local A f)
 omit [NumberField K] in
 lemma all_pull p :
@@ -129,7 +124,6 @@ omit [NumberField K] in
 lemma discount_pull d :
     (t.pull hf).discount d = (t.discount d).pull hf := by
   induction t using Test.induct2 <;> simp_all
-end
 
 variable [Finite «X»] [Finite Y] [Nonempty Y]
 
@@ -140,12 +134,12 @@ lemma fee_left : (t.pull <| Env.local_fst («B» := «E»)).«fee» = t.fee := b
   simp only [Win.rms, (by ext; simp : @Finset.univ _ F Fintype.ofFinite _ =
       T Finset.univ F Finset «X» ×ˢ T Finset.univ F Finset Y), Finset.expect_product]
   simp
-  induction t using Test.induct2 <;> simp_all [auxLemma]
+  induction t using Test.induct2 <;> simp_all 
 end Pull
 
 section Steps
 variable [Profiles] [Finite «X»] [Nonempty «X»] («F» : Frame K)
-variable (t) (a : Tap K A)
+  (t) (a : Tap K A)
 lemma ok_grow h [NeZero a.m]
     {J' «T» } (s : J'.Bisect a.cut.J «T») (hi : J' ≤ a.cut.I)
     (ih : F.OK <| t.pull Env.local_fst + Test.tap W grow a s hi h) : F.OK <| t + Test.tap a h := by
@@ -157,25 +151,24 @@ lemma ok_grow h [NeZero a.m]
   apply hb.eq F .cost _ <| .add F .cost _ <| .const _
   intro L
   rw [← Asymptotic.const_inj , map_add, L.const_testPrice, L.const_testPrice]
-  simp only [Test.read_add, Test.read_tap, Test.read_pull]
+  simp  [Test.read_add, Test.read_tap, Test.read_pull]
   rcases le_total h 0 with hh|hh
   rw [Tap.read_bot _ _ hh, Tap.read_bot _ _ hh]
   simpa [hh] using Read.cost_left ..
   rw [max_eq_left hh]
-  simp only [Tap.read, grow]
+  simp  [Tap.read, grow]
   rw [Read.tapMod_ne_zero, Read.tapMod_ne_zero]
-  simp only [modO_surjective _ |>.choose_spec]
+  simp  [modO_surjective _ |>.choose_spec]
   exact grow_mask _ F a.typed.post _ s hi hh
   apply F.ok_limit _ _ (k ih) <| T.mass * max h 0 * Real.log F Nat.card G ModO K a.m
-  simp [Test.Taps, all_pull]
-  simp [Test.Pure, all_pull]
-  simp [Test.Covered, all_pull]
+  simp [ all_pull]
+  simp [ all_pull]
+  simp [ all_pull]
   simp [fee_left]
   intro b _ _ hb d g hg
   apply tendsto_const_nhds.congr'
   refine .of_forall k J
-  simp only [map_add, Test.tap, Test.discount_run, Cmd.discount,
-    mul_zero, sub_zero, Test.scale_run, discount_pull, ← Test.pull_scale]
+  simp  [map_add, Test.discount_run, Cmd.discount, Test.scale_run, discount_pull, ← Test.pull_scale]
   rw [auxLemma hb]
   have e : g * max h 0 = max M g h 0
   rw [mul_max_of_nonneg _ _ hg.le, mul_zero]
@@ -200,7 +193,7 @@ lemma ok_exact h (ha : a.m = 0)
       Test.tap a localVal |>.mp J
   refine sub_le_iff_le_add'.mpr <| hb.le F .cost _ G .add F .cost _ F .const _
     ν L L.testPrice_le_of_ub J
-  simpa only [Test.read_add, Test.read_tap, Tap.read, ha] using hn L.series |>.sup_left _
+  simpa  [ Tap.read, ha] using hn L.series |>.sup_left _
   refine .of_forall ν n lt_of_le_of_lt (hb.le F .cost _ F .cost _ ν L L.testPrice_le J) hx
   simp only [Test.read_add, Test.read_tap, Tap.read, ha]
   exact sup_le_sup_left G Read.tapMod_dvd a.typed F dvd_zero _ _
@@ -216,7 +209,7 @@ lemma grow_sector {I «J»}: «J» ≤ I → «J» ≠ I → ∃ J' «T» ,J'.Bi
   have hlt  := hu.lt_of_ne (hne <| Sector.ext he.symm ·)
   obtain ⟨«T», ht⟩ := Sector.split_of_left he hlt
   use I, «T», .inl ht
-  simp [gaps, he, hlt.ne]
+  simp [gaps,  hlt.ne]
   let J' : Sector := .«mk» I.lo J.hi <| hlt.trans J.lt
   obtain ⟨«T», ht⟩ := Sector.split_of_right (I := J') hlt rfl
   use J', «T», .inr ht, Sector.le_iff.mpr mk le_rfl hu

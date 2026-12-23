@@ -5,12 +5,12 @@ import OAI.NumberTheory.Beal.LocalModel.Construction
 /-! Constructor for zoom laboratories. -/
 
 noncomputable section
-open NumberField OAI.NumberTheory.Transcendence.Arith Filter Topology
-open scoped Classical
+open NumberField  Filter Topology
+  Classical
 namespace OAI.NumberTheory.Beal.ScaledModel
 open Cone
 variable {K : Type} [Field K] [NumberField K]
-variable (v κ)
+  (v κ)
   {«B» : Type} [Field «B»] [CharZero «B»]
   (emb : K →+* «B»)
 open RingOfIntegers

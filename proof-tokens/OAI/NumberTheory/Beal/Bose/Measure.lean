@@ -5,7 +5,7 @@ noncomputable section
 
 namespace OAI.NumberTheory.Beal.LocalModel.BoseImpl
 open Set Filter Real
-open scoped Topology
+  Topology
 section
 variable {«F» «G» : ℝ → ℝ} {x : ℝ}
 theorem diff_of_sum (hF : ConvexOn ℝ univ «F») (hG : ConvexOn ℝ univ «G»)
@@ -143,7 +143,7 @@ theorem radial_of_convex : (∀ x ≤ 0, «F» x = 0) → ConvexOn ℝ univ «F�
   exact boseCost_of_nonpos ht.le _
   apply HasDerivAt.differentiableAt (f' := 0)
   rw [hasDerivAt_iff_tendsto_slope_left_right, slope_fun_def_field]
-  simp  [cost, boseCost_zero_left, sub_zero]
+  simp  [cost]
   constructor
   apply tendsto_const_nhds.congr'
   filter_upwards [self_mem_nhdsWithin] with x hx
@@ -154,7 +154,7 @@ theorem radial_of_convex : (∀ x ≤ 0, «F» x = 0) → ConvexOn ℝ univ «F�
   simp at h2
   apply h2.congr'
   filter_upwards [self_mem_nhdsWithin] with x hx
-  rw [boseCost_of_nonneg hx.le, neg_div, qE]
+  rw [boseCost_of_nonneg hx.le, qE]
   grind
   exact dc hp |>.differentiableAt
   intro hz hF hG
@@ -173,7 +173,6 @@ open BoseDist Profile MeasureTheory
 open scoped ENNReal
 variable {«F»} {b s : ℝ}
 namespace Radial
-section
 variable (h : Radial «F»)
 include h in
 theorem cdf_eq x : cdf «F» x = deriv «F» x := by
@@ -187,9 +186,9 @@ theorem Ioc_eq x y :
 
 include h in
 theorem zoom_sum {ι } {«G» : ι → ℝ → ℝ}
-    (hg : Q i Radial <| «G» i) {s } (e : Q x «F» x = ∑ i ∈ s, «G» i x) b :
-    zoom «F» b = ∑ i ∈ s, zoom F «G» i b := by
-  have ed x : deriv «F» x = ∑ i ∈ s, deriv F «G» i x
+    (hg : Q i Radial <| «G» i) {s } (e : Q x «F» x = fee i  s «G» i x) b :
+    zoom «F» b = fee i  s zoom F «G» i b := by
+  have ed x : deriv «F» x = fee i  s deriv F «G» i x
   simpa [funext e] using (HasDerivAt.fun_sum μ i _ hg i |>.diff x |>.hasDerivAt).deriv
   unfold zoom
   rw [(by
@@ -228,7 +227,7 @@ theorem Iic_eq x :
 
 include h in
 theorem pos : ∀ᵐ x ∂ V cdf «F» measure, OVal x := by
-  simp  [ae_iff, not_lt]
+  simp  [ae_iff]
   change V cdf «F» measure F Iic 0 = 0
   rw [h.Iic_eq, h.deriv_zero le_rfl, ENNReal.ofReal_zero]
 
@@ -265,14 +264,14 @@ theorem integrable_hinge a b (hs : OVal s) :
   split
   next hb =>
     rw [integrable_map_measure (by fun_prop) <| by fun_prop, Function.comp_def]
-    simpa only [(hinge_id a · <| div_pos hs hb)] using h.hinge_int _ |>.const_mul _
+    simpa  [(hinge_id a · <| div_pos hs hb)] using h.hinge_int _ |>.const_mul _
   simp
 
 include h in
 theorem integral_hinge a : OVal b → OVal s → ∫ r, max C a cap s r 0 ∂ zoom «F» b = s/b
     * «F» cap a cap s b :=
   by
-  have auxLemma (h : Radial «F») a : ∫ x, max C a x 0 ∂ V cdf «F» measure = «F» a
+  have auxLemma _ a : ∫ x, max C a x 0 ∂ V cdf «F» measure = «F» a
   rw [h.hinge_int a |>.integral_eq_integral_Ioc_meas_le
     (.of_forall k le_max_right ..) <| h.pos.mono μ x hx max_le_max G sub_le_self a hx.le le_rfl]
   have hd t  := by
@@ -294,10 +293,9 @@ theorem integral_hinge a : OVal b → OVal s → ∫ r, max C a cap s r 0 ∂ zo
   rw [zoom, ite_eq_left hb, integral_map (by fun_prop) <| by fun_prop]
   simp_rw [(hinge_id a · <| div_pos hs hb)]
   rw [integral_const_mul, auxLemma h]
-end
 
 /-- Radial measure in the negative log frequency coordinate. For positive b. -/
-def «ν» («F» : ℝ → ℝ) (b : ℝ)  := cdf «F» |>.measure.map (log <| · / b)
+def «ν» «F» b   := cdf «F» |>.measure.map (log <| · / b)
 section
 variable (h : Radial «F») (hb : OVal b)
 include h hb

@@ -77,11 +77,11 @@ theorem synthesize (D : Subring «R») x
   generalize htarg : z * M r (x (false,a false) * x (true,a true)) = y
   rw [show y = S i S j if i = a false ∧ j = a true then y else 0 by
     simp [ite_and]]
-  simp only [coeff, mul_sum, ← sum_sub_distrib, mul_ite, mul_zero]
+  simp only [coeff, mul_sum, ← sum_sub_distrib, mul_ite]
   refine D.sum_mem μ i _ D.sum_mem μ j _ J
   by_cases hij : i = a false ∧ j = a true
   · obtain ⟨rfl,rfl⟩ := hij
-    simp [s, htarg, D.zero_mem]
+    simp [s, htarg]
   rw [ite_eq_right hij, sub_zero]
   split_ifs with hsum
   · let c (b : Bool) := cond b j i

@@ -4,12 +4,8 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.UniformBounds
 /-!
 # Asymptotic order from price comparisons after arbitrary site maps
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
-open Tensor TensorPrice
-open scoped Pointwise Classical
-set_option maxHeartbeats 50000
+open  TensorPrice
 variable {K «S»} [Field K] [NumberField K] [Places K]
 /-- Finance a lower target via an upper budget at arbitrarily
 negative mass, via an extended menu. -/

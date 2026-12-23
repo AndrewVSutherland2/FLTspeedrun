@@ -3,16 +3,15 @@ import OAI.NumberTheory.Transcendence.Arith.Local.Basic
 import OAI.NumberTheory.Beal.JetBounds.Curved
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
-open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»}
-variable {p : Nat.Primes} {K : Type} [Field K]
+open ProbeCalculus  Filter NumberField ProbeCalculus.BProbe
+variable {ι } {«u» : Ultrafilter ι} {L : Series «u»}
+  {p : Nat.Primes} {K : Type} [Field K]
 section
 /-! ## Reduction -/
 
 variable {I}
 section Reduction
 variable {m n : ℕ}
-section
 variable (h : m ∣ n)
 /-- Residue ring reduction. -/
 def reduce : ModO K n →+* ModO K m := by
@@ -28,22 +27,20 @@ theorem surj_reduce : Function.Surjective <| reduce (K := K) h := by
 def down (_ : ι) : ModO K n →+ ModO K m := reduce h |>.toAddMonoidHom
 @[simp] theorem down_modO h (i : ι) (x : 𝓞 K) :
     down h i G modO n x = modO m x := reduce_modO h x
-theorem surj_down : ∀ᶠ (i : ι) in «u», Function.Surjective <| down (K := K) h i :=
+theorem surj_down : ∀ᶠ i : ι in «u», Function.Surjective <| down (K := K) h i :=
   Eventually.of_forall k surj_reduce h
-end
 
 variable {t}
-
-variable [NumberField K]
+  [NumberField K]
 /-- Tapping through multiplication. -/
 theorem tap_mul [NeZero m] [NeZero n] (ht : Z t) (hd : m ∣ n) c : n = c*m → V tap t pull
     (k .mulLeft <| modO n c) =
       (tap t |>.pull <| down hd : BProbe L I k ModO K n) := by
   have auxLemma {A «B» «C» } [Finite A] [Finite «B»] [Finite «C»]
-    [AddCommGroup A] [AddCommGroup «B»] [AddCommGroup «C»] (ht : Z t) (f : A →+ «B») (g : A →+ «C»)
+    [AddCommGroup A] [AddCommGroup «B»] [AddCommGroup «C»] ht  (f : A →+ «B») (g : A →+ «C»)
     (h : Q x g x = 0 → f x = 0) :
     V tap t pull G Function.const _ f ≤
-      (tap t |>.pull k g : BProbe L I _)
+      (tap t |>.pull k g )
   intro «W» x hx
   rw [has_pull, raw_tap ht] at hx ⊢
   let r := Function.invFun g
@@ -65,18 +62,17 @@ end Reduction
 /-! ## Teichmüller term -/
 
 section
-variable (p : Nat.Primes)
-def threshold (m : ℕ)  := Real.log p.val / p.val ^ m
+variable (p )
+def threshold m   := Real.log p.val / p.val ^ m
 end
 theorem threshold_pos p m : OVal threshold p m :=
   div_pos F prime_log_pos p <| pow_pos w one_pos.trans prime_one_lt p m
 @[simp] theorem threshold_zero p : threshold p 0 = Real.log p.val := by
   simp [threshold]
 
-variable [NumberField K] {b : Budget p} {«P» : Prism p K} {g : Strip b}
+variable [NumberField K] {b } {«P» : Prism p K} {g : Strip b}
 namespace Frame
 variable («T» : Frame L «P» b) (I)
-section
 variable (m d : ℕ)
 theorem teich_p_pow g :
     T.C.star (P.teich m p.val^d) G T.F I g =
@@ -97,9 +93,8 @@ theorem teich_p_pow g :
 
 theorem kill_teich_p_pow (hl : g.Low <| d * threshold p m) :
     T.C.star (P.teich m p.val^d) G T.F I g = ⊥ := by rw [teich_p_pow, Strip.tilt_eq_bot hl, F_bot]
-end
 
-variable {m : ℕ}
+variable {m }
 section
 variable (hl : g.Low <| threshold p m)
 include hl
@@ -160,13 +155,11 @@ theorem lit_xi_pow (hd : Period p D) (hf : g.Flat D t) (hl : g.Low <| threshold 
     Nat.cast_pow, ← map_natCast P.of, T.lit_star, he]
   apply tap_mul hf.1
   rw [h, pow_add]
-
-section
 variable (hm : m ≤ b.shifts)
 include hm
 theorem loss_xi g :
     T.C.loss F P.xi m G T.F I g = Module.finrank ℚ K * g.area := by
-  have auxLemma (hm : m ≤ b.shifts) g :
+  have auxLemma hm  g :
     X T.C.star F P.xi m G T.F I g «cap» =
       C b.n 1 * Module.finrank ℚ K * g.area
   apply T.saturation I (A:= ν g T.C.star ..) G Curved.pull F T.interp_F I _
@@ -193,7 +186,6 @@ theorem full g : T.C.Full F P.xi m b.n <| T.F I g :=
   by
   use T.stable_F I g, T.nilp I hm g
   rw [T.loss_xi I hm, cap_F]
-end
 
 /-! ## Each branch contributes -/
 
@@ -202,12 +194,12 @@ end
 
 namespace Frame
 variable [NumberField K] {b} {«P» : Prism p K}
-variable («T» : Frame L «P» b) (I)
-variable {m j s f g t}
+  («T» : Frame L «P» b) (I)
+  {m j s f g t}
 /-! ## Blocks -/
 
 /-- Frame probe for a whole shifted ξ to depth j. -/
-def block (m j : ℕ) (g : Strip b)  := T.C.star (P.xi m ^ C b.n j) <| T.F I g
+def block m j g   := T.C.star (P.xi m ^ C b.n j) <| T.F I g
 section
 variable (m j)
 theorem stable_block g : T.block I m j g |>.Stable :=
@@ -281,7 +273,7 @@ end
 /-! ## Jets -/
 
 /-- Probe for a branch parameter to depth j (one or two). -/
-def jet (s : Slot p K) (j : ℕ) (g : Strip b)  :=
+def jet s j g   :=
   T.C.star (P.coeta s ^ j) <| T.block I s.1 j g
 theorem stable_jet s j g : T.jet I s j g |>.Stable :=
   T.C.stable_star (T.stable_block I _ _ _) _
@@ -318,7 +310,7 @@ theorem jet_eq_ker (hs : s.1 ≤ b.shifts) (hj : j ≤ 2) g :
 
 theorem kill_jet (hs : s.1 ≤ b.shifts) (hj : j ≤ 2) g :
     T.C.star (P.eta s ^ j) (T.jet I s j g) = ⊥ := by rw [T.jet_eq_ker I hs hj, Coeff.kill_ker]
-def star_congr (hs : s.1 ≤ b.shifts) (hj : j ≤ 2) {a c }
+def star_congr hs hj  {a c }
     (hd : P.eta s ^ j ∣ a - c) g := T.C.star_congr <| T.C.kill_dvd (T.kill_jet I hs hj g) hd
 
 theorem one_eq_ker (hs : s.1 ≤ b.shifts) g :
@@ -391,14 +383,13 @@ theorem jet_unit (hs : s.1 ≤ b.shifts) (hj : j ≤ 2) {a } (ha : ‖P.ev s a�
   simp [T.cap_jet I hs hj, Prism.w, ha]
 end Frame
 
-variable [NumberField K] {b : Budget p} {«P» : Prism p K}
-variable («T» : Frame L «P» b) (I)
-variable {m j : ℕ} {s} {f g : Strip b} {t}
-variable {D α}
+variable [NumberField K] {b } {«P» : Prism p K}
+  («T» : Frame L «P» b) (I)
+  { j : ℕ}  {f g : Strip b} {t D α}
 namespace Strip
 open Profile MeasureTheory
 /-- Supported on the band with at least the given energy there. -/
-def High (g : Strip b) (D : Band) (t : ℝ)  := g.On D ∧ Local r D t ≤ r * g r
+def High (g : Strip b) D t   := g.On D ∧ Local r D t ≤ r * g r
 theorem High.mono (h : g.High D t) {v } (hle : v ≤ t) : g.High D v :=
   mk h.1 μ r hr hle.trans <| h.2 r hr
 theorem High.tilt {v } : G g.High D B v t → Z t → V g.tilt t High D v := by
@@ -440,19 +431,19 @@ variable {«S» : Finset α} {σ a}
 namespace Prism
 variable («P»)
 /-- Loss parameter associated with a coefficient. -/
-def charge (j : ℕ) («S» : Finset α) (σ : α → Slot p K) (a : P.R)  := j * ∑ i ∈ «S», P.w F σ i a
+def charge (j : ℕ) «S»  (σ : α → Slot p K) a   := j * ∑ i ∈ «S», P.w F σ i a
 theorem charge_nonneg j «S» (σ : α → Slot ..) a : Z P.charge j «S» σ a :=
   mul_nonneg F Nat.cast_nonneg _ <| Finset.sum_nonneg μ _ _ P.w_nonneg ..
 
 variable [LinearOrder α]
 /-- Sum of pair contacts (the order indicates where to evaluate). -/
-def contacts («S» : Finset α) (σ : α → Slot p K)  :=
+def contacts «S»  (σ : α → Slot p K)  :=
   ∑ i ∈ «S», ∑ «k» ∈ S.filter (· < i), P.w F σ i w P.eta σ «k»
 theorem contacts_nonneg «S» (σ : α → Slot ..) : Z P.contacts «S» σ :=
   Finset.sum_nonneg μ _ _ Finset.sum_nonneg μ _ _ P.w_nonneg ..
 @[simp] theorem contacts_empty (σ : α → Slot ..) : P.contacts ∅ σ = 0 := by simp [contacts]
 
-theorem contacts_charge σ {x } (h : Local i «S» x < i) (j : ℕ) :
+theorem contacts_charge σ {x } (h : Local i «S» x < i) j  :
     j^2 * P.contacts G insert x «S» σ =
       j^2 * P.contacts «S» σ + P.charge j «S» σ (P.eta F σ x^j) := by
   let localVal := insert x «S»
@@ -472,7 +463,7 @@ end Prism
 
 namespace Frame
 /-- Several jets aligned under a single profile. -/
-def joint (j : ℕ) («S» : Finset α) (σ : α → Slot p K) (g : Strip b)  :=
+def joint j  («S» : Finset α) (σ : α → Slot p K) g   :=
   S.sup ν i T.jet I F σ i j g
 theorem joint_le j «S» (σ : α → Slot ..) g :
     T.joint I j «S» σ g ≤ T.F I g := Finset.sup_le μ _ _ T.jet_le _ _ _ _
@@ -497,17 +488,17 @@ theorem loss_joint_of : (Local i «S» (σ i).1 ≤ b.shifts) → 1 ≤ j → j 
           = D.width * P.charge j «S» σ a :=
   by
   intro hs hj₀ hj ht «cap» ha hg
-  obtain ⟨c, hc, eq, star⟩ : E c (Local i «S» P.ev F σ i c ≠ 0) ∧
+  obtain ⟨c, hc, eq, star⟩ : E c _ ∧
     P.charge j «S» σ a + P.charge j «S» σ c = j * (S.card * P.charge j «S» σ a) ∧
     Q g T.C.star M a c (T.joint I j «S» σ g) =
       T.joint I j «S» σ (g.tilt <| P.charge j «S» σ a)
   obtain ⟨z, c, hz, hn, hw, hd⟩ := P.common_teich «S» σ j a ha
   have dvd i hi : P.eta F σ i ^ j ∣ z - a*c :=
     pow_dvd_pow_of_dvd G Finset.dvd_prod_of_mem (ν i P.eta _) hi j |>.trans hd
-  have eq i (hi : i ∈ «S») : P.ev F σ i z = P.ev F σ i M a c
+  have eq i hi  : P.ev F σ i z = P.ev F σ i M a c
   rw [← sub_eq_zero, ← map_sub, P.ker]
   exact (dvd_pow_self _ <| by omega).trans <| dvd i hi
-  have hc i (hi : i ∈ «S»)  := by
+  have hc i hi   := by
     have := P.teich_ne hz hn <| σ i
     rw [eq i hi, map_mul] at this
     exact right_ne_zero_of_mul this
@@ -535,7 +526,7 @@ theorem loss_joint_of : (Local i «S» (σ i).1 ≤ b.shifts) → 1 ≤ j → j 
         sub_sub_sub_cancel_right, ← mul_sub, ← mul_sub,
         Strip.area_sub_tilt_eq w hg.mono le_add_of_nonneg_left ht hn]
       ring
-    _ ≤ _ := (T.C.loss_mul (stable_finset_sup μ _ _ T.stable_jet I _ _ _) ..).trans
+    _ ≤ _ := T.C.loss_mul (stable_finset_sup μ _ _ T.stable_jet I _ _ _) ..|>.trans
       <| add_le_add le_rfl <| T.loss_joint_le I hs hj hc hg.1
 
 variable [LinearOrder α]
@@ -551,7 +542,7 @@ theorem cap_joint : (Local i «S» (σ i).1 ≤ b.shifts) → Set.InjOn σ «S»
     have mx := Finset.mem_insert_self x «S»
     have shifts := μ i hi hs i <| sub hi
     have ih' g := @ih g shifts <| inj.mono sub
-    have nz i (hi : i ∈ «S») : P.ev F σ i (P.eta F σ x^j) ≠ 0
+    have nz i hi  : P.ev F σ i _ ≠ 0
     rw [map_pow]
     exact pow_ne_zero _ <| P.ev_eta_ne ν he hx i hi |>.ne <| inj mx F sub hi he.symm
     rw [P.contacts_charge σ hx j] at hg ⊢

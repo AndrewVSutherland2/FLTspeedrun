@@ -7,13 +7,12 @@ import OAI.NumberTheory.Beal.Spectral.Basic
 noncomputable section
 namespace OAI.NumberTheory.Beal.NeutralSubstitution
 open Real NumberField OAI.NumberTheory.Transcendence.Arith Filter
-open scoped Classical
+  Classical
 variable {K : Type} [Field K] [NumberField K]
 section
 /-! ### Local conditions on rows -/
 
 open OAI.NumberTheory.Transcendence.Arith.Gauge Spectral
-section mean
 /-- A function supported at finite places in `S`. -/
 def finitePart («S» : Finset <| FinPlace K) (f : FinPlace K → ℝ) : Place K → ℝ
   | .inf _ => 0
@@ -29,7 +28,7 @@ lemma finitePart_mean «S» (f : FinPlace K → ℝ) :
   have hs : Function.HasFiniteSupport ν v v.weight * finitePart «S» f v :=
     hl.hasFiniteSupport.mul_right _
   rw [mean_place, Place.finsum_split hs]
-  simp  [finitePart, mul_zero, Finset.sum_const_zero, zero_add]
+  simp  [finitePart]
   rw [finsum_eq_sum_of_support_subset ..]
   apply Finset.sum_congr rfl
   intro v hv
@@ -60,7 +59,6 @@ lemma denominators_eventually I {«Q» : FinPlace K → Prop} (h : tail v cofini
   intro D hD v hv
   by_contra hq
   exact hB D hD _ hv |>.not_gt <| ha ⟨v, hq, rfl⟩ |>.trans_lt <| lt_add_one _
-end mean
 
 section
 variable («F» : Flag) (D : Band)
@@ -85,7 +83,7 @@ lemma flagBox_mono {«F» D D' v } {x : Row K} : X flagBox «F» D Contains v x 
   split <;> gcongr
 
 section
-variable {«F» } {D } {v } {x : Row K} (hx : X flagBox «F» D Contains v x)
+variable {«F» D } {v } {x : Row K} (hx : X flagBox «F» D Contains v x)
 include hx
 lemma flagBox_bound i : v.abv F x i ≤ exp M D.lo cap F.w 2 := by
   obtain ⟨c, hc, rfl⟩ := hx
@@ -106,13 +104,13 @@ lemma flagBox_cross : v.abv F F.cross x ≤ exp (-D.hi * cap F.w 2) := by
   obtain ⟨c, hc, hx⟩ := hx
   exact (by
     have hd := flagBox_det (K := K) «F» D
-    simp [hx, Flag.cross, flagBox, Fin.sum_univ_two, Flag.α, Box.det] at hd ⊢
+    simp [hx, Flag.cross, flagBox,  Box.det] at hd ⊢
     linear_combination c 1 * hd : F.cross x = c 1) ▸ hc 1
 end
 
 variable (s : Input K) (φ : FinPlace K → Gal(K/ℚ))
 /-- Local permitted row at a denominator place. -/
-def Loose (v : FinPlace K) (x : Row K)  :=
+def Loose v  (x : Row K)  :=
   ∃ (a : K) (b : Row K), v.abv a ≤ exp M 2 F log v.resPrime.val ∧
     (Q i v.abv F b i ≤ 1) ∧ Q i x i = a * s.L w s.slot φ v i + b i
 
@@ -137,7 +135,7 @@ lemma eventually_loose_box :
   let «B» : Box K :=
     ⟨![(s.L w s.slot φ v ·), Pi.single C 1 i 1],
       ![2 * log v.resPrime.val, 0]⟩
-  refine ⟨«B», J, J, by simp [«B», Box.vol, Fin.sum_univ_two], J⟩
+  refine ⟨«B», J, J, by simp [«B», Box.vol], J⟩
   fin_cases i <;> simpa [Box.UnitDet, Box.det, «B»] using hv _
   intro j
   fin_cases j
@@ -152,7 +150,7 @@ lemma eventually_loose_box :
   simpa [«B», hj] using hc 1
   simp [«B», hj]
 
-variable («S» : Finset F FinPlace K) (D : Band)
+variable («S» : Finset F FinPlace K) (D )
 /-- The local requirements on an auxiliary row at a finite place. -/
 structure «Local» v x  where
   flag : v ∈ «S» → X flagBox F s.flag v D Contains v x
@@ -189,7 +187,7 @@ lemma one_box_bound :
       E x Admits s φ «S» d D x := by
   have auxLemma «F» D :
     (flagBox (K := K) «F» D).vol = C D.lo D.hi * cap F.w 2
-  simp [Box.vol, flagBox, Fin.sum_univ_two, flagRate, sub_eq_add_neg, add_mul]
+  simp [Box.vol, flagBox, flagRate, sub_eq_add_neg, add_mul]
   obtain ⟨«C», hC⟩ := Box.minkowski _ S.finite_toSet
   have hns := S.finite_toSet.eventually_cofinite_notMem
   obtain ⟨«B», hB⟩ := denominators_eventually s.band <| hns.and <| eventually_loose_box ..
@@ -200,7 +198,7 @@ lemma one_box_bound :
         denRate s D F .fin v + C D.lo D.hi * flagPart s «S» F .fin v ≤ F.vol ∧
         (v ∉ «S» → v.resPrime ∉ denominators s.band D → «F» = Box.std) ∧
         Q x F.Contains v x → «Local» s φ «S» D v x
-  simp only [denRate, primePart, flagPart, finitePart]
+  simp  [denRate, primePart, flagPart, finitePart]
   by_cases hp : v.resPrime ∈ denominators s.band D
   obtain ⟨hn, «F», hu, he, hv, hl⟩ := hB D hD v hp
   change v ∉ «S» at hn
@@ -223,14 +221,14 @@ lemma one_box_bound :
     (hns.and V Weighted.finite_preimage _ eventually_cofinite_notMem |>.mono
       μ v h hs v h.1 h.2)
     hu he (denRate_mean .. |>.add <| finitePart_mean .. |>.const_mul _) hv
-    <| by simp [denRate, primePart, flagPart, finitePart]
+    <| by simp [denRate, primePart,  finitePart]
   use x, hx, μ v i hi .. |>.trans <| exp_le_exp.mpr hd, ν v hl v _ <| hf v
 
 end
 
 section
 open OAI.NumberTheory.Transcendence.Arith.Gauge Spectral
-open scoped Topology
+  Topology
 /-- The projective row height is the weighted sum of local log sup norms. -/
 def rowHeight (x : Row K)  := mean ν v log <| v.abvMax x
 lemma rowMean {x : Row K} (hx : x ≠ 0) :
@@ -240,8 +238,8 @@ lemma rowMean {x : Row K} (hx : x ≠ 0) :
   filter_upwards [Place.eventually_abvMax F Set.finite_range _ hx] with v hv
   exact congrArg log hv |>.trans log_one
 
-variable {s : Input K} {φ : FinPlace K → Gal(K/ℚ)} {«S» : Finset F FinPlace K}
-  {d : ℝ} {D : Band} {x : Row K}
+variable {s φ } {«S» : Finset F FinPlace K}
+  {d } {D x }
 
 section
 variable (hx : Admits s φ «S» d D x)
@@ -251,7 +249,7 @@ lemma Admits.height_estimate (f : FinPlace K → ℝ) (hf : Local v «S» log F 
     rowHeight x ≤ -D.hi * d + 2 * denLog s.band D + ∑ v ∈ «S», v.place.weight * f v := by
   apply w V rowMean hx.ne le V V hasMean_arch _ add Res denRate_mean add Res finitePart_mean
   rintro (v | v)
-  simp only [arch, denRate, primePart, finitePart, Place.isInf_inf, reduceIte, add_zero]
+  simp only [arch, denRate, primePart, finitePart, Place.isInf_inf, add_zero]
   exact V log_le_iff_le_exp W Place.abvMax_pos _ F Set.finite_range _ hx.ne mpr
     <| Place.abvMax_le _ V exp_pos _ le <| hx.small v
   rw [arch_eq_zero <| by simp, zero_add, finitePart]
@@ -266,8 +264,8 @@ lemma Admits.height_estimate (f : FinPlace K → ℝ) (hf : Local v «S» log F 
     <| Place.abvMax_le _ V exp_pos _ le <| ν i by
       rw [denRate, primePart]
       split
-      exact hx.fin v |>.loose (‹_›) |>.bound _
-      simpa  using hx.fin v |>.integral (‹_›) ‹_› _
+      exact hx.fin v |>.loose ‹_› |>.bound _
+      simpa  using hx.fin v |>.integral ‹_› ‹_› _
 
 lemma Admits.flag_sup v (hv : v ∈ «S») :
     log F v.place.abvMax x ≤ D.lo * cap V s.flag v «w» 2 :=
@@ -290,7 +288,7 @@ def signed («F» : Flag) (x : Row K)  :=
 variable (s φ «S»)
 
 /-- A good band: there is a basis of admissible rows. -/
-def HasBasis (d : ℝ) (D : Band)  :=
+def HasBasis d D   :=
   ∃ b : Module.Basis F Fin 2 K _, Q i Admits s φ «S» d D <| b i
 
 variable {s φ «S»} in
@@ -307,7 +305,7 @@ lemma hasBasis_of_ne {y }: Admits s φ «S» d D x → Admits s φ «S» d D y �
     rw [← log_mul (v.abv.pos <|
         by rintro rfl; exact hy.ne <| zero_smul ..).ne' X v.abvMax_pos F Set.finite_range _ hx.ne
             ne']
-    simp  [Place.abvMax, Pi.smul_apply, smul_eq_mul, map_mul,
+    simp  [Place.abvMax, 
       Real.mul_iSup_of_nonneg _]
     exact hne hLocal.symm :
       LinearIndependent K ![x, y]) <| by simp
@@ -396,13 +394,13 @@ lemma hasBasis_often : PrimeEstimate.Result → (∀ v ∉ «S», V s.flag v «w
       v.place.weight * f v =
         -D.lo * M v.place.weight G signed F s.flag v x + (rowHeight x + «C» v)
   rw [mul_add, mul_div_cancel₀ _ v.place.weight_pos.ne', mul_left_comm]
-  simp only [hfv, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul] at hh
+  simp  [hfv, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul] at hh
   linarith [mul_le_mul_of_nonneg_left (by
     apply hr' x hx.ne |>.trans
     refine finsum_eq_sum_of_support_subset _ J |>.le
     exact μ v hv by_contra ν h by
       apply hv
-      simp [signed, hS v h] : ρ ≤ ∑ v ∈ «S», v.place.weight * signed ..) D.pos.le,
+      simp [ hS v h] : ρ ≤ ∑ v ∈ «S», v.place.weight * signed ..) D.pos.le,
         mul_le_mul_of_nonneg_right D.lt.le hd]
   filter_upwards [self_mem_nhdsWithin,
     mem_nhdsWithin_of_mem_nhds <| lt_mem_nhds s.band.width_pos,
@@ -472,14 +470,14 @@ lemma hasBasis_often : PrimeEstimate.Result → (∀ v ∉ «S», V s.flag v «w
         exp t*|«C»|:= heq N le_rfl ▸ add_le_add (mul_le_mul_of_nonneg_left (hx 0 |>.rowHeight_upper
           hd₀.le (ht₁ 0).2) <| by positivity)
         <| le_abs_self _ |>.trans <| le_mul_of_one_le_left F abs_nonneg _ <| one_le_exp_iff.mpr ht'
-    _ = exp t * U := by simp [U, t']; ring
+    _ = exp t * U := by simp [ t']; ring
 end
 
 /-! ### Choosing auxiliary bands -/
 
-open Spectral
-open scoped Topology
-variable (s : Input K) (φ : FinPlace K → Gal(K/ℚ)) («S» : Finset F FinPlace K)
+open 
+  Topology
+variable (s φ ) («S» : Finset F FinPlace K)
 /-- Auxiliary bands and rows for discount `d`, covering a period. -/
 structure Aux d p m where
   D : Fin m → Band

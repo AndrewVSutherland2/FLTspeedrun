@@ -14,14 +14,13 @@ Contrast also `Tensor/Flat/Compact` on probes.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 open TensorPrice Filter Topology
-set_option maxHeartbeats 50000
 variable {K «S»} [Field K]
 
 lemma separate {p q : Price ..} base : p.pay base = q.pay base → OVal p.pay base → p ≠ q → ∃ y z :
     Menu K «S», p.pay y < p.pay z ∧ q.pay z < q.pay y :=
   by
   have auxLemma {p q : Price ..} base
-    (same : p.pay base = q.pay base) (pos : OVal p.pay base)
+    (same : p.pay base = q.pay base) pos 
     x (lt : p.pay x < q.pay x) :
     ∃ y z : Menu K «S», p.pay y < p.pay z ∧ q.pay z < q.pay y
   obtain ⟨r, hr, lr⟩ := exists_rat_btwn <| div_lt_div_iff_of_pos_right pos |>.mpr lt
@@ -56,16 +55,16 @@ theorem penalty p base (pos : OVal p.pay base)
   grind
   rintro s t ⟨x,y,h,g,«k»⟩ ⟨x',y',h',g',k'⟩
   refine ⟨x*x', y*y', by simp [h,h'], ν q J, μ q hq J⟩
-  simp_all [q.pay_mul, add_le_add]
+  simp_all [ add_le_add]
   grind [q.pay_mul]
   intro q hq
   obtain ⟨y,x,h,g⟩ := separate base X norm q hq symm pos <| by rintro rfl; contradiction
-  obtain ⟨n, hn⟩ := exists_nat_gt <| f q / (q.pay y - q.pay x)
+  obtain ⟨n, hn⟩ := exists_nat_gt <| f q / _
   rw [div_lt_iff₀ <| sub_pos.mpr g, mul_sub] at hn
   let z := x^n ⊔ y^n
   refine ⟨_, mem_nhdsWithin_of_mem_nhds
       <| X isOpen_lt cont w V Price.pay_continuous z sub Price.pay_continuous _ mem_nhds (by
-    simpa only [z, q.pay_sup, q.pay_pow] using hn.trans_le <| sub_le_sub Res le_max_right le_rfl :
+    simpa  [z, q.pay_sup] using hn.trans_le <| sub_le_sub Res le_max_right le_rfl :
       f q < q.pay z - q.pay _),
     _, z, J, ν q q.pay_mono le_sup_left, μ _ e le_of_lt e⟩
   simp only [z, p.pay_sup, p.pay_pow]
@@ -78,7 +77,7 @@ lemma width_cont : Continuous fun p : Price K «S» => p.width id := Price.conti
 
 /-- Inner/outer alternative on a boundary price, in terms of
 three menu resources (demand, credit, yield). -/
-def BoundaryBound (U : Set <| Price K «S») (γ «R» : ℝ) (D «C» Y : Menu K «S») (q : Price K «S»)  :=
+def BoundaryBound (U : Set <| Price K «S») γ «R» D «C» Y  (q : Price K «S»)  :=
   (∃ (t : ℝ) (ht : OVal t), q.scale t ht.le ∈ U ∧
     t * q.pay D ≤ t * q.pay «C» + C γ 1 ∧
     t * q.pay «C» + C γ 10 ≤ t * q.pay Y)
@@ -123,7 +122,7 @@ theorem coupons p {a b } (one : p.d a b = 1) {U } (mem : U ∈ 𝓝 p)
     p.pay d < p.pay c + C γ 1 ∧ p.pay c + C γ 10 < p.pay y
   let A := Menu.single (Raw.edge K a b <| Fin 2).obj <| Raw.edge_ne _ _ _ _
   have anchor : p.pay A = 1 := p.pay_single _ |>.trans one
-  use A^ u (⌊γ⌋₊), A^4, A^⌊γ⌋₊
+  use A^ u ⌊γ⌋₊, A^4, A^⌊γ⌋₊
   simp only [p.pay_pow, anchor, mul_one, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat]
   use lt_add_one _
   constructor
@@ -148,16 +147,16 @@ theorem coupons p {a b } (one : p.d a b = 1) {U } (mem : U ∈ 𝓝 p)
       intro _ h
       rw [ruler_pay, ruler_pay]; exact h.1) (·.2 pin) cont
   refine ⟨d*x*x, c*x*z, y*z*z, J, BoundaryBound.all pos μ q norm J⟩
-  simp [p.pay_mul, eq, gap]
+  simp [ eq, gap]
   by_cases h : q ∈ N
   obtain ⟨mem, low, high⟩ := sub h
   left
   refine ⟨1, zero_lt_one, by rwa [(by ext; simp : q.scale .. = q)], J, J⟩
   simp
-  linarith  [low, mono q]
+  linarith  [ mono q]
   simp
-  linarith  [high, mono q]
-  obtain ⟨low, high⟩ := max_le_iff.mp <| big q mk norm h
+  linarith  [ mono q]
+  obtain _ := max_le_iff.mp <| big q mk norm h
   right
   simp
   constructor

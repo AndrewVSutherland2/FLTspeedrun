@@ -77,7 +77,7 @@ theorem exists_angle : OVal η → η ≤ 1/10 → ∃ g : Angle, g.η = η := b
     grind [Sector.le_iff]) (by grind [Sector.le_iff]) (by grind [Sector.le_iff]) le_rfl le_rfl (by
       grind) (by grind) lm rm mm (by
         rw [Sector.mass_eq]
-        simp only [neg_sq, neg_div]
+        simp  [ neg_div]
         have : «R» / Real.sqrt (1 + «R»^2) ≤ «R» := div_le_self hR0.le <| Real.one_le_sqrt.mpr <| by
           nlinarith
         linarith) (by grind) (by grind) names hx hy hz share he hR hR' F l₁.le.trans hx.1 F

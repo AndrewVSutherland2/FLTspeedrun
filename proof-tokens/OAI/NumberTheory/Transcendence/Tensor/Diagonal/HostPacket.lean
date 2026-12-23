@@ -104,7 +104,7 @@ theorem pow_qh : 2 ^ qh s = s.B C peak  cap gap 10 := s.B_eq _ |>.symm
 
 /-- One exterior (+ many ordinary) slots per site. -/
 abbrev Seat := Option <| Pos <| qh s
-theorem seat_card : Fintype.card F Seat s = s.B C peak cap gap 10 + 1 := by simp [Seat, Pos, pow_qh]
+theorem seat_card : Fintype.card F Seat s = s.B C peak cap gap 10 + 1 := by simp [ pow_qh]
 abbrev Plan := Seat s → Packet s
 abbrev Plans := s.pid → Plan s
 abbrev planCodec : Codec <| Plan s := pi k packetCodec s
@@ -117,9 +117,9 @@ theorem fast_plan «w» : planCodec s |>.Fast «w» <| s.B <| peak-gap/15 :=
 variable {s}
 def request : Option s.Header → Packet s → w Fin requests s → s.pid :=
   μ h «u» JointPairs.request F width_le s (h, u.body) u.script
-def Allowed (x : s.Input) (h : Option s.Header) («u» : Packet s)  :=
+def Allowed (x : s.Input) h «u»   :=
   Q i x W request h «u» i = true
-def notesAmt (t : Notes s) (b : Box s)  := S j postAt (t j).1 (t j).2.val b
+def notesAmt (t : Notes s) b   := S j postAt (t j).1 (t j).2.val b
 def header : s.Input → s.Pin → s.pid → s.Header := names x i p (p, x p, i)
 def tag (h : s.Header) : Seat s → Option s.Header
   | none => some h
@@ -127,14 +127,12 @@ def tag (h : s.Header) : Seat s → Option s.Header
 
 /-- The ordinary packets. -/
 def ordinary : Plan s → Block F qh s F Packet s := μ «u» j «u» <| some j
-section
 variable (v : Plans s)
 def queue := flatten s _ <| ordinary ∘ v
 def weight («u» : Plan s)  := ∏ a, («u» a).body.wt.val
 def weights := ∏ p, weight F v p
-end
 section
-variable (x : s.Input) (i : s.Pin)
+variable (x ) (i : s.Pin)
 def Permitted (v : Plans s)  :=
   R p a Allowed x G tag W header x i p a <| v p a
 structure Admissible x i (v : Plans s)  where
@@ -183,7 +181,7 @@ def allot s : AllPosts s ↪ Pos F ch s :=
 def letters : s.Header → Plan s → Cargo.CargoBlock s :=
   μ h «u» Function.extend F allot s G raw h «u» k ⟨.inr k false, zeroAmt⟩
 def cargo x i (v : Plans s) p := letters W header x i p <| v p
-def balance (x : s.Input) (i : s.Pin) (v : Plans s) (d : Addr s)  :=
+def balance (x : s.Input) i v d   :=
   S p S «k» charge (cargo x i v p «k») d
 theorem sum_letters h «u» (d : Addr s) :
     S «k» charge W letters h «u» «k» d =
@@ -197,28 +195,25 @@ theorem sum_letters h «u» (d : Addr s) :
   rw [letters, allot s |>.injective.extend_apply]
   rw [Fintype.sum_option, Fintype.sum_prod_type]
   rfl
-
-section
 variable (x i) (v : Plans s)
 theorem balance_box b : balance x i v F .inl b = S p S a notesAmt (v p a).body.notes b := by
   simp only [balance, cargo, sum_letters, Fintype.sum_sum_type]
-  simp [give, post, charge, postAt_apply, notesAmt, -Fintype.sum_option]
+  simp [give, post, charge, postAt_apply, notesAmt]
   grind
 
 abbrev Reqs s := s.pid × Seat s × Fin F requests s
 def req (r : Reqs s)  := request G tag W header x i r.1 r.2.1 G v r.1 r.2.1 r.2.2
-def hits (q : s.pid)  := Finset.univ.filter (q = req x i v ·)
+def hits q   := Finset.univ.filter (q = req x i v ·)
 theorem balance_pid q :
     balance x i v F .inr q =
       (if x q then - T (2 ^ span s : ) ℤ else 0) + (hits x i v q).card := by
-  simp only [balance, cargo, sum_letters, Fintype.sum_sum_type]
+  simp  [balance, cargo, sum_letters]
   rw [Finset.sum_add_distrib]
   congr
   simp [give, header, charge, postAt_apply]
   split_ifs with h <;> simp [h, credit, zeroAmt]
   rw [show (hits ..).card = ∑ _ ∈ hits x i v q, T 1 ℤ by simp, hits, Finset.sum_filter]
-  simp [Fintype.sum_prod_type, post, charge, postAt_apply, oneAmt,
-    -Fintype.sum_option, -Finset.sum_boole]
+  simp [Fintype.sum_prod_type, post, charge, postAt_apply,  -Finset.sum_boole]
   rfl
 
 theorem permitted_iff : Permitted x i v ↔ Q q balance x i v F .inr q ≤ 0 := by
@@ -231,20 +226,19 @@ theorem permitted_iff : Permitted x i v ↔ Q q balance x i v F .inr q ≤ 0 := 
   rw [Fintype.card_prod, Fintype.card_prod, seat_card, Fintype.card_fin]
   diag_bound s [requests_le s, show Fintype.card s.pid ≤ s.N by simp [Scale.pid, Scale.N]]
   omega
-  simp [hx, hits, Finset.filter_eq_empty_iff]
-  simp [eq, Permitted, Allowed, req, Prod.forall, forall_comm (α := s.pid)]
+  simp [hx, hits]
+  simp [eq, Permitted, Allowed, req,  forall_comm (α := s.pid)]
 
 theorem admissible_iff : Admissible x i v ↔ Monotone F queue v ∧ Fits W cargo x i v := by
   change _ ↔ _ ∧ Q d balance .. ≤ limit d
   simp only [Sum.forall, balance_box]
   use ν h receipt h.sorted h.box permitted_iff .. |>.mp h.permitted, fun receipt hs hb hq => .«mk»
     (permitted_iff .. |>.mpr hq) hs hb
-end
 
 /-! ## Complexity -/
 
 variable {σ «w» «k»} {«S» : Signals σ}
-variable {h «u»}
+  {h «u»}
 theorem easy_letters: s.headerCodec.Easy «w» «S» «k» h → V planCodec s Easy «w» «S» «k» «u» →
     X blockCodec _ F letterCodec s Easy «w» «S» u «k» ν a letters F h a <| «u» a :=
   by
@@ -257,13 +251,13 @@ theorem easy_letters: s.headerCodec.Easy «w» «S» «k» h → V planCodec s E
   exact .const _
   obtain ⟨j, rfl⟩ := hi
   simp only [letters, allot s |>.injective.extend_apply]
-  rcases j with (_ | ⟨a, j⟩)
+  rcases j with _ | ⟨a, j⟩
   exact easy_letter_iff.mpr
     mk V hh.fst.mono F Nat.le_succ _ inr Easy.ite V hh.snd.fst () test
       (.const («k» := 0) credit) <| .const («k» := 0) zeroAmt
   apply Easy.mono _ <| Nat.le_succ «k»
   rw [easy_letter_iff]
-  rcases j with (j|j)
+  rcases j with j|j
   have e := hu.apply a |>.fst.snd.snd.apply j
   use e.fst.inl, e.snd
   use JointPairs.easy_request _ F (by

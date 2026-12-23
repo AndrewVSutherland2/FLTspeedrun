@@ -17,11 +17,9 @@ product over modes gives the sum of Boltzmann weights over finite states.
 -/
 
 open Finset Filter Real
-open scoped Topology
+  Topology
 /-- Energy of a state with occupied modes `s`. -/
-def fermionEnergy (s : Finset ℕ)  := ∑ i ∈ s, T u M 2 i ℝ
-
-section
+def fermionEnergy (s : Finset ℕ)  := fee i  s T u M 2 i ℝ
 variable (H : ℝ)
 /-- All the states of energy at most the real threshold `H`. -/
 def fermionStates : Finset <| Finset ℕ := Fermion.states ⌊H⌋
@@ -34,9 +32,8 @@ theorem Fermion.states_eq_fermionStates «B» : states «B» = fermionStates «B
 
 /-- The cumulative state count `D(H)` of the crossing construction. -/
 def fermionCount := fermionStates H |>.card
-end
 theorem fermionCount_pos {H } (hH : Z H) : OVal fermionCount H :=
-  Finset.card_pos.mpr ⟨∅, mem_fermionStates.mpr <| by simpa [fermionEnergy] ⟩
+  Finset.card_pos.mpr ⟨∅, mem_fermionStates.mpr <| by simpa  ⟩
 
 /-! ## Interleaving independent states
 
@@ -48,11 +45,11 @@ the choice can be recorded using just one bit. -/
 def stride «k» (b : Bool) : (Σ _ : Fin «k», ℕ) ↪ ℕ where
   toFun t := (if b then t.1.rev else t.1).val + «k» * t.2
   inj' := by
-    rintro ⟨j,x⟩ ⟨l,y⟩ he
+    rintro ⟨j,x⟩ _ he
     have hm := congrArg (· % «k») he
     have hd := congrArg (· / «k») he
-    simp  [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt _] at hm
-    simp  [Nat.add_mul_div_left _ _ <| Fin.pos j, Nat.div_eq_of_lt _, zero_add] at hd
+    simp  [ Nat.mod_eq_of_lt _] at hm
+    simp  [Nat.add_mul_div_left _ _ <| Fin.pos j] at hd
     have hj  := by cases b <;> simpa using Fin.ext hm
     grind
 
@@ -68,13 +65,13 @@ theorem count_pow_le {H «T»} {«k»: ℕ}: T «k» ℝ ^2 * H ≤ «T» → fe
   have auxLemma {«k» } (x : Fin «k» → Finset ℕ) :
     fermionEnergy G weave false x + fermionEnergy G weave true x =
       2 * «k» * S j fermionEnergy F x j
-  simp only [fermionEnergy, weave, sum_map, sum_sigma, ← sum_add_distrib, mul_sum]
+  simp  [fermionEnergy, weave, sum_sigma, ← sum_add_distrib, mul_sum]
   refine sum_congr rfl μ j _ sum_congr rfl μ a _ J
   simp [stride]
   linarith
   intro h
   have fits (x : Fin «k» → ↥ F fermionStates H) :
-      E b weave b (x · |>.val) ∈ fermionStates «T»
+      E b weave b _ ∈ fermionStates «T»
   have e := auxLemma (x · |>.val)
   simp
   by_contra!
@@ -170,7 +167,7 @@ theorem tendsto_logb_fermionCount_div_sqrt :
     Tendsto (ν H logb 2 F fermionCount H / √H) atTop <| 𝓝 <| sSup rates / log 2 := by
   apply limit_rates.comp tendsto_sqrt_atTop |>.div_const _ |>.congr'
   filter_upwards [eventually_ge_atTop 0] with H hH
-  simp [Function.comp_apply, sq_sqrt hH, logb, div_right_comm]
+  simp [ sq_sqrt hH, logb, div_right_comm]
 
 namespace Fermion
 -- Fermion/FermionOverhead
@@ -180,8 +177,6 @@ Removing the empty state changes the logarithm of a count of at least two by
 at most one bit. The logarithm of the cubic overhead in a quadratic energy
 cutoff is sublinear in the scaling parameter.
 -/
-
-section
 variable {H : ℕ → ℕ}
 /-- Removing the empty state preserves the positive exponential growth rate. -/
 theorem tendsto_label_log_of_states {t } (ht : OVal t)
@@ -230,7 +225,6 @@ theorem overhead {q } (hq : OVal q)
   rw [logb_div (by positivity) <| by positivity, logb_pow, logb_pow]
   push_cast
   ring
-end
 
 -- Fermion/FermionScales
 /-! # Logarithmic dimensions of the shifted fermionic crossing
@@ -291,7 +285,7 @@ theorem tendsto_logb_product {D «Q» : ℕ → ℕ} {«w» } (hw : OVal «w»)
     Tendsto (ν n logb 2 («Q» n * D n : ) / n) atTop <| 𝓝 «w» := by
   apply (by simpa using hQ.add hD : ).congr'
   filter_upwards [eventually_dim_pos hw hD] with n hn
-  simp  [Nat.cast_mul, logb_mul  (x := «Q» n) (y := D n)
+  simp  [ logb_mul  (x := «Q» n) (y := D n)
     (by exact_mod_cast hq n |>.ne') <| by exact_mod_cast hn.ne', add_div]
 
 /-- The label and state dimensions have the prescribed rates, and the two
@@ -323,7 +317,7 @@ theorem exists_scaled_dimensions t «u» δ: OVal t → OVal «u» → -(t^2 + �
   constructor
   all_goals
     apply tendsto_logb_product (sqrt_pos.mpr <| by linarith) <| tendsto_states_log (by linarith) ..
-    simpa only [Nat.cast_pow] using overhead (by have := countCoefficient_pos; positivity) <|
+    simpa  using overhead (by have := countCoefficient_pos; positivity) <|
       cut_limit _ <| sq_nonneg t
     intro
     positivity

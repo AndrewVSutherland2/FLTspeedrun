@@ -7,7 +7,7 @@ namespace OAI.NumberTheory.Beal.PowerPrice
 open Gauss Cone Degree OAI.NumberTheory.Transcendence.Arith Finset Asymptotic Filter Real
 variable {«S»} [Fintype «S»]
 
-  {A «B» : Type} [Field A] [Field «B»] {ι : «S» → Type} [Q s Fintype F ι s]
+  {A «B» } [Field A] [Field «B»] {ι : «S» → Type} [Q s Fintype F ι s]
 namespace Rig
 variable {«X»} [Finite «X»] («R» : Rig A «X» ι)
   (p : PriceAt «B») (e z s) (a b : «S» → ℕ → ℝ)
@@ -32,17 +32,17 @@ lemma restore (h : ∀ t ≠ s , b t = a t)
 end Rig
 
 variable [PenaltyTheory]
-variable {K} [Field K] [NumberField K]
+  {K} [Field K] [NumberField K]
   {e : K →+* A} {«P» : System e} («Z» : Zoom «P»)
   {«X» : ℕ → Type} («R» : Q n Rig A F «X» n ι) [Q n Finite F «X» n] [Q n Nonempty F «X» n]
-variable («Q»)
+  («Q»)
 
 theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace K) (h : P.Valid)
     I (ht : Q n «R» n |>.Typed I)
     {H } (hH : Q s OVal H s) (htop : Q n V «R» n top = H)
     {a m : «S» → ℝ} (ha : Q s OVal a s) (hm : Q s OVal m s) (hme : Q s H s * V I s mass / a s = m s)
     (hQ : R s i a s < «Q» s i) : Payable «Z» «R» «Q» m := by
-  have auxLemma' v (h : P.Valid) (f : ℕ → «S» → ℕ → ℝ)
+  have auxLemma' v (h ) (f : ℕ → «S» → ℕ → ℝ)
     (hf : R n s f n s 0 = 0) :
     («mk» Z.U ν j P.coldPrice V «R» F Z.b j trial
       <| extend _ G wt «Q» F Z.b j <| f <| Z.b j) =
@@ -50,7 +50,7 @@ theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace K) (h : P.Valid)
       W vars w «X» Z.b j P.arena G wt «Q» F Z.b j <| f <| Z.b j
   simp_rw [← Rig.price_eq _ F P.generic_lab _ _ <| hf _]
   exact mk_eq.mpr <| Z.loss_cold h v («R» · |>.trial) ν n extend _ G wt «Q» n _
-  have auxLemma {Ω Y : Type} {U : Ultrafilter Ω} [Zero Y]
+  have auxLemma {Ω Y : Type} {U } [Zero Y]
     («P» : (Ω → «S» → Y) → Asymptotic U) f (g : «S» → Asymptotic U)
     (h : ∀ s a b, (Q j a j s = 0) → (Q j b j s = f j s) →
       (R j t t ≠ s → b j t = a j t) → «P» a ≤ «P» b + g s) :
@@ -78,7 +78,7 @@ theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace K) (h : P.Valid)
       auxLemma' v h (charges m α · ε) μ _ _ charges_zero ..]
   let L : Z.I → LocalModel P.B v.resPrime := Z.coldLab v |>.lab
   let z j := vars w «X» Z.b j P.arena <| wt «Q» <| Z.b j
-  have hz j s i : V L j av W z j s i < exp (-(a s / Z.b j))
+  have hz j s i : V L j av W z j s i < exp (-_)
   erw [av_vars <| P.generic_lab _, exp_lt_exp, neg_lt_neg_iff]
   exact div_lt_div_of_pos_right Res hQ <| Z.b_pos_real j
   classical

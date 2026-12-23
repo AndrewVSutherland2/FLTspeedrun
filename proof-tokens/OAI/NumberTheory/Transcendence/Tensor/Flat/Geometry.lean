@@ -3,15 +3,13 @@ import OAI.NumberTheory.Transcendence.Tensor.Price
 import OAI.NumberTheory.Transcendence.Shared.GaussianAbsolute
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Flat
-section
-open MeasureTheory ProbabilityTheory
-open scoped RealInnerProductSpace Classical
+open  ProbabilityTheory
+open scoped RealInnerProductSpace 
 /-- Gaussian mean width in the normalization of EP. -/
 def width («S» : Finset Plane)  :=
   if h : S.Nonempty then Real.sqrt M 2 Real.pi *
     ∫ g, S.sup' h (⟪g, ·⟫) ∂stdGaussian Plane
   else 0
-end
 
 /-!
 # Width geometry for the polygon argument
@@ -27,7 +25,7 @@ existing hull to the new point, tracking which off-line neighbor works.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology
-open scoped RealInnerProductSpace Classical
+open scoped RealInnerProductSpace 
 namespace Cap
 abbrev «μ» := stdGaussian Plane
 lemma integ x : Integrable (⟪x, ·⟫) «μ» :=
@@ -88,7 +86,7 @@ lemma width_triangle a b c : width {a, b, c} = perim3 a b c := by
   let s : Finset Plane := {a, b, c}
   have eq g : support s g + support s (-g) =
       (|⟪a-b, g⟫| + |⟪b-c, g⟫| + |⟪c-a, g⟫|) / 2
-  simp [s, ins _, ins _,
+  simp [s, ins _,
     support_one, inner_sub_left, auxLemma]
   have hμ : MeasurePreserving (-·) «μ» «μ»
   constructor
@@ -169,7 +167,7 @@ def orth (z : Plane) : Plane := !₂[-z 1, z 0]
 namespace Frame
 variable («k» : Frame s)
 def slope b t := C F k.h b t / k.y b
-def win (b : Plane)  :=
+def win b   :=
   {t | Local c s OVal k.y c → OVal k.y b ∧ k.slope c t ≤ k.slope b t}
 lemma closed_win b : IsClosed <| k.win b := by
   simp only [win, Set.ofPred_forall]
@@ -209,15 +207,14 @@ lemma step {t «u» } (ht : k.start ≤ t) (hu : t ≤ «u»)
     {b } (hb : b ∈ s) (htb : t ∈ k.win b) (hub : «u» ∈ k.win b) g :
     support G insert F k.x «u» s g - support G insert F k.x t s g =
       support {k.x t, b, k.x «u»} g - support {k.x t, b} g
-  have auxLemma {x } (hx : x ∈ s) g : ⟪x, g⟫ ≤ support s g
+  have auxLemma {x } hx  g : ⟪x, g⟫ ≤ support s g
   rw [support, dite_eq_left _]
   exact Finset.le_sup' (⟪·, g⟫) hx
   have hs : s.Nonempty := .intro _ hb
   obtain ⟨r, q, p, hg⟩ := k.repr g
   have he z : ⟪k.x z, g⟫ = r * z + p
   rw [hg, k.hx, k.yx, mul_zero, add_zero]
-  simp only [ins hs, ins <| Finset.insert_nonempty .., ins <| Finset.singleton_nonempty _,
-    support_one]
+  simp  [ins hs, ins <| Finset.insert_nonempty .., ins <| Finset.singleton_nonempty _]
   apply max_diff <| auxLemma hb g
   rcases le_total 0 r with hr|hr
   simpa only [he] using le_max_of_le_left <| by gcongr
@@ -228,7 +225,7 @@ lemma step {t «u» } (ht : k.start ≤ t) (hu : t ≤ «u»)
   have hr : Z r
   rw [he, he] at htu
   by_contra! hr
-  linarith  [htu, mul_le_mul_of_nonpos_left hu hr.le]
+  linarith  [ mul_le_mul_of_nonpos_left hu hr.le]
   rw [support, dite_eq_left hs]
   apply Finset.sup'_le
   intro c hc
@@ -270,14 +267,14 @@ theorem chain (q : Finset Plane → ℝ) {z } : s.Nonempty → (Local v s ‖v�
   intro hs hz hm
   let h v := ⟪v-z, z⟫
   let j v := ⟪v-z, orth z⟫
-  have hn v (hv : v ∈ s) : h v < 0
+  have hn v hv  : h v < 0
   have hne : v-z ≠ 0 := (hz <| sub_eq_zero.mp · ▸ hv)
   have hpos : OVal ‖v-z‖^2
   positivity
   unfold h
   rw [inner_sub_left, real_inner_self_eq_norm_sq]
   rw [norm_sub_sq_real] at hpos
-  linarith  [hpos, pow_le_pow_left₀ F norm_nonneg v G hm _ hv 2]
+  linarith  [ pow_le_pow_left₀ F norm_nonneg v G hm _ hv 2]
   obtain ⟨«u», hu, hslope⟩ := Finset.exists_min_image s (ν v j v / -h v) hs
   let m := j «u» / -h «u»
   let y v := j v - m * -h v
@@ -301,7 +298,7 @@ theorem chain (q : Finset Plane → ℝ) {z } : s.Nonempty → (Local v s ‖v�
   intro v
   have e : ⟪ C v z, g⟫ * ‖z‖^2 = ⟪z, g⟫ * ⟪ C v z, z⟫ + ⟪orth z, g⟫ * ⟪ C v z, orth z⟫
   rw [← real_inner_self_eq_norm_sq]
-  simp only [PiLp.inner_apply, orth, Fin.sum_univ_two, Real.inner_apply]
+  simp only [PiLp.inner_apply, orth]
   simp
   ring
   rw [inner_sub_left] at e

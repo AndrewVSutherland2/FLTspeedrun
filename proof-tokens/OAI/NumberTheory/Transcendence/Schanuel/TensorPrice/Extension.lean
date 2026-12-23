@@ -7,13 +7,10 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Mask
 We can insert sites and bound the extended price by the
 average cost for two ways of moving the sites back.
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorPrice
 open Tensor
-open scoped Classical
-open Filter Topology
-open scoped Pointwise
+open  
+  Pointwise
 variable {K «S» S' I : Type} [Field K]
 lemma AsymptoticSpan.unmap {x i f }
     {Y : Set <| Obj K S'} {«Z» : Set <| Obj K «S»} : AsymptoticSpan G Obj.map i x Y →
@@ -47,7 +44,7 @@ lemma AsymptoticOrder.retract {i A «Z» } {Y : Set <| Obj K S'}
     refine ⟨_, receipt x hx rfl,J⟩
     rw [Obj.map_map,Obj.map_map,
       show b ∘ i = d ∘ r from by grind]) _ _ hr' |>.unmap <| hed Classical.ofNonempty
-  rintro ⟨n,«u»⟩ ⟨«w»,hw,«k»⟩
+  rintro _ ⟨«w»,hw,«k»⟩
   rw [mul_pow, Set.singleton_pow, ← pow_mul, ← Set.image_pow] at hw
   obtain ⟨_,rfl,_,⟨y,hy,rfl⟩,rfl⟩ := hw
   obtain ⟨j,hj⟩ := g _ _ hy
@@ -83,7 +80,7 @@ lemma balance {«k» m} (hk: OVal «k») («w»: Fin M «k» m → ℝ) b «M»:
   have d := Finset.sum_le_sum (s := Finset.univ) μ i' _ dif i'
   simp only [Finset.sum_add_distrib, Fintype.sum_prod_type _ |>.symm.trans <| e.sum_comp _,
     Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin,nsmul_eq_mul] at d
+    Fintype.card_fin] at d
   grind
 
 section
@@ -117,7 +114,7 @@ lemma stretch_finite [Finite S'] :
         rw [← Finset.sum_add_distrib]
         apply Finset.sum_le_sum
         intro j _
-        simpa only [map_mul, mul_add] using mul_le_mul_of_nonneg_left Res p.mul_le <| ht j,
+        simpa  [map_mul, mul_add] using mul_le_mul_of_nonneg_left Res p.mul_le <| ht j,
       by
         rintro _ _ _ _ ha hb x (h|h)
         exact le_max_of_le_left <| ha x h

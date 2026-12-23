@@ -10,7 +10,7 @@ For batches take products first and sum only over prescribed assignment words.
 -/
 
 namespace OAI.NumberTheory.Beal.Gauss.Trial
-open Cone OAI.NumberTheory.ExtendedRiemannHypothesis
+open Cone 
 variable {A «B» «ν» «X»} [Field A] [Field «B»]
     («T» : Trial A «ν» «X»)
 
@@ -27,7 +27,6 @@ theorem listen_sep : T.listen «R» r |>.Separates := names _ _ h T.sep _ _ (h �
 def tape  := X Fam.view _ G T.listen «R» r tmul T.gears
 
 variable {n}
-section
 variable (s : Finset <| Fin n → «X»)
 def batchTape := T.tape «R» r |>.batch s
 theorem tape_ne [Nonempty «X»] : X T.tape «R» r total ≠ 0 := by
@@ -58,7 +57,6 @@ theorem batchTape_int i : (T.batchTape «R» r s).total i ∈ intPoly .. := by
   intro «w» _
   change ∏ j, (T.tape ..).coeff _ F i j ∈ _
   exact intPoly .. |>.prod_mem μ _ _ T.tape_coeff_int ..
-end
 
 variable [Finite «ν»] (a) (p : PriceAt «B») («w»)
 
@@ -86,12 +84,10 @@ theorem batchTape_ord (s : Finset <| Fin n → «X») :
 end OAI.NumberTheory.Beal.Gauss.Trial
 end
 
-noncomputable section
-
 namespace OAI.NumberTheory.Beal.Gauss.Trial
 open Cone
-open scoped BigOperators
-variable {A K «ν» «X» : Type} [Field A] [Field K] {«T» : Trial A «ν» «X»}
+  BigOperators
+variable {A K «ν» «X» } [Field A] [Field K] {«T» : Trial A «ν» «X»}
     {i : K →+* A} {n} {s : Finset (Fin n → «X»)}
     [Fintype «X»] [Nonempty «X»]
 
@@ -113,12 +109,12 @@ theorem batch_bound (σ : A →+* ℂ) z {ε } (hs : Typical s ε)
   let enc (p : s × (Fin n → Q j T.idx j)) : T.batchTape «R» r s |>.idx :=
     ν j (T.listen .. |>.encode <| p.1.val j, p.2 j)
   let D := Finset.univ.image enc
-  have outside a (_ : a ∈ Finset.univ) (ha : a ∉ D) :
+  have outside a _  (ha : a ∉ D) :
       ‖MvPolynomial.eval₂Hom σ z <| T.batchTape .. |>.total a‖ = 0
   suffices (T.batchTape ..).total a = 0 by rw [this, map_zero, norm_zero]
   by_contra h
   obtain ⟨«w»,hw,he⟩ := Fam.total_batch_ne  T.gears a h
-  exact ha <| Finset.mem_image.mpr ⟨(.«mk» «w» hw,(a · |>.2)),Finset.mem_univ _,
+  exact ha <| Finset.mem_image.mpr ⟨(.«mk» «w» hw,_),Finset.mem_univ _,
     funext ν j Prod.ext F he j rfl⟩
   rw [anorm, ← Finset.sum_subset F Finset.subset_univ D outside, Real.exp_add]
   apply le_trans _ <| mul_le_mul_of_nonneg_right (show D.card ≤ Real.exp _ from
@@ -131,8 +127,7 @@ theorem batch_bound (σ : A →+* ℂ) z {ε } (hs : Typical s ε)
       rw [Real.exp_log <| by positivity]
       simp_rw [Real.exp_log <| h _]
       exact_mod_cast Nat.mul_le_mul_right _ <| by
-        simpa using Fintype.card_subtype_le (· ∈ s) : Fintype.card (s × (Fin n →
-            Q j T.idx j)) ≤ Real.exp M n T.dim))
+        simpa using Fintype.card_subtype_le (· ∈ s) : Fintype.card _ ≤ Real.exp M n T.dim))
     V Real.exp_pos _ le
   rw [← nsmul_eq_mul]
   apply Finset.sum_le_card_nsmul
@@ -163,7 +158,6 @@ theorem Arch.batch {«J» } [Fintype «J»] {sign : «J» → «ν» → Bool} {
   apply le_of_eq
   ring
 end OAI.NumberTheory.Beal.Gauss.Trial
-end
 
 noncomputable section
 /-!

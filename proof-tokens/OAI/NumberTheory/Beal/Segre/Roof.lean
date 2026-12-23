@@ -3,11 +3,10 @@ import OAI.NumberTheory.Beal.Profile.Covers
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
 open Profile Filter MeasureTheory Set
-open scoped Topology
 variable {«J»} [Fintype «J»] [Nonempty «J»]
   (h s : «J» → ℝ)
 /-- Profile given by queries (heights `h`, scores `s`). -/
-def roof (r : ℝ)  := Finset.univ.sup' Finset.univ_nonempty ν j max 0 <| h j - s j / r
+def roof r   := Finset.univ.sup' Finset.univ_nonempty ν j max 0 <| h j - s j / r
 lemma hinge_le_roof j r : max 0 (h j - s j / r) ≤ roof h s r :=
   Finset.le_sup' (ν j max 0 <| h j - s j / r) <| Finset.mem_univ j
 lemma line_le_roof j r : h j - s j / r ≤ roof h s r :=
@@ -35,14 +34,12 @@ lemma measurable_roof : Measurable <| roof h s := by
   fun_prop
 
 /-- Weight on an active line. -/
-def load (j : «J») (r : ℝ)  := if roof h s r = h j - s j / r then r⁻¹ else 0
+def load j r   := if roof h s r = h j - s j / r then r⁻¹ else 0
 
 lemma load_nonneg j {r } : OVal r → Z load h s j r := by
   intro hr
   unfold load
   split <;> positivity
-
-section exposure
 variable [DecidableEq «J»]
 def rest j := roof W Function.update h j 0 <| Function.update s j 0
 lemma roof_single j t r :
@@ -76,9 +73,9 @@ lemma roof_lip j t «u» {r}: OVal r → |roof h B s G Pi.single j t r - roof h 
 lemma exposure (hh: Function.Injective h) j: OVal h j → OVal s j → Integrable W load h s j logHaar ∧
     HasDerivAt (ν t ∫ r, roof h B s G Pi.single j t r - roof h s r ∂logHaar)
       (-∫ r, load h s j r ∂logHaar) 0 := by
-  have auxLemma (hh : Function.Injective h) j : OVal h j → ∀ᵐ r ∂logHaar,
+  have auxLemma hh  j : OVal h j → ∀ᵐ r ∂logHaar,
     HasDerivAt (ν t roof h B s G Pi.single j t r) (-load h s j r) 0
-  have auxLemma (hh : Function.Injective h) j : OVal h j →
+  have auxLemma hh  j : OVal h j →
     ∀ᵐ r ∂logHaar, h j - s j / r ≠ rest h s j r
   have auxLemma a b c d (h : a ≠ c) : ∀ᵐ r ∂logHaar, a - b/r ≠ c - d/r
   filter_upwards [(by
@@ -100,7 +97,7 @@ lemma exposure (hh: Function.Injective h) j: OVal h j → OVal s j → Integrabl
   have hf0 : f 0 = h j - s j / r
   simp [f]
   rw [load, (by
-    simpa only [Pi.single_zero, add_zero, f] using roof_single h s j 0 r : ), ← hf0]
+    simpa  [Pi.single_zero, add_zero] using roof_single h s j 0 r : ), ← hf0]
   rw [← hf0] at hr
   rcases hr.lt_or_gt with hr | hr
   rw [max_eq_left hr.le, ite_eq_right hr.ne', neg_zero]
@@ -128,8 +125,8 @@ lemma exposure (hh: Function.Injective h) j: OVal h j → OVal s j → Integrabl
   have he v (hv : -cap F s j  2 ≤ v) : roof h B s G Pi.single j v r = rest h s j r
   rw [roof_single, max_eq_left]
   refine le_trans (sub_nonpos.mpr <| le_div_iff₀ hr |>.mpr J) <| roof_nonneg ..
-  linarith  [lt_div_iff₀ hp |>.mp hr', hv]
-  simpa only [he _ ht, he _ hu, dist_self] using mul_nonneg F abs_nonneg _ dist_nonneg
+  linarith  [lt_div_iff₀ hp |>.mp hr']
+  simpa  [he _ ht, he _ hu, dist_self] using mul_nonneg F abs_nonneg _ dist_nonneg
   rw [indicator_of_mem <| mem_Ici.mpr hr', abs_of_pos <| inv_pos.mpr hr, mul_comm]
   exact roof_lip _ _ _ _ _ hr
   exact integrable_indicator_iff measurableSet_Ici |>.mpr <| logHaar_integrableOn_Ici_inv <| div_pos

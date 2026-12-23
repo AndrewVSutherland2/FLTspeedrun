@@ -185,7 +185,7 @@ theorem link (h: B.Small) {d d' : σ → Dart B.Record} : V B.recordCodec.prod p
   intro hd hd'
   have hr := hd.fst.fst
   have hr' := hd'.fst.fst
-  have gate («p» : Dart B.kit.R × Dart B.kit.R → Prop) :
+  have gate «p»  :
       Test ΣK W «S» 1 _ :=
     V V hd.fst.snd.prod hd.snd prod F hd'.fst.snd.prod hd'.snd gate_test (by
       apply le_trans _ <| le_max_right ..
@@ -224,7 +224,7 @@ theorem exp_bound (r : B.Record) : V B.loom.exp r natAbs ≤ eK ΣK Q := Int.nat
     <| X Nat.add_le_add (by
     rw [bonus]
     split
-    grind [Scale.shift, Int.natAbs_neg, pin_bound]
+    grind [Scale.shift]
     exact Nat.zero_le _ : X B.bonus s.shift r natAbs ≤ s.D) Res h.charge_tile trans <| by
       diag_bound s
 
@@ -280,7 +280,7 @@ theorem fast : B.Small → B.loom.Fast B.recordCodec := by
       ν t h.exp_bound t |>.trans le,
       ν d J,
       μ t d h.charge_bound .. |>.trans le⟩
-  apply (V tile d add ((Digits.ite anchor F offset d zero).congr <| by intro ; rw [Bus.bonus]; split
+  apply (V tile d add (Digits.ite anchor F offset d zero|>.congr <| by intro ; rw [Bus.bonus]; split
     <;> rfl) ΣK Q ν t h.charge_bound t d).mono
   diag_bound s
 end Small
@@ -300,7 +300,7 @@ variable {s : Scale}
 abbrev «p» := 10^1300
 abbrev z := peak + 10^10
 section
-variable (s : Scale)
+variable (s )
 theorem arity_bound : s.arity ≤ s.B z := by diag_bound s [s.header_len]
 theorem total : ∑ _ : s.pid, s.arity ≤ s.N * s.B z := by
   simp
@@ -330,7 +330,7 @@ theorem near [SparseGenus] {«F» } (h : Works slab «F») x :
   apply Near.sum_budget μ a _ c.near _ F total s _ _ <| s.shift_nonpos a.1
   exact (by
     have h := Fintype.card_le_of_injective _ <| s.query_inj k false
-    simp only [Fintype.card_fun, Fintype.card_fin, Fintype.card_bool, ← pow_mul] at h
+    simp only [Fintype.card_fun, Fintype.card_fin,  ← pow_mul] at h
     rw [mul_comm s.arity] at h
     exact h.trans <| Nat.pow_le_pow_right (by decide) <| Nat.mul_le_mul_left _ <| arity_bound s :
         Fintype.card s.Call ≤ eK  M s.N F s.B z)

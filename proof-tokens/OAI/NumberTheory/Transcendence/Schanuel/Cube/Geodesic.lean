@@ -2,10 +2,10 @@
 import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Extension
 import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Comparison
 import OAI.NumberTheory.Transcendence.Schanuel.CAT.Basic
-noncomputable section
+
 namespace OAI.NumberTheory.Transcendence.Schanuel.Cube.Geodesic
-open Tensor Tensor.WireGeometry TensorPrice Set Filter Topology
-open scoped Classical unitInterval
+open Tensor Tensor.WireGeometry TensorPrice Set Filter 
+  Classical unitInterval
 variable {K «S» «T»} [Field K]
 lemma pull_id (p : Price K «S») : p.pull id = p := by
   ext; rw [Price.pull_apply, Obj.map_id]
@@ -106,12 +106,12 @@ lemma extension p a b (t : I)
     _ = «M» := by ring
 
 def pull_eq (p : Price K «T») (f g : «S» → «T») (h : Q i p.d F f i F g i = 0) :=
-  Price.ext ν x ((by
+  Price.ext ν x (by
     obtain ⟨r, rfl⟩ := x.exists_rep
     simpa [h] using p.move r r.lay.finite_supp.toFinset (by simp) f g : p.pull f x
-        ≤ p.pull g x)).antisymm <| (by
+        ≤ p.pull g x).antisymm <| (by
     obtain ⟨r, rfl⟩ := x.exists_rep
-    simpa [(ν i p.wirelaws.comm .. |>.trans <| h i)] using p.move r r.lay.finite_supp.toFinset
+    simpa [ν i p.wirelaws.comm .. |>.trans <| h i] using p.move r r.lay.finite_supp.toFinset
         (by simp) g f : p.pull g x ≤ p.pull f x)
 
 lemma segments p :
@@ -155,14 +155,14 @@ lemma segments p :
         let g «u» := if «u» = v then none else some <| f «u»
         use Option A, inferInstance, inferInstance, q', g, hq'
         constructor
-        rw [show g ∘ leaf = some ∘ f ∘ leaf by ext; simp [g, v], Price.pull_comp, e, he]
+        rw [show g ∘ leaf = some ∘ f ∘ leaf by ext; simp [g], Price.pull_comp, e, he]
         intro «w» hw
         cases «w» with
         | leaf => trivial
         | join x y z =>
           have lt : u Res max ≤ v.height := hmax _ hw
           change Between ..
-          simp  [Between, Price.d_pull, g, ite_eq_right (ne_of_apply_ne Term.height <| by omega :
+          simp  [Between, g, ite_eq_right (ne_of_apply_ne Term.height <| by omega :
               x ≠
             v), ite_eq_right (ne_of_apply_ne Term.height <| by omega : y ≠ v)]
           split

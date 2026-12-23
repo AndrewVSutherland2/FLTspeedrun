@@ -2,8 +2,7 @@
 import OAI.NumberTheory.Beal.Calibration.SweepSetup
 import OAI.NumberTheory.Beal.ProbeCalculus.Residue
 noncomputable section
-open NumberField Real Module Matrix
-open scoped BigOperators
+open NumberField   Matrix
 namespace OAI.NumberTheory.Beal.Calibration
 open Cone ProbeCalculus
 variable {K} [Field K] [NumberField K] {q A «J»}
@@ -19,17 +18,14 @@ variable [Fintype A] (s : SweepData K q A «J») (n : Noise K)
 abbrev noise : Env <| Fin q × A → n.α := .pi k .atom s.P.angle.mid n.α
 abbrev Assign := s.P.Assign × (Fin q × A → n.α)
 abbrev context : Env <| s.Assign n := s.P.env.prod <| s.noise n
-
-section
-variable (i : Fin q)
+variable (i )
 /-- Vector of pure outputs. -/
-def output (x : s.P.Assign) (a : A)  := s.P.out a i x
+def output x a   := s.P.out a i x
 def Noise.vec (z : Fin q × A → n.α) (a : A)  := n.play <| z (i, a)
 
 /-- Vector of noisy outputs. -/
 def mix (y : s.Assign n)  := s.output i y.1 + n.vec i y.2
-end
-theorem noise_typed {Y } (f : (Fin q × A → n.α) → Y) : s.noise n |>.Typed s.P.angle.mid f :=
+theorem noise_typed {Y } (f : _ → Y) : s.noise n |>.Typed s.P.angle.mid f :=
   names _ _ h congrArg f <| funext (h · le_rfl)
 theorem context_typed {Y } (f : s.Assign n → Y) : s.context n |>.Typed s.P.angle.all f :=
   names _ _ h congrArg f <| Prod.ext G s.P.typed id h.1

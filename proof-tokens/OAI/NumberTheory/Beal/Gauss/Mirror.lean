@@ -4,10 +4,10 @@ import OAI.NumberTheory.Beal.Gauss.Zoom
 import OAI.NumberTheory.Beal.Cone.Costs
 noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss
-open OAI.NumberTheory.Transcendence.Arith Cone OAI.NumberTheory.ExtendedRiemannHypothesis
-open scoped BigOperators
+open  Cone 
+  BigOperators
 variable {K A «B»} [Field K] [NumberField K] [Field A] [Field «B»] {i : K →+* A}
-variable {«ν» «X»} [Finite «ν»] [Finite «X»]
+  {«ν» «X»} [Finite «ν»] [Finite «X»]
 namespace Trial
 variable («T» : Trial A «ν» «X») (a) (p : PriceAt «B») («w»)
 def body  := Body.view p.lab T.tap + S s (T.leg a p «w» s).atSite F T.site s
@@ -17,12 +17,10 @@ def price  := T.body a p «w» |>.cost T.env
 end Trial
 
 namespace System
-section
 variable («S» : System i) («T» : Trial A «ν» «X»)
 def coldPrice «w» := T.price S.arena S.cold «w»
 def loss «w» {v t} (s : S.Ω v t) :=
   S.coldPrice «T» «w» - T.price S.arena F S.lab s «w»
-end
 structure Valid («S» : System i)  where
   hom {«ν» «X» : Type} [Finite «ν»] [Finite «X»] [Nonempty «X»]
       («T»: Trial A «ν» «X») «w» {g}: OVal g → S.coldPrice F T.scale g (g • «w») = g
@@ -52,13 +50,11 @@ def Existence  :=
 end OAI.NumberTheory.Beal.Gauss
 end
 
-noncomputable section
-
 /-! Calm comparison consequences for integral trials. -/
 
 namespace OAI.NumberTheory.Beal.Gauss
 section
-open OAI.NumberTheory.Transcendence.Arith Filter Topology
+open  Filter Topology
 variable {K A} [Field K] [NumberField K] [Field A] {i : K →+* A}
   {«S» : System i}
 namespace System.Valid
@@ -97,8 +93,8 @@ end
 -/
 
 section
-open OAI.NumberTheory.Transcendence.Tensor Cone OAI.NumberTheory.ExtendedRiemannHypothesis Filter
-  Topology
+open  Cone OAI.NumberTheory.ExtendedRiemannHypothesis Filter
+  
 variable {A «B» «ν» «X»} [Field A] [Field «B»]
 /-- Two bodies can use the same generating family before re-placement. -/
 def MatchBody {p q : PriceAt «B»} (b : Body p.lab «X») (c : Body q.lab «X»)  :=
@@ -130,8 +126,8 @@ theorem cost_scale [Costs] [Nonempty «X»] {b : Body V p.scale hg lab «X»} {c
   rw [(by
     obtain ⟨t,h',«k»⟩ := h'
     rw [Costs.ord_eq h', Costs.ord_eq <| k.map _]
-    exact PriceAt.scale_real .. : X b.backed «R» r ord = g⁻¹ * (c.backed «R» r |>.map (g • ·)).ord)]
-  simp  [Body.backed, Body.add_map, Body.map_view, e]
+    exact PriceAt.scale_real .. : X b.backed «R» r ord = g⁻¹ * (c.backed «R» r |>.map _).ord)]
+  simp  [Body.backed, e]
   rw [mul_sub, mul_assoc .., inv_mul_cancel_left₀ hg.ne']
 end MatchBody
 
@@ -182,7 +178,7 @@ theorem Trial.view_le_price : X view p.lab T.tap cost T.env ≤ T.price a p «w�
   Costs.cost_mono _ (sep_view μ _ _ T.sep _ _) Res T.body_sep <| Body.le_add ..
 theorem Trial.mirror : - (T.scale <| -1).price a p «w» ≤ T.price a p «w» := by
   have sl := slide_view p.lab T.tap id ((-1:ℝ) • ·) <| 1/2
-  rw [View.map_id, show (fun z : Plane => C T 1 ℝ   cap 1 2 • id z + T cap 1 2 ℝ • (-1:ℝ) • z) =
+  rw [View.map_id, show (fun z : Plane => C T 1 ℝ   cap 1 2 • id z + T cap 1 2 ℝ • _ • z) =
     k 0 from funext k by norm_num, (by
     ext z x y
     use μ h hz T.sep _ _ (h · hz.symm)

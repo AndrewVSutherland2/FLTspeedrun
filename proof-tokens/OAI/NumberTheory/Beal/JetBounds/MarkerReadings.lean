@@ -1,11 +1,11 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.JetBounds.JetLaws
-noncomputable section
+
 namespace OAI.NumberTheory.Beal
-open NumberField OAI.NumberTheory.Transcendence.Arith ProbeCalculus Cone Profile Filter
+open NumberField OAI.NumberTheory.Transcendence.Arith ProbeCalculus   
 variable {K} [Field K] [NumberField K]
   {v : FinPlace K} {κ} {L : ScaledModel v κ} {«W» : World L.series}
-variable {s t}
+  {s t}
 theorem ScaledModel.RealizesProfile.untwist {c f }
     {τ : Gal(K/ℚ)} {x }
     (hx : L.RealizesProfile «W» c f <| τ⁻¹ • x) : W.Typed c.I x ∧ W.At 0 x := smul_inv_smul τ x ▸
@@ -21,7 +21,7 @@ theorem sub : L.Feeds «W» c s t x → L.Feeds «W» c s t y → L.Feeds «W» 
     simpa   using hy.smul <| -1
 
 variable {α} {z : α → W.Val (k 𝓞 K)} {d}
-theorem sum (h : Local i d L.Feeds «W» c s t <| z i) : L.Feeds «W» c s t <| ∑ i ∈ d, z i := by
+theorem sum (h : Local i d L.Feeds «W» c s t <| z i) : L.Feeds «W» c s t <| fee i  d z i := by
   classical
   induction d using Finset.induction_on with
   | empty => simp
@@ -31,7 +31,7 @@ theorem sum (h : Local i d L.Feeds «W» c s t <| z i) : L.Feeds «W» c s t <| 
       simp [hj]
 
 theorem pointwise_sum (h : Local i d L.Feeds «W» c s t <| z i) :
-    L.Feeds «W» c s t μ j «w» ∑ i ∈ d, z i j «w» := by simpa  [← Finset.sum_apply] using sum h
+    L.Feeds «W» c s t μ j «w» fee i  d z i j «w» := by simpa  [← Finset.sum_apply] using sum h
 theorem basal : L.Feeds «W» c s t x → W.Typed c.I x ∧ W.At 0 x := by
   intro hx
   induction hx with
@@ -50,7 +50,7 @@ theorem basal : L.Feeds «W» c s t x → W.Typed c.I x ∧ W.At 0 x := by
 end ScaledModel.Feeds
 
 namespace Packet
-open scoped Matrix
+open  Matrix
 /-- Packet output supplied from markers on both leaves. -/
 theorem feeds_out {q A } («P» : Packet K ..)
     (x : W.Val _) (a : A) {h } (le : 4*t ≤ h)
@@ -62,7 +62,7 @@ theorem feeds_out {q A } («P» : Packet K ..)
   let z b i «w» := P.stage.M *ᵥ y b i «w»
   have hy j l : L.Feeds .. := .mul le G hx false j <| hx true l
   have hz j l : L.Feeds «W» P.angle.cut s t μ i «w» z false i «w» j * z true i «w» l
-  simp only [z, Matrix.mulVec, dotProduct, Finset.sum_mul]
+  simp  [z, Matrix.mulVec, dotProduct, Finset.sum_mul]
   simp only [Finset.mul_sum]
   apply ScaledModel.Feeds.pointwise_sum
   intro j' _

@@ -7,7 +7,7 @@ open Real Shape
 namespace Fiber
 def q : ℝ := 2
 lemma one_lt_q : 1 < q := by norm_num [q]
-def unitGain (short : Bool)  := score q F weightLog short 1 <| 4/5
+def unitGain short   := score q F weightLog short 1 <| 4/5
 
 section
 variable {p : ℕ} [Fact p.Prime]
@@ -71,7 +71,7 @@ lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g } : Inpu
   grind [depth, vf]
   rw [score_scale_one _ _ _ hz]; rfl
   have e := mul_le_mul_of_nonneg_left h hz
-  simp  [vf, ite_true, Bool.false_eq_true, ite_false]
+  simp  [vf,  Bool.false_eq_true]
   grind
   have v : VExact p.val _ <| wild p.val := VExact.two
   rcases (by
@@ -81,9 +81,9 @@ lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g } : Inpu
     grind
     have e := hx.one.val.sub_of_ne hy.one.val eq
     rw [cop] at e
-    linarith only [hm, ht.val.unique e] : y = 0)] at c
-    grind : JExact (r ^ 2 - 1) t _).peel_sq_one v (by linarith only [hm,v.two_le])
-      <| by linarith only [hm,v.two_le] with e | e
+    linarith  [hm, ht.val.unique e] : y = 0)] at c
+    grind : JExact (r ^ 2 - 1) t _).peel_sq_one v (by linarith  [hm,v.two_le])
+      <| by linarith  [hm,v.two_le] with e | e
   exact ⟨_, _, good true r e,
     good false _ <| by simpa [ε, sub_eq_add_neg, add_comm] using e.neg, total⟩
   rw [add_comm _] at total

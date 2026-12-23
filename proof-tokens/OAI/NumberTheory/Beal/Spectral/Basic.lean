@@ -4,11 +4,8 @@ import OAI.NumberTheory.Beal.Spectral
 /-!
 Basic lemmas on spectral input data (`OAI.NumberTheory.Beal.Spectral`).
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Beal.Spectral
-open Real NumberField OAI.NumberTheory.Transcendence.Arith Filter Function
-open scoped Matrix
+open Real  OAI.NumberTheory.Transcendence.Arith Filter Function
 variable {K : Type} [Field K] [NumberField K]
 namespace Flag
 variable («F» : Flag)
@@ -22,8 +19,6 @@ theorem map_slope [Field «R»] [Field «S»] (f : «R» →+* «S») z :
     f F F.slope z = F.slope (f <| z ·) := by
   rw [slope, map_div₀, map_cross, map_pivot, slope]
 end Map
-
-section Coords
 variable {«R»} [CommRing «R»] (a : «R»)
 theorem det_cast : T F F.α 0 «R» * F.β 1 - F.α 1 * F.β 0 = 1 := by
   have h := F.det
@@ -45,9 +40,8 @@ theorem pivot_smul z : F.pivot (a • z) = a * F.pivot z := by
   simp [pivot, mul_assoc, mul_sub]
 
 theorem cross_smul z : F.cross (a • z) = a * F.cross z := by
-  simp  [cross, Pi.smul_apply, smul_eq_mul]
+  simp  [cross]
   ring
-end Coords
 
 theorem fits_iff v (z : Fin 2 → K) :
     F.Fits v z ↔ F.FitsLocal (v.embedding <| z ·) := by
@@ -56,7 +50,7 @@ theorem fits_iff v (z : Fin 2 → K) :
 theorem Fits.smul {v } {z : Fin 2 → K} {«F» : Flag}
     (h : F.Fits v z) {a : K} (ha : a ≠ 0) : F.Fits v <| a • z := by
   rw [Fits, pivot_smul, (by
-    rw [slope, pivot_smul, cross_smul, mul_div_mul_left _ _ ha, slope] : F.slope (a • z)
+    rw [slope, pivot_smul, cross_smul, mul_div_mul_left _ _ ha, slope] : F.slope _
         = F.slope z)]
   use mul_ne_zero ha h.1
   exact h.2
@@ -79,21 +73,19 @@ theorem delta_smul v {z } (hz : z ≠ 0) {a : K} : a ≠ 0 → delta v (a • z)
   ring
 
 theorem finite_delta (z : Fin 2 → K) : HasFiniteSupport (delta · z) :=
-  eventually_cofinite.mp <| (by
+  eventually_cofinite.mp <| by
   filter_upwards [Place.eventually_iff_fin.mp <| Place.eventually_log _,
     Place.eventually_iff_fin.mp <| Place.eventually_log _] with v h₀ h₁
   rw [delta, neg_eq_zero]
   rcases max_choice _ <| v.abv _ with h | h
   exact h ▸ h₀
-  rwa [h] : tail v cofinite delta v z = 0)
+  rwa [h] 
 
 namespace Flag
 theorem abv_int_mul_le (v : FinPlace K) x (i : ℤ) : v.abv M x i ≤ v.abv x := by
   simp
   exact mul_le_of_le_one_right F v.abv.nonneg _
     <| v.isNonarchimedean.apply_intCast_le_one Res map_zero_le F map_one v.abv v.abv.map_neg
-
-section
 variable («F» : Flag) (v : FinPlace K)
 theorem abv_pivot_le z :
     v.abv F F.pivot z ≤ max w v.abv z 0 w v.abv z 1 := by
@@ -108,7 +100,6 @@ theorem abv_cross_le z :
   apply v.isNonarchimedean .. |>.trans
   rw [v.abv.map_neg, mul_comm _ <| z 0, mul_comm ..]
   exact max_le_max Res abv_int_mul_le <| abv_int_mul_le ..
-end
 
 variable {«F» : Flag} {v : FinPlace K} {z}
 theorem vBound_iff {p : Nat.Primes} {«E» } [Norm «E»] {x : «E»} {e } :
@@ -122,7 +113,7 @@ section
 variable (h : F.Fits v z)
 include h
 theorem Fits.abv_slope : v.abv F F.slope z ≤ exp (-F.c) := by
-  simpa only [ v.norm_embedding] using vBound_iff (p := v.resPrime).mp h.2.val
+  simpa  [ v.norm_embedding] using vBound_iff (p := v.resPrime).mp h.2.val
 
 theorem Fits.der_slope (j : Jet v.resPrime.val) :
     ‖j.D <| v.embedding <| F.slope z‖ ≤ exp (-F.d) := vBound_iff (p := v.resPrime).mp <| h.2.der _
@@ -132,7 +123,7 @@ theorem Fits.abv_cross : v.abv F F.cross z ≤ exp (-F.c) * v.abv F F.pivot z :=
   simpa [slope] using h.abv_slope
 end
 theorem Fits.delta_eq : F.Fits v z → delta v z = -log w v.abv F.pivot z := by
-  have auxLemma («F» : Flag) (v : FinPlace K) z :
+  have auxLemma _ (v : FinPlace K) z :
     max w v.abv z 0 w v.abv z 1 = max w v.abv F.pivot z w v.abv F.cross z
   have h i : v.abv F z i ≤ max ..
   exact F.coords z i ▸ v.isNonarchimedean .. |>.trans <| max_le_max Res abv_int_mul_le <|

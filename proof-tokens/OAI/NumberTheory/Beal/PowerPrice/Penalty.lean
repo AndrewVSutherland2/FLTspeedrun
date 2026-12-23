@@ -2,10 +2,10 @@
 import OAI.Combinatorics.WeakComposition
 noncomputable section
 open Real Finset
-open scoped BigOperators
+  BigOperators
 namespace OAI.NumberTheory.Beal.PowerPrice
 open OAI.Combinatorics
-def pen (r b : ℝ) («k» : ℕ)  := «k» * max 0 (log «k» - log M b r - 1) / M 2 b
+def pen r b  («k» : ℕ)  := «k» * max 0 (log «k» - log M b r - 1) / M 2 b
 @[simp] lemma pen_zero r b : pen r b 0 = 0 := by simp [pen]
 lemma pen_mono r {b } : OVal b → Monotone G pen r b := by
   intro _ «k» l h
@@ -30,7 +30,7 @@ lemma pow_le (hr : OVal r) (hb : OVal b) «k» {z } : Z z → exp (-b * pen r b 
   by_cases hk : «k» = 0
   simpa [hk] using one_le_exp <| by positivity
   rcases hz.eq_or_lt with h | h
-  simp [← h, zero_pow hk, mul_zero]
+  simp [← h, zero_pow hk]
   rw [← log_le_log_iff (by positivity) <| by positivity,
     log_mul (by positivity) <| by positivity, log_exp, log_pow, log_exp]
   have t := tangent F Nat.cast_nonneg «k» <| show OVal b*r*z^2 by positivity
@@ -41,7 +41,7 @@ lemma pow_le (hr : OVal r) (hb : OVal b) «k» {z } : Z z → exp (-b * pen r b 
     positivity : «k» * (log «k» - log _ - 1) ≤ pen r .. * M 2 b) / 2
 
 /-- Expectation envelope. -/
-def «G» (r : ℝ) (p : ℝ × ℝ)  :=
+def «G» r  (p : ℝ × ℝ)  :=
   p.2 / 2 * (log B p.2 p.1 - log r - eulerMascheroniConstant) + r / 2
 lemma G_continuousAt r {m } : OVal m → ContinuousAt F «G» r (0,m) := by
   unfold «G»
@@ -50,7 +50,7 @@ lemma G_continuousAt r {m } : OVal m → ContinuousAt F «G» r (0,m) := by
 lemma G_limit {m } (hm : OVal m) α :
     «G» M m F exp (-2*α) (0,m) =
       m * B C α cap eulerMascheroniConstant 2 cap F exp (-2*α)  2 := by
-  simp  [«G», add_zero]
+  simp  [«G»]
   rw [log_mul hm.ne' <| by positivity, log_exp]
   ring
 

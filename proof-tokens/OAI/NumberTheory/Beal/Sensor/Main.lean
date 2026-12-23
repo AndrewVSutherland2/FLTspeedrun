@@ -18,8 +18,7 @@ theorem tap_le_id {Y a t } (h : a ≤ t) {L : ScaledModel v κ} (f : «X» → Y
         F (World.sees_tap.mp hx).2.map _ <| by simp [h]
 
 variable [Profiles]
-
-variable [Fintype D] [Costs]
+  [Fintype D] [Costs]
 theorem read_bounded s : E «M» ∀ L : ScaledModel v κ, (P.read L δ s).cost ≤ const L.U «M» := by
   have auxLemma i j :
     tail t atTop ∀ L : ScaledModel v κ, P.slot L δ i j ≤ Read.tap F up t k id
@@ -37,7 +36,7 @@ theorem read_bounded s : E «M» ∀ L : ScaledModel v κ, (P.read L δ s).cost 
   | zero => simp
   | ask f a =>
     filter_upwards [eventually_ge_atTop a]
-    simp_all [TapList.read_ask, tap_le_id]
+    simp_all [ tap_le_id]
   | add _ _ hs hr =>
     filter_upwards [hs, hr] with t h₁ h₂ L
     simpa   using sup_le F h₁ L <| h₂ L
@@ -86,11 +85,11 @@ theorem body_pull {Y } [Finite Y] b (f : Y → «X») :
   induction b using induct <;> simp_all [body_ask]
 
 variable [Nonempty «X»] {ι} {«u» : Ultrafilter ι} (L : Series «u») (A)
-variable (b : TapList «X»)
+  (b : TapList «X»)
 theorem realizes : b.read L A |>.Realizes ν «k» body _ b := by
   induction b using induct with
   | zero => simpa   using Read.realizes_bot ..
-  | ask => simp  [read_ask, body_ask]; exact Read.realizes_tap ..
+  | ask => simp  [ body_ask]; exact Read.realizes_tap ..
   | add _ _ ih kh => simp; exact ih.sup kh
 
 theorem read_raise {t } : Z t → (b.raise t).read .. = X b.read L A raise t := by
@@ -104,16 +103,14 @@ theorem read_raise {t } : Z t → (b.raise t).read .. = X b.read L A raise t := 
 end OAI.NumberTheory.Beal.WindowPrice.TapList
 
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux.Schedule.Run
-open Cone Sensor ProbeCalculus Profile OAI.NumberTheory.Transcendence.Arith Asymptotic Filter
-open scoped Classical
+open Cone Sensor ProbeCalculus Profile  Asymptotic Filter
 variable {K} [Field K] [NumberField K] {«X»} {A : Env «X»}
-  {«J» D N} {«P» : Mux K A «J» D N} {v : FinPlace K} {κ L}
+  {«J» D N} {«P» : Mux K A «J» D N} {v κ L}
   {«S» : Schedule «P» v κ} {«T»} («R» : S.Run «T» L)
 
 /-! ## Realizing the base reading by the taps in the rig. -/
 
 section BaseReading
-section Realize
 variable {ι} {«u» : Ultrafilter ι} {«C» : Series «u»}
 theorem realize_pi {α } [Fintype α] {«X» : α → ι → Type}
     [R j «k» Finite <| «X» j «k»] [R j «k» Nonempty <| «X» j «k»] {A : R j «k» Env _}
@@ -121,7 +118,6 @@ theorem realize_pi {α } [Fintype α] {«X» : α → ι → Type}
     Read.pi p |>.Realizes ν «k» S j (b ..).comap (· j) := Read.realizes_finset_sup
 
     μ j _ h j |>.comap <| .of_forall fun _ _ _ _ hr => hr j
-end Realize
 
 variable [Fintype «J»] [Fintype D]
 abbrev hardware «k» := P.rig R.e S.h «T» R.live <| R.b «k»
@@ -153,10 +149,10 @@ section Lift
 open NumberField
 /-! ## Reductions at one stage -/
 
-def Codes (L : ScaledModel v κ) «k» (x : L.B) (y : L.R «k»)  :=
+def Codes (L : ScaledModel v κ) «k» x y   :=
   x ∈ V L.lab «k».1 «S» «k».2 ∧ L.red «k» x = y
 section
-variable {«k» } {x x' } {y y' } (h : Codes L «k» x y) (h' : Codes L «k» x' y')
+variable {«k» x x' } {y y' } (h : Codes L «k» x y) (h' : Codes L «k» x' y')
 include h h'
 theorem Codes.add : Codes L «k» B x x' <| y + y' :=
   mk G add_mem h.1 h'.1 L.lab «k».1 |>.red_add h.1 h'.1 |>.trans <| congrArg₂ _ h.2 h'.2
@@ -167,18 +163,16 @@ end
 
 theorem codes_zero {«k» } : Codes L «k» 0 0 := mk F zero_mem _ L.lab «k».1 |>.red_zero _
 theorem codes_sum {«k» } {ι : Type} {x : ι → L.B} {y : ι → L.R «k»}
-    {s } (h : Q j Codes L «k» F x j <| y j) : Codes L «k» (∑ j ∈ s, x j) <| ∑ j ∈ s, y j :=
+    {s } (h : Q j Codes L «k» F x j <| y j) : Codes L «k» fee j  s x j <| fee j  s y j :=
   Finset.sum_hom_rel codes_zero names j _ _ h j |>.add
 
 /-! ## Sensor polynomials -/
 
 variable [Fintype «J»] [Fintype D]
-section
-variable (i : D)
+variable (i )
 def sensed m : P.Assign F R.b m → L.B := R.hardware m |>.signal R.σ F R.z m i
 def lifted «k» : R.Data «k» → L.B :=
   R.hardware «k».1 |>.signal R.σ (μ j t R.phase j t «k».1) i
-end
 
 theorem lift i :
     tail «k» L.U Q x R.lifted i «k» x ∈ V L.lab «k».1 «S» «k».2 ∧ L.red «k» W R.lifted i «k» x
@@ -203,14 +197,14 @@ theorem lift i :
   rw [Finset.sum_add_distrib]
   apply Codes.add
   rw [Fin.sum_univ_castSucc, (by
-    simp [hardware,rig,coefficient, carrier] : (R.hardware «k».1).coeff .. = 0), map_zero, mul_zero,
+    simp [rig,coefficient, carrier] : (R.hardware «k».1).coeff .. = 0), map_zero, mul_zero,
       add_zero]
   refine codes_sum ν j Codes.mul F hp _ J
   change Codes L «k» w R.σ R.e _ _
   rw [carrier, sig]
   split
-  simp [Fin.lastCases_castSucc, auxLemma']
-  simp [map_zero, codes_zero]
+  simp [ auxLemma']
+  simp [ codes_zero]
   rw [Finset.sum_comm]
   refine codes_sum ν a codes_sum ν j J
   change Codes L «k» M _ F R.σ M F R.e _ _ _
@@ -266,10 +260,8 @@ end Send
 /-! ## Accounting for pages in the sensor transmission. -/
 
 section PageCost
-open MeasureTheory
-variable [Finite «X»] [Nonempty «X»] [Fintype D]
-
-variable [Fintype «J»]
+variable   
+  [Fintype «J»]
 
 /-- Page floor cost. -/
 def pageBill (_R : S.Run «T» L) := S s const L.U w A.drift up G S.raiseBy «T» s
@@ -356,7 +348,7 @@ theorem bracket_of_cost [Costs] : R.Bracket := by
     R.pageRead S.target s = if R.live then P.read L S.δ s else ⊥
   by_cases h : R.live
   unfold pageRead bare sig
-  simp only [h, ite_true]
+  simp only [h]
   rfl
   rw [ite_eq_right h, pageRead, bare, ite_eq_right h, TapList.read_zero, bot_sup_eq]
   refine le_bot_iff.mp <| Finset.sup_le μ i _ Finset.sup_le μ j _ J
@@ -379,10 +371,10 @@ theorem bracket_of_cost [Costs] : R.Bracket := by
   exact Probe.read_ub F R.sig_typed i .. |>.weaken <| h i j
   exact Read.ub_refl _ |>.weaken <| Probe.defect_nonneg _ _ |>.trans <| h i j
   rw [pages, Read.pi_cost]
-  simp only [Read.cost_raise _ <| R.raise_nonneg _,
+  simp  [Read.cost_raise _ <| R.raise_nonneg _,
     Read.cost_tap_drift <| R.raise_nonneg _, onPage, mk_const]
   rw [Finset.sum_add_distrib, pageBill, add_sub_cancel_right, ← (by
-    simp only [auxLemma', protocol]
+    simp  [auxLemma', protocol]
     split <;> simp [P.cost_eq] : S s X R.pageRead S.target s cost = const L.U R.protocol),
       abs_sub_le_iff]
   have ht i j : Window 0 <| S.target i j := P.band .. |>.window_lid ..
@@ -390,13 +382,13 @@ theorem bracket_of_cost [Costs] : R.Bracket := by
   exact sub_le_iff_le_add'.mpr <| auxLemma lower μ i j slot_defect L _ Res R.ok.window <| ht ..
   refine sub_le_iff_le_add'.mpr <| auxLemma lower μ i j J
   rw [slotErr]
-  simpa only [abs_sub_comm _] using
+  simpa  [abs_sub_comm _] using
     slot_defect L _ Res ht <| R.ok.window ..
   constructor
   rw [← outer_le , map_neg, map_sub, map_sub,
     outer_const, outer_const, ← R.cost_full, R.outer_backing]
   apply le_trans _ <| sub_le_sub G sub_le_sub R.cost_lower le_rfl le_rfl
-  simpa only [auxLemma''] using (abs_le.mp <| auxLemma true).1
+  simpa  [auxLemma''] using (abs_le.mp <| auxLemma true).1
   rw [← outer_le , map_sub, map_sub,
     outer_const, outer_const, ← R.cost_full, R.outer_backing]
   apply le_trans <| sub_le_sub G sub_le_sub (by
@@ -407,7 +399,7 @@ theorem bracket_of_cost [Costs] : R.Bracket := by
     exact Probe.read_ub F R.mix_typed i .. |>.weaken (toll_resid L _ <| R.ok.curve ..).le :
         V R.transcript R.full cost ≤ V R.pages false cost + R.noiseBase.cost
         + R.excess) le_rfl le_rfl
-  simpa only [auxLemma''] using (abs_le.mp <| auxLemma false).2
+  simpa  [auxLemma''] using (abs_le.mp <| auxLemma false).2
 
 /-- At large spacing, each bid is uniformly close to its baseline plus
 the live protocol price less the correction. -/

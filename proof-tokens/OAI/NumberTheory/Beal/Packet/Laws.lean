@@ -1,11 +1,11 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Transcendence.Arith.Adelic.Defs
-noncomputable section
-open NumberField
-open scoped BigOperators
+
+open 
+  BigOperators
 namespace OAI.NumberTheory.Beal
-open Cone WindowPrice
+open  WindowPrice
 lemma expect_pi_eval {ι : Type*} [Fintype ι] {«X» : ι → Type*}
     [Q i Fintype <| «X» i] [Q i Nonempty <| «X» i] [Fintype <| Q i «X» i] i (f : «X» i → ℝ) :
     𝔼 x : Q i «X» i, f F x i = 𝔼 y, f y := by
@@ -20,7 +20,7 @@ lemma expect_log_le {ι } [Fintype ι] [Nonempty ι] {f : ι → ℝ} (hf : Q i 
   have h := strictConcaveOn_log_Ioi.concaveOn.le_map_sum
     (t := Finset.univ) (p := f) («w» := k (Fintype.card ι : ℝ)⁻¹)
     (by intros; positivity) (by simp) <| by grind
-  simp_all [Finset.expect_eq_sum_div_card, Finset.card_univ, smul_eq_mul, Finset.mul_sum,
+  simp_all [Finset.expect_eq_sum_div_card,  Finset.mul_sum,
     div_eq_inv_mul]
 
 namespace Angle
@@ -55,25 +55,25 @@ namespace Packet
 variable («P» : Packet K q A) [Fintype A]
 
 lemma markers_pure s h : P.markers s h |>.Pure := by
-  simp only [markers, Test.Pure, Test.all_sum]
+  simp only [markers, Test.all_sum]
   intro a _
   induction s a using Multiset.induction_on with
   | empty => simp
   | cons t m ih =>
     simp
-    use (by
-      simp [marker, Test.Pure, markerWin, Win.marker])
+    use by
+      simp [marker,  markerWin, Win.marker]
 
 omit [NumberField K] in
 lemma taps_taps «B» h m : P.taps «B» h m |>.Taps := by
-  simp [Test.Taps, taps, tap]
+  simp [ taps, tap]
 
 lemma markers_add s t h :
     P.markers B s t h = P.markers s h + P.markers t h := by simp [markers, Finset.sum_add_distrib]
 @[simp] lemma markers_zero h : P.markers 0 h = 0 := by simp [markers]
 variable (a s)
 @[simp] lemma scale_marker h g :
-    (P.marker a s h).scale g = P.marker a s M g h := by simp [marker, Test.win]
+    (P.marker a s h).scale g = P.marker a s M g h := by simp [marker]
 
 lemma markerWin_rms b i :
     (P.markerWin a s b i).rms =
@@ -99,13 +99,13 @@ lemma fee_marker_le h {ε } : V P.leaf a Shaped ε → let D := P.angle.leaf s.b
   rw [(by
     have cm b i : (P.markerWin a s b i).cut.I.mass = P.angle.ω :=
       P.angle.mass_side b
-    simp [marker, Test.win, markerWin_rms, cm, «W», D, two_mul] : (P.marker ..).«fee» =
+    simp [marker,  markerWin_rms, cm, «W», D, two_mul] : (P.marker ..).«fee» =
       2 * S i P.angle.ω * D.width * B F psi cap D.lo D.hi cap w Real.log «W» i 2)]
   obtain rfl | hq := eq_or_ne q 0
   simp
   have : NeZero q := .«mk» hq
-  rw [← Finset.mul_sum, ← Fintype.card_mul_expect, Fintype.card_fin,
-    Finset.expect_add_distrib, Finset.expect_const Finset.univ_nonempty, ← Finset.expect_div]
+  rw [← Finset.mul_sum, ← Fintype.card_mul_expect, 
+    Finset.expect_add_distrib, ← Finset.expect_div]
   simp  [← mul_assoc]
   rw [mul_right_comm _ D.width q]
   have hω := P.angle.omega_pos

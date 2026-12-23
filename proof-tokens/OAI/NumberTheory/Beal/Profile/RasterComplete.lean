@@ -2,11 +2,10 @@
 import OAI.NumberTheory.Beal.Profile.RasterDensity
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel.G
-open Cone Profile ProbeCalculus MeasureTheory Filter Set
-open scoped Topology ENNReal
+open Cone Profile ProbeCalculus  Filter 
 variable {«B»} [Field «B»] [CharZero «B»] {«p»}
   {L : LocalModel «B» «p»} {I «J» «S»}
-  {a h «k» t : ℝ} {f g : ℝ → ℝ} {c}
+  {a h «k»  : ℝ} {f g : ℝ → ℝ} {c}
   {«P» «R» : L.Screen I «S»}
 local notation "p" => Asymptotic.const (U «B»)
 local notation "K" => L.μShape I «S» 1
@@ -56,8 +55,8 @@ lemma defect (hg : Completion a g «R») : P.defect «R» = p W cost K f g := by
   grind
   obtain ⟨f', P', cf, ff, ff', pf, pf'⟩ := hf.step d hd
   obtain ⟨g', R', cg, gg, gg', pg, pg'⟩ := hg.step d hd
-  have cc {x y x' y' } (hx : Radial a x) (hy : Radial a y)
-      (hx' : Radial a x') (hy' : Radial a y') (h₁ : cost K x x' ≤ d) (h₂ : cost K y' y ≤ d) :
+  have cc {x y x' y' } hx hy 
+      (hx' : Radial a x') (hy' : Radial a y') h₁  (h₂ : cost K y' y ≤ d) :
       p W cost K x y ≤ p d + (p W cost K x' y' + p d)
   rw [← map_add, ← map_add, Asymptotic.const_le]
   exact cost_triangle K hx hx' hy |>.trans <| add_le_add h₁
@@ -105,7 +104,7 @@ lemma shift t :
   refine ⟨_, _, cg.shift t, J, J, J⟩
   simp_all [cost_shift]
   simp_all [cost_shift]
-  simp_all [Probe.Close, Probe.defect_shift]
+  simp_all [Probe.Close]
 end Completion
 end OAI.NumberTheory.Beal.LocalModel.G
 

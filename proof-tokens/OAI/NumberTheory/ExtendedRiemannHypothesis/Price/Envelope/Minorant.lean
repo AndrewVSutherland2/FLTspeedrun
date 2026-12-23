@@ -64,7 +64,6 @@ variable {«w» : ℝ} (hw : OVal «w»)
 include hw
 section
 variable [Finite «X»] [Finite Y] {L : Layout «S» «X»} {«M» : Layout «S» Y}
-section
 variable (e : («X» → K) →+ Y → K)
 def rate_map (h : Q «T» p.val «M» F e «T» ≤ p.val L «T») «T» :=
   hull_map_le (k expW_nonneg ..) (k expW_nonneg ..) e
@@ -74,7 +73,6 @@ def rate_map_mul {a }
     (h : Q «T» p.val «M» F e «T» ≤ a + p.val L «T») «T» :=
   hull_map_le_mul (k expW_nonneg ..) (k expW_nonneg ..) e Res expW_nonneg
     (k V V expW_strictMono hw monotone F h _ trans_eq <| expW_add ..) «T»
-end
 
 lemma rate_pull {f } (hf : M.Local L f) «T» :
     rate p «w» «M» («T» ∘ f) ≤ rate p «w» L «T» :=
@@ -117,7 +115,7 @@ lemma envelope_bound [Finite «X»] (L : Layout «S» «X») «T» t :
 /-! ## The multiplicative minorant -/
 
 section
-variable {p} {hw} {q : Obj K «S» →* ℝ} (hq : OrbitCone G envelope p hw q)
+variable {p hw} {q : Obj K «S» →* ℝ} (hq : OrbitCone G envelope p hw q)
 include hq
 lemma q_nonneg x : Z q x := hq.nonneg G envelope_nonneg p hw _
 section
@@ -200,7 +198,7 @@ def minorant : FlexPrice «S» v where
 lemma expW_minorant [Finite «X»] (L : Layout «S» «X») «T» :
     expW «w» (minorant hq |>.val L «T») = q G chip L «T» := by
   simp  [minorant, expW, scaleBot_scaleBot, inv_mul_cancel₀ hw.ne',
-    scaleBot_one, expBot_logBot <| q_nonneg hq _]
+     expBot_logBot <| q_nonneg hq _]
 end
 
 /-- For a given target tensor, there is a flexible price minorizing
@@ -212,7 +210,7 @@ theorem exists_minorant [Finite «X»] L «T» :
     ∃ m : FlexPrice «S» v,
       (∀ {Y } [Finite Y] («M» : Layout «S» Y) U, m.val «M» U ≤ p.val «M» U) ∧
       (∀ {Y I : Type} [Finite Y] [Fintype I] «M» (U : I → Y → K),
-        m.val «M» (S i U i) ≤ soft «w» (m.val «M» <| U ·)) ∧
+        m.val «M» S i U i ≤ soft «w» (m.val «M» <| U ·)) ∧
       Q b m.val L «T» < b → tail n atTop ∃ (I : Type) (_ : Fintype I) (U : I → (Fin n → «X») → K),
           S i U i = tpow «T» n ∧ soft «w» (p.val F L.pow n <| U ·) < n • b := by
   have auxLemma «w» n x : expW «w» (n • x) = expW «w» x ^ n
@@ -231,7 +229,7 @@ theorem exists_minorant [Finite «X»] L «T» :
     have he := congrFun h ()
     simp at he
     rcases isEmpty_or_nonempty I
-    simp [«T»] at he
+    simp  at he
     obtain ⟨i, -, hi⟩ := p.ultra.finset_image_add_of_nonempty (U · _) Finset.univ_nonempty
     rw [he, map_one] at hi
     apply le_trans _ <| Finset.single_le_sum (μ _ _ expW_nonneg ..) <| Finset.mem_univ i
@@ -242,7 +240,7 @@ theorem exists_minorant [Finite «X»] L «T» :
     | «mk» r => exact mk _ envelope_bound p hw r.lay r.val) _
   refine ⟨minorant hq, μ «M» U J, μ «M» U J, μ b hb J⟩
   simpa [← localVal |>.le_iff_le, expW_minorant] using q_upper hq ..
-  simpa only [← localVal |>.le_iff_le, expW_soft hw, expW_minorant] using q_sum hq ..
+  simpa  [← localVal |>.le_iff_le, expW_soft hw, expW_minorant] using q_sum hq ..
   rw [← localVal |>.lt_iff_lt, expW_minorant] at hb
   filter_upwards [hg _ hb] with n hn
   rw [← auxLemma, ← Raw.of .. |>.power_obj n] at hn

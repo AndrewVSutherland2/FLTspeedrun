@@ -3,14 +3,14 @@ import OAI.NumberTheory.Beal.JetBounds.Optimization
 import OAI.NumberTheory.Beal.JetBounds.Cover
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
-open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
+open ProbeCalculus  Filter NumberField ProbeCalculus.BProbe
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»}
 open OAI.NumberTheory.Transcendence.Arith Spectral
 variable {K} [Field K] [NumberField K]
   {v : FinPlace K} {«P» : Prism v.resPrime K} {s : Input K}
   {b : Budget v.resPrime}
 section
-variable (s : Input K) (v : FinPlace K) (τ : Gal(K/ℚ))
+variable (s ) (v : FinPlace K) (τ )
 /-- Hot and cold coefficients in the row of the slot. -/
 def hot := s.flag v |>.pivot <| s.L <| s.slot τ
 def cold := s.flag v |>.cross <| s.L <| s.slot τ
@@ -18,7 +18,7 @@ end
 
 /-- Slot in prism for frequency shift m. -/
 def branch (v : FinPlace K) : ℕ → Gal(K/ℚ) → Slot v.resPrime K := μ m τ (m, emb v τ)
-def Prism.AtLeast {p } («P» : Prism p K) (x : P.R) (c : ℝ)  :=
+def Prism.AtLeast {p } («P» : Prism p K) x c   :=
   P.isTeich x ∧ (x ≠ 0 → Q i c ≤ P.w i x)
 structure Clearing (s : Input K) (v : FinPlace K) («P» : Prism v.resPrime K) where
   «Z» : ℝ
@@ -130,12 +130,12 @@ theorem exists_clearing s v («P» : Prism v.resPrime K) :
   · intro h0; exact ny (by rw [← ez σ, h0, map_zero])
   · intro i
     rw [P.teich_w tz i (0,σ)]
-    simp only [Prism.w, P.ev_teich _ _ _ hy', pow_zero, div_one, «Z»]
+    simp  [Prism.w, P.ev_teich _ _ _ hy', pow_zero, div_one, «Z»]
   · refine auxLemma' _ G mul_mem tz Res P.isTeich_teich σ J
     rw [map_mul, ez, P.ev_teich _ _ _ hx']
     exact sm hx
   · refine auxLemma' _ Res P.isTeich_teich σ J
-    simpa only [P.ev_teich _ _ _ hxy] using sm hdx
+    simpa  [P.ev_teich _ _ _ hxy] using sm hdx
   · intro τ
     simpa [sq z, mul_assoc, mul_comm a, ← mul_sub] using dvd_mul_of_dvd_right F dv τ _
   · intro τ
@@ -152,11 +152,9 @@ end Clearing
 
 instance ample_neBot p : ample p |>.NeBot :=
   comap_neBot μ _ h by
-    obtain ⟨⟨«E», m, n⟩, h⟩ := mem_atTop_sets.mp h
+    obtain ⟨_, h⟩ := mem_atTop_sets.mp h
     obtain ⟨b, hb⟩ := exists_budget ..
     use b, h _ hb
-
-variable {I}
 abbrev Budget.alphabet {p } (b : Budget p) (K : Type) [Field K] := ModO K <| p.val ^ b.n
 
 /-! ## One band per place
@@ -168,15 +166,12 @@ can incur contact loss. -/
 namespace Marker
 def group (s : Input K) (i : s.Rows)  :=
   Finset.univ.filter (s.slot · = i)
-
-section
-variable (s : Input K) («P» : Prism v.resPrime K)
-def collisions (i : s.Rows)  :=
+variable (s ) («P» : Prism v.resPrime K)
+def collisions i   :=
   letI : LinearOrder Gal(K/ℚ) := IsWellOrder.linearOrder WellOrderingRel
   P.contacts G group s i <| branch v 0
 
 def loss := s.band.width * S i collisions s «P» i
-end
 theorem loss_nonneg s («P» : Prism v.resPrime K) : Z loss s «P» := by
   let : LinearOrder Gal(K/ℚ) := IsWellOrder.linearOrder WellOrderingRel
   exact mul_nonneg s.band.width_pos.le
@@ -205,7 +200,7 @@ open Marker
 variable («T» : Frame L «P» b)
 def entry (i : s.Rows) «k» : (s.Rows → b.alphabet K) →+ T.X «k» :=
   T.lit «k» |>.comp <| Pi.evalAddMonoidHom _ i
-def mark (s : Input K) I (j : ℕ) (g : Strip b)  :=
+def mark (s : Input K) I j g   :=
   Finset.univ.sup ν τ T.jet I W branch v 0 τ j g |>.pull <| T.entry <| s.slot τ
 
 theorem regroup I j g :

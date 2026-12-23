@@ -13,9 +13,9 @@ We connect to the earlier tropical duality.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorPrice
 open Tensor
-open scoped Classical
-open Filter Topology
-open scoped Pointwise
+  Classical
+open  
+  Pointwise
 variable {K «S» S'} [Field K]
 structure Menu K «S» [Field K] where
   carrier : Set <| Obj K «S»
@@ -27,14 +27,11 @@ variable {x y : Obj K «S»}
 instance : SetLike G Menu K «S» <| Obj K «S» := by
   use carrier
   rintro ⟨⟩ ⟨⟩ rfl; rfl
-
-section
 variable (m : Menu K «S»)
 lemma finite : (m : Set <| Obj K «S»).Finite := m.2
 lemma live : Live T m F Set G Obj K «S» := m.3
 lemma nonempty : (m : Set <| Obj K «S»).Nonempty :=
   let receipt _ h _ := m.live; .intro _ h
-end
 instance (m : Menu K «S») : Nonempty m := m.nonempty.to_subtype
 instance (m : Menu K «S») : Fintype m := m.finite.fintype
 instance : PartialOrder <| Menu K «S» := PartialOrder.lift _ SetLike.coe_injective

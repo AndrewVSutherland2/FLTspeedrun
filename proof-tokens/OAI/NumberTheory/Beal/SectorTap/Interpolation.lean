@@ -1,20 +1,19 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.SectorTap.Basic
 
-noncomputable section
+
 
 namespace OAI.NumberTheory.Beal.ProbeCalculus.Read
-open Cone Filter NumberField
+open Cone  NumberField
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»}
-variable {t}
+  {t}
 section
 variable {«X» Y : ι → Type}
   [Q i Finite F «X» i] [Q i Nonempty F «X» i] {A : Q i Env F «X» i}
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+  [Q i Finite F Y i] [Q i AddCommGroup F Y i]
   {I «J»} {f : Q i «X» i → Y i}
-variable (hf : tail i «u» V A i Typed I F f i) (hle : «J» ≤ I)
+  (hf : tail i «u» V A i Typed I F f i) (hle : «J» ≤ I)
 include hf hle
-section
 variable («P» : Probe L «J» Y)
 theorem read_shift_focus a b (h : Local r I temp r B b a ≤ 0) :
     (P.focus I b |>.shift a |>.read f : Read L A) = (P.shift a |>.focus I 0).read f := by
@@ -37,7 +36,6 @@ theorem interp_read_focus_shift {a b c } (h : c = C 1 t • a + t • b) :
   rw [read_shift_focus, read_shift_focus, read_shift_focus] at «k»
   all_goals
     simp_all
-end
 
 theorem interp_read_mask {a b c } (h : c = C 1 t • a + t • b) :
     Interp t (Probe.mask (I := I) «J» 0 a |>.read f : Read L A)

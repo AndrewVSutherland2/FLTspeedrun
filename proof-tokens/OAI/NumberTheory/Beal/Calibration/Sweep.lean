@@ -5,10 +5,9 @@ import OAI.NumberTheory.Beal.Calibration.SweepNoise
 import OAI.NumberTheory.Beal.Calibration.SweepDither
 import OAI.NumberTheory.Beal.Calibration.SweepBookkeeping
 import OAI.NumberTheory.Beal.Packet.Laws
-section
+
 namespace OAI.NumberTheory.Beal.Calibration
 open Filter SweepData WindowPrice ProbeCalculus
-open scoped Topology
 /-- Price the noisy test in a warm lab at an auxiliary prime. This bound
 is uniform in the temperature, so the single-place fee vanishes at zero. -/
 theorem sweepUpper K [Field K] [NumberField K] [IsGalois ℚ K]
@@ -42,7 +41,7 @@ theorem sweepUpper K [Field K] [NumberField K] [IsGalois ℚ K]
   have hw := Tags.dither hs G tags_valid r hs (noiseBound L.series hs hp _ F g.r 510001 (by
     rates) (by rates) (by rates) hent) le_rfl
   rwa [← Asymptotic.const_le , map_add, L.const_testPrice, test, Test.read_add, (by
-    simp only [Packet.taps, Packet.tap, Test.read_sum, Test.read_tap]
+    simp  [Packet.taps, Packet.tap, Test.read_sum]
     rfl : (s.P.taps ..).read L = s.raw L.series)]
   rw [s.P.angle.omega_eq]
   have : Real.exp localVal ≤ g.r _ := g.exp_le_r <| by rates

@@ -44,12 +44,12 @@ lemma EnergyLe.dilate {t } : OVal t → EnergyLe I «J» K (ν r f <| t
 end OAI.NumberTheory.Beal.Profile
 
 namespace OAI.NumberTheory.Beal.LocalModel.H
-open OAI.NumberTheory.Beal.LocalModel.G Cone Profile ProbeCalculus MeasureTheory Filter Set
-open scoped Topology ENNReal
+open OAI.NumberTheory.Beal.LocalModel.G Cone Profile ProbeCalculus  Filter Set
+open scoped Topology 
 section
 variable {«B»} [Field «B»] [CharZero «B»] {p}
-  {L : LocalModel «B» p} {I «S»}
-variable {a f}
+  {L : LocalModel «B» p} 
+  {a f}
   {D : Type} [Finite D]
 /-- A finite menu lattice rule. If at each radius satisfying
 all demands under the target at that radius forces `good`,
@@ -57,7 +57,7 @@ the target itself is good.
 
 Indeed join those demands for each realized signature, then meet
 the resulting joins. -/
-lemma lattice_rule (hf : Radial a f) (good : (ℝ → ℝ) → Prop)
+lemma lattice_rule (hf : Radial a f) (good : _ → Prop)
     (mono : Q g Radial a g → good g → (Q r OVal r → g r ≤ f r) → good f)
     (inf : R «u» v Radial a «u» → Radial a v → good «u» → good v → good («u» ⊓ v))
     (g : D → ℝ → ℝ) (hg : Q i Radial a <| g i)
@@ -96,28 +96,26 @@ structure Demand where
 
 /-- A demand is eligible at a radius if the target energy strictly
 exceeds the affine energy. This includes the test at zero. -/
-def Demand.eligible (d : Demand) (f : ℝ → ℝ) (r : ℝ)  := r * C d.height F f r < d.score
-section
+def Demand.eligible (d : Demand) (f : ℝ → ℝ) r   := r * C d.height F f r < d.score
 variable («W» : World L.series)
 abbrev Val («S» : Shape) := W.Val (S.X <| L.R ·)
 
 /-- `x` is ready at radius `r` if it has all eligible queries,
 with scores shifted by `k` to account for a scalar. -/
-def Ready (I : Sector) «S» (f : ℝ → ℝ)
-    (d : D → Demand) (b r «k» : ℝ) (x : Val «W» «S»)  :=
+def Ready I  «S» f 
+    (d : D → Demand) b r «k»  (x : Val «W» «S»)  :=
   Q j V d j eligible f r →
     OVal V d j score + «k» ∧ W.Has (q L I «S» b V d j height <| V d j score + «k») x
-end
 
 variable [Bose]
 /-- To prove an additive property of a value satisfying profile `f`,
 it suffices to check on scaled values that are ready (before scaling)
 at a single radius. -/
-theorem localize (hf: Radial a f) (d: D → Demand) («W»: World L.series) (I : Sector) («S» : Shape) :
-    tail b atBot ∀ (p : Val «W» «S» → Prop),
+theorem localize (hf: Radial a f) (d: D → Demand) «W»I «S»  :
+    tail b atBot ∀ p : Val «W» «S» → Prop,
       (R x y p x → p y → p B x y) →
       (Q r Z r → R c «k» Score L c «k» → Q x Ready «W» I «S» f d b r «k» x →
-        p (μ i «w» sc L «S» c i G x i «w»)) →
+        p μ i «w» sc L «S» c i G x i «w») →
       Q x W.Has (L.raster I «S» a f) x → p x := by
   -- Choose a score shift making every score positive.
   have : tail «k» T atTop F Filter ℝ Q j OVal V d j score + «k» := by
@@ -178,7 +176,7 @@ theorem localize (hf: Radial a f) (d: D → Demand) («W»: World L.series) (I :
 end
 
 section
-open scoped Pointwise
+open  Pointwise
 variable {I «J» K f g h r t «u» v}
 /-- A simultaneous pair of demands, and separating site. -/
 structure Pair (I «J» K : Sector) where
@@ -190,7 +188,7 @@ structure Pair (I «J» K : Sector) where
   temp_right : Local x «J» temp x site ≤ right.height
   temp_lower : Local x K height ≤ temp x site
 
-def Pair.reaches (p : Pair I «J» K) (r t : ℝ)  :=
+def Pair.reaches (p : Pair I «J» K) r t   :=
   p.left.score + p.right.score < r * C p.height t
 
 /-- Separation for a single pair of radii. -/
@@ -212,7 +210,7 @@ lemma separate : EnergyLe I «J» K f g h → OVal r → t < h r → Z «u» →
 
   simp at hn
   have hm {x y : ℝ} (le : x ≤ y) := mul_le_mul_of_nonneg_left le <| Nat.cast_nonneg n
-  linarith  [hn, hfail _ _ _ _ (by
+  linarith  [ hfail _ _ _ _ (by
     simp only [ok, temp_smul]
     use μ x hx hm <| h.1 x hx, μ x hx hm <| h.2.1 x hx, μ x hx hm <| h.2.2 x hx : ok
       (T n ℝ • «S») ..)]
@@ -228,12 +226,12 @@ lemma separate : EnergyLe I «J» K f g h → OVal r → t < h r → Z «u» →
       image_mul_left_Icc hr.le K.lt.le,
       Icc_add_Icc hI hJ, Icc_inter_Icc, nonempty_Icc]
     exact max_le (le_min G add_le_add hI hJ <| by linarith  [test _ _ _ _ (by
-    simp only [ok, temp_neg, hS, neg_le_neg_iff]
+    simp  [ok,  hS]
     use μ _ h h.1, μ _ h h.1, μ _ h h.2 : ok (-«S») (-K.hi) (-I.lo) <| -J.lo)])
       <| le_min (test _ _ _ _ (by
-    simp only [ok, hS]
+    simp  [ok, hS]
     use μ _ h h.2, μ _ h h.2, μ _ h h.1 : ok «S» ..)) <| mul_le_mul_of_nonneg_left
-      K.lt.le hr.le : ((«u» * ·) '' Icc I.lo I.hi + (v * ·) '' Icc J.lo J.hi) ∩
+      K.lt.le hr.le : (_ '' Icc I.lo I.hi + _ '' Icc J.lo J.hi) ∩
       (r * ·) '' Icc K.lo K.hi |>.Nonempty)
   linarith  [mul_lt_mul_of_pos_left ht hr, he x hx y hy z hz _ _ _ hu hv hr (by
     linarith  [test _ _ _ _ <| hup 1, test _ _ _ _ <| hup <| -1]) e.symm,
@@ -315,13 +313,13 @@ end
 variable {«B»} [Field «B»] [CharZero «B»] {p}
   {L : LocalModel «B» p} {I «J» «S»}
   [Bose] {«T» «V» D} {«W» : World L.series}
-variable {a b «u» v t f g h s}
+  {a b «u» v t f g h s}
 abbrev scale : «B» → Val «W» «S» → Val «W» «S» := fun c x i «w» => sc L «S» c i <| x i «w»
 abbrev product : Shape.Bilin «S» «T» «V» → Val «W» «S» → Val «W» «T» → Val «W» «V» :=
   fun β x y i «w» => β.f G x i «w» <| y i «w»
 
 variable (β : Shape.Bilin «S» «T» «V»)
-variable {x y}
+  {x y}
 lemma input (hI: I ≤ «J») {j}: Z t → (Local r I temp r j ≤ «u») → W.Has (q L I «S» b «u» t) x →
     W.Has
     (L.query «J» «S» F up b j t) x :=
@@ -429,9 +427,9 @@ lemma product_lsc : Radial «u» f → Radial v g → Radial a h → a ≤ «u»
 theorem read_product_le (hf : Radial «u» f) (hg : Radial v g) (hh : Radial a h)
     (hu : a ≤ «u») (hv : a ≤ v) (hI : I ≤ D.I) (hJ : «J» ≤ D.I) (he : EnergyLe I «J» D.J f g h)
     {«X» : ι «B» → Type} [Q i Finite <| «X» i] [Q i Nonempty <| «X» i]
-    {A : Q i Env <| «X» i} {x : Q i «X» i → S.X F L.R i} {y : Q i «X» i → T.X F L.R i}
+    {A : Q i Env <| «X» i} {x } {y }
     (hx : tail i F U «B» V A i Typed I F x i) (hy : tail i F U «B» V A i Typed «J» F y i)
-    (hz : tail i F U «B» V A i Typed D.I (ν «w» β.f G x i «w» <| y i «w»)) :
+    (hz : tail i F U «B» V A i Typed D.I ν «w» β.f G x i «w» <| y i «w») :
     (L.layer D «V» a h |>.read μ i «w» β.f G x i «w» <| y i «w» : Read L.series A) ≤
       (L.raster I «S» «u» f).read x ⊔ (L.raster «J» «T» v g).read y := by
   rw [Read.le_iff_ub_zero]

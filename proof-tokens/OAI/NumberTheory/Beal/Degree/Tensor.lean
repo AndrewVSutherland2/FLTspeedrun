@@ -6,11 +6,10 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Degree
 section
 open Real Matrix
-section hinge
-variable {K n : Type} [Field K] [Fintype n] [DecidableEq n]
-variable {v : AbsoluteValue K ℝ}
-variable {A : GL n K} {d e}
-variable (hv : IsNonarchimedean v) (hs : Sing v A d)
+variable {K n } [Field K] [Fintype n] [DecidableEq n]
+  {v : AbsoluteValue K ℝ}
+  {A : GL n K} {d e}
+  (hv : IsNonarchimedean v) (hs : Sing v A d)
 include hv hs in
 /--
 The diagonal of a triangular representative is majorized (in log-price) by the
@@ -34,7 +33,7 @@ theorem hinge_max (he : TDiag v A e) «u» :
     apply Finset.prod_congr rfl
     intro i _
     by_cases hi : sp v «u» ≤ sp v F e i <;>
-      simp only [«M», of_apply, hi, ite_true, ite_false, td] <;> grind [exp_sp] : v M.det = exp _),
+      simp only [«M», of_apply] <;> grind [exp_sp] : v M.det = exp _),
         exp_sum, ← (by
     rw [det_mul,map_mul,← exp_lcd,hq.inv.lcd_zero hv, exp_zero, mul_one] : v («M» * «Q»⁻¹.val).det =
       v M.det)]
@@ -44,16 +43,16 @@ theorem hinge_max (he : TDiag v A e) «u» :
   let localVal := «P» * dia d
   have heq : M «M» «Q»⁻¹.val i j = localVal i j
   rw [← mul_inv_cancel_right localVal «Q», ← hA]
-  simp only [Units.val_mul, Matrix.mul_apply, «M», of_apply, ite_eq_left hi]
+  simp  [ Matrix.mul_apply, «M», ite_eq_left hi]
   rw [heq, mul_dia, map_mul]
   apply le_trans <| mul_le_of_le_one_left F v.nonneg _ <| hp.1 ..
   simpa  [← exp_sp]
   rw [(by
-    simp [Matrix.mul_apply, «M», hi, ite_mul] : M «M» «Q»⁻¹.val i j = «u» * «Q»⁻¹ i j), map_mul]
+    simp [Matrix.mul_apply, «M», hi] : M «M» «Q»⁻¹.val i j = «u» * «Q»⁻¹ i j), map_mul]
   apply le_trans <| mul_le_of_le_one_right F v.nonneg _ <| hq.2 ..
   simpa  [← exp_sp]
 
-def energy (v : AbsoluteValue K ℝ) (d : n → Kˣ)  :=
+def energy v  (d : n → Kˣ)  :=
   S j S i 2 * max G sp v F d i G sp v F d j
 
 include hv hs in
@@ -88,11 +87,8 @@ theorem mid_energy r m : Sing v M F dia r A d → (Q i sp v F m i = sp v F r i /
     _ ≤ _ := by
       rw [Finset.sum_comm]
       exact Finset.sum_le_sum μ j _ le_trans (Finset.sum_le_sum μ i _ by grind) <| high _
-end hinge
-
-section SAT
 variable {«J» K : Type} [Fintype «J»] [Field K]
-variable {D : «J» → Type} [Q j Fintype F D j] [Q j DecidableEq F D j]
+  {D : «J» → Type} [Q j Fintype F D j] [Q j DecidableEq F D j]
 /--
 Sublevel sets of a matrix price. Left multiplication adds the sum
 of entry bounds to the threshold. Row scalings preserve the sublevel
@@ -109,14 +105,14 @@ theorem MatrixPrice.iso (hf : MatrixPrice v f) A «B» (ha : Q j Iso v <| A j) :
     f «B» t → f M A «B» t := by
   simpa using hf.left A «B»  G Function.const _ 0 ν j exp_zero ▸ (ha j).1
 
-def total (v : AbsoluteValue K ℝ) (d : Q j D j → Kˣ)  := S j energy v F d j
+def total v  (d : Q j D j → Kˣ)  := S j energy v F d j
 
 /-- Quantitative span in dual form: a test on the given matrices controls
 the test on every matrix unit. `loss` is a log-price additive loss. -/
 def SpanTest {n Γ : Type} [Fintype n] [DecidableEq n] (v : AbsoluteValue K ℝ)
-    (U : Γ → GL n K) (loss : ℝ)  :=
+    (U : Γ → GL n K) loss   :=
   ∀ (x : n → n → K) b,
-    (Q g v (S i S j x i j * U g i j) ≤ exp b) →
+    (Q g v S i S j x i j * U g i j ≤ exp b) →
     R i j v G x i j ≤ exp B b loss
 
 theorem inv_of_span {n Γ } [Fintype n] [DecidableEq n] [Nonempty n]
@@ -138,7 +134,7 @@ theorem inv_of_span {n Γ } [Fintype n] [DecidableEq n] [Nonempty n]
   apply hs _ b _ i «k»
   intro g
   refine le_trans X congrArg v J le <| h g j l
-  simp [mul_assoc, Units.val_mul, Matrix.mul_apply, Finset.mul_sum, mul_comm, mul_left_comm]
+  simp [mul_assoc,  Matrix.mul_apply, Finset.mul_sum, mul_comm, mul_left_comm]
 
 open Filter Topology
 theorem det_bound [Q j Nonempty <| D j]
@@ -148,7 +144,7 @@ theorem det_bound [Q j Nonempty <| D j]
     (loss : «J» → ℝ) (hs : Q j SpanTest v (U · j) <| loss j)
     A (hA : f A t) {r } (hr : Q x f 1 x → r ≤ x) :
     r + S j (lcd v F A j / Fintype.card F D j - loss j) ≤ t := by
-  have auxLemma (hv : IsNonarchimedean v) (ho : Function.Surjective <| sp v)
+  have auxLemma (hv ) (ho : Function.Surjective <| sp v)
     (hf : MatrixPrice v f) A (hA : f A t) {δ } : OVal δ → E «B» f «B» t ∧ (Q j lcd v F «B» j = lcd v
         F A j) ∧
       Q U (Q j Iso v <| U j) → f M «B» U t →
@@ -179,7 +175,7 @@ theorem det_bound [Q j Nonempty <| D j]
   choose m hm using μ j i ho _
   let «C» j := dia F m j * («Q» j * «B» j)
   have hr j : Sing .. := ⟨_,_,hp j,hq j,heq j⟩
-  have endpoint j : dia F r j * («Q» j * «B» j) = («P» j)⁻¹ * («B» j * U j)
+  have endpoint j : dia F r j * («Q» j * «B» j) = («P» j)⁻¹ * _
   rw [eq_inv_mul_iff_mul_eq, ← mul_assoc, ← mul_assoc, ← heq, inv_mul_cancel_right]
   have hc  := by
     apply hf.mid _ r m hm <| hf.iso «Q» «B» hq hBA
@@ -217,12 +213,11 @@ theorem det_bound [Q j Nonempty <| D j]
   simp_all
   have atZero  := ge_of_tendsto ((by fun_prop : Continuous bound).tendsto 0 |>.mono_left
     nhdsWithin_le_nhds : Tendsto bound (𝓝[>] 0) _) <| eventually_nhdsWithin_of_forall pos
-  grind [le_sub_iff_add_le, sub_eq_add_neg, Finset.sum_neg_distrib, mul_zero, zero_add, neg_sub]
-end SAT
+  grind [ Finset.sum_neg_distrib,  zero_add]
 end
 
 open Cone Real Matrix OAI.NumberTheory.ExtendedRiemannHypothesis
-open OAI.NumberTheory.Transcendence.Tensor
+  OAI.NumberTheory.Transcendence.Tensor
 structure Stage (L : PriceModel) («X» «J» : Type) where
   c : Fam L.K «X»
   h : «J» → Plane
@@ -248,15 +243,13 @@ namespace Stage
 variable [Fintype «J»] («S» : Stage L «X» «J»)
 section basic
 variable [Q j Finite F D j]
-section
 variable (f : Lines L «X» D)
 abbrev fam :=
   S.c.tmul <| Fam.tpi ν j Fam.atom F S.h j μ «k» x f j x «k»
 def val := L.price.val V S.fam f lay V S.fam f total
-end
 variable [Finite «X»] {f : Lines L «X» D}
 theorem val_scale (f g : Lines L «X» D) (a : «J» → L.K) (ha : Q j a j ≠ 0)
-    (he : ∀ j x «k», g j x «k» = a j * f j x «k») : S.val g = S.val f + ↑(S j log w L.av a j) := by
+    (he : ∀ j x «k», g j x «k» = a j * f j x «k») : S.val g = S.val f + ↑S j log w L.av a j := by
   let := Fintype.ofFinite «X»
   rw [val, (by
     funext
@@ -313,7 +306,7 @@ end basic
 
 section proj
 variable [Finite «X»] [Q j Finite F D j]
-variable {A : Type} [Fintype A] [DecidableEq A] [Nonempty A]
+  {A : Type} [Fintype A] [DecidableEq A] [Nonempty A]
 /-- Find a high-priced block among those indexed by the per-line labels. -/
 theorem proj {s : Finset Plane} (hs : s.Nonempty) (hc : S.c.lay.supp ⊆ s) (hh : Q j S.h j ∈ s)
     (label : Q j D j → A) f :
@@ -331,7 +324,7 @@ theorem proj {s : Finset Plane} (hs : s.Nonempty) (hc : S.c.lay.supp ⊆ s) (hh 
     let := Fintype.ofFinite «X»
     funext p
     apply Finset.sum_apply .. |>.trans
-    simp only [Fam.total_apply, Fam.tmul, Fam.tpi, Fam.atom, «F»]
+    simp  [Fam.total_apply, Fam.tmul, Fam.tpi, Fam.atom, «F»]
     rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro x _
@@ -359,7 +352,7 @@ theorem val_half {Y } [Finite Y] «M» («T» d₀ d₁: Y → L.K) : M.Pure d�
     (t := 1/2) (by norm_num) F h₀.map _ F h₁.map _ n₀ n₁
     ν y by linear_combination hn y / 2
   simp  [← Layout.map_comp, Function.comp_def, ← add_smul,
-    sub_add_cancel, one_smul, show M.map (·) = «M» from M.map_id] at «k»
+     show M.map (·) = «M» from M.map_id] at «k»
   grind
 
 theorem val_mid_aux f (r s : Q j D j → L.Kˣ)
@@ -391,11 +384,11 @@ theorem val_mid f (r m : Q j D j → L.Kˣ)
       max F S.val f (S.val <| f.act (dia <| r ·)) := by
   have h := S.val_mid_aux (f.act (dia <| m ·)) m⁻¹ (r*m⁻¹) <| by
     intro j i
-    simp  [Pi.inv_apply, Pi.mul_apply, sp_inv, sp_mul, hm]
+    simp  [ sp_inv, sp_mul, hm]
     ring
-  rw [← Lines.act_mul, ← Lines.act_mul, show (ν j dia _) * (ν j dia _) = 1 by
+  rw [← Lines.act_mul, ← Lines.act_mul, show (ν j dia _) *  _ = 1 by
         funext; simp,
-      show (ν j dia _) * (ν j dia _) = (dia <| r ·) by
+      show  _ *  _ = (dia <| r ·) by
         funext; simp,
       Lines.act_one] at h
   assumption
@@ -419,7 +412,7 @@ theorem det [Q j Nonempty <| D j] {Γ } (U : Γ → Q j GL _ L.K)
     constructor
     intro A «B» x b hb hx «w»
     rw [Lines.act_mul]
-    have hLocal : S.val (f «w» |>.act «B» |>.act A) ≤ S.val (f «w» |>.act «B») + ↑(S j b j)
+    have hLocal : S.val (f «w» |>.act «B» |>.act A) ≤ S.val (f «w» |>.act «B») + ↑_
     choose a ha using (L.core.onto _ <| exp_pos <| b ·)
     have n j : a j ≠ 0
     apply L.av.pos_iff.mp
@@ -442,7 +435,7 @@ theorem det [Q j Nonempty <| D j] {Γ } (U : Γ → Q j GL _ L.K)
     grind
     exact hLocal.trans <| add_le_add F hx «w» le_rfl
     intro «B» x r m hm hx hy «w»
-    change S.val (f «w» |>.act <| (dia <| m ·) * «B») ≤ _
+    change S.val (f «w» |>.act <| _ * «B») ≤ _
     rw [Lines.act_mul]
     refine S.val_mid _ r m hm |>.trans <| max_le F hx «w» J
     rw [← Lines.act_mul]

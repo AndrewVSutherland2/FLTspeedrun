@@ -13,7 +13,6 @@ noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 namespace Patch
 section
-open Crossing
 variable {N «w» «X»}
 def hit (i p : ℕ)  := if i = p then 1 else 0
 theorem Web.link («W» : Web N «X») {i j } (hi : i < N) (hj : j < N)
@@ -46,7 +45,7 @@ theorem Web.links («W» : Web N «X») (s : Finset I)
       (Q z V.Ok z ↔ W.Ok z ∧ Local i s send G a i z = send G b i z) ∧
       Q p V.cost F inc p ≤ W.cost F inc p + 16*«w» := by
   have auxLemma {f : I → Dart ℕ} (hf : Function.Injective f) s p :
-    ∑ i ∈ s, hit p (f i).1 ≤ 4
+    fee i  s hit p (f i).1 ≤ 4
   unfold hit
   simpa  using Fintype.card_le_of_injective _ (names i j e Subtype.ext <| hf <| Prod.ext
       F (Finset.mem_filter.mp i.property).2.symm.trans (Finset.mem_filter.mp j.property).2 e :
@@ -56,7 +55,7 @@ theorem Web.links («W» : Web N «X») (s : Finset I)
   suffices ∃ «V» : Web ..,
       (Q z V.Ok z ↔ W.Ok z ∧ Local i s send _ = send _) ∧
       Q p V.cost _ =
-        W.cost _ + localVal * ∑ i ∈ s, B Res hit Res hit by
+        W.cost _ + localVal * fee i  s B Res hit Res hit by
     obtain ⟨«V»,ok,cost⟩ := this
     use «V», ok
     intro p
@@ -92,10 +91,8 @@ simultaneous modular approximations. Round the coefficients only once,
 after all crossings have been resolved. Both the error and the modular
 carry have bounded height and can be decoded at the two edges.
 -/
-
-section
 open Finset
-open scoped ComplexConjugate Real Classical
+  ComplexConjugate Real Classical
 variable {«X» I «G» : Type} [Fintype «X»] [Fintype I] [Fintype «G»]
 def phase (t : ℝ) := Complex.exp <| t * (2 * ↑π * Complex.I)
 lemma pha_add x y : phase B x y = phase x * phase y := by
@@ -111,7 +108,7 @@ lemma pha_near (x : ℝ) : |x - round x| ≤ ‖phase x - 1‖ := by
     rw [show Complex.I * (2 * π * C x F round x : ) =
         x * localVal - round x * localVal by push_cast; ring,
       Complex.exp_sub,Complex.exp_int_mul_two_pi_mul_I,div_one]
-    rfl : phase x = Complex.exp M Complex.I (2 * π * C x F round x : )),
+    rfl : phase x = Complex.exp M Complex.I _),
       Complex.norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs, abs_mul,
     Real.abs_sin_eq_sin_abs_of_abs_le_pi, show |2 * π * C x F round x / 2| = π/2 * (2 * |x - round
       x|) by
@@ -122,7 +119,7 @@ lemma pha_near (x : ℝ) : |x - round x| ≤ ‖phase x - 1‖ := by
   nlinarith [abs_sub_round x, Real.pi_pos]
 
 /-- Unnormalized Fejér kernel for a phase measured in turns. -/
-def ker («T» : ℕ) (t : ℝ)  := ‖∑ i ∈ range «T», phase t ^ i‖^2
+def ker «T» t   := ‖∑ i ∈ range «T», phase t ^ i‖^2
 
 /-- Nonnegative correlations on a finite frequency box force simultaneous
 approximation to the origin. Each extra Fejér factor increases the total
@@ -145,15 +142,15 @@ lemma simultaneous [Nonempty «G»] (L: «G»→«X»→ℝ)
   have auxLemma x : phase (-x) = conj F phase x
   simp [phase, ← Complex.exp_conj,map_ofNat]
   rw [ker, Complex.sq_norm]
-  simp only [← Complex.re_sum, sub_mul]
+  simp  [← Complex.re_sum, sub_mul]
   simp only [sub_eq_add_neg, pha_add, auxLemma, pha_nat, ← Finset.mul_sum, ← Finset.sum_mul, ←
     map_sum, Complex.mul_conj]
-  simp [Complex.mul_re, mul_comm]
+  simp [ mul_comm]
   intro hq ht corr
   let p s c := ∏ x ∈ s, ker «T» G L c x
   let m s (f : «X» → ℤ) := S c p s c * (phase <| S x f x * L c x).re
   let ok s := Q f (Q x |f x| ≤ T «T» ℤ) → (Local x s f x = 0) → Z m s f
-  have step s (hs : ok s) x (hx : x ∉ s)
+  have step s (hs : ok s) x (hx )
       f (hf : Q x |f x| ≤ T «T» ℤ) (hz : Local y G insert x s f y = 0) :
       «T» * m s f ≤ m G insert x s f
   let g i j y := f y + if y=x then i-j else 0
@@ -165,7 +162,7 @@ lemma simultaneous [Nonempty «G»] (L: «G»→«X»→ℝ)
     intro c _
     unfold p
     rw [prod_insert hx, mul_comm Res ker _, mul_assoc,auxLemma]
-    simp only [
+    simp  [
       mul_sum, g, Int.cast_add, Int.cast_ite, Int.cast_sub, Int.cast_natCast,
       Int.cast_zero, add_mul, sum_add_distrib, ite_mul,zero_mul,sum_ite_eq',mem_univ, ite_true] : m
         Res insert f = ∑ i ∈ range «T»,∑ j ∈ range «T»,m s G g i j),← nsmul_eq_mul,← card_range «T»,
@@ -184,7 +181,7 @@ lemma simultaneous [Nonempty «G»] (L: «G»→«X»→ℝ)
     intro f hf hz
     exact le_trans (mul_nonneg F Nat.cast_nonneg _ <| ih f hf μ y hy hz _
         <| mem_insert_of_mem hy) <| step s ih x hx f hf hz
-  have growth s x (hx : x ∉ s)  := by
+  have growth s x (hx )  := by
     simpa [m,phase] using step s F good s x hx 0 (by simp) <| by simp
   have tp  := lt_of_le_of_lt (by positivity) ht
   have pos s : OVal S c p s c
@@ -295,7 +292,7 @@ theorem quantize («w» : I → «X» → ℤ) (Y : «X» → ℤ) {«Q» «T» 
     apply mul_le_mul _ F target x F abs_nonneg _ <| Nat.cast_nonneg _
     exact_mod_cast hr) (by
     refine (abs_sum_le_sum_abs ..).trans <| (sum_le_sum μ i _ J).trans <| size x
-    simpa only [abs_mul,abs_of_nonneg F hd i] using mul_le_of_le_one_left F abs_nonneg _ F hu i:
+    simpa  [abs_mul,abs_of_nonneg F hd i] using mul_le_of_le_one_left F abs_nonneg _ F hu i:
         |S i d i*«w» i x|≤«M»)
   have hr := abs_sub_round G L c x
   rw [abs_le] at hL hr ⊢
@@ -312,10 +309,9 @@ theorem quantize («w» : I → «X» → ℤ) (Y : «X» → ℤ) {«Q» «T» 
     rw [← abs_of_pos (show localVal by positivity), ← abs_mul]
     refine le_trans F le_of_eq J Res abs_add_le
     congr 1
-    simp only [L,d,sub_mul,sum_sub_distrib,mul_assoc,← mul_sum,mul_sub,
+    simp only [L,sub_mul,sum_sub_distrib,mul_assoc,← mul_sum,mul_sub,
       mul_div_cancel₀ _ (show localVal' by positivity),abs_of_pos (show localVal by positivity)]
     ring
-end
 
 variable {K «M» L H «w» s «B»}
 theorem Polygon.Spans.digits {«P»: Polygon M 4 K ..}: P.Spans B B M 8 K M 2 B L H 3 cap «w» 2
@@ -472,7 +468,7 @@ theorem CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
   exact ν z LocalRule.abs_prod_wt hr z.2 |>.trans <| one_le_pow₀ <| by decide
   grind
   change (S y if W.Ok _ then g _ else 0) = _
-  simp only [matched]
+  simp  [matched]
   exact G.partition_eq .. |>.symm
   obtain ⟨I,_,v,y,z,hc,ht,hv,hy,hz,dec⟩ :=
     straighten s hs hsK «P» hp |>.digits   hp hsK hw (by grind : localVal*«w»+2 ≤ «M»*«w»)
@@ -495,7 +491,7 @@ theorem CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
   exact bb i
   let σ := Fintype.equivFin «J» |>.symm
   refine ⟨_, ν i «u» <| σ i, J, ν i hu _ |>.1, ν x J⟩
-  simp only [«J»,Fintype.card_sum,Fintype.card_prod,Fintype.card_fin]
+  simp  [«J»,Fintype.card_sum,Fintype.card_prod,Fintype.card_fin]
   rw [Nat.div_one, mul_assoc] at grow
   have bound := Nat.mul_le_mul hc hsize
   rw [← pow_add] at bound
@@ -510,7 +506,7 @@ theorem CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
   rw [← pe]
   apply Eq.trans _ (σ.sum_comp ν i «u» i |>.term p).symm
   simp only [«J»,«u»,Fintype.sum_sum_type,Fintype.sum_prod_type,Sum.elim_inl,Sum.elim_inr,
-    ← et,← ey,← ez,← Finset.mul_sum, Int.cast_sum,zpow_neg,zpow_natCast]
+    ← et,← ey,← ez,← Finset.mul_sum, zpow_neg,zpow_natCast]
   have h := congrArg (Int.cast : ℤ → ℝ) <| dec p
   rw [add_mul L,pow_add] at h
   push_cast at h

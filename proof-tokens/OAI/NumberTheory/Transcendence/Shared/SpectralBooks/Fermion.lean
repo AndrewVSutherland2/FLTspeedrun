@@ -5,8 +5,6 @@ import OAI.NumberTheory.Transcendence.Shared.Compound
 
 Part of the shifted crossing proof.
 -/
-
-section
 namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
 open Finset Filter
 -- Fermion/Fermion
@@ -47,15 +45,12 @@ cubic polynomial overhead.
 -/
 
 noncomputable section
-open scoped Classical
 abbrev ModeMatrix := State → ℤ → State → State → ℤ
 def order «w» v := B «w» v/2 - 1
 def multiplier (L a : ℕ)  := (-1)^a * T F L.choose a ℤ
-section
 variable (H «E» : ℕ)
 abbrev PlusStates s := ↥ F states B B «E» H   M 2 s
 abbrev MinusStates s := ↥ F states C B «E» H   M 2 s
-end
 
 /-- The integral coefficient of the field supercommutator, with both sums
 over their allowed intermediate energies. The multiplier vanishes for `a>L`. -/
@@ -167,8 +162,6 @@ end
 
 -- Fermion/Pascal
 /-! # Pascal minors in the integral fermion pairing -/
-
-open Matrix
 /-- Minor on increasing lists of occupied modes, extended by zero when the
 lists have different cardinalities. -/
 noncomputable def stateMinor (f : ℕ → ℕ → ℤ) (I «J» : Finset ℕ)  :=
@@ -492,13 +485,11 @@ abbrev FieldLabel := Bool × ℕ
 
 /-- The first variable is set to one, and the second is the Laurent indeterminate. -/
 def fieldExponent (side : Bool) (d : ℤ)  := if side then d else 0
-section
 variable (f : FieldLabel) (r : ℕ)
 def creationCoeff :=
   «C» T F r.choose f.2 ℤ * «T» G fieldExponent f.1 C r f.2
 def annihilationCoeff :=
   «C» G negativeChoose r f.2 * «T» (fieldExponent f.1 <| -r - 1 - f.2)
-end
 
 /-- The mixed two-block normal product between basis states, as a finite polynomial. -/
 def mixedNormal : List FieldLabel → State → State → LaurentPolynomial ℤ

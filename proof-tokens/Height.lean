@@ -4,8 +4,7 @@ at d8a83e95f278. Apache-2.0. ShortFLT9 modifies the proof to retain only the squ
 and exploit the stronger order hypotheses available in Fermat's equation.
 -/
 import OAI.NumberTheory.Beal.Cyclic.FiberGlobal
-noncomputable section
-set_option autoImplicit false
+
 namespace OAI.NumberTheory.Beal.Cyclic.Fiber
 open Real Shape
 lemma expense_two : expense ≤ 2.283 := by
@@ -42,7 +41,7 @@ theorem fermat_bound (global : Global Shape.Local)
     {a b c}: OVal a → OVal b → (a^m |>.Coprime <| b^m) → c^m = a^m + b^m → 5 ≤ m → c^m < eK 75 := by
   have auxLemma p U {«k» } (h : «k» ≤ m) :
     «ν» p (U^m) = 0 ∨ «k» ≤ «ν» p (U^m)
-  simp only [«ν», Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+  simp only [«ν», Nat.factorization_pow, Finsupp.smul_apply]
   by_cases h0 : U.factorization p.val = 0
   simp_all
   exact .inr <| Nat.cast_le.mpr <| h.trans <| Nat.le_mul_of_pos_right _ <| Nat.pos_of_ne_zero h0
@@ -58,7 +57,7 @@ theorem fermat_bound (global : Global Shape.Local)
   rw [← log_mul (by norm_num) <| by positivity, ← log_sqrt <| by positivity, eq, Nat.cast_add]
   apply log_le_log _ <| le_sqrt_of_sq_le ..
   positivity
-  linarith only [sq_nonneg <| √U - √«V»,
+  linarith  [sq_nonneg <| √U - √«V»,
     sq_sqrt <| Nat.cast_nonneg U, sq_sqrt <| Nat.cast_nonneg «V»]
   let «X» : ℤ := U
   let Y  := - T «V» ℤ
@@ -74,7 +73,7 @@ theorem fermat_bound (global : Global Shape.Local)
   have estimate : 0.5507 * log «T» ≤ (log 2 + log «T»)/2 + expense
   rw [expense, ← add_assoc, ← add_assoc, ← sub_le_iff_le_add, ← net.eq]
   refine global «X» Y q _ _ (by omega) (by omega) one_lt_q le_rfl net.fin J J
-    <| by linarith only [low, log_two_gt_d9]
+    <| by linarith  [low, log_two_gt_d9]
   have norm (z : ℤ) : ‖ T z ℂ‖ = z.natAbs
   simp
   rwa [norm, norm, absY]
@@ -94,7 +93,7 @@ theorem fermat_bound (global : Global Shape.Local)
       rw [← exp_nat_mul, show (4:) * (-cap F log 2  2/2) = -log 2 by ring,
           exp_neg, exp_log <| by norm_num]
       norm_num : 0.84089 ≤ exp _) h (by norm_num) <| by positivity
-    simp only [unitGain, score, weightLog, q, ite_true, Bool.false_eq_true, ite_false,
-      neg_zero, zero_div, exp_zero, one_mul, mul_one]
+    simp  [unitGain, score, weightLog, q, ite_true, 
+      neg_zero, zero_div, exp_zero, one_mul]
     grind
   grind [expense_two, log_two_gt_d9]

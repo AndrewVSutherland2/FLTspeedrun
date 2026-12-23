@@ -6,18 +6,18 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open NumberField
 namespace Fontaine
-variable {p : Nat.Primes} («F» : Fontaine p)
-variable {K} [Field K] [NumberField K] [IsGalois ℚ K]
-def eta (s : ℕ)  := F.factor K s |>.choose
+variable {p } («F» : Fontaine p)
+  {K} [Field K] [NumberField K] [IsGalois ℚ K]
+def eta s   := F.factor K s |>.choose
 
 variable (K) in
-lemma xi_eq s : F.xi K s = ∏ σ, F.eta s σ := (F.factor ..).choose_spec.1
+lemma xi_eq s : F.xi K s = ∏ σ, F.eta s σ := F.factor ..|>.choose_spec.1
 lemma eta_dvd s σ : F.eta s σ ∣ F.xi K s := by
   simp_all [F.xi_eq, Finset.dvd_prod_of_mem]
 
 section
 variable (s) (σ : Branch p K)
-lemma ev_eta : F.ev s σ G F.eta s σ = 0 := (F.factor ..).choose_spec.2 σ
+lemma ev_eta : F.ev s σ G F.eta s σ = 0 := F.factor ..|>.choose_spec.2 σ
 lemma kernel x : F.ev s σ x = 0 ↔ F.eta s σ ∣ x := by
   classical
   constructor
@@ -51,7 +51,7 @@ lemma ev_eta_ne {s t} {σ τ : Branch p K} : (s,σ) ≠ (t,τ) → F.ev s σ G F
   by_cases hs : s = t
   subst t
   refine hne <| Prod.ext rfl <| branch_ext ν x sub_eq_zero.mp J
-  simpa only [ F.ev_test s] using vanish <| F.test_dvd ..
+  simpa  [ F.ev_test s] using vanish <| F.test_dvd ..
   have := vanish <| F.eta_dvd ..
   rw [xi, F.ev_incl] at this
   exact F.atShift_ξ_ne hs this
@@ -67,14 +67,14 @@ lemma contact_unram (hd : ‖(discr K : ℂ_[p])‖ = 1)
 
 /-! ## First-order formula -/
 
-open DualNumber TrivSqZeroExt
+open  TrivSqZeroExt
 omit [NumberField K] [IsGalois ℚ K] in
 def dualEv : ℕ → Branch p K → F.R K →+* DualNumber ℂ_[p] :=
   μ s σ Over.pair F F.dual.comp V F.frob s toRingHom
     <| algebraMap ℂ_[p] _ |>.comp <| restriction σ
 
 section
-omit [NumberField K] [IsGalois ℚ K]
+omit [NumberField K] 
 variable (s σ)
 lemma dualEv_incl x :
     F.dualEv s σ G F.incl K x = F.dual G F.frob s x := Over.pair_l ..
@@ -106,7 +106,7 @@ lemma dualSq s (σ : Branch p K) x : F.dualEv s σ x = 0 → F.eta s σ ^ 2 ∣ 
   obtain ⟨y,rfl⟩ := F.kernel s σ x |>.mp <| by rw [← fst_dualEv, h]; rfl
   obtain ⟨z,hz⟩ := F.eta_dvd s σ
   have : snd W F.dualEv s σ M G F.xi K s y = 0
-  simp [hz, mul_right_comm, map_mul, h, zero_mul]
+  simp [hz, mul_right_comm,  h]
   rw [map_mul, DualNumber.snd_mul, dualEv_xi, fst_dualEv] at this
   rw [sq]
   exact mul_dvd_mul_left _ <| F.kernel .. |>.mp <| by simpa

@@ -2,7 +2,7 @@
 For the free module construction, compare Mathlib.LinearAlgebra.FreeModule.ModN.
 -/
 import FLT.Terms
-section
+
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open NumberField
@@ -20,8 +20,6 @@ theorem modO_eq_zero {x } : modO n x = 0 ↔ T n F 𝓞 K ∣ x :=
   rw [← map_natCast <| modO n, modO_eq_zero]
 
 namespace ModO
-
-section
 variable {«G» } [AddGroup «G»] (f : 𝓞 K →+ «G»)
 /-- A homomorphism from the ring of integers into a group killed by `n` descends modulo `n`. -/
 def liftAdd (h : ∀ x : «G», n • x = 0) : ModO K n →+ «G» :=
@@ -32,9 +30,6 @@ def liftAdd (h : ∀ x : «G», n • x = 0) : ModO K n →+ «G» :=
 
 @[simp] theorem liftAdd_modO h x : liftAdd f h G modO n x = f x :=
   AddMonoidHom.liftOfRightInverse_comp_apply ..
-end
-
-section
 variable {«R» } [Ring «R»] (f : 𝓞 K →+* «R»)
 /-- A ring homomorphism from the ring of integers to a ring where `n = 0` descends modulo `n`. -/
 def lift (h : T n «R» = 0) : ModO K n →+* «R» :=
@@ -44,16 +39,15 @@ def lift (h : T n «R» = 0) : ModO K n →+* «R» :=
 
 @[simp] theorem lift_modO h x :
     lift f h G modO n x = f x := Eq.refl _
-end
 
 variable {ι} [Finite ι]
-variable (b : Module.Basis ι ℤ <| 𝓞 K)
+  (b : Module.Basis ι ℤ <| 𝓞 K)
 def coords n : ModO K n →+ ι → ZMod n :=
   liftAdd (AddMonoidHom.pi ν i Int.castAddHom _ |>.comp V b.coord i toAddMonoidHom)
     k funext k by simp
 
 theorem coords_modO n x i :
-    coords b n G modO n x i = b.equivFun x i := by simp [coords, liftAdd_modO]
+    coords b n G modO n x i = b.equivFun x i := by simp [coords]
 
 /-- Coordinate decomposition of `ModO`. -/
 def equiv n : ModO K n ≃+ (ι → ZMod n) :=
@@ -87,7 +81,7 @@ theorem card K [Field K] [NumberField K] n :
     Nat.card_eq_fintype_card]
 
 /-- Explicit representatives in an integral basis (mainly used for positive `n`). -/
-def rep (x : ModO K n)  :=
+def rep x   :=
   b.equivFun.symm (ZMod.cast <| equiv b n x ·)
 @[simp] theorem modO_rep (b : Module.Basis ι ..) (x : ModO K n) : modO n G rep b x = x :=
   equiv b n |>.injective <| funext ν i by

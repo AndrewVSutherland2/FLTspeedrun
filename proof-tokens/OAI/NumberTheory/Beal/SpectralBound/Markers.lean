@@ -2,11 +2,11 @@
 import OAI.NumberTheory.Beal.SpectralBound.Exchange
 noncomputable section
 namespace OAI.NumberTheory.Beal.SpectralBound
-open Calibration Spectral ProbeCalculus WindowPrice Cone Profile
-open NumberField OAI.NumberTheory.Transcendence.Arith
-open scoped Classical BigOperators
-variable {K : Type} [Field K] [NumberField K] {s : Input K} {q : ℕ} {A : Type} [Fintype A]
-variable {«S» : State s q A} {v : FinPlace K}
+open Calibration Spectral ProbeCalculus WindowPrice  Profile
+  OAI.NumberTheory.Transcendence.Arith
+  Classical BigOperators
+variable {K } [Field K] [NumberField K] {s : Input K} {q A } [Fintype A]
+  {«S» : State s q A} {v : FinPlace K}
 namespace Cell
 variable (L : ScaledModel v S.κ) (l : ℝ) (j : A × Fin q) (b)
 /-- One leaf window. -/
@@ -56,7 +56,7 @@ theorem win_full (hl : Z l) i o (hlen : o.band.len = s.band.len) :
 
 namespace Plan
 variable {L l z m H d coupon}
-variable (h : Plan L l d coupon) (hl : Z l) (hr : Ready z «S» m H)
+  (h : Plan L l d coupon) (hl : Z l) (hr : Ready z «S» m H)
 include h hl hr
 
 theorem bound [Nonempty A] :
@@ -75,7 +75,7 @@ theorem bound [Nonempty A] :
       rw [← mul_sub]
       apply h.use_coupon <;> assumption : Afford (full L l j b) ⊥
       <| S.P.angle.ω * (Multiset.card F S.old j.1 * M w Fintype.card Letter s.m G limit «S» l
-        - ∑ o : S.old j.1, coupon o + (Module.finrank ℚ K * limit «S» l - d)))
+        - ∑ o : S.old j.1, coupon o + _))
   have uc := Read.UB.cost (ub.mono (by
     rw [shallow, State.marks, S.oldMarks_eq_sum, S.newMarks_eq_sum]
     simp only [map_add, map_sum, Packet.scale_marker, div_mul_cancel₀ _ hr.top_pos.ne',
@@ -90,12 +90,12 @@ theorem bound [Nonempty A] :
     refine Finset.le_sup_of_le F Finset.mem_univ (x,«k») <| Finset.le_sup_of_le
       F Finset.mem_univ b <| le_sup_of_le_right <| Finset.le_sup_of_le
         F Finset.mem_univ τ le_rfl : X shallow «S» l read L
-            ≤ Finset.univ.sup ν j Finset.univ.sup (full L l j ·)) le_rfl)
+            ≤ Finset.univ.sup ν j Finset.univ.sup _) le_rfl)
   rw [Read.cost_bot, zero_add] at uc
   refine uc.trans w Asymptotic.const_le.mpr le_of_eq J
-  rw [Fintype.card_bool, Nat.cast_ofNat, ← Finset.mul_sum,
+  rw [Fintype.card_bool, ← Finset.mul_sum,
     S.sum_j_denom ν x Multiset.card F S.old x *
-    M w Fintype.card Letter s.m G limit «S» l - (∑ o : S.old x, coupon o) +
+    M w Fintype.card Letter s.m G limit «S» l - ∑ o : S.old x, coupon o +
       (Module.finrank ℚ K * limit «S» l - d),
     Finset.expect_add_distrib, Finset.expect_sub_distrib,
     Finset.expect_const Finset.univ_nonempty, ← Finset.expect_mul, ← State.h]
@@ -105,7 +105,7 @@ end Plan
 end Cell
 
 open Cell
-variable {z : Scene s} {m : ℕ} {H : ℝ} [IsGalois ℚ K] (L : ScaledModel v S.κ) [L.WindowLaws]
+variable {z m } {H } [IsGalois ℚ K] (L : ScaledModel v S.κ) [L.WindowLaws]
 section Far
 variable [JetAPI K]
 
@@ -136,16 +136,13 @@ theorem far_lab [Nonempty A]: v ∉ z.small → Ready z «S» m H →
     hLocal.bound (Echo.depth_pos ..).le hr
 end Far
 
-section Near
-open MeasureTheory
-
 theorem near_lab [Nonempty A] : Prepared z → v ∈ z.small → Ready z «S» m H → S.cost L.testPrice
     G shallow «S» z.low ≤ capAt «S» z.low - 4*z.loss v :=
   by
   intro hz hv hr
   rw [show 4*z.loss v = 2*M 2  F z.loss v by ring]
   simpa using (by
-    use (μ j b by
+    use μ j b by
       have hk := S.κ_pos
       obtain ⟨p⟩ := hz.leaf _ hv L hk <| S.P.angle.side b
       let f i := S.P.sig (j.1, .inl <| .inl i) b j.2
@@ -174,7 +171,7 @@ theorem near_lab [Nonempty A] : Prepared z → v ∈ z.small → Ready z «S» m
           <| Module.finrank ℚ K * M S.P.angle.ω C Res limit M s.band.len z.low).trans
               <| Afford.base
             ty p.probe p.floor <| by rw [p.cap, Angle.mass_side]).weaken
-      grind)
+      grind
     intro j b o hlen
     simp only [sub_zero]
     use .inl <| .inr 0, win_full L _ _ _ z.low_pos.le _ _ hlen |>.mono le_rfl bot_le :

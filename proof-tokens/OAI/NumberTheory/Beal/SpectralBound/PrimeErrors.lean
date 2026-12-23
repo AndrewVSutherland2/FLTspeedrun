@@ -4,8 +4,8 @@ import OAI.NumberTheory.Beal.Calibration.Polar
 import OAI.NumberTheory.Beal.PrimeEstimate.ErrorTerm
 noncomputable section
 namespace OAI.NumberTheory.Beal
-open Real MeasureTheory Profile OAI.NumberTheory.Transcendence.Arith Filter
-open scoped Classical
+open Real MeasureTheory Profile  Filter
+  Classical
 theorem Angle.mem_leaf_of_double (a : Angle) {D r } : 2*r ∈ D → r ∈ a.leaf D := by
   intro h
   rw [Band.mem_iff, leaf_lo, leaf_hi]
@@ -16,7 +16,7 @@ namespace Echo
 def depth (D : Band) (p : Nat.Primes)  := 2 / D.lo * cap F log p.val p.val
 
 section
-variable (D : Band) (κ : ℝ) («E» : Band) (p : Nat.Primes)
+variable (D : Band) (κ ) («E» : Band) (p : Nat.Primes)
 /-- Profile saved for a matched old marker on band E, from a
 current marker on band κ D. -/
 def profile (r : ℝ)  :=
@@ -48,8 +48,6 @@ theorem le_depth r : profile D κ «E» p r ≤ depth D p := by
   rw [depth, div_mul_div_comm, div_le_div_iff₀ G pos_of_mul_pos_right F E.mem_pos h.1 zero_lt_two.le
     <| mul_pos D.pos hp]
   linear_combination log p.val * (le_div_iff₀ <| by positivity).mp h.2.1
-
-section
 variable (a : Angle)
 theorem le_old r : profile D κ «E» p r ≤ V a.leaf «E» up 0 G depth D p r := by
   by_cases h : r ∈ a.leaf «E»
@@ -66,7 +64,6 @@ theorem le_new r :
   apply h ∘ a.mem_leaf_of_double
   rw [Band.mem_scale]
   grind
-end
 
 theorem low {r } : OVal r → r * profile D κ «E» p r ≤ κ * log p.val := by
   intro hr
@@ -111,23 +108,23 @@ theorem sum_amount s «B»
       rw [Set.indicator_of_mem hu]
       have := D.mem_pos hu
       apply (mul_le_mul_of_nonneg_right G hs «u» hu <| by positivity).trans_eq
-      simp only [Finset.sum_mul, Finset.sum_filter, ite_mul, zero_mul, f,
+      simp  [Finset.sum_mul, Finset.sum_filter, ite_mul, zero_mul, f,
         rescale D hk, show «u» ∈ D from hu, and_true]
       grind [Set.indicator_of_notMem, Finset.sum_nonneg, profile_nonneg]
     _ = _ := integral_finsetSum s hi ▸ Finset.sum_congr rfl μ p _ logHaar_integral_mul F hc p _
 end
 
 /-- Primes in a half-open range, logarithmic units. -/
-def primes («u» «w» : ℝ)  :=
+def primes «u» «w»   :=
   PrimeEstimate.primes «w» |>.filter ν p «u» ≤ log p.val ∧ log p.val < «w»
 theorem mem_primes {«u» «w» p } : p ∈ primes «u» «w» ↔ «u» ≤ log p.val ∧ log p.val < «w» := by
   rw [primes, Finset.mem_filter, PrimeEstimate.mem_primes]
   grind
 
 /-- Uniform availability of a PNT estimate above u. -/
-def Clear («u» ε : ℝ)  :=
+def Clear «u» ε   :=
   R x y «u» ≤ x → x ≤ y →
-    |(∑ p ∈ primes x y, log p.val / p.val) - C y x| ≤ ε
+    |∑ p ∈ primes x y, log p.val / p.val - C y x| ≤ ε
 
 theorem eventually_clear : PrimeEstimate.Result → ∃ c > 0, tail «u» atTop ∀ ε ≥ exp <| -c
     * √«u», Clear «u» ε :=
@@ -143,7 +140,7 @@ theorem eventually_clear : PrimeEstimate.Result → ∃ c > 0, tail «u» atTop 
       trans he
 
 variable {«u» «w» ε} (D)
-variable (h : Clear «u» ε)
+  (h : Clear «u» ε)
 include h
 theorem Clear.sum_depth (hle : «u» ≤ «w») :
     ∑ p ∈ primes «u» «w», depth D p ≤ 2 / D.lo * B C «w» «u»  ε := by
@@ -177,8 +174,7 @@ theorem Clear.sum_amount {κ } (hk : OVal κ) «E» : «u» ≤ log cap E.lo κ 
       rw [Band.mem_iff, ← log_le_log_iff E.pos hx, ← log_lt_log_iff hx E.hi_pos,
         log_mul localVal'.ne' <| by positivity, log_mul hk.ne' ht0.ne',
         sub_le_iff_le_add, lt_sub_iff_add_lt] : p.val * M κ t ∈ «E» ↔
-        log E.lo - localVal ≤ log p.val ∧ log p.val < log E.hi - (log κ
-            + log t)), mem_primes, mem_primes]
+        log E.lo - localVal ≤ log p.val ∧ log p.val < log E.hi - _), mem_primes, mem_primes]
     grind, ← he]
   have hxy  := sub_nonneg.mp <| he.ge.trans' E.len_pos.le
   exact sub_le_comm.mp <| le_of_abs_le <| by rw [abs_sub_comm]; tauto
@@ -186,14 +182,14 @@ end Echo
 
 namespace Calibration.State
 open Spectral
-open scoped BigOperators
+  BigOperators
 variable {K} [Field K] [NumberField K] {s : Input K}
   {q A} [Fintype A] («S» : State s q A)
 
 /-- Echo savings target at a prime, system normalization.
 Each old slot saves its resonance amount on exactly one chosen packet
 letter, on each of its two leaves. -/
-def rebate (p : Nat.Primes)  := 2 * 𝔼 x , ∑ z : S.old x, Echo.amount s.band S.κ z.1.band p
+def rebate p   := 2 * 𝔼 x , ∑ z : S.old x, Echo.amount s.band S.κ z.1.band p
 theorem Regular.sum_rebate {«S» : State s q A} {g δ }
     (hr : S.Regular g δ) {«u» «w» ε } : Echo.Clear «u» ε → «u» ≤ g.r 49000 - log s.band.hi →
         g.r 70000 - log s.band.lo + s.band.len ≤ «w» → 4 * s.band.width * C s.band.len ε * S.h ≤

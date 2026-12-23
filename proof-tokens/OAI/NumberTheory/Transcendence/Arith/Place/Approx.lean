@@ -8,10 +8,8 @@ import OAI.NumberTheory.Transcendence.Arith.Place.Padic
   absolute norm.
 -/
 
-noncomputable section
-
 open NumberField Function Filter IsDedekindDomain
-open scoped Classical nonZeroDivisors
+  nonZeroDivisors
 namespace OAI.NumberTheory.Transcendence.Arith
 variable {K} [Field K] [NumberField K]
 namespace FinPlace
@@ -97,8 +95,8 @@ lemma exists_fracIdeal {«R» } : HasFiniteSupport «R» → (Q «w» E x w.abv 
   have h := count_mono K v («J» := I) F spanSingleton_ne_zero_iff.mpr hx'
     <| spanSingleton_le_iff_mem.mpr hx
   rw [count_finprod K v n hf] at h
-  simpa only [(by
-    have aux a (ha : a ≠ 0) :
+  simpa  [(by
+    have aux a ha  :
         v.abv _ =
           v.step ^ (-count K v G spanSingleton _ W algebraMap F 𝓞 K K a)
     rw [← coeIdeal_span_singleton, count_coe K v <| by simpa, abv_eq_val,

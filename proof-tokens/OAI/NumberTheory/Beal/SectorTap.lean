@@ -2,12 +2,12 @@
 import OAI.NumberTheory.Beal.SectorTap.Exact
 import OAI.NumberTheory.Beal.SectorTap.Interpolation
 
-noncomputable section
+
 
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Cone Filter NumberField
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»}
-variable {K} [Field K] [NumberField K] {c d}
+  {K} [Field K] [NumberField K] {c d}
 namespace World
 variable {«W» : World L} {x : W.Val (k 𝓞 K)}
 theorem HasTapMod.at_exact : W.HasTapMod c d 0 x → W.Typed c.J x → W.At F up d x := by

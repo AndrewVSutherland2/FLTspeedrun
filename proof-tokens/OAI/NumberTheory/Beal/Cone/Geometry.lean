@@ -25,7 +25,7 @@ instance : PartialOrder Sector := PartialOrder.lift _ SetLike.coe_injective
 
 theorem le_iff : I ≤ «J» ↔ J.lo ≤ I.lo ∧ I.hi ≤ J.hi := Set.Icc_subset_Icc_iff I.lt.le
 section
-variable (I : Sector)
+variable (I )
 @[simp] theorem lo_mem : I.lo ∈ I := .intro le_rfl I.lt.le
 @[simp] theorem hi_mem : I.hi ∈ I := .intro I.lt.le le_rfl
 end
@@ -47,34 +47,31 @@ def up (h : ℝ) : Plane := PiLp.single 2 1 h
 def temp (s : ℝ) (a : Plane) : ℝ := a 0 * s + a 1
 
 /-- Highest temperature (zero if no sites). -/
-def topTemp («S» : Finset Plane) (s : ℝ)  :=
+def topTemp («S» : Finset Plane) s   :=
   if h : S.Nonempty then S.sup' h <| temp s else 0
 
 /-- Slope measure (probability measure on the line). -/
 def slopeVol : Measure ℝ :=
   stdGaussian Plane |>.withDensity (ENNReal.ofReal <| Real.sqrt M 2 Real.pi * · 1) |>.map
     ν g g 0 / g 1
-
-section
 variable (I : Sector)
 def Sector.mass := slopeVol.real I
 def Sector.width (f : ℝ → ℝ)  := ∫ s in I, f s ∂slopeVol
 
 /-- Sectorial width of a finite set of sites. -/
-def Sector.w («S» : Finset Plane)  := I.width <| topTemp «S»
-def Sector.dot (a : Plane)  := I.width (temp · a)
-end
+def Sector.w «S»   := I.width <| topTemp «S»
+def Sector.dot a   := I.width (temp · a)
 
 variable (s h «k» c a b)
 @[simp] theorem temp_up : temp s F up h = h := by simp [temp, up]
 @[simp] theorem up_zero : up 0 = 0 := by simp [up]
 theorem up_add : up B h «k» = up h + up «k» := by
-  ext ; simp [up, PiLp.single_apply]; grind
+  ext ; simp [up]; grind
 theorem up_neg : up (-h) = -up h := by
-  ext ; simp [up, PiLp.single_apply]; grind
+  ext ; simp [up]; grind
 theorem up_sub : up C h «k» = up h - up «k» := by simp [sub_eq_add_neg, up_add, up_neg]
 theorem up_mul c h : up M c h = c • up h := by
-  ext ; simp [up, PiLp.single_apply]
+  ext ; simp [up]
 
 @[simp] theorem temp_zero : temp s 0 = 0 := by simp [temp]
 @[simp] theorem temp_add : temp s B a b = temp s a + temp s b := by simp [temp]; ring
@@ -95,9 +92,8 @@ two-point width (integral of an absolute value) and its derivative.
 -/
 
 namespace OAI.NumberTheory.Beal.Cone
-open MeasureTheory ProbabilityTheory Filter Topology OAI.NumberTheory.Transcendence.Tensor.Flat
-open scoped RealInnerProductSpace Classical
-variable {«S» «T» : Finset Plane} {a : Plane}
+open MeasureTheory ProbabilityTheory   OAI.NumberTheory.Transcendence.Tensor.Flat
+variable {«S» «T» a }
 @[fun_prop] theorem continuous_temp a : Continuous (temp · a) := by
   unfold temp; fun_prop
 
@@ -105,7 +101,7 @@ variable {«S» «T» : Finset Plane} {a : Plane}
   by_cases h : S.Nonempty
   unfold topTemp; simp  [dite_eq_left h]
   fun_prop
-  unfold topTemp; simp_all [dite_eq_right, continuous_const]
+  unfold topTemp; simp_all [ continuous_const]
 
 @[simp] theorem topTemp_singleton a s : topTemp {a} s = temp s a := rfl
 theorem topTemp_insert (h : S.Nonempty) a s :
@@ -117,7 +113,7 @@ theorem topTemp_insert (h : S.Nonempty) a s :
   by rw [topTemp_insert <| Finset.singleton_nonempty _, topTemp_singleton]
 theorem le_topTemp (ha : a ∈ «S») s : temp s a ≤ topTemp «S» s := by grind [topTemp, Finset.le_sup']
 theorem topTemp_le (h : S.Nonempty) {s c} : (Local a «S» temp s a ≤ c) → topTemp «S» s ≤ c := by
-  simp_all [topTemp, dite_eq_left, Finset.sup'_le]
+  simp_all [topTemp]
 
 theorem topTemp_mono (h : S.Nonempty) (ht : «S» ⊆ «T») s : topTemp «S» s ≤ topTemp «T» s :=
   topTemp_le h μ _ ha le_topTemp F ht ha s
@@ -171,7 +167,7 @@ theorem width_eq_integral_add «S» :
   exact congrArg _ (integral_congr_ae <| (by
     filter_upwards [Cap.projection_ae <| show up 1 ≠ 0 by simp [up]] with g hg
     have h : Cap.support (S.image (-·)) (-g) = Cap.support «S» g
-    simp [Cap.support, Finset.sup'_image]
+    simp [Cap.support]
     simp [up, PiLp.inner_apply] at hg
     rcases lt_or_gt_of_ne hg with hg|hg <;> simp [half, Set.indicator, hg, hg.not_gt, h] :
         ∀ᵐ g ∂Cap.μ,
@@ -202,7 +198,7 @@ lemma cdf_aux «u» {«B»}: MeasurableSet «B» → Set.Iio «u» ⊆ «B» →
   simpa [temp, sub_eq_add_neg] using integrable_temp !₂[-1,«u»]
   have auxLemma «u» : ∫ s, |«u»-s| ∂slopeVol = √(1+«u»^2)
   have e := integral_abs_temp !₂[-1,«u»]
-  simp_all [EuclideanSpace.norm_eq, temp, sub_eq_add_neg, add_comm, Fin.sum_univ_two]
+  simp_all [EuclideanSpace.norm_eq, temp, sub_eq_add_neg, add_comm]
   intro m lo hi
   let «k» := 2 * slopeVol.real «B» - 1
   have bound x : √(1+«u»^2) + «k»*C x «u» ≤ √(1+x^2)
@@ -216,7 +212,7 @@ lemma cdf_aux «u» {«B»}: MeasurableSet «B» → Set.Iio «u» ⊆ «B» →
   apply integral_mono (auxLemma' «u» |>.abs.add j) V auxLemma' x abs
   intro s
   change |«u»-s| + C F f s C x «u» ≤ |x-s|
-  grind [Set.subset_def, Set.mem_Iic, Set.mem_Iio, Set.indicator]
+  grind [ Set.indicator]
   have h : IsLocalMin (ν x √(1+x^2) - «k»*x) «u» :=
     .of_forall ν x by grind
   have := h.hasDerivAt_eq_zero <| normDeriv «u» |>.sub <| hasDerivAt_id' «u» |>.const_mul «k»
@@ -239,7 +235,7 @@ variable (I : Sector)
 theorem mass_eq : I.mass = (I.hi / √(1+I.hi^2) - I.lo / √(1+I.lo^2)) / 2 :=
   slopeVol_Icc I.lt.le
 theorem mass_mvt : ∃ s ∈ I, I.mass = C I.hi I.lo/(2*√(1+s^2)^3) := by
-  have d x : HasDerivAt (ν y y / √(1+y^2)) (1 / √(1+x^2)^3) x
+  have d x : HasDerivAt _ (1 / √(1+x^2)^3) x
   convert! V hasDerivAt_id' x fun_div F normDeriv x <| by positivity using 1
   grind
   obtain ⟨s, hs, he⟩ := exists_hasDerivAt_eq_slope _ _ I.lt
@@ -267,7 +263,7 @@ end Sector
 namespace Sector
 variable {I «J» : Sector}
 section
-variable (I : Sector)
+variable (I )
 lemma isCompact : IsCompact T I F Set ℝ := isCompact_Icc
 lemma isClosed : IsClosed T I F Set ℝ := isClosed_Icc
 lemma measurableSet : MeasurableSet T I F Set ℝ := measurableSet_Icc
@@ -278,7 +274,7 @@ lemma mass_add : I.hi = J.lo → (I ⊔ «J»).mass = I.mass + J.mass := by
     max_eq_right <| h ▸ J.lt.le, h]
   ring
 
-variable {f g : ℝ → ℝ}
+variable {f g }
 lemma width_congr : (Local s I f s = g s) → I.width f = I.width g :=
   setIntegral_congr_fun I.measurableSet
 lemma width_nonneg : (Local s I Z f s) → Z I.width f := setIntegral_nonneg I.measurableSet

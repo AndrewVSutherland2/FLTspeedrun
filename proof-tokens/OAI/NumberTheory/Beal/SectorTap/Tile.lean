@@ -7,7 +7,7 @@ namespace OAI.NumberTheory.Beal.ProbeCalculus.SectorTap
 section
 open Real NumberField
 variable {K «J» «S» : Type}
-def interval (r : ℝ)  := Set.Icc (-⌊exp r⌋) ⌊exp r⌋
+def interval r   := Set.Icc (-⌊exp r⌋) ⌊exp r⌋
 
 /-- Centered integral box indexed by `J × S`, row log-radii `r`. -/
 def Box («S» : Type) (r : «J» → ℝ) := ∀ «k» : «J» × «S», interval <| r «k».1
@@ -20,7 +20,6 @@ instance [Finite «J»] [Finite «S»] (r : «J» → ℝ) : Finite <| Box «S»
   infer_instance
 
 variable [Field K] [Finite «S»] {r : «J» → ℝ}
-section
 variable (b : Module.Basis «S» ℤ <| 𝓞 K)
 /-- Decode each row of a box in an integral basis. -/
 def Box.val (x : Box «S» r) (j : «J»)  :=
@@ -52,7 +51,6 @@ theorem Box.exists_flip j :
   rfl
   change (g x).val .. = _
   simp [val, g, h]
-end
 
 theorem card_Icc {a b : ℤ} : a ≤ b → Nat.card G Set.Icc a b = u C b T a ℝ := by
   intro h
@@ -171,10 +169,10 @@ theorem exists_site: «J»≤I→J.lo=I.lo ∨ J.hi=I.hi→I.hi-I.lo≤D→Z H�
       I.width (ν r max G temp r p 0) ≤ H * B 1 M s D ∧
       I.width (ν r max G temp r p 0) ≤
         J.width (ν r max G temp r p 0) + H * s⁻¹ := by
-  have auxLemma {p } (hle : «J» ≤ I) (hH : Z H) («Q» : Sector)
+  have auxLemma {p } hle  (hH : Z H) («Q» : Sector)
     (h : Local r I r ∉ «J» → OVal temp r p → r ∈ «Q» ∧ temp r p ≤ H) :
-    I.width (ν r max G temp r p 0)
-      ≤ J.width (ν r max G temp r p 0) + Q.mass * H
+    I.width _
+      ≤ J.width _ + Q.mass * H
   have hi : Integrable (ν r max Res temp 0) slopeVol :=
     integrable_temp p |>.sup <| by simp
   have hc : Integrable (k H) slopeVol := integrable_const _
@@ -206,7 +204,7 @@ theorem exists_site: «J»≤I→J.lo=I.lo ∨ J.hi=I.hi→I.hi-I.lo≤D→Z H�
       gcongr
       grind
     _ ≤ _ := by
-      simpa only [I.width_const] using mul_le_of_le_one_left (by positivity) I.mass_le_one
+      simpa  using mul_le_of_le_one_left (by positivity) I.mass_le_one
   refine auxLemma hle hH «Q» J |>.trans <| add_le_add le_rfl J
   intro r hr hn
   rw [hp]
@@ -216,7 +214,7 @@ theorem exists_site: «J»≤I→J.lo=I.lo ∨ J.hi=I.hi→I.hi-I.lo≤D→Z H�
     apply lt_of_mul_lt_mul_left _ hs.le
     grind
   use hrq, mul_le_of_le_one_right hH <| by nlinarith
-  simpa only [mul_comm Q.mass] using mul_le_mul_of_nonneg_left F Q.mass_le_sub.trans hw.le hH
+  simpa  [mul_comm Q.mass] using mul_le_mul_of_nonneg_left F Q.mass_le_sub.trans hw.le hH
 end
 
 variable {ι} {«u» : Ultrafilter ι} {«X»} [Finite «X»] [Nonempty «X»]
@@ -293,7 +291,7 @@ theorem fresh_tap (L : Series «u») «J» p {I }
   have he  := by
     simpa  using Read.tap_ub (L := L) p 0 <| .of_forall k hg
   have hc : Asymptotic.const «u» _ - T.cost ≤ Asymptotic.const «u» δ
-  rw [Read.cost_tap_atom, Asymptotic.mk_const, ← map_sub]
+  rw [Read.cost_tap_atom]
   exact Asymptotic.const_le.mpr hδ
   have ht : T.right _ ≤ «E» ⊔ Read.tap p G Function.const _ id (L := L) (A := k A).left _
   unfold Read.right Read.left
@@ -301,7 +299,7 @@ theorem fresh_tap (L : Series «u») «J» p {I }
   rw [Read.comap_tap <| .of_forall k Env.local_snd,
     Read.comap_tap <| by simp]
   intro «W» z
-  simp only [World.sees_sup, World.sees_tap, id_eq]
+  simp only [World.sees_sup, World.sees_tap]
   rintro ⟨⟨ha, he⟩, -, hd⟩
   refine mk ha he.pair hd |>.of_factors <| .of_forall fun i «w» v h => hr (z i «w»).1 J
   grind
@@ -312,14 +310,14 @@ end
 
 /-- Single-cut fee. `n` counts integer coordinates, `H` is depth,
 `D` bounds sector length, `R` bounds initial log-radius, `ℓ` is slack. -/
-def «fee» (n H D «R» ℓ : ℝ)  := H * n * B B «R» 14 M 4 D * exp (-ℓ/4)
+def «fee» n H D «R» ℓ   := H * n * B B «R» 14 M 4 D * exp (-ℓ/4)
 theorem fee_tendsto n H D «R» : Tendsto («fee» n H D «R») atTop <| nhds 0 := by
   unfold «fee»
   simpa using (Real.tendsto_exp_atBot.comp <| tendsto_neg_atTop_atBot.atBot_div_const <| by
     norm_num).const_mul _
 
 theorem fee_bound {n H D «R» ℓ «w» v x y } : Z n → Z H → Z D → Z «R» → Z ℓ → Z «w» → Z y →
-    «w» ≤ H*B 1 M F exp cap ℓ 2 D → («w» ≤ v+H*(exp <| ℓ/2)⁻¹) → y ≤ n*B B «R» M 2 ℓ 2 → x ≤ y+n *
+    «w» ≤ H*B 1 M F exp cap ℓ 2 D → «w» ≤ v+H*(exp <| ℓ/2)⁻¹ → y ≤ n*B B «R» M 2 ℓ 2 → x ≤ y+n *
     M 4 F exp (-ℓ) → «w»*x - v*y ≤ «fee» n H D «R» ℓ :=
   by
   intro hn hH hD hR hℓ hw hy hu hv hb hx
@@ -337,7 +335,7 @@ theorem fee_bound {n H D «R» ℓ «w» v x y } : Z n → Z H → Z D → Z «R
       rw [mul_comm «w», mul_comm <| H * _]
       exact mul_le_mul (by grind) F hu.trans G mul_le_mul_of_nonneg_left (by linarith) hH hw <| by
         positivity
-    _ = H*n * (localVal * (exp _)⁻¹) := by
+    _ = H*n *  _ := by
       have he : exp localVal' * exp (-ℓ) = (exp <| localVal')⁻¹
       rw [← exp_add, ← exp_neg]
       grind
@@ -347,13 +345,13 @@ theorem fee_bound {n H D «R» ℓ «w» v x y } : Z n → Z H → Z D → Z «R
         rw [← div_eq_mul_inv, div_le_iff₀ <| exp_pos _, mul_assoc, ← exp_add,
           show -ℓ/4 + localVal' = ℓ/4 by ring]
         nlinarith [Real.add_one_le_exp <| ℓ/4] : localVal * (exp <| localVal')⁻¹ ≤
-          localVal'' * exp (-ℓ/4)) <| by positivity
+          localVal'' * exp _) <| by positivity
     _ = _ := by rw [«fee», mul_assoc <| H*n]
 
 variable {K «J» «S»} [Field K] [Finite «J»] [Finite «S»]
-  {A : Env «X»} {c : Cut} {H D «R» ℓ} {r : «J» → ℝ}
+  {A } {c : Cut} {H D «R» ℓ} {r : «J» → ℝ}
   {f : «X» → «J» → 𝓞 K}
-variable (L : Series «u»)
+  (L : Series «u»)
 theorem exists_one b
     {I «T»}: I ≤ c.I→«T» ≤ I→c.J ≤ «T»→T.lo=I.lo ∨ T.hi=I.hi→I.hi-I.lo
         ≤ D→Z H→Z «R»→Z ℓ→A.Typed I f→(Q j Z r j)→(Q j r j+ℓ ≤ «R»+2*ℓ) →
@@ -380,8 +378,8 @@ theorem exists_one b
       let hi («k» : localVal) := exp F r «k».1 + exp B F r «k».1 ℓ
       refine log_range_le _ c (names _ _ he funext ν j b.equivFun.injective
           <| funext ν i congrFun he (j,i)) (-hi ·) hi J |>.trans J
-      rintro ⟨x,y⟩ ⟨j,i⟩
-      simp only [hi, c, Pi.sub_apply, map_sub, Int.cast_sub]
+      rintro ⟨x,y⟩ _
+      simp only [ c, Pi.sub_apply, map_sub, Int.cast_sub]
       exact abs_le.mp <| abs_sub .. |>.trans <| add_le_add (by grind) <| y.val_bound ..
       rw [log_card_Box, Nat.card_eq_fintype_card, ← nsmul_eq_mul, ← Finset.card_univ,
         ← Finset.sum_const, ← Finset.sum_add_distrib]
@@ -390,7 +388,7 @@ theorem exists_one b
       simpa [ two_mul] using log_widen F hr _ hℓ : log (Set.range fun z : «X» × Box «S» ν j r j
           + ℓ =>
         f z.1 - z.2.val b).ncard ≤
-        log (Nat.card <| Box «S» (r · + ℓ)) + Nat.card localVal * M 4 F exp (-ℓ))
+        log _ + Nat.card localVal * M 4 F exp _)
   positivity
   positivity
   intro «W» z hz j
@@ -436,7 +434,7 @@ open Cone SectorTap NumberField Filter Real
 variable {ι} {«u» : Ultrafilter ι}
   {K «S» : Type} [Field K] [NumberField K] [Finite «S»]
   {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»}
-  {c : Cut} {d «R» ℓ f}
+  {c d «R» ℓ f}
 -- Cost estimate before choosing the slack parameter.
 theorem tile_bound L (b : Module.Basis «S» ℤ _)
     (hd : Z d) (hR : Z «R») (hℓ : Z ℓ) (hf : A.Typed c.I f)
@@ -447,7 +445,7 @@ theorem tile_bound L (b : Module.Basis «S» ℤ _)
         <| c.J.mass * d * (Nat.card «S» * log B p M 2 F exp B B «R» ℓ  ℓ) +
           2 * «fee» (Nat.card <| Unit × «S») d C c.I.hi c.I.lo «R» ℓ := by
   obtain ⟨Y,_,_,«B»,e,proj,«k»,hs⟩ := exists_cast
-    L b le_rfl hd hR hℓ (hf.post fun x (_ : Unit) => x) G Function.const _ hR
+    L b le_rfl hd hR hℓ (hf.post μ x (_ : Unit)  x) G Function.const _ hR
     G Function.const _ le_rfl μ x _ hb x
   let z x := ModO.rep b <| g x
   let v t := t.2.val b () + z F proj t
@@ -459,8 +457,7 @@ theorem tile_bound L (b : Module.Basis «S» ℤ _)
   rw [map_add]
   apply k.ub
   have hu := tap_ub (L := L) F up d 0 <| .of_forall k hv
-  simp only [tap_zero, temp_up, temp_zero, sub_zero, max_eq_left hd, Sector.width_const,
-    Asymptotic.mk_const] at hu
+  simp  [ max_eq_left hd] at hu
   refine (hu.sup_right e |>.mono J <| sup_le_sup_right bot_le _).weaken
     <| Asymptotic.const_le.mpr <| mul_le_mul_of_nonneg_left (by
     let := Fintype.ofFinite «S»
@@ -501,7 +498,7 @@ theorem tile_ub (b : Module.Basis «S» ..)
       (tapMod c d 0 ν x f x.1 + ModO.rep b x.2 :
         Read L k A.prod <| Env.atom c.J <| ModO K p).UB ⊥
         <| Asymptotic.const «u» <| c.J.mass * d * Module.finrank ℚ K * log p + ε / log p := by
-  have auxLemma a n d D «R» (ha : Z a) (hn : Z n) ε (hε : OVal ε) :
+  have auxLemma a n d D «R» (ha : Z a) hn  ε (hε : OVal ε) :
     ∀ᶠ p : ℕ in atTop, E ℓ Z ℓ ∧
       a * M n F log B p M 2 F exp B B «R» ℓ  ℓ + 2 * «fee» n d D «R» ℓ
         ≤ a * n * log p + ε / log p

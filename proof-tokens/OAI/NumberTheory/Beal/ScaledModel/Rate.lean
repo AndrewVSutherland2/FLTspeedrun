@@ -2,7 +2,7 @@
 import OAI.NumberTheory.Beal.ScaledModel
 import OAI.NumberTheory.Beal.Degree.Rear
 namespace OAI.NumberTheory.Beal
-open OAI.NumberTheory.Transcendence.Arith Filter Topology Real
+open OAI.NumberTheory.Transcendence.Arith   Real
 theorem ScaledModel.rate {K } [Field K] [NumberField K]
     {v : FinPlace K} {κ } (L : ScaledModel v κ) : Degree.Rate L.u L.lab L.b := by
   obtain ⟨«C»,hC⟩ := exists_gt <| κ * -log _

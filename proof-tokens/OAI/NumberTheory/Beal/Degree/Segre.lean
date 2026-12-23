@@ -3,13 +3,10 @@ import OAI.NumberTheory.Beal.Degree.ExposedDeterminant
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree.Segre
 open OAI.Combinatorics
-open Finset Real
-open scoped BigOperators
-section
+  Finset Real
+  BigOperators
 variable {I : Type} [Fintype I] [DecidableEq I]
-variable {«X» : I → Type} [Q i Fintype F «X» i] [Q i Nonempty F «X» i]
--- Variant/extension of the split calculation in Beal/Packet/API `expect_pi_eval`.
-section
+  {«X» : I → Type} [Q i Fintype F «X» i] [Q i Nonempty F «X» i]
 variable (i) (f : «X» i → ℝ)
 omit [Q i Nonempty _] in
 theorem split (g : (∀ j : {j // j ≠ i}, «X» j) → ℝ) :
@@ -22,18 +19,17 @@ theorem split (g : (∀ j : {j // j ≠ i}, «X» j) → ℝ) :
 
 theorem marginal : 𝔼 x : Q j «X» j, f F x i = 𝔼 y, f y := by
   simpa using split i f k 1
-end
 
 theorem deviation («μ» v : I → ℝ) (f : Q i «X» i → ℝ) (h : Q i 𝔼 y, f i y = «μ» i)
     (hv : Q i 𝔼 y, f i y ^ 2 - «μ» i ^ 2 ≤ v i) :
-    𝔼 x : Q j «X» j, |∑ i, f i F x i| ≤
+    𝔼 x : Q j «X» j, |S i f i F x i| ≤
       √((S i «μ» i)^2 + S i v i) := by
   apply le_sqrt_of_sq_le
-  have cs := expect_mul_sq_le_sq_mul_sq univ (fun x : Q j «X» j => |∑ i, f i F x i|) k 1
+  have cs := expect_mul_sq_le_sq_mul_sq univ (fun x : Q j «X» j => |S i f i F x i|) k 1
   simp at cs
   apply cs.trans
   rw [← sub_le_iff_le_add']
-  simp only [sq, sum_mul_sum, expect_sum_comm, ← sum_sub_distrib]
+  simp  [sq, sum_mul_sum, expect_sum_comm, ← sum_sub_distrib]
   apply sum_le_sum
   intro i _
   rw [sum_eq_single_of_mem i <| mem_univ i]
@@ -42,7 +38,6 @@ theorem deviation («μ» v : I → ℝ) (f : Q i «X» i → ℝ) (h : Q i 𝔼
   rw [sub_eq_zero]
   apply split i _ (f j <| · <| .«mk» j hj) |>.trans
   rw [h, marginal .., h]
-end
 
 variable {K}
 abbrev Inputs K := Bool × Fin K
@@ -66,7 +61,7 @@ theorem count_ge («k» : Inputs K → ℕ) :
   simp [Fintype.sum_prod_type, sign] at h' ⊢
   grind
 
-def bound (e : ℝ) (x : ℝ × (Inputs K → ℝ))  :=
+def bound e  (x : ℝ × (Inputs K → ℝ))  :=
   e/2 * (S i x.2 i -
     √((S i sign i * x.2 i)^2 + S i x.2 i * B F x.2 i x.1) - 2*segreLoss K*x.1)
 
@@ -79,14 +74,14 @@ theorem bound_le_mean (he : Z e) (hb : OVal b) (d : Inputs K → ℕ) (n : ℕ) 
   simp [y, «μ», div_eq_mul_inv, ← expect_mul, WeakComposition.expect_val]
   let v i := «μ» i * B F «μ» i cap 1 b
   have hv i : 𝔼 «w», (sign i * y i «w»)^2 - (sign i * «μ» i)^2 ≤ v i
-  simp only [mul_pow, (by unfold sign; norm_num : sign i ^ 2 = 1), one_mul, y, v, «μ», div_pow]
+  simp only [mul_pow, (by unfold sign; norm_num : sign i ^ 2 = 1), one_mul, y,  div_pow]
   rw [← expect_div, sub_le_iff_le_add]
   apply X div_le_div_of_nonneg_right Res WeakComposition.expect_sq_le F sq_nonneg _ trans
   apply le_of_eq
   ring
   calc
     _ ≤ 𝔼 m : Keys ..,
-      e/2 * (S i y i F m i - |∑ i, sign i * y i F m i| - 2*segreLoss K*cap 1 b) := by
+      e/2 * (S i y i F m i - |S i sign i * y i F m i| - 2*segreLoss K*cap 1 b) := by
       rw [← mul_expect, expect_sub_distrib, Fintype.expect_const, expect_sub_distrib,
         expect_sum_comm]
       apply mul_le_mul_of_nonneg_left _ <| div_nonneg he <| by norm_num
@@ -127,7 +122,7 @@ theorem segreTheory [Costs] : SegreTheory where
     intro j
     refine mk J names d n _ bound_le_mean F he j hb ..
     intro «k» l hkl
-    simp only [net, g, Trial.scores, «T», ← Finset.sum_mul]
+    simp only [net,  Trial.scores, «T», ← Finset.sum_mul]
     have he0 := he j
     linear_combination e j / b ω * count_lip hkl +
       mul_le_mul_of_nonneg_left G div_le_div_of_nonneg_right F hes j hb.le (sub_nonneg.mpr <|

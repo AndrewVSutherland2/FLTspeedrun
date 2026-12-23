@@ -40,9 +40,8 @@ theorem bandAt_hi «B» j :
 
 variable {N}
 /-- Truncated geometric law (terminal slot gets entire tail). -/
-def prob («B» : Band) j  :=
+def prob «B»  j  :=
   ratio «B» ^ j.val * if j = Fin.last N then 1 else 1 - ratio «B»
-section
 variable («B») (j : Fin <| u N)
 theorem prob_pos : OVal prob «B» j := by
   apply mul_pos <| pow_pos F ratio_pos «B» _
@@ -50,8 +49,7 @@ theorem prob_pos : OVal prob «B» j := by
 
 theorem prob_zero «B» : prob «B» T 0 F Fin B N 2 = 1 - ratio «B» := by simp [prob]
 theorem prob_succ : prob «B» j.succ = ratio «B» * prob «B» j := by
-  simp [prob, pow_succ',  Fin.succ_last, mul_assoc]
-end
+  simp [prob, pow_succ',   mul_assoc]
 
 theorem sum_prob «B» N : ∑ j : Fin <| u N, prob «B» j = 1 := by
   induction N with
@@ -77,8 +75,7 @@ structure Curve N where
 
 namespace Curve
 variable {N} (c : Curve N)
-section
-variable (r : ℝ)
+variable (r )
 /-- Full sensor profile. -/
 def full := max 0 <| c.H - c.Q / r
 
@@ -93,14 +90,13 @@ def «cap» := min F c.full r <| c.lid r
 
 /-- Residual profile (part above the cap). -/
 def resid := c.full r - c.cap r
-end
 structure Valid  where
   «Q» : OVal c.Q
   level j : Z c.level j
   slope j : Z c.slope j
 end Curve
 
-open Profile MeasureTheory
+open Profile 
 /-!
 # Profiles for peeling the sensor noise
 
@@ -111,7 +107,7 @@ broken), to calculate the cost of the part above the cap.
 
 /-- How far above floor `a` we need the input, to hear the profile `f`
 on an output after scaling of valuation `d`. -/
-def listen (a d : ℝ) (f : ℝ → ℝ) (r : ℝ)  := max 0 <| f r - B a cap d r
+def listen a d  (f : ℝ → ℝ) r   := max 0 <| f r - B a cap d r
 
 section
 variable {a d f r}
@@ -166,7 +162,7 @@ theorem pivot_aux r : E n c.lid r = c.line G Fin.ofNat _ n r := by
   simp; assumption
 
 /-- A measurable pivot. -/
-def pivot (r : ℝ)  := Fin.ofNat u N <| Nat.find <| c.pivot_aux r
+def pivot r   := Fin.ofNat u N <| Nat.find <| c.pivot_aux r
 theorem lid_eq r : c.lid r = c.line F c.pivot r r := Nat.find_spec <| c.pivot_aux r
 theorem measurable_pivot : Measurable c.pivot :=
   measurable_of_countable _ |>.comp
@@ -212,7 +208,7 @@ theorem listen_full (hr : OVal r) j :
     listen F c.level j F c.slope j c.full r =
       max 0 C C c.H F c.level j cap B c.Q F c.slope j r := by
   have hl : Z c.level j + c.slope j / r := h.line_nonneg hr j
-  grind [listen, full, add_div]
+  grind [listen, full]
 
 theorem radial_pay j : Radial 0 <| c.pay j := radial_split h.radial_full <| measurableSet_eq_fun
   c.measurable_pivot measurable_const
@@ -230,7 +226,7 @@ theorem sum_savings : OVal r → S j (listen F c.level j F c.slope j c.full r -
   intro hr
   rw [Finset.sum_eq_single_of_mem F c.pivot r <| Finset.mem_univ _]
   have hl := h.line_nonneg hr <| c.pivot r
-  rw [resid, «cap», ← max_sub_sub_left, lid_eq]
+  rw [resid, «cap»,  lid_eq]
   grind [listen, comp, line]
   grind [listen, comp]
 end Valid
@@ -247,16 +243,16 @@ structure Port N where
   slope : Fin N → ℝ
 
 namespace Port
-variable {N : ℕ} (p : Port N) (c : Curve N)
+variable {N } (p : Port N) (c : Curve N)
 def line (j : Fin N) (r : ℝ)  := p.level j + p.slope j / r
 
 section
-variable (lower : Bool) (j : Fin N)
+variable (lower : Bool) (j )
 open Classical in
 /-- Part of the cap profile dedicated to this slot. Either the whole
 cap (for upper bounds), or restricted to frequencies where we have to
 listen to no other slot (for lower bounds). -/
-def channel (r : ℝ)  :=
+def channel r   :=
   if lower → ∀ «k» ≠ j, c.cap r ≤ p.line «k» r then c.cap r else 0
 
 /-- Depth at the input. -/
@@ -267,7 +263,7 @@ structure Valid  where
   level j : Z p.level j
   slope j : Z p.slope j
 
-variable (lower : Bool) (j : Fin N) {r : ℝ}
+variable (lower j ) {r }
 theorem channel_eq_cap (h : ∀ «k» ≠ j, c.cap r ≤ p.line «k» r) : p.channel c lower j r = c.cap r :=
   ite_eq_left k h
 
@@ -291,7 +287,7 @@ theorem depth_zero (hr : OVal r) (h : c.cap r ≤ p.line j r) :
 end
 
 variable {p}
-variable (hp : p.Valid)
+  (hp : p.Valid)
 include hp
 theorem Valid.radial_depth (hc : c.Valid) : Radial 0 <| p.depth c lower j :=
   radial_listen F hp.level j F hp.slope j <| p.radial_channel lower j hc
@@ -360,15 +356,12 @@ structure Mux K [Field K] {«X» } (A : Env «X») («J» D : Type) (N : ℕ) wh
 namespace Mux
 variable {K} [Field K] {«X»} {A : Env «X»} {«J» D N}
   («P» : Mux K A «J» D N)
-
-section
-variable (i : D)
+variable (i )
 /-- Band for the given slot. -/
 def band (j : Fin N)  := Sensor.bandAt F P.base i j.val
 
 /-- Fee factor for a sensor. -/
 def weight := (P.win i).cut.I.mass / V P.base i lo
-end
 
 /-- Multiply vertical coordinates by `g`, frequencies by `d`. -/
 @[implicit_reducible]
@@ -378,7 +371,7 @@ def scale (g d : ℝ) (hd : 0 < d)  :=
     base := fun i => P.base i |>.scale d hd
     top := fun i j => g * P.top i j }
 
-variable (g d : ℝ) (hd : OVal d)
+variable (g d : ℝ) (hd )
 @[simp] theorem off_scale : (P.scale g d hd).off = P.off := rfl
 @[simp] theorem tap_scale s : (P.scale g d hd).tap s = (P.tap s).scale g := rfl
 @[simp] theorem win_scale : (P.scale g d hd).win = P.win := rfl

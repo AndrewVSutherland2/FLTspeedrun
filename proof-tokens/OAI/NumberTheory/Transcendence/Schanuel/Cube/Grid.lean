@@ -3,20 +3,19 @@ import FLT.Terms
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.Cube
 open Finset
-open scoped Classical BigOperators
+  Classical BigOperators
 abbrev Vec := EuclideanSpace ℝ <| Fin 2
 
 /-- Half-open grid. -/
 def grid (ι : Type) [Fintype ι] (n : ℕ) : Finset <| ι → ℕ := Fintype.piFinset k range n
 
 /-- Closed grid. -/
-def box ι [Fintype ι] (n : ℕ)  := grid ι <| u n
+def box ι [Fintype ι] n   := grid ι <| u n
 
 /-- Unit direction, with arbitrary step length. -/
 def step {ι : Type} : ι → ℕ → ι → ℕ := names i «k» j if j = i then «k» else 0
 
 variable {ι : Type}
-section
 variable (i : ι)
 @[simp] lemma step_self «k» : step i «k» i = «k» := ite_eq_left rfl
 lemma step_of_ne {j i : ι} (h : j ≠ i) «k» : step i «k» j = 0 := ite_eq_right h
@@ -24,9 +23,8 @@ lemma step_of_ne {j i : ι} (h : j ≠ i) «k» : step i «k» j = 0 := ite_eq_r
 lemma step_add «k» l : step i B «k» l = step i «k» + step i l := by
   ext j
   by_cases h : j = i <;> simp [step, h]
-end
 
-variable [Fintype ι] {m n : ℕ} {x y : ι → ℕ}
+variable [Fintype ι] {m n : ℕ} {x y }
 lemma mem_grid : x ∈ grid ι n ↔ Q i x i < n := by simp [grid]
 lemma mem_box : x ∈ box ι n ↔ Q i x i ≤ n := by simp [box, mem_grid]
 section
@@ -47,10 +45,8 @@ lemma grid_unit_step i : x + step i 1 ∈ box ι n :=
 end
 lemma box_add (hx : x ∈ box ι m) (hy : y ∈ box ι n) : x+y ∈ box ι B m n :=
   mem_box.mpr ν i Nat.add_le_add G mem_box.mp hx i <| mem_box.mp hy i
-
-section Telescoping
 open Function
-lemma expect_reset (hn : OVal n) (f : (ι → ℕ) → ℝ) i :
+lemma expect_reset (hn : OVal n) (f : _ → ℝ) i :
     𝔼 x ∈ grid ι n, f x = 𝔼 x ∈ grid ι n, 𝔼 «k» ∈ range n, f W update x i «k» := by
   symm
   let σ : (ι → ℕ) × ℕ → _ := fun mk x «k» => (update x i «k», x i)
@@ -58,14 +54,14 @@ lemma expect_reset (hn : OVal n) (f : (ι → ℕ) → ℝ) i :
   have inv : Local a t σ F σ a = a
   simp_all [σ]
   have mem : Local a t σ a ∈ t
-  simp only [σ, t, Prod.forall, mem_product, mem_grid, mem_range]
+  simp only [ t, mem_product, mem_grid]
   grind
   rw [← expect_product']
   apply (expect_nbij' (g := ν p f p.1) σ σ mem mem inv inv <| by grind).trans
   simp [t, expect_product, expect_const <| nonempty_range_iff.mpr hn.ne']
 
 lemma expect_derivative_bound (hm : OVal m) (hn : n ≤ 2*m) i
-    {f : (ι → ℕ) → ℝ} {«C» } (hf : Local x G box ι m |f x| ≤ «C») :
+    {f : _ → ℝ} {«C» } (hf : Local x G box ι m |f x| ≤ «C») :
     |𝔼 x ∈ grid ι m, n * (f x - f B x G step i 1)| ≤ 4*«C» := by
   rw [expect_reset hm _ i]
   refine abs_expect_le .. |>.trans <| expect_le F grid_nonempty hm μ x hx J
@@ -73,7 +69,7 @@ lemma expect_derivative_bound (hm : OVal m) (hn : n ≤ 2*m) i
   ext j
   by_cases  j = i
   simp_all
-  simp_all [update_of_ne, step_of_ne]
+  simp_all [ step_of_ne]
   rw [← mul_expect, expect_eq_sum_div_card, card_range]
   simp_rw [e]
   rw [sum_range_sub' _]
@@ -90,9 +86,6 @@ lemma expect_derivative_bound (hm : OVal m) (hn : n ≤ 2*m) i
         (by grind)
         (by positivity) <| by positivity
     _ = _ := by ring
-end Telescoping
-
-section Positions
 variable (v : ι → Vec)
 /-- Position for a grid with `n` steps per axis. -/
 def pos (n : ℕ) (x : ι → ℕ)  := S i cap T F x i ℝ n • v i
@@ -129,11 +122,10 @@ lemma norm_pos_self : OVal n → x ∈ box ι n → ‖pos v n x‖ ≤ extent v
 
 lemma dist_pos_add x (hy : y ∈ box ι m) n :
     dist W pos v n x W pos v n B x y ≤ m/n * extent v := by
-  simp_all [dist_comm, pos_add, dist_eq_norm, add_sub_cancel_left, norm_pos]
-end Positions
+  simp_all [ pos_add, norm_pos]
 
 section Cells
-variable {b : ℕ}
+variable {b }
 /-- Cell index with bin length `b`. -/
 def cell (b : ℕ) (x : ι → ℕ) : ι → ℕ := (x · / b)
 variable (hb : OVal b)
@@ -169,7 +161,7 @@ lemma cell_dist v n (x : ι → ℕ) :
   have e : y+z = x
   ext i
   change x i / b * b + _ = _
-  grind [Nat.mul_comm, Nat.div_add_mod]
+  grind [ Nat.div_add_mod]
   rw [(by
     simp [pos, y, mul_div_mul_right _ _ <| show T b ℝ ≠ 0 by positivity] : pos .. = pos v M n b y)]
   have := dist_pos_add v y (mem_box.mpr k Nat.mod_lt _ hb |>.le : z ∈ box ..) <| n*b
@@ -205,7 +197,7 @@ lemma Batch.pos_real : OVal T r.n ℝ := Nat.cast_pos.mpr r.pos
 
 lemma Batch.hpos : OVal r.h := inv_pos.mpr r.pos_real
 lemma Batch.h_le : r.h ≤ 1 :=
-  inv_le_one_of_one_le₀ (by exact_mod_cast r.pos : 1 ≤ T r.n ℝ)
+  inv_le_one_of_one_le₀ (by exact_mod_cast r.pos )
 lemma Batch.side_pos : OVal r.side := Nat.mul_pos r.pos r.pos
 lemma Batch.inv_side : (r.side:ℝ)⁻¹ = r.h^2 := by simp [Batch.side, Batch.h, sq]
 lemma Batch.n_mul_h : r.n * r.h = 1 := mul_inv_cancel₀ r.pos_real.ne'
@@ -257,7 +249,7 @@ will be fixed before `b` gets large. -/
 abbrev BP ι [Fintype ι] n := ↥ G box ι n
 def boxZero : BP ι n := mk 0 zero_box _
 instance boxPointNonempty : Nonempty ↥ G box ι n := .intro boxZero
-def clip n (x : ι → ℕ)  :=
+def clip n x   :=
   if h : x ∈ box ι n then .«mk» x h else boxZero
 lemma val_clip : x ∈ box ι n → X clip n x val = x := by simp_all [clip]
 @[simp] lemma clip_val (x : BP ι n) : clip n x.val = x := Subtype.ext <| val_clip x.property
@@ -285,15 +277,12 @@ lemma ref_anchor v (hx : x ∈ box ι u r.side) :
 lemma ref_unit r (v : ι → Vec) : dist W refPos r v G anchor r 0 W refPos r v F .inr none = 1 := by
   rw [ref_anchor _ <| zero_box ..]
   simp [pos, refPos]
-
-section
 variable (c : Cell ι r) (z : Corner ι)
 /-- Legs of the corner label. -/
 def pins := anchor r <| c.val + z.val
 
 lemma pins_mem :
     c.val + z.val ∈ box ι u r.side := box_add c.property z.property
-end
 
 lemma ref_pins v c (z : Corner ι) :
     dist W refPos r v G anchor r c.val W refPos r v G pins c z ≤ r.h^2 * extent v := by

@@ -1,6 +1,6 @@
 import OAI.NumberTheory.Beal.Jets.Prism
 import OAI.NumberTheory.Transcendence.Arith.Local.Basic
-section
+
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open NumberField

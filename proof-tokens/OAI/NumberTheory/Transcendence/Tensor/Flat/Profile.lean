@@ -10,12 +10,9 @@ already gives the needed summation estimate. Tightness prescribes the
 price of wires, and the cap argument will determine the width of every
 nonempty set from these prices.
 -/
-
-section
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Flat
 open OAI.NumberTheory.ExtendedRiemannHypothesis
-open scoped Classical
+  Classical
 abbrev sh (s : Finset Plane) I := Layout.shared (fun x : s => x.val) I
 lemma log_two : OVal Real.log 2 := by
   apply Real.log_pos
@@ -28,25 +25,23 @@ def Tight («W» : Finset Plane → ℝ)  := R a b «W» {a,b} = dist a b
 
 /-- A bound in bits for every tight price. -/
 def ProfileBound {K «X» } [Field K] [Finite «X»] (L : Layout Plane «X»)
-    («T» : «X» → K) (p : ℝ)  :=
+    «T» p   :=
   ∀ {«W» } («P» : Price «W» <| trivAV K), Tight «W» → P.val L «T» ≤ ↑ M p F Real.log 2
 
 lemma val_sh {K } [Field K] {«W» } («P» : Price «W» <| trivAV K) {s }
     (hs : s.Nonempty) I [Finite I] [Nonempty I] :
     P.val G sh s I W shared _ _ K = ↑ M F «W» s w Real.log Nat.card I := by
   have := hs.to_subtype
-  simp [sh, P.val_shared]
+  simp [ P.val_shared]
 
 /-! ### Dropping labels -/
-
-section
 variable {K : Type} [CommSemiring K] {s t I} [Fintype I]
   {a b}
 
 /-- A special restriction by pushforward, useful also for integral
 kernels with controlled error amplification. -/
 def Push {«X» Y } [Fintype «X»] [Fintype Y]
-    (L : Layout Plane «X») («T» : «X» → K) («M» : Layout Plane Y) (U : Y → K)  :=
+    (L : Layout Plane «X») («T» : «X» → K) «M»  (U : Y → K)  :=
   E f L.Local «M» f ∧ ∀ g : Y → K, S x «T» x * g F f x = S y U y * g y
 
 namespace Push

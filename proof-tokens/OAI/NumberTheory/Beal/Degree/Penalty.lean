@@ -2,10 +2,10 @@
 import OAI.NumberTheory.Beal.Degree.ExposedDeterminant
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree
-open OAI.Combinatorics
-open Filter Cone Real
+open 
+  Filter Cone Real
 variable {«B»} [Field «B»] [CharZero «B»] {p}
-variable (L : LocalModel «B» p)
+  (L : LocalModel «B» p)
 abbrev model (s : ℝ) i (v : Unit → L.R i) : «B» :=
   L.lab.scl s * L.lift i F v ()
 theorem model_av {s } (hs : Z s) i v : L.lab.av (model L s i v) ≤ 1 :=
@@ -47,7 +47,7 @@ theorem conclude {c d a b t }
   rw [← add_sub_assoc, le_sub_iff_add_le, ← add_zero <| Asymptotic.outer _ _ G Asymptotic.mk «u» d +
     _,
     ← map_zero <| Asymptotic.outer .., ← Asymptotic.mk_eq_zero.mpr he]
-  simp  [Asymptotic.outer_mk,  Asymptotic.mk_add]
+  simp  [Asymptotic.outer_mk]
   apply Asymptotic.mk_mono <;> assumption
 
 theorem env «S» Y :
@@ -83,14 +83,14 @@ theorem penaltyTheory [Costs] [Bose] : PenaltyTheory where
       filter_upwards [ok,large] with ω hw hb
       obtain ⟨_,_,_,h0,hm,_⟩ := hw
       refine .of_forall names i _ «k» J
-      simp only [g, neg_neg, Fintype.prod_unique]
+      simp  [g, neg_neg]
       exact Leg.gen_series W model_av _ (by positivity) i h0 hm |>.mem _
       filter_upwards [ok,large] with ω hw hb
       obtain ⟨_,_,_,_,hm,hw⟩ := hw
       intro j
       constructor
       intro «k» k' h
-      simp only [net, Trial.scores, «T», Fintype.sum_unique, g]
+      simp only [net,  Fintype.sum_unique]
       exact sub_le_sub (mul_le_mul_of_nonneg_right w Nat.cast_le.mpr h _
         <| by positivity) <| neg_le_neg <| hm <| h _
       intro d n _
@@ -104,7 +104,7 @@ theorem penaltyTheory [Costs] [Bose] : PenaltyTheory where
     have hs := div_nonneg hs.le hb.le
     filter_upwards [perm _ hs _ _ hz] with i hi
     obtain ⟨σ,hσ⟩ := hi
-    simp  [Trial.raw, plain, Fintype.sum_unique, «T», env]
+    simp  [ plain, «T», env]
     apply Penalty.transfer _ «S» hc _ ht W model_av _ hs i h0 hm hb σ hσ ..
     intro x
     apply hz x |>.le.trans

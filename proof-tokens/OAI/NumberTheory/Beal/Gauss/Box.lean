@@ -12,8 +12,8 @@ accommodate all samples. This uses a small model in `Type`.
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss
-open Filter Topology OAI.NumberTheory.ExtendedRiemannHypothesis Cone
-open OAI.NumberTheory.Transcendence.Arith OAI.NumberTheory.Transcendence.Tensor
+open Filter  OAI.NumberTheory.ExtendedRiemannHypothesis Cone
+  OAI.NumberTheory.Transcendence.Arith OAI.NumberTheory.Transcendence.Tensor
 variable {A «B» K «X»} [Field A] [Field «B»] [Field K] [NumberField K]
 structure Box (H : ColdPrice A) (a : Arena A «B») where
   Ω : Type
@@ -27,7 +27,7 @@ structure Box (H : ColdPrice A) (a : Arena A «B») where
   continuous_price {«X» : Type} [Finite «X»] L («T» : «X» → «B») :
     Continuous ν s lab s |>.price.real L «T»
 attribute [instance] Box.top Box.compact
-variable {H} {a : Arena A «B»} {i t v}
+variable {H} {a : Arena A «B»} 
 def Box.Covers (b : Box H a) i (v : FinPlace K) t :=
   ∀ p : H.Sample i t v,
     E s (Q x V b.lab s av F a.emb x = p.av x) ∧
@@ -42,20 +42,18 @@ structure Valid (H : ColdPrice A) (a : Arena A «B») (g : «B» → ℝ) p  whe
 
 abbrev Code («B» : Type) := («B» → ℝ) × ((n : ℕ) → Layout Plane F Fin n → (Fin n → «B») → ℝ)
 def code (p : PriceAt «B») : Code «B» := (p.av, k p.price.real)
-section
 variable [Finite «X»]
 def rd (L : Layout ..) «T» (c : Code «B») :=
   c.2 _ F L.comap V Finite.equivFin «X» symm <| «T» ∘ V Finite.equivFin «X» symm
 theorem rd_code L («T» : «X» → «B») p :
     rd L «T» F code p = p.price.real L «T» := p.price.real_comap ..
-end
 
 variable [CharZero A] [Algebra.IsAlgebraic ℚ A]
 
 theorem exists_box [IsAlgClosed A]
     (he : Extending a) H i (v : FinPlace K) d :
     ∃ b : Box H a, Q t OVal t → t ≤ d → b.Covers i v t := by
-  have auxLemma (H : ColdPrice A) i (v : FinPlace K)
+  have auxLemma _ i _
     d x : E c Q t OVal t → t ≤ d → ∀ p : H.Sample i t v, p.av x ≤ c
   obtain ⟨z,hz,h⟩ := (IsFractionRing.isAlgebraic_iff ℤ .. |>.mpr
     <| Algebra.IsAlgebraic.isAlgebraic («R» := ℚ) x).exists_integral_multiple

@@ -2,15 +2,14 @@
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Beal.WindowPrice.Standard
 
-noncomputable section
+
 
 namespace OAI.NumberTheory.Beal.Packet
-open NumberField OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus WindowPrice
+open  OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus WindowPrice
 variable {K} [Field K] [NumberField K] {q A} [Fintype A]
 section
 variable {v : FinPlace K} {κ} {L : ScaledModel v κ} {«W» : World L.series}
-  («P» : Packet K q A) {x}
-variable {a s «u» h m}
+  («P» : Packet K q A) {x a s «u» h m}
 theorem sees_tap :
     W.Sees (P.tap «u» h m |>.read L) x ↔ W.Assigns (k P.env) x ∧
       Q i W.HasTapMod P.angle.cut h m μ «k» «w» P.row «u» i <| x «k» «w» := by
@@ -36,7 +35,7 @@ theorem sees_markers_iff :
   simp
   induction slots a using Multiset.induction_on with
   | empty => simp [hx]
-  | cons s m ih => simp [ih, forall_eq_or_imp]
+  | cons s m ih => simp [ih]
 
 /-- Recognizing the marker reading with zero lid slope. -/
 theorem read_marker (L : ScaledModel v κ) a s h :
@@ -69,7 +68,7 @@ end
 
 variable {v : FinPlace K} {κ}
   («P» : Packet K q A) (L : ScaledModel v κ) [L.WindowLaws]
-variable (a s) {g h}
+  (a s) {g h}
 
 theorem read_marker_ub (hle : g ≤ h) :
     P.marker a s h |>.read L |>.UB (P.marker a s g |>.read L)

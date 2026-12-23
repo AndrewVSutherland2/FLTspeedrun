@@ -12,11 +12,9 @@ namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 open Classical
 variable {K «X» : Type}
 def pulse («k» : Socket K)  := postAt «k» 1 + postAt k.swap (-1)
-
-section
 variable (sock : «X» → Port → Socket K)
 /-- Charges contributed by a row of sockets. -/
-def socketCharge (x : «X»)  := S p pulse G sock x p
+def socketCharge x   := S p pulse G sock x p
 
 theorem socketCharge_le_iff m :
     (Q «k» V m.map F socketCharge sock sum «k» ≤ 0) ↔ Bal sock m := by
@@ -25,16 +23,14 @@ theorem socketCharge_le_iff m :
   induction s using Multiset.induction_on with
   | empty => simp
   | cons j s ih =>
-    rw [Multiset.map_cons, Multiset.sum_cons, Pi.add_apply, Multiset.count_cons,
+    rw [ Multiset.count_cons,
       Multiset.count_cons]
-    simp  [pulse, Pi.add_apply, postAt_apply, (by rw [← Prod.swap_injective.eq_iff, Prod.swap_swap]
-      : «k» = j.swap ↔ k.swap = j)]
+    simp  [pulse,  postAt_apply]
     grind
   simp_rw [(by
-    simp  [sockets, Multiset.map_bind, Multiset.map_tab, Multiset.sum_bind, Multiset.sum_tab]
-    rfl : V m.map F socketCharge sock sum = (sockets .. |>.map pulse).sum), auxLemma]
-  grind [Bal, inBal_count, le_antisymm]
-end
+    simp  [sockets, Multiset.map_bind, Multiset.sum_tab]
+    rfl : V m.map F socketCharge sock sum = (sockets .. |>.map pulse).sum)]
+  grind [Bal, inBal_count]
 
 variable {c : Codec K} {«w»} {«S» : Signals «X»} {«k»}
 theorem emits_socketCharge {sock }
@@ -59,13 +55,13 @@ variable {«V» Y : Type} [Finite K] [Finite «V»] {«G» : Map «V»}
 
 theorem socketCharge_sparse [Fintype Y] {sock : «X» → Port → Socket K}
     {f } (key : «X» → Y) (h : G.Match <| onPorts sock f) :
-    S y load ((Multiset.tab f |>.filter (key · = y)).map
+    S y load (Multiset.tab f |>.filter (key · = y)|>.map
       <| socketCharge sock).sum ≤
       Nat.card {d  // key F f d.1 ≠ key F f (G.flip d).1} * 2 := by
-  have auxLemma' («k» : Socket K) : pulse k.swap = - pulse «k»
-  ext ; simp  [pulse, Prod.swap_swap, Pi.add_apply, Pi.neg_apply, postAt_apply]
+  have auxLemma' «k»  : pulse k.swap = - pulse «k»
+  ext ; simp  [pulse,  postAt_apply]
   grind
-  have auxLemma {D A : Type} [Fintype D]
+  have auxLemma {D A } [Fintype D]
     (f : D → A → ℤ) {g } (hg : Function.Involutive g) (h : Q d f F g d = - f d) :
     S d f d = 0
   have he : - S d f d = S d f d
@@ -78,7 +74,7 @@ theorem socketCharge_sparse [Fintype Y] {sock : «X» → Port → Socket K}
   unfold m; rw [h d, auxLemma']
   let «tail» d := if q d ≠ q F G.flip d then m d else 0
   have cyc y :
-      ((Multiset.tab f |>.filter (key · = y)).map
+      (Multiset.tab f |>.filter (key · = y)|>.map
         <| socketCharge sock).sum = S d if q d = y then «tail» d else 0
   calc
     _ = S d if q d = y then m d else 0 := by

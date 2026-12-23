@@ -12,7 +12,7 @@ Authors: Yury Kudryashov
 import OAI.NumberTheory.Beal.JetBounds.Frame
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
-open Profile MeasureTheory Filter
+open Profile MeasureTheory 
 variable {p}
   {b : Budget p} {D D' t r}
 
@@ -29,7 +29,7 @@ theorem ext_pos (h : Q r OVal r → f r = g r) : f = g := by
   rw [f.off hr, g.off hr]
 
 section
-variable (g : Strip b)
+variable (g )
 theorem nonneg r : Z g r := by
   rcases lt_or_ge 0 r with hr | hr
   exact g.win.le hr
@@ -53,7 +53,7 @@ theorem exists_on (g : Strip b) : E D g.On D := by
   exact hd mk hm.1 hm.2.trans_lt <| lt_add_one _
 
 /-- Height bound. -/
-def Ceil (g : Strip b) (t : ℝ)  := Q r OVal r → g r ≤ t
+def Ceil (g : Strip b) t   := Q r OVal r → g r ≤ t
 theorem Ceil.nonneg (h : g.Ceil t) : Z t := g.nonneg 1 |>.trans <| h _ one_pos
 theorem Ceil.mono {«u» } : g.Ceil t → t ≤ «u» → g.Ceil «u» := fun h hle r hr => h r hr |>.trans hle
 theorem Low.mono {«E» E' }: g.Low «E» → «E» ≤ E' → g.Low E' := fun h hle r hr => h r hr |>.trans hle
@@ -114,7 +114,7 @@ instance : Lattice <| Strip b :=
     .rfl .rfl (μ _ _ rfl) μ _ _ rfl
 
 section
-variable (f g : Strip b)
+variable (f g )
 @[simp] theorem sup_apply r : (f ⊔ g) r = max F f r F g r := rfl
 @[simp] theorem inf_apply r : (f ⊓ g) r = min F f r F g r := rfl
 end
@@ -145,18 +145,15 @@ def clip (b : Budget p) φ (hφ : Window 0 φ) : Strip b where
     μ r hr ite_eq_left hr ▸ min_le_left ..
   low hr := by rw [ite_eq_left hr, ← le_div_iff₀' hr]; exact min_le_right ..
   off hr := ite_eq_right hr.not_gt
-
-section
 variable {φ hφ }
 theorem clip_apply (hr : OVal r) :
     clip b φ hφ r = min F φ r cap b.energy r := ite_eq_left hr
 theorem clip_of_low : OVal r → r * φ r ≤ b.energy → clip b φ hφ r = φ r := by
   intro hr h
   rw [clip_apply hr, min_eq_left <| le_div_iff₀' hr |>.mpr h]
-end
 
 /-- Rectangle on a band, with clipping. -/
-def rect (b : Budget p) (D : Band) (t : ℝ)  := clip b G D.up 0 t <| D.window_up ..
+def rect (b : Budget p) (D : Band) t   := clip b G D.up 0 t <| D.window_up ..
 theorem le_rect (ht : Z t) : g ≤ rect b D t ↔ g.On D ∧ g.Ceil t := by
   constructor
   intro h
@@ -187,7 +184,7 @@ theorem rect_flat : Z t → D.hi * t ≤ b.energy → (rect b D t).Flat D t := b
   simpa [D.up_of_notMem _ _ hd] using b.pos.le
 
 section
-variable (g : Strip b)
+variable (g )
 /-- Lower a strip measurably. -/
 def lower φ (hm : Measurable φ) (h : Q r OVal r → Z φ r ∧ φ r ≤ g r)
     (ho : ∀ r ≤ 0 , φ r = 0) : Strip b := ⟨φ,
@@ -208,7 +205,7 @@ theorem cool_apply (ht : Z t) r : g.cool t r = max 0 C F g r t := by
   simp [cool, lower, max_eq_left ht]
 
 /-- Decrease energy by t (if positive). -/
-def tilt (t : ℝ)  :=
+def tilt t   :=
   by
   apply g.lower (ν r max 0 <| g r - max cap t r 0) w measurable_const.max g.measurable.sub
       (measurable_const.div measurable_id' |>.max measurable_const) μ r _ mk Res le_max_left
@@ -309,7 +306,7 @@ theorem Chord.area : Chord t f g «k» → k.area = C 1 t * f.area + t * g.area 
 theorem Flat.area : g.Flat D t → g.area = D.len * t := by
   intro h
   have he := D.integral_up 0 t
-  simp  [sub_zero, max_eq_right h.1] at he
+  simp  [ max_eq_right h.1] at he
   exact V integral_congr_ae F logHaar_ae_pos.mono h.2 trans he
 
 theorem area_sup : Disjoint f g → (f ⊔ g).area = f.area + g.area := by
@@ -339,7 +336,7 @@ theorem reflect (h: g.On D) {«E»}: OVal «E» → ∃ (f «k»: Strip b) (t «
   have hm : OVal max «M» 1 := lt_max_of_lt_right one_pos
   have ha  := div_pos hv hm
   have ha1  := add_pos one_pos ha
-  have ag x (hx : OVal x) : a * g x ≤ r x
+  have ag x hx  : a * g x ≤ r x
   by_cases hd : x ∈ D
   rw [hr.of_mem hd]
   apply mul_le_mul_of_nonneg_left F X hM x hx trans Res le_max_left ha.le |>.trans_eq

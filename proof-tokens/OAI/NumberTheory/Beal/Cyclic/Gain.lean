@@ -6,23 +6,20 @@ namespace OAI.NumberTheory.Beal.Cyclic.Shape
 open Real
 /-- Valuation of the row determinant, equal to the loss in extracting square roots. -/
 def wild (p : ℕ) : ℝ := if p = 2 then 1 else 0
-
-section
-variable (p : ℕ) (short : Bool)
+variable (p ) (short : Bool)
 /-- Value of content of a flag row (cyclic matrix at flag root). -/
 def vf :=
   if short then wild p else wild p / 2
 
 /-- Depth in flag coordinates. -/
-def depth (m : ℝ)  := m - 2 * vf p short
-end
+def depth m   := m - 2 * vf p short
 
 /-- Active sign: short flags near +1. -/
 def ε {«R» } [One «R»] [Neg «R»] (short : Bool) : «R» :=
   if short then 1 else -1
 
 /-- Weight estimate per unit in jet parameters c,d. -/
-def score (q σ c d : ℝ)  := 2 * (exp (-σ / 2) * sqrt q * sqrt M d C M 2 c d - c) / C q 1
+def score q σ c d   := 2 * (exp (-σ / 2) * sqrt q * sqrt M d C M 2 c d - c) / C q 1
 
 /-- Local estimates available in cyclic height inequality. -/
 inductive «Local» (p : Nat.Primes) q (x : PadicAlgCl p.val) gain : Prop
@@ -46,7 +43,6 @@ theorem score_scale_one q σ d {t } : Z t → score q σ t M t d = t * score q �
 end OAI.NumberTheory.Beal.Cyclic.Shape
 
 namespace OAI.NumberTheory.Beal.Cyclic
-section
 open Real Spectral Shape
 def freq (q : ℝ) (hq : 1 < q) : Band := ⟨q⁻¹,
     1,
@@ -66,7 +62,7 @@ def Shape.penalty («F» : Flag)  := log (F.α 0^2 + F.α 1^2) / 2
 /-- Height correction at a finite place. -/
 def Shape.corr {p } [Fact p.Prime] («w» z : PadicAlgCl p)  :=
   log (max 1 ‖z‖) - log (max ‖row «w» z 0‖ ‖row «w» z 1‖)
-def Shape.Witness {p } [Fact p.Prime] {q : ℝ} (hq : 1 < q) («w» z : PadicAlgCl p) (g : ℝ)  :=
+def Shape.Witness {p } [Fact p.Prime] {q } hq  («w» z : PadicAlgCl p) g   :=
   corr «w» z ≤ wild p * log p ∧
     E «F» F.FitsLocal G row «w» z ∧
       Credible «F» F penalty «F» q hq (g * log p - 2 * corr «w» z) ∧
@@ -75,11 +71,10 @@ def Shape.Witness {p } [Fact p.Prime] {q : ℝ} (hq : 1 < q) («w» z : PadicAlg
         g = 0 ∧ F.Null)
 
 def LocalBridge  :=
-  ∀ (p : Nat.Primes) q (hq : 1 < q) «w» z t d,
+  ∀ p  q (hq : 1 < q) «w» z t d,
     Root «w» → z ^ 2 = t → t ≠ 1 → t ≠ -1 → «Local» p q t d → Witness hq «w» z d
-end
 
-open Real Spectral MeasureTheory Set
+open Real Spectral MeasureTheory 
 variable {q}
 /-- Use logarithmic frequency `t = log u`. -/
 theorem psi_freq («F» : Flag) hq :
@@ -93,7 +88,7 @@ theorem psi_freq («F» : Flag) hq :
       exp_neg, exp_log <| zero_lt_one.trans hq, exp_zero] : exp ⁻¹' freq .. = Set.Ico _ 0),
         integral_Ico_eq_integral_Ioc,
     intervalIntegral.integral_of_le <| by linarith [log_pos hq]]
-  simp only [div_eq_mul_inv, exp_neg]
+  simp  [div_eq_mul_inv, exp_neg]
 
 theorem integral_exp_neg x a b :
     ∫ t in a..b, x * exp (-t) = x * (exp (-a) - exp (-b)) := by
@@ -119,7 +114,7 @@ theorem integral_min a {x «w»}: OVal x → OVal «w» → (log x - log «w» -
   intro hx hw
   let b := log x - log «w»
   have hcross : x * exp (-b) = «w»
-  grind [neg_sub, exp_sub, exp_log, mul_div_cancel₀]
+  grind [neg_sub, exp_sub, exp_log]
   let f := ν t min «w» <| x * exp (-t)
   have hf : Continuous f
   fun_prop
@@ -141,7 +136,7 @@ theorem Credible.zero hq σ (hw : F.w = 0) (hd : F.d ≤ 0)
   have hc := F.c_nonneg
   constructor
   rw [psi_freq, hw, zero_mul, sub_zero]
-  have h t : min 0 G min C M M 2 F.c F exp (-t) 0 M F.d F exp (-t) = F.d * exp (-t)
+  have h t : min 0 G min C M M 2 F.c F exp (-t) 0 M F.d F exp _ = F.d * exp _
   have hn := mul_nonpos_of_nonpos_of_nonneg hd (exp_pos <| -t).le
   rw [sub_zero, min_eq_right <| hn.trans <| by positivity, min_eq_right hn]
   simp_rw [h]
@@ -153,7 +148,7 @@ theorem Credible.zero hq σ (hw : F.w = 0) (hd : F.d ≤ 0)
   positivity
   simpa [hw] using mul_nonpos_of_nonneg_of_nonpos (by linarith) <| hg.trans hd
 
-def chosenW (q σ c d : ℝ)  := exp (-σ / 2) * sqrt q * sqrt M d C M 2 c  d
+def chosenW q σ c d   := exp (-σ / 2) * sqrt q * sqrt M d C M 2 c  d
 theorem chosenW_nonneg q σ c d : Z chosenW q σ c d := by
   unfold chosenW; positivity
 
@@ -162,8 +157,8 @@ theorem Credible.chosen hq {σ } (hσ : Z σ)
         Credible «F» σ q hq g :=
   by
   have auxLemma («F» : Flag) hq :
-    F.psi G freq q hq = ((∫ t in -log q..0, min F.w M F.d F exp (-t)) +
-      ∫ t in -log q..0, min F.w M C M 2 F.c F.d F exp (-t)) - log q * F.w
+    F.psi G freq q hq = ((∫ t in -log q..0, min F.w M F.d F exp _) +
+      ∫ t in -log q..0, min F.w M C M 2 F.c F.d F exp _) - log q * F.w
   have hi x : IntervalIntegrable (ν t min F.w <| x * exp (-t)) volume (-log q) 0
   apply Continuous.intervalIntegrable
   fun_prop
@@ -187,7 +182,7 @@ theorem Credible.chosen hq {σ } (hσ : Z σ)
   linarith [F.d_le]
   have hw' : OVal F.w
   rw [hw]; unfold chosenW; positivity
-  have hupper : F.w ≤ sqrt q * exp (-σ / 2) * F.c
+  have hupper : F.w ≤ sqrt q * exp _ * F.c
   rw [hw, chosenW, mul_comm <| sqrt q]
   gcongr
   rw [Real.sqrt_le_left hc]
@@ -198,8 +193,7 @@ theorem Credible.chosen hq {σ } (hσ : Z σ)
   linear_combination integral_min _ hd hw' + integral_min _ hd' hw' + 2 * F.w * (by
     rw [hw, chosenW, log_mul (by positivity) <| by positivity,
       log_mul (by positivity) <| by positivity, log_exp, log_sqrt V zero_lt_one.trans hq le,
-      log_sqrt <| by positivity, log_mul hd.ne' hd'.ne'] : log F.w = -σ / 2 + log q / 2 + (log F.d +
-        log C M 2 F.c F.d) / 2)
+      log_sqrt <| by positivity, log_mul hd.ne' hd'.ne'] : log F.w = -σ / 2 + log q / 2 + _ / 2)
   grind
   assumption
   have hlow : 1 / sqrt q * F.w ≤ F.c

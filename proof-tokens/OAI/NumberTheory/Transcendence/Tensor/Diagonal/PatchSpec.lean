@@ -41,7 +41,7 @@ variable {«V» I : Type}
 def LocalRule.messages (r : «V» → LocalRule) (s : Q v r v |>.state) (d : Dart «V»)  :=
   r d.1 |>.msg F s d.1 d.2
 theorem LocalRule.card_states [Finite «V»] {r: «V» → LocalRule} {«w» } (hr : Q v r v |>.Small «w») :
-    Nat.card (Q v r v |>.state) ≤ eK  M «w» F Nat.card «V» := by
+    Nat.card Q v r v |>.state ≤ eK  M «w» F Nat.card «V» := by
   let := Fintype.ofFinite «V»
   rw [Nat.card_pi, pow_mul, Nat.card_eq_fintype_card ,
     ← Finset.card_univ, ← Finset.prod_const]
@@ -54,7 +54,7 @@ theorem LocalRule.abs_prod_wt [Fintype «V»] {r : «V» → LocalRule}
   simp
 
 namespace Map
-variable («G» : Map «V») (r) (leg : I → Dart «V») (x : I → ℕ × ℕ)
+variable («G» : Map «V») (r leg ) (x : I → ℕ × ℕ)
 structure Matched (m : Dart «V» → ℕ × ℕ)  where
   flip d : d ∉ Set.range leg → m F G.flip d = V m d swap
   leg i : m F leg i = x i
@@ -132,13 +132,13 @@ structure Bounds (t : Piece s) (K «M» L H «w» : ℕ)  where
 end Piece
 
 /-- All patches of size ≤ K and width w expand within given budgets. -/
-def CanExpand (K «M» L H «w» : ℕ)  :=
+def CanExpand K «M» L H «w»   :=
   ∀ {«V» } [Finite «V»] (_ : Nat.card «V» ≤ K)
     («G» : Map «V») r (_ : Q v r v |>.Small «w») {s } (_ : OVal s)
     leg (_ : Function.Injective leg) (_ : Q i G.flip F leg i = leg i),
     ∃ (c : ℕ) (t : Fin c → Piece s),
       c ≤ eK  M 2 «w» ∧
-      (Q i t i |>.Bounds K «M» L H «w») ∧
+      Q i t i |>.Bounds K «M» L H «w» ∧
       Q x G.partition r leg x =
         S i T 2 ℝ ^ V t i e * V t i eval x
 end Patch

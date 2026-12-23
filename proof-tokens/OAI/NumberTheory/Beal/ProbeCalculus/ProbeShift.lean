@@ -3,14 +3,12 @@ import OAI.NumberTheory.Beal.ProbeCalculus.ProbeValuation
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
-open scoped Classical
-variable {ι : Type} {«u»} {L : Series «u»} {«W» : World L}
-  {«X» Y : ι → Type}
-  {A : Q i Env F «X» i} {«B»}
-  {«C» : ι → Type} [Q i Finite F «C» i] [Q i Nonempty F «C» i]
-  {I «J»} {a b c : Plane} {s t : ι → Plane}
-  {x x' : W.Val «X»} {y} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-section
+  Classical
+variable {ι } {«u»} {L : Series «u»} {«W» : World L}
+  {«X»  : ι → Type}
+  {A : Q i Env F «X» i} 
+  {«C» I «J»} {a b  : Plane} {s t }
+  {x  : W.Val «X»}  [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
 namespace Raw
 variable {b : Q i Body F L.lab i F «X» i}
 /-- Seedless port context. -/
@@ -41,7 +39,7 @@ theorem res_ofBody : Valid L b → «J» ≤ I → (ofBody L I b).res «J» = of
 
 theorem shiftSeq_ofBody I (h : Valid L b) s :
     (ofBody L I b).shiftSeq s = ofBody L I ν i b i |>.shift <| s i := by
-  simp [← mk_ofBody h, ← mk_ofBody <| valid_shift h s, ← mk_shift, Raw.ofBody, Raw.shift]
+  simp [← mk_ofBody h, ← mk_ofBody <| valid_shift h s, ← mk_shift, Raw.ofBody]
 end
 
 abbrev tapPort (L : Series «u») (I : Sector) «X»
@@ -70,9 +68,9 @@ theorem defect_tapSeq a b :
     (tapSeq a : Probe L I «X»).defect F tapSeq b =
       Asymptotic.mk «u» ν i I.width (ν r max (temp r F a i - temp r F b i) 0)
           * Real.log w Nat.card «X» i:= by
-  rw [← mk_tap a, defect_mk_tap, Ctx.inc_tap, Ctx.price, Ctx.price, ← Asymptotic.mk_sub]
+  rw [← mk_tap a, defect_mk_tap, Ctx.inc_tap]
   refine congrArg _ <| funext ν i J
-  simp only [Ctx.more_A, Ctx.more_b, tapPort, Raw.naked]
+  simp  [ Raw.naked]
   have hp := Body.taps_union F L.lab i {a i} {b i} (id : «X» i → «X» i)
   simp at hp
   rw [add_comm, ← hp, Costs.cost_atom _ _ _ <| Finset.insert_nonempty ..,
@@ -120,7 +118,6 @@ omit [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
 theorem assigns_shift_iff (hx : W.Assigns A x) : V W.shift a Assigns A x ↔ W.At (-a) x :=
   assigns_shift (s := Function.const _ a).trans <| and_iff_right hx.loc
 end World
-end
 
 /-! ### Shift identities -/
 
@@ -137,9 +134,9 @@ theorem eq_shiftSeq (h : ∀ («W» : World L) (x : W.Val «X»),
   rw [has_shiftSeq,h]
 
 section
-variable {a b : ι → Plane}
+variable {a  : ι → Plane}
 section
-variable («P» : Probe L I «X»)
+variable («P» )
 @[simp] theorem shiftSeq_zero : P.shiftSeq 0 = «P» := by
   obtain ⟨«P»,rfl⟩ := mk_surjective «P»
   rw [← mk_shift, Raw.shift_zero]
@@ -152,7 +149,7 @@ end
 
 theorem shiftSeq_tapSeq a b : (tapSeq a : Probe L I «X»).shiftSeq b = tapSeq B a b := by
   refine eq_shiftSeq J |>.symm
-  simp_all [has_tapSeq, World.shiftSeq_typed, World.shiftSeq_atSeq, add_sub_cancel_right]
+  simp_all [has_tapSeq,  World.shiftSeq_atSeq]
 
 @[simp] theorem defect_shiftSeq («P» «Q» : Probe L I «X») a :
     V P.shiftSeq a defect F Q.shiftSeq a = P.defect «Q» := by
@@ -169,25 +166,25 @@ theorem defect_sub_defect («P» «Q»: Probe L I «X»): P.defect «Q» - Q.def
 end
 
 section
-variable («P» : Probe L I «X»)
+variable («P» )
 @[simp] theorem shift_zero : P.shift 0 = «P» := shiftSeq_zero «P»
 theorem shift_shift a b : V P.shift a shift b = P.shift B a b :=
   shiftSeq_shiftSeq ..
 theorem shift_tap a b : (tap a : Probe L I «X»).shift b = tap B a b := shiftSeq_tapSeq ..
 theorem len_shift a :
     V P.shift a len = P.len + (tap a : Probe L I «X»).len := by
-  rw [← zero_add a, ← shift_tap, zero_add, ← sub_eq_iff_eq_add, ← defect_sub_defect]
-  simp  [shift, defect_shiftSeq, defect_sub_defect, len_tap_zero, sub_zero]
+  rw [← zero_add a, ← shift_tap,  ← sub_eq_iff_eq_add, ← defect_sub_defect]
+  simp  [shift,  defect_sub_defect]
 end
 
-variable («P» «Q» : Probe L I «X»)
+variable («P» «Q» )
 @[simp] theorem defect_shift a :
     V P.shift a defect F Q.shift a = P.defect «Q» := defect_shiftSeq ..
 variable {«P» «Q»} in
 @[simp] theorem shift_le_shift_iff : P.shift a ≤ Q.shift a ↔ «P» ≤ «Q» := shiftSeq_le_shiftSeq_iff
 theorem shift_sup a : («P» ⊔ «Q»).shift a = P.shift a ⊔ Q.shift a := by
   refine eq_shiftSeq  J |>.symm
-  simp_all [shift, has_sup, has_shiftSeq]
+  simp_all [shift,  has_shiftSeq]
 
 theorem shift_inf a : («P» ⊓ «Q»).shift a = P.shift a ⊓ Q.shift a := by
   refine eq_shiftSeq  J |>.symm
@@ -208,7 +205,7 @@ end Raw
 namespace Probe
 theorem defect_eq_mk I («P» «Q» : Raw L «X») :
     X «mk» I «P» defect G «mk» I «Q» = Asymptotic.mk «u» W Raw.defectAt I «P» «Q» := by
-  rw [defect_mk, Ctx.inc, Ctx.price, Ctx.price]
+  rw [defect_mk, Ctx.inc]
   rfl
 
 theorem displacement_le («P» «Q» : Probe L I «X») s :
@@ -245,7 +242,7 @@ theorem displacement_le («P» «Q» : Probe L I «X») s :
   refine defect_triangle _ _ _ |>.trans
     <| add_le_add (defect_shiftSeq ..).le <| defect_triangle _ _ _
 
-variable («P» : Probe L I «X»)
+variable («P» )
 theorem shiftSeq_mono {a b }
     (h : tail i «u» Local r I temp r F a i ≤ temp r F b i) : P.shiftSeq a ≤ P.shiftSeq b := by
   have hd := displacement_le F P.shiftSeq b F tapSeq b <| a-b

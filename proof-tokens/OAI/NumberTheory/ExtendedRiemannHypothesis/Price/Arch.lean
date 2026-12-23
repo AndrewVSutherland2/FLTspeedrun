@@ -6,7 +6,7 @@ noncomputable section
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis
 section
 open OAI.NumberTheory.Transcendence.Tensor
-open scoped Classical
+  Classical
 /-- Logarithm in `WithBot ℝ`, bot if input zero. Used for nonnegative
 arguments. -/
 def logBot (x : ℝ) : WithBot ℝ := if x = 0 then ⊥ else Real.log x
@@ -15,10 +15,10 @@ def logBot (x : ℝ) : WithBot ℝ := if x = 0 then ⊥ else Real.log x
 def expBot : WithBot ℝ → ℝ := WithBot.recBotCoe 0 Real.exp
 
 /-- Strict scaling, sending bot to bot regardless of the factor. -/
-def scaleBot (a : ℝ) (x : WithBot ℝ)  := x.map (a * ·)
+def scaleBot a  (x : WithBot ℝ)  := x.map (a * ·)
 
 /-- LogSumExp in `WithBot ℝ` at nonnegative width `w`. -/
-def soft {I } [Fintype I] («w» : ℝ) (c : I → WithBot ℝ)  :=
+def soft {I } [Fintype I] «w»  (c : I → WithBot ℝ)  :=
   if «w» = 0 then Finset.univ.sup c else
     scaleBot «w» <| logBot <| S i expBot (scaleBot «w»⁻¹ <| c i)
 
@@ -58,7 +58,7 @@ structure Price {«S» K } [Field K] («W» : Finset «S» → ℝ) (v : Absolut
 
 /-- Real value, default zero for the zero tensor. -/
 def FlexPrice.real {«S» K «X» } [Field K] {v : AbsoluteValue K ℝ}
-    («P»: FlexPrice «S» v) [Finite «X»] (L: Layout «S» «X») («T»: «X» → K):= P.val L «T» |>.unbotD 0
+    («P»: FlexPrice «S» v) [Finite «X»] (L: Layout «S» «X») «T»:= P.val L «T» |>.unbotD 0
 
 /-- Price on the plane. -/
 abbrev PlanePrice {K } [Field K] (v : AbsoluteValue K ℝ) := Price Flat.width v
@@ -95,7 +95,6 @@ namespace FlexPrice
 variable («P» : FlexPrice «S» v)
 section
 variable [Finite «X»] [Finite Y]
-section
 variable (L : Layout «S» «X»)
 @[simp]
 lemma val_zero : P.val L 0 = ⊥ := P.val_eq_bot.mpr rfl
@@ -110,9 +109,6 @@ lemma val_le_real «T» : P.val L «T» ≤ ↑ G P.real L «T» := by
   rcases eq_or_ne «T» 0 with rfl | h
   simp
   rw [P.val_eq_real L h]
-end
-
-section
 variable {L «M» «T» U } {f : Y → «X»}
 lemma val_le_of_pull_mul
     {g } : M.Local L f → M.Pure g → (Q y v F g y ≤ 1) → (Q y U y = «T» F f y * g y) →
@@ -132,7 +128,6 @@ lemma val_le_of_pull : M.Local L f → (Q y U y = «T» F f y) → P.val «M» U
   apply P.val_le_of_pull_mul hf <| M.pure_const 1
   simp
   simpa
-end
 
 lemma val_pull_le {L «M» } «T» {f : Y → «X»} (hf : M.Local L f) :
     P.val «M» («T» ∘ f) ≤ P.val L «T» := P.val_le_of_pull hf k rfl
@@ -180,7 +175,6 @@ end
 
 section
 variable [Finite «X»]
-section
 variable (L : Layout «S» «X»)
 lemma val_one [Nonempty «X»] : P.val L (k 1) = 0 := by
   let «T» : «X» → K := k 1
@@ -194,9 +188,8 @@ lemma val_one [Nonempty «X»] : P.val L (k 1) = 0 := by
   simp [P.val_eq_real L hT, add_eq_left.mp h]
 
 lemma val_const c [Nonempty «X»] : P.val L (k c) = logBot F v c := by
-  rw [show (k c) = c • k 1 from funext k mul_one _ |>.symm,
+  rw [show _ = c • k 1 from funext k mul_one _ |>.symm,
     P.val_smul, P.val_one, add_zero]
-end
 
 lemma entry_le_val L «T» (x : «X») : logBot w v «T» x ≤ P.val L «T» := by
   have : Nonempty «X» := .intro x
@@ -212,7 +205,7 @@ lemma val_pure {L «T» } (hT : L.Pure «T») (x : «X») (hx : Q y v F «T» y 
   exact (P.val_eq_bot.mpr <| funext ν y v.eq_zero.mp <| le_antisymm (by simpa [hz] using hx y)
       <| v.nonneg _).le.trans bot_le
   rw [← P.val_const L]
-  apply P.val_le_of_pull_mul L.local_id <| L.pure_const («T» x)⁻¹ |>.mul hT
+  apply P.val_le_of_pull_mul L.local_id <| L.pure_const _⁻¹ |>.mul hT
   intro y
   simpa   using V inv_mul_le_iff₀ F v.pos hz mpr <| by simpa using hx y
   grind
@@ -243,10 +236,8 @@ termination_by Fintype.card I
 decreasing_by exact Fintype.card_subtype_lt  (· rfl)
 
 lemma val_tpow [Finite «X»] (L : Layout «S» «X») «T» n :
-    P.val F L.pow n G tpow «T» n = n • P.val L «T» := by simp [Layout.pow, tpow, val_tpi]
+    P.val F L.pow n G tpow «T» n = n • P.val L «T» := by simp [ val_tpi]
 end FlexPrice
-
-section
 variable {«T» : «X» → K}
 lemma tmul_ne_zero {U : Y → K} : «T» ≠ 0 → U ≠ 0 → tmul «T» U ≠ 0 := by
   intro hT hU
@@ -260,7 +251,6 @@ lemma tpi_ne_zero {I } [Fintype I] {«X» : I → Type} {«T» : Q i «X» i →
   exact Function.ne_iff.mpr mk x Finset.prod_ne_zero_iff.mpr μ i _ hx i
 
 lemma tpow_ne_zero (hT : «T» ≠ 0) n : tpow «T» n ≠ 0 := tpi_ne_zero k hT
-end
 
 namespace FlexPrice
 variable («P» : FlexPrice «S» v)
@@ -327,13 +317,11 @@ def archEu {«X» : Type} (v : InfinitePlace K) («T» : «X» → K)  := Real.s
 variable {«X» Y I : Type}
 section
 variable (v)
-section
 variable («T» : «X» → K)
 lemma archEu_nonneg : Z archEu v «T» := Real.sqrt_nonneg _
 
 @[simp] lemma archEu_neg : archEu v (-«T») = archEu v «T» := by
   simp [archEu, InfinitePlace.coe_apply]
-end
 
 lemma archEu_unit [Unique «X»] : archEu v (1 : «X» → K) = 1 := by
   simp [archEu, finsum_eq_sum_of_fintype]
@@ -348,14 +336,14 @@ lemma archEu_pos {«T» : «X» → K} : «T» ≠ 0 → OVal archEu v «T» := 
     receipt x F Finset.mem_univ _ pow_pos F InfinitePlace.pos_iff.mpr hx _
 
 lemma archEu_sum_le s («T» : I → «X» → K) :
-    archEu v (∑ i ∈ s, «T» i) ≤ ∑ i ∈ s, archEu v F «T» i := by
+    archEu v fee i  s «T» i ≤ fee i  s archEu v F «T» i := by
   have auxLemma [Fintype «X»] σ («T» : «X» → K) :
     archEu F .«mk» σ «T» = ‖WithLp.toLp 2 <| σ ∘ «T»‖
   simp [archEu, finsum_eq_sum_of_fintype, EuclideanSpace.norm_eq]
   let := Fintype.ofFinite «X»
   rw [← v.mk_embedding]
   simp_rw [auxLemma, (by
-    ext; simp  : v.embedding ∘ ∑ i ∈ s, «T» i = ∑ i ∈ s, v.embedding ∘ «T» i), WithLp.toLp_sum]
+    ext; simp  : v.embedding ∘ fee i  s «T» i = fee i  s v.embedding ∘ «T» i), WithLp.toLp_sum]
   exact norm_sum_le ..
 
 lemma archEu_tmul [Finite Y] («T» : «X» → K) (U : Y → K) :
@@ -375,7 +363,7 @@ lemma archEu_tpi [Fintype I] {A : I → Type} [Q i Finite <| A i] («T» : Q i A
   simp only [Finset.prod_pow]
 
 lemma archEu_tpow («T» : «X» → K) n :
-    archEu v G tpow «T» n = archEu v «T» ^ n := by simp [tpow, archEu_tpi]
+    archEu v G tpow «T» n = archEu v «T» ^ n := by simp [ archEu_tpi]
 end
 
 variable [NumberField K]
@@ -396,7 +384,7 @@ lemma arch_tmul [Finite «X»] [Finite Y] {«T»: «X» → K} {U: Y → K}: «T
 end Price
 
 variable [NumberField K]
-variable {A} [Field A]
+  {A} [Field A]
 namespace ColdPrice
 /-- A thermal sample above a fixed place of K.
 `av` is the valuation *with* the parameter included. -/
@@ -406,7 +394,7 @@ structure Sample (H : ColdPrice A) (i : K →+* A) (t : ℝ) (v : FinPlace K) wh
   av_map x : av F i x = v.abv x ^ t
   upper {«X» } [Finite «X»] L {«T» : «X» → A} : (Q x av F «T» x ≤ 1) → price.val L «T» ≤ H.val L «T»
 
-variable (H : ColdPrice A)
+variable (H )
 /-- Product formula for one number field. -/
 def ProductFormulaAt (i : K →+* A)  :=
   ∀ {«X» } [Finite «X»] L {«T» : «X» → K},

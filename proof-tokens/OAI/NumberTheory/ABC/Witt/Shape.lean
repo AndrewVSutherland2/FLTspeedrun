@@ -5,16 +5,13 @@ noncomputable section
 open OAI.NumberTheory.Beal.Profile
 namespace OAI.NumberTheory.ABC.Witt.W
 variable {«R» «T» : Type} [CommRing «R»] [CommRing «T»]
-variable {p : ℕ} [Fact p.Prime] {m n : ℕ}
+  {p : ℕ} [Fact p.Prime] {m n : ℕ}
 /-! ## Truncated operations -/
-
-section
 variable (h : m ≤ n)
 lemma trunc_surjective : Function.Surjective <| trunc (p := p) («R» := «R») h :=
   ofFull_surjective.of_comp (g := ofFull)
 
 @[simp] lemma trunc_teich (x : «R») : trunc (p := p) h F teich x = teich x := rfl
-end
 
 open WittVector in
 /-- In a vector of length n+1 only the constant coefficient survives n shifts. -/
@@ -57,7 +54,6 @@ lemma exact_final : Function.Exact final <| trunc (p := p) («R» := «R») n.le
 
 def ghostFun (x : «W» p ..) :=
   ∑ j : Fin <| u n, T p «R» ^ j.val * x.slot j ^ p ^ C n j.val
-section
 variable (x : WittVector p «R»)
 lemma ghostFun_ofFull :
     ghostFun (n := n) F ofFull x = WittVector.ghostComponent n x := by
@@ -69,7 +65,6 @@ def ghost : «W» p u n «R» →+* «R» :=
   ofDesc ghostFun _ ghostFun_ofFull
 lemma ghost_ofFull :
     ghost (n := n) F ofFull x = WittVector.ghostComponent n x := ghostFun_ofFull _
-end
 
 lemma ghost_def (x : «W» p ..) :
     ghost x = ∑ j : Fin <| u n, T p «R» ^ j.val * x.slot j ^ p ^ C n j.val := rfl
@@ -105,7 +100,7 @@ abbrev final_op : Shape.Unary (p^n) 1 .id <| shape p <| u n where
   map_f := map_final
   f_scale c x := by
     ext j
-    simp_all [slot_teich_mul, slot_final, pow_one]
+    simp_all [slot_teich_mul]
 
 lemma reflects_final : final_op p n |>.Reflects := by
   intro

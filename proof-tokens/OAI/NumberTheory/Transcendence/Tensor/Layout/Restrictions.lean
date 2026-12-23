@@ -5,9 +5,9 @@ noncomputable section
 
 namespace OAI.NumberTheory.Transcendence.Tensor.Layout
 section
-variable {«S» S' S'' «X» Y «Z» I K : Type}
-variable {A : I → Type}
-variable (L : Layout «S» «X») («M» : Layout «S» Y) (N : Layout «S» «Z») (D : Q i Layout «S» F A i)
+variable {«S» S' S'' «X» Y «Z» I K }
+  {A : I → Type}
+  (L : Layout «S» «X») («M» : Layout «S» Y) (N : Layout «S» «Z») (D : Q i Layout «S» F A i)
 /-! ## Supports -/
 
 theorem supp_atom (s : «S») «X» : X atom s «X» supp ⊆ {s} := by
@@ -40,7 +40,7 @@ variable (f : «S» → S')
 @[simp]
 theorem supp_map : V L.map f supp = f '' L.supp := by
   ext
-  simp only [supp, Set.mem_ofPred_eq, rel_map, not_forall, Set.mem_image]
+  simp only [supp,  rel_map, Set.mem_image]
   grind
 
 theorem finite_supp [Finite «X»] : L.supp.Finite :=
@@ -105,7 +105,7 @@ theorem at_atom (s : «S») (f : «X» → Y) : atom s «X» |>.At s f := names 
 section
 variable {L «M» N D}
 section
-variable {s } {f }
+variable {s f }
 theorem At.local_atom (h : L.At s f) : L.Local G atom s Y f :=
   (by
     constructor
@@ -120,7 +120,6 @@ theorem At.then_apply (hf : L.At s f) (g : Y → «Z») :
 end
 theorem Local.prod {f g } : L.Local «M» f → L.Local N g → L.Local F M.prod N ν x (f x, g x) :=
   fun hf hg s _ _ e => mk G hf s e hg s e
-section
 variable {f }
 theorem local_pi (h : Q i L.Local F D i (f · i)) : L.Local F pi D f :=
   fun s _ _ e i => h i s e
@@ -145,7 +144,6 @@ theorem Local.rel_iff (h : L.Local «M» f) (hf : Function.Injective f) s x y :
   apply h t
   simpa [et] using hz t
   grind [L.symm]
-end
 
 theorem Local.symm {e : «X» ≃ Y} : L.Local «M» e → M.Local L e.symm := by
   intro h
@@ -218,9 +216,9 @@ contraction (summing out variables of a product layout). These give a
 calculus of restrictions on finite formats.
 -/
 
-variable {«S» S' «X» Y «Z» X' Y' I K K' : Type}
-variable {L : Layout «S» «X»} {«M» : Layout «S» Y} {N : Layout «S» «Z»}
-variable {«T» T' : «X» → K} {U : Y → K} {«V» : «Z» → K}
+variable {«S» S' «X» Y «Z» X' Y' I K K' }
+  {L : Layout «S» «X»} {«M» : Layout «S» Y} {N : Layout «S» «Z»}
+  {«T» T' : «X» → K} {U «V» }
 section Monoid
 variable [CommMonoid K]
 theorem Pure.congr (h : L.Pure «T») (e : Q x «T» x = T' x) : L.Pure T' := funext e ▸ h
@@ -277,7 +275,7 @@ theorem Pure.hom [CommMonoid K'] {«F» } [FunLike «F» ..] [MonoidHomClass «F
     (h : L.Pure «T») (f : «F») : L.Pure (f <| «T» ·) := by
   obtain ⟨s,c,g,hg,e⟩ := h
   use s, f c, μ i x f <| g i x, ν i hg i |>.then_apply f
-  simp  [e, map_mul, _root_.map_prod]
+  simp  [e]
 
 section
 variable (h : L.Pure «T») (s : Finset «S»)
@@ -388,7 +386,7 @@ theorem Pure.contract [Fintype Y] {«T» : «X» × Y → K} : V L.prod «M» Pu
     simpa _ <| by
     intro i y y' he
     simp  [g, hf i (x,y) (x,y') mk _ he], Finset.mul_sum]
-  simp [g, e, Finset.prod_ite_mem, s']
+  simp [g, e,  s']
 
 /-! ## Restriction calculus -/
 
@@ -407,7 +405,7 @@ theorem Res.trans [Finite «X»] [Finite Y] : L.Res «T» «M» U → M.Res U N 
   refine receipt _ V V hf.pull (fun _ _ _ h => ⟨h.1.1,h.2⟩ : L.prod N |>.prod «M» |>.«Local»
       F L.prod «M» a) mul F hg.pull (fun _ _ _ h => ⟨h.2,h.1.2⟩: L.prod N |>.prod «M» |>.«Local» F
           M.prod N b) contract ν z J
-  simp only [e', e, a, b, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  simp only [e', e,  Finset.sum_mul, Finset.mul_sum, mul_assoc]
   rw [Finset.sum_comm]
 
 theorem res_pull_mul [Finite «X»] «T» {f} {g: Y → K}: M.Local L f → M.Pure g → L.Res «T» «M» ν y «T»
@@ -427,7 +425,7 @@ theorem res_pull_mul [Finite «X»] «T» {f} {g: Y → K}: M.Local L f → M.Pu
         fun _ _ _ h => mk h.1.2 h.2
     refine receipt _ (hg.pull h |>.pull hb |>.mul <| pure_eq (fun _ _ _ h => h.1.1) <|
         hf.comp h |>.comp hb).contract ν y J
-    simp only [a, b, Finset.mul_sum]
+    simp only [ b, Finset.mul_sum]
     rw [Finset.sum_comm ]
     simp
 
@@ -463,16 +461,16 @@ theorem Res.tmul [Finite «X»] [Finite X']
       (fun _ _
     _ h => ⟨h.1.2,h.2.2⟩ : D.Local F L'.prod M' b) ν y J
   rw [tmul_apply, e, e', Finset.sum_mul, Fintype.sum_prod_type]
-  simp only [Finset.mul_sum, tmul_apply, a, b]
+  simp only [Finset.mul_sum, tmul_apply]
   grind
 
 /-! ## Multiplexing restrictions -/
 
 /-- Eliminating a shared label. -/
-theorem sum_shared_mul [Nonempty I] [Fintype «X»] [Fintype <| I → «X»] (g : (I → «X») → K) :
+theorem sum_shared_mul [Nonempty I] [Fintype «X»] [Fintype <| I → «X»] (g : _ → K) :
     S x Tensor.shared I «X» K x * g x = S a g k a := by
   classical
-  simp  [Tensor.shared, ite_mul, one_mul, zero_mul, ← Finset.sum_filter]
+  simp  [Tensor.shared, ← Finset.sum_filter]
   refine Finset.sum_bij' (μ x _ x <| Classical.arbitrary I) (names a _ _ a)
       (μ _ _ Finset.mem_univ _)
     (by simp) J (μ _ _ rfl) J

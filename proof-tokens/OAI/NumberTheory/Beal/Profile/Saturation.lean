@@ -8,11 +8,11 @@ noncomputable section
 
 namespace OAI.NumberTheory.Beal.LocalModel.H
 open Cone Profile ProbeCalculus «G» Filter MeasureTheory OAI.NumberTheory.ABC.Witt
-variable {«B»} [Field «B»] [CharZero «B»] {«p» : Nat.Primes}
+variable {«B»} [Field «B»] [CharZero «B»] {«p» }
   {«L» : LocalModel «B» «p»} {I a d f} [Bose]
   {Ω : World L.series}
 omit [Bose] in
-def Low (a d : ℝ) (f : ℝ → ℝ)  := Q r OVal r → r * C F f r a ≤ d
+def Low a d  (f : ℝ → ℝ)  := Q r OVal r → r * C F f r a ≤ d
 local notation "p" => (Probe.tap <| up a : L.Screen I Shape.id)
 local notation "ΣK" "P" => L.raster I Shape.id a f
 lemma has_low_congr (hf : Radial a f) {c} (hc : Score «L» c d) (he : Low a d f)
@@ -41,7 +41,7 @@ lemma raster_pull_final : Radial a f → (L.raster I G W.shape «p» u n a f).pu
       <| W.reflects_final «p» n
 
 lemma raster_push_trunc_succ: Radial a f → (L.raster I G W.shape «p» u n a f).push
-    (k W.trunc n.le_succ |>.toAddMonoidHom) =
+    k W.trunc n.le_succ |>.toAddMonoidHom =
       L.raster I Res W.shape a f := by
   intro hf
   apply Probe.push_eq_of_exact _
@@ -54,10 +54,10 @@ lemma raster_push_trunc_succ: Radial a f → (L.raster I G W.shape «p» u n a f
   rw [raster_pull_final hf, raster_cap hf, raster_cap hf, raster_cap <| hf.dilate ht, (by
     change Measure.sum _ =
       Measure.sum _ + _
-    simp [Measure.sum_fintype, Fin.sum_univ_castSucc] : L.μShape I G W.shape «p» u n 1 =
+    simp [ Fin.sum_univ_castSucc] : L.μShape I G W.shape «p» u n 1 =
       L.μShape I G W.shape «p» n 1 + L.μShape I .id cap 1 («p» ^ n : ℕ)),
     integral_add_measure G integrable_base _ hf <| integrable_base _ hf,
-    Nat.cast_pow, one_div, map_add, μShape_id, μShape_id, ← one_mul (T «p» ℝ ^ n)⁻¹,
+    Nat.cast_pow, one_div, map_add, μShape_id, μShape_id, ← one_mul _⁻¹,
     L.bose.μ_mul I 1 ht, one_mul, integral_map <| by fun_prop]
   exact hf.measurable.sub measurable_const |>.aestronglyMeasurable
 
@@ -68,7 +68,7 @@ lemma has_base_lift n (hf : Radial a f) {x} : Ω.Has (L.raster I .id a f) x → 
   induction n with
   | zero =>
     exact receipt _ (World.has_pull.mp (by
-      simp_all [raster_pull_final, pow_zero, inv_one, one_mul] : Ω.Has (L.raster .. |>.pull F up a
+      simp_all [raster_pull_final] : Ω.Has (L.raster .. |>.pull F up a
         k W.final) x) |>.2) rfl
   | succ n ih =>
     obtain ⟨z, hz, rfl⟩ := ih
@@ -89,13 +89,13 @@ theorem has_raster_frob (hf : Radial a f) (he : Low a (-Real.log F L.av p.val) f
   simp only [Nat.cast_one, div_one] at h
   apply has_low_congr hf ⟨natCast_mem .., by rw [neg_neg, Real.exp_log L.av_p_pos]⟩ he
     (World.has_pull.mp <| hy.mono h).2
-        <| V hx.mono w tap_le_raster hf.dilate ht post_tapSeq μ _ x x ^ («p» ^ n: ℕ)
-  simp [red_natCast, Eventually.of_forall, W.ghost_dvd]
+        <| V hx.mono w tap_le_raster hf.dilate ht post_tapSeq μ _ x x ^ _
+  simp [ W.ghost_dvd]
 end OAI.NumberTheory.Beal.LocalModel.H
 
 namespace OAI.NumberTheory.Beal.LocalModel.Saturation
 open Cone Profile ProbeCalculus «G» H Filter Set MeasureTheory
-open scoped Topology
+  Topology
 variable {«B»} [Field «B»] [CharZero «B»] {«p»}
   {«L» : LocalModel «B» «p»} {«F» : Type} [Finite «F»] {q : ℕ}
 structure Labels («L» : LocalModel «B» «p») q (l : «F» → «B»)  where
@@ -210,7 +210,7 @@ lemma line_cost «μ» [Spectrum «μ»] : a < b → OVal A → OVal D → cost 
   have h₂ (h : r ≤ A) : b - a ≤ C b a * A / r
   apply le_div_iff₀ hr |>.mpr
   simp_all
-  simp only [line, bend, rise, mem_Icc, mem_Ici]
+  simp  [line, bend, rise]
   grind
 
 variable [Nonempty «F»]
@@ -257,7 +257,7 @@ lemma finite_bound (ht : OVal t) :
   have hz : OVal z := div_pos ht hn0
   have e : n * z = t := mul_div_cancel₀ _ hn0.ne'
   suffices ∀ m : ℕ, m * z ≤ t → T(m * z).UB ΣK S F ΣK C M B ΣK fee ΣK tail M m z by
-    simpa only [e] using this n e.le
+    simpa  [e] using this n e.le
   intro m
   induction m with
   | zero =>
@@ -285,7 +285,7 @@ theorem bound: Labels «L» q l → (E m q = p.val ^ m) → IsBand s → OVal A 
   rcases le_or_gt t 0 with ht | ht
   simpa [max_eq_left ht] using Read.le_iff_ub_zero.mp <|
       (names «W» x hx World.sees_tap.mpr ⟨hx.assigns,
-    hx.assigns.zero.cool <| by simpa⟩ : T(t) ≤ G Probe.read (L.raster I Shape.id 0 <| rise 0 t s) K)
+    hx.assigns.zero.cool <| by simpa⟩ : T(t) ≤ G Probe.read _ K)
   rw [max_eq_right ht.le]
   obtain ⟨«k», hk⟩ : E «k» Margin «L» q l «k»
   have ha  :=
@@ -326,7 +326,7 @@ theorem bound: Labels «L» q l → (E m q = p.val ^ m) → IsBand s → OVal A 
     have hm := tendsto_measure_iInter_atTop (by simp)
       (μ _ _ Ici_subset_Ici.mpr)
       mk 1 Spectrum.tail («μ» := L) _ one_pos |>.ne
-    rw [(by ext; simp [exists_gt] : ⋂ x , Ici x = ∅), measure_empty] at hm
+    rw [(by ext; simp [exists_gt] : ⋂ x , Ici x = ∅)] at hm
     simpa   using!
       (ENNReal.tendsto_toReal <| by simp).comp hm : Tendsto (Measure.real L <| Ici ·)
         ..).eventually <| ge_mem_nhds <| div_pos hε ht).exists

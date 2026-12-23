@@ -14,7 +14,6 @@ into the bracket estimate and analytic estimates on profiles as
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux
 open Cone Sensor OAI.NumberTheory.Transcendence.Arith MeasureTheory Profile Asymptotic
-open scoped Classical
 variable {K} [Field K] [NumberField K] {«X»} {A : Env «X»}
   {«J» D N}
 
@@ -27,26 +26,26 @@ def curve (h «T» : ℝ) (γ : Fin u N → ℝ) i (a : P.Piece i) : Curve N whe
   slope j := P.coeffScore h «T» i j + γ j
 
 /-- Stage baseline. Depends on seed parameter and radial measures. -/
-def baseCost (h «T» b : ℝ) (γ : D → Fin u N → ℝ) («μ» : Sector → Measure ℝ)  :=
+def baseCost h «T» b  (γ : D → Fin u N → ℝ) («μ» : Sector → Measure ℝ)  :=
   S s A.drift F up M F P.off s M h «T» +
   S «u» X Env.atom «u».2.2.val F Seed b drift F up W P.level h «T» «u» +
   S i S a ∫ r, (P.curve h «T» F γ i i a).resid r ∂ «μ» a.val
 
 variable {v : FinPlace K} {κ}
 /-- Baseline, possibly unbounded through zoom. -/
-def baseline (h «T» : ℝ) (L : ScaledModel v κ) (b : L.I → ℝ)  :=
+def baseline h «T»  (L : ScaledModel v κ) (b : L.I → ℝ)  :=
   Asymptotic.mk L.u ν «k» P.baseCost h «T» F b «k» 0 ν I L.lab «k» |>.«μ» I <| L.b «k»
 
 /-- The amount subtracted from (baseline plus protocol price). Per
 sensor this is proportional to the slope plus a geometrically weighted average. -/
-def correction (v : FinPlace K) (κ : ℝ) (β : D → Fin u N → ℝ)  :=
+def correction v κ  (β : D → Fin u N → ℝ)  :=
   S i P.weight i * (S j prob F P.base i j * β i j + V P.win i slope v κ)
 
 /-- Quote in a lab using a coefficient map and the seed zoom b. -/
 def bid {«F» } [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
-    (h : ℝ) (δ : D → ℝ) (β : D → Fin u N → ℝ) (live : Bool)
-    (e : K →+* «F») (L : ScaledModel v κ) (a : Gauss.Arena «F» L.B)
-    (b : L.I → ℝ) («T» : ℝ)  :=
+    h δ β live 
+    (e : K →+* «F») (L : ScaledModel v κ) a 
+    (b : L.I → ℝ) «T»   :=
   Asymptotic.mk L.u ν i (P.rig e h «T» live <| b i).bid a V L.lab i toPriceAt
     <| PowerPrice.wt (P.score h «T» δ β) <| L.b i
 end
@@ -84,11 +83,11 @@ structure OK  where
   exterior i j {a} : a ≠ P.core i → Q r OVal r →
     (S.curve «T» i a).«cap» r ≤ X S.port «T» i line j r
 
-def slotErr (lower : Bool) (i : D) (j : Fin N)  :=
+def slotErr lower i j   :=
   (P.win i).cut.J.mass * ∫ r, |S.depth «T» lower i j r - S.target i j r| ∂logHaar
 
 variable [Fintype D] [Fintype «J»]
-def error (lower : Bool)  := ∑ _s : «J», S i S j S.slotErr «T» lower i j
+def error lower   := ∑ _s : «J», S i S j S.slotErr «T» lower i j
 
 /-- A concrete sensor realization. -/
 structure Run (L : ScaledModel v κ) where

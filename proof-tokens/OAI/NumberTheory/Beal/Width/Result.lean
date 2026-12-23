@@ -5,8 +5,8 @@ import OAI.NumberTheory.Beal.Angle.Small
 import OAI.NumberTheory.Beal.ProbeCalculus.ResidueBound
 noncomputable section
 namespace OAI.NumberTheory.Beal.Width
-open ProbeCalculus Cone NumberField OAI.NumberTheory.Transcendence.Arith WindowPrice
-variable {K : Type} [Field K] [NumberField K]
+open ProbeCalculus Cone   WindowPrice
+variable {K } [Field K] [NumberField K]
 namespace Setup
 variable {D} («P» : Setup K D)
 def solo := P.packet fun _ : Unit => P.S.leaf
@@ -57,8 +57,8 @@ theorem reserve [Profiles] («C» : WindowPrice.System K) («P» : Packet K q A)
   let c a := P.angle.cut.J.mass * C H F h a * (Module.finrank ℚ K * Real.log m)
   rw [Test.read_add, Test.read_add, (by
     rw [Finset.mul_sum]
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      c, Angle.cut_J, Angle.mass_mid]
+    simp  [
+      c, Angle.cut_J]
     apply Finset.sum_congr rfl
     intro _ _
     ring : P.angle.ω * q * S a C H F h a * M Res Module.finrank F Real.log m
@@ -77,10 +77,10 @@ theorem reserve [Profiles] («C» : WindowPrice.System K) («P» : Packet K q A)
 /-! ### Slices -/
 
 namespace Slices
-open scoped Kronecker
+open  Kronecker
 variable {«J»} [Fintype «J»]
   («P» : Packet K q (A × «J»))
-def assemble : (Q j P.slice j |>.Assign) ≃ P.Assign where
+def assemble : Q j P.slice j |>.Assign ≃ P.Assign where
   toFun x a := x a.2 a.1
   invFun x j a := x _
   left_inv _ := rfl
@@ -97,8 +97,7 @@ theorem markers s top :
     (P.markers (s ·.1) top).pull (iso «P»).local =
       S j (P.slice j |>.markers s top).pull Res proj := by
   simp only [Packet.markers, Fintype.sum_prod_type_right, Packet.marker,
-    map_sum, map_multiset_sum, Multiset.map_map, Function.comp_def, map_sum, Test.win,
-      Test.pull_run]
+    map_sum, map_multiset_sum, Multiset.map_map, Function.comp_def,  Test.win]
   rfl
 
 omit [NumberField K] in
@@ -106,14 +105,14 @@ theorem taps [DecidableEq «J»] «B» h m :
     (P.taps («B» ⊗ₖ 1) (h ·.1) m).pull (iso «P»).local =
       S j (P.slice j |>.taps «B» h m).pull Res proj := by
   simp only [Packet.taps, Fintype.sum_prod_type_right, Packet.tap,
-    map_sum, Test.tap, Test.pull_run, Cmd.pull]
+    map_sum, Test.pull_run, Cmd.pull]
   refine Finset.sum_congr rfl μ j _ Finset.sum_congr rfl μ a _ Finset.sum_congr rfl μ i _ congrArg
       (ν t Test.run ..)
       <| Tap.ext rfl (funext ν x J) rfl
   simp only [Tap.pull_x, Packet.rowTap, Function.comp_apply, Packet.row,
     Fintype.sum_prod_type, Matrix.kroneckerMap_apply, Matrix.one_apply,
     mul_ite, mul_one, mul_zero, ite_mul, zero_mul,
-    Finset.sum_ite_eq, Finset.mem_univ, reduceIte]
+    Finset.sum_ite_eq, Finset.mem_univ]
   rfl
 
 theorem price [Profiles] («C» : WindowPrice.System K)
@@ -127,7 +126,7 @@ end Slices
 
 /-! ### Effective bounds for the family -/
 
-open Real Filter NumberField Module
+open Real   Module
 variable {g : Rate}
 /-- We can absorb the two losses by deducting this absolute amount from
 the output height in all price lower bounds. -/
@@ -257,7 +256,7 @@ theorem of_saturated [Profiles] («C» : WindowPrice.System K)
     API C.C.cost where
   slice_reserve «P» s top «B» h H m := by
     apply Slices.price ..
-    simp only [map_add, Slices.markers, Slices.taps, Finset.sum_add_distrib]
+    simp  [ Slices.markers, Slices.taps, Finset.sum_add_distrib]
     rw [Slices.taps «P» «B» k H]
   reserve := reserve «C»
   eventual D hD ε hε := by

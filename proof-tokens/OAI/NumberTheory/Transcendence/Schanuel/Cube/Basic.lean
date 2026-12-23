@@ -1,9 +1,8 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Basic
-noncomputable section
+
 namespace OAI.NumberTheory.Transcendence.Schanuel.Cube
-open Tensor TensorPrice Filter Topology
-open scoped Classical BigOperators
+open Tensor TensorPrice  Topology
 variable {K «S»} [Field K]
 /--
 Coarse data for amplification. Boundary sites mapped to the plane,
@@ -75,7 +74,7 @@ Square-style amplification ability for a price on the plane.
 For any testing placement, object and menu, obtain a boundary
 then arbitrarily fine good devices.
 -/
-def Square (H : Price K Plane)  :=
+def Square H   :=
   ∀ {«S» } [Finite «S»] [Nonempty «S»] s
     «T» L,
     ∃ «w» : Outline H, Q t ∃ d : Device K «S» w.B, t ≤ d.N ∧ Good «w» s «T» L d

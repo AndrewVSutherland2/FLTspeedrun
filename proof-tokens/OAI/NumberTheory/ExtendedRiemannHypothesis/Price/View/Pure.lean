@@ -12,9 +12,6 @@ Warning: a pure factor with integral values need not be pure over
 the subring; the view may not have all combinations. Use purity over
 the intended scalar type.
 -/
-
-section
-open OAI.NumberTheory.Transcendence.Tensor
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.View
 variable {«S» «X» Y K} {«V» : View «S» «X»} {«W» : View «S» Y}
 /-! ## Extending a local function -/
@@ -58,7 +55,7 @@ theorem pure_eq [CommMonoidWithZero K] [DecidableEq Y] (hs : W.Separates)
   simp  [(⟨(W.trans w W.symm hf e <| W.trans · <| hg e),
      (W.trans F hf e <| W.trans · <| W.symm <| hg e)⟩ : W.rel .. ↔ W.rel ..)]
   intro x
-  simp  [one_mul, Finset.prod_boole, (by
+  simp  [ Finset.prod_boole, (by
     use ν h hs ν i J
     rintro e; simp [e]
     apply Classical.byCases <| h i

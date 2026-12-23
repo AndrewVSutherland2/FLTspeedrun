@@ -2,8 +2,6 @@
 import OAI.NumberTheory.Beal.Asymptotic
 
 noncomputable section
-
-open Filter
 namespace OAI.NumberTheory.Beal
 variable {ι κ : Type*} («u» : Ultrafilter ι) (v : Ultrafilter κ)
 /-- Tensor product ultrafilter (first is outer, second inner). -/
@@ -14,7 +12,7 @@ theorem eventually_tensor {p : ι × κ → Prop} :
 
 namespace Asymptotic
 def iterMono {f g : ι × κ → ℝ}
-    (h : tail i «u» «mk» v (ν «k» f (i,«k»)) ≤ «mk» v (ν «k» g (i,«k»))) :=
+    (h : tail i «u» «mk» v (ν «k» f (i,«k»)) ≤ «mk» v ν «k» g _) :=
   mk_le.mpr μ ε hε eventually_tensor .. |>.mpr <| h.mono μ _ hi mk_le.mp hi ε hε
 
 theorem iterEq {f g }
@@ -43,7 +41,7 @@ theorem pack_mk (f : ι → κ → ℝ) :
 theorem pack_const_const a : pack «u» v (k const v a) = const _ a := by
   simp_rw [← mk_const, pack_mk]
 
-variable {«u» v} {x y : ι → Asymptotic v}
+variable {«u» v x y }
 theorem pack_mono : x ≤ᶠ[«u»] y → pack «u» v x ≤ pack «u» v y := by
   intro h
   apply iterMono
@@ -81,7 +79,7 @@ def outerFn (z : Asymptotic «u»)  :=
 theorem outerFn_mk f :
     outerFn «u» v G «mk» «u» f = «mk» G tensor «u» v ν ik f ik.1 := by
   have : outerFn «u» v G «mk» «u» f = pack «u» v (const v <| f ·)
-  simp [outerFn, le_antisymm_iff, pack_const_le, mk_rep]
+  simp [outerFn, le_antisymm_iff, pack_const_le]
   simp_rw [this, ← mk_const, pack_mk]
 
 /-- Embed the prices indexed by the outer variable alone. -/
@@ -109,4 +107,4 @@ variable {«u» v z t}
 @[simp]
 theorem outer_le : outer «u» v z ≤ outer «u» v t ↔ z ≤ t := by
   change outerFn .. ≤ outerFn .. ↔ _
-  simp [outerFn, pack_const_le, mk_rep]
+  simp [outerFn, pack_const_le]

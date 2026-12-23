@@ -15,8 +15,6 @@ individual ratios are bounded above and their weighted sum is nearly sharp.
 Compactness gives equality at every coordinate in the list, and then at
 all coordinates. Each new extraction preserves the earlier equalities.
 -/
-
-section
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Envelope
 open Filter Topology
 variable {«M»} [CommMonoid «M»] {p q : «M» → ℝ}
@@ -136,7 +134,7 @@ lemma step x :
       (μ y _ hn _ |>.trans <| hr _) <| Finset.mem_insert_self 1 s
   obtain ⟨z,hz⟩ := not_forall.mp ν h sub_lt_self m he |>.not_ge <| csInf_le ⟨0,lo⟩ ⟨«T»,by
     intro I _ c d «u» v h
-    simp only [«T», Finset.mul_sum]
+    simp  [«T», Finset.mul_sum]
     rw [Finset.sum_comm ]
     simp_rw [mul_comm .., mul_comm _ <| v _]
     exact Finset.sum_le_sum μ y _ ho.shift y c d «u» v h,hT,h⟩
@@ -150,13 +148,13 @@ lemma step x :
   simp [«T», ← mul_assoc, e] at hz
   refine ⟨ν t r M t z / r z, mk J by simp [pos.ne'], J, J⟩
   intro I _ c d «u» v h
-  simp only [← mul_div_assoc, ← Finset.sum_div]
+  simp  [← mul_div_assoc, ← Finset.sum_div]
   exact div_le_div_of_nonneg_right (ho.shift z c d «u» v h) pos.le
   intro
   simp  [← mul_div_assoc, mul_assoc]
   exact div_le_div_of_nonneg_right F V g _ trans G mul_le_mul_of_nonneg_right ha.le G ho.nonneg hn
       _ pos.le
-  simp only [← Finset.sum_div, ← mul_div_assoc]
+  simp  [← Finset.sum_div, ← mul_div_assoc]
   apply div_le_div_of_nonneg_right _ pos.le
   simpa [mul_left_comm x, mul_assoc] using le_of_not_ge hz
 

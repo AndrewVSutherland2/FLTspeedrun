@@ -3,10 +3,9 @@ import OAI.NumberTheory.Transcendence.Arith.Gauge.Minkowski
 noncomputable section
 namespace OAI.NumberTheory.Beal.NeutralSubstitution
 open Real NumberField OAI.NumberTheory.Transcendence.Arith Filter
-open scoped Classical
+  Classical
 variable {K} [Field K] [NumberField K]
 open OAI.NumberTheory.Transcendence.Arith.Gauge
-open Module (finrank)
 /-- A (two-entry) row. -/
 abbrev Row («R» : Type*) := Fin 2 → «R»
 
@@ -28,7 +27,7 @@ omit [Field K] [NumberField K] in
 def vol  := S i B.w i
 def UnitDet  := v.abv B.det = 1
 def Exact  := Q i E a v.abv a = exp F B.w i
-def Contains (x : Row K)  :=
+def Contains x   :=
   ∃ c : Fin 2 → K, (Q i v.abv F c i ≤ exp F B.w i) ∧ x = S i c i • B.b i
 @[simp] lemma unitDet_std : UnitDet std v := by simp [UnitDet, det, std]
 
@@ -75,8 +74,7 @@ lemma pivot a b (hd : a 0 * b 1 - a 1 * b 0 ≠ 0) (hp : v.abv F b 0 ≤ v.abv F
     refine v.isNonarchimedean .. |>.trans <| max_le hx J
     simpa  using mul_le_of_le_one_left F v.abv.nonneg _ hd' |>.trans hp) hd'
   funext i
-  fin_cases i <;> simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Fin.zero_eta,
-    Fin.mk_one, c] <;> grind
+  fin_cases i <;> simp  [ smul_eq_mul] <;> grind
 
 /-- Round down, charging at most one value-group step. -/
 lemma round_rate r «E» (h : «E» = log v.step ∨ «E» = 0 ∧ E a v.abv a = exp r) :
@@ -117,7 +115,7 @@ lemma triangle (hd: B.UnitDet v) {«E»}: «E» = log v.step ∨ «E» = 0 ∧ B
   simp
   exact (mul_le_of_le_one_left F v.abv.nonneg _ <| by fin_cases i; assumption; assumption).trans
     <| hu i
-  simp [Fin.sum_univ_two, a, mul_smul]
+  simp [ a, mul_smul]
   obtain ⟨l,t,z,e,g⟩ := (by
     rcases le_total _ <| v.abv _ with h|h
     obtain ⟨l,t,z,e,g⟩ := pivot v _ _ hn h lift
@@ -149,13 +147,13 @@ Given local boxes with frames of unit determinant at the finite places, find
 a simultaneous nonzero row whose archimedean size (sup norm) is controlled
 by mean log-volume. The constant is uniform if the radii are realizable off
 a fixed finite set; the boxes are standard off a variable finite set. -/
-lemma minkowski (A : Set _) : A.Finite → E «C» ∀ («F» : FinPlace K → Box K),
+lemma minkowski (A : Set _) : A.Finite → E «C» ∀ «F» : FinPlace K → Box K,
       (tail v cofinite «F» v = std) →
       (Q v «F» v |>.UnitDet v) →
       (∀ v ∉ A, V «F» v Exact v) →
       ∀ {r m}, HasMean r m →
         (Q v r F .fin v ≤ V «F» v vol) → (Q v r F .inf v ≤ 0) →
-        E x x ≠ 0 ∧ (Q v «F» v |>.Contains v x) ∧
+        E x x ≠ 0 ∧ Q v «F» v |>.Contains v x ∧
           ∀ (v : InfinitePlace K) i, v F x i ≤ exp C «C» cap m 2 := by
   intro hA
   let «E» v := if v ∈ A then log v.step else 0

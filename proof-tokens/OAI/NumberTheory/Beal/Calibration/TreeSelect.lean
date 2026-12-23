@@ -4,14 +4,14 @@ import OAI.NumberTheory.Beal.Calibration.TaperThermal
 import OAI.NumberTheory.Beal.Calibration.Fee
 import OAI.NumberTheory.Beal.Calibration.MoveCosts
 import OAI.NumberTheory.Beal.Calibration.TreeValidity
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.Calibration
 open Spectral WindowPrice NumberField Filter
-open scoped BigOperators
+  BigOperators
 variable {K} [Field K] [NumberField K]
 /-- Marker-attachment inequality. Here the unmarked+reserve test and the marked test
 both keep any *old* markers; only today's markers are toggled. -/
-def Taper (s : Input K)
+def Taper s 
     (cost : ∀ {«X» } [Finite «X»] [Nonempty «X»] {e : Cone.Env «X»}, Test K e → ℝ)  :=
   E m m ≠ 0 ∧
   tail g atTop ∀ D : ℕ, D ≠ 0 → m ∣ D →
@@ -26,13 +26,11 @@ def Taper (s : Input K)
         - g.r (-10000)
       ≤ cost B S.marks F S.taps a / S.denom
 end OAI.NumberTheory.Beal.Calibration
-end
 
 noncomputable section
 
 namespace OAI.NumberTheory.Beal.Calibration
-open NumberField Filter OAI.NumberTheory.Transcendence.Arith Spectral WindowPrice
-open scoped BigOperators
+open NumberField   Spectral WindowPrice
 variable {K} [Field K] [NumberField K] [IsGalois ℚ K] [Profiles] [JetAPI K]
   (O : WindowPrice.System K)
 
@@ -54,7 +52,7 @@ theorem cold (h : OVal H) (hq : OVal q) (hm : Z S.top) (hv : Aux s v y)
     ⟨Test.all_add .. |>.mpr mk S.oldMarks_pure S.taps_taps a |>.pure,
       S.reserve_taps a N H |>.pure⟩
   rw [(by
-    simp  [«R», map_add, S.taps_taps a |>.«fee», S.reserve_taps a N H |>.«fee», add_zero] : R.fee =
+    simp  [«R»,  S.taps_taps a |>.«fee», S.reserve_taps a N H |>.«fee»] : R.fee =
       S.oldMarks.fee)] at hp
   have p := S.denom_pos hq
   rw [div_le_iff₀ p, add_mul, add_mul, div_mul_cancel₀ _ p.ne',
@@ -90,33 +88,31 @@ theorem taper s : Taper s O.C.cost := by
 end OAI.NumberTheory.Beal.Calibration
 
 namespace OAI.NumberTheory.Beal.Calibration.Tree
-open Real NumberField Module Spectral WindowPrice
-open scoped BigOperators Classical
+open Real  Module Spectral WindowPrice
+open scoped BigOperators 
 variable {K} [Field K] [NumberField K]
   {s : Input K} {«C»} {D : ℕ} {g : Rate} {ε}
 section
 variable {A}
 open Filter OAI.NumberTheory.Transcendence.Arith
 /-- Sharp selection target. -/
-def Selection (s : Input K) («C» : TestPrice K)  :=
-  ∀ (D : ℕ), 1 < D → 1 ≤ log D → Q ε OVal ε →
+def Selection (s : Input K) «C»   :=
+  ∀ D : ℕ, 1 < D → 1 ≤ log D → Q ε OVal ε →
     tail g atTop ∃ (q : ℕ) (A : Type) (_ : Fintype A) (_ : Nonempty A)
       («S» : State s q A) (base : ℝ), Sharp «S» «C» D g ε base
 
 variable {U t}
-def gap (s : Input K) (t : ℝ) (v : FinPlace K)  :=
+def gap (s : Input K) t v   :=
   finrank ℚ K * B M M 2 s.band.len t M V s.flag v «w» F s.S v
-
-section Algebra
 variable {q} [Fintype A] {«S» : State s q A} {base}
 section
-variable («S» : State s q A)
+variable («S» )
 /-- Rebate-adjusted cost of new markers. -/
-def markers (t : ℝ)  :=
+def markers t   :=
   2 * finrank ℚ K * s.band.len * (S.top - 𝔼 x, S.d x - t)
 
 /-- Predicted increment for the pure move. -/
-def target (U t : ℝ)  :=
+def target U t   :=
   S.b * B M w Fintype.card XCoord s.m U M 2 t +
   C U t * finrank ℚ K * s.j + markers «S» t
 end
@@ -158,8 +154,6 @@ theorem pureBare (h : Sharp «S» «C» D g ε base)
   rw [pure_charge _ «V» hp] at hh
   change S.cost «C» F S.taps Res .pure ≤ _ at hh
   linear_combination hh + hl + hg
-
-end Algebra
 
 theorem multiple {«P» : ℕ → Prop} {m } : OVal m → (tail d atTop «P» d) → ∃ D : ℕ, m ∣ D ∧ 1 < D ∧ 1
     ≤ log D ∧ «P» D :=
@@ -229,9 +223,9 @@ theorem calibration_of_selection: Selection s «C» → Polar s «C» → Taper 
       linear_combination hh + hv + hl + herr
       have hh := h.bare _ (m v |>.1) rfl
       change S.cost «C» F S.taps Res .mix ≤ _ at hh
-      linear_combination hh + hv + hl + hg : (g.r 30000 + B W gap s t v localVal' ≤ g.r 40000) →
-          (S.cost «C» W S.mixTest U t v ≤ S.cost «C» localVal + gap s t v + ε ∧
-        S.cost «C» (S.taps <| .mix s U t v) ≤ S.cost «C» localVal - S.budget + g.r 40000))
+      linear_combination hh + hv + hl + hg : g.r 30000 + B W gap s t v localVal' ≤ g.r 40000 →
+          S.cost «C» W S.mixTest U t v ≤ S.cost «C» localVal + gap s t v + ε ∧
+        S.cost «C» (S.taps <| .mix s U t v) ≤ S.cost «C» localVal - S.budget + g.r 40000)
     rates [m v |>.2]
   use h.toRegular, by
     have hh := h.upper _ b
@@ -244,7 +238,7 @@ theorem calibration_of_selection: Selection s «C» → Polar s «C» → Taper 
       have hl := h.lower
       have hh := h.upper _ i
       rw [(by
-        simp only [Move.charge, Move.idle, Bool.false_eq_true, ite_false, Act.idle_pred]
+        simp  [Move.charge, Move.idle, Act.idle_pred]
         simp [Act.idle] : (Move.idle ..).charge «S» = 0)] at hh
       change S.cost «C» B S.oldMarks F S.taps .idle ≤ _ at hh
       unfold State.resNet at hl
@@ -315,7 +309,7 @@ lemma band_apart : (band s g l).hi ≤ (band s g t).lo := by
 end Estimates
 
 variable {r : Run s «C» D g ε} {x : Node K A «J»}
-variable [Fintype A] [DecidableEq A] [Fintype «J»] [IsGalois ℚ K]
+  [Fintype A] [DecidableEq A] [Fintype «J»] [IsGalois ℚ K]
 lemma Valid.count : r.Valid l x → Fintype.card «J» ≤ g.n 12000 := by
   intro hx
   obtain ⟨tag,h,hi⟩ := hx.tags

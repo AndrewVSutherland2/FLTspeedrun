@@ -5,8 +5,7 @@ import OAI.NumberTheory.Beal.PrimeEstimate.ErrorTerm
 noncomputable section
 namespace OAI.NumberTheory.Beal.NeutralSubstitution
 open Real Filter
-open scoped Topology
-section
+  Topology
 section
 variable (I D : Band)
 /-- Denominator primes. -/
@@ -15,7 +14,6 @@ def denominators :=
 
 /-- Sum of logs of denominator primes. -/
 def denLog := ∑ p ∈ denominators I D, log p.val
-end
 
 variable {I D p}
 
@@ -133,7 +131,7 @@ lemma tune {d δ L y t x D } {n : ℕ} : (Close d L x <| y - t) → Close δ L D
   calc
     _ = |C C x C y t M «k» L + n * C C D d M m L + C M n d x| := by ring
     _ ≤ |x - C y t - «k»*L| + |n * C C D d M m L| + |n*d - x| :=
-      (abs_add_le ..).trans <| add_le_add_left Res abs_add_le _
+      abs_add_le ..|>.trans <| add_le_add_left Res abs_add_le _
     _ ≤ _ := by
       simp
       linarith [mul_le_mul_of_nonneg_left hm <| Nat.cast_nonneg  n]
@@ -158,16 +156,16 @@ lemma covering (hpnt : PrimeEstimate.Result) {N } (f : Fin N → ℝ)
       ∃ m : ℕ, m ≤ «C» * log p.val ∧
       Q «B» ∃ t : Fin m → ℝ, (Q i «B» ≤ t i ∧ A F t i) ∧
         Covers p ν i logBand hg <| t i := by
-  have auxLemma (hpnt : PrimeEstimate.Result) «R» {N } (f : Fin N → ℝ)
+  have auxLemma (hpnt ) «R» {N } (f : Fin N → ℝ)
     (A : ℝ → Prop) (h : tail t atTop E i A <| t + f i) {ε } : OVal ε → ∃ p : Nat.Primes, «R»
         ≤ log p.val ∧
       R «B» y ∃ t ≥ «B», A t ∧ Close ε F log p.val t y
-  have auxLemma (hpnt : PrimeEstimate.Result) «R» N {ε } : OVal ε → ∃ «P» : Fin N → Nat.Primes,
+  have auxLemma (hpnt ) «R» N {ε } : OVal ε → ∃ «P» : Fin N → Nat.Primes,
     (Q i «R» ≤ log V «P» i val) ∧
       ∃ «T» ≥ 0, ∀ y : Fin N → ℝ, ∃ x ∈ Set.Icc 0 «T»,
         Q i Close ε F log V «P» i val x <| y i
-  have auxLemma (hpnt : PrimeEstimate.Result) {δ } (hδ : OVal δ)
-    {ι : Type} [Fintype ι] (L : ι → ℝ) (hL : Q i OVal L i) d «R» :
+  have auxLemma (hpnt : PrimeEstimate.Result) {δ } (hδ )
+    {ι } [Fintype ι] (L : ι → ℝ) (hL : Q i OVal L i) d «R» :
     ∃ p : Nat.Primes, «R» ≤ log p.val ∧ Q i Close δ F L i F log p.val d
   obtain ⟨c, hc, hc'⟩ := hpnt.exists_prime
   have hfact i : Fact _ := ⟨hL i⟩
@@ -214,7 +212,7 @@ lemma covering (hpnt : PrimeEstimate.Result) {N } (f : Fin N → ℝ)
     have hnT := hn.trans <| div_le_div_of_nonneg_right hx.2 hd.le
     use t + n * D, ⟨add_nonneg hk.1 <| by positivity,
       add_le_add hk.2.le <| mul_le_mul_of_nonneg_right hnT hD.le⟩
-    simp  [Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ]
+    simp  [Fin.forall_fin_succ, Fin.cons_zero]
     constructor
     use «k» + n
     dsimp [t, D]

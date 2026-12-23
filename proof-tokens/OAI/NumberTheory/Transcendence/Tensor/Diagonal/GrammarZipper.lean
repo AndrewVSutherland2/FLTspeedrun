@@ -24,8 +24,6 @@ We also factor a configuration's numerical weight over a glued family.
 These are abstract formulations of the "zipper" for diagonal compression.
 See `Replace` for application to windows substituting for others in a disk.
 -/
-
-section
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 open Function
@@ -76,7 +74,6 @@ def Fits (φ : I → I) (s : I → Socket K)  := Q i s F φ i = V s i swap
 namespace Window
 variable {«k» : I → ℕ}
 open Map (embedDart)
-section
 variable {n } («w» : Window b n)
 def Inside (s : Dart w.V → Socket K)  :=
   ∀ d ∉ Set.range w.stub , s F w.G.flip d = V s d swap
@@ -85,7 +82,6 @@ theorem flip_out {d } : d ∉ Set.range w.stub →
     w.G.flip d ∉ Set.range w.stub :=
   fun hd mk s h => hd mk s by
       simpa [w.fixed] using congrArg w.G.flip h
-end
 
 /-- Type of stubs, given family of window arities. -/
 abbrev Stubs («k» : I → ℕ) := (i : I) × Fin F «k» i
@@ -154,7 +150,7 @@ def external (s : Socket K) : Socket <| Key «w» K := (.inr s.1, .inr s.2)
 theorem external_injective : Injective <| external «w» (K := K) := by simp [Injective, external]
 
 open Classical in
-def socket t (d : Dart V «w» t «V»)  :=
+def socket t d   :=
   if h : d ∈ Set.range V «w» t stub then
     external «w» <| edge t h.choose
   else
@@ -181,8 +177,6 @@ open Classical in
 /-- Regroup whole windows. -/
 def pack (m : Multiset <| Vert «w»)  :=
   (m.filter ν r leader «w» r.1 = r).map Sigma.fst
-
-section
 open Classical
 theorem count_pack m t :
     (pack «w» m).count t = m.count G leader «w» t := by
@@ -230,10 +224,9 @@ theorem flat_pack {m } : Bal G sock «w» edge m → X pack «w» m bind F rows 
     (socket_unique «w» edge t _ <| «w» t |>.flip_out hd) <| inside «w» edge t d hd
   intro h
   rw [Multiset.ext]
-  rintro ⟨t,v⟩
+  rintro _
   rw [count_flat, count_pack]
   exact auxLemma h ..
-end
 
 /-! ### Presenting a family -/
 
@@ -255,7 +248,7 @@ theorem matches_glue {φ }
   rw [match_glue_iff]
   use ν i inside «w» edge _
   intro s
-  simp  [comp_apply, sock_stub, hφ s]
+  simp  [ sock_stub, hφ s]
   rfl
 
 theorem balanced [Finite I] :
@@ -279,7 +272,7 @@ theorem balanced [Finite I] :
 
 theorem injective_sock (hf : Injective f) (hs : Injective <| stubs edge f) :
     Injective <| onPorts G sock «w» edge <| present «w» f := by
-  have auxLemma (hf : Injective f) : Injective <| present «w» f
+  have auxLemma hf  : Injective <| present «w» f
   rintro ⟨⟩ ⟨⟩ h
   grind
   let s := onPorts G sock «w» edge <| present «w» f
@@ -309,7 +302,7 @@ def Boundary.get {φ : Stubs «k» → Stubs «k»} {l } (y : Boundary φ l)
     i (s : Fin <| «k» i) : Socket ℕ := (y mk i s, y <| φ mk i s)
 theorem Boundary.card [Fintype I] (φ : Stubs «k» → Stubs «k») l :
     Fintype.card G Boundary φ l = eK (l * S i «k» i) := by
-  simp [Boundary, Stubs, Fintype.card_sigma, pow_mul]
+  simp [ pow_mul]
 
 /-- Open partition function on one window. -/
 def part {n } («W» : Window b n) (r : W.V → LocalRule) : (Fin n → Socket ℕ) → ℤ :=
@@ -323,8 +316,8 @@ theorem factor {φ : Stubs «k» → Stubs «k»} (hinv : Involutive φ) {l } (r
         ∏ᶠ v, V r v wt F s v
       else 0)
     = ∑ y : Boundary φ l, ∏ i, V «w» i part (r ⟨i,·⟩) F y.get i := by
-  have auxLemma [Fintype I] {φ : Stubs «k» → Stubs «k»} (hinv : Involutive φ)
-    {l } (s : Dart F Vert «w» → Socket ℕ) (hsmall : Q d (s d).1 < eK l) (r : ℤ) :
+  have auxLemma [Fintype I] {φ } hinv 
+    {l } s  (hsmall : Q d (s d).1 < eK l) (r : ℤ) :
     (if glue «w» φ hinv |>.Match s then r else 0) =
       ∑ y : Boundary φ l,
         if Q i «w» i |>.G.Matched V «w» i stub F y.get i <| s ∘ inc «w» i
@@ -374,7 +367,7 @@ variable (L : Knit b D) {x}
 /-- Count terminal occurrences, regardless of their input bits. -/
 def terms (m : Multiset L.R) := S i Multiset.count F some i F m.map L.terminal
 theorem terms_zero m : L.terms m = 0 ↔ Local r m L.terminal r = none := by
-  simp [terms, Finset.sum_eq_zero_iff, Multiset.mem_map]
+  simp [terms]
   constructor
   intro h r hr
   cases he : L.terminal r with
@@ -394,8 +387,6 @@ theorem Valid.terms {L} {m : Multiset (L : Knit b D).«R»} : L.Valid x m → L.
   obtain ⟨v,hv,hu⟩ := (h.sound rfl hm).2.each i
   use ⟨μ a c Subtype.ext <| hu a a.2 |>.trans X hu c c.2 symm⟩
   exact .intro mk v hv
-
-section
 variable (m : Multiset «X»)
 theorem terms_bind f :
     L.terms F m.bind f = (m.map (L.terms <| f ·)).sum := by
@@ -407,19 +398,18 @@ theorem exposes_bind f :
     L.Exposes x F m.bind f ↔ Local i m L.Exposes x <| f i := by grind [Exposes, Multiset.mem_bind]
 theorem mass_bind q (m : Multiset «X») f :
     L.mass q F m.bind f = (m.map (L.mass q <| f ·)).sum := by
-  simp [mass, Multiset.map_bind, Multiset.sum_bind]
+  simp [mass, Multiset.map_bind]
 
 theorem cost_bind f :
     L.cost F m.bind f = (m.map (L.cost <| f ·)).sum := by
-  simp [cost, Multiset.map_bind, Multiset.sum_bind]
-end
+  simp [cost, Multiset.map_bind]
 
 theorem card_le_mass {q } (hq : OVal q) m : m.card ≤ L.mass q m := by
   unfold mass
   induction m using Multiset.induction_on with
   | empty => simp
   | cons  =>
-    grind [Multiset.card_cons, Multiset.map_cons, Multiset.sum_cons, add_comm, Nat.add_le_add]
+    grind [Multiset.card_cons, Multiset.map_cons, Multiset.sum_cons]
 end Knit
 
 /-! ### Counting soups and tuples of soups -/

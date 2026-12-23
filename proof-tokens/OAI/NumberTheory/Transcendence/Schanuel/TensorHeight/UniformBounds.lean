@@ -5,22 +5,17 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Mask
 /-!
 # Uniform bounds for powers of a family of tensors
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 open Tensor TensorPrice
-open scoped Classical
-set_option maxHeartbeats 50000
 variable {K «S» «T»} [Field K] [NumberField K] [Places K] {I}
 open Filter
-open scoped Pointwise
+  Pointwise
 /-- Bonds uniformly across a menu. -/
-def UniformBound («P» : WeightedPrices K «S» I) (U : Set <| Obj K «S») (a : ℝ) (b : I → ℝ)  :=
+def UniformBound («P» : WeightedPrices K «S» I) (U : Set <| Obj K «S») a b   :=
   Local x U PowerBound «P» x a b
 
 namespace UniformBound
-variable {«P» : WeightedPrices K «S» I} {U «V»}
-  {a a'} {b b' : I → ℝ}
+variable {«P» : WeightedPrices K «S» I} {U «V» a a'} {b b' : I → ℝ}
 lemma singleton {x } : PowerBound «P» x a b → UniformBound «P» {x} a b := by
   rintro _ _ rfl
   assumption
@@ -86,8 +81,8 @@ theorem engine [Finite «S»] [Nonempty «S»] x «V» (b: Price .. → ℝ): Li
   apply buy_of_prices _ _ F finite m <| live.pow m
   intro i
   obtain ⟨z, hz, low⟩ := budget i
-  use z^m, Set.pow_mem_pow hz, ((congrArg (· y) <| ext i).symm.trans_le
-      <| cheap m _ hy i).trans <| by simp; gcongr
+  use z^m, Set.pow_mem_pow hz, (congrArg (· y) <| ext i).symm.trans_le
+      <| cheap m _ hy i|>.trans <| by simp; gcongr
   filter_upwards [tickets, tendsto_atTop_mono (Nat.le_mul_of_pos_left · hj)
     tendsto_id |>.eventually upgrade] with n t «u»
   apply DualBound.word_unmap hg

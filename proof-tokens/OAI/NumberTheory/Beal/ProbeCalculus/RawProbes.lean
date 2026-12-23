@@ -46,7 +46,7 @@ end
 
 variable {L : Series «u»}
   {«X» Y : ι → Type}
-variable {A «B»}
+  {A «B»}
   {«C» : ι → Type} [Q i Finite F «C» i] [Q i Nonempty F «C» i]
   {D : ι → Type} [Q i Finite F D i] [Q i Nonempty F D i]
   {«E» : ι → Type} [Q i Finite F «E» i] [Q i Nonempty F «E» i]
@@ -79,7 +79,7 @@ def shift (Γ : Ctx L «C») (s : ι → Plane) : Ctx L «C» where
   sep := Γ.sep.mono μ _ h h.shift _
 
 variable (Γ : Ctx L «C»)
-def Typed (I : Sector) (x : Q i «C» i → «X» i)  := tail i «u» V Γ.A i Typed I <| x i
+def Typed I  (x : Q i «C» i → «X» i)  := tail i «u» V Γ.A i Typed I <| x i
 def «Local» (A : Q i Env <| «X» i) (x : Q i «C» i → «X» i)  :=
   tail i «u» V Γ.A i «Local» F A i <| x i
 structure Ext (Γ : Ctx L «C») (Δ : Ctx L D) f  where
@@ -177,8 +177,7 @@ end Raw
 end
 
 variable {Γ : Ctx L «C»} {Δ : Ctx L D} {Θ : Ctx L «E»}
-variable {I s t}
-variable {f e}
+  {I s t f e}
   {x : Q i «C» i → «X» i} {y : Q i «C» i → Y i}
 namespace Ctx
 /-! ### Extension and isomorphism -/
@@ -215,7 +214,7 @@ theorem Iso.ext : Γ.Ext Δ (e ·) :=
 end
 
 section
-variable (Γ : Ctx L «C») (Δ : Ctx L D)
+variable (Γ Δ )
 theorem prod_ext_left : Γ.Ext F Γ.prod Δ k Prod.fst :=
   ⟨Eventually.of_forall k Env.local_fst, Eventually.of_forall k .intro _ rfl⟩
 theorem prod_ext_right : Δ.Ext F Γ.prod Δ k Prod.snd :=
@@ -366,7 +365,7 @@ theorem free_add : Γ.Free (ν i b i + c i) ↔ Γ.Free b ∧ Γ.Free c := by
   simpa  [more_more] using V «k» w e.trans Δ.more_ext _ trans <| h e
 
 theorem free_sum {κ p } {b : κ → Q i Body ..} :
-    Γ.Free (∑ j ∈ p, b j ·) ↔ Local j p Γ.Free <| b j := by
+    Γ.Free (fee j  p b j ·) ↔ Local j p Γ.Free <| b j := by
   classical
   induction p using Finset.induction with
   | empty => simp [free_zero]
@@ -375,7 +374,7 @@ theorem free_sum {κ p } {b : κ → Q i Body ..} :
 theorem free_shift_imp (h : Γ.shift s |>.Free ν i b i |>.shift <| s i) : Γ.Free b := by
   intro D _ _ Δ f e
   have eq := h <| e.shift s
-  simp only [Body.comap_shift, ← shift_more, price_shift, more_A] at eq
+  simp only [Body.comap_shift, ← shift_more, price_shift] at eq
   exact add_right_cancel eq
 
 theorem free_shift : V Γ.shift s Free (ν i b i |>.shift <| s i) ↔ Γ.Free b := by

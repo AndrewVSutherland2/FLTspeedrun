@@ -12,7 +12,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open OAI.NumberTheory.ABC.Witt Filter
 variable {ι : Type}
-variable («u») («X» : ι → Type) [Q i CommRing F «X» i]
+  («u») («X» : ι → Type) [Q i CommRing F «X» i]
 def germIdeal : Ideal <| Q i «X» i where
   carrier := {x | tail i «u» x i = 0}
   zero_mem' := Eventually.of_forall k rfl
@@ -49,7 +49,6 @@ lemma cast_zero {n : ℕ} (h : Q i T n F «X» i = 0) :
   simpa only [Pi.natCast_apply] using Eventually.of_forall h
 
 variable {Y : ι → Type} [Q i CommRing F Y i]
-section
 variable (f : Q i «X» i →+* Y i)
 def map : GermRing «u» «X» →+* GermRing «u» Y :=
   Ideal.Quotient.lift _ («mk» «u» |>.comp <| RingHom.pi ν i f i |>.comp <| Pi.evalRingHom ..)
@@ -57,12 +56,11 @@ def map : GermRing «u» «X» →+* GermRing «u» Y :=
 
 @[simp] lemma map_mk x :
     map f G «mk» «u» x = «mk» «u» ν i f i <| x i := rfl
-end
 
 variable {p : ℕ} [Fact p.Prime] {n}
 -- Lift the full Witt vector before taking the germ. Only finitely many
 -- coordinates are needed to show that the truncated result is independent of the lift.
-def witt : WittVector p G GermRing «u» «X» →+* GermRing «u» (ν i «W» p n <| «X» i) :=
+def witt : WittVector p G GermRing «u» «X» →+* GermRing «u» ν i «W» p n <| «X» i :=
   RingHom.liftOfSurjective w WittVector.map «mk» «u»
     G WittVector.map_surjective _ F surj «u»
     ⟨«mk» «u» |>.comp (RingHom.pi ν i W.map G Pi.evalRingHom «X» i |>.comp W.ofFull), by

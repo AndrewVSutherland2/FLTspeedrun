@@ -22,7 +22,7 @@ variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
     (L : ScaledModel v κ) {f g}
 
 /-- Space taken up by a scalar profile. -/
-def toll (I : Sector) (f : ℝ → ℝ)  :=
+def toll I  (f : ℝ → ℝ)  :=
   Asymptotic.mk L.U ν «k» ∫ r, f r ∂ V L.lab «k».1 «μ» I F L.b «k».1
 theorem len_win [L.WindowLaws] I : Radial 0 f → (L.win I .id 0 f).len = toll L I f := by
   intro hf
@@ -86,7 +86,7 @@ The only error, the seed shortfall, vanishes under zoom.
 -/
 
 namespace OAI.NumberTheory.Beal.ScaledModel
-open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Asymptotic Filter Topology
+open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus  Asymptotic  
 variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
     (L : ScaledModel v κ) [Bose]
 
@@ -101,7 +101,7 @@ theorem win_seed I {«F» } [Field «F»] [CharZero «F»] [IsAlgClosed «F»] (
   intro hs
   let d i := Seed.loss v.resPrime h F b i <| s / L.b i
   dsimp
-  rw [win_hinge hs, up_zero,
+  rw [win_hinge hs,
     ← Read.pack_read (A := μ i _ Env.atom I <| Seed <| b i)
       (f := names i «k» x L.lab i |>.red «k» <| σ <| Seed.value «F» x)
       _ <| by simp,

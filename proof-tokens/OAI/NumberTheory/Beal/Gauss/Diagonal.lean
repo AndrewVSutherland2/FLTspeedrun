@@ -3,8 +3,8 @@ import OAI.NumberTheory.Transcendence.PeriodRelations.Score.Sectors
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
 import OAI.NumberTheory.Beal.Gauss.Sign
 open OAI.NumberTheory.Transcendence Tensor PeriodRelations.Score
-open OAI.NumberTheory.ExtendedRiemannHypothesis
-open scoped Classical
+  OAI.NumberTheory.ExtendedRiemannHypothesis
+  Classical
 variable {K «X»} [Field K] [Finite «X»]
 namespace OAI.NumberTheory.Beal.Gauss.Diagonal
 variable {«S»} {L : Layout «S» «X»} {n}
@@ -84,7 +84,7 @@ theorem bound (L : Layout ..) (f g : «S» → Plane) («T» d₀ d₁ : «X» �
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_eq_zero μ i _ hn _ : localVal * S i Real.log _ +
       t * S i Real.log w v d₁ G sample q i = 0)
-  simp [Sector, Real.log_pow, mul_assoc]
+  simp [ mul_assoc]
 end OAI.NumberTheory.Beal.Gauss.Diagonal
 
 namespace OAI.NumberTheory.Beal.Cone.PriceAt

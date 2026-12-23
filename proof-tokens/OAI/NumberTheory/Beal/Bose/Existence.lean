@@ -6,10 +6,10 @@ noncomputable section
 
 namespace OAI.NumberTheory.Beal.LocalModel.BoseImpl
 section
-open Cone ProbeCalculus Profile Filter
+open Cone ProbeCalculus  Filter
 variable {«B»} [Field «B»] [CharZero «B»] {p}
-open Seed Real Topology
-variable [Costs] (L : LocalModel «B» p) (I : Sector) {m : ℕ} {h s : ℝ}
+open Seed Real 
+variable [Costs] (L : LocalModel «B» p) (I ) {m : ℕ} {h s }
 /-- Elementary branch fee: Vandermonde. -/
 theorem testPrice_vandermonde [NeZero m] (hh : OVal h) (hs : OVal s) {f : Q i Fin m → L.R i}
     (hf : tail i F U «B» Pairwise μ j «k» L.av (L.lift i G f i j - L.lift i G f i «k») = 1) :
@@ -56,7 +56,7 @@ theorem ratio_lower : OVal h → OVal s → OVal m → L.av m = 1 → I.mass*h*l
 
 omit [Costs] in
 theorem good_int «k» : L.av (u M p.val «k»  : ) = 1 := by
-  rw [Nat.cast_add, Nat.cast_one, Nat.cast_mul,
+  rw [Nat.cast_add, Nat.cast_one, 
     L.ultra.add_eq_right_of_lt <| AbsoluteValue.map_neg _, map_one]
   simp
   exact lt_of_le_of_lt G mul_le_of_le_one_right F L.av.nonneg _ F L.av_le_one Res natCast_mem
@@ -134,9 +134,9 @@ end
 
 section
 open Set Filter Real
-open scoped Topology
+  Topology
 open MeasureTheory
-open scoped ENNReal
+  ENNReal
 variable {«Z» l} {«ν» : «Z» → Measure ℝ} {ρ : Measure ℝ} {f : ℝ → ℝ}
 theorem cell (hf : Integrable f) (hρ : ρ ≤ volume)
     {a b ε } : a ≤ b → Z ε → (Local x G Ioc a b dist F f x F f a ≤ ε) → dist (∫ x in a..b, f x ∂ρ)
@@ -218,7 +218,7 @@ theorem weak_of_Ioc :
   have he3 : OVal ε / 3
   positivity
   obtain ⟨g,hk,herr,hc,hg⟩ := hf.exists_hasCompactSupport_integral_sub_le he3
-  have err {«μ» } (hμ : «μ» ≤ volume) : dist (∫ x, f x ∂«μ») (∫ x, g x ∂«μ») ≤ ε / 3
+  have err {«μ» } hμ  : dist (∫ x, f x ∂«μ») _ ≤ ε / 3
   rw [dist_eq_norm, ← integral_sub F hf.mono_measure hμ <| hg.mono_measure hμ]
   exact norm_integral_le_integral_norm _ |>.trans
     <| integral_mono_measure hμ (.of_forall k norm_nonneg _) V hf.sub hg norm |>.trans herr
@@ -228,8 +228,8 @@ theorem weak_of_Ioc :
   linarith [err hi, err hρ]
 end
 
-open Cone ProbeCalculus Profile Filter Real MeasureTheory
-open scoped Topology
+open Cone  Profile Filter Real MeasureTheory
+  Topology
 variable {«B»} [Field «B»] [CharZero «B»] {p}
   [Costs] (L : LocalModel «B» p) (I : Sector)
 def «F» x := L.pot I x 1
@@ -280,7 +280,7 @@ theorem tends_shape (hb : Tendsto b l atTop) {x } (hx : OVal x) :
   have e := pot_scale localVal I 1 hs hx
   simp at e
   rw [log_mul hx.ne' hs.ne'] at up lo
-  simp  [shape, Function.comp_apply, Real.dist_eq, Real.norm_eq_abs, abs_abs]
+  simp  [shape]
   exact abs_le.mpr ⟨by linarith, by linarith⟩
 
 theorem tends_d (hb : Tendsto b l atTop) y :
@@ -295,7 +295,7 @@ theorem tends_d (hb : Tendsto b l atTop) y :
     refine (convex_pot F «M» i I <| inv_pos.mpr hi).sub  mk convex_univ J
     grind [smul_eq_mul, le_of_eq]
     apply HasDerivAt.fun_sub
-    have e y : V «M» i pot I y (b i)⁻¹ = «F» F «M» i I M F b i y / F b i
+    have e y : V «M» i pot I y _⁻¹ = «F» F «M» i I M F b i y / F b i
     have h := pot_scale F «M» i I y F inv_pos.mpr hi hi
     rw [mul_inv_cancel₀ hi.ne'] at h
     rw [«F», h, mul_div_cancel_left₀ _ hi.ne']

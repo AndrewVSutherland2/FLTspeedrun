@@ -1,12 +1,12 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Profile.RasterExpression
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.LocalModel.G
 open Cone Profile ProbeCalculus MeasureTheory Filter Set
-open scoped Topology ENNReal
+open scoped Topology 
 variable {«B»} [Field «B»] [CharZero «B»] {«p»}
   {«L» : LocalModel «B» «p»} {I «J» «S»}
-  {a b h «k» s t : ℝ} {f g : ℝ → ℝ} {c}
+  {a b h «k» s t : ℝ} {f g c}
   {«P» «R» : L.Screen I «S»}
 section
 local notation "K" => q «L» I «S»
@@ -35,7 +35,7 @@ lemma eventual_cost_bend «μ» [Spectrum «μ»]: Radial a f → Radial a g →
 
 /-- Test representing profile `f` by probe `P`. The parameters are the
 bounding line, the scalar and its score, and the auxiliary floor. -/
-def Test (a : ℝ) (f : ℝ → ℝ) («P» : L.Screen I «S») (h s : ℝ) (c : «B») («k» b : ℝ)  :=
+def Test a f «P» h s c «k» b   :=
   E «X» K b a 0 ≤ «X» ∧
     «X» ≤ K b a 0 ⊔ K b h s ∧
     «X» ⊔ Probe.tap F up a = «P» ∧
@@ -195,7 +195,7 @@ lemma exists_cert: Radial a f → OVal «k» → (Q b ∃ Y: L.Screen I «S»,Re
   rw [pull_sc_sup_tap le_rfl, pull_sc_raise hb']
   apply xp.raise hb' |>.congr
   intro r _
-  simp only [bend, ← max_assoc, max_eq_left hb']
+  simp  [bend, ← max_assoc, max_eq_left hb']
   rwa [(le_antisymm (by simpa using huniq hp hr') <| by simpa using huniq hr' hp : )]
 
 lemma Cert.line (hs : OVal s) : Cert a W G.line a h s <| K a h s := by
@@ -265,12 +265,11 @@ lemma Cert.pull {a' } (ha : a ≤ a') {d } (hd : Score «L» d t) :
   apply V X lower_pull hc hk sup G xp.pull le_rfl hd congr
   intro r hr
   rw [Pi.sup_apply, bend_bend le_rfl hd.nonneg hr]
-  simp only [bend, add_div]
+  simp  [bend]
   grind
 end
 
 local notation "L" => L.μShape I «S» 1
-section
 variable («μ») [Spectrum «μ»] {ε}
 section
 variable (hf : Radial a f) («p» : (ℝ → ℝ) → Prop)
@@ -286,7 +285,7 @@ lemma approx_of_countable (hsup : ∀ {g h}, Radial a g → Radial a h → «p»
   intro hg h hε
   classical
   let j (s : Finset α) := insert F Classical.arbitrary α s |>.sup' Res Finset.insert_nonempty g
-  have hj (s) : Radial a F j s ∧ «p» F j s :=
+  have hj s : Radial a F j s ∧ «p» F j s :=
     Finset.sup'_induction («p» := ν x Radial a x ∧ «p» x) _ g
       (fun _ hx _ hy => mk F hx.1.sup hy.1 hsup hx.1 hy.1 hx.2 hy.2) μ i _ hg i
   have ht : Tendsto (ν n cost «μ» f <| j n) atTop <| 𝓝 0 := by
@@ -302,7 +301,7 @@ lemma approx_of_countable (hsup : ∀ {g h}, Radial a g → Radial a h → «p»
       rcases le_or_gt t a with h | ha
       · exact Eventually.of_forall ν n h.trans <| (hj n).1.le hr
       · obtain ⟨i, hi⟩ := h r hr t ha ht'
-        filter_upwards [eventually_ge_atTop ({i} : Finset α)] with s hs
+        filter_upwards [eventually_ge_atTop _] with s hs
         exact hi.trans
           <| Finset.le_sup' g w Finset.mem_insert_of_mem hs F Finset.mem_singleton_self _ r
     exact hx.mono μ _ hn max_lt w sub_lt_comm.mpr ht.trans_le hn hδ
@@ -358,12 +357,12 @@ lemma exists_lsc : Radial a f → OVal ε → E g Radial a g ∧ LowerSemicontin
   obtain ⟨«F», hF, hFl, hFi, hFt, hFε⟩ := exists_lt_lowerSemicontinuous_integral_lt f G int _ hf hε
   let g r := if l < r then min F «F» r «M» |>.toReal else a
   have hbot r  := EReal.bot_lt_coe _ |>.trans <| hF r
-  have ge {r} (hr : l < r) : g r = min F «F» r «M»
+  have ge {r} hr  : g r = min F «F» r «M»
   rw [show g r = _ from ite_eq_left hr]
   exact EReal.coe_toReal
     (min_le_right .. |>.trans_lt <| EReal.coe_lt_top _).ne
     X lt_min F hbot _ F EReal.bot_lt_coe _ ne'
-  have hgf r (hr : OVal r) : f r ≤ g r
+  have hgf r hr  : f r ≤ g r
   by_cases h : l < r
   rw [← EReal.coe_le_coe_iff, ge h]
   exact le_min V hF r le <| EReal.coe_le_coe_iff.mpr <| hM r hr
@@ -400,7 +399,6 @@ lemma exists_lsc : Radial a f → OVal ε → E g Radial a g ∧ LowerSemicontin
   apply Spectrum.positive.mono
   intro r hr hlo
   rw [show g r = a from ite_eq_right hlo, he r hr <| not_lt.mp hlo |>.trans_lt hl', sub_self]
-end
 
 lemma radial_tent (hs : OVal s) : Radial a <| line a b s ⊓ line a h (-s) := by
   apply radial_line hs |>.of_le
@@ -419,7 +417,7 @@ lemma cert_tent : OVal s → ∃ «P» : L.Screen I «S», Cert a (line a b s �
   exact radial_tent hs
   intro d
   rw [(by
-    grind [bend, Pi.inf_apply, sup_inf_left] : R f g bend d «k» _ = bend d «k» f ⊓ bend d «k» g),
+    grind [bend, Pi.inf_apply] : R f g bend d «k» _ = bend d «k» f ⊓ bend d «k» g),
       bend_line, bend_line]
   exact mk _ V V Rep.atom hk' sup F .atom G add_pos hs hk' inf
     <| Rep.atom hk' |>.sup <| .atom <| by linarith

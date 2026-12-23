@@ -11,7 +11,7 @@ its logarithmic derivative somewhat in parallel.
 noncomputable section
 open MeasureTheory Complex Set Filter Asymptotics
 namespace OAI.NumberTheory.Beal.PrimeEstimate
-def lap (f : ℝ → ℝ) (s : ℂ)  := ∫ x  in Ioi 0, f x * exp (-s*x)
+def lap (f : ℝ → ℝ) s   := ∫ x  in Ioi 0, f x * exp (-s*x)
 structure Growth (f : ℝ → ℝ) a «C»  where
   meas : Measurable f
   bound : Q x Z x → |f x| ≤ «C» * Real.exp M a x
@@ -95,7 +95,7 @@ lemma lap_sub_exp : Growth f 1 «C» → 1 < s.re → lap (ν x f x - Real.exp x
     ring
     simp_rw [lap, he]
     rw [integral_exp_mul_complex_Ioi <| by simpa ]
-    grind [ofReal_zero, exp_zero, neg_div_neg_eq] : lap Real.exp s = 1/C s 1)]
+    grind [ofReal_zero, exp_zero] : lap Real.exp s = 1/C s 1)]
   simpa [lap, sub_mul] using integral_sub F hf.integrable hs <| growth_exp.integrable hs
 
 lemma lseries_lap (c : ℕ → ℝ) : (Q n Z c n) → Growth f 1 «C» → (Q x f x

@@ -8,14 +8,11 @@ import OAI.NumberTheory.Beal.NeutralSubstitution
 import OAI.NumberTheory.Beal.PrimeEstimate.Main
 import OAI.NumberTheory.Beal.JetBounds.LocalJets
 import OAI.NumberTheory.Beal.Calibration.Calibrate
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.SpectralBound
-open Calibration Spectral ProbeCalculus WindowPrice Cone Profile
-open NumberField OAI.NumberTheory.Transcendence.Arith
-open scoped Classical BigOperators
+open Calibration Spectral ProbeCalculus WindowPrice  
 variable {K} [Field K] [NumberField K] {s : Input K} {q A} [Fintype A]
-variable {«S» : State s q A} {v}
-variable {z m H}
+  {«S» : State s q A} {v z m H}
 section
 variable (hr : Ready z «S» m H)
 include hr
@@ -64,7 +61,7 @@ theorem record [Nonempty A] «P» (hz : Prepared z) (hr : Ready z «S» m H)
       P.pf_pure S.κ_pos {v} <| S.archivePlus_pure m H
   recession v «T» ht l h0 hl := by
     have htop := hr.top_pos
-    simp only [State.cost, ← mul_div_assoc, ← add_div, add_comm S.marks]
+    simp  [State.cost, ← mul_div_assoc, ← add_div, add_comm S.marks]
     exact div_le_div_of_nonneg_right (P.recession_add v S.κ_pos ⟨div_nonneg h0 htop.le, div_le_one
       htop |>.mpr hl⟩ ht.pure S.marks) hr.denom_pos.le
   near v hv := by

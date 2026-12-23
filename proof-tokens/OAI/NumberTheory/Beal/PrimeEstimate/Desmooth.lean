@@ -3,7 +3,7 @@ import OAI.NumberTheory.Beal.PrimeEstimate.Contour
 
 /-! # Desmoothing and removing prime powers -/
 
-open Real Filter Chebyshev MeasureTheory
+open Real Filter Chebyshev 
 namespace OAI.NumberTheory.Beal.PrimeEstimate
 variable {L x}
 

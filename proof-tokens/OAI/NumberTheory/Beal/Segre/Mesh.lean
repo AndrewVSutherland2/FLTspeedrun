@@ -4,7 +4,7 @@ import OAI.NumberTheory.Beal.Angle
 import OAI.NumberTheory.Beal.Profile.ProductBinary
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
-open Cone Profile MeasureTheory Set
+open  Profile MeasureTheory Set
 /-- Data for the profile comparison. The input and output roofs share the
 same heights `h`; the input score on each line is `s`, and the output
 score is twice the input score, discounted by `e`. -/
@@ -22,14 +22,14 @@ structure Mesh where
 attribute [instance] Mesh.fin Mesh.ne
 namespace Mesh
 variable («M» : Mesh)
-def so (j : M.J)  := 2 * M.s j - M.e j
+def so j   := 2 * M.s j - M.e j
 lemma sopos j : OVal M.so j := by
   unfold so; linarith [M.spos j, M.ele j]
 
 def «G» : ℝ → ℝ := roof M.h M.s
 def «F» : ℝ → ℝ := roof M.h M.so
-def G2 (r : ℝ)  := 2 * M.G r
-def residual («w» : ℝ → ℝ) (r : ℝ)  := max 0 <| 2 * M.F r - «w» r
+def G2 r   := 2 * M.G r
+def residual («w» : ℝ → ℝ) r   := max 0 <| 2 * M.F r - «w» r
 lemma radial_G : Radial 0 M.G := radial_roof M.h M.s M.spos
 lemma radial_F : Radial 0 M.F := radial_roof M.h M.so M.sopos
 lemma radial_G2 : Radial 0 M.G2 := by
@@ -45,9 +45,7 @@ lemma radial_residual {«w» } (hw : Radial 0 «w») : Radial 0 <| M.residual «
 
 lemma residual_mid «w» r : M.F r ≤ C 1 cap 1 2*«w» r + 1/2*M.residual «w» r := by
   linarith [show 2*M.F r - «w» r ≤ M.residual .. from le_max_right ..]
-
-section
-variable (j : M.J)
+variable (j )
 /-- Integrated exposure before multiplying by sector mass. -/
 def exposure := ∫ r, load M.h M.s j r ∂logHaar
 lemma exposure_nonneg j : Z M.exposure j :=
@@ -57,8 +55,7 @@ lemma exposure_nonneg j : Z M.exposure j :=
 def gain  := S j M.e j * M.exposure j
 
 /-- Energy error of one line. -/
-def gap (r : ℝ)  := r*M.G r - (r*M.h j - M.s j)
-end
+def gap r   := r*M.G r - (r*M.h j - M.s j)
 lemma gap_nonneg j {r } : Z r → Z M.gap j r := by
   intro hr
   unfold gap
@@ -70,7 +67,7 @@ lemma gap_nonneg j {r } : Z r → Z M.gap j r := by
 /-- Every possible discounted-line problem in a product estimate occurs
 inside the target output window (wide middle sector, band `D`, height `t`).
 There the target window's energy covers twice the discount. -/
-def Fits (g : Angle) (D : Band) (t : ℝ)  :=
+def Fits (g : Angle) (D : Band) t   :=
   Local x g.left Local y g.right ∀ z r₁ r₂ r ,
     Z r₁ → Z r₂ → OVal r → r₁ + r₂ = r → r₁*x + r₂*y = r*z →
     Q j M.gap j r₁ + M.gap j r₂ < M.e j →
@@ -93,7 +90,7 @@ lemma Fits.energy (h: M.Fits g D t) K {«w»}: Radial 0 «w» → (Local z K z �
   have hw0  := mul_nonneg hr.le <| hw.le hr
   rcases roof_choice M.h .. with he | ⟨j,he⟩
   nlinarith
-  have hh : 2 * M.e j ≤ 2 * (M.gap j r₁ + M.gap j r₂) + r * «w» r
+  have hh : 2 * M.e j ≤ 2 * _ + r * «w» r
   rcases lt_or_ge _ <| M.e j with ha | ha
   obtain ⟨hz',hr',he'⟩ := h x hx y hy z _ _ _ h₁ h₂ hr hadd hs j ha
   exact he'.trans <| mul_le_mul_of_nonneg_left (by grind) hr.le |>.trans

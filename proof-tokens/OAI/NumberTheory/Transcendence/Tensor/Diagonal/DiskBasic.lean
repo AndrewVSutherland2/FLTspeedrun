@@ -28,8 +28,7 @@ theorem area_append : area (a ++ b) = area a + area b + wedge a.sum b.sum := by
   induction a with
   | nil => simp
   | cons _ _ ih =>
-    simp  [List.cons_append, area_cons, ih, List.sum_append, wedge_add,
-      List.sum_cons, add_wedge]
+    simp  [ area_cons, ih,  wedge_add, add_wedge]
     ring
 
 theorem area_append_closed : a.sum + b.sum = 0 → area (a ++ b) = area a + area b := by
@@ -51,7 +50,7 @@ theorem area_cons_closed : x + a.sum = 0 → area (x::a) = area a := by
 @[simp] theorem area_map_neg : area (a.map (-·)) = area a := by
   induction a with
   | nil => simp
-  | cons _ _ ih => simp [List.map_cons, area_cons, ih, ← List.sum_neg]
+  | cons _ _ ih => simp [ area_cons, ih, ← List.sum_neg]
 
 @[simp] theorem area_replicate_zero n : area G List.replicate n 0 = 0 := by
   induction n with
@@ -69,9 +68,9 @@ theorem Flow.pair {l x y } : G.Flow l x → G.Flow l y → G.Flow l G Map.pair x
   intro hx hy
   constructor
   intro
-  ext <;> simp [Map.pair, Prod.fst_sum, Prod.snd_sum, hx.sum, hy.sum]
+  ext <;> simp [ Prod.fst_sum, Prod.snd_sum, hx.sum, hy.sum]
   intro d hd
-  simp [Map.pair, hx.neg d hd, hy.neg d hd]
+  simp [ hx.neg d hd, hy.neg d hd]
 
 variable [IsAddTorsionFree A]
 theorem Flow.zero (h : G.Flow b «u») d : d ∉ b → G.flip d = d → «u» d = 0 := by
@@ -120,8 +119,6 @@ theorem Disk.closed : G.Disk b → (Local d b G.flip d = d) → G.Disk [] := by
 end Flow
 
 /-! ## Change of names  -/
-
-section Rename
 variable {«V» «W»} {«G» : Map «V»} {b} (e : «V» ≃ «W»)
 theorem totalArea_eq [Fintype «V»] («u»: Dart «V» → Plane) : totalArea «u» = S v vertexArea «u» v :=
   finsum_eq_sum_of_fintype _
@@ -141,18 +138,15 @@ theorem Panel.rename {n } {terminal : «V» → Option F Fin n}
   intro «w» hw
   rw [← h.eq_root hw, e.apply_symm_apply]
   intro «w» hw
-  simp [rename_flip, onDart, h.stub _ hw]
+  simp [rename_flip,  h.stub _ hw]
   intro r hr
   simpa [Function.comp_def, onDart] using h.disk_of _ hr |>.rename e
-end Rename
 
 /-! ## Join
 
 Given a family of maps with marked stubs, and a wiring of those stubs (an
 involution of the combined stub set, again with fixed points allowed), join
 the maps to a single map by connecting as indicated. -/
-
-section Join
 variable {I : Type} {«V» «B» : I → Type}
     («G» : (i : I) → Map F «V» i) (stub : (i : I) → «B» i → Dart F «V» i)
     (hinj : Q i Function.Injective F stub i) (hfix : R i s V «G» i flip G stub i s = stub i s)
@@ -248,7 +242,6 @@ theorem totalArea_sigma [Fintype I] [Q i Finite <| «V» i] («u» : Dart F Sigm
   let : Q i Fintype <| «V» i := k Fintype.ofFinite _
   simp only [totalArea_eq]
   exact Fintype.sum_sigma _
-end Join
 end Map
 
 /-!

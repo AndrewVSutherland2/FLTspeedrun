@@ -5,13 +5,10 @@ The lattice point estimate uses Mathlib's tendsto_card_div_pow_atTop_volume'.
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ABC.LogRootDiscriminant
 noncomputable section
-set_option autoImplicit false
 namespace OAI.NumberTheory.Beal.Width
 open NumberField Module Matrix Filter MeasureTheory Real
-open scoped Topology Pointwise Kronecker
+  Pointwise Kronecker
 /-! ### Integer vectors counted for a real matrix -/
-
-section Ellipsoid
 variable {ι : Type} [Fintype ι]
 theorem count_convex {s } (hk : IsCompact s) (hc : Convex ℝ s)
     (hz : 0 ∈ s) {L } : Z L → L < volume.real s → tail t atTop ∃ «S» : Finset <| ι → ℤ,
@@ -81,13 +78,12 @@ theorem count_ellipsoid {«M» } (hM : M.det ≠ 0)
   apply pow_le_pow_left₀ <| norm_nonneg _
   rw [← he, map_smul, norm_smul, Real.norm_of_nonneg ht.le]
   exact mul_le_mul_of_nonneg_left F mem_closedBall_zero_iff.mp hx ht.le
-end Ellipsoid
 
 /-! ### Real domain coordinates on algebraic integers -/
 
 variable (K : Type) [Field K] [NumberField K]
 local notation "ΣK" => K →+* ℂ
-open scoped ComplexConjugate
+open  ComplexConjugate
 def fold (z : ℂ)  := z.re + z.im
 theorem sum_fold x y :
     ∑ σ : ΣK, fold F σ x * fold F σ y =
@@ -98,7 +94,7 @@ theorem sum_fold x y :
   rw [Complex.ofReal_sum]
   have h : S σ B F f σ w f e σ = S σ B F g σ w g e σ :=
     Finset.sum_congr rfl μ σ _ by
-      apply Complex.ext <;> simp [e, f, g, fold, ComplexEmbedding.conjugate] <;> ring
+      apply Complex.ext <;> simp [e, f, g, fold] <;> ring
   rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Equiv.sum_comp e, Equiv.sum_comp e,
     ← two_mul, ← two_mul] at h
   exact mul_left_cancel₀ two_ne_zero h
@@ -119,7 +115,7 @@ def Rmat : Matrix ΣK ΣK ℝ := of μ σ i fold <| σ <| base K i
 theorem Rmat_det [DecidableEq ΣK] : |V Rmat K det| ^ 2 = |T F discr K ℝ| := by
   have h := congrArg (‖det ·‖) <| (by
     ext1 i j
-    simp only [RingHom.mapMatrix_apply, map_apply, Complex.ofRealHom_eq_coe, mul_apply,
+    simp only [ mul_apply,
       conjTranspose_apply, transpose_apply, basis_apply]
     exact sum_fold .. : Complex.ofRealHom.mapMatrix ((Rmat K)ᵀ * Rmat K) =
       (basisMatrix K)ᵀᴴ * (basisMatrix K)ᵀ)
@@ -154,18 +150,18 @@ theorem block_det [DecidableEq ΣK] «k» :
 def sphereTerm  :=
   OAI.NumberTheory.ABC.logRootDiscriminant K / 2 - log M M 2 π F exp 1 / 2
 
-def normalizedVol (ε : ℝ) (n : ℕ)  := M F exp C M 2 ε 1 n ^ n / n.factorial
+def normalizedVol ε  (n : ℕ)  := M F exp C M 2 ε 1 n ^ n / n.factorial
 
 local notation "p" => finrank ℚ K
 theorem abs_discr_pos : OVal |T F discr K ℝ| :=
   by
   apply abs_pos.mpr
   exact_mod_cast discr_ne_zero K
-def radius (ε : ℝ) (n : ℕ)  := exp B F sphereTerm K ε * √ M 2 n
+def radius ε  (n : ℕ)  := exp B F sphereTerm K ε * √ M 2 n
 
 /-! ### Conclusion -/
 
-open scoped BigOperators
+open  BigOperators
 /-- Mean square size, over coordinate and embedding. -/
 def ms {K : Type} [Field K] [NumberField K] {n } (x : Fin n → 𝓞 K)  :=
   𝔼 i, 𝔼 σ : K →+* ℂ, ‖σ <| x i‖ ^ 2
@@ -195,7 +191,7 @@ theorem exists_sphere_block {ε L } : OVal ε → Z L → E «k» OVal «k» ∧
     ← mul_pow]
   congr 2
   rw [radius, mul_pow, sq_sqrt <| by positivity, ← exp_nat_mul,
-    show (2 : ) * B F sphereTerm K ε =
+    show _ * B F sphereTerm K ε =
       OAI.NumberTheory.ABC.logRootDiscriminant K + C M 2 ε 1 - log M 2 π by
         rw [sphereTerm, log_mul (by positivity) <| exp_ne_zero _, log_exp]; ring,
     exp_sub, exp_add, exp_log <| by positivity]
@@ -246,7 +242,7 @@ theorem exists_sphere_block {ε L } : OVal ε → Z L → E «k» OVal «k» ∧
   simp [block, mulVec, dotProduct, Fintype.sum_prod_type, Matrix.one_apply]
   rw [ms_eq_sum, div_le_iff₀ <| by positivity]
   specialize hs a ha
-  simp only [Fintype.sum_prod_type, hm, sum_fold_sq] at hs
+  simp  [Fintype.sum_prod_type, hm, sum_fold_sq] at hs
   apply hs.trans_eq
   rw [radius, ← mul_assoc, mul_pow, sq_sqrt <| by positivity]
-  simp  [Nat.cast_mul, Nat.cast_ofNat, mul_assoc]
+  simp  [ mul_assoc]

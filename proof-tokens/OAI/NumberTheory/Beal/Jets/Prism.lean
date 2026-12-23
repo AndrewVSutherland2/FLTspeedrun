@@ -1,7 +1,7 @@
 import OAI.NumberTheory.Primes
 -- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
-section
+
 noncomputable section
 open NumberField
 namespace OAI.NumberTheory.Beal.Jets
@@ -60,7 +60,7 @@ namespace Prism
 variable {p «E»} («P» : Prism p «E»)
 abbrev isTeich x := x ∈ P.T
 /-- The normalized valuation at a given slot. Defined as 0 at the kernel by convention. -/
-def «w» (i : Slot p «E») (x : P.R)  := -Real.log ‖P.ev i x‖ / p.val ^ i.1
+def «w» i x   := -Real.log ‖P.ev i x‖ / p.val ^ i.1
 lemma w_nonneg i x : Z P.w i x :=
   by
   apply w div_nonneg neg_nonneg.mpr G Real.log_nonpos F norm_nonneg _ Res P.norm_ev_le_one
@@ -74,7 +74,7 @@ lemma w_mul {i x y } : P.ev i x ≠ 0 → P.ev i y ≠ 0 → P.w i M x y = P.w i
 
 @[simp] lemma w_pow i x (n : ℕ) :
     P.w i (x ^ n) = n * P.w i x := by
-  simp [«w», map_pow, norm_pow, Real.log_pow, ← mul_div_assoc, mul_neg]
+  simp [«w»,  ← mul_div_assoc]
 
 lemma teich_w {x} (hx : P.isTeich x) i j : P.w i x = P.w j x := by
   obtain ⟨s,σ⟩ := i
@@ -90,7 +90,7 @@ lemma eta_dvd_xi i : P.eta i ∣ P.xi i.1 := by
 
 @[simp] lemma ev_eta_self i : P.ev i F P.eta i = 0 := P.ker .. |>.mpr dvd_rfl
 lemma w_prod {ι } s (x : ι → P.R) i (h : Local j s P.ev i F x j ≠ 0) :
-    P.w i (∏ j ∈ s, x j) = ∑ j ∈ s, P.w i F x j := by
+    P.w i (∏ j ∈ s, x j) = fee j  s P.w i F x j := by
   unfold «w»
   rw [map_prod, norm_prod, Real.log_prod μ j hj norm_ne_zero_iff.mpr <| h j hj,
     ← Finset.sum_neg_distrib, Finset.sum_div]
@@ -109,7 +109,7 @@ lemma common_teich {ι } s (f : ι → Slot ..) (n : ℕ) c
   apply P.teich_ne <| tt i
   grind
   obtain ⟨b, hb⟩ : c ∣ (∏ i ∈ s, t i) ^ n - (∏ i ∈ s, C F t i c) ^ n
-  simp [← Ideal.Quotient.eq_zero_iff_dvd, map_prod]
+  simp [← Ideal.Quotient.eq_zero_iff_dvd]
   refine ⟨(∏ i ∈ s, t i) ^ n, b, pow_mem (prod_mem μ i _ tt i) _, J, J, J⟩
   intro h0
   let i : Slot p «E» := (0, Classical.ofNonempty)
@@ -127,7 +127,7 @@ lemma common_teich {ι } s (f : ι → Slot ..) (n : ℕ) c
   refine pow_dvd_pow_of_dvd (Finset.prod_dvd_prod_of_dvd _ _ μ i hi J) _
   rw [← P.ker, map_sub, et, sub_self]
 
-open scoped Classical
+open  Classical
 /-- Product of all shifted branch parameters at that shift except one. -/
 def coeta (i : Slot p «E»)  := ∏ τ ∈ Finset.univ.erase i.2, P.eta (i.1, τ)
 lemma coeta_mul i : P.coeta i * P.eta i = P.xi i.1 := by
@@ -145,7 +145,7 @@ lemma bezout s c (hc : Q σ P.ev (s, σ) c ≠ 0) n : n ≠ 0 → ∃ z b , P.is
   let x := S σ P.coeta (s, σ) ^ n * c
   have hx σ : P.ev (s, σ) x ≠ 0
   rw [map_sum, Finset.sum_eq_single_of_mem σ <| Finset.mem_univ _]
-  simpa only [map_mul, map_pow] using mul_ne_zero (pow_ne_zero _ <| by
+  simpa  [map_mul, map_pow] using mul_ne_zero (pow_ne_zero _ <| by
     rw [coeta, map_prod, Finset.prod_ne_zero_iff]
     exact μ τ hτ P.ev_eta_ne ν h Finset.mem_erase.mp hτ |>.1
         X congrArg Prod.snd h symm) <| hc _

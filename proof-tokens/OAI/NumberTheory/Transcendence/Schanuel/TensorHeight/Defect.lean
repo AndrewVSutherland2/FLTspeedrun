@@ -4,13 +4,10 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Expansion
 /-!
 # Price defects from local approximations
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 open Tensor TensorPrice
-open scoped Classical
-set_option maxHeartbeats 50000
-variable {K «S» «X» Y} [Field K] [NumberField K] [Places K] [Fintype «X»] [Fintype Y]
+  Classical
+variable {K «S» «X» Y} [Field K] [NumberField K] [Places K] [Fintype «X»] 
 /-- One tile paying a discounted bill. -/
 structure PriceDefect (p : Price K «S») where
   tile : Obj K «S»
@@ -49,7 +46,7 @@ lemma discount_binary (hn : X Raw.of L v obj ≠ 0)
   apply (low «k» x <| Finset.mem_insert_of_mem <| Finset.mem_image.mpr
     receipt (t,i) F Finset.mem_univ _ rfl).trans
   rw [sl]
-  linarith  [width, mul_le_mul_of_nonneg_left (h .. |>.2 (by
+  linarith  [ mul_le_mul_of_nonneg_left (h .. |>.2 (by
     intro e
     apply live
     rw [e, map_zero] : x ≠ 0)) <| nn «k»]
@@ -64,7 +61,7 @@ lemma cost_other e (h : AtMost p X Raw.of L C v e obj <| p X Raw.of L v obj) :
       let localVal' := X Raw.of L localVal obj
       refine (p.add_le L _ _ id <| by simp).trans
         <| add_le_add_left (max_le le_rfl <| p.res (by
-    rw [show -localVal = (localVal · * -1) from
+    rw [show -localVal = _ from
       funext k mul_neg_one _ |>.symm]
     exact Layout.res_mul _ <| L.pure_const _ : Obj.Res localVal' _) |>.trans J) _
       by_cases n : localVal' = 0

@@ -2,7 +2,6 @@
 import FLT.Terms
 noncomputable section
 open Real Filter
-open scoped Classical
 namespace OAI.NumberTheory.Beal.PrimeEstimate
 lemma finite_log_le x : {p : Nat.Primes | log p.val ≤ x}.Finite := by
   apply Set.finite_Iic _ |>.preimage Nat.Primes.coe_nat_injective.injOn |>.subset
@@ -10,7 +9,7 @@ lemma finite_log_le x : {p : Nat.Primes | log p.val ≤ x}.Finite := by
   exact Nat.le_floor <| (log_le_iff_le_exp <| by exact_mod_cast p.property.pos).mp hp
 
 /-- Primes with log ≤ x. -/
-def primes (x : ℝ)  := finite_log_le x |>.toFinset
+def primes x   := finite_log_le x |>.toFinset
 lemma mem_primes {x p } : p ∈ primes x ↔ log p.val ≤ x := by simp [primes]
 
 /-- PNT estimates. Endpoint-flexible convention in `mertens`: `s` the primes

@@ -1,12 +1,12 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
-noncomputable section
+
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 open Tensor
 variable {«S» «X» Y : Type} [Fintype «X»] [Fintype Y]
 /-- Span the constant-one tensor by `n` pure integral tensors,
 each contracting on a given stack. -/
-def SignExpansion (L : Layout «S» «X») (n : ℕ)  :=
+def SignExpansion (L : Layout «S» «X») n   :=
   ∀ (I : Type) [Fintype I] (f : I → «X» → ℂ),
     ∃ c : Fin n → ℤ, ∃ d : Fin n → «X» → ℤ,
       (Q x S j c j * d j x = 1) ∧
@@ -21,7 +21,7 @@ theorem tintMask [DecidableEq «X»] (f : I → «X» → ℂ)
       Q j S i ‖ S x d j x * f i x‖ ^ 2 ≤ S i S x ‖f i x‖ ^ 2 := by
   have auxLemma (f : I → «X» → ℂ) s :
     ∃ σ : «X» → ℤ, (Q x σ x = 1 ∨ σ x = -1) ∧
-      S i ‖∑ x ∈ s, σ x * f i x‖ ^ 2 ≤ S i ∑ x ∈ s, ‖f i x‖ ^ 2
+      S i ‖fee x  s σ x * f i x‖ ^ 2 ≤ S i fee x  s ‖f i x‖ ^ 2
   classical
   induction s using Finset.induction_on with
   | empty => use k 1
@@ -30,13 +30,13 @@ theorem tintMask [DecidableEq «X»] (f : I → «X» → ℂ)
              simp
   | insert x s hx ih =>
     obtain ⟨σ, hσ, h⟩ := ih
-    let z i := ∑ y ∈ s, σ y * f i y
+    let z i := fee y  s σ y * f i y
     obtain ⟨e, he, h'⟩ : ∃ e : ℤ, (e = 1 ∨ e = -1) ∧
         S i ‖z i + e * f i x‖ ^ 2 ≤ S i ‖z i‖ ^ 2 + S i ‖f i x‖ ^ 2
     by_contra! bad
     have p := bad 1 <| Or.inl rfl
     have m := bad _ <| Or.inr rfl
-    simp only [Int.cast_one, one_mul, Int.cast_neg, neg_mul, ← sub_eq_add_neg] at p m
+    simp  [Int.cast_one, one_mul, Int.cast_neg, neg_mul, ← sub_eq_add_neg] at p m
     have a := Finset.sum_congr (s₁ := Finset.univ) rfl
       μ i _ parallelogram_law_with_norm ℂ F z i <| f i x
     rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_add_distrib] at a
@@ -44,10 +44,10 @@ theorem tintMask [DecidableEq «X»] (f : I → «X» → ℂ)
     use ν y if y = x then e else σ y
     constructor
     grind
-    simp only [Finset.sum_insert hx, reduceIte, Finset.sum_add_distrib]
-    have eq i : ∑ y ∈ s, (if y = x then e else σ y) * f .. = z i :=
+    simp only [Finset.sum_insert hx,  Finset.sum_add_distrib]
+    have eq i : fee y  s (if y = x then e else σ y) * f .. = z i :=
       Finset.sum_congr rfl μ y hy by rw [ite_eq_right <| by grind]
-    simp_rw [eq, add_comm <| T e ℂ * _]
+    simp_rw [eq]
     grind
   intro hs
   induction n generalizing s with
@@ -97,13 +97,13 @@ theorem SignExpansion.prod {a b} : SignExpansion L a → SignExpansion «M» b �
   have row m n : «C» (m, n) * D (m, n) (x, y) = c m * d m y * («u» m n * v m n x)
   unfold  D tmul
   ring
-  simpa only [row, ← Finset.mul_sum, hu, mul_one] using hc y
+  simpa  [row, ← Finset.mul_sum, hu, mul_one] using hc y
   rintro j
   obtain ⟨⟨m,n⟩, rfl⟩ := e.surjective j
   simp only [Equiv.symm_apply_apply]
   use (hv ..).1.tmul (hd m).1
   have row i : S z D (m, n) z * f i z = S x v m n x * g m i x
-  simp [Fintype.sum_prod_type, D, g, Int.cast_mul, mul_assoc, Finset.mul_sum]
+  simp [Fintype.sum_prod_type, D, g,  mul_assoc, Finset.mul_sum]
   simp_rw [row]
   apply (hv ..).2.trans
   simpa only [Fintype.sum_prod_type] using hd m |>.2
@@ -131,10 +131,10 @@ theorem tint_pi {A : I → Type} [Q i Fintype <| A i] [DecidableEq I]
   induction n generalizing I with
   | zero =>
     have := Fintype.card_eq_zero_iff.mp hn
-    simp_all [pow_zero, tint_subsingleton]
+    simp_all [ tint_subsingleton]
   | succ n ih =>
     obtain ⟨i⟩ := Fintype.card_pos_iff.mp <| show OVal Fintype.card I by omega
-    apply (h i |>.prod <| ih _ (ν j h _) <| by simp [Fintype.card_subtype_compl, hn]).pull
+    apply (h i |>.prod <| ih _ (ν j h _) <| by simp [ hn]).pull
       <| Equiv.piSplitAt ..
     exact fun _ _ _ e => mk F e i ν j e j.val
 
@@ -157,7 +157,7 @@ variable {K} [Field K] [Fintype «S»]
 indicator tensors. -/
 theorem mask_pow {m } (hm : L.Pure m) n :
     ∃ («B» : Type) (_ : Fintype «B»), Fintype.card «B» ≤ u n ^ Fintype.card «X» ∧
-    ∃ c : «B» → K, ∃ mask : «B» → (Fin n → «X») → ℤ,
+    ∃ c : «B» → K, ∃ mask : «B» → _ → ℤ,
       (Q z tpow m n z = S i c i * mask i z) ∧
       (Q i L.pow n |>.Pure <| mask i) ∧
       R i z mask i z = 0 ∨ mask i z = 1 := by
@@ -193,7 +193,7 @@ theorem mask_pow {m } (hm : L.Pure m) n :
   intro s x y e
   have hxy : g .. = g .. := Finset.prod_congr rfl μ j _ hf s _ _ <| e j
   grind
-  simp only [gate, Fintype.prod_boole, one_mul, mask, hit]
+  simp  [gate, Fintype.prod_boole, one_mul]
   exact if_congr F Subtype.ext_iff.trans funext_iff rfl rfl
 
 variable [Nonempty «X»]
@@ -218,10 +218,10 @@ as a combination of pure indicator masks). Then tint with respect to
 the masked input, stacked also over all output coordinates.
 -/
 theorem benign_power {m }
-    (hm : L.prod «M» |>.Pure m) n (f : I → (Fin n → «X») → ℂ) :
+    (hm : L.prod «M» |>.Pure m) n (f : I → _ → ℂ) :
     ∃ («J» : Type) (_ : Fintype «J»),
       Fintype.card «J» ≤ u n ^ (Fintype.card («X» × Y) + Fintype.card «X» * Fintype.card «S») ∧
-      ∃ (c : «J» → K) (d : «J» → (Fin n → «X») × (Fin n → Y) → ℤ),
+      ∃ (c : «J» → K) (d : «J» → _ × _ → ℤ),
         (R x y ∏ j, m (x j, y j) = S b c b * d b (x, y)) ∧
         Q b V V L.pow n prod F M.pow n Pure F d b ∧
           S i S y ‖ S x f i x * d b (x, y)‖ ^ 2 ≤
@@ -230,7 +230,7 @@ theorem benign_power {m }
   let g b (z : I × (Fin n → Y)) x := f z.1 x * mask b ν j (x j, z.2 j)
   choose c d hc h using (tint_pow L n _ <| g ·)
   let «J» := «B» × Fin (u n ^ (Fintype.card «X» * Fintype.card «S»))
-  let D (a : «J») (z : (Fin n → «X») × (Fin n → Y)) :=
+  let D (a : «J») (z : _ × (Fin n → Y)) :=
     d a.1 a.2 z.1 * mask a.1 ν j (z.1 j, z.2 j)
   refine ⟨«J», inferInstance, J, ν a r a.1 * c a.1 a.2, D, μ x y J, ν a mk J J⟩
   simpa [«J», pow_add] using Nat.mul_le_mul_right (n+1 ^ (Fintype.card «X» * Fintype.card «S»)) hB
@@ -245,7 +245,7 @@ theorem benign_power {m }
   grind
   simp_rw [act]
   have cost := h a.1 a.2 |>.2
-  simp only [Fintype.sum_prod_type] at cost
+  simp  [Fintype.sum_prod_type] at cost
   apply cost.trans
   rw [Finset.mul_sum]
   refine Finset.sum_le_sum μ i _ (Finset.sum_le_sum μ y _ show S x ‖g ..‖ ^ 2 ≤ S x ‖f i x‖ ^ 2 from

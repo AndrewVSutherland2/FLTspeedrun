@@ -7,24 +7,19 @@ For a pair of geodesic segments with equal basepoint, and with distances proport
 at equal times, the interpolating sector has seminorm geometry.
 See `sectorMap_triangle_seminorm`.
 -/
-
-section
-namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks
-
-section -- OAI/Geometry/HyperbolicGroups/Basic
+namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks -- OAI/Geometry/HyperbolicGroups/Basic
 /-- A constant-speed metric segment, parametrized on [0,1]. -/
-def IsSegment {«X» } [MetricSpace «X»] (γ : ℝ → «X») (x y : «X»)  :=
+def IsSegment {«X» } [MetricSpace «X»] (γ : ℝ → «X») x y   :=
   γ 0 = x ∧ γ 1 = y ∧
   Local s G Set.Icc 0 1 Local t G Set.Icc 0 1 dist F γ s F γ t = |s - t| * dist x y
 
 def IsGeodesic «X» [MetricSpace «X»]  := ∀ x y : «X», E γ IsSegment γ x y
-end
 
 section -- Sector
 open Set
 variable {«X»} [MetricSpace «X»]
 /-- Metric characterization of the point at parameter `t` on a segment. -/
-def SectorFraction (a b z : «X») (t : ℝ)  :=
+def SectorFraction (a b z : «X») t   :=
   dist a z = t * dist a b ∧ dist z b = C 1 t * dist a b
 
 /-- Busemann convexity in its metric-fraction form. -/
@@ -35,7 +30,7 @@ def SectorBusemann «X» [MetricSpace «X»]  :=
 section
 variable (g : IsGeodesic «X»)
 /-- Choose a metric segment in the geodesic space. -/
-noncomputable def sectorSegment (a b : «X»)  := g a b |>.choose
+noncomputable def sectorSegment a b   := g a b |>.choose
 theorem sectorSegment_fraction g (a b : «X») {t } : t ∈ Icc 0 1 → SectorFraction a b
     (sectorSegment g a b t) t :=
   by
@@ -118,9 +113,9 @@ lies in the parameter domain, so Busemann convexity compares the two speeds.
 -/
 
 open Set Filter
-open scoped Topology
+  Topology
 variable {«X» «E» : Type*} [PseudoMetricSpace «X»] [NormedAddCommGroup «E»] [NormedSpace ℝ «E»]
-variable {«C» : Set «E»} (H : «E» → «X»)
+  {«C» : Set «E»} (H : «E» → «X»)
     (hseg : Local p «C» Local q «C» ∀ t : ℝ, t ∈ Icc 0 1 →
       dist F H p F H (C 1 t • p + t • q) = t * dist F H p F H q)
     (hcon : Local z «C» Local p «C» Local q «C» ∀ t : ℝ, t ∈ Icc 0 1 →
@@ -141,7 +136,7 @@ theorem convex_chord_dist_le {p q r s } (hp : p ∈ interior «C»)
     <| Ioo_mem_nhdsGT <| lt_min zero_lt_one hc).exists
   obtain ⟨ht₁, htc⟩ := lt_min_iff.mp ht
   have hbase : C 1 t • z t + t • r = p
-  simp [z, smul_smul, sub_ne_zero.mpr ht₁.ne']
+  simp [z,  sub_ne_zero.mpr ht₁.ne']
   have h := hcon _ hz r hr s hs t mk ht₀.le ht₁.le
   rw [hbase, (by
     rw [show C 1 t • z t + t • s = C 1 t • z t + t • r + t • C s r by module, hbase, ← (by rw [he,
@@ -170,7 +165,7 @@ theorem convex_seminorm_of_affine : Convex ℝ «C» → V interior «C» Nonemp
   have hpos : ∀ᶠ t : ℝ in 𝓝[>] 0, OVal t := self_mem_nhdsWithin
   choose «k» hk hkU using ν v (hpos.and <| shrink v).exists
   let f v := dist F H o (H <| o + «k» v • v) / «k» v
-  have rep {p q } (hp : p ∈ interior «C») (hq : q ∈ interior «C»)
+  have rep {p q } hp hq 
       {c } (hc : OVal c) v (he : q-p = c • v) : dist F H p F H q = c * f v
   rw [show c * f v = c / «k» v * dist .. by ring]
   have eq : q-p = cap c F «k» v • (o + «k» v • v-o)
@@ -202,7 +197,7 @@ theorem convex_seminorm_of_affine : Convex ℝ «C» → V interior «C» Nonemp
   intro p hp q hq
   let chord x (t : ℝ) := C 1 t • x + t • o
   have hsmall : ∀ᶠ t in 𝓝[>] T 0 ℝ, t ∈ Ioo 0 1 := Ioo_mem_nhdsGT zero_lt_one
-  have hlim x (hx : x ∈ «C») : Tendsto (H <| chord x ·) (𝓝[>] 0) <| 𝓝 <| H x
+  have hlim x hx :  Tendsto _ _ <| 𝓝 <| H x
   apply tendsto_iff_dist_tendsto_zero.mpr
   have h := hzero.mul_const <| dist F H x <| H o
   simp at h
@@ -219,9 +214,7 @@ theorem convex_seminorm_of_affine : Convex ℝ «C» → V interior «C» Nonemp
     hC.openSegment_self_interior_subset_interior hx ho
       ⟨_, t, sub_pos.mpr ht.2, ht.1, sub_add_cancel .., rfl⟩
   exact (rep G hint q hq G hint p hp F sub_pos.mpr ht.2 _ <| by module).symm
-end
-
-section -- SectorTriangle
+end -- SectorTriangle
 /-! # The seminorm on the parameter triangle of a bounded sector -/
 
 open Set
@@ -250,7 +243,7 @@ theorem sectorMap_triangle_seminorm g (hB : SectorBusemann «X»)
   intro hR ha hb hsep
   let H := sectorMap g a b
   have hfrac {p q } (hp : p ∈ sectorDomain G Icc 0 «R»)
-      (hq : q ∈ sectorDomain G Icc 0 «R») {t } (ht : t ∈ Icc 0 1) :
+      (hq : q ∈ sectorDomain G Icc 0 «R») {t } ht  :
       SectorFraction F H p F H q (H <| C 1 t • p + t • q) t
   change SectorFraction _ _ Res sectorMap _
   let localVal' := sectorSegment g (sectorMap g a b p) (sectorMap g a b q) t
@@ -289,7 +282,7 @@ theorem sectorMap_triangle_seminorm g (hB : SectorBusemann «X»)
     grind
     rw [←hfra.2]
     change dist .. = dist Res sectorMap _
-    grind : sectorMap g a b (C 1 t • p + t • q) =
+    grind : sectorMap g a b _ =
       localVal') ▸ sectorSegment_fraction g _ _ ht
   apply convex_seminorm_of_affine H _ _ (by
     intro p hp q hq a b ha hb hab

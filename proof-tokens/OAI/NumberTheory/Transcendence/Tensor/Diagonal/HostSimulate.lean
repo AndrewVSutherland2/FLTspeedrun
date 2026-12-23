@@ -29,7 +29,7 @@ abbrev siteCodec : Codec <| Site s := s.headerCodec.prod <| pi k stateCodec s
 
 variable {s}
 /-- Site compatibility. -/
-def Check (h : s.Header) (z : Star s)  :=
+def Check h  (z : Star s)  :=
   CheckSorted h.1 F ordinary (z none).1 (ν d (z d).2.1) ∧
   Cargo.Check h.1 G letters h (z none).1 ν d (z d).2.2
 
@@ -37,9 +37,7 @@ open Classical in
 def sign (a : Site s)  :=
   if Check a.1 a.2 then weight (a.2 none).1 else 0
 abbrev States s := s.pid → State s
-
-section
-variable (x : s.Input) (i : s.Pin)
+variable (x ) (i : s.Pin)
 def Passed (z : States s)  := Q p Check W header x i p <| star z p
 def certify : Plans s → States s :=
   μ v p (v p, queueNet s |>.trace (ordinary ∘ v) p, Cargo.cert W cargo x i v p)
@@ -63,12 +61,11 @@ theorem transport {α β : Type} [Finite α] [Finite β] {f : α → ℤ} {g : �
   let := Fintype.ofFinite α
   let := Fintype.ofFinite β
   grind [finsum_eq_sum_of_fintype, Fintype.sum_of_injective]
-end
 
 /-! ## Complexity of the local check  -/
 
 section
-variable (s) («w» : ℕ)
+variable (s «w» )
 
 theorem fast_state : stateCodec s |>.Fast «w» <| s.B <| peak-gap/40 :=
   by
@@ -105,7 +102,7 @@ Each cable contains the owner's state, and from the other end the neighbor's
 state. The extra pin bit reserves a separate branch for the unit summand.
 -/
 
-def pair (a b : State s) (j : Fin s.n)  :=
+def pair a b  (j : Fin s.n)  :=
   if hj : j.val < V stateCodec s len then
     V stateCodec s val a <| stateCodec s |>.pos.symm mk _ hj
   else if hj : j.rev.val < V stateCodec s len then
@@ -113,7 +110,7 @@ def pair (a b : State s) (j : Fin s.n)  :=
   else false
 
 theorem pair_rev a b (j : Fin s.n) : pair a b j = pair b a j.rev := by
-  grind [pair, Fin.rev_rev, length_ok]
+  grind [pair,  length_ok]
 
 def index : V stateCodec s idx → Fin s.n := by
   intro «k»
@@ -142,10 +139,10 @@ open Classical in
 def verifier s : Host s :=
   fun p b i c => if i.2 then
     if i.1 = 0 ∧ c = V emptyWire s val p then 1 else 0
-  else normal ((p, b, i), c)
+  else normal P(p, b, i) c
 
 theorem verifier_fast s : verifier s |>.Fast := by
-  have auxLemma (s : Scale) «w» : s.invocCodec.Easy «w» V siteCodec s src 0 encode
+  have auxLemma _ «w» : s.invocCodec.Easy «w» V siteCodec s src 0 encode
   have ha := Easy.id F siteCodec s («w» := «w») («k» := 0)
   refine easy_prod_iff.mpr mk ha.fst easy_pi_iff.mpr μ d j J
   change Bit _ _ _ fun a : Site s => pair ..
@@ -233,7 +230,7 @@ theorem verifier_count x i :
   apply congrArg₂ _ _ <| auxLemma ..
   rw [pinCounts, finsum_eq_sum_of_fintype, Finset.sum_eq_single_of_mem F emptyWire s
     <| Finset.mem_univ _]
-  by_cases h : i = 0 <;> simp [verifier, h]
+  by_cases h : i = 0 <;> simp [verifier]
   intro c _ hc
   obtain ⟨p, hp⟩ := Function.ne_iff.mp <| mt Subtype.ext hc
   apply Finset.prod_eq_zero <| Finset.mem_univ p
@@ -262,7 +259,6 @@ It remains to show the score universal. Fix a small, simple soup to simulate.
 -/
 
 open Recut
-variable {s : Scale}
 /-- The soup satisfies the simulation budgets. -/
 structure Sim (A : Soup s) where
   small : A.SmallB
@@ -279,9 +275,7 @@ theorem public_len : S.publicCodec.len ≤ span s :=
   diag_bound s
 def box (c : A.Public) : Box s :=
   (A.publicThreshold c, S.publicCodec.patch F S.publicCodec.intoFin S.public_len c)
-
-section
-variable {σ : Type} {D : Signals σ} {q : σ → A.Public → ℤ}
+variable {σ D } {q : σ → A.Public → ℤ}
   (r : S.publicCodec.Emissions F arityGate s D F noteSlots s q w Fin noteSlots s)
 
 def notes : σ → Notes s := μ a j (S.box <| r.dst j a, mk _ r.small j a |>.trans
@@ -306,7 +300,6 @@ theorem easy_notes : notesCodec s |>.Easy F arityGate s D (s.B <| 10^615) <| S.n
   diag_bound s
   apply r.amount_easy j |>.mono
   diag_bound s
-end
 
 def fromHeader (h : s.Header) : A.Public → ℤ :=
   let i : ℤ := h.2.2.1.val
@@ -333,9 +326,9 @@ def extEm : S.publicCodec.Emissions F arityGate s s.headerCodec.src F noteSlots 
 
 def unit : Weight := .«mk» 1 le_rfl
 def blank s : Payload s :=
-  (Function.const _ false, unit, k ((false, Function.const _ false), zeroAmt))
+  (Function.const _ false, unit, k P(false, Function.const _ false) zeroAmt)
 theorem blank_notes b : notesAmt V blank s notes b = 0 := by
-  simp [notesAmt, blank, zeroAmt, Payload.notes]
+  simp [notesAmt, blank, zeroAmt]
 
 def row (r : A.Row) : Payload s :=
   (S.data.row.patch w S.data.row.intoFin S.data.row_fast.len_le.trans (by diag_bound s) r,
@@ -353,7 +346,7 @@ theorem test_legal : Test F arityGate s V dataCodec s src F testBudget s S.Legal
   let f r : Data s := (none, S.row r)
   let g h  := (some h, S.exterior h)
   have he a : a = (none, blank s) ∨ a ∈ Set.range f ∨ a ∈ Set.range g ↔ S.Legal a
-  rcases a with ⟨_|h, b⟩ <;> simp [Legal, Set.mem_range, f, g, Option.exists, padded, eq_comm]
+  rcases a with ⟨_|h, b⟩ <;> simp [Legal, f, g, Option.exists, padded, eq_comm]
   apply (Easy.id F dataCodec s  («k» := 0).eq_const _ |>.or <| S.data.row_fast.test_image (p := s.B
     <| 10^620) (f := f) (d := dataCodec s)
     (easy_prod_iff.mpr mk F .const _ easy_prod_iff.mpr ⟨Easy.id S.data.row |>.patch _,
@@ -429,7 +422,7 @@ theorem queue_plans a : queue G J.plans i a = J.ord ∘ a := by
 
 /-! ## Checking the count  -/
 
-variable (a : Tape A)
+variable (a )
 theorem prod_plans {«M»: Type} [CommMonoid «M»] (f: Payload s → «M») : f F blank s = 1 → ∏ p,∏ «k»,f
     (J.plans i a p «k»).body =
       (contents a |>.map <| f ∘ S.row).prod *
@@ -457,20 +450,20 @@ theorem box_plans c :
   exact congrArg (V contents a map · |>.sum) <| funext ν r S.notes_box ..
   exact Finset.sum_congr rfl μ p _ S.notes_box ..
 
-def Pinned (m : Multiset A.Row)  := A.Valid J.input m ∧ A.exponent m = -i.1.val
+def Pinned m   := A.Valid J.input m ∧ A.exponent m = -i.1.val
 theorem admissible_plans :
     Admissible J.input i G J.plans i a ↔
       Monotone (J.ord ∘ a) ∧ J.Pinned i F contents a := by
   rw [← J.queue_plans i, ← (by
     simp only [box_plans]
     simp only [Soup.publicSum_eq, box, Soup.publicThreshold, Sum.forall,
-      Sum.elim_inl, Sum.elim_inr, fromHeader, header, sum_once, Option.forall,
-      Bool.forall_bool, extra, Bool.toNat_false, Nat.cast_zero]
+       Sum.elim_inr, fromHeader, header, sum_once, Option.forall,
+      Bool.forall_bool, extra, Bool.toNat_false]
     constructor
     rintro ⟨hc, hs, hl, hu⟩
     use ⟨by omega, by omega, by omega, hc⟩
     omega
-    exact fun ⟨.«mk» hs _ _ hc, he⟩ => by
+    exact ν ⟨.«mk» hs _ _ hc, he⟩  by
       constructor
       assumption
       constructor

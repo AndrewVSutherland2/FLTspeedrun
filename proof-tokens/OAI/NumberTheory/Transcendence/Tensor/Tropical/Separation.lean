@@ -1,6 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
-noncomputable section
+
 namespace OAI.NumberTheory.Transcendence.Tensor.Tropical
 variable {A : Type*} [CommMonoid A] [SemilatticeSup A]
 class SupDistrib A [CommMonoid A] [SemilatticeSup A]  where
@@ -19,16 +19,13 @@ structure IsPrice («R» : A → A → Prop) (v : A → ℝ)  where
   mono {x y} : «R» x y → v x ≤ v y
   mul x y : v M x y = v x + v y
   sup x y : v (x ⊔ y) = max F v x F v y
-
-section
 variable («R» : A → A → Prop)
-def IsPowerUnit («u» : A)  := Q x E n «R» x <| «u» ^ n
+def IsPowerUnit «u»   := Q x E n «R» x <| «u» ^ n
 
 /-- Catalytic preorder. -/
-def catalytic (x y : A)  := E c «R» M x c <| y * c
-end
+def catalytic x y   := E c «R» M x c <| y * c
 
-variable {«R» : A → A → Prop} {«u» x y z a b : A}
+variable {«R» : A → A → Prop} {«u» x y  a b : A}
 namespace Compatible
 variable (hR : Compatible «R»)
 include hR
@@ -130,7 +127,7 @@ lemma Compatible.relax [SupDistrib A] (hR : Compatible «R») {I : Type*}
   simpa  [mul_comm, mul_left_comm] using hR.mul hj <| hl i
 
 /-- Impose comparison `a ≤ b`. -/
-def impose («R» : A → A → Prop) (a b x y : A)  := E n «R» (x * b ^ n) <| y * (a ⊔ b) ^ n
+def impose («R» : A → A → Prop) a b x y   := E n «R» (x * b ^ n) <| y * (a ⊔ b) ^ n
 
 section Impose
 variable [SupDistrib A]
@@ -258,8 +255,7 @@ lemma bracket (hu : IsPowerUnit «R» «u») x : E m «R» («u» ^ m) x ∧ «R
     grind
 
 include hn
-
-include hu
+  hu
 
 lemma normalize : E v IsPrice «R» v ∧ v «u» = 1 := by
   have auxLemma x : ∃ p : ℝ, ∀ n : ℕ, OVal n → ∀ m : ℕ,
@@ -267,9 +263,9 @@ lemma normalize : E v IsPrice «R» v ∧ v «u» = 1 := by
   have auxLemma {m n } (h : «R» («u» ^ m) <| «u» ^ n) : m ≤ n
   by_contra! hnm
   have g := hR.trans G hR.pow_mono _ hnm h
-  exact hn <| hR.cancel (c := «u» ^ n) <| by simp_all [one_mul, pow_succ']
+  exact hn <| hR.cancel (c := «u» ^ n) <| by simp_all [ pow_succ']
   let s := {a  | ∃ n : ℕ, OVal n ∧ ∃ m : ℕ, «R» («u» ^ m) (x ^ n) ∧ a = m / T n ℝ}
-  have upper {n m : ℕ} (hn' : OVal n) (h : «R» (x ^ n) <| «u» ^ m) : m / T n ℝ ∈ upperBounds s
+  have upper {n m : ℕ} (hn' : OVal n) (h : «R» _ <| «u» ^ m) : m / T n ℝ ∈ upperBounds s
   rintro _ ⟨«k», hk, i, g, rfl⟩
   apply X div_le_div_iff₀ F Nat.cast_pos.mpr hk F Nat.cast_pos.mpr hn' mpr
   norm_cast
@@ -427,7 +423,7 @@ theorem Compatible.extend [SupDistrib A] : Compatible «R» → IsPowerUnit «R�
   obtain ⟨v, hv, hvw⟩ := hs.normalize hwu ν hw1 not_lt_of_ge W g hw F hC.upper hC.one hw1 hd
   exact receipt _ F hv.scale hd.le by grind
   -- The bounds follow by consistency on powers.
-  have upper x p (hx : U x p) : v x ≤ p
+  have upper x p hx  : v x ≤ p
   apply le_of_amortized d
   intro n _
   obtain ⟨m, hl, hr⟩ := hs.bracket hwu _

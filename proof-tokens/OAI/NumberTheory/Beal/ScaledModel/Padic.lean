@@ -10,7 +10,7 @@ namespace CPLift
 variable {p : ℕ} [Fact p.Prime] {«F» : Type}
 section
 variable [NormedField «F»] [IsAlgClosed «F»] [CompleteSpace «F»]
-variable («w» : PPlace K p) (e : K →+* «F») (he : Q x ‖e x‖ = w.place.abv x)
+  («w» : PPlace K p) (e : K →+* «F») (he : Q x ‖e x‖ = w.place.abv x)
 include he
 lemma algCl : ∃ f : PadicAlgCl p →+* «F», (Q x ‖f x‖ = ‖x‖) ∧ Q x f F w.embedding x = e x := by
   -- The closure of K inside the algebraic closure contains ℚp, by density of ℚ.
@@ -62,8 +62,6 @@ lemma complex : ∃ f : ℂ_[p] →+* «F», (Q x ‖f x‖ = ‖x‖) ∧ Q x f
   use f, hi.completion_extension.norm_map_of_map_zero <| map_zero f, ν x extensionHom_coe
     .. |>.trans <| h _
 end
-
-section
 variable {A «B» : Type} [Field A] [CharZero A] [Field «B»] [CharZero «B»]
 lemma mem_range [IsAlgClosed A] (g : A →+* «B») {x} : IsAlgebraic ℚ x → x ∈ g.range := by
   intro hx
@@ -105,9 +103,6 @@ lemma approx {A : Type} [Field A] (g : A →+* «F») (hg : DenseRange g) {ε } 
   apply norm_eq_of_add_norm_lt_max
   rw [← sub_eq_add_neg]; simp_all
   simp_all
-end
-
-section
 variable {A : Type} [NormedField A] [IsUltrametricDist A]
   [IsAlgClosed A] [CharZero A]
 
@@ -139,7 +134,6 @@ lemma approx_complex («w» : PPlace K p) (e : K →+* A)
   apply mul_error F err x F err y <| by rw [← map_mul]; tauto
   rwa [val, hi]
   rwa [hi]
-end
 
 variable {κ}
 structure Spec (L : ScaledModel v κ) i n (c : ℂ_[v.resPrime] → L.B)  where
@@ -205,11 +199,9 @@ theorem cp_mem_O {x} : ‖x‖ ≤ 1 → L.cp i n x ∈ V L.lab i O := by
   simp
   exact Real.rpow_le_one F norm_nonneg _ hx V L.t_pos i le
 end
-
-section
 /-- p-adic shadows in the stage rings. Used within the closed unit ball.
 At fixed precision n, ring operations are respected modulo p^n. -/
-def sec (n : ℕ) (x : ℂ_[v.resPrime]) j  := L.red j <| L.cp j.1 n x
+def sec n x  j  := L.red j <| L.cp j.1 n x
 
 variable {x y} (n)
 @[simp] theorem sec_zero j : L.sec n 0 j = 0 := by simp [sec]

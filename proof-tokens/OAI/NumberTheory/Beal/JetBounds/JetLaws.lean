@@ -2,12 +2,11 @@
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Beal.Frobenius
 import OAI.NumberTheory.Beal.ScaledModel.ProfileClosure
-noncomputable section
+
 namespace OAI.NumberTheory.Beal
 open NumberField OAI.NumberTheory.Transcendence.Arith ProbeCalculus Cone Filter Profile
-open scoped Classical
 variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {κ}
+  {v : FinPlace K} {κ}
 /-! ### Marker propagation -/
 
 /-- Syntactic supply of two jet layers on the slot's band, through
@@ -127,8 +126,6 @@ structure FlagOverlap (L : ScaledModel v κ) hk (s : Spectral.Input K)
         <| S j V s.flag v β j • x F .inr j) → W.Has G probe.focus c.I 0 names i «w» j modO N
             <| x j i «w»
 end ScaledModel
-
-variable [IsGalois ℚ K]
 /-! ### Interface -/
 
 class JetAPI K [Field K] [NumberField K] [IsGalois ℚ K]  where

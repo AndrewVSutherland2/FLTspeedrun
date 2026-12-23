@@ -9,8 +9,7 @@ finitely many places it is at most one, with equality for nonzero tuples.
 
 noncomputable section
 
-open NumberField Function Filter
-open scoped Classical
+open   Filter
 namespace OAI.NumberTheory.Transcendence.Arith
 variable {K : Type*} [Field K] [NumberField K] {ι : Type*}
 namespace Place
@@ -35,9 +34,9 @@ lemma eventually_abvMax : V Set.range x Finite → x ≠ 0 → ∀ᶠ v : Place 
   by
   intro hx hx0
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hx0
-  filter_upwards [(by
+  filter_upwards [by
 
     exact V hx.eventually_all.mpr (μ z _ eventually_le_one z) mono μ v hv v.abvMax_le
         zero_le_one
-        (hv _ ⟨·,rfl⟩)), eventually_one hi] with v hv hv'
+        (hv _ ⟨·,rfl⟩), eventually_one hi] with v hv hv'
   exact hv.antisymm <| hv'.symm.le.trans <| v.le_abvMax hx i

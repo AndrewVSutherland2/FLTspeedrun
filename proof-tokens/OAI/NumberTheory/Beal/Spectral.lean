@@ -45,7 +45,7 @@ def scale  : Band :=
 @[simp] theorem lo_scale : X I.scale c hc lo = c * I.lo := rfl
 @[simp] theorem hi_scale : X I.scale c hc hi = c * I.hi := rfl
 theorem mem_scale : r ∈ I.scale c hc ↔ r/c ∈ I := by
-  simp  [mem_iff, lo_scale, hi_scale, le_div_iff₀' hc, div_lt_iff₀' hc]
+  simp  [mem_iff,  le_div_iff₀' hc, div_lt_iff₀' hc]
 
 @[simp] theorem mul_mem_scale : c*r ∈ I.scale c hc ↔ r ∈ I := by
   rw [mem_scale, mul_div_cancel_left₀ _ hc.ne']
@@ -64,15 +64,12 @@ structure Jet where
   D : PadicAlgCl p → ℂ_[p]
   add x y : ‖D B x y - D x - D y‖ ≤ max ‖x‖ ‖y‖
   mul x y : ‖D M x y - x * D y - y * D x‖ ≤ ‖x‖ * ‖y‖
-
-section
 variable {«E» } [Norm «E»] (x : «E») (c : ℝ)
 /-- The ordinary valuation is bounded below, in units of primes. -/
 def VBound := ‖x‖ ≤ p ^ (-c)
 
 /-- The ordinary valuation equals this value, in units of primes. -/
 def VExact := ‖x‖ = p ^ (-c)
-end
 
 variable {p}
 /-- Jet estimates. -/
@@ -88,7 +85,7 @@ end OAI.NumberTheory.Beal
 
 namespace OAI.NumberTheory.Beal.Spectral
 open Real NumberField OAI.NumberTheory.Transcendence.Arith MeasureTheory
-open scoped Matrix Classical BigOperators
+  Matrix Classical BigOperators
 /-- A unimodular row basis, weight and slope bounds.
 All valuations and weights in log units. -/
 structure Flag where
@@ -106,15 +103,13 @@ namespace Flag
 variable («F» : Flag)
 abbrev α := F.mat 0
 abbrev β := F.mat 1
-section
 variable {«R» } [Ring «R»] (z : Fin 2 → «R»)
 def cross := F.α 0 * z 1 - F.α 1 * z 0
 def pivot := z 0 * F.β 1 - z 1 * F.β 0
-end
 def slope {«R» } [Field «R»] (z : Fin 2 → «R»)  := F.cross z / F.pivot z
 def FitsLocal {p } [Fact p.Prime] (z : Fin 2 → PadicAlgCl p)  :=
   F.pivot z ≠ 0 ∧ JBound F F.slope z cap F.c F log p cap F.d F log p
-def Fits (v : FinPlace K) (z : Fin 2 → K)  :=
+def Fits (v : FinPlace K) z   :=
   F.pivot z ≠ 0 ∧ JBound w v.embedding F.slope z
     cap F.c F log v.resPrime.val cap F.d F log v.resPrime.val
 
@@ -125,14 +120,12 @@ def psi (band : Band)  :=
     ∂ volume.map exp
 
 /-- Flag norm penalty determined by the metric `M`. -/
-def «fee» («M» : Matrix F Fin 2 F Fin 2 ℂ)  :=
+def «fee» «M»   :=
   let a : Fin 2 → ℂ := (F.α ·)
   log ‖M.det‖ / 4 + log ‖ a ᵥ* «M»⁻¹ ⬝ᵥ a‖ / 2
 
 def Null  := F.w = 0 ∧ F.c = 0 ∧ F.d = 0
 end Flag
-
-section
 variable (band : Band)
 def Stable (flag : FinPlace K → Flag)  :=
   ∃ ρ > band.width, ∀ z : Fin 2 → K, z ≠ 0 →
@@ -146,7 +139,6 @@ def theta :=
   let q := band.hi / band.lo
   (1 - eulerMascheroniConstant + q / C q 1 * log q - log C q 1) / 2 -
     log M M 2 π F exp 1 / 2
-end
 
 /-- Input data for the spectral inequality. Includes padding: the
 rows not targeted by slots may be arbitrary, with two zero rows. -/
@@ -173,11 +165,9 @@ def Xi (σ : K →+* ℂ)  :=
   1 + «T»ᴴ * «T»
 
 def j  := 𝔼 σ , log ‖ V s.Xi σ det‖ / 2
-section
 variable (v : FinPlace K)
 def «S» := 𝔼 σ , V s.flag v «fee» F s.Xi σ
 def δ := delta v (s.x ·)
-end
 def Bound  :=
   ∑ᶠ v, v.place.weight *
     (V s.flag v psi s.band + 2 * s.band.width * s.δ v - V s.flag v «w» * s.S v) ≤

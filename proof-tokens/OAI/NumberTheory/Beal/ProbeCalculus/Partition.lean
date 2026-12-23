@@ -1,6 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cone.Geometry
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.Cone.Sector
 /-- Sectors with disjoint interiors. -/
 def Apart (I «J» : Sector)  := I.hi ≤ J.lo ∨ J.hi ≤ I.lo
@@ -22,9 +22,6 @@ theorem Split.right_le (h : I.Split «J» K) : K ≤ I :=
   le_iff.mpr mk w h.1.le.trans J.lt.le.trans h.2.1.le h.2.2.le
 theorem Split.apart (h : I.Split «J» K) : J.Apart K := .inl h.2.1.le
 end OAI.NumberTheory.Beal.Cone.Sector
-end
-
-noncomputable section
 
 /-!
 # Splitting sectors
@@ -40,7 +37,7 @@ Further properties of sectors and their partitions. In particular:
 -/
 
 namespace OAI.NumberTheory.Beal.Cone.Sector
-variable {I «J» K I' J' : Sector} {p : Finset Sector}
+variable {I «J» K I' J' : Sector} {p }
 theorem Apart.mono : I.Apart «J» → I' ≤ I → J' ≤ «J» → I'.Apart J' := by
   grind [le_iff, Apart]
 
@@ -86,7 +83,7 @@ theorem subsector_induction {motive : Q I «J» ≤ I → Prop} h
   obtain ⟨K,s⟩ := split_of_right hl hh
   apply split F .inr s le_rfl _ self
   intro U hu ha
-  grind  [Split, Apart, le_iff, U.lt]
+  grind  [Split, Apart, le_iff]
   rcases (le_iff.mp h).2.eq_or_lt with hh | hh
   grind
   obtain ⟨K,s⟩:= split_of_left (I:= I) («J»:= .«mk» I.lo J.hi <| lt_of_le_of_lt
@@ -117,7 +114,7 @@ theorem Partition.split_off: I.Partition p → I.Split «J» K → «J» ∈ p �
   intro r hr
   suffices r ∈ ⋃ U ∈ p.erase «J», U by
     simp_all
-  refine closure_minimal  J ((p.erase «J»).finite_toSet.isClosed_biUnion μ U _ U.isClosed) <| by
+  refine closure_minimal  J (p.erase «J»|>.finite_toSet.isClosed_biUnion μ U _ U.isClosed) <| by
     rwa [closure_Ioc K.lt.ne]
   intro t ht
   obtain ⟨U,hu,e⟩ := hp.cover t <| s.right_le mk ht.1.le ht.2

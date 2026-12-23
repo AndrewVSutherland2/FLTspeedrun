@@ -3,14 +3,13 @@ import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
-open Cone Filter
-variable {ι} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
-section Prod
+open Cone 
+variable {ι «u» } {L : Series «u»} {«W» : World L}
 variable {«X» Y : ι → Type}
   {A : Q i Env F «X» i} {«B» : Q i Env F Y i}
-variable [Q i Finite F «X» i] [Q i Nonempty F «X» i]
-variable [Q i Finite F Y i] [Q i Nonempty F Y i]
-variable {z}
+  [Q i Finite F «X» i] [Q i Nonempty F «X» i]
+  [Q i Finite F Y i] [Q i Nonempty F Y i]
+  {z}
 theorem World.sees_left {«R» : Read L A} :
     W.Sees F R.left «B» z ↔
       W.Assigns (ν i A i |>.prod <| «B» i) z ∧ W.Sees «R» μ i «w» z i «w» |>.1 :=
@@ -20,20 +19,17 @@ theorem World.sees_right {«S» : Read L «B»} :
     W.Sees F S.right A z ↔
       W.Assigns (ν i A i |>.prod <| «B» i) z ∧ W.Sees «S» μ i «w» z i «w» |>.2 :=
   sees_comap <| .of_forall k Env.local_snd
-
-section
 variable («R» : Read L A) («S» : Read L «B»)
 def Read.prod :=
   R.left «B» ⊔ S.right A
 
 theorem World.sees_prod {«R» : Read L A} {«S» : Read L «B»} :
-    W.Sees F R.prod «S» z ↔ W.Sees «R» (μ i «w» z i «w» |>.1) ∧ W.Sees «S» μ i «w» z i «w» |>.2:= by
+    W.Sees F R.prod «S» z ↔ W.Sees «R» μ i «w» z i «w» |>.1 ∧ W.Sees «S» μ i «w» z i «w» |>.2:= by
   rw [Read.prod, sees_sup, sees_left, sees_right, and_and_and_comm, and_self]
   exact and_iff_right_of_imp ν h assigns_prod.mpr mk h.1.assigns h.2.assigns
 
 theorem Read.prod_cost : V R.prod «S» cost = R.cost + S.cost :=
   cost_prod ..
-end
 theorem Read.prod_tap_id a :
     (tap a k id : Read L A).prod (tap a k id : Read L «B») =
       tap a k id := by
@@ -47,12 +43,9 @@ theorem Read.prod_tap_id a :
   use mk h₁ h.2.map _
   use h₂
   exact h.2.map _
-end Prod
-section Pi
 variable {κ} [Fintype κ] {«X» : κ → ι → Type}
-variable [R j i Finite G «X» j i] [R j i Nonempty G «X» j i]
+  [R j i Finite G «X» j i] [R j i Nonempty G «X» j i]
   {A : R j i Env G «X» j i}
-section
 variable («R» : Q j Read L <| A j)
 def Read.pi : Read L ν i Env.pi (A · i) :=
   Finset.univ.sup ν j «R» j |>.comap μ _ x x j
@@ -66,7 +59,6 @@ theorem World.sees_pi {«R» : Q j Read L <| A j} {x } :
   rw [forall_and]
 
 theorem Read.pi_cost : V pi «R» cost = S j V «R» j cost := cost_pi «R»
-end
 
 theorem Read.cost_tap_id_pi a :
     (tap a k id : Read L ν i Env.pi (A · i)).cost =
@@ -78,7 +70,6 @@ theorem Read.cost_tap_id_pi a :
   simp  [World.sees_pi, World.sees_tap, hx, World.assigns_pi.mp hx,
     World.known_pi, true_and, id_eq]
   rw [← auxLemma, pi_cost]
-end Pi
 
 theorem Read.cost_tap_id_atom_up {I «X» } [Finite «X»] [Nonempty «X»]
     {h } : Z h → (tap F up h k id : Read L k Env.atom I «X»).cost =

@@ -5,10 +5,7 @@ import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
 
 Part of the shifted crossing proof.
 -/
-
-section
-namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
-section -- Fermion/WickFields
+namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion -- Fermion/WickFields
 /-! # Normal-ordered fields and single contractions
 
 The creator and annihilator parts of each field take values in an associative
@@ -45,8 +42,6 @@ theorem contractions_cons x f r :
   have hsign : (-1) ^ r.length = -(-1 : «k») ^ V r.eraseIdx j.val length
   grind
   simp_all [pow_succ, smul_add, smul_smul, mul_comm, mul_left_comm]
-
-end
 
 section -- Fermion/WickOrder
 /-! # Partial matchings in the product of two normal-ordered fermion words
@@ -205,8 +200,7 @@ theorem wickSum_reverse (hcc : R x y «C» x * «C» y + «C» y * «C» x = 0) 
     grind [mul_smul_comm, mul_assoc, smul_mul_assoc, smul_smul]
 end
 
-open Finset
-section -- Fermion/CARWeighted
+open Finset -- Fermion/CARWeighted
 /-! # Fermionic anticommutation for finite superpositions of modes
 
 A finite linear combination of creation or deletion modes preserves the
@@ -235,7 +229,6 @@ theorem weighted_mixed_modes [DecidableEq ι] (a c : ι → «E»)
     (S i v i • a i) * S j «w» j • c j + (S j «w» j • c j) * S i v i • a i =
       algebraMap «k» «E» (S i v i * «w» i) := by
   simp_all [weighted_anticommutator, smul_ite, Algebra.algebraMap_eq_smul_one]
-end
 
 -- Fermion/CARSign
 /-! # Signs of the ordered fermion basis
@@ -257,9 +250,7 @@ theorem wedgeSign_erase i {s j } : j ∈ s → wedgeSign i F s.erase j = (if j <
   by
   intro hj
   have h := wedgeSign_insert i (s := s.erase j) (j := j) <| by simp
-  simp_all
-
-section -- Fermion/Fock
+  simp_all -- Fermion/Fock
 /-! # Finite fermion creation and annihilation matrices
 
 The basis vectors are ordered subsets of the modes below a finite cutoff.
@@ -286,7 +277,6 @@ def creation: Matrix F FockState N F FockState N K:= Matrix.of μ α β if r.val
 /-- Contraction against the basis vector at mode `r`. -/
 def annihilation := creation K r |>.transpose
 end
-section
 variable (r) (α β : FockState N)
 theorem creation_apply :
     creation K r α β =
@@ -303,9 +293,6 @@ theorem annihilation_apply :
   all_goals
     have h := wedgeSign_erase r   <| by assumption
     simp_all
-end
-
-section
 variable (r : Fin N) («B» : Matrix ..) (α β : FockState N)
 theorem creation_mul_apply :
     M G creation K r «B» α β =
@@ -321,7 +308,6 @@ theorem annihilation_mul_apply :
     M G annihilation K r «B» α β =
       if r.val ∈ α.val then 0 else T G wedgeSign r α.val K * «B» F α.insert r β := by
   simp [Matrix.mul_apply, annihilation_apply, ite_mul]
-end
 
 /-- Two creations anticommute, including the repeated-mode case. -/
 theorem creation_mul_creation (i j : Fin N) :
@@ -373,7 +359,6 @@ theorem annihilation_mul_creation (r s : Fin N) :
   simp [h, not_lt_of_gt h, mul_comm]
   simp [h, not_lt_of_gt h, mul_comm]
   grind
-end
 
 -- Fermion/WickContraction
 /-! # Scalar contractions between finite fermionic fields -/
@@ -386,9 +371,7 @@ noncomputable def contractionPolynomial (N : ℕ) (f g : FieldLabel)  :=
 noncomputable section
 -- Fermion/WickFinite
 /-! # Finite exterior-algebra matrices for the Laurent fields -/
-
-section
-variable (N) (f : FieldLabel)
+variable (N f )
 /-- Creation part of a differentiated field with modes below `N`. -/
 def creationField :=
   ∑ r : Fin N, creationCoeff f r.val • creation F LaurentPolynomial ℤ r
@@ -396,7 +379,6 @@ def creationField :=
 /-- Annihilation part of a differentiated field with modes below `N`. -/
 def annihilationField :=
   ∑ r : Fin N, annihilationCoeff f r.val • annihilation F LaurentPolynomial ℤ r
-end
 
 -- Fermion/WickFiniteExpansion
 /-! # Wick expansion of the truncated differentiated fields -/

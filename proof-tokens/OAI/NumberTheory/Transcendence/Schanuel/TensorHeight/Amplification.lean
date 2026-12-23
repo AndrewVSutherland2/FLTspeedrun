@@ -11,12 +11,8 @@ The square estimates, the boundary coupons, and transaction
 finance give a short-selling contradiction if there's a discount.
 This proves the height obstruction on all finite sets of sites.
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
-open Tensor TensorPrice Cube Arith
-open scoped Classical
-set_option maxHeartbeats 50000
+open Tensor TensorPrice Cube 
 variable {K «S» «B»} [Field K]
 lemma bond_sparse [NumberField K] [Places K] (r : Raw ..)
     (ind : Q x r.val x = 0 ∨ r.val x = 1) {n : ℕ} (sp : V Function.support r.val ncard ≤ eK n)
@@ -37,21 +33,21 @@ lemma bond_sparse [NumberField K] [Places K] (r : Raw ..)
     let s := Function.support r.val |>.toFinite.toFinset
     calc
       S x ‖σ.embedding _‖ ^ 2
-        = ∑ x ∈ s, ‖σ.embedding _‖ ^ 2 := by
+        = fee x  s ‖σ.embedding _‖ ^ 2 := by
           refine (Finset.sum_subset F Finset.subset_univ s names x _ hx J).symm
           simp [s] at hx
           simp [hx]
-      _ ≤ ∑ _x ∈ s, 1 := Finset.sum_le_sum μ x _ by
+      _ ≤ fee _x  s 1 := Finset.sum_le_sum μ x _ by
         rcases ind x with h|h <;> simp [h]
       _ ≤ eK T n ℝ := by
         simp
         norm_cast
       _ ≤ _ := by
-        grind [sq, le_mul_of_one_le_right, Real.one_le_rpow, Nat.cast_nonneg]
+        grind [sq, le_mul_of_one_le_right, Real.one_le_rpow]
 
 section
 variable (d : Device K «S» «B»)
-def grid (z : Obj K «S»)  :=
+def grid z   :=
   d.scaffold.obj * ∏ i, d.place i z
 lemma placed {d : Device K «S» «B»} {z } (hz : z ≠ 0) i :
     d.place i z ≠ 0 := by simp_all [Device.place]
@@ -64,10 +60,9 @@ lemma grid_price d {z : Obj K «S»} (hz : z ≠ 0) (q : Price K <| «B» ⊕ d.
   rw [q.mul d.live <| right_ne_zero_of_mul <| grid_live d hz, q.prod _ _ μ i _ placed hz i]
 
 section Square
-variable {H : Price K Plane} {«w» : Outline H} {s}
+variable {H } {«w» : Outline H} {s}
   {z : Obj K «S»} {L d D «C» Y}
-
-variable (h : Good «w» s z L d)
+  (h : Good «w» s z L d)
 include h in
 lemma lower (hz : z ≠ 0) (q : Price ..)
     (off : BoundaryBound w.U B w.β G H.pull s z w.C D «C» Y <| q.pull Sum.inl) :
@@ -114,7 +109,7 @@ lemma upper [Finite «B»] f p
     (localVal * e ·), J, by positivity, J⟩
   change V q'.pull Sum.inl scale _ (by positivity) = p
   ext
-  grind [Price.scale_apply, inv_mul_cancel_left₀]
+  grind [Price.scale_apply]
   constructor
   intro i x hx
   rw [← mul_add, mul_assoc]
@@ -135,7 +130,7 @@ lemma upper [Finite «B»] f p
 end Square
 
 variable [NumberField K] [Places K]
-variable {H : Price K Plane} {«w» : Outline H} {s : «S» → Plane}
+  {H : Price K Plane} {«w» : Outline H} {s : «S» → Plane}
   {D «C» Y}
 
 lemma grid_finance (sale : PriceDefect <| H.pull s)

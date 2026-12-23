@@ -4,16 +4,16 @@ import OAI.NumberTheory.Beal.Jets.LateGhost
 import OAI.NumberTheory.Beal.ScaledModel.Padic
 import OAI.NumberTheory.Transcendence.Arith.Local.Basic
 
-noncomputable section
+
 
 namespace OAI.NumberTheory.Beal.ScaledModel
 section
-open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Filter MeasureTheory
-open OAI.NumberTheory.ABC.Witt
+open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile  MeasureTheory
+  OAI.NumberTheory.ABC.Witt
 variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
-variable {«Z» : ScaledModel v κ} [WindowLaws «Z»] {Ω : World Z.series}
-variable {c a f}
-variable {p : ℕ} [Fact p.Prime] {m n}
+  {«Z» : ScaledModel v κ} [WindowLaws «Z»] {Ω : World Z.series}
+  {c a f}
+  {p : ℕ} [Fact p.Prime] {m n}
 lemma view_cap_of_integrable {«S»} : Radial a f → Integrable (f · - a) logHaar →
     (Z.view c «S» a f).«cap» F up a =
       Asymptotic.const Z.U (Nat.card S.D * c.J.mass * ∫ r, f r - a ∂logHaar) := by
@@ -31,15 +31,15 @@ lemma view_pull_final :
       <| W.reflects_final p n
 
 lemma view_pull_trunc_le h :
-    (Z.view c G W.shape p m a f).pull F up a (k W.trunc h |>.toAddMonoidHom) ≤
+    (Z.view c G W.shape p m a f).pull F up a k W.trunc h |>.toAddMonoidHom ≤
       Z.view c G W.shape p n a f := by
   simpa   using
     Z.view_pull_unary_le  hf Res W.trunc_op one_pos one_pos
 
 lemma view_push_trunc_succ (hi : Integrable (f · - a) logHaar) :
-    (Z.view c G W.shape p u n a f).push (k W.trunc n.le_succ |>.toAddMonoidHom) =
+    (Z.view c G W.shape p u n a f).push k W.trunc n.le_succ |>.toAddMonoidHom =
       Z.view c Res W.shape a f := by
-  apply Probe.push_eq_of_exact (k W.final)
+  apply Probe.push_eq_of_exact _
     (k W.trunc_surjective _) (k W.exact_final)
     F tap_le_view hf <| view_pull_trunc_le hf _
   have hp  := Fact.out (p := p.Prime).pos
@@ -76,9 +76,9 @@ lemma has_view_ghost {x} (hx : Ω.Has (Z.view c G W.shape p u n a (f <| (p^n : )
 end
 
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Filter
-open OAI.NumberTheory.ABC.Witt Jets
+  OAI.NumberTheory.ABC.Witt Jets
 variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
-variable (L : ScaledModel v κ)
+  (L : ScaledModel v κ)
 local notation "p" => v.resPrime.val
 variable {x}
 /-- A fixed-precision section lifts its valuation from a single lab element. -/
@@ -97,10 +97,9 @@ lemma val_sec m : ‖x‖ ≤ 1 → x ≠ 0 → L.Val G L.sec m x (κ * -Real.lo
   rw [L.av_cp, Real.log_rpow <| norm_pos_iff.mpr h, mul_assoc, mul_neg]
 
 variable {L} [WindowLaws L]
-variable {c a f}
-variable {n : ℕ} {Ω : World L.series}
-
-variable (hf : Radial a f)
+  {c a f}
+  {n : ℕ} {Ω : World L.series}
+  (hf : Radial a f)
 include hf
 lemma has_view_witt_kernel (he : Q r OVal r → r * C F f r a ≤ κ * (Real.log p / p^n))
     {z} (hz : Ω.Has T w Probe.tap up a W Probe L.series c.I _ z)
@@ -131,7 +130,7 @@ lemma has_view_witt_kernel (he : Q r OVal r → r * C F f r a ≤ κ * (Real.log
       exact isAlgebraic_natCast .. |>.mul (L.cp_alg .. |>.pow _).inv) <| by
         rw [map_pow, L.av_cp, ← Real.rpow_mul_natCast <| norm_nonneg _, mul_comm,
           Real.rpow_natCast_mul <| norm_nonneg _, ← norm_pow, hx]
-        simpa only [map_natCast, v.abv_resPrime, Local.norm_p] using L.av_emb i p |>.le
+        simpa  [ v.abv_resPrime, Local.norm_p] using L.av_emb i p |>.le
   filter_upwards [hd, L.lab i |>.eventually_mem_S ha] with j hd hj
   rwa [LocalModel.red_pow _ hj, LocalModel.red_natCast] at hd
   obtain ⟨ht,ha⟩ := World.has_tap.mp hz

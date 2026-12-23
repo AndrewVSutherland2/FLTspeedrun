@@ -8,7 +8,7 @@ Consequences of the general `real_between`.
 -/
 
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Price
-open OAI.NumberTheory.Transcendence.Tensor Filter Topology
+open OAI.NumberTheory.Transcendence.Tensor  
 variable {K «M» «X»} [Field K] [Finite «X»] {v : AbsoluteValue K ℝ}
   (p : PlanePrice v)
 
@@ -23,7 +23,7 @@ theorem convexOn_real (L : Layout «M» «X») «T» :
   linarith
   apply p.real_between L «T» h «k» _ mk hb by linarith
   intro i _
-  simp  [Flat.Cap.width_pair, dist_eq_norm, Pi.add_apply, Pi.smul_apply]
+  simp  [Flat.Cap.width_pair, dist_eq_norm]
   let localVal := localVal'' • h i + b • «k» i
   let localVal' := h i - «k» i
   rw [show h i - localVal = b • localVal' by module,
@@ -49,9 +49,9 @@ lemma translation_le z :
   have h₁ := p.convexOn_real L «T» |>.2 F Set.mem_univ id (Set.mem_univ k t⁻¹ • z)
     F sub_nonneg.mpr ht.2 ht.1.le <| sub_add_cancel ..
   dsimp only at h₁
-  rw [show C 1 t • id + t • (k t⁻¹ • z) = f t by ext; simp [f, ht.1.ne'],
+  rw [show C 1 t • id + t • _ = f t by ext; simp [f, ht.1.ne'],
     Layout.map_id, Layout.map_const, smul_eq_mul, smul_eq_mul] at h₁
-  linarith  [h₁, mul_le_mul_of_nonneg_left (by
+  linarith  [ mul_le_mul_of_nonneg_left (by
     rw [← WithBot.coe_le_coe, ← p.val_eq_real _ hT, ← p.val_eq_real _ hT, p.val_atom _ «T» x hx]
     exact p.entry_le_val .. : p.real G Layout.atom (t⁻¹ • z) «X» «T» ≤ p.real L «T») ht.1.le]
 
@@ -60,7 +60,7 @@ theorem translation z :
     p.real (L.map (· + z)) «T» = p.real L «T» := by
   apply le_antisymm <| p.translation_le ..
   have := p.translation_le (L.map (· + z)) «T» <| -z
-  rwa [← Layout.map_comp, show (· + -z) ∘ (· + z) = id by ext; simp, Layout.map_id] at this
+  rwa [← Layout.map_comp, show _ ∘ _ = id by ext; simp, Layout.map_id] at this
 
 theorem val_translation z :
     p.val (L.map (· + z)) «T» = p.val L «T» := by

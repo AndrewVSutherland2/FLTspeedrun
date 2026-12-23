@@ -4,11 +4,8 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Defect
 /-!
 # From obstructions on finite sets of sites to the planar height bound
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
-open Tensor TensorPrice Filter
-set_option maxHeartbeats 50000
+open Tensor TensorPrice 
 theorem fence_plane {K} [Field K] [NumberField K] [Places K] H
     (h : ∀ {«S»} [Finite «S»] [Nonempty «S»] f, FiniteObstruction K «S» <| H.pull f) :
     FiniteObstruction K Plane H := by
@@ -23,7 +20,7 @@ theorem fence_plane {K} [Field K] [NumberField K] [Places K] H
   let «M» := L.map g
   have e : M.map f = L
   rw [← Layout.map_comp]
-  exact (L.map_congr  (eg ·)).trans L.map_id
+  exact L.map_congr  (eg ·)|>.trans L.map_id
   apply h f «M» v hn hv a ha δ hd
   apply fail.mono
   intro n h t
@@ -31,5 +28,5 @@ theorem fence_plane {K} [Field K] [NumberField K] [Places K] H
   use «w», hw
   rw [(by rw [← e]; rfl : H.pull f _ = H X Raw.of L v obj)]
   intro nz
-  rw [← (by simp  [Layout.pow, Layout.map_pi, e] : V M.pow n map f = L.pow n)] at g
+  rw [← (by simp  [ e] : V M.pow n map f = L.pow n)] at g
   exact g (by simpa  : Obj.map f _ ≠ 0)

@@ -15,9 +15,6 @@ product states*. For the modular wire comparison cf. the Wire Templates
 lemma and its use in OpenAI, *Robust Euclidean Tensor Costs and Coefficient
 Lower Bounds for Arithmetic Circuits*.
 -/
-
-section
-noncomputable section
 open Filter
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 namespace Crossing
@@ -42,7 +39,7 @@ structure Term «w» where
   bound₄ : ∀ x i a, |t₄ x i a| ≤ 1
 
 /-- Contract around the square 1-2-3-4. -/
-def Term.contract {«w»} (t : Term «w») (x₁ x₂ x₃ x₄ : Label «w»)  :=
+def Term.contract {«w»} (t : Term «w») x₁ x₂ x₃ x₄   :=
   S i S j S a S b t.t₁ x₁ i b * t.t₂ x₂ i a * t.t₃ x₃ j a * t.t₄ x₄ j b
 end Crossing
 

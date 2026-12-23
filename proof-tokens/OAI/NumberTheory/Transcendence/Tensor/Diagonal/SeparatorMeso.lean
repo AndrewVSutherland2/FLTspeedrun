@@ -9,8 +9,6 @@ import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
 Carry the length bound along with each encoded value. This lets the ordinary
 DSL infer the total cost of a test directly from its constituents.
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 namespace Graded
 structure Source σ where
@@ -175,28 +173,27 @@ theorem sumTest {e } (h : Info «S» F K 14 F sumRow «M» e)
     {r : σ → Bool} (hr : Query «S» F K 14 (r · = true)) {«w»} : Amount «S» F K 24 «w» → Query «S»
         F K 28 ν s Round.sums «M» |>.test F e s F r s <| «w» s :=
   by
-  have auxLemma {e : σ → Env F Parent.Label «M»} (h : Info «S» F K 14 F label «M» e)
-    {r : σ → Bool} : Query «S» F K 14 (r · = true) → Query «S» F K 23 (ν s Parent.Test
-        F e s <| r s)
+  have auxLemma {e } (h : Info «S» F K 14 F label «M» e)
+    {r : σ → Bool} : Query «S» F K 14 (r · = true) → Query «S» F K 23 _
   intro hr
   have depth := h.self.fst.val
-  have up (i) := h.nbr i |>.fst.val.add <| .tiny 1
+  have up i := h.nbr i |>.fst.val.add <| .tiny 1
   have p := h.self.snd
 
   have atRoot:= hr.imp <| depth.eq F .tiny 0 |>.and
-      (F V p.easy.eq_const 0 mono G Nat.mul_le_mul_right _ p.len)
+      F V p.easy.eq_const 0 mono G Nat.mul_le_mul_right _ p.len
   have chosen:= Diagonal.Test.all ν i w V V p.easy.eq_const i mono G Nat.mul_le_mul_right _ p.len
       imp depth.eq F up i
   have chosen': Query «S» F K 18 ν s Parent.depth V e s self = Parent.depth (e s |>.nbr
       (e s).self.2).1 + 1:= by
-    refine chosen.mono (by simp only [Nat.card_fin]; diag_bound S.scale) |>.congr J
+    refine chosen.mono (by simp ; diag_bound S.scale) |>.congr J
     exact ν s ⟨(· _ rfl), names hc i hi hi ▸ hc⟩
   have tie := Diagonal.Test.all ν i depth.eq F up i |>.imp <| p.val.le V port_const i val
   have notRoot : Query «S» F K 15 (r · = false) :=
     hr.not.mono (by diag_bound S.scale) |>.congr <| by simp
   exact V Diagonal.Test.all (ν i depth.le F up i) and w atRoot.and notRoot.imp F chosen'.and tie
       |>.mono <| by
-    simp only [Port, Nat.card_fin]; diag_bound S.scale
+    simp ; diag_bound S.scale
   intro hw
   have read i : Amount «S» F K 18 ν s Parent.read F e s i
   have p := h.nbr i |>.fst
@@ -362,7 +359,7 @@ theorem meso s : Nonempty <| MesoScheme s := by
   exact (Codec.Easy.id <| alphabet ..).fst.apply _
   let src := input «M» t |>.env.src
   have easy : input .. |>.env.Easy s.mesoWidth src G cost s 9 id := .id _
-  have len := ((V Codec.fast_fin «M» prod abc).mono (k' := cost s 9) <| by diag_bound
+  have len := (V Codec.fast_fin «M» prod abc|>.mono (k' := cost s 9) <| by diag_bound
         s [(Nat.clog_le_iff_le_pow <| by decide).mpr <| show «M» ≤ localVal by omega]).len_le
   apply (test (⟨.«mk» len easy.self,ν i mk len easy.nbr i |>.fst,ν i ⟨Codec.len_port.le.trans
       <| by diag_bound s,easy.nbr i |>.snd⟩⟩: Info ⟨s,src⟩ ..) (by

@@ -12,7 +12,6 @@ For example, `Q x Z f x` means `∀ x, 0 ≤ f x`, and `h F f x` means `h (f x)`
 The final operand of a binder extends to the end of its body. Function, tuple
 and arithmetic forms instead take arguments at application precedence.
 -/
-open Filter
 
 
 -- Functions of one, two and three arguments, and constant functions.

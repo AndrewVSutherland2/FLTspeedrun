@@ -40,14 +40,12 @@ test tensor.
 -/
 
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis
-open OAI.NumberTheory.Transcendence Tensor Arith NumberField
+open OAI.NumberTheory.Transcendence  Arith 
 variable {K «F» «X»} [Field K] [NumberField K] [Field «F»] [NumberField «F»]
 namespace Price
 def logArch («T» : «X» → K) : Place K → ℝ
   | .inf v => Real.log <| archEu v «T»
   | .fin _ => 0
-
-section
 variable («T» : «X» → K)
 lemma finite_arch : Function.HasFiniteSupport <| logArch «T» :=
   by
@@ -61,7 +59,6 @@ lemma arch_eq : arch «T» = ∑ᶠ v, v.weight * logArch «T» v := by
     finite_arch «T» |>.mul_right Place.weight
   rw [Place.finsum_split hf]
   simp [logArch, arch]
-end
 
 /-- The archimedean term in product formula is invariant under field extension. -/
 lemma arch_map (i : K →+* «F») («T» : «X» → K) : arch (i ∘ «T») = arch «T» := by
@@ -88,7 +85,7 @@ theorem ProductFormulaAt.from_subfield {H } {j : «F» →+* A}
   rfl
   intro ht
   have hinj : Function.Injective fun «k» : Σ v : s, FinPlace.Above i v => «k».2.val
-  rintro ⟨v, «w»⟩ ⟨v', w'⟩ (e )
+  rintro _ _e 
   grind
   have hi': Q x IsIntegral ℤ <| (i ∘ «T») x:= ν x hi x |>.map_of_comp_eq F .id ℤ i
       <| Subsingleton.elim ..
@@ -110,7 +107,7 @@ end OAI.NumberTheory.ExtendedRiemannHypothesis
 /-! ## Global model -/
 
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Price
-open OAI.NumberTheory.Transcendence Tensor Arith Filter Topology IntermediateField
+open OAI.NumberTheory.Transcendence  Arith Filter  IntermediateField
 variable {A : Type} [Field A] [CharZero A] [Algebra.IsAlgebraic ℚ A]
 namespace Tower
 variable {I : Type} {«F» : I → Type} [Q i Field F «F» i]
@@ -143,8 +140,7 @@ lemma Grows.model : Grows «u» φ → Model «u» φ := by
     μ _ h h.2.2.1, μ x y aux .. |>.mono μ _ h h.2.2.2
 
 variable {K} [Field K] [NumberField K]
-
-variable [Q i NumberField F «F» i]
+  [Q i NumberField F «F» i]
 
 /-- Stagewise thermal sample, place included. -/
 abbrev «Local» (p : ColdPrice K) t := Σ «w», p.Sample F .id K t «w»
@@ -181,7 +177,7 @@ lemma Grows.sample (hH : Converges «u» φ (p · |>.toFlexPrice) H.toFlexPrice)
     exact .intro ⟨_,Place.fin _, rfl⟩ rfl : tail i «u» ∃ b : Set.range fun v : Place «E» => v.abv a,
       V «w» i abv G φ i F j a = b).frequently
   use b, Ultrafilter.frequently_iff_eventually.mp hb
-  obtain ⟨av, tr⟩ : E av Tracks «u» φ (ν i («P» i).2.av) av
+  obtain ⟨av, tr⟩ : E av Tracks «u» φ _ av
   apply g.model.track_of_stable
   intro x
   obtain ⟨b, hb⟩ := auxLemma g ..
@@ -215,7 +211,7 @@ lemma Grows.pf (h : Q i ∃ q : ColdPrice <| «F» i, q.ProductFormulaAt <| .id 
   have  := ν i local_nonempty _ F hp i ht
   choose! «P» hP using h
   -- For each v take a limit of samples.
-  choose «Q» hQ using ν v g.sample hH («P» · v)
+  choose «Q» hQ using ν v g.sample hH _
       <| mem_of_superset hB μ i hi hP i hi |>.1 v
   -- Pass the estimate itself through the limit.
   use «Q»,ge_of_tendsto F (tendsto_finsetSum _ μ v _ (Converges.real F hQ v g.model .. |>.sub
@@ -223,8 +219,7 @@ lemma Grows.pf (h : Q i ∃ q : ColdPrice <| «F» i, q.ProductFormulaAt <| .id 
     <| mem_of_superset hB μ i hi hP i hi |>.2
 end
 
-open scoped Classical
-section
+open  Classical
 variable (s : Finset A)
 abbrev stage := adjoin ℚ T s F Set A
 instance (s : Finset A) : NumberField <| stage s :=
@@ -234,7 +229,6 @@ instance (s : Finset A) : NumberField <| stage s :=
 
 def project (x : A) : stage s :=
   if h : x ∈ stage s then .«mk» x h else 0
-end
 
 omit [Algebra.IsAlgebraic ℚ A] in
 lemma grows_project : Grows F Ultrafilter.of atTop project (A := A) := by

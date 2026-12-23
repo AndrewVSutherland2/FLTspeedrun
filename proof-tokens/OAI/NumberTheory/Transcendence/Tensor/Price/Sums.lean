@@ -8,7 +8,6 @@ under products of nonempty formats.
 -/
 
 namespace OAI.NumberTheory.Transcendence.Tensor
-section
 variable {«X» Y}
 /-! ## Size -/
 
@@ -43,8 +42,8 @@ end
 
 theorem bits_subsingleton «X» [Subsingleton «X»] : bits «X» = 0 := by
   rcases isEmpty_or_nonempty «X»
-  simp [bits,Nat.card_of_isEmpty]
-  simp [bits,Nat.card_unique]
+  simp [bits]
+  simp [bits]
 
 @[simp] theorem bits_bool : bits Bool = 1 := by norm_num [bits_eq]
 variable («X» Y) [Finite «X»]
@@ -56,7 +55,6 @@ theorem bits_prod [Finite Y] [Nonempty «X»] [Nonempty Y] :
   rw [bits,Nat.card_prod,Nat.cast_mul,Real.logb_mul
     F Nat.cast_ne_zero.mpr Nat.card_pos.ne' <| Nat.cast_ne_zero.mpr Nat.card_pos.ne']
   rfl
-end
 
 /-!
 # Word types and subexponential costs

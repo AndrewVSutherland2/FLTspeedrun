@@ -4,18 +4,18 @@ import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorPrice
 open Tensor
-open scoped Classical
+  Classical
 variable {K «S» S' S'' I «X» : Type} [Field K]
 open Filter Topology
-open scoped Pointwise
+  Pointwise
 /-- Entry test for an obstruction vector to be short. Precision in bits. -/
-def ShortEntry (c : ℝ) (x : K)  :=
+def ShortEntry (c : ℝ) x   :=
   NumberField K → IsIntegral ℤ x ∧ ∀ σ : K →+* ℂ, ‖σ x‖ ≤ eK c
 
 /-- A dual ticketing of `t` by objects in `A`: choose at most
 `2^b` terms, realized in the same layout, such that any short dual
 vector annihilating them annihilates the target. -/
-def Tests (A : Set <| Obj K «S») (c b : ℝ) [Fintype «X»] (L : Layout «S» «X») (t : «X» → K)  :=
+def Tests (A : Set <| Obj K «S») (c b : ℝ) [Fintype «X»] L  (t : «X» → K)  :=
   ∃ «W» : Finset _, T W.card ℝ ≤ eK b ∧
     (Local «w» «W» X Raw.of L «w» obj ∈ A) ∧
     ∀ f : «X» → K, (Q x ShortEntry c <| f x) →
@@ -29,17 +29,12 @@ def DualBound A c b (x : Obj K «S»)  :=
 
 /-- Alphabet of packets, tagged by length. -/
 abbrev Alpha K «S» [Field K] := Set <| ℕ × Obj K «S»
-
-section
 variable (A : Alpha K «S»)
 /-- Words are products of positive-length packets, graded by total length. -/
 def Alpha.generators :=
   (ν p (Multiplicative.ofAdd p.1,p.2)) '' (A ∩ {p | OVal p.1})
-def Words (n : ℕ)  :=
+def Words n   :=
   {x | (Multiplicative.ofAdd n, x) ∈ Submonoid.closure A.generators}
-end
-
-section
 variable (U : Set <| Obj K «S»)
 /-- Primitive packets. -/
 def Packets : Alpha K «S» := {p | ∃ y ∈ U ^ p.1, y.Res p.2}
@@ -54,12 +49,11 @@ def AsymptoticSpan (x : Obj K «S») U  :=
 restrictions and site maps as part of the test. -/
 def AsymptoticOrder (U «V» : Set <| Obj K «S»)  :=
   ∀ «T» [Finite «T»] [Nonempty «T»] f (m : ℕ) x,
-    x ∈ (Obj.map f '' U)^m → ∀ s z : Obj K «T», (s * x).«Res» z →
+    x ∈ (Obj.map f '' U)^m → ∀ s z : Obj K «T», s * x|>.«Res» z →
     AsymptoticSpan z ({s} * (Obj.map f '' «V»)^m)
 
 /-- Live menu (can include zero harmlessly). -/
 def Live := ∃ x ∈ U, x ≠ 0
-end
 
 /-- Predicate for log price (in bits; by convention log price of zero
 is assigned 0, as a dummy value). -/
@@ -82,11 +76,9 @@ lemma ext {p q : Price K «S»} (h : Q x p x = q x) : p = q := Subtype.ext <| fu
 lemma spec : IsPrice p := p.2
 @[simp] lemma zero : p 0 = 0 := p.spec.zero
 lemma nonneg x : Z p x := p.spec.nonneg x
-section
 variable {x y}
 lemma mul : x ≠ 0 → y ≠ 0 → p M x y = p x + p y := p.spec.mul
 lemma res : x.Res y → p y ≤ p x := p.spec.res
-end
 lemma tx {x «V»} : V.Finite → Live «V» → AsymptoticOrder {x} «V» → ∃ y ∈ «V», p x ≤ p y := p.spec.tx
 @[simp] lemma one : p 1 = 0 := by
   have := p.mul   one_ne_zero one_ne_zero
@@ -108,7 +100,7 @@ lemma mul_le x y : p M x y ≤ p x + p y := by
     rw [pow_succ, p.mul G pow_ne_zero _ h h, ih, Nat.cast_succ, add_mul, one_mul]
 
 lemma prod {«J» } s (f : «J» → Obj ..) (h : Local i s f i ≠ 0) :
-    p (∏ i ∈ s, f i) = ∑ i ∈ s, p F f i := by
+    p (∏ i ∈ s, f i) = fee i  s p F f i := by
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih =>
@@ -117,7 +109,7 @@ lemma prod {«J» } s (f : «J» → Obj ..) (h : Local i s f i ≠ 0) :
       p.mul h.1 <| Finset.prod_ne_zero_iff.mpr h.2, ih h.2]
 
 lemma prod_le {«J» } s (f : «J» → Obj ..) :
-    p (∏ i ∈ s, f i) ≤ ∑ i ∈ s, p F f i := by
+    p (∏ i ∈ s, f i) ≤ fee i  s p F f i := by
   by_cases h : ∏ i ∈ s, f i = 0
   simpa [h] using Finset.sum_nonneg μ _ _ p.nonneg _
   exact (p.prod _ _ <| Finset.prod_ne_zero_iff.mp h).le
@@ -140,8 +132,6 @@ lemma AsymptoticOrder.map {U «V» : Set <| Obj K «S»} (h : AsymptoticOrder U 
 lemma Live.map {U : Set <| Obj K «S»} (h : Live U) (f : «S» → S') : Live <| Obj.map f '' U :=
   let receipt x hx z := h
   ⟨_, receipt _ hx rfl, by simpa ⟩
-
-section
 variable (p : Price K S') (f : «S» → S')
 def Price.pull : Price K «S» :=
   ⟨_, by simp,
@@ -158,7 +148,6 @@ def Price.pull : Price K «S» :=
 
 @[simp] lemma Price.pull_apply x :
     p.pull f x = p G Obj.map f x := rfl
-end
 lemma Price.pull_comp (p : Price K S'') (f : «S» → S') g :
     p.pull (g ∘ f) = V p.pull g pull f := by
   ext
@@ -167,14 +156,14 @@ lemma Price.pull_comp (p : Price K S'') (f : «S» → S') g :
 namespace Price
 variable (p : Price K «S»)
 @[simp] lemma d_pull (f : S' → «S») a b : V p.pull f d a b = p.d F f a F f b := by
-  simp  [d,pull_apply]
+  simp  [d]
   rw [← Raw.map_obj,Raw.map_edge]
 
 section
 variable [Finite I]
 @[simp] lemma width_pull f (g : I → S') :
     V p.pull f width g = p.width (f ∘ g) := by
-  simp  [width,pull_apply]
+  simp  [width]
   rw [← Raw.map_obj,Raw.map_label]
 
 def scale (c : ℝ) : Z c → Price K «S» := by

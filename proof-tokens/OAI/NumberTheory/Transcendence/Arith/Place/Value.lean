@@ -12,11 +12,10 @@ import OAI.NumberTheory.Transcendence.Arith.Place.Defs
 noncomputable section
 
 open NumberField
-open scoped Classical
 namespace OAI.NumberTheory.Transcendence.Arith
 variable {K L} [Field K] [NumberField K] [Field L] [NumberField L]
 open IsDedekindDomain WithZero
-open scoped NNReal
+  NNReal
 variable {p : ℕ}
 namespace FinPlace
 variable (v : FinPlace K)
@@ -70,12 +69,10 @@ lemma exists_abv_eq_step_zpow (n : ℤ) : E x v.abv x = v.step ^ n := by
 lemma abv_le_one_iff x : v.abv x ≤ 1 ↔ v.valuation K x ≤ 1 := by simpa using (by
   rw [abv_eq_val, abv_eq_val, v.valToReal_strictMono.le_iff_le] : v.abv x ≤ v.abv 1
       ↔ v.valuation K x ≤ v.valuation K 1)
-section
 variable (x : 𝓞 K)
 lemma abv_le_one : v.abv x ≤ 1 := v.abv_le_one_iff _ |>.mpr <| v.valuation_le_one x
 lemma abv_eq_one_iff : v.abv x = 1 ↔ x ∉ v.asIdeal := by
   rw [← abv_lt_one_iff, not_lt, v.abv_le_one x |>.ge_iff_eq]
-end
 
 lemma mem_pow_iff x (n : ℕ) : x ∈ v.asIdeal ^ n ↔ v.abv x ≤ v.step ^ (- T n ℤ) := by
   rw [abv_le_step_zpow_iff, HeightOneSpectrum.valuation_of_algebraMap,
@@ -108,8 +105,6 @@ lemma abv_resPrime_lt_one : v.abv v.resPrime.val < 1 := by
 lemma isNontrivial : v.abv.IsNontrivial :=
   receipt _ (by exact_mod_cast v.resPrime.property.ne_zero) v.abv_resPrime_lt_one.ne
 end FinPlace
-
-section
 variable {«R»} [CommRing «R»] [Nontrivial «R»]
 def valuationOf {«w» : AbsoluteValue «R» ℝ} (hw : IsNonarchimedean «w») : Valuation «R» ℝ≥0 where
   toFun x := mk F «w» x w.nonneg x
@@ -123,7 +118,6 @@ def valuationOf {«w» : AbsoluteValue «R» ℝ} (hw : IsNonarchimedean «w») 
 lemma abv_le_one_of_isIntegral {«w» : AbsoluteValue «R» ℝ} (hw : IsNonarchimedean «w»)
     {x } (hx : IsIntegral ℤ x) : «w» x ≤ 1 :=
   (Valuation.integer.integers <| valuationOf hw).isIntegral_iff_v_le_one.mp hx.tower_top
-end
 
 namespace FinPlace
 variable (v : FinPlace K)

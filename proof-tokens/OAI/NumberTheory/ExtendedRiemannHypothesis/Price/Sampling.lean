@@ -4,8 +4,6 @@ import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
 /-!
 # Interface lemmas for the product formula
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.ColdPrice
 open OAI.NumberTheory.Transcendence Tensor Arith
 variable {K A «X»} [Field K] [NumberField K] [Field A] [Finite «X»]

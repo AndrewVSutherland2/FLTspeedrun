@@ -1,15 +1,14 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Calibration.Polar
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.Calibration
 open WindowPrice Spectral Matrix NumberField OAI.NumberTheory.Transcendence.Arith
-open scoped Kronecker Classical BigOperators
+  Kronecker  BigOperators
 variable {K} [Field K] [NumberField K]
-section Forms
 variable (s : Input K) {«M»} [AddCommGroup «M»]
-def cipherVal [Module F 𝓞 K «M»] (x : Coord s.m → «M») (i : XCoord s.m)  :=
+def cipherVal [Module F 𝓞 K «M»] (x : Coord s.m → «M») i   :=
   x F .inl i - S j s.L i j • x F .inr j
-def flagVal (v : FinPlace K) (x : Coord s.m → «M») (i : Fin 2)  :=
+def flagVal v  (x : Coord s.m → «M») i   :=
   S j V s.flag v mat i j • x F .inr j
 theorem cipher_mulVec x :
     cipher s *ᵥ x = Sum.elim G cipherVal s x (x <| .inr ·) := by
@@ -22,26 +21,25 @@ theorem cipherFlag_mulVec v x :
   rw [cipherFlag, fromBlocks_mulVec, one_mulVec, zero_mulVec, zero_add, neg_mulVec,
     ← sub_eq_add_neg]
   refine congrArg _ <| funext ν i J
-  simp [mulVec, dotProduct, flagVal]
-end Forms
+  simp [mulVec,  flagVal]
 
 namespace State
 variable {s : Input K} {q A} [Fintype A] («S» : State s q A)
 section
-variable (j : A × Fin q) (x : S.P.Assign)
+variable (j : A × Fin q) (x )
 /-- Vector of primed outputs. -/
 def primed (i : Letter s.m)  :=
   S x' S.B j.1 x' * S.P.out (x', i) j.2 x
-def «X» (i : Coord s.m)  := S.primed j x <| .inl i
-def «Z» (i : Coord s.m)  := S.primed j x <| .inr i
+def «X» i   := S.primed j x <| .inl i
+def «Z» i   := S.primed j x <| .inr i
 end
 
 /-- Primed outputs in move basis. -/
-def resp (a : Act K s.m) (j : A × Fin q) (x : S.P.Assign)  :=
+def resp (a : Act K s.m) j x   :=
   a.mat *ᵥ S.primed j x
 
 /-- Ask for one tap on a signal in the angle, focused on the middle. -/
-def ask (f : S.P.Assign → 𝓞 K) (h : ℝ) (m  := 0)  :=
+def ask (f : S.P.Assign → 𝓞 K) h  (m  := 0)  :=
   Test.tap ⟨S.P.angle.cut, f, S.P.typed _, m⟩ h
 @[simp] theorem scale_ask f h m b :
     (S.ask f h m).scale b = S.ask f M b h m := Test.scale_run ..
@@ -68,13 +66,11 @@ theorem taps_eq a :
 theorem reserve_eq a m H :
     S.reserve a m H = S j S i S.ask (S.resp a j · i) H m :=
   S.packet_taps_eq ..
-
-section
 variable (j x)
 theorem resp_idle : S.resp .idle j x = S.primed j x := one_mulVec _
 theorem resp_xOnly «M» h :
     S.resp G .xOnly «M» h j x = Sum.elim («M» *ᵥ S.X j x) G S.Z j x := by
-  simp  [resp, Act.xOnly, fromBlocks_mulVec, zero_mulVec, one_mulVec, add_zero, zero_add]
+  simp  [resp, Act.xOnly, fromBlocks_mulVec]
   rfl
 
 theorem resp_pure U t :
@@ -90,10 +86,9 @@ theorem resp_mix U t v :
           (cipherVal s <| S.X j x + S.Z j x)
           <| flagVal s v <| S.X j x + S.Z j x)
         G S.Z j x := by
-  simp  [resp, Act.mix, fromBlocks_mulVec, zero_mulVec, one_mulVec, zero_add]
+  simp  [resp, Act.mix, fromBlocks_mulVec]
   rw [← mulVec_add, cipherFlag_mulVec]
   rfl
-end
 
 /-- Convert from system-normalized price. -/
 theorem sum_j_denom (f : A → ℝ) : ∑ j : A × Fin q, S.P.angle.ω * f j.1 = S.denom * 𝔼 x, f x := by
@@ -110,17 +105,13 @@ theorem denom_mul_resCost a m H :
   simp only [Finset.mul_sum]
 end State
 end OAI.NumberTheory.Beal.Calibration
-end
-
-noncomputable section
 
 namespace OAI.NumberTheory.Beal.Calibration.State
-open WindowPrice ProbeCalculus Spectral Matrix NumberField OAI.NumberTheory.Transcendence.Arith
-open scoped Classical
+open WindowPrice ProbeCalculus Spectral   OAI.NumberTheory.Transcendence.Arith
 variable {K} [Field K] [NumberField K]
   {s : Input K} {q A} [Fintype A] {«S» : State s q A}
   {v : FinPlace K} {κ} {L : ScaledModel v κ} {«W» : World L.series}
-variable {x m a H}
+  {x m a H}
 theorem sees_ask {f } :
     W.Sees (S.ask f H m |>.read L) x ↔ W.Assigns (k S.P.env) x ∧
       W.HasTapMod S.P.angle.cut H m μ i «w» f <| x i «w» := by

@@ -7,8 +7,6 @@ import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
 Certify a directed tree by breadth-first distances with port-number
 tie-breaking. Certify sums with subtree totals. Tools for local separator labels.
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 namespace Separator
 open Function
@@ -31,7 +29,7 @@ variable {«M»}
 /-- Distance and uphill port. -/
 abbrev Label «M» := Fin «M» × Port
 def depth (c : Label «M»)  := c.1.val
-def Test (e : Env <| Label «M») (root : Bool)  :=
+def Test (e : Env <| Label «M») root   :=
   (Q i depth e.self ≤ depth (e.nbr i).1 + 1) ∧
   (root = true → depth e.self = 0 ∧ e.self.2 = 0) ∧
   (root = false → depth e.self = depth (e.nbr e.self.2).1 + 1 ∧
@@ -39,16 +37,16 @@ def Test (e : Env <| Label «M») (root : Bool)  :=
 
 def Valid («G»: Map «V») (root : «V» → Bool) (p : «V» → Label «M») := Q v Test G G.env p v <| root v
 
-variable {«G» : Map «V»} {root : «V» → Bool} {p : «V» → Label «M»}
+variable {«G» root } {p : «V» → Label «M»}
 inductive Path («G» : Map «V») (root : «V» → Bool) : «V» → ℕ → Prop
   | nil x : root x = true → Path «G» root x 0
   | step {x y n } : G.Adj x y → Path «G» root y n → Path «G» root x u n
 
 theorem Valid.root_iff (h : Valid «G» root p) v : root v = true ↔ depth F p v = 0 := by
-  use ((h v).2.1 · |>.1)
+  use (h v|>.2.1 · |>.1)
   intro e
   cases hr : root v
-  simpa [e] using (h v).2.2 hr |>.1
+  simpa [e] using h v|>.2.2 hr |>.1
   rfl
 
 /-- Uphill along port `i`. -/
@@ -67,7 +65,7 @@ theorem Valid.send_eq d : sends F p d.1 d.2 → u w depth p (G.flip d).1
   rcases d with ⟨v, i⟩
   change sends F p v i at hs
   obtain ⟨hn, rfl ⟩ := hs
-  exact ((h v).2.2 <| Bool.eq_false_iff.mpr <| mt V h.root_iff v mp hn).1.symm
+  exact (h v|>.2.2 <| Bool.eq_false_iff.mpr <| mt V h.root_iff v mp hn).1.symm
 
 theorem Valid.child_eq v i : child «G» p v i → u w depth p v = depth F p (G.flip (v, i)).1 :=
   by
@@ -114,11 +112,11 @@ theorem Valid.le {q } (hq : Valid «G» root q) : p ≤ q := by
   intro v
   use d v
   cases e : root v
-  apply (h v).2.2 e |>.2
+  apply h v|>.2.2 e |>.2
   simp
   rw [le_antisymm F d _ <| hq.depth_le h _, le_antisymm F d _ <| hq.depth_le h _]
-  exact (hq v).2.2 e |>.1
-  exact le_of_eq <| ((h v).2.1 e).2.trans ((hq v).2.1 e).2.symm
+  exact hq v|>.2.2 e |>.1
+  exact le_of_eq <| (h v|>.2.1 e).2.trans (hq v|>.2.1 e).2.symm
 
 theorem Valid.unique {q } (hq : Valid «G» root q) :
     p = q := le_antisymm F h.le hq <| hq.le h
@@ -172,7 +170,7 @@ theorem exists_valid [Finite «V»] (hm : Nat.card «V» ≤ «M») (hg : G.Prec
   use ν v (mk _ bound v, slot v), ν v ⟨lip v, ν e mk G zero v e hs v |>.1 e, hs v |>.2⟩
 
 section
-variable («G» : Map «V») (p : «V» → Label «M»)
+variable («G» p )
 def subpay (s : «V» → ℕ) (v : «V») (i : Port)  :=
   if child «G» p v i then s (G.flip (v, i)).1 else 0
 def Totals (wt s : «V» → ℕ)  :=
@@ -213,7 +211,7 @@ theorem Totals.root_val r : root r = true → s r = S v wt v := by
       intro v _
       by_cases hv : v = r
       subst v
-      simp [sends, hp.root_iff r |>.mp er]
+      simp [ hp.root_iff r |>.mp er]
       have hd : depth _ ≠ 0 := ν h hv <| hr.unique (hp.root_iff v |>.mpr h) er
       simp [sends, hd, hv] : S v S i subpay .. = S v if v = r then 0 else s v)] at full
   apply Nat.add_right_cancel
@@ -225,7 +223,7 @@ theorem Totals.root_val r : root r = true → s r = S v wt v := by
   split <;> simp
 
 theorem Totals.bound v : s v ≤ S «u» wt «u» := by
-  apply hp.topDown  (μ v e ht.root_val hp hr v e |>.le) ..
+  apply hp.topDown  μ v e ht.root_val hp hr v e |>.le ..
   intro v i hc ih
   rw [ht v] at ih
   have single : subpay .. ≤ S j subpay «G» p s v j :=
@@ -236,8 +234,8 @@ end
 /-! ## Names by intervals -/
 
 section
-variable («G» : Map «V»)
-def start (p : «V» → Label «M») (s : «V» → ℕ) (v : «V») (i : Port)  :=
+variable («G» )
+def start (p : «V» → Label «M») s v i   :=
   1 + S j if j < i then subpay «G» p s v j else 0
 def Prefix (root : «V» → Bool) (p : «V» → Label «M») (s n : «V» → ℕ)  :=
   Q v (root v = true → n v = 0) ∧
@@ -245,7 +243,6 @@ def Prefix (root : «V» → Bool) (p : «V» → Label «M») (s n : «V» → 
 end
 
 variable {n}
-section
 variable (hn : Prefix «G» root p s n)
 include hn in
 theorem Prefix.unique (hp : Valid «G» root p)
@@ -294,7 +291,6 @@ theorem Prefix.window (ht : Totals «G» p (k 1) s)
     rw [hn v |>.2 i hc, start]
     omega
     all_goals rw [hn v |>.2 i hc, start]; omega
-end
 
 theorem Prefix.numbering [Fintype «V»] (hn : Prefix «G» root p s n)
     (hp : Valid «G» root p) (ht : Totals «G» p (k 1) s) (hr : ∃! x, root x = true) :
@@ -319,9 +315,9 @@ theorem Prefix.numbering [Fintype «V»] (hn : Prefix «G» root p s n)
 abbrev Row «M» t «u» := Label «M» × Fin u t × Fin «u»
 theorem row_card «M» t «u» «X» (hX: 2 ≤ «X») (h : «M» ≤ «X») (ht : u t ≤ «X»^2) (hu : «u» ≤ «X»^2) :
     Nat.card W Row «M» t «u» ≤ «X»^10 := by
-  simp only [Row, Label, Port, Nat.card_prod, Nat.card_fin]
+  simp only [ Nat.card_prod, Nat.card_fin]
   calc
-    _ ≤ «X» * «X»^2 * («X»^2 * «X»^2):= Nat.mul_le_mul G Nat.mul_le_mul h G Nat.pow_le_pow_left hX
+    _ ≤ «X» * «X»^2 * _:= Nat.mul_le_mul G Nat.mul_le_mul h G Nat.pow_le_pow_left hX
         2 <|
       Nat.mul_le_mul ht hu
     _ = «X»^7 := by simp  [← pow_add]; rw
@@ -329,13 +325,12 @@ theorem row_card «M» t «u» «X» (hX: 2 ≤ «X») (h : «M» ≤ «X») (ht
     _ ≤ «X»^10 := Nat.pow_le_pow_right (by omega) <| by decide
 
 variable {t «u»}
-def read (e : Env <| Row «M» t «u») (i : Port)  :=
+def read (e : Env <| Row «M» t «u») i   :=
   if sends (e.nbr i).1.1 (e.nbr i).2 then (e.nbr i).1.2.1.val else 0
-section
-variable (e : Env <| Row «M» t «u») (r : Bool)
-def Check («w» : ℕ)  :=
+variable (e : Env <| Row «M» t «u») (r )
+def Check «w»   :=
   Test F e.map Prod.fst r ∧ e.self.2.1.val = «w» + S i read e i
-def CountCheck («w» : ℕ)  :=
+def CountCheck «w»   :=
   Check e r «w» ∧
   (r = true → e.self.2.2.val = e.self.2.1.val) ∧
   Q i e.self.2.2 = (e.nbr i).1.2.2
@@ -345,9 +340,6 @@ def NameCheck :=
   (r = true → e.self.2.2.val = 0) ∧
   Q i sends (e.nbr i).1.1 (e.nbr i).2 →
     (e.nbr i).1.2.2.val = e.self.2.2.val + (1 + S j if j < i then read e j else 0)
-end
-
-section
 variable (c : «V» → Row «M» t «u»)
 theorem checked (h : Q v Check G G.env c v F root v <| wt v) :
     Valid «G» root (c · |>.1) ∧
@@ -356,14 +348,13 @@ theorem checked (h : Q v Check G G.env c v F root v <| wt v) :
 theorem checkedPrefix (h : Q v NameCheck G G.env c v <| root v) :
     Prefix «G» root (c · |>.1) (ν v (c v).2.1.val) ν v (c v).2.2.val :=
   (h · |>.2)
-end
 
 theorem count [Fintype «V»] (c : «V» → Row «M» t «u») (hr : ∃! x, root x = true)
     (h : Q v CountCheck G G.env c v F root v <| wt v) v : (c v).2.2.val = S «u» wt «u» := by
   obtain ⟨hp, ht⟩ := checked  c (h · |>.1)
   obtain ⟨r, er, _⟩ := id hr
   exact (congrArg Fin.val <| hp.preconn hr .. |>.const (ν x (c x).2.2) ν d (h d.1).2.2
-    d.2).trans <| (h r).2.1 er |>.trans <| ht.root_val hp hr r er
+    d.2).trans <| h r|>.2.1 er |>.trans <| ht.root_val hp hr r er
 
 /-- Local certificate for sums. -/
 def sumScheme «M» «B» : SumScheme «M» «B» where

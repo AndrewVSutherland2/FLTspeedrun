@@ -1,10 +1,10 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cone.Entropy
 
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.Cone
 open Body Filter
-open scoped Classical Topology
+  Topology
 namespace Costs
 /- Use the established ordinary and cone laws directly. In particular, the
 cross-entropy copying bound, free taps, and empirical concentration require

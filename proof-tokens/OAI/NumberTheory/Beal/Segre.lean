@@ -10,13 +10,10 @@ Authors: Michael Stoll
 import OAI.NumberTheory.Beal.WindowPrice.Recession
 import OAI.NumberTheory.Beal.Segre.Thermal
 import OAI.NumberTheory.Transcendence.Arith.Place.Below
-noncomputable section
-set_option autoImplicit false
+
 namespace OAI.NumberTheory.Beal.Segre
-open NumberField OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Degree WindowPrice Filter
-open Real
+open  OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Degree WindowPrice 
 variable (K) [Field K] [NumberField K]
-section
 variable («F») [Field «F»] [Finite «F»]
 
 lemma standard {ι } {«u» : Ultrafilter ι} L g n t :
@@ -68,7 +65,7 @@ lemma test p [Fact p.Prime] [CharP «F» p] g n t :
   have hg i : ∀ᶠ _ : Z.ι in Z.U, A.Typed c.I ν y e _ i :=
     .of_forall k hf.post (e · i)
   rw [World.sees_finset_sup, World.sees_read <| .of_forall k hf]
-  simp only [World.sees_read <| hg _, hx, true_and, Finset.mem_univ, forall_true_left]
+  simp  [World.sees_read <| hg _, hx,  Finset.mem_univ]
   apply World.has_mask_pi c.le _ |>.symm.trans
   use World.has_mask_of_injective c.le _ <| .of_forall k he, ν h h.mask_map c.le _
   choose τ ht hr using fun «k» : Fin _ =>
@@ -79,7 +76,6 @@ lemma test p [Fact p.Prime] [CharP «F» p] g n t :
   simp
   simp_rw [hr]
   exact standard ..
-end
 
 variable {K} in
 /-- Finite-field Segre saturation for any lab whose bill agrees with

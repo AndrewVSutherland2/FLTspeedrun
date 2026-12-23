@@ -88,8 +88,6 @@ def trunc {t } (h : t ≤ s) : «W» p s «R» →+* «W» p t «R» :=
   ofDesc (ν x «mk» (x.slot <| Fin.castLE h ·)) ofFull k rfl
 @[simp] theorem slot_zero j : (0 : «W» p s «R»).slot j = 0 := by
   rw [← map_zero ofFull, slot_ofFull, WittVector.zero_coeff]
-
-section
 variable {«F» } [FunLike «F» ..] [RingHomClass «F» «R» «S»] (f : «F»)
 @[simp] theorem slot_map (x : «W» p ..) (j : Fin s) : X map f x slot j = f F x.slot j := rfl
 theorem base_apply [NeZero s] (x : «W» p s «R») : base x = x.slot 0 := rfl
@@ -100,7 +98,6 @@ theorem base_apply [NeZero s] (x : «W» p s «R») : base x = x.slot 0 := rfl
 @[simp] theorem map_teich x :
     map (p := p) (s := s) f F teich x = teich F f x := by
   ext; simp_all [apply_ite]
-end
 
 open WittVector MvPolynomial
 
@@ -108,7 +105,7 @@ open WittVector MvPolynomial
 theorem slot_teich_mul r (x : «W» p s «R») j :
     (teich r * x).slot j = r^ p^j.val * x.slot j := by
   have auxLemma r (x : WittVector p «R») :
-    teichmuller p r * x = ⟨ν i r ^ p^i * x.coeff i⟩
+    teichmuller p r * x = _
   have e := IsPoly₂.comp  (hf := (by
     use (if · = 0 then «X» 0 else 0)
     intro A _ y
@@ -116,7 +113,7 @@ theorem slot_teich_mul r (x : «W» p s «R») j :
     change (if j = 0 then y.coeff 0 else 0) = _
     split <;> simp_all : IsPoly p names _ _ y teichmuller p _)) (hg := idIsPolyI' p).ext (by
     use ν i «X» (0,0) ^ p^i * «X» (1,i)
-    simp [peval, Function.uncurry] : IsPoly₂ p fun _ _ y z => ⟨ν i y.coeff 0 ^ p^i * z.coeff
+    simp [peval] : IsPoly₂ p fun _ _ y z => ⟨ν i y.coeff 0 ^ p^i * z.coeff
       i⟩) (by
     intro A _ y z n
     rw [map_mul, ghostComponent_teichmuller, ghostComponent_apply, ghostComponent_apply,

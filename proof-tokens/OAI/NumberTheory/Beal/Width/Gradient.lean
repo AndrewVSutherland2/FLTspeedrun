@@ -5,13 +5,11 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Width
 open NumberField Matrix
 variable {K} [Field K] {q}
-section
 variable («S» : Stage K q)
 def twist («k» i j : Fin q)  :=
   if i.val + j.val = k.val then 1 else if i.val + j.val = k.val + q then S.δ else 0
 theorem mul_sum x y «k» :
-    S.mul x y «k» = S i S j twist «S» «k» i j * (x i * y j) := by simp [Stage.mul, twist, ite_mul]
-end
+    S.mul x y «k» = S i S j twist «S» «k» i j * (x i * y j) := by simp [Stage.mul, twist]
 
 variable [NumberField K] {D}
 namespace Setup
@@ -23,7 +21,7 @@ theorem gate_mix x y z «w» «k» :
       P.stage.gate F P.L.signal z G P.mix y «w» «k» := by
   have h x z : P.mix x z = T D F 𝓞 K • x + P.L.signal z := rfl
   simp only [Stage.gate, mul_sum, h, mulVec_add, mulVec_smul, Pi.add_apply, Pi.smul_apply,
-    smul_eq_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
+     Finset.mul_sum, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl μ i _ Finset.sum_congr rfl μ j _ by ring
 
 /-- Exact ordinary convolution at launch. -/
@@ -35,7 +33,7 @@ theorem launch_red x «k» :
   omega
   have miss i (hi : i ∉ Set.range F Fin.castLE hd) :
       ¬i.val < P.S.d := (hi ⟨.«mk» _ ·, rfl⟩)
-  simp only [Stage.gate, mul_sum, map_sum, map_mul, stage, P.S.target, Segre.coeff]
+  simp  [Stage.gate, mul_sum, map_sum, map_mul, stage, P.S.target]
   symm
   refine Fintype.sum_of_injective _ F Fin.castLE_injective hd _ _ (μ i hi J) ν i J
   simp [miss i hi]
@@ -43,7 +41,7 @@ theorem launch_red x «k» :
   simp [miss j hj]
   have e : i.val + j.val ≠ k.val + P.q
   omega
-  simp [twist, e, ite_mul]
+  simp [twist, e]
 
 /-! ### Carry expansion of pre-gate inputs -/
 
@@ -54,10 +52,10 @@ theorem twist_slot r a b :
         if B a b % P.q = r % P.q then P.L.δ ^ c else 0 := by
   refine receipt _ F Nat.add_div P.pos J
   have hr := Nat.mod_lt r P.pos
-  simp only [twist, slot, stage, Nat.add_mod_eq_sub]
+  simp  [twist, slot, stage, Nat.add_mod_eq_sub]
   by_cases hc : a % P.q + b % P.q < P.q
   simp [hc, not_le.mpr hc, show a % P.q + b % P.q ≠ r % P.q + P.q by omega]
-  simp [hc, le_of_not_gt hc, (by omega : a % P.q + b % P.q - P.q = r % P.q ↔ a % P.q + b % P.q = r %
+  simp [ hc, (by omega : a % P.q + b % P.q - P.q = r % P.q ↔ a % P.q + b % P.q = r %
     P.q + P.q), show a % P.q + b % P.q ≠ r % P.q by omega]
   split <;> simp_all
 
@@ -89,7 +87,7 @@ theorem term_mem x z a : P.term i x z a ∈ P.L.prime i ^ cap F P.deg a P.q := b
     rw [mix, add_sub_cancel_right]; exact dvd_mul_right ..
 
 /-- Single summand contributed by indices `a,b`, before clipping. -/
-def contrib (x y : Fin P.q → 𝓞 K) (z «w» : P.L.Digits P.q) (r : ℕ) (a b : P.Idx i)  :=
+def contrib x y z «w» r a b   :=
   twist P.stage F P.slot r w P.slot P.deg a w P.slot P.deg b *
     (P.term i x z a * P.term i y «w» b)
 
@@ -149,7 +147,7 @@ theorem carry (x : Bool → Fin P.q → 𝓞 K) (z : Bool → P.L.Digits P.q)
   rw [Fintype.sum_sum_type, ← Equiv.sum_comp <| finProdFinEquiv
     .., Fintype.sum_prod_type]
   simp only [deg, term, s1, s2, s3, Finset.sum_ite_eq', Finset.mem_univ, reduceIte, add_sub_cancel]
-  simp only [Stage.gate, mul_sum, ← auxLemma .., ← auxLemma,
+  simp only [Stage.gate, mul_sum, ← auxLemma .., 
     Finset.sum_mul, Finset.mul_sum, ite_mul, mul_ite, mul_zero, zero_mul, Finset.sum_comm (s :=
       Finset.univ (α := Fin P.q)) ,
     Finset.sum_ite_eq, Finset.mem_univ, reduceIte, contrib]
@@ -164,7 +162,7 @@ theorem carry (x : Bool → Fin P.q → 𝓞 K) (z : Bool → P.L.Digits P.q)
   intro hr
   rw [auxLemma', ← sub_eq_iff_eq_add, eq_comm]
   simp only [Segre.coeff, map_sum, ← Finset.sum_sub_distrib]
-  have high (a : P.Idx i) (ha : a ∉ Set.range Sum.inl) : P.N i ≤ P.deg a
+  have high a  (ha : a ∉ Set.range Sum.inl) : P.N i ≤ P.deg a
   cases a with
   | inl  => exact ha ⟨_, rfl⟩ |>.elim
   | inr  => exact Nat.le_add_right ..
@@ -241,7 +239,7 @@ theorem correction_le (hs : Z s) (hs' : H ≤ s) {a b r } : 2 * wo n r < wi n a 
   by
   intro h
   unfold og ig
-  linarith [hs',mul_le_mul_of_nonneg_left (by exact_mod_cast h: u M 2 Res wo ≤ wi ..
+  linarith [mul_le_mul_of_nonneg_left (by exact_mod_cast h: u M 2 Res wo ≤ wi ..
       + T Res wi ℝ) hs]
 
 /-- If the input gradients are bumped up by `H`, they cover
@@ -312,8 +310,7 @@ theorem spent_eq n H h :
   rw [spent, Fintype.sum_prod_type]
   dsimp only
   rw [Finset.sum_const, ← Finset.sum_mul, ← Finset.sum_mul]
-  simp only [«cap», widen, ← Finset.mul_sum, Finset.sum_add_distrib, auxLemma, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Fintype.card_bool, Nat.cast_ofNat]
+  simp  [«cap», widen, ← Finset.mul_sum, Finset.sum_add_distrib, auxLemma,  Fintype.card_fin]
   grind [center]
 
 /-- The two losses, square-root and angular. -/
@@ -335,8 +332,6 @@ theorem gain_le_seg n {H h } : Z H → Z h → gain g n H h ≤ seg g n H h := b
   have := g.omega_pos; positivity
 
 /-! ### Price target -/
-
-open NumberField WindowPrice
 
 def Setup.totalGain («P» : Setup K D) H :=
   S i gain P.angle F P.N i H w log Nat.card F P.L.k i

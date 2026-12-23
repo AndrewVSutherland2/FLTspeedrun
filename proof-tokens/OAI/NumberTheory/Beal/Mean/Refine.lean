@@ -1,12 +1,12 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Mean.Basic
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.Mean
 section
 variable {«X»}
 /-- A mean can satisfy any additive family of bounded-cost inequalities
 which is weakly feasible one inequality at a time. -/
-theorem solve («S»: Set («X» → ℝ)): 0 ∈ «S» → (Local f «S» Local g «S» ∃ h ∈ «S»,Q x h x ≤ f x
+theorem solve («S»: Set _): 0 ∈ «S» → (Local f «S» Local g «S» ∃ h ∈ «S»,Q x h x ≤ f x
     + g x) →
     (Local f «S» ∀ ε: ℝ,OVal ε → E x Z f x + ε) → (Local f «S» Bdd f) →
         ∃ m: Mean «X»,Local f «S» Z m f :=
@@ -30,7 +30,7 @@ theorem solve («S»: Set («X» → ℝ)): 0 ∈ «S» → (Local f «S» Local
       obtain ⟨h,hh,hhh⟩ := ha f hf g hg
       refine receipt h hh ν y hhh y |>.trans J
       change _ ≤ t * (a.val y + b.val y) + _
-      linarith only [hfa y, hgb y]
+      linarith  [hfa y, hgb y]
     smul_mem' := by
       rintro ⟨r,hr⟩ g ⟨d,hd⟩
       refine mk d μ t ht J
@@ -64,14 +64,14 @@ theorem solve («S»: Set («X» → ℝ)): 0 ∈ «S» → (Local f «S» Local
     specialize hfg y
     rw [hg y] at hfg
     rw [div_lt_iff₀ (by simpa using h)] at ht
-    linarith only [hy, ht, hfg]) (by
+    linarith  [ ht]) (by
     intro g
     obtain ⟨d,h⟩ := g.prop
     refine ⟨mk ⟨k d,Bdd.const d⟩ k rfl,hc _ ν y J⟩
     change Z d + g.val y
     exact neg_le_iff_add_nonneg.mp <| V neg_le_abs F g.val y trans F h y)
   obtain ⟨«M»,hM⟩ := L.exists_extend
-  have eM (g : «V») : «M» g.val = L g := DFunLike.congr_fun hM g
+  have eM g  : «M» g.val = L g := DFunLike.congr_fun hM g
 
   refine mk {
       toLinearMap := «M»
@@ -95,7 +95,7 @@ theorem solve («S»: Set («X» → ℝ)): 0 ∈ «S» → (Local f «S» Local
     mul_le_mul_of_nonneg_left w V neg_le_abs _ trans hd y
         w sub_nonneg.mpr Nat.floor_le ht |>.trans
       <| mul_le_of_le_one_left w V abs_nonneg _ trans hd y
-        <| by linarith only [Nat.lt_floor_add_one t]
+        <| by linarith  [Nat.lt_floor_add_one t]
   linarith
 end
 
@@ -107,8 +107,6 @@ We can arrange that means on compact spaces work like regular probabilities for
 taking a descending limit of continuous functions. Used to do the monotone
 convergence step with rear prices.
 -/
-
-section
 variable {«X»} [TopologicalSpace «X»]
 def Regular (m : Mean «X») :=
   ∀ g : ℝ → «X» → ℝ, (Q t Continuous <| g t) → Antitone g →
@@ -168,24 +166,21 @@ theorem exists_regular (m : Mean «X») :
   · intro r hr
     obtain ⟨t,ht⟩ : E t n F g t < r := by
       by_contra! h
-      have mem : (f · - r) ∈ «S» :=
+      have mem : _ ∈ «S» :=
         ⟨b.sub <| .const _, μ t x g t x - r, by fun_prop,
           fun _ _ le x => sub_le_sub_right G a le x _, ν x l x |>.sub_const r,
           by
             intro t
-            rw [m.sub,m.const, ← eq _ F c t]; grind⟩
+            rw [m.sub,m.const]; grind⟩
       apply hr.not_ge
-      simpa only [n.sub,n.const,sub_nonneg] using hn _ mem
+      simpa  [n.const] using hn _ mem
     exact eventually_ge_atTop t |>.mono μ s hs lt_of_le_of_lt W n.mono F bg s F bg t F a hs ht
-end
-
-section Barrier
 variable {I : Type} (U : Ultrafilter I) {«X» : I → Type}
 abbrev Space («B» : Q i «X» i → ℝ) := {x : Q i «X» i // E c tail i U «B» i F x i ≤ c}
-theorem barrier (m: Q i Mean <| «X» i) («B»: Q i «X» i → ℝ): (Q i Bdd <| «B» i) →
+theorem barrier (m: Q i Mean <| «X» i) «B»: (Q i Bdd <| «B» i) →
     (R i x Z «B» i x) →
     Tendsto (ν i m i <| «B» i) U F 𝓝 0 → ∃ «M» : Mean <| Space U «B»,
-      ∀ (f : Q i «X» i → ℝ), (Q i Bdd F f i) → (R i x Z f i x) →
+      ∀ f : Q i «X» i → ℝ, (Q i Bdd F f i) → (R i x Z f i x) →
       ∀ g : Space U «B» → ℝ, Bdd g →
       (Q z ∀ ε : ℝ, OVal ε → tail i U g z ≤ f i F z.val i + ε) →
       ∀ ε : ℝ, OVal ε → tail i U «M» g ≤ m i F f i + ε := by
@@ -194,7 +189,7 @@ theorem barrier (m: Q i Mean <| «X» i) («B»: Q i «X» i → ℝ): (Q i Bdd 
     {h | Bdd h ∧ ∃ (f : Q i «X» i → ℝ) (c : ℝ),
       (Q i Bdd F f i) ∧ (R i x Z f i x) ∧
       (tail i U m i F f i ≤ c) ∧
-      (Q z tail i U c ≤ h z + f i F z.val i)}
+      Q z tail i U c ≤ h z + f i F z.val i}
   have hz : 0 ∈ «S» := by
     refine ⟨Bdd.const _, ν i 0, 0, ν i Bdd.const _, μ i x le_rfl, J, J⟩
     · exact Eventually.of_forall ν i map_zero _ |>.le
@@ -204,21 +199,21 @@ theorem barrier (m: Q i Mean <| «X» i) («B»: Q i «X» i → ℝ): (Q i Bdd 
     refine ⟨bh.add bh', ν i f i + f' i, c+c', ν i V b i add F b' i,
       μ i x add_nonneg G n i x G n' i x, J, J⟩
     · filter_upwards [l,l'] with i hi hi'
-      simpa only [map_add] using add_le_add hi hi'
+      simpa  using add_le_add hi hi'
     · intro z
       filter_upwards [r z, r' z] with i hi hi'
       exact X add_le_add hi hi' trans (add_add_add_comm ..).le
   have hw : Local h «S» ∀ ε : ℝ, OVal ε → E z Z h z + ε := by
     rintro h ⟨-,f,c,b,n,l,r⟩ ε hε
-    have pick (i) : E x f i x + «B» i x < m i F f i + m i F «B» i + ε/2 := by
+    have pick i : E x f i x + «B» i x < m i F f i + m i F «B» i + ε/2 := by
       by_contra! h
       have hle := m i |>.const_le (b i |>.add F hb i) h
       rw [map_add] at hle
-      linarith only [hle,hε]
+      linarith  [hle]
     choose x hx using pick
     have bd : tail i U f i F x i + «B» i F x i ≤ c+ε := by
       filter_upwards [l, h0.eventually w ge_mem_nhds half_pos hε] with i hi hb
-      linarith only [hx i, hi, show m i F «B» i ≤ ε/2 from hb]
+      linarith  [hx i, hi]
     let z : Space U «B» := receipt x B c ε bd.mono ν i V le_add_of_nonneg_left G n i _ trans
     obtain ⟨i,hi,ri⟩ := bd.and F r z |>.exists
     grind
@@ -232,11 +227,10 @@ theorem barrier (m: Q i Mean <| «X» i) («B»: Q i «X» i → ℝ): (Q i Bdd 
         V Ultrafilter.frequently_iff_eventually.mp freq mono μ i hi le_sub_iff_add_le.mpr V
             not_le.mp hi le,ν z J⟩
     filter_upwards [r z _ F half_pos hε] with i hi
-    linarith only [hi]
+    linarith 
   have hle := hM _ hh
   rw [M.sub, M.const] at hle
   linarith
-end Barrier
 
 variable {«J» «P» : Type} {Y : «P» → «J» → Type}
 /-- A refinement of the index filter, sample sequences and means for a family of

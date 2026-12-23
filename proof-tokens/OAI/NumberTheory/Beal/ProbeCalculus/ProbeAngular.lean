@@ -3,16 +3,14 @@ import OAI.NumberTheory.Beal.ProbeCalculus.ProbeShift
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
-open scoped Classical
+  Classical
 variable {ι «u»} {L : Series «u»} {«W» : World L}
   {«X» Y : ι → Type}
-variable {I «J» K a b c s t}
-variable {x y} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+  {I «J» K a b c s t x y} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
+  [Q i Finite F Y i] [Q i AddCommGroup F Y i]
 namespace Probe
 open World
-variable {«P» «Q» «R» : Probe L I «X»}
-section
+variable {«P» «Q»  : Probe L I «X»}
 variable (f : Q i «X» i →+ Y i) («F» «G» : Probe L I Y)
 theorem tap_le_pull a : tap a ≤ F.pull a f := le_iff.mpr names _ _ h has_pull.mp h |>.1
 theorem pull_tap a : (tap a : Probe L I Y).pull a f = tap a := by
@@ -136,7 +134,7 @@ theorem defect_pull_interval (h : X G.pull a f len - X F.pull a f len = G.len - 
     {U «V»}: «F» ≤ U → U ≤ «G» → «F» ≤ «V» → «V» ≤ «G» → X U.pull a f defect G V.pull a f
         = U.defect «V»:= by
   intro hu₀ hu₁ hv₀ hv₁
-  have constant {«T»} (h₀ : «F» ≤ «T») (h₁ : «T» ≤ «G») :
+  have constant {«T»} (h₀ : «F» ≤ «T») h₁  :
       X T.pull a f len - T.len = X F.pull a f len - F.len
   have lo := defect_pull_le f «T» «F» a
   have hi := defect_pull_le f «G» «T» a
@@ -146,12 +144,11 @@ theorem defect_pull_interval (h : X G.pull a f len - X F.pull a f len = G.len - 
   rw [defect, ← pull_sup, defect]
   have := constant F hu₀.trans le_sup_left <| sup_le hu₁ hv₁
   grind
-end
 
 /-! ### Restriction to a subsector -/
 
 section
-variable («P» : Probe L I «X»)
+variable («P» )
 @[simp] theorem res_self : P.res I = «P» := mk_rep «P»
 theorem res_res (h : «J» ≤ I) («k» : K ≤ «J») : V P.res «J» res K = P.res K := by
   apply ext
@@ -169,7 +166,7 @@ theorem res_tapSeq s (h : «J» ≤ I) : (tapSeq s : Probe L I «X»).res «J» 
   mk_res _ h |>.symm
 theorem res_tap a : «J» ≤ I → (tap a : Probe L I «X»).res «J» = tap a := res_tapSeq _
 section
-variable («P» «Q» : Probe L I «X») (h : «J» ≤ I)
+variable («P» «Q» ) (h : «J» ≤ I)
 include h
 theorem defect_res_le :
     V P.res «J» defect F Q.res «J» ≤ P.defect «Q» := by
@@ -186,7 +183,7 @@ theorem res_sup : («P» ⊔ «Q»).res «J» = P.res «J» ⊔ Q.res «J» := b
 end
 
 section
-variable («P» : Probe L I «X»)
+variable («P» )
 theorem res_shiftSeq s : «J» ≤ I → V P.shiftSeq s res «J» = V P.res «J» shiftSeq s := by
   intro h
   obtain ⟨«P»,rfl⟩ := mk_surjective «P»
@@ -218,10 +215,10 @@ open MeasureTheory Topology
 theorem add_defect_le: «P» ≤ «Q» → I.Split «J» K → V Q.res «J» defect F P.res «J» + V Q.res K defect
     F P.res K ≤ Q.defect «P» :=
   by
-  have auxLemma («P» «Q»: Probe L I «X») (h : I.Split «J» K) ε : OVal ε → E s V P.res «J» shiftSeq s
+  have auxLemma («P» «Q»: Probe L I «X») h  ε : OVal ε → E s V P.res «J» shiftSeq s
     ≤ P.res «J» ∧
       V Q.res K defect (P.res K |>.shiftSeq s) ≤ Asymptotic.const «u» ε
-  have auxLemma (h : I.Split «J» K) p q «M» ε (hε : OVal ε) :
+  have auxLemma (h : I.Split «J» K) p q «M» ε hε  :
     E a (Local r «J» temp r a ≤ 0) ∧
       K.width (ν r max C q B p G temp r a 0) * «M» ≤ ε
   let a (n : ℕ)  := T n ℝ • !₂[1,-K.lo]
@@ -365,10 +362,8 @@ theorem res_patch «P» («Q»: Probe L I «X») : «J» ≤ I → V P.patch «Q
   rw [has_res h, has_patch h, has_inf]
   simp only [has_res h]
   constructor
-  exact fun ⟨ht,y,hp,hq⟩ => ⟨y,hp,ht.sub hp.typed,hq⟩
-  exact fun ⟨y,hp,ht,hq⟩ => ⟨by simpa using ht.add hp.typed, y,hp,hq⟩
-
-section
+  exact ν ⟨ht,y,hp,hq⟩  ⟨y,hp,ht.sub hp.typed,hq⟩
+  exact ν ⟨y,hp,ht,hq⟩  ⟨by simpa using ht.add hp.typed, y,hp,hq⟩
 variable («P» : Probe L «J» «X»)
 theorem res_patch_bisect («Q» : Probe L I «X») : I.Bisect «J» K → V P.patch «Q» res K
     = Q.res K :=
@@ -431,20 +426,19 @@ theorem res_inf («P» «Q»: Probe L I «X»): «J» ≤ I → («P» ⊓ «Q»
 
 /-! ### Focus on a subsector -/
 
-def focus I (a : Plane)  :=
-  if h : «J» ≤ I then (surgery «P» F tap a h).choose else tap a
+def focus I a   :=
+  if h : «J» ≤ I then surgery «P» F tap a h|>.choose else tap a
 theorem res_focus a : «J» ≤ I → X P.focus I a res «J» = «P» := by
   intro h
   rw [focus, dite_eq_left h]
-  exact (surgery «P» _ h).choose_spec.1
+  exact surgery «P» _ h|>.choose_spec.1
 
 theorem res_focus_apart a : «J» ≤ I → K ≤ I → J.Apart K → X P.focus I a res K
     = tap a :=
   by
   intro h «k» hk
   rw [focus, dite_eq_left h]
-  exact (surgery «P» _ h).choose_spec.2 K «k» hk |>.trans <| res_tap _ «k»
-end
+  exact surgery «P» _ h|>.choose_spec.2 K «k» hk |>.trans <| res_tap _ «k»
 
 @[simp] theorem focus_self («P» : Probe L I «X») a : P.focus I a = «P» :=
   res_self _ |>.symm.trans <| res_focus _ _ le_rfl
@@ -488,7 +482,6 @@ theorem focus_le_iff {«P» } (h : «J» ≤ I) (hq : tap a ≤ «Q») :
 
 theorem focus_tap a (h : «J» ≤ I) : (tap a : Probe L «J» «X»).focus I a = tap a :=
   (eq_focus h G res_tap _ h names _ «k» _ res_tap _ «k»).symm
-section
 variable («P» : Probe L «J» «X»)
 theorem cap_focus a : «J» ≤ I → X P.focus I a «cap» a = P.cap a := by
   intro h
@@ -533,11 +526,10 @@ theorem focus_raise : «J» ≤ I → (Local r I temp r a ≤ temp r b) →
   intro K «k» ha
   rw [res_sup _ _ «k», res_focus_apart _ _ h «k» ha, res_tap _ «k»]
   exact sup_eq_right.mpr <| tap_mono μ r hr hab r <| «k» hr
-end
 
 /-! ## Masks -/
 
-def mask («J» : Sector) (a b : Plane)  := (tap b : Probe L «J» «X»).focus I a
+def mask «J» a b   := (tap b : Probe L «J» «X»).focus I a
 @[simp] theorem mask_self a b : (mask I a b : Probe L I «X») = tap b := focus_self ..
 theorem res_mask a b : «J» ≤ I → (mask «J» a b : Probe L I «X»).res «J» = tap b := res_focus _ _
 theorem res_mask_apart a b: «J» ≤ I → K ≤ I → J.Apart K → (mask «J» a b: Probe L I «X»).res K
@@ -583,7 +575,7 @@ theorem has_mask_of_injective (h : «J» ≤ I) (f : Q i «X» i →+ Y i)
   obtain ⟨_,ha⟩ := ht.1.exists_at
   exact mk _ has_tapSeq.mpr mk ht ha
   -- Now test by asking for P and also for the masked image.
-  have key {K} («Q» : Probe L K «X») c : tap c ≤ Q.ask (tap c : Probe L K Y) f
+  have key {K} («Q» : Probe L K «X») c : tap c ≤ Q.ask _ f
   intro «W» z hz
   obtain ⟨hq,hc⟩ := has_ask le_rfl |>.mp hz
   exact has_tap.mpr mk hq.typed (has_tap.mp hc).2.of_factors <| hf.mono fun _ hi _ _ e => hi e
@@ -594,7 +586,7 @@ theorem has_mask_of_injective (h : «J» ≤ I) (f : Q i «X» i →+ Y i)
     simpa [res_ask _ _ _ «k»,res_mask_apart _ _ h «k» ha] using key _ _ : mask .. ≤ P.ask ..) _ _ <|
       has_ask le_rfl |>.mpr mk hp hx
 
-theorem has_mask_pi {κ : Type} [Finite κ] {«X» : κ → ι → Type}
+theorem has_mask_pi {κ } [Finite κ] {«X» : κ → ι → Type}
     [R j i Finite <| «X» j i] [R j i AddCommGroup <| «X» j i]
     (h : «J» ≤ I) (x : W.Val ν i Q j «X» j i) :
     W.Has (Probe.mask «J» a b : Probe L I _) x ↔
@@ -603,8 +595,8 @@ theorem has_mask_pi {κ : Type} [Finite κ] {«X» : κ → ι → Type}
   · exact μ hx j hx.mask_map h k Pi.evalAddMonoidHom _ j
   · intro hx
     let := Fintype.ofFinite κ
-    have e : x = S j (μ i «w» Pi.single j <| x i «w» j) := by
+    have e : x = S j μ i «w» Pi.single j <| x i «w» j := by
       funext i «w»
       rw [Finset.sum_apply, Finset.sum_apply, Finset.univ_sum_single]
     rw [e]
-    exact has_sum μ j _ hx j |>.mask_map h (ν i AddMonoidHom.single («X» · i) j)
+    exact has_sum μ j _ hx j |>.mask_map h ν i AddMonoidHom.single («X» · i) j

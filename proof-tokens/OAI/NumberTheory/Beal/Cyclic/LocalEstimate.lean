@@ -1,6 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cyclic.Directions
-noncomputable section
+
 namespace OAI.NumberTheory.Beal
 variable {p : ℕ} [Fact p.Prime]
 /-- Slope estimate from the jet Wronskian. -/
@@ -16,7 +16,7 @@ theorem JBound.of_wronskian {x y b d } : VExact p x b → VBound p y b → d ≤
   rw [add_neg_cancel] at hh
   rw [hh.der_iff hd]
   have hf := hx.coe.inv.pow 2 |>.bound.mul <| h j
-  grind [Nat.cast_ofNat, mul_neg, neg_add_cancel_left, PadicComplex.coe_eq, map_inv₀]
+  grind [ PadicComplex.coe_eq, map_inv₀]
 
 namespace Cyclic
 namespace Shape
@@ -44,7 +44,7 @@ theorem inactive_aux {q } (hq : 1 < q) : Root «w» → W JExact z t C t D → z
   have hmain := hw.val_det.coe.bound.mul F hz.der j
   apply herr.mono (show 2 * min 0 t + g ≤ _ from le_min (by linarith) (by linarith)) |>.add
     F hmain.mono J |>.congr
-  · simp only [det, PadicComplex.coe_eq, map_sub, map_add, map_mul, map_one]
+  · simp  [det, PadicComplex.coe_eq, map_sub, map_add, map_mul, map_one]
     ring
   · grind
   intro hw hz hne hg hg'
@@ -107,7 +107,7 @@ theorem witness_inactive {q m } (hq : 1 < q) : Root «w» → z ^ 2 ≠ 1 → W 
   grind
 
 open Real
-variable {b} {x «M» : PadicAlgCl p} {«F»}
+variable {b x «M» } {«F»}
 namespace TargetRow
 variable (h : TargetRow «w» x b «F» «M»)
 include h in

@@ -49,11 +49,11 @@ variable («V» )
 @[simp] theorem map_id : V.map id = «V» := by ext; simp
 theorem map_map «p» (q : S' → S'') : V V.map «p» map q = V.map J W q «p» := by
   ext
-  use names h s e h _ e s rfl, fun h _ e s e' => h s <| congrArg q e' |>.trans e
+  use names h s e h _ e s rfl, fun h _ e s e' => h s <| by grind
 
 local notation "names" => «S» → S'
 @[simp] theorem map_bot («p» : names) : (⊥ : tail).map «p» = ⊥ := by ext; simp
-theorem map_sup ( «W»: tail) («p» : names) :
+theorem map_sup  «W» («p» : names) :
     («V» ⊔ «W»).map «p» = V.map «p» ⊔ W.map «p» := by
   ext; simp [forall_and]
 

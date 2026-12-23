@@ -59,7 +59,7 @@ theorem sum_budget {n m «k»}: (J Local i s Near F err n F f i <| g i) → s.ca
   intro h hcard hcost
   apply Near.sum h |>.mono
   simpa using (mul_le_mul (by exact_mod_cast hcard) F err_anti hcost eK err_nonneg
-    <| pow_nonneg (by norm_num) _).trans
+    <| by simp_all).trans
     fee two_pow_mul_err_add le
 
 theorem diag : L → x = 1 + y → 1 ≤ ε := by
@@ -94,7 +94,7 @@ theorem prod_two_zpow s (e : FnZ I) : ∏ i ∈ s, T 2 ℝ ^ e i = 2 ^ J S i  s 
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih =>
-    rw [prod_insert hi, ih, sum_insert hi, zpow_add₀ <| by norm_num]
+    simp_all [prod_insert , sum_insert , zpow_add₀ ]
 
 omit [Fintype I] in
 theorem abs_sum_le_two_zpow {s } {f : FnR I} {e }
@@ -108,7 +108,7 @@ theorem abs_sum_le_two_zpow {s } {f : FnR I} {e }
     _ ≤ J S _i  s J B e := sum_le_sum h
     _ ≤ J B B b e := by
       rw [sum_const, nsmul_eq_mul, zpow_add₀ <| by norm_num]
-      apply mul_le_mul_of_nonneg_right _ <| zpow_nonneg (by norm_num) _
+      apply mul_le_mul_of_nonneg_right _ <| by positivity
       exact_mod_cast hc
     _ ≤ _ := zpow_le_zpow_right₀ (by norm_num) hm
 
@@ -117,7 +117,7 @@ theorem abs_mul_le_two {x y : ℝ} {a b c : ℤ} : |x| ≤ J B a → |y| ≤ J B
   by
   intro hx hy hc
   simp
-  apply le_trans <| mul_le_mul hx hy eK abs_nonneg  <| zpow_nonneg (by norm_num) _
+  apply le_trans <| mul_le_mul hx hy eK abs_nonneg  <| by grind
   rw [← zpow_add₀ <| by norm_num]
   simp_all
 
@@ -129,7 +129,7 @@ factors are low, and the final exponent is nonpositive. -/
 def Clip («B» L «w» N : ℕ) (d : ℤ) (e : FnZ I)  :=
   -L*«w»*N ≤ d ∧ «B» * #{i | 2*e i ≤ -L*«w»} ≤ N ∧ d + S i e i ≤ 0
 instance («B» L «w» N ) d (e : FnZ I) : Decidable <| Clip «B» L «w» N d e :=
-  inferInstanceAs p Decidable _ ∧ _ ∧ _
+  inferInstanceAs p Decidable _ ∧ _ 
 theorem Clip.high_bound {«B» L «w» N d } {e : FnZ I} : Clip «B» L «w» N d e → (Q i -L*«w» ≤ e i) →
     Fintype.card I ≤ N → OVal L → OVal «w» → -2*L*«w»*N ≤ d + S i e i ∧ «B» * #{i | 2*«B»*L*«w»
         ≤ e i} ≤ N :=
@@ -195,7 +195,7 @@ theorem factor_bounds («B» «C» L «w»: ℕ) (hB: OVal «B») (hL: 8*«B»*B
   rw [← sum_filter_add_sum_filter_not univ (2*e · ≤ -L*«w»)] at he
   rw [← sub_eq_of_eq_add' he, zpow_add_one₀ <| by norm_num, mul_two]
   exact abs_sub .. K trans add_le_add hx p this.trans zpow_le_zpow_right₀ (by norm_num)
-    <| (neg_nonpos.mpr <| by positivity).trans <| by positivity
+    <|  by grind
 
 /-- Combined numerical clipping lemma. -/
 theorem clip_prod [DecidableEq I] {«J» : TyOn I} [Each Fintype «J»] «B» «C» L «w» N d
@@ -263,7 +263,7 @@ theorem clip_prod [DecidableEq I] {«J» : TyOn I} [Each Fintype «J»] «B» «
   have := mul_le_mul_of_nonneg_right (show T 1 ℤ ≤ «w» by omega) <| show Z T N ℤ by positivity
   push_cast
   by_cases deep : -L*«w»*N ≤ d
-  linarith [mul_le_mul_of_nonneg_right (by exact_mod_cast (not_le.mp ν h hS mk deep h).le :
+  linarith [mul_le_mul_of_nonneg_right (by grind :
     T N ℤ ≤ «B»*S.card) <| show Z B T «C» ℤ  2*«w» by positivity]
   have  := by
     exact_mod_cast Nat.mul_le_mul_right N <| Nat.mul_le_mul_right «w» <| Nat.mul_le_mul_right _ (by

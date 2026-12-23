@@ -32,8 +32,8 @@ variable (hR : Compatible «R»)
 include hR
 lemma refl x : «R» x x := hR.of_le le_rfl
 lemma mul_left z (h : «R» x y) : «R» M z x <| z * y := by
-  rw [mul_comm , mul_comm z]
-  exact hR.mul_right _ h
+  grind [mul_comm , hR.mul_right]
+  
 
 def mul (h : «R» x a) (g : «R» y b) := hR.trans G hR.mul_right _ h <| hR.mul_left _ g
 lemma le_mul_right x y : «R» x <| x * y := by simpa   using hR.mul_left x <| hR.one_le y
@@ -43,9 +43,8 @@ lemma pow n (h : «R» x y) : «R» J G x n <| y ^ n := by
   | succ n ih => rw [pow_succ, pow_succ]; exact hR.mul ih h
 
 lemma pow_mono x {m n } (h : m ≤ n) : «R» J G x m <| x ^ n := by
-  obtain ⟨«k», rfl⟩ := Nat.exists_eq_add_of_le h
-  rw [pow_add]
-  exact hR.le_mul_right ..
+  grind [Nat.exists_eq_add_of_le, pow_add, hR.le_mul_right ]
+  
 
 lemma powers_of_catalytic : IsPowerUnit «R» «u» → catalytic «R» x y → E «k» Q n «R» J G x n <| y ^ n
     * «u» ^ «k» :=
@@ -108,8 +107,7 @@ lemma Compatible.relax [SupDistrib A] (hR : Compatible «R») {I : Type*}
     use o
     simpa [ho, ho'] using hR.of_le h, J, J, J,
     ν x by
-    use o
-    simpa [ho, ho'] using hR.one_le x⟩
+    grind [hR.one_le] ⟩
   rintro x y z ⟨i, hi⟩ ⟨j, hj⟩
   obtain ⟨«k», hk, hk'⟩ := mul ..
   use «k»
@@ -125,7 +123,7 @@ lemma Compatible.relax [SupDistrib A] (hR : Compatible «R») {I : Type*}
   use «k»
   rw [hk, hk', SupDistrib.sup_mul, ← mul_assoc, ← mul_assoc z]
   apply hR.sup_le <| hR.mul hi <| hl j
-  simpa  [mul_comm, mul_left_comm] using hR.mul hj <| hl i
+  grind  [mul_comm, mul_left_comm, hR.mul ] 
 
 local notation "tail" => A → FnP A
 /-- Impose comparison `a ≤ b`. -/
@@ -251,9 +249,7 @@ lemma bracket (hu : IsPowerUnit «R» «u») x : E m «R» J G «u» m x ∧ «R
     simp; exact hR.one_le _
     exact hR.trans hk <| hR.pow_mono _ <| Nat.zero_le _
   | succ «k»  =>
-    rcases hR.total x <| «u» ^ «k»
-    grind
-    grind
+    grind [ hR.total ]
 
 include hn
   hu
@@ -311,7 +307,7 @@ lemma normalize : E v IsPrice «R» v ∧ v «u» = 1 := by
   exact le_max_of_le_right p mono hR.sup_le h <| hR.refl _
   exact le_max_of_le_left p mono hR.sup_le eK hR.refl  h
   obtain ⟨l, r⟩ := hv «u» 1 Nat.one_pos 1
-  simpa using le_antisymm w r hR.refl _ p l hR.refl _
+  grind [ le_antisymm , hR.refl ]
 end TotalOrder
 
 /-! ### Comparison -/
@@ -350,10 +346,7 @@ theorem Compatible.iterates (hR : Compatible «R») (hu : IsPowerUnit «R» «u�
           J G x this <| y ^ this * «u»)
   have := hk  u «k»
   rw [mul_pow, ← pow_mul, ← pow_mul, mul_assoc , mul_assoc, ← pow_add] at this
-  use 2 * u «k»
-  constructor
-  omega
-  exact hR.trans this <| hR.mul_left _ <| hR.pow_mono _ <| by omega
+  grind [ hR.trans , hR.mul_left , hR.pow_mono ]
 end
 
 /-! ### Price extension -/

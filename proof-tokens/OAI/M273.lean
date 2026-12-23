@@ -136,7 +136,7 @@ theorem ramp_account a D (h : OVal H) (hq : OVal q) {«M» e }
               nsmul_eq_mul, ← Finset.sum_div, Fin.sum_univ_eq_sum_range ν «k» f u «k» - f «k»,
               Finset.sum_range_sub]
           _ ≤ q * this + «M»^2 / «u» := by gcongr
-          _ = _ := by rw [div_div_eq_mul_div]; ring : ∑ i , (ramp .. - H / 2 + 2 * max
+          _ = _ := by grind : ∑ i , (ramp .. - H / 2 + 2 * max
               C «M» G ramp H i 0) ≤
           q * (H / q / 2 + «M»^2 / H))
 end
@@ -169,8 +169,8 @@ theorem last_rebate {b } j (h : Q i «R» i |>.UB «T» <| L <| e i)
   let := Finset.univ.erase j
   rw [show Finset.univ = insert j this by simp [this],
     Finset.sup_insert, Finset.sum_insert <| by simp [this], add_sub_right_comm, map_add]
-  apply ((h' _ le_sup_left μ i hi le_sup_of_le_right p Finset.le_sup by simp
-      [this,hi]).sup_right _ |>.mono le_rfl <| sup_le
+  apply ((h' _ le_sup_left μ i hi le_sup_of_le_right p Finset.le_sup by grind).sup_right _
+      |>.mono le_rfl <| sup_le
         le_rfl le_sup_right).trans
   simpa  using (collect'  Local i h i).sup_left «T»
 end

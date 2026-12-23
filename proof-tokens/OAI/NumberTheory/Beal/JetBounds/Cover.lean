@@ -378,14 +378,14 @@ theorem feeds_frob {s a t}: Z a → a ≤ t → (J OVal r  r * C F f r a ≤ κ
   let D := s.band.scale _ <| inv_pos.mpr hk
   have d r : r ∈ D ↔ κ*r ∈ s.band
   rw [Band.mem_scale, div_inv_eq_mul, mul_comm]
-  rw [← mul_smul, show frob v * s.σ⁻¹ = (twist v s.σ)⁻¹ by simp [twist],
+  rw [← mul_smul, show frob v * s.σ⁻¹ = (twist v s.σ)⁻¹ by tauto,
     h.realizesProfile_iff hs _ hf hg]
   use basal.typed, basal.floor, supply_of_cool ha basal (h.feeds eK Nat.zero_le  hx <| by
     simp
-    refine ⟨μ r hr J, names r _ hd g.cut_on D <| mt V d r mp hd⟩
+    refine ⟨μ r hr J, names r _ hd g.cut_on D <| by simp_all⟩
     by_cases hd : r ∈ D
     apply g.cut_of_mem hd ▸ gl r hr |>.trans_eq
-    rw [P s.band.up_of_mem <| d r |>.mp hd, max_eq_right ht]
+    rw [P s.band.up_of_mem <| by simp_all, max_eq_right ht]
     simpa  [g.cut_on D hd] using ha.trans ht) J
   rw [P P T.jet_cool ha, P P T.jet_cool ha, (by
     apply Strip.ext_pos
@@ -394,7 +394,7 @@ theorem feeds_frob {s a t}: Z a → a ≤ t → (J OVal r  r * C F f r a ≤ κ
     by_cases hd : r ∈ D
     rw [g.cut_of_mem hd]
     have := gl r hr
-    rw [P s.band.up_of_notMem <| mt V d r mpr hd] at this
+    rw [P s.band.up_of_notMem <| by simp_all] at this
     rw [max_eq_left <| sub_nonpos.mpr this, g.cut_on D hd, max_eq_left <| sub_nonpos.mpr ha] :
       V g.cut D cool a = g.cool a)]
   apply T.jet_twist hu hs _ _ le_rfl
@@ -455,7 +455,7 @@ theorem period_at
   rw [P R.up_of_notMem h, P D.up_of_notMem <| mt this.mpr h]
   have one τ := h.of_realizesProfile eK Nat.zero_le (hx τ⁻¹) Res D.window_up hw
   have  :=  hx 1
-  have : W.Has (fee T.block pull T.lit).raw _ :=
+  have : W.Has V fee T.block pull T.lit raw _ :=
     World.supplies_full.mp <| Frame.supply_lit this.typed this.floor <| by
     rw [← T.joint_unram F V discr_norm v trans hu eK Nat.zero_le le_rfl <| by decide]
     apply (World.supplies_finset_sup <| one 1 |>.mono bot_le).mpr
@@ -492,7 +492,7 @@ theorem covers {ι : Type} [Finite ι] {D : ι → Band} : Z t → (J OVal r ∃
   refine ScaledModel.RealizesProfile.of_cover  (s := Finset.univ) J
     (Local j hf j |>.toRadial) fee R.window_up toRadial J
   rintro ⟨i⟩ _
-  apply realizesProfile_iter lower hk hu (D i |>.window_up ..) _ (ν τ hx ..) ..
+  apply realizesProfile_iter lower hk hu (D i |>.window_up ..) _ (by tauto) ..
   intro r hr
   by_cases hd : r ∈ D i
   rw [D i |>.up_of_mem _ _ hd, max_eq_right ht, mul_comm]

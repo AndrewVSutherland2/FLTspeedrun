@@ -291,19 +291,17 @@ lemma finite_menu : EnergyLe I «J» «K» f g h → Radial «u» f → Radial v
   obtain ⟨l, d, hld, hs, this⟩ :=
     exists_Icc_mem_subset_of_mem_nhds <| inter_mem F Ioi_mem_nhds hr this
   refine receipt _ _ receipt (isBand_Icc (this p left_mem_Icc.mpr hld.1.trans hld.2).1 d) hs
-      receipt hE (fun _ hp _
-    hx => this hx |>.2 _ hp) fun x y hx hy => J
+      receipt hE (by grind) fun x y hx hy => J
   rcases lt_or_ge «M» x with h | hx'
   use «p», Or.inl rfl, low_eligible hf Res min_le_left hx <| neg_lt_neg h, low_eligible hg
-    Res min_le_right hy <| neg_nonpos.mpr hy |>.trans_lt one_pos
+    Res min_le_right hy <| by linarith
   rcases lt_or_ge «M» y with h | hy'
-  use q, Or.inr <| Or.inl rfl, low_eligible hf Res min_le_left hx <| neg_nonpos.mpr hx |>.trans_lt
-    one_pos, low_eligible hg Res min_le_right hy <| neg_lt_neg h
+  use q, Or.inr <| Or.inl rfl, low_eligible hf Res min_le_left hx <|
+      by linarith, low_eligible hg Res min_le_right hy <| neg_lt_neg h
   obtain ⟨z, hz, h⟩ := mem_iUnion₂.mp <| hcov (a := (x, y)) receipt G .intro hx hx' hy hy'
-  use z
-  constructor
+  
   grind
-  exact interior_subset h hx hy
+  [ interior_subset ]
 end
 
 variable {«B»} [Field «B»] [CharZero «B»] {«p»}
@@ -322,7 +320,7 @@ lemma input (hI: I ≤ «J») {j}: Z t → (J Local r I temp r j ≤ «u») → 
   by
   intro ht hu hx
   refine (World.has_res hI K mp hx.mono J).2
-  exact L.bose.res_query ht hI ▸ L.bose.query_mono ht le_rfl (by simpa)
+  simp_all [ L.bose.res_query , L.bose.query_mono ht le_rfl ]
 
 lemma output (hs : IsBand s) {j } (hu : J Local r D.J «u» ≤ temp r j)
     (ht: OVal t) {c «k»}: Score L c «k» → (J Local r s t - «k» ≤ r * C «u» v) → W.Has (L.query D.I

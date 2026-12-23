@@ -9,7 +9,7 @@ variable {«B» } [Field «B»] [CharZero «B»] {«p» }
   {«L» : LocalModel «B» «p»} {I «J» } {«S» : Shape}
 open «G»
 section
-abbrev layer («L» : LocalModel «B» «p») (D : Cut) «S»  : ℝ→ ( FnR ℝ) → L.Screen D.I «S» :=
+abbrev layer («L» : LocalModel «B» «p») (D : Cut) «S»  : ℝ→  FnR ℝ → L.Screen D.I «S» :=
   μ a f L.raster D.J «S» a f |>.focus D.I <| up a
 
 variable {a b «k» s  : ℝ} {f g : ℝ → ℝ} {c D } [Bose]
@@ -61,7 +61,7 @@ lemma raster_mono_ae (hg : Local) (hab : names) (h : ∀ᵐ r ∂ΣK ν, f r ≤
 omit [Bose] in
 lemma floor_le (hg : Local) (h : J OVal r  f r ≤ g r) : names := by
   obtain ⟨r, e, hr⟩ := hg.near.and self_mem_nhdsWithin |>.exists
-  exact hf.le hr |>.trans <| h r hr |>.trans_eq e
+  exact hf.le hr |>.trans <| by grind
 
 lemma raster_mono  : Local→ ( J OVal r f r ≤ g r) →
     L ≤ K b g := μ hg h raster_mono_ae hf hg W floor_le hf hg h <| Spectrum.positive.mono h
@@ -84,7 +84,7 @@ lemma raster_cap' :
 
 lemma raster_cap :
     (L).«cap» receipt = Asymptotic.const _ (∫ r, f r - a ∂ΣK ν) := by
-  rw [raster_cap' hf, cost_base ΣK ν hf]
+  grind [raster_cap' , cost_base ]
 
 lemma raster_sup (hg : tail) : L ⊔ K a g = K a (f ⊔ g) := by
   have : Radial a <| f ⊔ g := hf.sup hg
@@ -103,8 +103,7 @@ lemma raster_inf (hg : tail) : L ⊓ K a g = K a (f ⊓ g) := by
   apply sub_right_inj (a := L |>.len).mp
   rw [← Probe.defect_of_ge <|raster_mono this hf cap min_le_left .., ← Probe.defect_eq_sub_inf,
       raster_defect hf this, raster_defect hf hg]
-  exact congrArg _ <| cost_congr _ k  by
-    grind 
+  grind [ cost_congr ] 
 end
 
 local notation "L" => ΣK k a
@@ -119,22 +118,21 @@ lemma layer_shift t :
 
 lemma layer_raise (hab : names) :
     L f ⊔ Probe.tap F up b = ΣK k b (max b <| f ·) := by
-  rw [Probe.focus_raise _ D.le <| up_le hab, raster_raise hf hab]
+  simp_all [Probe.focus_raise _ D.le , up_le , raster_raise ]
 
 lemma layer_mono (hg : Local) (h : J OVal r  f r ≤ g r) :
     L f ≤ ΣK k b g := by
   have := floor_le hf hg h
   apply le_sup_left (b :=  _).trans
   rw [layer_raise hf this]
-  exact Probe.focus_mono D.le <| raster_mono F hf.raise this hg μ r hr max_le F hg.le hr <| h r
-    hr
+  grind [ Probe.focus_mono D.le , raster_mono , hf.raise , max_le , hg.le ]
 
 lemma layer_sup (hg : tail) : L f ⊔ L g = L (f ⊔ g) := by
   rw [← P Probe.focus_sup _ D.le, raster_sup hf hg]
 
 lemma layer_defect (hg : tail) :
     V L f defect F L g = Asymptotic.const _ W cost W L.μShape D.J «S» 1 f g := by
-  rw [P Probe.defect_focus _ D.le, raster_defect hf hg]
+  simp_all [ Probe.defect_focus , D.le, raster_defect ]
 
 lemma layer_pull (hab : names) (hc : Score «L» c «k») :
     V L f pull F up b W sc «L» «S» c = ΣK k b W bend b «k» f := by
@@ -180,7 +178,7 @@ lemma interp_layer {D a b m f g h t }
   use hj.raise <| min_le_left ..
   rw [← layer_raise hj <| min_le_left ..]
   apply psup <| fit hj d
-    (cap min_le_right .. K trans min_le_left ..)
+    (by grind)
     cap min_le_right .. K trans min_le_right ..
   obtain ⟨r, ea, eb, em, hr⟩ :=
     (hf.near.and p hg.near.and hh.near.and self_mem_nhdsWithin).exists
@@ -193,7 +191,7 @@ lemma interp_layer {D a b m f g h t }
   obtain ⟨d, hd⟩ := Rat.denseRange_cast.exists_mem_open (isOpen_lt continuous_const <| by fun_prop :
     IsOpen {d | y < j' ..})
     ⟨g r - f r, lt_max_of_lt_right <| lt_min hy <| lt_min
-      (by linarith  [ hle r hr]) <| by linarith  [ hle r hr]⟩
+      (by linarith  [ hle r hr]) <| by grind⟩
   use d, le_of_lt hd
   apply Read.interp_of_approx
   intro ε hε
@@ -275,7 +273,7 @@ lemma eventual_transfer_le: Radial a f → Score «L» c «k» → OVal «k» �
     hc hs hf.measurable k radial_bend_pos hf hk] with b hb
   refine le_sup_left.trans_eq hb |>.trans <| raster_mono J hf J
   exact radial_line hs |>.inf <| hf.raise le_rfl
-  exact μ _ hr fee min_le_right trans <| max_le F hf.le hr le_rfl
+  simp_all [ min_le_right , max_le , hf.le , le_rfl] 
 
 lemma eventual_transfer_lines (hc : Score «L» c «k») (hs : OVal s) (ht : OVal t + «k») {j } :
     tail b atBot X K b W line b h s transfer L G K b W line b j B t «k» ⊔ Probe.tap F
@@ -486,7 +484,7 @@ lemma unary_law (g : Shape.Unary m n «S» «T») : Law («L» := «L») I J C n
     refine ⟨c ^ n, _, J, score_pow hc m, J⟩
     simpa  [mul_div_cancel₀ _ hn.ne'] using score_pow hc n
     filter_upwards [L.eventually_mem_S hc.mem] with i hi x
-    rw [sc, sc, L.red_pow hi, L.red_pow hi, g.f_scale]
+    grind [ L.red_pow , g.f_scale]
 
 section
 variable (hf : Radial a f) (g : Shape.Unary m n ..)
@@ -522,5 +520,5 @@ lemma raster_pull_bilin_le {«V» } (hf : Radial a f) (g : Shape.Bilin «V» ..)
   simpa   using L.bose.has_query_bilin g le_rfl hs.le Res W.has_const hx
   intro «k» hk
   obtain ⟨_, h⟩ := exists_score «L» hk
-  rw [div_one]
-  exact receipt _ _ receipt h h Eventually.of_forall cap g.scale_r ..
+  grind [div_one, Eventually.of_forall, g.scale_r ]
+  

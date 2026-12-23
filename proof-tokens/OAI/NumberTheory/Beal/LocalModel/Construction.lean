@@ -31,7 +31,7 @@ variable (hS : «S» ≤ P.int)
 abbrev RingAt n := «S» ⧸ ball «p» «P» hS n
 abbrev π n : «S» →+* RingAt «p» «P» hS n :=
   Ideal.Quotient.mk _
-theorem aeval_zero  n (x : «S») (f : ℤ[X]) :
+theorem aeval_zero  n x  (f : ℤ[X]) :
     aeval (π «p» «P» hS n x) f = 0 ↔ P.av G aeval T x «B» f ≤ P.av p.val ^ n := by
   change aeval (fee π toIntAlgHom x) f = 0 ↔ P.av G aeval F S.subtype.toIntAlgHom x f ≤ _
   rw [aeval_algHom_apply, aeval_algHom_apply]
@@ -75,7 +75,7 @@ theorem finite (h : «S» ≤ scalars «p» «P»)
   let N := p.val ^ n
   have  := Algebra.finite_iff_isIntegral_and_finiteType.mpr
     mk ⟨Ideal.Quotient.mk_surjective.forall.mpr
-        <| auxLemma ⟩ Algebra.FiniteType.of_surjective
+         auxLemma ⟩ Algebra.FiniteType.of_surjective
         fee π toIntAlgHom Ideal.Quotient.mk_surjective
   let : NeZero N := ⟨pow_ne_zero n p.property.ne_zero⟩
   let  := ZMod.castHom F ringChar.dvd Res cast_pow (RingAt «p» «P» hS n) |>.toAlgebra

@@ -37,8 +37,8 @@ lemma inactive: Pays «X» x → Pays Y y → min x y = 0 → r ^ 2 = «X» / Y 
   have := hx.nonneg
   have := hy.nonneg
   have := (by
-    simpa [hr] using JExact.div_loss p hx.rebate.mono by linarith p hy.rebate.mono by
-      linarith : JExact J G r 2 _ <| x-y - B x y/4).of_sq (b := L) VExact.two
+    grind [JExact.div_loss, hx.rebate.mono, hy.rebate.mono]  : JExact J G r 2 _ <|
+        x-y - B x y/4).of_sq (b := L) VExact.two
   rw [sub_sub ] at this
   refine .inactive this rfl J
   grind

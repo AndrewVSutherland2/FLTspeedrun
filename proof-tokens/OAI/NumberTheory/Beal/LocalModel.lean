@@ -119,7 +119,7 @@ theorem lift_aux i x : ∃ y ∈ L.S i, L.red i y = x ∧ (x = 0 → y = 0) := b
   by_cases hx : x = 0
   use 0, L.S i |>.zero_mem, L.red_zero _ |>.trans hx.symm, Function.const _ rfl
   obtain ⟨y, hy⟩ := L.π_surj ..
-  use y, y.property, L.red_coe y |>.trans hy, (hx  |>.elim)
+  use y, y.property, L.red_coe y |>.trans hy, hx  |>.elim
 
 /-- Chosen lift to the lab integers. -/
 def lift i x   := L.lift_aux i x |>.choose

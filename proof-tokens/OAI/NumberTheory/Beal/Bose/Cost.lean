@@ -27,8 +27,7 @@ theorem boseCost_scale (ht : Z t) d s : boseCost M t d M t s = t * boseCost d s 
   rcases ht.eq_or_lt with h | h
   simp [← h]
   have := mul_max_of_nonneg d 0 ht
-  rw [mul_zero] at this
-  rw [boseCost, boseCost, ← this, ← mul_neg, ← mul_neg, P mul_div_mul_left h.ne', mul_assoc]
+  grind [mul_zero, boseCost,  mul_neg, mul_div_mul_left,  h.ne', mul_assoc]
 
 theorem boseCost_tendsto_atTop d : Tendsto F boseCost d atTop <| 𝓝 0 := by
   rcases le_or_gt d 0 with hd | hd

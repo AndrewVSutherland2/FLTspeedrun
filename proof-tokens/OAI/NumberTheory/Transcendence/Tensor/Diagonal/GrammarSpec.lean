@@ -76,34 +76,36 @@ section
 variable (h : L.Valid x m)
 include h
 variable { f : «V» → L.R }
-theorem Valid.nonempty : Multiset.tab f = m → Nonempty «V» := by
+local notation "L" => Multiset.tab f = m
+theorem Valid.nonempty : L → Nonempty «V» := by
   intro hf
   have := h.roots
   rw [Knit.roots, ← hf, Multiset.map_tab, Multiset.count_tab] at this
   obtain ⟨⟨⟩⟩ := (Nat.card_pos_iff.mp <| Nat.one_pos.trans_eq this.symm).1
   tauto
 
+local notation "names" => onPorts L.sock f
 /-- Any configuration builds precisely one panel (given a tabulation). -/
-theorem Valid.sound {f } (hf : Multiset.tab f = m)
-    {«G» : Map «V»} (hm : G.Match <| onPorts L.sock f) :
-    Function.Injective G onPorts L.sock f ∧ G.Panel J W L.terminal f := by
+theorem Valid.sound  (hf : L)
+    {«G» : Map «V»} (hm : G.Match <| names) :
+    Function.Injective names ∧ G.Panel J W L.terminal f := by
   subst m
   exact L.sound F h.nonempty rfl «G» f hm h.roots.le
 
-theorem Valid.exists_match {f } : Multiset.tab f = m → ∃ «G» : Map «V», G.Match
-    <| onPorts L.sock f :=
+theorem Valid.exists_match  : L → ∃ «G» : Map «V», G.Match
+    <| names :=
   by
   intro 
   subst m
   exact bal_tab.mp h.bal
 
-theorem Valid.sock_inj (hf : Multiset.tab f = m) :
-    Function.Injective <| onPorts L.sock f := by
+theorem Valid.sock_inj (hf : L) :
+    Function.Injective <| names := by
   obtain ⟨_,hm⟩ := h.exists_match hf
   exact h.sound hf hm |>.1
 
-theorem Valid.inj : Multiset.tab f = m → Function.Injective f :=
-  fun hf v «w» h' => congrArg Prod.fst (h.sock_inj hf <| by simp [onPorts, h']
+theorem Valid.inj : L → Function.Injective f :=
+  fun hf v «w» h' => congrArg Prod.fst (h.sock_inj hf <| by grind
       : T (v,0) F Dart «V» = («w»,0))
 
 theorem Valid.nodup : m.Nodup := by

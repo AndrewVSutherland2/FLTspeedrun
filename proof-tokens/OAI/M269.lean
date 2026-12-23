@@ -21,9 +21,10 @@ variable {g} {v : FinPlace «K»}
 
 theorem PrimeOK.hi : PrimeOK g v → exp F g.r 70000 ≤ exp (-g.r 70000) * v.resPrime.val := by
   intro hp
-  rw [exp_neg, ← mul_le_mul_iff_right₀ <| exp_pos _, mul_inv_cancel_left₀ V exp_pos _ ne',
-    ← exp_add, ← two_mul]
-  exact hp.large
+  grind [exp_neg,  mul_le_mul_iff_right₀ , exp_pos , mul_inv_cancel_left₀ ,
+     exp_add,  two_mul, hp.large ]
+
+  
 
 theorem place_exists («K» : Type) [NFld «K»] {x : ℝ} :
     1 ≤ x → ∃ v : FinPlace «K», x
@@ -102,5 +103,4 @@ theorem Valid.mix_norm (hp : PrimeOK g v)
     <| hp.small .. K trans exp_le_exp.mpr (by
     linarith [hs.width a |>.1, g.r_pos 490000, g.r_pos 10] :  _ ≤ «M»)).trans J
   rw [exp_add «M» , ← mul_two]
-  apply mul_le_mul_of_nonneg_left _ V exp_pos «M» le
-  linarith [Real.add_one_le_exp 1]
+  grind [ mul_le_mul_of_nonneg_left , exp_pos ,Real.add_one_le_exp ]

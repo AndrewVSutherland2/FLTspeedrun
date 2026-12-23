@@ -550,7 +550,7 @@ lemma denom_pos A [Fintype A] [Nonempty A] : OVal r.denom A :=
   positivity
 
 lemma width_add n «k» : V r.fam.leaf B n «k» width = V r.fam.leaf n width + «k» * log D := by
-  rw [r.good.width_eq, r.good.width_eq n, Nat.cast_add]; ring
+  grind [r.good.width_eq,  Nat.cast_add]
 variable [Fintype A] [DecidableEq A] [Fintype «J»]
 /-! ### Across one width step -/
 local notation "L" => Fintype.card F Letter s.m
@@ -700,7 +700,7 @@ lemma price_child_erase :
   exact r.price_scale_aux _
 variable {r l x} [IsGalois ℚ «K»]
 
-theorem bare_exact : r.Chosen l x → a.mark = true → G r.Valid u l W r.child l x a → r.Valid
+theorem bare_exact : r.Chosen l x → a.mark  → G r.Valid u l W r.child l x a → r.Valid
     u l (r.child l x a).erase → (R j i (r.child l x a |>.f.reb j).f i ≤ g.r 12000) →
     fee r.snap cost «C» (r.snap l x |>.taps a.act) ≤
       r.refPrice x + a.charge names - (names).budget +

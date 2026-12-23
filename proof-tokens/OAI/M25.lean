@@ -151,7 +151,7 @@ theorem testBit_hi {x : ℤ} {n i } : x.natAbs ≤ J B n → n < i → x.testBit
   cases x with
   | ofNat  => exact Nat.testBit_lt_two_pow  this
   | negSucc x =>
-    simp [Int.testBit, Nat.testBit_lt_two_pow (by omega : x < J B i)]
+    grind [Int.testBit, Nat.testBit_lt_two_pow ]
 
 def Codec.signed n : Codec <| Signed n where
   idx := Fin _
@@ -202,9 +202,8 @@ theorem weaken {w' k' S' D' } : «w» ≤ w' → «S» ⊆ available S' → «k�
     obtain _|k' := k'
     omega
     apply step F hn.trans G max_le_max le_rfl hw A (available_sup hs <| hA ·) f
-    apply ih _ <| Nat.le_of_succ_le_succ hk
-    grind [available_insert]
-    simp_all [available_insert, Set.insert_subset_insert]
+    
+    grind [Nat.le_of_succ_le_succ,available_insert, Set.insert_subset_insert]
 
 local notation "L" => Makes «w» «S»
 include h in
@@ -366,7 +365,7 @@ theorem gate [Finite I] {a : I → FnB σ}
     (h : Q i L «k» <| a i) (hw : Nat.card I ≤ max 4 «w») (f : FnB _) :
     L u M F Nat.card I «k» ν s f J F a s := by
   simpa using Makes.range h |>.gateFin hw (a <| Finite.equivFin I |>.symm ·)
-    (ν i .intro _ rfl) ν «u» f («u» <| Finite.equivFin I ·)
+    (by grind) ν «u» f («u» <| Finite.equivFin I ·)
 
 variable {a b c}
   (h : Bit «w» «S» «k» a)
@@ -683,7 +682,7 @@ end
 @[simp] theorem len_word [Finite I] : V word I len = Nat.card I := rfl
 
 theorem fast_word I [Finite I] : word I |>.Fast «w» <| Nat.card I :=
-    mk le_rfl Test.const True |>.congr (iff_true_intro ⟨·,rfl⟩ |>.symm)
+    mk le_rfl Test.const True |>.congr (by tauto)
 
 @[simp] theorem len_bool : bool.len = 1 := by
   change Nat.card Unit = 1
@@ -740,7 +739,7 @@ theorem easy_prod_iff {z } :
       c.Easy «w» «S» «k» J T z ∧ L J X z :=
   by
   use ν h mk J w h .inl J w h .inr
-  rintro ⟨h⟩ (i|j)
+  rintro _ (i|j)
   tauto
   tauto
 section

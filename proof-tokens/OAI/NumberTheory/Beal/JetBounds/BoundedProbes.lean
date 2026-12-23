@@ -134,7 +134,7 @@ theorem eq_of_cap_le : C → Q.cap ≤ P.cap → «P» = «Q» := by
 theorem cap_modular («P» «Q»: L): («P» ⊔ «Q»).«cap» + («P» ⊓ «Q»).«cap» = P.cap
     + Q.cap:= by
   apply scale_inj «u» I
-  simp  [map_add, scale_cap, raw_sup, raw_inf, Probe.len_sup_add_len_inf]
+  simp  [ Probe.len_sup_add_len_inf]
 
 /-- Real defect: price for adding `P` given `Q`. -/
 def defect («P» «Q» : L)  := («P» ⊔ «Q»).«cap» - Q.cap
@@ -166,7 +166,7 @@ theorem defect_sup_right («P» «Q» «R»: L): («P» ⊔ «R»).defect («Q»
   rw [← scale_le , scale_defect, scale_defect]
   apply Probe.defect_sup_right
 
-theorem defect_sup { P' Q' : L} :
+theorem defect_sup { P' Q' } :
     («P» ⊔ P').defect («Q» ⊔ Q') ≤ P.defect «Q» + P'.defect Q' := by
   refine defect_triangle .. K trans add_le_add Res defect_sup_right J
   grind [sup_comm, defect_sup_right]
@@ -177,8 +177,7 @@ theorem defect_finset_sup s («p» q : κ → L) :
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi  =>
-    rw [Finset.sum_insert hi]
-    grind [defect_sup.trans]
+    simp_all [Finset.sum_insert ,defect_sup.trans]
 
 theorem cap_finset_sup_le s («p» : κ → L) :
     V s.sup «p» «cap» ≤ J S i  s V «p» i «cap» := by simpa using defect_finset_sup s «p» k ⊥
@@ -271,7 +270,7 @@ theorem pull_pull («F» : L «Z») f (g : Q i «X» i →+ Y i) :
     V F.pull f pull g = F.pull ν i f i K comp g i := by
   apply eq_semantic
   intro «W» x hx
-  simp [has_pull, has_pull, has_pull, and_iff_right <| tap_map hx _]
+  simp [has_pull,  tap_map hx ]
   
 
 theorem pull_congr («F»: T) {f g : Q i «X» i →+ Y i} (h : tail i «u» Q x f i x = g i x) :

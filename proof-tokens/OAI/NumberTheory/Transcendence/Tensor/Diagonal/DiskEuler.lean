@@ -205,7 +205,7 @@ theorem range_single v : E z n.B z = single v := by
   apply n.conn J mk n.t 0 v |>.induct  mk _ n.B_endSpike _
   rintro «w» «p» ⟨z,hz⟩
   use z - n.spike («w»,«p»)
-  rw [map_sub, hz, B_spike]; simp
+  simp_all [map_sub,  B_spike]
 
 section -- Area
 variable [Fintype «V»]
@@ -441,7 +441,7 @@ theorem bounded : r.distance d < «M» := by
   let f (i : Fin <| r.distance d+1) := r.step^[i.val] d
   simpa  using Nat.card_le_card_of_injective _ <| r.inj.comp (by
     intro i j e
-    wlog h : i ≤ j generalizing i j
+    wlog h : i ≤  j
     grind
     have : r.distance d ≤ r.distance d - j.val + i.val
     apply Nat.find_min' 
@@ -466,7 +466,7 @@ theorem valid : Check F r.key d F r.mark d F r.label d p r.label r.perm d := by
     tauto
     exact Nat.find_min _ F Nat.lt_of_succ_lt_succ hi <| h.trans V r.root_step d symm :
         r.distance d = u w r.distance r.step d)
-  intro this; simp [r.root_next d this]
+  grind [r.root_next ]
 
 theorem unique l (h : Q d Check F r.key d F r.mark d F l d p l r.perm d) :
     l = r.label := by
@@ -485,7 +485,7 @@ theorem unique l (h : Q d Check F r.key d F r.mark d F l d p l r.perm d) :
     have eq := ih _ <| show (l <| r.perm d).2.1.val < (l d).2.1.val by omega
     have : J mk l d = J mk r.label d
     rw [← h d |>.carry m |>.1, ← hs d |>.carry m |>.1,eq]
-    exact Prod.ext this <| Prod.ext (Fin.ext <| by rw [«k»,(hs d K there by rwa [← this]).2,eq])
+    exact Prod.ext this <| Prod.ext (Fin.ext <| by rw [«k»,(hs d K there by grind).2,eq])
       <| by rw [← h d |>.carry m |>.2, ← hs d |>.carry m |>.2,eq]
 
 theorem at_root : J mk r.label d = r.key d ↔ L = d := r.inj.eq_iff
@@ -507,7 +507,7 @@ theorem Ordered.each {r : Runs D «M» b} (h : r.Ordered) (h₀ : ∃! d, r.mark
   | none => simp [g,«w»,e,r.root_next ]
   | some «k» =>
     have : r.mark _ =  _ := h d «k» e
-    simp [g,«w»,e,r.root_stop ,this,add_comm]
+    grind [r.root_stop ,add_comm]
   rw [hs] at hj ⊢
   simpa [Finset.sum_add_distrib, Equiv.sum_comp , hj] using Finset.sum_congr (s₁ :=
     Finset.univ) rfl Local d he d
@@ -529,7 +529,7 @@ theorem mem_C c : c ∈ n.C ↔ Q d c F r.root d = c d := by
   intro d hd
   simpa  [perm] using hc d <| by simp [n.marked r mark,hd]
   intro hc d hd
-  rw [← perm, ← hc , r.root_next d <| by simpa [n.marked r mark] using hd, hc]
+  grind [r.root_next, n.marked ] 
 
 variable [NeZero b]
 
@@ -576,7 +576,7 @@ theorem criterion_runs [Fintype «V»] :
     exact congrFun e mk _ r.root_root _
     intro f
     let c d := f mk _ r.root_root d
-    use mk c L |>.mpr (congrArg f p Subtype.ext r.root_root ·), funext
+    use mk c L |>.mpr (by grind), funext
       ν d congrArg f <| Subtype.ext d.property : finrank .. = Nat.card {d // r.root d
           = d}), (by
     constructor

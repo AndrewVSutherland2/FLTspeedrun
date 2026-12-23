@@ -159,7 +159,7 @@ def code := ⌊(r.value a σ y).re + (r.value a σ y).im⌋
 theorem lattice {x : 𝓞 «K»} (hx : ∀ σ : «K» →+* ℂ, |V σ x re + V σ x im| < 1) : x = 0 := by
   by_contra hn
   obtain ⟨σ,hσ⟩ := exists_conjugate_one_le_norm hn
-  have := abs_lt.mp p hx starRingEnd ℂ |>.comp σ
+  have :=  p hx starRingEnd ℂ |>.comp σ
   simp at this
   apply V hσ.trans eK Complex.norm_le_abs_re_add_abs_im not_gt
   grind
@@ -181,7 +181,7 @@ theorem inject {y z d }
       obtain ⟨hlt,hle⟩ := r.tri σ a b hn K resolve_left Ne.symm hba
       rw [ih b hlt <| ha.trans hle, sub_self] : r.value a σ y - r.value a σ z = σ _),
         Complex.sub_re, Complex.sub_im, sub_add_sub_comm]
-    exact Int.abs_sub_lt_one_of_floor_eq_floor <| hc a ha σ
+    exact Int.abs_sub_lt_one_of_floor_eq_floor <| by tauto
 
 /-- Literal taps on codes recover literal taps on rows, at the same depths. -/
 theorem recover {ι } {«u» : Ultrafilter ι} {L : Series «u»}
@@ -246,7 +246,7 @@ theorem literal_bound L {«E» «J» t q } (ht : Q a t ≤ h a) (hq : Z q) {y : 
   simp  [← map_sum] at this
   refine this.mono (Read.le_iff.mpr μ «W» x J) J
   simp only [«R», World.sees_finset_sup, Finset.mem_univ, forall_true_left, World.sees_tap]
-  exact fun mk hx hc => mk hx ν a mk hx r.recover (μ b σ hc b |>.2 σ |>.2) a
+  exact fun mk hx hc => mk hx ν a mk hx r.recover (by simp_all) a
   refine Finset.sup_le Local a Finset.sup_le Local σ Read.le_iff.mpr μ «W» x J
   simpa only [«R», World.sees_tap] using fun mk hx hy => mk hx hy.map _
 end Residual
@@ -275,7 +275,7 @@ theorem transfer {f : A → «X» → 𝓞 «K»} {proj } {y : Y → A → 𝓞 
   have := hz.map k.loc_ev
   use hz, this
   intro a ha
-  apply World.sees_tapMod_of (J P hx Finset.sum_congr rfl Local b by rw [hf b hx]) this
+  apply World.sees_tapMod_of (J P hx Finset.sum_congr rfl Local b by tauto) this
   refine V (World.hasTapMod_pointwise_sum (s:=
       Finset.univ) Local b (hs «W» z he b K mono hh a).mul_left <|
       «B» a b).add F X World.hasTapMod_iff_at (hz.typed

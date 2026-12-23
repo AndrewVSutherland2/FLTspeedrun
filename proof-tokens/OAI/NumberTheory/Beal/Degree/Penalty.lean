@@ -72,7 +72,7 @@ theorem penaltyTheory [Costs] [Bose] : PenaltyTheory where
     have := rate.1.eventually <| eventually_gt_atTop 0
     let y ω := model F L ω <| s / b ω
     let g ω (_ : Unit) («k» : FnN Unit) := -pen ω F «k» ()
-    let gmin (q : ℝ × (FnR Unit)) := -«G» (q.1, q.2 ())
+    let gmin (q : ℝ × FnR Unit) := -«G» (q.1, q.2 ())
     refine conclude (by
       apply le_trans _ <| T.gain (Local q Leg.series _ G y q.1 q.2 <| pen q.1) g J k gmin
         J J J

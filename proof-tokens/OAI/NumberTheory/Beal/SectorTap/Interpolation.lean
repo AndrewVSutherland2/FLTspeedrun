@@ -22,7 +22,7 @@ theorem read_shift_focus a b (h : J Local r I temp r B b a ≤ 0) :
   intro «W» x hx
   rw [World.sees_read hf, World.sees_read hf]
   have h0 := hx.zero.map f
-  have := World.At.cool_on h0 F hx.typed hf (b := b+a) <| by simpa using h
+  have := World.At.cool_on h0 F hx.typed hf (b := b+a) <| by simp_all
   use fun mk _ h => mk hx h.change_focus hle h0, fun mk _ h => mk hx h.change_focus hle this
 
 theorem interp_read_focus_shift {a b c } (h : c = C 1 t • a + t • b) :
@@ -33,9 +33,7 @@ theorem interp_read_focus_shift {a b c } (h : c = C 1 t • a + t • b) :
   have hm r (hr : r ∈ I)  := by
     simpa [g] using hM <| Set.mem_image_of_mem g hr
   have := interp_read_shift hf (P.focus I p up -«M») h
-  rw [read_shift_focus, read_shift_focus, read_shift_focus] at this
-  all_goals
-    simp_all
+  simp_all [read_shift_focus] 
 
 local notation "L" => Probe.mask (I := I) «J» 0
 theorem interp_read_mask {a b c } (h : c = C 1 t • a + t • b) :

@@ -307,8 +307,8 @@ lemma mismatch s {σ τ : L} (h : ¬ Match σ τ) :
   rw [← F.ev_succ_test s] at hy
   let := F.test s σ y * F.incl «K» (F.br u s (F.ev u s τ <| F.test s σ y)⁻¹)
   obtain ⟨n,hn,hp'⟩ := eventually_gt_atTop 0 |>.and (by
-    refine eventually_all.mpr ν υ eventually_all.mpr ν hu J
-    apply tendsto_pow_atTop_nhds_zero_of_lt_one eK norm_nonneg  ?_.eventually
+    refine eventually_all.mpr ν υ eventually_all.mpr ν hu  tendsto_pow_atTop_nhds_zero_of_lt_one eK
+        norm_nonneg  ?_.eventually
       p gt_mem_nhds rad_pos σ
     calc
       _ ≤ ‖ _‖ := P F.norm_ev_le_of_dvd <| dvd_mul_right ..
@@ -318,7 +318,7 @@ lemma mismatch s {σ τ : L} (h : ¬ Match σ τ) :
     intro υ hu
     rw [map_pow, norm_pow]; exact hp' υ hu⟩
   rw [map_pow, show F.ev s σ this = 0 by rw [map_mul, ev_test_self, zero_mul], zero_pow hn.ne']
-  rw [map_pow, map_mul, ev_incl, F.br_spec _ <| by rw [norm_inv]; exact inv_le_one_of_one_le₀ hy,
+  rw [map_pow, map_mul, ev_incl, F.br_spec _ <| by simp; exact inv_le_one_of_one_le₀ hy,
     mul_inv_cancel₀ p norm_pos_iff.mp zero_lt_one.trans_le hy, one_pow]
 
 lemma separate s σ («T» : Finset <| L) (h : J Local τ «T» ¬ Match σ τ) :

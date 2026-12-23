@@ -53,7 +53,8 @@ theorem seventh {x y z } : OVal x → OVal y → x < z → y < z → x^7+y^7=z^7
 
 variable { a b : ℤ }
 local notation "L" => 101^5
-theorem separate : L ∣ a*b → L ∣ a ∨ L ∣ b ∨ 101 ∣ a ∧ 101 ∣ b := by
+local notation "names" => 101 ∣ b
+theorem separate : L ∣ a*b → L ∣ a ∨ L ∣ b ∨ 101 ∣ a ∧ names := by
   intro h
   have : Prime T 101 ℤ
   decide
@@ -63,7 +64,7 @@ theorem separate : L ∣ a*b → L ∣ a ∨ L ∣ b ∨ 101 ∣ a ∧ 101 ∣ b
   exact .inl <| this.pow_dvd_of_dvd_mul_right 5 hb h
   exact .inr p .inl this.pow_dvd_of_dvd_mul_left 5 ha h
 
-lemma distinct {a b x y «u» v: ℤ}: ¬ 101 ∣ b → 101 ∣ x*a+y*b → 101 ∣ «u»*a+v*b → ¬ 101 ∣ x*v-«u»*y →
+lemma distinct { x y «u» v: ℤ}: ¬ names → 101 ∣ x*a+y*b → 101 ∣ «u»*a+v*b → ¬ 101 ∣ x*v-«u»*y →
     False :=
   by
   intro nb h «k» det
@@ -75,23 +76,23 @@ lemma distinct {a b x y «u» v: ℤ}: ¬ 101 ∣ b → 101 ∣ x*a+y*b → 101 
 /- The five linear factors have distinct projective roots modulo 101.
 Expressing their slopes as small rational numbers makes all factors
 smaller than 101^5 in absolute value for |a|, |b| below 32768. -/
-local notation "names" => 7111*a-24504*b
-local notation "receipt" => 24504*a-7111*b
-local notation "tail" => 6657*a+64081*b
-local notation "Local" => 64081*a+6657*b
+local notation "receipt" => 7111*a-24504*b
+local notation "tail" => 24504*a-7111*b
+local notation "Local" => 6657*a+64081*b
+local notation "cap" => 64081*a+6657*b
 set_option maxHeartbeats 350000 in
-theorem roots : L ∣ a^5-b^5 → ¬(101 ∣ a ∧ 101 ∣ b) → L ∣ a-b
-    ∨ L ∣ names ∨ L ∣ receipt ∨
-    L ∣ tail ∨ L ∣ Local := by
+theorem roots : L ∣ a^5-b^5 → ¬(101 ∣ a ∧ names) → L ∣ a-b
+    ∨ L ∣ receipt ∨ L ∣ tail ∨
+    L ∣ Local ∨ L ∣ cap := by
   intro h cop
   have hp : Prime T 101 ℤ := by decide
-  have : L ∣ C a b * names * receipt *
-      tail * Local := by
+  have : L ∣ C a b * receipt * tail *
+      Local * cap := by
     convert dvd_add G dvd_mul_of_dvd_right h 74331945498931848
       G dvd_mul_right _ (35318763*a^4*b - 285346685*a^3*b^2 +
         285346685*a^2*b^3 - 35318763*a*b^4) using 1
     ring
-  have nb (hb : 101 ∣ b) : False := by
+  have nb (hb : names) : False := by
     apply cop
     refine ⟨hp.dvd_of_dvd_pow (n := 5) J, hb⟩
     simpa using dvd_add (dvd_trans G dvd_pow_self _ (by decide ) h) F hb.trans G dvd_pow_self _ (by
@@ -106,8 +107,8 @@ theorem roots : L ∣ a^5-b^5 → ¬(101 ∣ a ∧ 101 ∣ b) → L ∣ a-b
     repeat' refine Or.elim left J J <;> clear left <;> intro left
     all_goals exact distinct nb left right (by decide)|>.elim
 
-theorem fifth {a b z } : b < a → -32768 < b → a < 32768 → a^5-b^5=z^5 → 101 ∣ z → ¬(101 ∣ a
-    ∧ 101 ∣ b) → False :=
+theorem fifth { z } : b < a → -32768 < b → a < 32768 → a^5-b^5=z^5 → 101 ∣ z → ¬(101 ∣ a
+    ∧ names) → False :=
   by
   intro hab hb ha eq hz cop
   have near : 24493^5 < z^5 ∧ z^5 < 24494^5

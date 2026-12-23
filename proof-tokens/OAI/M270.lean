@@ -44,7 +44,7 @@ theorem tags_valid [L.WindowLaws] (hs : s.Valid g) : tags r |>.Valid F tile v <|
           fee s.P.markers read L |>.Bound F s.basal L.series
       <| Asymptotic.const L.U s.markerCost)
   supply {«W» x} hx {a j} ha _ hd i :=  r.supply _ (s.P.feeds_out x a
-      G le_trans (by gcongr; exact hd.2) (by rates [hs.top] : 4 * g.r 12000 ≤ s.top)
+      G le_trans (by grind) (by rates [hs.top] : 4 * g.r 12000 ≤ s.top)
       (s.P.sees_markers.mp hx|>.2 a _ <| by
       simpa only [hs.slots_eq] using Multiset.mem_sum.mpr receipt j ha by simp) i) F hs.slot_le j
         F hs.base_nonneg.trans hd.1 hd.2
@@ -57,7 +57,7 @@ theorem tags_valid [L.WindowLaws] (hs : s.Valid g) : tags r |>.Valid F tile v <|
       intro i hi j hj hne
       obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hi
       obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hj
-      exact hs.slot_disjoint (hne <| congrArg _ ·) : (b : Set <| Slot «K»).Pairwise _)
+      exact hs.slot_disjoint (by grind) : (b : Set <| Slot «K»).Pairwise _)
         hs.base_nonneg hs.base.2
     simp only [b, Finset.sup_map, Finset.sum_map, Angle.cut_J, Angle.mass_mid, mul_assoc] at this
     simp  [← Finset.sum_mul, ← Finset.mul_sum, mul_assoc]
@@ -100,7 +100,7 @@ theorem noiseBound (hs : s.Valid g) (hp : PrimeOK g v)
   taps h i a := by
     rw [noisy, World.sees_finset_sup] at h
     obtain ⟨_, ha⟩ := World.sees_finset_sup.mp <| h.2 i <| Finset.mem_univ _
-    exact (World.sees_tapMod Res s.context_typed K mp ha a <| Finset.mem_univ _).2
+    simp_all [World.sees_tapMod , s.context_typed , Finset.mem_univ ]
   bound := by
     let := d * g.r 12000 * «R» * exp (-d/4)
     rw [(by
@@ -178,7 +178,7 @@ theorem padded_upper : s.Valid g → t.Valid n H → L → receipt →
   intro i a j ha
   have hd := (mk Res s.base_le_level hs.level_le a j ha |>.trans hH : s.level .. ∈ Set.Icc s.base
       H)
-  have := ((by
+  have := (by
     have auxLemma {cut } {d }
       «M» (v : W.Val k A → 𝓞 «K») a 
       (hv : Q b «M» a b ≠ 0 → W.HasTapMod cut d 0 μ «k» «w» v ..) :
@@ -195,7 +195,7 @@ theorem padded_upper : s.Valid g → t.Valid n H → L → receipt →
     intro b h
     exact hb.taps hy.1 .. K mono hs.level_le_depth a b j ha h : j ∈ s.labels a → W.HasTapMod
         s.P.angle.cut G s.level a j 0       μ «k» «w» (V s.reb j «C» *ᵥ s.mix n i G y «k» «w») a)
-            ha) K hasResidue_exact ht.ceil j hd
+            ha K hasResidue_exact ht.ceil j hd
   simp  [mix, mulVec_add] at this
   apply (hasResidue_focus s.P.angle.mid_le p hy.2.2.assigns.typed
       .of_forall k s.noise_typed n ν z
@@ -221,8 +221,7 @@ theorem padded_upper : s.Valid g → t.Valid n H → L → receipt →
   rw [map_sum]
   exact Read.ub_finset_sup μ j ha Probe.read_ub (.of_forall k s.noise_typed ..) .. K weaken
       ht.defect j <|
-      (mk Res s.base_le_level hs.level_le a j ha |>.trans hH : s.level .. ∈
-        Set.Icc s.base H)
+      mk Res s.base_le_level hs.level_le a j ha |>.trans hH 
   apply (this.comap <| .of_forall k Env.local_snd).sup_left
     _ |>.cost.trans
   simp_all
@@ -391,8 +390,7 @@ theorem dither_testPrice (hs : s.Valid g) (ht : s.base ≤ s.top)
     ← Finset.expect_mul, ← Finset.expect_mul, Finset.expect_add_distrib, Finset.expect_const
       Finset.univ_nonempty]
   grw [hs.tail, (by
-    simp  [depth_id, Finset.expect_sub_distrib, Finset.expect_add_distrib,
-      Finset.expect_const Finset.univ_nonempty]
+    simp  [depth_id, Finset.expect_sub_distrib, Finset.expect_add_distrib]
     linear_combination hs.mean + hs.tail : 𝔼 a,
         C F s.depth a s.base ≤ g.r 6000 + g.r J M 9_000_000)]
   grind

@@ -57,15 +57,14 @@ variable («T» : «X» → «K»)
 lemma finite_arch : Function.HasFiniteSupport <| logArch «T» :=
   by
   apply Set.finite_range Place.inf |>.subset
-  rintro (_ | _) h
+  rintro (_ | _) 
   grind
   tauto
 
 lemma arch_eq : arch «T» = ∑ᶠ v, v.weight * logArch «T» v := by
   have : Function.HasFiniteSupport ν v v.weight * logArch «T» v :=
     finite_arch «T» |>.mul_right Place.weight
-  rw [Place.finsum_split this]
-  simp [logArch, arch]
+  simp_all [Place.finsum_split ,logArch, arch]
 
 /-- The archimedean term in product formula is invariant under field extension. -/
 lemma arch_map (i : «K» →+* «F») («T» : «X» → «K») : arch J W i «T» = arch «T» := by

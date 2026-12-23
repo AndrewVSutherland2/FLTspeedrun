@@ -218,8 +218,8 @@ theorem eval_graft {I : Type} [Fintype I]
   simp only [hi, (by
     simp only [legal, J.matches_iff _ Prod.swap_swap]
     simp only [legs, List.map_append, List.map_cons, List.map_map]
-    rw [List.append_eq_append_iff_of_size_eq_left <| by simp [hx,hy],
-      List.append_eq_append_iff_of_size_eq_left <| by simp [hx],
+    rw [List.append_eq_append_iff_of_size_eq_left <| by grind,
+      List.append_eq_append_iff_of_size_eq_left <| by grind,
       List.append_eq_append_iff_of_size_eq_left <| by simp [hx]]
     simp only [List.cons.injEq]
     tauto : J.graft.Legal J.legs s (x ++ y ++ z) ↔
@@ -264,8 +264,8 @@ theorem to_piece [Finite «V»] {s «w» l} (h : A.Good l) (hl : l.length = s)
     exact this.mpr h.leg
   cases hl
   rw [← List.ofFn_get l] at h
-  use .«mk» «V» hn A.graph A.rule _ F List.nodup_ofFn.mp h.nodup (ν i h.stub _ <| List.mem_ofFn.mpr
-    mk i rfl) h.preconn h.disk z, rfl, hw
+  use .«mk» «V» hn A.graph A.rule _ F List.nodup_ofFn.mp h.nodup (ν i h.stub _ <|
+      by grind) h.preconn h.disk z, rfl, hw
   intro
   apply fee auxLemma symm.trans
   simp
@@ -430,8 +430,7 @@ theorem fork (hL : Decoder l «L») (hR : Decoder r «R») (g : Label d → Labe
     omega
     intro a b hb
     simp [f] at hb
-    rcases hb with rfl|rfl|rfl <;> exact fits_diag _ K mono by omega) sb sa, J, J, by simp
-      [r',ht,hu], J, J⟩
+    rcases hb with rfl|rfl|rfl <;> exact fits_diag _ K mono by omega) sb sa, J, J, by grind, J, J⟩
   intro a
   use (a p .inl .inl ()).1
   rfl
@@ -706,7 +705,7 @@ theorem spanned_of_decomp {τ b d l} {«T»: Type} [Fintype «T»] (piece: «T»
   rw [← rect]
   congr 2 <;> funext <;> simp +contextual [splice]
   apply mul_right_cancel₀
-      (by simpa  [«p»,  hz] using hz.choose_spec : piece t F «p» t ≠ 0)
+      (by grind : piece t F «p» t ≠ 0)
   rw [factor, eq, Finset.sum_mul, Finset.sum_mul]
   grind
   grind
@@ -731,8 +730,7 @@ variable {chord a b }
 def interval (s a b : ℕ) : List <| Fin s := List.ofFn id |>.take b |>.drop a
 
 theorem mem_interval i : i ∈ interval s a b ↔ a ≤ i.val ∧ i.val < b := by
-  simp  [interval, List.mem_drop_iff_getElem, List.getElem_take, List.getElem_ofFn,
-    id_eq, Fin.ext_iff, List.length_take]
+  simp  [interval, List.mem_drop_iff_getElem,  Fin.ext_iff]
   constructor
   rintro ⟨j,h,e⟩; omega
   intro
@@ -784,16 +782,17 @@ theorem thin_noncrossing {τ : Bdy «w» s → ℤ} {d N } : Noncrossing chord �
     rw [List.take_drop, Nat.add_sub_of_le ham.le, List.take_take, min_eq_left hmb.le] at this
     rw [show interval .. = interval .. ++ interval .. from this.symm] at span ⊢
     by_cases hm : m < s
-    apply h₁.fork (ih m b hm hmb (by omega) hR) _ span
+    apply h₁.fork (by grind) _ span
     intro
     grind [mem_interval]
     rwa [(List.eq_nil_iff_forall_not_mem.mpr <| by
-      intro ; rw [mem_interval]; omega : interval s m b = []), List.append_nil]
+      grind [mem_interval] : interval s m b = []), List.append_nil]
     obtain ⟨«k»,hk⟩ := List.length_eq_one_iff.mp (by
       grind [interval] : (interval s a
         b).length = 1)
-    rw [hk] at span ⊢
-    exact Thin.leaf _ span
+    grind [Thin.leaf]
+
+ 
 
 /-!
 ## Polygon webs
@@ -827,12 +826,12 @@ def Space.prod («X» Y : Space) : Space where
 def Space.atom α [Fintype α] (i : ℕ) : Space where
   el := α
   mix «S» x y := if «S» i then x else y
-  mix_mix _ _ _ := by split <;> rfl
+  mix_mix _ _ _ := by simp_all
 
 def Space.family {«V» : Type} (pos : FnN «V») (α : TyOn «V») [Fintype  Q v α v] : Space where
   el := Q v α v
   mix «S» x y v := if «S» <| pos v then x v else y v
-  mix_mix _ _ _ := by funext; beta_reduce; split <;> rfl
+  mix_mix _ _ _ := by simp_all
 variable {«X» : Space} {α β : Type}
 def «Local» i  (f : X.el → α)  := ∀ «S» x y, f W X.mix «S» x y = if «S» i then f x else f y
 
@@ -964,7 +963,7 @@ theorem split {«k» } : «k» ≤ W.d e → ∃ (a b : X.el → Label «k») (�
   obtain ⟨a,b,t,ha,hb,h,hok⟩ := auxLemma F W.strand e hd
   obtain ⟨«V»,rfl,rest⟩ := W.change_strand t
   exact receipt a b receipt «V» ha receipt hb (μ «p» hp congrArg Strand.d <|
-      rest «p» hp) V.change_effect (μ «p» hp rest «p» hp |>.symm) h hok
+      rest «p» hp) V.change_effect (by grind) h hok
 
 /-- Read off the labels on all strands crossing the cut. -/
 abbrev Tag «S» := («p» : {e : Edge N // e.cuts «S»}) → Label <| W.d «p»
@@ -975,7 +974,7 @@ theorem card_tag :
     Fintype.card F W.Tag «S» =
     2 ^ S e if Edge.cuts «S» e then W.d e else 0 := by
   
-  simp  [ Fintype.card_fin, Finset.prod_pow_eq_pow_sum,← Finset.sum_filter]
+  simp  [  Finset.prod_pow_eq_pow_sum,← Finset.sum_filter]
   exact Finset.sum_subtype _ (by simp) W.d |>.symm
 def tag : X.el → W.Tag «S» := μ x «p» W.strand «p» |>.a x
 variable {«S»}
@@ -1058,7 +1057,7 @@ theorem Small.sum_bound q x :
   apply pow_nonneg
   decide
   rw [Finset.sum_const, two_mul, add_mul, pow_add]
-  apply mul_le_mul_of_nonneg_right _ <| pow_nonneg (by decide) _
+  apply mul_le_mul_of_nonneg_right _ <| by grind
   exact_mod_cast h.card
 theorem Small.eval_bound x : |P.eval x| ≤ J B  M M 2 «C»  «w» := h.sum_bound ..
 
@@ -1173,7 +1172,7 @@ lemma drop {«u» v}: «u»+v ≤ «k» → «u»*q.horiz potential + v*q.vert p
   have := q.cd
   have := q.bound
   have : q.vert potential < q.cross potential
-  simp [← Int.ofNat_lt, Quad.vert, cross, Nat.cast_add, auxLemma, e23, e14, e13, e24]
+  simp [← Int.ofNat_lt, Quad.vert, cross, auxLemma, e23, e14, e13, e24]
   linarith  [mul_pos (show OVal T q.b ℤ - q.a by omega) <| show OVal T q.d ℤ - q.c by omega]
   obtain ⟨r,rfl⟩ := Nat.exists_eq_add_of_le h
   linarith  [Nat.mul_le_mul_left «u» (by
@@ -1317,7 +1316,7 @@ theorem child {«C» } : «k» ≤ «w» → P.Small «C» → ∃ «Q» : Polyg
     have mul {a b : ℤ} (h : |a| ≤ 1) (g : |b| ≤ 1) : |a*b| ≤ 1
     grind
     exact mul G mul G mul Res t.bound₁ Res t.bound₂ Res t.bound₃ <| t.bound₄ ..).trans
-    <| hP.weight _ K trans pow_le_pow_right₀ (by decide) <| Nat.mul_le_mul_right _ <| by omega
+    <| hP.weight _ K trans pow_le_pow_right₀ (by decide) <|  by grind
   intro i
   apply le_trans _ <| hP.load i
   rw [cost, spt.cost, (by
@@ -1358,7 +1357,7 @@ theorem eventually_exp a b D : OVal D → tail «w» atTop a*«w»+b ≤ J B  J 
   have hd : OVal d
   apply Nat.mul_pos hD
   decide
-  filter_upwards [tendsto_div_const d hd K eventually eventually_ge_atTop _] with «w» h
+  filter_upwards [tendsto_div_const d hd K  eventually_ge_atTop _] with «w» h
   let := «w»/d
   calc
     a*«w»+b ≤ a*M d u this+b*u this :=
@@ -1415,7 +1414,7 @@ theorem depth_lemma N «J»
       F X Nat.mul_le_mul_right «k» hN trans Res Nat.mul_div_le hs hsN p grows.trans
         Nat.pow_le_pow_right (by decide) <| by omega plan,
       μ _ x hP.eval_bound x |>.trans J, J P hz hz ()⟩
-    apply pow_le_pow_right₀ _ <| Nat.mul_le_mul_right «w» <| by omega
+    apply pow_le_pow_right₀ _ <|  by grind
     decide
     obtain ⟨«S»⟩ : Nonempty <| P.Spot «k»
     unfold Noncrossing at plan
@@ -1494,6 +1493,6 @@ theorem straighten N «C» :
   exact h s hs hsN «P» hP <| calc
     _ ≤ localVal * M M 32 «w»  localVal := energy_le P.web hP.load
     _ = «cap»*«w» := by ring
-    _ ≤ «cap»*this * J C «w» «J» := by
+    _ ≤ «cap»*this * J  := by
       simpa only [mul_assoc «cap»] using Nat.mul_le_mul_left _ <| div_lower «w» «J» hJ hw
     _ < _ := Nat.mul_lt_mul_of_pos_right eK Nat.lt_succ_self  <| Nat.div_pos hw hJ

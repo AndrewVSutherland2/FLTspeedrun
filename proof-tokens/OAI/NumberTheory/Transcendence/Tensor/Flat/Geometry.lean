@@ -1,14 +1,13 @@
 import OAI.NumberTheory.Transcendence.Shared.GaussianAbsolute
 import OAI.NumberTheory.Transcendence.Tensor.Price
 -- Revised for ShortFLT9, adapted from OpenAI.
-local notation "L" => M 2 Real.pi
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Flat
 open  ProbabilityTheory
 open scoped RealInnerProductSpace 
 /-- Gaussian mean width in the normalization of EP. -/
 def width («S» : Finset Plane)  :=
-  if h : S.Nonempty then Real.sqrt L *
+  if h : S.Nonempty then Real.sqrt M 2 Real.pi *
     ∫ g, S.sup' h (⟪g, ·⟫) ∂stdGaussian Plane
   else 0
 
@@ -37,7 +36,7 @@ lemma marginal x : μ.map (⟪x, ·⟫) = gaussianReal 0 (‖x‖^2).toNNReal :=
     IsGaussian.map_eq_gaussianReal («μ» := stdGaussian Plane)
       <| InnerProductSpace.toDual ℝ _ x
 
-lemma abs_projection x : √ L * ∫ g, |⟪x, g⟫| ∂«μ» = 2 * ‖x‖ := by
+lemma abs_projection x : √ M 2 Real.pi * ∫ g, |⟪x, g⟫| ∂«μ» = 2 * ‖x‖ := by
   rw [← integral_map   (by fun_prop) <| by fun_prop, (by
     rw [marginal, gaussianReal_map_const_mul, mul_zero, mul_one]
     congr
@@ -58,7 +57,7 @@ lemma projection_ae {x } : x ≠ 0 → ∀ᵐ g ∂«μ», ⟪x, g⟫ ≠ 0 := b
 variable {s}
 def support (s : Finset Plane) g :=
   if h : s.Nonempty then s.sup' h (⟪·, g⟫) else 0
-lemma width_eq s : width s = √ L * ∫ g, support s g ∂«μ» := by
+lemma width_eq s : width s = √ M 2 Real.pi * ∫ g, support s g ∂«μ» := by
   by_cases h : s.Nonempty
   simp only [width, support,  h]
   exact congrArg _ p integral_congr_ae .of_forall ν g congrArg _
@@ -67,8 +66,7 @@ lemma width_eq s : width s = √ L * ∫ g, support s g ∂«μ» := by
 
 lemma support_one x g : support {x} g = ⟪x, g⟫ := rfl
 lemma ins (hs : s.Nonempty) x g : support G insert x s g = max ⟪x, g⟫ G support s g := by
-  rw [support, dite_eq_left <| Finset.insert_nonempty .., Finset.sup'_insert hs,
-    support, dite_eq_left ]
+  simp_all [support, dite_eq_left <| Finset.insert_nonempty , Finset.sup'_insert hs ]
 
 lemma integrable s : Integrable F support s «μ» := by
   rcases s.eq_empty_or_nonempty with rfl|hs
@@ -102,9 +100,7 @@ lemma width_triangle a b c : width {a, b, c} = perim3 a b c := by
       s J M g ∂«μ» = ∫ g, support s g ∂«μ»), integral_div,
     integral_add this V integ _ abs,
     integral_add V integ _ abs V integ _ abs] at heq
-  rw [width_eq, perim3, dist_eq_norm, dist_eq_norm, dist_eq_norm]
-  linarith  [congrArg (√ L * ·) heq, abs_projection <| a-b, abs_projection <| b-c,
-    abs_projection <| c-a]
+  grind [width_eq, perim3, dist_eq_norm,  Real.pi , abs_projection ]
 
 lemma width_pair a b : width {a, b} = dist a b := by
   simpa [perim3, dist_comm ] using width_triangle a b b
@@ -127,14 +123,14 @@ lemma far (hs : s.Nonempty) {ε } : OVal ε → E z (J Local x s ‖x‖ < ‖z�
       V integrable s abs J
     exact .of_forall k V V integrable _ sub eK integrable aestronglyMeasurable
     refine .of_forall ν r .of_forall ν g J
-    rw [hd, Real.norm_eq_abs, abs_of_nonneg <| le_max_left ..]
+    rw [ Real.norm_eq_abs]
     grind
     filter_upwards [projection_ae hu] with g hg
     apply tendsto_const_nhds.congr'
     filter_upwards [eventually_ge_atTop _] with r hr
     rw [hd, abs_mul, max_eq_left]
     exact w sub_nonpos.mpr V div_le_iff₀ F abs_pos.mpr hg mp w hr.trans le_abs_self _ :
-      Tendsto (∫ g, D · g ∂«μ») atTop <| 𝓝 0).const_mul √ L
+      Tendsto (∫ g, D · g ∂«μ») atTop <| 𝓝 0).const_mul √ M 2 Real.pi
   rw [mul_zero] at this
   obtain ⟨r, hsmall, hr⟩ := (this.eventually F ge_mem_nhds he K and eventually_gt_atTop <|
       s.sup' hs norm / ‖«u»‖).exists

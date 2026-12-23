@@ -88,7 +88,7 @@ theorem place : P.Lifts → E «C» Placed («P» := «P») «Z» b «C» := by
   simpa  [lit_modO] using GermRing.eq.mp <| hf _ |>.trans <| hφ.of x
   intro x hx hne
   obtain ⟨z,hz,he⟩ := hφ.teich hx
-  refine receipt z z.property receipt J J GermRing.eq.mp <| hf _ |>.trans hz
+  refine receipt z z.property receipt J J GermRing.eq.mp <| by simp_all
   intro h0
   apply P.teich_ne hx hne (0, emb v 1)
   rw [he, h0, zero_pow <| pow_ne_zero _ v.resPrime.prop.ne_zero]
@@ -220,7 +220,7 @@ lemma tracks_win (ha : OVal a) {«F» : Strip b → BProbe ..}
     exact Z.win_le_tap G radial_strip ha g μ _ hr hc _ <| div_pos hr ha
   sup {f g «k»} hs := by
     apply BProbe.raw_injective
-    simp [BProbe.raw_sup, h, h, h, Z.win_sup G radial_strip ha f <| radial_strip ha g,
+    simp [ h, Z.win_sup G radial_strip ha f <| radial_strip ha g,
       show «k» = f ⊔ g from Strip.ext_pos hs]
   cool {f g t} ht hc := by
     apply BProbe.raw_injective
@@ -307,7 +307,7 @@ lemma gate d {f g h } (he : Strip.Gate d f g h)
     (by simpa  [div_eq_inv_mul] using (by
     intro s hs t ht «u» hu _ _ _ _ _ hr ha hv
     obtain ⟨h₁,h₂⟩ := d.radii hs ht hu hr.le ha hv
-    exact he hr ha h₁ h₂ : EnergyLe ..).dilate <| inv_pos.mpr P.pos)
+    exact by tauto : EnergyLe ..).dilate <| inv_pos.mpr P.pos)
     β hx' hy').2.congr <| Eventually.of_forall k funext k hβ ..
 end Project
 end

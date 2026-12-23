@@ -71,8 +71,8 @@ theorem teich_pow' : L ^ receipt = L := by
 theorem teich_good : Good «L» («X» ^ receipt - «X») fun i : Fin <| receipt => emb <| teich A i where
   monic := monic_X_pow _ K sub_of_left by simpa using one_lt_q ..
   deg := by
-    rw [natDegree_sub_eq_left_of_natDegree_lt <| by simpa using one_lt_q ..]
-    simp
+    simp_all [natDegree_sub_eq_left_of_natDegree_lt , one_lt_q ]
+    
   inj := emb.injective.comp <| by
     intro x y 
     have step hx   (e : slot A x = slot A y)  := by
@@ -133,7 +133,7 @@ theorem branches {m : ℕ} : OVal m → L.av m = 1 → ∃ x : Fin m → «B», 
   rw [natDegree_X_pow_sub_C, Fintype.card_fin]
   exact names i j e Fin.ext <| hζ.pow_inj i.isLt j.isLt <| emb.injective e
   simp [hx]
-  exact ν i L.mem_O_of_isIntegral <| IsIntegral.of_pow hm <| by rw [hx]; exact isIntegral_one
+  exact ν i L.mem_O_of_isIntegral <| IsIntegral.of_pow hm <| by simp_all; exact isIntegral_one
   simp [derivative_X_pow, h, hx']
   use x, this.mem, hx, this.sep
 variable {m}

@@ -13,7 +13,7 @@ theorem solve («S»: Set _): 0 ∈ «S» → (J Local f «S» J Local g «S» �
   by
   intro hz ha hw hb
   obtain ⟨x, -⟩ := hw 0 hz 1 zero_lt_one
-  let : Submodule ℝ («X» → ℝ) := {
+  let : Submodule ℝ (FnR «X») := {
     carrier := {f | Bdd f}
     zero_mem' := Bdd.const _
     add_mem' := Bdd.add
@@ -104,8 +104,8 @@ convergence step with rear prices.
 variable {«X»} [TopologicalSpace «X»]
 def Regular (m : Mean «X») :=
   ∀ g : ℝ → «X» → ℝ, (Q t Continuous <| g t) → Antitone g →
-    J Q f Bdd  (Q x Tendsto (g · x) atTop p 𝓝 f x) →
-    Tendsto (m ∘ g) atTop w 𝓝 m f
+    J Q f Bdd  (Q x Tendsto J F g x atTop p 𝓝 f x) →
+    Tendsto J W m g atTop w 𝓝 m f
 
 variable [CompactSpace «X»]
 theorem bdd_of_continuous {f : «X» → ℝ} : Continuous f → Bdd f := by
@@ -118,7 +118,7 @@ theorem exists_regular (m : Mean «X») :
     ∃ n : Mean «X», n.Regular ∧ J Q f Continuous  n f = m f := by
   let  :=
     {f | Bdd f ∧ ∃ g : ℝ → «X» → ℝ, (Q t Continuous <| g t) ∧ Antitone g ∧
-      (Q x Tendsto (g · x) atTop p 𝓝 f x) ∧ Q t Z m F g t}
+      (Q x Tendsto J F g x atTop p 𝓝 f x) ∧ Q t Z m F g t}
   have single f hf (h : Z m f) : f ∈ this :=
     ⟨bdd_of_continuous hf, Function.const _ f, by grind, antitone_const,
       by simp, by grind⟩
@@ -135,7 +135,7 @@ theorem exists_regular (m : Mean «X») :
     have ne t : A t |>.Nonempty
     by_contra hempty
     have := m.le_const w bdd_of_continuous c t
-      ν x le_of_not_ge (hempty ⟨x,·⟩)
+      ν x le_of_not_ge (hempty mk x ·)
     grind
     obtain ⟨x,hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed A
       (μ s t ⟨max s t, mono <| by simp, mono <| by simp⟩)
@@ -169,13 +169,13 @@ abbrev Space («B» : J Q i «X»  ℝ) := {x : Q i «X» i // E c tail i U «B�
 theorem barrier (m: Q i Mean <| «X» i) «B»: (Q i Bdd <| «B» i) →
     (R i x Z «B» i x) →
     Tendsto (ν i m i <| «B» i) U F 𝓝 0 → ∃ «M» : Mean <| Space U «B»,
-      ∀ f : Q i «X» i → ℝ, (Q i Bdd F f i) → (R i x Z f i x) →
+      ∀ f : J Q i «X» ℝ, (Q i Bdd F f i) → (R i x Z f i x) →
       ∀ g : Space U «B» → ℝ, Bdd g →
       (Q z ∀ ε : ℝ, OVal ε → tail i U g z ≤ f i F z.val i + ε) →
       ∀ ε : ℝ, OVal ε → tail i U «M» g ≤ m i F f i + ε := by
   intro hb hn h0
   let «S» : Set (Space U «B» → ℝ) :=
-    {h | Bdd h ∧ ∃ (f : Q i «X» i → ℝ) (c : ℝ),
+    {h | Bdd h ∧ ∃ (f : J Q i «X» ℝ) (c : ℝ),
       (Q i Bdd F f i) ∧ (R i x Z f i x) ∧
       (tail i U m i F f i ≤ c) ∧
       Q z tail i U c ≤ h z + f i F z.val i}
@@ -187,7 +187,7 @@ theorem barrier (m: Q i Mean <| «X» i) «B»: (Q i Bdd <| «B» i) →
       simpa  using add_le_add hi hi'
     · intro z
       filter_upwards [r z, r' z] with i hi hi'
-      exact X add_le_add hi hi' trans (add_add_add_comm ..).le
+      exact X add_le_add hi hi' trans fee add_add_add_comm le
   obtain ⟨«M»,hM⟩ := solve «S» (by
     refine ⟨Bdd.const _, ν i 0, 0, ν i Bdd.const _, μ i x le_rfl, J, J⟩
     · exact Eventually.of_forall ν i map_zero _ |>.le
@@ -195,7 +195,7 @@ theorem barrier (m: Q i Mean <| «X» i) «B»: (Q i Bdd <| «B» i) →
     rintro h ⟨-,f,c,b,n,l,r⟩ ε hε
     have pick i : E x f i x + «B» i x < m i F f i + m i F «B» i + ε/2 := by
       by_contra! h
-      have := m i |>.const_le (b i |>.add F hb i) h
+      have := m i |>.const_le F V b i add F hb i h
       rw [map_add] at this
       linarith 
     choose x hx using pick
@@ -280,15 +280,15 @@ theorem exists_refinement (m : R «p» j Mean <| Y «p» j) [F.NeBot] :
   rintro «p» ⟨z,c,hc⟩ f b n h
   refine tendsto_order.2 ⟨μ _ hn Eventually.of_forall ν i lt_of_lt_of_le hn <| n .., J⟩
   intro ε hε
-  obtain ⟨a,ha,hac⟩ : E a OVal a ∧ c < a * ε
+  obtain ⟨a,ha,hac⟩ : J E a c < a * ε
   obtain ⟨a,ha⟩ := exists_gt <| max 0 <| c/ε
-  use a, max_lt_iff.mp ha |>.1, div_lt_iff₀ hε |>.mp (max_lt_iff.mp ha).2
+  use a, max_lt_iff.mp ha |>.1, div_lt_iff₀ hε |>.mp J receipt max_lt_iff.mp ha
   let g : «Q» «p»
   use (a • f ·), ν j b j |>.smul a, μ j y mul_nonneg ha.le <| n ..
   simpa   using h.const_mul a
-  let q := Function.update F Classical.arbitrary _ «p» g
+  let q := Function.update eK Classical.arbitrary «p» g
   filter_upwards [tendsto_fst.mono_left F this.trans curry_le_prod K eventually
     eventually_ge_atTop q, hc] with i hi he
   have := hi «p»
   rw [show q «p» = g from Function.update_self ..] at this
-  exact lt_of_mul_lt_mul_left (this .. |>.trans he |>.trans_lt hac) ha.le
+  exact lt_of_mul_lt_mul_left (fee this trans he |>.trans_lt hac) ha.le

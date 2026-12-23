@@ -128,7 +128,7 @@ lemma ok_limit (t' : ℕ → Test «K» «E») (h : Each F.OK t') τ
       (tendsto_finsetSum s Local v V V price F.cold sub F price G F.warm v hk const_mul
       v.place.weight)
     F (lim F.cold κ one_pos K sub price F.cold).add_const _ ν n by
-      simpa  [ hfee n] using h n |>.pf hk <| hcov n s ht
+      simpa  [ hfee n] using h n |>.pf hk <| by tauto
 end Frame
 end OAI.NumberTheory.Beal.WindowPrice
 
@@ -171,7 +171,7 @@ theorem cost_interp {t₀ t₁ t : L} {s } : s ∈ Set.Icc 0 1 → (∀ «L» :
     C 1 s*b.cost t₀ + s*b.cost t₁ :=
   by
   intro hs h
-  apply hb.le F .cost t <| .add G .const_mul _ F .cost t₀ <| .const_mul s <| .cost t₁
+  apply hb.le F .cost t <| by tauto
   intro «L»
   rw [← Asymptotic.const_le , map_add, Asymptotic.const_mul, Asymptotic.const_mul,
     L.const_testPrice, L.const_testPrice, L.const_testPrice]
@@ -259,7 +259,7 @@ theorem continuous_cost {t : ℝ → L} (ht : ∀ x y s, s ∈ Set.Icc 0 1 →
   intro x _ y _ a s ha hs h
   obtain rfl : a = 1-s
   linarith
-  exact hb.mix (mk hs by linarith) <| ht x y s mk hs by linarith
+  simp_all [ hb.mix ]
 end TestPrice.At
 
 variable [ L.WindowLaws ]
@@ -371,7 +371,7 @@ theorem recession_add {s } (hs : s ∈ Set.Icc 0 1) {t } (ht : t.Pure)
   apply (P.recession v hκ <| Test.Mix.pad_left t K add by
     simpa using Test.Mix.scale  (s := 1-s) (t := 1)   m <| by ring).trans
   rw [(P.W_transfer v hκ |>.cost_congr ν «L» by
-      rw [Test.read_add,ht.read_scale_zero,bot_sup_eq]: fee P.W cost _ =
+      rw [Test.read_add,ht.read_scale_zero,bot_sup_eq]:  _ =
           fee P.W cost F m.scale s),add_assoc]
   apply add_le_add_right
   rw [← (by

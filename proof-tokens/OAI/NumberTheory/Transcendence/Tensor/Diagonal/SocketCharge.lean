@@ -24,7 +24,7 @@ theorem socketCharge_le_iff m :
   | empty => simp
   | cons   =>
     simp [ Multiset.count_cons,
-      Multiset.count_cons,pulse,  postAt_apply]
+      pulse,  postAt_apply]
     grind
   simp_rw [(by
     simp  [sockets, Multiset.map_bind, Multiset.sum_tab]

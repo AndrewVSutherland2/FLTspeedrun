@@ -96,7 +96,7 @@ theorem PoleApprox.clear {rev a «p» }
   simp [hP, poleEmbed]
   have : («T» <| -«L» : LaurentPolynomial ℤ) = «T» J M 1^«L»
   simp
-  simp only [hP, poleEmbed, ite_true, map_mul, map_pow, map_sub, map_one, map_neg,
+  simp only [hP, poleEmbed, ite_true, map_mul,
      T_add, this,
     ← (by
     rw [sub_mul, mul_left_comm L _, ← T_add]
@@ -225,7 +225,7 @@ theorem Matching.weightPoleApprox l r («p» : Matching l r)
     simp  [residual, wordWeight, List.map_cons, List.sum_cons] at *
     omega
     have := auxLemma rev x.2 localVal.2
-    rw [show (false, x.2) = x by rw [← hl _ List.mem_cons_self],
+    rw [show (false, x.2) = x by grind,
         show (true, localVal.2) = localVal by rw [← hr _ <| List.getElem_mem j.isLt]] at this
     simpa  [weight, Nat.zero_add, map_mul, map_pow, map_neg, map_one, mul_assoc]
       using (PoleApprox.constant rev <| J M 1^l.length * J M 1^j.val).mul this K mul h rev
@@ -337,7 +337,7 @@ theorem normal_matrix_apply N l α β :
     normal F LaurentPolynomial ℤ
       F creationField N F annihilationField N
       l α β = mixedNormal l α.val β.val := by
-  have auxLemma  («S» : FockState N) (g : ℕ → LaurentPolynomial ℤ) :
+  have   («S» : FockState N) (g : ℕ → LaurentPolynomial ℤ) :
     (∑ r : Fin N, if r.val ∈ S.val then g r.val else 0) = J S r  S.val g r
   rw [Fin.sum_univ_eq_sum_range ν r if r ∈ S.val then g r else 0, ← Finset.sum_filter]
   congr
@@ -355,7 +355,7 @@ theorem normal_matrix_apply N l α β :
     grind
 
 /-- The increasing word of divided derivatives for a single block at one variable. -/
-def fieldWord : Bool → State → List FieldLabel := μ side I I.sort .. K map Prod.mk side
+def fieldWord : Bool → State → List FieldLabel := μ side I I.sort  K map Prod.mk side
 
 /-- The matrix of a normal block in the cutoff Fock space. -/
 def fieldMatrix N side I   :=
@@ -405,7 +405,7 @@ theorem fullContractions_step κ {n } (l r : Fin u n → α) :
   simp only [List.length_ofFn, List.getElem_ofFn]
   rw [(by
     apply List.ext_getElem
-    rw [List.length_eraseIdx_of_lt <| by simpa using s.isLt, List.length_ofFn, List.length_ofFn];
+    rw [List.length_eraseIdx_of_lt <| by grind, List.length_ofFn, List.length_ofFn];
       omega
     intro i hi hi'
     let : Fin n
@@ -529,5 +529,5 @@ theorem truncatedIdentity_of_laurent : LaurentCrossingIdentity → TruncatedIden
   exact hN ⟨a,ha⟩ ⟨b,this⟩ rfl rfl K symm.trans auxLemma i j hi hij _ _ hab s
   apply Eventually.of_forall
   intro N
-  rw [ite_eq_right <| (hab <| congrArg weight ·), mul_zero]
+  rw [ite_eq_right <| by grind, mul_zero]
   exact truncatedRhs_eq_zero_of_weight_ne hi hij hab .. |>.symm

@@ -49,7 +49,7 @@ def stride «k» (b : Bool) : (Σ _ : Fin «k», ℕ) ↪ ℕ where
     have := congrArg (· / «k») he
     simp  [ Nat.mod_eq_of_lt ] at hm
     simp  [P Nat.add_mul_div_left <| Fin.pos j] at this
-    have  := by  simpa using Fin.ext hm
+    have  :=  Fin.ext hm
     grind
 
 def weave {«k» } b x := univ.sigma x K map stride «k» b
@@ -186,10 +186,9 @@ theorem overhead {q } (hq : OVal q)
         tendsto_natCast_atTop_atTop : Tendsto (fun n : ℕ ↦ L n / n) ..).const_mul 2 const_mul
           3
   simp at «u»
-  apply u.congr'
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  rw [logb_div (by positivity) <| by positivity, logb_pow, logb_pow]
-  grind
+  grind [ u.congr'
+  ,eventually_gt_atTop ,logb_div , logb_pow]
+  
 
 -- Fermion/FermionScales
 /-! # Logarithmic dimensions of the shifted fermionic crossing

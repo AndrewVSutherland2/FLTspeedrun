@@ -55,7 +55,7 @@ lemma theta_limit :
     tendsto_exp_neg_atTop_nhds_zero.comp <|
       Tendsto.const_mul_atTop hc <| tendsto_sqrt_atTop.comp tendsto_log_atTop
   rw [tendsto_iff_norm_sub_tendsto_zero]
-  apply squeeze_zero' (.of_forall k norm_nonneg _) _ this
+  apply squeeze_zero' (by simp) _ this
   filter_upwards [eventually_gt_atTop 0, tendsto_log_atTop.eventually hc'] with x hx h'
   rw [exp_sub, exp_log hx] at h'
   rwa [Real.norm_eq_abs, div_sub_one hx.ne', abs_div, abs_of_pos hx, exp_neg, div_le_iff₀ hx,
@@ -173,8 +173,7 @@ lemma covering (hpnt : PrimeEstimate.Result) {N } (f : Fin N → ℝ)
   have := norm_le_pi_norm _ i |>.trans hn.le
   simp only [Pi.smul_apply, a, ← AddCircle.coe_nsmul] at this
   rw [AddCircle.norm_eq, nsmul_eq_mul, mul_one] at this
-  use round <| (L i)⁻¹ * n, abs_le.mpr <| by constructor <;> linarith [abs_le.mp this |>.1,
-    J receipt abs_le.mp this]
+  use round <| (L i)⁻¹ * n, abs_le.mpr <| by grind
   intro hε
   induction N generalizing ε with
   | zero =>
@@ -373,7 +372,7 @@ lemma triangle (hd: B.UnitDet v) {«E»}: «E» = log v.step ∨ «E» = 0 ∧ B
     use l, t, z, congrArg v.abv e
     have : a 1 0 * a 0 1 - a 1 1 * a 0 0 = -D
     ring
-    obtain ⟨l,t,z,e,g⟩ := pivot v _ _ (this ▸ neg_ne_zero.mpr hn) h
+    obtain ⟨l,t,z,e,g⟩ := pivot v _ _ (by simp_all) h
        fun c d hc hd => by rw [add_comm]; exact lift d c hd hc
     use l, t, z
     constructor
@@ -436,7 +435,7 @@ lemma minkowski (A : Set _) : A.Finite → E «C» ∀ «F» : FinPlace «K» �
   obtain ⟨a,ha0,ha,ha'⟩ := scaled hl0 hl
   let s := C w mean away l w mean away t / 2
   obtain ⟨c,hc⟩ := FinPlace.strong_approx (z · * a / b)
-    (h0.mono μ v h by rw [h.2.2, zero_mul, zero_div])
+    (h0.mono μ v h by grind)
     J k zero_lt_one <| Eventually.of_forall k le_rfl
   obtain ⟨x,y,hx0,hx,hy,hx',hy'⟩ := grid c <| show Z s by unfold s; linarith
   let := c*x-y
@@ -533,7 +532,7 @@ lemma flagBox_mono {«F» D D' v } {x : Row «K»} : X flagBox «F» D Contains 
     X flagBox «F» D' Contains v x :=
   by
   rintro ⟨c, hc, hx⟩ h
-  use c, ν i hc i K trans exp_le_exp.mpr J, hx
+  use c, ν i hc i K trans  J, hx
   have := div_nonneg F.w_nonneg zero_le_two
   obtain ⟨⟩ := Band.le_iff.mp h
   simp  [flagBox, flagRate]
@@ -576,7 +575,7 @@ lemma Loose.bound {v x } {s : Input «K»} {φ} (hx : Loose s φ v x) i :
   rw [hx ]
   refine v.isNonarchimedean .. K trans max_le J <| hb i |>.trans J
   simpa  using X mul_le_of_le_one_right eK v.abv.nonneg eK v.abv_le_one  trans ha
-  exact one_le_exp_iff.mpr <| mul_nonneg zero_le_two V prime_log_pos _ le
+  exact one_le_exp_iff.mpr <| by positivity
 
 lemma eventually_loose_box :
     tail v cofinite ∃ «B» : Box «K», B.UnitDet v ∧ B.Exact v ∧
@@ -585,7 +584,7 @@ lemma eventually_loose_box :
   by_contra! h
   exact s.x_ne_zero <| funext J w Subtype.ext h
   filter_upwards [(eventually_all.mpr ν τ Place.eventually_iff_fin.mp
-      p Place.eventually_one by rw [s.slot_eq]; exact map_ne_zero _ |>.mpr hi : ∀ᶠ v :
+      p Place.eventually_one by grind [s.slot_eq, map_ne_zero ] : ∀ᶠ v :
           FinPlace «K»
         in cofinite, Q τ v.abv G s.L F s.slot τ i = 1)] with v hv
   let : Box «K» :=
@@ -665,9 +664,9 @@ lemma one_box_bound :
   intro x hx
   use J V hn elim, μ _ h h hp |>.elim, k hl _ hx
   by_cases hv : v ∈ «S»
-  refine ⟨flagBox F s.flag v D, by simp [Box.UnitDet, flagBox_det], by simp [hv],
-    by simp [hv, hp, auxLemma], by simp [hv], μ x hx J⟩
-  use Function.const _ hx, (· hv |>.elim), (· hv |>.elim)
+  refine ⟨flagBox F s.flag v D, by simp [Box.UnitDet, flagBox_det], by grind,
+    by grind, by grind, μ x hx J⟩
+  use Function.const _ hx, (by tauto), (by tauto)
   refine ⟨Box.std, by simp, by simp, by simp [hv, hp], by simp, μ x hx J⟩
   have := Box.integral_std _ hx
   use J V hv elim, cap this, Function.const _ receipt 0 x receipt (by simpa using
@@ -775,7 +774,7 @@ lemma overlap {y } (hd : Z d) {g } (hg : OVal g) {b } (hb : OVal b)
   intro hx hy 
   apply hasBasis_of_ne G hx.restrict hd _ G hy.restrict hd _ 
   all_goals
-    simp  [Band.le_iff, logBand_lo, logBand_hi, ← exp_add, exp_le_exp]
+    simp  [Band.le_iff,  ← exp_add]
     grind
 
 lemma hasBasis_often : PrimeEstimate.Result → (∀ v ∉ «S», V s.flag v «w» = 0) →

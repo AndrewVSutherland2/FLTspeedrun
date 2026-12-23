@@ -207,7 +207,7 @@ lemma q_mono : b ≤ h → Z t → t ≤ s → L ≤ K a h t :=
 lemma shift_q (hs : Z s) t :
     (eK).shift F up t = K B a t B b t s := by
   unfold q
-  rw [L.bose.shift_query hs, up_add, up_add]
+  simp_all [L.bose.shift_query , up_add]
 lemma res_q : Z s → «J» ≤ I → (eK).res «J» = q «L» «J» «S» a b s := L.bose.res_query
 
 lemma cap_q : OVal s → (K a b s).«cap» T =
@@ -310,7 +310,7 @@ lemma pull_sc_mul (hc : Res) (hd : Score «L» d t) («P» : L.Screen I «S») a
       P.pull F up a F L M c d := by
   apply pull_comp
   filter_upwards [L.eventually_mem_S hc.mem, L.eventually_mem_S hd.mem] with i hc hd x
-  rw [sc, sc, sc, L.red_mul hc hd, S.scale_mul_apply]
+  grind [ L.red_mul , S.scale_mul_apply]
 
 lemma pull_sc_raise (hh : u) («P» : L.Screen I «S») c :
     P.pull F up h F L c = P.pull F up a F L c ⊔ Local :=
@@ -365,10 +365,10 @@ inductive Span a : (ℝ → ℝ) → L.Screen .. → Prop
   | atom {b s : ℝ} (hs : OVal s) : Span a (b - s * ·) <| ΣK a b s
   | hi {f g «P» «R» : _} : Span a f «P» → Span a g «R» → Span a (f ⊔ g) («P» ⊔ «R»)
   | lo {f g «P» «R» : _} : Span a f «P» → Span a g «R» → Span a (f ⊓ g) («P» ⊓ «R»)
-def clip : ℝ → (FnR ℝ) → FnR ℝ := names a f r max a <| f r⁻¹
+def clip : ℝ → FnR ℝ → FnR ℝ := names a f r max a <| f r⁻¹
 
 lemma clip_hi : clip a (f ⊔ g) = clip a f ⊔ clip a g := by
-  funext ; simp  [Pi.sup_apply, clip]; ac_rfl
+  funext ; simp  [ clip]; ac_rfl
 lemma clip_lo : clip a (f ⊓ g) = clip a f ⊓ clip a g :=  sup_inf_left ..
 local notation "Local" => a ≤ h
 namespace Span
@@ -413,7 +413,7 @@ lemma lipschitz : tail s atTop Monotone ν «u» f «u» + s * «u» := by
     nlinarith
   | hi _ _ x y =>
     filter_upwards [x, y] with s x y
-    simpa  [Pi.sup_apply,  max_add_add_right] using x.max y
+    simpa  [  max_add_add_right] using x.max y
   | lo _ _ x y =>
     filter_upwards [x, y] with s x y
     simpa  [  min_add_add_right] using x.min y
@@ -508,7 +508,7 @@ lemma lag {δ } : OVal δ → b ≤ a - δ → Local → P.defect w Probe.tap up
  ..) ▸ Asymptotic.const_nonneg.mpr <| cost_nonneg K
   | succ n ih =>
     have hh' : h ≤ h + δ := le_add_of_nonneg_right hd.le
-    specialize ih F hh.trans hh' <| by rwa [← sub_sub, sub_le_iff_le_add]
+    specialize ih F hh.trans hh' <| by grind
     simp at ih
     apply sub_le_sub_iff_right _ |>.mp
     apply le_trans _ <| sub_le_sub_left ih _
@@ -518,12 +518,12 @@ lemma lag {δ } : OVal δ → b ≤ a - δ → Local → P.defect w Probe.tap up
     rw [defect_q_tap hs le_rfl, defect_q_tap hs hh', ← map_sub, ← map_sub, Asymptotic.const_le]
     have hb'  := hb.trans <| sub_le_sub_right hh _
     have : Radial h <| line h B h M s «u» s := radial_line hs
-    have h₁ := cost_int (K) this <| .const _
-    have h₂ := cost_int_of_le (K) this eK .const  hh'
-    have h₃ := cost_int_of_le (K) hf.radial eK .const  hb'
-    have := cost_int_of_le (K) hf.radial eK .const  p hb'.trans sub_le_self _ hd.le
-    unfold cost
-    exact integral_sub h₁ h₂▸ integral_sub h₃ this▸ integral_le (K) F h₁.sub h₂ F h₃.sub this cap
+    have h₁ := cost_int K this <| .const _
+    have h₂ := cost_int_of_le K this eK .const  hh'
+    have h₃ := cost_int_of_le K hf.radial eK .const  hb'
+    have := cost_int_of_le K hf.radial eK .const  p hb'.trans sub_le_self _ hd.le
+    
+    exact integral_sub h₁ h₂▸ integral_sub h₃ this▸ integral_le _ F h₁.sub h₂ F h₃.sub this cap
         layer_pt hf.anti hu hs.le hd.le
 
 lemma cap_le : Span a f «P» → P.cap F up a ≤ L (cost (K) G clip a f k a) := by
@@ -531,7 +531,7 @@ lemma cap_le : Span a f «P» → P.cap F up a ≤ L (cost (K) G clip a f k a) :
   obtain ⟨b, hb⟩ := exists_lt a
   rw [(by
     apply cost_congr
-    grind [clip] : cost .. = cost (K) G clip b f k a), ← Probe.defect_tap_right <| by
+    grind [clip] : cost .. = cost _ G clip b f k a), ← Probe.defect_tap_right <| by
       induction hf with
       | atom hs => exact tap_le_q hs.le
       | hi _ _ x  => exact x.trans le_sup_left
@@ -640,20 +640,18 @@ lemma congr : names → (J OVal r  f r = g r) → Rep a g «P» := by
   use e, he, μ r hr he' r hr |>.trans <| h r hr
 
 lemma atom (hs : OVal s) : Rep a W line a b s <| ΣK a b s :=
-  receipt _ F .atom hs cap congrFun (funext ν r by rw [clip, line, bend, div_eq_mul_inv]) _
+  receipt _ F .atom hs cap congrFun ( by tauto) _
 
 local notation "tail" => Rep a g «R»
 lemma sup : names → tail → Rep a (f ⊔ g) («P» ⊔ «R») := by
   rintro ⟨_, he, he'⟩ ⟨_, hj, hj'⟩
   exact receipt _ G .hi he hj by
-    intro r hr
-    rw [clip_hi, Pi.sup_apply, Pi.sup_apply, he' r hr, hj' r hr]
+    simp_all [clip_hi, Pi.sup_apply]
 
 lemma inf : names → tail → Rep a (f ⊓ g) («P» ⊓ «R») := by
   rintro ⟨_, he, he'⟩ ⟨_, hj, hj'⟩
   exact receipt _ G .lo he hj by
-    intro r hr
-    rw [clip_lo, Pi.inf_apply, Pi.inf_apply, he' r hr, hj' r hr]
+    simp_all [clip_lo, Pi.inf_apply]
 variable [Bose]
 
 lemma defect : names → tail → P.defect «R» = L W cost K f g := by
@@ -821,8 +819,9 @@ lemma Cert.common :
   refine ⟨max h h', _, _, _, this, hc.mul hd, add_pos hk hj, J⟩
   filter_upwards [hf, hg] with b hf hg
   use hf.expand hc hd Res le_max_left this <| min_le_left ..
-  rw [mul_comm, add_comm]
-  exact hg.expand hd hc Res le_max_right this <| min_le_right ..
+  grind [mul_comm, add_comm, hg.expand, le_max_right, min_le_right ]
+
+  
 
 lemma Cert.defect : P.defect «R» = ΣK W cost L f g := by
   obtain ⟨h, s, c, «k», hs, hc, hk, he⟩ := hf.common hg
@@ -836,9 +835,9 @@ lemma Cert.sup : Cert a (f ⊔ g) <| «P» ⊔ «R» := by
   filter_upwards [he]
   rintro b ⟨⟨«X», xl, xu, xa, xp⟩, ⟨Y, _, yu, ya, yp⟩⟩
   use «X» ⊔ Y, xl.trans le_sup_left, sup_le xu yu
-  constructor
+  
   grind
-  simpa [Probe.pull_sup, bend_sup] using xp.sup yp
+   [Probe.pull_sup, bend_sup, xp.sup ]
 end
 
 /-! ### Producing certificates by inverting pull -/
@@ -889,7 +888,7 @@ lemma exists_cert: fee → OVal «k» → (Q b ∃ Y: names,Rep b W bend b «k»
   rw [pull_sc_sup_tap le_rfl, pull_sc_raise hb']
   apply xp.raise hb' |>.congr
   simp  [bend, ← max_assoc,  hb']
-  rwa [(le_antisymm (by simpa using huniq hp this) <| by simpa using huniq this hp : )]
+  rwa [(le_antisymm (by simpa using huniq hp this) <| by simp_all : )]
 
 lemma Cert.line (hs : S) : Cert a W G.line a h s <| K a h s := by
   obtain ⟨c, hc⟩ := exists_score «L» one_pos
@@ -1023,7 +1022,7 @@ lemma approx_of_local : («p» k a) → (∀
     obtain ⟨g, hg, hp, ht'⟩ := h _ hr t F ha.trans ht ht'
     refine mem_iUnion.mpr ⟨receipt g hg hp, mem_interior_iff_mem_nhds.mpr J⟩
     filter_upwards [continuousAt_fst.tendsto.eventually ht',
-      continuousAt_snd.tendsto.eventually <| ge_mem_nhds ht] with y h «k»
+      continuousAt_snd.tendsto.eventually <| ge_mem_nhds ht] 
     grind
   apply approx_of_countable «μ» hf «p» hsup _ J V g property _ hε
   intro r hr t ha ht
@@ -1141,11 +1140,11 @@ lemma local_tent (hf' : LowerSemicontinuous f)
   apply max_le <| hf.le hx
   rcases lt_or_ge _ δ with hd' | hd'
   exact X sub_le_self _ G mul_nonneg hs.le eK abs_nonneg trans (by
-    simpa using hf' (y := x⁻¹) <| by rwa [] : ).le
+    simpa using hf' (y := x⁻¹) <| by omega : ).le
   exact (sub_le_comm.mpr <| div_mul_cancel₀ _ hd.ne' K ge.trans mul_le_mul_of_nonneg_left hd'
     hs.le).trans <| hf.le hx
   exact (by fun_prop (disch := exact hr.ne') : ContinuousAt ..).tendsto.eventually p le_mem_nhds
-    by simp [j, hh]
+    by grind
 
 lemma cert_dense {ε } : OVal ε → E j (∃ «P» : names, Cert a j «P») ∧
       cost L f j ≤ ε ∧ cost L j f ≤ ε := by
@@ -1196,7 +1195,7 @@ lemma ex : Radial a f → ∃ «P» : L.Screen I «S», Completion a f «P» := 
   use N
   intro m hm n hn
   rw [hc m |>.defect <| hc n, Asymptotic.const_le]
-  apply cost_triangle (K) V hc m radial hf V hc n radial |>.trans
+  apply cost_triangle _ V hc m radial hf V hc n radial |>.trans
   grind
   obtain ⟨«P», hp⟩ := Probe.exists_limit ⟨_, tendsto_prec⟩ «R» hcauchy
   use «P», hf
@@ -1220,8 +1219,8 @@ lemma defect (hg : Completion a g «R») : P.defect «R» = L W cost K f g := by
       (hx' : Radial a x') (hy' : Radial a y') h₁  (h₂ : cost (K) y' y ≤ d) :
       L W cost K x y ≤ L d + (L W cost K x' y' + L d)
   rw [← map_add, ← map_add, Asymptotic.const_le]
-  exact cost_triangle (K) hx hx' hy |>.trans <| add_le_add h₁
-    <| cost_triangle (K) hx' hy' hy |>.trans <| by simp_all
+  exact cost_triangle _ hx hx' hy |>.trans <| add_le_add h₁
+    <| cost_triangle _ hx' hy' hy |>.trans <| by simp_all
   have := cf.defect cg
   have := cc hf.radial hg.radial cf.radial cg.radial 
   have := cc cf.radial cg.radial hf.radial hg.radial 
@@ -1277,7 +1276,7 @@ open Cone Profile ProbeCalculus «G»
 variable {«B»} [Field «B»] [CharZero «B»] {«p»}
 
 /-- Interpret a physical profile directly by completion, arbitrary off the radial domain. -/
-def raster («L» : LocalModel «B» «p») I «S»  : ℝ→ ( FnR ℝ) → L.Screen I «S» :=
+def raster («L» : LocalModel «B» «p») I «S»  : ℝ→  FnR ℝ → L.Screen I «S» :=
   μ a f haveI : Nonempty <| L.Screen I «S» := ⟨Probe.tap <| up a⟩
   Classical.epsilon <| Completion a f
 

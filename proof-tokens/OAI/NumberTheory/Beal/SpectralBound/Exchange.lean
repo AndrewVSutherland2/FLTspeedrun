@@ -191,11 +191,11 @@ def «Z» :
 end
 
 open Calibration.State (archive flagTest mixTest)
-local notation "cap" => W.Sees F S.archive.read «L» x
-local notation "u" => W.Sees F S.oldMarks.read «L» x
+local notation "u" => W.Sees F S.archive.read «L» x
+local notation "Res" => W.Sees F S.oldMarks.read «L» x
 theorem sees_archive :
-    cap ↔
-      u ∧
+    u ↔
+      Res ∧
       (Q j Tapped «W» S.P.angle.cut F S.d j.1 0 <| «X» «W» j x) ∧
       Q j Tapped «W» S.P.angle.cut F S.d j.1 0 <| «Z» «W» j x := by
   rw [archive, Test.read_add, World.sees_sup, State.sees_taps]
@@ -211,7 +211,7 @@ theorem sees_archive :
 
 theorem sees_mix :
     W.Sees (S.mixTest z.U z.t v |>.read L) x ↔
-      u ∧ W.Sees F S.newMarks.read L x ∧
+      Res ∧ W.Sees F S.newMarks.read L x ∧
       (Q j Flagged «W» z S.P.angle.cut F S.d j.1 <| «X» «W» j x + «Z» «W» j x) ∧
       Q j Tapped «W» S.P.angle.cut F S.d j.1 0 <| «Z» «W» j x := by
   rw [mixTest, State.marks, add_assoc, Test.read_add, World.sees_sup]
@@ -233,7 +233,7 @@ local notation "Local" => μ n «w» S.splice G y n «w» <| x n «w»
 /-- Splicing recovers archive. -/
 theorem archive_unswap : W.Assigns J k S.P.env x → (W.Sees
     F S.archive.read «L» L) → (W.Sees
-    F S.archive.read «L» Local) → cap :=
+    F S.archive.read «L» Local) → u :=
   by
   intro hx h₁ h₂
   rw [sees_archive, State.oldMarks, Packet.sees_markers] at h₁ h₂ ⊢
@@ -250,10 +250,10 @@ theorem feeds_scaled {r t } (h : W.Sees (S.newMarks.scale r |>.read «L») x)
       μ n «w» S.X j G x n «w» p .inl s.slot τ := by
   simp  [State.newMarks_eq_sum,
     World.sees_finset_sup, Packet.sees_marker] at h
-  exact ScaledModel.Feeds.pointwise_sum k k S.P.feeds_out x _ le
+  exact ScaledModel.Feeds.pointwise_sum cap S.P.feeds_out x _ le
     (by simp_all) _ |>.smul _
 
-theorem archive_of_mix : W.Sees (S.mixTest z.U z.t v |>.read «L») x → cap
+theorem archive_of_mix : W.Sees (S.mixTest z.U z.t v |>.read «L») x → u
     :=
     by
   intro h
@@ -277,7 +277,7 @@ theorem flag_unswap : Ready z «S» m H → W.Assigns J k S.P.env x → W.Assign
     <| archive_unswap  hx F archive_of_mix h₁ h₂
   obtain ⟨-, hn, hf, -⟩ := sees_mix   («W» := «W»).mp h₁
   have : W.Sees (S.flagTest z.U z.t v |>.read «L») x ↔
-    u ∧ W.Sees F S.newMarks.read «L» x ∧
+    Res ∧ W.Sees F S.newMarks.read «L» x ∧
     (Q j Flagged «W» z S.P.angle.cut F S.d j.1 <| «X» «W» j x) ∧
     Q j Tapped «W» S.P.angle.cut F S.d j.1 0 <| «Z» «W» j x
   rw [flagTest, State.neutralTest, add_assoc, State.lockTest, add_right_comm ..,
@@ -402,7 +402,7 @@ theorem exchange_lab [Nonempty A] [L.WindowLaws] : Prepared z → v ∈ z.small 
       S.cost L.testPrice G S.archivePlus m H - S.resCost .idle m H + z.gain v ≤
     S.cost L.testPrice W S.mixTest z.U z.t v + S.cost L.testPrice S.archive := by
   have auxLemma [NeZero m] («P» : Doors z L m) : Ready z .. →
-    (fee S.flagTest read L).cost + V reserveReading «P» cost ≤
+    V fee S.flagTest read L cost + V reserveReading «P» cost ≤
       (S.mixTest z.U .. |>.read L).cost + V S.archive.read L cost
   intro hr
   conv_rhs => rw [← Read.prod_cost, ← Read.cost_comap <| .of_forall k S.swapZ_isIso]

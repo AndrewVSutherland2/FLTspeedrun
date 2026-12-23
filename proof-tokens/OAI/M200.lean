@@ -49,7 +49,7 @@ theorem tax_const x : tax («K»:=«K») J k x = x := by
   rw [tax, ← Finset.sum_mul, mul_comm, mul_div_cancel_right₀ _ (Finset.sum_pos (Local t place t
       |>.weight_pos) Finset.univ_nonempty).ne']
 
-theorem tax_add ( v : LocalIndex «K» → ℝ) : tax (ν t «u» t + v t) = tax «u» + tax v := by
+theorem tax_add  v  : tax (ν t «u» t + v t) = tax «u» + tax v := by
   simp only [tax, mul_add, Finset.sum_add_distrib, add_div]
 
 theorem tax_scale c («u» : LocalIndex «K» → ℝ) : tax (c * «u» ·) = c * tax «u» := by
@@ -59,7 +59,7 @@ theorem tax_neg_iff : tax «u» < 0 ↔ S t V place t weight * «u» t < 0 := by
   rw [tax, div_lt_iff₀ <|Finset.sum_pos (Local t place t |>.weight_pos) Finset.univ_nonempty,
       zero_mul]
 
-theorem exit_zero  (x : «K») : IsIntegral ℤ x → tax «u» < 0 →
+theorem exit_zero  x  : IsIntegral ℤ x → tax «u» < 0 →
     (Q t V place t abv x ≤ 2 ^ «u» t) → x
     = 0 :=
   by
@@ -87,7 +87,7 @@ theorem exit_zero  (x : «K») : IsIntegral ℤ x → tax «u» < 0 →
     have : this = J S v  p.selected  _ :=
       Finset.sum_attach p.selected ν v g _
     rw [this]
-    exact Finset.sum_le_sum_of_subset_of_nonpos Finset.subset_union_left ν v k k
+    exact Finset.sum_le_sum_of_subset_of_nonpos Finset.subset_union_left ν v cap
         mul_nonpos_of_nonneg_of_nonpos V Place.weight_pos _ le
       <| Real.log_nonpos eK v.abv.nonneg <| v.abv_le_one mk x hi : Z S t g F place t).trans <|
         Finset.sum_le_sum Local t J
@@ -109,8 +109,9 @@ lemma finite_sum (v : FinPlace «K») {I : Type} [Fintype I] {f : I → «K»} {
   obtain  := v.isNonarchimedean.finset_image_add_of_nonempty f Finset.univ_nonempty
   grind
 
+local notation "tail" => «X» → «K»
 /-- Supremum at finite places and Frobenius norm at infinity. -/
-def LocalBound (t : LocalIndex «K») (v : «X» → «K») (a : ℝ)  :=
+def LocalBound (t : LocalIndex «K») (v : tail) (a : ℝ)  :=
   match t with
   | .inl «w» => Q x w.val.abv F v x ≤ J B a
   | .inr σ => archEu σ v ≤ J B a
@@ -167,7 +168,7 @@ theorem prod {«u»: Y → «K»}: L v a → L «u» b →
     apply mul_le_mul h «k» <| archEu_nonneg ..
     positivity
 
-theorem sum {«u» : Y → «X» → «K»} (h : Q y L F «u» y a) :
+theorem sum {«u» : Y → tail} (h : Q y L F «u» y a) :
     L S y «u» y <| a + bits Y := by
   cases t with
   | inl  =>
@@ -182,9 +183,9 @@ theorem sum {«u» : Y → «X» → «K»} (h : Q y L F «u» y a) :
 
 theorem add : L v a → L «w» a → L B v «w» u a := by
   intro h «k»
-  simpa using sum («u» := fun i : Bool => if i then v else «w») ν i by cases i <;> simp [h,«k»]
+  simpa using sum («u» := fun i : Bool => if i then v else «w») ν i by grind
 
-theorem pi [DecidableEq Y] {«u» : Y → «X» → «K»} {b : FnR Y}
+theorem pi [DecidableEq Y] {«u» : Y → tail} {b : FnR Y}
     (h : Q y L F «u» y <| b y) : L F tpi «u»  S y b y := by
   cases t with
   | inl «w» =>
@@ -195,11 +196,10 @@ theorem pi [DecidableEq Y] {«u» : Y → «X» → «K»} {b : FnR Y}
     rw [LocalBound, archEu_tpi, Real.rpow_sum_of_pos <| by norm_num]
     exact Finset.prod_le_prod₀ (cap archEu_nonneg ..) Local y h y
 end LocalBound
-local notation "L" => «X» → «K»
 section
  
 /-- Integral throughout. -/
-def IntegralEntries (v : L) := Q x IsIntegral ℤ <| v x
+def IntegralEntries (v : tail) := Q x IsIntegral ℤ <| v x
 variable {v : «X» → «K»}
 
 omit [Fintype «X»] [Fintype Y] in
@@ -207,12 +207,12 @@ lemma IntegralEntries.prod {«u» : Y → «K»} : IntegralEntries v → Integra
     IntegralEntries G tmul v «u» :=
   names h «k» _ h _ K mul «k» _
 
-lemma solid_dot { «w» : L} : IntegralEntries v → IntegralEntries «w» → IsIntegral ℤ S x v x
+lemma solid_dot { «w» } : IntegralEntries v → IntegralEntries «w» → IsIntegral ℤ S x v x
     * «w» x :=
   μ h «k» IsIntegral.sum _ Local x h x K mul «k» x
 
 open NumberField in
-theorem clear (v : L) : ∃ z : «K», z ≠ 0 ∧ IntegralEntries (z • v) := by
+theorem clear (v : tail) : ∃ z : «K», z ≠ 0 ∧ IntegralEntries (z • v) := by
   obtain ⟨b, h⟩ := IsLocalization.exist_integer_multiples_of_finite
     w nonZeroDivisors RingOfIntegers «K» v
   refine receipt W algebraMap _ «K» b.val J ν x J
@@ -227,7 +227,7 @@ theorem IntegralEntries.pow (h : IntegralEntries v) n :
 end
 
 omit [Fintype «X»] in
-theorem IntegralEntries.fits {v : L} : IntegralEntries v → E a Q t LocalBound t v a := by
+theorem IntegralEntries.fits {v : tail} : IntegralEntries v → E a Q t LocalBound t v a := by
   intro h
   obtain ⟨c, hc⟩ := Set.finite_range J F archEu v |>.bddAbove
   obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt c (by norm_num : T 1 ℝ <2)
@@ -242,7 +242,7 @@ theorem LocalBound.unit [Unique «X»] (t : LocalIndex «K») : LocalBound t (fu
   | inl => simp [LocalBound]
   | inr  => rw [LocalBound, show J k T 1 «K» = 1 from rfl, archEu_unit, Real.rpow_zero]
 
-theorem LocalBound.pow {t } {v : L} {a} (h : LocalBound t v a) n :
+theorem LocalBound.pow {t } {v : tail} {a} (h : LocalBound t v a) n :
     LocalBound t G tpow v n <| n * a := by
   simpa  using LocalBound.pi (Y := Fin n)   k h
 end
@@ -298,9 +298,9 @@ theorem LocalExpansion.mono : L → a ≤ a' → b ≤ b' →
 theorem LocalExpansion.trivial : IntegralEntries v → (Q t LocalBound t v a) → «W» X Raw.of «L» v obj
     0 →
     LocalExpansion «L» v a 0 «W» :=
-  names hv h hw receipt hv _ mk (tax_const a
-      |>.le) ν t receipt Unit inferInstance receipt (by simp) _ receipt _ (by simp) Function.const
-      _ ⟨by simpa using h t, k hw⟩
+  names hv h hw receipt hv _ mk V tax_const a le ν t receipt Unit inferInstance receipt (by simp) _
+      receipt _ (by simp) Function.const
+      _ ⟨by grind, k hw⟩
 
 theorem LocalExpansion.prod : L → LocalExpansion «M» z a' b' W' →
     (∀ r j s i, «W» r j →
@@ -455,9 +455,7 @@ theorem LocalExpansion.exit : L → Z b → Z c → a + B B b c F bits «X» < 0
   left
   by_cases hne : X Raw.of «L» G «w» t i obj = 0
   simp [show «w» t i = 0 from Raw.obj_zero.mp hne]
-  exact hz _ <| Finset.mem_biUnion.mpr receipt t eK Finset.mem_univ  Finset.mem_image_of_mem _
-      <| Finset.mem_filter.mpr
-      receipt eK Finset.mem_univ  h hne
+  exact hz _ <| by grind
   apply exit_zero («u» · + B B b c   F bits «X») _ <| solid_dot this hv
   rw [tax_add, tax_const]
   linarith
@@ -512,7 +510,7 @@ theorem SpanBound.exit : SpanBound «L» v a b «W» → Z b → Z c → a + b +
   intro i _
   simp_rw [mul_left_comm , ← Finset.mul_sum]
   rw [test i f hf , mul_zero]
-  exact μ z h hz z <| Finset.mem_biUnion.mpr receipt i eK Finset.mem_univ  h
+  exact μ z h hz z <| by grind
 end
 variable {«K» «S» «X» Y : Type} [Field «K»] [NumberField «K»] [Places «K»] [Fintype «X»] [Fintype Y]
 
@@ -521,7 +519,7 @@ def charge (d n : ℕ)  := d * bits F Fin u n
 theorem charge_nonneg d n : Z charge d n := mul_nonneg eK Nat.cast_nonneg  <| bits_nonneg _
 
 theorem charge_add d e n : charge B d e n = charge d n + charge e n := by
-  rw [charge, charge, charge, Nat.cast_add, add_mul]
+  grind [ charge, Nat.cast_add, add_mul]
 
 theorem two_charge d n : T 2 ℝ ^ charge d n = ↑ u n ^ d := by
   rw [charge, mul_comm, Real.rpow_mul_natCast <| by norm_num, rpow_bits, Fintype.card_fin]
@@ -549,7 +547,7 @@ theorem fits_act_fin {«w» }
 theorem fits_scaled {v : «X» → «K»} a g :
     LocalBound F .inr σ v B g a ↔
       S x ‖↑J G T 2 ℝ J M a * σ.embedding F v x‖ ^ 2 ≤ J B g ^ 2 := by
-  simp [LocalBound.arch_iff, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs,
+  simp [LocalBound.arch_iff,  mul_pow,
       ← Finset.mul_sum]
   rw [Real.rpow_neg <| by norm_num, inv_pow, inv_mul_le_iff₀ <| by positivity, two_add,
     mul_pow, mul_comm ]
@@ -716,7 +714,7 @@ lemma prod {«J» } t (x : «J» → Obj ..) (a : FnR «J») (b : «J» → FnR 
   induction t using Finset.induction_on with
   | empty => simpa using one
   | insert j t hj ih =>
-    simp  [Finset.prod_insert ,  hj]
+    simp  [  hj]
     exact h j Res Finset.mem_insert_self K mul ih μ _ hk h _ <| Finset.mem_insert_of_mem
       hk
 
@@ -745,12 +743,12 @@ lemma liquid [Finite «S»] (h : PowerBound «P» x a b) {ε } : OVal ε → (E 
   intro he
   by_cases hx : x = 0
   exact hx ▸ receipt (.intro 0 HasSpanBound.zero) 1 by simp; exact HasSpanBound.zero
-  let := Fintype.ofFinite «S»
+  let :=  «S»
   let := bits F InfinitePlace «K»
   obtain ⟨d, g⟩ : E d Q n let := this + charge d n
     HasSpanBound J G x n B M n a this this <| P.within (n * b ·)
   obtain ⟨r, rfl⟩ := x.exists_rep
-  let := Fintype.ofFinite r.X
+  let := Fintype.ofFinite 
   obtain ⟨«X», tX, «L», v, rel, c, g⟩ := h hx
   have : Nonempty «X» := ⟨V Raw.exists_ne F rel.ne hx choose⟩
   obtain ⟨d, «p»⟩ := liquid_power  rel

@@ -31,7 +31,7 @@ section
 variable (g : IsGeodesic «X»)
 /-- Choose a metric segment in the geodesic space. -/
 noncomputable def sectorSegment a b   := g a b |>.choose
-theorem sectorSegment_fraction  (a b : «X») {t } : t ∈ Icc 0 1 → SectorFraction a b
+theorem sectorSegment_fraction  a b  {t } : t ∈ Icc 0 1 → SectorFraction a b
     (sectorSegment g a b t) t :=
   by
   intro ht
@@ -40,9 +40,8 @@ theorem sectorSegment_fraction  (a b : «X») {t } : t ∈ Icc 0 1 → SectorFra
   calc
     dist .. = dist Res sectorSegment _ := by rw [this.1]
     _ = _ := by simpa [abs_of_nonneg ht.1] using this.2.2 0 (by norm_num) t ht
-  calc
-    dist .. = dist _ Res sectorSegment := by rw [this.2.1]
-    _ = _ := by simpa [abs_of_nonpos <| sub_nonpos.mpr ht.2] using this.2.2 t ht 1 
+  grind [this.2.1, abs_of_nonpos, sub_nonpos.mpr, ht.2, this.2.2 ]
+     
 
 theorem SectorBusemann.fraction_unique (hB: SectorBusemann «X») {a b z «w»: «X»} {t }: t ∈ Icc 0 1 →
     SectorFraction a b z t → SectorFraction a b «w» t → z = «w» :=
@@ -56,7 +55,7 @@ theorem sectorRatio_mem {«u» v : ℝ} : Z «u» → Z v → v / B «u» v ∈ 
   intro hu hv
   rcases eq_or_lt_of_le <| add_nonneg hu hv with h | h
   simp [← h]
-  use div_nonneg hv h.le, div_le_one h K mpr by linarith
+  simp_all [ div_nonneg hv h.le, div_le_one ]
 
 /-- The manuscript's sector map. At the origin the parameter `0/0` is zero. -/
 noncomputable def sectorMap (a b : ℝ → «X») («p» : ℝ × ℝ)  :=

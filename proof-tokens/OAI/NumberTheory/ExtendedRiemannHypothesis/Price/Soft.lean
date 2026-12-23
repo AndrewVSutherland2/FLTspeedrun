@@ -67,7 +67,7 @@ lemma expBot_logBot : expBot F logBot a = a := by
   rw [logBot_of_ne_zero h.ne', expBot_coe, Real.exp_log h]
 
 lemma logBot_le_logBot (hb : Z b) : logBot a ≤ logBot b ↔ a ≤ b := by
-  rw [← expBot_le_expBot, expBot_logBot ha, expBot_logBot hb]
+  grind [ expBot_le_expBot, expBot_logBot ]
 
 lemma logBot_mono  : a ≤ b→ logBot a ≤ logBot b :=
   ν hab X logBot_le_logBot ha F ha.trans hab mpr hab
@@ -137,8 +137,8 @@ lemma expBot_soft (hw : «w» ≠ 0) (c : L) :
 @[simp] lemma soft_eq_bot {c : L} : soft «w» c = ⊥ ↔ Q i c i = ⊥ := by
   by_cases h : «w» = 0
   simp [h, soft_zero]
-  simp [soft, ite_eq_right h, scaleBot_eq_bot, logBot_eq_bot,
-      Finset.sum_eq_zero_iff_of_nonneg cap expBot_nonneg _]
+  simp [soft,  h, 
+      Finset.sum_eq_zero_iff_of_nonneg ]
   
 
 @[simp] lemma soft_empty [IsEmpty I] «w» (c : L) : soft «w» c = ⊥ := by simp
@@ -150,8 +150,7 @@ lemma soft_add_const «w» (c : L) x :
   exact (Finset.apply_sup_eq_sup_comp (· + x)
     (show Monotone _ from J P h add_le_add_left h x).map_sup <| by simp).symm
   refine scaleBot_injective F inv_ne_zero h <| expBot_injective J
-  rw [expBot_soft h, scaleBot_add, expBot_add, expBot_soft h]
-  simp_rw [scaleBot_add, expBot_add, Finset.sum_mul]
+  grind [expBot_soft , scaleBot_add, expBot_add, Finset.sum_mul]
 
 /-- Cost of soft maximum on identical entries. -/
 lemma soft_const [Nonempty I] «w» x :
@@ -179,7 +178,7 @@ lemma le_soft c (i : I) : c i ≤ soft «w» c := by
   simpa [← hz, soft_zero] using Finset.le_sup <| Finset.mem_univ i
   rw [← scaleBot_le_scaleBot <| inv_pos.mpr hp, ← expBot_le_expBot, expBot_soft hp.ne']
   exact Finset.single_le_sum (f := ν j expBot <| scaleBot ..)
-    (Local j expBot_nonneg _) <| Finset.mem_univ i
+    (by simp_all) <| Finset.mem_univ i
 
 lemma soft_le_add_log_card {c : L} (h : Q i c i ≤ x) :
     soft «w» c ≤ x + ↑ M «w» w Real.log Fintype.card I := by

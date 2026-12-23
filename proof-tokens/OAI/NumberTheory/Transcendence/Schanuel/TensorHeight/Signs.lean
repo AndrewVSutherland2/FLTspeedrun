@@ -59,7 +59,7 @@ theorem tintMask [DecidableEq «X»] (f : I → «X» → ℂ)
         (if x ∈ t then 1 else 0) = if x ∈ s then 1 else 0
     have := Finset.card_filter_add_card_filter_not (s := s) (σ · = 1)
     by_cases b : V s.filter (σ · = 1) card < J B n
-    refine receipt (-1) _ mk b ν x J
+    refine receipt J M 1 _ mk b ν x J
     by_cases hx : x ∈ s <;> rcases hσ x with «u»|«u» <;> simp [d₀, hx, «u»]
     use 1, s.filter (¬ σ · = 1)
     constructor
@@ -131,8 +131,8 @@ theorem tint_pi {A : TyOn I} [Each Fintype A] [DecidableEq I]
     have := Fintype.card_eq_zero_iff.mp hn
     simp_all [ tint_subsingleton]
   | succ n ih =>
-    obtain ⟨i⟩ := Fintype.card_pos_iff.mp <| show OVal Fintype.card I by omega
-    apply (h i K prod ih _ (ν j h _) <| by simp [ hn]).pull
+    obtain ⟨i⟩ := Fintype.card_pos_iff.mp <|  by linarith
+    apply (h i K prod ih _ (by tauto) <| by simp [ hn]).pull
       <| Equiv.piSplitAt ..
     tauto
 
@@ -247,6 +247,6 @@ theorem benign_power {m }
   refine Finset.sum_le_sum Local i (Finset.sum_le_sum Local y show S x ‖g ..‖ ^ 2 ≤ S x ‖f i x‖ ^ 2
       from
       Finset.sum_le_sum Local x J).trans <| by simp
-  rcases hd a.1 ν j (x j, y j) with e|e
+  rcases hd a.1 ν j (by tauto) with e|e
   simp [g, e]
   simp [g, e]

@@ -83,13 +83,13 @@ variable {«S» «K» «X» Y «Z»} [Field «K»] {v : AbsoluteValue «K» ℝ}
 lemma trivAV_apply x : trivAV «K» x = if x = 0 then 0 else 1 := rfl
 lemma trivAV_eq_one {x }  : x ≠ 0→ trivAV «K» x = 1 := ν hx ite_eq_right hx
 lemma trivAV_le_one x : trivAV «K» x ≤ 1 := by
-  simp  [trivAV_apply]; split <;> simp
+  grind  [trivAV_apply]
 
 lemma trivAV_ultra «K» [Field «K»] : IsNonarchimedean <| trivAV «K» := by
   intro x y
   by_cases hx : x = 0
   simp [hx]
-  exact trivAV_le_one _ K trans trivAV_eq_one hx K symm.le.trans le_max_left ..
+  simp_all [ trivAV_le_one , trivAV_eq_one , le_max_left ]
 
 namespace FlexPrice
 variable («P» : FlexPrice «S» v)
@@ -102,7 +102,7 @@ lemma val_zero : L 0 = ⊥ := P.val_eq_bot.mpr rfl
 
 @[simp]
 lemma real_zero : P.real «L» 0 = 0 := by simp [real]
-lemma val_eq_real  {«T» : «X» → «K»}  : «T» ≠ 0→ L «T» =  P.real «L» «T» :=
+lemma val_eq_real  {«T» }  : «T» ≠ 0→ L «T» =  P.real «L» «T» :=
   ν hT WithBot.unbotD_eq_iff.mp rfl |>.resolve_right
     ν h hT <| P.val_eq_bot.mp h.1
 
@@ -135,7 +135,7 @@ lemma val_pull_le  «T» {f : Y → «X»}  : M.Local «L» f→
 lemma val_equiv  (e : «X» ≃ Y)
      : L.Local «M» e→ ( Q x «T» x = U F e x) → L «T» = P.val «M» U :=
   μ he h le_antisymm G P.val_le_of_pull he h
-    <| P.val_le_of_pull he.symm ν y by rw [h, e.apply_symm_apply]
+    <| P.val_le_of_pull he.symm ν y by grind
 
 variable («L» «T») (e : Y ≃ «X»)
 lemma val_comap : P.val F L.comap e J W «T» e = L «T» :=
@@ -192,7 +192,7 @@ lemma val_const c [Nonempty «X»] : P.val L J k c = logBot F v c := by
   rw [show _ = c • k 1 from  mul_one _ |>.symm,
     P.val_smul, P.val_one, add_zero]
 
-lemma entry_le_val  «T» (x : «X») : logBot w v «T» x ≤ P.val L «T» := by
+lemma entry_le_val  «T» x  : logBot w v «T» x ≤ P.val L «T» := by
   have : Nonempty «X» := .intro x
   rw [← P.val_const L]
   exact P.val_pull_le «T» <| L.local_const L x
@@ -203,8 +203,7 @@ lemma val_pure {L «T» } (hT : L.Pure «T») (x : «X») (hx : Q y v F «T» y 
   apply le_antisymm _ <| P.entry_le_val ..
   have : Nonempty «X» := .intro x
   by_cases hz : «T» x = 0
-  exact (P.val_eq_bot.mpr <| funext ν y v.eq_zero.mp <| le_antisymm (by simpa [hz] using hx y)
-      <| v.nonneg _).le.trans bot_le
+  exact (P.val_eq_bot.mpr <| funext ν y v.eq_zero.mp <| by simp_all).le.trans bot_le
   rw [← P.val_const L]
   apply P.val_le_of_pull_mul L.local_id <| L.pure_const _⁻¹ |>.mul hT
   intro y
@@ -261,7 +260,7 @@ lemma real_tpi {I } [Fintype I] {A : TyOn I} [Each Finite A]
     P.real F Layout.pi L F tpi «T» = S i P.real F L i F «T» i := by
   apply WithBot.coe_eq_coe.mp
   rw [← P.val_eq_real _ <| tpi_ne_zero hT, P.val_tpi, WithBot.coe_sum]
-  exact Finset.sum_congr rfl Local i P.val_eq_real _ <| hT i
+  simp_all [ Finset.sum_congr , P.val_eq_real ]
 end FlexPrice
 end
 

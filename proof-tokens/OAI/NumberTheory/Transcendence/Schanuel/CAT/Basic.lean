@@ -27,7 +27,7 @@ def chord t   := Space.segment a b t |>.choose
 local notation "L" => chord a b
 theorem between t : Between dist a b F L t t :=
   Space.segment ..|>.choose_spec.1
-theorem cn  t (z : «X») :
+theorem cn  t z  :
     dist z F L t ^ 2 ≤
       C 1 t * dist z a ^ 2 + t * dist z b ^ 2 - C 1 t * t * dist a b ^ 2 :=
   Space.segment ..|>.choose_spec.2 z
@@ -35,11 +35,11 @@ theorem cn  t (z : «X») :
 @[simp] theorem chord_same  t : chord a a t = a := by
   simpa using between a a t |>.2
 
-theorem dist_chord_le ( c d : «X») t :
+theorem dist_chord_le  c d  t :
     dist F L t W chord c d t ≤ C 1 t * dist a c + t * dist b d :=
   Space.wires («X» := «X»).convex _ _ _ _ _ _ _ t.2 Res between <| between ..
 
-theorem dist_chord_tip ( c : «X») t : dist F L t W chord a c t ≤ t * dist b c := by
+theorem dist_chord_tip  c  t : dist F L t W chord a c t ≤ t * dist b c := by
   simpa using dist_chord_le a b a ..
 
 def halfTime : I := by

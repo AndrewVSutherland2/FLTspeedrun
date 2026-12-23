@@ -146,7 +146,7 @@ lemma empirical [Costs] [Fintype «X»] [Nonempty «X»] (h : P.Valid)
       intro s
       rw [Pi.sub_apply, System.loss, System.loss, sub_sub_sub_comm]
       exact sub_le_self _ p sub_nonneg.mpr R.price_le F P.generic_lab s _
-          (charges_zero m α b _) <| charges_mono m α hb <| by positivity : R.debit 
+          (by simp_all) <| charges_mono m α hb <| by positivity : R.debit 
  .. ≤
         R.debit .. + _ )
     <| h.pf R.trial _ «V» this «M»
@@ -200,10 +200,8 @@ end
 lemma arch_expect {I «J» : Type} [Fintype I] U (f : «J» → FnR I) («F» : FnR I)
     (h : Q i «mk» U J F f i ≤ const U F «F» i) :
     «mk» U (𝔼 i, f · i) ≤ const U (𝔼 i, «F» i) := by
-  simp  [Fintype.expect_eq_sum_div_card, div_eq_inv_mul]
-  rw [mk_const_mul, const_mul]
-  apply smul_le_smul_of_nonneg_left _ <| by positivity
-  simp_all [mk_sum,  sum_le_sum]
+  simp_all  [Fintype.expect_eq_sum_div_card, div_eq_inv_mul,mk_const_mul, const_mul,
+      smul_le_smul_of_nonneg_left ,mk_sum,  sum_le_sum]
 
 variable [Each Fintype «X»]
 

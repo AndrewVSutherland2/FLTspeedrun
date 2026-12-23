@@ -24,9 +24,9 @@ variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ}
   («Z» : ScaledModel v κ)
 
 /-- Radial profile probe (for `Radial a f`). Includes windows and profiles with tails. -/
-def win I («S» : Shape)  : ℝ→ ( FnR ℝ) → Probe Z.series I J w S.X Z.R :=
+def win I («S» : Shape)  : ℝ→  FnR ℝ → Probe Z.series I J w S.X Z.R :=
   μ a f Probe.pack Z.u ν i Z.lab i |>.raster I «S» a (f <| Z.b i * ·)
 
 /-- Radial profile on a subsector, just floor elsewhere. -/
-def view (c : Cut) («S» : Shape)  : ℝ→ ( FnR ℝ) →
+def view (c : Cut) («S» : Shape)  : ℝ→  FnR ℝ →
     Probe Z.series c.I J w S.X Z.R := μ a f Z.win c.J «S» a f |>.focus _ <| up a

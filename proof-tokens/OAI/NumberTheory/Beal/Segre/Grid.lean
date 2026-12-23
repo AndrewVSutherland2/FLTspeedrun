@@ -102,7 +102,7 @@ lemma fits : G.mesh.Fits g D t := by
     grind [ g.all_lo, g.all_hi]
     let := r * C M 2 z  B x y
     have : |this| ≤ 12*d
-    rw [(by linear_combination B x y*he - 2*hz : this =
+    rw [(by grind : this =
         C r₁ r₂*C x y), show 12*d
       = 6*d*2 by ring]
     grind [mul_le_mul]
@@ -176,7 +176,7 @@ lemma exists_gain_gt g D {t b } : Z t → b < D.len * t → ∃ «M» : Mesh, M.
     have := D.hi_pos
     fun_prop (disch := grind) : ContinuousAt ..).continuousWithinAt.eventually p lt_mem_nhds
       hb.trans_eq (by
-    simp [f, Band.len, div_div_div_cancel_right₀ _] : f 0 = D.len * t).symm).exists
+    grind [ Band.len, div_div_div_cancel_right₀ ] : f 0 = D.len * t).symm).exists
   obtain ⟨«G»⟩ : Nonempty <| Grid ..
   obtain ⟨«C»,hC⟩ := exists_gt <| max 0 <| t*D.hi / d^2
   obtain ⟨N,hN,hf,h⟩ := isCompact_Icc (a := D.lo/2) (b := D.hi/2).finite_cover_balls hd.pos

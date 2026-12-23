@@ -44,9 +44,9 @@ theorem area_cons_closed : x + a.sum = 0 → area (x::a) = area a := by
   induction a with
   | nil => simp
   | cons _ _ ih =>
-    rw [List.reverse_cons, area_append, ih, area_singleton, area_cons,
+    grind [List.reverse_cons, area_append, area_singleton, area_cons,
       List.sum_reverse, List.sum_singleton, wedge_flip]
-    ring
+    
 
 @[simp] theorem area_map_neg : area (a.map (-·)) = area a := by
   induction a with
@@ -70,14 +70,12 @@ theorem Flow.pair {l x y } : G.Flow l x → G.Flow l y → G.Flow l G Map.pair x
   constructor
   intro
   ext <;> simp [ Prod.fst_sum, Prod.snd_sum, hx.sum, hy.sum]
-  intro d hd
-  simp [ hx.neg d hd, hy.neg d hd]
+  simp_all [ hx.neg , hy.neg ]
 
 variable [IsAddTorsionFree A]
 theorem Flow.zero (h : G.Flow b «u») d : d ∉ b → G.flip d = d → «u» d = 0 := by
-  intro hd hs
-  apply neg_eq_self.mp
-  simpa [hs] using h.neg d hd |>.symm
+  grind [ neg_eq_self.mp
+  , h.neg] 
 
 theorem sum_boundary_eq [Fintype «V»] : b.Nodup → (J Local d b G.flip d = d) →
     (∀ d ∉ b,«u» F G.flip d
@@ -116,7 +114,7 @@ theorem Disk.closed : G.Disk b → (J Local d b G.flip d = d) → G.Disk [] := b
     intro x hx
     obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hx
     apply P hu.zero <| hs d hd
-    simp : b.map «u» = List.replicate ..), area_replicate_zero]
+    simp : b.map «u» = List.replicate ..)]
   
 end -- Flow
 
@@ -130,8 +128,8 @@ theorem Disk.rename : G.Disk b → V G.rename e Disk w b.map onDart e := by
   rw [← this, List.map_map]
   refine h _ ⟨ν v hu.sum _, μ d hd J⟩
   rw [Function.comp_apply, ← rename_flip_apply]
-  exact hu.neg _ <| mt (List.mem_map_of_injective J P h by
-    simpa [onDart] using congrArg F onDart e.symm h).mp hd
+  exact hu.neg _ <|  by
+    simp_all
 
 theorem Panel.rename {n } {terminal : «V» → Option F Fin n}
     (h : G.Panel terminal) : G.rename e K Panel terminal ∘ e.symm := by
@@ -344,14 +342,14 @@ theorem Subs.pull {x «u» } : newW.Admissible x «u» → E u' old.Admissible x
       (Q s u' F old.stub s = «u» F newW.stub s) ∧ totalArea u' = totalArea «u» := by
   intro hu
   cases h with
-  | refl => exact receipt _ hu mk (k rfl) rfl
+  | refl => exact receipt _ hu mk J k rfl rfl
   | replace _ h₁ h₂ lift disk =>
     have := admissible_iff h₂ |>.mp hu
     rw [disk _ this]
     obtain ⟨v, hv, he, ha⟩ := lift _ (by simp) <|
         this.boundary_sum F List.nodup_ofFn.mpr newW.inj <|
       by simp [newW.fixed]
-    refine receipt v (admissible_iff h₁ |>.mpr hv) mk J ha
+    refine receipt v F V admissible_iff h₁ mpr hv mk J ha
     rw [List.map_ofFn, List.map_ofFn] at he
     exact congrFun <| List.ofFn_injective he
 
@@ -451,8 +449,8 @@ theorem glue_subs [Finite I] {W' } (h : Q i «W» i K Subs W' i)
   apply h i |>.unique _ y «w» hy hw
   intro a b ha hb
   simpa using hu ⟨i,a⟩ ha |>.trans X hu ⟨i,b⟩ hb symm
-  use (P P P Map.join_preconn_iff J V W' conn) K mpr
-      (P P P Map.join_preconn_iff J V «W» conn) |>.mp hp.preconn, each, μ v hv by
+  use P P P Map.join_preconn_iff J V W' conn K mpr
+      P P P Map.join_preconn_iff J V «W» conn |>.mp hp.preconn, each, μ v hv by
     obtain ⟨i,v⟩ := v
     apply (flip_other W' φ hinv i _ <| W' i |>.sep v hv).trans
     rw [W' i |>.term_fixed v hv]

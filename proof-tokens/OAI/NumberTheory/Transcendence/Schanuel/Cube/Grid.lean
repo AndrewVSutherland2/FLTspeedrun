@@ -48,7 +48,7 @@ open Function
 lemma expect_reset (hn : OVal n) (f : FnR _) i :
     𝔼 x ∈ grid ι n, f x = 𝔼 x ∈ grid ι n, 𝔼 «k» ∈ range n, f W update x i «k» := by
   symm
-  let σ : (FnN ι) × ℕ → _ := fun mk x «k» => (update x i «k», x i)
+  let σ : FnN ι × ℕ → _ := fun mk x «k» => (update x i «k», x i)
   let t := grid ι n ×ˢ range n
   have inv : J Local a t σ F σ a = a
   simp_all [σ]
@@ -105,8 +105,8 @@ lemma pos_step n i «k» : L n G step i «k» = J C T «k» ℝ  n • v i := by
 
 lemma dist_pos_step n x i «k» :
     dist G L n x G L n B x G step i «k» = «k»/n * ‖v i‖ := by
-  rw [dist_comm, pos_add, dist_eq_norm, add_sub_cancel_left, pos_step,
-    norm_smul, Real.norm_of_nonneg <| by positivity]
+  simp_all [dist_comm, pos_add, dist_eq_norm, add_sub_cancel_left, pos_step,
+    norm_smul, Real.norm_of_nonneg ]
 
 lemma norm_pos (hx : x ∈ box ι m) n : ‖ L n x‖ ≤ m/n * extent v := by
   apply fee norm_sum_le trans
@@ -159,7 +159,7 @@ lemma cell_add x : y ∈ box ι b → ∃ z ∈ box ι 1, L B x y = L x + z := b
 
 lemma cell_dist v n (x : FnN ι) :
     dist W pos v n F L x W pos v M n b x ≤ (n:ℝ)⁻¹ * extent v := by
-  let y  := (cell b x  * b)
+  let y  := L x  * b
   let  := (x · % b)
   have e : y+this = x
   ext i

@@ -90,7 +90,7 @@ theorem ae_winner N : ∀ᵐ r ∂logHaar, r < B.lo ∨ ∃ j : Fin  u N, Winner
   have := auxLemma hr he hj
   refine .inr ⟨j, hr, this, ν hk J⟩
   exact lt_of_not_ge ν h hk <| region_unique
-    (auxLemma hr he k h.trans <| hj _) this
+    (by grind) this
 
 theorem integral_region_inv (j : Fin  u N) :
     ∫ r in region «B» j, r⁻¹ ∂logHaar = prob «B» j / B.lo := by
@@ -208,7 +208,7 @@ theorem eventually_cap {j } : Winner z.B j r → tail «T» atTop V L «T» «ca
   have auxLemma {a } ha  b c :
     tail «T» atTop b * M z.h «T» + c ≤ a * (z.h*«T»^2)
   filter_upwards [z.eventually_step one_pos <| max c 0,
-    tendsto_id.const_mul_atTop ha K eventually eventually_ge_atTop _] with «T» h h'
+    tendsto_id.const_mul_atTop ha K  eventually_ge_atTop _] with «T» h h'
   change u b ≤ a * «T» at h'
   simp at h
   linarith [mul_le_mul_of_nonneg_right h' h.2]
@@ -309,7 +309,7 @@ theorem eventually_bounded :
   refine le_of_eq <| P Port.depth_zero _ hc hr J
   rcases le_total r z.B.lo with hb|hb
   exact z.cheap γ σ j hc hp hr hb
-  exact ht r hb <| le_of_not_ge (h mk hb ·)
+  exact ht r hb <| by grind
 
 theorem eventually_window : tail «T» atTop Window 0 <| z.sent γ σ lower j «T» := by
   obtain ⟨f,hf,h⟩ := z.eventually_bounded ..
@@ -347,12 +347,12 @@ theorem tends_sent :
     rw [P P Band.lid_of_mem this]
     show max 0 C _ Res (z.port ..).line = _
     rw [P P Port.channel_eq_cap
-        μ «k» h ho «k» <| Fin.castSucc_injective _ |>.ne h,
+        μ «k» h ho «k» <| by grind,
       he, z.line_gap, sub_self, zero_mul, sub_zero]
     rw [P Port.depth_zero _ hc hr <| ho j e, Band.lid_of_notMem]
     exact ν hj e <| region_unique (by simpa [region] ) hk.mem :
         ∀ᵐ r ∂logHaar, tail «T» atTop z.sent γ σ lower .. = z.target ..)] with r hr
-  exact tendsto_const_nhds.congr' <| hr.mono μ _ hT by simp [hT]
+  exact tendsto_const_nhds.congr' <| hr.mono μ _ hT by grind
 
 /-!
 # Residual capacity correction
@@ -373,8 +373,8 @@ theorem reduction_eq «T» r: z.reduction γ «T» r
 
 theorem line_shift «T» r j :
     V L «T» line j r - X z.curve 0 «T» line j r = γ j / r := by
-  rw [curve_line, curve_line, Pi.zero_apply, zero_div]
-  abel
+  simp_all [ curve_line, Pi.zero_apply, zero_div]
+  
 
 theorem reduction_le {«K» } (hK: Q j |γ j| ≤ «K») «T» {r }:
     OVal r → |z.reduction γ «T» r| ≤ «K» / r := by

@@ -14,7 +14,7 @@ section -- ShortEntry
 variable {x y : «K»} {a b}
 lemma ShortEntry.mono : ShortEntry a x → a ≤ b → ShortEntry b x :=
   names h g «k» ⟨h «k» |>.1, ν σ h «k» |>.2 σ |>.trans
-    <| Real.rpow_le_rpow_of_exponent_le (by norm_num) g⟩
+    <| by simp_all⟩
 
 lemma ShortEntry.mul (h : ShortEntry a x) (g : ShortEntry b y) : ShortEntry B a b <| x*y :=
   by
@@ -50,7 +50,7 @@ variable {A «B» : Set G Obj «K» «S»} {c b c' b' x}
 
 lemma Tests.zero A c b [Fintype «X»] («L» : Layout «S» «X») :
     Tests A c b «L» (0 : L) :=
-  mk∅by simpa using Real.rpow_nonneg (by norm_num) b
+  mk∅by simp_all [ Real.rpow_nonneg ]
 
 lemma DualBound.zero (A : Set <| tail) c b : DualBound A c b 0 := by
   intro «X» _ «L» t e
@@ -63,8 +63,8 @@ lemma Tests.of_family {«J» } [Fintype «X»] {«L» t }
         (∀ f : L, (Q x ShortEntry c <| f x) →
       (J Local i «u» S x f x * «w» i x = 0) → S x f x * t x = 0) → Tests A c b «L» t := by
   intro hb hw h
-  refine receipt _ (Nat.cast_le.mpr Finset.card_image_le
-      |>.trans hb) mk J names f ht g h f ht μ _ hi g _ <| Finset.mem_image_of_mem _ hi
+  refine receipt _ F V Nat.cast_le.mpr Finset.card_image_le trans hb mk J names f ht g h f ht μ _
+      hi g _ <| Finset.mem_image_of_mem _ hi
   grind
 variable [Fintype «X»] {«L» } {t : «X» → «K»} (h : Tests A c b «L» t)
 include h in
@@ -90,11 +90,11 @@ lemma Tests.ticket : DualBound A c b X Raw.of «L» t obj := by
   grind
 
 lemma DualBound.refl (h : x ∈ A) c : DualBound A c 0 x :=
-  fun _ _ _ t e => mk{t}by  simpa [e]
+  fun _ _ _ t e => mk{t}by  simp_all
 lemma DualBound.mono : DualBound A c b x → A ⊆ «B» → c' ≤ c → b ≤ b' → DualBound «B» c' b' x := by
   intro h hab hc hb «X» _ «L» t e
   obtain ⟨«W»,hw,hA,g⟩ := P h _ e
-  use «W», hw.trans <| Real.rpow_le_rpow_of_exponent_le (by norm_num) hb, μ _ hw hab <| hA _ hw,
+  use «W», hw.trans <| by simp_all, μ _ hw hab <| hA _ hw,
     μ f ht g f ν x ht x |>.mono hc
 
 include h in
@@ -112,7 +112,7 @@ lemma Tests.trans (g: Q «w» X Raw.of «L» «w» obj ∈ A →
   simp
   apply (P Finset.sum_le_card_nsmul _ Local «w» hw' «w»).trans
   simpa  using mul_le_mul_of_nonneg_right hw
-    <| Real.rpow_nonneg (by norm_num) b'
+    <| by positivity
   grind
   intro «w» hm
   exact hg ⟨«w»,hm⟩ f ht μ z hz r z <| Finset.mem_biUnion.mpr receipt _ eK Finset.mem_univ  hz
@@ -140,7 +140,7 @@ lemma words_mono : A ⊆ «B» → Words A n ⊆ Words «B» n := names h _ hx S
 lemma word_induction {«p» : ℕ → Obj .. → Prop} (h : x ∈ Words A n) (one : «p» 0 1)
     (atom : R m x OVal m → (m,x) ∈ A → «p» m x)
     (mul : ∀ m x n y, «p» m x → «p» n y → «p» B m n M x y) : «p» n x := by
-  apply Submonoid.closure_induction (motive := Local i «p» i.1.toAdd i.2) _ one (cap cap P P mul) h
+  apply Submonoid.closure_induction (motive := Local i «p» i.1.toAdd i.2) _ one (by simp_all) h
   rintro _ ⟨_,_,rfl⟩
   simp_all
 
@@ -148,8 +148,8 @@ lemma word_union : x ∈ Words (A ∪ «B») m → ∃ i j, i+j=m ∧ x ∈ Word
   intro h
   refine word_induction h ⟨_,_,zero_add _,_,word_one,_,word_one,one_mul _⟩ J J
   rintro n x hn (g|g)
-  exact receipt _ _ receipt (add_zero _) _ receipt (word_single g hn) _ mk word_one mul_one _
-  exact receipt _ _ receipt (zero_add _) _ receipt word_one _ mk (word_single g hn) one_mul _
+  exact receipt _ _ receipt eK add_zero _ receipt (word_single g hn) _ mk word_one mul_one _
+  exact receipt _ _ receipt eK zero_add _ receipt word_one _ mk (word_single g hn) one_mul _
   rintro _ _ _ _ ⟨i,j,rfl,a,ha,b,hb,rfl⟩ ⟨«k»,l,rfl,c,hc,d,hd,rfl⟩
   exact ⟨_,_,add_add_add_comm ..,_,word_mul ha hc,_,word_mul hb hd,mul_mul_mul_comm ..⟩
 
@@ -177,7 +177,7 @@ def Obj.Light (x : tail) c   := ∃ r : Raw .., r.obj = x ∧ r.Light c
 
 variable {x y : Obj «K» «S»} {a b c}
 lemma Obj.light_obj {r : Raw «K» «S»} : r.obj.Light c ↔ r.Light c := by
-  refine ⟨ν ⟨s,e,d,hd,h⟩  J,(receipt r rfl ·)⟩
+  refine ⟨ν ⟨s,e,d,hd,h⟩  J,(by tauto)⟩
   use d, hd
   intro
   rcases Raw.obj_eq.mp e.symm with ⟨f,hv⟩|⟨z⟩
@@ -324,7 +324,7 @@ lemma mono : Single A m x «p» → A ⊆ «B» → «p» ≤ q → Single «B»
   receipt D f mk (s.trans g) ν c t c |>.mono (by rfl) le_rfl l
 
 lemma zero (A : Alpha «K» «S») m «p» : Single A m 0 «p» :=
-  receipt ∅ Set.finite_empty mk (Set.empty_subset _) k P DualBound.zero _
+  receipt ∅ Set.finite_empty mk eK Set.empty_subset k P DualBound.zero _
 lemma atom : (m,x) ∈ A → OVal m → Single A m x 0 :=
   μ h hm ⟨_,Set.finite_singleton _,Set.singleton_subset_iff.mpr h,
     DualBound.refl <| word_single rfl hm⟩
@@ -423,7 +423,7 @@ lemma word_unmap (hx : x ≠ 0) {A : Alpha «K» S'} {m } : Obj.map f x ∈ Word
   rwa [Obj.map_map,Obj.map_congr (by
     intro a ha
     obtain ⟨_,rfl⟩ := Obj.supp_of_dvd_map hx dvd ha
-    exact congrArg f <| h _ : Set.EqOn _ id z.supp),Obj.map_id]
+    exact by grind : Set.EqOn _ id z.supp),Obj.map_id]
   intro m a n b ha hb dvd
   simp
   exact word_mul w ha fee dvd_mul_right trans dvd p hb fee dvd_mul_left trans dvd

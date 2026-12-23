@@ -73,7 +73,7 @@ lemma orth_exists {r } {A : L} (ha : gram A |>.PosDef) : Nonempty <| Orth r A :=
   simpa [LDL.lowerInv] using this.symm
   intro y hy
   exact mul_eq_zero_of_right _
-    <| LDL.isLowerTriangular_lowerInv ha <| show y < x from Finset.mem_Iio.mp hy
+    <| LDL.isLowerTriangular_lowerInv ha <| by simp_all
   intro x y this
   simp [gram_mul, ← LDL.diag_eq_lowerInv_conj, LDL.diag, this]
 namespace Orth
@@ -114,7 +114,7 @@ lemma initial {«k» } [Fintype «k»] [DecidableEq «k»] (f : «k» → i) : F
   rw [submatrix_apply, Matrix.mul_apply, Matrix.mul_apply]
   refine Fintype.sum_of_injective _ hf _ _ (J) k rfl
   intro y hy
-  rw [O.tri <| h x y hy, zero_mul]
+  rw [O.tri <| by tauto, zero_mul]
   let «W» : Orth ⟨_, r.injective.comp hf⟩ <| A.submatrix f id
   use O.pos.submatrix hf, O.L.submatrix f f, k O.diag _, O.tri
   intro x y hxy; exact this ▸ O.off F hf.ne hxy
@@ -246,10 +246,10 @@ lemma back_lt j : back (m := m) F .inr j < back F .inl i :=
 def emb (σ : «K» →+* ℂ)  := σ.comp <| algebraMap F 𝓞 «K» «K»
 
 lemma det_map («M» : Matrix _ F Coord m _) (hd : M.det = 1) (σ : «K» →+* ℂ) :
-    V M.map F emb σ det = 1 := emb σ |>.map_det «M» |>.symm.trans <| hd ▸ _root_.map_one _
+    V M.map F emb σ det = 1 := emb σ |>.map_det «M» |>.symm.trans <| by grind
 
 lemma lift_xOnly «M»
-    h «w» (r : L) («P» : FnR («K» →+* ℂ)) : M.det =
+    h «w» (r : L) («P» : FnR <|«K» →+* ℂ) : M.det =
         1 → (R i j r j < r i → h i ≤ h j) → (∀ σ
         (O : Orth r p M.map emb σ), S i h i * O.len i = «P» σ) → ∃ «V» :
         Act.xOnly «M» h |>.Vol «w», V.pred = S σ «P» σ :=
@@ -348,10 +348,9 @@ variable (s : Input «K»)
 
 lemma head_len σ {A }
     (O: Orth front A) (h : A.submatrix Sum.inl id = «C» s σ) : S i O.len F .inl i = localJ s σ := by
-  rw [O.initial Sum.inl Sum.inl_injective, h, vol_C]
-  rintro i (j | j) hj
-  grind
-  exact front_lt ..
+  simp_all [O.initial Sum.inl Sum.inl_injective, vol_C, front_lt]
+
+  
 
 /-- Archimedean cost of the pure move. -/
 lemma exists_pure U t (htu : t ≤ U) «w» :
@@ -528,9 +527,7 @@ lemma pred_negative U t (O : Orth back <| L K map emb σ) :
   rw [sent, ← O.initial Sum.inr Sum.inr_injective, Fintype.sum_sum_type]
   simp only [pureH, Sum.elim_inl, Sum.elim_inr, ← Finset.mul_sum]
   linear_combination -U * this
-  rintro i (j | j) hj
-  exact back_lt ..
-  grind
+  simp_all [ back_lt ]
 
 lemma H_star : H s F star σ = X H s σ map conj := by
   have : linear s F star σ = X linear s σ map conj := rfl
@@ -877,8 +874,7 @@ theorem calibration_of_selection: Selection s «C» → Polar s «C» → Taper 
         simp  [Move.charge, Move.idle, Act.idle_pred]
         simp [Act.idle] : (Move.idle ..).charge «S» = 0)] at this
       change S.cost «C» B S.oldMarks F S.taps .idle ≤ _ at this
-      unfold State.resNet at hl
-      linear_combination this + hl + 7*herr + 5* V g.r_pos _ le
+      grind [ State.resNet , g.r_pos ]
 end
 variable {A «J»} {l : ℕ}
 namespace Run
@@ -956,7 +952,7 @@ lemma Valid.count : r.Valid l x → Fintype.card «J» ≤ g.n 12000 := by
   intro hx
   obtain ⟨tag,h,hi⟩ := hx.tags
   apply (Fintype.card_le_of_injective (ν j (mk _ h j |>.1, x.f.reb j |>.slot.σ) : «J» → Fin l ×
-    Gal(«K»/ℚ)) J P e hi <| congrArg (ν «p» (T «p».1 ℕ,«p».2)) e).trans
+    Gal(«K»/ℚ)) J P e hi <| by grind).trans
   rw [Fintype.card_prod, Fintype.card_fin, ← Nat.card_eq_fintype_card,
     IsGalois.card_aut_eq_finrank, ← Nat.cast_le (α := ℝ), Nat.cast_mul]
   apply (mul_le_mul F level_r hx.level r.bounds.degree (by positivity) <| by positivity).trans
@@ -1074,7 +1070,7 @@ theorem exists_sharp : Run s «C» D g ε → ∃ (q : ℕ) (A : Type) (_ : Fint
   induction l with
   | zero
   | succ  => grind
-  obtain ⟨x,hx,hx'⟩ := go n le_rfl
+  obtain _ := go n le_rfl
   grind
   intro r
   obtain ⟨l,hl,_,⟨A,«J»,f,d,ne,fj,x,hx,rfl⟩,h⟩ :=
@@ -1087,7 +1083,7 @@ theorem exists_sharp : Run s «C» D g ε → ∃ (q : ℕ) (A : Type) (_ : Fint
           p g.n_strictMono.monotone by decide _ (by positivity)
           p g.r_strictMono.monotone by decide
         simp  [root, Frame.pred_root, denom]
-        ring : -g.r J M 10000 ≤ r.gap r.root) : ∃ y ∈ r.heights 0,  _ ≤ y) (by
+        ring : -g.r J M 10000 ≤ r.gap r.root) : ∃ y ∈ r.heights 0,  _ ) (by
     rintro _ ⟨A,«J»,f,d,ne,fj,x,hx,rfl⟩
     apply hx.gap_le.trans_lt
     rates : J Local y  _ y <  _ + g.n 10000 * g.r J M 2000)

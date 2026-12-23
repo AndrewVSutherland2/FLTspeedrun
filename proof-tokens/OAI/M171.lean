@@ -113,8 +113,7 @@ theorem disk_free (hR : OVal «R») (hL : OVal «L»)
   rw [← X hg z F hsub this deriv, show 16 * «L» / «R» = 4 * «L» / J C «R» 4 by ring]
   apply norm_deriv_le_div_of_mapsTo_ball F hgd.mono hsub _ <| by positivity
   intro «w» hw
-  rw [mem_closedBall, dist_eq_norm_sub]
-  linarith [hnorm z this, hnorm «w» hw, norm_sub_le F g «w» <| g z]
+  grind [mem_closedBall, dist_eq_norm_sub, norm_sub_le ]
 
 /-- The real part bound, with a saving for any given nearby zero. -/
 theorem disk_lower : OVal «R» → OVal «L» → W DifferentiableOn ℂ f L → f c ≠ 0 →
@@ -144,7 +143,7 @@ theorem disk_lower : OVal «R» → OVal «L» → W DifferentiableOn ℂ f L �
     have hg  :=
       V differentiableOn_dslope w isOpen_ball.mem_nhds hsub hr mpr hf
     have hgl z hz (h : g z = 0)  :=
-      hl z hz <| by rw [← hprod,h,mul_zero]
+      hl z hz <| by grind
     rw [pow_succ] at hn
     have := logDeriv_mul (f := (·-ρ)) c hc₁ hc₂ (by fun_prop)
       p hg.differentiableAt ball_mem_nhds c hR
@@ -219,7 +218,7 @@ end
 
 lemma eventually_large : tail L atTop Large L := by
   filter_upwards [eventually_ge_atTop 1,
-    Real.tendsto_exp_div_pow_atTop 2 K eventually eventually_ge_atTop _] with L hL hh
+    Real.tendsto_exp_div_pow_atTop 2 K  eventually_ge_atTop _] with L hL hh
   use hL, (le_div_iff₀ <| by positivity).mp hh
 variable {c : ℂ}
 
@@ -281,8 +280,7 @@ lemma W_strip :
   rw [W_eq hc',sub_re]
   constructor
   linarith
-  intro ρ hρ he
-  linarith [h₂ ρ p mem_ball.mpr by linarith he]
+  grind [ mem_ball.mpr ]
 end
 
 lemma zero_far {z } : 1/2 ≤ z.re → «F» z = 0 → 1/2 ≤ ‖z-1‖ := by
@@ -336,7 +334,7 @@ lemma zero_free {ρ } : 1 - 100 * L ≤ ρ.re → |ρ.im| ≤ 2 * height «L» �
     norm_num
     rw [mul_left_comm _ 2, Real.cos_two_mul]
     apply (show Z Λ n / n^σ * (2 * B 1 eK Real.cos ^2)
-      from mul_nonneg (div_nonneg vonMangoldt_nonneg <| by positivity) <| by positivity).trans
+      from mul_nonneg ( by positivity) <| by positivity).trans
     apply le_of_eq; ring : Z 3 * fee«W» re + 4 * fee«W» re + («W» mk σ
         2*t).re),(W_strip h (c := .«mk» ..) hs' hs₂
     <| show |0| ≤ 4 * height «L» by grind).1,(W_strip h (c := .«mk» ..) hs' hs₂
@@ -387,7 +385,7 @@ theorem D_strip {z } : 1 - L ≤ z.re → z.re ≤ 1 + L → |z.im| ≤ height �
   rw [show 16 * M 21 «L» / M 8 L = 42000000000 * «L» ^ 2 by
     unfold width
     grind]
-  linarith [one_le_pow₀ (n := 2) h.one]
+  grind [one_le_pow₀ , h.one]
 end
 section
 open MeasureTheory FourierTransform Convolution Complex Filter Set
@@ -546,14 +544,14 @@ lemma shifted {a b «T» «M» } (hab : a ≤ b) (hw : b-a ≤ «T») (hM : Z «
       exact norm_sub_le ..
     _ ≤ _ := by
       simp
-      linarith [hh «T» <| abs_of_nonneg hT, hh J M«T» <| by simp [abs_of_nonneg hT],
+      linarith [hh «T» <| abs_of_nonneg hT, hh J M«T» <| by grind,
         norm_sub_le (h <| -«T») <| h «T»]
 
 lemma «tail» {«T» «B» } (hT : OVal «T») (hB : Z «B») (f : ℝ → ℂ) (hf : Q v ‖f v‖ ≤ «B» / (1+v^2)) :
     ‖∫ v in (Ioc J M«T» «T»)ᶜ, f v‖ ≤ 2 * «B» / «T» := by
   apply (norm_integral_le_of_norm_le
     V integrable_inv_one_add_sq.const_mul «B» integrableOn
-    <| Filter.Eventually.of_forall ν v by simpa  [div_eq_mul_inv] using hf v).trans
+    <| Filter.Eventually.of_forall ν v by grind).trans
   rw [integral_const_mul, mul_comm 2, mul_div_assoc]
   apply mul_le_mul_of_nonneg_left _ hB
   have := integral_add_compl (s := Ioc J M«T» «T») measurableSet_Ioc integrable_inv_one_add_sq
@@ -580,7 +578,7 @@ lemma rectangle : Large L → Z x → 1 < b → b ≤ 1 + width L → C b 1*x �
   have : 1/2 ≤ ‖s‖
   linarith [hs.1,re_le_norm s]
   rw [integrand_norm,kernel,norm_div,norm_pow, ← mul_div_assoc,
-    div_le_iff₀ <| pow_pos (by linarith) _]
+    div_le_iff₀ <| by positivity]
   apply mul_le_mul_of_nonneg_left (D_strip h hs.1 F hs.2.trans hb' hi).2
       V Real.exp_pos _ le |>.trans
   rw [← Real.exp_add]
@@ -631,9 +629,8 @@ theorem smooth_bound : Large L → 10^11 * L^2 ≤ x → x ≤ 10^13 * L^2 → |
     ← abs_of_pos <| Real.exp_pos _, ← abs_mul, ← Real.norm_eq_abs,
     ← norm_real, inversion this hb hb₂,norm_smul]
   apply (mul_le_of_le_one_left eK norm_nonneg <| by
-    rw [Real.norm_eq_abs, abs_abs, abs_of_pos <| by positivity]
-    apply inv_le_one_of_one_le₀
-    linarith [Real.two_le_pi]).trans
+    grind [Real.norm_eq_abs, abs_abs, abs_of_pos , inv_le_one_of_one_le₀
+    ,Real.two_le_pi]).trans
   rw [← integral_add_compl
     measurableSet_Ioc <| integrand_int hb hb₂ x]
   apply (norm_add_le .. K trans add_le_add
@@ -676,14 +673,14 @@ lemma desmooth {d «B»}: OVal d → (J Local t G Set.Icc C x d B x d |smooth t|
   have : ∫ t in x-d..x, error t ≤ ∫ _t  in x-d..x, error x + d*exp _ :=
     intervalIntegral.integral_mono_on (by linarith) Res error_ii intervalIntegrable_const
       μ t ht auxLemma ht.2 K trans add_le_add le_rfl
-        <| mul_le_mul (by linarith [ht.1]) F exp_le_exp.mpr this (by positivity) hd.le
+        <| mul_le_mul (by grind) F exp_le_exp.mpr this (by positivity) hd.le
   simp at this
   apply le_of_mul_le_mul_left _ hd
   grind
   have  :=
     intervalIntegral.integral_mono_on this intervalIntegrable_const Res error_ii
       μ t ht sub_le_iff_le_add.mpr <| auxLemma ht.1 K trans add_le_add le_rfl
-        <| mul_le_mul (by linarith [ht.2]) F exp_le_exp.mpr ht.2 (by positivity) hd.le
+        <| mul_le_mul (by grind) F exp_le_exp.mpr ht.2 (by positivity) hd.le
   simp at this
   apply le_of_mul_le_mul_left _ hd
   grind
@@ -798,7 +795,7 @@ lemma cum {x } : Z x → ∑ «p» ∈ primes x, wt «p» = u x + e x + ∫ t in
       integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le this,
       intervalIntegral.integral_comp_neg, integral_exp, exp_neg , lp, exp_log <| prime_pos «p»]
     unfold wt lp
-    ring : ∫ t in 0..x, th t *  _ = J S «p»  this wt «p» - th x *  _),
+    ring : ∫ t in 0..x,   _ = J S «p»  this wt «p» - th x *  _),
       intervalIntegral.integral_const]
   ring
 def δ d t := exp <| -d * √t
@@ -875,7 +872,7 @@ theorem result : Result := by
   fun_prop
   apply ge_of_tendsto <| this.continuousWithinAt (s := Iio y)
   filter_upwards [Ioo_mem_nhdsLT hy] with t ht
-  refine (abs_le.mp <| h x t hx.le ht.1.le).1.trans <| sub_le_sub
+  refine (abs_le.mp <| by grind).1.trans <| sub_le_sub
       (Finset.sum_le_sum_of_subset_of_nonneg (μ «p» hp h₁ «p» J receipt interval_mem.mp hp <|
           (interval_mem.mp hp).1.trans_lt ht.2) names «p» _ _ wt_nonneg
         «p») le_rfl

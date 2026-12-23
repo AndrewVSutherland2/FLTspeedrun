@@ -327,14 +327,14 @@ theorem Deck.bundle_eq {b : FnN I} (L : Q i Deck ..) («C» : CostGate D)
     bundleValue J V L full «C» x j =
       ∑ c : Q i L i K Cfg x i,
         C.coeff j (S i V L i cost V c i rows) * ∏ i, V L i weight F c i := by
-  rw [bundleValue, Grammar.sum_pi_fiber <| J V L proj.cfg]
+  rw [bundleValue, Grammar.sum_pi_fiber  J V L proj.cfg]
   apply Finset.sum_congr rfl
   intro c _
   simp_rw [Deck.weight, finsum_eq_sum_of_fintype]
   rw [Fintype.prod_sum, Int.cast_sum, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro «u» _
-  have hc i  :=  congrArg (ν c L i |>.cost c.rows) («u» i).2.symm
+  have hc i  :=  congrArg (by tauto) («u» i).2.symm
   simp  [hc, CostGate.coeff]
 end
 open Function
@@ -369,7 +369,7 @@ theorem sockets_count [DecidableEq «K»] m
   exact Nat.card_congr {
     toFun d := mk d.1.1 hx _ _ d.2 |>.1
     invFun i := mk (i.1,«p») by simp [onPorts, i.2]
-    left_inv d := Subtype.ext <| Prod.ext rfl (P hx d.2).2.symm
+    left_inv d := Subtype.ext <| by grind
   }
 
 theorem Bal.count_eq {sock : receipt}
@@ -601,7 +601,7 @@ theorem injective_sock (hf : Injective f) (hs : Injective <| stubs edge f) :
   refine Map.stub_cases _ J
     fun i d h e he => internal i d h e he.symm |>.symm
   intro
-  refine Map.stub_cases _ (J) names i d h internal i d h _
+  refine Map.stub_cases _ J names i d h internal i d h _
   intro y he
   rw [sock_stub, sock_stub] at he
   rw [hs <| external_injective «w» he]
@@ -705,7 +705,7 @@ theorem Valid.terms {L} {m : Multiset (L : Knit b D).«R»} : L.Valid x m → L.
   intro i _
   rw [Multiset.map_tab, Multiset.count_tab, Nat.card_eq_one_iff_unique]
   obtain ⟨v,hv,hu⟩ := (h.sound rfl hm).2.each i
-  use ⟨μ a c Subtype.ext <| hu a a.2 |>.trans X hu c c.2 symm⟩
+  use ⟨μ a c Subtype.ext <| by grind⟩
   tauto
 variable (m : Multiset «X»)
 
@@ -782,8 +782,7 @@ theorem card_lists [Finite «X»] {f : Y → I → List «X»} (hf : Injective f
   induction is with
   | nil => simp
   | cons  =>
-    obtain  := read_list <| by simpa [enc] using h
-    grind
+    grind [ read_list ] 
   rw [show Nat.card «X» + 2 = u w Nat.card Option «X» by simp]
   refine (finite_card_list (names y z h hf <| funext ν i by
     apply read _ y z h 
@@ -799,4 +798,4 @@ theorem card_soups {«Z» : TyOn I} [Each Finite «Z»]
     intro y z h
     refine hf <| funext ν i Multiset.map_injective V key i injective J
     simpa using congrArg (fun l: List _ => T l w Multiset Fin m) <| congrFun h i: Injective μ y i
-        (f .. K map key i).toList) ν y by simpa using hn y
+        (f .. K map key i).toList) ν y by simp_all

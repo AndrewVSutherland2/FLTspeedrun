@@ -42,7 +42,7 @@ lemma exists_targets : ∃ m : Mean Factor, J Local f targets Z m f := by
   rintro f ⟨-, «J», _, _, «w», hf⟩ ε hε
   by_contra! bad
   refine hf 1 K not_gt Finset.sum_neg (Local j J) Finset.univ_nonempty
-  exact mul_neg_of_pos_of_neg (1 * «w» j).2 <| lt_add_of_pos_right _ hε K trans bad _
+  grind [ mul_neg_of_pos_of_neg ]
 
 def factorMean  := exists_targets.choose
 lemma factorMean_le {f c } (hf : Bdd f)
@@ -50,6 +50,6 @@ lemma factorMean_le {f c } (hf : Bdd f)
     (h : Q g S j (g * «w» j).val * f M g F «w» j ≤
       (S j (g * «w» j).val) * c) : factorMean f ≤ c := by
   rw [← sub_nonneg, ← factorMean.const c, ← Mean.sub]
-  refine exists_targets.choose_spec _ receipt (Bdd.const c
-      |>.sub hf) «J» receipt inferInstance inferInstance mk «w» ν g J
+  refine exists_targets.choose_spec _ receipt F V Bdd.const c sub hf «J» receipt inferInstance
+      inferInstance mk «w» ν g J
   simpa only [mul_sub, Finset.sum_sub_distrib,  Finset.sum_mul] using sub_nonneg.mpr <| h g

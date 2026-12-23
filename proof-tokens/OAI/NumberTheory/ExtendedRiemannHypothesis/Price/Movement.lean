@@ -60,8 +60,8 @@ lemma move_leg («T» : «X» × Y → «K») a b :
       «W» {a,b} * Real.log F Nat.card Y := by
   have h c : L.prod G atom c Y = V fee atom prod L comap Res Equiv.prodComm
   ext; exact and_comm
-  rw [h, p.real_on_comap, h, p.real_on_comap]
-  exact p.move_leg_left ..
+  simp_all [ p.real_on_comap, p.move_leg_left]
+  
 
 lemma move_on («T» : «X» → «K») f g (s : Finset I)
     (h : J Local i L.supp i ∉ s → f i = g i) :
@@ -89,5 +89,4 @@ lemma move_on («T» : «X» → «K») f g (s : Finset I)
             μ j hj this j <| ne_of_mem_of_not_mem hj hR]
         exact p.move_leg_left .. : |p.real .. - p.real ..| ≤
         «W» {f i,«k» i} * Real.log ..)
-    exact (ih «k» <| by grind).trans_eq <| Finset.sum_congr rfl μ j hj by rw [ this _
-        <| ne_of_mem_of_not_mem hj hi]
+    exact (ih «k» <| by grind).trans_eq <| Finset.sum_congr rfl μ j hj by grind

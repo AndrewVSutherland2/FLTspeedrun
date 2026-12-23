@@ -73,4 +73,4 @@ theorem val_translation z :
     p.val (L.map (· + z)) «T» = p.val L «T» := by
   by_cases h : «T» = 0
   simp [h]
-  rw [p.val_eq_real _ h, p.val_eq_real _ h, p.translation]
+  simp_all [p.val_eq_real , p.translation]

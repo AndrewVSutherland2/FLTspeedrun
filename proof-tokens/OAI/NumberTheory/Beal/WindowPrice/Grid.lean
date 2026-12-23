@@ -47,7 +47,7 @@ theorem exists_match t : t.Literal → ∃ (D : Type) (_ : Fintype D) («P» :
     use Empty, inferInstance, solo 0 Empty.elim Empty.elim Empty.elim
     constructor <;> simp [windows, solo]
   | tap a h =>
-    obtain ⟨hm, hj⟩ := ht a h <| by simp [ Test.run]
+    obtain ⟨hm, hj⟩ := ht a h <| by tauto
     have : NeZero a.m := .«mk» hm
     use Empty, inferInstance, solo (TapList.ask (modO a.m <| a.x ·) h) Empty.elim
       Empty.elim Empty.elim
@@ -120,8 +120,7 @@ lemma scaled g : (P.scale g 1 one_pos).cost L 0 = L.testPrice.cost F t.scale g :
   clear h
   induction t using Test.induct <;> simp_all
   have := h.read L g 0
-  rw [e] at this
-  simp [solo_cost, ScaledModel.testPrice, this, solo_read, windows]
+  simp_all [e,solo_cost, ScaledModel.testPrice, solo_read, windows]
 
 lemma cost₀ : P.cost L 0 = L.testPrice.cost t := by
   simpa  [solo_scale_one] using h.scaled L 1
@@ -159,7 +158,7 @@ variable (i : D)
 def line : Fin u n × Fiber n i ≃ WindowProtocol D n :=
   (Equiv.piSplitAt i k  _).symm
 lemma coord f (j : Fin  u n) : line i (j, f) i = j := by simp [line]
-lemma other  f (j : Fin  u n) («k» : {«k» : D // «k» ≠ i}) :
+lemma other  f (j : Fin  u n) («k» : {«k»  // «k» ≠ i}) :
     line i (j, f) «k» = f «k» := by simp [line, k.property]
 
 variable [Fintype D]

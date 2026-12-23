@@ -157,16 +157,12 @@ variable {f g «k» : Strip b}
 
 theorem ext_pos (h : J OVal r  f r = g r) : f = g := by
   refine Strip.ext <| funext ν r J
-  rcases lt_or_ge 0 r with hr | hr
-  grind
-  rw [f.off hr, g.off hr]
+  grind [ lt_or_ge ,f.off , g.off ]
 section
 variable (g )
 
 theorem nonneg r : Z g r := by
-  rcases lt_or_ge 0 r with hr | hr
-  exact g.win.le hr
-  exact g.off hr |>.ge
+  grind [ lt_or_ge , g.win.le , g.off ]
 def measurable := g.win.measurable
 
 /-! ## Support and energy -/
@@ -176,7 +172,7 @@ def On (D : Band)  := ∀ ⦃r⦄, r ∉ D → g r = 0
 end
 
 theorem on_of_pos (h : J OVal r  r ∉ D → g r = 0) : g.On D :=
-  fun {r} hr => fee lt_or_ge elim (h r · hr) g.off
+  fun {r} hr => fee lt_or_ge elim (by grind) g.off
 theorem On.mono : g.On D → D ≤ D' → g.On D' := by tauto
 
 theorem exists_on (g : Strip b) : E D g.On D := by
@@ -205,7 +201,7 @@ theorem Flat.onBand : g.On D :=
   on_of_pos names r hr hd h.2 r hr K trans P D.up_of_notMem hd
 
 theorem Flat.of_mem (hr : r ∈ D) : g r = t := by
-  rw [h.2 r <| D.mem_pos hr, P D.up_of_mem hr, max_eq_right h.1]
+  grind [h.2 , D.mem_pos ,  D.up_of_mem , max_eq_right h.1]
 
 theorem Flat.ceil : g.Ceil t := by
   intro r hr
@@ -220,9 +216,7 @@ instance : PartialOrder <| Strip b := PartialOrder.lift val cap Strip.ext
 
 theorem le_of_pos (h : J OVal r  f r ≤ g r) : f ≤ g := by
   intro r
-  rcases lt_or_ge 0 r with hr | hr
-  grind
-  rw [f.off hr, g.off hr]
+  grind [ lt_or_ge ,f.off , g.off ]
 
 theorem On.of_le : g.On D → f ≤ g → f.On D :=
   fun h hle {r} hr => V hle r trans_eq F h hr K antisymm f.nonneg r
@@ -288,8 +282,7 @@ theorem clip_apply  : OVal r→
     clip b φ hφ r = min F φ r J C b.energy r := ν hr ite_eq_left hr
 
 theorem clip_of_low : OVal r → r * φ r ≤ b.energy → clip b φ hφ r = φ r := by
-  intro hr h
-  rw [clip_apply hr, min_eq_left <| le_div_iff₀' hr |>.mpr h]
+  simp_all [clip_apply , min_eq_left , le_div_iff₀' ]
 
 /-- Rectangle on a band, with clipping. -/
 def rect (b : Budget «p») (D : Band) t   := clip b G D.up 0 t <| D.window_up ..
@@ -328,7 +321,7 @@ variable (g )
 /-- Lower a strip measurably. -/
 def lower φ  : Measurable φ→ ( J OVal r Z φ r ∧ φ r ≤ g r)
     → ( ∀ r ≤ 0 , φ r = 0) → Strip b := names hm h ho ⟨φ,
-    g.win.of_le hm (μ r hr h r hr |>.1) μ r hr h r hr |>.2,
+    g.win.of_le hm (by simp_all) μ r hr h r hr |>.2,
     fun {r} hr => mul_le_mul_of_nonneg_left (h r hr).2 hr.le K trans g.low hr,
     ho _⟩
 
@@ -336,8 +329,7 @@ def lower φ  : Measurable φ→ ( J OVal r Z φ r ∧ φ r ≤ g r)
 def cool (t : ℝ)  :=
   by
   apply g.lower (max 0 <| g · - max t 0) w measurable_const.max g.measurable.sub measurable_const
-      Local r mk Res le_max_left max_le F g.nonneg r <| sub_le_self _ <|
-      le_max_right ..
+      Local r mk Res le_max_left max_le F g.nonneg r <| by simp_all
   intro _ hr
   simp [g.off hr]
 
@@ -349,7 +341,7 @@ def tilt t   :=
   by
   apply g.lower (ν r max 0 <| g r - max J C t r 0) w measurable_const.max g.measurable.sub
       F V measurable_const.div measurable_id' max measurable_const Local r mk Res le_max_left
-      max_le F g.nonneg r <| sub_le_self _ <| le_max_right ..
+      max_le F g.nonneg r <| by simp_all
   intro _ hr
   simp [g.off hr]
 
@@ -358,12 +350,11 @@ theorem tilt_apply : Z t → OVal r → g.tilt t r = max 0 C F g r J C t r := by
   simp [tilt, lower,  div_nonneg ht hr.le]
 
 theorem tilt_le t : g.tilt t ≤ g :=
-  ν r max_le F g.nonneg r <| sub_le_self _ <| le_max_right ..
+  ν r max_le F g.nonneg r <| by grind
 
 @[simp] theorem tilt_zero : g.tilt 0 = g := by
   apply ext_pos
-  intro r hr
-  rw [tilt_apply g le_rfl hr, zero_div, sub_zero, max_eq_right <| g.nonneg _]
+  grind [tilt_apply g le_rfl , zero_div, sub_zero, max_eq_right , g.nonneg ]
 
 variable {g} in
 theorem tilt_eq_bot : g.Low t → g.tilt t = ⊥ := by
@@ -383,7 +374,7 @@ def cut (D : Band)  :=
   intro r _
   by_cases hd : r ∈ D
   rw [Set.indicator_of_mem hd]; use g.nonneg _
-  rw [Set.indicator_of_notMem hd]; use le_rfl, g.nonneg _
+  simp_all [Set.indicator_of_notMem , le_rfl, g.nonneg ]
 theorem cut_on D : g.cut D |>.On D := μ _ hd Set.indicator_of_notMem hd _
 
 theorem cut_of_mem  : r ∈ D→ g.cut D r = g r :=
@@ -421,7 +412,7 @@ theorem induction_simple {motive : Strip b → Prop} (base : Q g g.Simple → mo
     let A := period «p» _ D.pos
     let : Band := .«mk» A.hi D.hi A.hi_pos h
     rw [(by
-      apply le_antisymm _ <| sup_le G auxLemma _ _  P auxLemma
+      apply le_antisymm _ <| by simp_all
       intro r
       by_cases hd : r ∈ D
       rcases lt_or_ge r A.hi with hl | hr
@@ -457,9 +448,7 @@ theorem area_sup : Disjoint f g → (f ⊔ g).area = f.area + g.area := by
   rw [area, area, area, ← integral_add f.integral g.integral]
   refine congrArg _ <| funext ν r J
   simp
-  rcases disjoint_iff.mp h r with hr | hr
-  rw [hr, zero_add, max_eq_right <| g.nonneg _]
-  rw [hr, add_zero, max_eq_left <| f.nonneg _]
+  grind [ disjoint_iff.mp , zero_add, max_eq_right , g.nonneg , add_zero, max_eq_left , f.nonneg ]
 
 /-! ## Interpolating with a complement -/
 
@@ -498,7 +487,7 @@ theorem reflect (h: g.On D) {«E»}: OVal «E» → ∃ (f «k»: Strip b) (t «
       ha1 K mpr le_add_of_nonneg_left zero_le_one,
           J⟩ mk hk hk.onBand.low hk.ceil K mono hu.trans hvE
   intro x _
-  change rect b D «u» x =  _ * (r x - a * g x) +  _ * g x
+  change rect b D «u» x =  _ * (r x - a * g x) +  _ 
   by_cases hd : x ∈ D
   rw [hk.of_mem hd, hr.of_mem hd]
   grind

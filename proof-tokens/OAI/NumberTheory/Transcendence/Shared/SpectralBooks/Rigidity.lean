@@ -33,7 +33,7 @@ theorem eventually_cost_lt {x y z } {f g : L} {t «u» r } : ‖x‖ = 1 → ‖
       t * ‖x - ε • z‖ + «u» * ‖y - ε • z‖ + ‖ε • z‖ * r < t + «u» := by
   intro hx hy hf hg hz
   let := ‖z‖ * r
-  let cost ε := t * ‖x - ε • z‖ + «u» * ‖y - ε • z‖ + ε * this
+  let cost ε :=  ‖ z‖ +  ‖ z‖ + ε 
   have along {a } {«p» : L} (h : HasFDerivAt _ «p» a) :
       HasDerivAt (fun ε : ℝ => ‖a - ε • z‖) ..
   simpa [HasLineDerivAt, sub_eq_add_neg] using h.hasLineDerivAt <| -z
@@ -94,7 +94,7 @@ theorem ShiftedCrossingCost.lower [Nontrivial «E»] (cost : ShiftedCrossingCost
   have hp := norm_pos_iff.mpr hx0
   have := norm_pos_iff.mpr (not_differentiableAt_norm_zero «E» <| · ▸ hy)
   have := cost.pair F norm_smul_inv_norm hx0
-    F norm_smul_inv_norm (not_differentiableAt_norm_zero «E» <| · ▸ hy)
+    F norm_smul_inv_norm (by simp_all)
     w hx.hasFDerivAt.hasFDerivAt_norm_smul_pos inv_pos.mpr hp
     w hy.hasFDerivAt.hasFDerivAt_norm_smul_pos inv_pos.mpr this hp this B x y <| x-y
   simp  [ hx.fderiv_norm_self, hy.fderiv_norm_self] at this

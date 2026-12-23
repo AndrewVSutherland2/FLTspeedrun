@@ -44,7 +44,7 @@ theorem leaf_width_sub : V a.leaf D width - 2 * D.width ∈ Set.Icc 0 J C M 6 a.
   linarith [a.small]
   rw [show V a.leaf D width - 2 * D.width =
       2/C 1 a.η * a.η / D.lo + 2/B 1 a.η * a.η / D.hi by
-        rw [Band.width, Band.width, leaf_lo, leaf_hi]; field_simp; ring]
+        grind [ Band.width, leaf_lo, leaf_hi]]
   constructor
   positivity
   calc

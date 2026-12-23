@@ -46,8 +46,8 @@ lemma view_push_trunc_succ (hi : Integrable (f · - a) logHaar) :
   have  := Fact.out («p» := p.Prime).pos
   have : OVal (T «p» ℝ ^n)⁻¹
   positivity
-  simp [view_pull_final hf, view_cap_of_integrable hf hi, view_cap_of_integrable hf hi,
-    view_cap_of_integrable F hf.dilate this <| logHaar_integrable_mul this _ |>.mpr hi,
+  simp [view_pull_final hf, view_cap_of_integrable hf hi,
+      view_cap_of_integrable  F hf.dilate this <| logHaar_integrable_mul this _ |>.mpr hi,
     logHaar_integral_mul this (f · - a),add_mul]
 
 lemma has_trunc_lift (hi : Integrable (f · - a) logHaar)

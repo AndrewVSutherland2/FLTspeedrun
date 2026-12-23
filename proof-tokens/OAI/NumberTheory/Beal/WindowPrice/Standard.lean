@@ -206,7 +206,7 @@ theorem read_ub_excess {a b } (h₀ : J Local r D Z a + b/r)
   by_cases hr : r ∈ D
   simp only [f, g,  P D.lid_of_mem _ hr]
   grind
-  simp [f, g, P D.lid_of_notMem _ hr]
+  grind [ D.lid_of_notMem ]
 
 theorem read_ub_top {a } (ha : Z a) (ht : J Local r D h + s/r ≤ h' + s'/r + a) :
     L |>.UB (w.read «L» D h' s')
@@ -265,7 +265,7 @@ theorem Test.read_pull (t : Test ..) : (t.pull hf).read L = V t.read L comap k f
   | zero => rw [map_zero, read_zero, read_zero, Read.comap_bot <| .of_forall k hf]
   | run => rw [pull_run, read_run, read_run, Cmd.read_pull]
   | add a b ha hb =>
-    rw [map_add, read_add, ha, hb, read_add, Read.comap_sup <| .of_forall k hf]
+    simp_all [map_add, read_add,  Read.comap_sup ]
 
 theorem Tap.interp_read (x : Tap «K» A) {t h h' H } (hle : H ≤ C 1 t*h + t*h') :
     Read.Interp t G x.read L h G x.read L h' <| x.read L H :=

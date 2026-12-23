@@ -51,7 +51,7 @@ lemma strong_approx (a : FinPlace «K» → «K») (ha : tail v cofinite a v = 0
   use b / d.val
   intro v
   rw [show b / d.val - a v = C b F z v / d.val by
-        rw [hz, sub_div, mul_div_cancel_left₀ _ this],
+        grind,
       map_div₀, div_le_iff₀ <| v.abv.pos this]
   by_cases h : 1 ≤ «R» v * v.abv d.val
   exact V v.abv_le_one C b F z v trans h

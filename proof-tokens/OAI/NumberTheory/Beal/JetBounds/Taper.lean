@@ -20,14 +20,15 @@ theorem exists_descend {«P» } (hp : P.Ceil t)
   have he := Probe.pull_push_of_kernel f hf P.floor <| by
     intro «W» x hx hz
     let := J w Function.invFun d
-    exact (has_pull.mp (by simpa [kill] using tap_map hx this : W.Has _ μ i «w» this ..)).2.congr <|
-      Eventually.of_forall ν i funext ν «w» Function.invFun_eq <| hk i _ <| hz ..
+    exact (has_pull.mp (by simp_all [tap_map]  : W.Has _ μ i «w» this ..)).2.congr <|
+      Eventually.of_forall ν i funext ν «w» Function.invFun_eq <| by simp_all
   have := Probe.cap_pull_of_surjective f _ hF <| Eventually.of_forall hf
   rw [Probe.cap_zero, Probe.cap_zero, he] at this
   obtain ⟨r, hr⟩ := P.bd
   use receipt _ hF mk r this.symm.trans_le hr, raw_injective he,
-      names «W» y hy  World.has_push hf |>.mpr receipt _ (hy.post_tapSeq J w Function.surjInv hf
-          |>.mono hp) funext k funext k Function.surjInv_eq ..
+      names «W» y hy  World.has_push hf
+          |>.mpr receipt _ F V hy.post_tapSeq J w Function.surjInv hf mono hp funext k funext k
+          Function.surjInv_eq ..
 end ProbeCalculus.BProbe
 
 namespace Jets
@@ -237,8 +238,7 @@ theorem Coeff.star_merge {ι «u» L «R» } [CommRing «R»] {«X» : TyOn ι} 
     {I } («C» : Coeff «u» ..) {m x y z : BProbe L I «X»} {a : «R»} : m = x ⊔ y → C.star a x = ⊥ →
         C.star a y = z → C.star a m ≤ z :=
   by
-  intro hm hx hy
-  rw [hm, C.star_sup, hx, hy, bot_sup_eq]
+  grind [ C.star_sup, bot_sup_eq]
 
 variable {«K»} [NFld «K»]
   {v : FinPlace «K»} {κ} {L : ScaledModel v κ} {«W»}
@@ -272,8 +272,8 @@ theorem unit c  (hc : v.abv (τ⁻¹ c) = 1) t «u» :
     T.C.star F P.of c W S.mixed τ t «u» = S.mixed τ t «u» := by
   have : ‖P.ev (0,emb ..) <| P.of c‖ = 1
   simpa  [P.ev_of] using fee emb_norm trans hc
-  rw [mixed, layer, layer, Coeff.star_sup, P T.jet_unit _ this, P T.jet_unit _ this]
-  all_goals first | exact Nat.zero_le _ | decide
+  grind [mixed, layer,  Coeff.star_sup,  T.jet_unit ]
+  
 
 /-! ## Literal probes -/
 

@@ -18,11 +18,8 @@ theorem additive_down {A «B» : α → BProbe L I «X»} : V S.sup «B» «cap�
     _ ≤ V S.sup «B» defect _ := cap_sub_le_defect ..
     _ ≤ _ := defect_finset_sup ..
     _ = _ := by
-      rw [h, ← Finset.sum_sub_distrib]
-      apply Finset.sum_congr rfl
-      intro i hi
-      apply defect_of_ge
-      grind
+      simp_all [h, Finset.sum_congr, defect_of_ge]
+      
 
 theorem additive_fiberwise [Fintype β] [DecidableEq β]
     (A : α → BProbe ..) (f : α → β) («B» : β → BProbe L I «X») : (J Local i «S» A i ≤ «B» F f i) →
@@ -86,8 +83,8 @@ theorem joint_unram I g :
   apply eq_of_cap_le
   exact Finset.sup_le Local σ T.jet_le_block I _ j g
   rw [T.additive_unram hu hm hj₀ hj, T.cap_block I hm <| hj.trans b.big]
-  simp_rw [T.cap_jet I (s := (m,_)) hm hj]
-  rw [Finset.sum_const, Finset.card_univ, Embeddings.card, nsmul_eq_mul, mul_left_comm]
+  simp_all [T.cap_jet ,Finset.sum_const, Finset.card_univ, Embeddings.card, nsmul_eq_mul,
+      mul_left_comm]
 
 theorem additive_slots (σ : α → «K» →+* ℂ_[«p»]) (g : α → Strip b) (A : α → BProbe ..)
     (hle : J Local i «S» A i ≤ T.jet I (m,σ i) j F g i)

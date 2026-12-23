@@ -105,8 +105,7 @@ theorem Partition.split_off: I.Partition «p» → L → «J» ∈ «p» →
     K.Partition F p.erase «J»:= by
   intro hp s hj
   constructor
-  intro U hU
-  obtain ⟨nehu⟩ := Finset.mem_erase.mp hU
+  rintro  U  
   have := hp.le 
   have := hp.apart 
   grind  [Apart, Split, U.lt, le_iff]

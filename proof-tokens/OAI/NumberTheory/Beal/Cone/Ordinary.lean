@@ -12,7 +12,7 @@ variable {L «X» Y} [Finite «X»]
 /-- A simulation gives a (possibly non-strict) price decrease for totals. -/
 theorem val_le_of_sim: t.Sim L.int «u» → L.price.val u.lay u.total ≤ L.price.val t.lay t.total := by
   intro h
-  let :=  «X»
+  
   let := Fintype.ofFinite 
   obtain ⟨«k»,hk,e⟩ := Fam.sim_iff.mp h
   apply L.price.mono_kernel F hk.hom L.int.subtype J V«k» property
@@ -78,7 +78,7 @@ theorem ord_pi {ι } [Fintype ι] {«X» : TyOn ι}
   let (i : ι) := Fintype.ofFinite <| «X» i
   rw [ord_eq <| gen_sum ν i b i |>.out_gen.comap _, (by
     funext
-    simp  [tpi,Fam.total_apply,Fintype.prod_sum] : V Fam.tpi _ total =
+    simp  [Fam.total_apply,Fintype.prod_sum] : V Fam.tpi _ total =
       tpi J V b out.total)]
   exact L.price.real_tpi _ ν i total_ne_zero V b i out_gen <| hb i
 
@@ -92,7 +92,7 @@ theorem ord_taps L «X» [Finite «X»] [Nonempty «X»]
   rw [← WithBot.coe_eq_coe, ← val_ord this <| sep_taps hs, (by
     funext
     rw [Fam.total_apply, Finset.sum_apply]
-    exact Finset.sum_congr rfl cap if_congr eq_comm rfl rfl: fee Fam.view total = S x (if ·
+    exact by grind: fee Fam.view total = S x (if ·
         = V.encode x then T 1 L.K else 0))]
   refine L.price.val_label_soft  hs J J |>.trans J
   simp; exact View.supp_copies ..

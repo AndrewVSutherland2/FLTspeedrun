@@ -153,8 +153,9 @@ local notation "L" => OrbitCone «p»
 lemma shift (h : L q) z : L (q <| · * z) :=
   fun a b x y hh => by
   apply h 
-  intro
-  simpa only [mul_assoc] using hh _
+  grind [mul_assoc]
+
+ 
 
 lemma trans {r} : L q → OrbitCone q r → L r :=
   μ h g fun a b x y hh => g a b x y (h.shift · a b x y hh)
@@ -271,7 +272,7 @@ lemma step x :
 lemma inherit_eq {x a } (h : L q)
     (e : Q z «p» M x z = a * «p» z) y : q M x y = a * q y := by
   apply le_antisymm <| h.le_mul ν z by rw [mul_assoc, e]
-  exact one_mul F q M x y ▸ h.coeff_le ν z by rw [one_mul, mul_assoc, e]
+  exact one_mul F q M x y ▸ h.coeff_le ν z by grind
 
 include hn hu hb in
 /-- Multiplicative extraction from a function via its orbit cone,
@@ -452,7 +453,7 @@ lemma q_smul c «T» :
   change L _ G tmul _ U = _ * rate ..
   rw [show tmul _ U = c • tmul «T» U from  mul_assoc .., rate_smul «p» hw]
   apply le_antisymm <| hq.le_mul J V he le
-  exact one_mul (q <| chip «L» <| c • «T») ▸ hq.coeff_le ν t by rw [one_mul, he]
+  exact one_mul (q <| chip «L» <| c • «T») ▸ hq.coeff_le ν t by simp_all
 end
 
 lemma q_sum [Finite «X»] «L» {I : Type} [Fintype I] («T» : I → «X» → «K») :
@@ -710,19 +711,19 @@ include hv
 lemma split (hs : s.Nonempty)
     {L : Layout ..} (hL : L.supp ⊆ s) (hw : width s ≤ «w»)
     {I : Type} [Fintype I] (U : I → «X» → «K») {a b : ℝ} : soft «w» (ν i H.val L F U i + logSup v
-        F U i) ≤ ↑ B a b → E «Z» H.val L «Z» ≤ ↑a ∧ logSup v (S i U i - «Z») ≤ ↑b :=
+        F U i) ≤ ↑ B a b → E «Z» H.val L «Z» ≤ a ∧ logSup v (S i U i - «Z») ≤ b :=
   by
   have auxLemma  {«T» : I → «X» → «K»} {a }
     (h : Q i logSup v .. ≤ a) : logSup v S i «T» i ≤ a
-  apply logSup_le v
+  apply logSup_le 
   intro
   rw [Finset.sum_apply]
   exact logBot_sum_le hv ν i entry_le_logSup .. K trans h i
   intro h
-  let  := ν i if ↑b ≤ logSup v F U i then U i else 0
+  let  := ν i if b ≤ logSup v F U i then U i else 0
   use S i this i
   constructor
-  apply WithBot.le_of_add_le_add_right <| WithBot.coe_ne_bot
+  apply WithBot.le_of_add_le_add_right  WithBot.coe_ne_bot
   apply le_trans <| add_le_add ((by
     
     have h : H.Fold .. := H.val_sum_le_soft hs
@@ -739,12 +740,8 @@ lemma split (hs : s.Nonempty)
   gcongr
   simp
   rw [← Finset.sum_sub_distrib]
-  apply auxLemma
-  intro
-  dsimp  [this]
-  split
-  rw [sub_self, fee logSup_eq_bot mpr rfl]; exact bot_le
-  simp_all [ le_of_not_ge]
+  grind [sub_self,  logSup_eq_bot , bot_le
+  , le_of_not_ge]
 
 /-- There exists an admissible flexible price witnessing a cheap
 plus small decomposition along powers of the target tensor. -/
@@ -889,7 +886,7 @@ def scores : AddSubmonoid <| C.Space → ℝ where
     rw [gap, FlexPrice.real, FlexPrice.real, show (1 : Unit → «K») = k 1 from rfl,
       «p» v |>.val.val_one, C.H.val_one, sub_self, mul_zero]
 
-lemma score_mem  {«T» : «X» → «K»} : «T» ≠ 0 → (Q x IsIntegral ℤ <| «T» x) → C.score L «T» ∈
+lemma score_mem  {«T» } : «T» ≠ 0 → (Q x IsIntegral ℤ <| «T» x) → C.score L «T» ∈
     C.scores := μ hT ht receipt _ inferInstance receipt L «T» receipt hT ht rfl
 
 /-- Each score is nonnegative somewhere. This is the one application of height. -/

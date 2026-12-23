@@ -43,7 +43,7 @@ theorem partner_local (hj : j < h) :
     partner j B M site J B h off = site * J B h + partner j off := by
   have : J B j < J B h := Nat.pow_lt_pow_right (by decide) hj
   rw [partner_split j site h ho]
-  simp [ this, Nat.mod_eq_of_lt this, partner]
+  simp_all [  Nat.mod_eq_of_lt , partner]
 
 /-- A high bit changes the site and leaves every within-site offset unchanged. -/
 theorem partner_cross (hj : h ≤ j) :
@@ -108,15 +108,14 @@ theorem sort_perm : List.ofFn F sort x K Perm List.ofFn x := by
         advance x l i = x F this i ∧ advance x l F this i ≠ x F this i
     change (if l.minSel i then min _ p x this i else max _ p x this i) ≠ _ at hi
     simp  [advance]
-    rcases le_total F x i p x this i  <;> grind
+    rcases le_total F x i p x  i  <;> grind
     have : Function.Involutive f
     intro
     grind
     exact (by
       funext i
       change _ = x F f i
-      grind: advance x l=x ∘ this.toPerm) ▸ this.toPerm.ofFn_comp_perm x: List.ofFn G advance x l K
-          Perm List.ofFn x)
+      grind: advance x l=x ∘ this.toPerm) ▸ this.toPerm.ofFn_comp_perm x)
 
 /-!
 # Boolean bitonic sequences
@@ -256,7 +255,7 @@ theorem sort_monotone : Monotone <| sort x := by
     by_cases e : i + this < 2*localVal
     rw [Nat.mod_eq_of_lt e]; omega
     rw [Nat.mod_eq_sub_mod <| by omega, Nat.mod_eq_of_lt <| by omega]; omega
-    rw [show site * J B  u a + i = u M 2 site*localVal + C i localVal by rw [rightBase]; omega,
+    rw [show site * J B  u a + i = u M 2 site*localVal + C i localVal by grind,
         hR _ <| by omega]
     simp [ordered]
     rw [Nat.mod_eq_sub_mod <| by omega, Nat.mod_eq_of_lt <| by omega]
@@ -269,7 +268,7 @@ theorem sort_monotone : Monotone <| sort x := by
   apply (auxLemma' this (by
     intro _ _ h
     apply Bool.le_iff_imp.mpr
-    unfold this; simp; exact (·.trans h)) _  y (by intro «k»; simp [y]) t).trans
+    unfold this; simp; exact by grind) _  y (by grind) t).trans
   simpa [layers, ordered] using hbits _ t.isLt
   grind
 

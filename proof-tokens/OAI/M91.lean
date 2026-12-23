@@ -20,17 +20,17 @@ theorem rear_ne : I.rear.Nonempty := Finset.insert_nonempty ..
 end
 
 theorem tail_ne I r : «tail» I r |>.Nonempty :=
-    mk _ (Finset.mem_image.mpr receipt _ (Finset.mem_insert_self ..) by rw [← up_mul]; simp : up
+    mk _ (Finset.mem_image.mpr receipt _ Res Finset.mem_insert_self by rw [← up_mul]; simp : up
     J M r ∈ «tail» ..)
 
 theorem top_union (hs : S.Nonempty) (ht : T.Nonempty) s :
     topTemp («S» ∪ «T») s = max G topTemp «S» s G topTemp «T» s := by
-  simp only [topTemp,dite_eq_left hs,dite_eq_left ht,w dite_eq_left hs.mono Finset.subset_union_left
-    ,Finset.sup'_union hs ht]
+  simp_all [topTemp,dite_eq_left hs, ht, hs.mono Finset.subset_union_left
+    ,Finset.sup'_union ]
 
 theorem top_smul (hr : Z r) (hs : S.Nonempty) s :
     topTemp (S.image (r • ·)) s = r * topTemp «S» s := by
-  simp [topTemp,topTemp,dite_eq_left hs,dite_eq_left <| hs.image _,Finset.mul₀_sup' hr]
+  simp [topTemp,Finset.mul₀_sup' hr]
 
   
 
@@ -74,18 +74,17 @@ theorem top_both (I : Sector) s :
   rw [max_eq_right <| by linarith, max_eq_left <| by linarith]
   constructor <;> ring
   have this d «u» : Sector.rearSide d «u» |>.Nonempty := Finset.insert_nonempty ..
-  simp  [Sector.rear, Finset.image_union,
-    topTemp_insert <| fee this mono Finset.subset_union_left,
-    topTemp_insert <| fee this image _ |>.mono Finset.subset_union_left,
-    top_union Res this <| this .., top_union eK fee this image <| fee this image _,
-    e ]
+  simp_all  [Sector.rear, Finset.image_union,
+    topTemp_insert ,
+     Finset.subset_union_left,
+    top_union  ]
 
 /-- The nonnegative excess above the fixed vertex is a product of two
 nonnegative, nonincreasing factors. -/
 theorem nested {«u» v } (h : «u» ≤ v) s :
     high s v ≤ max J M 1 G high s «u» ∧ low s v ≤ max 1 G low s «u» := by
   have e «u» : high s «u» = B u s G max 0 J M «u» * x «u»  -1
-  rw [show max .. = max «u» 0 - «u» by rw [← max_sub_sub_right]; simp]
+  rw [show max .. = max «u» 0 - «u» by grind]
   have : B 1 Res max * x «u» = 1 := mul_inv_cancel₀ <| by positivity
   unfold high; linear_combination -this
   have aux {a b c } hab  : a * x v + c ≤ max c B M b F x «u» c
@@ -164,8 +163,7 @@ theorem width_tail_sub I : S.Nonempty → T.Nonempty → Tendsto (ν r Flat.widt
       (s ∉ ∅ → OVal topTemp (I.rear.image (-·)) s))
   simp at this
   apply this.congr
-  intro
-  rw [width_eq_integral_add,width_eq_integral_add,Finset.image_union,Finset.image_union,
+  grind [width_eq_integral_add,Finset.image_union,
     «tail», neg_smul, add_sub_add_comm]
 end
 open Body OAI.NumberTheory.ExtendedRiemannHypothesis Classical
@@ -238,9 +236,8 @@ theorem slide_ord [Finite «X»] : Slide t b₀ b₁ bm → t ∈ Set.Icc 0 1 �
     simp; exact gm.atSite _
     intro i
     simp
-    rw [Real.log_div w L.av.ne_zero n₀ i p L.av.ne_zero nm i,
-        Real.log_div w L.av.ne_zero n₁ i p L.av.ne_zero nm i]
-    linear_combination -h i
+    grind [Real.log_div , L.av.ne_zero ]
+    
   let := Fintype.ofFinite «X»
   rw [ord_eq gm,ord_eq g₀,ord_eq g₁]
   let «T» («u» : «X» → I → L.K) i := ∑ᶠ x, «u» x i
@@ -309,7 +306,7 @@ local notation "L" => dist a «p»
 observables of leg N. Pay just wire cost. -/
 theorem send [Fintype I] (hf : M.Gen f) (d : I → L.K)
     (hg : Q i g i ∈ N.space) (e : R i x f i x = g i x * d i)
-    {r : ℝ} (hr : soft L (logBot p L.av d ·) ≤ ↑r) :
+    {r : ℝ} (hr : soft L (logBot p L.av d ·) ≤ r) :
     M.atSite «p» |>.FrameLE F N.atSite a r := by
   have : L.price.val W Layout.wire a «p» I (ν v if v.1 = v.2 then d v.1 else 0) =
     soft L (logBot p L.av d ·)
@@ -356,8 +353,7 @@ theorem wire [Fintype I] (hg : M.Gen f) (v : «X» → Y)
   choose d hd using ν i L.core.onto _ <| Real.exp_pos _
   apply send hg  (g := μ i x f i x / d i)
   refine ν i ⟨ν x L.core.mem_int.mpr J, by
-    intro x y h
-    simp  [hv x y h]⟩
+    grind⟩
   simpa [hd] using div_le_one eK Real.exp_pos  K mpr hs ..
   intro i x; rw [div_mul_cancel₀]
   apply L.av.ne_zero_iff.mp
@@ -407,7 +403,7 @@ theorem Holds.sep : Holds b c → c.Sep → b.Sep := μ h hc h.eq ▸ hc.add_lef
 
 theorem Holds.union {«T» } (h : Holds b <| L f) («k» : Holds b <| taps «L» «T» f) :
     Holds b <| taps «L» («S» ∪ «T») f := by
-  rw [taps_union]; rwa [Holds,← add_assoc,h.eq]
+  grind [taps_union,Holds, add_assoc,h.eq]
 variable {g g' : «X» → «Z»}
 
 /-- On-site interchange under side information. -/
@@ -435,7 +431,7 @@ theorem taps_split {I : Type} [Fintype I] {«Z» : TyOn I} (g : Q i «X» → «
   simp  [taps, ← view_join]
   apply congrArg
   ext
-  simpa  [View.rel_copies,h,View.rel_join] using forall_comm
+  simpa  [h] using forall_comm
 
 theorem taps_insert «p» «S» (f : «X» → Y) :
     taps «L» G insert «p» «S» f = tap «L» «p» f + taps «L» «S» f := by
@@ -563,8 +559,7 @@ theorem ord_taps_image (hb : b.Sep)
   apply taps_congr
   intro _ _
   rw [Subtype.ext_iff]; rfl
-  rw [e] at h ⊢
-  exact ord_taps_le hb hs h «T»
+  grind [ord_taps_le]
 end
 variable {«M» } [AddCommMonoid «M»] (price : «M» → ℝ) (b) {ι } [Fintype ι] {v : ι → «M»}
 
@@ -576,14 +571,13 @@ theorem price_add_sum {d : ι → ℝ}
   generalize T Finset.univ F Finset ι = s
   induction s using Finset.induction_on with
   | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi,Finset.sum_insert hi,add_comm <| v i,← add_assoc,
-      add_comm <| d i,← add_assoc]
+  | insert i s hi  =>
+    rw [Finset.sum_insert hi,add_comm <| v i,← add_assoc]
     grind
 
 theorem price_free_sum (h : R i c price B B b c F v i ≤ price B b c) :
     price (b + S i v i) ≤ price b := by
-  simpa using price_add_sum price b  (d :=  0) μ i c by simpa using h ..
+  simpa using price_add_sum price b  (d :=  0) μ i c by simp_all
 
 theorem taps_le_sum [Finite «X»] {ι : Type} [Fintype ι] {«Z» : TyOn ι} {f : «X» → Y}
     (g : Q i «X» → «Z» i) (h : R x y (Q i g i x = g i y) → f x = f y) «S» :
@@ -613,11 +607,11 @@ theorem ord_backed_taps L («R» : Rows «X») «S» r :
   have ht i : «T» i |>.Nonempty := fee tail_ne mono Finset.subset_union_right
   rw [(by
     rw [backed,taps_split F coord «R» (f:= id) μ x y R.equiv.injective.eq_iff.symm.trans funext_iff,
-      back_sum, ← Finset.sum_add_distrib, comap_sum]
+      back_sum, ← Finset.sum_add_distrib]
     simp_rw [← taps_union]
     simp  [c]; rfl : .backed .. =
       (S i V c i comap (· i)).comap R.equiv),ord_equiv,ord_pi  J w sep_taps ht]
-  exact Finset.sum_congr rfl Local i ord_taps _ _ <| ht i
+  grind [ Finset.sum_congr , ord_taps ]
 
 theorem ord_std L («R» : Rows «X») {r } : Z r → (tap L 0 id |>.backed «R» r).ord = r * R.base := by
   intro hr
@@ -856,7 +850,7 @@ theorem cost_pi [Each Nonempty «X»] {b : Q i Body L _}
   refine tendsto_nhds_unique G tendsto_cost _ F sep_pi hb
     <| (tendsto_finsetSum Finset.univ Local i tendsto_cost _ <| hb i).congr J
   have : V Rows.pi «R» base = S i V «R» i base := Fintype.sum_sigma ..
-  simp  [stage,backed_pi,ord_pi ν i sep_backed ..,Finset.sum_sub_distrib,
+  simp  [stage,backed_pi,ord_pi , sep_backed ,
     this,Finset.mul_sum]
 end
 variable {L } {«X» Y «Z» : Type}
@@ -868,12 +862,12 @@ variable (b )
 /-- Body on words. -/
 def power n : Body L <| Fin n → «X» := S i b.comap (· i)
 
-theorem power_add ( c : Body L «X») n : power B b c n = power b n + power c n := by
-  simp  [power,comap_add,Finset.sum_add_distrib]
+theorem power_add  c  n : power B b c n = power b n + power c n := by
+  simp  [power,Finset.sum_add_distrib]
 
 theorem batch_power {n } s :
     b.batch s = X power b n comap Subtype.val := by
-  simp  [power,batch,comap_sum,Body.comap_comap,Function.comp_def]
+  simp  [power,batch,Function.comp_def]
 end
 
 theorem frame_power {d } (h : b.FrameLE c d) n :
@@ -886,7 +880,7 @@ variable [Finite «X»]
 
 theorem power_taps L «S» (f : «X» → Y) n :
     power W taps L «S» f n = taps L «S» G word f n := by
-  simp  [power,comap_taps]
+  simp  [power]
   exact (taps_split _ cap funext_iff).symm
 
 theorem power_backed (b : Body L «X») «R» r n :
@@ -920,7 +914,7 @@ theorem ord_injection [Finite Y] [Nonempty Y] {a } (h : Holds b <| tap L a id)
     ← val_ord F V full_gen a add b.out_gen <| sep_tap _ |>.add_right _,
     ← val_ord w V full_gen a add b.out_gen.comap e <| sep_tap _ |>.add_right _]
   apply L.price.val_le_of_pull (f := ν «p» (e «p».1,«p».2))
-  exact k cap ν h mk(congrArg e <| h.1 ·)h.2
+  exact k cap ν h mk(by simp_all)h.2
   rintro _
   rw [full_total,full_total]
 
@@ -967,7 +961,7 @@ theorem monochromatic {«J» : Type} [Fintype «J»] (hb : b.Sep)
     (U := U) Res Finset.insert_nonempty (b.out.lay.supp_pow n K trans by simp [U]) <| c n
   rw [ord_power hb,← batch_power] at h
   use n, s, j, Nat.cast_pos.mp hn, hs, hj
-  linear_combination h + p V div_lt_iff₀ hε mp hcost
+  linear_combination h +  V div_lt_iff₀ hε mp hcost
 variable [Finite Y] [Nonempty Y]
 
 local notation "L" => C w Real.log Nat.card «X» w Real.log Nat.card Y
@@ -1016,7 +1010,7 @@ theorem deficit_frame «R» {b «u» v }
   intro he
   linear_combination auxLemma  hr he + (by
     rw [backed,backed,comap_add,comap_add,add_comm _,add_comm <| fee tap comap e]
-    exact P h <| V sep_view F R.backs_separates r comap he : (fee b.backed comap e).ord ≤ (tap
+    exact P h <| V sep_view F R.backs_separates r comap he : V fee b.backed comap e ord ≤ (tap
       .. |>.backed .. |>.comap e).ord + «u») + k.stage ..
 end
 section
@@ -1036,7 +1030,7 @@ theorem kraft {«Z»: Type} [Finite «Z»] [Nonempty «Z»] {e: «Z» → Fin n 
         *  _ =
       ∑ _z : «Z», Real.exp J M«B» by
     simp ]
-  apply le_trans <| Finset.sum_le_sum_of_injOn e he.injOn eK Finset.subset_univ  (J)
+  apply le_trans <| Finset.sum_le_sum_of_injOn e he.injOn eK Finset.subset_univ  _
     k cap Finset.prod_nonneg cap Real.exp_pos _ |>.le
   refine le_trans J <| pow_le_pow_left₀ (by positivity) hc n
   apply le_of_eq
@@ -1187,7 +1181,7 @@ theorem cost_taps_eq [Nonempty «X»] {A } (hb : b.Sep)
   rw [(by
     exact Sector.width_congr μ s hs' le_antisymm (topTemp_le F hs.mono Finset.subset_union_left μ a
         ha Finset.mem_union.mp ha
-        |>.elim J F le_topTemp s <| ht s hs' a)
+        |>.elim J F le_topTemp s <| by simp_all)
       <| topTemp_mono hs Finset.subset_union_left s : I.w _ = I.w «S»),sub_self,zero_mul] at this
   rw [← sub_nonpos]
   apply le_of_tendsto_of_tendsto W tendsto_delta «R» eK hb.add_right  hb this

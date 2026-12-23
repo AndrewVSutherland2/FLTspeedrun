@@ -61,7 +61,7 @@ lemma factorization (n : ℕ) : HasPrimeSum (n.factorization ·) <| log n := by
   have : n.factorization «p» ≠ 0
   intro h; simp [h] at hp
   apply iff_of_true _ <| Finsupp.mem_support_iff.mpr this
-  by_contra h; exact this <| Nat.factorization_eq_zero_of_not_prime n h
+  by_contra h; exact by simp_all
 
 lemma two : HasPrimeSum (if ·.val = 2 then 1 else 0) <| log 2 := by
   simpa [Nat.prime_two.factorization, Finsupp.single_apply, eq_comm] using factorization 2

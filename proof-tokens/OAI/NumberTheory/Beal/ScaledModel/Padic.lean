@@ -42,7 +42,7 @@ lemma algCl : ∃ f : PadicAlgCl «p» →+* «F», (Q x ‖f x‖ = ‖x‖) �
     have : Continuous this :=
       uniformContinuous_uniformly_extend hi.isUniformInducing hd hj.uniformContinuous |>.continuous
     refine hd.induction_on x G isClosed_eq this.norm continuous_norm ν a J
-    rw [hgi, hj.norm_map_of_map_zero <| map_zero _, hi.norm_map_of_map_zero <| map_zero _]
+    simp_all [hj.norm_map_of_map_zero,  map_zero , hi.norm_map_of_map_zero ]
   let := this.toAlgebra
   let : PadicAlgCl «p» →ₐ[«E»] «F» := IsAlgClosed.lift
   refine receipt this.toRingHom (ν x J) ν x J
@@ -97,7 +97,7 @@ lemma approx {A : Type} [Field A] (g : A →+* «F») (hg : DenseRange g) {ε } 
   obtain ⟨y, rfl⟩ := hx
   exact receipt y (by simpa using he.le) mk rfl μ _ h g.injective h
   obtain ⟨y, hy⟩ := hg.exists_dist_lt x <| lt_min he (norm_pos_iff.mpr <| by
-    rintro rfl; exact hx mk 0 map_zero _ : OVal ‖x‖)
+    rintro rfl; exact by simp_all : OVal ‖x‖)
   rw [dist_eq_norm, lt_min_iff] at hy
   refine receipt y hy.1.le mk J by grind
   have : ‖x‖ = ‖-g y‖
@@ -229,7 +229,7 @@ theorem dvd_error i {b } : IsAlgebraic ℚ b → V L.lab i av b ≤ V L.lab i av
       v.resPrime.prop.ne_zero (by
     rw [div_eq_mul_inv]; exact hb.mul V fee isAlgebraic_natCast pow n inv)
     <| by grind] with j hj
-  rwa [LocalModel.red_pow _ <| natCast_mem .., LocalModel.red_natCast] at hj
+  simp_all [LocalModel.red_pow , natCast_mem , LocalModel.red_natCast] 
 
 theorem sec_add : ‖x‖ ≤ 1 → ‖y‖ ≤ 1 → tail j L.U.toFilter T v.resPrime.val F L.R j ^n ∣ L B x
     y j -

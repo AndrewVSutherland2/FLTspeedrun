@@ -116,5 +116,5 @@ theorem gate_two : s.1 ≤ b.shifts → Strip.Gate a f ⊥ «k» → Strip.Gate 
   refine ((T.gate_F hf hx' <| by simpa  using hy'.mono <| floor _).mono  P P T.jet_le).add <|
     T.supply_eta J
   rw [cancel]
-  refine T.gate_one hs hg (by rwa [jet_bot]) hy K add T.gate_F hf hx' J K mono P P T.jet_le
+  refine T.gate_one hs hg (by simp_all) hy K add T.gate_F hf hx' J K mono P P T.jet_le
   simp_all

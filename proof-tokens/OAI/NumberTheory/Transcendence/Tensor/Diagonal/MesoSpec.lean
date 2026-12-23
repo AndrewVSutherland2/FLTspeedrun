@@ -26,7 +26,7 @@ variable {σ α} {c : Codec α} {«w» «k»} {«S» : Signals σ} {z}
   norm_num
 
 theorem fast_port : port.Fast «w» 3 := by
-  simpa using Codec.fast_short (c := port)  <| by rw [len_port]; omega
+  simpa using Codec.fast_short (c := port)  <| by simp_all
 
 theorem easy_env_iff :
     c.env.Easy «w» «S» «k» z ↔ c.Easy «w» «S» «k» J V z self ∧

@@ -69,7 +69,7 @@ lemma periods : 2 ≤ q → OVal «k» → Z t → ∃ D «E» : Band,
   cases b
   exact g.radii_wide hx hy hz hr.le hadd hs |>.1
   exact (g.radii_wide hy hx hz hr.le
-    (fee add_comm trans hadd) <| fee add_comm trans hs).2
+    (fee add_comm trans hadd) <| by grind).2
   rw [P D.up_of_mem h, P E.up_of_mem ⟨div_le_iff₀' hc |>.mp h.1 |>.trans this.1,
      this.2.trans_lt <| mul_lt_mul_of_pos_left h.2 hd⟩, max_eq_right ht,
     max_eq_right <| by positivity, ← mul_assoc]
@@ -228,7 +228,7 @@ lemma batch {ι «u» } {L : Series «u»}
     Finset.univ.sup «R» |>.Realizes ν z S j (S d «p» z j d).atSite F a j := by
   refine (Read.realizes_finset_sup Local d h d).congr <| .of_forall ν z J
   rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl k k map_sum (⟨mk (·.atSite _) Leg.atSite_zero _,
+  exact Finset.sum_congr rfl cap map_sum (⟨mk (·.atSite _) Leg.atSite_zero _,
       μ x y x.atSite_add ..⟩ : Leg .. →+ Body
     ..) ..|>.symm
 
@@ -239,7 +239,7 @@ lemma realizes_fresh :
   intro i
   exact realizes_roof «Z» «M»   M.spos
     _ _
-    (k cap ν he congrArg _ <| he i le_rfl)
+    (by tauto)
     Local z ⟨Z.lab z.1 |>.lift_mem _, Z.lab z.1 |>.red_lift _⟩
 
 end Mesh
@@ -416,7 +416,7 @@ lemma match_cap (ht : Z t) (hlen : E.len = log F Nat.card «F») I :
     (Z.win I .id 0 <| E.up 0 t).defect F Probe.tap 0 =
       (Probe.tap <| up t : Probe Z.series I k «F»).defect F Probe.tap 0 := by
   rw [Probe.defect_of_ge <| tap_le_win_zero fee E.window_up toRadial,
-    Probe.defect_of_ge p Probe.tap_mono by simpa using cap ht,
+    Probe.defect_of_ge p Probe.tap_mono by simp_all,
     Probe.len_tap_zero, Probe.len_tap_zero, sub_zero, sub_zero, Probe.len_tap, Asymptotic.mk_const,
     ← Probe.cap_zero, ← up_zero, win_cap_up, max_eq_right ht, sub_zero, hlen,
     Sector.dot_up, mul_right_comm]
@@ -535,8 +535,8 @@ lemma thermal [Bose] [SegreTheory] : OVal κ → Z t → Asymptotic.const Z.U
         unfold this «P»  Probe.mask
         rw [← P Probe.focus_focus g.mid_le_wide g.wide_le]
         exact Probe.focus_mono g.wide_le
-          p (ν hab X focus_le_iff g.mid_le_wide F tap_mono hab mpr X res_tap _ g.mid_le_wide
-              ge) by simpa using cap ht, len _ g.wide_le, len _
+          p ν hab X focus_le_iff g.mid_le_wide F tap_mono hab mpr X res_tap _ g.mid_le_wide
+              ge by simpa using cap ht, len _ g.wide_le, len _
             g.mid_le, g.mass_mid, ← map_sub, Asymptotic.const_le,
           ← sub_mul, ← sub_mul]
         exact mul_le_mul_of_nonneg_right G mul_le_mul_of_nonneg_right (by linarith

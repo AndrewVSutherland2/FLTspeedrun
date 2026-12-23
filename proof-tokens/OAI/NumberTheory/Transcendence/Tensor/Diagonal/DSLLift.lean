@@ -208,7 +208,7 @@ theorem easy_request (hn : width .. ≤ n) {«S» r x } {y : α → Script ..}
     (hx: c.Easy «w» «S» r x) (hy : scriptCodec «k» q |>.Easy «w» «S» r y) (i : Fin <| count c «k») :
     word _ |>.Easy «w» «S» r ν a request hn F x a F y a i := by
   have h j : word _ |>.Easy «w» «S» r ν a view c _ _ j :=
-    Sum.rec (Local i hx i) hy.apply j
+    Sum.rec (by tauto) hy.apply j
   exact Easy.patch G Easy.prod eK .const  w V h _ prod h _ _
 
 theorem realize (hn : width c .. ≤ n) (hq : max 4 «w» ≤ q) (hk : OVal «k»)

@@ -52,7 +52,7 @@ abbrev id : Shape where
   map f := f.toAddMonoidHom
   scale c := AddMonoidHom.mulLeft c
   coord_map _ _ _ := rfl
-  coord_scale _ _ _ := by rw [pow_one]; rfl
+  coord_scale _ _ _ := by simp_all
 
 /-- A homogeneous additive map of weighted degree `n/m`. -/
 structure Unary m n («S» «T» : Shape) where

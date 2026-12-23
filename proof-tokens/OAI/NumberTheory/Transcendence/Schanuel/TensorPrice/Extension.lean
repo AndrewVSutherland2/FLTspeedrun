@@ -40,7 +40,7 @@ lemma AsymptoticOrder.retract {i A «Z» }
     rw [← Set.image_pow] at hx
     rw [← Set.image_pow, ← Set.image_pow]
     obtain ⟨x,hx,rfl⟩ := hx
-    refine receipt _ (receipt x hx rfl) J
+    refine receipt _ (by tauto) J
     rw [Obj.map_map,Obj.map_map,
       show b ∘ i = d ∘ r from by grind]) _ _ this K unmap hed Classical.ofNonempty
   rintro _ ⟨«w»,hw,«k»⟩

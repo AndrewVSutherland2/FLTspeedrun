@@ -68,7 +68,7 @@ lemma grow_mask (hs : J'.Bisect «J» «T») (hi : J' ≤ I) {t } : Z t → (R.l
   have hon {U } hu  : this.res U = Probe.tap ..
   rw [← Probe.res_res _ hi hu, P Probe.res_mask hi, Probe.res_tap _ hu]
   have hle : m «J» ≤ this :=
-    (Probe.focus_le_iff hl <| Probe.tap_le_mask hi cap by simp [ht]).mpr
+    (Probe.focus_le_iff hl <| Probe.tap_le_mask hi cap by simp_all).mpr
       V hon hs.left_le ge
   have len {U } hu  :
       V m U len = const «u» M M U.mass t w Real.log Nat.card «G»
@@ -80,8 +80,7 @@ lemma grow_mask (hs : J'.Bisect «J» «T») (hi : J' ≤ I) {t } : Z t → (R.l
   ring
   rw [← this]
   apply fresh «R» hf hr hle <| P Probe.res_mask_apart hl hr hs.apart
-  rw [this, hon hs.right_le, Probe.defect_of_ge p Probe.tap_mono by simp [ht]]
-  simp [Probe.len_tap, mk_const]
+  simp_all [ hs.right_le, Probe.defect_of_ge , Probe.tap_mono ,Probe.len_tap, mk_const]
 end
 
 /-!
@@ -129,7 +128,7 @@ lemma fee_left : (t.pull <| Env.local_fst («B» := «E»)).«fee» = t.fee := b
   have  («w» : Win «K» A) : (w.pull <| Env.local_fst («B» := «E»)).rms = w.rms
   let := Fintype.ofFinite «X»
   let := Fintype.ofFinite Y
-  simp only [Win.rms, (by ext; simp : @Finset.univ _ eK Fintype.ofFinite  =
+  simp only [Win.rms, (by grind : @Finset.univ _ eK Fintype.ofFinite  =
       T Finset.univ F Finset «X» ×ˢ T Finset.univ F Finset Y), Finset.expect_product]
   simp
   induction t using Test.induct2 <;> simp_all 
@@ -146,7 +145,7 @@ lemma ok_grow h [NeZero a.m]
     b.cost (t.pull Env.local_fst + Test.tap W grow a s hi h) =
       b.cost B t G Test.tap a h +
         T.mass * max h 0 * Real.log F Nat.card G ModO «K» a.m
-  apply hb.eq eK .cost <| .add eK .cost <| .const _
+  apply hb.eq eK .cost <| by tauto
   intro L
   rw [← Asymptotic.const_inj , map_add, L.const_testPrice, L.const_testPrice]
   simp  [Test.read_add, Test.read_tap, Test.read_pull]
@@ -243,6 +242,6 @@ lemma Frame.reduce [Profiles] («F» : Frame «K»)
     refine ok_exact «F» t' a d ha ν m ih _ J _ rfl
     simp [← he, fuel_run, weight, ha]
     have : NeZero a.m := .«mk» ha
-    obtain ⟨J', «T», s, hi, hg⟩ := grow_sector a.cut.le (hbad mk ha ·)
+    obtain ⟨J', «T», s, hi, hg⟩ := grow_sector a.cut.le (by tauto)
     refine ok_grow «F» t' a d s hi <| ih _ J _ rfl
     simpa [← he, fuel_run, weight, fuel_pull, grow]

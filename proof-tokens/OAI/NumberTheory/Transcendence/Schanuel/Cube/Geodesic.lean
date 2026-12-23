@@ -141,7 +141,7 @@ lemma segments «p» :
       let : tail → «S»
         | .leaf i => i
         | _ => Classical.arbitrary «S»
-      use «S», inferInstance, inferInstance, «p», this, (μ x y hM <| mem_range_self (x, y)),
+      use «S», inferInstance, inferInstance, «p», this, (μ x y hM <| by simp),
           pull_id «p»
       simp
       obtain ⟨v, hv, hmax⟩ := s.exists_max_image Term.height hne
@@ -159,14 +159,14 @@ lemma segments «p» :
         let g «u» := if «u» = v then none else some <| this «u»
         use Option A, inferInstance, inferInstance, q', g, hq'
         constructor
-        rw [show g ∘ leaf = some ∘ this ∘ leaf by ext; simp [g], Price.pull_comp, e, he]
+        rw [show g ∘ leaf = some ∘ this ∘ leaf by grind, Price.pull_comp, e, he]
         intro «w» hw
         cases «w» with
         | leaf => trivial
         | join x y z =>
           have : u Res max ≤ v.height := hmax _ hw
           change Between ..
-          simp  [Between, g, ite_eq_right (ne_of_apply_ne Term.height <| by omega :
+          simp  [Between, g, ite_eq_right ( by grind :
               x ≠
             v), ite_eq_right (ne_of_apply_ne Term.height <| by omega : y ≠ v)]
           split

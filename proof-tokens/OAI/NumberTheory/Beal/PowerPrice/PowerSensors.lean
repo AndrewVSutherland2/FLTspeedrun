@@ -20,7 +20,7 @@ def scale g   :=
   { «R» with
     tap := R.tap.map (g • ·)
     top := (g * R.top ·)
-    tap_zero := J P h R.tap_zero <| h 0 <| smul_zero g }
+    tap_zero := J P h R.tap_zero <| by simp_all }
 
 variable [Each Fintype ι] {«B»  : Type} [CommRing «B»] 
 /-- The input to the power leg of sensor `s`, evaluated in a field (or

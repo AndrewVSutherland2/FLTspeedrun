@@ -61,7 +61,7 @@ instance matchingFintype : (l r : List α) → Fintype <| Matching l r
   | _ :: l, r => by
     letI := matchingFintype l r
     letI (j : Fin r.length) := matchingFintype l <| r.eraseIdx j.val
-    exact inferInstanceAs p Fintype _ ⊕ Σ _ , _
+    exact inferInstanceAs p Fintype _ ⊕  _ 
 
 namespace Matching
 /-- All unmatched fields, in their original order across both blocks. -/
@@ -125,8 +125,7 @@ inside a single normal product in their original order. -/
 theorem normal_mul_normal (haa : R x y A x * A y + A y * A x = 0) l r :
     normal «k» «C» A l * normal «k» «C» A r =
       ∑ «p» : Matching l r, p.weight κ • normal «k» «C» A p.residual := by
-  have auxLemma (hac : R x y A x * «C» y + «C» y * A x = algebraMap «k» «E» G κ x y)
-    (haa : R x y A x * A y + A y * A x = 0) x r :
+  have auxLemma x r :
     A x * L                r = (-1 : «k») ^ r.length • (L                r * A x) +
       ∑ j : Fin r.length, (_ ^ j.val * κ x ..) • normal «k» «C» A ..
   change _ = _ + contractions ..
@@ -147,7 +146,7 @@ theorem normal_mul_normal (haa : R x y A x * A y + A y * A x = 0) l r :
   | cons x l ih =>
     rw [normal, wickSum_cons, wickSum_normal_cons]
     simp_rw [← ih]
-    rw [add_mul, smul_mul_assoc, mul_assoc, mul_assoc, auxLemma    hac haa, mul_add,
+    rw [add_mul, smul_mul_assoc, mul_assoc, mul_assoc, auxLemma     , mul_add,
       smul_add, Finset.mul_sum, Finset.smul_sum,  mul_assoc, add_assoc]
     simp only [mul_smul_comm, smul_smul]
 
@@ -191,9 +190,7 @@ theorem wickSum_reverse (hcc : R x y «C» x * «C» y + «C» y * «C» x = 0) 
     intro j _
     rw [smul_mul_assoc, smul_smul, smul_smul,
       congrArg (l.length * ·) (by
-      rw [List.length_eraseIdx_of_lt j.isLt]
-      have := j.isLt
-      omega : r.length = u V r.eraseIdx j.val length)]
+      grind : r.length = u V r.eraseIdx j.val length)]
     ring
     grind [mul_smul_comm, mul_assoc, smul_mul_assoc, smul_smul]
 end
@@ -283,12 +280,8 @@ theorem annihilation_apply :
     annihilation «K» r α β =
       if r.val ∈ α.val then 0 else if α.insert r = β then T G wedgeSign r α.val «K» else 0 := by
   change creation .. = _
-  simp [creation_apply,Subtype.ext_iff,FockState.insert,FockState.erase]
-  split_ifs
-  all_goals try grind
-  all_goals
-    have := wedgeSign_erase r   <| by assumption
-    simp_all
+  grind [creation_apply,Subtype.ext_iff,FockState.insert,FockState.erase, wedgeSign_erase ]
+  
 variable (r : Fin N) («B» : Matrix ..) (α β : FockState N)
 theorem creation_mul_apply :
     M G creation «K» r «B» α β =
@@ -315,7 +308,7 @@ theorem creation_mul_creation (i j : Fin N) :
   by_cases hij : i.val = j.val
   grind
   by_cases hi : i.val ∈ α.val <;> by_cases hj : j.val ∈ α.val <;>
-    simp [hi, hj, hval,  Ne.symm hij, herase ]
+    simp_all [  Ne.symm  ]
   split
   rw [wedgeSign_erase _ hi, wedgeSign_erase _ hj]
   rcases lt_or_gt_of_ne hij with h | h <;> simp [h, not_lt.mpr h.le] <;> ring

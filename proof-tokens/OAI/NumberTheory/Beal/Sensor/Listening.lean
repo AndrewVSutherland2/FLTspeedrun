@@ -66,8 +66,8 @@ theorem has_auto_apart : W.Typed I x → names → I ≤ c.I → c.J.Apart I →
   by
   intro hx hy hi ha
   refine World.has_res hi |>.mp J |>.2
-  rw [ScaledModel.view, P Probe.res_focus_apart c.le hi ha]
-  apply World.has_tap.mpr <;> simp_all
+  simp_all [ScaledModel.view,  Probe.res_focus_apart , c.le , World.has_tap.mpr]
+  
 
 theorem has_full_iff [L.WindowLaws] {«p» : Finset Sector} (hp : I.Partition «p»)
     (hne : Nonempty «p») (hf : Radial a f) :

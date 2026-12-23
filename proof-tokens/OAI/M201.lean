@@ -161,9 +161,7 @@ lemma discount_binary (hn : V L v obj ≠ 0)
     receipt (t,i) eK Finset.mem_univ  rfl).trans
   rw [sl]
   linarith  [ mul_le_mul_of_nonneg_left (h .. |>.2 (by
-    intro e
-    apply live
-    rw [e, map_zero] : this ≠ 0)) <| nn «k»]
+    grind : this ≠ 0)) <| nn «k»]
 
 omit [Places «K»] in
 lemma cost_other e (h : AtMost «p» V L C v e obj <| «p» V L v obj) :

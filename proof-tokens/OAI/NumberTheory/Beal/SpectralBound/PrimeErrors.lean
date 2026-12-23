@@ -59,11 +59,10 @@ theorem le_new r :
   by_cases h : r ∈ a.leaf G D.scale κ hk
   simpa [P Band.up_of_mem _ h] using le_max_of_le_right <| le_depth D hk ..
   rw [P Band.up_of_notMem _ h, profile, ite_eq_right]
-  intro
-  have := prime_pos 
-  apply h ∘ a.mem_leaf_of_double
-  rw [Band.mem_scale]
-  grind
+  grind [ prime_pos 
+  , a.mem_leaf_of_double
+  ,Band.mem_scale]
+  
 
 theorem low {r } : OVal r → r * L r ≤ κ * log p.val := by
   intro hr

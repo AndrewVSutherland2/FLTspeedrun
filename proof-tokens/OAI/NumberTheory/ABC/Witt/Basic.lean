@@ -107,7 +107,7 @@ open WittVector MvPolynomial
 /-- Multiplication by a Teichmüller representative acts diagonally. -/
 theorem slot_teich_mul r (x : L) j :
     (teich r * x).slot j = r^ «p»^j.val * x.slot j := by
-  have auxLemma  (x : WittVector «p» «R») :
+  have auxLemma  x  :
     teichmuller «p» r * x = _
   have := IsPoly₂.comp  (hf := (by
     use (if · = 0 then «X» 0 else 0)

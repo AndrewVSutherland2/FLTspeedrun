@@ -76,7 +76,7 @@ theorem partition_eq [Fintype «V»] [Fintype  Q v r v |>.state] :
 theorem abs_partition_le [Finite «V»] {«w» } (hr : Q v r v |>.Small «w») :
     |G.partition r leg x| ≤ J B  M «w» F Nat.card «V» := by
   let := Fintype.ofFinite 
-  let := Fintype.ofFinite  Q v r v |>.state
+  let :=   Q v r v |>.state
   rw [partition_eq]
   calc
     _ ≤ S _s T 1 ℤ := by

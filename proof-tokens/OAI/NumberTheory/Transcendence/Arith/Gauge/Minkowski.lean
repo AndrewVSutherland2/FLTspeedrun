@@ -68,8 +68,8 @@ theorem HasMean.sub :
     simp  [mean,  finsum_neg_distrib] : mean _ = -mean g), hg.eq]⟩
 theorem HasMean.const_mul c (hf : HasMean f a) : HasMean (c * f ·) <| c * a := by
   use hf.light.hasFiniteSupport.mul_right _
-  rw [← hf.eq, mean, mean, mul_finsum]
-  grind
+  grind [ hf.eq, mean, mul_finsum]
+  
 end
 
 /-!
@@ -220,7 +220,7 @@ theorem grid c {s } : Z s → ∃ x y , x ≠ 0 ∧ IsIntegral ℤ x ∧ IsInteg
   let f «u» i : ℝ := b.repr M c  w z v «u» i
   let g «u» i := Int.fract G f «u» i * this
   let bin «u» i : Fin this := ⟨⌊g «u» i⌋₊,
-    (Nat.floor_lt <| mul_nonneg eK Int.fract_nonneg  <| by positivity).mpr
+    (Nat.floor_lt   <| by positivity).mpr
       <| mul_lt_of_lt_one_left (by positivity) <| Int.fract_lt_one _⟩
   obtain ⟨«u»,t,ne,e⟩ := Fintype.exists_ne_map_eq_of_card_lt bin <| by
     simp

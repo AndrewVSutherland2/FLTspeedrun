@@ -66,27 +66,24 @@ lemma unit_atShift {s x} : ‖F.atShift s x‖ = 1 → IsUnit x := by
 variable (s) {x}
 
 lemma atShift_T : x ∈ F.T → F.atShift s x = F.θ x ^ p.val ^ s := by
-  intro hx
-  rw [atShift_apply, F.frob_teich s hx, map_pow]
+  simp_all [atShift_apply, F.frob_teich , map_pow]
 
 lemma atShift_T_ne : x ∈ F.T → x ≠ 0 → F.atShift s x ≠ 0 := by
-  intro hx hne
-  simpa only [F.atShift_T s hx] using pow_ne_zero _ <| mt F F.T_zero_of hx hne
+  grind [F.atShift_T , pow_ne_zero, F.T_zero_of]
+
+ 
 
 lemma atShift_add_T  n {x} : x ∈ F.T → F.atShift B s n x = F.atShift s x ^ p.val ^ n := by
-  intro hx
-  rw [F.atShift_T _ hx, F.atShift_T _ hx, pow_add, pow_mul]
+  grind [F.atShift_T , pow_add, pow_mul]
 def br  x := F.frob s K symm F.bracket x
 lemma br_mem  x : F.br s x ∈ F.T := F.frob_mem s <| F.bracket_mem _
 @[simp] lemma frob_br  x : F.frob s G F.br s x = F.bracket x := F.frob s |>.apply_symm_apply _
 
 lemma br_spec : ‖x‖ ≤ 1 → F.atShift s G F.br s x = x := by
-  intro hx
-  rw [atShift_apply, frob_br, F.bracket_spec hx]
+  simp_all [atShift_apply, frob_br, F.bracket_spec ]
 
 lemma br_succ : ‖x‖ ≤ 1 → F.atShift u s G F.br s x = x ^ p.val := by
-  intro hx
-  rw [P F.atShift_add_T <| F.br_mem .., F.br_spec _ hx, pow_one]
+  simp_all [ F.atShift_add_T , F.br_mem , F.br_spec , pow_one]
 def param := p.val - F.bracket p.val
 
 @[simp] lemma θ_param : F.θ F.param = 0 := by
@@ -131,9 +128,7 @@ lemma atShift_ξ_ne {s t} : t ≠ s → F.atShift t F F.ξ s ≠ 0 := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le h.le
   rw [P F.atShift_add_T hx, hi] at hj
   exact (normP_pow_lt <| one_lt_pow₀ p.prop.one_lt <| by omega).ne <| congrArg norm hj
-  rcases hne.lt_or_gt with h|h
-  exact H Res F.br_mem h ht this
-  exact H Res F.br_mem h this ht
+  grind [ hne.lt_or_gt , F.br_mem ]
 
 lemma ξ_ne  : F.ξ s ≠ 0 := by
   intro

@@ -13,8 +13,7 @@ variable {v : FinPlace «K»} {κ} {L : ScaledModel v κ} {«W» : World L.serie
 theorem sees_tap :
     W.Sees (P.tap «u» h m |>.read L) x ↔ W.Assigns J k P.env x ∧
       Q i W.HasTapMod P.angle.cut h m μ «k» «w» P.row «u» i <| x «k» «w» := by
-  simp [tap, Test.read_sum, World.sees_finset_sup,Test.read_tap, Tap.sees_read, rowTap,
-      Finset.mem_univ]
+  simp [tap,  World.sees_finset_sup, Tap.sees_read, rowTap]
   grind
 
 theorem sees_taps {«B» h } :
@@ -22,8 +21,7 @@ theorem sees_taps {«B» h } :
       R a i W.HasTapMod P.angle.cut F h a m μ «k» «w» P.row F «B» a i <| x «k» «w» := by
   rw [taps, Test.read_sum, World.sees_finset_sup]
   apply and_congr_right
-  intro hx
-  simp only [P.sees_tap, hx, Finset.mem_univ,
+  simp_all [P.sees_tap, Finset.mem_univ,
     forall_true_left, true_and]
 
 variable {slots }
@@ -75,8 +73,7 @@ theorem read_marker_ub (hle : g ≤ h) :
       <| Asymptotic.const L.U <| 2 * q * P.angle.ω * V P.angle.leaf s.band len * C h g := by
   let := h - g
   rw [P.read_marker, P.read_marker, (by
-    simp  [Angle.mass_side, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      Fintype.card_bool, nsmul_eq_mul, Nat.cast_ofNat, mul_assoc] : 2 * q * P.angle.ω *
+    simp  [ mul_assoc] : 2 * q * P.angle.ω *
         V P.angle.leaf s.band len * this =
       S b ∑ _i : Fin q, V P.angle.side b mass *
         V P.angle.leaf s.band len * this), map_sum]

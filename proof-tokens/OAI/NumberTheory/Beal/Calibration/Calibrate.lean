@@ -124,7 +124,7 @@ lemma sees_bundle {i d y z } :
       W.HasTapMod r.c d 0 (μ «k» «w» r.hybrid G x «k» «w» i) ∧
       W.HasTapMod r.c y r.m (μ «k» «w» r.ans r.bwd G x «k» «w» i) ∧
       W.HasTapMod r.c z M r.m F r.mult i μ «k» «w» r.ans r.bwd G x «k» «w» i := by
-  simp  [bundle,  sees_tapMod <| r.typed_hybrid _, sees_tapMod <| r.typed_ans ..,
+  simp  [bundle,  sees_tapMod , r.typed_hybrid ,  r.typed_ans ,
     ha,  and_assoc]
 
 lemma sees_taps {a t m } :

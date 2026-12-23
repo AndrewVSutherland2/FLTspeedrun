@@ -43,9 +43,9 @@ section
 variable {z } (h : Access «S» n F c.prod d z)
 include h
 theorem fst : L n c J T z :=
-  mk F (by rw [Codec.len_prod]; omega : _ ≤ V c.prod d len).trans h.len h.easy.fst
+  mk F (by simp_all : _ ≤ V c.prod d len).trans h.len h.easy.fst
 theorem snd : L n d J X z :=
-  mk F (by rw [Codec.len_prod]; omega : _ ≤ V c.prod d len).trans h.len h.easy.snd
+  mk F (by simp_all : _ ≤ V c.prod d len).trans h.len h.easy.snd
 end
 theorem get [Finite I] {z } (h : L n (Codec.pi k c) z) (i : I) :
     L n c J F z i := by
@@ -94,8 +94,7 @@ theorem scale (h : Amount «S» n x) {«k» } (hk : «k» ≤ J B m) :
   have bd s : «k» * x s ≤ J B B m n
   simpa  [pow_add] using Nat.mul_le_mul hk <| h.bound s
   use ν s bd s K trans Nat.pow_le_pow_right (by decide)
-    <| le_trans (by omega) <| Nat.le_mul_of_pos_right _
-        <| by omega, NDigits.const  «k» |>.mul h.digits
+    <| by grind, NDigits.const  «k» |>.mul h.digits
       _ bd
 
 variable (h : Amount «S» n x) (g : Amount «S» m y)
@@ -106,7 +105,7 @@ theorem add :
   rw [pow_succ, mul_two]
   exact Nat.add_le_add F (h.mono <| by omega).bound s <| (g.mono <| by omega).bound s
   use ν s bd s K trans Nat.pow_le_pow_right (by decide)
-    <| le_trans (by omega) <| Nat.le_mul_of_pos_right _ <| by omega, h.digits.add g.digits _ bd
+    <| by grind, h.digits.add g.digits _ bd
 
 def lt :=
   h.digits.lt g.digits L (h.mono <| by omega).bound (g.mono <| by omega).bound
@@ -176,7 +175,7 @@ theorem sumTest {e } (h : Info «S» F K 14 F sumRow «M» e)
         F K 28 ν s Round.sums «M» |>.test F e s F r s <| «w» s :=
   by
   have auxLemma {e } (h : Info «S» F K 14 F label «M» e)
-  : Query «S» F K 14 (r · ) → Query «S» F K 23 _
+  : Query «S» F K 14 _ → Query «S» F K 23 _
   intro 
   have depth := h.self.fst.val
   have up i := h.nbr i |>.fst.val.add <| .tiny 1
@@ -302,7 +301,7 @@ theorem test {e} : Info «S» F K 9 G input «M» t e → L → t ≤ K 0 → Qu
         use this.self.snd.mono <| by diag_bound S.scale,ν i V next i fst,ν i V next i snd)
             ((V h.self.fst.eq h.self.snd.fst mono <| by diag_bound S.scale).congr
         <| by simp : Query «S» _ ν «u» decide ((e «u»).self.1 = (e «u»).self.2.1) = true)
-            <| auxLemma' this room s).and <| auxLemma i this.self.snd
+            <| by tauto).and <| auxLemma i this.self.snd
                 J V rows self.snd.snd.snd.val room).mono
   simp; diag_bound S.scale
   intro h room time

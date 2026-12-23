@@ -17,12 +17,12 @@ theorem supp_atom (s : «S») «X» : X atom s «X» supp ⊆ {s} := by
 theorem supp_prod : V L.prod «M» supp ⊆ L.supp ∪ M.supp := by
   rintro s ⟨x,y,h⟩
   by_cases h1 : L.rel s x.1 y.1
-  exact Or.inr receipt x.2 y.2 (h mk h1 ·)
+  exact Or.inr receipt x.2 y.2 (by simp_all)
   exact Or.inl receipt x.1 y.1 h1
 
 theorem supp_pi : V pi D supp ⊆ ⋃ i, V D i supp := by
   rintro s ⟨x,y,h⟩
-  obtain ⟨i,hi⟩ := not_forall.mp <| mt fee rel_pi mpr h
+  obtain ⟨i,hi⟩ := not_forall.mp <| by tauto
   exact Set.mem_iUnion.mpr receipt i _ mk _ hi
 
 theorem supp_pow n : V L.pow n supp ⊆ L.supp :=
@@ -48,7 +48,8 @@ theorem finite_supp [Finite «X»] : L.supp.Finite :=
   rintro s ⟨x,y,h⟩ t - e
   by_contra hne
   obtain ⟨z,hz⟩ := L.glue x (if · = s then x else y)
-  exact h <| L.trans (L.symm <| by simpa using hz s) <| by rw [e]; simpa [Ne.symm hne] using hz t :
+  exact h <| L.trans (L.symm <| by simpa using hz s) <|
+      by simp_all; simpa [Ne.symm hne] using hz t :
       Set.InjOn L.rel L.supp)
 
 /-! ## Map identities -/
@@ -59,7 +60,7 @@ theorem finite_supp [Finite «X»] : L.supp.Finite :=
 
 theorem map_comp  (g : S' → S'') : L.map J W g f = V L.map f map g := by
   ext
-  use fun h t ht «u» hu => h «u» <| congrArg g hu |>.trans ht, names h «u» hu h _ hu «u» rfl
+  use fun h t ht «u» hu => h «u» <| by grind, names h «u» hu h _ hu «u» rfl
 
 @[simp]
 theorem map_atom s «X» (f : «S» → S') : X atom s «X» map f = atom F f s «X» := by
@@ -138,7 +139,7 @@ theorem Local.rel_iff (h : L.Local «M» f) (hf : Function.Injective f) s x y :
   intro t
   by_cases et : t = s
   subst t
-  exact M.trans (h s <| by simpa using hz s) e
+  exact M.trans (h s <| by grind) e
   apply h 
   simpa [et] using hz t
   grind [L.symm]
@@ -250,7 +251,7 @@ theorem pure_prod {«J» s } {«T» : «J» → L}
   | empty => simpa using L.pure_const 1
   | insert i s his ih =>
     simp  [ his]
-    exact (h i <| by simp).mul <| ih μ j hj h j <| Finset.mem_insert_of_mem hj
+    exact (h i <| by simp).mul <| by grind
 
 theorem Pure.pull {f } : L.Pure «T» → M.Local «L» f → M.Pure J w«T»  f  := by
   rintro ⟨s,c,g,hg,e⟩ hf
@@ -295,7 +296,7 @@ theorem Pure.factor : L.supp ⊆ s → ∃ (c : «K») (f : «S» → L),
     apply Finset.prod_congr rfl
     intro i hi
     obtain ⟨hi, his⟩ := Finset.mem_sdiff.mp hi
-    exact hf i _ _ <| L.rel_of_notMem (his <| Finset.mem_inter.mpr ⟨hs ·, hi⟩) .. : ∏ i ∈
+    exact hf i _ _ <| L.rel_of_notMem (by grind) .. : ∏ i ∈
       this, f .. = ∏ i ∈ this, f i x), Finset.prod_ite_mem, mul_assoc, Finset.prod_sdiff
         Finset.inter_subset_right]
 
@@ -391,7 +392,7 @@ theorem res_kernel [Fintype «X»] «T» {f : «X» × Y → «K»}  : L.prod «
     L.Res «T» «M» ν y S x «T» x * f (x,y) := ν hf fee L.res_iff mpr receipt f hf k rfl
 theorem Res.trans [Finite «X»] [Finite Y] : L.Res «T» «M» U → M.Res U N «V» → L.Res «T» N «V» := by
   intro h «k»
-  let :=  «X»
+  
   let := Fintype.ofFinite 
   rw [res_iff] at h «k» ⊢
   obtain ⟨f,hf,e⟩ := h
@@ -420,7 +421,7 @@ theorem res_pull_mul [Finite «X»] «T» {f} {g: Y → «K»}:
     have : L.prod «M» |>.prod localVal' |>.«Local» F M.prod localVal' b :=
         k cap ν h mk h.1.2 h.2
     refine receipt _ (hg.pull h |>.pull this |>.mul <| pure_eq (k cap ν h h.1.1) <|
-        hf.comp h |>.comp this).contract  J
+        by tauto).contract  J
     simp only [ b]
     simp
 
@@ -470,7 +471,7 @@ theorem sum_shared_mul [Nonempty I] [Fintype «X»] [Fintype <| I → «X»] (g 
       (cap Finset.mem_univ _)
     (by simp) J (cap rfl) J
   grind
-  exact μ x hx congrArg g <| funext ν j Finset.mem_filter.mp hx |>.2 ..
+  exact μ x hx congrArg g <| by grind
 
 variable [Finite «X»] [Fintype I]
 /--

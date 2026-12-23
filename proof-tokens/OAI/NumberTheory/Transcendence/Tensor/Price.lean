@@ -35,7 +35,7 @@ local notation "L" => «X» → «K»
 namespace Layout
 @[ext]
 theorem ext {«L» «M» : Layout «S» «X»} (h : ∀ s x y, L.rel s x y ↔ M.rel s x y) : «L» = «M» := by
-  have : L.rel = M.rel := by funext ; exact propext <| h ..
+  have : L.rel = M.rel := by funext ; exact by grind
   cases «L»; cases  this; rfl
 variable («L» : Layout ..)
 @[simp, refl]
@@ -88,7 +88,7 @@ def pi {A : TyOn I} («L» : Q i Layout «S» <| A i) : Layout «S»  Q i A i wh
 /-- Change tensor index presentation. -/
 def comap  (e : Y ≃ «X») : Layout «S» Y where
   rel s a b := L.rel s F e a _
-  equivalence s := .«mk» (ν a L.refl ..) L.symm L.trans
+  equivalence s := .«mk» (by simp_all) L.symm L.trans
   separate h := e.injective <| L.separate h
   glue a f := by
     obtain ⟨x⟩ := L.glue F e a _
@@ -102,7 +102,7 @@ def map  (f : «S» → S') : Layout S' «X» where
     ⟨names x s _ L.refl ..,
       names h s e L.symm <| h s e,
       fun h «k» s e => L.trans G h s e <| «k» s e⟩
-  separate h := L.separate (h _ · rfl)
+  separate h := L.separate (by simp_all)
   glue x g := by
     obtain ⟨y,hy⟩ := L.glue x _
     use y, names t s e e ▸ hy s

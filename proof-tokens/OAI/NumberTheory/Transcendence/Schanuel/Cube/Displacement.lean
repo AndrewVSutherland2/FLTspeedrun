@@ -199,7 +199,7 @@ lemma pair_avg : 𝔼 x ∈ L, (D.pair x i j - dist F v i F v j)^2 ≤ pairBound
 /-- Geometric error budget for the stencil at x. -/
 def bill x   := S i D.loss x i + S i S j (D.pair x i j - dist F v i F v j)^2
 lemma loss_le_bill x: S i D.loss x i ≤ D.bill x:= le_add_of_nonneg_right
-    <| sum_nonneg cap sum_nonneg cap sq_nonneg _
+    <| by positivity
 
 lemma bill_nonneg x : Z D.bill x :=
   (sum_nonneg cap D.loss_nonneg ..).trans <| D.loss_le_bill x
@@ -240,7 +240,7 @@ translations, the means can be taken recursively by averaging the two
 submeans for offsets even and odd on one axis.
 -/
 variable {«X»} [MetricSpace «X»] [Space «X»]
-abbrev Mesh (ι «X» : Type) := (FnN ι) → «X»
+abbrev Mesh (ι «X» : Type) := FnN ι → «X»
 def mid (f g : Mesh ι «X») : Mesh ι «X» := ν x chord F f x F g x halfTime
 
 /-- Axis Lip bounds at specified step lengths, allowing a padding also
@@ -255,7 +255,7 @@ def Smooth l  (f g : Mesh ι «X»)  :=
     (R «u» v «P» «u» → «P» v → «P» G mid «u» v) →
     «P» g
 
-lemma descent {l } (hl : E «k» l = J B «k») («P» : FnP (FnN ι)) (base : «P» k l)
+lemma descent {l } (hl : E «k» l = J B «k») («P» : FnP <|FnN ι) (base : «P» k l)
     (move : R h i «P» B h G step i F h i → «P» h) : «P» k 1 := by
   obtain ⟨a,rfl⟩ := hl
   induction a with

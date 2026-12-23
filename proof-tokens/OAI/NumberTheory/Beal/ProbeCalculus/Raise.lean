@@ -10,21 +10,18 @@ theorem raise_bot : Z t → (⊥ : Read L A).raise t = tap F up t k id := by
   intro ht
   apply Read.ext
   intro «W» x ha
-  simp [World.sees_raise ht, World.sees_bot, World.assigns_shift_iff ha,
-    neg_neg, World.sees_tap, and_iff_right ha]
+  simp [World.sees_raise ht,  World.assigns_shift_iff , World.sees_tap,  ha]
   
 
 theorem raise_sup («R» «S» : Read L A) : Z t → («R» ⊔ «S»).raise t = R.raise t ⊔ S.raise t := by
   intro ht
   apply Read.ext
-  intro «W» x _
-  rw [World.sees_raise ht, World.sees_sup, World.sees_sup, World.sees_raise ht, World.sees_raise ht]
+  grind [World.sees_raise , World.sees_sup]
 
 theorem raise_tap {Y : TyOn ι} a (f : J Q i «X»  Y i) : Z t → (tap a f : Read L A).raise t
     = raise ⊥ t ⊔ tap B a  F up t f :=
   by
   intro ht
   apply Read.ext
-  intro «W» x ha
-  rw [World.sees_raise ht, World.sees_tap, World.shift_at, World.sees_sup, World.sees_raise ht,
-    World.sees_bot, World.sees_tap, sub_neg_eq_add, and_iff_right ha]
+  simp_all [World.sees_raise , World.sees_tap, World.shift_at, World.sees_sup, 
+    World.sees_bot, sub_neg_eq_add, and_iff_right ]

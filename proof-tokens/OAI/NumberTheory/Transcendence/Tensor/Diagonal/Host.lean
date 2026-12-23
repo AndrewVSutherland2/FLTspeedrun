@@ -49,9 +49,8 @@ theorem pin_len : s.pinCodec.len ≤ 2*s.L+2 := by
   grind
 
 theorem header_len : s.headerCodec.len ≤ 3*s.L+3 := by
-  rw [len_prod, len_prod, len_bool, s.pid_len]
-  have := s.pin_len
-  omega
+  grind [ len_prod, len_bool, s.pid_len, s.pin_len ]
+  
 
 theorem cables_len : s.cablesCodec.len = s.L*s.n := by simp [cablesCodec]
 

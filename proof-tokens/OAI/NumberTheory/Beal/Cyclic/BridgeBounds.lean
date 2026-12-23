@@ -30,7 +30,7 @@ lemma ht_smul {a : «K»} (ha : a ≠ 0) {y : L} : y ≠ 0 → ht (a • y) = ht
   intro hy
   have he σ : log (size σ <| a • y) =
       2 * log ‖σ a‖ + log G size σ y
-  rw [size_smul, log_mul (by simp [ha]) X size_pos σ hy ne']
+  rw [size_smul, log_mul (by simp_all) X size_pos σ hy ne']
   norm_num
   unfold ht
   simp [((total_log a K neg.add total_wsum <| finite_delta y).congr ν v delta_smul v hy
@@ -59,7 +59,7 @@ def rows («w» z : «K») (j : «J») :=
   let := bif j.2.2 then «w»*z else z
   row (bif j.1 then -«w» else «w») <| bif j.2.1 then -this else this
 
-def base : «J» := (false, false, false)
+def base : «J» := (by tauto)
 
 lemma sum_rows σ {«w» } (hw : Root «w») (z : «K») r t :
     S j outer σ W rows «w» z j r t =
@@ -159,7 +159,7 @@ theorem stable_le band (narrow : band.hi ≤ 2 * band.lo) «F»
   have := hz τ
   rw [show fee by decide, pow_mul, pow_mul, sq_eq_sq_iff_eq_or_eq_neg] at this
   obtain ⟨c,hc⟩ : E c (bif c then «w»*z else z)^2 = τ z^2 :=
-    Bool.exists_bool.mpr <| this.imp Eq.symm ν he by simp [mul_pow, hw', he]
+    Bool.exists_bool.mpr <|  by grind
   obtain ⟨d,hd⟩ := P sign hc
   use (b,d,c)
   intro
@@ -247,7 +247,7 @@ lemma depth_ge (A «B» : Flag) (hA : A.cross y ≠ 0)
     have hc i : v.abv F a i ≤ 1 :=
       v.isNonarchimedean.apply_intCast_le_one Res map_zero_le F map_one v.abv v.abv.map_neg
     rw [(by
-    rw [Flag.cross, hu, hu, mul_assoc, mul_assoc, ← mul_sub, Flag.cross] : A.cross y = B.pivot a *
+    grind [Flag.cross,  mul_assoc,  mul_sub] : A.cross y = B.pivot a *
       B.cross y), map_mul]
     exact mul_le_of_le_one_left eK v.abv.nonneg  <| B.abv_pivot_le .. K trans max_le eK hc 
         <| hc

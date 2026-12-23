@@ -188,10 +188,9 @@ lemma exists_abv_eq {«w» : AbsoluteValue «K» ℝ} :
   simpa using hp ▸ inv_lt_one_of_one_lt₀ <| by exact_mod_cast h.one_lt
   let v : FinPlace «K» := .«mk» I inferInstance <| by
     intro e
-    rw [e] at this
-    exact Nat.cast_ne_zero.mpr h.ne_zero this
+    simp_all [Nat.cast_ne_zero.mpr, h.ne_zero] 
   have := v.prime_mem_iff «p» h |>.mp this
-  use .«mk» v this, v.abv_eq_of_equiv F V v.isEquiv_iff hw mpr hj <| by rwa [this]
+  use .«mk» v this, v.abv_eq_of_equiv F V v.isEquiv_iff hw mpr hj <| by simp_all
 
 lemma abv_injective : Function.Injective fun v : PPlace «K» «p» => v.val.abv :=
   FinPlace.abv_injective.comp Subtype.val_injective
@@ -207,7 +206,7 @@ lemma isNontrivial : v.abv.IsNontrivial := by
 
 lemma finite_isInf : {v : Place «K» | v.IsInf}.Finite := by
   apply V Set.finite_range inf subset
-  intro v h
+  intro v 
   cases v
   grind
   simp_all
@@ -218,7 +217,7 @@ lemma eventually_iff_fin {«P» : Place «K» → Prop} :
   use ν h h.preimage  cap cap fin.inj
   intro h
   apply V finite_isInf.union F h.image fin subset
-  intro v hv
+  intro v 
   cases v
   simp
   grind
@@ -248,7 +247,7 @@ end Place
 lemma FinPlace.finite_resPrime «K» [NFld «K»] «p» :
     {v : FinPlace «K» | v.resPrime.val = «p»}.Finite := by
   by_cases h : p.Prime
-  apply (Filter.eventually_cofinite.mp p Place.eventually_iff_fin.mp Place.eventually_one (x :=
+  apply ( p Place.eventually_iff_fin.mp Place.eventually_one (x :=
       T «p» «K») <| by exact_mod_cast h.ne_zero).subset
   rintro v rfl
   exact v.abv_resPrime_lt_one.ne

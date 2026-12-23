@@ -125,7 +125,7 @@ lemma pow_le (hr : OVal r) (hb : OVal b) «k» {z } : Z z → exp (-b * pen r b 
   linear_combination this / 2 + (by
     rw [pen, div_mul_cancel₀ _ <| by positivity]
     apply mul_le_mul_of_nonneg_left <| le_max_right ..
-    positivity : «k» * (log «k» -  _ - 1) ≤ pen r .. * M 2 b) / 2
+    positivity : «k» * (  _ - 1) ≤ pen r .. * M 2 b) / 2
 
 /-- Expectation envelope. -/
 def «G» r  («p» : ℝ × ℝ)  :=
@@ -281,8 +281,8 @@ lemma arch_exists [NumberField «K»] [Fintype «S»] [Fintype «X»] [Nonempty 
   apply sum_le_sum
   intro s _
   rw [← mul_expect, ← mul_expect]
-  exact mul_le_mul_of_nonneg_left G mul_le_of_le_one_right p F div_nonneg V hm s le
-      by norm_num F hmean s hb.le
+  exact 
+      by simp_all
   intro σ z hz'
   have hz j : ‖z j‖ = exp (radius w ρ σ.comp e m α b j)
   rw [hz']

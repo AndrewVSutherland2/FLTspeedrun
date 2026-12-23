@@ -187,9 +187,7 @@ theorem pascal_gram_entry {N i j } : i < N → ∑ «k» ∈ range N, i.choose �
   exact_mod_cast (by grind [sum_subset_zero_on_sdiff]: ∑ «k» ∈ range N,i.choose «k» * j.choose «k» =
       ∑ «k» ∈ range  u i, i.choose «k» * j.choose «k»).trans <| by
     rw [Nat.add_comm i j, Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    apply sum_congr rfl
-    intro «k» hk
-    rw [Nat.choose_symm <| mem_range_succ_iff.mp hk, mul_comm]
+    grind [ sum_congr ,Nat.choose_symm , mem_range_succ_iff.mp , mul_comm]
 
 -- Fermion/PascalBinet
 /-! # Cauchy–Binet factorization of the fermion Gram minors -/
@@ -241,7 +239,7 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
       rw [stateMinor_of_card _ rfl <| by simp_all,
         stateMinor_of_card _ hJ <| by simp_all]
       congr 2 <;> ext  <;>
-        simp  [Matrix.submatrix_apply, Matrix.of_apply, id_eq, A, «B», this, auxLemma]
+        grind  [Matrix.submatrix_apply, Matrix.of_apply, id_eq]
     _ = ∑ «S» ∈ V range N powersetCard I.card, «F» «S» := by
       simp [← Nat.Iio_eq_range, ← Fin.map_valEmbedding_univ, powersetCard_map, sum_map]
     _ = _ := by
@@ -454,7 +452,7 @@ theorem coefficientIdentity_of_truncated : TruncatedIdentity →
   rw [Fin.sum_univ_eq_sum_range]
   unfold term
   apply Finset.sum_subset_zero_on_sdiff p range_mono Nat.succ_le_succ (by
-    dsimp [this, order]; omega : this ≤ H)
+    grind [ order] : this ≤ H)
   simp_all [multiplier, Nat.choose_eq_zero_of_lt]
   intro a ha
   have := mem_range_succ_iff.mp ha

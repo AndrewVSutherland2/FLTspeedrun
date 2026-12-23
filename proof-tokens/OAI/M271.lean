@@ -347,12 +347,11 @@ def idleVol «w» : (idle : Act «K» m).Vol «w» where
   rank _ := 0
   lo _ := 1
   diag _ _ := Matrix.one_apply_eq _
-  tri  :=  by simpa [Matrix.one_apply] using h
+  tri  :=  by simpa [Matrix.one_apply] 
   norm_sq σ i := by
     rw [idle, Finset.sum_eq_single_of_mem i <| Finset.mem_univ _]
     simp
-    intro j _ h
-    simp [Ne.symm h]
+    simp_all [Ne.symm ]
   total _ := rfl
 lemma idle_pred «w» : (idleVol («K» := «K») (m := m) «w»).pred = 0 := by simp [Vol.pred, idle]
 end Act

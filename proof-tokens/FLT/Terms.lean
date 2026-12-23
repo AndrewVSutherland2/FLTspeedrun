@@ -99,12 +99,12 @@ notation:max "J" "T" xa:arg => (xa · |>.1)
 notation:max "J" "X" xa:arg => (xa · |>.2)
 
 -- Function types named by their codomain, as in Deicyde's PR 43.
-abbrev FnR (α : Sort*) := α → ℝ
-abbrev FnN (α : Sort*) := α → ℕ
-abbrev FnZ (α : Sort*) := α → ℤ
-abbrev TyOn (α : Sort*) := α → Type
-abbrev FnB (α : Sort*) := α → Bool
-abbrev FnP (α : Sort*) := α → Prop
+abbrev FnR α  := α → ℝ
+abbrev FnN α  := α → ℕ
+abbrev FnZ α  := α → ℤ
+abbrev TyOn α  := α → Type
+abbrev FnB α  := α → Bool
+abbrev FnP α  := α → Prop
 
 -- A number field, as one class instead of the pair of a field and `NumberField`.
 class abbrev NFld (xa) := Field xa, NumberField xa

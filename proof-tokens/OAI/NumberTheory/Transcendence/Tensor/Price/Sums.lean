@@ -29,10 +29,10 @@ theorem bits_eq :
     bits «X» = Real.logb 2 F Fintype.card «X» := by rw [bits, Nat.card_eq_fintype_card]
 theorem bits_le_iff [Nonempty «X»] r :
     bits «X» ≤ r ↔ Fintype.card «X» ≤ L ^r := by
-  rw [bits_eq, Real.logb_le_iff_le_rpow (by norm_num) <| Nat.cast_pos.mpr Fintype.card_pos]
+  simp_all [bits_eq, Real.logb_le_iff_le_rpow , Nat.cast_pos.mpr Fintype.card_pos]
 
 theorem rpow_bits [Nonempty «X»] : L ^ bits «X» = Fintype.card «X» := by
-  rw [bits_eq, Real.rpow_logb (by norm_num) (by norm_num) <| Nat.cast_pos.mpr Fintype.card_pos]
+  simp_all [bits_eq, Real.rpow_logb , Nat.cast_pos.mpr Fintype.card_pos]
 
 theorem card_le_rpow_bits : Fintype.card «X» ≤ L ^ bits «X» := by
   rcases isEmpty_or_nonempty «X»
@@ -53,7 +53,7 @@ theorem bits_fun : bits («X» → Y) = Nat.card «X» * bits Y := by
 
 theorem bits_prod [Finite Y] [Nonempty «X»] [Nonempty Y] :
     bits («X» × Y) = bits «X» + bits Y := by
-  simp [bits,Nat.card_prod,Nat.cast_mul,Real.logb_mul
+  simp [bits,Real.logb_mul
     F Nat.cast_ne_zero.mpr Nat.card_pos.ne' <| Nat.cast_ne_zero.mpr Nat.card_pos.ne']
   
 

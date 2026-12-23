@@ -116,8 +116,8 @@ lemma Ready.lower (ok : Ready c A r) (q : Price «K» <| Sites ..) (h : c.Near <
     exact sub_le_iff_le_add.mpr p this.trans add_le_add le_rfl avg) G pow_nonneg F sub_nonneg.mpr
         r.h_le _ <| by positivity
     _ = ∑ x ∈ grid ι D.m, price x := by
-      rw [← card_mul_expect, hm, auxLemma]
-      ring
+      grind [ card_mul_expect]
+      
     _ ≤ ∑ x ∈ grid .., p.pull _ c.T := smooth.sum e (by rw [hm, core_L]) c.T
     _ = _ := by
       rw [← sum_attach]
@@ -170,15 +170,15 @@ lemma wins (c : Challenge «K» ι) : c.Won := by
   have lim (f : FnR ℝ) (hf : Continuous f)  :=
     hf.tendsto _ |>.comp Batch.tendsto_h
   obtain ⟨«k», hs, hc⟩ := (((lim «fee» <| by unfold «fee» tol; fun_prop).eventually
-    p ge_mem_nhds show «fee» 0 < 1/4 by rw [(by simp [«fee», tol,
-      Frame.billBound_zero] : «fee» 0 = 0)]; norm_num).and
-    p (lim floor <| by fun_prop) le_mem_nhds (by simp [floor]; norm_num : c.price c.T
+    p ge_mem_nhds show «fee» 0 < 1/4 by simp_all [«fee», tol,
+      Frame.billBound_zero] ).and
+    p p F lim floor by fun_prop le_mem_nhds (by simp [floor]; norm_num : c.price c.T
       - 3/4 < floor 0)).exists
   refine ⟨this, _, J, J, J, hs, hc⟩
   exact (sum_nonneg Local «W» nn «W»).trans <| le_max_left ..
   intro «X» «p» f g «W» hW
   exact move .. K trans add_le_add le_rfl <| mul_le_mul_of_nonneg_left
-    F X single_le_sum (Local x nn x) hW trans Res le_max_left
+    F X single_le_sum (by grind) hW trans Res le_max_left
     <| sum_nonneg cap p.d_nonneg ..
   rw [← div_le_iff₀' <| pow_pos c.pos _]
   grind

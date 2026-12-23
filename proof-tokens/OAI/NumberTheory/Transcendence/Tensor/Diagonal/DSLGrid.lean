@@ -74,7 +74,7 @@ theorem row_sweep («u» r d l : Fin _ → Plane) : (Q j «u» j + r j + d j + l
   | zero => simpa  using auxLemma _ _ _ _ F closed 0 [] right.symm
   | succ m ih =>
     obtain ⟨hs,ha⟩ := P P ih
-      (ν j closed _) (adjacent ·.succ) right
+      (by tauto) (adjacent ·.succ) right
     rw [adjacent, ← sub_eq_add_neg, sub_eq_zero] at hs
     rw [List.ofFn_succ, List.ofFn_succ (f:=d), List.reverse_cons, ← List.append_assoc,
       Fin.sum_univ_succ, ha]
@@ -98,25 +98,23 @@ theorem disk hb : grid n m K Disk List.ofFn fun «k» : Fin b => (start hb «k»
     ν j by simpa [Fin.sum_univ_four] using hu.sum (i,j)
     (by
       intro j
-      simpa using hu.neg ((i,j.castSucc),1) <| P off <| by decide) <| hu.zero
-      ((i,Fin.last m),1) (P off <| by decide) <| by simp
-  rw [hu.zero _ (P off <| by decide) <| by simp, add_zero, List.sum_append] at hs
+      simpa using hu.neg ((i,j.castSucc),1) <|  by simp) <| hu.zero
+      ((i,Fin.last m),1) ( by simp) <| by simp
+  rw [hu.zero _ ( by simp) <| by simp, add_zero, List.sum_append] at hs
   rw [P area_append_closed hs, area_reverse] at ha
   rwa [sub_eq_add_neg]
   have hstep (i : Fin n) : A i.succ 0 = A ..
   unfold A
   rw [← area_map_neg <| List.ofFn ν j «u» ((i.castSucc,j),2), List.map_ofFn]
   exact congrArg J W area List.ofFn <| funext ν j by
-    simpa using hu.neg ((i.castSucc,j),2) <| P off <| by decide
+    simpa using hu.neg ((i.castSucc,j),2) <|  by grind
   rw [totalArea_eq, Fintype.sum_prod_type]
   simp_rw [hrow]
   rw [Finset.sum_sub_distrib, Fin.sum_univ_succ,
     Fin.sum_univ_castSucc _, (by
-    unfold A
-    rw [area_prefix _ eK Nat.zero_le  Local j by
-      apply hu.zero _ <| P off <| by decide
-      simp]
-    simp : A _ 2 = 0)]
+    simp [ A
+    ,area_prefix , Nat.zero_le  , hu.zero ]
+     : A _ 2 = 0)]
   simp_rw [hstep]
   simp
   apply area_prefix ..
@@ -307,7 +305,7 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
   let «E» i := {x | E a c.val a = x ∧ r a i = «u» i}
   have inter i j : «E» i ∩ «E» j |>.Nonempty
   obtain ⟨a,h₁,h₂⟩ := huv ..
-  exact receipt _ (receipt a rfl h₁) receipt a rfl h₂
+  exact receipt _ (by tauto) receipt a rfl h₂
   let := ν i («u» <| e i).2.1
   obtain ⟨trace, determined⟩ := force «E» inter this (by
     rintro _ (⟨i,rfl⟩|⟨b,rfl⟩)
@@ -322,7 +320,7 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
   obtain ⟨a,ha⟩ := (by
     obtain ⟨i,hi⟩ := determined _ <| .inl rfl
     obtain ⟨_,ht,⟨a,rfl,_⟩⟩ := inter i i
-    exact V decide_eq_decide.mp G hi _ ht mp mk a rfl : this ∈ Set.range c.val)
+    exact by grind : this ∈ Set.range c.val)
   have agrees j i : E t r t j = «u» j ∧ out t i = out a i
   obtain ⟨d,hd,he⟩ := sub <| Set.mem_range_self i
   obtain ⟨l,hl⟩ := determined _ <| .inr hd
@@ -353,14 +351,8 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
   have hs' a : V wt a natAbs ≤ 1
   grind
   let := u B 2 b*u «k»
-  obtain ⟨L,hL⟩ := auxLemma h hl hw hs' (by unfold this; rw [Nat.mul_succ]; omega) (by
-    unfold this; rw [Nat.mul_succ, Nat.succ_mul _]; omega : «k» + B 2 b*«k» ≤ u this)
+  obtain ⟨L,hL⟩ := auxLemma h hl hw hs' (by grind) (by
+    grind : «k» + B 2 b*«k» ≤ u this)
   refine receipt _ (small L hL |>.mono J <| by omega) value L
-  have : u this ≤ B B b «k»  6^2 :=
-    calc
-      _ ≤ B B 2 b  2*B «k» 2 := by
-        rw [Nat.mul_succ .., Nat.succ_mul _]
-        omega
-      _ ≤ _ := by rw [pow_two]; exact Nat.mul_le_mul (by omega) <| by omega
-  rw [show 4 = 2+2 from rfl, pow_add]
-  grind
+  grind [Nat.mul_succ , Nat.succ_mul ,pow_two, pow_add]
+  

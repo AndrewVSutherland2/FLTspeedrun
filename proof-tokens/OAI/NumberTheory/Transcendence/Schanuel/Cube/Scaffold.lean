@@ -68,13 +68,13 @@ lemma Base.homog (h : Base «p») : Homog «p» :=
   by
     have small t (ht : OVal t) hle  x : p.pull _ x = t * «p» x
     rw [← inv_mul_eq_iff_eq_mul₀ ht.ne']
-    exact congrArg (· x) <| (μ ht hle h.minimal _ G zoom_d h.dist ht
+    exact congrArg (· x) <| μ ht hle h.minimal _ G zoom_d h.dist ht
         <| by
           intro x
           rw [zoom, Price.scale_apply, inv_mul_le_iff₀ ht]
           have := convex h.dist J k 0 id ⟨ht.le, hle⟩ x
           rw [Geodesic.pull_id, show p.pull _ x = 0 from Price.colocate ..] at this
-          simpa   ) ht hle
+          simpa    ht hle
     intro t ht x
     rcases ht.eq_or_lt with rfl|ht
     simp; exact Price.colocate ..
@@ -121,7 +121,7 @@ lemma compactness {H } (h : Base H) tgt :
         (Eventually.of_forall k dist_nonneg) J this
     filter_upwards [ta.eventually <| eventually_finset_mem_atTop a,
       ta.eventually <| eventually_finset_mem_atTop b] with i ha hb'
-    exact hd i a ha b hb' : Tendsto Price.d (F.map «p» : Filter <| Price «K» Plane) <| 𝓝 dist)
+    exact by tauto : Tendsto Price.d (F.map «p» : Filter <| Price «K» Plane) <| 𝓝 dist)
   have l x := Price.continuous_eval x |>.tendsto q |>.comp <| lq
   have  := by
     apply h.minimal q hq
@@ -129,7 +129,7 @@ lemma compactness {H } (h : Base H) tgt :
     rw [← add_zero <| H x]
     apply le_of_tendsto_of_tendsto F l x <| tendsto_const_nhds.add this
     filter_upwards [tendsto_fst.comp tendsto_snd |>.mono_left f  <|
-      eventually_finset_mem_atTop x] with i hi
+      eventually_finset_mem_atTop x] 
     tauto
   have := le_of_tendsto' F l tgt J V hlo le
   grind
@@ -157,8 +157,7 @@ lemma Good.reindex {H } {«w» : Outline H}
     use q, eq, bound, e, nn, le
     intro i x hx
     specialize tile i _ <| h x hx
-    rw [Device.place_map] at tile
-    rwa [Price.pull_comp]
+    simp_all [Device.place_map,Price.pull_comp]
   rough f «p» := by
     obtain ⟨q, eq, bound, tile⟩ := g.rough ..
     use q, eq, bound
@@ -192,7 +191,7 @@ lemma reduction (win : ∀ {ι } [Fintype ι] [Nonempty ι] (c : Challenge «K»
   let v : D → Plane := Subtype.val
   let f := Function.invFun v
   have e {a} ha : v _ = a := Function.invFun_eq mk G .«mk» _ ha rfl
-  have : v ∘ f ∘ s = s := funext (e p .inr .inl p .inl mem_range_self ·)
+  have : v ∘ f ∘ s = s := funext (by grind)
   use D, (finite_range s |>.union A.finite_toSet |>.union <| B.finite_toSet.biUnion
       Local x x.finite_supp).insert _ |>.fintype, .intro mk 0 mem_insert .., v, f ∘ s, this,
           B.image
@@ -388,7 +387,7 @@ abbrev outline  : Batch→ Outline c.H := ν r ⟨_,
         have : Continuous fun «p» : Price .. => r.h * p.pull F far r «W» :=
           continuous_const.mul <| Price.continuous_eval _
         exact this.tendsto _ K eventually ge_mem_nhds <|
-            by rw [auxLemma]; exact lt_add_of_pos_right _ c.pos: tail «p»  _
+            by simp_all [ lt_add_of_pos_right _ c.pos]: tail «p»  _
               J Local «W» c.L r.h * p.pull F far r «W» ≤ c.price «W» + c.η)]
         with «p» hp' hb h'
       use hp' : tail «p» w 𝓝 c.ref r c.Near «p»),
@@ -438,7 +437,7 @@ end Challenge
 
 /-! ### Smoothing controls prices -/
 
-def stencil { «X» } : Mesh ι «X» → (FnN ι) → ι → «X» := names g x i g <| x + step i 1
+def stencil { «X» } : Mesh ι «X» → FnN ι → ι → «X» := names g x i g <| x + step i 1
 
 variable {«X»}
 /-- Fill in hidden positions. -/
@@ -460,7 +459,7 @@ lemma Smooth.sum (e : p.d = dist) {l m n f g }
   apply h 
   intro y hy
   calc
-    _ = ∑ z ∈ fee grid image _, p.pull G stencil f z «T» := by
+    _ = ∑ z ∈  _, p.pull G stencil f z «T» := by
       rw [sum_image cap cap add_right_cancel]
       apply sum_congr rfl
       intro x _

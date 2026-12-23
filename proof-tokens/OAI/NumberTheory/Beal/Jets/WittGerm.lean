@@ -20,7 +20,7 @@ def germIdeal : Ideal  Q i «X» i where
     intro x y hx hy
     apply hx.and hy |>.mono
     simp_all
-  smul_mem' := names c x hx hx.mono μ i hi by simp [hi]
+  smul_mem' := names c x hx hx.mono μ i hi by simp_all
 
 def GermRing  :=
   _ ⧸ germIdeal «u» «X»

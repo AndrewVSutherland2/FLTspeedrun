@@ -56,8 +56,7 @@ lemma tendsto_ν I «S» (hf : Integrable f logHaar) :
     cap hf.mono_measure <| Z.lab _ |>.bose.μ_le_logHaar _ _]
   rw [mul_assoc, Nat.card_eq_fintype_card, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
   apply tendsto_finsetSum
-  intro d _
-  exact P Bose.tends_μ (Z.tendsto_b.atTop_div_const <| by exact_mod_cast S.pos d) hf
+  simp_all [ Bose.tends_μ ,Z.tendsto_b.atTop_div_const , S.pos ]
 
 variable {«Z»}
 lemma win_const : L J k a = Probe.tap F up a := by
@@ -222,7 +221,7 @@ lemma win_pull_scale (hf : Radial a f) {c d} : Z.Val c d → (Z.win I «S» a f)
   have hk : tail i Z.u Score F Z.lab i F x i <| this i
   filter_upwards [hx] with i hi
   use hi.1
-  rw [show -this i = _ from neg_neg _, Real.exp_log <| Z.lab i |>.av.pos hi.2]
+  rw [show -this i = _ from neg_neg _, Real.exp_log <| by simp_all]
   have  := hk.mono μ i hi mul_nonneg V Z.b_pos i le hi.nonneg
   rw [pull]
   apply Eq.trans _ <| le_antisymm
@@ -240,7 +239,7 @@ lemma win_pull_scale (hf : Radial a f) {c d} : Z.Val c d → (Z.win I «S» a f)
   intro «W» y
   rw [World.has_pull, World.has_pull, and_congr_right_iff]
   intro
-  use ν h h.congr <| hi.mono μ j hj by rw [← hj], ν h h.congr <| hi.mono μ j hj by rw [← hj]
+  use ν h h.congr <| hi.mono μ j hj by grind, ν h h.congr <| hi.mono μ j hj by grind
 end
 
 section
@@ -300,7 +299,7 @@ lemma has_bilin (ha : Z a) {x y } : W.Has (Z.win I «S» «u» f) x → W.Has (Z
   have h₂ : tail j Z.U (A j).Typed .. := Eventually.of_forall k cap ν h h.2 le_rfl
   have h₃ : tail j Z.U V A j Typed D.I ν «w» β.f «w».1 «w».2 :=
     Eventually.of_forall k cap ν h by dsimp ; rw [h.1 hI, h.2 hJ]
-  have : W.Assigns A μ j ω (x .., y ..) :=
+  have : W.Assigns A μ j ω (by tauto) :=
     World.assigns_prod.mpr ⟨assign «Z» hf F ha.trans hu hx, assign «Z» hg F ha.trans hv hy⟩
   have := Read.le_iff.mp (by
     rw [read_view «Z» h₃, read_win «Z» h₁, read_win «Z» h₂, ← Read.pack_sup]
@@ -310,8 +309,7 @@ lemma has_bilin (ha : Z a) {x y } : W.Has (Z.win I «S» «u» f) x → W.Has (Z
     exact H.read_product_le β W radial «Z» hf i W radial «Z» hg i W radial «Z» hh i hu hv hI hJ
       w he.dilate Z.b_pos i hx hy hz : fee Z.view read _ ≤
       fee Z.win read _ ⊔ fee Z.win read k Prod.snd) «W» μ j ω (x j ω, y j ω)
-  rw [World.sees_sup, World.sees_read h₁, World.sees_read h₂, World.sees_read h₃] at this
-  grind
+  simp_all [World.sees_sup, World.sees_read ] 
 
 variable {«Z»}
 /-- Profile product rule. -/
@@ -363,7 +361,7 @@ theorem at_of_win (hl : tail i Z.u (Q x l i x ∈ V Z.lab i O) ∧
             (ν i C F Nat.card «F» 1 * J C A F Z.b i * max 0 t) i) = 0)]
     apply Read.ub_pack
     filter_upwards [hl] with i hi
-    apply bound hi (hq.imp μ _ hn hn.2) w hs.dilate Z.b_pos i <| div_pos hA <| Z.b_pos i
+    apply bound hi (by tauto) w hs.dilate Z.b_pos i <| div_pos hA <| Z.b_pos i
     intro r this
     obtain ⟨_, hn⟩ := h _
     obtain ⟨n, _, hn⟩ := hn _ mk F V div_le_iff₀' F Z.b_pos i mp this le_rfl

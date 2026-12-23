@@ -26,7 +26,7 @@ lemma Iso.symm  : Iso r s→ Iso s r :=
     grind
 
 lemma Iso.zero : Iso r s → s.val = 0 → r.val = 0 := μ h z let receipt _ _ hv := h
-  funext ν x by rw [hv, z]; rfl
+  funext ν x by simp_all
 
 def Rel (r s : L) := Iso r s ∨ r.val = 0 ∧ s.val = 0
 def Rel.zero (h : Rel r s) z  := h.elim (·.zero z) And.left
@@ -116,7 +116,7 @@ abbrev pi : L :=
     rw [Fintype.prod_eq_mul_prod_subtype_ne , ← ih _ (hn ▸ Fintype.card_subtype_lt   <|
       not_not.mpr rfl) «T» rfl, ← prod_obj, obj_eq]
     exact .inl receipt Res Equiv.piSplitAt
-        (k cap ν h mk F h i k h _) ν x Fintype.prod_eq_mul_prod_subtype_ne ..
+        (by tauto) ν x Fintype.prod_eq_mul_prod_subtype_ne ..
 
 variable (r )
 abbrev power n := pi fun _ : Fin n => r
@@ -147,7 +147,7 @@ instance : Zero <| L := ⟨fee Raw.zero obj⟩
 lemma Raw.obj_zero : r.obj = 0 ↔ r.val = 0 := by
   have : X Raw.zero «K» «S» obj = 0 := rfl
   rw [← this, obj_eq]
-  use ν h h.zero rfl, (.inr mk·rfl)
+  use ν h h.zero rfl, (by tauto)
 
 lemma Raw.obj_ne : r.obj ≠ 0 ↔ r.val ≠ 0 := not_congr Raw.obj_zero
 lemma Raw.exists_ne : r.obj ≠ 0 → E i r.val i ≠ 0 := by
@@ -234,7 +234,7 @@ lemma res_obj : r.obj.Res s.obj ↔ r.lay.Res r.val s.lay s.val := Iff.rfl
 @[trans] lemma Res.trans : x.Res y → y.Res z → x.Res z := by
   intro h g
   induction x using Obj.induct; induction y using Obj.induct; induction z using Obj.induct
-  exact  res_obj.mp h K trans res_obj.mp g
+  exact  res_obj.mp h K trans  g
 
 lemma Res.zero (x : L) : x.Res 0 := by
   induction x using Obj.induct
@@ -244,13 +244,13 @@ lemma Res.mul : x.Res y → a.Res b → (x * a).«Res» M y b := by
   intro h g
   induction x using Obj.induct; induction y using Obj.induct
   induction a using Obj.induct; induction b using Obj.induct
-  exact  h K tmul res_obj.mp g
+  exact  h K tmul  g
 
 lemma Res.ne : x.Res y → y ≠ 0 → x ≠ 0 := by
   rintro h hy rfl
   obtain ⟨r,rfl⟩ := y.exists_rep
   obtain ⟨_,_,e⟩ := h
-  exact hy p Raw.obj_zero.mpr funext ν i by rw [e]; simp
+  exact hy p Raw.obj_zero.mpr funext ν i by simp_all
 
 lemma Res.pure : x ≠ 0 → r.lay.Pure r.val → x.Res r.obj := by
   intro hx h
@@ -258,7 +258,7 @@ lemma Res.pure : x ≠ 0 → r.lay.Pure r.val → x.Res r.obj := by
   obtain ⟨i,hi⟩ := Raw.exists_ne hx
   rw [res_obj,(by
     funext ; rw [mul_inv_cancel_left₀ hi] : r.val = ν j s.val i * _)]
-  exact Layout.res_pull_mul  s.val (ν «k» k cap s.lay.refl ..)
+  exact Layout.res_pull_mul  s.val (by tauto)
     <| r.lay.pure_const _ |>.mul h
 
 lemma Res.one  : x ≠ 0→ x.Res 1 := ν hx Res.pure  hx <| Layout.pure_const ..
@@ -337,7 +337,7 @@ lemma map_edge (f : tail) : (edge «K» a b «X»).map f = edge «K» F f a F f 
 lemma edge_equiv [Finite Y] : «X» ≃ Y → (edge «K» a b «X»).obj = (edge «K» a b Y).obj := by
   intro e
   refine obj_eq.mpr <| .inl ⟨e.prodCongr e,
-    k cap ν h mk(congrArg e <| h.1 ·) (congrArg e <| h.2 ·), J⟩
+    k cap ν h mk(by simp_all) (by simp_all), J⟩
   simp [wire]
 
 lemma edge_pow n : (edge «K» a b «X»).obj ^ n = (edge «K» a b <| Fin n → «X»).obj := by
@@ -360,7 +360,7 @@ lemma map_label (g : tail) (f : I → «S») : (label «K» f «X»).map g = lab
 
 lemma label_pow n : (label «K» f «X»).obj ^ n = (label «K» f <| Fin n → «X»).obj := by
   rw [← power_obj, obj_eq]
-  refine .inl ⟨Equiv.piComm _, k cap names h i g funext (h · i g), J⟩
+  refine .inl ⟨Equiv.piComm _, k cap names h i g funext (by simp_all), J⟩
   intro 
   simp [shared, Finset.prod_boole, funext_iff]
   grind

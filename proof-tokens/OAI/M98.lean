@@ -113,7 +113,9 @@ theorem Weak.comap [Each Finite Y] [Each AddCommGroup Y]
   simp
   exact Body.taps_mono _ (by rfl) names x y (e : x = y)  by rw [e]
   have hs i x y : f .. = f .. - f .. := map_sub G AddMonoidHom.mk' _ F hf i x y
-  simpa  [Function.comp_def, hs] using h.diff _ _
+  simp_all  [Function.comp_def, h.diff]
+
+ 
 
 theorem Weak.add («k» : Weak «L» c) : Weak «L» ν i b i + c i := by
   constructor
@@ -295,7 +297,7 @@ theorem Supplies.ext  : Γ.Ext Δ f→ Δ.Supplies «P» μ i d x i <| f i d :=
   ν «k» fun _ _ _ _ _ e => h <| k.trans e
 
 theorem Supplies.congr («k» : receipt) : Γ.Supplies «P» x' := fun D _
-  _ Δ f he => (P inc_congr <| k.mono μ _ hi by simp  [hi]).trans <| h he
+  _ Δ f he => (P inc_congr <| k.mono μ _ hi by grind).trans <| h he
 end
 
 theorem Iso.supplies (h : Γ.Iso Δ e) : Δ.Supplies «P» (μ i d x i <| e i d) ↔ Γ.Supplies «P» x := by
@@ -411,11 +413,9 @@ theorem free_valid {b } : Valid «L» b → (tail i «u» E d Γ.b i = d + V b i
   have := weak hv |>.idem.comap x |>.comap f
   intro ε hε
   filter_upwards [h, e.more, this ε hε] with i hi he this
-  obtain ⟨c,hc⟩ := hi
-  obtain ⟨d,hd⟩ := he
-  rw [more_b, hd, hc, Body.comap_add, P add_right_comm d, add_assoc]
-  simp only [Body.comap_add] at this
-  exact this.add_left _
+  grind [more_b,  Body.comap_add,  add_right_comm , add_assoc, this.add_left ]
+
+  
 
 theorem occurs_att (Γ : Ctx ..) («P» : L) (x : J Q i «C»  «X» i) :
     Γ.att «P» x |>.Occurs «P» μ i «p» x i «p».1 := by
@@ -515,14 +515,14 @@ theorem ray_growth (g : FnR ℝ) (h : Q t Z t → 2 * g t ≤ g B t t) (hz : g 0
     Tendsto (2^· * t) ..).eventually «k» K and (tendsto_atTop_of_geom_le (by simpa ) (show
       1 < 2 by norm_num)
       ν n by
-        simpa  [pow_succ', two_mul, add_mul] using h _ <| by positivity : Tendsto (ν n g <|
+        simp_all  [pow_succ', two_mul, add_mul]  : Tendsto (ν n g <|
           J B n * t) ..) <| eventually_gt_atTop c).exists
   grind
 
 /-- Doubling argument on rays. Uniformize the inequality and bound
 for the pointwise representative (allowing ε slack), so as to use
 Archimedeanity. -/
-theorem ray_bound {«F» : (FnR ι) → Asymptotic «u»}
+theorem ray_bound {«F» : FnR ι → Asymptotic «u»}
     (rep : ∃ f : ι → FnR ℝ, Q t «F» t = Asymptotic.mk «u» ν i f i <| t i)
     (mid : Q t Z t → «F» t + «F» t ≤ «F» 0 + «F» B t t) (bd : E c tail t atTop «F» t ≤ c)
     {t} : Z t → «F» t ≤ «F» 0 := by
@@ -568,7 +568,7 @@ theorem slide_mid_shift {«K» «X» } (b : Body «K» «X») s :
 theorem Ctx.price_shift_double (Γ : u) s :
     V Γ.shift s price + V Γ.shift s price =
       Γ.price + V Γ.shift B s s price := by
-  simp [← shift_shift, price_shift <| Γ.shift s, price_shift]
+  simp [← shift_shift, price_shift ]
   
   abel
 
@@ -667,7 +667,9 @@ theorem inc_prod_shift_le (Γ : Ctx ..) Δ («P» : L) (z : Q i «C» i × D i �
 theorem inc_nonneg (Γ : Ctx ..) («P» : L) (x : J Q i «C»  «X» i) : Z Γ.inc «P» x := by
   obtain ⟨t,ht,«k»⟩ := (eventually_ge_atTop 0 K and Γ.supplies_shift_up «P» x).exists
   have := Γ.inc_prod_shift_le Γ «P» (μ i «p» x i «p».2) ht
-  rwa [inc_prod_right , inc_prod_right , k.inc] at this
+  simp_all [ inc_prod_right , k.inc]
+
+ 
 
 theorem inc_le_inc_add (Γ : Ctx ..) Δ
     («P» : L) (x : J Q i «C»  «X» i) (y : J Q i D  «X» i) :
@@ -750,7 +752,7 @@ theorem Ctx.inc_prod (Γ : Ctx ..) «P» («Q» : Raw «L» Y)
   rw [(⟨Eventually.of_forall cap cap and_assoc,
      Eventually.of_forall k by
        simp
-       exact add_assoc ..⟩ : (Γ.att F P.prod «Q» μ i c (x i c, y i c)).Iso
+       exact add_assoc ..⟩ : (Γ.att F P.prod «Q» μ i c (by tauto)).Iso
       _
       k Equiv.prodAssoc ..).price, Raw.seed_price_prod]
   abel
@@ -758,7 +760,7 @@ theorem Ctx.inc_prod (Γ : Ctx ..) «P» («Q» : Raw «L» Y)
 theorem Ctx.supplies_prod {«P» «Q» } :
     Γ.Supplies F P.prod «Q» (μ i c (x i c,y i c)) ↔
       Γ.Supplies «P» x ∧ Γ.Supplies «Q» y := by
-  have both (h : Γ.Supplies F P.prod «Q» μ i c (x ..,y i c))
+  have both (h : Γ.Supplies F P.prod «Q» μ i c (by tauto))
       {D } [Each Finite D] [Each Nonempty D]
       {Δ : Ctx «L» D} {f } (e : Γ.Ext Δ f) :
       Δ.inc «P» _ = 0 ∧ Δ.inc «Q» _ = 0
@@ -843,7 +845,7 @@ theorem Projection.exists_address tag (x : J Q i «C» Args ..) :
   apply congrArg 
   apply p.dep
   intro a ha
-  obtain ⟨«k»,rfl⟩ : E «k» this «k» = a := ⟨e.symm mk a ha, by simp [this]⟩
+  obtain ⟨«k»,rfl⟩ : E «k» this «k» = a := ⟨e.symm mk a ha, by grind⟩
   exact Subtype.val_injective.comp e.injective |>.extend_apply ..
 variable (Y : ι → Type) [Each Finite Y] [Each Nonempty Y]
 
@@ -1068,7 +1070,7 @@ theorem Adm.of_factors (h : tail i «u» R «w» v x i «w» = x i v → y i «w
     W.Adm y := hx.mono μ _ hc hc.and h |>.mono names _ h ω h.2 _ _ <| h.1 ω
 
 theorem Adm.map (f : J Q i «X»  Y i) : W.Adm μ i «w» f i <| x i «w» :=
-  hx.of_factors <| .of_forall names i _ _ congrArg _
+  hx.of_factors <| by simp_all
 
 theorem Adm.pair  : W.Adm y→ W.Adm μ i «w» (x i «w», y i «w») :=
   ν hy hx.and hy |>.mono μ _ hc hc.1.and hc.2 |>.mono names _ h ω Prod.ext F h.1 ω <| h.2 ω
@@ -1126,10 +1128,10 @@ theorem Known.of_factors (h : tail i «u» R «w» v x i «w» = x i v → y i �
   exact Ctx.At.of_factors hc <| h.mono k ν hi cap P hi
 
 theorem Known.congr (h : W) : L x' :=
-  hx.of_factors <| h.mono μ i hi by rw [hi]; simp
+  hx.of_factors <| h.mono μ i hi by grind
 
 theorem Known.map (f : J Q i «X»  Y i) : L μ i «w» f i <| x i «w» :=
-  hx.of_factors <| .of_forall names i _ _ congrArg _
+  hx.of_factors <| by simp_all
 
 theorem Known.pair (hy : L y) :
     L μ i «w» (x i «w», y i «w») := by
@@ -1209,8 +1211,7 @@ theorem transition (h : c ≤ d) : Nonempty <| Transition c d := by
         Transition ..)
     refine ⟨_, μ i ω J, g.ext.trans k.ext, J⟩
     rw [k.map, g.map]
-    intro _ _ _ «P» x
-    exact (k.supplies «P» μ i t x ..).trans <| g.supplies ..
+    grind [k.supplies , g.supplies ]
 
 theorem Transition.eval_lift (g : Transition ..) (x : J Q i c.C  «X» i) :
     d.eval F c.lift x = μ i t x i <| g.f i t := by
@@ -1356,7 +1357,7 @@ theorem free_comap {f : J Q i Y  «X» i} :
 
 theorem free_sum {κ : Type} [Fintype κ] {b : κ → Q i Body ..} :
     W.Free (S j b j ·) x ↔ W.Adm x ∧ Q j W.Free F b j x := by
-  simp  [Free, Body.comap_sum, Ctx.free_sum, Finset.mem_univ,  eventually_all]
+  simp  [Free,  Ctx.free_sum]
   grind
 
 variable [Each Finite «X»] [Each AddCommGroup «X»]
@@ -1366,9 +1367,9 @@ variable (h : W.Supplies «P» x)
 
 include h in
 theorem Supplies.congr (he : W) : W.Supplies «P» x' :=
-  ⟨h.1.of_factors <| he.mono μ i hi by rw [hi]; simp, h.2.mono μ _ hc hc.congr
+  ⟨h.1.of_factors <| he.mono μ i hi by grind, h.2.mono μ _ hc hc.congr
       <| he.mono μ i hi by
-    unfold Chart.eval; rw [hi]⟩
+    grind [ Chart.eval]⟩
 
 theorem supplies_const («W» : World «L») «P» (x : Q i «X» i) : W.Supplies «P» Local i x i :=
   mk Res adm_const .of_forall k Ctx.supplies_const ..

@@ -50,8 +50,8 @@ end
 
 lemma mul c (hf : Total f a) : Total (c * f ·) <| c * a := by
   use hf.finite.mul_right _
-  rw [← hf.eq, wsum, wsum, mul_finsum]
-  grind
+  grind [ hf.eq, wsum, mul_finsum]
+  
 
 section
 variable (hf : Total f a)
@@ -108,7 +108,7 @@ Finset version of product formula helper `total_resPrime`.
 Cf. also `OAI.NumberTheory.Beal.NeutralSubstitution.LocalBoxes` for analogous gauge lemmas.
 -/
 theorem Total.eq_sum { c } (hf : Total f c)
-    (s : Finset <| FinPlace «K») (hs : ∀ v ∉ s,
+    s  (hs : ∀ v ∉ s,
         f v = 0) : c = J S v  s v.place.weight * f v := hf.eq
       ▸ finsum_eq_sum_of_support_subset _ μ v hv by_contra ν h by
     simp_all
@@ -130,6 +130,4 @@ theorem sum_overPrimes  (f : FnR Nat.Primes) :
   have := X total_resPrime «K» F s.finite_toSet.subset hg eq_sum _
     μ v hv Set.indicator_of_notMem G mt mem_overPrimes.mpr hv _
   rw [finsum_eq_sum_of_support_subset _ hg] at this
-  refine (Finset.sum_congr rfl μ v hv congrArg _ X Set.indicator_of_mem F mem_overPrimes.mp hv _
-      symm).trans  J
-  simp_all
+  grind [Finset.sum_congr , Set.indicator_of_mem , mem_overPrimes.mp ]

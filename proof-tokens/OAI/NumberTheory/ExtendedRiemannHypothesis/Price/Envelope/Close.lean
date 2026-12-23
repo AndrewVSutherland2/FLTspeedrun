@@ -26,7 +26,7 @@ theorem le_shared: BelowCost H «p» → WireTight H «p» → s.Nonempty →
   intro hp hw hs
   apply Cap.le_shared I _ _ hs
   intro «X» _ _ L «k» r hi tp
-  exact (upper hp _ ν i by rcases hi i with z|z <;> simp [z]).trans
+  exact (upper hp _ ν i by grind).trans
     <| tp H.toPrice width_pair
   intro a b «J» _ _
   rw [hw, val_wire]

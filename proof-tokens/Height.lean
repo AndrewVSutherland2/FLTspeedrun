@@ -78,7 +78,7 @@ theorem fermat_bound (global : Global Shape.Local)
       change T F (U.factorization ⊓ V.factorization) p.val ℝ = 0
       simp [← Nat.factorization_gcd hu.ne' hv.ne', h.gcd_eq_one] : OVal U → OVal «V» → U.Coprime
           «V» → min G «ν» «p» U G «ν» «p» «V» = 0) hu hv h)) (J) W auxLemma «p» c hm rfl
-  rw [← Int.cast_sub,(by simp [«X»,Y, eq] : «X» - Y = «T»), «ν», Nat.factorization_def _ p.property]
+  rw [← Int.cast_sub,(by grind : «X» - Y = «T»), «ν», Nat.factorization_def _ p.property]
   exact .natCast (by omega : OVal «T»).ne'
   use this.primitive, ν r this.gain <| by
     have := le_sqrt_of_sq_le <| show 1.38563^2 ≤ 2 * M J C 4 5  C 2  J C 4 5 by norm_num

@@ -119,7 +119,7 @@ theorem radial_listen (ha : Z a) (hd : Z d) (hf : L f) : L <| listen a d f :=
         measurable_id'
     (cap le_max_left ..)
     μ _ hr max_le F hf.le hr
-      <| sub_le_self _ <| add_nonneg ha <| div_nonneg hd hr.le
+      <| sub_le_self _ <| by positivity
 
 /-- Keeping either part of a measurable split preserves radial bounds. -/
 theorem radial_split (hf : L f) {«p» } [DecidablePred «p»] : MeasurableSet {r | «p» r} →
@@ -128,8 +128,7 @@ theorem radial_split (hf : L f) {«p» } [DecidablePred «p»] : MeasurableSet {
   intro hp
   apply hf.of_le W Measurable.ite hp hf.measurable measurable_const μ _ hr ite_nonneg F hf.le hr
       le_rfl
-  intro _ hr
-  split <;> first | rfl | exact hf.le hr
+  grind [ hf.le ]
 end
 
 namespace Curve
@@ -295,7 +294,7 @@ theorem Valid.listen_other {«k» } : «k» ≠ j → OVal r → listen F p.leve
   apply listen_eq_zero.mpr
   unfold channel
   split
-  rename_i h; exact h rfl «k» hne
+  rename_i h; exact by tauto
   exact hp.line_nonneg «k» hr
 end Port
 end OAI.NumberTheory.Beal.Sensor

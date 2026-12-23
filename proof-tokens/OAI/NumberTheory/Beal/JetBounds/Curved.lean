@@ -22,7 +22,7 @@ theorem Stable.pull {Y } [Each CommRing Y] [Each Finite Y]
   intro c
   apply le_trans _ <| pull_mono _ <| h ν i f i <| c i
   rw [pull_pull, pull_pull]
-  exact (pull_congr _ <| Eventually.of_forall μ i x map_mul F f i ..).le
+  exact (pull_congr _ <| by simp_all).le
 
 end ProbeCalculus.BProbe
 
@@ -175,7 +175,7 @@ theorem loss_eq_defect a  : P.Stable→ C.loss a «P» = P.defect G C.star a «P
   ν h V defect_of_ge G C.star_le h a symm
 theorem loss_mul_eq a b («P» : L) :
     C.loss M a b «P» = C.loss a «P» + C.loss b G C.star a «P» := by
-  rw [loss, loss, loss, star_mul, sub_add_sub_cancel]
+  grind [ loss, star_mul, sub_add_sub_cancel]
 
 theorem loss_mul (h : P.Stable) a b : C.loss M a b «P» ≤ C.loss a «P» + C.loss b «P» := by
   rw [loss_mul_eq]
@@ -190,9 +190,9 @@ theorem loss_pow (h : P.Stable) a (n : ℕ) : C.loss J G a n «P» ≤ n * C.los
 
 theorem loss_finset_sup s («p» : κ → L) (h : J Local i s V «p» i Stable) a :
     C.loss a F s.sup «p» ≤ J S i  s C.loss a F «p» i := by
-  rw [C.loss_eq_defect _ <| stable_finset_sup h, star_finset_sup]
-  exact defect_finset_sup .. K trans_eq Finset.sum_congr rfl μ i hi X C.loss_eq_defect _ G h i hi
-      symm
+  grind [C.loss_eq_defect , stable_finset_sup , star_finset_sup, defect_finset_sup,
+      Finset.sum_congr ]
+  
 
 /-! ## Full rank -/
 
@@ -242,9 +242,8 @@ theorem loss_prod_eq_of_dvd (hn : 2 ≤ n) s (f : κ → «R») : ∏ i ∈ s, f
   induction s using Finset.induction_on with
   | empty => simp
   | insert _ _ hk ih =>
-    rw [Finset.prod_insert hk] at hd
-    rw [Finset.prod_insert hk, Finset.sum_insert hk,
-      h.loss_mul_eq_of_dvd hn hd, ih <| dvd_of_mul_left_dvd hd]
+    grind [Finset.prod_insert , Finset.sum_insert ,
+      h.loss_mul_eq_of_dvd ,  dvd_of_mul_left_dvd ]
 
 /-- Additivity for one layer suffices at every depth. The two power
 loss bounds sum to the exact loss of the product. -/
@@ -288,8 +287,8 @@ theorem read_pull («P» : BProbe «L» I Y) f (g : J Q i «Z»  «X» i) :
   apply Read.ext
   intro «W» z hz
   obtain ⟨ht, ha⟩ := World.assigns_atom.mp hz
-  rw [sees_read, sees_read, has_pull, World.has_tap, and_iff_right <| ht.map g,
-    and_iff_right <| ha.map g]
+  simp_all [ sees_read, has_pull, World.has_tap, and_iff_right , ht.map ,
+     ha.map ]
 
 variable (g : Q i «Z» i → «X» i)
 theorem read_bot : (⊥ : L).read g = ⊥ := by
@@ -342,7 +341,7 @@ theorem cost_sat {«Z» } [Each Finite «Z»] [Each Nonempty «Z»]
   exact lt_irrefl _ <| calc
     scale «u» I _ ≤ («P» «k» |>.read y).cost := lower «k» hd hf hl
     _ ≤ this • («P» f |>.read y).cost + t • («P» g |>.read y).cost := X h hc y cost hc.1
-    _ <  _ +  _ :=
+    _ <  _  :=
       add_lt_add_of_le_of_lt
         G smul_le_smul_of_nonneg_left F upper f F sub_nonneg.mpr hc.1.2
         <| smul_lt_smul_of_pos_left lt ht

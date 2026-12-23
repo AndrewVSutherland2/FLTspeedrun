@@ -53,7 +53,7 @@ theorem exists_zoom {«K» A } [NFld «K»] [Field A]
       _,
       fun {v κ} f hb hn {g} => R.fatou («p» := (v, κ)) f hb hn g⟩
   intro v f hb hn this
-  apply R.calm F z v _ (ν x hb _ eK Nat.succ_pos _ <| tp _) ν x hn _ eK Nat.succ_pos _
+  apply R.calm F z v _ (by grind) ν x hn _ eK Nat.succ_pos _
     <| tp _
   intro s hs
   exact mem_curry_iff.mpr <| Eventually.of_forall ν n X this _ F Nat.succ_pos n comp
@@ -180,7 +180,7 @@ theorem cost_scale [Costs] [Nonempty «X»] {b : Body V p.scale hg lab «X»} {c
   rw [(by
     obtain ⟨t,h',«k»⟩ := h'
     rw [Costs.ord_eq h', Costs.ord_eq <| k.map _]
-    exact PriceAt.scale_real .. : X b.backed «R» r ord = g⁻¹ * (fee c.backed map _).ord)]
+    exact PriceAt.scale_real .. : X b.backed «R» r ord = g⁻¹ * V fee c.backed map _ ord)]
   simp  [Body.backed]
   grind
 end MatchBody

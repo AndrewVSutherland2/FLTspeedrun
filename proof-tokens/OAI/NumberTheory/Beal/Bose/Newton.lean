@@ -35,14 +35,14 @@ theorem lower {d s t } : OVal d → OVal s → OVal m → (∀ n D [Nonempty <| 
   rw [this, ← Fintype.sum_fiberwise degree]
   apply Finset.sum_congr rfl
   intro D _
-  rw [Nat.card_eq_fintype_card, ← Finset.card_univ, ← nsmul_eq_mul, ← Finset.sum_const]
+  rw [Nat.card_eq_fintype_card, ← Finset.card_univ]
   simp_rw [← exp_sum]
   simp  [div_eq_mul_inv, ← Finset.sum_mul, ← Nat.cast_sum, sum_val]
   intro hd hs hm h
   have := NeZero.mk hm.ne'
   rw [boseCost_sub_nat hd.le hs hm, ← Fin.sum_univ_eq_sum_range, mul_comm d,
     ← le_div_iff₀ hd,
-      log_le_iff_le_exp <| Finset.sum_pos (cap exp_pos _) Finset.univ_nonempty,
+      log_le_iff_le_exp <| by positivity,
     ← div_le_one <| exp_pos _]
   apply slow (m := m)
   intro n

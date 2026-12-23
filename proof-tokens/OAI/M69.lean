@@ -74,7 +74,7 @@ abbrev Level «Q» b := {«S» : FockState «Q» // S.val.card = b}
 theorem card_level «Q» b : Fintype.card G Level «Q» b = Q.choose b := by
   rw [Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ V range «Q» powerset)
       (·.card =
-    b)K trans Equiv.subtypeEquivRight ν x by simp : Level .. ≃ p V range «Q» powersetCard b),
+    b)K trans Equiv.subtypeEquivRight ν x by simp : Level .. ≃  V range «Q» powersetCard b),
         Fintype.card_coe, card_powersetCard, card_range]
 variable («K») [CommRing «K»] {«Q» b}
 
@@ -99,7 +99,7 @@ theorem anticommutator i j :
   ext «R» «S»
   have := congrArg (· R.val S.val)
     <| annihilation_mul_creation «K» j i
-  rw [] at this
+  rw [] 
   erw [Matrix.add_apply, Matrix.mul_apply, Matrix.mul_apply]
   refine Eq.trans (b := S z annihilation «K» j R.val z * creation «K» i z S.val +
       S z creation «K» i R.val z * annihilation «K» j z S.val) W congrArg₂ _ J J J
@@ -140,7 +140,7 @@ lemma exists_level («Q» : ℕ) (hq : OVal «Q») {d c } : |c| < d * log «Q» 
   obtain ⟨b,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by
     rintro rfl
     apply (abs_lt.mp h).2.not_ge
-    simpa  using hm 1 <| by simp [hq] : «k» ≠ 0)
+    simpa  using hm 1 <| by grind : «k» ≠ 0)
   have  := hm B b 2 <| by simp; omega
   have := hm b <| by simp; omega
   push_cast  [Nat.card_eq_fintype_card, card_level]
@@ -218,13 +218,13 @@ variable {«S» «M» : Type} {d : «S» → «S» → ℝ} {a b x t}
 def Between (d : «S» → FnR «S») a b x t := d a x = t * d a b ∧ d x b = C 1 t * d a b
 
 /-- Upper bounds on the branch pulling leg `i` to `b` with shift `c`. -/
-def Pull d i a b c (f g : FnR («M» → «S»)) :=
+def Pull d i a b c (f g : FnR <|«M» → «S») :=
   R z t t ∈ Set.Icc 0 1 → Between d a b F z i t →
     g z ≤ f z ∧ g z ≤ f W update z i b + C 1 t * c
 
 /-- Can split any leg, prescribing the shift and (up to ε) preserving the
 price at the target placement. -/
-def Splits d («F» : FnP (FnR («M» → «S»))) :=
+def Splits d («F» : FnP p FnR«M» → «S») :=
   ∀ ⦃f⦄, «F» f → ∀ i a b z c ⦃ε ⦄, OVal ε →
     E g «F» g ∧ f z ≤ g z + ε ∧ (Pull d i a b c f g ∨ Pull d i b a J M c f g)
 
@@ -241,8 +241,8 @@ lemma single : «F» f → t ∈ Set.Icc 0 1 → Between d a b F z i t → f z �
   intro ε hε
   obtain ⟨g, _, h, hp|hp⟩ := splitter hf i a b z (f F L a - f ..) hε
   linarith  [ hp z t ht hz ]
-  linarith  [ (hp z _ ⟨sub_nonneg.mpr ht.2, sub_le_self _ ht.1⟩ <| by simp_all
-      [Between])]
+  linarith  [ hp z _ ⟨sub_nonneg.mpr ht.2, sub_le_self _ ht.1⟩ <| by simp_all
+      [Between]]
 section
 variable {c } (h : Pull d i a b c f g)
 include h
@@ -375,7 +375,7 @@ lemma HasCut.pull «L» (hT : «T» ≠ 0) (hU : U ≠ 0)
         * L
     bill ≤ p.real (atom x A |>.prod «L») «T» ∧
       bill ≤ p.real (atom b A |>.prod «L») «T» + C 1 t * c := by
-  obtain ⟨«B»,_,_,f,g,hf,hg,hB,h⟩ := hc
+  obtain ⟨«B»,_,_,f,g,hf,hg,h⟩ := hc
   have key z :
       p.real (fee atom prod «L» K prod Layout.wire ..) U ≤
         p.real (fee atom prod «L») «T» + «W» .. * log F Nat.card «B»
@@ -408,7 +408,7 @@ variable {«M»}
 noncomputable def placed («L» : Layout _ «X») (z : «M» → «S») := L.map <| Sum.elim id z
 
 /-- A landscape realizable up to shift and scale; these are closed under splitting. -/
-def Billable (f : FnR («M» → «S»))  :=
+def Billable (f : FnR <|«M» → «S»)  :=
   ∃ («X» : Type) (_ : Finite «X») («L» : Layout ..) («T» : «X» → «K») («k» r : ℝ),
     OVal «k» ∧ Q z p.val G placed «L» z «T» = ↑ B M «k» F f z r
 
@@ -524,7 +524,7 @@ theorem splits : Splits (μ a b «W» {a,b}) <| Billable («M» := «M») «p» 
   cases nonempty_fintype A
   apply split_step «p» («T» := tpow «T» n ∘ e.symm) (r := n*r) hb hε G mul_pos G lt_of_le_of_lt (by
     positivity) hn hk hi
-    _ s ha (by simp [s]) _ <| by
+    _ s ha (by grind) _ <| by
     simpa  [mul_assoc] using (div_lt_iff₀ <| by positivity).mp hn |>.le
   intro
   rw [← P p.val_comap e, ← he, Function.comp_assoc, Equiv.symm_comp_self,

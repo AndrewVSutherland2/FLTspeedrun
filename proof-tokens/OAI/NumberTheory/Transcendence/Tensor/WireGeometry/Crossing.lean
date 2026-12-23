@@ -224,10 +224,8 @@ theorem price_laws : WireLaws μ a b Ω {a,b} where
     have := nonempty_of_bits_eq hn hd hR'
     let : Finset «S» := {x,y,z,«w»}
     have := P.val_add_le mk x by simp [this] (by
-      refine Layout.supp_prod .. K trans Set.union_subset J J
-      all_goals
-        refine Layout.supp_prod .. K trans Set.union_subset J J <;>
-          exact Layout.supp_atom .. K trans Set.singleton_subset_iff.mpr <| by simp [this] : (wl
+      grind [ Layout.supp_prod , Set.union_subset , Layout.supp_atom ,
+          Set.singleton_subset_iff.mpr ] : (wl
             .. K prod wl z ..).supp ⊆ this) .. K trans add_le_add_left (max_le_max (cut «P» f x y z
                 «w» «p» p') <| (P.val_le_of_pull (f := rev)
           (k cap ν this receipt this.1 this.2.2 this.2.1) <| by simp : P.val (wl .. K prod

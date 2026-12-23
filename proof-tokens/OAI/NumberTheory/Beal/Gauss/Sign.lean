@@ -28,7 +28,7 @@ open OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.T
 variable {«S» «K» «X»} [Field «K»] [Finite «X»] {v : AbsoluteValue «K» ℝ}
   («p» : FlexPrice «S» v) (L) {«T» : «X» → «K»}
 theorem real_tpow (hT : «T» ≠ 0) n : p.real F L.pow n G tpow «T» n = n * p.real L «T» := by
-  simp [ p.real_tpi _ k hT]
+  simp_all [ p.real_tpi ]
 
 theorem real_smul {c } : c ≠ 0 → «T» ≠ 0 → p.real L (c • «T») = Real.log F v c + p.real L «T» := by
   intro hc hT
@@ -91,7 +91,7 @@ theorem eval_pow (f : MvPolynomial .. →+* «B») n : f ∘ tpow «P» n = tpow
 theorem small_overhead («P»: L) {c ε}: Z c → OVal ε → J E n  E D (Q x
     (tpow «P» n x).support ⊆ D) ∧ c * Real.log D.card ≤ n * ε:= by
   intro hc hε
-  let :=  «X»
+  
   let := Fintype.ofFinite 
   let m := Finset.univ.sup J V«P» totalDegree
   have hl := (tendsto_log_linear m <| by positivity).const_mul <| c*Fintype.card «ν»
@@ -151,8 +151,7 @@ theorem extract_eval («p» : PriceAt «B») e z
   intro B' _ a q hg w'
   have := hg.lower w' hs hL' hD this
   rw [eval_pow, P real_tpow <| eval_ne F hg.inj w' ν h by
-    apply hne
-    rw [h]; funext; exact map_zero _] at this
+    simp_all] at this
   exact this.trans <| add_le_add le_rfl hsmall
 
 variable {a b : Arena A «B»} {«p» q }
@@ -199,7 +198,7 @@ variable {A «K» «ν» «X» : Type} [Field A] [Field «K»]
 theorem pow_opp m n : m ≠ n → ∃ z : ℂ, ‖z‖ = 1 ∧ z ^ m = -z ^ n := by
   intro h
   wlog h' : n < m
-  obtain ⟨z,hz,e⟩ := this n m h.symm <| le_of_not_gt h' |>.lt_of_ne h
+  obtain  := this n m h.symm <| by grind
   grind
   have : OVal m - n
   omega
@@ -252,7 +251,7 @@ theorem cauchy_aux [Fintype «X»] r d s (hd : d ∈ s)
   apply Finset.sum_le_sum
   intro x _
   simpa [(by
-    rw [Finset.sum_erase_eq_sub he, show b .. = 0 by simp [b, hge], mul_zero, sub_zero,
+    rw [Finset.sum_erase_eq_sub he, show b .. = 0 by grind, mul_zero, sub_zero,
       Finset.mul_sum, ← Finset.sum_add_distrib]
     apply Finset.sum_congr rfl
     intro m _
@@ -339,8 +338,7 @@ theorem PolynomialFormula.transfer (hs : Core «S») {n } : OVal n → Polynomia
   apply Finset.expect_le_expect
   intro σ _
   rw [mul_add, mul_add, mul_left_comm , mul_left_comm n d.q]
-  exact add_le_add G add_le_add le_rfl W hfg _ hs.cold_good _
-    <| mul_le_mul_of_nonneg_left W hfg _ hs.cold_good _ d.hq
+  grind [ add_le_add , le_rfl , hs.cold_good , mul_le_mul_of_nonneg_left , d.hq] 
 
 theorem pf_limit {I : Type} (l : Filter I) [l.NeBot]
     («R» : I → FnR _) («F» : I → Profile ..) «C»
@@ -490,7 +488,7 @@ theorem reflect_le :
   ext
   apply reflect_eval
   rw [poly, this]
-  apply (by intro _ _ _ _ _; rfl : Dominates ..).eval hg «L» hi
+  apply (by tauto : Dominates ..).eval hg «L» hi
   intro j
   cases h : s j <;> simp [signed, h, hg.generic.av_x]
   exact this ▸ eval_ne eK hg.inj  <| reflect_ne s hP
@@ -532,4 +530,4 @@ theorem Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S» : System i} (hs : C
     rw [anorm_tpi]
     simpa only [«R», anorm, Function.comp_apply, reflect_eval] using ha σ z hz).transfer hs (by
       positivity) eK hs.bounded_poly eK hs.bounded_poly  names «p» hg «w» J
-  rw [hmul «p» hg, hmul _ hs.cold_good, mul_sub]
+  simp_all [ hs.cold_good, mul_sub]

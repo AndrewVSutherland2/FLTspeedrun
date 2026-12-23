@@ -40,7 +40,7 @@ lemma exists_comp_eq [CharZero «E»] [CharZero «F»] [Algebra.IsAlgebraic ℚ 
   use this.toRingHom, this.comp_algebraMap
 
 variable [NumberField «E»] [NumberField «F»] [CharZero A] [IsAlgClosed A]
-lemma expect_comp i (f : FnR («E» →+* A)) :
+lemma expect_comp i (f : FnR <|«E» →+* A) :
     𝔼 τ : «F» →+* A, f F τ.comp i = 𝔼 σ, f σ := by
   classical
   let := i.toAlgebra
@@ -52,9 +52,9 @@ lemma expect_comp i (f : FnR («E» →+* A)) :
         k rfl,
         k rfl⟩ :  _  ≃ («F» →ₐ[«E»] A)), Nat.card_eq_fintype_card,
           AlgHom.card]: _
-              = Module.finrank ..)
+              )
   apply mul_left_cancel₀ <| show (Fintype.card <| «F» →+* A : ℝ) ≠ 0  by positivity
-  simp [Fintype.card_mul_expect, ← Fintype.sum_fiberwise' , fibers]
+  simp [ ← Fintype.sum_fiberwise' , fibers]
   rw [← Finset.mul_sum, ← Fintype.card_mul_expect, NumberField.Embeddings.card,
     NumberField.Embeddings.card,
     ← Module.finrank_mul_finrank ℚ «E» «F», Nat.cast_mul,

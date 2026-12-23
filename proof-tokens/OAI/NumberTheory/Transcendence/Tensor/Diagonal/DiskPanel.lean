@@ -98,8 +98,8 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
       g := «G», conn
       t i := _
       inj := J P e inj <| congrArg Prod.fst e
-      fixed i := stub _ <| by simp [hf]
-    } : Net ..).criterion_runs (K) rfl
+      fixed i := stub _ <| by grind
+    } : Net ..).criterion_runs _ rfl
     rintro ⟨v⟩ i
     change mark .. = some i ↔ _ = _
     simp [mark]
@@ -121,7 +121,7 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
     rw [CountEq, ← auxLemma, ← auxLemma]
     simp_rw [← K |>.at_root]
     simp  [left, Finset.sum_add_distrib]
-    rfl : S v left _ = S v right _ + 1 ↔ CountEq «G» K)]
+    rfl :  _ =  _ + 1 ↔ CountEq «G» K)]
   tauto
 end -- Data
 

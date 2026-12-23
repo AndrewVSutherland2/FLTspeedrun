@@ -79,7 +79,7 @@ theorem grouped «p» c «k» :
 theorem read {«p» } (hp : Distinct key «p») c j :
     fiber tag W aggregate emit «p» c F key j.val = emit j.val F c j := by
   rw [h.grouped, Finset.sum_eq_single_of_mem j <| Finset.mem_univ _, ite_eq_left rfl]
-  exact J P hi ite_eq_right <| hi ∘ P @hp
+  exact J P hi ite_eq_right <| by tauto
 
 theorem read_miss «p» (c : Choices State «p») «k» (hk : ∀ j : «p», key j.val ≠ «k») :
     fiber tag W aggregate emit «p» c «k» = 0 := by simp [h.grouped, hk]
@@ -213,7 +213,7 @@ theorem profile_bound [Finite Key] [Finite Packet]
   simpa [code, volume] using hv _ p.property
   apply (Nat.card_le_card_of_injective enc names «p» q e Subtype.ext
     <| Finset.Subset.antisymm W sub «p» q G congrArg Subtype.val e
-      <| sub q «p» <| congrArg Subtype.val e.symm).trans
+      <| by grind).trans
   simpa only [«R», Nat.card_prod, Nat.card_fin] using
     Multiset.card_of_cardBound (α := «R») t  μ _ h h
 end Capsule
@@ -255,7 +255,7 @@ include hv hw he
 theorem contents_inj_aux i : «w» i ≤ v i := by
   have auxLemma {A } [AddCommGroup A] (f : Option α → A) : S i f F v i = S i f F «w» i
   let g x := f F some x - f none
-  have h («u» : L) : S i f F «u» i - ∑ _ : I, f none = Jobs.total g F contents «u»
+  have  («u» : L) : S i f F «u» i - ∑ _ : I, f none = Jobs.total g F contents «u»
   rw [total_contents, ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
   intro i 

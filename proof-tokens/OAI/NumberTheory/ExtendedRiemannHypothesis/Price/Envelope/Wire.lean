@@ -115,7 +115,7 @@ lemma wireBal_nonpos a b «p» : C.wireBal «X» a b «p» ≤ 0 :=
 lemma wire_chain a d «p» n :
     C.wireBal «X» a (a + n • d) «p» ≤
       ∑ i : Fin n, C.wireBal «X» a B a d G C.shift (i.val • d) «p» := by
-  have auxLemma {a b c } (h : dist a c = dist a b + dist b c)  :
+  have auxLemma { b c } (h : dist a c = dist a b + dist b c)  :
     C.wireBal «X» a c «p» ≤ C.wireBal «X» a b «p» + C.wireBal «X» b c «p»
   have he x y : C.H.real W Layout.wire x y «X» .. =
       dist x y * Real.log ..
@@ -130,7 +130,7 @@ lemma wire_chain a d «p» n :
   rw [he, he, he, h, add_mul, ← add_sub_add_comm]
   exact sub_le_sub (by
     classical
-    let := Fintype.ofFinite «X»
+    let := Fintype.ofFinite 
     rw [← WithBot.coe_le_coe]
     simp  [← «p» v |>.val |>.val_eq_real _ <| wire_ne_zero «X», ← «p» v |>.val |>.val_tmul]
     exact V«p» v val.val_le_of_pull_contract _

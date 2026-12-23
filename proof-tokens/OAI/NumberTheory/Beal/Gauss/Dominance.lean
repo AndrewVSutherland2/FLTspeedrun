@@ -41,8 +41,8 @@ theorem batchTape_ne {s: Finset <| Fin n → «X»} : s.Nonempty → (T.batchTap
   obtain ⟨«k»,hk⟩ := T.gears_unit
   unfold batchTape tape
   refine Function.ne_iff.mpr ⟨ν i (T.listen .. K encode «w» i, «k»), J⟩
-  rw [Fam.total_batch_encode _ Res T.listen_sep «w» hw , Finset.prod_eq_one Local i hk _]
-  simp
+  simp_all [Fam.total_batch_encode , T.listen_sep  , Finset.prod_eq_one ]
+  
 
 theorem tape_coeff_int x i : X T.tape «R» r coeff x i ∈ intPoly .. := by
   apply mul_mem _ <| intPoly «ν» A |>.prod_mem Local s T.integral ..

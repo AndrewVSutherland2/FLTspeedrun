@@ -138,9 +138,8 @@ theorem hasTapMod_pointwise_sum {κ } {x : κ → W.Val k 𝓞 «K»} {s }
     | empty => simp
     | insert j s hj hs =>
       rw [Finset.sum_insert hj]
-      exact (h j <| by simp).add <| hs μ «k» hk by
-        apply h 
-        simp [hk] : W.HasTapMod c d m  J S j  s x j)
+      exact (h j <| by simp).add <|  by
+        grind : W.HasTapMod c d m  J S j  s x j)
 end
 
 /-- Masked homomorphism readings are ordered by kernels. -/
@@ -155,8 +154,7 @@ theorem has_mask_of_ker_le {«X» «G» H } [Each AddGroup «X»]
     «p» i |>.rangeRestrict.liftOfSurjective V «p» i rangeRestrict_surjective
       mk _ μ z hz h i z <| congrArg Subtype.val hz
   refine (has_mask_of_injective hle J V«p» range.subtype
-      (.of_forall k Subtype.val_injective) hp : W.Has _ μ i «w» «p» i |>.rangeRestrict
-        _).mask_map hle f K congr .of_forall ν i funext k
+      (.of_forall k Subtype.val_injective) hp ).mask_map hle f K congr .of_forall ν i funext k
             AddMonoidHom.liftOfRightInverse_comp_apply ..
 
 /-- Exact sector taps allow division by any nonzero scalar.
@@ -222,8 +220,7 @@ theorem at_of_mask {«G» } [Each Finite «G»] [Each AddCommGroup «G»]
   by
   intro h ht hx
   have := has_res h |>.mpr mk ht hx
-  rw [P Probe.res_mask h] at this
-  exact has_tap.mp this |>.2
+  grind [ Probe.res_mask , has_tap.mp] 
 
 /-- Changing the exterior tap of a focus when the new tap is known. -/
 theorem Has.change_focus {«G» } [Each Finite «G»] [Each AddCommGroup «G»]
@@ -232,8 +229,8 @@ theorem Has.change_focus {«G» } [Each Finite «G»] [Each AddCommGroup «G»]
   by
   intro hx h hb
   apply has_sup.mpr ⟨hx, has_tap.mpr mk hx.typed hb⟩ |>.mono
-  rw [Probe.focus_le_iff h le_sup_right, P Probe.res_sup h, P Probe.res_focus h]
-  simp_all
+  simp_all [Probe.focus_le_iff h le_sup_right,  Probe.res_sup ,  Probe.res_focus ]
+  
 variable [NumberField «K»] {«X»} [Finite «X»] [Nonempty «X»] {A z} {f : «X» → 𝓞 «K»}
 local notation "L" => μ i «w» f <| z i «w»
 theorem sees_tapMod_ne_zero [NeZero m] (hf : A.Typed c.I f) :
@@ -242,7 +239,7 @@ theorem sees_tapMod_ne_zero [NeZero m] (hf : A.Typed c.I f) :
   rw [Read.tapMod_ne_zero, sees_read <| by exact .of_forall k hf.post _]
   apply and_congr_right
   intro hz
-  rw [hasTapMod_iff_mod (hz.typed <| .of_forall k hf) <| hz.zero.map _]
+  simp_all [hasTapMod_iff_mod ,hz.typed , hz.zero.map ]
 
 theorem sees_tapMod_of : A.Typed c.I f → W.Assigns J k A z →
     (W.HasTapMod c d m L) → W.Sees (Read.tapMod (A := A) c d m f) z :=

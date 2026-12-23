@@ -113,7 +113,7 @@ theorem smul_boost (hg : names)
   rw [smul_iff hg ha]
   have := L.val_glob ha |>.nonneg
   refine hx.mono hf F hg.tilt this μ r hr max_le F hf.le hr <| sub_le_iff_le_add.mpr J
-  exact fee le_or_gt elim (ν hn hn.trans <| add_nonneg F hf.le hr <| by positivity) <| h ha r hr
+  exact fee le_or_gt elim (ν hn hn.trans <| add_nonneg F hf.le hr <| by positivity) <| by tauto
 
 /-- Boost over the existing profile, without introducing new positive support. -/
 theorem boost (hg: names) {d}: Z d → E h Radial 0 h ∧ J OVal r  h r
@@ -164,7 +164,7 @@ theorem linearCombination s (a : ι → «K»)
     apply RingOfIntegers.ext
     push_cast
     change b * y .. = J S i  s n i * T Res x «K»
-    simpa [hy, Finset.mul_sum] using Finset.sum_congr rfl μ i hi by rw [hn _ hi, mul_assoc] : b
+    simpa [hy, Finset.mul_sum] using Finset.sum_congr rfl μ i hi by grind : b
       • y = J S i  s n i • x i)]
   refine sum μ i hi hx i hi |>.smul_boost G hf i hi hf' fun hn_ne r hr hp => J
   have : a i ≠ 0

@@ -203,8 +203,7 @@ theorem height_scale : height L «T» = g * height h «T» := mul_assoc ..
 theorem score_scale δ β i (t : P.Term i) :
     (P.scale g d hd).score L «T» (M g d • δ) (M g d • β) i t =
       g*d * P.score h «T» δ β i t := by
-  simp  [score, coeffScore, floorScore, height_scale, base_scale, bandAt_scale,
-    Band.lo_scale, ratio_scale, Pi.smul_apply]
+  simp  [score, coeffScore, floorScore, height_scale]
   split <;> ring
 
 theorem level_scale («u»: P.Noise): (P.scale g d hd).level L «T» «u» = g

@@ -69,8 +69,8 @@ theorem delta_smul v {z } (hz : z ≠ 0) {a : «K»} : a ≠ 0 → delta v (a �
   have : OVal max w v.abv z 0 w v.abv z 1
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hz
   rcases show i = 0 ∨ i = 1 by omega with rfl | rfl
-  exact v.abv.pos hi K trans_le le_max_left ..
-  exact v.abv.pos hi K trans_le le_max_right ..
+  exact by simp_all
+  exact by simp_all
   rw [← P mul_max_of_nonneg <| v.abv.nonneg _, log_mul V v.abv.pos ha ne' this.ne']
   ring
 
@@ -100,8 +100,8 @@ theorem abv_cross_le z :
     v.abv F F.cross z ≤ max w v.abv z 0 w v.abv z 1 := by
   rw [cross, sub_eq_add_neg, max_comm]
   apply fee v.isNonarchimedean trans
-  rw [v.abv.map_neg, mul_comm _ <| z 0, mul_comm ]
-  exact max_le_max Res abv_int_mul_le <| abv_int_mul_le ..
+  grind [v.abv.map_neg, mul_comm , max_le_max, abv_int_mul_le ]
+  
 
 variable {«F» : Flag} {v : FinPlace «K»} {z}
 theorem vBound_iff {«p» : Nat.Primes} {«E» } [Norm «E»] {x : «E»} {e } :

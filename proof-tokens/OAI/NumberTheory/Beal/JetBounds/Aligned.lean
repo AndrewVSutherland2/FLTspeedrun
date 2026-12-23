@@ -80,7 +80,7 @@ theorem teich_p_pow g :
   let : Slot «p» «K» := (m, Classical.ofNonempty)
   have he  :=
     P.ev_teich m this.2 _ <|
-        by rw [Transcendence.Arith.Local.norm_p <|«p» ]; exact inv_le_one_of_one_le₀ V prime_one_lt
+        by rw [Transcendence.Arith.Local.norm_p «p» ]; exact inv_le_one_of_one_le₀ V prime_one_lt
             «p» le
   rw [T.star_F I this G pow_mem Res P.isTeich_teich _ , P.w_pow, (by
     rw [Prism.w, he, Transcendence.Arith.Local.norm_p, Real.log_inv,
@@ -271,8 +271,7 @@ theorem cap_lit {A } : g.Simple → A ≤ T.F I g → V A.pull T.lit «cap» = A
   intro hs ha
   choose y hy using modO_surjective («K» := «K»)
   have := T.cost_tile eK Nat.zero_le  le_rfl y hy hs  <| by simpa [block]
-  simp only [hy] at this
-  exact P scale_inj <| cost_read_id _ |>.symm.trans this
+  grind [scale_inj, cost_read_id] 
 end
 end
 
@@ -285,7 +284,7 @@ local notation "L" => T.jet I
 theorem stable_jet s j g : L s j g |>.Stable :=
   T.C.stable_star (T.stable_block I _ _ _) _
 theorem jet_le_block s j g : L s j g ≤ T.block I s.1 j g :=
-   (T.stable_block I _ _ _) _
+   P P F T.stable_block I
 theorem jet_le s j g : L s j g ≤ T.F I g :=
   P P T.jet_le_block K trans P P T.block_le
 @[simp] theorem jet_bot s j : L s j ⊥ = ⊥ := by simp [jet]
@@ -304,7 +303,7 @@ theorem cancel s g :
 
 theorem one_le_two s g : L s 1 g ≤ L s 2 g := by
   rw [← cancel]
-  exact  (T.stable_jet I _ _ _) _
+  exact  P P F T.stable_jet I
 
 theorem jet_teich s j {z } (hz : P.isTeich z) (hn : z ≠ 0) g :
     T.C.star z (T.jet I s j g) = L s j F g.tilt G P.w s z := by
@@ -316,12 +315,12 @@ theorem jet_eq_ker (hs : s.1 ≤ b.shifts) (hj : names) g :
   exact (T.full I hs g |>.ker_factor b.big F hj.trans b.big <| P.coeta_mul s).symm
 
 theorem kill_jet (hs : s.1 ≤ b.shifts) (hj : names) g :
-    T.C.star (P.eta s ^ j) (T.jet I s j g) = ⊥ := by rw [T.jet_eq_ker I hs hj, Coeff.kill_ker]
+    T.C.star (P.eta s ^ j) (T.jet I s j g) = ⊥ := by simp_all [T.jet_eq_ker , Coeff.kill_ker]
 def star_congr hs hj  {a c }
     (hd : P.eta s ^ j ∣ a - c) g := T.C.star_congr <| T.C.kill_dvd (T.kill_jet I hs hj g) hd
 
 theorem one_eq_ker (hs : s.1 ≤ b.shifts) g :
-    L s 1 g = T.C.ker F P.eta s G T.F I g := by rw [T.jet_eq_ker I hs <| by decide, pow_one]
+    L s 1 g = T.C.ker F P.eta s G T.F I g := by grind [T.jet_eq_ker , pow_one]
 theorem one_eq_ghost (hs : s.1 ≤ b.shifts) g : L s 1 g = T.ghost s I g := by
   have   :
     T.ghost s I g = T.C.ker F P.eta s G T.F I g
@@ -367,9 +366,8 @@ theorem one_scalar (hs : s.1 ≤ b.shifts) {a } (ha : P.ev s a ≠ 0) g :
   have : P.ev s z = P.ev s a := P.ev_teich _ s.2 _ <| P.norm_ev_le_one ..
   rw [T.star_congr I hs (by decide) <| by rw [pow_one, ← P.ker, map_sub, this, sub_self],
       T.jet_teich
-    I _ _ Res P.isTeich_teich (ν h by
-    apply ha
-    rw [← this, h, map_zero] : z ≠ 0), (by rw [Prism.w, this, Prism.w] : P.w .. = P.w s a)]
+    I _ _ Res P.isTeich_teich ( by
+    grind : z ≠ 0), (by rw [Prism.w, this, Prism.w] : P.w .. = P.w s a)]
 
 theorem le_cap_star_jet (hs : s.1 ≤ b.shifts) (hj : names)
     {a } (ha : P.ev s a ≠ 0) g :
@@ -386,9 +384,9 @@ theorem le_cap_star_jet (hs : s.1 ≤ b.shifts) (hj : names)
 
 theorem jet_unit (hs : s.1 ≤ b.shifts) (hj : names) {a } (ha : ‖P.ev s a‖ = 1) g :
     T.C.star a (T.jet I s j g) = L s j g := by
-  apply eq_of_cap_le <|  (T.stable_jet I _ _ _) _
+  apply eq_of_cap_le <|  P P F T.stable_jet I
   apply le_trans _ <| T.le_cap_star_jet I hs hj (norm_ne_zero_iff.mp <| ha.symm ▸ one_ne_zero) g
-  simp [T.cap_jet I hs hj, Prism.w, ha]
+  simp_all [T.cap_jet , Prism.w]
 end Frame
 
 variable [NumberField «K»] {b } {«P» : Prism «p» «K»}

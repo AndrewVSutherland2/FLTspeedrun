@@ -21,7 +21,7 @@ instance [tail] : Nonempty <| L :=
 def more : Fin n → L → WeakComposition n u d := by
   intro j «k»
   use «k».1 + Pi.single j 1
-  simp  [Pi.add_apply, sum_add_distrib, «k».2, Fintype.sum_pi_single']
+  simp  [ sum_add_distrib, «k».2]
 variable («k» : WeakComposition n d)
 lemma sum_val : S j T F k.val j ℝ = d := by exact_mod_cast k.property
 lemma sum_val_add_one : S j u T F k.val j ℝ = d + n := by
@@ -65,7 +65,7 @@ lemma expect_step («F» «G» : FnR ℕ)
   rw [Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card, sum_more, ← mul_div_assoc,
     div_eq_div_iff (by positivity) <| by positivity]
   linear_combination - (S «k» «F» «k») * this
-  have : OVal n :=  i.pos
+  have  :=  i.pos
   have : tail := .«mk» i.pos.ne'
   apply mul_left_cancel₀ <| show T d ℝ + n ≠ 0 by positivity
   rw [← auxLemma, mul_add, mul_div_cancel₀ _ <| by positivity, mul_expect, ← expect_add_distrib]
@@ -87,7 +87,7 @@ lemma expect_zero  («F» : FnR ℕ) : 𝔼 «k» : WeakComposition n 0, «F» F
 local notation "receipt" => d / n
 /-- Each part of a uniform weak composition has mean `d / n`. -/
 lemma expect_val : 𝔼 «k» : L, T F k.val i ℝ = receipt := by
-  have : OVal n :=  i.pos
+  have  :=  i.pos
   have : tail := .«mk» i.pos.ne'
   induction d with
   | zero => rw [expect_zero]; simp
@@ -103,7 +103,7 @@ lemma expect_sq_le :
     names ≤ receipt + 2 * J C d n^2 := by
   have auxLemma  :
     names = receipt + 2*d*C d 1/M n u n
-  have : OVal n :=  i.pos
+  have  :=  i.pos
   have : tail := .«mk» i.pos.ne'
   induction d with
   | zero => simp [expect_zero i (·^2)]
@@ -115,7 +115,7 @@ lemma expect_sq_le :
     field_simp
     ring
     grind
-  have : OVal n :=  i.pos
+  have  :=  i.pos
   rw [auxLemma]
   field_simp
   nlinarith

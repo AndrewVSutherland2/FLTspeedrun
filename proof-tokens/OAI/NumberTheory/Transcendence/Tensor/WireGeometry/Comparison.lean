@@ -73,7 +73,7 @@ theorem geodesic_of_fraction {«X» : Type} [MetricSpace «X»] : SectorBusemann
   rcases lt_trichotomy s t with hst | rfl | hts
   rw [abs_sub_comm, abs_of_pos <| sub_pos.mpr hst, hh hs ht hst]
   simp
-  rw [abs_of_pos <| sub_pos.mpr hts, dist_comm, hh ht hs hts]
+  grind [abs_of_pos , sub_pos.mpr , dist_comm]
 
 end
 
@@ -129,7 +129,7 @@ theorem sector_E {«E» } [NormedAddCommGroup «E»] [NormedSpace ℝ «E»]
   -- Use the parallelogram identity to obtain the structure extending
   -- the *given* normed space structure.
   let : InnerProductSpace ℝ «E»
-  apply InnerProductSpace.ofNorm ℝ
+  apply InnerProductSpace.ofNorm 
   obtain ⟨⟩ := h.shifted.innerProductSpace
   exact parallelogram_law_with_norm_mul ℝ
   refine ⟨μ t ht J, ν hn by
@@ -151,9 +151,9 @@ theorem sector_E {«E» } [NormedAddCommGroup «E»] [NormedSpace ℝ «E»]
     rw [sq_abs, add_sq, sq_abs, sq_abs, mul_assoc, ← abs_mul] at this
     simp
     linarith  [(by grind : OVal e x * e y)]⟩
-  rw [hD t ht, norm_sub_sq_real, norm_sub_sq_real,
+  grind [ norm_sub_sq_real,
     real_inner_smul_right, norm_smul, Real.norm_of_nonneg ht.1]
-  ring
+  
 
 variable {«X»} [MetricSpace «X»]
 
@@ -310,7 +310,7 @@ theorem comparisons [Realizable «F»] (hd : F.good d) {t } (ht : t ∈ L)
   apply sector hX g F hf i <| hf z
   intro s hs'
   rw [hp, mul_comm]
-  exact htg.scaling (by rw [hor, hx, ho.2, hxy]; ring : e .. + e .. = e ..) hX hp hs'
+  exact htg.scaling (by rw [hor, hx, ho.2, hxy]; ring ) hX hp hs'
     (k sectorSegment_fraction g _ _ hs') ..
   have hxl := hlaws x
   have := hlaws y
@@ -350,7 +350,7 @@ theorem Family.plane «F» [Realizable «F»] (hd : F.good d) (hnt : NonTree d)
   constructor <;> linarith  [hL.triangle x y z, hL.triangle y x z, hL.comm x y]
   have : a / d .. ∈ Icc _ 1 := mk G div_nonneg this.1 hp.le div_le_one hp |>.mpr this.2
   obtain ⟨e, he, hef, ho⟩ := F.insert hd x y _ this
-  by_contra hn
+  
   have heq := Distance.of_pull_eq hef
   have hLe := F.laws he
   have hz := (comparisons he this ho  z).2 
@@ -359,5 +359,4 @@ theorem Family.plane «F» [Realizable «F»] (hd : F.good d) (hnt : NonTree d)
     rw [ho.2, heq, sub_mul, one_mul, div_mul_cancel₀ _ hp.ne'] : e none  y = d .. - a)]
       at hz this
   have := hLe.triangle  z none  «w»
-  rw [heq, hLe.comm ] at this
-  grind
+  grind [ hLe.comm ] 

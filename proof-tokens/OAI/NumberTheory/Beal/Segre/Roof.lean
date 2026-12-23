@@ -130,7 +130,7 @@ lemma exposure (hh: Function.Injective h) j: OVal h j → OVal s j → Integrabl
   simpa  [he _ ht, he _ hu, dist_self] using mul_nonneg eK abs_nonneg  dist_nonneg
   rw [indicator_of_mem <| mem_Ici.mpr hr', abs_of_pos <| inv_pos.mpr hr, mul_comm]
   exact P P roof_lip _ hr
-  exact integrable_indicator_iff measurableSet_Ici K mpr logHaar_integrableOn_Ici_inv <| div_pos
-    F half_pos hs hp
+  exact integrable_indicator_iff measurableSet_Ici K mpr logHaar_integrableOn_Ici_inv <|
+      by positivity
   filter_upwards [auxLemma hh j hp] with r hr
   exact hr.sub_const _

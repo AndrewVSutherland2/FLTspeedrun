@@ -19,7 +19,7 @@ open  Classical
 variable {σ  α  I : Type}
   {«S» : Signals σ} {«w» «k» l m n }
 
-def lowBits  : ℕ→ ( FnZ σ) → Signals σ := μ n x Set.range fun i : Fin n => ν s x s |>.testBit i
+def lowBits  : ℕ→  FnZ σ → Signals σ := μ n x Set.range fun i : Fin n => ν s x s |>.testBit i
 
 /-- One derivation of all the low `n` bits of `x`. -/
 def Low «w»  («S» : Signals σ) «k» n x   := Makes «w» «S» «k» <| lowBits n x
@@ -54,7 +54,7 @@ theorem cons {a }: Bit «w» «S» l a → names → L B l «k» u n ν s Int.bi
   intro ha h
   apply Makes.sub <| Makes.union ha h
   rintro _ ⟨⟨_ | i,hi⟩,rfl⟩
-  left; exact  funext ν s Int.testBit_bit_zero ..
+  left; exact  by simp_all
   right; use mk i Nat.lt_of_succ_lt_succ hi, funext ν s fee Int.testBit_bit_succ symm
 
 section
@@ -170,11 +170,10 @@ theorem prod (h : J Local i t L «k» n <| z i) :
   induction t using Finset.induction_on with
   | empty => exact const 1
   | insert i t hi ih =>
-    simp  [Finset.prod_insert ,  hi]
+    simp  [  hi]
     rw [Nat.succ_mul]
     apply ((h i <| by simp).mul <| ih μ j hj by
-      apply h 
-      simp [hj]).mono
+      grind).mono
     omega
 end Low
 
@@ -189,11 +188,10 @@ theorem low (h : L «k» x) n : Low «w» «S» M n «k» n x := .of_bit Local i
 theorem of_small (h : ∀ i < n+2, Bit «w» «S» «k» ν s x s |>.testBit i)
     (hx : Q s V x s natAbs ≤ J B n) : L «k» x := by
   intro i
-  by_cases hi : i < n+2
+  by_cases  i < n+2
   grind
   apply (h u n <| by omega).congr
-  intro s
-  rw [testBit_hi F hx s <| by omega, testBit_hi F hx s <| by omega]
+  grind [testBit_hi ]
 
 def of_low (h : Low «w» «S» «k» B n 2 x) hx  := of_small J k h.bit hx
 variable (h : Digits «w» «S» «k» x) (g : Digits «w» «S» l y)
@@ -217,7 +215,7 @@ theorem mul n (bd : Q s (x s * y s).natAbs ≤ J B n) :
 
 theorem neg (h : L «k» x) n (bd : Q s V x s natAbs ≤ J B n) :
     L M B n 2 B «k» 3 (-x ·) := by
-  simpa using const («k»:=0) 0 |>.sub h n ν s by simpa using bd s
+  simpa using const («k»:=0) 0 |>.sub h n ν s by grind
 
 include h g in
 theorem lt n
@@ -250,8 +248,7 @@ theorem prod_sign (h : J Local i t L «k» <| z i)
   apply of_low (n:=0) <| .prod t μ i hi h i hi |>.low _
   intro s
   change Int.natAbsHom _ ≤ 1
-  simp
-  exact Finset.prod_le_one μ i hi bd i hi s
+  simp_all [ Finset.prod_le_one ]
 end Digits
 
 namespace Codec
@@ -315,7 +312,7 @@ theorem le n
 theorem eq n
     (hx : Q s x s ≤ J B n) (hy : Q s y s ≤ J B n) :
     Test «w» «S» M B n 2 B L F  2 ν s x s = y s := by
-  simpa using h.cast.eq g.cast n (by simpa) <| by simpa
+  grind [ h.cast.eq , g.cast ]
 end NDigits
 
 /-! ### Unsigned words -/
@@ -346,7 +343,7 @@ theorem NDigits.ofBits_iff {a : σ → Fin n → Bool} :
   change Bit «w» «S» «k» ν s Nat.ofBits _ |>.testBit i
   by_cases hi : i < n
   simpa [hi] using h _
-  simpa [Nat.testBit_ofBits, hi] using Bit.const false
+  simp_all [Nat.testBit_ofBits, Bit.const] 
 
 namespace Codec
 
@@ -427,9 +424,9 @@ include h g
 theorem Easy.order_lt :
     Test «w» «S» M B c.len 3 L C ν s c.order.lt F x s <| y s :=
   h.encNat.fin_val.lt g.encNat.fin_val _
-    (k c.encNat _ |>.isLt.le) k c.encNat _ |>.isLt.le
+    (by grind) k c.encNat _ |>.isLt.le
 
 theorem Easy.order_le :
     Test «w» «S» u M B c.len 3 L C ν s c.order.le F x s <| y s :=
   h.encNat.fin_val.le g.encNat.fin_val _
-    (k c.encNat _ |>.isLt.le) k c.encNat _ |>.isLt.le
+    (by grind) k c.encNat _ |>.isLt.le

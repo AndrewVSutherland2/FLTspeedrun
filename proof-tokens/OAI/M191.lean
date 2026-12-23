@@ -35,8 +35,7 @@ lemma selector (hL : L.supp ⊆ s) (g : «J» → «X» → «X») (hg : Q j L.L
   rw [h.2 ⟨a,ha⟩ rfl]
   exact hg _ a h.1
   exact h.1
-  by_cases  a ∈ s
-  grind
+  
   grind [L.rel_of_notMem]
 variable (hs : s.Nonempty) (hL : L.supp ⊆ s)
 include hs hL
@@ -168,7 +167,7 @@ lemma word_pull («L» : Layout «S» «X») («T» : L)
   by
   intro h
   obtain ⟨e, he⟩ := perm_of_wordType_eq h
-  use μ x j x <| e j, k cap μ h j h _, ν x (Fintype.prod_equiv e _ _ ν j by simp  [he]).symm
+  use μ x j x <| e j, k cap μ h j h _, ν x (Fintype.prod_equiv e _ _ ν j by grind).symm
 abbrev Fiber (a : I → Fin u n) := {f // wordType f = a}
 
 -- Total soft budget for words of type a.

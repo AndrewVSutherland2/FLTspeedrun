@@ -70,7 +70,7 @@ theorem bound (L : Layout ..) (f g : «S» → Plane) («T» d₀ d₁ : «X» �
   apply le_of_power  zero_le_one <| Flat.width s * Fintype.card F Keys L
   intro n _
   obtain ⟨q,hq,h⟩ := p.exists_term_real this (M.supp_pow n K trans by simp [s]) (by
-    rw [sum_piece]; exact tpow_ne_zero hT n : ∑ q : Sector L n, piece q «T» ≠ 0)
+    simp_all [sum_piece, tpow_ne_zero ] : ∑ q : Sector L n, piece q «T» ≠ 0)
   rw [sum_piece, P real_tpow hT] at h
   refine h.trans <| add_le_add J J
   have ht'  := sub_nonneg.mpr ht.2

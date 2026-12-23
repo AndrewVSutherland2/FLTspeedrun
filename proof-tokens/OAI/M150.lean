@@ -41,7 +41,7 @@ lemma RealizesRow.of_linearCombination {ι : Type} [Fintype ι] (x : ι →  _)
     RealizesRow «W» c D t χ y := by
   let := clearRow χ |>.d
   refine ScaledModel.RealizesProfile.linearCombination Finset.univ
-    (this * a ·) (Local i hx i)
+    (this * a ·) (by tauto)
     J (Local i hf i |>.toRadial) fee D.window_lid toRadial J
   intro j ω
   simp only [clear_eq, hy, Finset.mul_sum, this, mul_assoc]
@@ -53,7 +53,9 @@ lemma RealizesRow.of_linearCombination {ι : Type} [Fintype ι] (x : ι →  _)
     map_mul, log_mul V v.abv.pos hd ne' V v.abv.pos ha ne']
   field_simp
   linarith [hle i ha r hD]
-  simp [P D.lid_of_notMem _ hD] at h
+  grind [ D.lid_of_notMem ]
+
+ 
 
 lemma RealizesRow.of_taps (σ : L) (hy : Q «k» W.HasTapMod c t 0 <| y «k»)
     (h : κ = 0 ∨ Q i v.abv F χ i ≤ 1) : RealizesRow «W» c D t χ <| σ • y := by
@@ -144,7 +146,7 @@ lemma two_layer hk (hu : v.abv tail = 1)
       le_add_of_nonneg_right hδ.le ha0.le _ _ hx hb
   intro r hr
   by_cases h : r ∈ D.scale κ hk
-  rw [P P Band.lid_of_mem h, max_eq_right <| add_nonneg ht0 <| div_nonneg this.le hr.le,
+  rw [P P Band.lid_of_mem h, max_eq_right <| by positivity,
     add_sub_cancel_left, mul_div_cancel₀ _ hr.ne']
   exact P P Band.lid_of_notMem h ▸ X mul_nonpos_of_nonneg_of_nonpos hr.le F sub_nonpos.mpr ht0
       trans this.le
@@ -261,8 +263,8 @@ lemma decouple [L.WindowLaws] hf : HasWindows c «L» D t f «T» → («T»
     World.sees_tapMod <| Env.typed_atom.mono c.le, World.sees_left, Test.read_add,
     World.sees_sup, Test.read_tap, Tap.sees_read]
   rintro ⟨⟨⟨ha, ht⟩, -, hs⟩, -, -, this⟩
-  exact receipt ha ht mk (World.assigns_prod.mp ha
-      |>.1) hs.sub this K congr .of_forall ν j funext ν ω by simp
+  exact receipt ha ht mk J mk World.assigns_prod.mp ha hs.sub this K congr .of_forall ν j funext ν
+      ω by simp
 
 /-- Adding a tap is cheap under window coverage. -/
 lemma increment [Profiles] [IsGalois ℚ «K»] [JetAPI «K»]
@@ -452,7 +454,7 @@ lemma gap «T» (ht : Q j Z Y.t j) {ε } : OVal ε → E «R» Q «p» «R» ≤
   intro ε hε
   use 0
   intro «p» _ _ a «T»
-  rw [add_zero]; exact le_add_of_nonneg_right <| div_nonneg hε.le V prime_log_pos «p» le
+  rw [add_zero]; exact le_add_of_nonneg_right <| by positivity
   intro j «k» ε hε
   obtain ⟨«R», hR⟩ := increment Y.cut «P» fee Y.arg typed F ht j hε
   obtain ⟨«B», hB⟩ : E «R» Q «p» «R» ≤ log p.val →
@@ -516,7 +518,7 @@ theorem rule [IsGalois ℚ «K»] [Profiles] [JetAPI «K»]
       Test.Mix.refl .. K add Test.Mix.sum cap Test.Mix.sum cap .run p le_of_eq
           by ring: Continuous ν d P.C.cost <| «T» + Y.taps
           d).continuousWithinAt  (s := Set.Iio s.band.width).tendsto.sub_const _ |>.add_const _
-  filter_upwards [selection Y s frob «S» hpnt (μ v hv of_not_not (hv <| hS v ·))
+  filter_upwards [selection Y s frob «S» hpnt (by grind)
     hk hδ <| discr_unit.and hs K and show tail v cofinite v ∉ H by simp ] with d sel
   obtain ⟨hd, «C», hC, choose⟩ := sel
   let n (v : FinPlace «K») := v.place.weight

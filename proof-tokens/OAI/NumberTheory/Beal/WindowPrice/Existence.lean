@@ -77,8 +77,7 @@ def frame : Frame «K» := by
     TestPrice.mean factorMean
         <| thermal «Z» v hk else V Z.coldLab v testPrice, v₀, Factor, L,
           TestPrice.mean_transfer _ k ScaledModel.testPrice_at _
-  intro v «k» hk
-  exact dite_eq_left hk ▸ TestPrice.mean_at _ W thermal_at «Z» v hk
+  simp_all [ dite_eq_left , TestPrice.mean_at , thermal_at ]
 
 variable {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Test «K» A)
 /-- product formula gap for a test, before fee. -/

@@ -20,21 +20,19 @@ variable {g : «X» → «Z»}
 theorem Encodes.mono : b.Encodes f → (R x x' f x = f x' → g x = g x') → b.Encodes g :=
   by
   rintro ⟨«V»,hb,hV⟩ hf
-  use «V», hb, names x y «k» hf x y <| hV x y «k»
+  use «V», hb, names x y «k» hf x y <| by tauto
 
 theorem Encodes.add_right (h : b.Encodes f) c : b+c |>.Encodes f := by
   obtain ⟨«V»,hb,hV⟩ := h
   use «V»
-  constructor
-  rw [add_right_comm]; exact add_le_add hb le_rfl
-  assumption
+  grind [add_right_comm, add_le_add, le_rfl ]
 
 theorem Encodes.add_left (h : b.Encodes f) c : c+b |>.Encodes f := by
   rw [add_comm]; exact h.add_right c
 
 theorem Encodes.pair : b.Encodes f → b.Encodes g → b.Encodes ν x (f x, g x) := by
   rintro ⟨«V»,hb,hV⟩ ⟨«W»,hc,hW⟩
-  refine receipt («V» ⊔ «W») (J) names x y r Prod.ext (hV x y J T r) <| hW x y J X r
+  refine receipt («V» ⊔ «W») J names x y r Prod.ext (hV x y J T r) <| hW x y J X r
   rw [view_sup, ← add_assoc]
   exact add_le_add hb le_rfl |>.trans hc
 
@@ -48,7 +46,7 @@ theorem Encodes.map (h : b.Encodes f) «p» : b.map «p» |>.Encodes f := by
 theorem encodes_pi {I : Type} [Finite I] {Y : TyOn I} {f : «X» → Q i Y i}
     (h : Q i b.Encodes J F f i) : b.Encodes f := by
   choose «V» hb hV using h
-  refine receipt F .join «V» (J) names x y r funext ν i hV i x y ν a r ..
+  refine receipt F .join «V» J names x y r funext ν i hV i x y ν a r ..
   let := Fintype.ofFinite 
   rw [view_join]
   generalize T Finset.univ F Finset I = s
@@ -84,13 +82,13 @@ theorem sep_pi {I } [Fintype I] {Y : TyOn I} [Each Finite Y]
   exact h i |>.encodes_comap _ |>.add_right _
 
 theorem sep_view (h : V.Separates) : view L «V» |>.Sep :=
-    receipt «V» (fee view_add_self le) J P e h e
+    receipt «V» fee view_add_self le J P e h e
 
 @[simp] theorem sep_tap a: tap L a (id: «X» → «X») |>.Sep:= receipt _
-    (fee view_add_self le) J P «k» «k» a rfl
+    fee view_add_self le J P «k» «k» a rfl
 
 theorem sep_taps {«S» } (h : S.Nonempty) : taps L «S» (id : «X» → «X») |>.Sep :=
-  receipt _ (fee view_add_self le) J P «k» «k» _ h.choose_spec
+  receipt _ fee view_add_self le J P «k» «k» _ h.choose_spec
 end OAI.NumberTheory.Beal.Cone.Body
 
 namespace OAI.NumberTheory.Beal.Cone
@@ -163,17 +161,17 @@ variable {b c : Body «L» «X»}
 theorem FrameLE.mono {d d' } : b.FrameLE c d → d ≤ d' → b.FrameLE c d' :=
   fun h hle Y _ _ f s hs => h f s hs K trans add_le_add le_rfl hle
 
-theorem FrameLE.add_left { d } (h : b.FrameLE c d) (a : L) :
+theorem FrameLE.add_left { d } (h : b.FrameLE c d) a  :
     a+b |>.FrameLE B a c d := by
   intro Y _ _ f s hs
   simpa  [ add_assoc] using h _ _ <| hs.add_right _
 
-theorem FrameLE.add_right { d } (h : b.FrameLE c d) (a : L) :
+theorem FrameLE.add_right { d } (h : b.FrameLE c d) a  :
     b+a |>.FrameLE B c a d := by
-  rw [add_comm ,add_comm c]
-  exact h.add_left a
+  grind [add_comm ,h.add_left]
+  
 
-theorem FrameLE.add { b' c' : L} {d d' } (h : b.FrameLE c d) («k» : b'.FrameLE c' d') :
+theorem FrameLE.add { b' c' } {d d' } (h : b.FrameLE c d) («k» : b'.FrameLE c' d') :
     b+b' |>.FrameLE B c c' <| d+d' := h.add_right _ K trans k.add_left _
 theorem FrameLE.comap {d } (h : b.FrameLE c d) (f : Y → «X») :
     b.comap f |>.FrameLE F c.comap f d := by
@@ -234,7 +232,7 @@ theorem Fam.Sim.tpi [Fintype I] [CommRing «K»] {«R» } {t «u» : I → Fam �
       eK V t i lay.prod <| a i := k cap ν h mk F h.1 i h.2 i
   use ν «p» ∏ i, f i G a i «p», Layout.pure_prod Local i (hf i).1.pull <| ha i
   intro x y
-  simp only [ (hf ), Fintype.prod_sum, Finset.prod_mul_distrib, a,
+  simp only [ hf , Fintype.prod_sum, Finset.prod_mul_distrib, a,
     SubmonoidClass.coe_finsetProd]
 
 theorem Body.gen_sum {L } [Fintype I] {b : I → Body L «X»} {t }
@@ -346,7 +344,7 @@ theorem antitone_of_convex_bdd {f : FnR ℝ} : ConvexOn ℝ Set.univ f → atTop
     filter_upwards [hM, eventually_gt_atTop y] with z hz hyz
     exact hf.slope_mono_adjacent trivial trivial h hyz K trans
       div_le_div_of_nonneg_right G sub_le_sub_right hz _ <| sub_nonneg.mpr hyz.le
-  rwa [div_le_iff₀ <| sub_pos.mpr h, zero_mul, sub_nonpos] at this
+  simp_all [div_le_iff₀ , sub_pos.mpr , zero_mul, sub_nonpos] 
 
 variable {«X» Y} [Finite «X»]
 theorem Body.taps_eq_sum L s (f : «X» → Y) :

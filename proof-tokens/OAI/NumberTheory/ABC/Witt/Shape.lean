@@ -30,8 +30,7 @@ def final : «R» →+ «W» «p» u n «R» where
   map_zero' := by ext; simp
   map_add' x y := by
     have := final_shift (n := n) <| teichmuller «p» x + teichmuller «p» y
-    rw [iterate_map_add, map_add, final_shift, final_shift, add_coeff_zero] at this
-    simp_all
+    simp_all [iterate_map_add, map_add, final_shift,  add_coeff_zero] 
 
 @[simp] lemma slot_final (x : «R») (j : Fin  u n) :
     (final («p» := «p») x).slot j = if j.val = n then x else 0 := rfl

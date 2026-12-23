@@ -28,7 +28,7 @@ abbrev diagonal := (Raw.edge «K» 0 2 <| Fin 2).prod <| Raw.edge «K» T 1 «S�
 abbrev cross := diagonal «K» |>.obj
 def stock : Set <| Obj «K» «S» := {Side₁ «K», Side₂ «K»}
 lemma live : Live <| stock «K» :=
-  receipt _ F .inl rfl mul_ne_zero (Raw.edge_ne «K» _ _ _) <| Raw.edge_ne «K» _ _ _
+  receipt _ F .inl rfl mul_ne_zero (by simp_all) <| by simp_all
 lemma mask_iso {a b r s : Raw «K» «S»} : Mask a b → s.obj = b.obj → r.obj = a.obj → r.obj ≠ 0 →
     Mask r s :=
   by
@@ -36,7 +36,7 @@ lemma mask_iso {a b r s : Raw «K» «S»} : Mask a b → s.obj = b.obj → r.ob
   by_cases hz : s.obj = 0
   use  0, Layout.pure_const .., k .inl rfl
   simp [Raw.obj_zero.mp hz]
-  let :=  a.X
+  
   let := Fintype.ofFinite 
   obtain ⟨e, he, ve⟩ := Raw.iso_of hr hn
   obtain ⟨f, hf, vf⟩ := Raw.iso_of hs hz
@@ -44,7 +44,7 @@ lemma mask_iso {a b r s : Raw «K» «S»} : Mask a b → s.obj = b.obj → r.ob
   use ν x «k» (e x.1, f x.2), hk.pull fun i _ _ h => mk G he i h.1 hf i h.2, ν x h01 _
   intro 
   rw [vf,val, finsum_eq_sum_of_fintype,finsum_eq_sum_of_fintype]
-  simpa only [ve] using e.sum_comp _ |>.symm
+  grind [e.sum_comp] 
 
 abbrev pair (a b c d : «S») n := (Raw.edge «K» a b <| Label n).prod <| Raw.edge «K» c d <| Label n
 abbrev target n := pair «K» 0 2 1 3 n
@@ -96,8 +96,7 @@ lemma factor_mask {«J»} {L: Layout ..} {«k»}: L.Pure «k» → (Q x «k» x 
     by
       intro i x y h
       simp [hf i x y h], by
-      intro i x
-      simp; split <;> simp, J⟩
+      grind, J⟩
   intro x
   rcases h01 x with z|z
   obtain ⟨i,hi,hu⟩ := Finset.prod_eq_zero_iff.mp <| eq x |>.symm.trans z

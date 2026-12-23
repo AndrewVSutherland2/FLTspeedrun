@@ -68,7 +68,7 @@ theorem count_tab [DecidableEq «X»] (f : L) x :
 
 theorem tab_reindex (e : I ≃ «J») (g : «J» → «X») : tab J w g e = tab g := by
   let := Fintype.ofFinite 
-  let := Fintype.ofFinite «J»
+  let := Fintype.ofFinite 
   rw [tab_eq_sum, tab_eq_sum]
   grind [e.sum_comp]
 
@@ -122,7 +122,7 @@ theorem tab_prod (f : I × «J» → «X») : tab f = (tab ν i tab ν j f (i,j)
 theorem filter_tab «p» [DecidablePred «p»] (f : L) :
     (tab f).filter «p» = tab fun i : {i // «p» <| f i} => f i := by
   let := Fintype.ofFinite 
-  rw [tab_def, tab_def, filter_map]
+  rw [tab_def,  filter_map]
   exact fee Finset.univ_val_map_subtype_restrict symm
 
 /-- A balanced tabulation can be paired involutively. -/

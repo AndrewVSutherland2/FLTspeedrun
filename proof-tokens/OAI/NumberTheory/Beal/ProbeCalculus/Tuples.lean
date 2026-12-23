@@ -75,5 +75,4 @@ theorem Read.cost_tap_id_pi a :
 theorem Read.cost_tap_id_atom_up {I «X» } [Finite «X»] [Nonempty «X»]
     {h } : Z h → (tap F up h k id : L k Env.atom I «X»).cost =
       Asymptotic.const «u» M M I.mass h w Real.log Nat.card «X» := by
-  intro hh
-  simp [cost_tap_atom, Asymptotic.mk_const, hh]
+  simp_all [cost_tap_atom, Asymptotic.mk_const]

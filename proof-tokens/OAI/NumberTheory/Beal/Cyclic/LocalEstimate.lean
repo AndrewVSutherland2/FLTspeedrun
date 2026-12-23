@@ -26,14 +26,13 @@ variable {«w» z : PadicAlgCl «p»} {t D g}
 local notation "L" => row «w» z
 local notation "names" => wild «p»
 local notation "tail" => bare !![0, 1; -1, 0]
-local notation "Local" => min 0 t
-local notation "cap" => bare !![1,0;0,1]
-local notation "u" => g ≤ names - D + |t|
+local notation "Local" => bare !![1,0;0,1]
+local notation "cap" => g ≤ names - D + |t|
 theorem inactive_aux {q } (hq : 1 < q) : Root «w» → W JExact z t C t D → z ^ 2 ≠ 1 → g = - names →
-    u → Witness hq «w» z g :=
+    cap → Witness hq «w» z g :=
   by
   have auxLemma (hw : Root «w») (hz : JExact z t C t D)
-    (hg : g ≤ - names) (hg' : u) (j : Jet «p») :
+    (hg : g ≤ - names) (hg' : cap) (j : Jet «p») :
     VBound «p» (row «w» z 0 * j.D F L 1 -
       L 1 * j.D F L 0) B M 2 G min 0 t g
   rw [row_zero, row_one]
@@ -43,17 +42,17 @@ theorem inactive_aux {q } (hq : 1 < q) : Root «w» → W JExact z t C t D → z
     mk hw.jet.bound.der_val by rw [sub_zero]; exact hw.jet.der j
   have := j.proxy hz.val.bound
   have hx := Jet.Proxy.one.mono hmin |>.sub F this.mono hmin'
-  have hy := hwlock.mono (show - names + Local ≤ _ by linarith) |>.add
+  have hy := hwlock.mono ( by linarith) |>.add
     w hwlock.mul this.mono hmin'
   have herr := hx.val.coe.mul hy.err |>.sub_min F hy.val.coe.mul hx.err
   have := (hw.jet_det.val).coe.bound.mul F hz.der j
-  apply herr.mono (show 2 * Local + g ≤ _ from le_min (by linarith) (by linarith)) |>.add
+  apply herr.mono (by grind) |>.add
     F this.mono J |>.congr
   · simp  [det, PadicComplex.coe_eq, map_sub, map_add, map_mul, map_one]
     ring
   · grind
   intro hw hz hne hg hg'
-  obtain ⟨b, blo, bhi, hx, hy, he⟩ : E b Local ≤ b ∧ b - Local ≤ names ∧
+  obtain ⟨b, blo, bhi, hx, hy, he⟩ : E b min 0 t ≤ b ∧ b - min 0 t ≤ names ∧
     VBound «p» F L 0 b ∧ VBound «p» F L 1 b ∧
     (VExact «p» F L 0 b ∨ VExact «p» F L 1 b)
   have hw' := hw.jet.val.bound
@@ -78,11 +77,11 @@ theorem inactive_aux {q } (hq : 1 < q) : Root «w» → W JExact z t C t D → z
   rw [sub_le_iff_le_add, add_min, add_zero, le_min_iff, ← (hw.jet_det.val).bound_iff,
     ← (hw.jet_det.val).mul hz.val |>.bound_iff]
   use hb₁.add h K congr by unfold det; ring, hb₁.sub h K congr by unfold det; ring
-  have hd : g - 2*C b Local ≤ 0
+  have hd : g - 2*C b G min 0 t ≤ 0
   grind
   have h j := auxLemma hw hz hg.le hg' j K mono show 2*b + C g M 2 C b Res min ≤ _ by linarith
   rcases he with he | he
-  let «F» := cap <| rfl
+  let «F» := Local <| rfl
   have hp : F.pivot L = L 0
   simp [«F», bare, Flag.pivot, Flag.β]
   have hc : F.cross L = L 1
@@ -107,9 +106,7 @@ theorem witness_inactive {q m } (hq : 1 < q) : Root «w» → z ^ 2 ≠ 1 →  J
   by
   intro hw hne hz hg hg'
   have := hz.of_sq (b := names) VExact.two
-  rw [sub_sub] at this
-  apply inactive_aux hq hw this hne hg
-  grind
+  grind [sub_sub, inactive_aux ] 
 
 open Real
 variable {b x «M» } {«F»}
@@ -146,7 +143,7 @@ theorem slope (hw : Root «w»)
     {m } (hz : JBound C z x C m names <| m - names - 1) (ht : names < m - names) :
     JBound F F.slope L W depth «p» b m <| depth «p» b m - 1 := by
   rw [Flag.slope, ← P mul_div_mul_left h.content.jet.val.ne, h.cross_eq, mul_comm ]
-  simpa  [depth, sub_add_cancel] using hz.mul_loss hw.jet_det.bound K div_loss denom
+  simpa  [depth] using hz.mul_loss hw.jet_det.bound K div_loss denom
     h.content G h.pivot_err hw hz Res vf_le ht
 end TargetRow
 
@@ -183,7 +180,7 @@ theorem active_slope (hw : Root «w») {m } :
     · refine receipt 1 p tail
         by simp receipt _ ⟨one_pow _, VExact.one, J, J, J, auxLemma hw.jet_det le_rfl⟩ h.bound
       all_goals norm_num [penalty, Flag.α, bare, weightLog, det]
-    use -1, cap <| by simp , 2, ⟨J, VExact.one.neg, J, J, J, auxLemma
+    use -1, Local <| by simp , 2, ⟨J, VExact.one.neg, J, J, J, auxLemma
         F JExact.two_of VExact.two le_rfl⟩
     simp; exact h.bound
     all_goals norm_num [penalty, Flag.α, bare, weightLog, ε] : W JExact (z ^ 2 - ε b) m C m 1 →
@@ -216,6 +213,4 @@ theorem localBridge : LocalBridge := by
   | inactive  => apply witness_inactive <;> assumption
   | active b c d hz ht hc hd hd₀ hdc hg =>
     obtain ⟨hcorr, hcl, «F», hσ, hp, hne, hs⟩ := active_slope hw hz ht <| hn b
-    rw [← hσ] at hg
-    exact Witness.mark hq hcorr Res vf_le «F» hp hne
-      w hσ.ge.trans' weightLog_nonneg b hd₀ hdc G hs.mono hc hd hg b hcl
+    grind [Witness.mark, vf_le, hσ.ge.trans', weightLog_nonneg, hs.mono] 

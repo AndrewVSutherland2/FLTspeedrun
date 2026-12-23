@@ -220,8 +220,8 @@ lemma ortho (N : ℕ) (hp : OVal N) (a : ℤ) : |T a ℝ| < N → a ≠ 0 → �
     rw [sub_eq_zero.mp hn] at this ne
     have  := by exact_mod_cast this
     apply ne
-    exact_mod_cast by rw [abs_lt] at this; omega : phase this - 1 ≠ 0)
-  rw [geom_sum_mul, ← pha_nat, show N * this = -a by unfold this; field_simp, sub_eq_zero]
+    exact_mod_cast by grind : phase this - 1 ≠ 0)
+  rw [geom_sum_mul, ← pha_nat, show N * this = -a by grind, sub_eq_zero]
   simpa [phase] using Complex.exp_int_mul_two_pi_mul_I <| -a
 
 /-- Choose a grid finer than every pairing in the finite test box.
@@ -300,7 +300,7 @@ theorem quantize («w» : I → FnZ «X») (Y : FnZ «X») {«Q» «T» : ℕ} r
       refine fee abs_sum_le_sum_abs trans w V sum_le_sum (Local i J) trans size x
       rw [abs_mul,abs_of_nonneg w sub_nonneg.mpr Int.floor_le _]
       exact mul_le_of_le_one_left eK abs_nonneg V Int.fract_lt_one _ le : |S i («Q»*d i - ⌊«Q»*d
-          i⌋) * «w» i x| ≤ «M») trans (show 1+«M» ≤ 4*«M» by linarith)
+          i⌋) * «w» i x| ≤ «M») trans ( by linarith)
     rw [← abs_of_pos (show OVal T «Q» ℝ by positivity), ← abs_mul]
     refine le_trans F le_of_eq J Res abs_add_le
     congr 1
@@ -334,7 +334,7 @@ theorem Polygon.Spans.digits {«P»: Polygon L ..}: P.Spans B B M 8 «K» M 2 B 
   exact_mod_cast Nat.mul_le_mul_right _ hc K trans by
     rw [← pow_add]
     apply Nat.pow_le_pow_right <| by decide
-    unfold m; simp  [add_mul]; omega
+    grind  [add_mul]
   have target x : |T F P.eval x ℝ| ≤ J B m
   exact_mod_cast hp.eval_bound x K trans pow_le_pow_right₀ (by decide)
     <| by unfold m; simp  [add_mul]; omega
@@ -389,7 +389,7 @@ theorem edge_expansion (hs: OVal s) (hsK: s ≤ L) (τ: Bdy «w» s → ℤ)
       Q x J B e * τ x = S i V t i term x := by
   intro 
   obtain ⟨t,tw,te,eq⟩ := (by
-    refine thin_noncrossing (chord := cap False) (by simp [Noncrossing]) hs
+    refine thin_noncrossing (chord := cap False) (by tauto) hs
       le_rfl (by simp) k cap J
     apply spanned_of_small_family id card_bdy.le
     intro x
@@ -454,7 +454,7 @@ theorem CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
     (ν d hm _) ν d hm d |>.post Prod.swap
   obtain ⟨«W»,ok,cost⟩ := W₁.links Finset.univ _ ((·.val,0))
     F place_inj.comp hinj (J P e Fin.ext <| congrArg Prod.fst e)
-    (k posN _) (·.isLt.trans_le <| leg_bound hK hinj)
+    (k posN _) (by grind)
     (ν i hm _) ht
   have matched (x : Bdy ..) y :
       W.Ok (x,y) ↔ G.Matched leg F encode x G LocalRule.messages r y

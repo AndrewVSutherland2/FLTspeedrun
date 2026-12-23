@@ -175,7 +175,7 @@ lemma F_eq : «F» s = L * riemannZeta s := by
   grind [sub_one_ne]
 
 lemma F_ne : «F» s ≠ 0 := by
-  simpa  [F_eq hs] using mul_ne_zero F sub_one_ne hs <| riemannZeta_ne_zero_of_one_lt_re hs
+  grind  [F_eq , mul_ne_zero, sub_one_ne, riemannZeta_ne_zero_of_one_lt_re]
 end
 def «W» s := LSeries (Λ ·) s
 variable (hs : 1 < s.re)
@@ -195,9 +195,9 @@ lemma W_eq : «W» s = 1/ L - logDeriv «F» s := by
 
 lemma growth_psi : Growth J w ψ Real.exp 1 <| Real.log 4 + 4 := by
   use psi_mono.measurable.comp Real.measurable_exp
-  intro x _
-  rw [abs_of_nonneg <| psi_nonneg _,one_mul]
-  exact psi_le_const_mul_self V Real.exp_pos x le
+  grind [abs_of_nonneg , psi_nonneg ,one_mul, psi_le_const_mul_self, Real.exp_pos ]
+
+  
 
 include hs in
 lemma W_lap : «W» s = s * lap J w ψ Real.exp s :=
@@ -213,8 +213,7 @@ lemma D_eq : D s = «W» s - 1/ L - 1 := by rw [W_eq hs,D]; ring
 include hs in
 lemma D_lap : D s = s * lap error s := by
   unfold error
-  rw [D_eq hs,W_lap hs,lap_sub_exp growth_psi hs]
-  grind [sub_one_ne]
+  grind [D_eq ,W_lap ,lap_sub_exp growth_psi ,sub_one_ne]
 
 lemma D_diff : OVal s.re → «F» s ≠ 0 → DifferentiableAt ℂ D s := by
   intro hs hne

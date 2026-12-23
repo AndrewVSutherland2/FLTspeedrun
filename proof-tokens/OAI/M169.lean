@@ -71,9 +71,7 @@ lemma surj_untilt z : ∃ x : «B» «p», x.untilt = z := by
     <| by rw [one_pow, ← norm_pow, ha]; exact x.property, Subtype.ext ha
   choose f hf using H
   obtain ⟨x, hx⟩ := seq «p» |>.surjective mk(f^[·] z) by
-    intro 
-    dsimp only
-    rw [Function.iterate_succ_apply', hf]
+    simp_all [Function.iterate_succ_apply']
   use x
   rw [← seq_zero, hx]; rfl
 
@@ -149,7 +147,7 @@ def model : Fontaine «p» := ⟨_,
         exact mkUnit  (a := (isUnit_iff_dvd_one.mpr
         p dvd_of_untilt by rw [(by
         have := Fontaine.norm_sub_of_lt <| diff x K trans_lt fee norm_p_lt_one trans_eq hx.symm
-        simp_all : ‖ V constantCoeff x untilt‖ = 1), map_one]; exact (1 : L).property : IsUnit
+        simp_all : ‖ V constantCoeff x untilt‖ = 1), map_one]; exact by simp_all : IsUnit
             <|
           constantCoeff x).unit) rfl |>.isUnit,
     MonoidHom.mrange _,
@@ -182,7 +180,7 @@ def model : Fontaine «p» := ⟨_,
         exact congrArg g V PreTilt.mk_untilt_eq_coeff_zero this symm
         exact congrArg Subtype.val <| congrArg PreTilt.untilt (φ .. |>.apply_symm_apply
           x).symm K trans map_pow ..,
-    fun hp f g h => eq_of_apply_teichmuller_eq f g hp (h _ mk·rfl)⟩
+    fun hp f g h => eq_of_apply_teichmuller_eq f g hp (by tauto)⟩
 end WittBuild
 namespace Fontaine
 open DualNumber TrivSqZeroExt
@@ -220,8 +218,8 @@ lemma dual_surj [IsDomain «S»] (f: «S» →+* «K») «u»:
     rw [(Ideal.ext ν x ker x |>.trans Ideal.mem_span_singleton.symm: RingHom.ker Res algebraMap
         = Ideal.span _),Ideal.span_singleton_pow,Ideal.mem_span_singleton] at this
     obtain ⟨x, hx⟩ := this
-    simpa [ker «u» |>.mpr dvd_rfl] using congrArg f (mul_left_cancel₀ hu <| by rw [mul_one, ←
-      mul_assoc, ← sq, ← hx] : 1 = «u» * x) : T 1 «K» ⊗ₜ[«S»] D ℤ «S» «u» ≠ 0)
+    simpa [ker «u» |>.mpr dvd_rfl] using congrArg f (mul_left_cancel₀ hu <|
+        by grind : 1 = «u» * x) : T 1 «K» ⊗ₜ[«S»] D ℤ «S» «u» ≠ 0)
   let d x := φ <| 1 ⊗ₜ[«S»] D ℤ «S» x
   refine ⟨{ toFun := (mk _ -d ·)
             map_zero' := J
@@ -307,7 +305,7 @@ lemma jet_spec x : fst F F.jet x = x ∧ F.Fraction F F.jet x := by
     have : F.θ _ ≠ 0
     apply this ▸ inv_ne_zero
     rintro rfl; simp at h
-    refine receipt rfl _ receipt F.T.one_mem _ receipt (F.bracket_mem _) this J
+    refine receipt rfl _ receipt F.T.one_mem _ receipt eK F.bracket_mem this J
     simp_all [ TrivSqZeroExt.inv_mul_cancel]
 @[simp] lemma fst_jet x : fst F F.jet x = x := F.jet_spec x |>.1
 def D x := snd <| F.jet x
@@ -332,7 +330,7 @@ lemma scale_mem z {x} : F.Fraction x → ‖fst x‖ ≤ ‖z‖ → F.jet z⁻�
 
 lemma scale_bound {x z } : z ≠ 0 → fst x = 0 → F.jet z⁻¹ * x ∈ F.dual.range → ‖snd x‖ ≤ ‖z‖ := by
   intro hz h0 hr
-  have := F.range_bound hr <| by rw [fst_mul, h0, mul_zero]
+  have := F.range_bound hr <| by simp_all
   rwa [DualNumber.snd_mul, F.fst_jet, h0, mul_zero, add_zero, norm_mul, norm_inv,
     ← div_eq_inv_mul, div_le_one <| norm_pos_iff.mpr hz] at this
 
@@ -410,14 +408,14 @@ def On.tilt_le (hle : J Local r D g r ≤ h r + t/r) :=
 
 theorem On.le_tilt (hle : J Local r D g r ≤ h r - t/r) : g ≤ h.tilt t :=
   hg.le μ r hr by
-    simpa  [tilt_apply h ht <| D.mem_pos hr] using le_max_of_le_right <| hle r hr
+    grind  [tilt_apply , D.mem_pos hr]
+
+ 
 
 theorem On.ceil_tilt {v} : Z v → (J Local r D g r ≤ v + t/r) →
     V g.tilt t Ceil v :=
-  by
-  intro hv hle
-  exact (names hle r _ if hr: r ∈ D then hle r hr else V w hg.of_le g.tilt_le t hr trans_le hv:
-      (J Local r D  g.tilt t r ≤ v) → p V g.tilt t Ceil v) μ r hr tilt_apply g ht F D.mem_pos hr ▸
+  μ hv hle (names hle r _ if hr: r ∈ D then hle r hr else V w hg.of_le g.tilt_le t hr trans_le hv:
+      _ →  V g.tilt t Ceil v) μ r hr tilt_apply g ht F D.mem_pos hr ▸
           max_le hv p sub_le_iff_le_add.mpr hle r hr
 end
 
@@ -431,14 +429,14 @@ theorem exists_band φ : Measurable φ → (J Local r D Z φ r) →
   have outD {r} hr : this r = 0 := Set.indicator_of_notMem hr _
   use ⟨this, J, J, ν hr outD ν hd D.mem_pos hd |>.not_ge hr⟩, k outD, k inD
   refine D.isBand.window F hm.indicator D.measurableSet (cap outD)
-    (μ r hr hn r hr |>.trans_eq V inD hr symm) J C b.energy D.lo J
+    (by simp_all) J C b.energy D.lo J
   intro r hr
   rw [inD hr, le_div_iff₀' D.pos]
   exact mul_le_mul_of_nonneg_right hr.1 G hn r hr K trans he r hr
   intro r _
   by_cases hr : r ∈ D
-  exact inD hr ▸ he _ hr
-  rw [outD hr, mul_zero]; exact b.pos.le
+  exact by simp_all
+  simp_all [mul_zero, b.pos.le]
 end Strip
 
 /-- Filter of sufficiently large budgets. -/
@@ -521,7 +519,7 @@ theorem Design.eventually «p» D f
       rw [mul_add, mul_div_cancel₀ _ this.ne']
       exact add_le_add G mul_le_mul_of_nonneg_right hr.2.le pos le_rfl
   obtain ⟨g, og, vg⟩ := create hot (by fun_prop)
-    (μ _ hr pos.trans <| peak hr) cap le_rfl
+    (by grind) cap le_rfl
   let first r := hi + «Z»/r
   have gap {r} (hr : r ∈ D) : first r ≤ hot r - «B»/r
   have  :=
@@ -548,7 +546,7 @@ theorem Design.eventually «p» D f
   positivity
   rw [← add_div]; positivity
   obtain ⟨«k», ok', vk⟩ := create last (by unfold last density; fun_prop)
-    (μ _ hr ok hr |>.1) μ _ hr (ok hr).2.1.trans <| first_le hr
+    (by grind) μ _ hr (ok hr).2.1.trans <| first_le hr
   have := add_nonneg hz f.c_nonneg
   refine .intro ⟨g, h, «k», «u», _, mk og J, J, J, J, J, hfree.ceil, J, J, J, J, J⟩
   intro r hr
@@ -1464,7 +1462,7 @@ local notation "L" => ghost «Z» hκ b
 
 lemma ghost_tracks (hs : s.1 ≤ b.shifts) I : Tracks <| L s I := by
   unfold ghost
-  simpa  [dite_eq_left hs] using high «Z» hκ b hs |>.tracks I |>.pull _
+  simpa  [ hs] using high «Z» hκ b hs |>.tracks I |>.pull _
 
 variable {«P» : Prism v.resPrime «K»} {«C» : Coeff Z.U P.R G «X» «Z» b}
   (hκ)
@@ -1520,7 +1518,7 @@ lemma realized (hC : Placed «Z» b «C») : Realized <| assemble hκ hC := by
   let l j z := lit «Z» b j <| modO _ z
   let := τ⁻¹ • x
   let z  := μ j ω Z.glob j <| this j ω
-  change W.Has (L _ .. |>.raw.focus ..) (μ j ω l ..) ↔ _
+  change W.Has (L _ .. |>.raw.focus ..) (by tauto) ↔ _
   have ty : W.Typed c.I this := ht.map k (τ⁻¹ • ·)
   have ay  := ha.map k (τ⁻¹ • ·)
   have : V reindex v symm Res emb = τ := reindex v |>.symm_apply_apply τ
@@ -1637,7 +1635,7 @@ theorem by_taps : Z d → Z U → V s.flag v «w» /2 ≤ A → (Q i W.HasTapMod
         Gets «W» c d (meet «T» s c.J A U)
     L :=
   by
-  have auxLemma (hd ) (hx ) {t } (ht )
+  have auxLemma hd hx  {t } ht 
     (f : Coord .. →+ b.alphabet «K») {y} (hy : W.HasTapMod c B d t 0 y)
     (he : R i «w» f (reduceTuple _ «W» x i «w») = modO _ G y i «w») :
     Gets «W» c d G listen t f <| L
@@ -1667,12 +1665,11 @@ theorem by_marker [Profiles] (h : Ready «T») : Z d → Z U →  (Strip.rect b 
   rw [want, gets_pull hd <| basal hx _]
   apply (gets_cool hd (gets_bot.mpr <| hx _ |>.send_exact J V T.global toAddMonoidHom) <|
     h.feeds eK Nat.zero_le F hf τ mk hs.ceil names r _ hr hs.onBand ν hmem by
-    apply hr
-    rwa [freq_zero, Band.mul_mem_scale]).mono
+    simp_all).mono
   rw [P P T.jet_cool hd]
   obtain ⟨ho,hc⟩ := Strip.le_rect   hu |>.mp le_rfl
   refine P T.jet_mono _ <| ho.le μ r hr X hc r F s.band.mem_pos hr trans J
-  simp [Strip.cool_apply, hd, hs.of_mem hr]
+  grind [Strip.cool_apply,  hs.of_mem ]
 end FlagOverlap
 open Cone
 

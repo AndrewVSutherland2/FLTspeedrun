@@ -88,7 +88,7 @@ theorem pick i (q : Trial → Fin «M») «P» : ∃! x, Pick i q «P» x := by
   by_cases h : E «k» «P» «k»
   obtain ⟨«k», hk, min⟩ := wellFounded_lt.has_min _ h
   use q «k», .inr receipt «k» hk mk rfl μ l hl not_lt.mp <| min l hl
-  rintro y (⟨no, _⟩ | ⟨l, hl, rfl, min'⟩)
+  rintro y ( _ | ⟨l, hl, rfl, min'⟩)
   grind
   rw [le_antisymm G min' «k» hk p not_lt.mp min l hl]
   simp_all [Pick]
@@ -197,9 +197,8 @@ theorem masked («G» : Map «V») («p» : «V» → Fin «M») (L : «V» → 
   refine Env.ext rfl J
   funext 
   simp  [mask,  x.property]
-  split
-  next h => rw [P G.induce_flip_of_pos h]
-  next h => rw [P G.induce_flip_of_neg h]
+  grind [ G.induce_flip_of_pos , G.induce_flip_of_neg]
+  
 
 variable {«G» } {n «p» : «V» → Fin «M»}
 local notation "tail" => Led «G» n «p»
@@ -313,7 +312,7 @@ theorem compile: Injective n → tail → (∃! h,Solution «R» «G» «p» h) 
   choose b hb uniq using each
   let a v := b _ mk v rfl
   simp_rw [checks_iff]
-  refine receipt a (ν i J) μ a' h funext (congrFun W uniq _ _ eK h  mk · rfl)
+  refine receipt a (ν i J) μ a' h funext (by grind)
   have : (a ·.val) = b i
   funext
   grind
@@ -517,7 +516,7 @@ theorem certificate (hn : Injective n) «Q» b {a «K» } :
       refine funext ν v (hw v |>.2 i).2.trans J |>.trans fee peq symm
       exact congrArg Round.merge <| congrFun G rd i ih v
   funext v
-  exact Prod.ext (funext ν i congrFun F all i v) <| funext ν i congrFun G rd i eK all v
+  exact Prod.ext (by grind) <| by grind
   use .intro s (ν v mk rfl ν i mk Res ok peq ..) only
   intro «w» hw
   exact only «w» hw ▸ iterates «G» n hn _ rfl (Local i receipt _ eK step rfl) ha hb hK

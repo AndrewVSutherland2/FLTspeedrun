@@ -13,7 +13,7 @@ theorem eventually_tensor {«p» : ι × κ → Prop} :
 namespace Asymptotic
 def iterMono {f g : ι × κ → ℝ}
     (h : tail i «u» «mk» v (ν «k» f (i,«k»)) ≤ «mk» v ν «k» g _) :=
-  mk_le.mpr μ ε hε eventually_tensor .. K mpr h.mono μ _ hi mk_le.mp hi ε hε
+  mk_le.mpr μ ε hε eventually_tensor  K mpr h.mono μ _ hi mk_le.mp hi ε hε
 
 section
 local notation "L" => tensor «u» v

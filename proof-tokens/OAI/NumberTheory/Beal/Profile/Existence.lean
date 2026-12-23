@@ -76,22 +76,21 @@ lemma view_sup (hg : receipt) :
 lemma view_raise (hab : a ≤ b) :
     L f ⊔ Probe.tap F up b = Z.view c «S» b (max b <| f ·) := by
   unfold view
-  rw [Probe.focus_raise _ c.le, win_raise hf hab]
-  simp_all
+  simp_all [Probe.focus_raise _ c.le, win_raise ]
+  
 
-local notation "cap" => P Probe.pull_focus _ c.le
 lemma view_pull_scale {x d} : Z.Val x d → (Z.view c «S» a f).pull F up a
     J w S.scale x =
       L ν r max a <| f r - d / r := by
   intro hx
   unfold view
-  rw [cap, win_pull_scale hf hx]
+  grind [ Probe.pull_focus , c.le, win_pull_scale ]
 
 lemma view_pull_unary_le {m n} (g : Shape.Unary m n ..) : OVal m → OVal n →
     (Z.view c «T» a f).pull F up a J k g.f ≤
       L (f <| n / m * ·) := by
   intro hm hn
-  rw [view, cap]
+  rw [view, P Probe.pull_focus _ c.le]
   exact Probe.focus_mono c.le <| win_pull_unary_le hf g hm hn
 
 lemma view_pull_unary {m n} (g : Shape.Unary m n ..) : OVal m → OVal n →
@@ -99,14 +98,14 @@ lemma view_pull_unary {m n} (g : Shape.Unary m n ..) : OVal m → OVal n →
       L (f <| n / m * ·) := by
   intro hm hn hg
   unfold view
-  rw [cap, win_pull_unary hf g hm hn hg]
+  grind [ Probe.pull_focus , c.le, win_pull_unary ]
 
 lemma has_view_const_mul (x : Q j Z.R j) {y : W.Val Z.R} : W.Has
     (Z.view c .id a f) y → W.Has (Z.view c .id a f) μ j ω x j * y j ω :=
   by
   intro hy
   have := Probe.focus_mono (a := Local) c.le <| win_pull_bilin_le  hf Shape.mul x
-  rw [← cap] at this
+  rw [← P Probe.pull_focus _ c.le] at this
   exact (World.has_pull.mp <| hy.mono this).2
 
 lemma has_view_scale {x d} (hx : Z.Val x d) {y}
@@ -165,7 +164,7 @@ lemma view_defect (hg : receipt)
     (Z.view c «S» a f).defect (Z.view c «S» a g) =
       Asymptotic.const Z.U (Nat.card S.D * c.J.mass * ∫ r, max (f r - g r) 0 ∂logHaar) := by
   rw [(by grind : (ν r max ..) = ν r max F f r F g r - g r)] at hi ⊢
-  rw [Probe.defect, view_sup hf hg, view_len_sub F hf.sup hg hg hi]
+  simp_all [Probe.defect, view_sup , view_len_sub , hf.sup ]
 end
 
 lemma win_cap : Window a f → (Z.win I «S» a f).«cap» Local =

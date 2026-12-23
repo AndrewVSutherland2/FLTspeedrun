@@ -115,7 +115,7 @@ omit [NumberField «K»]
     (zero : «p» 0) (tap : R x h «p» <| tap x h) (win : ∀ x D h, «p» <| win x D h)
     (add : R a b «p» a → «p» b → «p» B a b) : «p» t := by
   refine induct t zero J add
-  rintro (x|«w») h
+  rintro (x|«w») 
   grind
   grind
 

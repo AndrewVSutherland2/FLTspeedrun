@@ -102,7 +102,7 @@ theorem log_range_le {Y: Type} [Fintype «J»] (f: «X»→Y) (c: Y→FnZ «J»)
   rw [Nat.card_pi, Nat.cast_prod, Real.log_prod <| by grind]
   refine Finset.sum_le_sum Local j Real.log_le_log F hp j J
   rw [card_Icc p Set.nonempty_Icc.mp hn j]
-  linarith [Int.le_ceil <| lo j, Int.floor_le <| hi j]
+  grind [Int.le_ceil , Int.floor_le ]
 
 theorem log_le_log_add {x y δ } : OVal x → OVal y → x ≤ y + y * δ → log x ≤ log y + δ := by
   intro hx hy h
@@ -144,7 +144,7 @@ theorem exists_bound (b : Module.Basis «S» ℤ _) (f : «X» → 𝓞 «K») :
     E «R» Z «R» ∧ R x i |T G b.equivFun F f x i ℝ| ≤ exp «R» := by
   obtain ⟨«R», hR⟩ := Finite.exists_le fun «p» : «X» × «S» => |T G b.equivFun F f «p».1 «p».2 ℝ|
   use max «R» 0, le_max_right .., μ x i hR (x,i) |>.trans J
-  linarith [le_max_left «R» 0, Real.add_one_le_exp <| max «R» 0]
+  grind [le_max_left , Real.add_one_le_exp ]
 end
 
 open Cone Filter NumberField Real
@@ -263,7 +263,7 @@ theorem ub_of_le {r s : Read L k A}
       W.Sees s (μ i «w» f <| y i «w») → W.Sees r μ i «w» f <| y i «w») :
     r.UB s <| Asymptotic.const «u» δ := by
   rw [← zero_add  Asymptotic.const ]
-  refine h.ub p Read.le_iff_ub_zero.mp Read.le_iff.mpr μ «W» y J
+  refine h.ub p Read.le_iff_ub_zero.mp  μ «W» y J
   rw [h.sees_sup, h.sees]
   exact fun mk hs he => mk he.assigns hle «W» y he hs
 end
@@ -280,8 +280,7 @@ theorem comp [Finite «Z»] [Nonempty «Z»] {«C» } {g : «Z» → Y} {e' : Re
   bound  hyp := by
     rw [map_add, ← add_assoc]
     refine h.bound <| k.bound J
-    rwa [Read.comap_sup k.loc_ev, Read.comap_comap h.loc_ev k.loc_ev,
-      Read.comap_comap h.loc_ev k.loc_ev, sup_assoc]
+    grind [Read.comap_sup , k.loc_ev, Read.comap_comap h.loc_ev , sup_assoc]
 
 /-- Fresh-variable trick for the shadow lemma. Attach a tap of a difference
 (or any function allowing recovery of the fresh variable given old ones). -/
@@ -393,7 +392,7 @@ theorem exists_one b
       simpa [ two_mul] using log_widen eK hr hℓ : log (Set.range fun z : «X» × Box «S» ν j r j
           + ℓ =>
         f z.1 - z.2.val b).ncard ≤
-        log _ + Nat.card localVal *  _)
+          _)
   positivity
   positivity
   intro «W» z hz j

@@ -66,7 +66,7 @@ theorem World.sees_join :
     W.Sees G Read.mk A F p.join q x ↔
       W.Sees G Read.mk A «p» x ∧ W.Sees G Read.mk A q x := by
   simp
-   [supplies_prod , and_and_and_comm, and_self]
+   [supplies_prod , and_and_and_comm]
 
 theorem World.sees_join_rep :
     W.Sees G Read.mk A F R.rep.join S.rep x ↔ W.Sees «R» x ∧ W.Sees «S» x := by
@@ -103,7 +103,7 @@ theorem sees_finset_sup {κ } {d : Finset κ} {«R» : κ → L} :
   induction d using Finset.induction with
   | empty => simp
   | insert j d hj ih =>
-    simpa  [Finset.sup_insert,sees_sup,ih,Finset.forall_mem_insert] using and_left_comm
+    simpa  [ih] using and_left_comm
 end World
 
 theorem Read.mk_empty : «mk» A G ProbeRequest.empty «L» «X» = ⊥ := rfl
@@ -269,8 +269,8 @@ theorem UB.sup_left «T» : «T» ⊔ «R» |>.UB («T» ⊔ «S») d := by
   exact add_le_add le_rfl  w h hx.ext Res Γ.request_ext
 
 theorem UB.sup_right «T» : «R» ⊔ «T» |>.UB («S» ⊔ «T») d := by
-  rw [sup_comm , sup_comm «S»]
-  exact h.sup_left «T»
+  grind [sup_comm , h.sup_left]
+  
 
 theorem UB.sup («k» : R'.UB S' e) : «R» ⊔ R' |>.UB («S» ⊔ S') <| d+e :=
   h.sup_right _ K trans k.sup_left _
@@ -317,8 +317,8 @@ theorem Bound.sup_right «T» : «R» ⊔ «T» |>.Bound («S» ⊔ «T») d := 
   tauto
 
 theorem Bound.sup_left «T» : «T» ⊔ «R» |>.Bound («T» ⊔ «S») d := by
-  rw [sup_comm , sup_comm «T» ]
-  exact h.sup_right «T»
+  grind [sup_comm , h.sup_right ]
+  
 end
 
 theorem bound_finset_sup {κ } {d : Finset κ} {«R» «S» : κ → L} {e }
@@ -329,8 +329,7 @@ theorem bound_finset_sup {κ } {d : Finset κ} {«R» «S» : κ → L} {e }
   | insert j d hj ih =>
     rw [Finset.sup_insert, Finset.sup_insert, Finset.sum_insert hj]
     exact (h j <| by simp).sup_right _ K trans (ih μ «k» hk by
-      apply h 
-      simp [hk]).sup_left _
+      grind).sup_left _
 end Read
 
 /-! ### Pullback of a read -/
@@ -388,8 +387,7 @@ theorem comap_bot : ((⊥ : L).comap f : names) = ⊥ := by
 theorem comap_sup («R» «S»: L): («R» ⊔ «S» |>.comap f: names)
     = R.comap f ⊔ S.comap f:= by
   apply ext
-  intro «W» x hx
-  simp [sees_comap hf, hx]
+  simp_all [sees_comap ]
 
 theorem comap_comap [Each Finite «Z»] [Each Nonempty «Z»]
     {g } (hg : tail i «u» V «C» i «Local» F «B» i <| g i) («R» : L) :

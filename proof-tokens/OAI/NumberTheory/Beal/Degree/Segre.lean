@@ -10,7 +10,7 @@ variable {I : Type} [Fintype I] [DecidableEq I]
   {«X» : I → Type} [Each Fintype «X»] [Each Nonempty «X»]
 variable (i) (f : «X» i → ℝ)
 omit [Q i Nonempty _] in
-theorem split (g : FnR (∀ j : {j // j ≠ i}, «X» j)) :
+theorem split (g : FnR <|∀ j : {j // j ≠ i}, «X» j) :
     𝔼 x : Q j «X» j, f F x i * g (x ·) =
       (𝔼 y, f y) * 𝔼 z, g z := by
   apply (Fintype.expect_equiv Res Equiv.piSplitAt _ (ν «p» f «p».1 * g «p».2)
@@ -84,7 +84,7 @@ theorem bound_le_mean (he : Z e) (hb : OVal b) (d : Inputs «K» → ℕ) (n : �
       e/2 * (S i y i F m i - |S i sign i * y i F m i| - 2*segreLoss «K»*J C 1 b) := by
       rw [← mul_expect, expect_sub_distrib, Fintype.expect_const, expect_sub_distrib,
         expect_sum_comm]
-      apply mul_le_mul_of_nonneg_left _ <| div_nonneg he <| by norm_num
+      apply mul_le_mul_of_nonneg_left _ <|  by positivity
       refine sub_le_sub (sub_le_sub F sum_le_sum J <| deviation _ v (μ i «w» sign i * y i «w»)
     ν i by rw [← mul_expect, hy] hv) le_rfl
       exact Local i (marginal («X» := ν i WeakComposition ..) .. K trans hy i).ge
@@ -95,7 +95,7 @@ theorem bound_le_mean (he : Z e) (hb : OVal b) (d : Inputs «K» → ℕ) (n : �
       rw [mul_div_assoc]
       apply le_trans <| mul_le_mul_of_nonneg_left G div_le_div_of_nonneg_right F count_ge G parts
           m 0 hb.le
-        <| div_nonneg he <| by norm_num
+        <|  by grind
       apply le_of_eq
       ring
 
@@ -120,7 +120,7 @@ theorem segreTheory [Costs] : SegreTheory where
     exact Asymptotic.const_le.mpr <| Finset.sum_le_sum Local j (P bound_zero <| ha j).ge
     filter_upwards [rate.1.eventually <| eventually_gt_atTop 0] with ω hb
     intro j
-    refine mk (J) names d n _ bound_le_mean F he j hb ..
+    refine mk J names d n _ bound_le_mean F he j hb ..
     intro «k» l hkl
     simp only [net,  Trial.scores, «T», ← Finset.sum_mul]
     have := he j

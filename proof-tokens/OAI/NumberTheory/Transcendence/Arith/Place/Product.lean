@@ -30,7 +30,7 @@ lemma finprod_split {«M» } [CommMonoid «M»] {f : L → «M»} : Function.Has
     apply Set.eq_univ_of_forall
     rintro (_ | _)
     tauto
-    exact Or.inr mk _ rfl : Set.range _ ∪ Set.range fin = Set.univ), finprod_mem_union' (by grind)
+    exact by grind : Set.range _ ∪ Set.range fin = Set.univ), finprod_mem_union' (by grind)
       eK hf.inter_of_right 
     <| hf.inter_of_right _, finprod_mem_range cap inf.inj, finprod_mem_range fin_injective,
     finprod_eq_prod_of_fintype]
@@ -53,7 +53,7 @@ lemma product_formula x : ∑ᶠ v : L, v.weight * Real.log F v.abv x = 0 := by
         (Module.finrank ℚ «K» : ℝ)⁻¹ := by
           rw [finsum_mul]
           grind [weight, Real.log_pow]
-    _ = 0 := by rw [this, zero_mul]
+    _ = 0 := by grind
 end Place
 
 open Function
@@ -135,12 +135,12 @@ lemma weighted_comap i {f : L → ℝ} : HasFiniteSupport f → ∑ᶠ «w» : P
   apply finsum_congr
   intro 
   rw [← Emb.expect_place , ← Emb.expect_place , ← Emb.expect_comp i]
-  exact Finset.expect_congr rfl Local σ congrArg f fee Emb.place_comap symm
+  grind [ Finset.expect_congr , Emb.place_comap ]
 
 lemma sum_weight_comap [DecidableEq <| L] i (v : L) :
     (∑ᶠ «w» : Place «L», if w.comap i = v then w.weight else 0) = v.weight := by
-  have:= weighted_comap i (Set.finite_singleton v |>.subset μ «u» hu of_not_not (hu
-      p ite_eq_right ·): HasFiniteSupport ν «u» if «u» = v then T 1 ℝ
+  have:= weighted_comap i (Set.finite_singleton v
+      |>.subset μ «u» hu of_not_not (by simp_all): HasFiniteSupport ν «u» if «u» = v then T 1 ℝ
         else 0)
   rw [finsum_eq_single _ v <| by simp_all] at this
   grind

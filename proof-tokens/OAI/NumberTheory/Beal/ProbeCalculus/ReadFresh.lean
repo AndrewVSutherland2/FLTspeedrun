@@ -47,7 +47,7 @@ theorem eval_sup_right «T» («R» : Read «L» ν i A i K prod «B» i) :
     V Γ.prod Δ eval (T.right A ⊔ «R») L =
       Δ.eval «T» y + V Γ.prod G Δ.request T.rep y eval «R» (grid x μ i z y i z.1) := by
   rw [(by
-    rw [← comap_mk <| Eventually.of_forall k Env.local_snd, mk_rep] : T.right A = Read.mk
+    tauto : T.right A = Read.mk
       ..), eval_mk_sup <| hx.prod hy]
   let r i z := T.rep.f i <| y i z
   exact congrArg₂ _ (P inc_prod_right _ r)
@@ -71,7 +71,7 @@ theorem cost_prod («R» : Read ..) («S» : Read «L» «B») :
   have hx := assigns_base «L» A
   have := assigns_base «L» «B»
   rw [cost_on_prod, sup_comm, eval_sup_right hx this,
-    eval_left hx p this.ext base .. |>.request_ext .., add_comm]
+    eval_left hx p this.ext request_ext .., add_comm]
   rfl
 
 theorem cost_left («B» : Each Env Y) («R» : u) : V R.left «B» cost = R.cost := by
@@ -79,8 +79,8 @@ theorem cost_left («B» : Each Env Y) («R» : u) : V R.left «B» cost = R.cos
 
 theorem cost_right (A : Each Env «X») («S» : Read «L» «B») : V S.right A cost = S.cost := by
   have := cost_prod (⊥ : Read «L» A) «S»
-  rwa [left, comap_bot <| Eventually.of_forall k Env.local_fst,
-    bot_sup_eq, cost_bot, zero_add] at this
+  grind [comap_bot,  Eventually.of_forall , Env.local_fst,
+    bot_sup_eq, cost_bot, zero_add] 
 end Read
 
 section -- Pi
@@ -168,8 +168,8 @@ theorem eval_decouple'
   have := Read.comap_mono hf hs
   rwa [Read.comap_comap (Eventually.of_forall k Env.local_fst) hf] at this
   have := Read.comap_mono hf ht
-  rwa [Read.comap_sup hf, Read.comap_comap (Eventually.of_forall k Env.local_fst) hf,
-    Read.comap_comap (Eventually.of_forall k Env.local_snd) hf] at this
+  grind [Read.comap_sup , Read.comap_comap ,Eventually.of_forall , Env.local_fst,
+     Env.local_snd] 
 end Ctx
 
 namespace Read
@@ -211,7 +211,7 @@ theorem bound_fresh {D «T» : Read ..} {«E» } : E.Bound ⊥ e → T.right A �
     have «k» := h.sup_right «E»
     simp at «k»
     simpa  using k.trans eK he.sup_left  <| U.left «B»
-  have left_sup («R»  : u) : («R» ⊔ U).left «B» = R.left «B» ⊔ U.left «B» :=
+  have left_sup «R»   : («R» ⊔ U).left «B» = R.left «B» ⊔ U.left «B» :=
     comap_sup (Eventually.of_forall k Env.local_fst) ..
   rw [sup_right_comm, ← left_sup, ← left_sup, cost_left] at this
   exact le_trans W cost_decouple' le_sup_left D F ht.trans G sup_le_sup le_sup_right le_rfl this

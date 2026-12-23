@@ -93,18 +93,18 @@ theorem Step.led : names → Led «G» n «p» → Led «G» n J w f «p» := by
     d.2)
   rw [P G.induce_flip_of_pos
     <| V X congrArg f hd' trans eK h.idem trans x.property] at this
-  exact receipt _ (flood eK hp.part (μ _ e congrArg f e |>.trans x.property)
+  exact receipt _ (flood eK hp.part (by grind)
       rfl hd |>.trans this) hd'.trans x.property
   constructor
   intro i x y
   obtain ⟨x', r, he⟩ := toCenter ..
   obtain ⟨y', r', he'⟩ := toCenter ..
   exact r.trans <| flood F hp.part i
-      (μ _ e X congrArg f F e.trans he.symm trans x'.property) he he' |>.trans r'.symm
+      (by grind) he he' |>.trans r'.symm
   intro v
-  obtain ⟨x, _, hx⟩ := toCenter _ mk v rfl
-  obtain ⟨«w», hw, hw'⟩ := hp.leader x
-  use «w», congrArg f F hw.trans hx K trans h.idem _, hw'.trans hx
+  obtain ⟨x⟩ := toCenter _ mk v rfl
+  obtain  := hp.leader x
+  grind
 
 theorem hist «G» («p» : L) i «P» [DecidablePred «P»] :
     S j (if «P» j then wt «G» «p» i j else 0) =
@@ -192,8 +192,8 @@ theorem Step.progress (h : names) (hp : G.Part «p») {m}
   dsimp [a] at this
   split at this
   next e =>
-    obtain ⟨d, hi, ne, hj⟩ := dart_of_pos (Nat.pos_of_ne_zero ν hx by
-      simp [hx] at this : OVal wt «G» «p» i j)
+    obtain ⟨d, hi, ne, hj⟩ := dart_of_pos ( by
+      grind : OVal wt «G» «p» i j)
     simp only [Map.mem_arcs, mem_filter, mem_univ, true_and]
     refine ⟨this.trans_le <| h.light i j e.1 e.2, J, ne, d, hi, hj⟩
     rw [wt_symm] at this
@@ -312,7 +312,7 @@ theorem iterates «G» n (hn : Function.Injective n)
   exact this.leader
   intro i
   rw [←vol_card]
-  exact le_trans Res Nat.le_add_left <| reach _ le_rfl i
+  exact le_trans Res Nat.le_add_left <| by tauto
   intro «k» hk
   let := Nat.card «V» + «K» * «k»
   have raw t ht  :
@@ -327,7 +327,7 @@ theorem iterates «G» n (hn : Function.Injective n)
     «Q» * G.cross _ ≤ «Q» * Nat.card _ :=
       Nat.mul_le_mul_left _ <| Nat.card_le_card_of_injective _ Subtype.val_injective
     _ = 4*«Q» * Nat.card «V» := by
-      rw [Nat.card_prod, Nat.card_fin, mul_comm _ 4, ← mul_assoc, mul_comm «Q» 4]
+      grind [Nat.card_prod, Nat.card_fin, mul_comm ,  mul_assoc]
     _ ≤ J B b * Nat.card «V» := Nat.mul_le_mul_right _ hb
   have := Nat.mul_le_mul_right w G.cross «p» M 4096 b ha
   grind

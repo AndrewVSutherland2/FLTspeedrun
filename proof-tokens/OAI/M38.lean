@@ -76,7 +76,7 @@ theorem posting {σ «w» «S» } {«p» : σ → A.Packet}
      : A.packetCodec.Easy «w» «S» F amountFuel s «p»→
     A.publicCodec.Emits «w» «S» F amountFuel s
       ν x postAt J mk«p» x («p» x).2.val :=
-  ν hp .single hp.fst hp.snd.signed_val (k («p» _).2.property) <| s.B_pos _
+  ν hp .single hp.fst hp.snd.signed_val (by grind) <| s.B_pos _
 
 /-! ## Grid compilation  -/
 
@@ -329,8 +329,9 @@ theorem emit_tagged j v : J Local r G E.emit j v E.tag r = A.worker j := by
 theorem emit_ne j v : E.emit j v ≠ 0 := by
   intro e
   have := v.valid.roots
-  simp [emit] at e
-  simp [Knit.roots, e] at this
+  simp_all [emit, e, Knit.roots ]
+
+ 
 
 theorem tile_inj n : Function.Injective ν r T G .«mk» n r E.Tile := by
   intro x y h; cases h; rfl
@@ -342,7 +343,7 @@ theorem faithful : Jobs.Faithful A.worker E.tag E.emit where
     obtain ⟨r, hr⟩ := Multiset.exists_mem_of_ne_zero <| E.emit_ne i v
     have := E.emit_tagged i v r hr K symm.trans E.emit_tagged j «w» r <| e ▸ hr
     rcases i with ⟨«k», n⟩
-    rcases j with ⟨⟩
+    rcases j 
     cases this
     have := congrArg F Multiset.map E.tile e
     rw [emit, emit, Multiset.map_map, Multiset.map_map] at this
@@ -488,7 +489,7 @@ theorem roots_eq (he : Q a E.tile F g a = mk n f a) :
   rw [Knit.roots, Multiset.map_tab, Multiset.count_tab,
       Nat.card_eq_fintype_card, Fintype.card_subtype]
   change (Multiset.tab g |>.map _).sum = _
-  simp [Multiset.map_tab, Multiset.sum_tab,he]
+  simp [ Multiset.sum_tab,he]
   simp_all [root]
 
 theorem structural j v :
@@ -507,7 +508,7 @@ def check  : FnZ E.Local := Sum.elim G socketCharge J W E.socket E.tile r <| E.t
 def Good m := Q c Jobs.total J F E.check c m ≤ 0
 
 theorem good_iff m : E.Good m ↔ E.Balanced m ∧ E.TokensPass m := by
-  simp [Balanced, ← socketCharge_le_iff,Good,  check, TokensPass, Jobs.total_apply,
+  simp [ ← socketCharge_le_iff,Good,  check, TokensPass, Jobs.total_apply,
       Pi.multiset_sum_apply]
 
 theorem good_emit j v : E.Good <| E.emit j v :=
@@ -529,7 +530,7 @@ theorem decode «w» m : m ≠ 0 → (J Local r m E.tag r = «w») → E.roots m
   have htag a := hp _ <| Multiset.mem_tab.mpr mk a rfl
   choose f hf using show Q a E r E.tile F g a = .«mk» n r  by
     intro a
-    have : J mk E.tile _ = n := congrArg Prod.snd <| htag a
+    have :  _ = n := congrArg Prod.snd <| htag a
     subst n; exact .intro _ rfl
   rw [E.roots_eq g f hf] at hr
   obtain ⟨x, hx⟩ := (Knit.existsUnique_valid (E.bal_iff g f hf |>.mp hb)
@@ -592,7 +593,7 @@ theorem total_blend d a :
       E.cost «p» v d + a * A.temperature «p» := by
   unfold mix
   simp [Starter.temperature, ← E.total_post «p» v, ← (by
-    simp [aggregate, Jobs.aggregate,Jobs.total_apply, emit]
+    simp [ Jobs.aggregate,Jobs.total_apply, emit]
     rfl : Jobs.total J w E.fee E.tile Res E.aggregate = E.cost «p» v), total_at, Jobs.total_apply,
         Multiset.sum_map_mul_left]
 
@@ -815,7 +816,7 @@ theorem mix_fast d {a } : |a| ≤ 1 → Digits L E.rowCodec.src (s.B <| 10^300)
   intro 
   have hm r : (a * E.post r A.hot).natAbs ≤ 2 ^ s.B J G 10 260
   rw [Int.natAbs_mul]
-  diag_bound s [(by simpa [← Int.ofNat_le] : a.natAbs ≤ 1), E.post_emits.bound_two r A.hot]
+  diag_bound s [(by grind : a.natAbs ≤ 1), E.post_emits.bound_two r A.hot]
   have hf t : X E.fee t d natAbs ≤ 2 ^ s.B 1
   rw [← Int.ofNat_le, Int.natCast_natAbs]
   exact E.C.tiny _ |>.charge ..
@@ -838,7 +839,7 @@ theorem once_emits {«X» } [Finite «X»] {c : Codec «X»} f : (Q x V f x natA
   let := Fintype.ofFinite 
   apply (Emits.ite (Easy.id («k» := 0) _ |>.fst.eq_const _) (.dense (k .const _)
       G Function.const _ hf
-    <| by rw [← Nat.card_eq_fintype_card]; diag_bound s [hc] : P c.Emits _ k f) <|
+    <| by simp_all; diag_bound s [hc] : P c.Emits _ k f) <|
       names).mono
   simp; diag_bound s
 

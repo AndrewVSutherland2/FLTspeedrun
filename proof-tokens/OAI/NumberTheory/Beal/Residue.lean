@@ -71,7 +71,7 @@ def equiv n : L n ≃+ (ι → ZMod n) :=
     funext
     rw [coords_modO, b.equivFun.apply_symm_apply, ZMod.intCast_zmod_cast]
 
-@[simp] theorem equiv_modO  n (x : 𝓞 «K») (i : ι) :
+@[simp] theorem equiv_modO  n x i  :
     equiv b n G modO n x i = b.equivFun x i := coords_modO ..
 instance [NumberField «K»] [NeZero n] : Finite <| L n :=
   Finite.of_equiv _ (equiv F RingOfIntegers.basis «K» n).symm.toEquiv

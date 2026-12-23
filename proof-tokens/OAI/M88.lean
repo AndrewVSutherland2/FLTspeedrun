@@ -73,7 +73,7 @@ theorem sim_iff [Fintype t.idx] :
 
 theorem Sim.trans : t.Sim «R» «u» → u.Sim «R» v → t.Sim «R» v := by
   intro h «k»
-  let :=  t.idx
+  
   let := Fintype.ofFinite 
   rw [sim_iff] at h «k» ⊢
   obtain ⟨f, hf, e⟩ := h
@@ -97,7 +97,7 @@ theorem sim_pull e: u.lay.Local t.lay e → (R x j u.coeff x j = t.coeff x F e j
   simp [hc, apply_ite ]
 
 @[refl] theorem sim_refl (t : L) : t.Sim «R» t :=
-  sim_pull id (k cap ν h h) cap rfl
+  sim_pull id (by tauto) cap rfl
 section
 variable (h : t.Sim «R» «u»)
 include h
@@ -131,13 +131,13 @@ theorem Sim.tmul { «w» } : t.Sim «R» «u» → v.Sim «R» «w» → V t.tmu
 def Init «R»  (t : L)  := t.Sim «R» <| unit ..
 
 theorem init_coord i (h : Q x t.coeff x i = 1) : t.Init «R» :=
-  sim_pull _ (cap cap t.lay.refl ..) Local x h x |>.symm
+  sim_pull _ (by tauto) Local x h x |>.symm
 section
 variable (h : t.Init «R»)
 include h
 
 theorem Init.tmul («k» : u.Init «R») : t.tmul «u» |>.Init «R» :=
-  Sim.tmul h «k» K trans init_coord ((), ()) k mul_one _
+  Sim.tmul h «k» K trans init_coord (by tauto) k mul_one _
 theorem Init.comap (f : Y → «X») : t.comap f |>.Init «R» := Sim.comap h f
 
 theorem Init.map f : t.map f |>.Init «R» :=
@@ -461,7 +461,7 @@ variable {I}
   map_sum (⟨mk(·.map f) by
     apply zero_gen.map f |>.eq_iff zero_gen |>.mpr
     exact Fam.sim_equiv eK Equiv.refl 
-        (k cap mk G Function.const _ trivial k cap trivial)
+        (by simp_all)
       cap rfl, cap add_map ..⟩ : Body .. →+ Body ..) ..
 end Body
 variable {«X» Y I «J» : Type}
@@ -504,17 +504,17 @@ theorem view_gen : L «V» K Gen Fam.view _ «V» := rfl
 
 theorem view_mono {«V» «W» : View Plane «X»}  : «V» ≤ «W»→ L «V» ≤ L «W» :=
   ν h (view_gen .. K le_iff view_gen ..).mpr
-    p Fam.sim_basis by rwa [View.comap_encode, View.comap_encode]
+    p Fam.sim_basis by simp_all
 
 /-- In any realization, `view` gives basis vectors. -/
 theorem view_gen_basis [Finite I] D (e : «X» → I)  : D.view.comap e = «V»→
     L «V» K Gen Fam.basis D e :=
   ν h fee view_gen change p Fam.sim_basis by rw [View.comap_encode,h]
-    p Fam.sim_basis by rw [View.comap_encode,h]
+    p Fam.sim_basis by simp_all
 
 @[simp] theorem view_bot : L (⊥ : View Plane «X») = 0 := by
   apply (view_gen_basis «L» _ Res Layout.subsingle J k ()
-      <| View.ext k cap Iff.rfl).eq_iff zero_gen |>.mpr
+      <| by tauto).eq_iff zero_gen |>.mpr
   refine Fam.sim_equiv eK Equiv.refl (k cap Iff.rfl) J
   simp
 
@@ -630,7 +630,7 @@ theorem atSite_mono (h : «M» ≤ N) a : M.atSite a ≤ N.atSite a := by
     have : (0 : Leg L «X»).space = 1 := rfl
     rw [Gen, this, Submodule.one_eq_span,
         Set.range_const] : (0 : Leg ..).Gen k 1).atSite a |>.eq_iff Body.zero_gen |>.mpr <|
-    Fam.sim_equiv eK Equiv.refl  (k cap mk G Function.const _ trivial cap rfl)
+    Fam.sim_equiv eK Equiv.refl  (by simp_all)
       cap rfl
 
 @[simp] theorem atSite_add («M» N : Leg L «X») a :
@@ -638,7 +638,7 @@ theorem atSite_mono (h : «M» ≤ N) a : M.atSite a ≤ N.atSite a := by
   obtain ⟨_,_,hf⟩ := M.exists_gen
   obtain ⟨_,_,hg⟩ := N.exists_gen
   refine (hf.add hg |>.atSite a |>.eq_iff <| hf.atSite a K add hg.atSite a).mpr <|
-    Fam.sim_equiv eK Equiv.refl  (J) cap rfl
+    Fam.sim_equiv eK Equiv.refl  J cap rfl
   simp [imp_and]
 variable («M» )
 

@@ -20,9 +20,8 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
   apply FermatLastTheorem.of_odd_primes
   intro «p» hp ho
   rcases (by
-    have := hp.two_le
-    obtain ⟨⟩ := ho
-    omega : «p» = 3 ∨ 5 ≤ «p») with rfl | h
+    grind [ hp.two_le
+    ] : «p» = 3 ∨ 5 ≤ «p») with rfl | h
   exact fermatLastTheoremThree
   apply fermatLastTheoremWith_of_fermatLastTheoremWith_coprime
   intro a b c ha hb _ hg eq
@@ -30,8 +29,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
   apply Nat.coprime_of_dvd
   intro q hq qa qb
   exact hq.not_dvd_one <| hg ▸ by
-    rw [Finset.dvd_gcd_iff]
-    simp [hq.dvd_of_dvd_pow qa, hq.dvd_of_dvd_pow qb, hq.dvd_of_dvd_pow <| eq ▸ dvd_add qa qb]
+    grind [Finset.dvd_gcd_iff, hq.dvd_of_dvd_pow ,  dvd_add ]
   replace ha := Nat.pos_of_ne_zero ha
   replace hb := Nat.pos_of_ne_zero hb
   exact no_small_fermat ha hb hp h eq

@@ -21,7 +21,7 @@ theorem cipherFlag_mulVec v x :
   rw [cipherFlag, fromBlocks_mulVec, one_mulVec,  neg_mulVec,
     ← sub_eq_add_neg]
   refine congrArg _ <| funext  J
-  simp [mulVec,  flagVal]
+  simp [  flagVal]
 
 namespace State
 variable {s : Input «K»} {q A} [Fintype A] («S» : State s q A)

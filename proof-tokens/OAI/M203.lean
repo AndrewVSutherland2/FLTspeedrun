@@ -281,11 +281,8 @@ lemma bound_zero_sum {«X» } [Finite «X»] [Nonempty «X»] {«k» m } [NeZero
   have : M.At c ν x «R» i x.2.2 := J P r congrArg _ <| r.2.2 rfl
   exact P.val_one «M» ▸ P.val_le_of_pull_mul M.local_id F V h₁.pure.mul h₂.pure mul this.pure
     (k trivAV_le_one _) k one_mul _ |>.symm
-  have := P.val_sum_le (by simp) (by simpa using fee Layout.supp_prod trans (Set.union_subset
-      (Layout.supp_atom .. K trans by simp)
-      <| Layout.supp_prod .. K trans Set.union_subset
-        (Layout.supp_atom .. K trans by simp)
-        <| Layout.supp_atom .. K trans by simp) : M.supp ⊆ ({a,b,c} : Finset Plane)) ht
+  have := P.val_sum_le (by simp) (by grind [ Layout.supp_prod ,Set.union_subset
+      ,Layout.supp_atom ] : M.supp ⊆ ({a,b,c} : Finset Plane)) ht
   rw [zero_add] at this
   refine P.val_le_of_pull w ha.local_atom.prod hb.local_atom.prod hc.local_atom («T» := S i t i)
     J |>.trans J
@@ -328,7 +325,7 @@ theorem Step.attach [Finite I] [Nonempty I] (h : Step s t a b c) {«p» } (m : M
   let test (z : (↥«u» → I) × I × I) := m.test w z.1 j ia z.2.1 w z.1 j (.«mk» b h.right) z.2.2 <|
       z.1 this
   refine ⟨ν z ( _, z), (if test · then 1 else 0),
-    k cap ν e mk(e.1 <| j ·) e, by intro; dsimp ; split <;> simp, J, J⟩
+    k cap ν e mk(e.1 <| j ·) e, by grind, J, J⟩
   exact m.bound (L := output ..) (J P e e.1 _ rfl) (J P e e.2.1 rfl)
     (J P e e.1 _ rfl) (J P e e.2.2 rfl)
     J P e e.1 this rfl
@@ -344,10 +341,9 @@ theorem Step.attach [Finite I] [Nonempty I] (h : Step s t a b c) {«p» } (m : M
   tauto
   tauto
   use μ x z e x |>.trans V e z symm, hm.2
-  rintro ⟨hy⟩
-  use cap hy ..
-  rw [hy .., m.diag]
-  grind
+  grind [ m.diag]
+
+  
 
 /-- A cap pays for the price increase together with an extracted wire. -/
 def Pays I  (q : Finset Plane → ℝ)  :=
@@ -387,7 +383,7 @@ lemma Pays.insert_le (h : Pays I q) {z } : s.Nonempty → (J Local v s ‖v‖ �
           L.At b ν x right w e.toEmbedding h' x p e.toEmbedding v x)
               (hg.then_apply ν z top ..) «P» hw).trans
       p WithBot.coe_le_coe.mpr mul_le_mul_of_nonneg_right hp log_two.le  : OVal ε → J E n
-          Nonempty     (Mask a b c (Fin n → I) _)) he
+          Nonempty     (Mask a b c _ _)) he
   have := h step m.some
   rw [← add_mul, mul_le_mul_iff_left₀ <| Nat.cast_pos.mpr hn] at this
   linear_combination this - L * step.exact_gain
@@ -411,7 +407,7 @@ lemma Pays.lower: Pays I q → (∀ ⦃«u» a b⦄,a ∈ «u» → b ∈ «u» 
   let := μ x hx hz x hx |>.le
   linarith  [h.insert_le  hs this, h.insert_le (s := t) (z := -z)
     Res Finset.insert_nonempty
-    <| by simp [t]; exact this, mul_le_mul_of_nonneg_right hw hb, (drop
+    <| by simp_all [t], mul_le_mul_of_nonneg_right hw hb, (drop
         (by simp
  [«u»]) <| by simp [«u»,t]: dist J M z z * L ≤ q «u»),(div_mul_cancel₀ _ <| by positivity :
         δ / localVal' * localVal' = δ)]
@@ -458,7 +454,7 @@ lemma label_pow s n :
     refine p.val_equiv eK Equiv.piComm  (fun _ _ _ h i j t => congrFun G h j t i) J
     intro
     simp [shared, Finset.prod_boole, funext_iff]
-    exact if_congr ⟨fun h i a b c d => h .., fun h a b c d i => h ..⟩ rfl rfl : p.val .. =
+    exact by grind : p.val .. =
       p.val (fee sh pow n) G tpow W shared _ _ «K» n), p.val_tpow, price_val, ← WithBot.coe_nsmul,
         nsmul_eq_mul,
     mul_comm _ T n ℝ, mul_assoc]
@@ -514,7 +510,7 @@ theorem Tight.overhead {«K» } [Field «K»] [CharZero «K»] {«W» } (hw : Ti
   apply le_antisymm _ this
   clear this
   induction s using Finset.strongInductionOn with
-  | _ s ih =>
+  | _ s  =>
     obtain ⟨z, hz, hm⟩ := Finset.exists_max_image s norm hs
     rw [← Finset.insert_erase hz]
     rcases s.erase z |>.eq_empty_or_nonempty with he|hne
@@ -522,5 +518,5 @@ theorem Tight.overhead {«K» } [Field «K»] [CharZero «K»] {«W» } (hw : Ti
     simpa [by simpa using width_pair z z] using P.width_singleton z |>.le
     have := pays Bool hp this |>.insert_le  hne
       μ x hx hm x <| Finset.mem_of_mem_erase hx
-    rw [coeff _ <| Finset.insert_nonempty .., coeff _ hne, bits_bool, mul_one, mul_one] at this
+    rw [ bits_bool] at this
     grind

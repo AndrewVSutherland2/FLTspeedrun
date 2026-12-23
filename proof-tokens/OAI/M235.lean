@@ -44,7 +44,7 @@ lemma mean_mass : 𝔼 σ, mass «w» σ = 1 := by
     <| mul_nonneg (by positivity)
       <| expect_nonneg cap expect_nonneg cap sq_nonneg _
   change «E» * (exp <| 2 * J C F log «E» 2)⁻¹ = 1
-  rw [mul_div_cancel₀ _ <| by norm_num, exp_log this, mul_inv_cancel₀ this.ne']
+  grind [mul_div_cancel₀ , exp_log , mul_inv_cancel₀ this.ne']
 
 variable [Nonempty «X»] [Fintype «J»] [Fintype D] {b} [idx : Fintype F P.Assign b]
   {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
@@ -177,7 +177,7 @@ lemma payable {«V» } (hc : P.Covered «V»)
             + ratio «B»
             * log F ratio «B» / C 1  F ratio «B» ≤
         ∑ j : Fin <| u N, prob «B» j * log G prob «B» j) / 2
-    simp [offset, «fee», duesInf, mul_assoc .., sum_mul,P mul_sum κ, ← sum_add_distrib,
+    simp [offset, «fee», duesInf,  sum_mul,P mul_sum κ, ← sum_add_distrib,
         ← sum_sub_distrib]
     apply sum_le_sum
     intro i _

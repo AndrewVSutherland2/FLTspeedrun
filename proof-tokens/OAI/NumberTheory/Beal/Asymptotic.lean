@@ -32,7 +32,7 @@ instance : AddCommGroup <| Asymptotic «u» := inferInstanceAs p AddCommGroup _ 
 instance : Module ℝ <| Asymptotic «u» := inferInstanceAs p F Module ℝ _ ⧸ vanishing «u»
 
 /-- Pass to the asymptotic class. -/
-def «mk» : (FnR ι) →ₗ[ℝ] Asymptotic «u» := vanishing «u» |>.mkQ
+def «mk» : FnR ι →ₗ[ℝ] Asymptotic «u» := vanishing «u» |>.mkQ
 theorem mk_surjective : Function.Surjective <| «mk» «u» := vanishing «u» |>.mkQ_surjective
 
 /-- The class of a constant sequence. -/
@@ -51,12 +51,12 @@ theorem mk_eq_const : L f = const «u» a ↔ Tendsto f «u» F 𝓝 a := by
 theorem mk_eq_zero : L f = 0 ↔ Tendsto f «u» F 𝓝 0 := mk_eq_const 
 
 theorem mk_congr  : f =ᶠ[«u»] g→ names :=
-  ν h mk_eq.mpr p tendsto_const_nhds.congr' h.mono μ i hi by simp [hi]
+  ν h mk_eq.mpr p tendsto_const_nhds.congr' h.mono μ i hi by grind
 
 @[simp]
 theorem const_inj : const «u» a = const «u» b ↔ a = b :=
   ⟨ν h tendsto_nhds_unique tendsto_const_nhds
-    p mk_eq_const.mp fee mk_const trans h, congrArg _⟩
+    p mk_eq_const.mp  h, congrArg _⟩
 
 @[simp]
 theorem const_eq_zero : const «u» a = 0 ↔ a = 0 :=  const_inj   (b := 0)
@@ -155,7 +155,7 @@ theorem le_of_forall_le_add_const (h : J OVal ε  x ≤ y + L ε) : x ≤ y := b
   simpa [add_assoc] using h _ <| half_pos hε
 
 theorem eq_of_forall_abs_sub_le_const (h : J OVal ε  |x - y| ≤ L ε) : x = y := by
-  simpa [sub_eq_zero] using (le_of_forall_le_add_const μ ε hε by simpa using h ε hε : |x - y| ≤
+  simpa [sub_eq_zero] using (le_of_forall_le_add_const μ ε hε by grind : |x - y| ≤
     0)
 
 /-- Real part. Agrees with the inverse of `const` on bounded elements;

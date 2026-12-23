@@ -92,7 +92,7 @@ theorem Valid.topDown {«P» : FnP «V»} (base : J Q v root «P» v)
 
 theorem Valid.reached v : E x root x  ∧ G.Reach v x :=
   h.topDown («P» := ν v E x root x  ∧ G.Reach v x)
-    (μ x e receipt x e .refl _)
+    (by tauto)
     (fun v i _ receipt x e h => receipt x e G.reach_flip _ |>.symm.trans h) v
 
 theorem Valid.preconn (hr : Res ) : G.Preconn := by
@@ -118,7 +118,7 @@ theorem Valid.le {q } (hq : L q) : «p» ≤ q := by
   cases e : root v
   apply h v|>.2.2 e |>.2
   simp
-   [le_antisymm eK d  <| hq.depth_le h _, le_antisymm eK d  <| hq.depth_le h _]
+   [le_antisymm eK d  <| hq.depth_le h _]
   exact hq v|>.2.2 e |>.1
   exact le_of_eq <| (h v|>.2.1 e).2.trans (hq v|>.2.1 e).2.symm
 
@@ -305,7 +305,7 @@ theorem Prefix.numbering [Fintype «V»] (hn : Prefix «G» root «p» s n)
     simp [this]
     simpa [this,  ht.root_val hp hr r er] using i.isLt
   let := Equiv.ofBijective f <| Fintype.bijective_iff_injective_and_card f |>.mpr
-      ⟨names i j e Fin.ext <| hf i K symm.trans congrArg n e K trans hf j, by simp ⟩
+      ⟨names i j e Fin.ext <| by grind, by simp ⟩
   exact (by
     funext v
     obtain ⟨i, rfl⟩ := this.surjective v
@@ -324,7 +324,7 @@ theorem row_card «M» t «u» «X» (hX: 2 ≤ «X») (h : «M» ≤ «X») (ht
         2 <|
       Nat.mul_le_mul ht hu
     _ = «X»^7 := by simp  [← pow_add]; rw
-      [show «X» * «X»^2 = «X»^ u 2 by rw [pow_succ «X» 2, mul_comm], ←pow_add]
+      [show «X» * «X»^2 = «X»^ u 2 by grind, ←pow_add]
     _ ≤ «X»^10 := Nat.pow_le_pow_right (by omega) <| by decide
 
 variable {t «u»}
@@ -381,7 +381,7 @@ def sumScheme «M» «B» : SumScheme «M» «B» where
     obtain ⟨s, ht, uniq⟩ := totals hp wt
     let c v : Row .. :=
       («p» v, mk _ Nat.lt_succ_of_le <| ht.bound hp hr v |>.trans this, mk _ Nat.lt_succ_of_le this)
-    use c, ν v receipt (mk F hp v ht v) (ht.root_val hp hr v · |>.symm) k rfl
+    use c, ν v receipt (by tauto) (ht.root_val hp hr v · |>.symm) k rfl
     intro b hb'
     obtain ⟨hp', ht'⟩ := checked  b J T hb'
     have := hp'.unique hp

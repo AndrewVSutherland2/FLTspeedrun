@@ -44,7 +44,7 @@ theorem win_save [L.WindowLaws] (hl : Z l) i (o : Slot «K»)
         (o.σ⁻¹ • μ n «w» S.P.sig (j.1,i) b j.2 <| x n «w»)) :
     Afford (win «L» l j b i o) «B» <| S.P.angle.ω * (limit «S» l - ∫ r, g r ∂logHaar) := by
   apply P Afford.win hl hg hle hs |>.weaken
-  simp  [Packet.markerWin, Win.marker, Cut.full, Angle.mass_side]
+  simp  [Packet.markerWin, Win.marker, Cut.full]
   exact mul_le_mul_of_nonneg_left
     G sub_le_sub_right (length_limit l hl o hlen) _ S.P.angle.omega_pos.le
 

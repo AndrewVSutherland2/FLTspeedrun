@@ -27,7 +27,7 @@ def scale (g : ℝ)  :=
   { «T» with
     site := (g • T.site ·)
     tap := T.tap.map (g • ·)
-    sep := names x y h T.sep x y (h _ · rfl) }
+    sep := names x y h T.sep x y (by simp_all) }
 
 def dim  := Real.log F Nat.card «X» + S s Real.log w Nat.card T.idx s
 
@@ -50,6 +50,6 @@ def leg : Leg p.lab «X» :=
   apply Leg.span _ L
   obtain ⟨«k»,hk⟩ := T.unit s
   apply Submodule.subset_span
-  use «k», funext ν x by dsimp only; rw [hk, map_one]; rfl
+  use «k», funext ν x by simp_all
 
 theorem gen_leg : T.leg a «p» «w» s |>.Gen L := rfl

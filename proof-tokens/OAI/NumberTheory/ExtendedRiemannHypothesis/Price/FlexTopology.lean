@@ -28,7 +28,7 @@ lemma direct_tags [DecidableEq Y] (hs : s.Nonempty) (hL : L.supp ⊆ s)
   rw [P.direct hs <| L.supp_prod «M» K trans Set.union_subset hL hM]
   simp [P.val_tmul, P.val_delta]
   intro a ha i j x y h hx hy
-  simp at hx 
+   
   apply hf a ha
   simp_all
 
@@ -40,7 +40,7 @@ lemma val_sum_le_soft («T» : L) :
   let f i : s → I := Function.const _ i
   rw [← P.direct_tags hs hL (Layout.supp_pi _ K trans Set.iUnion_subset ν a Layout.supp_atom .. K
       trans Set.singleton_subset_iff.mpr a.property) (f:= f)
-          <|fun a ha i j
+          fun a ha i j
         h => h ⟨a,ha⟩ rfl]
   apply fee P.val_contract_le trans_eq'
   congr
@@ -76,9 +76,9 @@ lemma val_shared [DecidableEq «S»] [Nonempty I] f «X» [Finite «X»] [Nonemp
     simp : shared I «X» «K» = S x (if · = g x then 1 else 0))]
   apply P.val_label_soft <| Finset.univ_nonempty.image f
   exact Layout.supp_pi _ K trans Set.iUnion_subset ν this Layout.supp_atom .. K trans
-      Set.singleton_subset_iff.mpr <| by simp
+       by simp
   intro a ha
-  obtain ⟨this, _, rfl⟩ := Finset.mem_image.mp ha
+  obtain  := Finset.mem_image.mp ha
   tauto
   let := Fintype.ofFinite 
   rw [auxLemma, soft_const, zero_add, Nat.card_eq_fintype_card]
@@ -111,7 +111,7 @@ lemma exists_term [Nonempty I] (hs : s.Nonempty) (hL : L.supp ⊆ s) («T» : L)
     E i P.val «L» S j «T» j ≤ P.val «L» F «T» i + ↑ names := by
   obtain ⟨i, _, hi⟩ := Finset.exists_max_image Finset.univ
     (P.val «L» <| «T» ·) Finset.univ_nonempty
-  use i, P.val_sum_le hs hL (hi · <| Finset.mem_univ _)
+  grind [ P.val_sum_le ]
 
 include hs hL in
 lemma exists_term_real {«T» : L} : S i «T» i ≠ 0 →
@@ -133,7 +133,7 @@ lemma val_add_le «T» U :
     P.val «L» B «T» U ≤ max G P.val «L» «T» G P.val «L» U + ↑(«W» s * Real.log 2) := by
   simpa  using
     P.val_sum_le hs hL («T» := ![«T»,U])
-      <| by intro i; fin_cases i <;> simp
+      <| by simp_all
 
 include hs hL in
 /-- Entry upper bound extends to price with overhead width × log-dimension. -/
@@ -189,7 +189,7 @@ lemma pure [Finite «X»] {«L»: Layout «S» «X»} {«T» } : L.Pure «T» �
   filter_upwards [m.mul .., auxLemma ..] with i h₁ h₂
   rw [h, h₁, h₂]
   filter_upwards [eventually_all.mpr eqn] with i hi
-  use s, φ i c, μ a x φ i <| f a x, fun a x y e => congrArg _ <| hf a x y e, hi
+  use s, φ i c, μ a x φ i <| f a x, fun a x y e => congrArg _ <| by tauto, hi
 
 end Model
 
@@ -222,9 +222,9 @@ lemma av_of_tendsto {f : FnR A}
   intro x
   change f x = 0 ↔ _
   constructor
-  intro hz
+  intro 
   by_contra h
-  rw [← mul_inv_cancel₀ h, fm, hz, zero_mul] at this
+  rw [← mul_inv_cancel₀ h] at this
   grind
   rintro rfl
   exact tendsto_nhds_unique_of_eventuallyEq eK hf  tendsto_const_nhds
@@ -342,7 +342,7 @@ theorem price_limit_of_tendsto
   have hd x  :=
     tr x K eventually ge_mem_nhds <| lt_add_one _
   let «p» {«X» } [Finite «X»] «L» («T» : «X» → A) :=
-    limUnder «u» ν i «P» i |>.val «L» <| φ i ∘ «T»
+    limUnder «u» ν i «P» i |>.val «L» <| by tauto
   have hp {«X» } [Finite «X»] «L» («T» : «X» → A) :
       Tendsto (ν i «P» i |>.val «L» <| φ i ∘ «T») «u» p 𝓝 «p» «L» «T»
   apply tendsto_nhds_limUnder
@@ -351,7 +351,7 @@ theorem price_limit_of_tendsto
   have : L.supp ⊆ this
   simp [this]
   obtain ⟨b, hb⟩ := (Set.finite_range ν x logBot <| u w v «T» x).bddAbove
-  let g i := «P» i |>.val «L» <| φ i ∘ «T»
+  let g i := «P» i |>.val «L» <| by tauto
   have : tail i «u» g i ∈ Set.Icc ⊥ _
   filter_upwards [eventually_all.mpr J w hd «T»] with i hi
   use bot_le,«P» i

@@ -43,7 +43,7 @@ theorem mask_pure «K» [CommMonoidWithZero «K»] (q : Sector L n) : L.pow n K 
     unfold sect
     beta_reduce
     rw [funext (P L.at_coord _ <| h ·)] :
-        L.pow n |>.At ..).local_atom) <| L.pow n |>.local_const _ q
+        L.pow n |>.At ..).local_atom) <| by tauto
 
 /-- Representative of a sector (if nonempty). -/
 def sample [Nonempty «X»] (q : Sector L n)  := Function.invFun F sect L q

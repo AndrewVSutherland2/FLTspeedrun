@@ -25,7 +25,7 @@ def x j := a.var F «w» j <| num «ν» j
 def eval := MvPolynomial.eval₂Hom a.emb <| a.x «w»
 
 @[simp] theorem eval_C c : a.eval «w» F MvPolynomial.C c = a.emb c := by simp [eval]
-@[simp] theorem eval_X  (j : «ν») : a.eval «w» F MvPolynomial.X j = a.x «w» j := by simp [eval]
+@[simp] theorem eval_X  j  : a.eval «w» F MvPolynomial.X j = a.x «w» j := by simp [eval]
 def Generic («p» : PriceAt «B») := R r n p.av G a.var r n = Real.exp J M r
 variable {a : Arena A «B»} {«p» } (h : a.Generic «p»)
 include h

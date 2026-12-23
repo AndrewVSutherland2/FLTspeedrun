@@ -250,7 +250,7 @@ theorem good [Costs] (hs : receipt) {ε } (he : «fee» «L» «S» a c i ≤ ε
         _ |>.sandwich
     rw [add_add_add_comm, ← Body.tap_pair, add_left_comm <| (weighted «S» _ <| select «S» ∘
       Prod.fst).atSite c]
-    exact add_le_add (P Body.tap_mono names x y h by rw [h]) le_rfl
+    exact add_le_add (P Body.tap_mono names x y h by simp_all) le_rfl
     rw [add_add_add_comm _,  Body.tap_pair,
       add_left_comm _, ← Leg.atSite_add, ← Leg.atSite_add]
     refine add_le_add le_rfl <| Leg.atSite_mono J _
@@ -327,7 +327,7 @@ section
 variable {y } (hy : y ∈ L.S i)
 include hy
 omit [Costs] in
-theorem approxStage_val : (approxStage «L» i y) = y := by
+theorem approxStage_val : approxStage «L» i y = y := by
   simp [approxStage, hy]
 
 omit [Costs] in
@@ -345,7 +345,7 @@ theorem realizes_read_ask {x : J Q i «X» «B»} : (tail i L V A i Typed I F x 
     (x := μ i z approxStage «L» i <| x i z) J J |>.congr J
   exact hx.mono μ i hi hi.1.post <| L.red i
   exact hx.mono names _ hi z π_approxStage <| hi.2 z
-  exact .of_forall k cap congrArg _
+  exact by simp_all
   filter_upwards [hx] with i hi
-  rw [weighted_id]
-  simp_rw [approxStage_val <| hi.2 _]
+  simp_all [weighted_id, approxStage_val, hi.2 ]
+  

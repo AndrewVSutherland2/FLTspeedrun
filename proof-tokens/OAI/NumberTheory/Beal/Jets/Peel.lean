@@ -246,7 +246,7 @@ theorem JBound.der_val : VBound «p» x d := by
   let : Jet «p» := receipt(·)(
       by simp [PadicComplex.coe_eq])
       by
-        intro x y
+        
         simp  [PadicComplex.coe_eq]
         grind
   simpa [VBound, this] using hx.der this
@@ -297,7 +297,7 @@ section
 variable (hx : JBound x a <| a-d)
 include hx
 theorem JBound.mul_loss (hy : JBound y b <| b-d) :
-    JBound M x y names <| names-d := hx.mul hy |>.mono le_rfl <| le_min (by linarith) <| by linarith
+    JBound M x y names <| names-d := hx.mul hy |>.mono le_rfl <| by grind
 theorem JBound.div_loss (hy : L) :
     JBound J C x y C a b <| a-b-d := hx.mul_loss <| hy.inv.bound.mono le_rfl <| by linarith
 end
@@ -404,7 +404,7 @@ theorem peel_sq_aux (hl : ‖x-y‖ ≤ ‖x+y‖) : JExact C x y L <| names := 
   apply he.val.cancel_left
   simp
   apply hx.val.bound.of_norm_le
-  rw [sq_sub_sq, norm_mul, norm_mul <| localVal']
+  rw [sq_sub_sq, norm_mul, norm_mul  localVal']
   exact mul_le_mul_of_nonneg_right this <| norm_nonneg _
   -- Keep full precision by differentiating the product z(z + 2y) at z = x - y.
   -- The coefficient of dz is 2x and the remaining term z d(2y) has order m-1.
@@ -420,7 +420,7 @@ theorem peel_sq_aux (hl : ‖x-y‖ ≤ ‖x+y‖) : JExact C x y L <| names := 
     rw [show localVal*B localVal M 2 y = x^2-y^2 by ring, sub_add_cancel] at h
     have := near.coe.mul <| he.der j
     simp at this
-    apply ht.coe.mul ( hy.val.add_of_lt near <| sub_pos.mpr hm : ).coe |>.cancel_left
+    apply ht.coe.mul ( hy.val.add_of_lt near <| sub_pos.mpr hm  ).coe |>.cancel_left
     rw [show «w» + 0 + names = m-1 by ring]
     apply V V h.der_iff G sub_le_self m zero_le_one mp F hx.der j sub this |>.congr
     simp  [PadicComplex.coe_eq, map_ofNat]
@@ -432,10 +432,10 @@ theorem JExact.peel_sq :
   exact Or.inl <| peel_sq_aux hx hy ht hm hm' h
   right
   rw [← sub_neg_eq_add]
-  exact peel_sq_aux (by rwa [neg_sq]) hy.neg ht hm hm' <| by rwa [sub_neg_eq_add, ← sub_eq_add_neg]
+  exact peel_sq_aux (by simp_all) hy.neg ht hm hm' <| by rwa [sub_neg_eq_add, ← sub_eq_add_neg]
 end
 
 theorem JExact.peel_sq_one:  JExact (x^2 - 1) m C m 1 → VExact «p» T 2 F PadicAlgCl «p» «w» → «w»
     < m →
     «w» ≤ L → JExact C x 1 L names ∨ JExact u x L names :=
-  ν hx peel_sq (by rwa [one_pow]) p one.mono by norm_num
+  ν hx peel_sq (by simp_all) p one.mono by norm_num

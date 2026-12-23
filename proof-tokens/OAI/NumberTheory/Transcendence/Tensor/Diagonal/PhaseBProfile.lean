@@ -81,7 +81,7 @@ theorem exists_sorted [Finite «C»] q : load q = n → (Q a V q a natAbs ≤ J 
   let  :=
     Fintype.orderIsoFinOfCardEq _ <| Nat.card_eq_fintype_card.symm.trans hn
   let f i := (this i |>.val, T ⟨q <| this i, hq _⟩ F Signed b)
-  have hf : Sorted f := mk(this · |>.property) J P h this.strictMono h
+  have hf : Sorted f := mk(by grind) J P h this.strictMono h
   use f, hf
   funext a
   by_cases ha : q a ≠ 0
@@ -132,8 +132,7 @@ theorem emits_extra {σ «w» «k» D } {f : FnZ σ}
   rintro (_|_|_)
   exact .const _
   exact hf.neg _ hb
-  exact hf.mono <| Nat.le_add_right .. K trans Nat.le_mul_of_pos_right _
-      <| by omega
+  exact hf.mono <|  by grind
   rintro a (_|_|_) <;> apply le_trans _ <| Nat.pow_le_pow_right (by decide) <|
       Nat.le_add_right .. K trans Nat.le_mul_of_pos_right _
       <| by omega
@@ -253,8 +252,7 @@ theorem load_emit  v : load F A.publicSum G A.emit j v = j.length := by
 theorem emit_ne  v : A.emit j v = 0 → False := by
   intro e
   have := A.load_emit j v
-  rw [e, map_zero, load_zero] at this
-  grind
+  simp_all [ map_zero, load_zero] 
 
 theorem faithful : Jobs.Faithful Capsule.key A.key A.emit where
   tagged _ v := v.property.2.2.1
@@ -349,7 +347,7 @@ theorem val_eq x :
       obtain ⟨v, hv, ev⟩ := exists_contents_eq (I := Fin _) g <| by simpa
       use .«mk» «k» n f, rfl,
           receipt v hf receipt hv (μ r hr (Jobs.mem_fiber A.key K mp ev ▸ hr).2) ev ▸
-        e.symm, ev) (μ _ this this.distinct) <| by simpa using auxLemma ]
+        e.symm, ev) (μ _ this this.distinct) <| by grind ]
   apply finsum_congr
   intro «p»
   let (j : A.Job) := Fintype.ofFinite <| A.State j
@@ -426,4 +424,4 @@ theorem bits_inj n {«k» k' } {f f' : Slots n → A.Packet} : A.bits ⟨«k», 
   have read i  :=
     Codec.patch_injective _
       <| funext ν b by simpa [bits, word] using congrFun e <| terminal n (i, b)
-  use congrArg Prod.fst <| read 0, funext (congrArg Prod.snd <| read ·)
+  use congrArg Prod.fst <| read 0, funext (by grind)

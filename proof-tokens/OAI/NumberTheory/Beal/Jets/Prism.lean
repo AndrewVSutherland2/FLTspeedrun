@@ -137,7 +137,7 @@ lemma coeta_mul i : P.coeta i * P.eta i = P.xi i.1 := by
 
 lemma ev_coeta_other {σ τ : «E» →+* L} (h : σ ≠ τ) s : P.ev (s, σ) F P.coeta (s, τ) = 0 := by
   rw [P.ker]
-  exact Finset.dvd_prod_of_mem _ <| Finset.mem_erase.mpr mk h Finset.mem_univ _
+  exact Finset.dvd_prod_of_mem _ <| by simp_all
 
 /-- A Bézout certificate up to Teichmüller loss, for recombining jets. -/
 lemma bezout s c (hc : Q σ P.ev (s, σ) c ≠ 0) n : n ≠ 0 → ∃ z b , P.isTeich z ∧ z ≠ 0 ∧

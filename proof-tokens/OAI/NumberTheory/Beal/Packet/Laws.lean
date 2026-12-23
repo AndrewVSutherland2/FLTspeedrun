@@ -41,7 +41,7 @@ lemma leaf_len_le : V g.leaf D len ≤ D.len + 3 * g.η := by
     X div_pos D.hi_pos D.pos ne', Band.len, add_comm, add_le_add_iff_left]
   apply (Real.log_le_sub_one_of_pos <| by positivity).trans
   rw [sub_le_iff_le_add, div_le_iff₀ l]
-  nlinarith [g.small, g.pos]
+  nlinarith [g.small]
 end Angle
 
 variable {«K»} [NFld «K»] {q A}

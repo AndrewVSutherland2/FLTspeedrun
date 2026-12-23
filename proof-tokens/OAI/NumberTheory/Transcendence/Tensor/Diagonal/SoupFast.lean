@@ -296,7 +296,7 @@ theorem tag {«u» } : d.Easy «w» «S» «k» «u» →
     V d.prod c Emits «w» «S» «k» μ x a if a.1 = «u» x then q x a.2 else 0 :=
   by
   intro hu
-  apply h.embed (μ x a («u» x,a)) k cap congrArg Prod.snd
+  apply h.embed (by tauto) k cap congrArg Prod.snd
   exact k hu.prod
   simp
   grind
@@ -373,8 +373,8 @@ theorem load_charges (d : A.FastData «w» «k») m :
       apply Nat.card_le_card_of_injective f .. |>.trans
       simpa
       intro a b he
-      apply Subtype.ext
-      rw [hf a, hf b, he]
+      grind [ Subtype.ext
+      ]
 
 theorem sum_bound (m : Multiset A.Row) (f : FnZ A.Row) {t }
     (h : Q r V f r natAbs ≤ t) : V m.map f sum.natAbs ≤ m.card * t := by
@@ -386,8 +386,8 @@ variable (d : A.FastData «w» «k»)
 include d
 theorem charges_bound m a :
     X A.charges m a natAbs ≤ m.card * M «k» J B «k» := by
-  rw [Soup.charges, Pi.multiset_sum_apply, Multiset.map_map]
-  exact sum_bound m _ ν r d.charge_emits.bound ..
+  simp_all [Soup.charges, Pi.multiset_sum_apply, Multiset.map_map, sum_bound, d.charge_emits.bound ]
+  
 
 theorem exponent_bound m :
     V A.exponent m natAbs ≤ m.card * J B «k» := sum_bound m A.exp d.exp_small
@@ -456,10 +456,10 @@ theorem by_cases {«P» } : Test «w» «S» «k» «P» → (c.Emits «w» F S.
     dst i s := if a : «P» s then y.dst i mk s a else n.dst i mk s a
     amount i s := if a : «P» s then y.amount i mk s a else n.amount i mk s a
     dst_easy i := .by_cases h
-      (y.dst_easy i |>.congr ν s by rw [dite_eq_left ])
+      (y.dst_easy i |>.congr ν s by grind)
       <| n.dst_easy i |>.congr ν s by rw [dite_eq_right ]
     amount_easy i := .by_cases h
-      (y.amount_easy i |>.congr ν s by rw [dite_eq_left ])
+      (y.amount_easy i |>.congr ν s by grind)
       <| n.amount_easy i |>.congr ν s by rw [dite_eq_right ]
     small i s := J
     spec s := J
@@ -475,8 +475,8 @@ theorem ite {«P» } [DecidablePred «P»] (h : Test «w» «S» «k» «P»)
     {q' } : c.Emits «w» «S» l q → c.Emits «w» «S» m q' → c.Emits «w» «S»
         L ν s if «P» s then q s else q' s :=
   μ g i by_cases h
-    (g.pull Subtype.val |>.congr Local s by rw [ite_eq_left s.property])
-    <| i.pull Subtype.val |>.congr Local s by rw [ite_eq_right s.property]
+    (g.pull Subtype.val |>.congr Local s by grind)
+    <| i.pull Subtype.val |>.congr Local s by grind
 
 include h in
 theorem neg : c.Emits «w» «S» M B «k» 2 B «k» 3 (-q ·) := by
@@ -530,11 +530,7 @@ theorem test_zero : c.Emits «w» «S» «k» q → Test «w» «S» G zeroCost 
     (.const («k»:=0) 0) _ (k this.bound_two ..) k Nat.zero_le _).mono
     <| Nat.mul_le_mul_right _ <| by simpa).congr
   simp [funext_iff]
-  intro
-  refine ⟨μ g c J, Local g g _⟩
-  by_contra hn
-  obtain  := r.hit hn
-  grind
+  grind [ r.hit ]
 end Codec.Emits
 
 /-! ### Case splits on tagged codecs  -/

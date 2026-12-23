@@ -62,6 +62,5 @@ def scale (L : ScaledModel v κ) g hg   :=
         (ν i div_pos F L.t_pos i hg) F L.tendsto_b.const_mul_atTop hg
         p L.tendsto_bt.congr by intro; field_simp μ hκ i Eq.trans (by field_simp) <| L.bt_eq
           hκ i
-  intro i x
-  rw [Cone.PriceAt.scale_av, L.av_emb,
-    ← Real.rpow_mul <| v.abv.nonneg _, div_eq_mul_inv]
+  simp_all [Cone.PriceAt.scale_av, L.av_emb,
+     Real.rpow_mul , v.abv.nonneg , div_eq_mul_inv]

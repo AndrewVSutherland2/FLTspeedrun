@@ -134,7 +134,7 @@ theorem series_one (L : PriceModel) (f : «X» → L.K) : receipt → 1 ∈ Subm
   intro h
   cases isEmpty_or_nonempty «X»
   exact Subsingleton.elim (1 : «X» → L.K) 0 ▸ Submodule.zero_mem _
-  exact Submodule.subset_span mk G .«mk» 0 Nat.card_pos by simp [h]
+  exact Submodule.subset_span mk G .«mk» 0 Nat.card_pos by simp_all
 
 /-- The leg of powers with penalties, indexed from 0 to (but not including) the
 number of assignments. Dummy zero if the initial penalty is not zero. -/
@@ -209,7 +209,7 @@ theorem comap_power [Finite Y] (hf : Q x L.av F f x ≤ 1) («p» : Y → «X»)
 theorem Closed.power_le (h : M.Closed) (hf : f ∈ M.space) : L f ≤ «M» := by
   by_cases hb : Q x L.av F f x ≤ 1
   exact gen_power hb |>.le <|h.pow_mem hf 
-  simp [power, ite_eq_right hb]
+  simp [power,  hb]
 
 include hf in
 theorem power_add_le (hg : Q x L.av F g x ≤ 1) :

@@ -80,8 +80,7 @@ lemma sees_outputs :
       ∀ «k» : Fin <| 2*n-1, W.Has «P» <| prodCoeff «W» x «k» := by
   rw [outputs, World.sees_finset_sup]
   apply and_congr_right
-  intro hx
-  simp only [World.sees_read <| typed_output _, hx, true_and, Finset.mem_univ, forall_true_left]
+  simp_all [World.sees_read , typed_output , true_and, Finset.mem_univ, forall_true_left]
 
 lemma sees_inputs {A } :
     W.Sees W inputs g n A x ↔ W.Assigns L x ∧
@@ -139,7 +138,7 @@ lemma has_coeff_diff (h : R i j W.Has «P»
   intro i _
   rw [← Finset.sum_sub_distrib]
   apply World.has_sum
-  intro j _
+  intro 
   unfold q
   split
   tauto
@@ -170,7 +169,7 @@ variable {ι «u» } {L : Series «u»}
 variable («W» : World L)
 abbrev Base «J» x := W.Has (Probe.tap 0 : Probe L «J» «R») x
 abbrev labelAll {n } : (J Q i «S»  «R» i) → Vector «W» n «S» → Vector «W» n «R» :=
-  fun label y z «w» i => label z <| y z «w» i
+  fun label y z «w» i => label z <| by tauto
 structure Twin n (A : Sides L g «R») («B» : Sides L g «S»)
     («P» : Probe L g.all «R») («Q» : Probe L g.all «S») (label : Q i «S» i → «R» i)  where
   match_cap b : V A b defect F Probe.tap 0 ≤ V «B» b defect F Probe.tap 0

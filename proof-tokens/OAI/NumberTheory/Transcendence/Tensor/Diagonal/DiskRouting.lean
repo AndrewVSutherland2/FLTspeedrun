@@ -86,7 +86,7 @@ theorem tour [Fintype «V»] : G.Preconn → Dart «V» → ∃ (n : ℕ) (e : F
   apply (hmax τ <| Finset.mem_filter.mpr mk eK Finset.mem_univ by
     intro x
     by_cases h : x = d
-    subst x; simpa [τ] using choices d |>.elim (ν h Or.inr h.2) ν h Or.inl h.2
+    subst x; simpa [τ] using choices d |>.elim (by tauto) ν h Or.inl h.2
     by_cases h' : x = G.flip d
     subst x; simpa [τ] using hσ d |>.symm
     simpa [τ, swap_apply_of_ne_of_ne h h'] using hσ x).not_gt
@@ -102,7 +102,7 @@ theorem tour [Fintype «V»] : G.Preconn → Dart «V» → ∃ (n : ℕ) (e : F
         exact h.2 ▸ X closed _ hi apply_right) <| r - d.2
   have full d : σ.SameCycle a d :=
     conn .. |>.induct («P» := ν v Q r σ.SameCycle ..)
-      G vertex a Res .refl (names «u» i hu vertex _ <| closed _ <| hu i) d.2
+      G vertex a Res .refl (by grind) d.2
   have : σ.IsCycleOn ↑ T Finset.univ w Finset Dart «V» :=
     ⟨σ.bijOn <| by simp, fun x _ y _ => full x K symm.trans full y⟩
   obtain ⟨n,hn⟩ := Nat.exists_eq_succ_of_ne_zero
@@ -125,7 +125,7 @@ theorem tour [Fintype «V»] : G.Preconn → Dart «V» → ∃ (n : ℕ) (e : F
 theorem sum_map_ite_filter {α «M» : Type} [AddMonoid «M»]
     «p» [DecidablePred «p»] (l : List α) (f : α → «M») :
     (l.map ν a if «p» a then f a else 0).sum =
-      (l.filter («p» )|>.map f).sum := by
+      (l.filter «p» |>.map f).sum := by
   induction l with
   | nil => rfl
   | cons a l ih => by_cases h : «p» a <;> simp [h, ih]
@@ -424,9 +424,9 @@ theorem RowOk.skip {c l n } {r : (Fin n → ℚ) →ₗ[ℚ] receipt}
     (h : RowOk c l r) a (ha : a ∉ l) : RowOk c (a::l) r where
   green := h.green
   blue := h.blue
-  outside t j hj := h.outside t j (hj <| .«tail» a ·)
+  outside t j hj := h.outside t j (by grind)
   diagonal t := by simpa [h.outside t a ha] using h.diagonal t
-  area_sq t := by simpa [h.outside t a ha] using h.area_sq t
+  area_sq t := by simp_all [h.outside , h.area_sq] 
 
 theorem row_push {c l n } {r : (Fin n → ℚ) →ₗ[ℚ] receipt}
     (h : RowOk c l r) a b : a ∉ l → b ∉ l → c a = 1 → c b = 2 → ∃ r' : (Fin u n → ℚ) →ₗ[ℚ] receipt,
@@ -444,7 +444,7 @@ theorem row_push {c l n } {r : (Fin n → ℚ) →ₗ[ℚ] receipt}
   simp  [this]
   split_ifs <;> rfl
   have map_eq t : (a::b::l).map F this t = (t 0,0) :: (0,t 0) :: l.map w r «tail» t
-  simp [at_j,(by rintro rfl; simp [g] at bl : a ≠ b).symm,(List.map_congr_left μ j hj by
+  simp [at_j,(by grind : a ≠ b).symm,(List.map_congr_left μ j hj by
       rw [at_j, ite_eq_right <| by grind, ite_eq_right <| by grind] : l.map F this t = l.map _)]
   use this
   constructor
@@ -467,7 +467,7 @@ theorem rows c i : Q l l.Nodup →
     obtain ⟨r,h⟩ := rows c i l nod
     rw [slots]
     by_cases success : c i = 0 ∧ c a = 1 ∧ c b = 2
-    exact ite_eq_left success ▸ row_push h _ _ (ha <| .«tail» _ ·) hb success.2.1 success.2.2
+    exact ite_eq_left success ▸ row_push h _ _ (by grind) hb success.2.1 success.2.2
     exact ite_eq_right success ▸ mk r h.skip b hb |>.skip a ha
 
 def checks (s : Finset I) (l : I → List I) : (I → I → ℚ) →ₗ[ℚ] s → ℚ where
@@ -526,8 +526,8 @@ theorem length_bound (s : Finset I) l (hn : Q i l i |>.Nodup) (hloop : Q i i ∉
       by_cases hi : c i = 0
       rw [(by
         funext j
-        simp [pair, xij, yij, hr j |>.green _ _ (by simp [hi] : c i ≠ 1),
-          hr j |>.blue _ _ (by simp [hi] : c i ≠ 2)] : P pair = r i F t i), hr i |>.area_sq]
+        simp [pair, xij, yij, hr j |>.green _ _ (by omega : c i ≠ 1),
+          hr j |>.blue _ _ (by omega : c i ≠ 2)] : P pair = r i F t i), hr i |>.area_sq]
       have : t i = 0 := funext ν j by
         have := j.isLt
         have := slots_vanish c i hi <| l i

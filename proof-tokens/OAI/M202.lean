@@ -60,9 +60,7 @@ def cut («w» : «M» →* Multiplicative ℤ) («P» : Submonoid «M») : Subm
   carrier := {x ∈ «P» | Z toAdd F «w» x}
   one_mem' :=  by simp
   mul_mem' := by
-    rintro x y ⟨hx, h⟩ ⟨hy, «k»⟩
-    use P.mul_mem hx hy
-    simp; exact add_nonneg h «k»
+    simp_all [P.mul_mem,  add_nonneg ]
 
 /-- Gordan's lemma, here with a single inequality. -/
 theorem fg_cut «w» {«P» : Submonoid «M»} : P.FG → X cut «w» «P» FG := by
@@ -78,7 +76,7 @@ theorem fg_cut «w» {«P» : Submonoid «M»} : P.FG → X cut «w» «P» FG :
         rw [← Finset.prod_mul_distrib]
         exact Finset.prod_congr rfl cap pow_add .. }
   let : «G» →* Multiplicative ℤ :=
-    { toFun := (ofAdd <| toAdd · none)
+    { toFun := (by tauto)
       map_one' := rfl
       map_mul' := μ x y  Int.natCast_add .. }
   suffices cut «w» F Submonoid.closure s =
@@ -213,7 +211,7 @@ lemma cash {n : ℕ} {x } {e c } : OVal n → HasSpanBound x B M n a e e (P.with
       HasSpanBound x B M n a e e G issues W reserve «P» b s n := by
     refine h.finite_mono fun y j _ hy => J
     filter_upwards [eventually_finset_mem_atTop  ..] with s hs
-    exact Submonoid.subset_closure receipt hs hy (hn.ne'  |>.elim)
+    exact Submonoid.subset_closure receipt hs hy hn.ne'  |>.elim
   obtain ⟨s, hs⟩ := this.exists
   exact receipt s s.finite_toSet hs.mono G add_le_add_right le _ le cap id
 
@@ -241,7 +239,7 @@ theorem stock (hd : OVal δ) :
   obtain ⟨s, fs, t⟩ := cash   hn h p le_add_of_nonneg_left by positivity
   simp  [← mul_assoc , ← Nat.cast_mul] at g
   obtain ⟨«u», fu, «k»⟩ := cash (δ:=δ)  G Nat.mul_pos hm hn g
-    <| by rw [Nat.cast_mul, add_zero]; exact le_of_eq <| by ring
+    <| by rw [Nat.cast_mul, add_zero]; exact  by grind
   have «B» := batch «P» b a δ
   refine receipt _ F fs.union fu B.allpowers W B.mono t Set.subset_union_left le_rfl hm J
   exact B.mono «k» Set.subset_union_right le_rfl
@@ -280,7 +278,7 @@ theorem redeem (r : Raw ..) {c ε } : OVal c → OVal ε → a + ε/2 + c + 2 * 
   | mem t ht =>
     rcases Nat.eq_zero_or_pos _ with hz | hp
     rw [(good t ht).1.2 hz, hz]; exact word_one
-    exact word_single ⟨t, ht, rfl⟩ hp
+    grind [ word_single ]
   | one => exact word_one
   | mul _ _ _ _ this «k» => exact word_mul this «k»
   exact fun n x j this hj => all _ mk this hj
@@ -345,7 +343,7 @@ lemma pad {x } {«J» : ℕ} (hj : OVal «J») (h : UniformBound «P» U M «J»
   obtain ⟨«B», fb, hb, yes⟩ := buy _ M ε «J» <| by positivity
   refine ⟨TensorPrice.pad «J» «B», fb.image _, J, yes.mono J⟩
   rintro n y ⟨⟨m⟩, hz, e⟩
-  obtain ⟨rflrfl⟩ :=  e
+  obtain ⟨⟩ :=  e
   obtain ⟨«w», hw, rel⟩ := hb hz
   simpa  [Nat.mul_comm «J», mul_assoc] using h.pow m «w» hw |>.res rel
   intro n t
@@ -442,7 +440,7 @@ variable {D Y : Menu «K» «S»}
 lemma pow (h : Finance D Y) {n : ℕ} : OVal n → Finance J G D n J G Y n := by
   intro _ a
   obtain ⟨«J», hj, «T», ft, i, hi, «P», ext, U, fund, low⟩ := h _
-  refine receipt «J» hj receipt «T» ft receipt i hi receipt «P» ext receipt (U^n) (fund.pow n
+  refine receipt «J» hj receipt «T» ft receipt i hi receipt «P» ext receipt J G U n (fund.pow n
       |>.mono J J) ν q J
   rw [mul_left_comm, mul_div_cancel₀ _ <| by positivity]
   intro «p»
@@ -516,7 +514,7 @@ lemma separate {«p» q : Price ..} base : p.pay base = q.pay base → OVal p.pa
   exact_mod_cast div_nonneg eK p.pay_nonneg  pos.le |>.trans hr.le
   have : T 0 ℝ < a.den
   exact_mod_cast a.den_pos
-  rw [show r = T a ℝ by simp [a], NNRat.cast_def] at hr lr
+  rw [show r = T a ℝ by tauto, NNRat.cast_def] at hr lr
   rw [div_lt_div_iff₀ pos this] at hr
   rw [div_lt_div_iff₀ this pos] at lr
   use x^a.den, base^a.num
@@ -538,7 +536,7 @@ theorem penalty «p» base (pos : OVal p.pay base)
   simp
   grind
   rintro s t ⟨x,y,h,g,«k»⟩ ⟨x',y',h'⟩
-  refine ⟨x*x', y*y', by simp [h,h'], ν q J, μ q hq J⟩
+  refine ⟨x*x', y*y', by simp_all, ν q J, μ q hq J⟩
   simp_all [ add_le_add]
   grind [q.pay_mul]
   intro q hq
@@ -546,13 +544,15 @@ theorem penalty «p» base (pos : OVal p.pay base)
   obtain ⟨n, hn⟩ := exists_nat_gt <| f q / _
   rw [div_lt_iff₀ <| sub_pos.mpr g, mul_sub] at hn
   let := x^n ⊔ y^n
-  refine receipt _ (mem_nhdsWithin_of_mem_nhds
-      <| X isOpen_lt cont w V Price.pay_continuous this sub Price.pay_continuous _ mem_nhds (by
+  refine receipt _ w mem_nhdsWithin_of_mem_nhds X isOpen_lt cont w V Price.pay_continuous this sub
+      Price.pay_continuous _ mem_nhds (by
     simpa  [this] using hn.trans_le <|
-        sub_le_sub Res le_max_right le_rfl )) receipt _ this receipt J (ν q q.pay_mono le_sup_left)
+        sub_le_sub Res le_max_right le_rfl ) receipt _ this receipt J (ν q q.pay_mono le_sup_left)
         μ _ e le_of_lt e
-  simp only [this, p.pay_sup, p.pay_pow]
-  exact V max_eq_left G mul_le_mul_of_nonneg_left h.le F Nat.cast_nonneg n symm
+  grind [ p.pay_sup, p.pay_pow, max_eq_left, mul_le_mul_of_nonneg_left, h.le, Nat.cast_nonneg ]
+
+  
+
 variable [Finite «S»]
 def ruler : Menu «K» «S» := Menu.single (Raw.label «K» id <| Fin 2).obj <| P Raw.label_ne _
 lemma ruler_pay («p» : Price «K» «S») : p.pay ruler = p.width id := p.pay_single _
@@ -638,7 +638,7 @@ theorem coupons «p» {a b } (one : p.d a b = 1) {U } (mem : U ∈ 𝓝 «p»)
   linarith  [ mono q]
   simp
   linarith  [ mono q]
-  obtain _ := max_le_iff.mp <| big q mk norm h
+  obtain _ := max_le_iff.mp <| by tauto
   right
   simp
   grind
@@ -752,7 +752,7 @@ lemma upper [Finite «B»] f «p»
   constructor
   intro i x hx
   rw [← mul_add, mul_assoc]
-  apply mul_le_mul_of_nonneg_left <| (le_inv_mul_iff₀ <| by exact_mod_cast d.Npos).mpr <| low i x hx
+  apply mul_le_mul_of_nonneg_left <| (le_inv_mul_iff₀ <| by exact_mod_cast d.Npos).mpr <| by tauto
   positivity
   change t⁻¹ * F q'.pull G Sum.map f id d.scaffold.obj + _ ≤ _
   apply mul_le_mul_iff_right₀ ht |>.mp

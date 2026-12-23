@@ -47,7 +47,7 @@ theorem sent_core «T» lower i j :
   rfl
 
 theorem eventually_ok [Finite D] : tail «T» atTop S.OK «T» := by
-  have hcurve (f : D →  FnR _) : tail «T» atTop R i a P.curve S.h «T» F f i i a |>.Valid
+  have hcurve (f : D →   _) : tail «T» atTop R i a P.curve S.h «T» F f i i a |>.Valid
   simp_rw [S.path_curve]
   exact eventually_all.mpr k eventually_all.mpr k Trajectory.eventually_curve ..
   have hw : tail «T» atTop ∀ l i j, Window 0 <| S.depth «T» l i j
@@ -133,7 +133,7 @@ local notation "L" => ScaledModel v κ
 theorem tap_le_id {Y a t } (h : a ≤ t) {«L» : L} (f : «X» → Y) :
     (Read.tap F up a k f : Read L.series k A) ≤
       Read.tap F up t k id := names «W» x hx World.sees_tap.mpr mk hx.assigns World.At.cool
-        F (World.sees_tap.mp hx).2.map _ <| by simp [h]
+        F (World.sees_tap.mp hx).2.map _ <| by simp_all
 
 variable [Profiles]
   [Fintype D] [Costs]
@@ -158,7 +158,7 @@ theorem read_bounded s : E «M» ∀ «L» : L, (P.read «L» δ s).cost ≤ con
     simp_all [ tap_le_id]
   | add _ _ hs hr =>
     filter_upwards [hs, hr] with t h₁ h₂ «L»
-    simpa   using sup_le F h₁ «L» <| h₂ «L»
+    simp_all
   obtain ⟨t, ht, hb, hw⟩ := (eventually_ge_atTop _ K and this.and
       <| eventually_all.mpr J w eventually_all.mpr auxLemma).exists
   use A.drift <| up t
@@ -218,7 +218,7 @@ theorem read_raise {t } : Z t → (b.raise t).read .. = X b.read L A raise t := 
   | zero => simp
   | ask => rw [shift_ask, read_ask, read_ask, P Read.raise_tap ht, up_add]
   | add _ _ ih kh =>
-    rw [map_add, read_add, read_add, P Read.raise_sup ht, ← ih, ← kh, sup_sup_sup_comm, sup_idem]
+    grind [map_add, read_add,  Read.raise_sup , sup_sup_sup_comm, sup_idem]
 end OAI.NumberTheory.Beal.WindowPrice.TapList
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux.Schedule.Run
 open Cone Sensor ProbeCalculus Profile  Asymptotic Filter
@@ -522,7 +522,7 @@ theorem bracket_of_cost [Costs] : R.Bracket := by
     exact Probe.read_ub F R.mix_typed i .. |>.weaken (toll_resid L _ <| R.ok.curve ..).le :
         V R.transcript R.full cost ≤ V R.pages false cost + R.noiseBase.cost
         + R.excess) le_rfl le_rfl
-  simpa  using (abs_le.mp <| auxLemma false).2
+  grind [abs_le.mp ]
 
 open MeasureTheory Topology Classical OAI.NumberTheory.Beal.WindowPrice.Mux.Schedule in
 /-- At large spacing, each bid is uniformly close to its baseline plus

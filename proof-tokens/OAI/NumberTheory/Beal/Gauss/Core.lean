@@ -9,7 +9,7 @@ import OAI.NumberTheory.Beal.Mean.Refine
 namespace OAI.NumberTheory.Beal.Gauss
 variable {«ν» A «B» : Type}
 /-- Pairing of an exponent vector with weights or log radii. -/
-def wt (d : «ν» →₀ ℕ) : (FnR «ν») →ₗ[ℝ] ℝ where
+def wt (d : «ν» →₀ ℕ) : FnR «ν» →ₗ[ℝ] ℝ where
   toFun «w» := d.sum μ j n n * «w» j
   map_add'  := by simp [ mul_add]
   map_smul'  := by
@@ -88,7 +88,7 @@ open Cone  OAI.NumberTheory.Transcendence.Tensor
   
 variable {A «B» «K» : Type} [Field A] [Field «B»] [Field «K»] [NumberField «K»]
 /-- ℓ¹ archimedean bound for an ordinary tensor. -/
-def Arch {«X» : Type} [Fintype «X»] i («T» : «X» → A) («M» : FnR («K» →+* ℂ)) :=
+def Arch {«X» : Type} [Fintype «X»] i («T» : «X» → A) («M» : FnR <|«K» →+* ℂ) :=
   ∀ σ : A →+* ℂ, S x ‖σ <| «T» x‖ ≤ Real.exp w «M» σ.comp i
 
 /-- Comparison on integral constant tensors. -/

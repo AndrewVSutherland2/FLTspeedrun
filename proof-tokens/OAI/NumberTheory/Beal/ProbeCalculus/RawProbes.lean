@@ -151,13 +151,13 @@ def inc :=
 def Supplies :=
   ∀ ⦃D ⦄ [Each Finite D] [Each Nonempty D]
     ⦃Δ : Ctx «L» D⦄ ⦃f ⦄, Γ.Ext Δ f →
-    Δ.inc «P» (μ i d x i <| f i d) = 0
+    Δ.inc «P» (by tauto) = 0
 
 /-- Occurrence: a strengthening of supply with an actual seed witness in
 the context. -/
 def Occurs :=
   E y Γ.Local P.B y ∧
-    Γ.Free ν i P.b i |>.comap ν c (x i c, y i c)
+    Γ.Free ν i P.b i |>.comap ν c (by tauto)
 end Ctx
 
 namespace Raw
@@ -316,7 +316,7 @@ theorem env_i_exists (A : Each Env «X») : ∃ I : ι → Sector, Q i A i |>.Ty
 namespace Ctx
 variable {b c}
 theorem price_congr {Δ : Ctx ..}  : Γ.A = Δ.A→ ( tail i «u» Γ.b i = Δ.b i) →
-    Γ.price = Δ.price := μ e h Asymptotic.mk_congr <| h.mono μ _ hi by simp  [e,hi]
+    Γ.price = Δ.price := μ e h Asymptotic.mk_congr <| h.mono μ _ hi by grind
 theorem more_more (Γ : Ctx ..) (b c : Q i Body F L.lab i <| «C» i) :
     V Γ.more b more c = Γ.more ν i b i + c i := Ctx.ext rfl <|  add_assoc ..
 theorem shift_more (Γ : Ctx ..) (b : Q i Body F L.lab i <| «C» i) s :
@@ -375,7 +375,7 @@ theorem free_sum {κ «p» } {b : κ → Q i Body ..} :
 theorem free_shift_imp (h : Γ.shift s |>.Free ν i b i K shift s i) : Γ.Free b := by
   intro D _ _ Δ f e
   have := h <| e.shift s
-  simp  [Body.comap_shift, ← shift_more, price_shift] at this
+  simp  [ ← shift_more, price_shift] at this
   simp_all
 
 theorem free_shift : V Γ.shift s Free (ν i b i K shift s i) ↔ Γ.Free b := by
@@ -389,7 +389,7 @@ include hx
 theorem At.of_factors (h : tail i «u» R a b x i a = x i b → y i a = y i b) :
     Γ.At s y := Free.mono hx <| h.mono k P Body.tap_mono
 theorem At.map (f : J Q i «X»  Y i) : Γ.At s μ i c f i <| x i c :=
-  hx.of_factors <| Eventually.of_forall k cap congrArg _
+  hx.of_factors <| by simp_all
 theorem At.pair (hy : Γ.At s y) : Γ.At s μ i c (x i c, y i c) := by
   simpa  [At, Body.tap_pair, free_add] using And.intro hx hy
 end

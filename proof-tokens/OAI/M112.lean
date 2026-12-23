@@ -36,7 +36,7 @@ include hf
 
 theorem mask_ub_any d ε : OVal ε → E s s.Finite ∧
       ∀ {ι «u» } {«L» : Series «u»}
-        {«G» : ι → Type} [Each Finite «G»] [Each AddCommGroup «G»]
+        {«G» : TyOn ι} [Each Finite «G»] [Each AddCommGroup «G»]
         (φ : Q i 𝓞 «K» →+ «G» i), (tail i «u» Set.InjOn F φ i s) →
         ∀ {H } [Each Finite H] [Each AddCommGroup H]
           (ψ : Q i 𝓞 «K» →+ H i),
@@ -47,22 +47,21 @@ theorem mask_ub_any d ε : OVal ε → E s s.Finite ∧
   intro hε
   let := RingOfIntegers.basis «K»
   obtain ⟨«R»,hR,hx⟩ := exists_bound this f
-  obtain ⟨ℓ,hℓ,hsmall⟩ := (eventually_ge_atTop 0 |>.and
-    <| fee_tendsto .. |>.eventually
-      <| ge_mem_nhds <| half_pos hε).exists
+  obtain ⟨ℓ,hℓ,hsmall⟩ := (eventually_ge_atTop 0 K and fee fee_tendsto eventually
+      p ge_mem_nhds half_pos hε).exists
   let g (y : Box _ k «R»+ℓ+ℓ) := y.val this ()
   use Set.range g, Set.finite_range _
   intro ι «u» «L» «G» _ _ φ hi H _ _ ψ
   obtain ⟨Y,_,_,«B»,e,«p»,«k»,hs⟩ := exists_cast
     «L» this le_rfl G le_max_right d 0 hR hℓ
-    (hf.post μ x (_ : Unit)  x) G Function.const _ hR G Function.const _ le_rfl μ x _ hx x
-  refine (k.ub_of_le names «W» z hz J).weaken <| Asymptotic.const_le.mpr
-    <| by rw [mul_comm]; exact (le_div_iff₀ <| by norm_num).mp hsmall
+    (hf.post μ x (_ : Unit)  x) G Function.const _ hR G Function.const _ le_rfl Local x hx x
+  refine (k.ub_of_le names «W» z hz J).weaken
+    p Asymptotic.const_le.mpr by rw [mul_comm]; exact (le_div_iff₀ <| by norm_num).mp hsmall
   rw [World.sees_read <| by exact .of_forall k hf.post _,
     World.sees_read <| by exact .of_forall k hf.post _]
   rintro ⟨ha, hm⟩
-  obtain ⟨ht,hf⟩ := World.assigns_atom.mp (World.assigns_prod.mp hz.assigns).2
-  use ha,World.decode (hs «W» z hz _ |>.mono <| le_max_left ..) (ht.map k g)
+  obtain ⟨ht,hf⟩ := World.assigns_atom.mp J receipt World.assigns_prod.mp hz.assigns
+  use ha,World.decode (hs «W» z hz _ K mono le_max_left ..) (ht.map k g)
       (hf.map k g) φ J hm |>.send_exact ψ
   refine hi.mono μ _ hi hi.mono J
   grind
@@ -150,9 +149,8 @@ theorem comap_tapMod {Y } [Finite Y] [Nonempty Y] {«B» }
   apply Read.ext
   intro «W» x hx
   rw [World.sees_comap <| .of_forall k hg, World.sees_tapMod hf,
-    World.sees_tapMod <| by exact hf.comp hg]
-  use fun receipt _ _ h => .intro hx h, fun mk _ h =>
-    receipt hx (hx.map <| .of_forall k hg) h
+    World.sees_tapMod <| by tauto]
+  simp_all [hx.map ]
 end Read
 end
 
@@ -164,11 +162,11 @@ variable {«W» : World L} {x : W.Val (k 𝓞 «K»)}
 theorem HasTapMod.at_exact : W.HasTapMod c d 0 x → W.Typed c.J x → W.At F up d x := by
   intro hx ht
   have hex i : J E m 
-      (V Set.range F x i Finite → Set.InjOn ..)
+      V Set.range F x i Finite → Set.InjOn ..
   by_cases h : V Set.range F x i Finite
   obtain ⟨m,hm,hi⟩ := (eventually_gt_atTop 0 K and SectorTap.eventually_injOn_modO h).exists
   use m, hm, Function.const _ hi
-  use 1, one_pos, (h  |>.elim)
+  use 1, one_pos, h  |>.elim
   choose m hm hi using hex
   have (i : ι) : NeZero _ := ⟨hm i |>.ne'⟩
   refine (at_of_mask c.le eK ht.map  <| hx.send_exact ν i modO _ |>.toAddMonoidHom).of_factors

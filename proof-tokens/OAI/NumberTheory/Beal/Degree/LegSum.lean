@@ -34,5 +34,5 @@ theorem gen_sum {I } [Fintype I] {«M» : I → Leg ..} {D : TyOn I} {f : J Q i 
   constructor
   grind
   rintro ⟨g,hg,rfl⟩
-  choose «k» hk using (Set.mem_range.mp p hg Finset.mem_univ ·)
+  choose «k» hk using ( p hg Finset.mem_univ ·)
   use «k», Finset.prod_congr rfl Local i hk i

@@ -61,8 +61,8 @@ lemma scalar_fee «F» {r : ℝ} : OVal r → F.fee (T r ℂ • 1) = penalty «
   have hp  := Q_pos F.α_ne_zero
   rw [penalty_eq]
   let := invertibleOfNonzero <| show T r ℂ ≠ 0 by exact_mod_cast hr.ne'
-  change  _ / 4 +
-     _ / 2 = _
+  change  _  +
+     _  = _
   rw [P Matrix.inv_smul <| by simp, invOf_eq_inv, inv_one, Matrix.vecMul_smul, Matrix.vecMul_one,
     smul_dotProduct, smul_eq_mul, (by
     rw [Q_alpha]
@@ -159,11 +159,11 @@ theorem Witness.zero (hq : 1 < q) (hg : g = -wild «p») (hcorr : receipt)
   let  := { bare F.mat F.det with
     d := names * log «p»
     d_le := mul_nonpos_of_nonpos_of_nonneg hd hl.le }
-  refine ⟨by rw [hcorr]; gcongr, this, mk hp J, J, V lt_irrefl 0 elim, J⟩
+  refine ⟨by simp_all, this, mk hp J, J, V lt_irrefl 0 elim, J⟩
   change JBound _ J C 0 _ _
   rwa [zero_div, mul_div_cancel_right₀ _ hl.ne']
   apply Credible.zero hq _ rfl this.d_le
-  rw [hcorr]; exact le_of_eq <| by ring
+  rw [hcorr]; exact  by linarith
   intro hn _ _
   have : wild «p» = 0
   simp [wild, hn]
@@ -177,7 +177,7 @@ theorem Witness.mark (hq : 1 < q) (hcorr : receipt) (ha : a ≤ wild «p»)
     (hg : g ≤ 2*a + score q F penalty «F» c d) b : ‖z ^ 2 - ε b‖ < 1 → Witness hq «w» z g := by
   intro hclose
   have := prime_log_pos «p»
-  refine ⟨by rw [hcorr]; gcongr, { «F» with
+  refine ⟨by simp_all, { «F» with
     c := log «p» * c
     d := log «p» * d
     «w» := chosenW q F penalty «F» M F log «p» c <| log «p» * d

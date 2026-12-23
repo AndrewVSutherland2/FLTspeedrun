@@ -8,57 +8,51 @@ open NumberField Real Module Matrix
 open scoped BigOperators
 namespace OAI.NumberTheory.Beal.Calibration
 open Cone ProbeCalculus
-variable {K : Type} [Field K] [NumberField K] {q : ℕ} {A J : Type}
+variable {K} [Field K] [NumberField K] {q A «J»}
 namespace SweepData
 open OAI.NumberTheory.Transcendence.Arith Sweep WindowPrice
-variable [Fintype A] [DecidableEq A] [Fintype J] {s : SweepData K q A J} {g : Rate}
-  {v : FinPlace K} {κ : ℝ} {L : ScaledModel v κ}
-variable (r : L.SweepPack s.P.angle.cut (span g) (g.r 12000))
+variable [Fintype A] [DecidableEq A] [Fintype «J»]
+  {s : SweepData K q A «J»} {g}
+  {v : FinPlace K} {κ} {L : ScaledModel v κ}
+  (r : L.SweepPack s.P.angle.cut F span g F g.r 12000)
 def tags : s.Tags L.series where
   N := r.N
-  probe j := r.jet (s.reb j).slot
-  markers := (s.P.markers s.slots s.top).read L
+  probe j := r.jet V s.reb j slot
+  markers := s.P.markers s.slots s.top |>.read L
 
-def slotEmb (hs : s.Valid g) : J ↪ Slot K := .mk _ hs.slot_injective
-theorem joint (hs : s.Valid g) a :
-    (s.atomTap .. ⊔ (tags r).single (tile v) (g.r 12000) a).cost =
-      (s.atomTap (tile v) L.series).cost +
-        Asymptotic.const L.U (s.P.angle.ω *
-          ∑ j ∈ s.labels a, 2 * (s.band j).len * (g.r 12000 - s.base)) := by
-  let b := (s.labels a).map <| slotEmb hs
-  have h := r.joint (tile v).play (ModO.modO_rep _) (by
-    intro i hi
-    obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hi
-    exact hs.slot_le j) (by
-    intro i hi j hj hne
-    obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hi
-    obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hj
-    exact hs.slot_disjoint fun hij => hne <| congrArg _ hij : (b : Set <| Slot K).Pairwise _)
-      hs.base_nonneg hs.base.2
-  simp only [b, Finset.sup_map, Finset.sum_map, Angle.cut_J, Angle.mass_mid, mul_assoc] at h
-  simp only [← Finset.sum_mul, ← Finset.mul_sum, mul_assoc]
-  assumption
+def slotEmb (hs : s.Valid g) : «J» ↪ Slot K := .«mk» _ hs.slot_injective
 
-theorem marker_bound [L.WindowLaws] (hs : s.Valid g) :
-    ((s.P.markers s.slots s.top).read L).Bound (s.basal L.series)
-      <| Asymptotic.const L.U s.markerCost := by
-  refine Read.UB.bound <| Read.UB.mono ?_ le_rfl <| s.P.read_markers_le_tap L s.slots
-  simp only [hs.markers_eq, Test.read_sum, markerCost, Finset.mul_sum, map_sum, ← mul_assoc]
-  exact Read.ub_finset_sup fun _ _ =>
-    Read.ub_finset_sup fun _ _ => s.P.read_marker_ub L _ _ hs.base_le_top
+theorem tags_valid [L.WindowLaws] (hs : s.Valid g) : tags r |>.Valid F tile v <| g.r 12000 where
+  markers := (by
+    refine Read.UB.bound <| Read.UB.mono J le_rfl <| s.P.read_markers_le_tap L s.slots
+    simp only [hs.markers_eq, Test.read_sum, markerCost, Finset.mul_sum, map_sum, ← mul_assoc]
+    exact Read.ub_finset_sup μ _ _ Read.ub_finset_sup μ _ _ s.P.read_marker_ub L _ _
+        hs.base_le_top :
+          s.P.markers s.slots s.top |>.read L |>.Bound F s.basal L.series
+      <| Asymptotic.const L.U s.markerCost)
+  supply {«W» x} hx {a j} ha {d} hd i := by
 
-theorem tags_valid [L.WindowLaws] (hs : s.Valid g) : (tags r).Valid (tile v) <| g.r 12000 where
-  markers := marker_bound hs
-  supply {W x} hx {a j} ha {d} hd i := by
-    have hread := s.P.sees_markers.mp hx
     exact r.supply _ (s.P.feeds_out x a
-      (le_trans (by gcongr; exact hd.2) hs.spacious)
-      (hread.2 a _ <| by
-      simpa only [hs.slots_eq] using Multiset.mem_sum.mpr ⟨j, ha, by simp⟩) i) (hs.slot_le j)
-        (hs.base_nonneg.trans hd.1) hd.2
-  joint := joint r hs
-  ceil j _ hd := r.ceil _ (hs.slot_le j) (hs.base_nonneg.trans hd.1) hd.2
-  stable j _ hd a := r.stable _ a (hs.slot_le j) (hs.base_nonneg.trans hd.1) hd.2
+      G le_trans (by gcongr; exact hd.2) hs.spacious
+      ((s.P.sees_markers.mp hx).2 a _ <| by
+      simpa only [hs.slots_eq] using Multiset.mem_sum.mpr receipt j ha by simp) i) F hs.slot_le j
+        F hs.base_nonneg.trans hd.1 hd.2
+  joint := ν a by
+    let b := s.labels a |>.map <| slotEmb hs
+    have h := r.joint V tile v play F ModO.modO_rep _ (by
+      intro i hi
+      obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hi
+      exact hs.slot_le j) (by
+      intro i hi j hj hne
+      obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hi
+      obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hj
+      exact hs.slot_disjoint (hne <| congrArg _ ·) : (b : Set <| Slot K).Pairwise _)
+        hs.base_nonneg hs.base.2
+    simp only [b, Finset.sup_map, Finset.sum_map, Angle.cut_J, Angle.mass_mid, mul_assoc] at h
+    simp only [← Finset.sum_mul, ← Finset.mul_sum, mul_assoc]
+    assumption
+  ceil j _ hd := r.ceil _ F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
+  stable j _ hd a := r.stable _ a F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
   defect j d hd := by
-    apply (r.defect _ (hs.slot_le j) (hs.base_nonneg.trans hd.1) hd.2 le_rfl).le.trans
+    apply r.defect _ F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2 le_rfl |>.le.trans
     simp [band, mul_assoc]

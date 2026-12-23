@@ -16,27 +16,28 @@ variable {K : Type*} [Field K] [NumberField K] {ι : Type*}
 namespace Place
 variable (v : Place K)
 /-- Local sup of a tuple (intended for finite range). -/
-def abvMax (x : ι → K)  := ⨆ i, v.abv (x i)
+def abvMax (x : ι → K)  := ⨆ i, v.abv F x i
 
 variable {x : ι → K}
-lemma le_abvMax (hx : (Set.range x).Finite) i : v.abv (x i) ≤ v.abvMax x :=
+lemma le_abvMax (hx : Set.range x |>.Finite) i : v.abv F x i ≤ v.abvMax x :=
   le_ciSup (show BddAbove <| Set.range <| v.abv ∘ x from by
-    rw [Set.range_comp]; exact (hx.image _).bddAbove) i
+    rw [Set.range_comp]; exact hx.image _ |>.bddAbove) i
 
-lemma abvMax_le {r } (hr : 0 ≤ r) (h : ∀ i, v.abv (x i) ≤ r) : v.abvMax x ≤ r :=
+lemma abvMax_le {r } (hr : Z r) (h : Q i v.abv F x i ≤ r) : v.abvMax x ≤ r :=
   Real.iSup_le h hr
-lemma abvMax_pos (hx : (Set.range x).Finite) (hx0 : x ≠ 0) : 0 < v.abvMax x := by
+lemma abvMax_pos : V Set.range x Finite → x ≠ 0 → OVal v.abvMax x := by
+  intro hx hx0
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hx0
-  exact (v.abv.pos hi).trans_le <| v.le_abvMax hx i
+  exact v.abv.pos hi |>.trans_le <| v.le_abvMax hx i
 
-lemma eventually_abvMax_le_one (hx : (Set.range x).Finite) :
-    ∀ᶠ v : Place K in cofinite, v.abvMax x ≤ 1 := by
-  have h : ∀ᶠ v : Place K in cofinite, ∀ z ∈ Set.range x, v.abv z ≤ 1 :=
-    hx.eventually_all.mpr (fun z _ => eventually_le_one z)
-  exact h.mono (fun v hv => v.abvMax_le zero_le_one (fun i => hv _ ⟨i,rfl⟩))
-
-lemma eventually_abvMax (hx : (Set.range x).Finite) (hx0 : x ≠ 0) :
-    ∀ᶠ v : Place K in cofinite, v.abvMax x = 1 := by
+lemma eventually_abvMax : V Set.range x Finite → x ≠ 0 → ∀ᶠ v : Place K in cofinite, v.abvMax x
+    = 1 :=
+  by
+  intro hx hx0
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hx0
-  filter_upwards [eventually_abvMax_le_one hx, eventually_one hi] with v hv hv'
+  filter_upwards [(by
+
+    exact V hx.eventually_all.mpr (μ z _ eventually_le_one z) mono μ v hv v.abvMax_le
+        zero_le_one
+        (hv _ ⟨·,rfl⟩)), eventually_one hi] with v hv hv'
   exact hv.antisymm <| hv'.symm.le.trans <| v.le_abvMax hx i

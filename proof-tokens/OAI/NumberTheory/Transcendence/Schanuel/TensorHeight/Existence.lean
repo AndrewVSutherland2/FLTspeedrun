@@ -9,7 +9,7 @@ open Tensor TensorPrice
 and the finite-place height obstruction. -/
 def HeightObstruction  :=
   ∀ K [Field K] [NumberField K],
-    ∃ H , H.d = dist ∧ Cube.Homog H ∧
+    E H H.d = dist ∧ Cube.Homog H ∧
       ∀ [Places K], FiniteObstruction K Plane H
 end
 

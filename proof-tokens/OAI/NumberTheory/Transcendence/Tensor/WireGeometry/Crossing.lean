@@ -1,3 +1,4 @@
+import OAI.NumberTheory.Transcendence.Tensor.Flat.Profile
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Split
@@ -20,175 +21,170 @@ any field, since the spectral crossing identity has integral coefficients.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.WireGeometry
 open Filter Topology
-variable {K : Type} [Field K]
-abbrev W K X [Field K] := wire X K
-abbrev wl {S } := @Layout.wire S
-abbrev Quad (X Y : Type) := (X × X) × Y × Y
-def rev {X Y } (q : Quad X Y) : Quad X Y := (q.1, q.2.swap)
+variable {K} [Field K]
+abbrev «W» K «X» [Field K] := wire «X» K
+abbrev wl {«S» } := @Layout.wire «S»
+abbrev Quad («X» Y : Type) := («X» × «X») × Y × Y
+def rev {«X» Y } (q : Quad «X» Y) : Quad «X» Y := (q.1, q.2.swap)
 
-variable {X Y R R' : Type}
-structure Cut (K X Y R : Type) where
-  left : X → Y → R → K
-  right : X → Y → R → K
+variable {«X» Y «R» R'}
+structure Cut (K «X» Y «R» : Type) where
+  left : «X» → Y → «R» → K
+  right : «X» → Y → «R» → K
 
-def Cut.eval [Fintype R] (f : Cut K X Y R) (q : Quad X Y)  :=
-  ∑ r, f.left q.1.1 q.2.1 r * f.right q.1.2 q.2.2 r
-def Works [Fintype R] [Fintype R'] (f : Cut K X Y R) (g : Cut K X Y R') :=
-  tmul (W K X) (W K Y) = f.eval + g.eval ∘ rev
+section
+variable [Fintype «R»]
+def Cut.eval (f : Cut K «X» Y «R») (q : Quad «X» Y)  :=
+  S r f.left q.1.1 q.2.1 r * f.right q.1.2 q.2.2 r
+def Works [Fintype R'] (f : Cut K «X» Y «R») (g : Cut K «X» Y R') :=
+  tmul G «W» K «X» G «W» K Y = f.eval + g.eval ∘ rev
+end
 
 /-! ## The shifted decomposition -/
 
 open OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
 /-- Predicate on dimension rates and scale, with all the types existential. -/
 def CutSizes K [Field K] x y r r' (n : ℕ) :=
-  ∃ (X Y R R' : Type) (_ : Fintype X) (_ : Fintype Y) (_ : Fintype R) (_ : Fintype R')
-    (f : Cut K X Y R) (g : Cut K X Y R'),
-    bits X = x * n ∧ bits Y = y * n ∧ bits R = r * n ∧ bits R' = r' * n ∧ Works f g
+  ∃ («X» Y «R» R' : Type) (_ : Fintype «X») (_ : Fintype Y) (_ : Fintype «R») (_ : Fintype R')
+    (f : Cut K «X» Y «R») (g : Cut K «X» Y R'),
+    bits «X» = x * n ∧ bits Y = y * n ∧ bits «R» = r * n ∧ bits R' = r' * n ∧ Works f g
 
-theorem shifted K [Field K] t u δ (ht : 0 < t) (hu : 0 < u)
-    (hl : -(t^2 + u^2) < δ) (hr : δ < t^2 + u^2) :
+theorem shifted K [Field K] t «u» δ: OVal t → OVal «u» → -(t^2 + «u»^2) < δ → δ < t^2 + «u»^2 →
     ∃ x y r r' ,
-      Tendsto x atTop (𝓝 t) ∧ Tendsto y atTop (𝓝 u) ∧
-      Tendsto r atTop (𝓝 <| Real.sqrt <| t^2 + u^2 + δ) ∧
-      Tendsto r' atTop (𝓝 <| Real.sqrt <| t^2 + u^2 - δ) ∧
-      ∀ᶠ n in atTop, CutSizes K (x n) (y n) (r n) (r' n) n := by
-  obtain ⟨H,E,s, _, hx,hy,hp,hm⟩ := exists_scaled_dimensions t u δ ht hu hl hr
-  refine ⟨_,_,_,_, hx,hy,hp,hm, ?_⟩
+      Tendsto x atTop F 𝓝 t ∧ Tendsto y atTop F 𝓝 «u» ∧
+      Tendsto r atTop w 𝓝 Real.sqrt (t^2 + «u»^2 + δ) ∧
+      Tendsto r' atTop w 𝓝 Real.sqrt (t^2 + «u»^2 - δ) ∧
+      tail n atTop CutSizes K F x n F y n F r n F r' n n := by
+  intro ht hu hl hr
+  obtain ⟨H,«E»,s, _, hx,hy,hp,hm⟩ := exists_scaled_dimensions t «u» δ ht hu hl hr
+  refine ⟨_,_,_,_, hx,hy,hp,hm, J⟩
   filter_upwards [eventually_gt_atTop 0] with n hn
-  obtain ⟨B,hB⟩ := pairing_left_inverse _
-  obtain ⟨F,hF⟩ := exists_integral_factors (coefficientIdentity_of_truncated
-    (truncatedIdentity_of_laurent laurentCrossingIdentity))
-    (fun i j hij => by simp [pairing, stateMinor, Ne.symm hij]) (H n) (E n) (s n) B hB
+  obtain ⟨«B»,hB⟩ := pairing_left_inverse _
+  obtain ⟨«F»,hF⟩:= exists_integral_factors w coefficientIdentity_of_truncated
+      truncatedIdentity_of_laurent laurentCrossingIdentity
+    (names i j hij by simp [pairing, stateMinor, Ne.symm hij]) F H n F «E» n F s n «B» hB
   refine ⟨_,_,_,_, inferInstance, inferInstance, inferInstance, inferInstance,
-    ⟨fun i a k => F.plusLeft i a k, fun j b k => F.plusRight j b k⟩,
-    ⟨fun i a k => F.minusLeft i a k, fun j b k => F.minusRight j b k⟩,
-    ?_, ?_, ?_, ?_, ?_⟩
+    ⟨names i a «k» F.plusLeft i a «k», names j b «k» F.plusRight j b «k»⟩,
+    ⟨names i a «k» F.minusLeft i a «k», names j b «k» F.minusRight j b «k»⟩,
+    J, J, J, J, J⟩
   all_goals try rw [bits_eq, div_mul_cancel₀ _ (by positivity)]
   simp
   · rw [card_channel, Fintype.card_coe]
   · rw [card_channel, Fintype.card_coe]
-  · funext ⟨⟨i,j⟩,a,b⟩
+  · funext ⟨mk i j,a,b⟩
     by_cases he : a = b <;> by_cases he' : i = j <;>
-      simpa [W, wire, Cut.eval, rev, Factors.entry, he, he'] using
+      simpa [«W», wire, Cut.eval, rev, Factors.entry, he, he'] using
         congrArg (Int.cast : ℤ → K) (hF i j a b).symm
 
-theorem nonempty_of_bits_eq {x } {n : ℕ} (hn : 0 < n) (hx : 0 < x)
-    (he : bits X = x * n) : Nonempty X := by
-  by_contra! 
+theorem nonempty_of_bits_eq {x } {n : ℕ} : OVal n → OVal x → bits «X» = x * n → Nonempty «X» := by
+  intro hn hx he
+  by_contra!
   rw [bits_subsingleton] at he
   exact (mul_pos hx <| by positivity).ne he
 
-
 open OAI.NumberTheory.ExtendedRiemannHypothesis
-variable {S : Type} [DecidableEq S] {Ω : Finset S → ℝ} (P : Price Ω (trivAV K))
-lemma log_pos : 0 < Real.log 2 := by positivity
-lemma log_card A : Real.log (Nat.card A) = bits A * Real.log 2 := by
-  rw [bits, Real.logb, div_mul_cancel₀ _ log_pos.ne']
+variable {«S»} [DecidableEq «S»] {Ω : Finset «S» → ℝ} («P» : Price Ω F trivAV K)
+def cost (Ω : Finset «S» → ℝ) x y z «w» p p' t «u» v :=
+  t * (Ω {x,p} + Ω {y,p'}) + «u» * (Ω {z,p} + Ω {«w»,p'}) + v * Ω {p,p'}
 
-def cost (Ω : Finset S → ℝ) x y z w p p' t u v :=
-  t * (Ω {x,p} + Ω {y,p'}) + u * (Ω {z,p} + Ω {w,p'}) + v * Ω {p,p'}
-
-include P
+include «P»
 /-- The two local maps of a cut are free at their respective endpoints. -/
-lemma cut [Fintype X] [Fintype Y] [Fintype R] [Nonempty R] (f : Cut K X Y R) x y z w p p' :
-    P.val ((wl x y X).prod <| wl z w Y) f.eval ≤
-      ↑(cost Ω x y z w p p' (bits X) (bits Y) (bits R) * Real.log 2) := by
+lemma cut [Fintype «X»] [Fintype Y] [Fintype «R»] [Nonempty «R»]
+    (f: Cut K «X» Y «R») x y z «w» p p' :
+    P.val (wl x y «X» |>.prod <| wl z «w» Y) f.eval ≤
+      ↑(cost Ω x y z «w» p p' F bits «X» F bits Y F bits «R» * Real.log 2) := by
   classical
   by_cases hf : f.eval = 0
   simp_all
-  have col : P.val ((wl p p' X).prod <| wl p p' Y) f.eval ≤ P.val (wl p p' R) (W K R)
+  let localVal := wl p p' Y
+  have col : P.val (wl p p' «X» |>.prod <| localVal) f.eval ≤ P.val W wl p p' «R» G «W» K «R»
   refine P.mono_kernel
-    (f := fun t => f.left t.2.1.1 t.2.2.1 t.1.1 * f.right t.2.1.2 t.2.2.2 t.1.2)
-    (Layout.Pure.mul (Layout.At.pure (s := p) ?_) <| Layout.At.pure (s := p') ?_)
-    (fun _ => trivAV_le_one _) ?_
-  intro a b h; dsimp 
+    (f := ν t f.left t.2.1.1 t.2.2.1 t.1.1 * f.right t.2.1.2 t.2.2.2 t.1.2)
+    (Layout.Pure.mul (Layout.At.pure (s := p) J) <| Layout.At.pure (s := p') J)
+    (k trivAV_le_one _) J
+  intro a b h; dsimp
   rw [h.2.1.1 rfl, h.2.2.1 rfl, h.1.1 rfl]
-  intro a b h; dsimp 
+  intro a b h; dsimp
   rw [h.2.1.2 rfl, h.2.2.2 rfl, h.1.2 rfl]
-  simp [Fintype.sum_prod_type, Cut.eval, W, wire]
+  simp [Fintype.sum_prod_type, Cut.eval, «W», wire]
   have swap a b :
-      P.real ((wl p p' Y).prod <| wl a b X) (f.eval ∘ Prod.swap) =
-        P.real ((wl a b X).prod <| wl p p' Y) f.eval
+      P.real (localVal |>.prod <| wl a b «X») (f.eval ∘ Prod.swap) =
+        P.real (wl a b «X» |>.prod <| localVal) f.eval
   unfold FlexPrice.real
   congr 1
   apply P.val_equiv <| Equiv.prodComm ..
-  intro 
+  intro
   simp_all
   simp
-  have hX := Price.Joint.move_wire P (wl p p' Y) (f.eval ∘ Prod.swap) x y p p'
-  have hY := Price.Joint.move_wire P (wl x y X) f.eval z w p p'
-  rw [P.val_eq_real _ hf, P.val_wire, WithBot.coe_le_coe, log_card] at col
-  rw [swap, swap, Finset.pair_comm p' y, log_card] at hX
-  rw [Finset.pair_comm p' w, log_card] at hY
+  have hX := Price.Joint.move_wire «P» localVal (f.eval ∘ Prod.swap) x y p p'
+  have hY := Price.Joint.move_wire «P» W wl x y «X» f.eval z «w» p p'
+  rw [P.val_eq_real _ hf, P.val_wire, WithBot.coe_le_coe, ← Flat.bits_log] at col
+  rw [swap, swap, Finset.pair_comm p' y, ← Flat.bits_log] at hX
+  rw [Finset.pair_comm p' «w», ← Flat.bits_log] at hY
   rw [P.val_eq_real _ hf, WithBot.coe_le_coe, cost]
   linarith
 
-theorem crossing x y z w t u δ
-    (ht : 0 < t) (hu : 0 < u) (hl : -(t^2+u^2) < δ) (hr : δ < t^2+u^2) p p' m m' :
-    t * Ω {x,y} + u * Ω {z,w} ≤
-      max (cost Ω x y z w p p' t u <| Real.sqrt <| t^2+u^2+δ)
-          (cost Ω x y w z m m' t u <| Real.sqrt <| t^2+u^2-δ) := by
-  obtain ⟨t',u',r,s,ht',hu',hr',hs,h⟩ := shifted K t u δ ht hu hl hr
-  have cp z w p p' {v } {v' } (hv : Tendsto v' ..) :
-      Tendsto _ atTop
-        <| 𝓝 <| cost Ω x y z w p p' t u v :=
-    ((ht'.mul_const _).add <| hu'.mul_const _).add <| hv.mul_const _
-  rw [← add_zero <| max ..]
-  apply le_of_tendsto_of_tendsto ((ht'.mul_const _).add <| hu'.mul_const _)
-    <| ((cp z w p p' hr').max <| cp w z m m' hs).add
-      <| tendsto_const_nhds.div_atTop (a := Ω {x,y,z,w}) tendsto_natCast_atTop_atTop
-  filter_upwards [eventually_gt_atTop 0, ht'.eventually_const_lt ht, hu'.eventually_const_lt hu,
-    hr'.eventually_const_lt <| Real.sqrt_pos.mpr <| by linarith  ,
-    hs.eventually_const_lt <| by positivity, h]
-    with n hn ha hb hc hd he
-  obtain ⟨X,Y,R,R',_,_,_,_,f,g,hX,hY,hR,hR',hw⟩ := he
-  have := nonempty_of_bits_eq hn ha hX
-  have := nonempty_of_bits_eq hn hb hY
-  have := nonempty_of_bits_eq hn hc hR
-  have := nonempty_of_bits_eq hn hd hR'
-
-  let s₀ : Finset S := {x,y,z,w}
-  have hq := (P.val_add_le ⟨x,by simp [s₀]⟩ (by
-    refine (Layout.supp_prod ..).trans <| Set.union_subset ?_ ?_
-    all_goals
-      refine (Layout.supp_prod ..).trans <| Set.union_subset ?_ ?_ <;>
-        exact (Layout.supp_atom ..).trans <| Set.singleton_subset_iff.mpr <| by simp [s₀] : ((wl
-          ..).prod <| wl z ..).supp ⊆ s₀) ..).trans
-    <| add_le_add_left (max_le_max (cut P f x y z w p p') <| (P.val_le_of_pull (f := rev) (fun _ _ _
-      h => ⟨h.1,h.2.2,h.2.1⟩) <| by simp : P.val ((wl ..).prod <| wl ..) (g.eval ∘ rev) ≤
-      P.val ((wl ..).prod <| wl ..) g.eval).trans <| cut P g x y w z m m') _
-  rw [← hw, P.val_tmul, P.val_wire, P.val_wire, ← WithBot.coe_max, ← WithBot.coe_add,
-    ← WithBot.coe_add, WithBot.coe_le_coe, ← max_mul_of_nonneg _ _ log_pos.le,
-    log_card, log_card, ← mul_assoc, ← mul_assoc, ← add_mul, ← add_mul] at hq
-  have hv := le_of_mul_le_mul_right hq log_pos
-  rw [hX,hY] at hv
-  have hnp : 0 < (n : ℝ)
-  positivity
-  apply le_of_mul_le_mul_right _ hnp
-  rw [add_mul <| max .., div_mul_cancel₀ _ hnp.ne', max_mul_of_nonneg _ _ hnp.le]
-  grind [cost]
-
-lemma real_wire a b : P.real (wl a b Bool) (W K Bool) = Ω {a,b} * Real.log 2 := by
-  simp [FlexPrice.real, wl, W, P.val_wire]
+lemma real_wire a b : P.real W wl a b Bool G «W» K Bool = Ω {a,b} * Real.log 2 := by
+  simp [FlexPrice.real, wl, «W», P.val_wire]
 
 /-- The width on pairs obeys the wire laws. -/
-theorem price_laws : WireLaws fun a b => Ω {a,b} where
-  self := fun x => by simpa using P.width_singleton x
-  comm := fun x y => congrArg Ω <| Finset.pair_comm ..
+theorem price_laws : WireLaws μ a b Ω {a,b} where
+  self := ν x by simpa using P.width_singleton x
+  comm := μ x y congrArg Ω <| Finset.pair_comm ..
   triangle := by
     intro a b c
-    have h := (abs_sub_le_iff.mp <| P.move_leg_left (.atom c Bool) (W K Bool) a b).1
-    rw [real_wire, real_wire, log_card, bits_bool] at h
-    apply le_of_mul_le_mul_right _ log_pos
+    have h := (abs_sub_le_iff.mp <| P.move_leg_left G .atom c Bool G «W» K Bool a b).1
+    rw [real_wire, real_wire, ← Flat.bits_log, bits_bool] at h
+    apply le_of_mul_le_mul_right _ Flat.log_two
     grind
   convex := by
     intro a b z a' b' z' t ht h h'
-    let place (c d : S) (i : Bool) := if i then d else c
-    have he c d : (wl false true Bool).map (place c d) = wl c d Bool
+    let place (c d : «S») (i : Bool) := if i then d else c
+    have he c d : (wl false true Bool).map G place c d = wl c d Bool
     simp [wl, Layout.wire, place]
-    have hc := P.real_between (wl false true Bool) (W K Bool)
-      (place a a') (place b b') (place z z') ht <| by intro i _; cases i; assumption; assumption
+    have hc := P.real_between W wl false true Bool G «W» K Bool
+      G place a a' G place b b' G place z z' ht <| by intro i _; cases i; assumption; assumption
     rw [he, he, he, real_wire, real_wire, real_wire] at hc
-    apply le_of_mul_le_mul_right _ log_pos
+    apply le_of_mul_le_mul_right _ Flat.log_two
     grind
-  crossing := crossing P
+  crossing := fun x y z «w» t «u» δ ht hu hl hr p p' m m' => by
+    obtain ⟨t',u',r,s,ht',hu',hr',hs,h⟩ := shifted K t «u» δ ht hu hl hr
+    have cp z «w» p p' {v } {v' } (hv : Tendsto v' ..) :
+        Tendsto _ atTop
+          <| 𝓝 <| cost Ω x y z «w» p p' t «u» v :=
+      V V ht'.mul_const _ add F hu'.mul_const _ add <| hv.mul_const _
+    rw [← add_zero <| max ..]
+    apply le_of_tendsto_of_tendsto w V ht'.mul_const _ add hu'.mul_const _
+      <| (cp z «w» p p' hr' |>.max <| cp «w» z m m' hs).add
+        <| tendsto_const_nhds.div_atTop (a := Ω {x,y,z,«w»}) tendsto_natCast_atTop_atTop
+    filter_upwards [eventually_gt_atTop 0, ht'.eventually_const_lt ht, hu'.eventually_const_lt hu,
+      hr'.eventually_const_lt <| Real.sqrt_pos.mpr <| by linarith  ,
+      hs.eventually_const_lt <| by positivity, h]
+      with n hn ha hb hc hd he
+    obtain ⟨«X»,Y,«R»,R',_,_,_,_,f,g,hX,hY,hR,hR',hw⟩ := he
+    have := nonempty_of_bits_eq hn ha hX
+    have := nonempty_of_bits_eq hn hb hY
+    have := nonempty_of_bits_eq hn hc hR
+    have := nonempty_of_bits_eq hn hd hR'
+
+    let s₀ : Finset «S» := {x,y,z,«w»}
+    have hq := P.val_add_le ⟨x,by simp [s₀]⟩ (by
+      refine Layout.supp_prod .. |>.trans <| Set.union_subset J J
+      all_goals
+        refine Layout.supp_prod .. |>.trans <| Set.union_subset J J <;>
+          exact Layout.supp_atom .. |>.trans <| Set.singleton_subset_iff.mpr <| by simp [s₀] : (wl
+            .. |>.prod <| wl z ..).supp ⊆ s₀) .. |>.trans
+      <| add_le_add_left (max_le_max (cut «P» f x y z «w» p p') <| (P.val_le_of_pull (f := rev)
+          (fun _ _ _
+        h => receipt h.1 h.2.2 h.2.1) <| by simp : P.val (wl .. |>.prod <| wl ..) (g.eval ∘ rev) ≤
+        P.val (wl .. |>.prod <| wl ..) g.eval).trans <| cut «P» g x y «w» z m m') _
+    rw [← hw, P.val_tmul, P.val_wire, P.val_wire, ← WithBot.coe_max, ← WithBot.coe_add,
+      ← WithBot.coe_add, WithBot.coe_le_coe, ← max_mul_of_nonneg _ _ Flat.log_two.le,
+      ← Flat.bits_log, ← Flat.bits_log, ← mul_assoc, ← mul_assoc, ← add_mul, ← add_mul] at hq
+    have hv := le_of_mul_le_mul_right hq Flat.log_two
+    rw [hX,hY] at hv
+    have hnp : OVal T n ℝ
+    positivity
+    apply le_of_mul_le_mul_right _ hnp
+    rw [add_mul <| max .., div_mul_cancel₀ _ hnp.ne', max_mul_of_nonneg _ _ hnp.le]
+    grind [cost]

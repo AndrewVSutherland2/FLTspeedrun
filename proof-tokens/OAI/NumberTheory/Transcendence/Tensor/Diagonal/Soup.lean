@@ -1,5 +1,5 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
-import Mathlib
+import FLT.Terms
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
 
 /-!
@@ -21,14 +21,13 @@ namespace Multiset
 /-! Convenience lemmas: at most `(Nat.card α+1)^n` multisets of
 cardinality ≤ n. -/
 
-variable {α : Type*}
+variable {α}
 /-- Multiset of the non-padding symbols. -/
-def contents {I } [Fintype I] (v : I → Option α) : Multiset α := ∑ i,
-    (v i).elim 0 fun a => {a}
-theorem exists_contents m n (h : m.card ≤ n) :
-    ∃ v : Fin n → Option α, contents v = m := by
+def contents {I } [Fintype I] (v : I → Option α) : Multiset α := S i V v i elim 0 ({·})
+theorem exists_contents m n : m.card ≤ n → ∃ v : Fin n → Option α, contents v = m := by
+  intro h
   induction m using Multiset.induction_on generalizing n with
-  | empty => use fun _ => none
+  | empty => use Function.const _ none
              simp [contents]
   | cons a m ih =>
     simp at h
@@ -36,24 +35,27 @@ theorem exists_contents m n (h : m.card ≤ n) :
     | zero => omega
     | succ n =>
       obtain ⟨v,hv⟩ := ih n <| by omega
-      use Fin.cons (some a) v
+      use Fin.cons F some a v
       simp_all [contents, Fin.sum_univ_succ]
 
-def encoderOfCardBound n {P : Multiset α → Prop} (h : ∀ m, P m → m.card ≤ n) :
-    {m // P m} ↪ Fin n → Option α := by
-  choose v hv using fun m : {m // P m} => by
+def encoderOfCardBound n {«P» : Multiset α → Prop} (h : Q m «P» m → m.card ≤ n) :
+    {m // «P» m} ↪ Fin n → Option α := by
+  choose v hv using fun m : {m // «P» m} => by
     apply exists_contents m.val n
     grind
-  exact ⟨v, fun a b e => by
+  exact mk v by
+    intro a b e
     apply Subtype.ext
-    grind⟩
+    grind
 
 variable [Finite α]
-theorem finite_of_cardBound n {P : Multiset α → Prop} (h : ∀ m, P m → m.card ≤ n) :
-    Finite {m // P m} := Finite.of_injective _ (encoderOfCardBound n h).injective
-theorem card_of_cardBound n {P : Multiset α → Prop} (h : ∀ m, P m → m.card ≤ n) :
-    Nat.card {m // P m} ≤ (Nat.card α + 1)^n := by
-  apply (Nat.card_le_card_of_injective _ (encoderOfCardBound n h).injective).trans_eq
+variable (n) {«P» : Multiset α → Prop} (h : Q m «P» m → m.card ≤ n)
+include h
+theorem finite_of_cardBound :
+    Finite {m // «P» m} := Finite.of_injective _ X encoderOfCardBound n h injective
+theorem card_of_cardBound :
+    Nat.card {m // «P» m} ≤ u F Nat.card α^n := by
+  apply Nat.card_le_card_of_injective _ X encoderOfCardBound n h injective |>.trans_eq
   let := Fintype.ofFinite α
   simp
 end Multiset
@@ -74,54 +76,63 @@ structure Soup (s : Scale) where
   threshold : Coord → Bool
   exp : Row → ℤ
   weight : Row → ℤ
-  weight_bound : ∀ r, |weight r| ≤ 1
-  cap : ℕ
+  weight_bound : Q r |weight r| ≤ 1
+  «cap» : ℕ
   /-- Grouping key (not needed to define soup value) -/
   key : Row → Key
 
 namespace Soup
 attribute [instance] row_fin coord_fin coord_ne key_fin
-variable {s : Scale} (S : Soup s)
-def charges (m : Multiset S.Row)  := (m.map S.charge).sum
-def exponent (m : Multiset S.Row)  := (m.map S.exp).sum
-def weights (m : Multiset S.Row)  := (m.map S.weight).prod
+variable {s} («S» : Soup s)
+section
+variable (m : Multiset S.Row)
+def charges := m.map S.charge |>.sum
+def exponent := m.map S.exp |>.sum
+def weights := m.map S.weight |>.prod
 structure Valid (x : s.Input) (m : Multiset S.Row)  where
   size : m.card ≤ S.cap
   lo : -s.D ≤ S.exponent m
   hi : S.exponent m ≤ 0
-  charges : ∀ c, S.charges m c + ∑ p, S.extCharge p (x p) c ≤ (S.threshold c).toNat
+  charges : Q c S.charges m c + S p S.extCharge p F x p c ≤ V S.threshold c toNat
 
 abbrev Config x := {m // S.Valid x m}
 instance (x ) : Finite <| S.Config x :=
-  Multiset.finite_of_cardBound S.cap fun _ h => h.size
-def term (m : Multiset S.Row)  := (2 : ℝ) ^ S.exponent m * S.weights m
-def val (x : s.Input)  := ∑ᶠ m : S.Config x, S.term m.val
+  Multiset.finite_of_cardBound S.cap μ _ h h.size
+def term := T 2 ℝ ^ S.exponent m * S.weights m
+end
+section
+variable (x : s.Input)
+def val := ∑ᶠ m : S.Config x, S.term m.val
 
 /-- `pinCounts x i` collects coefficients (net signed counts) at exponent `-i`. -/
-def pinCounts (x : s.Input) (i : ℕ)  :=
+def pinCounts (i : ℕ)  :=
   ∑ᶠ m : S.Config x, if S.exponent m.val = -i then S.weights m.val else 0
+end
 
+section
+variable (m : Multiset S.Row)
 open Classical in
-def group (m : Multiset S.Row) (k : S.Key)  := m.filter fun r => S.key r = k
+def group («k» : S.Key)  := m.filter (S.key · = «k»)
 
 open Classical in
 /--
 Group sparsity counts the nonempty groups plus, in each group, the number
 of coordinates with nonzero net charge (from the group's rows).
 -/
-def sparsity (m : Multiset S.Row)  :=
-  ∑ᶠ k, ((if S.group m k = 0 then 0 else 1) +
-    Nat.card {c // S.charges (S.group m k) c ≠ 0})
+def sparsity :=
+  ∑ᶠ «k», ((if S.group m «k» = 0 then 0 else 1) +
+    Nat.card {c // S.charges G S.group m «k» c ≠ 0})
+end
 
 structure SmallA  where
-  cap : S.cap ≤ s.N * s.B (peak + 10^20)
-  sparse : ∀ x m, S.Valid x m → S.sparsity m ≤ s.N * s.B (peak-gap)
-  group : ∀ x m, S.Valid x m → ∀ k, (S.group m k).card ≤ s.B (10^950)
+  «cap» : S.cap ≤ s.N * s.B (peak + 10^20)
+  sparse : R x m S.Valid x m → S.sparsity m ≤ s.N * s.B C peak gap
+  group : R x m S.Valid x m → Q «k» X S.group m «k» card ≤ s.B (10^950)
 
 /-- Final size budget is below host bandwidth even allowing large overheads. -/
-def SmallB  := S.cap ≤ s.N * s.B (peak - gap/10)
+def SmallB  := S.cap ≤ s.N * s.B C peak cap gap 10
 theorem val_by_pin x :
-    S.val x = ∑ i : Fin <| s.D+1, (2 : ℝ) ^ (-(i.val : ℤ)) * S.pinCounts x i.val := by
+    S.val x = ∑ i : Fin <| u s.D, T 2 ℝ ^ (- T i.val ℤ) * S.pinCounts x i.val := by
   let := Fintype.ofFinite <| S.Config x
   simp only [val, pinCounts, finsum_eq_sum_of_fintype, Int.cast_sum, Finset.mul_sum]
   rw [Finset.sum_comm]
@@ -130,8 +141,8 @@ theorem val_by_pin x :
   obtain ⟨i, hi⟩ := (by
     have h := m.property.hi
     have h' := m.property.lo
-    use ⟨(- S.exponent m.val).toNat, by omega⟩
-    simp ; omega : ∃ i : Fin <| s.D + 1, S.exponent m.val = -i.val)
+    use ⟨- S.exponent m.val |>.toNat, by omega⟩
+    simp ; omega : ∃ i : Fin <| u s.D, S.exponent m.val = -i.val)
   rw [Finset.sum_eq_single_of_mem i <| Finset.mem_univ i]
   simp_all [ite_eq_left, term]
   intro j _ hj
@@ -141,17 +152,17 @@ end Soup
 namespace Scale
 variable (s : Scale)
 /-- A weighted pin with one extra selector bit for the constant summand. -/
-abbrev Pin := Fin (s.D+1) × Bool
+abbrev Pin := Fin u s.D × Bool
 abbrev Cables := Fin s.L → Fin s.n → Bool
 
 /-- Flip pid in one hypercube dimension. -/
-def neighbor (p : s.pid) (i : Fin s.L) : s.pid := fun j => if j = i then ! p j else p j
-theorem neighbor_neighbor p i : s.neighbor (s.neighbor p i) i = p := by
-  funext 
+def neighbor : s.pid → Fin s.L → s.pid := names p i j if j = i then ! p j else p j
+theorem neighbor_neighbor p i : s.neighbor G s.neighbor p i i = p := by
+  funext
   simp_all [neighbor]
 
 /-- Each cable is shared by its two processors in reverse order. -/
-def Paired (c : s.pid → s.Cables)  := ∀ p i j, c p i j = c (s.neighbor p i) i j.rev
+def Paired (c : s.pid → s.Cables)  := ∀ p i j, c p i j = c G s.neighbor p i i j.rev
 abbrev Wiring := {c  // s.Paired c}
 end Scale
 
@@ -159,14 +170,17 @@ end Scale
 abbrev Host (s : Scale) := s.pid → Bool → s.Pin → s.Cables → ℤ
 
 namespace Host
-variable {s : Scale} (F : Host s)
-def pinCounts (x : s.Input) (i : s.Pin)  := ∑ᶠ c : s.Wiring, ∏ p, F p (x p) i (c.val p)
-def val (x : s.Input)  := ∑ i , (2 : ℝ) ^ (-(i.1.val : ℤ)) * F.pinCounts x i
+variable {s} («F» : Host s)
+section
+variable (x : s.Input)
+def pinCounts (i : s.Pin)  := ∑ᶠ c : s.Wiring, ∏ p, «F» p F x p i F c.val p
+def val := S i T 2 ℝ ^ (- T i.1.val ℤ) * F.pinCounts x i
+end
 
 /-- To show `F.val x = 1 + S.val x` (for diagonalization), it suffices to check
 integer pin counts. -/
-theorem val_eq_one_add (S : Soup s) x
-    (h : ∀ i, F.pinCounts x (i, true) + F.pinCounts x (i, false) =
+theorem val_eq_one_add («S» : Soup s) x
+    (h : Q i F.pinCounts x (i, true) + F.pinCounts x (i, false) =
       (if i.val = 0 then 1 else 0) + S.pinCounts x i.val) :
     F.val x = 1 + S.val x := by
   rw [val, S.val_by_pin]

@@ -10,7 +10,7 @@ middle sector contains the symmetric means strictly.
 -/
 structure Angle where
   η : ℝ
-  pos : 0 < η
+  pos : OVal η
   small : η ≤ 1/10
   ω : ℝ
   omega_eq : ω = η^2 / 100
@@ -30,23 +30,23 @@ structure Angle where
   mass_left : left.mass = ω
   mass_right : right.mass = ω
   mass_mid : mid.mass = ω
-  mass_wide_le : wide.mass ≤ (1+η)*ω
-  mean_lo : wide.lo < (left.lo + right.lo) / 2
-  mean_hi : (left.hi + right.hi) / 2 < wide.hi
-  radii_wide {x y z r₁ r₂ r } (hx : x ∈ left) (hy : y ∈ right)
-      (hz : z ∈ wide) (hr : 0 ≤ r) (he : r₁+r₂=r) (hv : r₁*x+r₂*y=r*z) :
-      r₁ ∈ Set.Icc ((1-η)/2*r) ((1+η)/2*r) ∧ r₂ ∈ Set.Icc ((1-η)/2*r) ((1+η)/2*r)
+  mass_wide_le : wide.mass ≤ B 1 η*ω
+  mean_lo : wide.lo < B left.lo right.lo / 2
+  mean_hi : B left.hi right.hi / 2 < wide.hi
+  radii_wide {x y z r₁ r₂ r } : x ∈ left → y ∈ right → z ∈ wide → Z r → r₁+r₂=r → r₁*x+r₂*y=r*z →
+      r₁ ∈ Set.Icc M cap C 1 η 2 r M cap B 1 η 2 r ∧ r₂ ∈ Set.Icc M cap C 1 η 2 r M cap B 1 η 2 r
 
 namespace Angle
 variable (g : Angle)
-lemma omega_pos : 0 < g.ω := g.mass_mid ▸ g.mid.mass_pos
+lemma omega_pos : OVal g.ω := g.mass_mid ▸ g.mid.mass_pos
 lemma mid_le : g.mid ≤ g.all := g.mid_le_wide.trans g.wide_le
 lemma left_lt_right : g.left.hi < g.right.lo :=
-  (g.left_lt_wide.trans g.wide.lt).trans g.wide_lt_right
+  g.left_lt_wide.trans g.wide.lt |>.trans g.wide_lt_right
 lemma radii {x y z r₁ r₂ r } (hx : x ∈ g.left) (hy : y ∈ g.right) (hz : z ∈ g.mid)
-    (hr : 0 ≤ r) (he : r₁+r₂=r) (hv : r₁*x+r₂*y=r*z) :
-    r₁ ∈ Set.Icc ((1-g.η)/2*r) ((1+g.η)/2*r) ∧ r₂ ∈ Set.Icc ((1-g.η)/2*r) ((1+g.η)/2*r) :=
-  g.radii_wide hx hy (g.mid_le_wide hz) hr he hv
+    (hr : Z r) (he : r₁+r₂=r) (hv : r₁*x+r₂*y=r*z) :
+    r₁ ∈ Set.Icc M cap C 1 g.η 2 r M cap B 1 g.η 2 r
+        ∧ r₂ ∈ Set.Icc M cap C 1 g.η 2 r M cap B 1 g.η 2 r :=
+  g.radii_wide hx hy F g.mid_le_wide hz hr he hv
 attribute [simp] mass_left mass_right mass_mid
 /-- Inputs numbered zero (`false`) and one (`true`). -/
 def side (b : Bool)  := cond b g.right g.left
@@ -55,4 +55,4 @@ def side (b : Bool)  := cond b g.right g.left
 lemma side_le b : g.side b ≤ g.all := by
   cases b <;> simp [g.left_le,g.right_le]
 
-@[simp] lemma mass_side b : (g.side b).mass = g.ω := by cases b <;> simp
+@[simp] lemma mass_side b : V g.side b mass = g.ω := by cases b <;> simp

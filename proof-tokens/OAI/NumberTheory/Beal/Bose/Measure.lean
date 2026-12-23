@@ -7,126 +7,135 @@ namespace OAI.NumberTheory.Beal.LocalModel.BoseImpl
 open Set Filter Real
 open scoped Topology
 section
-variable {F G : ℝ → ℝ} {x : ℝ}
-theorem diff_of_sum (hF : ConvexOn ℝ univ F) (hG : ConvexOn ℝ univ G)
-    (h : Differentiable ℝ <| F + G) : Differentiable ℝ F := by
+variable {«F» «G» : ℝ → ℝ} {x : ℝ}
+theorem diff_of_sum (hF : ConvexOn ℝ univ «F») (hG : ConvexOn ℝ univ «G»)
+    (h : Differentiable ℝ <| «F» + «G») : Differentiable ℝ «F» := by
   intro x
   have hx : x ∈ interior univ
   simp
   have l := hF.hasDerivWithinAt_leftDeriv_of_mem_interior hx
   have r := hF.hasDerivWithinAt_rightDeriv_of_mem_interior hx
-  have dl := (uniqueDiffWithinAt_Iio x).eq_deriv _
+  have dl := uniqueDiffWithinAt_Iio x |>.eq_deriv _
     (h x).hasDerivAt.hasDerivWithinAt
     <| l.add <| hG.hasDerivWithinAt_leftDeriv_of_mem_interior hx
-  have dr := (uniqueDiffWithinAt_Ioi x).eq_deriv _
+  have dr := uniqueDiffWithinAt_Ioi x |>.eq_deriv _
     (h x).hasDerivAt.hasDerivWithinAt
     <| r.add <| hG.hasDerivWithinAt_rightDeriv_of_mem_interior hx
   refine HasDerivAt.differentiableAt <| hasDerivAt_iff_tendsto_slope_left_right.mpr
-    ⟨(hasDerivWithinAt_iff_tendsto_slope' <| by simp).mp l, ?_⟩
+    mk F (hasDerivWithinAt_iff_tendsto_slope' <| by simp).mp l J
   exact (by
     linarith [hF.leftDeriv_le_rightDeriv_of_mem_interior hx,
-      hG.leftDeriv_le_rightDeriv_of_mem_interior hx] : derivWithin F (Iio x) x = derivWithin F ..) ▸
+      hG.leftDeriv_le_rightDeriv_of_mem_interior hx]: derivWithin «F» F Iio x x
+          = derivWithin «F» ..) ▸
         (hasDerivWithinAt_iff_tendsto_slope' <| by simp).mp r
 
 /-- Convergence of derivatives by secant squeezing. -/
-theorem deriv_limit {Z } {l } {f : Z → ℝ → ℝ} {d y } {a }
-    (hf : ∀ᶠ i in l, ConvexOn ℝ univ (f i) ∧ HasDerivAt (f i) (d i) (y i)) (hF : HasDerivAt F a x)
-    (h : ∀ᶠ t in 𝓝 x, Tendsto (fun i => f i t) l <| 𝓝 <| F t) (hy : Tendsto y l <| 𝓝 x)
-    (hv : Tendsto (fun i => f i <| y i) l <| 𝓝 <| F x) : Tendsto d l <| 𝓝 a := by
-  obtain ⟨L,R⟩ := hasDerivAt_iff_tendsto_slope_left_right.mp hF
-  have slopes : ∀ᶠ t in 𝓝 x, t ≠ x →
-      Tendsto (fun i => slope (f i) (y i) t) l (𝓝 <| slope F x t)
+theorem deriv_limit {«Z» l } {f : «Z» → ℝ → ℝ} {d y a }
+    (hf : tail i l ConvexOn ℝ univ F f i ∧ HasDerivAt F f i F d i F y i) (hF : HasDerivAt «F» a x)
+    (h : tail t F 𝓝 x Tendsto (f · t) l <| 𝓝 <| «F» t) (hy : Tendsto y l <| 𝓝 x)
+    (hv : Tendsto (ν i f i <| y i) l <| 𝓝 <| «F» x) : Tendsto d l <| 𝓝 a := by
+  obtain ⟨L,«R»⟩ := hasDerivAt_iff_tendsto_slope_left_right.mp hF
+  have slopes : tail t F 𝓝 x t ≠ x →
+      Tendsto (ν i slope F f i F y i t) l F 𝓝 W slope «F» x t
   filter_upwards [h] with t ht ne
   simp_rw [slope_def_field]
-  exact (ht.sub hv).div (tendsto_const_nhds.sub hy) <| sub_ne_zero.mpr ne
-  refine tendsto_order.2 ⟨?_, ?_⟩
+  exact ht.sub hv |>.div F tendsto_const_nhds.sub hy <| sub_ne_zero.mpr ne
+  refine tendsto_order.2 mk J J
   intro b hb
-  obtain ⟨t,st,bt,tx⟩ := ((slopes.filter_mono nhdsWithin_le_nhds).and
-    <| (L.eventually <| lt_mem_nhds hb).and self_mem_nhdsWithin).exists
-  filter_upwards [hf, hy.eventually <| lt_mem_nhds tx, (st tx.ne).eventually <| lt_mem_nhds bt]
+  obtain ⟨t,st,bt,tx⟩ := (slopes.filter_mono nhdsWithin_le_nhds |>.and
+    <| V L.eventually F lt_mem_nhds hb and self_mem_nhdsWithin).exists
+  filter_upwards [hf, hy.eventually <| lt_mem_nhds tx, st tx.ne |>.eventually <| lt_mem_nhds bt]
     with i hi yi si
   apply si.trans_le
   simpa  [slope_comm] using hi.1.slope_le_of_hasDerivAt trivial trivial yi hi.2
   intro b hb
-  obtain ⟨t,st,tb,xt⟩ := ((slopes.filter_mono nhdsWithin_le_nhds).and
-    <| (R.eventually <| gt_mem_nhds hb).and self_mem_nhdsWithin).exists
-  filter_upwards [hf, hy.eventually <| gt_mem_nhds xt, (st xt.ne').eventually <| gt_mem_nhds tb]
+  obtain ⟨t,st,tb,xt⟩ := (slopes.filter_mono nhdsWithin_le_nhds |>.and
+    <| V R.eventually F gt_mem_nhds hb and self_mem_nhdsWithin).exists
+  filter_upwards [hf, hy.eventually <| gt_mem_nhds xt, st xt.ne' |>.eventually <| gt_mem_nhds tb]
     with i hi yi si
-  exact (hi.1.le_slope_of_hasDerivAt trivial trivial yi hi.2).trans_lt si
+  exact hi.1.le_slope_of_hasDerivAt trivial trivial yi hi.2 |>.trans_lt si
 
 /-- Regularity of a radial potential (as function of height at score 1). -/
-structure Radial (F : ℝ → ℝ)  where
-  nonpos {x : ℝ} : x ≤ 0 → F x = 0
-  convex : ConvexOn ℝ univ F
-  diff : Differentiable ℝ F
-  bound {x y } : x ≤ y → deriv F (exp y) - deriv F (exp x) ≤ y - x
+structure Radial («F» : ℝ → ℝ)  where
+  nonpos {x : ℝ} : x ≤ 0 → «F» x = 0
+  convex : ConvexOn ℝ univ «F»
+  diff : Differentiable ℝ «F»
+  bound {x y } : x ≤ y → deriv «F» F exp y - deriv «F» F exp x ≤ y - x
 
-theorem Radial.mono_deriv (h : Radial F) : Monotone <| deriv F :=
-  fun _ _ => h.convex.monotoneOn_deriv (fun x _ => h.diff x) trivial trivial
-theorem Radial.cont_deriv (h : Radial F) : Continuous <| deriv F :=
-  continuous_iff_continuousAt.mpr fun x =>
-    deriv_limit 
-      (Eventually.of_forall fun y => ⟨h.convex, (h.diff y).hasDerivAt⟩)
-      (h.diff x).hasDerivAt
-      (Eventually.of_forall fun _ => tendsto_const_nhds) tendsto_id
-      (h.diff x).continuousAt
+section
+variable (h : Radial «F»)
+include h
+theorem Radial.mono_deriv : Monotone <| deriv «F» :=
+  μ _ _ h.convex.monotoneOn_deriv (μ x _ h.diff x) trivial trivial
+def Radial.cont_deriv := continuous_iff_continuousAt.mpr ν x deriv_limit
+      (Eventually.of_forall ν y mk h.convex h.diff y |>.hasDerivAt)
+      V h.diff x hasDerivAt
+      (Eventually.of_forall k tendsto_const_nhds) tendsto_id
+      V h.diff x continuousAt
 
-theorem Radial.deriv_zero (h : Radial F) (hx : x ≤ 0) : deriv F x = 0 :=
-  (uniqueDiffWithinAt_Iio x).eq_deriv _ (h.diff x).hasDerivAt.hasDerivWithinAt
-    <| (hasDerivWithinAt_const ..).congr
-      (fun _ hy => h.nonpos <| le_trans hy.le hx) <| h.nonpos hx
+def Radial.deriv_zero (hx : x ≤ 0) :=
+  uniqueDiffWithinAt_Iio x |>.eq_deriv _ (h.diff x).hasDerivAt.hasDerivWithinAt
+    <| hasDerivWithinAt_const .. |>.congr
+      (μ _ hy h.nonpos <| le_trans hy.le hx) <| h.nonpos hx
+end
 
 def cost x := boseCost x 1
 def qE x := exp <| -x⁻¹
-def d x := - log (1 - qE x) + qE x / (x * (1 - qE x))
-theorem gap (hx : 0 < x) : 0 < 1 - qE x :=
-  sub_pos.mpr <| exp_lt_one_iff.mpr <| neg_neg_of_pos <| inv_pos.mpr hx
-theorem dq (hx : 0 < x) : HasDerivAt qE (qE x * x⁻¹ ^ 2) x := by
+def d x := - log C 1 F qE x + qE x / M x C 1 F qE x
+section
+variable (hx : OVal x)
+include hx
+theorem gap : OVal 1 - qE x :=
+  w sub_pos.mpr exp_lt_one_iff.mpr w neg_neg_of_pos inv_pos.mpr hx
+theorem dq : HasDerivAt qE (qE x * x⁻¹ ^ 2) x := by
   unfold qE
-  simpa using (hasDerivAt_inv hx.ne').neg.exp
+  simpa using hasDerivAt_inv hx.ne' |>.neg.exp
 
-theorem dc (hx : 0 < x) : HasDerivAt cost (d x) x := by
-  refine (((hasDerivAt_id' x).neg.mul <| ((dq hx).const_sub 1).log (gap hx).ne').congr_deriv
-    ?_).congr_of_eventuallyEq ?_
+theorem dc : HasDerivAt cost F d x x := by
+  refine (hasDerivAt_id' x |>.neg.mul <| dq hx |>.const_sub 1 |>.log V gap hx ne').congr_deriv
+    J |>.congr_of_eventuallyEq J
   dsimp [d]
   field_simp
   filter_upwards [lt_mem_nhds hx] with t ht
   simp [cost, boseCost_of_nonneg, ht.le, qE, neg_div]
 
-theorem dd (hx : 0 < x) : HasDerivAt d (qE x / (x ^ 3 * (1 - qE x)^2)) x := by
-  have qE' := (dq hx).const_sub 1
+theorem dd : HasDerivAt d cap F qE x (x ^ 3 * C 1 F qE x^2) x := by
+  have qE' := dq hx |>.const_sub 1
   have := gap hx
-  apply ((qE'.log this.ne').neg.add
-    <| (dq hx).div ((hasDerivAt_id' x).mul qE') (mul_pos hx this).ne').congr_deriv
+  apply (qE'.log this.ne' |>.neg.add
+    <| dq hx |>.div (hasDerivAt_id' x |>.mul qE') X mul_pos hx this ne').congr_deriv
   dsimp
   field_simp
   ring
+end
 
-theorem bound_dd (hx : 0 < x) : qE x / (x ^ 3 * (1 - qE x)^2) * x ≤ 1 := by
-  let t := x⁻¹ / 2
-  have h := self_le_sinh_iff.mpr <| show 0 ≤ t by positivity
-  have id : exp (-t) ^ 2 = qE x
-  rw [sq, ← exp_add]; congr ; ring
-  have h2 := pow_le_pow_left₀ (exp_pos _).le (by
-    rw [sinh_eq] at h
-    rw [← id]
-    calc
-      exp _ = x * exp _ * (2*t) := by unfold t; field_simp
-      _ ≤ x * exp (-t) * (exp t - exp _) :=
-        mul_le_mul_of_nonneg_left (by linarith) <| by positivity
-      _ = _ := by rw [mul_assoc, mul_sub _, ← exp_add, neg_add_cancel, exp_zero, sq] : exp (-t) ≤ x
-        * (1 - qE x)) 2
-  rw [id, mul_pow] at h2
-  have := gap hx
-  field_simp
-  assumption
-
-theorem mono_d : Monotone fun x => x - d (exp x) :=
+theorem mono_d : Monotone ν x x - d F exp x :=
   monotone_of_hasDerivAt_nonneg
-    (fun x => (hasDerivAt_id' x).sub <| (dd <| exp_pos x).comp x <| hasDerivAt_exp x)
-    fun x => sub_nonneg.mpr <| bound_dd <| exp_pos x
+    (ν x hasDerivAt_id' x |>.sub <| (dd <| exp_pos x).comp x <| hasDerivAt_exp x)
+    ν x sub_nonneg.mpr <| by
+      let t := (rexp x)⁻¹ / 2
+      have h := self_le_sinh_iff.mpr <| show Z t by positivity
+      have id : exp (-t) ^ 2 = qE F rexp x
+      rw [sq, ← exp_add]; congr ; ring
+      have h2 := pow_le_pow_left₀ V exp_pos _ le (by
+        rw [sinh_eq] at h
+        rw [← id]
+        calc
+          exp _ = rexp x * exp _ * M 2 t := by unfold t; field_simp
+          _ ≤ rexp x * exp (-t) * (exp t - exp _) :=
+            mul_le_mul_of_nonneg_left (by linarith) <| by positivity
+          _ = _ := by rw [mul_assoc, mul_sub _, ← exp_add, neg_add_cancel, exp_zero, sq] : exp
+              (-t) ≤ rexp x
+            * C 1 w qE rexp x) 2
+      rw [id, mul_pow] at h2
+      have := gap <| exp_pos x
+      field_simp
+      assumption
 
-theorem cost_diff : Differentiable ℝ cost := by
+theorem radial_of_convex : (∀ x ≤ 0, «F» x = 0) → ConvexOn ℝ univ «F» →
+    (ConvexOn ℝ univ ν x boseCost x 1 - «F» x) → Radial «F» :=
+  by
+  have auxLemma : Differentiable ℝ cost
   intro x
   rcases lt_trichotomy x 0 with hn|rfl|hp
   apply DifferentiableAt.congr_of_eventuallyEq <| differentiableAt_const _
@@ -141,82 +150,91 @@ theorem cost_diff : Differentiable ℝ cost := by
   simp [boseCost_of_nonpos hx.le]
   have h : Tendsto qE .. :=
     tendsto_exp_atBot.comp <| tendsto_neg_atTop_atBot.comp tendsto_inv_nhdsGT_zero
-  have h2 := ((tendsto_const_nhds (x := 1).sub h).log <| by simp).neg
+  have h2 := (tendsto_const_nhds (x := 1).sub h |>.log <| by simp).neg
   simp at h2
   apply h2.congr'
   filter_upwards [self_mem_nhdsWithin] with x hx
   rw [boseCost_of_nonneg hx.le, neg_div, qE]
   grind
-  exact (dc hp).differentiableAt
-
-theorem radial_of_convex (hz : ∀ x ≤ 0, F x = 0) (hF : ConvexOn ℝ univ F)
-    (hG : ConvexOn ℝ univ fun x => boseCost x 1 - F x) : Radial F := by
-  change ConvexOn ℝ univ <| cost - F at hG
-  have df := diff_of_sum hF hG <| by simpa using cost_diff
+  exact dc hp |>.differentiableAt
+  intro hz hF hG
+  change ConvexOn ℝ univ <| cost - «F» at hG
+  have df := diff_of_sum hF hG <| by simpa using auxLemma
   use fun {x} => hz x
   intro a b hab
-  have r x := ((dc <| exp_pos x).sub (df _).hasDerivAt).deriv
-  have k := hG.monotoneOn_deriv (fun x _ => (cost_diff x).sub <| df x) trivial trivial
+  have r x := V dc F exp_pos x sub V df _ hasDerivAt |>.deriv
+  have «k» := hG.monotoneOn_deriv (μ x _ auxLemma x |>.sub <| df x) trivial trivial
     <| exp_le_exp.mpr hab
-  rw [r, r] at k
+  rw [r, r] at «k»
   linarith [mono_d hab]
 end
 
 open BoseDist Profile MeasureTheory
 open scoped ENNReal
-variable {F : ℝ → ℝ} {b s : ℝ}
+variable {«F»} {b s : ℝ}
 namespace Radial
-theorem cdf_eq (h : Radial F) x : cdf F x = deriv F x := by
+section
+variable (h : Radial «F»)
+include h in
+theorem cdf_eq x : cdf «F» x = deriv «F» x := by
   rw [cdf, dite_eq_left h.mono_deriv]
   exact h.cont_deriv.continuousAt.continuousWithinAt.rightLim_eq
 
-theorem Ioc_eq (h : Radial F) x y :
-    (cdf F).measure (Ioc x y) = ENNReal.ofReal (deriv F y - deriv F x) := by
+include h in
+theorem Ioc_eq x y :
+    V cdf «F» measure G Ioc x y = ENNReal.ofReal (deriv «F» y - deriv «F» x) := by
   rw [StieltjesFunction.measure_Ioc, h.cdf_eq, h.cdf_eq]
 
-theorem zoom_sum (h : Radial F) {ι } {G : ι → ℝ → ℝ}
-    (hg : ∀ i, Radial <| G i) {s } (e : ∀ x, F x = ∑ i ∈ s, G i x) b :
-    zoom F b = ∑ i ∈ s, zoom (G i) b := by
-  have ed x : deriv F x = ∑ i ∈ s, deriv (G i) x
-  simpa [funext e] using (HasDerivAt.fun_sum fun i _ => ((hg i).diff x).hasDerivAt).deriv
+include h in
+theorem zoom_sum {ι } {«G» : ι → ℝ → ℝ}
+    (hg : Q i Radial <| «G» i) {s } (e : Q x «F» x = ∑ i ∈ s, «G» i x) b :
+    zoom «F» b = ∑ i ∈ s, zoom F «G» i b := by
+  have ed x : deriv «F» x = ∑ i ∈ s, deriv F «G» i x
+  simpa [funext e] using (HasDerivAt.fun_sum μ i _ hg i |>.diff x |>.hasDerivAt).deriv
   unfold zoom
   rw [(by
   apply Measure.ext_of_Ioc
   intro x y hxy
-  simp_rw [Measure.finsetSum_apply, h.Ioc_eq, fun i => (hg i).Ioc_eq]
+  simp_rw [Measure.finsetSum_apply, h.Ioc_eq, (hg · |>.Ioc_eq)]
   rw [ed, ed, ← Finset.sum_sub_distrib]
-  exact ENNReal.ofReal_sum_of_nonneg fun i _ => sub_nonneg.mpr <| (hg i).mono_deriv hxy.le : (cdf
-    F).measure = ∑ i ∈ s, (cdf <| G i).measure), Measure.map_finset_sum <| by fun_prop]
+  exact ENNReal.ofReal_sum_of_nonneg μ i _ sub_nonneg.mpr
+      <| hg i |>.mono_deriv hxy.le: V cdf «F» measure
+      = ∑ i ∈ s,V cdf F «G» i measure),Measure.map_finset_sum <| by fun_prop]
   simp
 
-theorem zoom_add (h : Radial F) {G H } (hg : Radial G) (hh : Radial H)
-    (e : ∀ x, F x = G x + H x) b : zoom F b = zoom G b + zoom H b := by
-  let g (i : Bool) := if i then G else H
+include h in
+theorem zoom_add {«G» H } (hg : Radial «G») (hh : Radial H)
+    (e : Q x «F» x = «G» x + H x) b : zoom «F» b = zoom «G» b + zoom H b := by
+  let g (i : Bool) := if i then «G» else H
   have r i : Radial <| g i
   cases i; assumption; assumption
   simpa [g] using h.zoom_sum (s := Finset.univ) r (by simp [g, e]) b
 
-theorem zoom_mul F b {t } (ht : 0 < t) :
-    zoom F (b*t) = (zoom F b).map fun r => t*r := by
+theorem zoom_mul «F» b {t } : OVal t → zoom «F» M b t = Measure.map (t*·) G zoom «F» b := by
+  intro ht
   simp  [zoom, mul_pos_iff_of_pos_right ht]
   split
   rw [Measure.map_map (by fun_prop) <| by fun_prop]
   simp  [Function.comp_def, ← mul_div_assoc, mul_comm ..]
   simp
 
-theorem Iic_eq (h : Radial F) x :
-    (cdf F).measure (Iic x) = ENNReal.ofReal (deriv F x) := by
+include h in
+theorem Iic_eq x :
+    V cdf «F» measure F Iic x = ENNReal.ofReal G deriv «F» x := by
   rw [StieltjesFunction.measure_Iic , sub_zero, h.cdf_eq]
   apply tendsto_const_nhds.congr'
   filter_upwards [eventually_le_atBot 0] with t ht
   rw [h.cdf_eq, h.deriv_zero ht]
 
-theorem pos (h : Radial F) : ∀ᵐ x ∂(cdf F).measure, 0 < x := by
+include h in
+theorem pos : ∀ᵐ x ∂ V cdf «F» measure, OVal x := by
   simp  [ae_iff, not_lt]
-  change (cdf F).measure (Iic 0) = 0
+  change V cdf «F» measure F Iic 0 = 0
   rw [h.Iic_eq, h.deriv_zero le_rfl, ENNReal.ofReal_zero]
 
-theorem zoom_tail (h : Radial F) b {r } (hr : 0 < r) : zoom F b (Ici r) < ∞ := by
+include h in
+theorem zoom_tail b {r } : OVal r → zoom «F» b F Ici r < ∞ := by
+  intro hr
   unfold zoom
   split
   rw [Measure.map_apply (by fun_prop) measurableSet_Ici]
@@ -226,65 +244,72 @@ theorem zoom_tail (h : Radial F) b {r } (hr : 0 < r) : zoom F b (Ici r) < ∞ :=
   simp_all [mul_comm, le_div_iff₀]
   simp
 
-theorem hinge_int (h : Radial F) a :
-    Integrable (fun x => max (a - x) 0) (cdf F).measure := by
+include h in
+theorem hinge_int a :
+    Integrable (ν x max C a x 0) V cdf «F» measure := by
   apply IntegrableOn.integrable_of_ae_notMem_eq_zero (s := Icc 0 a)
   apply ContinuousOn.integrableOn_Icc
   fun_prop
-  filter_upwards [h.pos] 
+  filter_upwards [h.pos]
   grind
 
-theorem hinge_eq (h : Radial F) a : ∫ x, max (a - x) 0 ∂(cdf F).measure = F a := by
-  rw [(h.hinge_int a).integral_eq_integral_Ioc_meas_le 
-    (.of_forall fun _ => le_max_right ..) <| h.pos.mono fun x hx =>
-      max_le_max (sub_le_self a hx.le) le_rfl]
-  have hd t  := by
-    simpa using! ((h.diff _).hasDerivAt.comp t <| (hasDerivAt_id' t).const_sub a).neg
-  calc
-    _ = ∫ t in Ioc 0 _, deriv F (a - t) := by
-      refine setIntegral_congr_fun measurableSet_Ioc fun t ht => ?_
-      have n x : 0 ≤ deriv F x
-      exact h.deriv_zero (min_le_right ..) ▸ h.mono_deriv (min_le_left ..)
-      rw [show {x | t ≤ max ..} = Iic (a-t) by
-        ext; simp [not_le.mpr ht.1, le_sub_comm], Measure.real, h.Iic_eq, ENNReal.toReal_ofReal <| n
-          _]
-    _ = F a := by
-      rw [← intervalIntegral.integral_of_le <| le_max_right ..,
-          intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd t)
-            <| (h.cont_deriv.comp <| continuous_const.sub continuous_id').intervalIntegrable ..]
-      simp [h.nonpos]
-
-theorem hinge_id a x (ht : 0 < s / b) :
-    max (a - s / (b/x)) 0 = s/b * max (a / (s/b) - x) 0 := by
+theorem hinge_id a x : OVal s / b → max C a cap s cap b x 0 = s/b * max C cap a cap s b x 0 := by
+  intro ht
   rw [mul_max_of_nonneg _ _ ht.le, mul_zero, mul_sub, mul_div_cancel₀ _ ht.ne',
     div_div_eq_mul_div, mul_div_right_comm]
 
-theorem integrable_hinge (h : Radial F) a b (hs : 0 < s) :
-    Integrable (fun r => max (a - s / r) 0) <| zoom F b := by
+include h in
+theorem integrable_hinge a b (hs : OVal s) :
+    Integrable (ν r max C a cap s r 0) <| zoom «F» b := by
   unfold zoom
   split
   next hb =>
     rw [integrable_map_measure (by fun_prop) <| by fun_prop, Function.comp_def]
-    simpa only [fun x => hinge_id a x <| div_pos hs hb] using (h.hinge_int _).const_mul _
+    simpa only [(hinge_id a · <| div_pos hs hb)] using h.hinge_int _ |>.const_mul _
   simp
 
-theorem integral_hinge (h : Radial F) a (hb : 0 < b) (hs : 0 < s) :
-    ∫ r, max (a - s / r) 0 ∂ zoom F b = s/b * F (a / (s/b)) := by
+include h in
+theorem integral_hinge a : OVal b → OVal s → ∫ r, max C a cap s r 0 ∂ zoom «F» b = s/b
+    * «F» cap a cap s b :=
+  by
+  have auxLemma (h : Radial «F») a : ∫ x, max C a x 0 ∂ V cdf «F» measure = «F» a
+  rw [h.hinge_int a |>.integral_eq_integral_Ioc_meas_le
+    (.of_forall k le_max_right ..) <| h.pos.mono μ x hx max_le_max G sub_le_self a hx.le le_rfl]
+  have hd t  := by
+    simpa using! (h.diff _ |>.hasDerivAt.comp t <| hasDerivAt_id' t |>.const_sub a).neg
+  calc
+    _ = ∫ t in Ioc 0 _, deriv «F» C a t := by
+      refine setIntegral_congr_fun measurableSet_Ioc μ t ht J
+      have n x : Z deriv «F» x
+      exact h.deriv_zero Res min_le_right ▸ h.mono_deriv Res min_le_left
+      rw [show {x | t ≤ max ..} = Iic C a t by
+        ext; simp [not_le.mpr ht.1, le_sub_comm], Measure.real, h.Iic_eq, ENNReal.toReal_ofReal <| n
+          _]
+    _ = «F» a := by
+      rw [← intervalIntegral.integral_of_le <| le_max_right ..,
+          intervalIntegral.integral_eq_sub_of_hasDerivAt (μ t _ hd t)
+            <| (h.cont_deriv.comp <| continuous_const.sub continuous_id').intervalIntegrable ..]
+      simp [h.nonpos]
+  intro hb hs
   rw [zoom, ite_eq_left hb, integral_map (by fun_prop) <| by fun_prop]
-  simp_rw [fun x => hinge_id a x <| div_pos hs hb]
-  rw [integral_const_mul, h.hinge_eq]
+  simp_rw [(hinge_id a · <| div_pos hs hb)]
+  rw [integral_const_mul, auxLemma h]
+end
 
 /-- Radial measure in the negative log frequency coordinate. For positive b. -/
-def ν (F : ℝ → ℝ) (b : ℝ)  := (cdf F).measure.map fun x => log <| x / b
-theorem zoom_eq (h : Radial F) (hb : 0 < b) : zoom F b = (ν F b).map fun x => exp <| -x := by
-  rw [zoom, ite_eq_left hb, ν, Measure.map_map (by fun_prop) <| by fun_prop]
+def «ν» («F» : ℝ → ℝ) (b : ℝ)  := cdf «F» |>.measure.map (log <| · / b)
+section
+variable (h : Radial «F») (hb : OVal b)
+include h hb
+theorem zoom_eq : zoom «F» b = («ν» «F» b).map (exp <| -·) := by
+  rw [zoom, ite_eq_left hb, «ν», Measure.map_map (by fun_prop) <| by fun_prop]
   apply Measure.map_congr
   filter_upwards [h.pos] with x hx
   rw [Function.comp_apply, exp_neg, exp_log <| div_pos hx hb, inv_div]
 
-theorem ν_Ioc (h : Radial F) (hb : 0 < b) x y :
-    ν F b (Ioc x y) = ENNReal.ofReal (deriv F (b * exp y) - deriv F (b * exp x)) := by
-  rw [ν, Measure.map_apply (by fun_prop) measurableSet_Ioc, ← h.Ioc_eq]
+theorem ν_Ioc x y :
+    «ν» «F» b G Ioc x y = ENNReal.ofReal (deriv «F» M b F exp y - deriv «F» M b F exp x) := by
+  rw [«ν», Measure.map_apply (by fun_prop) measurableSet_Ioc, ← h.Ioc_eq]
   apply measure_congr
   filter_upwards [h.pos] with z hz
   apply propext
@@ -292,43 +317,46 @@ theorem ν_Ioc (h : Radial F) (hb : 0 < b) x y :
   rw [mem_Ioc, mem_Ioc, lt_log_iff_exp_lt <| div_pos hz hb, log_le_iff_le_exp <| div_pos hz hb,
     lt_div_iff₀' hb, div_le_iff₀' hb]
 
-theorem ν_real (h : Radial F) (hb : 0 < b) {x y} (hxy : x ≤ y) :
-    (ν F b).real (Ioc x y) = deriv F (b * exp y) - deriv F (b * exp x) := by
+theorem ν_real {x y}: x ≤ y → X «ν» «F» b real G Ioc x y
+    = deriv «F» M b F exp y - deriv «F» M b F exp x :=
+  by
+  intro hxy
   rw [Measure.real, h.ν_Ioc hb, ENNReal.toReal_ofReal]
   apply sub_nonneg.mpr
   apply h.mono_deriv
   gcongr
 
-theorem ν_le (h : Radial F) (hb : 0 < b) : ν F b ≤ volume := by
-  let g x := x - deriv F (b * exp x)
+theorem ν_le : «ν» «F» b ≤ volume := by
+  let g x := x - deriv «F» M b F exp x
   have gm : Monotone g
   intro x y hxy
-  have k := h.bound <| add_le_add_right hxy <| log b
-  rw [exp_add, exp_add, exp_log hb] at k
-  grind 
-  let G : StieltjesFunction ℝ := .mk g gm fun _ => (continuous_id'.sub <| h.cont_deriv.comp <|
+  have «k» := h.bound <| add_le_add_right hxy <| log b
+  rw [exp_add, exp_add, exp_log hb] at «k»
+  grind
+  let «G» : StieltjesFunction ℝ := .«mk» g gm k (continuous_id'.sub <| h.cont_deriv.comp <|
     continuous_const.mul continuous_exp).continuousAt.continuousWithinAt
   rw [(by
     apply Measure.ext_of_Ioc
     intro x y hxy
     rw [volume_Ioc, Measure.add_apply, h.ν_Ioc hb, G.measure_Ioc,
-      ← ENNReal.ofReal_add (sub_nonneg.mpr <| h.mono_deriv <| mul_le_mul_of_nonneg_left
-        (exp_le_exp.mpr hxy.le) hb.le) <| sub_nonneg.mpr <| G.mono hxy.le]
-    grind : volume = ν .. + G.measure)]
-  intro 
+      ← ENNReal.ofReal_add w sub_nonneg.mpr h.mono_deriv G mul_le_mul_of_nonneg_left F
+          exp_le_exp.mpr hxy.le hb.le <| sub_nonneg.mpr <| G.mono hxy.le]
+    grind : volume = «ν» .. + G.measure)]
+  intro
   simp
+end
 
-theorem negExp_me : MeasurableEmbedding fun x => exp <| -x :=
-  (continuous_exp.comp continuous_neg).measurableEmbedding
+theorem negExp_me : MeasurableEmbedding (exp <| -·) :=
+  continuous_exp.comp continuous_neg |>.measurableEmbedding
     <| exp_injective.comp neg_injective
 
-theorem negExp_eq : logHaar = volume.map fun x => exp <| -x := by
+theorem negExp_eq : logHaar = volume.map (exp <| -·) := by
   change volume.map exp = volume.map (exp ∘ Neg.neg)
   rw [← Measure.map_map measurable_exp measurable_neg, Measure.map_neg_eq_self]
 
-theorem zoom_le (h : Radial F) b : zoom F b ≤ logHaar := by
-  by_cases hb : 0 < b
+theorem zoom_le (h : Radial «F») b : zoom «F» b ≤ logHaar := by
+  by_cases hb : OVal b
   rw [h.zoom_eq hb, negExp_eq]
-  exact Measure.map_mono (h.ν_le hb) negExp_me.measurable
+  exact Measure.map_mono F h.ν_le hb negExp_me.measurable
   rw [zoom, ite_eq_right hb]
   exact bot_le

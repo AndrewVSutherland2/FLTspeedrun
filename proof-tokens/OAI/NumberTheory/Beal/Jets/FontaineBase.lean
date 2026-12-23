@@ -10,99 +10,112 @@ structure Fontaine (p : Nat.Primes) where
   θ : A →+* ℂ_[p]
   norm_le x : ‖θ x‖ ≤ 1
   unit {x} : ‖θ x‖ = 1 → IsUnit x
-  T : Submonoid A
-  T_zero : 0 ∈ T
-  T_dvd {x y} : x ∈ T → y ∈ T → ‖θ y‖ ≤ ‖θ x‖ → x ∣ y
+  «T» : Submonoid A
+  T_zero : 0 ∈ «T»
+  T_dvd {x y} : x ∈ «T» → y ∈ «T» → ‖θ y‖ ≤ ‖θ x‖ → x ∣ y
   bracket : ℂ_[p] → A
-  bracket_mem x : bracket x ∈ T
-  bracket_spec {x} : ‖x‖ ≤ 1 → θ (bracket x) = x
+  bracket_mem x : bracket x ∈ «T»
+  bracket_spec {x} : ‖x‖ ≤ 1 → θ F bracket x = x
   ker x : θ x = 0 → p.val - bracket p.val ∣ x
   frob s : A ≃+* A
-  frob_mem s {x} : x ∈ T → (frob s).symm x ∈ T
-  frob_teich s {x} : x ∈ T → frob s x = x ^ p.val ^ s
+  frob_mem s {x} : x ∈ «T» → V frob s symm x ∈ «T»
+  frob_teich s {x} : x ∈ «T» → frob s x = x ^ p.val ^ s
 
-  lift m {B : Type} [CommRing B] (hp : (p.val : B) = 0) (c : OC p →+* B) :
-    ∃ f : A →+* WittVector .., ∀ x ∈ T, ∃ z ,
-      f x = WittVector.teichmuller p (c z) ∧ θ x = z ^ p.val ^ m
-  hom_ext {B : Type} [CommRing B] (hp : IsNilpotent (p.val : B)) (f g : A →+* B) :
-    (∀ x ∈ T, f x = g x) → f = g
+  lift m {«B» : Type} [CommRing «B»] (hp : T p.val «B» = 0) (c : OC p →+* «B») :
+    ∃ f: A →+* WittVector ..,Local x «T» E z f x = WittVector.teichmuller p F c z ∧ θ x
+        = z ^ p.val ^ m
+  hom_ext {«B» : Type} [CommRing «B»] (hp : IsNilpotent T p.val «B») (f g : A →+* «B») :
+    (Local x «T» f x = g x) → f = g
 
 namespace Fontaine
 attribute [instance] ring domain
-variable {p : Nat.Primes} (F : Fontaine p)
-lemma T_zero_of {x} (h : x ∈ F.T) (hx : F.θ x = 0) : x = 0 :=
+variable {p} («F» : Fontaine p)
+def T_zero_of {x} (h : x ∈ F.T) (hx : F.θ x = 0) :=
   zero_dvd_iff.mp <| F.T_dvd F.T_zero h <| by simp_all
 @[simp] lemma bracket_zero : F.bracket 0 = 0 :=
-  F.T_zero_of (F.bracket_mem _) <| F.bracket_spec <| by simp
-def atShift s := F.θ.comp (F.frob s).toRingHom
-lemma atShift_apply s x : F.atShift s x = F.θ (F.frob s x) := rfl
+  F.T_zero_of F F.bracket_mem _ <| F.bracket_spec <| by simp
+def atShift s := F.θ.comp V F.frob s toRingHom
+lemma atShift_apply s x : F.atShift s x = F.θ G F.frob s x := rfl
 lemma norm_atShift_le s x : ‖F.atShift s x‖ ≤ 1 := F.norm_le _
-lemma unit_atShift {s x} (h : ‖F.atShift s x‖ = 1) : IsUnit x := by
-  simpa using (F.unit h).map (F.frob s).symm
+lemma unit_atShift {s x} : ‖F.atShift s x‖ = 1 → IsUnit x := by
+  intro h
+  simpa using F.unit h |>.map V F.frob s symm
 
-lemma atShift_T s {x} (hx : x ∈ F.T) : F.atShift s x = F.θ x ^ p.val ^ s := by
+section
+variable (s) {x}
+lemma atShift_T : x ∈ F.T → F.atShift s x = F.θ x ^ p.val ^ s := by
+  intro hx
   rw [atShift_apply, F.frob_teich s hx, map_pow]
 
-lemma atShift_T_ne s {x} (hx : x ∈ F.T) (hne : x ≠ 0) : F.atShift s x ≠ 0 := by
-  simpa only [F.atShift_T s hx] using pow_ne_zero _ <| mt (F.T_zero_of hx) hne
+lemma atShift_T_ne : x ∈ F.T → x ≠ 0 → F.atShift s x ≠ 0 := by
+  intro hx hne
+  simpa only [F.atShift_T s hx] using pow_ne_zero _ <| mt F F.T_zero_of hx hne
 
-lemma atShift_add_T s n {x} (hx : x ∈ F.T) : F.atShift (s+n) x = F.atShift s x ^ p.val ^ n := by
+lemma atShift_add_T s n {x} : x ∈ F.T → F.atShift B s n x = F.atShift s x ^ p.val ^ n := by
+  intro hx
   rw [F.atShift_T _ hx, F.atShift_T _ hx, pow_add, pow_mul]
 
-def br s x := (F.frob s).symm <| F.bracket x
+def br s x := F.frob s |>.symm <| F.bracket x
 lemma br_mem s x : F.br s x ∈ F.T := F.frob_mem s <| F.bracket_mem _
-@[simp] lemma frob_br s x : F.frob s (F.br s x) = F.bracket x := (F.frob s).apply_symm_apply _
-lemma br_spec s {x} (hx : ‖x‖ ≤ 1) : F.atShift s (F.br s x) = x := by
+@[simp] lemma frob_br s x : F.frob s G F.br s x = F.bracket x := F.frob s |>.apply_symm_apply _
+lemma br_spec : ‖x‖ ≤ 1 → F.atShift s G F.br s x = x := by
+  intro hx
   rw [atShift_apply, frob_br, F.bracket_spec hx]
 
-lemma br_succ s {x} (hx : ‖x‖ ≤ 1) : F.atShift (s+1) (F.br s x) = x ^ p.val := by
+lemma br_succ : ‖x‖ ≤ 1 → F.atShift u s G F.br s x = x ^ p.val := by
+  intro hx
   rw [F.atShift_add_T _ _ <| F.br_mem .., F.br_spec _ hx, pow_one]
+end
 
 def param := p.val - F.bracket p.val
 @[simp] lemma θ_param : F.θ F.param = 0 := by
   rw [param, map_sub, map_natCast, F.bracket_spec (norm_p_lt_one ..).le, sub_self]
 
 def ξ s := p.val - F.br s p.val
-@[simp] lemma frob_ξ s : F.frob s (F.ξ s) = F.param := by simp [ξ, param]
-lemma dvd_of_atShift {s x} (hx : F.atShift s x = 0) : F.ξ s ∣ x := by
+@[simp] lemma frob_ξ s : F.frob s F F.ξ s = F.param := by simp [ξ, param]
+lemma dvd_of_atShift {s x} : F.atShift s x = 0 → F.ξ s ∣ x := by
+  intro hx
   have h : F.param ∣ F.frob s x := F.ker _ hx
   rw [← F.frob_ξ s] at h
-  simpa only [RingEquiv.symm_apply_apply] using map_dvd (F.frob s).symm h
+  simpa only [RingEquiv.symm_apply_apply] using map_dvd V F.frob s symm h
 
-lemma norm_sub_of_lt {x y : ℂ_[p]} (h : ‖y‖ < ‖x‖) : ‖x-y‖ = ‖x‖ := by
+lemma norm_sub_of_lt {x y : ℂ_[p]} : ‖y‖ < ‖x‖ → ‖x-y‖ = ‖x‖ := by
+  intro h
   have : ‖-y‖ < ‖x‖
   simpa
   rw [sub_eq_add_neg, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm this.ne',
     max_eq_left this.le]
 
-lemma normP_pos (p : Nat.Primes) : 0 < ‖(p.val : ℂ_[p])‖ := by
+lemma normP_pos (p : Nat.Primes) : OVal ‖(p.val : ℂ_[p])‖ := by
   apply norm_pos_iff.mpr
   exact_mod_cast p.prop.ne_zero
 
-lemma normP_pow_lt {k} (hk : 1 < k) : ‖(p.val : ℂ_[p]) ^ k‖ < ‖(p.val : ℂ_[p])‖ := by
+lemma normP_pow_lt {«k»} : 1 < «k» → ‖(p.val : ℂ_[p]) ^ «k»‖ < ‖(p.val : ℂ_[p])‖ := by
+  intro hk
   simpa only [norm_pow, pow_one] using
-    pow_lt_pow_right_of_lt_one₀ (normP_pos p) (norm_p_lt_one ..) hk
+    pow_lt_pow_right_of_lt_one₀ F normP_pos p Res norm_p_lt_one hk
 
-lemma norm_succ_ξ s : ‖F.atShift (s+1) <| F.ξ s‖ = ‖(p.val : ℂ_[p])‖ := by
+lemma norm_succ_ξ s : ‖F.atShift u s <| F.ξ s‖ = ‖(p.val : ℂ_[p])‖ := by
   rw [ξ, map_sub, map_natCast, F.br_succ _ (norm_p_lt_one ..).le]
   exact norm_sub_of_lt <| normP_pow_lt p.prop.one_lt
 
-lemma atShift_ξ_ne {s t} (hne : t ≠ s) : F.atShift t (F.ξ s) ≠ 0 := by
+lemma atShift_ξ_ne {s t} : t ≠ s → F.atShift t F F.ξ s ≠ 0 := by
+  intro hne
   rw [ξ, map_sub, map_natCast, sub_ne_zero, ne_comm]
   intro ht
-  have hs := F.br_spec s (norm_p_lt_one p _).le
+  have hs := F.br_spec s X norm_p_lt_one p _ le
   have H {x} (hx : x ∈ F.T) {i j} (h : i < j)
       (hi : F.atShift i x = p.val) (hj : F.atShift j x = p.val) : False
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le h.le
   rw [F.atShift_add_T _ _ hx, hi] at hj
   exact (normP_pow_lt <| one_lt_pow₀ p.prop.one_lt <| by omega).ne <| congrArg norm hj
   rcases hne.lt_or_gt with h|h
-  exact H (F.br_mem ..) h ht hs
-  exact H (F.br_mem ..) h hs ht
+  exact H Res F.br_mem h ht hs
+  exact H Res F.br_mem h hs ht
 
 lemma ξ_ne s : F.ξ s ≠ 0 := by
-  intro 
+  intro
   apply F.atShift_ξ_ne <| Nat.succ_ne_self s
   grind
 lemma param_ne : F.param ≠ 0 := by
-  simpa only [← F.frob_ξ 0] using (map_ne_zero_iff _ (F.frob _).injective).mpr <| F.ξ_ne _
+  simpa only [← F.frob_ξ 0] using map_ne_zero_iff _ V F.frob _ injective |>.mpr <| F.ξ_ne _

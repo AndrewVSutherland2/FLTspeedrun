@@ -35,16 +35,16 @@ variable (s : Scale)
 abbrev Header := s.pid × Bool × s.Pin
 abbrev Invoc := s.Header × s.Cables
 abbrev pidCodec : Codec s.pid := word _
-abbrev pinCodec : Codec s.Pin := (fin _).prod bool
+abbrev pinCodec : Codec s.Pin := fin _ |>.prod bool
 abbrev headerCodec : Codec s.Header := s.pidCodec.prod <| bool.prod s.pinCodec
-abbrev cablesCodec : Codec s.Cables := pi fun _ => word _
+abbrev cablesCodec : Codec s.Cables := pi k word _
 abbrev invocCodec : Codec s.Invoc := s.headerCodec.prod s.cablesCodec
 
 /-! ## Host codec bounds  -/
 
 set_option exponentiation.threshold 6000
-variable {w : ℕ}
-theorem pid_len : s.pidCodec.len = s.L := by simp 
+variable {«w»}
+theorem pid_len : s.pidCodec.len = s.L := by simp
 theorem pin_len : s.pinCodec.len ≤ 2*s.L+2 := by
   rw [len_prod, len_bool, len_fin, Nat.succ_le_succ_iff,
     Nat.clog_le_iff_le_pow <| by decide, D, N, ← pow_mul, Nat.mul_comm s.L]
@@ -57,48 +57,46 @@ theorem header_len : s.headerCodec.len ≤ 3*s.L+3 := by
   omega
 
 theorem cables_len : s.cablesCodec.len = s.L*s.n := by simp [cablesCodec, len_pi]
-theorem fast_pidCodec : s.pidCodec.Fast w s.L := by
-  apply (fast_word _).mono
+theorem fast_pidCodec : s.pidCodec.Fast «w» s.L := by
+  apply fast_word _ |>.mono
   simp
-theorem fast_pinCodec : s.pinCodec.Fast w <| s.B <| 10^8 := by
-  have h := s.pin_len
-  simp at h
-  apply ((fast_fin _).prod fast_bool).mono
-  diag_bound s [h]
 
-theorem fast_headerCodec : s.headerCodec.Fast w <| s.B <| 10^9 :=
+theorem fast_headerCodec : s.headerCodec.Fast «w» <| s.B <| 10^9 :=
   by
-  apply (s.fast_pidCodec.prod <| fast_bool.prod s.fast_pinCodec).mono
+  apply V s.fast_pidCodec.prod F fast_bool.prod (by
+    have h := s.pin_len
+    simp at h
+    apply fast_fin _ |>.prod fast_bool |>.mono
+    diag_bound s [h] : s.pinCodec.Fast «w» <| s.B <| 10^8) mono
   diag_bound s
-theorem fast_cablesCodec : s.cablesCodec.Fast w <| s.B <| peak+10^8 :=
+
+theorem fast_invocCodec : s.invocCodec.Fast «w» <| s.B <| peak+10^9 :=
   by
-  apply (Fast.pi fun _ => fast_word _).mono
-  simp only [Nat.card_fin]; diag_bound s
-theorem fast_invocCodec : s.invocCodec.Fast w <| s.B <| peak+10^9 :=
-  by
-  apply (s.fast_headerCodec.prod s.fast_cablesCodec).mono
+  apply s.fast_headerCodec.prod (by
+    apply (Fast.pi k fast_word _).mono
+    simp only [Nat.card_fin]; diag_bound s : s.cablesCodec.Fast «w» <| s.B <| peak+10^8) |>.mono
   diag_bound s
-theorem easy_neighbor {σ } {S } {k } {p : σ → s.pid}
-    (h : s.pidCodec.Easy w S k p) i :
-    s.pidCodec.Easy w S (k+1) fun x => s.neighbor (p x) i := by
+theorem easy_neighbor {σ «S» «k» } {p : σ → s.pid}
+    (h : s.pidCodec.Easy «w» «S» «k» p) i :
+    s.pidCodec.Easy «w» «S» u «k» ν x s.neighbor F p x i := by
   intro j
   change Fin s.L at j
-  exact (h j).map fun b => if j = i then !b else b
+  exact h j |>.map ν b if j = i then !b else b
 end Scale
 
 namespace Host
-variable {s : Scale}
+variable {s}
 /-- Uncurried. -/
-def run (F : Host s) : s.Invoc → ℤ
-  | ((p, b, i), c) => F p b i c
+def run («F» : Host s) : s.Invoc → ℤ
+  | ((p, b, i), c) => «F» p b i c
 
 /-- Local tensors are simple deterministic bounded signed tables. -/
-structure Fast (F : Host s)  where
-  bound p b i c : |F p b i c| ≤ 1
-  digits : Digits (s.B 50) s.invocCodec.src (s.B <| 10^1200) F.run
+structure Fast («F» : Host s)  where
+  bound p b i c : |«F» p b i c| ≤ 1
+  digits : Digits F s.B 50 s.invocCodec.src (s.B <| 10^1200) F.run
 end Host
 
 /-- Diagonalizing host specification. -/
 def HostDiagonal  :=
-  ∀ s , ∃ F : Host s, F.Fast ∧
-    ∀ S : Soup s, S.SmallB → S.FastB → ∃ x, F.val x = 1 + S.val x
+  Q s ∃ «F» : Host s, F.Fast ∧
+    ∀ «S» : Soup s, S.SmallB → S.FastB → E x F.val x = 1 + S.val x

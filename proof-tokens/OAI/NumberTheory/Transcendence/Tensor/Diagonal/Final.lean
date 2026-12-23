@@ -15,28 +15,19 @@ both phases we can set the input by diagonalization.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 def PhaseA  :=
-  ∃ T , ∀ s , T ≤ s.T →
-    ∀ F : Host s, F.Fast →
-      ∃ A : Soup s, A.SmallA ∧ A.FastA ∧ ∀ x, Near (1/4) (F.val x) <| A.val x
+  E «T» Q s «T» ≤ s.T →
+    ∀ «F» : Host s, F.Fast →
+      ∃ A : Soup s, A.SmallA ∧ A.FastA ∧ Q x Near cap 1 4 F F.val x <| A.val x
 
 def CompressionImpliesPhaseA  := HasCompression → PhaseA
 def CompressionImpliesPhaseB  := HasCompression → PhaseB
-theorem diagonal_impossible (diag : HostDiagonal) (a : PhaseA) (b : PhaseB) : False := by
-  obtain ⟨ta,a⟩ := a
-  obtain ⟨tb,b⟩ := b
+theorem diagonal_impossible : HostDiagonal → PhaseA → PhaseB → False := by
+  rintro diag ⟨ta,a⟩ ⟨tb,b⟩
   obtain ⟨s,hs⟩ := Scale.exists_large _
   obtain ⟨ha,hb⟩ := max_le_iff.mp hs
-  obtain ⟨F,hF,hdiag⟩ := diag s
-  obtain ⟨A,As,Af,f⟩ := a s ha F hF
-  obtain ⟨B,Bs,Bf,g⟩ := b s hb A As Af
-  obtain ⟨x,hx⟩ := hdiag B Bs Bf
-  have := ((f x).trans <| g x).diag hx
+  obtain ⟨«F»,hF,hdiag⟩ := diag s
+  obtain ⟨A,As,Af,f⟩ := a s ha «F» hF
+  obtain ⟨«B»,Bs,Bf,g⟩ := b s hb A As Af
+  obtain ⟨x,hx⟩ := hdiag «B» Bs Bf
+  have := V V f x trans F g x diag hx
   norm_num at this
-
-theorem NoCrossing.assemblyStep (diag : HostDiagonal) (patch : CrossingImpliesPatch)
-    (compress : PatchImpliesCompression) (a : CompressionImpliesPhaseA)
-    (b : CompressionImpliesPhaseB) : NoCrossing := by
-  constructor
-  intro crossing
-  have h := compress <| patch crossing
-  exact diagonal_impossible diag (a h) <| b h

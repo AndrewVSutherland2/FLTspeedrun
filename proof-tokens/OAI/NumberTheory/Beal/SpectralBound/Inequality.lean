@@ -8,88 +8,92 @@ import OAI.NumberTheory.Beal.NeutralSubstitution
 import OAI.NumberTheory.Beal.PrimeEstimate.Main
 import OAI.NumberTheory.Beal.JetBounds.LocalJets
 import OAI.NumberTheory.Beal.Calibration.Calibrate
+noncomputable section
 namespace OAI.NumberTheory.Beal.SpectralBound
 open Calibration Spectral ProbeCalculus WindowPrice Cone Profile
-  NumberField OAI.NumberTheory.Transcendence.Arith
+open NumberField OAI.NumberTheory.Transcendence.Arith
 open scoped Classical BigOperators
-variable {K : Type} [Field K] [NumberField K] {s : Input K} {q : ℕ} {A : Type} [Fintype A]
-  {S : State s q A} {v : FinPlace K} {z : Scene s} {m : ℕ} {H : ℝ}
-theorem slot_request (hr : Ready z S m H) {L : ScaledModel v S.κ} {W }
-    {x } {r } (hr0 : 0 < r)
-    (hx : W.Sees (((S.neutralTest z.U).scale r).read L) x) j τ :
-    ∃ slot ,
-      L.Feeds W S.P.angle.cut ⟨τ,S.band⟩ (r*(S.d j.1 + z.U)) slot ∧
-      W.HasTapMod S.P.angle.cut (r*(S.d j.1 + z.U)) 0
-        fun n w => slot n w - ∑ i, s.L (s.slot τ) i * (S.signals z.t).y j (x n w) i := by
+variable {K} [Field K] [NumberField K] {s : Input K} {q A} [Fintype A]
+variable {«S» : State s q A} {v}
+variable {z m H}
+section
+variable (hr : Ready z «S» m H)
+include hr
+theorem slot_request {L : ScaledModel v S.κ} {«W» x r } (hr0 : OVal r)
+    (hx : W.Sees (S.neutralTest z.U |>.scale r |>.read L) x) j τ :
+    E slot L.Feeds «W» S.P.angle.cut ⟨τ,S.band⟩ M r B F S.d j.1 z.U slot ∧
+      W.HasTapMod S.P.angle.cut M r B F S.d j.1 z.U 0
+        μ n «w» slot n «w» - S i s.L F s.slot τ i * V S.signals z.t y j G x n «w» i := by
   simp only [State.neutralTest, State.marks, State.lockTest, map_add, Test.read_add,
     World.sees_sup] at hx
   obtain ⟨⟨-,hn⟩,hc,-⟩ := hx
-  refine ⟨_, Eval.feeds_scaled hn j ?_ τ, ?_⟩
-  simpa [mul_left_comm] using mul_le_mul_of_nonneg_left (hr.top _) hr0.le
+  refine receipt _ (Eval.feeds_scaled hn j J τ) J
+  simpa [mul_left_comm] using mul_le_mul_of_nonneg_left F hr.top _ hr0.le
   simp only [map_sum, State.scale_ask, Test.read_sum, World.sees_finset_sup,
     State.sees_ask, Finset.mem_univ, forall_true_left] at hc
-  exact ((hc.2 j).2 _).2
+  exact hc.2 j |>.2 _ |>.2
 
-theorem supply (hr : Ready z S m H) v :
-    NeutralSubstitution.Supply s (S.signals z.t) (S.neutralTest z.U) S.κ_pos (z.U - z.t) v := by
-  intro a ha _ L W x hx j τ
-  rw [show (S.signals z.t).t j + (z.U - z.t) = S.d j.1 + z.U by
+theorem supply v :
+    NeutralSubstitution.Supply s F S.signals z.t F S.neutralTest z.U S.κ_pos C z.U z.t v := by
+  intro a ha _ L «W» x hx j τ
+  rw [show V S.signals z.t t j + C z.U z.t = S.d j.1 + z.U by
     simp [State.signals]]
   simp at hx
   obtain ⟨slot, hs, ht⟩ := slot_request hr ha hx.1 ..
   exact sub_sub_cancel slot _ ▸ hs.sub <| .exact ht
+end
 
 variable [IsGalois ℚ K] [JetAPI K] [Profiles]
-theorem record [Nonempty A] P (hz : Prepared z) (hr : Ready z S m H)
-    (rule : NeutralSubstitution.Rule P s) :
-    Record z S m H P.C fun v => P.W v S.κ where
-  neutral F hd := by
+theorem record [Nonempty A] «P» (hz : Prepared z) (hr : Ready z «S» m H)
+    (rule : NeutralSubstitution.Rule «P» s) :
+    Record z «S» m H P.C (P.W · S.κ) where
+  neutral «F» hd := by
     simp only [State.cost, ← sub_div, ← mul_div_assoc, ← Finset.sum_div, ← add_div]
     apply div_le_div_of_nonneg_right _ hr.denom_pos.le
     simpa only [State.neutralTest_add, sub_zero, State.fee_neutralTest, State.flagTest]
-      using rule _ _ ⟨fun j => z.width_lt.le.trans <| le_add_of_nonneg_left <| hr.basal j.1,
-       fun j v => (z.flag_lt v).le.trans <| le_add_of_nonneg_left <| hr.basal j.1⟩
-         (S.neutralTest_pure z.U) S.κ_pos (sub_pos.mpr z.t_lt)
-        (.of_forall <| supply hr) z.small F
-        (fun v hv => by_contra fun h => hv (z.covers.flag v h).1) hd
-  archive v := div_le_div_of_nonneg_right (P.dom v S.κ_pos S.archive_pure) hr.denom_pos.le
+      using rule _ _ ⟨ν j z.width_lt.le.trans <| le_add_of_nonneg_left <| hr.basal j.1,
+       μ j v z.flag_lt v |>.le.trans <| le_add_of_nonneg_left <| hr.basal j.1⟩
+         F S.neutralTest_pure z.U S.κ_pos F sub_pos.mpr z.t_lt
+        w .of_forall supply hr z.small «F»
+        (μ v hv by_contra ν h hv (z.covers.flag v h).1) hd
+  archive v := div_le_div_of_nonneg_right W P.dom v S.κ_pos S.archive_pure hr.denom_pos.le
   archivePlus v := by
     rw [State.cost, State.cost, ← sub_div, ← mul_div_assoc]
     apply div_le_div_of_nonneg_right _ hr.denom_pos.le
     simpa  [State.fee_archivePlus] using
       P.pf_pure S.κ_pos {v} <| S.archivePlus_pure m H
-  recession v T ht l h0 hl := by
+  recession v «T» ht l h0 hl := by
     have htop := hr.top_pos
     simp only [State.cost, ← mul_div_assoc, ← add_div, add_comm S.marks]
-    exact div_le_div_of_nonneg_right (P.recession_add v S.κ_pos ⟨div_nonneg h0 htop.le, (div_le_one
-      htop).mpr hl⟩ ht.pure S.marks) hr.denom_pos.le
+    exact div_le_div_of_nonneg_right (P.recession_add v S.κ_pos ⟨div_nonneg h0 htop.le, div_le_one
+      htop |>.mpr hl⟩ ht.pure S.marks) hr.denom_pos.le
   near v hv := by
-    apply (P.W_transfer v S.κ_pos).le (.div_const (.cost _) _) <| .const _
-    exact fun L => near_lab L hz hv hr
+    apply P.W_transfer v S.κ_pos |>.le G .div_const F .cost _ _ <| .const _
+    exact (near_lab · hz hv hr)
   far v hv := by
-    apply (P.W_transfer v S.κ_pos).le (.div_const (.cost _) _) <| .const _
-    exact fun L => far_lab L hv hr
+    apply P.W_transfer v S.κ_pos |>.le G .div_const F .cost _ _ <| .const _
+    exact (far_lab · hv hr)
   exchange v hv := by
-    apply (P.W_transfer v S.κ_pos).le (.add (.sub (.add (.div_const (.cost _) _) <| .div_const
-      (.cost _) _) <| .const _) <| .const _) <| .add (.div_const (.cost _) _) <| .div_const (.cost
-        _) _
-    exact fun L => exchange_lab L hz hv hr
+    apply P.W_transfer v S.κ_pos |>.le G .add G .sub G .add G .div_const F .cost _ _ G .div_const
+        F .cost _ _ F .const _ F .const _ <| .add G .div_const F .cost _ _ <| .div_const F .cost _ _
+    exact (exchange_lab · hz hv hr)
 
-theorem source P (s : Input K) (rule : NeutralSubstitution.Rule P s) :
-    Source s P.C := by
+theorem source «P» (s : Input K) : NeutralSubstitution.Rule «P» s → Source s P.C := by
+  intro rule
   obtain ⟨z,hz⟩ := exists_prepared s
-  use z, fun S m H hr => ⟨_, record P hz hr rule⟩
+  use z, fun «S» m H hr => mk _ record «P» hz hr rule
 end OAI.NumberTheory.Beal.SpectralBound
 
 namespace OAI.NumberTheory.Beal.Spectral
-theorem inequality (hc : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossing) :
-    SpectralInequality := by
-  intro K _ _ _ _ s
+theorem inequality : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossing →
+    SpectralInequality :=
+  by
+  intro hc K _ _ _ _ s
   have := bose
-  have := univBose
+  have : UnivBose := LocalModel.BoseImpl.universality
   have := profiles
   have := Degree.penaltyTheory
-  obtain ⟨P⟩ := WindowPrice.from_inputs (Gauss.existence hc) K
+  obtain ⟨«P»⟩ := WindowPrice.from_inputs F Gauss.existence hc K
   have := Jets.jets K
-  exact SpectralBound.bound PrimeEstimate.result (SpectralBound.source P s <|
-    NeutralSubstitution.rule PrimeEstimate.result P s) <| Calibration.calibrate s P
+  exact SpectralBound.bound PrimeEstimate.result W SpectralBound.source «P» s W
+      NeutralSubstitution.rule PrimeEstimate.result «P» s <| Calibration.calibrate s «P»

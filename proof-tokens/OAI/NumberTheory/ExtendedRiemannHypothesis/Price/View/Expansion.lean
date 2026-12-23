@@ -16,32 +16,32 @@ noncomputable section
 open OAI.NumberTheory.Transcendence.Tensor
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.View
 
-variable {S X : Type} (V : View S X)
+variable {«S» «X»} («V» : View «S» «X»)
 /-- Each local coordinate is indexed by what can be observed at its site. -/
-def setoid (s : S) : Setoid X := ⟨_, V.equivalence s⟩
+def setoid (s : «S») : Setoid «X» := mk _ V.equivalence s
 
 /-- The product space of independently possible observations. -/
-def Space  := ∀ s, Quotient <| V.setoid s
-instance [Finite X] : Finite V.Space := by
+def Space  := Q s Quotient <| V.setoid s
+instance [Finite «X»] : Finite V.Space := by
   have := V.finite_supp.fintype
-  apply Finite.of_injective (fun x s => x s : V.Space → ∀ s : V.supp, Quotient _)
+  apply Finite.of_injective (μ x s x s : V.Space → ∀ s : V.supp, Quotient _)
   intro x y h
   funext s
   by_cases hs : s ∈ V.supp
-  exact congrFun h ⟨s, hs⟩
-  exact Quotient.inductionOn₂ (x s) (y s) fun _ _ => Quotient.sound <| V.rel_of_notMem hs ..
+  exact congrFun h mk s hs
+  exact Quotient.inductionOn₂ F x s F y s μ _ _ Quotient.sound <| V.rel_of_notMem hs ..
 
 /-- Sitewise observation of a label. -/
-def encode (x : X) : V.Space := fun s => Quotient.mk _ x
+def encode : «X» → V.Space := μ x s Quotient.mk _ x
 
 /-- Completion to a layout, the product layout on the tuple of observations. -/
-def layout : Layout S V.Space where
+def layout : Layout «S» V.Space where
   rel s x y := x s = y s
-  equivalence _ := .mk (fun _ => rfl) Eq.symm Eq.trans
+  equivalence _ := .«mk» (k rfl) Eq.symm Eq.trans
   separate h := funext h
-  glue _ f := ⟨_, fun _ => rfl⟩
+  glue _ f := mk _ k rfl
 
 @[simp]
 theorem rel_layout_encode s x y :
-    V.layout.rel s (V.encode x) (V.encode y) ↔ V.rel s x y :=
-  ⟨Quotient.exact, @Quotient.sound X (V.setoid s) x y⟩
+    V.layout.rel s F V.encode x F V.encode y ↔ V.rel s x y :=
+  mk Quotient.exact @Quotient.sound «X» F V.setoid s x y

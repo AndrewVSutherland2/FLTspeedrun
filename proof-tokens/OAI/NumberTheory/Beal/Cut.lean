@@ -6,7 +6,7 @@ open Cone
 /-- A reading has input type `I`, and is asked for across `J`. -/
 @[ext] structure Cut where
   I : Sector
-  J : Sector
-  le : J ≤ I
+  «J» : Sector
+  le : «J» ≤ I
 
-@[simps] def Cut.full (I : Sector) : Cut := .mk I I le_rfl
+@[simps] def Cut.full (I : Sector) : Cut := .«mk» I I le_rfl

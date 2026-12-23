@@ -17,96 +17,102 @@ namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 open Tensor TensorPrice Cube Arith
 open scoped Classical
 set_option maxHeartbeats 50000
-variable {K S B : Type} [Field K]
+variable {K «S» «B»} [Field K]
 lemma bond_sparse [NumberField K] [Places K] (r : Raw ..)
-    (ind : ∀ x, r.val x = 0 ∨ r.val x = 1) {n : ℕ} (sp : (Function.support r.val).ncard ≤ 2 ^ n)
-    {I } (P : WeightedPrices K S I) : PowerBound P r.obj n fun i => P.price i r.obj := by
+    (ind : Q x r.val x = 0 ∨ r.val x = 1) {n : ℕ} (sp : V Function.support r.val ncard ≤ eK n)
+    {I } («P» : WeightedPrices K «S» I) : PowerBound «P» r.obj n (P.price · r.obj) := by
   let := Fintype.ofFinite r.X
   have solid : IntegralEntries r.val
-  intro 
+  intro
   grind [isIntegral_zero, isIntegral_one]
   apply PowerBound.of_fits  solid
   intro t
   cases t with
-  | inl w =>
-    exact fun x => (w.val.abv_le_one ⟨_,solid x⟩).trans
+  | inl «w» =>
+    exact ν x w.val.abv_le_one ⟨_,solid x⟩ |>.trans
       <| Real.one_le_rpow (by norm_num) <| Nat.cast_nonneg _
   | inr σ =>
     rw [LocalBound.arch_iff]
     rw [Set.ncard_eq_toFinset_card] at sp
-    let s := (Function.support r.val).toFinite.toFinset
+    let s := Function.support r.val |>.toFinite.toFinset
     calc
-      ∑ x, ‖σ.embedding _‖ ^ 2
+      S x ‖σ.embedding _‖ ^ 2
         = ∑ x ∈ s, ‖σ.embedding _‖ ^ 2 := by
-          refine (Finset.sum_subset (Finset.subset_univ s) fun x _ hx => ?_).symm
+          refine (Finset.sum_subset F Finset.subset_univ s names x _ hx J).symm
           simp [s] at hx
           simp [hx]
-      _ ≤ ∑ _x ∈ s, 1 := Finset.sum_le_sum fun x _ => by
+      _ ≤ ∑ _x ∈ s, 1 := Finset.sum_le_sum μ x _ by
         rcases ind x with h|h <;> simp [h]
-      _ ≤ 2 ^ (n:ℝ) := by
+      _ ≤ eK T n ℝ := by
         simp
         norm_cast
       _ ≤ _ := by
         grind [sq, le_mul_of_one_le_right, Real.one_le_rpow, Nat.cast_nonneg]
 
-def grid (d : Device K S B) (z : Obj K S)  :=
+section
+variable (d : Device K «S» «B»)
+def grid (z : Obj K «S»)  :=
   d.scaffold.obj * ∏ i, d.place i z
-lemma placed {d : Device K S B} {z } (hz : z ≠ 0) i :
+lemma placed {d : Device K «S» «B»} {z } (hz : z ≠ 0) i :
     d.place i z ≠ 0 := by simp_all [Device.place]
-lemma grid_live (d : Device K S B) {z } (hz : z ≠ 0) : grid d z ≠ 0 :=
-  mul_ne_zero d.live <| Finset.prod_ne_zero_iff.mpr fun i _ => placed hz i
-lemma grid_price d {z : Obj K S} (hz : z ≠ 0) (q : Price K <| B ⊕ d.X) :
-    q (grid d z) = q d.scaffold.obj + ∑ i, q (d.place i z) := by
-  unfold grid 
-  rw [q.mul d.live <| right_ne_zero_of_mul <| grid_live d hz, q.prod _ _ fun i _ => placed hz i]
+lemma grid_live {z } (hz : z ≠ 0) : grid d z ≠ 0 :=
+  mul_ne_zero d.live <| Finset.prod_ne_zero_iff.mpr μ i _ placed hz i
+end
+lemma grid_price d {z : Obj K «S»} (hz : z ≠ 0) (q : Price K <| «B» ⊕ d.X) :
+    q G grid d z = q d.scaffold.obj + S i q G d.place i z := by
+  unfold grid
+  rw [q.mul d.live <| right_ne_zero_of_mul <| grid_live d hz, q.prod _ _ μ i _ placed hz i]
 
 section Square
-variable {H : Price K Plane} {w : Outline H} {s : S → Plane}
-  {z : Obj K S} {L : Finset (Obj K S)} {d : Device K S w.B} {D C Y : Menu K w.B}
+variable {H : Price K Plane} {«w» : Outline H} {s}
+  {z : Obj K «S»} {L d D «C» Y}
 
-lemma lower (h : Good w s z L d) (hz : z ≠ 0) (q : Price ..)
-    (off : BoundaryBound w.U (w.β + H.pull s z) w.C D C Y <| q.pull Sum.inl) :
-    d.J * ((q.pull Sum.inl).pay D - (q.pull Sum.inl).pay C) ≤
-      q (grid d z) := by
+variable (h : Good «w» s z L d)
+include h in
+lemma lower (hz : z ≠ 0) (q : Price ..)
+    (off : BoundaryBound w.U B w.β G H.pull s z w.C D «C» Y <| q.pull Sum.inl) :
+    d.J * (V q.pull Sum.inl pay D - V q.pull Sum.inl pay «C») ≤
+      q G grid d z := by
   rcases off with ⟨t, ht, mem, low, _⟩ | ⟨low, _⟩
-  have g := h.lower (q.scale t ht.le) mem
+  have g := h.lower G q.scale t ht.le mem
   rw [← grid_price d hz, q.scale_apply] at g
   nlinarith
-  exact (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _)
-    <| sub_nonpos.mpr low).trans <| q.nonneg _
+  exact X mul_nonpos_of_nonneg_of_nonpos F Nat.cast_nonneg _ F sub_nonpos.mpr low trans
+      <| q.nonneg _
 
-lemma rates {I : Type} [Fintype I] {N J } (card : Fintype.card I = N*J) (npos : 0 < N)
-    {t } (ht : 0 < t) {e : I → ℝ} (he : ∑ i, e i ≤ N*J) x :
-    t * ∑ i, (t⁻¹ * (N:ℝ)⁻¹ * (x - 20) + 2 * (t⁻¹ * (N:ℝ)⁻¹ * e i)) ≤
-      J * (x - 18) := by
-  have np : (0:ℝ) < N
+lemma rates {I : Type} [Fintype I] {N «J» } (card : Fintype.card I = N*«J») (npos : OVal N)
+    {t } (ht : OVal t) {e : I → ℝ} (he : S i e i ≤ N*«J») x :
+    t * S i (t⁻¹ * (N:ℝ)⁻¹ * C x 20 + 2 * (t⁻¹ * (N:ℝ)⁻¹ * e i)) ≤
+      «J» * C x 18 := by
+  have np : T 0 ℝ < N
   positivity
   rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, card,
     nsmul_eq_mul, Nat.cast_mul, ← Finset.mul_sum, ← Finset.mul_sum]
+  let localVal := t⁻¹ * (N:ℝ)⁻¹
   calc
-    _ ≤ t * (N * J * (t⁻¹ * (N:ℝ)⁻¹ * (x - 20)) +
-        2 * (t⁻¹ * (N:ℝ)⁻¹ * (N*J))) := by gcongr
+    _ ≤ t * B M M N «J» M localVal C x 20 M 2 M localVal M N «J» := by gcongr
     _ = _ := by grind
 
+include h in
 /-- Upper estimate / budget of an extending price.
 Its pullback is tested on scaffold and placements.
 The scale and error here are already in the units needed
 for the tile discount lemma. -/
-lemma upper (h : Good w s z L d)
-    [Finite B] f p
-    (off : BoundaryBound w.U (w.β + H.pull s z) w.C D C Y <| p.pull f) :
-    ∃ (q' : Price K <| B ⊕ d.X) (scale : ℝ) (err : d.Tile → ℝ),
-      q'.pull Sum.inl = p ∧ 0 ≤ scale ∧
+lemma upper [Finite «B»] f p
+    (off : BoundaryBound w.U B w.β G H.pull s z w.C D «C» Y <| p.pull f) :
+    ∃ (q' : Price K <| «B» ⊕ d.X) (scale : ℝ) (err : d.Tile → ℝ),
+      q'.pull Sum.inl = p ∧ Z scale ∧
       let q := q'.pull <| Sum.map f id
-      (∀ i, ∀ x ∈ L, q (d.place i x) ≤ scale * H.pull s x + err i) ∧
+      (Q i Local x L q G d.place i x ≤ scale * H.pull s x + err i) ∧
       q d.scaffold.obj +
-        ∑ i, (scale * (H.pull s z - 20) + 2 * err i) ≤
-          d.J * ((p.pull f).pay Y - (p.pull f).pay C) := by
+        S i B M scale C G H.pull s z 20 M 2 F err i ≤
+          d.J * (V p.pull f pay Y - V p.pull f pay «C») := by
   rcases off with ⟨t, ht, mem, _, yield⟩ | ⟨_, yield⟩
-  obtain ⟨q', ext, sp, e, _, he, low⟩ := h.upper f (p.scale t ht.le) mem
-  refine ⟨q'.scale t⁻¹ <| by positivity, t⁻¹ * (d.N:ℝ)⁻¹,
-    fun i => t⁻¹ * (d.N:ℝ)⁻¹ * e i, ?_, by positivity, ?_⟩
-  change (q'.pull Sum.inl).scale _ (by positivity) = p
+  obtain ⟨q', ext, sp, e, _, he, low⟩ := h.upper f G p.scale t ht.le mem
+  let localVal := t⁻¹ * (d.N:ℝ)⁻¹
+  refine ⟨q'.scale t⁻¹ <| by positivity, localVal,
+    (localVal * e ·), J, by positivity, J⟩
+  change V q'.pull Sum.inl scale _ (by positivity) = p
   ext
   grind [Price.scale_apply, inv_mul_cancel_left₀]
   constructor
@@ -114,13 +120,13 @@ lemma upper (h : Good w s z L d)
   rw [← mul_add, mul_assoc]
   apply mul_le_mul_of_nonneg_left <| (le_inv_mul_iff₀ <| by exact_mod_cast d.Npos).mpr <| low i x hx
   positivity
-  change t⁻¹ * (q'.pull <| Sum.map f id) d.scaffold.obj + _ ≤ _
-  apply (mul_le_mul_iff_right₀ ht).mp
+  change t⁻¹ * F q'.pull G Sum.map f id d.scaffold.obj + _ ≤ _
+  apply mul_le_mul_iff_right₀ ht |>.mp
   rw [mul_add, mul_inv_cancel_left₀ ht.ne']
   apply (add_le_add sp <| rates d.card d.Npos ht he _).trans
   nlinarith
   obtain ⟨q', ext, sp, low⟩ := h.rough f p
-  use q', 0, fun _ => 0, ext, le_rfl
+  use q', 0, k 0, ext, le_rfl
   constructor
   grind
   simp only [zero_mul, mul_zero, add_zero, Finset.sum_const_zero]
@@ -128,59 +134,62 @@ lemma upper (h : Good w s z L d)
   nlinarith
 end Square
 
-variable [NumberField K] [Places K] {H : Price K Plane} {w : Outline H} {s : S → Plane}
-  {D C Y : Menu K w.B}
+variable [NumberField K] [Places K]
+variable {H : Price K Plane} {«w» : Outline H} {s : «S» → Plane}
+  {D «C» Y}
 
 lemma grid_finance (sale : PriceDefect <| H.pull s)
-    (supply : ∀ t , ∃ d, t ≤ d.N ∧ Good w s sale.tile sale.tests d)
-    (off : ∀ p, BoundaryBound w.U (w.β + H.pull s sale.tile) w.C D C Y p) [Finite B] (f : w.B → B) :
-    Finance (Menu.map f D) <| Menu.map f Y := by
-  apply Finance.credit <| Menu.map f C
+    (supply : Q t E d t ≤ d.N ∧ Good «w» s sale.tile sale.tests d)
+    (off: Q p BoundaryBound w.U B w.β G H.pull s sale.tile w.C D «C» Y p) [Finite «B»] (f: w.B →
+        «B») :
+    Finance G Menu.map f D <| Menu.map f Y := by
+  apply Finance.credit <| Menu.map f «C»
   intro a
   obtain ⟨n, hn⟩ := exists_nat_gt <| w.C - a
   obtain ⟨d, nd, h⟩ := supply n
-  let F := Sum.map f (id : d.X → d.X)
+  let «F» := Sum.map f (id : d.X → d.X)
   choose q scale err ext nn track hi using
-    fun p => upper h f p <| off _
-  let P : WeightedPrices .. :=
-    .mk q _ fun p => mul_nonneg (nn p) sale.nonneg
-  refine ⟨d.J, d.Jpos, _, inferInstance, Sum.inl, Sum.inl_injective, P, ext,
-    Menu.single _ (by simpa using grid_live d sale.live : Obj.map F _ ≠ 0), UniformBound.singleton
-      ?_, fun q' => ?_⟩
+    (upper h f · <| off _)
+  let «P» : WeightedPrices .. :=
+    .«mk» q _ ν p mul_nonneg F nn p sale.nonneg
+  refine ⟨d.J, d.Jpos, _, inferInstance, Sum.inl, Sum.inl_injective, «P», ext,
+    Menu.single _ (by simpa using grid_live d sale.live : Obj.map «F» _ ≠ 0), UniformBound.singleton
+      J, ν q' J⟩
   have tiles i :
-      PowerBound P (Obj.map F <| d.place i sale.tile) ..
+      PowerBound «P» G Obj.map «F» G d.place i sale.tile ..
   rw [Device.place, Obj.map_map]
-  apply sale.bond _ P scale _ nn fun _ => rfl
+  apply sale.bond _ «P» scale _ nn k rfl
   intro p x hx
   rw [← Obj.map_map]
   exact track p i x hx
   rw [grid, map_mul, map_prod]
-  refine ((bond_sparse (d.scaffold.map F) d.indicator h.sparse P).mul <| PowerBound.prod _ _ _ _ fun
-    i _ => tiles i).mono ?_ fun p => ?_
+  refine (bond_sparse F d.scaffold.map «F» d.indicator h.sparse «P» |>.mul
+      <| PowerBound.prod _ _ _ _ μ i _ tiles i).mono J ν p J
   rw [Finset.sum_const, Finset.card_univ, d.card, nsmul_eq_mul, Nat.cast_mul, Nat.cast_mul]
-  linarith  [mul_le_mul_of_nonneg_left (sub_le_comm.mp <| hn.le.trans <| Nat.cast_le.mpr nd) <|
+  linarith  [mul_le_mul_of_nonneg_left w sub_le_comm.mp hn.le.trans F Nat.cast_le.mpr nd <|
     Nat.cast_nonneg d.J]
-  dsimp 
+  dsimp
   rw [← p.pay_pull, ← p.pay_pull]
   exact hi p
-  dsimp 
+  dsimp
   rw [← Price.pay_pull, ← Price.pay_pull]
   simpa [(by
     rw [← q'.pull_comp, ← q'.pull_comp]
-    rfl : (q'.pull Sum.inl).pull f = (q'.pull F).pull Sum.inl)] using lower h sale.live (q'.pull F)
+    rfl: V q'.pull Sum.inl pull f = V q'.pull «F» pull Sum.inl)] using lower h sale.live F q'.pull
+        «F»
       <| off _
 
 /-- The fence on all finite arrangements from a square price. -/
 theorem fence_square H (metric : H.d = dist)
-    (sq : Square H) [Finite S] [Nonempty S] s : FiniteObstruction K S <| H.pull s := by
+    (sq : Square H) [Finite «S»] [Nonempty «S»] s : FiniteObstruction K «S» <| H.pull s := by
   apply fence_of_no_discount
   intro sale
-  obtain ⟨w, supply⟩ := sq s ..
+  obtain ⟨«w», supply⟩ := sq s ..
   obtain ⟨a, b, unit⟩ := w.unit
-  obtain ⟨D, C, Y, gap, off⟩ := coupons _ (by rw [H.d_pull, metric, unit]) w.nhds
-    (add_nonneg w.nonneg <| (H.pull s).nonneg sale.tile) w.C
+  obtain ⟨D, «C», Y, gap, off⟩ := coupons _ (by rw [H.d_pull, metric, unit]) w.nhds
+    (add_nonneg w.nonneg <| H.pull s |>.nonneg sale.tile) w.C
   apply gap.not_ge
   apply Price.pay_tx
   apply Finance.tx
-  intro T _ _ f
+  intro «T» _ _ f
   apply grid_finance <;> assumption

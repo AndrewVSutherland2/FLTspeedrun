@@ -26,62 +26,60 @@ structure LocalRule where
 attribute [instance] LocalRule.finite
 /-- States encodable in `w` bits, payloads of at most `w` bits in each
 direction, weights in {-1,0,1}. -/
-structure LocalRule.Small (r : LocalRule) w  where
-  card : Nat.card r.state ≤ 2^w
-  fst s p : (r.msg s p).1 < 2^w
-  snd s p : (r.msg s p).2 < 2^w
+structure LocalRule.Small (r : LocalRule) «w»  where
+  card : Nat.card r.state ≤ eK «w»
+  fst s p : (r.msg s p).1 < eK «w»
+  snd s p : (r.msg s p).2 < eK «w»
   wt s : |r.wt s| ≤ 1
 
-theorem LocalRule.Small.mono {r : LocalRule} {w w' }
-    (h : r.Small w) (hw : w ≤ w') : r.Small w' :=
-  let hle := Nat.pow_le_pow_right (by decide) hw
+theorem LocalRule.Small.mono {r : LocalRule} {«w» w' } : r.Small «w» → «w» ≤ w' → r.Small w' :=
+  μ h hw let hle := Nat.pow_le_pow_right (by decide) hw
   ⟨h.card.trans hle,
-   fun s p => (h.fst ..).trans_le hle, fun s p => (h.snd ..).trans_le hle, h.wt⟩
+   μ s p h.fst .. |>.trans_le hle, μ s p h.snd .. |>.trans_le hle, h.wt⟩
 
-variable {V I : Type}
-def LocalRule.messages (r : V → LocalRule) (s : ∀ v, (r v).state) (d : Dart V)  :=
-  (r d.1).msg (s d.1) d.2
-theorem LocalRule.card_states [Finite V] {r : V → LocalRule} {w } (hr : ∀ v, (r v).Small w) :
-    Nat.card (∀ v, (r v).state) ≤ 2^(w * Nat.card V) := by
-  let := Fintype.ofFinite V
+variable {«V» I : Type}
+def LocalRule.messages (r : «V» → LocalRule) (s : Q v r v |>.state) (d : Dart «V»)  :=
+  r d.1 |>.msg F s d.1 d.2
+theorem LocalRule.card_states [Finite «V»] {r: «V» → LocalRule} {«w» } (hr : Q v r v |>.Small «w») :
+    Nat.card (Q v r v |>.state) ≤ eK  M «w» F Nat.card «V» := by
+  let := Fintype.ofFinite «V»
   rw [Nat.card_pi, pow_mul, Nat.card_eq_fintype_card ,
     ← Finset.card_univ, ← Finset.prod_const]
-  exact Finset.prod_le_prod fun v _ => (hr v).card
+  exact Finset.prod_le_prod μ v _ hr v |>.card
 
-theorem LocalRule.abs_prod_wt [Fintype V] {r : V → LocalRule}
-    {w } (hr : ∀ v, (r v).Small w) (s : ∀ v, (r v).state) : |∏ v, (r v).wt (s v)| ≤ 1 := by
+theorem LocalRule.abs_prod_wt [Fintype «V»] {r : «V» → LocalRule}
+    {«w» } (hr : Q v r v |>.Small «w») (s : Q v r v |>.state) : |∏ v, V r v wt F s v| ≤ 1 := by
   rw [Finset.abs_prod]
-  apply Finset.prod_le_one₀ _ fun v _ => (hr v).wt _
+  apply Finset.prod_le_one₀ _ μ v _ hr v |>.wt _
   simp
 
 namespace Map
-variable (G : Map V) (r : V → LocalRule) (leg : I → Dart V) (x : I → ℕ × ℕ)
-structure Matched (m : Dart V → ℕ × ℕ)  where
-  flip d (hd : d ∉ Set.range leg) : m (G.flip d) = (m d).swap
-  leg i : m (leg i) = x i
+variable («G» : Map «V») (r) (leg : I → Dart «V») (x : I → ℕ × ℕ)
+structure Matched (m : Dart «V» → ℕ × ℕ)  where
+  flip d : d ∉ Set.range leg → m F G.flip d = V m d swap
+  leg i : m F leg i = x i
 
 open Classical in
 /-- Open partition function on a finite map with designated legs. -/
 def partition  :=
   ∑ᶠ s ,
-    if G.Matched leg x <| LocalRule.messages r s then ∏ᶠ v, (r v).wt (s v)
+    if G.Matched leg x <| LocalRule.messages r s then ∏ᶠ v, V r v wt F s v
     else 0
 
 open Classical in
-theorem partition_eq [Fintype V] [Fintype <| ∀ v, (r v).state] :
+theorem partition_eq [Fintype «V»] [Fintype <| Q v r v |>.state] :
     G.partition r leg x =
-      ∑ s ,
-        if G.Matched leg x <| LocalRule.messages r s then ∏ v, (r v).wt (s v)
+      S s if G.Matched leg x <| LocalRule.messages r s then ∏ v, V r v wt F s v
         else 0 := by simp only [partition, finsum_eq_sum_of_fintype, finprod_eq_prod_of_fintype]
 
-theorem abs_partition_le [Finite V] {w } (hr : ∀ v, (r v).Small w) :
-    |G.partition r leg x| ≤ 2^(w * Nat.card V) := by
-  let := Fintype.ofFinite V
-  let := Fintype.ofFinite <| ∀ v, (r v).state
+theorem abs_partition_le [Finite «V»] {«w» } (hr : Q v r v |>.Small «w») :
+    |G.partition r leg x| ≤ eK  M «w» F Nat.card «V» := by
+  let := Fintype.ofFinite «V»
+  let := Fintype.ofFinite <| Q v r v |>.state
   rw [partition_eq]
   calc
-    _ ≤ ∑ _s , (1:ℤ) := by
-      refine (Finset.abs_sum_le_sum_abs ..).trans <| Finset.sum_le_sum fun s _ => ?_
+    _ ≤ S _s T 1 ℤ := by
+      refine Finset.abs_sum_le_sum_abs .. |>.trans <| Finset.sum_le_sum μ s _ J
       split
       exact LocalRule.abs_prod_wt hr s
       simp
@@ -110,45 +108,45 @@ states*.
 namespace Patch
 /-- Replacement summand with `s` legs. -/
 structure Piece s where
-  V : Type
-  [finite : Finite V]
-  size : Nat.card V ≤ 3*s
-  G : Map V
-  rule : V → LocalRule
-  leg : Fin s → Dart V
+  «V» : Type
+  [finite : Finite «V»]
+  size : Nat.card «V» ≤ 3*s
+  «G» : Map «V»
+  rule : «V» → LocalRule
+  leg : Fin s → Dart «V»
   inj : Function.Injective leg
-  fixed i : G.flip (leg i) = leg i
+  fixed i : G.flip F leg i = leg i
   preconn : G.Preconn
   disk : G.Disk <| List.ofFn leg
   e : ℤ
 attribute [instance] Piece.finite
 namespace Piece
-variable {s : ℕ}
+variable {s}
 /-- Integer-valued partition function, without the factor of `2^e`. -/
 def eval (t : Piece s) : (Fin s → ℕ × ℕ) → ℤ := t.G.partition t.rule t.leg
-structure Bounds (t : Piece s) (K M L H w : ℕ)  where
-  lower : -L*w ≤ t.e
-  upper : t.e ≤ (H+M)*w
-  wide v : (t.rule v).Small <| 1000*(K+1)*w
-  narrow : (-L+M)*w < t.e → t.e < H*w → ∀ v, (t.rule v).Small <| 1000*w
+structure Bounds (t : Piece s) (K «M» L H «w» : ℕ)  where
+  lower : -L*«w» ≤ t.e
+  upper : t.e ≤ B H «M»*«w»
+  wide v : t.rule v |>.Small <| 1000*u K*«w»
+  narrow : (-L+«M»)*«w» < t.e → t.e < H*«w» → Q v t.rule v |>.Small <| 1000*«w»
 end Piece
 
 /-- All patches of size ≤ K and width w expand within given budgets. -/
-def CanExpand (K M L H w : ℕ)  :=
-  ∀ {V } [Finite V] (_ : Nat.card V ≤ K)
-    (G : Map V) r (_ : ∀ v, (r v).Small w) {s } (_ : 0 < s)
-    leg (_ : Function.Injective leg) (_ : ∀ i, G.flip (leg i) = leg i),
+def CanExpand (K «M» L H «w» : ℕ)  :=
+  ∀ {«V» } [Finite «V»] (_ : Nat.card «V» ≤ K)
+    («G» : Map «V») r (_ : Q v r v |>.Small «w») {s } (_ : OVal s)
+    leg (_ : Function.Injective leg) (_ : Q i G.flip F leg i = leg i),
     ∃ (c : ℕ) (t : Fin c → Piece s),
-      c ≤ 2^(2*w) ∧
-      (∀ i, (t i).Bounds K M L H w) ∧
-      ∀ x , G.partition r leg x =
-        ∑ i, (2 : ℝ) ^ (t i).e * (t i).eval x
+      c ≤ eK  M 2 «w» ∧
+      (Q i t i |>.Bounds K «M» L H «w») ∧
+      Q x G.partition r leg x =
+        S i T 2 ℝ ^ V t i e * V t i eval x
 end Patch
 
 def PatchRule  :=
-  ∀ K , ∃ M , 0 < M ∧
-    ∀ L H , 2*M < L → 2*M < H →
-      ∀ᶠ w in Filter.atTop, Patch.CanExpand K M L H w
+  Q K E «M» OVal «M» ∧
+    R L H 2*«M» < L → 2*«M» < H →
+      tail «w» Filter.atTop Patch.CanExpand K «M» L H «w»
 
 /-- Assembly node supplying the patch rule from the crossing rule. -/
 def CrossingImpliesPatch  := CrossingRule → PatchRule

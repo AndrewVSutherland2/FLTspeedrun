@@ -4,221 +4,237 @@ noncomputable section
 namespace OAI.NumberTheory.Beal
 section
 open ProbeCalculus Cone Filter
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {I : Sector}
-variable {X : ι → Type} [∀ i, CommRing (X i)] [∀ i, Finite (X i)]
-variable {P Q : BProbe L I X} {κ : Type*} {s : Finset κ}
+variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»} {I}
+  {«X» : ι → Type} [Q i CommRing F «X» i] [Q i Finite F «X» i]
+  {«P» «Q» : BProbe L I «X»}
+  {κ} {s : Finset κ}
 namespace ProbeCalculus.BProbe
 /-- Closed under pull by arbitrary sequences of scalars. -/
-def Stable (P : BProbe L I X)  := ∀ c : ∀ i, X i, P.pull (fun i => .mulLeft <| c i) ≤ P
-theorem Stable.sup (h : P.Stable) (h' : Q.Stable) : (P ⊔ Q).Stable :=
-  fun c => (pull_sup ..).trans_le <| sup_le_sup (h c) <| h' c
-theorem stable_finset_sup {p : κ → BProbe L I X} (h : ∀ i ∈ s, (p i).Stable) : (s.sup p).Stable :=
-  fun c => (pull_finset_sup ..).trans_le <| Finset.sup_mono_fun fun i hi => h i hi c
-theorem Stable.pull {Y : ι → Type} [∀ i, CommRing <| Y i] [∀ i, Finite <| Y i]
-    (h : P.Stable) (f : ∀ i, Y i →+* X i) : (P.pull fun i => (f i).toAddMonoidHom).Stable := by
+def Stable («P» : BProbe L I «X»)  := ∀ c : Q i «X» i, P.pull (.mulLeft <| c ·) ≤ «P»
+theorem Stable.sup (h : P.Stable) (h' : Q.Stable) : «P» ⊔ «Q» |>.Stable :=
+  ν c pull_sup .. |>.trans_le <| sup_le_sup F h c <| h' c
+theorem stable_finset_sup {p: κ → BProbe L I «X»} (h: Local i s V p i Stable) : s.sup p |>.Stable :=
+  ν c pull_finset_sup .. |>.trans_le <| Finset.sup_mono_fun μ i hi h i hi c
+theorem Stable.pull {Y : ι → Type} [Q i CommRing <| Y i] [Q i Finite <| Y i]
+    (h : P.Stable) (f : Q i Y i →+* «X» i) : P.pull (f · |>.toAddMonoidHom) |>.Stable := by
   intro c
-  apply le_trans _ <| pull_mono _ <| h fun i => f i <| c i
+  apply le_trans _ <| pull_mono _ <| h ν i f i <| c i
   rw [pull_pull, pull_pull]
-  exact (pull_congr _ <| Eventually.of_forall fun i x => map_mul (f i) ..).le
+  exact (pull_congr _ <| Eventually.of_forall μ i x map_mul F f i ..).le
 
-theorem Stable.pull_mul (h : P.Stable) (c : ∀ i, X i) :
-    (P.pull fun i => .mulLeft <| c i).Stable := by
-  intro d
-  apply le_trans _ <| pull_mono _ <| h d
-  rw [pull_pull, pull_pull]
-  exact (pull_congr _ <| Eventually.of_forall fun _ _ => mul_left_comm ..).le
 end ProbeCalculus.BProbe
 
 namespace Jets.Coeff
 open ProbeCalculus.BProbe
-variable {R : Type} [CommRing R] (C : Coeff u R X) {a b : R}
-omit [∀ i, Finite _] in
-theorem zero : ∀ᶠ i in u, C.rep 0 i = 0 := by simpa using C.add 0 0
+variable {«R»} [CommRing «R»] («C» : Coeff «u» «R» «X»)
+variable {a b}
 
-omit [∀ i, Finite _] in
+omit [Q i Finite _] in
 theorem act_apply a i x : C.act a i x = C.rep a i * x := rfl
 
 /-- Pull by a coefficient. -/
-def star (a : R) (P : BProbe L I X)  := P.pull <| C.act a
-theorem star_mono a (h : P ≤ Q) : C.star a P ≤ C.star a Q := pull_mono _ h
-theorem star_le (h : P.Stable) a : C.star a P ≤ P := h _
-theorem stable_star (h : P.Stable) a : (C.star a P).Stable := h.pull_mul _
-@[simp] theorem star_bot a : C.star a (⊥ : BProbe L I X) = ⊥ := pull_bot _
-theorem star_sup a (P Q : BProbe L I X) : C.star a (P ⊔ Q) = C.star a P ⊔ C.star a Q :=
+def star (a : «R») («P» : BProbe L I «X»)  := P.pull <| C.act a
+theorem star_mono a : «P» ≤ «Q» → C.star a «P» ≤ C.star a «Q» := pull_mono _
+theorem star_le (h : P.Stable) a : C.star a «P» ≤ «P» := h _
+theorem stable_star (h : P.Stable) a : C.star a «P» |>.Stable := (by
+  intro d
+  apply le_trans _ <| pull_mono _ <| h d
+  rw [pull_pull, pull_pull]
+  exact (pull_congr _ <| Eventually.of_forall μ _ _ mul_left_comm ..).le :
+      P.pull (.mulLeft <| F C.rep a ·) |>.Stable)
+@[simp] theorem star_bot a : C.star a (⊥ : BProbe L I «X») = ⊥ := pull_bot _
+theorem star_sup a («P» «Q»: BProbe L I «X») : C.star a («P» ⊔ «Q») = C.star a «P» ⊔ C.star a «Q» :=
   pull_sup ..
-theorem star_finset_sup a (s : Finset κ) (p : κ → BProbe L I X) :
-    C.star a (s.sup p) = s.sup fun i => C.star a <| p i := pull_finset_sup ..
-theorem cool_star a (P : BProbe L I X) t : (C.star a P).cool t = C.star a (P.cool t) :=
+theorem star_finset_sup a (s : Finset κ) (p : κ → BProbe L I «X») :
+    C.star a F s.sup p = s.sup (C.star a <| p ·) := pull_finset_sup ..
+theorem cool_star a («P» : BProbe L I «X») t : X C.star a «P» cool t = C.star a F P.cool t :=
   cool_pull ..
-@[simp] theorem star_one (P : BProbe L I X) : C.star 1 P = P := by
-  refine (pull_congr P ?_).trans <| pull_id P
+@[simp] theorem star_one («P» : BProbe L I «X») : C.star 1 «P» = «P» := by
+  refine pull_congr «P» J |>.trans <| pull_id «P»
   filter_upwards [C.one] with i h x
   simp [act_apply, h]
 
-theorem star_mul a b (P : BProbe L I X) :
-    C.star (a*b) P = C.star b (C.star a P) := by
+section
+variable (a b) («P» : BProbe L I «X»)
+theorem star_mul :
+    C.star M a b «P» = C.star b G C.star a «P» := by
   unfold star
   rw [pull_pull]
   apply pull_congr
   filter_upwards [C.mul ..] with i h x
   rw [AddMonoidHom.coe_comp, Function.comp_apply, act_apply, act_apply, act_apply, h, mul_assoc]
 
-theorem star_swap a b (P : BProbe L I X) : C.star a (C.star b P) = C.star b (C.star a P) := by
+theorem star_swap : C.star a G C.star b «P» = C.star b G C.star a «P» := by
   rw [← star_mul, mul_comm, star_mul]
+end
 
-theorem star_anti (h : P.Stable) (hd : a ∣ b) : C.star b P ≤ C.star a P := by
-  obtain ⟨_, rfl⟩ := hd
+theorem star_anti : P.Stable → a ∣ b → C.star b «P» ≤ C.star a «P» := by
+  rintro h ⟨_, rfl⟩
   rw [star_mul]
-  exact C.star_le (C.stable_star h _) _
+  exact C.star_le G C.stable_star h _ _
 
-theorem kill_dvd (h : C.star a P = ⊥) (hd : a ∣ b) : C.star b P = ⊥ := by
-  obtain ⟨_, rfl⟩ := hd
+theorem kill_dvd : C.star a «P» = ⊥ → a ∣ b → C.star b «P» = ⊥ := by
+  rintro h ⟨_, rfl⟩
   rw [star_mul, h, star_bot]
 
-theorem kill_down (h : P ≤ Q) (hk : C.star a Q = ⊥) : C.star a P = ⊥ :=
-  le_bot_iff.mp <| (C.star_mono a h).trans_eq hk
-theorem star_zero_of (P : BProbe L I X) (h : ∀ᶠ i in u, C.rep a i = 0) : C.star a P = ⊥ := by
-  refine (pull_congr _ ?_).trans <| pull_zero _
+theorem kill_down (h : «P» ≤ «Q») (hk : C.star a «Q» = ⊥) : C.star a «P» = ⊥ :=
+  le_bot_iff.mp <| C.star_mono a h |>.trans_eq hk
+section
+variable («P» : BProbe L I «X»)
+theorem star_zero_of (h : tail i «u» C.rep a i = 0) : C.star a «P» = ⊥ := by
+  refine pull_congr _ J |>.trans <| pull_zero _
   filter_upwards [h] with i hi x
   simp [act_apply, hi]
 
-@[simp] theorem star_zero (P : BProbe L I X) : C.star 0 P = ⊥ := C.star_zero_of P C.zero
-theorem star_add a b (P : BProbe L I X) : C.star (a+b) P ≤ C.star a P ⊔ C.star b P := by
-  refine (pull_congr _ ?_).trans_le <| pull_add_le _ _ _
+@[simp] theorem star_zero : C.star 0 «P» = ⊥ :=
+  C.star_zero_of «P» <| by simpa using C.add 0 0
+end
+theorem star_add a b («P» : BProbe L I «X») : C.star B a b «P» ≤ C.star a «P» ⊔ C.star b «P» := by
+  refine pull_congr _ J |>.trans_le <| pull_add_le _ _ _
   filter_upwards [C.add a b] with i h x
   simp [act_apply, h, add_mul]
 
-theorem star_sum s (f : κ → R) (P : BProbe L I X) :
-    C.star (∑ i ∈ s, f i) P ≤ s.sup fun i => C.star (f i) P := by
+theorem star_sum s (f : κ → «R») («P» : BProbe L I «X») :
+    C.star (∑ i ∈ s, f i) «P» ≤ s.sup ν i C.star F f i «P» := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert _ _ hi ih =>
     rw [Finset.sum_insert hi, Finset.sup_insert]
-    exact (C.star_add _ _ _).trans <| sup_le_sup le_rfl ih
+    exact C.star_add _ _ _ |>.trans <| sup_le_sup le_rfl ih
 
-theorem kill_sum s (f : κ → R) (h : ∀ i ∈ s, C.star (f i) P = ⊥) :
-    C.star (∑ i ∈ s, f i) P = ⊥ :=
-  le_bot_iff.mp <| (C.star_sum _ _ _).trans <| Finset.sup_le fun i hi => (h i hi).le
+theorem kill_sum s (f : κ → «R») (h : Local i s C.star F f i «P» = ⊥) :
+    C.star (∑ i ∈ s, f i) «P» = ⊥ :=
+  le_bot_iff.mp <| C.star_sum _ _ _ |>.trans <| Finset.sup_le μ i hi h i hi |>.le
 
-theorem star_congr (h : C.star (a-b) P = ⊥) : C.star a P = C.star b P := by
-  have aux a b (h : C.star (a-b) P = ⊥)  := by
-    simpa  [h] using C.star_add (a-b) b P
-  exact le_antisymm (aux a b h) <| aux b a <| C.kill_dvd h <| by rw [← neg_sub a b, dvd_neg]
+theorem star_congr : C.star C a b «P» = ⊥ → C.star a «P» = C.star b «P» := by
+  intro h
+  have aux a b (h : C.star C a b «P» = ⊥)  := by
+    simpa  [h] using C.star_add C a b b «P»
+  exact le_antisymm W aux a b h <| aux b a <| C.kill_dvd h <| by rw [← neg_sub a b, dvd_neg]
 
 /-! ## Kernel -/
 
 /-- Largest subprobe killed by a coefficient. -/
-def ker (a : R) (P : BProbe L I X) : BProbe L I X :=
-  ⟨P.raw.transfer (C.act a) _,
-    (Probe.le_transfer_iff _ _ _ le_rfl).mpr ⟨P.floor, (Probe.pull_tap ..).le⟩,
+def ker : «R» → BProbe L I «X» → BProbe L I «X» := μ a «P» ⟨P.raw.transfer F C.act a _,
+    Probe.le_transfer_iff _ _ _ le_rfl |>.mpr mk P.floor Probe.pull_tap .. |>.le,
     bd_of_le <| Probe.transfer_le _ _ _⟩
 
-theorem has_ker {W : World L} {x } :
-    W.Has (C.ker a P).raw x ↔
-      ∃ y , W.Has (Probe.tap 0 : Probe L I X) y ∧
-        W.Has P.raw fun i w => x i w - C.rep a i * y i w := World.has_transfer
+theorem has_ker {«W» : World L} {x } :
+    W.Has X C.ker a «P» raw x ↔
+      E y W.Has (Probe.tap 0 : Probe L I «X») y ∧
+        W.Has P.raw μ i «w» x i «w» - C.rep a i * y i «w» := World.has_transfer
 
-theorem le_ker : P ≤ C.ker a Q ↔ P ≤ Q ∧ C.star a P = ⊥ := by
+theorem le_ker : «P» ≤ C.ker a «Q» ↔ «P» ≤ «Q» ∧ C.star a «P» = ⊥ := by
   rw [← le_bot_iff]
   exact Probe.le_transfer_iff _ _ _ le_rfl
 
-theorem ker_le a (P : BProbe L I X) : C.ker a P ≤ P := (C.le_ker.mp le_rfl).1
-@[simp] theorem kill_ker a (P : BProbe L I X) : C.star a (C.ker a P) = ⊥ :=
-  (C.le_ker.mp le_rfl).2
-theorem ker_mono a (h : P ≤ Q) : C.ker a P ≤ C.ker a Q :=
-  C.le_ker.mpr ⟨(C.ker_le _ _).trans h, C.kill_ker ..⟩
-theorem ker_interval (hl : C.ker a Q ≤ P) (hu : P ≤ Q) : C.ker a P = C.ker a Q :=
-  le_antisymm (C.ker_mono a hu) <| C.le_ker.mpr ⟨hl, C.kill_ker ..⟩
-theorem ker_dvd (hd : a ∣ b) (P : BProbe L I X) : C.ker a P ≤ C.ker b P :=
-  C.le_ker.mpr ⟨C.ker_le _ _, C.kill_dvd (C.kill_ker ..) hd⟩
+section
+variable (a) («P» : BProbe L I «X»)
+theorem ker_le : C.ker a «P» ≤ «P» := C.le_ker.mp le_rfl |>.1
+@[simp] theorem kill_ker : C.star a G C.ker a «P» = ⊥ :=
+  C.le_ker.mp le_rfl |>.2
+end
+
+def ker_interval (hl : C.ker a «Q» ≤ «P») (hu : «P» ≤ «Q») :=
+  le_antisymm F C.le_ker.mpr ⟨C.ker_le _ _ |>.trans hu, C.kill_ker ..⟩
+      <| C.le_ker.mpr mk hl C.kill_ker ..
 
 /-! ## Loss -/
 
-def loss (a : R) (P : BProbe L I X)  := P.cap - (C.star a P).cap
-theorem cap_star a (P : BProbe L I X) : (C.star a P).cap = P.cap - C.loss a P :=
-  (sub_sub_cancel ..).symm
-theorem cap_ker a (P : BProbe L I X) : (C.ker a P).cap = C.loss a P := by
+def loss (a : «R») («P» : BProbe L I «X»)  := P.cap - X C.star a «P» «cap»
+section
+variable (a) («P» : BProbe L I «X»)
+theorem cap_star : X C.star a «P» «cap» = P.cap - C.loss a «P» :=
+  sub_sub_cancel .. |>.symm
+theorem cap_ker : X C.ker a «P» «cap» = C.loss a «P» := by
   rw [loss, ← defect_bot <| C.star ..]
   apply scale_inj ..
   rw [map_sub, scale_cap, scale_cap, scale_defect]
   exact Probe.len_transfer _ _ le_rfl
 
-theorem cap_add a (P : BProbe L I X) : (C.star a P).cap + (C.ker a P).cap = P.cap := by
+theorem cap_add : X C.star a «P» «cap» + X C.ker a «P» «cap» = P.cap := by
   rw [cap_ker, loss, add_sub_cancel]
+end
 
 /-- Adding the whole kernel leaves only the image to be counted separately. -/
-theorem cap_ker_sup {A } (he : A = C.ker a P) (h : Q ≤ P) :
-    (A ⊔ Q).cap = (C.star a Q).cap + A.cap := by
-  rw [he, ← C.cap_add a, C.ker_interval le_sup_left <| sup_le (C.ker_le _ _) h,
+theorem cap_ker_sup {A}: A = C.ker a «P» → «Q» ≤ «P» → (A ⊔ «Q»).«cap» = X C.star a «Q» «cap»
+    + A.cap:= by
+  intro he h
+  rw [he, ← C.cap_add a, C.ker_interval le_sup_left <| sup_le G C.ker_le _ _ h,
     C.star_sup, C.kill_ker, bot_sup_eq]
 
-@[simp] theorem loss_one (P : BProbe L I X) : C.loss 1 P = 0 := by simp [loss]
-theorem loss_of_kill (h : C.star a P = ⊥) : C.loss a P = P.cap := by simp [loss, h]
-theorem loss_eq_defect a (h : P.Stable) : C.loss a P = P.defect (C.star a P) :=
-  (defect_of_ge <| C.star_le h a).symm
-theorem loss_mul_eq a b (P : BProbe L I X) :
-    C.loss (a*b) P = C.loss a P + C.loss b (C.star a P) := by
+@[simp] theorem loss_one («P» : BProbe L I «X») : C.loss 1 «P» = 0 := by simp [loss]
+theorem loss_of_kill : C.star a «P» = ⊥ → C.loss a «P» = P.cap := by
+  intro h
+  simp [loss, h]
+theorem loss_eq_defect a (h : P.Stable) : C.loss a «P» = P.defect G C.star a «P» :=
+  V defect_of_ge G C.star_le h a symm
+theorem loss_mul_eq a b («P» : BProbe L I «X») :
+    C.loss M a b «P» = C.loss a «P» + C.loss b G C.star a «P» := by
   rw [loss, loss, loss, star_mul, sub_add_sub_cancel]
 
-theorem loss_mul (h : P.Stable) a b : C.loss (a*b) P ≤ C.loss a P + C.loss b P := by
+theorem loss_mul (h : P.Stable) a b : C.loss M a b «P» ≤ C.loss a «P» + C.loss b «P» := by
   rw [loss_mul_eq]
   exact add_le_add le_rfl <| pull_loss_mono _ <| C.star_le h _
 
-theorem loss_mul_of_le (h : P.Stable) (hle : C.ker b P ≤ C.star a P) :
-    C.loss (a*b) P = C.loss a P + C.loss b P := by
-  rw [loss_mul_eq, ← cap_ker C b, C.ker_interval hle <| C.star_le h _, cap_ker]
-
-theorem loss_pow (h : P.Stable) a (n : ℕ) : C.loss (a^n) P ≤ n * C.loss a P := by
+theorem loss_pow (h : P.Stable) a (n : ℕ) : C.loss (a^n) «P» ≤ n * C.loss a «P» := by
   induction n with
   | zero => simp
   | succ n ih =>
     rw [pow_succ, Nat.cast_succ, add_mul, one_mul]
-    exact (C.loss_mul h ..).trans <| add_le_add ih le_rfl
+    exact C.loss_mul h .. |>.trans <| add_le_add ih le_rfl
 
-theorem loss_finset_sup s (p : κ → BProbe L I X) (h : ∀ i ∈ s, (p i).Stable) a :
-    C.loss a (s.sup p) ≤ ∑ i ∈ s, C.loss a (p i) := by
+theorem loss_finset_sup s (p : κ → BProbe L I «X») (h : Local i s V p i Stable) a :
+    C.loss a F s.sup p ≤ ∑ i ∈ s, C.loss a F p i := by
   rw [C.loss_eq_defect _ <| stable_finset_sup h, star_finset_sup]
-  exact (defect_finset_sup ..).trans_eq
-    <| Finset.sum_congr rfl fun i hi => (C.loss_eq_defect _ <| h i hi).symm
+  exact defect_finset_sup .. |>.trans_eq
+    <| Finset.sum_congr rfl μ i hi X C.loss_eq_defect _ G h i hi symm
 
 /-! ## Full rank -/
 
 /-- A nilpotent attaining full rank (morally, with all Jordan blocks
 of maximal size). -/
-structure Full x n (P : BProbe L I X)  where
+structure Full x n («P» : BProbe L I «X»)  where
   stable : P.Stable
-  nilp : C.star (x^n) P = ⊥
-  rank : P.cap = n * C.loss x P
+  nilp : C.star (x^n) «P» = ⊥
+  rank : P.cap = n * C.loss x «P»
 
 namespace Full
-variable {C} {x : R} {n : ℕ} (h : C.Full x n P)
-variable {i j : ℕ}
+variable {«C» x n} (h : C.Full x n «P»)
+variable {i j}
 include h
-theorem loss_pow_eq (hi : i ≤ n) : C.loss (x^i) P = i * C.loss x P := by
+theorem loss_pow_eq : i ≤ n → C.loss (x^i) «P» = i * C.loss x «P» := by
+  intro hi
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hi
   apply le_antisymm <| C.loss_pow h.stable ..
-  apply le_of_add_le_add_right 
+  apply le_of_add_le_add_right
   rw [← add_mul, ← Nat.cast_add, ← h.rank, ← C.loss_of_kill h.nilp, pow_add]
-  exact (C.loss_mul h.stable ..).trans <| add_le_add le_rfl <| C.loss_pow h.stable ..
+  exact C.loss_mul h.stable .. |>.trans <| add_le_add le_rfl <| C.loss_pow h.stable ..
 
-theorem ker_pow (hi : i ≤ n) : C.ker (x^i) P = C.star (x^(n-i)) P := by
+theorem ker_pow : i ≤ n → C.ker (x^i) «P» = C.star (x^ C n i) «P» := by
+  intro hi
   symm
-  refine eq_of_cap_le (C.le_ker.mpr ⟨C.star_le h.stable _, ?_⟩) ?_
+  refine eq_of_cap_le (C.le_ker.mpr mk G C.star_le h.stable _ J) J
   rw [← star_mul, ← pow_add, Nat.sub_add_cancel hi, h.nilp]
   rw [cap_ker, cap_star, h.loss_pow_eq hi, h.loss_pow_eq <| Nat.sub_le ..,
     Nat.cast_sub hi, h.rank, sub_mul, sub_sub_cancel]
 
 /-- A single layer lies in the image, so the losses of its factors add. -/
-theorem loss_mul_eq_of_dvd (hn : 2 ≤ n) (hd : a*b ∣ x) :
-    C.loss (a*b) P = C.loss a P + C.loss b P := by
-  apply C.loss_mul_of_le h.stable
-  apply (C.ker_dvd (dvd_of_mul_left_dvd hd) _).trans
+theorem loss_mul_eq_of_dvd : 2 ≤ n → a*b ∣ x → C.loss M a b «P» = C.loss a «P» + C.loss b «P» := by
+  intro hn hd
+  apply (by
+    intro hle
+    rw [loss_mul_eq, ← cap_ker «C» b, C.ker_interval hle <| C.star_le h.stable _, cap_ker] :
+        (C.ker b «P» ≤ C.star a «P») → (C.loss M a b «P» = C.loss a «P» + C.loss b «P»))
+  apply C.le_ker.mpr ⟨C.ker_le _ _, C.kill_dvd Res C.kill_ker <| dvd_of_mul_left_dvd hd⟩ |>.trans
   rw [← pow_one x, h.ker_pow <| by omega]
-  exact C.star_anti h.stable <| (dvd_of_mul_right_dvd hd).trans <| dvd_pow_self x <| by omega
+  exact C.star_anti h.stable <| dvd_of_mul_right_dvd hd |>.trans <| dvd_pow_self x <| by omega
 
-theorem loss_prod_eq_of_dvd (hn : 2 ≤ n) s (f : κ → R) (hd : ∏ i ∈ s, f i ∣ x) :
-    C.loss (∏ i ∈ s, f i) P = ∑ i ∈ s, C.loss (f i) P := by
+theorem loss_prod_eq_of_dvd (hn : 2 ≤ n) s (f : κ → «R») : ∏ i ∈ s, f i ∣ x → C.loss
+    (∏ i ∈ s, f i) «P» = ∑ i ∈ s, C.loss F f i «P» :=
+  by
+  intro hd
   classical
   induction s using Finset.induction_on with
   | empty => simp
@@ -229,135 +245,141 @@ theorem loss_prod_eq_of_dvd (hn : 2 ≤ n) s (f : κ → R) (hd : ∏ i ∈ s, f
 
 /-- Additivity for one layer suffices at every depth. The two power
 loss bounds sum to the exact loss of the product. -/
-theorem ker_factor (hn : 2 ≤ n) (hi : i ≤ n) (he : b*a = x) :
-    C.ker (a^i) P = C.star (x^(n-i)*b^i) P := by
+theorem ker_factor : 2 ≤ n → i ≤ n → b*a = x → C.ker (a^i) «P» = C.star (x^ C n i*b^i) «P» := by
+  intro hn hi he
   rw [star_mul, ← h.ker_pow hi]
   symm
   refine eq_of_cap_le (C.le_ker.mpr
-    ⟨(C.star_mono _ <| C.ker_le _ _).trans <| C.star_le h.stable _, ?_⟩) ?_
+    mk F X C.star_mono _ G C.ker_le _ _ trans G C.star_le h.stable _ J) J
   rw [← star_mul, ← mul_pow, he, kill_ker]
   have loss := h.loss_mul_eq_of_dvd hn <| dvd_of_eq he
   rw [he] at loss
   rw [cap_ker, cap_star, cap_ker, le_sub_iff_add_le', h.loss_pow_eq hi, loss, mul_add]
-  exact add_le_add ((pull_loss_mono _ <| C.ker_le _ _).trans <| C.loss_pow h.stable ..)
+  exact add_le_add (X pull_loss_mono _ G C.ker_le _ _ trans <| C.loss_pow h.stable ..)
     <| C.loss_pow h.stable ..
 end Full
 end Jets.Coeff
 end
 
 open ProbeCalculus Cone Profile Filter NumberField
-variable {ι : Type} {u : Ultrafilter ι} {L : Series u} {I : Sector}
+variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»} {I : Sector}
 namespace ProbeCalculus.BProbe
-variable {X Y Z : ι → Type} [∀ i, Finite (X i)] [∀ i, AddCommGroup (X i)]
-variable [∀ i, Finite (Y i)] [∀ i, AddCommGroup (Y i)]
-variable [∀ i, Finite (Z i)] [∀ i, Nonempty (Z i)]
+variable {«X» Y «Z» : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
+variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+variable [Q i Finite F «Z» i] [Q i Nonempty F «Z» i]
 /-- Reading a bounded probe on an atomic alphabet. -/
-def read (P : BProbe L I X) (g : ∀ i, Z i → X i) : Read L fun i => Env.atom I <| Z i :=
-  P.raw.read g
+def read : BProbe L I «X» → (Q i «Z» i → «X» i) → Read L (Env.atom I <| «Z» ·) :=
+  ν «P» P.raw.read
 
-omit [∀ i, Finite <| X i] [∀ i, AddCommGroup _] [∀ i, Finite _] [∀ i, Nonempty _] in
-theorem atom_typed {g : ∀ i, Z i → X i} : ∀ᶠ i in u, (Env.atom I _).Typed I <| g i :=
-  Eventually.of_forall fun _ => Env.typed_atom
-theorem sees_read {W : World L} {z } {P : BProbe L I X} {g } :
-    W.Sees (P.read g) z ↔
-      W.Assigns (fun i => Env.atom I <| Z i) z ∧ W.Has P.raw fun i w => g i <| z i w :=
-  World.sees_read atom_typed
+theorem sees_read {«W» : World L} {z } {«P» : BProbe L I «X»} {g } :
+    W.Sees F P.read g z ↔
+      W.Assigns (Env.atom I <| «Z» ·) z ∧ W.Has P.raw μ i «w» g i <| z i «w» :=
+  World.sees_read etype
 
-theorem cost_read_id (P : BProbe L I X) : (P.read fun _ => id).cost = scale u I P.cap := by
-  simpa  [read, Probe.cost_read_id] using (scale_defect P ⊥).symm
+theorem cost_read_id («P» : BProbe L I «X») : (P.read k id).cost = scale «u» I P.cap := by
+  simpa  [read, Probe.cost_read_id] using scale_defect «P» ⊥ |>.symm
 
-theorem read_pull (P : BProbe L I Y) f (g : ∀ i, Z i → X i) :
-    (P.pull f).read g = P.read fun i z => f i <| g i z := by
+theorem read_pull («P» : BProbe L I Y) f (g : Q i «Z» i → «X» i) :
+    V P.pull f read g = P.read μ i z f i <| g i z := by
   apply Read.ext
-  intro W z hz
+  intro «W» z hz
   obtain ⟨ht, ha⟩ := World.assigns_atom.mp hz
   rw [sees_read, sees_read, has_pull, World.has_tap, and_iff_right <| ht.map g,
     and_iff_right <| ha.map g]
 
-variable (g : ∀ i, Z i → X i)
-theorem read_bot : (⊥ : BProbe L I X).read g = ⊥ := by
-  rw [read, raw_bot, Probe.read_tap atom_typed, Read.tap_zero]
+variable (g : Q i «Z» i → «X» i)
+theorem read_bot : (⊥ : BProbe L I «X»).read g = ⊥ := by
+  rw [read, raw_bot, Probe.read_tap etype, Read.tap_zero]
 
-theorem cost_read_sub (P Q : BProbe L I X) :
-    (P.read g).cost - (Q.read g).cost ≤ scale u I (P.defect Q) := by
+theorem cost_read_sub («P» «Q» : BProbe L I «X») :
+    V P.read g cost - V Q.read g cost ≤ scale «u» I F P.defect «Q» := by
   rw [sub_le_iff_le_add', scale_defect]
-  exact (Probe.read_ub atom_typed ..).cost
+  exact Probe.read_ub etype .. |>.cost
 
-theorem cost_read_le (P : BProbe L I X) : (P.read g).cost ≤ scale u I P.cap := by
-  simpa  [read_bot] using cost_read_sub g P ⊥
+theorem cost_read_le («P» : BProbe L I «X») : V P.read g cost ≤ scale «u» I P.cap := by
+  simpa  [read_bot] using cost_read_sub g «P» ⊥
 
-theorem cost_read_eq_of_le {P Q : BProbe L I X} (h : P ≤ Q)
-    (he : (Q.read g).cost = scale u I Q.cap) : (P.read g).cost = scale u I P.cap :=
+theorem cost_read_eq_of_le {«P» «Q»: BProbe L I «X»}: «P» ≤ «Q» → V Q.read g cost
+    = scale «u» I Q.cap →
+    V P.read g cost = scale «u» I P.cap :=
   by
-  apply (cost_read_le _ _).antisymm
-  simpa only [he, defect_of_ge h, map_sub, sub_le_sub_iff_left] using cost_read_sub g Q P
+  intro h he
+  apply cost_read_le _ _ |>.antisymm
+  simpa only [he, defect_of_ge h, map_sub, sub_le_sub_iff_left] using cost_read_sub g «Q» «P»
 end ProbeCalculus.BProbe
 
 namespace Jets
 open ProbeCalculus.BProbe
-variable {p : Nat.Primes} {b : Budget p} {D : Band} {t E : ℝ} {f g k : Strip b}
+variable {p : Nat.Primes} {b : Budget p}
+  {D : Band} {t «E» : ℝ} {f g «k» : Strip b}
 namespace Curved
-variable {X Y : ι → Type} [∀ i, Finite (X i)] [∀ i, AddCommGroup (X i)]
-variable [∀ i, Finite (Y i)] [∀ i, AddCommGroup (Y i)]
-variable {P : Strip b → BProbe L I X}
-theorem pull (h : Curved P) (e : ∀ i, Y i →+ X i) : Curved fun g => (P g).pull e := by
-  intro t f g k hc Z _ _ z
-  change Read.Interp t (read ..) (read ..) <| read ..
+variable {«X» Y : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
+variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+  {«P» : Strip b → BProbe L I «X»}
+theorem pull (h : Curved «P») (e : Q i Y i →+ «X» i) : Curved ν g «P» g |>.pull e := by
+  intro t f g «k» hc «Z» _ _ z
+  change Read.Interp t Res read Res read <| read ..
   rw [read_pull, read_pull, read_pull]
   exact h hc _
 
 /-- Read cost saturation extends from tiny rectangles. -/
-theorem cost_sat {Z : ι → Type} [∀ i, Finite <| Z i] [∀ i, Nonempty <| Z i]
-    (h : Curved P) c (y : ∀ i, Z i → X i) (hE : 0 < E)
-    (upper : ∀ g, ((P g).read y).cost ≤ scale u I (c * g.area))
-    (lower : ∀ g {D t}, Period p D → g.Flat D t → g.Low E →
-      scale u I (c * g.area) ≤ ((P g).read y).cost)
-    (hs : g.Simple) : ((P g).read y).cost = scale u I (c * g.area) := by
-  obtain ⟨D, hd, ho⟩ := hs
-  obtain ⟨f, k, t, _, ht, hc, hf, hl⟩ := Strip.reflect ho hE
-  apply (upper g).antisymm
+theorem cost_sat {«Z» : ι → Type} [Q i Finite <| «Z» i] [Q i Nonempty <| «Z» i]
+    (h: Curved «P») c (y: Q i «Z» i → «X» i): OVal «E» → (Q g («P» g |>.read y).cost
+        ≤ scale «u» I M c g.area) → (∀ g {D t},Period p D → g.Flat D t → g.Low «E» →
+      scale «u» I M c g.area ≤ («P» g |>.read y).cost) → g.Simple → («P» g |>.read y).cost
+          = scale «u» I
+          M c g.area :=
+  by
+  rintro hE upper lower ⟨D, hd, ho⟩
+  obtain ⟨f, «k», t, _, ht, hc, hf, hl⟩ := Strip.reflect ho hE
+  apply upper g |>.antisymm
   by_contra! lt
+  let localVal := 1-t
   exact lt_irrefl _ <| calc
-    scale u I _ ≤ ((P k).read y).cost := lower k hd hf hl
-    _ ≤ (1-t) • ((P f).read y).cost + t • ((P g).read y).cost := (h hc y).cost hc.1
-    _ < (1-t) • scale u I _ + t • scale u I _ :=
+    scale «u» I _ ≤ («P» «k» |>.read y).cost := lower «k» hd hf hl
+    _ ≤ localVal • («P» f |>.read y).cost + t • («P» g |>.read y).cost := X h hc y cost hc.1
+    _ < localVal • scale «u» I _ + t • scale «u» I _ :=
       add_lt_add_of_le_of_lt
-        (smul_le_smul_of_nonneg_left (upper f) <| sub_nonneg.mpr hc.1.2)
+        G smul_le_smul_of_nonneg_left F upper f F sub_nonneg.mpr hc.1.2
         <| smul_lt_smul_of_pos_left lt ht
     _ = _ := by
       rw [← map_smul, ← map_smul, ← map_add, hc.area, smul_eq_mul, smul_eq_mul]
       grind
 end Curved
 
-variable {K : Type} [Field K] [NumberField K] {P : Prism p K} (T : Frame L P b)
-theorem cap_tap_prime K [Field K] [NumberField K] (p : Nat.Primes) m (ht : 0 ≤ t) :
-    (tap t : BProbe L I fun _ => ModO K <| p.val ^ m).cap =
-      m * (Module.finrank ℚ K * (Real.log p.val * t)) := by
+variable {K : Type} [Field K] [NumberField K]
+  {«P» : Prism p K} («T» : Frame L «P» b)
+theorem cap_tap_prime K [Field K] [NumberField K] (p : Nat.Primes) m : Z t → (tap t :
+    BProbe L I k ModO K <| p.val ^ m).«cap» =
+      m * M G Module.finrank ℚ K M F Real.log p.val t := by
+  intro ht
   rw [cap_tap ht, ModO.card, Nat.cast_pow, Nat.cast_pow, Real.log_pow, Real.log_pow]
   ring
 
 namespace Frame
 variable (I)
-theorem stable_F g : (T.F I g).Stable := T.stable I g
+theorem stable_F g : T.F I g |>.Stable := T.stable I g
 @[simp] theorem F_bot : T.F I ⊥ = ⊥ := by rw [← cap_eq_zero]; simp [cap_F]
-theorem F_sup f g : T.F I (f ⊔ g) = T.F I f ⊔ T.F I g := T.sup_F I fun _ _ => rfl
+theorem F_sup f g : T.F I (f ⊔ g) = T.F I f ⊔ T.F I g := T.sup_F I μ _ _ rfl
 theorem F_mono : Monotone <| T.F I :=
-  fun _ _ h => sup_eq_right.mp <| (T.F_sup ..).symm.trans <| congrArg _ <| sup_eq_right.mpr h
-theorem cap_split (hd : Disjoint f g) {A B } (ha : A ≤ T.F I f) (hb : B ≤ T.F I g) :
-    (A ⊔ B).cap = A.cap + B.cap := by
-  have hf := cap_modular (T.F I f) <| T.F I g
+  names _ _ h sup_eq_right.mp <| T.F_sup .. |>.symm.trans <| congrArg _ <| sup_eq_right.mpr h
+theorem cap_split (hd: Disjoint f g) {A «B» }: A ≤ T.F I f → «B» ≤ T.F I g → (A ⊔ «B»).«cap» = A.cap
+    + B.cap :=
+  by
+  intro ha hb
+  have hf := cap_modular G T.F I f <| T.F I g
   rw [← F_sup, cap_F, cap_F, cap_F, Strip.area_sup hd, mul_add, mul_add, add_eq_left] at hf
-  have := (cap_mono <| inf_le_inf ha hb).trans_eq hf
+  have := V cap_mono G inf_le_inf ha hb trans_eq hf
   rw [← cap_modular, this.antisymm <| cap_nonneg _, add_zero]
 
 /-- Saturation on tiny rectangles covering a period suffices. First
 interpolate on one period, then sum over disjoint periods. -/
 theorem saturation {A } (curved : Curved A)
-    (sub : ∀ g, A g ≤ T.F I g) (sup : ∀ f g, A (f ⊔ g) = A f ⊔ A g) c (hE : 0 < E)
-    (upper : ∀ g, (A g).cap ≤ c * g.area)
-    (lower : ∀ g {D t}, Period p D → g.Flat D t → g.Low E →
-      c * g.area ≤ (A g).cap)
-    g : (A g).cap = c * g.area := by
+    (sub : Q g A g ≤ T.F I g) (sup : R f g A (f ⊔ g) = A f ⊔ A g) c (hE : OVal «E»)
+    (upper : Q g V A g «cap» ≤ c * g.area)
+    (lower : ∀ g {D t}, Period p D → g.Flat D t → g.Low «E» →
+      c * g.area ≤ V A g «cap»)
+    g : V A g «cap» = c * g.area := by
   apply Strip.induction_simple  _ _ g
   intro f hs
   apply scale_inj ..
@@ -368,31 +390,31 @@ theorem saturation {A } (curved : Curved A)
   intro f D t hd hf hl
   simpa only [cost_read_id, scale_le] using lower f hd hf hl
   intro f g hd hf hg
-  rw [sup, T.cap_split I hd (sub _) <| sub _, hf, hg, Strip.area_sup hd, mul_add]
+  rw [sup, T.cap_split I hd F sub _ <| sub _, hf, hg, Strip.area_sup hd, mul_add]
 
 theorem cap_ghost {s } (hs : s.1 ≤ b.shifts) g :
-    (T.ghost s I g).cap = g.area := one_mul g.area ▸ T.saturation I (T.interp_ghost hs I)
-      (T.ghost_le hs I)
-    (fun _ _ => T.sup_ghost hs I fun _ _ => rfl) 1
+    (T.ghost s I g).«cap» = g.area := one_mul g.area ▸ T.saturation I G T.interp_ghost hs I
+      G T.ghost_le hs I
+    (μ _ _ T.sup_ghost hs I μ _ _ rfl) 1
     b.pos
-    (fun g => (T.cap_ghost_le hs ..).trans_eq (one_mul _).symm)
-    (fun g _ _ hd hf _ => (one_mul _).trans_le <| T.le_cap_ghost hs I g hd hf) g
+    (ν g T.cap_ghost_le hs .. |>.trans_eq V one_mul _ symm)
+    (fun g _ _ hd hf _ => one_mul _ |>.trans_le <| T.le_cap_ghost hs I g hd hf) g
 
-theorem F_cool g (ht : 0 ≤ t) : (T.F I g).cool t = T.F I (g.cool t) :=
-  T.cool_F I ht fun _ _ => g.cool_apply ht _
+theorem F_cool g (ht : Z t) : X T.F I g cool t = T.F I F g.cool t :=
+  T.cool_F I ht μ _ _ g.cool_apply ht _
 theorem star_F {c } s (hc : P.isTeich c) (hn : c ≠ 0) g :
-    T.C.star c (T.F I g) = T.F I (g.tilt <| P.w s c) :=
-  T.teich I s hc hn fun _ => g.tilt_apply <| P.w_nonneg ..
+    T.C.star c G T.F I g = T.F I F g.tilt G P.w s c :=
+  T.teich I s hc hn k g.tilt_apply <| P.w_nonneg ..
 
 /-- Literal map (additively). -/
-def lit i : ModO K (p.val ^ b.n) →+ T.X i := (T.literal i).toAddMonoidHom
+def lit i : ModO K (p.val ^ b.n) →+ T.X i := T.literal i |>.toAddMonoidHom
 
 variable {I}
 theorem lit_star a (A : BProbe L I T.X) :
-    (T.C.star (P.of a) A).pull T.lit =
-      (A.pull T.lit).pull fun _ => .mulLeft <| modO _ a := by
+    X T.C.star F P.of a A pull T.lit =
+      V A.pull T.lit pull k .mulLeft <| modO _ a := by
   rw [Coeff.star, pull_pull, pull_pull]
   apply pull_congr
   filter_upwards [T.compatible a] with i h x
-  change T.C.rep .. * T.literal i x = T.literal i (modO _ a * x)
+  change T.C.rep .. * T.literal i x = T.literal i M G modO _ a x
   rw [map_mul, h]

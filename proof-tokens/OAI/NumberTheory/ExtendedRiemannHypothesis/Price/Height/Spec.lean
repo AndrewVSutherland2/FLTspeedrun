@@ -18,13 +18,13 @@ open OAI.NumberTheory.Transcendence Tensor Arith Filter
 factor, log size of the given tensor power at `v` modulo cheaper
 tensors, with a saving `δ` per factor in price. -/
 def ColdPrice.height {K } [Field K] [NumberField K] (H : ColdPrice K)  :=
-  ∀ {X } [Finite X] L {T : X → K},
-    T ≠ 0 → (∀ x, IsIntegral ℤ <| T x) →
-    ∀ (s : Finset <| FinPlace K) (a : s → ℝ) {δ }, 0 < δ →
+  ∀ {«X» } [Finite «X»] L {«T» : «X» → K},
+    «T» ≠ 0 → (Q x IsIntegral ℤ <| «T» x) →
+    ∀ (s : Finset <| FinPlace K) (a : s → ℝ) {δ }, OVal δ →
     (∃ᶠ n : ℕ in atTop,
-      ∀ v , ∃ Z, H.val (L.pow n) Z ≤ ↑(n * (H.real L T - δ)) ∧
-        ∀ x, v.val.abv ((tpow T n - Z) x) ≤ Real.exp (n * a v)) →
-    0 ≤ ∑ v , v.val.place.weight * a v + Price.arch T
+      Q v E «Z» H.val F L.pow n «Z» ≤ ↑ M n C G H.real L «T» δ ∧
+        Q x v.val.abv F C G tpow «T» n «Z» x ≤ Real.exp M n F a v) →
+    Z S v v.val.place.weight * a v + Price.arch «T»
 
 /-- Input to the thermalization argument. -/
 def Price.HeightInput  :=

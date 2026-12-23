@@ -4,54 +4,52 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ScaledModel
 open OAI.NumberTheory.Transcendence.Arith NumberField Filter
 open scoped Topology
-variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ} (Z : ScaledModel v κ)
+variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
+  («Z» : ScaledModel v κ)
 /-- Zoomed valuation of a sequence lifted from the labs (depending on outer index). -/
-def Val (x : ∀ j, Z.R j) (d : ℝ)  :=
+def Val (x : Q j Z.R j) (d : ℝ)  :=
   ∃ c : Z.I → Z.B,
-    (∀ᶠ i in Z.u, c i ∈ (Z.lab i).O ∧ c i ≠ 0) ∧
-    (∀ᶠ j in Z.U, Z.red j (c j.1) = x j) ∧
-    Tendsto (fun i => Z.b i * - Real.log ((Z.lab i).av <| c i)) Z.u (𝓝 d)
+    (tail i Z.u c i ∈ V Z.lab i O ∧ c i ≠ 0) ∧
+    (tail j Z.U Z.red j F c j.1 = x j) ∧
+    Tendsto (ν i Z.b i * - Real.log w V Z.lab i av c i) Z.u F 𝓝 d
 
 lemma val_glob {a } (ha : a ≠ 0) :
-    Z.Val (fun j => Z.glob j a) <| κ * - Real.log (v.abv a) := by
-  have ha' : (a : K) ≠ 0
+    Z.Val (Z.glob · a) <| κ * - Real.log F v.abv a := by
+  have ha' : T a K ≠ 0
   simpa
-  refine ⟨fun _ => Z.emb a, Eventually.of_forall fun i => ?_,
-    Eventually.of_forall fun j => Z.red_emb .., ?_⟩
-  obtain ⟨k, _⟩ := (LocalModel.U Z.B).toFilter.nonempty_of_mem univ_mem
-  use (Z.lab i).S_le_O k <| Z.emb_mem .., (map_ne_zero _).mpr ha'
-  apply (Z.tendsto_bt.mul_const _).congr
-  intro 
+  refine ⟨k Z.emb a, Eventually.of_forall ν i J,
+    Eventually.of_forall ν j Z.red_emb .., J⟩
+  obtain ⟨«k», _⟩ := LocalModel.U Z.B |>.toFilter.nonempty_of_mem univ_mem
+  use Z.lab i |>.S_le_O «k» <| Z.emb_mem .., map_ne_zero _ |>.mpr ha'
+  apply Z.tendsto_bt.mul_const _ |>.congr
+  intro
   rw [Z.av_emb, Real.log_rpow <| v.abv.pos ha', mul_assoc, mul_neg]
 
-lemma val_p : Z.Val (fun _ => v.resPrime.val) <| κ * Real.log v.resPrime.val := by
+lemma val_p : Z.Val (k v.resPrime.val) <| κ * Real.log v.resPrime.val := by
   simpa [v.abv_resPrime] using Z.val_glob <| Nat.cast_ne_zero.mpr v.resPrime.property.ne_zero
 
-lemma val_one : Z.Val (fun _ => 1) 0 := by simpa using Z.val_glob one_ne_zero
+variable {«Z» x y d e}
+lemma Val.nonneg : Z.Val x d → Z d := by
+  rintro ⟨c, hc, _, ht⟩
+  exact ge_of_tendsto ht <| hc.mono μ i hi mul_nonneg V Z.b_pos i le <|
+    neg_nonneg.mpr <| Real.log_nonpos (Z.lab i |>.av.nonneg _) <| Z.lab i |>.av_le_one hi.1
 
-variable {Z} {x y : ∀ j, Z.R j} {d e : ℝ}
-lemma Val.nonneg (hx : Z.Val x d) : 0 ≤ d := by
-  obtain ⟨c, hc, _, ht⟩ := hx
-  exact ge_of_tendsto ht <| hc.mono fun i hi => mul_nonneg (Z.b_pos i).le <|
-    neg_nonneg.mpr <| Real.log_nonpos ((Z.lab i).av.nonneg _) <| (Z.lab i).av_le_one hi.1
-
-lemma Val.mul (hx : Z.Val x d) (hy : Z.Val y e) : Z.Val (fun j => x j * y j) <| d + e := by
-  obtain ⟨a, ha, hx, ht⟩ := hx
-  obtain ⟨b, hb, hy, ht'⟩ := hy
-  refine ⟨fun i => a i * b i, ?_, ?_, ?_⟩
+lemma Val.mul : Z.Val x d → Z.Val y e → Z.Val (ν j x j * y j) B d e := by
+  rintro ⟨a, ha, hx, ht⟩ ⟨b, hb, hy, ht'⟩
+  refine ⟨ν i a i * b i, J, J, J⟩
   filter_upwards [ha, hb] with i ha hb
   use mul_mem ha.1 hb.1, mul_ne_zero ha.2 hb.2
-  rw [Z.eventually_iff] at hx hy ⊢
+  rw [eventually_tensor] at hx hy ⊢
   filter_upwards [ha, hb, hx, hy] with i ha hb hx hy
-  filter_upwards [hx, hy, (Z.lab i).eventually_mem_S ha.1, (Z.lab i).eventually_mem_S hb.1]
+  filter_upwards [hx, hy, Z.lab i |>.eventually_mem_S ha.1, Z.lab i |>.eventually_mem_S hb.1]
     with j hx hy ha hb
-  simpa  [ hx,  hy] using (Z.lab i).red_mul ha hb
-  apply (ht.add ht').congr'
+  simpa  [ hx,  hy] using Z.lab i |>.red_mul ha hb
+  apply ht.add ht' |>.congr'
   filter_upwards [ha, hb] with i ha hb
-  rw [map_mul, Real.log_mul ((Z.lab i).av.pos ha.2).ne' ((Z.lab i).av.pos hb.2).ne',
+  rw [map_mul, Real.log_mul (Z.lab i |>.av.pos ha.2).ne' (Z.lab i |>.av.pos hb.2).ne',
     neg_add, mul_add]
 
-lemma Val.pow (hx : Z.Val x d) (n : ℕ) : Z.Val (fun j => x j ^ n) <| n * d := by
+lemma Val.pow (hx : Z.Val x d) (n : ℕ) : Z.Val (x · ^ n) <| n * d := by
   induction n with
-  | zero => simpa using Z.val_one
+  | zero => simpa using Z.val_glob one_ne_zero
   | succ n ih => simpa [pow_succ, add_mul] using ih.mul hx

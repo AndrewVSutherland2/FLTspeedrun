@@ -250,7 +250,7 @@ class Rehearsal:
         self.gh.assets[aid] = rec
         self.gh.releases.append({"id": 100 + aid, "tag_name": F.record_tag(board, n), "draft": False, "prerelease": False,
                                  "created_at": "2026-12-21T12:00:%02dZ" % aid,
-                                 "assets": [{"id": aid, "name": "record.json", "size": 300}]})
+                                 "assets": [{"id": aid, "name": "record.json", "size": len(json.dumps(rec))}]})
         self.score[board] = score
 
     # --- pull requests

@@ -193,6 +193,8 @@ def main():
     for n in range(9):
         routes["repos/%s/releases/assets/%d" % (REPO, 9000 + n)] = dict(rec8, record=n, source=dict(rec8["source"], tokens=rec8["source"]["tokens"] + 8 - n))
     routes["repos/%s/releases/assets/9008" % REPO] = rec8
+    for rel in releases:
+        rel["assets"][0]["size"] = len(json.dumps(routes["repos/%s/releases/assets/%d" % (REPO, rel["assets"][0]["id"])]))
     record_tokens = rec8["source"]["tokens"]
     print("record 8 of tokens: %s tokens; proof-tokens/ on main is tree %s" % (format(record_tokens, ","), tree_of(tip)["tree"][2]["sha"]))
     F.public_current_record = lambda repo, board: record_tokens if board == "tokens" else None

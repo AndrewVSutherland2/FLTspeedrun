@@ -6,16 +6,21 @@
 No network and no GitHub token: the gh command is replaced by a table of canned answers.
 Needs the zstd command (as the workflows do).
 """
+import hashlib
 import io
 import json
 import os
 import random
 import re
+import signal
+import socket
 import stat
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 import warnings
 import zipfile
@@ -55,9 +60,22 @@ class FakeGitHub:
         value = self.routes[key]
         if isinstance(value, Answers):
             value = value.next()
+        if "/releases?" in key and isinstance(value, list):
+            value = [self.sized(rel) for rel in value]
         if isinstance(value, Exception):
             raise value
         return value if isinstance(value, bytes) else json.dumps(value).encode()
+
+    def sized(self, rel):
+        """A release of the listing, with the size of its record.json as the asset's route gives it."""
+        assets = []
+        for x in rel.get("assets", []):
+            body = self.routes.get("repos/%s/releases/assets/%s" % (REPO, x["id"]))
+            if x.get("size") is None:
+                x = dict(x, size=len(body) if isinstance(body, bytes) else len(json.dumps(body).encode()) if
+                         isinstance(body, dict) else 300)
+            assets.append(x)
+        return dict(rel, assets=assets)
 
     def sent(self, prefix):
         """(path, body) of the calls that changed something under the given path prefix."""
@@ -99,7 +117,7 @@ ASSET_IDS = {"main": 500, "axioms": 700, "tokens": 900}
 
 def release(board, n, draft=False, prerelease=False, created=None):
     out = {"id": 1000 + ASSET_IDS[board] + n, "tag_name": "%s-%04d" % (board, n), "draft": draft,
-           "prerelease": prerelease, "assets": [{"id": ASSET_IDS[board] + n, "name": "record.json", "size": 300}]}
+           "prerelease": prerelease, "assets": [{"id": ASSET_IDS[board] + n, "name": "record.json", "size": None}]}
     if created:
         out["created_at"] = created
     return out
@@ -1385,14 +1403,20 @@ class Records(Base):
 
     def test_records_are_read_from_their_public_addresses(self):
         # curl is a stand-in that knows some addresses; the API is asked only for what it did not deliver
-        records = [record("main", n, 100 - n, SHA_A, entry=n) for n in range(5)]
+        records = [record("main", n, 100 - n, SHA_A, entry=n) for n in range(7)]
         routes = store_routes(records)
         address = "https://github.com/%s/releases/download/%s/record.json"
-        for rel in routes["repos/%s/releases?per_page=100&page=1" % REPO][:-1]:
-            rel["assets"][0]["browser_download_url"] = address % (REPO, rel["tag_name"])
+        for r, rel in zip(records, routes["repos/%s/releases?per_page=100&page=1" % REPO]):
+            rel["assets"][0].update(browser_download_url=address % (REPO, rel["tag_name"]),
+                                    digest="sha256:" + hashlib.sha256(json.dumps(r).encode()).hexdigest())
         routes["repos/%s/releases?per_page=100&page=1" % REPO][3]["assets"][0]["browser_download_url"] = "https://evil.example/x"
+        # 0 and 4 arrive; 1 is an error page, 2 is too large, 3 has another address; 5 is another record of the
+        # same length, 6 the right one with a blank more
         served = {address % (REPO, "main-0000"): json.dumps(records[0]), address % (REPO, "main-0001"): "<html>",
-                  address % (REPO, "main-0002"): " " * (F.MAX_RECORD_JSON + 1), address % (REPO, "main-0004"): json.dumps(records[4])}
+                  address % (REPO, "main-0002"): " " * (F.MAX_RECORD_JSON + 1), address % (REPO, "main-0004"): json.dumps(records[4]),
+                  address % (REPO, "main-0005"): json.dumps(dict(records[5], score=11)),
+                  address % (REPO, "main-0006"): json.dumps(records[6]) + " "}
+        self.assertEqual(len(served[address % (REPO, "main-0005")]), len(json.dumps(records[5])))
         bin_dir = os.path.join(self.tmp, "bin")
         os.makedirs(bin_dir)
         with open(os.path.join(self.tmp, "served.json"), "w") as f:
@@ -1408,9 +1432,9 @@ class Records(Base):
         try:
             gh = self.fake(routes)
             for again in range(2):
-                self.assertEqual([r["score"] for r in F.read_records(REPO, "main")], [100, 99, 98, 97, 96])
+                self.assertEqual([r["score"] for r in F.read_records(REPO, "main")], [100, 99, 98, 97, 96, 95, 94])
             asked = [a[-1].rsplit("/", 1)[1] for a, _ in gh.calls if "/assets/" in a[-1]]
-            self.assertEqual(asked, ["501", "502", "503"] * 2)              # the other two were downloaded, once
+            self.assertEqual(asked, ["501", "502", "503", "505", "506"] * 2)   # the other two were downloaded, once
             with open(os.path.join(self.tmp, "curl.log")) as f:
                 first, second = f.read().splitlines()
             self.assertNotIn("evil.example", first + second)
@@ -1419,6 +1443,23 @@ class Records(Base):
                 self.assertIn(option, first)
         finally:
             F._downloaded = saved
+
+    def test_a_record_must_be_the_file_of_the_listing(self):
+        # also when it comes from the API: the threshold and the entry numbers are read from it
+        routes = store_routes([record("main", 0, 100, SHA_A, entry=0)])
+        asset = routes["repos/%s/releases?per_page=100&page=1" % REPO][0]["assets"][0]
+        raw = json.dumps(record("main", 0, 100, SHA_A, entry=0)).encode()
+        for change, ok in (({}, True), ({"size": len(raw)}, True), ({"size": len(raw) + 1}, False),
+                           ({"digest": "sha256:" + hashlib.sha256(raw).hexdigest()}, True), ({"digest": None}, True),
+                           ({"digest": "sha256:" + "0" * 64}, False), ({"digest": "sha256:"}, False)):
+            asset.clear()
+            asset.update({"id": 500, "name": "record.json", "size": None}, **change)
+            self.fake(routes)
+            if ok:
+                self.assertEqual(F.read_records(REPO, "main")[0]["score"], 100)
+            else:
+                with self.assertRaisesRegex(F.Fail, "release main-0000: what was downloaded is not its record.json"):
+                    F.read_records(REPO, "main")
 
     def test_each_board_has_its_own_numbering(self):
         routes = store_routes([record("main", 1, 90), record("main", 0, 100), record("axioms", 0, 500)])
@@ -2425,8 +2466,9 @@ class Pending(Repository):
         return {"tree": [{"path": line.split("\t")[1], "type": line.split()[1], "sha": line.split()[2]}
                          for line in self.run_git(self.origin, "ls-tree", sha).splitlines()]}
 
-    def run_of(self, sha, status="in_progress", event="push", title="", jobs=(), number=None):
-        run = {"id": number or 900 + len(self.runs), "event": event, "head_sha": sha, "status": status, "display_title": title}
+    def run_of(self, sha, status="in_progress", event="push", title="", jobs=(), number=None, conclusion=None):
+        run = {"id": number or 900 + len(self.runs), "event": event, "head_sha": sha, "status": status, "display_title": title,
+               "conclusion": conclusion}
         self.runs.insert(0, run)
         self.more["repos/%s/actions/runs/%d/jobs?per_page=100" % (REPO, run["id"])] = {
             "jobs": [{"name": n, "status": "completed" if c else "in_progress", "conclusion": c} for n, c in jobs]}
@@ -2561,6 +2603,10 @@ class Pending(Repository):
             ("failed", [dict(sha=a, jobs=[("Plan", "success"), (publish, "failure")])]),
             ("failed", [dict(sha=a, jobs=[("Plan", "success"), (publish, "cancelled")])]),
             ("failed", [dict(sha=a, status="completed")]),
+            # cancelled by hand, before or after the plan of the board: no longer being verified
+            ("failed", [dict(sha=a, status="completed", conclusion="cancelled")]),
+            ("failed", [dict(sha=a, status="completed", conclusion="cancelled", jobs=[("Plan", "success"), (plan, "cancelled")])]),
+            ("failed", [dict(sha=a, jobs=[("Plan", "success"), (plan, "cancelled"), (publish, "skipped")])]),
             # a run by hand takes over from the run that failed
             ("verifying", [dict(sha=a, status="completed"), dict(sha=other, event="workflow_dispatch",
                                                                  title=by_hand % ("main", a, "true"))]),
@@ -2638,6 +2684,70 @@ class Pending(Repository):
         got = self.pending()
         self.assertEqual([(k[1], p["entry"]) for k, p in got.items()], list(zip(made, range(1, 6)))[-F.MAX_PENDING:])
 
+    def test_a_server_that_does_not_answer(self):
+        # git reaches a server that accepts the connection and then says nothing: after the time limit the
+        # page is built without them, and nothing of the look-up goes on
+        self.submit({"proof/FLT/A.lean": "-- a\n"}, "Ann")
+        server = socket.create_server(("127.0.0.1", 0))
+        saved = F.GIT_HOST, F.PENDING_SECONDS
+        F.GIT_HOST, F.PENDING_SECONDS = "http://127.0.0.1:%d/" % server.getsockname()[1], 1.5
+        began = time.monotonic()
+        try:
+            self.assertEqual(self.pending(), {})
+        finally:
+            F.GIT_HOST, F.PENDING_SECONDS = saved
+            server.close()
+        self.assertLess(time.monotonic() - began, 20)
+        self.assertIn("::warning::The page is built without the submissions that are being verified: looking for them took "
+                      "more than 1.5 seconds", self.text)
+        self.assertTrue(os.path.exists(os.path.join(self.out, "main", "0000.json")))
+        self.assertEqual(signal.getitimer(signal.ITIMER_REAL)[0], 0)
+        self.assertEqual([p for p in os.listdir(self.tmp) if p.startswith("pending-")], [])       # cleaned up
+
+    def test_the_time_limit(self):
+        # it also ends a program that hangs, and work that catches the errors of single entries
+        self.submit({"proof/FLT/A.lean": "-- a\n"}, "Ann")
+        saved, F.PENDING_SECONDS = (F.submission_metadata, F.PENDING_SECONDS), 1.5
+        F.submission_metadata = lambda *a: subprocess.run(["sleep", "60"])
+        began = time.monotonic()
+        try:
+            self.assertEqual(self.pending(), {})
+        finally:
+            F.submission_metadata, F.PENDING_SECONDS = saved
+        self.assertLess(time.monotonic() - began, 20)
+        self.assertFalse(issubclass(F.OutOfTime, F.PENDING_ERRORS))
+        # well below the limit of the job, whose other steps need their time too
+        build = job(workflows()["page.yml"], "build")
+        self.assertLessEqual(F.PENDING_SECONDS * 3, 60 * int(re.search(r"timeout-minutes: (\d+)", build).group(1)))
+        with F.time_limit(5, "this"):
+            pass
+        time.sleep(0.01)                                                   # nothing is left behind
+        self.assertEqual(signal.getitimer(signal.ITIMER_REAL)[0], 0)
+
+    def test_a_stalled_fetch_is_tried_again(self):
+        # the plan jobs have no limit of their own but that of the job: a quiet connection is given up
+        server, seen = socket.create_server(("127.0.0.1", 0)), []
+
+        def count():
+            while True:
+                try:
+                    seen.append(server.accept())
+                except OSError:
+                    return
+
+        threading.Thread(target=count, daemon=True).start()
+        saved = F.GIT_HOST, F.STALLED_SECONDS
+        F.GIT_HOST, F.STALLED_SECONDS = "http://127.0.0.1:%d/" % server.getsockname()[1], 1
+        try:
+            with self.assertRaisesRegex(F.Fail, "cannot fetch main"):
+                self.read()
+        finally:
+            F.GIT_HOST, F.STALLED_SECONDS = saved
+            server.close()
+            for connection, _ in seen:
+                connection.close()
+        self.assertGreaterEqual(len(seen), 4)
+
     def test_hostile_metadata(self):
         # The judge refuses such a file before the merge.  If one were merged, the page would still be built.
         a = self.submit({"proof/FLT/A.lean": "-- a\n"}, "Ann")
@@ -2670,7 +2780,7 @@ class Pending(Repository):
         self.assertIn("::warning::The page is built without the submissions that are being verified: cannot fetch main?", self.text)
         self.assertTrue(os.path.exists(os.path.join(self.out, "main", "0000.json")))
         self.assertEqual(self.outputs(self.text)["ready"], "true")
-        # without --pending (stage-record's sibling, or a maintainer), nothing is looked up
+        # without --pending (a maintainer), nothing is looked up
         self.fake(store_routes(self.records))
         self.assertEqual(self.quiet(F.main, ["records", "--out", os.path.join(self.tmp, "plain")])[0], 0)
 

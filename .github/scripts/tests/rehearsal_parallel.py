@@ -56,7 +56,7 @@ class GitHub(C.MiniGitHub):
 
     def __init__(self, origin):
         super().__init__(origin)
-        self.runs, self.jobs = [], {}
+        self.runs, self.jobs, self.files = [], {}, {}
 
     def __call__(self, args, stdin=None, retries=0):
         args = list(args)
@@ -68,15 +68,20 @@ class GitHub(C.MiniGitHub):
             assets = []
             for path in files:
                 self.next_id += 1
-                assets.append({"id": self.next_id, "name": os.path.basename(path), "size": os.path.getsize(path)})
+                with open(path, "rb") as f:
+                    raw = f.read()
+                assets.append({"id": self.next_id, "name": os.path.basename(path), "size": len(raw),
+                               "digest": "sha256:" + hashlib.sha256(raw).hexdigest()})
                 if path.endswith("record.json"):
-                    with open(path, encoding="utf-8") as f:
-                        self.assets[self.next_id] = json.load(f)
+                    self.assets[self.next_id], self.files[self.next_id] = json.loads(raw), raw
             self.next_id += 1
             self.releases.append({"id": self.next_id, "tag_name": tag, "draft": False, "prerelease": False,
                                   "immutable": True, "assets": assets, "target": target,
                                   "created_at": "2026-12-22T00:00:%02dZ" % (len(self.releases) % 60)})
             return b""
+        asset = re.fullmatch(r"repos/%s/releases/assets/(\d+)" % re.escape(REPO), args[-1])
+        if asset and int(asset.group(1)) in self.files:
+            return self.files[int(asset.group(1))]                # as it was uploaded
         return super().__call__(args, stdin, retries)
 
     def answer(self, method, path, body):
@@ -243,7 +248,7 @@ class Parallel(C.Rehearsal):
             self.gh.assets[self.gh.next_id] = rec
             self.gh.releases.append({"id": 100 + self.gh.next_id, "tag_name": F.record_tag(board, 0), "draft": False, "prerelease": False,
                                      "target": self.m0, "created_at": "2026-12-21T12:00:00Z",
-                                     "assets": [{"id": self.gh.next_id, "name": "record.json", "size": 300}]})
+                                     "assets": [{"id": self.gh.next_id, "name": "record.json", "size": len(json.dumps(rec))}]})
         self.actions = Actions(self)
         self.expect = {}                # commit -> (login, entry, {board: the score that the judge reported})
         self.used_tokens = set()

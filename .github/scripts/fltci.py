@@ -65,6 +65,7 @@ Needs Python 3.10+, git, zstd and the gh command (token in GH_TOKEN).  Standard 
 """
 import argparse
 import base64
+import contextlib
 import datetime
 import hashlib
 import json
@@ -72,6 +73,7 @@ import os
 import re
 import resource
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -492,7 +494,9 @@ class History:
       changed(c)      the boards whose directory differs between c and its first parent
       metadata(c)     the path of the metadata file that names the submitter of c, or None
       is_submission   whether c is a submission: it changes a proof directory and has metadata.
-                      A maintenance commit, or one that restores a directory, is not one.
+                      A maintenance commit, or one that restores a directory and nothing else, is
+                      not one.  (GitHub's Revert button also changes the metadata file back.  Such a
+                      commit counts, and takes a number: SETUP.md, section 8.3.)
     """
 
     def __init__(self, git_dir, tip):
@@ -577,6 +581,9 @@ class History:
         return found[::-1]
 
 
+STALLED_SECONDS = 60
+
+
 def fetch_history(repo, branch, git_dir, commit=None):
     """The History of the default branch, fetched into a fresh bare repository (commits and trees
     only, nothing checked out).  With 'commit', a commit that must be on it: GitHub may need a
@@ -589,7 +596,9 @@ def fetch_history(repo, branch, git_dir, commit=None):
     need(rc == 0, "git init failed: " + err)
     git(git_dir, "remote", "add", "origin", GIT_HOST + repo + ".git")
     for attempt in range(len(RETRY_DELAYS) + 1):
-        rc, _, err = git(git_dir, "-c", "fetch.fsckObjects=true", "fetch", "--quiet", "--no-tags",
+        # A connection that has gone quiet for a minute is given up and tried again.
+        rc, _, err = git(git_dir, "-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=%d" % STALLED_SECONDS,
+                         "-c", "fetch.fsckObjects=true", "fetch", "--quiet", "--no-tags",
                          "--filter=blob:none", "origin", "+refs/heads/%s:refs/judge/base" % branch, tries=4)
         need(rc == 0, "cannot fetch %s: %s" % (branch, err[-300:]))
         rc, tip, _ = git(git_dir, "rev-parse", "--verify", "--quiet", "refs/judge/base^{commit}")
@@ -1343,39 +1352,45 @@ def record_releases(repo, board):
 _downloaded = {}                 # the record.json of releases read in this process: asset id -> bytes
 
 
+def is_asset(raw, asset):
+    """Whether these bytes are the asset of the release listing: its size, and its SHA-256 where the
+    listing has one (GitHub computes it when the asset is uploaded)."""
+    digest = asset.get("digest") or ""
+    return asset.get("size") == len(raw) and (
+        not digest.startswith("sha256:") or digest == "sha256:" + hashlib.sha256(raw).hexdigest())
+
+
 def download_records(repo, releases):
     """Fetches the record.json of these releases from their public addresses, several at a time, and
     keeps them for read_record, which asks the API for any that are missing.  The API allows the
     workflow token 1,000 requests an hour in the whole repository.  A record run reads the whole store
     several times and the page once more, so with one request for each record a few runs at the
-    same time would use that up.  A published release is immutable, so both ways give the same file."""
+    same time would use that up.  A published release is immutable, so both ways give the same file,
+    and each file is compared with the size and the SHA-256 of the release listing (is_asset)."""
     wanted = {}
     for rel in releases:
         for x in rel.get("assets", []):
             address = "%s%s/releases/download/%s/record.json" % (GIT_HOST, repo, rel["tag_name"])
             if x["name"] == "record.json" and x.get("browser_download_url") == address and x["id"] not in _downloaded:
-                wanted[x["id"]] = address
+                wanted[x["id"]] = (address, x)
     if not wanted:
         return
     with tempfile.TemporaryDirectory(prefix="records-", dir=os.environ.get("RUNNER_TEMP")) as tmp:
         args = ["curl", "--silent", "--show-error", "--fail", "--location", "--proto", "=https", "--retry", "2",
                 "--max-time", "300", "--max-filesize", str(MAX_RECORD_JSON), "--parallel", "--parallel-max", "8"]
-        for asset, address in wanted.items():
+        for asset, (address, _) in wanted.items():
             args += ["--output", os.path.join(tmp, str(asset)), address]
         try:
             subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
         except (OSError, subprocess.TimeoutExpired):
             pass
-        for asset in wanted:
+        for asset, (_, listed) in wanted.items():
             path = os.path.join(tmp, str(asset))
-            if os.path.isfile(path) and 0 < os.path.getsize(path) <= MAX_RECORD_JSON:
+            if os.path.isfile(path) and os.path.getsize(path) == listed.get("size") <= MAX_RECORD_JSON:
                 with open(path, "rb") as f:
                     raw = f.read()
-                try:
-                    json.loads(raw.decode("utf-8"))
-                except ValueError:
-                    continue
-                _downloaded[asset] = raw
+                if is_asset(raw, listed):
+                    _downloaded[asset] = raw
 
 
 def read_record(repo, board, number, rel, dest=None):
@@ -1391,7 +1406,8 @@ def read_record(repo, board, number, rel, dest=None):
                       "repos/%s/releases/assets/%d" % (repo, assets[0]["id"])])
         except Fail as e:
             raise Fail("release %s: record.json cannot be downloaded: %s" % (tag, str(e)[-200:]))
-    need(len(raw) <= MAX_RECORD_JSON, "record.json of %s is too large" % tag)
+    need(is_asset(raw, assets[0]), "release %s: what was downloaded is not its record.json: the size or the SHA-256 "
+         "differs from the release listing" % tag)
     try:
         d = json.loads(raw.decode("utf-8"))
     except ValueError as e:                  # UnicodeDecodeError and JSONDecodeError are ValueErrors
@@ -1541,7 +1557,8 @@ def cmd_records(a):
     """page.yml.  "ready" says whether some board has a record.  The page shows every board
     that has one and leaves out a board that has none yet (one that was just added).  With
     --pending, OUT/pending.json lists the merged submissions that are not published yet
-    (pending_entries).  Failing to find them does not stop the page: it then shows the records."""
+    (pending_entries).  If that fails, or takes longer than PENDING_SECONDS, the page is built
+    without them: it then shows the records."""
     repo = repo_name()
     stores = sync_records(repo, a.out)
     counts = {board: len(records) for board, records in stores.items()}
@@ -1550,10 +1567,11 @@ def cmd_records(a):
         work = tempfile.mkdtemp(prefix="pending-", dir=os.environ.get("RUNNER_TEMP"))
         try:
             derive_entries([r for board in BOARDS for r in stores[board]])
-            pending = pending_entries(repo, env("DEFAULT_BRANCH"), stores, work)
+            with time_limit(PENDING_SECONDS, "looking for them"):
+                pending = pending_entries(repo, env("DEFAULT_BRANCH"), stores, work)
             if pending:
                 write_json(os.path.join(a.out, "pending.json"), {"pending": pending})
-        except PENDING_ERRORS as e:
+        except PENDING_ERRORS + (OutOfTime,) as e:
             log("::warning::The page is built without the submissions that are being verified: "
                 + "".join(ch if ch.isprintable() else "?" for ch in str(e))[:300])
         finally:
@@ -1973,6 +1991,30 @@ def cmd_publish(a):
 MAX_PENDING = 3                     # shown for each board (the newest)
 # What may go wrong while they are looked for: it is reported, and the page is built without.
 PENDING_ERRORS = (Fail, OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError)
+# How long that may take in all.  It needs about 20 seconds, and the job that builds the page may
+# take 15 minutes, during which no other page can be deployed.
+PENDING_SECONDS = 240
+
+
+class OutOfTime(Exception):
+    """time_limit.  Not one of PENDING_ERRORS, which pending_entries catches for one entry or one
+    fact: when the time is up, all of it ends."""
+
+
+@contextlib.contextmanager
+def time_limit(seconds, what):
+    """Ends what is done inside after so many seconds with OutOfTime.  A program that is running then
+    (git, gh, the counter) is killed: subprocess.run does that when it is interrupted."""
+    def expired(signum, frame):
+        raise OutOfTime("%s took more than %s seconds" % (what, seconds))
+
+    before = signal.signal(signal.SIGALRM, expired)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, before)
 RUN_WORKFLOW = "record.yml"
 # The names of jobs in record.yml and record-board.yml, as the API lists them ("caller / called").
 PLAN_JOB = "Plan"

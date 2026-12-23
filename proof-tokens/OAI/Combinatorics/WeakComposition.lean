@@ -34,9 +34,9 @@ lemma sum_more («F» : WeakComposition .. → ℝ) :
     intro
     grind : Pi.single j 1 ≤ «k».1)
   rw [add_comm _ f] at hf
-  have hd := k.property
-  simp only [hf, Pi.add_apply, sum_add_distrib, Fintype.sum_pi_single'] at hd
-  use mk f add_right_cancel hd, Subtype.ext hf.symm
+  have := k.property
+  simp only [hf, Pi.add_apply, sum_add_distrib, Fintype.sum_pi_single'] at this
+  use mk f add_right_cancel this, Subtype.ext hf.symm
   have h j :
       S «k» u F k.val j * «F» G more j «k»
       = S «k» k.val j * «F» «k»
@@ -45,7 +45,7 @@ lemma sum_more («F» : WeakComposition .. → ℝ) :
     apply Subtype.ext
     exact add_right_cancel <| congrArg Subtype.val h : Function.Injective <| more  j)
   intro «k» hk
-  simp [not_ne_iff.mp (hk <| auxLemma _ _ ·)]
+  simp [not_ne_iff.mp (hk <| P auxLemma ·)]
   simp [more]
   simp only [h, sum_comm, ← sum_mul, sum_val, mul_sum, Nat.cast_add, Nat.cast_one]
 
@@ -58,12 +58,12 @@ lemma expect_step («F» «G» : ℕ → ℝ)
   have auxLemma [NeZero n] («F» : WeakComposition .. → ℝ) :
     𝔼 «k» : WeakComposition n d, S j u F k.val j * «F» ..
     = B d n * 𝔼 «k», «F» «k»
-  have hc := sum_more (n := n) (d := d) k 1
-  simp [sum_val_add_one] at hc
+  have := sum_more (n := n) (d := d) k 1
+  simp [sum_val_add_one] at this
   rw [Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card, sum_more, ← mul_div_assoc,
     div_eq_div_iff (by positivity) <| by positivity]
-  linear_combination - (S «k» «F» «k») * hc
-  have hn : OVal n := Nat.cast_pos.mpr i.pos
+  linear_combination - (S «k» «F» «k») * this
+  have : OVal n := Nat.cast_pos.mpr i.pos
   have : NeZero n := .«mk» i.pos.ne'
   apply mul_left_cancel₀ <| show T d ℝ + n ≠ 0 by positivity
   rw [← auxLemma, mul_add, mul_div_cancel₀ _ <| by positivity, mul_expect, ← expect_add_distrib]
@@ -84,7 +84,7 @@ lemma expect_zero i («F» : ℕ → ℝ) : 𝔼 «k» : WeakComposition n 0, «
 
 /-- Each part of a uniform weak composition has mean `d / n`. -/
 lemma expect_val : 𝔼 «k» : WeakComposition n d, T F k.val i ℝ = d / n := by
-  have hn : OVal n := Nat.cast_pos.mpr i.pos
+  have : OVal n := Nat.cast_pos.mpr i.pos
   have : NeZero n := .«mk» i.pos.ne'
   induction d with
   | zero => rw [expect_zero]; simp
@@ -99,7 +99,7 @@ lemma expect_sq_le :
     𝔼 «k» : WeakComposition n d, T F k.val i ℝ ^2 ≤ d / n + 2 * cap d n^2 := by
   have auxLemma  :
     𝔼 «k» : WeakComposition n d, T F k.val i ℝ ^2 = d / n + 2*d*C d 1/M n u n
-  have hn : OVal n := Nat.cast_pos.mpr i.pos
+  have : OVal n := Nat.cast_pos.mpr i.pos
   have : NeZero n := .«mk» i.pos.ne'
   induction d with
   | zero => simp [expect_zero i (·^2)]
@@ -111,7 +111,7 @@ lemma expect_sq_le :
     field_simp
     ring
     intro ; push_cast; ring
-  have hn : OVal n := Nat.cast_pos.mpr i.pos
+  have : OVal n := Nat.cast_pos.mpr i.pos
   rw [auxLemma]
   field_simp
   nlinarith
@@ -131,7 +131,7 @@ lemma expect_mul_log_le :
       simp [h]
       rw [← mul_sub]
       apply mul_le_mul_of_nonneg_left _ <| by positivity
-      have A := eulerMascheroniConstant_lt_eulerMascheroniSeq' <| k.val i
+      have := eulerMascheroniConstant_lt_eulerMascheroniSeq' <| k.val i
       grind [eulerMascheroniSeq']
     _ ≤ _ := by
       rw [expect_sub_distrib, ← expect_mul .., expect_val, mul_sub]
@@ -178,10 +178,10 @@ lemma expect_mul_log_le :
             push_cast
             rw [add_sub_cancel_left, mul_inv_cancel₀ <| by positivity] : harmonic B d n - harmonic n
                 ≤ 𝔼 «k» : WeakComposition n d, T w harmonic k.val i ℝ) + d / n * (by
-          have A := strictAnti_eulerMascheroniSeq'.antitone <| show n ≤ d+n by omega
+          have := strictAnti_eulerMascheroniSeq'.antitone <| show n ≤ d+n by omega
           rw [eulerMascheroniSeq', eulerMascheroniSeq', ite_eq_right <| Nat.ne_of_gt
               <| Nat.add_pos_right
-            d i.pos, ite_eq_right i.pos.ne'] at A
-          push_cast at A
+            d i.pos, ite_eq_right i.pos.ne'] at this
+          push_cast at this
           rw [div_add_one hn.ne', log_div (by positivity) hn.ne']
-          linear_combination A : harmonic B d n - harmonic n ≤ log u cap d n)) _
+          linear_combination this : harmonic B d n - harmonic n ≤ log u cap d n)) _

@@ -1,4 +1,4 @@
-import OAI.M169
+import OAI.M163
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 /-!
@@ -56,7 +56,7 @@ theorem batchTape_int i : (T.batchTape «R» r s).total i ∈ intPoly .. := by
   apply intPoly .. |>.sum_mem
   intro «w» _
   change ∏ j, (T.tape ..).coeff _ F i j ∈ _
-  exact intPoly .. |>.prod_mem μ _ _ T.tape_coeff_int ..
+  exact intPoly .. |>.prod_mem k k T.tape_coeff_int ..
 
 variable [Finite «ν»] (a) (p : PriceAt «B») («w»)
 
@@ -65,7 +65,7 @@ theorem tape_gen : T.body a p «w» |>.backed «R» r |>.Gen
   rw [Body.backed, body, add_right_comm, ← Body.view_sup]
   exact Body.view_gen .. |>.add <| by
     refine (Body.gen_sum ν s T.gen_leg .. |>.atSite _).reindex
-      F Equiv.refl _ (names _ _ _ Iff.rfl) J
+      F Equiv.refl _ (k k k Iff.rfl) J
     simp
 
 theorem tape_ord :
@@ -104,28 +104,28 @@ theorem batch_bound (σ : A →+* ℂ) z {ε } (hs : Typical s ε)
   let (j : T.S) := Fintype.ofFinite <| T.idx j
   obtain ⟨«k»,hk⟩ := T.gears_unit
   have hb0 x  := by
-    have h := hb x «k»
-    rwa [hk, map_one, norm_one, Real.one_le_exp_iff] at h
+    have := hb x «k»
+    rwa [hk, map_one, norm_one, Real.one_le_exp_iff] at this
   let enc (p : s × (Fin n → Q j T.idx j)) : T.batchTape «R» r s |>.idx :=
     ν j (T.listen .. |>.encode <| p.1.val j, p.2 j)
-  let D := Finset.univ.image enc
-  have outside a _  (ha : a ∉ D) :
+  let := Finset.univ.image enc
+  have outside a _  (ha : a ∉ this) :
       ‖MvPolynomial.eval₂Hom σ z <| T.batchTape .. |>.total a‖ = 0
   suffices (T.batchTape ..).total a = 0 by rw [this, map_zero, norm_zero]
-  by_contra h
-  obtain ⟨«w»,hw,he⟩ := Fam.total_batch_ne  T.gears a h
+  by_contra this
+  obtain ⟨«w»,hw,he⟩ := Fam.total_batch_ne  T.gears a this
   exact ha <| Finset.mem_image.mpr ⟨(.«mk» «w» hw,_),Finset.mem_univ _,
     funext ν j Prod.ext F he j rfl⟩
-  rw [anorm, ← Finset.sum_subset F Finset.subset_univ D outside, Real.exp_add]
-  apply le_trans _ <| mul_le_mul_of_nonneg_right (show D.card ≤ Real.exp _ from
+  rw [anorm, ← Finset.sum_subset F Finset.subset_univ this outside, Real.exp_add]
+  apply le_trans _ <| mul_le_mul_of_nonneg_right (show this.card ≤ Real.exp _ from
     le_trans (by exact_mod_cast Finset.card_image_le) <| (by
       rw [Fintype.card_prod, Fintype.card_fun, Fintype.card_pi, Fintype.card_fin,
         dim, Real.exp_nat_mul, Real.exp_add, mul_pow, Real.exp_sum]
       simp_rw [Nat.card_eq_fintype_card]
-      have h j : OVal T w Fintype.card T.idx j ℝ
+      have this j : OVal T w Fintype.card T.idx j ℝ
       positivity
       rw [Real.exp_log <| by positivity]
-      simp_rw [Real.exp_log <| h _]
+      simp_rw [Real.exp_log <| this _]
       exact_mod_cast Nat.mul_le_mul_right _ <| by
         simpa using Fintype.card_subtype_le (· ∈ s) : Fintype.card _ ≤ Real.exp ..))
     V Real.exp_pos _ le
@@ -133,10 +133,10 @@ theorem batch_bound (σ : A →+* ℂ) z {ε } (hs : Typical s ε)
   apply Finset.sum_le_card_nsmul
   intro a ha
   obtain ⟨⟨⟨«w»,hw⟩,q⟩,_,rfl⟩ := Finset.mem_image.mp ha
-  have e : (T.batchTape ..).total _ = ∏ j, T.gears.coeff .. :=
+  have : (T.batchTape ..).total _ = ∏ j, T.gears.coeff .. :=
     Fam.total_batch_encode T.gears G T.listen_sep «R» r «w» hw q
-  rw [e, map_prod, norm_prod]
-  apply (Finset.prod_le_prod₀ (μ _ _ norm_nonneg _) μ j _ hb ..).trans
+  rw [this, map_prod, norm_prod]
+  apply (Finset.prod_le_prod₀ (k k norm_nonneg _) μ j _ hb ..).trans
   rw [← Real.exp_sum, Real.exp_le_exp, Finset.expect_eq_sum_div_card,
     Finset.card_univ, ← Nat.card_eq_fintype_card]
   exact hs «w» hw b hb0
@@ -150,7 +150,7 @@ theorem Arch.batch {«J» } [Fintype «J»] {sign : «J» → «ν» → Bool} {
       ‖MvPolynomial.eval₂Hom σ G signed F sign j z <| T.gears.coeff x «k»‖ ≤ Real.exp ..
   simp
   exact hb ..
-  apply (Finset.prod_le_prod₀ (μ _ _ anorm_nonneg ..)
+  apply (Finset.prod_le_prod₀ (k k anorm_nonneg ..)
     μ j _ batch_bound «R» r _ _ hs _ <| hk j).trans
   rw [← Real.exp_sum, Finset.sum_add_distrib, Finset.sum_const,
     ← Finset.mul_sum, ← Finset.card_mul_expect, Finset.card_univ]
@@ -190,7 +190,7 @@ theorem Dominates.price_le {a b } {p q : PriceAt «B»} (h : Dominates a p b q)
   exact sub_le_sub_right (h.poly_le hp hq _ G T.tape_ne «R» r (ν i by
     let := Fintype.ofFinite «X»
     rw [Fam.total_apply]
-    exact intPoly .. |>.sum_mem μ _ _ T.tape_coeff_int ..) _) _
+    exact intPoly .. |>.sum_mem k k T.tape_coeff_int ..) _) _
 
 namespace Core
 variable {«S» : System i} (hs : Core «S»)
@@ -221,8 +221,8 @@ theorem tendsto_stage {«R» } (hR : T.env = R.env) «w» v t :
     Tendsto (ν r S.mean v t ν s T.stage S.arena «R» r F S.lab s «w»)
       atTop <| 𝓝 <| S.mean v t ν s T.price S.arena F S.lab s «w» := by
   obtain ⟨_,_,hr,hc⟩ := hs.regular ..
-  apply hr _ _ _ _ Res hs.bounded_price k T.tendsto_stage _ hR ..
+  apply P P hr Res hs.bounded_price k T.tendsto_stage _ hR ..
   intro
   simp  [Trial.stage, T.tape_ord]
   exact hc .. |>.sub continuous_const
-  exact fun _ _ h _ => Costs.stage_antitone «R» Res T.body_sep h
+  exact k k ν h k Costs.stage_antitone «R» Res T.body_sep h

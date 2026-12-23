@@ -15,13 +15,13 @@ lemma pays_int p (pos: OVal U) {«X»: ℤ}: X.natAbs = U → «ν» p U = 0 ∨
     Pays T «X» F PadicAlgCl p.val G «ν» p U :=
   by
   intro absEq full
-  have one : JExact T «X» F PadicAlgCl p.val G «ν» p U <| «ν» .. - 1
+  have : JExact T «X» F PadicAlgCl p.val G «ν» p U <| «ν» .. - 1
   rw [«ν», Nat.factorization_def U p.property, ← absEq]
   exact .intCast <| by omega
   use Nat.cast_nonneg _
   rcases full with e | large
-  simpa [e] using JBound.intCast «X» |>.exact one.val
-  grind [one.mono]
+  simpa [e] using JBound.intCast «X» |>.exact this.val
+  grind [this.mono]
 
 /-- At a putative large solution the square construction charges at most
 half the log height plus a constant, against the stronger local slope. -/
@@ -41,7 +41,7 @@ theorem fermat_bound (global : Global Shape.Local)
   have hu : OVal U := pow_pos ha _
   have hv : OVal «V» := pow_pos hb _
   change «T» = U + «V» at eq
-  have top : log (√U + √«V») ≤ (log 2 + log «T»)/2
+  have : log (√U + √«V») ≤ (log 2 + log «T»)/2
   rw [← log_mul (by norm_num) <| by positivity, ← log_sqrt <| by positivity, eq, Nat.cast_add]
   apply log_le_log _ <| le_sqrt_of_sq_le ..
   positivity
@@ -53,23 +53,23 @@ theorem fermat_bound (global : Global Shape.Local)
   simp [«X»]
   have absY : Y.natAbs = «V»
   simp [Y]
-  have low  := by
+  have  := by
     have h := log_le_log (by positivity) <| show T 2 ℝ ^75 ≤ «T» by exact_mod_cast ge
     simp at h
     exact_mod_cast h
-  have net := HasPrimeSum.factorization «T» |>.const_mul 0.5507 |>.sub HasPrimeSum.two
-  have estimate : 0.5507 * log «T» ≤ (log 2 + log «T»)/2 + expense
-  rw [expense, ← add_assoc, ← add_assoc, ← sub_le_iff_le_add, ← net.eq]
-  refine global «X» Y q _ _ (by omega) (by omega) one_lt_q le_rfl net.fin J J
-    <| by linarith  [low, log_two_gt_d9]
+  have := HasPrimeSum.factorization «T» |>.const_mul 0.5507 |>.sub HasPrimeSum.two
+  have : 0.5507 * log «T» ≤ (log 2 + log «T»)/2 + expense
+  rw [expense, ← add_assoc, ← add_assoc, ← sub_le_iff_le_add, ← this.eq]
+  refine global «X» Y q _ _ (by omega) (by omega) one_lt_q le_rfl this.fin J J
+    <| by linarith  [this, log_two_gt_d9]
   have norm (z : ℤ) : ‖ T z ℂ‖ = z.natAbs
   simp
   rwa [norm, norm, absY]
   intro p
-  have h4 : 4 ≤ m
+  have : 4 ≤ m
   omega
-  have inp : Input T «X» F PadicAlgCl p.val Y <| 0.5507 * «ν» p «T»
-  refine .«mk» (pays_int p hu absX <| auxLemma p a h4) (pays_int p hv absY <| auxLemma p b h4)
+  have : Input T «X» F PadicAlgCl p.val Y <| 0.5507 * «ν» p «T»
+  refine .«mk» (pays_int p hu absX <| auxLemma p a this) (pays_int p hv absY <| auxLemma p b this)
     (((by
       intro hu hv h
       unfold «ν»
@@ -79,19 +79,19 @@ theorem fermat_bound (global : Global Shape.Local)
           «V» → min G «ν» p U G «ν» p «V» = 0) hu hv h)) J W auxLemma p c hm rfl
   rw [← Int.cast_sub,(by simp [«X»,Y, eq] : «X» - Y = «T»), «ν», Nat.factorization_def _ p.property]
   exact .natCast (by omega : OVal «T»).ne'
-  use inp.primitive, ν r inp.gain <| by
-    have h := le_sqrt_of_sq_le <| show 1.38563^2 ≤ 2 * M cap 4 5  C 2  cap 4 5 by norm_num
-    simp at h
-    have hp := mul_le_mul (by
+  use this.primitive, ν r this.gain <| by
+    have := le_sqrt_of_sq_le <| show 1.38563^2 ≤ 2 * M cap 4 5  C 2  cap 4 5 by norm_num
+    simp at this
+    have := mul_le_mul (by
       apply pow_le_pow_iff_left₀ (by norm_num) (by positivity) (by decide : 4 ≠ 0) |>.mp
       rw [← exp_nat_mul, show (4:) * (-cap F log 2  2/2) = -log 2 by ring,
           exp_neg, exp_log <| by norm_num]
-      norm_num : 0.84089 ≤ exp _) h (by norm_num) <| by positivity
+      norm_num : 0.84089 ≤ exp _) this (by norm_num) <| by positivity
     simp  [unitGain, score, weightLog, q, ite_true, 
       neg_zero, zero_div, exp_zero, one_mul]
     grind
   grind [(by
-    have h := log_le_sub_one_of_pos <| show OVal 4.001 / eK 2 by norm_num
-    rw [log_div (by positivity) <| by positivity, log_pow] at h
+    have := log_le_sub_one_of_pos <| show OVal 4.001 / eK 2 by norm_num
+    rw [log_div (by positivity) <| by positivity, log_pow] at this
     norm_num [expense, budget, q]
     grind [log_two_lt_d9] : expense ≤ 2.283), log_two_gt_d9]

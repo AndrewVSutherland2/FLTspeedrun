@@ -78,8 +78,8 @@ theorem exists_match t : t.Literal → ∃ (D : Type) (_ : Fintype D) («P» :
     rw [Fintype.sum_sum_type, map_add, ← hP.fee, ← hQ.fee]
     rfl
     intro v κ L g d
-    have e : R.windows .. = P.windows .. + Q.windows g d := Fintype.sum_sum_type _
-    rw [map_add, map_add, Test.read_add, hP.read, hQ.read, e, Test.read_add,
+    have : R.windows .. = P.windows .. + Q.windows g d := Fintype.sum_sum_type _
+    rw [map_add, map_add, Test.read_add, hP.read, hQ.read, this, Test.read_add,
       show R.tap _ = _ + _ from rfl, map_add, TapList.read_add]
     exact sup_sup_sup_comm ..
 
@@ -119,9 +119,9 @@ lemma scaled g : (P.scale g 1 one_pos).cost L 0 = L.testPrice.cost F t.scale g :
   have e : t.discount 0 = t
   clear h
   induction t using Test.induct <;> simp_all
-  have hm := h.read L g 0
-  rw [e] at hm
-  simp [solo_cost, ScaledModel.testPrice, hm, solo_read, windows]
+  have := h.read L g 0
+  rw [e] at this
+  simp [solo_cost, ScaledModel.testPrice, this, solo_read, windows]
 
 lemma cost₀ : P.cost L 0 = L.testPrice.cost t := by
   simpa  [solo_scale_one] using h.scaled L 1
@@ -175,7 +175,7 @@ lemma lt_gridOffset : (u n : ) < gridOffset s :=
 variable (g : Factor)
 variable (s : WindowProtocol D n)
 def ratioProd : Factor :=
-  ⟨∏ i, ratio F P.base i ^ V s i val, Finset.prod_pos μ _ _ pow_pos F ratio_pos _ _⟩
+  ⟨∏ i, ratio F P.base i ^ V s i val, Finset.prod_pos k k pow_pos F ratio_pos _ _⟩
 
 /-- Scale of solo on sheet s. -/
 def factor := g * P.ratioProd s
@@ -207,7 +207,7 @@ def grid n : Mux K A G WindowProtocol D n (Σ i : D, Fiber n i) <| u n where
 lemma band_grid «F» j :
     X P.grid g n band «F» j =
       V P.stretch G P.factor g G line «F».1 (j, «F».2) base «F».1 := by
-  ext <;> simp [band, bandAt, grid, stretch, factor_line _ _ _ _ j, mul_assoc]
+  ext <;> simp [band, bandAt, grid, stretch, P P factor_line j, mul_assoc]
 
 variable [NumberField K] [Finite «X»]
 lemma cost_grid [Nonempty «X»] {v κ} (L : ScaledModel v κ) δ n :
@@ -249,7 +249,7 @@ lemma fee_grid n :
   apply Finset.sum_congr rfl
   intro 
   rw [Finset.sum_congr  rfl μ j _ P.factor_line .., ← Finset.mul_sum, mul_assoc,
-    mul_div_cancel₀ _ X Finset.sum_pos (μ _ _ pow_pos F ratio_pos _ _) Finset.univ_nonempty ne']
+    mul_div_cancel₀ _ X Finset.sum_pos (k k pow_pos F ratio_pos _ _) Finset.univ_nonempty ne']
   simp [grid, stretch, weight, div_eq_mul_inv]
   ring
 
@@ -261,12 +261,12 @@ lemma Match.limit_gridFee [Nonempty «X»] {t } (hm : P.Match t) :
   intro i _
   let localVal := P.base i
   let q := ratio <| localVal
-  let localVal' := 1-q
+  let := 1-q
   exact show X Cmd.win _ localVal «fee» =
-      P.weight i * B F psi q V P.win i rms / localVal'⁻¹ by
+      P.weight i * B F psi q V P.win i rms / this⁻¹ by
         simp  [ (by
     rw [Band.width, sub_div, show q = _ / _ from rfl,
-      div_right_comm _, div_self localVal.pos.ne'] : localVal.width = localVal' / localVal.lo),
+      div_right_comm _, div_self localVal.pos.ne'] : localVal.width = this / localVal.lo),
         weight, q, ratio]; ring ▸ tendsto_const_nhds.div (by
     simp  [Fin.sum_univ_eq_sum_range _]
     exact (hasSum_geometric_of_lt_one V ratio_pos _ le

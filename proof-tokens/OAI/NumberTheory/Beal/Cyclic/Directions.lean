@@ -25,7 +25,7 @@ lemma conj_ne : conj «w» ≠ «w» := by
   intro he
   obtain ⟨x, rfl⟩ := Complex.conj_eq_iff_real.mp he
   unfold Root at h
-  have hx : x^2 = -1
+  have : x^2 = -1
   exact_mod_cast h
   nlinarith
 
@@ -63,7 +63,7 @@ lemma scalar_fee «F» {r : ℝ} : OVal r → F.fee (T r ℂ • 1) = penalty «
   let := invertibleOfNonzero <| show T r ℂ ≠ 0 by exact_mod_cast hr.ne'
   change log _ / 4 +
     log _ / 2 = _
-  rw [Matrix.inv_smul _ _ <| by simp, invOf_eq_inv, inv_one, Matrix.vecMul_smul, Matrix.vecMul_one,
+  rw [P Matrix.inv_smul <| by simp, invOf_eq_inv, inv_one, Matrix.vecMul_smul, Matrix.vecMul_one,
     smul_dotProduct, smul_eq_mul, (by
     rw [Q_alpha]
     simp
@@ -118,16 +118,16 @@ theorem corr_eq {t b} {«F»: Flag}: VExact p z t → W VExact p F F.pivot G row
   by
   intro hz hp hc
   have h := hp.log_eq
-  have h' := hz.log_eq
-  rw [div_eq_iff V prime_log_pos p ne'] at h h'
+  have := hz.log_eq
+  rw [div_eq_iff V prime_log_pos p ne'] at h this
   rw [corr, (by
     have aux (x : PadicAlgCl p) (i : ℤ) : ‖x * i‖ ≤ ‖x‖
     simp
     apply mul_le_of_le_one_right <| norm_nonneg _
     simpa [VBound] using JBound.intCast (p:=p) i |>.val
-    let localVal := row «w» z
-    have hh i : ‖localVal i‖ ≤ ‖F.pivot localVal‖
-    exact F.coords localVal i ▸ IsUltrametricDist.norm_add_le_max .. |>.trans <| max_le Res aux
+    let := row «w» z
+    have hh i : ‖this i‖ ≤ ‖F.pivot this‖
+    exact F.coords this i ▸ IsUltrametricDist.norm_add_le_max .. |>.trans <| max_le Res aux
         <| aux
       .. |>.trans <| hc.trans hp.ge
     apply le_antisymm <| max_le F hh 0 <| hh 1
@@ -137,9 +137,9 @@ theorem corr_eq {t b} {«F»: Flag}: VExact p z t → W VExact p F F.pivot G row
     exact max_le_max Res aux <| aux ..: max ‖ G row «w» z 0‖ ‖ G row «w» z 1‖
         = ‖F.pivot ..‖)]
   rcases le_total ‖z‖ 1 with hz' | hz'
-  have ht := hz.bound_iff.mp (by simpa [VBound]  : VBound p z 0)
+  have := hz.bound_iff.mp (by simpa [VBound]  : VBound p z 0)
   simp_all
-  have ht := VExact.one  (p:=p).bound_iff.mp
+  have := VExact.one  (p:=p).bound_iff.mp
     <| hz.bound.of_norm_le <| by simpa
   grind
 
@@ -151,16 +151,16 @@ theorem Witness.zero (hq : 1 < q) (hg : g = -wild p) (hcorr : corr «w» z = a *
   by
   intro hp hd hs
   have hl := prime_log_pos p
-  let F'  := { bare F.mat F.det with
+  let  := { bare F.mat F.det with
     d := C g M 2 a * log p
     d_le := mul_nonpos_of_nonpos_of_nonneg hd hl.le }
-  refine ⟨by rw [hcorr]; gcongr, F', mk hp J, J, (lt_irrefl 0 · |>.elim), J⟩
+  refine ⟨by rw [hcorr]; gcongr, this, mk hp J, J, (lt_irrefl 0 · |>.elim), J⟩
   change JBound _ cap 0 _ _
   rwa [zero_div, mul_div_cancel_right₀ _ hl.ne']
-  apply Credible.zero hq _ rfl F'.d_le
+  apply Credible.zero hq _ rfl this.d_le
   rw [hcorr]; exact le_of_eq <| by ring
   intro hn _ _
-  have h : wild p = 0
+  have : wild p = 0
   simp [wild, hn]
   constructor
   linarith
@@ -171,17 +171,17 @@ theorem Witness.mark (hq : 1 < q) (hcorr : corr «w» z = a * log p) (ha : a ≤
     {c d } (hd : Z d) (hc : d ≤ c) (hs : JBound F F.slope G row «w» z c d)
     (hg : g ≤ 2*a + score q F penalty «F» c d) b : ‖z ^ 2 - ε b‖ < 1 → Witness hq «w» z g := by
   intro hclose
-  have hl := prime_log_pos p
+  have := prime_log_pos p
   refine ⟨by rw [hcorr]; gcongr, { «F» with
     c := log p * c
     d := log p * d
     «w» := chosenW q F penalty «F» M F log p c <| log p * d
     w_nonneg := chosenW_nonneg ..
-    c_nonneg := mul_nonneg hl.le <| hd.trans hc
+    c_nonneg := mul_nonneg this.le <| hd.trans hc
     d_le := by gcongr }, mk hp J, J, Function.const _ hn, J⟩
-  rwa [mul_div_cancel_left₀ _ hl.ne', mul_div_cancel_left₀ _ hl.ne']
-  apply Credible.chosen hq hσ rfl <| mul_nonneg hl.le hd
-  rw [hcorr, score_scale _ _ _ _ hl.le]
+  rwa [mul_div_cancel_left₀ _ this.ne', mul_div_cancel_left₀ _ this.ne']
+  apply Credible.chosen hq hσ rfl <| mul_nonneg this.le hd
+  rw [hcorr, P P score_scale this.le]
   linear_combination log p * hg
   intro _ h₁ h₂
   exact (hclose.ne <| by cases b <;> simpa [ε]).elim
@@ -202,11 +202,11 @@ structure TargetRow («w» x : PadicAlgCl p) b «F» «M»  where
 
 variable {«w» : PadicAlgCl p} {b}
 theorem long_content (hw : Root «w») : Content C 1 «w» cap F wild p 2 <| wild p := by
-  have hs  := (by unfold det; linear_combination hw.sq : C 1 «w»^2 = -det «w»).symm ▸ hw.jet_det.neg
+  have  := (by unfold det; linear_combination hw.sq : C 1 «w»^2 = -det «w»).symm ▸ hw.jet_det.neg
   constructor
   rw [mul_div_cancel₀ _ <| by norm_num, sub_self]
   apply (JExact.one.mono <| by norm_num).bound.sub hw.loss.bound |>.exact
-  simpa using hs.val.of_pow <| by decide
+  simpa using this.val.of_pow <| by decide
   rwa [mul_div_cancel₀ _ <| by norm_num]
 
 theorem weightLog_nonneg b : Z weightLog b := by

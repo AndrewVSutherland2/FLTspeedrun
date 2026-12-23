@@ -115,10 +115,10 @@ theorem exists_small_scalar {«R» } : Light «R» → (Q v ¬ v.IsInf → E a v
     <| lt_of_not_ge ν he (by
     apply lt_of_lt_of_le _ <| auxLemma _
     let localVal := finrank ℚ K
-    let localVal' := log <| discr K
-    have hLocal : X minkowskiBound K I toReal ≤
+    let := log <| discr K
+    have : X minkowskiBound K I toReal ≤
       exp (log .. +
-        |localVal'| + localVal)
+        |this| + localVal)
     rw [minkowskiBound, volume_fundamentalDomain_fractionalIdealLatticeBasis,
       volume_fundamentalDomain_latticeBasis]
     simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_inv,
@@ -131,13 +131,13 @@ theorem exists_small_scalar {«R» } : Light «R» → (Q v ¬ v.IsInf → E a v
       <| pow_le_one₀ (by norm_num) <| by norm_num).trans
     refine le_exp_log _ |>.trans <| exp_le_exp.mpr J
     rw [log_sqrt <| abs_nonneg _, log_abs]
-    linarith [le_abs_self <| localVal', abs_nonneg <| localVal']
+    linarith [le_abs_self <| this, abs_nonneg <| this]
     rw [← mul_one T Res finrank ℝ, exp_nat_mul]
     apply pow_le_pow_left₀ zero_le_two
     linarith [add_one_le_exp 1]
-    refine hLocal.trans_lt <| exp_lt_exp.mpr J
+    refine this.trans_lt <| exp_lt_exp.mpr J
     rw [hlog, finsum_neg_distrib]
-    have hpos := finrank_pos (K := K)
+    have := finrank_pos (K := K)
     linear_combination ↑localVal * hm + (by
       have : localVal * mean «R» = ∑ᶠ v , v.deg * «R» v
       rw [mean_place, mul_finsum]
@@ -147,7 +147,7 @@ theorem exists_small_scalar {«R» } : Light «R» → (Q v ¬ v.IsInf → E a v
       exact this.trans <| Place.finsum_split <| hR.hasFiniteSupport.mul_right _ : localVal
           * mean «R» = S «w» w.mult * «R» F .inf «w» +
         ∑ᶠ «w» : FinPlace K, w.deg * «R» ..) -
-      mul_div_cancel₀ |log _| hpos.ne' : (minkowskiBound ..).toReal <
+      mul_div_cancel₀ |log _| this.ne' : (minkowskiBound ..).toReal <
       (volume <| convexBodyLT K ν «w» V exp w «R» .inf «w» toNNReal).toReal).not_ge <|
         ENNReal.toReal_mono (minkowskiBound_lt_top ..).ne he
   use x, hx0
@@ -175,12 +175,12 @@ theorem scaled {l } (hl : tail v cofinite l v = 0)
     (he : Q v E a v.abv a = exp F l v) :
     E a a ≠ 0 ∧ (Q v v.abv a ≤ exp F l v) ∧
       ∀ «w» : InfinitePlace K, «w» a ≤ exp (fieldLoss K - spanLoss K - mean F away l) := by
-  have h := light_away hl |>.hasMean.add <| hasMean_arch <| fieldLoss K - spanLoss K - mean F away l
-  obtain ⟨a, ha0, ha⟩ := exists_small_scalar h.light (μ v hv by
+  have := light_away hl |>.hasMean.add <| hasMean_arch <| fieldLoss K - spanLoss K - mean F away l
+  obtain ⟨a, ha0, ha⟩ := exists_small_scalar this.light (μ v hv by
       rw [arch_eq_zero hv, add_zero]
       cases v with
       | inf  => exact hv rfl |>.elim
-      | fin v => exact he v) <| by rw [h.eq]; unfold fieldLoss; linarith
+      | fin v => exact he v) <| by rw [this.eq]; unfold fieldLoss; linarith
   use a, ha0
   constructor
   intro v
@@ -215,16 +215,16 @@ theorem grid c {s } : Z s → ∃ x y , x ≠ 0 ∧ IsIntegral ℤ x ∧ IsInteg
   intro i _
   rw [Rat.smul_def, map_mul, InfinitePlace.map_ratCast]
   exact mul_le_mul_of_nonneg_right F h i <| «w».1.nonneg _
-  let N := ⌊exp s⌋₊+1
-  let v («u» : I → Fin u N) i : ℤ := «u» i |>.val
+  let := ⌊exp s⌋₊+1
+  let v («u» : I → Fin u this) i : ℤ := «u» i |>.val
   let f «u» i : ℝ := b.repr M c  w z v «u» i
-  let g «u» i := Int.fract G f «u» i * N
-  let bin «u» i : Fin N := ⟨⌊g «u» i⌋₊,
+  let g «u» i := Int.fract G f «u» i * this
+  let bin «u» i : Fin this := ⟨⌊g «u» i⌋₊,
     (Nat.floor_lt <| mul_nonneg F Int.fract_nonneg _ <| by positivity).mpr
       <| mul_lt_of_lt_one_left (by positivity) <| Int.fract_lt_one _⟩
   obtain ⟨«u»,t,ne,e⟩ := Fintype.exists_ne_map_eq_of_card_lt bin <| by
     simp
-    exact Nat.pow_lt_pow_left F Nat.lt_succ_self N Fintype.card_pos.ne'
+    exact Nat.pow_lt_pow_left F Nat.lt_succ_self this Fintype.card_pos.ne'
   refine ⟨z F v «u» - z F v t, z ν i ⌊f «u» i⌋ - ⌊f t i⌋, J,
     int _ |>.sub <| int _, int _, norm J, norm J⟩
   intro h
@@ -235,9 +235,9 @@ theorem grid c {s } : Z s → ∃ x y , x ≠ 0 ∧ IsIntegral ℤ x ∧ IsInteg
   rw [map_sub, Finsupp.sub_apply, repr, repr]
   push_cast
   apply le_trans _ (by
-  simp  [N,  exp_add, exp_log zero_lt_two]
-  linarith [Nat.floor_le V exp_pos s le, one_le_exp hs] : N ≤ exp _)
-  have he (a : Fin _) : T a.val ℝ ≤ N := Nat.cast_le.mpr <| Nat.le_of_lt_succ a.isLt
+  simp  [this,  exp_add, exp_log zero_lt_two]
+  linarith [Nat.floor_le V exp_pos s le, one_le_exp hs] : this ≤ exp _)
+  have he (a : Fin _) : T a.val ℝ ≤ this := Nat.cast_le.mpr <| Nat.le_of_lt_succ a.isLt
   exact abs_sub_le_iff.mpr mk w (sub_le_self _ <| by positivity).trans he _ (sub_le_self _
       <| by positivity).trans <| he _
   intro i
@@ -246,12 +246,12 @@ theorem grid c {s } : Z s → ∃ x y , x ≠ 0 ∧ IsIntegral ℤ x ∧ IsInteg
   have h a := Nat.floor_le <| show Z g a i from mul_nonneg F Int.fract_nonneg _ <| by positivity
   have «k» a := Nat.lt_floor_add_one <| g a i
   rw [exp_neg, ← one_div, le_div_iff₀ <| exp_pos s]
-  apply X mul_le_mul_of_nonneg_left (by simpa [N] using Nat.lt_floor_add_one _ |>.le: exp s
-      ≤ N) F abs_nonneg _ trans
-  rw [← abs_of_nonneg <| Nat.cast_nonneg (α := ℝ) N, ← abs_mul]
+  apply X mul_le_mul_of_nonneg_left (by simpa [this] using Nat.lt_floor_add_one _ |>.le: exp s
+      ≤ this) F abs_nonneg _ trans
+  rw [← abs_of_nonneg <| Nat.cast_nonneg (α := ℝ) this, ← abs_mul]
   convert (by
     rw [abs_sub_le_iff]
-    have he := congrArg (Nat.cast : ℕ → ℝ) <| congrArg Fin.val <| congrFun e i
+    have := congrArg (Nat.cast : ℕ → ℝ) <| congrArg Fin.val <| congrFun e i
     constructor <;> linarith [h «u»,h t,«k» «u»,«k» t] : |g «u» i - g t i| ≤ 1)
   unfold g Int.fract
   ring

@@ -38,7 +38,7 @@ theorem expand {«P» } {D : Finset _}
     eval₂Hom f x «P» = ∑ d : D, mon d.val x * f F P.coeff d.val := by
   change eval₂ .. = _
   rw [eval₂_eq, Finset.sum_subset h _, ← Finset.sum_attach]
-  exact Finset.sum_congr rfl μ _ _ mul_comm ..
+  exact Finset.sum_congr rfl k k mul_comm ..
   grind
 
 section

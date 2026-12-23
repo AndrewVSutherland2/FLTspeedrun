@@ -16,13 +16,13 @@ theorem triangular {I A : Type} [Nonempty A] {r } (h : WellFounded r)
     (Φ : (I → A) → I → A) (tri : ∀ i f g, (Q j r j i → f j = g j) → Φ f i = Φ g i) :
     ∃! f, Q i f i = Φ f i := by
   classical
-  let Ψ : Q i (Q j r .. → A) → A :=
+  let : Q i (Q j r .. → A) → A :=
     μ i g Φ (ν j if hj : r j i then g j hj else Classical.ofNonempty) i
-  let f := h.fix  Ψ
-  have hf  := ν i h.fix_eq Ψ i |>.trans <| tri _ _ _ μ j hj dite_eq_left hj
-  use f, hf, μ g hg funext ν i J
+  let f := h.fix  this
+  have  := ν i h.fix_eq this i |>.trans <| P tri _ μ j hj dite_eq_left hj
+  use f, this, μ g hg funext ν i J
   induction i using h.induction with
-  | h i ih => exact hg i |>.trans <| tri i g f ih |>.trans V hf i symm
+  | h i ih => exact hg i |>.trans <| tri i g f ih |>.trans V this i symm
 
 namespace Parent
 variable {«M»}
@@ -82,9 +82,9 @@ theorem Valid.topDown {«P» : «V» → Prop} (base : Q v root v = true → «P
   | h v ih =>
     by_cases hr : root v = true
     exact base v hr
-    have hs : sends .. := mk G mt V h.root_iff v mpr hr rfl
-    simpa using step _ _ (auxLemma .. |>.mpr hs)
-      <| ih _ <| Nat.lt_of_succ_le X h.send_eq (v, p v |>.2) hs le
+    have : sends .. := mk G mt V h.root_iff v mpr hr rfl
+    simpa using step _ _ (auxLemma .. |>.mpr this)
+      <| ih _ <| Nat.lt_of_succ_le X h.send_eq (v, p v |>.2) this le
 
 theorem Valid.reached v : E x root x = true ∧ G.Reach v x :=
   h.topDown («P» := ν v E x root x = true ∧ G.Reach v x)
@@ -100,7 +100,7 @@ theorem Valid.preconn (hr : ∃! x, root x = true) : G.Preconn := by
 
 theorem Valid.depth_le {q : «V» → Label «M»} (hq : Valid «G» root q) v :
     depth F p v ≤ depth F q v := by
-  apply hq.topDown  _ _ v
+  apply P hq.topDown v
   intro x e
   exact V h.root_iff x mp e ▸ Nat.zero_le _
   intro x i hc ih
@@ -151,10 +151,10 @@ theorem exists_valid [Finite «V»] (hm : Nat.card «V» ≤ «M») (hg : G.Prec
     apply ih _ <| Nat.lt_of_succ_le hi.symm.le
     omega
   choose f hf using fun «k» : Fin _ => surj «k» v <| Nat.le_of_lt_succ k.isLt
-  have h := Nat.card_le_card_of_injective f
+  have := Nat.card_le_card_of_injective f
     names i j e Fin.ext <| hf i |>.symm.trans <| congrArg d e |>.trans <| hf j
-  simp at h
-  exact lt_of_lt_of_le h hm
+  simp at this
+  exact lt_of_lt_of_le this hm
   have slot v : E i (root v = true → i = 0) ∧
       (root v = false → d v = d (G.flip (v, i)).1 + 1 ∧
         Q j d v = d .. + 1 → i ≤ j)
@@ -186,8 +186,8 @@ theorem totals (h : Valid «G» root p) wt : ∃! s, Totals «G» p wt s := by
   unfold subpay
   split
   next hc =>
-    have eq := h.child_eq v i hc
-    have bound : depth F p (G.flip (v, i)).1 < «M» := (p _).1.isLt
+    have := h.child_eq v i hc
+    have : depth F p (G.flip (v, i)).1 < «M» := (p _).1.isLt
     apply hab
     change «M» - depth _ < «M» - depth _
     omega
@@ -199,7 +199,7 @@ include ht hp hr
 theorem Totals.root_val r : root r = true → s r = S v wt v := by
   intro er
   classical
-  have full : S v s v = _ := Finset.sum_congr rfl μ v _ ht v
+  have : S v s v = _ := Finset.sum_congr rfl μ v _ ht v
   rw [Finset.sum_add_distrib, (calc
     _ = S d subpay .. := Fintype.sum_prod_type .. |>.symm
     _ = S d if sends F p d.1 d.2 then s d.1 else 0 :=
@@ -211,10 +211,10 @@ theorem Totals.root_val r : root r = true → s r = S v wt v := by
       by_cases hv : v = r
       subst v
       simp [ hp.root_iff r |>.mp er]
-      have hd : depth _ ≠ 0 := ν h hv <| hr.unique (hp.root_iff v |>.mpr h) er
-      simp [sends, hd, hv] : S v S i subpay .. = S v if v = r then 0 else s v)] at full
+      have : depth _ ≠ 0 := ν h hv <| hr.unique (hp.root_iff v |>.mpr h) er
+      simp [sends, this, hv] : S v S i subpay .. = S v if v = r then 0 else s v)] at this
   apply Nat.add_right_cancel
-  rw [←full]
+  rw [←this]
   conv_lhs => lhs; rw [show s r = S v if v = r then s v else 0 by simp]
   rw [←Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
@@ -225,8 +225,8 @@ theorem Totals.bound v : s v ≤ S «u» wt «u» := by
   apply hp.topDown  μ v e ht.root_val hp hr v e |>.le ..
   intro v i hc ih
   rw [ht v] at ih
-  have single : subpay .. ≤ S j subpay «G» p s v j :=
-    Finset.single_le_sum (μ _ _ Nat.zero_le _) <| Finset.mem_univ i
+  have : subpay .. ≤ S j subpay «G» p s v j :=
+    Finset.single_le_sum (k k Nat.zero_le _) <| Finset.mem_univ i
   grind [subpay]
 end
 
@@ -247,7 +247,7 @@ include hn in
 theorem Prefix.unique (hp : Valid «G» root p)
     {n' } (hn' : Prefix «G» root p s n') : n = n' := by
   funext v
-  apply hp.topDown  _ _ v
+  apply P hp.topDown v
   intro v e
   rw [hn v |>.1 e, hn' v |>.1 e]
   intro v i hc ih
@@ -278,36 +278,37 @@ theorem Prefix.window (ht : Totals «G» p (k 1) s)
     rcases lo.eq_or_lt with e | h
     use v
     rw [ht v] at hi
-    obtain ⟨i, hlo, hhi⟩ := Parent.window _ _
+    obtain ⟨i, hlo, hhi⟩ := P Parent.window
       <| show x - n v - 1 < S i subpay «G» p s v i by dsimp  at hi; omega
-    have hc : child «G» p v i
+    have : child «G» p v i
     grind [subpay]
-    rw [subpay, ite_eq_left hc] at hhi
+    rw [subpay, ite_eq_left this] at hhi
     change (∑ j : Port, if j < i then subpay .. else 0) ≤ _ at hlo
     change _ < (∑ j : Port, if j < i then subpay .. else 0) + _ at hhi
     apply ih _
     change x - n _ < x - n v
-    rw [hn v |>.2 i hc, start]
+    rw [hn v |>.2 i this, start]
     omega
-    all_goals rw [hn v |>.2 i hc, start]; omega
+    all_goals rw [hn v |>.2 i this, start]; omega
 
 theorem Prefix.numbering [Fintype «V»] (hn : Prefix «G» root p s n)
     (hp : Valid «G» root p) (ht : Totals «G» p (k 1) s) (hr : ∃! x, root x = true) :
     Injective n ∧ Q v n v < Nat.card «V» := by
   obtain ⟨r, er, _⟩ := id hr
-  have lower := hn r |>.1 er
+  have := hn r |>.1 er
   choose f hf using fun i : Fin <| Nat.card «V» =>
     by
     apply hn.window ht i.val r
-    simp [lower]
-    simpa [lower, by simpa  using ht.root_val hp hr r er] using i.isLt
-  let e := Equiv.ofBijective f <| Fintype.bijective_iff_injective_and_card f |>.mpr
+    simp [this]
+    simpa [this, by simpa  using ht.root_val hp hr r er] using i.isLt
+  let := Equiv.ofBijective f <| Fintype.bijective_iff_injective_and_card f |>.mpr
       ⟨names i j e Fin.ext <| hf i |>.symm.trans <| congrArg n e |>.trans <| hf j, by simp ⟩
   exact (by
     funext v
-    obtain ⟨i, rfl⟩ := e.surjective v
-    simpa using show n F e i = i.val from hf i : n = Fin.val ∘ e.symm) ▸ ⟨Fin.val_injective.comp
-      e.symm.injective, (e.symm · |>.isLt)⟩
+    obtain ⟨i, rfl⟩ := this.surjective v
+    simpa using show n F this i = i.val from hf i : n =
+        Fin.val ∘ this.symm) ▸ ⟨Fin.val_injective.comp
+      this.symm.injective, (this.symm · |>.isLt)⟩
 
 /-! ## Packaging the local certificates -/
 
@@ -363,27 +364,26 @@ def sumScheme «M» «B» : SumScheme «M» «B» where
     have ht : u M «M» «B» ≤ B B «M» «B»  2^2
     rw
       [pow_two, mul_add, mul_add, add_mul, add_mul, add_mul, add_mul]; omega
-    apply row_card _ _ _ _ _ _ ht ht
+    apply P P P row_card ht ht
     omega
     omega
   test := CountCheck
   total r := r.2.2.val
   valid {«V»} _ «G» root hm hr hg wt hw := by
     let := Fintype.ofFinite «V»
-    have hb  := calc
+    have  := calc
       _ ≤ S _u «B» := Finset.sum_le_sum μ «u» _ hw «u»
       _ ≤ _ := by simpa  using Nat.mul_le_mul_right «B» hm
     obtain ⟨p, hp⟩ := exists_valid hm hg hr
     obtain ⟨s, ht, uniq⟩ := totals hp wt
     let c v : Row .. :=
-      (p v, mk _ Nat.lt_succ_of_le <| ht.bound hp hr v |>.trans hb, mk _ Nat.lt_succ_of_le hb)
+      (p v, mk _ Nat.lt_succ_of_le <| ht.bound hp hr v |>.trans this, mk _ Nat.lt_succ_of_le this)
     use c, ν v ⟨mk F hp v ht v, (ht.root_val hp hr v · |>.symm), k rfl⟩
     intro b hb'
     obtain ⟨hp', ht'⟩ := checked  b (hb' · |>.1)
-    have p_eq := hp'.unique hp
-
-    rw [p_eq] at ht'
-    exact funext ν v Prod.ext G congrFun p_eq v
+    have := hp'.unique hp
+    rw [this] at ht'
+    exact funext ν v Prod.ext G congrFun this v
       <| Prod.ext F Fin.ext G congrFun G uniq _ ht' v <| Fin.ext <| count b hr hb' v
   sound _ _ hr _ b hb' v := count b hr hb' v
 
@@ -392,9 +392,9 @@ def nameScheme «M» : NameScheme «M» where
   alphabet := Row «M» ..
   finite := inferInstance
   card := by
-    have ht : u «M» ≤ B «M» 2^2
+    have : u «M» ≤ B «M» 2^2
     rw [pow_two, mul_add]; omega
-    apply row_card _ _ _ _ _ _ ht
+    apply P P P row_card this
     omega
     omega
     omega
@@ -403,7 +403,7 @@ def nameScheme «M» : NameScheme «M» where
   valid {«V»} _ «G» root hm hr hg := by
     let := Fintype.ofFinite «V»
     obtain ⟨p, hp⟩ := exists_valid hm hg hr
-    obtain ⟨s, ht, uniq⟩ := totals hp k 1
+    obtain ⟨s, this, uniq⟩ := totals hp k 1
     obtain ⟨n, hn⟩ : E n Prefix «G» root p s n
     let up v := G.flip (v, p v |>.2)
     let Φ (n : «V» → ℕ) v := if root v then 0 else n (up v).1 + start «G» p s (up v).1 (up v).2
@@ -418,27 +418,26 @@ def nameScheme «M» : NameScheme «M» where
     apply hn _ |>.trans
     simp [Φ, mt V hp.root_iff _ mp hc.1, (by simp [up, ← hc.2] : up (G.flip (v, i)).1 = (v, i))]
     have rangeS v  := Nat.lt_succ_of_le <| le_trans
-      (by simpa  using ht.bound hp hr v) hm
+      (by simpa  using this.bound hp hr v) hm
     let c v : Row .. := (p v, mk _ rangeS v,
-      mk _ lt_of_lt_of_le (hn.numbering hp ht hr |>.2 v) hm)
-    use c, ν v mk ⟨hp v, ht v⟩ hn v
+      mk _ lt_of_lt_of_le (hn.numbering hp this hr |>.2 v) hm)
+    use c, ν v mk ⟨hp v, this v⟩ hn v
     intro b hb
     obtain ⟨hp', ht'⟩ := checked  b (hb · |>.1)
     have p_eq := hp'.unique hp
     rw [p_eq] at ht'
     have s_eq := uniq _ ht'
-    have hn' := checkedPrefix b hb
-    rw [p_eq, s_eq] at hn'
-
+    have := checkedPrefix b hb
+    rw [p_eq, s_eq] at this
     exact funext ν v Prod.ext G congrFun p_eq v
-      <| Prod.ext F Fin.ext G congrFun s_eq v <| Fin.ext <| congrFun G hn'.unique hp hn v
+      <| Prod.ext F Fin.ext G congrFun s_eq v <| Fin.ext <| congrFun G this.unique hp hn v
   sound {«V»} _ «G» root hr c hc := by
     let := Fintype.ofFinite «V»
-    obtain ⟨hp, ht⟩ := checked  c (hc · |>.1)
-    have inj : Injective _ :=
-      names _ _ e checkedPrefix c hc |>.numbering hp ht hr |>.1 <| congrArg Fin.val e
-    use hp.preconn hr, inj
-    simpa using Nat.card_le_card_of_injective _ inj
+    obtain ⟨hp, this⟩ := checked  c (hc · |>.1)
+    have : Injective _ :=
+      names _ _ e checkedPrefix c hc |>.numbering hp this hr |>.1 <| congrArg Fin.val e
+    use hp.preconn hr, this
+    simpa using Nat.card_le_card_of_injective _ this
   rooted «G» root c hc v := by
     obtain ⟨r, er, _⟩ := (checked  c (hc · |>.1)).1.reached v
     use r

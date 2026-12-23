@@ -35,7 +35,7 @@ opaque setup : { _c : CommRing <| «W» p s «R» //
     letI := _c
     (∀ x y : «W» p s «R», mathEquiv B x y = mathEquiv x + mathEquiv y) ∧
     ∀ x y : «W» p s «R», mathEquiv M x y = mathEquiv x * mathEquiv y } :=
-  ⟨mathEquiv.commRing, μ _ _ rfl, μ _ _ rfl⟩
+  ⟨mathEquiv.commRing, k k rfl, k k rfl⟩
 
 instance : CommRing <| «W» p s «R» := setup.val
 
@@ -51,7 +51,7 @@ def ofFull: WittVector p «R» →+* «W» p s «R»:= mathRingEquiv.symm.toRing
   s
 @[simp] theorem slot_ofFull (x: WittVector p «R») (j : Fin s) : V ofFull x slot j = x.coeff j := rfl
 theorem ofFull_surjective : Function.Surjective <| ofFull (p := p) («R» := «R») (s := s) :=
-  mathRingEquiv.symm.surjective.comp <| WittVector.truncate_surjective _ _ _
+  mathRingEquiv.symm.surjective.comp <| P WittVector.truncate_surjective _
 
 /-- A constructor for homomorphisms out of `W`. -/
 def ofDesc (f : «W» p s «R» → «S») (g : WittVector p «R» →+* «S»)
@@ -106,7 +106,7 @@ theorem slot_teich_mul r (x : «W» p s «R») j :
     (teich r * x).slot j = r^ p^j.val * x.slot j := by
   have auxLemma r (x : WittVector p «R») :
     teichmuller p r * x = _
-  have e := IsPoly₂.comp  (hf := (by
+  have := IsPoly₂.comp  (hf := (by
     use (if · = 0 then «X» 0 else 0)
     intro A _ y
     funext j

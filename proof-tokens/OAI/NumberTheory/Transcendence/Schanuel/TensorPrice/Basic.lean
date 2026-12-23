@@ -111,8 +111,8 @@ lemma prod {«J» } s (f : «J» → Obj ..) (h : Local i s f i ≠ 0) :
 lemma prod_le {«J» } s (f : «J» → Obj ..) :
     p (∏ i ∈ s, f i) ≤ fee i  s p F f i := by
   by_cases h : ∏ i ∈ s, f i = 0
-  simpa [h] using Finset.sum_nonneg μ _ _ p.nonneg _
-  exact (p.prod _ _ <| Finset.prod_ne_zero_iff.mp h).le
+  simpa [h] using Finset.sum_nonneg k k p.nonneg _
+  exact (P p.prod <| Finset.prod_ne_zero_iff.mp h).le
 
 /-- Wire distance. -/
 def d a b := p (Raw.edge K a b <| Fin 2).obj
@@ -210,7 +210,7 @@ lemma closed : IsClosed {p : Obj K «S» → ℝ | IsPrice p} := by
         μ _ g g.nonneg _, fun {x y} hx hy =>
         aux _
         G isClosed_eq F continuous_apply _ w V e x add e y
-        μ _ g g.mul hx hy, fun  hxy =>
+        μ _ g g.mul hx hy, ν hxy
         aux _
         G isClosed_le F continuous_apply _ F continuous_apply _ μ _ g g.res hxy, fun {x «V»} hf
           hl t =>
@@ -223,10 +223,10 @@ lemma compact_of («E»: Set <| Price K «S»): IsClosed «E» → (Q x E «M» 
   by
   intro he hb
   choose «M» h using hb
-  have emb : IsClosedEmbedding fun p : Price .. => (p : Obj K «S» → ℝ) :=
+  have : IsClosedEmbedding fun p : Price .. => (p : Obj K «S» → ℝ) :=
     closed.isClosedEmbedding_subtypeVal
-  rw [emb.isEmbedding.isCompact_iff]
-  apply (isCompact_univ_pi ν x isCompact_Icc ..).of_isClosed_subset <| emb.isClosedMap _ he
+  rw [this.isEmbedding.isCompact_iff]
+  apply (isCompact_univ_pi ν x isCompact_Icc ..).of_isClosed_subset <| this.isClosedMap _ he
   rintro _ ⟨p,hp,rfl⟩ x _
   use p.nonneg _, h x _ hp
 

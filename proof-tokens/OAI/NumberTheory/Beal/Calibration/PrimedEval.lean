@@ -1,4 +1,4 @@
-import OAI.M126
+import OAI.M151
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal.Calibration

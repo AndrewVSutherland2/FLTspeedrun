@@ -61,10 +61,10 @@ theorem fast_headerCodec : s.headerCodec.Fast «w» <| s.B <| 10^9 :=
   apply V (by
     apply fast_word _ |>.mono
     simp : s.pidCodec.Fast «w» s.L).prod F fast_bool.prod (by
-    have h := s.pin_len
-    simp at h
+    have := s.pin_len
+    simp at this
     apply fast_fin _ |>.prod fast_bool |>.mono
-    diag_bound s [h] : s.pinCodec.Fast «w» <| s.B <| 10^8) mono
+    diag_bound s [this] : s.pinCodec.Fast «w» <| s.B <| 10^8) mono
   diag_bound s
 
 theorem fast_invocCodec : s.invocCodec.Fast «w» <| s.B <| peak+10^9 :=
@@ -85,7 +85,7 @@ namespace Host
 variable {s}
 /-- Uncurried. -/
 def run («F» : Host s) : s.Invoc → ℤ
-  | P(p, b, i) c => «F» p b i c
+  | ((p, b, i), c) => «F» p b i c
 
 /-- Local tensors are simple deterministic bounded signed tables. -/
 structure Fast («F» : Host s)  where

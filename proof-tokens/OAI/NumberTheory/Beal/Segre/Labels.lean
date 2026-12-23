@@ -47,42 +47,41 @@ lemma labels [CharP «F» p.val] :
   let := ZMod.castHom F dvd_refl p.val «F» |>.toAlgebra
   let localVal := ZMod p.val
   let pb := Field.powerBasisOfFiniteOfSeparable localVal «F»
-  have hsurj : Function.Surjective <| algebraMap ℤ <| localVal := ZMod.intCast_surjective
+  have : Function.Surjective <| algebraMap ℤ <| localVal := ZMod.intCast_surjective
   obtain ⟨g,hg,hd,hm⟩ := lifts_and_natDegree_eq_and_monic
-    (lifts_iff_coeff_lifts _ |>.mpr k hsurj _) <| minpoly.monic pb.isIntegral_gen
+    (lifts_iff_coeff_lifts _ |>.mpr k this _) <| minpoly.monic pb.isIntegral_gen
   have hrep y : ∃ f : ℤ[X], aeval pb.gen F f.map G algebraMap ℤ localVal = y
   obtain ⟨r,-,hr⟩ := pb.exists_eq_aeval y
-  obtain ⟨f,rfl⟩ := map_surjective _ hsurj r
+  obtain ⟨f,rfl⟩ := map_surjective _ this r
   simp_all
   choose s hs using hrep
   use g, s, hm, hd.symm ▸ minpoly.natDegree_pos pb.isIntegral_gen
   intro «R» _ x hp hx
   let := ZMod.castHom F ringChar.dvd hp «R» |>.toAlgebra
-  have he : aeval x G minpoly localVal pb.gen = 0
+  have : aeval x G minpoly localVal pb.gen = 0
   rw [← hg, aeval_map_algebraMap, hx]
-  use pb.lift _ he |>.toRingHom
+  use pb.lift _ this |>.toRingHom
   intro y
-  have e := pb.lift_aeval _ he <| s y |>.map <| algebraMap ..
-  rw [hs, aeval_map_algebraMap] at e
+  have := pb.lift_aeval _ this <| s y |>.map <| algebraMap ..
+  rw [hs, aeval_map_algebraMap] at this
   simp_all
   obtain ⟨x,hx⟩ := root F Classical.choice L.hasQbar g hd
-  have hxO  := L.mem_O_of_isIntegral receipt g hm hx
+  have  := L.mem_O_of_isIntegral receipt g hm hx
   let l y := aeval x <| s y
   have special (A : Subring «B») (hxA ) «R» [CommRing «R»] (f : A →+* «R») :
       ∃ (r : «F» → A) (φ : «F» →+* Modp ..),
         (Q y l y = r y) ∧ Q y modp p w f r y = φ y
-  let a : A := .«mk» x hxA
-  let t := modp p |>.comp f
-  obtain ⟨φ,hφ⟩ := rep _ _ (map_natCast .. |>.symm.trans <|
-      (Ideal.Quotient.eq_zero_iff_dvd _ _).mpr dvd_rfl) <|
-    map_int_eval t .. |>.symm.trans <| by rw [(Subtype.ext
+  let : A := .«mk» x hxA
+  obtain ⟨φ,hφ⟩ := P rep (map_natCast .. |>.symm.trans <|
+      (P Ideal.Quotient.eq_zero_iff_dvd).mpr dvd_rfl) <|
+    map_int_eval (modp p |>.comp f) .. |>.symm.trans <| by rw [(Subtype.ext
         <| map_int_eval A.subtype .. |>.trans hx :
-      aeval a g = 0), map_zero]
-  use (aeval a <| s ·), φ, ν y map_int_eval A.subtype a _ |>.symm, ν y map_int_eval
+      aeval this g = 0), map_zero]
+  use (aeval this <| s ·), φ, ν y map_int_eval A.subtype this _ |>.symm, ν y map_int_eval
     .. |>.trans <| hφ y
   use l
   constructor
-  obtain ⟨r,φ,hr,hφ⟩ := special L.O hxO _ <| .id _
+  obtain ⟨r,φ,hr,hφ⟩ := special L.O this _ <| .id _
   change Q y modp p F r y = φ y at hφ
   simp only [hr]
   refine ⟨by simp, ν y J, names y z hyz J⟩
@@ -91,6 +90,6 @@ lemma labels [CharP «F» p.val] :
   rw [map_sub, map_pow, hφ, ← map_pow, Nat.card_eq_fintype_card, FiniteField.pow_card, sub_self]
   apply large L (r y - r z) <| r _⁻¹
   rw [map_sub, hφ, hφ, hφ, ← map_sub, ← map_mul, mul_inv_cancel₀ <| sub_ne_zero.mpr hyz, map_one]
-  filter_upwards [L.eventually_mem_S hxO] with i hi
+  filter_upwards [L.eventually_mem_S this] with i hi
   obtain ⟨r,φ,hr,hφ⟩ := special _ hi _ F L.π i
   exact mk φ by simpa  [hr, LocalModel.red_coe] using hφ

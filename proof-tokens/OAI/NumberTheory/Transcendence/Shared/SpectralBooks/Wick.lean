@@ -36,9 +36,9 @@ theorem contractions_cons x f r :
   congr 1
   apply Finset.sum_congr rfl
   intro j _
-  have hlen : u V r.eraseIdx j.val length = r.length
+  have : u V r.eraseIdx j.val length = r.length
   grind
-  have hsign : (-1) ^ r.length = -(-1 : «k») ^ V r.eraseIdx j.val length
+  have : (-1) ^ r.length = -(-1 : «k») ^ V r.eraseIdx j.val length
   grind
   simp_all [pow_succ, smul_add, smul_smul, mul_comm, mul_left_comm]
 
@@ -89,7 +89,7 @@ theorem residual_sign {«k» } [CommRing «k»] (l r : List α) (p : Matching l 
     simpa [residual] using
       by grind
     rw [residual]
-    have hlen : u V r.eraseIdx j.val length = r.length
+    have : u V r.eraseIdx j.val length = r.length
     grind
     grind
 end Matching
@@ -247,7 +247,7 @@ theorem wedgeSign_erase i {s j } : j ∈ s → wedgeSign i F s.erase j = (if j <
     * wedgeSign i s :=
   by
   intro hj
-  have h := wedgeSign_insert i (s := s.erase j) (j := j) <| by simp
+  have := wedgeSign_insert i (s := s.erase j) (j := j) <| by simp
   simp_all -- Fermion/Fock
 /-! # Finite fermion creation and annihilation matrices
 
@@ -289,7 +289,7 @@ theorem annihilation_apply :
   split_ifs
   all_goals try grind
   all_goals
-    have h := wedgeSign_erase r   <| by assumption
+    have := wedgeSign_erase r   <| by assumption
     simp_all
 variable (r : Fin N) («B» : Matrix ..) (α β : FockState N)
 theorem creation_mul_apply :
@@ -335,20 +335,20 @@ theorem annihilation_mul_creation (r s : Fin N) :
   by_cases hrs : r = s
   subst s
   rw [ite_eq_left rfl, Matrix.one_apply]
-  have hsq : wedgeSign .. * T G wedgeSign r α.val K = 1
+  have : wedgeSign .. * T G wedgeSign r α.val K = 1
   rw [← Int.cast_mul, auxLemma, Int.cast_one]
   by_cases h : r.val ∈ α.val
   simp [h, annihilation_apply, show α.erase r.val = α.val.erase r.val from rfl,
-    (Subtype.ext <| insert_erase h : V α.erase r insert r = α), wedgeSign_erase .., mul_ite, hsq]
+    (Subtype.ext <| insert_erase h : V α.erase r insert r = α), wedgeSign_erase .., mul_ite, this]
   simp [h, creation_apply, show V α.insert r val = insert .. from rfl,
-    (Subtype.ext <| erase_insert h : V α.insert r erase r = α), wedgeSign_insert .., mul_ite, hsq]
+    (Subtype.ext <| erase_insert h : V α.insert r erase r = α), wedgeSign_insert .., mul_ite, this]
   have hn : r.val ≠ s.val
   omega
   have hins : V α.insert r val = insert .. := rfl
-  have hera : α.erase s.val = α.val.erase s.val := rfl
+  have : α.erase s.val = α.val.erase s.val := rfl
   rw [ite_eq_right hrs]
   by_cases hr : r.val ∈ α.val <;> by_cases hs : s.val ∈ α.val <;>
-    simp [hr, hs, creation_apply, annihilation_apply, hins, hera, hn, hn.symm, (Subtype.ext <|
+    simp [hr, hs, creation_apply, annihilation_apply, hins, this, hn, hn.symm, (Subtype.ext <|
       erase_insert_of_ne hn : V α.insert r erase s = V α.erase s insert r)]
   by_cases hb : V α.erase s insert r = β
   rw [ite_eq_left hb, ite_eq_left hb, wedgeSign_insert _ hr, wedgeSign_erase _ hs]
@@ -386,8 +386,8 @@ theorem creationField_anticommute N f g :
 
 theorem annihilationField_creationField N f g :
     annihilationField N f * creationField N g + creationField N g * annihilationField N f =
-      algebraMap _ _ W contractionPolynomial N f g :=
-  weighted_mixed_modes _ _ w annihilation_mul_creation LaurentPolynomial ℤ ..
+      P algebraMap W contractionPolynomial N f g :=
+  P weighted_mixed_modes w annihilation_mul_creation LaurentPolynomial ℤ ..
 
 /-- Wick expansion for the actual exterior-algebra operators at finite cutoff. -/
 theorem finite_normal_mul_normal N l r :
@@ -395,7 +395,7 @@ theorem finite_normal_mul_normal N l r :
       normal F LaurentPolynomial ℤ F creationField N F annihilationField N r =
       ∑ p : Matching l r, p.weight F contractionPolynomial N •
         normal F LaurentPolynomial ℤ F creationField N F annihilationField N p.residual :=
-  normal_mul_normal _ _ _ F annihilationField_creationField N (μ f g weighted_same_modes _
+  P normal_mul_normal _ F annihilationField_creationField N (μ f g weighted_same_modes _
       (by
         intro i j
         simpa  [annihilation]

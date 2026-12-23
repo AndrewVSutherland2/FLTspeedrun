@@ -25,9 +25,9 @@ theorem perm {s } (hs : Z s) b
     L.tendsto_threshold.eventually <| ge_mem_nhds <| exp_pos _] with i hi hb
   use ν t Equiv.subRight k L.red i <| t/«u»
   intro x v
-  let a := L.lift i <| v ()
-  change L.av («u»*a - z x - «u»*L.lift i (v _ - L.red i _)) ≤ _
-  rw [show «u»*a - z x = «u» * C a cap F z x «u» by rw [mul_sub,mul_div_cancel₀ _
+  let := L.lift i <| v ()
+  change L.av («u»*this - z x - «u»*L.lift i (v _ - L.red i _)) ≤ _
+  rw [show «u»*this - z x = «u» * C this cap F z x «u» by rw [mul_sub,mul_div_cancel₀ _
       <| L.lab.scl_ne_zero s],
     ← mul_sub, map_mul]
   refine X mul_le_of_le_one_left F L.av.nonneg _ F L.lab.scl_mem_int.mpr hs trans <| le_trans J hb
@@ -44,7 +44,7 @@ theorem conclude {c d a b t }
   rw [show flat .. = tensor .. from rfl, map_neg, neg_le, neg_sub] at model
   rw [← Asymptotic.outer_le , map_add, Asymptotic.outer_const]
   apply le_trans _ <| add_le_add le_rfl model
-  rw [← add_sub_assoc, le_sub_iff_add_le, ← add_zero <| Asymptotic.outer _ _ G Asymptotic.mk «u» d +
+  rw [← add_sub_assoc, le_sub_iff_add_le, ← add_zero <| P Asymptotic.outer G Asymptotic.mk «u» d +
     _,
     ← map_zero <| Asymptotic.outer .., ← Asymptotic.mk_eq_zero.mpr he]
   simp  [Asymptotic.outer_mk]
@@ -52,7 +52,7 @@ theorem conclude {c d a b t }
 
 theorem env «S» Y :
     Env.pi (k Env.atom «S» Y) = Env.atom «S» (Unit → Y) :=
-  Env.ext names _ _ _ by
+  Env.ext k k k by
   constructor
   exact μ h e funext (h · e)
   intro h i e
@@ -70,7 +70,7 @@ theorem penaltyTheory [Costs] [Bose] : PenaltyTheory where
       a _ _ := C h d*S.mass/s
       ex _ := exposed «u» L b «S» d h rate.1 _ hd hs
     }
-    have large := rate.1.eventually <| eventually_gt_atTop 0
+    have := rate.1.eventually <| eventually_gt_atTop 0
     let y ω := model F L ω <| s / b ω
     let g ω (_ : Unit) («k» : Unit → ℕ) := -pen ω F «k» ()
     let gmin (q : ℝ × (Unit → ℝ)) := -«G» (q.1, q.2 ())
@@ -80,12 +80,12 @@ theorem penaltyTheory [Costs] [Bose] : PenaltyTheory where
       rw [Fintype.sum_unique]
       fun_prop
       apply eventually_tensor .. |>.mpr
-      filter_upwards [ok,large] with ω hw hb
+      filter_upwards [ok,this] with ω hw hb
       obtain ⟨_,_,_,h0,hm,_⟩ := hw
       refine .of_forall names i _ «k» J
       simp  [g, neg_neg]
       exact Leg.gen_series W model_av _ (by positivity) i h0 hm |>.mem _
-      filter_upwards [ok,large] with ω hw hb
+      filter_upwards [ok,this] with ω hw hb
       obtain ⟨_,_,_,_,hm,hw⟩ := hw
       intro j
       constructor
@@ -99,13 +99,13 @@ theorem penaltyTheory [Costs] [Bose] : PenaltyTheory where
       exact (Fintype.expect_equiv F Equiv.piUnique _
         (g ω j <| parts · 0) _ k rfl).ge) F V boseCost_tendsto_atTop G dist F up d F up h comp
             rate.1 J
-    filter_upwards [ok,large] with ω hw hb
+    filter_upwards [ok,this] with ω hw hb
     obtain ⟨hc,ht,hz,h0,hm,_⟩ := hw
-    have hs := div_nonneg hs.le hb.le
-    filter_upwards [perm _ hs _ _ hz] with i hi
+    have := div_nonneg hs.le hb.le
+    filter_upwards [perm _ this _ _ hz] with i hi
     obtain ⟨σ,hσ⟩ := hi
     simp  [ plain, «T», env]
-    apply Penalty.transfer _ «S» hc _ ht W model_av _ hs i h0 hm hb σ hσ ..
+    apply Penalty.transfer _ «S» hc _ ht W model_av _ this i h0 hm hb σ hσ ..
     intro x
     apply hz x |>.le.trans
     simpa

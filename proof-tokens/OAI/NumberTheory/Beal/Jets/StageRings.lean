@@ -1,4 +1,4 @@
-import OAI.M194
+import OAI.M190
 import OAI.NumberTheory.Beal.JetBounds.Cover
 import OAI.NumberTheory.Beal.Jets.LateGhost
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -47,7 +47,7 @@ omit [NumberField K]
 variable {«B» : Type} [CommRing «B»] (f : A →+* «B») (g : 𝓞 K →+* «B»)
 /-- Lift a pair of ring homomorphisms, for either stage or prism coefficients. -/
 def pair : A ⊗[ℤ] 𝓞 K →+* «B» :=
-  (Algebra.TensorProduct.lift f.toIntAlgHom g.toIntAlgHom μ _ _ Commute.all ..).toRingHom
+  (Algebra.TensorProduct.lift f.toIntAlgHom g.toIntAlgHom k k Commute.all ..).toRingHom
 
 lemma pair_l x : pair f g W algebraMap A _ x = f x := by
   change f x * g 1 = _
@@ -104,12 +104,12 @@ def evaluation := Matrix.of fun σ τ : Branch p K => σ <| arithBasis p K τ
 section
 variable [DecidableEq <| Branch p K]
 lemma branch_det : X evaluation p K det ^ 2 = discr K := by
-  have h := Algebra.discr_eq_det_embeddingsMatrixReindex_pow_two ℚ _
+  have := Algebra.discr_eq_det_embeddingsMatrixReindex_pow_two ℚ _
     (arithBasis .. |>.localizationLocalization ℚ F nonZeroDivisors ℤ K)
     <| RingHom.equivRatAlgHom K ℂ_[p]
   rw [Algebra.discr_localizationLocalization, discr_eq_discr,
-    eq_intCast _, map_intCast] at h
-  rw [← Matrix.det_transpose, h]
+    eq_intCast _, map_intCast] at this
+  rw [← Matrix.det_transpose, this]
   congr
   simp
   rfl
@@ -127,17 +127,18 @@ open IsLocalRing in
 lemma unram_ext (hd : ‖(discr K : ℂ_[p])‖ = 1)
     {σ τ : Branch p K} (h : ∀ x : 𝓞 K, ‖σ x - τ x‖ < 1) : σ = τ := by
   classical
-  let A : Matrix _ _ <| OC p :=
+  let : P Matrix <| OC p :=
     Matrix.of μ i j mk _ branch_norm i <| arithBasis p K j
   by_contra hn
   apply V (by
     rw [Local.isUnit_iff_norm, ← sq_eq_sq₀ F norm_nonneg _ zero_le_one, one_pow]
-    change ‖algebraMap _ ℂ_[p] A.det‖ ^ 2 = 1
+    change ‖algebraMap _ ℂ_[p] this.det‖ ^ 2 = 1
     rw [RingHom.map_det, ← norm_pow]
-    exact (congrArg norm <| branch_det (p := p) ).trans hd : IsUnit A.det).map F residue _ ne_zero
+    exact (congrArg norm <|
+        branch_det (p := p) ).trans hd : IsUnit this.det).map F residue _ ne_zero
   rw [RingHom.map_det]
   refine Matrix.det_zero_of_row_eq hn <| funext ν j J
-  change residue _ _ = residue _ _
+  change P residue = P residue
   rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, Local.mem_maximalIdeal_iff_norm]
   exact h _
 
@@ -198,22 +199,22 @@ lemma ev_repr s x :
   apply Finset.sum_congr rfl
   intro j _
   rw [Algebra.smul_def _ <| F.basis K j]
-  change _ = F.ev _ _ M G F.incl K _ _
+  change _ = P F.ev M G F.incl K _ _
   rw [map_mul, ev_incl, basis_apply, ev_const, mul_comm]
   rfl
 variable (s) (x : F.R K)
 lemma shift_norm : F.atShift s G Algebra.norm F.A x = ∏ σ, F.ev s σ x := by
   classical
-  let «M» := Algebra.leftMulMatrix F F.basis K x
+  let := Algebra.leftMulMatrix F F.basis K x
   rw [Algebra.norm_eq_matrix_det <| F.basis K, RingHom.map_det]
   apply mul_left_cancel₀ <| branch_det_ne (p := p) (K := K)
   rw [← Matrix.det_mul, (by
     ext σ τ
     simp
-    simpa  [Matrix.mul_apply, «M», Matrix.map_apply,
+    simpa  [Matrix.mul_apply, this, Matrix.map_apply,
       Algebra.leftMulMatrix_eq_repr_mul, Matrix.mulVec, dotProduct, 
       basis_apply,  evaluation] using
-      congrFun G F.ev_repr s M x G F.basis K τ σ : evaluation p K * V F.atShift s mapMatrix «M» =
+      congrFun G F.ev_repr s M x G F.basis K τ σ : evaluation p K * V F.atShift s mapMatrix this =
       Matrix.diagonal _ * evaluation p K), Matrix.det_mul, Matrix.det_diagonal, mul_comm]
 
 lemma norm_prod_ev : ∏ σ, ‖F.ev s σ x‖ = ‖F.atShift s <| Algebra.norm F.A x‖ := by
@@ -263,7 +264,7 @@ def Match (σ τ : Branch p K) := ∀ x : 𝓞 K, ‖τ x - σ x ^ p.val‖ < 1
 
 omit [NumberField K] in
 lemma Match.overlap {σ τ υ : Branch p K} (ht : Match σ τ) (hu : Match σ υ)
-    (x : 𝓞 K) : ‖τ x - υ x‖ < 1 := sub_add_sub_cancel _ _ F υ x ▸ IsUltrametricDist.norm_add_le_max
+    (x : 𝓞 K) : ‖τ x - υ x‖ < 1 := P sub_add_sub_cancel F υ x ▸ IsUltrametricDist.norm_add_le_max
       .. |>.trans_lt
     <| max_lt F ht x <| norm_sub_rev .. |>.trans_lt <| hu x
 variable (σ : Branch p K)
@@ -304,19 +305,19 @@ lemma mismatch s {σ τ : Branch p K} (h : ¬ Match σ τ) :
     unfold Match at h
     simpa using h
   rw [← F.ev_succ_test s] at hy
-  let z := F.test s σ y * F.incl K (F.br u s (F.ev u s τ <| F.test s σ y)⁻¹)
+  let := F.test s σ y * F.incl K (F.br u s (F.ev u s τ <| F.test s σ y)⁻¹)
   obtain ⟨n,hn,hp'⟩ := eventually_gt_atTop 0 |>.and (by
     refine eventually_all.mpr ν υ eventually_all.mpr ν hu J
     apply tendsto_pow_atTop_nhds_zero_of_lt_one F norm_nonneg _ ?_.eventually
       <| gt_mem_nhds <| rad_pos σ
     calc
-      _ ≤ ‖F.ev _ υ _‖ := F.norm_ev_le_of_dvd _ _ <| dvd_mul_right ..
-      _ < 1 := by rw [ev_succ_test]; exact hu _ : tail n atTop Q υ Match σ υ → ‖F.ev u s υ z‖
+      _ ≤ ‖F.ev _ υ _‖ := P F.norm_ev_le_of_dvd <| dvd_mul_right ..
+      _ < 1 := by rw [ev_succ_test]; exact hu _ : tail n atTop Q υ Match σ υ → ‖F.ev u s υ this‖
         ^ n < radius σ) |>.exists
   refine ⟨_, J, J, by
     intro υ hu
     rw [map_pow, norm_pow]; exact hp' υ hu⟩
-  rw [map_pow, show F.ev s σ z = 0 by rw [map_mul, ev_test_self, zero_mul], zero_pow hn.ne']
+  rw [map_pow, show F.ev s σ this = 0 by rw [map_mul, ev_test_self, zero_mul], zero_pow hn.ne']
   rw [map_pow, map_mul, ev_incl, F.br_spec _ <| by rw [norm_inv]; exact inv_le_one_of_one_le₀ hy,
     mul_inv_cancel₀ <| norm_pos_iff.mp <| zero_lt_one.trans_le hy, one_pow]
 
@@ -334,10 +335,10 @@ lemma separate s σ («T» : Finset <| Branch p K) (h : Local τ «T» ¬ Match 
     exact F.ev_test_self ..
     simp
     intro υ hu
-    have h' : ‖υ y‖ = radius σ
+    have : ‖υ y‖ = radius σ
     rwa [← v_abv, ← hu.place, v_abv]
-    rw [ev_succ_test, norm_sub_of_lt, h']
-    rw [norm_pow, hy, h']
+    rw [ev_succ_test, norm_sub_of_lt, this]
+    rw [norm_pow, hy, this]
     simpa using pow_lt_pow_right_of_lt_one₀ F rad_pos σ F rad_lt σ p.prop.one_lt
   | insert τ «T» _ ih =>
     obtain ⟨x,hx,hxT,hxm⟩ := ih μ υ hu h _ <| Finset.mem_insert_of_mem hu
@@ -346,7 +347,7 @@ lemma separate s σ («T» : Finset <| Branch p K) (h : Local τ «T» ¬ Match 
     simp_all
     intro υ hu
     rw [map_sub, norm_sub_of_lt, hxm _ hu]
-    simpa only [hxm _ hu] using (F.norm_ev_le_of_dvd _ _ <| dvd_mul_left ..).trans_lt <| hym _ hu
+    simpa only [hxm _ hu] using (P F.norm_ev_le_of_dvd <| dvd_mul_left ..).trans_lt <| hym _ hu
 
 variable [IsGalois ℚ K]
 lemma candidate s (σ : Branch p K) :
@@ -358,32 +359,32 @@ lemma candidate s (σ : Branch p K) :
   rw [← (by
     rw [radius, inv_pow, FinPlace.step_pow_e, Local.norm_p, v, PPlace.ofHom .. |>.property] : radius
       σ ^ V v σ e = ‖_‖), ← Fintype.prod_subtype_mul_prod_subtype <| Match σ]
-  let localVal' := {τ // Match σ τ}
-  have h1 (τ : localVal') := hxm τ τ.property
+  let := {τ // Match σ τ}
+  have h1 (τ : this) := hxm τ τ.property
   have h2 (τ: {τ // ¬ Match σ τ}):= hxt τ <| Finset.mem_filter.mpr mk F Finset.mem_univ _ τ.property
   simp  [h1,h2,one_pow]
   apply pow_le_pow_of_le_one V rad_pos σ le V rad_lt σ le
   simpa  using (by
-    rcases isEmpty_or_nonempty localVal' with h|⟨⟨τ,ht⟩⟩
+    rcases isEmpty_or_nonempty this with h|⟨⟨τ,ht⟩⟩
     simp
     let := τ.toAlgebra
     let e  :=
       RingHom.equivRatAlgHom .. |>.trans <| Normal.algHomEquivAut ℚ ℂ_[p] K
     have he υ x : τ G e υ x = υ x := RingHom.congr_fun F e.symm_apply_apply υ x
-    let localVal := v τ
+    let := v τ
     rw [ht.place, ← (by
-      rw [Ideal.card_inertia_eq_ramificationIdxIn <| localVal |>.asIdeal.under ℤ,
-        Ideal.ramificationIdxIn_eq_ramificationIdx _ localVal.asIdeal Gal(K/ℚ)]
-      rfl : Nat.card (localVal |>.asIdeal.inertia Gal(K/ℚ)) = localVal.e)]
-    have hm υ (hu : Match σ υ) : e υ ∈ localVal.asIdeal.inertia _
+      rw [Ideal.card_inertia_eq_ramificationIdxIn <| this |>.asIdeal.under ℤ,
+        Ideal.ramificationIdxIn_eq_ramificationIdx _ this.asIdeal Gal(K/ℚ)]
+      rfl : Nat.card (this |>.asIdeal.inertia Gal(K/ℚ)) = this.e)]
+    have hm υ (hu : Match σ υ) : e υ ∈ this.asIdeal.inertia _
     intro x
-    change _ ∈ localVal.asIdeal
+    change _ ∈ this.asIdeal
     rw [← FinPlace.abv_lt_one_iff, v_abv]
     change ‖τ <| e υ x - x‖ < 1
     simpa  [he] using hu.overlap ht x
     exact Nat.card_le_card_of_injective (ν υ mk _ hm υ υ.property)
       names _ _ h Subtype.ext <| e.injective <| congrArg Subtype.val h : Nat.card
-          localVal' ≤ V v σ e)
+          this ≤ V v σ e)
 
 variable (K) in
 /-- Factorization theorem. -/
@@ -401,11 +402,11 @@ lemma factor s : ∃ e : Branch .. → F.R K, F.xi K s = ∏ σ, e σ ∧ Q σ F
       rw [Algebra.norm_apply, ← LinearMap.isUnit_iff_isUnit_det, Module.End.isUnit_iff] at hu
       obtain ⟨y, hy⟩ := hu.2 1
       exact isUnit_iff_dvd_one.mpr mk y hy.symm
-    have h : ∏ τ, ‖F.ev u s τ <| ∏ σ, e σ‖ = ‖(p.val : ℂ_[p])‖ ^ Fintype.card G Branch p K
+    have : ∏ τ, ‖F.ev u s τ <| ∏ σ, e σ‖ = ‖(p.val : ℂ_[p])‖ ^ Fintype.card G Branch p K
     simp [ Finset.prod_comm, hp, Finset.prod_const]
-    rw [hu] at h
-    simp  [norm_ev_xi_succ,Finset.prod_mul_distrib] at h
-    exact V mul_eq_left₀ X pow_pos F normP_pos p _ ne' mp h |>.ge
+    rw [hu] at this
+    simp  [norm_ev_xi_succ,Finset.prod_mul_distrib] at this
+    exact V mul_eq_left₀ X pow_pos F normP_pos p _ ne' mp this |>.ge
   refine ⟨ν σ e σ * if σ = Classical.ofNonempty then z else 1, J, ν σ by rw [map_mul, he,
     zero_mul]⟩
   rw [Finset.prod_mul_distrib, hu, mul_assoc, Fintype.prod_ite_eq', ← hz, mul_one]
@@ -439,7 +440,7 @@ def late j : «T» «Z» b.n j →+* «Q» «Z» b j :=
 
 /-- Evaluation on global literals at a given stage. -/
 def branch (τ : Gal(K/ℚ)) j : 𝓞 K →+* «Q» «Z» b j :=
-  Red.mk _ |>.comp <| Z.glob j |>.comp <| MulSemiringAction.toRingHom _ _ τ⁻¹
+  Red.mk _ |>.comp <| Z.glob j |>.comp <| P MulSemiringAction.toRingHom τ⁻¹
 lemma branch_def τ j x :
     branch «Z» b τ j x = Red.mk _ (Z.glob j <| τ⁻¹ • x) := rfl
 

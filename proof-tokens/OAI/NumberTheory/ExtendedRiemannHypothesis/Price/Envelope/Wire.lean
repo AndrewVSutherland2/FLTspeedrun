@@ -1,4 +1,4 @@
-import OAI.M150
+import OAI.M242
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
 import OAI.NumberTheory.Transcendence.Schanuel.ThermalPrice.CompactSelection
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -55,11 +55,10 @@ lemma admissible_shift {p : FlexPrice Plane v} (hp : Admissible H p)
   intro «X» _ L «T»
   exact H.val_translation L .. ▸ hp.1 ..
   intro s hs
-  let t := s.image (· + z)
-  have ht : t.Nonempty := hs.image _
-  apply FlexPrice.Fold.crude _ <| H.width_nonneg t ht
+  let := s.image (· + z)
+  apply FlexPrice.Fold.crude _ <| H.width_nonneg this <| hs.image _
   intro «X» I _ _ L hL «T»
-  apply hp.2 t ht ..
+  apply hp.2 this <| hs.image _ ..
   rw [Layout.supp_map]
   exact fun _ receipt _ hx he => Finset.mem_image.mpr receipt _ F hL hx he
 variable (H : ColdPrice K)
@@ -110,7 +109,7 @@ lemma wire_nonpos a b p v :
 
 abbrev wireBal a b := C.balance W Layout.wire a b «X» <| wire «X» K
 lemma wireBal_nonpos a b p : C.wireBal «X» a b p ≤ 0 :=
-  Finset.sum_nonpos μ _ _ mul_nonpos_of_nonneg_of_nonpos
+  Finset.sum_nonpos k k mul_nonpos_of_nonneg_of_nonpos
     V Arith.Place.weight_pos _ le <| C.wire_nonpos ..
 
 lemma wire_chain a d p n :
@@ -136,22 +135,22 @@ lemma wire_chain a d p n :
     simp  [← p v |>.val |>.val_eq_real _ <| wire_ne_zero «X», ← p v |>.val |>.val_tmul]
     exact (p v |>.val).val_le_of_pull_contract _
       (fun ((x, z), y) => ((x, y), (y, z))) G Function.const _ 1
-      (fun _ _ _ h => receipt ⟨h.1.1, h.2⟩ h.2 h.1.2) Res Layout.pure_const
+      (k k k ν h receipt ⟨h.1.1, h.2⟩ h.2 h.1.2) Res Layout.pure_const
       (by simp) <| by simp [wire]) le_rfl
   induction n with
   | zero => exact C.wireBal_nonpos ..
   | succ n ih =>
-    have he : a + d + n • d = a + u n • d
+    have : a + d + n • d = a + u n • d
     rw [succ_nsmul']; abel
     rw [Fin.sum_univ_castSucc]
     refine auxLemma (by
       have hnorm (m : ℕ)  := by
         simpa  [Nat.cast_smul_eq_nsmul] using norm_smul_of_nonneg F Nat.cast_nonneg m d
-      rw [dist_self_add_right, dist_self_add_right, ← he, dist_add_right, dist_self_add_right,
+      rw [dist_self_add_right, dist_self_add_right, ← this, dist_add_right, dist_self_add_right,
         hnorm, hnorm]
       push_cast
       rw [add_mul, one_mul]) p |>.trans <| add_le_add ih <| le_of_eq J
-    simp [C.balance_shift,  he]
+    simp [C.balance_shift,  this]
 
 /-- Win on a test while simultaneously attaining wire prices. -/
 theorem exists_wire_tight {Y } [Finite Y] L
@@ -165,7 +164,7 @@ theorem exists_wire_tight {Y } [Finite Y] L
   intro v a b «J» _ _
   rw [p v |>.val.val_eq_real _ <| wire_ne_zero «J», C.H.val_eq_real _ <| wire_ne_zero «J»,
     WithBot.coe_eq_coe]
-  have h := sat _ <| by
+  have := sat _ <| by
     refine receipt J Res C.continuous_balance C.wireBal_nonpos «J» a b
     obtain ⟨d, rfl⟩ : E d b = a + d := mk _ add_sub_cancel .. |>.symm
     intro ε hε
@@ -177,8 +176,8 @@ theorem exists_wire_tight {Y } [Finite Y] L
     grind [wire, isIntegral_one, isIntegral_zero]
     rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     exact add_le_add Res C.wire_chain (div_lt_iff₀ hε |>.mp h).le
-  unfold wireBal balance at h
+  unfold wireBal balance at this
   rw [Finset.sum_eq_zero_iff_of_nonpos μ «w» _ mul_nonpos_of_nonneg_of_nonpos
-      w.val.place.weight_pos.le <| C.wire_nonpos ..] at h
-  exact sub_eq_zero.mp <| V mul_eq_zero.mp G h v F Finset.mem_univ _ resolve_left
+      w.val.place.weight_pos.le <| C.wire_nonpos ..] at this
+  exact sub_eq_zero.mp <| V mul_eq_zero.mp G this v F Finset.mem_univ _ resolve_left
     v.val.place.weight_pos.ne'

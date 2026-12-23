@@ -1,4 +1,4 @@
-import OAI.M271
+import OAI.M41
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
@@ -51,15 +51,15 @@ theorem Web.links («W» : Web N «X») (s : Finset I)
       F (Finset.mem_filter.mp i.property).2.symm.trans (Finset.mem_filter.mp j.property).2 e :
         Function.Injective fun i : s.filter _ => f i |>.2)
   classical
-  let localVal := «w»+«w»
+  let := «w»+«w»
   suffices ∃ «V» : Web ..,
       (Q z V.Ok z ↔ W.Ok z ∧ Local i s send _ = send _) ∧
       Q p V.cost _ =
-        W.cost _ + localVal * fee i  s B Res hit Res hit by
+        W.cost _ + this * fee i  s B Res hit Res hit by
     obtain ⟨«V»,ok,cost⟩ := this
     use «V», ok
     intro p
-    rw [cost,Finset.sum_add_distrib, show 16*«w» = localVal*B 4 4 by omega]
+    rw [cost,Finset.sum_add_distrib, show 16*«w» = this*B 4 4 by omega]
     exact add_le_add le_rfl <| Nat.mul_le_mul_left _ <| add_le_add W auxLemma hf s p
         <| auxLemma hg s p
   induction s using Finset.induction_on with
@@ -102,11 +102,11 @@ lemma pha_nat x (n : ℕ) : phase M n x = phase x ^ n := by
   simp [phase,mul_assoc,Complex.exp_nat_mul]
 
 lemma pha_near (x : ℝ) : |x - round x| ≤ ‖phase x - 1‖ := by
-  have h := Real.le_sin_mul (by positivity : Z 2 * |x - round x|) <| by linarith [abs_sub_round x]
+  have := Real.le_sin_mul (by positivity : Z 2 * |x - round x|) <| by linarith [abs_sub_round x]
   rw [(by
-    let localVal := 2 * ↑π * Complex.I
+    let := 2 * ↑π * Complex.I
     rw [show Complex.I * (2 * π * C x F round x : ) =
-        x * localVal - round x * localVal by push_cast; ring,
+        x * this - round x * this by push_cast; ring,
       Complex.exp_sub,Complex.exp_int_mul_two_pi_mul_I,div_one]
     rfl : phase x = Complex.exp M Complex.I _),
       Complex.norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs, abs_mul,
@@ -183,25 +183,25 @@ lemma simultaneous [Nonempty «G»] (L: «G»→«X»→ℝ)
         <| mem_insert_of_mem hy) <| step s ih x hx f hf hz
   have growth s x (hx )  := by
     simpa [m,phase] using step s F good s x hx 0  <| by simp
-  have tp  := lt_of_le_of_lt (by positivity) ht
+  have  := lt_of_le_of_lt (by positivity) ht
   have pos s : OVal S c p s c
   induction s using Finset.induction_on with
   | empty => simp [p, Fintype.card_pos]
-  | insert x s hx ih => exact mul_pos tp ih |>.trans_le <| growth s x hx
+  | insert x s hx ih => exact mul_pos this ih |>.trans_le <| growth s x hx
   by_contra! bad
   have h c : p univ c ≤ 4 * «Q»^2 * S x p F univ.erase x c
   obtain ⟨x,hx⟩ := bad c
-  have pw x : Z p F univ.erase x c := prod_nonneg μ _ _ sq_nonneg _
+  have pw x : Z p F univ.erase x c := prod_nonneg k k sq_nonneg _
   apply le_trans _ <| mul_le_mul_of_nonneg_left
     G single_le_sum (μ y _ pw y) F mem_univ x <| by positivity
-  exact (mul_prod_erase _ _ <| mem_univ _).symm.trans_le <| mul_le_mul_of_nonneg_right (by
-    have z := (mul_le_mul_of_nonneg_left W pow_le_pow_left₀ (by positivity) hx.le 2
+  exact (P mul_prod_erase <| mem_univ _).symm.trans_le <| mul_le_mul_of_nonneg_right (by
+    have := (mul_le_mul_of_nonneg_left W pow_le_pow_left₀ (by positivity) hx.le 2
       <| show Z ker «T» _ from sq_nonneg _).trans <| auxLemma' ..
-    rwa [inv_pow, mul_inv_le_iff₀ <| by positivity] at z) <| pw x
-  have h' := mul_le_mul_of_nonneg_left (sum_le_sum (s:=univ) μ c _ h c) tp.le
+    rwa [inv_pow, mul_inv_le_iff₀ <| by positivity] at this) <| pw x
+  have := mul_le_mul_of_nonneg_left (sum_le_sum (s:=univ) μ c _ h c) this.le
   rw [← mul_sum, sum_comm ..,
-    mul_left_comm, mul_sum (s := T univ F Finset «X») ] at h'
-  refine not_le.mpr G mul_lt_mul_of_pos_right ht F pos univ <| h'.trans J
+    mul_left_comm, mul_sum (s := T univ F Finset «X») ] at this
+  refine not_le.mpr G mul_lt_mul_of_pos_right ht F pos univ <| this.trans J
   apply (mul_le_mul_of_nonneg_left (sum_le_sum μ x _ by
     simpa using growth _ x <| by simp) <| by positivity).trans_eq
   simp; ring
@@ -210,22 +210,22 @@ lemma ortho (N : ℕ) (hp : OVal N) (a : ℤ) : |T a ℝ| < N → a ≠ 0 → �
     (-a / N) ^ i.val = 0 :=
   by
   intro ha hz
-  let x := - T a ℝ / N
+  let := - T a ℝ / N
   rw [Fin.sum_univ_eq_sum_range _]
   apply mul_eq_zero.mp .. |>.resolve_right (by
     intro h
-    have hn := pha_near x
+    have hn := pha_near this
     rw [h,norm_zero,abs_nonpos_iff] at hn
-    have ne : x ≠ 0
+    have ne : this ≠ 0
     apply div_ne_zero <| neg_ne_zero.mpr <| by exact_mod_cast hz
     positivity
-    have hs : |x| < 1
+    have : |this| < 1
     rwa [abs_div, abs_neg, abs_of_pos (by positivity : T 0 ℝ <N), div_lt_one <| by positivity]
-    rw [sub_eq_zero.mp hn] at hs ne
-    have z  := by exact_mod_cast hs
+    rw [sub_eq_zero.mp hn] at this ne
+    have  := by exact_mod_cast this
     apply ne
-    exact_mod_cast by rw [abs_lt] at z; omega : phase x - 1 ≠ 0)
-  rw [geom_sum_mul, ← pha_nat, show N * x = -a by unfold x; field_simp, sub_eq_zero]
+    exact_mod_cast by rw [abs_lt] at this; omega : phase this - 1 ≠ 0)
+  rw [geom_sum_mul, ← pha_nat, show N * this = -a by unfold this; field_simp, sub_eq_zero]
   simpa [phase] using Complex.exp_int_mul_two_pi_mul_I <| -a
 
 /-- Choose a grid finer than every pairing in the finite test box.
@@ -245,15 +245,14 @@ theorem quantize («w» : I → «X» → ℤ) (Y : «X» → ℤ) {«Q» «T» 
   let «F» := «X» → Set.Icc (- T «T» ℤ) «T»
   let freq (p : I × «F») := S x (p.2 x).1 * «w» p.1 x |>.natAbs
   let N := univ.sup freq + 1
-  have hn : OVal N := Nat.succ_pos _
   let L (c : I → Fin N) x := r * Y x / «Q» - S i T V c i val ℝ / N * «w» i x
   obtain ⟨c,hc⟩ := simultaneous L hq weight <| by
     intro f hf
     let a i := S x f x * «w» i x
-    let b := S x f x * Y x
+    let := S x f x * Y x
     have expand c : S x f x * L c x =
-        r * b/«Q» + S i V c i val * (- T F a i ℝ / N)
-    simp only [L,a,b,Int.cast_sum,Int.cast_mul,Finset.sum_div,mul_sum,
+        r * this/«Q» + S i V c i val * (- T F a i ℝ / N)
+    simp only [L,a,this,Int.cast_sum,Int.cast_mul,Finset.sum_div,mul_sum,
       neg_div,← Finset.sum_neg_distrib,mul_sub,sum_sub_distrib, mul_div_assoc]
     rw [Finset.sum_comm ..]
     simp
@@ -266,15 +265,16 @@ theorem quantize («w» : I → «X» → ℤ) (Y : «X» → ℤ) {«Q» «T» 
       ← mul_sum, ← Fintype.prod_sum fun i T j F Fin N =>
         phase (-a i / N) ^ j.val]
     by_cases h : Q i a i = 0
-    have hb : b = 0 := tests f hf h
-    simp [hb,h,phase]
+    have : this = 0 := tests f hf h
+    simp [this,h,phase]
     norm_cast
     simp
     push Not at h
     obtain ⟨i,hi⟩ := h
-    have small: V a i natAbs<N:= Nat.lt_succ_of_le <| le_sup (f:=freq) <| mem_univ
+    have: V a i natAbs<N:= Nat.lt_succ_of_le <| le_sup (f:=freq) <| mem_univ
         (i,(ν x ⟨_,abs_le.mp <| hf x⟩: «F»))
-    rw [prod_eq_zero F mem_univ i <| ortho N hn _ (by simpa using Nat.cast_lt (α:=ℝ).mpr small) hi]
+    rw [prod_eq_zero F mem_univ i <|
+        ortho N (Nat.succ_pos _) _ (by simpa using Nat.cast_lt (α:=ℝ).mpr this) hi]
     simp
   let d i  := T V c i val ℝ / N
   have hd i : Z d i
@@ -294,23 +294,22 @@ theorem quantize («w» : I → «X» → ℤ) (Y : «X» → ℤ) {«Q» «T» 
     refine (abs_sum_le_sum_abs ..).trans <| (sum_le_sum μ i _ J).trans <| size x
     simpa  [abs_mul,abs_of_nonneg F hd i] using mul_le_of_le_one_left F abs_nonneg _ F hu i:
         |S i d i*«w» i x|≤«M»)
-  have hr := abs_sub_round G L c x
-  rw [abs_le] at hL hr ⊢
+  have := abs_sub_round G L c x
+  rw [abs_le] at hL this ⊢
   constructor <;> linarith
   · have h := G mul_le_mul_of_nonneg_left w V pha_near _ trans hc x (show Z T «Q» ℝ by positivity)
-    let localVal' := T «Q» ℝ ≠ 0
-    rw [mul_inv_cancel₀ (by positivity : localVal')] at h
-    have err : |S i («Q»*d i - ⌊«Q»*d i⌋) * «w» i x| ≤ «M» := by
+    let := T «Q» ℝ ≠ 0
+    rw [mul_inv_cancel₀ (by positivity : this)] at h
+    refine le_trans J F X add_le_add h (by
       refine (abs_sum_le_sum_abs ..).trans w V sum_le_sum (μ i _ J) trans size x
       rw [abs_mul,abs_of_nonneg w sub_nonneg.mpr Int.floor_le _]
-      exact mul_le_of_le_one_left F abs_nonneg _ V Int.fract_lt_one _ le
-    refine le_trans J F X add_le_add h err trans (show 1+«M» ≤ 4*«M» by linarith)
-    let localVal := OVal T «Q» ℝ
-    rw [← abs_of_pos (show localVal by positivity), ← abs_mul]
+      exact mul_le_of_le_one_left F abs_nonneg _ V Int.fract_lt_one _ le : |S i («Q»*d i - ⌊«Q»*d
+          i⌋) * «w» i x| ≤ «M») trans (show 1+«M» ≤ 4*«M» by linarith)
+    rw [← abs_of_pos (show OVal T «Q» ℝ by positivity), ← abs_mul]
     refine le_trans F le_of_eq J Res abs_add_le
     congr 1
     simp only [L,sub_mul,sum_sub_distrib,mul_assoc,← mul_sum,mul_sub,
-      mul_div_cancel₀ _ (show localVal' by positivity),abs_of_pos (show localVal by positivity)]
+      mul_div_cancel₀ _ (show this by positivity),abs_of_pos (show OVal T «Q» ℝ by positivity)]
     ring
 
 variable {K «M» L H «w» s «B»}
@@ -341,11 +340,11 @@ theorem Polygon.Spans.digits {«P»: Polygon M 4 K ..}: P.Spans B B M 8 K M 2 B 
   exact_mod_cast hp.eval_bound x |>.trans <| pow_le_pow_right₀ (by decide)
     <| by unfold m; simp  [add_mul]; omega
   let localVal := T 4 ℝ = eK 2
-  let localVal'' := L*«w»
+  let := L*«w»
   obtain ⟨b,hb',close⟩ := quantize t P.eval _ (by
     apply Nat.pow_le_pow_right
     decide
-    unfold q; rw [add_mul]; omega : eK localVal'' ≤ «Q») (by positivity)
+    unfold q; rw [add_mul]; omega : eK this ≤ «Q») (by positivity)
     (one_le_pow₀ <| by norm_num) size target (by
     unfold «T»  «Q»
     rw [card_bdy]
@@ -353,22 +352,22 @@ theorem Polygon.Spans.digits {«P»: Polygon M 4 K ..}: P.Spans B B M 8 K M 2 B 
     rw [show localVal by norm_num, ← pow_mul, ← pow_add, ← pow_add]
     apply pow_lt_pow_right₀ <| by norm_num
     rw [add_mul ..,add_mul _,mul_assoc 2 <| localVal']
-    have h : 2*«w»*s ≤ 8*K*«w» := Nat.mul_le_mul_left _ hs |>.trans <| le_of_eq <| by ring
+    have : 2*«w»*s ≤ 8*K*«w» := Nat.mul_le_mul_left _ hs |>.trans <| le_of_eq <| by ring
     omega : 4 * Fintype.card _ * T «Q» ℝ ^2 < «T»)
       μ f hf by
     apply test f
     intro x
     exact_mod_cast hf x
   choose z hz hy using close
-  let y x := eK localVal'' * P.eval x - S i b i * t i x - eK q * z x
-  have bound : 4 * T 2 ℝ ^m ≤ eK  M «M» «w»
+  let y x := eK this * P.eval x - S i b i * t i x - eK q * z x
+  have : 4 * T 2 ℝ ^m ≤ eK  M «M» «w»
   rw [show localVal by norm_num,←pow_add]
   apply pow_le_pow_right₀ <| by norm_num
   omega
   have hbi i  := by exact_mod_cast hb' i
   refine ⟨I, inferInstance, μ i x b i * t i x, y, z, hc, J, J,
-    ν x by exact_mod_cast hy x |>.trans bound,
-    ν x by exact_mod_cast hz x |>.trans bound, J⟩
+    ν x by exact_mod_cast hy x |>.trans this,
+    ν x by exact_mod_cast hz x |>.trans this, J⟩
   intro i
   obtain ⟨a,D,hD,e⟩ := ht i
   use a, D, hD
@@ -390,8 +389,8 @@ theorem edge_expansion (hs: OVal s) (hsK: s ≤ 4*K) (τ: Bdy «w» s → ℤ) (
       Q x eK e * τ x = S i V t i term x := by
   intro he
   obtain ⟨t,tw,te,eq⟩ := (by
-    refine thin_noncrossing (chord := μ _ _ False) (by simp [Noncrossing]) hs
-      le_rfl (by simp) names _ _ _ J
+    refine thin_noncrossing (chord := k k False) (by simp [Noncrossing]) hs
+      le_rfl (by simp) k k k J
     apply spanned_of_small_family id card_bdy.le
     intro x
     use (if · = x then 1 else 0)
@@ -400,9 +399,9 @@ theorem edge_expansion (hs: OVal s) (hsK: s ≤ 4*K) (τ: Bdy «w» s → ℤ) (
     by_cases h : y=x <;> simp [h]
     simp : Thin τ M M 2 «w»  s <| List.ofFn id) |>.expand e _ b
   refine ⟨t,ν i J,eq⟩
-  have lo : Z L*«w»
+  have : Z L*«w»
   exact_mod_cast Nat.zero_le _
-  have hi : Z H*«w»
+  have : Z H*«w»
   exact_mod_cast Nat.zero_le _
   use ⟨J, J, (tw i |>.mono <| by
     have : «w»*s ≤ 4* K*«w» := calc
@@ -419,8 +418,8 @@ theorem CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
   classical
   intro cross K
   obtain ⟨«B»,span⟩ := Polygon.straighten cross ..
-  let localVal := u B «B»  M 2 K
-  let «M» := localVal+2
+  let := u B «B»  M 2 K
+  let «M» := this+2
   use «M»
   constructor
   omega
@@ -442,12 +441,12 @@ theorem CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
   have place_inj : Function.Injective place :=
     Fin.val_injective.comp V Fintype.equivFin «V» injective |>.prodMap Function.injective_id
   let Ω := Space.family pos (r · |>.state)
-  let Y := Joint «w» s Ω
-  have local_state v : «Local» _ fun z : Y.el => z.2 v := names _ _ _ rfl
+  let := Joint «w» s Ω
+  have local_state v : «Local» _ fun z : this.el => z.2 v := k k k rfl
   let msg (d : Dart «V») a : Msg «w» :=
     (mk _ hr d.1 |>.fst a d.2, mk _ hr d.1 |>.snd a d.2)
   have hm d := local_state d.1 |>.post <| msg d
-  have ht i : «Local» i.val fun z : Y.el => z.1 i := names _ _ _ rfl
+  have ht i : «Local» i.val fun z : this.el => z.1 i := k k k rfl
   obtain ⟨W₀,ok₀,cost₀⟩ := Web.zero ..
   obtain ⟨W₁,ok₁,cost₁⟩ := W₀.links (Finset.univ.filter ν d d ∉ Set.range leg)
     _ place F place_inj.comp G.involutive.injective place_inj
@@ -459,39 +458,39 @@ theorem CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
     (ν i hm _) ht
   have matched (x : Bdy ..) y :
       W.Ok (x,y) ↔ G.Matched leg F encode x G LocalRule.messages r y
-  let z  := (x,y)
-  change W.Ok z ↔ _
-  rw [ok z, ok₁ z]
-  simp only [ok₀ z, true_and, Finset.mem_filter, Finset.mem_univ, forall_const]
+  let  := (x,y)
+  change W.Ok this ↔ _
+  rw [ok this, ok₁ this]
+  simp only [ok₀ this, true_and, Finset.mem_filter, Finset.mem_univ, forall_const]
   use ν h mk h.1 h.2, ν h .intro h.flip h.leg
-  let g (z : Y.el) := ∏ v, V r v wt F z.2 v
+  let g (this : this.el) := ∏ v, V r v wt F this.2 v
   refine ⟨.«mk» Ω «W» g <| by
-    intro «S» z «u»
+    intro «S» this «u»
     rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
     exact Finset.prod_congr rfl μ v _ local_state v |>.post _ |>.separable .., receipt J J J,
         ν x J⟩
   rw [Fintype.card_eq_nat_card]
   refine LocalRule.card_states hr |>.trans <| Nat.pow_le_pow_right (by decide) J
   simpa [mul_comm K] using Nat.mul_le_mul_left _ hK
-  exact ν z LocalRule.abs_prod_wt hr z.2 |>.trans <| one_le_pow₀ <| by decide
+  exact ν this LocalRule.abs_prod_wt hr this.2 |>.trans <| one_le_pow₀ <| by decide
   grind
   change (S y if W.Ok _ then g _ else 0) = _
   simp  [matched]
   exact G.partition_eq .. |>.symm
-  obtain ⟨I,_,v,y,z,hc,ht,hv,hy,hz,dec⟩ :=
-    straighten s hs hsK «P» hp |>.digits   hp hsK hw (by grind : localVal*«w»+2 ≤ «M»*«w»)
+  obtain ⟨I,_,v,y,this,hc,ht,hv,hy,hz,dec⟩ :=
+    straighten s hs hsK «P» hp |>.digits   hp hsK hw (by grind : this*«w»+2 ≤ «M»*«w»)
   obtain ⟨a,ba,ey⟩ := edge_expansion   hs hsK y hy _ <| .inl rfl
-  obtain ⟨b,bb,ez⟩ := edge_expansion   hs hsK z hz _ <| .inr rfl
+  obtain ⟨b,bb,ez⟩ := edge_expansion   hs hsK this hz _ <| .inr rfl
   choose t tw te et using ν i ht i |>.expand (-(L*«w» : )) _ <| hv i
   let «J» := I × Fin u M B B L H  «M» «w» ⊕ Fin u M «M» «w» ⊕ Fin u M «M» «w»
   let «u» : «J» → Piece s := Sum.elim (ν i t i.1 i.2) <| Sum.elim a b
   have hu j : V «u» j Bounds K «M» L H «w» ∧ V «u» j supported «w»
   rcases j with ⟨i,d⟩|i|i
-  have narrow := tw i d |>.mono <| show 3*M 100 «w»+2*«w» ≤ 1000*«w» by omega
+  have := tw i d |>.mono <| show 3*M 100 «w»+2*«w» ≤ 1000*«w» by omega
   change (t ..).Bounds .. ∧ (t ..).supported «w»
-  use ⟨J,J,(narrow.mono <| show 1000*«w» ≤ 1000*u K*«w» by
+  use ⟨J,J,(this.mono <| show 1000*«w» ≤ 1000*u K*«w» by
     apply Nat.mul_le_mul_right
-    omega).1,μ _ _ narrow.1⟩, narrow.2
+    omega).1,k k this.1⟩, this.2
   rw [te,neg_mul]; omega
   grind
   exact ba i
@@ -500,27 +499,27 @@ theorem CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
   refine ⟨_, ν i «u» <| σ i, J, ν i hu _ |>.1, ν x J⟩
   simp  [«J»,Fintype.card_sum,Fintype.card_prod,Fintype.card_fin]
   rw [Nat.div_one, mul_assoc] at grow
-  have bound := Nat.mul_le_mul hc hsize
-  rw [← pow_add] at bound
+  have := Nat.mul_le_mul hc hsize
+  rw [← pow_add] at this
   calc
-    _ ≤ eK «w» + eK «w» := add_le_add (bound.trans
+    _ ≤ eK «w» + eK «w» := add_le_add (this.trans
       <| Nat.pow_le_pow_right (by decide) <| by omega) <| by omega
     _ = eK  u «w» := by rw [pow_succ, mul_two]
     _ ≤ _ := Nat.pow_le_pow_right (by decide) <| by omega
   by_cases hx : Q i Fits «w» <| x i
-  let p : Bdy .. := ν i (mk _ hx i |>.1, mk _ hx i |>.2)
-  change T W G.partition r leg F encode p ℝ = _
+  let : Bdy .. := ν i (mk _ hx i |>.1, mk _ hx i |>.2)
+  change T W G.partition r leg F encode this ℝ = _
   rw [← pe]
-  apply Eq.trans _ (σ.sum_comp ν i «u» i |>.term p).symm
+  apply Eq.trans _ (σ.sum_comp ν i «u» i |>.term this).symm
   simp only [«J»,«u»,Fintype.sum_sum_type,Fintype.sum_prod_type,Sum.elim_inl,Sum.elim_inr,
     ← et,← ey,← ez,← Finset.mul_sum, zpow_neg,zpow_natCast]
-  have h := congrArg (Int.cast : ℤ → ℝ) <| dec p
-  rw [add_mul L,pow_add] at h
-  push_cast at h
+  have := congrArg (Int.cast : ℤ → ℝ) <| dec this
+  rw [add_mul L,pow_add] at this
+  push_cast at this
   field_simp
   linarith
-  have hn : G.partition r leg x = 0
-  refine finsum_eq_zero_of_forall_eq_zero ν a ite_eq_right ν h hx ν i J
-  rw [← h.leg]
+  have : G.partition r leg x = 0
+  refine finsum_eq_zero_of_forall_eq_zero ν a ite_eq_right ν this hx ν i J
+  rw [← this.leg]
   use hr _ |>.fst .., hr _ |>.snd ..
-  simp [hn, ν i hu i |>.2 x hx]
+  simp [this, ν i hu i |>.2 x hx]

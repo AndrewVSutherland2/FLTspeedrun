@@ -74,7 +74,7 @@ theorem subsector_induction {motive : Q I «J» ≤ I → Prop} h
       (∀ U ≤ I, J.Apart U → U ≤ I' ∨ U ≤ K) →
       motive I' h → motive I F h.trans s.left_le) :
     motive I h := by
-  have left : ∀ {I } h, J.hi = I.hi → motive I h
+  have : ∀ {I } h, J.hi = I.hi → motive I h
   intro I h hh
   rcases (le_iff.mp h).1.eq_or_lt with hl | hl
   obtain rfl  := Sector.ext hl hh.symm
@@ -128,13 +128,13 @@ theorem Partition.sum {α } [AddCommMonoid α] (h : I.Partition p) (f : Sector �
   | _ p ih =>
     obtain ⟨«J»,hj,e⟩ := h.cover _ I.lo_mem
     obtain ⟨hl,hh⟩ := le_iff.mp <| h.le hj
-    have lo := hl.antisymm e.1
+    have := hl.antisymm e.1
     rcases hh.eq_or_lt with eq | lt
-    obtain rfl := Sector.ext lo eq.symm
+    obtain rfl := Sector.ext this eq.symm
     exact (Finset.sum_eq_single_of_mem _ hj names _ hu ne V
         (h.apart hu hj ne).not_le F h.le hu elim).symm
-    obtain ⟨K,s⟩ := split_of_left lo lt
-    rw [hf s, ih _ F Finset.erase_ssubset hj <| h.split_off s hj, Finset.add_sum_erase _ _ hj]
+    obtain ⟨K,s⟩ := split_of_left this lt
+    rw [hf s, ih _ F Finset.erase_ssubset hj <| h.split_off s hj, P Finset.add_sum_erase hj]
 
 theorem Split.mass : I.Split «J» K → I.mass = J.mass + K.mass := by
   intro h
@@ -147,5 +147,5 @@ theorem Split.width (h : I.Split «J» K) f (hf : Continuous f := by fun_prop) :
 theorem Split.dot (h : I.Split «J» K) a : I.dot a = J.dot a + K.dot a :=
   h.width ..
 theorem Partition.mass (h : I.Partition p) : I.mass = ∑ «J» ∈ p, J.mass :=
-  h.sum _ fun _ _ _ s => s.mass
+  h.sum _ k k k ν s s.mass
 end OAI.NumberTheory.Beal.Cone.Sector

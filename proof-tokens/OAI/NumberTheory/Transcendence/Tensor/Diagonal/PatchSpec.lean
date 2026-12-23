@@ -33,9 +33,9 @@ structure LocalRule.Small (r : LocalRule) «w»  where
   wt s : |r.wt s| ≤ 1
 
 theorem LocalRule.Small.mono {r : LocalRule} {«w» w' } : r.Small «w» → «w» ≤ w' → r.Small w' :=
-  μ h hw let hle := Nat.pow_le_pow_right (by decide) hw
-  ⟨h.card.trans hle,
-   μ s p h.fst .. |>.trans_le hle, μ s p h.snd .. |>.trans_le hle, h.wt⟩
+  μ h hw let := Nat.pow_le_pow_right (by decide) hw
+  ⟨h.card.trans this,
+   μ s p h.fst .. |>.trans_le this, μ s p h.snd .. |>.trans_le this, h.wt⟩
 
 variable {«V» I : Type}
 def LocalRule.messages (r : «V» → LocalRule) (s : Q v r v |>.state) (d : Dart «V»)  :=

@@ -42,7 +42,7 @@ variable (j )
 /-- Integrated exposure before multiplying by sector mass. -/
 def exposure := ∫ r, load M.h M.s j r ∂logHaar
 lemma exposure_nonneg j : Z M.exposure j :=
-  integral_nonneg_of_ae <| logHaar_ae_pos.mono k load_nonneg _ _ _
+  integral_nonneg_of_ae <| logHaar_ae_pos.mono k P load_nonneg _
 
 /-- Exposure-weighted gain. -/
 def gain  := S j M.e j * M.exposure j
@@ -74,16 +74,16 @@ lemma Fits.energy (h: M.Fits g D t) K {«w»}: Radial 0 «w» → (Local z K z �
   by
   intro hw _ x hx y hy z hz r₁ r₂ r h₁ h₂ hr hadd hs
   unfold residual G2
-  rw [mul_max_of_nonneg _ _ hr.le, mul_zero, max_le_iff]
-  have hn : Z r₁ * M 2 F M.G r₁ + r₂ * M 2 F M.G r₂ :=
+  rw [P mul_max_of_nonneg hr.le, mul_zero, max_le_iff]
+  have : Z r₁ * M 2 F M.G r₁ + r₂ * M 2 F M.G r₂ :=
     add_nonneg G mul_nonneg h₁ G mul_nonneg zero_le_two Res roof_nonneg
       <| mul_nonneg h₂ <| mul_nonneg zero_le_two <| roof_nonneg ..
-  use hn
+  use this
   unfold «F»
-  have hw0  := mul_nonneg hr.le <| hw.le hr
+  have  := mul_nonneg hr.le <| hw.le hr
   rcases roof_choice M.h .. with he | ⟨j,he⟩
   nlinarith
-  have hh : 2 * M.e j ≤ 2 * _ + r * «w» r
+  have : 2 * M.e j ≤ 2 * _ + r * «w» r
   rcases lt_or_ge _ <| M.e j with ha | ha
   obtain ⟨hz',hr',he'⟩ := h x hx y hy z _ _ _ h₁ h₂ hr hadd hs j ha
   exact he'.trans <| mul_le_mul_of_nonneg_left (by grind) hr.le |>.trans
@@ -91,7 +91,7 @@ lemma Fits.energy (h: M.Fits g D t) K {«w»}: Radial 0 «w» → (Local z K z �
       <| add_nonneg G M.gap_nonneg j h₁ <| M.gap_nonneg j h₂
   grind
   rw [he, mul_sub, mul_left_comm, mul_sub, mul_div_cancel₀ _ hr.ne', so]
-  unfold gap at hh
+  unfold gap at this
   subst r
   grind
 
@@ -102,8 +102,8 @@ lemma gain_ge  (A : Band) c
   classical
   let p j r := M.e j * load M.h M.s j r
   have hp j : Integrable F p j logHaar :=
-    (Segre.exposure _ _ M.inj j F M.hpos j <| M.spos j).1.const_mul _
-  have hn j {r } hr : Z p j r := mul_nonneg F M.enonneg j <| load_nonneg _ _ _ hr
+    (P Segre.exposure M.inj j F M.hpos j <| M.spos j).1.const_mul _
+  have hn j {r } hr : Z p j r := mul_nonneg F M.enonneg j <| P load_nonneg _ hr
   calc
     _ = ∫ r, (A : Set ℝ).indicator .. ∂logHaar := by
         rw [integral_indicator A.measurableSet, setIntegral_const, A.logHaar_real, smul_eq_mul]

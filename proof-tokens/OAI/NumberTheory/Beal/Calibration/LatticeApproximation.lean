@@ -8,9 +8,9 @@ variable {K} [Field K] [NumberField K]
 /-- Round the real lattice coordinates termwise after scaling by `n`. -/
 lemma approximate (v : (K →+* ℂ) → ℂ) (hv : Q σ v F star σ = conj F v σ) :
     ∃ x : ℕ → 𝓞 K, Q σ Tendsto (fun n : ℕ => (n : ℂ)⁻¹ * σ F x n) atTop <| 𝓝 <| v σ := by
-  let z := canonicalEmbedding.latticeBasis K |>.repr v
-  let a i := z i |>.re
-  have repr σ : S i z i * σ G RingOfIntegers.basis K i = v σ
+  let := canonicalEmbedding.latticeBasis K |>.repr v
+  let a i := this i |>.re
+  have repr σ : S i this i * σ G RingOfIntegers.basis K i = v σ
   simpa   using!
     congrFun (canonicalEmbedding.latticeBasis K |>.sum_repr v) σ
   let «k» (x : ℝ) n := (⌊x⁺ * n⌋₊ : ℤ) - ⌊x⁻ * n⌋₊

@@ -24,22 +24,22 @@ variable (ha : OVal a)
 include ha
 lemma logHaar_Icc (hb : OVal b) :
     logHaar G Icc a b = ENNReal.ofReal (log b - log a) := by
-  rw [logHaar_apply, show exp ⁻¹' Icc a b = Icc _ _ from by
+  rw [logHaar_apply, show exp ⁻¹' Icc a b = P Icc from by
     ext ; rw [mem_preimage, mem_Icc, mem_Icc, log_le_iff_le_exp ha, le_log_iff_exp_le hb],
     volume_Icc]
 
 lemma logHaar_mul : MeasurePreserving (a * ·) logHaar logHaar := by
-  have m := measurePreserving_add_left volume <| log a
+  have := measurePreserving_add_left volume <| log a
   constructor
   fun_prop
   rw [logHaar, Measure.map_map (by fun_prop) continuous_exp.measurable,
     show _ ∘ exp = exp ∘ (log a + ·) from by
       ext ; simp  [ exp_add, exp_log ha],
-    ← Measure.map_map continuous_exp.measurable m.measurable, m.map_eq]
+    ← Measure.map_map continuous_exp.measurable this.measurable, this.map_eq]
 
 lemma mul_me : MeasurableEmbedding (a * ·) :=
   continuous_const.mul continuous_id' |>.measurableEmbedding
-    μ _ _ mul_left_cancel₀ ha.ne'
+    k k mul_left_cancel₀ ha.ne'
 
 lemma logHaar_integral_mul (f : ℝ → ℝ) : ∫ r, f M a r ∂logHaar = ∫ r, f r ∂logHaar :=
   logHaar_mul ha |>.integral_comp F mul_me ha _
@@ -86,7 +86,7 @@ structure IsBand (s : Set ℝ)  where
 
 variable {a b t f g s}
 lemma Radial.const a : Radial a k a :=
-  ⟨measurable_const, μ _ _ le_rfl, mk a μ _ _ le_rfl, Eventually.of_forall k rfl⟩
+  ⟨measurable_const, k k le_rfl, mk a k k le_rfl, Eventually.of_forall k rfl⟩
 lemma Window.const a : Window a k a :=
   mk F .const _ Eventually.of_forall k rfl
 variable (hf : Radial a f)
@@ -170,7 +170,7 @@ lemma Radial.const_mul (ht : Z t) : Radial M t a (t * f ·) :=
 include hf in
 lemma Radial.tilt (ht : Z t) : Radial a ν r max a <| f r - t / r :=
   hf.of_le w measurable_const.max hf.measurable.sub F measurable_const.div measurable_id'
-    (μ _ _ le_max_left ..)
+    (k k le_max_left ..)
     μ _ hr max_le F hf.le hr <| sub_le_self _ <| div_nonneg ht hr.le
 
 include hf in
@@ -193,7 +193,7 @@ lemma Window.dilate : Window a f → OVal t → Window a (f <| t * ·) :=
 
 lemma Radial.hinge a b : OVal t → Radial a (max a <| b - t / ·) := by
   intro ht
-  refine ⟨by fun_prop, μ _ _ le_max_left .., mk G max a b J, J⟩
+  refine ⟨by fun_prop, k k le_max_left .., mk G max a b J, J⟩
   exact μ _ hr max_le_max_left _ <| sub_le_self _ <| div_nonneg ht.le hr.le
   filter_upwards [(by
     simpa   using tendsto_inv_nhdsGT_zero.const_mul_atTop ht : ).eventually <|
@@ -217,8 +217,8 @@ lemma integral_rise {«μ» : Measure ℝ} (hs : MeasurableSet s) :
     ∫ r, rise a t s r - a ∂«μ» = μ.real s * C G max a t a := by
   rw [(by
     ext r; by_cases h : r ∈ s
-    rw [rise_of_mem _ _ h, indicator_of_mem h]
-    rw [rise_of_notMem _ _ h, indicator_of_notMem h, sub_self] : (ν r rise .. - a) =
+    rw [P rise_of_mem h, indicator_of_mem h]
+    rw [P rise_of_notMem h, indicator_of_notMem h, sub_self] : (ν r rise .. - a) =
       s.indicator _), integral_indicator hs, setIntegral_const, smul_eq_mul]
 
 lemma IsBand.compactRange : IsBand s → ∃ l «u», OVal l ∧ l < «u» ∧ s ⊆ Icc l «u» := by
@@ -265,15 +265,15 @@ lemma IsBand.window_rise a t : Window a <| rise a t s := by
   filter_upwards [mem_nhdsWithin_of_mem_nhds <| gt_mem_nhds hl] with r hr
   exact ν hr' not_lt.mpr F hl' hr' hr
   filter_upwards [eventually_gt_atTop «u»] with r hr
-  exact rise_of_notMem _ _ ν hr' not_lt.mpr F hu hr' hr
+  exact P rise_of_notMem ν hr' not_lt.mpr F hu hr' hr
 
 lemma IsBand.window (hm : Measurable f) (hout : Q r OVal r → r ∉ s → f r = a)
     (hlo : Local r s a ≤ f r) «M» (hhi : Local r s f r ≤ «M») : Window a f := by
   apply h.window_rise .. |>.of_le hm
   grind
   intro r hr; by_cases hs : r ∈ s
-  exact rise_of_mem _ _ hs ▸ X hhi r hs trans Res le_max_right
-  rw [hout r hr hs, rise_of_notMem _ _ hs]
+  exact P rise_of_mem hs ▸ X hhi r hs trans Res le_max_right
+  rw [hout r hr hs, P rise_of_notMem hs]
 end
 
 lemma Window.band : Window a f → IsBand {r | OVal r ∧ f r ≠ a} := by
@@ -364,32 +364,32 @@ lemma lid_of_mem (h : r ∈ I) : I.lid a t c r = max a B t cap c r := ite_eq_lef
 lemma lid_of_notMem (h : r ∉ I) : I.lid a t c r = a := ite_eq_right h
 
 lemma window_lid : Window a <| I.lid a t c := by
-  apply I.isBand.window _ (μ _ _ I.lid_of_notMem _ _ _) _ _ μ r _ (by
+  apply I.isBand.window _ (k k P I.lid_of_notMem _) _ _ μ r _ (by
     by_cases h : r ∈ I
-    exact I.lid_of_mem _ _ _ h ▸ max_le_max_left _
+    exact P I.lid_of_mem _ h ▸ max_le_max_left _
         (by gcongr; exact I.pos; exact le_abs_self c; exact
       h.1)
-    exact I.lid_of_notMem _ _ _ h ▸ le_max_left .. : I.lid .. ≤ max a (t + |c| / I.lo))
+    exact P I.lid_of_notMem _ h ▸ le_max_left .. : I.lid .. ≤ max a (t + |c| / I.lo))
   exact Measurable.ite I.measurableSet
     w measurable_const.max measurable_const.add F measurable_const.div measurable_id'
     measurable_const
   intro r hr
-  simpa  [I.lid_of_mem _ _ _ hr]
+  simpa  [P I.lid_of_mem _ hr]
 
 lemma lid_zero : I.lid a t 0 = I.up a t := by
   funext r
   by_cases h : r ∈ I
-  rw [lid_of_mem _ _ _ _ h, up_of_mem _ _ _ h, zero_div, add_zero]
-  rw [lid_of_notMem _ _ _ _ h, up_of_notMem _ _ _ h]
+  rw [P P lid_of_mem h, P up_of_mem _ h, zero_div, add_zero]
+  rw [P P lid_of_notMem h, P up_of_notMem _ h]
 
 lemma integral_lid (ht : Local r I a ≤ t + c / r) :
     ∫ r, I.lid a t c r - a ∂logHaar = I.len * C t a + c * I.width := by
   rw [(by
     funext r
     by_cases h : r ∈ I
-    rw [lid_of_mem _ _ _ _ h, max_eq_right <| ht r h,
+    rw [P P lid_of_mem h, max_eq_right <| ht r h,
       Set.indicator_of_mem <| h, div_eq_mul_inv, add_sub_right_comm]
-    rw [lid_of_notMem _ _ _ _ h, sub_self, Set.indicator_of_notMem <| h] : (ν r I.lid .. - a) =
+    rw [P P lid_of_notMem h, sub_self, Set.indicator_of_notMem <| h] : (ν r I.lid .. - a) =
       (I : Set ℝ).indicator _), integral_indicator I.measurableSet, integral_add, setIntegral_const,
     smul_eq_mul, logHaar_real, integral_const_mul, integral_inv]
   exact integrableOn_const I.logHaar_lt_top.ne
@@ -408,12 +408,12 @@ lemma _root_.OAI.NumberTheory.Beal.Band.covers (I : Band) : 1 < q → q * I.lo �
   by
   intro hq h r hr
   obtain ⟨«k», h₁, h₂⟩ := exists_mem_Ico_zpow G div_pos hr I.pos hq
-  have hq0 := zero_lt_one.trans hq
+  have := zero_lt_one.trans hq
   use -«k»
   rw [zpow_neg, ← div_eq_inv_mul]
   rw [le_div_iff₀ I.pos] at h₁
-  rw [div_lt_iff₀ I.pos, zpow_add_one₀ hq0.ne', mul_assoc] at h₂
-  use V le_div_iff₀' G zpow_pos hq0 _ mpr h₁, V div_lt_iff₀' G zpow_pos hq0 _ mpr h₂ |>.trans_le h
+  rw [div_lt_iff₀ I.pos, zpow_add_one₀ this.ne', mul_assoc] at h₂
+  use V le_div_iff₀' G zpow_pos this _ mpr h₁, V div_lt_iff₀' G zpow_pos this _ mpr h₂ |>.trans_le h
 
 lemma Covers.finite_tail : Covers q s → 1 < q → IsBand s →
     ∃ A > 0, Q D E N Local r G Icc A D ∃ n < N, r / q ^ n ∈ s :=
@@ -430,11 +430,10 @@ lemma Covers.finite_tail : Covers q s → 1 < q → IsBand s →
   intro r hr
   obtain ⟨«k», hk⟩ := h r <| hA0.trans_le hr.1
   obtain ⟨h₁, h₂⟩ := hs' hk
-  have hk0 : «k» ≤ 0
-  by_contra! hk0
-  exact X le_mul_of_one_le_left V hA0.trans_le hr.1 le G one_le_zpow₀ hq.le hk0.le trans
+  have : «k» ≤ 0
+  by_contra! this
+  exact X le_mul_of_one_le_left V hA0.trans_le hr.1 le G one_le_zpow₀ hq.le this.le trans
     h₂ |>.not_gt <| hAu.trans_le hr.1
-
   obtain ⟨n, rfl⟩ : ∃ n : ℕ, «k» = -n := ⟨-«k» |>.toNat, by omega⟩
   rw [zpow_neg, zpow_natCast, ← div_eq_inv_mul] at hk h₁
   refine receipt n J hk

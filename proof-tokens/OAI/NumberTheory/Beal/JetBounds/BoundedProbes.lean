@@ -3,8 +3,8 @@ import OAI.NumberTheory.Beal.ProbeCalculus.Push
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus.Probe
 variable {ι «u»} {L : Series «u»} {I}
-  {«X» Y : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-  [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+  {«X» Y : ι → Type} [Each Finite «X»] [Each AddCommGroup «X»]
+  [Each Finite Y] [Each AddCommGroup Y]
   {a b} {«P» : Probe L I «X»} 
   (f : Q i «X» i →+ Y i)
 /-- A probe free on all floor-tapped assignments in the kernel descends
@@ -13,7 +13,7 @@ theorem pull_push_of_kernel : (Q i Function.Surjective <| f i) → tap a ≤ «P
     World L) x, W.Has (tap a : Probe L I «X») x →
       (R i «w» f i G x i «w» = 0) → W.Has «P» x) → V P.push f pull a f = «P» := by
   intro hf hp hk
-  refine le_antisymm G (fun hf hp => pull_le_iff_le_push hf hp |>.mpr le_rfl) hf hp <| le_iff.mpr
+  refine le_antisymm G (μ hf hp pull_le_iff_le_push hf hp |>.mpr le_rfl) hf hp <| le_iff.mpr
       names «W» x hx J
   obtain ⟨ht, hy⟩ := World.has_pull.mp hx
   obtain ⟨y, hy, he⟩ := World.has_push hf |>.mp hy
@@ -27,22 +27,22 @@ open Cone
 /-- Probe with bounded length above floor zero. -/
 @[ext]
 structure BProbe {ι «u» } L I («X» : ι → Type)
-    [Q i Finite <| «X» i] [Q i AddCommGroup <| «X» i] where
+    [Each Finite «X»] [Each AddCommGroup «X»] where
   raw : Probe L I «X»
   floor : Probe.tap 0 ≤ raw
   bd : E r raw.len ≤ Asymptotic.const «u» r
 
 namespace BProbe
 variable {ι «u» } {L : Series «u»}
-  {I «J» K } {«X» Y «Z» : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-  [Q i Finite F Y i] [Q i AddCommGroup F Y i]
-  [Q i Finite F «Z» i] [Q i AddCommGroup F «Z» i]
+  {I «J» K } {«X» Y «Z» : ι → Type} [Each Finite «X»] [Each AddCommGroup «X»]
+  [Each Finite Y] [Each AddCommGroup Y]
+  [Each Finite «Z»] [Each AddCommGroup «Z»]
   {«P» «Q»  : BProbe L I «X»} {«F» «G» : BProbe L I Y}
   {«W» : World L} {x } 
   {κ : Type*} {s : Finset κ}
 /-! ## Lattice -/
 
-theorem raw_injective : Function.Injective (raw : BProbe L I «X» → _) := μ _ _ BProbe.ext
+theorem raw_injective : Function.Injective (raw : BProbe L I «X» → _) := k k BProbe.ext
 instance : PartialOrder <| BProbe L I «X» := PartialOrder.lift _ raw_injective
 theorem raw_le : P.raw ≤ Q.raw ↔ «P» ≤ «Q» := .rfl
 theorem raw_mono : Monotone (raw : BProbe L I «X» → _) := by tauto
@@ -72,7 +72,7 @@ instance : Max <| BProbe L I «X» where
     simp_all [Probe.len_sup_add_len_inf, map_add, add_le_add]⟩
 
 instance : Lattice <| BProbe L I «X» :=
-  raw_injective.lattice _ raw_le .rfl (μ _ _ rfl) μ _ _ rfl
+  raw_injective.lattice _ raw_le .rfl (k k rfl) k k rfl
 @[simp] theorem raw_sup («P» «Q» : BProbe L I «X») : («P» ⊔ «Q»).raw = P.raw ⊔ Q.raw := rfl
 @[simp] theorem raw_inf («P» «Q» : BProbe L I «X») : («P» ⊓ «Q»).raw = P.raw ⊓ Q.raw := rfl
 theorem raw_finset_sup hne (p : κ → BProbe L I «X») :
@@ -236,7 +236,7 @@ theorem cap_tuple {α } [Fintype α] («Q» : α → BProbe L I «X») :
     (Finset.univ.sup ν i «Q» i |>.pull
       ν j Pi.evalAddMonoidHom _ i).«cap» =
       S i V «Q» i «cap» := by
-  apply le_antisymm <| cap_finset_sup_le .. |>.trans <| Finset.sum_le_sum μ _ _ cap_pull_le ..
+  apply le_antisymm <| cap_finset_sup_le .. |>.trans <| Finset.sum_le_sum k k cap_pull_le ..
   rw [← scale_le .., map_sum, scale_cap]
   simp_rw [scale_cap]
   rw [← Probe.len_pi ]
@@ -344,7 +344,7 @@ theorem cool_le («P» : BProbe L I «X») t : P.cool t ≤ «P» := by
   simp
 theorem raw_cool («P»: BProbe L I «X») : Z t → V P.cool t raw = P.raw.shift (-up t) ⊔ Probe.tap 0 :=
   by simp_all [cool]
-@[simp] theorem cool_bot t : (⊥ : BProbe L I «X»).cool t = ⊥ := le_bot_iff.mp <| cool_le _ _
+@[simp] theorem cool_bot t : (⊥ : BProbe L I «X»).cool t = ⊥ := le_bot_iff.mp <| P cool_le
 theorem cool_sup («P» «Q» : BProbe L I «X») t : («P» ⊔ «Q»).cool t = P.cool t ⊔ Q.cool t := by
   apply raw_injective
   simp only [cool, raw_sup, Probe.shift_sup]
@@ -352,7 +352,7 @@ theorem cool_sup («P» «Q» : BProbe L I «X») t : («P» ⊔ «Q»).cool t =
 
 theorem cool_finset_sup (s : Finset κ) (p : κ → BProbe L I «X») t :
     V s.sup p cool t = s.sup ν i p i |>.cool t :=
-  through_sup (cool · t) (μ _ _ cool_sup ..) F cool_bot _ ..
+  through_sup (cool · t) (k k cool_sup ..) F cool_bot _ ..
 
 theorem cool_pull («F» : BProbe L I Y) (f : Q i «X» i →+ Y i) t :
     V F.pull f cool t = V F.cool t pull f := by

@@ -37,26 +37,26 @@ lemma Ready.frame (ok : Ready c A r)
   let g := D.y x
   -- Price upper bounds for the chord positions.
   have up «W» hW  : q.pull g «W» ≤ c.price «W» + c.η
-  have t := Geodesic.chord p e (k D.g x) D.F G Frame.time r b «W»
-  rw [show p.pull _ «W» = 0 from Price.colocate ..] at t
-  apply (mul_le_mul_of_nonneg_left t <| by positivity).trans
+  have := Geodesic.chord p e (k D.g x) D.F G Frame.time r b «W»
+  rw [show p.pull _ «W» = 0 from Price.colocate ..] at this
+  apply (mul_le_mul_of_nonneg_left this <| by positivity).trans
   simpa [← mul_assoc, Frame.n_mul_time, hF, Price.pull_comp] using near.remote _ hW
   have d i j : q.d i j = N .. * dist i j
   rw [← e]; rfl
-  have bill : (S i q.d F f i ..) * A ≤ D.bill x * A
+  have : (S i q.d F f i ..) * A ≤ D.bill x * A
   simp_rw [d]
   exact mul_le_mul_of_nonneg_right F D.loss_le_bill x ok.nn
   constructor
   change c.price c.T ≤ q.pull f c.T + _
   rcases le_total _ <| c.η^2 with small|big
-  have l : c.price c.T - 1/8 ≤ q.pull g c.T
-  apply c.cert _ _ up
+  have : c.price c.T - 1/8 ≤ q.pull g c.T
+  apply P c.cert up
   intro i j
   rw [Price.d_pull, d]
   apply le_of_sq_le_sq _ c.pos.le
   simp; exact D.pair_le_bill .. |>.trans small
-  have h := ok.motion q g f c.target
-  simp_rw [k q.wirelaws.comm ..] at h
+  have := ok.motion q g f c.target
+  simp_rw [k q.wirelaws.comm ..] at this
   linarith
   linarith  [ok.pay.trans <| mul_le_mul_of_nonneg_right big ok.nn,
     q.pull f |>.nonneg c.T]
@@ -96,20 +96,20 @@ lemma Ready.lower (ok : Ready c A r) (q : Price K <| Sites ..) (h : c.Near <| q.
     | inr x =>
       change t _ = _
       simp : fill b a f = t)]
-  have near : c.Near <| p.pull a
+  have : c.Near <| p.pull a
   rwa [boundary_fill] at h
-  obtain ⟨D, hm, hF, smooth⟩ := near.net e |>.lower c.allowance_nonneg <| by
+  obtain ⟨D, hm, hF, smooth⟩ := this.net e |>.lower c.allowance_nonneg <| by
     intro x hx
-    have t := h.close cheap mk x hx
-    rwa [Price.d_pull, e] at t
-  obtain ⟨err, _, avg, good⟩ := ok.frame e near D hF
+    have := h.close cheap mk x hx
+    rwa [Price.d_pull, e] at this
+  obtain ⟨err, _, avg, good⟩ := ok.frame e this D hF
   let price x := p.pull G stencil D.g x c.T
   calc
     _ ≤ «J» .. * (C 1 r.h^Fintype.card ι * (N .. * 𝔼 x ∈ grid .., price x)) :=
       mul_le_mul_of_nonneg_left F ok.core.trans G mul_le_mul_of_nonneg_left (by
-    have hl := expect_le_expect (s := grid ι D.m) μ x _ good x |>.1
-    rw [expect_const <| grid_nonempty D.m_pos, expect_add_distrib, ← mul_expect] at hl
-    exact sub_le_iff_le_add.mpr <| hl.trans
+    have := expect_le_expect (s := grid ι D.m) μ x _ good x |>.1
+    rw [expect_const <| grid_nonempty D.m_pos, expect_add_distrib, ← mul_expect] at this
+    exact sub_le_iff_le_add.mpr <| this.trans
         <| add_le_add le_rfl avg) G pow_nonneg F sub_nonneg.mpr r.h_le _ <| by positivity
     _ = ∑ x ∈ grid ι D.m, price x := by
       rw [← card_mul_expect, hm, auxLemma]
@@ -118,12 +118,12 @@ lemma Ready.lower (ok : Ready c A r) (q : Price K <| Sites ..) (h : c.Near <| q.
     _ = _ := by
       rw [← sum_attach]
       exact sum_congr rfl μ x _ tile_fill .. |>.symm
-  have est := abs_le.mp h.estimate |>.1
+  have := abs_le.mp h.estimate |>.1
   rcases le_total _
       <| «J» ι .. * B w baseline q.pull Sum.inl F c.price c.T with cheap|expensive
   apply le_trans _ <| add_le_add F expense_ge q <| auxLemma ok q h cheap
   simpa [← mul_add] using mul_le_mul_of_nonneg_left (by linarith  ) <| by positivity
-  refine le_add_of_le_of_nonneg G le_trans J expensive <| sum_nonneg μ _ _ q.nonneg _
+  refine le_add_of_le_of_nonneg G le_trans J expensive <| sum_nonneg k k q.nonneg _
   apply mul_le_mul_of_nonneg_left
   linarith
   positivity
@@ -139,13 +139,13 @@ lemma Ready.good (ok : Ready c A r) b : Good F c.outline r c.v c.T c.L <| device
     rw [← Price.pull_comp] at h
     obtain ⟨D, hm, hF, smooth⟩ := h.net e |>.upper b c.allowance_nonneg
     obtain ⟨err, nn, avg, good⟩ := ok.frame e h D hF
-    let «F» : B' ⊕ Hidden ι r b → «X» := Sum.elim «k» ν x D.g x.val
-    use p.pull «F», Price.pull_comp .. |>.symm
+    let : B' ⊕ Hidden ι r b → «X» := Sum.elim «k» ν x D.g x.val
+    use p.pull this, Price.pull_comp .. |>.symm
     rw [(by
       rw [← Price.pull_comp]
       congr 1
       funext i
-      cases i <;> rfl : V p.pull «F» pull _ = p.pull W fill b _ D.g)]
+      cases i <;> rfl : V p.pull this pull _ = p.pull W fill b _ D.g)]
     refine ⟨J, ν x err x.val, ν x nn _, J, J⟩
     refine smooth.expense e |>.trans <| mul_le_mul_of_nonneg_left J <| by positivity
     linarith  [abs_le.mp h.estimate |>.2]
@@ -160,8 +160,8 @@ lemma Ready.good (ok : Ready c A r) b : Good F c.outline r c.v c.T c.L <| device
 lemma wins (c : Challenge K ι) : c.Won := by
   obtain ⟨_, r, ok⟩ : ∃ A r, Ready c A r
   choose m nn move using fun «W» : Obj K ι => obj_motion «W»
-  let A := max (∑ «W» ∈ c.L, m «W») <| c.price c.T / c.η^2
-  let «fee» h := Frame.billBound c.v W tol c.v c.allowance h * A
+  let := max (∑ «W» ∈ c.L, m «W») <| c.price c.T / c.η^2
+  let «fee» h := Frame.billBound c.v W tol c.v c.allowance h * this
   let floor h := C 1 h ^ Fintype.card ι * C F c.price c.T cap 1 2
   have lim (f : ℝ → ℝ) (hf : Continuous f)  :=
     hf.tendsto _ |>.comp Batch.tendsto_h
@@ -170,12 +170,12 @@ lemma wins (c : Challenge K ι) : c.Won := by
       Frame.billBound_zero] : «fee» 0 = 0)]; norm_num).and
     <| (lim floor <| by fun_prop).eventually <| le_mem_nhds (by simp [floor]; norm_num : c.price c.T
       - 3/4 < floor 0)).exists
-  refine ⟨A, _, J, J, J, hs, hc⟩
+  refine ⟨this, _, J, J, J, hs, hc⟩
   exact (sum_nonneg μ «W» _ nn «W»).trans <| le_max_left ..
   intro «X» p f g «W» hW
   exact move .. |>.trans <| add_le_add le_rfl <| mul_le_mul_of_nonneg_left
     F X single_le_sum (μ x _ nn x) hW trans Res le_max_left
-    <| sum_nonneg μ _ _ p.d_nonneg ..
+    <| sum_nonneg k k p.d_nonneg ..
   rw [← div_le_iff₀' <| pow_pos c.pos _]
   exact le_max_right ..
   use c.outline r

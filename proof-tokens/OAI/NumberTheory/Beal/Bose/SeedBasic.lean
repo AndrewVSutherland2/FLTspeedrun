@@ -80,12 +80,12 @@ theorem value_eq [Fintype <| Index b] : value A x = ∏ p, slot A F x p := by
   exact Subsingleton.elim ..
 
 theorem value_finOrder : IsOfFinOrder <| value A x :=
-  Finset.prod_induction _ IsOfFinOrder (μ _ _ IsOfFinOrder.mul)
-    (by simp) μ _ _ slot_finOrder ..
+  Finset.prod_induction _ IsOfFinOrder (k k IsOfFinOrder.mul)
+    (by simp) k k slot_finOrder ..
 
 theorem value_integral : IsIntegral ℤ <| value A x :=
-  Finset.prod_induction _ _ (μ _ _ IsIntegral.mul)
-    isIntegral_one μ _ _ slot_integral ..
+  P Finset.prod_induction (k k IsIntegral.mul)
+    isIntegral_one k k slot_integral ..
 
 @[simp] theorem norm_embedding_value (σ : A →+* ℂ) (x : Seed b) : ‖σ <| value A x‖ = 1 :=
   V σ.toMonoidHom.isOfFinOrder Res value_finOrder norm_eq_one
@@ -103,26 +103,26 @@ theorem tends_log_card : Tendsto (ν b log w Nat.card Seed b / b) atTop <| 𝓝 
   exact div_nonneg (log_nonneg <| by exact_mod_cast Nat.card_pos) hb
   filter_upwards [eventually_gt_atTop _,
     tends_cutoff.eventually <| eventually_ge_atTop 1] with b hb hd
-  have hd' : OVal T F cutoff b ℝ
+  have : OVal T F cutoff b ℝ
   exact_mod_cast hd
-  rw [div_le_div_iff₀ hb hd']
+  rw [div_le_div_iff₀ hb this]
   linear_combination (cutoff b : ) * (by
-    let d : ℝ := cutoff b
-    have hd : 1 ≤ d
-    unfold d; exact_mod_cast hd
+    let : ℝ := cutoff b
+    have hd : 1 ≤ this
+    unfold this; exact_mod_cast hd
     unfold Seed
-    rw [Nat.card_pi, Nat.cast_prod, log_prod μ _ _ Nat.cast_ne_zero.mpr Nat.card_pos.ne']
-    refine le_trans (b := S _ 2 * d * d) (Finset.sum_le_sum μ i _ J) J
+    rw [Nat.card_pi, Nat.cast_prod, log_prod k k Nat.cast_ne_zero.mpr Nat.card_pos.ne']
+    refine le_trans (b := S _ 2 * this * this) (Finset.sum_le_sum μ i _ J) J
     rw [Nat.card_fin, q, Nat.cast_pow, log_pow, Nat.cast_add, Nat.cast_one]
     apply mul_le_mul_of_nonneg _ (V log_le_self F Nat.cast_nonneg _ trans <| by
-      unfold d; exact_mod_cast i.property.le) _ <| zero_le_one.trans hd
+      unfold this; exact_mod_cast i.property.le) _ <| zero_le_one.trans hd
     linarith
     positivity
     simp
     apply (mul_le_mul_of_nonneg_right (by
-    simpa [d] using Nat.cast_le (α := ℝ) |>.mpr <| Fintype.card_le_of_embedding <| embed b :
-      Fintype.card _ ≤ d) <| by positivity).trans_eq
-    ring : log w Nat.card Seed b ≤ 2 * cutoff b ^ 3) + 2 * (pow_le_pow_left₀ hd'.le
+    simpa [this] using Nat.cast_le (α := ℝ) |>.mpr <| Fintype.card_le_of_embedding <| embed b :
+      Fintype.card _ ≤ this) <| by positivity).trans_eq
+    ring : log w Nat.card Seed b ≤ 2 * cutoff b ^ 3) + 2 * (pow_le_pow_left₀ this.le
         w Nat.floor_le sqrt_nonneg _ 4).trans_eq
     F sqrt_sqrt_pow hb.le
 

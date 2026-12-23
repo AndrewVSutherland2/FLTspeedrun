@@ -92,16 +92,15 @@ lemma width_triangle a b c : width {a, b, c} = perim3 a b c := by
   constructor
   fun_prop
   exact stdGaussian_map <| LinearIsometryEquiv.neg ℝ
-  have hi := integrable s |>.aestronglyMeasurable
-  have hn : Integrable (ν g support ..) «μ» := hμ.integrable_comp hi |>.mpr <| integrable s
+  have := integrable s |>.aestronglyMeasurable
+  have hn : Integrable (ν g support ..) «μ» := hμ.integrable_comp this |>.mpr <| integrable s
   have heq := integral_congr_ae («μ» := «μ») <| .of_forall eq
-  have hab : Integrable (ν g |⟪a-b, g⟫| + |⟪b-c, g⟫|) «μ» := integ _ |>.abs.add V integ _ abs
+  have : Integrable (ν g |⟪a-b, g⟫| + |⟪b-c, g⟫|) «μ» := integ _ |>.abs.add V integ _ abs
   rw [integral_add F integrable _ hn, (by
     rw [← integral_map hμ.measurable.aemeasurable  <| by rwa [hμ.map_eq], hμ.map_eq] : ∫ g, support
       s (-g) ∂«μ» = ∫ g, support s g ∂«μ»), integral_div,
-    integral_add hab V integ _ abs,
+    integral_add this V integ _ abs,
     integral_add V integ _ abs V integ _ abs] at heq
-
   rw [width_eq, perim3, dist_eq_norm, dist_eq_norm, dist_eq_norm]
   linarith  [congrArg (√ M 2 Real.pi * ·) heq, abs_projection <| a-b, abs_projection <| b-c,
     abs_projection <| c-a]
@@ -121,7 +120,7 @@ lemma far (hs : s.Nonempty) {ε } : OVal ε → E z (Local x s ‖x‖ < ‖z‖
   rw [ins <| Finset.insert_nonempty .., ins hs, ins <| Finset.singleton_nonempty _,
     support_one, inner_neg_left, real_inner_smul_left]
   grind
-  have ev := (by
+  have := (by
     rw [← integral_zero ..]
     refine tendsto_integral_filter_of_dominated_convergence _ J J
       V integrable s abs J
@@ -129,15 +128,14 @@ lemma far (hs : s.Nonempty) {ε } : OVal ε → E z (Local x s ‖x‖ < ‖z‖
     refine .of_forall ν r .of_forall ν g J
     rw [hd, Real.norm_eq_abs, abs_of_nonneg <| le_max_left ..]
     exact max_le F abs_nonneg _ <| X sub_le_self _ F abs_nonneg _ trans <| le_abs_self _
-
     filter_upwards [projection_ae hu] with g hg
     apply tendsto_const_nhds.congr'
     filter_upwards [eventually_ge_atTop _] with r hr
     rw [hd, abs_mul, max_eq_left]
     exact w sub_nonpos.mpr V div_le_iff₀ F abs_pos.mpr hg mp w hr.trans le_abs_self _ :
       Tendsto (∫ g, D · g ∂«μ») atTop <| 𝓝 0).const_mul √ M 2 Real.pi
-  rw [mul_zero] at ev
-  obtain ⟨r, hsmall, hr⟩ := (V ev.eventually F ge_mem_nhds he and
+  rw [mul_zero] at this
+  obtain ⟨r, hsmall, hr⟩ := (V this.eventually F ge_mem_nhds he and
     <| eventually_gt_atTop <| s.sup' hs norm / ‖«u»‖).exists
   refine ⟨z r, μ x hx Finset.le_sup' norm hx |>.trans_lt J, J⟩
   rw [norm_smul]
@@ -210,11 +208,10 @@ lemma step {t «u» } (ht : k.start ≤ t) (hu : t ≤ «u»)
   have auxLemma {x } hx  g : ⟪x, g⟫ ≤ support s g
   rw [support, dite_eq_left _]
   exact Finset.le_sup' (⟪·, g⟫) hx
-  have hs : s.Nonempty := .intro _ hb
   obtain ⟨r, q, p, hg⟩ := k.repr g
   have he z : ⟪k.x z, g⟫ = r * z + p
   rw [hg, k.hx, k.yx, mul_zero, add_zero]
-  simp  [ins hs, ins <| Finset.insert_nonempty .., ins <| Finset.singleton_nonempty _]
+  simp  [ins <| .intro _ hb, ins <| Finset.insert_nonempty .., ins <| Finset.singleton_nonempty _]
   apply max_diff <| auxLemma hb g
   rcases le_total 0 r with hr|hr
   simpa only [he] using le_max_of_le_left <| by gcongr
@@ -226,23 +223,23 @@ lemma step {t «u» } (ht : k.start ≤ t) (hu : t ≤ «u»)
   rw [he, he] at htu
   by_contra! hr
   linarith  [ mul_le_mul_of_nonpos_left hu hr.le]
-  rw [support, dite_eq_left hs]
+  rw [support, dite_eq_left <| .intro _ hb]
   apply Finset.sup'_le
   intro c hc
   rcases k.above c hc |>.eq_or_lt with hz|hp
   apply le_max_of_le_left
   rw [he, hg, ← hz]
   linarith  [mul_le_mul_of_nonneg_left (k.nearest _ hc hz.symm |>.trans ht) hr]
-  have hb' := htb _ hc hp |>.1
+  have := htb _ hc hp |>.1
   have proj {z } (hz : z ∈ k.win b) :
       (⟪c, g⟫ - ⟪k.x z, g⟫) * k.y b ≤ (⟪b, g⟫ - ⟪k.x z, g⟫) * k.y c
   rw [he, hg, hg]
   linarith  [mul_le_mul_of_nonneg_left
-    (div_le_div_iff₀ hp hb' |>.mp (hz _ hc hp).2) hr]
+    (div_le_div_iff₀ hp this |>.mp (hz _ hc hp).2) hr]
   rcases le_total ⟪b, g⟫ ⟪k.x t, g⟫ with h|h
-  refine le_max_of_le_left <| mul_le_mul_iff_left₀ hb' |>.mp J
+  refine le_max_of_le_left <| mul_le_mul_iff_left₀ this |>.mp J
   linarith  [proj htb, mul_le_mul_of_nonneg_right h hp.le]
-  refine le_max_of_le_right <| mul_le_mul_iff_left₀ hb' |>.mp J
+  refine le_max_of_le_right <| mul_le_mul_iff_left₀ this |>.mp J
   rcases le_total F k.y b _ with h'|h'
   linarith only [proj hub, mul_le_mul_of_nonpos_left h' <| sub_nonpos.mpr hbu.le]
   linarith  [proj htb, mul_le_mul_of_nonneg_left h' <| sub_nonneg.mpr h]
@@ -267,12 +264,12 @@ theorem chain (q : Finset Plane → ℝ) {z } : s.Nonempty → (Local v s ‖v�
   let h v := ⟪v-z, z⟫
   let j v := ⟪v-z, orth z⟫
   have hn v hv  : h v < 0
-  have hne : v-z ≠ 0 := (hz <| sub_eq_zero.mp · ▸ hv)
-  have hpos : OVal ‖v-z‖^2
+  have : v-z ≠ 0 := (hz <| sub_eq_zero.mp · ▸ hv)
+  have : OVal ‖v-z‖^2
   positivity
   unfold h
   rw [inner_sub_left, real_inner_self_eq_norm_sq]
-  rw [norm_sub_sq_real] at hpos
+  rw [norm_sub_sq_real] at this
   linarith  [ pow_le_pow_left₀ F norm_nonneg v G hm _ hv 2]
   obtain ⟨«u», hu, hslope⟩ := Finset.exists_min_image s (ν v j v / -h v) hs
   let m := j «u» / -h «u»
@@ -281,7 +278,7 @@ theorem chain (q : Finset Plane → ℝ) {z } : s.Nonempty → (Local v s ‖v�
     mk «u» Finset.mem_filter.mpr mk hu sub_eq_zero.mpr X div_mul_cancel₀ _ F neg_ne_zero.mpr X hn
         «u» hu ne symm
   obtain ⟨has, hya⟩ := Finset.mem_filter.mp ha
-  have nz : ‖z‖ ≠ 0
+  have : ‖z‖ ≠ 0
   apply norm_ne_zero_iff.mpr
   intro e; simpa [h, e] using hn a has
   let x t := cap t F h a • C a z + z
@@ -316,27 +313,27 @@ theorem chain (q : Finset Plane → ℝ) {z } : s.Nonempty → (Local v s ‖v�
   obtain ⟨«k», hk, e⟩ := auxLemma hs hz hm
   by_contra! bad
   let «F» := {t | k.start ≤ t ∧ q s < q F k.stage t}
-  have hn : F.Nonempty
+  have : F.Nonempty
   use 0
   constructor
   exact hk.le
   simpa [Frame.stage, e]
   have hb : k.start ∈ lowerBounds «F» := μ _ ht ht.1
-  have hl := le_csInf hn hb
+  have hl := le_csInf this hb
   have hw : tail t w 𝓝 sInf «F» Local b s t ∈ k.win b → sInf «F» ∈ k.win b
   apply eventually_all_finset s |>.mpr
   intro b _
   by_cases h : sInf «F» ∈ k.win b
-  exact .of_forall μ _ _ h
+  exact .of_forall k k h
   exact k.closed_win b |>.isOpen_compl.eventually_mem h |>.mono names _ hu ht hu ht |>.elim
   obtain ⟨«u», hu, he⟩ := (mem_closure_iff_frequently.mp
-    <| csInf_mem_closure hn mk _ hb).and_eventually hw |>.exists
+    <| csInf_mem_closure this mk _ hb).and_eventually hw |>.exists
   obtain ⟨b, hb', hw'⟩ := k.cover «u»
-  have hq := hu.2.trans_le <| h <| k.step hl G csInf_le ⟨_, hb⟩ hu hb' W he b hb' hw' hw'
+  have := hu.2.trans_le <| h <| k.step hl G csInf_le ⟨_, hb⟩ hu hb' W he b hb' hw' hw'
   rcases hl.eq_or_lt with e|lt
-  simp [Frame.stage, ← e, Finset.insert_eq_of_mem k.contact] at hq
+  simp [Frame.stage, ← e, Finset.insert_eq_of_mem k.contact] at this
   obtain ⟨v, hv, h₁, h₂⟩ := (eventually_nhdsWithin_of_eventually_nhds hw |>.and
     <| Ioo_mem_nhdsLT lt).exists
   obtain ⟨c, hc, hc'⟩ := k.cover v
   exact h₂.not_ge <| csInf_le ⟨_, hb⟩
-    mk h₁.le hq.trans_le <| h <| k.step h₁.le h₂.le hc hc' <| hv c hc hc'
+    mk h₁.le this.trans_le <| h <| k.step h₁.le h₂.le hc hc' <| hv c hc hc'

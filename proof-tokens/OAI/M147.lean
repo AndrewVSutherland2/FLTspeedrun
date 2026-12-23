@@ -1,528 +1,1318 @@
-import OAI.NumberTheory.Transcendence.Tensor.Flat.Profile
--- From OAI/NumberTheory/Transcendence/Tensor/Price/Width.lean:
+import OAI.M143
+import OAI.NumberTheory.Beal.PrimeEstimate.ErrorTerm
+import OAI.NumberTheory.Beal.Spectral.Basic
+import OAI.NumberTheory.Beal.WeightedSum
+import OAI.NumberTheory.Beal.WindowPrice.Recession
+import OAI.NumberTheory.Transcendence.Arith.Gauge.Minkowski
+import OAI.NumberTheory.Transcendence.Arith.Place.Budget
+-- From OAI/NumberTheory/Beal/NeutralSubstitution/Periods.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
--- From OAI/NumberTheory/Transcendence/Tensor/Flat/Upgrade.lean:
+-- From OAI/NumberTheory/Beal/NeutralSubstitution/Minkowski.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
-/-!
-# The diagonal mask
-
-To add one point `c` to a shared label, at the same time we want to
-extract an independent wire between `a` and `b` (two existing points).
-Think of the mask as having five ports: at `a` an old label value
-and a wire endpoint, similarly at `b`, at `c` the new label value.
-
-When the two old labels agree, it tests that the new one also agrees,
-and that wire endpoints agree. We allow arbitrary Boolean values of
-the mask otherwise.
-
-Use the same linear and quadratic constraints as the triangle bound
-in `Tensor.Price.Width`, now as a single zero-sum test on three
-codewords.
-Over any field of characteristic zero a cyclic zero-sum test on `n`
-values costs at most `3*n` pure terms by interpolation. Apply this
-separately in each coordinate. The extra constant per digit is absorbed
-by taking wide digits, so the asymptotic cost remains the triangle bound.
--/
-/-!
-# Mean width from the monotonicity of the price discrepancy
-
-Attach a cap and extract a wire, keeping track of the change in price.
-For a tight price, the overhead minus the width cannot increase along
-a chain of caps. Adding points in order of increasing norm gives an
-upper bound. For the reverse bound, add distant antipodes and drop all
-the original sites. The surviving wire has almost the full width.
--/
+-- From OAI/NumberTheory/Beal/NeutralSubstitution/Auxiliary.lean:
+-- Revised for ShortFLT9, adapted from OpenAI.
+-- From OAI/NumberTheory/Beal/NeutralSubstitution/Balance.lean:
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
--- Revised for ShortFLT9, adapted from OpenAI.
+namespace OAI.NumberTheory.Beal.NeutralSubstitution
+open Real Filter Topology
+section
+variable (I D : Band)
+
+/-- Denominator primes. -/
+def denominators :=
+  PrimeEstimate.primes F log cap D.lo I.lo \ PrimeEstimate.primes F log cap D.hi I.hi
+
+/-- Sum of logs of denominator primes. -/
+def denLog := ∑ p ∈ denominators I D, log p.val
+variable {I D p}
+
+lemma mem_denominators :
+    p ∈ denominators I D ↔
+      p.val * I.lo ≤ D.lo ∧ D.hi < p.val * I.hi := by
+  simp [denominators, PrimeEstimate.mem_primes, log_le_log_iff F prime_pos _ <| div_pos D.pos I.pos,
+    log_le_log_iff F prime_pos _ <| div_pos D.hi_pos I.hi_pos,
+    le_div_iff₀ I.pos, le_div_iff₀ I.hi_pos]
+
+lemma denominators_band (hp : p ∈ denominators I D) : D ≤ I.scale _ F prime_pos p :=
+  Band.le_iff.mpr ⟨mem_denominators.mp hp |>.1, (mem_denominators.mp hp).2.le⟩
+
+lemma denominators_anti I : Antitone <| denominators I := fun D D' h p hp => mem_denominators.mpr
+    mk F (mem_denominators.mp hp).1.trans (Band.le_iff.mp h).1 (Band.le_iff.mp h).2.trans_lt
+        (mem_denominators.mp hp).2
+
+lemma denominators_large I A :
+    E «B» Q D «B» ≤ D.lo → Local p G denominators I D A ≤ T p.val ℝ :=
+  mk _ fun D h _p hp => le_of_mul_le_mul_right
+    F h.trans V D.lt.trans (mem_denominators.mp hp).2 le I.hi_pos
+variable (h : PrimeEstimate.Result)
+include h
+
+lemma theta_limit :
+    Tendsto (ν x (∑ p ∈ PrimeEstimate.primes <| log x, log p.val) / x) atTop <| 𝓝 1 := by
+  obtain ⟨c, hc, hc'⟩ := h.theta
+  have : Tendsto (ν x exp _) .. :=
+    tendsto_exp_neg_atTop_nhds_zero.comp <|
+      Tendsto.const_mul_atTop hc <| tendsto_sqrt_atTop.comp tendsto_log_atTop
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  apply squeeze_zero' (.of_forall k norm_nonneg _) _ this
+  filter_upwards [eventually_gt_atTop 0, tendsto_log_atTop.eventually hc'] with x hx h'
+  rw [exp_sub, exp_log hx] at h'
+  rwa [Real.norm_eq_abs, div_sub_one hx.ne', abs_div, abs_of_pos hx, exp_neg, div_le_iff₀ hx,
+    mul_comm]
+
+omit h in
+/-- A band of logarithmic length `g`, starting at `exp t`. -/
+def logBand {g : ℝ} : OVal g → ℝ → Band :=
+  μ hg t ⟨_, exp g * exp t, exp_pos _, lt_mul_of_one_lt_left F exp_pos _
+      <| one_lt_exp_iff.mpr hg⟩
+
+omit h in
+@[simp] lemma logBand_lo {g } (hg : OVal g) t : X logBand hg t lo = exp t := rfl
+
+omit h in
+@[simp] lemma logBand_hi {g } (hg : OVal g) t : X logBand hg t hi = exp g * exp t := rfl
+
+lemma scale_limit {a } (ha : OVal a) :
+    Tendsto (ν t (∑ p ∈ PrimeEstimate.primes <| log <| a * exp t, log p.val) / exp t)
+      atTop <| 𝓝 a := by
+  have := V V theta_limit h comp G Tendsto.const_mul_atTop ha tendsto_exp_atTop mul_const a
+  grind
+
+lemma denLog_limit I {g } (hg : OVal g) (hg' : g < I.len) :
+    Tendsto (ν t denLog I G logBand hg t / exp t)
+      atTop <| 𝓝 <| 1 / I.lo - exp g / I.hi := by
+  let := div_pos F exp_pos g I.hi_pos
+  refine Tendsto.congr' (.of_forall ν t J)
+    <| X scale_limit h F one_div_pos.mpr I.pos sub
+      <| scale_limit h <| this
+  dsimp
+  rw [denLog, denominators, logBand_lo, logBand_hi,
+      X one_div_mul_eq_div I.lo F exp t symm,
+      mul_div_right_comm _, Finset.sum_sdiff_eq_sub, sub_div]
+  intro p hp
+  rw [PrimeEstimate.mem_primes] at *
+  exact hp.trans <| log_le_log G mul_pos this F exp_pos t
+    <| mul_le_mul_of_nonneg_right (by
+    rw [div_le_div_iff₀ I.hi_pos I.pos, one_mul, ← le_div_iff₀ I.pos, ← Band.exp_len]
+    exact exp_le_exp.mpr hg'.le) V exp_pos t le
+end
+
+/-! ### Periods and coverings -/
+
+/-- Two phases agree to within `δ`, modulo `L`. -/
+def Close (δ L x y : ℝ)  := ∃ n : ℤ, |x - y - n * L| ≤ δ
+
+lemma mesh {x d } : Z x → OVal d → ∃ n : ℕ, T n ℝ ≤ x/d ∧ |n*d - x| ≤ d := by
+  intro hx hd
+  have := Nat.floor_le <| div_nonneg hx hd.le
+  exact receipt _ this abs_le.mpr <| by
+    constructor
+    linarith [w V div_lt_iff₀ hd mp Nat.lt_floor_add_one cap x d]
+    linarith [le_div_iff₀ hd |>.mp this]
+
+lemma tune {d δ L y t x D } {n : ℕ} : (Close d L x <| y - t) → Close δ L D d → n * δ ≤ d →
+    |n*d - x| ≤ d → Close M 3 d L B t M n D y :=
+  by
+  rintro ⟨«k», hk⟩ ⟨m, hm⟩ _ _
+  use «k» + n * m
+  push_cast
+  calc
+    _ = |C C x C y t M «k» L + n * C C D d M m L + C M n d x| := by ring
+    _ ≤ |x - C y t - «k»*L| + |n * C C D d M m L| + |n*d - x| :=
+      abs_add_le ..|>.trans <| add_le_add_left Res abs_add_le _
+    _ ≤ _ := by
+      simp
+      linarith [mul_le_mul_of_nonneg_left hm <| Nat.cast_nonneg  n]
+
+/-- Coverage of positive frequencies by shifts by powers of a prime. -/
+def Covers (p : Nat.Primes) {ι : Type} (D : ι → Band)  :=
+  Q «u» OVal «u» → ∃ (i : ι) (n : ℤ), T p.val ℝ ^n * «u» ∈ D i
+
+lemma Covers.scale {p ι } {D : ι → Band}
+    (h : Covers p D) {c } hc : Covers p ν i D i |>.scale c hc := by
+  intro «u» hu
+  obtain ⟨i, n, hn⟩ := h _ <| div_pos hu hc
+  use i, n
+  simpa [Band.mem_scale, mul_div_assoc]
+
+/-- Given a band predicate satisfied syndetically at infinity, for bands
+of constant log-frequency width, select a cover by controlled number of
+such bands. Their frequencies may be shifted above arbitrary thresholds,
+even depending on the prime. -/
+lemma covering (hpnt : PrimeEstimate.Result) {N } (f : Fin N → ℝ)
+    {g } (hg : OVal g) (A : ℝ → Prop) (h : tail t atTop E i A <| t + f i) :
+    ∃ «C» > 0, Q «R» E p «R» ≤ log p.val ∧
+      ∃ m : ℕ, m ≤ «C» * log p.val ∧
+      Q «B» ∃ t : Fin m → ℝ, (Q i «B» ≤ t i ∧ A F t i) ∧
+        Covers p ν i logBand hg <| t i := by
+  have auxLemma (hpnt ) «R» {N } (f : Fin N → ℝ)
+    (A : ℝ → Prop) (h : tail t atTop E i A <| t + f i) {ε } : OVal ε → ∃ p : Nat.Primes, «R»
+        ≤ log p.val ∧
+      R «B» y ∃ t ≥ «B», A t ∧ Close ε F log p.val t y
+  have auxLemma (hpnt ) «R» N {ε } : OVal ε → ∃ «P» : Fin N → Nat.Primes,
+    (Q i «R» ≤ log V «P» i val) ∧
+      ∃ «T» ≥ 0, ∀ y : Fin N → ℝ, ∃ x ∈ Set.Icc 0 «T»,
+        Q i Close ε F log V «P» i val x <| y i
+  have auxLemma (hpnt : PrimeEstimate.Result) {δ } (hδ )
+    {ι } [Fintype ι] (L : ι → ℝ) (hL : Q i OVal L i) d «R» :
+    ∃ p : Nat.Primes, «R» ≤ log p.val ∧ Q i Close δ F L i F log p.val d
+  obtain ⟨c, hc, hc'⟩ := hpnt.exists_prime
+  have hfact i : Fact _ := ⟨hL i⟩
+  let a i : AddCircle <| L i := T 1 ℝ
+  obtain ⟨n, hn, ⟨p, hp, hp'⟩, he, hR⟩ := ((mapClusterPt_zero_atTop_nsmul a |>.frequently
+    (p := ν x ‖x‖ < δ / 2)
+    <| continuous_norm.continuousAt.eventually <| gt_mem_nhds <| by simpa ).and_eventually
+    <| tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds (g := k d).eventually
+      <| hc'.and <| (by
+    simp only [neg_mul]
+    exact w tendsto_exp_neg_atTop_nhds_zero.comp tendsto_sqrt_atTop.const_mul_atTop hc
+      |>.eventually_le_const <| half_pos hδ : tail x atTop exp (-c * √x) ≤ δ / 2).and <|
+        eventually_ge_atTop «R»).exists
+  use p, hR.trans hp.le
+  intro i
+  have := norm_le_pi_norm _ i |>.trans hn.le
+  simp only [Pi.smul_apply, a, ← AddCircle.coe_nsmul] at this
+  rw [AddCircle.norm_eq, nsmul_eq_mul, mul_one] at this
+  use round <| (L i)⁻¹ * n, abs_le.mpr <| by constructor <;> linarith [abs_le.mp this |>.1,
+    (abs_le.mp this).2]
+  intro hε
+  induction N generalizing ε with
+  | zero =>
+      use Fin.elim0,ν i Fin.elim0 i,0,le_rfl,k receipt 0 F Set.left_mem_Icc.mpr le_rfl ν i
+          Fin.elim0 i
+  | succ N ih =>
+    let d := ε / 3
+    have hd : OVal d
+    positivity
+    obtain ⟨«P», hP, «T», hT, hc⟩ := ih hd
+    let δ := d / u cap «T» d
+    obtain ⟨q, hq, hq'⟩ := auxLemma hpnt (δ := δ) (by positivity) (ν i log V «P» i val)
+        (k prime_log_pos _) ..
+    let D := log q.val
+    have hD : OVal D := prime_log_pos _
+    refine ⟨Fin.cons q «P», J, D + «T»/d*D, by positivity, J⟩
+    simpa [Fin.forall_fin_succ] using And.intro hq hP
+    intro y
+    obtain ⟨«k», hk⟩ := existsUnique_add_zsmul_mem_Ico hD .. |>.exists
+    rw [zsmul_eq_mul, zero_add] at hk
+    let t := y 0 + «k» * D
+    obtain ⟨x, hx, hxy⟩ := hc _
+    obtain ⟨n, hn, hn'⟩ := mesh hx.1 hd
+    have := hn.trans <| div_le_div_of_nonneg_right hx.2 hd.le
+    use t + n * D, ⟨add_nonneg hk.1 <| by positivity,
+      add_le_add hk.2.le <| mul_le_mul_of_nonneg_right this hD.le⟩
+    simp  [Fin.forall_fin_succ, Fin.cons_zero]
+    constructor
+    use «k» + n
+    dsimp [t, D]
+    push_cast
+    ring_nf
+    simpa using hε.le
+    intro i
+    simpa  [show ε = 3 * d by ring] using tune F hxy i F hq' i (by
+    rw [← mul_div_assoc, div_le_iff₀ <| by positivity, mul_comm ..]
+    exact mul_le_mul_of_nonneg_left F this.trans V lt_add_one _ le hd.le) hn'
+  intro hε
+  obtain ⟨«P», hP, «T», -, hc⟩ := auxLemma hpnt «R» N hε
+  by_contra! hbad
+  choose «B» y hy using ν i hbad _ <| hP i
+  have ht : tail t atTop Q i «B» i ≤ t + f i
+  rw [eventually_all]
+  intro i
+  filter_upwards [eventually_ge_atTop _] with t ht
+  exact sub_le_iff_le_add.mp ht
+  obtain ⟨t, ht⟩ := eventually_atTop.mp <| h.and ht
+  obtain ⟨x, hx, hxy⟩ := hc _
+  obtain ⟨⟨i, this⟩, hb⟩ := ht _ <| le_add_of_nonneg_right hx.1
+  apply hy i _ F hb i this
+  obtain ⟨«k», hk⟩ := hxy i
+  use «k»
+  rwa [show t+x+f i-y i = x - (y i - f i - t) by ring]
+  let d := g / 8
+  have hd : OVal d
+  positivity
+  use u cap 1 d
+  constructor
+  positivity
+  intro «R»
+  obtain ⟨p, hp, hc⟩ := auxLemma hpnt Res max f A h hd
+  have hL  := le_trans Res le_max_right hp
+  have hL'  := zero_lt_one.trans_le hL
+  let := ⌊log p.val / d⌋₊ + 1
+  use p, le_trans Res le_max_left hp, this
+  constructor
+  rw [add_mul, one_div_mul_eq_div]
+  simpa [this] using add_le_add F Nat.floor_le X div_pos hL' hd le hL
+  intro «B»
+  choose t ht ha ht' using fun i : Fin this => hc «B» <| i.val * d - g/2
+  use t, ν i mk F ht i ha i
+  intro «u» hu
+  obtain ⟨«k», hk, _⟩ := existsUnique_add_zsmul_mem_Ico hL' F log «u» 0
+  simp at hk
+  obtain ⟨n, hn, hn'⟩ := mesh hk.1 hd
+  let : Fin this := mk n Nat.lt_succ_iff.mpr <| Nat.le_floor <| hn.trans
+    <| div_le_div_of_nonneg_right hk.2.le hd.le
+  obtain ⟨j, hj⟩ := ht' this
+  use this, «k» + j
+  have := mul_pos G zpow_pos F prime_pos p B «k» j hu
+  rw [Band.mem_iff, logBand_lo, logBand_hi, ← exp_add, ← le_log_iff_exp_le this,
+    ← log_lt_iff_lt_exp this, log_mul X zpow_pos F prime_pos p _ ne' hu.ne',
+    log_zpow]
+  grind
+open NumberField OAI.NumberTheory.Transcendence.Arith Classical
+section
+variable {K} [Field K] [NumberField K]
+open OAI.NumberTheory.Transcendence.Arith.Gauge
+
+/-- A (two-entry) row. -/
+abbrev Row («R» : Type*) := Fin 2 → «R»
+
+/-- Bounds parallel to a frame. The two rows need not be orthogonal. -/
+structure Box (K : Type) where
+  b : Fin 2 → Row K
+  «w» : Fin 2 → ℝ
+namespace Box
+omit [NumberField K] in
+/-- Standard box. -/
+def std : Box K := mk Res Pi.basisFun 0
+variable («B» : Box K) (v : FinPlace K)
+
+omit [NumberField K] in
+def det  := B.b 0 0 * B.b 1 1 - B.b 0 1 * B.b 1 0
+
+omit [Field K] [NumberField K] in
+def vol  := S i B.w i
+def UnitDet  := v.abv B.det = 1
+def Exact  := Q i E a v.abv a = exp F B.w i
+
+def Contains x   :=
+  ∃ c : Fin 2 → K, (Q i v.abv F c i ≤ exp F B.w i) ∧ x = S i c i • B.b i
+@[simp] lemma unitDet_std : UnitDet std v := by simp [UnitDet, det, std]
+
+omit [NumberField K] in
+@[simp] lemma vol_std : (std : Box K).vol = 0 := by simp [std, vol]
+
+@[simp] lemma exact_std : Exact std v := by
+  intro
+  use 1
+  simp [std]
+
+lemma integral_std {x } (h : Contains std v x) i : v.abv F x i ≤ 1 := by
+  obtain ⟨c, hc, rfl⟩ := h
+  simpa [std, Pi.single_apply] using hc i
 
 /-!
-# One code for triangles and cap masks
+## Triangularization
 
-Encode labels by integer vectors, using a linear and a quadratic
-constraint. The quadratic constraint forces a squared norm to vanish.
-The cost per label of the two constraints together is asymptotically
-one label.
-
-The same code does two jobs. At three sites, each holding a pair of
-labels, compare one codeword along each side of the triangle. The three
-edge equalities force agreement on both labels, yielding the bound by
-half the perimeter. In `Tensor.Flat.Mask` we instead test a single sum
-of three codewords to add a new site and extract an independent wire.
+Scale the frame rows by elements whose absolute values are the two rounded
+radii. Pivot on the larger first entry. In the resulting triangle, fixing
+the first coordinate leaves just one scalar condition on the second.
 -/
-namespace OAI.NumberTheory.Transcendence.Tensor.Flat
-open OAI.NumberTheory.ExtendedRiemannHypothesis
-section
-namespace Cap.Code
-abbrev Vec «k» m := Fin «k» → Fin m
-abbrev Group' «k» m := (Fin «k» → ZMod M 4 m) × ZMod u («k» * m ^ 2)
 
-/-- Each cyclic zero-sum test on `n` values uses at most `3*n` interpolation terms. -/
-abbrev Terms «k» m := (Fin «k» → Fin M 3 M 4 m) × Fin M 3 u («k» * m ^ 2)
-variable {«k» m}
-def entry : Vec «k» m → Fin «k» → ℤ := μ x i x i
-
-def left (h «u» : Vec «k» m) : Group' «k» m :=
-  (ν i ↑(-entry h i - entry «u» i),
-    ↑(S i (-entry h i ^ 2 - 2 * entry h i * entry «u» i) : ))
-def right (h v : Vec «k» m) : Group' «k» m := (ν i ↑ G entry v i, ↑S i 2 * entry h i * entry v i)
-def top (g : Vec «k» m) : Group' «k» m := (ν i ↑ G entry g i, ↑S i entry g i ^ 2)
-
-lemma diag (h «u» v g : Vec «k» m) : left h «u» + right h v + top g = 0 ↔ g = h ∧ «u» = v := by
-  rw [left, right, top, Prod.ext_iff]
-  simp only [Prod.fst_add, Prod.snd_add, Prod.fst_zero, Prod.snd_zero,
-    funext_iff, Pi.add_apply, Pi.zero_apply, ← Int.cast_add,
-    ZMod.intCast_zmod_eq_zero_iff_dvd, ← Finset.sum_add_distrib]
-  constructor
-  · rintro ⟨lin, quad⟩
-    have e i : -entry .. - entry .. + entry .. + entry .. = 0
-    apply abs_eq_zero.mp
-    apply Int.eq_zero_of_dvd_of_nonneg_of_lt F abs_nonneg _ _ <| dvd_abs .. |>.mpr <| lin i
-    grind [ entry]
-    have eq i : -entry h i ^ 2 - 2 * entry h i * entry «u» i +
-        2 * entry h i * entry v i + entry g i ^ 2 = (entry g i - entry h i) ^ 2
-    grind
-    simp  [eq] at quad
-    have eq0  := by
-      apply Int.eq_zero_of_dvd_of_nonneg_of_lt _ _ quad
-      positivity
-      have b i : (entry g i - entry h i) ^ 2 ≤ m ^ 2
-      rw [← sq_abs]
-      apply pow_le_pow_left₀ <| abs_nonneg _
-      grind [ entry]
-      apply (Finset.sum_le_sum μ i _ b i).trans_lt
-      simp
-    rw [Finset.sum_eq_zero_iff_of_nonneg μ _ _ sq_nonneg _] at eq0
-    constructor <;> intro i
-    all_goals
-      have hg := sq_eq_zero_iff.mp <| eq0 _ <| Finset.mem_univ i
-      grind [entry]
-  rintro ⟨h1, h2⟩
-  rw [funext h1, funext h2]
-  simp
-
-/-- Split the block length as `k * d`. First choose enough digits `k`
-to amortize the quadratic constraint. Then enlarge each digit by taking
-`d` copies of the original alphabet, absorbing the fixed overhead. -/
-lemma efficient I [Finite I] [Nonempty I] {«w» ε } : Z «w» → OVal ε → ∃ n «k» m , OVal n ∧ OVal m
-    ∧ Nonempty ((Fin n → I) ≃ Vec «k» m) ∧
-      «w» * bits G Terms «k» m ≤ B M «w» F bits I ε * n := by
-  intro hw he
-  let := Fintype.ofFinite I
-  have hb := bits_nonneg I
-  obtain ⟨«k»,hk⟩ := exists_nat_gt <| 2 * «w» * bits I / ε
-  have hk'  := Nat.cast_pos  |>.mp <| lt_of_le_of_lt (by positivity) hk
-  have hr  := sub_pos.mpr <| div_lt_iff₀ he |>.mp hk
-  obtain ⟨d,hd⟩:= exists_nat_gt <| «w» * _ / C M «k» ε M M 2 «w» F bits I
-  let m := Fintype.card I ^ u d
-  refine ⟨u d*«k»,«k»,m,by positivity,pow_pos Fintype.card_pos _,⟨Fintype.equivOfCardEq J⟩,J⟩
-  simp [ m, pow_mul]
-  apply mul_le_mul_of_nonneg_left (by
-    have hm : 1 ≤ T m ℝ
-    exact_mod_cast Nat.one_le_iff_ne_zero.mpr <| NeZero.ne m
-    rw [bits_eq, Fintype.card_prod, Fintype.card_fun, Fintype.card_fin,
-      Fintype.card_fin, Fintype.card_fin,
-      ← show ↑ B «k» 2 = T «k» ℝ + 2 by simp, ← Real.logb_pow]
-    push_cast
-    rw [← Real.logb_mul (by positivity) <| by positivity]
-    apply Real.logb_le_logb_of_le
-    norm_num
-    positivity
-    rw [mul_pow]
-    apply le_trans <| mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-      G add_le_add_right (one_le_pow₀ hm (n := 2)) _ <| by positivity) <| by positivity
-    exact show T 12 ℝ ^ «k» = 3 ^ «k» * 4 ^ «k» by rw [← mul_pow]; norm_num ▸ le_of_eq
-        (by ring): bits
- .. ≤
-      Real.logb 2 (12 ^ «k» * 3 * u «k») + B «k» 2 * Real.logb 2 m) hw |>.trans
-  rw [(by grind [Real.logb_pow, bits_eq] : Real.logb 2 m = u d * bits I)]
-  push_cast
-  linarith  [div_lt_iff₀ hr |>.mp hd]
-
-/-- On the cycle, the three comparisons yield a zero sum by taking
-each term at the opposite vertex. The top codeword determines its
-label, so the diagonal test can be used twice. -/
-lemma triangle (x y z : Vec .. × Vec «k» m) : left x.1 x.2 = left y.1 y.2 → right y.1 y.2
-    = right z.1 z.2 → top z.1 = top x.1 → x = y ∧ x = z :=
-  by
-  intro hab hbc hca
-  obtain ⟨h,«u»⟩ := x
-  obtain ⟨j,v⟩ := y
-  obtain ⟨l,«w»⟩ := z
-  have h₁  := (diag l «w» «w» h |>.mp <| by rw [← hca, diag]; simp).1
-  subst l
-  obtain ⟨⟩ := diag h «u» «w» j |>.mp <| by rw [hab, ← hbc, diag]; simp
-  subst j «w»
-  obtain rfl  := (diag h «u» v h |>.mp <| by rw [hbc, diag]; simp).2
-  simp
-end Cap.Code
-open Cap.Code
-
-variable {s : Finset Plane} (a b c : s)
-  {K} [Field K] {«W»} («P» : Price «W» F trivAV K) (hw : Tight «W»)
-include «P» hw
-
-lemma charge (cover : Q i i = a ∨ i = b ∨ i = c) «k» m [NeZero m] :
-    «W» s * bits G Vec «k» m ≤ perim3 a.val b.val c.val * bits G Group' «k» m := by
-  let «X» := Vec «k» m × Vec «k» m
-  let «G» := Group' «k» m
-  let A (x : «X») := left x.1 x.2
-  let «B» (x : «X») := right x.1 x.2
-  let «C» (x : «X») := top x.1
-  have h := P.val_le_of_pull («T» := tmul G wire «G» K <| tmul G wire «G» K <| wire «G» K)
-      (U := shared s «X» K) (by
-        intro  
-        simp_all : sh .. |>.«Local» (Layout.wire a.val b.val
-        «G» |>.prod
-      <| Layout.wire b.val c.val «G» |>.prod <| Layout.wire c.val a.val «G»)
-      ν x ((A <| x a, A <| x b), («B» <| x b, «B» <| x c), «C» <| x c, «C» <| x a)) <| by
-    intro x
-    simp only [shared, tmul_apply, wire, ite_mul, one_mul, zero_mul, ← ite_and]
-    congr
-    apply propext
-    constructor
-    grind
-    rintro ⟨ab,bc,ca⟩
-    obtain ⟨⟩ := Cap.Code.triangle _ _ _ ab bc ca
-    have e i : x a = x i
-    rcases cover i with rfl|rfl|rfl <;> first | rfl | assumption
-    grind
-  rw [val_sh «P» mk _ a.property, P.val_tmul, P.val_tmul,
-    P.val_wire, P.val_wire, P.val_wire, hw, hw, hw,
-    ← WithBot.coe_add, ← WithBot.coe_add, WithBot.coe_le_coe,
-    ← bits_log, ← bits_log, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc,
-    ← add_mul, ← add_mul, mul_le_mul_iff_left₀ log_two, bits_prod] at h
-  unfold perim3
-  grind
-
-theorem Tight.triangle a b c : «W» {a,b,c} ≤ perim3 a b c := by
-  let s : Finset Plane := {a,b,c}
-  let i : s
-  use a
-  grind
-  let j : s
-  use b
-  grind
-  let l : s
-  use c
-  grind
-  have cover «u» : «u» = i ∨ «u» = j ∨ «u» = l
-  grind
-  apply le_of_forall_pos_le_add
-  intro ε he
-  obtain ⟨n,«k»,m,hn,hm,⟨e⟩,hp⟩ := efficient Bool («w» := perim3 a ..)
-    (by unfold perim3; positivity) he
-  let : NeZero m := .«mk» hm.ne'
-  have h := charge i j l «P» hw cover .. |>.trans
-    <| (mul_le_mul_of_nonneg_left (by
-      rw [bits_eq, bits_eq]
-      apply Real.logb_le_logb_of_le (by norm_num) <| by positivity
-      simp only [ Fintype.card_prod, Fintype.card_fun, Fintype.card_fin, ZMod.card]
-      exact Nat.cast_le.mpr <| Nat.mul_le_mul G Nat.pow_le_pow_left (by omega) _ <| by omega :
-          bits G Group' «k» m ≤ bits ..) <| by unfold perim3; positivity).trans hp
-  rwa [← bits_congr e, bits_fun, Nat.card_fin, bits_bool, mul_one, mul_one,
-    mul_le_mul_iff_left₀ <| Nat.cast_pos.mpr hn] at h
-end
-open Classical
-namespace Cap
-open Code
-section
-variable {K : Type} [Field K] [CharZero K]
-
-/-- A cyclic zero-sum test only depends on the ordinary integer sum
-of three representatives, an exponent strictly below `3*n`. -/
-lemma cyclic n [NeZero n] :
-    ∃ «u» v «w» : Fin M 3 n → ZMod n → K, ∀ a b c,
-      (if a + b + c = 0 then 1 else 0) = S i «u» i a * v i b * «w» i c := by
-  let x : Fin M 3 n → K := ν i i.val
-  obtain ⟨q,hq⟩:= Matrix.vecMul_surjective_iff_isUnit.mpr T w V Matrix.isUnit_iff_isUnit_det _ mpr
-      isUnit_iff_ne_zero.mpr w Matrix.det_vandermonde_ne_zero_iff.mpr Nat.cast_injective.comp
-      Fin.val_injective w IsUnit Matrix.vandermonde x
-    ν j if T j.val F ZMod n = 0 then 1 else 0
-  use μ i a q i * x i ^ a.val, μ i b x i ^ b.val, μ i c x i ^ c.val
-  intro a b c
-  let j : Fin <| 3*n
-  use a.val + b.val + c.val
-  have := a.val_lt
-  have := b.val_lt
-  have := c.val_lt
-  omega
-  have h : S i q i * x i ^ j.val = if T j.val F ZMod n = 0 then 1 else 0 := congrFun hq j
-  simpa [j, pow_add, mul_assoc] using h.symm
-
-lemma bound_zero_sum {«X» } [Finite «X»] [Nonempty «X»] {«k» m } [NeZero m]
-    {L a b c } {f g h : «X» → Group' «k» m} : L.At a f → L.At b g → L.At c h → ProfileBound (K :=
-        K) L (ν x if f x + g x + h x = 0 then 1 else 0) (perim3 a b c * bits G Terms «k» m) :=
-  by
-  intro ha hb hc «W» «P» hw
-  let «G» := Group' «k» m
-  let «M» := Layout.triple a b c «G»
-  obtain ⟨U,«V»,«R»,e⟩ : ∃ U «V» «W» : Terms «k» m → Group' «k» m → K, ∀ a b c,
-    (if a + b + c = 0 then 1 else 0) = S i U i a * «V» i b * «W» i c
-  obtain ⟨«u»,v,«w»,e⟩ := cyclic (K := K) <| 4*m
-  obtain ⟨x,y,z,r⟩ := cyclic (K := K) <| «k»*m^2+1
-  use μ i a (∏ j, «u» F i.1 j F a.1 j) * x i.2 a.2, μ i b (∏ j, v F i.1 j F b.1 j) * y i.2
-    b.2, μ i c (∏ j, «w» F i.1 j F c.1 j) * z i.2 c.2
-  intro a b c
-  rw [(by
-    by_cases h : a.2 + b.2 + c.2 = 0 <;> simp [Prod.ext_iff, funext_iff, Finset.prod_boole, h] : (if
-      a + b + c = 0 then 1 else 0) =
-      (∏ j, if a.1 j + b.1 j + c.1 j = 0 then T 1 K else 0) *
-      if a.2 + b.2 + c.2 = 0 then 1 else 0), r]
-  simp_rw [e]
-  rw [Fintype.prod_sum, Finset.sum_mul, Fintype.sum_prod_type]
-  apply Finset.sum_congr rfl
-  intro 
-  rw [Finset.mul_sum]
-  simp  [Finset.prod_mul_distrib]
-  ring
-  let t i (x : «G» × «G» × «G») := U i x.1 * «V» i x.2.1 * «R» i x.2.2
-  have ht i : P.val «M» F t i ≤ 0
-  have h₁ : M.At a ν x U i x.1 := names _ _ r congrArg _ <| r.1 rfl
-  have h₂ : M.At b ν x «V» i x.2.1 := names _ _ r congrArg _ <| r.2.1 rfl
-  have h₃ : M.At c ν x «R» i x.2.2 := names _ _ r congrArg _ <| r.2.2 rfl
-  exact P.val_one «M» ▸ P.val_le_of_pull_mul M.local_id (h₁.pure.mul h₂.pure |>.mul h₃.pure)
-    (k trivAV_le_one _) k one_mul _ |>.symm
-  have wt := P.val_sum_le (by simp) (by simpa using Layout.supp_prod .. |>.trans (Set.union_subset
-      (Layout.supp_atom .. |>.trans <| by simp)
-      <| Layout.supp_prod .. |>.trans <| Set.union_subset
-        (Layout.supp_atom .. |>.trans <| by simp)
-        <| Layout.supp_atom .. |>.trans <| by simp) : M.supp ⊆ ({a,b,c} : Finset Plane)) ht
-  rw [zero_add] at wt
-  refine P.val_le_of_pull w ha.local_atom.prod hb.local_atom.prod hc.local_atom («T» := S i t i)
-    J |>.trans J
-  intro
-  simpa  using e ..
-  rw [mul_assoc, bits_log, Nat.card_eq_fintype_card]
-  exact wt.trans <| WithBot.coe_le_coe.mpr
-    <| mul_le_mul_of_nonneg_right (hw.triangle «P» ..) <| Real.log_natCast_nonneg _
-
-/-- A Boolean mask priced at `p` when applied in any ambient format. -/
-structure Mask a b c I p where
-  test : I → I → I → I → I → Prop
-  diag h «u» v g : test h «u» h v g ↔ g = h ∧ «u» = v
-  bound {K : Type} [Field K] [CharZero K] {«X» } [Finite «X»] [Nonempty «X»]
-    {L } {h₁ «u» h₂ v g : «X» → I}
-      : L.At a h₁ → L.At a «u» → L.At b h₂ → L.At b v → L.At c g → ProfileBound (K := K) L
-          (ν x if test F h₁ x F «u» x F h₂ x F v x <| g x then 1 else 0) p
-end
-variable {s t : Finset Plane} {a b c I }
-
-/-- The new label and the independent wire. -/
-abbrev output s a b I := sh s I |>.prod <| Layout.wire a b I
-
-/-- Copy the old label locally into the output layout, and multiply
-by a zero-one mask. The interpolation proof works over any characteristic-zero field. -/
-theorem Step.attach [Finite I] [Nonempty I] (h : Step s t a b c) {p } (m : Mask a b c I p)
-    {K } [Field K] [CharZero K] :
-    let U := (↥ G insert c s → I) × I × I
-    let L := output _ a b I
-    ∃ (d : U → (↥s → I) × U) («k» : U → K),
-      L.Local (sh .. |>.prod L) d ∧
-      (Q x «k» x = 0 ∨ «k» x = 1) ∧ ProfileBound L «k» p ∧
-      Q x tmul W shared _ _ K G wire I K x = tmul W shared _ _ K «k» F d x := by
-  let «u» := insert c s
-  let j (x : s) : «u» := mk _ Finset.mem_insert_of_mem x.property
-  let ia : s := .«mk» a h.left
-  let ib : s := .«mk» b h.right
-  let ic : «u» := mk c Finset.mem_insert_self ..
-  have sites «w» : «w» = ic ∨ E x «w» = j x :=
-    Finset.mem_insert.mp w.property |>.imp Subtype.ext (.intro ⟨_, ·⟩ rfl)
-  let test (z : (↥«u» → I) × I × I) := m.test w z.1 j ia z.2.1 w z.1 j ib z.2.2 <| z.1 ic
-  refine ⟨ν z (ν i z.1 _, z), (if test · then 1 else 0),
-    fun _ _ _ e => ⟨(e.1 <| j ·), e⟩, by intro; dsimp ; split <;> simp, J, J⟩
-  exact m.bound (L := output ..) (names _ _ e e.1 _ rfl) (names _ _ e e.2.1 rfl)
-    (names _ _ e e.1 _ rfl) (names _ _ e e.2.2 rfl)
-    names _ _ e e.1 ic rfl
-  rintro ⟨y, x, z⟩
-  symm
-  simp only [test, shared, tmul_apply, wire, ite_mul, one_mul, zero_mul, ← ite_and]
-  apply if_congr _ rfl rfl
-  constructor
-  rintro ⟨hy, hm⟩
-  rw [hy .., m.diag] at hm
-  have e «w» : y «w» = y ..
-  rcases sites «w» with rfl|⟨x, rfl⟩
-  exact hm.1
-  exact hy ..
-  use μ x z e x |>.trans V e z symm, hm.2
-  rintro ⟨hy, h⟩
-  use μ _ _ hy ..
-  rw [hy .., m.diag]
-  use hy ..
-
-/-- A cap pays for the price increase together with an extracted wire. -/
-def Pays I  (q : Finset Plane → ℝ)  :=
-  ∀ ⦃s t a b c⦄, Step s t a b c → ∀ ⦃n ⦄ ⦃r⦄, Mask a b c (Fin n → I) r →
-    (q t + dist a b * bits I) * n ≤ q s * n + r
-variable [Finite I] [Nonempty I] {q}
-
-open Code in
-lemma Pays.insert_le (h : Pays I q) {z } : s.Nonempty → (Local v s ‖v‖ ≤ ‖z‖) → q
-    G insert z s - width G insert z s * bits I ≤ q s - width s * bits I :=
-  by
-  intro hs hm
-  refine chain (ν s q s - width s * bits I) hs hm fun _ _ a b c step =>
-    le_of_forall_pos_le_add μ ε he J
-  obtain ⟨n, hn, m⟩ := ((by
-    intro he
-    obtain ⟨n,«k»,m,hn,hm,⟨e⟩,hp⟩ := Code.efficient I («w» := perim3 a ..)
-      (by unfold perim3; positivity) he
-    let : NeZero m := .«mk» hm.ne'
-    use n
-    constructor
-    assumption
-    refine ⟨fun h «u» h' v g => left F e.toEmbedding h F e.toEmbedding «u» + right F e.toEmbedding
-        h'
-        F e.toEmbedding v + top F e.toEmbedding g = 0,
-        by
-          simp [diag],
-        J⟩
-    intro K _ _ «X» _ _ L h «u» h' v g hh hu hh' hv hg «W» «P» hw
-    convert! (bound_zero_sum (by
-      intro x y r
-      dsimp; rw [hh x y r, hu x y r] : L.At a ν x left
-        w e.toEmbedding h x <| e.toEmbedding <| «u» x) (by
-        intro x y r
-        dsimp; rw [hh' x y r, hv x y r] :
-          L.At b ν x right w e.toEmbedding h' x <| e.toEmbedding <| v x)
-              (hg.then_apply ν z top ..) «P» hw).trans
-      <| WithBot.coe_le_coe.mpr <| mul_le_mul_of_nonneg_right hp log_two.le using 3
-    congr : OVal ε → E n OVal n ∧ Nonempty     (Mask a b c (Fin n → I) <| (perim3 .. * bits I +
-        ε) * n)) he)
-  have hb := h step m.some
-  rw [← add_mul, mul_le_mul_iff_left₀ <| Nat.cast_pos.mpr hn] at hb
-  linear_combination hb - bits I * step.exact_gain
-
-/-- Add distant antipodes, then delete the original sites. A surviving
-wire already costs nearly the full width. -/
-lemma Pays.lower: Pays I q → (∀ ⦃«u» a b⦄,a ∈ «u» → b ∈ «u» → dist a b * bits I ≤ q «u») →
-    s.Nonempty →
-    width s * bits I ≤ q s :=
-  by
-  intro h drop hs
-  apply le_of_forall_pos_le_add
-  intro δ hd
-  have hb := bits_nonneg I
-  let localVal' := 1 + bits I
-  let ε := δ / localVal'
-  have he : OVal ε
-  positivity
-  obtain ⟨z, hz, hw⟩ := far hs he
-  let t := insert z s
-  let «u» := insert (-z) t
-  let localVal := μ x hx hz x hx |>.le
-  linarith  [h.insert_le  hs localVal, h.insert_le (s := t) (z := -z)
-    Res Finset.insert_nonempty
-    <| by simp [t]; exact localVal, mul_le_mul_of_nonneg_right hw hb, (drop
-        (by simp
- [«u»]) <| by simp [«u»,t]: dist (-z) z * bits I ≤ q «u»),he,(div_mul_cancel₀ _ <| by positivity :
-        ε * localVal' = δ)]
-
-/-! ### A common bound for arithmetic and local prices -/
-variable {K } [Field K] {v : AbsoluteValue K ℝ} {p : FlexPrice Plane v}
-section
-variable (p )
-
-/-- Wire costs realized by the flexible price. -/
-def Wires :=
-  ∀ a b «J» [Finite «J»] [Nonempty «J»],
-    p.val W Layout.wire a b «J» G wire «J» K = ↑ M G dist a b w Real.log Nat.card «J»
-
-/-- A zero-one mask costs at most its bound for tight prices. -/
-def Masks :=
-  ∀ {«X» } [Finite «X»] [Nonempty «X»] {L } {«T» : «X» → K} {r },
-    (Q i «T» i = 0 ∨ «T» i = 1) → ProfileBound L «T» r → p.val L «T» ≤ ↑ M r F Real.log 2
-
-lemma push_le {«X» Y } [Fintype «X»] [Fintype Y]
-    {L «M» } {«T» : «X» → K} {U : Y → K} : Push L «T» «M» U → p.val «M» U ≤ p.val L «T» := by
+lemma pivot a b (hd : a 0 * b 1 - a 1 * b 0 ≠ 0) (hp : v.abv F b 0 ≤ v.abv F a 0)
+    {«P» : Row K → Prop} (hP : R c d v.abv c ≤ 1 → v.abv d ≤ 1 → «P» (c • a + d • b)) :
+    ∃ l t z , l * t = a 0 * b 1 - a 1 * b 0 ∧
+      Q x v.abv F x 0 ≤ v.abv l → v.abv (x 1 - z * x 0) ≤ v.abv t → «P» x := by
+  have h : a 0 ≠ 0
   intro h
-  obtain ⟨f,hf,e⟩ := h.formula
-  apply p.val_le_of_push hf
-  intro y
-  simpa   using e y
-end
-variable (I : Type) [Fintype I] [Nonempty I]
-section
-variable (p : FlexPrice Plane v)
+  apply hd
+  rw [h, map_zero] at hp
+  simp [h, v.abv.eq_zero.mp <| le_antisymm hp _]
+  let z := a 1 / a 0
+  let t := b 1 - z * b 0
+  have : a 0 * t = a 0 * b 1 - a 1 * b 0
+  dsimp [t, z]; field_simp
+  use a 0, t, z, this
+  intro x hx hy
+  let d := (x 1 - z * x 0) / t
+  let c := (x 0 - d * b 0) / a 0
+  have hd' : v.abv d ≤ 1
+  rwa [map_div₀, div_le_one <| v.abv.pos w right_ne_zero_of_mul this.trans_ne hd]
+  suffices x = c • a + d • b from this.symm ▸ hP c d (by
+    rw [map_div₀, div_le_one <| v.abv.pos h, sub_eq_add_neg]
+    refine v.isNonarchimedean .. |>.trans <| max_le hx J
+    simpa  using mul_le_of_le_one_left F v.abv.nonneg _ hd' |>.trans hp) hd'
+  funext i
+  fin_cases i <;> simp  <;> grind
 
-def price (s : Finset Plane)  :=
-  p.real Res sh W shared s I K / Real.log 2
+/-- Round down, charging at most one value-group step. -/
+lemma round_rate r «E» (h : «E» = log v.step ∨ «E» = 0 ∧ E a v.abv a = exp r) :
+    E a v.abv a ≤ exp r ∧ exp C r «E» ≤ v.abv a := by
+  rcases h with rfl | ⟨rfl, a, ha⟩
+  obtain ⟨n, h₁, h₂⟩ := exists_mem_Ico_zpow F exp_pos r v.one_lt_step
+  obtain ⟨a, ha⟩ := v.exists_abv_eq_step_zpow n
+  rw [zpow_add_one₀ v.step_pos.ne'] at h₂
+  use a, ha.trans_le h₁
+  rw [ha, exp_sub, exp_log v.step_pos, div_le_iff₀ v.step_pos]; exact h₂.le
+  use a, ha.le
+  rw [sub_zero, ha]
 
-lemma price_val s :
-    p.val G sh s I W shared s I K = ↑(price I p s * Real.log 2) := by
-  rw [price, div_mul_cancel₀ _ log_two.ne']
-  apply p.val_eq_real _ <| Function.ne_iff.mpr ⟨k Classical.arbitrary I, J⟩
-  simp [shared]
-
-lemma label_pow s n :
-    p.val (sh s <| Fin n → I) W shared _ _ K = ↑(price I p s * n * Real.log 2) := by
+lemma triangle (hd: B.UnitDet v) {«E»}: «E» = log v.step ∨ «E» = 0 ∧ B.Exact v → ∃ l t z ,(«E» = 0 →
+    «B» = std → l = 0 ∧ t = 0 ∧ z = 0) ∧
+      B.vol ≤ l + t + 2 * «E» ∧ (E a v.abv a = exp l) ∧ (E a v.abv a = exp t) ∧
+      Q x v.abv F x 0 ≤ exp l → v.abv (x 1 - z * x 0) ≤ exp t → B.Contains v x := by
+  intro he
+  by_cases hs : «E» = 0 ∧ «B» = std
+  obtain ⟨rfl, rfl⟩ := hs
+  refine ⟨0, 0, 0, by simp, by simp, mk 1 by simp, mk 1 by simp, names x hx hy receipt x J J⟩
+  exact Fin.forall_fin_two.mpr mk hx by simpa [std] using hy
+  simpa [std] using Pi.basisFun .. |>.sum_repr x |>.symm
+  choose «u» hu hl using ν i round_rate v _ «E» <| he.imp_right ν h mk h.1 h.2 i
+  let a i := «u» i • B.b i
+  let D := a 0 0 * a 1 1 - a 0 1 * a 1 0
+  have : exp C B.vol M 2 «E» ≤ v.abv D
   rw [(by
-    refine p.val_equiv F Equiv.piComm _ (fun _ _ _ h i j t => congrFun G h j t i) J
-    intro
-    simp [shared, Finset.prod_boole, funext_iff]
-    exact if_congr ⟨fun h i a b c d => h .., fun h a b c d i => h ..⟩ rfl rfl : p.val .. =
-      p.val (sh .. |>.pow n) G tpow W shared _ _ K n), p.val_tpow, price_val, ← WithBot.coe_nsmul,
-        nsmul_eq_mul,
-    mul_comm _ T n ℝ, mul_assoc]
+  rw [show D = «u» 0 * «u» 1 * B.det by simp [D,a,det]; ring,map_mul,map_mul, hd, mul_one] : v.abv D
+    = v.abv F «u» 0 * v.abv F «u» 1), vol, Fin.sum_univ_two, show B.w 0 + B.w 1 - 2 * «E» =
+    B.w 0 - «E» + C F B.w 1 «E» by ring, exp_add]
+  exact mul_le_mul F hl 0 F hl 1 V exp_pos _ le <| v.abv.nonneg _
+  have hn  := v.abv.pos_iff.mp <| exp_pos _ |>.trans_le this
+  have lift c d (hc : v.abv c ≤ 1) (hd : v.abv d ≤ 1) : B.Contains v <| c • a 0 + d • a 1
+  use ν i ![c,d] i * «u» i
+  constructor
+  intro i
+  simp
+  exact (mul_le_of_le_one_left F v.abv.nonneg _ <| by fin_cases i; assumption; assumption).trans
+    <| hu i
+  simp [ a, mul_smul]
+  obtain ⟨l,t,z,e,g⟩ := (by
+    rcases le_total _ <| v.abv _ with h|h
+    obtain ⟨l,t,z,e,g⟩ := pivot v _ _ hn h lift
+    use l, t, z, congrArg v.abv e
+    have : a 1 0 * a 0 1 - a 1 1 * a 0 0 = -D
+    ring
+    obtain ⟨l,t,z,e,g⟩ := pivot v _ _ (this ▸ neg_ne_zero.mpr hn) h
+       fun c d hc hd => by rw [add_comm]; exact lift d c hd hc
+    use l, t, z
+    constructor
+    rwa [e, this, map_neg_eq_map] : ∃ l t z , v.abv _ = v.abv D ∧
+      Q x v.abv _ ≤ v.abv l → v.abv _ ≤ v.abv t → B.Contains ..)
+  have := exp_pos _ |>.trans_le <| this.trans_eq e.symm
+  simp at this
+  have hp := pos_of_mul_pos_left this <| v.abv.nonneg _
+  have := pos_of_mul_pos_right this <| v.abv.nonneg _
+  refine ⟨_, _, z, μ h this hs ⟨h,this⟩ |>.elim, J,
+    mk l exp_log hp |>.symm, mk t exp_log this |>.symm, by rwa [exp_log hp, exp_log this]⟩
+  rwa [← sub_le_iff_le_add, ← exp_le_exp, exp_add, exp_log hp, exp_log this, ← map_mul, e]
+
+/-!
+After triangularization, scale the two coordinates separately. An integral
+basis grid trades excess accuracy on the first coordinate for accuracy on the second.
+-/
+
+/-- Minkowski bound.
+Given local boxes with frames of unit determinant at the finite places, find
+a simultaneous nonzero row whose archimedean size (sup norm) is controlled
+by mean log-volume. The constant is uniform if the radii are realizable off
+a fixed finite set; the boxes are standard off a variable finite set. -/
+lemma minkowski (A : Set _) : A.Finite → E «C» ∀ «F» : FinPlace K → Box K,
+      (tail v cofinite «F» v = std) →
+      (Q v «F» v |>.UnitDet v) →
+      (∀ v ∉ A, V «F» v Exact v) →
+      ∀ {r m}, HasMean r m →
+        (Q v r F .fin v ≤ V «F» v vol) → (Q v r F .inf v ≤ 0) →
+        E x x ≠ 0 ∧ Q v «F» v |>.Contains v x ∧
+          ∀ (v : InfinitePlace K) i, v F x i ≤ exp C «C» cap m 2 := by
+  intro hA
+  let «E» v := if v ∈ A then log v.step else 0
+  use log 2 + |spanLoss K| - spanLoss K + fieldLoss K + mean F away «E»
+  intro «F» hc hd he r m hm hf hi
+  choose l t z hs hv hl ht hbox using ν v by
+    apply triangle _ v F hd v («E» := «E» v)
+    grind
+  have h0 := (hA.eventually_cofinite_notMem.mono μ _ h ite_eq_right h).and hc
+      |>.mono μ v h hs v h.1 h.2
+  have hl0 := h0.mono μ _ h h.1
+  have ht0 := h0.mono μ _ h h.2.1
+  have  := by
+    apply hm.le <| light_away hl0 |>.hasMean.add V light_away ht0 hasMean |>.add
+      <| light_away (hA.eventually_cofinite_notMem.mono μ _ h ite_eq_right h) |>.hasMean.const_mul 2
+    rintro (v|v)
+    simpa [away] using hi v
+    exact hf v |>.trans <| hv v
+  obtain ⟨b,hb0,hb,hb'⟩ := scaled ht0 ht
+  by_cases  mean F away l ≤ mean F away t
+  use ![0,b], (hb0 <| congrFun · 1), ν v by
+    apply hbox v
+    simpa using exp_pos _ |>.le
+    simpa using hb v
+  intro «w» i
+  fin_cases i
+  simpa using exp_pos _ |>.le
+  exact hb' «w» |>.trans
+    <| exp_le_exp.mpr <| by linarith [abs_nonneg <| spanLoss K, log_pos one_lt_two]
+  obtain ⟨a,ha0,ha,ha'⟩ := scaled hl0 hl
+  let s := C w mean away l w mean away t / 2
+  obtain ⟨c,hc⟩ := FinPlace.strong_approx (z · * a / b)
+    (h0.mono μ v h by rw [h.2.2, zero_mul, zero_div])
+    (k zero_lt_one) <| Eventually.of_forall k le_rfl
+  obtain ⟨x,y,hx0,hx,hy,hx',hy'⟩ := grid c <| show Z s by unfold s; linarith
+  let := c*x-y
+  use ![a*x,b*this], (mul_ne_zero ha0 hx0 <| congrFun · 0)
+  constructor
+  intro v
+  have hx := FinPlace.isIntegral_iff x |>.mp hx v
+  apply hbox
+  simp
+  exact mul_le_of_le_one_right F v.abv.nonneg _ hx |>.trans <| ha v
+  let := b*this - z v*M a x
+  change v.abv this ≤ _
+  rw [show this = b*C M C c  cap  M  F z v  a  b x  y by field_simp; ring, map_mul]
+  refine mul_le_of_le_one_right F v.abv.nonneg _ J |>.trans <| hb v
+  rw [sub_eq_add_neg]
+  refine v.isNonarchimedean .. |>.trans <| max_le J J
+  rw [map_mul]; exact mul_le_of_le_one_right F v.abv.nonneg _ hx |>.trans <| hc v
+  simp; exact FinPlace.isIntegral_iff y |>.mp hy v
+  intro «w»
+  refine Fin.forall_fin_two.mpr mk J J
+  all_goals simp
+  apply mul_le_mul F ha' «w» F hx' «w» F «w».1.nonneg _ V exp_pos _ le |>.trans
+  rw [← exp_add, exp_le_exp]
+  unfold s; linarith [le_abs_self <| spanLoss K]
+  apply mul_le_mul F hb' «w» F hy' «w» F «w».1.nonneg _ V exp_pos _ le |>.trans
+  rw [← exp_add, exp_le_exp]
+  unfold s; linarith [le_abs_self <| spanLoss K, log_pos one_lt_two]
+end Box
+end
+section
+variable {K : Type} [Field K] [NumberField K]
+section
+/-! ### Local conditions on rows -/
+
+open OAI.NumberTheory.Transcendence.Arith.Gauge Spectral
+
+/-- A function supported at finite places in `S`. -/
+def finitePart («S» : Finset <| FinPlace K) (f : FinPlace K → ℝ) : Place K → ℝ
+  | .inf _ => 0
+  | .fin v => if v ∈ «S» then f v else 0
+
+lemma finitePart_mean «S» (f : FinPlace K → ℝ) :
+    HasMean G finitePart «S» f <| ∑ v ∈ «S», v.place.weight * f v := by
+  have : Light <| finitePart «S» f
+  refine Place.eventually_iff_fin.mpr ?_
+  filter_upwards [S.finite_toSet.eventually_cofinite_notMem] with v hv
+  exact ite_eq_right hv
+  use this
+  have : Function.HasFiniteSupport ν v v.weight * finitePart «S» f v :=
+    this.hasFiniteSupport.mul_right _
+  rw [mean_place, Place.finsum_split this]
+  simp  [finitePart]
+  rw [finsum_eq_sum_of_support_subset ..]
+  apply Finset.sum_congr rfl
+  intro v hv
+  simp [hv]
+  exact μ v hv by_contra ν h by
+    apply hv
+    simp [show v ∉ «S» from h]
+
+/-- A function supported over `P`. -/
+def primePart («P» : Finset Nat.Primes) (f : Nat.Primes → ℝ) : Place K → ℝ
+  | .inf _ => 0
+  | .fin v => if v.resPrime ∈ «P» then f v.resPrime else 0
+
+variable (K) in
+lemma primePart_mean «P» f :
+    HasMean (primePart (K := K) «P» f) <| ∑ p ∈ «P», f p := by
+  rw [← Weighted.sum_overPrimes K ..]
+  convert finitePart_mean ..
+  funext v
+  simp [finitePart, primePart]
+
+/-- Large denominator places avoid any exceptional set. -/
+lemma denominators_eventually I {«Q» : FinPlace K → Prop} (h : tail v cofinite «Q» v) :
+    E «B» Q D «B» ≤ D.lo → Q v v.resPrime ∈ denominators I D → «Q» v := by
+  obtain ⟨a, ha⟩ := (eventually_cofinite.mp h |>.image ν v T v.resPrime.val ℝ).bddAbove
+  obtain ⟨«B», hB⟩ := denominators_large ..
+  use «B»
+  intro D hD v hv
+  by_contra hq
+  exact hB D hD _ hv |>.not_gt <| ha ⟨v, hq, rfl⟩ |>.trans_lt <| lt_add_one _
+section
+variable («F» : Flag) (D : Band)
+
+/-- Flag coefficient budgets (in log units). -/
+def flagRate (i : Fin 2)  :=
+  if i = 0 then D.lo * cap F.w 2 else -D.hi * cap F.w 2
+def flagBox : Box K := ⟨μ i j F.mat i j, flagRate «F» D⟩
 end
 
-omit [Nonempty I] in
-lemma bits_mul : bits I * Real.log 2 = Real.log F Fintype.card I := by
-  rw [bits_log, Nat.card_eq_fintype_card]
+omit [NumberField K] in
+lemma flagBox_det «F» D : (flagBox (K := K) «F» D).det = 1 := by
+  simpa [flagBox, Box.det, Matrix.det_fin_two] using congrArg (Int.cast («R» := K)) F.det
 
-lemma edge_price (hw : Wires p) a b :
-    p.val W Layout.wire a b I G wire I K = ↑(dist a b * bits I * Real.log 2) := by
-  rw [hw, mul_assoc, bits_mul, Nat.card_eq_fintype_card]
-variable [CharZero K] (hp : Masks p) (hw : Wires p)
-include hp hw
+lemma flagBox_mono {«F» D D' v } {x : Row K} : X flagBox «F» D Contains v x → D' ≤ D →
+    X flagBox «F» D' Contains v x :=
+  by
+  rintro ⟨c, hc, hx⟩ h
+  use c, ν i hc i |>.trans <| exp_le_exp.mpr J, hx
+  have := div_nonneg F.w_nonneg zero_le_two
+  obtain ⟨⟩ := Band.le_iff.mp h
+  simp  [flagBox, flagRate]
+  split <;> gcongr
+section
+variable {«F» D } {v } {x : Row K} (hx : X flagBox «F» D Contains v x)
+include hx
 
-lemma pays : Pays I <| price I p := by
-  intro s t a b c h n r m
-  obtain ⟨d, «k», hd, hi, tp, e⟩ := h.attach (K := K) m
-  have pull := p.val_le_of_pull hd e
-  rw [p.val_tmul, p.val_tmul] at pull
-  have cmp := add_le_add_left G push_le p G Push.sh_drop h.sub h.ne _ |>.trans <| pull.trans <|
-    add_le_add le_rfl <| hp hi tp
-  rw [label_pow, label_pow .., edge_price _ hw, bits_fun, Nat.card_fin,
-    ← WithBot.coe_add, ← WithBot.coe_add, WithBot.coe_le_coe] at cmp
-  apply mul_le_mul_iff_left₀ log_two |>.mp
-  rwa [add_mul, add_mul, add_mul, mul_assoc _ <| bits I, mul_comm <| bits I]
+lemma flagBox_bound i : v.abv F x i ≤ exp M D.lo cap F.w 2 := by
+  obtain ⟨c, hc, rfl⟩ := hx
+  have hb j : v.abv (c j * F.mat j i) ≤ exp ..
+  simp
+  refine X mul_le_of_le_one_right F v.abv.nonneg _ F v.abv_le_one Res F.mat trans
+    <| hc j |>.trans J
+  apply exp_le_exp.mpr
+  simp only [flagBox, flagRate]
+  split
+  rfl
+  exact mul_le_mul_of_nonneg_right
+    (neg_nonpos.mpr D.hi_pos.le |>.trans D.pos.le) <| div_nonneg F.w_nonneg zero_le_two
+  rw [Fin.sum_univ_two]
+  exact v.isNonarchimedean .. |>.trans <| max_le F hb 0 <| hb 1
 
-/-- Wire tightness and cost domination give the shared-label lower bound. -/
-theorem le_shared : s.Nonempty → ↑ M F width s w Real.log Fintype.card I ≤
-      p.val G Layout.shared Subtype.val I W shared s I K := by
-  intro hs
-  rw [price_val, ← bits_mul, ← mul_assoc, WithBot.coe_le_coe, mul_le_mul_iff_left₀ log_two]
-  apply pays I hp hw |>.lower _ hs
-  intro «u» a b ha hb
-  have g := push_le p <| Push.sh_wire (I := I) ha hb
-  rwa [edge_price _ hw, price_val, WithBot.coe_le_coe, mul_le_mul_iff_left₀ log_two] at g
-end Cap
-open Cap
+lemma flagBox_cross : v.abv F F.cross x ≤ exp (-D.hi * cap F.w 2) := by
+  obtain ⟨c, hc, hx⟩ := hx
+  exact (by
+    have := flagBox_det (K := K) «F» D
+    simp [hx, Flag.cross, flagBox,  Box.det] at this ⊢
+    linear_combination c 1 * this : F.cross x = c 1) ▸ hc 1
+end
+variable (s : Input K) (φ : FinPlace K → Gal(K/ℚ))
 
-/-- The wire distances determine all nonempty label prices. -/
-theorem Tight.overhead {K } [Field K] [CharZero K] {«W» } (hw : Tight «W»)
-    («P» : Price «W» <| trivAV K) {s } : s.Nonempty → «W» s = width s := by
-  intro hs
-  have hp : Masks P.toFlexPrice := μ _ h h «P» hw
-  have hc : Wires P.toFlexPrice
-  intro a b «J» _ _
-  rw [P.val_wire, hw]
-  have coeff t (ht : t.Nonempty) : price Bool P.toFlexPrice t = «W» t
-  simp [price, FlexPrice.real, val_sh «P» ht, mul_div_cancel_right₀ _ log_two.ne']
-  have low := le_shared Bool hp hc hs
-  rw [val_sh «P» hs, Nat.card_eq_fintype_card, Fintype.card_bool, Nat.cast_ofNat,
-    WithBot.coe_le_coe, mul_le_mul_iff_left₀ log_two] at low
-  apply le_antisymm _ low
-  clear low
-  induction s using Finset.strongInductionOn with
-  | _ s ih =>
-    obtain ⟨z, hz, hm⟩ := Finset.exists_max_image s norm hs
-    rw [← Finset.insert_erase hz]
-    rcases s.erase z |>.eq_empty_or_nonempty with he|hne
-    rw [he]
-    simpa [by simpa using width_pair z z] using P.width_singleton z |>.le
-    have hu := pays Bool hp hc |>.insert_le  hne
-      μ x hx hm x <| Finset.mem_of_mem_erase hx
-    rw [coeff _ <| Finset.insert_nonempty .., coeff _ hne, bits_bool, mul_one, mul_one] at hu
-    exact sub_nonpos.mp <| hu.trans <| sub_nonpos.mpr <| ih _ F Finset.erase_ssubset hz hne
+/-- Local permitted row at a denominator place. -/
+def Loose v  (x : Row K)  :=
+  ∃ (a : K) (b : Row K), v.abv a ≤ exp M 2 F log v.resPrime.val ∧
+    (Q i v.abv F b i ≤ 1) ∧ Q i x i = a * s.L w s.slot φ v i + b i
+
+lemma Loose.bound {v x } {s : Input K} {φ} (hx : Loose s φ v x) i :
+    v.abv F x i ≤ exp M 2 F log v.resPrime.val := by
+  obtain ⟨a, b, ha, hb, hx⟩ := hx
+  rw [hx i]
+  refine v.isNonarchimedean .. |>.trans <| max_le J <| hb i |>.trans J
+  simpa  using X mul_le_of_le_one_right F v.abv.nonneg _ F v.abv_le_one _ trans ha
+  exact one_le_exp_iff.mpr <| mul_nonneg zero_le_two V prime_log_pos _ le
+
+lemma eventually_loose_box :
+    tail v cofinite ∃ «B» : Box K, B.UnitDet v ∧ B.Exact v ∧
+      B.vol = 2 * log v.resPrime.val ∧ Q x B.Contains v x → Loose s φ v x := by
+  obtain ⟨i, hi⟩ : E i T F s.x i K ≠ 0
+  by_contra! h
+  exact s.x_ne_zero <| funext (Subtype.ext <| h ·)
+  filter_upwards [(eventually_all.mpr ν τ Place.eventually_iff_fin.mp
+      <| Place.eventually_one <| by rw [s.slot_eq]; exact map_ne_zero _ |>.mpr hi : ∀ᶠ v :
+          FinPlace K
+        in cofinite, Q τ v.abv G s.L F s.slot τ i = 1)] with v hv
+  let : Box K :=
+    ⟨![(s.L w s.slot φ v ·), Pi.single C 1 i 1],
+      ![2 * log v.resPrime.val, 0]⟩
+  refine ⟨this, J, J, by simp [this, Box.vol], J⟩
+  fin_cases i <;> simpa [Box.UnitDet, Box.det, this] using hv _
+  intro j
+  fin_cases j
+  use (v.resPrime.val : K)⁻¹^2
+  simp [v.abv_resPrime, this, two_mul, exp_add, sq, exp_log <| prime_pos _]
+  use 1
+  simp [this]
+  rintro x ⟨c, hc, rfl⟩
+  refine ⟨_, _, hc 0, J, ν j rfl⟩
+  intro j
+  by_cases hj : j = 1 - i
+  simpa [this, hj] using hc 1
+  simp [this, hj]
+variable («S» : Finset F FinPlace K) (D )
+
+/-- The local requirements on an auxiliary row at a finite place. -/
+structure «Local» v x  where
+  flag : v ∈ «S» → X flagBox F s.flag v D Contains v x
+  integral : v ∉ «S» → v.resPrime ∉ denominators s.band D → Q i v.abv F x i ≤ 1
+  loose : v ∉ «S» → Loose s φ v x
+
+/-- The requirements, with discount `d` at infinity. -/
+structure Admits d (D : Band) (x : Row K)  where
+  ne : x ≠ 0
+  small : ∀ (v : InfinitePlace K) i, v F x i ≤ exp (-D.hi * d)
+  fin : Q v «Local» s φ «S» D v x
+
+variable {s φ «S» D} in
+lemma Admits.restrict {d D' x } (h : Admits s φ «S» d D x)
+    (hd : Z d) (hD : D' ≤ D) : Admits s φ «S» d D' x where
+  ne := h.ne
+  small v i := h.small .. |>.trans <| exp_le_exp.mpr
+    <| mul_le_mul_of_nonneg_right F neg_le_neg (Band.le_iff.mp hD).2 hd
+  fin v := {
+    flag hv := flagBox_mono (h.fin v |>.flag hv) hD
+    integral hv hp := h.fin v |>.integral hv (hp <| denominators_anti _ hD ·)
+    loose := h.fin v |>.loose }
+def denRate : Place K → ℝ := primePart G denominators s.band D ν p 2 * log p.val
+
+lemma denRate_mean : HasMean G denRate s D <| 2 * denLog s.band D := by
+  rw [denLog, Finset.mul_sum]
+  exact primePart_mean ..
+def flagTotal  := ∑ v ∈ «S», v.place.weight * cap V s.flag v «w» 2
+def flagPart  := finitePart «S» ν v V s.flag v «w» / 2
+
+lemma one_box_bound :
+    ∃ «C» «B» ,Q D «B»≤D.lo → Q d «C»-(2*denLog s.band D + C D.lo D.hi*flagTotal s «S»)/2≤-D.hi*d →
+      E x Admits s φ «S» d D x := by
+  have auxLemma «F» D :
+    (flagBox (K := K) «F» D).vol = C D.lo D.hi * cap F.w 2
+  simp [Box.vol, flagBox, flagRate, sub_eq_add_neg, add_mul]
+  obtain ⟨«C», hC⟩ := Box.minkowski _ S.finite_toSet
+  obtain ⟨«B», hB⟩ := denominators_eventually s.band <|
+      S.finite_toSet.eventually_cofinite_notMem.and <| eventually_loose_box ..
+  use «C», «B»
+  intro D hD d hd
+  have h v :
+      E «F» F.UnitDet v ∧ (v ∉ «S» → F.Exact v) ∧
+        denRate s D F .fin v + C D.lo D.hi * flagPart s «S» F .fin v ≤ F.vol ∧
+        (v ∉ «S» → v.resPrime ∉ denominators s.band D → «F» = Box.std) ∧
+        Q x F.Contains v x → «Local» s ..
+  simp  [denRate, primePart, flagPart, finitePart]
+  by_cases hp : v.resPrime ∈ denominators s.band D
+  obtain ⟨hn, «F», hu, he, hv, hl⟩ := hB D hD v hp
+  change v ∉ «S» at hn
+  use «F», hu, Function.const _ he
+  constructor
+  simp [hp, hn, hv]
+  simp [hp]
+  intro x hx
+  use (hn · |>.elim), μ _ h h hp |>.elim, k hl _ hx
+  by_cases hv : v ∈ «S»
+  refine ⟨flagBox F s.flag v D, by simp [Box.UnitDet, flagBox_det], by simp [hv],
+    by simp [hv, hp, auxLemma], by simp [hv], μ x hx J⟩
+  use Function.const _ hx, (· hv |>.elim), (· hv |>.elim)
+  refine ⟨Box.std, by simp, by simp, by simp [hv, hp], by simp, μ x hx J⟩
+  have := Box.integral_std _ hx
+  use (hv · |>.elim), k k this, Function.const _ ⟨0, x, by simpa using
+      V exp_pos _ le, this, by simp⟩
+  choose «F» hu he hv hs hl using h
+  obtain ⟨x, hx, hf, this⟩ := hC «F»
+    (S.finite_toSet.eventually_cofinite_notMem.and V Weighted.finite_preimage _
+        eventually_cofinite_notMem |>.mono
+      μ v h hs v h.1 h.2)
+    hu he (denRate_mean .. |>.add <| finitePart_mean .. |>.const_mul _) hv
+    <| by simp [denRate, primePart,  finitePart]
+  use x, hx, μ v i this .. |>.trans <| exp_le_exp.mpr hd, ν v hl v _ <| hf v
+end
+section
+open OAI.NumberTheory.Transcendence.Arith.Gauge Spectral
+
+/-- The projective row height is the weighted sum of local log sup norms. -/
+def rowHeight (x : Row K)  := mean ν v log <| v.abvMax x
+
+lemma rowMean {x : Row K} (hx : x ≠ 0) :
+    HasMean (log <| ·.abvMax x) <| rowHeight x := by
+  use J
+  rfl
+  filter_upwards [Place.eventually_abvMax F Set.finite_range _ hx] with v hv
+  exact congrArg log hv |>.trans log_one
+
+variable {s φ } {«S» : Finset F FinPlace K}
+  {d } {D x }
+section
+variable (hx : Admits s φ «S» d D x)
+include hx
+
+/-- Combining bounds at flagged places with the other row bounds. -/
+lemma Admits.height_estimate (f : FinPlace K → ℝ) (hf : Local v «S» log F v.place.abvMax x ≤ f v) :
+    rowHeight x ≤ -D.hi * d + 2 * denLog s.band D + ∑ v ∈ «S», v.place.weight * f v := by
+  apply w V rowMean hx.ne le V V hasMean_arch _ add Res denRate_mean add Res finitePart_mean
+  rintro (v | v)
+  simp only [arch, denRate, primePart, finitePart, Place.isInf_inf, add_zero]
+  exact V log_le_iff_le_exp W Place.abvMax_pos _ F Set.finite_range _ hx.ne mpr
+    <| Place.abvMax_le _ V exp_pos _ le <| hx.small v
+  rw [arch_eq_zero <| by simp, zero_add, finitePart]
+  split
+  exact hf _ ‹_› |>.trans <| le_add_of_nonneg_left <| by
+    rw [denRate, primePart]
+    split
+    exact mul_nonneg zero_le_two V prime_log_pos _ le
+    rfl
+  simp
+  exact V log_le_iff_le_exp W Place.abvMax_pos _ F Set.finite_range _ hx.ne mpr
+    <| Place.abvMax_le _ V exp_pos _ le <| ν i by
+      rw [denRate, primePart]
+      split
+      exact hx.fin v |>.loose ‹_› |>.bound _
+      simpa  using hx.fin v |>.integral ‹_› ‹_› _
+
+lemma Admits.flag_sup v (hv : v ∈ «S») :
+    log F v.place.abvMax x ≤ D.lo * cap V s.flag v «w» 2 :=
+  V log_le_iff_le_exp W Place.abvMax_pos _ F Set.finite_range _ hx.ne mpr
+    <| Place.abvMax_le _ V exp_pos _ le <| flagBox_bound <| hx.fin v |>.flag hv
+
+lemma Admits.rowHeight_upper (hd : Z d)
+    (hden : denLog s.band D ≤ D.lo * s.band.width) :
+    rowHeight x ≤ D.lo * B M 2 s.band.width G flagTotal s «S» := by
+  apply hx.height_estimate _ hx.flag_sup |>.trans
+  rw [mul_add, flagTotal, Finset.mul_sum]
+  apply add_le_add
+  linarith [mul_nonneg D.hi_pos.le hd]
+  exact Finset.sum_le_sum k k mul_left_comm .. |>.le
+end
+
+def signed («F» : Flag) (x : Row K)  :=
+  if F.cross x = 0 then -F.w/2 else F.w/2
+variable (s φ «S»)
+
+/-- A good band: there is a basis of admissible rows. -/
+def HasBasis d D   :=
+  ∃ b : Module.Basis F Fin 2 K _, Q i Admits s φ «S» d D <| b i
+
+variable {s φ «S»} in
+lemma hasBasis_of_ne {y }: Admits s φ «S» d D x → Admits s φ «S» d D y → rowHeight x ≠ rowHeight y →
+    HasBasis s φ «S» d D :=
+  by
+  intro hx hy hne
+  use basisOfLinearIndependentOfCardEqFinrank (by
+    rw [LinearIndependent.pair_iff' hx.ne]
+    rintro a rfl
+    have : rowHeight (a • x) = rowHeight x
+    rw [← zero_add <| rowHeight x,← V V hasMean_log a add F rowMean hx.ne eq, rowHeight, mean, mean]
+    refine finsum_congr ν v congrArg _ J
+    rw [← log_mul (v.abv.pos <|
+        by rintro rfl; exact hy.ne <| zero_smul ..).ne' X v.abvMax_pos F Set.finite_range _ hx.ne
+            ne']
+    simp  [Place.abvMax, 
+      Real.mul_iSup_of_nonneg _]
+    exact hne this.symm :
+      LinearIndependent K ![x, y]) <| by simp
+  intro i
+  simp
+  fin_cases i
+  assumption
+  assumption
+
+variable {s φ «S»} in
+lemma overlap {y } (hd : Z d) {g } (hg : OVal g) {b } (hb : OVal b)
+    (hbg: g+g=b) {t}: Admits s φ «S» d G logBand hb t x → Admits s φ «S» d G logBand hb B t g y →
+        rowHeight x ≠ rowHeight y → HasBasis s φ «S» d G logBand hg B t g :=
+  by
+  intro hx hy hne
+  apply hasBasis_of_ne G hx.restrict hd _ G hy.restrict hd _ hne
+  all_goals
+    simp only [Band.le_iff, logBand_lo, logBand_hi, ← exp_add, exp_le_exp]
+    constructor <;> linarith
+
+lemma hasBasis_often : PrimeEstimate.Result → (∀ v ∉ «S», V s.flag v «w» = 0) →
+    ∀ᶠ d in 𝓝[<] s.band.width,
+      ∃ (g : ℝ) (hg : OVal g) (N : ℕ) (offset : Fin N → ℝ),
+        tail t atTop E i HasBasis s φ «S» d <| logBand hg <| t + offset i := by
+  intro hpnt hS
+  obtain ⟨ρ, hr, «C», hL⟩ : ∃ ρ > s.band.width, E «C» ∀ {d D x}, Admits s φ «S» d D x →
+    Z d → denLog s.band D ≤ D.lo * s.band.width →
+    D.lo * C B ρ d M 2 s.band.width ≤ S.card * rowHeight x + «C»
+  have auxLemma («F» : Flag) (v : FinPlace K) :
+    ∃ «C» ≥ 0, ∀ x : Row K, F.cross x ≠ 0 →
+      log F v.place.abvMax x ≤
+        log w v.abv F.cross x + B F rowHeight x «C» / v.place.weight
+  let «C» := log <| ‖F.α 0‖ + ‖F.α 1‖
+  use max «C» 0, le_max_right ..
+  intro x hx
+  have hne : x ≠ 0
+  rintro rfl; simp [Flag.cross] at hx
+  let g «w» := log F w.abvMax x + arch «w» «C» - log w w.abv F.cross x
+  have hg : HasMean g _ :=
+    V V rowMean hne add F hasMean_arch «C» sub <| hasMean_log _
+  rw [← sub_le_iff_le_add', le_div_iff₀ v.place.weight_pos]
+  simpa [g, arch, mul_comm]
+    using (by
+    rw [← hg.eq]
+    refine single_le_finsum _ F hg.light.hasFiniteSupport.mul_right _ ν «w» mul_nonneg
+        w.weight_pos.le <| sub_nonneg.mpr J
+    rw [log_le_iff_le_exp <| w.abv.pos hx, exp_add, exp_log <| w.abvMax_pos F Set.finite_range _
+      hne]
+    have hb i := w.le_abvMax F Set.finite_range x i
+    cases «w» with
+    | fin «u» =>
+      rw [arch_eq_zero <| by simp, exp_zero, mul_one]
+      exact F.abv_cross_le .. |>.trans <| max_le F hb 0 <| hb 1
+    | inf «u» =>
+      rw [arch_eq <| by simp, mul_comm .., Flag.cross, sub_eq_add_neg]
+      refine Place.inf «u» |>.abv.add_le .. |>.trans
+        <| le_trans J <| mul_le_mul_of_nonneg_right F le_exp_log _
+          (Place.inf «u» |>.abvMax_pos F Set.finite_range _ hne).le
+      rw [map_neg_eq_map, map_mul, map_mul, add_mul]
+      have hi i : V Place.inf «u» abv _ = ‖F.α i‖ := u.map_intCast _
+      rw [hi, hi]
+      exact add_le_add G mul_le_mul_of_nonneg_left F hb 1 F norm_nonneg _
+        <| mul_le_mul_of_nonneg_left F hb 0 <| norm_nonneg _ : v.place.weight * g v.place ≤
+          rowHeight x+«C» - 0).trans <| by rw [sub_zero]; exact add_le_add le_rfl <| le_max_left ..
+  obtain ⟨ρ, hr, hr'⟩ := s.stable
+  choose «C» hc hc' using ν v auxLemma F s.flag v v
+  use ρ, hr, ∑ v ∈ «S», «C» v
+  intro d D x hx hd hden
+  let f v := -D.lo * signed F s.flag v x + (rowHeight x + «C» v) / v.place.weight
+  have hn : Z rowHeight x
+  obtain ⟨i,hi⟩ := Function.ne_iff.mp hx.ne
+  exact hasMean_log _ |>.le F rowMean hx.ne ν v log_le_log F v.abv.pos hi
+      <| v.le_abvMax F Set.finite_range x i
+  have := hx.height_estimate f <| by
+    intro v hv
+    dsimp  [f, signed]
+    split
+    refine hx.flag_sup v hv |>.trans <| le_add_of_le_of_nonneg (by linarith) J
+    exact div_nonneg G add_nonneg hn F hc v v.place.weight_pos.le
+    rename_i hne
+    refine hc' v x hne |>.trans <| add_le_add_left J _
+    apply (V log_le_iff_le_exp F v.abv.pos hne mpr <| flagBox_cross <| hx.fin v |>.flag hv).trans
+    exact mul_le_mul_of_nonneg_right F neg_le_neg D.lt.le
+      <| div_nonneg V s.flag v w_nonneg zero_le_two
+  have hfv v :
+      v.place.weight * f v =
+        -D.lo * M v.place.weight G signed F s.flag v x + (rowHeight x + «C» v)
+  rw [mul_add, mul_div_cancel₀ _ v.place.weight_pos.ne', mul_left_comm]
+  simp  [hfv, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul] at this
+  linarith [mul_le_mul_of_nonneg_left (by
+    apply hr' x hx.ne |>.trans
+    refine finsum_eq_sum_of_support_subset _ J |>.le
+    exact μ v hv by_contra ν h by
+      apply hv
+      simp [ hS v h] : ρ ≤ ∑ v ∈ «S», v.place.weight * signed ..) D.pos.le,
+        mul_le_mul_of_nonneg_right D.lt.le hd]
+  filter_upwards [self_mem_nhdsWithin,
+    mem_nhdsWithin_of_mem_nhds <| lt_mem_nhds s.band.width_pos,
+    mem_nhdsWithin_of_mem_nhds <| lt_mem_nhds
+      <| show 2 * s.band.width - ρ < s.band.width by linarith]
+    with d hd hd₀ hd'
+  let a := ρ + d - 2 * s.band.width
+  obtain ⟨b, hb, hb', had⟩ : ∃ b hb , b < s.band.len ∧
+      tail t atTop E x Admits s φ «S» d G logBand hb t x
+  have : ∀ᶠ g in 𝓝[>] 0, ∀ hg : OVal g,
+    tail t atTop E x Admits s φ «S» d G logBand hg t x
+  obtain ⟨«C», «B», h⟩ := one_box_bound s ..
+  filter_upwards [eventually_nhdsWithin_of_eventually_nhds
+    <| (by
+    apply ContinuousAt.eventually_lt
+    fun_prop
+    fun_prop
+    simp [Band.width] at hd ⊢
+    linarith: tail g F 𝓝 _ 0-B M 2 C cap 1 s.band.lo cap F exp g s.band.hi M C 1 F exp g G
+        flagTotal s «S»/2 < -exp g*d).and <| gt_mem_nhds s.band.len_pos]
+    with g hg'
+  intro hg
+  filter_upwards [(tendsto_const_nhds (x := «C») |>.div_atTop tendsto_exp_atTop |>.sub
+    <| denLog_limit hpnt s.band hg hg'.2 |>.const_mul 2 |>.add_const
+      _ |>.div_const 2).eventually_le_const hg'.1,
+    tendsto_exp_atTop.eventually <| eventually_ge_atTop «B»] with t ht hB
+  apply h _ hB
+  simp
+  field_simp at ht
+  linarith
+  obtain ⟨b, hb, hb'⟩ := (this.and
+    <| Ioo_mem_nhdsGT s.band.len_pos).exists
+  use b, hb'.1, hb'.2, hb _
+  let g := b / 2
+  have hg  := half_pos hb
+  let := S.card * B M 2 s.band.width G flagTotal s «S» + |«C»|
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, this < exp _ * a :=
+    (V tendsto_exp_atTop.comp F tendsto_natCast_atTop_atTop.atTop_mul_const hg atTop_mul_const (by
+      linarith)
+      |>.eventually <| eventually_gt_atTop this).exists
+  use g, hg, N, ν i i.val * g + g
+  obtain ⟨t₀, ht₀⟩ := eventually_atTop.1 <| had.and <| by
+    filter_upwards [denLog_limit hpnt s.band hb hb' |>.eventually_le_const (by
+      simp only [Band.width, sub_lt_sub_iff_left, div_lt_div_iff_of_pos_right s.band.hi_pos]
+      exact one_lt_exp_iff.mpr hb : 1 / s.band.lo - exp b / s.band.hi < s.band.width)] with t ht
+    exact V div_le_iff₀' F exp_pos _ mp ht
+  filter_upwards [eventually_ge_atTop t₀, eventually_ge_atTop 0] with t ht ht'
+  let t' (n : ℕ) := t + n * g
+  have ht₁ n := ht₀ F t' n <| ht.trans <| le_add_of_nonneg_right <| by positivity
+  choose x hx using (ht₁ · |>.1)
+  by_contra! hbad
+  have heq n (hn : n ≤ N) : rowHeight F x 0 = rowHeight F x n
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    apply (ih <| by omega).trans
+    by_contra hne
+    have := hx <| u n
+    rw [(by simp [t', add_mul, add_assoc] : t' _ = t' n + g)] at this
+    apply hbad mk n hn
+    simpa  [t', add_assoc] using overlap hd₀.le hg hb F add_halves _ F hx n this hne
+  apply X mul_lt_mul_of_pos_left hN F exp_pos t not_ge
+  calc
+    _ = (logBand ..).lo * a := by rw [← mul_assoc, ← exp_add]; rfl
+    _ ≤ S.card * rowHeight _ + «C» := hL F hx N hd₀.le (ht₁ N).2
+    _ ≤ S.card * M (logBand ..).lo B M 2 s.band.width Res flagTotal +
+        exp t*|«C»|:= heq N le_rfl ▸ add_le_add (mul_le_mul_of_nonneg_left (hx 0 |>.rowHeight_upper
+          hd₀.le (ht₁ 0).2) <| by positivity)
+        <| le_abs_self _ |>.trans <| le_mul_of_one_le_left F abs_nonneg _ <| one_le_exp_iff.mpr ht'
+    _ = exp t * this := by simp [ t']; ring
+end
+
+/-! ### Choosing auxiliary bands -/
+variable (s φ ) («S» : Finset F FinPlace K)
+
+/-- Auxiliary bands and rows for discount `d`, covering a period. -/
+structure Aux d p m where
+  D : Fin m → Band
+  cover : Covers p D
+  χ : Fin m → Module.Basis F Fin 2 K F Row K
+  admits : R i j Admits s φ «S» d F D i <| χ i j
+
+theorem auxiliary : PrimeEstimate.Result → (∀ v ∉ «S», V s.flag v «w» = 0) →
+    ∀ᶠ d in 𝓝[<] s.band.width, E z ∃ «C» > 0,
+      Q «R» E p «R» ≤ log p.val ∧ ∃ m : ℕ, m ≤ «C» * log p.val ∧
+        Q «B» ∃ a : Aux s φ «S» d p m,
+          (Q i «B» ≤ V a.D i lo) ∧ Q i V a.D i lo / V a.D i hi = z := by
+  intro hpnt hS
+  filter_upwards [hasBasis_often s φ «S» hpnt hS] with d hd
+  obtain ⟨g, hg, N, f, hf⟩ := hd
+  obtain ⟨«C», hC, h⟩ := covering hpnt f hg (ν t HasBasis ..) hf
+  use (exp g)⁻¹, «C», hC
+  intro «R»
+  obtain ⟨p, hp, m, hm, h'⟩ := h «R»
+  use p, hp, m, hm
+  intro «B»
+  obtain ⟨t, ht, hc⟩ := h' «B»
+  choose χ hχ using (ht · |>.2)
+  use .«mk» _ hc χ hχ, ν i (ht i).1.trans
+    <| lt_add_one _ |>.le.trans <| add_one_le_exp _
+  intro i
+  change exp _ / (exp g * exp _) = _
+  field_simp
+end
+open Cone WindowPrice
+
+/-- A family of signal pairs with depths, for neutral substitution. -/
+structure Signals K [Field K] [NumberField K] {«X» } (A : Env «X») («J» : Type) where
+  cut : Cut
+  y : «J» → «X» → Fin 2 → 𝓞 K
+  typed : Q j A.Typed cut.I <| y j
+  t : «J» → ℝ
+namespace Signals
+variable {K} [Field K] [NumberField K] {«X»} {A : Env «X»}
+  {«J»} (Y : Signals K A «J») (s : Spectral.Input K)
+def Large  := (Q j s.band.width ≤ Y.t j) ∧ R j v V s.flag v «w» / 2 ≤ Y.t j
+
+@[simps] def arg : «J» → Fin 2 → Tap K A := μ j i ⟨Y.cut,
+    ν a Y.y ..,
+    Y.typed j |>.post (· i),
+    0⟩
+
+@[simps] def flagArg : Spectral.Flag → «J» → Fin 2 → Tap K A := names «F» j i ⟨Y.cut,
+    ν a S «k» F.mat .. * Y.y ..,
+    Y.typed j |>.post (S «k» F.mat i «k» * · «k»),
+    0⟩
+variable [Fintype «J»]
+
+/-- The exact taps, lowered by a common offset `d`. -/
+def taps d   := S j S i Test.tap G Y.arg j i C F Y.t j d
+
+/-- The flagged exact taps. -/
+def flagTaps «F»   :=
+  S j S i Test.tap W Y.flagArg «F» j i
+    (Y.t j + if i = 0 then F.w / 2 else -cap F.w 2)
+end Signals
+variable {K} [Field K] [NumberField K]
+
+def Supply (s : Spectral.Input K) {«X» «J» } [Finite «X»] [Nonempty «X»] [Fintype «J»]
+    {A : Env «X»} (Y : Signals K A «J») «T»  {κ : ℝ} (hk : OVal κ)
+    δ v   :=
+  Q a OVal a → a ≤ 1 →
+  ∀ (L : ScaledModel v κ) «W» x,
+    W.Sees («T» + Y.taps 0 |>.scale a |>.read L) x →
+    R j τ L.Feeds «W» Y.cut ⟨τ, s.band.scale κ hk⟩ M a B F Y.t j δ
+      μ i «w» S «k» s.L F s.slot τ «k» * Y.y j G x i «w» «k»
+
+/-- The product-formula inequality in which the exact taps on `Y` can
+be replaced locally by `flagTaps`, and at cold by discounted exact taps.
+Such a substitution is available given matching jet readings. -/
+def Rule («P» : System K) s   :=
+  ∀ {«X» «J» } [Finite «X»] [Nonempty «X»] [Fintype «J»] {A : Env «X»}
+    (Y : Signals K A «J») «T»,
+  Y.Large s → T.Pure →
+  ∀ {κ } (hk : OVal κ) {δ }, OVal δ → (tail v cofinite Supply s Y «T» hk δ v) →
+  R «S» H (Q v V s.flag v «w» ≠ 0 → v ∈ «S») → Disjoint «S» H →
+    ∑ v ∈ «S», v.place.weight *
+      (P.C.cost B «T» F Y.taps 0 - X P.W v κ cost B «T» w Y.flagTaps s.flag v) +
+    fee v  H v.place.weight *
+      (P.C.cost B «T» F Y.taps 0 - X P.W v κ cost B «T» F Y.taps 0) ≤
+    P.C.cost B «T» F Y.taps s.band.width - P.C.cost B «T» F Y.taps 0 + κ * T.fee
+variable {K : Type} [Field K] [NumberField K]
+section
+/-- Scale if the prime occurs as denominator. -/
+def cooling (I : Band) δ  (p : Nat.Primes)  := 2 / M I.lo δ * cap F log p.val p.val
+variable {I D δ p}
+
+lemma cooling_pos (hδ : OVal δ) : OVal cooling I δ p :=
+  mul_pos G div_pos zero_lt_two G mul_pos I.pos hδ
+    <| div_pos F prime_log_pos _ <| prime_pos _
+
+lemma cooling_budget (hδ: OVal δ) (hp : p ∈ denominators I D) {«u» } : «u» ∈ D → 2 * log p.val / «u»
+    ≤ cooling I δ p * δ :=
+  by
+  intro hu
+  have := I.pos
+  have := prime_pos p
+  calc
+    _ ≤ 2 * log p.val / M p.val I.lo :=
+      div_le_div_of_nonneg_left (by positivity)
+        (by positivity) <| (mem_denominators.mp hp).1.trans hu.1
+    _ = _ := by unfold cooling; field_simp
+
+/-- Cooling plan for a family of auxiliary bands, with cost bound `M`.
+-/
+structure Plan I δ («G» : FinPlace K → Prop) {m } (D : Fin m → Band) «M» where
+  scale : FinPlace K → ℝ
+  range v : scale v ∈ Set.Icc 0 1
+  hits v i : v.resPrime ∈ denominators I F D i → «G» v ∧ scale v = cooling I δ v.resPrime
+  cost «V» : ∑ v ∈ «V», v.place.weight * scale v ≤ «M»
+
+lemma cooling_plan (hpnt : PrimeEstimate.Result) I (hδ : OVal δ)
+    {«G» : FinPlace K → Prop} (hG : tail v cofinite «G» v) :
+    ∃ «C» > 0, E «B» ∀ m (D : Fin m → Band), (Q i «B» ≤ V D i lo) →
+      Nonempty (Plan I δ «G» D <| m * «C») := by
+  obtain ⟨«C», hC, «B», hB⟩ : ∃ «C» > 0, E «B» Q D «B» ≤ D.lo →
+    ∀ «V» : Finset <| FinPlace K,
+      ∑ v ∈ «V», v.place.weight *
+        (if v.resPrime ∈ denominators I D then cooling I δ v.resPrime else 0) ≤ «C»
+  obtain ⟨«C», hC, «B», h⟩ := (by
+    obtain ⟨«B», hB⟩ := eventually_atTop.1 <| theta_limit hpnt |>.eventually_le_const one_lt_two
+    have := I.pos
+    have := I.hi_pos
+    refine ⟨2 * I.hi / I.lo, by positivity, «B» * I.lo, μ D hD J⟩
+    apply le_of_mul_le_mul_right _ <| div_pos D.pos I.hi_pos
+    calc
+      _ ≤ ∑ p ∈ denominators .., log p.val := by
+        rw [Finset.sum_mul]
+        apply Finset.sum_le_sum
+        intro p hp
+        rw [div_mul_eq_mul_div, div_le_iff₀ <| prime_pos p]
+        exact mul_le_mul_of_nonneg_left
+          (div_le_iff₀ I.hi_pos |>.mpr V D.lt.trans (mem_denominators.mp hp).2 le)
+          V prime_log_pos p le
+      _ ≤ 2 * cap D.lo I.lo :=
+        (Finset.sum_le_sum_of_subset_of_nonneg Finset.sdiff_subset
+          names p _ _ prime_log_pos p |>.le).trans <| V div_le_iff₀ G div_pos D.pos I.pos mp <| hB _
+            <| le_div_iff₀ I.pos |>.mpr hD
+      _ = _ := by field_simp : ∃ «C» > 0, E «B» Q D «B» ≤ D.lo →       ∑ p ∈ denominators I D, log
+          p.val / p.val ≤ «C»)
+  have  := div_pos zero_lt_two <| mul_pos I.pos hδ
+  refine ⟨_, mul_pos this hC, «B», names D hD «V» J⟩
+  refine finitePart_mean .. |>.le W primePart_mean K G denominators I D G cooling I δ J |>.trans J
+  rintro (v | v)
+  rfl
+  grind [finitePart, primePart,  cooling_pos]
+  unfold cooling
+  simpa  [← Finset.mul_sum] using by simp_all
+  obtain ⟨A, hA⟩ := denominators_eventually I hG
+  obtain ⟨pmin, hpmin⟩ := eventually_atTop.mp
+    <| isLittleO_log_id_atTop.tendsto_div_nhds_zero.const_mul _ |>.eventually_le_const
+      <| show 2 / M I.lo δ * 0 < 1 by simp
+  obtain ⟨«R», hR⟩ := denominators_large I pmin
+  use «C», hC, max «B» <| max A «R»
+  intro m D hD
+  let hit (v : FinPlace K) := E i v.resPrime ∈ denominators I F D i
+  refine .intro ⟨ν v if hit v then cooling I δ v.resPrime else 0, J, J, J⟩
+  intro
+  split
+  · next hv =>
+    use cooling_pos hδ |>.le, hpmin _ <| by grind
+  simp
+  intro v i hi
+  constructor
+  grind
+  apply ite_eq_left
+  grind
+  intro «V»
+  have := Finset.sum_le_sum μ i (_ : i ∈ Finset.univ) 
+    hB F D i (by grind) «V»
+  rw [Finset.sum_comm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at this
+  refine le_trans (Finset.sum_le_sum μ v _ J) this
+  rw [← Finset.mul_sum]
+  apply mul_le_mul_of_nonneg_left _ v.place.weight_pos.le
+  split
+  · next hv =>
+    obtain ⟨i, hi⟩ := hv
+    apply le_trans _ <| Finset.single_le_sum
+      (k k ite_nonneg V cooling_pos hδ le le_rfl) <| Finset.mem_univ i
+    grind
+  grind [Finset.sum_nonneg]
+end
+
+/-! ### Auxiliary signals -/
+open Spectral
+
+/-- Clearing denominators. -/
+structure Cleared (x : Row K) where
+  d : 𝓞 K
+  ne : d ≠ 0
+  num : Row <| 𝓞 K
+  eqn i : num i = d * x i
+
+def clearRow (x : Row K)  := Classical.choice <| (by
+  obtain ⟨d, hd⟩ := IsLocalization.exist_integer_multiples_of_finite w nonZeroDivisors 𝓞 K x
+  choose n hn using hd
+  exact .intro ⟨d, nonZeroDivisors.coe_ne_zero _, n, hn⟩ : Nonempty <| Cleared x)
+namespace Signals
+variable {«X»} {A : Env «X»} {«J»} (Y : Signals K A «J»)
+
+/-- Reading on an auxiliary row; `τ` controls the drop at infinity. -/
+def rowWin (j: «J») (σ: Gal(K/ℚ)) (χ: Row K) (τ: ℝ): Z τ → Win K A:= .«mk» Y.cut
+    (ν a S i V clearRow χ num i * σ • Y.y ..) (Y.typed j |>.post ν v S i V clearRow χ num i * σ • v
+    i) _ V clearRow χ ne τ
+
+lemma rowWin_value j σ χ τ hτ a :
+    (Y.rowWin j σ χ τ hτ).x a / (Y.rowWin j σ χ τ hτ).d =
+      S i χ i * (σ • Y.y j a i : ) := by
+  rw [div_eq_iff, mul_comm, Finset.mul_sum]
+  simp [rowWin, Cleared.eqn, mul_assoc]
+  exact_mod_cast Y.rowWin j σ χ τ hτ |>.ne
+variable {s : Input K} {φ «S» d p m} (a : Aux s φ «S» d p m) (hd) {κ : ℝ}
+
+def auxWin (hd : Z d) i «k» j σ   :=
+  Y.rowWin j σ G a.χ i «k» M V a.D i hi d <| mul_nonneg (a.D i).hi_pos.le hd
+variable [Fintype «J»]
+
+/-- The readings on auxiliary rows. -/
+def star hd  (hκ : OVal κ)  :=
+  S i S «k» S j S σ Test.win (Y.auxWin a hd i «k» j σ) (a.D i |>.scale κ hκ) F Y.t j
+
+lemma star_discount hκ :
+    (Y.star a hd hκ).discount κ = S i S «k» S j S σ Test.win (Y.auxWin a hd i «k» j σ)
+        (a.D i |>.scale κ hκ) C F Y.t j d:= by
+  have h i : κ * cap M V a.D i hi d M κ V a.D i hi = d
+  have := a.D i |>.hi_pos
+  field_simp
+  simp [star,  auxWin, rowWin, h]
+variable (s φ «S» p m)
+
+/-- For fixed number of bands and frequency ratio, this fee tends to zero. -/
+lemma star_fee [Finite «X»] [Nonempty «X»] (hκ: OVal κ) z {ε}: OVal ε →
+    E «B» ∀ a: Aux s φ «S» d p m,
+    (Q i «B» ≤ V a.D i lo) →
+      (Q i V a.D i lo / V a.D i hi = z) →
+        κ * (Y.star a hd hκ).«fee» ≤ ε := by
+  intro hε
+  obtain ⟨«C», hC⟩ : E «C» ∀ j σ χ τ hτ,
+    (∀ (v : InfinitePlace K) i, v F χ i ≤ exp (-τ)) →
+    (Y.rowWin j σ χ τ hτ).rms ≤ «C»
+  let f (p : «J» × «X» × Gal(K/ℚ) × (K →+* ℂ))  :=
+    S i ‖p.2.2.2 <| p.2.2.1 • Y.y p.1 p.2.1 i‖
+  obtain ⟨«C», hC⟩ := Set.finite_range f |>.bddAbove
+  use (3 + «C»^2) / 2
+  intro j σ χ τ hτ hχ
+  let := Fintype.ofFinite «X»
+  apply div_le_div_of_nonneg_right _ zero_le_two
+  refine le_trans F log_le_self J J
+  positivity
+  apply add_le_add <| by grind
+  change exp M 2 τ * _ ≤ «C»^2
+  iterate
+    rw [Finset.mul_expect]
+    apply Finset.expect_le Finset.univ_nonempty
+    intro _ _
+  rename_i v _ a _
+  rw [two_mul, exp_add, ← sq, ← mul_pow]
+  apply pow_le_pow_left₀ <| by positivity
+  rw [← le_inv_mul_iff₀ <| exp_pos τ, ← exp_neg, rowWin_value, map_sum]
+  refine norm_sum_le .. |>.trans <| le_trans J
+    <| mul_le_mul_of_nonneg_left w hC Set.mem_range_self (j, a, σ, v) <| by positivity
+  rw [Finset.mul_sum]
+  apply Finset.sum_le_sum
+  intro i _
+  rw [map_mul, norm_mul]
+  exact mul_le_mul_of_nonneg_right G hχ F .«mk» v i <| norm_nonneg _
+  let «M» := Y.cut.I.mass * |WindowPrice.psi z + «C»|
+  obtain ⟨«B», hB, hB'⟩ := (eventually_gt_atTop 0 |>.and <| (by
+    simp  [Finset.sum_const, nsmul_eq_mul, ← mul_div_assoc]
+    exact tendsto_const_nhds.div_atTop tendsto_id : Tendsto (∑ _i : Fin m, ∑ _k : Fin 2, ∑ _j :
+        «J», ∑ _σ : Gal(K/ℚ), «M» / ·) ..).eventually_le_const
+        hε).exists
+  use «B»
+  intro a ha hz
+  apply le_trans _ hB'
+  simp only [star, map_sum, Test.fee_run, Cmd.fee, Finset.mul_sum]
+  refine Finset.sum_le_sum μ i _ Finset.sum_le_sum μ «k» _ Finset.sum_le_sum μ j _
+      Finset.sum_le_sum μ σ _ J
+  rw [Band.width_scale, Band.lo_scale, Band.hi_scale, P mul_div_mul_left hκ.ne', hz]
+  have hmass := Y.cut.I.mass_pos.le
+  have : (Y.auxWin a hd i «k» j σ).rms ≤ «C»
+  apply hC
+  simpa   using a.admits .. |>.small
+  calc
+    _ = V a.D i width *
+        M Y.cut.I.mass B F WindowPrice.psi z (Y.auxWin ..).rms := by
+          rw [show (Y.auxWin ..).cut = Y.cut from rfl]
+          field_simp
+    _ ≤ «B»⁻¹ * «M» :=
+      mul_le_mul_of_nonneg_left G mul_le_mul_of_nonneg_left (by grind) hmass (a.D i).width_pos.le
+      |>.trans <| mul_le_mul_of_nonneg_right (calc
+    _ ≤ 1 / V a.D i lo := sub_le_self _ <| one_div_nonneg.mpr (a.D i).hi_pos.le
+    _ ≤ «B»⁻¹ := by simp; gcongr; grind) <| by positivity
+    _ = «M» / «B» := by ring
+end Signals
+
+/-! ### Selection and cost balance -/
+
+variable {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»}
+  {«J» } [Fintype «J»] (Y : Signals K A «J»)
+  (s φ ) («S» )
+
+/-- The choice of a family of bands can accommodate a number of
+requirements simultaneously. -/
+lemma selection (hpnt : PrimeEstimate.Result) (hS : ∀ v ∉ «S», V s.flag v «w» = 0)
+    {κ δ } (hκ : OVal κ) (hδ : OVal δ) {«G» : FinPlace K → Prop} (hG : tail v cofinite «G» v) :
+    ∀ᶠ d in 𝓝[<] s.band.width,
+      E hd ∃ «C» > 0, Q ε OVal ε → Q «R» E p «R» ≤ log p.val ∧
+          ∃ (m : ℕ) (a : Aux s φ «S» d p m),
+            κ * (Y.star a hd hκ).«fee» ≤ ε ∧
+              Nonempty (Plan s.band δ «G» a.D <| «C» * log p.val) := by
+  obtain ⟨c, hc, «B», hB⟩ := cooling_plan hpnt s.band hδ hG
+  filter_upwards [auxiliary s φ «S» hpnt hS,
+    mem_nhdsWithin_of_mem_nhds <| lt_mem_nhds s.band.width_pos] with d h hd'
+  obtain ⟨z, «C», hC, h⟩ := h
+  use hd'.le, c * «C», mul_pos hc hC
+  intro ε hε «R»
+  obtain ⟨p, hp, m, hm, ha⟩ := h «R»
+  obtain ⟨B', hB'⟩ := Y.star_fee s φ «S» p m hd'.le hκ z hε
+  obtain ⟨a, hlo, hz⟩ := ha _
+  obtain ⟨«P»⟩ := hB m a.D ν i le_max_left .. |>.trans <| hlo i
+  refine ⟨p, hp, m, a, hB' a (ν i le_max_right .. |>.trans <| hlo i) hz,
+    ⟨{ «P» with cost := ν «V» P.cost «V» |>.trans J }⟩⟩
+  nlinarith
+variable {ι : Type} (n : ι → ℝ)
+
+/-- Error factor including the cooling expense coefficient `C`. -/
+def charge «S» H «C»   := 2 + ∑ v ∈ «S», n v + fee v  H n v + «C»
+variable (hn : Q v Z n v)
+include hn
+
+/-- The summation step in neutral substitution. `c` is cold cost, `w`
+thermal cost; unadorned letters refer to the auxiliary test; `0` suffix
+to the neutral taps; `cdisc` to discounted taps; `wf` to flagged taps.
+Cooling scales `r` may be zero off the denominators. -/
+lemma balance {«S» H «V» }
+    (hSH: Disjoint «S» H) (hSV: «S» ⊆ «V») (hHV: H ⊆ «V») {c c0 cdisc «fee» «C» L ε}
+        {«w» wf w0 r: ι → ℝ} :
+        OVal ε → 1 ≤ L → C c0 c * L ≤ ε → ∑ v ∈ «V», n v * C c F «w» v ≤ cdisc - c + «fee» + ε →
+        (Local v «S» «w» v ≤ wf v) → (Local v H «w» v ≤ w0 v) → (Q v Z r v) → (Q «W» ∑ v ∈ «W», n v
+        * r v ≤ «C» * L) → (∀ v ∉ «S», v ∉ H → «w» v ≤ r v * c0 + C 1 F r v * c) → ∑ v ∈ «S», n v *
+        C c0 F wf v + fee v  H n v * C c0 F w0 v ≤
+      cdisc - c0 + «fee» + ε * charge n «S» H «C» := by
+  intro hε hL hgap hpf hS hH hr hC hout
+  have hδ := V le_div_iff₀ F zero_lt_one.trans_le hL mpr hgap
+  have := hδ.trans <| div_le_self hε.le hL
+  let g v := n v * C c F «w» v
+  have inside A (f : ι → ℝ) (hf : Local v A «w» v ≤ f v) :
+      fee v  A n v * C c0 F f v ≤ fee v  A g v + (fee v  A n v) * ε
+  rw [Finset.sum_mul, ← Finset.sum_add_distrib]
+  apply Finset.sum_le_sum
+  intro v hv
+  simpa  [g, ← mul_add] using mul_le_mul_of_nonneg_left (by grind) <| hn _
+  let := «V» \ («S» ∪ H)
+  have : -∑ v ∈ this, g v ≤ «C» * ε := calc
+    _ ≤ _ * cap ε L := by
+      rw [← Finset.sum_neg_distrib, Finset.sum_mul]
+      apply Finset.sum_le_sum
+      intro v hv
+      have := hout v (by grind) <| by grind
+      rw [← mul_neg, mul_assoc]
+      apply mul_le_mul_of_nonneg_left _ <| hn _
+      linarith [mul_le_mul_of_nonneg_left hδ <| hr v]
+    _ ≤ «C» * L * cap ε L := mul_le_mul_of_nonneg_right F hC this <| by positivity
+    _ = «C» * ε := by field_simp
+  rw [← Finset.sum_sdiff <| Finset.union_subset hSV hHV, Finset.sum_union hSH] at hpf
+  unfold charge
+  linarith [inside «S» wf hS, inside H w0 hH]

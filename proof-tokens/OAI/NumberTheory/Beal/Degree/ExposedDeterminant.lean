@@ -1,4 +1,4 @@
-import OAI.M122
+import OAI.M178
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree
@@ -68,13 +68,13 @@ theorem diff_outer «M» :
     Asymptotic.outer _ rear (T.cost «M» - T.cost T.raw) = Asymptotic.mk T.full F T.diff «M» := by
   unfold cost multiCost
   rw [← Asymptotic.mk_sub, ← Asymptotic.pack_const]
-  apply Eq.trans _ <| Asymptotic.pack_mk _ _ μ i r T.diff «M» (i,r)
+  apply Eq.trans _ <| P Asymptotic.pack_mk μ i r T.diff «M» (i,r)
   congr
   funext i
   symm
   rw [Asymptotic.mk_eq_const]
-  have t := Rear.tendsto F T.L i.1 i.2 T.S T.d T.h
-  apply V V V t _ sub F t _ mono_left F Ultrafilter.of_le _ congr
+  have := Rear.tendsto F T.L i.1 i.2 T.S T.d T.h
+  apply V V V this _ sub F this _ mono_left F Ultrafilter.of_le _ congr
   exact ν r sub_sub_sub_cancel_right ..
 
 structure Report (I «J» : Type) where
@@ -104,29 +104,29 @@ theorem Valid.scale (hr : T.Valid r) i j :
   classical
   obtain ⟨f,hf,h⟩ := T.ex ..
   apply expose _ hf <| by
-    have e := h.self_of_nhds
-    simp at e
-    exact Asymptotic.const_eq_zero.mp e.symm
+    have := h.self_of_nhds
+    simp at this
+    exact Asymptotic.const_eq_zero.mp this.symm
   filter_upwards [h, le_mem_nhds <| neg_lt_zero.mpr <| T.hs i j] with t ht ht'
   let s := T.s + Pi.single i G Pi.single j t
-  have hs : Z s
+  have : Z s
   intro «u» v
   have := T.hs 
   simp  [s,  Pi.single_apply, ite_apply]
   grind
   refine receipt _ (add_zero F f t ▸ (by
     rw [← Asymptotic.mk_eq_const, ← T.diff_outer, (by
-    rw [cost, cost, auxLemma _ _ _ T.rate _ _ _ _ hs,
-      auxLemma _ _ _ T.rate _ _ _ _ μ «u» v T.hs .. |>.le,
+    rw [cost, cost, auxLemma _ _ _ T.rate _ _ _ _ this,
+      P P G P auxLemma _ T.rate μ «u» v T.hs .. |>.le,
       ← Finset.sum_sub_distrib, Finset.sum_eq_single_of_mem i <| Finset.mem_univ i]
     simpa [s]
-    intro «u» _ hu; simp [s,hu] : T.cost W plain T.L T.b s - T.cost T.raw = Asymptotic.const _ _),
+    intro «u» _ hu; simp [s,hu] : T.cost W plain T.L T.b s - T.cost T.raw = P Asymptotic.const),
       Asymptotic.outer_const] : Tendsto ..).add <| T.large.const_div_atTop 1) J
   filter_upwards [hr, T.pos] with z hz hp
   dsimp  [diff]
   rw [sub_add, le_sub_iff_add_le']
   refine le_trans G add_le_add le_rfl J <| hz.perturb
-    μ i j div_nonneg Res hs hp.le
+    μ i j div_nonneg Res this hp.le
   simp [ s, Pi.single_apply, ite_apply, add_div, ite_div,  Report.frac]
   apply le_of_eq
   ring
@@ -197,7 +197,7 @@ theorem gain [DecidableEq I] «M»
   have t:= V (tendsto_finsetSum _ μ j
       (_: j ∈ Finset.univ)  lim j).sub F T.large.const_div_atTop 1 sub (by
       simpa [Scene.budget] using tendsto_finsetSum Finset.univ
-        μ j _ tendsto_finsetSum Finset.univ μ _ _ V boseCost_tendsto_atTop G dist T.d F T.h j comp
+        μ j _ tendsto_finsetSum Finset.univ k k V boseCost_tendsto_atTop G dist T.d F T.h j comp
             T.large: Tendsto
               (ν z Scene.budget I T.d T.h <| T.zoom z) T.full <| 𝓝 0)
   rw [sub_zero, sub_zero] at t

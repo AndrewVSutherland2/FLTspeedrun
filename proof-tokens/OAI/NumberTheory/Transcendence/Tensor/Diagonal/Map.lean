@@ -90,13 +90,13 @@ section
 variable («G» )
 def induce (p : «V» → Prop) : Map <| Subtype p := by
   classical
-  let f : Dart F Subtype p → Dart _ :=
+  let : Dart F Subtype p → Dart _ :=
     ν d if h : p _ then
       (⟨G.flip (d.1, d.2) |>.1, h⟩, G.flip (d.1, d.2) |>.2)
     else d
-  use f
+  use this
   rintro ⟨⟨x, hx⟩, i⟩
-  by_cases h : p (G.flip (x, i)).1 <;> simp [f, h, hx]
+  by_cases h : p (G.flip (x, i)).1 <;> simp [this, h, hx]
 
 theorem induce_flip_of_pos p d
     h :

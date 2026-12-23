@@ -1,5 +1,5 @@
-import OAI.M138
-import OAI.M37
+import OAI.M218
+import OAI.M74
 import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Energy
 import OAI.NumberTheory.Transcendence.Tensor.Flat.Profile
 import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
@@ -75,11 +75,11 @@ theorem shifted K [Field K] t «u» δ: OVal t → OVal «u» → -(t^2 + «u»^
         intro h
         rw [fieldWord, fieldWord, auxLemma .., auxLemma ..,
           List.map_ofFn, List.map_ofFn, fullContractions_eq_det]
-        let A  :=
+        let  :=
           Matrix.of μ i j (I.orderEmbOfFin rfl i + J.orderEmbOfFin h j |>.choose
             <| I.orderEmbOfFin rfl i : ℤ)
         let v i  := (-1) ^ I.orderEmbOfFin rfl i
-        change _ * (Matrix.of μ i j v i * A ..).det = _
+        change _ * (Matrix.of μ i j v i * this ..).det = _
         rw [Matrix.det_mul_column, pairing, stateMinor, dite_eq_left h, pairingSign, pow_add,
           Finset.prod_pow_eq_pow_sum, (by
           conv_rhs => rw [← I.map_orderEmbOfFin_univ rfl]
@@ -99,12 +99,12 @@ theorem shifted K [Field K] t «u» δ: OVal t → OVal «u» → -(t^2 + «u»^
           let l := fieldWord false i
           let r := fieldWord true j
           let n := normal F LaurentPolynomial ℤ F creationField N <| annihilationField N
-          have h := congrArg (· α β) <| wickSum_reverse _ _ _
+          have := congrArg (· α β) <| P wickSum_reverse _
             F annihilationField_creationField N F creationField_anticommute N l r
           simp  [ show l.length = i.card by simp [l, fieldWord],
-            show r.length = j.card by simp [r, fieldWord]] at h
+            show r.length = j.card by simp [r, fieldWord]] at this
           change (n l * n r) α β - _ * (n r * n l) α β = _
-          rw [← h, finite_normal_mul_normal ..]
+          rw [← this, finite_normal_mul_normal ..]
           simp  [wickSum, Matrix.sum_apply,  normal_matrix_apply, sub_mul, l, r] : (fieldMatrix N
               false i
                  * fieldMatrix N true j) α β -
@@ -151,8 +151,8 @@ lemma cut [Fintype «X»] [Fintype Y] [Fintype «R»] [Nonempty «R»]
   classical
   by_cases hf : f.eval = 0
   simp_all
-  let localVal := wl p p' Y
-  have col : P.val (wl .. |>.prod <| localVal) f.eval ≤ P.val W wl p p' «R» G «W» K «R»
+  let := wl p p' Y
+  have col : P.val (wl .. |>.prod <| this) f.eval ≤ P.val W wl p p' «R» G «W» K «R»
   refine P.mono_kernel
     (f := ν t f.left t.2.1.1 t.2.2.1 t.1.1 * f.right t.2.1.2 t.2.2.2 t.1.2)
     (Layout.Pure.mul (Layout.At.pure (s := p) J) <| Layout.At.pure (s := p') J)
@@ -163,19 +163,19 @@ lemma cut [Fintype «X»] [Fintype Y] [Fintype «R»] [Nonempty «R»]
   rw [h.2.1.2 rfl, h.2.2.2 rfl, h.1.2 rfl]
   simp [Fintype.sum_prod_type, Cut.eval,  wire]
   have swap a b :
-      P.real (localVal |>.prod <| wl a b «X») (f.eval ∘ Prod.swap) =
-        P.real (wl a b «X» |>.prod <| localVal) f.eval
+      P.real (this |>.prod <| wl a b «X») (f.eval ∘ Prod.swap) =
+        P.real (wl a b «X» |>.prod <| this) f.eval
   unfold FlexPrice.real
   congr 1
   apply P.val_equiv <| Equiv.prodComm ..
   intro
   simp_all
   simp
-  have hX := Price.Joint.move_wire «P» localVal (f.eval ∘ Prod.swap) x y p p'
-  have hY := Price.Joint.move_wire «P» W wl x y «X» f.eval z «w» p p'
+  have hX := Price.Joint.move_wire «P» this (f.eval ∘ Prod.swap) x y p p'
+  have := Price.Joint.move_wire «P» W wl x y «X» f.eval z «w» p p'
   rw [P.val_eq_real _ hf, P.val_wire, WithBot.coe_le_coe, ← Flat.bits_log] at col
   rw [swap, swap, Finset.pair_comm p' y, ← Flat.bits_log] at hX
-  rw [Finset.pair_comm p' «w», ← Flat.bits_log] at hY
+  rw [Finset.pair_comm p' «w», ← Flat.bits_log] at this
   rw [P.val_eq_real _ hf, WithBot.coe_le_coe, cost]
   linarith
 
@@ -188,12 +188,12 @@ theorem price_laws : WireLaws μ a b Ω {a,b} where
   comm := μ x y congrArg Ω <| Finset.pair_comm ..
   triangle := by
     intro a b c
-    have h := (abs_sub_le_iff.mp <| P.move_leg_left G .atom c Bool G «W» K Bool a b).1
-    rw [real_wire, real_wire, ← Flat.bits_log, bits_bool] at h
+    have := (abs_sub_le_iff.mp <| P.move_leg_left G .atom c Bool G «W» K Bool a b).1
+    rw [real_wire, real_wire, ← Flat.bits_log, bits_bool] at this
     apply le_of_mul_le_mul_right _ Flat.log_two
     grind
   convex := by
-    intro a b z a' b' z' t ht h h'
+    intro a b z a' b' z' t ht this h'
     let place (c d : «S») (i : Bool) := if i then d else c
     have he c d : (wl false true Bool).map G place c d = wl c d Bool
     simp [ place]
@@ -203,7 +203,7 @@ theorem price_laws : WireLaws μ a b Ω {a,b} where
     apply le_of_mul_le_mul_right _ Flat.log_two
     grind
   crossing := fun x y z «w» t «u» δ ht hu hl hr p p' m m' => by
-    obtain ⟨t',u',r,s,ht',hu',hr',hs,h⟩ := shifted K t «u» δ ht hu hl hr
+    obtain ⟨t',u',r,s,ht',hu',hr',hs,this⟩ := shifted K t «u» δ ht hu hl hr
     have cp z «w» p p' {v } {v' } (hv : Tendsto v' ..) :
         Tendsto _ atTop
           <| 𝓝 <| cost Ω x y z «w» p p' t «u» v :=
@@ -214,32 +214,31 @@ theorem price_laws : WireLaws μ a b Ω {a,b} where
         <| tendsto_const_nhds.div_atTop (a := Ω {x,y,z,«w»}) tendsto_natCast_atTop_atTop
     filter_upwards [eventually_gt_atTop 0, ht'.eventually_const_lt ht, hu'.eventually_const_lt hu,
       hr'.eventually_const_lt <| Real.sqrt_pos.mpr <| by linarith  ,
-      hs.eventually_const_lt <| by positivity, h]
+      hs.eventually_const_lt <| by positivity, this]
       with n hn ha hb hc hd he
     obtain ⟨«X»,Y,«R»,R',_,_,_,_,f,g,hX,hY,hR,hR',hw⟩ := he
     have := nonempty_of_bits_eq hn ha hX
     have := nonempty_of_bits_eq hn hb hY
     have := nonempty_of_bits_eq hn hc hR
     have := nonempty_of_bits_eq hn hd hR'
-
-    let s₀ : Finset «S» := {x,y,z,«w»}
-    have hq := P.val_add_le ⟨x,by simp [s₀]⟩ (by
+    let : Finset «S» := {x,y,z,«w»}
+    have := P.val_add_le ⟨x,by simp [this]⟩ (by
       refine Layout.supp_prod .. |>.trans <| Set.union_subset J J
       all_goals
         refine Layout.supp_prod .. |>.trans <| Set.union_subset J J <;>
-          exact Layout.supp_atom .. |>.trans <| Set.singleton_subset_iff.mpr <| by simp [s₀] : (wl
-            .. |>.prod <| wl z ..).supp ⊆ s₀) .. |>.trans
+          exact Layout.supp_atom .. |>.trans <| Set.singleton_subset_iff.mpr <| by simp [this] : (wl
+            .. |>.prod <| wl z ..).supp ⊆ this) .. |>.trans
       <| add_le_add_left (max_le_max (cut «P» f x y z «w» p p') <| (P.val_le_of_pull (f := rev)
-          (fun _ _ _
-        h => receipt h.1 h.2.2 h.2.1) <| by simp : P.val (wl .. |>.prod <| wl ..) (g.eval ∘ rev) ≤
+          (k k k ν this receipt this.1 this.2.2 this.2.1) <| by simp : P.val (wl .. |>.prod <|
+              wl ..) (g.eval ∘ rev) ≤
         P.val (wl .. |>.prod <| wl ..) g.eval).trans <| cut «P» g x y «w» z m m') _
     rw [← hw, P.val_tmul, P.val_wire, P.val_wire, ← WithBot.coe_max, ← WithBot.coe_add,
-      ← WithBot.coe_add, WithBot.coe_le_coe, ← max_mul_of_nonneg _ _ Flat.log_two.le,
-      ← Flat.bits_log, ← Flat.bits_log, ← mul_assoc, ← mul_assoc, ← add_mul, ← add_mul] at hq
-    have hv := le_of_mul_le_mul_right hq Flat.log_two
-    rw [hX,hY] at hv
-    have hnp : OVal T n ℝ
+      ← WithBot.coe_add, WithBot.coe_le_coe, ← P max_mul_of_nonneg Flat.log_two.le,
+      ← Flat.bits_log, ← Flat.bits_log, ← mul_assoc, ← mul_assoc, ← add_mul, ← add_mul] at this
+    have := le_of_mul_le_mul_right this Flat.log_two
+    rw [hX,hY] at this
+    have : OVal T n ℝ
     positivity
-    apply le_of_mul_le_mul_right _ hnp
-    rw [add_mul <| max .., div_mul_cancel₀ _ hnp.ne', max_mul_of_nonneg _ _ hnp.le]
+    apply le_of_mul_le_mul_right _ this
+    rw [add_mul <| max .., div_mul_cancel₀ _ this.ne', P max_mul_of_nonneg this.le]
     grind [cost]

@@ -83,22 +83,22 @@ instance : CommMonoid <| Obj K «S» where
   one_mul x := by
     obtain ⟨r, rfl⟩ := x.exists_rep
     rw [← Raw.one_obj, ← Raw.prod_obj, Raw.obj_eq]
-    exact .inl receipt Res Equiv.uniqueProd (fun _ _ _ h => h.2) ν x one_mul _
+    exact .inl receipt Res Equiv.uniqueProd (k k k ν h h.2) ν x one_mul _
   mul_one x := by
     obtain ⟨r, rfl⟩ := x.exists_rep
     rw [← Raw.one_obj, ← Raw.prod_obj, Raw.obj_eq]
-    exact .inl receipt Res Equiv.prodUnique (fun _ _ _ h => h.1) ν x mul_one _
+    exact .inl receipt Res Equiv.prodUnique (k k k ν h h.1) ν x mul_one _
   mul_comm x y := by
     obtain ⟨r, rfl⟩ := x.exists_rep
     obtain ⟨s, rfl⟩ := y.exists_rep
     rw [← Raw.prod_obj, ← Raw.prod_obj, Raw.obj_eq]
-    exact .inl receipt Res Equiv.prodComm (fun _ _ _ h => mk h.2 h.1) ν x mul_comm ..
+    exact .inl receipt Res Equiv.prodComm (k k k ν h mk h.2 h.1) ν x mul_comm ..
   mul_assoc x y z := by
     obtain ⟨r, rfl⟩ := x.exists_rep
     obtain ⟨s, rfl⟩ := y.exists_rep
     obtain ⟨t, rfl⟩ := z.exists_rep
     simp  [← Raw.prod_obj, Raw.obj_eq]
-    exact .inl receipt Res Equiv.prodAssoc (fun _ _ _ h => receipt h.1.1 h.1.2 h.2) ν x mul_assoc ..
+    exact .inl receipt Res Equiv.prodAssoc (k k k ν h receipt h.1.1 h.1.2 h.2) ν x mul_assoc ..
 
 namespace Raw
 variable [Fintype I] («R» : I → Raw K «S»)
@@ -109,12 +109,12 @@ abbrev pi : Raw K «S» :=
   | h n ih =>
     rcases isEmpty_or_nonempty I with he | ⟨⟨i⟩⟩
     rw [Fintype.prod_empty, ← one_obj, obj_eq]
-    exact .inl receipt Res Equiv.ofUnique (fun _ _ _ _ => trivial) ν x Fintype.prod_empty ..
+    exact .inl receipt Res Equiv.ofUnique (k k k k trivial) ν x Fintype.prod_empty ..
     let «T» (j : {j // j ≠ i}) := «R» j
     rw [Fintype.prod_eq_mul_prod_subtype_ne .., ← ih _ (hn ▸ Fintype.card_subtype_lt   <|
       not_not.mpr rfl) «T» rfl, ← prod_obj, obj_eq]
     exact .inl receipt Res Equiv.piSplitAt
-        (fun _ _ _ h => mk F h i k h _) ν x Fintype.prod_eq_mul_prod_subtype_ne ..
+        (k k k ν h mk F h i k h _) ν x Fintype.prod_eq_mul_prod_subtype_ne ..
 
 variable (r )
 abbrev power n := pi fun _ : Fin n => r
@@ -141,8 +141,8 @@ abbrev Raw.zero K «S» [Field K] : Raw K «S» := .of G .subsingle «S» Unit 0
 instance : Zero <| Obj K «S» := ⟨Raw.zero .. |>.obj⟩
 
 lemma Raw.obj_zero : r.obj = 0 ↔ r.val = 0 := by
-  have auxLemma : X Raw.zero K «S» obj = 0 := rfl
-  rw [← auxLemma, obj_eq]
+  have : X Raw.zero K «S» obj = 0 := rfl
+  rw [← this, obj_eq]
   use ν h h.zero rfl, (.inr ⟨·,rfl⟩)
 
 lemma Raw.obj_ne : r.obj ≠ 0 ↔ r.val ≠ 0 := not_congr Raw.obj_zero
@@ -253,10 +253,9 @@ lemma Res.pure : x ≠ 0 → r.lay.Pure r.val → x.Res r.obj := by
   obtain ⟨s,rfl⟩ := x.exists_rep
   obtain ⟨i,hi⟩ := Raw.exists_ne hx
   rw [res_obj]
-  have eq : r.val = ν j s.val i * ((s.val i)⁻¹ * r.val j) := by
-    funext j; rw [mul_inv_cancel_left₀ hi]
-  rw [eq]
-  exact Layout.res_pull_mul  s.val (fun «k» _ _ _ => s.lay.refl ..)
+  rw [(by
+    funext j; rw [mul_inv_cancel_left₀ hi] : r.val = ν j s.val i * ((s.val i)⁻¹ * r.val j))]
+  exact Layout.res_pull_mul  s.val (ν «k» k k k s.lay.refl ..)
     <| r.lay.pure_const _ |>.mul h
 
 lemma Res.one (hx : x ≠ 0) : x.Res 1 := Res.pure  hx <| Layout.pure_const ..
@@ -327,20 +326,20 @@ abbrev edge «X» [Finite «X»] : Raw K «S» := .of W .wire a b «X» <| wire 
 lemma edge_ne «X» [Finite «X»] [Nonempty «X»] : (edge K a b «X»).obj ≠ 0 := by
   rw [obj_ne]
   intro h
-  have g := congrFun h 
-  simp [wire] at g
+  have := congrFun h 
+  simp [wire] at this
 
 variable (a b : «S») [Finite «X»]
 lemma map_edge (f : «S» → S') : (edge K a b «X»).map f = edge K F f a F f b «X» := by simp
 lemma edge_equiv [Finite Y] : «X» ≃ Y → (edge K a b «X»).obj = (edge K a b Y).obj := by
   intro e
   refine obj_eq.mpr <| .inl ⟨e.prodCongr e,
-    fun _ _ _ h => ⟨(congrArg e <| h.1 ·), (congrArg e <| h.2 ·)⟩, J⟩
+    k k k ν h ⟨(congrArg e <| h.1 ·), (congrArg e <| h.2 ·)⟩, J⟩
   simp [wire]
 
 lemma edge_pow n : (edge K a b «X»).obj ^ n = (edge K a b <| Fin n → «X»).obj := by
   rw [← power_obj, obj_eq]
-  refine .inl receipt Res Equiv.arrowProdEquivProdArrow (fun _ _ _ h => ⟨ν g funext ν i h i |>.1 g,
+  refine .inl receipt Res Equiv.arrowProdEquivProdArrow (k k k ν h ⟨ν g funext ν i h i |>.1 g,
       ν g funext ν i h i |>.2 g⟩) J
   simp [wire, Finset.prod_boole, funext_iff]
 
@@ -350,15 +349,15 @@ abbrev label «X» [Finite «X»] : Raw K «S» := .of G .shared f «X» <| shar
 @[simp] lemma label_ne «X» [Finite «X»] [Nonempty «X»] : (label K f «X»).obj ≠ 0 := by
   rw [obj_ne]
   intro h
-  have g := congrFun h k Classical.arbitrary «X»
-  simp [shared] at g
+  have := congrFun h k Classical.arbitrary «X»
+  simp [shared] at this
 
 lemma map_label (g : «S» → S') (f : I → «S») : (label K f «X»).map g = label K (g ∘ f) «X» := by
   simp [Layout.shared]
 
 lemma label_pow n : (label K f «X»).obj ^ n = (label K f <| Fin n → «X»).obj := by
   rw [← power_obj, obj_eq]
-  refine .inl ⟨Equiv.piComm _, fun _ _ _ h i g => funext (h · i g), J⟩
+  refine .inl ⟨Equiv.piComm _, k k k names h i g funext (h · i g), J⟩
   intro p
   simp [shared, Finset.prod_boole, funext_iff]
   exact if_congr (forall_comm.trans <| forall_congr' k forall_comm) rfl rfl

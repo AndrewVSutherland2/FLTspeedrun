@@ -1,4 +1,4 @@
-import OAI.M142
+import OAI.M226
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
@@ -31,29 +31,28 @@ lemma AsymptoticOrder.retract {i A «Z» } {Y : Set <| Obj K S'}
     (g : ∀ (m : ℕ) y, y ∈ Y^m → E j Obj.map F f j y ∈ «Z»^m) : AsymptoticOrder A «Z» := by
   intro «T» _ _ r m x hx s z hr
   let d : «T» → I → «T» := μ a _ a
-  let e : I → (I → «T») → «T» := μ j «u» «u» j
-  have hed j : Function.LeftInverse F e j d
+  have hed j : Function.LeftInverse F (μ j «u» «u» j) j d
   grind
   let b  := μ s j r <| f j s
-  have hr' := hr.map d
-  simp at hr'
+  have := hr.map d
+  simp at this
   apply h _ b m _ (by
     rw [← Set.image_pow] at hx
     rw [← Set.image_pow, ← Set.image_pow]
     obtain ⟨x,hx,rfl⟩ := hx
     refine ⟨_, receipt x hx rfl,J⟩
     rw [Obj.map_map,Obj.map_map,
-      show b ∘ i = d ∘ r from by grind]) _ _ hr' |>.unmap <| hed Classical.ofNonempty
+      show b ∘ i = d ∘ r from by grind]) _ _ this |>.unmap <| hed Classical.ofNonempty
   rintro _ ⟨«w»,hw,«k»⟩
   rw [mul_pow, Set.singleton_pow, ← pow_mul, ← Set.image_pow] at hw
   obtain ⟨_,rfl,_,⟨y,hy,rfl⟩,rfl⟩ := hw
-  obtain ⟨j,hj⟩ := g _ _ hy
-  have k' := k.map <| e j
+  obtain ⟨j,hj⟩ := P g hy
+  have := k.map <| (μ j «u» «u» j) j
   rw [map_mul,map_pow,(by
     rw [Obj.map_map,Obj.map_map]
     rfl : Obj.map _ G Obj.map b y = Obj.map r _),Obj.leftInverse_map <| hed j,Obj.leftInverse_map <|
-      hed j] at k'
-  refine receipt _ J k'
+      hed j] at this
+  refine receipt _ J this
   rw [mul_pow,Set.singleton_pow, ← pow_mul, ← Set.image_pow]
   grind [Set.mul_mem_mul]
 
@@ -77,10 +76,10 @@ lemma balance {«k» m} (hk: OVal «k») («w»: Fin M «k» m → ℝ) b «M»:
   change i.val + m*j.val ≤ i'.val + m*u j.val
   rw [Nat.mul_add];omega
   rw [← mul_le_mul_iff_right₀ <| Nat.cast_pos.mpr <| Nat.zero_lt_of_lt i.isLt]
-  have d := Finset.sum_le_sum (s := Finset.univ) μ i' _ dif i'
+  have := Finset.sum_le_sum (s := Finset.univ) μ i' _ dif i'
   simp only [Finset.sum_add_distrib, Fintype.sum_prod_type _ |>.symm.trans <| e.sum_comp _,
     Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin] at d
+    Fintype.card_fin] at this
   grind
 
 section
@@ -125,7 +124,7 @@ lemma stretch_finite [Finite S'] :
       obtain ⟨j,hj⟩ := Finite.exists_min c
       use j, calc
         c j = S l t l * c j := by rw [← Finset.sum_mul,hone,one_mul]
-        _ ≤ _ := Finset.sum_le_sum μ _ _ mul_le_mul_of_nonneg_left F hj _ <| ht _
+        _ ≤ _ := Finset.sum_le_sum k k mul_le_mul_of_nonneg_left F hj _ <| ht _
       intro hb h
       let «W» := Finset.univ.sup' Finset.univ_nonempty ν j Menu.map F f j Y
       have mem j y (hy : y ∈ Y) : Obj.map F f j y ∈ «W» :=
@@ -154,8 +153,8 @@ lemma stretch_finite [Finite S'] :
       simp_rw [Finset.mul_sum] at hj
       -- transpose averages, infer one cheap retraction for this word
       rw [Finset.sum_comm] at hj
-      let x := (Obj.map F f j <| «w» ·)
-      have hx l : x l ∈ «W» := mem _ _ <| hw l
+      let := (Obj.map F f j <| «w» ·)
+      have hx l : this l ∈ «W» := P mem <| hw l
       obtain ⟨e,he⟩ := balance hk _ _ «M» (⟨p.nonneg _,p.le_pay <| hx ·⟩) (by
         calc
           _ ≤ S _l b := hj.trans <| Finset.sum_le_sum <| by simp_all
@@ -168,9 +167,9 @@ lemma stretch_finite [Finite S'] :
           G Obj.map F f j y ≤ b) → Menu.R
         G Menu.map i A Y → p.pay A ≤ b)
   obtain ⟨q,rfl⟩ := Price.of_tropical hv
-  use q, Price.ext_pay ν A q.pay_pull .. |>.trans <| he _ _ <| by grind
-  intro x
-  by_cases z : x = 0
+  use q, Price.ext_pay ν A q.pay_pull .. |>.trans <| P he <| by grind
+  intro this
+  by_cases z : this = 0
   simp_all
   rw [← q.pay_single z]
   grind

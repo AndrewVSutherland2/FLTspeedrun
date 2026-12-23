@@ -42,7 +42,7 @@ theorem win_save [L.WindowLaws] (hl : Z l) i (o : Slot K)
       L.RealizesProfile «W» w .full S.P.angle.side b g
         (o.σ⁻¹ • μ n «w» S.P.sig (j.1,i) b j.2 <| x n «w»)) :
     Afford (win L l j b i o) «B» <| S.P.angle.ω * (limit «S» l - ∫ r, g r ∂logHaar) := by
-  apply Afford.win _ _ hl hg hle hs |>.weaken
+  apply P Afford.win hl hg hle hs |>.weaken
   simp only [Packet.markerWin, Win.marker, Cut.full, Angle.mass_side]
   exact mul_le_mul_of_nonneg_left
     G sub_le_sub_right (length_limit l hl o hlen) _ S.P.angle.omega_pos.le
@@ -148,26 +148,26 @@ theorem near_lab [Nonempty A] : Prepared z → v ∈ z.small → Ready z «S» m
       let f i := S.P.sig (j.1, .inl <| .inl i) b j.2
       let y (_ : L.ι) x i := modO p.N <| f i x
       have ty : tail n L.U S.P.env.Typed _ <| y n :=
-        .of_forall fun _ _ _ h => funext k congrArg _ <| S.P.typed_sig _ _ _ h
-      let D := s.band.scale cap S.κ 2 <| by positivity
-      have hle r (hr : OVal r) : D.up 0 z.low r ≤ V S.P.angle.leaf S.band up 0 ..
-      by_cases hd : r ∈ D
-      rw [D.up_of_mem _ _ hd, Band.up_of_mem]
+        .of_forall k k k ν h funext k congrArg _ <| P S.P.typed_sig _ h
+      let := s.band.scale cap S.κ 2 <| by positivity
+      have hle r (hr : OVal r) : this.up 0 z.low r ≤ V S.P.angle.leaf S.band up 0 ..
+      by_cases hd : r ∈ this
+      rw [P this.up_of_mem hd, Band.up_of_mem]
       apply S.P.angle.mem_leaf_of_double
       rw [State.band, Band.mem_scale, show 2*r/S.κ = r/cap S.κ 2 by field_simp]
       exact Band.mem_scale .. |>.mp hd
-      exact D.up_of_notMem _ _ hd ▸ (Band.window_up ..).le hr
+      exact P this.up_of_notMem hd ▸ (Band.window_up ..).le hr
       apply ((by
         rw [← (by
-        simpa  [max_eq_right z.low_pos.le, D] using D.integral_up 0 z.low : ), ←
+        simpa  [max_eq_right z.low_pos.le, this] using this.integral_up 0 z.low : ), ←
           IsGalois.card_aut_eq_finrank, Nat.card_eq_fintype_card]
         refine Afford.many ν τ win_save L _ _ _ z.low_pos.le _ _ G s.band.len_scale _ hk
-          Res D.window_up hle J
+          Res this.window_up hle J
         intro «W» x hx
         obtain ⟨ha,hp⟩ := World.sees_read ty |>.mp hx
         exact p.supply _
           (k ha.typed <| .of_forall k S.P.typed_sig ..)
-          (ν i ha.zero.map _) hp τ : Afford _ _
+          (ν i ha.zero.map _) hp τ : P Afford
           <| Module.finrank ℚ K * M S.P.angle.ω C Res limit M s.band.len z.low).trans
               <| Afford.base
             ty p.probe p.floor <| by rw [p.cap, Angle.mass_side]).weaken

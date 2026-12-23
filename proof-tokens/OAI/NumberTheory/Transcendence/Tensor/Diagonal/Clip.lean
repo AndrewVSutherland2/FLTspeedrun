@@ -135,15 +135,15 @@ theorem Clip.high_bound {«B» L «w» N d } {e : I → ℤ} : Clip «B» L «w�
   by
   intro h he hc hL hw
   let bit := 2* T «B» ℤ *L*«w»
-  have s : S i (if bit ≤ e i then bit else 0) ≤ S i B F e i M L «w»
+  have : S i (if bit ≤ e i then bit else 0) ≤ S i B F e i M L «w»
   apply sum_le_sum
   grind
   rw [← sum_filter, sum_add_distrib, sum_const, sum_const, card_univ,
-    nsmul_eq_mul, nsmul_eq_mul] at s
-  have c := mul_le_mul_of_nonneg_left (show T F Fintype.card I ℤ ≤ N by exact_mod_cast hc) (by
+    nsmul_eq_mul, nsmul_eq_mul] at this
+  have := mul_le_mul_of_nonneg_left (show T F Fintype.card I ℤ ≤ N by exact_mod_cast hc) (by
     positivity : Z T L ℤ *«w»)
   constructor
-  have hz : Z #{i | bit ≤ e i}*bit
+  have : Z #{i | bit ≤ e i}*bit
   positivity
   linarith [h.1]
   rw [← Int.ofNat_le, Int.natCast_mul]
@@ -172,11 +172,11 @@ theorem factor_bounds («B» «C» L «w»: ℕ) (hB: OVal «B») (hL: 8*«B»*B
     |∑ j with ¬2*e j ≤ -L*«w», 2 ^ e j * T F v j ℝ|
         ≤ eK u M T «C» ℤ  «w» := by
   intro hx hv hc he
-  have hL'  := by exact_mod_cast Nat.mul_le_mul_right «w» hL
+  have  := by exact_mod_cast Nat.mul_le_mul_right «w» hL
   have hB' : T «C» ℤ *«w» ≤ «B»*B «C» 2*«w»
   rw [← one_mul T «C» ℤ]
   gcongr <;> omega
-  have low :
+  have :
       |∑ j with 2*e j ≤ -L*«w», 2 ^ e j * T F v j ℝ|
         ≤ eK (-M M M 2  T «B» ℤ   B «C» 2  «w»)
   apply abs_sum_le_two_zpow (e := -3*«B»*B «C» 2*«w»)
@@ -189,15 +189,15 @@ theorem factor_bounds («B» «C» L «w»: ℕ) (hB: OVal «B») (hL: 8*«B»*B
   simpa
   grind
   constructor
-  apply le_trans low <| zpow_le_zpow_right₀ (by norm_num) _
+  apply le_trans this <| zpow_le_zpow_right₀ (by norm_num) _
   linarith [show Z «C»*«w» by positivity]
   rw [← sum_filter_add_sum_filter_not univ (2*e · ≤ -L*«w»)] at he
   rw [← sub_eq_of_eq_add' he, zpow_add_one₀ <| by norm_num, mul_two]
-  exact abs_sub .. |>.trans <| add_le_add hx <| low.trans <| zpow_le_zpow_right₀ (by norm_num)
+  exact abs_sub .. |>.trans <| add_le_add hx <| this.trans <| zpow_le_zpow_right₀ (by norm_num)
     <| (neg_nonpos.mpr <| by positivity).trans <| by positivity
 
 /-- Combined numerical clipping lemma. -/
-theorem clip_prod [DecidableEq I] {«J» : I → Type} [Q i Fintype <| «J» i] «B» «C» L «w» N d
+theorem clip_prod [DecidableEq I] {«J» : I → Type} [Each Fintype «J»] «B» «C» L «w» N d
     (e v : (i : I) → «J» i → ℤ) (x : I → ℝ) : OVal «B» → OVal «w» → 8*«B»*B «C» 2 ≤ L → d ≤ 0 →
         Fintype.card I ≤ N → (Q i Fintype.card F «J» i ≤ eK M «C» «w») → (Q i |x i|
             ≤ eK M «C» «w») →
@@ -207,7 +207,7 @@ theorem clip_prod [DecidableEq I] {«J» : I → Type} [Q i Fintype <| «J» i] 
         eK (d + S i e i F j i) * ∏ i, v i F j i) := by
   have auxLemma' n : err n = eK (- T n ℤ)
   rw [err, zpow_neg, zpow_natCast]
-  have auxLemma [DecidableEq I]  [Q i Fintype <| «J» i]
+  have auxLemma [DecidableEq I]  [Each Fintype «J»]
     (f : (i : I) → «J» i → ℝ) (low : (i : I) → «J» i → Prop) [Q i DecidablePred <| low i]
     (omitSet : Finset I → Prop) [DecidablePred omitSet] a «fee»
     (hlo : Q i |∑ j with low i j, f i j| ≤ eK C a «fee»)
@@ -219,18 +219,18 @@ theorem clip_prod [DecidableEq I] {«J» : I → Type} [Q i Fintype <| «J» i] 
     <| by intro j hj; exact mem_filter.mpr mk F mem_univ _ mem_filter.mp hj |>.2]
   apply abs_sum_le_two_zpow
   intro «S» hS
-  have hs := mem_filter.mp hS |>.2
+  have := mem_filter.mp hS |>.2
   rw [show (univ.filter ν j omitSet <| L j).filter (L · = «S») =
       univ.filter (L · = «S») by ext ; simp; intro h; rwa [h]]
   apply le_trans _ <| zpow_le_zpow_right₀ (by norm_num) (by
     simpa using by
-      linarith [hcost «S» hs] : S i (a - if i ∈ «S» then «fee» else 0) ≤ b - Fintype.card I)
+      linarith [hcost «S» this] : S i (a - if i ∈ «S» then «fee» else 0) ≤ b - Fintype.card I)
   rw [← (by
     simp [sum_filter, Fintype.prod_sum, Fintype.prod_ite_zero, Finset.ext_iff, L] :
       ∏ i, ∑ j with low i j ↔ i ∈ «S», f i j =
         ∑ j with L j = «S», ∏ i, f ..), ← prod_two_zpow]
   apply le_trans (map_prod absHom (∑ j with low .. ↔ · ∈ «S», f ..) _).le
-  apply prod_le_prod₀ μ _ _ abs_nonneg _
+  apply prod_le_prod₀ k k abs_nonneg _
   intro i _
   by_cases hi : i ∈ «S»
   simpa [hi, absHom] using hlo i
@@ -240,11 +240,11 @@ theorem clip_prod [DecidableEq I] {«J» : I → Type} [Q i Fintype <| «J» i] 
   intro hB hw hL hd hI hJ hx hv he
   let keep («S» : Finset I) := -L*«w»*N ≤ d ∧ «B»*S.card ≤ N
   let good (j : Q i «J» i) := keep {i | 2*e i F j i ≤ -L*«w»}
-  have z := Near.omit_pos_sum F univ.filter good
+  have := Near.omit_pos_sum F univ.filter good
     (ν j d + S i e i F j i) ν j ∏ i, v i F j i
-  rw [filter_filter] at z
+  rw [filter_filter] at this
   rw [← add_zero <| err _]
-  refine Near.trans J <| by simpa only [Clip, good, keep, and_assoc] using z
+  refine Near.trans J <| by simpa only [Clip, good, keep, and_assoc] using this
   let f i j  := 2 ^ e i j * T G v i j ℝ
   have ce (j : Q i «J» i) :
       eK (d + S i e i F j i) * ∏ i, v i F j i = eK d * ∏ i, f i F j i
@@ -257,14 +257,14 @@ theorem clip_prod [DecidableEq I] {«J» : I → Type} [Q i Fintype <| «J» i] 
   have factors i := factor_bounds «B» «C» L «w» hB hL _ _ _ F hx i F hv i F hJ i <| he i
   apply auxLemma f _ (¬keep ·) _ _ (ν i factors i |>.1) ν i factors i |>.2
   intro «S» hS
-  have c:= mul_le_mul_of_nonneg_right (by exact_mod_cast hI: T F Fintype.card I ℤ ≤ N)
+  have:= mul_le_mul_of_nonneg_right (by exact_mod_cast hI: T F Fintype.card I ℤ ≤ N)
       <| show Z u u M T «C» ℤ «w» by positivity
-  have p := mul_le_mul_of_nonneg_right (show T 1 ℤ ≤ «w» by omega) <| show Z T N ℤ by positivity
+  have := mul_le_mul_of_nonneg_right (show T 1 ℤ ≤ «w» by omega) <| show Z T N ℤ by positivity
   push_cast
   by_cases deep : -L*«w»*N ≤ d
   linarith [mul_le_mul_of_nonneg_right (by exact_mod_cast (not_le.mp ν h hS mk deep h).le :
     T N ℤ ≤ «B»*S.card) <| show Z B T «C» ℤ  2*«w» by positivity]
-  have h  := by
+  have  := by
     exact_mod_cast Nat.mul_le_mul_right N <| Nat.mul_le_mul_right «w» <| Nat.mul_le_mul_right _ (by
       omega : 2 ≤ 8*«B») |>.trans hL
   linarith [show Z S.card* 2*«B»*B «C» 2*«w» by positivity]

@@ -42,7 +42,7 @@ lemma slot_p_pow i j :
   rw [← map_natCast ofFull, ← map_pow]
   split
   subst i; exact WittVector.coeff_p_pow ..
-  rename_i h; exact WittVector.coeff_p_pow_eq_zero _ _ h
+  rename_i h; exact P WittVector.coeff_p_pow_eq_zero h
 
 lemma p_pow_final : T p W «W» p u n «R» ^n = final 1 := ext <| slot_p_pow hp _
 end
@@ -59,7 +59,7 @@ lemma ker_late :
   have hh := congrArg (·.slot mk _ hi) hx
   rw [slot_map,  slot_zero, Red.mk_eq_zero] at hh
   let localVal := m - i.val
-  have hl : localVal < p ^ localVal := Nat.lt_pow_self (Fact.out (p := p.Prime)).one_lt
+  have : localVal < p ^ localVal := Nat.lt_pow_self (Fact.out (p := p.Prime)).one_lt
   apply (pow_dvd_pow _ <| show n ≤ i.val + p ^ localVal by omega).trans
   simpa [pow_add] using mul_dvd_mul_left _ <| pow_dvd_pow_of_dvd hh _
   exact dvd_mul_of_dvd_left G pow_dvd_pow _ F le_of_not_gt hi _

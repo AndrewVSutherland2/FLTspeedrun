@@ -7,9 +7,9 @@ open Probe Cone Real NumberField
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»}
 section
 variable {«X» Y : ι → Type}
-  [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-  [Q i Finite F Y i] [Q i AddCommGroup F Y i] {I «J» «W» a b}
-  {«Z» : ι → Type} [Q i Finite F «Z» i] [Q i Nonempty F «Z» i] {A} {g : Q i «Z» i → «X» i}
+  [Each Finite «X»] [Each AddCommGroup «X»]
+  [Each Finite Y] [Each AddCommGroup Y] {I «J» «W» a b}
+  {«Z» : ι → Type} [Each Finite «Z»] [Each Nonempty «Z»] {A} {g : Q i «Z» i → «X» i}
 /-- Upgrade ambient-sector floor to a ceiling. If an auxiliary
 quotient of the signal is already read by a probe `Q` in the interval,
 then the cost is reduced by the capacity of `Q`. -/
@@ -20,19 +20,19 @@ lemma Probe.mask_upgrade (h : «J» ≤ I) (hg : tail i «u» V A i Typed I <| g
       ((mask (I := I) «J» 0 a).read g ⊔
        X Q.focus I 0 read μ i z f i <| g i z) ((tap b : Probe L «J» «X»).«cap» a - Q.cap a) := by
   intro h₀ h₁
-  have hu := read_ub hg W mask «J» 0 b <| Q.pull a f |>.focus I 0
+  have := read_ub hg W mask «J» 0 b <| Q.pull a f |>.focus I 0
   rw [← cap_pull_of_surjective f «Q» h₀ hf, «cap», «cap», sub_sub_sub_cancel_right]
-  rw [mask, defect_focus _ _ _ h, defect_of_ge <| pull_mono _ h₁ |>.trans <| sup_le_iff.mp (by rw [←
-    pull_raise _ _ hab, pull_tap]) |>.1] at hu
-  refine hu.mono le_rfl <| Read.le_iff.mpr μ «W» z J
+  rw [mask, P defect_focus _ h, defect_of_ge <| pull_mono _ h₁ |>.trans <| sup_le_iff.mp (by rw [←
+    P pull_raise hab, pull_tap]) |>.1] at this
+  refine this.mono le_rfl <| Read.le_iff.mpr μ «W» z J
   rw [World.sees_sup, World.sees_read hg, World.sees_read hg,
     World.sees_read <| by exact hg.mono μ i hi hi.post _]
   rintro ⟨⟨ha, hx⟩, -, hy⟩
   use ha, by
     apply World.has_sup.mpr ⟨hx, World.has_pull (f :=
         f).mpr mk (World.has_tap.mpr mk hx.typed ha.zero.map _) hy⟩ |>.mono
-    rw [focus_le_iff h <| le_sup_of_le_right <| tap_le_pull _ _ _, res_sup _ _ h,
-        res_mask _ _ h, res_pull _ _ _ h, res_focus _ _ h]
+    rw [focus_le_iff h <| le_sup_of_le_right <| P tap_le_pull _, P res_sup h,
+        P res_mask h, P res_pull _ h, P res_focus h]
     intro «W» z hz
     obtain ⟨h₁, h₂⟩ := World.has_sup.mp hz
     exact World.has_pull.mpr mk h₁ World.has_pull.mp h₂ |>.2
@@ -64,7 +64,7 @@ lemma Read.tapMod_upgrade_probe (hg : A.Typed c.I g) (hab : a ≤ b)
   obtain ⟨⟩ := hm
   simp_all
   let f := ModO.liftAdd V modO m toAddMonoidHom hk
-  have hs : Function.Surjective f
+  have : Function.Surjective f
   intro y
   obtain ⟨x, rfl⟩ := modO_surjective y
   use modO «M» x, ModO.liftAdd_modO ..
@@ -91,8 +91,8 @@ lemma tapMod_grow : A.Typed c.I g → a ≤ b → «M» ≠ 0 → (tapMod c b «
       (tapMod c a «M» g) G Asymptotic.const «u» M M c.J.mass C b a (finrank ℚ K * log «M») := by
   intro hg hab hM
   let : NeZero «M» := .«mk» hM
-  have h := tapMod_upgrade_probe (L := L) hg hab hM dvd_rfl le_rfl <| Probe.tap_mono <| by simp
+  have := tapMod_upgrade_probe (L := L) hg hab hM dvd_rfl le_rfl <| Probe.tap_mono <| by simp
     [hab]
   rw [cap_modO, sub_self, mul_zero, zero_mul, map_zero, sub_zero,
-      ← mask, ← tapMod_ne_zero, sup_idem] at h
+      ← mask, ← tapMod_ne_zero, sup_idem] at this
   assumption

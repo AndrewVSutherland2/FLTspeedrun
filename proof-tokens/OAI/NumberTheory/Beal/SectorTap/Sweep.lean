@@ -1,4 +1,4 @@
-import OAI.M76
+import OAI.M102
 import OAI.NumberTheory.Beal.Residue.Norm
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
@@ -58,17 +58,17 @@ theorem sweep_basis : tail d atTop ∃ b : Basis (K →+* ℂ) ℤ _,
   classical
   let b := RingOfIntegers.basis K |>.reindex V equivReindex K symm
   obtain ⟨c,hc⟩ : E c R x i |(b.equivFun x i : ℝ)| ≤ c * house T x K
-  have h := house.basis_repr_norm_le_const_mul_house K
-  simp at h
-  exact .intro _ h
+  have := house.basis_repr_norm_le_const_mul_house K
+  simp at this
+  exact .intro _ this
   filter_upwards [tendsto_exp_atTop.eventually <| eventually_ge_atTop c,
     tendsto_exp_atTop.eventually <| eventually_ge_atTop _] with d hd hd'
-  refine receipt b (fun x r h i => J) fun x r h σ => J
+  refine receipt b (fun x r this i => J) fun x r this σ => J
   rw [add_comm, exp_add]
-  exact hc .. |>.trans <| mul_le_mul hd (pi_norm_le_iff_of_nonneg V exp_pos _ le |>.mpr h)
+  exact hc .. |>.trans <| mul_le_mul hd (pi_norm_le_iff_of_nonneg V exp_pos _ le |>.mpr this)
     F house_nonneg _ V exp_pos _ le
   rw [add_comm, exp_add]
-  exact ModO.norm_le b x σ V exp_pos _ le h |>.trans
+  exact ModO.norm_le b x σ V exp_pos _ le this |>.trans
     <| mul_le_mul_of_nonneg_right hd' V exp_pos _ le
 end
 /-- Pair the two integers k and −(k+1) at each distance from the central cut. -/
@@ -86,30 +86,30 @@ theorem tap_floor_bound {ι «u» } L
   have hb n : bin n ≤ |(n : ℝ)|
   cases n <;> simp [bin]
   grind
-  have he  := exp_le_one_iff.mpr <| neg_nonpos.mpr hs
+  have  := exp_le_one_iff.mpr <| neg_nonpos.mpr hs
   unfold charge
   grw [hb, (by
-    have hr := abs_le.mp <| Complex.abs_re_le_norm z
-    have hi := abs_le.mp <| Complex.abs_im_le_norm z
+    have := abs_le.mp <| Complex.abs_re_le_norm z
+    have := abs_le.mp <| Complex.abs_im_le_norm z
     exact abs_le.mpr ⟨by linarith [Int.lt_floor_add_one <| z.re + z.im],
       by linarith [Int.floor_le <| z.re + z.im]⟩ : |(⌊z.re + z.im⌋ : ℝ)| ≤ 2 * ‖z‖ + 1), (by
         linarith [log_le_sub_one_of_pos two_pos] : log 2 ≤ 1)]
   nlinarith [sq_nonneg <| ‖z‖ * exp (-s) - 1]
   intro ht hm
-  apply (Read.tap_bound _ _ (.of_forall k ht.post ν v ⌊v.re + v.im⌋)
+  apply (P Read.tap_bound (.of_forall k ht.post ν v ⌊v.re + v.im⌋)
     _ <| .of_forall names _ t _ (by
       let «E» := exp <| -s
       let q := exp <| -«E»
       have hq : Z q := exp_pos _ |>.le
-      have hq' : q < 1 := exp_lt_one_iff.mpr <| neg_neg_of_pos <| exp_pos _
-      have hs := hasSum_geometric_of_lt_one hq hq' |>.mul_right <| q * «E» / 2
+      have : q < 1 := exp_lt_one_iff.mpr <| neg_neg_of_pos <| exp_pos _
+      have hs := hasSum_geometric_of_lt_one hq this |>.mul_right <| q * «E» / 2
       apply (sum_le_hasSum t (by intros; positivity) <| by
         convert hs.int_rec hs using 1
         funext n
         rw [show -charge .. = bin n * -«E» + (-«E» + -s - log 2) by unfold charge ; ring,
           exp_add, exp_nat_mul, exp_sub, exp_log two_pos, exp_add]
         cases n <;> rfl).trans
-      rw [← mul_add, add_halves, inv_mul_le_iff₀ <| sub_pos.mpr hq', mul_one,
+      rw [← mul_add, add_halves, inv_mul_le_iff₀ <| sub_pos.mpr this, mul_one,
         le_sub_iff_add_le, ← mul_add_one]
       apply mul_le_mul_of_nonneg_left F add_one_le_exp «E» hq |>.trans_eq
       simp [q, ← exp_add] : fee n  t exp (-charge s n) ≤ 1)).weaken
@@ -136,7 +136,7 @@ theorem flip_sum (f : «X» → A → ℂ) (hf : Q a ∃ e : «X» ≃ «X», (Q
   refine Finset.sum_congr rfl μ a ha Finset.sum_eq_single_of_mem a ha names b _ hba J
   obtain ⟨e, he, h⟩ := hf a
   let g x := ⟪f x a, f x b⟫
-  have hz : 𝔼 x, g x = -𝔼 x, g x
+  have : 𝔼 x, g x = -𝔼 x, g x
   rw [← Finset.expect_neg_distrib]
   apply Fintype.expect_equiv e
   intro x
@@ -161,8 +161,8 @@ def code := ⌊(r.value a σ y).re + (r.value a σ y).im⌋
 theorem lattice {x : 𝓞 K} (hx : ∀ σ : K →+* ℂ, |(σ x).re + V σ x im| < 1) : x = 0 := by
   by_contra hn
   obtain ⟨σ,hσ⟩ := exists_conjugate_one_le_norm hn
-  have hn := abs_lt.mp <| hx <| starRingEnd ℂ |>.comp σ
-  simp at hn
+  have := abs_lt.mp <| hx <| starRingEnd ℂ |>.comp σ
+  simp at this
   apply V hσ.trans F Complex.norm_le_abs_re_add_abs_im _ not_gt
   grind
 
@@ -192,7 +192,7 @@ theorem recover {ι } {«u» : Ultrafilter ι} {L : Series «u»}
     W.At w up h a μ i v («B» *ᵥ y i v) a := (World.known_pi.mpr ν b World.known_pi.mpr ν σ by
     apply hc .. |>.cool
     simpa using b.property : W.At _ fun i v (b : {b // h a ≤ h b}) σ => r.code b.val σ _).of_factors
-      <| .of_forall fun _ _ _ he =>
+      <| .of_forall k k k ν he
     r.inject (μ b hb congrFun <| congrFun he mk b hb) a le_rfl
 
 variable [Nonempty «X»]
@@ -213,7 +213,7 @@ theorem literal_bound L {«E» «J» t q } (ht : Q a t ≤ h a) (hq : Z q) {y : 
   let p a σ := J.mass * C F h a t * B B G len σ a q 7
   let «R» d a σ : Read L k «E» :=
     Read.tap F up d μ _ x r.code a σ <| y x
-  have hb :
+  have :
       Finset.univ.sup (Finset.univ.sup <| «R» _ ·)|>.Bound
         (Finset.univ.sup (Finset.univ.sup <| «R» t ·))
         _ :=
@@ -244,8 +244,8 @@ theorem literal_bound L {«E» «J» t q } (ht : Q a t ≤ h a) (hq : Z q) {y : 
       Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Embeddings.card,  mul_add] : S a S σ p a σ
         =
       J.mass * S a C F h a t * _)]
-  simp  [← map_sum] at hb
-  refine hb.mono (Read.le_iff.mpr μ «W» x J) J
+  simp  [← map_sum] at this
+  refine this.mono (Read.le_iff.mpr μ «W» x J) J
   simp only [«R», World.sees_finset_sup, Finset.mem_univ, forall_true_left, World.sees_tap]
   exact fun mk hx hc => mk hx ν a mk hx r.recover (μ b σ hc b |>.2 σ |>.2) a
   refine Finset.sup_le μ a _ Finset.sup_le μ σ _ Read.le_iff.mpr μ «W» x J
@@ -273,10 +273,10 @@ theorem transfer {f : A → «X» → 𝓞 K} {proj } {y : Y → A → 𝓞 K}
     <| Read.le_iff.mpr μ «W» z J
   rw [World.sees_sup, k.sees, World.sees_finset_sup, World.sees_finset_sup]
   rintro ⟨⟨hz,hr⟩,he⟩
-  have hp := hz.map k.loc_ev
-  use hz, hp
+  have := hz.map k.loc_ev
+  use hz, this
   intro a ha
-  apply World.sees_tapMod_of (names _ _ hx Finset.sum_congr rfl μ b _ by rw [hf b hx]) hp
+  apply World.sees_tapMod_of (names _ _ hx Finset.sum_congr rfl μ b _ by rw [hf b hx]) this
   refine V (World.hasTapMod_pointwise_sum (s:= Finset.univ) μ b _ (hs «W» z he b |>.mono
       <| hh a).mul_left <| «B» a b).add F X World.hasTapMod_iff_at (hz.typed
       <| .of_forall k hy.post ν v («B» *ᵥ v) a) F hz.zero.map _ mpr (World.sees_tap.mp
@@ -295,7 +295,7 @@ theorem fee_small {d «R» H n m}: 50 ≤ d → 8 * m ≤ d → d ≤ «R» → 
     * «fee» M n m H 2 M 3 «R» d ≤ n * M M M d H «R» F exp (-d/4) :=
   by
   intro hd hm hR hH hn hm0
-  have hR0 : Z «R»
+  have : Z «R»
   linarith
   unfold «fee»
   linear_combination 2 * H * n * m * exp _ * (by linarith: 3*«R» + 14 + 4*2 ≤ 4*«R») + n * H

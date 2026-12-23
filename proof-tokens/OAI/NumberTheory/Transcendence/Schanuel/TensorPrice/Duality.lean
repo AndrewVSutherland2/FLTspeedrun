@@ -75,7 +75,7 @@ lemma Tests.ticket : DualBound A c b X Raw.of L t obj := by
   obtain ⟨«W»,hb,hw,h⟩ := h
   apply Tests.of_family «W» (μ «w» y «w» <| e y) hb
   intro «w» hwi
-  have eq : (Raw.of «M» («w» <| e ·)).obj = X Raw.of L «w» obj :=
+  have : (Raw.of «M» («w» <| e ·)).obj = X Raw.of L «w» obj :=
     Raw.obj_eq.mpr <| .inl receipt e hl k rfl
   grind
   intro f ht g
@@ -93,7 +93,7 @@ lemma DualBound.refl (h : x ∈ A) c : DualBound A c 0 x :=
   simp⟩
 lemma DualBound.mono : DualBound A c b x → A ⊆ «B» → c' ≤ c → b ≤ b' → DualBound «B» c' b' x := by
   intro h hab hc hb «X» _ L t e
-  obtain ⟨«W»,hw,hA,g⟩ := h _ _ _ e
+  obtain ⟨«W»,hw,hA,g⟩ := P h _ e
   use «W», hw.trans <| Real.rpow_le_rpow_of_exponent_le (by norm_num) hb, μ _ hw hab <| hA _ hw,
     μ f ht g f ν x ht x |>.mono hc
 
@@ -110,7 +110,7 @@ lemma Tests.trans (g: Q «w» X Raw.of L «w» obj ∈ A →
   rw [Real.rpow_add <| by norm_num]
   apply Nat.cast_le.mpr Finset.card_biUnion_le |>.trans
   simp
-  apply (Finset.sum_le_card_nsmul _ _ _ μ «w» _ hw' «w»).trans
+  apply (P Finset.sum_le_card_nsmul _ μ «w» _ hw' «w»).trans
   simpa  using mul_le_mul_of_nonneg_right hw
     <| Real.rpow_nonneg (by norm_num) b'
   grind
@@ -119,7 +119,7 @@ lemma Tests.trans (g: Q «w» X Raw.of L «w» obj ∈ A →
 
 lemma DualBound.trans (h : DualBound A c b x)
     (g : Local y A DualBound «B» c b' y) :
-    DualBound «B» c B b b' x := fun «X» _ L t e => h _ _ _ e |>.trans μ _ hw g _ hw _ _ _ rfl
+    DualBound «B» c B b b' x := fun «X» _ L t e => P h _ e |>.trans μ _ hw g _ hw _ _ _ rfl
 
 end DualBound
 
@@ -140,8 +140,7 @@ lemma words_mono : A ⊆ «B» → Words A n ⊆ Words «B» n := names h _ hx S
 lemma word_induction {p : ℕ → Obj .. → Prop} (h : x ∈ Words A n) (one : p 0 1)
     (atom : R m x OVal m → (m,x) ∈ A → p m x)
     (mul : ∀ m x n y, p m x → p n y → p B m n M x y) : p n x := by
-  apply Submonoid.closure_induction (motive := μ i _ p i.1.toAdd i.2) _ one (fun _ _ _ _ => mul
-    _ _ _ _) h
+  apply Submonoid.closure_induction (motive := μ i _ p i.1.toAdd i.2) _ one (k k k k P P mul) h
   rintro _ ⟨⟨m,y⟩,⟨hy,hm⟩,rfl⟩
   exact atom m y hm hy
 
@@ -158,9 +157,9 @@ lemma word_singleton : x ∈ Words {(n,y)} m → ∃ «k» ≤ m, m = n*«k» �
   intro h
   refine word_induction h ⟨0,le_rfl,mul_zero _ |>.symm,pow_zero _ |>.symm⟩ J J
   intro m x hm hx
-  have e := Prod.mk.inj <| Set.mem_singleton_iff.mp hx
-  rw [e.1,e.2]
-  use 1, e.1 ▸ hm, mul_one _ |>.symm, pow_one _ |>.symm
+  have := Prod.mk.inj <| Set.mem_singleton_iff.mp hx
+  rw [this.1,this.2]
+  use 1, this.1 ▸ hm, mul_one _ |>.symm, pow_one _ |>.symm
   rintro _ _ _ _ ⟨i,hi,rfl,rfl⟩ ⟨j,hj,rfl,rfl⟩
   use i+j, Nat.add_le_add hi hj, mul_add .. |>.symm, pow_add .. |>.symm
 
@@ -230,10 +229,11 @@ lemma Obj.exists_light (x : Obj K «S») : E a Z a ∧ x.Light a := by
   swap
   use 0, le_rfl, r, rfl, 1, one_ne_zero, μ _ h «k» h |>.elim
   obtain ⟨d,h⟩ := IsLocalization.exist_integer_multiples_of_finite w nonZeroDivisors 𝓞 K r.val
-  let D := algebraMap _ K d.val
-  obtain ⟨«C»,hC⟩ := (Set.finite_range fun j : r.X × (K →+* ℂ) => ‖j.2 <| D * r.val j.1‖).bddAbove
+  obtain ⟨«C»,hC⟩ := (Set.finite_range fun j : r.X × (K →+* ℂ) => ‖j.2 <|
+      algebraMap _ K d.val * r.val j.1‖).bddAbove
   obtain ⟨n,hn⟩ := pow_unbounded_of_one_lt «C» (by norm_num : T 1 ℝ <2)
-  use n + bits r.X, add_nonneg (by positivity) <| bits_nonneg _, r, rfl, D, (map_eq_zero_iff _ <|
+  use n + bits r.X, add_nonneg (by positivity) <| bits_nonneg _, r, rfl, algebraMap _ K d.val,
+      (map_eq_zero_iff _ <|
     IsFractionRing.injective ..).not.mpr <| nonZeroDivisors.ne_zero d.prop
   intro i
   refine Function.const _ mk J ν σ J
@@ -267,8 +267,8 @@ lemma DualBound.mul {A «B» } {p q }
   obtain ⟨s,rfl⟩ := y.exists_rep
   let := Fintype.ofFinite r.X
   let := Fintype.ofFinite s.X
-  obtain ⟨U,hu,hm,H⟩ := h _ _ _ rfl
-  obtain ⟨«V»,hv,hn,«G»⟩ := g _ _ _ rfl
+  obtain ⟨U,hu,hm,H⟩ := P h _ rfl
+  obtain ⟨«V»,hv,hn,«G»⟩ := P g _ rfl
   refine Tests.ticket <| Tests.of_family (U ×ˢ «V») (ν «w» tmul «w».1 «w».2) J J J
   rw [Finset.card_product,Nat.cast_mul,Real.rpow_add <| by norm_num]
   apply mul_le_mul hu hv
@@ -279,16 +279,16 @@ lemma DualBound.mul {A «B» } {p q }
   exact Set.mul_mem_mul G hm _ hu <| hn _ hv
   intro f hf hw
   rw [Fintype.sum_prod_type]
-  apply pierce _ _ H s ha _ μ _ _ hf _
+  apply P pierce H s ha _ k k hf _
   intro «u» hu
   rw [Finset.sum_comm]
   simp_rw [mul_comm _ <| s.val _]
-  apply pierce _ _ «G» _ G hb _ G hm _ hu _ μ _ _ hf _
+  apply P pierce «G» _ G hb _ G hm _ hu _ k k hf _
   intro v hv
-  have eq := hw («u»,v) <| Finset.mem_product.mpr mk hu hv
-  rw [Fintype.sum_prod_type] at eq
+  have := hw («u»,v) <| Finset.mem_product.mpr mk hu hv
+  rw [Fintype.sum_prod_type] at this
   rw [Finset.sum_comm]
-  simpa [mul_comm ..] using eq
+  simpa [mul_comm ..] using this
 
 lemma words_light {A: Alpha K «S»}: A.Finite → E «R» Z «R» ∧ Q n Local x G Words A n x.Light
     <| «R»*n :=
@@ -296,15 +296,13 @@ lemma words_light {A: Alpha K «S»}: A.Finite → E «R» Z «R» ∧ Q n Local
   intro h
   choose a _ ha using Obj.exists_light (K:=K)
   obtain ⟨«C»,hC⟩ := (h.image ν p a p.2).bddAbove
-  let «R» := max 0 «C»
-  have hR : Z «R» := le_max_left ..
-  use «R», hR
+  use (max 0 «C»), (le_max_left ..)
   intro n x g
   refine word_induction g J J J
   simpa using Obj.Light.one ..
   intro m x hm hx
   exact ha x |>.mono <| V V hC ⟨_,hx,rfl⟩ trans Res le_max_right trans
-    <| le_mul_of_one_le_right hR <| by exact_mod_cast hm
+    <| le_mul_of_one_le_right (le_max_left ..) <| by exact_mod_cast hm
   intro _ _ _ _ a b
   simpa  [mul_add] using a.mul b
 end
@@ -325,7 +323,7 @@ lemma mono : Single A m x p → A ⊆ «B» → p ≤ q → Single «B» m x q :
   ⟨D,f,s.trans g,ν c t c |>.mono (by rfl) le_rfl l⟩
 
 lemma zero (A : Alpha K «S») m p : Single A m 0 p :=
-  ⟨∅,Set.finite_empty,Set.empty_subset _, k DualBound.zero _ _ _⟩
+  ⟨∅,Set.finite_empty,Set.empty_subset _, k P DualBound.zero _⟩
 lemma atom : (m,x) ∈ A → OVal m → Single A m x 0 :=
   μ h hm ⟨_,Set.finite_singleton _,Set.singleton_subset_iff.mpr h,
     DualBound.refl <| word_single rfl hm⟩
@@ -386,7 +384,7 @@ lemma Live.complete {«V» : Set <| Obj K «S»} : Live «V» → Complete F Pac
   apply complete_of_basis
   intro m _ «X» _ L i
   use 1, one_ne_zero, x^m, Set.pow_mem_pow hx, Obj.Res.pure G pow_ne_zero _ z
-      <| Layout.pure_eq  L.local_id fun _ _ _ _ => L.refl ..
+      <| Layout.pure_eq  L.local_id k k k k L.refl ..
 
 /-! ### Descending support on positive words -/
 
@@ -434,7 +432,7 @@ lemma DualBound.word_unmap
     {A : Alpha K S'} {m c b } (t : DualBound G Words A m c b <| Obj.map f x) :
     DualBound G Words F A.pre f m c b x := by
   intro «X» _ L «u» e
-  obtain ⟨«W»,hw,hA,H⟩ := t _ _ «u» <| congrArg F Obj.map f e
+  obtain ⟨«W»,hw,hA,H⟩ := P t «u» <| congrArg F Obj.map f e
   refine ⟨W.filter (· ≠ 0), V Nat.cast_le.mpr Res Finset.card_filter_le trans hw,
     J, names v hv r H v hv J⟩
   intro «w» hwi

@@ -1,826 +1,900 @@
-import OAI.M126
-import OAI.NumberTheory.Beal.Calibration.SweepDefinitions
-import OAI.NumberTheory.Beal.Width.Laws
-import OAI.NumberTheory.Beal.Rate.Tactic
--- From OAI/NumberTheory/Beal/Calibration/TreeDefinitions.lean:
--- Revised for ShortFLT9, adapted from OpenAI.
--- From OAI/NumberTheory/Beal/Calibration/TreePrice.lean:
--- Revised for ShortFLT9, adapted from OpenAI.
--- From OAI/NumberTheory/Beal/Calibration/TreeValidity.lean:
--- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.M247
+import OAI.NumberTheory.Beal.PrimeEstimate.ErrorTerm
+import OAI.NumberTheory.Primes
+-- From OAI/NumberTheory/Beal/PrimeEstimate/Disk.lean:
 /-
-The one-letter increment uses Mathlib's quadratic estimate for the exponential.
+Compare Mathlib.Analysis.Complex.Harmonic.Analytic.
+Differentiability after isExactOn_ball.
+
+Copyright (c) 2025 Stefan Kebekus. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Stefan Kebekus
 -/
 -- Revised for ShortFLT9, adapted from OpenAI.
+/-! # Local logarithmic derivative bounds
+
+Classical ingredients of the de la Vallée Poussin argument. We can get a
+one-sided bound, saving the contribution of any one nearby zero, by an induction:
+divide off the zero; the disk norm / value-at-center ratio drops by a factor ≥2.
+When there are no zeros nearby, just use Borel–Carathéodory on a log.
+-/
+-- From OAI/NumberTheory/Beal/PrimeEstimate/Strip.lean:
+-- Revised for ShortFLT9, adapted from OpenAI.
+/-! # Zero-free strip
+
+Classical de la Vallée Poussin argument for the Riemann zeta function,
+using the log derivative lower bound of `Disk`. We use a large parameter
+`L` and explicit constants and get strip width `1/(10^9 * L)` up to height
+`exp(10*L)` (and indeed a wider strip before estimating the log derivative).
+-/
+-- From OAI/NumberTheory/Beal/PrimeEstimate/Inversion.lean:
+-- Revised for ShortFLT9, adapted from OpenAI.
+/-! # smoothed Perron on log scale, via Fourier inversion -/
+-- From OAI/NumberTheory/Beal/PrimeEstimate/Contour.lean:
+-- Revised for ShortFLT9, adapted from OpenAI.
+/-! # Contour shift to estimate the smoothed error -/
+-- From OAI/NumberTheory/Beal/PrimeEstimate/Desmooth.lean:
+/-! # Desmoothing and removing prime powers -/
+-- From OAI/NumberTheory/Beal/PrimeEstimate/Main.lean:
+-- Revised for ShortFLT9, adapted from OpenAI.
+/-! # Prime number theorem estimates for Beal (partial summation and completion)
+
+`OAI.NumberTheory.Beal.PrimeEstimate.result` supplies the estimates of
+    `OAI.NumberTheory.Beal.PrimeEstimate.ErrorTerm`. We prove PNT for
+rational primes, with classical de la Vallée Poussin error, by a variant of
+the classical method.
+
+Roadmap (`OAI/NumberTheory/Beal/PrimeEstimate`):
+* `Laplace`, `Right`: zeta function machinery/bounds, especially the transform
+  of `error x` (ψ error at exp x).
+* `Disk`, `Strip`: local log derivative bounds by induction, and the zero-free
+  strip.
+* `Inversion`, `Contour`: bound `smooth` (primitive of error) via Fourier
+  inversion and contour shift applied directly to the error. The transform is
+  regular in particular at 1 as the error subtracts the expected main term.
+  Choose the strip with log-height on the scale of √x, controlling both the
+  tail and the shifted contour contributions.
+* `Desmooth`: deduce bounds for ψ, then for θ (sum of log p).
+* This file: deduce estimates on sums of (log p)/p over intervals (simplifying
+  later approximations), and existence of primes in short intervals.
+-/
 noncomputable section
-namespace OAI.NumberTheory.Beal.Calibration.Tree
-open Real NumberField BigOperators Kronecker
+namespace OAI.NumberTheory.Beal.PrimeEstimate
 section
-variable {K } [Field K] [NumberField K]
-variable {A A' «J» J' }
+open Complex Metric
+section
+variable {f : ℂ → ℂ} {c «R» L}
 
-/-- A matrix, increments in depth and log-scale, residual length
-certificates, and marker rebates. -/
-structure Frame K [Field K] [NumberField K] (A «J» : Type) where
-  mat : Matrix A A <| 𝓞 K
-  h : A → ℝ
-  /-- Column log-scales. In the full frame, twice packet widths. -/
-  scale : A → ℝ
-  len : (K →+* ℂ) → A → ℝ
-  lo : (K →+* ℂ) → Matrix A A ℂ
-  rank : A → ℕ
-  reb : «J» → Rebate K A
-namespace Frame
-variable [Fintype A] [Fintype A'] [DecidableEq A] [DecidableEq A']
-  (x : Frame K A «J») (y : Frame K A' J')
-
-/-- Purely algebraic/archimedean certificate. -/
-structure Sound  where
-  unit : IsUnit x.mat
-  diag : R σ a x.lo σ a a = 1
-  tri : ∀ σ a b, x.lo σ a b ≠ 0 → a = b ∨ x.rank b < x.rank a ∧ x.h a ≤ x.h b
-  norm_sq : R σ a S b ‖(x.lo σ * x.mat.map (σ ·)) a b‖ ^ 2 * exp M 2 F x.scale b ≤
-      exp M 2 G x.len σ a
-  total : Q σ S a x.len σ a = S a x.scale a
-  rebate : Q j x.reb j |>.Valid x.mat x.h
-
-/-- A slot propagated through the other factor on a tensor step is
-witnessed by tensoring with this "passive" rebate, active everywhere. -/
-def passive (z : Slot K) : Rebate K A := .«mk» z .univ x.h 1 x.mat x.mat⁻¹
-
-def tensorReb : Rebate K A → Rebate K A' → Rebate K (A × A') := μ l r ⟨l.slot,
-    l.active ×ˢ r.active,
-    ν a l.f a.1 + r.f a.2,
-    l.F ⊗ₖ r.F,
-    l.C ⊗ₖ r.C,
-    l.D ⊗ₖ r.D⟩
-
-/-- Tensor step, retaining the slot labels from both factors. -/
-def tensor : Frame K (A × A') <| «J» ⊕ J' where
-  mat := x.mat ⊗ₖ y.mat
-  h a := x.h a.1 + y.h a.2
-  scale a := x.scale a.1 + y.scale a.2
-  len σ a := x.len σ a.1 + y.len σ a.2
-  lo σ := x.lo σ ⊗ₖ y.lo σ
-  rank a := x.rank a.1 + y.rank a.2
-  reb := Sum.elim
-    (ν j tensorReb F x.reb j <| y.passive V x.reb j slot)
-    ν j tensorReb F x.passive V y.reb j slot <| y.reb j
-variable {x y}
-
-theorem valid_passive (hx : x.Sound) z : x.passive z |>.Valid x.mat x.h := by
-  use one_mul _, Matrix.nonsing_inv_mul _ <| Matrix.isUnit_iff_isUnit_det _ |>.mp hx.unit, fun _ _ _
-    _ => Finset.mem_univ _, fun _ _ _ _ => Finset.mem_univ _
-  simp [passive, Matrix.one_apply]
-
-theorem valid_tensorReb {l r } : l.Valid x.mat x.h → r.Valid y.mat y.h → X tensorReb l r Valid
-    V x.tensor y mat V x.tensor y h :=
+/-- Full derivative bound in the zero-free case. -/
+theorem disk_free (hR : OVal «R») (hL : OVal L)
+    (hf : DifferentiableOn ℂ f <| ball c «R») (hn : Local z G ball c «R» f z ≠ 0)
+    (hb: Local z G ball c «R» ‖f z‖ ≤ Real.exp L * ‖f c‖) {z}: dist z c ≤ «R»/4 → ‖logDeriv f z‖
+        ≤ 16
+        * L / «R» :=
   by
-  intro hl hr
-  constructor
-  simp  [tensor, tensorReb, ← Matrix.mul_kronecker_mul, hl.factor, hr.factor]
-  simp  [tensorReb, ← Matrix.mul_kronecker_mul, hl.inv, hr.inv]
-  all_goals
-    rintro ⟨⟩ ha ⟨⟩ hab
-    simp  [tensorReb] at hab
-    obtain ⟨ha₁,ha₂⟩ := Finset.mem_product.mp ha
-  exact Finset.mem_product.mpr ⟨hl.active_C _ ha₁ _ hab.1, hr.active_C _ ha₂ _ hab.2⟩
-  exact Finset.mem_product.mpr ⟨hl.active_D _ ha₁ _ hab.1, hr.active_D _ ha₂ _ hab.2⟩
-  exact add_le_add (hl.tri _ ha₁ _ hab.1) <| hr.tri _ ha₂ _ hab.2
-
-theorem sound_tensor (hx : x.Sound) (hy : y.Sound) : x.tensor y |>.Sound where
-  unit := by
-    simp  [tensor]
-    rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_kronecker]
-    exact Matrix.isUnit_iff_isUnit_det _ |>.mp hx.unit |>.pow _ |>.mul
-      <| Matrix.isUnit_iff_isUnit_det _ |>.mp hy.unit |>.pow _
-  diag := by
-    simp  [tensor,  hx.diag, hy.diag]
-  tri := by
-    rintro σ ⟨⟩ ⟨⟩ h
-    simp  [tensor, Matrix.kronecker_apply] at h ⊢
-    have := hx.tri 
-    have := hy.tri 
-    grind
-  total := by
-    intro
-    simp only [tensor, Fintype.sum_prod_type, Finset.sum_add_distrib, hy.total,
-      Finset.sum_const, ← Finset.smul_sum, hx.total]
-  rebate := by
-    rintro (j|j)
-    exact valid_tensorReb F hx.rebate j <| valid_passive hy _
-    exact valid_tensorReb G valid_passive hx _ <| hy.rebate j
-  norm_sq := by
-    rintro σ ⟨a,a'⟩
-    simp only [tensor, (by
-      ext
-      simp :
-        (x.mat ⊗ₖ y.mat).map (σ ·) =
-        x.mat.map (σ ·) ⊗ₖ y.mat.map (σ ·)), ← Matrix.mul_kronecker_mul,
-          Fintype.sum_prod_type,
-      Matrix.kronecker_apply, norm_mul, mul_pow, mul_add, exp_add]
-    refine le_trans F le_of_eq J <| mul_le_mul Res hx.norm_sq Res hy.norm_sq
-      (by positivity) V exp_pos _ le
-    rw [Finset.sum_mul_sum]
-    exact Finset.sum_congr rfl μ _ _ Finset.sum_congr rfl μ _ _ mul_mul_mul_comm ..
-variable (x y) [Fintype «J»] [Fintype J']
-
-/-- Marker slots on a packet. -/
-def slots (a : A) : Multiset <| Slot K := S j if a ∈ V x.reb j active then {x.reb j |>.slot} else 0
-
-theorem slots_tensor a : V x.tensor y slots a = x.slots a.1 + y.slots a.2 := by
-  simp only [slots, tensor, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-    tensorReb, passive, Finset.mem_product, Finset.mem_univ, and_true, true_and]
-
-omit [Fintype A] in
-theorem card_slots a : V x.slots a card = S j if a ∈ V x.reb j active then 1 else 0 := by
-  simp [slots,  apply_ite]
-
-omit [Fintype A] in
-theorem card_slots_le a : V x.slots a card ≤ Fintype.card «J» := by
-  rw [x.card_slots, Finset.sum_boole]
-  exact Finset.card_filter_le ..
-
-omit [Fintype A] in
-theorem of_mem_slots {a z } : z ∈ x.slots a → E j z = V x.reb j slot := by
   intro hz
-  obtain ⟨j,_,h⟩ := Multiset.mem_sum.mp hz
-  use j
-  split at h <;> simp_all
-variable (top )
-
-def row a   :=
-  x.h a * S σ x.len σ a +
-  S j if a ∈ V x.reb j active then
-    2 * (x.reb j).slot.band.len * C top F V x.reb j f a else 0
-
-/-- Per-row effective length after active slot correction. -/
-def slope a   :=
-  S σ x.len σ a -
-  S j if a ∈ V x.reb j active then 2 * (x.reb j).slot.band.len else 0
-def pred := 𝔼 a, x.row top a
-
-theorem row_tensor top a :
-    V x.tensor y row top a = x.row top a.1 + y.row top a.2 +
-      (x.slope a.1 * y.h a.2 + x.h a.1 * y.slope a.2) := by
-  simp only [row, slope, tensor, Fintype.sum_sum_type, Finset.sum_add_distrib,
-    Sum.elim_inl, Sum.elim_inr, tensorReb, passive,
-    Finset.mem_product, Finset.mem_univ, and_true, true_and]
-  have shift p [Decidable p] b f h :
-      (if p then b * C top B f h else 0) =
-      (if p then b * C top f else 0) - (if p then b else 0) * h
-  split <;> ring
-  simp only [add_comm <| x.h a.1, shift, Finset.sum_sub_distrib, ← Finset.sum_mul]
-  ring
-
-theorem pred_tensor [Nonempty A] top :
-    Fintype.card A' * (V x.tensor y pred top - x.pred top) =
-      S i y.row top i
-      + (𝔼 a, x.slope a) * S i y.h i
-      + (𝔼 a, x.h a) * S i y.slope i := by
-  unfold pred
-  rw [← Finset.univ_product_univ, Finset.expect_product, mul_sub, Finset.mul_expect]
-  simp
-  simp only [row_tensor, Finset.sum_add_distrib,  ← Finset.mul_sum, Finset.expect_add_distrib]
-  simp  [ Finset.mul_expect,  Finset.expect_mul]
-  ring
-
-omit [Fintype A] in
-theorem active_const a (c : ℝ) :
-    (S j if a ∈ V x.reb j active then c else 0) = c * V x.slots a card := by
-  rw [x.card_slots, Nat.cast_sum, Finset.mul_sum]
-  simp
-
-theorem mean_slope (hx : x.Sound) «B» (hb : Q j (x.reb j).slot.band.len = «B») :
-    𝔼 a, x.slope a = Module.finrank ℚ K * 𝔼 a, x.scale a
-      - 2 * «B» * 𝔼 a, T V x.slots a card ℝ := by
-  simp only [slope, hb, x.active_const, Finset.expect_sub_distrib, ← Finset.mul_expect]
-  rw [Finset.expect_sum_comm]
-  have hm σ : 𝔼 a, x.len σ a = 𝔼 a, x.scale a
-  rw [Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card, hx.total]
-  simp  [hm,  Embeddings.card]
-
-/-- Delete all marker slots. -/
-def erase  := { x with reb := Empty.elim }
-
-omit [Fintype «J»] in
-theorem sound_erase (hx : x.Sound) : x.erase.Sound where
-  unit := hx.unit
-  diag := hx.diag
-  tri := hx.tri
-  total := hx.total
-  norm_sq := hx.norm_sq
-  rebate := (Empty.elim ·)
-
-theorem pred_erase top «B» H : Z «B» → (Q j (x.reb j).slot.band.len = «B») → (R j a V x.reb j f a
-    ≤ H) → x.erase.pred top ≤ x.pred top -
-      2 * «B» * C top H * 𝔼 a, T V x.slots a card ℝ := by
-  intro hB hb hh
-  rw [pred, le_sub_iff_add_le, Finset.mul_expect, ← Finset.expect_add_distrib]
-  apply Finset.expect_le_expect
-  intro 
-  simp  [← x.active_const, row, Fintype.sum_empty]
-  refine add_le_add le_rfl <| Finset.sum_le_sum μ j _ J
-  grind [mul_le_mul_of_nonneg_left]
-
-/-- Scalar frame, to start the process. -/
-def root (H «w» : ℝ) : Frame K Unit Empty where
-  mat := 1
-  h _ := H
-  scale _ := «w»
-  len _ _ := «w»
-  lo _ := 1
-  rank _ := 0
-  reb := Empty.elim
-
-theorem sound_root H «w» : root (K := K) H «w» |>.Sound where
-  unit := isUnit_one
-  diag _ _ := Matrix.one_apply_eq _
-  tri _ _ _ _ := .inl <| Subsingleton.elim ..
-  total _ := rfl
-  norm_sq  := by simp [root]
-  rebate := (Empty.elim ·)
-
-theorem pred_root top H «w» : (root (K := K) H «w»).pred top = H * M G Module.finrank ℚ K «w» := by
-  simp [pred, row, root, Embeddings.card]
-end Frame
-
-/-!
-# One-letter frames
-
-How to turn an action with its volume certificate (`Act.Vol`) into
-a frame, with optional markers. See `TreeFrame.lean` for context.
--/
-open Spectral Filter
-variable {m}
-
-/-- Width increment: X packets expand twice, Z packets once. -/
-def inc : Letter m → ℕ := Sum.elim (k 2) k 1
-
-/-- Corresponding increment of output scale. -/
-def shift (D : ℕ) (i : Letter m)  := 2 * (inc i * log D)
-
-theorem shift_eq D (i : Letter m) : shift D i = 4 * log D + Act.logScale (-2 * log D) i := by
-  cases i <;> simp  [shift, inc, Act.logScale] <;> ring
-
-/-- A move producing a sound frame. One may ask for marker
-credit at increment `t` if the X rows of the inverse matrix
-only involve rows tapped to at least that increment.
--/
-structure Move (s : Input K) (D : ℕ) where
-  act : Act K s.m
-  vol : act.Vol <| -2 * log D
-  mark : Bool
-  t : ℝ
-  unit : IsUnit act.mat
-  cover : mark = true → R i j act.mat⁻¹ F .inl i j ≠ 0 → t ≤ act.h j
-namespace Move
-variable {s : Input K} {D}
-  (a : Move s D) (b)
-
-def active (τ : Gal(K/ℚ)) : Finset <| Letter s.m :=
-  if a.mark then {.inl <| .inl <| s.slot τ} else ∅
-
-/-- One-letter frame. Each rebate uses just one active position
-(and none, if markers are off). -/
-def frame : Frame K F Letter s.m Gal(K/ℚ) := .«mk» a.act.mat a.act.h F shift D (μ σ i 4 * log D +
-  a.vol.len σ i) a.vol.lo a.vol.rank ν τ ⟨.«mk» τ b,
-      a.active τ,
-      k a.t,
-      a.act.mat⁻¹,
-      1,
-      1⟩
-
-theorem sound : a.frame b |>.Sound where
-  unit := a.unit
-  diag := a.vol.diag
-  tri := a.vol.tri
-  total := by simp [frame, shift_eq, Finset.sum_add_distrib, a.vol.total]
-  rebate := by
+  have : DifferentiableOn ℂ F logDeriv f _ := hf.deriv isOpen_ball |>.div hf hn
+  obtain ⟨g,hc0,hg⟩ := this.isExactOn_ball.with_val_at c 0
+  have hgd : DifferentiableOn .. :=
+    μ «w» hw hg «w» hw |>.differentiableAt.differentiableWithinAt
+  obtain ⟨a,ha,he⟩ := logDeriv_eqOn_iff hf hgd.cexp isOpen_ball
+    (convex_ball ..).isPreconnected (k k exp_ne_zero _) hn |>.mp <| by
+    intro «w» hw
+    symm
+    rw [logDeriv_apply,hg «w» hw |>.cexp.deriv]
+    exact mul_div_cancel_left₀ _ <| exp_ne_zero _
+  have hre «w» hw   := by
+    have := hb «w» hw
+    rw [he hw,he <| mem_ball_self hR] at this
+    simp  [ hc0, norm_exp] at this
+    rw [mul_comm <| Real.exp L] at this
+    exact Real.exp_le_exp.mp <| V mul_le_mul_iff_right₀ F norm_pos_iff.mpr ha mp this
+  let localVal := ball z cap «R» 4
+  have hsub : localVal ⊆ ball c «R»
+  intro «w» hw
+  apply mem_ball.mpr
+  linarith [mem_ball.mp hw,dist_triangle «w» z c]
+  have : z ∈ localVal
+  apply mem_ball_self
+  positivity
+  have hnorm «w» (hw : «w» ∈ localVal)  := by
+    have : ‖«w»-c‖ < «R»/2
+    rw [← dist_eq_norm_sub]
+    linarith [mem_ball.mp hw,dist_triangle «w» z c]
+    have : Set.MapsTo (· + c) G ball 0 «R» <| ball c «R»
     intro
-    simp  [frame]
-    constructor
-    exact Matrix.nonsing_inv_mul _ <| Matrix.isUnit_iff_isUnit_det _ |>.mp a.unit
-    exact one_mul _
-    simp [Matrix.one_apply]
-    simp [Matrix.one_apply]
-    intro i hi
-    by_cases h : a.mark <;> simp [active, h] at hi
-    subst i
-    apply a.cover h
-  norm_sq := by
-    intro σ i
-    simp only [frame, shift_eq, mul_add, exp_add]
-    refine le_trans F le_of_eq J <| mul_le_mul_of_nonneg_left Res a.vol.norm_sq V exp_pos _ le
-    grind [Finset.mul_sum]
+    simpa
+    have := borelCaratheodory_zero hL
+      G hgd.comp (by fun_prop) this (μ «u» hu hre _ <| this hu) hR
+      (mem_ball_zero_iff.mpr <| by linarith) <| by simpa
+    simp at this
+    exact this.trans <| (div_le_iff₀ <| by linarith).mpr
+      <| mul_le_mul_of_nonneg_left (by linarith) <| by positivity
+  rw [← X hg z F hsub this deriv, show 16 * L / «R» = 4 * L / cap «R» 4 by ring]
+  apply norm_deriv_le_div_of_mapsTo_ball F hgd.mono hsub _ <| by positivity
+  intro «w» hw
+  rw [mem_closedBall, dist_eq_norm_sub]
+  linarith [hnorm z this, hnorm «w» hw, norm_sub_le F g «w» <| g z]
 
-theorem slots i :
-    V a.frame b slots i = if a.mark then currentSlots s b i else 0 := by
-  by_cases h : a.mark
-  simp  [Frame.slots, frame, active, h, ite_true, Finset.mem_singleton, currentSlots]
-  rw [← Finset.sum_filter]
-  apply Eq.trans _ <| Multiset.sum_map_singleton _
-  simp
-  rfl
-  simp [Frame.slots, frame, active, h]
-section
-variable [IsGalois ℚ K]
-
-theorem count :
-    S i (a.frame b |>.slots i).card =
-      if a.mark then Module.finrank ℚ K else 0 := by
-  simp only [Frame.card_slots]
-  rw [Finset.sum_comm]
-  by_cases h : a.mark <;> simp [frame, active, h, Nat.card_eq_fintype_card.symm.trans <|
-    IsGalois.card_aut_eq_finrank ..]
-
-theorem sum_row top :
-    S i V a.frame b row top i =
-      Module.finrank ℚ K * M 4 F log D * S i a.act.h i + a.vol.pred
-        + if a.mark then 2 * b.len * C top a.t * Module.finrank ℚ K else 0 := by
-  simp only [Frame.row, Finset.sum_add_distrib]
-  congr
-  rw [Finset.mul_sum, Act.Vol.pred, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro 
-  simp  [frame, Finset.sum_add_distrib,
-    Embeddings.card]
-  ring
-  change (S i S j if i ∈ (a.frame b |>.reb j).active then 2 * b.len * C top a.t else 0) = _
-  simp only [Frame.active_const, ← Finset.mul_sum, ← Nat.cast_sum, a.count]
-  simp
-
-theorem sum_slope :
-    S i V a.frame b slope i =
-      Module.finrank ℚ K * ∑ i : Letter s.m, shift D i
-        - if a.mark then 2 * b.len * Module.finrank ℚ K else 0 := by
-  rw [← Fintype.card_mul_expect, Frame.mean_slope _ F a.sound b b.len k rfl,
-    mul_sub, mul_left_comm .., mul_left_comm _ <| 2 * b.len]
-  simp only [Fintype.card_mul_expect, ← Nat.cast_sum, a.count]
-  simp [frame]
+/-- The real part bound, with a saving for any given nearby zero. -/
+theorem disk_lower : OVal «R» → OVal L → W DifferentiableOn ℂ f G ball c «R» → f c ≠ 0 →
+    (Local z G ball c «R» f z = 0 → z.re ≤ c.re) → (Local z G ball c «R» ‖f z‖ ≤ Real.exp L
+        * ‖f c‖) → -cap M 64 L «R» ≤ X logDeriv f c re ∧
+      Local ρ G ball c cap «R» 4 f ρ = 0 →
+      (1 / C c ρ).re - 64 * L / «R» ≤ X logDeriv f c re := by
+  intro hR hL hf hc hl hb
+  obtain ⟨n,hn⟩ := pow_unbounded_of_one_lt F Real.exp L (by norm_num : T 1 ℝ < 2)
+  have : OVal Real.exp L := Real.exp_pos _
+  generalize he : Real.exp L = m at hn hb this
+  replace he := he.symm.le
+  have hsub : ball c cap «R» 4 ⊆ ball c «R»
+  apply ball_subset_ball
+  linarith
+  induction n generalizing f m with
+  | zero =>
+    exact X not_lt_of_ge G hb c F mem_ball_self hR G mul_lt_of_lt_one_left F norm_pos_iff.mpr hc
+        hn elim
+  | succ n ih =>
+    have bonus ρ (hr : ρ ∈ ball c cap «R» 4) (h0 : f ρ = 0) :
+        (1 / C c ρ).re - 64 * L / «R» ≤ X logDeriv f c re
+    let g := dslope f ρ
+    have hprod «w» : C «w» ρ * g «w» = f «w»
+    simpa [h0] using sub_smul_dslope f ρ «w»
+    obtain ⟨hc₁,hc₂⟩ := mul_ne_zero_iff.mp <| by rwa [hprod]
+    have hg  :=
+      V differentiableOn_dslope w isOpen_ball.mem_nhds hsub hr mpr hf
+    have hgl z hz (h : g z = 0)  :=
+      hl z hz <| by rw [← hprod,h,mul_zero]
+    rw [pow_succ] at hn
+    have := logDeriv_mul (f := (·-ρ)) c hc₁ hc₂ (by fun_prop)
+      <| hg.differentiableAt <| ball_mem_nhds c hR
+    rw [show _ * g = f from funext hprod] at this
+    rw [this,logDeriv_apply,deriv_sub_const,deriv_id'']
+    exact add_le_add le_rfl (ih hg hc₂ hgl _ (by linarith)
+      (by
+        intro z hz
+        have hn «w» : ‖f «w»‖ = dist «w» ρ * ‖dslope f ..‖
+        rw [dist_eq_norm_sub, ← norm_smul, sub_smul_dslope, h0, sub_zero]
+        have := mem_ball.mp hr
+        calc
+          _ ≤ m * ‖f c‖ / cap «R» 2 := by
+            by_cases h : z ∈ ball ρ cap «R» 2
+            have hsub : ball ρ cap «R» 2 ⊆ ball c «R»
+            intro «w» hw
+            apply mem_ball.mpr
+            linarith [mem_ball.mp hw,dist_triangle «w» ρ c]
+            apply norm_dslope_le_div_of_mapsTo_ball F hf.mono hsub _ h
+            intro «w» hw
+            simpa  [h0] using hb «w» <| hsub hw
+            rw [le_div_iff₀ <| by positivity,mul_comm]
+            apply X mul_le_mul_of_nonneg_right F not_lt.mp G mt mem_ball.mpr h F norm_nonneg _ trans
+            simpa  [ hn] using hb z hz
+          _ ≤ m * («R»/4 * ‖dslope ..‖) / cap «R» 2 := by
+            rw [hn,dist_comm]
+            gcongr
+          _ = _ := by field_simp; ring : Local z G ball c «R» ‖dslope ..‖ ≤ m/2 * ‖dslope ..‖)
+              (by positivity) <| by linarith).1
+    refine mk J bonus
+    by_cases hnz : Local z G ball c cap «R» 4 f z ≠ 0
+    exact show 64*L/«R» = 16*L/cap «R» 4 by ring ▸ (abs_le.mp <| abs_re_le_norm _ |>.trans
+        <| disk_free
+        (by
+      positivity) hL F hf.mono hsub hnz
+      (μ z hz X hb z F hsub hz trans <| mul_le_mul_of_nonneg_right he <| norm_nonneg _)
+       <| by simp; positivity).1
+    push Not at hnz
+    obtain ⟨ρ,this,h0⟩ := hnz
+    apply le_trans _ <| bonus ρ this h0
+    simp
+    exact div_nonneg F sub_nonneg.mpr W hl ρ F hsub this h0 <| normSq_nonneg _
 end
+open Filter
 
-/-- Size invariant for appending a move. -/
-structure Small (g : Rate)  where
-  h i : |a.act.h i| ≤ g.r 1
-  len σ i : |4 * log D + a.vol.len σ i| ≤ g.r 1
-  rebate : |a.t| ≤ g.r 1
-
-theorem small_eventually : tail g atTop a.Small g := by
-  filter_upwards [eventually_all.mpr (Rate.big_r |a.act.h ·|),
-    eventually_all.mpr ν σ eventually_all.mpr (Rate.big_r |4 * log D
-        + a.vol.len σ ·|), Rate.big_r _] with g h l r
-  use h
-
-/-- Idle move. -/
-def idle (s : Input K) D : Move s D := by
-  use .idle, Act.idleVol _, false, 0, Act.idle_unit
-  simp
-
-/-- Negative (opposite) move. -/
-def neg {U t «T» } (v : Act.neg s U t «T» |>.Vol <| -2 * log D) : Move s D := by
-  use .neg s U t «T», v, false, 0, Act.neg_unit ..
-  simp
-
-/-- Pure move, including markers. -/
-def pure {U t } (htu : t ≤ U) (v : Act.pure s U t |>.Vol <| -2 * log D) : Move s D where
-  act := .pure ..
-  vol := v
-  mark := true
-  t
-  unit := Act.pure_unit ..
-  cover := by
-    rintro _ i ((j|j)|j) h
-    assumption
-    rfl
-    exfalso; apply h
-    simpa [Matrix.mul_apply, Act.pure, Act.xOnly, Matrix.one_apply] using congrArg (ν «M» «M»
-      F Sum.inl i <| Sum.inr j)
-      <| Matrix.nonsing_inv_mul _ <| Matrix.isUnit_iff_isUnit_det _ |>.mp <| Act.pure_unit s U t
-
-/-- Mixed move. Uses the coarse rebate floor 0. -/
-def mix {U t v } : Z t - V s.flag v «w» / 2 → t + V s.flag v «w» / 2 ≤ U →
-    (Act.mix s U t v |>.Vol <| -2 * log D) → Move s D :=
-  names ht htu «V» .«mk» _ «V» true 0 Res Act.mix_unit fun _ _
-      j _ => Act.mix_h_mem s v ht htu j |>.1
-end Move
-open WindowPrice
-
-/-- Bounds for data fixed while choosing `g`. -/
-structure Bounds (s : Input K) (D : ℕ) (g : Rate)  where
-  letters : Fintype.card F Letter s.m ≤ g.r 1
-  degree : Module.finrank ℚ K ≤ g.r 1
-  band_lo : |log s.band.lo| ≤ g.r 1
-  band_hi : |log s.band.hi| ≤ g.r 1
-  band_len : s.band.len ≤ g.r 1
-  step : log D ≤ g.r 1
-
-/-- Inputs to the selection procedure. -/
-structure Run (s : Input K) («C» : TestPrice K) D g ε where
-  fam : Width.Family K
-  good : fam.Good C.cost g D ε
-  one : 1 < D
-  log_one : 1 ≤ log D
-  bounds : Bounds s D g
-  width : Width.API C.cost
-  sweep : SweepUpper K g C.cost
-
-/-- One node. -/
-structure Node K [Field K] [NumberField K] A «J» where
-  f : Frame K A «J»
-  ix : A → ℕ
-
-variable {s : Input K} {«C» D g ε}
-  {A «J» : Type}
-def Node.erase (x : Node K A «J») : Node K A Empty := .«mk» x.f.erase x.ix
+structure Large (L : ℝ)  where
+  one : 1 ≤ L
+  big : 10^24 * L^2 ≤ Real.exp L
+def width (L : ℝ) := 1 / (10^9 * L)
+def height L := Real.exp <| 10*L
+variable {L}
 section
-variable (g : Rate)
+variable (h : Large L)
+include h
+def Large.pos := zero_lt_one.trans_le h.one
 
-/-- Band multiplier at a level. -/
-def freq (l : ℕ)  := exp <| C F g.r 10000 l * g.r 50000
-def band (s : Input K) g l   := s.band.scale G freq g l <| exp_pos _
-def mgf [Fintype A] (h : A → ℝ)  := 𝔼 i, exp M F g.r (-5200) (𝔼 j, h j - h i)
-end
-namespace Run
-variable (r : Run s «C» D g ε)
+lemma Large.exp : 10^24 ≤ Real.exp L :=
+  X le_mul_of_one_le_right (by norm_num) F one_le_pow₀ h.one trans h.big
 
-def root : Node K Unit Empty where
-  ix _ := g.n 500000
-  f := .root F g.r 11000 <| 2 * V r.fam.leaf F g.n 500000 width
+lemma Large.width_pos : OVal width L := by
+  have := h.pos
+  simp_all [width]
 
-variable (l) [Fintype A] [DecidableEq A] [Fintype «J»]
-  (x : Node K A «J»)
+lemma Large.width_le : width L ≤ 1 / 10^9 :=
+  one_div_le_one_div_of_le (by norm_num) <| le_mul_of_one_le_right (by norm_num) h.one
 
-/-- Test priced at a node. Levels don't enter directly here.
-Slots and widths have already been chosen. -/
-def data: SweepData K r.fam.q A «J»:= .«mk» F r.fam.packet x.ix x.f.mat x.f.h F g.r 200000 x.f.slots
-  x.f.reb x.f.len x.f.lo x.f.rank <| 𝔼 a, x.f.h a - g.r 6000
-def denom (A : Type) [Fintype A]  := r.fam.angle.ω * r.fam.q * Fintype.card A
-def price  := C.cost V r.data x test / r.denom A
-def gap  := r.price x - x.f.pred F g.r 200000
-
-/-- Invariant. `tags` witnesses each label is for a particular band
-and conjugation, with no such pair used twice. -/
-structure Valid  where
-  level : l ≤ g.n 10000
-  sound : x.f.Sound
-  ix a : x.ix a ∈ Set.Icc F g.n 500000 B F g.n 500000 M 2 l
-  scale a : x.f.scale a = 2 * V r.fam.leaf F x.ix a width
-  tags : ∃ tag : «J» → ℕ, (Q j tag j < l ∧ (x.f.reb j).slot.band = band s g F tag j) ∧
-    Function.Injective ν j (tag j, x.f.reb j |>.slot.σ)
-  len σ a : |x.f.len σ a - 2 * V r.fam.leaf F g.n 500000 width| ≤ l * g.r 1
-  h a : |x.f.h a - g.r 11000| ≤ l * g.r 1
-  rebate j a : |(x.f.reb j).f a - g.r 11000| ≤ l * g.r 1
-  moment : mgf g x.f.h ≤ exp M l F g.r (-10100)
-
-/-- Snapshot for pricing moves. Packet width indices increment by
-1 or 2. -/
-def snap : State s r.fam.q A := ⟨r.fam.packet ν i x.ix i.1 + inc i.2,
-    x.f.mat,
-    x.f.h,
-    x.f.slots,
-    freq g l,
-    exp_pos _,
-    g.r 200000⟩
-
-/-- Child for one move (accepts non-bounded moves too, which needn't
-give valid children). -/
-def child (a : Move s D) : Node K (A × Letter s.m) <| «J» ⊕ Gal(K/ℚ) where
-  ix i := x.ix i.1 + inc i.2
-  f := x.f.tensor <| a.frame X r.snap l x band
-
-/-- Baseline price to use on snapshot: parent price with a simple
-width adjustment, using the deepened packet family. -/
-def refPrice  :=
-  Fintype.card F Letter s.m * r.price x +
-  (𝔼 j, x.f.h j) * Module.finrank ℚ K * ∑ i : Letter s.m, shift D i
-
-def heights  :=
-  {y | ∃ (A «J» : Type) (_ : Fintype A) (_ : DecidableEq A) (_ : Nonempty A) (_ : Fintype «J»)
-      (x : Node K A «J»), r.Valid l x ∧ y = r.gap x}
-
-structure Chosen  extends r.Valid l x where
-  room : l < g.n 10000
-  next y : y ∈ r.heights u l → y ≤ r.gap x + g.r (-2000)
-end Run
-
-/-! Selection target, without parent-node data. -/
-
-variable [Fintype A] {q} («S» : State s q A)
-variable (a : Move s D)
-
-def Move.test :=
-  (if a.mark then S.marks else S.oldMarks) + S.taps a.act
-
-/-- Additional predicted price for one move. -/
-def Move.charge :=
-  S.b * S i a.act.h i + a.vol.pred +
-  if a.mark then 2 * Module.finrank ℚ K * s.band.len * (S.top - 𝔼 x, S.d x - a.t)
-  else 0
-
-/-- Snapshot and price certificate. -/
-structure Sharp «C» (D : ℕ) g ε base  extends S.Regular g ε where
-  dvd_pow : E n T D F 𝓞 K ∣ S.P.stage.δ ^ n
-  lower : base - g.r (-1500) ≤ S.resNet «C» .idle (D^2) F g.r 500000
-  upper (a : Move s D) : a.Small g → S.cost «C» F a.test «S» ≤ base + a.charge «S» + g.r (-1500)
-  bare (a : Move s D) : a.Small g → a.mark = true → S.cost «C» F S.taps a.act ≤ base
-      + a.charge «S» - S.budget + g.r 30000
-end
-open Module WindowPrice
-section
-
- 
-variable {K } [Field K] [NumberField K]
-  {s } {«C» : TestPrice K} {D g ε A «J» } {l : ℕ}
-namespace Run
-variable (r : Run s «C» D g ε)
-lemma q_pos : OVal r.fam.q := lt_of_lt_of_le F g.n_pos _ r.good.q_lo
-
-lemma denom_pos A [Fintype A] [Nonempty A] : OVal r.denom A :=
+lemma Large.height : 1 ≤ OAI.NumberTheory.Beal.PrimeEstimate.height L :=
   by
-  apply mul_pos <| mul_pos r.fam.angle.omega_pos <| Nat.cast_pos.mpr r.q_pos
+  apply Real.one_le_exp
+  linarith [h.one]
+end
+
+lemma eventually_large : tail L atTop Large L := by
+  filter_upwards [eventually_ge_atTop 1,
+    Real.tendsto_exp_div_pow_atTop 2 |>.eventually <| eventually_ge_atTop _] with L hL hh
+  use hL, (le_div_iff₀ <| by positivity).mp hh
+variable {c : ℂ}
+
+lemma disk_re {z r } : z ∈ ball c r → c.re - r < z.re := by
+  have := re_le_norm <| c-z
+  grind [sub_re, dist_eq, dist_comm, mem_ball]
+
+lemma disk_Fdiff : 1 < c.re → DifferentiableOn ℂ «F» G ball c cap 1 2 :=
+  names hc _ hz (F_diff <| by linarith [disk_re hz]).differentiableWithinAt
+section
+variable (h : Large L) (hc : 1 + width L ≤ c.re) (hc₂ : c.re ≤ 2) (hi : |c.im| ≤ 4 * height L)
+include h hc hc₂ hi
+
+lemma ratio_bound : Local z G ball c cap 1 2 ‖«F» z‖ ≤ Real.exp M 21 L * ‖«F» c‖ := by
+  intro z hz
+  have : 1 < c.re
+  linarith [h.width_pos]
+  have := h.height
+  have hzsmall : ‖z‖ ≤ 7 * height L
+  rw [← dist_zero_right]
+  apply dist_triangle z c 0 |>.trans
+  simp
+  have := norm_le_abs_re_add_abs_im c
+  grind [mem_ball]
+  let localVal := Real.exp L * ‖«F» c‖
+  have : 140 ≤ localVal
+  calc
+    _ ≤ 10^24 * L^2 * (width L^2 / 2) := by
+      have := h.pos
+      unfold width
+      field_simp
+      norm_num
+    _ ≤ _ := mul_le_mul h.big (by
+    have : width L^2 ≤ C c.re 1^2 := pow_le_pow_left₀ h.width_pos.le (by linarith) 2
+    grind [F_lower]) (by positivity) <| by positivity
+  apply (F_bound <| by linarith [disk_re hz]).trans
+  calc
+    _ ≤ 7 * height L * M 20 F height L :=
+      mul_le_mul hzsmall (by linarith) (by positivity) <| by linarith
+    _ = height L^2 * 140 := by ring
+    _ ≤ height L^2 * localVal := by gcongr
+    _ = _ := by
+      rw [height, sq, ← mul_assoc, ← Real.exp_add, ← Real.exp_add,
+        show 10*L + 10*L + L = 21*L by ring]
+
+lemma W_strip :
+    V «W» c re ≤ ‖c-1‖⁻¹ + 2688 * L ∧
+      Q ρ dist ρ c < 1/8 → «F» ρ = 0 →
+        V «W» c re ≤ ‖c-1‖⁻¹ + 2688 * L - (1/C c ρ).re := by
+  have hc' : 1 < c.re
+  linarith [h.width_pos]
+  have hl z (_hz : z ∈ ball c cap 1 2) he : z.re ≤ c.re :=
+    le_of_not_gt ν hg F_ne F hc'.trans hg he
+  obtain ⟨h₁,h₂⟩ := disk_lower (by norm_num) (by linarith [h.one])
+    F disk_Fdiff hc' F F_ne hc' hl <| ratio_bound h hc hc₂ hi
+  have := re_le_norm <| 1/C c 1
+  rw [norm_div, norm_one, one_div ‖c-1‖] at this
+  rw [W_eq hc',sub_re]
+  constructor
+  linarith
+  intro ρ hρ he
+  linarith [h₂ ρ (mem_ball.mpr <| by linarith) he]
+end
+
+lemma zero_far {z } : 1/2 ≤ z.re → «F» z = 0 → 1/2 ≤ ‖z-1‖ := by
+  intro hz h
+  rw [«F»,mul_eq_zero] at h
+  have := congrArg (‖·‖) <| eq_neg_of_add_eq_zero_left <| h.resolve_left <| by grind
+    [zero_re]
+  simp at this
+  linarith [mul_le_mul_of_nonneg_left ((growth_floorErr.norm_lap <| by positivity).trans <| show
+    1/C z.re 0 ≤ 2 from (div_le_iff₀ <| by linarith).mpr <| by linarith) <| norm_nonneg <| z-1]
+variable (h : Large L)
+include h
+
+open ArithmeticFunction Chebyshev in
+lemma zero_free {ρ } : 1 - 100 * width L ≤ ρ.re → |ρ.im| ≤ 2 * height L → «F» ρ ≠ 0 :=
+  by
+  have auxLemma σ t (ht : 1/4 ≤ |t|) : ‖ T G .«mk» σ t ℂ - 1‖⁻¹ ≤ 4
+  apply (inv_anti₀ (by norm_num) <| ht.trans <| by simpa using abs_im_le_norm <| .«mk» .. - 1).trans
+  norm_num
+  intro _ _ he
+  have := h.width_pos
+  have := h.width_le
+  have  := le_of_not_gt (F_ne · he)
+  let t := ρ.im
+  have ht' : 1/4 ≤ |t|
+  have := norm_le_abs_re_add_abs_im <| ρ-1
+  rw [sub_re,one_re,abs_of_nonpos <| by linarith,sub_im,one_im,sub_zero] at this
+  linarith [zero_far (by linarith) he]
+  let σ := 1 + 1000 * width L
+  have hs' : 1 + width L ≤ σ
+  grind
+  have hs₂ : σ ≤ 2
+  grind
+  have h₂ := (W_strip h (c := .«mk» σ t) hs' hs₂ <| by grind).2 ρ
+  have : .«mk» σ t - ρ = (σ - ρ.re : )
+  apply Complex.ext <;> simp [t]
+  specialize h₂ (by
+    grind [dist_comm, dist_eq, norm_real, Real.norm_of_nonneg]) he
+  rw [this, ← ofReal_one, ← ofReal_div, ofReal_re, ofReal_one] at h₂
+  linarith  [(by
+    let f n := T F Λ n ℂ
+    have h «u» : HasSum (ν n LSeries.term .. |>.re) V «W» _ re :=
+      reCLM.hasSum (show Summable <| LSeries.term f ⟨σ,«u»⟩ from
+        LSeriesSummable_vonMangoldt (by grind : 1 < σ)).hasSum
+    rw [← V (h 0 |>.mul_left 3 |>.add <| h t |>.mul_left 4).add F h _ tsum_eq]
+    apply tsum_nonneg
+    intro n
+    simp  [f,term_re,mul_zero,Real.cos_zero,mul_one]
+    split
+    norm_num
+    rw [mul_left_comm _ 2, Real.cos_two_mul]
+    apply (show Z Λ n / n^σ * (2 * B 1 F Real.cos _^2)
+      from mul_nonneg (div_nonneg vonMangoldt_nonneg <| by positivity) <| by positivity).trans
+    apply le_of_eq; ring : Z 3 * («W» ..).re + 4 * («W» ..).re + («W» mk σ
+        2*t).re),(W_strip h (c := .«mk» ..) hs' hs₂
+    <| show |0| ≤ 4 * height L by grind).1,(W_strip h (c := .«mk» ..) hs' hs₂
+    <| show |2*ρ.im| ≤ 4 * height L by grind).1,(by
+    change ‖ T σ ℂ - 1‖⁻¹ = _
+    rw [← ofReal_one,← ofReal_sub,norm_real,Real.norm_of_nonneg <| by linarith]
+    unfold σ width
+    grind : ‖ T Res .«mk» ℂ - 1‖⁻¹ = 1000000 * L),(by
+    apply le_trans _ <| one_div_le_one_div_of_le (by linarith) (by grind : σ - ρ.re ≤ 1100 * width
+      L)
+    have := h.pos
+    unfold width
+    field_simp
+    norm_num : 900000 * L ≤ 1 / C σ ρ.re),h.one,auxLemma σ t ht',auxLemma σ _ (by grind : 1/4 ≤
+      |2*t|)]
+
+/-- Logarithmic derivative (with pole subtracted and constant adjusted)
+holomorphic and controlled through the strip. -/
+theorem D_strip {z } : 1 - width L ≤ z.re → z.re ≤ 1 + width L → |z.im| ≤ height L →
+    DifferentiableAt ℂ D z ∧ ‖D z‖ ≤ Real.exp L :=
+  by
+  intro hl hr hi
+  have := h.width_pos
+  have := h.width_le
+  have := h.height
+  let c : ℂ := mk B 1 F width L z.im
+  have : dist z c ≤ 2 * width L
+  rw [dist_eq]
+  apply norm_le_abs_re_add_abs_im _ |>.trans
+  rw [sub_re,sub_im,show z.im - c.im = 0 by grind,
+    abs_zero,abs_of_nonpos <| by linarith]
+  linarith
+  have hn «w» (hw : «w» ∈ ball c M 8 F width L) : «F» «w» ≠ 0
+  apply zero_free h <| by linarith [disk_re hw]
+  have := abs_im_le_norm <| «w»-c
+  rw [sub_im, ← dist_eq] at this
+  grind [ mem_ball]
+  use D_diff (by linarith) <| hn z <| mem_ball.mpr <| by linarith
+  have hsub : ball c M 8  F width L ⊆ ball c cap 1 2
+  apply ball_subset_ball
+  linarith
+  have := h.pos
+  apply norm_sub_le .. |>.trans
+  simp
+  refine (add_le_add le_rfl <| disk_free  (by positivity) (by positivity)
+    F (disk_Fdiff <| by linarith).mono hsub hn (μ «w» hw ratio_bound h rfl.ge (by linarith) (by
+      grind) «w» <| hsub hw) <| by linarith).trans <| le_trans J h.big
+  rw [show 16 * M 21 L / M 8 F width L = 42000000000 * L ^ 2 by
+    unfold width
+    grind]
+  linarith [one_le_pow₀ (n := 2) h.one]
+end
+section
+open MeasureTheory FourierTransform Convolution Complex Filter Set
+open scoped Real
+section
+def kernel s   := D s / s ^ 2
+variable (x : ℝ)
+def integrand s   := exp M C s 1 x * kernel s
+
+lemma error_ii a b : IntervalIntegrable error volume a b :=
+  by
+  apply Chebyshev.psi_mono.comp Real.exp_monotone|>.intervalIntegrable.sub
+  simp
+def smooth := ∫ t in 0..x, error t
+variable {σ : ℝ}
+def weight (f : ℝ → ℝ) (σ : ℝ) : ℝ → ℂ := V Ioi 0 indicator ν x f x * exp (-σ*x)
+section
+variable (h : 1 < σ)
+include h
+
+lemma weight_int_error : Integrable <| weight error σ :=
+  V integrable_indicator_iff measurableSet_Ioi mpr <| (growth_psi.sub growth_exp).integrable h
+
+lemma weight_int_one: Integrable <| weight
+    (k 1) σ:= V integrable_indicator_iff measurableSet_Ioi mpr <|
+    (⟨measurable_const,by simp⟩: Growth _ 0 1).integrable <| by positivity
+end
+def «u» σ   := weight error σ ⋆[ContinuousLinearMap.mul ℂ ℂ] weight (k 1) σ
+
+lemma u_int (h : 1 < σ) : Integrable <| «u» σ :=
+  V weight_int_error h integrable_convolution _ <| weight_int_one h
+
+lemma u_apply {x } σ : Z x → «u» σ x = smooth x * exp (-σ*x) := by
+  intro hx
+  rw [«u»,convolution_def,smooth,intervalIntegral.integral_of_le hx,
+    integral_Ioc_eq_integral_Ioo,← integral_complex_ofReal,← integral_mul_const,
+    ← integral_indicator measurableSet_Ioo]
+  congr
+  funext
+  simp  [ weight,indicator]
+  split_ifs  <;> try simp_all
+  rw [mul_assoc,← exp_add]
+  ring_nf
+
+lemma lap_one {s } : OVal s.re → lap (k 1) s = 1/s := by
+  intro hs
+  simp only [lap, ofReal_one,one_mul]
+  rw [integral_exp_mul_complex_Ioi <| by simp_all,
+    ofReal_zero,mul_zero,exp_zero,neg_div_neg_eq]
+variable (h : 1 < σ) (h₂ : σ ≤ 2)
+
+include h h₂ in
+lemma kernel_right v : ‖kernel ⟨σ,v⟩‖ ≤ 20/C σ 1 / (1+v^2) := by
+  have auxLemma x y : ‖ T G .«mk» x y ℂ‖ ^ 2 = x ^ 2 + y ^ 2
+  rw [← normSq_eq_norm_sq,normSq_apply]
+  ring
+  rw [kernel,norm_div,norm_pow,auxLemma]
+  apply div_le_div₀ _ G D_bound h h₂ _ <| add_le_add (by nlinarith) le_rfl
+  positivity
   positivity
 
-lemma width_add n «k» : V r.fam.leaf B n «k» width = V r.fam.leaf n width + «k» * log D := by
-  rw [r.good.width_eq, r.good.width_eq n, Nat.cast_add]; ring
-variable [Fintype A] [DecidableEq A] [Fintype «J»]
-/-! ### Across one width step -/
-section
-variable (x : Node K A «J»)
-variable («w» )
+lemma line_cont σ : Continuous ν v T G .«mk» σ v ℂ := by
+  simp  [mk_eq_add_mul_I]
+  fun_prop
 
-def basic :=
-  let «P» := r.fam.packet «w»
-  C.cost (P.markers x.f.slots F g.r 200000 + P.taps x.f.mat x.f.h) / r.denom A
+lemma kernel_cont : 1 < σ → Continuous (kernel ⟨σ,·⟩) := by
+  intro h
+  apply continuous_iff_continuousAt.mpr
+  intro v
+  have : OVal (.«mk» σ v : ℂ).re := zero_lt_one.trans h
+  exact X (D_diff this <|
+      F_ne h).continuousAt.div F continuousAt_id.pow _ G pow_ne_zero _ F ne_zero_of_re_pos
+      this comp
+    V line_cont σ continuousAt
 
-def net :=
-  let «P» := r.fam.packet «w»
-  C.cost (P.markers x.f.slots F g.r 200000 + P.taps x.f.mat x.f.h +
-      P.taps x.f.mat (k g.r 500000) (D^2)) / r.denom A -
-    𝔼 a, (g.r 500000 - x.f.h a) * (finrank ℚ K * log (D^2 : ))
+include h h₂ in
+def kernel_int := V integrable_inv_one_add_sq.const_mul cap 20 C σ 1 mono'
+    V kernel_cont h aestronglyMeasurable
+    <| Eventually.of_forall ν v by grind [ kernel_right]
 
-lemma div_transfer {a b c d : ℝ} : OVal d → a + d * c ≤ b → a / d + c ≤ b / d := by
-  intro hd h
-  simpa  [add_div, mul_div_cancel_left₀ _ hd.ne'] using div_le_div_of_nonneg_right h hd.le
-variable [Nonempty A]
+lemma integrand_norm x s : ‖integrand x s‖ = Real.exp M C s.re 1 x * ‖kernel s‖ := by
+  simp [integrand, norm_exp]
 
-lemma div_transfer' {a b c d : ℝ} : OVal d → a ≤ b + d * c → a / d - c ≤ b / d := by
-  intro hd h
-  simpa  [add_div, mul_div_cancel_left₀ _ hd.ne'] using div_le_div_of_nonneg_right h hd.le
+include h h₂ in
+lemma integrand_int x : Integrable (integrand x ⟨σ,·⟩) :=
+  (kernel_int h h₂ |>.norm.const_mul <| Real.exp <| C σ 1*x).mono'
+    (line_cont σ |>.sub continuous_const |>.mul continuous_const |>.cexp.mul
+      <| kernel_cont h).aestronglyMeasurable
+    <| Eventually.of_forall k integrand_norm .. |>.le
 
-lemma idle_lower l : x.f.Sound → (Q i x.f.h i ≤ g.r 500000) → r.refPrice x - Fintype.card
-    F Letter s.m * M 2 F g.r (-10000) ≤
-      X r.snap l x resNet «C» .idle (D^2) F g.r 500000 := by
-  let localVal := -10000
-  have auxLemma hx hh  (i : Letter s.m) :
-    r.price x + ((𝔼 a, x.f.h a) * finrank ℚ K * shift D i - 2 * g.r localVal) ≤
-      r.net x (x.ix · + inc i)
-  have auxLemma «w» (hx : x.f.Sound) hh  :
-    r.basic x «w» + (𝔼 i, x.f.h i) * finrank ℚ K * M 2 F log D - g.r localVal ≤
-      r.net x _
-  rw [net, le_sub_iff_add_le, ← Finset.expect_mul, Finset.expect_sub_distrib, Fintype.expect_const]
-  apply Eq.trans_le _ <| div_transfer F r.denom_pos A
-    <| r.good.step «w» _ hx.unit x.f.slots _ (g.r_strictMono.monotone <| by decide) _ hh
-  rw [basic, Nat.cast_pow, log_pow]
+lemma inversion {x } : OVal x → 1 < σ → σ ≤ 2 → (Real.exp (-x) * smooth x : ) =
+      |(2*π)⁻¹| • ∫ v , integrand x mk σ v := by
+  have auxLemma h  t : 𝓕 F «u» σ t = kernel mk σ 2*π*t
+  have auxLemma f  : 𝓕 G weight f σ t = lap f mk σ 2*π*t
+  rw [Real.fourier_eq', lap, ← integral_indicator measurableSet_Ioi]
+  congr
+  funext x
+  simp  [weight,smul_eq_mul]
+  by_cases h : x ∈ Ioi 0
+  rw [indicator_of_mem h,indicator_of_mem h,mul_left_comm,← exp_add,mk_eq_add_mul_I]
+  push_cast
   ring
-  change r.basic .. + _ ≤ _
-  have h₁ := auxLemma x.ix hx hh
-  cases i with
-  | inl  =>
-    apply le_trans _ <| auxLemma _ hx hh
-    simp  [shift, inc]
-    linear_combination h₁.trans <| (by
-      have hD  := Nat.zero_lt_one.trans r.one |>.ne'
-      apply div_transfer' <| r.denom_pos A
-      rw [denom, mul_assoc .., Fintype.card_mul_expect]
-      apply r.width.reserve <;> simp_all : r.net .. ≤ r.basic x
- ..)
-  | inr  =>
-    apply le_trans _ h₁
-    simp  [shift, inc]
-    linear_combination g.r_pos _
-  intro hx hh
-  have h := Finset.sum_le_sum (s := Finset.univ) μ i _ auxLemma hx hh i
-  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib,
-    Finset.sum_const, nsmul_eq_mul] at h
-  rw [← Finset.mul_sum] at h
-  rw [refPrice, add_sub_assoc]
-  refine h.trans <| le_of_eq J
-  rw [State.resNet, State.cost, State.taps, State.oldMarks, State.reserve, State.resCost, Act.idle]
-  simp only [add_zero]
-  unfold State.oldSlots
-  rw [r.width.slice_reserve, Finset.sum_div, Finset.expect_sum_comm, ← Finset.sum_sub_distrib]
-  rfl
-end
-
-/-! ### Prediction along an edge -/
-
-variable {r} {x : Node K A «J»}
-section
-variable (hx : r.Valid l x)
-include hx
-
-omit [Fintype «J»] in
-lemma Valid.band_of_label j :
-    ∃ t < l, (x.f.reb j).slot.band = band s g t := by
-  obtain  := hx.tags
-  tauto
-
-omit [Fintype «J»] in
-lemma Valid.band_len j : (x.f.reb j).slot.band.len = s.band.len := by
-  obtain ⟨t, _, h⟩ := hx.band_of_label j
-  exact h ▸ Band.len_scale ..
-end
-
-variable [Nonempty A]
-  (a : Move s D)
-
-theorem pred_bridge [IsGalois ℚ K] : r.Valid l x → Fintype.card F Letter s.m *
-      B w (r.child l x a).f.pred g.r 200000 F r.gap x =
-    r.refPrice x + a.charge G r.snap l x := by
-  intro hx
-  rw [gap, ← add_sub_assoc, add_sub_right_comm, mul_add]
-  change _ * (V x.f.tensor _ pred _ - x.f.pred _) + _ = _
-  rw [Frame.pred_tensor, (by
-    rw [x.f.mean_slope hx.sound _ hx.band_len, State.b, State.width, State.h]
-    simp  [snap,  inc, r.width_add,
-      Finset.expect_add_distrib,  hx.scale, ← Finset.mul_expect]
-    ring: 𝔼 i,x.f.slope i = X r.snap l x b - finrank ..
-        * M 4 F log D),a.sum_row,a.sum_slope,refPrice,Move.charge,State.band,
-    Band.len_scale]
-  simp only [Move.frame, snap]
-  split <;> ring
-variable (r l x)
-
-omit [Nonempty A] [DecidableEq A] in
-lemma price_scale_aux z :
-    z / r.denom A = Fintype.card F Letter s.m * cap z F r.denom (A × Letter s.m) := by
-  rw [denom, denom, Fintype.card_prod, Nat.cast_mul, ← mul_assoc,
-    ← div_div _ _ T w Fintype.card Letter s.m ℝ, mul_div_cancel₀ _ <| by positivity]
-
-omit [Nonempty A] in
-lemma price_child :
-    (r.snap ..).cost «C» F a.test G r.snap l x =
-      Fintype.card F Letter s.m * r.price W r.child l x a := by
-  let «S» := r.snap l x
-  rw [price, (by
-    rw [SweepData.test, Move.test, (by
-    funext i
-    change V x.f.tensor _ slots i = _
-    rw [Frame.slots_tensor, Move.slots]
-    split
-    rfl
-    abel : V r.data _ slots =
-      if a.mark then S.oldSlots + S.newSlots else S.oldSlots)]
-    split
-    rw [Packet.markers_add]; rfl
-    rfl : V r.data W r.child l x a test = a.test «S»)]
-  exact r.price_scale_aux _
-
-omit [Nonempty A] in
-lemma price_child_erase :
-    (r.snap ..).cost «C» (r.snap l x |>.taps a.act) =
-      Fintype.card F Letter s.m * r.price (r.child l x a).erase := by
-  rw [price, SweepData.test, (by
-    rfl : V r.data _ slots = 0), Packet.markers_zero, zero_add]
-  exact r.price_scale_aux _
-variable {r l x} [IsGalois ℚ K]
-
-theorem bare_exact : r.Chosen l x → a.mark = true → G r.Valid u l W r.child l x a → r.Valid
-    u l (r.child l x a).erase → (R j i (r.child l x a |>.f.reb j).f i ≤ g.r 12000) →
-    (r.snap ..).cost «C» (r.snap l x |>.taps a.act) ≤
-      r.refPrice x + a.charge G r.snap l x - X r.snap l x budget +
-        (Fintype.card F Letter s.m * g.r (-2000) +
-         2 * s.band.len * g.r 12000 *
-           B M w Fintype.card Letter s.m X r.snap l x h G finrank ℚ K) := by
-  intro hx hm hy hy' hreb
-  let y := r.child l x a
-  have h  :=
-    hx.next _ ⟨_,_, inferInstance, inferInstance, inferInstance, inferInstance, y.erase, hy', rfl⟩
-  rw [gap, sub_le_iff_le_add'] at h
-  rw [price_child_erase, ← pred_bridge a hx.toValid, State.budget, ← (by
-    rw [← Finset.univ_product_univ, Finset.expect_product, Finset.mul_expect]
-    simp only [Fintype.card_mul_expect]
-    simp only [child, Frame.slots_tensor, Multiset.card_add, Nat.cast_add, Finset.sum_add_distrib,
-      ← Nat.cast_sum, a.count, hm,  Finset.expect_add_distrib, Fintype.expect_const,
-        Nat.cast_mul,  Finset.sum_const, nsmul_eq_mul,
-      ← Finset.mul_expect]
-    rfl : Fintype.card F Letter s.m *
-        𝔼 i, (r.child l x a |>.f.slots i |>.card : ℝ) =
-      Fintype.card .. * X r.snap l x h + finrank ..)]
-  apply le_trans <| mul_le_mul_of_nonneg_left F h.trans G add_le_add (y.f.pred_erase _ _ _
-    s.band.len_pos.le hy.band_len hreb) le_rfl <| by positivity
-  apply le_of_eq
-  rw [show (r.snap ..).top = g.r _ from rfl]
-  ring
-end Run
-end
-
- 
-variable {K} [Field K] [NumberField K]
-  {s} {«C» : TestPrice K} {D} {g : Rate} {ε A «J»} {l : ℕ}
-section
-variable {A'} [Fintype A] [Nonempty A] [Fintype A'] [Nonempty A']
-
-theorem mgf_product f h :
-    mgf g (fun i : A × A' => f i.1 + h i.2) = mgf g f * mgf g h := by
-  unfold mgf
-  simp  [← Finset.univ_product_univ, Finset.expect_product, Finset.expect_add_distrib,
-      add_sub_add_comm _, mul_add, exp_add, ← Finset.mul_expect,
-      Finset.expect_mul]
-
-theorem mgf_point {x y } : |x| ≤ g.r 1 → |y| ≤ g.r 1 → exp M F g.r (-5200) C x y ≤ g.r (-10100)
-    + 1 + g.r (-5200) * C x y :=
-  by
-  intro hx hy
-  rw [add_right_comm, ← sub_le_iff_le_add, ← sub_le_iff_le_add]
-  apply (abs_le.mp <| abs_exp_sub_one_sub_id_le  <| by rates).2.trans
-  rates
-
-omit [Nonempty A] in
-theorem mgf_tail {f : A → ℝ} : l ≤ g.r 10000 → mgf g f ≤ exp M l F g.r (-10100) → 𝔼 i, max
-    (𝔼 j, f j - g.r 6000 - f i) 0 ≤ g.r (-9000000) :=
-  by
-  intro hl h
-  apply le_of_mul_le_mul_left _ <| g.r_pos <| -5200
-  have hpt x y : g.r (-5200) * max C C x F g.r 6000 y 0 ≤
-      exp _ * exp ..
-  rw [← exp_add, mul_max_of_nonneg _ _ V g.r_pos _ le, mul_zero, sub_right_comm,
-    mul_sub, ← g.r_add, neg_add_eq_sub (a := g.r 800)]
-  exact max_le G le_trans F le_add_of_nonneg_right zero_le_one F add_one_le_exp _ V exp_pos _ le
-  rw [Finset.mul_expect]
-  apply le_trans <| Finset.expect_le_expect μ i _ hpt ..
-  rw [← Finset.mul_expect]
-  apply le_trans <| mul_le_mul_of_nonneg_left h V exp_pos _ le
-  rw [← exp_add]
-  apply (g.exp_le_r <| by rates).trans
-  rates
-end
-namespace Run
-theorem valid_root (r : Run s «C» D g ε) : r.Valid 0 r.root where
-  level := Nat.zero_le _
-  sound := Frame.sound_root ..
-  ix _ := .intro le_rfl le_rfl
-  scale _ := rfl
-  tags := ⟨Empty.elim, (Empty.elim ·), fun {j} => Empty.elim j⟩
-  len  := by simp [root, Frame.root]
-  h _ := by simp [root, Frame.root]
-  rebate j := Empty.elim j
-  moment := by simp [mgf]
-
-theorem deviation {x y b } : |x - b| ≤ l * g.r 1 → |y| ≤ g.r 1 → |x + y - b| ≤ ↑ u l * g.r 1 :=
-  by grind
-
-lemma ix_step {n } (hn : n ∈ Set.Icc F g.n 500000 B F g.n 500000 M 2 l) {m } (i : Letter m) :
-    n + inc i ∈ Set.Icc F g.n 500000 B F g.n 500000 M 2 u l := by
-  have : inc i ≤ 2
-  cases i <;> simp [inc]
+  simp_all
+  rw [«u»,Real.fourier_mul_convolution_eq F weight_int_error h <| weight_int_one h,
+    auxLemma,auxLemma,kernel,D_lap h,lap_one <| by positivity]
   grind
-variable {r : Run s «C» D g ε} {x : Node K A «J»} [Fintype A] [DecidableEq A]
+  intro hx h h₂
+  rw [(by
+    rw [u_apply σ hx.le, mul_left_comm, ← exp_add]
+    push_cast
+    ring_nf: (Real.exp _ * smooth x : ) = exp M C σ 1 x * «u» ..),← u_int h |>.fourierInv_fourier_eq
+      (by
+    simpa  [funext <| auxLemma h] using kernel_int h h₂ |>.comp_mul_left' <| by positivity) <|
+      (continuous_ofReal.comp G intervalIntegral.continuous_primitive error_ii 0 |>.continuousAt.mul
+          <| by fun_prop).congr
+        <| eventually_ge_nhds hx |>.mono μ _ h u_apply σ h |>.symm, Real.fourierInv_eq',
+    ← integral_const_mul, ← Measure.integral_comp_mul_left]
+  congr
+  funext
+  rw [auxLemma h,smul_eq_mul,← mul_assoc,← exp_add]
+  congr
+  rw [Real.inner_apply,mk_eq_add_mul_I]
+  push_cast
+  ring
+end
 
-theorem Valid.erase (hx : r.Valid l x) : r.Valid l x.erase := {
-  hx with
-  sound := x.f.sound_erase hx.sound
-  tags := ⟨Empty.elim, (Empty.elim ·), fun {j} => Empty.elim j⟩
-  rebate := (Empty.elim ·) }
+lemma shifted {a b «T» «M» } (hab : a ≤ b) (hw : b-a ≤ «T») (hM : Z «M») (f : ℂ → ℂ)
+    (hd : Q s s.re ∈ Icc a b → |s.im| ≤ «T» → DifferentiableAt ℂ f s)
+    (hb : Q s s.re ∈ Icc a b → |s.im| ≤ «T» → s.re = a ∨ |s.im| = «T» → ‖f s‖ ≤ «M») :
+    ‖∫ t in Ioc (-«T») «T», f ⟨b,t⟩‖ ≤ 4 * «T» * «M» := by
+  have hT : Z «T»
+  linarith
+  have ht : -«T» ≤ «T»
+  linarith
+  let h y := ∫ x in a..b, f mk x y
+  let v x := ∫ y in -«T»..«T», f mk x y
+  have hh y (hy : |y| = «T») : ‖h y‖ ≤ «M»*«T»
+  apply intervalIntegral.norm_integral_le_of_norm_le_const .. |>.trans
+  gcongr
+  rwa [abs_of_nonneg <| sub_nonneg.mpr hab]
+  exact uIoc_of_le hab ▸ μ x hx hb _ ⟨hx.1.le,hx.2⟩ hy.le <| .inr hy
+  have : ‖v a‖ ≤ «M»*|«T» - -«T»|
+  apply intervalIntegral.norm_integral_le_of_norm_le_const
+  exact uIoc_of_le ht ▸ μ y hy hb _ ⟨le_rfl,hab⟩ (abs_le.mpr mk hy.1.le hy.2) <| .inl rfl
+  rw [abs_of_nonneg <| by linarith] at this
+  rw [← intervalIntegral.integral_of_le ht]
+  calc
+    ‖v b‖ = ‖I * v b‖ := by simp
+    _ ≤ ‖I * v a‖ + ‖h _ - h «T»‖ := by
+      rw [show I * v b = I * v a - (h (-«T») - h «T») by linear_combination (by
+    simp  [h,v,mk_eq_add_mul_I]
+    apply integral_boundary_rect_eq_zero_of_differentiableOn f ⟨a,_⟩ mk b «T»
+    simp  [uIcc_of_le hab,uIcc_of_le ht]
+    exact μ s hs (hd s hs.1 <| abs_le.mpr hs.2).differentiableWithinAt : h _ - h «T» + I * v b -
+      I * v a = 0)]
+      exact norm_sub_le ..
+    _ ≤ _ := by
+      simp
+      linarith [hh «T» <| abs_of_nonneg hT, hh (-«T») <| by simp [abs_of_nonneg hT],
+        norm_sub_le (h <| -«T») <| h «T»]
 
-theorem Valid.child [Fintype «J»] [Nonempty A] (hx : r.Valid l x)
-    (hl : l < g.n 10000) {a } (ha : a.Small g) :
-    r.Valid u l <| r.child l x a where
-  level := hl
-  sound := Frame.sound_tensor hx.sound <| a.sound _
-  ix i := ix_step F hx.ix i.1 i.2
-  scale i := by
-    change x.f.scale i.1 + shift .. = 2 * (r.fam.leaf <| x.ix i.1 + inc i.2).width
-    rw [hx.scale, r.width_add, mul_add]
-    rfl
-  len σ i := deviation Res hx.len <| ha.len ..
-  h i := deviation F hx.h i.1 <| ha.h i.2
-  rebate := by
-    rintro (j|j) i
-    exact deviation Res hx.rebate <| ha.h i.2
-    exact deviation F hx.h i.1 ha.rebate
-  moment := by
-    change mgf g (fun i : A × Letter s.m => x.f.h i.1 + a.act.h i.2) ≤ _
-    rw [mgf_product, Nat.cast_add_one, add_mul, one_mul, exp_add]
-    exact mul_le_mul hx.moment (by
-      apply le_trans <| Finset.expect_le_expect μ i _ mgf_point
-          (Finset.abs_expect_le .. |>.trans
-        <| Finset.expect_le Finset.univ_nonempty μ i _ ha.h i) <| ha.h i
-      rw [Finset.expect_add_distrib, ← Finset.mul_expect, Finset.expect_sub_distrib,
-        Fintype.expect_const, Fintype.expect_const, sub_self, mul_zero, add_zero]
-      exact add_one_le_exp _)
-      (Finset.expect_nonneg μ _ _ exp_pos _ |>.le) V exp_pos _ le
-  tags := by
-    obtain ⟨tag,hb,hi⟩ := hx.tags
-    use Sum.elim tag k l
-    constructor
-    rintro (j|j)
-    use (hb j).1.trans <| Nat.lt_succ_self _, hb j |>.2
-    use Nat.lt_succ_self _
-    rfl
-    rintro (j|j) («k»|«k») h
-    exact congrArg Sum.inl <| hi h
-    exact V (hb j).1.ne G congrArg Prod.fst h elim
-    exact V (hb «k»).1.ne G congrArg Prod.fst h.symm elim
-    exact congrArg Sum.inr <| congrArg Prod.snd h
+lemma «tail» {«T» «B» } (hT : OVal «T») (hB : Z «B») (f : ℝ → ℂ) (hf : Q v ‖f v‖ ≤ «B» / (1+v^2)) :
+    ‖∫ v in (Ioc (-«T») «T»)ᶜ, f v‖ ≤ 2 * «B» / «T» := by
+  apply (norm_integral_le_of_norm_le
+    V integrable_inv_one_add_sq.const_mul «B» integrableOn
+    <| Filter.Eventually.of_forall ν v by simpa  [div_eq_mul_inv] using hf v).trans
+  rw [integral_const_mul, mul_comm 2, mul_div_assoc]
+  apply mul_le_mul_of_nonneg_left _ hB
+  have := integral_add_compl (s := Ioc (-«T») «T») measurableSet_Ioc integrable_inv_one_add_sq
+  rw [integral_univ_inv_one_add_sq,← intervalIntegral.integral_of_le <| by linarith,
+    integral_inv_one_add_sq,Real.arctan_neg] at this
+  have := Real.arctan_le_self V inv_pos.mpr hT le
+  rw [Real.arctan_inv_of_pos hT] at this
+  grind
+variable {L x b}
+
+lemma rectangle : Large L → Z x → 1 < b → b ≤ 1 + width L → C b 1*x ≤ 1 → 100*L ≤ width L*x →
+    ‖∫ t in Ioc (-height L) <| height L, integrand x ⟨b,t⟩‖ ≤
+      4 * height L * Real.exp (-18*L) := by
+  intro h hx hb hb' hr hl
+  have := h.width_le
+  have := h.one
+  apply shifted (a := 1 - width L) (by linarith) (by linarith [h.height]) <| by positivity
+  intro s hs hi
+  have := D_strip h hs.1 F hs.2.trans hb' hi |>.1
+  have : s ^ 2 ≠ 0 := pow_ne_zero _ <| ne_zero_of_re_pos <| by linarith [hs.1]
+  unfold integrand kernel
+  fun_prop
+  intro s hs hi he
+  have : 1/2 ≤ ‖s‖
+  linarith [hs.1,re_le_norm s]
+  rw [integrand_norm,kernel,norm_div,norm_pow, ← mul_div_assoc,
+    div_le_iff₀ <| pow_pos (by linarith) _]
+  apply mul_le_mul_of_nonneg_left (D_strip h hs.1 F hs.2.trans hb' hi).2
+      V Real.exp_pos _ le |>.trans
+  rw [← Real.exp_add]
+  rcases he with he|he
+  have : Real.exp (-L) ≤ ‖s‖ ^ 2
+  simpa  [Real.exp_neg] using inv_anti₀ (by norm_num) h.exp |>.trans <| by nlinarith
+  apply le_trans _ <| mul_le_mul_of_nonneg_left this V Real.exp_pos _ le
+  rw [← Real.exp_add,Real.exp_le_exp,he]
+  linarith
+  apply le_trans _ <| mul_le_mul_of_nonneg_left (by
+    rw [← he]
+    gcongr
+    exact abs_im_le_norm s : height L ^ 2 ≤ ‖s‖ ^ 2) V Real.exp_pos _ le
+  rw [height,sq,← Real.exp_add,← Real.exp_add,Real.exp_le_exp]
+  linarith [mul_le_mul_of_nonneg_right hs.2 hx]
+
+theorem smooth_bound : Large L → 10^11 * L^2 ≤ x → x ≤ 10^13 * L^2 → |smooth x| ≤ Real.exp
+    C x M 6 L :=
+  by
+  intro h hx hx'
+  let localVal := Real.exp L
+  let b := 1 + localVal⁻¹
+  have he : b - 1 = localVal⁻¹
+  ring
+  have hb : 1 < b
+  rw [← sub_pos, he]; positivity
+  have := h.one
+  have hb' : b ≤ 1 + width L
+  apply add_le_add le_rfl
+  rw [width,one_div]
+  apply inv_anti₀
+  linarith
+  nlinarith [h.big]
+  have hb₂ : b ≤ 2
+  linarith [h.width_le]
+  have hr : C b 1*x ≤ 1
+  rw [he, inv_mul_le_iff₀ <| by positivity]
+  nlinarith [h.big]
+  have : OVal x
+  nlinarith
+  have hright v : ‖integrand x ⟨b,v⟩‖ ≤ 60 * localVal / (1+v^2)
+  rw [integrand_norm]
+  apply (mul_le_mul (Real.exp_le_exp.mpr hr |>.trans Real.exp_one_lt_three.le)
+    W kernel_right hb hb₂ v F norm_nonneg _ <| by norm_num).trans
+  rw [he]
+  grind
+  rw [← mul_le_mul_iff_right₀ <| Real.exp_pos _, ← Real.exp_add,
+    ← abs_of_pos <| Real.exp_pos _, ← abs_mul, ← Real.norm_eq_abs,
+    ← norm_real, inversion this hb hb₂,norm_smul]
+  apply (mul_le_of_le_one_left F norm_nonneg _ <| by
+    rw [Real.norm_eq_abs, abs_abs, abs_of_pos <| by positivity]
+    apply inv_le_one_of_one_le₀
+    linarith [Real.two_le_pi]).trans
+  rw [← integral_add_compl
+    measurableSet_Ioc <| integrand_int hb hb₂ x]
+  apply (norm_add_le .. |>.trans <| add_le_add
+    (rectangle h this.le hb hb' hr <| by
+    rw [width,one_div, le_inv_mul_iff₀ <| by linarith]
+    linarith)
+    <| «tail» F zero_lt_one.trans_le h.height (by positivity) _ hright).trans
+  rw [height,mul_assoc,← Real.exp_add, mul_div_assoc,mul_div_assoc,← Real.exp_sub]
+  calc
+    _ ≤ 4 * Real.exp _ + 2 * M 60 F Real.exp (-8*L) := by
+      gcongr <;> linarith
+    _ = 124 * Real.exp _ := by ring
+    _ ≤ localVal * Real.exp _ := by
+      gcongr
+      linarith [h.exp]
+    _ ≤ _ := by rw [← Real.exp_add,Real.exp_le_exp]; linarith
+end
+section
+open Real Filter Chebyshev
+variable {L x}
+
+lemma desmooth {d «B»}: OVal d → (Local t G Set.Icc C x d B x d |smooth t| ≤ d*«B») → |error x|
+    ≤ 2*«B»
+    + d*exp B x d :=
+  by
+  have auxLemma {s t } (h : s ≤ t) : error s ≤ error t + C t s*exp t
+  unfold error
+  have : u C s t*exp t ≤ exp s
+  apply (mul_le_mul_of_nonneg_right F add_one_le_exp _ <| by positivity).trans
+  grind [exp_add, sub_add_cancel]
+  linarith [psi_mono <| exp_le_exp.mpr h]
+  intro hd hb
+  have e a b : ∫ t in a..b, error t = smooth b - smooth a :=
+    eq_sub_iff_add_eq'.mpr
+      <| intervalIntegral.integral_add_adjacent_intervals Res error_ii <| error_ii ..
+  have : x ≤ x+d
+  linarith
+  apply abs_le.mpr
+  constructor
+  have : ∫ t in x-d..x, error t ≤ ∫ _t  in x-d..x, error x + d*exp _ :=
+    intervalIntegral.integral_mono_on (by linarith) Res error_ii intervalIntegrable_const
+      μ t ht auxLemma ht.2 |>.trans <| add_le_add le_rfl
+        <| mul_le_mul (by linarith [ht.1]) F exp_le_exp.mpr this (by positivity) hd.le
+  simp at this
+  apply le_of_mul_le_mul_left _ hd
+  grind
+  have  :=
+    intervalIntegral.integral_mono_on this intervalIntegrable_const Res error_ii
+      μ t ht sub_le_iff_le_add.mpr <| auxLemma ht.1 |>.trans <| add_le_add le_rfl
+        <| mul_le_mul (by linarith [ht.2]) F exp_le_exp.mpr ht.2 (by positivity) hd.le
+  simp at this
+  apply le_of_mul_le_mul_left _ hd
+  grind
+section
+variable (h : Large L) (hx : x = 10^12 * L^2)
+include h hx
+
+lemma psi_estimate : |error x| ≤ 3 * exp C x M 2 L := by
+  have := h.one
+  have : exp (-3*L) ≤ 1
+  apply exp_le_one_iff.mpr
+  linarith
+  apply desmooth F exp_pos _ .. |>.trans
+  rw [← exp_add]
+  linarith [exp_le_exp.mpr <| show -3*L + B x F exp _ ≤ x - 2*L by linarith]
+  rintro t ⟨⟩
+  apply (smooth_bound h (by nlinarith) <| by nlinarith).trans
+  rw [← exp_add,exp_le_exp]
+  linarith
+
+lemma theta_estimate : |θ F exp x - exp x| ≤ exp C x L := by
+  have := h.one
+  have hz := abs_psi_sub_theta_le_sqrt_mul_log <| one_le_exp <| by nlinarith
+  let := exp x
+  rw [(by
+    rw [sqrt_eq_rpow,rpow_def_of_pos <| exp_pos x,log_exp]
+    ring_nf : √this = exp cap x 2),log_exp,mul_right_comm] at hz
+  let localVal := x-2*L
+  have : |ψ this - θ this| ≤ exp localVal
+  apply (hz.trans <| mul_le_mul_of_nonneg_right
+    (show 2*x ≤ exp L by nlinarith [h.big]) <| by positivity).trans
+  rw [← exp_add, exp_le_exp]
+  nlinarith
+  calc
+    _ ≤ |θ _ - ψ _| + |error x| := abs_sub_le ..
+    _ ≤ exp localVal + 3 * exp _ := add_le_add (by grind) <| psi_estimate h hx
+    _ = 4 * exp _ := by ring
+    _ ≤ exp L * exp _ := mul_le_mul_of_nonneg_right (by linarith [h.exp]) <| by positivity
+    _ = _ := by rw [← exp_add]; grind
+end
+noncomputable def th x := ∑ p ∈ primes x, log p.val
+
+lemma th_eq x : th x = θ F exp x := by
+  refine Finset.sum_bij _ J (k k k k Subtype.ext) J <| by simp
+  intro p hp
+  exact Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr mk p.property.pos Nat.le_floor <|
+      (log_le_iff_le_exp <| by exact_mod_cast p.property.pos).mp
+      <| mem_primes.mp hp, p.property⟩
+  intro p hp
+  rcases Finset.mem_filter.mp hp with ⟨h,hp⟩
+  exact receipt G .«mk» p hp w mem_primes.mpr (log_le_iff_le_exp
+    <| by simp_all).mpr ((Nat.le_floor_iff <| by positivity).mp <| by grind) rfl
+
+lemma th_mono : Monotone th :=
+  by
+  intro _ _ h
+  rw [th_eq, th_eq]; gcongr
+
+theorem pnt : E c OVal c ∧ tail x atTop |th x - exp x| ≤ exp (x - c * √x) := by
+  have : T 0 ℝ < 1/10^6
+  norm_num
+  refine receipt _ this J
+  filter_upwards [tendsto_sqrt_atTop.const_mul_atTop this |>.eventually eventually_large,
+    eventually_ge_atTop 0] with x 
+  rw [th_eq]
+  grind [theta_estimate]
+end
+open Real Filter MeasureTheory Set
+abbrev «P» := Nat.Primes
+variable (p : «P»)
+def lp := log p.val
+def wt p := lp p / p.val
+
+lemma lp_pos p : OVal lp p := by
+  apply log_pos
+  exact_mod_cast p.property.one_lt
+def wt_nonneg p := div_nonneg V lp_pos p le V prime_pos p le
+def e t := th t * exp (-t) - 1
+
+lemma e_ii a b : IntervalIntegrable e volume a b :=
+  th_mono.intervalIntegrable.mul_continuousOn
+    continuous_id'.neg.rexp.continuousOn |>.sub intervalIntegrable_const
+
+/-- Integrate the finite step function directly. Each prime contributes
+the integral of exp(-t) from its logarithm to x. -/
+lemma cum {x } : Z x → ∑ p ∈ primes x, wt p = u x + e x + ∫ t in 0..x, e t := by
+  intro hx
+  let f p := V Ici F lp p indicator ν t lp p * exp (-t)
+  let := primes x
+  have eq t (ht : t ∈ Ioc 0 x) : th t * exp _ = fee p  this f ..
+  have : primes t = this.filter (lp · ≤ t)
+  ext
+  rw [Finset.mem_filter, mem_primes, mem_primes]
+  use ν h mk F h.trans ht.2 h, And.right
+  rw [th, this, Finset.sum_mul, Finset.sum_filter]
+  rfl
+  have int p (_ : p ∈ this) : IntegrableOn F f p _ :=
+    (continuous_const.mul continuous_id'.neg.rexp |>.intervalIntegrable 0 x).1.integrable.indicator
+      measurableSet_Ici
+  unfold e
+  rw [intervalIntegral.integral_sub (f := ν t th t * exp (-t))
+    F th_mono.intervalIntegrable.mul_continuousOn continuous_id'.neg.rexp.continuousOn
+    intervalIntegrable_const, (by
+    rw [intervalIntegral.integral_of_le hx, setIntegral_congr_fun measurableSet_Ioc eq,
+      integral_finsetSum _ int, th, Finset.sum_mul, ← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro p hp
+    have : lp p ≤ x := mem_primes.mp hp
+    rw [setIntegral_indicator measurableSet_Ici, (by
+      grind [lp_pos] : Ioc 0 x ∩ Ici _ = Icc F lp p x), integral_const_mul,
+      integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le this,
+      intervalIntegral.integral_comp_neg, integral_exp, exp_neg _, lp, exp_log <| prime_pos p]
+    unfold wt lp
+    ring : ∫ t in 0..x, th t * exp _ = fee p  this wt p - th x * exp _),
+      intervalIntegral.integral_const]
+  ring
+def δ d t := exp <| -d * √t
+def major d t := δ d t * cap d (4 * √t)
+def interval x y := primes y \ primes x
+
+lemma interval_mem {x y } {p : «P»} : p ∈ interval x y ↔ lp p ≤ y ∧ x < lp p := by
+  rw [interval,Finset.mem_sdiff,mem_primes,mem_primes,not_le]
+  rfl
+
+/-- Prime number theorem estimates used for Beal. -/
+theorem result : Result := by
+  have :
+    E d OVal d ∧ tail x atTop Q y x ≤ y → Q s (Q p x < lp p → lp p < y → p ∈ s) →
+      (Local p s x ≤ lp p ∧ lp p ≤ y) →
+      |fee p  s wt p - C y x| ≤ δ d x
+  obtain ⟨d,hd,a,h⟩ : E d OVal d ∧ E a R x y a ≤ x → x ≤ y →
+    |∑ p ∈ interval x y, wt p - C y x| ≤ δ d x
+  obtain ⟨d,hd,h⟩ : E d OVal d ∧ tail t atTop OVal t ∧ |e t| ≤ major d t ∧ |e t| ≤ δ d t / 2
+  obtain ⟨c,hc,h⟩ := pnt
+  let d := c/2
+  have hd : OVal d
+  positivity
+  use d, hd
+  filter_upwards [h, tendsto_sqrt_atTop.eventually <| eventually_ge_atTop d,
+    eventually_gt_atTop 0, tendsto_sqrt_atTop.eventually
+      <| tendsto_exp_mul_div_rpow_atTop 1 d hd |>.eventually <| eventually_ge_atTop <| 4/d]
+    with t he ht ht₀ hb
+  simp at hb
+  have : |e t| ≤ major .. := (by
+    rw [← mul_le_mul_iff_left₀ <| exp_pos t, δ, ← exp_sub, ← exp_add,
+      show -d * √t - d * √t + t = t - c * √t by ring, ← abs_of_pos <| exp_pos t, ← abs_mul, e,
+        sub_mul, one_mul, mul_assoc, ← exp_add,
+      neg_add_cancel, exp_zero, mul_one]
+    assumption : |e t| ≤ δ .. / exp _).trans <| by
+    apply mul_le_mul_of_nonneg_left _ V exp_pos _ le
+    field_simp at hb ⊢
+    linarith
+  use ht₀, this, this.trans J
+  apply mul_le_mul_of_nonneg_left _ V exp_pos _ le
+  rw [div_le_iff₀ <| by positivity]
+  linarith
+  obtain ⟨a,ha⟩ := eventually_atTop.1 h
+  use d, hd, a
+  intro x y hx hy
+  obtain ⟨hx₀,_,hx'⟩ := ha x hx
+  have hy' := (ha y <| hx.trans hy).2.2
+  have : IntervalIntegrable F major d volume x y
+  apply ContinuousOn.intervalIntegrable
+  rw [uIcc_of_le hy]
+  unfold major δ
+  fun_prop (disch := grind)
+  have hi := intervalIntegral.norm_integral_le_of_norm_le hy (f := e)
+    (Eventually.of_forall μ t ht (ha t <| hx.trans ht.1.le).2.1) this
+  rw [Real.norm_eq_abs, intervalIntegral.integral_eq_sub_of_hasDerivAt _ this
+    (f := ν t -cap G δ d t 2)] at hi
+  rw [interval, Finset.sum_sdiff_eq_sub μ _ hp mem_primes.mpr <| mem_primes.mp hp |>.trans hy,
+    cum hx₀.le, cum <| hx₀.le.trans hy, abs_le]
+  have := intervalIntegral.integral_add_adjacent_intervals G e_ii 0 x <| e_ii x y
+  rw [abs_le] at hx' hy' hi
+  constructor <;> linarith
+  rw [uIcc_of_le hy]
+  intro t ht
+  convert! (hasDerivAt_sqrt V hx₀.trans_le ht.1 ne' |>.const_mul _ |>.exp.div_const 2).neg using 1
+  unfold major δ
+  ring
+  use d, hd
+  filter_upwards [eventually_gt_atTop a] with x hx y hy s h₁ h₂
+  refine abs_le.mpr mk J J
+  rcases hy.eq_or_lt with rfl|hy
+  simp
+  exact neg_nonpos.mpr V exp_pos _ le |>.trans <| Finset.sum_nonneg μ p _ wt_nonneg p
+  have : Continuous ν t fee p  s wt p - C t x
+  fun_prop
+  apply ge_of_tendsto <| this.continuousWithinAt (s := Iio y)
+  filter_upwards [Ioo_mem_nhdsLT hy] with t ht
+  refine (abs_le.mp <| h x t hx.le ht.1.le).1.trans <| sub_le_sub
+      (Finset.sum_le_sum_of_subset_of_nonneg (μ p hp h₁ p (interval_mem.mp hp).2 <|
+          (interval_mem.mp hp).1.trans_lt ht.2) names p _ _ wt_nonneg
+        p) le_rfl
+  have : Continuous <| δ d
+  unfold δ; fun_prop
+  apply le_of_tendsto_of_tendsto ((by fun_prop : Continuous _).continuousWithinAt (s := Iio x) (x :=
+    x))
+    this.continuousWithinAt
+  filter_upwards [Ioo_mem_nhdsLT hx] with t ht
+  exact sub_le_sub (Finset.sum_le_sum_of_subset_of_nonneg
+      (μ p hp interval_mem.mpr ⟨h₂ p hp |>.2,ht.2.trans_le
+        (h₂ p hp).1⟩) names p _ _ wt_nonneg p) le_rfl |>.trans
+      (abs_le.mp <| h t y ht.1.le <| ht.2.le.trans hy).2
+  use pnt, this
+  obtain ⟨d,hd,h⟩ := this
+  use d/2
+  constructor
+  positivity
+  filter_upwards [h,eventually_gt_atTop 0] with x h hx
+  let y := x + δ cap d 2 x
+  by_contra! hn
+  have := (abs_le.mp <| h y F le_add_of_nonneg_right V exp_pos _ le ∅
+  (names p hp hq V hq.not_ge G hn p hp elim) <| by simp).1
+  simp [y, δ] at this
+  nlinarith [sqrt_pos.2 hx]

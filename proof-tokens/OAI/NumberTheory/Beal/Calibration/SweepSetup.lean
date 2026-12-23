@@ -67,9 +67,9 @@ theorem level_le_depth a b j : j ∈ s.labels a → V s.reb j «F» a b ≠ 0 �
 
 theorem level_le a j : j ∈ s.labels a → s.level a j ≤ g.r 12000 := by
   intro ha
-  have h := hs.rebate j |>.inv
-  rw [mul_eq_one_comm, ← hs.rebate j |>.factor] at h
+  have := hs.rebate j |>.inv
+  rw [mul_eq_one_comm, ← hs.rebate j |>.factor] at this
   obtain ⟨b, hb⟩ := (by
     by_contra! hf
-    simpa [Matrix.mul_apply, hf] using Matrix.ext_iff.mpr h a a : E b V s.reb j «F» a b ≠ 0)
+    simpa [Matrix.mul_apply, hf] using Matrix.ext_iff.mpr this a a : E b V s.reb j «F» a b ≠ 0)
   exact hs.level_le_depth a b j ha hb |>.trans <| hs.depth_le b

@@ -82,7 +82,7 @@ lemma teich_w {x} (hx : P.isTeich x) i j : P.w i x = P.w j x := by
   unfold «w»
   rw [← zero_add s, ← zero_add n, P.teich_consistent hx .., P.teich_consistent hx _ _ σ]
   simp
-  have hp  := by exact_mod_cast p.prop.ne_zero
+  have  := by exact_mod_cast p.prop.ne_zero
   field_simp
 
 lemma eta_dvd_xi i : P.eta i ∣ P.xi i.1 := by
@@ -124,7 +124,7 @@ lemma common_teich {ι } s (f : ι → Slot ..) (n : ℕ) c
   rw [P.teich_w F tt i j <| f i]
   simp [«w», et]
   rw [← hb, sub_sub_cancel]
-  refine pow_dvd_pow_of_dvd (Finset.prod_dvd_prod_of_dvd _ _ μ i hi J) _
+  refine pow_dvd_pow_of_dvd (P Finset.prod_dvd_prod_of_dvd μ i hi J) _
   rw [← P.ker, map_sub, et, sub_self]
 
 open  Classical
@@ -142,8 +142,8 @@ lemma ev_coeta_other {σ τ : «E» →+* ℂ_[p]} (h : σ ≠ τ) s : P.ev (s, 
 lemma bezout s c (hc : Q σ P.ev (s, σ) c ≠ 0) n : n ≠ 0 → ∃ z b , P.isTeich z ∧ z ≠ 0 ∧
       P.xi s ^ n ∣ z - S σ P.coeta (s, σ) ^ n * c * b := by
   intro hn
-  let x := S σ P.coeta (s, σ) ^ n * c
-  have hx σ : P.ev (s, σ) x ≠ 0
+  let := S σ P.coeta (s, σ) ^ n * c
+  have hx σ : P.ev (s, σ) this ≠ 0
   rw [map_sum, Finset.sum_eq_single_of_mem σ <| Finset.mem_univ _]
   simpa  using mul_ne_zero (pow_ne_zero _ <| by
     rw [coeta, map_prod, Finset.prod_ne_zero_iff]
@@ -152,6 +152,6 @@ lemma bezout s c (hc : Q σ P.ev (s, σ) c ≠ 0) n : n ≠ 0 → ∃ z b , P.is
   rintro τ _ h
   rw [map_mul, map_pow, P.ev_coeta_other <| Ne.symm h, zero_pow hn, zero_mul]
   obtain ⟨z, b, hz, hnz, _, hd⟩ :=
-    P.common_teich Finset.univ _ n x μ σ _ hx σ
+    P.common_teich Finset.univ _ n this μ σ _ hx σ
   use z, b, hz, hnz
   rwa [P.xi_eq_prod, ← Finset.sum_mul]

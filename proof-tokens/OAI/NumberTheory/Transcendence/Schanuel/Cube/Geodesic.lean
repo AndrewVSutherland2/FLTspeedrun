@@ -41,10 +41,10 @@ theorem stretch [Finite «T»] [Nonempty «T»]
   let localVal := i <| f z
   have a := d localVal z
   have b := d z <| i <| g z
-  have e : q.d .. = p.d F f z F g z
+  have : q.d .. = p.d F f z F g z
   rw [← Price.d_pull, eq]
   rw [hf, hg, p.wirelaws.self] at a b
-  have c := q.wirelaws.triangle localVal z <| i <| g z
+  have := q.wirelaws.triangle localVal z <| i <| g z
   grind [Between]
 
 theorem addSite p a b {t } (ht : t ∈ Icc 0 1) :
@@ -135,16 +135,16 @@ lemma segments p :
     induction s using Finset.strongInductionOn with
     | _ s ih =>
       rcases s.eq_empty_or_nonempty with rfl|hne
-      let f : Term «S» → «S»
+      let : Term «S» → «S»
         | .leaf i => i
         | _ => Classical.arbitrary «S»
-      use «S», inferInstance, inferInstance, p, f, (μ x y hM <| mem_range_self (x, y)), pull_id p
+      use «S», inferInstance, inferInstance, p, this, (μ x y hM <| mem_range_self (x, y)), pull_id p
       simp
       obtain ⟨v, hv, hmax⟩ := s.exists_max_image Term.height hne
-      obtain ⟨A, _, _, q, f, hq, he, req⟩ := ih _ <| Finset.erase_ssubset hv
+      obtain ⟨A, _, _, q, this, hq, he, req⟩ := ih _ <| Finset.erase_ssubset hv
       cases v with
       | leaf i =>
-        use A, inferInstance, inferInstance, q, f, hq, he
+        use A, inferInstance, inferInstance, q, this, hq, he
         intro «w» hw
         rcases eq_or_ne «w» <| leaf i with rfl|ne
         trivial
@@ -152,15 +152,15 @@ lemma segments p :
       | join a b t =>
         let v := join a b t
         obtain ⟨q', hq', e, bet⟩ := extension q _ _ t hq
-        let g «u» := if «u» = v then none else some <| f «u»
+        let g «u» := if «u» = v then none else some <| this «u»
         use Option A, inferInstance, inferInstance, q', g, hq'
         constructor
-        rw [show g ∘ leaf = some ∘ f ∘ leaf by ext; simp [g], Price.pull_comp, e, he]
+        rw [show g ∘ leaf = some ∘ this ∘ leaf by ext; simp [g], Price.pull_comp, e, he]
         intro «w» hw
         cases «w» with
         | leaf => trivial
         | join x y z =>
-          have lt : u Res max ≤ v.height := hmax _ hw
+          have : u Res max ≤ v.height := hmax _ hw
           change Between ..
           simp  [Between, g, ite_eq_right (ne_of_apply_ne Term.height <| by omega :
               x ≠
@@ -177,17 +177,17 @@ lemma segments p :
   use r, hr, mem_iInter.mp h
   let := q.wirelaws.space
   let «X» := SeparationQuotient <| Term «S»
-  let π : Term «S» → «X» := SeparationQuotient.mk
-  choose g hg using show Function.Surjective π from SeparationQuotient.surjective_mk
-  have iso x y : q.d .. = dist F π x F π y := rfl
-  refine ⟨«X», inferInstance, q.pull g, π ∘ leaf, by
+  let : Term «S» → «X» := SeparationQuotient.mk
+  choose g hg using show Function.Surjective this from SeparationQuotient.surjective_mk
+  have iso x y : q.d .. = dist F this x F this y := rfl
+  refine ⟨«X», inferInstance, q.pull g, this ∘ leaf, by
     funext
     rw [Price.d_pull, iso, hg, hg], J, names x y t J⟩
   rw [← Price.pull_comp, ← he]
   apply pull_eq
   intro ; rw [iso, Function.comp_apply, hg]; exact dist_self _
   rw [← hg x, ← hg y]
-  use π <| join F g x F g y t
+  use this <| join F g x F g y t
   exact req <| join ..
 
 instance : Realizable <| family K where
@@ -207,9 +207,8 @@ theorem plane (p : Price K «S») : NonTree p.d → ∃ q : Price K Plane, q.d
   by
   intro h
   let := Fintype.ofFinite «S»
-  let A := Finset Plane
-  let site (s : A) : Option s → Plane := ν x x.elim 0 Subtype.val
-  let f (s : A) x : Option s := if hx : x ∈ s then some ⟨x, hx⟩ else none
+  let site (s : Finset Plane) : Option s → Plane := ν x x.elim 0 Subtype.val
+  let f (s : Finset Plane) x : Option s := if hx : x ∈ s then some ⟨x, hx⟩ else none
   let d s x y := dist G site s G f s x <| site s <| f s y
   apply proper.isClosed_range.mem_of_tendsto (by
     refine tendsto_pi_nhds.mpr ν x tendsto_pi_nhds.mpr ν y tendsto_const_nhds.congr' J
@@ -230,10 +229,10 @@ lemma space_of_segments [MetricSpace «S»] (p : Price K «S») (e : p.d = dist)
     obtain ⟨c, hc⟩ := h ..
     use c, hc
     intro z
-    let f  := ![a, b, c, z]
+    let  := ![a, b, c, z]
     rw [dist_comm .., dist_comm z a, dist_comm z b, mul_comm _ T t ℝ]
     exact family K |>.cat (x := 0) (y := 1) (o := 2) (⟨_, by rw [dist_pull, e]; rfl⟩ : family
-      K |>.good μ i j dist F f i <| f j) t.2 hc 3
+      K |>.good μ i j dist F this i <| this j) t.2 hc 3
 
 /-- Geodesic hull for a finite price. No completeness asserted. -/
 theorem realize [Finite «S»] [Nonempty «S»] p :
@@ -248,12 +247,12 @@ theorem joint (p : Price ..) (a b c : «S» → «T») {t } (ht : t ∈ Icc 0 1)
     (hb : Q i Between p.d F a i F b i F c i t) (x : Obj K «S») :
     p.pull c x ≤ C 1 t*p.pull a x + t*p.pull b x := by
   obtain ⟨r,rfl⟩ := x.exists_rep
-  have h := p.asPrice.real_between r.lay r.val a b c ht <| by
+  have := p.asPrice.real_between r.lay r.val a b c ht <| by
     intro i _
     simp  [p.overhead_pair]
     exact hb i
-  rw [p.real_map, p.real_map, p.real_map, ← mul_assoc, ← mul_assoc, ← add_mul] at h
-  exact le_of_mul_le_mul_right h <| Real.log_pos <| by norm_num
+  rw [p.real_map, p.real_map, p.real_map, ← mul_assoc, ← mul_assoc, ← add_mul] at this
+  exact le_of_mul_le_mul_right this <| Real.log_pos <| by norm_num
 
 theorem chord [MetricSpace «T»] [CAT.Space «T»] (p : Price ..) (e : p.d = dist)
     (a b : «S» → «T») t (x : Obj K «S») :

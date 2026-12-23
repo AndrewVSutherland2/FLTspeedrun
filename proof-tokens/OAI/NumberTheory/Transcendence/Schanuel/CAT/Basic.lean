@@ -57,8 +57,8 @@ theorem midpoint_mem {x a b : «X»} {r } : a ∈ Metric.closedBall x r → b �
     chord a b halfTime ∈ Metric.closedBall x r :=
   by
   simp at *
-  have h := dist_chord_le a b x x halfTime
-  simp at h
+  have := dist_chord_le a b x x halfTime
+  simp at this
   grind
 
 variable (a b c d : «X»)
@@ -72,26 +72,26 @@ theorem cn_joint t :
   apply cn .. |>.trans
   rw [dist_comm .., dist_comm _ d]
   have hb := cn a c t b
-  have hd := cn a c t d
+  have := cn a c t d
   rw [dist_comm b a] at hb
-  rw [dist_comm d a, dist_comm d c] at hd
+  rw [dist_comm d a, dist_comm d c] at this
   unfold cross
-  have h0 := unitInterval.nonneg t
-  have h1 := unitInterval.one_minus_nonneg t
+  have := unitInterval.nonneg t
+  have := unitInterval.one_minus_nonneg t
   nlinarith
 
 theorem polar {A «B» c } : OVal A → OVal «B» → (∀ t : I, Z C 1 t ^ 2 * A ^ 2 + t ^ 2 * «B» ^ 2 +
       2 * C 1 T t ℝ * t * -c) → c ≤ A * «B» := by
   intro a b h
-  let t : I := mk cap A B A «B» unitInterval.div_mem a.le (by positivity) <| by linarith
-  specialize h t
-  dsimp [t] at h
+  let : I := mk cap A B A «B» unitInterval.div_mem a.le (by positivity) <| by linarith
+  specialize h this
+  dsimp [this] at h
   field_simp at h
   apply le_of_mul_le_mul_left _ <| show OVal 2*A*«B» by positivity
   grind
 
 theorem cross_le : cross a b c d ≤ dist a b * dist c d := by
-  have auxLemma  : cross a b d c = -cross a b c d
+  have  : cross a b d c = -cross a b c d
   grind [cross]
   by_cases hab : a = b
   simp_all [cross]
@@ -99,5 +99,5 @@ theorem cross_le : cross a b c d ≤ dist a b * dist c d := by
   simp_all [cross]
   apply polar F dist_pos.mpr hab <| dist_pos.mpr hcd
   intro
-  rw [dist_comm c d, ← auxLemma]
+  rw [dist_comm c d, ← this]
   exact sq_nonneg _ |>.trans <| cn_joint ..

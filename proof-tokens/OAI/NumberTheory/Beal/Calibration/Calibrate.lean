@@ -1,6 +1,6 @@
-import OAI.M236
-import OAI.M245
-import OAI.M249
+import OAI.M264
+import OAI.M274
+import OAI.M278
 import OAI.NumberTheory.Beal.Degree.Segre
 import OAI.NumberTheory.Beal.Segre
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -98,10 +98,10 @@ lemma recover {t } (h : Q i W.HasTapMod r.c t 0 μ «k» «w» r.hybrid G x «k�
   apply r.basis_change r.fwd_unit ..
   rintro ((j | j) | j)
   exact h <| .inl <| .inl j
-  have hj := h <| .inl <| .inr j
-  simp only [hybrid, r.trans_eq] at hj
+  have := h <| .inl <| .inr j
+  simp only [hybrid, r.trans_eq] at this
   apply HasTapMod.of_mul (a := r.T.N) _ <| by exact_mod_cast r.T.pos.ne'
-  exact (hj.sub <| hasTapMod_pointwise_sum 
+  exact (this.sub <| hasTapMod_pointwise_sum 
     μ «k» _ V h w .inl .inl «k» mul_left <| r.T.A ..).congr
         <| .of_forall k funext k add_sub_cancel_right ..
   exact h <| .inr j
@@ -238,7 +238,7 @@ theorem polar :
                   apply le_of_eq
                   unfold lo hi testPrice
                   ring).mono le_rfl
-                  <| Finset.sup_le μ _ _ le_rfl : r.taps .. |>.UB
+                  <| Finset.sup_le k k le_rfl : r.taps .. |>.UB
                   ..).sup_left _|>.mono G sup_le_sup le_rfl J <| sup_le J le_rfl
               intro «W» x hx
               have ha := hx.assigns
@@ -268,9 +268,9 @@ lemma aggregate {ι } {«u» : Ultrafilter ι} {L «X» } [Finite «X»] [Nonemp
   rw [map_sum]
   apply (Read.ub_finset_sup μ j _ hU j).sup_left «B» |>.cost.trans
   apply add_le_add _ le_rfl
-  have hm := (Read.interp_refl _ «B» |>.sup <| Read.interp_finset_sup (d := Finset.univ)
+  have := (Read.interp_refl _ «B» |>.sup <| Read.interp_finset_sup (d := Finset.univ)
     μ j _ hI j).cost <| by norm_num
-  rwa [show T 1 ℝ - 1 / 2 = 1 / 2 by norm_num] at hm
+  rwa [show T 1 ℝ - 1 / 2 = 1 / 2 by norm_num] at this
 
 /-- Renormalizing the aggregate inequality. -/
 lemma normalize {x y z p q d b: ℝ}: OVal d → x ≤ 1 / 2 * y + 1 / 2 * z

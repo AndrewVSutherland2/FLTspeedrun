@@ -1,4 +1,4 @@
-import OAI.M76
+import OAI.M102
 import OAI.NumberTheory.Beal.ScaledModel.ProfileClosure
 import OAI.NumberTheory.Beal.WindowPrice.Test
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -154,8 +154,8 @@ theorem read_mono_band : D ≤ «E» → (Local r D h + s/r ≤ h' + s'/r) → w
   refine Probe.read_mono w.glob_typed <| L.view_mono (D.window_lid ..).toRadial
     (E.window_lid ..).toRadial μ r hr J
   by_cases hd : r ∈ D
-  simpa [D.lid_of_mem _ _ _ hd, E.lid_of_mem _ _ _ <| le hd] using max_le_max_left _ <| ht _ hd
-  simpa [D.lid_of_notMem _ _ _ hd] using E.window_lid .. |>.le hr
+  simpa [P D.lid_of_mem _ hd, P E.lid_of_mem _ <| le hd] using max_le_max_left _ <| ht _ hd
+  simpa [P D.lid_of_notMem _ hd] using E.window_lid .. |>.le hr
 
 theorem read_mono_top (ht : Local r D h + s/r ≤ h' + s'/r) : w.read L D h s ≤ w.read L D h' s' :=
   w.read_mono_band L le_rfl ht
@@ -167,8 +167,8 @@ theorem read_le_tap_top {d} (ht : Local r D h + s/r ≤ d) :
     obtain ⟨ha, he⟩ := World.sees_tapMod w.typed |>.mp h
     refine sees_read.mpr mk ha .of_exact he (D.window_lid ..).toRadial μ r _ J
     by_cases hd : r ∈ D
-    exact D.lid_of_mem _ _ _ hd ▸ max_le_max_left _ G ht _ hd
-    exact D.lid_of_notMem _ _ _ hd ▸ le_max_left .. : w.read ..
+    exact P D.lid_of_mem _ hd ▸ max_le_max_left _ G ht _ hd
+    exact P D.lid_of_notMem _ hd ▸ le_max_left .. : w.read ..
         ≤ Read.tapMod ..).trans <| Read.tapMod_le_tap w.typed
 
 theorem read_le_tap (hs : s ≤ 0) : w.read L D h s ≤ Read.tap F up h k w.x :=
@@ -192,32 +192,32 @@ theorem read_ub_excess {a b } (h₀ : Local r D Z a + b/r)
   let g := D.lid 0 h' s'
   have hf : Window 0 f := D.window_lid ..
   have hg : Window 0 g := D.window_lid ..
-  have hi : Integrable (ν r max (f r - g r) 0) logHaar
+  have : Integrable (ν r max (f r - g r) 0) logHaar
   simpa using! hf.logIntegrable.sub hg.logIntegrable |>.sup <| integrable_zero ..
-  rw [L.view_defect hf.toRadial hg.toRadial hi, Nat.card_unique, Nat.cast_one, one_mul,
+  rw [L.view_defect hf.toRadial hg.toRadial this, Nat.card_unique, Nat.cast_one, one_mul,
     Asymptotic.const_le]
   apply mul_le_mul_of_nonneg_left _ measureReal_nonneg
   rw [show D.len * a + b * D.width = ∫ r, D.lid .. - 0 ∂logHaar by
-    rw [D.integral_lid _ _ _ h₀, sub_zero]]
-  apply integral_mono hi (D.window_lid ..).logIntegrable
+    rw [P D.integral_lid _ h₀, sub_zero]]
+  apply integral_mono this (D.window_lid ..).logIntegrable
   intro r
   by_cases hr : r ∈ D
-  simp only [f, g,  D.lid_of_mem _ _ _ hr]
+  simp only [f, g,  P D.lid_of_mem _ hr]
   grind
-  simp [f, g, D.lid_of_notMem _ _ _ hr]
+  simp [f, g, P D.lid_of_notMem _ hr]
 
 theorem read_ub_top {a } (ha : Z a) (ht : Local r D h + s/r ≤ h' + s'/r + a) :
     w.read L D h s |>.UB (w.read L D h' s')
       <| Asymptotic.const L.U <| w.cut.J.mass * D.len * a := by
   rw [mul_assoc, ← add_zero <| D.len * a, ← zero_mul D.width]
   apply w.read_ub_excess L
-  simpa using μ _ _ ha
+  simpa using k k ha
   simpa
 
 theorem read_ub (hh : h' ≤ h) :
     w.read L D h s |>.UB (w.read L D h' s)
       <| Asymptotic.const L.U <| w.cut.J.mass * D.len * C h h' :=
-  w.read_ub_top L F sub_nonneg.mpr hh μ _ _ (by ring : _ = _).le
+  w.read_ub_top L F sub_nonneg.mpr hh k k (by ring : _ = _).le
 
 theorem read_ub_bot: Z h → Z s → (w.read L D h s).UB ⊥ G Asymptotic.const L.U M w.cut.J.mass B M
     D.len h M s D.width :=
@@ -231,17 +231,17 @@ theorem interp_read_top {t H «S» } (ht : t ∈ Set.Icc 0 1)
     (D.window_lid ..).toRadial ht J w.glob_typed
   intro r _
   by_cases hr : r ∈ D
-  simp only [D.lid_of_mem _ _ _ hr]
-  have ht' := sub_nonneg.mpr ht.2
+  simp only [P D.lid_of_mem _ hr]
+  have := sub_nonneg.mpr ht.2
   apply max_le _ <| hle r hr |>.trans ..
   have := ht.1; positivity
   have := ht.1
   gcongr <;> exact le_max_right ..
-  simp [D.lid_of_notMem _ _ _ hr]
+  simp [P D.lid_of_notMem _ hr]
 
 theorem interp_read {t H } : t ∈ Set.Icc 0 1 → H ≤ C 1 t*h + t*h' → Read.Interp t (w.read L D h s)
     (w.read L D h' s) (w.read L D H s) :=
-  μ ht hle w.interp_read_top L ht μ _ _ by
+  μ ht hle w.interp_read_top L ht k k by
   apply add_le_add_left hle _ |>.trans_eq
   ring
 end Win

@@ -15,15 +15,15 @@ listening through a different profile on the input (and conversely).
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Cone 
 variable {ι «u»} {L : Series «u»}
-  {«X» Y : ι → Type} {I} {A : Q i Env F «X» i}
+  {«X» Y : ι → Type} {I} {A : Each Env «X»}
 
 section
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+variable [Each Finite Y] [Each AddCommGroup Y]
 theorem World.has_shift_neg {«W» : World L} {«P» : Probe L I Y} {a } {y : W.Val Y} :
     (W.shift <| -a).Has «P» y ↔ W.Has F P.shift a y := by
   rw [← has_shift , shift_shift, neg_add_cancel, shift_zero]
 
-variable [Q i Finite F «X» i] [Q i Nonempty F «X» i]
+variable [Each Finite «X»] [Each Nonempty «X»]
     {f t}
 
 theorem Probe.raise_read («P» : Probe L I Y) : (tail i «u» V A i Typed I <| f i) → Z t →
@@ -40,11 +40,11 @@ theorem Probe.ub_raise_read («P» «Q»: Probe L I Y) (hf : tail i «u» V A i 
   exact read_ub hf .. |>.sup_left _
 end
 
-variable [Q i Finite F «X» i] [Q i Nonempty F «X» i] {t}
+variable [Each Finite «X»] [Each Nonempty «X»] {t}
 theorem Read.cost_tap_drift [Costs] : Z t → (tap F up t k id : Read L A).cost =
       Asymptotic.mk «u» ν i A i |>.drift <| up t := by
   intro ht
-  rw [← zero_add <| Asymptotic.mk _ _, ← cost_bot  (A := A), ← (by
+  rw [← zero_add <| P Asymptotic.mk, ← cost_bot  (A := A), ← (by
     refine le_bot_iff.mp <| le_iff.mpr names «W» x hx J
     exact W.sees_tap.mpr ⟨hx.assigns,hx.assigns.zero.cool <| by simp_all⟩: (tap
         (-up t) k id: Read L A) = ⊥),
@@ -65,7 +65,7 @@ theorem has_auto_apart : W.Typed I x → W.At F up a x → I ≤ c.I → c.J.Apa
   by
   intro hx hy hi ha
   refine World.has_res hi |>.mp J |>.2
-  rw [ScaledModel.view, Probe.res_focus_apart _ _ c.le hi ha]
+  rw [ScaledModel.view, P Probe.res_focus_apart c.le hi ha]
   apply World.has_tap.mpr <;> simp_all
 
 theorem has_full_iff [L.WindowLaws] {p : Finset Sector} (hp : I.Partition p)
@@ -87,7 +87,7 @@ theorem has_mul_iff (hf : Radial 0 f)
     (ha : Z a) (hu : L.Val «u» d) (hx : W.Typed c.I x) (ht : W.At F up a x) :
     W.Has (L.view c .id 0 f) (μ «k» «w» «u» «k» * x «k» «w») ↔
       (W.shift <| -up a).Has (L.view c .id 0 <| listen a d f) x := by
-  have hz : W.At F up 0 x
+  have : W.At F up 0 x
   apply ht.cool
   simp_all
   rw [World.has_shift_neg, L.view_shift <| radial_listen ha hu.nonneg hf, zero_add, (by

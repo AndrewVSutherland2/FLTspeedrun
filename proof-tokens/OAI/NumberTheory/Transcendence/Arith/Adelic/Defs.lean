@@ -36,8 +36,8 @@ lemma exists_comp_eq [CharZero «E»] [CharZero «F»] [Algebra.IsAlgebraic ℚ 
   let := i.toAlgebra
   let := σ.toAlgebra
   have : Algebra.IsAlgebraic «E» «F» := Algebra.IsAlgebraic.tower_top (K := ℚ) «E»
-  let τ : «F» →ₐ[«E»] A := IsAlgClosed.lift
-  use τ.toRingHom, τ.comp_algebraMap
+  let : «F» →ₐ[«E»] A := IsAlgClosed.lift
+  use this.toRingHom, this.comp_algebraMap
 
 variable [NumberField «E»] [NumberField «F»] [CharZero A] [IsAlgClosed A]
 lemma expect_comp i (f : («E» →+* A) → ℝ) :

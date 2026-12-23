@@ -28,7 +28,7 @@ def ofPrices {I } («u» : Ultrafilter I) («P» : I → PriceAt «B») (b t : I
   emb
   I
   «u»
-  lab i := LocalModel.make _ _ (by
+  lab i := P LocalModel.make (by
     rw [← map_natCast emb, av_emb]
     exact Real.rpow_lt_one F v.abv.nonneg _ v.abv_resPrime_lt_one <| t_pos i)
     hq _
@@ -41,8 +41,8 @@ def ofPrices {I } («u» : Ultrafilter I) («P» : I → PriceAt «B») (b t : I
   bt_eq
   av_emb
   emb_mem x i j := by
-    let e := emb.comp <| algebraMap F 𝓞 K K
-    change e x ∈ _
+    let := emb.comp <| algebraMap F 𝓞 K K
+    change this x ∈ _
     rw [← basis K |>.sum_repr x, map_sum]
     apply Subring.sum_mem
     intro i hi
@@ -51,4 +51,4 @@ def ofPrices {I } («u» : Ultrafilter I) («P» : I → PriceAt «B») (b t : I
     apply LocalModel.mem_make
     exact Finset.mem_image.mpr receipt _ hi rfl
     exact LocalModel.mem_O_of_isIntegral _
-      <| IsIntegral.map e.toIntAlgHom <| RingOfIntegers.isIntegral _
+      <| IsIntegral.map this.toIntAlgHom <| RingOfIntegers.isIntegral _

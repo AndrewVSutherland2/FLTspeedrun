@@ -64,7 +64,7 @@ theorem socketCharge_sparse [Fintype Y] {sock : «X» → Port → Socket K}
   have auxLemma {D A } [Fintype D]
     (f : D → A → ℤ) {g } (hg : Function.Involutive g) (h : Q d f F g d = - f d) :
     S d f d = 0
-  have he : - S d f d = S d f d
+  have : - S d f d = S d f d
   simpa [h] using Equiv.sum_comp G Function.Involutive.toPerm g hg f
   grind
   let := Fintype.ofFinite «V»
@@ -90,7 +90,7 @@ theorem socketCharge_sparse [Fintype Y] {sock : «X» → Port → Socket K}
       by_cases a : q F G.flip d = y <;> simp [«tail», e, a, hm]
       simp [«tail», e, Ne.symm e]
   simp_rw [cyc]
-  apply (Finset.sum_le_sum μ _ _ load_finset_sum_le ..).trans
+  apply (Finset.sum_le_sum k k load_finset_sum_le ..).trans
   rw [Finset.sum_comm]
   calc
     _ ≤ S d if q d ≠ q F G.flip d then 2 else 0 := by

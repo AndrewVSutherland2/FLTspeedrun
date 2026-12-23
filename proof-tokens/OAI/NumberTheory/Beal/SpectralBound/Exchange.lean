@@ -14,7 +14,7 @@ namespace OAI.NumberTheory.Beal.SpectralBound
 section
 open ProbeCalculus WindowPrice Cone  Profile
 variable {ι «u»} {L : Series «u»}
-  {«X» : ι → Type} [Q i Finite F «X» i] [Q i Nonempty F «X» i] {A : Q i Env F «X» i}
+  {«X» : ι → Type} [Each Finite «X»] [Each Nonempty «X»] {A : Each Env «X»}
 def Afford («R» «B» : Read L A) d   := R.UB «B» <| Asymptotic.const «u» d
 
 namespace Afford
@@ -50,14 +50,14 @@ theorem one {a } (h : Q j Afford F f j «B» d) (h' : E j Afford F f j «B» <| 
     Afford F Finset.univ.sup f «B» <| Fintype.card «J» * d - a := by
   classical
   obtain ⟨j,hj⟩ := h'
-  have hs := sum («B» := «B») (f := f) (c := (d - if · = j then a else 0)) <| by
+  have := sum («B» := «B») (f := f) (c := (d - if · = j then a else 0)) <| by
     intro i
     split
     grind
     simpa using h i
   simp_all
 
-variable {Y : ι → Type} [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+variable {Y : ι → Type} [Each Finite Y] [Each AddCommGroup Y]
     {I g}
 
 theorem base (hg : tail i «u» V A i Typed I <| g i)
@@ -79,10 +79,10 @@ theorem Afford.win {K } [Field K] [NumberField K] {v κ }
           <| Read.le_iff.mpr names «W» x hx World.sees_read w.glob_typed |>.mpr mk hx.assigns
           (names «W» x hx hs «W» x hx |>.has) «W» x
         hx).weaken _
-  have hc := L.view_cap_up (c := w.cut) (a := 0) (t := h) D
-  rw [up_zero, max_eq_right hh, sub_zero, Probe.cap_zero] at hc
+  have := L.view_cap_up (c := w.cut) (a := 0) (t := h) D
+  rw [up_zero, max_eq_right hh, sub_zero, Probe.cap_zero] at this
   rw [Probe.defect_of_ge <| L.view_mono hg.toRadial (D.window_up ..).toRadial hle,
-    hc, ← Probe.cap_zero, L.view_cap_zero hg, Nat.card_unique, Nat.cast_one, one_mul,
+    this, ← Probe.cap_zero, L.view_cap_zero hg, Nat.card_unique, Nat.cast_one, one_mul,
     ← map_sub, mul_assoc,  mul_sub]
 end
 
@@ -134,8 +134,8 @@ theorem flagged_iff :
 theorem flagged_of_at (ht : W.Typed c.I x) (hf : W.At 0 x)
     {H } : W.At F up H x → d + z.U ≤ H → Flagged «W» z c d x := by
   intro ha hle i
-  let f := ν p (cipherFlag s v *ᵥ p) i
-  apply World.hasTapMod_of_at F ht.map _ F hf.map _ <| ha.map k f
+  let := ν p (cipherFlag s v *ᵥ p) i
+  apply World.hasTapMod_of_at F ht.map _ F hf.map _ <| ha.map k this
   intro _ _
   simpa using add_le_add_right (z.flagH_mem ..).2 d |>.trans hle
 end
@@ -269,7 +269,7 @@ theorem flag_unswap : Ready z «S» m H → W.Assigns (k S.P.env) x → W.Assign
   obtain ⟨ho, -, hz⟩ := sees_archive   (x := x).mp
     <| archive_unswap  hx F archive_of_mix h₁ h₂
   obtain ⟨-, hn, hf, -⟩ := sees_mix   («W» := «W»).mp h₁
-  have hLocal : W.Sees (S.flagTest z.U z.t v |>.read L) x ↔
+  have : W.Sees (S.flagTest z.U z.t v |>.read L) x ↔
     W.Sees F S.oldMarks.read L x ∧ W.Sees F S.newMarks.read L x ∧
     (Q j Flagged «W» z S.P.angle.cut F S.d j.1 <| «X» «W» j x) ∧
     Q j Tapped «W» S.P.angle.cut F S.d j.1 0 <| «Z» «W» j x
@@ -281,7 +281,7 @@ theorem flag_unswap : Ready z «S» m H → W.Assigns (k S.P.env) x → W.Assign
     State.sees_ask, hx.assigns, true_and, Finset.mem_univ, forall_true_left,
     flagged_iff, forall_and]
   rfl
-  refine hLocal.mpr ⟨ho, auxLemma hx hn, ν j J, hz⟩
+  refine this.mpr ⟨ho, auxLemma hx hn, ν j J, hz⟩
   exact hf j |>.left <| flagged_of_at     (x := «Z» «W» j y)
       (hy.typed <| .of_forall k S.P.typed _) F hy.zero.map _
       F ha.map _ <| hr.ceil _
@@ -318,7 +318,7 @@ def allowance («S» : State s q A) (m : ℕ) d H :=
 theorem peek_upgrade (hle : «Q» ≤ Probe.tap F up H) {d gain }
     (hc : Asymptotic.const L.U gain ≤ Q.cap F up d) f :
     Afford G peek T w Probe.tap up H G Middle L m f G peek «Q» f <| allowance «S» m d H - gain := by
-  have auxLemma  :
+  have  :
     (Probe.tap <| up H : Middle L m).«cap» F up d = Asymptotic.const L.U (allowance «S» m d H)
   rw [Probe.cap, Probe.len_tap, Probe.len_tap, Asymptotic.mk_const, Asymptotic.mk_const,
     ← map_sub, Nat.card_fun, ModO.card, Nat.cast_pow, Nat.cast_pow, log_pow, log_pow,
@@ -326,7 +326,7 @@ theorem peek_upgrade (hle : «Q» ≤ Probe.tap F up H) {d gain }
     allowance, Finset.sum_const]
   grind
   apply Probe.read_ub (.of_forall k S.P.typed _) .. |>.weaken
-  rw [Probe.defect_focus _ _ _ S.P.angle.mid_le, Probe.defect_of_ge hle]
+  rw [P Probe.defect_focus _ S.P.angle.mid_le, Probe.defect_of_ge hle]
   unfold Probe.cap at *
   grind
 
@@ -370,7 +370,7 @@ theorem upgrade [Nonempty A] (hr : Ready z «S» m H) :
   simp only [Act.idle, add_zero]
   exact afford_sup (by
     let d := S.d j.1
-    have hle : d ≤ H := le_add_of_nonneg_right (z.t_pos.trans z.t_lt).le |>.trans <| hr.ceil _
+    have : d ≤ H := le_add_of_nonneg_right (z.t_pos.trans z.t_lt).le |>.trans <| hr.ceil _
     rw [← sub_zero <| allowance ..]
     apply peek_upgrade w Probe.tap up d
       (Probe.tap_mono <| by simp_all) (by grind [Probe.cap]) _ |>.mono le_rfl
@@ -380,7 +380,7 @@ theorem upgrade [Nonempty A] (hr : Ready z «S» m H) :
           <| dvd_zero _: Afford G peek T w Probe.tap up H G Middle L m F S.X j F reserveReading «P»
       <| allowance «S» m ..) <| by
         refine peek_upgrade _ («P» j |>.ceil.trans
-            <| Probe.tap_mono  μ _ _ by simpa using hr.ceil j.1)
+            <| Probe.tap_mono  k k by simpa using hr.ceil j.1)
           J _ |>.mono le_rfl
           <| le_sup_of_le_right <| Finset.le_sup_of_le F Finset.mem_univ j le_rfl
         simpa  using! «P» j |>.le_cap
@@ -420,7 +420,7 @@ theorem exchange_lab [Nonempty A] [L.WindowLaws] : Prepared z → v ∈ z.small 
   use ha, flag_unswap hr hx hy h «k» ht
   intro hz hv hr
   have : NeZero m := .«mk» hr.m_pos.ne'
-  let «P»: Doors ..:= ν j (hz.flagOverlap v hv L S.κ_pos m hr.dvd S.P.angle.cut _
+  let: Doors ..:= ν j (hz.flagOverlap v hv L S.κ_pos m hr.dvd S.P.angle.cut _
       <| hr.basal j.1).some
   rw [show ∀ a b c , a-b+c = a-C b c by grind, sub_le_iff_le_add]
   unfold State.cost
@@ -428,5 +428,5 @@ theorem exchange_lab [Nonempty A] [L.WindowLaws] : Prepared z → v ∈ z.small 
     ← Asymptotic.const_le («u» := L.U)]
   simp  [ L.const_testPrice]
   calc
-    _ ≤ _ := add_le_add le_rfl <| Read.UB.cost <| upgrade «P» hr
-    _ ≤ _ := by rw [← add_assoc]; exact add_le_add G auxLemma «P» hr le_rfl
+    _ ≤ _ := add_le_add le_rfl <| Read.UB.cost <| upgrade this hr
+    _ ≤ _ := by rw [← add_assoc]; exact add_le_add G auxLemma this hr le_rfl

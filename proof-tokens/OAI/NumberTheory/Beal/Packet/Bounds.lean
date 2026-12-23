@@ -73,13 +73,13 @@ variable {v : FinPlace K} {κ}
 theorem read_marker_ub (hle : g ≤ h) :
     P.marker a s h |>.read L |>.UB (P.marker a s g |>.read L)
       <| Asymptotic.const L.U <| 2 * q * P.angle.ω * V P.angle.leaf s.band len * C h g := by
-  let localVal := h - g
+  let := h - g
   rw [P.read_marker, P.read_marker, (by
     simp only [Angle.mass_side, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       Fintype.card_bool, nsmul_eq_mul, Nat.cast_ofNat, mul_assoc] : 2 * q * P.angle.ω *
-        V P.angle.leaf s.band len * localVal =
+        V P.angle.leaf s.band len * this =
       S b ∑ _i : Fin q, V P.angle.side b mass *
-        V P.angle.leaf s.band len * localVal), map_sum]
+        V P.angle.leaf s.band len * this), map_sum]
   apply Read.ub_finset_sup
   intro b _
   rw [map_sum]
@@ -87,7 +87,7 @@ theorem read_marker_ub (hle : g ≤ h) :
 
 theorem read_markers_le_tap slots :
     X P.markers slots h read L ≤ Read.tap F up h k id := by
-  refine Read.le_iff.mpr names _ _ hx P.sees_markers_iff.mpr mk hx.assigns names _ _ _ hx.mono <| by
+  refine Read.le_iff.mpr names _ _ hx P.sees_markers_iff.mpr mk hx.assigns k k k hx.mono <| by
       rw [P.read_marker]
       refine Finset.sup_le μ b _ Finset.sup_le μ i 
       refine P.markerWin .. |>.read_le_tap L le_rfl |>.trans <| Read.le_iff.mpr names «W» x hx J

@@ -51,11 +51,11 @@ lemma expect_reset (hn : OVal n) (f : _ → ℝ) i :
   let t := grid ι n ×ˢ range n
   have inv : Local a t σ F σ a = a
   simp_all [σ]
-  have mem : Local a t σ a ∈ t
+  have : Local a t σ a ∈ t
   simp only [ t, mem_product, mem_grid]
   grind
   rw [← expect_product']
-  apply (expect_nbij' (g := ν p f p.1) σ σ mem mem inv inv <| by grind).trans
+  apply (expect_nbij' (g := ν p f p.1) σ σ this this inv inv <| by grind).trans
   simp [t, expect_product, expect_const <| nonempty_range_iff.mpr hn.ne']
 
 lemma expect_derivative_bound (hm : OVal m) (hn : n ≤ 2*m) i
@@ -155,14 +155,14 @@ lemma cell_add x : y ∈ box ι b → ∃ z ∈ box ι 1, cell b B x y = cell b 
 lemma cell_dist v n (x : ι → ℕ) :
     dist W pos v n G cell b x W pos v M n b x ≤ (n:ℝ)⁻¹ * extent v := by
   let y  := (cell b x · * b)
-  let z  := (x · % b)
-  have e : y+z = x
+  let  := (x · % b)
+  have e : y+this = x
   ext i
   change x i / b * b + _ = _
   grind [ Nat.div_add_mod]
   rw [(by
-    simp [pos, y, mul_div_mul_right _ _ <| show T b ℝ ≠ 0 by positivity] : pos .. = pos v M n b y)]
-  have := dist_pos_add v y (mem_box.mpr k Nat.mod_lt _ hb |>.le : z ∈ box ..) <| n*b
+    simp [pos, y, P mul_div_mul_right <| show T b ℝ ≠ 0 by positivity] : pos .. = pos v M n b y)]
+  have := dist_pos_add v y (mem_box.mpr k Nat.mod_lt _ hb |>.le : this ∈ box ..) <| n*b
   rw [e, Nat.cast_mul, div_mul_eq_div_div_swap, div_self <| by positivity, one_div] at this
   assumption
 end Cells
@@ -215,8 +215,8 @@ lemma core_le : core r b ≤ N r b := Nat.sub_le ..
 lemma core_twice : N r b ≤ 2*core r b := by grind [twice_L_le, core]
 lemma core_L : core r b + L r b = N r b := by grind [twice_L_le, core]
 lemma L_div_N : L r b/ N r b = r.h := by
-  have hn : N .. = r.n * L r b := mul_assoc ..
-  rw [hn, Nat.cast_mul, div_mul_eq_div_div_swap,
+  have : N .. = r.n * L r b := mul_assoc ..
+  rw [this, Nat.cast_mul, div_mul_eq_div_div_swap,
     div_self <| by exact_mod_cast Nat.mul_pos r.pos b.pos |>.ne', one_div]
   rfl
 

@@ -15,15 +15,15 @@ def Val (x : Q j Z.R j) d   :=
 
 lemma val_glob {a } (ha : a ≠ 0) :
     Z.Val (Z.glob · a) <| κ * - Real.log F v.abv a := by
-  have ha' : T a K ≠ 0
+  have : T a K ≠ 0
   simpa
   refine ⟨k Z.emb a, Eventually.of_forall ν i J,
     Eventually.of_forall ν j Z.red_emb .., J⟩
   obtain ⟨«k», _⟩ := LocalModel.U Z.B |>.toFilter.nonempty_of_mem univ_mem
-  use Z.lab i |>.S_le_O «k» <| Z.emb_mem .., map_ne_zero _ |>.mpr ha'
+  use Z.lab i |>.S_le_O «k» <| Z.emb_mem .., map_ne_zero _ |>.mpr this
   apply Z.tendsto_bt.mul_const _ |>.congr
   intro
-  rw [Z.av_emb, Real.log_rpow <| v.abv.pos ha', mul_assoc, mul_neg]
+  rw [Z.av_emb, Real.log_rpow <| v.abv.pos this, mul_assoc, mul_neg]
 
 lemma val_p : Z.Val (k v.resPrime.val) <| κ * Real.log v.resPrime.val := by
   simpa [v.abv_resPrime] using Z.val_glob <| Nat.cast_ne_zero.mpr v.resPrime.property.ne_zero

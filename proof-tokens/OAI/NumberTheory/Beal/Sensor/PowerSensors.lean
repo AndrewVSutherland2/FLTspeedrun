@@ -35,9 +35,9 @@ def raise a   := ask id a + t.shift a
 
 theorem scale_raise a g :
     (t.raise a).scale g = V t.scale g raise M g a := by
-  have auxLemma  : (t.shift a).scale g = (t.scale g).shift M g a
+  have  : (t.shift a).scale g = (t.scale g).shift M g a
   induction t using induct <;> simp_all [mul_add]
-  simp [raise, auxLemma]
+  simp [raise, this]
 theorem scale_pull (f : Y → «X») g :
     (t.pull f).scale g = (t.scale g).pull f := by
   induction t using induct <;> simp_all
@@ -79,7 +79,7 @@ theorem mem_parts_iff {«S» } : «S» ∈ c.parts ↔
 theorem mem_parts : c.J ∈ c.parts := c.mem_parts_iff.mpr <| .inl rfl
 theorem partition_parts : c.I.Partition c.parts := by
   obtain  := Sector.le_iff.mp c.le
-  have hm := c.J.lt
+  have := c.J.lt
   constructor
   grind  [mem_parts_iff, Sector.le_iff]
   grind  [mem_parts_iff, Sector.Apart, Sector.ext_iff]
@@ -128,8 +128,8 @@ variable (h «T» : ℝ)
 def level («u» : P.Noise)  :=
   let i := «u».1
   let j := «u».2.1
-  let a := «u».2.2
-  if a.val = (P.win i).cut.J then
+  let := «u».2.2
+  if this.val = (P.win i).cut.J then
     C F P.start i j.val * M h «T» + Fin.lastCases 0 F P.top i j
   else C N j.val * M h «T»
 

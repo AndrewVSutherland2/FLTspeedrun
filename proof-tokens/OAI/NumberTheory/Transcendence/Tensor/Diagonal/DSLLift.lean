@@ -1,4 +1,4 @@
-import OAI.M254
+import OAI.M24
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Lifting predicates
@@ -54,13 +54,13 @@ theorem Fast.test_image_exists {«R» r}: Test «w» c.src r «R» →
   intro hr
   obtain ⟨g, hg, hgf⟩ := hb.decoder
   let «T» := d.src ∪ V word _ ofFn g
-  have hread : word _ |>.Easy «w» «T» 0 g := Easy.from_input _ _ |>.more Set.subset_union_right
+  have : word _ |>.Easy «w» «T» 0 g := P Easy.from_input |>.more Set.subset_union_right
   choose out ho he using (hf · |>.extend_src)
   apply Test.after _ hg.make.keep
-  apply hc.test_exists hr |>.rewire («u» := g) hread |>.and (by
+  apply hc.test_exists hr |>.rewire («u» := g) this |>.and (by
     apply Test.all
     intro i
-    exact (by simpa using ho i |>.comp_word («u» := g) hread : ).eq (l := 0) <| Bit.src .. |>.more
+    exact (by simpa using ho i |>.comp_word («u» := g) this : ).eq (l := 0) <| Bit.src .. |>.more
       Set.subset_union_left : Test «w» «T» M d.len B p 2 ν y Q i out .. = d.val y i) |>.congr
         .. |>.mono
   omega
@@ -80,7 +80,7 @@ theorem Fast.digits_extend {z r}: Digits «w» c.src r z →
     Digits «w» d.src B M c.len q B B B «k» r M d.len B p 2 2 (Function.extend f z k 0) :=
   by
   intro hz i
-  refine (Test.bit ?_).congr fun _ => Bool.decide_eq_true
+  refine (Test.bit ?_).congr k Bool.decide_eq_true
   apply hc.test_image_exists hf hb V hz i test |>.congr
   intro y
   by_cases hy : E x f x = y
@@ -99,7 +99,7 @@ variable (e : c.idx ↪ I)
 theorem patch_apply x i : c.patch e x F e i = c.val x i :=
   e.injective.extend_apply ..
 theorem patch_outside x {j } : j ∉ Set.range e → c.patch e x j = false :=
-  Function.extend_apply' _ _ _
+  P Function.extend_apply' _
 theorem patch_injective : Function.Injective <| c.patch e :=
   names _ _ h c.inj <| funext ν i by rw [← patch_apply e, h, patch_apply]
 def intoFin (c : Codec α) {n } (h : c.len ≤ n)  :=
@@ -147,14 +147,14 @@ theorem helpers (hq : max 4 «w» ≤ q) (h : Makes «w» «S» «k» D) (I : Ty
         H x = y ∧ Local b D E i Local t F «E» i b t = b x := by
   induction h with
   | stop h =>
-    use names _ _ _ false, fun «E» hE x hx y hy => ⟨funext ν l J, μ _ hb hx _ <| h hb⟩
+    use k k k false, fun «E» hE x hx y hy => ⟨funext ν l J, μ _ hb hx _ <| h hb⟩
     obtain ⟨i, hi⟩ := hy l
     obtain ⟨t, ht, _⟩ := hE i i
     exact hi t ht
   | @step «S» «k» D n hn A hA f _ ih =>
     obtain ⟨H, hH⟩ := ih
-    let enc := Codec.word _ |>.patch <| Fin.castLEEmb <| hn.trans hq
-    let recd x := enc (A · x)
+    let := Codec.word _ |>.patch <| Fin.castLEEmb <| hn.trans hq
+    let recd x := this (A · x)
     use ν x Fin.cons F recd x <| H x
     intro «E» hE x hx y hy
     obtain ⟨j, hj⟩ := hy 0
@@ -175,7 +175,7 @@ theorem helpers (hq : max 4 «w» ≤ q) (h : Makes «w» «S» «k» D) (I : Ty
     refine mk J h
     simp  [(by
       obtain ⟨t, ht, _⟩ := hE j j
-      exact (congrArg enc <| ha t ht).symm.trans <| hj t ht : recd x = y 0), he]
+      exact (congrArg this <| ha t ht).symm.trans <| hj t ht : recd x = y 0), he]
     exact Fin.cons_self_tail y
 
 /-- Augment the input columns (bits, viewed as repeated words) with helper columns. -/
@@ -225,13 +225,13 @@ theorem realize (hn : width c .. ≤ n) (hq : max 4 «w» ≤ q) (hk : OVal «k�
   obtain ⟨i, hi⟩ := pair .. |>.surjective (j, l)
   obtain ⟨t, i', ht, he⟩ := of_decide_eq_true <| ha i
   unfold request at he
-  have hp := patch_injective _ he
+  have := patch_injective _ he
   use t
   grind
   obtain ⟨he, hs⟩ := hH «E» hE x (by
     rintro _ (⟨i, rfl⟩|⟨b, rfl⟩)
     use .inl i, μ _ ht congrFun ht.2 mk 0 by omega
-    use .inr mk 0 hk, μ _ _ rfl)
+    use .inr mk 0 hk, k k rfl)
     y ν l mk F .inr l μ _ ht ht.2
   obtain ⟨i, hi⟩ := hs _ rfl
   obtain ⟨t, ht, _⟩ := hE i i

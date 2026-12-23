@@ -21,7 +21,7 @@ structure Env «X» where
   valid : ∃ «R» : Rows «X», R.rel = rel
 
 @[ext] theorem Env.ext {A «B» : Env «X»} (h : ∀ I x x', A.rel I x x' ↔ B.rel I x x') : A = «B» := by
-  have h  := funext ν I funext ν x funext (propext <| h I x ·)
+  have  := funext ν I funext ν x funext (propext <| h I x ·)
   cases A; congr
 
 namespace Rows
@@ -52,7 +52,7 @@ theorem prod_rel «S» {x x' : «X» × Y} :
   | inl i => exact h.1 i
   | inr j => exact h.2 j
 
-def pi [Fintype κ] {«X» : κ → Type} («R» : Q i Rows <| «X» i) : Rows <| Q i «X» i where
+def pi [Fintype κ] {«X» : κ → Type} («R» : Each Rows «X») : Rows <| Q i «X» i where
   ι := Σ i, V «R» i ι
   α p := «R» p.1 |>.α p.2
   tag p := «R» p.1 |>.tag p.2
@@ -85,7 +85,7 @@ def prod  («B» : Env Y) : Env <| «X» × Y where
 
 @[simp] theorem prod_rel {A : Env «X»} {«B» } {x x' : «X» × Y} :
     V A.prod «B» rel I x x' ↔ A.rel I x.1 x'.1 ∧ B.rel I x.2 x'.2 := Iff.rfl
-def pi [Finite κ] {«X» : κ → Type} (A : Q i Env <| «X» i) : Env <| Q i «X» i where
+def pi [Finite κ] {«X» : κ → Type} (A : Each Env «X») : Env <| Q i «X» i where
   rel I x x' := Q i A i |>.rel I F x i <| x' i
   valid := by
     let := Fintype.ofFinite κ
@@ -108,7 +108,7 @@ variable {A : Env «X»} {«B» : Env Y} {«C»}
 @[simp] theorem rel_refl : A.rel I x x :=
   (by
   obtain ⟨«R»,rfl⟩ := A.rows_exists
-  use names _ _ _ rfl, names h i hi h i hi |>.symm, fun h «k» i hi => h i hi |>.trans <| «k» i hi :
+  use k k k rfl, names h i hi h i hi |>.symm, fun h «k» i hi => h i hi |>.trans <| «k» i hi :
       Equivalence <| A.rel I).refl x
 
 theorem typed_exists (A : Env «X») : E I A.Typed I id := by
@@ -128,11 +128,11 @@ theorem Local.comp : B.Local «C» g → A.Local «B» f → A.Local «C» (g �
   ⟨fun h _ _ «k» => h «k» le_rfl, fun h _ _ _ «k» hle => h.mono hle «k»⟩
 @[simp] theorem typed_atom : atom I «X» |>.Typed I f := by tauto
 @[simp] theorem local_id : A.Local A id := by tauto
-@[simp] theorem local_fst : A.prod «B» |>.«Local» A Prod.fst := fun _ _ _ h => h.1
-@[simp] theorem local_snd : A.prod «B» |>.«Local» «B» Prod.snd := fun _ _ _ h => h.2
+@[simp] theorem local_fst : A.prod «B» |>.«Local» A Prod.fst := k k k ν h h.1
+@[simp] theorem local_snd : A.prod «B» |>.«Local» «B» Prod.snd := k k k ν h h.2
 
 variable {e}
-theorem IsIso.local : A.IsIso «B» e → A.Local «B» e := fun he _ _ _ => he .. |>.mp
+theorem IsIso.local : A.IsIso «B» e → A.Local «B» e := ν he k k k he .. |>.mp
 theorem IsIso.symm : A.IsIso «B» e → B.IsIso A e.symm := by
   intro he I 
   simp [he I]
@@ -143,8 +143,8 @@ theorem isIso_iff : A.IsIso «B» e ↔ A.Local «B» e ∧ B.Local A e.symm := 
 end Env
 
 namespace Rows
-@[simp] theorem env_atom : X atom I «X» env = Env.atom I «X» := Env.ext names _ _ _ atom_rel
+@[simp] theorem env_atom : X atom I «X» env = Env.atom I «X» := Env.ext k k k atom_rel
 @[simp] theorem env_prod («R» : Rows «X») («S» : Rows Y) : V R.prod «S» env = R.env.prod S.env :=
-  Env.ext names _ _ _ R.prod_rel «S»
-@[simp] theorem env_pi [Fintype κ] {«X» : κ → Type} («R» : Q i Rows <| «X» i) :
-    V pi «R» env = Env.pi («R» · |>.env) := Env.ext names _ _ _ pi_rel _
+  Env.ext k k k R.prod_rel «S»
+@[simp] theorem env_pi [Fintype κ] {«X» : κ → Type} («R» : Each Rows «X») :
+    V pi «R» env = Env.pi («R» · |>.env) := Env.ext k k k pi_rel _

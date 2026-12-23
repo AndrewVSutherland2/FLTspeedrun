@@ -6,9 +6,9 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Cone Filter
 variable {ι «u»} {L : Series «u»} {«W» : World L}
-  {«X» Y «Z» : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-  [Q i Finite F Y i] [Q i AddCommGroup F Y i]
-  [Q i Finite F «Z» i] [Q i AddCommGroup F «Z» i]
+  {«X» Y «Z» : ι → Type} [Each Finite «X»] [Each AddCommGroup «X»]
+  [Each Finite Y] [Each AddCommGroup Y]
+  [Each Finite «Z»] [Each AddCommGroup «Z»]
   {I a}
   {«P» : Probe L I «X»} {«Q» x y} {f : Q i «X» i →+ Y i}
 lemma World.Has.post_tapSeq {s} (hx: W.Has (Probe.tapSeq s: Probe L I «X») x) (g: Q i «X» i → Y i) :
@@ -58,7 +58,7 @@ lemma cap_push : (Q i Function.Surjective <| f i) → (Q i Function.Exact
     F g i <| f i) → tap a ≤ «P» → V P.push f «cap» a = P.cap a - X P.pull a g «cap» a :=
   by
   intro hf h hp
-  rw [← cap_pull_of_surjective _ _ G tap_le_push hf hp <| Eventually.of_forall hf,
+  rw [← P cap_pull_of_surjective G tap_le_push hf hp <| Eventually.of_forall hf,
     (by
       apply le_antisymm <;> intro «W» x <;>
         rw [World.has_transfer, World.has_pull, World.has_push hf]
@@ -75,11 +75,11 @@ lemma cap_push : (Q i Function.Surjective <| f i) → (Q i Function.Exact
       refine ⟨_, V hx.sub F hb.mono hp post_tapSeq (Function.invFun <| g ·), J⟩
       apply hb.congr
       refine Eventually.of_forall ν i funext ν ω J
-      have hr : x .. - b .. ∈ Set.range _ :=
+      have : x .. - b .. ∈ Set.range _ :=
         h .. |>.mp <| by rw [map_sub, sub_eq_zero]; exact congrFun G congrFun hbe.symm i ω
       simp_all [ Function.invFun_eq] : V P.push f pull a f
           = P.transfer g F tap a),
-    «cap», len_transfer _ _ le_rfl, defect_tap_right <| tap_le_pull _ _ _, sub_right_comm]
+    «cap», P len_transfer le_rfl, defect_tap_right <| P tap_le_pull _, sub_right_comm]
   rfl
 
 lemma push_eq_of_exact : (Q i Function.Surjective <| f i) →

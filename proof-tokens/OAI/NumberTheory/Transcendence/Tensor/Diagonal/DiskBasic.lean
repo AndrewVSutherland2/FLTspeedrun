@@ -85,7 +85,7 @@ theorem sum_boundary_eq [Fintype «V»] : b.Nodup → (Local d b G.flip d = d) �
   classical
   rw [← Fintype.sum_prod_type, ← Finset.sum_add_sum_compl b.toFinset,
     (by
-      apply Finset.sum_involution (μ d _ G.flip d) _ _ _ μ _ _ G.flip_flip _
+      apply Finset.sum_involution (μ d _ G.flip d) _ _ _ k k G.flip_flip _
       intro d hd
       rw [hn d <| by simpa using hd, add_neg_cancel]
       intro d hd ne eq
@@ -113,7 +113,7 @@ theorem Disk.closed : G.Disk b → (Local d b G.flip d = d) → G.Disk [] := by
     use List.length_map ..
     intro x hx
     obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hx
-    apply hu.zero _ _ <| hs d hd
+    apply P hu.zero <| hs d hd
     simp : b.map «u» = List.replicate ..), area_replicate_zero]
   rfl
 end Flow
@@ -124,8 +124,8 @@ theorem totalArea_eq [Fintype «V»] («u»: Dart «V» → Plane) : totalArea �
   finsum_eq_sum_of_fintype _
 theorem Disk.rename : G.Disk b → V G.rename e Disk w b.map onDart e := by
   intro h «u» hu
-  have eq : totalArea («u» ∘ onDart e) = totalArea «u» := finsum_comp_equiv e (f := vertexArea «u»)
-  rw [← eq, List.map_map]
+  have : totalArea («u» ∘ onDart e) = totalArea «u» := finsum_comp_equiv e (f := vertexArea «u»)
+  rw [← this, List.map_map]
   refine h _ ⟨ν v hu.sum _, μ d hd J⟩
   rw [Function.comp_apply, ← rename_flip_apply]
   exact hu.neg _ <| mt (List.mem_map_of_injective names _ _ h by
@@ -163,13 +163,13 @@ def joinFlip (d : Dart <| Sigma «V»)  := by
 include hinj in
 theorem joinFlip_stub s :
     joinFlip «G» stub φ G embedStub stub s = embedStub stub F φ s := by
-  have h := Set.mem_range_self (f := stub s.1) s.2
+  have := Set.mem_range_self (f := stub s.1) s.2
   unfold joinFlip
   split
-  change embedStub stub (φ mk s.1 h.choose) = _
-  rw [hinj _ h.choose_spec]
+  change embedStub stub (φ mk s.1 this.choose) = _
+  rw [hinj _ this.choose_spec]
   apply False.elim
-  rename_i he; exact he h
+  rename_i he; exact he this
 
 theorem joinFlip_other i d (hd : d ∉ Set.range F stub i) :
     joinFlip «G» stub φ G embedDart i d = embedDart i («G» i |>.flip d) := dite_eq_right hd
@@ -187,7 +187,7 @@ def join : Map <| Sigma «V» := by
   intro
   rw [joinFlip_stub «G» stub hinj, joinFlip_stub «G» stub hinj, hinv]
   intro i d hd
-  rw [joinFlip_other _ _ _ _ _ hd, joinFlip_other _ _ _ _ _ <| fun mk s e => hd mk s «G»
+  rw [P P joinFlip_other _ hd, P P joinFlip_other _ <| fun mk s e => hd mk s «G»
     i |>.involutive.injective <| hfix .. |>.trans e, flip_flip]
 
 local notation "K" => join «G» stub hinj hfix φ hinv
@@ -203,7 +203,7 @@ theorem join_inner i {x y } : V «G» i Reach x y → (K).Reach ⟨i,x⟩ mk i y
   by_cases hd : d ∈ Set.range F stub i
   obtain ⟨s,rfl⟩ := hd
   rw [hfix ..]
-  simpa  [join_flip_other _ _ _ _ _ _ _ _ hd] using K |>.reach_flip <| embedDart i d
+  simpa  [P P P P join_flip_other hd] using K |>.reach_flip <| embedDart i d
 
 def WiringReach  := Relation.ReflTransGen μ i j E s (φ mk i s).1 = j
 theorem join_reach_iff (conn : Q i «G» i |>.Preconn) x y :
@@ -217,28 +217,28 @@ theorem join_reach_iff (conn : Q i «G» i |>.Preconn) x y :
     rw [join_flip_stub]
     exact .«tail» .refl mk s.2 rfl
     intro i d hd
-    exact join_flip_other _ _ _ _ _ _ _ _ hd ▸ .refl : Q d WiringReach φ d.1.1 (K |>.flip d).1.1)
+    exact P P P P join_flip_other hd ▸ .refl : Q d WiringReach φ d.1.1 (K |>.flip d).1.1)
       (v,p)
   obtain ⟨j,y⟩ := y
   change WiringReach φ x.1 j → _
   intro h
   induction h with
-  | refl => exact join_inner _ _ _ _ _ _ x.1 <| conn ..
+  | refl => exact P P P join_inner x.1 <| conn ..
   | @«tail» i j _ e ih =>
     obtain ⟨s,rfl⟩ := e
-    have «k» := K |>.reach_flip <| embedStub stub mk i s
-    rw [join_flip_stub] at «k»
-    exact ih _ |>.trans «k» |>.trans <| join_inner _ _ _ _ _ _ _ <| conn ..
+    have := K |>.reach_flip <| embedStub stub mk i s
+    rw [join_flip_stub] at this
+    exact ih _ |>.trans this |>.trans <| P P P join_inner _ <| conn ..
 
-theorem join_preconn_iff [Q i Nonempty <| «V» i] (conn : Q i «G» i |>.Preconn) :
+theorem join_preconn_iff [Each Nonempty «V»] (conn : Q i «G» i |>.Preconn) :
     (K).Preconn ↔ R i j WiringReach φ i j :=
   ⟨names h i j join_reach_iff _ _ _ _ _ _ conn .. |>.mp
       <| h ⟨i,Classical.ofNonempty⟩ mk j Classical.ofNonempty,
    names h x y join_reach_iff _ _ _ _ _ _ conn .. |>.mpr <| h ..⟩
 
-theorem totalArea_sigma [Fintype I] [Q i Finite <| «V» i] («u» : Dart F Sigma «V» → Plane) :
+theorem totalArea_sigma [Fintype I] [Each Finite «V»] («u» : Dart F Sigma «V» → Plane) :
     totalArea «u» = S i totalArea («u» ∘ embedDart i) := by
-  let : Q i Fintype <| «V» i := k Fintype.ofFinite _
+  let : Each Fintype «V» := k Fintype.ofFinite _
   simp only [totalArea_eq]
   exact Fintype.sum_sigma _
 end Map
@@ -345,9 +345,10 @@ theorem Subs.pull {x «u» } : newW.Admissible x «u» → E u' old.Admissible x
   cases h with
   | refl => exact ⟨_, hu, k rfl, rfl⟩
   | replace _ h₁ h₂ lift disk =>
-    have h := admissible_iff h₂ |>.mp hu
-    rw [disk _ h]
-    obtain ⟨v, hv, he, ha⟩ := lift _ (by simp) <| h.boundary_sum F List.nodup_ofFn.mpr newW.inj <|
+    have := admissible_iff h₂ |>.mp hu
+    rw [disk _ this]
+    obtain ⟨v, hv, he, ha⟩ := lift _ (by simp) <|
+        this.boundary_sum F List.nodup_ofFn.mpr newW.inj <|
       by simp [newW.fixed]
     refine ⟨v, admissible_iff h₁ |>.mpr hv, J, ha⟩
     rw [List.map_ofFn, List.map_ofFn] at he
@@ -372,7 +373,7 @@ variable {I : Type} {«k» : I → ℕ}
     (φ hinv)
 
 def glue  :=
-  Map.join _ _
+  P Map.join
     («W» · |>.inj) («W» · |>.fixed) φ hinv
 
 def terminals (v : Σ i, V «W» i «V»)  := «W» v.1 |>.terminal v.2
@@ -381,7 +382,7 @@ theorem flip_stub s : (glue «W» φ hinv).flip G embedStub «W» s = embedStub 
   Map.join_flip_stub ..
 theorem flip_other i d (hd : d ∉ Set.range V «W» i stub) :
     (glue «W» φ hinv).flip G embedDart i d = embedDart i («W» i |>.G.flip d) :=
-  Map.join_flip_other _ _ _ _ _ _ _ _ hd
+  P P P P Map.join_flip_other hd
 
 theorem flow_iff (r : Fin b → Σ i, V «W» i «V»)
     (each : Q t ∃! v, terminals «W» v = some t) (hr : Q t terminals «W» F r t = some t)
@@ -443,14 +444,14 @@ theorem glue_subs [Finite I] {W' } (h : Q i «W» i |>.Subs <| W' i)
   use .«mk» i «w», hw
   rintro ⟨j,y⟩ hy
   obtain ⟨x,hx⟩ := h j |>.exists_iff t |>.mp mk y hy
-  have e : j = i := congrArg Sigma.fst <| hu ⟨j,x⟩ hx
+  have : j = i := congrArg Sigma.fst <| hu ⟨j,x⟩ hx
   subst j
   congr
   apply h i |>.unique _ y «w» hy hw
   intro a b ha hb
   simpa using hu ⟨i,a⟩ ha |>.trans X hu ⟨i,b⟩ hb symm
-  use (Map.join_preconn_iff _ _ _ _ _ _ (W' · |>.conn)) |>.mpr <|
-      (Map.join_preconn_iff _ _ _ _ _ _ («W» · |>.conn)) |>.mp hp.preconn, each, μ v hv by
+  use (P P P Map.join_preconn_iff (W' · |>.conn)) |>.mpr <|
+      (P P P Map.join_preconn_iff («W» · |>.conn)) |>.mp hp.preconn, each, μ v hv by
     obtain ⟨i,v⟩ := v
     apply (flip_other W' φ hinv i _ <| W' i |>.sep v hv).trans
     rw [W' i |>.term_fixed v hv]
@@ -458,7 +459,6 @@ theorem glue_subs [Finite I] {W' } (h : Q i «W» i |>.Subs <| W' i)
   let x t := «u» (r t,0)
   obtain ⟨hlocal, hwire⟩ := flow_iff W' φ hinv r each hr .. |>.mp mk hu rfl
   choose v hadm hstub harea using ν i h i |>.pull <| hlocal i
-
   let u' (d : Dart <| Σ i, V «W» i «V») := v d.1.1 (d.1.2,d.2)
   have same s : u' Res embedStub = «u» G embedStub W' s := hstub ..
   obtain ⟨hu', hx⟩ := flow_iff «W» φ hinv hp.root hp.each hp.terminal_root u' x |>.mpr

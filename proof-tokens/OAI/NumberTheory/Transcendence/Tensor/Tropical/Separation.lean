@@ -71,11 +71,11 @@ lemma pow x (n : ℕ) : v (x ^ n) = n * v x := by
   | succ n ih => rw [pow_succ, hv.mul, ih, Nat.cast_succ, add_mul, one_mul]
 
 lemma weaken {«S» } (h : «S» ≤ «R») : IsPrice «S» v :=
-  .«mk» (hv.mono <| h _ _ ·) hv.mul hv.sup
+  .«mk» (hv.mono <| P h ·) hv.mul hv.sup
 lemma scale {c } (hc : Z c) : IsPrice «R» (c * v ·) where
   mono h := mul_le_mul_of_nonneg_left F hv.mono h hc
   mul x y := by rw [hv.mul, mul_add]
-  sup x y := by rw [hv.sup, mul_max_of_nonneg _ _ hc]
+  sup x y := by rw [hv.sup, P mul_max_of_nonneg hc]
 end IsPrice
 
 lemma isPrice_zero : IsPrice «R» k 0 where
@@ -132,7 +132,7 @@ def impose («R» : A → A → Prop) a b x y   := E n «R» (x * b ^ n) <| y * 
 section Impose
 variable [SupDistrib A]
 lemma CancelOrder.imposed (hR : CancelOrder «R») a b : CancelOrder <| impose «R» a b := by
-  use hR.relax _ _
+  use P hR.relax
         (hR.pow · <| hR.of_le le_sup_right) ⟨0,pow_zero _,pow_zero _⟩
         μ i j receipt _ Res pow_add pow_add ..
   rintro x y c ⟨n, hn⟩
@@ -184,11 +184,11 @@ lemma CancelOrder.directedUnion {c : Set <| A → A → Prop}
   trans := by
     rintro x y z ⟨s, hsc, h⟩ ⟨t, htc, g⟩
     obtain ⟨r, hrc, hsr, htr⟩ := hd s hsc t htc
-    use r, hrc, hs r hrc |>.trans W hsr _ _ h <| htr _ _ g
+    use r, hrc, hs r hrc |>.trans W hsr _ _ h <| P htr g
   sup_le := by
     rintro x y z ⟨s, hsc, h⟩ ⟨t, htc, g⟩
     obtain ⟨r, hrc, hsr, htr⟩ := hd s hsc t htc
-    use r, hrc, hs r hrc |>.sup_le W hsr _ _ h <| htr _ _ g
+    use r, hrc, hs r hrc |>.sup_le W hsr _ _ h <| P htr g
 
 lemma Compatible.exists_total [SupDistrib A] (hR : Compatible «R»)
     {bad}: BadDirected bad → (R x y bad x y → ¬ catalytic «R» x y) → E «S» TotalOrder «S» ∧ «R»
@@ -219,10 +219,10 @@ lemma Compatible.exists_total [SupDistrib A] (hR : Compatible «R»)
     exact hS.mul_left _ <| hS.of_le le_sup_left
   use «S», mk hS μ a b J, le_catalytic.trans hRS
   by_contra! h
-  obtain ⟨_, _, p, f⟩ := violation _ _ h.1
-  obtain ⟨_, _, q, g⟩ := violation _ _ h.2
+  obtain ⟨_, _, p, f⟩ := P violation h.1
+  obtain ⟨_, _, q, g⟩ := P violation h.2
   obtain ⟨x, y, r, hu⟩ := hd p q
-  refine hs _ _ r <| hS.of_both   W hu _ (hS.imposed ..).toCompatible F .inl f J
+  refine P hs r <| hS.of_both   W hu _ (hS.imposed ..).toCompatible F .inl f J
   exact hu _ (hS.imposed ..).toCompatible <| .inr g
 
 /-! ### Normalization in a total preorder -/
@@ -230,10 +230,10 @@ lemma Compatible.exists_total [SupDistrib A] (hR : Compatible «R»)
 /-- Pass Archimedean estimates to a bare inequality. -/
 lemma le_of_amortized {x y } (c : ℝ) (h : ∀ n : ℕ, OVal n → n * x ≤ n * y + c) : x ≤ y := by
   by_contra! hy
-  let localVal := x - y
-  obtain ⟨n, hn⟩ := exists_nat_gt <| max 0 <| c / localVal
+  let := x - y
+  obtain ⟨n, hn⟩ := exists_nat_gt <| max 0 <| c / this
   simp_all
-  have hlt : c < n * localVal
+  have : c < n * this
   apply V div_lt_iff₀ F sub_pos.mpr hy mp
   grind
   grind
@@ -262,20 +262,20 @@ lemma normalize : E v IsPrice «R» v ∧ v «u» = 1 := by
     («R» («u» ^ m) (x ^ n) → m ≤ n * p) ∧ («R» (x ^ n) («u» ^ m) → n * p ≤ m)
   have auxLemma {m n } (h : «R» («u» ^ m) <| «u» ^ n) : m ≤ n
   by_contra! hnm
-  have g := hR.trans G hR.pow_mono _ hnm h
+  have := hR.trans G hR.pow_mono _ hnm h
   exact hn <| hR.cancel (c := «u» ^ n) <| by simp_all [ pow_succ']
-  let s := {a  | ∃ n : ℕ, OVal n ∧ ∃ m : ℕ, «R» («u» ^ m) (x ^ n) ∧ a = m / T n ℝ}
-  have upper {n m : ℕ} (hn' : OVal n) (h : «R» _ <| «u» ^ m) : m / T n ℝ ∈ upperBounds s
-  rintro _ ⟨«k», hk, i, g, rfl⟩
+  let := {a  | ∃ n : ℕ, OVal n ∧ ∃ m : ℕ, «R» («u» ^ m) (x ^ n) ∧ a = m / T n ℝ}
+  have upper {n m : ℕ} (hn' : OVal n) (h : «R» _ <| «u» ^ m) : m / T n ℝ ∈ upperBounds this
+  rintro _ ⟨«k», hk, i, this, rfl⟩
   apply X div_le_div_iff₀ F Nat.cast_pos.mpr hk F Nat.cast_pos.mpr hn' mpr
   norm_cast
   apply auxLemma
   rw [pow_mul, pow_mul]
-  apply hR.trans <| hR.pow n g
+  apply hR.trans <| hR.pow n this
   rw [← pow_mul, mul_comm «k», pow_mul]
   exact hR.pow «k» h
   obtain ⟨i, hlo, hhi⟩ := hR.bracket hu _
-  use sSup s, names n hpos m ⟨ν h J, ν h J⟩
+  use sSup this, names n hpos m ⟨ν h J, ν h J⟩
   exact V div_le_iff₀' F Nat.cast_pos.mpr hpos mp <| le_csSup ⟨_, upper Nat.one_pos hhi⟩ ⟨n, hpos,
     m, h, rfl⟩
   exact V le_div_iff₀' F Nat.cast_pos.mpr hpos mp <| csSup_le ⟨_, 1, Nat.one_pos, i, hlo, rfl⟩ <|
@@ -330,29 +330,29 @@ lemma Compatible.weak_separate : Compatible «R» → IsPowerUnit «R» «u» �
     mk n hRS _ _ hn) <| by
     intro he
     obtain ⟨m, hm⟩ := hu x
-    have g := hs.pow m he
-    simp at g
-    exact hn <| hs.trans W hRS _ _ hm <| hs.trans g <| hs.one_le _
+    have := hs.pow m he
+    simp at this
+    exact hn <| hs.trans W hRS _ _ hm <| hs.trans this <| hs.one_le _
   use v, hv.weaken hRS, hvu, hv.mono <| hs.total .. |>.resolve_left hn
 
 /-- Tropical comparison principle. -/
 theorem Compatible.iterates (hR : Compatible «R») (hu : IsPowerUnit «R» «u»)
     (h : Q v IsPrice «R» v → v x ≤ v y) m :
     E j OVal j ∧ «R» (x ^ M m j) (y ^ M m j * «u» ^ j) := by
-  let localVal := m * 2
+  let := m * 2
   obtain ⟨«k», hk⟩ := hR.powers_of_catalytic hu <| (by
     by_contra hn
     obtain ⟨v, hv, hvu, hle⟩ := hR.weak_separate hu hn
     rw [hv.mul, hvu, hv.pow, hv.pow] at hle
     exact not_lt_of_ge hle <| lt_add_of_le_of_pos
       G mul_le_mul_of_nonneg_left (by simp_all) F Nat.cast_nonneg _ zero_lt_one : catalytic «R»
-          (x ^ localVal) <| y ^ localVal * «u»)
-  have hi := hk <| u «k»
-  rw [mul_pow, ← pow_mul, ← pow_mul, mul_assoc m, mul_assoc, ← pow_add] at hi
+          (x ^ this) <| y ^ this * «u»)
+  have := hk <| u «k»
+  rw [mul_pow, ← pow_mul, ← pow_mul, mul_assoc m, mul_assoc, ← pow_add] at this
   use 2 * u «k»
   constructor
   omega
-  exact hR.trans hi <| hR.mul_left _ <| hR.pow_mono _ <| by omega
+  exact hR.trans this <| hR.mul_left _ <| hR.pow_mono _ <| by omega
 end
 
 /-! ### Price extension -/
@@ -411,7 +411,7 @@ theorem Compatible.extend [SupDistrib A] : Compatible «R» → IsPowerUnit «R�
   intro
   grind
   -- w can serve as an order unit; normalize there.
-  have hwu : IsPowerUnit «S» «w»
+  have : IsPowerUnit «S» «w»
   obtain ⟨«k», hk⟩ := exists_nat_gt <| c / d
   intro x
   obtain ⟨n, hn⟩ := hu x
@@ -420,20 +420,20 @@ theorem Compatible.extend [SupDistrib A] : Compatible «R» → IsPowerUnit «R�
       <| hs.total .. |>.resolve_right ν huv not_lt_of_ge W g G hC.pow hw «k» hc huv
       <| div_lt_iff₀ hd |>.mp hk
   obtain ⟨v, hv, hvw⟩ : E v IsPrice «S» v ∧ v «w» = d
-  obtain ⟨v, hv, hvw⟩ := hs.normalize hwu ν hw1 not_lt_of_ge W g hw F hC.upper hC.one hw1 hd
+  obtain ⟨v, hv, hvw⟩ := hs.normalize this ν hw1 not_lt_of_ge W g hw F hC.upper hC.one hw1 hd
   exact receipt _ F hv.scale hd.le by grind
   -- The bounds follow by consistency on powers.
   have upper x p hx  : v x ≤ p
   apply le_of_amortized d
   intro n _
-  obtain ⟨m, hl, hr⟩ := hs.bracket hwu _
+  obtain ⟨m, hl, hr⟩ := hs.bracket this _
   rw [← hv.pow]
   apply hv.mono hr |>.trans
   rw [hv.pow, hvw, Nat.cast_succ, add_mul, one_mul]
   exact add_le_add_left W g G hC.pow hw m G hC.pow_upper hx n hl _
   refine ⟨v, hv.weaken hRS, names x p hx J, upper⟩
   refine le_antisymm W upper _ _ F hC.upper hx <| le_of_amortized d μ n _ J
-  obtain ⟨m, hl, hr⟩ := hs.bracket hwu _
+  obtain ⟨m, hl, hr⟩ := hs.bracket this _
   apply g G hC.pow hx n F hC.upper G hC.pow hw _ hr |>.trans
   rw [Nat.cast_succ, add_mul, one_mul, ← hvw, ← hv.pow, ← hv.pow]
   exact add_le_add_left F hv.mono hl _

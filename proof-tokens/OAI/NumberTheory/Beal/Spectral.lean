@@ -121,8 +121,8 @@ def psi (band : Band)  :=
 
 /-- Flag norm penalty determined by the metric `M`. -/
 def «fee» «M»   :=
-  let a : Fin 2 → ℂ := (F.α ·)
-  log ‖M.det‖ / 4 + log ‖ a ᵥ* «M»⁻¹ ⬝ᵥ a‖ / 2
+  let : Fin 2 → ℂ := (F.α ·)
+  log ‖M.det‖ / 4 + log ‖ this ᵥ* «M»⁻¹ ⬝ᵥ this‖ / 2
 
 def Null  := F.w = 0 ∧ F.c = 0 ∧ F.d = 0
 end Flag
@@ -136,8 +136,8 @@ def delta (v : FinPlace K) (z : Fin 2 → K)  := -log G max w v.abv z 0 w v.abv 
 
 /-- Sensor comparison fee after Gaussian normalization. -/
 def theta :=
-  let q := band.hi / band.lo
-  (1 - eulerMascheroniConstant + q / C q 1 * log q - log C q 1) / 2 -
+  let := band.hi / band.lo
+  (1 - eulerMascheroniConstant + this / C this 1 * log this - log C this 1) / 2 -
     log M M 2 π F exp 1 / 2
 
 /-- Input data for the spectral inequality. Includes padding: the
@@ -161,8 +161,8 @@ namespace Input
 variable (s : Input K)
 abbrev Rows := Fin s.m ⊕ Fin 2
 def Xi (σ : K →+* ℂ)  :=
-  let «T» := s.L.map (σ ·)
-  1 + «T»ᴴ * «T»
+  let := s.L.map (σ ·)
+  1 + thisᴴ * this
 
 def j  := 𝔼 σ , log ‖ V s.Xi σ det‖ / 2
 variable (v : FinPlace K)

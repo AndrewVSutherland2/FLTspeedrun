@@ -60,10 +60,10 @@ lemma factorization (n : ℕ) : HasPrimeSum (n.factorization ·.val) <| log n :=
   refine finsum_subtype_eq_finsum_cond (f := ν p n.factorization p * log p)
     Nat.Prime |>.trans <| finsum_cond_eq_sum_of_cond_iff _ J
   intro p hp
-  have ne : n.factorization p ≠ 0
+  have : n.factorization p ≠ 0
   intro h; simp [h] at hp
-  apply iff_of_true _ <| Finsupp.mem_support_iff.mpr ne
-  by_contra h; exact ne <| Nat.factorization_eq_zero_of_not_prime n h
+  apply iff_of_true _ <| Finsupp.mem_support_iff.mpr this
+  by_contra h; exact this <| Nat.factorization_eq_zero_of_not_prime n h
 
 lemma two : HasPrimeSum (if ·.val = 2 then 1 else 0) <| log 2 := by
   simpa [Nat.prime_two.factorization, Finsupp.single_apply, eq_comm] using factorization 2

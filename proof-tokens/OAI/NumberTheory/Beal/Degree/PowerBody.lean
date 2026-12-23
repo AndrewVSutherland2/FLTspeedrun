@@ -49,20 +49,20 @@ theorem pow_mem [Finite «X»] (hf : Q x L.av F f x ≤ 1) {h } i
       M.comap Res LinearMap.mulLeft) <| by
         let := Fintype.ofFinite «X»
         let a x : L.int := mk _ hf x
-        let p  := ∏ x, C Polynomial.X w «C» a x
+        let  := ∏ x, C Polynomial.X w «C» a x
         exact (by
-          rw [← Submodule.span_range_natDegree_eq_adjoin (monic_prod_of_monic _ _ μ x _
+          rw [← Submodule.span_range_natDegree_eq_adjoin (P monic_prod_of_monic μ x _
               monic_X_sub_C
             _) (by
           funext x
           rw [map_prod, Finset.prod_apply]
           apply Finset.prod_eq_zero <| Finset.mem_univ x
           simp
-          exact sub_self _ : Polynomial.aeval f p = 0), (by simp [ p] :
-            p.natDegree = Nat.card «X»)]
+          exact sub_self _ : Polynomial.aeval f this = 0), (by simp [ this] :
+            this.natDegree = Nat.card «X»)]
           apply Submodule.span_mono
           intro y hy
-          let : DecidableEq <| «X» → L.K := μ _ _ Classical.propDecidable _
+          let : DecidableEq <| «X» → L.K := k k Classical.propDecidable _
           obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hy
           exact .intro ⟨j,Finset.mem_range.mp hj⟩ rfl : (Algebra.adjoin ..).toSubmodule ≤
               Submodule.span
@@ -100,11 +100,11 @@ include h in
 theorem Closed.add_le {A «B» } (ha : A ≤ «M») (hb : «B» ≤ «M») :
     A + «B» ≤ «M» := add_le_add ha hb |>.trans h.le
 theorem Closed.sum {s } {A : I → Leg L «X»} : (Local i s V A i Closed) → (fee i  s A i).Closed :=
-  Finset.sum_induction _ _ (μ _ _ Closed.add) closed_zero
+  P Finset.sum_induction (k k Closed.add) closed_zero
 include h in
 theorem Closed.sum_le {s } {A : I → Leg ..}
     (hle : Local i s A i ≤ «M») : fee i  s A i ≤ «M» :=
-  Finset.sum_induction _ (· ≤ «M») (μ _ _ h.add_le) M.nonneg hle
+  Finset.sum_induction _ (· ≤ «M») (k k h.add_le) M.nonneg hle
 
 theorem const_mem («M»: Leg ..) a (ha: L.av a ≤ 1): (fun _: «X» => a) ∈ M.space:=
     (funext k mul_one _: a • 1 = k a) ▸ L.smul_mem ha M.one
@@ -156,13 +156,13 @@ theorem gen_series : (Q x L.av F f x ≤ 1) → pen 0 = 0 → Monotone pen →
     (series L f pen).Gen ν i L.scl F pen i • f ^ i :=
   by
   intro hf h hm
-  have H := gen_series_card L f h
+  have := gen_series_card L f h
   apply le_antisymm
   rw [Submodule.span_le, Set.range_subset_iff]
   intro i
   apply L.pow_mem hf
-  exact names j hji hj L.shrink_scl F hm hji <| H.mem mk j hj
-  exact H ▸ Submodule.span_mono (Set.range_subset_iff.mpr ν i .intro i.val rfl)
+  exact names j hji hj L.shrink_scl F hm hji <| this.mem mk j hj
+  exact this ▸ Submodule.span_mono (Set.range_subset_iff.mpr ν i .intro i.val rfl)
 
 theorem comap_series [Finite Y] (hf : Q x L.av F f x ≤ 1) (h : pen 0 = 0)
     (hm : Monotone pen) (p : Y → «X») : (series L f pen).comap p = series L (f ∘ p) pen :=
@@ -196,11 +196,11 @@ theorem comap_power [Finite Y] (hf : Q x L.av F f x ≤ 1) (p : Y → «X») :
 
 @[simp] theorem closed_power L (f : «X» → L.K) : power L f |>.Closed := by
   by_cases hf : Q x L.av F f x ≤ 1
-  have h := gen_power hf
+  have := gen_power hf
   apply Closed.of_le
-  apply h.add h |>.le
+  apply this.add this |>.le
   intro ij
-  simpa  [pow_add] using h.mem <| ij.1+ij.2
+  simpa  [pow_add] using this.mem <| ij.1+ij.2
   rw [power, ite_eq_right hf]; exact closed_zero
 
 theorem Closed.power_le (h : M.Closed) (hf : f ∈ M.space) : power L f ≤ «M» := by
@@ -213,7 +213,7 @@ include hf in
 theorem power_add_le (hg : Q x L.av F g x ≤ 1) :
     power L B f g ≤ power L f + power L g :=
   (closed_power .. |>.add <| closed_power ..).power_le
-    <| Submodule.add_mem _ W le_add_left _ _ F mem_power hf <| le_add_right _ _ <| mem_power hg
+    <| Submodule.add_mem _ W le_add_left _ _ F mem_power hf <| P le_add_right <| mem_power hg
 
 theorem power_smul_le {a b } (hab : L.av a ≤ L.av b) (hb : Q x L.av M b  F f x ≤ 1) :
     power L (a • f) ≤ power L (b • f) :=
@@ -246,7 +246,7 @@ theorem slide_power_scl {s₀ s₁ sm t a₀ a₁ am } : sm = C 1 t*s₀ + t*s�
   subst am
   let c s (i : Fin <| Nat.card «X») := L.scl s ^ i.val
   have ne s i : c s i ≠ 0 := pow_ne_zero _ <| L.scl_ne_zero s
-  apply Slide.leg _ _ _ _ _ _ F ne _ F ne _ F ne _ w Leg.gen_power_smul_card int h₀
+  apply P P P Slide.leg F ne _ F ne _ F ne _ w Leg.gen_power_smul_card int h₀
     w Leg.gen_power_smul_card int h₁ <| Leg.gen_power_smul_card <| int hm
   intro
   simp  [c,  hs]

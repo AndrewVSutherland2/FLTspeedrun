@@ -70,18 +70,18 @@ lemma Base.homog (h : Base p) : Homog p :=
         <| by
           intro x
           rw [zoom, Price.scale_apply, inv_mul_le_iff₀ ht]
-          have g := convex h.dist (k 0) id ⟨ht.le, hle⟩ x
-          rw [Geodesic.pull_id, show p.pull _ x = 0 from Price.colocate ..] at g
-          simpa   using g) ht hle
+          have := convex h.dist (k 0) id ⟨ht.le, hle⟩ x
+          rw [Geodesic.pull_id, show p.pull _ x = 0 from Price.colocate ..] at this
+          simpa   using this) ht hle
     intro t ht x
     rcases ht.eq_or_lt with rfl|ht
     simp; exact Price.colocate ..
     rcases le_total t 1 with le|le
     exact small t ht le x
-    have g := small _ (by positivity) F inv_le_one_of_one_le₀ le <| Obj.map (t • ·) x
+    have := small _ (by positivity) F inv_le_one_of_one_le₀ le <| Obj.map (t • ·) x
     rw [Price.pull_apply, Obj.map_map, show _ ∘ (t • ·) = id from
-      funext k inv_smul_smul₀ ht.ne' _, Obj.map_id] at g
-    exact inv_mul_eq_iff_eq_mul₀ ht.ne' |>.mp g.symm : Homog p)
+      funext k inv_smul_smul₀ ht.ne' _, Obj.map_id] at this
+    exact inv_mul_eq_iff_eq_mul₀ ht.ne' |>.mp this.symm : Homog p)
 
 /-! ### Finite test for minimality -/
 
@@ -101,13 +101,13 @@ lemma compactness {H } (h : Base H) tgt :
         (Local x «B» p x ≤ H x + η) → H tgt - 1/8 ≤ p tgt := by
   by_contra! bad
   -- Take a sufficiently fine net of counterexamples.
-  let «J» := Finset Plane × Finset G Obj K Plane × ℕ
-  let «F» : Ultrafilter «J» := Ultrafilter.of <| atTop ×ˢ atTop ×ˢ atTop
-  have f : T «F» F Filter «J» ≤ atTop ×ˢ atTop ×ˢ atTop := Ultrafilter.of_le _
+  let := Finset Plane × Finset G Obj K Plane × ℕ
+  let «F» : Ultrafilter this := Ultrafilter.of <| atTop ×ˢ atTop ×ˢ atTop
+  have f : T «F» F Filter this ≤ atTop ×ˢ atTop ×ˢ atTop := Ultrafilter.of_le _
   have ta  := tendsto_fst.mono_left f
-  let η (i : «J»)  := min cap 1  T u i.2.2 ℝ <| 1/4
+  let η (i : this)  := min cap 1  T u i.2.2 ℝ <| 1/4
   choose p hd hb hlo using ν i bad i.1 i.2.1 F η i (by positivity) <| min_le_right ..
-  have lim  := by
+  have  := by
     have := (tendsto_one_div_add_atTop_nhds_zero_nat.comp <| tendsto_snd.comp
       tendsto_snd |>.mono_left f).min
       <| tendsto_const_nhds (x := T 1 ℝ /4)
@@ -116,20 +116,20 @@ lemma compactness {H } (h : Base H) tgt :
   obtain ⟨q, hq, lq⟩ := Geodesic.proper.ultrafilter_le_nhds_of_tendsto (by
     refine tendsto_map'_iff.mpr <| tendsto_pi_nhds.mpr ν a tendsto_pi_nhds.mpr ν b
         tendsto_iff_dist_tendsto_zero.mpr <| squeeze_zero'
-        (Eventually.of_forall k dist_nonneg) J lim
+        (Eventually.of_forall k dist_nonneg) J this
     filter_upwards [ta.eventually <| eventually_finset_mem_atTop a,
       ta.eventually <| eventually_finset_mem_atTop b] with i ha hb'
     exact hd i a ha b hb' : Tendsto Price.d (F.map p : Filter <| Price K Plane) <| 𝓝 dist)
   have l x := Price.continuous_eval x |>.tendsto q |>.comp <| lq
-  have eq  := by
+  have  := by
     apply h.minimal q hq
     intro x
     rw [← add_zero <| H x]
-    apply le_of_tendsto_of_tendsto F l x <| tendsto_const_nhds.add lim
+    apply le_of_tendsto_of_tendsto F l x <| tendsto_const_nhds.add this
     filter_upwards [tendsto_fst.comp tendsto_snd |>.mono_left f |>.eventually <|
       eventually_finset_mem_atTop x] with i hi
     exact hb i x hi
-  have low := le_of_tendsto' F l tgt (hlo · |>.le)
+  have := le_of_tendsto' F l tgt (hlo · |>.le)
   grind
 
 /-! ### Reduction to certified placement -/
@@ -190,13 +190,13 @@ lemma reduction (win : ∀ {ι } [Fintype ι] [Nonempty ι] (c : Challenge K ι)
   let v : D → Plane := Subtype.val
   let f := Function.invFun v
   have e {a} ha : v _ = a := Function.invFun_eq mk G .«mk» _ ha rfl
-  have vk : v ∘ f ∘ s = s := funext (e <| .inr <| .inl <| .inl <| mem_range_self ·)
+  have : v ∘ f ∘ s = s := funext (e <| .inr <| .inl <| .inl <| mem_range_self ·)
   use D, (finite_range s |>.union A.finite_toSet |>.union <| B.finite_toSet.biUnion
-      μ x _ x.finite_supp).insert _ |>.fintype, .intro mk 0 mem_insert .., v, f ∘ s, vk,
+      μ x _ x.finite_supp).insert _ |>.fintype, .intro mk 0 mem_insert .., v, f ∘ s, this,
           B.image
         <| Obj.map f, η, hη, le
   intro q dq test
-  rw [Price.pull_apply, Obj.map_map, vk, ← Obj.map_map]
+  rw [Price.pull_apply, Obj.map_map, this, ← Obj.map_map]
   apply g <| q.pull f
   intro a ha b hb
   specialize dq F f a <| f b
@@ -204,8 +204,8 @@ lemma reduction (win : ∀ {ι } [Fintype ι] [Nonempty ι] (c : Challenge K ι)
   rwa [Price.d_pull]
   intro x hx
   specialize test _ <| Finset.mem_image_of_mem _ hx
-  have eq : EqOn (v ∘ f) id x.supp := μ _ hi e <| .inr <| .inr <| mem_iUnion₂_of_mem hx hi
-  simpa  [Obj.map_map, Obj.map_congr eq, Obj.map_id] using test
+  have : EqOn (v ∘ f) id x.supp := μ _ hi e <| .inr <| .inr <| mem_iUnion₂_of_mem hx hi
+  simpa  [Obj.map_map, Obj.map_congr this, Obj.map_id] using test
   obtain ⟨«w», p⟩ := win ⟨H, h, v, _, _, Finset.mem_insert_self .., η, pos, le,
       names q g e cert q g μ x hx e x
         <| Finset.mem_insert_of_mem <| Finset.mem_union_left _ hx⟩
@@ -278,15 +278,15 @@ abbrev device [Nonempty ι] : Device K ι <| Boundary ι r := ⟨_,
     place,
     scaffold K ι r b,
     by
-        simpa only [Raw.pi_obj] using prod_ne_zero_iff.mpr μ _ _ Raw.label_ne _ _ _,
-    ν x or_iff_not_imp_left.mpr (support _ _ _ _ x · |>.1)⟩
+        simpa only [Raw.pi_obj] using prod_ne_zero_iff.mpr k k P Raw.label_ne _,
+    ν x or_iff_not_imp_left.mpr (P P support x · |>.1)⟩
 
 variable {K ι r b}
 /-- Baseline expense from corners (divided by J). -/
 def baseline (p : Price K <| Boundary ι r)  := r.side * S c p.width F pins c
 
 lemma continuous_baseline : Continuous (baseline : Price K G Boundary ι r → _) :=
-  continuous_const.mul <| continuous_finsetSum _ μ _ _ Price.continuous_eval _
+  continuous_const.mul <| continuous_finsetSum _ k k Price.continuous_eval _
 lemma expense (q : Price ..) :
     q (scaffold K ι r b).obj =
       «J» ι r b * (r.side * S c q.width G span b c) := by
@@ -294,7 +294,7 @@ lemma expense (q : Price ..) :
   change S c S _ q.width G span b c = _
   simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_mul, ← mul_sum]
   ring
-  exact μ _ _ Raw.label_ne _ _ _
+  exact k k P Raw.label_ne _
 
 lemma expense_le (q : Price ..)
     (h : Q c q.width G span b c ≤ V q.pull Sum.inl width F pins c) :
@@ -322,19 +322,18 @@ lemma rough [Nonempty ι] {B' } f p :
       let q := q'.pull <| Sum.map f id
       q (scaffold ..).obj ≤ budget ι r * «J» ι r b * p.width f ∧
         R i «W» q (device K ι r b |>.place i «W») = 0 := by
-  let a := anchor (ι := ι) r 0
-  let «k» : B' ⊕ Hidden ι r b → B' := Sum.elim id k f a
-  use p.pull «k»
+  let := anchor (ι := ι) r 0
+  use p.pull (Sum.elim id k f this)
   constructor
   rw [← Price.pull_comp]; exact Geodesic.pull_id p
   rw [← Price.pull_comp]
-  have hw c : (p.pull <| «k» ∘ Sum.map f id).width G span b c ≤ p.width f
+  have hw c : (p.pull <| (Sum.elim id k f this) ∘ Sum.map f id).width G span b c ≤ p.width f
   rw [Price.width_pull]
   apply Price.width_mono
   rintro _ ⟨z|x, rfl⟩
   use pins c z
   rfl
-  use a
+  use this
   rfl
   constructor
   rw [expense]
@@ -368,8 +367,9 @@ abbrev outline (r : Batch) : Outline c.H := ⟨_,
     (by
       have auxLemma r «W» : r.h * V c.ref r pull F far r «W» = c.price «W»
       rw [ref, ← Price.pull_comp]
-      have e : refPos r c.v ∘ far r = (T r.n ℝ • c.v ·) := rfl
-      rw [e, c.base.homog.place r.pos_real.le, ← mul_assoc, mul_comm r.h, r.n_mul_h, one_mul, price]
+      have : refPos r c.v ∘ far r = (T r.n ℝ • c.v ·) := rfl
+      rw [this, c.base.homog.place r.pos_real.le, ← mul_assoc, mul_comm r.h, r.n_mul_h, one_mul,
+          price]
       filter_upwards [(by
         refine eventually_all.mpr ν i eventually_all.mpr ν j J
         rw [← c.base.dist, ← Price.d_pull]
@@ -379,15 +379,15 @@ abbrev outline (r : Batch) : Outline c.H := ⟨_,
             continuous_baseline (ε := 1/8) <| by norm_num, (by
         apply eventually_all_finset _ |>.mpr
         intro «W» _
-        have cont : Continuous fun p : Price .. => r.h * p.pull F far r «W» :=
+        have : Continuous fun p : Price .. => r.h * p.pull F far r «W» :=
           continuous_const.mul <| Price.continuous_eval _
-        exact cont.tendsto _ |>.eventually
+        exact this.tendsto _ |>.eventually
           <| ge_mem_nhds <| by rw [auxLemma]; exact lt_add_of_pos_right _ c.pos: tail p F 𝓝 _
               Local «W» c.L r.h * p.pull F far r «W» ≤ c.price «W» + c.η)]
         with p hp' hb h'
       use hp' : tail p w 𝓝 c.ref r c.Near p),
     baseline <| c.ref r,
-    mul_nonneg (by positivity) <| sum_nonneg μ _ _ c.ref r |>.width_nonneg _,
+    mul_nonneg (by positivity) <| sum_nonneg k k c.ref r |>.width_nonneg _,
     budget ι r⟩
 
 /-- Coefficient of allowed distance to designated anchor, in bin units. -/
@@ -403,17 +403,17 @@ lemma Near.close {q : Price K <| Sites ..} (h : c.Near <| q.pull Sum.inl)
     (low : q (scaffold ..).obj ≤
       «J» ι r b * B w baseline q.pull Sum.inl F c.price c.T) (x : Hidden ι r b) :
     q.d F .inr x F .inl W mark r b x.val ≤ r.h^2 * c.allowance := by
-  let i : Cell .. := mk _ cell_box b.pos x.2
-  apply (Price.d_width q G span b i (.inr mk x rfl) <| .inl boxZero).trans
+  let : Cell .. := mk _ cell_box b.pos x.2
+  apply (Price.d_width q G span b this (.inr mk x rfl) <| .inl boxZero).trans
   rw [allowance, mul_add]
   exact (sub_le_iff_le_add'.mp <| by
     rw [expense, w mul_le_mul_iff_right₀ Nat.cast_pos.mpr Res J_pos, ← sub_le_iff_le_add',
       baseline, ← mul_sub, ← sum_sub_distrib] at low
     rw [← r.inv_side, le_inv_mul_iff₀ <| Nat.cast_pos.mpr r.side_pos]
     refine le_trans (mul_le_mul_of_nonneg_left J <| by positivity) low
-    exact single_le_sum (μ i _ sub_nonneg.mpr <| pins_le q i) <| mem_univ i).trans
+    exact single_le_sum (μ this _ sub_nonneg.mpr <| pins_le q this) <| mem_univ this).trans
         <| add_le_add (by
-          apply (Price.width_star _ _ <| anchor ..).trans
+          apply (P Price.width_star <| anchor ..).trans
           calc
             _ ≤ S _ (r.h^2 * extent c.v + r.h^2) := by
               apply sum_le_sum
@@ -455,13 +455,13 @@ lemma Smooth.sum (e : p.d = dist) {l m n f g }
   intro y hy
   calc
     _ = ∑ z ∈ (grid ..).image _, p.pull G stencil f z «T» := by
-      rw [sum_image fun _ _ _ _ => add_right_cancel]
+      rw [sum_image k k k k add_right_cancel]
       apply sum_congr rfl
       intro x _
       rw [show stencil (ν t f _) x = stencil f _ from
         funext ν i congrArg f <| add_right_comm ..]
     _ ≤ _ := by
-      apply sum_le_sum_of_subset_of_nonneg _ names _ _ _ Price.nonneg ..
+      apply sum_le_sum_of_subset_of_nonneg _ k k k Price.nonneg ..
       intro z hz
       obtain ⟨x, hx, rfl⟩ := mem_image.mp hz
       exact mem_grid.mpr ν i X add_lt_add_of_lt_of_le G mem_grid.mp hx i G mem_box.mp hy i

@@ -53,8 +53,8 @@ theorem VExact.add_of_lt [IsUltrametricDist K] : VExact p x a → VBound p y b �
     B x y a :=
   by
   intro hx hy h
-  have hlt := hx.norm_lt hy h
-  rw [VExact, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne', max_eq_left hlt.le, hx]
+  have := hx.norm_lt hy h
+  rw [VExact, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm this.ne', max_eq_left this.le, hx]
 
 theorem VExact.sub_of_ne [IsUltrametricDist K] : VExact p x a → VExact p y b → a ≠ b → VExact p
     C x y G min a b :=
@@ -181,9 +181,9 @@ theorem add (hy : j.Proxy y dy a) : j.Proxy B x y B dx dy a := by
 
 theorem neg : j.Proxy (-x) (-dx) a := by
   use hx.val.neg
-  have h := j.add_err hx.val.neg hx.val
-  rw [neg_add_cancel, D_zero] at h
-  apply h.add hx.err |>.neg.congr
+  have := j.add_err hx.val.neg hx.val
+  rw [neg_add_cancel, D_zero] at this
+  apply this.add hx.err |>.neg.congr
   ring
 
 theorem sub (hy : j.Proxy y dy a) : j.Proxy C x y C dx dy a := by
@@ -192,10 +192,10 @@ theorem sub (hy : j.Proxy y dy a) : j.Proxy C x y C dx dy a := by
 
 theorem mul (hy : j.Proxy y dy b) : j.Proxy M x y B M x dy   M y dx <| a+b := by
   use hx.val.mul hy.val
-  have h := j.mul x y
-  rw [← norm_mul] at h
-  have err : VBound .. := h.trans <| hx.val.mul hy.val
-  apply V V err.add F hx.val.coe.mul hy.err add F hx.err.mul hy.val.coe congr
+  have := j.mul x y
+  rw [← norm_mul] at this
+  have : VBound .. := this.trans <| hx.val.mul hy.val
+  apply V V this.add F hx.val.coe.mul hy.err add F hx.err.mul hy.val.coe congr
   ring
 
 theorem der_iff (h : b ≤ a) : VBound p F j.D x b ↔ VBound p dx b := by
@@ -207,13 +207,12 @@ theorem der_iff (h : b ≤ a) : VBound p F j.D x b ↔ VBound p dx b := by
 
 theorem inv (he : VExact p x a) :
     j.Proxy x⁻¹ (-(x : ℂ_[p])⁻¹^2 * dx) <| -a := by
-  have hv := he.inv.bound
-  use hv
-  have h := hx.mul <| j.proxy hv
-  rw [mul_inv_cancel₀ he.ne, add_neg_cancel] at h
+  use he.inv.bound
+  have := hx.mul <| j.proxy he.inv.bound
+  rw [mul_inv_cancel₀ he.ne, add_neg_cancel] at this
   apply he.coe.cancel_left
   simp
-  apply h.der_iff le_rfl |>.mp j.D_one |>.congr
+  apply this.der_iff le_rfl |>.mp j.D_one |>.congr
   simp  [PadicComplex.coe_eq]
   grind
 end Proxy
@@ -233,13 +232,13 @@ theorem JExact.mono (hx : JExact x a d) (h : e ≤ d) : JExact x a e :=
   mk hx.val ν j hx.der j |>.mono h
 include hx in
 theorem JBound.der_val : VBound p x d := by
-  let j : Jet p := ⟨(·),
+  let : Jet p := ⟨(·),
       by simp [PadicComplex.coe_eq],
       by
         intro x y
         simp  [PadicComplex.coe_eq]
         exact mul_comm .. |>.le⟩
-  simpa [VBound, j] using hx.der j
+  simpa [VBound, this] using hx.der this
 
 theorem JExact.le (hx : JExact x a d) : d ≤ a := hx.val.bound_iff.mp hx.bound.der_val
 
@@ -308,14 +307,14 @@ end
 
 theorem JExact.of_sq (hx : JExact (x^2) a <| a-d) (ht : VExact p T 2 F PadicAlgCl p b) :
     JExact x cap a 2 <| a/2-d-b := by
-  have he  := by simpa using hx.val.of_pow <| by decide
-  use he
+  have  := by simpa using hx.val.of_pow <| by decide
+  use this
   intro j
-  apply ht.coe.mul he.coe |>.cancel_left
-  have h := j.proxy he.bound |>.mul <| j.proxy he.bound
-  rw [← sq, ← two_mul, ← mul_assoc, add_halves] at h
+  apply ht.coe.mul this.coe |>.cancel_left
+  have := j.proxy this.bound |>.mul <| j.proxy this.bound
+  rw [← sq, ← two_mul, ← mul_assoc, add_halves] at this
   rw [PadicComplex.coe_eq, map_ofNat]
-  apply V V h.der_iff hx.le mp F hx.der j mono
+  apply V V this.der_iff hx.le mp F hx.der j mono
   linarith
 end
 
@@ -340,13 +339,13 @@ theorem JExact.natCast {n : ℕ} (hn : n ≠ 0) :
   generalize hm : padicValNat .. = m
   obtain ⟨«k»,hk⟩  := hm ▸ pow_padicValNat_dvd
   rw [hk, Nat.cast_mul, Nat.cast_pow]
-  have hLocal : JExact T p F PadicAlgCl p 1 <| 1-1
+  have : JExact T p F PadicAlgCl p 1 <| 1-1
   simp
   exact JBound.natCast p |>.exact VExact.self
-  have h' := hLocal.pow_loss m |>.bound.mul_loss <| JBound.natCast «k» |>.mono le_rfl <| by
+  have := this.pow_loss m |>.bound.mul_loss <| JBound.natCast «k» |>.mono le_rfl <| by
     norm_num
-  simp at h'
-  exact h'.der
+  simp at this
+  exact this.der
 
 theorem JExact.intCast {n : ℤ} (hn : n ≠ 0) :
     JExact T n F PadicAlgCl p G padicValInt p n <| padicValInt p n - 1 := by
@@ -378,7 +377,7 @@ theorem peel_sq_aux (hl : ‖x-y‖ ≤ ‖x+y‖) : JExact C x y C m «w» <| m
   let localVal' := x+y
   have eq : localVal' - localVal = 2*y
   ring
-  have hle : ‖2*y‖ ≤ ‖localVal'‖
+  have : ‖2*y‖ ≤ ‖localVal'‖
   rw [← eq, sub_eq_add_neg]
   apply IsUltrametricDist.norm_add_le_max .. |>.trans
   rw [norm_neg, max_eq_left hl]
@@ -387,27 +386,27 @@ theorem peel_sq_aux (hl : ‖x-y‖ ≤ ‖x+y‖) : JExact C x y C m «w» <| m
   simp
   apply hx.val.bound.of_norm_le
   rw [sq_sub_sq, norm_mul, norm_mul <| localVal']
-  exact mul_le_mul_of_nonneg_right hle <| norm_nonneg _
+  exact mul_le_mul_of_nonneg_right this <| norm_nonneg _
   -- Keep full precision by differentiating the product z(z + 2y) at z = x - y.
   -- The coefficient of dz is 2x and the remaining term z d(2y) has order m-1.
   have h₂v : VExact p localVal' «w»
   refine le_antisymm J <| by rwa [← he.val]
   rw [← sub_add_cancel localVal' _, eq]
   exact he.val.bound.add <| near.mono hm'
-  have h₁v := hx.val.div h₂v
-  rw [sq_sub_sq, mul_div_cancel_left₀ _ h₂v.ne] at h₁v
+  have := hx.val.div h₂v
+  rw [sq_sub_sq, mul_div_cancel_left₀ _ h₂v.ne] at this
   exact (by
     use near
     intro j
     have h := j.proxy near |>.mul <| j.proxy near |>.mono hm' |>.add <| j.proxy he.val.bound
     rw [show localVal*B localVal M 2 y = x^2-y^2 by ring, sub_add_cancel] at h
-    have rem := near.coe.mul <| he.der j
-    simp at rem
+    have := near.coe.mul <| he.der j
+    simp at this
     apply ht.coe.mul (by simpa using hy.val.add_of_lt near <| sub_pos.mpr hm : ).coe |>.cancel_left
     rw [show «w» + 0 + C C m «w»  1 = m-1 by ring]
-    apply V V h.der_iff G sub_le_self m zero_le_one mp F hx.der j sub rem |>.congr
+    apply V V h.der_iff G sub_le_self m zero_le_one mp F hx.der j sub this |>.congr
     simp  [PadicComplex.coe_eq, map_ofNat]
-    ring : JBound ..).exact h₁v
+    ring : JBound ..).exact this
 
 theorem JExact.peel_sq :
     JExact C x y C m «w» C C m «w»  1 ∨ JExact B x y C m «w» C C m «w»  1 := by

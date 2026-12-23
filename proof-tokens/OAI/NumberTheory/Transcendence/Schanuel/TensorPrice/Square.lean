@@ -124,11 +124,11 @@ lemma represent {f : «X» n → K} : (n, Raw.of X target K n lay f |>.obj) ∈ 
   simp
   obtain ⟨g, hg, small, hprod⟩ := factor_mask hk h01
   let «G» s  := names x i a g s (diag K i i a a,same x)
-  use ⟨«u»,v,e.le,«G» 0,«G» 1,«G» 2,«G» 3,names _ _ _ small ..,names _ _ _ small ..,
-    names _ _ _ small ..,names _ _ _ small ..⟩
+  use ⟨«u»,v,e.le,«G» 0,«G» 1,«G» 2,«G» 3,k k k small ..,k k k small ..,
+    k k k small ..,k k k small ..⟩
   intro x
-  have r : f x = ∑ᶠ y, (bdry ..).val y * «k» (y,x) := hval x
-  rw [r, finsum_eq_sum_of_fintype, diag_sum ..]
+  have : f x = ∑ᶠ y, (bdry ..).val y * «k» (y,x) := hval x
+  rw [this, finsum_eq_sum_of_fintype, diag_sum ..]
   simp only [rel,Term.contract,Int.cast_sum]
   refine Finset.sum_congr rfl μ i _ Finset.sum_congr rfl μ j _ J
   rw [Finset.sum_comm]
@@ -145,8 +145,8 @@ lemma small_card {n D N: ℕ}: OVal D → 2*D ≤ n → T N ℝ ≤ eK M cap 1 M
   suffices he : 1 / M 2  T D ℝ * n ≤ ↑ cap n D by
     exact_mod_cast h.trans <| Real.rpow_le_rpow_of_exponent_le (by norm_num) he
   rw [one_div, inv_mul_eq_div, div_le_iff₀ <| by positivity]
-  have x := Nat.mod_lt n hD
-  have y := Nat.mod_add_div n D
+  have := Nat.mod_lt n hD
+  have := Nat.mod_add_div n D
   rw [← mul_assoc, mul_comm _ 2, mul_assoc, mul_comm _ T D ℝ]
   exact_mod_cast by omega
 
@@ -156,14 +156,14 @@ lemma to_rule (h : AsymptoticSpan F cross K <| stock K) : CrossingRule := by
   obtain ⟨«B»,_,sub,bought⟩ := h.mask F live K u A (by positivity) cap 1 M 2 D <| by positivity
   filter_upwards [bought, eventually_ge_atTop _] with n tk hn
   rw [one_mul, zero_add] at tk
-  obtain ⟨«W»,card,mem,test⟩ := tk _ _ _ (pair_power ..).symm
+  obtain ⟨«W»,card,mem,test⟩ := P tk _ (pair_power ..).symm
   choose t eq using fun i : «W» => represent K
     <| masked_word <| words_mono sub <| mem _ i.property
-  let e := Fintype.equivFin ↥«W» |>.symm
-  refine ⟨_, (t <| e ·), J, J⟩
+  let := Fintype.equivFin ↥«W» |>.symm
+  refine ⟨_, (t <| this ·), J, J⟩
   simpa  using small_card hD hn card
   intro U inst a b c d f hf hz
-  let φ «u»  := P(a «u»,c «u»)(b «u»,d «u»)
+  let φ «u»  := ((a «u»,c «u»), (b «u»,d «u»))
   let g x := S «u» if φ «u» = x then f «u» else 0
   have pairSum (v : «X» n → ℤ) : S x g x * v x = S «u» f «u» * v F φ «u»
   simp [g, Finset.sum_mul,  Finset.sum_comm]
@@ -176,7 +176,7 @@ lemma to_rule (h : AsymptoticSpan F cross K <| stock K) : CrossingRule := by
   push_cast
   nlinarith
   have annih i : S x g x * rel F t i x = 0
-  obtain ⟨j,rfl⟩ := e.surjective i
+  obtain ⟨j,rfl⟩ := this.surjective i
   rw [pairSum]
   exact hz j
   change S «u» f «u» * Y F φ «u» = 0
@@ -187,9 +187,9 @@ lemma to_rule (h : AsymptoticSpan F cross K <| stock K) : CrossingRule := by
     rw [show «w» = ν x T Res rel K from funext <| eq mk «w» hw]
     simpa  using
       congrArg (Int.cast : ℤ → K) <| annih _
-  have hLocal : (target ..).val x = T F Y x K
+  have : (target ..).val x = T F Y x K
   by_cases h : x.1.1 = x.1.2 <;> by_cases g : x.2.1 = x.2.2 <;> simp [Y,wire,h]
-  exact congrArg _ hLocal.symm
+  exact congrArg _ this.symm
 end Square
 
 open OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Square in
@@ -199,17 +199,17 @@ lemma plane [NoCrossing] K [Field K] [CharZero K] :
   obtain ⟨p,h⟩ := (by
     by_contra! h
     exact NoCrossing.impossible <| to_rule K <| by
-      have auxLemma {a b } : bridge K a b ≠ 0 := Raw.edge_ne _ _ _ _
+      have auxLemma {a b } : bridge K a b ≠ 0 := P P Raw.edge_ne
       refine AsymptoticOrder.buy
-        (AsymptoticOrder.of_prices _ _ F Set.finite_singleton _ J
+        (P AsymptoticOrder.of_prices F Set.finite_singleton _ J
         (Set.finite_singleton _ |>.insert _) F live K J) rfl
       use cross K, rfl, mul_ne_zero auxLemma <| auxLemma
       rintro p _ rfl 
       have pair a b c d : p _ = p.d a b + p.d c d :=
         p.mul auxLemma <| auxLemma
-      have g : p F cross K ≤ max w p Side₁ K w p Side₂ K
+      have : p F cross K ≤ max w p Side₁ K w p Side₂ K
       simpa only [Raw.prod_obj, pair] using le_of_not_gt (h p ⟨0,2,1,3,·⟩)
-      rcases le_max_iff.mp g with g|g
+      rcases le_max_iff.mp this with this|this
       use Side₁ K, .inl rfl
       use Side₂ K, .inr rfl : ∃ p : Price .., NonTree p.d)
   exact Cube.Geodesic.plane p h

@@ -43,7 +43,7 @@ theorem width_scale [DecidableEq Plane] s {g } (hg : Z g) :
 def priceScale {v : AbsoluteValue K ℝ} («P» : PlanePrice v) {g : ℝ} (hg : OVal g) :
     PlanePrice <| powAbs v P.ultra <| inv_pos.mpr hg where
   val L «T» := scaleBot g⁻¹ <| P.val (L.map (g • ·)) «T»
-  ultra := powAbs_ultra _ _ _
+  ultra := P powAbs_ultra _
   val_eq_bot := by intros; rw [scaleBot_eq_bot, P.val_eq_bot]
   val_tmul L «M» «T» U := by rw [Layout.map_prod, P.val_tmul, scaleBot_add]
   val_smul L c «T» := by
@@ -54,7 +54,7 @@ def priceScale {v : AbsoluteValue K ℝ} («P» : PlanePrice v) {g : ℝ} (hg : 
       Real.log_rpow hx, scaleBot_coe]
   mono_kernel hf hi h := by
     apply scaleBot_mono <| inv_nonneg.mpr hg.le
-    apply P.mono_kernel _ _ h
+    apply P P.mono_kernel h
     simpa   using hf.map _
     intro i
     apply (Real.rpow_le_rpow_iff F v.nonneg _ zero_le_one <| inv_pos.mpr hg).mp
@@ -62,7 +62,7 @@ def priceScale {v : AbsoluteValue K ℝ} («P» : PlanePrice v) {g : ℝ} (hg : 
   width_nonneg := P.width_nonneg
   width_singleton := P.width_singleton
   direct {«X» I} _ _ {s L «T»} hs hL hT := by
-    rw [P.direct F hs.image _ _, soft_scale _ _ <| inv_pos.mpr hg,
+    rw [P.direct F hs.image _ _, P soft_scale <| inv_pos.mpr hg,
       width_scale _ hg.le, inv_mul_cancel_left₀ hg.ne']
     intro a ha i j x y hr
     obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp ha

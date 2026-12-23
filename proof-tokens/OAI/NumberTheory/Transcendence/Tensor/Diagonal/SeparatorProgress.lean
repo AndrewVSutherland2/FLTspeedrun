@@ -41,12 +41,13 @@ theorem Led.base «G» (n : «V» → I) : Function.Injective n → Led «G» n 
 theorem flood {«G» : Map «V»} {s t } (hs : G.induce s |>.Preconn) (h : Q v s v → t v)
     {x y : Subtype t} : s x → s y → V G.induce t Reach x y := by
   intro hx hy
-  let f : Subtype s → Subtype t := ν v mk v h _ v.property
-  apply hs ⟨x, hx⟩ ⟨y, hy⟩ |>.map f
+  let : Subtype s → Subtype t := ν v mk v h _ v.property
+  apply hs ⟨x, hx⟩ ⟨y, hy⟩ |>.map this
   intro d
   by_cases ha : s (G.flip (d.1.val, d.2)).1
   rw [G.induce_flip_of_pos s d ha]
-  simpa  [G.induce_flip_of_pos t (f d.1, d.2) <| h _ ha] using G.induce t |>.reach_flip (f d.1, d.2)
+  simpa  [G.induce_flip_of_pos t (this d.1, d.2) <|
+      h _ ha] using G.induce t |>.reach_flip (this d.1, d.2)
   rw [G.induce_flip_of_neg s d ha]
 
 variable [DecidableEq I] [Fintype «V»]
@@ -86,12 +87,12 @@ theorem Step.led : Step «G» p «Q» f → Led «G» n p → Led «G» n (f <| 
   use x, .refl _, hx.symm.trans x.property
   obtain ⟨d, hd, _, hd'⟩ := dart_of_pos
     <| Nat.pos_of_mul_pos_left <| Nat.zero_le _ |>.trans_lt <| h.heavy _ hx
-  have rz := G.induce _ |>.reach_flip ((⟨d.1, congrArg f hd |>.trans x.property⟩ : {v // f _ = i}),
+  have := G.induce _ |>.reach_flip ((⟨d.1, congrArg f hd |>.trans x.property⟩ : {v // f _ = i}),
     d.2)
-  rw [G.induce_flip_of_pos _ _
-    <| V X congrArg f hd' trans F h.idem _ trans x.property] at rz
+  rw [P G.induce_flip_of_pos
+    <| V X congrArg f hd' trans F h.idem _ trans x.property] at this
   exact receipt _ (flood F hp.part _ (μ _ e congrArg f e |>.trans x.property)
-      rfl hd |>.trans rz) hd'.trans x.property
+      rfl hd |>.trans this) hd'.trans x.property
   constructor
   intro i x y
   obtain ⟨x', r, he⟩ := toCenter ..
@@ -162,8 +163,8 @@ theorem layer m (a : I → ℕ) (ha : Q i a i ≤ m) :
 theorem Step.progress (h : Step «G» p «Q» f) (hp : G.Part p) {m}
     (hm : Q i load «G» p «Q» i ≤ m) {«k»} : G.Sparse «k» → let N := Nat.card «V»
     let x := «Q» * G.cross p
-    let y := «Q» * G.cross (f <| p ·)
-    x + 4096 * y ≤ 4096 * x + N + m * «k» := by
+    let := «Q» * G.cross (f <| p ·)
+    x + 4096 * this ≤ 4096 * x + N + m * «k» := by
   have auxLemma (h : Step «G» p «Q» f) (hp : G.Part p) 
     (hm: Q i load «G» p «Q» i ≤ m) : G.Sparse «k» → (S i S j if f i = i ∧ f j = j then 1024
         * «Q»
@@ -176,7 +177,7 @@ theorem Step.progress (h : Step «G» p «Q» f) (hp : G.Part p) {m}
   simp
   intro hs
   let a (ij : I × I) := if f ij.1 = ij.1 ∧ f ij.2 = ij.2 then 1024 * «Q» * wt «G» p ij.1 ij.2 else 0
-  let b := load «G» p «Q»
+  let := load «G» p «Q»
   have ha ij : a ij ≤ m
   unfold a
   split
@@ -184,27 +185,27 @@ theorem Step.progress (h : Step «G» p «Q» f) (hp : G.Part p) {m}
   exact Nat.zero_le _
   rw [← Fintype.sum_prod_type a, layer m _ ha]
   have hb t : (univ.filter (t < a ·)).card ≤
-      200 * ((univ.filter (t < b ·)).card + «k»)
+      200 * ((univ.filter (t < this ·)).card + «k»)
   refine card_le_card J |>.trans <| hs p hp _
   rintro ⟨i, j⟩ hij
-  have hij := mem_filter.mp hij |>.2
-  dsimp [a] at hij
-  split at hij
+  have := mem_filter.mp hij |>.2
+  dsimp [a] at this
+  split at this
   next e =>
     obtain ⟨d, hi, ne, hj⟩ := dart_of_pos (Nat.pos_of_ne_zero ν hx by
-      simp [hx] at hij : OVal wt «G» p i j)
+      simp [hx] at this : OVal wt «G» p i j)
     simp only [Map.mem_arcs, mem_filter, mem_univ, true_and]
-    refine ⟨hij.trans_le <| h.light i j e.1 e.2, J, ne, d, hi, hj⟩
-    rw [wt_symm] at hij
-    exact hij.trans_le <| h.light j i e.2 e.1
+    refine ⟨this.trans_le <| h.light i j e.1 e.2, J, ne, d, hi, hj⟩
+    rw [wt_symm] at this
+    exact this.trans_le <| h.light j i e.2 e.1
   omega
-  rw [←auxLemma, layer m b hm]
+  rw [←auxLemma, layer m this hm]
   simpa only [←mul_sum, sum_add_distrib, sum_const, card_range, nsmul_eq_mul, Nat.cast_id] using
     sum_le_sum (s := range m) μ t _ hb t
   intro hs
   let c i j := if f i = i ∧ f j = j then «Q» * wt «G» p i j else 0
   let s i j := if f i = i then 0 else «Q» * wt «G» p i j
-  have full : «Q» * G.cross p ≤ S i S j c i j + S i S j s i j + S i S j s i j
+  have : «Q» * G.cross p ≤ S i S j c i j + S i S j s i j + S i S j s i j
   conv_rhs => rhs; rw [sum_comm]
   rw [←sum_degree]
   simp only [degree, mul_sum, ←sum_add_distrib]
@@ -212,7 +213,7 @@ theorem Step.progress (h : Step «G» p «Q» f) (hp : G.Part p) {m}
   dsimp [c,s]
   rw [wt_symm ..]
   grind
-  have leaf : S i S j s i j ≤ 1024 * _
+  have : S i S j s i j ≤ 1024 * _
   rw [←mul_assoc, mul_sum]
   apply sum_le_sum
   intro i _
@@ -220,9 +221,9 @@ theorem Step.progress (h : Step «G» p «Q» f) (hp : G.Part p) {m}
   simp [s, hi]
   simp  [s, ite_eq_right hi, ←mul_sum]
   exact le_trans Res Nat.le_add_right X h.heavy i hi le
-  have center : 1024 * S i S j c i j ≤ 200 * («Q» * G.cross p + Nat.card «V» + m * «k»)
+  have : 1024 * S i S j c i j ≤ 200 * («Q» * G.cross p + Nat.card «V» + m * «k»)
   simpa  [mul_sum, c, mul_ite, mul_zero, mul_assoc] using auxLemma h hp hm hs
-  have rem := Nat.mul_le_mul_left «Q» (by
+  have := Nat.mul_le_mul_left «Q» (by
     simp_rw [←sum_degree, degree_coarsen]
     rw [sum_comm]
     simp  [sum_ite_eq, mem_univ, reduceIte, ←sum_add_distrib]
@@ -246,20 +247,20 @@ theorem iterates «G» n (hn : Function.Injective n)
   have auxLemma (x : ℕ → ℕ) «F» b
     (h : ∀ i < 4096 * b, x i + 4096 * x u i ≤ 4096 * x i + «F») :
     eK b * C F x M 4096 b «F» ≤ x 0
-  let y := (x · - «F»)
-  have hy i (hi : i < 4096 * b) : y i + 4096 * y u i ≤ 4096 * y i
+  let := (x · - «F»)
+  have hy i (hi : i < 4096 * b) : this i + 4096 * this u i ≤ 4096 * this i
   grind
-  have iter j i (hij : j + i ≤ 4096 * b) : i * y B j i + 4096 * y B j i ≤ 4096 * y j
+  have iter j i (hij : j + i ≤ 4096 * b) : i * this B j i + 4096 * this B j i ≤ 4096 * this j
   induction i with
   | zero => simp
   | succ i ih =>
-    have step := hy B j i <| by omega
-    have mono := Nat.mul_le_mul_left i <| by omega
+    have := hy B j i <| by omega
+    have := Nat.mul_le_mul_left i <| by omega
     grind
-  suffices ∀ b' ≤ b, eK b' * y _ ≤ x 0 from this b le_rfl
+  suffices ∀ b' ≤ b, eK b' * this _ ≤ x 0 from this b le_rfl
   intro b' hb'
   induction b' with
-  | zero => simp [y]
+  | zero => simp [this]
   | succ b' ih =>
     rw [pow_succ, mul_assoc, Nat.mul_succ]
     refine le_trans G Nat.mul_le_mul_left _ J <| ih <| by omega
@@ -272,28 +273,27 @@ theorem iterates «G» n (hn : Function.Injective n)
     rw [p0, pow_zero, one_mul]
     use .base _ _ hn
     intro i
-    have h : vol n i ≤ 1
+    have : vol n i ≤ 1
     simp  [vol,   card_le_one_iff]
     grind
-    exact Nat.add_le_add (Nat.mul_le_mul_left «Q» <| degree_le .. |>.trans <| by omega) h
+    exact Nat.add_le_add (Nat.mul_le_mul_left «Q» <| degree_le .. |>.trans <| by omega) this
   | succ t ih =>
     obtain ⟨ihg, ih⟩ := ih <| by omega
     obtain ⟨f, hf, e⟩ := hs t <| by omega
     rw [e, pow_succ', mul_assoc]
-    let localVal := p t
+    let := p t
     use hf.led ihg, ν i le_trans (calc
       _ ≤ _ := (by
         simp  [load]
         rw [← sum_filter, sum_add_distrib, ← mul_sum]
         apply Nat.add_le_add
-
         rw [degree_coarsen, ← sum_filter]
-        exact Nat.mul_le_mul_left «Q» <| sum_le_sum μ _ _ sum_le_sum μ _ _ by split <;> omega
+        exact Nat.mul_le_mul_left «Q» <| sum_le_sum k k sum_le_sum k k by split <;> omega
         simp only [vol]
         rw [sum_comm]
-        simp: load «G» (f <| localVal ·) «Q» i ≤ S j if f j = i then load «G» localVal «Q» j else 0)
-      _ ≤ S j ((if j = i then load «G» localVal «Q» j else 0) + 1024 * «Q»
-          * wt «G» localVal i j):= by
+        simp: load «G» (f <| this ·) «Q» i ≤ S j if f j = i then load «G» this «Q» j else 0)
+      _ ≤ S j ((if j = i then load «G» this «Q» j else 0) + 1024 * «Q»
+          * wt «G» this i j):= by
         apply sum_le_sum
         intro j _
         have := hf.heavy j
@@ -305,25 +305,24 @@ theorem iterates «G» n (hn : Function.Injective n)
   have reach t ht i  :=
     good t ht |>.2 i |>.trans <| X Nat.mul_le_mul_right _ G Nat.pow_le_pow_right
         (by decide) ht trans hK
-  have led := good _ le_rfl |>.1
+  have := good _ le_rfl |>.1
   constructor
-  exact led.part
-  exact led.leader
+  exact this.part
+  exact this.leader
   intro i
   rw [←vol_card]
   exact le_trans Res Nat.le_add_left <| reach _ le_rfl i
-
   intro «k» hk
-  let localVal' := Nat.card «V» + K * «k»
+  let := Nat.card «V» + K * «k»
   have raw t ht  :
       «Q» * G.cross F p t + 4096 * M «Q» w G.cross p u t ≤
-        4096 * M «Q» w G.cross p t + localVal'
+        4096 * M «Q» w G.cross p t + this
   obtain ⟨f, hf, e⟩ := hs t ht
   rw [e, ←add_assoc _]
   exact hf.progress (good t ht.le).1.part G reach t ht.le hk
-  have bound : «Q» * G.cross F p M 4096 b - localVal' ≤ Nat.card «V»
+  have : «Q» * G.cross F p M 4096 b - this ≤ Nat.card «V»
   apply Nat.le_of_mul_le_mul_left _ <| Nat.two_pow_pos b
-  exact auxLemma _ _ b raw |>.trans <| calc
+  exact P auxLemma b raw |>.trans <| calc
     «Q» * G.cross _ ≤ «Q» * Nat.card _ :=
       Nat.mul_le_mul_left _ <| Nat.card_le_card_of_injective _ Subtype.val_injective
     _ = 4*«Q» * Nat.card «V» := by

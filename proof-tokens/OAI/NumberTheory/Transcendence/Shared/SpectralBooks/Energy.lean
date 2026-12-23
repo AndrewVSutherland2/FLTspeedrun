@@ -47,10 +47,10 @@ def stride «k» (b : Bool) : (Σ _ : Fin «k», ℕ) ↪ ℕ where
   inj' := by
     rintro ⟨j,x⟩ _ he
     have hm := congrArg (· % «k») he
-    have hd := congrArg (· / «k») he
+    have := congrArg (· / «k») he
     simp  [ Nat.mod_eq_of_lt _] at hm
-    simp  [Nat.add_mul_div_left _ _ <| Fin.pos j] at hd
-    have hj  := by cases b <;> simpa using Fin.ext hm
+    simp  [P Nat.add_mul_div_left <| Fin.pos j] at this
+    have  := by cases b <;> simpa using Fin.ext hm
     grind
 
 def weave {«k» } b x := univ.sigma x |>.map <| stride «k» b
@@ -82,37 +82,37 @@ theorem count_pow_le {H «T»} {«k»: ℕ}: T «k» ℝ ^2 * H ≤ «T» → fe
   let f x : Bool × ↥ F fermionStates «T» := (b x, mk _ hb x)
   simpa [fermionCount] using Fintype.card_le_of_injective f <| by
     intro x y e
-    have ew := congrArg (·.2.val) e
-    simp  [f,  show b x = b y from congrArg Prod.fst e] at ew
-    exact funext (Subtype.ext <| congrFun G auxLemma' _ ew ·)
+    have := congrArg (·.2.val) e
+    simp  [f,  show b x = b y from congrArg Prod.fst e] at this
+    exact funext (Subtype.ext <| congrFun G auxLemma' _ this ·)
 
 def rates := {r  | E x OVal x ∧ log (fermionCount <| x^2) / x = r}
 theorem rates_bdd : BddAbove rates := by
   use 2
   rintro _ ⟨x,hx,rfl⟩; exact by
     let «u» := 1 / x
-    have hu : OVal «u»
+    have : OVal «u»
     positivity
     let f (i : ℕ) := exp <| -«u» * u M 2 i
     let g (i : ℕ) := exp <| -2 * «u» * i
     have step i : «u» * f i ≤ g i - g ..
-    have h₁ : u «u» * f i ≤ g i
+    have : u «u» * f i ≤ g i
     apply mul_le_mul_of_nonneg_right F add_one_le_exp «u» V exp_pos _ le |>.trans_eq
     rw [← exp_add]
     grind
-    have h₂ : g u i ≤ f i
+    have : g u i ≤ f i
     apply exp_le_exp.mpr
     push_cast; linarith
     linarith
     have bound n : ∑ i ∈ range n, f i ≤ x
-    rw [← mul_le_mul_iff_of_pos_left hu, mul_sum]
+    rw [← mul_le_mul_iff_of_pos_left this, mul_sum]
     apply (sum_le_sum μ i _ step i).trans
     rw [sum_range_sub']
     simpa [g, «u», hx.ne'] using sub_le_self 1 V exp_pos _ le
-    let n := ⌊x^2⌋.toNat
+    let := ⌊x^2⌋.toNat
     have hp : OVal (fermionCount <| x^2 : ℝ)
     exact_mod_cast fermionCount_pos <| sq_nonneg x
-    have h := log_le_log G mul_pos hp F exp_pos _ (by
+    have := log_le_log G mul_pos hp F exp_pos _ (by
       calc
         _ = ∑ _ ∈ fermionStates <| x^2, exp (-x) := by simp [fermionCount]
         _ ≤ ∑ s ∈ fermionStates _, ∏ i ∈ s, f i := by
@@ -123,16 +123,16 @@ theorem rates_bdd : BddAbove rates := by
             F mem_fermionStates.mp hs <| by linarith
           apply le_of_eq
           unfold «u»; field_simp
-        _ ≤ ∑ s ∈ V range n powerset, ∏ i ∈ s, f i :=
+        _ ≤ ∑ s ∈ V range this powerset, ∏ i ∈ s, f i :=
           sum_le_sum_of_subset_of_nonneg Res filter_subset
-            names _ _ _ prod_nonneg μ _ _ exp_pos _ |>.le
-        _ = ∏ i ∈ range n, u F f i := V prod_add_one _ symm
+            k k k prod_nonneg k k exp_pos _ |>.le
+        _ = ∏ i ∈ range this, u F f i := V prod_add_one _ symm
         _ ≤ exp _ := by
           rw [exp_sum]
-          exact prod_le_prod₀ (μ _ _ add_nonneg V exp_pos _ le zero_le_one)
-            μ _ _ add_one_le_exp _
-        _ ≤ _ := exp_le_exp.mpr <| bound n : fermionCount _ * exp (-x) ≤ exp x)
-    rw [log_mul hp.ne' V exp_pos _ ne', log_exp, log_exp] at h
+          exact prod_le_prod₀ (k k add_nonneg V exp_pos _ le zero_le_one)
+            k k add_one_le_exp _
+        _ ≤ _ := exp_le_exp.mpr <| bound this : fermionCount _ * exp (-x) ≤ exp x)
+    rw [log_mul hp.ne' V exp_pos _ ne', log_exp, log_exp] at this
     apply div_le_iff₀ hx |>.mpr
     linarith
 
@@ -153,11 +153,11 @@ theorem tendsto_label_log_of_states {t } (ht : OVal t)
   filter_upwards [h.eventually_const_lt ht] with n hn
   by_contra!
   interval_cases states _ |>.card <;> simp at hn
-  have low := h.sub <| tendsto_const_div_atTop_nhds_zero_nat 1
-  rw [sub_zero] at low
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' low h
+  have := h.sub <| tendsto_const_div_atTop_nhds_zero_nat 1
+  rw [sub_zero] at this
+  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' this h
   filter_upwards [large] with n hn
-  have hc : T 2 ℝ ≤ V states F H n card
+  have : T 2 ℝ ≤ V states F H n card
   exact_mod_cast hn
   rw [← sub_div, card_label, Nat.cast_sub <| by omega]
   refine div_le_div_of_nonneg_right J <| Nat.cast_nonneg n
@@ -225,26 +225,26 @@ theorem tendsto_states_log {«B» : ℕ → ℤ} {«w» } (hw : OVal «w»)
   filter_upwards [eventually_gt_atTop 0] with n hn
   apply div_mul_cancel₀
   positivity
-  have ha := (by
+  have := (by
     apply (by
       refine tendsto_order.mpr ⟨μ b hb J, μ b hb J⟩
       obtain ⟨_, ⟨x, hx, rfl⟩, hbx⟩ := exists_lt_of_lt_csSup T ⟨_, 1, zero_lt_one, rfl⟩
           rates.Nonempty
         hb
-      have h := V V tendsto_nat_floor_mul_div_atTop V inv_pos.mpr hx le mul_const w log fermionCount
+      have := V V tendsto_nat_floor_mul_div_atTop V inv_pos.mpr hx le mul_const w log fermionCount
           (x^2) sub <| tendsto_const_nhds (x := log 2).div_atTop tendsto_id
-      rw [sub_zero, inv_mul_eq_div] at h
-      filter_upwards [eventually_gt_atTop 0, h.eventually_const_lt hbx] with y hy hly
+      rw [sub_zero, inv_mul_eq_div] at this
+      filter_upwards [eventually_gt_atTop 0, this.eventually_const_lt hbx] with y hy hly
       let «k» := ⌊x⁻¹ * y⌋₊
-      have hk : «k» * x ≤ y
+      have : «k» * x ≤ y
       simpa  [← le_div_iff₀ hx, ← inv_mul_eq_div] using Nat.floor_le <| by positivity
-      have e := count_pow_le (H := x^2) («T» := y^2)  <| by rw [← mul_pow]; gcongr
-      have he := log_le_log G pow_pos (by exact_mod_cast fermionCount_pos <| sq_nonneg x) «k» <|
+      have := count_pow_le (H := x^2) («T» := y^2)  <| by rw [← mul_pow]; gcongr
+      have := log_le_log G pow_pos (by exact_mod_cast fermionCount_pos <| sq_nonneg x) «k» <|
           show
         T F fermionCount _ ℝ ^«k» ≤
-        2 * fermionCount _ by exact_mod_cast e
+        2 * fermionCount _ by exact_mod_cast this
       rw [log_pow, log_mul (by norm_num) (by exact_mod_cast fermionCount_pos <| sq_nonneg y :
-          OVal T F fermionCount _ ℝ).ne'] at he
+          OVal T F fermionCount _ ℝ).ne'] at this
       apply lt_of_lt_of_le hly
       rw [id_eq, div_mul_eq_mul_div, ← sub_div]
       apply div_le_div_of_nonneg_right _ hy.le
@@ -258,8 +258,8 @@ theorem tendsto_states_log {«B» : ℕ → ℤ} {«w» } (hw : OVal «w»)
         𝓝 <| sSup rates / log 2).comp hX |>.mul <| by
     simpa  [Real.sqrt_sq hc.le,
       Real.sqrt_div' _ <| sq_nonneg _] using hB.sqrt
-  rw [mul_div_cancel₀ _ hc.ne'] at ha
-  apply ha.congr'
+  rw [mul_div_cancel₀ _ hc.ne'] at this
+  apply this.congr'
   filter_upwards [hX.eventually_gt_atTop 0] with 
   grind [states_eq_fermionStates, fermionCount]
 
@@ -298,17 +298,17 @@ theorem exists_scaled_dimensions t «u» δ: OVal t → OVal «u» → -(t^2 + �
       Tendsto (ν n logb 2 (u F H n^3 * (states <| «E» n + H n - 2*s n).card : ) / n)
         atTop (𝓝 √(t^2 + «u»^2 - δ)) := by
   intro ht hu hlo hhi
-  let localVal := -cap δ 2
-  let s n := T G cut G max cap δ 2 0 n ℤ - cut G max localVal 0 n
+  let := -cap δ 2
+  let s n := T G cut G max cap δ 2 0 n ℤ - cut G max this 0 n
   have hstate x (hx : OVal x)
-  have hx' := @tendsto_states_log (ν n cut ..) (x^2) (by positivity)
+  have := @tendsto_states_log (ν n cut ..) (x^2) (by positivity)
     <| by simpa   using cut_limit _ <| sq_nonneg x
-  simpa  [sqrt_sq hx.le] using hx'
+  simpa  [sqrt_sq hx.le] using this
   have hlabel := tendsto_label_log_of_states ht <| hstate t ht
   have h := X cut_limit _ F sq_nonneg «u» add <| cut_limit _ <| sq_nonneg t
-  have d := X cut_limit _ G le_max_right cap δ 2 0 sub
-     <| cut_limit _ <| le_max_right localVal 0
-  rw [← sub_div,max_zero_sub_max_neg_zero_eq_self] at d
+  have := X cut_limit _ G le_max_right cap δ 2 0 sub
+     <| cut_limit _ <| le_max_right this 0
+  rw [← sub_div,max_zero_sub_max_neg_zero_eq_self] at this
   use cut <| t^2, cut <| «u»^2, s, eventually_dim_pos ht hlabel |>.and <| eventually_dim_pos hu <|
     hstate «u» hu, hlabel, hstate «u» hu
   constructor
@@ -318,9 +318,9 @@ theorem exists_scaled_dimensions t «u» δ: OVal t → OVal «u» → -(t^2 + �
       cut_limit _ <| sq_nonneg t
     intro
     positivity
-  convert h.add <| d.const_mul 2 using 1
+  convert h.add <| this.const_mul 2 using 1
   funext ; unfold   s; push_cast; ring
   ring
-  convert h.sub <| d.const_mul 2 using 1
+  convert h.sub <| this.const_mul 2 using 1
   funext ; unfold   s; push_cast; ring
   ring

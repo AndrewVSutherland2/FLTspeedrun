@@ -36,8 +36,10 @@ notation:max "V" xa:arg xb:arg xc:arg => (xa xb).xc
 notation:max "X" xa:arg xb:arg xc:arg xd:arg => (xa xb xc).xd
 notation:max "w" xa:arg xb:arg xc:arg => xa (xb xc)
 
--- Pairs and anonymous constructors.
-notation:max "P" xa:arg xb:arg => (xa, xb)
+-- Two arguments left to inference: `P f h` means `f _ _ h` (Deicyde's PR 36).
+notation:max "P" xa:arg => xa _ _
+
+-- Anonymous constructors.
 notation:max "mk" xa:arg xb:0 => ⟨xa, xb⟩
 notation:max "receipt" xa:arg xb:arg xc:0 => ⟨xa, xb, xc⟩
 
@@ -55,3 +57,7 @@ notation:max "Res" xa:arg => xa ..
 notation:max "eK" xa:arg => 2 ^ xa
 notation:max "u" xa:arg => xa + 1
 notation:max "cap" xa:arg xb:arg => xa / xb
+
+-- Pointwise assumptions on an indexed family: `Each Finite Y` means `∀ i, Finite (Y i)`.
+-- The idea is from Deicyde's PR 36, where it is the notation `ΣK i Finite Y`.
+abbrev Each {ι α} (xa : α → Sort*) (xb : ι → α) := Q i xa (xb i)

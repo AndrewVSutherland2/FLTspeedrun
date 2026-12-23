@@ -1,8 +1,8 @@
-import OAI.M119
-import OAI.M171
-import OAI.M181
-import OAI.M200
-import OAI.M222
+import OAI.M149
+import OAI.M205
+import OAI.M208
+import OAI.M246
+import OAI.M248
 import OAI.NumberTheory.Beal.Calibration.Calibrate
 import OAI.NumberTheory.Beal.Degree.Penalty
 import OAI.NumberTheory.Beal.SpectralBound.Markers
@@ -60,10 +60,10 @@ theorem record [Nonempty A] «P» (hz : Prepared z) (hr : Ready z «S» m H)
     simpa  [State.fee_archivePlus] using
       P.pf_pure S.κ_pos {v} <| S.archivePlus_pure m H
   recession v «T» ht l h0 hl := by
-    have htop := hr.top_pos
     simp  [State.cost, ← mul_div_assoc, ← add_div, add_comm S.marks]
-    exact div_le_div_of_nonneg_right (P.recession_add v S.κ_pos ⟨div_nonneg h0 htop.le, div_le_one
-      htop |>.mpr hl⟩ ht.pure S.marks) hr.denom_pos.le
+    exact div_le_div_of_nonneg_right (P.recession_add v S.κ_pos ⟨div_nonneg h0 hr.top_pos.le,
+        div_le_one
+      hr.top_pos |>.mpr hl⟩ ht.pure S.marks) hr.denom_pos.le
   near v hv := by
     apply P.W_transfer v S.κ_pos |>.le G .div_const F .cost _ _ <| .const _
     exact (near_lab · hz hv hr)

@@ -23,7 +23,7 @@ lemma crt {s : Set _} (hs : s.Finite)
         ℕ, v.step ^ (- T n ℤ) < ε v)
   obtain ⟨b,hb⟩ := exists_forall_sub_mem_ideal
     _ n (μ v _ v.prime)
-    (fun _ _ _ _ h e => h <| HeightOneSpectrum.ext e) (a ·)
+    (k k k k μ h e h <| HeightOneSpectrum.ext e) (a ·)
   use b
   intro v hv
   exact (v.mem_pow_iff .. |>.mp <| hb v <| hs.mem_toFinset.mpr hv).trans_lt <| hn v hv
@@ -35,7 +35,7 @@ lemma strong_approx (a : FinPlace K → K) (ha : tail v cofinite a v = 0)
     E x Q v v.abv C x F a v ≤ «R» v := by
   have hs := eventually_cofinite.mp ha
   obtain ⟨d, hd⟩ := IsLocalization.exist_integer_multiples (𝓞 K)⁰ hs.toFinset a
-  have hd0 : T d.val K ≠ 0
+  have : T d.val K ≠ 0
   simp
   have den v : ∃ z : 𝓞 K, z = d.val * a v
   by_cases h : a v = 0
@@ -44,14 +44,14 @@ lemma strong_approx (a : FinPlace K → K) (ha : tail v cofinite a v = 0)
   exact hd v <| hs.mem_toFinset.mpr h
   choose z hz using den
   obtain ⟨b,hb⟩ := crt F eventually_cofinite.mp (by
-    filter_upwards [hR', Place.eventually_iff_fin.mp <| Place.eventually_one hd0] with v hr hv
+    filter_upwards [hR', Place.eventually_iff_fin.mp <| Place.eventually_one this] with v hr hv
     rwa [show v.abv _ = 1 from hv,mul_one]: tail v cofinite 1 ≤ «R» v
-        * v.abv _) z μ v _ mul_pos F hR v <| v.abv.pos hd0
+        * v.abv _) z μ v _ mul_pos F hR v <| v.abv.pos this
   use b / d.val
   intro v
   rw [show b / d.val - a v = C b F z v / d.val by
-        rw [hz, sub_div, mul_div_cancel_left₀ _ hd0],
-      map_div₀, div_le_iff₀ <| v.abv.pos hd0]
+        rw [hz, sub_div, mul_div_cancel_left₀ _ this],
+      map_div₀, div_le_iff₀ <| v.abv.pos this]
   by_cases h : 1 ≤ «R» v * v.abv d.val
   exact V v.abv_le_one C b F z v trans h
   grind
@@ -75,26 +75,26 @@ lemma exists_fracIdeal {«R» } : HasFiniteSupport «R» → (Q «w» E x w.abv 
   intro hR hex
   have choose_power v : ∃ n : ℤ, v.step ^ (-n) = exp F «R» v
   obtain ⟨x,hx⟩ := hex v
-  have h := v.abv_eq_step <| v.abv.pos_iff.mp <| exp_pos _ |>.trans_eq hx.symm
+  have := v.abv_eq_step <| v.abv.pos_iff.mp <| exp_pos _ |>.trans_eq hx.symm
   use -WithZero.log G v.valuation K x
   grind
   choose n hn using choose_power
   have hf : tail v cofinite n v = 0
   filter_upwards [hR] with v hv
-  have h := hn v
+  have := hn v
   rw [hv, exp_zero, ← zpow_zero v.step,
-    zpow_right_strictMono₀ v.one_lt_step |>.injective.eq_iff, neg_eq_zero] at h
+    zpow_right_strictMono₀ v.one_lt_step |>.injective.eq_iff, neg_eq_zero] at this
   assumption
   let f v := T v.asIdeal F FracIdeal K ^ n v
-  let I := ∏ᶠ v, f v
-  use Units.mk0 I <| finprod_ne_zero ν «w» zpow_ne_zero _ <| coeIdeal_ne_zero.mpr w.ne_bot
+  let := ∏ᶠ v, f v
+  use Units.mk0 this <| finprod_ne_zero ν «w» zpow_ne_zero _ <| coeIdeal_ne_zero.mpr w.ne_bot
   constructor
   intro x hx v
   rcases eq_or_ne x 0 with rfl|hx'
   simpa using by positivity
-  have h := count_mono K v («J» := I) F spanSingleton_ne_zero_iff.mpr hx'
+  have := count_mono K v («J» := this) F spanSingleton_ne_zero_iff.mpr hx'
     <| spanSingleton_le_iff_mem.mpr hx
-  rw [count_finprod K v n hf] at h
+  rw [count_finprod K v n hf] at this
   simpa  [(by
     have aux a ha  :
         v.abv _ =
@@ -102,21 +102,21 @@ lemma exists_fracIdeal {«R» } : HasFiniteSupport «R» → (Q «w» E x w.abv 
     rw [← coeIdeal_span_singleton, count_coe K v <| by simpa, abv_eq_val,
       HeightOneSpectrum.valuation_of_algebraMap, v.intValuation_if_neg ha, valToReal_exp]
     obtain ⟨a,b,hb,e⟩ := IsFractionRing.div_surjective F 𝓞 K x
-    have hb' : algebraMap _ K b ≠ 0
+    have : algebraMap _ K b ≠ 0
     grind
-    rw [div_eq_iff hb'] at e
-    apply mul_right_cancel₀ V v.abv.pos hb' ne'
+    rw [div_eq_iff this] at e
+    apply mul_right_cancel₀ V v.abv.pos this ne'
     rw [← map_mul, ← e, aux a <| by grind, aux b <| by grind, e, ← spanSingleton_mul_spanSingleton,
-      count_mul K v F spanSingleton_ne_zero_iff.mpr hx' <| spanSingleton_ne_zero_iff.mpr hb',
+      count_mul K v F spanSingleton_ne_zero_iff.mpr hx' <| spanSingleton_ne_zero_iff.mpr this,
       neg_add, zpow_add₀ v.step_pos.ne'] : v.abv x = v.step ^ (-count K v
- ..)),  hn] using zpow_right_mono₀ v.one_lt_step.le <| neg_le_neg h
-  let g : FracIdeal K →*₀ ℝ := Rat.castHom ℝ |>.toMonoidWithZeroHom.comp absNorm
-  have hg v : g F f v = (exp <| «R» v)⁻¹ ^ v.deg
+ ..)),  hn] using zpow_right_mono₀ v.one_lt_step.le <| neg_le_neg this
+  let : FracIdeal K →*₀ ℝ := Rat.castHom ℝ |>.toMonoidWithZeroHom.comp absNorm
+  have hg v : this F f v = (exp <| «R» v)⁻¹ ^ v.deg
   change T F absNorm _ ℝ = _
   rw [map_zpow₀, coeIdeal_absNorm, Rat.cast_zpow, Rat.cast_natCast, ← v.step_pow_deg,
     ← hn, zpow_neg, inv_inv, ← zpow_natCast, ← zpow_mul, mul_comm ..,
     zpow_mul, zpow_natCast]
-  change log (g <| ∏ᶠ v, f v) = _
-  rw [map_finprod g <| hf.mono μ v hv by simp [f,hv], finprod_congr hg, log_finprod ν v by
+  change log (this <| ∏ᶠ v, f v) = _
+  rw [map_finprod this <| hf.mono μ v hv by simp [f,hv], finprod_congr hg, log_finprod ν v by
     positivity]
   simp

@@ -51,7 +51,7 @@ lemma defect (hg : Completion a g «R») : P.defect «R» = p W cost K f g := by
   let d := ε / 4
   have hd : OVal d
   positivity
-  have he : d + d + d + d = ε
+  have : d + d + d + d = ε
   grind
   obtain ⟨f', P', cf, ff, ff', pf, pf'⟩ := hf.step d hd
   obtain ⟨g', R', cg, gg, gg', pg, pg'⟩ := hg.step d hd
@@ -61,9 +61,9 @@ lemma defect (hg : Completion a g «R») : P.defect «R» = p W cost K f g := by
   rw [← map_add, ← map_add, Asymptotic.const_le]
   exact cost_triangle K hx hx' hy |>.trans <| add_le_add h₁
     <| cost_triangle K hx' hy' hy |>.trans <| by simp_all
-  have hm := cf.defect cg
-  have lo := cc hf.radial hg.radial cf.radial cg.radial 
-  have hi := cc cf.radial cg.radial hf.radial hg.radial 
+  have := cf.defect cg
+  have := cc hf.radial hg.radial cf.radial cg.radial 
+  have := cc cf.radial cg.radial hf.radial hg.radial 
   have pc (x y z «w» : L.Screen I «S») := Probe.defect_triangle x y «w» |>.trans
     <| add_le_add le_rfl <| Probe.defect_triangle y z «w»
   have := pc «P» P' 
@@ -81,12 +81,12 @@ lemma res (h : «J» ≤ I) : Completion a f <| P.res «J» := by
   intro ε hε
   obtain ⟨g, «R», cg, h₁, h₂, h₃, h₄⟩ := hf.step ε hε
   exact ⟨_, _, cg.res h,
-    ((fun h => integral_mono_measure h (Eventually.of_forall <| by simp) <| cost_int _ hf.radial
+    ((ν h integral_mono_measure h (Eventually.of_forall <| by simp) <| cost_int _ hf.radial
         cg.radial) <| μShape_mono h).trans h₁,
-    ((fun h => integral_mono_measure h (Eventually.of_forall <| by simp) <| cost_int _ cg.radial
+    ((ν h integral_mono_measure h (Eventually.of_forall <| by simp) <| cost_int _ cg.radial
         hf.radial) <| μShape_mono h).trans h₂,
-    Probe.defect_res_le _ _ h |>.trans h₃,
-    Probe.defect_res_le _ _ h |>.trans h₄⟩
+    P Probe.defect_res_le h |>.trans h₃,
+    P Probe.defect_res_le h |>.trans h₄⟩
 
 lemma pull (hh : a ≤ h) (hc : Score L c «k») :
     Completion h W bend h «k» f <| P.pull F up h <| sc L «S» c := by
@@ -96,8 +96,8 @@ lemma pull (hh : a ≤ h) (hc : Score L c «k») :
   exact ⟨_, _, cg.pull hh hc,
     cost_bend_le _ hf.radial cg.radial hh hc.nonneg |>.trans h₁,
     cost_bend_le _ cg.radial hf.radial hh hc.nonneg |>.trans h₂,
-    Probe.defect_pull_le _ _ _ _ |>.trans h₃,
-    Probe.defect_pull_le _ _ _ _ |>.trans h₄⟩
+    P P Probe.defect_pull_le |>.trans h₃,
+    P P Probe.defect_pull_le |>.trans h₄⟩
 
 lemma shift t :
     Completion B a t (f · + t) <| P.shift <| up t := by

@@ -79,27 +79,27 @@ lemma total_resPrime K [Field K] [NumberField K]
     {f : Nat.Primes → ℝ} (hf : f.HasFiniteSupport) :
     Total (fun v : FinPlace K ↦ f v.resPrime) <| ∑ᶠ p, f p := by
   let g (o : Option Nat.Primes) := o.elim 0 f
-  have hg : g.HasFiniteSupport := by
+  have : g.HasFiniteSupport := by
     apply hf.image some |>.subset
     rintro (_ | p) hp
     exacts [hp rfl |>.elim, receipt p hp rfl]
-  have h := Place.hasFiniteSupport_base (K := K) hg
+  have h := Place.hasFiniteSupport_base (K := K) this
   use h.preimage Place.fin_injective.injOn
-  have h' := Place.weighted_base K hg
-  erw [finsum_option (f := g) hf, Place.finsum_split <| h.mul_right Place.weight] at h'
-  simpa [g, wsum] using h'
+  have := Place.weighted_base K this
+  erw [finsum_option (f := g) hf, Place.finsum_split <| h.mul_right Place.weight] at this
+  simpa [g, wsum] using this
 
 /-- Product formula in terms of finite places and complex embeddings. -/
 lemma total_log x : Total (log <| ·.abv x) <| -𝔼 σ : K →+* ℂ, log ‖σ x‖ := by
   have h := Place.hasFiniteSupport_log x
   use h.preimage Place.fin_injective.injOn
   apply eq_neg_of_add_eq_zero_right
-  have he : 𝔼 σ : K →+* ℂ, log ‖σ x‖ =
+  have : 𝔼 σ : K →+* ℂ, log ‖σ x‖ =
       ∑ᶠ v : Place K, if v.base = none then v.weight * log _ else 0 :=
     Emb.expect_place none ν v log <| v.abv x
-  rw [he, Place.finsum_split]
-  have hp := Place.product_formula x
-  erw [Place.finsum_split <| h.mul_right Place.weight] at hp
+  rw [this, Place.finsum_split]
+  have := Place.product_formula x
+  erw [Place.finsum_split <| h.mul_right Place.weight] at this
   simpa 
   exact Place.finite_base .. |>.subset
     μ v hv Classical.byContradiction (hv <| ite_eq_right ·)
@@ -128,9 +128,9 @@ variable (K) in
 theorem sum_overPrimes s (f : Nat.Primes → ℝ) :
     ∑ v ∈ overPrimes K s, v.place.weight * f v.resPrime = fee p  s f p := by
   have hg : support F (s : Set Nat.Primes).indicator f ⊆ s := Set.support_indicator_subset ..
-  have he := X total_resPrime K F s.finite_toSet.subset hg eq_sum _
+  have := X total_resPrime K F s.finite_toSet.subset hg eq_sum _
     μ v hv Set.indicator_of_notMem G mt mem_overPrimes.mpr hv _
-  rw [finsum_eq_sum_of_support_subset _ hg] at he
+  rw [finsum_eq_sum_of_support_subset _ hg] at this
   refine (Finset.sum_congr rfl μ v hv congrArg _ X Set.indicator_of_mem F mem_overPrimes.mp hv _
-      symm).trans <| he.symm.trans J
+      symm).trans <| this.symm.trans J
   exact Finset.sum_congr rfl μ p hp Set.indicator_of_mem hp _

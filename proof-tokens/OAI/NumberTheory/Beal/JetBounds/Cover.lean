@@ -38,11 +38,11 @@ variable {«W» : World L.series}
 theorem exists_budget p «E» s n :
     ∃ b : Budget p, «E» ≤ b.energy ∧ s ≤ b.shifts ∧ n ≤ b.n := by
   obtain ⟨d, hd⟩ := exists_nat_gt <| p.val^s * max .. / Real.log p.val
-  let l := 2+n+d
+  let := 2+n+d
   rw [div_lt_iff₀ <| prime_log_pos p] at hd
   use ⟨_, lt_max_of_lt_right one_pos, s, _, J,
-    d, J, hd.le, dvd_mul_right _ l⟩, le_max_left .., le_rfl
-  all_goals apply le_trans _ <| Nat.le_mul_of_pos_left l <| mul_pos G pow_pos p.prop.pos _ <|
+    d, J, hd.le, dvd_mul_right _ this⟩, le_max_left .., le_rfl
+  all_goals apply le_trans _ <| Nat.le_mul_of_pos_left this <| mul_pos G pow_pos p.prop.pos _ <|
     Nat.factorial_pos d
             omega
 
@@ -187,15 +187,15 @@ end
 theorem lit_leaf (hq : OVal q) : Z t → Lit a (leaf b hq a D t) q D t := by
   intro ht r r' hr hd h
   let localVal := ratio_pos a
-  have hr' := mul_pos localVal hr |>.trans_le h.1
-  rw [leaf, clip_apply hr', a.leaf D |>.up_of_mem _ _ <| by
+  have := mul_pos localVal hr |>.trans_le h.1
+  rw [leaf, clip_apply this, a.leaf D |>.up_of_mem _ _ <| by
     constructor
     exact mul_le_mul_of_nonneg_left hd.1 localVal.le |>.trans
       <| mul_left_comm .. |>.trans_le <| mul_le_mul_of_nonneg_left h.1 hq.le
     apply mul_le_mul_of_nonneg_left h.2 hq.le |>.trans_lt
     simpa  [mul_left_comm] using mul_lt_mul_of_pos_left hd.2 <| by linarith [a.pos], max_eq_right
       ht,
-    mul_min_of_nonneg _ _ hr'.le, mul_div_cancel₀ _ hr'.ne',
+    P mul_min_of_nonneg this.le, mul_div_cancel₀ _ this.ne',
     mul_left_comm r, ← mul_assoc]
   exact min_le_min G mul_le_mul_of_nonneg_right h.1 ht le_rfl
 
@@ -204,7 +204,7 @@ theorem Wants.gate : g.Wants q D t → t ≤ C 1 a.η/2 * B l «u» → Lit a f 
   by
   intro hg ht hl hu r₁ r₂ r hr _ h₁ h₂
   have n₁ : Z r₁ * f r₁ := mul_nonneg (mul_pos F ratio_pos a hr |>.trans_le h₁.1).le <| f.nonneg _
-  have n₂ : Z r₂ * f' r₂ := mul_nonneg (mul_pos F ratio_pos a hr |>.trans_le h₂.1).le <| f'.nonneg
+  have : Z r₂ * f' r₂ := mul_nonneg (mul_pos F ratio_pos a hr |>.trans_le h₂.1).le <| f'.nonneg
     _
   by_cases hd : q*r ∈ D
   rcases min_le_iff.mp <| hl hr hd h₁ with h | h
@@ -212,8 +212,8 @@ theorem Wants.gate : g.Wants q D t → t ≤ C 1 a.η/2 * B l «u» → Lit a f 
   apply le_trans _ <| add_le_add h h'
   simpa [ mul_add] using mul_le_mul_of_nonneg_left (hg.1 r hr |>.trans ht) hr.le
   exact g.low hr |>.trans <| h'.trans <| le_add_of_nonneg_left n₁
-  exact g.low hr |>.trans <| h.trans <| le_add_of_nonneg_right n₂
-  simpa [hg.2 r hr hd] using add_nonneg n₁ n₂
+  exact g.low hr |>.trans <| h.trans <| le_add_of_nonneg_right this
+  simpa [hg.2 r hr hd] using add_nonneg n₁ this
 end Strip
 
 namespace Ready
@@ -242,13 +242,13 @@ theorem mul_one (ht : t ≤ C 1 a.η/2 * B l «u») :
 theorem mul_two (ht : t ≤ C 1 a.η/2 * min l «u») :
     W.SuppliesAtCut a.cut (T.jet a.mid (m,emb v τ) 2 g) <| T.push «W» <| x*y := by
   simp
-  rw [mul_min_of_nonneg _ _ V Strip.ratio_pos a le, le_min_iff] at ht
-  have bot : Strip.Lit a ⊥  W freq v κ m D 0
+  rw [P mul_min_of_nonneg V Strip.ratio_pos a le, le_min_iff] at ht
+  have : Strip.Lit a ⊥  W freq v κ m D 0
   intro _ ; simp
   apply T.gate_two  hm _ _ G h.leaf hm hx <| h.leaf hm hy
-  refine hg.gate J G Strip.lit_leaf _ hl bot
+  refine hg.gate J G Strip.lit_leaf _ hl this
   simpa using ht.1
-  refine hg.gate J bot <| Strip.lit_leaf _ hu
+  refine hg.gate J this <| Strip.lit_leaf _ hu
   simpa using ht.2
 end
 
@@ -259,14 +259,14 @@ theorem feeds (hm : m ≤ b.shifts) {c s } : L.Feeds «W» c s t x → g.Wants W
   induction hx with
   | @exact c _ _ _ hx =>
     exact hx.send_exact (T.global · |>.toAddMonoidHom) |>.mono
-      <| Probe.focus_mono c.le <| T.ceil_jet _ _ _ hg.1
+      <| Probe.focus_mono c.le <| P T.ceil_jet _ hg.1
   | add _ _ ih jh => simp; exact ih hg |>.add <| jh hg
-  | smul _ z ih => exact Frame.supply_smul (T.stable_jet _ _ _ _) F ih hg z
+  | smul _ z ih => exact Frame.supply_smul (P P T.stable_jet) F ih hg z
   | @mul a s t «u» x y ht hx hy =>
-    have hu  := le_trans G mul_nonneg (by norm_num) hg.1.nonneg ht
-    apply h.mul_two hm hx hy hu hu hg
+    have  := le_trans G mul_nonneg (by norm_num) hg.1.nonneg ht
+    apply h.mul_two hm hx hy this this hg
     simp
-    apply le_trans _ <| mul_le_mul_of_nonneg_right (by linarith [a.small] : T 1 ℝ /4 ≤ _) hu
+    apply le_trans _ <| mul_le_mul_of_nonneg_right (by linarith [a.small] : T 1 ℝ /4 ≤ _) this
     linarith
 end Ready
 end
@@ -282,7 +282,7 @@ theorem supply_of_cool {A «B» t}: Z t → W.HasTapMod c t 0 x →
   apply World.Has.mono _ <| Probe.focus_mono c.le <| le_sup_left.trans (by
     rwa [← shift_cool A ht, ← shift_cool «B» ht, Probe.shift_le_shift_iff] : A.raw ⊔ Probe.tap _ ≤
       B.raw ⊔ Probe.tap _)
-  rw [Probe.focus_sup _ _ _ c.le, World.has_sup]
+  rw [P Probe.focus_sup _ c.le, World.has_sup]
   use hx, basal.send_exact (T.global · |>.toAddMonoidHom)
 
 theorem frame_one (av : Available v «P») (L : ScaledModel v κ) : OVal κ → Window 0 f → ∃ (b :
@@ -321,16 +321,16 @@ theorem jet_twist (hu : v.abv F discr K = 1) (hs : 1 ≤ b.shifts)
     (low : g.Low <| j * threshold v.resPrime 1) :
     T.jet I (1,emb v <| twist v τ) 1 g ≤ T.jet I (0,emb v τ) j g := by
   rw [T.jet_eq_ker I  F Nat.zero_le _ hj]
-  refine T.C.le_ker.mpr ⟨T.jet_le _ _ _ _, J⟩
+  refine T.C.le_ker.mpr ⟨P P T.jet_le, J⟩
   rw [T.one_scalar I  hs <| by
     simpa  using pow_ne_zero _ <| P.ev_eta_ne <| by simp , P.w_pow, (by
     rw [Prism.w, P.contact_frob (discr_norm v |>.trans hu) 0 _ _ <| by
       intro x
-      let y := τ⁻¹ • x
+      let := τ⁻¹ • x
       rw [(by
         simp
         rfl : emb v _ x - emb v τ x ^ v.resPrime.val = emb v 1
-            (frob v y - y^v.resPrime.val)), emb_norm]
+            (frob v this - this^v.resPrime.val)), emb_norm]
       exact frob_spec .., Transcendence.Arith.Local.norm_p,
       Real.log_inv, neg_neg]
     rfl : P.w .. = threshold ..), Strip.tilt_eq_bot low, jet_bot]
@@ -345,12 +345,12 @@ theorem realizesProfile_frob_iff (low : Q r OVal r → r * f r ≤ κ * Real.log
       L.RealizesProfile «W» c f (frob v • x) := by
   obtain ⟨«P», av⟩ := lower v
   obtain ⟨b, «T», g, h, hs, hg⟩ := frame_one av L hk hf
-  have h₀ := h.realizesProfile_iff (c := c) (x := x)  F Nat.zero_le _ 1
+  have := h.realizesProfile_iff (c := c) (x := x)  F Nat.zero_le _ 1
     w hf.dilate one_pos.trans F prime_one_lt v.resPrime
     <| by intro r hr; rw [freq_step, hg _ hr]
-  simp at h₀
+  simp at this
   rw [show frob v = (twist v 1)⁻¹ by simp [twist],
-    h₀, h.realizesProfile_iff hs _ hf hg, (by
+    this, h.realizesProfile_iff hs _ hf hg, (by
     refine eq_of_cap_le (T.jet_twist hu hs c.J 1 (by decide) J) J
     intro r hr
     rw [hg _ hr, Nat.cast_one, one_mul, threshold, pow_one]
@@ -378,21 +378,21 @@ theorem feeds_frob {s a t}: Z a → a ≤ t → (Q r OVal r → r * C F f r a �
     refine ⟨μ r hr J, names r _ hd g.cut_on D <| mt V d r mp hd⟩
     by_cases hd : r ∈ D
     apply g.cut_of_mem hd ▸ gl r hr |>.trans_eq
-    rw [s.band.up_of_mem _ _ <| d r |>.mp hd, max_eq_right ht]
+    rw [P s.band.up_of_mem <| d r |>.mp hd, max_eq_right ht]
     simpa  [g.cut_on D hd] using ha.trans ht) J
-  rw [T.jet_cool _ _ _ _ ha, T.jet_cool _ _ _ _ ha, (by
+  rw [P P T.jet_cool ha, P P T.jet_cool ha, (by
     apply Strip.ext_pos
     intro r hr
     rw [Strip.cool_apply _ ha, Strip.cool_apply _ ha]
     by_cases hd : r ∈ D
     rw [g.cut_of_mem hd]
     have := gl r hr
-    rw [s.band.up_of_notMem _ _ <| mt V d r mpr hd] at this
+    rw [P s.band.up_of_notMem <| mt V d r mpr hd] at this
     rw [max_eq_left <| sub_nonpos.mpr this, g.cut_on D hd, max_eq_left <| sub_nonpos.mpr ha] :
       V g.cut D cool a = g.cool a)]
   apply T.jet_twist hu hs _ _ le_rfl
   intro r hr
-  rw [g.cool_apply ha, mul_max_of_nonneg _ _ hr.le, mul_zero]
+  rw [g.cool_apply ha, P mul_max_of_nonneg hr.le, mul_zero]
   apply max_le X mul_pos (by norm_num) Res threshold_pos le
   rw [hg _ hr, threshold, pow_one, ← mul_div_assoc]
   exact step_threshold hk <| low _ <| mul_pos F freq_pos hk hr
@@ -412,13 +412,13 @@ theorem realizesProfile_iter (lower : Lower K) (hk : OVal κ) (hu : v.abv F disc
     intro
     simp_rw [pow_succ, mul_assoc]
     have h := prime_one_lt v.resPrime
-    have hp := pow_pos F one_pos.trans h n
-    apply realizesProfile_frob_iff lower hk hu F hf.dilate hp .. |>.mpr
+    have := pow_pos F one_pos.trans h n
+    apply realizesProfile_frob_iff lower hk hu F hf.dilate this .. |>.mpr
     simpa  [← mul_smul] using ih _
     intro r hr
-    apply le_trans _ <| low _ <| mul_pos hp hr
+    apply le_trans _ <| low _ <| mul_pos this hr
     exact mul_le_mul_of_nonneg_right G le_mul_of_one_le_left hr.le F one_le_pow₀ h.le
-      <| hf.le <| mul_pos hp hr
+      <| hf.le <| mul_pos this hr
 
 variable {t}
   (lower : Lower K) (hk : OVal κ) (hu : v.abv F discr K = 1)
@@ -434,31 +434,31 @@ theorem period_at
   let «R» := D.scale _ <| inv_pos.mpr hk
   have hr : Period v.resPrime «R»
   rw [Period, Band.hi_scale, Band.lo_scale, hd, mul_left_comm]
-  have rl : R.hi * t ≤ Real.log v.resPrime.val
+  have : R.hi * t ≤ Real.log v.resPrime.val
   rwa [Band.hi_scale, mul_assoc, mul_comm D.hi, inv_mul_le_iff₀ hk]
-  have hf  := Strip.rect_flat ht <| rl.trans he
+  have hf  := Strip.rect_flat ht <| this.trans he
   have hw r hr  : Strip.rect b «R» t r ≤ D.up 0 t M W freq v κ 0 r
   rw [freq_zero, hf.2 r hr]
-  have hm  := by
+  have  := by
     change r ∈ D.scale _ F inv_pos.mpr hk ↔ κ*r ∈ D
     rw [Band.mem_scale, div_inv_eq_mul, mul_comm]
   by_cases h : r ∈ «R»
-  rw [R.up_of_mem _ _ h, D.up_of_mem _ _ <| hm.mp h]
-  rw [R.up_of_notMem _ _ h, D.up_of_notMem _ _ <| mt hm.mpr h]
+  rw [P R.up_of_mem h, P D.up_of_mem <| this.mp h]
+  rw [P R.up_of_notMem h, P D.up_of_notMem <| mt this.mpr h]
   have one τ := h.of_realizesProfile F Nat.zero_le _ (hx τ⁻¹) Res D.window_up hw
-  have h₀  := by simpa using hx 1
-  have lit : W.Has (T.block .. |>.pull T.lit).raw _ :=
-    World.supplies_full.mp <| Frame.supply_lit h₀.typed h₀.floor <| by
+  have  := by simpa using hx 1
+  have : W.Has (T.block .. |>.pull T.lit).raw _ :=
+    World.supplies_full.mp <| Frame.supply_lit this.typed this.floor <| by
     rw [← T.joint_unram (discr_norm v |>.trans hu) F Nat.zero_le _ le_rfl <| by decide]
     apply (World.supplies_finset_sup <| one 1 |>.mono bot_le).mpr
     intro σ _
     obtain ⟨τ, rfl⟩ := emb_surj v σ
     exact one τ
   rw [T.lit_block I hr hf (hf.onBand.low hf.ceil |>.mono <| by rwa [threshold_zero]) hb, has_pull,
-    raw_tap ht] at lit
-  have tap := World.has_tap.mp lit.2 |>.2
-  simp at tap
-  rwa [pow_one] at tap
+    raw_tap ht] at this
+  have := World.has_tap.mp this.2 |>.2
+  simp at this
+  rwa [pow_one] at this
 
 theorem covers {ι : Type} [Finite ι] {D : ι → Band} : Z t → (Q r OVal r → ∃ (i : ι) (n : ℤ),
         T v.resPrime.val ℝ ^n * r ∈ D i) → (Q i t * V D i hi ≤ κ * Real.log v.resPrime.val) → (∀
@@ -474,11 +474,11 @@ theorem covers {ι : Type} [Finite ι] {D : ι → Band} : Z t → (Q r OVal r �
   have pp := one_pos.trans hp
   let localVal := D a
   let «R» := Strip.period v.resPrime _ <| div_pos localVal.pos pp
-  have hi : R.hi = localVal.lo := mul_div_cancel₀ _ pp.ne'
+  have : R.hi = localVal.lo := mul_div_cancel₀ _ pp.ne'
   obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt _ hp
   rw [div_lt_iff₀ R.pos] at hN
   apply period_at lower hk hu (D := «R»)  rfl ht
-  simpa [hi] using mul_le_mul_of_nonneg_left localVal.lt.le ht |>.trans <| low a
+  simpa [this] using mul_le_mul_of_nonneg_left localVal.lt.le ht |>.trans <| low a
   intro σ
   let f (j : ι × Fin u N) r := D j.1 |>.up 0 t <| v.resPrime.val^j.2.val * r
   have hf j : Window 0 <| f j := D j.1 |>.window_up .. |>.dilate <| pow_pos pp _
@@ -496,12 +496,12 @@ theorem covers {ι : Type} [Finite ι] {D : ι → Band} : Z t → (Q r OVal r �
   obtain ⟨i, n, hn⟩ := cover r hr
   obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le <| by
     by_contra! h
-    exact V V hr'.2.trans_eq hi trans_le G ha i F Finset.mem_univ _ not_ge <| hn.1.trans <|
+    exact V V hr'.2.trans_eq this trans_le G ha i F Finset.mem_univ _ not_ge <| hn.1.trans <|
       mul_le_of_le_one_left hr.le <| zpow_le_one_of_nonpos₀ hp.le h.le
   use receipt i n (by
     by_contra! ge
     exact hN.not_ge <| mul_le_mul G pow_le_pow_right₀ hp.le ge hr'.1 R.pos.le
       X pow_pos pp _ le |>.trans <| hn.2.le.trans <| hz i <| Finset.mem_univ _ : n < N).trans <|
         Nat.lt_succ_self _
-  simpa [R.up_of_mem _ _ hr'] using D i |>.up_of_mem _ _ hn |>.ge
-  use (a,0), Finset.mem_univ _, R.up_of_notMem _ _ hr' |>.trans_le <| hf _ |>.le hr
+  simpa [P R.up_of_mem hr'] using D i |>.up_of_mem _ _ hn |>.ge
+  use (a,0), Finset.mem_univ _, P R.up_of_notMem hr' |>.trans_le <| hf _ |>.le hr

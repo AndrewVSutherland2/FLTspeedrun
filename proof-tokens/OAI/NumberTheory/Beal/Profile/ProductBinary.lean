@@ -54,7 +54,6 @@ variable {«B»} [Field «B»] [CharZero «B»] {p}
 /-- A finite menu lattice rule. If at each radius satisfying
 all demands under the target at that radius forces `good`,
 the target itself is good.
-
 Indeed join those demands for each realized signature, then meet
 the resulting joins. -/
 lemma lattice_rule (hf : Radial a f) (good : _ → Prop)
@@ -76,10 +75,10 @@ lemma lattice_rule (hf : Radial a f) (good : _ → Prop)
   obtain ⟨d, r, hr, rfl⟩ := d
   exact h r hr _ F hj _ μ i hi Finset.le_sup' F v ⟨_, r, hr, rfl⟩
     <| Finset.mem_univ <| some (.«mk» i hi : ↥ F sig r)
-  have key := Finset.inf'_induction (p := (Radial .. ∧ good ·))
+  have := Finset.inf'_induction (p := (Radial .. ∧ good ·))
     Finset.univ_nonempty j (fun x hx y hy => mk F hx.1.inf hy.1 inf _ _ hx.1 hy.1 hx.2 hy.2)
     μ d _ And.intro F hj d <| hc d
-  apply mono _ key.1 key.2
+  apply mono _ this.1 this.2
   intro r hr
   apply Finset.inf'_le j F Finset.mem_univ ⟨_, r, hr, rfl⟩ r |>.trans
   unfold j
@@ -145,27 +144,26 @@ theorem localize (hf: Radial a f) (d: D → Demand) «W»I «S»  :
       exact mk hj hy'.mono W q_mono F hh _ hs.le G hs' _ hj)
   -- For y itself, use the lattice rule and the tests at all positive radii.
   let good g := Q z W.Has (L.raster I «S» b g) z → p F scale z
-  let localVal := bend b «k» f
-  suffices good localVal by
+  let := bend b «k» f
+  suffices good this by
     simpa using add _ _ hr G this y hy
-  have hf' : Radial b localVal := radial_bend_pos hf hk
-  refine lattice_rule hf' good J J
+  have : Radial b this := radial_bend_pos hf hk
+  refine lattice_rule this good J J
     (ν j line b V d j height B V d j score «k») (ν j radial_line F hk' j) J
-  · exact fun _ hg h hle z hz => h z F hz.mono W raster_mono hg hf' hle
+  · exact fun _ hg h hle z hz => h z F hz.mono W raster_mono hg this hle
   · intro «u» v hu hv u' v' z hz
     rw [← raster_inf hu hv, World.has_inf] at hz
     obtain ⟨«w», uw, vw⟩ := hz
-    have he : scale C z «w» + scale «w» = scale z := by
+    exact (by
       funext 
-      simp [scale]
-    exact he ▸ add _ _ G v' _ vw G u' _ uw
+      simp [scale] : scale C z «w» + scale «w» = scale z) ▸ P add G v' _ vw G u' _ uw
   · intro r hr g hg h z hz
     refine test r hr.le c «k» hc z μ j hj J
-    let localVal' := hk' j
-    refine mk localVal' J
-    rw [← raster_line localVal']
+    let := hk' j
+    refine mk this J
+    rw [← raster_line this]
     apply hz.mono
-    refine raster_mono F radial_line localVal' hg μ x _ J
+    refine raster_mono F radial_line this hg μ x _ J
     apply h j 
     apply max_le_max_left
     rw [add_div, ← sub_sub]
@@ -206,7 +204,7 @@ lemma separate : EnergyLe I «J» K f g h → OVal r → t < h r → Z «u» →
   obtain ⟨n, hn⟩ := exists_lt_nsmul F sub_pos.mpr hx <| r * t - «u» * f «u» - v * g v
   simp at hn
   have hm {x y : ℝ} (le : x ≤ y) := mul_le_mul_of_nonneg_left le <| Nat.cast_nonneg n
-  linarith  [ hfail _ _ _ _ (by
+  linarith  [ P P hfail (by
     simp only [ok, temp_smul]
     use μ x hx hm <| h.1 x hx, μ x hx hm <| h.2.1 x hx, μ x hx hm <| h.2.2 x hx : ok
       (T n ℝ • «S») ..)]
@@ -217,30 +215,30 @@ lemma separate : EnergyLe I «J» K f g h → OVal r → t < h r → Z «u» →
   simp [«S», temp]
   obtain ⟨_, ⟨_, ⟨x, hx, rfl⟩, _, ⟨y, hy, rfl⟩, rfl⟩, z, hz, e⟩ := (by
     have hI := mul_le_mul_of_nonneg_left I.lt.le hu
-    have hJ := mul_le_mul_of_nonneg_left J.lt.le hv
+    have := mul_le_mul_of_nonneg_left J.lt.le hv
     rw [image_mul_left_Icc hu I.lt.le, image_mul_left_Icc hv J.lt.le,
       image_mul_left_Icc hr.le K.lt.le,
-      Icc_add_Icc hI hJ, Icc_inter_Icc, nonempty_Icc]
-    exact max_le (le_min G add_le_add hI hJ <| by linarith  [test _ _ _ _ (by
+      Icc_add_Icc hI this, Icc_inter_Icc, nonempty_Icc]
+    exact max_le (le_min G add_le_add hI this <| by linarith  [P P test (by
     simp  [ok,  hS]
     use μ _ h h.1, μ _ h h.1, μ _ h h.2 : ok (-«S») (-K.hi) (-I.lo) <| -J.lo)])
-      <| le_min (test _ _ _ _ (by
+      <| le_min (P P test (by
     simp  [ok, hS]
     use μ _ h h.2, μ _ h h.2, μ _ h h.1 : ok «S» ..)) <| mul_le_mul_of_nonneg_left
       K.lt.le hr.le : (_ '' Icc I.lo I.hi + _ '' Icc J.lo J.hi) ∩
       (r * ·) '' Icc K.lo K.hi |>.Nonempty)
   linarith  [mul_lt_mul_of_pos_left ht hr, he x hx y hy z hz _ _ _ hu hv hr (by
-    linarith  [test _ _ _ _ <| hup 1, test _ _ _ _ <| hup <| -1]) e.symm,
-    hfail _ _ _ _ <| hup 0]
+    linarith  [P P test <| hup 1, P P test <| hup <| -1]) e.symm,
+    P P hfail <| hup 0]
 
 lemma Demand.eventual (d : Demand) : LowerSemicontinuous f → d.eligible f «u» → tail x F 𝓝 «u» Z x →
     d.eligible f x :=
   by
   intro hf h
-  have ht : Continuous ν y «u» * C d.height y
+  have : Continuous ν y «u» * C d.height y
   fun_prop
   obtain ⟨y, hy, hy'⟩ := ((show ∀ᶠ y in 𝓝[<] f «u», y < f «u» from self_mem_nhdsWithin).and
-    <| V V ht.tendsto _ eventually F gt_mem_nhds h filter_mono nhdsWithin_le_nhds).exists
+    <| V V this.tendsto _ eventually F gt_mem_nhds h filter_mono nhdsWithin_le_nhds).exists
   filter_upwards [hf «u» y hy, (by fun_prop : Continuous (· * C d.height y)).tendsto
     _ |>.eventually <| gt_mem_nhds hy'] with x hx hx' h0
   exact lt_of_le_of_lt G mul_le_mul_of_nonneg_left G sub_le_sub_left hx.le _ h0 hx'
@@ -266,11 +264,10 @@ lemma finite_menu : EnergyLe I «J» K f g h → Radial «u» f → Radial v g �
   let «V» (p : Pair I «J» K) := interior
       {x : ℝ × ℝ | Z x.1 → Z x.2 → p.left.eligible f x.1 ∧ p.right.eligible g x.2}
   let «B» := {p : Pair I «J» K | p.reaches r t}
-
   let a := min «u» v
   let localVal' := a - 1
-  let localVal := r * C localVal' t
-  obtain ⟨«M», hM⟩ := exists_gt <| 1 - localVal
+  let := r * C localVal' t
+  obtain ⟨«M», hM⟩ := exists_gt <| 1 - this
   have hcov : Icc 0 «M» ×ˢ Icc 0 «M» ⊆ ⋃ p ∈ «B», «V» p
   intro x hx
   obtain ⟨p, hp, h₁, h₂⟩ := separate he hr ht hx.1.1 hx.2.1
@@ -279,20 +276,20 @@ lemma finite_menu : EnergyLe I «J» K f g h → Radial «u» f → Radial v g �
     continuous_snd.tendsto x |>.eventually <| Demand.eventual _ hg' h₂]
   exact fun _ h «k» hx hy => mk F h hx «k» hy
   obtain ⟨D, hDB, hD, hcov⟩ := isCompact_Icc.prod isCompact_Icc |>.elim_finite_subcover_image
-    (μ _ _ isOpen_interior) hcov
+    (k k isOpen_interior) hcov
   let p := Pair.vertical I «J» K localVal' (-«M») 1
   let q := Pair.vertical I «J» K localVal' 1 <| -«M»
   let «E» := insert p <| insert q D
   have hE : E.Finite := hD.insert _ |>.insert _
-  have hreach : tail x F 𝓝 r Local p «E» p.reaches x t
+  have : tail x F 𝓝 r Local p «E» p.reaches x t
   rw [hE.eventually_all]
   exact μ p hp tendsto_id.mul_const _ |>.eventually <| lt_mem_nhds <| (insert_subset (show -«M» +
-    1 < localVal by linarith  )
-    <| insert_subset (show 1 + -«M» < localVal by linarith  ) hDB : «E» ⊆ «B») hp
-  obtain ⟨l, d, hld, hs, hreach⟩ :=
-    exists_Icc_mem_subset_of_mem_nhds <| inter_mem F Ioi_mem_nhds hr hreach
-  refine ⟨_, _, isBand_Icc (hreach <| left_mem_Icc.mpr <| hld.1.trans hld.2).1 d, hs, hE, fun _ hp _
-    hx => hreach hx |>.2 _ hp, fun x y hx hy => J⟩
+    1 < this by linarith  )
+    <| insert_subset (show 1 + -«M» < this by linarith  ) hDB : «E» ⊆ «B») hp
+  obtain ⟨l, d, hld, hs, this⟩ :=
+    exists_Icc_mem_subset_of_mem_nhds <| inter_mem F Ioi_mem_nhds hr this
+  refine ⟨_, _, isBand_Icc (this <| left_mem_Icc.mpr <| hld.1.trans hld.2).1 d, hs, hE, fun _ hp _
+    hx => this hx |>.2 _ hp, fun x y hx hy => J⟩
   rcases lt_or_ge «M» x with h | hx'
   use p, Or.inl rfl, low_eligible hf Res min_le_left hx <| neg_lt_neg h, low_eligible hg
     Res min_le_right hy <| neg_nonpos.mpr hy |>.trans_lt one_pos
@@ -330,21 +327,21 @@ lemma output (hs : IsBand s) {j } (hu : Local r D.J «u» ≤ temp r j)
   by
   intro hc he hx
   refine (World.has_pull  (a := up b) |>.mp <| hx.mono J).2
-  have h := hs.window_rise b v |>.toRadial
-  rw [layer_pull h le_rfl hc, Probe.focus_le_iff D.le <| L.bose.tap_le_query ht.le,
+  have := hs.window_rise b v |>.toRadial
+  rw [layer_pull this le_rfl hc, Probe.focus_le_iff D.le <| L.bose.tap_le_query ht.le,
     L.bose.res_query ht.le D.le]
   apply le_trans (b := q ..) _ <| L.bose.query_mono ht.le le_rfl <| by simpa
   rw [← raster_line ht]
-  apply raster_mono W radial_bend h le_rfl hc.nonneg <| radial_line ht
+  apply raster_mono W radial_bend this le_rfl hc.nonneg <| radial_line ht
   intro r hr
-  have hlo := sub_le_self b <| div_nonneg hc.nonneg hr.le
+  have := sub_le_self b <| div_nonneg hc.nonneg hr.le
   unfold bend
   by_cases hrs : r ∈ s
-  rw [rise_of_mem _ _ hrs, ← max_sub_sub_right, ← max_assoc, max_eq_left hlo]
+  rw [P rise_of_mem hrs, ← max_sub_sub_right, ← max_assoc, max_eq_left this]
   apply max_le_max_left
   have := div_le_iff₀' hr |>.mpr <| he r hrs
   grind
-  rw [rise_of_notMem _ _ hrs, max_eq_left hlo]
+  rw [P rise_of_notMem hrs, max_eq_left this]
   exact le_max_left ..
 
 lemma local_term (hI : I ≤ D.I) (hJ : «J» ≤ D.I) (hf : Radial «u» f) (hg : Radial v g)
@@ -357,11 +354,11 @@ lemma local_term (hI : I ≤ D.I) (hJ : «J» ≤ D.I) (hf : Radial «u» f) (hg
   have : Finite «M» := hM
   filter_upwards [localize hf (fun z : «M» => z.val.left) «W» ..,
     localize hg (fun z : «M» => z.val.right) «W» ..] with b h₁ h₂
-  apply h₁ _ _ _ x hx
+  apply P h₁ _ x hx
   intro x z hx hz
   exact hx.add hz |>.congr <| Eventually.of_forall ν i funext ν «w» by simp [product]
   intro r hr c «k» hc x hx
-  apply h₂ _ _ _ y hy
+  apply P h₂ _ y hy
   intro y z hy hz
   exact hy.add hz |>.congr <| Eventually.of_forall ν i funext ν «w» by simp [product]
   intro s hs' d l hd y hy
@@ -387,14 +384,14 @@ lemma product_lsc : Radial «u» f → Radial v g → Radial a h → a ≤ «u»
         (L.layer D «V» a h) W product β x y :=
   by
   intro hf hg hh hu hv hI hJ he hf' hg' hx hy
-  have ht  := by
+  have  := by
     obtain ⟨h₁, h₂⟩ :=
       w World.has_tap.mp hx.mono w V Probe.tap_mono F up_le hu trans tap_le_raster hf
     obtain ⟨k₁, k₂⟩ :=
       w World.has_tap.mp hy.mono w V Probe.tap_mono F up_le hv trans tap_le_raster hg
     exact World.has_tap.mpr ⟨h₁.mono hI |>.map₂ F k₁.mono hJ names _ x y β.f x y,
       h₂.map₂ k₂ names _ x y β.f x y⟩
-  apply World.has_of_approx ht.typed
+  apply World.has_of_approx this.typed
   intro ε hε
   let p j := W.Has (L.layer D «V» a j) <| product β x y
   suffices E j Radial .. ∧ p j ∧ cost .. ≤ ε by
@@ -410,20 +407,20 @@ lemma product_lsc : Radial «u» f → Radial v g → Radial a h → a ≤ «u»
   obtain ⟨s, «M», hs, hs', hM, hz, hcov⟩ := finite_menu he hf hg hf' hg' hr ht'
   obtain ⟨b, hb, hb'⟩ := (eventually_le_atBot a |>.and
     <| local_term β hI hJ hf hg hx hy hs hM hz hcov).exists
-  have h := hs.window_rise b t |>.toRadial
-  refine ⟨_, h.raise hb, J, J⟩
-  unfold p; rw [← layer_raise h hb, World.has_sup]
+  have := hs.window_rise b t |>.toRadial
+  refine ⟨_, this.raise hb, J, J⟩
+  unfold p; rw [← layer_raise this hb, World.has_sup]
   constructor
   assumption
   assumption
   filter_upwards [hs'] with x hx
-  simpa  [rise_of_mem _ _ hx]
+  simpa  [P rise_of_mem hx]
 
 /-- Bilinear profile rule for measurable inputs. -/
 theorem read_product_le (hf : Radial «u» f) (hg : Radial v g) (hh : Radial a h)
     (hu : a ≤ «u») (hv : a ≤ v) (hI : I ≤ D.I) (hJ : «J» ≤ D.I) (he : EnergyLe I «J» D.J f g h)
-    {«X» : ι «B» → Type} [Q i Finite <| «X» i] [Q i Nonempty <| «X» i]
-    {A : Q i Env <| «X» i} {x } {y }
+    {«X» : ι «B» → Type} [Each Finite «X»] [Each Nonempty «X»]
+    {A : Each Env «X»} {x } {y }
     (hx : tail i F U «B» V A i Typed I F x i) (hy : tail i F U «B» V A i Typed «J» F y i)
     (hz : tail i F U «B» V A i Typed D.I ν «w» β.f G x i «w» <| y i «w») :
     (L.layer D «V» a h |>.read μ i «w» β.f G x i «w» <| y i «w» : Read L.series A) ≤

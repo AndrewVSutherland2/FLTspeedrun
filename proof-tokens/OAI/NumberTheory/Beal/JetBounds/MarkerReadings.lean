@@ -1,4 +1,4 @@
-import OAI.M112
+import OAI.M143
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal

@@ -17,31 +17,30 @@ lemma fresh
   intro hle hfresh hdef
   let «B» := Env.atom «T» «G»
   let g (z : «X» × «G») := f z.1 + z.2
-  have hf' : tail _ u.toFilter A.Typed .. := .of_forall k hf
-  have hg : tail _ u.toFilter V A.prod «B» Typed I g := .of_forall fun _ _ _ e => congrArg₂ _
+  have hg : tail _ u.toFilter V A.prod «B» Typed I g := .of_forall k k k ν e congrArg₂ _
     F hf e.1 <| e.2 h
   have hfst : tail _ u.toFilter (A.prod «B»).«Local» .. := .of_forall k Env.local_fst
   -- The old probe is invariant under noise.
-  have eq : (P.read ..).left _ =
+  have : (P.read ..).left _ =
       P.read k g
   apply Read.ext
   intro «W» z hz
-  rw [World.sees_comap hfst, World.sees_read hf', World.sees_read hg]
+  rw [World.sees_comap hfst, World.sees_read (.of_forall k hf), World.sees_read hg]
   have hy  :=
     (World.has_res h |>.mp <| by
       rw [hfresh, World.has_tap]
       exact World.assigns_atom.mp (World.assigns_prod.mp hz).2).2
   use fun receipt _ _ hx => mk hz hx.add hy,fun mk _ hx => receipt hz
       (World.assigns_prod.mp hz |>.1) hx.sub hy |>.congr <| .of_forall k by ext; simp [g]
-  unfold Read.left at eq
+  unfold Read.left at this
   apply le_antisymm
   rw [← Read.cost_left (k «B») <| «R» ⊔ _]
   unfold Read.left
-  rw [Read.comap_sup hfst, eq]
+  rw [Read.comap_sup hfst, this]
   exact Probe.read_ub hg .. |>.sup_left _ |>.cost
   rw [hdef, ← Probe.cost_read_id]
   refine Read.cost_decouple' J (Q.read k f) J
-  rw [Read.left, Read.comap_sup hfst, eq]
+  rw [Read.left, Read.comap_sup hfst, this]
   exact sup_le_sup_left G Probe.read_mono hg hle _
   -- The new probe, if available also on x, recovers its restriction on y.
   intro «W» z hz
@@ -49,10 +48,10 @@ lemma fresh
     World.sees_read <| .of_forall k Env.typed_atom,
     World.has_res h]
   have hy := World.assigns_prod.mp hz.assigns |>.2
-  let localVal := World.sees_sup.mp hz
+  let := World.sees_sup.mp hz
   use hz.assigns, hy, World.assigns_atom.mp hy |>.1, (World.sees_read hg |>.mp (World.sees_sup.mp
-    localVal.1).2).2.sub (World.sees_read hf' |>.mp
-    (World.sees_comap hfst |>.mp localVal.2).2).2 |>.congr <| .of_forall k by
+    this.1).2).2.sub (World.sees_read (.of_forall k hf) |>.mp
+    (World.sees_comap hfst |>.mp this.2).2).2 |>.congr <| .of_forall k by
       ext; simp [g]
 
 /-- Growing the mask from `J` to `J'` while adding independent noise. -/
@@ -64,23 +63,23 @@ lemma grow_mask (hs : J'.Bisect «J» «T») (hi : J' ≤ I) {t } : Z t → (R.l
   let m U : Probe L I k «G» := Probe.mask U 0 <| up t
   have hl := hs.left_le.trans hi
   have hr := hs.right_le.trans hi
-  let localVal := m J'
-  have hon {U } hu  : localVal.res U = Probe.tap ..
-  rw [← Probe.res_res _ hi hu, Probe.res_mask _ _ hi, Probe.res_tap _ hu]
-  have hle : m «J» ≤ localVal :=
-    (Probe.focus_le_iff hl <| Probe.tap_le_mask hi μ _ _ by simp [ht]).mpr
+  let := m J'
+  have hon {U } hu  : this.res U = Probe.tap ..
+  rw [← Probe.res_res _ hi hu, P Probe.res_mask hi, Probe.res_tap _ hu]
+  have hle : m «J» ≤ this :=
+    (Probe.focus_le_iff hl <| Probe.tap_le_mask hi k k by simp [ht]).mpr
       V hon hs.left_le ge
   have len {U } hu  :
       V m U len = const «u» M M U.mass t w Real.log Nat.card «G»
   simpa [Probe.len_tap, mk_const, m, Probe.mask] using Probe.cap_focus
     (Probe.tap <| up t : Probe L U k «G») 0 hu
-  have cost : localVal.defect .. = const «u» M M T.mass t w Real.log Nat.card «G»
+  have : this.defect .. = const «u» M M T.mass t w Real.log Nat.card «G»
   rw [Probe.defect_of_ge hle, len hi, len hl, hs.elim (·.mass) ν h h.mass.trans <|
     add_comm .., ← map_sub]
   ring
-  rw [← cost]
-  apply fresh «R» hf hr hle <| Probe.res_mask_apart _ _ hl hr hs.apart
-  rw [cost, hon hs.right_le, Probe.defect_of_ge <| Probe.tap_mono <| by simp [ht]]
+  rw [← this]
+  apply fresh «R» hf hr hle <| P Probe.res_mask_apart hl hr hs.apart
+  rw [this, hon hs.right_le, Probe.defect_of_ge <| Probe.tap_mono <| by simp [ht]]
   simp [Probe.len_tap, mk_const]
 end
 
@@ -153,28 +152,28 @@ lemma ok_grow h [NeZero a.m]
   rw [← Asymptotic.const_inj , map_add, L.const_testPrice, L.const_testPrice]
   simp  [Test.read_add, Test.read_tap, Test.read_pull]
   rcases le_total h 0 with hh|hh
-  rw [Tap.read_bot _ _ hh, Tap.read_bot _ _ hh]
+  rw [P Tap.read_bot hh, P Tap.read_bot hh]
   simpa [hh] using Read.cost_left ..
   rw [max_eq_left hh]
   simp  [Tap.read, grow]
   rw [Read.tapMod_ne_zero, Read.tapMod_ne_zero]
   simp  [modO_surjective _ |>.choose_spec]
   exact grow_mask _ F a.typed.post _ s hi hh
-  apply F.ok_limit _ _ (k ih) <| T.mass * max h 0 * Real.log F Nat.card G ModO K a.m
+  apply P F.ok_limit (k ih) <| T.mass * max h 0 * Real.log F Nat.card G ModO K a.m
   simp [ all_pull]
   simp [ all_pull]
   simp [ all_pull]
   simp [fee_left]
   intro b _ _ hb d g hg
   simp  [map_add, Test.discount_run, Cmd.discount, Test.scale_run, discount_pull, ← Test.pull_scale]
-  have e : g * max h 0 = max M g h 0
-  rw [mul_max_of_nonneg _ _ hg.le, mul_zero]
+  have : g * max h 0 = max M g h 0
+  rw [P mul_max_of_nonneg hg.le, mul_zero]
   grind
 
 lemma ok_exact h (ha : a.m = 0)
     (ih : Q n F.OK <| t + Test.tap {a with m := u n} h) :
     F.OK <| t + Test.tap a h := by
-  apply F.ok_limit _ _ ih 0
+  apply P F.ok_limit ih 0
   simp
   simp
   simp
@@ -183,11 +182,11 @@ lemma ok_exact h (ha : a.m = 0)
   simp
   refine tendsto_order.2 ⟨μ x hx J, μ x hx J⟩
   obtain ⟨y, hxy, hy⟩ := exists_between hx
-  let localVal := g * h
+  let := g * h
   filter_upwards [tendsto_add_atTop_nat 1 |>.eventually
-    <| Read.tapMod_ub a.typed localVal _ <| sub_pos.mpr hy] with n hn
+    <| Read.tapMod_ub a.typed this _ <| sub_pos.mpr hy] with n hn
   refine hxy.trans_le <| sub_le_sub_iff_left F b.cost B w F Test.scale g F Test.discount d t G
-      Test.tap a localVal |>.mp J
+      Test.tap a this |>.mp J
   refine sub_le_iff_le_add'.mpr <| hb.le F .cost _ G .add F .cost _ F .const _
     ν L L.testPrice_le_of_ub J
   simpa  [ Tap.read, ha] using hn L.series |>.sup_left _
@@ -207,10 +206,10 @@ lemma grow_sector {I «J»}: «J» ≤ I → «J» ≠ I → ∃ J' «T» ,J'.Bi
   obtain ⟨«T», ht⟩ := Sector.split_of_left he hlt
   use I, «T», .inl ht
   simp [gaps,  hlt.ne]
-  let J' : Sector := .«mk» I.lo J.hi <| hlt.trans J.lt
-  obtain ⟨«T», ht⟩ := Sector.split_of_right (I := J') hlt rfl
-  use J', «T», .inr ht, Sector.le_iff.mpr mk le_rfl hu
-  simp [J', gaps, hlt.ne']
+  let : Sector := .«mk» I.lo J.hi <| hlt.trans J.lt
+  obtain ⟨«T», ht⟩ := Sector.split_of_right (I := this) hlt rfl
+  use this, «T», .inr ht, Sector.le_iff.mpr mk le_rfl hu
+  simp [this, gaps, hlt.ne']
 
 def weight : Cmd K A → ℕ
   | .win .. => 0

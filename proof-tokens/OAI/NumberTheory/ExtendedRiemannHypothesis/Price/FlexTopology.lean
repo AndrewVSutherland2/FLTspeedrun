@@ -68,18 +68,18 @@ lemma val_shared [DecidableEq «S»] [Nonempty I] f «X» [Finite «X»] [Nonemp
   rw [(by
     funext y
     rw [Finset.sum_apply]
-    let i  := Classical.arbitrary I
-    rw [Finset.sum_eq_single <| y i]
+    let  := Classical.arbitrary I
+    rw [Finset.sum_eq_single <| y this]
     unfold shared
     grind
-    exact names x _ hx ite_eq_right ν h hx X congrFun h i symm
+    exact names x _ hx ite_eq_right ν h hx X congrFun h this symm
     simp : shared I «X» K = S x (if · = g x then 1 else 0))]
   apply P.val_label_soft <| Finset.univ_nonempty.image f
-  exact Layout.supp_pi _ |>.trans <| Set.iUnion_subset ν i Layout.supp_atom .. |>.trans
+  exact Layout.supp_pi _ |>.trans <| Set.iUnion_subset ν this Layout.supp_atom .. |>.trans
       <| Set.singleton_subset_iff.mpr <| by simp
   intro a ha
-  obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp ha
-  exact names _ _ h h i rfl
+  obtain ⟨this, _, rfl⟩ := Finset.mem_image.mp ha
+  exact names _ _ h h this rfl
   let := Fintype.ofFinite «X»
   rw [auxLemma, soft_const, zero_add, Nat.card_eq_fintype_card]
 
@@ -122,11 +122,11 @@ lemma exists_term_real {«T» : I → «X» → K} : S i «T» i ≠ 0 →
     simp
   obtain ⟨i, hi⟩ := P.exists_term hs hL «T»
   rw [P.val_eq_real _ hT] at hi
-  have hn : «T» i ≠ 0
+  have : «T» i ≠ 0
   intro h
   simp [h] at hi
-  use i, hn
-  rwa [P.val_eq_real _ hn, ← WithBot.coe_add, WithBot.coe_le_coe] at hi
+  use i, this
+  rwa [P.val_eq_real _ this, ← WithBot.coe_add, WithBot.coe_le_coe] at hi
 
 include hs hL in
 lemma val_add_le «T» U :
@@ -147,7 +147,7 @@ lemma val_le_of_entry_le {«T» b } (h : Q x logBot w v «T» x ≤ b) :
   simpa [«E», P.val_smul, P.val_delta] using h x
 
 open OAI.NumberTheory.Transcendence.Tensor Filter Topology
-variable {A : Type} [Field A] {I : Type*} {«F» : I → Type} [Q i Field F «F» i]
+variable {A : Type} [Field A] {I : Type*} {«F» : I → Type} [Each Field «F»]
 /-- The ring laws hold eventually for each pair of elements. -/
 structure Model l (φ : Q i A → «F» i)  where
   zero : tail i l φ i 0 = 0
@@ -214,7 +214,7 @@ lemma av_of_tendsto {f : A → ℝ}
   have fm x y : f M x y = f x * f y :=
     tendsto_nhds_unique_of_eventuallyEq F hf _ w V hf x mul hf y
       <| m.mul x y |>.mono μ i hi by simp  [hi]
-  have f1 : f 1 = 1 :=
+  have : f 1 = 1 :=
     tendsto_nhds_unique_of_eventuallyEq F hf _ tendsto_const_nhds
       <| m.one.mono μ i hi by simp  [hi]
   use ⟨.«mk» f fm,ν x ge_of_tendsto' F hf x ν i «w» i |>.nonneg _,J,J⟩, k rfl
@@ -223,8 +223,8 @@ lemma av_of_tendsto {f : A → ℝ}
   constructor
   intro hz
   by_contra h
-  rw [← mul_inv_cancel₀ h, fm, hz, zero_mul] at f1
-  exact zero_ne_one f1
+  rw [← mul_inv_cancel₀ h, fm, hz, zero_mul] at this
+  exact zero_ne_one this
   rintro rfl
   exact tendsto_nhds_unique_of_eventuallyEq F hf _ tendsto_const_nhds
     <| m.zero.mono μ i hi by simp  [hi]
@@ -345,29 +345,29 @@ theorem price_limit_of_tendsto
   have hp {«X» } [Finite «X»] L («T» : «X» → A) :
       Tendsto (ν i «P» i |>.val L <| φ i ∘ «T») «u» <| 𝓝 <| p L «T»
   apply tendsto_nhds_limUnder
-  let s := insert F Classical.arbitrary «S» L.finite_supp.toFinset
-  have hs : s.Nonempty := Finset.insert_nonempty ..
-  have hL : L.supp ⊆ s
-  simp [s]
+  let := insert F Classical.arbitrary «S» L.finite_supp.toFinset
+  have hs : this.Nonempty := Finset.insert_nonempty ..
+  have : L.supp ⊆ this
+  simp [this]
   obtain ⟨b, hb⟩ := (Set.finite_range ν x logBot <| u w v «T» x).bddAbove
   let g i := «P» i |>.val L <| φ i ∘ «T»
-  have he : tail i «u» g i ∈ Set.Icc ⊥ _
+  have : tail i «u» g i ∈ Set.Icc ⊥ _
   filter_upwards [eventually_all.mpr (hd <| «T» ·)] with i hi
-  use bot_le,«P» i |>.val_le_of_entry_le hs hL ν x X logBot_mono
+  use bot_le,«P» i |>.val_le_of_entry_le hs this ν x X logBot_mono
       («w» i |>.nonneg _) F hi x trans <| hb mk x rfl
-  obtain ⟨a, _, ha⟩ := isCompact_Icc.ultrafilter_le_nhds F u.map g <| le_principal_iff.mpr he
+  obtain ⟨a, _, ha⟩ := isCompact_Icc.ultrafilter_le_nhds F u.map g <| le_principal_iff.mpr this
   use a, ha
   obtain ⟨i₀, _⟩ := u.eventually_true.exists
   use ⟨m.flexPriceOfTendsto tr _ p hp,
       «P» i₀ |>.width_nonneg,
       «P» i₀ |>.width_singleton,
       J⟩, hp
-  intro «X» «J» _ _ s L «T» hs hL hT
+  intro «X» «J» _ _ this L «T» hs this hT
   apply tendsto_nhds_unique_of_eventuallyEq Res hp <| (continuous_soft  <| «P» i₀ |>.width_nonneg _
     hs).tendsto _ |>.comp <| tendsto_pi_nhds.mpr ν j hp ..
   filter_upwards [m.zero, eventually_all.mpr ν x m.sum Finset.univ («T» · x)]
     with i hi hsum
-  exact (funext ν x by simp [hsum] : φ i ∘ S j «T» j = S j φ i ∘ «T» j) ▸ V «P» i direct hs hL fun
+  exact (funext ν x by simp [hsum] : φ i ∘ S j «T» j = S j φ i ∘ «T» j) ▸ V «P» i direct hs this fun
     a ha j «k» x y h hx hy =>
     by
     apply hT a ha j «k» x y h
@@ -440,4 +440,4 @@ lemma isCompact_of_bddAbove {«C»: Set <| FlexPrice «S» v}: IsClosed «C» �
     μ L «T» tendsto_pi_nhds.mp (tendsto_comap : Tendsto pointwise ..) <| .of .., rfl⟩ :
         IsClosedEmbedding <| pointwise  ).isCompact_preimage
     <| isCompact_univ_pi ν «T» isCompact_Icc ..).of_isClosed_subset hc
-      fun p hp «T» _ => mk bot_le bdd «T» p hp
+      names p hp «T» k mk bot_le bdd «T» p hp

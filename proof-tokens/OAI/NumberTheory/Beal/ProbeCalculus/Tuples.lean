@@ -6,9 +6,9 @@ namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Cone 
 variable {ι «u» } {L : Series «u»} {«W» : World L}
 variable {«X» Y : ι → Type}
-  {A : Q i Env F «X» i} {«B» : Q i Env F Y i}
-  [Q i Finite F «X» i] [Q i Nonempty F «X» i]
-  [Q i Finite F Y i] [Q i Nonempty F Y i]
+  {A : Each Env «X»} {«B» : Each Env Y}
+  [Each Finite «X»] [Each Nonempty «X»]
+  [Each Finite Y] [Each Nonempty Y]
   {z}
 theorem World.sees_left {«R» : Read L A} :
     W.Sees F R.left «B» z ↔

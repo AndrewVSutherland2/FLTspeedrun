@@ -42,8 +42,8 @@ instance [CompleteSpace K] : IsAdicComplete (Ideal.span {T p F integers K}) <| i
   have  := (show (integers K : Set K) = Metric.closedBall 0 1 by
       ext; rw [Metric.mem_closedBall, dist_zero_right]; rfl ▸ Metric.isClosed_closedBall :
         ).completeSpace_coe
-  let I := Ideal.span {T p F integers K}
-  have ball n : (↑(I ^ n) : Set <| integers K) =
+  let := Ideal.span {T p F integers K}
+  have ball n : (↑(this ^ n) : Set <| integers K) =
       Metric.closedBall 0 (‖ T p K‖ ^ n)
   rw [Ideal.span_singleton_pow]
   ext
@@ -52,8 +52,8 @@ instance [CompleteSpace K] : IsAdicComplete (Ideal.span {T p F integers K}) <| i
   rfl
   exact (by
     refine isAdic_iff.mpr ⟨ν n J, μ s hs J⟩
-    apply I ^ n |>.toAddSubgroup.isOpen_of_mem_nhds
-    change ↑(I ^ n) ∈ nhds T 0 F integers K
+    apply this ^ n |>.toAddSubgroup.isOpen_of_mem_nhds
+    change ↑(this ^ n) ∈ nhds T 0 F integers K
     rw [ball, norm_p]
     exact Metric.closedBall_mem_nhds 0 <| pow_pos (inv_pos.mpr
       <| by exact_mod_cast Fact.out (p := p.Prime).pos) _
@@ -61,4 +61,4 @@ instance [CompleteSpace K] : IsAdicComplete (Ideal.span {T p F integers K}) <| i
     obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hr <| norm_p_lt_one p K
     use n
     rw [ball]; exact Metric.closedBall_subset_closedBall hn.le |>.trans hs : IsAdic
-      I).isAdicComplete_iff.mpr mk inferInstance inferInstance
+      this).isAdicComplete_iff.mpr mk inferInstance inferInstance

@@ -1,4 +1,4 @@
-import OAI.M254
+import OAI.M24
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
 -- Revised for ShortFLT9, adapted from OpenAI.

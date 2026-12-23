@@ -43,7 +43,7 @@ theorem sub (hy : L.RealizesProfile «W» c f y) :
 end
 theorem sum {ι s } {x : ι → W.Val _} : (Local i s L.RealizesProfile «W» c f <| x i) →
     L.RealizesProfile «W» c f fee i  s x i :=
-  Finset.sum_induction _ _ (μ _ _ RealizesProfile.add) zero
+  P Finset.sum_induction (k k RealizesProfile.add) zero
 
 variable [WindowLaws L]
 variable (hx : L.RealizesProfile «W» c f x) (hf : Radial 0 f)
@@ -71,8 +71,8 @@ theorem up_of_exact {d } (hx : W.HasTapMod c d 0 x) (D : Band) :
   apply of_exact hx (D.window_up ..).toRadial
   intro r _
   by_cases h : r ∈ D
-  rw [D.up_of_mem _ _ h]
-  exact D.up_of_notMem _ _ h |>.le.trans <| le_max_left ..
+  rw [P D.up_of_mem h]
+  exact P D.up_of_notMem h |>.le.trans <| le_max_left ..
 
 include hx hf in
 theorem smul (a : 𝓞 K) :
@@ -88,12 +88,12 @@ theorem smul_iff (hf : Radial 0 f) {a : 𝓞 K} (ha : a ≠ 0) :
   rintro ⟨tx, fx, px⟩
   have e : tail j L.U R i «k» a • x j i = a • x j «k» → x j i = x j «k»
   simp_all
-  have t := tx.of_factors e
+  have := tx.of_factors e
   have «u» := fx.of_factors e
-  use t
+  use this
   rw [← view_pull_scale hf <| L.val_glob ha, up_zero, World.has_pull, World.has_tap]
   simp at px
-  use mk F t.map _ u.map _, px
+  use mk F this.map _ u.map _, px
   rintro ⟨tx, fx, px⟩
   use tx.map μ _ z a*z, fx.map μ _ z a*z
   simpa  using has_view_scale hf F L.val_glob ha px
@@ -106,8 +106,8 @@ theorem smul_boost (hg : Radial 0 g)
   by_cases ha : a = 0
   simp_all
   rw [smul_iff hg ha]
-  have hd := L.val_glob ha |>.nonneg
-  refine hx.mono hf F hg.tilt hd μ r hr max_le F hf.le hr <| sub_le_iff_le_add.mpr J
+  have := L.val_glob ha |>.nonneg
+  refine hx.mono hf F hg.tilt this μ r hr max_le F hf.le hr <| sub_le_iff_le_add.mpr J
   exact le_or_gt .. |>.elim (ν hn hn.trans <| add_nonneg F hf.le hr <| by positivity) <| h ha r hr
 
 /-- Boost over the existing profile, without introducing new positive support. -/
@@ -115,7 +115,7 @@ theorem boost (hg: Radial 0 g) {d}: Z d → E h Radial 0 h ∧ Q r OVal r → h 
     = if OVal g r then g r + d / r else 0 :=
   by
   intro hd
-  refine receipt _ ⟨J, J, J, J⟩ μ _ _ rfl
+  refine receipt _ ⟨J, J, J, J⟩ k k rfl
   exact Measurable.ite G measurableSet_lt measurable_const hg.measurable
     w hg.measurable.add measurable_const.div measurable_id' measurable_const
   intro r hr
@@ -145,13 +145,13 @@ theorem linearCombination s (a : ι → K)
   intro hx hy hf hg h
   obtain ⟨⟨b, hb⟩, hb'⟩ := IsLocalization.exist_integer_multiples w nonZeroDivisors 𝓞 K s a
   have b_ne  := nonZeroDivisors.ne_zero hb
-  have hnum : Local i s ∃ n : 𝓞 K, n = b * a i := hb'
-  choose! n hn using hnum
-  have hd := L.val_glob b_ne |>.nonneg
-  obtain ⟨f', hf', ef'⟩ := boost hg hd
+  have : Local i s ∃ n : 𝓞 K, n = b * a i := hb'
+  choose! n hn using this
+  have := L.val_glob b_ne |>.nonneg
+  obtain ⟨f', hf', ef'⟩ := boost hg this
   suffices hs : L.RealizesProfile .. by
     rw [smul_iff hf' b_ne] at hs
-    apply hs.mono F hf'.tilt hd hg
+    apply hs.mono F hf'.tilt this hg
     grind
   rw [(by
     funext 
@@ -162,15 +162,15 @@ theorem linearCombination s (a : ι → K)
     simpa [hy, Finset.mul_sum] using Finset.sum_congr rfl μ i hi by rw [hn _ hi, mul_assoc] : b
       • y = fee i  s n i • x i)]
   refine sum μ i hi hx i hi |>.smul_boost G hf i hi hf' fun hn_ne r hr hp => J
-  have ai_ne : a i ≠ 0
+  have : a i ≠ 0
   intro hz
   apply hn_ne
   simpa [hz] using hn _ hi
   rw [ef' r hr]
   split
   · next pos =>
-    rw [hn _ hi, map_mul, Real.log_mul (v.abv.pos <| by simpa).ne' V v.abv.pos ai_ne ne']
-    linear_combination h i hi ai_ne r hr pos
+    rw [hn _ hi, map_mul, Real.log_mul (v.abv.pos <| by simpa).ne' V v.abv.pos this ne']
+    linear_combination h i hi this r hr pos
   grind
 
 /-- Piece together windows. -/
@@ -182,11 +182,11 @@ theorem of_cover {s : Finset ι} {f : ι → ℝ → ℝ} : (Local i s L.Realize
   suffices E f' Radial 0 f' ∧ L.RealizesProfile «W» c f' x ∧ Local i s Q r f i r ≤ f' r by
     obtain ⟨f', hf', hx', h'⟩ := this
     grind [hx'.mono]
-  have hs : s.Nonempty
+  have : s.Nonempty
   apply h _ one_pos |>.imp
   grind
   clear h
-  induction hs using Finset.Nonempty.cons_induction with
+  induction this using Finset.Nonempty.cons_induction with
   | singleton i => exact ⟨_, hf i <| by simp, by grind, ⟩
   | cons i s _ _ ih =>
     simp at hf hx ⊢

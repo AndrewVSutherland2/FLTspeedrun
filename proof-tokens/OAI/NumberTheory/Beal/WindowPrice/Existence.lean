@@ -153,7 +153,7 @@ lemma final_gap «V» (hc : t.Covered «V») (hk : OVal κ) :
       have h0 {v } {«k» } (L : ScaledModel v «k») :
           (P.grid ..).cost L 0 =
             S s (P.stretch _).cost .. := P.cost_grid g L 0 n
-      have ineq := Z.sheet Res P.grid hs v₀  (m.win _ hc ·.1) hk |>.trans
+      have := Z.sheet Res P.grid hs v₀  (m.win _ hc ·.1) hk |>.trans
         <| add_le_add G sub_le_sub (by
         refine P.cost_grid g _ F P.discount κ n |>.trans_le <| Finset.sum_le_sum μ s _ J
         rw [stretch ..]
@@ -161,9 +161,9 @@ lemma final_gap «V» (hc : t.Covered «V») (hk : OVal κ) :
           ..).cost .. ≤
           S s (P.factor ..).val *
             (frozen ..).testPrice.cost _) le_rfl le_rfl
-      simp only [h0, stretch .., stretch_v .., m.cost₀, Mean.sum, Mean.mul, P.fee_grid ..] at ineq
-      rw [← sub_le_iff_le_add', mul_left_comm κ] at ineq
-      refine le_trans F le_of_eq J ineq
+      simp only [h0, stretch .., stretch_v .., m.cost₀, Mean.sum, Mean.mul, P.fee_grid ..] at this
+      rw [← sub_le_iff_le_add', mul_left_comm κ] at this
+      refine le_trans F le_of_eq J this
       simp only [gap, mul_sub, Finset.mul_sum, Finset.sum_sub_distrib]
       congr 2
       all_goals rw [Finset.sum_comm]; simp  [mul_left_comm, thermal, TestPrice.mean] : ∑ s :
@@ -182,7 +182,7 @@ theorem literal : t.Literal → X frame «Z» v₀ OK t := by
   intro a ha
   simp  [C_cost, hom «Z» v₀ «P» hs m ha, Mean.mul]
   intro v _ hk ht
-  rw [W_cost _ _ _ _ hk]
+  rw [P P W_cost hk]
   apply factorMean.mono G TestPrice.cost_bdd W thermal_at «Z» v hk t <| TestPrice.cost_bdd
       (ν g frozen .. |>.testPrice_at) t
   intro g
@@ -191,9 +191,9 @@ theorem literal : t.Literal → X frame «Z» v₀ OK t := by
     <| dom «Z» v₀ «P» hs m ht v hk g
   intro _ hk «V» ht
   rw [← sub_le_iff_le_add']
-  have hg := final_gap «Z» v₀ «P» hs m «V» ht hk
-  unfold gap at hg
-  simpa only [C_cost, W_cost _ _ _ _ hk, Mean.sub, Mean.sum, Mean.mul] using hg
+  have := final_gap «Z» v₀ «P» hs m «V» ht hk
+  unfold gap at this
+  simpa only [C_cost, P P W_cost hk, Mean.sub, Mean.sum, Mean.mul] using this
 end Pool
 
 theorem from_inputs [Cone.Costs] [Degree.PenaltyTheory] [UnivBose] [Profiles]

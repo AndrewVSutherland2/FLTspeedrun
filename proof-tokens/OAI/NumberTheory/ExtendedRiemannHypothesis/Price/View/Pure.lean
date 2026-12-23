@@ -24,8 +24,8 @@ theorem Has.exists_extend {A } [Nonempty A] {s f } {g : «X» → A} : V W.comap
   let e y := W.encode y s
   have hg : Function.FactorsThrough g _ :=
     names _ _ h' h <| W.rel_layout_encode .. |>.mp h'
-  let «k» := Function.extend (e ∘ f) g k Classical.ofNonempty
-  use «k» ∘ e,names _ _ h congrArg «k»
+  let := Function.extend (e ∘ f) g k Classical.ofNonempty
+  use this ∘ e,names _ _ h congrArg this
       <| W.rel_layout_encode .. |>.mpr h,hg.extend_apply k Classical.ofNonempty
 
 /-! ## Closure operations -/
@@ -34,7 +34,7 @@ section Monoid
 variable [CommMonoid K] {«T» : «X» → K}
 theorem pure_const («V» : View «S» «X») (c : K) : V.Pure k c :=
   by
-  use ∅, c, μ _ _ 1
+  use ∅, c, k k 1
   simp
 theorem Pure.exists_extend {f } : V W.comap f Pure «T» → E T' W.Pure T' ∧ Q x T' F f x = «T» x := by
   rintro ⟨s, c, g, hg, e⟩
@@ -48,8 +48,8 @@ theorem pure_eq [CommMonoidWithZero K] [DecidableEq Y] (hs : W.Separates)
     {f g } : W.comap f ≤ «V» → W.comap g ≤ «V» → V.Pure ν x if f x = g x then T 1 K else 0 := by
   intro hf hg
   classical
-  let s := W.finite_supp.toFinset
-  use s, 1, μ i x if W.rel i F f x <| g x then 1 else 0
+  let := W.finite_supp.toFinset
+  use this, 1, μ i x if W.rel i F f x <| g x then 1 else 0
   constructor
   intro i x y e
   simp  [(⟨(W.trans w W.symm hf e <| W.trans · <| hg e),
@@ -61,4 +61,4 @@ theorem pure_eq [CommMonoidWithZero K] [DecidableEq Y] (hs : W.Separates)
     apply Classical.byCases <| h i
     intro hi
     apply W.rel_of_notMem
-    simpa [s] using hi : (Local i s W.rel i F f x <| g x) ↔ f x = g x)]
+    simpa [this] using hi : (Local i this W.rel i F f x <| g x) ↔ f x = g x)]

@@ -18,13 +18,13 @@ theorem Probe.ScalarStable.focus {«P» : p «J»} : P.ScalarStable → «J» �
     X P.focus I 0 ScalarStable :=
   by
   intro h hle c
-  rw [pull_focus _ _ _ hle]
+  rw [P pull_focus _ hle]
   exact focus_mono hle <| h c
 
 namespace World
 variable {«P» : Probe «L» I (k ModO K N)} {x y}
 @[simp] theorem hasResidue_zero : W.HasResidue «P» 0 := by
-  change W.Has «P» μ _ _ modO N 0
+  change W.Has «P» k k modO N 0
   exact has_const ..
 
 theorem HasResidue.sub : W.HasResidue «P» x → W.HasResidue «P» y → W.HasResidue «P» C x y := Has.sub
@@ -49,9 +49,9 @@ theorem hasResidue_mulVec {A «B» } [Fintype «B»] (hp : P.ScalarStable)
 
 theorem hasResidue_focus {«P» : p «J»} (hle : «J» ≤ I) (ht : W.Typed «J» x) :
     W.HasResidue G P.focus I 0 x ↔ W.HasResidue «P» x := by
-  have h := has_res (x := μ i «w» modO N <| x i «w») («P» := P.focus I 0) hle
-  rw [Probe.res_focus _ _ hle, and_iff_right <| ht.map _] at h
-  exact h.symm
+  have := has_res (x := μ i «w» modO N <| x i «w») («P» := P.focus I 0) hle
+  rw [P Probe.res_focus hle, and_iff_right <| ht.map _] at this
+  exact this.symm
 
 variable {c d }
 theorem HasTapMod.hasResidue {m } {«P» : p c.J}

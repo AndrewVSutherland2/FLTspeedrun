@@ -18,7 +18,7 @@ structure World.HasTapMod («W» : World L) (c : Cut) d (m : ℕ)
     x  where
   typed : W.Typed c.I x
   floor : W.At 0 x
-  send {«G» : ι → Type} [Q i Finite <| «G» i] [Q i AddCommGroup <| «G» i]
+  send {«G» : ι → Type} [Each Finite «G»] [Each AddCommGroup «G»]
     (φ : Q i 𝓞 K →+ «G» i) : (R i z φ i (m • z) = 0) → W.Has (Probe.mask (I := c.I) c.J 0
         <| up d) μ i «w» φ i <| x i «w»
 
@@ -36,10 +36,9 @@ instance (i ) : NeZero <| seq «u» i := by
   split <;> simp
 
 theorem seq_tendsto [Fact ¬ CountableInterFilter u.toFilter] : Tendsto F seq «u» «u» atTop := by
-  have h : ¬ CountableInterFilter u.toFilter := Fact.out
   apply tendsto_atTop_mono _ (not_countableInterFilter_iff_exists_tendsto_atTop «u» |>.mp
-    h).choose_spec
-  simp [seq, h]
+    Fact.out).choose_spec
+  simp [seq, Fact.out]
 end SectorTap
 
 namespace Read
@@ -97,7 +96,7 @@ theorem HasTapMod.dvd (hx : W.HasTapMod c d m x) (h : n ∣ m) : W.HasTapMod c d
     intro i z
     rw [mul_smul, hφ]
 
-theorem HasTapMod.send_exact {«G» : ι → Type} [Q i Finite <| «G» i] [Q i AddCommGroup <| «G» i]
+theorem HasTapMod.send_exact {«G» : ι → Type} [Each Finite «G»] [Each AddCommGroup «G»]
     (hx : W.HasTapMod c d 0 x) (φ : Q i 𝓞 K →+ «G» i) :
     W.Has (Probe.mask (I := c.I) c.J 0 <| up d) μ i «w» φ i <| x i «w» := by
   apply hx.send φ
@@ -142,9 +141,9 @@ theorem hasTapMod_pointwise_sum {κ } {x : κ → W.Val k 𝓞 K} {s }
         simp [hk] : W.HasTapMod c d m <| fee j  s x j)
 
 /-- Masked homomorphism readings are ordered by kernels. -/
-theorem has_mask_of_ker_le {«X» «G» H : ι → Type} [Q i AddGroup <| «X» i]
-    [Q i Finite <| «G» i] [Q i AddCommGroup <| «G» i]
-    [Q i Finite <| H i] [Q i AddCommGroup <| H i]
+theorem has_mask_of_ker_le {«X» «G» H : ι → Type} [Each AddGroup «X»]
+    [Each Finite «G»] [Each AddCommGroup «G»]
+    [Each Finite H] [Each AddCommGroup H]
     {I «J» } (hle : «J» ≤ I) {a b } {x : W.Val «X»}
     (p : Q i «X» i →+ «G» i) (q : Q i «X» i →+ H i) (h : R i z p i z = 0 → q i z = 0)
     (hp : W.Has (Probe.mask (I := I) «J» a b) μ i «w» p i <| x i «w») :
@@ -163,8 +162,8 @@ residue distinguishes that image. -/
 theorem HasTapMod.of_mul [NumberField K] {a : 𝓞 K}
     (hx : W.HasTapMod c d 0 μ i «w» a * x i «w») (ha : a ≠ 0) :
     W.HasTapMod c d 0 x where
-  typed := hx.typed.of_factors <| .of_forall names _ _ _ mul_left_cancel₀ ha
-  floor := hx.floor.of_factors <| .of_forall names _ _ _ mul_left_cancel₀ ha
+  typed := hx.typed.of_factors <| .of_forall k k k mul_left_cancel₀ ha
+  floor := hx.floor.of_factors <| .of_forall k k k mul_left_cancel₀ ha
   send {«G»} _ _ φ _ := by
     let p i := Ideal.span {a * Nat.card F «G» i}
     have (i ) : Finite <| 𝓞 K ⧸ p i
@@ -203,9 +202,9 @@ theorem hasTapMod_of_at (ht : W.Typed c.I x) (hf : W.At 0 x)
   typed := ht
   floor := hf
   send φ _ := by
-    have htx := ht.map (φ ·)
-    apply has_sup.mpr ⟨has_tap.mpr mk htx hf.map _, has_tap.mpr mk htx ha.map _⟩ |>.mono
-    rw [Probe.mask, Probe.focus_le_iff c.le le_sup_left, Probe.res_sup _ _ c.le,
+    have := ht.map (φ ·)
+    apply has_sup.mpr ⟨has_tap.mpr mk this hf.map _, has_tap.mpr mk this ha.map _⟩ |>.mono
+    rw [Probe.mask, Probe.focus_le_iff c.le le_sup_left, P Probe.res_sup c.le,
       Probe.res_tap a c.le]
     exact le_sup_of_le_right <| Probe.tap_mono <| by simpa
 
@@ -213,23 +212,23 @@ theorem hasTapMod_of_nonpos : W.Typed c.I x → W.At 0 x → d ≤ 0 → W.HasTa
   intro ht hf hd
   apply hasTapMod_of_at ht hf hf
   simp [hd]
-theorem at_of_mask {«G» } [Q i Finite <| «G» i] [Q i AddCommGroup <| «G» i]
+theorem at_of_mask {«G» } [Each Finite «G»] [Each AddCommGroup «G»]
     {x : W.Val «G»} {I «J» a b } : «J» ≤ I → W.Typed «J» x → W.Has (Probe.mask (I := I) «J» a b) x →
         W.At b x :=
   by
   intro h ht hx
-  have hr := has_res h |>.mpr mk ht hx
-  rw [Probe.res_mask _ _ h] at hr
-  exact has_tap.mp hr |>.2
+  have := has_res h |>.mpr mk ht hx
+  rw [P Probe.res_mask h] at this
+  exact has_tap.mp this |>.2
 
 /-- Changing the exterior tap of a focus when the new tap is known. -/
-theorem Has.change_focus {«G» } [Q i Finite <| «G» i] [Q i AddCommGroup <| «G» i]
+theorem Has.change_focus {«G» } [Each Finite «G»] [Each AddCommGroup «G»]
     {x I «J» a b } {«P» : Probe L «J» «G»} : W.Has G P.focus I a x → «J» ≤ I → W.At b x → W.Has
         G P.focus I b x :=
   by
   intro hx h hb
   apply has_sup.mpr ⟨hx, has_tap.mpr mk hx.typed hb⟩ |>.mono
-  rw [Probe.focus_le_iff h le_sup_right, Probe.res_sup _ _ h, Probe.res_focus _ _ h]
+  rw [Probe.focus_le_iff h le_sup_right, P Probe.res_sup h, P Probe.res_focus h]
   exact le_sup_left
 variable [NumberField K] {«X»} [Finite «X»] [Nonempty «X»] {A z} {f : «X» → 𝓞 K}
 theorem sees_tapMod_ne_zero [NeZero m] (hf : A.Typed c.I f) :

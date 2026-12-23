@@ -1,5 +1,5 @@
-import OAI.M146
-import OAI.M147
+import OAI.M234
+import OAI.M237
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Height.Spec
 -- Revised for ShortFLT9, adapted from OpenAI.
 
@@ -34,7 +34,7 @@ theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
       intro «X» _ L «T» a ha
       rcases eq_or_ne «T» 0 with rfl | hT
       simp
-      rw [P.val_of_ne _ _ <| Raw.obj_ne.mpr hT, P.val_of_ne _ _ <| Raw.obj_ne.mpr hT,
+      rw [P P.val_of_ne <| Raw.obj_ne.mpr hT, P P.val_of_ne <| Raw.obj_ne.mpr hT,
         scaleBot_coe, ← mul_assoc]
       exact congrArg (ν x (↑x * Real.log 2 : WithBot ℝ)) <| hom a ha.le X Raw.of L «T» obj
   }
@@ -47,17 +47,17 @@ theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
   apply Real.log_pos
   norm_num
   let r  := Sum.elim a (Real.log <| archEu · «T»)
-  let «u» := (r · / Real.log 2)
-  apply fence L «T» hT hi «u» (by
+  let := (r · / Real.log 2)
+  apply fence L «T» hT hi this (by
     rw [tax_neg_iff]
-    simp only [«u», ← mul_div_assoc, ← Finset.sum_div]
+    simp only [this, ← mul_div_assoc, ← Finset.sum_div]
     apply div_neg_of_neg_of_pos _ hp
     rwa [Fintype.sum_sum_type]) cap δ F Real.log 2 <| by positivity
   apply hall.mono
   intro n hn t
-  have unit i : eK  M n  F «u» i = Real.exp M n F r i
+  have unit i : eK  M n  F this i = Real.exp M n F r i
   rw [Real.rpow_def_of_pos <| by norm_num, mul_left_comm]
-  simp  [«u», mul_div_cancel₀ _ hp.ne']
+  simp  [this, mul_div_cancel₀ _ hp.ne']
   cases t with
   | inl «w» =>
     obtain ⟨«Z», hz, he⟩ := hn «w»
@@ -66,7 +66,7 @@ theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
     rwa [LocalBound, unit]
     simp
     intro nz
-    rw [P.val_of_ne _ _ nz, WithBot.coe_le_coe, WithBot.coe_eq_coe.mp <| H.val_eq_real L
+    rw [P P.val_of_ne nz, WithBot.coe_le_coe, WithBot.coe_eq_coe.mp <| H.val_eq_real L
       hT |>.symm.trans
     <| P.val_of_ne L «T» <| Raw.obj_ne.mpr hT] at hz
     apply le_of_mul_le_mul_right _ hp

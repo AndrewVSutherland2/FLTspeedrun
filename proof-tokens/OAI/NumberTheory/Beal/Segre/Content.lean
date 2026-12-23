@@ -26,7 +26,7 @@ theorem synthesize (D : Subring «R») x
   have large (b : Bool) : (univ.filter fun i : Fin n => t < «k» (b,i)).Nonempty := by
     simp only [Finset.Nonempty,mem_filter,mem_univ,true_and]
     by_contra! h
-    have hle : (S i «k» (b,i)) ≤ n*M 2 n := by
+    have : (S i «k» (b,i)) ≤ n*M 2 n := by
       simpa using sum_le_sum (s := univ) μ i _ V h i trans F Nat.lt_succ_iff.mp ht
     cases b <;> omega
   choose a ha hmin using ν b exists_min_image _ id F large b
@@ -50,16 +50,16 @@ theorem synthesize (D : Subring «R») x
         Nat.pow_le_pow_right (by decide) (by omega))
     · rw [show bump c (b,i) = «u» (b,i) by simp [bump,h], ite_eq_right h, add_zero]
   have big b : L (b,a b) < «w» t := by
-    have high : t ≤ «u» (b,a b) := by grind
+    have : t ≤ «u» (b,a b) := by grind
     refine lt_of_lt_of_le (b := «w» F «u» (b,a b))
       (by grind) J
     exact Nat.pow_le_pow_right (by decide) (by omega)
   have small b i (hi : i < a b) : 2*«w» t ≤ L (b,i) := by
-    have low : «u» (b,i) < t := by
+    have : «u» (b,i) < t := by
       grind
-    have le : «w» t ≤ «w» u F «u» (b,i) := Nat.pow_le_pow_right (by decide) (by omega)
+    have : «w» t ≤ «w» u F «u» (b,i) := Nat.pow_le_pow_right (by decide) (by omega)
     unfold L
-    unfold «w» at le ⊢
+    unfold «w» at this ⊢
     rw [show u M 2 n  -«u» (b,i) = u C u M 2 n   u F «u» (b,i)  by omega, pow_succ]
     omega
   -- Subtract the desired monomial from the paid convolution coefficient.
@@ -70,9 +70,9 @@ theorem synthesize (D : Subring «R») x
     simp only [bump, pow_add, prod_mul_distrib]
     simp [Fintype.prod_prod_type, apply_ite, z]
     ring
-  have hmul : z * M r G coeff x s ∈ D := D.mul_mem hbase (hc mk s by unfold s; omega)
   suffices z * M r G coeff x s - r^ u d * ∏ i, F x i^«k» i ∈ D by
-    simpa using D.sub_mem hmul this
+    simpa using D.sub_mem (D.mul_mem hbase (hc mk s by unfold s; omega) : z * M r G coeff x s ∈ D)
+        this
   rw [← hk, ← prod]
   generalize htarg : z * M r (x (false,a false) * x (true,a true)) = y
   rw [show y = S i S j if i = a false ∧ j = a true then y else 0 by
@@ -89,8 +89,8 @@ theorem synthesize (D : Subring «R») x
     rw [prod]
     refine rec F bump c (show pen F bump c < pen «k» from J) (by rwa [total,total])
     have dc := drop c
-    have da := drop a
-    simp [show c false = i from rfl, show c true = j from rfl] at dc da
+    have := drop a
+    simp [show c false = i from rfl, show c true = j from rfl] at dc this
     have := add_lt_add F big true F big false
     rw [← hk]
     have := small false i

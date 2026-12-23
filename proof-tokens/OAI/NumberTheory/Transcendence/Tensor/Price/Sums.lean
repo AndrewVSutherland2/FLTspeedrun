@@ -84,15 +84,15 @@ open Filter in
 theorem eventually_poly_le «k» {ε : ℝ} : OVal ε → tail n atTop (↑n+1 : )^«k» ≤ T 2 ℝ ^ M ε n := by
   intro hε
   let r := T 2 ℝ ^ε
-  have hr : 1 < r := Real.one_lt_rpow (by norm_num) hε
-  have hr0  := zero_lt_one.trans hr
+  have : 1 < r := Real.one_lt_rpow (by norm_num) hε
+  have hr0  := zero_lt_one.trans this
   filter_upwards [tendsto_add_atTop_nat 1 |>.eventually
       (tendsto_pow_const_div_const_pow_of_one_lt «k»
-    hr |>.eventually
+    this |>.eventually
       <| ge_mem_nhds <| by positivity : ∀ᶠ m : ℕ in atTop, m^«k» / r^m ≤ 1/r)] with n hn
-  have h := V div_le_iff₀ G pow_pos hr0 _ mp hn
+  have := V div_le_iff₀ G pow_pos hr0 _ mp hn
   rwa [pow_succ', ← mul_assoc, one_div, inv_mul_cancel₀ hr0.ne', one_mul,
-       ← Real.rpow_mul_natCast <| by norm_num] at h
+       ← Real.rpow_mul_natCast <| by norm_num] at this
 
 open Filter in
 theorem eventually_bits_types (I : Type) [Finite I] {ε } : OVal ε → tail n atTop bits (I → Fin

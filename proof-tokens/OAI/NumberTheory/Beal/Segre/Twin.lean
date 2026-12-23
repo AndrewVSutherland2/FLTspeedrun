@@ -27,7 +27,7 @@ lemma typed {g n «R» Y } (f : (Bool × Fin n → «R») → Y) :
 variable {ι } {«u» : Ultrafilter ι}
 /-- Read probe on each output coordinate. -/
 def outputs {L : Series «u»} g n {«R» }
-    [Q i CommRing <| «R» i] [Q i Finite <| «R» i]
+    [Each CommRing «R»] [Each Finite «R»]
     («P» : Probe L g.all «R») : Read L (env g n <| «R» ·) :=
   Finset.univ.sup fun «k» : Fin <| 2*n-1 => P.read μ _ x coeff x «k»
 
@@ -46,10 +46,9 @@ end
 open Cone ProbeCalculus Filter
 section
 variable {ι } {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
-  (g : Angle) (n : ℕ) {«R» : ι → Type} [Q i CommRing F «R» i] [Q i Finite F «R» i]
+  (g : Angle) (n : ℕ) {«R» : ι → Type} [Each CommRing «R»] [Each Finite «R»]
 abbrev envs g n («R» : ι → Type) := (env g n <| «R» ·)
-abbrev Sides (L: Series «u») (g: Angle) («R»: ι → Type) [Q i CommRing <| «R» i] [Q i Finite
-    <| «R» i]
+abbrev Sides (L: Series «u») (g: Angle) («R»: ι → Type) [Each CommRing «R»] [Each Finite «R»]
   :=
   Q b Probe L F g.side b «R»
 
@@ -118,7 +117,7 @@ lemma inputs_cost (A : Sides L g «R») :
     apply Finset.sup_congr rfl
     intro i _
     symm
-    apply Read.comap_read («B» := envs g n «R»)  (.of_forall fun _ _ _ _ h => h i) ..
+    apply Read.comap_read («B» := envs g n «R»)  (.of_forall k k k k ν h h i) ..
     simp : inputs .. = Read.pi «F»), Read.pi_cost]
   exact Finset.sum_congr rfl μ i _ Probe.cost_read_id _
 
@@ -158,15 +157,15 @@ lemma has_coeff (h : R i j W.Has «P» <| get «W» x (false,i) * get «W» x (t
 lemma outputs_le_inputs A (h : ∀ («W» : World L) x y,
       W.Has F A false x → W.Has F A true y → W.Has «P» M x y) :
     outputs g n «P» ≤ inputs g n A :=
-  Read.le_iff.mpr names «W» _ hx let ha := sees_inputs.mp hx
-    sees_outputs.mpr mk ha.1 ν «k» has_coeff
-      (μ i j h «W» _ _ F ha.2 (false,i) <| ha.2 (true,j)) «k»
+  Read.le_iff.mpr names «W» _ hx let := sees_inputs.mp hx
+    sees_outputs.mpr mk this.1 ν «k» has_coeff
+      (μ i j h «W» _ _ F this.2 (false,i) <| this.2 (true,j)) «k»
 
 end
 
 variable {ι «u» } {L : Series «u»}
-  {g : Angle} {«R» «S» : ι → Type} [Q i CommRing F «R» i] [Q i Finite F «R» i]
-  [Q i CommRing F «S» i] [Q i Finite F «S» i]
+  {g : Angle} {«R» «S» : ι → Type} [Each CommRing «R»] [Each Finite «R»]
+  [Each CommRing «S»] [Each Finite «S»]
 variable («W» : World L)
 abbrev Base «J» x := W.Has (Probe.tap 0 : Probe L «J» «R») x
 abbrev labelAll {n } : (Q i «S» i → «R» i) → Vector «W» n «S» → Vector «W» n «R» :=
@@ -190,10 +189,10 @@ include h
 
 theorem compare : (outputs g n «P»).cost ≤ (outputs g n «Q»).cost := by
   let localVal := inputs g n A
-  let localVal' := outputs g n «P»
+  let := outputs g n «P»
   have auxLemma {«W» } {x } {y : Vector «W» ..} : W.Assigns W envs g n «R» x → W.Sees
     W outputs g n «Q» y → G W.Sees localVal C x W labelAll «W» label y → W.Sees
-    localVal' x
+    this x
   intro hx hy he
   have H i  := sees_inputs.mp he |>.2 i
   refine sees_outputs.mpr mk hx ν «k» J
@@ -210,32 +209,31 @@ theorem compare : (outputs g n «P»).cost ≤ (outputs g n «Q»).cost := by
       exact World.has_tap.mpr mk F ht.map label ha.map label
   let «X» := envs g n «R»
   let Y := envs g n «S»
-  let XY := ν z «X» z |>.prod <| Y z
   let f z (p : (Bool × Fin n → «R» z) × (Bool × Fin n → «S» z)) :=
     ν i p.1 i - label z F p.2 i
-  have hf : tail z «u» V XY z «Local» F «X» z _ := .of_forall fun z _ _ _ h i hi =>
+  have hf : tail z «u» V (ν z «X» z |>.prod <|
+      Y z) z «Local» F «X» z _ := .of_forall fun z _ _ _ h i hi =>
     congrArg₂ (· - label z ·) G h.1 i hi <| h.2 i hi
-  let D : Read L XY := localVal |>.comap f
   let Q'  := outputs g n «Q» |>.right «X»
-  have hp : localVal'.left Y ≤ D ⊔ Q' := by
+  have : this.left Y ≤ (localVal |>.comap f) ⊔ Q' := by
     refine Read.le_iff.mpr names «W» p hp World.sees_left.mpr mk hp.assigns J
     obtain ⟨he,hy⟩ := World.sees_sup.mp hp
     exact auxLemma (World.assigns_prod.mp hp.assigns).1 (World.sees_right.mp hy).2
         (World.sees_comap hf |>.mp he).2
   apply le_of_add_le_add_right
-  refine Read.cost_decouple' hp _ (by
-    refine Read.le_iff.mpr names «W» p hp World.sees_right.mpr mk hp.assigns J
-    obtain ⟨he,hx⟩ := World.sees_sup.mp hp
-    refine sees_inputs.mpr mk (World.assigns_prod.mp hp.assigns |>.2) ν i h.recover «W» i.1 _
-        G assigns_iff.mp (World.assigns_prod.mp hp.assigns |>.2) i J
+  refine Read.cost_decouple' this _ (by
+    refine Read.le_iff.mpr names «W» p this World.sees_right.mpr mk this.assigns J
+    obtain ⟨he,hx⟩ := World.sees_sup.mp this
+    refine sees_inputs.mpr mk (World.assigns_prod.mp this.assigns |>.2) ν i h.recover «W» i.1 _
+        G assigns_iff.mp (World.assigns_prod.mp this.assigns |>.2) i J
     exact sub_sub_cancel _ W get «W» W labelAll «W» label _ i ▸ (sees_inputs.mp
         (World.sees_left.mp hx |>.2) |>.2 i).sub <|
       sees_inputs.mp (World.sees_comap hf |>.mp (World.sees_sup.mp he).1 |>.2) |>.2 i :
-          (inputs ..).right «X» ≤ D ⊔ Q' ⊔ (inputs
+          (inputs ..).right «X» ≤ (localVal |>.comap f) ⊔ Q' ⊔ (inputs
         ..).left Y) |>.trans <| (by
-    have hLocal : localVal |>.UB ⊥ localVal.cost
+    have : localVal |>.UB ⊥ localVal.cost
     rw [inputs_cost, ← inputs_tap_zero ..]
     exact Read.ub_finset_sup μ i _ Probe.read_ub F typed_input i ..
-    simpa  [Read.comap_bot hf] using hLocal.comap hf : ).bound Q' |>.trans J
+    simpa  [Read.comap_bot hf] using this.comap hf : ).bound Q' |>.trans J
   rw [bot_sup_eq, Read.cost_right .., inputs_cost, inputs_cost]
-  exact add_le_add le_rfl <| Finset.sum_le_sum μ _ _ h.match_cap _
+  exact add_le_add le_rfl <| Finset.sum_le_sum k k h.match_cap _

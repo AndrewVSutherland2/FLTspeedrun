@@ -82,12 +82,12 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
   simp only [count, Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter,
   Fintype.sum_prod_type]
   obtain rfl := generate_iff «G» t name hi _ |>.mp hc
-  let localVal := CountEq «G» K ∧ (K).Ordered
+  let := CountEq «G» K ∧ (K).Ordered
   rw [(by
     have aux (each : Q i ∃! v, t v = some i)
         (stub : Q v t v ≠ none → G.flip (v,0) = (v,0)) (f : Fin b → «V») (hf : Q i t F f i
             = some i) :
-        G.Disk (List.ofFn ..) ↔ localVal
+        G.Disk (List.ofFn ..) ↔ this
     have inj : Injective f
     intro i j e
     apply Option.some.inj
@@ -106,11 +106,11 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
     constructor
     exact ν h mk h.stub aux h.each h.stub _ h.terminal_root |>.mp h.disk
     rintro ⟨stub,num,ord⟩
-    have each  := by
+    have  := by
       simpa [ExistsUnique, runs, mark] using ord.each <| by simpa [ExistsUnique, runs, mark]
-    use conn, each, stub, μ f hf aux each stub f hf |>.mpr ⟨num,ord⟩ : G.Panel t ↔
+    use conn, this, stub, μ f hf aux this stub f hf |>.mpr ⟨num,ord⟩ : G.Panel t ↔
       (Q v t v ≠ none → G.flip .. = (v,0)) ∧
-      localVal), (by
+      this), (by
     constructor
     exact ν h ⟨μ v hv K |>.inj <| h v |>.1 hv, ν d h d.1 |>.2 d.2⟩
     exact fun ⟨hs,ho⟩ v => ⟨(congrArg (K).key <| hs v ·), ν «p» ho (v,«p»)⟩ :
@@ -153,20 +153,20 @@ theorem fill_unique : Nat.card «V» ≤ «M» → G.Preconn → ∃! c, Q v Fil
   have hu : ∃! v, (root ∘ t) v = true
   simpa [root]
   obtain ⟨n, hn, un⟩ := N.valid «G» _ hm hu conn
-  let name := N.name ∘ n
-  obtain ⟨«p», hp, up⟩ : ∃! c, Q v Generate <| view «G» t name c v
-  simp [generate_iff «G» t name (N.sound «G» _ hu n hn).2.1]
-  let e := view «G» t name «p»
-  obtain ⟨a, ha, ua⟩ := S.valid «G» _ hm hu conn (left ∘ e) k Nat.succ_le_succ <| auxLemma _
-  obtain ⟨b', hb, ub⟩ := S.valid «G» _ hm hu conn (right ∘ e)
+  let := N.name ∘ n
+  obtain ⟨«p», hp, up⟩ : ∃! c, Q v Generate <| view «G» t this c v
+  simp [generate_iff «G» t this (N.sound «G» _ hu n hn).2.1]
+  let := view «G» t this «p»
+  obtain ⟨a, ha, ua⟩ := S.valid «G» _ hm hu conn (left ∘ this) k Nat.succ_le_succ <| auxLemma _
+  obtain ⟨b', hb, ub⟩ := S.valid «G» _ hm hu conn (right ∘ this)
     k by
     apply auxLemma _ |>.trans
     decide
   use ν v (n v,«p» v,a v,b' v), ν v ⟨hn v,hp v,ha v,hb v⟩
   intro c hc
-  have hn' : (c · |>.1) = n := un _ (hc · |>.«names»)
+  have : (c · |>.1) = n := un _ (hc · |>.«names»)
   subst n
-  have hp' : (ν v (c v).2.1) = «p» := up _ (hc · |>.tags)
+  have : (ν v (c v).2.1) = «p» := up _ (hc · |>.tags)
   subst «p»
   rw [← (ua _ (hc · |>.lhs): (ν v (c v).2.2.1) = a),← (ub _ (hc · |>.rhs) : (ν v (c v).2.2.2) = b')]
 
@@ -193,14 +193,14 @@ def cert : PanelCert «M» b where
     simp only [ Nat.card_prod, Nat.card_fun, Nat.card_fin,
       show Nat.card w Option Fin b = u b by simp ]
     let «u» := «M»+b+2
-    have h8 : 8*«u» ≤ «u»^4
+    have : 8*«u» ≤ «u»^4
     grind
     have hM : 8*«M» ≤ «u»^4
     omega
-    have hS := S.card.trans <| Nat.pow_le_pow_left (show «M»+5+2 ≤ «u»^4 by omega) _
+    have := S.card.trans <| Nat.pow_le_pow_left (show «M»+5+2 ≤ «u»^4 by omega) _
     apply X Nat.mul_le_mul F N.card.trans G Nat.pow_le_pow_left (show «M»+2
         ≤ «u» by omega) _ G Nat.mul_le_mul G Nat.pow_le_pow_left G Nat.mul_le_mul hM G
-        Nat.mul_le_mul hM (by simp; omega: u b ≤ «u»^1) 4 G Nat.mul_le_mul hS hS trans
+        Nat.mul_le_mul hM (by simp; omega: u b ≤ «u»^1) 4 G Nat.mul_le_mul this this trans
     simpa only [← pow_add, ← pow_mul] using Nat.pow_le_pow_right (by omega) <| by decide
   name x := N.name x.1
   test e := Fill N «S» e ∧ Accept N «S» e

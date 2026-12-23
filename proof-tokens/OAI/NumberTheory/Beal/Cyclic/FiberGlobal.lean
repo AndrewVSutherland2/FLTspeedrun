@@ -23,23 +23,23 @@ inductive Input («X» Y : PadicAlgCl p) g : Prop
 
 lemma Input.primitive : Input «X» Y g → max ‖«X»‖ ‖Y‖ = 1 := by
   rintro ⟨hx,hy,cop,-,-,-⟩
-  have hm : Antitone fun x : ℝ => T p ℝ ^(-x) :=
+  have : Antitone fun x : ℝ => T p ℝ ^(-x) :=
     names _ _ le rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
       <| neg_le_neg le
-  rw [hx.one.val, hy.one.val, ← hm.map_min, cop, neg_zero, rpow_zero]
+  rw [hx.one.val, hy.one.val, ← this.map_min, cop, neg_zero, rpow_zero]
 end
 
 variable {p «X» Y r x y t}
 lemma inactive: Pays «X» x → Pays Y y → min x y = 0 → r ^ 2 = «X» / Y → «Local» p q r
     (-wild p.val):= by
   intro hx hy cop hr
-  have vx := hx.nonneg
-  have vy := hy.nonneg
-  have h := (by
+  have := hx.nonneg
+  have := hy.nonneg
+  have := (by
     simpa [hr] using JExact.div_loss (hx.rebate.mono <| by linarith) <| hy.rebate.mono <| by
       linarith : JExact (r ^ 2) _ <| x-y - B x y/4).of_sq (b := wild p.val) VExact.two
-  rw [sub_sub ..] at h
-  refine .inactive h rfl J
+  rw [sub_sub ..] at this
+  refine .inactive this rfl J
   grind
 
 /-- Mean local gain on the two roots. -/
@@ -56,10 +56,10 @@ lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g } : Inpu
     (R b r JExact C r F ε b C t F wild p.val C C t F wild p.val 1 →
       «Local» p q r F g b) ∧
     2 * C M 0.5507 t F wild p.val ≤ g true + g false
-  have vu : Z wild p.val ∧ wild p.val ≤ 1
+  have : Z wild p.val ∧ wild p.val ≤ 1
   grind [wild]
   let z := t - 4*wild p.val
-  have hz : Z z
+  have : Z z
   grind
   use ν b 2*vf p.val b + z*unitGain b
   constructor
@@ -69,24 +69,24 @@ lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g } : Inpu
   grind
   grind [depth, vf]
   grind [depth, vf]
-  rw [score_scale_one _ _ _ hz]; rfl
-  have e := mul_le_mul_of_nonneg_left h hz
+  rw [P score_scale_one _ this]; rfl
+  have := mul_le_mul_of_nonneg_left h this
   simp  [vf,  Bool.false_eq_true]
   grind
-  have v : VExact p.val _ <| wild p.val := VExact.two
+  have : VExact p.val _ <| wild p.val := VExact.two
   rcases (by
-    have c := ht.div_loss hy.one
+    have := ht.div_loss hy.one
     rw [sub_div, div_self hy.one.val.ne, (by
     by_cases eq : x = y
     grind
-    have e := hx.one.val.sub_of_ne hy.one.val eq
-    linarith  [hm, ht.val.unique e] : y = 0)] at c
-    grind : JExact (r ^ 2 - 1) t _).peel_sq_one v (by linarith  [hm,v.two_le])
-      <| by linarith  [hm,v.two_le] with e | e
-  exact ⟨_, _, good true r e,
-    good false _ <| by simpa [ε, sub_eq_add_neg, add_comm] using e.neg, total⟩
+    have := hx.one.val.sub_of_ne hy.one.val eq
+    linarith  [hm, ht.val.unique this] : y = 0)] at this
+    grind : JExact (r ^ 2 - 1) t _).peel_sq_one this (by linarith  [hm,this.two_le])
+      <| by linarith  [hm,this.two_le] with this | this
+  exact ⟨_, _, good true r this,
+    good false _ <| by simpa [ε, sub_eq_add_neg, add_comm] using this.neg, total⟩
   rw [add_comm _] at total
   exact ⟨_, _, good false r <| by simpa [ε] ,
-    good true _ <| by simpa [ε, sub_eq_add_neg, add_comm] using e.neg, total⟩
+    good true _ <| by simpa [ε, sub_eq_add_neg, add_comm] using this.neg, total⟩
 
 def expense  := log 2 + max 0 (log 4.001 + budget q) + log 2

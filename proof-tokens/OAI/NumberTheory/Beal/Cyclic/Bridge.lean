@@ -9,10 +9,10 @@ lemma exists_field {«S» } : S.Finite → ∃ (K : Type) (_ : Field K) (_ : Num
       (f : K →+* Qbar), «S» ⊆ Set.range f := by
   intro h
   have := h.to_subtype
-  let K := FiniteGaloisIntermediateField.adjoin ℚ «S»
-  refine ⟨K, inferInstance, NumberField.of_module_finite ℚ K, J,
-    K.toIntermediateField.val.toRingHom, J⟩
-  exact K.isGalois
+  let := FiniteGaloisIntermediateField.adjoin ℚ «S»
+  refine ⟨this, inferInstance, NumberField.of_module_finite ℚ this, J,
+    this.toIntermediateField.val.toRingHom, J⟩
+  exact this.isGalois
   intro x hx
   use mk x FiniteGaloisIntermediateField.subset_adjoin ℚ «S» hx
   rfl

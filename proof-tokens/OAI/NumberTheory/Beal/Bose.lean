@@ -63,13 +63,13 @@ structure QueryLaws (L : LocalModel «B» p)  where
   cap_query {I a c s} «S» [Fintype S.D] : Z s → (L.query I «S» a c s).«cap» a = S d (L.ask I a c
       <| S.w d * s).«cap» a
   /-- Raw realization using any lifts in the stage subring (floor 0). -/
-  realizes_read_ask {I c s «u»} {«X» : ι «B» → Type} [Q i Finite <| «X» i] [Q i Nonempty <| «X» i]
+  realizes_read_ask {I c s «u»} {«X» : ι «B» → Type} [Each Finite «X»] [Each Nonempty «X»]
       {A } {x : Q i «X» i → «B»}
       : (tail i F U «B» V A i Typed I F x i ∧ Q z x i z ∈ L.S i) → L.av «u» = Real.exp (-s) → Z s →
           ((L.ask I 0 c s).read μ i z L.red i <| x i z : Read L.series A).Realizes
       ν i (Leg.power L.lab ν z «u» * x i z).atSite c
   /-- Vandermonde rescue for labels with distinct residues. -/
-  ub_tap_read_ask {I a c s} {«X» : ι «B» → Type} [Q i Finite <| «X» i] [Q i Nonempty <| «X» i]
+  ub_tap_read_ask {I a c s} {«X» : ι «B» → Type} [Each Finite «X»] [Each Nonempty «X»]
       {A Y } [Finite Y]
       {f : Q i «X» i → Y} (hf : tail i F U «B» V A i Typed I <| f i) {x : Q i Y → L.R i}
       (hx : tail i F U «B» Pairwise μ y z L.av (L.lift i G x i y - L.lift i G x i z) = 1)

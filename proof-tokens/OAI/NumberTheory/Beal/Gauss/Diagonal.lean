@@ -32,16 +32,16 @@ theorem piece_bound {«T» d } (hT : «T» ≠ 0) (hd : L.Pure d) (hn : Q x d x 
     n * p.real F L.map f M «T» d := by
   intro hq
   let z := tpow d n <| sample q
-  have hz : z ≠ 0 := Finset.prod_ne_zero_iff.mpr μ _ _ hn _
-  have hTd : «T»*d ≠ 0
+  have hz : z ≠ 0 := Finset.prod_ne_zero_iff.mpr k k hn _
+  have : «T»*d ≠ 0
   obtain ⟨x,hx⟩ := Function.ne_iff.mp hT
   exact Function.ne_iff.mpr mk x mul_ne_zero hx <| hn x
   rw [← (by
     rw [show z = ∏ i, d _ from rfl, map_prod, Real.log_prod]
-    exact μ i _ v.eq_zero.not.mpr <| hn _ : Real.log F v z = S i Real.log _), ← real_smul _ _
-      hz hq, ← real_tpow _ _ hTd, (by simp : V L.map f pow n = V L.pow n map f),
+    exact μ i _ v.eq_zero.not.mpr <| hn _ : Real.log F v z = S i Real.log _), ← P real_smul
+      hz hq, ← P real_tpow this, (by simp : V L.map f pow n = V L.pow n map f),
     ← WithBot.coe_le_coe, ← p.val_eq_real _ <| smul_ne_zero hz hq,
-    ← p.val_eq_real _ <| tpow_ne_zero hTd n]
+    ← p.val_eq_real _ <| tpow_ne_zero this n]
   apply p.val_le_of_pull_mul F Layout.local_id _ <| mask_pure .. |>.map f
   intro
   unfold mask
@@ -50,8 +50,8 @@ theorem piece_bound {«T» d } (hT : «T» ≠ 0) (hd : L.Pure d) (hn : Q x d x 
   change z * M Res tpow Res mask = tpow .. * mask K q x
   rw [← mul_assoc, mul_comm z]
   by_cases hx : sect L x = q
-  have ez : z = tpow .. := pure_same hd <| Function.invFun_eq ⟨x,hx⟩ |>.trans hx.symm
-  simp [ez, Finset.prod_mul_distrib]
+  have : z = tpow .. := pure_same hd <| Function.invFun_eq ⟨x,hx⟩ |>.trans hx.symm
+  simp [this, Finset.prod_mul_distrib]
   simp [mask, hx]
 
 omit [Nonempty «X»] in
@@ -66,16 +66,16 @@ theorem bound (L : Layout ..) (f g : «S» → Plane) («T» d₀ d₁ : «X» �
   let localVal := 1-t
   let «M» := L.map <| localVal • f + t • g
   let s := insert 0 M.finite_supp.toFinset
-  have hs : s.Nonempty := Finset.insert_nonempty ..
+  have : s.Nonempty := Finset.insert_nonempty ..
   apply le_of_power  zero_le_one <| Flat.width s * Fintype.card F Keys L
   intro n _
-  obtain ⟨q,hq,h⟩ := p.exists_term_real hs (M.supp_pow n |>.trans <| by simp [s]) (by
+  obtain ⟨q,hq,h⟩ := p.exists_term_real this (M.supp_pow n |>.trans <| by simp [s]) (by
     rw [sum_piece]; exact tpow_ne_zero hT n : ∑ q : Sector L n, piece q «T» ≠ 0)
-  rw [sum_piece, real_tpow _ _ hT] at h
+  rw [sum_piece, P real_tpow hT] at h
   refine h.trans <| add_le_add J J
   have ht'  := sub_nonneg.mpr ht.2
-  have e : M.pow n = V L.pow n map _ := Layout.map_pi .. |>.symm
-  rw [e]
+  have : M.pow n = V L.pow n map _ := Layout.map_pi .. |>.symm
+  rw [this]
   apply le_trans <| p.convexOn_real .. |>.2
     F Set.mem_univ f F Set.mem_univ g ht' ht.1 <| sub_add_cancel ..
   linear_combination

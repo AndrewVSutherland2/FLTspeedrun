@@ -79,19 +79,18 @@ theorem grouped p c «k» :
 theorem read {p } (hp : Distinct key p) c j :
     fiber tag W aggregate emit p c F key j.val = emit j.val F c j := by
   rw [h.grouped, Finset.sum_eq_single_of_mem j <| Finset.mem_univ _, ite_eq_left rfl]
-  exact names _ _ hi ite_eq_right <| hi ∘ @hp _ _
+  exact names _ _ hi ite_eq_right <| hi ∘ P @hp
 
 theorem read_miss p (c : Choices State p) «k» (hk : ∀ j : p, key j.val ≠ «k») :
     fiber tag W aggregate emit p c «k» = 0 := by simp [h.grouped, hk]
 
 /--
 Re-index an aggregate sum.
-
 For each profile passing the external `outer` test, sum over
 executions passing the `inner` test. `test` must certify this split
 of validity for each profile (with distinct keys) and execution.
 -/
-theorem tally [Finite Job] [Q j Finite <| State j] {«R» } [AddCommMonoid «R»]
+theorem tally [Finite Job] [Each Finite State] {«R» } [AddCommMonoid «R»]
     (f : Multiset Row → «R») (valid : Multiset Row → Prop) (outer : Finset Job → Prop)
     (inner : (p : Finset Job) → Choices .. → Prop)
     (localize : Q m valid m → Q «k» fiber tag m «k» ≠ 0 →
@@ -107,28 +106,27 @@ theorem tally [Finite Job] [Q j Finite <| State j] {«R» } [AddCommMonoid «R»
   by_cases hk : ∃ i : p, key i.val = key j
   obtain ⟨i,hi⟩ := hk
   rw [← hi, h.read hp] at hs
-  exact h.separates _ _ _ _ hs ▸ i.property
+  exact P P h.separates hs ▸ i.property
   rw [h.read_miss p c _ <| not_exists.mp hk] at hs
   exact absurd hs.symm <| h.ne j s
   let «C» (p : {p // outer p}) := {c // inner p.val c}
   let pack (x : Σ p, «C» p) : {m // valid m} :=
     mk _ test _ G distinct _ x.1.property _ |>.mpr mk x.1.property x.2.property
   apply (finsum_comp_equiv  <| Equiv.ofBijective pack <| by
-
     constructor
     rintro ⟨p,c⟩ ⟨q,d⟩ e
     have e' : aggregate .. = aggregate .. := congrArg Subtype.val e
-    have hp := distinct _ p.property
+    have := distinct _ p.property
     -- The aggregate determines the profile, then all job executions.
     have : p = q
     ext
-    rw [auxLemma' hp c.val, auxLemma' G distinct _ q.property d.val, e']
+    rw [auxLemma' this c.val, auxLemma' G distinct _ q.property d.val, e']
     subst q
     apply congrArg _
     refine Subtype.ext <| funext ν j h.inj j.val J
-    rw [← h.read hp, ← h.read hp, e']
+    rw [← h.read this, ← h.read this, e']
     rintro ⟨m,hm⟩
-    obtain ⟨p,hp,c,rfl⟩ : E p Distinct key p ∧ E c aggregate emit p c = m
+    obtain ⟨p,this,c,rfl⟩ : E p Distinct key p ∧ E c aggregate emit p c = m
     have auxLemma : Function.Injective <| fiber tag
     intro x y h
     ext r
@@ -137,18 +135,18 @@ theorem tally [Finite Job] [Q j Finite <| State j] {«R» } [AddCommMonoid «R»
     let p := Finset.univ.filter ν j E s emit j s = fiber tag m F key j
     have hj (j : p) := Finset.mem_filter.mp j.property |>.2
     choose c hc using hj
-    have hp:= names i j he Subtype.ext <| h.separates _ _ F c i F c j <| by rw
+    have this:= names i j he Subtype.ext <| P h.separates F c i F c j <| by rw
         [hc,hc,show key i.val = _ from he]
-    use p, hp, c, auxLemma J
+    use p, this, c, auxLemma J
     funext «k»
     by_cases hk : ∃ i : p, key i.val = «k»
     obtain ⟨i,rfl⟩ := hk
-    exact h.read hp .. |>.trans <| hc i
+    exact h.read this .. |>.trans <| hc i
     rw [h.read_miss p c «k» <| not_exists.mp hk]
     symm; by_contra hm'
     obtain ⟨j,rfl,hj'⟩ := G localize m hm «k» hm'
     exact hk ⟨mk j Finset.mem_filter.mpr mk F Finset.mem_univ j hj', rfl⟩
-    obtain ⟨o,i⟩ := test p hp c |>.mp hm
+    obtain ⟨o,i⟩ := test p this c |>.mp hm
     exact .intro ⟨.«mk» p o,c,i⟩ rfl).symm.trans
   let := Fintype.ofFinite Job
   let (j : Job) := Fintype.ofFinite <| State j
@@ -283,6 +281,6 @@ theorem exists_contents_eq m : m.card ≤ Fintype.card I → ∃ v : I → Optio
   by
   intro h
   obtain ⟨v,hv⟩ := Multiset.exists_contents m _ h
-  let e := Fintype.orderIsoFinOfCardEq I rfl |>.symm
-  use (v ∘ Tuple.sort v) ∘ e.toEquiv, Tuple.monotone_sort v |>.comp e.monotone
+  let := Fintype.orderIsoFinOfCardEq I rfl |>.symm
+  use (v ∘ Tuple.sort v) ∘ this.toEquiv, Tuple.monotone_sort v |>.comp this.monotone
   rw [contents_equiv, contents_equiv, hv]

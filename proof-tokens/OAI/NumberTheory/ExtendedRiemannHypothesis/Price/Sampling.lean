@@ -24,15 +24,15 @@ lemma ProductFormulaAt.query {H } {i : K →+* A}
         t * Price.arch «T» := by
   intro ht
   classical
-  let s := Finset.univ.image v
-  obtain ⟨«P», hP⟩ := h L hn hi s ht
-  let e : I ≃ s := .ofBijective ν j by
+  let := Finset.univ.image v
+  obtain ⟨«P», hP⟩ := h L hn hi this ht
+  let : I ≃ this := .ofBijective ν j by
     use v j
-    simp [s] ⟨
+    simp [this] ⟨
     names _ _ h hv <| congrArg Subtype.val h,
     by
       rintro ⟨_, hx⟩
       obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx
       exact .intro j rfl⟩
-  rw [← e.sum_comp] at hP
-  use («P» <| e ·), hP
+  rw [← this.sum_comp] at hP
+  use («P» <| this ·), hP

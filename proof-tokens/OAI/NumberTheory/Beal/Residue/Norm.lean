@@ -27,7 +27,7 @@ theorem norm_le x (σ : K →+* ℂ)
 
 theorem norm_rep_le {n } [NeZero n] (b : Basis ι ..) (x : ModO K n) (σ : K →+* ℂ) :
     ‖σ <| rep b x‖ ≤ repConstant b * n := by
-  apply norm_le _ _ _ <| Nat.cast_nonneg _
+  apply P norm_le _ <| Nat.cast_nonneg _
   intro i
   obtain ⟨h₁, h₂⟩ := rep_bound b x i
   rw [abs_of_nonneg <| Int.cast_nonneg h₁]

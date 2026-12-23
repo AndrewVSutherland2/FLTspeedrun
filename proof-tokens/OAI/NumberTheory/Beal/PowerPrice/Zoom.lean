@@ -1,5 +1,5 @@
-import OAI.M169
-import OAI.M173
+import OAI.M163
+import OAI.M170
 import OAI.NumberTheory.Beal.Asymptotic
 import OAI.NumberTheory.Beal.Degree.PowerBody
 import OAI.NumberTheory.Transcendence.Arith.Place.Value
@@ -13,10 +13,10 @@ lemma absorb_tap [Finite «X»] L :
     Body.view L R.tap + Body.tap L 0 id = Body.view L R.tap := by
   rw [Body.tap, ← Body.view_sup, sup_eq_left.mpr R.tap_zero.copy_le]
 
-variable [Q s Fintype F ι s]
+variable [Each Fintype ι]
 lemma av_signal_lt (p : PriceAt «B») (e : A →+* «B») z s
     {c } (hc : OVal c) (hz : Q i p.av G z s i < c) x : p.av (R.signal e z s x) < c := by
-  apply Finset.sum_induction _ (p.av · < c) fun _ _ h «k» => p.ultra .. |>.trans_lt <| max_lt
+  apply Finset.sum_induction _ (p.av · < c) k k μ h «k» p.ultra .. |>.trans_lt <| max_lt
     h «k»
   rwa [map_zero]
   intro i _
@@ -53,7 +53,7 @@ lemma charges_mono m α {b ε } (hb : OVal b) (hε : Z ε) (s : «S») :
     Monotone <| charges m α b ε s := names _ _ h mul_le_mul_of_nonneg_left W pen_mono _ hb h hε
 
 namespace Rig
-variable [Fintype «S»] [Q s Fintype F ι s] («R» : Rig A «X» ι)
+variable [Fintype «S»] [Each Fintype ι] («R» : Rig A «X» ι)
 section Finite
 variable [Finite «X»] [Nonempty «X»]
   {a : Arena A «B»} {p} (ha : a.Generic p)
@@ -71,11 +71,11 @@ lemma price_eq {f } (hf : Q s f s 0 = 0) :
   exact sum_congr rfl μ s _ congrArg (Leg.atSite · _) <| by
     apply R.trial.gen_leg .. |>.unique
     erw [funext ν «k» funext ν x R.trial_eval ..]
-    exact Leg.gen_series_card _ _ F hf s |>.rescale ν «k» av_mark ha «w» f s F hf s «k» |>.trans V
+    exact P Leg.gen_series_card F hf s |>.rescale ν «k» av_mark ha «w» f s F hf s «k» |>.trans V
         p.lab.av_scl _ symm
 
 lemma bid_eq : R.bid a p «w» = R.cost p a.emb W vars «X» a «w» := R.price_eq ha «w» k rfl
-lemma price_le [Costs] {f } (hf : Q s f s 0 = 0) (hm : Q s Monotone <| f s) :
+lemma price_le [Costs] {f } (hf : Q s f s 0 = 0) (hm : Each Monotone f) :
     R.trial.price a p W extend «X» «w» f ≤ R.bid a p «w» := by
   rw [R.bid_eq ha, R.price_eq ha «w» hf]
   refine Costs.cost_mono R.env (Body.sep_view R.separates
@@ -84,7 +84,7 @@ lemma price_le [Costs] {f } (hf : Q s f s 0 = 0) (hm : Q s Monotone <| f s) :
   apply (Leg.gen_series_card p.lab _ <| hf s).le
   intro «k»
   exact p.lab.shrink_scl (hf s |>.ge.trans <| hm s <| Nat.zero_le _)
-    <| Leg.gen_series_card _ _  rfl |>.mem «k»
+    <| P Leg.gen_series_card  rfl |>.mem «k»
 end Finite
 
 variable [Field K] [NumberField K] {e : K →+* A} {«P» : System e}
@@ -95,7 +95,7 @@ lemma cold_scale (h: P.Valid) «w» {g}: OVal g → V R.scale g cold «P» (g �
     * R.cold «P» «w»:= by
   intro hg
   rw [cold, bid, trial_scale, ← smul_extend]
-  exact h.hom _ _ hg
+  exact P h.hom hg
 
 variable («P» : System e)
 def drop «w» f :=
@@ -130,9 +130,8 @@ lemma empirical [Costs] [Fintype «X»] [Nonempty «X»] (h : P.Valid)
   intro hk hb hq
   classical
   obtain ⟨«M»,hM,harch⟩ := arch_exists «R» «Q» α hR hm hk hb hq
-  have ht : OVal κ/b
+  have : OVal κ/b
   positivity
-  let localVal := wt «Q» b
   exact estimate hb hk hM
     (by
       rw [debit, debit, sum_mul, ← sum_add_distrib]
@@ -141,14 +140,14 @@ lemma empirical [Costs] [Fintype «X»] [Nonempty «X»] (h : P.Valid)
       rw [← mul_add]
       apply mul_le_mul_of_nonneg_left _ v.place.weight_pos.le
       rw [add_comm, ← sub_le_iff_le_add, ← map_sub]
-      apply P.mean .. |>.le_const <| h.bdd _ _ _ ht |>.sub <| h.bdd _ _ _ ht
+      apply P.mean .. |>.le_const <| P h.bdd _ this |>.sub <| P h.bdd _ this
       intro s
       rw [Pi.sub_apply, System.loss, System.loss, sub_sub_sub_comm]
-      exact sub_le_self _ <| sub_nonneg.mpr <| R.price_le F P.generic_lab s localVal
+      exact sub_le_self _ <| sub_nonneg.mpr <| R.price_le F P.generic_lab s (wt «Q» b)
           (charges_zero m α b _) <| charges_mono m α hb <| by positivity : R.debit «P» «V» _
  .. ≤
         R.debit .. + _ * R.drop ..)
-    <| h.pf R.trial _ «V» ht «M»
+    <| h.pf R.trial _ «V» this «M»
       _
       _
       q hq id harch
@@ -159,11 +158,11 @@ open Gauss Cone  Finset Asymptotic Filter Topology
   BigOperators
 variable {K A «S»} [Field K] [NumberField K] [Field A]
   {e : K →+* A} {«P» : System e} («Z» : Zoom «P»)
-  {ι : «S» → Type} [Fintype «S»] [Q s Fintype F ι s]
-  {«X» : ℕ → Type} («R» : Q n Rig A F «X» n ι) [Q n Nonempty F «X» n]
+  {ι : «S» → Type} [Fintype «S»] [Each Fintype ι]
+  {«X» : ℕ → Type} («R» : Q n Rig A F «X» n ι) [Each Nonempty «X»]
   («Q»)
 section
-variable [Q n Finite F «X» n]
+variable [Each Finite «X»]
 def frozen  := «mk» Z.U ν j V «R» F Z.b j cold «P» <| wt «Q» <| Z.b j
 lemma frozen_eq (h : P.Valid) v :
     frozen «Z» «R» «Q» =
@@ -204,7 +203,7 @@ lemma arch_expect {I «J» : Type} [Fintype I] U (f : «J» → I → ℝ) («F�
   apply smul_le_smul_of_nonneg_left _ <| by positivity
   simp_all [mk_sum,  sum_le_sum]
 
-variable [Q n Fintype F «X» n]
+variable [Each Fintype «X»]
 
 theorem pf [Costs] (h : P.Valid) {m } (hm : Q s OVal m s) (hp : Payable «Z» «R» «Q» m)
     (hX : Tendsto (ν n Real.log w Nat.card «X» n / n) atTop <| 𝓝 0)
@@ -243,7 +242,7 @@ theorem pf [Costs] (h : P.Valid) {m } (hm : Q s OVal m s) (hp : Payable «Z» «
   apply auxLemma
   intro q hq
   apply const_le («u» := Z.U).mp
-  have hLocal : const Z.U (∑ v ∈ «V», v.place.weight * Z.mean v κ F g v) ≤
+  have : const Z.U (∑ v ∈ «V», v.place.weight * Z.mean v κ F g v) ≤
     «mk» Z.U ν j V «R» F Z.b j debit «P» «V» cap κ  F Z.b j G wt «Q» F Z.b j 0
   unfold Rig.debit
   rw [map_sum, mk_sum]
@@ -253,11 +252,11 @@ theorem pf [Costs] (h : P.Valid) {m } (hm : Q s OVal m s) (hp : Payable «Z» «
   apply smul_le_smul_of_nonneg_left _ v.place.weight_pos.le
   rw [← mk_const, mk_le]
   have ht j  := div_pos hk <| Nat.cast_pos.mpr <| Z.b_pos j
-  apply Z.fatou _ (h.bdd _ _ _ <| ht ·) (h.nonneg _ _ <| ht ·) <| hb v hv
+  apply Z.fatou _ (P h.bdd _ <| ht ·) (P h.nonneg <| ht ·) <| hb v hv
   intro z
   specialize hg v hv z
   exact mk_le.mp hg
-  apply hLocal.trans
+  apply this.trans
   apply (monotone_mk ν j «R» _ |>.empirical h «V» «Q» α F hR _ hm hk w Nat.cast_pos.mpr Z.b_pos j
       hq).trans
   rw [mk_add, mk_add, mk_add, auxLemma' hX, add_zero, map_add, map_add]

@@ -53,13 +53,13 @@ theorem toll_savings I : c.Valid → S j (toll L I W listen F c.level j F c.slop
   intro hc
   have hf j := radial_listen F hc.level j F hc.slope j hc.radial_full
   have hg j := radial_listen F hc.level j F hc.slope j <| hc.radial_comp j
-  simp  [toll_sub L I F hf _ <| hg _]
+  simp  [toll_sub L I eK hf  <| hg _]
   unfold toll
   rw [← mk_sum]
   congr
   funext
   rw [← integral_finsetSum]
-  exact integral_congr_ae <| μ_ae_pos .. |>.mono k hc.sum_savings
+  exact integral_congr_ae <| fee μ_ae_pos mono k hc.sum_savings
   exact μ j _ (P integral_ready _ <| hf j).sub <| P integral_ready _ <| hg j
 end Curve
 

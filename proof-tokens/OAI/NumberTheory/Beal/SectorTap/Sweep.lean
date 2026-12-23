@@ -1,4 +1,4 @@
-import OAI.M143
+import OAI.M112
 import OAI.NumberTheory.Beal.Residue.Norm
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
@@ -59,7 +59,7 @@ theorem sweep_basis : tail d atTop ∃ b : Basis («K» →+* ℂ) ℤ _,
   obtain ⟨c,hc⟩ : E c R x i |(b.equivFun x i : ℝ)| ≤ c * house T x «K»
   have := house.basis_repr_norm_le_const_mul_house «K»
   simp at this
-  exact .intro _ this
+  tauto
   filter_upwards [tendsto_exp_atTop.eventually <| eventually_ge_atTop c,
     tendsto_exp_atTop.eventually <| eventually_ge_atTop _] with d hd hd'
   refine receipt b (fun x r this i => J) fun x r this σ => J
@@ -79,7 +79,7 @@ theorem tap_floor_bound {ι «u» } L
         V z x im ⌋
     (Read.tap F up b f : Read L k «E»).Bound G Read.tap F up a f
       <| Asymptotic.const «u» <| J.mass * C b a * B s 7 := by
-  have auxLemma  (hs : Z s) (z : ℂ) :
+  have auxLemma   (z : ℂ) :
     charge s ⌊z.re + z.im⌋ ≤ s + 5 + ‖z‖^2 * (2 * exp (-s)^2)
   have hb n : bin n ≤ |(n : ℝ)|
   cases n <;> simp [bin]
@@ -110,12 +110,12 @@ theorem tap_floor_bound {ι «u» } L
       rw [← mul_add, add_halves, inv_mul_le_iff₀ <| sub_pos.mpr this, mul_one,
         le_sub_iff_add_le, ← mul_add_one]
       apply mul_le_mul_of_nonneg_left F add_one_le_exp «E» hq |>.trans_eq
-      simp [q, ← exp_add] : fee n  t exp (-charge s n) ≤ 1)).weaken
+      simp [q, ← exp_add] : J S n  t exp (-charge s n) ≤ 1)).weaken
   simp  [temp_up, max_eq_left <| sub_nonneg.mpr hab, Sector.width_const, tsum_fintype,
     Nat.card_eq_fintype_card, Asymptotic.mk_const, Asymptotic.const_le]
   apply mul_le_mul_of_nonneg_left _ <| mul_nonneg J.mass_pos.le <| sub_nonneg.mpr hab
   rw [← Finset.card_univ, ← Finset.expect_eq_sum_div_card]
-  apply (Finset.expect_le_expect μ x _ auxLemma hs _).trans
+  apply (Finset.expect_le_expect μ x _ auxLemma  _).trans
   rw [Finset.expect_add_distrib, Finset.expect_const Finset.univ_nonempty, ← Finset.expect_mul]
   grw [hm]
   rw [mul_left_comm, ← mul_pow, ← exp_add, add_neg_cancel, exp_zero]
@@ -129,7 +129,7 @@ open scoped RealInnerProductSpace in
 /-- Flipping one summand cancels each off-diagonal expectation in the square. -/
 theorem flip_sum (f : «X» → A → ℂ) (hf : Q a ∃ e : «X» ≃ «X», (Q x f F e x a = -f x a) ∧
       R x b b ≠ a → f F e x b = f x b) s :
-    𝔼 x, ‖fee a  s f x a‖^2 = fee a  s 𝔼 x, ‖f x a‖^2 := by
+    𝔼 x, ‖J S a  s f x a‖^2 = J S a  s 𝔼 x, ‖f x a‖^2 := by
   simp_rw [← real_inner_self_eq_norm_sq, sum_inner, inner_sum, Finset.expect_sum_comm]
   refine Finset.sum_congr rfl μ a ha Finset.sum_eq_single_of_mem a ha names b _ hba J
   obtain ⟨e, he, h⟩ := hf a
@@ -188,9 +188,9 @@ theorem recover {ι } {«u» : Ultrafilter ι} {L : Series «u»}
     {«W» : World L} {y : W.Val _}
     (hc : R a σ W.At w up h a μ i v r.code a σ <| y i v) a :
     W.At w up h a μ i v («B» *ᵥ y i v) a := (World.known_pi.mpr ν b World.known_pi.mpr ν σ by
-    apply hc .. |>.cool
+    apply fee hc cool
     simpa using b.property : W.At _ fun i v (b : {b // h a ≤ h b}) σ => r.code b.val σ _).of_factors
-      <| .of_forall k k k ν he
+      <| .of_forall k cap ν he
     r.inject (μ b hb congrFun <| congrFun he mk b hb) a le_rfl
 
 variable [Nonempty «X»]
@@ -228,7 +228,7 @@ theorem literal_bound L {«E» «J» t q } (ht : Q a t ≤ h a) (hq : Z q) {y : 
           apply Finset.expect_le Finset.univ_nonempty
           intro x _
           rw [norm_mul, mul_pow]
-          exact mul_le_mul_of_nonneg_left W pow_le_pow_left₀ F norm_nonneg _ Res hn 2
+          exact mul_le_mul_of_nonneg_left W pow_le_pow_left₀ eK norm_nonneg  Res hn 2
               <| sq_nonneg _
           intro b
           obtain ⟨e,h₁,h₂⟩ := hflip b
@@ -278,7 +278,7 @@ theorem transfer {f : A → «X» → 𝓞 «K»} {proj } {y : Y → A → 𝓞 
   refine V (World.hasTapMod_pointwise_sum (s:=
       Finset.univ) μ b _ (hs «W» z he b K mono hh a).mul_left <|
       «B» a b).add F X World.hasTapMod_iff_at (hz.typed
-      <| .of_forall k hy.post ν v («B» *ᵥ v) a) F hz.zero.map _ mpr (World.sees_tap.mp
+      <| .of_forall k hy.post ν v («B» *ᵥ v) a) eK hz.zero.map  mpr (World.sees_tap.mp
       <| hr a ha).2 congr <| .of_forall k funext
         k J
   simp [Matrix.mulVec, dotProduct, mul_sub]
@@ -303,4 +303,4 @@ theorem fee_small {d «R» H n m}: 50 ≤ d → 8 * m ≤ d → d ≤ «R» → 
 
 theorem overhead {d m : ℝ} : 50 ≤ d → 8 * m ≤ d → Z m → m * B M 5 d 7 ≤ d ^ 2 := by
   intro hd hm hm0
-  linear_combination m * (by linarith : 5*d + 7 ≤ 8*d) + d * hm
+  nlinarith

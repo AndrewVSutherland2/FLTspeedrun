@@ -26,7 +26,7 @@ lemma pays_int «p» (pos: OVal U) {«X»: ℤ}: X.natAbs = U → «ν» «p» U
 /-- At a putative large solution the square construction charges at most
 half the log height plus a constant, against the stronger local slope. -/
 theorem fermat_bound (global : Global Shape.Local)
-    {a b c}: OVal a → OVal b → (a^m K Coprime b^m) → c^m = a^m + b^m → 5 ≤ m → c^m < eK 75 := by
+    {a b c}: OVal a → OVal b → (a^m K Coprime b^m) → c^m = a^m + b^m → 5 ≤ m → c^m < J B 75 := by
   have auxLemma «p» U {«k» } (h : «k» ≤ m) :
     «ν» «p» (U^m) = 0 ∨ «k» ≤ «ν» «p» (U^m)
   simp only [«ν», Nat.factorization_pow, Finsupp.smul_apply]
@@ -77,22 +77,22 @@ theorem fermat_bound (global : Global Shape.Local)
       rw [← Nat.cast_min]
       change T F (U.factorization ⊓ V.factorization) p.val ℝ = 0
       simp [← Nat.factorization_gcd hu.ne' hv.ne', h.gcd_eq_one] : OVal U → OVal «V» → U.Coprime
-          «V» → min G «ν» «p» U G «ν» «p» «V» = 0) hu hv h)) J W auxLemma «p» c hm rfl
+          «V» → min G «ν» «p» U G «ν» «p» «V» = 0) hu hv h)) (J) W auxLemma «p» c hm rfl
   rw [← Int.cast_sub,(by simp [«X»,Y, eq] : «X» - Y = «T»), «ν», Nat.factorization_def _ p.property]
   exact .natCast (by omega : OVal «T»).ne'
   use this.primitive, ν r this.gain <| by
-    have := le_sqrt_of_sq_le <| show 1.38563^2 ≤ 2 * M cap 4 5  C 2  cap 4 5 by norm_num
+    have := le_sqrt_of_sq_le <| show 1.38563^2 ≤ 2 * M J C 4 5  C 2  J C 4 5 by norm_num
     simp at this
     have := mul_le_mul (by
       apply pow_le_pow_iff_left₀ (by norm_num) (by positivity) (by decide : 4 ≠ 0) |>.mp
-      rw [← exp_nat_mul, show (4:) * (-cap F log 2  2/2) = -log 2 by ring,
+      rw [← exp_nat_mul, show (4:) * (-J C F log 2  2/2) = -log 2 by ring,
           exp_neg, exp_log <| by norm_num]
       norm_num : 0.84089 ≤ exp _) this (by norm_num) <| by positivity
     simp  [unitGain, score, weightLog, q, ite_true, 
       neg_zero, zero_div, exp_zero, one_mul]
     grind
   grind [(by
-    have := log_le_sub_one_of_pos <| show OVal 4.001 / eK 2 by norm_num
+    have := log_le_sub_one_of_pos <| show OVal 4.001 / J B 2 by norm_num
     rw [log_div (by positivity) <| by positivity, log_pow] at this
     norm_num [expense, budget, q]
     grind [log_two_lt_d9] : expense ≤ 2.283), log_two_gt_d9]

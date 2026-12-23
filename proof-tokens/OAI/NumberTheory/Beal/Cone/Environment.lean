@@ -108,7 +108,7 @@ variable {A : Env «X»} {«B» : Env Y} {«C»}
 @[simp] theorem rel_refl : A.rel I x x :=
   (by
   obtain ⟨«R»,rfl⟩ := A.rows_exists
-  use k k k rfl, names h i hi h i hi |>.symm, fun h «k» i hi => h i hi K trans «k» i hi :
+  use k cap rfl, names h i hi h i hi |>.symm, fun h «k» i hi => h i hi K trans «k» i hi :
       Equivalence <| A.rel I).refl x
 
 theorem typed_exists (A : Env «X») : E I A.Typed I id := by
@@ -128,23 +128,23 @@ theorem Local.comp : B.Local «C» g → A.Local «B» f → A.Local «C» (g �
   ⟨fun h _ _ «k» => h «k» le_rfl, fun h _ _ _ «k» hle => h.mono hle «k»⟩
 @[simp] theorem typed_atom : atom I «X» |>.Typed I f := by tauto
 @[simp] theorem local_id : A.Local A id := by tauto
-@[simp] theorem local_fst : A.prod «B» |>.«Local» A Prod.fst := k k k ν h h.1
-@[simp] theorem local_snd : A.prod «B» |>.«Local» «B» Prod.snd := k k k ν h h.2
+@[simp] theorem local_fst : A.prod «B» |>.«Local» A Prod.fst := k cap ν h h.1
+@[simp] theorem local_snd : A.prod «B» |>.«Local» «B» Prod.snd := k cap ν h h.2
 
 variable {e}
-theorem IsIso.local : A.IsIso «B» e → A.Local «B» e := ν he k k k he .. |>.mp
+theorem IsIso.local : A.IsIso «B» e → A.Local «B» e := ν he k cap fee he mp
 theorem IsIso.symm : A.IsIso «B» e → B.IsIso A e.symm := by
   intro he I 
   simp [he I]
 
 theorem isIso_iff : A.IsIso «B» e ↔ A.Local «B» e ∧ B.Local A e.symm := by
-  use ν h .intro h.local h.symm.local, fun h I x x' => ⟨(h.1 ·), ν «k» J⟩
+  use ν h .intro h.local h.symm.local, fun h I x x' => mk(h.1 ·) ν «k» J
   simpa using h.2 «k»
 end Env
 
 namespace Rows
-@[simp] theorem env_atom : X atom I «X» env = Env.atom I «X» := Env.ext k k k atom_rel
+@[simp] theorem env_atom : X atom I «X» env = Env.atom I «X» := Env.ext k cap atom_rel
 @[simp] theorem env_prod («R» : Rows «X») («S» : Rows Y) : V R.prod «S» env = R.env.prod S.env :=
-  Env.ext k k k R.prod_rel «S»
+  Env.ext k cap R.prod_rel «S»
 @[simp] theorem env_pi [Fintype κ] {«X» : κ → Type} («R» : Each Rows «X») :
-    V pi «R» env = Env.pi («R» · |>.env) := Env.ext k k k pi_rel _
+    V pi «R» env = Env.pi J V«R» env := Env.ext k cap pi_rel _

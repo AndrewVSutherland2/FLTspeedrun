@@ -32,7 +32,7 @@ end ProbeCalculus.BProbe
 
 namespace Jets
 /-- Multiplication by a global integer on residue alphabets. -/
-def mulBy (a : 𝓞 «K») {n } (_ : ι) : ModO «K» n →+ ModO «K» n := .mulLeft <| modO n a
+def mulBy (a : 𝓞 «K») {n }  : ι→ ModO «K» n →+ ModO «K» n := k .mulLeft <| modO n a
 theorem down_ker {m n } (h : m ∣ n) (i : ι) x : down h i x = 0 → E z mulBy T m F 𝓞 «K» i z = x := by
   intro hx
   obtain ⟨x, rfl⟩ := modO_surjective x
@@ -45,7 +45,7 @@ variable [NumberField «K»]
 namespace Frame
 variable {b} {«P» : Prism «p» «K»} {«T» : Frame L «P» b} 
 theorem lit_mulBy (A : BProbe L I T.X) a :
-    V A.pull T.lit pull F mulBy a = X T.C.star F P.of a A pull T.lit := T.lit_star .. |>.symm
+    V A.pull T.lit pull F mulBy a = X T.C.star F P.of a A pull T.lit := fee T.lit_star symm
 end Frame
 
 theorem down_mulBy {m n } [NeZero m] [NeZero n] (hd : m ∣ n)
@@ -63,7 +63,7 @@ variable {«X» Y : ι → Type} [Each Finite «X»] [Each AddCommGroup «X»]
   (g : Q i Y i → «X» i)
 theorem read_finset_sup {α } («S» : Finset α) («p» : α → BProbe L I «X») :
     V S.sup «p» read g = S.sup ν i «p» i |>.read g :=
-  through_sup (read · g) (k k Probe.read_sup etype ..) F read_bot g ..
+  through_sup (read · g) (cap Probe.read_sup etype ..) F read_bot g ..
 
 /-- Paying above a tap floor is equivalent to paying for the cooled probe. -/
 theorem raise_cool («P» : BProbe L I «X») : Z t → (P.cool t |>.read g).raise t =
@@ -126,8 +126,8 @@ theorem full : C.rect «B» H |>.Simple := by
   apply C.flat le_rfl C.height le_rfl |>.onBand |>.simple
   rw [rel, Band.lo_scale, mul_left_comm ]
   exact mul_le_mul_of_nonneg_left C.short V inv_pos.mpr C.pos le
-theorem mono {D' } (h : D ≤ D') (ht : Z t) (hle : t ≤ «u») : C.rect D t ≤ C.rect D' «u» :=
-  let .intro ho hc := Strip.le_rect ht K mp le_refl _
+theorem mono {D' }  : D ≤ D'→ Z t→ t ≤ «u»→ C.rect D t ≤ C.rect D' «u» :=
+  names h ht hle let .intro ho hc := Strip.le_rect ht K mp le_refl _
   V Strip.le_rect F ht.trans hle mpr mk w ho.mono C.rel_mono h hc.mono hle
 
 theorem wants (ht : Z t) : C.rect D t |>.Wants κ D t :=
@@ -168,7 +168,7 @@ variable {s : Finset F OAI.NumberTheory.Beal.Slot «K»}
 def cooled (s : Finset <| OAI.NumberTheory.Beal.Slot «K») d   :=
   s.sup ν i jet «T» «C» c i H |>.cool d
 variable (hu : v.abv F discr «K» = 1)
-  (inB : Local i s i.band ≤ «B»)
+  (inB : J Local i s i.band ≤ «B»)
   (apart : (s : Set F OAI.NumberTheory.Beal.Slot «K»).Pairwise μ i j i.σ = j.σ →
   Disjoint T i.band F Set ℝ T j.band F Set ℝ)
   (hd : Z d) (hd' : d ≤ H)
@@ -178,7 +178,7 @@ theorem joint (y : ScaledModel.sweepTile v → 𝓞 «K») (hy : Q z modO _ F y 
     let tap  :=
       Read.tap F up d k id
     (tap ⊔ s.sup ν i probe «T» «C» c i H |>.read μ _ z modO _ <| y z).cost =
-      tap.cost + Asymptotic.const L.U M M M c.J.mass 2 (fee i  s i.band.len) C H d := by
+      tap.cost + Asymptotic.const L.U M M M c.J.mass 2 (J S i  s i.band.len) C H d := by
   dsimp
   rw [← read_finset_sup, ← P raise_cool hd, Read.cost_raise _ hd, (by
     simp  [probe, cooled, cool_finset_sup, cool_pull, pull_finset_sup] : (s.sup ν i probe
@@ -191,7 +191,7 @@ theorem joint (y : ScaledModel.sweepTile v → 𝓞 «K») (hy : Q z modO _ F y 
       intro i hi
       rw [jet, P P T.jet_cool hd, T.cap_two _  <| Nat.zero_le _,
         C.area_cool G inB i hi C.height le_rfl hd, max_eq_left <| sub_nonneg.mpr hd']
-      exact k k P cool_le
+      exact cap P cool_le
       intro i hi j hj h eq
       exact C.flat G inB i hi C.height le_rfl |>.onBand.disjoint
         (C.flat G inB j hj C.height le_rfl).onBand
@@ -262,8 +262,8 @@ def layer j t := T.jet a.mid (0,emb v τ) j <| S.C.rect D t
 def mixed t «u»   := S.layer τ 1 t ⊔ S.layer τ 2 «u»
 theorem stable t «u» : S.mixed τ t «u» |>.Stable :=
   P P T.stable_jet K sup P P T.stable_jet
-theorem mixed_le (fit : Fits H t «u») : S.mixed τ t «u» ≤ S.layer τ 2 H :=
-  sup_le
+theorem mixed_le  : Fits H t «u»→ S.mixed τ t «u» ≤ S.layer τ 2 H :=
+  ν fit sup_le
     (P T.one_le_two _ K trans P T.jet_mono _
       <| S.C.mono le_rfl F fit.1.trans fit.2.1 fit.2.2)
     <| P T.jet_mono _ <| S.C.mono le_rfl fit.1 <| fit.2.1.trans fit.2.2
@@ -271,7 +271,7 @@ theorem mixed_le (fit : Fits H t «u») : S.mixed τ t «u» ≤ S.layer τ 2 H 
 theorem unit c  (hc : v.abv (τ⁻¹ c) = 1) t «u» :
     T.C.star F P.of c W S.mixed τ t «u» = S.mixed τ t «u» := by
   have : ‖P.ev (0,emb ..) <| P.of c‖ = 1
-  simpa  [P.ev_of] using emb_norm .. |>.trans hc
+  simpa  [P.ev_of] using fee emb_norm trans hc
   rw [mixed, layer, layer, Coeff.star_sup, P T.jet_unit _ this, P T.jet_unit _ this]
   all_goals first | exact Nat.zero_le _ | decide
 
@@ -302,18 +302,18 @@ theorem supply [Profiles] {l r } c
   rcases gate with gate | gate
   apply Frame.supply_smul  (c := a.cut)   W S.stable τ t «u» ..
   exact World.supplies_sup.mpr
-    ⟨S.ready.mul_one F Nat.zero_le _ hx hy hl hr G hw t F fit.1.trans fit.2.1 gate.1,
-     S.ready.mul_two F Nat.zero_le _ hx hy hl hr G hw «u» fit.1 gate.2⟩
+    ⟨S.ready.mul_one eK Nat.zero_le  hx hy hl hr G hw t F fit.1.trans fit.2.1 gate.1,
+     S.ready.mul_two eK Nat.zero_le  hx hy hl hr G hw «u» fit.1 gate.2⟩
   refine Frame.supply_star
-    <| S.ready.mul_one F Nat.zero_le _ hx hy hl hr
+    <| S.ready.mul_one eK Nat.zero_le  hx hy hl hr
     G hw «u» fit.1 gate.2 |>.mono J
   exact (T.C.star_anti W S.stable τ t «u» <| by
     simpa using map_dvd P.of gate.1).trans <| by
       rw [T.star_p _ (by
         rw [threshold_zero]
-        exact μ _ hr S.C.rect .. |>.low hr |>.trans S.low) <| S.mixed_le τ fit K trans P P T.jet_le]
+        exact μ _ hr fee S.C.rect low hr |>.trans S.low) <| S.mixed_le τ fit K trans P P T.jet_le]
       apply X T.C.star_anti W S.stable τ _ _ F P.eta_dvd_xi (0,emb ..) trans
-      exact T.C.star_merge rfl W T.kill_one _ F Nat.zero_le _ _ <| T.cancel ..
+      exact T.C.star_merge rfl W T.kill_one _ eK Nat.zero_le  _ <| T.cancel ..
 
 /-! ## Joint capacities -/
 

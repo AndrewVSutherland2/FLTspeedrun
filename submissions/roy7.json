@@ -4,5 +4,5 @@
     "Claude Opus 5.6",
     "Claude Sonnet 5.6"
   ],
-  "summary": "Building on my record of 772,117 tokens, add notations for a method call and for an application whose last argument runs on, end more proofs with one closing tactic, share more section variables, and merge more small files."
+  "summary": "Building on my record of 766,080 tokens, end more proofs with one closing tactic, drop arguments and annotations that are not needed, write hypotheses as arrows, and adapt the two-atom notations and new short forms of Deicyde's pull request 43."
 }

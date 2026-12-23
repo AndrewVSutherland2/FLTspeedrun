@@ -23,8 +23,8 @@ theorem mono : Afford «R» «B» d → R' ≤ «R» → «B» ≤ B' → Afford
 section
 variable (h : Afford «R» «B» d)
 include h
-theorem weaken (hle : d ≤ d') : Afford «R» «B» d' :=
-  Read.UB.weaken h <| Asymptotic.const_le.mpr hle
+theorem weaken  : d ≤ d'→ Afford «R» «B» d' :=
+  ν hle Read.UB.weaken h <| Asymptotic.const_le.mpr hle
 theorem trans (h' : Afford «B» B' d') : Afford «R» B' <| d+d' := by
   grind [Afford,  Read.UB.trans]
 
@@ -109,8 +109,8 @@ end
 variable {z c d} {m : ℕ}
 section
 variable {x y : W.Val (k Coord s.m → 𝓞 «K»)}
-theorem Tapped.left (h : Tapped «W» c d m <| x+y) (hy : Tapped «W» c d m y) : Tapped «W» c d m x :=
-  add_sub_cancel_right x y ▸ ν i h i K sub hy i
+theorem Tapped.left (h : Tapped «W» c d m <| x+y)  : Tapped «W» c d m y→ Tapped «W» c d m x :=
+  ν hy add_sub_cancel_right x y ▸ ν i h i K sub hy i
 
 theorem Flagged.left (h: Flagged «W» z c d <| x+y)
     (hy: Flagged «W» z c d y): Flagged «W» z c d x:= by
@@ -119,8 +119,8 @@ theorem Flagged.left (h: Flagged «W» z c d <| x+y)
   simp only [Pi.sub_apply, mulVec_sub]
   exact h i K sub hy i
 
-theorem Flagged.basal (h : Flagged «W» z c d x) : Tapped «W» c d 0 x :=
-  V World.hasTapMod_mulVec_iff Res cipherFlag_unit mp
+theorem Flagged.basal  : Flagged «W» z c d x→ Tapped «W» c d 0 x :=
+  ν h V World.hasTapMod_mulVec_iff Res cipherFlag_unit mp
     ν i h i K mono le_add_of_nonneg_right (z.flagH_mem i).1
 
 theorem flagged_iff :
@@ -135,7 +135,7 @@ theorem flagged_of_at (ht : W.Typed c.I x) (hf : W.At 0 x)
     {H } : W.At F up H x → d + z.U ≤ H → Flagged «W» z c d x := by
   intro ha hle i
   let := ν «p» (cipherFlag s v *ᵥ «p») i
-  apply World.hasTapMod_of_at F ht.map _ F hf.map _ <| ha.map k this
+  apply World.hasTapMod_of_at eK ht.map eK hf.map  <| ha.map k this
   intro _ _
   simpa using add_le_add_right (z.flagH_mem ..).2 d |>.trans hle
 end
@@ -379,7 +379,7 @@ theorem upgrade [Nonempty A] (hr : Ready z «S» m H) :
       ν i F (sees_archive.mp hx).2.1 j i K dvd dvd_zero _: Afford G peek T w Probe.tap up H G
           Middle L m F S.X j F reserveReading «P»
       <| allowance «S» m ..) <| by
-        refine peek_upgrade _ («P» j K ceil.trans Probe.tap_mono  k k by simpa using hr.ceil j.1)
+        refine peek_upgrade _ («P» j K ceil.trans Probe.tap_mono  cap by simpa using hr.ceil j.1)
           J _ |>.mono le_rfl
           p le_sup_of_le_right Finset.le_sup_of_le F Finset.mem_univ j le_rfl
         simpa  using! «P» j |>.le_cap
@@ -423,9 +423,9 @@ theorem exchange_lab [Nonempty A] [L.WindowLaws] : Prepared z → v ∈ z.small 
       <| hr.basal j.1).some
   rw [show ∀ a b c , a-b+c = a-C b c by grind, sub_le_iff_le_add]
   unfold State.cost
-  rw [← add_div, ← add_div, div_le_iff₀' hr.denom_pos, mul_add, mul_div_cancel₀ _ hr.denom_pos.ne',
-    ← Asymptotic.const_le («u» := L.U)]
-  simp  [ L.const_testPrice]
+  simp [← add_div, ← add_div, div_le_iff₀' hr.denom_pos, mul_add,
+      mul_div_cancel₀ _ hr.denom_pos.ne',
+    ← Asymptotic.const_le («u» := L.U), L.const_testPrice]
   calc
     _ ≤ _ := add_le_add le_rfl p Read.UB.cost upgrade this hr
     _ ≤ _ := by rw [← add_assoc]; exact add_le_add G auxLemma this hr le_rfl

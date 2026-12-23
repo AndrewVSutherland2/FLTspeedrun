@@ -153,8 +153,8 @@ variable {I «J» : Sector} {H s D}
 
 theorem base_line (hle : «J» ≤ I) (hside : J.lo = I.lo ∨ J.hi = I.hi)
     (hD : I.hi - I.lo ≤ D) {«w» } : OVal «w» → ∃ (a : Plane) («Q» : Sector), Q.hi - Q.lo = «w» ∧
-      (Local r «J» Z temp r a) ∧ (Local r I temp r a ≤ D) ∧
-      Local r I r ∉ «J» → -«w» < temp r a → r ∈ «Q» ∧ temp r a ≤ 0 := by
+      (J Local r «J» Z temp r a) ∧ (J Local r I temp r a ≤ D) ∧
+      J Local r I r ∉ «J» → -«w» < temp r a → r ∈ «Q» ∧ temp r a ≤ 0 := by
   intro 
   obtain  := Sector.le_iff.mp hle
   rcases hside
@@ -166,12 +166,12 @@ theorem base_line (hle : «J» ≤ I) (hside : J.lo = I.lo ∨ J.hi = I.hi)
   all_goals grind
 
 theorem exists_site: «J»≤I→J.lo=I.lo ∨ J.hi=I.hi→I.hi-I.lo≤D→Z H→OVal s→E «p»
-    (Local r «J» H≤temp r «p») ∧
+    (J Local r «J» H≤temp r «p») ∧
       I.width (ν r max G temp r «p» 0) ≤ H * B 1 M s D ∧
       I.width (ν r max G temp r «p» 0) ≤
         J.width (ν r max G temp r «p» 0) + H * s⁻¹ := by
   have auxLemma {«p» } hle  (hH : Z H) («Q» : Sector)
-    (h : Local r I r ∉ «J» → OVal temp r «p» → r ∈ «Q» ∧ temp r «p» ≤ H) :
+    (h : J Local r I r ∉ «J» → OVal temp r «p» → r ∈ «Q» ∧ temp r «p» ≤ H) :
     I.width _
       ≤ J.width _ + Q.mass * H
   have hi : Integrable (ν r max Res temp 0) slopeVol :=
@@ -322,7 +322,7 @@ theorem fee_tendsto n H D «R» : Tendsto («fee» n H D «R») atTop <| nhds 0 
     norm_num).const_mul _
 
 theorem fee_bound {n H D «R» ℓ «w» v x y } : Z n → Z H → Z D → Z «R» → Z ℓ → Z «w» → Z y →
-    «w» ≤ H*B 1 M F exp cap ℓ 2 D → «w» ≤ v+H*(exp <| ℓ/2)⁻¹ → y ≤ n*B B «R» M 2 ℓ 2 → x ≤ y+n *
+    «w» ≤ H*B 1 M F exp J C ℓ 2 D → «w» ≤ v+H*(exp <| ℓ/2)⁻¹ → y ≤ n*B B «R» M 2 ℓ 2 → x ≤ y+n *
     M 4 F exp (-ℓ) → «w»*x - v*y ≤ «fee» n H D «R» ℓ :=
   by
   intro hn hH hD hR hℓ hw hy hu hv hb hx
@@ -372,7 +372,7 @@ theorem exists_one b
   intro z z' h
   simp [g, hf h.1, h.2 hle]
   refine receipt _ (Extension.fresh_tap L «T» «p» g this J J) J
-  exact k k k ν h Box.val_injective b <| sub_right_injective h
+  exact k cap ν h Box.val_injective b <| sub_right_injective h
   let localVal := «J» × «S»
   apply fee_bound _ hH (sub_nonneg.mpr I.lt.le |>.trans hD) hR hℓ p I.width_nonneg by simp _ hu hv
     G log_card_Box_le (by positivity) hub <| (by
@@ -430,7 +430,7 @@ theorem exists_cast b : c.I.hi - c.I.lo ≤ D → Z H → Z «R» → Z ℓ →
   refine ⟨_, inferInstance, inferInstance, _, _, _, k₁.comp k₂, fun «W» z hz j => J⟩
   obtain ⟨hz₁,hz₂⟩ := k₂.sees_sup.mp hz
   refine (s₁ «W» _ hz₁ j K add s₂ «W» z hz₂ j).congr <| .of_forall k funext k J
-  exact sub_add_sub_cancel ..
+  simp
 end OAI.NumberTheory.Beal.ProbeCalculus.SectorTap
 
 namespace OAI.NumberTheory.Beal.ProbeCalculus.Read
@@ -468,7 +468,7 @@ theorem tile_bound L (b : Module.Basis «S» ℤ _)
     refine log_range_le v b.equivFun b.equivFun.injective
       (k -exp B B «R» ℓ  ℓ) (k exp B B «R» ℓ  ℓ + «p» - 1) J |>.trans J
     intro t i
-    obtain ⟨hz1,hz2⟩ := ModO.rep_bound b F g _ i
+    obtain ⟨hz1,hz2⟩ := ModO.rep_bound b eK g  i
     have : Z T G b.equivFun _ i ℝ
     exact_mod_cast hz1
     have : u T G b.equivFun _ i ℝ ≤ «p»
@@ -489,7 +489,7 @@ theorem tile_bound L (b : Module.Basis «S» ℤ _)
     simp  [hf h, hz.mono c.le h] : A.Typed c.I ν x f x + z x) F ha.map k.loc_ev J
   refine (hs «W» t he () K add World.hasTapMod_of_at (ha.typed
       <| .of_forall k hv.mono c.le)
-    F ha.zero.map _
+    eK ha.zero.map 
       hat <| by simp).congr <| .of_forall k funext k J
   simp [v, z, ← add_assoc]
 
@@ -502,7 +502,7 @@ theorem tile_ub (b : Module.Basis «S» ..)
       (tapMod c d 0 ν x f x.1 + ModO.rep b x.2 :
         Read L k A.prod <| Env.atom c.J <| ModO «K» «p»).UB ⊥
         <| Asymptotic.const «u» <| c.J.mass * d * Module.finrank ℚ «K» * log «p» + ε / log «p» := by
-  have auxLemma a n d D «R» (ha : Z a) hn  ε (hε : OVal ε) :
+  have auxLemma a n  D «R» (ha : Z a) hn   (hε : OVal ε) :
     ∀ᶠ «p» : ℕ in atTop, E ℓ Z ℓ ∧
       a * M n F log B «p» M 2 F exp B B «R» ℓ  ℓ + 2 * «fee» n d D «R» ℓ
         ≤ a * n * log «p» + ε / log «p»
@@ -539,8 +539,8 @@ theorem tile_ub (b : Module.Basis «S» ..)
   let := Fintype.ofFinite «S»
   have : Module.finrank ℚ «K» = Nat.card «S»
   rw [← RingOfIntegers.rank, Module.finrank_eq_card_basis b, Nat.card_eq_fintype_card]
-  filter_upwards [auxLemma _ F Nat.card «S» d C c.I.hi c.I.lo «R» G mul_nonneg c.J.mass_pos.le hd
-      (by positivity) ε hε] with «p» hp
+  filter_upwards [auxLemma _ F Nat.card «S»  C c.I.hi c.I.lo «R» G mul_nonneg c.J.mass_pos.le hd
+      (by positivity)  hε] with «p» hp
   obtain ⟨ℓ,hℓ,h⟩ := hp
   intro _ ι «u» L
   refine (tile_bound L b hd hR hℓ F hf.comp Env.local_fst (by grind) «p»

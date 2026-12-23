@@ -1,4 +1,4 @@
-import OAI.M205
+import OAI.M271
 import OAI.NumberTheory.Beal.Calibration.SweepDefinitions
 import OAI.NumberTheory.Beal.Width.Laws
 import OAI.NumberTheory.Beal.Rate.Tactic
@@ -46,7 +46,7 @@ structure Sound  where
 
 /-- A slot propagated through the other factor on a tensor step is
 witnessed by tensoring with this "passive" rebate, active everywhere. -/
-def passive (z : Slot «K») : Rebate «K» A := .«mk» z .univ x.h 1 x.mat x.mat⁻¹
+def passive  : Slot «K»→ Rebate «K» A := ν z .«mk» z .univ x.h 1 x.mat x.mat⁻¹
 
 def tensorReb : Rebate «K» A → Rebate «K» A' → Rebate «K» (A × A') := μ l r ⟨l.slot,
     l.active ×ˢ r.active,
@@ -70,7 +70,7 @@ variable {x y}
 
 theorem valid_passive (hx : x.Sound) z : x.passive z |>.Valid x.mat x.h := by
   use one_mul _, Matrix.nonsing_inv_mul _ <| Matrix.isUnit_iff_isUnit_det _ |>.mp hx.unit,
-      k k k k Finset.mem_univ _, k k k k Finset.mem_univ _
+      cap cap Finset.mem_univ _, cap cap Finset.mem_univ _
   simp [passive, Matrix.one_apply]
 
 theorem valid_tensorReb {l r } : l.Valid x.mat x.h → r.Valid y.mat y.h → X tensorReb l r Valid
@@ -182,8 +182,8 @@ theorem pred_tensor [Nonempty A] top :
   unfold pred
   rw [← Finset.univ_product_univ, Finset.expect_product, mul_sub, Finset.mul_expect]
   simp
-  simp only [row_tensor, Finset.sum_add_distrib,  ← Finset.mul_sum, Finset.expect_add_distrib]
-  simp  [ Finset.mul_expect,  Finset.expect_mul]
+  simp  [row_tensor, Finset.sum_add_distrib,  ← Finset.mul_sum, Finset.expect_add_distrib,
+      Finset.mul_expect,  Finset.expect_mul]
   ring
 
 omit [Fintype A] in
@@ -304,7 +304,7 @@ theorem sound : a.frame b |>.Sound where
     simp  [frame]
     constructor
     exact Matrix.nonsing_inv_mul _ <| Matrix.isUnit_iff_isUnit_det _ |>.mp a.unit
-    exact one_mul _
+    grind
     simp [Matrix.one_apply]
     simp [Matrix.one_apply]
     intro i hi
@@ -404,7 +404,7 @@ def pure {U t } (htu : t ≤ U) (v : Act.pure s U t K Vol -2 * log D) : Move s D
 /-- Mixed move. Uses the coarse rebate floor 0. -/
 def mix {U t v } : Z t - V s.flag v «w» / 2 → t + V s.flag v «w» / 2 ≤ U →
     (Act.mix s U t v K Vol -2 * log D) → Move s D :=
-  names ht htu «V» .«mk» _ «V» true 0 Res Act.mix_unit k k ν j k Act.mix_h_mem s v ht htu j |>.1
+  names ht htu «V» .«mk» _ «V» true 0 Res Act.mix_unit cap ν j k Act.mix_h_mem s v ht htu j |>.1
 end Move
 open WindowPrice
 
@@ -434,7 +434,7 @@ structure Node «K» [Field «K»] [NumberField «K»] A «J» where
 
 variable {s : Input «K»} {«C» D g ε}
   {A «J» : Type}
-def Node.erase (x : Node «K» A «J») : Node «K» A Empty := .«mk» x.f.erase x.ix
+def Node.erase  : Node «K» A «J»→ Node «K» A Empty := ν x .«mk» x.f.erase x.ix
 section
 variable (g : Rate)
 
@@ -537,7 +537,7 @@ variable {«K» } [Field «K»] [NumberField «K»]
   {s } {«C» : TestPrice «K»} {D g ε A «J» } {l : ℕ}
 namespace Run
 variable (r : Run s «C» D g ε)
-lemma q_pos : OVal r.fam.q := lt_of_lt_of_le F g.n_pos _ r.good.q_lo
+lemma q_pos : OVal r.fam.q := lt_of_lt_of_le eK g.n_pos  r.good.q_lo
 
 lemma denom_pos A [Fintype A] [Nonempty A] : OVal r.denom A :=
   by
@@ -565,12 +565,12 @@ variable { a b c d : ℝ }
 
 lemma div_transfer : OVal d → a + d * c ≤ b → a / d + c ≤ b / d := by
   intro hd h
-  simpa  [add_div, mul_div_cancel_left₀ _ hd.ne'] using div_le_div_of_nonneg_right h hd.le
+  simpa  [add_div,  hd.ne'] using div_le_div_of_nonneg_right h hd.le
 variable [Nonempty A]
 
 lemma div_transfer' : OVal d → a ≤ b + d * c → a / d - c ≤ b / d := by
   intro hd h
-  simpa  [add_div, mul_div_cancel_left₀ _ hd.ne'] using div_le_div_of_nonneg_right h hd.le
+  simpa  [add_div,  hd.ne'] using div_le_div_of_nonneg_right h hd.le
 
 lemma idle_lower l : x.f.Sound → (Q i x.f.h i ≤ g.r 500000) → r.refPrice x - Fintype.card
     F Letter s.m * M 2 F g.r (-10000) ≤
@@ -644,21 +644,21 @@ theorem pred_bridge [IsGalois ℚ «K»] : r.Valid l x → Fintype.card F Letter
     r.refPrice x + a.charge G r.snap l x := by
   intro hx
   rw [gap, ← add_sub_assoc, add_sub_right_comm, mul_add]
-  change _ * (V x.f.tensor _ pred _ - x.f.pred _) + _ = _
+  change _ * (V x.f.tensor _ pred _ -  _) + _ = _
   rw [Frame.pred_tensor, (by
-    rw [x.f.mean_slope hx.sound _ hx.band_len, State.b, State.width, State.h]
-    simp  [snap,  inc, r.width_add,
+    simp [x.f.mean_slope hx.sound _ hx.band_len, State.b, State.width, State.h,snap,  inc,
+        r.width_add,
       Finset.expect_add_distrib,  hx.scale, ← Finset.mul_expect]
     ring: 𝔼 i,x.f.slope i = X r.snap l x b - finrank ..
         * M 4 F log D),a.sum_row,a.sum_slope,refPrice,Move.charge,State.band,
     Band.len_scale]
   simp only [Move.frame, snap]
-  split <;> ring
+  grind
 variable (r l x)
 
 omit [Nonempty A] [DecidableEq A] in
 lemma price_scale_aux z :
-    z / r.denom A = Fintype.card F Letter s.m * cap z F r.denom (A × Letter s.m) := by
+    z / r.denom A = Fintype.card F Letter s.m * J C z F r.denom (A × Letter s.m) := by
   rw [denom, denom, Fintype.card_prod, Nat.cast_mul, ← mul_assoc,
     ← P div_div T w Fintype.card Letter s.m ℝ, mul_div_cancel₀ _ <| by positivity]
 
@@ -685,7 +685,7 @@ omit [Nonempty A] in
 lemma price_child_erase :
     (r.snap ..).cost «C» (r.snap l x |>.taps a.act) =
       Fintype.card F Letter s.m * r.price (r.child l x a).erase := by
-  rw [price, SweepData.test, (by
+  rw [price, SweepData.test, (
     rfl : V r.data _ slots = 0), Packet.markers_zero, zero_add]
   exact r.price_scale_aux _
 variable {r l x} [IsGalois ℚ «K»]
@@ -731,7 +731,7 @@ theorem mgf_product f h :
     mgf g (fun i : A × A' => f i.1 + h i.2) = mgf g f * mgf g h := by
   unfold mgf
   simp  [← Finset.univ_product_univ, Finset.expect_product, Finset.expect_add_distrib,
-      add_sub_add_comm _, mul_add, exp_add, ← Finset.mul_expect,
+      add_sub_add_comm , mul_add, exp_add, ← Finset.mul_expect,
       Finset.expect_mul]
 
 theorem mgf_point {x y } : |x| ≤ g.r 1 → |y| ≤ g.r 1 → exp M F g.r (-5200) C x y ≤ g.r (-10100)
@@ -749,9 +749,9 @@ theorem mgf_tail {f : A → ℝ} : l ≤ g.r 10000 → mgf g f ≤ exp M l F g.r
   intro hl h
   apply le_of_mul_le_mul_left _ p g.r_pos -5200
   have hpt x y : g.r (-5200) * max C C x F g.r 6000 y 0 ≤
-      exp _ * exp ..
+       _ * exp ..
   rw [← exp_add, P mul_max_of_nonneg V g.r_pos _ le, mul_zero, sub_right_comm,
-    mul_sub, ← g.r_add, neg_add_eq_sub (a := g.r 800)]
+    mul_sub, ← g.r_add, neg_add_eq_sub <| g.r 800]
   exact max_le G le_trans F le_add_of_nonneg_right zero_le_one F add_one_le_exp _ V exp_pos _ le
   rw [Finset.mul_expect]
   apply le_trans <| Finset.expect_le_expect μ i _ hpt ..
@@ -769,7 +769,7 @@ theorem valid_root (r : Run s «C» D g ε) : r.Valid 0 r.root where
   scale _ := rfl
   tags := ⟨Empty.elim, (Empty.elim ·), fun {j} => Empty.elim j⟩
   len  := by simp [root, Frame.root]
-  h _ := by simp [root, Frame.root]
+  h  := by simp [root, Frame.root]
   rebate j := Empty.elim j
   moment := by simp [mgf]
 
@@ -815,7 +815,7 @@ theorem Valid.child [Fintype «J»] [Nonempty A] (hx : r.Valid l x)
       rw [Finset.expect_add_distrib, ← Finset.mul_expect, Finset.expect_sub_distrib,
         Fintype.expect_const, Fintype.expect_const, sub_self, mul_zero, add_zero]
       exact add_one_le_exp _)
-      (Finset.expect_nonneg k k exp_pos _ |>.le) V exp_pos _ le
+      (Finset.expect_nonneg cap exp_pos _ |>.le) V exp_pos _ le
   tags := by
     obtain ⟨tag,hb,hi⟩ := hx.tags
     use Sum.elim tag k l
@@ -825,7 +825,7 @@ theorem Valid.child [Fintype «J»] [Nonempty A] (hx : r.Valid l x)
     use Nat.lt_succ_self _
     rfl
     rintro (j|j) («k»|«k») h
-    exact congrArg Sum.inl <| hi h
-    exact V (hb j).1.ne G congrArg Prod.fst h elim
-    exact V (hb «k»).1.ne G congrArg Prod.fst h.symm elim
+    tauto
+    grind
+    grind
     exact congrArg Sum.inr <| congrArg Prod.snd h

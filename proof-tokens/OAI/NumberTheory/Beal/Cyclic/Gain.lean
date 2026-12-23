@@ -5,7 +5,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Cyclic.Shape
 open Real
 /-- Valuation of the row determinant, equal to the loss in extracting square roots. -/
-def wild («p» : ℕ) : ℝ := if «p» = 2 then 1 else 0
+def wild  : ℕ→ ℝ := ν «p» if «p» = 2 then 1 else 0
 variable («p» ) (short : Bool)
 /-- Value of content of a flag row (cyclic matrix at flag root). -/
 def vf :=
@@ -15,8 +15,8 @@ def vf :=
 def depth m   := m - 2 * vf «p» short
 
 /-- Active sign: short flags near +1. -/
-def ε {«R» } [One «R»] [Neg «R»] (short : Bool) : «R» :=
-  if short then 1 else -1
+def ε {«R» } [One «R»] [Neg «R»]  : Bool→ «R» :=
+  ν short if short then 1 else -1
 
 /-- Weight estimate per unit in jet parameters c,d. -/
 def score q σ c d   := 2 * (exp (-σ / 2) * sqrt q * sqrt M d C M 2 c d - c) / C q 1
@@ -44,7 +44,7 @@ end OAI.NumberTheory.Beal.Cyclic.Shape
 
 namespace OAI.NumberTheory.Beal.Cyclic
 open Real Spectral Shape
-def freq (q : ℝ) (hq : 1 < q) : Band := ⟨q⁻¹,
+def freq (q : ℝ)  : 1 < q→ Band := ν hq ⟨q⁻¹,
     1,
     by positivity,
     inv_lt_one_of_one_lt₀ hq⟩
@@ -55,7 +55,7 @@ structure Credible («F» : Flag) (σ q : ℝ) hq g  where
   gain : C q 1 * g ≤ F.psi G freq q hq - F.w * σ
   nonneg : OVal F.w → Z σ
   bound_w : F.w ≤ sqrt q * exp (-σ / 2) * F.c
-  bound_g : C q 1 * g ≤ 2 * C 1 cap 1 F sqrt q * F.w
+  bound_g : C q 1 * g ≤ 2 * C 1 J C 1 F sqrt q * F.w
 
 def Shape.penalty («F» : Flag)  := log (F.α 0^2 + F.α 1^2) / 2
 
@@ -103,7 +103,7 @@ theorem up_to_crossing a b (f g : ℝ → ℝ) : Continuous f → Continuous g �
   rcases le_total a b with h | h
   apply intervalIntegral.integral_mono_on h Res hg.intervalIntegrable <| hf.intervalIntegrable ..
   grind
-  rw [intervalIntegral.integral_symm .., intervalIntegral.integral_symm b a, neg_le_neg_iff]
+  rw [intervalIntegral.integral_symm , intervalIntegral.integral_symm b , neg_le_neg_iff]
   apply intervalIntegral.integral_mono_on h Res hf.intervalIntegrable <| hg.intervalIntegrable ..
   grind
 
@@ -122,7 +122,7 @@ theorem integral_min a {x «w»}: OVal x → OVal «w» → (log x - log «w» -
     (μ _ ht le_min le_rfl p hcross.ge.trans by gcongr) <| by grind
   have := up_to_crossing 0 b _ this (by fun_prop) hf
     (by grind)
-    μ _ ht le_min F (by gcongr : _ ≤ x * exp _).trans hcross.le le_rfl
+    μ _ ht le_min F (by gcongr : _ ≤  _).trans hcross.le le_rfl
   simp at h₁
   rw [integral_exp_neg, mul_sub, hcross, neg_zero, exp_zero] at this
   linear_combination h₁ + this -
@@ -136,7 +136,7 @@ theorem Credible.zero hq σ (hw : F.w = 0) (hd : F.d ≤ 0)
   have := F.c_nonneg
   constructor
   rw [psi_freq, hw, zero_mul, sub_zero]
-  have h t : min 0 G min C M M 2 F.c F exp (-t) 0 M F.d F exp _ = F.d * exp _
+  have h t : min 0 G min C M M 2 F.c F exp (-t) 0  _ =  _
   have := mul_nonpos_of_nonpos_of_nonneg hd (exp_pos <| -t).le
   rw [sub_zero, min_eq_right p this.trans by positivity, min_eq_right this]
   simp_rw [h]

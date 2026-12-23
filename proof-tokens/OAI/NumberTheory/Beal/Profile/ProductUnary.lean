@@ -1,4 +1,4 @@
-import OAI.M126
+import OAI.M125
 import OAI.NumberTheory.Beal.Cut
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
@@ -9,8 +9,8 @@ variable {«B» } [Field «B»] [CharZero «B»] {«p» }
   {«L» : LocalModel «B» «p»} {I «J» } {«S» : Shape}
 open «G»
 section
-abbrev layer («L» : LocalModel «B» «p») (D : Cut) «S» (a : ℝ) (f : ℝ → ℝ) : L.Screen D.I «S» :=
-  L.raster D.J «S» a f |>.focus D.I <| up a
+abbrev layer («L» : LocalModel «B» «p») (D : Cut) «S»  : ℝ→ ( ℝ → ℝ) → L.Screen D.I «S» :=
+  μ a f L.raster D.J «S» a f |>.focus D.I <| up a
 
 variable {a b «k» s  : ℝ} {f g : ℝ → ℝ} {c D } [Bose]
 local notation "K" => L.raster I «S»
@@ -18,21 +18,22 @@ local notation "ΣK" "ν" => L.μShape I «S» 1
 local notation "ΣK" "k" => L.layer D «S»
 lemma raster_const : K a (k a) = Probe.tap F up a :=
   V raster_completion F .const _ uniq <| .of_cert .const
-lemma raster_line (hs : OVal s) : K a W line a b s = q «L» I «S» a b s :=
-  V raster_completion F radial_line hs uniq p .of_cert .line hs
+lemma raster_line  : OVal s→ K a W line a b s = q «L» I «S» a b s :=
+  ν hs V raster_completion F radial_line hs uniq p .of_cert .line hs
 section
 variable (hf : Radial a f)
 include hf
-lemma raster_defect (hg : Radial a g) :
+lemma raster_defect  : Radial a g→
     X K a f defect G K a g = Asymptotic.const _ W cost ΣK ν f g :=
-  raster_completion hf |>.defect <| raster_completion hg
+  ν hg raster_completion hf |>.defect <| raster_completion hg
 
-lemma raster_pull (hab : a ≤ b) (hc : Score «L» c «k») :
+lemma raster_pull  : a ≤ b→ Score «L» c «k»→
     X K a f pull F up b W sc «L» «S» c = K b W bend b «k» f :=
-  raster_completion hf |>.pull hab hc |>.uniq p raster_completion radial_bend hf hab hc.nonneg
+  μ hab hc raster_completion hf |>.pull hab hc
+      |>.uniq p raster_completion radial_bend hf hab hc.nonneg
 
-lemma raster_res (h : «J» ≤ I) : X K a f res «J» = L.raster «J» «S» a f :=
-  raster_completion hf |>.res h |>.uniq <| raster_completion hf
+lemma raster_res  : «J» ≤ I→ X K a f res «J» = L.raster «J» «S» a f :=
+  ν h raster_completion hf |>.res h |>.uniq <| raster_completion hf
 lemma raster_shift t :
     X K a f shift F up t = K B a t (f · + t) :=
   raster_completion hf |>.shift t |>.uniq p raster_completion hf.shift _
@@ -53,24 +54,24 @@ lemma raster_mono_ae (hg : Radial b g) (hab : a ≤ b) (h : ∀ᵐ r ∂ΣK ν, 
   exact max_eq_right p sub_nonpos.mpr max_le F hg.le hr h
 
 omit [Bose] in
-lemma floor_le (hg : Radial b g) (h : Q r OVal r → f r ≤ g r) : a ≤ b := by
+lemma floor_le (hg : Radial b g) (h : J OVal r  f r ≤ g r) : a ≤ b := by
   obtain ⟨r, e, hr⟩ := hg.near.and self_mem_nhdsWithin |>.exists
   exact hf.le hr |>.trans <| h r hr |>.trans_eq e
 
-lemma raster_mono (hg : Radial b g) (h : Q r OVal r → f r ≤ g r) :
-    K a f ≤ K b g := raster_mono_ae hf hg W floor_le hf hg h <| Spectrum.positive.mono h
-lemma raster_congr (hg : Radial b g) (h : Q r OVal r → f r = g r) :
+lemma raster_mono  : Radial b g→ ( Q r OVal r → f r ≤ g r) →
+    K a f ≤ K b g := μ hg h raster_mono_ae hf hg W floor_le hf hg h <| Spectrum.positive.mono h
+lemma raster_congr  : Radial b g→ ( Q r OVal r → f r = g r) →
     K a f = K b g :=
-  le_antisymm (raster_mono hf hg μ _ hr h _ hr |>.le)
+  μ hg h le_antisymm (raster_mono hf hg μ _ hr h _ hr |>.le)
     <| raster_mono hg hf μ _ hr h _ hr |>.ge
 
 lemma tap_le_raster : Probe.tap F up a ≤ K a f := by
   rw [← raster_const]
-  exact raster_mono F .const _ hf μ _ hr hf.le hr
+  exact raster_mono eK .const  hf μ _ hr hf.le hr
 
-lemma raster_le_tap (h : Q r OVal r → f r ≤ b) : K a f ≤ Probe.tap F up b := by
+lemma raster_le_tap (h : J OVal r  f r ≤ b) : K a f ≤ Probe.tap F up b := by
   rw [← raster_const]
-  exact raster_mono hf F .const _ h
+  exact raster_mono hf eK .const  h
 
 lemma raster_cap' :
     X K a f «cap» F up a = Asymptotic.const _ (cost ΣK ν f k a) := by
@@ -83,8 +84,8 @@ lemma raster_cap :
 lemma raster_sup (hg : Radial a g) : K a f ⊔ K a g = K a (f ⊔ g) := by
   have : Radial a <| f ⊔ g := hf.sup hg
   apply Probe.eq_of_len <| sup_le
-    (raster_mono hf this k k le_max_left ..)
-    <| raster_mono hg this k k le_max_right ..
+    (raster_mono hf this cap le_max_left ..)
+    <| raster_mono hg this cap le_max_right ..
   apply sub_left_inj  |>.mp
   rw [← Probe.defect, raster_defect hf hg, cost_eq_sub ΣK ν hf hg,
     map_sub, ← raster_cap' this, ← raster_cap' hg, Probe.cap, Probe.cap, sub_sub_sub_cancel_right]
@@ -92,10 +93,10 @@ lemma raster_sup (hg : Radial a g) : K a f ⊔ K a g = K a (f ⊔ g) := by
 lemma raster_inf (hg : Radial a g) : K a f ⊓ K a g = K a (f ⊓ g) := by
   have  := hf.inf hg
   symm
-  apply Probe.eq_of_len <| le_inf (raster_mono this hf k k min_le_left ..) <|
-      raster_mono this hg k k min_le_right ..
+  apply Probe.eq_of_len <| le_inf (raster_mono this hf cap min_le_left ..) <|
+      raster_mono this hg cap min_le_right ..
   apply sub_right_inj (a := K a f |>.len).mp
-  rw [← Probe.defect_of_ge <|raster_mono this hf k k min_le_left .., ← Probe.defect_eq_sub_inf,
+  rw [← Probe.defect_of_ge <|raster_mono this hf cap min_le_left .., ← Probe.defect_eq_sub_inf,
       raster_defect hf this, raster_defect hf hg]
   exact congrArg _ <| cost_congr _ k  by
     grind 
@@ -114,7 +115,7 @@ lemma layer_raise (hab : a ≤ b) :
     ΣK k a f ⊔ Probe.tap F up b = ΣK k b (max b <| f ·) := by
   rw [Probe.focus_raise _ D.le <| up_le hab, raster_raise hf hab]
 
-lemma layer_mono (hg : Radial b g) (h : Q r OVal r → f r ≤ g r) :
+lemma layer_mono (hg : Radial b g) (h : J OVal r  f r ≤ g r) :
     ΣK k a f ≤ ΣK k b g := by
   have := floor_le hf hg h
   apply le_sup_left (b :=  _).trans
@@ -138,9 +139,9 @@ end
 variable [Bose]
 lemma interp_layer {D a b m f g h t }
     (hf : Radial a f) (hg : Radial b g) (hh : Radial m h)
-    (hle : Q r OVal r → h r ≤ C 1 t * f r + t * g r)
+    (hle : J OVal r  h r ≤ C 1 t * f r + t * g r)
     {«X» : ι «B» → Type} [Each Finite «X»] [Each Nonempty «X»]
-    {A } {x : Q i «X» i → S.X _} (hx : tail i F U «B» V A i Typed D.I <| x i) :
+    {A } {x : J Q i «X»  S.X _} (hx : tail i F U «B» V A i Typed D.I <| x i) :
     Read.Interp t (L.layer D «S» a f |>.read x : Read L.series A)
       (L.layer D «S» b g |>.read x) <| L.layer D «S» m h |>.read x := by
   let «p» («P» : L.Screen D.I «S») :=
@@ -153,15 +154,15 @@ lemma interp_layer {D a b m f g h t }
   -- Suffices that two balanced shifts fit under the endpoints.
   let := t - 1
   have fit {n j} (hj : Radial n j) d
-      (h₀ : Q r OVal r → j r ≤ f r + t * d) (h₁ : Q r OVal r → j r ≤ g r + this * d)  := by
+      (h₀ : J OVal r  j r ≤ f r + t * d) (h₁ : J OVal r  j r ≤ g r + this * d)  := by
     have h := Read.interp_read_shift hx (L.layer D «S» n j) <| by
       rw [← up_mul, ← up_mul, ← up_add,
         show C 1 t * -M t d + t * -M this d = 0 by ring, up_zero]
     rw [Probe.shift_zero, layer_shift hj, layer_shift hj] at h
     exact h.mono
-      (Probe.read_mono hx <| layer_mono F hj.shift _ hf μ r hr sub_le_iff_le_add.mpr <| h₀ r
+      (Probe.read_mono hx <| layer_mono eK hj.shift  hf μ r hr sub_le_iff_le_add.mpr <| h₀ r
         hr)
-      (Probe.read_mono hx <| layer_mono F hj.shift _ hg μ r hr sub_le_iff_le_add.mpr <| h₁ r
+      (Probe.read_mono hx <| layer_mono eK hj.shift  hg μ r hr sub_le_iff_le_add.mpr <| h₁ r
         hr)
       le_rfl
   -- This gives the tap, since m is also bounded by the combination.
@@ -173,13 +174,13 @@ lemma interp_layer {D a b m f g h t }
   use hj.raise <| min_le_left ..
   rw [← layer_raise hj <| min_le_left ..]
   apply psup <| fit hj d
-    (k k min_le_right .. K trans min_le_left ..)
-    k k min_le_right .. K trans min_le_right ..
+    (cap min_le_right .. K trans min_le_left ..)
+    cap min_le_right .. K trans min_le_right ..
   obtain ⟨r, ea, eb, em, hr⟩ :=
     (hf.near.and p hg.near.and hh.near.and self_mem_nhdsWithin).exists
   have := hle r hr
   rw [ea, eb] at this
-  exact layer_const («L» := «L») .. ▸ fit F .const _ C b a μ r hr by linarith  [hf.le hr]
+  exact layer_const («L» := «L») .. ▸ fit eK .const  C b a μ r hr by linarith  [hf.le hr]
     μ r hr by linarith  [hg.le hr]
   -- Rationals suffice to cover the desired profile.
   have hcov r hr  y _  (hy : y < h r) : ∃ d : ℚ, y ≤ j' ..
@@ -216,7 +217,7 @@ lemma radial_transferred (hk : Z «k») (hf : Radial a f) (hg : Radial a g) :
   hf.of_le w hf.measurable.min hg.measurable.add F measurable_const.div measurable_id'
     (μ _ hr le_min F hf.le hr
       <| hg.le hr K trans le_add_of_nonneg_right <| div_nonneg hk hr.le)
-    k k min_le_left ..
+    cap min_le_left ..
 end H
 open H
 local notation "K" => L.raster I «S»
@@ -234,7 +235,7 @@ lemma eventual_transfer : Score «L» c «k» → OVal s → Measurable f → (Q
   have := radial_transferred hc.nonneg he' <| localVal
   rw [(by
     have := radial_transferred hc.nonneg he' localVal
-    have hl : P K ≤ P K := raster_mono this he' k k min_le_left ..
+    have hl : P K ≤ P K := raster_mono this he' cap min_le_left ..
     symm
     apply Probe.eq_of_len
     rw [P Probe.le_transfer_iff _ <| tap_le_raster localVal, raster_pull this le_rfl hc]
@@ -248,7 +249,7 @@ lemma eventual_transfer : Score «L» c «k» → OVal s → Measurable f → (Q
     unfold bend transferred
     grind : X K _ _ transfer W sc «L» «S» c .. = K _ ..),raster_raise this ha]
   apply raster_congr F this.raise ha <| hd.of_le w hd.measurable.min measurable_const.max hm
-      (μ _ hp le_min F hd.le hp <| le_max_left ..) k k min_le_left ..
+      (μ _ hp le_min F hd.le hp <| le_max_left ..) cap min_le_left ..
   intro r hp
   simp  [ transferred, line, bend]
   rw [← max_add_add_right, sub_add_cancel, sup_inf_left, ← max_assoc , max_eq_left ha]
@@ -267,7 +268,7 @@ lemma eventual_transfer_le: Radial a f → Score «L» c «k» → OVal «k» �
     hc hs hf.measurable k radial_bend_pos hf hk] with b hb
   refine le_sup_left.trans_eq hb |>.trans <| raster_mono J hf J
   exact radial_line hs |>.inf <| hf.raise le_rfl
-  exact μ _ hr min_le_right .. |>.trans <| max_le F hf.le hr le_rfl
+  exact μ _ hr fee min_le_right trans <| max_le F hf.le hr le_rfl
 
 lemma eventual_transfer_lines (hc : Score «L» c «k») (hs : OVal s) (ht : OVal t + «k») {j } :
     tail b atBot X K b W line b h s transfer W sc «L» «S» c G K b W line b j B t «k» ⊔ Probe.tap F
@@ -288,7 +289,7 @@ open OAI.NumberTheory.Beal.LocalModel.G Cone Profile ProbeCalculus  Filter Set
 variable {«B» } [Field «B»] [CharZero «B»] {«p» }
   {«L» : LocalModel «B» «p»} {I «J» } {«S» «T» : Shape} {a d f }
 def re d (f : ℝ → ℝ) r := f <| d * r
-lemma re_line a b s d : re d W line a b s = line a b cap s d := by
+lemma re_line a b s d : re d W line a b s = line a b J C s d := by
   funext
   simp only [re, line, bend, div_eq_mul_inv, mul_inv, mul_assoc]
 
@@ -298,8 +299,8 @@ local notation "L" => L.raster I «T»
 /-- Rescale degree `d`. -/
 structure Law I (d : ℝ) (φ : Q i S.X F L.R i →+ T.X F L.R i)  where
   pos : OVal d
-  pull {a b s } : OVal s → (q «L» I «T» a b s).pull F up a φ ≤ q «L» I «S» a b cap s d
-  homogeneous {«k» } : OVal «k» → ∃ c c', Score «L» c «k» ∧ Score «L» c' cap «k» d ∧
+  pull {a b s } : OVal s → (q «L» I «T» a b s).pull F up a φ ≤ q «L» I «S» a b J C s d
+  homogeneous {«k» } : OVal «k» → ∃ c c', Score «L» c «k» ∧ Score «L» c' J C «k» d ∧
       tail i F U «B» Q x φ i (sc «L» «S» c' i x) = sc «L» «T» c i G φ i x
 
 variable {φ} [Bose]
@@ -307,7 +308,7 @@ namespace Law
 variable (law : Law I d φ)
 include law
 lemma has_line {s b } (hs : OVal s) {«W» : World L.series} {x}
-    (hx : W.Has G K a W line a b cap s d x) :
+    (hx : W.Has G K a W line a b J C s d x) :
     W.Has G L a W line a b s μ i «w» φ i <| x i «w» := by
   rw [raster_line hs]
   rw [raster_line <| div_pos hs law.pos] at hx
@@ -406,13 +407,13 @@ lemma cut {s } : MeasurableSet s → X L a f pull F up a φ = K a G re d f →
   rw [inf_comm, (by
     unfold re
     rw [raster_inf localVal <| hh.dilate law.pos, ← raster_const]
-    exact raster_congr (localVal K inf hh.dilate law.pos) F .const _
+    exact raster_congr (localVal K inf hh.dilate law.pos) eK .const 
       μ _ hx (part _ <| mul_pos law.pos hx).2 :  _ ⊓  _ = Probe.tap _), sup_eq_left.mpr
         <| P Probe.tap_le_pull _,
     inf_of_le_right p hl.trans sup_le_sup le_rfl <| law.le hh] at this
   tauto
 
-lemma eq (ex : Q b (q «L» I «T» a b 1).pull F up a φ = q «L» I «S» a b cap 1 d) :
+lemma eq (ex : Q b (q «L» I «T» a b 1).pull F up a φ = q «L» I «S» a b J C 1 d) :
     X L a f pull F up a φ = K a G re d f := by
   let line' (b : ℚ) := line a b 1
   let s b := {r | line' b r ≤ f r}
@@ -458,10 +459,10 @@ lemma score_pow {c «k» } (hc : Score «L» c «k») (n : ℕ) : Score «L» (c
   rw [map_pow, hc.av, ← Real.exp_nat_mul, mul_neg]
 
 omit [Bose] in
-lemma rescale (m n s : ℝ) : s / cap n m = m * cap s n := by grind
+lemma rescale (m n s : ℝ) : s / J C n m = m * J C s n := by grind
 
 include hm hn in
-lemma unary_law (g : Shape.Unary m n «S» «T») : Law («L» := «L») I cap n m k g.f where
+lemma unary_law (g : Shape.Unary m n «S» «T») : Law («L» := «L») I J C n m k g.f where
   pos := by positivity
   pull  hs := by
     have hn : T 0 ℝ < n
@@ -504,7 +505,7 @@ lemma raster_pull_bilin_le {«V» } (hf : Radial a f) (g : Shape.Bilin «V» ..)
   suffices Law I 1 _ by
     simpa  [show re 1 f = f by funext ; simp [re]] using this.le hf
   constructor
-  exact one_pos
+  grind
   intro a b s hs
   simp
   intro «W» x hx
@@ -513,4 +514,4 @@ lemma raster_pull_bilin_le {«V» } (hf : Radial a f) (g : Shape.Bilin «V» ..)
   intro «k» hk
   obtain ⟨_, h⟩ := exists_score «L» hk
   rw [div_one]
-  exact ⟨_, _, h, h, Eventually.of_forall k k g.scale_r ..⟩
+  exact ⟨_, _, h, h, Eventually.of_forall cap g.scale_r ..⟩

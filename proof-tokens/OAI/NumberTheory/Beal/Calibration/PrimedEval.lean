@@ -1,4 +1,4 @@
-import OAI.M205
+import OAI.M271
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal.Calibration
@@ -18,9 +18,9 @@ theorem cipher_mulVec x :
 
 theorem cipherFlag_mulVec v x :
     cipherFlag s v *ᵥ x = Sum.elim G cipherVal s x W flagVal s v x := by
-  rw [cipherFlag, fromBlocks_mulVec, one_mulVec, zero_mulVec, zero_add, neg_mulVec,
+  rw [cipherFlag, fromBlocks_mulVec, one_mulVec,  neg_mulVec,
     ← sub_eq_add_neg]
-  refine congrArg _ <| funext ν i J
+  refine congrArg _ <| funext  J
   simp [mulVec,  flagVal]
 
 namespace State
@@ -28,7 +28,7 @@ variable {s : Input «K»} {q A} [Fintype A] («S» : State s q A)
 section
 variable (j : A × Fin q) (x )
 /-- Vector of primed outputs. -/
-def primed (i : Letter s.m)  :=
+def primed i   :=
   S x' S.B j.1 x' * S.P.out (x', i) j.2 x
 def «X» i   := S.primed j x <| .inl i
 def «Z» i   := S.primed j x <| .inr i
@@ -47,7 +47,7 @@ def ask (f : S.P.Assign → 𝓞 «K») h  (m  := 0)  :=
 theorem packet_taps_eq a h m :
     S.P.taps (S.B ⊗ₖ a.mat) h m =
       S j S i S.ask (S.resp a j · i) F h (j.1,i) m := by
-  have auxLemma a j x i :
+  have auxLemma  j x i :
     S.P.row F (S.B ⊗ₖ a.mat) (j.1,i) j.2 x = S.resp a j x i
   rw [Packet.row, Fintype.sum_prod_type_right]
   simp only [kroneckerMap_apply, resp, mulVec, dotProduct, primed, Finset.mul_sum]
@@ -92,7 +92,7 @@ theorem resp_mix U t v :
 
 /-- Convert from system-normalized price. -/
 theorem sum_j_denom (f : A → ℝ) : ∑ j : A × Fin q, S.P.angle.ω * f j.1 = S.denom * 𝔼 x, f x := by
-  simp [← S.sum_eq_denom, Fintype.sum_prod_type, mul_assoc, mul_left_comm S.P.angle.ω]
+  simp [← S.sum_eq_denom, Fintype.sum_prod_type, mul_assoc, mul_left_comm ]
 
 theorem sum_j_const [Nonempty A] c : ∑ _ : A × Fin q, S.P.angle.ω * c = S.denom * c := by
   simpa only [Finset.expect_const Finset.univ_nonempty] using S.sum_j_denom k c

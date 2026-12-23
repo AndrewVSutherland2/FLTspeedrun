@@ -15,7 +15,7 @@ variable {«S» S' S'' «X» A «B» I}
 
 @[simp] theorem rel_finset_sup {«J» } (t : Finset «J») («V» : «J» → View ..)
     (s : «S») (x y : «X») :
-    V t.sup «V» rel s x y ↔ Local j t V «V» j rel s x y := by
+    V t.sup «V» rel s x y ↔ J Local j t V «V» j rel s x y := by
   classical
   induction t using Finset.induction_on <;> simp_all
 
@@ -26,12 +26,12 @@ theorem join_eq_sup {«J»} [Fintype «J»] («V»: «J» → View «S» «X»):
 /-! ## Signals held -/
 
 variable {«V»  : View «S» «X»} {s : «S»} {f : «X» → A}
-@[simp] theorem copies_le_iff {t } : copies t f ≤ «V» ↔ Local s t V.Has s f :=
+@[simp] theorem copies_le_iff {t } : copies t f ≤ «V» ↔ J Local s t V.Has s f :=
  by tauto
 theorem has_copies {t } (hs : s ∈ t) (f : «X» → A) : copies t f |>.Has s f :=
  by tauto
 @[simp] theorem has_const («V» : View «S» «X») s (a : A) : V.Has s k a := by tauto
-theorem Has.copy_le (h : V.Has s f) : copy s f ≤ «V» := k k k μ a e h <| e ▸ a
+theorem Has.copy_le  : V.Has s f→ copy s f ≤ «V» := ν h k cap μ a e h <| e ▸ a
 theorem copies_eq_sup (t : Finset «S») (f : «X» → A) : copies t f = t.sup (copy · f) := by
   ext ; grind [rel_copies, rel_finset_sup, rel_copy]
 
@@ -56,7 +56,7 @@ theorem map_sup ( «W»: View «S» «X») («p» : «S» → S') :
 
 theorem map_join [Finite I] («V» : I → View «S» «X») («p» : «S» → S') :
     V join «V» map «p» = join ν i «V» i |>.map «p» :=
-  ext k k k ⟨fun h i s e => h s e i, fun h s e i => h i s e⟩
+  ext k cap ⟨fun h i s e => h s e i, fun h s e i => h i s e⟩
 
 theorem map_finset_sup {«J» } (t : Finset «J») («V» : «J» → View «S» «X») («p» : «S» → S') :
     V t.sup «V» map «p» = t.sup ν j «V» j |>.map «p» := by

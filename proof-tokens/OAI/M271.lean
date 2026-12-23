@@ -22,7 +22,7 @@ structure Act («K» : Type) [Field «K»] m where
   h : Letter m → ℝ
 
 /-- Z letters are shorter than X letters (w = −2 log D). -/
-def Act.logScale («w» : ℝ) : Letter m → ℝ := Sum.elim (k 0) k «w»
+def Act.logScale  : ℝ→ Letter m → ℝ := ν «w» Sum.elim (k 0) k «w»
 
 /-- Certificate for GS lengths of the rows after column scaling. -/
 structure Act.Vol (a : Act «K» m) «w» where
@@ -59,11 +59,11 @@ variable (U t )
 def pureH : Coord s.m → ℝ := Sum.elim (k U) k t
 
 /-- Depth increments with flag variation. -/
-def flagH (v : FinPlace «K») : Coord s.m → ℝ :=
-  Sum.elim (k U) ![t + V s.flag v «w» / 2, t - V s.flag v «w» / 2]
+def flagH  : FinPlace «K»→ Coord s.m → ℝ :=
+  ν v Sum.elim (k U) ![t + V s.flag v «w» / 2, t - V s.flag v «w» / 2]
 def Act.pure : Act «K» s.m := .xOnly F cipher s <| pureH s U t
 
-def Act.mix (v : FinPlace «K») : Act «K» s.m := ⟨.fromBlocks G cipherFlag s v G cipherFlag s v
+def Act.mix  : FinPlace «K»→ Act «K» s.m := ν v ⟨.fromBlocks G cipherFlag s v G cipherFlag s v
   0 1,
     Sum.elim (flagH s U t v) k 0⟩
 end
@@ -111,7 +111,7 @@ def newMarks : Test «K» S.P.env := S.P.markers S.newSlots S.top
 def marks  := S.oldMarks + S.newMarks
 
 /-- Exact taps after priming basis and current move. -/
-def taps (a : Act «K» s.m) : Test «K» S.P.env := S.P.taps (S.B ⊗ₖ a.mat) ν j S.d j.1 + a.h j.2
+def taps  : Act «K» s.m→ Test «K» S.P.env := ν a S.P.taps (S.B ⊗ₖ a.mat) ν j S.d j.1 + a.h j.2
 variable (a : Act «K» s.m) (m : ℕ) (H )
 
 /-- Reserve after priming basis and current move. -/
@@ -167,12 +167,12 @@ theorem denom_pos [Nonempty A] : OVal q → OVal S.denom := by
 
 theorem newMarks_eq_sum :
     S.newMarks = S x S τ S.P.marker (x, .inl p .inl s.slot τ) ⟨τ,S.band⟩ S.top := by
-  have auxLemma s D
+  have auxLemma  D
     {«M» } [AddCommMonoid «M»] (f : Letter s.m → Slot «K» → «M») :
     S i (currentSlots s D i K map f i).sum =
       S τ f w .inl .inl F s.slot τ mk τ D
   simp only [currentSlots, Multiset.map_map]
-  change S i ∑ τ ∈ Finset.univ.filter _, f .. = _
+  change S i ∑ τ ∈  _, f .. = _
   simp [Finset.sum_filter, Finset.sum_comm]
   rw [newMarks, Packet.markers, Fintype.sum_prod_type]
   exact Finset.sum_congr rfl μ x _ auxLemma ..
@@ -189,7 +189,7 @@ theorem oldMarks_eq_sum :
 theorem oldMarks_pure : S.oldMarks.Pure := P S.P.markers_pure
 
 theorem marks_pure : S.marks.Pure :=
-  Test.all_add .. |>.mpr mk S.oldMarks_pure T G S.P.markers_pure _ _ S.newMarks.Pure
+  fee Test.all_add mpr mk S.oldMarks_pure T G S.P.markers_pure _ _ S.newMarks.Pure
 theorem taps_taps a : S.taps a |>.Taps := P S.P.taps_taps _
 theorem reserve_taps a m H : S.reserve a m H |>.Taps := P S.P.taps_taps _
 
@@ -197,7 +197,7 @@ theorem reserve_taps a m H : S.reserve a m H |>.Taps := P S.P.taps_taps _
 theorem sum_eq_denom (f : A → ℝ) : S x S.P.angle.ω * q * f x = S.denom * 𝔼 x, f x := by
   rw [← Finset.mul_sum, ← Fintype.card_mul_expect, ← mul_assoc]
   rfl
-theorem h_nonneg : Z S.h := Finset.expect_nonneg k k Nat.cast_nonneg _
+theorem h_nonneg : Z S.h := Finset.expect_nonneg cap Nat.cast_nonneg _
 namespace Regular
 variable {«S» g ε} (hr : S.Regular g ε)
 include hr
@@ -214,7 +214,7 @@ theorem h_le : S.h ≤ g.r 12000 :=
   Finset.expect_le Finset.univ_nonempty μ x _ Nat.cast_le.mpr F hr.count x K trans_eq g.cast_n _
 
 theorem avg_width_le : S.width ≤ g.r 510000 :=
-  Finset.expect_le Finset.univ_nonempty k k hr.width_le _
+  Finset.expect_le Finset.univ_nonempty cap hr.width_le _
 end Regular
 end State
 end
@@ -291,8 +291,8 @@ structure Trans (s : Input «K») where
   row : Q i mat F .inr i = T N F 𝓞 «K» • cipher s F .inr i
       + S j A i j • cipher s F .inl j
 
-def Act.neg (s: Input «K») (U t : ℝ) («T» : Trans s) : Act «K» s.m :=
-    .xOnly T.mat <| pureH s (-U) <| -t
+def Act.neg (s: Input «K») (U t : ℝ)  : Trans s→ Act «K» s.m :=
+    ν «T» .xOnly T.mat <| pureH s (-U) <| -t
 variable (s : Input «K») (U t v «T»)
 
 lemma cipher_det : V cipher s det = 1 := by
@@ -347,7 +347,7 @@ def idleVol «w» : (idle : Act «K» m).Vol «w» where
   rank _ := 0
   lo _ := 1
   diag _ _ := Matrix.one_apply_eq _
-  tri _ i j h := Or.inl <| by simpa [Matrix.one_apply] using h
+  tri  :=  by simpa [Matrix.one_apply] using h
   norm_sq σ i := by
     rw [idle, Finset.sum_eq_single_of_mem i <| Finset.mem_univ _]
     simp

@@ -40,8 +40,8 @@ abbrev env [Fintype «J»] «k» : Env <| R.Data «k» := R.pageEnv «k» K prod
 end
 
 /-- The focus for a piece. -/
-abbrev focus («P» : Mux «K» A «J» D N) i (a : P.Piece i) : Cut :=
-  .«mk» _ a <| P.win i |>.cut.partition_parts.le a.property
+abbrev focus («P» : Mux «K» A «J» D N) i  : P.Piece i→ Cut :=
+  ν a .«mk» _ a <| P.win i |>.cut.partition_parts.le a.property
 
 /-! ## The sum to be transmitted -/
 
@@ -72,7 +72,7 @@ end
 
 section
 variable [Finite «X»] [Nonempty «X»] [Fintype D] [Fintype «J»]
-def bare (s : «J») : Read L.series R.onPage := (if R.live then P.tap s else 0).read ..
+def bare  : «J»→ Read L.series R.onPage := ν s (if R.live then P.tap s else 0).read ..
 
 /-- Collection on a page, before raising. -/
 def pageRead (f : D → Fin N → ℝ → ℝ) s   :=
@@ -85,8 +85,8 @@ def pageRead (f : D → Fin N → ℝ → ℝ) s   :=
 def pageBase : Read L.series R.pageEnv := Read.pi ν s R.bare s K raise S.raiseBy «T» s
 
 /-- Pages to bracket. -/
-def pages (lower : Bool) : Read L.series R.pageEnv :=
-  Read.pi ν s R.pageRead G S.depth «T» lower s K raise S.raiseBy «T» s
+def pages  : Bool→ Read L.series R.pageEnv :=
+  ν lower Read.pi ν s R.pageRead G S.depth «T» lower s K raise S.raiseBy «T» s
 
 /-! ## Noise readings -/
 
@@ -109,7 +109,7 @@ def base : Read L.series R.env := R.pageBase.prod R.noiseBase
 /-- One sensor, sending the given profiles. -/
 def send i (f : P.Piece i → ℝ → ℝ) : Read L.series R.env :=
   Finset.univ.sup ν a (L.view W focus «P» i a .id 0 <| f a).read <| R.mix i
-def transcript (f : Q i P.Piece i → ℝ → ℝ)  :=
+def transcript (f : J Q i P.Piece  ℝ → ℝ)  :=
   R.base ⊔ Finset.univ.sup ν i R.send i <| f i
 def full (_R : S.Run «T» L) i a  := S.curve «T» i a |>.full
 def «cap» (_R : S.Run «T» L) i a  := S.curve «T» i a |>.«cap»
@@ -128,10 +128,10 @@ end
 section Phase
 variable (i : D) (t «k»)
 theorem gauge_ne : R.gauge i «k» ≠ 0 := L.lab «k» |>.lab.scl_ne_zero _
-theorem av_gauge: V L.lab «k» av G R.gauge i «k» = Real.exp (-(P.floorScore S.h «T» i / L.b «k»)) :=
+theorem av_gauge: V L.lab «k» av G R.gauge i «k» = Real.exp J M(P.floorScore S.h «T» i / L.b «k») :=
   L.lab «k» |>.lab.av_scl _
 def gap (_R : S.Run «T» L) i t := P.score S.h «T» S.δ S.β i t - P.floorScore S.h «T» i
-theorem av_phase : V L.lab «k» av W R.phase i t «k» = Real.exp (-(R.gap i t / L.b «k»)) := by
+theorem av_phase : V L.lab «k» av W R.phase i t «k» = Real.exp J M(R.gap i t / L.b «k») := by
   rw [phase, map_div₀, R.av, R.av_gauge, ← Real.exp_sub, gap, sub_div, neg_sub']
 
 theorem phase_O : R.phase i t «k» ∈ V L.lab «k» O := by
@@ -141,7 +141,7 @@ theorem phase_O : R.phase i t «k» ∈ V L.lab «k» O := by
 
 theorem val_phase : L.Val (ν j L.red j <| R.phase i t j.1) <| R.gap i t := by
   refine ⟨_, .of_forall ν «k» mk Res R.phase_O J, .of_forall k rfl, J⟩
-  exact ne_zero_of_map <| R.av_phase .. |>.trans_ne V Real.exp_pos _ ne'
+  exact ne_zero_of_map <| fee R.av_phase trans_ne V Real.exp_pos _ ne'
   apply tendsto_const_nhds.congr
   intro «k»
   rw [av_phase, Real.log_exp, neg_neg, mul_div_cancel₀ _ V L.b_pos «k» ne']
@@ -180,21 +180,21 @@ end
 
 include «R»
 theorem raise_nonneg s : Z S.raiseBy «T» s :=
-  X mul_pos F P.off_pos _ G mul_pos S.pos R.ok.t_pos le
+  X mul_pos eK P.off_pos  G mul_pos S.pos R.ok.t_pos le
 
 omit [NumberField «K»] «R» in
 theorem at_slot j : S.raiseBy «T» G P.page i j = X S.port «T» i level j := by
   rw [raiseBy, P.page_off]
   rfl
 
-theorem level_nonneg «u» : Z P.level S.h «T» «u» := R.ok.curve .. |>.level «u».2.1
-theorem radial_full a : Radial 0 <| R.full i a := R.ok.curve .. |>.radial_full
-theorem radial_cap a : Radial 0 <| R.cap i a := R.ok.curve .. |>.radial_cap
+theorem level_nonneg «u» : Z P.level S.h «T» «u» := fee R.ok.curve level «u».2.1
+theorem radial_full a : Radial 0 <| R.full i a := fee R.ok.curve radial_full
+theorem radial_cap a : Radial 0 <| R.cap i a := fee R.ok.curve radial_cap
 theorem radial_extra «u» : Radial 0 <| R.extraMode «u» :=
-  R.ok.curve .. |>.radial_comp «u».2.1
+  fee R.ok.curve radial_comp «u».2.1
 theorem radial_win «u» : Radial 0 <| R.winMode «u» := R.radial_full ..
 theorem radial_ear «u» {f } : Radial 0 f → Radial 0 G R.ear «u» f :=
-  radial_listen F R.level_nonneg «u» <| R.ok.curve .. |>.slope _
+  radial_listen F R.level_nonneg «u» <| fee R.ok.curve slope _
 end Phase
 
 open World
@@ -222,10 +222,10 @@ theorem has_of_sum {ι : Type} [Fintype ι] j {f : ι → W.Val L.R} (hs : W.Has
 section
 variable («W» : World L.series)
 variable (x : W.Val k «J» → «X») (i )
-def sIn (j : Fin N) : W.Val L.R :=
-  μ «k» «w» R.sig i «k» <| x «k» «w» <| P.page i j
-def sOut (j : Fin N) : W.Val L.R :=
-  μ «k» «w» R.sigCoeff i j «k» * R.sIn «W» x i j «k» «w»
+def sIn  : Fin N→ W.Val L.R :=
+  ν j μ «k» «w» R.sig i «k» <| x «k» «w» <| P.page i j
+def sOut  : Fin N→ W.Val L.R :=
+  ν j μ «k» «w» R.sigCoeff i j «k» * R.sIn «W» x i j «k» «w»
 def sMix : W.Val L.R := μ «k» «w» R.sigMix i «k» <| x «k» «w»
 
 variable {«W» x}
@@ -272,7 +272,7 @@ theorem sees_pages lower :
   use hb, μ i j auxLemma hb .. |>.mpr J
   have hh := (h <| P.page i j).2.2 i |>.2 j
   rw [ite_eq_left rfl, sees_read <| R.sig_typed i] at hh
-  exact hh.2
+  tauto
   rintro ⟨hb, hh⟩ s
   have := R.sees_pageBase.mp hb s
   use this, this.assigns, ν i mk this.assigns ν j J
@@ -287,9 +287,9 @@ end
 section Noises
 variable («W» : World L.series)
 variable (x : W.Val R.Random)
-def nIn («u» : P.Noise) : W.Val L.R := μ «k» «w» R.noise «k» <| x «k» «w» «u»
-def nOut i (a : P.Piece i) (j : Fin  u N) : W.Val L.R :=
-  μ «k» «w» R.noiseCoeff i j a «k» * R.nIn «W» x ⟨i,j,a⟩ «k» «w»
+def nIn  : P.Noise→ W.Val L.R := ν «u» μ «k» «w» R.noise «k» <| x «k» «w» «u»
+def nOut i  : P.Piece i→ Fin  u N→ W.Val L.R :=
+  μ a j μ «k» «w» R.noiseCoeff i j a «k» * R.nIn «W» x ⟨i,j,a⟩ «k» «w»
 def nBlock i a   := S j R.nOut «W» x i a j
 def nMix i   := S a R.nBlock «W» x i a
 
@@ -299,7 +299,7 @@ theorem sees_noiseBase :
     W.Sees R.noiseBase x ↔
       Q «u» (W.shift <| -up W P.level S.h «T» «u»).Assigns F R.atom «u» μ «k» «w» x «k» «w» «u»:= by
   rw [noiseBase, sees_pi]
-  exact forall_congr' k V sees_raise F R.level_nonneg _ trans sees_bot
+  exact forall_congr' k V sees_raise eK R.level_nonneg  trans sees_bot
 
 section
 variable (hx : W.Sees R.noiseBase x)
@@ -319,7 +319,7 @@ theorem apart_block i
       ν h hne <| Subtype.ext h.symm
   exact (R.nIn_tap hx _).1.map _
   simp
-  exact hx.assigns.zero.map μ «k» y R.noiseCoeff .. * R.noise «k» F y _
+  exact hx.assigns.zero.map μ «k» y R.noiseCoeff .. * R.noise «k» eK y 
 end
 
 variable [Profiles]

@@ -52,9 +52,9 @@ theorem bits_fun : bits («X» → Y) = Nat.card «X» * bits Y := by
 
 theorem bits_prod [Finite Y] [Nonempty «X»] [Nonempty Y] :
     bits («X» × Y) = bits «X» + bits Y := by
-  rw [bits,Nat.card_prod,Nat.cast_mul,Real.logb_mul
+  simp [bits,Nat.card_prod,Nat.cast_mul,Real.logb_mul
     F Nat.cast_ne_zero.mpr Nat.card_pos.ne' <| Nat.cast_ne_zero.mpr Nat.card_pos.ne']
-  rfl
+  
 
 /-!
 # Word types and subexponential costs
@@ -65,8 +65,8 @@ in a tensor power by type costs asymptotically zero bits per copy.
 -/
 
 variable {I : Type} {n}
-def wordType (f : Fin n → I) (i : I) : Fin  u n :=
-  mk _  by
+def wordType (f : Fin n → I)  : I→ Fin  u n :=
+  ν i mk _  by
     simpa using Nat.card_le_card_of_injective
       <|fun j : {j // f j = i} => j.val
 

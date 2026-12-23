@@ -15,7 +15,7 @@ variable {«X» Y : ι → Type}
   (hf : tail i «u» V A i Typed I F f i) (hle : «J» ≤ I)
 include hf hle
 variable («P» : Probe L «J» Y)
-theorem read_shift_focus a b (h : Local r I temp r B b a ≤ 0) :
+theorem read_shift_focus a b (h : J Local r I temp r B b a ≤ 0) :
     (P.focus I b |>.shift a |>.read f : Read L A) = (P.shift a |>.focus I 0).read f := by
   rw [P Probe.shift_focus _ hle]
   apply Read.ext

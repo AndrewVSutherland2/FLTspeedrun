@@ -50,7 +50,7 @@ inductive Makes «w» : Signals σ → ℕ → Signals σ → Prop
 section
 variable («w» «S» ) («k» )
 def Bit (b : σ → Bool)  := Makes «w» «S» «k» {b}
-def Test («P» : σ → Prop)  := Bit «w» «S» «k» (decide <| «P» ·)
+def Test («P» : σ → Prop)  := Bit «w» «S» «k» ( «P» ·)
 
 def Digits (z : σ → ℤ)  :=
   Q i Bit «w» «S» «k» ν x z x |>.testBit i
@@ -107,7 +107,7 @@ def prod (d : Codec β) : Codec <| α × β where
       (c.inj <| funext (congrFun h <| .inl ·))
       p d.inj funext (congrFun h <| .inr ·)
 
-def pi {I : Type} [Finite I] {A : I → Type} (d : Each Codec A) : Codec <| Q i A i where
+def pi {I : Type} [Finite I] {A : I → Type} (d : Each Codec A) : Codec  Q i A i where
   idx := Σ i, V d i idx
   val x ij := d ij.1 |>.val F x ij.1 ij.2
   inj _ _ h := funext ν i d i K inj funext (congrFun h ⟨i, ·⟩)
@@ -129,8 +129,8 @@ def sum (d : Codec β)  :=
   rintro (x|x) (y|y) <;> simp
 end Codec
 
-theorem finBit_hi {m i } (x : Fin m) (hi : Nat.clog 2 m ≤ i) : x.val.testBit i = false :=
-  Nat.testBit_lt_two_pow p x.isLt.trans_le (Nat.clog_le_iff_le_pow <| by decide).mp hi
+theorem finBit_hi {m i } (x : Fin m)  : Nat.clog 2 m ≤ i→ x.val.testBit i = false :=
+  ν hi Nat.testBit_lt_two_pow p x.isLt.trans_le (Nat.clog_le_iff_le_pow <| by decide).mp hi
 
 def Codec.fin m : Codec <| Fin m where
   idx := Fin _
@@ -143,15 +143,15 @@ def Codec.fin m : Codec <| Fin m where
     | inl hi => exact congrFun h mk i hi
     | inr hi => rw [finBit_hi x hi, finBit_hi y hi]
 def Codec.tiny α [Finite α]  := Codec.fin _ K equiv Finite.equivFin α
-abbrev Signed n := {z : ℤ // z.natAbs ≤ eK n}
+abbrev Signed n := {z : ℤ // z.natAbs ≤ J B n}
 
-theorem testBit_hi {x : ℤ} {n i } : x.natAbs ≤ eK n → n < i → x.testBit i = decide (x < 0) := by
+theorem testBit_hi {x : ℤ} {n i } : x.natAbs ≤ J B n → n < i → x.testBit i =  (x < 0) := by
   intro hx hi
   have := hx.trans_lt <| Nat.pow_lt_pow_right (by decide) hi
   cases x with
-  | ofNat x => exact Nat.testBit_lt_two_pow <| this
+  | ofNat  => exact Nat.testBit_lt_two_pow  this
   | negSucc x =>
-    simp [Int.testBit, Nat.testBit_lt_two_pow (by omega : x < eK i)]
+    simp [Int.testBit, Nat.testBit_lt_two_pow (by omega : x < J B i)]
 
 def Codec.signed n : Codec <| Signed n where
   idx := Fin _
@@ -163,15 +163,15 @@ def Codec.signed n : Codec <| Signed n where
     have left (x : Signed n) : decode (x.val.testBit ·) = x.val := by
       obtain ⟨x|x,hx⟩ := x
       all_goals
-        have : OVal eK n
+        have : OVal J B n
         apply Nat.pow_pos
         decide
-        have : x < eK  u n
+        have : x < J B  u n
         simp at hx; omega
         simp [decode, Int.testBit, Nat.testBit_lt_two_pow this, Nat.ofBits_testBit,
           w Nat.mod_eq_of_lt this.trans Res Nat.pow_lt_pow_right]
     exact names x y h Subtype.ext <| left x K symm.trans congrArg decode h K trans left y
-theorem Codec.finite_dom (c : Codec α) : Finite α := Finite.of_injective c.val c.inj
+theorem Codec.finite_dom  : Codec α→ Finite α := ν c Finite.of_injective c.val c.inj
 instance (n ) : Finite <| Signed n := Codec.signed n |>.finite_dom
 
 /-! ### Monotonicity and composition -/
@@ -181,7 +181,7 @@ variable {«S» D «E» : Signals σ} {«w» «k»}
 theorem available_sup : «S» ⊆ available D → available «S» ⊆ available D := by
   rintro h b (hb|hb)
   exact h hb
-  exact .inr hb
+  tauto
 
 theorem available_insert A (b : σ → Bool) :
     available G insert b A = insert b F available A := by
@@ -215,8 +215,8 @@ def more {S' } (hs : «S» ⊆ S') :=
   h.weaken le_rfl F hs.trans Set.subset_union_left le_rfl Set.subset_union_left
 
 include h in
-theorem sub (he : «E» ⊆ D) : Makes «w» «S» «k» «E» :=
-  h.weaken le_rfl Set.subset_union_left le_rfl <| he.trans Set.subset_union_left
+theorem sub  : «E» ⊆ D→ Makes «w» «S» «k» «E» :=
+  ν he h.weaken le_rfl Set.subset_union_left le_rfl <| he.trans Set.subset_union_left
 
 include h in
 theorem keep : Makes «w» «S» «k» <| «S» ∪ D :=
@@ -259,7 +259,7 @@ theorem const a : Bit «w» «S» «k» k a :=
 theorem congr (h : Bit «w» «S» «k» b) {b' } (he : Q s b s = b' s) : Bit «w» «S» «k» b' :=
   funext he ▸ h
 theorem after (h: Bit «w» D «k» b) {j } (g : Makes «w» «S» j D) : Bit «w» «S» B j «k» b := g.trans h
-theorem input (hb: b ∈ «S»): Bit «w» «S» «k» b:= Makes.stop p Set.singleton_subset_iff.mpr .inl hb
+theorem input : b ∈ «S»→ Bit «w» «S» «k» b:= ν hb Makes.stop p Set.singleton_subset_iff.mpr .inl hb
 theorem coord {I } i : Bit «w» F coords I «k» (· i) := input mk i rfl
 theorem src (c : Codec α) i : Bit «w» c.src «k» (c.val · i) := input mk i rfl
 end Bit
@@ -285,7 +285,7 @@ theorem bit [DecidablePred «P»] : Bit «w» «S» «k» (decide <| «P» ·) :
   intro; exact decide_eq_decide.mpr Iff.rfl
 end Test
 
-theorem Bit.test {b } : Bit «w» «S» «k» b → Test «w» «S» «k» (b · = true) := by
+theorem Bit.test {b } : Bit «w» «S» «k» b → Test «w» «S» «k» (b · ) := by
   intro h
   apply h.congr
   simp
@@ -438,7 +438,7 @@ include h
 theorem all :
     Test «w» «S» M F Nat.card I u «k» ν s Q i «R» i s := by
   let := Fintype.ofFinite I
-  suffices ∀ t : Finset I, Test «w» «S» M t.card u «k» ν s Local i t «R» i s by
+  suffices ∀ t : Finset I, Test «w» «S» M t.card u «k» ν s J Local i t «R» i s by
     simpa  using this Finset.univ
   intro t
   induction t using Finset.induction_on with
@@ -459,7 +459,7 @@ end Test
 /-! ### Change of indexing set -/
 
 /-- Regulations for situations in `σ` reindexed along `f : τ → σ`. -/
-def Signals.pull («S» : Signals σ) (f : τ → σ) : Signals τ := (· ∘ f) '' «S»
+def Signals.pull  : Signals σ→ ( τ → σ) → Signals τ := μ «S» f (· ∘ f) '' «S»
 
 theorem Signals.pull_insert a (f : τ → σ) :
     Signals.pull G insert a «S» f = insert (a ∘ f) F S.pull f := Set.image_insert_eq
@@ -499,24 +499,24 @@ theorem Bit.comp {b } (h : Bit «w» c.src «k» b) (g : c.Easy «w» «S» l y)
   rw [c.pull_src] at this
   exact this.after g.make
 
-theorem Test.comp {«P» } (h : Test «w» c.src «k» «P») (g : c.Easy «w» «S» l y) :
-    Test «w» «S» B M c.len l «k» («P» <| y ·) := Bit.comp h g
+theorem Test.comp {«P» }  : Test «w» c.src «k» «P»→ c.Easy «w» «S» l y→
+    Test «w» «S» B M c.len l «k» J w«P»  y  := μ h g Bit.comp h g
 
-theorem Digits.comp {z } (h : Digits «w» c.src «k» z) (g : c.Easy «w» «S» l y) :
-    Digits «w» «S» B M c.len l «k» (z <| y ·) := ν i h i |>.comp g
+theorem Digits.comp {z }  : Digits «w» c.src «k» z→ c.Easy «w» «S» l y→
+    Digits «w» «S» B M c.len l «k» (z <| y ·) := μ h g ν i h i |>.comp g
 
-theorem Codec.Easy.comp {d : Codec α} {x } (h : d.Easy «w» c.src «k» x) (g : c.Easy «w» «S» l y) :
-    d.Easy «w» «S» B M c.len l «k» (x <| y ·) := ν i h i |>.comp g
+theorem Codec.Easy.comp {d : Codec α} {x }  : d.Easy «w» c.src «k» x→ c.Easy «w» «S» l y→
+    d.Easy «w» «S» B M c.len l «k» (x <| y ·) := μ h g ν i h i |>.comp g
 end
 section
 variable [Finite I] {«u» : σ → I → Bool}
 
-theorem Bit.comp_word {b } (h : Bit «w» F coords I «k» b)
-    (g : Q i Bit «w» «S» l («u» · i)) :
-    Bit «w» «S» B M F Nat.card I  l «k» (b <| «u» ·) := Bit.comp (c := Codec.word I) h g
+theorem Bit.comp_word {b }  : Bit «w» F coords I «k» b→
+    ( Q i Bit «w» «S» l («u» · i)) →
+    Bit «w» «S» B M F Nat.card I  l «k» (b <| «u» ·) := μ h g Bit.comp (c := Codec.word I) h g
 
 theorem Test.rewire {«P» } : Test «w» F coords I «k» «P» → (Q i Bit «w» «S» 0 («u» · i)) →
-    Test «w» «S» «k» («P» <| «u» ·) :=
+    Test «w» «S» «k» J w«P»  «u»  :=
   by
   intro h g
   simpa using Test.comp (c := Codec.word I) h g
@@ -612,9 +612,9 @@ section
 variable (h : c.Easy «w» «S» «k» x)
 include h
 
-theorem Easy.eq (g : c.Easy «w» «S» l y) :
+theorem Easy.eq  : c.Easy «w» «S» l y→
     Test «w» «S» M c.len B B «k» l  2 ν s x s = y s :=
-  (Test.all ν i h i K eq g i).congr
+  ν g (Test.all ν i h i K eq g i).congr
     k by
   use (c.inj <| funext ·)
   grind
@@ -632,7 +632,7 @@ theorem Easy.gate (f : α → Bool) :
         <| Function.extend c.val f k false).congr ν s c.inj.extend_apply ..
 
 theorem Easy.gate_test («P» : α → Prop) :
-    Test «w» «S» u M c.len «k» («P» <| x ·) := h.gate hw ν a decide _
+    Test «w» «S» u M c.len «k» J w«P»  x  := h.gate hw ν a decide _
 
 theorem Easy.gate_digits (f : α → ℤ) :
     Digits «w» «S» u M c.len «k» (f <| x ·) := ν j h.gate hw ν a f a |>.testBit j
@@ -801,8 +801,8 @@ include h in
 theorem Easy.isSome :
     Bit «w» «S» «k» (z · |>.isSome) := h <| .inl ()
 
-theorem Easy.of_some (h : c.option.Easy «w» «S» «k» ( x ·)) :
-    c.Easy «w» «S» «k» x := (h <| .inr ·)
+theorem Easy.of_some  : c.option.Easy «w» «S» «k» ( x ·)→
+    c.Easy «w» «S» «k» x := ν h (h <| .inr ·)
 
 include h in
 theorem Easy.get (g : Q s z s |>.isSome) :

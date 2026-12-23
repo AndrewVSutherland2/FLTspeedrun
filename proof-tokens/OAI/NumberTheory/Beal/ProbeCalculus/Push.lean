@@ -11,7 +11,7 @@ variable {ι «u»} {L : Series «u»} {«W» : World L}
   [Each Finite «Z»] [Each AddCommGroup «Z»]
   {I a}
   {«P» : Probe L I «X»} {«Q» x y} {f : Q i «X» i →+ Y i}
-lemma World.Has.post_tapSeq {s} (hx: W.Has (Probe.tapSeq s: Probe L I «X») x) (g: Q i «X» i → Y i) :
+lemma World.Has.post_tapSeq {s} (hx: W.Has (Probe.tapSeq s: Probe L I «X») x) (g: J Q i «X»  Y i) :
     W.Has (Probe.tapSeq s : Probe L I Y) μ i ω g i <| x i ω := by
   rw [World.has_tapSeq] at hx ⊢
   use hx.1.map _
@@ -69,8 +69,7 @@ lemma cap_push : (Q i Function.Surjective <| f i) → (Q i Function.Exact
       intro
       apply funext
       simp
-      funext 
-      rw [map_sub, h .. |>.mpr mk _ rfl, sub_zero]
+      simp_rw [map_sub, h .. |>.mpr mk _ rfl, sub_zero]
       rintro ⟨hx,b,hb,hbe⟩
       refine ⟨_, V hx.sub F hb.mono hp post_tapSeq (Function.invFun <| g ·), J⟩
       apply hb.congr

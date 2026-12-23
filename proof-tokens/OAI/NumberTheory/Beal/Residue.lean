@@ -32,8 +32,8 @@ def liftAdd (h : ∀ x : «G», n • x = 0) : ModO «K» n →+ «G» :=
   AddMonoidHom.liftOfRightInverse_comp_apply ..
 variable {«R» } [Ring «R»] (f : 𝓞 «K» →+* «R»)
 /-- A ring homomorphism from the ring of integers to a ring where `n = 0` descends modulo `n`. -/
-def lift (h : T n «R» = 0) : ModO «K» n →+* «R» :=
-  Ideal.Quotient.lift _ f μ _ hx by
+def lift  : T n «R» = 0→ ModO «K» n →+* «R» :=
+  ν h Ideal.Quotient.lift _ f μ _ hx by
     obtain ⟨⟩ := Ideal.mem_span_singleton.mp hx
     simp_all
 

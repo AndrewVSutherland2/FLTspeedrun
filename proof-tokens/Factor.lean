@@ -3,7 +3,7 @@ import FLT.Terms
 
 /-- Divide by y^p modulo q. Every nonzero pth power then has nth power 1. -/
 theorem auxiliary {x y z «p» } (eq : x^«p» + y^«p» = z^«p») n :
-    (u M «p» n ).Prime → (∀ a : Fin <| u M «p» n ,
+    (u M «p» n ).Prime → (∀ a : Fin  u M «p» n ,
     u (a.val^«p»)^n % u M «p» n = 1 → a.val =
         0) → u M «p» n  ∣ x ∨ u M «p» n  ∣ y ∨ u M «p» n  ∣ z :=
   by
@@ -14,7 +14,7 @@ theorem auxiliary {x y z «p» } (eq : x^«p» + y^«p» = z^«p») n :
   obtain ⟨hx,hy,hz⟩ := h
   apply div_ne_zero hx hy
   apply V ZMod.val_eq_zero _ mp
-  let := ZMod <| u M «p» n
+  let := ZMod  u M «p» n
   apply test mk _ ZMod.val_lt <| T x this / T y this
   rw [← ZMod.val_natCast, Nat.cast_pow, Nat.cast_add, Nat.cast_pow,
     Nat.cast_one, ZMod.natCast_zmod_val]
@@ -24,7 +24,7 @@ theorem auxiliary {x y z «p» } (eq : x^«p» + y^«p» = z^«p») n :
   exact ZMod.pow_card_sub_one_eq_one <| div_ne_zero hz hy
 
 /-- For prime exponents at least 11, a single auxiliary prime suffices. -/
-def index : ℕ → ℕ
+def index 
   | 11 => 86
   | 13 | 19 | 31 => 10
   | 17 | 71 => 8
@@ -37,9 +37,9 @@ set_option maxHeartbeats 1600000 in
 theorem table : ∀ i : Fin 75, 11 ≤ i.val → i.val.Prime →
     let «p» := i.val
     let := index «p»
-    (u M «p» this ).Prime ∧ (∀ a : Fin <| u M «p» this ,
+    (u M «p» this ).Prime ∧ (∀ a : Fin  u M «p» this ,
         u (a.val^«p»)^this % u M «p» this = 1 → a.val = 0) ∧
-      eK 75 ≤ u M «p» this^«p» := by decide +kernel
+      J B 75 ≤ u M «p» this^«p» := by decide +kernel
 
 /- Any two of the four auxiliary primes have product greater than 1680. -/
 set_option maxRecDepth 5000 in
@@ -58,7 +58,7 @@ theorem separate : 101^5 ∣ a*b → 101^5 ∣ a ∨ 101^5 ∣ b ∨ 101 ∣ a �
   decide
   by_cases ha : 101 ∣ a
   by_cases hb : 101 ∣ b
-  exact .inr <| .inr mk ha hb
+  grind
   exact .inl <| this.pow_dvd_of_dvd_mul_right 5 hb h
   exact .inr p .inl this.pow_dvd_of_dvd_mul_left 5 ha h
 
@@ -108,7 +108,7 @@ theorem fifth {a b z } : b < a → -32768 < b → a < 32768 → a^5-b^5=z^5 → 
   have near : 24493^5 < z^5 ∧ z^5 < 24494^5
   rw [← eq]
   rcases (by
-  rcases roots (eq.symm ▸ pow_dvd_pow_of_dvd hz _) cop with h|h|h|h|h <;> obtain ⟨«k»,hk⟩ := h <;>
+  rcases roots (eq.symm ▸ pow_dvd_pow_of_dvd hz _) cop with h|h|h|h|h <;> obtain ⟨«k»⟩ := h <;>
     have : «k» = 0 := by grind
   grind
   grind
@@ -123,7 +123,7 @@ theorem fifth {a b z } : b < a → -32768 < b → a < 32768 → a^5-b^5=z^5 → 
 
 theorem no_small_fermat {x y z «p» } : OVal x → OVal y → p.Prime → 5 ≤ «p» → x^«p» + y^«p» = z^«p»
     → z^«p»
-    < eK 75 → (x^«p»K Coprime y^«p») → False :=
+    < J B 75 → (x^«p»K Coprime y^«p») → False :=
   by
   intro hx hy hp h5 eq small cop
   have xz : x < z := by

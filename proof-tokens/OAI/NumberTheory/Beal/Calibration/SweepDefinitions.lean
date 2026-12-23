@@ -27,9 +27,9 @@ variable {«K»} [Field «K»] [NumberField «K»]
 structure Rebate.Valid (r : Rebate «K» A) («B» : Matrix A A <| 𝓞 «K») (h : A → ℝ)  where
   factor : r.F * «B» = r.C
   inv : r.D * r.C = 1
-  active_C : Local a r.active Q b r.C a b ≠ 0 → b ∈ r.active
-  active_D : Local a r.active Q b r.D a b ≠ 0 → b ∈ r.active
-  tri : Local a r.active Q b r.F a b ≠ 0 → r.f a ≤ h b
+  active_C : J Local a r.active Q b r.C a b ≠ 0 → b ∈ r.active
+  active_D : J Local a r.active Q b r.D a b ≠ 0 → b ∈ r.active
+  tri : J Local a r.active Q b r.F a b ≠ 0 → r.f a ≤ h b
 
 /-- Packets and row data, including a residual length certificate (`len`, `lo`, `rank`). -/
 structure SweepData «K» [Field «K»] [NumberField «K»] q (A «J» : Type) where

@@ -46,18 +46,18 @@ theorem pack_mono : x ≤ᶠ[«u»] y → pack «u» v x ≤ pack «u» v y := b
   intro 
   apply iterMono
   simp; assumption
-theorem pack_congr (h : x =ᶠ[«u»] y) : pack «u» v x = pack «u» v y :=
-  le_antisymm F pack_mono h.le <| pack_mono h.ge
+theorem pack_congr  : x =ᶠ[«u»] y→ pack «u» v x = pack «u» v y :=
+  ν h le_antisymm F pack_mono h.le <| pack_mono h.ge
 theorem monotone_pack : Monotone <| pack «u» v := names _ _ h pack_mono <| .of_forall h
 theorem pack_add x y :
     pack «u» v (ν i x i + y i) = pack «u» v x + pack «u» v y := map_add ..
 theorem pack_sub x y :
     pack «u» v (ν i x i - y i) = pack «u» v x - pack «u» v y := map_sub ..
-theorem pack_lt_eventually (h : pack «u» v x < pack «u» v y) : tail i «u» x i < y i :=
-  (Ultrafilter.eventually_or.mp p .of_forall by grind).resolve_right
+theorem pack_lt_eventually  : pack «u» v x < pack «u» v y→ tail i «u» x i < y i :=
+  ν h (Ultrafilter.eventually_or.mp p .of_forall by grind).resolve_right
     (h.not_ge <| pack_mono ·)
 
-theorem pack_le : pack «u» v x ≤ pack «u» v y ↔ Q ε OVal ε → tail i «u» x i ≤ y i + const v ε := by
+theorem pack_le : pack «u» v x ≤ pack «u» v y ↔ J OVal ε  tail i «u» x i ≤ y i + const v ε := by
   constructor
   intro h ε hε
   exact pack_lt_eventually ( h.trans_lt <|

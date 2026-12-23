@@ -19,8 +19,8 @@ lemma roof_choice r : roof h s r = 0 ∨ E j roof h s r = h j - s j / r := by
     Finset.exists_mem_eq_sup' Finset.univ_nonempty ν j max 0 <| h j - s j / r
   grind
 
-lemma roof_le {r c } (hc : Z c) (he : Q j h j - s j / r ≤ c) : roof h s r ≤ c :=
-  P Finset.sup'_le μ j _ max_le hc <| he j
+lemma roof_le {r c }  : Z c→ ( Q j h j - s j / r ≤ c) → roof h s r ≤ c :=
+  μ hc he P Finset.sup'_le μ j _ max_le hc <| he j
 lemma roof_as_sup : roof h s =
     Finset.univ.sup' Finset.univ_nonempty μ j r max 0 <| h j - s j / r :=
   funext k by rw [Finset.sup'_apply]; rfl
@@ -37,14 +37,14 @@ lemma measurable_roof : Measurable <| roof h s := by
 def load j r   := if roof h s r = h j - s j / r then r⁻¹ else 0
 
 lemma load_nonneg j {r } : OVal r → Z load h s j r := by
-  intro hr
+  intro 
   unfold load
   split <;> positivity
 variable [DecidableEq «J»]
 def rest j := roof W Function.update h j 0 <| Function.update s j 0
 lemma roof_single j t r :
     roof h B s G Pi.single j t r =
-      max (rest h s j r) C F h j cap B F s j t r := by
+      max (rest h s j r) C F h j J C B F s j t r := by
   apply le_antisymm
   apply P roof_le p le_max_of_le_left roof_nonneg ..
   intro i
@@ -65,7 +65,7 @@ lemma roof_lip j t «u» {r}: OVal r → |roof h B s G Pi.single j t r - roof h 
   by
   intro hr
   rw [roof_single, roof_single, max_comm, max_comm _ <| h j - B F s j «u» / r]
-  apply abs_max_sub_max_le_abs .. |>.trans
+  apply fee abs_max_sub_max_le_abs trans
   rw [abs_sub_comm, sub_sub_sub_cancel_left, ← sub_div, add_sub_add_left_eq_sub,
     abs_div, abs_of_pos hr]
 
@@ -101,7 +101,7 @@ lemma exposure (hh: Function.Injective h) j: OVal h j → OVal s j → Integrabl
   rw [← this] at hr
   rcases hr.lt_or_gt with hr | hr
   rw [max_eq_left hr.le, ite_eq_right hr.ne', neg_zero]
-  apply hasDerivAt_const .. |>.congr_of_eventuallyEq
+  apply fee hasDerivAt_const congr_of_eventuallyEq
   filter_upwards [hf.continuousAt.eventually_lt continuousAt_const hr] with t ht
   exact roof_single .. K trans max_eq_left ht.le
   rw [max_eq_right hr.le, ite_eq_left rfl]
@@ -122,11 +122,11 @@ lemma exposure (hh: Function.Injective h) j: OVal h j → OVal s j → Integrabl
   refine .of_dist_le_mul fun t ht «u» hu => J
   simp
   rcases lt_or_ge r this with hr' | hr'
-  have he v (hv : -cap F s j  2 ≤ v) : roof h B s G Pi.single j v r = rest h s j r
+  have he v (hv : -J C F s j  2 ≤ v) : roof h B s G Pi.single j v r = rest h s j r
   rw [roof_single, max_eq_left]
   refine le_trans (sub_nonpos.mpr <| le_div_iff₀ hr |>.mpr J) <| roof_nonneg ..
   linarith  [lt_div_iff₀ hp |>.mp hr']
-  simpa  [he _ ht, he _ hu, dist_self] using mul_nonneg F abs_nonneg _ dist_nonneg
+  simpa  [he _ ht, he _ hu, dist_self] using mul_nonneg eK abs_nonneg  dist_nonneg
   rw [indicator_of_mem <| mem_Ici.mpr hr', abs_of_pos <| inv_pos.mpr hr, mul_comm]
   exact P P roof_lip _ hr
   exact integrable_indicator_iff measurableSet_Ici K mpr logHaar_integrableOn_Ici_inv <| div_pos

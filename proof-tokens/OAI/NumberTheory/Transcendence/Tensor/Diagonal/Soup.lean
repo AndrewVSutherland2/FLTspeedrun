@@ -34,11 +34,11 @@ theorem exists_contents m n : m.card ≤ n → ∃ v : Fin n → Option α, cont
     cases n with
     | zero => omega
     | succ n =>
-      obtain ⟨v,hv⟩ := ih n <| by omega
-      use Fin.cons F some a v
+      obtain ⟨v⟩ := ih n <| by omega
+      use Fin.cons  a v
       simp_all [contents, Fin.sum_univ_succ]
 
-def encoderOfCardBound n {«P» : Multiset α → Prop} (h : Q m «P» m → m.card ≤ n) :
+def encoderOfCardBound n {«P» : Multiset α → Prop} (h : J Q m «P»  m.card ≤ n) :
     {m // «P» m} ↪ Fin n → Option α := by
   choose v hv using fun m : {m // «P» m} => by
     apply exists_contents m.val n
@@ -123,19 +123,19 @@ structure SmallA  where
   group : R x m S.Valid x m → Q «k» X S.group m «k» card ≤ s.B (10^950)
 
 /-- Final size budget is below host bandwidth even allowing large overheads. -/
-def SmallB  := S.cap ≤ s.N * s.B C peak cap gap 10
-theorem val_by_pin x :
-    S.val x = ∑ i : Fin <| u s.D, T 2 ℝ ^ (- T i.val ℤ) * S.pinCounts x i.val := by
+def SmallB  := S.cap ≤ s.N * s.B C peak J C gap 10
+theorem val_by_pin  :
+    S.val x = ∑ i : Fin  u s.D, T 2 ℝ ^ J M T i.val ℤ * S.pinCounts x i.val := by
   let := Fintype.ofFinite <| S.Config x
   simp only [val, pinCounts, finsum_eq_sum_of_fintype, Int.cast_sum, Finset.mul_sum]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
-  intro m _
-  obtain ⟨i, hi⟩ := (by
+  intro m 
+  obtain ⟨i⟩ := (by
     have := m.property.hi
     have := m.property.lo
     use ⟨- S.exponent m.val |>.toNat, by omega⟩
-    simp ; omega : ∃ i : Fin <| u s.D, S.exponent m.val = -i.val)
+    simp ; omega : ∃ i : Fin  u s.D, S.exponent m.val = -i.val)
   rw [Finset.sum_eq_single_of_mem i <| Finset.mem_univ i]
   simp_all [ term]
   intro j _ hj

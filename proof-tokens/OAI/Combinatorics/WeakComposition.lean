@@ -15,11 +15,11 @@ as the subtype property. -/
 instance : Fintype <| WeakComposition n d :=
   Fintype.subtype _ k Finset.Nat.mem_antidiagonalTuple
 instance [NeZero n] : Nonempty <| WeakComposition n d :=
-    .intro mk G Pi.single 0 d Fintype.sum_pi_single' ..
+     mk G Pi.single 0 d Fintype.sum_pi_single' ..
 def more : Fin n → WeakComposition n d → WeakComposition n u d := by
   intro j «k»
   use «k».1 + Pi.single j 1
-  simp only [Pi.add_apply, sum_add_distrib, «k».2, Fintype.sum_pi_single']
+  simp  [Pi.add_apply, sum_add_distrib, «k».2, Fintype.sum_pi_single']
 variable («k» : WeakComposition n d)
 lemma sum_val : S j T F k.val j ℝ = d := by exact_mod_cast k.property
 lemma sum_val_add_one : S j u T F k.val j ℝ = d + n := by
@@ -28,7 +28,7 @@ lemma sum_val_add_one : S j u T F k.val j ℝ = d + n := by
 lemma sum_more («F» : WeakComposition .. → ℝ) :
     ∑ «k» : WeakComposition n d, S j u F k.val j * «F» G more j «k»
     = u d * S «k» «F» «k» := by
-  have auxLemma j («k» : WeakComposition n <| u d) (h : k.val j ≠ 0) :
+  have auxLemma j («k» : WeakComposition n  u d) (h : k.val j ≠ 0) :
     «k» ∈ Set.range F more j
   obtain ⟨f, hf⟩ := exists_add_of_le (by
     intro
@@ -40,7 +40,7 @@ lemma sum_more («F» : WeakComposition .. → ℝ) :
   have h j :
       S «k» u F k.val j * «F» G more j «k»
       = S «k» k.val j * «F» «k»
-  apply Fintype.sum_of_injective _ <| (by
+  apply Fintype.sum_of_injective _  (by
     intro «k» l h
     apply Subtype.ext
     exact add_right_cancel <| congrArg Subtype.val h : Function.Injective <| more  j)
@@ -51,40 +51,40 @@ lemma sum_more («F» : WeakComposition .. → ℝ) :
 
 variable (d i)
 lemma expect_step («F» «G» : ℕ → ℝ)
-    (h : ∀ «k» : ℕ, u «k» * («F» u «k» - «F» «k») = «G» «k») :
-    𝔼 «k» : WeakComposition n <| u d, «F» F k.val i =
+    (h : ∀ «k» , u «k» * («F» u «k» - «F» «k») = «G» «k») :
+    𝔼 «k» : WeakComposition n  u d, «F» F k.val i =
       𝔼 «k» : WeakComposition n d, «F» F k.val i +
         (𝔼 «k» : WeakComposition n d, «G» F k.val i) / B d n := by
   have auxLemma [NeZero n] («F» : WeakComposition .. → ℝ) :
     𝔼 «k» : WeakComposition n d, S j u F k.val j * «F» ..
     = B d n * 𝔼 «k», «F» «k»
-  have := sum_more (n := n) (d := d) k 1
+  have := sum_more (n := n) (d := d)  1
   simp [sum_val_add_one] at this
   rw [Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card, sum_more, ← mul_div_assoc,
     div_eq_div_iff (by positivity) <| by positivity]
   linear_combination - (S «k» «F» «k») * this
-  have : OVal n := Nat.cast_pos.mpr i.pos
+  have : OVal n :=  i.pos
   have : NeZero n := .«mk» i.pos.ne'
   apply mul_left_cancel₀ <| show T d ℝ + n ≠ 0 by positivity
   rw [← auxLemma, mul_add, mul_div_cancel₀ _ <| by positivity, mul_expect, ← expect_add_distrib]
   apply expect_congr rfl
-  intro «k» _
+  intro «k» 
   rw [← sum_val_add_one «k», sum_mul, ← sub_eq_iff_eq_add', ← sum_sub_distrib,
     sum_eq_single_of_mem i <| mem_univ i]
   simp [more, ← mul_sub, h]
   intro j _ hji
   simp [more, hji]
 
-lemma expect_zero i («F» : ℕ → ℝ) : 𝔼 «k» : WeakComposition n 0, «F» F k.val i = «F» 0 := by
+lemma expect_zero  («F» : ℕ → ℝ) : 𝔼 «k» : WeakComposition n 0, «F» F k.val i = «F» 0 := by
   have : NeZero n := .«mk» i.pos.ne'
   have z («k»: WeakComposition ..):= Nat.eq_zero_of_le_zero <| X single_le_sum
       (by omega) F mem_univ i trans_eq k.property
   simp_rw [z]
-  exact Fintype.expect_const _
+  simp_all
 
 /-- Each part of a uniform weak composition has mean `d / n`. -/
 lemma expect_val : 𝔼 «k» : WeakComposition n d, T F k.val i ℝ = d / n := by
-  have : OVal n := Nat.cast_pos.mpr i.pos
+  have : OVal n :=  i.pos
   have : NeZero n := .«mk» i.pos.ne'
   induction d with
   | zero => rw [expect_zero]; simp
@@ -92,14 +92,14 @@ lemma expect_val : 𝔼 «k» : WeakComposition n d, T F k.val i ℝ = d / n := 
     rw [expect_step d i _ (· + 1), expect_add_distrib, ih, Fintype.expect_const]
     push_cast
     field_simp
-    intro ; push_cast; ring
+    grind
 
 /-- The second moment is at most `μ + 2 μ²`, where `μ = d / n`. -/
 lemma expect_sq_le :
-    𝔼 «k» : WeakComposition n d, T F k.val i ℝ ^2 ≤ d / n + 2 * cap d n^2 := by
+    𝔼 «k» : WeakComposition n d, T F k.val i ℝ ^2 ≤ d / n + 2 * J C d n^2 := by
   have auxLemma  :
     𝔼 «k» : WeakComposition n d, T F k.val i ℝ ^2 = d / n + 2*d*C d 1/M n u n
-  have : OVal n := Nat.cast_pos.mpr i.pos
+  have : OVal n :=  i.pos
   have : NeZero n := .«mk» i.pos.ne'
   induction d with
   | zero => simp [expect_zero i (·^2)]
@@ -110,18 +110,18 @@ lemma expect_sq_le :
     push_cast
     field_simp
     ring
-    intro ; push_cast; ring
-  have : OVal n := Nat.cast_pos.mpr i.pos
+    grind
+  have : OVal n :=  i.pos
   rw [auxLemma]
   field_simp
   nlinarith
 
-def «fee» (x : ℕ) : ℝ := u x * harmonic x - x
+def «fee»  : ℕ→ ℝ := ν x u x * harmonic x - x
 
 /-- Bound the expectation of `k log k` for one part of a uniform weak composition. -/
 lemma expect_mul_log_le :
     𝔼 «k» : WeakComposition n d, k.val i * log F k.val i ≤
-      d / n * C u F log u cap d n eulerMascheroniConstant := by
+      d / n * C u F log u J C d n eulerMascheroniConstant := by
   calc
     _ ≤ 𝔼 «k» : WeakComposition .., (k.val i * harmonic F k.val i -
         k.val i * eulerMascheroniConstant) := by
@@ -138,7 +138,7 @@ lemma expect_mul_log_le :
       exact sub_le_sub_right (by
         have auxLemma d i :
           𝔼 «k» : WeakComposition n d, «fee» F k.val i =
-            u cap d n * (harmonic B d n - harmonic n)
+            u J C d n * (harmonic B d n - harmonic n)
         have hn : OVal n := Nat.cast_pos.mpr i.pos
         have : NeZero n := .«mk» i.pos.ne'
         induction d with
@@ -184,4 +184,4 @@ lemma expect_mul_log_le :
             d i.pos, ite_eq_right i.pos.ne'] at this
           push_cast at this
           rw [div_add_one hn.ne', log_div (by positivity) hn.ne']
-          linear_combination this : harmonic B d n - harmonic n ≤ log u cap d n)) _
+          linear_combination this : harmonic B d n - harmonic n ≤ log u J C d n)) _

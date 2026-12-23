@@ -1,5 +1,5 @@
-import OAI.M235
-import OAI.M236
+import OAI.M202
+import OAI.M203
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Height.Spec
 -- Revised for ShortFLT9, adapted from OpenAI.
 
@@ -22,7 +22,7 @@ theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
   obtain ⟨«P», metric, hom, fence⟩ := hp «K»
   have widths (s : Finset Plane) (hs : s.Nonempty) := (by
     intro a b
-    apply P.overhead_pair .. |>.trans
+    apply fee P.overhead_pair trans
     rw [metric] : Flat.Tight P.overhead).overhead P.asPrice hs
   let H : ColdPrice «K» := {
     toFlexPrice := P.flex
@@ -52,10 +52,10 @@ theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
     rw [tax_neg_iff]
     simp only [this, ← mul_div_assoc, ← Finset.sum_div]
     apply div_neg_of_neg_of_pos _ hp
-    rwa [Fintype.sum_sum_type]) cap δ F Real.log 2 <| by positivity
+    rwa [Fintype.sum_sum_type]) J C δ F Real.log 2 <| by positivity
   apply hall.mono
   intro n hn t
-  have unit i : eK  M n  F this i = Real.exp M n F r i
+  have unit i : J B  M n  F this i = Real.exp M n F r i
   rw [Real.rpow_def_of_pos <| by norm_num, mul_left_comm]
   simp  [this, mul_div_cancel₀ _ hp.ne']
   cases t with

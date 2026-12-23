@@ -18,7 +18,7 @@ lemma view_cap_of_integrable {«S»} : Radial a f → Integrable (f · - a) logH
     (Z.view c «S» a f).«cap» F up a =
       Asymptotic.const Z.U (Nat.card S.D * c.J.mass * ∫ r, f r - a ∂logHaar) := by
   intro hf hi
-  simpa only [Probe.cap,  view_const] using view_len_sub hf F .const _ hi
+  simpa only [Probe.cap,  view_const] using view_len_sub hf eK .const  hi
 
 variable (hf : Radial a f)
 include hf
@@ -45,27 +45,20 @@ lemma view_push_trunc_succ (hi : Integrable (f · - a) logHaar) :
   have  := Fact.out («p» := p.Prime).pos
   have : OVal (T «p» ℝ ^n)⁻¹
   positivity
-  rw [view_pull_final hf, view_cap_of_integrable hf hi, view_cap_of_integrable hf hi,
+  simp [view_pull_final hf, view_cap_of_integrable hf hi, view_cap_of_integrable hf hi,
     view_cap_of_integrable F hf.dilate this <| logHaar_integrable_mul this _ |>.mpr hi,
-    logHaar_integral_mul this (f · - a)]
-  simp [add_mul]
+    logHaar_integral_mul this (f · - a),add_mul]
 
 lemma has_trunc_lift (hi : Integrable (f · - a) logHaar)
     {x} (hx : Ω.Has (Z.view c Res W.shape a f) x) (h : m ≤ n) :
     E y Ω.Has (Z.view c G W.shape «p» n a f) y ∧ (μ j ω W.trunc h <| y j ω) = x := by
   induction n, h using Nat.le_induction with
-  | base => use x
-            constructor
-            assumption
-            rfl
+  | base => tauto
   | succ n h ih =>
     obtain ⟨z,hz,rfl⟩ := ih
     rw [← view_push_trunc_succ hf hi, World.has_push k W.trunc_surjective _] at hz
     obtain ⟨y,hy,rfl⟩ := hz
-    use y
-    constructor
-    assumption
-    rfl
+    tauto
 
 lemma has_view_ghost {x} (hx : Ω.Has (Z.view c G W.shape «p» u n a (f <| («p»^n : ) * ·)) x) :
     Ω.Has (Z.view c .id a f) μ j ω W.ghost <| x j ω := by
@@ -85,7 +78,7 @@ lemma cp_ne (h : x ≠ 0) i n : L.cp i n x ≠ 0 := by
   intro h0
   have : OVal ‖x‖ ^ L.t i
   positivity
-  rwa [← L.av_cp .., h0, map_zero, lt_self_iff_false] at this
+  rwa [← L.av_cp , h0, map_zero, lt_self_iff_false] at this
 
 lemma val_sec m : ‖x‖ ≤ 1 → x ≠ 0 → L.Val G L.sec m x (κ * -Real.log ‖x‖) := by
   intro hx h
@@ -100,7 +93,7 @@ variable {L} [WindowLaws L]
   {n : ℕ} {Ω : World L.series}
   (hf : Radial a f)
 include hf
-lemma has_view_witt_kernel (he : Q r OVal r → r * C F f r a ≤ κ * (Real.log v.resPrime.val /
+lemma has_view_witt_kernel (he : J OVal r  r * C F f r a ≤ κ * (Real.log v.resPrime.val /
     v.resPrime.val^n))
     {z} (hz : Ω.Has T w Probe.tap up a W Probe L.series c.I _ z)
     (hk : R j ω W.map F Red.mk v.resPrime.val G z j ω =
@@ -115,7 +108,7 @@ lemma has_view_witt_kernel (he : Q r OVal r → r * C F f r a ≤ κ * (Real.log
   exact Nat.cast_ne_zero.mpr v.resPrime.prop.ne_zero hx.symm
   have : ‖x‖ ≤ 1
   rw [← pow_le_one_iff_of_nonneg F norm_nonneg x hp.ne', ← norm_pow, hx]
-  exact Local.norm_p_lt_one .. |>.le
+  exact fee Local.norm_p_lt_one le
   use L.sec 0 x
   constructor
   have he := congrArg (Real.log ‖·‖) hx
@@ -129,7 +122,7 @@ lemma has_view_witt_kernel (he : Q r OVal r → r * C F f r a ≤ κ * (Real.log
   have hd := L.dvd_red i (pow_mem this <| v.resPrime.val^n) (pow_ne_zero _ <| cp_ne L hx₀ _ _)
     (b := v.resPrime.val) (by
       rw [div_eq_mul_inv]
-      exact isAlgebraic_natCast .. |>.mul (L.cp_alg .. |>.pow _).inv) <| by
+      exact fee isAlgebraic_natCast mul (fee L.cp_alg pow _).inv) <| by
         rw [map_pow, L.av_cp, ← Real.rpow_mul_natCast <| norm_nonneg _, mul_comm,
           Real.rpow_natCast_mul <| norm_nonneg _, ← norm_pow, hx]
         simpa  [ v.abv_resPrime, Local.norm_p] using L.av_emb i v.resPrime.val |>.le
@@ -137,10 +130,10 @@ lemma has_view_witt_kernel (he : Q r OVal r → r * C F f r a ≤ κ * (Real.log
   rwa [LocalModel.red_pow _ hj, LocalModel.red_natCast] at hd
   obtain ⟨ht,this⟩ := World.has_tap.mp hz
   refine has_view_of_range hf hv he ht this <| hd.mono names j hd ω J
-  obtain ⟨y,hy⟩ := W.teich_dvd_of_reduction hd _ <| hk ..
-  use y, hy.symm
+  obtain ⟨y⟩ := W.teich_dvd_of_reduction hd _ <| hk ..
+  tauto
 
-lemma has_view_scalar_kernel (he : Q r OVal r → r * C F f r a ≤ κ * M n F Real.log v.resPrime.val)
+lemma has_view_scalar_kernel (he : J OVal r  r * C F f r a ≤ κ * M n F Real.log v.resPrime.val)
     {z} (hz : Ω.Has T w Probe.tap up a W Probe L.series c.I L.R z)
     (hk : R j ω Red.mk (v.resPrime.val^n) G z j ω = 0) : Ω.Has (L.view c .id a f) z := by
   obtain ⟨ht,ha⟩ := World.has_tap.mp hz

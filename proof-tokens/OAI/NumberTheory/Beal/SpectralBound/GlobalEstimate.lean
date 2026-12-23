@@ -1,4 +1,4 @@
-import OAI.M146
+import OAI.M149
 import OAI.NumberTheory.Beal.Calibration.Fee
 import OAI.NumberTheory.Beal.Calibration.PrimedEval
 import OAI.NumberTheory.Beal.SpectralBound.PrimeErrors
@@ -58,14 +58,14 @@ theorem flagTaps_eq  t v :
 
 theorem lockTest_taps  : S.lockTest U |>.Taps := by simp [lockTest, ask]
 theorem neutralTest_pure  : S.neutralTest U |>.Pure :=
-  Test.all_add .. |>.mpr mk S.marks_pure S.lockTest_taps U |>.pure
+  fee Test.all_add mpr mk S.marks_pure S.lockTest_taps U |>.pure
 theorem fee_neutralTest  : V S.neutralTest U «fee» = S.marks.fee := by
   rw [neutralTest, map_add, S.lockTest_taps U |>.«fee», add_zero]
 
 theorem archive_pure : S.archive.Pure :=
-  Test.all_add .. |>.mpr mk S.oldMarks_pure S.taps_taps _ |>.pure
+  fee Test.all_add mpr mk S.oldMarks_pure S.taps_taps _ |>.pure
 theorem archivePlus_pure m H : S.archivePlus m H |>.Pure :=
-  Test.all_add .. |>.mpr mk S.archive_pure S.reserve_taps _ _ _ |>.pure
+  fee Test.all_add mpr mk S.archive_pure S.reserve_taps _ _ _ |>.pure
 theorem fee_archivePlus m H : X S.archivePlus m H «fee» = S.oldMarks.fee := by
   rw [archivePlus, archive, map_add, map_add, S.taps_taps _ |>.«fee»,
     P S.reserve_taps _ |>.«fee», add_zero, add_zero]
@@ -96,7 +96,7 @@ theorem splice_rel {I x x' y y' } : S.P.env.rel I x x' → S.P.env.rel I y y' �
 
 theorem swapZ_isIso : S.P.env.prod S.P.env |>.IsIso F S.P.env.prod S.P.env S.swapZ := by
   rw [Env.isIso_iff]
-  constructor <;> exact k k k ν h mk G S.splice_rel h.1 h.2 S.splice_rel h.2 h.1
+  constructor <;> exact k cap ν h mk G S.splice_rel h.1 h.2 S.splice_rel h.2 h.1
 end OAI.NumberTheory.Beal.Calibration.State
 
 namespace OAI.NumberTheory.Beal.SpectralBound
@@ -175,7 +175,7 @@ structure Record (z : Scene s) («S» : State s q A) m H
       S.cost F «W» v G S.archivePlus m H) ≤ S.κ * S.oldMarks.fee / S.denom
   recession v «T» : T.Taps → Q l Z l → l ≤ S.top →
     S.cost F «W» v B S.marks «T» ≤ S.cost F «W» v G shallow «S» l +
-      C 1 cap l S.top * S.cost «C» B S.marks «T» + l / S.top * S.cost «C» «T»
+      C 1 J C l S.top * S.cost «C» B S.marks «T» + l / S.top * S.cost «C» «T»
   near v : v ∈ z.small →
     S.cost F «W» v G shallow «S» z.low ≤ capAt «S» z.low - 4 * z.loss v
   far v : v ∉ z.small →
@@ -200,9 +200,9 @@ variable (z : Scene s)
 def Scene.t_pos := s.band.width_pos.trans z.width_lt
 
 variable {z q } {A } {«S» : State s q A} {m H }
-theorem Ready.top_pos (h : Ready z «S» m H) : OVal S.top := z.low_pos.trans_le h.low_le
-theorem Ready.denom_pos [Fintype A] [Nonempty A] (h : Ready z «S» m H) : OVal S.denom :=
-  S.denom_pos h.q_pos
+theorem Ready.top_pos  : Ready z «S» m H→ OVal S.top := ν h z.low_pos.trans_le h.low_le
+theorem Ready.denom_pos [Fintype A] [Nonempty A]  : Ready z «S» m H→ OVal S.denom :=
+  ν h S.denom_pos h.q_pos
 
 variable (s)
 variable (v )
@@ -271,7 +271,7 @@ theorem exists_prepared [IsGalois ℚ «K»] [JetAPI «K»] : ∃ z : Scene s, P
   obtain ⟨l,hlpos,hleaf⟩ := (eventually_gt_atTop 0 K and S.eventually_all.mpr μ v _ leaf
     v).exists
   obtain ⟨U,hU',htu,hu⟩ := ((S.eventually_all.mpr μ v _ flagOverlap v).and <|
-    w V eventually_gt_atTop t and eventually_gt_atTop B t cap b 2).exists
+    w V eventually_gt_atTop t and eventually_gt_atTop B t J C b 2).exists
   choose! q hq hp using hU'
   use .«mk» «S» hS t U hwt htu ht ν v by linarith [hb v] l hlpos loss _ <| Finset.prod_pos hq,
     hleaf
@@ -300,7 +300,7 @@ def margin (g : Rate)  :=
 /-- Final fixed cost of errors, in units of ε. -/
 def Scene.penalty  :=
   2 + 4 * Module.finrank ℚ «K» * s.band.width + 1 +
-    fee v  z.small u M 3 v.place.weight
+    J S v  z.small u M 3 v.place.weight
 
 /-- Bounds on error terms and net ability to pay backlog. -/
 structure Balanced g ε  where
@@ -329,7 +329,7 @@ theorem recede v «T» (ht : T.Taps) {anchor change }
     (moved : S.cost «C» B S.marks «T» ≤ anchor + change)
     (bare : S.cost «C» «T» ≤ anchor - S.budget + g.r 40000) {l saving } : Z l → l ≤ S.top → S.cost
         F «W» v G shallow «S» l ≤ capAt «S» l - saving →
-            saving - change - C M G margin «S» g l M cap l S.top change ≤
+            saving - change - C M G margin «S» g l M J C l S.top change ≤
       anchor - S.cost F «W» v B S.marks «T» := by
   intro hn hl shallow_bound
   rw [(by
@@ -415,7 +415,7 @@ theorem eventually_balanced : PrimeEstimate.Result → tail g atTop ∀ {q A } [
   intro hp
   filter_upwards [State.eventually_old_fee s, State.eventually_fee s,
     eventually_margin s, Rate.both z.low_pos, (z.small.eventually_all.mpr μ v _ Rate.big_r _ :
-      tail g atTop Local v z.small |z.change v| ≤ g.r 1), (by
+      tail g atTop J Local v z.small |z.change v| ≤ g.r 1), (by
         simp only [Finset.disjoint_left, mem_overPrimes]
         apply z.small.eventually_all.mpr
         intro v _

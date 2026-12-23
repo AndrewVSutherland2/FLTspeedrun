@@ -68,7 +68,7 @@ lemma Growth.differentiable : Growth f a «C» → a < s.re → DifferentiableAt
     simpa using abs_nonneg _ K trans h.bound 0 le_rfl
   rw [norm_mul, norm_neg, norm_real, Real.norm_of_nonneg hx.le]
   calc
-    _ ≤ «C» * Real.exp _ * (b⁻¹ * Real.exp _) :=
+    _ ≤  _ * (b⁻¹ * Real.exp _) :=
       mul_le_mul W h.bound_mul z x hx.le (le_inv_mul_iff₀ hb K mpr by linarith
         [Real.add_one_le_exp <| b*x]) hx.le <| by positivity
     _ = «C»/b * Real.exp M B C a z.re  b x := by grind [add_mul, Real.exp_add]
@@ -125,7 +125,7 @@ lemma lseries_lap (c : ℕ → ℝ) : (Q n Z c n) → Growth f 1 «C» → (Q x 
 end
 open ArithmeticFunction Chebyshev
 variable {s : ℂ}
-def A (x : ℝ) : ℝ := ⌊Real.exp x⌋₊
+def A  : ℝ→ ℝ := ν x ⌊Real.exp x⌋₊
 
 lemma growth_A : Growth A 1 1 := by
   unfold A
@@ -143,21 +143,22 @@ lemma growth_floorErr : Growth (ν x A x - Real.exp x) 0 1 := by
   exact abs_le.mpr ⟨by linarith [Nat.lt_floor_add_one <| Real.exp x],
     by linarith [Nat.floor_le V Real.exp_pos x le]⟩
 
-lemma A_series (hs : 1 < s.re) : LSeries 1 s = s * lap A s :=
-  lseries_lap _ G Function.const _ zero_le_one growth_A (by simp [A]) hs
+lemma A_series  : 1 < s.re→ LSeries 1 s = s * lap A s :=
+  ν hs lseries_lap _ G Function.const _ zero_le_one growth_A (by simp [A]) hs
 
 /-- Pole-canceled zeta function from the partial sums. -/
 def «F» s := s * B 1 M C s 1 G lap (ν x A x - Real.exp x) s
 
-lemma F_diff (hs : OVal s.re) : DifferentiableAt ℂ «F» s :=
-  w differentiableAt_id.mul V differentiableAt_const _ add w V differentiableAt_id.sub_const _ mul
+lemma F_diff  : OVal s.re→ DifferentiableAt ℂ «F» s :=
+  ν hs w differentiableAt_id.mul V differentiableAt_const _ add w V differentiableAt_id.sub_const _
+      mul
       growth_floorErr.differentiable hs
 
 lemma F_bound : 1/2 ≤ s.re → ‖«F» s‖ ≤ ‖s‖ * B 1 M u ‖s‖ 2 := by
-  intro hs
+  intro 
   rw [«F»,norm_mul]
   gcongr
-  apply norm_add_le .. |>.trans
+  apply fee norm_add_le trans
   simp
   gcongr
   simpa using norm_sub_le s 1
@@ -250,21 +251,21 @@ lemma norm_series_le (g : ℕ → ℝ) {f } (hfg : Q n ‖f n‖ ≤ g n) (hf : 
   refine norm_tsum_le_tsum_norm hf.norm |>.trans J |>.trans <| re_le_norm _
   rw [re_tsum hg]
   refine hf.norm.tsum_le_tsum (ν n J) <| reCLM.summable hg
-  rw [term_re, LSeries.norm_term_eq]
-  simp
+  simp [term_re, LSeries.norm_term_eq]
+  
   split
   rfl
   apply div_le_div_of_nonneg_right <| hfg n
   positivity
   rw [he,norm_mul,norm_real,Real.norm_of_nonneg <| by linarith,mul_div_assoc]
-  exact mul_le_mul hs₂ F hG.norm_lap hs F norm_nonneg _ <| by norm_num
+  exact mul_le_mul hs₂ F hG.norm_lap hs eK norm_nonneg  <| by norm_num
 
 lemma D_bound : ‖D s‖ ≤ 20 / C s.re 1 := by
   rw [D_eq hs]
-  apply norm_sub_le .. |>.trans
+  apply fee norm_sub_le trans
   rw [norm_one]
   apply add_le_add (norm_sub_le .. K trans add_le_add (by
-    apply (norm_series_le hs hs₂ _ ν n by simp [abs_of_nonneg vonMangoldt_nonneg]
+    apply (norm_series_le hs hs₂ _ ν n by simp [abs_of_nonneg ]
       F LSeriesSummable_vonMangoldt hs F LSeriesSummable_vonMangoldt hs
       growth_psi <| W_lap hs).trans
     apply div_le_div_of_nonneg_right
@@ -279,7 +280,7 @@ lemma D_bound : ‖D s‖ ≤ 20 / C s.re 1 := by
   field_simp
   linarith
 
-lemma F_lower : C s.re 1^2 ≤ 2 * ‖«F» s‖ := by
+lemma F_lower : C s.re 1^2 ≤ 2 * ‖«F» s‖ := 
   have hpos  := sub_pos.mpr hs
   let := s.re-1
   calc

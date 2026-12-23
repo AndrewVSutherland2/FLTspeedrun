@@ -20,4 +20,4 @@ theorem Separates.injective {«V» : View «S» «X»} : V.Separates → Functio
   obtain ⟨a,ha⟩ := Quotient.exists_rep _
   obtain ⟨b,hb⟩ := Quotient.exists_rep _
   use a, b, ν e h p ha.symm.trans Quotient.sound e |>.trans hb
-  exact fun receipt x y h => receipt _ _ ν «k» h <| V.rel_layout_encode .. |>.mp «k»
+  exact fun receipt x y h => receipt _ _ ν «k» h <| fee V.rel_layout_encode mp «k»

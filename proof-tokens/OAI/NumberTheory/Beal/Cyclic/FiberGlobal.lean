@@ -64,7 +64,7 @@ lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g } : Inpu
   use ν b 2*vf p.val b + z*unitGain b
   constructor
   intro b r hr
-  refine Local.active b z M z cap 4 5 hr J J J (by positivity)
+  refine Local.active b z M z J C 4 5 hr J J J (by positivity)
     (by grind) J
   grind
   grind [depth, vf]

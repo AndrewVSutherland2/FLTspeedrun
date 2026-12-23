@@ -5,7 +5,7 @@ namespace OAI.NumberTheory.Beal
 variable {«p» : ℕ} [Fact p.Prime]
 /-- Slope estimate from the jet Wronskian. -/
 theorem JBound.of_wronskian {x y b d } : VExact «p» x b → VBound «p» y b → d ≤ 0 → (∀ j :
-    Jet «p», VBound «p» (x * j.D y - y * j.D x) <| 2*b+d) → JBound cap y x 0 d :=
+    Jet «p», VBound «p» (x * j.D y - y * j.D x) <| 2*b+d) → JBound J C y x 0 d :=
   by
   intro hx hy hd h
   rw [div_eq_mul_inv]
@@ -96,7 +96,7 @@ theorem inactive_aux {q } (hq : 1 < q) : Root «w» → W JExact z t C t D → z
   rw [Flag.slope, hc, hp, neg_div]
   exact (JBound.of_wronskian he hx hd ν j by simpa using h j |>.neg).neg
 
-theorem witness_inactive {q m } (hq : 1 < q) : Root «w» → z ^ 2 ≠ 1 → W JExact (z ^ 2) m C m D →
+theorem witness_inactive {q m } (hq : 1 < q) : Root «w» → z ^ 2 ≠ 1 →  JExact (z ^ 2) m C m D →
     g = -wild «p» → g ≤ |m| / 2 - D → Witness hq «w» z g :=
   by
   intro hw hne hz hg hg'
@@ -112,7 +112,7 @@ variable (h : TargetRow «w» x b «F» «M»)
 include h in
 theorem cross_eq z :
     «M» * F.cross G row «w» z = det «w» * C z x := by
-  rw [Flag.cross,row_zero, row_one, det, mul_sub, ← mul_assoc, ← mul_assoc «M», ← h.left, ← h.right]
+  rw [Flag.cross,row_zero, row_one, det, mul_sub, ← mul_assoc, ← mul_assoc , ← h.left, ← h.right]
   ring
 
 include h in
@@ -126,10 +126,10 @@ theorem pivot_err (hw : Root «w») {t } (hz : JBound C z x t <| t - 1) :
   rw [(by
     rw [Flag.pivot, row_zero, row_one]
     linear_combination F.β 1*h.left - F.β 0*h.right +
-      «M» * F.det_cast («R» := PadicAlgCl «p») : F.pivot _ - «M» = C z x * (-F.β 1 - «w» * F.β 0))]
+      «M» * F.det_cast («R» := PadicAlgCl «p») :  _ - «M» = C z x * (-F.β 1 - «w» * F.β 0))]
   simpa   using hz.mul_loss <| hi 1 |>.neg.sub this
 
-theorem denom {«P» t r δ } : Content «M» r δ → W JBound C «P» «M» t C t 1 → r ≤ δ → δ < t → JExact
+theorem denom {«P» t r δ } : Content «M» r δ →  JBound C «P» «M» t C t 1 → r ≤ δ → δ < t → JExact
     M «M» «P» M 2 r C M 2 r 1 :=
   fun h he hr ht => show «M» * «P» = «M»^2 + «M» * C «P» «M» by ring ▸ (h.sq.add_of_lt
       F h.jet.bound.mul he <| by linarith).mono
@@ -139,8 +139,8 @@ include h in
 theorem slope (hw : Root «w»)
     {m } (hz : JBound C z x C m F wild «p» <| m - wild «p» - 1) (ht : wild «p» < m - wild «p») :
     JBound F F.slope G row «w» z W depth «p» b m <| depth «p» b m - 1 := by
-  rw [Flag.slope, ← P mul_div_mul_left h.content.jet.val.ne, h.cross_eq, mul_comm _]
-  simpa only [depth, sub_add_cancel] using hz.mul_loss hw.jet_det.bound K div_loss denom
+  rw [Flag.slope, ← P mul_div_mul_left h.content.jet.val.ne, h.cross_eq, mul_comm ]
+  simpa  [depth, sub_add_cancel] using hz.mul_loss hw.jet_det.bound K div_loss denom
     h.content G h.pivot_err hw hz Res vf_le ht
 end TargetRow
 
@@ -167,7 +167,7 @@ theorem active_slope (hw : Root «w») {m } :
       linear_combination hw.sq
     · have : Root <| -«w»
       simpa [Root]
-      use -«w», bare !![1,1;0,1] <| by simp , 1-(-«w»), ⟨this.sq, this.jet.val, J, J, J,
+      use -«w», bare !![1,1;0,1] <| by simp , 1-J M«w», ⟨this.sq, this.jet.val, J, J, J,
           long_content
           this⟩
       simp; exact h.bound
@@ -185,7 +185,7 @@ theorem active_slope (hw : Root «w») {m } :
             JBound C z x C
             m F wild «p» C C m F wild «p» 1) hz ht)
   have := h.slope hw hx ht
-  have hp := h.content.jet.val.add_of_lt X h.pivot_err hw hx val <| vf_le .. |>.trans_lt ht
+  have hp := h.content.jet.val.add_of_lt X h.pivot_err hw hx val <| fee vf_le trans_lt ht
   have hu := h.unit.add_of_lt hx.val <| wild_nonneg «p» |>.trans_lt ht
   simp at hp hu
   refine ⟨J, J, F', h.penalty, hp.ne, J, this⟩

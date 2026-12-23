@@ -1,4 +1,4 @@
-import OAI.M171
+import OAI.M177
 import OAI.NumberTheory.Beal.Bose
 -- Revised for ShortFLT9, adapted from OpenAI.
 

@@ -34,15 +34,15 @@ lemma mask_iso {a b r s : Raw «K» «S»} : Mask a b → s.obj = b.obj → r.ob
   by
   intro h hs hr hn
   by_cases hz : s.obj = 0
-  use Function.const _ 0, Layout.pure_const .., k .inl rfl
+  use  0, Layout.pure_const .., k .inl rfl
   simp [Raw.obj_zero.mp hz]
-  let := Fintype.ofFinite a.X
-  let := Fintype.ofFinite r.X
+  let :=  a.X
+  let := Fintype.ofFinite 
   obtain ⟨e, he, ve⟩ := Raw.iso_of hr hn
   obtain ⟨f, hf, vf⟩ := Raw.iso_of hs hz
   obtain ⟨«k», hk, h01, val⟩ := h
   use ν x «k» (e x.1, f x.2), hk.pull fun i _ _ h => mk G he i h.1 hf i h.2, ν x h01 _
-  intro x
+  intro 
   rw [vf,val, finsum_eq_sum_of_fintype,finsum_eq_sum_of_fintype]
   simpa only [ve] using e.sum_comp _ |>.symm
 
@@ -78,8 +78,8 @@ abbrev «X» n := (Label n × Label n) × Label n × Label n
 
 variable {«u» v n}
 abbrev diag (i j : Label «u») (a b : Label v) : bdry «K» «u» v |>.«X» :=
-    (((i,i),(j,j)),((b,b),(a,a)))
-abbrev same (t : Label n) : «X» n := ((t,t),(t,t))
+    (((i,i),j,j),(b,b),a,a)
+abbrev same  : Label n→ «X» n := ν t ((t,t),t,t)
 lemma diag_sum (f : (bdry ..).«X» → «K») :
     S y (bdry «K» «u» v).val y * f y =
       S i S j S a S b f (diag «K» i j b a) := by
@@ -126,11 +126,11 @@ lemma represent {f : «X» n → «K»} : (n, Raw.of X target «K» n lay f |>.o
   simp
   obtain ⟨g, hg, small, hprod⟩ := factor_mask hk h01
   let «G» s  := names x i a g s (diag «K» i i a a,same x)
-  use ⟨«u»,v,e.le,«G» 0,«G» 1,«G» 2,«G» 3,k k k small ..,k k k small ..,
-    k k k small ..,k k k small ..⟩
+  use ⟨«u»,v,e.le,«G» 0,«G» 1,«G» 2,«G» 3,k cap small ..,k cap small ..,
+    k cap small ..,k cap small ..⟩
   intro x
   have : f x = ∑ᶠ y, (bdry ..).val y * «k» (y,x) := hval x
-  rw [this, finsum_eq_sum_of_fintype, diag_sum ..]
+  rw [this, finsum_eq_sum_of_fintype, diag_sum ]
   simp only [rel,Term.contract,Int.cast_sum]
   refine Finset.sum_congr rfl μ i _ Finset.sum_congr rfl μ j _ J
   rw [Finset.sum_comm]
@@ -140,11 +140,12 @@ lemma represent {f : «X» n → «K»} : (n, Raw.of X target «K» n lay f |>.o
   apply congrArg₂ _ <| congrArg₂ _ Res congrArg₂ ..
   all_goals apply hg; simp
 
-def Y  (x : «X» n) : ℤ := if x.1.1 = x.1.2 ∧ x.2.1 = x.2.2 then 1 else 0
+def Y   : «X» n→ ℤ := ν x if x.1.1 = x.1.2 ∧ x.2.1 = x.2.2 then 1 else 0
 
-lemma small_card {n D N: ℕ}: OVal D → 2*D ≤ n → T N ℝ ≤ eK M cap 1 M 2 T D ℝ n → N ≤ eK cap n D:= by
+lemma small_card { D N: ℕ}: OVal D → 2*D ≤ n → T N ℝ ≤ J B M J C 1 M 2 T D ℝ n → N ≤ J B J C n D:=
+    by
   intro hD hn h
-  suffices he : 1 / M 2  T D ℝ * n ≤ ↑ cap n D by
+  suffices he : 1 / M 2  T D ℝ * n ≤ ↑ J C n D by
     exact_mod_cast h.trans <| Real.rpow_le_rpow_of_exponent_le (by norm_num) he
   rw [one_div, inv_mul_eq_div, div_le_iff₀ <| by positivity]
   have := Nat.mod_lt n hD
@@ -155,7 +156,7 @@ lemma small_card {n D N: ℕ}: OVal D → 2*D ≤ n → T N ℝ ≤ eK M cap 1 M
 variable [CharZero «K»]
 lemma to_rule (h : AsymptoticSpan F cross «K» <| stock «K») : CrossingRule := by
   intro A D hD
-  obtain ⟨«B»,_,sub,bought⟩ := h.mask F live «K» u A (by positivity) cap 1 M 2 D <| by positivity
+  obtain ⟨«B»,_,sub,bought⟩ := h.mask F live «K» u A (by positivity) J C 1 M 2 D <| by positivity
   filter_upwards [bought, eventually_ge_atTop _] with n tk hn
   rw [one_mul, zero_add] at tk
   obtain ⟨«W»,card,mem,test⟩ := P tk _ (pair_power ..).symm
@@ -170,7 +171,7 @@ lemma to_rule (h : AsymptoticSpan F cross «K» <| stock «K») : CrossingRule :
   have pairSum (v : «X» n → ℤ) : S x g x * v x = S «u» f «u» * v F φ «u»
   simp [g, Finset.sum_mul,  Finset.sum_comm]
   have hsize x : ShortEntry M u A n T F g x «K»
-  refine ShortEntry.int _ <| le_trans (show |_| ≤ eK  M A n by
+  refine ShortEntry.int _ <| le_trans (show |_| ≤ J B  M A n by
     exact_mod_cast Finset.abs_sum_le_sum_abs .. K trans (Finset.sum_le_sum μ i _ by
       split <;> simp).trans hf) J
   rw [← Real.rpow_natCast]
@@ -180,7 +181,7 @@ lemma to_rule (h : AsymptoticSpan F cross «K» <| stock «K») : CrossingRule :
   have annih i : S x g x * rel F t i x = 0
   obtain ⟨j,rfl⟩ := this.surjective i
   rw [pairSum]
-  exact hz j
+  tauto
   change S «u» f «u» * Y F φ «u» = 0
   rw [← pairSum]
   apply Int.cast_injective (α := «K»)
@@ -191,7 +192,7 @@ lemma to_rule (h : AsymptoticSpan F cross «K» <| stock «K») : CrossingRule :
       congrArg (Int.cast : ℤ → «K») <| annih _
   have : (target ..).val x = T F Y x «K»
   by_cases h : x.1.1 = x.1.2 <;> by_cases g : x.2.1 = x.2.2 <;> simp [Y,wire,h]
-  exact congrArg _ this.symm
+  tauto
 end Square
 
 open OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Square in
@@ -203,12 +204,12 @@ lemma plane [NoCrossing] «K» [Field «K»] [CharZero «K»] :
     exact NoCrossing.impossible <| to_rule «K» <| by
       have auxLemma {a b } : bridge «K» a b ≠ 0 := P P Raw.edge_ne
       refine AsymptoticOrder.buy
-        (P AsymptoticOrder.of_prices F Set.finite_singleton _ J
-        (Set.finite_singleton _ |>.insert _) F live «K» J) rfl
-      use cross «K», rfl, mul_ne_zero auxLemma <| auxLemma
+        (P AsymptoticOrder.of_prices eK Set.finite_singleton J
+        eK V Set.finite_singleton _ insert  F live «K» J) rfl
+      use cross «K», rfl, mul_ne_zero auxLemma  auxLemma
       rintro «p» _ rfl 
-      have pair a b c d : «p» _ = p.d a b + p.d c d :=
-        p.mul auxLemma <| auxLemma
+      have pair a b c d :  _ = p.d a b + p.d c d :=
+        p.mul auxLemma  auxLemma
       have : «p» F cross «K» ≤ max w «p» Side₁ «K» w «p» Side₂ «K»
       simpa only [Raw.prod_obj, pair] using le_of_not_gt (h «p» ⟨0,2,1,3,·⟩)
       rcases le_max_iff.mp this with this|this

@@ -38,17 +38,17 @@ theorem Local.laws {d : Distance I} (h : «Local» «F» d) : WireLaws d where
     (F.laws <| h ![x, y, z, «w», «p», p', m, m']).crossing 0 1 2 3 t «u» δ ht hu hl hr 4 5 6 7
 
 theorem Local.busemann [MetricSpace I] : «Local» «F» T dist F Distance I → SectorBusemann I :=
-  ν h k k k k k k P P P h.laws.convex
+  ν h cap cap cap P P P h.laws.convex
 
 /-- Realization data needed for sector comparisons. -/
 class Realizable «F»  where
   embed {I: Type} [Fintype I] [Nonempty I] {d }: F.good d → ∃ («X»: Type) (_ : MetricSpace «X») (f :
       I → «X»),
       «Local» «F» T dist F Distance «X» ∧ (R x y dist F f x F f y = d x y) ∧
-      ∀ x y : «X», Local t G Icc 0 1 E z Between dist x y z t
+      ∀ x y : «X», J Local t G Icc 0 1 E z Between dist x y z t
 /-- In a Busemann space with fractions, they trace out geodesics. -/
 theorem geodesic_of_fraction {«X» : Type} [MetricSpace «X»] : SectorBusemann «X» → (∀ x y :
-    «X», Local t G Icc 0 1 E z SectorFraction x y z t) → IsGeodesic «X» :=
+    «X», J Local t G Icc 0 1 E z SectorFraction x y z t) → IsGeodesic «X» :=
   by
   intro hb h x y
   have hz t : E z t ∈ Icc 0 1 → SectorFraction x y z t
@@ -111,17 +111,17 @@ theorem isometry_of_dim {E' : Type} [NormedAddCommGroup E'] [InnerProductSpace �
     [FiniteDimensional ℝ E'] (h : Module.finrank ℝ «E» ≤ Module.finrank ℝ E') :
     Nonempty <| «E» →ₗᵢ[ℝ] E' := by
   obtain ⟨f, hf⟩ := finrank_le_iff_exists_linearMap.mp h
-  exact ⟨f.range.subtypeₗᵢ.comp (stdOrthonormalBasis .. |>.equiv Res stdOrthonormalBasis
+  exact ⟨f.range.subtypeₗᵢ.comp (fee stdOrthonormalBasis equiv Res stdOrthonormalBasis
     <| finCongr V LinearMap.finrank_range_of_inj hf symm).toLinearIsometry⟩
 
 /-- Two consequences of realizing the lengths in a Euclidean sector. -/
 structure SectorLaws «F» a c d (D : ℝ → ℝ)  where
-  quadratic : Local t G Icc 0 1 D t ^2 = C 1 t*a^2 + t*d^2 - t*C 1 t*c^2
+  quadratic : J Local t G Icc 0 1 D t ^2 = C 1 t*a^2 + t*d^2 - t*C 1 t*c^2
   acute : ¬HasPlane «F» → d < a+c → d^2 < a^2+c^2
 
 theorem sector_E {«E» } [NormedAddCommGroup «E»] [NormedSpace ℝ «E»]
     [FiniteDimensional ℝ «E»] (h : «Local» «F» T dist F Distance «E»)
-    (x y : «E») {D } (hD : Local t G Icc 0 1 D t = ‖x - t • y‖) :
+    (x y : «E») {D } (hD : J Local t G Icc 0 1 D t = ‖x - t • y‖) :
     SectorLaws «F» ‖x‖ ‖y‖ ‖x-y‖ D := by
   -- Use the parallelogram identity to obtain the structure extending
   -- the *given* normed space structure.
@@ -141,10 +141,10 @@ theorem sector_E {«E» } [NormedAddCommGroup «E»] [NormedSpace ℝ «E»]
     intro I _ _ «p»
     convert h <| e ∘ «p»
     funext
-    exact e.dist_map .. |>.symm
+    exact fee e.dist_map symm
     rw [← e.norm_map, ← e.norm_map , ← e.norm_map , map_sub] at *
     simp only [Real.norm_eq_abs] at *
-    have := pow_lt_pow_left₀ hlt F abs_nonneg _ <| show 2 ≠ 0 by decide
+    have := pow_lt_pow_left₀ hlt eK abs_nonneg  <| show 2 ≠ 0 by decide
     rw [sq_abs, add_sq, sq_abs, sq_abs, mul_assoc, ← abs_mul] at this
     simp
     linarith  [(by grind : OVal e x * e y)]⟩
@@ -155,12 +155,13 @@ theorem sector_E {«E» } [NormedAddCommGroup «E»] [NormedSpace ℝ «E»]
 variable {«X»} [MetricSpace «X»]
 
 theorem sector (h : «Local» «F» T dist F Distance «X») (g : IsGeodesic «X»)
-    {o x z } {a b: ℝ → «X»}: IsSegment a o x → IsSegment b o z → (Local t G Icc 0 1 dist F a t F b t
+    {o x z } {a b: ℝ → «X»}: IsSegment a o x → IsSegment b o z → (J Local t G Icc 0 1 dist F a t F
+        b t
         = dist x z * t) → SectorLaws «F» G dist o x G dist o z G dist x z (dist x <| b ·) :=
   by
   have auxLemma {«E» } [AddCommGroup «E»] [Module ℝ «E»] [FiniteDimensional ℝ «E»]
     (N : Seminorm ℝ «E») (h : «Local» «F» μ x y N <| x-y)
-    x y {D } (hD : Local t G Icc 0 1 D t = N (x - t • y)) :
+    x y {D } (hD : J Local t G Icc 0 1 D t = N (x - t • y)) :
     SectorLaws «F» F N x F N y F N C x y D
   let := N.toAddGroupSeminorm.toSeminormedAddCommGroup
   let : NormedSpace .. := ⟨μ r z map_smul_eq_mul N r z |>.le⟩
@@ -214,7 +215,7 @@ theorem sector (h : «Local» «F» T dist F Distance «X») (g : IsGeodesic «X
 variable {I} [Fintype I] [Nonempty I] {d : Distance I}
 /-- Cannot shrink the metric preserving distances from o and the edge xy. -/
 def Tight («F» : Family) (o x y : I) d   :=
-  Q e F.good e → e ≤ d → e o = d o → e x y = d x y → e = d
+  J Q e F.good  e ≤ d → e o = d o → e x y = d x y → e = d
 
 variable {o x y }
 /-- Tightness plus a saturated triangle forces exact radial scaling. -/
@@ -226,7 +227,7 @@ theorem Tight.scaling (htg : Tight «F» o x y d) (hs : d o x + d o y = d x y)
   have hle a b : dist F q a .. ≤ t * d ..
   simpa [ hp] using h.busemann _ _ _ _ _ _ _ ht F hq a <| hq b
   rcases ht.1.eq_or_lt with h0|ht0
-  apply hle .. |>.antisymm
+  apply fee hle antisymm
   rw [← h0, zero_mul]; exact dist_nonneg
   let e  := μ a b t⁻¹ * dist F q a F q b
   have  := μ a b inv_mul_le_iff₀ ht0 K mpr hle a b
@@ -291,7 +292,7 @@ theorem comparisons [Realizable «F»] (hd : F.good d) {t } (ht : t ∈ Icc 0 1)
   by_contra hne
   apply not_lt_of_ge <| isMinOn_iff.mp hm b
     ⟨mk V F.laws hb nonneg hle.trans he, hb, hbo.trans ho, hbxy.trans hxy⟩
-  exact Finset.sum_lt_sum (k k hle ..) receipt (i,j) F Finset.mem_univ _ hle .. |>.lt_of_ne hne
+  exact Finset.sum_lt_sum (cap hle ..) receipt (i,j) eK Finset.mem_univ fee hle lt_of_ne hne
   obtain ⟨e, he, hle, hor, hxy, htg⟩ := auxLemma hd ..
   have hx  := F.laws hd |>.comm .. |>.trans ho.1
   obtain ⟨«X», _, «p», hX, hp, g⟩ : ∃ («X» : Type) (_ : MetricSpace «X») (f : I → «X»),

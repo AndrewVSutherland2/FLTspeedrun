@@ -75,7 +75,7 @@ end
 include m in
 lemma nonempty : Nonempty «X» := by
   by_contra
-  exact zero_lt_one.not_ge <| (m.const_le F .const _ <| by simp_all).trans V m.const 0 le
+  exact zero_lt_one.not_ge <| (m.const_le eK .const  <| by simp_all).trans V m.const 0 le
 
 /-- Pushforward. -/
 def map (g : «X» → Y) : Mean Y where
@@ -94,13 +94,13 @@ lemma sub f g : m (ν x f x - g x) = m f - m g := map_sub ..
 lemma mul a f : m (a * f ·) = a * m f := map_smul m ..
 variable {I } (s) (f : I → «X» → ℝ)
 lemma sum :
-    m (fee i  s f i ·) = fee i  s m F f i := by
+    m (J S i  s f i ·) = J S i  s m F f i := by
   rw [← map_sum]
   congr
   ext
   simp
 
-lemma Bdd.sum (hf : Local i s Bdd <| f i) : Bdd (fee i  s f i ·) := by
+lemma Bdd.sum (hf : J Local i s Bdd <| f i) : Bdd (J S i  s f i ·) := by
   classical
   induction s using Finset.induction_on with
   | empty => simpa using Bdd.const ..

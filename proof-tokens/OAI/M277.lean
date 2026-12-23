@@ -1,5 +1,5 @@
-import OAI.M208
-import OAI.M210
+import OAI.M273
+import OAI.M274
 import OAI.NumberTheory.Beal.Calibration.Fee
 import OAI.NumberTheory.Beal.Calibration.LatticeApproximation
 import OAI.NumberTheory.Beal.WindowPrice.Recession
@@ -82,7 +82,7 @@ def len x   := log ‖gram M O.L A x x‖ / 2
 
 lemma det [DecidableEq i] : O.L.det = 1 := by
   let := LinearOrder.lift' r r.injective
-  rw [det_of_isLowerTriangular _ k k O.tri]
+  rw [det_of_isLowerTriangular _ cap O.tri]
   simp [O.diag]
 
 lemma nz x : OVal ‖gram M O.L A x x‖ := by
@@ -99,7 +99,7 @@ lemma total [DecidableEq i] : S x O.len x = vol A := by
   simp_rw [len]
   rw [← Finset.sum_div, vol, ← det_gram_mul O.det]
   let := LinearOrder.lift' r r.injective
-  rw [det_of_isLowerTriangular F gram _ names _ _ h O.off <| ne_of_lt h, norm_prod,
+  rw [det_of_isLowerTriangular eK gram  names _ _ h O.off <| ne_of_lt h, norm_prod,
     log_prod μ x _ O.nz x |>.ne']
 
 /-- Sum of lengths over an initial segment. -/
@@ -110,7 +110,7 @@ lemma initial {«k» } [Fintype «k»] [DecidableEq «k»] (f : «k» → i) : F
   have : O.L.submatrix f f * A.submatrix f id = (O.L * A).submatrix f id
   ext x 
   rw [submatrix_apply, Matrix.mul_apply, Matrix.mul_apply]
-  refine Fintype.sum_of_injective _ hf _ _ J k rfl
+  refine Fintype.sum_of_injective _ hf _ _ (J) k rfl
   intro y hy
   rw [O.tri <| h x y hy, zero_mul]
   let «W» : Orth ⟨_, r.injective.comp hf⟩ <| A.submatrix f id
@@ -220,7 +220,7 @@ lemma exists_lift (a : Act «K» m) «w» c h r
 
 /-- A rank function with the first block up front. -/
 def front : Coord m ↪ ℕ :=
-  X Equiv.sumCongr F Fintype.equivFin _ F Equiv.refl _ trans finSumFinEquiv |>.toEmbedding.trans
+  X Equiv.sumCongr eK Fintype.equivFin eK Equiv.refl  trans finSumFinEquiv |>.toEmbedding.trans
     Fin.valEmbedding
 variable (i : XCoord m)
 
@@ -229,7 +229,7 @@ lemma front_lt j : front F .inl i < front (m := m) F .inr j :=
 
 /-- With second block up front. -/
 def back : Coord m ↪ ℕ :=
-  (Equiv.sumComm .. K trans X Equiv.sumCongr F Equiv.refl _ F Fintype.equivFin _ trans
+  (Equiv.sumComm .. K trans X Equiv.sumCongr eK Equiv.refl eK Fintype.equivFin  trans
     finSumFinEquiv).toEmbedding.trans Fin.valEmbedding
 
 lemma back_lt j : back (m := m) F .inr j < back F .inl i :=
@@ -330,7 +330,7 @@ lemma head_len σ {A }
     (O: Orth front A) (h : A.submatrix Sum.inl id = «C» s σ) : S i O.len F .inl i = localJ s σ := by
   rw [O.initial Sum.inl Sum.inl_injective, h, vol_C]
   rintro i (j | j) hj
-  exact hj ⟨_, rfl⟩ |>.elim
+  grind
   exact front_lt ..
 
 /-- Archimedean cost of the pure move. -/
@@ -339,7 +339,7 @@ lemma exists_pure U t (htu : t ≤ U) «w» :
   rw [mul_assoc, ← sum_localJ, Finset.mul_sum]
   apply P lift_xOnly «w» front _ <| cipher_det s
   rintro (i | i) (j | j) h <;> simp [pureH, htu]
-  exact front_lt ..|>.not_gt h |>.elim
+  exact fee front_lt not_gt h |>.elim
   intro σ O
   have := O.total
   rw [vol_zero <| det_map _ F cipher_det s σ, Fintype.sum_sum_type] at this
@@ -379,12 +379,12 @@ lemma seg_len (O : Orth front <| basisA s v σ) :
   have hlen := O.initial seg seg_injective μ i j by
     intro h
     obtain j | j := j
-    exact h ⟨.inl j, rfl⟩ |>.elim
+    tauto
     obtain i | i := i
     exact front_lt ..
     fin_cases j
     exact h ⟨.inr (), rfl⟩ |>.elim
-    exact Nat.lt_succ_self _
+    tauto
   rw [Fintype.sum_sum_type, Fintype.sum_unique fun i : Unit => _, vol, seg_det] at hlen
   have : (gram <| basisA s v σ |>.submatrix seg id).det ≠ 0 :=
     O.pos.submatrix seg_injective |>.det_pos.ne'
@@ -404,8 +404,8 @@ lemma pred_flag (O : Orth front <| basisA s v σ) :
   simp only [flagH, Sum.elim_inl, Sum.elim_inr, cons_val_zero, cons_val_one, ← Finset.mul_sum]
   let := V s.flag v «w»
   linear_combination
-    C t cap this 2 * h +
-    C C U t cap this 2 * head_len s σ O Res basisA_head +
+    C t J C this 2 * h +
+    C C U t J C this 2 * head_len s σ O Res basisA_head +
     this * seg_len s ..
 
 lemma flagH_front {U t } (h : t + V s.flag v «w» / 2 ≤ U)
@@ -413,11 +413,10 @@ lemma flagH_front {U t } (h : t + V s.flag v «w» / 2 ≤ U)
   intro hij
   rcases i with i | i <;> rcases j with j | j
   rfl
-  exact front_lt ..|>.not_gt hij |>.elim
+  exact fee front_lt not_gt hij |>.elim
   fin_cases i <;> simp [flagH] <;> linarith [s.flag v |>.w_nonneg]
   have : j < i := Nat.lt_of_add_lt_add_left hij
-  rw [show i = 1 by omega, show j = 0 by omega]
-  simp [flagH]
+  simp [show i = 1 by omega, show j = 0 by omega,flagH]
   linarith [s.flag v |>.w_nonneg]
 
 lemma exists_mix (ht : Z t - V s.flag v «w» / 2) (hu : t + V s.flag v «w» / 2 ≤ U) «w» :
@@ -473,7 +472,7 @@ def backward : Matrix F Coord s.m F Coord s.m <| 𝓞 «K» :=
 lemma backward_det : (backward s n «B»).det = 1 := by
   simp [backward, shearCol, fromCols_mul_fromRows, sub_smul, cipher_det]
 
-def negativeMove (hn : OVal n) : Trans s := ⟨n,
+def negativeMove  : OVal n→ Trans s := ν hn ⟨n,
     hn,
     fromCols «B» 1,
     backward s n «B»,
@@ -534,7 +533,7 @@ lemma approx_sent :
     Matrix .. => Y s + «M» * «C» s σ).tendsto _ |>.comp (by
     refine tendsto_pi_nhds.mpr ν i tendsto_pi_nhds.mpr J
     rintro (j | j)
-    exact hx ..
+    tauto
     simp  [H_dummy]
     simpa   using (tendsto_inv₀_cobounded.comp tendsto_natCast_atTop_cobounded : Tendsto (fun n : ℕ
       => (n: ℂ)⁻¹) ..).mul_const _: Tendsto (fun n: ℕ =>
@@ -545,7 +544,7 @@ lemma approx_sent :
   exact congrArg _ <| Matrix.smul_mul ..
 variable {i j } [Fintype i] [Fintype j] [DecidableEq i] {A : Matrix i j ℂ}
 
-lemma continuousAt_vol (h : V gram A det ≠ 0) : ContinuousAt vol A := (continuous_id.matrix_mul
+lemma continuousAt_vol  : V gram A det ≠ 0→ ContinuousAt vol A := ν h (continuous_id.matrix_mul
       continuous_id.matrix_conjTranspose K matrix_det.norm.continuousAt.log norm_ne_zero_iff.mpr
         h).div_const _
 
@@ -632,12 +631,12 @@ theorem cold (h : OVal H) (hq : OVal q) (hm : Z S.top) (hv : Aux s v y)
     O.C.cost (S.oldMarks + S.taps a + S.reserve a N H) / S.denom ≤
       O.C.cost B S.marks F S.taps a / S.denom
       + (S.resCost a N H - gain «S» H t)
-      + H / v.place.weight * cap M S.κ S.oldMarks.fee S.denom := by
+      + H / v.place.weight * J C M S.κ S.oldMarks.fee S.denom := by
   intro hN hd a
   have hk := mul_pos h S.κ_pos
   let «R» := S.oldMarks + S.taps a + S.reserve a N H
-  have hp := O.pf_single v hk <| Test.all_add .. |>.mpr
-    ⟨Test.all_add .. |>.mpr mk S.oldMarks_pure S.taps_taps a |>.pure,
+  have hp := O.pf_single v hk <| fee Test.all_add mpr
+    ⟨fee Test.all_add mpr mk S.oldMarks_pure S.taps_taps a |>.pure,
       S.reserve_taps a N H |>.pure⟩
   rw [(by
     simp  [«R»,  S.taps_taps a |>.«fee», S.reserve_taps a N H |>.«fee»] : R.fee =
@@ -645,9 +644,9 @@ theorem cold (h : OVal H) (hq : OVal q) (hm : Z S.top) (hv : Aux s v y)
   have := S.denom_pos hq
   rw [div_le_iff₀ this, add_mul, add_mul, div_mul_cancel₀ _ this.ne',
     mul_assoc , div_mul_cancel₀ _ this.ne']
-  linear_combination hp + (O.W_transfer v hk |>.le F .cost «R» G .add F .cost _ F .const _
+  linear_combination hp + (O.W_transfer v hk |>.le F .cost «R» G .add eK .cost eK .const 
       (thermal «S» · h hq hm hv hδ hN hd)) + O.dom v hk
-          (Test.all_add .. |>.mpr mk S.marks_pure S.taps_taps a |>.pure)
+          (fee Test.all_add mpr mk S.marks_pure S.taps_taps a |>.pure)
 end Taper
 open Taper
 
@@ -688,7 +687,7 @@ theorem taper s : Taper s O.C.cost := by
     rates [hr.top, hr.q_lo, hr.eta,
         hold «S» hr hε] : waste S.P.angle s.band G Module.finrank ℚ «K» H
       S.top q
-      + H / v.place.weight * cap M S.κ S.oldMarks.fee S.denom
+      + H / v.place.weight * J C M S.κ S.oldMarks.fee S.denom
       ≤ g.r (-10000))
 end OAI.NumberTheory.Beal.Calibration
 namespace OAI.NumberTheory.Beal.Calibration.Tree
@@ -704,7 +703,7 @@ open Filter OAI.NumberTheory.Transcendence.Arith
 
 /-- Sharp selection target. -/
 def Selection (s : Input «K») «C»   :=
-  ∀ D : ℕ, 1 < D → 1 ≤ log D → Q ε OVal ε →
+  ∀ D : ℕ, 1 < D → 1 ≤ log D → J OVal ε 
     tail g atTop ∃ (q : ℕ) (A : Type) (_ : Fintype A) (_ : Nonempty A)
       («S» : State s q A) (base : ℝ), Sharp «S» «C» D g ε base
 variable {U t}
@@ -733,7 +732,7 @@ theorem lower [Nonempty A] (h : Sharp «S» «C» D g ε base)
         S.cost «C» G S.pureTest U t)
     («V»: Act.neg s U t «T» K Vol -2 * log D): V.pred ≤ C U t * finrank ℚ «K»
         * C M 2 F log T.N s.j + ε / 7 → V Move.neg «V» Small g → g.r (-1500) ≤ ε / 7 → base
-        + target «S» U t ≤ S.cost «C» G S.pureTest U t + 5 * cap ε 7 :=
+        + target «S» U t ≤ S.cost «C» G S.pureTest U t + 5 * J C ε 7 :=
   by
   intro hp hm he
   have : NeZero q := ⟨g.n_pos _ |>.trans_le h.q_lo |>.ne'⟩
@@ -752,9 +751,9 @@ theorem pure_charge htu («V» : Act.pure s U t K Vol -2 * log D) : V.pred = C U
   simp only [target, markers, Move.charge, Move.pure, ite_true, Act.pure_h_sum, hp]
 
 theorem pureBare (h : Sharp «S» «C» D g ε base)
-    (hl : base + target «S» U t ≤ S.cost «C» G S.pureTest U t + 5 * cap ε 7) htu
+    (hl : base + target «S» U t ≤ S.cost «C» G S.pureTest U t + 5 * J C ε 7) htu
     («V» : Act.pure s U t K Vol -2 * log D) : V.pred = C U t * finrank ℚ «K» * s.j →
-        X Move.pure htu «V» Small g → g.r 30000 + 5 * cap ε 7 ≤ g.r 40000 →
+        X Move.pure htu «V» Small g → g.r 30000 + 5 * J C ε 7 ≤ g.r 40000 →
             S.cost «C» F S.taps W .pure s U t ≤
       S.cost «C» G S.pureTest U t - S.budget + g.r 40000 := by
   intro hp hm 
@@ -772,7 +771,7 @@ theorem multiple {«P» : ℕ → Prop} {m } : OVal m → (tail d atTop «P» d)
          eventually_ge_atTop 1 and h
   use m*d
   constructor
-  exact dvd_mul_right ..
+  simp
   exact hd _ <| Nat.le_mul_of_pos_left _ hm
 
 theorem calibration_of_selection: Selection s «C» → Polar s «C» → Taper s C.cost →
@@ -797,11 +796,11 @@ theorem calibration_of_selection: Selection s «C» → Polar s «C» → Taper 
   obtain ⟨«P»,hP⟩ := GS.exists_pure s U t htu.le _
   obtain ⟨«B»,hB⟩ := GS.exists_pure s U _ hw _
   -- All required moves are fixed before g.
-  let localVal' := 6 * cap ε 7
+  let localVal' := 6 * J C ε 7
   filter_upwards [sel D hD1 hDl ε <| r.r_pos _, htap, Rate.small this, Rate.big_r U,
     Move.idle s D |>.small_eventually, Move.neg N |>.small_eventually,
     Move.pure htu.le «P» |>.small_eventually, Move.pure hw «B» |>.small_eventually,
-    Rate.big_r <| 5 * cap ε 7,
+    Rate.big_r <| 5 * J C ε 7,
     eventually_all.mpr fun v : ↥small =>
       (P Move.mix <| «V» v).small_eventually.and
        p Rate.big_r gap s t v + localVal']
@@ -1034,14 +1033,14 @@ theorem Chosen.sharp (hx : r.Chosen l x) : Sharp G r.snap l x «C» D g ε <| r.
 theorem exists_sharp : Run s «C» D g ε → ∃ (q : ℕ) (A : Type) (_ : Fintype A) (_ : Nonempty A)
       («S» : State s q A) (base : ℝ), Sharp «S» «C» D g ε base := by
   have auxLemma (s : ℕ → Set ℝ) b τ n (h₀ : ∃ x ∈ s 0, b ≤ x)
-    (hn : Local x F s n x < b + n * τ) : ∃ l < n, ∃ x ∈ s l, Local y F s u l y ≤ x + τ
+    (hn : J Local x F s n x < b + n * τ) : ∃ l < n, ∃ x ∈ s l, J Local y F s u l y ≤ x + τ
   by_contra!
   have go l (hl : l ≤ n) : ∃ x ∈ s l, b + l * τ ≤ x
   induction l with
   | zero
   | succ  => grind
   obtain ⟨x,hx,hx'⟩ := go n le_rfl
-  exact hn x hx |>.not_ge hx'
+  grind
   intro r
   obtain ⟨l,hl,_,⟨A,«J»,f,d,ne,fj,x,hx,rfl⟩,h⟩ := P P auxLemma (⟨_,
     ⟨_,_,inferInstance,inferInstance,inferInstance,inferInstance,_,
@@ -1056,7 +1055,7 @@ theorem exists_sharp : Run s «C» D g ε → ∃ (q : ℕ) (A : Type) (_ : Fint
         ring : -g.r (-10000) ≤ r.gap r.root)⟩ : ∃ y ∈ r.heights 0,  _ ≤ y) (by
     rintro _ ⟨A,«J»,f,d,ne,fj,x,hx,rfl⟩
     apply hx.gap_le.trans_lt
-    rates : Local y  _ y <  _ + g.n 10000 * g.r (-2000))
+    rates : J Local y  _ y <  _ + g.n 10000 * g.r (-2000))
   exact ⟨_,A,f,ne,_,_,(.«mk» hx hl h : r.Chosen ..).sharp⟩
 end Run
 open Filter

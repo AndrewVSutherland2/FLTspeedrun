@@ -21,7 +21,7 @@ theorem pure_same {d : «X» → «K»} (hd : L.Pure d) {x y } : sect L x = sect
   conv_rhs => rw [Finset.prod_comm]
   apply Finset.prod_congr rfl
   intro a ha
-  obtain ⟨σ,hσ⟩ := perm_of_wordType_eq (funext ν «k» congrFun h ⟨mk a by simp_all, «k»⟩ : wordType
+  obtain ⟨σ⟩ := perm_of_wordType_eq (funext ν «k» congrFun h ⟨mk a by simp_all, «k»⟩ : wordType
     (ν i L.coord ..) = wordType ν i L.coord ..)
   exact Fintype.prod_equiv σ _ _ ν i hf a _ _ <| L.coord_eq_iff .. K mp by grind
 
@@ -32,13 +32,13 @@ theorem piece_bound {«T» d } (hT : «T» ≠ 0) (hd : L.Pure d) (hn : Q x d x 
     n * p.real F L.map f M «T» d := by
   intro hq
   let z := tpow d n <| sample q
-  have hz : z ≠ 0 := Finset.prod_ne_zero_iff.mpr k k hn _
+  have hz : z ≠ 0 := Finset.prod_ne_zero_iff.mpr cap hn _
   have : «T»*d ≠ 0
   obtain ⟨x,hx⟩ := Function.ne_iff.mp hT
   exact Function.ne_iff.mpr mk x mul_ne_zero hx <| hn x
   rw [← (by
-    rw [show z = ∏ i, d _ from rfl, map_prod, Real.log_prod]
-    exact μ i _ v.eq_zero.not.mpr <| hn _ : Real.log F v z = S i Real.log _), ← P real_smul
+    rw [show z = ∏ i,  _ from rfl, map_prod, Real.log_prod]
+    exact μ i _ v.eq_zero.not.mpr <| hn _ : Real.log F v z = S i  _), ← P real_smul
       hz hq, ← P real_tpow this, (by simp : V L.map f pow n = V L.pow n map f),
     ← WithBot.coe_le_coe, ← p.val_eq_real _ <| smul_ne_zero hz hq,
     ← p.val_eq_real _ <| tpow_ne_zero this n]
@@ -74,7 +74,7 @@ theorem bound (L : Layout ..) (f g : «S» → Plane) («T» d₀ d₁ : «X» �
   rw [sum_piece, P real_tpow hT] at h
   refine h.trans <| add_le_add J J
   have ht'  := sub_nonneg.mpr ht.2
-  have : M.pow n = V L.pow n map _ := Layout.map_pi .. |>.symm
+  have : M.pow n = V L.pow n map _ := fee Layout.map_pi symm
   rw [this]
   apply le_trans <| p.convexOn_real .. |>.2
     F Set.mem_univ f F Set.mem_univ g ht' ht.1 <| sub_add_cancel ..
@@ -82,7 +82,7 @@ theorem bound (L : Layout ..) (f g : «S» → Plane) («T» d₀ d₁ : «X» �
     mul_le_mul_of_nonneg_left (piece_bound «p» hT hd₀ n₀ f q hq) ht' +
     mul_le_mul_of_nonneg_left (piece_bound «p» hT hd₁ n₁ g q hq) ht.1 - (by
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_eq_zero μ i _ hn _ : localVal * S i Real.log _ +
+    exact Finset.sum_eq_zero μ i _ hn _ : localVal *  _ +
       t * S i Real.log w v d₁ G sample q i = 0)
   simp [ mul_assoc]
 end OAI.NumberTheory.Beal.Gauss.Diagonal
@@ -90,10 +90,11 @@ end OAI.NumberTheory.Beal.Gauss.Diagonal
 namespace OAI.NumberTheory.Beal.Cone.PriceAt
 /-- Joint convexity including diagonal (local multiplicative) penalties. -/
 theorem diag («p» : PriceAt «K») (D : Layout ..)
-    («T» d₀ d₁ : «X» → «K») {t } (ht : t ∈ Set.Icc 0 1) (hd₀ : D.Pure d₀) (hd₁ : D.Pure d₁)
-    (n₀ : Q x d₀ x ≠ 0) (n₁ : Q x d₁ x ≠ 0)
-    (hn : Q x C 1 t*Real.log w p.av d₀ x + t*Real.log w p.av d₁ x = 0) :
+    («T» d₀ d₁ : «X» → «K») {t }  : t ∈ Set.Icc 0 1→ D.Pure d₀→ D.Pure d₁→
+    ( Q x d₀ x ≠ 0) → ( Q x d₁ x ≠ 0)
+    → ( Q x C 1 t*Real.log w p.av d₀ x + t*Real.log w p.av d₁ x = 0) →
     p.price.real (D.map ν a C 1 t • a.1 + t • a.2) «T» ≤
     C 1 t*p.price.real F D.map Prod.fst M «T» d₀ +
     t*p.price.real F D.map Prod.snd M «T» d₁ :=
-  Gauss.Diagonal.bound p.price D Prod.fst Prod.snd «T» d₀ d₁ ht hd₀ hd₁ n₀ n₁ hn
+  names ht hd₀ hd₁ names n₀ n₁ hn Gauss.Diagonal.bound p.price D Prod.fst Prod.snd «T» d₀ d₁ ht hd₀
+      hd₁ n₀ n₁ hn

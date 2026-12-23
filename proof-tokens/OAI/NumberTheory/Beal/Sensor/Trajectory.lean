@@ -51,7 +51,7 @@ theorem region_subset «B» (j : Fin  u N) :
 theorem region_unique {j «k»: Fin  u N} {r}: r ∈ region «B» j → r ∈ region «B» «k» → j = «k» := by
   intro hj hk
   wlog h : j ≤ «k»
-  exact (this hk hj <| le_of_not_ge h).symm
+  grind
   by_contra hne
   have hlt  := lt_of_le_of_ne h hne
   have := mem_region.mp hj |>.2 p ne_of_lt lt_of_lt_of_le hlt <| Fin.le_last _
@@ -84,7 +84,7 @@ theorem ae_winner N : ∀ᵐ r ∂logHaar, r < B.lo ∨ ∃ j : Fin  u N, Winner
   simp [ae_iff]
   filter_upwards [h B.lo, ae_all_iff.mpr ν n h X bandAt «B» n hi] with r hr he
   rcases hr.lt_or_gt with hr|hr
-  exact .inl hr
+  grind
   obtain ⟨j,hj⟩ := Finite.exists_min fun j : this => lead ..
   have := auxLemma hr he hj
   refine .inr ⟨j, hr, this, ν hk J⟩
@@ -188,14 +188,14 @@ theorem line_gap d «T» j r :
       z.top j.castSucc + (γ j.castSucc - σ j) / r - C d z.off * M z.h «T» := by
   grind [curve_line, port_line]
 
-theorem full «T» r : X z.curve γ «T» full r = max 0 M C 1 cap z.B.lo r (z.h*«T»^2) := by
+theorem full «T» r : X z.curve γ «T» full r = max 0 M C 1 J C z.B.lo r (z.h*«T»^2) := by
   grind [curve, Curve.full]
 
 variable {r }
 theorem cap_zero {«T»}: X z.curve γ «T» Valid → OVal r → r ≤ z.B.lo → X z.curve γ «T» «cap» r
     = 0:= by
   intro hc hr hb
-  refine Curve.cap_le_full .. |>.trans J |>.antisymm <| hc.radial_cap.le hr
+  refine fee Curve.cap_le_full trans J |>.antisymm <| hc.radial_cap.le hr
   rw [full]
   exact max_le le_rfl <| mul_nonpos_of_nonpos_of_nonneg
     (sub_nonpos.mpr <| one_le_div hr |>.mpr hb) <| mul_nonneg z.pos.le <| sq_nonneg «T»
@@ -242,12 +242,12 @@ signal depth.
 
 variable (lower j )
 theorem div_bound  (hb : z.B.lo ≤ r) x : x / r ≤ |x| / z.B.lo :=
-  div_le_div₀ F abs_nonneg _ F le_abs_self _ z.B.pos hb
+  div_le_div₀ eK abs_nonneg eK le_abs_self  z.B.pos hb
 def cheap {r «T» d } (hc : z.curve γ «T» |>.Valid)
     (hp : z.port d σ «T» |>.Valid) hr  (hb : r ≤ z.B.lo) :=
   z.cap_zero γ hc hr hb K trans_le hp.line_nonneg j hr
 
-theorem eventually_exterior {d } : z.off < d → tail «T» atTop Q r OVal r → X z.curve γ «T» «cap» r ≤
+theorem eventually_exterior {d } : z.off < d → tail «T» atTop J OVal r  X z.curve γ «T» «cap» r ≤
     (z.port d σ «T»).line j r :=
   by
   intro hd
@@ -288,7 +288,7 @@ theorem eventually_tail :
 
 theorem eventually_bounded :
     E f Window 0 f ∧ tail «T» atTop Radial 0 (z.sent γ σ lower j «T») ∧
-      Q r OVal r → z.sent γ σ lower j «T» r ≤ f r := by
+      J OVal r  z.sent γ σ lower j «T» r ≤ f r := by
   let := Icc z.B.lo <| 2 * X bandAt z.B j.val hi
   refine receipt _ ((isBand_Icc z.B.pos _: IsBand this).window_rise 0 <| z.top j.castSucc
       + |γ j.castSucc - σ
@@ -300,7 +300,7 @@ theorem eventually_bounded :
   by_cases h : r ∈ this
   rw [P rise_of_mem h]
   refine P Port.depth_le _ hc hr K trans max_le_max_left _ <|
-    sub_le_sub_right (z.curve .. |>.cap_le_line r j.castSucc) _ |>.trans J
+    sub_le_sub_right (fee z.curve cap_le_line r j.castSucc) _ |>.trans J
   rw [line_gap, sub_self, zero_mul, sub_zero]
   exact add_le_add le_rfl <| z.div_bound h.1 _
   rw [P rise_of_notMem h]
@@ -378,7 +378,7 @@ theorem reduction_le {«K» } (hK: Q j |γ j| ≤ «K») «T» {r }:
     OVal r → |z.reduction γ «T» r| ≤ «K» / r := by
   intro hr
   rw [reduction_eq, Curve.cap, Curve.cap, full, full]
-  apply abs_min_sub_min_le_max .. |>.trans
+  apply fee abs_min_sub_min_le_max trans
   simp
   have h j : |(z.curve γ «T»).line j r - X z.curve 0 «T» line j r| ≤ «K» / r
   simpa  [line_shift, abs_div, abs_of_pos hr] using div_le_div_of_nonneg_right F hK j hr.le
@@ -414,7 +414,7 @@ theorem tends_reduction :
         rcases he with he|⟨j,hj⟩
         filter_upwards [z.eventually_curve γ, z.eventually_curve 0] with «T» h h₀
         rw [reduction_eq, z.cap_zero γ h hr he.le, z.cap_zero 0 h₀ hr he.le, sub_zero]
-        exact Finset.sum_eq_zero k k indicator_of_notMem
+        exact Finset.sum_eq_zero cap indicator_of_notMem
           (he.not_ge <| P region_subset ·) _
         filter_upwards [z.eventually_cap γ hj, z.eventually_cap 0 hj] with «T» h h₀
         rw [reduction_eq, h, h₀, line_shift,

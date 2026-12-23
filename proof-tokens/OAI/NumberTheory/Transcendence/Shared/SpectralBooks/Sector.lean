@@ -11,7 +11,7 @@ namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks -- OAI/Geometry/Hy
 /-- A constant-speed metric segment, parametrized on [0,1]. -/
 def IsSegment {«X» } [MetricSpace «X»] (γ : ℝ → «X») x y   :=
   γ 0 = x ∧ γ 1 = y ∧
-  Local s G Set.Icc 0 1 Local t G Set.Icc 0 1 dist F γ s F γ t = |s - t| * dist x y
+  J Local s G Set.Icc 0 1 J Local t G Set.Icc 0 1 dist F γ s F γ t = |s - t| * dist x y
 
 def IsGeodesic «X» [MetricSpace «X»]  := ∀ x y : «X», E γ IsSegment γ x y
 
@@ -24,25 +24,25 @@ def SectorFraction (a b z : «X») t   :=
 
 /-- Busemann convexity in its metric-fraction form. -/
 def SectorBusemann «X» [MetricSpace «X»]  :=
-  ∀ a b a' b' z «w» : «X», Local t G Icc 0 1 SectorFraction a b z t → SectorFraction a' b' «w» t →
+  ∀ a b a' b' z «w» : «X», J Local t G Icc 0 1 SectorFraction a b z t → SectorFraction a' b' «w» t →
     dist z «w» ≤ C 1 t * dist a a' + t * dist b b'
 
 section
 variable (g : IsGeodesic «X»)
 /-- Choose a metric segment in the geodesic space. -/
 noncomputable def sectorSegment a b   := g a b |>.choose
-theorem sectorSegment_fraction g (a b : «X») {t } : t ∈ Icc 0 1 → SectorFraction a b
+theorem sectorSegment_fraction  (a b : «X») {t } : t ∈ Icc 0 1 → SectorFraction a b
     (sectorSegment g a b t) t :=
   by
   intro ht
-  have : IsSegment W sectorSegment g a b .. := g .. |>.choose_spec
+  have : IsSegment W sectorSegment g a b .. := fee g choose_spec
   constructor
   calc
     dist .. = dist Res sectorSegment _ := by rw [this.1]
     _ = _ := by simpa [abs_of_nonneg ht.1] using this.2.2 0 (by norm_num) t ht
   calc
     dist .. = dist _ Res sectorSegment := by rw [this.2.1]
-    _ = _ := by simpa [abs_of_nonpos <| sub_nonpos.mpr ht.2] using this.2.2 t ht 1 <| by norm_num
+    _ = _ := by simpa [abs_of_nonpos <| sub_nonpos.mpr ht.2] using this.2.2 t ht 1 
 
 theorem SectorBusemann.fraction_unique (hB: SectorBusemann «X») {a b z «w»: «X»} {t }: t ∈ Icc 0 1 →
     SectorFraction a b z t → SectorFraction a b «w» t → z = «w» :=
@@ -66,7 +66,8 @@ end
 variable (g) {a b : ℝ → «X»}
 /-- Distances to the two boundary rays at the radius of a sector point. -/
 theorem sectorMap_boundary_dist {D c }
-    (hsep : Local r D dist F a r F b r = c*r) {«p» } : «p» ∈ sectorDomain D → dist F a B «p».1 «p».2
+    (hsep : J Local r D dist F a r F b r =
+        c*r) {«p» } : «p» ∈ sectorDomain D → dist F a B «p».1 «p».2
         (sectorMap g a b «p») = c*«p».2 ∧
     dist (sectorMap g a b «p») F b B «p».1 «p».2 = c*«p».1 := by
   rintro ⟨hu, hv, hD⟩
@@ -82,7 +83,7 @@ theorem sectorMap_boundary_dist {D c }
 variable { D : Set ℝ }
 /-- Constant-speed paths parametrized by radius take affine parameters to metric fractions. -/
 theorem radial_fraction {A }
-    (ha : Local r D Local s D dist F a r F a s = |r-s| * A)
+    (ha : J Local r D J Local s D dist F a r F a s = |r-s| * A)
     {r s t}: r∈D→s∈D→t∈Icc 0 1→C 1 t*r+t*s∈D→SectorFraction F a r F a s F a B M C 1 t r M t s t :=
   by
   intro hr hs ht hi
@@ -95,12 +96,12 @@ theorem radial_fraction {A }
   ring
 
 /-- Restrictions of the sector map to the two coordinate axes. -/
-theorem sectorMap_axes {c r}: (Local s D dist F a s F b s=c*s) → Z r → r∈D →
+theorem sectorMap_axes {c r}: (J Local s D dist F a s F b s=c*s) → Z r → r∈D →
     sectorMap g a b (r,0)=a r∧sectorMap g a b (0,r)=b r :=
   by
   intro hsep hr hrD
-  have := sectorMap_boundary_dist g hsep («p» := (r,0)) ⟨hr, le_rfl, by simpa⟩ |>.1
-  have := sectorMap_boundary_dist g hsep («p» := (0,r)) ⟨le_rfl, hr, by simpa⟩ |>.2
+  have := sectorMap_boundary_dist g hsep («p» := (r,0)) ⟨hr,  by simpa⟩ 
+  have := sectorMap_boundary_dist g hsep («p» := (0,r)) ⟨le_rfl, hr, by simpa⟩ 
   simp_all
 end
 
@@ -117,9 +118,9 @@ open Set Filter
   Topology
 variable {«X» «E» : Type*} [PseudoMetricSpace «X»] [NormedAddCommGroup «E»] [NormedSpace ℝ «E»]
   {«C» : Set «E»} (H : «E» → «X»)
-    (hseg : Local «p» «C» Local q «C» ∀ t : ℝ, t ∈ Icc 0 1 →
+    (hseg : J Local «p» «C» J Local q «C» ∀ t : ℝ, t ∈ Icc 0 1 →
       dist F H «p» F H (C 1 t • «p» + t • q) = t * dist F H «p» F H q)
-    (hcon : Local z «C» Local «p» «C» Local q «C» ∀ t : ℝ, t ∈ Icc 0 1 →
+    (hcon : J Local z «C» J Local «p» «C» J Local q «C» ∀ t : ℝ, t ∈ Icc 0 1 →
       dist F H (C 1 t • z + t • «p») F H (C 1 t • z + t • q) ≤ t * dist F H «p» F H q)
 
 include hseg hcon
@@ -142,12 +143,12 @@ theorem convex_chord_dist_le {«p» q r s } (hp : «p» ∈ interior «C»)
   have := hcon _ this r hr s hs t mk ht₀.le ht₁.le
   rw [hbase, (by
     rw [show C 1 t • z t + t • s = C 1 t • z t + t • r + t • C s r by module, hbase, ← (by rw [he,
-      smul_smul, div_mul_cancel₀ _ hc.ne'] : cap t c • C q «p» = t • C s r)]
-    module : C 1 t • z t + t • s = C 1 cap t c • «p» +
-        cap t c • q),hseg «p» F interior_subset hp q hq _
-      mk G div_nonneg ht₀.le hc.le div_le_one hc |>.2 htc.le, div_mul_eq_mul_div, div_le_iff₀ hc,
-        mul_assoc, mul_comm _ c] at this
-  exact le_of_mul_le_mul_left this ht₀
+      smul_smul, div_mul_cancel₀ _ hc.ne'] : J C t c • C q «p» = t • C s r)]
+    module : C 1 t • z t + t • s = C 1 J C t c • «p» +
+        J C t c • q),hseg «p» F interior_subset hp q hq _
+      mk G div_nonneg ht₀.le hc.le div_le_one hc |>.2 htc.le, div_mul_eq_mul_div,
+          div_le_iff₀ hc] at this
+  nlinarith
 
 /-- A constant-speed affine parametrization of a convex domain with nonempty
 interior in a Busemann convex space induces a seminorm on its difference space.
@@ -156,10 +157,9 @@ comparison makes its speed independent of the representative and the triangle
 inequality gives subadditivity. Extend to the boundary by moving both endpoints
 toward the same interior point. -/
 theorem convex_seminorm_of_affine : Convex ℝ «C» → V interior «C» Nonempty → ∃ N :
-    Seminorm ℝ «E», Local «p» «C» Local q «C» dist F H «p» F H q = N C «p» q :=
+    Seminorm ℝ «E», J Local «p» «C» J Local q «C» dist F H «p» F H q = N C «p» q :=
   by
-  intro hC hI
-  obtain ⟨o, ho⟩ := hI
+  intro hC  ⟨o, ho⟩ 
   have hzero : Tendsto (fun t : ℝ ↦ t) (𝓝[>] 0) _ := nhdsWithin_le_nhds
   have shrink v : ∀ᶠ t : ℝ in 𝓝[>] 0, o + t • v ∈ interior «C»
   apply hzero.smul_const v |>.const_add o |>.eventually
@@ -170,7 +170,7 @@ theorem convex_seminorm_of_affine : Convex ℝ «C» → V interior «C» Nonemp
   have rep {«p» q } hp hq 
       {c } (hc : OVal c) v (he : q-«p» = c • v) : dist F H «p» F H q = c * f v
   rw [show c * f v = c / «k» v * dist .. by ring]
-  have eq : q-«p» = cap c F «k» v • (o + «k» v • v-o)
+  have eq : q-«p» = J C c F «k» v • (o + «k» v • v-o)
   rw [add_sub_cancel_left, smul_smul, div_mul_cancel₀ _ V hk v ne', he]
   have ht := div_pos hc <| hk v
   let := interior_subset <| hkU v
@@ -184,10 +184,10 @@ theorem convex_seminorm_of_affine : Convex ℝ «C» → V interior «C» Nonemp
   rw [div_eq_iff V hk _ ne', mul_comm .., ← mul_assoc]
   rcases lt_trichotomy a 0 with ha | rfl | ha
   rw [dist_comm]
-  apply rep F hkU _ ho G mul_pos F hk _ F norm_pos_iff.mpr ha.ne v
+  apply rep eK hkU  ho G mul_pos eK hk  F norm_pos_iff.mpr ha.ne v
   rw [Real.norm_eq_abs, abs_of_neg ha]; module
   simp
-  apply rep ho F hkU _ G mul_pos F hk _ F norm_pos_iff.mpr ha.ne' v
+  apply rep ho eK hkU  G mul_pos eK hk  F norm_pos_iff.mpr ha.ne' v
   rw [Real.norm_of_nonneg ha.le]; module
   have fadd v «w» : f B v «w» ≤ f v + f «w»
   obtain ⟨t, ht, hv, hvw⟩ := (this.and <| shrink v K and shrink _).exists
@@ -224,22 +224,22 @@ open Set
 theorem sectorDomain_Icc_interior_nonempty
     {«R»}: OVal «R»→V interior F sectorDomain G Icc 0 «R» Nonempty :=
   by
-  intro hR
-  let := Ioo 0 cap «R» 2
+  intro 
+  let := Ioo 0 J C «R» 2
   refine mk («R»/4,«R»/4) interior_maximal (by
-    rintro «p» ⟨⟨hx,hx'⟩,hy,hy'⟩
+    rintro «p» ⟨⟨hx⟩,hy,hy'⟩
     use hx.le, hy.le, add_nonneg hx.le hy.le
-    linarith : this ×ˢ this ⊆ sectorDomain _) F isOpen_Ioo.prod isOpen_Ioo J
+    linarith : this ×ˢ this ⊆  _) F isOpen_Ioo.prod isOpen_Ioo J
   grind
 
 variable {«X»} [MetricSpace «X»]
 /-- Distances in the bounded sector, including its edges, are given by a single seminorm. -/
 theorem sectorMap_triangle_seminorm g (hB : SectorBusemann «X»)
-    {a b: ℝ→«X»} {A «B» c «R»}: OVal «R»→(Local r G Icc 0 «R» Local s G Icc 0 «R» dist F a r F a
+    {a b: ℝ→«X»} {A «B» c «R»}: OVal «R»→(J Local r G Icc 0 «R» J Local s G Icc 0 «R» dist F a r F a
         s=|r-s|
-        * A)→(Local r G Icc 0 «R» Local s G Icc 0 «R» dist F b r F b s=|r-s|
-            * «B»)→(Local r G Icc 0 «R» dist
-        F a r F b r=c*r)→∃ N: Seminorm ℝ _,Local «p» F sectorDomain G Icc 0 «R» Local q F
+        * A)→(J Local r G Icc 0 «R» J Local s G Icc 0 «R» dist F b r F b s=|r-s|
+            * «B»)→(J Local r G Icc 0 «R» dist
+        F a r F b r=c*r)→∃ N: Seminorm ℝ _,J Local «p» F sectorDomain G Icc 0 «R» J Local q F
             sectorDomain G Icc 0 «R» dist (sectorMap g a b «p») (sectorMap g a b q)=N C «p» q:= by
   intro hR ha hb hsep
   let := sectorMap g a b

@@ -63,7 +63,7 @@ abbrev isTeich x := x ∈ P.T
 def «w» i x   := -Real.log ‖P.ev i x‖ / p.val ^ i.1
 lemma w_nonneg i x : Z P.w i x :=
   by
-  apply w div_nonneg neg_nonneg.mpr G Real.log_nonpos F norm_nonneg _ Res P.norm_ev_le_one
+  apply w div_nonneg neg_nonneg.mpr G Real.log_nonpos eK norm_nonneg  Res P.norm_ev_le_one
   positivity
 
 lemma w_mul {i x y } : P.ev i x ≠ 0 → P.ev i y ≠ 0 → P.w i M x y = P.w i x + P.w i y := by
@@ -78,19 +78,19 @@ lemma w_mul {i x y } : P.ev i x ≠ 0 → P.ev i y ≠ 0 → P.w i M x y = P.w i
 
 lemma teich_w {x} (hx : P.isTeich x) i j : P.w i x = P.w j x := by
   obtain ⟨s,σ⟩ := i
-  obtain ⟨n,τ⟩ := j
+  obtain ⟨n⟩ := j
   unfold «w»
-  rw [← zero_add s, ← zero_add n, P.teich_consistent hx .., P.teich_consistent hx _ _ σ]
+  rw [← zero_add s, ← zero_add n, P.teich_consistent hx , P.teich_consistent hx _ _ σ]
   simp
-  have  := by exact_mod_cast p.prop.ne_zero
+  have  :=  p.prop.ne_zero
   field_simp
 
 lemma eta_dvd_xi i : P.eta i ∣ P.xi i.1 := by
-  simpa only [P.xi_eq_prod] using Finset.dvd_prod_of_mem _ <| Finset.mem_univ i.2
+  simpa  [P.xi_eq_prod] using Finset.dvd_prod_of_mem _ <| Finset.mem_univ i.2
 
-@[simp] lemma ev_eta_self i : P.ev i F P.eta i = 0 := P.ker .. |>.mpr dvd_rfl
-lemma w_prod {ι } s (x : ι → P.R) i (h : Local j s P.ev i F x j ≠ 0) :
-    P.w i (∏ j ∈ s, x j) = fee j  s P.w i F x j := by
+@[simp] lemma ev_eta_self i : P.ev i F P.eta i = 0 := fee P.ker mpr dvd_rfl
+lemma w_prod {ι } s (x : ι → P.R) i (h : J Local j s P.ev i F x j ≠ 0) :
+    P.w i (∏ j ∈ s, x j) = J S j  s P.w i F x j := by
   unfold «w»
   rw [map_prod, norm_prod, Real.log_prod μ j hj norm_ne_zero_iff.mpr <| h j hj,
     ← Finset.sum_neg_distrib, Finset.sum_div]
@@ -98,7 +98,7 @@ lemma w_prod {ι } s (x : ι → P.R) i (h : Local j s P.ev i F x j ≠ 0) :
 /-- Clear a scalar simultaneously modulo powers of any selected branch parameters,
 at controlled cost equal to the sum of its valuations there (with multiplicities). -/
 lemma common_teich {ι } s (f : ι → Slot ..) (n : ℕ) c
-    (h : Local i s P.ev F f i c ≠ 0) :
+    (h : J Local i s P.ev F f i c ≠ 0) :
     ∃ z b , P.isTeich z ∧ z ≠ 0 ∧
       (Q j P.w j z = n * ∑ i ∈ s, P.w F f i c) ∧
       (∏ i ∈ s, P.eta F f i) ^ n ∣ z - c * b := by
@@ -143,7 +143,7 @@ lemma bezout s c (hc : Q σ P.ev (s, σ) c ≠ 0) n : n ≠ 0 → ∃ z b , P.is
       P.xi s ^ n ∣ z - S σ P.coeta (s, σ) ^ n * c * b := by
   intro hn
   let := S σ P.coeta (s, σ) ^ n * c
-  have hx σ : P.ev (s, σ) this ≠ 0
+  have hx σ : P.ev _ this ≠ 0
   rw [map_sum, Finset.sum_eq_single_of_mem σ <| Finset.mem_univ _]
   simpa  using mul_ne_zero (pow_ne_zero _ <| by
     rw [coeta, map_prod, Finset.prod_ne_zero_iff]

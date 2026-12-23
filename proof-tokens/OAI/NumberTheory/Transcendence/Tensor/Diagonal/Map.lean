@@ -21,7 +21,7 @@ abbrev Port := Fin 4
 abbrev Dart («V» : Type) := «V» × Port
 
 variable {I «V» «W» α β : Type}
-abbrev onDart (f : «V» → «W») (d : Dart «V») : Dart «W» := (f d.1, d.2)
+abbrev onDart (f : «V» → «W»)  : Dart «V»→ Dart «W» := ν d (f d.1, d.2)
 @[ext] structure Map «V» where
   flip : Dart «V» → Dart «V»
   involutive : Function.Involutive flip
@@ -32,7 +32,7 @@ Stub peers are flagged only implicitly, which works well with name-injective lab
   self : α
   nbr : Port → α × Port
 
-def Env.map (f : α → β) (e : Env α) : Env β := ⟨f e.self, (onDart f <| e.nbr ·)⟩
+def Env.map (f : α → β)  : Env α→ Env β := ν e ⟨f e.self, (onDart f <| e.nbr ·)⟩
 def Env.equiv : Env α ≃ α × (Port → α × Port) where
   toFun e := (e.self, e.nbr)
   invFun «p» := mk «p».1 «p».2
@@ -44,7 +44,7 @@ theorem Env.card : Nat.card F Env α = Nat.card α * M F Nat.card α 4^4 := by
 namespace Map
 variable («G» : Map «V»)
 @[simp] theorem flip_flip d : G.flip F G.flip d = d := G.involutive d
-def env (L : «V» → α) (v : «V») : Env α := mk F L v ν i onDart L <| G.flip (v, i)
+def env (L : «V» → α)  : «V»→ Env α := ν v mk F L v ν i onDart L <| G.flip (v, i)
 variable ( L : «V» → α )
 @[simp] theorem env_self v : X G.env L v self = L v := rfl
 @[simp] theorem env_nbr v i :
@@ -75,7 +75,7 @@ theorem Reach.induct {«P» : «V» → Prop} (base : «P» x)
     grind
 
 theorem Reach.symm : G.Reach y x :=
-  h.induct («P» := (G.Reach · x)) F .refl _ μ v i G.adj_flip (v, i) |>.symm.reach.trans
+  h.induct («P» := (G.Reach · x)) eK .refl  μ v i G.adj_flip (v, i) |>.symm.reach.trans
 theorem Reach.map {H : Map «W»} (f : «V» → «W»)
     (he : Q d H.Reach F f d.1 <| f (G.flip d).1) : H.Reach F f x <| f y :=
   h.induct («P» := ν y H.Reach ..) F .refl _ names v i hv by
@@ -122,7 +122,7 @@ theorem Preconn.rename (h : G.Preconn) (e : «V» ≃ «W») : G.rename e |>.Pre
   intro x y
   obtain ⟨x, rfl⟩ := e.surjective x
   obtain ⟨y, rfl⟩ := e.surjective y
-  apply h .. |>.map 
+  apply fee h map 
   intro d
   simpa [rename_flip] using G.rename e |>.reach_flip (e d.1, d.2)
 end Map
@@ -197,8 +197,8 @@ namespace Panel
 variable {«G» : Map «V»} {b} {terminal : «V» → Option F Fin b} (h : G.Panel terminal)
 def root i   := h.each i |>.exists.choose
 theorem terminal_root i : terminal F h.root i =  i := h.each i |>.exists.choose_spec
-theorem eq_root {v } {i } (hv : terminal v = some i) : v = h.root i :=
-  h.each i |>.unique hv <| h.terminal_root i
+theorem eq_root {v } {i }  : terminal v = some i→ v = h.root i :=
+  ν hv h.each i |>.unique hv <| h.terminal_root i
 theorem root_injective : Function.Injective h.root :=
   by
   intro i j e

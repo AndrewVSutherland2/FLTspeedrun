@@ -8,8 +8,8 @@ open Cone ProbeCalculus  NumberField
   ProbeCalculus.BProbe OAI.NumberTheory.Transcendence.Arith Profile
 variable {«K» : Type} [Field «K»] [NumberField «K»]
 /-- The embedding for markers that apply τ⁻¹. -/
-def emb (v : FinPlace «K») (τ : Gal(«K»/ℚ)) : «K» →+* ℂ_[v.resPrime] :=
-  algebraMap .. K comp v.embedding.comp τ.symm.toRingHom
+def emb (v : FinPlace «K»)  : Gal(«K»/ℚ)→ «K» →+* ℂ_[v.resPrime] :=
+  ν τ algebraMap .. K comp v.embedding.comp τ.symm.toRingHom
 theorem emb_apply v τ (x : «K») : emb v τ x = v.embedding (τ⁻¹ x) := rfl
 
 variable {v : FinPlace «K»} {κ} {L : ScaledModel v κ}
@@ -143,7 +143,7 @@ variable [Profiles]
   (hm : m ≤ b.shifts)
 include hm
 theorem of_realizesProfile (hx : L.RealizesProfile «W» c f <| τ⁻¹ • x) (hw : Window 0 f)
-    (le : Q r OVal r → g r ≤ f M W freq v κ m r) :
+    (le : J OVal r  g r ≤ f M W freq v κ m r) :
     W.SuppliesAtCut c (T.jet c.J (m,emb v τ) 1 g) <| T.push «W» x := by
   apply h.iff_realizesProfile hm hx.untwist.1 hx.untwist.2 |>.mpr
   apply hx.mono hw.toRadial (scaled_win h.pos ..).toRadial
@@ -152,7 +152,7 @@ theorem of_realizesProfile (hx : L.RealizesProfile «W» c f <| τ⁻¹ • x) (
   rw [mul_div_cancel₀ _ V freq_pos h.pos ne']
 
 theorem realizesProfile_iff τ
-    (hf : Window 0 f) (eq : Q r OVal r → g r = f M W freq v κ m r) :
+    (hf : Window 0 f) (eq : J OVal r  g r = f M W freq v κ m r) :
     L.RealizesProfile «W» c f (τ⁻¹ • x) ↔ W.Typed c.I x ∧ W.At 0 x ∧
       W.SuppliesAtCut c (T.jet c.J (m,emb v τ) 1 g) G T.push «W» x := by
   use ν hx receipt hx.untwist.1 hx.untwist.2 h.of_realizesProfile hm hx hf
@@ -170,7 +170,7 @@ variable {«p»} {b : Budget «p»} {g f f' : Strip b}
 /-- Jet profile on a band through height t (at the given
 relative-to-absolute frequency conversion factor). -/
 def Wants (g : Strip b) q  (D : Band) t   :=
-  g.Ceil t ∧ Q r OVal r → q*r ∉ D → g r = 0
+  g.Ceil t ∧ J OVal r  q*r ∉ D → g r = 0
 
 /-- Maximal leaf request, clipped to the budget. -/
 def leaf (b : Budget «p») (hq : OVal q) (a : Angle) (D : Band) (t : ℝ)  :=
@@ -180,8 +180,8 @@ variable (a : Angle)
 theorem ratio_pos : OVal C 1 a.η/2 := by linarith [a.small]
 def Lit (f : Strip b) q  (D : Band) t   :=
   ∀ {r r' }, OVal r → q*r ∈ D →
-    r' ∈ Set.Icc M cap C 1 a.η 2  r M cap B 1 a.η 2  r →
-    min M r M cap C 1 a.η 2  t b.energy ≤ r' * f r'
+    r' ∈ Set.Icc M J C C 1 a.η 2  r M J C B 1 a.η 2  r →
+    min M r M J C C 1 a.η 2  t b.energy ≤ r' * f r'
 end
 
 theorem lit_leaf (hq : OVal q) : Z t → Lit a (leaf b hq a D t) q D t := by
@@ -246,7 +246,7 @@ theorem mul_two (ht : t ≤ C 1 a.η/2 * min l «u») :
   have : Strip.Lit a ⊥  W freq v κ m D 0
   intro  ; simp
   apply T.gate_two  hm _ _ G h.leaf hm hx <| h.leaf hm hy
-  refine hg.gate J G Strip.lit_leaf _ hl this
+  refine hg.gate (J) G Strip.lit_leaf _ hl this
   simpa using ht.1
   refine hg.gate J this <| Strip.lit_leaf _ hu
   simp_all
@@ -287,7 +287,7 @@ theorem supply_of_cool { «B» t}: Z t → W.HasTapMod c t 0 x →
 
 theorem frame_one (av : Available v «P») (L : ScaledModel v κ) : OVal κ → Window 0 f → ∃ (b :
     Budget v.resPrime) («T» : Frame L.series «P» b) (g : Strip b),
-      Ready «T» ∧ 1 ≤ b.shifts ∧ Q r OVal r → g r = f M W freq v κ 1 r := by
+      Ready «T» ∧ 1 ≤ b.shifts ∧ J OVal r  g r = f M W freq v κ 1 r := by
   intro hk hf
   have «w» := hf.dilate <| freq_pos (v := v) (m := 1) hk
   obtain ⟨«M», hM⟩ := w.bdd
@@ -340,12 +340,12 @@ variable [Profiles]
 section
 variable (lower : Lower «K») (hk : OVal κ) (hu : v.abv F discr «K» = 1) (hf : Window 0 f)
 include lower hk hu hf
-theorem realizesProfile_frob_iff (low : Q r OVal r → r * f r ≤ κ * Real.log v.resPrime.val) :
+theorem realizesProfile_frob_iff (low : J OVal r  r * f r ≤ κ * Real.log v.resPrime.val) :
     L.RealizesProfile «W» c (f <| v.resPrime.val * ·) x ↔
       L.RealizesProfile «W» c f (frob v • x) := by
   obtain ⟨«P», av⟩ := lower v
   obtain ⟨b, «T», g, h, hs, hg⟩ := frame_one av L hk hf
-  have := h.realizesProfile_iff (c := c) (x := x)  F Nat.zero_le _ 1
+  have := h.realizesProfile_iff (c := c) (x := x)  eK Nat.zero_le  1
     w hf.dilate one_pos.trans F prime_one_lt v.resPrime
     <| by intro r hr; rw [freq_step, hg _ hr]
   simp at this
@@ -358,8 +358,8 @@ theorem realizesProfile_frob_iff (low : Q r OVal r → r * f r ≤ κ * Real.log
     rw [T.cap_one c.J  <| Nat.zero_le _, T.cap_one c.J  hs] : T.jet c.J (1,emb ..) .. = T.jet c.J _
       1 g)]
 
-theorem feeds_frob {s a t}: Z a → a ≤ t → (Q r OVal r → r * C F f r a ≤ κ
-    * M 2 F Real.log v.resPrime.val) → (Q r OVal r → f M v.resPrime.val r ≤ s.band.up a t r) →
+theorem feeds_frob {s a t}: Z a → a ≤ t → (J OVal r  r * C F f r a ≤ κ
+    * M 2 F Real.log v.resPrime.val) → (J OVal r  f M v.resPrime.val r ≤ s.band.up a t r) →
         L.Feeds «W» c s t x → W.HasTapMod c a 0 x → L.RealizesProfile «W» c f
             (frob v • s.σ⁻¹ • x) :=
   by
@@ -373,7 +373,7 @@ theorem feeds_frob {s a t}: Z a → a ≤ t → (Q r OVal r → r * C F f r a �
   rw [Band.mem_scale, div_inv_eq_mul, mul_comm]
   rw [← mul_smul, show frob v * s.σ⁻¹ = (twist v s.σ)⁻¹ by simp [twist],
     h.realizesProfile_iff hs _ hf hg]
-  use basal.typed, basal.floor, supply_of_cool ha basal (h.feeds F Nat.zero_le _ hx <| by
+  use basal.typed, basal.floor, supply_of_cool ha basal (h.feeds eK Nat.zero_le  hx <| by
     simp
     refine ⟨μ r hr J, names r _ hd g.cut_on D <| mt V d r mp hd⟩
     by_cases hd : r ∈ D
@@ -403,7 +403,7 @@ end
 variable {I}
 /-- All conjugates, at an iterated shift. -/
 theorem realizesProfile_iter (lower : Lower «K») (hk : OVal κ) (hu : v.abv F discr «K» = 1)
-    {f } (hf : Window 0 f) (low : Q r OVal r → r * f r ≤ κ * Real.log v.resPrime.val)
+    {f } (hf : Window 0 f) (low : J OVal r  r * f r ≤ κ * Real.log v.resPrime.val)
     (hx : ∀ σ : Gal(«K»/ℚ), L.RealizesProfile «W» c f <| σ • x) n :
     ∀ σ : Gal(«K»/ℚ), L.RealizesProfile «W» c (f <| v.resPrime.val^n * ·) <| σ • x := by
   induction n with

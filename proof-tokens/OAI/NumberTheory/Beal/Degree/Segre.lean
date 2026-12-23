@@ -19,36 +19,35 @@ theorem split (g : (∀ j : {j // j ≠ i}, «X» j) → ℝ) :
   simp only [← mul_expect,  expect_mul]
 
 theorem marginal : 𝔼 x : Q j «X» j, f F x i = 𝔼 y, f y := by
-  simpa using split i f k 1
+  simpa using split i f  1
 
-theorem deviation («μ» v : I → ℝ) (f : Q i «X» i → ℝ) (h : Q i 𝔼 y, f i y = «μ» i)
+theorem deviation («μ» v : I → ℝ) (f : J Q i «X»  ℝ) (h : Q i 𝔼 y, f i y = «μ» i)
     (hv : Q i 𝔼 y, f i y ^ 2 - «μ» i ^ 2 ≤ v i) :
     𝔼 x : Q j «X» j, |S i f i F x i| ≤
       √((S i «μ» i)^2 + S i v i) := by
   apply le_sqrt_of_sq_le
-  have := expect_mul_sq_le_sq_mul_sq univ (fun x : Q j «X» j => |S i f i F x i|) k 1
+  have := expect_mul_sq_le_sq_mul_sq univ (fun x : Q j «X» j => |S i f i F x i|)  1
   simp at this
   apply this.trans
-  rw [← sub_le_iff_le_add']
-  simp  [sq, sum_mul_sum, expect_sum_comm, ← sum_sub_distrib]
+  simp [← sub_le_iff_le_add',sq, sum_mul_sum, expect_sum_comm, ← sum_sub_distrib]
   apply sum_le_sum
-  intro i _
+  intro i 
   rw [sum_eq_single_of_mem i <| mem_univ i]
-  simpa  [sq, ← marginal  i] using hv i
+  simpa  [sq, ← marginal  ] using hv i
   intro j _ hj
   rw [sub_eq_zero]
   apply split i _ (f j p · .«mk» j hj) |>.trans
-  rw [h, marginal .., h]
+  rw [h, marginal , h]
 
 variable {«K»}
 abbrev Inputs «K» := Bool × Fin «K»
-def sign (i : Inputs «K») : ℝ := if i.1 then -1 else 1
+def sign  : Inputs «K»→ ℝ := ν i if i.1 then -1 else 1
 theorem count_lip {«k» k' : Inputs «K» → ℕ} : «k» ≤ k' → segreCount k' - segreCount «k» ≤
       S i T F k' i ℝ - S i T F «k» i ℝ := by
   intro h
   rw [sub_le_sub_iff]
   suffices segreCount k' + S i «k» i ≤ S i k' i + segreCount «k» by exact_mod_cast this
-  have b x : S i «k» _ ≤ S i k' (x,i) := sum_le_sum k k h _
+  have b x :  _ ≤ S i k' (x,i) := sum_le_sum cap h _
   simp only [segreCount, Fintype.sum_prod_type, Fintype.sum_bool]
   have := b true
   have := b false
@@ -58,7 +57,7 @@ theorem count_ge («k» : Inputs «K» → ℕ) :
     S i T F «k» i ℝ - |∑ i, sign i * «k» i| - 2*segreLoss «K» ≤ 2*segreCount «k» := by
   have := Nat.cast_le (α := ℝ).mpr (by
     unfold segreCount
-    omega : min (S i «k» (false,i)) (S i «k» (true,i)) ≤ segreCount «k» + segreLoss «K»)
+    omega : min (S i «k» (false,i)) S i «k» (true,i) ≤ segreCount «k» + segreLoss «K»)
   simp [Fintype.sum_prod_type, sign] at this ⊢
   grind
 
@@ -73,16 +72,16 @@ theorem bound_le_mean (he : Z e) (hb : OVal b) (d : Inputs «K» → ℕ) (n : �
   let y i («w» : WeakComposition n <| d i) := w.val 0/b
   have hy i : 𝔼 «w», y i «w» = «μ» i
   simp [y, «μ», div_eq_mul_inv, ← expect_mul, WeakComposition.expect_val]
-  let v i := «μ» i * B F «μ» i cap 1 b
+  let v i := «μ» i * B F «μ» i J C 1 b
   have hv i : 𝔼 «w», (sign i * y i «w»)^2 - (sign i * «μ» i)^2 ≤ v i
   simp only [mul_pow, (by unfold sign; norm_num : sign i ^ 2 = 1), one_mul, y,  div_pow]
   rw [← expect_div, sub_le_iff_le_add]
-  apply X div_le_div_of_nonneg_right Res WeakComposition.expect_sq_le F sq_nonneg _ trans
+  apply X div_le_div_of_nonneg_right Res WeakComposition.expect_sq_le eK sq_nonneg  trans
   apply le_of_eq
   ring
   calc
     _ ≤ 𝔼 m : Keys ..,
-      e/2 * (S i y i F m i - |S i sign i * y i F m i| - 2*segreLoss «K»*cap 1 b) := by
+      e/2 * (S i y i F m i - |S i sign i * y i F m i| - 2*segreLoss «K»*J C 1 b) := by
       rw [← mul_expect, expect_sub_distrib, Fintype.expect_const, expect_sub_distrib,
         expect_sum_comm]
       apply mul_le_mul_of_nonneg_left _ <| div_nonneg he <| by norm_num
@@ -110,18 +109,18 @@ end OAI.NumberTheory.Beal.Degree.Segre
 namespace OAI.NumberTheory.Beal.Degree
 open Segre Cone Filter
 theorem segreTheory [Costs] : SegreTheory where
-  bound {«B»} _ _ {«p» Ω} «u» L b rate {«J»} _ _ {«K»} «S» d h s a e «M» hs hes he ha ex bonus := by
+  bound _ _ _ {«p» Ω} «u» L b rate _ _ _ {«K»} «S» d h s a e «M» hs hes he ha ex bonus := by
     let «T» : Trial .. := .«mk» «u» L b rate «S» d h _ (k hs) _ ex
     let g ω j («k» : Inputs «K» → ℕ) := e j / b ω * segreCount «k»
     rw [Finset.mul_sum]
     apply le_trans _ <| T.gain «M» g (bound <| e ·)
       (k (by
         unfold bound
-        fun_prop : Continuous <| bound  _).continuousAt) bonus J
+        fun_prop : Continuous   _).continuousAt) bonus J
     exact Asymptotic.const_le.mpr <| Finset.sum_le_sum μ j _ (P bound_zero <| ha j).ge
     filter_upwards [rate.1.eventually <| eventually_gt_atTop 0] with ω hb
     intro j
-    refine mk J names d n _ bound_le_mean F he j hb ..
+    refine mk (J) names d n _ bound_le_mean F he j hb ..
     intro «k» l hkl
     simp only [net,  Trial.scores, «T», ← Finset.sum_mul]
     have := he j

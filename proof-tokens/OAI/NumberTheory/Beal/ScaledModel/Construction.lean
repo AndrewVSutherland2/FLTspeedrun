@@ -30,7 +30,7 @@ def ofPrices {I } («u» : Ultrafilter I) («P» : I → PriceAt «B») (b t : I
   «u»
   lab i := P LocalModel.make (by
     rw [← map_natCast emb, av_emb]
-    exact Real.rpow_lt_one F v.abv.nonneg _ v.abv_resPrime_lt_one <| t_pos i)
+    exact Real.rpow_lt_one eK v.abv.nonneg  v.abv_resPrime_lt_one <| t_pos i)
     hq _
   b
   t

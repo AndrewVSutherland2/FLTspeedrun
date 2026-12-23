@@ -1,4 +1,4 @@
-import OAI.M98
+import OAI.M88
 import OAI.NumberTheory.Beal.Cone.Environment
 import OAI.NumberTheory.Beal.Gauss.Sign
 -- Revised for ShortFLT9, adapted from OpenAI.

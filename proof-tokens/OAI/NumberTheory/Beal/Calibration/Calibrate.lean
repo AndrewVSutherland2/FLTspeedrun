@@ -1,6 +1,6 @@
-import OAI.M204
-import OAI.M213
-import OAI.M216
+import OAI.M260
+import OAI.M270
+import OAI.M277
 import OAI.NumberTheory.Beal.Degree.Segre
 import OAI.NumberTheory.Beal.Segre
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -35,10 +35,10 @@ def fwd := Act.pure s r.U r.t
 def bwd := Act.neg s r.U r.t r.T
 variable [Finite «X»] [Nonempty «X»]
   (a )
-def taps (h : Letter s.m → ℝ) (m : ℕ) : Read L k A :=
-  Finset.univ.sup ν i Read.tapMod r.c F h i m (r.ans a · i)
+def taps (h : Letter s.m → ℝ)  : ℕ→ Read L k A :=
+  ν m Finset.univ.sup ν i Read.tapMod r.c F h i m (r.ans a · i)
 def path : Read L k A := r.taps a (r.d + a.h ·) 0
-def endpt (m : ℕ) : Read L k A := r.path a ⊔ r.taps a (k r.H) m
+def endpt  : ℕ→ Read L k A := ν m r.path a ⊔ r.taps a (k r.H) m
 
 def price (a : Act «K» s.m) (m : ℕ)  :=
   S i r.c.J.mass * M C r.H B r.d F a.h i (finrank ℚ «K» * log m)
@@ -84,7 +84,7 @@ lemma has_trans i {t m } (hy : W.HasTapMod r.c t m
       μ «k» «w» r.ans r.fwd G x «k» «w» p .inl .inl j) :
     W.HasTapMod r.c t M m r.T.N μ «k» «w» r.ans r.bwd G x «k» «w» p .inl .inr i := by
   simp only [r.trans_eq]
-  exact hy.natCast_mul _ K add hasTapMod_pointwise_sum μ j _ V V hc j dvd F dvd_zero _ mul_left _
+  exact hy.natCast_mul _ K add hasTapMod_pointwise_sum μ j _ V V hc j dvd eK dvd_zero  mul_left _
 
 lemma basis_change {a } (ha : IsUnit a.mat) {t m }
     (h : Q i W.HasTapMod r.c t m μ «k» «w» r.ans a G x «k» «w» i) b i :
@@ -94,7 +94,7 @@ lemma basis_change {a } (ha : IsUnit a.mat) {t m }
 /-- Hybrid recoverability at any exact depth. -/
 lemma recover {t } (h : Q i W.HasTapMod r.c t 0 μ «k» «w» r.hybrid G x «k» «w» i)
     a i : W.HasTapMod r.c t 0 μ «k» «w» r.ans a G x «k» «w» i := by
-  apply r.basis_change r.fwd_unit ..
+  apply r.basis_change r.fwd_unit 
   rintro ((j | j) | j)
   exact h p .inl .inl j
   have := h p .inl .inr j
@@ -102,7 +102,7 @@ lemma recover {t } (h : Q i W.HasTapMod r.c t 0 μ «k» «w» r.hybrid G x «k�
   apply HasTapMod.of_mul (a := r.T.N) _ <| by exact_mod_cast r.T.pos.ne'
   exact (this.sub <| hasTapMod_pointwise_sum 
     μ «k» _ h w .inl .inl «k» K mul_left r.T.A ..).congr
-        <| .of_forall k funext k add_sub_cancel_right ..
+        <| .of_forall k  add_sub_cancel_right ..
   exact h <| .inr j
 end
 
@@ -144,7 +144,7 @@ lemma bundle_le_mid i : r.bundle i r.d F r.hi i F r.lo i ≤ r.mid (L := L) :=
   Finset.le_sup (f := ν i r.bundle ..) <| Finset.mem_univ i
 lemma base_le_mid a m i :
     Read.tapMod r.c r.d m (r.ans a · i) ≤ r.mid (L := L) := by
-  refine Read.le_iff.mpr names «W» x hx World.sees_tapMod_of Res r.typed_ans hx.assigns J
+  refine  names «W» x hx World.sees_tapMod_of Res r.typed_ans hx.assigns J
   exact r.recover (ν j (r.sees_bundle hx.assigns K mp hx.mono <|
       r.bundle_le_mid j).1) .. K dvd dvd_zero _
 
@@ -157,9 +157,9 @@ def testPrice :=
 permit summing over the rows. -/
 theorem polar :
     ∃ «S» : Read L _,
-      Read.Interp cap 1 2 G r.endpt r.fwd r.m F r.path r.bwd «S» ∧
+      Read.Interp J C 1 2 G r.endpt r.fwd r.m F r.path r.bwd «S» ∧
       X r.endpt .idle r.M UB «S»
-        G Asymptotic.const «u» C G r.price .idle r.M cap B G r.price r.fwd r.m M r.c.J.mass
+        G Asymptotic.const «u» C G r.price .idle r.M J C B G r.price r.fwd r.m M r.c.J.mass
             (C r.U r.t * 2 * finrank ℚ «K» * log r.T.N) 2 :=
             (by
               simp only [testPrice, Finset.sum_sub_distrib, ← Finset.sum_div,
@@ -182,10 +182,10 @@ theorem polar :
                   have hz := r.basis_change r.fwd_unit hm r.bwd i
                   refine receipt J hz J
                   rcases i with ((i | i) | i)
-                  exact hp _
+                  tauto
                   simpa  [hybrid] using
                     r.has_trans i F hp _ ν j hc j K mono add_le_add le_rfl r.hU
-                  exact hp _
+                  tauto
                   rcases i with ((i | i) | i)
                   simpa [mult] using hz.mono r.hH
                   exact r.has_trans i (hm _ |>.mono r.hH) hc
@@ -197,19 +197,19 @@ theorem polar :
                   have ha := hx.assigns
                   rw [path, r.sees_taps ha] at hx
                   rw [r.sees_bundle ha]
-                  refine receipt J w V hx _ dvd dvd_zero _ hx _ K dvd dvd_zero _
+                  refine receipt (J) w V hx _ dvd dvd_zero _ hx _ K dvd dvd_zero _
                   rcases i with ((i | i) | i)
                   refine r.basis_change r.bwd_unit (ν j hx j |>.mono J) ..
                   rw [r.bwd_h, r.bwd_h]
                   exact add_le_add le_rfl <| neg_le_neg (r.fwd_h j).2
-                  exact hx _
+                  tauto
                   simp [hybrid,r.z_eq,hx]: r.bundle  i B r.d F r.bwd.h i B r.d F r.bwd.h i
                       B r.d F r.bwd.h i ≤ r.path r.bwd)) le_rfl
               intro i _
               exact ((Read.interp_tapMod F r.typed_hybrid _ <| by rw [r.bwd_h]; ring).sup
                 <| Read.interp_tapMod Res r.typed_ans <| by rw [r.bwd_h, hi]; ring).sup
                 <| Read.interp_tapMod Res r.typed_ans <| by rw [r.bwd_h, lo]; ring : Read.Interp
-                    cap 1 2 G r.endpt r.fwd r.m F r.path r.bwd r.mid ), by
+                    J C 1 2 G r.endpt r.fwd r.m F r.path r.bwd r.mid ), by
               refine (by
                 rw [map_sum]
                 exact (Read.ub_finset_sup fun i _ => by
@@ -219,7 +219,7 @@ theorem polar :
                     grind [hi, lo]
                   have hd : r.m * r.mult i ∣ r.M := mul_dvd_mul_left _ (by
                     rcases i with ((i | i) | i) <;> simp [mult]) |>.trans r.hm
-                  have hd' : r.m ∣ r.M := dvd_mul_right .. |>.trans hd
+                  have hd'  := dvd_mul_right .. |>.trans hd
                   have t := r.typed_ans r.bwd i
                   -- Raise from the recovered baseline in three intervals, using
                   -- precision m*mult, m, and finally no side precision.
@@ -237,7 +237,7 @@ theorem polar :
                   apply le_of_eq
                   unfold lo hi testPrice
                   ring).mono le_rfl
-                  <| Finset.sup_le k k le_rfl : r.taps .. |>.UB
+                  <| Finset.sup_le cap le_rfl : r.taps .. |>.UB
                   ..).sup_left _|>.mono G sup_le_sup le_rfl J <| sup_le J le_rfl
               intro «W» x hx
               have ha := hx.assigns
@@ -256,11 +256,11 @@ variable {«K»} [Field «K»] [NumberField «K»]
 /-- Aggregating interpolations with upgrade allowances. -/
 lemma aggregate {ι } {«u» : Ultrafilter ι} {L «X» } [Finite «X»] [Nonempty «X»] {A : Env «X»}
     {«J» : Type} [Fintype «J»] {«P» «Q» «R» : «J» → Read ..} {f : «J» → ℝ}
-    (h : Q j E «S» Read.Interp cap 1 2 F «P» j F «Q» j «S» ∧
+    (h : Q j E «S» Read.Interp J C 1 2 F «P» j F «Q» j «S» ∧
       V «R» j UB «S» G Asymptotic.const «u» F f j)
     («B» : Read L k A) :
     («B» ⊔ Finset.univ.sup «R»).cost ≤
-      T cap 1 2 ℝ • («B» ⊔ Finset.univ.sup «P»).cost + T cap 1 2 ℝ •
+      T J C 1 2 ℝ • («B» ⊔ Finset.univ.sup «P»).cost + T J C 1 2 ℝ •
           («B» ⊔ Finset.univ.sup «Q»).cost +
       Asymptotic.const «u» S j f j := by
   choose «S» hI hU using h
@@ -273,7 +273,7 @@ lemma aggregate {ι } {«u» : Ultrafilter ι} {L «X» } [Finite «X»] [Nonemp
 
 /-- Renormalizing the aggregate inequality. -/
 lemma normalize {x y z «p» q d b: ℝ}: OVal d → x ≤ 1 / 2 * y + 1 / 2 * z
-    + C M d «p» cap B M d q M d b 2 → 2 * C cap x d «p» + b ≤ y / d - q + z / d :=
+    + C M d «p» J C B M d q M d b 2 → 2 * C J C x d «p» + b ≤ y / d - q + z / d :=
   by
   intro hd h
   field_simp

@@ -86,8 +86,8 @@ def teich : «R» →*₀ «W» «p» s «R» := {
   map_zero' := by simp }
 
 /-- Truncate to shorter length. -/
-def trunc {t } (h : t ≤ s) : «W» «p» s «R» →+* «W» «p» t «R» :=
-  ofDesc (ν x «mk» (x.slot <| Fin.castLE h ·)) ofFull k rfl
+def trunc {t }  : t ≤ s→ «W» «p» s «R» →+* «W» «p» t «R» :=
+  ν h ofDesc (ν x «mk» (x.slot <| Fin.castLE h ·)) ofFull k rfl
 @[simp] theorem slot_zero j : (0 : «W» «p» s «R»).slot j = 0 := by
   rw [← map_zero ofFull, slot_ofFull, WittVector.zero_coeff]
 variable {«F» } [FunLike «F» ..] [RingHomClass «F» «R» «S»] (f : «F»)
@@ -106,7 +106,7 @@ open WittVector MvPolynomial
 /-- Multiplication by a Teichmüller representative acts diagonally. -/
 theorem slot_teich_mul r (x : «W» «p» s «R») j :
     (teich r * x).slot j = r^ «p»^j.val * x.slot j := by
-  have auxLemma r (x : WittVector «p» «R») :
+  have auxLemma  (x : WittVector «p» «R») :
     teichmuller «p» r * x = _
   have := IsPoly₂.comp  (hf := (by
     use (if · = 0 then «X» 0 else 0)
@@ -127,5 +127,5 @@ theorem slot_teich_mul r (x : «W» «p» s «R») j :
   assumption
   obtain ⟨x,rfl⟩ := ofFull_surjective x
   change (ofFull G teichmuller «p» r * _).slot _ = _
-  rw [← map_mul, auxLemma]
-  rfl
+  simp [← map_mul, auxLemma]
+  

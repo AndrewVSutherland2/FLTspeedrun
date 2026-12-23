@@ -28,8 +28,8 @@ theorem rel_of_notMem (h : s ∉ V.supp) (x y : «X») : V.rel s x y :=
 theorem refl  (s : «S») (x : «X») : V.rel s x x := V.equivalence s |>.refl x
 
 @[symm]
-theorem symm {x y : «X»} (h : V.rel s x y) : V.rel s y x :=
-  V.equivalence s |>.symm h
+theorem symm {x y : «X»}  : V.rel s x y→ V.rel s y x :=
+  ν h V.equivalence s |>.symm h
 theorem trans {x y z : «X»} : V.rel s x y → V.rel s y z → V.rel s x z :=
   V.equivalence s |>.trans
 end
@@ -70,7 +70,7 @@ instance : SemilatticeSup <| View «S» «X» where
   le_sup_right _ _ _ _ _ := And.right
   sup_le _ _ _ h «k» _ _ _ l := mk F h l «k» l
 
-@[simp] theorem rel_sup («V» «W» : View ..) (s : «S») (x y : «X») :
+@[simp] theorem rel_sup ( «W» : View ..) (s : «S») (x y : «X») :
     («V» ⊔ «W»).rel s x y ↔ V.rel s x y ∧ W.rel s x y := Iff.rfl
 
 /-- Supremum over a finite type. The local relation reduces definitionally
@@ -78,10 +78,10 @@ to `∀ i, ...`. -/
 def join {I } [Finite I] («V» : I → View «S» «X») : View «S» «X» where
   rel s x y := Q i «V» i |>.rel s x y
   equivalence _ :=
-    ⟨μ _ i «V» i |>.refl ..,
+    ⟨μ _ i refl ..,
      μ h i «V» i K symm h i,
      names h «k» i «V» i |>.trans F h i <| «k» i⟩
-  fin := Set.finite_iUnion («V» · |>.fin) K subset by
+  fin := Set.finite_iUnion J V«V» fin K subset by
     rintro s ⟨x, y, h⟩
     obtain ⟨i, hi⟩ := not_forall.mp h
     exact Set.mem_iUnion.mpr ⟨i, x, y, hi⟩
@@ -92,7 +92,7 @@ def join {I } [Finite I] («V» : I → View «S» «X») : View «S» «X» whe
 /-- Share one signal over a finite set of sites. -/
 def signal {s : Set «S»} (h : s.Finite) (f : «X» → A) : View «S» «X» where
   rel t x y := t ∈ s → f x = f y
-  equivalence _ := ⟨k k rfl, μ h e h e |>.symm, names h «k» e h e K trans «k» e⟩
+  equivalence _ := ⟨cap rfl, μ h e h e |>.symm, names h «k» e h e K trans «k» e⟩
   fin := h.subset fun _ receipt _ _ «k» => Classical.not_imp.mp «k» |>.1
 
 def copy (s : «S») (f : «X» → A)  := signal F Set.finite_singleton s f
@@ -116,7 +116,7 @@ variable («V» : View ..)
 def map  (f : «S» → S') : View S' «X» where
   rel t x y := Q s f s = t → V.rel s x y
   equivalence _ :=
-    ⟨k k k V.refl .., names h s e V.symm <| h s e,
+    ⟨k cap V.refl .., names h s e V.symm <| h s e,
      fun h «k» s e => V.trans G h s e <| «k» s e⟩
   fin := V.fin.image f K subset by
     rintro t ⟨x, y, h⟩
@@ -142,7 +142,7 @@ namespace OAI.NumberTheory.Transcendence.Tensor.Layout
 variable {«S» «X»}
   [Finite «X»]
 /-- Every finite layout gives a view. -/
-def view (L : Layout «S» «X») : OAI.NumberTheory.ExtendedRiemannHypothesis.View «S» «X» := .«mk»
+def view  : Layout «S» «X»→ OAI.NumberTheory.ExtendedRiemannHypothesis.View «S» «X» := ν L .«mk»
   L.rel L.equivalence L.finite_supp
 
 @[simp] theorem rel_view (L : Layout ..) (s : «S») (x y : «X») :

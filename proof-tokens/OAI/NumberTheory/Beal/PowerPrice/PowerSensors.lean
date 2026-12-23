@@ -25,8 +25,8 @@ def scale g   :=
 variable [Each Fintype ι] {«B»  : Type} [CommRing «B»] 
 /-- The input to the power leg of sensor `s`, evaluated in a field (or
 polynomial ring) `B`. -/
-def signal (e : A →+* «B») (z : Q s ι s → «B») s x   := S i z s i * e W R.coeff s i x
-lemma signal_typed {I } (h : R.Typed I) e (z : Q s ι s → «B») s :
+def signal (e : A →+* «B») (z : J Q s ι  «B») s x   := S i z s i * e W R.coeff s i x
+lemma signal_typed {I } (h : R.Typed I) e (z : J Q s ι  «B») s :
     R.env.Typed F I s <| R.signal e z s := by
   intro x x' hr
   simp  [signal, h s _ hr]

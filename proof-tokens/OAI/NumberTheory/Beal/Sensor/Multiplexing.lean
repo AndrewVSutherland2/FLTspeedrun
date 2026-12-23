@@ -15,12 +15,12 @@ section
 variable («B» : Band)
 /-- Ratio below one. -/
 def ratio := B.lo / B.hi
-theorem ratio_pos «B» : OVal ratio «B» := div_pos B.pos B.hi_pos
-theorem ratio_lt «B» : ratio «B» < 1 := div_lt_one B.hi_pos |>.mpr B.lt
+theorem ratio_pos  : OVal ratio «B» := div_pos B.pos B.hi_pos
+theorem ratio_lt  : ratio «B» < 1 := div_lt_one B.hi_pos |>.mpr B.lt
 
 /-- Band in slot number `j`. -/
 def bandAt (j : ℕ)  :=
-  B.scale (ratio «B»^j)⁻¹ p inv_pos.mpr pow_pos F ratio_pos _ _
+  B.scale (ratio «B»^j)⁻¹ p inv_pos.mpr pow_pos eK ratio_pos _ 
 end
 theorem bandAt_lo «B» j :
     X bandAt «B» j lo = B.lo / ratio «B»^j := by simp [bandAt, div_eq_inv_mul]
@@ -47,11 +47,11 @@ theorem prob_pos : OVal prob «B» j := by
   apply mul_pos <| pow_pos F ratio_pos «B» _
   split <;> linarith [ratio_lt «B»]
 
-theorem prob_zero «B» : prob «B» T 0 F Fin B N 2 = 1 - ratio «B» := by simp [prob]
+theorem prob_zero  : prob «B» T 0 F Fin B N 2 = 1 - ratio «B» := by simp [prob]
 theorem prob_succ : prob «B» j.succ = ratio «B» * prob «B» j := by
   simp [prob, pow_succ',   mul_assoc]
 
-theorem sum_prob «B» N : ∑ j : Fin <| u N, prob «B» j = 1 := by
+theorem sum_prob  N : ∑ j : Fin  u N, prob «B» j = 1 := by
   induction N with
   | zero => simp [prob]
   | succ N ih => simp [Fin.sum_univ_succ, prob_zero, prob_succ, ← Finset.mul_sum, ih]
@@ -107,7 +107,7 @@ broken), to calculate the cost of the part above the cap.
 
 /-- How far above floor `a` we need the input, to hear the profile `f`
 on an output after scaling of valuation `d`. -/
-def listen a d  (f : ℝ → ℝ) r   := max 0 <| f r - B a cap d r
+def listen a d  (f : ℝ → ℝ) r   := max 0 <| f r - B a J C d r
 
 section
 variable {a d f r}
@@ -116,7 +116,7 @@ theorem radial_listen (ha : Z a) (hd : Z d) (hf : Radial 0 f) : Radial 0 <| list
   hf.of_le
     w measurable_const.max hf.measurable.sub w measurable_const.add measurable_const.div
         measurable_id'
-    (k k le_max_left ..)
+    (cap le_max_left ..)
     μ _ hr max_le F hf.le hr
       <| sub_le_self _ <| add_nonneg ha <| div_nonneg hd hr.le
 
@@ -200,7 +200,7 @@ theorem radial_resid : Radial 0 c.resid :=
 /-- Listening to the full profile gives another hinge. -/
 theorem listen_full (hr : OVal r) j :
     listen F c.level j F c.slope j c.full r =
-      max 0 C C c.H F c.level j cap B c.Q F c.slope j r := by
+      max 0 C C c.H F c.level j J C B c.Q F c.slope j r := by
   have : Z c.level j + c.slope j / r := h.line_nonneg hr j
   grind [listen, full]
 
@@ -219,7 +219,7 @@ theorem sum_savings : OVal r → S j (listen F c.level j F c.slope j c.full r -
       listen F c.level j F c.slope j F c.comp j r) = c.resid r := by
   intro hr
   rw [Finset.sum_eq_single_of_mem F c.pivot r <| Finset.mem_univ _]
-  have := h.line_nonneg hr <| c.pivot r
+  have := h.line_nonneg hr 
   rw [resid, «cap»,  lid_eq]
   grind [listen, comp, line]
   grind [listen, comp]
@@ -250,7 +250,7 @@ def channel r   :=
   if lower → ∀ «k» ≠ j, c.cap r ≤ p.line «k» r then c.cap r else 0
 
 /-- Depth at the input. -/
-def depth : ℝ → ℝ := listen F p.level j F p.slope j <| p.channel c lower
+def depth  := listen F p.level j F p.slope j <| p.channel c lower
   j
 end
 structure Valid  where
@@ -274,10 +274,10 @@ theorem radial_channel : Radial 0 <| p.channel c lower j := by
   exact .iInter k .iInter ν «k» .iInter k measurableSet_le c.measurable_cap
       p measurable_const.add measurable_const.div measurable_id'
 
-theorem depth_le (hr : OVal r) : p.depth c lower j r ≤ max 0 (c.cap r - p.line j r) :=
-  max_le_max_left _ <| sub_le_sub_right (p.channel_le lower j hc hr) _
-theorem depth_zero (hr : OVal r) (h : c.cap r ≤ p.line j r) :
-    p.depth c lower j r = 0 := listen_eq_zero.mpr <| p.channel_le lower j hc hr |>.trans h
+theorem depth_le  : OVal r→ p.depth c lower j r ≤ max 0 (c.cap r - p.line j r) :=
+  ν hr max_le_max_left _ <| sub_le_sub_right (p.channel_le lower j hc hr) _
+theorem depth_zero  : OVal r→ c.cap r ≤ p.line j r→
+    p.depth c lower j r = 0 := μ hr h listen_eq_zero.mpr <| p.channel_le lower j hc hr |>.trans h
 end
 
 variable {«p»}
@@ -285,8 +285,8 @@ variable {«p»}
 include hp
 theorem Valid.radial_depth (hc : c.Valid) : Radial 0 <| p.depth c lower j :=
   radial_listen F hp.level j F hp.slope j <| p.radial_channel lower j hc
-theorem Valid.line_nonneg (hr : OVal r) : Z p.line j r :=
-  add_nonneg F hp.level j <| div_nonneg F hp.slope j hr.le
+theorem Valid.line_nonneg  : OVal r→ Z p.line j r :=
+  ν hr add_nonneg F hp.level j <| div_nonneg F hp.slope j hr.le
 theorem Valid.listen_other {«k» } : «k» ≠ j → OVal r → listen F p.level «k» F p.slope «k»
     W p.channel c true j r = 0 :=
   by
@@ -311,7 +311,7 @@ abbrev TapList «X» := Multiset <| BareTap «X»
 
 namespace TapList
 variable {«X» Y}
-def ask (f : «X» → Y) (h : ℝ) : TapList «X» := {.«mk» Y f h}
+def ask (f : «X» → Y)  : ℝ→ TapList «X» := ν h {.«mk» Y f h}
 def scale (g : ℝ) : TapList «X» →+ TapList «X» :=
   Multiset.mapAddMonoidHom ν t { t with h := g * t.h }
 @[simp] theorem scale_ask g (f : «X» → Y) h :

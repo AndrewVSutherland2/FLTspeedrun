@@ -1,4 +1,4 @@
-import OAI.M163
+import OAI.M154
 import OAI.NumberTheory.Beal.JetBounds.Cover
 import OAI.NumberTheory.Beal.Jets.LateGhost
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -47,7 +47,7 @@ omit [NumberField «K»]
 variable {«B» : Type} [CommRing «B»] (f : A →+* «B») (g : 𝓞 «K» →+* «B»)
 /-- Lift a pair of ring homomorphisms, for either stage or prism coefficients. -/
 def pair : A ⊗[ℤ] 𝓞 «K» →+* «B» :=
-  (Algebra.TensorProduct.lift f.toIntAlgHom g.toIntAlgHom k k Commute.all ..).toRingHom
+  (Algebra.TensorProduct.lift f.toIntAlgHom g.toIntAlgHom cap Commute.all ..).toRingHom
 
 lemma pair_l x : pair f g W algebraMap A _ x = f x := by
   change f x * g 1 = _
@@ -87,7 +87,7 @@ variable {«p» «K» } [Field «K»] [NumberField «K»]
 variable (σ : Branch «p» «K»)
 lemma branch_norm (x : 𝓞 «K») : ‖σ x‖ ≤ 1 := by
   rw [← PPlace.abv_ofHom «p»]
-  exact PPlace.ofHom .. |>.val.abv_le_one x
+  exact fee PPlace.ofHom val.abv_le_one x
 
 omit [NumberField «K»] in
 def restriction : 𝓞 «K» →+* ℂ_[«p»] := σ.comp <| algebraMap ..
@@ -96,7 +96,7 @@ lemma branch_ext {σ τ : Branch «p» «K»} (h : ∀ x : 𝓞 «K», σ x = τ
 
 variable («p» «K») in
 def arithBasis : Basis G Branch «p» «K» ℤ <| 𝓞 «K» :=
-  Module.finBasis .. |>.reindex (Fintype.equivFinOfCardEq
+  fee Module.finBasis reindex (Fintype.equivFinOfCardEq
     <| by simp [RingOfIntegers.rank, NumberField.Embeddings.card]).symm
 
 variable («p» «K») in
@@ -131,11 +131,11 @@ lemma unram_ext (hd : ‖(discr «K» : ℂ_[«p»])‖ = 1)
      μ i j mk _ branch_norm i <| arithBasis «p» «K» j
   by_contra hn
   apply V (by
-    rw [Local.isUnit_iff_norm, ← sq_eq_sq₀ F norm_nonneg _ zero_le_one, one_pow]
+    rw [Local.isUnit_iff_norm, ← sq_eq_sq₀ eK norm_nonneg  zero_le_one, one_pow]
     change ‖algebraMap _ ℂ_[«p»] this.det‖ ^ 2 = 1
     rw [RingHom.map_det, ← norm_pow]
     exact (congrArg norm <|
-        branch_det («p» := «p») ).trans hd : IsUnit this.det).map F residue _ ne_zero
+        branch_det («p» := «p») ).trans hd : IsUnit this.det).map eK residue  ne_zero
   rw [RingHom.map_det]
   refine Matrix.det_zero_of_row_eq hn <| funext ν j J
   change P residue = P residue
@@ -162,8 +162,8 @@ lemma pair_ext {f g : F.R «K» →+* «S»} (hi : Q x f G F.incl «K» x = g G 
     (hc : Q x f G F.const «K» x = g G F.const «K» x) : f = g :=
   Algebra.TensorProduct.ringHom_ext F RingHom.ext hi <| RingHom.ext hc
 
-def ev (s : ℕ) (σ : Branch «p» «K») : F.R «K» →+* ℂ_[«p»] :=
-    Over.pair F F.atShift s <| restriction σ
+def ev  : ℕ→ Branch «p» «K»→ F.R «K» →+* ℂ_[«p»] :=
+    μ s σ Over.pair F F.atShift s <| restriction σ
 @[simp] lemma ev_incl s σ x :
     F.ev s σ G F.incl «K» x = F.atShift s x := Over.pair_l ..
 @[simp] lemma ev_const s σ x : F.ev s σ G F.const «K» x = σ x := Over.pair_r ..
@@ -176,14 +176,14 @@ lemma norm_ev_le x : ‖F.ev s σ x‖ ≤ 1 := by
   | tmul a b =>
     change ‖F.atShift s a * σ b‖ ≤ 1
     simp
-    exact mul_le_of_le_one_left F norm_nonneg _ Res F.norm_atShift_le K trans branch_norm ..
+    exact mul_le_of_le_one_left eK norm_nonneg  Res F.norm_atShift_le K trans branch_norm ..
   | add x y hx hy =>
     simpa   using IsUltrametricDist.norm_add_le_max .. K trans max_le hx hy
 
 lemma norm_ev_le_of_dvd {x y} (h : x ∣ y) : ‖F.ev s σ y‖ ≤ ‖F.ev s σ x‖ := by
   obtain ⟨_, rfl⟩ := h
   rw [map_mul, norm_mul]
-  exact mul_le_of_le_one_right F norm_nonneg _ <| F.norm_ev_le ..
+  exact mul_le_of_le_one_right eK norm_nonneg  <| F.norm_ev_le ..
 end
 
 variable («K») in
@@ -257,7 +257,7 @@ lemma kernel_prod_bound {s} {σ : Branch «p» «K»} {x} : F.ev s σ x = 0 → 
   apply F.dvd_of_atShift
   simpa  [F.shift_norm] using Finset.prod_eq_zero F Finset.mem_univ σ h
   rw [norm_prod_ev, hz, map_mul, norm_mul, norm_succ_ξ]
-  exact mul_le_of_le_one_right F norm_nonneg _ <| F.norm_atShift_le ..
+  exact mul_le_of_le_one_right eK norm_nonneg  <| F.norm_atShift_le ..
 end Fontaine
 
 namespace Fontaine
@@ -310,7 +310,7 @@ lemma mismatch s {σ τ : Branch «p» «K»} (h : ¬ Match σ τ) :
   let := F.test s σ y * F.incl «K» (F.br u s (F.ev u s τ <| F.test s σ y)⁻¹)
   obtain ⟨n,hn,hp'⟩ := eventually_gt_atTop 0 |>.and (by
     refine eventually_all.mpr ν υ eventually_all.mpr ν hu J
-    apply tendsto_pow_atTop_nhds_zero_of_lt_one F norm_nonneg _ ?_.eventually
+    apply tendsto_pow_atTop_nhds_zero_of_lt_one eK norm_nonneg  ?_.eventually
       p gt_mem_nhds rad_pos σ
     calc
       _ ≤ ‖ _‖ := P F.norm_ev_le_of_dvd <| dvd_mul_right ..
@@ -323,8 +323,8 @@ lemma mismatch s {σ τ : Branch «p» «K»} (h : ¬ Match σ τ) :
   rw [map_pow, map_mul, ev_incl, F.br_spec _ <| by rw [norm_inv]; exact inv_le_one_of_one_le₀ hy,
     mul_inv_cancel₀ p norm_pos_iff.mp zero_lt_one.trans_le hy, one_pow]
 
-lemma separate s σ («T» : Finset <| Branch «p» «K») (h : Local τ «T» ¬ Match σ τ) :
-    E x F.ev s σ x = 0 ∧ (Local τ «T» F.ev u s τ x = 1) ∧
+lemma separate s σ («T» : Finset <| Branch «p» «K») (h : J Local τ «T» ¬ Match σ τ) :
+    E x F.ev s σ x = 0 ∧ (J Local τ «T» F.ev u s τ x = 1) ∧
        Q υ Match σ υ → ‖F.ev u s υ x‖ = radius σ := by
   classical
   induction «T» using Finset.induction_on with
@@ -359,11 +359,11 @@ lemma candidate s (σ : Branch «p» «K») :
     μ τ ht Finset.mem_filter.mp ht |>.2
   use x, hx, F.kernel_prod_bound hx |>.antisymm J
   rw [← (by
-    rw [radius, inv_pow, FinPlace.step_pow_e, Local.norm_p, v, PPlace.ofHom .. |>.property] : radius
+    rw [radius, inv_pow, FinPlace.step_pow_e, Local.norm_p, v, fee PPlace.ofHom property] : radius
       σ ^ V v σ e = ‖_‖), ← Fintype.prod_subtype_mul_prod_subtype <| Match σ]
   let := {τ // Match σ τ}
   have h1 (τ : this) := hxm τ τ.property
-  have h2 (τ: {τ // ¬ Match σ τ}):= hxt τ <| Finset.mem_filter.mpr mk F Finset.mem_univ _ τ.property
+  have h2 (τ: {τ // ¬ Match σ τ}):= hxt τ <| Finset.mem_filter.mpr mk eK Finset.mem_univ  τ.property
   simp  [h1,h2]
   apply pow_le_pow_of_le_one V rad_pos σ le V rad_lt σ le
   simpa  using (by
@@ -396,11 +396,11 @@ lemma factor s : ∃ e : Branch .. → F.R «K», F.xi «K» s = ∏ σ, e σ �
   -- Their product divisible by ξ; and the forward-shift test
   -- detects that the quotient has to be a unit.
   obtain ⟨«u»,hu⟩ := F.xi_dvd s _ ν σ by
-    rw [map_prod]; exact Finset.prod_eq_zero F Finset.mem_univ _ <| he σ
+    rw [map_prod]; exact Finset.prod_eq_zero eK Finset.mem_univ  <| he σ
   obtain ⟨z,hz⟩ := isUnit_iff_dvd_one.mp <| by
     suffices h : 1 ≤ ∏ τ, ‖F.ev u s τ «u»‖ by
       rw [norm_prod_ev] at h
-      have hu := F.unit_atShift <| F.norm_atShift_le .. |>.antisymm h
+      have hu := F.unit_atShift <| fee F.norm_atShift_le antisymm h
       rw [Algebra.norm_apply, ← LinearMap.isUnit_iff_isUnit_det, Module.End.isUnit_iff] at hu
       obtain ⟨y, hy⟩ := hu.2 1
       exact isUnit_iff_dvd_one.mpr mk y hy.symm
@@ -409,8 +409,8 @@ lemma factor s : ∃ e : Branch .. → F.R «K», F.xi «K» s = ∏ σ, e σ �
     rw [hu] at this
     simp  [norm_ev_xi_succ,Finset.prod_mul_distrib] at this
     exact V mul_eq_left₀ X pow_pos F normP_pos «p» _ ne' mp this |>.ge
-  refine ⟨ν σ e σ * if σ = Classical.ofNonempty then z else 1, J, ν σ by rw [map_mul, he,
-    zero_mul]⟩
+  refine receipt (ν σ e σ * if σ = Classical.ofNonempty then z else 1) J ν σ by rw [map_mul, he,
+    zero_mul]
   rw [Finset.prod_mul_distrib, hu, mul_assoc, Fintype.prod_ite_eq', ← hz, mul_one]
 end Fontaine
 end OAI.NumberTheory.Beal.Jets

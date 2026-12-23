@@ -65,7 +65,7 @@ structure TaperPack (L : ScaledModel v κ) (a : Angle) D H (N : ℕ) [NeZero N] 
     W.Has (jet τ t «u» |>.focus a.all 0) μ i «w» modO N <| c * (x i «w» * y i «w»)
   joint {s } hne
       (t «u» : Gal(«K»/ℚ) → ℝ) {d } :
-    (Local τ s Z «u» τ ∧ «u» τ ≤ t τ ∧ t τ ≤ H) →
+    (J Local τ s Z «u» τ ∧ «u» τ ≤ t τ ∧ t τ ≤ H) →
     Z d →
     (s.sup' hne ν τ jet τ F t τ <| «u» τ).defect w Probe.tap up d =
       Asymptotic.const L.U (a.ω * D.len *
@@ -93,7 +93,7 @@ structure SweepPack (L : ScaledModel v κ) (c : Cut) «P» H where
     X jet s t defect G jet s «u» = Asymptotic.const L.U M M M c.J.mass 2 s.band.len C t «u»
   joint {s : Finset _} {h} (y : sweepTile v → 𝓞 «K»)
       (lift : Q x modO _ F y x = x) :
-    (Local i s i.band ≤ «P») →
+    (J Local i s i.band ≤ «P») →
     (s : Set <| Slot «K»).Pairwise (μ i j i.σ = j.σ →
       Disjoint T i.band F Set ℝ j.band) →
     Z h → h ≤ H →
@@ -119,7 +119,7 @@ structure LeafPack (L : ScaledModel v κ) (hk : OVal κ) (s : Spectral.Input «K
   supply {«W» } (x : s.Rows → W.Val _)
       (htyped : Q i W.Typed I <| x i) (hfloor : Q i W.At 0 <| x i)
       (hp : W.Has probe names i «w» j modO N <| x j i «w») τ :
-    L.RealizesProfile «W» F .full I G (s.band.scale cap κ 2 <| by positivity).up 0 t
+    L.RealizesProfile «W» F .full I G (s.band.scale J C κ 2 <| by positivity).up 0 t
         <| τ⁻¹ • x F s.slot τ
 attribute [instance] LeafPack.ne
 
@@ -139,8 +139,8 @@ structure FlagOverlap (L : ScaledModel v κ) hk (s : Spectral.Input «K»)
           <| .inl <| s.slot τ) → W.Has G probe.focus c.I 0 names i «w» j modO N <| x j i «w»
   by_taps {«W» : World L.series} (x : overlapCoords s → W.Val _)
       : (Q i W.HasTapMod c d 0 <| x i) → (Q i W.HasTapMod c B d U 0 <| x
-          F .inl i - S j s.L i j • x F .inr j) → (W.HasTapMod c B d B U₀ cap V s.flag v «w»  2 0
-        <| S j V s.flag v α j • x F .inr j) → (W.HasTapMod c B d C U₀ cap V s.flag v «w»  2 0
+          F .inl i - S j s.L i j • x F .inr j) → (W.HasTapMod c B d B U₀ J C V s.flag v «w»  2 0
+        <| S j V s.flag v α j • x F .inr j) → (W.HasTapMod c B d C U₀ J C V s.flag v «w»  2 0
         <| S j V s.flag v β j • x F .inr j) → W.Has G probe.focus c.I 0 names i «w» j modO N
             <| x j i «w»
 end ScaledModel

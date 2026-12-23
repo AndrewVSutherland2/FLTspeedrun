@@ -7,7 +7,7 @@ open NumberField Filter
 namespace OAI.NumberTheory.Beal
 open Cone WindowPrice
 def Packet.slice {«K» } [Field «K»] {q A L } («P» : Packet «K» q <| A × L)
-    (l : L) : Packet «K» q A := .«mk» P.angle P.stage ν a P.leaf (a,l)
+     : L→ Packet «K» q A := ν l .«mk» P.angle P.stage ν a P.leaf (a,l)
 
 namespace Width
 /-- Prices on tests over `K`. -/

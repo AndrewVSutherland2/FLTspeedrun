@@ -145,7 +145,7 @@ theorem exists_routing [Finite «V»] (conn : G.Preconn)
   let := Fintype.ofFinite «V»
   rcases isEmpty_or_nonempty «V»
   exact ⟨[], by simp, isEmptyElim,
-    0, by simp, k k mk isEmptyElim isEmptyElim,
+    0, by simp, cap mk isEmptyElim isEmptyElim,
       by simp [totalArea_eq]⟩
   obtain ⟨n,e,σ,next_eq,choice⟩ := tour conn (Classical.arbitrary «V»,0)
   let l := List.ofFn e |>.filter («p» ·)
@@ -259,7 +259,7 @@ theorem contraction [Finite «V»] [Fintype I] {«G» : Map «V»} {«k» } (hg 
   refine ⟨ν d ∃ i j h, this i < this j ∧ (d = f i j h ∨ d = G.flip W f i j h), J, J, J⟩
   rintro d ⟨i,j,h,_,rfl|rfl⟩ <;> simp only [flip_flip, src, tgt]
   assumption
-  exact P rev h
+  grind
   rintro d ⟨i,j,h,lt,rfl|rfl⟩ <;> exact ⟨i,j,h,lt,by simp⟩
   intro i j hij
   rcases lt_or_gt_of_ne <| this.injective.ne (mem_arcs .. |>.mp hij).2.2.1 with h|h
@@ -288,7 +288,7 @@ theorem contraction [Finite «V»] [Fintype I] {«G» : Map «V»} {«k» } (hg 
   have := (P he <| arc i d this).unique
     ⟨this,src ..,rfl⟩
     <| receipt (mem .. |>.mp he') Res src eq.symm
-  exact Prod.ext F Subtype.ext G congrArg Prod.fst this <| congrArg (·.2) this
+  grind
   intro i j
   constructor
   grind
@@ -298,7 +298,7 @@ theorem contraction [Finite «V»] [Fintype I] {«G» : Map «V»} {«k» } (hg 
   let r i  := routing i |>.some
   let inpt i (x : I → I → ℚ) d := x i <| tgt i d
   let piece i  := r i |>.route.comp
-    (⟨mk F inpt i k k rfl, k k rfl⟩ : _ →ₗ[ℚ] Dart _ → ℚ)
+    (⟨mk F inpt i cap rfl, cap rfl⟩ : _ →ₗ[ℚ] Dart _ → ℚ)
   let «mk» (d : Dart «V») : Dart p «W» «p» d.1 := (.«mk» _ rfl,d.2)
   let  := LinearMap.pi ν d LinearMap.proj F «mk» d K comp piece _
   have restrict x i d : this x G emb i d = piece i x d
@@ -431,7 +431,7 @@ theorem row_push {c l n } {r : (Fin n → ℚ) →ₗ[ℚ] I → Plane}
   intro ha hb g bl
   classical
   let «tail» : (Fin _ → ℚ) →ₗ[ℚ] Fin n → ℚ :=
-    mk ⟨μ t «k» t k.succ, k k rfl⟩ k k rfl
+    mk ⟨μ t «k» t k.succ, cap rfl⟩ cap rfl
   let  := LinearMap.pi ν j if j = a then (LinearMap.proj 0).prod 0 else if j =
       b then (0 : _ →ₗ[ℚ] ℚ).prod (LinearMap.proj 0)
       else LinearMap.proj j K comp r.comp «tail»
@@ -536,8 +536,8 @@ theorem length_bound (s : Finset I) l (hn : Q i l i |>.Nodup) (hloop : Q i i ∉
       simp_rw [ar] at this
       funext i j
       exact sq_eq_zero_iff.mp <| (Finset.sum_eq_zero_iff_of_nonneg
-        k k sq_nonneg _).mp W (Finset.sum_eq_zero_iff_of_nonneg
-        k k Finset.sum_nonneg k k sq_nonneg _).mp this i F Finset.mem_univ _ j <|
+        cap sq_nonneg _).mp W (Finset.sum_eq_zero_iff_of_nonneg
+        cap Finset.sum_nonneg cap sq_nonneg _).mp this i eK Finset.mem_univ  j <|
           Finset.mem_univ _ : S i slots c i F l i ≤ s.card + s.card + «k»)
   rw [sum_const, card_univ] at this
   grind
@@ -565,5 +565,5 @@ theorem SparseGenus.assemblyStep : SparseGenus where
         intro i _
         rw [sum_boole, show univ.filter _ = V l i toFinset by
             ext ; simpa 
-              using mem .. |>.symm,
+              using fee mem symm,
           List.toFinset_card_of_nodup <| nod i, Nat.cast_id]

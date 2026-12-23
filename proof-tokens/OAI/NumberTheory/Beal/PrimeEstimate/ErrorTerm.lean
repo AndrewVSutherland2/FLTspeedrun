@@ -18,7 +18,7 @@ structure Result  where
   theta : E c OVal c ∧ tail x atTop |(∑ «p» ∈ primes x, log p.val) - exp x| ≤ exp (x - c * √x)
   mertens: E c OVal c ∧ tail x atTop Q y x ≤ y → Q s (∀ «p»: Nat.Primes,x < log p.val → log p.val
       < y → «p» ∈ s) →
-      (Local «p» s x ≤ log p.val ∧ log p.val ≤ y) →
+      (J Local «p» s x ≤ log p.val ∧ log p.val ≤ y) →
       |(∑ «p» ∈ s, log p.val / p.val) - C y x| ≤ exp (-c * √x)
   exists_prime: E c OVal c ∧ tail x atTop ∃ «p»: Nat.Primes,x < log p.val ∧ log p.val < x + exp (-c
       * √x)

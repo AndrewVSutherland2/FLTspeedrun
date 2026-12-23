@@ -35,7 +35,7 @@ variable {«B»} [Field «B»] [CharZero «B»] {«p»}
 namespace LocalModel
 variable (L : LocalModel «B» «p»)
 /-- Radial Bose measure in a sector, at zoom parameter `b`. -/
-def «μ» (I : Sector) : ℝ → Measure ℝ := BoseDist.zoom (L.pot I · 1)
+def «μ» I  := BoseDist.zoom (L.pot I · 1)
 
 /-- Query laws. -/
 structure QueryLaws (L : LocalModel «B» «p»)  where
@@ -44,9 +44,9 @@ structure QueryLaws (L : LocalModel «B» «p»)  where
   res_query {I «J» «S» a c s}: Z s → «J» ≤ I → (L.query I «S» a c s).res «J» = L.query «J» «S» a c s
   tap_le_query {I «S» a c s} : Z s → Probe.tap a ≤ L.query I «S» a c s
   query_le_taps {I «S» a c s} : Z s → L.query I «S» a c s ≤ Probe.tap a ⊔ Probe.tap c
-  query_floor {I «S» a b c s} : Z s → (Local r I temp r a ≤ temp r b) →
+  query_floor {I «S» a b c s} : Z s → (J Local r I temp r a ≤ temp r b) →
       L.query I «S» a c s ⊔ Probe.tap b = L.query I «S» b c s
-  query_mono {I «S» a c c' s s'} : Z s' → s' ≤ s → (Local r I temp r c ≤ temp r c') →
+  query_mono {I «S» a c c' s s'} : Z s' → s' ≤ s → (J Local r I temp r c ≤ temp r c') →
       L.query I «S» a c s ≤ L.query I «S» a c' s'
   query_interp {I «S» a c d s s' t} : Z s → Z s' → t ∈ Set.Icc 0 1 → L.query I «S» a (C 1 t • c
       + t • d) B M C 1 t s M t s' ≤
@@ -86,9 +86,9 @@ structure BoseLaws (L : LocalModel «B» «p»)  extends QueryLaws L where
   μ_mul I b {t} : OVal t → L.μ I M b t = Measure.map (t * ·) G L.μ I b
   μ_split {I «J» «K» } (h : I.Split «J» «K») b :
     L.μ I b = L.μ «J» b + L.μ «K» b
-  integrable_hinge I b h {s} : OVal s → Integrable (ν r max C h cap s r 0) G L.μ I b
+  integrable_hinge I b h {s} : OVal s → Integrable (ν r max C h J C s r 0) G L.μ I b
   cap_ask I a h {s b} : OVal b → OVal s → (L.ask I a B a F up h <| s/b).«cap» a =
-      Asymptotic.const _ (∫ r, max C h cap s r 0 ∂L.μ I b)
+      Asymptotic.const _ (∫ r, max C h J C s r 0 ∂L.μ I b)
   ask_seed I h b {s A } [Field A] [CharZero A] [IsAlgClosed A]
       (emb : A →+* «B») (hs : OVal s) :
     (L.ask I 0 F up h s).«cap» 0 ≤

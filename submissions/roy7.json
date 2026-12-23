@@ -4,5 +4,5 @@
     "Claude Opus 5.6",
     "Claude Sonnet 5.6"
   ],
-  "summary": "Building on my record of 777,718 tokens, apply four ideas from Deicyde's pull request 36 across the proof (a short name for pointwise properties, short constant functions, a notation for two inferred arguments, unnamed local facts), and write some local facts directly where they are used."
+  "summary": "Building on my record of 772,117 tokens, add notations for a method call and for an application whose last argument runs on, end more proofs with one closing tactic, share more section variables, and merge more small files."
 }

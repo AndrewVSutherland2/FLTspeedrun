@@ -32,7 +32,7 @@ theorem interp_read_focus_shift {a b c } (h : c = C 1 t • a + t • b) :
   obtain ⟨«M»,hM⟩ := isCompact_Icc.image (by fun_prop : Continuous g) |>.bddAbove
   have hm r (hr : r ∈ I)  := by
     simpa [g] using hM <| Set.mem_image_of_mem g hr
-  have := interp_read_shift hf (P.focus I <| up <| -«M») h
+  have := interp_read_shift hf (P.focus I p up -«M») h
   rw [read_shift_focus, read_shift_focus, read_shift_focus] at this
   all_goals
     simp_all
@@ -43,8 +43,8 @@ theorem interp_read_mask {a b c } (h : c = C 1 t • a + t • b) :
   simpa [Probe.mask, Probe.shift_tap] using interp_read_focus_shift  hf hle F Probe.tap 0 h
 end
 
-variable {K «X»} [Field K] [NumberField K]
-  [Finite «X»] [Nonempty «X»] {A c} {f : «X» → 𝓞 K}
+variable {«K» «X»} [Field «K»] [NumberField «K»]
+  [Finite «X»] [Nonempty «X»] {A c} {f : «X» → 𝓞 «K»}
 theorem interp_tapMod (hf : A.Typed c.I f) {d₀ d₁ d m } (h : d = C 1 t * d₀ + t * d₁) :
     Interp t (tapMod c d₀ m f : Read L k A) (tapMod c d₁ m f) <| tapMod c d m f := by
   have hd : up d = C 1 t • up d₀ + t • up d₁

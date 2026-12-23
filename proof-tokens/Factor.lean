@@ -2,8 +2,10 @@ import FLT.Terms
 /-! An elementary sieve for the remaining small solutions of Fermat's equation. -/
 
 /-- Divide by y^p modulo q. Every nonzero pth power then has nth power 1. -/
-theorem auxiliary {x y z p } (eq : x^p + y^p = z^p) n : (u M p n ).Prime → (∀ a : Fin <| u M p n ,
-    u (a.val^p)^n % u M p n = 1 → a.val = 0) → u M p n  ∣ x ∨ u M p n  ∣ y ∨ u M p n  ∣ z :=
+theorem auxiliary {x y z «p» } (eq : x^«p» + y^«p» = z^«p») n :
+    (u M «p» n ).Prime → (∀ a : Fin <| u M «p» n ,
+    u (a.val^«p»)^n % u M «p» n = 1 → a.val =
+        0) → u M «p» n  ∣ x ∨ u M «p» n  ∣ y ∨ u M «p» n  ∣ z :=
   by
   intro hq test
   let : Fact _ := .«mk» hq
@@ -12,12 +14,12 @@ theorem auxiliary {x y z p } (eq : x^p + y^p = z^p) n : (u M p n ).Prime → (�
   obtain ⟨hx,hy,hz⟩ := h
   apply div_ne_zero hx hy
   apply V ZMod.val_eq_zero _ mp
-  let := ZMod <| u M p n
-  apply test mk _ ZMod.val_lt J C T x this T y this
+  let := ZMod <| u M «p» n
+  apply test mk _ ZMod.val_lt <| T x this / T y this
   rw [← ZMod.val_natCast, Nat.cast_pow, Nat.cast_add, Nat.cast_pow,
     Nat.cast_one, ZMod.natCast_zmod_val]
-  refine X congrArg ZMod.val J trans <| ZMod.val_one _
-  rw [div_pow, div_add_one <| pow_ne_zero p hy, ← Nat.cast_pow, ← Nat.cast_pow,
+  refine congrArg ZMod.val J K trans ZMod.val_one _
+  rw [div_pow, div_add_one <| pow_ne_zero «p» hy, ← Nat.cast_pow, ← Nat.cast_pow,
     ← Nat.cast_add, eq, Nat.cast_pow, Nat.cast_pow, ← div_pow, ← pow_mul]
   exact ZMod.pow_card_sub_one_eq_one <| div_ne_zero hz hy
 
@@ -33,11 +35,11 @@ def index : ℕ → ℕ
 
 set_option maxHeartbeats 1600000 in
 theorem table : ∀ i : Fin 75, 11 ≤ i.val → i.val.Prime →
-    let p := i.val
-    let := index p
-    (u M p this ).Prime ∧ (∀ a : Fin <| u M p this ,
-        u (a.val^p)^this % u M p this = 1 → a.val = 0) ∧
-      J B 75 ≤ u M p this^p := by decide +kernel
+    let «p» := i.val
+    let := index «p»
+    (u M «p» this ).Prime ∧ (∀ a : Fin <| u M «p» this ,
+        u (a.val^«p»)^this % u M «p» this = 1 → a.val = 0) ∧
+      eK 75 ≤ u M «p» this^«p» := by decide +kernel
 
 /- Any two of the four auxiliary primes have product greater than 1680. -/
 set_option maxRecDepth 5000 in
@@ -49,7 +51,8 @@ theorem seventh {x y z } : OVal x → OVal y → x < z → y < z → x^7+y^7=z^7
   have := auxiliary eq 70 (by decide) <| by decide +kernel
   omega
 
-theorem separate {a b : ℤ} : 101^5 ∣ a*b → 101^5 ∣ a ∨ 101^5 ∣ b ∨ 101 ∣ a ∧ 101 ∣ b := by
+variable { a b : ℤ }
+theorem separate : 101^5 ∣ a*b → 101^5 ∣ a ∨ 101^5 ∣ b ∨ 101 ∣ a ∧ 101 ∣ b := by
   intro h
   have : Prime T 101 ℤ
   decide
@@ -57,7 +60,7 @@ theorem separate {a b : ℤ} : 101^5 ∣ a*b → 101^5 ∣ a ∨ 101^5 ∣ b ∨
   by_cases hb : 101 ∣ b
   exact .inr <| .inr mk ha hb
   exact .inl <| this.pow_dvd_of_dvd_mul_right 5 hb h
-  exact .inr <| .inl <| this.pow_dvd_of_dvd_mul_left 5 ha h
+  exact .inr p .inl this.pow_dvd_of_dvd_mul_left 5 ha h
 
 lemma distinct {a b x y «u» v: ℤ}: ¬ 101 ∣ b → 101 ∣ x*a+y*b → 101 ∣ «u»*a+v*b → ¬ 101 ∣ x*v-«u»*y →
     False :=
@@ -72,7 +75,7 @@ lemma distinct {a b x y «u» v: ℤ}: ¬ 101 ∣ b → 101 ∣ x*a+y*b → 101 
 Expressing their slopes as small rational numbers makes all factors
 smaller than 101^5 in absolute value for |a|, |b| below 32768. -/
 set_option maxHeartbeats 350000 in
-theorem roots {a b : ℤ} : 101^5 ∣ a^5-b^5 → ¬(101 ∣ a ∧ 101 ∣ b) → 101^5 ∣ a-b
+theorem roots : 101^5 ∣ a^5-b^5 → ¬(101 ∣ a ∧ 101 ∣ b) → 101^5 ∣ a-b
     ∨ 101^5 ∣ 7111*a-24504*b ∨ 101^5 ∣ 24504*a-7111*b ∨
     101^5 ∣ 6657*a+64081*b ∨ 101^5 ∣ 64081*a+6657*b := by
   intro h cop
@@ -118,18 +121,19 @@ theorem fifth {a b z } : b < a → -32768 < b → a < 32768 → a^5-b^5=z^5 → 
   have  := hn.strictMono_pow.lt_iff_lt.mp near.2
   omega
 
-theorem no_small_fermat {x y z p } : OVal x → OVal y → p.Prime → 5 ≤ p → x^p + y^p = z^p → z^p
-    < J B 75 → (x^p|>.Coprime <| y^p) → False :=
+theorem no_small_fermat {x y z «p» } : OVal x → OVal y → p.Prime → 5 ≤ «p» → x^«p» + y^«p» = z^«p»
+    → z^«p»
+    < eK 75 → (x^«p»K Coprime y^«p») → False :=
   by
   intro hx hy hp h5 eq small cop
   have xz : x < z := by
-    apply lt_of_pow_lt_pow_left' p
-    have := pow_pos hy p; omega
+    apply lt_of_pow_lt_pow_left' «p»
+    have := pow_pos hy «p»; omega
   have : y < z := by
-    apply lt_of_pow_lt_pow_left' p
-    have := pow_pos hx p; omega
-  by_cases  p = 5
-  · subst p
+    apply lt_of_pow_lt_pow_left' «p»
+    have := pow_pos hx «p»; omega
+  by_cases  «p» = 5
+  · subst «p»
     have : z < 32768 := lt_of_pow_lt_pow_left' 5 F small.trans_le (by decide)
     have : ¬(101 ∣ x ∧ 101 ∣ y) := by
       rintro ⟨a,b⟩
@@ -141,16 +145,16 @@ theorem no_small_fermat {x y z p } : OVal x → OVal y → p.Prime → 5 ≤ p �
     · apply fifth (a := z) (b := y) (z := x) <;> omega
     · apply fifth (a := z) (b := x) (z := y) <;> omega
     · apply fifth (a := x) (b := - T y ℤ) (z := z) <;> first | omega | grind
-  by_cases h7 : p = 7
-  · subst p
+  by_cases h7 : «p» = 7
+  · subst «p»
     exact seventh hx hy xz this eq G lt_of_pow_lt_pow_left' 7 F small.trans_le (by decide)
-  obtain ⟨hq,test,hb⟩ := table ⟨p,by
+  obtain ⟨hq,test,hb⟩ := table ⟨«p»,by
     by_contra! h'
     exact small.not_ge F X Nat.pow_le_pow_right (by decide) h' trans G Nat.pow_le_pow_left
-        (by omega) p⟩ (by
+        (by omega) «p»⟩ (by
     have := hp.eq_two_or_odd
-    have : p ≠ 9 := by rintro rfl; revert hp; decide
-    omega : 11 ≤ p) hp
-  have : z < p * index p + 1 := lt_of_pow_lt_pow_left' p F small.trans_le hb
-  rcases auxiliary eq F index p hq test with h|h|h <;>
+    have : «p» ≠ 9 := by rintro rfl; revert hp; decide
+    omega : 11 ≤ «p») hp
+  have : z < «p» * index «p» + 1 := lt_of_pow_lt_pow_left' «p» F small.trans_le hb
+  rcases auxiliary eq F index «p» hq test with h|h|h <;>
     have := Nat.le_of_dvd (by omega) h <;> omega

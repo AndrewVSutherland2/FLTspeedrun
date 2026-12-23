@@ -1,4 +1,4 @@
-import OAI.M24
+import OAI.M26
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Lifting predicates
@@ -22,7 +22,7 @@ variable {σ α β «w» «k»}
 /-! ## Testing images -/
 
 namespace Codec
-variable {c : Codec α} {d : Codec β} {f p q}
+variable {c : Codec α} {d : Codec β} {f «p» q}
 theorem Easy.from_input (c : Codec α) (g : σ → α) : c.Easy «w» F c.ofFn g «k» g :=
   (Bit.input ⟨·, rfl⟩)
 
@@ -44,12 +44,12 @@ lemma Easy.injective : Function.Injective f := by
 end
 
 section
-variable (hc : c.Fast «w» «k») (hf : d.Easy «w» c.src p f) (hb : c.Easy «w» F d.ofFn f q id)
+variable (hc : c.Fast «w» «k») (hf : d.Easy «w» c.src «p» f) (hb : c.Easy «w» F d.ofFn f q id)
 include hc hf hb
 /-- The forward map need not land in a fast codec (the input promised a valid target
 point). The backward task asks to recover the source given the signals `d.ofFn f`. -/
 theorem Fast.test_image_exists {«R» r}: Test «w» c.src r «R» →
-    Test «w» d.src B M c.len q B B B «k» r M d.len B p 2 2 ν y E x f x = y ∧ «R» x :=
+    Test «w» d.src B M c.len q B B B «k» r M d.len B «p» 2 2 ν y E x f x = y ∧ «R» x :=
   by
   intro hr
   obtain ⟨g, hg, hgf⟩ := hb.decoder
@@ -60,8 +60,8 @@ theorem Fast.test_image_exists {«R» r}: Test «w» c.src r «R» →
   apply hc.test_exists hr |>.rewire («u» := g) this |>.and (by
     apply Test.all
     intro i
-    exact (by simpa using ho i |>.comp_word («u» := g) this : ).eq (l := 0) <| fee Bit.src more
-      Set.subset_union_left : Test «w» «T» M d.len B p 2 ν y Q i out .. = d.val y i) |>.congr
+    exact (by simpa using ho i |>.comp_word («u» := g) this : ).eq (l := 0) <| Bit.src .. |>.more
+      Set.subset_union_left : Test «w» «T» M d.len B «p» 2 ν y Q i out .. = d.val y i) |>.congr
         .. |>.mono
   omega
   intro
@@ -71,13 +71,13 @@ theorem Fast.test_image_exists {«R» r}: Test «w» c.src r «R» →
   grind
 
 theorem Fast.test_image :
-    Test «w» d.src B M c.len q B B «k» M d.len B p 2   2 (· ∈ Set.range f) :=
+    Test «w» d.src B M c.len q B B «k» M d.len B «p» 2   2 (· ∈ Set.range f) :=
   by
   apply (hc.test_image_exists hf hb (r := 0) <| .const True).congr
   simp
 
 theorem Fast.digits_extend {z r}: Digits «w» c.src r z →
-    Digits «w» d.src B M c.len q B B B «k» r M d.len B p 2 2 (Function.extend f z k 0) :=
+    Digits «w» d.src B M c.len q B B B «k» r M d.len B «p» 2 2 (Function.extend f z k 0) :=
   by
   intro hz i
   refine (Test.bit ?_).congr k Bool.decide_eq_true
@@ -101,9 +101,9 @@ theorem patch_apply x i : c.patch e x F e i = c.val x i :=
 theorem patch_outside x {j } : j ∉ Set.range e → c.patch e x j = false :=
   P Function.extend_apply' _
 theorem patch_injective : Function.Injective <| c.patch e :=
-  J P h c.inj <| funext ν i by rw [← patch_apply e, h, patch_apply]
+  names _ _ h c.inj <| funext ν i by rw [← patch_apply e, h, patch_apply]
 def intoFin (c : Codec α) {n } (h : c.len ≤ n)  :=
-  Finite.equivFin c.idx |>.toEmbedding.trans <| Fin.castLEEmb h
+  Finite.equivFin c.idx K toEmbedding.trans Fin.castLEEmb h
 
 variable [Finite I]
   {«S» : Signals σ} {x}
@@ -112,7 +112,7 @@ theorem Easy.patch (h : c.Easy «w» «S» «k» x) (e : c.idx ↪ I) :
   intro j
   by_cases hj : j ∈ Set.range e
   obtain ⟨i, rfl⟩ := hj
-  exact h i |>.congr ν s fee patch_apply «symm»
+  exact h i |>.congr ν s patch_apply .. |>.symm
   exact Bit.const false |>.congr ν s patch_outside e _ hj |>.symm
 
 theorem Easy.of_patch {e : c.idx ↪ I}
@@ -147,13 +147,13 @@ theorem helpers (hq : max 4 «w» ≤ q) (h : Makes «w» «S» «k» D) (I : Ty
         H x = y ∧ Local b D E i Local t F «E» i b t = b x := by
   induction h with
   | stop h =>
-    use cap k false, fun «E» hE x hx y hy => ⟨funext ν l J, μ _ hb hx _ <| h hb⟩
+    use k k k false, fun «E» hE x hx y hy => ⟨funext ν l J, μ _ hb hx _ <| h hb⟩
     obtain ⟨i, hi⟩ := hy l
     obtain ⟨t, ht, _⟩ := hE i i
     exact hi t ht
   | @step «S» «k» D n hn A hA f _ ih =>
     obtain ⟨H, hH⟩ := ih
-    let := Codec.word _ |>.patch <| Fin.castLEEmb <| hn.trans hq
+    let := Codec.word _ K patch Fin.castLEEmb <| hn.trans hq
     let recd x := this (A · x)
     use ν x Fin.cons F recd x <| H x
     intro «E» hE x hx y hy
@@ -162,8 +162,7 @@ theorem helpers (hq : max 4 «w» ≤ q) (h : Makes «w» «S» «k» D) (I : Ty
       funext a
       obtain ⟨i, hb⟩ := hx _ <| hA a
       obtain ⟨«u», hu, hui⟩ := hE ..
-      exact congrFun (Codec.patch_injective _ <| hj t ht |>.trans X hj «u» hu symm) a |>.trans
-          <| hb «u»
+      exact congrFun (Codec.patch_injective _ <| hj t ht |>.trans X hj «u» hu symm) a K trans hb «u»
         hui
     rw [available_insert] at hH
     obtain ⟨he, h⟩ := hH «E» hE x
@@ -200,7 +199,7 @@ variable {c : Codec σ} {n}
 /-- The tests: one short-address request per pair of columns. -/
 def request (hn : width c «k» q ≤ n) x y 
     i  :=
-  fee queryCodec patch (fee queryCodec intoFin <| (by
+  queryCodec .. |>.patch (queryCodec .. K intoFin (by
     have e m : V fin m len = Nat.clog .. := Nat.card_fin _
     simp [ e, width] : (queryCodec c «k» q).len = width ..).le.trans hn)
     (i, view c x y (pair c «k» i).1, view c x y (pair c «k» i).2)
@@ -210,7 +209,7 @@ theorem easy_request (hn : width .. ≤ n) {«S» r x } {y : α → Script ..}
     word _ |>.Easy «w» «S» r ν a request hn F x a F y a i := by
   have h j : word _ |>.Easy «w» «S» r ν a view c _ _ j :=
     Sum.rec (μ i _ hx i) hy.apply j
-  exact Easy.patch G Easy.prod eK .const w V h _ prod h _ _
+  exact Easy.patch G Easy.prod F .const _ w V h _ prod h _ _
 
 theorem realize (hn : width c .. ≤ n) (hq : max 4 «w» ≤ q) (hk : OVal «k»)
     {«R» } : Test «w» c.src «k» «R» → ∃ (allow : _ → Bool) (H : σ → Script «k» q),
@@ -222,7 +221,7 @@ theorem realize (hn : width c .. ≤ n) (hq : max 4 «w» ≤ q) (hk : OVal «k�
   use allow, H, μ x y ⟨ν ha J, J⟩
   let «E» j := {t | «R» t ∧ view c t F H t j = view c x y j}
   have hE j l : «E» j ∩ «E» l |>.Nonempty
-  obtain ⟨i, hi⟩ := fee pair surjective G Prod.mk j l
+  obtain ⟨i, hi⟩ := pair .. |>.surjective (j, l)
   obtain ⟨t, i', ht, he⟩ := of_decide_eq_true <| ha i
   unfold request at he
   have := patch_injective _ he
@@ -231,7 +230,7 @@ theorem realize (hn : width c .. ≤ n) (hq : max 4 «w» ≤ q) (hk : OVal «k�
   obtain ⟨he, hs⟩ := hH «E» hE x (by
     rintro _ (⟨i, rfl⟩|⟨b, rfl⟩)
     use .inl i, μ _ ht congrFun ht.2 mk 0 by omega
-    use .inr mk 0 hk, cap rfl)
+    use .inr mk 0 hk, k k rfl)
     y ν l mk F .inr l μ _ ht ht.2
   obtain ⟨i, hi⟩ := hs _ rfl
   obtain ⟨t, ht, _⟩ := hE i i

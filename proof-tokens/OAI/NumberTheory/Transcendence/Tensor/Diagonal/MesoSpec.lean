@@ -1,4 +1,4 @@
-import OAI.M24
+import OAI.M26
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -22,9 +22,8 @@ def env {α } (c : Codec α)  :=
 
 variable {σ α} {c : Codec α} {«w» «k»} {«S» : Signals σ} {z}
 @[simp] theorem len_port : port.len = 2 := by
-  change Nat.card eK Fin = _
-  simp
-  decide
+  change Nat.card F Fin _ = _
+  norm_num
 
 theorem fast_port : port.Fast «w» 3 := by
   simpa using Codec.fast_short (c := port)  <| by rw [len_port]; omega
@@ -56,7 +55,7 @@ variable (s : Scale)
 /-- Name space. -/
 abbrev mesoNames := 2 ^ s.B (10^20)
 /-- Shrink goal. -/
-abbrev mesoShrink := s.B M 2 gap
+abbrev mesoShrink := s.B <| 2*gap
 /-- Block size cap. -/
 abbrev mesoSize := s.B <| 10^950
 /-- Bit budget for the scheme. -/

@@ -6,4 +6,4 @@ import FLT.Terms
 namespace MvPolynomial
 variable {σ «R»} [CommSemiring «R»]
 /-- Extract a coefficient with the exponent before the polynomial. -/
-abbrev coeff m  (p : MvPolynomial σ «R»)  := AddMonoidAlgebra.coeff p m
+abbrev coeff m  («p» : MvPolynomial σ «R»)  := AddMonoidAlgebra.coeff «p» m

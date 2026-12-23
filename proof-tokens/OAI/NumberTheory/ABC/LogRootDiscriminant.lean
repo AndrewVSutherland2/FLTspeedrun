@@ -6,5 +6,5 @@ noncomputable section
 namespace OAI.NumberTheory.ABC
 open NumberField 
 /-- The logarithmic root discriminant. -/
-def logRootDiscriminant K [Field K] [NumberField K]  :=
-  Real.log |discr K| / Module.finrank ℚ K
+def logRootDiscriminant «K» [Field «K»] [NumberField «K»]  :=
+  Real.log |discr «K»| / Module.finrank ℚ «K»

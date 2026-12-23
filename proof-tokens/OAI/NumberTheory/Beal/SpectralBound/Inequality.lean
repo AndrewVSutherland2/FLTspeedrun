@@ -1,8 +1,8 @@
-import OAI.M149
-import OAI.M205
-import OAI.M208
-import OAI.M246
-import OAI.M248
+import OAI.M150
+import OAI.M169
+import OAI.M182
+import OAI.M257
+import OAI.M262
 import OAI.NumberTheory.Beal.Calibration.Calibrate
 import OAI.NumberTheory.Beal.Degree.Penalty
 import OAI.NumberTheory.Beal.SpectralBound.Markers
@@ -11,7 +11,7 @@ import OAI.NumberTheory.Beal.WindowPrice.Existence
 
 namespace OAI.NumberTheory.Beal.SpectralBound
 open Calibration Spectral ProbeCalculus WindowPrice  
-variable {K} [Field K] [NumberField K] {s : Input K} {q A} [Fintype A]
+variable {«K»} [Field «K»] [NumberField «K»] {s : Input «K»} {q A} [Fintype A]
   {«S» : State s q A} {v z m H}
 section
 variable (hr : Ready z «S» m H)
@@ -40,7 +40,7 @@ theorem supply v :
   exact sub_sub_cancel slot _ ▸ hs.sub <| .exact ht
 end
 
-variable [IsGalois ℚ K] [JetAPI K] [Profiles]
+variable [IsGalois ℚ «K»] [JetAPI «K»] [Profiles]
 theorem record [Nonempty A] «P» (hz : Prepared z) (hr : Ready z «S» m H)
     (rule : NeutralSubstitution.Rule «P» s) :
     Record z «S» m H P.C (P.W · S.κ) where
@@ -48,8 +48,8 @@ theorem record [Nonempty A] «P» (hz : Prepared z) (hr : Ready z «S» m H)
     simp only [State.cost, ← sub_div, ← mul_div_assoc, ← Finset.sum_div, ← add_div]
     apply div_le_div_of_nonneg_right _ hr.denom_pos.le
     simpa only [State.neutralTest_add, sub_zero, State.fee_neutralTest, State.flagTest]
-      using rule _ _ ⟨ν j z.width_lt.le.trans <| le_add_of_nonneg_left <| hr.basal j.1,
-       μ j v z.flag_lt v |>.le.trans <| le_add_of_nonneg_left <| hr.basal j.1⟩
+      using rule _ _ ⟨ν j z.width_lt.le.trans p le_add_of_nonneg_left hr.basal j.1,
+       μ j v z.flag_lt v K le.trans le_add_of_nonneg_left <| hr.basal j.1⟩
          F S.neutralTest_pure z.U S.κ_pos F sub_pos.mpr z.t_lt
         w .of_forall supply hr z.small «F»
         (μ v hv by_contra ν h hv (z.covers.flag v h).1) hd
@@ -75,7 +75,7 @@ theorem record [Nonempty A] «P» (hz : Prepared z) (hr : Ready z «S» m H)
         F .cost _ _ F .const _ F .const _ <| .add G .div_const F .cost _ _ <| .div_const F .cost _ _
     exact (exchange_lab · hz hv hr)
 
-theorem source «P» (s : Input K) : NeutralSubstitution.Rule «P» s → Source s P.C := by
+theorem source «P» (s : Input «K») : NeutralSubstitution.Rule «P» s → Source s P.C := by
   intro rule
   obtain ⟨z,hz⟩ := exists_prepared s
   use z, fun «S» m H hr => mk _ record «P» hz hr rule
@@ -87,13 +87,13 @@ open OAI.NumberTheory.Beal.Calibration OAI.NumberTheory.Beal.Calibration.PolarAu
 theorem inequality : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossing →
     SpectralInequality :=
   by
-  intro hc K _ _ _ _ s
+  intro hc «K» _ _ _ _ s
   have := bose
   have : UnivBose := LocalModel.BoseImpl.universality
   have := profiles
   have := Degree.penaltyTheory
-  obtain ⟨«P»⟩ := WindowPrice.from_inputs F Gauss.existence hc K
-  have := Jets.jets K
+  obtain ⟨«P»⟩ := WindowPrice.from_inputs F Gauss.existence hc «K»
+  have := Jets.jets «K»
   exact SpectralBound.bound PrimeEstimate.result W SpectralBound.source «P» s W
       NeutralSubstitution.rule PrimeEstimate.result «P» s <| by
         have  := Degree.segreTheory

@@ -21,12 +21,12 @@ class Space «X» [MetricSpace «X»]  where
       C 1 t * t * dist a b ^ 2
 
 variable {«X»} [MetricSpace «X»] [Space «X»]
-  (a b : «X»)
+variable (a b : «X»)
 /-- Constant speed geodesic parametrization. -/
 def chord t   := Space.segment a b t |>.choose
 theorem between t : Between dist a b W chord a b t t :=
   Space.segment ..|>.choose_spec.1
-theorem cn a b t (z : «X») :
+theorem cn  t (z : «X») :
     dist z W chord a b t ^ 2 ≤
       C 1 t * dist z a ^ 2 + t * dist z b ^ 2 - C 1 t * t * dist a b ^ 2 :=
   Space.segment ..|>.choose_spec.2 z
@@ -34,11 +34,11 @@ theorem cn a b t (z : «X») :
 @[simp] theorem chord_same  t : chord a a t = a := by
   simpa using between a a t |>.2
 
-theorem dist_chord_le (a b c d : «X») t :
+theorem dist_chord_le ( c d : «X») t :
     dist W chord a b t W chord c d t ≤ C 1 t * dist a c + t * dist b d :=
-  Space.wires («X» := «X»).convex _ _ _ _ _ _ _ t.2 Res between Res between
+  Space.wires («X» := «X»).convex _ _ _ _ _ _ _ t.2 Res between <| between ..
 
-theorem dist_chord_tip (a b c : «X») t : dist W chord a b t W chord a c t ≤ t * dist b c := by
+theorem dist_chord_tip ( c : «X») t : dist W chord a b t W chord a c t ≤ t * dist b c := by
   simpa using dist_chord_le a b a ..
 
 def halfTime : I := by
@@ -47,8 +47,8 @@ def halfTime : I := by
 @[simp] theorem coe_halfTime : T halfTime ℝ = 1 / 2 := rfl
 theorem chord_halfTime_symm  : chord a b halfTime = chord b a halfTime := by
   apply dist_le_zero.mp
-  refine le_of_sq_le_sq (fee cn «trans» J) le_rfl
-  rw [between .. |>.2, dist_comm _ a, between .. |>.1, dist_comm ..,
+  refine le_of_sq_le_sq (cn .. |>.trans J) le_rfl
+  rw [between .. |>.2, dist_comm _ a, between .. |>.1, dist_comm ,
     coe_halfTime]
   grind
 
@@ -56,7 +56,7 @@ theorem chord_halfTime_symm  : chord a b halfTime = chord b a halfTime := by
 theorem midpoint_mem {x a b : «X»} {r } : a ∈ Metric.closedBall x r → b ∈ Metric.closedBall x r →
     chord a b halfTime ∈ Metric.closedBall x r :=
   by
-  simp at *
+  simp 
   have := dist_chord_le a b x x halfTime
   simp at this
   grind
@@ -69,8 +69,8 @@ theorem cn_joint t :
     dist W chord a c t W chord b d t ^ 2 ≤
     C 1 t ^ 2 * dist a b ^ 2 + t ^ 2 * dist c d ^ 2 +
       2 * C 1 t * t * cross a b c d := by
-  apply fee cn «trans»
-  rw [dist_comm .., dist_comm _ d]
+  apply cn .. |>.trans
+  rw [dist_comm , dist_comm _ d]
   have hb := cn a c t b
   have := cn a c t d
   rw [dist_comm b a] at hb
@@ -83,11 +83,11 @@ theorem cn_joint t :
 theorem polar {A «B» c } : OVal A → OVal «B» → (∀ t : I, Z C 1 t ^ 2 * A ^ 2 + t ^ 2 * «B» ^ 2 +
       2 * C 1 T t ℝ * t * -c) → c ≤ A * «B» := by
   intro a b h
-  let : I := mk J C A B A «B» unitInterval.div_mem a.le (by positivity) <| by linarith
+  let : I := mk cap A B A «B» unitInterval.div_mem a.le (by positivity) <| by linarith
   specialize h this
   dsimp [this] at h
   field_simp at h
-  apply le_of_mul_le_mul_left _ <| show OVal 2*A*«B» by positivity
+  apply le_of_mul_le_mul_left _ <| show OVal A*«B» by positivity
   grind
 
 theorem cross_le : cross a b c d ≤ dist a b * dist c d := by
@@ -99,5 +99,5 @@ theorem cross_le : cross a b c d ≤ dist a b * dist c d := by
   simp_all [cross]
   apply polar F dist_pos.mpr hab <| dist_pos.mpr hcd
   intro
-  rw [dist_comm c d, ← this]
-  exact sq_nonneg _ |>.trans <| cn_joint ..
+  rw [dist_comm c , ← this]
+  exact sq_nonneg _ K trans cn_joint ..

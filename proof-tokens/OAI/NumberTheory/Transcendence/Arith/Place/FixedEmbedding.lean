@@ -10,7 +10,7 @@ noncomputable section
 namespace OAI.NumberTheory.Transcendence.Arith
 
 namespace FinPlace
-variable {K} [Field K] [NumberField K] (v : FinPlace K)
+variable {«K»} [Field «K»] [NumberField «K»] (v : FinPlace «K»)
 def embedding  := PPlace.embedding mk v rfl
 @[simp] lemma norm_embedding x : ‖v.embedding x‖ = v.abv x :=
   PPlace.norm_embedding ..

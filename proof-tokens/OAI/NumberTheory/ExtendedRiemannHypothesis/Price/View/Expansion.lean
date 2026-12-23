@@ -22,12 +22,12 @@ def setoid (s : «S») : Setoid «X» := mk _ V.equivalence s
 def Space  := Q s Quotient <| V.setoid s
 instance [Finite «X»] : Finite V.Space := by
   have := V.finite_supp.fintype
-  apply Finite.of_injective (μ x s x s : V.Space → ∀ s : V.supp, Quotient _)
+  apply Finite.of_injective (μ x s x s : V.Space → ∀ s : V.supp,  _)
   intro x y h
   funext s
   by_cases hs : s ∈ V.supp
   exact congrFun h mk s hs
-  exact Quotient.inductionOn₂ F x s F y s cap Quotient.sound <| V.rel_of_notMem hs ..
+  exact Quotient.inductionOn₂ F x s F y s k k Quotient.sound <| V.rel_of_notMem hs ..
 
 /-- Sitewise observation of a label. -/
 def encode : «X» → V.Space := μ x s Quotient.mk _ x

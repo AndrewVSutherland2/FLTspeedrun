@@ -18,7 +18,7 @@ namespace OAI.NumberTheory.Transcendence.PeriodRelations.Score
 open Tensor
   Classical
 variable {«S» «X»}
-  (L : Layout «S» «X»)
+variable (L : Layout «S» «X»)
 /-- Alphabet on which we count occurrences: site and local leg index. -/
 abbrev Keys := Σ a : L.supp, L.Leg a.1
 noncomputable instance [Finite «X»] (L : Layout «S» «X») : Fintype <| Keys L := by
@@ -35,9 +35,9 @@ def sect (L : Layout «S» «X») (x : Fin n → «X») : Sector L n :=
 
 variable {L : Layout «S» «X»}
   [Finite «X»]
-def mask (K : Type) [Zero K] [One K] (q : Sector L n) (x : Fin n → «X») : K :=
+def mask («K» : Type) [Zero «K»] [One «K»] (q : Sector L n) (x : Fin n → «X») : «K» :=
   if sect L x = q then 1 else 0
-theorem mask_pure K [CommMonoidWithZero K] (q : Sector L n) : L.pow n |>.Pure <| mask K q :=
+theorem mask_pure «K» [CommMonoidWithZero «K»] (q : Sector L n) : L.pow n K Pure mask «K» q :=
   Layout.pure_eq (Layout.local_pi ν «k» (by
     intro x y h
     unfold sect
@@ -47,10 +47,10 @@ theorem mask_pure K [CommMonoidWithZero K] (q : Sector L n) : L.pow n |>.Pure <|
 
 /-- Representative of a sector (if nonempty). -/
 def sample [Nonempty «X»] (q : Sector L n)  := Function.invFun F sect L q
-variable {K} [CommSemiring K]
+variable {«K»} [CommSemiring «K»]
 /-- Sector of a power. -/
-def piece (q : Sector L n) «T» := tpow «T» n * mask K q
-theorem sum_piece (L : Layout «S» «X») («T» : «X» → K) n :
+def piece (q : Sector L n) «T» := tpow «T» n * mask «K» q
+theorem sum_piece (L : Layout «S» «X») («T» : «X» → «K») n :
     ∑ q : Sector L n, piece q «T» = tpow «T» n := by
   ext
   simp [piece,mask]

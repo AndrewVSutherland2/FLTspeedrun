@@ -1,13 +1,13 @@
-import OAI.M143
+import OAI.M139
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal
 open NumberField OAI.NumberTheory.Transcendence.Arith ProbeCalculus   
-variable {K} [Field K] [NumberField K]
-  {v : FinPlace K} {κ} {L : ScaledModel v κ} {«W» : World L.series}
+variable {«K»} [Field «K»] [NumberField «K»]
+  {v : FinPlace «K»} {κ} {L : ScaledModel v κ} {«W» : World L.series}
   {s t}
 theorem ScaledModel.RealizesProfile.untwist {c f }
-    {τ : Gal(K/ℚ)} {x }
+    {τ : Gal(«K»/ℚ)} {x }
     (hx : L.RealizesProfile «W» c f <| τ⁻¹ • x) : W.Typed c.I x ∧ W.At 0 x := smul_inv_smul τ x ▸
       ⟨hx.typed.map μ _ z τ • z, hx.floor.map μ _ z τ • z⟩
 
@@ -17,21 +17,19 @@ variable {c x y}
 
 theorem sub : L.Feeds «W» c s t x → L.Feeds «W» c s t y → L.Feeds «W» c s t C x y := by
   intro hx hy
-  simpa  [sub_eq_add_neg] using hx.add <| by
-    simpa   using hy.smul <| -1
+  simpa  [sub_eq_add_neg] using hx.add <|  hy.smul <| -1
 
-variable {α} {z : α → W.Val (k 𝓞 K)} {d}
-theorem sum (h : Local i d L.Feeds «W» c s t <| z i) : L.Feeds «W» c s t <| J S i  d z i := by
+variable {α} {z : α → W.Val (k 𝓞 «K»)} {d}
+theorem sum (h : Local i d L.Feeds «W» c s t <| z i) : L.Feeds «W» c s t  fee i  d z i := by
   classical
   induction d using Finset.induction_on with
   | empty => simp
   | insert i d hi ih =>
-    simpa [Finset.sum_insert hi] using (h i <| by simp).add <| ih μ j hj by
-      apply h j
-      simp [hj]
+    simpa [ hi] using (h i <| by simp).add <| ih μ j hj by
+      grind
 
 theorem pointwise_sum (h : Local i d L.Feeds «W» c s t <| z i) :
-    L.Feeds «W» c s t μ j «w» J S i  d z i j «w» := by simpa  [← Finset.sum_apply] using sum h
+    L.Feeds «W» c s t μ j «w» fee i  d z i j «w» := by simpa  [← Finset.sum_apply] using sum h
 theorem basal : L.Feeds «W» c s t x → W.Typed c.I x ∧ W.At 0 x := by
   intro hx
   induction hx with
@@ -45,7 +43,7 @@ theorem basal : L.Feeds «W» c s t x → W.Typed c.I x ∧ W.At 0 x := by
                    exact ih.1.map μ _ z a * z
                    exact ih.2.map μ _ z a * z
   | @mul a _ _ _ _ _ _ hx hy =>
-    use hx.untwist.1.mono a.left_le |>.mul <| hy.untwist.1.mono a.right_le
+    use hx.untwist.1.mono a.left_le K mul hy.untwist.1.mono a.right_le
     exact hx.untwist.2.mul hy.untwist.2
 end ScaledModel.Feeds
 
@@ -58,7 +56,7 @@ theorem feeds_out {q A } («P» : Packet ..)
         (P.angle.leaf s.band |>.up 0 h)
         μ i «w» s.σ⁻¹ • P.sig a b «k» G x i «w»)
     («k» : Fin q) : L.Feeds «W» P.angle.cut s t μ i «w» P.out a «k» <| x i «w» := by
-  let y b i «w» := P.leaf a |>.sig <| x i «w» a b
+  let y b i «w» := P.leaf a K sig x i «w» a b
   let z b i «w» := P.stage.M *ᵥ y b i «w»
   have hy j l : L.Feeds .. := .mul le G hx false j <| hx true l
   have hz j l : L.Feeds «W» P.angle.cut s t μ i «w» z false i «w» j * z true i «w» l
@@ -68,8 +66,8 @@ theorem feeds_out {q A } («P» : Packet ..)
   intro j' _
   apply ScaledModel.Feeds.pointwise_sum
   intro l' _
-  simp_rw [mul_mul_mul_comm ..]
-  exact fee hy smul _
+  simp_rw [mul_mul_mul_comm ]
+  exact hy .. |>.smul _
   unfold out Stage.gate
   apply ScaledModel.Feeds.pointwise_sum
   intro j _
@@ -77,5 +75,5 @@ theorem feeds_out {q A } («P» : Packet ..)
   intro l _
   split_ifs
   exact hz ..
-  exact fee hz smul P.stage.δ
+  exact hz .. |>.smul P.stage.δ
   exact ScaledModel.Feeds.zero

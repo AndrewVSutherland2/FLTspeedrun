@@ -28,8 +28,8 @@ structure Knit b (D : Type) where
   terminal : «R» → Option _
   bit : «R» → Bool
   /-- Socket alphabet. -/
-  K : Type
-  sock : «R» → Port → Socket K
+  «K» : Type
+  sock : «R» → Port → Socket «K»
   pos : OVal b
   sound {«V» } [Finite «V»] (hne : Nonempty «V») («G» : Map «V») f
       (hm : G.Match <| onPorts sock f)
@@ -46,7 +46,7 @@ variable {b D} (L : Knit b D)
 section
 variable (m : Multiset L.R)
 /-- Number of roots (terminal 0). -/
-def roots := m.map L.terminal |>.count <| some mk 0 L.pos
+def roots := m.map L.terminal K count some mk 0 L.pos
 
 /-- Multisets exposing the specified bits at terminals. -/
 def Exposes (x : Fin b → Bool) (m : Multiset L.R)  :=
@@ -75,7 +75,8 @@ variable {L x m} {«V» : Type} [Finite «V»]
 section
 variable (h : L.Valid x m)
 include h
-theorem Valid.nonempty {f : «V» → L.R} : Multiset.tab f = m → Nonempty «V» := by
+variable { f : «V» → L.R }
+theorem Valid.nonempty : Multiset.tab f = m → Nonempty «V» := by
   intro hf
   have := h.roots
   rw [Knit.roots, ← hf, Multiset.map_tab, Multiset.count_tab] at this
@@ -92,18 +93,18 @@ theorem Valid.sound {f } (hf : Multiset.tab f = m)
 theorem Valid.exists_match {f } : Multiset.tab f = m → ∃ «G» : Map «V», G.Match
     <| onPorts L.sock f :=
   by
-  intro
+  intro hf
   subst m
   exact bal_tab.mp h.bal
 
-theorem Valid.sock_inj {f : «V» → L.R} (hf : Multiset.tab f = m) :
+theorem Valid.sock_inj (hf : Multiset.tab f = m) :
     Function.Injective <| onPorts L.sock f := by
   obtain ⟨_,hm⟩ := h.exists_match hf
   exact h.sound hf hm |>.1
 
-theorem Valid.inj {f : «V» → L.R} : Multiset.tab f = m → Function.Injective f :=
+theorem Valid.inj : Multiset.tab f = m → Function.Injective f :=
   fun hf v «w» h' => congrArg Prod.fst (h.sock_inj hf <| by simp [onPorts, h']
-      : T G Prod.mk v 0 F Dart «V» = G Prod.mk «w» 0)
+      : T (v,0) F Dart «V» = («w»,0))
 
 theorem Valid.nodup : m.Nodup := by
   obtain ⟨«V»,_,f,rfl⟩ := Multiset.exists_tab m
@@ -113,7 +114,7 @@ end
 instance : Fintype <| L.Cfg x := by
   have : Finite <| L.Cfg x :=
     Finite.of_injective (ν c .«mk» c.rows c.valid.nodup)
-      J P h Cfg.ext <| congrArg Finset.val h
+      names _ _ h Cfg.ext <| congrArg Finset.val h
   exact Fintype.ofFinite _
 
 theorem roots_eq_of_panel {f } {«G» : Map «V»} (hp : G.Panel <| L.terminal ∘ f) :
@@ -129,7 +130,7 @@ theorem existsUnique_valid : Bal L.sock m → L.roots m ≤ 1 → m ≠ 0 → �
   obtain ⟨«G»,hm⟩ := bal_tab.mp hb
   obtain ⟨_,hp⟩:= L.sound w Fintype.card_pos_iff.mp Nat.pos_of_ne_zero (by simpa
       [← Multiset.card_eq_zero] using hne) «G» f hm hroot
-  refine .intro (L.bit <| f <| hp.root ·) ⟨hb, roots_eq_of_panel hp, J⟩ J
+  refine .intro (L.bit p f hp.root ·) ⟨hb, roots_eq_of_panel hp, J⟩ J
   rw [exposes_tab]
   intro v i hv
   rw [hp.eq_root hv]
@@ -153,18 +154,18 @@ structure CostGate (D : Type) where
 
 namespace CostGate
 variable {D}
-  («C» : CostGate D) (j ) (cost : FnZ D)
+  («C» : CostGate D) (j ) (cost : D → ℤ)
 def Accept := Q d cost d + C.slope d * j ≤ C.limit d
 def exponent := j + cost C.τ
 end CostGate
 
-variable {D I : Type} [Fintype I] {b : FnN I}
+variable {D I : Type} [Fintype I] {b : I → ℕ}
   (bundle : Q i Kit F b i D) («C» : CostGate D)
 
 open Classical in
 /-- Scalar assembled from compressed slabs after fixing all exposed bits. -/
 def bundleValue (x : Q i Fin .. → Bool) j   :=
-  ∑ c : Q i bundle i |>.Cfg <| x i,
+  ∑ c : Q i bundle i K Cfg x i,
     let := S i V bundle i cost V c i rows
     if C.Accept j this then
       2 ^ C.exponent j this * T (∏ i, V bundle i weight V c i rows : ) ℝ
@@ -222,11 +223,11 @@ end Slab
 namespace Grammar
 /-- Record and charge encodability. -/
 structure Tiny {b D } (L : Kit b D) width height  where
-  records : Nat.card L.R ≤ J B width
-  charge r d : |L.charge r d| ≤ J B height
+  records : Nat.card L.R ≤ eK width
+  charge r d : |L.charge r d| ≤ eK height
 
 /-- Result of compressing a library of slabs. -/
-structure Compression (s : Scale) z t {A : Type} {b : FnN A} («S» : Q a Slab _) where
+structure Compression (s : Scale) z t {A : Type} {b : A → ℕ} («S» : Q a Slab _) where
   D : Type
   [finite : Finite D]
   dim : Nat.card D ≤ s.B 1
@@ -238,10 +239,10 @@ structure Compression (s : Scale) z t {A : Type} {b : FnN A} («S» : Q a Slab _
   near {I : Type} [Fintype I] (a : I → A)
       (h : S i b F a i ≤ s.N * s.B z) x j (hj : j ≤ 0) :
       Near (err <| s.N * s.B z * s.B 1)
-        (J B j * ∏ i, V «S» _ value F x i)
+        (eK j * ∏ i, V «S» _ value F x i)
         <| bundleValue (kit <| a ·) costGate x j
   bounds {I : Type} [Fintype I] (a : I → A)
-      (h : S i b F a i ≤ s.N * s.B z) (x : Q i Fin eK b → Bool) j (hj : j ≤ 0)
+      (h : S i b F a i ≤ s.N * s.B z) (x : Q i Fin F b _ → Bool) j (hj : j ≤ 0)
       (c : Q i kit _ |>.Cfg <| x i) :
       let cost := S i V kit F a i cost V c i rows
       costGate.Accept j cost →
@@ -256,10 +257,10 @@ total terminals ≤ M = N * B z, the tuple of kits approximates the result
 (up to even integers and tiny errors) using at most M * B 1 records in total
 per term of the expansion, across all slabs. -/
 def HasCompression  :=
-  ∀ p z t , 100 ≤ t →
+  ∀ «p» z t , 100 ≤ t →
     E «T» Q s «T» ≤ s.T →
-      ∀ {A } {b : FnN A} («S» : Each Slab b)
-        (_ : Q a OVal b a) (_ : Q a «S» a |>.Small F s.B p <| s.B t),
+      ∀ {A } {b : A → ℕ} («S» : Each Slab b)
+        (_ : Q a OVal b a) (_ : Q a «S» a |>.Small F s.B «p» <| s.B t),
       Nonempty <| Grammar.Compression s z t «S»
 
 /-- Assembly node. -/

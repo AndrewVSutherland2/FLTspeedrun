@@ -3,9 +3,9 @@ import OAI.NumberTheory.Beal.Calibration.SweepDefinitions
 noncomputable section
 open  Real  
 namespace OAI.NumberTheory.Beal.Calibration
-variable {K} [Field K] [NumberField K] {q A «J»}
+variable {«K»} [Field «K»] [NumberField «K»] {q A «J»}
 namespace SweepData
-variable (s : SweepData K q A «J»)
+variable (s : SweepData «K» q A «J»)
 def labels [DecidableEq A] [Fintype «J»] a   :=
   Finset.univ.filter ν j a ∈ V s.reb j active
 
@@ -21,8 +21,8 @@ def depth := max s.base <| s.h a
 def level j   := max s.base <| s.reb j |>.f a
 def vol := S σ s.len σ a
 def band j   := s.reb j |>.slot.band
-theorem base_le_depth a : s.base ≤ s.depth a := le_max_left ..
-theorem base_le_level a j : s.base ≤ s.level a j := le_max_left ..
+theorem base_le_depth  : s.base ≤ s.depth a := le_max_left ..
+theorem base_le_level  j : s.base ≤ s.level a j := le_max_left ..
 
 variable [Fintype A]
 def leafCost  := 2 * s.base * s.P.angle.ω * S a log F Fintype.card V s.P.leaf a α
@@ -45,7 +45,7 @@ def padding :=
   q * s.P.angle.ω * S a ∑ j ∈ s.labels a, 2 * V s.band j len * C H G s.level a j
 
 namespace Valid
-variable {g} {s : SweepData K q A «J»} (hs : s.Valid g)
+variable {g} {s : SweepData «K» q A «J»} (hs : s.Valid g)
 include hs
 theorem base_nonneg : Z s.base := hs.base.1
 theorem depth_le a : s.depth a ≤ g.r 12000 := max_le hs.base.2 <| hs.depth a
@@ -55,12 +55,12 @@ theorem slots_eq a : s.slots a = ∑ j ∈ s.labels a, {s.reb j |>.slot} := by
 theorem markers_eq t :
     s.P.markers s.slots t = S a ∑ j ∈ s.labels a, s.P.marker a V s.reb j slot t := by
   apply Finset.sum_congr rfl
-  intro a _
+  intro a 
   rw [hs.slots_eq]
   classical
   induction s.labels a using Finset.induction_on with
   | empty => simp
-  | insert j «u» hj ih => simp [Finset.sum_insert hj, ih]
+  | insert j «u» hj ih => simp [ hj, ih]
 
 theorem level_le_depth a b j : j ∈ s.labels a → V s.reb j «F» a b ≠ 0 → s.level a j ≤ s.depth b :=
   μ ha hne max_le_max_left _ <| hs.rebate j |>.tri a F s.mem_labels.mp ha b hne
@@ -72,4 +72,4 @@ theorem level_le a j : j ∈ s.labels a → s.level a j ≤ g.r 12000 := by
   obtain ⟨b, hb⟩ := (by
     by_contra! hf
     simpa [Matrix.mul_apply, hf] using Matrix.ext_iff.mpr this a a : E b V s.reb j «F» a b ≠ 0)
-  exact hs.level_le_depth a b j ha hb |>.trans <| hs.depth_le b
+  exact hs.level_le_depth a b j ha hb K trans hs.depth_le b

@@ -17,7 +17,7 @@ lemma fresh
   intro hle hfresh hdef
   let «B» := Env.atom «T» «G»
   let g (z : «X» × «G») := f z.1 + z.2
-  have hg : tail _ u.toFilter V A.prod «B» Typed I g := .of_forall cap k ν e congrArg₂ _
+  have hg : tail _ u.toFilter V A.prod «B» Typed I g := .of_forall k k k ν e congrArg₂ _
     F hf e.1 <| e.2 h
   have hfst : tail _ u.toFilter (A.prod «B»).«Local» .. := .of_forall k Env.local_fst
   -- The old probe is invariant under noise.
@@ -27,11 +27,11 @@ lemma fresh
   intro «W» z hz
   rw [World.sees_comap hfst, World.sees_read (.of_forall k hf), World.sees_read hg]
   have hy  :=
-    (World.has_res h |>.mp <| by
+    (World.has_res h K mp by
       rw [hfresh, World.has_tap]
       exact World.assigns_atom.mp (World.assigns_prod.mp hz).2).2
   use fun receipt _ _ hx => mk hz hx.add hy,fun mk _ hx => receipt hz
-      (World.assigns_prod.mp hz |>.1) hx.sub hy |>.congr <| .of_forall k by ext; simp [g]
+      (World.assigns_prod.mp hz |>.1) hx.sub hy K congr .of_forall k by ext; simp [g]
   unfold Read.left at this
   apply le_antisymm
   rw [← Read.cost_left (k «B») <| «R» ⊔ _]
@@ -51,7 +51,7 @@ lemma fresh
   let := World.sees_sup.mp hz
   use hz.assigns, hy, World.assigns_atom.mp hy |>.1, (World.sees_read hg |>.mp (World.sees_sup.mp
     this.1).2).2.sub (World.sees_read (.of_forall k hf) |>.mp
-    (World.sees_comap hfst |>.mp this.2).2).2 |>.congr <| .of_forall k by
+    (World.sees_comap hfst |>.mp this.2).2).2 K congr .of_forall k by
       ext; simp [g]
 
 /-- Growing the mask from `J` to `J'` while adding independent noise. -/
@@ -67,7 +67,7 @@ lemma grow_mask (hs : J'.Bisect «J» «T») (hi : J' ≤ I) {t } : Z t → (R.l
   have hon {U } hu  : this.res U = Probe.tap ..
   rw [← Probe.res_res _ hi hu, P Probe.res_mask hi, Probe.res_tap _ hu]
   have hle : m «J» ≤ this :=
-    (Probe.focus_le_iff hl <| Probe.tap_le_mask hi cap by simp [ht]).mpr
+    (Probe.focus_le_iff hl <| Probe.tap_le_mask hi k k by simp [ht]).mpr
       V hon hs.left_le ge
   have len {U } hu  :
       V m U len = const «u» M M U.mass t w Real.log Nat.card «G»
@@ -79,7 +79,7 @@ lemma grow_mask (hs : J'.Bisect «J» «T») (hi : J' ≤ I) {t } : Z t → (R.l
   ring
   rw [← this]
   apply fresh «R» hf hr hle <| P Probe.res_mask_apart hl hr hs.apart
-  rw [this, hon hs.right_le, Probe.defect_of_ge <| Probe.tap_mono <| by simp [ht]]
+  rw [this, hon hs.right_le, Probe.defect_of_ge p Probe.tap_mono by simp [ht]]
   simp [Probe.len_tap, mk_const]
 end
 
@@ -98,12 +98,12 @@ results.
 
 open Cone Filter ProbeCalculus  
   Classical
-variable {K} [Field K] [NumberField K] {«X»} {A : Env «X»}
-def Tap.Literal (a : Tap K A)  := a.m ≠ 0 ∧ a.cut.J = a.cut.I
-def Test.Literal (t : Test K A)  := R a h (.tap a, h) ∈ t → a.Literal
-variable {J' «T» : Sector} (a : Tap K A) (s : J'.Bisect a.cut.J «T») (hi)
+variable {«K»} [Field «K»] [NumberField «K»] {«X»} {A : Env «X»}
+def Tap.Literal (a : Tap «K» A)  := a.m ≠ 0 ∧ a.cut.J = a.cut.I
+def Test.Literal (t : Test «K» A)  := R a h (.tap a, h) ∈ t → a.Literal
+variable {J' «T» : Sector} (a : Tap «K» A) (s : J'.Bisect a.cut.J «T») (hi)
 /-- Add a new noise atom to the value. -/
-def grow : Tap K <| A.prod <| Env.atom «T» <| ModO K a.m :=
+def grow : Tap «K» p A.prod Env.atom «T» <| ModO «K» a.m :=
   ⟨.«mk» a.cut.I J' hi, ν z V modO_surjective B G modO a.m F a.x z.1 z.2 choose,
     by
       intro x y e
@@ -111,15 +111,15 @@ def grow : Tap K <| A.prod <| Env.atom «T» <| ModO K a.m :=
       rw [a.typed e.1, e.2 <| s.right_le.trans hi],
     a.m⟩
 
-section -- Pull
-variable {Y} {«E» : Env Y} (t : Test K A)
-  {f} (hf : E.Local A f)
-omit [NumberField K] in
-lemma all_pull p :
-    V t.pull hf All p ↔ t.All ν «w» p <| w.pull hf := by
+section Pull
+variable {Y} {«E» : Env Y} (t : Test «K» A)
+variable {f} (hf : E.Local A f)
+omit [NumberField «K»] in
+lemma all_pull «p» :
+    V t.pull hf All «p» ↔ t.All ν «w» «p» <| w.pull hf := by
   induction t using Test.induct2 <;> simp_all
 
-omit [NumberField K] in
+omit [NumberField «K»] in
 lemma discount_pull d :
     (t.pull hf).discount d = (t.discount d).pull hf := by
   induction t using Test.induct2 <;> simp_all
@@ -127,27 +127,27 @@ lemma discount_pull d :
 variable [Finite «X»] [Finite Y] [Nonempty Y]
 
 lemma fee_left : (t.pull <| Env.local_fst («B» := «E»)).«fee» = t.fee := by
-  have auxLemma («w» : Win K A) : (w.pull <| Env.local_fst («B» := «E»)).rms = w.rms
+  have auxLemma («w» : Win «K» A) : (w.pull <| Env.local_fst («B» := «E»)).rms = w.rms
   let := Fintype.ofFinite «X»
   let := Fintype.ofFinite Y
-  simp only [Win.rms, (by ext; simp : @Finset.univ _ eK Fintype.ofFinite =
+  simp only [Win.rms, (by ext; simp : @Finset.univ _ F Fintype.ofFinite _ =
       T Finset.univ F Finset «X» ×ˢ T Finset.univ F Finset Y), Finset.expect_product]
   simp
   induction t using Test.induct2 <;> simp_all 
-end -- Pull
+end Pull
 
-section -- Steps
-variable [Profiles] [Finite «X»] [Nonempty «X»] («F» : Frame K)
-  (t) (a : Tap K A)
+section Steps
+variable [Profiles] [Finite «X»] [Nonempty «X»] («F» : Frame «K»)
+  (t) (a : Tap «K» A)
 lemma ok_grow h [NeZero a.m]
     {J' «T» } (s : J'.Bisect a.cut.J «T») (hi : J' ≤ a.cut.I)
     (ih : F.OK <| t.pull Env.local_fst + Test.tap W grow a s hi h) : F.OK <| t + Test.tap a h := by
   have auxLemma [NeZero a.m]
-    {v } {κ} {b : TestPrice K} (hb : b.At v κ) t h :
+    {v } {κ} {b : TestPrice «K»} (hb : b.At v κ) t h :
     b.cost (t.pull Env.local_fst + Test.tap W grow a s hi h) =
       b.cost B t G Test.tap a h +
-        T.mass * max h 0 * Real.log F Nat.card G ModO K a.m
-  apply hb.eq eK .cost <| .add eK .cost <| .const _
+        T.mass * max h 0 * Real.log F Nat.card G ModO «K» a.m
+  apply hb.eq F .cost _ <| .add F .cost _ <| .const _
   intro L
   rw [← Asymptotic.const_inj , map_add, L.const_testPrice, L.const_testPrice]
   simp  [Test.read_add, Test.read_tap, Test.read_pull]
@@ -158,8 +158,8 @@ lemma ok_grow h [NeZero a.m]
   simp  [Tap.read, grow]
   rw [Read.tapMod_ne_zero, Read.tapMod_ne_zero]
   simp  [modO_surjective _ |>.choose_spec]
-  exact grow_mask _ eK a.typed.post s hi hh
-  apply P F.ok_limit (k ih) <| T.mass * max h 0 * Real.log F Nat.card G ModO K a.m
+  exact grow_mask _ F a.typed.post _ s hi hh
+  apply P F.ok_limit (k ih) <| T.mass * max h 0 * Real.log F Nat.card G ModO «K» a.m
   simp [ all_pull]
   simp [ all_pull]
   simp [ all_pull]
@@ -183,17 +183,17 @@ lemma ok_exact h (ha : a.m = 0)
   refine tendsto_order.2 ⟨μ x hx J, μ x hx J⟩
   obtain ⟨y, hxy, hy⟩ := exists_between hx
   let := g * h
-  filter_upwards [tendsto_add_atTop_nat 1 |>.eventually
-    <| Read.tapMod_ub a.typed this _ <| sub_pos.mpr hy] with n hn
+  filter_upwards [tendsto_add_atTop_nat 1 K eventually Read.tapMod_ub a.typed this _ <|
+      sub_pos.mpr hy] with n hn
   refine hxy.trans_le <| sub_le_sub_iff_left F b.cost B w F Test.scale g F Test.discount d t G
       Test.tap a this |>.mp J
-  refine sub_le_iff_le_add'.mpr <| hb.le eK .cost G .add eK .cost eK .const
+  refine sub_le_iff_le_add'.mpr <| hb.le F .cost _ G .add F .cost _ F .const _
     ν L L.testPrice_le_of_ub J
   simpa  [ Tap.read, ha] using hn L.series |>.sup_left _
-  refine .of_forall ν n lt_of_le_of_lt (hb.le eK .cost eK .cost ν L L.testPrice_le J) hx
+  refine .of_forall ν n lt_of_le_of_lt (hb.le F .cost _ F .cost _ ν L L.testPrice_le J) hx
   simp only [Test.read_add, Test.read_tap, Tap.read, ha]
-  exact sup_le_sup_left G Read.tapMod_dvd a.typed eK dvd_zero _
-end -- Steps
+  exact sup_le_sup_left G Read.tapMod_dvd a.typed F dvd_zero _ _
+end Steps
 
 def gaps (I «J» : Sector)  := (if J.lo = I.lo then 0 else 1) + if J.hi = I.hi then 0 else 1
 lemma grow_sector {I «J»}: «J» ≤ I → «J» ≠ I → ∃ J' «T» ,J'.Bisect «J» «T» ∧ J' ≤ I ∧ gaps I J'
@@ -211,26 +211,26 @@ lemma grow_sector {I «J»}: «J» ≤ I → «J» ≠ I → ∃ J' «T» ,J'.Bi
   use this, «T», .inr ht, Sector.le_iff.mpr mk le_rfl hu
   simp [this, gaps, hlt.ne']
 
-def weight : Cmd K A → ℕ
+def weight : Cmd «K» A → ℕ
   | .win .. => 0
   | .tap a => gaps a.cut.I a.cut.J + if a.m = 0 then 1 else 0
 
-def fuel : Test K A →+ ℕ :=
+def fuel : Test «K» A →+ ℕ :=
   Multiset.sumAddMonoidHom.comp <| Multiset.mapAddMonoidHom ν ch weight ch.1
 
-omit [NumberField K] in
-lemma fuel_run (c : Cmd K A) h : fuel G Test.run c h = weight c := rfl
+omit [NumberField «K»] in
+lemma fuel_run (c : Cmd «K» A) h : fuel G Test.run c h = weight c := rfl
 
-omit [NumberField K] in
-lemma fuel_pull (t : Test K A) {Y } {«E» : Env Y} {f} (hf : E.Local A f) :
+omit [NumberField «K»] in
+lemma fuel_pull (t : Test «K» A) {Y } {«E» : Env Y} {f} (hf : E.Local A f) :
     fuel F t.pull hf = fuel t := by
   induction t using Test.induct2 <;> simp_all [fuel_run, weight]
 
 /-- It suffices to check literal tests. -/
-lemma Frame.reduce [Profiles] («F» : Frame K)
+lemma Frame.reduce [Profiles] («F» : Frame «K»)
     (h : ∀ {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»}
-      (t : Test K A), t.Literal → F.OK t) :
-    Nonempty <| System K := by
+      (t : Test «K» A), t.Literal → F.OK t) :
+    Nonempty <| System «K» := by
   apply F.assemble
   intro «X» _ _ A t
   induction he : fuel t using Nat.strong_induction_on generalizing «X» with

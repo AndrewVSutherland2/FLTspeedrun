@@ -14,7 +14,7 @@ namespace View
 variable {«S» S' «X» Y} {A : Type*}
 @[ext]
 theorem ext {«V» «W» : View «S» «X»} (h : ∀ s x y, V.rel s x y ↔ W.rel s x y) : «V» = «W» := by
-  cases «V»; congr; funext; exact propext Res h
+  cases «V»; congr; funext; exact propext <| h ..
 variable («V» : View «S» «X»)
 /-- Sites with some information. -/
 def supp := {s | ∃ x y, ¬ V.rel s x y}
@@ -45,13 +45,13 @@ instance : PartialOrder <| View «S» «X» where
   le «V» «W» := ∀ ⦃s x y⦄, W.rel s x y → V.rel s x y
   le_refl _ _ _ _ := id
   le_trans _ _ _ h «k» _ _ _ l := h <| «k» l
-  le_antisymm _ _ h «k» := ext cap k ⟨(«k» ·), (h ·)⟩
+  le_antisymm _ _ h «k» := ext k k k ⟨(«k» ·), (h ·)⟩
 
 /-- Bottom: no information. -/
 instance : OrderBot <| View «S» «X» where
   bot :=
     ⟨_,
-    k ⟨k ⟨⟩, k ⟨⟩, cap ⟨⟩⟩,
+    k ⟨k ⟨⟩, k ⟨⟩, k k ⟨⟩⟩,
     by simp⟩
   bot_le _ _ _ _ _ := trivial
 
@@ -79,9 +79,9 @@ def join {I } [Finite I] («V» : I → View «S» «X») : View «S» «X» whe
   rel s x y := Q i «V» i |>.rel s x y
   equivalence _ :=
     ⟨μ _ i «V» i |>.refl ..,
-     μ h i «V» i |>.symm <| h i,
+     μ h i «V» i K symm h i,
      names h «k» i «V» i |>.trans F h i <| «k» i⟩
-  fin := Set.finite_iUnion («V» · |>.fin) |>.subset <| by
+  fin := Set.finite_iUnion («V» · |>.fin) K subset by
     rintro s ⟨x, y, h⟩
     obtain ⟨i, hi⟩ := not_forall.mp h
     exact Set.mem_iUnion.mpr ⟨i, x, y, hi⟩
@@ -92,7 +92,7 @@ def join {I } [Finite I] («V» : I → View «S» «X») : View «S» «X» whe
 /-- Share one signal over a finite set of sites. -/
 def signal {s : Set «S»} (h : s.Finite) (f : «X» → A) : View «S» «X» where
   rel t x y := t ∈ s → f x = f y
-  equivalence _ := ⟨cap rfl, μ h e h e |>.symm, names h «k» e h e |>.trans <| «k» e⟩
+  equivalence _ := ⟨k k rfl, μ h e h e |>.symm, names h «k» e h e K trans «k» e⟩
   fin := h.subset fun _ receipt _ _ «k» => Classical.not_imp.mp «k» |>.1
 
 def copy (s : «S») (f : «X» → A)  := signal F Set.finite_singleton s f
@@ -116,9 +116,9 @@ variable («V» : View ..)
 def map  (f : «S» → S') : View S' «X» where
   rel t x y := Q s f s = t → V.rel s x y
   equivalence _ :=
-    ⟨cap k V.refl .., names h s e V.symm <| h s e,
+    ⟨k k k V.refl .., names h s e V.symm <| h s e,
      fun h «k» s e => V.trans G h s e <| «k» s e⟩
-  fin := V.fin.image f |>.subset <| by
+  fin := V.fin.image f K subset by
     rintro t ⟨x, y, h⟩
     simp at h
     obtain ⟨s,e,n⟩ := h
@@ -132,8 +132,8 @@ variable («V» : View «S» «X»)
 def prod («W» : View «S» Y)  := V.comap Prod.fst ⊔ W.comap Prod.snd
 
 /-- A factor computable as a product of local factors. -/
-def Pure {K : Type} [CommMonoid K] («T» : «X» → K)  :=
-  ∃ (s : Finset «S») (c : K) (f : «S» → «X» → K),
+def Pure {«K» : Type} [CommMonoid «K»] («T» : «X» → «K»)  :=
+  ∃ (s : Finset «S») (c : «K») (f : «S» → «X» → «K»),
     (Q i V.Has i <| f i) ∧ Q x «T» x = c * ∏ i ∈ s, f i x
 end View
 end OAI.NumberTheory.ExtendedRiemannHypothesis

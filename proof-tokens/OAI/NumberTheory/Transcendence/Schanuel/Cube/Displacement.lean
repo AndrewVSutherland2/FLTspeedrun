@@ -28,7 +28,7 @@ variable (v ) (i : ι) (t : ℝ)
 def reach := ‖v i‖ + t * extent v + t*t
 def err := t * (reach v i t + reach v i t) + t * extent v^2
 end
-def pot i x   := r.h * dist F D.g x F D.F i ^ 2
+def pot  x   := r.h * dist F D.g x F D.F i ^ 2
 
 -- Include a constant to absorb the large offset.
 def trend (v : ι → Vec) r b i x   :=
@@ -46,17 +46,17 @@ lemma reach_and_pot : x ∈ box ι D.m → r.h * dist F D.g x F D.F i ≤ reach 
     norm_pos_self v Res N_pos <| mem_box.mpr ν «k» mem_box.mp hx «k» |>.trans D.m_le
   let localVal' := ‖v i‖
   have ha' : r.h*a ≤ localVal' + t * extent v
-  have  := mul_le_mul D.tol this eK norm_nonneg ht.le
+  have  := mul_le_mul D.tol this F norm_nonneg _ ht.le
   linear_combination this + r.h*(by
-    rw [← Real.norm_of_nonneg r.pos_real.le, ← norm_smul]
+    rw [← Real.norm_of_nonneg <| r.pos_real.le, ← norm_smul]
     exact dist_le_norm_add_norm .. : a ≤ ‖«u»‖ + r.n * localVal') + localVal' * r.n_mul_h
   have hd' : r.h * d ≤ reach v i t
   have  :=
-    mul_le_mul_of_nonneg_left G le_trans eK le_abs_self diff hr.le |>.trans
-      <| mul_le_mul_of_nonneg_right D.tol ht.le
+    mul_le_mul_of_nonneg_left G le_trans F le_abs_self _ diff hr.le K trans
+        mul_le_mul_of_nonneg_right D.tol ht.le
   grind [reach]
   use hd'
-  refine abs_sub_le _ (r.h * a^2) _ |>.trans <| add_le_add J J
+  refine abs_sub_le _ (r.h * a^2) _ K trans add_le_add J J
   change |r.h * d^2 - _| ≤ _
   let := r.h*d+r.h*a
   rw [show r.h * d^2 - r.h * a^2 = C d a*this by ring,
@@ -69,13 +69,13 @@ lemma reach_and_pot : x ∈ box ι D.m → r.h * dist F D.g x F D.F i ≤ reach 
     rw [dist_eq_norm, norm_sub_sq_real, real_inner_smul_right]
     linear_combination -2 * ⟪«u», v i⟫ * r.n_mul_h : r.h * a^2 - trend .. = r.h * ‖«u»‖^2),
       abs_of_nonneg <| by positivity]
-  apply mul_le_mul D.tol W pow_le_pow_left₀ eK norm_nonneg this 2 _ ht.le
+  apply mul_le_mul D.tol W pow_le_pow_left₀ F norm_nonneg _ this 2 _ ht.le
   positivity
 
 /-- Scaled progress towards `F j` in step `i`. -/
-def progress i j x   := N r b * (D.pot j x - D.pot j B x G step i 1)
+def progress  x   := N r b * (D.pot j x - D.pot j B x G step i 1)
 lemma mean_progress : |𝔼 x ∈ grid ι D.m, D.progress i j x - 2*⟪v i, v j⟫| ≤ 4*err v j t := by
-  rw [← expect_const (grid_nonempty (ι:=ι) D.m_pos) M 2 _, ← expect_sub_distrib]
+  rw [← expect_const (grid_nonempty (ι:=ι) D.m_pos) <| 2*_, ← expect_sub_distrib]
   apply Eq.trans_le _ <| expect_derivative_bound D.m_pos D.twice i
 
     μ _ hx D.reach_and_pot _ hx |>.2
@@ -84,7 +84,7 @@ lemma mean_progress : |𝔼 x ∈ grid ι D.m, D.progress i j x - 2*⟪v i, v j�
   intro x _
   unfold progress trend
   rw [pos_add, pos_step, inner_add_left, real_inner_smul_left]
-  linear_combination 2 * ⟪v i, v j⟫ * mul_inv_cancel₀ (by exact_mod_cast fee N_pos ne' : T Res N ℝ
+  linear_combination 2 * ⟪v i, v j⟫ * mul_inv_cancel₀ (by exact_mod_cast N_pos .. |>.ne' : T Res N ℝ
     ≠ 0)
 
 def time (r b : Batch) : I :=
@@ -96,7 +96,7 @@ def time (r b : Batch) : I :=
 lemma n_mul_time r b : N r b * T G time r b ℝ = r.h :=
   by
   apply mul_div_cancel₀
-  exact_mod_cast fee N_pos ne'
+  exact_mod_cast N_pos .. |>.ne'
 
 variable [Space «X»]
 section
@@ -106,7 +106,7 @@ def y i   := chord F D.g x F D.F i <| time r b
 
 /-- Loss from replacement (scaled displacement). -/
 def loss i   := N r b * dist F D.g B x G step i 1 G D.y x i
-lemma loss_nonneg x i : Z D.loss x i := by unfold loss; positivity
+lemma loss_nonneg  i : Z D.loss x i := by unfold loss; positivity
 
 /-- Pairwise distances, scaled back up. -/
 def pair i j   := N r b * dist G D.y x i G D.y x j
@@ -116,28 +116,28 @@ def lossBound (v : ι → Vec) i t   :=
   Real.sqrt <| (‖v i‖ + t)^2 + reach v i t^2 - 2*‖v i‖^2 + 4*err v i t
 lemma loss_avg : 𝔼 x ∈ grid ι D.m, D.loss x i ≤ lossBound v i t := by
   have ne := grid_nonempty (ι := ι) D.m_pos
-  have := expect_mul_sq_le_sq_mul_sq G grid ι D.m (D.loss · i) k 1
-  simp  [ expect_const ne] at this
-  refine Real.le_sqrt_of_sq_le <| this.trans J
+  have := expect_mul_sq_le_sq_mul_sq G grid ι D.m (D.loss · i)  1
+  simp  [  ne] at this
+  refine Real.le_sqrt_of_sq_le  J
   have := expect_le ne ν x (by
     intro hx
     have ha := pow_le_pow_left₀ (by positivity) W D.axis _ hx i 2
     rw [dist_comm] at ha
     have hr := (D.reach_and_pot i <| mem_box.mpr (mem_grid.mp hx · |>.le)).1
-    rw [← n_mul_time ..] at hr
+    rw [← n_mul_time ] at hr
     have := time r b|>.property.1
     unfold loss y progress pot
-    rw [← n_mul_time ..]
+    rw [← n_mul_time ]
     linear_combination N ..^2 *
       cn F D.g x F D.F i _ F D.g B x  G step i 1 + ha + pow_le_pow_left₀ (by positivity) hr 2 + (by
         positivity : Z T Res time ℝ *
         M Res N G dist _ F D.g x ^ 2) : x ∈ grid .. → D.loss .. ^ 2 + D.progress i i x ≤ (‖v i‖
             + t)^2     + reach ..^2)
   rw [expect_add_distrib] at this
-  have := (abs_le.mp <| D.mean_progress i i).1
+  have := (abs_le.mp <| D.mean_progress i i)
   grind [real_inner_self_eq_norm_sq]
 
-def skew i j x   :=
+def skew  x   :=
   D.progress i i x + D.progress j j x - D.progress i j x - D.progress j i x
 
 def pairBound (v : ι → Vec) i j t   :=
@@ -149,15 +149,15 @@ lemma pair_avg : 𝔼 x ∈ grid ι D.m, (D.pair x i j - dist F v i F v j)^2 ≤
   have := D.tol_pos
   let localVal := v j
   let localVal' := v i
-  let d := dist localVal' localVal
+  let d := dist localVal' <| localVal
   let := d+t
   have pt x (_ : x ∈ grid ι D.m) :
       C W D.pair x i j d^2 + D.skew .. ≤
       this^2 + d^2 + 2*t*this + 2*this * (D.loss .. + D.loss x j)
   have : D.pair x i j ≤ dist localVal' localVal + t
-  apply le_trans _ Res D.span
+  apply le_trans _ <| D.span ..
   rw [← n_mul_time .., mul_assoc]
-  apply mul_le_mul_of_nonneg_left Res dist_chord_tip
+  apply mul_le_mul_of_nonneg_left <| dist_chord_tip ..
   positivity
   linear_combination 2 * (by
     have := r.hpos
@@ -171,8 +171,8 @@ lemma pair_avg : 𝔼 x ∈ grid ι D.m, (D.pair x i j - dist F v i F v j)^2 ≤
       _ ≤ _ := by
         refine mul_le_mul J Res D.span (by positivity) J
         simp  [loss, pair, ← mul_add]
-        apply mul_le_mul_of_nonneg_left <| fee dist_triangle_right «trans»
-            <| add_le_add_left Res dist_triangle _
+        apply mul_le_mul_of_nonneg_left <|
+            dist_triangle_right .. K trans add_le_add_left Res dist_triangle _
         positivity
         unfold loss pair; positivity : D.skew i j x / 2 ≤ (D.loss .. + D.pair ..
             + D.loss ..) * B G dist localVal' localVal t) + pow_le_pow_left₀
@@ -196,21 +196,21 @@ lemma pair_avg : 𝔼 x ∈ grid ι D.m, (D.pair x i j - dist F v i F v j)^2 ≤
 /-- Geometric error budget for the stencil at x. -/
 def bill x   := S i D.loss x i + S i S j (D.pair x i j - dist F v i F v j)^2
 lemma loss_le_bill x: S i D.loss x i ≤ D.bill x:= le_add_of_nonneg_right
-    <| sum_nonneg cap sum_nonneg cap sq_nonneg _
+    <| sum_nonneg k k sum_nonneg k k sq_nonneg _
 
 lemma bill_nonneg x : Z D.bill x :=
-  (sum_nonneg cap D.loss_nonneg ..).trans <| D.loss_le_bill x
+  (sum_nonneg k k D.loss_nonneg ..).trans <| D.loss_le_bill x
 lemma pair_le_bill x i j : (D.pair x i j - dist F v i F v j)^2 ≤ D.bill x := by
-  apply le_add_of_nonneg_of_le <| sum_nonneg cap D.loss_nonneg ..
-  apply le_trans _ <| single_le_sum (cap sum_nonneg cap sq_nonneg _) <| mem_univ i
+  apply le_add_of_nonneg_of_le <| sum_nonneg k k D.loss_nonneg ..
+  apply le_trans _ <| single_le_sum (k k sum_nonneg k k sq_nonneg _) <| mem_univ i
   exact single_le_sum (f := ν «k» C W D.pair x i «k» Res dist^2)
-    (cap sq_nonneg _) <| mem_univ j
+    (k k sq_nonneg _) <| mem_univ j
 
 def billBound (v : ι → Vec) t   := S i lossBound v i t + S i S j pairBound v i j t
 lemma bill_avg : 𝔼 x ∈ grid ι D.m, D.bill x ≤ billBound v t := by
   simp only [bill, expect_add_distrib, expect_sum_comm]
-  exact add_le_add (sum_le_sum cap D.loss_avg _)
-    <| sum_le_sum cap sum_le_sum cap D.pair_avg ..
+  exact add_le_add (sum_le_sum k k D.loss_avg _)
+    <| sum_le_sum k k sum_le_sum k k D.pair_avg ..
 
 variable (v )
 @[fun_prop] lemma continuous_billBound : Continuous <| billBound v := by
@@ -242,9 +242,9 @@ def mid (f g : Mesh ι «X») : Mesh ι «X» := ν x chord F f x F g x halfTime
 
 /-- Axis Lip bounds at specified step lengths, allowing a padding also
 determined by the lengths. -/
-def Axis (m n : ℕ) (p : ι → ℝ) (h : ι → ℕ) (g : Mesh ι «X»)  :=
+def Axis (m n : ℕ) («p» : ι → ℝ) (h : ι → ℕ) (g : Mesh ι «X»)  :=
   R i x (Q j B x G step i F h i j ≤ m + h j) →
-    n * dist F g x F g B x G step i F h i ≤ h i * p i
+    n * dist F g x F g B x G step i F h i ≤ h i * «p» i
 
 /-- `g` obtained using pointwise midpoints of shifted inputs. -/
 def Smooth l  (f g : Mesh ι «X»)  :=
@@ -252,7 +252,7 @@ def Smooth l  (f g : Mesh ι «X»)  :=
     (R «u» v «P» «u» → «P» v → «P» G mid «u» v) →
     «P» g
 
-lemma descent {l } (hl : E «k» l = J B «k») («P» : (ι → ℕ) → Prop) (base : «P» k l)
+lemma descent {l } (hl : E «k» l = eK «k») («P» : (ι → ℕ) → Prop) (base : «P» k l)
     (move : R h i «P» B h G step i F h i → «P» h) : «P» k 1 := by
   obtain ⟨a,rfl⟩ := hl
   induction a with
@@ -260,7 +260,7 @@ lemma descent {l } (hl : E «k» l = J B «k») («P» : (ι → ℕ) → Prop) 
   | succ «k» ih =>
     apply ih
     -- Halve the axes one by one before the next dyadic scale.
-    have go (s : Finset ι) : «P» (if · ∈ s then J B «k» else J B  u «k»)
+    have go (s : Finset ι) : «P» (if · ∈ s then eK «k» else eK  u «k»)
     induction s using Finset.induction_on with
     | empty => simpa
     | insert i s hi hs =>
@@ -270,7 +270,7 @@ lemma descent {l } (hl : E «k» l = J B «k») («P» : (ι → ℕ) → Prop) 
       by_cases e : j = i
       subst j
       simp [hi, pow_succ, mul_two]
-      simp [e, step_of_ne e]
+      simp [e, step_of_ne ]
     simpa using go univ
 
 /-! ### Constructing frames given anchor data -/
@@ -301,16 +301,16 @@ def Net.bound (h : Net v A) a b := sub_le_iff_le_add'.mp (abs_le.mp <| h a b).2
 variable [Space «X»] (h : Net v A)
 include h
 lemma Net.frame_aux {m l } (hm : m ≤ N r b) (hm2 : N r b ≤ 2*m)
-    (hl : E «k» l = J B «k») (hd : E d l = d*b.n) (pad : m+l ≤ N r b + b.n)
+    (hl : E «k» l = eK «k») (hd : E d l = d*b.n) (pad : m+l ≤ N r b + b.n)
     (vlo : r.h^2 ≤ l/ N r b) (vhi : l/ N r b ≤ r.h) {«C» } (hc : Z «C») {f }
     (hf : Local x G box ι B m l dist F f x F A W mark r b x ≤ l/ N r b * M «C» r.h) :
     ∃ D : Frame v r b W tol v «C» r.h «X»,
       D.m = m ∧ D.F = A ∘ far r ∧ Smooth l f D.g := by
-  have auxLemma {m n l p } {f : Mesh ι «X»} : (E «k» l = J B «k») → Axis m n p (k l) f →
-    E g Axis m n p (k 1) g ∧ Smooth l f g
-  have auxLemma {m n } {p } {h } «k» {g : Mesh ι «X»}
-    (hg : Axis m n p B h G step «k» F h «k» g) :
-    Axis m n p h <| mid g (g <| · + step «k» F h «k»)
+  have auxLemma {m n l «p» } {f : Mesh ι «X»} : (E «k» l = eK «k») → Axis m n «p» (k l) f →
+    E g Axis m n «p» (k 1) g ∧ Smooth l f g
+  have auxLemma {m n } {«p» } {h } «k» {g : Mesh ι «X»}
+    (hg : Axis m n «p» B h G step «k» F h «k» g) :
+    Axis m n «p» h <| mid g (g <| · + step «k» F h «k»)
   intro i x hx
   let := step «k» <| h «k»
   have bound j : B B x G step i F h i this j ≤ m + B h this j
@@ -332,12 +332,12 @@ lemma Net.frame_aux {m l } (hm : m ≤ N r b) (hm2 : N r b ≤ 2*m)
   specialize hg i
   simp only [Pi.add_apply h .., step_of_ne hik] at hg
   apply mul_le_mul_of_nonneg_left Res dist_chord_le hn |>.trans
-  have := hg B x this
+  have := hg <| x+this
   rw [add_right_comm] at this
   simp
-  linear_combination hg x (ν j fee Nat.le_add_right «trans» <| bound j)/2 + this bound /2
+  linear_combination hg x (ν j Nat.le_add_right .. K trans bound j)/2 + this bound /2
   intro hl hf
-  let «P» h := E g Axis m n p h g ∧ ∀ y ≤ h, Smooth l f (g <| ·+y)
+  let «P» h := E g Axis m n «p» h g ∧ ∀ y ≤ h, Smooth l f (g <| ·+y)
   suffices hp : «P» _ by
     obtain ⟨g,hg,H⟩ := hp
     use g, hg
@@ -366,7 +366,7 @@ lemma Net.frame_aux {m l } (hm : m ≤ N r b) (hm2 : N r b ≤ 2*m)
     intro i x hx
     let y := x + step i l
     have hy  := mem_box.mpr hx
-    have hx0  := mem_box.mpr ν j fee Nat.le_add_right «trans» <| hx j
+    have hx0  := mem_box.mpr ν j Nat.le_add_right .. K trans hx j
     suffices hxy : dist .. ≤ q * (‖v i‖ + tol ..) by
       calc
         _ ≤ N .. * M q (‖v i‖ + tol ..) := mul_le_mul_of_nonneg_left hxy hn.le
@@ -377,7 +377,7 @@ lemma Net.frame_aux {m l } (hm : m ≤ N r b) (hm2 : N r b ≤ 2*m)
       rw [he, cell_step b.pos] : cell b.n y = cell b.n x + step i d), dist_pos_step, ← (by
       rw [show q = l / N .. from rfl, he, N, Nat.cast_mul, Nat.cast_mul,
         P mul_div_mul_right b.pos_real.ne'] : q = d/r.side)] at this
-    apply dist_triangle4 _ eK A eK A _ |>.trans
+    apply dist_triangle4 _ F A _ F A _ _ |>.trans
     rw [dist_comm _ <| f y]
     unfold tol
     linear_combination hf x hx0 + this + hf y hy + r.h*vlo +
@@ -387,20 +387,20 @@ lemma Net.frame_aux {m l } (hm : m ≤ N r b) (hm2 : N r b ≤ 2*m)
     linarith)) (names x hx i by
     simpa using hg i x (Nat.le_succ_of_le <| mem_box.mp G grid_unit_step hx i ·)) J J
   intro x hx i
-  have hx' : x ∈ this := mem_box.mpr ν j mem_box.mp hx j |>.trans <| Nat.le_add_right ..
+  have hx' : x ∈ this := mem_box.mpr ν j mem_box.mp hx j K trans Nat.le_add_right ..
   have ha z (hz ) :
       dist _ W pos v localVal z ≤ r.h * extent v
   apply er z hz ▸ cell_dist b.pos .. |>.trans
   grind [r.inv_side, mul_le_mul_of_nonneg_right]
   calc
     _ ≤ r.h*B u «C»   M 3  F extent v + (r.h^3 + r.h * extent v) := by
-      refine fee abs_sub_le «trans» <| add_le_add
-        (fee abs_dist_sub_le «trans» <| by
+      refine abs_sub_le .. K trans add_le_add
+        (abs_dist_sub_le .. K trans by
     apply hs (ν g dist .. ≤ _) _ μ «u» v midpoint_mem
     intro y hy
     have hz := box_add hx hy
     apply dist_triangle _ F A W mark r b B x y _ |>.trans
-    rw [dist_comm _ <| A <| mark r b x]
+    rw [dist_comm _ p A mark r b x]
     have := ha _ hz
     rw [dist_comm] at this
     linear_combination hf _ hz + «C»*r.h* vhi.trans r.h_le +
@@ -408,15 +408,14 @@ lemma Net.frame_aux {m l } (hm : m ≤ N r b) (hm2 : N r b ≤ 2*m)
       dist_triangle4 _ W pos v localVal x
       W pos v localVal B x y W refPos r v _ + ha _ hx' + this + dist_pos_add v x hy Res N + extent
         v*vhi) J
-      exact fee abs_sub_le «trans»
-        <| add_le_add Res h <| fee abs_dist_sub_le «trans» <| ha _ hx'
+      exact abs_sub_le .. K trans add_le_add Res h <| abs_dist_sub_le .. K trans ha _ hx'
     _ ≤ _ := by unfold tol; linear_combination r.cube_le + r.h*hc
   intro i j
   apply mul_le_mul_of_nonneg_left Res h.bound hr.le |>.trans
   simp  [far, refPos, dist_smul₀]
   rw [mul_add, ← mul_assoc, mul_comm r.h _, r.n_mul_h, one_mul]
   exact add_le_add le_rfl
-    <| X mul_le_of_le_one_right hr.le F r.cube_le.trans r.h_le trans <| (by
+    <| mul_le_of_le_one_right hr.le F r.cube_le.trans r.h_le K trans (by
       apply le_mul_of_one_le_right r.hpos.le
       linarith)
 
@@ -430,11 +429,9 @@ lemma Net.lower {«C» } (hc : Z «C») {f }
       D.m = core r b ∧ D.F = A ∘ far r ∧ Smooth G L r b f D.g := by
   apply h.frame_aux Res core_le Res core_twice Res L_pow
     ⟨r.n,rfl⟩ (by rw [core_L]; omega) (by rw [L_div_N]; exact r.sq_le)
-    fee L_div_N le hc
+    (L_div_N ..).le hc
   rw [core_L, L_div_N]
-  intro x hx
-  apply hf x hx |>.trans_eq
-  ring
+  grind
 
 /-- Frame for the upper price estimate. Interpolate directly on the
 anchors by smoothing with a step of one cell. -/
@@ -442,7 +439,7 @@ lemma Net.upper b {«C» } : Z «C» → ∃ D : Frame v r b W tol v «C» r.h �
       D.m = N r b ∧ D.F = A ∘ far r ∧ Smooth b.n (A ∘ mark r b) D.g := by
   intro hc
   refine h.frame_aux le_rfl (by omega) b.pow ⟨1,one_mul _ |>.symm⟩ le_rfl
-    fee cell_div_N ge (fee cell_div_N trans_le r.sq_le) hc J
+    (cell_div_N ..).ge (cell_div_N .. |>.trans_le r.sq_le) hc J
   intro x _
   rw [Function.comp_apply, dist_self]
   have := r.hpos

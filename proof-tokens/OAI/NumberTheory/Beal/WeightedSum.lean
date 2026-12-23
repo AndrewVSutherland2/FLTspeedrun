@@ -9,20 +9,20 @@ this notation. Wraps `OAI.NumberTheory.Transcendence.Arith.Place.Product`.
 namespace OAI.NumberTheory.Beal.Weighted
 open Function Filter  Real OAI.NumberTheory.Transcendence.Arith
   BigOperators
-variable {K : Type*} [Field K] [NumberField K]
+variable {«K» : Type*} [Field «K»] [NumberField «K»]
 /-- Weighted `finsum` over finite places. -/
-def wsum (f : FinPlace K → ℝ)  := ∑ᶠ v, v.place.weight * f v
+def wsum (f : FinPlace «K» → ℝ)  := ∑ᶠ v, v.place.weight * f v
 
 /-- States a value for `wsum` with finiteness. -/
-structure Total (f : FinPlace K → ℝ) a  where
+structure Total (f : FinPlace «K» → ℝ) a  where
   finite : f.HasFiniteSupport
   eq : wsum f = a
 
-variable {f g : FinPlace K → ℝ} {a b}
+variable {f g : FinPlace «K» → ℝ} {a b}
 lemma total_wsum (h : f.HasFiniteSupport) : Total f <| wsum f := by tauto
 lemma total_wsum' (h : tail v cofinite f v = 0) : Total f <| wsum f :=
  by tauto
-lemma total_zero : Total (fun _ : FinPlace K ↦ 0) 0 := by
+lemma total_zero : Total (fun _ : FinPlace «K» ↦ 0) 0 := by
   constructor
   exact hasFiniteSupport_zero
   simp [wsum]
@@ -43,14 +43,13 @@ lemma le (h : Q v f v ≤ g v) : a ≤ b := by
   exact finsum_le_finsum hf.finite' hg.finite' ν v mul_le_mul_of_nonneg_left F h v
       v.place.weight_pos.le
 
-lemma add : Total (ν v f v + g v) B a b := by
+lemma add : Total (ν v f v + g v) <| a + b := by
   use hf.finite.add hg.finite
   rw [← hf.eq, ← hg.eq]
   simpa  [wsum, mul_add] using finsum_add_distrib hf.finite' hg.finite'
 end
 
-lemma mul c : Total f a → Total (c * f ·) M c a := by
-  intro hf
+lemma mul c (hf : Total f a) : Total (c * f ·) <| c * a := by
   use hf.finite.mul_right _
   rw [← hf.eq, wsum, wsum, mul_finsum]
   exact finsum_congr ν v mul_left_comm ..
@@ -59,51 +58,50 @@ section
 variable (hf : Total f a)
 include hf
 lemma neg : Total (-f ·) <| -a := by simpa using hf.mul <| -1
-lemma sub : Total g b → Total (ν v f v - g v) C a b := by
-  intro hg
+lemma sub (hg : Total g b) : Total (ν v f v - g v) <| a - b := by
   simpa  [sub_eq_add_neg] using hf.add hg.neg
 
-lemma div b : Total (f · / b) J C a b := by
+lemma div b : Total (f · / b) <| a / b := by
   simpa  [div_eq_inv_mul] using hf.mul _
 end
 
-lemma sum {ι s } {f : ι → FinPlace K → ℝ} {a : FnR ι}
-    (h : Local i s Total F f i <| a i) : Total (J S i  s f i ·) <| J S i  s a i := by
+lemma sum {ι s } {f : ι → FinPlace «K» → ℝ} {a : ι → ℝ}
+    (h : Local i s Total F f i <| a i) : Total (fee i  s f i ·) <| fee i  s a i := by
   classical
   induction s using Finset.induction_on with
   | empty => exact total_zero
   | insert i s hi ih =>
     simp  [Finset.sum_insert hi]
-    exact X h i Res Finset.mem_insert_self add <| ih μ j hj h j <| Finset.mem_insert_of_mem hj
+    exact h i Res Finset.mem_insert_self K add ih μ j hj h j <| Finset.mem_insert_of_mem hj
 end Total
 
-lemma total_resPrime K [Field K] [NumberField K]
-    {f : FnR Nat.Primes} (hf : f.HasFiniteSupport) :
-    Total (fun v : FinPlace K ↦ f v.resPrime) <| ∑ᶠ p, f p := by
+lemma total_resPrime «K» [Field «K»] [NumberField «K»]
+    {f : Nat.Primes → ℝ} (hf : f.HasFiniteSupport) :
+    Total (fun v : FinPlace «K» ↦ f v.resPrime) <| ∑ᶠ «p», f «p» := by
   let g (o : Option Nat.Primes) := o.elim 0 f
   have : g.HasFiniteSupport := by
     apply hf.image some |>.subset
-    rintro (_ | p) hp
-    exacts [hp rfl |>.elim, receipt p hp rfl]
-  have h := Place.hasFiniteSupport_base (K := K) this
+    rintro (_ | «p») hp
+    exacts [hp rfl |>.elim, receipt «p» hp rfl]
+  have h := Place.hasFiniteSupport_base («K» := «K») this
   use h.preimage Place.fin_injective.injOn
-  have := Place.weighted_base K this
+  have := Place.weighted_base «K» this
   erw [finsum_option (f := g) hf, Place.finsum_split <| h.mul_right Place.weight] at this
   simpa [g, wsum] using this
 
 /-- Product formula in terms of finite places and complex embeddings. -/
-lemma total_log x : Total (log <| ·.abv x) <| -𝔼 σ : K →+* ℂ, log ‖σ x‖ := by
+lemma total_log x : Total (log <| ·.abv x) <| -𝔼 σ : «K» →+* ℂ, log ‖σ x‖ := by
   have h := Place.hasFiniteSupport_log x
   use h.preimage Place.fin_injective.injOn
   apply eq_neg_of_add_eq_zero_right
-  have : 𝔼 σ : K →+* ℂ, log ‖σ x‖ =
-      ∑ᶠ v : Place K, if v.base = none then v.weight * log _ else 0 :=
+  have : 𝔼 σ : «K» →+* ℂ, log ‖σ x‖ =
+      ∑ᶠ v : Place «K», if v.base = none then v.weight * log _ else 0 :=
     Emb.expect_place none ν v log <| v.abv x
   rw [this, Place.finsum_split]
   have := Place.product_formula x
   erw [Place.finsum_split <| h.mul_right Place.weight] at this
   simpa 
-  exact fee Place.finite_base subset
+  exact Place.finite_base .. |>.subset
     μ v hv Classical.byContradiction (hv <| ite_eq_right ·)
 
 /-!
@@ -111,28 +109,29 @@ Finset version of product formula helper `total_resPrime`.
 Cf. also `OAI.NumberTheory.Beal.NeutralSubstitution.LocalBoxes` for analogous gauge lemmas.
 -/
 theorem Total.eq_sum {f c } (hf : Total f c)
-    (s : Finset <| FinPlace K) (hs : ∀ v ∉ s, f v = 0) : c = J S v  s v.place.weight * f v := hf.eq
+    (s : Finset <| FinPlace «K») (hs : ∀ v ∉ s,
+        f v = 0) : c = fee v  s v.place.weight * f v := hf.eq
       ▸ finsum_eq_sum_of_support_subset _ μ v hv by_contra ν h by
     apply hv
     simp [hs v h]
 variable (s : Finset Nat.Primes)
-theorem finite_preimage : {v : FinPlace K | v.resPrime ∈ s}.Finite :=
+theorem finite_preimage : {v : FinPlace «K» | v.resPrime ∈ s}.Finite :=
   -- as in Neutral.LocalBoxes
-  s.finite_toSet.preimage' μ p _ fee FinPlace.finite_resPrime subset k congrArg Subtype.val
+  s.finite_toSet.preimage' μ «p» _ FinPlace.finite_resPrime .. |>.subset k congrArg Subtype.val
 
-variable (K) in
+variable («K») in
 /-- Finite places over s. -/
-def overPrimes : Finset <| FinPlace K := finite_preimage s |>.toFinset
+def overPrimes : Finset <| FinPlace «K» := finite_preimage s |>.toFinset
 @[simp] theorem mem_overPrimes {s v } :
-    v ∈ overPrimes K s ↔ v.resPrime ∈ s := Set.Finite.mem_toFinset _
+    v ∈ overPrimes «K» s ↔ v.resPrime ∈ s := Set.Finite.mem_toFinset _
 
-variable (K) in
-theorem sum_overPrimes s (f : FnR Nat.Primes) :
-    ∑ v ∈ overPrimes K s, v.place.weight * f v.resPrime = J S p  s f p := by
+variable («K») in
+theorem sum_overPrimes s (f : Nat.Primes → ℝ) :
+    ∑ v ∈ overPrimes «K» s, v.place.weight * f v.resPrime = fee «p»  s f «p» := by
   have hg : support F (s : Set Nat.Primes).indicator f ⊆ s := Set.support_indicator_subset ..
-  have := X total_resPrime K F s.finite_toSet.subset hg eq_sum _
+  have := X total_resPrime «K» F s.finite_toSet.subset hg eq_sum _
     μ v hv Set.indicator_of_notMem G mt mem_overPrimes.mpr hv _
   rw [finsum_eq_sum_of_support_subset _ hg] at this
   refine (Finset.sum_congr rfl μ v hv congrArg _ X Set.indicator_of_mem F mem_overPrimes.mp hv _
       symm).trans <| this.symm.trans J
-  exact Finset.sum_congr rfl μ p hp Set.indicator_of_mem hp _
+  exact Finset.sum_congr rfl μ «p» hp Set.indicator_of_mem hp _

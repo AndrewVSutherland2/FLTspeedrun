@@ -1,5 +1,5 @@
-import OAI.M234
-import OAI.M237
+import OAI.M235
+import OAI.M236
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Height.Spec
 -- Revised for ShortFLT9, adapted from OpenAI.
 
@@ -18,13 +18,13 @@ open OAI.NumberTheory.Transcendence Tensor  Schanuel
 /-- The arithmetic price is already a price with the trivial absolute value.
 The cap argument recovers its label widths over the number field itself. -/
 theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
-    K [Field K] [NumberField K] : ∃ H : ColdPrice K, H.height := by
-  obtain ⟨«P», metric, hom, fence⟩ := hp K
+    «K» [Field «K»] [NumberField «K»] : ∃ H : ColdPrice «K», H.height := by
+  obtain ⟨«P», metric, hom, fence⟩ := hp «K»
   have widths (s : Finset Plane) (hs : s.Nonempty) := (by
     intro a b
-    apply fee P.overhead_pair «trans»
+    apply P.overhead_pair .. |>.trans
     rw [metric] : Flat.Tight P.overhead).overhead P.asPrice hs
-  let H : ColdPrice K := {
+  let H : ColdPrice «K» := {
     toFlexPrice := P.flex
     width_nonneg s hs := widths s hs ▸ P.asPrice.width_nonneg _ hs
     width_singleton a := by
@@ -41,7 +41,7 @@ theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
   use H
   intro «X» _ L «T» hT hi s a δ hd hall
   by_contra!
-  let : Places K := .«mk» s
+  let : Places «K» := .«mk» s
   let := Fintype.ofFinite «X»
   have hp : OVal Real.log 2
   apply Real.log_pos
@@ -52,10 +52,10 @@ theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
     rw [tax_neg_iff]
     simp only [this, ← mul_div_assoc, ← Finset.sum_div]
     apply div_neg_of_neg_of_pos _ hp
-    rwa [Fintype.sum_sum_type]) J C δ F Real.log 2 <| by positivity
+    rwa [Fintype.sum_sum_type]) cap δ F Real.log 2 <| by positivity
   apply hall.mono
   intro n hn t
-  have unit i : J B  M n  F this i = Real.exp M n F r i
+  have unit i : eK  M n  F this i = Real.exp M n F r i
   rw [Real.rpow_def_of_pos <| by norm_num, mul_left_comm]
   simp  [this, mul_div_cancel₀ _ hp.ne']
   cases t with
@@ -67,8 +67,7 @@ theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
     simp
     intro nz
     rw [P P.val_of_ne nz, WithBot.coe_le_coe, WithBot.coe_eq_coe.mp <| H.val_eq_real L
-      hT |>.symm.trans
-    <| P.val_of_ne L «T» <| Raw.obj_ne.mpr hT] at hz
+      hT K symm.trans P.val_of_ne L «T» <| Raw.obj_ne.mpr hT] at hz
     apply le_of_mul_le_mul_right _ hp
     rwa [mul_assoc _, sub_mul, div_mul_cancel₀ _ hp.ne']
   | inr σ =>

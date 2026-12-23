@@ -61,7 +61,7 @@ instance matchingFintype : (l r : List α) → Fintype <| Matching l r
   | _ :: l, r => by
     letI := matchingFintype l r
     letI (j : Fin r.length) := matchingFintype l <| r.eraseIdx j.val
-    exact inferInstanceAs (Fintype <| _ ⊕ Σ _ , _)
+    exact inferInstanceAs p Fintype _ ⊕ Σ _ , _
 
 namespace Matching
 /-- All unmatched fields, in their original order across both blocks. -/
@@ -80,12 +80,12 @@ def weight {«k» } [CommRing «k»] (κ : α → α → «k») :
     (-1) ^ l.length * ((-1) ^ j.val * κ x r[j.val]) * weight κ m
 
 /-- Erasing the two fields of a pair preserves the parity of the total length. -/
-theorem residual_sign {«k» } [CommRing «k»] (l r : List α) (p : Matching l r) :
-    (-1) ^ V residual p length = (-1) ^ l.length * (-1 : «k») ^ r.length := by
+theorem residual_sign {«k» } [CommRing «k»] (l r : List α) («p» : Matching l r) :
+    (-1) ^ V residual «p» length = (-1) ^ l.length * (-1 : «k») ^ r.length := by
   induction l generalizing r with
   | nil => simp [residual]
   | cons x  =>
-    rcases p with p | ⟨j,p⟩
+    rcases «p» with «p» | ⟨j,«p»⟩
     simpa [residual] using
       by grind
     rw [residual]
@@ -97,13 +97,13 @@ end Matching
 variable {«k» «E» : Type*} [CommRing «k»] [Ring «E»] [Algebra «k» «E»]
 /-- Evaluate each signed matching on an arbitrary function of its residual word. -/
 def wickSum (κ : α → α → «k») (H : List α → «E») (l r : List α)  :=
-  ∑ p : Matching l r, p.weight κ • H p.residual
+  ∑ «p» : Matching l r, p.weight κ • H p.residual
 theorem wickSum_cons κ (H : List α → «E») x l r :
     wickSum κ H (x :: l) r = wickSum κ (H <| x :: ·) l r +
       ∑ j : Fin r.length, ((-1) ^ l.length * ((-1 : «k») ^ j.val * κ x r[j.val])) •
         wickSum κ H l F r.eraseIdx j.val := by
   unfold wickSum
-  change ∑ p : Matching .. ⊕ Σ j : Fin r.length, Matching .., _ = _
+  change ∑ «p» : Matching .. ⊕ Σ j : Fin r.length, Matching .., _ = _
   rw [Fintype.sum_sum_type, Fintype.sum_sigma]
   simp only [Matching.residual, Matching.weight, Finset.smul_sum, smul_smul]
 
@@ -123,7 +123,7 @@ contracts only pairs between the two blocks, and the remaining fields stay
 inside a single normal product in their original order. -/
 theorem normal_mul_normal (haa : R x y A x * A y + A y * A x = 0) l r :
     normal «k» «C» A l * normal «k» «C» A r =
-      ∑ p : Matching l r, p.weight κ • normal «k» «C» A p.residual := by
+      ∑ «p» : Matching l r, p.weight κ • normal «k» «C» A p.residual := by
   have auxLemma «C» A (κ : α → α → «k»)
     (hac : R x y A x * «C» y + «C» y * A x = algebraMap «k» «E» G κ x y)
     (haa : R x y A x * A y + A y * A x = 0) x r :
@@ -135,7 +135,7 @@ theorem normal_mul_normal (haa : R x y A x * A y + A y * A x = 0) l r :
   | cons f r ih =>
     rw [contractions_cons, normal, List.length_cons, pow_succ]
     simp only [mul_neg, mul_one, neg_smul, mul_add, mul_smul_comm, ← mul_assoc <| A x,
-      eq_sub_of_add_eq Res hac,
+      eq_sub_of_add_eq <| hac ..,
       sub_mul, mul_assoc _, ih, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
       add_mul, smul_add, mul_assoc, eq_neg_of_add_eq_zero_left <| haa x f, mul_neg, smul_neg]
     abel
@@ -169,9 +169,9 @@ theorem wickSum_reverse (hcc : R x y «C» x * «C» y + «C» y * «C» x = 0) 
       grind : contractions .. =
         (-1 : «k») ^ r.length • (normal «k» «C» A r * «C» x) - «C» x * normal «k» «C» A r)]
     simp only [mul_neg, mul_one, neg_smul, add_mul, smul_mul_assoc, smul_add, hs,
-      mul_assoc, eq_sub_of_add_eq Res hac, mul_sub, Algebra.algebraMap_eq_smul_one, mul_smul_comm,
+      mul_assoc, eq_sub_of_add_eq <| hac .., mul_sub, Algebra.algebraMap_eq_smul_one, mul_smul_comm,
       mul_add, sub_mul, smul_sub, mul_neg]
-    rw [← mul_assoc _ <| «C» f, eq_neg_of_add_eq_zero_left Res hcc, neg_mul, mul_assoc]
+    rw [← mul_assoc _ <| «C» f, eq_neg_of_add_eq_zero_left <| hcc .., neg_mul, mul_assoc]
     abel
   induction l generalizing r with
   | nil =>
@@ -246,7 +246,7 @@ theorem wedgeSign_insert i {s j } : j ∉ s → wedgeSign i G insert j s = (if j
 theorem wedgeSign_erase i {s j } : j ∈ s → wedgeSign i F s.erase j = (if j < i then -1 else 1)
     * wedgeSign i s :=
   by
-  intro
+  intro hj
   have := wedgeSign_insert i (s := s.erase j) (j := j) <| by simp
   simp_all -- Fermion/Fock
 /-! # Finite fermion creation and annihilation matrices
@@ -265,24 +265,24 @@ def FockState.insert {N } : FockState N → Fin N → FockState N := by
   use Insert.insert r.val S.val
   grind
 
-variable (K) [CommRing K] {N}
+variable («K») [CommRing «K»] {N}
 section
 variable (r : Fin N)
 /-- Exterior multiplication by the basis vector at mode `r`. -/
-def creation: Matrix F FockState N F FockState N K:= Matrix.of μ α β if r.val ∈ α.val then if
+def creation: Matrix F FockState N F FockState N «K»:= Matrix.of μ α β if r.val ∈ α.val then if
     α.erase r = β then wedgeSign r α.val else 0 else 0
 
 /-- Contraction against the basis vector at mode `r`. -/
-def annihilation := creation K r |>.transpose
+def annihilation := creation «K» r |>.transpose
 end
 variable (r) (α β : FockState N)
 theorem creation_apply :
-    creation K r α β =
-      if r.val ∈ α.val then if α.erase r = β then T G wedgeSign r α.val K else 0 else 0 := rfl
+    creation «K» r α β =
+      if r.val ∈ α.val then if α.erase r = β then T G wedgeSign r α.val «K» else 0 else 0 := rfl
 
 theorem annihilation_apply :
-    annihilation K r α β =
-      if r.val ∈ α.val then 0 else if α.insert r = β then T G wedgeSign r α.val K else 0 := by
+    annihilation «K» r α β =
+      if r.val ∈ α.val then 0 else if α.insert r = β then T G wedgeSign r α.val «K» else 0 := by
   change creation .. = _
   rw [creation_apply]
   simp  [Subtype.ext_iff,FockState.insert,FockState.erase]
@@ -293,23 +293,23 @@ theorem annihilation_apply :
     simp_all
 variable (r : Fin N) («B» : Matrix ..) (α β : FockState N)
 theorem creation_mul_apply :
-    M G creation K r «B» α β =
-      if r.val ∈ α.val then T G wedgeSign r α.val K * «B» F α.erase r β else 0 := by
+    M G creation «K» r «B» α β =
+      if r.val ∈ α.val then T G wedgeSign r α.val «K» * «B» F α.erase r β else 0 := by
   simp [Matrix.mul_apply, creation_apply, ite_mul]
 
 theorem mul_annihilation_apply :
-    M «B» G annihilation K r α β =
-      if r.val ∈ β.val then «B» α F β.erase r * T G wedgeSign r β.val K else 0 := by
+    M «B» G annihilation «K» r α β =
+      if r.val ∈ β.val then «B» α F β.erase r * T G wedgeSign r β.val «K» else 0 := by
   simp [Matrix.mul_apply, annihilation, creation_apply, mul_ite]
 
 theorem annihilation_mul_apply :
-    M G annihilation K r «B» α β =
-      if r.val ∈ α.val then 0 else T G wedgeSign r α.val K * «B» F α.insert r β := by
+    M G annihilation «K» r «B» α β =
+      if r.val ∈ α.val then 0 else T G wedgeSign r α.val «K» * «B» F α.insert r β := by
   simp [Matrix.mul_apply, annihilation_apply, ite_mul]
 
 /-- Two creations anticommute, including the repeated-mode case. -/
 theorem creation_mul_creation (i j : Fin N) :
-    creation K i * creation K j + creation K j * creation K i = 0 := by
+    creation «K» i * creation «K» j + creation «K» j * creation «K» i = 0 := by
   ext α β
   simp  [creation_mul_apply, creation_apply]
   have herase r s : V α.erase r erase s = V α.erase s erase r := Subtype.ext erase_right_comm
@@ -326,7 +326,7 @@ theorem creation_mul_creation (i j : Fin N) :
 /-- Creating a mode and contracting a mode have anticommutator equal to the
 identity for coincident modes and zero for distinct modes. -/
 theorem annihilation_mul_creation (r s : Fin N) :
-    annihilation K r * creation K s + creation K s * annihilation K r =
+    annihilation «K» r * creation «K» s + creation «K» s * annihilation «K» r =
       if r = s then 1 else 0 := by
   have auxLemma i s : wedgeSign i s * wedgeSign i s = 1
   simp [wedgeSign, ← mul_pow]
@@ -335,7 +335,7 @@ theorem annihilation_mul_creation (r s : Fin N) :
   by_cases hrs : r = s
   subst s
   rw [ite_eq_left rfl, Matrix.one_apply]
-  have : wedgeSign .. * T G wedgeSign r α.val K = 1
+  have : wedgeSign .. * T G wedgeSign r α.val «K» = 1
   rw [← Int.cast_mul, auxLemma, Int.cast_one]
   by_cases h : r.val ∈ α.val
   simp [h, annihilation_apply, show α.erase r.val = α.val.erase r.val from rfl,
@@ -393,7 +393,7 @@ theorem annihilationField_creationField N f g :
 theorem finite_normal_mul_normal N l r :
     normal F LaurentPolynomial ℤ F creationField N F annihilationField N l *
       normal F LaurentPolynomial ℤ F creationField N F annihilationField N r =
-      ∑ p : Matching l r, p.weight F contractionPolynomial N •
+      ∑ «p» : Matching l r, p.weight F contractionPolynomial N •
         normal F LaurentPolynomial ℤ F creationField N F annihilationField N p.residual :=
   P normal_mul_normal _ F annihilationField_creationField N (μ f g weighted_same_modes _
       (by

@@ -19,8 +19,8 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux.Schedule.Run
 open Cone Sensor ProbeCalculus Profile   
   Classical
-variable {K} [Field K] [NumberField K] {«X»} {A : Env «X»}
-  {«J» D N} {«P» : Mux K A «J» D N} {v κ L}
+variable {«K»} [Field «K»] [NumberField «K»] {«X»} {A : Env «X»}
+  {«J» D N} {«P» : Mux «K» A «J» D N} {v κ L}
   {«S» : Schedule «P» v κ} {«T»} («R» : S.Run «T» L)
 
 /-! ## Conventions -/
@@ -31,23 +31,23 @@ abbrev Random («k» : L.ι) := P.Noise → Seed F R.b «k».1
 /-- Assignments of all variables. -/
 abbrev Data «k» := («J» → «X») × R.Random «k»
 abbrev onPage (_R : S.Run «T» L) (_ : L.ι) := A
-abbrev atom («u» : P.Noise) («k» : L.ι) : Env w Seed R.b «k».1 := Env.atom «u».2.2.val _
+abbrev atom («u» : P.Noise) («k» : L.ι) : Env p Seed R.b «k».1 := Env.atom «u».2.2.val _
 abbrev pageEnv [Fintype «J»] («k» : L.ι) : Env <| «J» → «X» := Env.pi k R.onPage «k»
 section
 variable [Fintype D]
 abbrev seedEnv «k» : Env <| R.Random «k» := Env.pi (R.atom · «k»)
-abbrev env [Fintype «J»] «k» : Env <| R.Data «k» := R.pageEnv «k» |>.prod <| R.seedEnv «k»
+abbrev env [Fintype «J»] «k» : Env <| R.Data «k» := R.pageEnv «k» K prod R.seedEnv «k»
 end
 
 /-- The focus for a piece. -/
-abbrev focus («P» : Mux K A «J» D N) i (a : P.Piece i) : Cut :=
+abbrev focus («P» : Mux «K» A «J» D N) i (a : P.Piece i) : Cut :=
   .«mk» _ a <| P.win i |>.cut.partition_parts.le a.property
 
 /-! ## The sum to be transmitted -/
 
 /-- Factor divided out of each sensor polynomial. -/
 def gauge : S.Run «T» L → D → L.I → L.B :=
-  names _R i «k» L.lab «k» |>.lab.scl <| P.floorScore S.h «T» i / L.b «k»
+  names _R i «k» L.lab «k» K lab.scl P.floorScore S.h «T» i / L.b «k»
 def phase i t «k»   := R.z «k» i t / R.gauge i «k»
 section
 variable (i )
@@ -56,14 +56,14 @@ def sigCoeff (j : Fin N) «k»  := L.red «k» <| R.phase i (j.castSucc, none) �
 /-- Signal on one page. -/
 def sig «k» x   :=
   if R.live then L.glob «k» <| P.win i |>.x x else 0
-def noiseCoeff i j a «k»  :=
+def noiseCoeff  j a «k»  :=
   L.red «k» W R.phase i (j, some a) «k».1 * L.glob «k» V P.win i d
 
 /-- Noise from one letter. -/
-def noise «k» (x : Seed <| R.b «k».1) : L.R «k» := L.red «k» <| R.σ <| Seed.value R.F x
+def noise «k» (x : Seed <| R.b «k».1) : L.R «k» := L.red «k» p R.σ Seed.value R.F x
 def sigMix «k» (x : «J» → «X»)  :=
   S j R.sigCoeff i j «k» * R.sig i «k» F x G P.page i j
-def noiseMix i a  «k» (x : R.Random «k»)  :=
+def noiseMix  a  «k» (x : R.Random «k»)  :=
   S j R.noiseCoeff i j a «k» * R.noise «k» (x receipt i j a)
 def mix «k» (x : R.Data «k»)  := R.sigMix i «k» x.1 + S a R.noiseMix i a «k» x.2
 end
@@ -75,44 +75,44 @@ variable [Finite «X»] [Nonempty «X»] [Fintype D] [Fintype «J»]
 def bare (s : «J») : Read L.series R.onPage := (if R.live then P.tap s else 0).read ..
 
 /-- Collection on a page, before raising. -/
-def pageRead (f : D → Fin N → EndR) s   :=
+def pageRead (f : D → Fin N → ℝ → ℝ) s   :=
   R.bare s ⊔
     Finset.univ.sup ν i Finset.univ.sup ν j if P.page i j = s then (L.view V P.win i cut .id 0
         <| f i j).read <| R.sig i
       else ⊥
 
 /-- Shifted bare readings. -/
-def pageBase : Read L.series R.pageEnv := Read.pi ν s R.bare s |>.raise <| S.raiseBy «T» s
+def pageBase : Read L.series R.pageEnv := Read.pi ν s R.bare s K raise S.raiseBy «T» s
 
 /-- Pages to bracket. -/
 def pages (lower : Bool) : Read L.series R.pageEnv :=
-  Read.pi ν s R.pageRead G S.depth «T» lower s |>.raise <| S.raiseBy «T» s
+  Read.pi ν s R.pageRead G S.depth «T» lower s K raise S.raiseBy «T» s
 
 /-! ## Noise readings -/
 
 /-- Profile heard on a particular noise input when requesting a given output profile. -/
 def ear (_R : S.Run «T» L) «u» f :=
   listen W P.level S.h «T» «u» (S.curve «T» «u».1 «u».2.2 |>.slope «u».2.1) f
-def noiseRead «u» (f : EndR) : Read L.series <| R.atom «u» :=
+def noiseRead «u» (f : ℝ → ℝ) : Read L.series <| R.atom «u» :=
   (L.win «u».2.2.val .id 0 <| R.ear «u» f).read R.noise
 def noiseBase : Read L.series R.seedEnv :=
   Read.pi (Read.raise ⊥ <| P.level S.h «T» ·)
-def noises (f : P.Noise → EndR) : Read L.series R.seedEnv :=
-  Read.pi ν «u» X R.noiseRead «u» F f «u» raise <| P.level S.h «T» «u»
-def extraMode (_R: S.Run «T» L) («u» : P.Noise) : EndR := S.curve «T» «u».1 «u».2.2 |>.comp «u».2.1
-def winMode (_R : S.Run «T» L) («u» : P.Noise) : EndR := S.curve «T» «u».1 «u».2.2 |>.full
+def noises (f : P.Noise → ℝ → ℝ) : Read L.series R.seedEnv :=
+  Read.pi ν «u» R.noiseRead «u» F f «u» K raise P.level S.h «T» «u»
+def extraMode (_R: S.Run «T» L) («u» : P.Noise)  := S.curve «T» «u».1 «u».2.2 |>.comp «u».2.1
+def winMode (_R : S.Run «T» L) («u» : P.Noise)  := S.curve «T» «u».1 «u».2.2 |>.full
 
 /-! ## Combined readings -/
 
 def base : Read L.series R.env := R.pageBase.prod R.noiseBase
 
 /-- One sensor, sending the given profiles. -/
-def send i (f : P.Piece i → EndR) : Read L.series R.env :=
+def send i (f : P.Piece i → ℝ → ℝ) : Read L.series R.env :=
   Finset.univ.sup ν a (L.view W focus «P» i a .id 0 <| f a).read <| R.mix i
-def transcript (f : Q i P.Piece i → EndR)  :=
+def transcript (f : Q i P.Piece i → ℝ → ℝ)  :=
   R.base ⊔ Finset.univ.sup ν i R.send i <| f i
-def full (_R : S.Run «T» L) i (a : P.Piece i) : EndR := S.curve «T» i a |>.full
-def «cap» (_R : S.Run «T» L) i (a : P.Piece i) : EndR := S.curve «T» i a |>.«cap»
+def full (_R : S.Run «T» L) i a  := S.curve «T» i a |>.full
+def «cap» (_R : S.Run «T» L) i a  := S.curve «T» i a |>.«cap»
 
 /-- Full transcript plus complementary readings (excluding the paying pieces). -/
 def padded  := R.transcript R.full ⊔ V R.noises R.extraMode right R.pageEnv
@@ -125,7 +125,7 @@ end
 
 /-! ## Valuations, typing, level bounds. -/
 
-section -- Phase
+section Phase
 variable (i : D) (t «k»)
 theorem gauge_ne : R.gauge i «k» ≠ 0 := L.lab «k» |>.lab.scl_ne_zero _
 theorem av_gauge: V L.lab «k» av G R.gauge i «k» = Real.exp (-(P.floorScore S.h «T» i / L.b «k»)) :=
@@ -141,7 +141,7 @@ theorem phase_O : R.phase i t «k» ∈ V L.lab «k» O := by
 
 theorem val_phase : L.Val (ν j L.red j <| R.phase i t j.1) <| R.gap i t := by
   refine ⟨_, .of_forall ν «k» mk Res R.phase_O J, .of_forall k rfl, J⟩
-  exact ne_zero_of_map <| fee R.av_phase trans_ne V Real.exp_pos _ ne'
+  exact ne_zero_of_map <| R.av_phase .. |>.trans_ne V Real.exp_pos _ ne'
   apply tendsto_const_nhds.congr
   intro «k»
   rw [av_phase, Real.log_exp, neg_neg, mul_div_cancel₀ _ V L.b_pos «k» ne']
@@ -151,8 +151,8 @@ theorem val_sigCoeff j : L.Val G R.sigCoeff i j <| S.port «T» i |>.slope j := 
 
 theorem val_noiseCoeff j a :
     L.Val W R.noiseCoeff i j a <| S.curve «T» i a |>.slope j := (by
-    simp [ Mux.curve, γ, gap, score, add_assoc] : (S.curve «T» i a).slope j = R.gap i (j, some
-      a) + V P.win i slope v κ) ▸ fee R.val_phase mul <| L.val_glob V P.win i ne
+    simp [ Mux.curve, γ, gap, score, add_assoc] : (S.curve «T» i a).slope j = R.gap i (j, 
+      a) + V P.win i slope v κ) ▸ (R.val_phase ..).mul <| L.val_glob V P.win i ne
 
 theorem sig_typed : tail j L.U A.Typed (P.win i).cut.I <| R.sig i j := by
   refine .of_forall fun j x y h => J
@@ -163,7 +163,7 @@ variable [Fintype «J»]
 theorem sigMix_typed :
     tail j L.U V R.pageEnv j Typed (P.win i).cut.I <| R.sigMix i j := by
   filter_upwards [R.sig_typed i] with j h
-  exact names x y e Finset.sum_congr rfl μ n _ congrArg _ w h e _
+  exact names x y e Finset.sum_congr rfl μ n _ congrArg _ p h e _
 
 theorem mix_typed [Fintype D] :
     tail j L.U V R.env j Typed (P.win i).cut.I <| R.mix i j := by
@@ -175,45 +175,45 @@ theorem mix_typed [Fintype D] :
   intro a _
   apply Finset.sum_congr rfl
   intro n _
-  rw [e.2 _ fee focus le]
+  rw [e.2 _ (focus ..).le]
 end
 
 include «R»
 theorem raise_nonneg s : Z S.raiseBy «T» s :=
-  X mul_pos eK P.off_pos G mul_pos S.pos R.ok.t_pos le
+  X mul_pos F P.off_pos _ G mul_pos S.pos R.ok.t_pos le
 
-omit [NumberField K] «R» in
+omit [NumberField «K»] «R» in
 theorem at_slot j : S.raiseBy «T» G P.page i j = X S.port «T» i level j := by
   rw [raiseBy, P.page_off]
   rfl
 
-theorem level_nonneg «u» : Z P.level S.h «T» «u» := fee R.ok.curve level «u».2.1
-theorem radial_full a : Radial 0 <| R.full i a := fee R.ok.curve radial_full
-theorem radial_cap a : Radial 0 <| R.cap i a := fee R.ok.curve radial_cap
+theorem level_nonneg «u» : Z P.level S.h «T» «u» := R.ok.curve .. |>.level «u».2.1
+theorem radial_full a : Radial 0 <| R.full i a := R.ok.curve .. |>.radial_full
+theorem radial_cap a : Radial 0 <| R.cap i a := R.ok.curve .. |>.radial_cap
 theorem radial_extra «u» : Radial 0 <| R.extraMode «u» :=
-  fee R.ok.curve radial_comp «u».2.1
+  R.ok.curve .. |>.radial_comp «u».2.1
 theorem radial_win «u» : Radial 0 <| R.winMode «u» := R.radial_full ..
 theorem radial_ear «u» {f } : Radial 0 f → Radial 0 G R.ear «u» f :=
-  radial_listen F R.level_nonneg «u» <| fee R.ok.curve slope _
-end -- Phase
+  radial_listen F R.level_nonneg «u» <| R.ok.curve .. |>.slope _
+end Phase
 
 open World
 /-! ## Relating page readings to hearing the combined signal through the cap. -/
-variable {«W» : World L.series} {I} {p : Probe L.series I L.R}
+variable {«W» : World L.series} {I} {«p» : Probe L.series I L.R}
     {x y}
 
-theorem has_add_left (hx : W.Has p x) : W.Has p B x y ↔ W.Has p y :=
+theorem has_add_left (hx : W.Has «p» x) : W.Has «p» B x y ↔ W.Has «p» y :=
   by
   constructor
   intro h
   simpa using h.sub hx
   exact hx.add
-theorem has_add_right (hy : W.Has p y) : W.Has p B x y ↔ W.Has p x := by
+theorem has_add_right (hy : W.Has «p» y) : W.Has «p» B x y ↔ W.Has «p» x := by
   rw [add_comm, has_add_left hy]
 
 /-- Isolate a term by subtraction. -/
-theorem has_of_sum {ι : Type} [Fintype ι] j {f : ι → W.Val L.R} (hs : W.Has p <| S i f i)
-    (hf : ∀ i ≠ j, W.Has p <| f i) : W.Has p <| f j := by
+theorem has_of_sum {ι : Type} [Fintype ι] j {f : ι → W.Val L.R} (hs : W.Has «p»  S i f i)
+    (hf : ∀ i ≠ j, W.Has «p» <| f i) : W.Has «p» <| f j := by
   rw [← P Finset.add_sum_erase <| Finset.mem_univ j] at hs
   exact (has_add_right <| has_sum μ i hi hf i (Finset.mem_erase.mp hi).1).mp hs
 
@@ -221,7 +221,7 @@ theorem has_of_sum {ι : Type} [Fintype ι] j {f : ι → W.Val L.R} (hs : W.Has
 
 section
 variable («W» : World L.series)
-  (x : W.Val k «J» → «X») (i )
+variable (x : W.Val k «J» → «X») (i )
 def sIn (j : Fin N) : W.Val L.R :=
   μ «k» «w» R.sig i «k» <| x «k» «w» <| P.page i j
 def sOut (j : Fin N) : W.Val L.R :=
@@ -229,7 +229,7 @@ def sOut (j : Fin N) : W.Val L.R :=
 def sMix : W.Val L.R := μ «k» «w» R.sigMix i «k» <| x «k» «w»
 
 variable {«W» x}
-theorem sMix_eq i : R.sMix «W» x i = S j R.sOut «W» x i j := by
+theorem sMix_eq  : R.sMix «W» x i = S j R.sOut «W» x i j := by
   funext
   simp [sMix, sOut, sIn, sigMix]
 
@@ -243,25 +243,25 @@ theorem sees_pageBase :
 theorem sIn_tap (hx : W.Sees R.pageBase x) i j :
     W.Typed (P.win i).cut.I (R.sIn «W» x i j) ∧
     W.At (up <| S.port «T» i |>.level j) (R.sIn «W» x i j) := by
-  use assigns_pi.mp hx.assigns _ |>.typed <| R.sig_typed i
-  have : W.shift _ |>.At .. :=
+  use assigns_pi.mp hx.assigns _ K typed R.sig_typed i
+  have : At .. :=
     (R.sees_pageBase.mp hx <| P.page i j).assigns.zero.map <| R.sig i
   rwa [shift_at, sub_neg_eq_add, zero_add, at_slot] at this
 
 variable [Profiles]
-def channel : S.Run «T» L → Bool → D → Fin N → EndR :=
+def channel : S.Run «T» L → Bool → D → Fin N → ℝ → ℝ :=
   names _R lower i S.port «T» i |>.channel W S.curve «T» i F P.core i lower
 
 variable [Fintype D]
 theorem sees_pages lower :
     W.Sees F R.pages lower x ↔ W.Sees R.pageBase x ∧
       R i j W.Has (L.view V P.win i cut .id 0 <| R.channel lower i j) <| R.sOut «W» x i j := by
-  have auxLemma hx  lower i j :
+  have auxLemma hx   i j :
     W.Has _ (R.sOut «W» x i j) ↔
       (W.shift <| -up G S.raiseBy «T» G P.page i j).Has
         (L.view V P.win i cut .id 0 <| S.depth «T» lower i j) _
   rw [at_slot]
-  exact has_mul_iff (fee S.port radial_channel _ _ <| R.ok.curve ..)
+  exact has_mul_iff (S.port .. |>.radial_channel _ _ <| R.ok.curve ..)
     (R.ok.port i |>.level j) Res R.val_sigCoeff (R.sIn_tap hx ..).1 (R.sIn_tap hx ..).2
   rw [pages, sees_pi]
   simp only [sees_raise <| R.raise_nonneg _, pageRead, sees_sup,
@@ -278,17 +278,17 @@ theorem sees_pages lower :
   use this, this.assigns, ν i mk this.assigns ν j J
   split
   subst s
-  exact V sees_read F R.sig_typed i mpr mk this.assigns auxLemma hb .. |>.mp <| hh ..
+  exact V sees_read F R.sig_typed i mpr mk this.assigns auxLemma hb .. K mp hh ..
   exact sees_bot.mpr this.assigns
 end
 
 /-! ## Noise readings and recovery. -/
 
-section -- Noises
+section Noises
 variable («W» : World L.series)
-  (x : W.Val R.Random)
+variable (x : W.Val R.Random)
 def nIn («u» : P.Noise) : W.Val L.R := μ «k» «w» R.noise «k» <| x «k» «w» «u»
-def nOut i (a : P.Piece i) (j : Fin u N) : W.Val L.R :=
+def nOut i (a : P.Piece i) (j : Fin  u N) : W.Val L.R :=
   μ «k» «w» R.noiseCoeff i j a «k» * R.nIn «W» x ⟨i,j,a⟩ «k» «w»
 def nBlock i a   := S j R.nOut «W» x i a j
 def nMix i   := S a R.nBlock «W» x i a
@@ -299,15 +299,15 @@ theorem sees_noiseBase :
     W.Sees R.noiseBase x ↔
       Q «u» (W.shift <| -up W P.level S.h «T» «u»).Assigns F R.atom «u» μ «k» «w» x «k» «w» «u»:= by
   rw [noiseBase, sees_pi]
-  exact forall_congr' k V sees_raise eK R.level_nonneg trans sees_bot
+  exact forall_congr' k V sees_raise F R.level_nonneg _ trans sees_bot
 
 section
 variable (hx : W.Sees R.noiseBase x)
 include hx
 theorem nIn_tap «u» :
     W.Typed «u».2.2.val W R.nIn «W» x «u» ∧ W.At F up W P.level S.h «T» «u» W R.nIn «W» x «u» := by
-  use assigns_pi.mp hx.assigns «u» |>.typed <| etype
-  have : W.shift _ |>.At .. := R.sees_noiseBase.mp hx «u» |>.zero.map R.noise
+  use assigns_pi.mp hx.assigns «u» K typed etype
+  have : At .. := R.sees_noiseBase.mp hx «u» |>.zero.map R.noise
   rwa [shift_at, sub_neg_eq_add, zero_add] at this
 
 /-- Other pieces are invisible. -/
@@ -319,7 +319,7 @@ theorem apart_block i
       ν h hne <| Subtype.ext h.symm
   exact (R.nIn_tap hx _).1.map _
   simp
-  exact hx.assigns.zero.map μ «k» y R.noiseCoeff .. * R.noise «k» eK y
+  exact hx.assigns.zero.map μ «k» y R.noiseCoeff .. * R.noise «k» F y _
 end
 
 variable [Profiles]
@@ -333,16 +333,16 @@ theorem auto_cap i a :
   intro b _
   by_cases h : b = a
   subst b
-  exact has_sum μ j _ has_mul_auto Res R.radial_cap eK R.level_nonneg Res R.val_noiseCoeff
-      F (R.nIn_tap hx _).1.mono fee focus le
+  exact has_sum μ j _ has_mul_auto Res R.radial_cap F R.level_nonneg _ Res R.val_noiseCoeff
+      F (R.nIn_tap hx _).1.mono (focus ..).le
       (R.nIn_tap hx _).2 μ r _ S.curve .. |>.listen_cap ..
   exact R.apart_block hx _ _ _ h _
 
 def ear_iff i a j
     {f } (hf : Radial 0 f) :=
   has_mul_iff  hf (R.level_nonneg ..) W R.val_noiseCoeff i j a
-    F (R.nIn_tap hx receipt i j a).1.mono (focus «P» i a).le (R.nIn_tap hx ..).2 |>.trans
-      <| has_piece_iff <| shift_typed.mpr (R.nIn_tap hx ..).1
+    F (R.nIn_tap hx receipt i j a).1.mono (focus «P» i a).le (R.nIn_tap hx ..).2 K trans
+        has_piece_iff <| shift_typed.mpr (R.nIn_tap hx ..).1
 end
 
 open OAI.NumberTheory.Beal.Sensor OAI.NumberTheory.Beal.Sensor.Curve in
@@ -362,7 +362,7 @@ theorem noise_recover : W.Sees F R.noises R.extraMode x → (R i a W.Has (L.view
   use hb, names i a j (R.ear_iff hb _ _ _ <| hf _).mpr (h _).2
   rintro ⟨hb, h⟩ ⟨i,j,a⟩
   use R.sees_noiseBase.mp hb _
-  exact (R.ear_iff hb i a j <| hf _).mp Res h
+  exact (R.ear_iff hb i a j <| hf _).mp <| h ..
   intro hx hs
   obtain ⟨hb, h⟩ := auxLemma R.radial_extra |>.mp hx
   refine auxLemma R.radial_win |>.mpr mk hb names i a j J
@@ -370,18 +370,18 @@ theorem noise_recover : W.Sees F R.noises R.extraMode x → (R i a W.Has (L.view
   let c := S.curve «T» i a
   -- Hear through full = pay ∪ comp.
   let := hc.radial_pay j
-  rw [(funext k fee c.max_pay_comp «symm» : R.winMode ⟨i,j,a⟩ = ν r max G c.pay j r <| c.comp ..),
+  rw [(funext k c.max_pay_comp .. |>.symm : R.winMode ⟨i,j,a⟩ = ν r max G c.pay j r <| c.comp ..),
       ← L.view_sup this <| hc.radial_comp j, has_sup]
   refine mk J h ..
   -- Through pay, isolate this term of the sum, since the others are
   -- available from their complementary readings.
-  refine has_of_sum j (has_of_sum a G hs i a (μ _ hne R.apart_block hb _ _ _ hne _)|>.mono
-      <| L.view_mono this hc.radial_full
+  refine has_of_sum j (has_of_sum a G hs i a (μ _ hne R.apart_block hb _ _ _ hne _)K mono
+      L.view_mono this hc.radial_full
     μ r _ (by unfold pay; split; rfl; exact c.full_nonneg r)) J
-  exact μ «k» hne fee h «mono»
-    <| L.view_mono this F hc.radial_comp «k» μ r _ (by grind [pay, comp, full_nonneg] : c.pay j
+  exact μ «k» hne h .. K mono L.view_mono this F hc.radial_comp «k» μ r _
+      (by grind [pay, comp, full_nonneg] : c.pay j
         r ≤ c.comp ..)
-end -- Noises
+end Noises
 
 /-! ## The combined transmission and its recovery bounds. -/
 
@@ -425,25 +425,25 @@ theorem cap_upper : R.transcript R.cap ≤ V R.pages false prod R.noiseBase := b
 
 theorem padded_lower : V R.pages true cost + V R.noises R.winMode cost ≤ R.padded.cost :=
   Read.cost_decouple' F (by
-    refine Read.le_iff.mpr names «W» z hz sees_left.mpr mk hz.assigns J
+    refine  names «W» z hz sees_left.mpr mk hz.assigns J
     obtain ⟨hb, hy, h⟩ := R.sees_transcript _ |>.mp hz
     refine R.sees_pages true |>.mpr mk hb μ i j J
     have hc := R.ok.curve i <| P.core i
     have hs := (has_add_right <| R.auto_cap hy ..).mp
-      <| fee h «mono» <| L.view_mono hc.radial_cap hc.radial_full
-        μ r _ fee S.curve cap_le_full r
+      <| h .. K mono L.view_mono hc.radial_cap hc.radial_full
+        μ r _ S.curve .. |>.cap_le_full r
     rw [sMix_eq] at hs
     have := S.port «T» i |>.radial_channel true j hc
     -- At the lower channel profile all but one summand are automatic.
     refine has_of_sum j F hs.mono J J
-    exact L.view_mono this hc.radial_cap k fee S.port channel_le true j hc
+    exact L.view_mono this hc.radial_cap k S.port .. |>.channel_le true j hc
     exact μ «k» hne has_mul_auto this (R.ok.port i |>.level «k»)
       Res R.val_sigCoeff (R.sIn_tap hb ..).1 (R.sIn_tap hb ..).2
       k R.ok.port i |>.listen_other j hne : V R.pages true left R.seedEnv ≤ R.transcript
-          R.full).trans le_sup_left R.side (by
-  refine Read.le_iff.mpr names «W» z hz sees_right.mpr mk hz.assigns J
+          R.full).trans le_sup_left R.side <|by
+  refine  names «W» z hz sees_right.mpr mk hz.assigns J
   rw [padded, sees_sup, sees_sup, R.sees_transcript, sees_right, sees_left] at hz
   have := hz.2.2
   simp only [side, sees_finset_sup, sees_read <| R.sigMix_typed _, this.assigns, true_and,
     Finset.mem_univ, forall_true_left] at this
-  exact R.noise_recover hz.1.2.2 μ i a V has_add_left Res this mp Res hz.1.1.2.2 )
+  exact R.noise_recover hz.1.2.2 μ i a has_add_left Res this K mp hz.1.1.2.2 .. 

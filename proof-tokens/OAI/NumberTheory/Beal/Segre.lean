@@ -13,43 +13,43 @@ Authors: Michael Stoll
 
 namespace OAI.NumberTheory.Beal.Segre
 open  OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Degree WindowPrice 
-variable (K) [Field K] [NumberField K]
-  («F») [Field «F»] [Finite «F»]
+variable («K») [Field «K»] [NumberField «K»]
+variable («F») [Field «F»] [Finite «F»]
 
 lemma standard {ι } {«u» : Ultrafilter ι} L g n t :
     Asymptotic.const «u» F Asymptotic.st (taps L g n «F» t).cost = (taps L g n «F» t).cost := by
   let «P» : Probe L g.all k «F» := Probe.mask g.mid 0 <| up t
   have := (Read.ub_finset_sup
-      μ «k» _ Probe.read_ub_bot F typed_output «k» «P» : fee taps UB
+      μ «k» _ Probe.read_ub_bot F typed_output «k» «P» : taps .. |>.UB
       _ <| ∑ _ : Fin <| 2*n-1, P.defect _).cost
   unfold «P» Probe.mask at this
   rw [Finset.sup_bot, Read.cost_bot, zero_add,
     ← Probe.focus_tap 0 g.mid_le, P Probe.defect_focus _ g.mid_le,
     Probe.defect_tap, Asymptotic.mk_const, ← map_sum] at this
-  exact Asymptotic.const_st_of_nonneg eK Read.cost_nonneg this
+  exact Asymptotic.const_st_of_nonneg F Read.cost_nonneg _ this
 
-lemma test p [Fact p.Prime] [CharP «F» p] g n t :
-    ∃ τ : Test K <| env g n «F», τ.Taps ∧
+lemma test «p» [Fact p.Prime] [CharP «F» «p»] g n t :
+    ∃ τ : Test «K» <| env g n «F», τ.Taps ∧
       ∀ {v κ } («Z» : ScaledModel v κ),
         Asymptotic.const Z.U F Z.testPrice.cost τ = (taps Z.series g n «F» t).cost := by
-  have auxLemma p [Fact p.Prime] [CharP «F» p]
+  have auxLemma «p» [Fact p.Prime] [CharP «F» «p»]
     {«X» } [Finite «X»] [Nonempty «X»] {A }
     (c : Cut) (f : «X» → «F») (hf : A.Typed c.I f) t :
-    ∃ τ : Test K A, τ.Taps ∧
+    ∃ τ : Test «K» A, τ.Taps ∧
       ∀ v κ («Z» : ScaledModel v κ), τ.read «Z» =
         (Probe.mask  c.J 0 <| up t).read k f
-  obtain ⟨n,e,he⟩ : ∃ (n : ℕ) (e : «F» →+ Fin n → ModO K p), Function.Injective e
-  have : Nontrivial <| ModO K p
+  obtain ⟨n,e,he⟩ : ∃ (n : ℕ) (e : «F» →+ Fin n → ModO «K» «p»), Function.Injective e
+  have : Nontrivial <| ModO «K» «p»
   rw [← Finite.one_lt_card_iff_nontrivial, ModO.card]
-  exact one_lt_pow₀ (Fact.out (p := p.Prime)).one_lt Module.finrank_pos.ne'
-  let i : ZMod p →+* ModO K p := ZMod.castHom w ringChar.dvd ModO.cast_self _ _
-  let := ZMod.castHom F dvd_refl p «F» |>.toAlgebra
-  let := Module.finBasis F ZMod p «F»
+  exact one_lt_pow₀ (Fact.out («p» := p.Prime)).one_lt Module.finrank_pos.ne'
+  let i : ZMod «p» →+* ModO «K» «p» := ZMod.castHom w ringChar.dvd ModO.cast_self _ _
+  let := ZMod.castHom F dvd_refl «p» «F» |>.toAlgebra
+  let := Module.finBasis F ZMod «p» «F»
   exact ⟨_, AddMonoidHom.pi ν j i.toAddMonoidHom.comp V this.coord j toAddMonoidHom,
-    J P h this.equivFun.injective <| funext (i.injective <| congrFun h ·)⟩
-  choose lift hl using modO_surjective (K := K)
+    names _ _ h this.equivFun.injective <| funext (i.injective <| congrFun h ·)⟩
+  choose lift hl using modO_surjective («K» := «K»)
   let g i a := lift <| e a i
-  let τ i : Tap .. := ⟨c, g i ∘ f, hf.post _, p⟩
+  let τ i : Tap .. := ⟨c, g i ∘ f, hf.post _, «p»⟩
   use S i Test.tap F τ i t
   constructor
   simp
@@ -69,26 +69,26 @@ lemma test p [Fact p.Prime] [CharP «F» p] g n t :
   apply World.has_mask_pi c.le _ |>.symm.trans
   use World.has_mask_of_injective c.le _ <| .of_forall k he, ν h h.mask_map c.le _
   choose τ ht hr using fun «k» : Fin _ =>
-    auxLemma p ⟨_,_,g.mid_le⟩ (coeff · «k») eK typed t
-  use S «k» τ «k», fee Test.all_sum mpr <| by grind
+    auxLemma «p» ⟨_,_,g.mid_le⟩ (coeff · «k») F typed _ t
+  use S «k» τ «k», Test.all_sum .. K mpr by grind
   intro v κ «Z»
   unfold ScaledModel.testPrice
   simp
   simp_rw [hr]
   exact standard ..
 
-variable {K} in
+variable {«K»} in
 /-- Finite-field Segre saturation for any lab whose bill agrees with
 the system's cold bill on pure tap tests. -/
-theorem saturated [Profiles] [Bose] [SegreTheory] («P» : WindowPrice.System K)
+theorem saturated [Profiles] [Bose] [SegreTheory] («P» : WindowPrice.System «K»)
     {v κ } («Z» : ScaledModel v κ) : Z.testPrice.SameTaps P.C → Saturated Z.series := by
   intro h g n «F» _ _ t ht
   have : Fact _ := ⟨CharP.char_is_prime «F» _⟩
-  obtain ⟨«w»,hw⟩ := pPlaces_nonempty K <| ringChar «F»
-  obtain ⟨τ,hτ,hr⟩ := test K «F» ..
+  obtain ⟨«w»,hw⟩ := pPlaces_nonempty «K» <| ringChar «F»
+  obtain ⟨τ,hτ,hr⟩ := test «K» «F» ..
   have : CharP «F» w.resPrime.val := V mem_pPlaces.mp hw symm ▸ inferInstanceAs Res CharP
   rw [← hr «Z», Asymptotic.const_le, h hτ, ← P.taps «w» one_pos hτ]
-  apply P.W_transfer «w» one_pos |>.le eK .const <| .cost τ
+  apply P.W_transfer «w» one_pos |>.le F .const _ <| .cost τ
   intro L
   rw [← Asymptotic.const_le , hr]
   exact thermal L g n «F» one_pos ht

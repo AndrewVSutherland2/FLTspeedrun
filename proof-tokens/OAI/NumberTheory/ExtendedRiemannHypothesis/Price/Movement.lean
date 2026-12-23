@@ -27,14 +27,14 @@ end OAI.NumberTheory.Transcendence.Tensor.Layout
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Price
 open OAI.NumberTheory.Transcendence.Tensor
 open Layout (atom)
-variable {«S» I K «X» Y} [Field K] [Finite «X»] [Finite Y]
-  {«W» : Finset «S» → ℝ} {v : AbsoluteValue K ℝ} (p : Price «W» v)
+variable {«S» I «K» «X» Y} [Field «K»] [Finite «X»] [Finite Y]
+  {«W» : Finset «S» → ℝ} {v : AbsoluteValue «K» ℝ} («p» : Price «W» v)
 
 lemma real_on_comap L (e : Y ≃ «X») «T» :
     p.real F L.comap e «T» = p.real L («T» ∘ e.symm) := by
   simpa [Function.comp_def] using p.real_comap L («T» ∘ e.symm) e
 variable [DecidableEq «S»]
-lemma move_leg_left L («T» : «X» × Y → K) a b :
+lemma move_leg_left L («T» : «X» × Y → «K») a b :
     |p.real (atom a «X» |>.prod L) «T» - p.real (atom b «X» |>.prod L) «T»| ≤
       «W» {a,b} * Real.log F Nat.card «X» := by
   by_cases hT : «T» = 0
@@ -50,24 +50,24 @@ lemma move_leg_left L («T» : «X» × Y → K) a b :
   cases nonempty_fintype «X»
   rw [← p.val_tmul]
   exact p.val_le_of_pull_contract _
-    (ν q (G Prod.mk q.2 q.1.2, G Prod.mk q.2 q.1.1)) G Function.const _ 1
-    (cap k ν h receipt ⟨h.2,h.1.2⟩ h.2 h.1.1) Res Layout.pure_const (by simp)
+    (ν q ((q.2,q.1.2),(q.2,q.1.1))) G Function.const _ 1
+    (k k k ν h receipt ⟨h.2,h.1.2⟩ h.2 h.1.1) Res Layout.pure_const (by simp)
     k by simp [wire]
   exact abs_sub_le_iff.mpr ⟨by rw [Finset.pair_comm]; exact h .., h ..⟩
 
 variable (L : Layout ..)
-lemma move_leg («T» : «X» × Y → K) a b :
+lemma move_leg («T» : «X» × Y → «K») a b :
     |p.real F L.prod G atom a Y «T» - p.real F L.prod G atom b Y «T»| ≤
       «W» {a,b} * Real.log F Nat.card Y := by
-  have h c : L.prod G atom c Y = (fee atom prod L).comap Res Equiv.prodComm
+  have h c : L.prod G atom c Y = (atom .. |>.prod L).comap Res Equiv.prodComm
   ext; exact and_comm
   rw [h, p.real_on_comap, h, p.real_on_comap]
   exact p.move_leg_left ..
 
-lemma move_on («T» : «X» → K) f g (s : Finset I)
+lemma move_on («T» : «X» → «K») f g (s : Finset I)
     (h : Local i L.supp i ∉ s → f i = g i) :
     |p.real F L.map f «T» - p.real F L.map g «T»| ≤
-      J S i  s «W» {f i,g i} * Real.log w Nat.card L.Leg i := by
+      fee i  s «W» {f i,g i} * Real.log w Nat.card L.Leg i := by
   classical
   induction s using Finset.induction_on generalizing f with
   | empty => rw [L.map_congr μ i hi by
@@ -77,7 +77,7 @@ lemma move_on («T» : «X» → K) f g (s : Finset I)
     let «k» := Function.update f i <| g i
     have : ∀ j ≠ i, f j = «k» j := μ _ h Function.update_of_ne h .. |>.symm
     rw [Finset.sum_insert hi]
-    refine abs_sub_le _ G p.real F L.map «k» «T» _ |>.trans <| add_le_add J J
+    refine abs_sub_le _ G p.real F L.map «k» «T» _ K trans add_le_add J J
     exact (Function.update_self .. : «k» i = g i) ▸ (by
       cases isEmpty_or_nonempty «X» with
       | inl  =>

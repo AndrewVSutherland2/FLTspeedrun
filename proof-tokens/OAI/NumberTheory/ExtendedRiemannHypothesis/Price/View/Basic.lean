@@ -31,7 +31,7 @@ variable {«V»  : View «S» «X»} {s : «S»} {f : «X» → A}
 theorem has_copies {t } (hs : s ∈ t) (f : «X» → A) : copies t f |>.Has s f :=
  by tauto
 @[simp] theorem has_const («V» : View «S» «X») s (a : A) : V.Has s k a := by tauto
-theorem Has.copy_le : V.Has s f → copy s f ≤ «V» := ν h cap k μ a e h <| e ▸ a
+theorem Has.copy_le (h : V.Has s f) : copy s f ≤ «V» := k k k μ a e h <| e ▸ a
 theorem copies_eq_sup (t : Finset «S») (f : «X» → A) : copies t f = t.sup (copy · f) := by
   ext ; grind [rel_copies, rel_finset_sup, rel_copy]
 
@@ -45,27 +45,28 @@ theorem copies_union [DecidableEq «S»] (t «u» : Finset «S») (f : «X» →
 /-! ## Label changes and site changes -/
 variable («V» )
 @[simp] theorem map_id : V.map id = «V» := by ext; simp
-theorem map_map p (q : S' → S'') : V V.map p map q = V.map (q ∘ p) := by
+theorem map_map «p» (q : S' → S'') : V V.map «p» map q = V.map (q ∘ «p») := by
   ext
   use names h s e h _ e s rfl, fun h _ e s e' => h s <| congrArg q e' |>.trans e
 
-@[simp] theorem map_bot (p : «S» → S') : (⊥ : View «S» «X»).map p = ⊥ := by ext; simp
-theorem map_sup («V» «W»: View «S» «X») (p : «S» → S') : («V» ⊔ «W»).map p = V.map p ⊔ W.map p := by
+@[simp] theorem map_bot («p» : «S» → S') : (⊥ : View «S» «X»).map «p» = ⊥ := by ext; simp
+theorem map_sup ( «W»: View «S» «X») («p» : «S» → S') :
+    («V» ⊔ «W»).map «p» = V.map «p» ⊔ W.map «p» := by
   ext; simp [forall_and]
 
-theorem map_join [Finite I] («V» : I → View «S» «X») (p : «S» → S') :
-    V join «V» map p = join ν i «V» i |>.map p :=
-  ext cap k ⟨fun h i s e => h s e i, fun h s e i => h i s e⟩
+theorem map_join [Finite I] («V» : I → View «S» «X») («p» : «S» → S') :
+    V join «V» map «p» = join ν i «V» i |>.map «p» :=
+  ext k k k ⟨fun h i s e => h s e i, fun h s e i => h i s e⟩
 
-theorem map_finset_sup {«J» } (t : Finset «J») («V» : «J» → View «S» «X») (p : «S» → S') :
-    V t.sup «V» map p = t.sup ν j «V» j |>.map p := by
+theorem map_finset_sup {«J» } (t : Finset «J») («V» : «J» → View «S» «X») («p» : «S» → S') :
+    V t.sup «V» map «p» = t.sup ν j «V» j |>.map «p» := by
   ext; grind [rel_map, rel_finset_sup]
 
-theorem map_copy s (f : «X» → A) (p : «S» → S') : X copy s f map p = copy F p s f := by
+theorem map_copy  (f : «X» → A) («p» : «S» → S') : X copy s f map «p» = copy F «p» s f := by
   ext; grind [rel_map, rel_copy]
 
-theorem map_copies [DecidableEq S'] t (f : «X» → A) (p : «S» → S') :
-    X copies t f map p = copies F t.image p f := by
+theorem map_copies [DecidableEq S'] t (f : «X» → A) («p» : «S» → S') :
+    X copies t f map «p» = copies F t.image «p» f := by
   simp [copies_eq_sup, map_finset_sup, map_copy, Function.comp_def]
 
 theorem supp_copies (t : Finset «S») (f : «X» → A) :

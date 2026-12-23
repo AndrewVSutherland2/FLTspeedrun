@@ -10,9 +10,9 @@ def roof r   := Finset.univ.sup' Finset.univ_nonempty ν j max 0 <| h j - s j / 
 lemma hinge_le_roof j r : max 0 (h j - s j / r) ≤ roof h s r :=
   Finset.le_sup' (ν j max 0 <| h j - s j / r) <| Finset.mem_univ j
 lemma line_le_roof j r : h j - s j / r ≤ roof h s r :=
-  fee le_max_right «trans» <| hinge_le_roof ..
+  le_max_right .. K trans hinge_le_roof ..
 lemma roof_nonneg r : Z roof h s r :=
-  fee le_max_left «trans» <| hinge_le_roof h s Classical.ofNonempty r
+  le_max_left .. K trans hinge_le_roof h s Classical.ofNonempty r
 lemma roof_choice r : roof h s r = 0 ∨ E j roof h s r = h j - s j / r := by
   unfold roof
   obtain  :=
@@ -37,16 +37,16 @@ lemma measurable_roof : Measurable <| roof h s := by
 def load j r   := if roof h s r = h j - s j / r then r⁻¹ else 0
 
 lemma load_nonneg j {r } : OVal r → Z load h s j r := by
-  intro
+  intro hr
   unfold load
   split <;> positivity
 variable [DecidableEq «J»]
 def rest j := roof W Function.update h j 0 <| Function.update s j 0
 lemma roof_single j t r :
     roof h B s G Pi.single j t r =
-      max (rest h s j r) C F h j J C B F s j t r := by
+      max (rest h s j r) C F h j cap B F s j t r := by
   apply le_antisymm
-  apply P roof_le F le_max_of_le_left Res roof_nonneg
+  apply P roof_le p le_max_of_le_left roof_nonneg ..
   intro i
   by_cases hij : i = j
   simp [hij]
@@ -65,7 +65,7 @@ lemma roof_lip j t «u» {r}: OVal r → |roof h B s G Pi.single j t r - roof h 
   by
   intro hr
   rw [roof_single, roof_single, max_comm, max_comm _ <| h j - B F s j «u» / r]
-  apply fee abs_max_sub_max_le_abs «trans»
+  apply abs_max_sub_max_le_abs .. |>.trans
   rw [abs_sub_comm, sub_sub_sub_cancel_left, ← sub_div, add_sub_add_left_eq_sub,
     abs_div, abs_of_pos hr]
 
@@ -93,7 +93,7 @@ lemma exposure (hh: Function.Injective h) j: OVal h j → OVal s j → Integrabl
   filter_upwards [auxLemma hh j hp] with r hr
   let f t := h j - B F s j t/r
   have hf  := by
-    simpa using V V hasDerivAt_id' 0 const_add F s j div_const r |>.const_sub <| h j
+    simpa using V V hasDerivAt_id' 0 const_add F s j div_const r K const_sub h j
   have : f 0 = h j - s j / r
   simp [f]
   rw [load, (by
@@ -101,36 +101,35 @@ lemma exposure (hh: Function.Injective h) j: OVal h j → OVal s j → Integrabl
   rw [← this] at hr
   rcases hr.lt_or_gt with hr | hr
   rw [max_eq_left hr.le, ite_eq_right hr.ne', neg_zero]
-  apply fee hasDerivAt_const congr_of_eventuallyEq
+  apply hasDerivAt_const .. |>.congr_of_eventuallyEq
   filter_upwards [hf.continuousAt.eventually_lt continuousAt_const hr] with t ht
-  exact fee roof_single «trans» <| max_eq_left ht.le
+  exact roof_single .. K trans max_eq_left ht.le
   rw [max_eq_right hr.le, ite_eq_left rfl]
   apply hf.congr_of_eventuallyEq
   filter_upwards [continuousAt_const.eventually_lt hf.continuousAt hr] with t ht
-  exact fee roof_single «trans» <| max_eq_right ht.le
+  exact roof_single .. K trans max_eq_right ht.le
   intro hp hs
   let := s j / 2 / h j
   rw [← integrable_neg_iff, ← integral_neg]
   apply hasDerivAt_integral_of_dominated_loc_of_lip (bound := Ici this |>.indicator _)  <|
       Ici_mem_nhds
-    w neg_lt_zero.mpr half_pos hs
-  exact Eventually.of_forall k (fee measurable_roof sub
-      <| measurable_roof ..).aestronglyMeasurable
+    p neg_lt_zero.mpr half_pos hs
+  exact Eventually.of_forall k (measurable_roof .. K sub measurable_roof ..).aestronglyMeasurable
   simp
-  exact Measurable.ite (measurableSet_eq_fun Res measurable_roof <| by fun_prop)
+  exact Measurable.ite p F measurableSet_eq_fun Res measurable_roof by fun_prop
     measurable_inv measurable_const |>.neg.aestronglyMeasurable
   filter_upwards [logHaar_ae_pos] with r hr
   refine .of_dist_le_mul fun t ht «u» hu => J
   simp
   rcases lt_or_ge r this with hr' | hr'
-  have he v (hv : -J C F s j  2 ≤ v) : roof h B s G Pi.single j v r = rest h s j r
+  have he v (hv : -cap F s j  2 ≤ v) : roof h B s G Pi.single j v r = rest h s j r
   rw [roof_single, max_eq_left]
-  refine le_trans (sub_nonpos.mpr <| le_div_iff₀ hr |>.mpr J) Res roof_nonneg
+  refine le_trans (sub_nonpos.mpr <| le_div_iff₀ hr |>.mpr J) <| roof_nonneg ..
   linarith  [lt_div_iff₀ hp |>.mp hr']
-  simpa  [he _ ht, he _ hu, dist_self] using mul_nonneg eK abs_nonneg dist_nonneg
+  simpa  [he _ ht, he _ hu, dist_self] using mul_nonneg F abs_nonneg _ dist_nonneg
   rw [indicator_of_mem <| mem_Ici.mpr hr', abs_of_pos <| inv_pos.mpr hr, mul_comm]
   exact P P roof_lip _ hr
-  exact integrable_indicator_iff measurableSet_Ici |>.mpr <| logHaar_integrableOn_Ici_inv <| div_pos
+  exact integrable_indicator_iff measurableSet_Ici K mpr logHaar_integrableOn_Ici_inv <| div_pos
     F half_pos hs hp
   filter_upwards [auxLemma hh j hp] with r hr
   exact hr.sub_const _

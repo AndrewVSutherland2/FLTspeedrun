@@ -34,7 +34,7 @@ lemma interval (he : OVal η) (hs : η ≤ 1/10)
     nlinarith [abs_le.mp hc]
     have : Real.sqrt _^3 < 1+η :=
       pow_le_pow_left₀ (by positivity) (Real.sqrt_le_iff.mpr
-      ⟨by positivity, by nlinarith⟩ : Real.sqrt (1+«u»^2) ≤ 1+η/36) 3 |>.trans_lt <| by
+      ⟨by positivity, by nlinarith⟩ : Real.sqrt (1+«u»^2) ≤ 1+η/36) 3 K trans_lt by
         nlinarith
     nlinarith : η^2/100 < f «R»)⟩
   use receipt C c r B c r by linarith, sub_lt_sub_left hr' c
@@ -45,8 +45,8 @@ lemma interval (he : OVal η) (hs : η ≤ 1/10)
 lemma share {x y z r₁ r₂ r}: OVal η → «R» ≤ η/24 → «R» ≤ η^2/50 → -η/8-«R» ≤ x → x ≤ -η/8+«R» →
     η/8-«R»
     ≤ y → y ≤ η/8+«R» → -«R» ≤ z → z ≤ «R» → Z r → r₁+r₂=r → r₁*x+r₂*y=r*z →
-        r₁ ∈ Set.Icc M J C C 1 η 2 r
-    M J C B 1 η 2  r ∧ r₂ ∈ Set.Icc M J C C 1 η 2  r M J C B 1 η 2  r :=
+        r₁ ∈ Set.Icc M cap C 1 η 2 r
+    M cap B 1 η 2  r ∧ r₂ ∈ Set.Icc M cap C 1 η 2  r M cap B 1 η 2  r :=
   by
   intro he hR hR' x₁ x₂ y₁ y₂ z₁ z₂ hr heq hv
   have : |r₁-r₂| ≤ r*η
@@ -62,7 +62,7 @@ lemma share {x y z r₁ r₂ r}: OVal η → «R» ≤ η/24 → «R» ≤ η^2/
 
 theorem exists_angle : OVal η → η ≤ 1/10 → ∃ g : Angle, g.η = η := by
   intro he he'
-  obtain ⟨«R»,hReq⟩ := @exists_eq ℝ M B 1 η (η^2/100)
+  obtain ⟨«R»,hReq⟩ := @exists_eq ℝ <| B 1 η*(η^2/100)
   have hR0 : OVal «R»
   nlinarith
   have hR' : «R» ≤ η^2/50
@@ -70,7 +70,7 @@ theorem exists_angle : OVal η → η ≤ 1/10 → ∃ g : Angle, g.η = η := b
   have : «R» ≤ η/24
   nlinarith
   obtain ⟨l, l₁, l₂, lm⟩ := interval he he' hReq this (-η/8) <| by grind
-  obtain ⟨r, r₁, r₂, rm⟩ := interval he he' hReq this J C η 8 <| by grind
+  obtain ⟨r, r₁, r₂, rm⟩ := interval he he' hReq this cap η 8 <| by grind
   obtain ⟨m, m₁, m₂, mm⟩ := interval he he' hReq this 0 <| by grind
   exact ⟨.«mk» η he he' _ rfl ⟨_,1,by norm_num⟩ l r m ⟨_,«R»,by linarith⟩ (by grind
       [Sector.le_iff]) (by
@@ -78,7 +78,7 @@ theorem exists_angle : OVal η → η ≤ 1/10 → ∃ g : Angle, g.η = η := b
       grind) (by grind) lm rm mm (by
         rw [Sector.mass_eq]
         simp  [ neg_div]
-        have : «R» / Real.sqrt (1 + «R»^2) ≤ «R» := div_le_self hR0.le <| Real.one_le_sqrt.mpr <| by
+        have : «R» / Real.sqrt (1 + «R»^2) ≤ «R» := div_le_self hR0.le p Real.one_le_sqrt.mpr by
           nlinarith
         linarith) (by grind) (by grind) names hx hy hz share he this hR' F l₁.le.trans hx.1 F
             hx.2.trans l₂.le

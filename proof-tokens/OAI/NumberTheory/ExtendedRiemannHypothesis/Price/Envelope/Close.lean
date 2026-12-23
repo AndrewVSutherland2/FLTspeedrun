@@ -1,4 +1,4 @@
-import OAI.M234
+import OAI.M236
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Envelope.Wire
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
@@ -15,14 +15,14 @@ then converts wire tightness to a lower bound on every label.
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Envelope
 section
 open OAI.NumberTheory.Transcendence.Tensor Flat Flat.Cap
-variable {K} [Field K] [CharZero K] {H}
-    {v : AbsoluteValue K ℝ} {p : FlexPrice Plane v}
+variable {«K»} [Field «K»] [CharZero «K»] {H}
+    {v : AbsoluteValue «K» ℝ} {«p» : FlexPrice Plane v}
 
   (I) [Fintype I] [Nonempty I] {s : Finset Plane}
 /-- Wire tightness and cost domination give the shared-label lower bound. -/
-theorem le_shared: BelowCost H p → WireTight H p → s.Nonempty →
+theorem le_shared: BelowCost H «p» → WireTight H «p» → s.Nonempty →
     ↑ M F width s w Real.log Fintype.card I ≤
-      p.val G Layout.shared Subtype.val I W shared s I K := by
+      p.val G Layout.shared Subtype.val I W shared s I «K» := by
   intro hp hw hs
   apply Cap.le_shared I _ _ hs
   intro «X» _ _ L «k» r hi tp
@@ -39,10 +39,10 @@ The height obstruction and the cap construction yield the desired
 product formula at each field of interest (for the very same cold
 price).
 -/
-variable {K} [Field K] [NumberField K]
+variable {«K»} [Field «K»] [NumberField «K»]
 /-- Wire-tight admissible prices have the full direct sum law. -/
-def upgrade {H } {v : AbsoluteValue K ℝ}
-    (p : Points H v) (hw : WireTight H p.val) : PlanePrice v := ⟨p.val,
+def upgrade {H } {v : AbsoluteValue «K» ℝ}
+    («p» : Points H v) (hw : WireTight H p.val) : PlanePrice v := ⟨p.val,
       H.width_nonneg,
       H.width_singleton,
       names hs hL hb le_antisymm
@@ -50,20 +50,20 @@ def upgrade {H } {v : AbsoluteValue K ℝ}
         <| p.val.le_block_of_shared hs G H.width_nonneg _ hs
           (names I _ _ le_shared I p.property.1 hw hs) hL hb⟩
 
-def Setting.samples («C» : Setting K)
-    (p : C.Space) (hw : Q v WireTight C.H V p v val) (v : C.s) :
-    C.H.Sample F RingHom.id K C.t v := ⟨_,
+def Setting.samples («C» : Setting «K»)
+    («p» : C.Space) (hw : Q v WireTight C.H V «p» v val) (v : C.s) :
+    C.H.Sample F RingHom.id «K» C.t v := ⟨_,
     upgrade _ <| hw v,
     C.av_apply v,
-    μ L _ upper (p v).property.1 L⟩
+    μ L _ upper («p» v).property.1 L⟩
 
 /-- Existence of a cold price with the product formula inequality,
 for each number field, from the height input. -/
 theorem localProductFormula_of_height : Price.HeightInput → Price.LocalProductFormula := by
-  intro h K _ _
-  obtain ⟨H, height⟩ := h K
+  intro h «K» _ _
+  obtain ⟨H, height⟩ := h «K»
   use H, by
     intro «X» _ L «T» hT h s t ht
-    let «C» : Setting K := .«mk» H height s t ht
-    obtain ⟨p, hp, hw⟩ := C.exists_wire_tight L hT h
-    use C.samples p hw, hp
+    let «C» : Setting «K» := .«mk» H height s t ht
+    obtain ⟨«p», hp, hw⟩ := C.exists_wire_tight L hT h
+    use C.samples «p» hw, hp

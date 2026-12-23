@@ -17,50 +17,50 @@ theorem synthesize (D : Subring «R») x
   | zero => simpa using D.prod_mem fun i (_ : i ∈ univ) => D.pow_mem F hx i F «k» i
   | succ d ih =>
   let «w» (z : ℕ) := 3^ C u M 2 n   z
-  let pen («u» : Bool × Fin n → ℕ) := S b S i «w» F «u» G Prod.mk b i
+  let pen («u» : Bool × Fin n → ℕ) := S b S i «w» F «u» (b,i)
   induction «k» using measure pen |>.wf.induction with
   | h «k» rec =>
   obtain ⟨t, ht, gap⟩ := exists_mem_notMem_of_card_lt_card
     (show # F univ.image «k» < # F range u M 2 n from card_image_le.trans_lt (by simp))
   simp only [mem_range, mem_image, mem_univ, true_and, not_exists] at ht gap
-  have large (b : Bool) : (univ.filter fun i : Fin n => t < «k» G Prod.mk b i).Nonempty := by
+  have large (b : Bool) : (univ.filter fun i : Fin n => t < «k» (b,i)).Nonempty := by
     simp only [Finset.Nonempty,mem_filter,mem_univ,true_and]
     by_contra! h
-    have : (S i «k» G Prod.mk b i) ≤ n*M 2 n := by
+    have : (S i «k» (b,i)) ≤ n*M 2 n := by
       simpa using sum_le_sum (s := univ) μ i _ V h i trans F Nat.lt_succ_iff.mp ht
     cases b <;> omega
   choose a ha hmin using ν b exists_min_image _ id F large b
   simp only [mem_filter, mem_univ, true_and, id_eq] at ha hmin
-  let «u» (p : Bool × Fin n) := «k» p - if p.2 = a p.1 then 1 else 0
-  let bump (c : Bool → Fin n) (p : Bool × Fin n) := «u» p + if p.2 = c p.1 then 1 else 0
+  let «u» («p» : Bool × Fin n) := «k» «p» - if «p».2 = a «p».1 then 1 else 0
+  let bump (c : Bool → Fin n) («p» : Bool × Fin n) := «u» «p» + if «p».2 = c «p».1 then 1 else 0
   have hk : bump a = «k» := by ext ⟨b,i⟩; grind
-  have total c b : S i bump c (b,i) = u (S i «u» G Prod.mk b i) := by simp [bump, sum_add_distrib]
+  have total c b : S i bump c (b,i) = u (S i «u» (b,i)) := by simp [bump, sum_add_distrib]
   rw [← hk, total, total] at hd
   have hbase := ih «u» (by omega)
   -- Adding one copy drops the weight by L. The two selected drops
   -- together are smaller than the drop from any earlier index.
-  let L p := «w» F «u» p - «w» u F «u» p
+  let L «p» := «w» F «u» «p» - «w» u F «u» «p»
   have drop c : pen F bump c + S b L (b,c b) = pen «u» := by
-    rw [show (S b L (b,c b)) = S b S i if i = c b then L G Prod.mk b i else 0 by simp]
+    rw [show (S b L (b,c b)) = S b S i if i = c b then L (b,i) else 0 by simp]
     simp only [pen, ← sum_add_distrib]
     refine sum_congr rfl μ b _ sum_congr rfl μ i _ J
     by_cases h : i = c b
-    · rw [show bump c G Prod.mk b i = «u» G Prod.mk b i + 1 by simp [bump,h], ite_eq_left h]
-      exact Nat.add_sub_of_le (show «w» u F «u» G Prod.mk b i ≤ «w» F «u» G Prod.mk b i from
+    · rw [show bump c (b,i) = «u» (b,i) + 1 by simp [bump,h], ite_eq_left h]
+      exact Nat.add_sub_of_le (show «w» u F «u» (b,i) ≤ «w» F «u» (b,i) from
         Nat.pow_le_pow_right (by decide) (by omega))
-    · rw [show bump c G Prod.mk b i = «u» G Prod.mk b i by simp [bump,h], ite_eq_right h, add_zero]
+    · rw [show bump c (b,i) = «u» (b,i) by simp [bump,h], ite_eq_right h, add_zero]
   have big b : L (b,a b) < «w» t := by
     have : t ≤ «u» (b,a b) := by grind
     refine lt_of_lt_of_le (b := «w» F «u» (b,a b))
       (by grind) J
     exact Nat.pow_le_pow_right (by decide) (by omega)
-  have small b i (hi : i < a b) : 2*«w» t ≤ L G Prod.mk b i := by
-    have : «u» G Prod.mk b i < t := by
+  have small b i (hi : i < a b) : 2*«w» t ≤ L (b,i) := by
+    have : «u» (b,i) < t := by
       grind
-    have : «w» t ≤ «w» u F «u» G Prod.mk b i := Nat.pow_le_pow_right (by decide) (by omega)
+    have : «w» t ≤ «w» u F «u» (b,i) := Nat.pow_le_pow_right (by decide) (by omega)
     unfold L
     unfold «w» at this ⊢
-    rw [show u M 2 n  -«u» G Prod.mk b i = u C u M 2 n   u F «u» G Prod.mk b i  by omega, pow_succ]
+    rw [show u M 2 n  -«u» (b,i) = u C u M 2 n   u F «u» (b,i)  by omega, pow_succ]
     omega
   -- Subtract the desired monomial from the paid convolution coefficient.
   let s := T F a false ℕ + T F a true ℕ

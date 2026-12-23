@@ -5,14 +5,14 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Cyclic.Shape
 open Real
 /-- Valuation of the row determinant, equal to the loss in extracting square roots. -/
-def wild (p : ℕ) : ℝ := if p = 2 then 1 else 0
-variable (p ) (short : Bool)
+def wild («p» : ℕ) : ℝ := if «p» = 2 then 1 else 0
+variable («p» ) (short : Bool)
 /-- Value of content of a flag row (cyclic matrix at flag root). -/
 def vf :=
-  if short then wild p else wild p / 2
+  if short then wild «p» else wild «p» / 2
 
 /-- Depth in flag coordinates. -/
-def depth m   := m - 2 * vf p short
+def depth m   := m - 2 * vf «p» short
 
 /-- Active sign: short flags near +1. -/
 def ε {«R» } [One «R»] [Neg «R»] (short : Bool) : «R» :=
@@ -22,11 +22,11 @@ def ε {«R» } [One «R»] [Neg «R»] (short : Bool) : «R» :=
 def score q σ c d   := 2 * (exp (-σ / 2) * sqrt q * sqrt M d C M 2 c d - c) / C q 1
 
 /-- Local estimates available in cyclic height inequality. -/
-inductive «Local» (p : Nat.Primes) q (x : PadicAlgCl p.val) gain : Prop
-  | inactive {m D } (h : JExact x m C m D) (hg : gain = -wild p.val)
+inductive «Local» («p» : Nat.Primes) q (x : PadicAlgCl p.val) gain : Prop
+  | inactive {m D } (h : JExact x m <| m - D) (hg : gain = -wild p.val)
       (hd : gain ≤ |m|/2 - D)
   | active short {m } c d
-      (h : JExact C x F ε short m C m 1) (hm : wild p.val < m - wild p.val)
+      (h : JExact C x F ε short m <| m - 1) (hm : wild p.val < m - wild p.val)
       (hc : c ≤ depth p.val short m) (hd : d ≤ depth p.val short m - 1) (hd0 : Z d) (hdc : d ≤ c)
       (hg : gain ≤ 2 * vf p.val short + score q F weightLog short c d)
 
@@ -55,24 +55,24 @@ structure Credible («F» : Flag) (σ q : ℝ) hq g  where
   gain : C q 1 * g ≤ F.psi G freq q hq - F.w * σ
   nonneg : OVal F.w → Z σ
   bound_w : F.w ≤ sqrt q * exp (-σ / 2) * F.c
-  bound_g : C q 1 * g ≤ 2 * C 1 J C 1 F sqrt q * F.w
+  bound_g : C q 1 * g ≤ 2 * C 1 cap 1 F sqrt q * F.w
 
 def Shape.penalty («F» : Flag)  := log (F.α 0^2 + F.α 1^2) / 2
 
 /-- Height correction at a finite place. -/
-def Shape.corr {p } [Fact p.Prime] («w» z : PadicAlgCl p)  :=
+def Shape.corr {«p» } [Fact p.Prime] («w» z : PadicAlgCl «p»)  :=
   log (max 1 ‖z‖) - log (max ‖row «w» z 0‖ ‖row «w» z 1‖)
-def Shape.Witness {p } [Fact p.Prime] {q } hq  («w» z : PadicAlgCl p) g   :=
-  corr «w» z ≤ wild p * log p ∧
+def Shape.Witness {«p» } [Fact p.Prime] {q } hq  («w» z : PadicAlgCl «p») g   :=
+  corr «w» z ≤ wild «p» * log «p» ∧
     E «F» F.FitsLocal G row «w» z ∧
-      Credible «F» F penalty «F» q hq (g * log p - 2 * corr «w» z) ∧
+      Credible «F» F penalty «F» q hq (g * log «p» - 2 * corr «w» z) ∧
       (OVal F.w → F.cross G row «w» z ≠ 0) ∧
-      (p ≠ 2 → ‖z ^ 2 - 1‖ = 1 → ‖z ^ 2 + 1‖ = 1 →
+      («p» ≠ 2 → ‖z ^ 2 - 1‖ = 1 → ‖z ^ 2 + 1‖ = 1 →
         g = 0 ∧ F.Null)
 
 def LocalBridge  :=
-  ∀ p  q (hq : 1 < q) «w» z t d,
-    Root «w» → z ^ 2 = t → t ≠ 1 → t ≠ -1 → «Local» p q t d → Witness hq «w» z d
+  ∀ «p»  q (hq : 1 < q) «w» z t d,
+    Root «w» → z ^ 2 = t → t ≠ 1 → t ≠ -1 → «Local» «p» q t d → Witness hq «w» z d
 
 open Real Spectral MeasureTheory 
 variable {q}
@@ -101,10 +101,10 @@ theorem up_to_crossing a b (f g : ℝ → ℝ) : Continuous f → Continuous g �
   by
   intro hf hg h₁ h₂
   rcases le_total a b with h | h
-  apply intervalIntegral.integral_mono_on h Res hg.intervalIntegrable Res hf.intervalIntegrable
+  apply intervalIntegral.integral_mono_on h Res hg.intervalIntegrable <| hf.intervalIntegrable ..
   grind
   rw [intervalIntegral.integral_symm .., intervalIntegral.integral_symm b a, neg_le_neg_iff]
-  apply intervalIntegral.integral_mono_on h Res hf.intervalIntegrable Res hg.intervalIntegrable
+  apply intervalIntegral.integral_mono_on h Res hf.intervalIntegrable <| hg.intervalIntegrable ..
   grind
 
 theorem integral_min a {x «w»}: OVal x → OVal «w» → (log x - log «w» - a)*«w» + «w» - x
@@ -119,7 +119,7 @@ theorem integral_min a {x «w»}: OVal x → OVal «w» → (log x - log «w» -
   have hf : Continuous this
   fun_prop
   have h₁ := up_to_crossing a b this _ hf continuous_const
-    (μ _ ht le_min le_rfl <| hcross.ge.trans <| by gcongr) <| by grind
+    (μ _ ht le_min le_rfl p hcross.ge.trans by gcongr) <| by grind
   have := up_to_crossing 0 b _ this (by fun_prop) hf
     (by grind)
     μ _ ht le_min F (by gcongr : _ ≤ x * exp _).trans hcross.le le_rfl
@@ -136,9 +136,9 @@ theorem Credible.zero hq σ (hw : F.w = 0) (hd : F.d ≤ 0)
   have := F.c_nonneg
   constructor
   rw [psi_freq, hw, zero_mul, sub_zero]
-  have h t : min 0 G min C M M 2 F.c F exp (-t) 0 M F.d eK exp = F.d * exp _
+  have h t : min 0 G min C M M 2 F.c F exp (-t) 0 M F.d F exp _ = F.d * exp _
   have := mul_nonpos_of_nonpos_of_nonneg hd (exp_pos <| -t).le
-  rw [sub_zero, min_eq_right <| this.trans <| by positivity, min_eq_right this]
+  rw [sub_zero, min_eq_right p this.trans by positivity, min_eq_right this]
   simp_rw [h]
   rw [integral_exp_neg, neg_neg, exp_log <| zero_lt_one.trans hq, neg_zero, exp_zero, mul_comm F.d]
   apply mul_le_mul_of_nonneg_left hg
@@ -157,12 +157,12 @@ theorem Credible.chosen hq {σ } (hσ : Z σ)
         Credible «F» σ q hq g :=
   by
   have auxLemma  hq :
-    F.psi G freq q hq = ((∫ t in -log q..0, min F.w M F.d eK exp) +
-      ∫ t in -log q..0, min F.w M C M 2 F.c F.d eK exp) - log q * F.w
+    F.psi G freq q hq = ((∫ t in -log q..0, min F.w M F.d F exp _) +
+      ∫ t in -log q..0, min F.w M C M 2 F.c F.d F exp _) - log q * F.w
   have hi x : IntervalIntegrable (ν t min F.w <| x * exp (-t)) volume (-log q) 0
   apply Continuous.intervalIntegrable
   fun_prop
-  rw [psi_freq, ← intervalIntegral.integral_add eK hi <| hi _,
+  rw [psi_freq, ← intervalIntegral.integral_add F hi _ <| hi _,
     show log q * F.w = ∫ _t in -log q..0, F.w by simp,
     ← intervalIntegral.integral_sub (by simp_all) intervalIntegrable_const]
   apply intervalIntegral.integral_congr
@@ -186,7 +186,7 @@ theorem Credible.chosen hq {σ } (hσ : Z σ)
   rw [hw, chosenW, mul_comm <| sqrt q]
   gcongr
   rw [Real.sqrt_le_left hc]
-  nlinarith [sq_nonneg C F.c F.d]
+  nlinarith [sq_nonneg <| F.c - F.d]
   constructor
   apply hg.trans
   rw [auxLemma]
@@ -199,5 +199,5 @@ theorem Credible.chosen hq {σ } (hσ : Z σ)
   have : 1 / sqrt q * F.w ≤ F.c
   rw [one_div, inv_mul_le_iff₀ <| by positivity]
   exact this.trans <| mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (by positivity)
-    <| exp_le_one_iff.mpr <| by linarith) hc
+    p exp_le_one_iff.mpr by linarith) hc
   grind

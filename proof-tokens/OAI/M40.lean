@@ -72,7 +72,7 @@ def Weavable m   :=
     Multiset.tab f = m ∧ L.Woven «G» f
 
 def Inputs (x : s.Input) (m : Multiset L.R)  :=
-  (m.filter ν r L.mark r).map L.label = Multiset.tab ν p (p, x p)
+  (m.filter ν r L.mark r).map L.label = Multiset.tab ν «p» («p», x «p»)
 
 structure Checks x m  where
   inputs : L.Inputs x m
@@ -92,7 +92,7 @@ structure Neat «G» (f : «V» → L.R)  where
   inj : Function.Injective f
   unique : Q H L.Woven H f → H = «G»
   preconn : G.Preconn
-  sparse : G.Sparse M s.N s.L
+  sparse : G.Sparse <| s.N * s.L
 
 def Regular  :=
   R x m L.Valid x m →
@@ -125,7 +125,7 @@ abbrev Receipt (s : Scale) := Bool × s.pid × Bool
 
 /-- One charge in each direction to enforce equality. -/
 def ticket : ℤ → s.pid × Bool → Receipt s → ℤ :=
-  μ j a postAt G Prod.mk true a j + postAt G Prod.mk false a (-j)
+  μ j a postAt (true,a) j + postAt (false,a) (-j)
 def money r   := ticket (if L.mark r then 1 else 0) <| L.label r
 namespace CutParams
 variable {L} («P» : CutParams L)
@@ -135,7 +135,7 @@ abbrev soup : Soup s := ⟨P.Row,
     _,
     ν r Sum.elim w L.money P.base r <| Sum.elim w L.charge P.base r <| socketCharge
       P.sock r,
-    μ p b Sum.elim G ticket (-1) G Prod.mk p b 0,
+    μ «p» b Sum.elim G ticket (-1) («p»,b) 0,
     k false,
     L.exp ∘ P.base,
     L.weight ∘ P.base,
@@ -154,9 +154,9 @@ theorem sum_money (m : Multiset L.R) :
   cases h : L.mark r <;> simp [money, ticket, h]
 
 theorem money_le_iff x m :
-    (Q r V m.map L.money sum r + S p ticket (-1) (p,x p) r ≤ 0) ↔ L.Inputs x m := by
+    (Q r V m.map L.money sum r + S «p» ticket (-1) («p»,x «p») r ≤ 0) ↔ L.Inputs x m := by
   have auxLemma (m : Multiset _) j b (a : s.pid × Bool) :
-    V m.map F ticket j sum G Prod.mk b a = m.count a * if b then j else -j
+    V m.map F ticket j sum (b,a) = m.count a * if b then j else -j
   induction m using Multiset.induction_on with
   | empty => simp
   | cons t m ih =>
@@ -164,8 +164,8 @@ theorem money_le_iff x m :
       Nat.cast_add, add_mul]
     cases b <;> by_cases e : a = t <;> simp [ticket, postAt, e, add_comm]
   have ext r :
-      S p ticket (-1) (p,x p) r =
-        ((Multiset.tab ν p (p,x p)).map <| ticket <| -1).sum r
+      S «p» ticket (-1) («p»,x «p») r =
+        ((Multiset.tab ν «p» («p»,x «p»)).map p ticket -1).sum r
   rw [Multiset.map_tab, Multiset.sum_tab, Finset.sum_apply]
   simp only [sum_money, ext, Prod.forall, auxLemma, Inputs]
   constructor
@@ -193,7 +193,7 @@ theorem soup_charges (m : Multiset P.Row) :
 theorem soup_valid_iff x (m : Multiset P.Row) :
     P.soup.Valid x m ↔ L.Checks x F m.map P.base ∧ Bal P.sock m := by
   have c :
-      (Q a P.soup.charges m a + S p P.soup.extCharge p F x p a ≤
+      (Q a P.soup.charges m a + S «p» P.soup.extCharge «p» F x «p» a ≤
         V P.soup.threshold a toNat) ↔
       L.Inputs x F m.map P.base ∧
         (Q d (m.map P.base |>.map L.charge).sum d ≤ 0) ∧ Bal P.sock m
@@ -235,9 +235,9 @@ variable {x}
 
 theorem flatten_valid {m : Multiset P.Row} (h : P.soup.Valid x m) : L.Valid x <| m.map P.base := by
   obtain ⟨«W»,_,g,rfl⟩ := Multiset.exists_tab m
-  obtain ⟨checks,bal⟩ := fee P.soup_valid_iff mp h
+  obtain ⟨checks,bal⟩ := P.soup_valid_iff .. |>.mp h
   obtain ⟨H,hH⟩ := bal_tab.mp bal
-  exact ⟨checks, «W», _, _, H, fee Multiset.map_tab «symm», (of_match hH <| by simp).2.1⟩
+  exact ⟨checks, «W», _, _, H, Multiset.map_tab .. |>.symm, (of_match hH <| by simp).2.1⟩
 section
 variable («P» : CutParams L)
 
@@ -260,7 +260,7 @@ theorem lift_neat [Finite «V»]: L.Neat «G» f → G L.Checks x F Multiset.tab
   grind [bal_tab]
   intro m hm hm'
   obtain ⟨g,rfl,hg⟩ := Multiset.exists_tab_of_map_eq hm'
-  obtain ⟨H,hH⟩ := bal_tab.mp (fee P.soup_valid_iff mp hm).2
+  obtain ⟨H,hH⟩ := bal_tab.mp (P.soup_valid_iff .. |>.mp hm).2
   obtain ⟨he, hw, hc'⟩ := of_match hH hg
   have := h.unique H hw
   subst H
@@ -272,13 +272,13 @@ end
 
 variable («P») in
 theorem soup_val (hL : L.Regular) x : P.soup.val x = L.val x := by
-  apply Eq.trans _ <| finsum_comp_equiv <| Equiv.ofBijective _ (by
+  apply Eq.trans _ p finsum_comp_equiv Equiv.ofBijective _ (by
     rw [Function.bijective_iff_existsUnique]
     rintro ⟨m,hm⟩
     obtain ⟨«W»,_,g,H,rfl,h⟩ := P hL hm
     obtain ⟨r,hb,hv,_,_,hu⟩ := P.lift_neat h hm.toChecks
     use .«mk» _ hv,Subtype.ext hb,μ m' hm' Subtype.ext <| hu _ m'.property
-        <| congrArg Subtype.val hm': Function.Bijective P.flatten
+        <| congrArg Subtype.val hm': Function.Bijective <| P.flatten
         )
   apply finsum_congr
   intro m
@@ -297,7 +297,7 @@ theorem money_sparse {x m } : L.Inputs x m → (m.map <| load ∘ L.money).sum �
       intro r _
       rw [Function.comp_apply, money]
       split
-      exact fee load_add_le «trans» <| Nat.add_le_add Res load_postAt_le Res load_postAt_le
+      exact load_add_le .. K trans Nat.add_le_add Res load_postAt_le <| load_postAt_le ..
       simp [ticket, load_zero]
     _ = (m.filter (L.mark ·)).card * 2 := by simp [← sum_filter_post]
     _ = _ := by
@@ -310,8 +310,8 @@ theorem sparsity_le {«G» : Map «V»} {r } : F G.Match G onPorts P.sock r → 
     G P.soup.Valid x F Multiset.tab r → P.soup.sparsity F Multiset.tab r ≤
       u F G.cross (P.key ∘ r) * B 1 F Nat.card L.D +
         B M s.N 2 M F G.cross (P.key ∘ r) 2 := by
-  have auxLemma {Y K «C» } [Finite «C»] [Fintype K] (m : Multiset Y)
-    (key : Y → K) (q : Y → FnZ «C») :
+  have auxLemma {Y «K» «C» } [Finite «C»] [Fintype «K»] (m : Multiset Y)
+    (key : Y → «K») (q : Y → «C» → ℤ) :
     S «k» load V (m.filter ν y key y = «k»).map q sum ≤ (m.map <| load ∘ q).sum
   apply (Finset.sum_le_sum μ «k» _ load_multiset_sum_le ..).trans
   simp [sum_filter_post, ← Multiset.sum_map_sum]
@@ -319,7 +319,7 @@ theorem sparsity_le {«G» : Map «V»} {r } : F G.Match G onPorts P.sock r → 
   let := Multiset.tab r
   let g := P.soup.group this
   let q := P.key ∘ r
-  let money «k» := load (g «k» |>.map <| L.money ∘ P.base).sum
+  let money «k» := load (g «k» K map L.money ∘ P.base).sum
   let socket «k» := load V V g «k» map F socketCharge P.sock sum
   let active «k» := if «k» ∈ Set.range q then 1 + Nat.card L.D else 0
   have : S «k» socket «k» ≤ _ := socketCharge_sparse P.key hg
@@ -331,7 +331,7 @@ theorem sparsity_le {«G» : Map «V»} {r } : F G.Match G onPorts P.sock r → 
         u F G.cross q * B 1 F Nat.card L.D) <| Nat.add_le_add (by
     have := L.money_sparse V flatten_valid hv inputs
     rw [Multiset.map_map] at this
-    exact fee auxLemma «trans» this : S «k» money «k» ≤ s.N * 2) this
+    exact auxLemma .. |>.trans this : S «k» money «k» ≤ s.N * 2) this
   rw [Soup.sparsity, finsum_eq_sum_of_fintype, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   apply Finset.sum_le_sum
   intro «k» _
@@ -348,7 +348,7 @@ theorem sparsity_le {«G» : Map «V»} {r } : F G.Match G onPorts P.sock r → 
     rw [this, P.soup_charges, load_sum_elim, load_sum_elim, Multiset.map_map]
     calc
       _ ≤ 1 + B F money «k» (Nat.card L.D + socket «k») :=
-        Nat.add_le_add le_rfl <| Nat.add_le_add le_rfl <| Nat.add_le_add eK load_le_card le_rfl
+        Nat.add_le_add le_rfl <| Nat.add_le_add le_rfl <| Nat.add_le_add F load_le_card _ le_rfl
       _ = _ := by ac_rfl
 set_option exponentiation.threshold 6000
 
@@ -365,9 +365,9 @@ theorem sparse_result (hL : L.Regular) (hd : Nat.card L.D ≤ s.B 1)
   constructor
   apply P.sparsity_le hg h.preconn hv |>.trans
   diag_bound s [(by
-    apply V Nat.mul_le_mul_left_iff eK s.B_pos mp
+    apply V Nat.mul_le_mul_left_iff F s.B_pos _ mp
     apply cut.bound _ h.sparse |>.trans
-    diag_bound s [Multiset.card_tab f ▸ this.size] : G.cross _ ≤ s.N * s.B C peak J C M 3 gap 2),
+    diag_bound s [Multiset.card_tab f ▸ this.size] : G.cross _ ≤ s.N * s.B C peak cap M 3 gap 2),
         hd]
   intro «k»
   simpa [Soup.group, Multiset.filter_tab] using cut.small «k»
@@ -382,15 +382,15 @@ namespace Scale
 open Map
 variable (s : Scale)
 
-theorem neighbor_induct {«P» : s.pid → Prop} p (base : «P» p)
+theorem neighbor_induct {«P» : s.pid → Prop} «p» (base : «P» «p»)
     (step : R q i «P» q → «P» G s.neighbor q i) q : «P» q := by
-  suffices h : ∀ t : Finset _, «P» ν i if i ∈ t then q i else p i by
+  suffices h : ∀ t : Finset _, «P» ν i if i ∈ t then q i else «p» i by
     simpa using h Finset.univ
   intro t
   induction t using Finset.induction_on with
   | empty => simpa
   | insert i t hi ih =>
-    by_cases h : q i = p i
+    by_cases h : q i = «p» i
     grind
     convert step _ i ih using 1
     funext j
@@ -402,37 +402,38 @@ def cableTerm a (i : Fin s.L) (j : Fin s.n)  :=
 def cableFlip (x : Σ _p : s.pid, Fin s.L × Fin s.n) : Σ _p : s.pid, Fin s.L × Fin s.n :=
   receipt G s.neighbor x.1 x.2.1 x.2.1 x.2.2.rev
 
-variable {a} {«V» : TyOn s.pid}
-    {«G» : (p : s.pid) → Map F «V» p} {terminal : (p : s.pid) → «V» p → Option F Fin B a M s.L s.n}
-    (hp : Q p V «G» p Panel F terminal p)
+variable {a} {«V» : s.pid → Type}
+    {«G» : («p» : s.pid) → Map F «V» «p»} {terminal : («p» : s.pid) → «V» «p» → Option F Fin B a M
+        s.L s.n}
+    (hp : Q «p» V «G» «p» Panel F terminal «p»)
 
-def cableStub p (ij : Fin s.L × Fin s.n) : Dart <| «V» p :=
-  (hp p |>.root <| s.cableTerm a ij.1 ij.2,0)
+def cableStub «p» (ij : Fin s.L × Fin s.n) : Dart <| «V» «p» :=
+  (hp «p» K root s.cableTerm a ij.1 ij.2,0)
 
-theorem cableStub_injective p : Function.Injective <| s.cableStub hp p :=
-  J P e (fee Fin.natAdd_injective comp finProdFinEquiv.injective) <| hp p |>.root_injective
-      <| congrArg Prod.fst e
+theorem cableStub_injective «p» : Function.Injective <| s.cableStub hp «p» :=
+  names _ _ e Fin.natAdd_injective .. |>.comp finProdFinEquiv.injective <|
+      hp «p» K root_injective congrArg Prod.fst e
 
 def joinCables  :=
   by
-  apply Map.join «G» _ F s.cableStub_injective hp (μ p _ hp p |>.flip_root _) s.cableFlip
+  apply Map.join «G» _ F s.cableStub_injective hp (μ «p» _ hp «p» |>.flip_root _) s.cableFlip
   intro ; simp [cableFlip, neighbor_neighbor]
 
-theorem joinCables_flip_stub p i j :
-    V s.joinCables hp flip G embedDart p W s.cableStub hp p G Prod.mk i j =
-      embedDart _ W s.cableStub hp G s.neighbor p i G Prod.mk i j.rev :=
-  P P G join_flip_stub «G» F s.cableStub hp receipt p i j
+theorem joinCables_flip_stub «p» i j :
+    V s.joinCables hp flip G embedDart «p» W s.cableStub hp «p» (i,j) =
+      embedDart _ W s.cableStub hp G s.neighbor «p» i (i,j.rev) :=
+  P P G join_flip_stub «G» F s.cableStub hp receipt «p» i j
 
-theorem joinCables_flip_other p d : d ∉ Set.range G s.cableStub hp p → V s.joinCables hp flip
-    G embedDart p d = embedDart p («G» p |>.flip d) :=
-  P P F join_flip_other «G» _ p d
+theorem joinCables_flip_other «p» d : d ∉ Set.range G s.cableStub hp «p» → V s.joinCables hp flip
+    G embedDart «p» d = embedDart «p» («G» «p» |>.flip d) :=
+  P P F join_flip_other «G» _ «p» d
 
 /-! A block of vectors summed over the entire width of a cable contributes
 one linear test (on the horizontal component of the flow). With those
 tests zero, the area decouples into contributions from the individual
 cables, which cancel between the two ends. -/
 
-theorem blocks {a m n } f (hz : Q t t.val < a → f t = 0)
+theorem blocks { m n } f (hz : Q t t.val < a → f t = 0)
     (hs : Q i S j (f <| Fin.natAdd a <| finProdFinEquiv (i,j)).1 = 0) :
     area F List.ofFn f =
       ∑ i : Fin m, area (List.ofFn fun j : Fin n => f <| Fin.natAdd a <| finProdFinEquiv (i,j)) :=
@@ -451,10 +452,10 @@ theorem blocks {a m n } f (hz : Q t t.val < a → f t = 0)
   have pre (h : a ≤ a + m*n) : (f <| Fin.castLE h ·) = k 0 :=
     funext ν i hz _ i.isLt
   have pair i j (h : i.val*n+j.val < m*n) :
-      .«mk» _ h = finProdFinEquiv G Prod.mk i j
+      .«mk» _ h = finProdFinEquiv (i,j)
   apply Fin.ext
   simp [Nat.add_comm, Nat.mul_comm]
-  simp  [pre, List.ofFn_const, pair]
+  simp  [pre,  pair]
   rw [area_append, area_replicate_zero, List.sum_replicate,
     smul_zero, zero_wedge, zero_add, add_zero, auxLemma .. |>.2, List.map_ofFn, List.sum_ofFn]
   rfl
@@ -462,7 +463,7 @@ theorem blocks {a m n } f (hz : Q t t.val < a → f t = 0)
   obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hm
   simpa only [List.sum_ofFn, Prod.fst_sum] using hs i
 
-theorem joinCables_limited [Each Finite «V»] : s.joinCables hp |>.Limited <| s.N*s.L := by
+theorem joinCables_limited [Each Finite «V»] : s.joinCables hp K Limited s.N*s.L := by
   have auxLemma {n } (f g : Fin n → Plane) (h : Q j g j.rev = -f j) :
     area F List.ofFn g = -area F List.ofFn f
   rw [← neg_neg <| area _, ← area_reverse, (by
@@ -482,37 +483,37 @@ theorem joinCables_limited [Each Finite «V»] : s.joinCables hp |>.Limited <| s
     map_smul' := by intros; funext; simp [Finset.mul_sum]
   }
   intro «u» hu hk
-  let row p := «u» ∘ embedDart p
-  let atTerm p t := row p (hp p |>.root t, 0)
-  let cableArea p i := area <| List.ofFn («u» <| d (p,i) ·)
+  let row «p» := «u» ∘ embedDart «p»
+  let atTerm «p» t := row «p» (hp «p» |>.root t, 0)
+  let cableArea «p» i := area <| List.ofFn («u» <| d («p»,i) ·)
   have tested pi  := by
     have : S j («u» <| d _ j).1 = 0 := congrFun hk <| e pi
     rwa [e.symm_apply_apply] at this
-  have cancel p i : cableArea G s.neighbor p i i = -cableArea p i
+  have cancel «p» i : cableArea G s.neighbor «p» i i = -cableArea «p» i
   apply auxLemma
-  intro
+  intro j
   convert hu.neg _ <| by simp
   simp [d,s.joinCables_flip_stub]
-  have pre p t (ht : t.val < a) : atTerm p t = 0
-  let port := (hp p |>.root t, T 0 Port)
+  have pre «p» t (ht : t.val < a) : atTerm «p» t = 0
+  let port := (hp «p» |>.root t, T 0 Port)
   apply hu.zero _ <| by simp
-  have : port ∉ Set.range G s.cableStub hp p
+  have : port ∉ Set.range G s.cableStub hp «p»
   rintro ⟨_,he⟩
-  rw [← hp p |>.root_injective <| congrArg Prod.fst he] at ht
+  rw [← hp «p» K root_injective congrArg Prod.fst he] at ht
   simp [cableTerm] at ht
-  simp [s.joinCables_flip_other hp p port this, port]
-  have panelArea p : totalArea F row p = S i cableArea p i
-  rw [hp p |>.disk, List.map_ofFn]
-  exact blocks _ F pre p ν i tested G Prod.mk p i
+  simp [s.joinCables_flip_other hp «p» port this, port]
+  have panelArea «p» : totalArea F row «p» = S i cableArea «p» i
+  rw [hp «p» |>.disk, List.map_ofFn]
+  exact blocks _ F pre «p» ν i tested («p»,i)
   constructor
   exact ν v hu.sum _
   intro port hm
   dsimp  [row]
-  simpa  [← s.joinCables_flip_other hp p port <| by
+  simpa  [← s.joinCables_flip_other hp «p» port <| by
     rintro ⟨ij,rfl⟩
     exact hm <| List.mem_ofFn.mpr mk _ rfl] using hu.neg _ <| by simp
   rw [totalArea_sigma]
-  change S p totalArea F row p = 0
+  change S «p» totalArea F row «p» = 0
   simp  [panelArea]
   rw [Finset.sum_comm]
   apply Finset.sum_eq_zero
@@ -520,7 +521,7 @@ theorem joinCables_limited [Each Finite «V»] : s.joinCables hp |>.Limited <| s
   apply neg_eq_self.mp
   rw [← Finset.sum_neg_distrib]
   exact Fintype.sum_equiv (Function.Involutive.toPerm _ (s.neighbor_neighbor · i))
-    _ _ ν p fee cancel «symm»
+    _ _ ν «p» cancel .. |>.symm
 
 /-!
 ## Kit on a hypercube as a loom
@@ -576,23 +577,23 @@ theorem ask_inj : Function.Injective s.ask := by
   apply s.headerCodec.inj
   funext i
   obtain ⟨a,rfl⟩ := Finite.equivFin _ |>.symm.surjective i
-  exact fee s.ask_early symm.trans <| congrFun h _ |>.trans <| s.ask_early ..
+  exact s.ask_early .. K symm.trans congrFun h _ K trans s.ask_early ..
   funext 
-  simpa using congrFun h Res s.cable
+  simpa using congrFun h <| s.cable ..
 
 /-- Joint pin, wiring. -/
 abbrev Call := s.Pin × s.Wiring
-variable (x : s.Input) (c : s.Call) (p )
-def header : s.Header := (p, x p, c.1)
+variable (x : s.Input) (c : s.Call) («p» )
+def header : s.Header := («p», x «p», c.1)
 
 /-- Invocation at one processor. -/
-def invoke : s.Invoc := (s.header x c p, c.2.val p)
-def query := s.ask <| s.invoke x c p
+def invoke : s.Invoc := (s.header x c «p», c.2.val «p»)
+def query := s.ask <| s.invoke x c «p»
 def origin : s.pid := Function.const _ false
 
-theorem query_inj x : Function.Injective <| s.query x := by
+theorem query_inj  : Function.Injective <| s.query x := by
   intro c d h
-  have h' p  := s.ask_inj <| congrFun h p
+  have h' «p»  := s.ask_inj <| congrFun h «p»
   apply Prod.ext
   exact congrArg (·.1.2.2) <| h' s.origin
   exact Subtype.ext <| funext (congrArg Prod.snd <| h' ·)
@@ -615,9 +616,9 @@ variable {s } («B» : Bus s)
 
 abbrev Record := s.Header × B.kit.R
 def root : Fin s.arity := .«mk» 0 B.kit.pos
-def marked t   := decide <| B.kit.terminal t = some B.root
+def marked t   := decide <| B.kit.terminal t =  B.root
 
-theorem marked_iff t : B.marked t = true ↔ B.kit.terminal t = some B.root :=
+theorem marked_iff t : B.marked t  ↔ B.kit.terminal t =  B.root :=
   decide_eq_true_iff
 
 def bonus {α : Type} [Zero α] (f : s.Pin → α) (r : B.Record)  :=
@@ -625,10 +626,10 @@ def bonus {α : Type} [Zero α] (f : s.Pin → α) (r : B.Record)  :=
 def offset i d := B.gate.slope d * s.shift i - B.gate.limit d
 
 def Preamble (r : B.Record)  :=
-  Q a B.kit.terminal r.2 = some F s.early a → B.kit.bit r.2 = s.headerBit r.1 a
+  Q a B.kit.terminal r.2 =  s.early a → B.kit.bit r.2 = s.headerBit r.1 a
 
 def Slot (d : Dart B.kit.R) i j   :=
-  B.kit.terminal d.1 = some G s.cable i j ∧ d.2 = 0
+  B.kit.terminal d.1 =  s.cable i j ∧ d.2 = 0
 variable (d d' : Dart B.kit.R)
 def Fits := B.kit.sock d'.1 d'.2 = X B.kit.sock d.1 d.2 swap
 def Internal := (¬∃ i j, B.Slot d i j) ∧ B.Fits d d'
@@ -636,7 +637,7 @@ def Internal := (¬∃ i j, B.Slot d i j) ∧ B.Fits d d'
 def Bridge i   :=
   (E j B.Slot d i j ∧ B.Slot d' i j.rev) ∧
     B.kit.bit d.1 = B.kit.bit d'.1 ∧ B.Fits d d
-abbrev forget (d : Dart B.Record) : Dart B.kit.R := G Prod.mk d.1.2 d.2
+abbrev forget (d : Dart B.Record) : Dart B.kit.R := (d.1.2, d.2)
 
 def Linked d d'   :=
   B.Internal F B.forget d F B.forget d' ∧ d'.1.1 = d.1.1 ∨
@@ -646,9 +647,9 @@ def Linked d d'   :=
 
 abbrev loom : Loom s where
   «R» := B.Record
-  test e := B.Preamble e.self ∧ Q «u» B.Linked G Prod.mk e.self «u» <| e.nbr «u»
+  test e := B.Preamble e.self ∧ Q «u» B.Linked (e.self,«u») <| e.nbr «u»
   mark r := B.marked r.2
-  label r := G Prod.mk r.1.1 r.1.2.1
+  label r := (r.1.1, r.1.2.1)
   D := B.D
   charge r := B.kit.charge r.2 + B.bonus B.offset r
   exp r := B.bonus s.shift r + B.kit.charge r.2 B.gate.τ
@@ -657,17 +658,17 @@ abbrev loom : Loom s where
 
 /-! ## Deals  -/
 
-abbrev Deal x := Σ c , Q p B.kit.Cfg <| s.query x c p
+abbrev Deal x := Σ c , Q «p» B.kit.Cfg <| s.query x c «p»
 variable {x }
-  (t : B.Deal x)
-def records : Multiset B.Record := S p (t.2 p).rows.map F Prod.mk W s.header x t.1 p
-def cost := S p B.kit.cost V t.2 p rows
+variable (t : B.Deal x)
+def records : Multiset B.Record := S «p» (t.2 «p»).rows.map F Prod.mk W s.header x t.1 «p»
+def cost := S «p» B.kit.cost V t.2 «p» rows
 def Accepted := B.gate.Accept F s.shift t.1.1 <| B.cost t
 def exponent := B.gate.exponent F s.shift t.1.1 <| B.cost t
 
 def Bounded  :=
   ∀ x (t : B.Deal x), B.Accepted t →
-    S p (t.2 p).rows.card ≤ s.loomCap ∧
+    S «p» (t.2 «p»).rows.card ≤ s.loomCap ∧
     -s.D ≤ B.exponent t ∧ B.exponent t ≤ 0
 
 theorem mmap_sum {I A «C» : Type} «S» (m : I → Multiset A) (f : A → «C») :
@@ -675,7 +676,7 @@ theorem mmap_sum {I A «C» : Type} «S» (m : I → Multiset A) (f : A → «C�
   map_sum F Multiset.mapAddMonoidHom f ..
 
 theorem filter_sum {I A : Type} «S» (m : I → Multiset A)
-    p [DecidablePred p] : (∑ i ∈ «S», m i).filter p = ∑ i ∈ «S», (m i).filter p := by
+    «p» [DecidablePred «p»] : (∑ i ∈ «S», m i).filter «p» = ∑ i ∈ «S», (m i).filter «p» := by
   induction «S» using Finset.induction_on with
   | empty => simp
   | insert _ _ h ih => rw [Finset.sum_insert h, Finset.sum_insert h, Multiset.filter_add, ih]
@@ -685,9 +686,9 @@ theorem marks {A : Type} (f : s.Header → A) :
       Multiset.tab (f <| s.header x t.1 ·) := by
   rw [records, filter_sum, mmap_sum, Multiset.tab_eq_sum]
   apply Finset.sum_congr rfl
-  intro p _
+  intro «p» 
   rw [Multiset.filter_map]
-  have := t.2 p |>.valid.roots
+  have := t.2 «p» |>.valid.roots
   rw [Knit.roots, Multiset.count_map] at this
   simpa [B.marked_iff, Bus.root, eq_comm] using congrArg
     (Multiset.replicate · _) this
@@ -742,28 +743,28 @@ theorem loom_val (hb : B.Bounded) (h : B.Correct) x :
   obtain ⟨size,lo,hi⟩ := P hb ha
   obtain ⟨«V»,_,f,«G»,hf,hg⟩ := h.neat ..
   rw [← B.sum_exp] at lo hi
-  exact ⟨⟨B.marks t ν r G Prod.mk r.1 r.2.1, auxLemma _ |>.mp ha,
+  exact ⟨⟨B.marks t ν r (r.1,r.2.1), auxLemma _ |>.mp ha,
     by simpa [records], lo, hi⟩, «V», _, f, «G», hf, hg.woven⟩
   let g (t : {t  // B.Accepted t}) : B.loom.Config x :=
     mk _ auxLemma hb h _ |>.mpr t.2
   rw [Loom.val, ← finsum_comp_equiv <| Equiv.ofBijective _ (by
     constructor
-    exact J P e Subtype.ext <| (by
+    exact names _ _ e Subtype.ext p (by
       intro t t' h
-      have read «u»  p :
-          (B.records «u» |>.filter ν r r.1.1 = p).map Prod.snd = V «u».2 p rows
-      rw [records, filter_sum, Finset.sum_eq_single_of_mem p <| Finset.mem_univ _,
+      have read «u»  «p» :
+          (B.records «u» |>.filter ν r r.1.1 = «p»).map Prod.snd = V «u».2 «p» rows
+      rw [records, filter_sum, Finset.sum_eq_single_of_mem «p» <| Finset.mem_univ _,
           Multiset.filter_map]
       simp [Function.comp_def, Scale.header]
       intro q _ hq
       simp [Function.comp_def, Scale.header, hq]
-      have he p : V t.2 p rows = V t'.2 p rows
+      have he «p» : V t.2 «p» rows = V t'.2 «p» rows
       rw [← read, ← read, h]
       have : t.1 = t'.1
       apply s.query_inj x
-      funext p
-      have h₁ := t.2 p |>.valid
-      have := t'.2 p |>.valid
+      funext «p»
+      have h₁ := t.2 «p» |>.valid
+      have := t'.2 «p» |>.valid
       rw [← he] at this
       exact (Knit.existsUnique_valid h₁.bal h₁.roots.le <| by
         intro h0
@@ -772,8 +773,8 @@ theorem loom_val (hb : B.Bounded) (h : B.Correct) x :
       rcases t' with ⟨c',u'⟩
       change c = c' at this
       subst c'
-      exact congrArg _ <| funext (Knit.Cfg.ext <| he ·) : Function.Injective <| B.records (x := x))
-          <| congrArg Subtype.val e
+      exact congrArg _ <| funext (Knit.Cfg.ext <| he ·) : Function.Injective <|
+          B.records (x := x)) congrArg Subtype.val e
     rintro ⟨m,hm⟩
     obtain ⟨t,rfl⟩ := P h.extract hm
     exact .intro ⟨t,auxLemma hb h _ |>.mp hm⟩ rfl : Function.Bijective g),
@@ -784,7 +785,7 @@ theorem loom_val (hb : B.Bounded) (h : B.Correct) x :
       exact Finset.sum_subtype _ (by simp) (B.loom.term <| B.records ·) |>.symm
     _ = _ := by
       have term (t : B.Deal x) : B.loom.term F B.records t =
-          2 ^ B.exponent t * ∏ p, B.kit.weight V t.2 p rows
+          2 ^ B.exponent t * ∏ «p», B.kit.weight V t.2 «p» rows
       rw [Loom.term, B.sum_exp, records, mmap_sum]
       simp only [Multiset.prod_sum, Multiset.map_map]
       rfl
@@ -808,7 +809,7 @@ the weaving is unique and regular, with genus bound given by the cables.
 
 variable {«B»}
 
-theorem linked {«V» «G» } {f : «V» → B.Record} (h : B.loom.Woven «G» f) d :
+theorem linked {«V» } {«G» } {f : «V» → B.Record} (h : B.loom.Woven «G» f) d :
     B.Linked G onDart f d <| onDart f <| G.flip d := h d.1 |>.2 d.2
 
 /-! ## Extraction  -/
@@ -822,83 +823,83 @@ structure Snapshot («B» : Bus s) x where
   inputs : B.loom.Inputs x <| Multiset.tab f
 namespace Snapshot
 attribute [instance] finite
-variable  («S» : Snapshot «B» x) (p )
-abbrev «Local» := {v  // (S.f v).1.1 = p}
-variable (v : S.Local p)
+variable  («S» : Snapshot «B» x) («p» )
+abbrev «Local» := {v  // (S.f v).1.1 = «p»}
+variable (v : S.Local «p»)
 abbrev head := S.f v |>.1
 abbrev tile := S.f v |>.2
-def inner : Map <| S.Local p := S.G.induce _
-abbrev terminal v := B.kit.terminal <| S.tile p v
+def inner : Map <| S.Local «p» := S.G.induce _
+abbrev terminal  := B.kit.terminal <| S.tile «p» v
 
 theorem inner_flip d :
-    let d' := S.inner p |>.flip d
-    S.head p d'.1 = S.head p d.1 ∧ B.Fits G onDart F S.tile p d G onDart F S.tile p d' := by
-  have  := linked S.woven G Prod.mk d.1 d.2
+    let d' := S.inner «p» |>.flip d
+    S.head «p» d'.1 = S.head «p» d.1 ∧ B.Fits G onDart F S.tile «p» d G onDart F S.tile «p» d' := by
+  have  := linked S.woven (d.1, d.2)
   unfold inner
   rcases this with ⟨hfit,hh⟩ | ⟨i,hbridge,hpid,_⟩
   exact S.G.induce_flip_of_pos _ d (congrArg Prod.fst hh |>.trans d.1.property) ▸ mk hh hfit.2
   rw [S.G.induce_flip_of_neg _ d <| by
     rw [hpid, d.1.property]
     intro this
-    simpa [Scale.neighbor] using congrFun this i]
+    simpa [Scale.neighbor] using congrFun this ]
   use rfl, hbridge.2.2
 
-theorem inner_match : S.inner p |>.Match <| onPorts B.kit.sock <| S.tile p :=
+theorem inner_match : S.inner «p» K Match onPorts B.kit.sock <| S.tile «p» :=
   ν d S.inner_flip .. |>.2
-abbrev Rooted v := S.terminal p v = some B.root
+abbrev Rooted  := S.terminal «p» v =  B.root
 
 theorem rooted :
-    E v S.Rooted p v ∧ (S.head p v).2.1 = x p ∧
-      Q «w» S.Rooted p «w» → «w» = v := by
+    E v S.Rooted «p» v ∧ (S.head «p» v).2.1 = x «p» ∧
+      Q «w» S.Rooted «p» «w» → «w» = v := by
   have he :
       Multiset.tab (fun v : {v  // B.marked (S.f v).2} => ((S.f v).1.1, (S.f v).1.2.1)) =
         Multiset.tab ν q (q, x q)
   grind [Loom.Inputs, Multiset.filter_tab, Multiset.map_tab, S.inputs]
   obtain ⟨e,he⟩ := Multiset.tab_eq_iff.mp he
-  let «u» := e.symm p
-  have hu  := e.apply_symm_apply p
+  let «u» := e.symm «p»
+  have hu  := e.apply_symm_apply «p»
   have := he «u»
   rw [hu] at this
   use mk «u» congrArg Prod.fst this, B.marked_iff _ |>.mp u.property, congrArg Prod.snd this
   intro «w» hw
-  exact Subtype.ext <| congrArg (·.val) <| e.injective <| (congrArg Prod.fst <| he
+  exact Subtype.ext <| congrArg (·.val) p e.injective (congrArg Prod.fst <| he
     mk «w» B.marked_iff _ |>.mpr hw).symm.trans w.property |>.trans hu.symm
 
-theorem roots : B.kit.roots w Multiset.tab S.tile p = 1 := by
+theorem roots : B.kit.roots w Multiset.tab S.tile «p» = 1 := by
   rw [Knit.roots, Multiset.map_tab, Multiset.count_tab, Nat.card_eq_one_iff_unique]
-  obtain ⟨v,hv,_,h⟩ := S.rooted p
+  obtain ⟨v,hv,_,h⟩ := S.rooted «p»
   use ⟨μ a b Subtype.ext <| h _ a.2 |>.trans X h _ b.2 symm⟩
-  exact .intro mk v hv
+  tauto
 
-theorem panel : S.inner p |>.Panel <| S.terminal p := by
-  obtain ⟨v,_⟩ := S.rooted p
-  exact B.kit.toKnit.sound ⟨v⟩ _ _ F S.inner_match p V S.roots p le |>.2
-def pin := (S.head p <| S.panel p |>.root B.root).2.2
+theorem panel : S.inner «p» K Panel S.terminal «p» := by
+  obtain ⟨v,_⟩ := S.rooted «p»
+  exact B.kit.toKnit.sound ⟨v⟩ _ _ F S.inner_match «p» V S.roots «p» le |>.2
+def pin := (S.head «p» <| S.panel «p» |>.root B.root).2.2
 
-theorem head_eq v : S.head p v = (p, x p, S.pin p) := by
+theorem head_eq  : S.head «p» v = («p», x «p», S.pin «p») := by
   have hc «w»  :=
-    S.panel p |>.preconn v «w» |>.const _ ν d (S.inner_flip ..).1.symm
-  obtain ⟨«w»,_,hb,_⟩ := S.rooted p
+    S.panel «p» |>.preconn v «w» |>.const _ ν d (S.inner_flip ..).1.symm
+  obtain ⟨«w»,_,hb,_⟩ := S.rooted «p»
   exact Prod.ext v.property <| Prod.ext
     (hc «w» ▸ hb)
     <| congrArg (·.2.2) <| hc _
-def line : s.Cables := μ i j B.kit.bit <| S.tile p <| S.panel p |>.root <| s.cable i j
+def line : s.Cables := μ i j B.kit.bit <| S.tile «p» <| S.panel «p» K root s.cable i j
 
 theorem pair i j :
-    S.line p i j = S.line G s.neighbor p i i j.rev ∧ S.pin G s.neighbor p i = S.pin p := by
+    S.line «p» i j = S.line G s.neighbor «p» i i j.rev ∧ S.pin G s.neighbor «p» i = S.pin «p» := by
   have auxLemma {d d' }
     (h : B.Linked d d')  (hd : B.Slot ..) :
     d'.1.1.1 = s.neighbor d.1.1.1 i ∧
     B.Slot F B.forget d' i j.rev ∧
     d'.1.1.2.2 = d.1.1.2.2 ∧ B.kit.bit d.1.2 = B.kit.bit d'.1.2
-  rcases h with h | ⟨i', ⟨⟨j', h₁,h₂⟩,hbit,_⟩,hpid,hpin⟩
+  rcases h with h | ⟨i', ⟨⟨j', h₁,h₂⟩⟩,hpid⟩
   exact h.1.1 ⟨i,j,hd⟩ |>.elim
-  have : G Prod.mk i j = G Prod.mk i' j' :=
-    (fee Fin.natAdd_injective comp finProdFinEquiv.injective) <| Option.some.inj <|
+  have  :=
+    (Fin.natAdd_injective .. |>.comp finProdFinEquiv.injective) p Option.some.inj
         hd.1.symm.trans h₁.1
   grind
-  let := S.panel p |>.root <| s.cable i j
-  obtain ⟨hq,hs,hpin,hbit⟩ := auxLemma G linked S.woven (this,0) ⟨S.panel p |>.terminal_root _,
+  let := S.panel «p» K root s.cable i j
+  obtain ⟨hq,hs,hpin,hbit⟩ := auxLemma G linked S.woven (this, 0) ⟨S.panel «p» |>.terminal_root _,
       rfl⟩
   rw [this.property] at hq
   have : (.«mk» _ hq) = V S.panel _ root _ := S.panel _ |>.eq_root hs.1
@@ -907,114 +908,116 @@ theorem pair i j :
   grind
   change (S.head _ (.«mk» _ hq)).2.2 = (S.head ..).2.2 at hpin
   simpa  [S.head_eq] using hpin
-def call : s.Call := receipt F S.pin s.origin S.line names p i j S.pair .. |>.1
+def call : s.Call := receipt F S.pin s.origin S.line names «p» i j S.pair .. |>.1
 
-theorem head_call v : S.head p v = s.header x S.call p := by
-  rw [S.head_eq, s.neighbor_induct («P» := (S.pin p = S.pin ·)) p rfl
-      (names q i h h.trans (S.pair q i mk 0 s.n_pos).2.symm) s.origin]
+theorem head_call  : S.head «p» v = s.header x S.call «p» := by
+  rw [S.head_eq, s.neighbor_induct («P» := (S.pin «p» = S.pin ·)) «p» rfl
+      <|names q i h h.trans (S.pair q i mk 0 s.n_pos).2.symm]
   rfl
 
-def deal : B.Deal x := mk S.call ν p mk _ by
-  use bal_tab.mpr mk _ S.inner_match p, S.roots p, Knit.exposes_tab.mpr J
+def deal : B.Deal x := mk S.call ν «p» mk _ by
+  use bal_tab.mpr mk _ S.inner_match «p», S.roots «p», Knit.exposes_tab.mpr J
   intro v t hv
   unfold Scale.query
   rcases s.terminal_cases t with ⟨a,rfl⟩ | ⟨i,j,rfl⟩
-  simpa [Scale.invoke,  S.head_call ..] using S.woven v |>.1 a hv
-  rw [s.ask_cable, S.panel p |>.eq_root hv]
+  simpa [Scale.invoke,  S.head_call ] using S.woven v |>.1 a hv
+  rw [s.ask_cable, S.panel «p» |>.eq_root hv]
   rfl
 end Snapshot
 
 /-! ## Building  -/
 structure Run (t : B.Deal x) where
   «V» : s.pid → Type
-  [finite (p ) : Finite <| «V» p]
-  tile p : «V» p → B.kit.R
-  «G» p : Map _
-  fits p : «G» p |>.Match <| onPorts B.kit.sock <| tile p
-  tab p : Multiset.tab F tile p = V t.2 p rows
+  [finite («p» ) : Finite <| «V» «p»]
+  tile «p» : «V» «p» → B.kit.R
+  «G» «p» : Map _
+  fits «p» : «G» «p» |>.Match <| onPorts B.kit.sock <| tile «p»
+  tab «p» : Multiset.tab F tile «p» = V t.2 «p» rows
 namespace Run
 attribute [instance] finite
 open Map
-variable {t : B.Deal x} (r : Run t) (p)
+variable {t : B.Deal x} (r : Run t) («p»)
 def f (v : Sigma r.V) : B.Record := (s.header x t.1 v.1, r.tile v.1 v.2)
-def panel := (t.2 p |>.valid.sound F r.tab p <| r.fits p).2
+def panel := (t.2 «p» |>.valid.sound F r.tab «p» <| r.fits «p»).2
 abbrev map  := s.joinCables r.panel
 
-theorem bit {v a} : B.kit.terminal G r.tile p v = some a → B.kit.bit G r.tile p v = s.ask
-    W s.invoke x t.1 p a :=
+theorem bit {v a} : B.kit.terminal G r.tile «p» v = some a → B.kit.bit G r.tile «p» v = s.ask
+    W s.invoke x t.1 «p» a :=
   by
   intro hv
-  apply t.2 p |>.valid.exposes _ _ a hv
+  apply t.2 «p» |>.valid.exposes _ _ a hv
   rw [← r.tab]
-  exact Multiset.mem_tab.mpr mk v rfl
-abbrev plug d := onDart r.f <| embedDart p d
-abbrev stub := s.cableStub r.panel p
+  simp_all
+abbrev plug d := onDart r.f <| embedDart «p» d
+abbrev stub := s.cableStub r.panel «p»
 
-theorem slot i j : B.Slot F B.forget G r.plug p G r.stub p G Prod.mk i j i j :=
+theorem slot i j : B.Slot F B.forget G r.plug «p» G r.stub «p» (i,j) i j :=
   by
-  use r.panel p |>.terminal_root _
+  use r.panel «p» |>.terminal_root _
   rfl
 
-theorem eq_stub {d i j} : B.Slot F B.forget G r.plug p d i j →
-    d = r.stub p G Prod.mk i j := ν hs Prod.ext (r.panel p |>.eq_root hs.1) hs.2
-def bit_stub i j := r.bit _ (r.slot p i j).1 |>.trans <| s.ask_cable ..
+theorem eq_stub {d i j} (hs : B.Slot F B.forget G r.plug «p» d i j) :
+    d = r.stub «p» (i,j) := Prod.ext (r.panel «p» |>.eq_root hs.1) hs.2
+def bit_stub i j := r.bit _ (r.slot «p» i j).1 K trans s.ask_cable ..
 
 theorem link_forward d :
-    B.Linked G r.plug p d <| onDart r.f <| r.map.flip <| embedDart p d := by
-  by_cases hd : d ∈ Set.range F r.stub p
+    B.Linked G r.plug «p» d <| onDart r.f p r.map.flip embedDart «p» d := by
+  by_cases hd : d ∈ Set.range F r.stub «p»
   obtain ⟨⟨i,j⟩,rfl⟩ := hd
   rw [s.joinCables_flip_stub]
   refine .inr ⟨i, ⟨receipt j Res r.slot r.slot .., J, J⟩, rfl,rfl⟩
-  exact fee r.bit_stub «trans» <| fee t.1.2.property «trans» fee r.bit_stub «symm»
-  have := r.fits p <| r.stub p (i,j)
-  rwa [show V r.G p flip Res r.stub = _ from V r.panel p flip_root _] at this
-  exact s.joinCables_flip_other r.panel p d hd ▸ .inl mk ⟨fun receipt i j this =>
-      hd mk _ r.eq_stub p this
+  exact r.bit_stub .. K trans t.1.2.property .. |>.trans (r.bit_stub ..).symm
+  have := r.fits «p» <| r.stub «p» (i,j)
+  rwa [show V r.G «p» flip Res r.stub = _ from V r.panel «p» flip_root _] at this
+  exact s.joinCables_flip_other r.panel «p» d hd ▸ .inl mk ⟨fun receipt i j this =>
+      hd mk _ r.eq_stub «p» this
       |>.symm,
     r.fits ..⟩ rfl
 
 theorem link_back {d } q {d' }
-    (h : B.Linked G r.plug p d <| r.plug q d') : embedDart q d' = r.map.flip G embedDart p d := by
-  rcases h with ⟨⟨hn,hf⟩,hh⟩ | ⟨i,⟨⟨j,hs,hs'⟩,_⟩,hq,_⟩
-  have : q = p := congrArg Prod.fst hh
+    (h : B.Linked G r.plug «p» d <|
+        r.plug q d') : embedDart q d' = r.map.flip G embedDart «p» d := by
+  rcases h with ⟨⟨hn,hf⟩,hh⟩ | ⟨i,⟨⟨j,hs,hs'⟩⟩,hq,_⟩
+  have : q = «p» := congrArg Prod.fst hh
   subst q
-  rw [s.joinCables_flip_other r.panel p d <| by
+  rw [s.joinCables_flip_other r.panel «p» d <| by
     rintro ⟨⟨i,j⟩,rfl⟩
     exact hn receipt i j r.slot ..]
   apply congrArg
-  exact t.2 p |>.valid.sock_inj F r.tab p <| Eq.trans hf fee r.fits «symm»
-  change q = s.neighbor p i at hq
+  exact t.2 «p» |>.valid.sock_inj F r.tab «p» <| Eq.trans hf (r.fits ..).symm
+  change q = s.neighbor «p» i at hq
   subst q
   rw [r.eq_stub _ hs, r.eq_stub _ hs', s.joinCables_flip_stub]
 
 theorem neat [SparseGenus] : B.loom.Neat r.map r.f where
   woven
-    | .«mk» p v => ⟨μ a hv r.bit p hv |>.trans <| s.ask_early .., ν «u» r.link_forward p
-        G Prod.mk v «u»⟩
+    | .«mk» «p» v => ⟨μ a hv r.bit «p» hv K trans s.ask_early .., ν «u» r.link_forward «p»
+        (v,«u»)⟩
   inj := by
-    rintro ⟨p,v⟩ ⟨q,«w»⟩ h
-    have : p = q := congrArg (·.1.1) h
+    rintro ⟨«p»⟩ ⟨⟩ h
+    have  q := congrArg (·.1.1) h
     subst q
-    exact congrArg _ <| t.2 p |>.valid.inj F r.tab p <| congrArg Prod.snd h
+    exact congrArg _ <| t.2 «p» |>.valid.inj F r.tab «p» <| congrArg Prod.snd h
   unique H h := by
     apply Map.ext
     funext d
     have := linked h d
     generalize H.flip d = e at *
-    rcases d with ⟨⟨p,v⟩,i⟩
+    rcases d with ⟨⟨«p»,v⟩,i⟩
     rcases e with ⟨⟨q,«w»⟩,j⟩
-    exact r.link_back p (d := G Prod.mk v i) q (d' := G Prod.mk «w» j) this
+    exact r.link_back «p» (d := (v,i)) q (d' := («w»,j)) this
   preconn := by
-    let : Q p Nonempty _ := ν p ⟨s.cableStub F panel r p (.«mk» 0 s.L_pos,.«mk» 0 s.n_pos) |>.1⟩
-    apply P P P join_preconn_iff (F panel r · |>.preconn) |>.mpr
-    exact ν p s.neighbor_induct p .refl names _ i ih .«tail» ih mk (i,.«mk» 0 s.n_pos) rfl
+    let : Q «p» Nonempty _ := ν «p» ⟨s.cableStub F panel r «p» (.«mk» 0 s.L_pos,.«mk» 0 s.n_pos)
+        |>.1⟩
+    apply P P P join_preconn_iff ( panel r · |>.preconn) |>.mpr
+    exact ν «p» s.neighbor_induct «p» .refl names _ i ih .«tail» ih mk (i,.«mk» 0 s.n_pos) rfl
   sparse := SparseGenus.sparse <| s.joinCables_limited _
 end Run
 
 theorem correct [SparseGenus] («B» : Bus s) : B.Correct where
   neat x t := by
-    choose «V» _ f hf using ν p Multiset.exists_tab _
-    choose «G» hG using ν p t.2 p |>.valid.exists_match <| hf p
+    choose «V» _ f hf using ν «p» Multiset.exists_tab _
+    choose «G» hG using ν «p» t.2 «p» K valid.exists_match hf «p»
     let : Run t := .«mk» «V» f «G» hG hf
     refine ⟨_, inferInstance, this.f, this.map, J, this.neat⟩
     rw [Multiset.tab_sigma, Multiset.sum_tab, records]
@@ -1027,77 +1030,77 @@ theorem correct [SparseGenus] («B» : Bus s) : B.Correct where
       rw [← Multiset.tab_reindex (Equiv.sigmaFiberEquiv _ : Sigma S.Local ≃ S.V),
         Multiset.tab_sigma, Multiset.sum_tab]
       apply Finset.sum_congr rfl
-      intro p _
-      change V Multiset.tab _ map F Prod.mk W s.header x S.call p =
-        Multiset.tab fun v : S.Local p => S.f v
+      intro «p» _
+      change V Multiset.tab _ map F Prod.mk W s.header x S.call «p» =
+        Multiset.tab fun v : S.Local «p» => S.f v
       simp
       apply congrArg
-      funext v
-      rw [← S.head_call ..]
+      funext 
+      rw [← S.head_call ]
 end Bus
 open Codec
 set_option exponentiation.threshold 6000
 abbrev Scale.loomBudget (s : Scale) := s.B <| 10^20
 namespace Loom
 variable {s}
-local notation "p" => s.mesoWidth
-local notation "L" => s.loomBudget
 local notation "ΣK" "cap" => s.B (10^200)
 
 structure Fast («L» : Loom s) (row : Codec L.R)  where
   dim : Nat.card L.D ≤ s.B 1
-  row_fast : row.Fast p L
-  test : Test p row.env.src L L.test
-  mark : Bit p row.src L L.mark
-  label : Soup.inputCodec s |>.Easy p row.src L L.label
-  weight : Digits p row.src L L.weight
-  exp : Digits p row.src L L.exp
-  exp_small r : V L.exp r natAbs ≤ J B L
-  charge d : Digits p row.src L (L.charge · d)
-  charge_small r d : X L.charge r d natAbs ≤ J B L
+  row_fast : row.Fast s.mesoWidth s.loomBudget
+  test : Test s.mesoWidth row.env.src s.loomBudget L.test
+  mark : Bit s.mesoWidth row.src s.loomBudget L.mark
+  label : Soup.inputCodec s |>.Easy s.mesoWidth row.src s.loomBudget L.label
+  weight : Digits s.mesoWidth row.src s.loomBudget L.weight
+  exp : Digits s.mesoWidth row.src s.loomBudget L.exp
+  exp_small r : V L.exp r natAbs ≤ eK s.loomBudget
+  charge d : Digits s.mesoWidth row.src s.loomBudget (L.charge · d)
+  charge_small r d : X L.charge r d natAbs ≤ eK s.loomBudget
 variable {«L» : Loom s} {row}
 local notation "ΣK" "receipt" => bool.prod (Soup.inputCodec s)
 local notation "ΣK" "names" => Codec.fin s.mesoNames
 
 theorem ticket_easy {σ «S» b } {a : σ → s.pid × Bool}
-    (hb : Bit p «S» L b) (ha : Soup.inputCodec s |>.Easy p «S» L a)
-    (v : FnZ Bool) (hv : Q i V v i natAbs ≤ 1) :
-    ΣK receipt |>.Emits p «S» B u L  u L ν x ticket w v b x <| a x := by
-  have key «p» : ΣK receipt |>.Easy p «S» _ ν x («p»,a x) :=
-    Easy.prod eK .const w ha.mono Nat.le_succ _
-  have bound i : V v i natAbs ≤ J B  u L := hv i |>.trans <| P Nat.one_le_pow <| by decide
+    (hb : Bit s.mesoWidth «S» s.loomBudget b) (ha : Soup.inputCodec s
+        |>.Easy s.mesoWidth «S» s.loomBudget a)
+    (v : Bool → ℤ) (hv : Q i V v i natAbs ≤ 1) :
+    ΣK receipt |>.Emits s.mesoWidth «S» B u s.loomBudget  u s.loomBudget ν x ticket w v b x <|
+        a x := by
+  have key «p» : ΣK receipt |>.Easy s.mesoWidth «S» _ ν x («p»,a x) :=
+    Easy.prod F .const _ p ha.mono Nat.le_succ _
+  have bound i : V v i natAbs ≤ eK  u s.loomBudget := hv i K trans P Nat.one_le_pow <| by decide
   exact Emits.add
     (.single F key true (ν i hb.map ν j v j |>.testBit i)
       (ν x bound _) <| Nat.zero_lt_succ _)
     <| .single F key false (ν i hb.map ν j -v j |>.testBit i)
       (by
-        intro
+        intro 
         simpa using bound _) <| Nat.zero_lt_succ _
 
 theorem exists_soup [HasMeso] : L.Fast row → L.Regular → ∃ A : Soup s, A.SmallA ∧ A.FastA
     ∧ Q x A.val x = L.val x :=
   by
   intro h hr
-  have hm : J B row.len ≤ s.mesoNames := Nat.pow_le_pow_right (by decide) h.row_fast.len_le
+  have hm : eK row.len ≤ s.mesoNames := Nat.pow_le_pow_right (by decide) h.row_fast.len_le
   obtain ⟨sep⟩ := HasMeso.scheme s
   let «P» : L.CutParams := mk sep row.embedFin hm
   use P.soup, P.smallA hr h.dim, by
     let := row.prod P.sep.codec
     let dart := this.prod port
     let rowC := this.env.subtype P.good
-    have rk : row.len * 0 + L ≤ L
+    have rk : row.len * 0 + s.loomBudget ≤ s.loomBudget
     simp
-    have : L ≤ ΣK cap
+    have : s.loomBudget ≤ ΣK cap
     diag_bound s
-    have self  := (.id _ : rowC.Easy p rowC.src 0 id).val
+    have self  := (.id _ : rowC.Easy s.mesoWidth rowC.src 0 id).val
     have base  := self.self.fst
     refine ⟨rowC,
         ΣK names,
-        ΣK receipt |>.sum <| tiny L.D |>.sum <| dart.prod dart,
+        ΣK receipt K sum tiny L.D K sum dart.prod dart,
         by
           let := row.prod P.sep.codec |>.env.src
-          have self : row.prod P.sep.codec |>.env.Easy p this 0 id := .id _
-          apply (h.row_fast.prod P.sep.fast |>.env.subtype <| (h.test.comp <| easy_env_iff.mpr
+          have self : row.prod P.sep.codec |>.env.Easy s.mesoWidth this 0 id := .id _
+          apply (h.row_fast.prod P.sep.fast K env.subtype (h.test.comp <| easy_env_iff.mpr
             mk self.self.fst ν i self.nbr i |>.fst.fst.prod V self.nbr i snd).and <|
               P.sep.test_easy.comp (easy_env_iff.mpr ⟨V easy_embedFin_iff hm mpr
                   self.self.fst |>.prod self.self.snd,ν i V easy_embedFin_iff hm mpr
@@ -1105,44 +1108,45 @@ theorem exists_soup [HasMeso] : L.Fast row → L.Regular → ∃ A : Soup s, A.S
                   (self.nbr i).fst.snd |>.prod
                   V self.nbr i snd⟩ :
                   ΣK names |>.prod
-                P.sep.codec |>.env.Easy p this 0
+                P.sep.codec |>.env.Easy s.mesoWidth this 0
               ν e e.map ν «p» (P.name «p».1,«p».2))).mono
           simp; diag_bound s,
         J,
         J,
-        P.sep.key_easy.comp self.self.snd |>.mono <| by
+        P.sep.key_easy.comp self.self.snd K mono by
           simp; diag_bound s,
         .const false,
-        h.weight.comp base |>.mono <| rk.trans this,
-        ν r h.exp_small _ |>.trans <| Nat.pow_le_pow_right (by decide) this,
-        h.exp.comp base |>.mono <| rk.trans this,
+        h.weight.comp base K mono rk.trans this,
+        ν r h.exp_small _ K trans Nat.pow_le_pow_right (by decide) this,
+        h.exp.comp base K mono rk.trans this,
         J,
         J⟩
     apply fast_fin _ |>.mono
     diag_bound s [((Nat.clog_le_iff_le_pow <| by decide).mpr le_rfl : Nat.clog 2 s.mesoNames ≤
       s.loomBudget)]
-    have r : ΣK receipt |>.Fast p L
+    have r : ΣK receipt |>.Fast s.mesoWidth s.loomBudget
     apply (fast_bool.prod <| fast_word _ |>.prod fast_bool).mono
     simp; diag_bound s
     have d := h.row_fast.prod P.sep.fast |>.prod fast_port
-    have : tiny L.D |>.Fast p L
+    have : tiny L.D |>.Fast s.mesoWidth s.loomBudget
     have : V tiny L.D len ≤ s.B 1
     rw [len_tiny, Nat.clog_le_iff_le_pow <| by decide]
     exact h.dim.trans Nat.lt_two_pow_self.le
-    apply V fast_short w this.trans (show s.B 1 ≤ p by diag_bound s |>.trans) Res le_max_right mono
+    apply V fast_short w this.trans (show s.B 1 ≤ s.mesoWidth by diag_bound s |>.trans) Res
+        le_max_right mono
     diag_bound s [this]
     apply V r.sum w this.sum d.prod d mono
     diag_bound s
     let := Fintype.ofFinite L.D
-    have «p» i : dart.prod dart |>.Easy p rowC.src 1 _ :=
-      V V self.self.prod F .const i prod F self.nbr i mono <| by decide
+    have «p» i : dart.prod dart |>.Easy s.mesoWidth rowC.src 1 _ :=
+      V self.self.prod F .const i prod F self.nbr i K mono by decide
     apply ((ticket_easy (h.mark.comp base |>.mono rk) (h.label.comp base |>.mono rk)
       (if · then 1 else 0) <| by decide).sumElim <| (Emits.dense (ν d h.charge d |>.comp
         base |>.mono rk)
         (μ r d h.charge_small ..) <| by rw [← Nat.card_eq_fintype_card]; diag_bound s
           [h.dim]).sumElim <| emits_socketCharge «p» le_rfl).mono
     diag_bound s
-    apply (ticket_easy F .const true eK .id (k -1) <| by decide).inl _ |>.mono
+    apply (ticket_easy F .const true F .id _ (k -1) <| by decide).inl _ |>.mono
     diag_bound s, P.soup_val hr
 end Loom
 /-!
@@ -1171,8 +1175,6 @@ structure Small («B» : Bus s)  where
 variable {«B» : Bus s}
 abbrev recordCodec («B» : Bus s) : Codec B.Record := s.headerCodec.prod <| tiny _
 namespace Small
-local notation "ΣK" "W" => s.mesoWidth
-local notation "K" => s.loomBudget
 local notation "ΣK" "Q" => s.B (10^9)
 local notation "ΣK" "R" => s.B (10^10)
 local notation "ΣK" "Z" => s.B (10^12)
@@ -1182,35 +1184,37 @@ theorem tile_len : B.Small → V tiny B.kit.R len ≤ s.B 200 := by
   rw [len_tiny, Nat.clog_le_iff_le_pow <| by decide]
   exact h.rows
 
-theorem narrow (h : B.Small) : V tiny B.kit.R len ≤ max 4 ΣK W :=
+theorem narrow (h : B.Small) : V tiny B.kit.R len ≤ max 4 s.mesoWidth :=
   le_trans (by diag_bound s [h.tile_len]) <| le_max_right ..
 variable {σ} {«S» : Signals σ}
 
-theorem preamble (h : B.Small) {r } : B.recordCodec.Easy ΣK W «S» 0 r →
-    Test ΣK W «S» ΣK Q (B.Preamble <| r ·) :=
+theorem preamble (h : B.Small) {r } : B.recordCodec.Easy s.mesoWidth «S» 0 r →
+    Test s.mesoWidth «S» ΣK Q (B.Preamble <| r ·) :=
   by
   intro hr
-  have first a : Bit ΣK W «S» 0 ν x s.headerBit _ a := hr.fst _
-  let check a := hr.snd.gate_test h.narrow (B.kit.terminal · = some F s.early a) |>.imp
-    <| hr.snd.gate h.narrow B.kit.bit |>.eq <| first a
+  have first a : Bit s.mesoWidth «S» 0 ν x s.headerBit _ a := hr.fst _
+  let check a := hr.snd.gate_test h.narrow (B.kit.terminal · =
+       s.early a) K imp hr.snd.gate h.narrow B.kit.bit K eq first a
   apply Test.all check |>.mono
   rw [Nat.card_fin, Nat.mul_zero]
   diag_bound s [s.header_len]
 
-theorem link (h: B.Small) {d d' : σ → Dart B.Record} : V B.recordCodec.prod port Easy ΣK W «S» 0 d →
-    V B.recordCodec.prod port Easy ΣK W «S» 0 d' → Test ΣK W «S» ΣK R ν x B.Linked F d x <| d' x :=
+theorem link (h: B.Small) {d d' : σ → Dart B.Record} :
+    V B.recordCodec.prod port Easy s.mesoWidth «S» 0 d →
+    V B.recordCodec.prod port Easy s.mesoWidth «S» 0 d' → Test s.mesoWidth «S» ΣK R ν x B.Linked F
+        d x <| d' x :=
   by
   intro hd hd'
   have gate «p»  :
-      Test ΣK W «S» 1 _ :=
+      Test s.mesoWidth «S» 1 _ :=
     V V hd.fst.snd.prod hd.snd prod F hd'.fst.snd.prod hd'.snd gate_test (by
-      apply le_trans _ Res le_max_right
+      apply le_trans _ <| le_max_right ..
       simp only [len_prod, len_port]
-      change V tiny B.kit.R len + 2 + V tiny B.kit.R len + 2 ≤ ΣK W
-      diag_bound s [h.tile_len]) «p» |>.mono <| by simp
+      change V tiny B.kit.R len + 2 + V tiny B.kit.R len + 2 ≤ s.mesoWidth
+      diag_bound s [h.tile_len]) «p» K mono by simp
   have outer i :=
     (gate ν a B.Bridge a.1 a.2 i).and
-      <| V hd'.fst.fst.fst.eq G s.easy_neighbor hd.fst.fst.fst i and <|
+      <| hd'.fst.fst.fst.eq G s.easy_neighbor hd.fst.fst.fst i K and
           hd'.fst.fst.snd.snd.eq hd.fst.fst.snd.snd
   apply V V (gate ν a B.Internal a.1 a.2).and F hd'.fst.fst.eq hd.fst.fst or F Test.ex outer mono
   rw [Nat.card_fin]
@@ -1223,79 +1227,77 @@ include h
 theorem step_bound i d :
     (B.gate.slope d * s.shift i).natAbs ≤ s.D := by
   rw [Int.natAbs_mul, Scale.shift, Int.natAbs_neg]
-  exact X Nat.mul_le_mul (by
-    apply Int.ofNat_le.mp; simpa using h.slope d) F pin_bound i trans_eq <| Nat.one_mul _
+  exact Nat.mul_le_mul (by
+    apply Int.ofNat_le.mp; simpa using h.slope d) F pin_bound i K trans_eq Nat.one_mul _
 
 theorem offset_bound i d : X B.offset i d natAbs ≤ s.D + s.D := Int.natAbs_sub_le
-  .. |>.trans <| Nat.add_le_add Res h.step_bound <| by
+  .. K trans Nat.add_le_add Res h.step_bound <| by
     apply Int.ofNat_le.mp; simpa using h.limit d
 
 theorem charge_tile t d :
     X B.kit.charge t d natAbs ≤ 2^ s.B 1 := by
   apply Int.ofNat_le.mp
   simpa using h.charge ..
+variable ( r : B.Record )
 
-theorem exp_bound (r : B.Record) : V B.loom.exp r natAbs ≤ J B ΣK Q := Int.natAbs_add_le
-  .. |>.trans
-    <| X Nat.add_le_add (by
+theorem exp_bound : V B.loom.exp r natAbs ≤ eK ΣK Q := Int.natAbs_add_le
+  .. K trans Nat.add_le_add (by
     rw [bonus]
     split
     grind [Scale.shift]
-    exact Nat.zero_le _ : X B.bonus s.shift r natAbs ≤ s.D) Res h.charge_tile trans <| by
+    exact Nat.zero_le _ : X B.bonus s.shift r natAbs ≤ s.D) Res h.charge_tile K trans by
       diag_bound s
 
-theorem charge_bound (r : B.Record) (d : B.D) : X B.loom.charge r d natAbs ≤ J B ΣK Q :=
-  fee Int.natAbs_add_le «trans»
-    <| Nat.add_le_add Res h.charge_tile (by
+theorem charge_bound (d : B.D) : X B.loom.charge r d natAbs ≤ eK ΣK Q :=
+  Int.natAbs_add_le .. K trans Nat.add_le_add Res h.charge_tile (by
     rw [bonus]
     split
     exact h.offset_bound ..
-    exact Nat.zero_le _ : (B.bonus B.offset ..).natAbs ≤ s.D+s.D) |>.trans <| by diag_bound s
+    exact Nat.zero_le _ : (B.bonus B.offset ..).natAbs ≤ s.D+s.D) K trans by diag_bound s
 end
 
 theorem fast : B.Small → B.loom.Fast B.recordCodec := by
   intro h
   let := B.recordCodec.src
-  have r : B.recordCodec.Easy ΣK W this 0 id := .id _
+  have r : B.recordCodec.Easy s.mesoWidth this 0 id := .id _
   have mark  :=
-    r.snd.gate h.narrow B.marked |>.mono <| by rw [Nat.mul_zero]
-  have anchor : Test ΣK W this ΣK Q ν t B.marked t.2 ∧ t.1.1 = s.origin
+    r.snd.gate h.narrow B.marked K mono by rw [Nat.mul_zero]
+  have anchor : Test s.mesoWidth this ΣK Q ν t B.marked t.2 ∧ t.1.1 = s.origin
   apply V mark.test.and F r.fst.fst.eq_const s.origin mono
   simp
   diag_bound s
-  have shift : Digits ΣK W this ΣK R _ :=
+  have shift : Digits s.mesoWidth this ΣK R _ :=
     (r.fst.snd.snd.fst.fin_val.cast.neg ΣK Q
       k by
     apply pin_bound _ |>.trans
     diag_bound s).mono <| by diag_bound s
-  have offset d : Digits ΣK W this ΣK Z ν t B.offset t.1.2.2 d
-  apply (((.const _ : Digits ΣK W this 0 _).mul shift ΣK Q k by
-    apply fee h.step_bound «trans»
-    diag_bound s).sub (.const _ : Digits ΣK W this 0 _) ΣK Q k by
-    apply fee h.offset_bound «trans»
+  have offset d : Digits s.mesoWidth this ΣK Z ν t B.offset t.1.2.2 d
+  apply (((.const _ : Digits s.mesoWidth this 0 _).mul shift ΣK Q k by
+    apply h.step_bound .. |>.trans
+    diag_bound s).sub (.const _ : Digits s.mesoWidth this 0 _) ΣK Q k by
+    apply h.offset_bound .. |>.trans
     diag_bound s).mono
   diag_bound s
-  have zero : Digits ΣK W this 0 k 0 := .const _
+  have zero : Digits s.mesoWidth this 0 k 0 := .const _
   have tile d  :=
     (r.snd.gate_digits h.narrow ν v B.kit.charge v d).mono <| by rw [Nat.mul_zero]
-  have : J B ΣK Q ≤ J B K
+  have : eK ΣK Q ≤ eK s.loomBudget
   diag_bound s
   refine ⟨h.dim,
-      V s.fast_headerCodec.prod F fast_short h.narrow mono
-        <| by diag_bound s [h.tile_len],
+      s.fast_headerCodec.prod F fast_short h.narrow K mono by diag_bound s [h.tile_len],
       by
-        have : B.recordCodec.env.Easy ΣK W B.recordCodec.env.src 0 id := .id _
-        apply (h.preamble this.self |>.and
-          <| Test.all ν i h.link w this.self.prod .const i <| this.nbr i).mono
+        have : B.recordCodec.env.Easy s.mesoWidth B.recordCodec.env.src 0 id := .id _
+        apply (h.preamble this.self K and Test.all ν i h.link w this.self.prod .const i <|
+            this.nbr i).mono
         simp; diag_bound s,
       mark.mono <| s.B_pos _,
-      r.fst.fst.prod r.fst.snd.fst |>.mono <| Nat.zero_le _,
-      r.snd.gate_digits h.narrow B.kit.wt |>.mono <| by simp; diag_bound s,
+      r.fst.fst.prod r.fst.snd.fst K mono Nat.zero_le _,
+      r.snd.gate_digits h.narrow B.kit.wt K mono by simp; diag_bound s,
       Digits.ite anchor shift zero |>.add F tile B.gate.τ ΣK Q h.exp_bound |>.mono
           <| by diag_bound s,
       ν t h.exp_bound t |>.trans this,
       ν d J,
-      μ t d fee h.charge_bound «trans» this⟩
+      μ t d h.charge_bound .. |>.trans this⟩
   apply (V tile d add (Digits.ite anchor F offset d zero|>.congr <| by intro ; rw [Bus.bonus]; split
     <;> rfl) ΣK Q ν t h.charge_bound t d).mono
   diag_bound s
@@ -1326,7 +1328,7 @@ abbrev bus : Bus s := .«mk» c.D F c.kit () c.costGate
 def Works (slab : Slab s.arity) («F» : Host s)  := Q «u» slab.value F s.ask «u» = F.run «u»
 
 theorem near [SparseGenus] {«F» } (h : Works slab «F») x :
-    Near J C 1 4 F F.val x <| bus c |>.loom.val x := by
+    Near cap 1 4 F F.val x <| bus c |>.loom.val x := by
   rw [(by
     unfold Works at h
     rw [Fintype.sum_prod_type]
@@ -1342,9 +1344,9 @@ theorem near [SparseGenus] {«F» } (h : Works slab «F») x :
   exact (by
     have := Fintype.card_le_of_injective _ <| s.query_inj k false
     simp only [Fintype.card_fun, Fintype.card_fin,  ← pow_mul] at this
-    rw [mul_comm s.arity] at this
+    rw [mul_comm ] at this
     exact this.trans <| Nat.pow_le_pow_right (by decide) <| Nat.mul_le_mul_left _ <| arity_bound s :
-        Fintype.card s.Call ≤ J B  M s.N F s.B z)
+        Fintype.card s.Call ≤ eK  M s.N F s.B z)
   diag_bound s
 end PhaseA
 
@@ -1355,7 +1357,7 @@ theorem CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
   obtain ⟨«T»,h⟩ := compress «p» z 100 le_rfl
   use «T»
   intro s hs «F» hf
-  obtain ⟨a,small_a,ha⟩ := ((by
+  obtain ⟨a,small_a,ha⟩ := (by
     have auxLemma «w» «k» : Codec.word _ |>.Easy «w» s.invocCodec.src «k» s.ask
     have : s.invocCodec.Easy «w» s.invocCodec.src «k» id := .id _
     intro t
@@ -1367,12 +1369,12 @@ theorem CompressionImpliesPhaseA.assemblyStep [SparseGenus] [HasMeso] :
     exact this.snd.apply ..
     intro h
     obtain ⟨a,hs,hv⟩ := (s.fast_invocCodec.mono <| by diag_bound s).slab
-      P auxLemma h.digits k h.bound ..
+      G auxLemma _ _ h.digits k h.bound ..
     use a, hs.mono (by diag_bound s [arity_bound s]) <| by diag_bound s
     intro
-    simp [hv, finsum_eq_sum_of_fintype, s.ask_inj.eq_iff] : F.Fast → ∃ a: Slab s.arity,a.Small F
-        s.B «p» F s.B 100 ∧ Works a «F») hf)
-  obtain ⟨c⟩  := h s hs _ (k Nat.mul_pos s.L_pos s.n_pos |>.trans_le <| Nat.le_add_left ..)
+    simp [hv, finsum_eq_sum_of_fintype, s.ask_inj.eq_iff] : F.Fast → ∃ a,a.Small F
+        s.B «p» F s.B 100 ∧ Works a «F») hf
+  obtain ⟨c⟩  := h s hs _ (k Nat.mul_pos s.L_pos s.n_pos K trans_le Nat.le_add_left ..)
     k small_a
   obtain ⟨A,sa,fa,v⟩ := Loom.exists_soup (.«mk» c.dim V c.tiny _ records
       V c.tiny _ charge c.slope c.limit : bus c |>.Small).fast <| bus c |>.regular V bus c correct

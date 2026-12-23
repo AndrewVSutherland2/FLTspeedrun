@@ -23,18 +23,18 @@ end
 lemma Near.diff (h : Near C x b r <| ε/2) (h' : Near C y b s <| ε/2) :
     Near C x y C r s ε := by simpa using (by
       rw [Near, map_sub, sub_sub_sub_comm]
-      exact fee abs_sub «trans» <| add_le_add h h' |>.trans_eq <| by rw [← map_add, add_halves] :
+      exact abs_sub .. K trans add_le_add h h' K trans_eq by rw [← map_add, add_halves] :
           Near C C x b  C y b ..)
-lemma Near.smul {g } : OVal g → W Near x r J C ε g → Near (g • x) M g r ε := by
+lemma Near.smul {g } : OVal g →  Near x r cap ε g → Near (g • x) M g r ε := by
   intro hg h
   rw [Near, const_mul, ← smul_sub]
   rcases abs_le.mp h with ⟨a,b⟩
   apply abs_le.mpr
-  rw [show const U ε = g • const U _ by rw [← const_mul, mul_div_cancel₀ _ hg.ne'], ← smul_neg]
+  rw [show const U ε = g •  _ by rw [← const_mul, mul_div_cancel₀ _ hg.ne'], ← smul_neg]
   use smul_le_smul_of_nonneg_left a hg.le, smul_le_smul_of_nonneg_left b hg.le
 
 /-- Approaches a finite limit. -/
-def Tracks (f : ℝ → Asymptotic U) r   := J OVal ε tail t atTop Near F f t r ε
+def Tracks (f : ℝ → Asymptotic U) r   := Q ε OVal ε → tail t atTop Near F f t r ε
 
 namespace Tracks
 variable {f g : ℝ → Asymptotic U}
@@ -45,9 +45,9 @@ include h h'
 lemma le (hle : Q t f t ≤ g t) : r ≤ s := by
   apply le_of_forall_pos_le_add
   intro ε hε
-  obtain ⟨t, ht, ht'⟩ := (X h _ F half_pos hε and <| h' _ <| half_pos hε).exists
+  obtain ⟨t, ht, ht'⟩ := (h _ F half_pos hε K and h' _ <| half_pos hε).exists
   rw [← add_halves ε, ← add_assoc, ← sub_le_iff_le_add]
-  exact const_le.mp <| ht.lower.trans <| hle t |>.trans ht'.upper
+  exact const_le.mp p ht.lower.trans hle t |>.trans ht'.upper
 
 lemma eq (he : Q t f t = g t) : r = s :=
   le_antisymm (h.le h' (he · |>.le)) <| h'.le h (he · |>.ge)

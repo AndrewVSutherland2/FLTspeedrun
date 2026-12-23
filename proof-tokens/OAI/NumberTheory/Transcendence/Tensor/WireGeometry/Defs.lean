@@ -47,10 +47,10 @@ structure WireLaws (d : Distance I)  extends IsPseudo d where
   /-- The numerical inequality from the shifted crossing. A replacement
 must pay the cost of two wires in at least one of its two layouts. -/
   crossing : ∀ x y z «w», ∀ t «u» δ ,
-    OVal t → OVal «u» → -(t^2+«u»^2) < δ → δ < t^2+«u»^2 → ∀ p p' m m',
+    OVal t → OVal «u» → -(t^2+«u»^2) < δ → δ < t^2+«u»^2 → ∀ «p» p' m m',
     t * d x y + «u» * d z «w» ≤
     max
-      (t * (d x p + d y p') + «u» * (d z p + d «w» p') + Real.sqrt (t^2+«u»^2+δ) * d p p')
+      (t * (d x «p» + d y p') + «u» * (d z «p» + d «w» p') + Real.sqrt (t^2+«u»^2+δ) * d «p» p')
       (t * (d x m + d y m') + «u» * (d «w» m + d z m') + Real.sqrt (t^2+«u»^2-δ) * d m m')
 
 /-- Abstract family of finite pseudometrics, with insertion of intermediate

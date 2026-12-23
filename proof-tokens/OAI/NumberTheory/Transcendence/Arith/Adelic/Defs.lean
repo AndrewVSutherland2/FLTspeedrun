@@ -19,11 +19,11 @@ namespace OAI.NumberTheory.Transcendence.Arith
 Reduces to `ℂ`/`PadicAlgCl` when the place has constructor form. -/
 abbrev closureAt : Option Nat.Primes → Type
   | none => ℂ
-  | some p => PadicAlgCl p.val
-variable (p)
-instance : NontriviallyNormedField <| closureAt p := by cases p <;> infer_instance
-instance : CharZero <| closureAt p := by cases p <;> infer_instance
-instance : IsAlgClosed <| closureAt p := by cases p <;> infer_instance
+  | some «p» => PadicAlgCl p.val
+variable («p»)
+instance : NontriviallyNormedField <| closureAt «p» := by cases «p» <;> infer_instance
+instance : CharZero <| closureAt «p» := by cases «p» <;> infer_instance
+instance : IsAlgClosed <| closureAt «p» := by cases «p» <;> infer_instance
 
 namespace Emb
 /-! ## Restricting embeddings -/
@@ -35,7 +35,7 @@ lemma exists_comp_eq [CharZero «E»] [CharZero «F»] [Algebra.IsAlgebraic ℚ 
     i (σ : «E» →+* A) : ∃ τ : «F» →+* A, τ.comp i = σ := by
   let := i.toAlgebra
   let := σ.toAlgebra
-  have : Algebra.IsAlgebraic «E» «F» := Algebra.IsAlgebraic.tower_top (K := ℚ) «E»
+  have : Algebra.IsAlgebraic «E» «F» := Algebra.IsAlgebraic.tower_top («K» := ℚ) «E»
   let : «F» →ₐ[«E»] A := IsAlgClosed.lift
   use this.toRingHom, this.comp_algebraMap
 
@@ -50,11 +50,11 @@ lemma expect_comp i (f : («E» →+* A) → ℝ) :
     rw [Nat.card_congr (⟨ν τ { τ.val with commutes' := RingHom.congr_fun τ.property },
         ν τ .«mk» τ.toRingHom τ.comp_algebraMap,
         k rfl,
-        k rfl⟩ : {τ : «F» →+* A // τ.comp _ = σ} ≃ («F» →ₐ[«E»] A)), Nat.card_eq_fintype_card,
-          AlgHom.card]: Nat.card {τ: «F» →+* A // τ.comp G algebraMap «E» «F» = σ}
+        k rfl⟩ :  _  ≃ («F» →ₐ[«E»] A)), Nat.card_eq_fintype_card,
+          AlgHom.card]: _
               = Module.finrank ..)
-  apply mul_left_cancel₀ <| show (Fintype.card <| «F» →+* A : ℝ) ≠ 0 from by positivity
-  rw [Fintype.card_mul_expect, ← Fintype.sum_fiberwise' ..]
+  apply mul_left_cancel₀ <| show (Fintype.card <| «F» →+* A : ℝ) ≠ 0  by positivity
+  rw [Fintype.card_mul_expect, ← Fintype.sum_fiberwise' ]
   simp  [ fibers]
   rw [← Finset.mul_sum, ← Fintype.card_mul_expect, NumberField.Embeddings.card,
     NumberField.Embeddings.card,

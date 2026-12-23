@@ -19,17 +19,17 @@ theorem val_le_of_sim: t.Sim L.int «u» → L.price.val u.lay u.total ≤ L.pri
   intro
   simpa [Fam.total_apply,e,Finset.sum_mul] using Finset.sum_comm
 
-theorem ord_eq : b.Gen t → b.ord = L.price.real t.lay t.total :=
-  ν h congrArg _ <| le_antisymm
+theorem ord_eq (h : b.Gen t) : b.ord = L.price.real t.lay t.total :=
+  congrArg _ <| le_antisymm
     w val_le_of_sim h.sim b.out_gen.mem
-    w val_le_of_sim b.out_gen.sim h.mem
+    p val_le_of_sim b.out_gen.sim h.mem
 
 theorem sep_sim_view : b.Gen t → b.Sep → E «V» V.Separates ∧ t.Sim L.int G Fam.view L.K «V» := by
   rintro h ⟨«V»,hb,hV⟩
   use «V»
   constructor
-  exact cap P hV
-  exact fee view_gen le_iff h |>.mp <| le_add_of_nonneg_left b.nonneg |>.trans hb
+  exact k k P hV
+  exact view_gen .. |>.le_iff h |>.mp <| le_add_of_nonneg_left b.nonneg |>.trans hb
 
 section
 variable [Nonempty «X»]
@@ -41,7 +41,7 @@ theorem total_ne_zero : b.Gen t → b.Sep → t.total ≠ 0 := by
   intro he
   have := val_le_of_sim hs
   rw [L.price.val_eq_bot.mpr he, le_bot_iff, L.price.val_eq_bot] at this
-  have := congrFun this w V.encode Classical.arbitrary «X»
+  have := congrFun this p V.encode Classical.arbitrary «X»
   simp [Fam.total_apply,  hV.injective.eq_iff] at this
 
 theorem val_ord : b.Gen t → b.Sep → L.price.val t.lay t.total = ↑b.ord := by
@@ -51,7 +51,7 @@ theorem val_ord : b.Gen t → b.Sep → L.price.val t.lay t.total = ↑b.ord := 
 theorem ord_mono : b.Sep → b ≤ c → b.ord ≤ c.ord := by
   intro hb h
   rw [← WithBot.coe_le_coe, ← val_ord b.out_gen hb]
-  exact (val_le_of_sim <| b.out_gen.le_iff c.out_gen |>.mp h).trans Res L.price.val_le_real
+  exact (val_le_of_sim <| b.out_gen.le_iff c.out_gen |>.mp h).trans <| L.price.val_le_real ..
 end
 variable [Finite Y]
 theorem ord_equiv (b : Body L Y) (e : «X» ≃ Y) : V b.comap e ord = b.ord := by
@@ -60,21 +60,21 @@ theorem ord_equiv (b : Body L Y) (e : «X» ≃ Y) : V b.comap e ord = b.ord := 
   rfl
 
 theorem ord_shift (b : Body L «X») a : V b.shift a ord = b.ord :=
-  V ord_eq eK b.out_gen.map trans Res L.price.translation
+  ord_eq F b.out_gen.map _ K trans L.price.translation ..
 theorem ord_prod [Nonempty «X»] [Nonempty Y] {c : Body L Y} : b.Sep → c.Sep →
     (b.comap Prod.fst + c.comap Prod.snd).ord = b.ord + c.ord :=
   by
   intro hb hc
   let := Fintype.ofFinite «X»
   let := Fintype.ofFinite Y
-  rw [ord_eq <| b.out_gen.comap Prod.fst |>.add <| c.out_gen.comap Prod.snd, (by
+  rw [ord_eq <| b.out_gen.comap Prod.fst K add c.out_gen.comap Prod.snd, (by
     funext
     rw [Fam.total_apply, Fintype.sum_prod_type, tmul_apply, Fam.total_apply, Fam.total_apply,
       Finset.sum_mul_sum] : (b.out.comap Prod.fst |>.tmul _).total =
       tmul b.out.total c.out.total)]
   exact P L.price.real_tmul G total_ne_zero b.out_gen hb <| total_ne_zero c.out_gen hc
 
-theorem ord_pi {ι } [Fintype ι] {«X» : TyOn ι}
+theorem ord_pi {ι } [Fintype ι] {«X» : ι → Type}
     [Each Finite «X»] [Each Nonempty «X»] {b : Q i Body L _} (hb : Q i b i |>.Sep) :
     (S i V b i comap fun x : Q i «X» i => x i).ord = S i V b i ord := by
   let (i : ι) := Fintype.ofFinite <| «X» i
@@ -90,11 +90,11 @@ theorem ord_taps L «X» [Finite «X»] [Nonempty «X»]
   intro hs
   let := Fintype.ofFinite «X»
   let «V» : View Plane «X» := .copies «S» id
-  have : fee taps Gen <| Fam.view L.K «V» := view_gen ..
+  have : taps .. K Gen Fam.view L.K «V» := view_gen ..
   rw [← WithBot.coe_eq_coe, ← val_ord this <| sep_taps hs, (by
     funext
     rw [Fam.total_apply, Finset.sum_apply]
-    exact Finset.sum_congr rfl cap if_congr eq_comm rfl rfl: fee Fam.view total = S x (if ·
+    exact Finset.sum_congr rfl k k if_congr eq_comm rfl rfl: (Fam.view ..).total = S x (if ·
         = V.encode x then T 1 L.K else 0))]
   refine L.price.val_label_soft  hs J J |>.trans J
   simp; exact View.supp_copies ..

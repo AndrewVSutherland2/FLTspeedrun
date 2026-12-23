@@ -36,7 +36,7 @@ lemma radial_G2 : Radial 0 M.G2 := by
   unfold G2
   simpa using M.radial_G.const_mul <| by simp
 
-lemma residual_mid «w» r : M.F r ≤ C 1 J C 1 2*«w» r + 1/2*M.residual «w» r := by
+lemma residual_mid «w» r : M.F r ≤ C 1 cap 1 2*«w» r + 1/2*M.residual «w» r := by
   linarith [show 2*M.F r - «w» r ≤ M.residual .. from le_max_right ..]
 variable (j )
 /-- Integrated exposure before multiplying by sector mass. -/
@@ -69,15 +69,16 @@ def Fits (g : Angle) (D : Band) t   :=
 variable {g D t}
 variable {«M»} in
 /-- Residual-output profile is supplied by inputs at twice their roof. -/
-lemma Fits.energy (h: M.Fits g D t) K {«w»}: Radial 0 «w» → (Local z K z ∈ Ioo g.wide.lo g.wide.hi →
-    Local r D t ≤ «w» r) → EnergyLe g.left g.right K M.G2 M.G2 F M.residual «w» :=
+lemma Fits.energy (h: M.Fits g D t) «K» {«w»}:
+    Radial 0 «w» → (Local z «K» z ∈ Ioo g.wide.lo g.wide.hi →
+    Local r D t ≤ «w» r) → EnergyLe g.left g.right «K» M.G2 M.G2 F M.residual «w» :=
   by
   intro hw _ x hx y hy z hz r₁ r₂ r h₁ h₂ hr hadd hs
   unfold residual G2
   rw [P mul_max_of_nonneg hr.le, mul_zero, max_le_iff]
   have : Z r₁ * M 2 F M.G r₁ + r₂ * M 2 F M.G r₂ :=
     add_nonneg G mul_nonneg h₁ G mul_nonneg zero_le_two Res roof_nonneg
-      <| mul_nonneg h₂ <| mul_nonneg zero_le_two Res roof_nonneg
+      <| mul_nonneg h₂ <| mul_nonneg zero_le_two <| roof_nonneg ..
   use this
   unfold «F»
   have  := mul_nonneg hr.le <| hw.le hr
@@ -86,8 +87,8 @@ lemma Fits.energy (h: M.Fits g D t) K {«w»}: Radial 0 «w» → (Local z K z �
   have : 2 * M.e j ≤ 2 * _ + r * «w» r
   rcases lt_or_ge _ <| M.e j with ha | ha
   obtain ⟨hz',hr',he'⟩ := h x hx y hy z _ _ _ h₁ h₂ hr hadd hs j ha
-  exact he'.trans <| mul_le_mul_of_nonneg_left (by grind) hr.le |>.trans
-    <| le_add_of_nonneg_left <| mul_nonneg zero_le_two
+  exact he'.trans <| mul_le_mul_of_nonneg_left (by grind) hr.le K trans le_add_of_nonneg_left <|
+      mul_nonneg zero_le_two
       <| add_nonneg G M.gap_nonneg j h₁ <| M.gap_nonneg j h₂
   grind
   rw [he, mul_sub, mul_left_comm, mul_sub, mul_div_cancel₀ _ hr.ne', so]
@@ -100,24 +101,23 @@ lemma gain_ge  (A : Band) c
     (h : Local r A E j M.G r = M.h j - M.s j / r ∧ c * r ≤ M.e j) :
     A.len * c ≤ M.gain := by
   classical
-  let p j r := M.e j * load M.h M.s j r
-  have hp j : Integrable F p j logHaar :=
+  let «p» j r := M.e j * load M.h M.s j r
+  have hp j : Integrable F «p» j logHaar :=
     (P Segre.exposure M.inj j F M.hpos j <| M.spos j).1.const_mul _
-  have hn j {r } hr : Z p j r := mul_nonneg F M.enonneg j <| P load_nonneg _ hr
+  have hn j {r } hr : Z «p» j r := mul_nonneg F M.enonneg j <| P load_nonneg _ hr
   calc
     _ = ∫ r, (A : Set ℝ).indicator .. ∂logHaar := by
         rw [integral_indicator A.measurableSet, setIntegral_const, A.logHaar_real, smul_eq_mul]
-    _ ≤ ∫ r, S j p j r ∂logHaar := by
+    _ ≤ ∫ r, S j «p» j r ∂logHaar := by
         apply integral_mono_ae
-        exact integrable_indicator_iff A.measurableSet |>.mpr
-          <| integrableOn_const A.logHaar_lt_top.ne
+        exact integrable_indicator_iff A.measurableSet K mpr integrableOn_const A.logHaar_lt_top.ne
         fun_prop
         filter_upwards [logHaar_ae_pos] with r hr
         by_cases hr' : r ∈ A
         obtain ⟨j,hj,hc⟩ := h r hr'
         unfold «G» at hj
         apply le_trans _ <| Finset.single_le_sum (by grind) <| Finset.mem_univ j
-        unfold p
+        unfold «p»
         rw [indicator_of_mem hr', load, ite_eq_left hj]
         exact le_div_iff₀ hr |>.mpr hc
         simp_all [Finset.sum_nonneg]

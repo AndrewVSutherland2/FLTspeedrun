@@ -6,80 +6,80 @@ namespace OAI.NumberTheory.Beal.Cyclic.Bridge
 open Spectral Weighted NumberField OAI.NumberTheory.Transcendence.Arith
   Filter  Real Shape
   ComplexConjugate  BigOperators
-variable {K : Type} [Field K] [NumberField K]
+variable {«K» : Type} [Field «K»] [NumberField «K»]
 section
-def size (σ : K →+* ℂ) (y : Fin 2 → K)  := «Q» (σ <| y ·)
+def size (σ : «K» →+* ℂ) (y : Fin 2 → «K»)  := «Q» (σ <| y ·)
 
-omit [NumberField K] in
-lemma size_pos σ {y : Fin 2 → K} : y ≠ 0 → OVal size σ y := by
+omit [NumberField «K»] in
+lemma size_pos σ {y : Fin 2 → «K»} : y ≠ 0 → OVal size σ y := by
   intro hy
   apply Q_pos
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hy
   exact Function.ne_iff.mpr mk i map_ne_zero σ |>.mpr hi
 
-omit [NumberField K] in
-lemma size_smul σ a (y : Fin 2 → K) : size σ (a • y) = ‖σ a‖^2 * size σ y := by
+omit [NumberField «K»] in
+lemma size_smul σ a (y : Fin 2 → «K») : size σ (a • y) = ‖σ a‖^2 * size σ y := by
   simp  [size]
   exact Q_smul ..
 
 /-- Double logarithmic height with chosen metric. -/
-def ht (y : Fin 2 → K)  :=
+def ht (y : Fin 2 → «K»)  :=
   𝔼 σ , log G size σ y - 2 * wsum (delta · y)
-lemma ht_smul {a : K} (ha : a ≠ 0) {y : Fin 2 → K} : y ≠ 0 → ht (a • y) = ht y := by
+lemma ht_smul {a : «K»} (ha : a ≠ 0) {y : Fin 2 → «K»} : y ≠ 0 → ht (a • y) = ht y := by
   intro hy
   have he σ : log (size σ <| a • y) =
       2 * log ‖σ a‖ + log G size σ y
   rw [size_smul, log_mul (by simp [ha]) X size_pos σ hy ne']
   norm_num
   unfold ht
-  rw [((total_log a |>.neg.add <| total_wsum <| finite_delta y).congr ν v delta_smul v hy
+  rw [((total_log a K neg.add total_wsum <| finite_delta y).congr ν v delta_smul v hy
     ha |>.symm).eq]
   simp  [he, Finset.expect_add_distrib, ← Finset.mul_expect]
   ring
 
 open  nonZeroDivisors
 /-- For rational fourth powers, all the possible conjugates have the same norm. -/
-structure Framed (y : Fin 2 → K) (L : ℝ)  where
+structure Framed (y : Fin 2 → «K») (L : ℝ)  where
   ne_zero : y ≠ 0
   factor : L = 4.001
   data : ∃ «w» z , Root «w» ∧ y = row «w» z ∧
-    ∀ τ : Gal(K/ℚ), τ z^4 = z^4
+    ∀ τ : Gal(«K»/ℚ), τ z^4 = z^4
 
 variable {ι : Type} [Fintype ι]
-def lift (x : Fin 2 → 𝓞 K) : Fin 2 → K := (x ·)
-def orbit (v : ι → Fin 2 → 𝓞 K) i   :=
-  ∀ τ : Gal(K/ℚ), E j Q «k» v j «k» = τ G v i «k»
-variable (σ : K →+* ℂ)
-def outer (y : Fin 2 → K) r t   := conj w σ y r * σ F y t
-def gram (v : ι → Fin 2 → 𝓞 K)  :=
+def lift (x : Fin 2 → 𝓞 «K») : Fin 2 → «K» := (x ·)
+def orbit (v : ι → Fin 2 → 𝓞 «K») i   :=
+  ∀ τ : Gal(«K»/ℚ), E j Q «k» v j «k» = τ G v i «k»
+variable (σ : «K» →+* ℂ)
+def outer (y : Fin 2 → «K») r t   := conj w σ y r * σ F y t
+def gram (v : ι → Fin 2 → 𝓞 «K»)  :=
   1 + Matrix.of μ r t S j outer σ w lift v j r t
 abbrev «J» := Bool × Bool × Bool
-def rows («w» z : K) (j : «J») :=
+def rows («w» z : «K») (j : «J») :=
   let := bif j.2.2 then «w»*z else z
   row (bif j.1 then -«w» else «w») <| bif j.2.1 then -this else this
 
 def base : «J» := (false, false, false)
 
-omit [NumberField K] in
-lemma sum_rows σ {«w» } (hw : Root «w») (z : K) r t :
+omit [NumberField «K»] in
+lemma sum_rows σ {«w» } (hw : Root «w») (z : «K») r t :
     S j outer σ W rows «w» z j r t =
       4 * size σ G row «w» z * T 1 Res Matrix r t := by
   have : σ «w» ^ 2 = -1 := hw.map σ
   simp  [size, map_row, Q_row <| hw.map σ, 
     ← Complex.conj_mul', Fintype.sum_prod_type]
   fin_cases r <;> fin_cases t <;>
-    simp [outer, rows, row, hw.map σ |>.conj] <;> ring_nf <;>
-    simp [this, show σ «w» ^ 4 = 1 by linear_combination (σ «w» ^ 2 - 1) * this] <;> ring
+    simp [outer, rows, row, hw.map σ |>.conj] <;> grind
 
-def rebate (y : Fin 2 → K) σ  («M» : Matrix F Fin 2 F Fin 2 ℂ)  :=
+def rebate (y : Fin 2 → «K») σ  («M» : Matrix F Fin 2 F Fin 2 ℂ)  :=
   log ‖M.det‖ / 2 - log G size σ y
 def charge band  («F» : Flag) c   := F.psi band - F.w * c
 
-variable [IsGalois ℚ K] [IsTotallyComplex K] (hsi : SpectralInequality)
+variable [IsGalois ℚ «K»] [IsTotallyComplex «K»] (hsi : SpectralInequality)
 include hsi
 lemma padded_le band (narrow : band.hi ≤ 2 * band.lo) «F»
-    («u»: ι → Fin 2 → 𝓞 K) i : Stable band «F» → (tail v cofinite V «F» v Null) → orbit «u» i → lift
-        F «u» i ≠ 0 → (Q v «F» v |>.Fits v <| lift <| «u» i) → wsum (ν v charge band F «F» v <| 𝔼 σ,
+    («u»: ι → Fin 2 → 𝓞 «K») i : Stable band «F» → (tail v cofinite V «F» v Null) → orbit «u» i →
+        lift
+        F «u» i ≠ 0 → (Q v «F» v |>.Fits v p lift «u» i) → wsum (ν v charge band F «F» v <| 𝔼 σ,
         V «F» v «fee» G gram σ «u») ≤
       band.width * (ht w lift «u» i + 𝔼 σ, rebate w lift «u» i σ G gram σ «u»
         + 2 * band.len + 4 * theta band) := by
@@ -87,7 +87,7 @@ lemma padded_le band (narrow : band.hi ≤ 2 * band.lo) «F»
   choose j hj using hor
   let := Fintype.equivFin ι
   let L := Matrix.of <| Sum.elim («u» ∘ ⇑this.symm) fun _ : Fin 2 ↦ 0
-  let b : Input K := {
+  let b : Input «K» := {
     band
     narrow
     x := «u» i
@@ -100,7 +100,7 @@ lemma padded_le band (narrow : band.hi ≤ 2 * band.lo) «F»
     L
     slot := ν τ .inl <| this _
     slot_eq := μ τ «k» by simpa [L] using hj ..
-    Ldummy := cap rfl
+    Ldummy := k k rfl
   }
   have hXi σ : b.Xi σ = gram σ «u»
   unfold Input.Xi
@@ -108,14 +108,14 @@ lemma padded_le band (narrow : band.hi ≤ 2 * band.lo) «F»
   congr
   ext 
   rw [Matrix.mul_apply]
-  simpa [b, L, outer, lift] using this.symm.sum_comp ν i outer σ eK lift ..
+  simpa [b, L, outer, lift] using this.symm.sum_comp ν i outer σ F lift _ ..
   simpa  [Input.S, hXi] using (by
     intro hb
     have he v : charge b.band F b.flag v F b.S v + 2 * b.band.width * b.δ v =
         V b.flag v psi b.band + 2 * b.band.width * b.δ v - V b.flag v «w» * b.S v
     unfold charge; ring
     have := ((total_wsum (f := ν v charge ..)
-      w b.finite_psi.sub b.finite_w.mul_left b.S).add <| total_wsum b.finite_δ |>.mul _).congr
+      p b.finite_psi.sub b.finite_w.mul_left b.S).add <| total_wsum b.finite_δ |>.mul _).congr
         he |>.eq
     rw [wsum] at this
     rw [Input.Bound, this] at hb
@@ -123,37 +123,36 @@ lemma padded_le band (narrow : band.hi ≤ 2 * band.lo) «F»
     rw [Finset.expect_sub_distrib]
     change _ + 2 * b.band.width * wsum (delta · <| lift b.x) ≤ _ at hb
     grind [Input.j] : b.Bound → wsum (ν v charge b.band F b.flag v <| b.S v) ≤       b.band.width *
-        (ht .. + 𝔼 σ, rebate ..         + 2 * b.band.len + 4 * theta
-            b.band)) <| hsi b
+        _) <| hsi b
 
 /-- Stable frame bound. -/
 theorem stable_le band (narrow : band.hi ≤ 2 * band.lo) «F»
-    {y: Fin 2 → K} {L}: Framed y L → Stable band «F» → (tail v cofinite V «F» v Null) →
+    {y: Fin 2 → «K»} {L}: Framed y L → Stable band «F» → (tail v cofinite V «F» v Null) →
         (Q v «F» v |>.Fits v y) → wsum (ν v V «F» v psi band - V «F» v «w» * penalty F «F» v) ≤
       band.width * (ht y + log L + 2 * band.len + 4 * theta band) := by
   rintro ⟨hne,rfl,«w»,z,hw,rfl,hz⟩ hstable hf hfits
   obtain ⟨«u»,ho,⟨a,ha,hu⟩,hg⟩ : E «u» orbit «u» base ∧
-    (∃ a : K, a ≠ 0 ∧ lift F «u» base = a • row «w» z) ∧
-    ∀ σ : K →+* ℂ, let H := size σ <| lift <| «u» base
+    (∃ a : «K», a ≠ 0 ∧ lift F «u» base = a • row «w» z) ∧
+    ∀ σ : «K» →+* ℂ, let H := size σ p lift «u» base
                    1000 ≤ H ∧ gram σ «u» = T (1 + 4*H : ) ℂ • 1
-  obtain ⟨d,hd,v,hv⟩ : ∃ d : ℤ, d ≠ 0 ∧ ∃ v : _ → 𝓞 K, Q i v i = d * (fun i :
+  obtain ⟨d,hd,v,hv⟩ : ∃ d : ℤ, d ≠ 0 ∧ ∃ v : _ → 𝓞 «K», Q i v i = d * (fun i :
       «J» × Fin 2 ↦ rows «w» z i.1 i.2) i
   obtain ⟨⟨b, d, hd, hb⟩, hi⟩ := IsLocalization.exist_integer_multiples_of_finite
-    (Algebra.algebraMapSubmonoid F 𝓞 K ℤ⁰) (fun i : «J» × Fin 2 ↦ rows «w» z i.1 i.2)
+    (Algebra.algebraMapSubmonoid F 𝓞 «K» ℤ⁰) (fun i : «J» × Fin 2 ↦ rows «w» z i.1 i.2)
   subst b
   choose v hv using hi
   use d, nonZeroDivisors.ne_zero hd, v
   intro i
   simpa [Algebra.smul_def] using hv i
-  let a := 32 * T d K
-  let «u» j «k»  := 32 * v G Prod.mk j «k»
+  let a := 32 * T d «K»
+  let «u» j «k»  := 32 * v (j,«k»)
   have hu j «k» : «u» j «k» = a * rows «w» z j «k»
   simp [«u», hv, a, mul_assoc, map_ofNat]
   have hb : lift _ = a • row «w» z := funext <| hu base
   refine ⟨«u», J, receipt a (by simp [a,hd]) hb, ν σ J⟩
   intro τ
   obtain ⟨j,hj⟩ : E j Q «k» rows «w» z j «k» = τ W row «w» z «k»
-  have sign (x t : K) (h : x^2 = t^2) : E b (bif b then -x else x) = t :=
+  have sign (x t : «K») (h : x^2 = t^2) : E b (bif b then -x else x) = t :=
     Bool.exists_bool.mpr <| sq_eq_sq_iff_eq_or_eq_neg.mp h |>.imp_right neg_eq_iff_eq_neg.mpr
   have hw' : «w»^2 = -1 := hw
   obtain ⟨b,hb⟩ := sign «w» F τ «w» <| by rw [← map_pow, hw', map_neg, map_one]
@@ -193,7 +192,7 @@ theorem stable_le band (narrow : band.hi ≤ 2 * band.lo) «F»
   have : 𝔼 σ, rebate (a • row «w» z) σ G gram σ «u» ≤ log 4.001
   apply Finset.expect_le Finset.univ_nonempty
   intro σ _
-  let H := size σ w lift «u» base
+  let H := size σ p lift «u» base
   have  := hg σ |>.1
   have hp : OVal H
   linarith
@@ -203,7 +202,7 @@ theorem stable_le band (narrow : band.hi ≤ 2 * band.lo) «F»
     log_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_pos this]
   change ↑(2:) * log _ / 2 - log H ≤ _
   rw [Nat.cast_ofNat, mul_div_cancel_left₀ _ <| by norm_num, ← log_div this.ne' hp.ne']
-  apply log_le_log _ <| div_le_iff₀ hp |>.mpr <| by linarith
+  apply log_le_log _ <| div_le_iff₀ hp K mpr by linarith
   positivity
   gcongr
 end
@@ -211,19 +210,19 @@ end
 lemma width_eq {q } hq : X freq q hq width = q - 1 := by
   simp [freq, Band.width]
 
-def depth (A : Flag) (y : Fin 2 → K) v   :=
+def depth (A : Flag) (y : Fin 2 → «K») v   :=
   -log w v.abv A.cross y - delta v y
 
-variable {y : Fin 2 → K}
+variable {y : Fin 2 → «K»}
 lemma total_depth A : A.cross y ≠ 0 → y ≠ 0 → E D Weighted.Total G depth A y D ∧ D ≤ ht y / 2
     + penalty A :=
   by
   intro hA hy
-  refine receipt _ (total_log _ |>.neg.sub <| total_wsum <| finite_delta y) J
+  refine receipt _ (total_log _ K neg.sub total_wsum <| finite_delta y) J
   have h σ : log ‖σ <| A.cross y‖ ≤ log G size σ y / 2 + penalty A
   have := log_le_log G pow_pos (norm_pos_iff.mpr <| map_ne_zero σ |>.mpr hA) 2 (by
     rw [A.map_cross]
-    exact wedge_le (A.α ·) ν i σ _ : ‖σ _‖^2 ≤ «Q» _ * size ..)
+    exact wedge_le (A.α ·) ν i σ _ : ‖ _‖^2 ≤  _ * size ..)
   rw [log_pow, log_mul V Q_pos A.α_ne_zero ne' X size_pos σ hy ne'] at this
   grind [penalty_eq]
   have := Finset.expect_le_expect (s := Finset.univ) μ σ _ h σ
@@ -233,10 +232,10 @@ lemma total_depth A : A.cross y ≠ 0 → y ≠ 0 → E D Weighted.Total G depth
   linarith
 
 lemma depth_ge (A «B» : Flag) (hA : A.cross y ≠ 0)
-    {z : Fin 2 → K} (hz : z ≠ 0) (ha : A.cross z = 0) (hb : B.cross z = 0)
+    {z : Fin 2 → «K»} (hz : z ≠ 0) (ha : A.cross z = 0) (hb : B.cross z = 0)
     v : B.Fits v y → B.c ≤ depth A y v := by
   intro hf
-  let a : Fin 2 → K := (A.α ·)
+  let a : Fin 2 → «K» := (A.α ·)
   have : z = A.pivot z • a := funext ν i by
     simpa  [ha] using A.coords z i
   rw [this, B.cross_smul] at hb
@@ -250,14 +249,14 @@ lemma depth_ge (A «B» : Flag) (hA : A.cross y ≠ 0)
     rw [(by
     rw [Flag.cross, hu, hu, mul_assoc, mul_assoc, ← mul_sub, Flag.cross] : A.cross y = B.pivot a *
       B.cross y), map_mul]
-    exact mul_le_of_le_one_left eK v.abv.nonneg <| fee B.abv_pivot_le «trans» <| max_le eK hc
+    exact mul_le_of_le_one_left F v.abv.nonneg _ <| B.abv_pivot_le .. K trans max_le F hc _
         <| hc
-      _ : v.abv _ ≤ v.abv _).trans hf.abv_cross
+      _ :  _ ≤  _).trans hf.abv_cross
   rw [log_mul (by positivity) V v.abv.pos hf.1 ne', log_exp] at this
   grind [depth, hf.delta_eq]
 
 structure Admissible (q : ℝ) hq
-    y («F» : FinPlace K → Flag) (g : FinPlace K → ℝ)  where
+    y («F» : FinPlace «K» → Flag) (g : FinPlace «K» → ℝ)  where
   fits : Q v «F» v |>.Fits v y
   cross : Q v OVal V «F» v «w» → V «F» v cross y ≠ 0
   credible : Q v Credible F «F» v w penalty «F» v q hq <| g v
@@ -265,19 +264,19 @@ structure Admissible (q : ℝ) hq
 
 namespace Admissible
 variable {q hq «F» g}
-lemma exp_factor {H σ } : 8 ≤ H → Z σ → exp (-σ / 2) * B J C H 2 σ ≤ H / 2 := by
+lemma exp_factor {H σ } : 8 ≤ H → Z σ → exp (-σ / 2) * B cap H 2 σ ≤ H / 2 := by
   intro hH hσ
   rw [neg_div, exp_neg, inv_mul_le_iff₀ <| exp_pos _]
   linear_combination σ / 4 * (by linarith : 4 ≤ H) + H / 2 * add_one_le_exp _
 
 open  Classical
 
-lemma small_bound {q H «W» } : 1 < q → 8 ≤ H → «W» ≤ sqrt q * H + 2 * C q 1 → 2 * C 1 J C 1 F sqrt q
+lemma small_bound { H «W» } : 1 < q → 8 ≤ H → «W» ≤ sqrt q * H + 2 * C q 1 → 2 * C 1 cap 1 F sqrt q
     * «W» ≤ C q 1 * H :=
   by
   intro hq hH hW
   obtain ⟨r, hr, hr', hrq⟩ : E r r = sqrt q ∧ 1 < r ∧ q = r^2 :=
-    ⟨_, rfl, lt_sqrt zero_le_one |>.mpr <| by linarith, (sq_sqrt <| by linarith).symm⟩
+    ⟨_, rfl, lt_sqrt zero_le_one K mpr by linarith, (sq_sqrt <| by linarith).symm⟩
   have : OVal r
   linarith
   rw [← hr, hrq] at hW ⊢
@@ -286,18 +285,17 @@ lemma small_bound {q H «W» } : 1 < q → 8 ≤ H → «W» ≤ sqrt q * H + 2 
   linear_combination 2 * this * hW + this^2 * r * hH + 4 * this^2 * hr'.le
 
 /-- Global bound for admissible frame data with no stability hypothesis. -/
-theorem bound [IsGalois ℚ K] [IsTotallyComplex K]
+theorem bound [IsGalois ℚ «K»] [IsTotallyComplex «K»]
     (h : Admissible q hq y «F» g) (hsi : SpectralInequality) (htop : q ≤ 2)
-    {H L «G» } : Framed y L → 8 ≤ H → ht y ≤ H → Weighted.Total g «G» →
+    {H L «G» } (hy : Framed y L) (hH : 8 ≤ H) (hh : ht y ≤ H) (hg : Weighted.Total g «G») :
     «G» ≤ H + max 0 (log L + budget q) := by
-  intro hy hH hh hg
   have auxLemma (h : Admissible q hq y «F» g) (hy : y ≠ 0)
     {H «W» } : 8 ≤ H → ht y ≤ H → (Weighted.Total («F» · |>.«w») «W») → sqrt q * H + 2 * C q 1
         < «W» → Stable G freq q hq «F»
   intro hH hh hw hl
-  refine receipt C J C «W» 2 M F sqrt q J C H 2 J μ z hz J
+  refine receipt C cap «W» 2 M F sqrt q cap H 2 J μ z hz J
   rw [width_eq]; linarith
-  obtain ⟨l, hle, ht⟩ : ∃ l ≤ sqrt q * J C H 2, Weighted.Total
+  obtain ⟨l, hle, ht⟩ : ∃ l ≤ sqrt q * cap H 2, Weighted.Total
     (ν v if V «F» v cross z = 0 then «F» v |>.«w» else 0) l
   let f v := if V «F» v cross z = 0 then «F» v |>.«w» else 0
   have ht : Weighted.Total f _ := total_wsum' <| by
@@ -316,8 +314,7 @@ theorem bound [IsGalois ℚ K] [IsTotallyComplex K]
   obtain ⟨D, hD, hle⟩ := total_depth _ localVal hy
   refine ht.le (hD.mul <| sqrt q * exp (-penalty F «F» «w» / 2)) J |>.trans J
   intro v
-  have  := sub_nonneg.mpr <| neg_le_neg
-    <| log_le_log F v.abv.pos localVal <| «F» «w» |>.abv_cross_le ..
+  have  := sub_nonneg.mpr p neg_le_neg log_le_log F v.abv.pos localVal <| «F» «w» |>.abv_cross_le ..
   by_cases hv : v ∈ «S»
   simp  [f, ite_eq_left hv.1]
   apply h.credible v |>.bound_w.trans
@@ -337,9 +334,9 @@ theorem bound [IsGalois ℚ K] [IsTotallyComplex K]
   have hq'  := sub_pos.mpr hq
   have  := total_wsum' <| h.finite.mono μ v hv hv.1
   rcases le_or_gt (wsum («F» · |>.«w»)) _ with hW | hW
-  apply le_trans _ F le_add_of_nonneg_right Res le_max_left
+  apply le_trans _ p le_add_of_nonneg_right le_max_left ..
   exact le_of_mul_le_mul_left
-    (hg.mul _ |>.le eK this.mul (h.credible · |>.bound_g) |>.trans
+    (hg.mul _ |>.le F this.mul _ (h.credible · |>.bound_g) |>.trans
       <| small_bound hq hH hW) hq'
   have := stable_le hsi _ (by
     change 1 ≤ 2 * q⁻¹
@@ -356,37 +353,38 @@ theorem bound [IsGalois ℚ K] [IsTotallyComplex K]
     rw [log_mul (by positivity) <| by positivity, log_exp]
     linarith  [(by
       let localVal := M 2 π^2
-      have := log_le_sub_one_of_pos <| show OVal J B 5 / localVal by positivity
+      have := log_le_sub_one_of_pos <| show OVal eK 5 / localVal by positivity
       rw [log_div (by positivity) <| by positivity, log_pow, log_pow] at this
       linarith  [ (by
         rw [div_le_iff₀ <| by positivity]
-        nlinarith [pi_gt_d2]: J B 5 / localVal ≤ 0.812),log_two_gt_d9]: 3.65 ≤ 2
+        nlinarith [pi_gt_d2]: eK 5 / localVal ≤ 0.812),log_two_gt_d9]: 3.65 ≤ 2
             * log M 2 π),one_half_lt_eulerMascheroniConstant] : 2 * X freq q hq len + 4 * theta G
                 freq q hq ≤ budget q) + le_max_right 0 (log L + budget q)
 end Admissible
 
-def lp (v : FinPlace K) := log v.resPrime.val
+def lp (v : FinPlace «K») := log v.resPrime.val
 
-lemma total_primes K [Field K] [NumberField K]
+lemma total_primes «K» [Field «K»] [NumberField «K»]
     {g } (hg : g.HasFiniteSupport) :
-    Weighted.Total (fun v : FinPlace K ↦ g v.resPrime * lp v) <| primeSum g :=
-  total_resPrime K <| hg.mul_left ν p log p.val
+    Weighted.Total (fun v : FinPlace «K» ↦ g v.resPrime * lp v) <| primeSum g :=
+  total_resPrime «K» <| hg.mul_left ν «p» log p.val
 
-variable {«w» z : K} {«X» Y : ℤ} {A q}
-def corr «w» z  (v : FinPlace K)  := Shape.corr F v.embedding «w» <| v.embedding z
+variable {«w» z : «K»} {«X» Y : ℤ} {A q}
+def corr «w» z  (v : FinPlace «K»)  := Shape.corr F v.embedding «w» <| v.embedding z
 
-lemma single_bound [IsGalois ℚ K] [IsTotallyComplex K]
+variable [ IsGalois ℚ «K» ] [ IsTotallyComplex «K» ]
+lemma single_bound
     (hsi : SpectralInequality) (hlb : LocalBridge) (hq : 1 < q) (htop : q ≤ 2)
-    (hy : Y ≠ 0) (hne : «X» ≠ Y) (hw : Root «w») (hz : z^4 * Y = T «X» K)
-    (hp : ∀ v : FinPlace K, max ‖v.embedding «X»‖ ‖v.embedding Y‖ = 1)
-    (hA : log (√‖ T «X» ℂ‖ + √‖ T Y ℂ‖) ≤ A) (hbig : 9 ≤ A) {d : FinPlace K → ℝ}
-    (hd : ∀ v : FinPlace K, «Local» v.resPrime q F v.embedding (z^2) F d v) :
+    (hy : Y ≠ 0) (hne : «X» ≠ Y) (hw : Root «w») (hz : z^4 * Y = T «X» «K»)
+    (hp : ∀ v : FinPlace «K», max ‖v.embedding «X»‖ ‖v.embedding Y‖ = 1)
+    (hA : log (√‖ T «X» ℂ‖ + √‖ T Y ℂ‖) ≤ A) (hbig : 9 ≤ A) {d : FinPlace «K» → ℝ}
+    (hd : ∀ v : FinPlace «K», «Local» v.resPrime q F v.embedding (z^2) F d v) :
     E D Weighted.Total (ν v d v * lp v) D ∧
       D ≤ A + log 2 + max 0 (log 4.001 + budget q) := by
   have auxLemma x (hx : x ≠ 0) :
-    ∀ᶠ v : FinPlace K in cofinite, ‖v.embedding x‖ = 1
+    ∀ᶠ v : FinPlace «K» in cofinite, ‖v.embedding x‖ = 1
   simpa using Place.eventually_iff_fin.mp <| Place.eventually_one hx
-  let localVal := T «X» K / Y
+  let localVal := T «X» «K» / Y
   have hz4 : (z^2)^2 = localVal := by
     rw [← pow_mul]; exact eq_div_iff (by exact_mod_cast hy) |>.mpr hz
   have h₁ : z^2 ≠ 1 ∧ z^2 ≠ -1 := by
@@ -395,18 +393,17 @@ lemma single_bound [IsGalois ℚ K] [IsTotallyComplex K]
     constructor <;> intro e <;> apply h <;> simp [← hz4, e]
   have hh (v ) :=
     hlb v.resPrime q hq F v.embedding «w» F v.embedding z F v.embedding (z^2) F d v
-      eK hw.map (by rw [map_pow])
+      F hw.map _ (by rw [map_pow])
       (by simpa using v.embedding.injective.ne h₁.1)
       (by simpa using v.embedding.injective.ne h₁.2) F hd v
   choose «F» hfits hc hn he using (hh · |>.2)
   have hf : tail v cofinite d v = 0 ∧ V «F» v Null := by
-    have ht : ∀ᶠ v : FinPlace K in cofinite, v.resPrime.val ≠ 2 := by
-      simpa  using FinPlace.finite_resPrime K 2
+    have ht : ∀ᶠ v : FinPlace «K» in cofinite, v.resPrime.val ≠ 2 := by
+      simpa  using FinPlace.finite_resPrime «K» 2
     filter_upwards [ht, auxLemma (z^2 - 1) F sub_ne_zero.mpr h₁.1,
       auxLemma u (z^2) (by simpa  [← sub_neg_eq_add, ne_eq, sub_eq_zero]
         using h₁.2)] with v hv ha hb
     exact he v hv (by simpa using ha) (by simpa using hb)
-
   have hF : Admissible q hq G row «w» z «F» (ν v d v * lp v - 2 * corr «w» z v) := by
     refine ⟨J, J, hc, hf.mono μ _ h h.2⟩
     · intro v
@@ -415,11 +412,9 @@ lemma single_bound [IsGalois ℚ K] [IsTotallyComplex K]
     · intro v hv h
       apply hn v hv
       simpa  [Flag.map_cross, map_row v.embedding, map_zero] using congrArg v.embedding h
-
   obtain ⟨«C», hC, hht⟩ : E «C» Weighted.Total (2 * corr «w» z ·) «C» ∧
     ht G row «w» z ≤ A + log 2 - «C»
-  refine receipt _ ((V total_wsum eK finite_delta mul 2 |>.sub
-      <| total_log _ |>.div 2).congr ν v (by
+  refine receipt _ ((V total_wsum F finite_delta _ mul 2 K sub total_log _ |>.div 2).congr ν v (by
         intro hp
         rw [v.norm_embedding, v.norm_embedding, ← hz, map_mul, map_pow] at hp
         have hl := congrArg log (by
@@ -449,10 +444,9 @@ lemma single_bound [IsGalois ℚ K] [IsTotallyComplex K]
   rw [Finset.expect_add_distrib, ← Finset.expect_div] at h
   unfold ht
   linear_combination h
-  have hcle:= hC.le (total_primes K HasPrimeSum.two.fin |>.mul 2) ν v mul_le_mul_of_nonneg_left
+  have hcle:= hC.le (total_primes «K» HasPrimeSum.two.fin |>.mul 2) ν v mul_le_mul_of_nonneg_left
       (hh v).1 (by norm_num)
   rw [HasPrimeSum.two.eq] at hcle
-
   have hG := total_wsum' (f := ν v d v * lp v) (V hf.mono (μ v h h.1) mono μ v h by rw
       [h,zero_mul])
   refine receipt _ hG J
@@ -460,33 +454,34 @@ lemma single_bound [IsGalois ℚ K] [IsTotallyComplex K]
     refine ⟨J, rfl, «w», z, hw, rfl, J⟩
     · exact Function.ne_iff.mpr mk 0 sub_ne_zero.mpr ν h h₁.1 (by rw [← h, one_pow])
     · rw [← pow_mul] at hz4
-      intro
+      intro τ
       rw [← map_pow, show z^4 = localVal from hz4, map_div₀, map_intCast, map_intCast])
           (by linarith  [hcle,hbig,log_two_lt_d9]) hht F hG.sub hC
 
 /-- A single fourth root and its rotation supply the two local tests. -/
-theorem field_bound [IsGalois ℚ K] [IsTotallyComplex K]
+theorem field_bound
     (hsi : SpectralInequality) (hlb : LocalBridge) (hq : 1 < q) (htop : q ≤ 2)
     (hy : Y ≠ 0) (hne : «X» ≠ Y) (hw : Root «w») (hz : z^4 * Y = «X»)
     {g}: g.HasFiniteSupport → log (√‖ T «X» ℂ‖ + √‖ T Y ℂ‖) ≤ A → (∀
-        p: Nat.Primes,max ‖ T «X» F PadicAlgCl p.val‖ ‖ T Y F PadicAlgCl p.val‖ = 1 ∧
+        «p»: Nat.Primes,max ‖ T «X» F PadicAlgCl p.val‖ ‖ T Y F PadicAlgCl p.val‖ = 1 ∧
       ∀ r : PadicAlgCl p.val, r^2 = «X» / Y →
-        ∃ a b, «Local» p q r a ∧ «Local» p q (-r) b ∧ 2 * g p ≤ a + b) → 9 ≤ A → primeSum g ≤ A
+        ∃ a b, «Local» «p» q r a ∧ «Local» «p» q (-r) b ∧ 2 * g «p» ≤ a +
+            b) → 9 ≤ A → primeSum g ≤ A
             + log 2 + max 0 (log 4.001 + budget q) :=
   by
   intro hg hA hl hbig
-  have hp (v : FinPlace K) : max ‖v.embedding «X»‖ ‖v.embedding Y‖ = 1
+  have hp (v : FinPlace «K») : max ‖v.embedding «X»‖ ‖v.embedding Y‖ = 1
   simp; exact hl v.resPrime |>.1
-  have hr (v : FinPlace K) : v.embedding (z^2)^2 = «X» / Y
+  have hr (v : FinPlace «K») : v.embedding (z^2)^2 = «X» / Y
   rw [← map_pow, ← pow_mul, (eq_div_iff <| by exact_mod_cast hy).mpr hz, map_div₀, map_intCast,
     map_intCast]
-  choose a b ha hb hs using fun v : FinPlace K ↦ hl v.resPrime |>.2 _ <| hr v
+  choose a b ha hb hs using fun v : FinPlace «K» ↦ hl v.resPrime |>.2 _ <| hr v
   obtain ⟨_, h₁, ha⟩ := single_bound hsi hlb hq htop hy hne hw hz hp hA hbig ha
   obtain ⟨_, h₂, hb⟩ := single_bound hsi hlb hq htop hy hne hw (by
     rw [mul_pow,show «w»^4 = 1 by rw [show 4 = 2*2 by decide,pow_mul, hw]; norm_num, one_mul, hz] :
       M «w» z^4 * Y = «X») hp hA hbig
      ν v by rw [mul_pow, hw, neg_one_mul, map_neg]; exact hb v
-  linarith  [total_primes K hg |>.mul 2 |>.le F h₁.add h₂
+  linarith  [total_primes «K» hg |>.mul 2 |>.le F h₁.add h₂
     ν v by rw [← add_mul, ← mul_assoc]; exact mul_le_mul_of_nonneg_right F hs v (by
       apply log_pos
       exact_mod_cast v.resPrime.property.one_lt : OVal lp v).le]

@@ -19,7 +19,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice.TapList
 open Cone OAI.NumberTheory.ExtendedRiemannHypothesis
 variable {«X» Y «Z»}
-  (f : Y → «X»)
+variable (f : Y → «X»)
 def pull : TapList «X» →+ TapList Y :=
   Multiset.mapAddMonoidHom ν t { t with f := t.f ∘ f }
 @[simp] theorem pull_ask (g : «X» → «Z») h :
@@ -85,15 +85,15 @@ theorem partition_parts : c.I.Partition c.parts := by
   grind  [mem_parts_iff, Sector.Apart, Sector.ext_iff]
   rintro r ⟨hrl, hrr⟩
   rcases lt_or_ge r c.J.lo with h|h
-  use .«mk» _ _ <| hrl.trans_lt h, c.mem_parts_iff.mpr <| .inr <| .inl mk rfl rfl, hrl, h.le
+  use .«mk» _ _ <| hrl.trans_lt h, c.mem_parts_iff.mpr p .inr .inl mk rfl rfl, hrl, h.le
   rcases lt_or_ge c.J.hi r with g|g
-  use .«mk» _ _ <| g.trans_le hrr, c.mem_parts_iff.mpr <| .inr <| .inr mk rfl rfl, g.le
+  use .«mk» _ _ <| g.trans_le hrr, c.mem_parts_iff.mpr p .inr .inr mk rfl rfl, g.le
   exact ⟨_, c.mem_parts, h, g⟩
 
 theorem cell_card_le a b : X cell a b card ≤ 1 := by grind [cell]
 theorem card_parts_le_three : c.parts.card ≤ 3 :=
-  fee Finset.card_insert_le «trans» <| Nat.succ_le_succ <|
-    fee Finset.card_union_le «trans» <| Nat.add_le_add Res cell_card_le Res cell_card_le
+  Finset.card_insert_le .. K trans Nat.succ_le_succ <|
+    Finset.card_union_le .. K trans Nat.add_le_add Res cell_card_le <| cell_card_le ..
 
 theorem parts_self : c.J = c.I → c.parts = {c.I} := by
   intro h
@@ -103,9 +103,9 @@ end OAI.NumberTheory.Beal.Cut
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux
 open Cone Sensor NumberField
   Classical
-variable {K} [Field K] {«X»} {A : Env «X»} {«J» D N}
-  («P» : Mux K A «J» D N)
-  (i )
+variable {«K»} [Field «K»] {«X»} {A : Env «X»} {«J» D N}
+  («P» : Mux «K» A «J» D N)
+variable (i )
 /-- The sector for each sensor. -/
 def sector := P.win i |>.cut.I
 
@@ -140,26 +140,26 @@ def height := h*«T»^2
 def floorScore i   := height h «T» * V P.base i lo
 
 /-- Score increment in a slot before the bounded perturbations. -/
-def coeffScore i  (j : Fin u N)  :=
+def coeffScore i  (j : Fin <| u N)  :=
   X bandAt F P.base i j.val lo / C 1 w ratio P.base i * M h «T»
 
 /-- Full scores. Shift `δ` controls window tops; `β` controls baseline correction. -/
-def score (δ : FnR D) (β : D → Fin .. → ℝ) i (t : P.Term i)  :=
+def score (δ : D → ℝ) (β : D → Fin .. → ℝ) i (t : P.Term i)  :=
   P.floorScore h «T» i + (P.coeffScore h «T» i t.1 + β i t.1 - if t.2.isSome then 0 else δ i)
 end
 
 /-- Signal, disabled in a blank comparison. -/
-def carrier : Bool → D → F Fin u N → («J» → «X») → 𝓞 K :=
-  fun live i j x => if live then Fin.lastCases 0 (ν «k» P.win i |>.x <| x <| P.page i «k») j else 0
+def carrier : Bool → D → F Fin u N → («J» → «X») → 𝓞 «K» :=
+  fun live i j x => if live then Fin.lastCases 0 (ν «k» P.win i K x x <| P.page i «k») j else 0
 
-variable {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»] (e : K →+* «F»)
+variable {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»] (e : «K» →+* «F»)
 /-- Coefficient of a term over the algebraic closure. -/
 def coefficient live  b i (t : P.Term i) (x : P.Assign b)  :=
   match t.2 with
   | none => e <| P.carrier live i t.1 x.1
   | some a => e V P.win i d * Seed.value «F» (x.2 receipt i t.1 a)
 
-section -- Rig
+section Rig
 variable [Fintype «J»] [Fintype D]
 def rigEnv b : Env <| P.Assign b :=
   (Env.pi k A).prod <| Env.pi ν «u» Env.atom «u».2.2.val _
@@ -178,25 +178,25 @@ def rig b : PowerPrice.Rig «F» F P.Assign b P.Term := ⟨P.rigEnv b,
     P.coefficient e live b,
     by
         rw [rigTap, TapList.view_add, TapList.view_ask, up_zero]
-        exact J P h h.1 rfl,
+        exact names _ _ h h.1 rfl,
     by
-        have he (x : 𝓞 K)  := x.prop.map e.toIntAlgHom
+        have he (x : 𝓞 «K»)  := x.prop.map e.toIntAlgHom
         rintro i ⟨j, _|a⟩ x
         exact he _
-        exact he _ |>.mul <| Seed.value_integral ..⟩
+        exact he _ K mul Seed.value_integral ..⟩
 
 theorem rig_typed h «T» live b : P.rig e h «T» live b |>.Typed P.sector := by
   rintro i ⟨j, _|a⟩ x y hxy
   suffices hh : P.carrier .. = P.carrier .. from
-    congrArg (fun z : 𝓞 K => e z) hh
+    congrArg (fun z : 𝓞 «K» => e z) hh
   cases j using Fin.lastCases with
   | last => simp [carrier]
-  | cast «k» => simp [carrier, P.win i |>.typed <| hxy.1 _]
+  | cast «k» => simp [carrier, P.win i K typed hxy.1 _]
   exact congrArg (e _ * Seed.value «F» ·) <| hxy.2 _ <| P.win i |>.cut.partition_parts.le
     a.property
-end -- Rig
+end Rig
 
-section -- Scale
+section Scale
 variable (g d hd h «T»)
 theorem height_scale : height M g h «T» = g * height h «T» := mul_assoc ..
 theorem score_scale δ β i (t : P.Term i) :
@@ -225,7 +225,7 @@ theorem rig_scale : (P.scale g d hd).rig e M g h «T» live b = (P.rig e h «T»
   exact funext k height_scale ..
   funext i t x
   rcases t with ⟨j, _|a⟩ <;> rfl
-end -- Scale
+end Scale
 
 open Filter Topology
 theorem tends_log_card [Finite «X»] [Nonempty «X»] [Finite «J»] [Finite D] :
@@ -236,18 +236,17 @@ theorem tends_log_card [Finite «X»] [Nonempty «X»] [Finite «J»] [Finite D]
   simpa using tendsto_const_nhds  |>.div_atTop tendsto_id |>.add
     <| Seed.tends_log_card.const_mul _
 variable {h «T» }
-theorem height_pos : OVal h → OVal «T» → OVal height h «T» := μ hh hT mul_pos hh <| pow_pos hT 2
+theorem height_pos (hh : OVal h) (hT : OVal «T») : OVal height h «T» := mul_pos hh <| pow_pos hT 2
 theorem floorScore_pos (hh : OVal h) (hT : OVal «T») i : OVal P.floorScore h «T» i :=
   mul_pos G height_pos hh hT V P.base i pos
 theorem tendsto_coeffScore  (hh : OVal h) i j :
     Tendsto (P.coeffScore h · i j) atTop atTop :=
-  tendsto_id.const_mul_atTop hh |>.const_mul_atTop
-    <| div_pos fee bandAt pos w sub_pos.mpr ratio_lt _
+  tendsto_id.const_mul_atTop hh K const_mul_atTop div_pos (bandAt ..).pos p sub_pos.mpr ratio_lt _
 
 theorem eventually_floorScore_lt [Finite D] {h } (hh : OVal h)
     δ β :
     tail «T» atTop R i t P.floorScore h «T» i < P.score h «T» δ β i t := by
   refine eventually_all.mpr ν i eventually_all.mpr ν t J
-  filter_upwards [P.tendsto_coeffScore hh i t.1 |>.eventually
-    <| eventually_gt_atTop <| (if t.2.isSome then 0 else δ i) - β i t.1]
+  filter_upwards [P.tendsto_coeffScore hh i t.1 K eventually eventually_gt_atTop <|
+      (if t.2.isSome then 0 else δ i) - β i t.1]
   grind [score]

@@ -15,14 +15,14 @@ noncomputable section
 open NumberField
   Classical BigOperators
 namespace OAI.NumberTheory.Transcendence.Arith
-variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
+variable {«K» L : Type*} [Field «K»] [NumberField «K»] [Field L] [NumberField L]
 namespace Place
 
-omit [NumberField K] in
-lemma fin_injective : Function.Injective <| fin (K := K) := cap fin.inj
+omit [NumberField «K»] in
+lemma fin_injective : Function.Injective <| fin («K» := «K») := k k fin.inj
 
 @[to_additive]
-lemma finprod_split {«M» } [CommMonoid «M»] {f : Place K → «M»} : Function.HasFiniteMulSupport f →
+lemma finprod_split {«M» } [CommMonoid «M»] {f : Place «K» → «M»} : Function.HasFiniteMulSupport f →
     ∏ᶠ v, f v = (∏ «w» , f F inf «w») * ∏ᶠ «w» , f F fin «w» :=
   by
   intro hf
@@ -31,11 +31,11 @@ lemma finprod_split {«M» } [CommMonoid «M»] {f : Place K → «M»} : Functi
     rintro (_ | _)
     exact Or.inl mk _ rfl
     exact Or.inr ⟨_,rfl⟩ : Set.range _ ∪ Set.range fin = Set.univ), finprod_mem_union' (by grind)
-      eK hf.inter_of_right
-    <| hf.inter_of_right _, finprod_mem_range cap inf.inj, finprod_mem_range fin_injective,
+      F hf.inter_of_right _
+    <| hf.inter_of_right _, finprod_mem_range k k inf.inj, finprod_mem_range fin_injective,
     finprod_eq_prod_of_fintype]
 
-lemma product_formula x : ∑ᶠ v : Place K, v.weight * Real.log F v.abv x = 0 := by
+lemma product_formula x : ∑ᶠ v : Place «K», v.weight * Real.log F v.abv x = 0 := by
   by_cases hx : x = 0
   simp [hx]
   have := congrArg Real.log <| (by
@@ -46,11 +46,11 @@ lemma product_formula x : ∑ᶠ v : Place K, v.weight * Real.log F v.abv x = 0 
         change v.abv x ^ _ = _; rw [e, one_pow]]
     simp_rw [abv_fin, deg_fin, FinPlace.abv_pow_deg]
     exact finprod_comp_equiv FinitePlace.equivHeightOneSpectrum.symm (f := (· x)) ▸
-      prod_abs_eq_one hx : ∏ᶠ v : Place K, v.abv x ^ v.deg = 1)
+      prod_abs_eq_one hx : ∏ᶠ v : Place «K», v.abv x ^ v.deg = 1)
   rw [Real.log_one, Real.log_finprod ν v pow_pos F v.abv.pos hx _] at this
   calc
-    _ = (∑ᶠ v : Place K, Real.log (v.abv x ^ v.deg)) *
-        (Module.finrank ℚ K : ℝ)⁻¹ := by
+    _ = (∑ᶠ v : Place «K», Real.log (v.abv x ^ v.deg)) *
+        (Module.finrank ℚ «K» : ℝ)⁻¹ := by
           rw [finsum_mul]
           grind [weight, Real.log_pow]
     _ = 0 := by rw [this, zero_mul]
@@ -58,12 +58,12 @@ end Place
 
 open Function
 variable {α β «M» : Type*} [DecidableEq β] [AddCommMonoid «M»]
-  (p : α → β) {f : α → «M»}
+  («p» : α → β) {f : α → «M»}
 lemma finsum_fiber (hf : HasFiniteSupport f) :
-    ∑ᶠ b, ∑ᶠ a, (if p a = b then f a else 0) = ∑ᶠ a, f a := by
-  rw [finsum_eq_sum f hf, ← finsum_sum_filter p]
+    ∑ᶠ b, ∑ᶠ a, (if «p» a = b then f a else 0) = ∑ᶠ a, f a := by
+  rw [finsum_eq_sum f hf, ← finsum_sum_filter «p»]
   apply finsum_congr
-  intro
+  intro b
   rw [Finset.sum_filter]
   apply finsum_eq_sum_of_support_subset
   intro a h
@@ -75,19 +75,19 @@ lemma finsum_fiber (hf : HasFiniteSupport f) :
 namespace Emb
 
 /-- Place induced by an embedding. -/
-def place : (b : Option Nat.Primes) → (K →+* closureAt b) → Place K
+def place : (b : Option Nat.Primes) → («K» →+* closureAt b) → Place «K»
   | none, σ => .inf <| .«mk» σ
   | some _, σ => PPlace.ofEmb σ |>.place
 
-lemma place_comap (f : K →+* L) {b } σ :
+lemma place_comap (f : «K» →+* L) {b } σ :
     place b F σ.comp f = X place b σ comap f := by
   cases b with
   | none => rfl
-  | some p =>
-    refine congrArg Place.fin <| FinPlace.abv_injective <| AbsoluteValue.ext ν x J
+  | some «p» =>
+    refine congrArg Place.fin p FinPlace.abv_injective AbsoluteValue.ext ν x J
     simp_all
 
-lemma expect_place b (f : Place K → ℝ) :
+lemma expect_place b (f : Place «K» → ℝ) :
     𝔼 σ , f G place b σ =
       ∑ᶠ v , if v.base = b then v.weight * f v else 0 := by
   rw [Finset.expect_eq_sum_div_card, Finset.card_univ, NumberField.Embeddings.card,
@@ -96,19 +96,19 @@ lemma expect_place b (f : Place K → ℝ) :
   intro v
   split
   subst b
-  have : Nat.card {σ : K →+* closureAt v.base // place v.base σ = v} = v.deg
+  have : Nat.card {σ : «K» →+* closureAt v.base // place v.base σ = v} = v.deg
   cases v with
   | inf «w» =>
-    exact (Nat.card_congr <| Equiv.subtypeEquivRight ν σ fee Place.inf.injEq to_iff).trans
+    exact (Nat.card_congr <| Equiv.subtypeEquivRight ν σ Place.inf.injEq .. |>.to_iff).trans
       (by
       simpa  [ Fintype.card_subtype] using w.card_filter_mk_eq :
         Nat.card {σ  // InfinitePlace.mk σ = «w»} = w.mult)
   | fin «w» =>
     let «u» : PPlace .. := .«mk» «w» rfl
-    apply Eq.trans _ w u.card_fiber PadicAlgCl w.resPrime.val
+    apply Eq.trans _ p u.card_fiber PadicAlgCl w.resPrime.val
     refine Nat.card_congr <| Equiv.subtypeEquivRight ν σ J
     rw [Subtype.ext_iff]
-    exact fee Place.fin.injEq to_iff
+    exact Place.fin.injEq .. |>.to_iff
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at this
   rw [Finset.sum_congr rfl (g := k f v), Finset.sum_const, this, Place.weight]
   ring
@@ -116,18 +116,18 @@ lemma expect_place b (f : Place K → ℝ) :
   rename_i this
   rw [Finset.sum_eq_zero, zero_mul]
   intro σ hσ
-  exact (this <| congrArg Place.base (Finset.mem_filter.mp hσ).2.symm |>.trans <| by
+  exact (this <| congrArg Place.base (Finset.mem_filter.mp hσ).2.symm K trans by
     cases b
     rfl
     exact congrArg some <| Subtype.ext V PPlace.ofEmb σ property).elim
 end Emb
 
 namespace Place
-lemma hasFiniteSupport_comap i {«M» } [Zero «M»] {f : Place K → «M»}
+lemma hasFiniteSupport_comap i {«M» } [Zero «M»] {f : Place «K» → «M»}
     (hf : HasFiniteSupport f) : HasFiniteSupport fun «w» : Place L => f <| w.comap i :=
   hf.preimage' μ v _ finite_comap ..
 
-lemma weighted_comap i {f : Place K → ℝ} : HasFiniteSupport f → ∑ᶠ «w» : Place L, w.weight * f
+lemma weighted_comap i {f : Place «K» → ℝ} : HasFiniteSupport f → ∑ᶠ «w» : Place L, w.weight * f
     F w.comap i = ∑ᶠ v, v.weight * f v :=
   by
   intro hf
@@ -135,37 +135,37 @@ lemma weighted_comap i {f : Place K → ℝ} : HasFiniteSupport f → ∑ᶠ «w
       <| hasFiniteSupport_comap i hf |>.mul_right weight,
     ← finsum_fiber (f := ν v v.weight * f v) base <| hf.mul_right weight]
   apply finsum_congr
-  intro
+  intro b
   rw [← Emb.expect_place .., ← Emb.expect_place .., ← Emb.expect_comp i]
-  exact Finset.expect_congr rfl μ σ _ congrArg f fee Emb.place_comap «symm»
+  exact Finset.expect_congr rfl μ σ _ congrArg f (Emb.place_comap ..).symm
 
-lemma sum_weight_comap [DecidableEq <| Place K] i (v : Place K) :
+lemma sum_weight_comap [DecidableEq <| Place «K»] i (v : Place «K») :
     (∑ᶠ «w» : Place L, if w.comap i = v then w.weight else 0) = v.weight := by
   have:= weighted_comap i (Set.finite_singleton v |>.subset μ «u» hu of_not_not (hu
-      <| ite_eq_right <| ·): HasFiniteSupport ν «u» if «u» = v then T 1 ℝ
+      p ite_eq_right ·): HasFiniteSupport ν «u» if «u» = v then T 1 ℝ
         else 0)
   rw [finsum_eq_single _ v <| by simp_all] at this
   simpa  using this
 
-lemma sum_weight_base K [Field K] [NumberField K] b :
-    (∑ᶠ v : Place K, if v.base = b then v.weight else 0) = 1 := by
-  simpa  using (Emb.expect_place b fun _ : Place K => 1).symm
+lemma sum_weight_base «K» [Field «K»] [NumberField «K»] b :
+    (∑ᶠ v : Place «K», if v.base = b then v.weight else 0) = 1 := by
+  simpa  using (Emb.expect_place b fun _ : Place «K» => 1).symm
 
-lemma base_surjective : Surjective <| base (K := K) := by
+lemma base_surjective : Surjective <| base («K» := «K») := by
   intro b
   by_contra! h
-  simpa [h] using sum_weight_base K b
+  simpa [h] using sum_weight_base «K» b
 
-lemma hasFiniteSupport_base {«M» } [Zero «M»] {f : Option Nat.Primes → «M»} :
-    HasFiniteSupport f → HasFiniteSupport fun v : Place K => f v.base :=
-  ν hf hf.preimage' μ b _ finite_base ..
+lemma hasFiniteSupport_base {«M» } [Zero «M»] {f : Option Nat.Primes → «M»}
+    (hf : HasFiniteSupport f) : HasFiniteSupport fun v : Place «K» => f v.base :=
+  hf.preimage' μ b _ finite_base ..
 
-lemma weighted_base K [Field K] [NumberField K]
-    {f } : HasFiniteSupport f → ∑ᶠ v : Place K, v.weight * f v.base = ∑ᶠ b, f b := by
+lemma weighted_base «K» [Field «K»] [NumberField «K»]
+    {f } : HasFiniteSupport f → ∑ᶠ v : Place «K», v.weight * f v.base = ∑ᶠ b, f b := by
   intro hf
   rw [← finsum_fiber (f := ν v v.weight * f v.base) base
     <| hasFiniteSupport_base  hf |>.mul_right weight]
   apply finsum_congr
   intro b
-  calc _ = (∑ᶠ v : Place K, if v.base = b then v.weight else 0) * f b := by simp_all [finsum_mul]
+  calc _ = (∑ᶠ v : Place «K», if v.base = b then v.weight else 0) * f b := by simp_all [finsum_mul]
        _ = _ := by rw [sum_weight_base, one_mul]

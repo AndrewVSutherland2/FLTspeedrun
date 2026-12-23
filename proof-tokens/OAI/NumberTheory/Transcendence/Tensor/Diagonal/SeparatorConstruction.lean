@@ -30,9 +30,7 @@ variable («w» : Fin «M» → ℕ)
 def below x   := S j if j < x then «w» j else 0
 theorem below_plus x : below «w» x + «w» x = S j if j ≤ x then «w» j else 0 := by
   rw [below, show «w» x = S j if j = x then «w» j else 0 by simp, ←sum_add_distrib]
-  apply sum_congr rfl
-  intro
-  split_ifs <;> omega
+  grind
 
 theorem hit i «k» : ∃! x, Hit i «k» (S j «w» j) x G below «w» x <| «w» x := by
   have auxLemma {x y } (h : x < y) : below .. + «w» x ≤ below «w» y
@@ -46,22 +44,22 @@ theorem hit i «k» : ∃! x, Hit i «k» (S j «w» j) x G below «w» x <| «w
     rw [← mul_sum]
     exact Nat.mul_lt_mul_of_pos_right k.isLt <| Nat.pos_of_ne_zero hd
   simp only [← mul_ite_zero, ← mul_sum, ← mul_add, ← below.eq_def] at hx hx'
-  use x, ⟨(hd · |>.elim), k .intro hx hx'⟩
+  use x, ⟨(hd  |>.elim), k .intro hx hx'⟩
   intro y hy
-  obtain  := hy.2 hd
+  obtain  := hy.2 
   rcases lt_trichotomy y x with lt|eq|gt
   have := auxLemma lt; omega
   assumption
-  have := auxLemma gt; omega
+  grind
 
 def quantile i «k»   := hit «w» i «k» |>.exists.choose
 theorem hit_iff i «k» x :
     Hit i «k» (S j «w» j) x G below «w» x F «w» x ↔ x = quantile «w» i «k» :=
-  ⟨ν h fee hit unique h fee hit exists.choose_spec,
-   ν e e.symm ▸ fee hit exists.choose_spec⟩
+  ⟨ν h hit .. |>.unique h (hit ..).exists.choose_spec,
+   ν e e.symm ▸ (hit ..).exists.choose_spec⟩
 
 theorem heavy_quantile i x : S j «w» j < 1024 * «w» x → E «k» x = quantile «w» i «k» := by
-  intro
+  intro 
   let d := S j «w» j
   let t := below «w» x + «w» x
   have : t ≤ d
@@ -73,10 +71,10 @@ theorem heavy_quantile i x : S j «w» j < 1024 * «w» x → E «k» x = quanti
   omega
   let := 1024*t-1
   let «k» := this/d
-  use mk «k» Nat.div_lt_iff_lt_mul hd |>.mpr <| by omega, fee hit_iff mp ⟨(hd.ne' · |>.elim),
-    k J⟩
+  use mk «k» Nat.div_lt_iff_lt_mul hd K mpr by omega, hit_iff .. |>.mp ⟨(hd.ne'  |>.elim),
+     J⟩
   have : «k»*d ≤ this := Nat.div_mul_le_self ..
-  have  := Nat.div_lt_iff_lt_mul hd |>.mp <| Nat.lt_succ_self «k»
+  have  := Nat.div_lt_iff_lt_mul hd K mp Nat.lt_succ_self «k»
   grind
 
 def Pick i  (q : Trial → Fin «M») («P» : Trial → Prop) x   :=
@@ -89,66 +87,66 @@ theorem pick i (q : Trial → Fin «M») «P» : ∃! x, Pick i q «P» x := by
   use q «k», .inr ⟨«k», hk, rfl, μ l hl not_lt.mp <| min l hl⟩
   rintro y (⟨no, _⟩ | ⟨l, hl, rfl, min'⟩)
   exact no «k» hk |>.elim
-  rw [le_antisymm G min' «k» hk <| not_lt.mp <| min l hl]
+  rw [le_antisymm G min' «k» hk p not_lt.mp min l hl]
   simp_all [Pick]
 
 /-- Greater load, then lower name first. -/
 abbrev Before (i j : Fin «M») (h h' : ℕ) := h' < h ∨ h = h' ∧ i < j
 
-variable {«V» } [Fintype «V»] («G» ) (p : «V» → Fin «M») («Q»)
-def targets (i : Fin «M») : Trial → Fin «M» := quantile W wt «G» p i i
+variable {«V» } [Fintype «V»] («G» ) («p» : «V» → Fin «M») («Q»)
+def targets i  := quantile W wt «G» «p» i i
 variable (f : Fin «M» → Fin «M»)
 def Ok i j   :=
-  Before j i (load «G» p «Q» j) (load «G» p «Q» i) ∧ f j = j ∧
-  load «G» p «Q» i < 1024 * «Q» * wt «G» p i j
+  Before j i (load «G» «p» «Q» j) (load «G» «p» «Q» i) ∧ f j = j ∧
+  load «G» «p» «Q» i < 1024 * «Q» * wt «G» «p» i j
 
 def Rule :=
-  Q i Pick i W targets «G» p i (Ok «G» p «Q» f i <| targets «G» p i ·) <| f i
-theorem rule : ∃! f, Rule «G» p «Q» f := by
-  cases isEmpty_or_nonempty <| Fin «M»
-  use id, isEmptyElim, cap funext isEmptyElim
-  let := targets «G» p
-  let «P» f i «k» := Ok «G» p «Q» f i <| this i «k»
+  Q i Pick i W targets «G» «p» i (Ok «G» «p» «Q» f i <| targets «G» «p» i ·) <| f i
+theorem rule : ∃! f, Rule «G» «p» «Q» f := by
+  cases  «M»
+  use id, isEmptyElim, k k funext isEmptyElim
+  let := targets «G» «p»
+  let «P» f i «k» := Ok «G» «p» «Q» f i <| this i «k»
   let «F» f i := (pick i F this i <| «P» f i).exists.choose
-  have hF f i : Pick i _ _ <| «F» f i := fee pick exists.choose_spec
+  have hF f i : Pick i _ _ <| «F» f i := pick .. |>.exists.choose_spec
   obtain ⟨f, hf, uniq⟩ := by
     apply triangular (by
-      let := load «G» p «Q»
+      let := load «G» «p» «Q»
       let r i j := Before i j F this i <| this j
       have : IsTrans _ r := ⟨by omega⟩
       have : Std.Irrefl r := ⟨by omega⟩
       exact Finite.wellFounded_of_trans_of_irrefl r) «F»
     intro i f g h
-    have : «P» f i = «P» g i := funext ν «k» by
+    have : «P» f i = «P» g i :=  by
       dsimp [«P», Ok]
       grind
     grind
   refine ⟨f, ν i J, μ g hg uniq g ν i J⟩
   grind
-  exact fee pick unique F hg i <| hF ..
+  exact pick .. |>.unique F hg i <| hF ..
 
-variable {«G» p «Q» f }
-  (h : Rule «G» p «Q» f)
+variable {«G» «p» «Q» f }
+  (h : Rule «G» «p» «Q» f)
 include h
-theorem Rule.light i j : f i = i → f j = j → (Before j i (load «G» p «Q» j)
-    <| load «G» p «Q» i) → 1024 * «Q» * wt «G» p i j ≤ load «G» p «Q» i :=
+theorem Rule.light i j : f i = i → f j = j → (Before j i (load «G» «p» «Q» j)
+    <| load «G» «p» «Q» i) → 1024 * «Q» * wt «G» «p» i j ≤ load «G» «p» «Q» i :=
   by
   intro hi hj first
   by_contra! gt
-  obtain ⟨«k», rfl⟩ : E «k» j = targets «G» p i «k»
+  obtain ⟨«k», rfl⟩ : E «k» j = targets «G» «p» i «k»
   apply heavy_quantile
   apply lt_of_not_ge
   intro le
   apply gt.not_ge
-  rw [mul_comm 1024 «Q», mul_assoc]
-  exact Nat.mul_le_mul_left «Q» le |>.trans <| Nat.le_add_right ..
-  rcases h i with ⟨no, _⟩ | ⟨l, ok, e, _⟩
+  rw [mul_comm 1024 , mul_assoc]
+  exact Nat.mul_le_mul_left «Q» le K trans Nat.le_add_right ..
+  rcases h i with ⟨no, _⟩ | ⟨l, ok, e⟩
   exact no «k» receipt first hj gt
   have := ok.1
   grind
 
-theorem Rule.step : Step «G» p «Q» f := by
-  have ok i (hi : f i ≠ i) : Ok «G» p «Q» f i <| f i
+theorem Rule.step : Step «G» «p» «Q» f := by
+  have ok i (hi : f i ≠ i) : Ok «G» «p» «Q» f i <| f i
   rcases h i with ⟨_, e⟩ | ⟨_, ok, e, _⟩
   exact hi e |>.elim
   rwa [e]
@@ -159,7 +157,7 @@ theorem Rule.step : Step «G» p «Q» f := by
   intro i j hi hj
   by_cases he : i = j
   simp [wt, he]
-  by_cases first : Before j i (load «G» p «Q» j) <| load «G» p «Q» i
+  by_cases first : Before j i (load «G» «p» «Q» j) <| load «G» «p» «Q» i
   exact h.light i j hi hj first
   rw [wt_symm]
   apply (h.light j i hj hi <| by omega).trans
@@ -187,120 +185,120 @@ variable {«M» «V» A}
 /-- Restrict to one's block: ignore external edges (replace by stubs). -/
 def mask (e : Env <| Fin «M» × A) : Env A :=
   mk e.self.2 ν t if (e.nbr t).1.1 = e.self.1 then
-    ((e.nbr t).1.2, e.nbr t |>.2) else G Prod.mk e.self.2 t
+    ((e.nbr t).1.2, e.nbr t |>.2) else (e.self.2, t)
 
-theorem masked («G» : Map «V») (p : «V» → Fin «M») (L : «V» → A) i (x : {v // p v = i}) :
-    mask G G.env (ν v (p v, L v)) x =
-      V G.induce _ env (L ·.val) x := by
+theorem masked («G» : Map «V») («p» : «V» → Fin «M») (L : «V» → A) i (x : {v // «p» v = i}) :
+    mask G G.env (ν v («p» v, L v)) x =
+      V G.induce _ env (L ·) x := by
   refine Env.ext rfl J
-  funext t
+  funext 
   simp  [mask,  x.property]
   split
   next h => rw [P G.induce_flip_of_pos h]
   next h => rw [P G.induce_flip_of_neg h]
 
-variable {«G» } {n p : «V» → Fin «M»}
-theorem fiberRoot (hn : Injective n) (hp : Led «G» n p) i : {v // p v = i} → ∃! y : {v // p v
-    = i}, decide (n y = p y) = true :=
+variable {«G» } {n «p» : «V» → Fin «M»}
+theorem fiberRoot (hn : Injective n) (hp : Led «G» n «p») i : {v // «p» v = i} → ∃! y : {v // «p» v
+    = i}, decide (n y = «p» y)  :=
   by
   intro x
-  simp  [ show ∀ y : {v // p v = i}, p y = i from Subtype.property]
+  simp  [ show ∀ y : {v // «p» v = i}, «p» y = i from Subtype.property]
   obtain ⟨y, hy, hy'⟩ := hp.leader x
-  use mk y hy.trans x.property, hy'.trans x.property, μ _ h Subtype.ext <| hn <| h.trans
+  use mk y hy.trans x.property, hy'.trans x.property, μ _ h Subtype.ext p hn h.trans
     V hy'.trans x.property symm
 
-section -- aggregate
+section aggregate
 variable {«B»} («S» : SumScheme «M» «B»)
 section
-variable («G» : Map «V») (n p : «V» → Fin «M») («w» : FnN «V»)
+variable («G» : Map «V») (n «p» : «V» → Fin «M») («w» : «V» → ℕ)
 def Checks (a : «V» → S.alphabet)  :=
-  Q v S.test F mask G G.env (ν v (p v, a v)) v (decide <| n v = p v) <| «w» v
-def onFiber i (b : {v // p v = i} → S.alphabet)  :=
-  Q x S.test (G.induce _ |>.env b x) (decide <| n x = p x) <| «w» x
+  Q v S.test F mask G G.env (ν v («p» v, a v)) v ( n v = «p» v) <| «w» v
+def onFiber i (b : {v // «p» v = i} → S.alphabet)  :=
+  Q x S.test (G.induce _ |>.env b x) ( n x = «p» x) <| «w» x
 end
 
-theorem checks_iff «G» n p («w» : FnN «V») a :
-    Checks «S» «G» n p «w» a ↔ Q i onFiber «S» «G» n p «w» i ν v a v.val := by
+theorem checks_iff «G» n «p» («w» : «V» → ℕ) a :
+    Checks «S» «G» n «p» «w» a ↔ Q i onFiber «S» «G» n «p» «w» i ν v a v.val := by
   simp_rw [onFiber, ← masked]
   use names h _ v h v, μ h v h _ mk v rfl
 
 variable [Fintype «V»]
 
-theorem total (hn : Injective n) (hp : Led «G» n p) «w» {a} (ha : Checks «S» «G» n p «w» a) v :
-    S.total F a v = S «u» if p «u» = p v then «w» «u» else 0 := by
+theorem total (hn : Injective n) (hp : Led «G» n «p») «w» {a} (ha : Checks «S» «G» n «p» «w» a) v :
+    S.total F a v = S «u» if «p» «u» = «p» v then «w» «u» else 0 := by
   apply P S.sound (fiberRoot hn hp _ (.«mk» v rfl)) _
-    _ (fee checks_iff mp ha _) (.«mk» v rfl) |>.trans
+    _ (checks_iff .. |>.mp ha _) (.«mk» v rfl) |>.trans
   rw [← sum_filter]
   exact sum_subtype _ (by simp) «w» |>.symm
-end -- aggregate
+end aggregate
 
 /-- A system of equations for the headers. -/
 structure System «M» «B» (A St : Type) where
   weight : Env (Fin «M» × A) → St → ℕ
   bound : R e s weight e s ≤ «B»
-  check : Fin «M» → A → FnN St → Prop
+  check : Fin «M» → A → (St → ℕ) → Prop
 
 variable {«B» St} («S» : SumScheme «M» «B») («R» : System «M» «B» A St)
-def pay («G» : Map «V») (p : «V» → Fin «M») (a : «V» → A) s v   :=
-  R.weight G G.env (ν «u» (p «u», a «u»)) v s
+def pay («G» : Map «V») («p» : «V» → Fin «M») (a : «V» → A) s v   :=
+  R.weight G G.env (ν «u» («p» «u», a «u»)) v s
 section
-variable [Fintype «V»] («G» : Map «V») (p : «V» → Fin «M»)
+variable [Fintype «V»] («G» : Map «V») («p» : «V» → Fin «M»)
 def tot a i s   :=
-  S v if p v = i then pay «R» «G» p a s v else 0
+  S v if «p» v = i then pay «R» «G» «p» a s v else 0
 def Solution h   :=
-  Q i R.check i F h i <| tot «R» «G» p (h ∘ p) i
+  Q i R.check i F h i <| tot «R» «G» «p» (h ∘ «p») i
 end
 abbrev Label (A St : Type) := A × (St → S.alphabet)
 def Test (e : Env <| Fin «M» × Fin «M» × Label ..)  :=
-  let := e.map ν r G Prod.mk r.2.1 r.2.2.1
+  let := e.map ν r (r.2.1, r.2.2.1)
   (Q t (this.nbr t).1.1 = this.self.1 → this.self.2 = (this.nbr t).1.2) ∧
   (Q s S.test (mask <| e.map ν r (r.2.1, r.2.2.2 s))
     (decide <| e.self.1 = this.self.1) <| R.weight this s) ∧
   R.check this.self.1 this.self.2 (S.total <| e.self.2.2.2 ·)
 
-def Valid («G» : Map «V») (n p : «V» → Fin «M») (c : «V» → Label ..)  :=
-  Q v Test «S» «R» <| G.env (ν «u» (n «u», p «u», c «u»)) v
+def Valid («G» : Map «V») (n «p» : «V» → Fin «M») (c : «V» → Label ..)  :=
+  Q v Test «S» «R» <| G.env (ν «u» (n «u», «p» «u», c «u»)) v
 
 variable {«S» «R» c}
 
-theorem Valid.chk (hc : Valid «S» «R» «G» n p c) s :
-    Checks «S» «G» n p (pay «R» «G» p (c · |>.1) s) ν v c v |>.2 s := ν v (hc v).2.1 s
+theorem Valid.chk (hc : Valid «S» «R» «G» n «p» c) s :
+    Checks «S» «G» n «p» (pay «R» «G» «p» (c · |>.1) s) ν v c v |>.2 s := ν v (hc v).2.1 s
 
 variable [Fintype «V»]
-theorem Valid.solution (hc : Valid «S» «R» «G» n p c)
-    (hn : Injective n) (hp : Led «G» n p) (exists_sol : E h Solution «R» «G» p h) :
-    E h Solution «R» «G» p h ∧ (c · |>.1) = h ∘ p := by
+theorem Valid.solution (hc : Valid «S» «R» «G» n «p» c)
+    (hn : Injective n) (hp : Led «G» n «p») (exists_sol : E h Solution «R» «G» «p» h) :
+    E h Solution «R» «G» «p» h ∧ (c · |>.1) = h ∘ «p» := by
   obtain ⟨h₀, h₀ok⟩ := exists_sol
-  let h i := if e : E v p v = i then (c e.choose).1 else h₀ i
-  have eq v : (c v).1 = h F p v
-  have e : E «u» p «u» = p v := .intro v rfl
+  let h i := if e : E v «p» v = i then (c e.choose).1 else h₀ i
+  have eq v : (c v).1 = h F «p» v
+  have e : E «u» «p» «u» = «p» v := .intro v rfl
   simpa [show h _ = _ from dite_eq_left e] using by
     apply hp.part _ ⟨v, e.choose_spec.symm⟩ ⟨e.choose, rfl⟩ |>.const (c · |>.1)
     intro d
-    by_cases e : p (G.flip G Prod.mk d.1.val d.2).1 = p e.choose
+    by_cases e : «p» (G.flip (d.1.val, d.2)).1 = «p» e.choose
     exact G.induce_flip_of_pos _ d e ▸ (hc d.1).1 d.2 F e.trans d.1.property.symm
     rw [G.induce_flip_of_neg _ d e]
-  have : _ = h ∘ p := funext eq
+  have : _ = h ∘ «p» := funext eq
   refine ⟨h, ν i J, this⟩
-  by_cases e : E v p v = i
+  by_cases e : E v «p» v = i
   obtain ⟨v, rfl⟩ := e
-  rw [← eq v, ← this]
-  have : (ν s S.total _) = tot «R» «G» p _ _ :=
+  rw [← eq , ← this]
+  have :  _ = tot «R» «G» «p» _ _ :=
     funext ν s total «S» hn hp _ F hc.chk s v
   exact this ▸ (hc v).2.2
-  have : tot «R» «G» p (h ∘ p) i = tot «R» «G» p (h₀ ∘ p) i
+  have : tot «R» «G» «p» (h ∘ «p») i = tot «R» «G» «p» (h₀ ∘ «p») i
   grind [tot]
   simpa  [this, show h i = _ from dite_eq_right e] using h₀ok i
 
 variable («S»)
-theorem compile: Injective n → Led «G» n p → (∃! h,Solution «R» «G» p h) →
-    ∃! c,Valid «S» «R» «G» n p c:= by
+theorem compile: Injective n → Led «G» n «p» → (∃! h,Solution «R» «G» «p» h) →
+    ∃! c,Valid «S» «R» «G» n «p» c:= by
   have auxLemma hn hp  «w» (hw : Q v «w» v ≤ «B») :
-    ∃! a, Checks «S» «G» n p «w» a
-  have each i : ∃! b, onFiber «S» «G» n p «w» i b
-  let := {v // p v = i}
+    ∃! a, Checks «S» «G» n «p» «w» a
+  have each i : ∃! b, onFiber «S» «G» n «p» «w» i b
+  let := {v // «p» v = i}
   cases isEmpty_or_nonempty this with
-  | inl  => use isEmptyElim, isEmptyElim, cap Subsingleton.elim ..
+  | inl  => use isEmptyElim, isEmptyElim, k k Subsingleton.elim ..
   | inr h =>
     obtain ⟨x⟩ := h
     apply P S.valid _ (fiberRoot hn hp i x) F hp.part i _ (hw ·)
@@ -309,17 +307,17 @@ theorem compile: Injective n → Led «G» n p → (∃! h,Solution «R» «G» 
   choose b hb uniq using each
   let a v := b _ mk v rfl
   simp_rw [checks_iff]
-  refine ⟨a, ν i J, μ a' h funext (congrFun F P uniq eK h ⟨·, rfl⟩)⟩
+  refine ⟨a, ν i J, μ a' h funext (congrFun W uniq _ _ F h _ ⟨·, rfl⟩)⟩
   have : (a ·.val) = b i
   funext
   grind
   grind
   intro hn hp ok
   obtain ⟨h, hh⟩ := ok.exists
-  choose payCert pass uniq using ν s auxLemma hn hp (pay «R» «G» p _ s) k R.bound ..
-  let c v := (h <| p v, (payCert · v))
+  choose payCert pass uniq using ν s auxLemma hn hp (pay «R» «G» «p» _ s) k R.bound ..
+  let c v := (h <| «p» v, (payCert · v))
   refine ⟨c, ν v ⟨μ _ e congrArg h e.symm, ν s pass .., J⟩, J⟩
-  exact (funext ν s total «S» hn hp _ F pass s v).symm ▸ hh _
+  exact (funext ν s total «S» hn hp _ F pass s v) ▸ hh _
   intro d hd
   obtain ⟨h', hh', eq⟩ := hd.solution hn hp ok.exists
   obtain rfl := ok.unique hh hh'
@@ -352,15 +350,15 @@ abbrev Stat := Option DartStat
 section
 variable («k» )
 abbrev less : DartStat := some <| .inl «k»
-abbrev mass : DartStat := some <| .inr <| .inl «k»
-abbrev eligible : DartStat := some <| .inr <| .inr «k»
+abbrev mass : DartStat := some p .inr .inl «k»
+abbrev eligible : DartStat := some p .inr .inr «k»
 end
 def counts («Q» : ℕ) (i : Fin «M») (a : Header «M») (j : Fin «M») (b : Header «M») :
     DartStat → Prop
   | none => True
   | some <| .inl «k» => j < targetsOf a «k»
-  | some <| .inr <| .inl «k» => j = targetsOf a «k»
-  | some <| .inr <| .inr «k» => j = targetsOf a «k» ∧
+  | some p .inr .inl «k» => j = targetsOf a «k»
+  | some p .inr .inr «k» => j = targetsOf a «k» ∧
       Before j i G loadOf «Q» b G loadOf «Q» a ∧ b.1 = j
 
 instance («Q» ) i j (a b : Header «M») s :
@@ -372,10 +370,10 @@ def weight («Q» : ℕ) (e : Env <| Fin «M» × Header «M») : Stat → ℕ
   | some s => S t if e.self.1 ≠ (e.nbr t).1.1 ∧
       counts «Q» e.self.1 e.self.2 (e.nbr t).1.1 (e.nbr t).1.2 s then 1 else 0
 
-def Check «Q»  (i : Fin «M») a  (z : FnN Stat)  :=
+def Check «Q»  (i : Fin «M») a  (z : Stat → ℕ)  :=
   volOf a = z none ∧ degOf a = z F some none ∧
   (Q «k» Hit i «k» F degOf a G targetsOf a «k»
-    w z some F less «k» <| z w some mass «k») ∧
+    w z some F less «k» <| z p some mass «k») ∧
   Pick i F targetsOf a (ν «k» loadOf «Q» a < 1024 * «Q» * z w some eligible «k») a.1
 
 def system («M» «Q» : ℕ) : Block.System «M» 4 F Header «M» Stat where
@@ -387,13 +385,14 @@ def system («M» «Q» : ℕ) : Block.System «M» 4 F Header «M» Stat where
       exact show 4 = ∑ _t : Port, 1 by simp  ▸ sum_le_sum μ t _ by split <;> omega
   check := Check «Q»
 
-variable {«V» } [Fintype «V»] («G» ) (p : «V» → Fin «M») («Q» h )
+variable {«V» } [Fintype «V»] («G» ) («p» : «V» → Fin «M») («Q» h )
 
-abbrev total := Block.tot G system «M» «Q» «G» p <| h ∘ p
+abbrev total := Block.tot G system «M» «Q» «G» «p» <| h ∘ «p»
+theorem totalVol i : total «G» «p» «Q» h i none = vol «p» i := rfl
 theorem census i s :
-    total «G» p «Q» h i F some s =
-      S j if counts «Q» i F h i j F h j s then wt «G» p i j else 0 := by
-  rw [hist ..]
+    total «G» «p» «Q» h i F some s =
+      S j if counts «Q» i F h i j F h j s then wt «G» «p» i j else 0 := by
+  rw [hist ]
   apply sum_congr rfl
   intro v _
   split
@@ -403,11 +402,11 @@ theorem census i s :
   rfl
 
 theorem solution_iff :
-    Block.Solution G system «M» «Q» «G» p h ↔
-    (Q i volOf F h i = vol p i) ∧
-    (Q i degOf F h i = degree «G» p i) ∧
-    (Q i targetsOf F h i = targets «G» p i) ∧
-    Rule «G» p «Q» (h · |>.1) := by
+    Block.Solution G system «M» «Q» «G» «p» h ↔
+    (Q i volOf F h i = vol «p» i) ∧
+    (Q i degOf F h i = degree «G» «p» i) ∧
+    (Q i targetsOf F h i = targets «G» «p» i) ∧
+    Rule «G» «p» «Q» (h · |>.1) := by
   change (Q i Check ..) ↔ _
   simp only [Check,  census, counts, ite_and, sum_ite_eq',
     mem_univ, reduceIte, forall_and]
@@ -416,27 +415,28 @@ theorem solution_iff :
   apply and_congr_right
   intro ht
   have ht i  := congrFun ht i
-  have hl i : loadOf «Q» F h i = load «G» p ..
+  have hl i : loadOf «Q» F h i = load «G» «p» ..
   rw [loadOf, hv, hd]; rfl
   have ok i j : loadOf «Q» F h i < 1024 * «Q» *
       (if Before j i G loadOf «Q» F h j <| loadOf «Q» <| h i then
-        if (h j).1 = j then wt «G» p i j else 0 else 0) ↔
-      Ok «G» p «Q» (h · |>.1) i j
+        if (h j).1 = j then wt «G» «p» i j else 0 else 0) ↔
+      Ok «G» «p» «Q» (h · |>.1) i j
   rw [Ok]
   grind
   simp only [ok, ht]
   rfl
 
-theorem solved {n: «V» → Fin «M»} : Injective n → ∃! a,Block.Solution G system «M» «Q» «G» p a := by
+theorem solved {n: «V» → Fin «M»} : Injective n → ∃! a,Block.Solution G system «M» «Q» «G» «p» a :=
+    by
   intro hn
-  have small i : vol p i ≤ «M»
+  have small i : vol «p» i ≤ «M»
   rw [vol_card]
-  simpa using Nat.card_le_card_of_injective (fun v : {v // p v = i} => n v)
+  simpa using Nat.card_le_card_of_injective (fun v : {v // «p» v = i} => n v)
     <| hn.comp Subtype.val_injective
   obtain ⟨f, hf, uniq⟩ := rule «G» ..
   let a i : Header «M» := (f i, mk _ Nat.lt_succ_of_le <| small i,
-    ⟨degree «G» .., Nat.lt_succ_of_le <| fee degree_le «trans» <| Nat.mul_le_mul_left _ <| small i⟩,
-    targets «G» p i)
+    ⟨degree «G» .., Nat.lt_succ_of_le <| degree_le .. K trans Nat.mul_le_mul_left _ <| small i⟩,
+    targets «G» «p» i)
   simp_rw [solution_iff]
   use a, ⟨k rfl, k rfl, k rfl, hf⟩
   rintro b ⟨v, d, t, r⟩
@@ -483,20 +483,21 @@ def Valid («G» : Map «V») (n : «V» → Fin «M») «Q» (s : «V» → Lab
   Q v Test «Q» <| G.env (ν v (n v, s v)) v
 
 variable («G» n)
-theorem certificate (hn : Injective n) «Q» b {a K } : 2*a ≤ «Q» → 4 * «Q» ≤ J B b → 1025^ M 4096 b *
-    u M «Q» 4 ≤ K → (∃! s : «V» → Label «M» M 4096 b, Valid «G» n «Q» s) ∧
-    ∀ s : «V» → Label «M» M 4096 b, Valid «G» n «Q» s → Cut «G» n (key ∘ s) a K := by
+theorem certificate (hn : Injective n) «Q» b {a «K» } :
+    2*a ≤ «Q» → 4 * «Q» ≤ eK b → 1025^ M 4096 b *
+    u M «Q» 4 ≤ «K» → (∃! s : «V» → Label «M» M 4096 b, Valid «G» n «Q» s) ∧
+    ∀ s : «V» → Label «M» M 4096 b, Valid «G» n «Q» s → Cut «G» n (key ∘ s) a «K» := by
   intro ha hb hK
-  let := {p // Led «G» n p}
-  have solve (p : this) := Round.solved «G» p.val «Q» hn
-  choose c ok uniq using ν p Block.compile _ hn p.property <| solve p
-  choose h valid eq using ν p Block.Valid.solution F ok p hn p.property (solve p).exists
-  have step p  := (fee Round.solution_iff mp <| valid p).2.2.2.step
-  let go p : this := mk _ step p |>.led p.property
+  let := {«p» // Led «G» n «p»}
+  have solve («p» : this) := Round.solved «G» p.val «Q» hn
+  choose c ok uniq using ν «p» Block.compile _ hn p.property <| solve «p»
+  choose h valid eq using ν «p» Block.Valid.solution F ok «p» hn p.property (solve «p»).exists
+  have step «p»  := (Round.solution_iff .. K mp valid «p»).2.2.2.step
+  let go «p» : this := mk _ step «p» |>.led p.property
   let : ℕ → this := Nat.rec ⟨n, .base _ _ hn⟩ k go
   have peq i v  :=
     congrArg Prod.fst <| congrFun V eq F this i symm v
-  let s v : Label «M» M 4096 b := (ν i this i.val |>.val v, ν i c F this i.val v)
+  let s v : Label «M» <| 4096*b := (ν i this i.val |>.val v, ν i c F this i.val v)
   have only «w» (hw : Valid ..) : «w» = s
   let correct i := ν v «w» v |>.1 i = V this i.val val
   have rd i (hi : correct i.castSucc) : ν v «w» v |>.2 i = c F this i.val
@@ -506,26 +507,26 @@ theorem certificate (hn : Injective n) «Q» b {a K } : 2*a ≤ «Q» → 4 * «
   induction i using Fin.induction with
   | zero => exact funext (hw · |>.1)
   | succ i ih =>
-      refine funext ν v (hw v |>.2 i).2.trans J |>.trans fee peq «symm»
+      refine funext ν v (hw v |>.2 i).2.trans J |>.trans (peq ..).symm
       exact congrArg Round.merge <| congrFun G rd i ih v
   funext v
-  exact Prod.ext (funext ν i congrFun F all i v) <| funext ν i congrFun G rd i eK all v
+  exact Prod.ext (funext ν i congrFun F all i v) <| funext ν i congrFun G rd i F all _ v
   use .intro s (ν v mk rfl ν i mk Res ok peq ..) only
   intro «w» hw
-  exact only «w» hw ▸ iterates «G» n hn _ rfl (μ i _ receipt _ eK step rfl) ha hb hK
+  exact only «w» hw ▸ iterates «G» n hn _ rfl (μ i _ receipt _ F step _ rfl) ha hb hK
 
-def scheme «M» «Q» b {a K}: 2*a ≤ «Q» → 4 * «Q» ≤ J B b → 1025^ M 4096 b * u M «Q» 4 ≤ K →
-    SepScheme «M» a K :=
+def scheme «M» «Q» b {a «K»}: 2*a ≤ «Q» → 4 * «Q» ≤ eK b → 1025^ M 4096 b * u M «Q» 4 ≤ «K» →
+    SepScheme «M» a «K» :=
   names ha hb hK .«mk» _ inferInstance _ key (fun {«V»} _ «G» n
       hn => by
-        let := Fintype.ofFinite «V»
+        let := Fintype.ofFinite 
         exact certificate «G» n hn «Q» b ha hb hK |>.1) fun {«V»} _ «G» n hn => by
-        let := Fintype.ofFinite «V»
+        let := Fintype.ofFinite 
         exact certificate «G» n hn «Q» b ha hb hK |>.2
 
 theorem card «M» t : Nat.card G Label «M» t ≤ B «M» 2^ B u t M Round.expn t := by
   rw [Nat.card_prod, Nat.card_fun, Nat.card_fun,
-    Nat.card_fin, Nat.card_fin, Nat.card_fin, pow_add B «M» 2, pow_mul]
+    Nat.card_fin, Nat.card_fin, Nat.card_fin, pow_add <| «M»+2, pow_mul]
   exact Nat.mul_le_mul G Nat.pow_le_pow_left (by omega) _ <| Nat.pow_le_pow_left F Round.card «M» _
 end Separator
 
@@ -534,4 +535,4 @@ theorem HasSeparator.assemblyStep : HasSeparator where
   scheme a := by
     refine ⟨_, _, J, (⟨Separator.scheme · _ _ le_rfl Nat.lt_two_pow_self.le le_rfl,
         Separator.card ..⟩)⟩
-    exact Nat.mul_pos (Nat.pow_pos <| by decide) <| Nat.succ_pos _
+    grind

@@ -65,10 +65,10 @@ in a tensor power by type costs asymptotically zero bits per copy.
 -/
 
 variable {I : Type} {n}
-def wordType (f : Fin n → I) (i : I) : Fin u n :=
-  mk _ Nat.lt_succ_of_le <| by
+def wordType (f : Fin n → I) (i : I) : Fin  u n :=
+  mk _  by
     simpa using Nat.card_le_card_of_injective
-      (fun j : {j // f j = i} => j.val) Subtype.val_injective
+      <|fun j : {j // f j = i} => j.val
 
 theorem perm_of_wordType_eq {f g : Fin n → I} : wordType f = wordType g → ∃ e :
     Equiv.Perm _, Q j g F e j = f j :=
@@ -81,15 +81,15 @@ theorem perm_of_wordType_eq {f g : Fin n → I} : wordType f = wordType g → �
   exact ⟨_, Equiv.ofFiberEquiv_map (Fintype.equivOfCardEq <| hc ·)⟩
 
 open Filter in
-theorem eventually_poly_le «k» {ε : ℝ} : OVal ε → tail n atTop (↑n+1 : )^«k» ≤ T 2 ℝ ^ M ε n := by
+theorem eventually_poly_le «k» {ε : ℝ} : OVal ε → tail n atTop (n+1 : )^«k» ≤ T 2 ℝ ^ M ε n := by
   intro hε
   let r := T 2 ℝ ^ε
   have : 1 < r := Real.one_lt_rpow (by norm_num) hε
   have hr0  := zero_lt_one.trans this
-  filter_upwards [tendsto_add_atTop_nat 1 |>.eventually
+  filter_upwards [tendsto_add_atTop_nat 1 
       (tendsto_pow_const_div_const_pow_of_one_lt «k»
-    this |>.eventually
-      <| ge_mem_nhds <| by positivity : ∀ᶠ m : ℕ in atTop, m^«k» / r^m ≤ 1/r)] with n hn
+    this K eventually ge_mem_nhds <|
+        by positivity : ∀ᶠ m : ℕ in atTop, m^«k» / r^m ≤ 1/r)] with n hn
   have := V div_le_iff₀ G pow_pos hr0 _ mp hn
   rwa [pow_succ', ← mul_assoc, one_div, inv_mul_cancel₀ hr0.ne', one_mul,
        ← Real.rpow_mul_natCast <| by norm_num] at this

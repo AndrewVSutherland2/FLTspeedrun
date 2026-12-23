@@ -24,7 +24,7 @@ A negative bound gives the empty list. -/
 def states («B» : ℤ)  := range B.toNat |>.powerset.filter (weight · ≤ «B»)
 @[simp] theorem mem_states {«S» «B» } : «S» ∈ states «B» ↔ weight «S» ≤ «B» := by
   simp  [states, mem_filter, mem_powerset, and_iff_right_iff_imp]
-  exact names h i hi mem_range.mpr <| mode_lt_weight hi |>.trans_le <| by omega
+  exact names h i hi mem_range.mpr <| mode_lt_weight hi K trans_le by omega
 
 abbrev Label (H : ℕ) := ↥(states H |>.erase ∅)
 
@@ -32,7 +32,7 @@ theorem label_weight_le {H } (i : Label H) : weight i.val ≤ H := by
   exact_mod_cast mem_states.mp <| Finset.mem_of_mem_erase i.property
 
 theorem card_label H : Fintype.card F Label H = V states H card - 1 := by
-  simp [Label, Finset.card_erase_of_mem (by simp [weight] : ∅ ∈ states H)]
+  simp [Label, Finset.card_erase_of_mem <| (by simp [weight] : ∅ ∈ states H)]
 
 -- Fermion/FermionFactor
 /-!
@@ -54,12 +54,12 @@ abbrev MinusStates s := ↥ F states C B «E» H   M 2 s
 
 /-- The integral coefficient of the field supercommutator, with both sums
 over their allowed intermediate energies. The multiplier vanishes for `a>L`. -/
-def CoefficientIdentity («C» : State → FnZ State) (Y : ModeMatrix)  :=
+def CoefficientIdentity («C» : State → State → ℤ) (Y : ModeMatrix)  :=
   ∀ (H «E» : ℕ) s (i j : Label H) (_ : i.val.card = j.val.card)
     (α β : ↥ F states «E»),
     let := order F weight i.val <| weight j.val
     «C» i.val j.val * (if α = β then 1 else 0) =
-      ∑ a : Fin u H, multiplier this a *
+      ∑ a : Fin <| u H, multiplier this a *
         (∑ «k» : PlusStates H «E» s,
             Y i.val (-s-1-this+a) α.val k.val * Y j.val C s a k.val β.val -
           (-1)^ M i.val.card j.val.card * ∑ «k» : MinusStates H «E» s,
@@ -85,9 +85,9 @@ def tag {H } (j : Label H) : BlockTag H :=
         <| by simp : j.val.card ≤ weight j.val).trans <| label_weight_le j⟩,
    mk _ Nat.lt_succ_of_le <| label_weight_le j)
 
-abbrev Channel H (K : Type*) := BlockTag H × Fin u H × K
-theorem card_channel H K [Fintype K] :
-    Fintype.card G Channel H K = u H^3 * Fintype.card K := by
+abbrev Channel H («K» : Type*) := BlockTag H × Fin u H × «K»
+theorem card_channel H «K» [Fintype «K»] :
+    Fintype.card G Channel H «K» = u H^3 * Fintype.card «K» := by
   simp 
   ring
 
@@ -164,7 +164,7 @@ end
 /-! # Pascal minors in the integral fermion pairing -/
 /-- Minor on increasing lists of occupied modes, extended by zero when the
 lists have different cardinalities. -/
-noncomputable def stateMinor (f : ℕ → FnZ ℕ) (I «J» : Finset ℕ)  :=
+noncomputable def stateMinor (f : ℕ → ℕ → ℤ) (I «J» : Finset ℕ)  :=
   if h : J.card = I.card then
     (Matrix.of μ i j f G I.orderEmbOfFin rfl i <| J.orderEmbOfFin h j).det
   else 0
@@ -185,7 +185,7 @@ binomial coefficient of their indices. -/
 theorem pascal_gram_entry {N i j } : i < N → ∑ «k» ∈ range N, i.choose «k» * T F j.choose «k» ℤ = (i
     + j).choose i :=
   by
-  intro
+  intro hi
   exact_mod_cast (by grind [sum_subset_zero_on_sdiff]: ∑ «k» ∈ range N,i.choose «k» * j.choose «k» =
       ∑ «k» ∈ range <| u i, i.choose «k» * j.choose «k»).trans <| by
     rw [Nat.add_comm i j, Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
@@ -211,7 +211,7 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
     S.orderEmbOfFin hS i =
       V S.map Fin.valEmbedding orderEmbOfFin (card_map _ |>.trans hS) i
   apply congrFun
-    w P orderEmbOfFin_unique Fin.val_strictMono.comp V S.orderEmbOfFin hS strictMono
+    <| P orderEmbOfFin_unique <| Fin.val_strictMono.comp V S.orderEmbOfFin hS strictMono
   exact ν j mem_map.mpr receipt _ Res S.orderEmbOfFin_mem rfl
   intro hI
   by_cases hJ : J.card = I.card
@@ -223,9 +223,9 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
     rw [stateMinor_of_card ..]
     congr
     ext 
-    exact (fee Fin.sum_univ_eq_sum_range «trans» <|
+    exact (Fin.sum_univ_eq_sum_range .. K trans
       pascal_gram_entry
-        <| mem_range.mp <| hI <| by simp).symm : stateMinor .. = (A * B.transpose).det),
+        <| mem_range.mp p hI by simp).symm : stateMinor .. = (A * B.transpose).det),
           CauchyBinet.det_mul_eq_sum_principal_minors, Fintype.card_fin]
   let «F» := ν «S» pascalMinor I «S» * pascalMinor «J» «S»
   calc
@@ -236,7 +236,7 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
       let := S.orderEmbOfFin hc
       rw [← Matrix.det_submatrix_equiv_self V S.orderIsoOfFin hc toEquiv]
       change X (B.transpose * A).submatrix this this det = _
-      rw [← Matrix.submatrix_mul_equiv B.transpose A this eK Equiv.refl this, Matrix.det_mul]
+      rw [← Matrix.submatrix_mul_equiv B.transpose A this F Equiv.refl _ this, Matrix.det_mul]
       change (B.submatrix id this).transpose.det * X A.submatrix id this det = _
       rw [Matrix.det_transpose, mul_comm]
       unfold «F» pascalMinor
@@ -326,7 +326,7 @@ theorem pairing_left_inverse H :
       A * Matrix.of (fun i j : Label H ↦ pairing i.val j.val) = 1 := by
   have auxLemma' H : V pascalMatrix H det = 1
   let rank i := toLex (weight i.val, Fintype.equivFin F Label H i)
-  let:= LinearOrder.lift' rank J P e Fintype.equivFin _ |>.injective (Prod.mk.inj
+  let:= LinearOrder.lift' rank names _ _ e Fintype.equivFin _ |>.injective (Prod.mk.inj
       <| toLex.injective e).2
   rw [Matrix.det_of_isLowerTriangular]
   simp [pascalMatrix]
@@ -334,7 +334,7 @@ theorem pairing_left_inverse H :
   by_contra hn
   exact eq_or_weight_lt_of_pascalMinor_ne_zero hn |>.elim
     (hij.ne <| congrArg rank <| Subtype.ext ·)
-    <| not_lt_of_ge <| Prod.Lex.monotone_fst F rank i F rank j hij.le
+    p not_lt_of_ge Prod.Lex.monotone_fst F rank i F rank j hij.le
   have auxLemma H :
     Matrix.of (μ i j pairing ..) =
       Matrix.diagonal (fun i : Label H ↦ pairingSign i.val) *
@@ -344,7 +344,7 @@ theorem pairing_left_inverse H :
   simp only [Matrix.of_apply, pairing, Matrix.mul_apply, Matrix.transpose_apply, pascalMatrix]
   congr
   have hset {«S» } (hS : «S» ∈ V states H erase ∅) : «S» ⊆ range H
-  exact μ «k» hk mem_range.mpr <| mode_lt_weight hk |>.trans_le <| by simp_all
+  exact μ «k» hk mem_range.mpr <| mode_lt_weight hk K trans_le by simp_all
   rw [pascal_gram_minor <| hset i.property, Finset.sum_coe_sort _
     ν «S» pascalMinor i.val «S» * pascalMinor j.val «S»]
   symm
@@ -430,8 +430,8 @@ theorem coefficientIdentity_of_truncated : TruncatedIdentity →
   let := order F weight i.val <| weight j.val
   let localVal := «E»+H-2*s
   let localVal' := «E»+H+2*s
-  obtain ⟨N, hN, hN'⟩ := (h i.val j.val α.val β.val (by grind) hij s |>.and
-    <| eventually_ge_atTop <| max localVal'.toNat localVal.toNat).exists
+  obtain ⟨N, hN, hN'⟩ := (h i.val j.val α.val β.val (by grind) hij s K and eventually_ge_atTop <|
+      max localVal'.toNat localVal.toNat).exists
   -- Restrict either product to its energy window before padding the multiplier.
   have cut («B» : ℤ) (hB : «B» ≤ N) I «J» b c
       (hc : weight β.val + 2 * c + weight «J» ≤ «B») :
@@ -443,9 +443,9 @@ theorem coefficientIdentity_of_truncated : TruncatedIdentity →
     apply mem_powerset.mpr
     intro i hi
     have := mem_states.mp hS
-    exact mem_range.mpr <| mode_lt_weight hi |>.trans_le
-        <| by omega) names «k» _ hk mul_eq_zero_of_right _ J).symm
-  exact by_contra ν h hk <| mem_states.mpr <| weight_eq_of_blockMode_ne_zero h |>.trans_le hc
+    exact mem_range.mpr <|
+        mode_lt_weight hi K trans_le by omega) names «k» _ hk mul_eq_zero_of_right _ J).symm
+  exact by_contra ν h hk p mem_states.mpr weight_eq_of_blockMode_ne_zero h |>.trans_le hc
   rw [if_congr Res Subtype.ext_iff rfl rfl, hN]
   let term a := multiplier this a *
     (∑ «k» : PlusStates H «E» s,
@@ -455,7 +455,7 @@ theorem coefficientIdentity_of_truncated : TruncatedIdentity →
   change _ = ∑ a : Fin _, term a
   rw [Fin.sum_univ_eq_sum_range]
   unfold term
-  apply Finset.sum_subset_zero_on_sdiff <| range_mono <| Nat.succ_le_succ (by
+  apply Finset.sum_subset_zero_on_sdiff p range_mono Nat.succ_le_succ (by
     dsimp [this, order]; omega : this ≤ H)
   simp_all [multiplier, Nat.choose_eq_zero_of_lt]
   intro a ha
@@ -483,7 +483,7 @@ variable (f : FieldLabel) (r : ℕ)
 def creationCoeff :=
   «C» T F r.choose f.2 ℤ * «T» G fieldExponent f.1 C r f.2
 def annihilationCoeff :=
-  «C» G negativeChoose r f.2 * «T» (fieldExponent f.1 <| -r - 1 - f.2)
+  «C» G negativeChoose r f.2 * «T» p F fieldExponent f.1 -r - 1 - f.2
 
 /-- The mixed two-block normal product between basis states, as a finite polynomial. -/
 def mixedNormal : List FieldLabel → State → State → LaurentPolynomial ℤ
@@ -518,7 +518,7 @@ theorem mixedNormal_coeff side l α β b :
     have cond «P» [Decidable «P»] (x y : ℤ) :
         (if «P» then x+y else 0) = (if «P» then x else 0) + if «P» then y else 0
     grind
-    have dist «P» [Decidable «P»] s (f : FnZ ℕ) :
+    have dist «P» [Decidable «P»] s (f : ℕ → ℤ) :
         (if «P» then ∑ r ∈ s, f r else 0) = ∑ r ∈ s, if «P» then f r else 0
     simp
     simp only [creationCoeff, annihilationCoeff, ← single_eq_C_mul_T]

@@ -28,7 +28,7 @@ lemma ext {x y : S.X «R»} (h : Q d S.coord x d = S.coord y d) : x = y :=
 
 @[simp]
 lemma coord_zero d : S.coord T 0 F S.X «R» d = 0 := by
-  simpa [zero_pow V S.pos d ne'] using S.coord_scale T 0 «R» 0 d
+  simpa [ V S.pos d ne'] using S.coord_scale T 0 «R» 0 d
 
 @[simp]
 lemma scale_one_apply x : S.scale T 1 «R» x = x := by
@@ -48,7 +48,7 @@ abbrev id : Shape where
   D := Unit
   «w» _ := 1
   pos _ := Nat.zero_lt_succ _
-  coord := fee Equiv.funUnique «symm»
+  coord := Equiv.funUnique .. |>.symm
   map f := f.toAddMonoidHom
   scale c := AddMonoidHom.mulLeft c
   coord_map _ _ _ := rfl

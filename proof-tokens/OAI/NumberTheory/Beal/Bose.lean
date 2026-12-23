@@ -11,16 +11,16 @@ namespace Seed
 /-- Binary entropy of the bit revealing the duplicate. -/
 def bitFee (q : ℕ)  := Real.negMulLog q⁻¹ + Real.negMulLog (1 - (q : ℝ)⁻¹)
 /-- Upper bound for the shortfall when testing a power query on the common seed. -/
-def loss p h b s   :=
+def loss «p» h b s   :=
   if p.val < cutoff b then
-    boseCost h M G q p F cutoff b s + max h 0 * bitFee G q p F cutoff b
+    boseCost h M G q «p» F cutoff b s + max h 0 * bitFee G q «p» F cutoff b
   else
     boseCost h s
 end Seed
 
 namespace BoseDist
 open  Classical
-variable («F» : EndR)
+variable («F» : ℝ → ℝ)
 /-- For a convex C¹ function, the Stieltjes function given by its derivative.
 We will use this in the height coordinate at score 1. -/
 def cdf :=
@@ -31,14 +31,14 @@ def zoom b   :=
   if OVal b then cdf «F» |>.measure.map (b / ·) else 0
 end BoseDist
 
-variable {«B»} [Field «B»] [CharZero «B»] {p}
+variable {«B»} [Field «B»] [CharZero «B»] {«p»}
 namespace LocalModel
-variable (L : LocalModel «B» p)
+variable (L : LocalModel «B» «p»)
 /-- Radial Bose measure in a sector, at zoom parameter `b`. -/
 def «μ» (I : Sector) : ℝ → Measure ℝ := BoseDist.zoom (L.pot I · 1)
 
 /-- Query laws. -/
-structure QueryLaws (L : LocalModel «B» p)  where
+structure QueryLaws (L : LocalModel «B» «p»)  where
   shift_query {I «S» a c s} (hs : Z s) d :
     (L.query I «S» a c s).shift d = L.query I «S» B a d B c d s
   res_query {I «J» «S» a c s}: Z s → «J» ≤ I → (L.query I «S» a c s).res «J» = L.query «J» «S» a c s
@@ -54,12 +54,12 @@ structure QueryLaws (L : LocalModel «B» p)  where
   pull_query_scale {I «S» a c s «k» «u»} : Z s → «u» ∈ L.O → L.av «u» = Real.exp (-«k») →
       (L.query I «S» a c s).pull a (ν i S.scale <| L.red i «u») = L.query I «S» a c B s «k»
   pull_query_unary_le {I «S» «T» a c s m n } (g : Shape.Unary m n ..) : Z s → (L.query I «T» a c
-      M n s).pull a (k g.f) ≤ L.query I «S» a c M m s
+      <| n*s).pull a (k g.f) ≤ L.query I «S» a c M m s
   pull_query_unary {I «S» «T» a c s m n } {g : Shape.Unary m n ..}
-      : g.Reflects → Z s → (L.query I «T» a c M n s).pull a (k g.f) = L.query I «S» a c M m s
+      : g.Reflects → Z s → (L.query I «T» a c <| n*s).pull a (k g.f) = L.query I «S» a c M m s
   has_query_bilin {«W» : World L.series} {I «S» «T» «V» a c s t x y} (g : Shape.Bilin ..)
       : Z s → Z t → W.Has (L.query I «S» a c s) x → W.Has (L.query I «T» a c t) y → W.Has
-          (L.query I «V» a c B s t) μ i z g.f G x i z <| y i z
+          (L.query I «V» a c <| s+t) μ i z g.f G x i z <| y i z
   cap_query {I a c s} «S» [Fintype S.D] : Z s → (L.query I «S» a c s).«cap» a = S d (L.ask I a c
       <| S.w d * s).«cap» a
   /-- Raw realization using any lifts in the stage subring (floor 0). -/
@@ -76,36 +76,36 @@ structure QueryLaws (L : LocalModel «B» p)  where
       (hs : Z s) :
     (Read.tap c f : Read L.series A).UB
       (L.ask I a c s |>.read μ i z x i <| f i z)
-      <| Asymptotic.const _ M C F Nat.card Y 1 s
+      <| Asymptotic.const _ <| C F Nat.card Y 1 * s
 
 /-- Single-lab laws. -/
-structure BoseLaws (L : LocalModel «B» p)  extends QueryLaws L where
+structure BoseLaws (L : LocalModel «B» «p»)  extends QueryLaws L where
   μ_le_logHaar I b :
     L.μ I b ≤ logHaar
   μ_Ici_lt_top I b {r} : OVal r → L.μ I b F Set.Ici r < ∞
   μ_mul I b {t} : OVal t → L.μ I M b t = Measure.map (t * ·) G L.μ I b
-  μ_split {I «J» K } (h : I.Split «J» K) b :
-    L.μ I b = L.μ «J» b + L.μ K b
-  integrable_hinge I b h {s} : OVal s → Integrable (ν r max C h J C s r 0) G L.μ I b
+  μ_split {I «J» «K» } (h : I.Split «J» «K») b :
+    L.μ I b = L.μ «J» b + L.μ «K» b
+  integrable_hinge I b h {s} : OVal s → Integrable (ν r max C h cap s r 0) G L.μ I b
   cap_ask I a h {s b} : OVal b → OVal s → (L.ask I a B a F up h <| s/b).«cap» a =
-      Asymptotic.const _ (∫ r, max C h J C s r 0 ∂L.μ I b)
+      Asymptotic.const _ (∫ r, max C h cap s r 0 ∂L.μ I b)
   ask_seed I h b {s A } [Field A] [CharZero A] [IsAlgClosed A]
       (emb : A →+* «B») (hs : OVal s) :
     (L.ask I 0 F up h s).«cap» 0 ≤
       (L.ask I 0 F up h s |>.read μ i x L.red i <| emb <| Seed.value A x :
         Read L.series k Env.atom I <| Seed b).cost +
-          Asymptotic.const _ (Seed.loss p h b s)
+          Asymptotic.const _ (Seed.loss «p» h b s)
 end LocalModel
 
 /-- Law class: query principles, radial measure and common seed. -/
 class Bose  where
-  laws {«B» : Type} [Field «B»] [CharZero «B»] {p} (L : LocalModel «B» p) : L.BoseLaws
-  tends_μ {«B» : Type} [Field «B»] [CharZero «B»] {p} {«Z» : Type} {z b}
-      (L : «Z» → LocalModel «B» p) I (hb : Tendsto b z atTop)
+  laws {«B» : Type} [Field «B»] [CharZero «B»] {«p»} (L : LocalModel «B» «p») : L.BoseLaws
+  tends_μ {«B» : Type} [Field «B»] [CharZero «B»] {«p»} {«Z» : Type} {z b}
+      (L : «Z» → LocalModel «B» «p») I (hb : Tendsto b z atTop)
       {f } : Integrable f logHaar → Tendsto (ν i ∫ r, f r ∂ V L i «μ» I F b i) z (𝓝 <| I.mass
           * ∫ r, f r ∂logHaar)
-  tends_seed_loss {«Z» : Type} {z } p h {b s : FnR «Z»} (hb : Tendsto b z atTop)
-      {c} : OVal c → (tail i z c ≤ b i * s i) → Tendsto (ν i Seed.loss p h F b i <| s i) z
+  tends_seed_loss {«Z» : Type} {z } «p» h {b s : «Z» → ℝ} (hb : Tendsto b z atTop)
+      {c} : OVal c → (tail i z c ≤ b i * s i) → Tendsto (ν i Seed.loss «p» h F b i <| s i) z
           F 𝓝 0
 
-theorem LocalModel.bose [Bose] (L : LocalModel «B» p) : L.BoseLaws := Bose.laws L
+theorem LocalModel.bose [Bose] (L : LocalModel «B» «p») : L.BoseLaws := Bose.laws L

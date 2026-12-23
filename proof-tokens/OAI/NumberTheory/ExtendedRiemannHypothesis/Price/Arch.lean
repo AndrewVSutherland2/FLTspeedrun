@@ -20,21 +20,21 @@ def scaleBot a  (x : WithBot ℝ)  := x.map (a * ·)
 /-- LogSumExp in `WithBot ℝ` at nonnegative width `w`. -/
 def soft {I } [Fintype I] «w»  (c : I → WithBot ℝ)  :=
   if «w» = 0 then Finset.univ.sup c else
-    scaleBot «w» <| logBot <| S i expBot (scaleBot «w»⁻¹ <| c i)
+    scaleBot «w» p logBot S i expBot (scaleBot «w»⁻¹ <| c i)
 
 /-- Disjoint support at **each** of the sites `s`. -/
-def IsBlock {«S» «X» K : Type} [Zero K] {I : Type*} (s : Finset «S»)
-    (L : Layout ..) («T» : I → «X» → K)  :=
+def IsBlock {«S» «X» «K» : Type} [Zero «K»] {I : Type*} (s : Finset «S»)
+    (L : Layout ..) («T» : I → «X» → «K»)  :=
   Local a s ∀ i j x y, L.rel a x y → «T» i x ≠ 0 → «T» j y ≠ 0 → i = j
 
 /-- Price without a direct sum law. Local operations are monotone
 non-increasing if operator norm (max entry) ≤ 1; using arbitrary
 pure kernels as in `Layout.Res` to encompass changes of format
 and simultaneous operations. -/
-structure FlexPrice «S» {K } [Field K] (v : AbsoluteValue K ℝ) where
-  val {«X» } [Finite «X»] L : («X» → K) → WithBot ℝ
+structure FlexPrice «S» {«K» } [Field «K»] (v : AbsoluteValue «K» ℝ) where
+  val {«X» } [Finite «X»] L : («X» → «K») → WithBot ℝ
   ultra : IsNonarchimedean v
-  val_eq_bot {«X» } [Finite «X»] {L : Layout «S» «X»} {«T» : «X» → K} :
+  val_eq_bot {«X» } [Finite «X»] {L : Layout «S» «X»} {«T» : «X» → «K»} :
     val L «T» = ⊥ ↔ «T» = 0
   val_tmul {«X» Y } [Finite «X»] [Finite Y]
       (L : Layout «S» «X») («M» : Layout «S» Y) «T» U :
@@ -43,31 +43,31 @@ structure FlexPrice «S» {K } [Field K] (v : AbsoluteValue K ℝ) where
     val L (c • «T») = logBot F v c + val L «T»
   mono_kernel {«X» Y } [Fintype «X»] [Finite Y]
       {L «M» «T» U}
-      {f : «X» × Y → K} (hf : L.prod «M» |>.Pure f) (hi : Q i v F f i ≤ 1)
-      (h : Q y U y = S x «T» x * f G Prod.mk x y) :
+      {f : «X» × Y → «K»} (hf : L.prod «M» |>.Pure f) (hi : Q i v F f i ≤ 1)
+      (h : Q y U y = S x «T» x * f (x,y)) :
     val «M» U ≤ val L «T»
 
 /-- Price on an arbitrary site type. -/
-structure Price {«S» K } [Field K] («W» : Finset «S» → ℝ) (v : AbsoluteValue K ℝ)
+structure Price {«S» «K» } [Field «K»] («W» : Finset «S» → ℝ) (v : AbsoluteValue «K» ℝ)
     extends FlexPrice «S» v where
   width_nonneg s : s.Nonempty → Z «W» s
   width_singleton a : «W» {a} = 0
   direct {«X» I : Type} [Finite «X»] [Fintype I] {s : Finset «S»} {L : Layout ..}
-      {«T» : I → «X» → K} : s.Nonempty → L.supp ⊆ s → IsBlock s L «T» → val L (S i «T» i) = soft
+      {«T» : I → «X» → «K»} : s.Nonempty → L.supp ⊆ s → IsBlock s L «T» → val L (S i «T» i) = soft
           F «W» s ν i val L <| «T» i
 
 /-- Real value, default zero for the zero tensor. -/
-def FlexPrice.real {«S» K «X» } [Field K] {v : AbsoluteValue K ℝ}
+def FlexPrice.real {«S» «K» «X» } [Field «K»] {v : AbsoluteValue «K» ℝ}
     («P»: FlexPrice «S» v) [Finite «X»] (L: Layout «S» «X») «T»:= P.val L «T» |>.unbotD 0
 
 /-- Price on the plane. -/
-abbrev PlanePrice {K } [Field K] (v : AbsoluteValue K ℝ) := Price Flat.width v
+abbrev PlanePrice {«K» } [Field «K»] (v : AbsoluteValue «K» ℝ) := Price Flat.width v
 
 /-- Trivial absolute value of a field. -/
-def trivAV (K : Type) [Field K] : AbsoluteValue K ℝ := .trivial
+def trivAV («K» : Type) [Field «K»] : AbsoluteValue «K» ℝ := .trivial
 
 /-- Cold plane price, homogeneous in position. -/
-structure ColdPrice K [Field K] extends Price Flat.width <| trivAV K where
+structure ColdPrice «K» [Field «K»] extends Price Flat.width <| trivAV «K» where
   hom {«X»} [Finite «X»] (L: Layout Plane «X») «T» {a}: OVal a → val (L.map (a • ·)) «T»
       = scaleBot a
       G val L «T»
@@ -79,33 +79,33 @@ Basic reasoning with prices that does not need the direct sum law.
 In particular, variable reindexing and n-ary tensor products.
 -/
 
-variable {«S» K «X» Y «Z»} [Field K] {v : AbsoluteValue K ℝ}
-lemma trivAV_apply x : trivAV K x = if x = 0 then 0 else 1 := rfl
-lemma trivAV_eq_one {x } : x ≠ 0 → trivAV K x = 1 := ν hx ite_eq_right hx
-lemma trivAV_le_one x : trivAV K x ≤ 1 := by
+variable {«S» «K» «X» Y «Z»} [Field «K»] {v : AbsoluteValue «K» ℝ}
+lemma trivAV_apply x : trivAV «K» x = if x = 0 then 0 else 1 := rfl
+lemma trivAV_eq_one {x } (hx : x ≠ 0) : trivAV «K» x = 1 := ite_eq_right hx
+lemma trivAV_le_one x : trivAV «K» x ≤ 1 := by
   simp  [trivAV_apply]; split <;> simp
 
-lemma trivAV_ultra K [Field K] : IsNonarchimedean <| trivAV K := by
+lemma trivAV_ultra «K» [Field «K»] : IsNonarchimedean <| trivAV «K» := by
   intro x y
   by_cases hx : x = 0
   simp [hx]
-  exact trivAV_le_one _ |>.trans <| trivAV_eq_one hx |>.symm.le.trans <| le_max_left ..
+  exact trivAV_le_one _ K trans trivAV_eq_one hx K symm.le.trans le_max_left ..
 
 namespace FlexPrice
 variable («P» : FlexPrice «S» v)
 section
 variable [Finite «X»] [Finite Y]
-  (L : Layout «S» «X»)
+variable (L : Layout «S» «X»)
 @[simp]
 lemma val_zero : P.val L 0 = ⊥ := P.val_eq_bot.mpr rfl
 
 @[simp]
 lemma real_zero : P.real L 0 = 0 := by simp [real]
-lemma val_eq_real L {«T» : «X» → K} : «T» ≠ 0 → P.val L «T» = ↑ G P.real L «T» :=
-  ν hT WithBot.unbotD_eq_iff.mp rfl |>.resolve_right
+lemma val_eq_real  {«T» : «X» → «K»} (hT : «T» ≠ 0) : P.val L «T» =  P.real L «T» :=
+  WithBot.unbotD_eq_iff.mp rfl |>.resolve_right
     ν h hT <| P.val_eq_bot.mp h.1
 
-lemma val_le_real «T» : P.val L «T» ≤ ↑ G P.real L «T» := by
+lemma val_le_real «T» : P.val L «T» ≤  P.real L «T» := by
   rcases eq_or_ne «T» 0 with rfl | h
   simp
   rw [P.val_eq_real L h]
@@ -115,11 +115,11 @@ lemma val_le_of_pull_mul
         P.val «M» U ≤ P.val L «T» :=
   by
   intro hf hg hi h
-  let := Fintype.ofFinite «X»
+  let := Fintype.ofFinite 
   apply w P.mono_kernel V hg.pull F L.local_snd «M» mul G Layout.pure_eq F L.local_fst «M» w
       hf.comp L.local_snd «M»
   grind
-  simp [h]
+  simp_all
 
 lemma val_le_of_pull : M.Local L f → (Q y U y = «T» F f y) → P.val «M» U
     ≤ P.val L «T» :=
@@ -129,8 +129,8 @@ lemma val_le_of_pull : M.Local L f → (Q y U y = «T» F f y) → P.val «M» U
   simp
   simpa
 
-lemma val_pull_le  «T» {f : Y → «X»} : M.Local L f →
-    P.val «M» («T» ∘ f) ≤ P.val L «T» := ν hf P.val_le_of_pull hf k rfl
+lemma val_pull_le  «T» {f : Y → «X»} (hf : M.Local L f) :
+    P.val «M» («T» ∘ f) ≤ P.val L «T» := P.val_le_of_pull hf k rfl
 lemma val_equiv  (e : «X» ≃ Y)
     (he : L.Local «M» e) (h : Q x «T» x = U F e x) : P.val L «T» = P.val «M» U :=
   le_antisymm G P.val_le_of_pull he h
@@ -150,12 +150,12 @@ lemma val_le_of_push [Fintype «X»] [Finite Y] [DecidableEq Y]
   intro hf h
   apply P.mono_kernel <| Layout.pure_eq w hf.comp L.local_fst «M» <| L.local_snd «M»
   intro; split <;> simp
-  simp [h]
+  grind
 
 section
 variable [Finite «X»]
-lemma val_contract_le [Fintype Y] L «M» («T» : «X» × Y → K) :
-    P.val L (ν x S y «T» G Prod.mk x y) ≤ P.val F L.prod «M» «T» := by
+lemma val_contract_le [Fintype Y] L «M» («T» : «X» × Y → «K») :
+    P.val L (ν x S y «T» (x,y)) ≤ P.val F L.prod «M» «T» := by
   let := Fintype.ofFinite «X»
   apply P.val_le_of_push <| L.local_fst «M»
   intro
@@ -167,17 +167,17 @@ multiply pointwise by an integral pure tensor `g`, sum out `Z`. -/
 lemma val_le_of_pull_contract [Finite Y] [Fintype «Z»]
     {L «M» } N {«T» U }
     (f: Y × «Z» → «X») g : V M.prod N «Local» L f → V M.prod N Pure g → (Q i v F g i ≤ 1) → (Q y U y
-        = S z «T» F f G Prod.mk y z * g G Prod.mk y z) → P.val «M» U ≤ P.val L «T» :=
+        = S z «T» F f (y,z) * g (y,z)) → P.val «M» U ≤ P.val L «T» :=
   fun hf hg hi h => funext h ▸
-      fee P.val_contract_le «trans»
+      (P.val_contract_le ..).trans
     (P.val_le_of_pull_mul hf hg hi k rfl)
 end
 
 section
 variable [Finite «X»]
-  (L : Layout «S» «X»)
+variable (L : Layout «S» «X»)
 lemma val_one [Nonempty «X»] : P.val L (k 1) = 0 := by
-  let : «X» → K := k 1
+  let : «X» → «K» :=  1
   change P.val L this = 0
   have hT : this ≠ 0 := one_ne_zero
   have : P.val _ G tmul this this = P.val .. :=
@@ -188,10 +188,10 @@ lemma val_one [Nonempty «X»] : P.val L (k 1) = 0 := by
   simp [P.val_eq_real L hT, add_eq_left.mp this]
 
 lemma val_const c [Nonempty «X»] : P.val L (k c) = logBot F v c := by
-  rw [show _ = c • k 1 from funext k mul_one _ |>.symm,
+  rw [show _ = c • k 1 from  mul_one _ |>.symm,
     P.val_smul, P.val_one, add_zero]
 
-lemma entry_le_val L «T» (x : «X») : logBot w v «T» x ≤ P.val L «T» := by
+lemma entry_le_val  «T» (x : «X») : logBot w v «T» x ≤ P.val L «T» := by
   have : Nonempty «X» := .intro x
   rw [← P.val_const L]
   exact P.val_pull_le «T» <| L.local_const L x
@@ -199,7 +199,7 @@ lemma entry_le_val L «T» (x : «X») : logBot w v «T» x ≤ P.val L «T» :=
 /-- Equality in the entry bound for simple tensors, at any maximizing entry. -/
 lemma val_pure {L «T» } (hT : L.Pure «T») (x : «X») (hx : Q y v F «T» y ≤ v F «T» x) :
     P.val L «T» = logBot w v «T» x := by
-  apply le_antisymm _ Res P.entry_le_val
+  apply le_antisymm _ <| P.entry_le_val ..
   have : Nonempty «X» := .intro x
   by_cases hz : «T» x = 0
   exact (P.val_eq_bot.mpr <| funext ν y v.eq_zero.mp <| le_antisymm (by simpa [hz] using hx y)
@@ -207,7 +207,7 @@ lemma val_pure {L «T» } (hT : L.Pure «T») (x : «X») (hx : Q y v F «T» y 
   rw [← P.val_const L]
   apply P.val_le_of_pull_mul L.local_id <| L.pure_const _⁻¹ |>.mul hT
   intro y
-  simpa   using V inv_mul_le_iff₀ F v.pos hz mpr <| by simpa using hx y
+  simpa   using inv_mul_le_iff₀ F v.pos hz K mpr by simpa using hx y
   grind
 
 lemma val_delta [DecidableEq «X»] L (x : «X») :
@@ -217,7 +217,7 @@ lemma val_delta [DecidableEq «X»] L (x : «X») :
   simp [logBot]
 end
 
-lemma val_tpi {I } [Fintype I] {A : TyOn I} [Each Finite A]
+lemma val_tpi {I } [Fintype I] {A : I → Type} [Each Finite A]
     (L : Q i Layout «S» <| A i) «T» : P.val F Layout.pi L F tpi «T» = S i P.val F L i F «T» i := by
   rcases isEmpty_or_nonempty I with h | ⟨⟨i⟩⟩
   simpa [show tpi «T» = k 1 from funext _] using P.val_one _
@@ -225,7 +225,7 @@ lemma val_tpi {I } [Fintype I] {A : TyOn I} [Each Finite A]
     ← val_tpi,
     ← P.val_tmul]
   refine P.val_equiv Res Equiv.piSplitAt
-    (cap k ν h ⟨h i, (h ·)⟩)
+    (k k k ν h ⟨h i, (h ·)⟩)
     ν x Fintype.prod_eq_mul_prod_subtype_ne ..
 termination_by Fintype.card I
 decreasing_by exact Fintype.card_subtype_lt  (· rfl)
@@ -233,14 +233,14 @@ decreasing_by exact Fintype.card_subtype_lt  (· rfl)
 lemma val_tpow [Finite «X»] (L : Layout «S» «X») «T» n :
     P.val F L.pow n G tpow «T» n = n • P.val L «T» := by simp [ val_tpi]
 end FlexPrice
-variable {«T» : «X» → K}
-lemma tmul_ne_zero {U : Y → K} : «T» ≠ 0 → U ≠ 0 → tmul «T» U ≠ 0 := by
+variable {«T» : «X» → «K»}
+lemma tmul_ne_zero {U : Y → «K»} : «T» ≠ 0 → U ≠ 0 → tmul «T» U ≠ 0 := by
   intro hT hU
   obtain ⟨x,hx⟩ := Function.ne_iff.mp hT
   obtain ⟨y,hy⟩ := Function.ne_iff.mp hU
-  exact Function.ne_iff.mpr mk G Prod.mk x y mul_ne_zero hx hy
+  exact Function.ne_iff.mpr mk (x,y) mul_ne_zero hx hy
 
-lemma tpi_ne_zero {I } [Fintype I] {«X» : TyOn I} {«T» : Q i «X» i → K}
+lemma tpi_ne_zero {I } [Fintype I] {«X» : I → Type} {«T» : Q i «X» i → «K»}
     (h : Q i «T» i ≠ 0) : tpi «T» ≠ 0 := by
   choose x hx using (Function.ne_iff.mp <| h ·)
   exact Function.ne_iff.mpr mk x Finset.prod_ne_zero_iff.mpr μ i _ hx i
@@ -255,8 +255,8 @@ lemma real_tmul [Finite «X»] [Finite Y] (L : Layout «S» «X») («M» : Layo
   rw [← WithBot.coe_eq_coe, ← P.val_eq_real _ <| tmul_ne_zero hT hU,
     WithBot.coe_add, ← P.val_eq_real _ hT, ← P.val_eq_real _ hU, P.val_tmul]
 
-lemma real_tpi {I } [Fintype I] {A : TyOn I} [Each Finite A]
-    L {«T» : Q i A i → K} (hT : Q i «T» i ≠ 0) :
+lemma real_tpi {I } [Fintype I] {A : I → Type} [Each Finite A]
+    L {«T» : Q i A i → «K»} (hT : Q i «T» i ≠ 0) :
     P.real F Layout.pi L F tpi «T» = S i P.real F L i F «T» i := by
   apply WithBot.coe_eq_coe.mp
   rw [← P.val_eq_real _ <| tpi_ne_zero hT, P.val_tpi, WithBot.coe_sum]
@@ -296,7 +296,7 @@ tensors reduces to it by monotone convergence and clearing denominators.
 -/
 
 open OAI.NumberTheory.Transcendence Tensor Arith NumberField
-variable {K : Type} [Field K]
+variable {«K» : Type} [Field «K»]
 namespace Price
 /-!
 # Euclidean magnitude at infinity
@@ -307,41 +307,42 @@ Compare the corresponding complex Euclidean lemmas in OpenAI's
 -/
 
 /-- Euclidean magnitude at an infinite place. -/
-def archEu {«X» : Type} (v : InfinitePlace K) («T» : «X» → K)  := Real.sqrt <| ∑ᶠ x, v F «T» x ^ 2
+def archEu {«X» : Type} (v : InfinitePlace «K») («T» : «X» → «K»)  :=
+    Real.sqrt <| ∑ᶠ x, v F «T» x ^ 2
 
 variable {«X» Y I : Type}
 section
 variable (v)
-  («T» : «X» → K)
+variable («T» : «X» → «K»)
 lemma archEu_nonneg : Z archEu v «T» := Real.sqrt_nonneg _
 
 @[simp] lemma archEu_neg : archEu v (-«T») = archEu v «T» := by
   simp [archEu, InfinitePlace.coe_apply]
 
-lemma archEu_unit [Unique «X»] : archEu v (1 : «X» → K) = 1 := by
+lemma archEu_unit [Unique «X»] : archEu v (1 : «X» → «K») = 1 := by
   simp [archEu, finsum_eq_sum_of_fintype]
 
 variable [Finite «X»]
-lemma archEu_pos {«T» : «X» → K} : «T» ≠ 0 → OVal archEu v «T» := by
+lemma archEu_pos {«T» : «X» → «K»} : «T» ≠ 0 → OVal archEu v «T» := by
   intro h
-  let := Fintype.ofFinite «X»
+  let := Fintype.ofFinite 
   obtain ⟨x, hx⟩ := Function.ne_iff.mp h
   rw [archEu, finsum_eq_sum_of_fintype, Real.sqrt_pos]
-  exact Finset.sum_pos' (cap sq_nonneg _)
-    receipt x eK Finset.mem_univ pow_pos F InfinitePlace.pos_iff.mpr hx _
+  exact Finset.sum_pos' (k k sq_nonneg _)
+    receipt x F Finset.mem_univ _ pow_pos F InfinitePlace.pos_iff.mpr hx _
 
-lemma archEu_sum_le s («T» : I → «X» → K) :
-    archEu v J S i  s «T» i ≤ J S i  s archEu v F «T» i := by
-  have auxLemma [Fintype «X»] σ («T» : «X» → K) :
+lemma archEu_sum_le s («T» : I → «X» → «K») :
+    archEu v fee i  s «T» i ≤ fee i  s archEu v F «T» i := by
+  have auxLemma [Fintype «X»] σ («T» : «X» → «K») :
     archEu F .«mk» σ «T» = ‖WithLp.toLp 2 <| σ ∘ «T»‖
   simp [archEu, finsum_eq_sum_of_fintype, EuclideanSpace.norm_eq]
   let := Fintype.ofFinite «X»
   rw [← v.mk_embedding]
   simp_rw [auxLemma, (by
-    ext; simp  : v.embedding ∘ J S i  s «T» i = J S i  s v.embedding ∘ «T» i), WithLp.toLp_sum]
+    ext; simp  : v.embedding ∘ fee i  s «T» i = fee i  s v.embedding ∘ «T» i), WithLp.toLp_sum]
   exact norm_sum_le ..
 
-lemma archEu_tmul [Finite Y] («T» : «X» → K) (U : Y → K) :
+lemma archEu_tmul [Finite Y] («T» : «X» → «K») (U : Y → «K») :
     archEu v G tmul «T» U = archEu v «T» * archEu v U := by
   let := Fintype.ofFinite «X»
   let := Fintype.ofFinite Y
@@ -349,24 +350,24 @@ lemma archEu_tmul [Finite Y] («T» : «X» → K) (U : Y → K) :
   simp_rw [← Finset.mul_sum]
   rw [← Finset.sum_mul, Real.sqrt_mul <| by positivity]
 
-lemma archEu_tpi [Fintype I] {A : TyOn I} [Each Finite A] («T» : Q i A i → K) :
+lemma archEu_tpi [Fintype I] {A : I → Type} [Each Finite A] («T» : Q i A i → «K») :
     archEu v F tpi «T» = ∏ i, archEu v F «T» i := by
   classical
   let := (Fintype.ofFinite <| A ·)
   simp only [archEu, finsum_eq_sum_of_fintype, tpi, map_prod]
-  rw [← Real.sqrt_prod _ cap by positivity, Fintype.prod_sum]
+  rw [← Real.sqrt_prod _ k k by positivity, Fintype.prod_sum]
   simp only [Finset.prod_pow]
 
-lemma archEu_tpow («T» : «X» → K) n :
+lemma archEu_tpow («T» : «X» → «K») n :
     archEu v G tpow «T» n = archEu v «T» ^ n := by simp [ archEu_tpi]
 end
 
-variable [NumberField K]
+variable [NumberField «K»]
 /-- The archimedean contribution to the product formula inequality (before
 multiplication by the thermal parameter). -/
-def arch {«X» } («T» : «X» → K)  := S v V Place.inf v weight * Real.log G archEu v «T»
-lemma arch_unit [Unique «X»] : arch (1 : «X» → K) = 0 := by simp [arch, archEu_unit]
-lemma arch_tmul [Finite «X»] [Finite Y] {«T»: «X» → K} {U: Y → K}: «T» ≠ 0 → U ≠ 0 →
+def arch {«X» } («T» : «X» → «K»)  := S v V Place.inf v weight * Real.log G archEu v «T»
+lemma arch_unit [Unique «X»] : arch (1 : «X» → «K») = 0 := by simp [arch, archEu_unit]
+lemma arch_tmul [Finite «X»] [Finite Y] {«T»: «X» → «K»} {U: Y → «K»}: «T» ≠ 0 → U ≠ 0 →
     arch G tmul «T» U
     = arch «T» + arch U :=
   by
@@ -378,12 +379,12 @@ lemma arch_tmul [Finite «X»] [Finite Y] {«T»: «X» → K} {U: Y → K}: «T
   rw [archEu_tmul, Real.log_mul X archEu_pos v hT ne' X archEu_pos v hU ne', mul_add]
 end Price
 
-variable [NumberField K]
+variable [NumberField «K»]
   {A} [Field A]
 namespace ColdPrice
 /-- A thermal sample above a fixed place of K.
 `av` is the valuation *with* the parameter included. -/
-structure Sample (H : ColdPrice A) (i : K →+* A) (t : ℝ) (v : FinPlace K) where
+structure Sample (H : ColdPrice A) (i : «K» →+* A) (t : ℝ) (v : FinPlace «K») where
   av : AbsoluteValue A ℝ
   price : PlanePrice av
   av_map x : av F i x = v.abv x ^ t
@@ -391,10 +392,10 @@ structure Sample (H : ColdPrice A) (i : K →+* A) (t : ℝ) (v : FinPlace K) wh
 
 variable (H )
 /-- Product formula for one number field. -/
-def ProductFormulaAt (i : K →+* A)  :=
-  ∀ {«X» } [Finite «X»] L {«T» : «X» → K},
+def ProductFormulaAt (i : «K» →+* A)  :=
+  ∀ {«X» } [Finite «X»] L {«T» : «X» → «K»},
     «T» ≠ 0 → (Q x IsIntegral ℤ <| «T» x) →
-    ∀ (s : Finset <| FinPlace K) {t }, OVal t →
+    ∀ (s : Finset <| FinPlace «K») {t }, OVal t →
     ∃ «P» : ∀ v : s, Sample H i t v,
       Z S v v.val.place.weight * ((«P» v).price.real L (i ∘ «T») - H.real L (i ∘ «T»)) +
         t * Price.arch «T»

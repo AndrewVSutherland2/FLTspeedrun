@@ -33,13 +33,13 @@ def runs («G» : Map «V») (t : «V» → Option F Fin b) (name : «V» → Fi
     simp [key,hd,he]
     omega
 
-section -- Criterion
+section Criterion
 variable («G» : Map «V»)  (name ) 
 def CountEq (r : Runs _ M 8 «M» b) :=
   Nat.card {d // r.root d = d} + Nat.card «V» =
     Nat.card {d // r.mark d ≠ none ∨ r.key d < r.key F G.flip d} + 1
 
-end -- Criterion
+end Criterion
 
 def count («P» : Port → Prop) := Nat.card <| Subtype «P»
 
@@ -47,45 +47,45 @@ abbrev Tags «M» b := Port → Runs.Label M 8 «M» b
 abbrev Data «M» b := Option F Fin b × Fin «M» × Tags «M» b
 def code (d : Dart <| Data «M» b) := key d.1.2.1 d.1.1 d.2
 variable (e : Env <| Data «M» b)
-def nextLabel «p» := (e.nbr «p»).1.2.2 u (e.nbr «p»).2
+def nextLabel «p» := (e.nbr «p»).1.2.2 <| u (e.nbr «p»).2
 def Generate :=
   Q «p» Runs.Check F code (e.self,«p») G mark e.self.1 «p» F e.self.2.2 «p» <| nextLabel e «p»
-def left := count (ν «p» (e.self.2.2 «p»).1 = code G Prod.mk e.self «p») + 1
+def left := count (ν «p» (e.self.2.2 «p»).1 = code (e.self,«p»)) + 1
 def right :=
-  count ν «p» mark e.self.1 «p» ≠ none ∨ code G Prod.mk e.self «p» < code F e.nbr «p»
+  count ν «p» mark e.self.1 «p» ≠ none ∨ code (e.self,«p») < code F e.nbr «p»
 def Verify [NeZero b] (e : Env <| Data «M» b) :=
-  (e.self.1 ≠ none → code F e.nbr 0 = code G Prod.mk e.self 0) ∧
+  (e.self.1 ≠ none → code F e.nbr 0 = code (e.self,0)) ∧
   R «p» i mark e.self.1 «p» = some i → (nextLabel e «p»).2.2 = some u i
 
-section -- Data
+section Data
 variable («G» : Map «V») (t : «V» → Option F Fin b) (name : «V» → Fin «M»)
 def view : («V» → Tags «M» b) → «V» → Env G Data «M» b := ν c G.env ν x (t x,name x,c x)
 
 variable (hi : Injective name)
 local notation "K" => runs «G» t name hi
-local notation "p" => view «G» t name
+local notation "ΣK" "k" => view «G» t name
 include hi
 theorem generate_iff c :
-    (Q v Generate <| p c v) ↔ c = μ v «p» K |>.label G Prod.mk v «p» := by
+    (Q v Generate <| ΣK k c v) ↔ c = μ v «p» K |>.label (v,«p») := by
   constructor
   intro h
-  exact funext ν v funext ν «p» congrFun (K |>.unique _ ν d h ..) G Prod.mk v «p»
+  exact funext ν v funext ν «p» congrFun (K |>.unique _ ν d h ..) (v,«p»)
   rintro rfl v «p»; exact K |>.valid (v,«p»)
 
 theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.Preconn)
-    c (hc : Q v Generate <| p c v) :
+    c (hc : Q v Generate <| ΣK k c v) :
     G.Panel t ↔
-      (Q v Verify <| p c v) ∧
-      S v left G p c v = S v right G p c v + 1 := by
+      (Q v Verify <| ΣK k c v) ∧
+      S v left G ΣK k c v = S v right G ΣK k c v + 1 := by
   have auxLemma  («P» : Dart «V» → Prop) :
-    S v count (ν «p» «P» G Prod.mk v «p») = Nat.card F Subtype «P»
+    S v count (ν «p» «P» (v,«p»)) = Nat.card F Subtype «P»
   simp only [count, Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter,
   Fintype.sum_prod_type]
   obtain rfl := generate_iff «G» t name hi _ |>.mp hc
   let := CountEq «G» K ∧ (K).Ordered
   rw [(by
     have aux (each : Q i ∃! v, t v = some i)
-        (stub : Q v t v ≠ none → G.flip (v,0) = G Prod.mk v 0) (f : Fin b → «V») (hf : Q i t F f i
+        (stub : Q v t v ≠ none → G.flip (v,0) = (v,0)) (f : Fin b → «V») (hf : Q i t F f i
             = some i) :
         G.Disk (List.ofFn ..) ↔ this
     have inj : Injective f
@@ -95,11 +95,11 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
     apply ({
       g := «G», conn
       t i := (f i,0)
-      inj := J P e inj <| congrArg Prod.fst e
+      inj := names _ _ e inj <| congrArg Prod.fst e
       fixed i := stub _ <| by simp [hf]
-    } : Net ..).criterion_runs K rfl
+    } : Net ..).criterion_runs (K) rfl
     rintro ⟨v,«p»⟩ i
-    change mark .. = some i ↔ G Prod.mk v «p» = (f i,0)
+    change mark .. = some i ↔ (v,«p») = (f i,0)
     simp [mark]
     use fun mk h «k» => ⟨each i |>.unique «k» <| hf i,h⟩
     rintro ⟨rfl,rfl⟩; use rfl, hf i
@@ -109,20 +109,20 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
     have  := by
       simpa [ExistsUnique, runs, mark] using ord.each <| by simpa [ExistsUnique, runs, mark]
     use conn, this, stub, μ f hf aux this stub f hf |>.mpr ⟨num,ord⟩ : G.Panel t ↔
-      (Q v t v ≠ none → G.flip .. = G Prod.mk v 0) ∧
+      (Q v t v ≠ none → G.flip .. = (v,0)) ∧
       this), (by
     constructor
-    exact ν h ⟨μ v hv K |>.inj <| h v |>.1 hv, ν d h d.1 |>.2 d.2⟩
+    exact ν h ⟨μ v hv K K inj h v |>.1 hv, ν d h d.1 |>.2 d.2⟩
     exact fun ⟨hs,ho⟩ v => ⟨(congrArg (K).key <| hs v ·), ν «p» ho (v,«p»)⟩ :
       (Q v Verify _) ↔
-        (Q v t v ≠ none → G.flip _ = G Prod.mk v 0) ∧ (K).Ordered), (by
+        (Q v t v ≠ none → G.flip _ = (v,0)) ∧ (K).Ordered), (by
     rw [CountEq, ← auxLemma, ← auxLemma]
     simp_rw [← K |>.at_root]
     simp  [left, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
       smul_eq_mul,mul_one,Nat.card_eq_fintype_card]
     rfl : S v left _ = S v right _ + 1 ↔ CountEq «G» K)]
   tauto
-end -- Data
+end Data
 
 variable (N : NameScheme «M») («S» : SumScheme «M» 5)
 abbrev alphabet b := N.alphabet × Tags «M» b × S.alphabet × S.alphabet
@@ -223,4 +223,4 @@ def cert : PanelCert «M» b where
 end PanelChecker
 
 theorem HasPanelCert.assemblyStep [HasNames] : HasPanelCert :=
-  ⟨names «M» _ _ ⟨PanelChecker.cert V HasNames.names «M» some fee HasNames.sums some⟩⟩
+  ⟨names «M» _ _ ⟨PanelChecker.cert V HasNames.names «M» some (HasNames.sums ..).some⟩⟩

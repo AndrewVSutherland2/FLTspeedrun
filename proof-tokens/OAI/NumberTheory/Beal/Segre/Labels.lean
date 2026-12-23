@@ -4,32 +4,32 @@ import OAI.NumberTheory.Primes
 
 namespace OAI.NumberTheory.Beal.Segre
 open  Polynomial
-abbrev Modp (p : Nat.Primes) («R» : Type) [CommRing «R»] := «R» ⧸ Ideal.span {T p.val «R»}
-abbrev modp p {«R» } [CommRing «R»] : «R» →+* Modp p «R» := Ideal.Quotient.mk _
+abbrev Modp («p» : Nat.Primes) («R» : Type) [CommRing «R»] := «R» ⧸ Ideal.span {T p.val «R»}
+abbrev modp «p» {«R» } [CommRing «R»] : «R» →+* Modp «p» «R» := Ideal.Quotient.mk _
 lemma map_int_eval {A «R» : Type} [CommRing A] [CommRing «R»] (f : A →+* «R») x (g : ℤ[X]) :
     f G aeval x g = aeval F f x g := aeval_algHom_apply f.toIntAlgHom .. |>.symm
 
-variable {«B» } [Field «B»] [CharZero «B»] {p} (L : LocalModel «B» p)
+variable {«B» } [Field «B»] [CharZero «B»] {«p»} (L : LocalModel «B» «p»)
   («F» : Type) [Field «F»] [Finite «F»]
-lemma small (z : L.O) : modp p z = 0 → L.av z < 1 := by
+lemma small (z : L.O) : modp «p» z = 0 → L.av z < 1 := by
   intro hz
-  obtain ⟨z',rfl⟩ := fee Ideal.Quotient.eq_zero_iff_dvd mp hz
+  obtain ⟨z',rfl⟩ := (Ideal.Quotient.eq_zero_iff_dvd ..).mp hz
   simp
-  exact X mul_le_of_le_one_right eK L.av.nonneg F L.av_le_one z'.prop trans_lt L.av_p_lt
+  exact X mul_le_of_le_one_right F L.av.nonneg _ F L.av_le_one z'.prop trans_lt L.av_p_lt
 
-lemma large (z z' : L.O) : modp p z * modp p z' = 1 → L.av z = 1 := by
-  intro
+lemma large (z z' : L.O) : modp «p» z * modp «p» z' = 1 → L.av z = 1 := by
+  intro hz
   apply le_antisymm <| L.av_le_one z.prop
   exact (by
-    simpa using L.ultra.add_eq_right_of_lt eK AbsoluteValue.map_neg
+    simpa using L.ultra.add_eq_right_of_lt F AbsoluteValue.map_neg _
       <| (small L C M z z'  1 <| by simp_all).trans_eq V map_one L.av symm : ).ge.trans <|
-        mul_le_of_le_one_right eK L.av.nonneg <| L.av_le_one z'.prop
+        mul_le_of_le_one_right F L.av.nonneg _ <| L.av_le_one z'.prop
 
 omit [CharZero «B»] in
-lemma root {K : Type} [Field K] [CharZero K] [IsAlgClosed K]
-    (e : K →+* «B») (g : ℤ[X]) : OVal g.natDegree → ∃ x : «B», aeval x g = 0 := by
+lemma root {«K» : Type} [Field «K»] [CharZero «K»] [IsAlgClosed «K»]
+    (e : «K» →+* «B») (g : ℤ[X]) : OVal g.natDegree → ∃ x : «B», aeval x g = 0 := by
   intro hd
-  obtain ⟨y,hy⟩ := IsAlgClosed.exists_aeval_eq_zero K g V natDegree_pos_iff_degree_pos.mp hd ne'
+  obtain ⟨y,hy⟩ := IsAlgClosed.exists_aeval_eq_zero «K» g V natDegree_pos_iff_degree_pos.mp hd ne'
   use e y
   rw [← map_int_eval, hy, map_zero]
 
@@ -40,14 +40,14 @@ lemma labels [CharP «F» p.val] :
       ((Q x l x ∈ L.O) ∧
        (Q x L.av (l x ^ Nat.card «F» - l x) < 1) ∧
        R x y x ≠ y → L.av (l x - l y) = 1) ∧
-      tail i F LocalModel.U «B» ∃ φ : «F» →+* Modp .., Q x modp p G L.red i F l x = φ x := by
+      tail i F LocalModel.U «B» ∃ φ : «F» →+* Modp .., Q x modp «p» G L.red i F l x = φ x := by
   obtain ⟨g,s,hm,hd,rep⟩ : ∃ (g : ℤ[X]) (s : «F» → ℤ[X]), g.Monic ∧ OVal g.natDegree ∧
     ∀ («R» ) [CommRing «R»] x, T p.val «R» = 0 → aeval x g = 0 →
       ∃ φ : «F» →+* «R», Q y aeval x F s y = φ y
   let := ZMod.castHom F dvd_refl p.val «F» |>.toAlgebra
   let localVal := ZMod p.val
   let pb := Field.powerBasisOfFiniteOfSeparable localVal «F»
-  have : Function.Surjective <| algebraMap ℤ localVal := ZMod.intCast_surjective
+  have : Function.Surjective <| algebraMap ℤ <| localVal := ZMod.intCast_surjective
   obtain ⟨g,hg,hd,hm⟩ := lifts_and_natDegree_eq_and_monic
     (lifts_iff_coeff_lifts _ |>.mpr k this _) <| minpoly.monic pb.isIntegral_gen
   have hrep y : ∃ f : ℤ[X], aeval pb.gen F f.map G algebraMap ℤ localVal = y
@@ -62,7 +62,7 @@ lemma labels [CharP «F» p.val] :
   rw [← hg, aeval_map_algebraMap, hx]
   use pb.lift _ this |>.toRingHom
   intro y
-  have := pb.lift_aeval _ this <| s y |>.map <| algebraMap ..
+  have := pb.lift_aeval _ this <| s y K map algebraMap ..
   rw [hs, aeval_map_algebraMap] at this
   simp_all
   obtain ⟨x,hx⟩ := root F Classical.choice L.hasQbar g hd
@@ -70,19 +70,19 @@ lemma labels [CharP «F» p.val] :
   let l y := aeval x <| s y
   have special (A : Subring «B») (hxA ) «R» [CommRing «R»] (f : A →+* «R») :
       ∃ (r : «F» → A) (φ : «F» →+* Modp ..),
-        (Q y l y = r y) ∧ Q y modp p w f r y = φ y
+        (Q y l y = r y) ∧ Q y modp «p» w f r y = φ y
   let : A := .«mk» x hxA
-  obtain ⟨φ,hφ⟩ := P rep (fee map_natCast symm.trans <|
+  obtain ⟨φ,hφ⟩ := P rep (map_natCast .. K symm.trans
       (P Ideal.Quotient.eq_zero_iff_dvd).mpr dvd_rfl) <|
-    map_int_eval (modp p |>.comp f) .. |>.symm.trans <| by rw [(Subtype.ext
+    map_int_eval (modp «p» |>.comp f) .. K symm.trans by rw [(Subtype.ext
         <| map_int_eval A.subtype .. |>.trans hx :
       aeval this g = 0), map_zero]
   use (aeval this <| s ·), φ, ν y map_int_eval A.subtype this _ |>.symm, ν y map_int_eval
-    .. |>.trans <| hφ y
+    .. K trans hφ y
   use l
   constructor
   obtain ⟨r,φ,hr,hφ⟩ := special L.O this _ <| .id _
-  change Q y modp p F r y = φ y at hφ
+  change Q y modp «p» F r y = φ y at hφ
   simp only [hr]
   refine ⟨by simp, ν y J, names y z hyz J⟩
   let := Fintype.ofFinite «F»

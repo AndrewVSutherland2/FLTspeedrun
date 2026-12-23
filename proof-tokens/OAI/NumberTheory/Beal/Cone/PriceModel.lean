@@ -3,32 +3,32 @@ import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
 
 namespace OAI.NumberTheory.Beal.Cone
 open OAI.NumberTheory.ExtendedRiemannHypothesis
-structure PriceAt K [Field K] where
-  av : AbsoluteValue K ℝ
+structure PriceAt «K» [Field «K»] where
+  av : AbsoluteValue «K» ℝ
   price : PlanePrice av
-  onto : J OVal x E a av a = x
+  onto : Q x OVal x → E a av a = x
 
 structure PriceModel where
-  K : Type
-  [field : Field K]
-  core : PriceAt K
+  «K» : Type
+  [field : Field «K»]
+  core : PriceAt «K»
 attribute [instance] PriceModel.field
 namespace PriceAt
-variable {K} [Field K] (p : PriceAt K)
+variable {«K»} [Field «K»] («p» : PriceAt «K»)
 theorem ultra : IsNonarchimedean p.av := p.price.ultra
 
 /-- The subring of integers. -/
-def int : Subring K where
+def int : Subring «K» where
   carrier := {a | p.av a ≤ 1}
   one_mem' := map_one p.av |>.le
   mul_mem'  ha hb :=
-    fee map_mul le.trans <| mul_le_of_le_one_left eK p.av.nonneg ha |>.trans hb
+    map_mul .. K le.trans mul_le_of_le_one_left F p.av.nonneg _ ha |>.trans hb
   zero_mem' := map_zero p.av |>.le.trans zero_le_one
-  add_mem'  ha hb := fee p.ultra «trans» <| max_le ha hb
+  add_mem'  ha hb := p.ultra .. K trans max_le ha hb
   neg_mem' {a} ha := p.av.map_neg a |>.le.trans ha
 
 theorem mem_int {a } : a ∈ p.int ↔ p.av a ≤ 1 := Iff.rfl
-abbrev lab : PriceModel := .«mk» K p
+abbrev lab : PriceModel := .«mk» «K» «p»
 end PriceAt
 
 namespace PriceModel

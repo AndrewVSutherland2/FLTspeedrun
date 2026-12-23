@@ -23,8 +23,8 @@ variable {«E»} [NormedAddCommGroup «E»] [NormedSpace ℝ «E»]
 centers on the two cuts. Each displayed cost accounts for one half of its symmetric placement. -/
 def ShiftedCrossingCost «E» [NormedAddCommGroup «E»]  :=
   R x y ‖x‖ = 1 → ‖y‖ = 1 → ∀ t «u» δ , OVal t → OVal «u» →
-    -(t ^ 2 + «u» ^ 2) < δ → δ < t ^ 2 + «u» ^ 2 → ∀ p m : «E»,
-    t + «u» ≤ max (t * ‖x - p‖ + «u» * ‖y - p‖ + ‖p‖ * Real.sqrt (t ^ 2 + «u» ^ 2 + δ))
+    -(t ^ 2 + «u» ^ 2) < δ → δ < t ^ 2 + «u» ^ 2 → ∀ «p» m : «E»,
+    t + «u» ≤ max (t * ‖x - «p»‖ + «u» * ‖y - «p»‖ + ‖«p»‖ * Real.sqrt (t ^ 2 + «u» ^ 2 + δ))
       (t * ‖x - m‖ + «u» * ‖-y - m‖ + ‖m‖ * Real.sqrt (t ^ 2 + «u» ^ 2 - δ))
 
 theorem eventually_cost_lt {x y z } {f g : «E» →L[ℝ] ℝ} {t «u» r } : ‖x‖ = 1 → ‖y‖ = 1 → HasFDerivAt
@@ -33,7 +33,7 @@ theorem eventually_cost_lt {x y z } {f g : «E» →L[ℝ] ℝ} {t «u» r } : �
   intro hx hy hf hg hz
   let := ‖z‖ * r
   let cost ε := t * ‖x - ε • z‖ + «u» * ‖y - ε • z‖ + ε * this
-  have along {a } {p : «E» →L[ℝ] ℝ} (h : HasFDerivAt _ p a) :
+  have along {a } {«p» : «E» →L[ℝ] ℝ} (h : HasFDerivAt _ «p» a) :
       HasDerivAt (fun ε : ℝ => ‖a - ε • z‖) ..
   simpa [HasLineDerivAt, sub_eq_add_neg] using h.hasLineDerivAt <| -z
   filter_upwards [(by
@@ -52,30 +52,30 @@ the shift equal to half their difference would improve both costs. -/
 theorem ShiftedCrossingCost.pair {x y } {f g : «E» →L[ℝ] ℝ}
     (cost : ShiftedCrossingCost «E») (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (hf : HasFDerivAt (‖·‖) f x) (hg : HasFDerivAt (‖·‖) g y)
-    {t «u» } (ht : OVal t) (hu : OVal «u») p m :
-    2 * (t * f p + «u» * g p) - ‖p‖ ^ 2 + (2 * (t * f m + «u» * (-g) m) - ‖m‖ ^ 2)
+    {t «u» } (ht : OVal t) (hu : OVal «u») «p» m :
+    2 * (t * f «p» + «u» * g «p») - ‖«p»‖ ^ 2 + (2 * (t * f m + «u» * (-g) m) - ‖m‖ ^ 2)
       ≤ 2 * (t ^ 2 + «u» ^ 2) := by
   let «S» := t ^ 2 + «u» ^ 2
   let gain (v : «E» →L[ℝ] ℝ) z := 2 * (t * f z + «u» * v z) - ‖z‖ ^ 2
   have hg'  := by
     simpa using hg.hasFDerivAt_norm_smul_neg <| show -1 < 0 by norm_num
   have bound {a z } {v : «E» →L[ℝ] ℝ} (h : HasFDerivAt _ v a)  := by
-    simpa using le_abs_self _ |>.trans <| v.le_of_opNorm_le
+    simpa using le_abs_self _ K trans v.le_of_opNorm_le
       F h.le_of_lipschitz lipschitzWith_one_norm z
   have «cap» {a v } (h : HasFDerivAt _ v a) z : gain v z ≤ 2 * «S»
   linarith [mul_le_mul_of_nonneg_left (bound (z := z) hf) ht.le,
     mul_le_mul_of_nonneg_left (bound (z := z) h) hu.le,
-    sq_nonneg C t «u», sq_nonneg <| t+«u»-‖z‖]
+    sq_nonneg <| t-«u», sq_nonneg <| t+«u»-‖z‖]
   by_contra!
-  let δ := (gain g p - gain (-g) m) / 2
+  let δ := (gain g «p» - gain (-g) m) / 2
   have hmin : -«S» < δ
   dsimp [δ]; linarith [«cap» hg' m]
   have : δ < «S»
-  dsimp [δ]; linarith [«cap» hg p]
+  dsimp [δ]; linarith [«cap» hg «p»]
   have dir {r v z } (hr : Z r) (hz : r < gain v z) :
       Real.sqrt r * ‖z‖ < t * f z + «u» * v z
   linarith [sq_nonneg <| Real.sqrt r - ‖z‖, Real.sq_sqrt hr]
-  obtain ⟨ε, h₁, h₂⟩ := ((eventually_cost_lt hx hy hf hg   (z := p)
+  obtain ⟨ε, h₁, h₂⟩ := ((eventually_cost_lt hx hy hf hg   (z := «p»)
     <| dir (show Z «S» + δ by linarith) <| by dsimp [δ]; linarith).and <| eventually_cost_lt hx
       (norm_neg y ▸ hy) hf hg'   (z := m)
     <| dir (show Z «S» - δ by linarith) <| by dsimp [δ]; linarith).exists
@@ -95,7 +95,7 @@ theorem ShiftedCrossingCost.lower [Nontrivial «E»] (cost : ShiftedCrossingCost
   have := cost.pair F norm_smul_inv_norm hx0
     F norm_smul_inv_norm (not_differentiableAt_norm_zero «E» <| · ▸ hy)
     w hx.hasFDerivAt.hasFDerivAt_norm_smul_pos inv_pos.mpr hp
-    w hy.hasFDerivAt.hasFDerivAt_norm_smul_pos inv_pos.mpr this hp this B x y C x y
+    w hy.hasFDerivAt.hasFDerivAt_norm_smul_pos inv_pos.mpr this hp this B x y <| x-y
   simp  [ hx.fderiv_norm_self, hy.fderiv_norm_self] at this
   linarith
 
@@ -107,10 +107,10 @@ theorem ShiftedCrossingCost.innerProductSpace [FiniteDimensional ℝ «E»]
   | inl  => simp [Subsingleton.elim x 0, Subsingleton.elim y 0]
   | inr  =>
     have := dense_differentiableAt_norm («E» := «E»)
-    have lower : ∀ p : «E» × «E», 2 * _ ≤ ‖p.1 + p.2‖ ^ 2 + ‖p.1 - p.2‖ ^ 2 :=
+    have lower : ∀ «p» : «E» × «E», 2 * _ ≤ ‖«p».1 + «p».2‖ ^ 2 + ‖«p».1 - «p».2‖ ^ 2 :=
       (this.prod this).induction (μ _ hp cost.lower hp.1 hp.2)
         <| isClosed_le (by fun_prop) <| by fun_prop
     have := lower (x + y, x - y)
     rw [(by rw [two_smul]; abel : x + y + C x y = T 2 ℝ • x), (by rw [two_smul]; abel : x + y -
       C x y = T 2 ℝ • y), norm_smul, norm_smul, Real.norm_ofNat] at this
-    linarith [lower G Prod.mk x y]
+    linarith [lower (x, y)]

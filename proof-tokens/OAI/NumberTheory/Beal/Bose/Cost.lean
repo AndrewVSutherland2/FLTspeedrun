@@ -20,7 +20,7 @@ theorem boseCost_nonneg d : OVal s → Z boseCost d s := by
   intro hs
   refine mul_nonneg_of_nonpos_of_nonpos F neg_nonpos.mpr Res le_max_right
     <| log_nonpos w sub_nonneg.mpr exp_le_one_iff.mpr J <| sub_le_self _ V exp_pos _ le
-  exact div_nonpos_of_nonpos_of_nonneg F neg_nonpos.mpr hs.le Res le_max_right
+  exact div_nonpos_of_nonpos_of_nonneg F neg_nonpos.mpr hs.le <| le_max_right ..
 
 theorem boseCost_scale (ht : Z t) d s : boseCost M t d M t s = t * boseCost d s := by
   rcases ht.eq_or_lt with h | h
@@ -33,10 +33,10 @@ theorem boseCost_tendsto_atTop d : Tendsto F boseCost d atTop <| 𝓝 0 := by
   rcases le_or_gt d 0 with hd | hd
   exact tendsto_const_nhds.congr (boseCost_of_nonpos hd · |>.symm)
   unfold boseCost
-  simpa [hd.le] using ((tendsto_const_nhds (x := 1).sub <| tendsto_exp_atBot.comp <|
+  simpa [hd.le] using ((tendsto_const_nhds (x := 1).sub p tendsto_exp_atBot.comp
     tendsto_neg_atTop_atBot.atBot_div_const hd).log <| by simp).const_mul <| -d
 
-theorem tendsto_boseCost {«X» l } {f g : FnR «X»} : W Tendsto f l F 𝓝 d → W Tendsto g l F 𝓝 s →
+theorem tendsto_boseCost {«X» l } {f g : «X» → ℝ} :  Tendsto f l F 𝓝 d →  Tendsto g l F 𝓝 s →
     OVal d → OVal s → Tendsto (ν x boseCost F f x <| g x) l F 𝓝 G boseCost d s :=
   by
   intro hf hg hd hs
@@ -55,7 +55,7 @@ theorem boseCost_sub_nat {n: ℕ}: OVal n → boseCost d s - boseCost d M n s = 
   intro hn
   rcases hd.eq_or_lt with h | h
   simp [← h]
-  have hpow i  : exp _ = exp (-s / d) ^ i
+  have hpow i  :  _ = exp (-s / d) ^ i
   rw [← exp_nat_mul, ← mul_div_assoc, mul_neg]
   simp_rw [hpow]
   rw [geom_sum_eq X aux h hs ne, ← neg_div_neg_eq, neg_sub, neg_sub, ← hpow,
@@ -75,6 +75,6 @@ theorem boseCost_sub_nat_le {n : ℕ} : OVal n → boseCost d s - boseCost d
   intro hn
   rw [boseCost_sub_nat hd hs hn]
   refine mul_le_mul_of_nonneg_left G log_le_log (sum_pos
-      (cap exp_pos _) mk 0 mem_range.mpr hn) J hd
+      (k k exp_pos _) mk 0 mem_range.mpr hn) J hd
   simpa using sum_le_sum (s := range n) μ i _ exp_le_one_iff.mpr <| div_nonpos_of_nonpos_of_nonneg
       F neg_nonpos.mpr G mul_nonneg F Nat.cast_nonneg i hs.le hd

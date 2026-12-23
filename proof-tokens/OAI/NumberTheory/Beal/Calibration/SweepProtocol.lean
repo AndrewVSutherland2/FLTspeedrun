@@ -5,15 +5,15 @@ noncomputable section
 open NumberField   Matrix
 namespace OAI.NumberTheory.Beal.Calibration
 open Cone ProbeCalculus
-variable {K} [Field K] [NumberField K] {q A «J»}
+variable {«K»} [Field «K»] [NumberField «K»] {q A «J»}
 namespace SweepData
 /-- Alphabet of noise symbols. -/
-structure Noise (K : Type) [Field K] where
+structure Noise («K» : Type) [Field «K»] where
   α : Type
   [fin : Finite α] [ne : Nonempty α]
-  play : α → 𝓞 K
+  play : α → 𝓞 «K»
 attribute [instance] Noise.fin Noise.ne
-variable [Fintype A] (s : SweepData K q A «J») (n : Noise K)
+variable [Fintype A] (s : SweepData «K» q A «J») (n : Noise «K»)
 /-- Independent noise on every coordinate. -/
 abbrev noise : Env <| Fin q × A → n.α := .pi k .atom s.P.angle.mid n.α
 abbrev Assign := s.P.Assign × (Fin q × A → n.α)
@@ -21,14 +21,14 @@ abbrev context : Env <| s.Assign n := s.P.env.prod <| s.noise n
 variable (i )
 /-- Vector of pure outputs. -/
 def output x a   := s.P.out a i x
-def Noise.vec (z : Fin q × A → n.α) (a : A)  := n.play <| z (i, a)
+def Noise.vec (z : Fin q × A → n.α) a   := n.play <| z (i, a)
 
 /-- Vector of noisy outputs. -/
 def mix (y : s.Assign n)  := s.output i y.1 + n.vec i y.2
 theorem noise_typed {Y } (f : _ → Y) : s.noise n |>.Typed s.P.angle.mid f :=
-  J P h congrArg f <| funext (h · le_rfl)
+  names _ _ h congrArg f <| funext (h · le_rfl)
 theorem context_typed {Y } (f : s.Assign n → Y) : s.context n |>.Typed s.P.angle.all f :=
-  J P h congrArg f <| Prod.ext G s.P.typed id h.1
+  names _ _ h congrArg f <| Prod.ext G s.P.typed id h.1
     <| s.noise_typed n id |>.mono s.P.angle.mid_le h.2
 
 variable {ι} {«u» : Ultrafilter ι} (L : Series «u»)
@@ -61,19 +61,19 @@ structure NoiseBound c e  where
       i a :
     W.HasTapMod s.P.angle.cut F s.depth a 0
       μ «k» «w» (s.B *ᵥ s.mix n i G y «k» «w») a
-  bound : fee s.noisy Bound G s.jointBasal n L <| Asymptotic.const «u» <| s.entropy c e
+  bound : s.noisy .. |>.Bound G s.jointBasal n L <| Asymptotic.const «u» <| s.entropy c e
 
 /-- Tagging scheme. -/
 structure Tags where
   markers : s.OnPacket L
   N : ℕ
   [ne : NeZero N]
-  probe : «J» → ℝ → Probe L s.P.angle.mid k ModO K N
+  probe : «J» → ℝ → Probe L s.P.angle.mid k ModO «K» N
 attribute [instance] Tags.ne
 variable {s L} (t : s.Tags L) [DecidableEq A] [Fintype «J»]
 section
-variable (s : SweepData K q A «J»)
-abbrev OnAtom (n : Noise K) (L : Series «u») :=
+variable (s : SweepData «K» q A «J»)
+abbrev OnAtom (n : Noise «K») (L : Series «u») :=
   Read L k Env.atom s.P.angle.mid n.α
 
 /-- Single letter of noise observed at base depth. -/

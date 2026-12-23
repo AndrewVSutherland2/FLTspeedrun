@@ -1,7 +1,7 @@
 import Factor
 import Height
-import OAI.M21
-import OAI.M31
+import OAI.M23
+import OAI.M33
 import OAI.M38
 import OAI.M40
 import OAI.NumberTheory.Beal.Cyclic.Bridge
@@ -18,15 +18,15 @@ open OAI.NumberTheory.Transcendence.Tensor.Diagonal
 /-- Fermat's Last Theorem for all natural exponents greater than two. -/
 theorem _root_.fermatLastTheorem : FermatLastTheorem := by
   apply FermatLastTheorem.of_odd_primes
-  intro p hp ho
+  intro «p» hp ho
   rcases (by
     have := hp.two_le
     obtain ⟨⟩ := ho
-    omega : p = 3 ∨ 5 ≤ p) with rfl | h
+    omega : «p» = 3 ∨ 5 ≤ «p») with rfl | h
   exact fermatLastTheoremThree
   apply fermatLastTheoremWith_of_fermatLastTheoremWith_coprime
   intro a b c ha hb _ hg eq
-  have : a^p |>.Coprime <| b^p
+  have : a^«p» K Coprime b^«p»
   apply Nat.coprime_of_dvd
   intro q hq qa qb
   exact hq.not_dvd_one <| hg ▸ by

@@ -72,6 +72,7 @@ RE_URL_TAIL = re.compile(r"(?:/[A-Za-z0-9._~+-]+)+")
 RE_PLACEHOLDER = re.compile(r"\{\{\s*([a-z0-9_]+)\s*\}\}")
 RE_PLAIN_NAME = re.compile(r"[A-Za-z0-9._-]{1,60}")
 RE_BOARD_ID = re.compile(r"[a-z][a-z0-9]{0,19}")    # reaches ids, URLs and file names
+RE_TAG = re.compile(r"[a-z][a-z0-9]{0,19}-\d{4}")   # the release of a record
 
 
 class BuildError(Exception):
@@ -635,6 +636,18 @@ def derive_entries(records: list, order: list, times: dict) -> dict:
     return out
 
 
+def corrected(r: Record, content: dict) -> Record:
+    """The record with the corrections of content.toml: a submitter is shown under another name,
+    or a phrase of the summary is replaced. The release of a record cannot be edited, so what it
+    says stays as it was. A correction that finds nothing to correct does nothing."""
+    fix = content.get("corrections", {})
+    submitter = fix.get("submitters", {}).get(r.submitter, r.submitter)
+    summary = r.summary
+    if r.tag in fix.get("summaries", {}):
+        summary = clean_text(summary.replace(*fix["summaries"][r.tag]), TEXT_LIMITS["summary"])
+    return dataclasses.replace(r, submitter=submitter, summary=summary)
+
+
 def load_records(root: Path, content: dict, diag: Diagnostics) -> list[Board]:
     """The leaderboards that have a directory under root, in the order of boards.order."""
     order = content["boards"]["order"]
@@ -660,6 +673,7 @@ def load_records(root: Path, content: dict, diag: Diagnostics) -> list[Board]:
     for b, records in loaded:
         records = [r if r.entry is not None else dataclasses.replace(r, entry=derived[(b, r.n)])
                    for r in records]
+        records = [corrected(r, content) for r in records]
         # An entry is one submission, and a submission sets at most one record on a board. The
         # entry also names the record's row on the page (#main-17), so it must be unique there.
         holder: dict = {}
@@ -1607,6 +1621,26 @@ def check_boards(boards: dict, name: str) -> None:
                                  % (where, key))
 
 
+def check_corrections(fix, name: str) -> None:
+    """[corrections] of the content file, which may be absent: see corrected()."""
+    def plain(text, limit):
+        return isinstance(text, str) and text != "" and clean_text(text, limit) == text
+
+    if not isinstance(fix, dict) or not set(fix) <= {"submitters", "summaries"} or not all(
+            isinstance(table, dict) for table in fix.values()):
+        raise BuildError("%s: [corrections] may hold the tables submitters and summaries" % name)
+    limit = TEXT_LIMITS["submitter"]
+    for old, new in fix.get("submitters", {}).items():
+        if not plain(old, limit) or not plain(new, limit):
+            raise BuildError("%s: corrections.submitters: %s must be a plain name and give a plain name"
+                             % (name, short(old)))
+    for tag, pair in fix.get("summaries", {}).items():
+        if not RE_TAG.fullmatch(tag) or not isinstance(pair, list) or len(pair) != 2 or not all(
+                plain(text, TEXT_LIMITS["summary"]) for text in pair):
+            raise BuildError("%s: corrections.summaries: %s must be a release tag BOARD-NNNN and give the "
+                             "published and the corrected phrase" % (name, short(tag)))
+
+
 def load_content(path: Path) -> dict:
     name = path.name
     try:
@@ -1643,6 +1677,7 @@ def load_content(path: Path) -> dict:
         raise BuildError("%s: leaderboard.recent must be an integer from 1 to %d"
                          % (name, MAX_RECENT))
     check_boards(content["boards"], name)
+    check_corrections(content.get("corrections", {}), name)
     for key, value in labels.items():
         if key in MONTH_KEYS:
             if not isinstance(value, list) or len(value) != 12 or not all(

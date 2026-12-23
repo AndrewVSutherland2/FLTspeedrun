@@ -1294,6 +1294,57 @@ class ContentFile(unittest.TestCase):
         self.assertRejects("recent = 4", "recent = 0", "leaderboard.recent")
 
 
+class Corrections(Case):
+    """[corrections] of content.toml: the page shows a corrected name or phrase."""
+
+    FIX = ('[corrections.submitters]\n"team-bot" = "Ada <L>"\n\n[corrections.summaries]\n'
+           'main-0001 = ["team-bot\'s", "Ada\'s"]\naxioms-0099 = ["x", "y"]\n\n')
+
+    def content(self, tmp: str, fix: str) -> Path:
+        text = CONTENT.read_text(encoding="utf-8")
+        head, rest = text.split("[corrections.submitters]", 1)
+        for name in ("style.css", "site.js"):
+            shutil.copy(SITE / name, Path(tmp) / name)
+        path = Path(tmp) / "content.toml"
+        path.write_text(head + fix + rest[rest.index("[chart]"):], encoding="utf-8")
+        return path
+
+    def test_names_and_phrases_are_replaced_everywhere(self):
+        main = [main_record(0, 1000, "2026-12-14"), main_record(1, 900, "2026-12-15"),
+                main_record(2, 800, "2026-12-16")]
+        main[0]["submitter"] = "team-bot 2"                      # another name: left alone
+        main[1]["summary"] = main[2]["summary"] = "Uses team-bot's lemma."
+        main[2]["submitter"] = "team-bot"
+        with tempfile.TemporaryDirectory() as tmp:
+            records, out = Path(tmp) / "records", Path(tmp) / "out"
+            write_records(records, main)
+            page, diag = build_to(records, out, self.content(tmp, self.FIX), strict=True)
+            shown = json.loads((out / "records.json").read_text(encoding="utf-8"))["boards"]["main"]
+        self.assertEqual(diag.warnings, [])
+        self.assertEqual([r["submitter"] for r in shown], ["team-bot 2", "A. Tester", "Ada <L>"])
+        self.assertEqual([r["summary"] for r in shown],
+                         ["Record 0.", "Uses Ada's lemma.", "Uses team-bot's lemma."])
+        self.assertIn("&lt;L&gt;", page)                       # escaped like any other name
+        self.assertNotIn("<L>", page)
+
+    def test_the_table_is_optional_and_checked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertNotIn("corrections", build.load_content(self.content(tmp, "")))
+            for fix in ('[corrections.names]\na = "b"\n', '[corrections.submitters]\na = ""\n',
+                        '[corrections.submitters]\na = 1\n', '[corrections.submitters]\na = " b"\n',
+                        '[corrections.summaries]\nmain-1 = ["a", "b"]\n',
+                        '[corrections.summaries]\nmain-0001 = "a"\n',
+                        '[corrections.summaries]\nmain-0001 = ["", "b"]\n',
+                        '[corrections]\nsubmitters = 3\n'):
+                with self.assertRaises(build.BuildError, msg=fix) as caught:
+                    build.load_content(self.content(tmp, fix))
+                self.assertIn("corrections", str(caught.exception))
+
+    def test_the_account_of_the_owner_is_shown_by_name(self):
+        content = build.load_content(CONTENT)
+        self.assertEqual(content["corrections"]["submitters"], {"AVSagents": "Andrew Sutherland"})
+
+
 class Shapes(unittest.TestCase):
     """Record sets of other sizes render, in both chart modes."""
 

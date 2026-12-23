@@ -64,6 +64,7 @@ jobs:
             --max-time 120 --output "$RUNNER_TEMP/actionlint.tar.gz" "$url"
           echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check --quiet -
           tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
-          # actionlint 1.7.12 predates the "queue" key of concurrency (used by record.yml).
+          # actionlint 1.7.12 predates the "queue" key of concurrency (used by the
+          # record and page workflows).
           "$RUNNER_TEMP/actionlint" -color -ignore 'unexpected key "queue" for "concurrency" section'
           shellcheck .github/scripts/*.sh

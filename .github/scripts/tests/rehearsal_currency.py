@@ -3,7 +3,7 @@
 rehearsal_currency.py -- a rehearsal of the per-board rule on local copies, with the real code: the
 gate and the report of judge.yml (fltci.py gate and report, with judge/check_source.py on commits and
 trees only), the marker of stale.yml (fltci.py mark-stale), and the plan and the metadata of
-record.yml (fltci.py plan-record, fltci.py commit-objects and judge/check_source.py --extract), on
+record.yml (fltci.py plan-record and plan-board, commit-objects and judge/check_source.py --extract), on
 pull requests against a local copy of this repository.  GitHub is replaced by a small stand-in that
 keeps state (MiniGitHub): it answers from the local repository (refs, trees, comparisons) and keeps
 what the workflows write (statuses, comments, releases), so that a later step reads what an earlier
@@ -12,6 +12,8 @@ with git merge-tree, as GitHub makes it.  The build and the judge jobs are not r
 that the gate sends to be judged, the report reads a verdict "record" one below the current record.
 
   python3 -I .github/scripts/tests/rehearsal_currency.py [--keep DIR]
+
+rehearsal_parallel.py plays record runs that overlap, up to the page, on the same stand-in.
 
 Cases:
   (1) a record merged on board axioms leaves an open submission to main current, mergeable and
@@ -218,7 +220,12 @@ class Rehearsal:
         F.RETRY_DELAYS = (0, 0, 0)
         os.environ.pop("GITHUB_OUTPUT", None)
         os.environ.update(GITHUB_REPOSITORY=REPO, GITHUB_RUN_ID="1", DEFAULT_BRANCH="main", GITHUB_REF="refs/heads/main")
-        self.m0 = self.origin.rev("refs/heads/main")
+        # the seed: a submission that has a record on every board (entry 0)
+        root = self.origin.rev("refs/heads/main")
+        seed = {"%s/FLT.lean" % d: None for d in F.BOARDS.values()}         # a comment at its end
+        seed["submissions/seed.json"] = json.dumps({"submitter": "Seed", "models": [], "summary": "The seed."}) + "\n"
+        self.m0 = self.origin.commit(root, seed, "Seed")
+        self.origin.git("update-ref", "refs/heads/main", self.m0)
         self.lean = {d: [p for p in self.origin.git("ls-tree", "-r", "--name-only", self.m0, d).splitlines()
                          if p.endswith(".lean") and "/Rate" not in p and "Diagonal/" not in p]
                      for d in F.BOARDS.values()}
@@ -229,6 +236,7 @@ class Rehearsal:
         for board in F.BOARDS:
             self.publish(board, self.m0, self.score[board], entry=0)
         self.runs = 0
+        self.merged = 0                 # submissions after the seed: the entry number of the last one
 
     # --- the record store
     def publish(self, board, commit, score, entry):
@@ -327,11 +335,22 @@ class Rehearsal:
     def mark(self):
         return self.run(["mark-stale", "--work", self.work()])
 
-    def plan(self, merged):
-        tmp = os.path.join(self.tmp, "plan%d" % self.runs)
+    def temp(self, name):
+        """A new RUNNER_TEMP, as every job has its own."""
+        tmp = os.path.join(self.tmp, "%s%d" % (name, self.runs))
         os.makedirs(tmp)
-        code, text, out = self.run(["plan-record"], GITHUB_SHA=merged, GITHUB_EVENT_NAME="push", RUNNER_TEMP=tmp)
-        return code, text, json.loads(out.get("records") or "[]")
+        return tmp
+
+    def plan(self, merged):
+        """The plan of record.yml for a push, and that of record-board.yml for each of its boards."""
+        code, text, out = self.run(["plan-record"], GITHUB_SHA=merged, GITHUB_EVENT_NAME="push", BEFORE="",
+                                   RUNNER_TEMP=self.temp("plan"))
+        plans = []
+        for b in json.loads(out.get("boards") or "[]"):
+            one, more, got = self.run(["plan-board"], BOARD=b["board"], COMMIT=b["commit"], RUNNER_TEMP=self.temp("board"))
+            code, text = code or one, text + more
+            plans.append(dict(got, **b))
+        return code, text, plans
 
     def metadata(self, merged, directory):
         """record.yml, first step of the publish job: the files of the directory and the metadata."""
@@ -379,7 +398,10 @@ def record_case(r, case, number, board, judged_head):
           code == 0 and "metadata: %s" % r.meta[number] in text and meta is not None
           and json.loads(meta)["submitter"] == login.title()
           and json.loads(meta)["summary"] == "Rehearsal %d." % number, text[-300:])
-    r.publish(board, merged, r.score[board] - 1, entry=number)
+    r.merged += 1
+    check(case, "its entry number is %d: %d submissions were merged before it, the seed included" % (r.merged, r.merged),
+          [p.get("entry") for p in plans] == [str(r.merged)], plans)
+    r.publish(board, merged, r.score[board] - 1, entry=r.merged)
     return merged
 
 

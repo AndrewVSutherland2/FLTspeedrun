@@ -1,0 +1,269 @@
+# One leaderboard of a record run.  Called by record.yml, once for each leaderboard that the run is
+# responsible for, with the commit of main that is the submission.
+#
+# record.yml lets only one run of a leaderboard in here at a time (group record-BOARD).  So the plan
+# job can settle the current record, the next record number and the score to beat, and they
+# hold until the publication.  The publish job has a group of its own as well (publish-BOARD) and
+# checks the record store again just before it publishes.  If two runs of a leaderboard were
+# ever let in together, one of them would fail there and publish nothing.
+#
+# Records of other leaderboards may be published meanwhile.  They change nothing here: the entry
+# number of a submission follows from the history of main (fltci.py, entry_for).
+#
+# The board tokens is ranked by the source tokens of its directory, which the plan job counts from
+# git objects (judge/flttokens.py) and hands to the judge; its source rules are checked by
+# judge/check_source.py before the build and again here.
+#
+# Nothing a pull request ran is reused.  The proof is built again from the commit in the
+# sandbox, and the export is verified again exactly as judge.yml does.  A record is
+# published only if the export is valid and its score is strictly smaller than the
+# current record of its board.  The record is a release, tag BOARD-NNNN on the commit, with
+# the assets record.json, export.ndjson.zst and verdict.json.  No workflow pushes to main.
+#
+# A record is credited to the submitter named in the metadata of its commit: the one file
+# under submissions/ that the commit adds or changes relative to its first parent.  A
+# commit from before submissions/ existed has its metadata in submission.json at its top.
+name: FLTspeedrun record of one leaderboard
+
+on:
+  workflow_call:
+    inputs:
+      board:
+        description: The leaderboard.
+        type: string
+        required: true
+      commit:
+        description: Full SHA of the commit of main that is the submission (from the plan of record.yml).
+        type: string
+        required: true
+      publish:
+        description: Publish a record if the proof is valid and strictly smaller than the current record.
+        type: boolean
+        required: true
+      ref:
+        description: The commit that a maintainer named in a run by hand, or empty.
+        type: string
+        default: ''
+      expect-record:
+        description: As in record.yml.
+        type: string
+        default: ''
+      date:
+        description: As in record.yml.
+        type: string
+        default: ''
+      label:
+        description: As in record.yml.
+        type: string
+        default: ''
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      publish: ${{ steps.plan.outputs.publish }}
+      next: ${{ steps.plan.outputs.next }}
+      threshold: ${{ steps.plan.outputs.threshold }}
+      date: ${{ steps.plan.outputs.date }}
+      metadata: ${{ steps.plan.outputs.metadata }}
+      tokens: ${{ steps.plan.outputs.tokens }}
+      entry: ${{ steps.plan.outputs.entry }}
+      pull_request: ${{ steps.plan.outputs.pull_request }}
+      dir: ${{ steps.plan.outputs.dir }}
+      artifact: ${{ steps.plan.outputs.artifact }}
+      builds: ${{ steps.plan.outputs.builds }}
+    steps:
+      - name: Check out the judge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare the commit with the current record
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BOARD: ${{ inputs.board }}
+          COMMIT: ${{ inputs.commit }}
+          INPUT_REF: ${{ inputs.ref }}
+          INPUT_BOARD: ${{ inputs.board }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+          INPUT_EXPECT: ${{ inputs.expect-record }}
+          INPUT_DATE: ${{ inputs.date }}
+        run: python3 -I .github/scripts/fltci.py plan-board
+
+  build:
+    name: Build
+    needs: plan
+    if: needs.plan.outputs.mode != 'none'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build.yml
+    with:
+      trusted-ref: ${{ github.sha }}
+      proof-ref: ${{ inputs.commit }}
+      builds: ${{ needs.plan.outputs.builds }}
+
+  # Also runs if the build failed: it then fails on its own, because the export is missing.
+  publish:
+    name: Verify and publish
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.mode != 'none' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    concurrency:
+      group: publish-${{ inputs.board }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: write   # create the release and its tag; nothing is pushed to a branch
+      actions: read     # the artifact of the build job
+    env:
+      PROOF_SHA: ${{ inputs.commit }}
+      BOARD: ${{ inputs.board }}
+      PROOF_DIR: ${{ needs.plan.outputs.dir }}
+      MODE: ${{ needs.plan.outputs.mode }}
+      PUBLISH: ${{ needs.plan.outputs.publish }}
+      NEXT: ${{ needs.plan.outputs.next }}
+      METADATA: ${{ needs.plan.outputs.metadata }}
+      # the entry number of the submission, the same on every board of its commit (plan job)
+      ENTRY: ${{ needs.plan.outputs.entry }}
+    steps:
+      - name: Check out the judge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The statistics shown on the leaderboard are computed here, from git objects, and
+      # not taken from the build job, which ran the proof's code.  So is the metadata of
+      # the commit, which --extract writes as submission.json: $METADATA is parent for a
+      # commit that may become a record, and none when the current record is verified again.
+      - name: Source statistics and metadata
+        run: |
+          mkdir -p "$RUNNER_TEMP/record"
+          python3 -I .github/scripts/fltci.py commit-objects --sha "$PROOF_SHA" --git-dir "$RUNNER_TEMP/src.git" \
+            --metadata "$METADATA"
+          python3 -I judge/check_source.py --repo "$RUNNER_TEMP/src.git" --proof-dir "$PROOF_DIR" \
+            --extract "$PROOF_SHA" "$RUNNER_TEMP/submission" --metadata "$METADATA" || {
+            [ "$METADATA" = none ] || echo "::error::NOT PUBLISHED: the files of commit $PROOF_SHA were" \
+              "refused, or the commit has no metadata (the lines above say which). A record is credited" \
+              "from the one file under submissions/ that its commit adds or changes relative to its first" \
+              "parent. To publish a submission that was merged earlier, run this workflow with ref set to" \
+              "the commit that merged it (SETUP.md, section 8.3)"
+            exit 1
+          }
+          none=; if [ "$METADATA" = none ]; then none=1; fi
+          python3 -I judge/check_source.py --repo "$RUNNER_TEMP/submission" --proof-dir "$PROOF_DIR" \
+            ${none:+--metadata none} --json "$RUNNER_TEMP/record/source.json"
+
+      - name: Prepare the runner
+        run: |
+          .github/scripts/prepare_host.sh --free-disk 12 --sandbox \
+            --toolchain "$(python3 -I judge/cfg.py judging.toolchain)"
+          python3 -I judge/sandbox.py --self-test
+
+      - name: Download the export (as data, under size limits)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ needs.plan.outputs.artifact }}
+        run: >-
+          python3 -I .github/scripts/fltci.py fetch-artifact --run-id "$GITHUB_RUN_ID"
+          --name "$ARTIFACT" --out "$RUNNER_TEMP/record/artifact"
+
+      - name: Download the base table
+        run: python3 -I .github/scripts/fltci.py base-table --out "$RUNNER_TEMP/record/base.table"
+
+      # The judge's exit status is not used: the next step reads verdict.json.  No token
+      # is in the environment of the programs that read the export.  TOKENS is the score of a
+      # board ranked by source tokens, counted by the plan job from git objects; empty elsewhere.
+      - name: Score and verify
+        continue-on-error: true
+        env:
+          THRESHOLD: ${{ needs.plan.outputs.threshold }}
+          TOKENS: ${{ needs.plan.outputs.tokens }}
+        run: >-
+          python3 -I judge/judge.py verify --board "$BOARD"
+          --export "$RUNNER_TEMP/record/artifact/export.ndjson"
+          --base-table "$RUNNER_TEMP/record/base.table"
+          --current-record "$THRESHOLD" ${TOKENS:+--tokens "$TOKENS"}
+          --build-json "$RUNNER_TEMP/record/artifact/build.json"
+          --out "$RUNNER_TEMP/record/verdict"
+
+      - name: Decide
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I .github/scripts/fltci.py decide --work "$RUNNER_TEMP/record"
+
+      - name: Write the record
+        if: steps.decide.outputs.action == 'publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECORD_DATE: ${{ needs.plan.outputs.date }}
+          RECORD_LABEL: ${{ inputs.label }}
+          PULL_REQUEST: ${{ needs.plan.outputs.pull_request }}
+          EXPORT_URL: ${{ steps.decide.outputs.export_url }}
+        run: |
+          work=$RUNNER_TEMP/record
+          zstd -q -T0 -12 --long=27 "$work/artifact/export.ndjson" -o "$work/export.ndjson.zst"
+          # submission.json is the metadata file of the commit, as the first step wrote it
+          python3 -I judge/make_record.py --board "$BOARD" --verdict "$work/verdict/verdict.json" \
+            --source-stats "$work/source.json" --submission "$RUNNER_TEMP/submission/submission.json" \
+            --record "$NEXT" --entry "$ENTRY" --date "$RECORD_DATE" --commit "$PROOF_SHA" \
+            ${RECORD_LABEL:+--label "$RECORD_LABEL"} ${PULL_REQUEST:+--pr "$PULL_REQUEST"} \
+            --export-zst "$work/export.ndjson.zst" --export-url "$EXPORT_URL" --out "$work/record.json"
+          python3 -I .github/scripts/fltci.py stage-record --work "$work"
+          python3 -I site/build.py --records "$work/records" --check --strict
+
+      # Kept with the run whatever happens next, so that a record whose release could
+      # not be created can be published by hand from these files (SETUP.md, section 8.4).
+      - name: Keep the verdict, the logs and the record
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: record-verdict-${{ inputs.board }}
+          path: |
+            ${{ runner.temp }}/record/verdict
+            ${{ runner.temp }}/record/record.json
+            ${{ runner.temp }}/record/source.json
+            ${{ runner.temp }}/record/export.ndjson.zst
+            !${{ runner.temp }}/record/verdict/**/*.ndjson
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 90
+
+      - name: Publish the release
+        if: steps.decide.outputs.action == 'publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 -I .github/scripts/fltci.py publish --work "$RUNNER_TEMP/record"
+
+  # The page.  A failure here undoes nothing: the record is published, and the next page shows it
+  # (or run pages.yml by hand).
+  page:
+    name: Leaderboard
+    needs: [plan, build, publish]
+    if: ${{ always() && inputs.publish && needs.plan.outputs.mode != 'none' }}
+    concurrency:
+      group: page
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/page.yml
+    with:
+      key: ${{ inputs.board }}

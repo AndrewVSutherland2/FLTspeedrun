@@ -1,0 +1,90 @@
+# Builds the leaderboards from the record store and deploys them to GitHub Pages.
+#
+# The page is worked out from site/ on main and from the record.json of every record release of
+# every board (main-NNNN, axioms-NNNN, tokens-NNNN).
+#
+# Every caller must put its calling job into the concurrency group "page" with queue: max.  The
+# group is held from the reading of the record store to the end of the deployment.  So pages are
+# deployed one at a time, each shows everything that was published when it was started, and none
+# is dropped: an older page never replaces a newer one.
+name: FLTspeedrun page
+
+on:
+  workflow_call:
+    inputs:
+      key:
+        description: A name for this call that no other call in the same run has.
+        type: string
+        required: true
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build the page
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      ready: ${{ steps.records.outputs.ready }}
+      # deploy-pages refuses a run that holds two artifacts with one name.  Re-running the failed
+      # jobs of a run would produce that, and a record run builds the page several times.  So
+      # each call and each attempt names its own artifact, and the deploy job takes the name
+      # from the build job that made it (the outputs of a job that is not run again are kept).
+      artifact: github-pages-${{ inputs.key }}-${{ github.run_attempt }}
+    steps:
+      - name: Check out the site generator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # records/BOARD/NNNN.json, for each board that has a record
+      - name: Read the record store
+        id: records
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I .github/scripts/fltci.py records --out "$RUNNER_TEMP/records"
+
+      # The page shows every leaderboard that has a record and leaves out one that has none.
+      - name: Nothing to show yet
+        if: steps.records.outputs.ready != 'true'
+        run: echo "::notice::No leaderboard has a record yet; the page is not built."
+
+      - name: Build
+        if: steps.records.outputs.ready == 'true'
+        run: python3 -I site/build.py --records "$RUNNER_TEMP/records" --out "$RUNNER_TEMP/_site"
+
+      - name: Upload the page
+        if: steps.records.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          name: github-pages-${{ inputs.key }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/_site
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+      queue: max
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}

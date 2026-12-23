@@ -1,10 +1,11 @@
 # The one place where submitted code runs.
 #
-# Called by submission.yml (for a pull request) and by record.yml (for a commit of main).
+# Called by submission.yml (for a pull request) and by record-board.yml (for a commit of main).
 # There are three proof directories, one per leaderboard: proof/ (board main),
 # proof-axioms/ (board axioms) and proof-tokens/ (board tokens).  Each directory that has to
-# be judged is built by its own job; directories with identical contents and the same time
-# limit are built once (the board tokens has a limit of its own, judge/config.json).
+# be judged is built by its own job.  For a pull request, directories with identical contents and
+# the same time limit are built once (the board tokens has a limit of its own,
+# judge/config.json).  A record run builds each leaderboard on its own.
 #
 # For a pull request, the first job also refuses a changed proof-tokens/ that breaks the
 # rules of its board or does not have fewer source tokens than its record, before anything
@@ -21,7 +22,7 @@
 #
 # For a pull request this file is read from the pull request's merge commit, so a pull
 # request can change it.  Nothing downstream relies on these jobs being honest: judge.yml
-# and the publish job of record.yml take the export as untrusted data and check it.
+# and the publish job of record-board.yml take the export as untrusted data and check it.
 name: FLTspeedrun build
 
 on:

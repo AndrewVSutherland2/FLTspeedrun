@@ -1,88 +1,32 @@
-# Builds the leaderboards from the record store and deploys them to GitHub Pages.
-#
-# The page is a pure function of site/ on main and of the record.json of every record
-# release of every board (main-NNNN, axioms-NNNN, tokens-NNNN).  It is rebuilt when a record is
-# published (record.yml calls this workflow; a release created with the workflow token
-# does not start workflows by itself), when site/ changes on main, and by hand (after
-# creating or removing record releases manually, run:  gh workflow run pages.yml).
+# Rebuilds the leaderboard page when site/ changes on main, and by hand (after creating or
+# removing record releases manually, run:  gh workflow run pages.yml).  The page is built and
+# deployed by page.yml, which a record run also calls after each publication (a
+# release created with the workflow token does not start workflows by itself).
 name: FLTspeedrun pages
 
 on:
-  workflow_call:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'site/**'
+      - '.github/workflows/page.yml'
       - '.github/workflows/pages.yml'
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
-
 jobs:
-  build:
-    name: Build the page
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+  page:
+    name: Leaderboard
+    # one page at a time, over all workflows (see page.yml)
+    concurrency:
+      group: page
+      cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
-    outputs:
-      ready: ${{ steps.records.outputs.ready }}
-      # deploy-pages refuses a run that holds two artifacts with one name, which is what
-      # re-running the failed jobs of a run produces.  Each attempt therefore names its
-      # own artifact, and the deploy job takes the name from the build job that made it
-      # (the outputs of a job that is not run again are kept).
-      artifact: github-pages-${{ github.run_attempt }}
-    steps:
-      - name: Check out the site generator
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # records/BOARD/NNNN.json, for each board that has a record
-      - name: Read the record store
-        id: records
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 -I .github/scripts/fltci.py records --out "$RUNNER_TEMP/records"
-
-      # The page shows every leaderboard that has a record and leaves out one that has none.
-      - name: Nothing to show yet
-        if: steps.records.outputs.ready != 'true'
-        run: echo "::notice::No leaderboard has a record yet; the page is not built."
-
-      - name: Build
-        if: steps.records.outputs.ready == 'true'
-        run: python3 -I site/build.py --records "$RUNNER_TEMP/records" --out "$RUNNER_TEMP/_site"
-
-      - name: Upload the page
-        if: steps.records.outputs.ready == 'true'
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          name: github-pages-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/_site
-
-  deploy:
-    name: Deploy
-    needs: build
-    if: github.ref == 'refs/heads/main' && needs.build.outputs.ready == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
       pages: write
       id-token: write
-    concurrency:
-      group: pages-deploy
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-        with:
-          artifact_name: ${{ needs.build.outputs.artifact }}
+    uses: ./.github/workflows/page.yml
+    with:
+      key: page

@@ -24,10 +24,13 @@ started with an argument list.
   fetch-artifact  download and unpack a build artifact under hard size limits
   base-table      download and verify the base table pinned in judge/config.json
   records         read the record store; optionally write every record.json to a directory
-  plan-record     record.yml: decide, for each board, what this run has to do
-  decide          record.yml: turn a verdict into publish / nothing to do / failure
-  stage-record    record.yml: lay out all records, with the new one, for the site's check
-  publish         record.yml: create the release of a new record
+  plan-record     record.yml: which boards this run is responsible for, and for each the commit
+                  that is its submission
+  plan-board      record-board.yml: decide what the run has to do for one board, once no other
+                  run of that board is at work
+  decide          record-board.yml: turn a verdict into publish / nothing to do / failure
+  stage-record    record-board.yml: lay out all records, with the new one, for the site's check
+  publish         record-board.yml: create the release of a new record
   report          judge.yml: post the comment and the commit status, after checking again that the
                   pull request is current
   mark-stale      stale.yml: after a push to the default branch, mark the open pull requests that
@@ -51,6 +54,11 @@ submissions/ and to the judge do not matter.  The gate refuses to judge a pull r
 current, the report refuses success to one that is no longer current when the judge has finished,
 and mark-stale sets the status of every open pull request to failure as soon as a push makes it
 stale.  Only the report writes success, and only after checking the tip of the default branch.
+
+Record runs of different boards work at the same time, so nothing about a record may depend on
+which run ends first.  What a run is responsible for, and the entry number of a submission, are
+therefore read from the history of the default branch (class History), and not from the releases
+that happen to exist: see responsible commits in cmd_plan_record, and entry_for.
 
 Needs Python 3.10+, git, zstd and the gh command (token in GH_TOKEN).  Standard library only.
 """
@@ -427,8 +435,8 @@ def build_limit(board):
 
 
 def assign_builds(boards, trees):
-    """{board: the board whose build it uses}.  Directories with identical trees and the same
-    time limit for the build are built once: the build does not depend on the directory's
+    """{board: the board whose build it uses}, for a pull request.  Directories with identical trees
+    and the same time limit for the build are built once: the build does not depend on the directory's
     name, and the boards read their numbers from the same export.  (A board with a time limit
     of its own, tokens, has a build of its own.)  Every part of the pipeline derives this from
     the trees and the configuration alone."""
@@ -458,6 +466,137 @@ def pr_changes(repo, pr, head_sha, default_branch, git_dir):
     before, after = tree_ids(git_dir, base), tree_ids(git_dir, head_sha)
     changed = [b for b in BOARDS if before[b] != after[b]]
     return base, tip, changed, after
+
+
+# ---------------------------------------------------------------------------------------
+# The history of the default branch: which commits are submissions, and what each of them changed
+
+# The metadata file of a submission, by its path (judge/check_source.py checks names strictly
+# when the submission is judged), and the shared file that commits from before submissions/ have.
+SUBMISSION_FILE_RE = re.compile(r"submissions/[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]{1,32})?\.json")
+SHARED_METADATA = "submission.json"
+
+
+class History:
+    """The commits of the default branch from the first one to its tip, along first parents, with
+    the trees of the proof directories.  Built from commits and trees only.
+
+    The branch is only ever added to (its ruleset forbids anything else), so what this class says
+    about a commit stays true, whatever is merged or published later.
+
+      commits         oldest first
+      position        {commit: its index in commits}
+      changed(c)      the boards whose directory differs between c and its first parent
+      metadata(c)     the path of the metadata file that names the submitter of c, or None
+      is_submission   whether c is a submission: it changes a proof directory and has metadata.
+                      A maintenance commit, or one that restores a directory, is not one.
+    """
+
+    def __init__(self, git_dir, tip):
+        self.git_dir = git_dir
+        rc, out, err = git(git_dir, "rev-list", "--first-parent", "--parents", "--reverse", tip)
+        need(rc == 0, "cannot list the history of the default branch: " + err[-200:])
+        rows = [line.split() for line in out.splitlines()]
+        self.setup([row[0] for row in rows], {row[0]: row[1] if len(row) > 1 else None for row in rows})
+
+    def setup(self, commits, parent):
+        self.commits, self.parent = commits, parent
+        self.position = {c: i for i, c in enumerate(commits)}
+        self.tip = commits[-1]
+        self._roots, self._metadata = {}, {}
+
+    def root(self, commit):
+        """{name: object id} of the proof directories and of the shared metadata file at a commit."""
+        if commit not in self._roots:
+            rc, listing, err = git(self.git_dir, "ls-tree", commit, "--", SHARED_METADATA, *BOARDS.values())
+            need(rc == 0, "cannot list the tree of %s: %s" % (commit[:12], err[-200:]))
+            found = {}
+            for line in listing.splitlines():
+                meta, _, path = line.partition("\t")
+                _, kind, oid = meta.split()
+                if kind == ("blob" if path == SHARED_METADATA else "tree"):
+                    found[path] = oid
+            self._roots[commit] = found
+        return self._roots[commit]
+
+    def trees(self, commit):
+        """{board: tree id of its directory, or None}, as tree_ids gives it."""
+        root = self.root(commit)
+        return {board: root.get(directory) for board, directory in BOARDS.items()}
+
+    def changed(self, commit):
+        after, parent = self.trees(commit), self.parent[commit]
+        before = self.trees(parent) if parent else {}
+        return [b for b in BOARDS if after[b] != before.get(b)]
+
+    def metadata(self, commit):
+        """The rule of judge/check_source.py (commit_metadata), as far as names and trees show it:
+        the one file under submissions/ that the commit adds or changes relative to its first
+        parent, and nothing else changes there; submission.json for a commit that has that file."""
+        if commit not in self._metadata:
+            found = None
+            if SHARED_METADATA in self.root(commit):
+                found = SHARED_METADATA
+            elif self.parent[commit]:
+                rc, out, err = git(self.git_dir, "diff-tree", "-r", "-z", "--no-renames", "--name-status",
+                                   self.parent[commit], commit, "--", "submissions")
+                need(rc == 0, "cannot compare %s with its parent: %s" % (commit[:12], err[-200:]))
+                fields = [f for f in out.split("\0") if f]
+                if len(fields) == 2 and fields[0] in ("A", "M") and SUBMISSION_FILE_RE.fullmatch(fields[1]):
+                    found = fields[1]
+            self._metadata[commit] = found
+        return self._metadata[commit]
+
+    def is_submission(self, commit):
+        return bool(self.changed(commit)) and self.metadata(commit) is not None
+
+    def last_change(self, board, at):
+        """The commit that gave the directory of the board the contents it has at commit 'at', or
+        None if the directory does not exist there."""
+        if self.trees(at)[board] is None:
+            return None
+        for i in range(self.position[at], -1, -1):
+            if board in self.changed(self.commits[i]):
+                return self.commits[i]
+
+    def unpublished(self, board, record, at=None):
+        """The submissions to the board that the branch holds at commit 'at' (its tip) on top of a
+        record of the board (its latest), oldest first.  None are left when the directory is that
+        of the record: the walk back from 'at' ends at the first commit where it is.  So a
+        submission that failed and whose directory was restored is not among them."""
+        want, found = self.trees(record["commit"])[board], []
+        for i in range(self.position[at or self.tip], -1, -1):
+            commit = self.commits[i]
+            if commit == record["commit"] or self.trees(commit)[board] == want:
+                break
+            if board in self.changed(commit) and self.is_submission(commit):
+                found.append(commit)
+        return found[::-1]
+
+
+def fetch_history(repo, branch, git_dir, commit=None):
+    """The History of the default branch, fetched into a fresh bare repository (commits and trees
+    only, nothing checked out).  With 'commit', a commit that must be on it: GitHub may need a
+    moment after a push until every server has it, so the fetch is then repeated a few times."""
+    need(BRANCH_RE.match(branch), "unexpected default branch name")
+    need(commit is None or SHA_RE.match(commit), "not a full commit id")
+    need(not os.path.exists(git_dir), "%s already exists" % git_dir)
+    os.makedirs(os.path.dirname(os.path.abspath(git_dir)), exist_ok=True)
+    rc, _, err = git(git_dir, "init", "--quiet", "--bare")
+    need(rc == 0, "git init failed: " + err)
+    git(git_dir, "remote", "add", "origin", GIT_HOST + repo + ".git")
+    for attempt in range(len(RETRY_DELAYS) + 1):
+        rc, _, err = git(git_dir, "-c", "fetch.fsckObjects=true", "fetch", "--quiet", "--no-tags",
+                         "--filter=blob:none", "origin", "+refs/heads/%s:refs/judge/base" % branch, tries=4)
+        need(rc == 0, "cannot fetch %s: %s" % (branch, err[-300:]))
+        rc, tip, _ = git(git_dir, "rev-parse", "--verify", "--quiet", "refs/judge/base^{commit}")
+        need(rc == 0 and SHA_RE.match(tip), "cannot resolve %s" % branch)
+        history = History(git_dir, tip)
+        if commit is None or commit in history.position:
+            return history
+        if attempt < len(RETRY_DELAYS):
+            time.sleep(RETRY_DELAYS[attempt])
+    raise Fail("%s is not a commit of %s" % (commit[:12], branch))
 
 
 # ---------------------------------------------------------------------------------------
@@ -1311,20 +1450,55 @@ def all_records(repo):
     return out
 
 
-def entry_for(repo, commit):
-    """The entry number of a record about to be published for this commit of main: that of a
-    published record of any board for the same commit (a submission that set records on several
-    boards, or a board published again after the other had failed), otherwise one more than the
-    largest entry of all published records of all boards (derived entries included)."""
+def entry_for(repo, commit, history, stores=None):
+    """The entry number of a submission: of the commit of the default branch that made it.
+
+    The invariant: entry numbers count the submissions in the order in which they were merged.
+    If P is a submission merged before C, then entry(C) = entry(P) + the number of submissions
+    after P up to and including C (History.is_submission), whether or not any of them has been
+    published.  So the number of a submission is settled when it is merged.  It does not depend on
+    which of several runs publishes first, all boards of one commit get the same number, and
+    nothing that is published later changes it.  A submission that never becomes a record keeps
+    its number, and no other submission gets it: there is then a gap.
+
+    Here P is the nearest submission before C that has a published record.  (Without any, the
+    count starts at the first submission of the branch, which has entry 0.)  Every published
+    record is then checked against the result: the entries must be in the order of the commits,
+    and no other commit may have this one.  A published record of C itself settles the matter.
+    stores: what all_records gives, if the caller has it already."""
     need(SHA_RE.match(commit), "not a full commit id")
-    found, top = set(), -1
-    for board, records in all_records(repo).items():
+    published = {}
+    for board, records in (stores or all_records(repo)).items():
         for r in records:
-            top = max(top, r["entry"])
-            if r["commit"] == commit:
-                found.add(r["entry"])
-    need(len(found) <= 1, "the published records of commit %s have different entry numbers" % commit[:12])
-    return found.pop() if found else top + 1
+            published.setdefault(r["commit"], set()).add(r["entry"])
+    need(len(published.get(commit, ())) <= 1,
+         "the published records of commit %s have different entry numbers" % commit[:12])
+    if commit in published:
+        return min(published[commit])
+    need(commit in history.position, "%s is not a commit of the default branch" % commit[:12])
+    need(history.is_submission(commit),
+         "commit %s is not a submission, so it has no entry number: a submission changes a proof directory and "
+         "exactly one file under submissions/ relative to its first parent (SETUP.md, section 8.3)" % commit[:12])
+    at = history.position[commit]
+    entry, count = None, 1
+    for c in reversed(history.commits[:at]):
+        if history.is_submission(c):
+            if c in published:
+                entry = max(published[c]) + count
+                break
+            count += 1
+    if entry is None:
+        entry = count - 1
+    for c, entries in published.items():
+        need(entry not in entries, "entry %d is already that of commit %s" % (entry, c[:12]))
+        # (A record of a board that was seeded from history can sit on a commit that is not a
+        # submission: tokens-0008 is on the commit that introduced its board, and has entry 8, which
+        # is that of the commit of main-0008.)
+        if c in history.position and history.is_submission(c):
+            need((history.position[c] < at) == (max(entries) < entry),
+                 "the entry numbers do not follow the order of the commits: %d for %s, %d for %s"
+                 % (entry, commit[:12], max(entries), c[:12]))
+    return entry
 
 
 def read_records(repo, board, last=None, out_dir=None):
@@ -1345,38 +1519,38 @@ def sync_records(repo, out):
     with the time at which the release of each record was created (created_at of the release
     listing), one line "BOARD-NNNN TIME" per record: the page needs it to number the records
     published without an entry number as derive_entries does.  A board without a record gets no
-    directory: the page leaves it out.  Returns the number of records per board."""
-    counts, times = {}, []
+    directory: the page leaves it out.  Returns {board: its records, oldest first}."""
+    stores, times = {}, []
     if out:
         os.makedirs(out, exist_ok=True)
     for board in BOARDS:
         records = read_records(repo, board, out_dir=os.path.join(out, board) if out else None)
-        counts[board] = len(records)
+        stores[board] = records
         times += ["%s %s\n" % (record_tag(board, r["record"]), r["created"]) for r in records if r["created"]]
-        log("%s: %d record(s)" % (board, counts[board]))
+        log("%s: %d record(s)" % (board, len(records)))
     if out and times:
         with open(os.path.join(out, "published.txt"), "w", encoding="utf-8") as f:
             f.write("".join(times))
-    return counts
+    return stores
 
 
 def cmd_records(a):
-    """pages.yml.  "ready" says whether some board has a record.  The page shows every board
+    """page.yml.  "ready" says whether some board has a record.  The page shows every board
     that has one and leaves out a board that has none yet (one that was just added)."""
-    counts = sync_records(repo_name(), a.out)
+    counts = {board: len(records) for board, records in sync_records(repo_name(), a.out).items()}
     set_outputs(count=sum(counts.values()), ready=any(counts.values()), **counts)
 
 
 def cmd_stage_record(a):
-    """record.yml: put the record that is about to be published next to all published ones,
+    """record-board.yml: put the record that is about to be published next to all published ones,
     so that site/build.py --check --strict can refuse it before it becomes an immutable release."""
     repo = repo_name()
     d = read_json(os.path.join(a.work, "decision.json"))
     board, number = d["board"], d["record"]
     need(board in BOARDS, "unknown board")
     out = os.path.join(a.work, "records")
-    counts = sync_records(repo, out)
-    need(counts[board] == number, "the record store changed while this run was in progress")
+    stores = sync_records(repo, out)
+    need(len(stores[board]) == number, "the record store changed while this run was in progress")
     with open(os.path.join(a.work, "record.json"), "rb") as f:
         raw = f.read()
     need(len(raw) <= MAX_RECORD_JSON, "record.json is too large")
@@ -1432,7 +1606,7 @@ def load_verdict(work, board):
 
 
 # ---------------------------------------------------------------------------------------
-# record.yml
+# record.yml and record-board.yml
 
 def today_utc():
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
@@ -1446,133 +1620,203 @@ def real_date(text):
         return False
 
 
-def merged_pull_request(repo, commit):
-    """Number of the merged pull request that put this commit on the default branch, or ''."""
+def merged_pull(repo, commit, retries=len(RETRY_DELAYS)):
+    """The merged pull request that put this commit on the default branch, as the API lists it, or None."""
     try:
-        prs = api("repos/%s/commits/%s/pulls?per_page=100" % (repo, commit))
+        prs = api("repos/%s/commits/%s/pulls?per_page=100" % (repo, commit), retries=retries)
     except Fail:
-        return ""
+        return None
     merged = [p for p in prs if p.get("merged_at")]
     exact = [p for p in merged if p.get("merge_commit_sha") == commit]
     pick = exact or merged
-    return pick[0]["number"] if pick else ""
+    return pick[0] if pick else None
+
+
+def merged_pull_request(repo, commit):
+    """Its number, or ''."""
+    pull = merged_pull(repo, commit)
+    return pull["number"] if pull else ""
+
+
+def record_inputs():
+    """What this run of record.yml was asked to do, checked: {"dispatch", "publish", "ref", "date",
+    "board", "expect"}.  A push publishes, today, for every board that it changed.  The inputs of
+    a run by hand are in INPUT_*."""
+    out = {"dispatch": env("GITHUB_EVENT_NAME") == "workflow_dispatch", "publish": True, "ref": "",
+           "date": today_utc(), "board": "", "expect": ""}
+    if not out["dispatch"]:
+        return out
+    out["publish"] = os.environ.get("INPUT_PUBLISH", "") == "true"
+    out["ref"] = os.environ.get("INPUT_REF", "").strip()
+    need(out["ref"] == "" or SHA_RE.match(out["ref"]), "ref must be a full 40-digit commit id")
+    d = os.environ.get("INPUT_DATE", "").strip()
+    if d:
+        need(DATE_RE.match(d) and real_date(d), "date must be a date, as YYYY-MM-DD")
+        need(d <= today_utc(), "date is in the future")
+        out["date"] = d
+    board = os.environ.get("INPUT_BOARD", "").strip() or "all"
+    need(board in ("all", "both") or board in BOARDS,
+         "board must be all or one of: %s" % ", ".join(BOARDS))             # "both": the name before tokens
+    out["board"] = "" if board in ("all", "both") else board
+    out["expect"] = os.environ.get("INPUT_EXPECT", "").strip()
+    need(re.fullmatch(r"\d{0,4}", out["expect"]), "expect-record must be a number")
+    need(not out["expect"] or out["board"], "expect-record needs a single board")
+    return out
 
 
 def cmd_plan_record(a):
-    """For each board: nothing to do, verify the current record again, or a candidate."""
+    """record.yml, first job: the boards this run is responsible for, and for each of them the
+    commit that is its submission.  It is found in the history of the default branch alone, so it
+    does not depend on what other runs have published or are about to publish.
+
+      push       the boards whose directory changed in the commits that were pushed (one commit, for a
+                 merged pull request).  A board that is merely ahead of its record, because the
+                 run of an earlier commit is still at work or has failed, is left to that run.
+      by hand    with ref, a commit of the default branch: the boards which that commit changed, or
+                 the one that was named.  Without ref: every board, or the one that was named,
+                 as it is on the default branch now.  In all cases the commit of a board is the last
+                 one, up to there, that changed its directory: a missing record is published from
+                 the commit that merged it, with the metadata of that commit, although
+                 other submissions have been merged since.
+
+    What has to be done for each board (nothing, verify its record again, or publish a new one) is
+    decided by plan-board, when it is the turn of that board."""
     repo = repo_name()
     sha = env("GITHUB_SHA")
     default_branch = env("DEFAULT_BRANCH")
     need(SHA_RE.match(sha), "GITHUB_SHA is not a commit id")
     need(env("GITHUB_REF") == "refs/heads/" + default_branch,
          "this workflow publishes records and must be run on %s" % default_branch)
-    dispatch = env("GITHUB_EVENT_NAME") == "workflow_dispatch"
-    proof_sha, publish, date, expect, want = sha, not dispatch, today_utc(), "", list(BOARDS)
-    if dispatch:
-        publish = os.environ.get("INPUT_PUBLISH", "") == "true"
-        ref = os.environ.get("INPUT_REF", "").strip()
-        if ref:
-            need(SHA_RE.match(ref), "ref must be a full 40-digit commit id")
-            if ref != sha:
-                status = api("repos/%s/compare/%s...%s" % (repo, ref, sha)).get("status")
-                need(status == "ahead", "%s is not a commit of %s" % (ref[:12], default_branch))
-            proof_sha = ref
-        d = os.environ.get("INPUT_DATE", "").strip()
-        if d:
-            need(DATE_RE.match(d) and real_date(d), "date must be a date, as YYYY-MM-DD")
-            need(d <= today_utc(), "date is in the future")
-            date = d
-        board = os.environ.get("INPUT_BOARD", "").strip() or "all"
-        need(board in ("all", "both") or board in BOARDS,
-             "board must be all or one of: %s" % ", ".join(BOARDS))         # "both": the name before tokens
-        if board not in ("all", "both"):
-            want = [board]
-        expect = os.environ.get("INPUT_EXPECT", "").strip()
-        need(re.fullmatch(r"\d{0,4}", expect), "expect-record must be a number")
-        need(not expect or len(want) == 1, "expect-record needs a single board")
-
-    trees = tree_ids_api(repo, proof_sha)
-    plans = {}
-    for board in want:
-        directory = BOARDS[board] + "/"
-        store = read_records(repo, board, last=2)
-        cur = store[-1] if store else None
-        nxt = cur["record"] + 1 if cur else 0
-        threshold = cur["score"] if cur else "none"      # what judge.py takes as --current-record
-        pub = publish
-        if trees[board] is None:
-            log("::notice::%s: the commit has no %s Nothing to do." % (board, directory))
-            continue
-        cur_tree = tree_ids_api(repo, cur["commit"])[board] if cur else None
-        if cur is None:
-            # Nothing is published automatically before the first record of a board exists.
-            if not (dispatch and publish):
-                log("::notice::%s: no record yet. Publish the first one with a manual run (publish: true)." % board)
+    asked = record_inputs()
+    history = fetch_history(repo, default_branch, os.path.join(os.environ.get("RUNNER_TEMP") or "/tmp", "history.git"), sha)
+    boards = {}
+    if not asked["dispatch"]:
+        end = history.position[sha]
+        start = history.position.get(os.environ.get("BEFORE", ""), end - 1)        # the tip before the push
+        for commit in history.commits[(start if start < end else end - 1) + 1:end + 1]:
+            for board in history.changed(commit):
+                boards[board] = commit                 # the last one, should a push have several
+    else:
+        at, want = asked["ref"] or sha, [asked["board"]] if asked["board"] else list(BOARDS)
+        need(at in history.position and history.position[at] <= history.position[sha],
+             "%s is not a commit of %s" % (at[:12], default_branch))
+        if asked["ref"] and not asked["board"]:
+            want = history.changed(at)
+            need(want, "commit %s changes no proof directory: name the commit that merged the submission, or a board"
+                 % at[:12])
+        for board in want:
+            commit = history.last_change(board, at)
+            if commit is None:
+                log("::notice::%s: the commit has no %s/ Nothing to do." % (board, BOARDS[board]))
                 continue
-            mode = "candidate"
-        elif cur_tree is None and not dispatch:
+            boards[board] = commit
+    for board in BOARDS:
+        if board in boards:
+            log("%s: %s/ is from commit %s" % (board, BOARDS[board], boards[board]))
+    if not boards:
+        log("::notice::No proof directory changed. Nothing to do.")
+    set_outputs(boards=compact([{"board": b, "commit": boards[b]} for b in BOARDS if b in boards]),
+                publish=asked["publish"], page=asked["publish"] and bool(boards))
+
+
+def cmd_plan_board(a):
+    """record-board.yml, first job: what the run has to do for the board BOARD at the commit
+    COMMIT (from plan-record).  No other run works on the board when this job runs, so the
+    current record, the next number and the score to beat are settled here.
+
+      none       nothing: the directory is that of the current record (a push), say
+      verify     the current record is built and checked again (by hand); nothing is published
+      candidate  the commit may become the next record"""
+    repo, board, commit = repo_name(), env("BOARD"), env("COMMIT")
+    need(board in BOARDS, "unknown board")
+    need(SHA_RE.match(commit), "COMMIT is not a full commit id")
+    asked = record_inputs()
+    dispatch, publish, date, expect = (asked[k] for k in ("dispatch", "publish", "date", "expect"))
+    directory = BOARDS[board] + "/"
+    tmp = os.environ.get("RUNNER_TEMP") or "/tmp"
+    history = fetch_history(repo, env("DEFAULT_BRANCH"), os.path.join(tmp, "history.git"), commit)
+
+    def nothing(text):
+        log("::notice::%s: %s" % (board, text))
+        set_outputs(mode="none", builds="[]")
+
+    store = read_records(repo, board, last=2)
+    cur = store[-1] if store else None
+    nxt = cur["record"] + 1 if cur else 0
+    threshold = cur["score"] if cur else "none"          # what judge.py takes as --current-record
+    tree = history.trees(commit)[board]
+    if tree is None:
+        return nothing("the commit has no %s Nothing to do." % directory)
+    if cur is None:
+        # Nothing is published automatically before the first record of a board exists.
+        if not (dispatch and publish):
+            return nothing("no record yet. Publish the first one with a manual run (publish: true).")
+        mode = "candidate"
+    else:
+        need(cur["commit"] in history.position, "%s is not on a commit of the default branch" % record_tag(board, cur["record"]))
+        cur_tree = history.trees(cur["commit"])[board]
+        if cur_tree is None and not dispatch:
             # The latest record of the board was published from a commit that has no directory of
             # the board (records 0 to 7 of tokens come from proof/ of the main records): its
             # records are still being seeded.  A push never makes a candidate of such a board.
-            log("::notice::%s: record %d was published from a commit without %s (the board is being seeded). "
-                "Nothing is published by a push; run record.yml by hand once the seeding is complete."
-                % (board, cur["record"], directory))
-            continue
-        elif trees[board] == cur_tree:
+            return nothing("record %d was published from a commit without %s (the board is being seeded). "
+                           "Nothing is published by a push; run record.yml by hand once the seeding is complete."
+                           % (cur["record"], directory))
+        if tree == cur_tree:
             # The directory is the current record.  A push changes nothing; a manual run verifies
             # it again, against the score it had to beat when it was published.
             if not dispatch:
-                log("::notice::%s: %s is identical to record %d. Nothing to do." % (board, directory, cur["record"]))
-                continue
-            mode, pub = "verify", False
+                return nothing("%s is identical to record %d. Nothing to do." % (directory, cur["record"]))
+            mode, publish = "verify", False
             threshold = store[0]["score"] if len(store) == 2 else "none"
+        elif history.position[commit] < history.position[cur["commit"]]:
+            for r in read_records(repo, board):
+                if r["commit"] == commit:
+                    return nothing("commit %s is record %d. Nothing to do." % (commit[:12], r["record"]))
+            raise Fail("%s: record %d is from a later commit than %s, so this commit cannot become a record any more"
+                       % (board, cur["record"], commit[:12]))
         else:
-            status = api("repos/%s/compare/%s...%s" % (repo, cur["commit"], proof_sha)).get("status")
-            need(status == "ahead",
-                 "%s: the commit does not descend from the commit of record %d" % (board, cur["record"]))
+            mode = "candidate"
             need(cur["date"] is None or str(cur["date"]) <= date,
                  "%s: date is earlier than the date of the current record" % board)
-            mode = "candidate"
-        need(not (expect and mode == "candidate") or int(expect) == nxt,
-             "%s: this would be record %d, not %s" % (board, nxt, expect))
-        # A record is credited from the metadata of its commit: the one file under submissions/
-        # that the commit adds or modifies relative to its first parent.  Verifying the current
-        # record again publishes nothing and needs none (the head of main is then usually a
-        # commit that changes no such file).
-        plans[board] = {"board": board, "dir": BOARDS[board], "mode": mode, "publish": str(pub).lower(),
-                        "next": str(nxt), "threshold": str(threshold), "date": date,
-                        "metadata": "parent" if mode == "candidate" else "none", "tokens": ""}
+            # The records of a board are published in the order of the commits.  Publishing this
+            # one first would make it impossible to publish an earlier submission at all.  (Runs
+            # wait for each other in the order in which they come, but GitHub does not promise it.)
+            earlier = history.unpublished(board, cur, commit)
+            earlier = [c for c in earlier if c != commit]
+            if earlier and publish:
+                text = ("an earlier submission to this leaderboard, commit %s, is on the default branch and has no "
+                        "record" % earlier[0][:12])
+                need(asked["ref"], "NOT PUBLISHED: %s: %s. Publish that one first and then run this again. To give it up "
+                     "for good, run record.yml with board=%s, publish=true and ref=%s (SETUP.md, section 8.3)"
+                     % (board, text, board, commit))
+                log("::warning::%s: %s. It is passed over, because this commit was named." % (board, text))
+    need(not (expect and mode == "candidate") or int(expect) == nxt,
+         "%s: this would be record %d, not %s" % (board, nxt, expect))
+    # A record is credited from the metadata of its commit: the one file under submissions/
+    # that the commit adds or modifies relative to its first parent.  Verifying the current
+    # record again publishes nothing and needs none.
+    metadata = "parent" if mode == "candidate" else "none"
+    entry = entry_for(repo, commit, history) if mode == "candidate" else ""
     # A board ranked by source tokens: its score is counted here, from git objects, and handed
     # to the judge; nothing about it is taken from the build.  (Its rules are checked by
     # judge/check_source.py in the build job and again in the publish job.)
-    for board in [b for b in plans if b in TOKEN_BOARDS]:
-        src = os.path.join(os.environ.get("RUNNER_TEMP") or "/tmp", "tokens.git")
-        if not os.path.exists(src):
-            fetch_commit_objects(repo, proof_sha, src, "none")
-        report = token_report(src, proof_sha, board, os.path.join(os.path.dirname(src), "tokens"))
-        if not report["tokens"]:
-            # The job of this board then fails (the judge needs the count); the others go on.
-            log("::error::%s: the source tokens of %s cannot be counted: %s"
-                % (board, BOARDS[board] + "/", "".join(ch if ch.isprintable() else "?" for ch in report["problem"] or "none")))
-            continue
-        plans[board]["tokens"] = str(report["tokens"])
-        log("%s: %s tokens in %s%s" % (board, number(report["tokens"]), BOARDS[board] + "/",
+    tokens = ""
+    if board in TOKEN_BOARDS:
+        src = os.path.join(tmp, "tokens.git")
+        fetch_commit_objects(repo, commit, src, "none")
+        report = token_report(src, commit, board, os.path.join(tmp, "tokens"))
+        need(report["tokens"], "%s: the source tokens of %s cannot be counted: %s"
+             % (board, directory, "".join(ch if ch.isprintable() else "?" for ch in report["problem"] or "none")))
+        tokens = report["tokens"]
+        log("%s: %s tokens in %s%s" % (board, number(tokens), directory,
                                        "" if report["ok"] else " (it breaks the rules of the board: %s)"
                                        % ", ".join("%s %d" % kv for kv in sorted(report["counts"].items()))))
-    assignment = assign_builds(list(plans), trees)
-    pull = str(merged_pull_request(repo, proof_sha)) if plans else ""
-    # One entry number for the run: every board that this commit sets a record on gets the same.
-    entry = str(entry_for(repo, proof_sha)) if any(p["mode"] == "candidate" for p in plans.values()) else ""
-    for board, plan in plans.items():
-        plan.update(artifact="record-export-%s" % assignment[board], pull_request=pull,
-                    entry=entry if plan["mode"] == "candidate" else "")
-        log("%s: %s (record %s, threshold %s)" % (board, plan["mode"], plan["next"], plan["threshold"]))
-    # A build that serves a candidate checks the metadata too, so that a commit without any
-    # fails within a minute and not after the build.
-    wanted = {b: "parent" if any(p["metadata"] == "parent" for x, p in plans.items() if assignment[x] == b) else "none"
-              for b in plans}
-    set_outputs(proof_sha=proof_sha, builds=compact(build_matrix(assignment, "record-export", wanted)),
-                records=compact([plans[b] for b in BOARDS if b in plans]))
+    log("%s: %s (record %d, threshold %s)" % (board, mode, nxt, threshold))
+    builds = build_matrix({board: board}, "record-export", {board: metadata})
+    set_outputs(mode=mode, publish=publish, next=nxt, threshold=threshold, date=date, metadata=metadata, tokens=tokens,
+                entry=entry, pull_request=merged_pull_request(repo, commit), dir=BOARDS[board],
+                artifact=builds[0]["artifact"], builds=compact(builds))
 
 
 def cmd_decide(a):
@@ -1657,7 +1901,10 @@ def cmd_publish(a):
          "record.json: wrong record or score")
     need(rec.get("source", {}).get("commit") == commit, "record.json: wrong commit")
     need(type(rec.get("entry")) is int and rec["entry"] == d.get("entry"), "record.json: wrong entry number")
-    need(entry_for(repo, commit) == d["entry"], "the entry numbers changed while this run was in progress")
+    # The entry number again, from the history and the records as they are now.  Records of other
+    # boards may have been published since the plan; they cannot change it (entry_for).
+    history = fetch_history(repo, env("DEFAULT_BRANCH"), os.path.join(a.work, "history.git"), commit)
+    need(entry_for(repo, commit, history) == d["entry"], "the entry number is not that of the commit")
     ex = rec.get("export", {})
     need(ex.get("sha256") == d["export_sha256"] and ex.get("bytes") == d["export_bytes"],
          "record.json: wrong export hash or size")
@@ -2164,6 +2411,9 @@ def main(argv=None):
 
     p = sub.add_parser("plan-record")
     p.set_defaults(fn=cmd_plan_record)
+
+    p = sub.add_parser("plan-board")
+    p.set_defaults(fn=cmd_plan_board)
 
     for name, fn in (("decide", cmd_decide), ("stage-record", cmd_stage_record), ("publish", cmd_publish),
                      ("report", cmd_report), ("mark-stale", cmd_mark_stale)):

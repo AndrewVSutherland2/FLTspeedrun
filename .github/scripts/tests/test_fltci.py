@@ -9,6 +9,7 @@ Needs the zstd command (as the workflows do).
 import io
 import json
 import os
+import random
 import re
 import stat
 import struct
@@ -146,6 +147,30 @@ def verdict(status, score=90, sha=HEX, board="main", **more):
          "kernels": [{"name": "Lean kernel", "result": "pass"}, {"name": "nanoda", "result": "pass"}] if ok else []}
     v.update(more)
     return v
+
+
+class FakeHistory(F.History):
+    """The history of main from a table: [(commit, {board: tree}, metadata file or None)], oldest first."""
+
+    def __init__(self, rows):
+        commits = [row[0] for row in rows]
+        self.setup(commits, {c: commits[i - 1] if i else None for i, c in enumerate(commits)})
+        self._roots = {c: {F.BOARDS[b]: t for b, t in trees.items() if t} for c, trees, _ in rows}
+        self._metadata = {c: m for c, _, m in rows}
+
+
+def three_commits(routes=None, c_metadata="submissions/c.json"):
+    """main with the commits A, B and C, each a submission.  The trees of B and C are those that the
+    routes list (trees()); A differs from B in every directory."""
+    listed = {}
+    for sha in (SHA_A, SHA_B, SHA_C):
+        answer = (routes or {}).get("repos/%s/git/trees/%s" % (REPO, sha))
+        if answer:
+            by_dir = {e["path"]: e["sha"] for e in answer["tree"] if e["type"] == "tree"}
+            listed[sha] = {b: by_dir.get(d) for b, d in F.BOARDS.items()}
+    return FakeHistory([(SHA_A, listed.get(SHA_A, {"main": "t0", "axioms": "a0", "tokens": "k0"}), "submissions/a.json"),
+                        (SHA_B, listed.get(SHA_B, {"main": "t1", "axioms": "a1", "tokens": "k1"}), "submissions/b.json"),
+                        (SHA_C, listed.get(SHA_C, {"main": "t2", "axioms": "a2", "tokens": "k2"}), c_metadata)])
 
 
 class Base(unittest.TestCase):
@@ -443,10 +468,8 @@ class Boards(Base):
 
 # ------------------------------------------------------------------------------ git objects
 
-@unittest.skipUnless(os.path.isfile(CHECK_SOURCE), "judge/check_source.py is not here")
-class GitObjects(Base):
-    """fetch_pr_objects, fetch_commit_objects, the gate and the real judge/check_source.py on
-    local repositories."""
+class Repository(Base):
+    """A local repository that stands in for the one on GitHub."""
 
     PROOF = {"FLT.lean": "import FLT.A\n", "FLT/A.lean": "theorem a : True := trivial\n", "lakefile.toml": "x\n"}
 
@@ -494,6 +517,20 @@ class GitObjects(Base):
         self.run_git(self.wt, "add", "-A")
         self.run_git(self.wt, "commit", "-q", "-m", message)
         return self.run_git(self.wt, "rev-parse", "HEAD")
+
+    def merge(self, files, message="merged", remove=()):
+        """A commit on main, as a squash merge makes it."""
+        self.run_git(self.wt, "fetch", "-q", "origin")
+        self.run_git(self.wt, "checkout", "-q", "-B", "main", "origin/main")
+        sha = self.commit(files, message, remove=remove)
+        self.run_git(self.wt, "push", "-q", "origin", "HEAD:refs/heads/main")
+        return sha
+
+
+@unittest.skipUnless(os.path.isfile(CHECK_SOURCE), "judge/check_source.py is not here")
+class GitObjects(Repository):
+    """fetch_pr_objects, fetch_commit_objects, the gate and the real judge/check_source.py on
+    local repositories."""
 
     def pull_request(self, files, symlinks=(), remove=()):
         """A pull request head: a branch from main with one commit, published as refs/pull/N/head."""
@@ -1040,14 +1077,6 @@ class GitObjects(Base):
                 F.fetch_commit_objects(REPO, sha, os.path.join(self.tmp, "bad.git"), bad)
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "bad.git")))
 
-    def merge(self, files, message="merged", remove=()):
-        """A commit on main, as a squash merge makes it."""
-        self.run_git(self.wt, "fetch", "-q", "origin")
-        self.run_git(self.wt, "checkout", "-q", "-B", "main", "origin/main")
-        sha = self.commit(files, message, remove=remove)
-        self.run_git(self.wt, "push", "-q", "origin", "HEAD:refs/heads/main")
-        return sha
-
     def test_the_metadata_of_a_commit_of_main(self):
         # record.yml: the one file under submissions/ in which the commit differs from its first parent
         record = self.merge({"proof/FLT/A.lean": "-- record\n", "submissions/winner.json": meta("W 1")})
@@ -1112,23 +1141,22 @@ class GitObjects(Base):
         self.assertEqual(rev(merged, "proof"), rev(head, "proof"))                     # the tree that was judged
         self.assertEqual(rev(merged, "proof-axioms"), rev(axioms, "proof-axioms"))     # the record of axioms
         self.assertNotEqual(rev(later, "submissions"), rev(m, "submissions"))
-        # record.yml, plan: the API's trees are those of the repository
+        # record.yml, plan, and record-board.yml, plan
         routes = store_routes([record("main", 0, 100, m), record("axioms", 0, 500, axioms), record("tokens", 0, 1000, m)])
-        for c in (merged, m, axioms):
-            routes["repos/%s/git/trees/%s" % (REPO, c)] = {"tree": [
-                {"path": line.split("\t")[1], "type": line.split()[1], "sha": line.split()[2]}
-                for line in self.run_git(self.origin, "ls-tree", c).splitlines()]}
-        routes["repos/%s/compare/%s...%s" % (REPO, m, merged)] = {"status": "ahead"}
         routes["repos/%s/commits/%s/pulls?per_page=100" % (REPO, merged)] = [
             {"number": number, "merged_at": "x", "merge_commit_sha": merged}]
         os.environ.update(GITHUB_SHA=merged, GITHUB_REF="refs/heads/main", DEFAULT_BRANCH="main",
                           GITHUB_EVENT_NAME="push", RUNNER_TEMP=self.tmp)
         self.fake(routes)
         code, text = self.quiet(F.main, ["plan-record"])
+        self.assertEqual(code, 0, text)
+        self.assertEqual(json.loads(self.outputs(text)["boards"]), [{"board": "main", "commit": merged}])
+        os.environ.update(BOARD="main", COMMIT=merged, RUNNER_TEMP=os.path.join(self.tmp, "plan-board"))
+        code, text = self.quiet(F.main, ["plan-board"])
         out = self.outputs(text)
         self.assertEqual(code, 0, text)
-        self.assertEqual([(r["board"], r["mode"], r["metadata"], r["pull_request"]) for r in json.loads(out["records"])],
-                         [("main", "candidate", "parent", str(number))])
+        self.assertEqual((out["mode"], out["metadata"], out["pull_request"], out["entry"]),
+                         ("candidate", "parent", str(number), "2"))        # base and axioms are entries 0 and 1
         self.assertEqual(json.loads(out["builds"]), [{"dir": "proof", "artifact": "record-export-main",
                                                       "metadata": "parent", "board": "main"}])
         # the build and the publish job: the files of proof/ as judged, and the metadata of the submission
@@ -1352,7 +1380,7 @@ class Records(Base):
         routes["repos/%s/releases/assets/%d" % (REPO, ASSET_IDS["main"])] = F.Fail("gh api failed: HTTP 502")
         self.fake(routes)
         with self.assertRaises(F.Fail) as cm:
-            F.entry_for(REPO, SHA_C)
+            F.entry_for(REPO, SHA_C, three_commits())
         self.assertIn("release main-0000: record.json cannot be downloaded", str(cm.exception))
 
     def test_records_are_read_from_their_public_addresses(self):
@@ -1817,74 +1845,200 @@ def store(*extra, axioms=True, tokens=True):
     return routes
 
 
-AHEAD = {"repos/%s/compare/%s...%s" % (REPO, SHA_B, SHA_C): {"status": "ahead"}}
 MERGED = {"repos/%s/commits/%s/pulls?per_page=100" % (REPO, SHA_C):
           [{"number": 12, "merged_at": "x", "merge_commit_sha": SHA_C}]}
 
 
-class RecordRun(Base):
+class Plans(Base):
     TOKENS = 990          # what the source tokens of proof-tokens/ at SHA_C come to in these tests
 
-    def plan(self, routes, **environ):
+    def plan(self, routes, history=None, **environ):
+        """plan-record, and then plan-board for each board that it gives, as record.yml and
+        record-board.yml run them.  Returns the exit code (0 only if all are 0) and
+        {"boards": {board: commit}, "records": [the outputs of plan-board, if there is something to do],
+        "builds": [every build], "page", "publish"}."""
         os.environ.update(GITHUB_SHA=SHA_C, GITHUB_REF="refs/heads/main", DEFAULT_BRANCH="main",
-                          GITHUB_EVENT_NAME="push", RUNNER_TEMP=self.tmp)
+                          GITHUB_EVENT_NAME="push", RUNNER_TEMP=self.tmp, BEFORE="")
+        for name in [k for k in os.environ if k.startswith("INPUT_")]:
+            del os.environ[name]
         os.environ.update(environ)
         self.fake(routes)
-        # The count of a board ranked by tokens is made from git objects (GitObjects tests that);
-        # here the fetch and the count are stand-ins.
-        saved = F.fetch_commit_objects, F.token_report
+        # The history of main is a table here, and the count of a board ranked by tokens, which is
+        # made from git objects, a stand-in (GitObjects and Parallel test the real ones).
+        saved = F.fetch_history, F.fetch_commit_objects, F.token_report
         self.counted = []
-        F.fetch_commit_objects = lambda repo, sha, git_dir, metadata="parent": os.makedirs(git_dir)
+        F.fetch_history = lambda repo, branch, git_dir, commit=None: history or three_commits(routes)
+        F.fetch_commit_objects = lambda repo, sha, git_dir, metadata="parent": None
         F.token_report = lambda git_dir, sha, board, work: (self.counted.append((sha, board)) or
                                                             {"tokens": self.TOKENS, "ok": True, "violations": [],
                                                              "counts": {}, "problem": None})
         try:
-            code, text = self.quiet(F.main, ["plan-record"])
+            code, self.text = self.quiet(F.main, ["plan-record"])
+            top = self.outputs(self.text)
+            out = {"boards": {b["board"]: b["commit"] for b in json.loads(top.get("boards", "[]"))}, "records": [],
+                   "builds": [], "page": top.get("page"), "publish": top.get("publish")}
+            for board, commit in out["boards"].items():
+                os.environ.update(BOARD=board, COMMIT=commit)
+                if out["publish"] == "false" or environ.get("GITHUB_EVENT_NAME"):
+                    os.environ["INPUT_BOARD"] = board                    # as record-board.yml passes it
+                one, text = self.quiet(F.main, ["plan-board"])
+                self.text += text
+                code = code or one
+                got = self.outputs(text)
+                if one == 0:
+                    self.assertTrue(all(isinstance(v, str) for v in got.values()))
+                    out["builds"] += json.loads(got["builds"])
+                    if got["mode"] != "none":
+                        out["records"].append(dict(got, board=board, commit=commit))
         finally:
-            F.fetch_commit_objects, F.token_report = saved
-        out = self.outputs(text)
-        for key in ("builds", "records"):
-            if key in out:
-                out[key] = json.loads(out[key])
+            F.fetch_history, F.fetch_commit_objects, F.token_report = saved
         return code, out
 
+
+class RecordRun(Plans):
     def test_push_that_changes_one_directory(self):
-        code, out = self.plan(store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED))
-        self.assertEqual(code, 0)
+        code, out = self.plan(store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), MERGED))
+        self.assertEqual(code, 0, self.text)
+        self.assertEqual((out["boards"], out["page"], out["publish"]), ({"main": SHA_C}, "true", "true"))
         # a commit that may become a record needs its metadata: the build looks for it too
         self.assertEqual(out["builds"], [{"dir": "proof", "artifact": "record-export-main", "metadata": "parent",
                                           "board": "main"}])
         (rec,) = out["records"]
         self.assertEqual({k: rec[k] for k in ("board", "dir", "mode", "publish", "next", "threshold", "pull_request",
-                                              "artifact", "metadata", "tokens", "entry")},
+                                              "artifact", "metadata", "tokens", "entry", "commit")},
                          {"board": "main", "dir": "proof", "mode": "candidate", "publish": "true", "next": "2",
                           "threshold": "90", "pull_request": "12", "artifact": "record-export-main",
-                          "metadata": "parent", "tokens": "", "entry": "2"})
+                          "metadata": "parent", "tokens": "", "entry": "2", "commit": SHA_C})
         self.assertEqual(self.counted, [])                                     # nothing to count for this board
-        self.assertEqual(out["proof_sha"], SHA_C)
-        self.assertTrue(all(isinstance(v, str) for v in rec.values()))        # matrix values are strings
 
     def test_push_that_changes_both(self):
-        code, out = self.plan(store(trees(SHA_C, "t2", "a2"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED))
+        code, out = self.plan(store(trees(SHA_C, "t2", "a2"), trees(SHA_B, "t1", "a1"), MERGED))
         self.assertEqual([(r["board"], r["next"], r["threshold"], r["artifact"]) for r in out["records"]],
                          [("main", "2", "90", "record-export-main"), ("axioms", "1", "500", "record-export-axioms")])
         self.assertEqual(len(out["builds"]), 2)
-        code, out = self.plan(store(trees(SHA_C, "same", "same"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED))
-        self.assertEqual(out["builds"], [{"dir": "proof", "artifact": "record-export-main",      # built once
-                                          "metadata": "parent", "board": "main"}])
-        self.assertEqual([r["artifact"] for r in out["records"]], ["record-export-main", "record-export-main"])
+        # Each board builds for itself, also when the directories are identical: it waits only for
+        # the earlier runs of its own board, and so cannot use the build of the other.
+        code, out = self.plan(store(trees(SHA_C, "same", "same"), trees(SHA_B, "t1", "a1"), MERGED))
+        self.assertEqual([(b["dir"], b["artifact"], b["board"]) for b in out["builds"]],
+                         [("proof", "record-export-main", "main"), ("proof-axioms", "record-export-axioms", "axioms")])
+        self.assertEqual([r["artifact"] for r in out["records"]], ["record-export-main", "record-export-axioms"])
 
     def test_push_that_changes_all_three(self):
-        code, out = self.plan(store(trees(SHA_C, "same", "same", "same"), trees(SHA_B, "t1", "a1", "k1"), AHEAD, MERGED))
-        self.assertEqual(code, 0)
+        code, out = self.plan(store(trees(SHA_C, "same", "same", "same"), trees(SHA_B, "t1", "a1", "k1"), MERGED))
+        self.assertEqual(code, 0, self.text)
         self.assertEqual([(r["board"], r["next"], r["threshold"], r["artifact"], r["tokens"]) for r in out["records"]],
-                         [("main", "2", "90", "record-export-main", ""), ("axioms", "1", "500", "record-export-main", ""),
+                         [("main", "2", "90", "record-export-main", ""), ("axioms", "1", "500", "record-export-axioms", ""),
                           ("tokens", "1", "1000", "record-export-tokens", "990")])
-        self.assertEqual([(b["dir"], b["board"]) for b in out["builds"]], [("proof", "main"), ("proof-tokens", "tokens")])
+        self.assertEqual([(b["dir"], b["board"]) for b in out["builds"]],
+                         [("proof", "main"), ("proof-axioms", "axioms"), ("proof-tokens", "tokens")])
         self.assertEqual(self.counted, [(SHA_C, "tokens")])                     # counted from the commit itself
-        code, out = self.plan(store(trees(SHA_C, "t1", "a1", "k2"), trees(SHA_B, "t1", "a1", "k1"), AHEAD, MERGED))
+        code, out = self.plan(store(trees(SHA_C, "t1", "a1", "k2"), trees(SHA_B, "t1", "a1", "k1"), MERGED))
         (rec,) = out["records"]
         self.assertEqual((rec["board"], rec["mode"], rec["tokens"], rec["metadata"]), ("tokens", "candidate", "990", "parent"))
+
+    def test_a_push_leaves_other_boards_alone(self):
+        # C changes proof-tokens/ only, while the record of B on main is still being built: proof/ on
+        # the default branch is ahead of main-0000 as well, but that is the business of B's run.
+        records = [record("main", 0, 100, SHA_A), record("tokens", 0, 1000, SHA_A), record("axioms", 0, 500, SHA_A)]
+        history = FakeHistory([(SHA_A, {"main": "t0", "axioms": "a0", "tokens": "k0"}, "submissions/a.json"),
+                               (SHA_B, {"main": "t1", "axioms": "a0", "tokens": "k0"}, "submissions/b.json"),
+                               (SHA_C, {"main": "t1", "axioms": "a0", "tokens": "k1"}, "submissions/c.json")])
+        routes = dict(store_routes(records), **MERGED)
+        code, out = self.plan(routes, history)
+        self.assertEqual(code, 0, self.text)
+        self.assertEqual(out["boards"], {"tokens": SHA_C})
+        self.assertEqual([(r["board"], r["entry"], r["next"]) for r in out["records"]], [("tokens", "2", "1")])
+        # By hand, without a commit, the missing record of main is found, with its own commit and entry.
+        routes["repos/%s/commits/%s/pulls?per_page=100" % (REPO, SHA_B)] = [
+            {"number": 11, "merged_at": "x", "merge_commit_sha": SHA_B}]
+        code, out = self.plan(routes, history, GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true", INPUT_BOARD="main")
+        self.assertEqual(code, 0, self.text)
+        self.assertEqual([(r["board"], r["commit"], r["entry"], r["next"], r["pull_request"]) for r in out["records"]],
+                         [("main", SHA_B, "1", "1", "11")])
+        # The same after C has been published on tokens, and when the head is not a submission at all.
+        head = "d" * 40
+        later = FakeHistory([(c, history.trees(c), history.metadata(c)) for c in history.commits]
+                            + [(head, history.trees(SHA_C), None)])
+        routes.update(store_routes(records + [record("tokens", 1, 990, SHA_C, entry=2)]))
+        for more in ({}, {"INPUT_REF": SHA_B}, {"INPUT_REF": SHA_C}):
+            code, out = self.plan(routes, later, GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true", INPUT_BOARD="main",
+                                  GITHUB_SHA=head, **more)
+            self.assertEqual((code, [(r["board"], r["commit"], r["entry"]) for r in out["records"]]),
+                             (0, [("main", SHA_B, "1")]), self.text)
+        # a commit named without a board stands for the boards that it changed, and no others
+        code, out = self.plan(routes, later, GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true", GITHUB_SHA=head,
+                              INPUT_REF=SHA_B)
+        self.assertEqual((code, out["boards"]), (0, {"main": SHA_B}))
+        code, out = self.plan(routes, later, GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true", GITHUB_SHA=head,
+                              INPUT_REF=head)
+        self.assertEqual((code, out["boards"]), (1, {}))
+        self.assertIn("changes no proof directory", self.text)
+
+    def test_a_push_of_several_commits(self):
+        # Merges push one commit.  Should a push have several, no board that it changed is missed.
+        records = [record("main", 0, 100, SHA_A), record("tokens", 0, 1000, SHA_A), record("axioms", 0, 500, SHA_A)]
+        history = FakeHistory([(SHA_A, {"main": "t0", "axioms": "a0", "tokens": "k0"}, "submissions/a.json"),
+                               (SHA_B, {"main": "t1", "axioms": "a0", "tokens": "k0"}, "submissions/b.json"),
+                               (SHA_C, {"main": "t1", "axioms": "a0", "tokens": "k1"}, "submissions/c.json")])
+        for before, want in ((SHA_A, {"main": SHA_B, "tokens": SHA_C}), (SHA_B, {"tokens": SHA_C}), ("", {"tokens": SHA_C}),
+                             ("0" * 40, {"tokens": SHA_C}), (SHA_C, {"tokens": SHA_C})):
+            code, out = self.plan(dict(store_routes(records), **MERGED), history, BEFORE=before)
+            self.assertEqual((code, out["boards"]), (0, want), before)
+
+    def test_the_order_of_a_board_is_that_of_the_commits(self):
+        # B and C both change proof/ and neither has a record: C must not be published first.
+        records = [record("main", 0, 100, SHA_A), record("axioms", 0, 500, SHA_A), record("tokens", 0, 1000, SHA_A)]
+        history = FakeHistory([(SHA_A, {"main": "t0", "axioms": "a0", "tokens": "k0"}, "submissions/a.json"),
+                               (SHA_B, {"main": "t1", "axioms": "a0", "tokens": "k0"}, "submissions/b.json"),
+                               (SHA_C, {"main": "t2", "axioms": "a0", "tokens": "k0"}, "submissions/c.json")])
+        routes = dict(store_routes(records), **MERGED)
+        code, out = self.plan(routes, history)
+        self.assertEqual((code, out["records"]), (1, []))
+        self.assertIn("NOT PUBLISHED: main: an earlier submission to this leaderboard, commit %s" % SHA_B[:12], self.text)
+        by_hand = dict(GITHUB_EVENT_NAME="workflow_dispatch", INPUT_BOARD="main")
+        self.assertEqual(self.plan(routes, history, INPUT_PUBLISH="true", **by_hand)[0], 1)
+        self.assertEqual(self.plan(routes, history, INPUT_PUBLISH="false", **by_hand)[0], 0)      # only a trial
+        # naming the commit gives the earlier one up, and says so
+        code, out = self.plan(routes, history, INPUT_PUBLISH="true", INPUT_REF=SHA_C, **by_hand)
+        self.assertEqual((code, [(r["commit"], r["entry"], r["next"]) for r in out["records"]]), (0, [(SHA_C, "2", "1")]))
+        self.assertIn("::warning::main: an earlier submission", self.text)
+        # once B is published, C follows without further ado
+        routes = dict(store_routes(records + [record("main", 1, 90, SHA_B, entry=1)]), **MERGED)
+        code, out = self.plan(routes, history)
+        self.assertEqual((code, [(r["commit"], r["entry"], r["next"], r["threshold"]) for r in out["records"]]),
+                         (0, [(SHA_C, "2", "2", "90")]))
+        # and if C was published while B was given up, B is refused for good, by a push run and by hand
+        routes = dict(store_routes(records + [record("main", 1, 80, SHA_C, entry=2)]), **MERGED)
+        for more in (dict(GITHUB_SHA=SHA_B), dict(by_hand, INPUT_PUBLISH="true", INPUT_REF=SHA_B)):
+            self.assertEqual(self.plan(routes, history, **more)[0], 1)
+            self.assertIn("is from a later commit", self.text)
+        # running the workflow of a published commit again does nothing, whatever came after it
+        routes = dict(store_routes(records + [record("main", 1, 90, SHA_B, entry=1), record("main", 2, 80, SHA_C, entry=2)]),
+                      **MERGED)
+        for sha in (SHA_B, SHA_C):
+            code, out = self.plan(routes, history, GITHUB_SHA=sha)
+            self.assertEqual((code, out["records"], out["builds"]), (0, [], []), self.text)
+
+    def test_a_restored_directory_is_not_held_up(self):
+        # B failed for good, D restored the directory, C is the next submission: B is no obstacle, and
+        # it keeps its entry number.  D is no submission and has none.
+        d = "d" * 40
+        records = [record("main", 0, 100, SHA_A), record("axioms", 0, 500, SHA_A), record("tokens", 0, 1000, SHA_A)]
+        history = FakeHistory([(SHA_A, {"main": "t0", "axioms": "a0", "tokens": "k0"}, "submissions/a.json"),
+                               (SHA_B, {"main": "t1", "axioms": "a0", "tokens": "k0"}, "submissions/b.json"),
+                               (d, {"main": "t0", "axioms": "a0", "tokens": "k0"}, None),
+                               (SHA_C, {"main": "t2", "axioms": "a0", "tokens": "k0"}, "submissions/c.json")])
+        routes = dict(store_routes(records), **MERGED)
+        code, out = self.plan(routes, history)
+        self.assertEqual((code, [(r["commit"], r["entry"], r["next"]) for r in out["records"]]), (0, [(SHA_C, "2", "1")]))
+        code, out = self.plan(routes, FakeHistory([(c, history.trees(c), history.metadata(c)) for c in history.commits[:3]]),
+                              GITHUB_SHA=d)
+        self.assertEqual((code, out["boards"], out["records"]), (0, {"main": d}, []))       # restored: nothing to do
+        # a commit that changes a proof directory without metadata is refused, before anything is built
+        history._metadata[SHA_C] = None
+        code, out = self.plan(routes, history)
+        self.assertEqual((code, out["records"], out["builds"]), (1, [], []))
+        self.assertIn("is not a submission, so it has no entry number", self.text)
 
     def test_a_board_being_seeded_is_never_a_candidate_of_a_push(self):
         # tokens has records 0 and 1 so far; their commits are those of main 0 and 1, which have no
@@ -1895,7 +2049,7 @@ class RecordRun(Base):
         routes = store_routes(recs)
         routes.update(trees(SHA_C, "t2", "a1", "k1"))
         routes.update(trees(SHA_B, "t1", "a1", None))          # the commit of record 1: no proof-tokens/
-        routes.update(AHEAD); routes.update(MERGED)
+        routes.update(MERGED)
         code, out = self.plan(routes)
         self.assertEqual(code, 0)
         self.assertEqual([(r["board"], r["mode"]) for r in out["records"]], [("main", "candidate")])
@@ -1911,33 +2065,25 @@ class RecordRun(Base):
         self.fake(store())
         self.assertEqual([r["entry"] for b in F.BOARDS for r in F.read_records(REPO, b)], [None] * 4)
         self.assertEqual([r["entry"] for rs in F.all_records(REPO).values() for r in rs], [0, 1, 1, 1])
-        self.assertEqual(F.entry_for(REPO, SHA_C), 2)
-        self.assertEqual(F.entry_for(REPO, SHA_A), 0)          # a commit that already has a record keeps its entry
-        # two boards published from one commit share the entry of the run
-        code, out = self.plan(store(trees(SHA_C, "t2", "a2"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED))
+        self.assertEqual(F.entry_for(REPO, SHA_C, three_commits()), 2)
+        self.assertEqual(F.entry_for(REPO, SHA_A, three_commits()), 0)     # a commit that has a record keeps its entry
+        # two boards published from one commit share its entry
+        code, out = self.plan(store(trees(SHA_C, "t2", "a2"), trees(SHA_B, "t1", "a1"), MERGED))
         self.assertEqual([(r["board"], r["entry"]) for r in out["records"]], [("main", "2"), ("axioms", "2")])
         # ... and so do all three
-        code, out = self.plan(store(trees(SHA_C, "t2", "a2", "k2"), trees(SHA_B, "t1", "a1", "k1"), AHEAD, MERGED))
+        code, out = self.plan(store(trees(SHA_C, "t2", "a2", "k2"), trees(SHA_B, "t1", "a1", "k1"), MERGED))
         self.assertEqual([r["entry"] for r in out["records"]], ["2", "2", "2"])
         # verifying the current records publishes nothing and needs no entry
         code, out = self.plan(store(trees(SHA_C, "t1", "a1"), trees(SHA_B, "t1", "a1")),
                               GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true")
         self.assertEqual([r["entry"] for r in out["records"]], ["", "", ""])
-        # Once published, a later record on one board alone gets the next number.
-        later = store_routes([record("main", 0, 100, SHA_A), record("main", 1, 90, SHA_B),
-                              record("main", 2, 80, SHA_C, entry=2), record("axioms", 0, 500, SHA_B),
-                              record("axioms", 1, 450, SHA_C, entry=2), record("tokens", 0, 1000, SHA_B, entry=7)])
-        self.fake(later)
-        self.assertEqual(F.entry_for(REPO, "d" * 40), 8)        # one more than the largest of all boards
-        self.assertEqual(F.entry_for(REPO, SHA_C), 2)
-        # The re-run case: main was published for SHA_C, axioms failed and is run again for the
-        # same commit: it reuses the entry of main.
+        # The re-run case: main was published for C, axioms failed and is run again for the
+        # same commit: it has the entry of main.
         rerun = store_routes([record("main", 0, 100, SHA_A), record("main", 1, 90, SHA_B),
                               record("main", 2, 80, SHA_C, entry=2), record("axioms", 0, 500, SHA_B),
                               record("tokens", 0, 1000, SHA_B)])
         rerun.update(trees(SHA_C, "t2", "a2"))
         rerun.update(trees(SHA_B, "t1", "a1"))
-        rerun.update(AHEAD)
         rerun.update(MERGED)
         code, out = self.plan(rerun, GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true", INPUT_BOARD="axioms")
         (rec,) = out["records"]
@@ -1945,11 +2091,50 @@ class RecordRun(Base):
         # two published records of one commit with different entries are a contradiction
         self.fake(store_routes([record("main", 0, 100, SHA_A, entry=0), record("axioms", 0, 500, SHA_A, entry=1)]))
         with self.assertRaises(F.Fail):
-            F.entry_for(REPO, SHA_A)
+            F.entry_for(REPO, SHA_A, three_commits())
         for bad in (-1, "3", True, 1.5):
             self.fake(store_routes([record("main", 0, 100, SHA_A, entry=bad)]))
             with self.assertRaises(F.Fail):
                 F.read_records(REPO, "main")
+
+    def test_entry_numbers_do_not_depend_on_what_is_published(self):
+        # Ten submissions after A, on three boards, some on two; maintenance commits in between.
+        rows, tree, n = [(SHA_A, {"main": "t", "axioms": "a", "tokens": "k"}, "submissions/a.json")], 0, 0
+        want = {SHA_A: 0}
+        now = dict(rows[0][1])
+        for i, boards in enumerate((["main"], [], ["tokens"], ["main", "axioms"], ["tokens"], [], ["axioms"], ["tokens"],
+                                    ["main"], ["main", "tokens"], ["axioms"], ["tokens"])):
+            sha = "%040x" % (0xd000 + i)
+            for b in boards:
+                tree += 1
+                now[b] = "%s%d" % (b, tree)
+            rows.append((sha, dict(now), "submissions/x%d.json" % i if boards else None))
+            if boards:
+                n += 1
+                want[sha] = n
+        history = FakeHistory(rows)
+        self.assertEqual(n, 10)
+        rng = random.Random(7)
+        for trial in range(300):
+            # any set of them is published already, each with its number: the others get theirs
+            published = {SHA_A} | {c for c in want if rng.random() < rng.choice((0.1, 0.5, 0.9))}
+            count = dict.fromkeys(F.BOARDS, 0)
+            stores = {b: [] for b in F.BOARDS}
+            for c in history.commits:
+                if c in published:
+                    for b in history.changed(c):
+                        if rng.random() < 0.7 or c == SHA_A:            # on one of its boards, or on both
+                            stores[b].append({"board": b, "record": count[b], "commit": c, "entry": want[c]})
+                            count[b] += 1
+            for c in want:
+                self.assertEqual(F.entry_for(REPO, c, history, stores), want[c])
+        # a contradiction in the store is refused, not papered over
+        stores = {"main": [{"commit": SHA_A, "entry": 0}], "axioms": [], "tokens": [{"commit": rows[5][0], "entry": 1}]}
+        with self.assertRaisesRegex(F.Fail, "entry 1 is already that of commit"):
+            F.entry_for(REPO, rows[1][0], history, stores)
+        stores["tokens"] = [{"commit": rows[1][0], "entry": 9}, {"commit": rows[3][0], "entry": 3}]
+        with self.assertRaisesRegex(F.Fail, "do not follow the order of the commits"):
+            F.entry_for(REPO, rows[4][0], history, stores)
 
     def test_push_that_does_not_change_a_proof(self):
         code, out = self.plan(store(trees(SHA_C, "t1", "a1"), trees(SHA_B, "t1", "a1")))
@@ -1971,32 +2156,34 @@ class RecordRun(Base):
 
     def test_only_a_candidate_needs_metadata(self):
         # main is a candidate, axioms is verified again: each job is told what it needs
-        code, out = self.plan(store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED),
+        code, out = self.plan(store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), MERGED),
                               GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true", INPUT_BOARD="both")
         self.assertEqual([(r["board"], r["mode"], r["metadata"]) for r in out["records"]],
                          [("main", "candidate", "parent"), ("axioms", "verify", "none"), ("tokens", "verify", "none")])
         self.assertEqual([(b["dir"], b["metadata"]) for b in out["builds"]],
                          [("proof", "parent"), ("proof-axioms", "none"), ("proof-tokens", "none")])
-        # one build for both boards: it looks for the metadata if either board is a candidate
-        ahead = {"repos/%s/compare/%s...%s" % (REPO, SHA_B, SHA_C): {"status": "ahead"}}
-        routes = store(trees(SHA_C, "same", "same"), trees(SHA_B, "same", "a1"), ahead, MERGED)
+        # identical directories: each board is told on its own account
+        routes = store(trees(SHA_C, "same", "same"), trees(SHA_B, "same", "a1"), MERGED)
         code, out = self.plan(routes, GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true", INPUT_BOARD="all")
         self.assertEqual([(r["board"], r["mode"], r["metadata"]) for r in out["records"]],
                          [("main", "verify", "none"), ("axioms", "candidate", "parent"), ("tokens", "verify", "none")])
-        self.assertEqual(out["builds"], [{"dir": "proof", "artifact": "record-export-main", "metadata": "parent",
+        self.assertEqual(out["builds"], [{"dir": "proof", "artifact": "record-export-main", "metadata": "none",
                                           "board": "main"},
+                                         {"dir": "proof-axioms", "artifact": "record-export-axioms", "metadata": "parent",
+                                          "board": "axioms"},
                                          {"dir": "proof-tokens", "artifact": "record-export-tokens", "metadata": "none",
                                           "board": "tokens"}])
         # a dry run of a candidate asks for it as well: without metadata it could not be published
-        code, out = self.plan(store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED),
+        code, out = self.plan(store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), MERGED),
                               GITHUB_EVENT_NAME="workflow_dispatch", INPUT_BOARD="main", INPUT_PUBLISH="false")
         self.assertEqual([(r["mode"], r["publish"], r["metadata"]) for r in out["records"]],
                          [("candidate", "false", "parent")])
 
-    def test_must_descend_from_the_current_record(self):
-        routes = store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"),
-                       {"repos/%s/compare/%s...%s" % (REPO, SHA_B, SHA_C): {"status": "diverged"}})
+    def test_the_record_must_be_on_the_branch(self):
+        routes = dict(store_routes([record("main", 0, 100, "e" * 40), record("axioms", 0, 500, SHA_A),
+                                    record("tokens", 0, 1000, SHA_A)]), **MERGED)
         self.assertEqual(self.plan(routes)[0], 1)
+        self.assertIn("main-0000 is not on a commit of the default branch", self.text)
 
     def test_a_board_without_records(self):
         routes = store(trees(SHA_C, "t1", "a1", "k2"), trees(SHA_B, "t1", "a1"), axioms=False, tokens=False)
@@ -2019,7 +2206,7 @@ class RecordRun(Base):
                          (0, "tokens", "candidate", "0", "none", "990"))
 
     def test_inputs_are_validated(self):
-        base = store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), AHEAD, MERGED)
+        base = store(trees(SHA_C, "t2", "a1"), trees(SHA_B, "t1", "a1"), MERGED)
         ok = dict(GITHUB_EVENT_NAME="workflow_dispatch", INPUT_PUBLISH="true", INPUT_REF="", INPUT_DATE="",
                   INPUT_EXPECT="", INPUT_BOARD="both")
         self.assertEqual(self.plan(dict(base), **ok)[0], 0)
@@ -2153,11 +2340,16 @@ class RecordRun(Base):
                 {"draft": False, "immutable": True, "assets": [{"name": n} for n in F.RECORD_ASSETS]},
                 "repos/%s/git/ref/tags/axioms-0001" % REPO: {"object": {"sha": SHA_C}}}
 
-        def run(rec, dec=decision, routes=None):
+        def run(rec, dec=decision, routes=None, history=None):
             F.write_json(os.path.join(work, "decision.json"), dec)
             F.write_json(os.path.join(work, "record.json"), rec)
             gh = self.fake(dict(store(), **done) if routes is None else routes)
-            code, text = self.quiet(F.main, ["publish", "--work", work])
+            saved, F.fetch_history = F.fetch_history, lambda repo, branch, git_dir, commit=None: history or three_commits()
+            os.environ["DEFAULT_BRANCH"] = "main"
+            try:
+                code, text = self.quiet(F.main, ["publish", "--work", work])
+            finally:
+                F.fetch_history = saved
             created = [a for a, _ in gh.calls if a[:2] == ["release", "create"]]
             return code, created
 
@@ -2176,6 +2368,17 @@ class RecordRun(Base):
         taken["repos/%s/releases?per_page=100&page=1" % REPO].append(release("axioms", 1))
         taken["repos/%s/releases/assets/701" % REPO] = record("axioms", 1, 460)
         self.assertEqual(run(good, routes=taken), (1, []))                                    # already published
+        # A later submission on another board was published while this run was at work: with the entry
+        # after ours.  Ours is still what the plan said.
+        later = "d" * 40
+        history = FakeHistory([(c, three_commits().trees(c), "submissions/x.json") for c in (SHA_A, SHA_B, SHA_C)]
+                              + [(later, {"main": "t2", "axioms": "a2", "tokens": "k9"}, "submissions/d.json")])
+        overtaken = dict(store(), **done)
+        overtaken["repos/%s/releases?per_page=100&page=1" % REPO].append(release("tokens", 1))
+        overtaken["repos/%s/releases/assets/901" % REPO] = record("tokens", 1, 900, later, entry=3)
+        code, created = run(good, routes=dict(overtaken), history=history)
+        self.assertEqual((code, len(created)), (0, 1))
+        self.assertEqual(run(dict(good, entry=4), dict(decision, entry=4), dict(overtaken), history), (1, []))
 
 
 # ------------------------------------------------------------------------------ the workflows as text
@@ -2245,9 +2448,72 @@ class Workflows(unittest.TestCase):
             write[name] = sorted(set(re.findall(r"^\s+([a-z-]+): write\b", text, re.M)))
         self.assertEqual(write, {"build.yml": [], "ci.yml": [], "submission.yml": [],
                                  "judge.yml": ["pull-requests", "statuses"],
+                                 "page.yml": ["id-token", "pages"],
                                  "pages.yml": ["id-token", "pages"],
                                  "record.yml": ["contents", "id-token", "pages"],
+                                 "record-board.yml": ["contents", "id-token", "pages"],
                                  "stale.yml": ["pull-requests", "statuses"]})
+
+    def test_the_permissions_of_the_record_workflows(self):
+        # What each job that runs on a runner may do.  (A job that calls another workflow runs
+        # nothing: its permissions are a limit for the jobs of that workflow, which state theirs.)
+        flows, found, calls = workflows(), {}, {}
+        for name in ("record.yml", "record-board.yml", "page.yml", "pages.yml", "build.yml"):
+            jobs = flows[name][flows[name].index("\njobs:\n") + len("\njobs:"):]
+            for key in re.findall(r"(?m)^  ([a-z-]+):$", jobs):
+                text = job(jobs, key)
+                block = re.search(r"(?m)^    permissions:\n((?:      .*\n)+)", text)
+                self.assertIsNotNone(block, (name, key))
+                granted = dict(re.findall(r"^      ([a-z-]+): (read|write)\b", block.group(1), re.M))
+                (calls if re.search(r"(?m)^    uses: \./", text) else found)[name, key] = granted
+        read = {"contents": "read"}
+        deploy = {"pages": "write", "id-token": "write"}
+        self.assertEqual(found, {
+            ("record.yml", "plan"): read,
+            ("record-board.yml", "plan"): {"contents": "read", "pull-requests": "read"},
+            ("record-board.yml", "publish"): {"contents": "write", "actions": "read"},
+            ("page.yml", "build"): read, ("page.yml", "deploy"): deploy,
+            ("build.yml", "plan"): read, ("build.yml", "build"): read})
+        self.assertEqual(calls, {
+            ("record-board.yml", "page"): dict(read, **deploy),
+            ("pages.yml", "page"): dict(read, **deploy), ("record-board.yml", "build"): read,
+            ("record.yml", "record"): dict(deploy, contents="write", actions="read", **{"pull-requests": "read"})})
+
+    def test_the_concurrency_of_the_record_workflows(self):
+        flows = workflows()
+
+        def groups(name):
+            """[(where: a job, or "" for the whole workflow, group, its other settings)]"""
+            text, out = flows[name], []
+            for m in re.finditer(r"(?m)^( *)concurrency:\n((?:\1  .*\n)+)", text):
+                before = re.findall(r"(?m)^  ([a-z-]+):$", text[:m.start()])
+                settings = dict(line.strip().split(": ", 1) for line in m.group(2).splitlines())
+                out.append((before[-1] if m.group(1) else "", settings.pop("group"), settings))
+            return out
+
+        waits = {"cancel-in-progress": "false", "queue": "max"}         # nothing is cancelled or replaced
+        self.assertEqual(groups("record.yml"), [
+            ("plan", "record-plan", waits),
+            ("record", "record-" + EXPRESSION + " matrix.board }}", waits)])
+        self.assertEqual(groups("record-board.yml"), [
+            ("publish", "publish-" + EXPRESSION + " inputs.board }}", waits), ("page", "page", waits)])
+        self.assertEqual(groups("pages.yml"), [("page", "page", waits)])
+        self.assertEqual(groups("page.yml"), [("deploy", "pages-deploy", waits)])
+        # A job in a group that calls a workflow whose jobs wait for the same group would wait for
+        # itself.  The groups of a caller and of what it calls are different.
+        for caller, called in (("record.yml", "record-board.yml"), ("record-board.yml", "page.yml"),
+                               ("pages.yml", "page.yml"), ("record-board.yml", "build.yml")):
+            holding = {g for where, g, _ in groups(caller) 
+                       if "uses: ./.github/workflows/%s\n" % called in job(flows[caller][flows[caller].index("\njobs:"):] + "\n", where)}
+            self.assertFalse(holding & {g for _, g, _ in groups(called)}, (caller, called))
+        # every call of page.yml is in the group "page" and has a name of its own within its run
+        keys = []
+        for name in ("record-board.yml", "pages.yml"):
+            for part in flows[name].split("    uses: ./.github/workflows/page.yml")[1:]:
+                keys.append(re.match(r"\n    with:\n      key: (.*)\n", part).group(1))
+        self.assertEqual(keys, [EXPRESSION + " inputs.board }}", "page"])
+        name = "github-pages-" + EXPRESSION + " inputs.key }}-" + EXPRESSION + " github.run_attempt }}"
+        self.assertEqual(flows["page.yml"].count(name), 2)
 
     def test_submitted_code_never_meets_a_token(self):
         flows = workflows()
@@ -2257,7 +2523,7 @@ class Workflows(unittest.TestCase):
             self.assertNotIn("github.token", flows[name], name)
         # elsewhere the token is given to single steps, never to a whole job, and never to
         # the step that runs the kernels on the export
-        for name in ("judge.yml", "record.yml", "pages.yml", "stale.yml"):
+        for name in ("judge.yml", "record.yml", "record-board.yml", "page.yml", "pages.yml", "stale.yml"):
             for line in flows[name].splitlines():
                 if "GH_TOKEN:" in line:
                     self.assertTrue(line.startswith(" " * 10 + "GH_TOKEN"), "%s: %r" % (name, line))
@@ -2283,12 +2549,13 @@ class Workflows(unittest.TestCase):
         for name in ("submission.yml", "record.yml"):
             for path in ["'%s/**'" % d for d in F.BOARDS.values()] + ["'submissions/**'"]:
                 self.assertIn("      - " + path, flows[name], name)
-        for name in ("judge.yml", "record.yml"):
+        for name in ("judge.yml", "record-board.yml"):
             self.assertIn("judge.py verify --board", flows[name], name)
-        # the score of a board ranked by source tokens never comes from the build: record.yml has it
+        # the score of a board ranked by source tokens never comes from the build: record-board.yml has it
         # from its plan job, judge.yml counts it in the judge job (read-only token) before anything else
-        self.assertEqual(flows["record.yml"].count("TOKENS: " + EXPRESSION + " matrix.tokens }}"), 1)
-        self.assertEqual(flows["record.yml"].count('${TOKENS:+--tokens "$TOKENS"}'), 1)
+        one = flows["record-board.yml"]
+        self.assertEqual(one.count("TOKENS: " + EXPRESSION + " needs.plan.outputs.tokens }}"), 1)
+        self.assertEqual(one.count('${TOKENS:+--tokens "$TOKENS"}'), 1)
         judge = job(flows["judge.yml"], "judge")
         self.assertIn("fltci.py source-tokens --board", judge)
         self.assertIn("if: matrix.count == 'true'", judge)
@@ -2296,12 +2563,15 @@ class Workflows(unittest.TestCase):
         self.assertLess(judge.index("source-tokens"), judge.index("Prepare the runner"))
         self.assertEqual(judge.count("if: matrix.built == 'true' && steps.count.outputs.judge != 'false'"), 3)
         self.assertNotIn("token", job(flows["judge.yml"], "gate").replace("GH_TOKEN: " + EXPRESSION + " github.token }}", ""))
-        self.assertIn("make_record.py --board", flows["record.yml"])
-        # one entry number for the run, from the plan job, on every record it writes
-        self.assertEqual(flows["record.yml"].count("ENTRY: " + EXPRESSION + " matrix.entry }}"), 1)
-        self.assertIn('--entry "$ENTRY"', flows["record.yml"])
+        self.assertIn("make_record.py --board", one)
+        # the entry number comes from the plan job
+        self.assertEqual(one.count("ENTRY: " + EXPRESSION + " needs.plan.outputs.entry }}"), 1)
+        self.assertIn('--entry "$ENTRY"', one)
         self.assertEqual(flows["build.yml"].count('--proof-dir "$PROOF_DIR"'), 2)
-        self.assertEqual(flows["record.yml"].count('--proof-dir "$PROOF_DIR"'), 2)
+        self.assertEqual(one.count('--proof-dir "$PROOF_DIR"'), 2)
+        # every output that a step or a job uses is one that the plan job writes
+        wanted = set(re.findall(r"needs\.plan\.outputs\.([a-z_]+)", one))
+        self.assertEqual(wanted, set(re.findall(r"(?m)^      ([a-z_]+): \$\{\{ steps\.plan\.outputs\.\1 \}\}$", one)))
         self.assertIn("options: [all, %s]" % ", ".join(F.BOARDS), flows["record.yml"])
         # each build has the time limit of its board
         self.assertEqual(flows["build.yml"].count("BOARD: " + EXPRESSION + " matrix.board }}"), 1)
@@ -2342,13 +2612,13 @@ class Workflows(unittest.TestCase):
         self.assertNotIn("      - 'submission.json'", flows["record.yml"])
         # Each job is told by its matrix where the metadata of the commit is found, and passes
         # that on unchanged to the fetch and to the extraction; the tree check skips it for "none".
-        for name in ("build.yml", "record.yml"):
-            self.assertEqual(flows[name].count("METADATA: " + EXPRESSION + " matrix.metadata }}"), 1, name)
+        for name, source in (("build.yml", "matrix.metadata"), ("record-board.yml", "needs.plan.outputs.metadata")):
+            self.assertEqual(flows[name].count("METADATA: " + EXPRESSION + " " + source + " }}"), 1, name)
             self.assertEqual(flows[name].count('commit-objects --sha'), 1, name)
             self.assertEqual(flows[name].count('--metadata "$METADATA"'), 2, name)
             self.assertEqual(flows[name].count("--metadata none"), 1, name)
-        self.assertIn('--submission "$RUNNER_TEMP/submission/submission.json"', flows["record.yml"])
-        self.assertIn("NOT PUBLISHED", flows["record.yml"])
+        self.assertIn('--submission "$RUNNER_TEMP/submission/submission.json"', flows["record-board.yml"])
+        self.assertIn("NOT PUBLISHED", flows["record-board.yml"])
 
     def test_code_owners_leave_the_files_of_a_submission_alone(self):
         with open(os.path.join(GITHUB, "CODEOWNERS"), encoding="utf-8") as f:
@@ -2370,8 +2640,144 @@ PUBLISHED_CREATED = ["2026-12-20T20:14:55Z", "2026-12-20T20:14:56Z", "2026-12-20
                      "2026-12-20T20:15:05Z", "2026-12-20T20:15:06Z", "2026-12-21T09:58:07Z", "2026-12-21T15:49:23Z"]
 
 
+# main up to 2026-12-23, one line for each commit: its id, the proof directories that it changed (m
+# for main, a for axioms, t for tokens), where its metadata is (old: submission.json, new: one file
+# under submissions/), its records as published, and their entry number.  tokens-0008 is on the
+# commit that introduced proof-tokens/, which is not a submission.
+REAL_HISTORY = """
+ed76ae8b4b - - - -
+e573a44350 ma old m0,a0,t0 0
+063d1e2b23 ma old m1,a1,t1 1
+327e35fec3 ma old m2,a2,t2 2
+1cb9a66f41 ma old m3,a3,t3 3
+b17d38c068 ma old m4,a4,t4 4
+ec2143878f ma old m5,a5,t5 5
+c93a8a0742 ma old m6,a6,t6 6
+4842a3df82 ma old m7,a7,t7 7
+f70f10f77a ma old m8,a8 8
+d550ad2599 ma old m9,a9 9
+7c0dc36f06 ma old m10,a10 10
+2295075515 ma old m11,a11 11
+dbc3849ff4 ma old m12,a12 12
+7d3bfe4583 ma old m13,a13 13
+622041425f ma old m14,a14 14
+8b9d93bdf0 ma old m15,a15 15
+df4dac84ea ma old m16,a16 16
+c5a24f9886 ma old m17,a17 17
+a18b6335f8 - old - -
+8f660a28c5 - old - -
+158661e380 - old - -
+23b5cadb13 - old - -
+094ba97a20 - old - -
+7c1bacb9b9 - old - -
+9051df142a - old - -
+bd4ea3b439 - old - -
+580d32a4e3 - old - -
+184d062b3e - old - -
+58b3ab9faf - old - -
+f38879ddaf ma old m18,a18 18
+cd7e97d950 - old - -
+19e2774243 - - - -
+fb7393b5d2 ma new m19,a19 19
+87a8d2b4b0 m new m20 20
+13f548bb28 t - t8 8
+40d554c469 a new a20 21
+209a71ea44 m new m21 22
+b8482dc722 m new m22 23
+d6d8ba574f ma new m23,a21 24
+6183635868 a new a22 25
+9e1e3be01d - - - -
+11f566c33e a new a23 26
+829b80da0c m new m24 27
+59664807fe m new m25 28
+989f415d56 t new t9 29
+ac9463890b mat new m26,a24,t10 30
+6f3700ffbe m new m27 31
+e81b408c25 t new t11 32
+6603b3679a t new t12 33
+67ac09eba0 a new a25 34
+b52af9ac4b m new m28 35
+34e70ffc5c t new t13 36
+af0770f0d6 a new a26 37
+e3481f3ba3 t new t14 38
+a365de5aad t new t15 39
+cdbea9eb89 a new a27 40
+bcec87d013 - - - -
+f3476a7051 t new t16 41
+b63e0869c7 m new m29 42
+a09fd46ca0 t new - -
+"""
+
+
 def commit_of(k):
     return "%040x" % (0xabc000 + k)
+
+
+class RealHistory(Plans):
+    """The real commits of main and the records published from them: with the numbers as they are
+    worked out now, every one of them would have had the record number and the entry that it has."""
+
+    LETTERS = {"m": "main", "a": "axioms", "t": "tokens"}
+
+    def setUp(self):
+        super().setUp()
+        self.rows, now, history = [], {}, []
+        for i, line in enumerate(REAL_HISTORY.split("\n")[1:-1]):
+            sha, changed, meta, published, entry = line.split()
+            commit = sha.ljust(40, "0")
+            for letter in changed.strip("-"):
+                now[self.LETTERS[letter]] = "%s%d" % (letter, i)
+            history.append((commit, dict(now), {"old": "submission.json", "new": "submissions/x.json"}.get(meta)))
+            records = [(self.LETTERS[p[0]], int(p[1:])) for p in published.split(",") if p != "-"]
+            self.rows.append((commit, records, None if entry == "-" else int(entry)))
+        self.history = FakeHistory(history)
+
+    def store(self, commits):
+        """{board: records} published from these commits, in the order of their numbers."""
+        out = {b: [] for b in F.BOARDS}
+        for commit, records, entry in self.rows:
+            if commit in commits:
+                for board, n in records:
+                    out[board].append(dict(record(board, n, 10 ** 6 - 1000 * n, commit, entry=entry, date="2026-12-14")))
+        return {b: sorted(rs, key=lambda r: r["record"]) for b, rs in out.items()}
+
+    def test_every_entry_number(self):
+        submissions = [(c, e) for c, _, e in self.rows if self.history.is_submission(c)]
+        self.assertEqual([e for _, e in submissions[:-1]], list(range(43)))     # the invariant holds from the start
+        everything = {c for c, records, _ in self.rows if records}
+        rng = random.Random(5)
+        for commit, entry in submissions[:-1]:
+            earlier = {c for c in everything if self.history.position[c] < self.history.position[commit]}
+            for known in [everything - {commit}, earlier, set()] + [{c for c in everything if rng.random() < p}
+                                                                      for p in (0.1, 0.5, 0.9)]:
+                # tokens-0008 has the entry of the commit of main-0008, which was published long before it
+                if "f70f10f77a".ljust(40, "0") not in known:
+                    known = known - {"13f548bb28".ljust(40, "0")}
+                stores = {b: [{"commit": r["source"]["commit"], "entry": r["entry"]} for r in rs]
+                          for b, rs in self.store(known).items()}
+                self.assertEqual(F.entry_for(REPO, commit, self.history, stores), entry, commit)
+
+    def test_every_record_number(self):
+        # Each push since submissions opened, planned with the records that existed before it.
+        first = self.history.position["f38879ddaf".ljust(40, "0")]
+        done = 0
+        for i, (commit, records, entry) in enumerate(self.rows):
+            if i < first:
+                continue
+            seen = {c for c, _, _ in self.rows[:i]}
+            stores = self.store(seen)
+            code, out = self.plan(dict(store_routes([r for rs in stores.values() for r in rs]),
+                                       **{"repos/%s/commits/%s/pulls?per_page=100" % (REPO, commit): []}),
+                                  self.history, GITHUB_SHA=commit)
+            self.assertEqual(code, 0, self.text)
+            if commit == "13f548bb28".ljust(40, "0"):                        # the seeding of tokens, by hand
+                self.assertEqual(out["records"], [])
+            elif records:
+                self.assertEqual({(r["board"], int(r["next"]), int(r["entry"])) for r in out["records"]},
+                                 {(b, n, entry) for b, n in records}, commit)
+                done += len(records)
+        self.assertEqual(done, 75 - 45)
+        self.assertEqual([(r["board"], r["next"], r["entry"]) for r in out["records"]], [("tokens", "17", "43")])   # the last
 
 
 class EntryNumbers(Base):
@@ -2393,15 +2799,21 @@ class EntryNumbers(Base):
         self.fake(store_routes(records, created))
         return {b: [r["entry"] for r in rs] for b, rs in F.all_records(REPO).items() if rs}
 
+    def history(self, *numbers):
+        """main with one submission for each number, in this order, and then the commit dd...d."""
+        return FakeHistory([(c, {"main": "t%d" % i}, "submissions/x.json")
+                            for i, c in enumerate([commit_of(k) for k in numbers] + ["d" * 40])])
+
     def test_the_published_records(self):
         records, created = self.published()
         want = {"main": list(range(21)), "axioms": list(range(20))}
         self.assertEqual(self.entries(records, created), want)
         self.assertEqual(self.entries(records), want)                       # without the times as well
         self.fake(store_routes(records, created))
-        self.assertEqual(F.entry_for(REPO, commit_of(20)), 20)
-        self.assertEqual(F.entry_for(REPO, commit_of(7)), 7)
-        self.assertEqual(F.entry_for(REPO, "d" * 40), 21)
+        history = self.history(*range(21))
+        self.assertEqual(F.entry_for(REPO, commit_of(20), history), 20)
+        self.assertEqual(F.entry_for(REPO, commit_of(7), history), 7)
+        self.assertEqual(F.entry_for(REPO, "d" * 40, history), 21)
 
     def test_a_record_of_another_commit_on_the_same_day(self):
         records, created = self.published()
@@ -2411,7 +2823,7 @@ class EntryNumbers(Base):
         self.assertEqual(self.entries(records, created), want)
         self.assertEqual(self.entries(records), want)
         self.fake(store_routes(records, created))
-        self.assertEqual(F.entry_for(REPO, "d" * 40), 22)
+        self.assertEqual(F.entry_for(REPO, "d" * 40, self.history(*range(21), 99)), 22)
         # had its release been created before that of main 20, it would have been entry 20
         created[("axioms", 20)] = "2026-12-21T17:00:00Z"
         self.assertEqual(self.entries(records, created),
@@ -2426,9 +2838,10 @@ class EntryNumbers(Base):
                          {"main": list(range(21)), "axioms": list(range(20)) + [21],
                           "tokens": list(range(9)) + [22]})
         self.fake(store_routes(records, created))
-        self.assertEqual(F.entry_for(REPO, "d" * 40), 23)          # one more than the largest
-        self.assertEqual(F.entry_for(REPO, commit_of(22)), 22)
-        self.assertEqual(F.entry_for(REPO, commit_of(99)), 21)       # a derived entry counts too
+        history = self.history(*range(21), 99, 22)
+        self.assertEqual(F.entry_for(REPO, "d" * 40, history), 23)
+        self.assertEqual(F.entry_for(REPO, commit_of(22), history), 22)
+        self.assertEqual(F.entry_for(REPO, commit_of(99), history), 21)       # a derived entry counts too
 
     def test_the_page_numbers_them_alike(self):
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), "site"))

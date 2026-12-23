@@ -716,14 +716,15 @@ def load_pending(root: Path, site: dict, diag: Diagnostics) -> dict:
     return out
 
 
-def corrected(r: Record, content: dict) -> Record:
+def corrected(r: Record | Pending, content: dict) -> Record | Pending:
     """The record with the corrections of content.toml: a submitter is shown under another name,
     or a phrase of the summary is replaced. The release of a record cannot be edited, so what it
-    says stays as it was. A correction that finds nothing to correct does nothing."""
+    says stays as it was. A correction that finds nothing to correct does nothing.
+    A submission without a record has no release tag, so only the name applies to it."""
     fix = content.get("corrections", {})
     submitter = fix.get("submitters", {}).get(r.submitter, r.submitter)
     summary = r.summary
-    if r.tag in fix.get("summaries", {}):
+    if isinstance(r, Record) and r.tag in fix.get("summaries", {}):
         summary = clean_text(summary.replace(*fix["summaries"][r.tag]), TEXT_LIMITS["summary"])
     return dataclasses.replace(r, submitter=submitter, summary=summary)
 
@@ -767,7 +768,7 @@ def load_records(root: Path, content: dict, diag: Diagnostics) -> list[Board]:
                 raise BuildError("%s/%04d.json: entry: %d is already the entry of record %d of the "
                                  "board" % (b, r.n, r.entry, holder[r.entry]))
             holder[r.entry] = r.n
-        waiting = pending.get(b, [])
+        waiting = [corrected(p, content) for p in pending.get(b, [])]
         for p in waiting:
             if p.entry is not None and p.entry in holder:
                 raise BuildError("%s: entry %d already has a record on %s, or is listed twice"

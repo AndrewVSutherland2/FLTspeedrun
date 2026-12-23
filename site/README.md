@@ -95,9 +95,10 @@ recently (latest date, then highest pull-request number, then the first in `boar
 
 **Corrections.** The release of a record cannot be edited. If a name or a phrase in it is wrong,
 `[corrections]` in `content.toml` says what the page and `records.json` show in its place.
-`submitters` maps a submitter as published to the name to show, on every record and also on later
-ones. `summaries` maps a release tag to a pair, the phrase as published and the phrase to show.
-The release keeps the original text. A correction that matches nothing does nothing.
+`submitters` maps a submitter as published to the name to show, on every record, also on later
+ones, and on submissions that are being verified. `summaries` maps a release tag to a pair, the
+phrase as published and the phrase to show. The release keeps the original text. A correction that
+matches nothing does nothing.
 
 ## The page
 

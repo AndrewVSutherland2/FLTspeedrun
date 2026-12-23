@@ -1730,6 +1730,21 @@ class PendingEntries(Case):
         self.absent("/pull/", row)
         self.assertIn("New entry", texts_in(page, "tile")[0])
 
+    def test_a_corrected_name_is_shown(self):
+        # [corrections.submitters] of the real content.toml, as on a record; its summaries go by release tag
+        page = self.build(pending("main", submitter="AVSagents", summary="After AVSagents's record."),
+                          pending("tokens", score=1000000, submitter="AVSagents 2"), strict=True)
+        tiles = texts_in(page, "tile")
+        self.assertIn("Andrew Sutherland", tiles[0])
+        self.assertNotIn("AVSagents", tiles[0])
+        row = self.row(page, "main-5")
+        self.assertEqual(texts_in(row, "c-who"), ["Andrew Sutherland"])
+        self.assertIn("After AVSagents", row)
+        self.assertIn("AVSagents 2", tiles[2])                            # another name is left alone
+        # a submitter that is not known stays unknown
+        self.assertNotIn("Andrew Sutherland", self.build(pending("main", submitter=None)).split('id="glance"')[1]
+                         .split("</section>")[0])
+
     def test_its_text_is_untrusted(self):
         page = self.build(pending("main", submitter="</li>" + HOSTILE_TEXT[:60], summary=HOSTILE_TEXT,
                                   models=["<img src=x onerror=alert(1)>", chr(0x202E) + "evil" + chr(0x200B)]))

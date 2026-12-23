@@ -1,6 +1,7 @@
-import OAI.M151
-import OAI.NumberTheory.Beal.PrimeEstimate.ErrorTerm
+import OAI.NumberTheory.Primes
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Calibration.Polar
+import OAI.NumberTheory.Beal.PrimeEstimate.ErrorTerm
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open Real MeasureTheory Profile  Filter
@@ -12,64 +13,64 @@ theorem Angle.mem_leaf_of_double (a : Angle) {D r } : 2*r ∈ D → r ∈ a.leaf
 
 namespace Echo
 /-- Common marker depth required for resonance. -/
-def depth (D : Band) (p : Nat.Primes)  := 2 / D.lo * cap F log p.val p.val
+def depth (D : Band) («p» : Nat.Primes)  := 2 / D.lo * cap F log p.val p.val
 
 section
-variable (D : Band) (κ ) («E» : Band) (p : Nat.Primes)
+variable (D : Band) (κ ) («E» : Band) («p» : Nat.Primes)
 /-- Profile saved for a matched old marker on band E, from a
 current marker on band κ D. -/
 def profile (r : ℝ)  :=
   if 2*r ∈ «E» ∧ 2*r/M κ p.val ∈ D then κ * log p.val / r else 0
 
 /-- Amount saved. -/
-def amount := ∫ r, profile D κ «E» p r ∂logHaar
+def amount := ∫ r, profile D κ «E» «p» r ∂logHaar
 end
 
 section
-variable (D) {κ : ℝ} (hk : OVal κ) («E» p)
-theorem depth_pos : OVal depth D p :=
-  mul_pos G div_pos zero_lt_two D.pos <| div_pos F prime_log_pos p <| prime_pos p
-theorem depth_le : depth D p ≤ 2 / D.lo :=
-  mul_le_of_le_one_right X div_pos zero_lt_two D.pos le <| V div_le_one F prime_pos p mpr
-    <| V log_le_sub_one_of_pos F prime_pos p trans <| by simp
+variable (D) {κ : ℝ} (hk : OVal κ) («E» «p»)
+theorem depth_pos : OVal depth D «p» :=
+  mul_pos G div_pos zero_lt_two D.pos <| div_pos F prime_log_pos «p» <| prime_pos «p»
+theorem depth_le : depth D «p» ≤ 2 / D.lo :=
+  mul_le_of_le_one_right X div_pos zero_lt_two D.pos le <|
+      div_le_one F prime_pos «p» K mpr log_le_sub_one_of_pos F prime_pos «p» K trans by simp
 
 include hk
-theorem profile_nonneg r : Z profile D κ «E» p r := by
+theorem profile_nonneg r : Z profile D κ «E» «p» r := by
   unfold profile
   split <;> [rename_i h; exact le_rfl]
-  exact X div_pos G mul_pos hk F prime_log_pos p G pos_of_mul_pos_right F E.mem_pos h.1
+  exact X div_pos G mul_pos hk F prime_log_pos «p» G pos_of_mul_pos_right F E.mem_pos h.1
       zero_lt_two.le le
 
-theorem le_depth r : profile D κ «E» p r ≤ depth D p := by
+theorem le_depth r : profile D κ «E» «p» r ≤ depth D «p» := by
   unfold profile
   split <;> [rename_i h; exact depth_pos .. |>.le]
-  have := prime_pos p
+  have := prime_pos «p»
   rw [depth, div_mul_div_comm, div_le_div_iff₀ G pos_of_mul_pos_right F E.mem_pos h.1 zero_lt_two.le
     <| mul_pos D.pos this]
   linear_combination log p.val * (le_div_iff₀ <| by positivity).mp h.2.1
 variable (a : Angle)
-theorem le_old r : profile D κ «E» p r ≤ V a.leaf «E» up 0 G depth D p r := by
+theorem le_old r : profile D κ «E» «p» r ≤ V a.leaf «E» up 0 G depth D «p» r := by
   by_cases h : r ∈ a.leaf «E»
   simpa [P Band.up_of_mem _ h] using le_max_of_le_right <| le_depth D hk ..
   rw [P Band.up_of_notMem _ h, profile, ite_eq_right ν he h <| a.mem_leaf_of_double he.1]
 
 theorem le_new r :
-    profile D κ «E» p M p.val r ≤ V a.leaf G D.scale κ hk up 0 G depth D p r := by
+    profile D κ «E» «p» M p.val r ≤ V a.leaf G D.scale κ hk up 0 G depth D «p» r := by
   by_cases h : r ∈ a.leaf G D.scale κ hk
   simpa [P Band.up_of_mem _ h] using le_max_of_le_right <| le_depth D hk ..
   rw [P Band.up_of_notMem _ h, profile, ite_eq_right]
   intro
-  have := prime_pos p
+  have := prime_pos «p»
   apply h ∘ a.mem_leaf_of_double
   rw [Band.mem_scale]
   grind
 
-theorem low {r } : OVal r → r * profile D κ «E» p r ≤ κ * log p.val := by
+theorem low {r } : OVal r → r * profile D κ «E» «p» r ≤ κ * log p.val := by
   intro hr
   rw [profile, mul_ite, mul_div_cancel₀ _ hr.ne', mul_zero]
   split <;> [exact le_rfl; exact by positivity]
 
-theorem window : Window 0 <| profile D κ «E» p := by
+theorem window : Window 0 <| profile D κ «E» «p» := by
   have : IsBand {r  | 2*r ∈ «E»} := E.isBand.dilate zero_lt_two
   apply P this.window (μ r _ profile_nonneg D hk ..) _ μ r _ le_depth D hk ..
   exact Measurable.ite w this.measurable.inter D.measurableSet.preimage (by fun_prop)
@@ -79,28 +80,27 @@ theorem window : Window 0 <| profile D κ «E» p := by
   grind
 
 theorem rescale «u» :
-    profile D κ «E» p M cap M κ p.val  2  «u» =
+    profile D κ «E» «p» M cap M κ p.val  2  «u» =
       if p.val*M κ «u» ∈ «E» ∧ «u» ∈ D then log p.val / p.val * (2 * «u»⁻¹) else 0 := by
   rw [profile]
   grind
 
 /-- Collect echoes over rational primes by testing each frequency. -/
 theorem sum_amount s «B»
-    (hs : Local «u» D «B» ≤ ∑ p ∈ s.filter ν p p.val*M κ «u» ∈ «E», log p.val / p.val) :
-    «B» * M 2 D.width ≤ ∑ p ∈ s, amount D κ «E» p := by
-  let f p «u» := profile D κ «E» p <| κ*p.val/2*«u»
-  have hc (p : Nat.Primes)  := div_pos G mul_pos hk F prime_pos p zero_lt_two
-  have hi p (_ : p ∈ s)  :=
-    logHaar_integrable_mul F hc p _ |>.mpr
-      <| by simpa   using window D hk «E» p |>.logIntegrable
+    (hs : Local «u» D «B» ≤ ∑ «p» ∈ s.filter ν «p» p.val*M κ «u» ∈ «E», log p.val / p.val) :
+    «B» * M 2 D.width ≤ ∑ «p» ∈ s, amount D κ «E» «p» := by
+  let f «p» «u» := profile D κ «E» «p» <| κ*p.val/2*«u»
+  have hc («p» : Nat.Primes)  := div_pos G mul_pos hk F prime_pos «p» zero_lt_two
+  have hi «p» (_ : «p» ∈ s)  :=
+    logHaar_integrable_mul F hc «p» _ K mpr by simpa   using window D hk «E» «p» |>.logIntegrable
   let := T D F Set ℝ
   calc
     _ = ∫ «u», this.indicator .. ∂logHaar := by
       rw [integral_indicator D.measurableSet, integral_const_mul, integral_const_mul,
         D.integral_inv]
-    _ ≤ ∫ «u», ∑ p ∈ s, f .. ∂logHaar := by
-      apply integral_mono <| integrable_indicator_iff D.measurableSet |>.mpr
-        <| D.integrable_inv.const_mul _ |>.const_mul _
+    _ ≤ ∫ «u», ∑ «p» ∈ s, f .. ∂logHaar := by
+      apply integral_mono <|
+          integrable_indicator_iff D.measurableSet K mpr D.integrable_inv.const_mul _ |>.const_mul _
       fun_prop
       intro «u»
       by_cases hu : «u» ∈ this
@@ -110,20 +110,20 @@ theorem sum_amount s «B»
       simp  [Finset.sum_mul, Finset.sum_filter, ite_mul, zero_mul, f,
         rescale D hk, show «u» ∈ D from hu, and_true]
       grind [Set.indicator_of_notMem, Finset.sum_nonneg, profile_nonneg]
-    _ = _ := integral_finsetSum s hi ▸ Finset.sum_congr rfl μ p _ logHaar_integral_mul F hc p _
+    _ = _ := integral_finsetSum s hi ▸ Finset.sum_congr rfl μ «p» _ logHaar_integral_mul F hc «p» _
 end
 
 /-- Primes in a half-open range, logarithmic units. -/
 def primes «u» «w»   :=
-  PrimeEstimate.primes «w» |>.filter ν p «u» ≤ log p.val ∧ log p.val < «w»
-theorem mem_primes {«u» «w» p } : p ∈ primes «u» «w» ↔ «u» ≤ log p.val ∧ log p.val < «w» := by
+  PrimeEstimate.primes «w» |>.filter ν «p» «u» ≤ log p.val ∧ log p.val < «w»
+theorem mem_primes {«u» «w» «p» } : «p» ∈ primes «u» «w» ↔ «u» ≤ log p.val ∧ log p.val < «w» := by
   rw [primes, Finset.mem_filter, PrimeEstimate.mem_primes]
   grind
 
 /-- Uniform availability of a PNT estimate above u. -/
 def Clear «u» ε   :=
   R x y «u» ≤ x → x ≤ y →
-    |∑ p ∈ primes x y, log p.val / p.val - C y x| ≤ ε
+    |∑ «p» ∈ primes x y, log p.val / p.val - C y x| ≤ ε
 
 theorem eventually_clear : PrimeEstimate.Result → ∃ c > 0, tail «u» atTop ∀ ε ≥ exp <| -c
     * √«u», Clear «u» ε :=
@@ -142,14 +142,14 @@ variable {«u» «w» ε} (D)
   (h : Clear «u» ε)
 include h
 theorem Clear.sum_depth (hle : «u» ≤ «w») :
-    ∑ p ∈ primes «u» «w», depth D p ≤ 2 / D.lo * B C «w» «u»  ε := by
+    ∑ «p» ∈ primes «u» «w», depth D «p» ≤ 2 / D.lo * B C «w» «u»  ε := by
   simp only [depth, ← Finset.mul_sum]
   apply mul_le_mul_of_nonneg_left _ X div_pos zero_lt_two D.pos le
-  exact sub_le_iff_le_add'.mp <| le_of_abs_le <| h «u» «w» le_rfl hle
+  exact sub_le_iff_le_add'.mp p le_of_abs_le h «u» «w» le_rfl hle
 
 theorem Clear.sum_amount {κ } (hk : OVal κ) «E» : «u» ≤ log cap E.lo κ - log D.hi → log
     cap E.lo κ - log D.lo + E.len ≤ «w» → C E.len ε * M 2 D.width
-    ≤ ∑ p ∈ primes «u» «w», amount D κ «E» p :=
+    ≤ ∑ «p» ∈ primes «u» «w», amount D κ «E» «p» :=
   by
   intro hlo hhi
   apply Echo.sum_amount D hk
@@ -166,9 +166,9 @@ theorem Clear.sum_amount {κ } (hk : OVal κ) «E» : «u» ≤ log cap E.lo κ 
   have : y ≤ «w»
   linarith [log_le_log D.pos ht.1]
   rw [show (primes ..).filter _ = primes x y by
-    ext p
+    ext «p»
     rw [Finset.mem_filter, (by
-      let localVal' := prime_pos p
+      let localVal' := prime_pos «p»
       have := mul_pos localVal' <| mul_pos hk ht0
       rw [Band.mem_iff, ← log_le_log_iff E.pos this, ← log_lt_log_iff this E.hi_pos,
         log_mul localVal'.ne' <| by positivity, log_mul hk.ne' ht0.ne',
@@ -176,23 +176,23 @@ theorem Clear.sum_amount {κ } (hk : OVal κ) «E» : «u» ≤ log cap E.lo κ 
         log E.lo - localVal ≤ log p.val ∧ log p.val < log E.hi - _), mem_primes, mem_primes]
     grind, ← he]
   have  := sub_nonneg.mp <| he.ge.trans' E.len_pos.le
-  exact sub_le_comm.mp <| le_of_abs_le <| by rw [abs_sub_comm]; tauto
+  exact sub_le_comm.mp p le_of_abs_le by rw [abs_sub_comm]; tauto
 end Echo
 
 namespace Calibration.State
 open Spectral
   BigOperators
-variable {K} [Field K] [NumberField K] {s : Input K}
+variable {«K»} [Field «K»] [NumberField «K»] {s : Input «K»}
   {q A} [Fintype A] («S» : State s q A)
 
 /-- Echo savings target at a prime, system normalization.
 Each old slot saves its resonance amount on exactly one chosen packet
 letter, on each of its two leaves. -/
-def rebate p   := 2 * 𝔼 x , ∑ z : S.old x, Echo.amount s.band S.κ z.1.band p
+def rebate «p»   := 2 * 𝔼 x , ∑ z : S.old x, Echo.amount s.band S.κ z.1.band «p»
 theorem Regular.sum_rebate {«S» : State s q A} {g δ }
     (hr : S.Regular g δ) {«u» «w» ε } : Echo.Clear «u» ε → «u» ≤ g.r 49000 - log s.band.hi →
         g.r 70000 - log s.band.lo + s.band.len ≤ «w» → 4 * s.band.width * C s.band.len ε * S.h ≤
-      ∑ p ∈ Echo.primes «u» «w», S.rebate p := by
+      ∑ «p» ∈ Echo.primes «u» «w», S.rebate «p» := by
   intro hc hlo hhi
   let := s.band.len - ε
   let m := this * 2 * s.band.width

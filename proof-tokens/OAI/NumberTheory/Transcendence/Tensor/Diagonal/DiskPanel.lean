@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskEuler
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskEuler
 
 /-!
 # Panel checker
@@ -63,20 +63,20 @@ def view : («V» → Tags «M» b) → «V» → Env G Data «M» b := ν c G.e
 
 variable (hi : Injective name)
 local notation "K" => runs «G» t name hi
-local notation "p" => view «G» t name
+local notation "ΣK" "k" => view «G» t name
 include hi
 theorem generate_iff c :
-    (Q v Generate <| p c v) ↔ c = μ v «p» K |>.label (v,«p») := by
+    (Q v Generate <| ΣK k c v) ↔ c = μ v «p» K |>.label (v,«p») := by
   constructor
   intro h
   exact funext ν v funext ν «p» congrFun (K |>.unique _ ν d h ..) (v,«p»)
   rintro rfl v «p»; exact K |>.valid (v,«p»)
 
 theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.Preconn)
-    c (hc : Q v Generate <| p c v) :
+    c (hc : Q v Generate <| ΣK k c v) :
     G.Panel t ↔
-      (Q v Verify <| p c v) ∧
-      S v left G p c v = S v right G p c v + 1 := by
+      (Q v Verify <| ΣK k c v) ∧
+      S v left G ΣK k c v = S v right G ΣK k c v + 1 := by
   have auxLemma  («P» : Dart «V» → Prop) :
     S v count (ν «p» «P» (v,«p»)) = Nat.card F Subtype «P»
   simp only [count, Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter,
@@ -97,7 +97,7 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
       t i := (f i,0)
       inj := names _ _ e inj <| congrArg Prod.fst e
       fixed i := stub _ <| by simp [hf]
-    } : Net ..).criterion_runs K rfl
+    } : Net ..).criterion_runs (K) rfl
     rintro ⟨v,«p»⟩ i
     change mark .. = some i ↔ (v,«p») = (f i,0)
     simp [mark]
@@ -112,7 +112,7 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
       (Q v t v ≠ none → G.flip .. = (v,0)) ∧
       this), (by
     constructor
-    exact ν h ⟨μ v hv K |>.inj <| h v |>.1 hv, ν d h d.1 |>.2 d.2⟩
+    exact ν h ⟨μ v hv K K inj h v |>.1 hv, ν d h d.1 |>.2 d.2⟩
     exact fun ⟨hs,ho⟩ v => ⟨(congrArg (K).key <| hs v ·), ν «p» ho (v,«p»)⟩ :
       (Q v Verify _) ↔
         (Q v t v ≠ none → G.flip _ = (v,0)) ∧ (K).Ordered), (by

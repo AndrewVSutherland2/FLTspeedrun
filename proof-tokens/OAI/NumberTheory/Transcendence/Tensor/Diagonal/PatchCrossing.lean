@@ -1,5 +1,5 @@
-import FLT.Terms
 -- Revised for ShortFLT4, adapted from OpenAI.
+import FLT.Terms
 
 /-! # The crossing rule
 
@@ -19,7 +19,7 @@ open Filter
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 namespace Crossing
 /-- Colors of a wire of bit width `w`. -/
-abbrev Label «w» := Fin <| eK «w»
+abbrev Label «w» := Fin  eK «w»
 
 /-- A local array at one terminal, meeting internal wires of widths `u` and `v`. -/
 abbrev Table «w» «u» v := Label «w» → Label «u» → Label v → ℤ

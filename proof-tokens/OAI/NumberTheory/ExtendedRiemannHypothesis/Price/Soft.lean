@@ -1,5 +1,5 @@
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
 
 /-!
 # Soft maximum API
@@ -118,7 +118,7 @@ section
 variable (ha : OVal a)
 include ha
 lemma scaleBot_strictMono : StrictMono <| scaleBot a :=
-  scaleBot_mono ha.le |>.strictMono_of_injective <| scaleBot_injective ha.ne'
+  scaleBot_mono ha.le K strictMono_of_injective scaleBot_injective ha.ne'
 lemma scaleBot_le_scaleBot : scaleBot a x ≤ scaleBot a y ↔ x ≤ y :=
   scaleBot_strictMono ha |>.le_iff_le
 end
@@ -190,8 +190,8 @@ end
 
 /-! ## Iterated soft maximum -/
 
-variable {K : I → Type*} [Each Fintype K]
-lemma soft_sigma «w» (c : (Σ i, K i) → WithBot ℝ) :
+variable {«K» : I → Type*} [Each Fintype «K»]
+lemma soft_sigma «w» (c : (Σ i, «K» i) → WithBot ℝ) :
     soft «w» c = soft «w» ν i soft «w» (c ⟨i, ·⟩) := by
   by_cases h : «w» = 0
   simp  [h, soft_zero]
@@ -213,12 +213,12 @@ lemma soft_fiberwise [DecidableEq «J»] «w» (f : I → «J») (c : I → With
         <| F Equiv.sigmaFiberEquiv f i) = soft «w» c), soft_sigma]
 
 /-- Like `Fintype.prod_sum`. -/
-lemma sum_soft [DecidableEq I] «w» (c : Q i K i → WithBot ℝ) :
-    S i soft «w» F c i = soft «w» fun f : Q i K i => S i c i F f i := by
+lemma sum_soft [DecidableEq I] «w» (c : Q i «K» i → WithBot ℝ) :
+    S i soft «w» F c i = soft «w» fun f : Q i «K» i => S i c i F f i := by
   by_cases h : «w» = 0
   simp only [h, soft_zero]
   apply le_antisymm
-  by_cases hn : Q i Nonempty <| K i
+  by_cases hn : Q i Nonempty <| «K» i
   choose f _ hf using (Finset.univ.exists_mem_eq_sup Finset.univ_nonempty <| c ·)
   simp_rw [hf]
   exact Finset.le_sup (f := ν f S i c i F f i) <| Finset.mem_univ f
@@ -264,7 +264,8 @@ lemma continuous_scaleBot (ha : OVal a) : Continuous <| scaleBot a := by
 scoped instance : ContinuousAdd <| WithBot ℝ where
   continuous_add := by
     simpa [← expBot_add] using (by
-      fun_prop : Continuous fun p : WithBot ℝ × WithBot ℝ => logBot <| expBot p.1 * expBot p.2)
+      fun_prop : Continuous fun «p» : WithBot ℝ × WithBot ℝ => logBot <|
+          expBot «p».1 * expBot «p».2)
 
 /-- Continuity of the soft maximum in all entries, at fixed nonnegative width. -/
 lemma continuous_soft (hw : Z «w») : Continuous <| soft (I := I) «w» := by
@@ -275,6 +276,6 @@ lemma continuous_soft (hw : Z «w») : Continuous <| soft (I := I) «w» := by
   exact Continuous.finset_sup_apply μ i _ continuous_apply i
   unfold soft
   simp  [ite_eq_right hp.ne']
-  exact continuous_scaleBot hp |>.comp <| continuous_logBot.comp
+  exact continuous_scaleBot hp K comp continuous_logBot.comp
       <| continuous_finsetSum _ μ i _ continuous_expBot.comp
-          <| V continuous_scaleBot F inv_pos.mpr hp comp <| continuous_apply i
+          <| continuous_scaleBot F inv_pos.mpr hp K comp continuous_apply i

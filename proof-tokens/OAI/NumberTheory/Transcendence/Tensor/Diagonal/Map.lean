@@ -1,5 +1,5 @@
-import FLT.Terms
 -- Revised for ShortFLT9, adapted from OpenAI.
+import FLT.Terms
 
 /-!
 # Port maps
@@ -35,7 +35,7 @@ Stub peers are flagged only implicitly, which works well with name-injective lab
 def Env.map (f : α → β) (e : Env α) : Env β := ⟨f e.self, (onDart f <| e.nbr ·)⟩
 def Env.equiv : Env α ≃ α × (Port → α × Port) where
   toFun e := (e.self, e.nbr)
-  invFun p := mk p.1 p.2
+  invFun «p» := mk «p».1 «p».2
 
 instance [Finite α] : Finite <| Env α := Finite.of_equiv _ Env.equiv.symm
 theorem Env.card : Nat.card F Env α = Nat.card α * M F Nat.card α 4^4 := by
@@ -45,8 +45,9 @@ namespace Map
 variable («G» : Map «V»)
 @[simp] theorem flip_flip d : G.flip F G.flip d = d := G.involutive d
 def env (L : «V» → α) (v : «V») : Env α := mk F L v ν i onDart L <| G.flip (v, i)
-@[simp] theorem env_self (L : «V» → α) v : X G.env L v self = L v := rfl
-@[simp] theorem env_nbr (L : «V» → α) v i :
+variable ( L : «V» → α )
+@[simp] theorem env_self v : X G.env L v self = L v := rfl
+@[simp] theorem env_nbr v i :
     X G.env L v nbr i = (L (G.flip (v, i)).1, G.flip (v, i) |>.2) := rfl
 def Adj x y := E i (G.flip (x, i)).1 = y
 def Reach := Relation.ReflTransGen G.Adj
@@ -69,7 +70,7 @@ theorem Reach.induct {«P» : «V» → Prop} (base : «P» x)
     (step : R v i «P» v → «P» (G.flip (v, i)).1) : «P» y := by
   induction h with
   | refl => assumption
-  | «tail» _ s ih =>
+  | «tail» _ s  =>
     rcases s
     grind
 
@@ -88,28 +89,28 @@ theorem Reach.const (f : «V» → α) (hc : Q d f d.1 = f (G.flip d).1) : f x =
 end
 section
 variable («G» )
-def induce (p : «V» → Prop) : Map <| Subtype p := by
+def induce («p» : «V» → Prop) : Map <| Subtype «p» := by
   classical
-  let : Dart F Subtype p → Dart _ :=
-    ν d if h : p _ then
+  let : Dart F Subtype «p» → Dart _ :=
+    ν d if h : «p» _ then
       (⟨G.flip (d.1, d.2) |>.1, h⟩, G.flip (d.1, d.2) |>.2)
     else d
   use this
   rintro ⟨⟨x, hx⟩, i⟩
-  by_cases h : p (G.flip (x, i)).1 <;> simp [this, h, hx]
+  by_cases h : «p» (G.flip (x, i)).1 <;> simp [this, h, hx]
 
-theorem induce_flip_of_pos p d
+theorem induce_flip_of_pos «p» d
     h :
-    V G.induce p flip d = (⟨G.flip (d.1, d.2) |>.1, h⟩, G.flip (d.1, d.2) |>.2) := by simp_all
+    V G.induce «p» flip d = (⟨G.flip (d.1, d.2) |>.1, h⟩, G.flip (d.1, d.2) |>.2) := by simp_all
       [induce]
 
-theorem induce_flip_of_neg p d : ¬p (G.flip (d.1, d.2)).1 → V G.induce p flip d = d :=
+theorem induce_flip_of_neg «p» d : ¬«p» (G.flip (d.1, d.2)).1 → V G.induce «p» flip d = d :=
   by simp_all [induce]
-def Part (p : «V» → I)  := Q i (G.induce (p · = i)).Preconn
+def Part («p» : «V» → I)  := Q i (G.induce («p» · = i)).Preconn
 def rename  (e : «V» ≃ «W») : Map «W» where
   flip d := onDart e <| G.flip (e.symm d.1, d.2)
   involutive := by
-    intro d
+    intro 
     simp [onDart]
 
 theorem rename_flip e (d : Dart «W») :
@@ -121,7 +122,7 @@ theorem Preconn.rename (h : G.Preconn) (e : «V» ≃ «W») : G.rename e |>.Pre
   intro x y
   obtain ⟨x, rfl⟩ := e.surjective x
   obtain ⟨y, rfl⟩ := e.surjective y
-  apply h .. |>.map e
+  apply h .. |>.map 
   intro d
   simpa [rename_flip] using G.rename e |>.reach_flip (e d.1, d.2)
 end Map
@@ -158,15 +159,15 @@ def wedge (x y : Plane)  := x.1 * y.2 - x.2 * y.1
 /-- Twice the signed area, starting from the origin. -/
 def area : List Plane → ℚ
   | [] => 0
-  | p :: l => area l + wedge p l.sum
+  | «p» :: l => area l + wedge «p» l.sum
 variable («u» : Dart «V» → Plane)
-def vertexArea (v : «V»)  := area [«u» (v,0), «u» (v,1), «u» (v,2), «u» (v,3)]
+def vertexArea v   := area [«u» (v,0), «u» (v,1), «u» (v,2), «u» (v,3)]
 def totalArea := ∑ᶠ v, vertexArea «u» v
 
 /-- Flow with given exposed darts (elsewhere, stubs have zero). -/
 structure Flow {A : Type} [AddCommGroup A]
     («G» : Map «V») (boundary : List _) («u» : Dart «V» → A)  where
-  sum v : S p «u» (v,p) = 0
+  sum v : S «p» «u» (v,«p») = 0
   neg d : d ∉ boundary → «u» F G.flip d = - «u» d
 variable («G» : Map «V»)
 /-- Disk identity (used with boundary a duplicate-free list of stubs). -/
@@ -195,7 +196,7 @@ structure Panel («G» : Map «V») {b } (terminal : «V» → Option _)  where
 namespace Panel
 variable {«G» : Map «V»} {b} {terminal : «V» → Option F Fin b} (h : G.Panel terminal)
 def root i   := h.each i |>.exists.choose
-theorem terminal_root i : terminal F h.root i = some i := h.each i |>.exists.choose_spec
+theorem terminal_root i : terminal F h.root i =  i := h.each i |>.exists.choose_spec
 theorem eq_root {v } {i } (hv : terminal v = some i) : v = h.root i :=
   h.each i |>.unique hv <| h.terminal_root i
 theorem root_injective : Function.Injective h.root :=
@@ -235,28 +236,28 @@ variable
   («G» : Map «V»)
 open Classical in
 /-- Arcs of a simple cluster graph on clusters in `s`. -/
-def arcs (p : «V» → I) (s : Finset I)  :=
-  s ×ˢ s |>.filter ν z z.1 ≠ z.2 ∧ E d p d.1 = z.1 ∧ p (G.flip d).1 = z.2
-@[simp] theorem mem_arcs p s (z : I × I) :
-    z ∈ G.arcs p s ↔ z.1 ∈ s ∧ z.2 ∈ s ∧ z.1 ≠ z.2 ∧
-      E d p d.1 = z.1 ∧ p (G.flip d).1 = z.2 := by simp [arcs, and_assoc]
+def arcs («p» : «V» → I) (s : Finset I)  :=
+  s ×ˢ s |>.filter ν z z.1 ≠ z.2 ∧ E d «p» d.1 = z.1 ∧ «p» (G.flip d).1 = z.2
+@[simp] theorem mem_arcs «p» s (z : I × I) :
+    z ∈ G.arcs «p» s ↔ z.1 ∈ s ∧ z.2 ∈ s ∧ z.1 ≠ z.2 ∧
+      E d «p» d.1 = z.1 ∧ «p» (G.flip d).1 = z.2 := by simp [arcs, and_assoc]
 
 def Sparse «k»   :=
-  ∀ {I } [Finite I] (p : «V» → I), G.Part p → Q s X G.arcs p s card ≤ 200 * B s.card «k»
+  ∀ {I } [Finite I] («p» : «V» → I), G.Part «p» → Q s X G.arcs «p» s card ≤ 200 * B s.card «k»
 
-def cross (p : «V» → I)  := Nat.card {d  // p d.1 ≠ p (G.flip d).1}
+def cross («p» : «V» → I)  := Nat.card {d  // «p» d.1 ≠ «p» (G.flip d).1}
 theorem card_range_le_cross_add_one [Finite «V»] (h : G.Preconn)
-    (p : «V» → I) : Nat.card F Set.range p ≤ G.cross p + 1 := by
+    («p» : «V» → I) : Nat.card F Set.range «p» ≤ G.cross «p» + 1 := by
   cases isEmpty_or_nonempty «V»
   simp_all
-  let f (d : Option {d  // p d.1 ≠ p (G.flip d).1})  :=
-    Set.rangeFactorization p <| d.elim F Classical.arbitrary «V» ν d d.val.1
+  let f (d : Option {d  // «p» d.1 ≠ «p» (G.flip d).1})  :=
+    Set.rangeFactorization «p» <| d.elim F Classical.arbitrary «V» ν d d.val.1
 
   simpa [cross] using Nat.card_le_card_of_surjective f <| by
     rintro ⟨_, y, rfl⟩
-    apply h .. |>.induct («P» := ν z E d f d = Set.rangeFactorization p z) mk none rfl
-    rintro v i ⟨d, hd⟩
-    by_cases hc : p v = p (G.flip (v, i)).1
+    apply h .. |>.induct («P» := ν z E d f d = Set.rangeFactorization «p» z) mk none rfl
+    rintro v i ⟨d⟩
+    by_cases hc : «p» v = «p» (G.flip (v, i)).1
     use d
     simp_all
     use some mk F G.flip _ by simpa using Ne.symm hc
@@ -264,13 +265,13 @@ theorem card_range_le_cross_add_one [Finite «V»] (h : G.Preconn)
 end Map
 
 /-- The separator specification. -/
-structure Cut {«V» I } («G» : Map «V») (name key : «V» → I) a K  where
+structure Cut {«V» I } («G» : Map «V») (name key : «V» → I) a «K»  where
   part : G.Part key
   leader : Q v E «w» key «w» = key v ∧ name «w» = key v
-  small : Q i Nat.card {v // key v = i} ≤ K
-  bound : Q «k» G.Sparse «k» → a * G.cross key ≤ Nat.card «V» + K * «k»
+  small : Q i Nat.card {v // key v = i} ≤ «K»
+  bound : Q «k» G.Sparse «k» → a * G.cross key ≤ Nat.card «V» + «K» * «k»
 
-structure SepScheme «M» a K where
+structure SepScheme «M» a «K» where
   alphabet : Type
   finite : Finite alphabet
   test : Env _ → Prop
@@ -279,12 +280,12 @@ structure SepScheme «M» a K where
       <| G.env (ν v (n v, c v)) v
   cut {«V» : Type} [Finite «V»] «G» n (hn : Injective n)
     (c : «V» → alphabet) (hc : Q v test <| G.env (ν v (n v, c v)) v) :
-    Cut «G» n (key <| c ·) a K
+    Cut «G» n (key <| c ·) a «K»
 attribute [instance] SepScheme.finite
 
 /-- Bounded-scale statement. -/
 class HasSeparator  where
-  scheme a : ∃ K e , OVal K ∧ Q «M» ∃ «S» : SepScheme «M» a K,
+  scheme a : ∃ «K» e , OVal «K» ∧ Q «M» ∃ «S» : SepScheme «M» a «K»,
     Nat.card S.alphabet ≤ B «M» 2^e
 
 /-! ## Related local certificates  -/

@@ -1,9 +1,9 @@
-import OAI.M178
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Degree.Rear
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree
 open Filter Topology Cone Real
-variable {«B» } [Field «B»] [CharZero «B»] {p Ω I «J» } [Fintype I] [Fintype «J»]
+variable {«B» } [Field «B»] [CharZero «B»] {«p» Ω I «J» } [Fintype I] [Fintype «J»]
 
 theorem expose {«X» : Type} {«u» }
     A {a f } : HasDerivAt f (-a) 0 → f 0 = 0 → (tail t F 𝓝 0 ∃ r : «X» → ℝ,
@@ -13,25 +13,25 @@ theorem expose {«X» : Type} {«u» }
   constructor
   intro b hb
   obtain ⟨t, ht, hp , r, hr, he⟩ :=
-    ((tendsto_order.mp hf.tendsto_slope_zero_right |>.2 _ <| neg_lt_neg hb).and <|
-      eventually_mem_nhdsWithin.and <| h.filter_mono nhdsWithin_le_nhds).exists
+    ((tendsto_order.mp hf.tendsto_slope_zero_right |>.2 _ <|
+        neg_lt_neg hb).and p eventually_mem_nhdsWithin.and h.filter_mono nhdsWithin_le_nhds).exists
   filter_upwards [he, tendsto_order.mp hr |>.2 _ <| by
     apply div_lt_iff₀ hp |>.mp
     simpa [h0,div_eq_inv_mul] using ht] with x hx hxe
-  exact neg_lt_neg_iff.mp <| mul_lt_mul_iff_left₀ hp |>.mp <| hx.trans_lt hxe
+  exact neg_lt_neg_iff.mp <| mul_lt_mul_iff_left₀ hp K mp hx.trans_lt hxe
   intro b hb
   obtain ⟨t, ht, hp , r, hr, he⟩ :=
-    ((tendsto_order.mp hf.tendsto_slope_zero_left |>.1 _ <| neg_lt_neg hb).and <|
-      eventually_mem_nhdsWithin.and <| h.filter_mono nhdsWithin_le_nhds).exists
-  filter_upwards [he, tendsto_order.mp hr |>.2 _ <| lt_div_iff_of_neg hp |>.mp <| by simpa
+    ((tendsto_order.mp hf.tendsto_slope_zero_left |>.1 _ <|
+        neg_lt_neg hb).and p eventually_mem_nhdsWithin.and h.filter_mono nhdsWithin_le_nhds).exists
+  filter_upwards [he, tendsto_order.mp hr |>.2 _ <| lt_div_iff_of_neg hp K mp by simpa
     [h0,div_eq_inv_mul] using ht] with x hx hxe
-  exact neg_lt_neg_iff.mp <| mul_lt_mul_right_of_neg hp |>.mp <| hx.trans_lt hxe
+  exact neg_lt_neg_iff.mp <| mul_lt_mul_right_of_neg hp K mp hx.trans_lt hxe
 
 /-- Setup with positive scores and exposure information. -/
-structure Trial «B» [Field «B»] [CharZero «B»] p
+structure Trial «B» [Field «B»] [CharZero «B»] «p»
     (Ω I «J» : Type) [Fintype «J»] [DecidableEq «J»] where
   «u» : Ultrafilter Ω
-  L : Ω → LocalModel «B» p
+  L : Ω → LocalModel «B» «p»
   b : Ω → ℝ
   rate : Rate «u» L b
   «S» : I → Sector
@@ -46,7 +46,7 @@ namespace Trial
 abbrev Sample («B» Ω : Type) := (Ω × LocalModel.ι «B») × ℝ
 abbrev rear : Ultrafilter ℝ := Ultrafilter.of atTop
 
-variable [DecidableEq «J»] («T» : Trial «B» p Ω I «J»)
+variable [DecidableEq «J»] («T» : Trial «B» «p» Ω I «J»)
 section
 omit [Fintype I]
 abbrev full : Ultrafilter <| Sample «B» Ω := tensor G flat «B» T.u rear
@@ -89,8 +89,8 @@ def Valid (r : Sample .. → Report ..)  :=
 variable {«T» r }
 def Report.frac (r : Report I «J») (b : ℝ) j i   := r.D j i/r.n/b
 theorem Valid.scale (hr : T.Valid r) i j :
-    Tendsto (ν z r z |>.frac F T.zoom z j i) T.full <| 𝓝 <| T.a i j := by
-  have auxLemma  «u» (L : Ω → LocalModel «B» p) b
+    Tendsto (ν z r z |>.frac F T.zoom z j i) T.full p 𝓝 T.a i j := by
+  have auxLemma  «u» (L : Ω → LocalModel «B» «p») b
     (rate : Rate «u» L b) «S» d h (s : I → «J» → ℝ) (hs : Z s) :
     multiCost «u» L «S» d h W plain L b s =
       S i oneCost «u» L b F «S» i d h F s i
@@ -107,7 +107,7 @@ theorem Valid.scale (hr : T.Valid r) i j :
     have := h.self_of_nhds
     simp at this
     exact Asymptotic.const_eq_zero.mp this.symm
-  filter_upwards [h, le_mem_nhds <| neg_lt_zero.mpr <| T.hs i j] with t ht ht'
+  filter_upwards [h, le_mem_nhds p neg_lt_zero.mpr T.hs i j] with t ht ht'
   let s := T.s + Pi.single i G Pi.single j t
   have : Z s
   intro «u» v
@@ -177,13 +177,13 @@ theorem gain [DecidableEq I] «M»
   refine ⟨ν z Classical.epsilon _, e.mono ν z Classical.epsilon_spec⟩
   let target j := «G» j (0, ν i T.a i j)
   let term j z := «G» j (1/T.zoom z, r z |>.frac F T.zoom z j) - T.loss r j z
-  have lim j : Tendsto F term j T.full <| 𝓝 <| target j
-  exact sub_zero F target j ▸ (ct j |>.tendsto.comp <| T.large.const_div_atTop 1 |>.prodMk_nhds
-    <| tendsto_pi_nhds.mpr ν i hr.scale ..).sub <| by
+  have lim j : Tendsto F term j T.full p 𝓝 target j
+  exact sub_zero F target j ▸ (ct j K tendsto.comp T.large.const_div_atTop 1 K prodMk_nhds
+      tendsto_pi_nhds.mpr ν i hr.scale ..).sub <| by
       have one i  := by
         simpa   using
-          V V T.large.const_div_atTop 3 mul G hr.scale i j sub
-            <| T.squeeze.mul <| hr.scale i j |>.const_add 1
+          V T.large.const_div_atTop 3 mul G hr.scale i j K sub T.squeeze.mul <|
+              hr.scale i j |>.const_add 1
       have h := tendsto_finsetSum Finset.univ μ i _ one i
       rw [Finset.sum_const_zero] at h
       apply h.congr'
@@ -208,13 +208,13 @@ theorem gain [DecidableEq I] «M»
       (tendsto_fst.mono_left curry_le_prod
       |>.comp (tendsto_fst.mono_left curry_le_prod)).eventually ok,
     (by
-      refine eventually_tensor .. |>.mpr <| eventually_tensor .. |>.mpr J
+      refine eventually_tensor .. K mpr eventually_tensor .. |>.mpr J
       filter_upwards [T.rate.1.eventually <| eventually_gt_atTop 0] with ω hb
       let localVal := T.L ω
-      obtain ⟨x,hx⟩ := localVal |>.onto _ <| exp_pos <| -(1 / T.b ω^2)
-      filter_upwards [localVal.eventually_mem_S <| localVal.mem_O_of_lt  <| by
+      obtain ⟨x,hx⟩ := localVal |>.onto _ p exp_pos -(1 / T.b ω^2)
+      filter_upwards [localVal.eventually_mem_S p localVal.mem_O_of_lt by
         rw [hx, exp_lt_one_iff, neg_lt_zero]; positivity,
-        localVal.tendsto_threshold.eventually <| ge_mem_nhds <| exp_pos <| -T.b ω] with i hi he
+        localVal.tendsto_threshold.eventually <| ge_mem_nhds p exp_pos -T.b ω] with i hi he
       exact Eventually.of_forall k ⟨he,x,hi,hx⟩ : tail z T.full let L := T.L z.1.1
         L.threshold z.1.2 ≤ exp (-T.zoom z) ∧
         ∃ x ∈ L.S z.1.2, L.av x = exp (-T.cut z))] with z hz hp bonus ok he

@@ -1,6 +1,6 @@
-import OAI.NumberTheory.Beal.Degree.LegSum
-import OAI.NumberTheory.Beal.Degree.PowerBody
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Degree.PowerBody
+import OAI.NumberTheory.Beal.Degree.LegSum
 
 
 
@@ -66,7 +66,8 @@ theorem lower {d s t } : OVal d → OVal s → OVal m → (∀ n D [Nonempty <| 
 open Cone Finset
 variable {L } {«X» D : Type} {«M» : Leg L «X»}
   {s}
-theorem rescue_of_spikes [Costs] [Finite «X»] c
+variable [ Finite «X» ]
+theorem rescue_of_spikes [Costs] c
     (h : Q «w» ∃ g ∈ M.space, L.av F g «w» = exp (-s) ∧ ∀ v ≠ «w», g v = 0) :
     Body.tap L c id |>.FrameLE F M.atSite c s := by
   choose g hg hnorm hzero using h
@@ -116,7 +117,7 @@ theorem int_mul (hs : Z s) (hu : L.av «u» = exp (-s))
 variable [Costs]
 
 /-- Single-coordinate rescue. -/
-theorem rescue_label [Finite «X»] {Y } [Finite Y] c (f : «X» → Y)
+theorem rescue_label {Y } [Finite Y] c (f : «X» → Y)
     (hs : Z s) (hu : L.av «u» = exp (-s)) {x : Y → L.K}
     (hx : Q i L.av F x i ≤ 1) (hsep : Pairwise μ i j L.av (x i - x j) = 1) :
     Body.tap L c f |>.FrameLE F (Leg.power L ν z «u» * x F f z).atSite c
@@ -158,11 +159,11 @@ theorem rescue_slice c (hs : Z s) (hu : L.av «u» = exp (-s)) {x : Fin m → L.
   use j.2.val
   omega
   rw [← (by simp [this, sum_val] : Fintype.card this = k.val)]
-  apply spike (Leg.Closed.sum <| by simp) «w» hu (μ j v y .. - x F lab j) ν j factor_mem
+  apply spike p Leg.Closed.sum by simp «w» hu (μ j v y .. - x F lab j) ν j factor_mem
     F mem j.1 <| int_mul hs hu <| by grind ν j hsep <| Fin.ne_of_gt j.2.isLt
   intro v hv
   obtain ⟨i, hi⟩ : E i v.val i < w.val i
   by_contra!
   have := (Finset.sum_eq_sum_iff_of_le  <| by grind).mp <| sum_val «w» |>.trans V sum_val v symm
-  exact hv.symm <| Subtype.ext <| by grind
+  exact hv.symm p Subtype.ext by grind
   use .«mk» i mk _ hi, sub_self _

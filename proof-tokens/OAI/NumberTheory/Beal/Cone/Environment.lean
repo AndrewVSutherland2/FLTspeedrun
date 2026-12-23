@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Beal.Cone.Geometry
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Cone.Geometry
 noncomputable section
 namespace OAI.NumberTheory.Beal.Cone
 /-- An explicit product presentation for an environment. -/
@@ -54,14 +54,14 @@ theorem prod_rel «S» {x x' : «X» × Y} :
 
 def pi [Fintype κ] {«X» : κ → Type} («R» : Each Rows «X») : Rows <| Q i «X» i where
   ι := Σ i, V «R» i ι
-  α p := «R» p.1 |>.α p.2
-  tag p := «R» p.1 |>.tag p.2
+  α «p» := «R» «p».1 |>.α «p».2
+  tag «p» := «R» «p».1 |>.tag «p».2
   equiv := Equiv.piCongrRight («R» · |>.equiv) |>.trans
     V Equiv.piCurry _ symm
 
 theorem pi_rel [Fintype κ] {«X» : κ → Type} «R» {x x' : Q i «X» i} :
     V pi «R» rel I x x' ↔ Q i «R» i |>.rel I F x i <| x' i :=
-  ⟨names h i j h mk i j, μ h p h p.1 p.2⟩
+  ⟨names h i j h mk i j, μ h «p» h «p».1 «p».2⟩
 end Rows
 
 namespace Env
@@ -108,7 +108,7 @@ variable {A : Env «X»} {«B» : Env Y} {«C»}
 @[simp] theorem rel_refl : A.rel I x x :=
   (by
   obtain ⟨«R»,rfl⟩ := A.rows_exists
-  use k k k rfl, names h i hi h i hi |>.symm, fun h «k» i hi => h i hi |>.trans <| «k» i hi :
+  use k k k rfl, names h i hi h i hi |>.symm, fun h «k» i hi => h i hi K trans «k» i hi :
       Equivalence <| A.rel I).refl x
 
 theorem typed_exists (A : Env «X») : E I A.Typed I id := by

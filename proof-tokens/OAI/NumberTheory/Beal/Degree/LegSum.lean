@@ -1,5 +1,5 @@
-import OAI.M83
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Cone.AtSite
 
 namespace OAI.NumberTheory.Beal.Cone.Leg
 variable {L «X» ι}
@@ -14,7 +14,7 @@ theorem place_sum a :
   map_sum (⟨⟨ν m m.atSite a, atSite_zero _⟩,
     k k atSite_add ..⟩ : Leg .. →+ Body ..) ..
 
-theorem prod_mem_sum s {«M» : ι → Leg ..} {f : ι → «X» → L.K}
+theorem prod_mem_sum  {«M» : ι → Leg ..} {f : ι → «X» → L.K}
     (hf : Local i s f i ∈ V «M» i space) : ∏ i ∈ s, f i ∈ (fee i  s «M» i).space := by
   classical
   induction s using Finset.induction_on with
@@ -23,7 +23,7 @@ theorem prod_mem_sum s {«M» : ι → Leg ..} {f : ι → «X» → L.K}
 
 open scoped Pointwise in
 theorem gen_sum {I } [Fintype I] {«M» : I → Leg ..} {D : I → Type} {f : Q i D i → «X» → L.K}
-    (h : Q i «M» i |>.Gen <| f i) : S i «M» i |>.Gen fun «k» : Q i D i => ∏ i, f i F «k» i := by
+    (h : Q i «M» i K Gen f i) : S i «M» i |>.Gen fun «k» : Q i D i => ∏ i, f i F «k» i := by
   rw [Gen, space_sum]
   unfold Gen at h
   simp_rw [← h]
@@ -34,5 +34,5 @@ theorem gen_sum {I } [Fintype I] {«M» : I → Leg ..} {D : I → Type} {f : Q 
   constructor
   grind
   rintro ⟨g,hg,rfl⟩
-  choose «k» hk using (Set.mem_range.mp <| hg <| Finset.mem_univ ·)
+  choose «k» hk using (Set.mem_range.mp p hg Finset.mem_univ ·)
   use «k», Finset.prod_congr rfl μ i _ hk i

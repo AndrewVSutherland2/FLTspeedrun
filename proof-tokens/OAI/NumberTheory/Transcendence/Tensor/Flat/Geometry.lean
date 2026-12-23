@@ -1,6 +1,6 @@
-import OAI.NumberTheory.Transcendence.Shared.GaussianAbsolute
-import OAI.NumberTheory.Transcendence.Tensor.Price
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Tensor.Price
+import OAI.NumberTheory.Transcendence.Shared.GaussianAbsolute
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Flat
 open  ProbabilityTheory
@@ -60,7 +60,7 @@ def support (s : Finset Plane) g :=
 lemma width_eq s : width s = √ M 2 Real.pi * ∫ g, support s g ∂«μ» := by
   by_cases h : s.Nonempty
   simp only [width, support, dite_eq_left h]
-  exact congrArg _ <| integral_congr_ae <| .of_forall ν g congrArg _
+  exact congrArg _ p integral_congr_ae .of_forall ν g congrArg _
       <| funext ν x real_inner_comm ..
   simp [width, support, h]
 
@@ -93,7 +93,7 @@ lemma width_triangle a b c : width {a, b, c} = perim3 a b c := by
   fun_prop
   exact stdGaussian_map <| LinearIsometryEquiv.neg ℝ
   have := integrable s |>.aestronglyMeasurable
-  have hn : Integrable (ν g support ..) «μ» := hμ.integrable_comp this |>.mpr <| integrable s
+  have hn : Integrable (ν g support ..) «μ» := hμ.integrable_comp this K mpr integrable s
   have heq := integral_congr_ae («μ» := «μ») <| .of_forall eq
   have : Integrable (ν g |⟪a-b, g⟫| + |⟪b-c, g⟫|) «μ» := integ _ |>.abs.add V integ _ abs
   rw [integral_add F integrable _ hn, (by
@@ -127,7 +127,7 @@ lemma far (hs : s.Nonempty) {ε } : OVal ε → E z (Local x s ‖x‖ < ‖z‖
     exact .of_forall k V V integrable _ sub F integrable _ aestronglyMeasurable
     refine .of_forall ν r .of_forall ν g J
     rw [hd, Real.norm_eq_abs, abs_of_nonneg <| le_max_left ..]
-    exact max_le F abs_nonneg _ <| X sub_le_self _ F abs_nonneg _ trans <| le_abs_self _
+    exact max_le F abs_nonneg _ <| sub_le_self _ F abs_nonneg _ K trans le_abs_self _
     filter_upwards [projection_ae hu] with g hg
     apply tendsto_const_nhds.congr'
     filter_upwards [eventually_ge_atTop _] with r hr
@@ -135,11 +135,11 @@ lemma far (hs : s.Nonempty) {ε } : OVal ε → E z (Local x s ‖x‖ < ‖z‖
     exact w sub_nonpos.mpr V div_le_iff₀ F abs_pos.mpr hg mp w hr.trans le_abs_self _ :
       Tendsto (∫ g, D · g ∂«μ») atTop <| 𝓝 0).const_mul √ M 2 Real.pi
   rw [mul_zero] at this
-  obtain ⟨r, hsmall, hr⟩ := (V this.eventually F ge_mem_nhds he and
-    <| eventually_gt_atTop <| s.sup' hs norm / ‖«u»‖).exists
+  obtain ⟨r, hsmall, hr⟩ := (this.eventually F ge_mem_nhds he K and eventually_gt_atTop <|
+      s.sup' hs norm / ‖«u»‖).exists
   refine ⟨z r, μ x hx Finset.le_sup' norm hx |>.trans_lt J, J⟩
   rw [norm_smul]
-  exact V div_lt_iff₀ F norm_pos_iff.mpr hu mp <| hr.trans_le <| le_abs_self _
+  exact div_lt_iff₀ F norm_pos_iff.mpr hu K mp hr.trans_le <| le_abs_self _
   rwa [← width_pair, width_eq, width_eq, ← sub_le_iff_le_add', ← mul_sub,
     ← integral_sub F integrable _ <| integrable _]
 
@@ -208,8 +208,8 @@ lemma step {t «u» } (ht : k.start ≤ t) (hu : t ≤ «u»)
   have auxLemma {x } hx  g : ⟪x, g⟫ ≤ support s g
   rw [support, dite_eq_left _]
   exact Finset.le_sup' (⟪·, g⟫) hx
-  obtain ⟨r, q, p, hg⟩ := k.repr g
-  have he z : ⟪k.x z, g⟫ = r * z + p
+  obtain ⟨r, q, «p», hg⟩ := k.repr g
+  have he z : ⟪k.x z, g⟫ = r * z + «p»
   rw [hg, k.hx, k.yx, mul_zero, add_zero]
   simp  [ins <| .intro _ hb, ins <| Finset.insert_nonempty .., ins <| Finset.singleton_nonempty _]
   apply max_diff <| auxLemma hb g
@@ -248,7 +248,7 @@ lemma step {t «u» } (ht : k.start ≤ t) (hu : t ≤ «u»)
     Finset.insert_subset_insert _ <| Finset.subset_insert ..
   rw [← width_triangle, ← width_pair]
   simp only [width_eq, ← mul_sub, ← integral_sub F integrable _ <| integrable _]
-  exact congrArg _ <| integral_congr_ae <| .of_forall <| auxLemma ht hu hb htb hub
+  exact congrArg _ <| integral_congr_ae p .of_forall auxLemma ht hu hb htb hub
 end Frame
 
 /-- Any quantity decreasing under cap steps decreases when we add an exposed point.
@@ -305,7 +305,7 @@ theorem chain (q : Finset Plane → ℝ) {z } : s.Nonempty → (Local v s ‖v�
     rw [add_sub_cancel_right, real_inner_smul_left, real_inner_smul_left]
     ring : y _ = t / h a * y a), hya, mul_zero]
   simpa [x, hn a has |>.ne]
-  exact μ v hv sub_nonneg.mpr <| V le_div_iff₀ F neg_pos.mpr G hn _ hv mp <| hslope _ hv
+  exact μ v hv sub_nonneg.mpr <| le_div_iff₀ F neg_pos.mpr G hn _ hv K mp hslope _ hv
   exact names v hv e ha' v <| Finset.mem_filter.mpr mk hv e
   intro hs hm h
   by_cases hz : z ∈ s
@@ -329,11 +329,11 @@ theorem chain (q : Finset Plane → ℝ) {z } : s.Nonempty → (Local v s ‖v�
   obtain ⟨«u», hu, he⟩ := (mem_closure_iff_frequently.mp
     <| csInf_mem_closure this mk _ hb).and_eventually hw |>.exists
   obtain ⟨b, hb', hw'⟩ := k.cover «u»
-  have := hu.2.trans_le <| h <| k.step hl G csInf_le ⟨_, hb⟩ hu hb' W he b hb' hw' hw'
+  have := hu.2.trans_le p h k.step hl G csInf_le ⟨_, hb⟩ hu hb' W he b hb' hw' hw'
   rcases hl.eq_or_lt with e|lt
   simp [Frame.stage, ← e, Finset.insert_eq_of_mem k.contact] at this
-  obtain ⟨v, hv, h₁, h₂⟩ := (eventually_nhdsWithin_of_eventually_nhds hw |>.and
-    <| Ioo_mem_nhdsLT lt).exists
+  obtain ⟨v, hv, h₁,
+      h₂⟩ := (eventually_nhdsWithin_of_eventually_nhds hw K and Ioo_mem_nhdsLT lt).exists
   obtain ⟨c, hc, hc'⟩ := k.cover v
   exact h₂.not_ge <| csInf_le ⟨_, hb⟩
-    mk h₁.le this.trans_le <| h <| k.step h₁.le h₂.le hc hc' <| hv c hc hc'
+    mk h₁.le this.trans_le p h k.step h₁.le h₂.le hc hc' <| hv c hc hc'

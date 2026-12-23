@@ -1,0 +1,276 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.HostCargo
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLift
+
+/-!
+# Packets and plans
+
+We define a universal signed count for the diagonalizing host.
+
+* A packet will, in a simulation, stand for a row of the simulated soup,
+  or blank, or an exterior contribution (the use of an input bit in the soup).
+  Accordingly it can carry a label, a weight and an
+  array of contributions to the charges.
+* A plan is one site's block of ordinary packets, with one additional exterior
+  packet. In the count we sum over assignments of plans to sites. We ask
+  that the distributed array of ordinary packets be sorted (thus summing
+  effectively over multisets) and that the charge totals satisfy
+  the constraints at their addresses.
+* Additionally we require that each packet be **permitted**, according
+  to the input bits (which will describe the soup). By the pair lifting
+  identity this looks like:
+   - The packet consists of the data listed above (the payload), and a script.
+   - There is a list of requests depending on this packet and (if exterior)
+     the actual site's input data. The requests ask that specific input bits
+     be true. The packet is permitted if all its requests are honored.
+   - For a given soup we will choose input bits such that the permitted
+     packets are in bijection with the options in the simulation.
+* Here we also show that all these checks on plans except the sorting amount
+  to **one cargo check** on blocks of letters computed cheaply by the sites.
+  To incorporate requests, use additive scores on input bits.
+-/
+
+noncomputable section
+namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Host
+set_option exponentiation.threshold 6000
+open Codec
+variable (s : Scale)
+/-- Weight in -1, 0, 1. -/
+abbrev Weight := Signed 0
+
+/-- Fixed arity of charge contributions per packet. -/
+abbrev arity := s.B <| 10^600
+abbrev noteSlots := s.B <| 10^605
+abbrev Notes := Fin F noteSlots s → Box s × Amt s
+abbrev notesCodec : Codec <| Notes s := pi k boxCodec s K prod amtCodec s
+abbrev Payload := Label s × Weight × Notes s
+section
+variable {s} («p» : Payload s)
+abbrev Payload.label := «p».1
+abbrev Payload.wt := «p».2.1
+abbrev Payload.notes := «p».2.2
+end
+abbrev payloadCodec : Codec <| Payload s := labelCodec s K prod signed 0 K prod notesCodec s
+
+/-- Data to be tested by permissions. -/
+abbrev Data := Option s.Header × Payload s
+abbrev dataCodec : Codec <| Data s := s.headerCodec.option.prod <| payloadCodec s
+
+/-- Test cost (also length of script). -/
+abbrev testBudget := s.B <| 10^700
+
+/-- Width for the permission test. -/
+abbrev arityGate := s.B 30000
+abbrev Script := JointPairs.Script F testBudget s <| arityGate s
+abbrev scriptCodec : Codec <| Script s := JointPairs.scriptCodec ..
+
+/-- Keep the codec order separate from the product order. -/
+def Packet := Payload s × Script s
+section
+variable {s} («u» : Packet s)
+abbrev Packet.body := «u».1
+abbrev Packet.script := «u».2
+end
+abbrev packetCodec : Codec <| Packet s := payloadCodec s K prod scriptCodec s
+instance : Finite <| Packet s := packetCodec s |>.finite_dom
+instance : LinearOrder <| Packet s := packetCodec s |>.order
+theorem fast_payload «w» : payloadCodec s |>.Fast «w» p s.B 10^615 :=
+  let := fast_label .. K prod fast_signed 0 K prod fast_pi_fin _ <| fast_box .. K prod
+      fast_amt ..
+  this.mono <| by diag_bound s
+
+theorem fast_packet «w» : packetCodec s |>.Fast «w» p s.B 10^710 :=
+  fast_payload .. |>.prod (fast_pi_fin _ <| fast_word_fin ..) |>.mono <| by diag_bound s
+
+theorem fast_data «w» : dataCodec s |>.Fast «w» p s.B 10^620 :=
+  by
+  apply V s.fast_headerCodec.option.prod Res fast_payload mono
+  diag_bound s
+def requests := JointPairs.count F dataCodec s <| testBudget s
+theorem requests_le : requests s ≤ s.B (10^710) := by
+  rw [requests, JointPairs.count_eq]
+  diag_bound s [fast_data s 0 |>.len_le]
+
+theorem width_le : JointPairs.width F dataCodec s F testBudget s F arityGate s ≤ s.L := by
+  change Nat.clog 2 F requests s + _ ≤ _
+  diag_bound s [(by
+    rw [Nat.clog_le_iff_le_pow <| by decide]
+    diag_bound s [requests_le s] : Nat.clog 2 F requests s ≤ s.B 1)]
+
+/-- Log ordinary packets per site. -/
+def qh := C peak  cap gap 10 * s.T
+theorem pow_qh : 2 ^ qh s = s.B C peak  cap gap 10 := s.B_eq _ |>.symm
+
+/-- One exterior (+ many ordinary) slots per site. -/
+abbrev Seat := Option p Pos qh s
+theorem seat_card : Fintype.card F Seat s = s.B C peak cap gap 10 + 1 := by simp [ pow_qh]
+abbrev Plan := Seat s → Packet s
+abbrev Plans := s.pid → Plan s
+abbrev planCodec : Codec <| Plan s := pi k packetCodec s
+theorem fast_plan «w» : planCodec s |>.Fast «w» p s.B peak-gap/15 :=
+  by
+  apply (Fast.pi k fast_packet ..).mono
+  rw [Nat.card_eq_fintype_card, seat_card]
+  diag_bound s
+
+variable {s}
+def request : Option s.Header → Packet s → w Fin requests s → s.pid :=
+  μ h «u» JointPairs.request F width_le s (h, u.body) u.script
+def Allowed (x : s.Input) h «u»   :=
+  Q i x W request h «u» i = true
+def notesAmt (t : Notes s) b   := S j postAt (t j).1 (t j).2.val b
+def header : s.Input → s.Pin → s.pid → s.Header := names x i «p» («p», x «p», i)
+def tag (h : s.Header) : Seat s → Option s.Header
+  | none => some h
+  | some _ => none
+
+/-- The ordinary packets. -/
+def ordinary : Plan s → Block F qh s F Packet s := μ «u» j «u» <| some j
+variable (v : Plans s)
+def queue := flatten s _ <| ordinary ∘ v
+def weight («u» : Plan s)  := ∏ a, («u» a).body.wt.val
+def weights := ∏ «p», weight F v «p»
+section
+variable (x ) (i : s.Pin)
+def Permitted (v : Plans s)  :=
+  R «p» a Allowed x G tag W header x i «p» a <| v «p» a
+structure Admissible x i (v : Plans s)  where
+  permitted : Permitted x i v
+  sorted : Monotone <| queue v
+  box b : S «p» S a notesAmt (v «p» a).body.notes b ≤ b.1.toNat
+
+/-- Our universal signed count. -/
+def score := ∑ᶠ v : {v // Admissible x i v}, weights v.val
+end
+theorem weight_abs («u» : Plan s) : |weight «u»| ≤ 1 := by
+  apply map_prod absHom («u» · |>.body.wt.val) Finset.univ |>.le.trans
+  apply Finset.prod_le_one₀ k k abs_nonneg _
+  intro a _
+  change |(«u» a).body.wt.val| ≤ 1
+  grind
+
+/-! ## Casting admissibility (except sorting) as cargo -/
+
+def zeroAmt : Amt s := mk 0 Nat.zero_le _
+def oneAmt : Amt s := .«mk» 1 Nat.one_le_two_pow
+def credit : Amt s := by
+  use -(2 ^ span s : )
+  simp
+abbrev Posts s := Fin F noteSlots s ⊕ Fin F requests s
+
+/-- Notes and requests. -/
+def post (t : Option s.Header) («u» : Packet s) : Posts s → Letter s
+  | .inl j => mk F .inl (u.body.notes j).1 u.body.notes j |>.2
+  | .inr j => mk F .inr W request t «u» j oneAmt
+
+/-- If our input bit is true, credit it enough to pay for any requests. -/
+def give (h : s.Header) : Letter s := mk F .inr h.1 if h.2.1 then credit else zeroAmt
+abbrev AllPosts s := Option <| Seat s × Posts s
+def raw (h : s.Header) («u» : Plan s) : AllPosts s → Letter s
+  | none => give h
+  | some (a, j) => post G tag h a F «u» a j
+
+def allot s : AllPosts s ↪ Pos F ch s :=
+  Classical.choice p Function.Embedding.nonempty_of_card_le by
+    rw [Fintype.card_option, Fintype.card_prod, seat_card, Fintype.card_sum]
+    simp
+    diag_bound s [requests_le s]
+
+/-- The letters at one site. -/
+def letters : s.Header → Plan s → Cargo.CargoBlock s :=
+  μ h «u» Function.extend F allot s G raw h «u» k ⟨.inr k false, zeroAmt⟩
+def cargo x i (v : Plans s) «p» := letters W header x i «p» <| v «p»
+def balance (x : s.Input) i v d   :=
+  S «p» S «k» charge (cargo x i v «p» «k») d
+theorem sum_letters h «u» (d : Addr s) :
+    S «k» charge W letters h «u» «k» d =
+      charge F give h d + S a S j charge W post G tag h a F «u» a j d := by
+  trans
+  symm
+  apply Fintype.sum_of_injective _ V allot s injective
+  intro «k» hk
+  simp [letters, P Function.extend_apply' «k» hk, charge, zeroAmt]
+  intro
+  rw [letters, allot s |>.injective.extend_apply]
+  rw [Fintype.sum_option, Fintype.sum_prod_type]
+  rfl
+variable (x i) (v : Plans s)
+theorem balance_box b : balance x i v F .inl b = S «p» S a notesAmt (v «p» a).body.notes b := by
+  simp only [balance, cargo, sum_letters, Fintype.sum_sum_type]
+  simp [give, post, charge, postAt_apply, notesAmt]
+  grind
+
+abbrev Reqs s := s.pid × Seat s × Fin F requests s
+def req (r : Reqs s)  := request G tag W header x i r.1 r.2.1 G v r.1 r.2.1 r.2.2
+def hits q   := Finset.univ.filter (q = req x i v ·)
+theorem balance_pid q :
+    balance x i v F .inr q =
+      (if x q then - T (2 ^ span s : ) ℤ else 0) + (hits x i v q).card := by
+  simp  [balance, cargo, sum_letters]
+  rw [Finset.sum_add_distrib]
+  congr
+  simp [give, header, charge, postAt_apply]
+  split_ifs with h <;> simp [h, credit, zeroAmt]
+  rw [show (hits ..).card = ∑ _ ∈ hits x i v q, T 1 ℤ by simp, hits, Finset.sum_filter]
+  simp [Fintype.sum_prod_type, post, charge, postAt_apply,  -Finset.sum_boole]
+  rfl
+
+theorem permitted_iff : Permitted x i v ↔ Q q balance x i v F .inr q ≤ 0 := by
+  have eq q : balance x i v F .inr q ≤ 0 ↔ Q r q = req x i v r → x q = true
+  rw [balance_pid]
+  by_cases hx : x q = true
+  simp only [hx, ite_true, implies_true, iff_true]
+  have : (hits x i v q).card ≤ 2 ^ span s
+  apply hits .. |>.card_le_univ.trans
+  rw [Fintype.card_prod, Fintype.card_prod, seat_card, Fintype.card_fin]
+  diag_bound s [requests_le s, show Fintype.card s.pid ≤ s.N by simp [Scale.pid, Scale.N]]
+  omega
+  simp [hx, hits]
+  simp [eq, Permitted, Allowed, req,  forall_comm (α := s.pid)]
+
+theorem admissible_iff : Admissible x i v ↔ Monotone F queue v ∧ Fits W cargo x i v := by
+  change _ ↔ _ ∧ Q d balance .. ≤ limit d
+  simp only [Sum.forall, balance_box]
+  use ν h receipt h.sorted h.box permitted_iff .. |>.mp h.permitted, fun receipt hs hb hq => .«mk»
+    (permitted_iff .. |>.mpr hq) hs hb
+
+/-! ## Complexity -/
+
+variable {σ «w» «k»} {«S» : Signals σ}
+  {h «u»}
+theorem easy_letters: s.headerCodec.Easy «w» «S» «k» h → V planCodec s Easy «w» «S» «k» «u» →
+    X blockCodec _ F letterCodec s Easy «w» «S» u «k» ν a letters F h a <| «u» a :=
+  by
+  intro hh hu
+  apply easy_pi_iff.mpr
+  intro i
+  by_cases hi : i ∈ Set.range F allot s
+  swap
+  simp only [letters, P Function.extend_apply' i hi]
+  exact .const _
+  obtain ⟨j, rfl⟩ := hi
+  simp only [letters, allot s |>.injective.extend_apply]
+  rcases j with _ | ⟨a, j⟩
+  exact easy_letter_iff.mpr
+    mk V hh.fst.mono F Nat.le_succ _ inr Easy.ite V hh.snd.fst () test
+      (.const («k» := 0) credit) <| .const («k» := 0) zeroAmt
+  apply Easy.mono _ <| Nat.le_succ «k»
+  rw [easy_letter_iff]
+  rcases j with j|j
+  have := hu.apply a |>.fst.snd.snd.apply j
+  use this.fst.inl, this.snd
+  use JointPairs.easy_request _ F (by
+  cases a
+  exact hh.some
+  exact .const _ : s.headerCodec.option.Easy ..).prod V hu.apply a fst
+    V hu.apply a snd j |>.inr, .const _
+
+theorem digits_weight: V planCodec s Easy «w» «S» 0 «u» → Digits «w» «S» (s.B <| 10^1020) ν a weight
+    <| «u» a :=
+  by
+  intro hu
+  have hw j := hu.apply j |>.fst.snd.fst.signed_val
+  apply (Digits.prod_sign Finset.univ (μ j _ hw j)
+    names j _ a «u» .. |>.body.wt.property).mono
+  simp
+  diag_bound s

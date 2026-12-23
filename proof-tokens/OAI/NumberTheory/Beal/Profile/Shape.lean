@@ -1,5 +1,5 @@
-import FLT.Terms
 -- Revised for ShortFLT9, adapted from OpenAI.
+import FLT.Terms
 
 namespace OAI.NumberTheory.Beal.Profile
 /-- A positively graded additive group functor whose elements have
@@ -28,7 +28,7 @@ lemma ext {x y : S.X «R»} (h : Q d S.coord x d = S.coord y d) : x = y :=
 
 @[simp]
 lemma coord_zero d : S.coord T 0 F S.X «R» d = 0 := by
-  simpa [zero_pow V S.pos d ne'] using S.coord_scale T 0 «R» 0 d
+  simpa [ V S.pos d ne'] using S.coord_scale T 0 «R» 0 d
 
 @[simp]
 lemma scale_one_apply x : S.scale T 1 «R» x = x := by

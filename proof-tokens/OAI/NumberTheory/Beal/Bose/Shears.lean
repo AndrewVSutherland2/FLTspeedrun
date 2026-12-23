@@ -1,16 +1,16 @@
-import OAI.NumberTheory.Beal.Degree.LegSum
-import OAI.NumberTheory.Beal.Degree.PowerBody
-import OAI.NumberTheory.Beal.LocalModel
-import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
-import OAI.NumberTheory.Beal.Profile.Shape
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.LocalModel
+import OAI.NumberTheory.Beal.Profile.Shape
+import OAI.NumberTheory.Beal.Degree.PowerBody
+import OAI.NumberTheory.Beal.Degree.LegSum
+import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
 
 noncomputable section
 
 namespace OAI.NumberTheory.Beal.LocalModel
 open Cone ProbeCalculus Profile
-variable {«B»} [Field «B»] [CharZero «B»] {p}
-  (L : LocalModel «B» p)
+variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+  (L : LocalModel «B» «p»)
 /-- Inner laboratory series. -/
 abbrev series : Series <| U «B» := ⟨k L.lab⟩
 variable («S» : Shape)
@@ -41,9 +41,9 @@ end OAI.NumberTheory.Beal.LocalModel
 
 namespace OAI.NumberTheory.Beal.LocalModel.BoseImpl
 open Cone ProbeCalculus Profile Filter
-variable {«B»} [Field «B»] [CharZero «B»] {p}
+variable {«B»} [Field «B»] [CharZero «B»] {«p»}
 section
-variable {L : LocalModel «B» p} {i «u» v «E» «F»} [Finite «E»]
+variable {L : LocalModel «B» «p»} {i «u» v «E» «F»} [Finite «E»]
   («S» «T»  : Shape)
 /-- Chosen lift coordinatewise. -/
 def select (x : S.X <| L.R i) : S.X <| L.S i :=
@@ -68,7 +68,7 @@ theorem weighted_eq [Fintype S.D] «u» (x : «E» → S.X F L.S i) :
   cases Subsingleton.elim T inferInstance F Fintype S.D <| Fintype.ofFinite S.D
   rfl
 
-theorem queryLeg_eq (L : LocalModel «B» p) s i :
+theorem queryLeg_eq (L : LocalModel «B» «p») s i :
     L.queryLeg «S» s i = weighted «S» F L.lab.scl s F select «S» := by
   unfold weighted queryLeg
   simp_rw [coord_select]
@@ -132,7 +132,7 @@ theorem presents_of_le (hu : L.av «u» ≤ 1) {x : «E» → S.X F L.S i} : wei
 
 theorem weighted_sub_le (hu : L.av «u» ≤ 1) (x y : «E» → S.X F L.S i) :
     weighted «S» «u» (ν e x e - y e) ≤ weighted «S» «u» x + weighted «S» «u» y := by
-  have := closed_weighted «S» «u» x |>.add <| closed_weighted «S» «u» y
+  have := closed_weighted «S» «u» x K add closed_weighted «S» «u» y
   obtain ⟨x', hx⟩ := presents_of_le «S» this hu <| Leg.le_add_left ..
   obtain ⟨y', hy⟩ := presents_of_le «S» this hu <| Leg.le_add_right ..
   apply le_of_presents «S» this <| x' - y'
@@ -153,7 +153,7 @@ variable {«S» «T» «V»} in
 theorem weighted_bilin_le (g : Shape.Bilin ..)
     (hu : L.av «u» ≤ 1) (hv : L.av v ≤ 1) x (y : «E» → T.X F L.S i) :
     weighted «V» M «u» v (ν e g.f F x e <| y e) ≤ weighted «S» «u» x + weighted «T» v y := by
-  have := closed_weighted «S» «u» x |>.add <| closed_weighted «T» v y
+  have := closed_weighted «S» «u» x K add closed_weighted «T» v y
   obtain ⟨x', hx⟩ := presents_of_le «S» this hu <| Leg.le_add_left ..
   obtain ⟨y', hy⟩ := presents_of_le «T» this hv <| Leg.le_add_right ..
   apply le_of_presents «V» 
@@ -170,10 +170,10 @@ theorem le_weighted_unary {g : Shape.Unary m n ..}
   simpa  [obs, ← pow_mul, hj, hw] using component_le «T» («u» ^ n) (ν e g.f _) j
 end
 
-variable {L : LocalModel «B» p} {i «u» s}
+variable {L : LocalModel «B» «p»} {i «u» s}
   {a c} {«S» : Shape} {I}
 section
-variable (L : LocalModel «B» p)
+variable (L : LocalModel «B» «p»)
 theorem int_scl (hs : Z s) : L.av F L.lab.scl s ≤ 1 :=
   L.lab.scl_mem_int.mpr hs
 theorem av_scl s : L.av F L.lab.scl s = Real.exp (-s) := L.lab.av_scl s
@@ -251,13 +251,13 @@ theorem good [Costs] (hs : Z s) {ε } (he : «fee» L «S» a c i ≤ ε) :
     rw [add_add_add_comm _,  Body.tap_pair,
       add_left_comm _, ← Leg.atSite_add, ← Leg.atSite_add]
     refine add_le_add le_rfl <| Leg.atSite_mono J _
-    exact (closed_weighted .. |>.add <| closed_weighted ..).add_le
+    exact (closed_weighted .. K add closed_weighted ..).add_le
       Res Leg.le_add_left <| weighted_sub_le «S» this ..
 
 variable [Costs]
 theorem valid_query : Z s → Valid L.series (L.queryBody «S» a c s) := by
   intro hs ε he
-  filter_upwards [tends_fee ..|>.eventually <| gt_mem_nhds he] with i hi using good hs hi.le
+  filter_upwards [tends_fee ..K eventually gt_mem_nhds he] with i hi using good hs hi.le
 
 theorem shift_query (hs : Z s) d :
     (L.query I «S» a c s).shift d = L.query I «S» B a d B c d s := by
@@ -273,7 +273,7 @@ variable {«X» : ι «B» → Type} [Each Finite «X»] [Each Nonempty «X»]
   {A : Each Env «X»} {f}
 theorem realizes_query_body : Z s → (tail i F U «B» V A i Typed I <| f i) →
     (L.query I «S» a c s |>.read f : Read L.series A).Realizes
-      ν i L.queryBody «S» a c s i |>.comap <| f i :=
+      ν i L.queryBody «S» a c s i K comap f i :=
   ν hs Probe.realizes_read_ofBody <| valid_query hs
 
 variable {x : Q i «X» i → S.X F L.S i}
@@ -283,16 +283,16 @@ theorem realizes_tap_query (hs : Z s) (hu : L.av «u» = Real.exp (-s))
         = x i «w») :
     (Read.tap a v ⊔ (L.query I «S» a c s).read f : Read L.series A).Realizes
       ν i Body.tap L.lab a F v i + (weighted «S» «u» <| x i).atSite c := by
-  apply (Read.realizes_tap .. |>.sup <| realizes_query_body hs hf).of_frame
+  apply (Read.realizes_tap .. K sup realizes_query_body hs hf).of_frame
   intro ε he
-  filter_upwards [hx, hv, tends_fee .. |>.eventually <| gt_mem_nhds he]
+  filter_upwards [hx, hv, tends_fee .. K eventually gt_mem_nhds he]
     with i hi hvi hfee
   have hvf z «w» h  : f i z = f i «w»
   rw [← hi, ← hi, P hvi h]
   let localVal := int_scl L hs
   rw [comap_queryBody hs,← add_assoc,le_antisymm F X add_le_add le_rfl W Body.tap_mono _ _ hvf
       trans_eq Res Body.tap_add_self
-      <| le_add_of_nonneg_right <| Body.nonneg _,
+      p le_add_of_nonneg_right Body.nonneg _,
     ← weighted_congr «S» localVal <| av_scl .. |>.trans hu.symm]
   let := select «S» ∘ f i
   have hs' z «w» h :
@@ -313,7 +313,7 @@ theorem realizes_weighted : Z s → L.av «u» = Real.exp (-s) → (tail i F U �
   exact realizes_tap_query hs hu hf hx <| .of_forall k k k id
 
 /-- Pick a stage element matching `x` if available. -/
-noncomputable def approxStage (L : LocalModel «B» p) i : «B» → L.S i := by
+noncomputable def approxStage (L : LocalModel «B» «p») i : «B» → L.S i := by
   intro x
   classical
   exact if h : x ∈ L.S i then .«mk» x h else 0

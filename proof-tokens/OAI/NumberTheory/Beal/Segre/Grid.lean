@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Beal.Segre.Mesh
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Segre.Mesh
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
 open  Set Filter
@@ -43,21 +43,21 @@ lemma bonus_le j : G.bonus j ≤ t * D.hi := by
 abbrev mesh : Mesh where
   «J» := G.net
   ne := by
-    obtain  := G.dense _ <| left_mem_Icc.mpr <| by linarith [D.lt]
+    obtain  := G.dense _ p left_mem_Icc.mpr by linarith [D.lt]
     tauto
   h j := 2 * G.C * j.val
   s j := G.C * j.val^2
   e := G.bonus
   inj := names _ _ he Subtype.ext <| mul_left_cancel₀ X mul_pos two_pos G.pos ne' he
   hpos j := mul_pos G mul_pos two_pos G.pos <| G.positive j
-  spos j := mul_pos G.pos <| sq_pos_of_pos <| G.positive j
+  spos j := mul_pos G.pos p sq_pos_of_pos G.positive j
   enonneg j := by
     unfold bonus
     split
     next h => exact mul_nonneg G.ht <| half_pos D.pos |>.le.trans h.1
     rfl
   ele j := by
-    refine G.bonus_le j |>.trans <| G.large.trans <| mul_le_mul_of_nonneg_left J G.pos.le
+    refine G.bonus_le j K trans G.large.trans <| mul_le_mul_of_nonneg_left J G.pos.le
     exact pow_le_pow_left₀ G.small.pos.le
       (show d ≤ D.lo/2 by linarith [G.small.dlo, G.small.pos].trans (G.subset j.prop).1) _
 
@@ -76,7 +76,7 @@ lemma close j {r } : Z r → G.paid j → G.mesh.gap j r < G.bonus j → |r-j.va
   obtain ⟨⟩ := G.dense (if j.val ≤ r then j.val + 2*d else j.val - 2*d) <| by grind
   grind
   apply hg.not_ge
-  refine G.bonus_le j |>.trans <| G.large.trans <| le_trans J <| G.challenge j «k» hr
+  refine G.bonus_le j K trans G.large.trans <| le_trans J <| G.challenge j «k» hr
   apply mul_le_mul_of_nonneg_left _ G.pos.le
   have := pow_le_pow_left₀ G add_nonneg F abs_nonneg _ G.small.pos.le hk 2
   rw [add_sq, sq_abs, sq_abs] at this
@@ -108,10 +108,10 @@ lemma fits : G.mesh.Fits g D t := by
     rw [abs_mul, abs_of_pos <| D.pos.trans_le hr.1] at this
     have := X mul_le_mul_of_nonneg_right hr.1 F abs_nonneg _ trans this
     constructor
-    linarith  [hx.1, hy.1, (abs_lt.mp <| mul_lt_mul_iff_right₀ D.pos |>.mp
-        <| this.trans_lt G.small.low).1]
-    linarith  [hx.2, hy.2, (abs_lt.mp <| mul_lt_mul_iff_right₀ D.pos |>.mp
-        <| this.trans_lt G.small.high).2], hr
+    linarith  [hx.1, hy.1, (abs_lt.mp <|
+        mul_lt_mul_iff_right₀ D.pos K mp this.trans_lt G.small.low).1]
+    linarith  [hx.2, hy.2, (abs_lt.mp <|
+        mul_lt_mul_iff_right₀ D.pos K mp this.trans_lt G.small.high).2], hr
   change 2 * G.bonus j ≤ r*t
   rw [bonus, ite_eq_left hp, mul_left_comm, mul_comm r]
   apply mul_le_mul_of_nonneg_left _ G.ht
@@ -136,7 +136,7 @@ lemma active {r } : r ∈ Icc cap D.lo 2 cap D.hi 2 → ∃ j : G.net, G.mesh.G 
   use j, hj, le_trans J hk
   have := G.challenge j «k» hr'.le
   rw [gap, Mesh.G, hj, mul_sub r, mul_div_cancel₀ _ hr'.ne', sub_self] at this
-  exact sq_le_sq.mp <| sub_nonpos.mp <| nonpos_of_mul_nonpos_right this G.pos
+  exact sq_le_sq.mp p sub_nonpos.mp nonpos_of_mul_nonpos_right this G.pos
 
 lemma gain :
     Real.log cap C cap D.hi 2 M 4 d B cap D.lo 2 M 4 d * M t C 1 cap M 8 d  D.lo ≤ G.mesh.gain := by
@@ -160,8 +160,7 @@ lemma exists_gain_gt g D {t b } : Z t → b < D.len * t → ∃ «M» : Mesh, M.
   by
   have  : ∀ᶠ d in 𝓝[>] 0, Small g D d
   have H (m a : ℝ) ha : ∀ᶠ d in 𝓝[>] 0, m*d < a :=
-    V tendsto_nhdsWithin_of_tendsto_nhds F tendsto_id.const_mul m eventually
-      <| gt_mem_nhds <| by simpa
+    tendsto_nhdsWithin_of_tendsto_nhds F tendsto_id.const_mul m K eventually gt_mem_nhds <| by simpa
   filter_upwards [self_mem_nhdsWithin,
     H 8 _ D.pos, H 16 _ <| sub_pos.mpr D.lt,
     H 12 _ <| mul_pos D.pos <| (by
@@ -171,11 +170,10 @@ lemma exists_gain_gt g D {t b } : Z t → b < D.len * t → ∃ «M» : Mesh, M.
   constructor <;> grind
   intro ht hb
   let f d := Real.log cap C cap D.hi 2 M 4 d B cap D.lo 2 M 4 d * M t C 1 cap M 8 d  D.lo
-  obtain ⟨d,hd,h⟩ := (this .. |>.and
-    <| (by
+  obtain ⟨d,hd,h⟩ := (this .. K and (by
     have := D.pos
     have := D.hi_pos
-    fun_prop (disch := grind) : ContinuousAt ..).continuousWithinAt.eventually <| lt_mem_nhds <|
+    fun_prop (disch := grind) : ContinuousAt ..).continuousWithinAt.eventually p lt_mem_nhds
       hb.trans_eq (by
     simp [f, Band.len, div_div_div_cancel_right₀ _] : f 0 = D.len * t).symm).exists
   obtain ⟨«G»⟩ : Nonempty <| Grid ..

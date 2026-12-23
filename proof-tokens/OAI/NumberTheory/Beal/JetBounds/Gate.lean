@@ -1,11 +1,11 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cut
 import OAI.NumberTheory.Beal.JetBounds.Aligned
--- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal
 open ProbeCalculus    ProbeCalculus.BProbe
 variable {ι } {«u» : Ultrafilter ι} {L : Series «u»}
-  {p K} [Field K]
+  {«p» «K»} [Field «K»]
 namespace ProbeCalculus.World
 variable {c : Cut} {«W» : World L}
 section
@@ -45,9 +45,9 @@ theorem supplies_sup : W.SuppliesAtCut c («P» ⊔ «Q») x ↔ W.SuppliesAtCut
     W.SuppliesAtCut c «Q» x := by
   simp  [SuppliesAtCut,  P Probe.focus_sup _ c.le]
 
-theorem supplies_finset_sup {α } {«S» : Finset α} {p }
+theorem supplies_finset_sup {α } {«S» : Finset α} {«p» }
     (hx : W.SuppliesAtCut c ⊥ x) :
-    W.SuppliesAtCut c F S.sup p x ↔ Local i «S» W.SuppliesAtCut c F p i x := by
+    W.SuppliesAtCut c F S.sup «p» x ↔ Local i «S» W.SuppliesAtCut c F «p» i x := by
   classical
   induction «S» using Finset.induction_on with
   | empty => simp [hx]
@@ -70,9 +70,9 @@ namespace Jets
 abbrev output (a : Angle) : Cut := .«mk» a.all a.mid a.mid_le
 
 namespace Frame
-variable [NumberField K] {b} {«P» : Prism p K}
+variable [NumberField «K»] {b} {«P» : Prism «p» «K»}
   («T» : Frame L «P» b) {s f g «k» I c a}
-def etaVal («W» : World L) : Slot p K → W.Val T.X := names s i _ T.C.rep F P.eta s i
+def etaVal («W» : World L) : Slot «p» «K» → W.Val T.X := names s i _ T.C.rep F P.eta s i
 
 variable {«W» : World L} {x y : W.Val T.X}
 theorem supply_eta {A } (hx : W.SuppliesAtCut c G T.C.star F P.eta s A x) :
@@ -97,10 +97,10 @@ theorem gate_one : s.1 ≤ b.shifts → Strip.Gate a f g «k» → W.Has (T.jet 
   obtain ⟨x', e, hx', he, ex⟩ := T.correct hs hx
   obtain ⟨y', z, hy', hz, ey⟩ := T.correct hs hy
   rw [T.mul_expand ex ey]
-  refine (T.gate_F h hx' hy' |>.mono <| P P T.jet_le).add <| T.supply_eta J
+  refine (T.gate_F h hx' hy' K mono P P T.jet_le).add <| T.supply_eta J
   rw [T.kill_one _ hs]
   exact (World.supplies_bot_mul  a.left_le a.right_le he
-    <| hy.mono <| floor _).add <| World.supplies_bot_mul a.left_le a.right_le
+    p hy.mono floor _).add <| World.supplies_bot_mul a.left_le a.right_le
       w hx'.mono floor _ hz
 
 theorem gate_two : s.1 ≤ b.shifts → Strip.Gate a f ⊥ «k» → Strip.Gate a ⊥ g «k» → W.Has
@@ -114,6 +114,5 @@ theorem gate_two : s.1 ≤ b.shifts → Strip.Gate a f ⊥ «k» → Strip.Gate 
   refine ((T.gate_F hf hx' <| by simpa  using hy'.mono <| floor _).mono <| P P T.jet_le).add <|
     T.supply_eta J
   rw [cancel]
-  refine T.gate_one hs hg (by rwa [jet_bot]) hy |>.add
-    <| T.gate_F hf hx' J |>.mono <| P P T.jet_le
+  refine T.gate_one hs hg (by rwa [jet_bot]) hy K add T.gate_F hf hx' J K mono P P T.jet_le
   simp [ hz]

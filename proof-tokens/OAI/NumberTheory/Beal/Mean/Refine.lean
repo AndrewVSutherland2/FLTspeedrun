@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Beal.Mean.Basic
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Mean.Basic
 
 namespace OAI.NumberTheory.Beal.Mean
 section
@@ -88,8 +88,7 @@ theorem solve («S»: Set _): 0 ∈ «S» → (Local f «S» Local g «S» ∃ h
   refine receipt g hg ν y h y |>.trans J
   have :=
     mul_le_mul_of_nonneg_left w V neg_le_abs _ trans hd y
-        w sub_nonneg.mpr Nat.floor_le ht |>.trans
-      <| mul_le_of_le_one_left w V abs_nonneg _ trans hd y
+        w sub_nonneg.mpr Nat.floor_le ht K trans mul_le_of_le_one_left w V abs_nonneg _ trans hd y
         <| by linarith  [Nat.lt_floor_add_one t]
   linarith
 end
@@ -105,7 +104,7 @@ convergence step with rear prices.
 variable {«X»} [TopologicalSpace «X»]
 def Regular (m : Mean «X») :=
   ∀ g : ℝ → «X» → ℝ, (Q t Continuous <| g t) → Antitone g →
-    Q f Bdd f → (Q x Tendsto (g · x) atTop <| 𝓝 <| f x) →
+    Q f Bdd f → (Q x Tendsto (g · x) atTop p 𝓝 f x) →
     Tendsto (m ∘ g) atTop w 𝓝 m f
 
 variable [CompactSpace «X»]
@@ -121,15 +120,15 @@ theorem exists_regular (m : Mean «X») :
     ∃ n : Mean «X», n.Regular ∧ Q f Continuous f → n f = m f := by
   let  :=
     {f | Bdd f ∧ ∃ g : ℝ → «X» → ℝ, (Q t Continuous <| g t) ∧ Antitone g ∧
-      (Q x Tendsto (g · x) atTop <| 𝓝 <| f x) ∧ Q t Z m F g t}
+      (Q x Tendsto (g · x) atTop p 𝓝 f x) ∧ Q t Z m F g t}
   have single f hf (h : Z m f) : f ∈ this :=
     ⟨bdd_of_continuous hf, Function.const _ f, by grind, antitone_const,
       by simp, by grind⟩
   obtain ⟨n,hn⟩ := solve this (single 0 continuous_const <| by simp)
     (fun _ h _ h' => receipt _ ((by
     rintro f ⟨b,g,c,a,l,h⟩ f' ⟨b',g',c',a',l',h'⟩
-    use b.add b', g + g', ν t c t |>.add <| c' t, k k μ le x add_le_add G a le x <| a' le
-      x, ν x l x |>.add <| l' x
+    use b.add b', g + g', ν t c t K add c' t, k k μ le x add_le_add G a le x <| a' le
+      x, ν x l x K add l' x
     simp; grind : Local f this Local g this f + g ∈ this) _ h _ h') by simp) (by
     rintro f ⟨-,g,c,a,l,h⟩ ε hε
     let A t := {x | -ε ≤ g t x}
@@ -223,21 +222,21 @@ theorem barrier (m: Q i Mean <| «X» i) «B»: (Q i Bdd <| «B» i) →
 variable {«J» «P» : Type} {Y : «P» → «J» → Type}
 /-- A refinement of the index filter, sample sequences and means for a family of
 mean spaces at each index. -/
-structure Refinement «F» (m : R p j Mean _) where
+structure Refinement «F» (m : R «p» j Mean _) where
   I : Type
   U : Ultrafilter I
   index : I → «J»
   tendsto : Tendsto index U «F»
   «Z» : «P» → Type
-  pr : ∀ {p}, «Z» p → Q i Y p <| index i
-  mean : Q p Mean _
-  calm {p} z (f : Q j Y p j → ℝ)
-      (hb : Q j Bdd <| f j) (hn : R j y Z f j y) (h : Tendsto (ν j m p j <| f j) «F» <| 𝓝 0)
+  pr : ∀ {«p»}, «Z» «p» → Q i Y «p» <| index i
+  mean : Q «p» Mean _
+  calm {«p»} z (f : Q j Y «p» j → ℝ)
+      (hb : Q j Bdd <| f j) (hn : R j y Z f j y) (h : Tendsto (ν j m «p» j <| f j) «F» <| 𝓝 0)
         :
     Tendsto (f _ <| pr z ·) U <| 𝓝 0
-  fatou {p} (f : Q i Y .. → ℝ)
+  fatou {«p»} (f : Q i Y .. → ℝ)
       (hb : Q i Bdd <| f i) (hn : R i y Z f i y) g : Bdd g → (Q z Q ε OVal ε →
-          tail i U g z ≤ f i G pr z i + ε) → Q ε OVal ε → tail i U mean p g ≤ m p _ F f i + ε
+          tail i U g z ≤ f i G pr z i + ε) → Q ε OVal ε → tail i U mean «p» g ≤ m «p» _ F f i + ε
 
 variable («F» : Filter «J»)
 theorem curry_neBot («G» : Filter «P») [F.NeBot] [G.NeBot] :
@@ -248,50 +247,50 @@ theorem curry_neBot («G» : Filter «P») [F.NeBot] [G.NeBot] :
   obtain ⟨⟩ := he.exists
   assumption
 
-theorem exists_refinement (m : R p j Mean <| Y p j) [F.NeBot] :
+theorem exists_refinement (m : R «p» j Mean <| Y «p» j) [F.NeBot] :
     Nonempty <| Refinement «F» m := by
   classical
-  let «Q» p := {f : Q j Y .. → ℝ //
-    (Q j Bdd <| f j) ∧ (R j y Z f j y) ∧ Tendsto (ν j m p j <| f j) «F» F 𝓝 0}
-  have qne p : Nonempty <| «Q» p
+  let «Q» «p» := {f : Q j Y .. → ℝ //
+    (Q j Bdd <| f j) ∧ (R j y Z f j y) ∧ Tendsto (ν j m «p» j <| f j) «F» F 𝓝 0}
+  have qne «p» : Nonempty <| «Q» «p»
   use ν j 0, ν j Bdd.const _
   simp
-  have qdir p : IsDirectedOrder <| «Q» p
+  have qdir «p» : IsDirectedOrder <| «Q» «p»
   constructor
   rintro ⟨f,b,n,h⟩ ⟨g,c,n',«k»⟩
-  use ⟨_, ν j b j |>.add <| c j,
+  use ⟨_, ν j b j K add c j,
     μ j y add_nonneg Res n <| n' ..,J⟩,μ j y le_add_of_nonneg_right
         <| n' ..,μ j y le_add_of_nonneg_left <| n ..
   simpa   using h.add «k»
-  have : IsDirectedOrder <| Q p «Q» p
+  have : IsDirectedOrder <| Q «p» «Q» «p»
   constructor
   intro x y
   choose z hx hy using (exists_ge_ge _ <| y ·)
   use z, hx, hy
-  let I := (Q p «Q» p) × «J»
+  let I := (Q «p» «Q» «p») × «J»
   let «G» : Filter I := atTop.curry «F»
   have : G.NeBot := curry_neBot ..
   let U := Ultrafilter.of «G»
   have : U ≤ «G» := Ultrafilter.of_le _
-  let «B» p (i : I) := i.1 p |>.val i.2
-  have hB p : Tendsto (m p _ <| «B» p ·) U <| 𝓝 0
-  exact μ s hs this <| mem_curry_iff.mpr <| Eventually.of_forall ν q (q p).property.2.2 hs
-  choose «M» hM using ν p barrier U _ _
-    (ν i (i.1 p).property.1 i.2) (ν i (i.1 p).property.2.1 i.2) <| hB p
+  let «B» «p» (i : I) := i.1 «p» |>.val i.2
+  have hB «p» : Tendsto (m «p» _ <| «B» «p» ·) U <| 𝓝 0
+  exact μ s hs this p mem_curry_iff.mpr Eventually.of_forall ν q (q «p»).property.2.2 hs
+  choose «M» hM using ν «p» barrier U _ _
+    (ν i (i.1 «p»).property.1 i.2) (ν i (i.1 «p»).property.2.1 i.2) <| hB «p»
   refine .intro ⟨I,U, Prod.snd, tendsto_snd.mono_left <| this.trans curry_le_prod, _, _, «M», J,
       hM _⟩
-  rintro p ⟨z,c,hc⟩ f b n h
+  rintro «p» ⟨z,c,hc⟩ f b n h
   refine tendsto_order.2 ⟨μ _ hn Eventually.of_forall ν i lt_of_lt_of_le hn <| n .., J⟩
   intro ε hε
   obtain ⟨a,ha,hac⟩ : E a OVal a ∧ c < a * ε
   obtain ⟨a,ha⟩ := exists_gt <| max 0 <| c/ε
   use a, max_lt_iff.mp ha |>.1, div_lt_iff₀ hε |>.mp (max_lt_iff.mp ha).2
-  let g : «Q» p
+  let g : «Q» «p»
   use (a • f ·), ν j b j |>.smul a, μ j y mul_nonneg ha.le <| n ..
   simpa   using h.const_mul a
-  let q := Function.update F Classical.arbitrary _ p g
-  filter_upwards [V tendsto_fst.mono_left F this.trans curry_le_prod eventually <|
+  let q := Function.update F Classical.arbitrary _ «p» g
+  filter_upwards [tendsto_fst.mono_left F this.trans curry_le_prod K eventually
     eventually_ge_atTop q, hc] with i hi he
-  have := hi p
-  rw [show q p = g from Function.update_self ..] at this
+  have := hi «p»
+  rw [show q «p» = g from Function.update_self ..] at this
   exact lt_of_mul_lt_mul_left (this .. |>.trans he |>.trans_lt hac) ha.le

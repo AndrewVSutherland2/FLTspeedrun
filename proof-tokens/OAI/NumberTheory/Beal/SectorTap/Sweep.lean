@@ -1,16 +1,16 @@
-import OAI.M102
-import OAI.NumberTheory.Beal.Residue.Norm
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.SectorTap
+import OAI.NumberTheory.Beal.Residue.Norm
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus.SectorTap
 open Cone Filter NumberField Real
 /-- A residual length certificate. -/
-structure Residual {K : Type} [Field K] [NumberField K] {A : Type} [Fintype A]
-    («B» : Matrix A A <| 𝓞 K) (h «w» : A → ℝ) (len : (K →+* ℂ) → A → ℝ) where
+structure Residual {«K» : Type} [Field «K»] [NumberField «K»] {A : Type} [Fintype A]
+    («B» : Matrix A A <| 𝓞 «K») (h «w» : A → ℝ) (len : («K» →+* ℂ) → A → ℝ) where
   /-- Specifies the earlier rows. -/
   rank : A → ℕ
   /-- Lower-triangular operations furnishing small residuals. -/
-  lo : (K →+* ℂ) → Matrix A A ℂ
+  lo : («K» →+* ℂ) → Matrix A A ℂ
   diag : R σ a lo σ a a = 1
   tri : ∀ σ a b, lo σ a b ≠ 0 → a = b ∨ rank b < rank a ∧ h a ≤ h b
   nonneg : R σ a Z len σ a
@@ -20,21 +20,20 @@ structure Residual {K : Type} [Field K] [NumberField K] {A : Type} [Fintype A]
 only on the number field). `w` are input log-widths, `len` are residual
 log-length bounds for extracting rows at each embedding after seeing earlier
 rows.
-
 The cost bound has the main term predicted by residual lengths,
 plus `d^2` per row per unit of raising and an exponentially small fee. -/
-def SweepEntropy K [Field K] [NumberField K] d   :=
+def SweepEntropy «K» [Field «K»] [NumberField «K»] d   :=
   ∀ {ι } {«u» : Ultrafilter ι} [Fact ¬ CountableInterFilter u.toFilter] L
     {A } [Fintype A] {«B» h «w» len },
     Residual «B» h «w» len →
     ∀ {c t H «R» }, c.I.hi - c.I.lo ≤ 2 → Z t → t ≤ H →
     (Q a h a ∈ Set.Icc t H) → d ≤ «R» → (Q a «w» a ∈ Set.Icc 0 «R») →
-    ∀ {«X» } [Finite «X»] [Nonempty «X»] {«E» } (f : A → «X» → 𝓞 K),
-    (Q a E.Typed c.I <| f a) → (∀ (σ : K →+* ℂ) a x, ‖σ <| f a x‖ ≤ exp B F «w» a d) →
+    ∀ {«X» } [Finite «X»] [Nonempty «X»] {«E» } (f : A → «X» → 𝓞 «K»),
+    (Q a E.Typed c.I <| f a) → (∀ (σ : «K» →+* ℂ) a x, ‖σ <| f a x‖ ≤ exp B F «w» a d) →
     (Finset.univ.sup ν a Read.tapMod c F h a 0 (S b «B» a b * f b ·) :
       Read L k «E»).Bound (Finset.univ.sup (Read.tapMod c t 0 <| f ·))
-      (Asymptotic.const «u» <| c.J.mass * S a C F h a t * (S σ len σ a + d^2)
-        + Fintype.card A * M M M d H «R» F exp (-d/4))
+      p F Asymptotic.const «u» c.J.mass * S a C F h a t * (S σ len σ a + d^2)
+        + Fintype.card A * M M M d H «R» F exp (-d/4)
 
 open  BigOperators Matrix
 section
@@ -47,29 +46,28 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michail Karatarakis
 -/
 open Module
-variable (K : Type) [Field K] [NumberField K]
+variable («K» : Type) [Field «K»] [NumberField «K»]
 /-- For large enough `d`, switching between sup norm on embeddings and
 sup norm on integral coordinates costs at most `exp d`. -/
-theorem sweep_basis : tail d atTop ∃ b : Basis (K →+* ℂ) ℤ _,
-    (∀ (x : 𝓞 K) r, (∀ σ : K →+* ℂ, ‖σ x‖ ≤ exp r) →
+theorem sweep_basis : tail d atTop ∃ b : Basis («K» →+* ℂ) ℤ _,
+    (∀ (x : 𝓞 «K») r, (∀ σ : «K» →+* ℂ, ‖σ x‖ ≤ exp r) →
       Q i |(b.equivFun x i : ℝ)| ≤ exp B r d) ∧
     R x r (Q i |(b.equivFun x i : ℝ)| ≤ exp r) →
-      ∀ σ : K →+* ℂ, ‖σ x‖ ≤ exp B r d := by
+      ∀ σ : «K» →+* ℂ, ‖σ x‖ ≤ exp B r d := by
   classical
-  let b := RingOfIntegers.basis K |>.reindex V equivReindex K symm
-  obtain ⟨c,hc⟩ : E c R x i |(b.equivFun x i : ℝ)| ≤ c * house T x K
-  have := house.basis_repr_norm_le_const_mul_house K
+  let b := RingOfIntegers.basis «K» |>.reindex V equivReindex «K» symm
+  obtain ⟨c,hc⟩ : E c R x i |(b.equivFun x i : ℝ)| ≤ c * house T x «K»
+  have := house.basis_repr_norm_le_const_mul_house «K»
   simp at this
   exact .intro _ this
   filter_upwards [tendsto_exp_atTop.eventually <| eventually_ge_atTop c,
     tendsto_exp_atTop.eventually <| eventually_ge_atTop _] with d hd hd'
   refine receipt b (fun x r this i => J) fun x r this σ => J
   rw [add_comm, exp_add]
-  exact hc .. |>.trans <| mul_le_mul hd (pi_norm_le_iff_of_nonneg V exp_pos _ le |>.mpr this)
+  exact hc .. K trans mul_le_mul hd (pi_norm_le_iff_of_nonneg V exp_pos _ le |>.mpr this)
     F house_nonneg _ V exp_pos _ le
   rw [add_comm, exp_add]
-  exact ModO.norm_le b x σ V exp_pos _ le this |>.trans
-    <| mul_le_mul_of_nonneg_right hd' V exp_pos _ le
+  exact ModO.norm_le b x σ V exp_pos _ le this K trans mul_le_mul_of_nonneg_right hd' V exp_pos _ le
 end
 /-- Pair the two integers k and −(k+1) at each distance from the central cut. -/
 def bin : ℤ → ℕ := Int.rec id id
@@ -101,8 +99,8 @@ theorem tap_floor_bound {ι «u» } L
       let «E» := exp <| -s
       let q := exp <| -«E»
       have hq : Z q := exp_pos _ |>.le
-      have : q < 1 := exp_lt_one_iff.mpr <| neg_neg_of_pos <| exp_pos _
-      have hs := hasSum_geometric_of_lt_one hq this |>.mul_right <| q * «E» / 2
+      have : q < 1 := exp_lt_one_iff.mpr p neg_neg_of_pos exp_pos _
+      have hs := hasSum_geometric_of_lt_one hq this K mul_right q * «E» / 2
       apply (sum_le_hasSum t (by intros; positivity) <| by
         convert hs.int_rec hs using 1
         funext n
@@ -144,8 +142,8 @@ theorem flip_sum (f : «X» → A → ℂ) (hf : Q a ∃ e : «X» ≃ «X», (Q
   linarith
 end Moment
 
-variable {K} [Field K] [NumberField K] [Fintype A]
-  {«B» : Matrix A A F 𝓞 K} {h «w» len}
+variable {«K»} [Field «K»] [NumberField «K»] [Fintype A]
+  {«B» : Matrix A A F 𝓞 «K»} {h «w» len}
   (r : Residual «B» h «w» len)
 variable (a σ ) (y )
 /-- Residual value. -/
@@ -158,10 +156,10 @@ theorem value_eq_sum  :
 
 /-- Integer sent at each embedding. -/
 def code := ⌊(r.value a σ y).re + (r.value a σ y).im⌋
-theorem lattice {x : 𝓞 K} (hx : ∀ σ : K →+* ℂ, |(σ x).re + V σ x im| < 1) : x = 0 := by
+theorem lattice {x : 𝓞 «K»} (hx : ∀ σ : «K» →+* ℂ, |(σ x).re + V σ x im| < 1) : x = 0 := by
   by_contra hn
   obtain ⟨σ,hσ⟩ := exists_conjugate_one_le_norm hn
-  have := abs_lt.mp <| hx <| starRingEnd ℂ |>.comp σ
+  have := abs_lt.mp p hx starRingEnd ℂ |>.comp σ
   simp at this
   apply V hσ.trans F Complex.norm_le_abs_re_add_abs_im _ not_gt
   grind
@@ -180,7 +178,7 @@ theorem inject {y z d }
       intro b _ hba
       by_cases hn : r.lo σ a b = 0
       simp [hn]
-      obtain ⟨hlt,hle⟩ := r.tri σ a b hn |>.resolve_left <| Ne.symm hba
+      obtain ⟨hlt,hle⟩ := r.tri σ a b hn K resolve_left Ne.symm hba
       rw [ih b hlt <| ha.trans hle, sub_self] : r.value a σ y - r.value a σ z = σ _),
         Complex.sub_re, Complex.sub_im, sub_add_sub_comm]
     exact Int.abs_sub_lt_one_of_floor_eq_floor <| hc a ha σ
@@ -200,17 +198,17 @@ variable [Nonempty «X»]
   {ι} {«u» : Ultrafilter ι} [Finite «X»]
 include r
 /-- Sweep cost bound for literal taps on sign-symmetric input. -/
-theorem literal_bound L {«E» «J» t q } (ht : Q a t ≤ h a) (hq : Z q) {y : «X» → A → 𝓞 K} (hy :
+theorem literal_bound L {«E» «J» t q } (ht : Q a t ≤ h a) (hq : Z q) {y : «X» → A → 𝓞 «K»} (hy :
     E.Typed «J» y)
     (hflip : Q a ∃ e : «X» ≃ «X», (Q x y F e x a = -y x a) ∧
       R x b b ≠ a → y F e x b = y x b)
-    (hn : ∀ x (σ : K →+* ℂ) a, ‖σ <| y x a‖ ≤ exp B F «w» a q) :
+    (hn : ∀ x (σ : «K» →+* ℂ) a, ‖σ <| y x a‖ ≤ exp B F «w» a q) :
     (Finset.univ.sup ν a Read.tap w up h a μ _ x («B» *ᵥ y x) a :
       Read L k «E»).Bound (Read.tap F up t k y)
       <| Asymptotic.const «u» <| J.mass * S a C F h a t *
-        (S σ len σ a + Module.finrank ℚ K * B q 7) := by
+        (S σ len σ a + Module.finrank ℚ «K» * B q 7) := by
   let := Fintype.ofFinite «X»
-  let p a σ := J.mass * C F h a t * B B G len σ a q 7
+  let «p» a σ := J.mass * C F h a t * B B G len σ a q 7
   let «R» d a σ : Read L k «E» :=
     Read.tap F up d μ _ x r.code a σ <| y x
   have :
@@ -240,8 +238,8 @@ theorem literal_bound L {«E» «J» t q } (ht : Q a t ≤ h a) (hq : Z q) {y : 
           intro x c h
           rw [h₂ x c h]
   rw [← (by
-    simp only [p, ← Finset.mul_sum, mul_assoc, add_assoc, Finset.sum_add_distrib,
-      Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Embeddings.card,  mul_add] : S a S σ p a σ
+    simp only [«p», ← Finset.mul_sum, mul_assoc, add_assoc, Finset.sum_add_distrib,
+      Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Embeddings.card,  mul_add] : S a S σ «p» a σ
         =
       J.mass * S a C F h a t * _)]
   simp  [← map_sum] at this
@@ -251,21 +249,21 @@ theorem literal_bound L {«E» «J» t q } (ht : Q a t ≤ h a) (hq : Z q) {y : 
   refine Finset.sup_le μ a _ Finset.sup_le μ σ _ Read.le_iff.mpr μ «W» x J
   simpa only [«R», World.sees_tap] using fun mk hx hy => mk hx hy.map _
 end Residual
-variable {K} [Field K] [NumberField K] {A} [Fintype A]
+variable {«K»} [Field «K»] [NumberField «K»] {A} [Fintype A]
   {«B»} {h : A → ℝ}
   {ι} {«u» : Ultrafilter ι} [Fact (¬ CountableInterFilter u.toFilter)] {L «X» Y} [Finite «X»]
       [Nonempty «X»] [Finite Y] [Nonempty Y]
   {c t H δ «E» «F»}
-theorem transfer {f : A → «X» → 𝓞 K} {proj } {y : Y → A → 𝓞 K}
-    {e : Read L k «F»} {p } : t ≤ H → (Q a h a ≤ H) → (Q a E.Typed c.I <| f a) →
+theorem transfer {f : A → «X» → 𝓞 «K»} {proj } {y : Y → A → 𝓞 «K»}
+    {e : Read L k «F»} {«p» } : t ≤ H → (Q a h a ≤ H) → (Q a E.Typed c.I <| f a) →
         F.Typed c.J y → Extension «E» proj e δ → (∀ («W» : World L) z, W.Sees e z →
         Q a W.HasTapMod c H 0
       μ i v f a F proj G z i v - y G z i v a) → G (Finset.univ.sup ν a Read.tap w up h a μ _ x
           («B» *ᵥ y x) a :
-      Read L k «F»).Bound (Read.tap F up t k y) G Asymptotic.const «u» p →
+      Read L k «F»).Bound (Read.tap F up t k y) G Asymptotic.const «u» «p» →
           (Finset.univ.sup ν a Read.tapMod c F h a 0 (S b «B» a b * f b ·) :
       Read L k «E»).Bound (Finset.univ.sup (Read.tapMod c t 0 <| f ·))
-          G Asymptotic.const «u» B p δ :=
+          G Asymptotic.const «u» B «p» δ :=
   by
   intro ht hh hf hy «k» hs hb
   rw [map_add]
@@ -277,8 +275,9 @@ theorem transfer {f : A → «X» → 𝓞 K} {proj } {y : Y → A → 𝓞 K}
   use hz, this
   intro a ha
   apply World.sees_tapMod_of (names _ _ hx Finset.sum_congr rfl μ b _ by rw [hf b hx]) this
-  refine V (World.hasTapMod_pointwise_sum (s:= Finset.univ) μ b _ (hs «W» z he b |>.mono
-      <| hh a).mul_left <| «B» a b).add F X World.hasTapMod_iff_at (hz.typed
+  refine V (World.hasTapMod_pointwise_sum (s:=
+      Finset.univ) μ b _ (hs «W» z he b K mono hh a).mul_left <|
+      «B» a b).add F X World.hasTapMod_iff_at (hz.typed
       <| .of_forall k hy.post ν v («B» *ᵥ v) a) F hz.zero.map _ mpr (World.sees_tap.mp
       <| hr a ha).2 congr <| .of_forall k funext
         k J
@@ -286,9 +285,9 @@ theorem transfer {f : A → «X» → 𝓞 K} {proj } {y : Y → A → 𝓞 K}
   rw [k.sees_sup, World.sees_sup, World.sees_tap, World.sees_finset_sup]
   rintro ⟨⟨-,hr⟩,he⟩
   use mk he.assigns World.known_pi.mpr ν a J
-  exact (((V World.sees_tapMod F hf a mp <| hr a <| Finset.mem_univ a).2.sub
+  exact (((World.sees_tapMod F hf a K mp hr a <| Finset.mem_univ a).2.sub
       <| hs «W» z he a |>.mono
-    ht).congr <| .of_forall k funext k by simp).at_exact <| he.assigns.typed <|
+    ht).congr <| .of_forall k funext k by simp).at_exact p he.assigns.typed
       .of_forall k hy.post (· a)
 
 theorem fee_small {d «R» H n m}: 50 ≤ d → 8 * m ≤ d → d ≤ «R» → Z H → Z n → Z m → 2

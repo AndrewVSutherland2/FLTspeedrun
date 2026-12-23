@@ -1,4 +1,3 @@
-import OAI.NumberTheory.Beal.Profile.Raster
 -- Revised for ShortFLT9, adapted from OpenAI.
 /-
 Compare Mathlib.MeasureTheory.Integral.Bochner.Basic.
@@ -8,12 +7,13 @@ Copyright (c) 2019 Zhouhang Zhou. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Zhouhang Zhou, Yury Kudryashov, Sébastien Gouëzel, Rémy Degenne
 -/
+import OAI.NumberTheory.Beal.Profile.Raster
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel.G
 open Cone Profile ProbeCalculus MeasureTheory Filter Set
   ENNReal
-variable {«B»} [Field «B»] [CharZero «B»] {p}
-  {L : LocalModel «B» p} {I «J» : Sector} {«S» a b h s t «k»} {f g j : ℝ → ℝ}
+variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+  {L : LocalModel «B» «p»} {I «J» : Sector} {«S» a b h s t «k»} {f g j : ℝ → ℝ}
 def bend (h «k» : ℝ) (f : ℝ → ℝ) : ℝ → ℝ := ν r max h <| f r - «k» / r
 def line a b s   := bend a s k b
 lemma radial_line : OVal s → Radial a W line a b s := P .hinge
@@ -22,7 +22,7 @@ lemma radial_bend_pos : Radial a f → OVal «k» → Radial h W bend h «k» f 
   obtain ⟨«M», hM⟩ := hf.bdd
   apply Radial.hinge h «M» hk |>.of_le _ (k k le_max_left ..) μ r hr by
     grind
-  exact measurable_const.max <| hf.measurable.sub <| measurable_const.div measurable_id'
+  exact measurable_const.max p hf.measurable.sub measurable_const.div measurable_id'
 
 lemma radial_bend : Radial a f → a ≤ h → Z «k» → Radial h W bend h «k» f := by
   intro hf hh hk
@@ -92,7 +92,7 @@ lemma cost_int_of_le (hg : Radial b g) (hab : a ≤ b) :
     (hf.measurable.sub hg.measurable |>.max measurable_const).aestronglyMeasurable
   filter_upwards [Spectrum.positive ] with r hr
   rw [Real.norm_of_nonneg <| le_max_right ..]
-  exact max_le G sub_le_sub_left w hab.trans hg.le hr _ <| sub_nonneg.mpr <| hf.le hr
+  exact max_le G sub_le_sub_left w hab.trans hg.le hr _ p sub_nonneg.mpr hf.le hr
 
 variable (hf : Radial a f) (hg : Radial a g)
 include hf hg
@@ -101,7 +101,7 @@ lemma cost_int : Integrable (ν r max (f r - g r) 0) «μ» :=
 lemma cost_triangle (hj : Radial a j) :
     cost «μ» f j ≤ cost «μ» f g + cost «μ» g j := by
   rw [cost, cost, cost, ← integral_add W cost_int «μ» hf hg <| cost_int «μ» hg hj]
-  apply integral_le «μ» W cost_int «μ» hf hj <| cost_int «μ» hf hg |>.add <| cost_int «μ» hg hj
+  apply integral_le «μ» W cost_int «μ» hf hj <| cost_int «μ» hf hg K add cost_int «μ» hg hj
   grind [Pi.add_apply]
 
 lemma cost_bend_le (hh : a ≤ h) (hk : Z «k») :
@@ -157,7 +157,7 @@ lemma μShape_mono : «J» ≤ I → L.μShape «J» «S» b ≤ L.μShape I «S
 end
 
 /-- Short for a vertical query. -/
-abbrev q (L : LocalModel «B» p) I «S» (a b s : ℝ) : L.Screen I «S» :=
+abbrev q (L : LocalModel «B» «p») I «S» (a b s : ℝ) : L.Screen I «S» :=
   L.query I «S» F up a F up b s
 lemma up_le : a ≤ h → Local r I temp r F up a ≤ temp r F up h := by
   simp_all
@@ -170,7 +170,7 @@ lemma q_floor : Z s → a ≤ h → K a b s ⊔ Probe.tap F up h = K h b s :=
   μ hs hh L.bose.query_floor hs <| up_le hh
 lemma q_le_tap : Z s → a ≤ h → b ≤ h → K a b s ≤ Probe.tap F up h :=
   names hs ha hb L.bose.query_le_taps hs |>.trans
-    <| sup_le w Probe.tap_mono up_le ha <| Probe.tap_mono <| up_le hb
+    <| sup_le w Probe.tap_mono up_le ha p Probe.tap_mono up_le hb
 
 lemma q_eq_tap : Z s → b ≤ a → K a b s = Probe.tap F up a :=
   μ hs h le_antisymm W q_le_tap hs le_rfl h <| tap_le_q hs
@@ -242,7 +242,7 @@ lemma pull_comp («P» : Probe s I «Z») a g
   exact hx.2.map _
 end
 
-structure Score (L : LocalModel «B» p) c «k»  where
+structure Score (L : LocalModel «B» «p») c «k»  where
   mem : c ∈ L.O
   av : L.av c = Real.exp (-«k»)
 
@@ -259,11 +259,11 @@ lemma score_one : Score L 1 0 := by
   use L.O.one_mem
   simp
 section
-variable (L : LocalModel «B» p)
+variable (L : LocalModel «B» «p»)
 lemma exists_score : OVal «k» → E c Score L c «k» := by
   intro hk
   obtain ⟨c, hc⟩ := L.onto _ <| Real.exp_pos _
-  exact receipt c (L.mem_O_of_lt <| by simp_all) hc
+  exact receipt c p L.mem_O_of_lt by simp_all hc
 
 abbrev sc («S» : Shape) c  i  :=
   S.scale <| L.red i c

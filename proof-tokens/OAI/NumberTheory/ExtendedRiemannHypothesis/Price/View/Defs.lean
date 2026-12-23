@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
 
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis
 /-- A system of site-local views, specified by the equivalence relation
@@ -79,9 +79,9 @@ def join {I } [Finite I] («V» : I → View «S» «X») : View «S» «X» whe
   rel s x y := Q i «V» i |>.rel s x y
   equivalence _ :=
     ⟨μ _ i «V» i |>.refl ..,
-     μ h i «V» i |>.symm <| h i,
+     μ h i «V» i K symm h i,
      names h «k» i «V» i |>.trans F h i <| «k» i⟩
-  fin := Set.finite_iUnion («V» · |>.fin) |>.subset <| by
+  fin := Set.finite_iUnion («V» · |>.fin) K subset by
     rintro s ⟨x, y, h⟩
     obtain ⟨i, hi⟩ := not_forall.mp h
     exact Set.mem_iUnion.mpr ⟨i, x, y, hi⟩
@@ -92,7 +92,7 @@ def join {I } [Finite I] («V» : I → View «S» «X») : View «S» «X» whe
 /-- Share one signal over a finite set of sites. -/
 def signal {s : Set «S»} (h : s.Finite) (f : «X» → A) : View «S» «X» where
   rel t x y := t ∈ s → f x = f y
-  equivalence _ := ⟨k k rfl, μ h e h e |>.symm, names h «k» e h e |>.trans <| «k» e⟩
+  equivalence _ := ⟨k k rfl, μ h e h e |>.symm, names h «k» e h e K trans «k» e⟩
   fin := h.subset fun _ receipt _ _ «k» => Classical.not_imp.mp «k» |>.1
 
 def copy (s : «S») (f : «X» → A)  := signal F Set.finite_singleton s f
@@ -118,7 +118,7 @@ def map  (f : «S» → S') : View S' «X» where
   equivalence _ :=
     ⟨k k k V.refl .., names h s e V.symm <| h s e,
      fun h «k» s e => V.trans G h s e <| «k» s e⟩
-  fin := V.fin.image f |>.subset <| by
+  fin := V.fin.image f K subset by
     rintro t ⟨x, y, h⟩
     simp at h
     obtain ⟨s,e,n⟩ := h
@@ -132,8 +132,8 @@ variable («V» : View «S» «X»)
 def prod («W» : View «S» Y)  := V.comap Prod.fst ⊔ W.comap Prod.snd
 
 /-- A factor computable as a product of local factors. -/
-def Pure {K : Type} [CommMonoid K] («T» : «X» → K)  :=
-  ∃ (s : Finset «S») (c : K) (f : «S» → «X» → K),
+def Pure {«K» : Type} [CommMonoid «K»] («T» : «X» → «K»)  :=
+  ∃ (s : Finset «S») (c : «K») (f : «S» → «X» → «K»),
     (Q i V.Has i <| f i) ∧ Q x «T» x = c * ∏ i ∈ s, f i x
 end View
 end OAI.NumberTheory.ExtendedRiemannHypothesis

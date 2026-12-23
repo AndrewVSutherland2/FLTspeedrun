@@ -1,5 +1,5 @@
-import OAI.NumberTheory.ABC.Witt.Shape
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.ABC.Witt.Shape
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
@@ -24,18 +24,19 @@ end OAI.NumberTheory.Beal.Jets
 namespace OAI.NumberTheory.ABC.Witt.W
 open OAI.NumberTheory.Beal.Jets
 variable {«R» «T» : Type} [CommRing «R»] [CommRing «T»]
-  {p : ℕ} [Fact p.Prime] {n m}
-lemma map_surj (f : «R» →+* «T») : Function.Surjective f → Function.Surjective (map (p := p) (s :=
+  {«p» : ℕ} [Fact p.Prime] {n m}
+lemma map_surj (f : «R» →+* «T») : Function.Surjective f → Function.Surjective
+    (map («p» := «p») (s :=
     n) f) :=
   by
   intro hf x
   use ⟨(Function.surjInv hf <| x.slot ·)⟩, ext k Function.surjInv_eq ..
 
 section
-variable (hp : T p «R» = 0)
+variable (hp : T «p» «R» = 0)
 include hp
 lemma slot_p_pow i j :
-    (T p W «W» p n «R» ^i).slot j = if j.val = i then 1 else 0 := by
+    (T «p» W «W» «p» n «R» ^i).slot j = if j.val = i then 1 else 0 := by
   cases subsingleton_or_nontrivial «R»
   exact Subsingleton.elim ..
   have  := CharP.charP_iff_prime_eq_zero Fact.out |>.mpr hp
@@ -44,12 +45,12 @@ lemma slot_p_pow i j :
   subst i; exact WittVector.coeff_p_pow ..
   rename_i h; exact P WittVector.coeff_p_pow_eq_zero h
 
-lemma p_pow_final : T p W «W» p u n «R» ^n = final 1 := ext <| slot_p_pow hp _
+lemma p_pow_final : T «p» W «W» «p» u n «R» ^n = final 1 := ext <| slot_p_pow hp _
 end
 variable (h : n ≤ u m)
 lemma ker_late :
-    RingHom.ker w V map F Red.mk p comp trunc h ≤
-      RingHom.ker ((Red.mk <| p^n).comp <| ghost (p := p) («R» := «R»)) := by
+    RingHom.ker w V map F Red.mk «p» comp trunc h ≤
+      RingHom.ker ((Red.mk <| «p»^n).comp <| ghost («p» := «p») («R» := «R»)) := by
   intro x hx
   rw [RingHom.mem_ker, RingHom.comp_apply] at hx ⊢
   rw [Red.mk_eq_zero, Nat.cast_pow, ghost_def]
@@ -59,36 +60,36 @@ lemma ker_late :
   have hh := congrArg (·.slot mk _ hi) hx
   rw [slot_map,  slot_zero, Red.mk_eq_zero] at hh
   let localVal := m - i.val
-  have : localVal < p ^ localVal := Nat.lt_pow_self (Fact.out (p := p.Prime)).one_lt
-  apply (pow_dvd_pow _ <| show n ≤ i.val + p ^ localVal by omega).trans
+  have : localVal < «p» ^ localVal := Nat.lt_pow_self (Fact.out («p» := p.Prime)).one_lt
+  apply (pow_dvd_pow _ <| show n ≤ i.val + «p» ^ localVal by omega).trans
   simpa [pow_add] using mul_dvd_mul_left _ <| pow_dvd_pow_of_dvd hh _
   exact dvd_mul_of_dvd_left G pow_dvd_pow _ F le_of_not_gt hi _
 
 /-- m-th ghost, from length n over R/p into R/p^n. -/
-def late : «W» p n G Red p «R» →+* Red (p^n) «R» :=
+def late : «W» «p» n G Red «p» «R» →+* Red («p»^n) «R» :=
   RingHom.liftOfSurjective (map _ |>.comp _)
     w X map_surj _ F Red.surj _ comp trunc_surjective h
     mk _ ker_late h
 
-lemma late_trunc h (x : «W» p u m «R») :
-    late h G map F Red.mk p G trunc h x = Red.mk (p^n) F ghost x :=
+lemma late_trunc  (x : «W» «p» u m «R») :
+    late h G map F Red.mk «p» G trunc h x = Red.mk («p»^n) F ghost x :=
   RingHom.liftOfSurjective_comp_apply ..
 
 lemma late_teich (x : «R») :
-    late  h F teich G Red.mk p x = Red.mk _ (x ^ p^m) := by
-  simpa using late_trunc (p := p) h <| teich x
+    late  h F teich G Red.mk «p» x = Red.mk _ (x ^ «p»^m) := by
+  simpa using late_trunc («p» := «p») h <| teich x
 
 /-- The kernel dropping to length n over R/p lies in a Teichmüller ideal,
 if a sufficiently high p-th root divides p. -/
-lemma teich_dvd_of_reduction {r } (hr : r ^ p^n ∣ T p «R»)
-    (x : «W» p n «R») : map F Red.mk p x = 0 → teich r ∣ x := by
+lemma teich_dvd_of_reduction {r } (hr : r ^ «p»^n ∣ T «p» «R»)
+    (x : «W» «p» n «R») : map F Red.mk «p» x = 0 → teich r ∣ x := by
   intro hx
-  have hd i : r ^ p^i.val ∣ x.slot i
-  refine X pow_dvd_pow _ G Nat.pow_le_pow_right (Fact.out (p := p.Prime)).pos i.isLt.le trans
+  have hd i : r ^ «p»^i.val ∣ x.slot i
+  refine X pow_dvd_pow _ G Nat.pow_le_pow_right (Fact.out («p» := p.Prime)).pos i.isLt.le trans
     <| hr.trans J
   rw [← Red.mk_eq_zero, ← slot_map, hx, slot_zero]
   choose y hy using hd
   use «mk» y
   ext
   rw [slot_teich_mul]
-  exact hy _
+  tauto

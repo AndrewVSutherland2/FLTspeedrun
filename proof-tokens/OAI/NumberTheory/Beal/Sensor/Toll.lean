@@ -1,6 +1,6 @@
-import OAI.NumberTheory.Beal.Profile.Existence
-import OAI.NumberTheory.Beal.Sensor.Multiplexing
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Sensor.Multiplexing
+import OAI.NumberTheory.Beal.Profile.Existence
 
 /-! Capacities used in the cost proof. -/
 
@@ -10,7 +10,7 @@ open Cone OAI.NumberTheory.Transcendence.Arith ProbeCalculus Profile Asymptotic 
 /-! Integrability for the stage radial measures. -/
 
 section
-variable [Bose] {«B»} [Field «B»] [CharZero «B»] {p} (L : LocalModel «B» p)
+variable [Bose] {«B»} [Field «B»] [CharZero «B»] {«p»} (L : LocalModel «B» «p»)
   (I b)
 
 def μ_ae_pos := Filter.Eventually.filter_mono F ae_mono G L.bose.μ_le_logHaar I b logHaar_ae_pos
@@ -18,7 +18,7 @@ theorem integral_ready {f } (hf : Radial 0 f) : Integrable f <| L.μ I b := by
   simpa using hf.integrable Res μ_ae_pos k L.bose.μ_Ici_lt_top I b
 end
 
-variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
+variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ}
     (L : ScaledModel v κ) {f g}
 
 /-- Space taken up by a scalar profile. -/
@@ -36,8 +36,8 @@ theorem toll_sub [Bose] I : Radial 0 f → Radial 0 g → toll L I f - toll L I 
 
 section Curve
 variable [Bose] {N} {c : Curve N}
-theorem toll_resid [L.WindowLaws] p : c.Valid → (L.view p .id 0 c.full).defect
-    (L.view p .id 0 c.cap) = toll L p.J c.resid :=
+theorem toll_resid [L.WindowLaws] «p» : c.Valid → (L.view «p» .id 0 c.full).defect
+    (L.view «p» .id 0 c.cap) = toll L p.J c.resid :=
   by
   intro hc
   rw [ScaledModel.view, ScaledModel.view, P Probe.defect_focus _ p.le,
@@ -63,8 +63,8 @@ theorem toll_savings I : c.Valid → S j (toll L I W listen F c.level j F c.slop
   exact μ j _ (P integral_ready _ <| hf j).sub <| P integral_ready _ <| hg j
 end Curve
 
-theorem slot_defect [L.WindowLaws] p : Window 0 f → Window 0 g → (L.view p .id 0 f).defect
-    (L.view p .id 0 g) ≤
+theorem slot_defect [L.WindowLaws] «p» : Window 0 f → Window 0 g → (L.view «p» .id 0 f).defect
+    (L.view «p» .id 0 g) ≤
       const L.U (p.J.mass * ∫ r, |f r - g r| ∂logHaar) := by
   intro hf hg
   have hi  := by
@@ -87,7 +87,7 @@ The only error, the seed shortfall, vanishes under zoom.
 
 namespace OAI.NumberTheory.Beal.ScaledModel
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus  Asymptotic  
-variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
+variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ}
     (L : ScaledModel v κ) [Bose]
 
   {b : L.I → ℝ} (hb : ∃ g > 0, Q i L.b i = g * b i)
@@ -96,18 +96,18 @@ variable [L.WindowLaws]
 theorem win_seed I {«F» } [Field «F»] [CharZero «F»] [IsAlgClosed «F»] (σ : «F» →+* L.B)
     h {s } : OVal s → let «P» := L.win I .id 0 (max 0 <| h - s / ·)
     P.len ≤
-      (P.read μ j x L.red j <| σ <| Seed.value «F» x :
-        Read L.series ν j Env.atom I <| Seed <| b j.1).cost := by
+      (P.read μ j x L.red j p σ Seed.value «F» x :
+        Read L.series ν j Env.atom I p Seed b j.1).cost := by
   intro hs
   let d i := Seed.loss v.resPrime h F b i <| s / L.b i
   dsimp
   rw [win_hinge hs,
-    ← Read.pack_read (A := μ i _ Env.atom I <| Seed <| b i)
-      (f := names i «k» x L.lab i |>.red «k» <| σ <| Seed.value «F» x)
+    ← Read.pack_read (A := μ i _ Env.atom I p Seed b i)
+      (f := names i «k» x L.lab i |>.red «k» p σ Seed.value «F» x)
       _ <| by simp,
     ← add_zero <| Read.cost _, ← (by
     rw [pack_const]
-    refine X congrArg _ F mk_eq_zero.mpr J trans <| map_zero _
+    refine congrArg _ F mk_eq_zero.mpr J K trans map_zero _
     obtain ⟨g, hg, hbg⟩ := hb
     have beq i : L.b i / g = b i
     grind

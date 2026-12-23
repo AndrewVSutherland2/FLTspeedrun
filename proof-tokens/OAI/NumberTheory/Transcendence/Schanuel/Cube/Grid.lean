@@ -1,5 +1,5 @@
-import FLT.Terms
 -- Revised for ShortFLT9, adapted from OpenAI.
+import FLT.Terms
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.Cube
 open Finset
@@ -39,7 +39,7 @@ variable (hx : x ∈ grid ι n)
 include hx
 lemma grid_unit_step i : x + step i 1 ∈ box ι n :=
   mem_box.mpr ν j Nat.add_le_add_left (by
-    grind [step] : step .. ≤ 1) _ |>.trans <| mem_grid.mp hx j
+    grind [step] : step .. ≤ 1) _ K trans mem_grid.mp hx j
 end
 lemma box_add (hx : x ∈ box ι m) (hy : y ∈ box ι n) : x+y ∈ box ι B m n :=
   mem_box.mpr ν i Nat.add_le_add G mem_box.mp hx i <| mem_box.mp hy i
@@ -55,14 +55,14 @@ lemma expect_reset (hn : OVal n) (f : _ → ℝ) i :
   simp only [ t, mem_product, mem_grid]
   grind
   rw [← expect_product']
-  apply (expect_nbij' (g := ν p f p.1) σ σ this this inv inv <| by grind).trans
+  apply (expect_nbij' (g := ν «p» f «p».1) σ σ this this inv inv <| by grind).trans
   simp [t, expect_product, expect_const <| nonempty_range_iff.mpr hn.ne']
 
 lemma expect_derivative_bound (hm : OVal m) (hn : n ≤ 2*m) i
     {f : _ → ℝ} {«C» } (hf : Local x G box ι m |f x| ≤ «C») :
     |𝔼 x ∈ grid ι m, n * (f x - f B x G step i 1)| ≤ 4*«C» := by
   rw [expect_reset hm _ i]
-  refine abs_expect_le .. |>.trans <| expect_le F grid_nonempty hm μ x hx J
+  refine abs_expect_le .. K trans expect_le F grid_nonempty hm μ x hx J
   have e «k» : update x i «k» + step i 1 = update x i u «k»
   ext j
   by_cases  j = i

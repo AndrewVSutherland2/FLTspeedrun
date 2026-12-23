@@ -1,7 +1,7 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Asymptotic.Iteration
 import OAI.NumberTheory.Beal.Cone
 import OAI.NumberTheory.Beal.ProbeCalculus.Partition
--- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal
 /- Use the implementation directly, with the cone laws already established. -/
@@ -21,13 +21,13 @@ always be made locally from taps.
 -/
 
 /-- Device hypotheses on a single laboratory with an explicit shear error. -/
-structure Good {K «X» } [Finite «X»] [AddCommGroup «X»]
-    (b : Body K «X») ε  where
+structure Good {«K» «X» } [Finite «X»] [AddCommGroup «X»]
+    (b : Body «K» «X») ε  where
   sep : b.Sep
-  taps : E s b ≤ Body.taps K s id
+  taps : E s b ≤ Body.taps «K» s id
   /-- The involution (x,y) ↦ (x,x−y) specializes to negation at x = 0. -/
   shear :
-    (b.comap Prod.fst + b.comap fun p : «X» × «X» => p.1 - p.2).FrameLE
+    (b.comap Prod.fst + b.comap fun «p» : «X» × «X» => «p».1 - «p».2).FrameLE
       (b.comap Prod.fst + b.comap Prod.snd) ε
 
 /-- Valid device sequence: arbitrary positive tolerances attained eventually. -/
@@ -57,11 +57,11 @@ variable {L : Series «u»}
   sep : tail i «u» V b i Sep
 
 namespace Ctx
-def price (Γ : Ctx L «C»)  := Asymptotic.mk «u» ν i Γ.b i |>.cost <| Γ.A i
+def price (Γ : Ctx L «C»)  := Asymptotic.mk «u» ν i Γ.b i K cost Γ.A i
 
 @[simps]
 def prod (Γ : Ctx L «C») (Δ : Ctx L D) : Ctx L ν i «C» i × D i where
-  A i := Γ.A i |>.prod <| Δ.A i
+  A i := Γ.A i K prod Δ.A i
   b i := V Γ.b i comap Prod.fst + V Δ.b i comap Prod.snd
   sep := by filter_upwards [Γ.sep, Δ.sep] with i hg hd using hg.prod hd
 
@@ -74,7 +74,7 @@ def more (Γ : Ctx L «C») (b : Q i Body F L.lab i <| «C» i) : Ctx L «C» wh
 @[simps]
 def shift (Γ : Ctx L «C») (s : ι → Plane) : Ctx L «C» where
   A := Γ.A
-  b i := Γ.b i |>.shift <| s i
+  b i := Γ.b i K shift s i
   sep := Γ.sep.mono μ _ h h.shift _
 
 variable (Γ : Ctx L «C»)
@@ -93,7 +93,7 @@ structure Iso (Γ : Ctx L «C») (Δ : Ctx L D) (e : Q i D i ≃ «C» i)  where
 def Free (b : Q i Body F L.lab i <| «C» i)  :=
   ∀ ⦃D ⦄ [Each Finite D] [Each Nonempty D]
     ⦃Δ : Ctx L D⦄ ⦃f ⦄, Γ.Ext Δ f →
-    (Δ.more ν i b i |>.comap <| f i).price = Δ.price
+    (Δ.more ν i b i K comap f i).price = Δ.price
 
 def At (s : ι → Plane) (x : Q i «C» i → «X» i)  :=
   Γ.Free ν i Body.tap _ F s i <| x i
@@ -133,13 +133,13 @@ namespace Ctx
 /-- Attach a probe on a value (with no sector typing requirement). -/
 @[simps]
 def att (Γ : Ctx L «C») («P» : Raw L «X») (x : Q i «C» i → «X» i) : Ctx L ν i «C» i × P.Y i where
-  A i := Γ.A i |>.prod <| P.B i
+  A i := Γ.A i K prod P.B i
   b i := V Γ.b i comap Prod.fst + V P.b i comap _
   sep := by
     filter_upwards [Γ.sep, P.sep] with i hg hp
     exact hg.encodes_comap _ |>.add_right _ |>.pair <|
-        (hp.encodes_comap _ |>.mono names _ _ e Prod.mk.inj e |>.2: (P.b i |>.comap ν p
-        (x i p.1,p.2)).Encodes Prod.snd).add_left _
+        (hp.encodes_comap _ |>.mono names _ _ e Prod.mk.inj e |>.2: (P.b i |>.comap ν «p»
+        (x i «p».1,«p».2)).Encodes Prod.snd).add_left _
 
 variable (Γ : Ctx L «C») («P» : Raw L «X») (x : Q i «C» i → «X» i)
 /-- Increment on attaching. -/
@@ -229,7 +229,7 @@ end
 
 theorem more_ext (Γ : Ctx ..) (b : Q i Body F L.lab i <| «C» i) : Γ.Ext F Γ.more b k id :=
   ⟨Eventually.of_forall k Env.local_id,
-    Eventually.of_forall ν i by
+     by
   simp⟩
 
 /-! ### Shifting -/
@@ -240,8 +240,8 @@ theorem shift_shift (Γ : Ctx L «C») s t : V Γ.shift s shift t = Γ.shift B s
 theorem Ext.shift (h : Γ.Ext Δ f) s : Γ.shift s |>.Ext F Δ.shift s f := by
   use h.local'
   filter_upwards [h.more] with i hi
-  obtain ⟨b,hb⟩ := hi
-  simp [hb]
+  obtain ⟨⟩ := hi
+  simp_all
 
 /-! ### Typing -/
 
@@ -271,27 +271,27 @@ theorem price_prod (Γ : Ctx L «C») (Δ : Ctx L D) :
   filter_upwards [Γ.sep, Δ.sep] with i hg hd using Costs.cost_prod _ _ hg hd
 
 theorem price_shift (Γ : Ctx L «C») s :
-    V Γ.shift s price = Γ.price + Asymptotic.mk «u» ν i Γ.A i |>.drift <| s i :=
+    V Γ.shift s price = Γ.price + Asymptotic.mk «u» ν i Γ.A i K drift s i :=
       Asymptotic.mk_congr <| Γ.sep.mono μ _ h Costs.cost_shift _ h _
 end Ctx
 
 /-! ### Drift -/
 
 section
-variable (K : PriceModel)
+variable («K» : PriceModel)
   {«X» Y : Type} [Finite «X»] [Nonempty «X»] [Finite Y] [Nonempty Y]
 
-include K
+include «K»
 theorem drift_prod (A : Env «X») («B» : Env Y) a :
     V A.prod «B» drift a = A.drift a + B.drift a := by
   obtain ⟨«R»,rfl⟩ := A.rows_exists
   obtain ⟨«S»,rfl⟩ := B.rows_exists
-  rw [← Rows.env_prod, Costs.drift K, Costs.drift K, Costs.drift K]
+  rw [← Rows.env_prod, Costs.drift «K», Costs.drift «K», Costs.drift «K»]
   exact Fintype.sum_sum_type _
 
 theorem drift_atom I a :
     X Env.atom I «X» drift a = I.dot a * Real.log F Nat.card «X» := by
-  rw [← Rows.env_atom, Costs.drift K]
+  rw [← Rows.env_atom, Costs.drift «K»]
   simp [Rows.drift, Rows.atom]
   convert one_mul _
   exact_mod_cast Fintype.card_unique
@@ -299,9 +299,9 @@ end
 
 /-! ### Free bodies and temperature tests -/
 
-theorem tap_pi {κ } [Fintype κ] K
+theorem tap_pi {κ } [Fintype κ] «K»
     {«X» } [Finite «X»] {Y : κ → Type} a (f : «X» → Q j Y j) :
-    Body.tap K a f = S j Body.tap K a (f · j) := by
+    Body.tap «K» a f = S j Body.tap «K» a (f · j) := by
   unfold Body.tap
   rw [← Body.view_join]
   refine congrArg _ <| OAI.NumberTheory.ExtendedRiemannHypothesis.View.ext names b x y J
@@ -315,12 +315,12 @@ variable {b c}
 theorem price_congr {Δ : Ctx ..} (e : Γ.A = Δ.A) (h : tail i «u» Γ.b i = Δ.b i) :
     Γ.price = Δ.price := Asymptotic.mk_congr <| h.mono μ _ hi by simp  [e,hi]
 theorem more_more (Γ : Ctx ..) (b c : Q i Body F L.lab i <| «C» i) :
-    V Γ.more b more c = Γ.more ν i b i + c i := Ctx.ext rfl <| funext k add_assoc ..
+    V Γ.more b more c = Γ.more ν i b i + c i := Ctx.ext rfl <|  add_assoc ..
 theorem shift_more (Γ : Ctx ..) (b : Q i Body F L.lab i <| «C» i) s :
-    V Γ.more b shift s = V Γ.shift s more ν i b i |>.shift <| s i :=
+    V Γ.more b shift s = V Γ.shift s more ν i b i K shift s i :=
   Ctx.ext rfl <| funext k Body.add_shift ..
 
-theorem Free.ext : Γ.Free b → Γ.Ext Δ f → Δ.Free ν i b i |>.comap <| f i := by
+theorem Free.ext : Γ.Free b → Γ.Ext Δ f → Δ.Free ν i b i K comap f i := by
   intro h «k» «E» _ _ Θ g k'
   simpa  [Function.comp_def] using h <| k.trans k'
 
@@ -329,7 +329,7 @@ theorem Free.price : Γ.Free b → V Γ.more b price = Γ.price := by
   simpa   using h <| ext_refl Γ
 
 theorem free_zero (Γ : Ctx L «C») : Γ.Free k 0 := fun D _ _ Δ f e => price_congr rfl <|
-  Eventually.of_forall k by simp
+   by simp
 
 theorem At.ext : Γ.At s x → Γ.Ext Δ f → Δ.At s μ i d x i <| f i d := by
   intro h «k»
@@ -351,7 +351,7 @@ theorem price_le_more (Γ : Ctx ..) (b : Q i Body F L.lab i <| «C» i) : Γ.pri
   price_mono rfl <| Eventually.of_forall k Body.le_add ..
 theorem Free.mono : Γ.Free b → (tail i «u» c i ≤ b i) → Γ.Free c := by
   intro h «k» D _ _ Δ f e
-  refine le_antisymm G le_trans J V h e le <| P price_le_more
+  refine le_antisymm G le_trans J V h e le  P price_le_more
   exact price_mono rfl <| k.mono μ _ hi add_le_add le_rfl <| Body.comap_mono hi _
 
 theorem Free.congr (h : Γ.Free b) («k» : tail i «u» b i = c i) : Γ.Free c :=
@@ -360,22 +360,22 @@ theorem free_add : Γ.Free (ν i b i + c i) ↔ Γ.Free b ∧ Γ.Free c := by
   use ν h ⟨h.mono <| .of_forall k Body.le_add ..,
     h.mono <| .of_forall k le_add_of_nonneg_left <| Body.nonneg _⟩
   rintro ⟨h, «k»⟩ D _ _ Δ f e
-  simpa  [more_more] using V «k» w e.trans Δ.more_ext _ trans <| h e
+  simpa  [more_more] using «k» w e.trans Δ.more_ext _ K trans h e
 
-theorem free_sum {κ p } {b : κ → Q i Body ..} :
-    Γ.Free (fee j  p b j ·) ↔ Local j p Γ.Free <| b j := by
+theorem free_sum {κ «p» } {b : κ → Q i Body ..} :
+    Γ.Free (fee j  «p» b j ·) ↔ Local j «p» Γ.Free <| b j := by
   classical
-  induction p using Finset.induction with
+  induction «p» using Finset.induction with
   | empty => simp [free_zero]
-  | insert j p hj ih => simp [hj, free_add, ih]
+  | insert j «p» hj ih => simp [hj, free_add, ih]
 
-theorem free_shift_imp (h : Γ.shift s |>.Free ν i b i |>.shift <| s i) : Γ.Free b := by
+theorem free_shift_imp (h : Γ.shift s |>.Free ν i b i K shift s i) : Γ.Free b := by
   intro D _ _ Δ f e
   have := h <| e.shift s
-  simp only [Body.comap_shift, ← shift_more, price_shift] at this
-  exact add_right_cancel this
+  simp  [Body.comap_shift, ← shift_more, price_shift] at this
+  simp_all
 
-theorem free_shift : V Γ.shift s Free (ν i b i |>.shift <| s i) ↔ Γ.Free b := by
+theorem free_shift : V Γ.shift s Free (ν i b i K shift s i) ↔ Γ.Free b := by
   use free_shift_imp, ν h free_shift_imp (s := -s) J
   simpa [shift_shift]
 
@@ -394,7 +394,7 @@ end
 theorem at_pi {κ : Type} [Finite κ] {«X» : κ → ι → Type} {x : Q i «C» i → Q j «X» j i} :
     Γ.At s x ↔ Q j Γ.At s μ i c x i c j := by
   let := Fintype.ofFinite κ
-  simp_rw [At, tap_pi ..]
+  simp_rw [At, tap_pi ]
   simp_all [free_sum]
 
 section
@@ -407,13 +407,13 @@ theorem free_taps_of_at {«T» : ι → Finset Plane}
   let y i := x i ∘ f i
   let b i := Body.tap F L.lab i F s i <| y i
   simp
-  refine le_antisymm G le_trans J V Free.price F hx.ext e le <| P price_le_more
+  refine le_antisymm G le_trans J V Free.price F hx.ext e le  P price_le_more
   let c i := Body.taps F L.lab i F «T» i <| y i
   apply (price_mono (Γ := Δ.more c) (Δ := Δ.more b |>.more c) rfl
     <| .of_forall k add_le_add Res Body.le_add le_rfl).trans_eq
   apply Asymptotic.mk_congr
   filter_upwards [Δ.more b |>.sep, hi, h, e.local'] with i hd hi h he
-  apply Costs.cost_taps_eq hd F hi.comp he <| Finset.singleton_nonempty <| s i
+  apply Costs.cost_taps_eq hd F hi.comp he p Finset.singleton_nonempty s i
   change Δ.b i + b i + P Body.taps F y i ≤ _
   simp [b, add_assoc]
   simpa
@@ -435,7 +435,7 @@ theorem At.cool : Γ.At s x → (tail i «u» Q r temp r F t i ≤ temp r F s i)
 
 theorem at_body (h : tail i «u» Γ.b i + Body.tap _ F s i F x i ≤ Γ.b i) : Γ.At s x := by
   intro D _ _ Δ f e
-  refine le_antisymm G price_mono rfl J <| P price_le_more
+  refine le_antisymm G price_mono rfl J  P price_le_more
   filter_upwards [h, e.more] with i hi hm
   obtain ⟨b,hb⟩ := hm
   rw [more_b,hb,add_right_comm,← Body.comap_add]
@@ -455,6 +455,6 @@ theorem exists_at (Γ : Ctx L «C») : ∃ t : ι → ℝ, Γ.At (up <| t ·) k 
   rw [more_b,hc,Body.comap_tap,← Body.taps_singleton]
   apply Costs.free_low hg _ |>.choose_spec (hI i |>.comp he) _ hd
   simp [t,hg]
-theorem _root_.OAI.NumberTheory.Beal.etype {ι } {U : Filter ι} {I} {«X» Y : ι → Type}
+theorem _root_.OAI.NumberTheory.Beal.etype {ι } {U } {I} {«X» Y : ι → Type}
     {f : Q i «X» i → Y i} : tail i U (Env.atom I _).Typed I <| f i :=
  by simp

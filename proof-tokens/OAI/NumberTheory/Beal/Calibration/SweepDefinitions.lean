@@ -1,6 +1,6 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Beal.Rate
--- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 open NumberField Real 
   BigOperators
@@ -13,18 +13,18 @@ of basis on that subset. The markers supply the slot jet on all those packets.
 Meanwhile, thanks to the decomposition `C = F * B` and depth condition below,
 the tested rows also supply the slot jet on the `C`-transformed outputs at
 depths `f`. This overlap is what we price as a rebate. -/
-structure Rebate K [Field K] [CharZero K] (A : Type) where
-  slot : Slot K
+structure Rebate «K» [Field «K»] [CharZero «K»] (A : Type) where
+  slot : Slot «K»
   active : Finset A
   f : A → ℝ
-  «F» : Matrix A A <| 𝓞 K
-  «C» : Matrix A A <| 𝓞 K
-  D : Matrix A A <| 𝓞 K
+  «F» : Matrix A A <| 𝓞 «K»
+  «C» : Matrix A A <| 𝓞 «K»
+  D : Matrix A A <| 𝓞 «K»
 
-variable {K} [Field K] [NumberField K]
+variable {«K»} [Field «K»] [NumberField «K»]
   {q A «J»} [Fintype A] [DecidableEq A] [Fintype «J»]
 /-- Certificate requirements for a rebate. -/
-structure Rebate.Valid (r : Rebate K A) («B» : Matrix A A <| 𝓞 K) (h : A → ℝ)  where
+structure Rebate.Valid (r : Rebate «K» A) («B» : Matrix A A <| 𝓞 «K») (h : A → ℝ)  where
   factor : r.F * «B» = r.C
   inv : r.D * r.C = 1
   active_C : Local a r.active Q b r.C a b ≠ 0 → b ∈ r.active
@@ -32,21 +32,21 @@ structure Rebate.Valid (r : Rebate K A) («B» : Matrix A A <| 𝓞 K) (h : A �
   tri : Local a r.active Q b r.F a b ≠ 0 → r.f a ≤ h b
 
 /-- Packets and row data, including a residual length certificate (`len`, `lo`, `rank`). -/
-structure SweepData K [Field K] [NumberField K] q (A «J» : Type) where
-  «P» : Packet K q A
-  «B» : Matrix A A <| 𝓞 K
+structure SweepData «K» [Field «K»] [NumberField «K»] q (A «J» : Type) where
+  «P» : Packet «K» q A
+  «B» : Matrix A A <| 𝓞 «K»
   h : A → ℝ
   top : ℝ
-  slots : A → Multiset F Slot K
-  reb : «J» → Rebate K A
-  len : (K →+* ℂ) → A → ℝ
-  lo : (K →+* ℂ) → Matrix A A ℂ
+  slots : A → Multiset F Slot «K»
+  reb : «J» → Rebate «K» A
+  len : («K» →+* ℂ) → A → ℝ
+  lo : («K» →+* ℂ) → Matrix A A ℂ
   rank : A → ℕ
   /-- Lower clipping point for the depths, just below average. -/
   base : ℝ
 
 namespace SweepData
-variable (s : SweepData K q A «J»)
+variable (s : SweepData «K» q A «J»)
 /-- Costed test. -/
 def test  := s.P.markers s.slots s.top + s.P.taps s.B s.h
 
@@ -88,8 +88,8 @@ structure Valid (g : Rate)  where
 end SweepData
 
 /-- Interface for the sweep upper bound at a fixed rate. -/
-def SweepUpper K [Field K] [NumberField K] g 
-    (cost : ∀ {«X» } [Finite «X»] [Nonempty «X»] {e : Cone.Env «X»}, Test K e → ℝ)  :=
+def SweepUpper «K» [Field «K»] [NumberField «K»] g 
+    (cost : ∀ {«X» } [Finite «X»] [Nonempty «X»] {e : Cone.Env «X»}, Test «K» e → ℝ)  :=
   ∀ {q A «J» } [Fintype A] [DecidableEq A] [Nonempty A] [Fintype «J»]
-    (s : SweepData K q A «J»), s.Valid g →
+    (s : SweepData «K» q A «J»), s.Valid g →
       cost s.test / M M q s.P.angle.ω F Fintype.card A ≤ s.pred + g.r 7500

@@ -1,6 +1,6 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Gauss.System
 import OAI.NumberTheory.Beal.ScaledModel.Construction
--- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 ## ZLabs for Gauss zooms
@@ -11,9 +11,9 @@ Links empirical product formula prices to zoom laboratories.
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open OAI.NumberTheory.Transcendence.Arith Filter 
-variable {K} [Field K] [NumberField K]
+variable {«K»} [Field «K»] [NumberField «K»]
 namespace Gauss
-variable {A} [Field A] {i : K →+* A}
+variable {A} [Field A] {i : «K» →+* A}
 namespace Zoom
 variable {«S» : System i} («Q» : Zoom «S»)
 theorem tendsto_b_real : Tendsto (ν j T F Q.b j ℝ) Q.U atTop :=
@@ -35,7 +35,7 @@ def coldLab v   :=
   ScaledModel.ofPrices v 0 F S.arena.emb.comp i S.hasQbar Q.U
     _ _ Q.t
     Q.b_pos_real Q.t_pos Q.tendsto_b_real Q.tendsto_t
-    (lt_irrefl _ · |>.elim)
+    (lt_irrefl _  |>.elim)
     ν j S.av_base F Q.t_pos j <| Q.cold ..
 
 /-- Thermal zoom laboratory attached to a thermal zoom sample. -/
@@ -52,7 +52,7 @@ end Zoom
 end Gauss
 
 namespace ScaledModel
-variable {v : FinPlace K} {κ}
+variable {v : FinPlace «K»} {κ}
 /-- Change units. Preserves the arena field, outer index, and prices up to
 rescaling. Rebuilds inner laboratory data. -/
 def scale (L : ScaledModel v κ) g hg   :=
@@ -60,7 +60,7 @@ def scale (L : ScaledModel v κ) g hg   :=
   apply ofPrices v κ L.emb (nonempty_of_neBot L.u.toFilter |>.elim (L.lab · |>.hasQbar)) L.u
     (ν i L.lab i |>.toPriceAt.scale hg) (g * L.b ·) (L.t · / g) (mul_pos hg <| L.b_pos ·)
         (ν i div_pos F L.t_pos i hg) F L.tendsto_b.const_mul_atTop hg
-        (L.tendsto_bt.congr <| by intro; field_simp) μ hκ i Eq.trans (by field_simp) <| L.bt_eq
+        p L.tendsto_bt.congr by intro; field_simp μ hκ i Eq.trans (by field_simp) <| L.bt_eq
           hκ i
   intro i x
   rw [Cone.PriceAt.scale_av, L.av_emb,

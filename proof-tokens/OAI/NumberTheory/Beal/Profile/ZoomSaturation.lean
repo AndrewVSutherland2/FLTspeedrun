@@ -1,20 +1,20 @@
-import OAI.M122
-import OAI.NumberTheory.Beal.Profile.Saturation
-import OAI.NumberTheory.Beal.ScaledModel.Val
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Profile.Definitions
+import OAI.NumberTheory.Beal.ScaledModel.Val
+import OAI.NumberTheory.Beal.Profile.Saturation
 noncomputable section
 namespace OAI.NumberTheory.Beal
 /-- Profile rules are derived directly from Bose, uniformly in the scaled model. -/
 class Profiles  where
   bose : Bose
-abbrev ScaledModel.WindowLaws {K } [Field K] [NumberField K]
-    {v : OAI.NumberTheory.Transcendence.Arith.FinPlace K} {κ } (_Z : ScaledModel v κ) := Profiles
+abbrev ScaledModel.WindowLaws {«K» } [Field «K»] [NumberField «K»]
+    {v : OAI.NumberTheory.Transcendence.Arith.FinPlace «K»} {κ } (_Z : ScaledModel v κ) := Profiles
 
 namespace ScaledModel.Zooming
 open OAI.NumberTheory.Beal.LocalModel.G LocalModel Cone Profile ProbeCalculus MeasureTheory Filter
   OAI.NumberTheory.Transcendence.Arith
 open scoped Topology 
-variable {K } [Field K] [NumberField K] {v : FinPlace K} {κ }
+variable {«K» } [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ }
   («Z» : ScaledModel v κ)
   {I «J» «S» a b f g }
 variable (i )
@@ -23,7 +23,7 @@ abbrev phys (f : ℝ → ℝ) r   := f <| Z.b i * r
 def radial (hf : Radial a f) i := hf.dilate <| Z.b_pos i
 
 /-- The inner stage. -/
-abbrev frame i I «S» a f   :=
+abbrev frame  I «S» a f   :=
   Z.lab i |>.raster I «S» a <| phys «Z» i f
 lemma win : Z.win I «S» a f = Probe.pack Z.u (frame «Z» · I «S» a f) := rfl
 lemma view {D } :
@@ -47,7 +47,7 @@ lemma defect i : Radial a f → Radial a g → (frame «Z» i I «S» a f).defec
 
 lemma tendsto_ν I «S» (hf : Integrable f logHaar) :
     Tendsto (∫ r, f r ∂«ν» «Z» · I «S») Z.u
-      <| 𝓝 <| Nat.card S.D * I.mass * ∫ r, f r ∂logHaar := by
+      p 𝓝 Nat.card S.D * I.mass * ∫ r, f r ∂logHaar := by
   unfold «ν» μShape
   let := Fintype.ofFinite S.D
   simp_rw [Measure.sum_fintype, integral_finsetSum_measure
@@ -136,13 +136,13 @@ open OAI.NumberTheory.Beal.LocalModel.G LocalModel Cone Profile ProbeCalculus Me
   Set
   OAI.NumberTheory.Transcendence.Arith
 open scoped Topology 
-variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
+variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ}
   («Z» : ScaledModel v κ)
   {I «J»} {«S» : Shape} {a b f g}
 section
 lemma phys_dilate i d :
     phys «Z» i (f <| d * ·) = (phys «Z» i f <| d * ·) := by grind
-lemma pull («T» : Shape) (g : Q j T.X F Z.R j →+ S.X _) :
+lemma pull («T» : Shape) (g : Q j T.X F Z.R j →+  _) :
     (Z.win I «S» a f).pull F up a g =
       Probe.pack Z.u ν i frame «Z» i I «S» a f |>.pull F up a ν j g (i, j) := by
   rw [win, Probe.pack_pull]
@@ -182,11 +182,11 @@ lemma win_pull_scale (hf : Radial a f) {c d} : Z.Val c d → (Z.win I «S» a f)
   obtain ⟨m, hm, hfm⟩ := hf.lower
   let g := Ici m |>.indicator (·⁻¹)
   have hg  :=
-    integrable_indicator_iff measurableSet_Ici |>.mpr <| logHaar_integrableOn_Ici_inv hm
+    integrable_indicator_iff measurableSet_Ici K mpr logHaar_integrableOn_Ici_inv hm
   let e := ν i |l i - «k» i| * ∫ r, g r ∂«ν» «Z» i I «S»
   rw [← Probe.defect_le_zero, Probe.defect_pack, ← (by
     rw [Asymptotic.pack_const, Asymptotic.mk_eq_const.mpr <| by
-      simpa using ht'.sub ht |>.abs.mul <| tendsto_ν «Z» I «S» hg,map_zero,map_zero]:
+      simpa using ht'.sub ht K abs.mul tendsto_ν «Z» I «S» hg,map_zero,map_zero]:
           Asymptotic.pack
         Z.u _ (Asymptotic.const _ <| e ·) = 0)]
   apply Asymptotic.pack_mono
@@ -215,7 +215,7 @@ lemma win_pull_scale (hf : Radial a f) {c d} : Z.Val c d → (Z.win I «S» a f)
   intro hc
   have hd : tail _ Z.u.toFilter Z d := Eventually.of_forall k hc.nonneg
   obtain ⟨x, hx, hc, ht⟩ := hc
-  let := ν i -Real.log <| Z.lab i |>.av <| x i
+  let := ν i -Real.log <| Z.lab i K av x i
   have hk : tail i Z.u Score F Z.lab i F x i <| this i
   filter_upwards [hx] with i hi
   use hi.1
@@ -248,12 +248,12 @@ variable {D : Cut} {h «T» «V»}
 lemma read_win (hx : tail j Z.U V A j Typed I <| x j) :
     (Z.win I «S» a f |>.read x : Read Z.series A) =
       Read.pack Z.u ν i (frame «Z» i I «S» a f |>.read ν j x _ :
-        Read _ ν j A (i, j)) := by rw [win, Read.pack_read _ <| eventually_tensor.mp hx]
+        Read _ ν j A (i, j)) := by rw [win, Read.pack_read _  hx]
 
 lemma read_view (hx : tail j Z.U V A j Typed D.I <| x j) :
     (Z.view D «S» a f |>.read x : Read Z.series A) =
       Read.pack Z.u ν i ((Z.lab i |>.layer D «S» a <| phys «Z» i f).read ν j x _ :
-        Read _ ν j A (i, j)) := by rw [view, Read.pack_read _ <| eventually_tensor.mp hx]
+        Read _ ν j A (i, j)) := by rw [view, Read.pack_read _  hx]
 attribute [local instance] Profiles.bose
 variable [Profiles]
   {«Z»}
@@ -283,7 +283,7 @@ lemma assign (hf : Radial a f) (ha : Z a) {x } : W.Has (Z.win I «S» a f) x →
   by
   intro hx
   rw [World.assigns_atom, ← World.has_tap, ← up_zero]
-  exact hx.mono <| V Probe.tap_mono F up_le ha trans <| tap_le_win  hf
+  exact hx.mono <| Probe.tap_mono F up_le ha K trans tap_le_win  hf
 variable {«u» v'} (hf : Radial «u» f) (hg : Radial v' g) (hh : Radial a h)
     (hu : a ≤ «u») (hv : a ≤ v') (hI : I ≤ D.I) (hJ : «J» ≤ D.I) (he : EnergyLe I «J» D.J f g h)
     (β : Shape.Bilin «S» «T» «V»)
@@ -292,7 +292,7 @@ lemma has_bilin (ha : Z a) {x y } : W.Has (Z.win I «S» «u» f) x → W.Has (Z
     W.Has (Z.view D «V» a h) μ j ω β.f G x j ω <| y j ω :=
   by
   intro hx hy
-  let A j := X Env.atom I w S.X Z.R j prod <| Env.atom «J» <| T.X <| Z.R j
+  let A j := Env.atom I w S.X Z.R j K prod Env.atom «J» p T.X Z.R j
   have h₁ : tail j Z.U (A j).Typed .. := Eventually.of_forall k k k ν h h.1 le_rfl
   have h₂ : tail j Z.U (A j).Typed .. := Eventually.of_forall k k k ν h h.2 le_rfl
   have h₃ : tail j Z.U V A j Typed D.I ν «w» β.f «w».1 «w».2 :=
@@ -308,7 +308,7 @@ lemma has_bilin (ha : Z a) {x y } : W.Has (Z.win I «S» «u» f) x → W.Has (Z
       w he.dilate Z.b_pos i hx hy hz : (Z.view ..).read _ ≤
       (Z.win ..).read _ ⊔ (Z.win ..).read k Prod.snd) «W» μ j ω (x j ω, y j ω)
   rw [World.sees_sup, World.sees_read h₁, World.sees_read h₂, World.sees_read h₃] at this
-  exact this ⟨.intro ht hx, ht, hy⟩ |>.2
+  grind
 
 variable {«Z»}
 /-- Profile product rule. -/
@@ -364,7 +364,7 @@ theorem at_of_win (hl : tail i Z.u (Q x l i x ∈ V Z.lab i O) ∧
     intro r this
     obtain ⟨_, hn⟩ := h _
     obtain ⟨n, _, hn⟩ := hn _ mk F V div_le_iff₀' F Z.b_pos i mp this le_rfl
-    use n, mem_preimage.mpr <| by rwa [← mul_div_assoc] : (Read.tap .. ) ≤
+    use n, mem_preimage.mpr <| by rwa [← mul_div_assoc] : Read.tap ..  ≤
       (Z.win I .id 0 <| rise 0 t s).read μ j x Z.red j <| l j.1 x) «W» x
   rw [World.sees_tap, World.sees_read <| Eventually.of_forall k Env.typed_atom,
     World.assigns_atom] at this

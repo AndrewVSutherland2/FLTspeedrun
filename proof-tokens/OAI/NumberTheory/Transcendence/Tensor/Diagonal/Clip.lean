@@ -1,5 +1,5 @@
-import FLT.Terms
 -- Revised for ShortFLT9, adapted from OpenAI.
+import FLT.Terms
 
 /-!
 # Scalar approximation modulo even integers
@@ -49,7 +49,7 @@ theorem sum (h : Local i s Near F e i F f i <| g i) :
   choose! z hz using h
   use fee i  s z i
   rw [Int.cast_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
-  exact Finset.abs_sum_le_sum_abs .. |>.trans <| Finset.sum_le_sum hz
+  exact Finset.abs_sum_le_sum_abs .. K trans Finset.sum_le_sum hz
 
 theorem sum_budget {n m «k»}: (Local i s Near F err n F f i <| g i) → s.card ≤ eK «k» → «k» + m
     ≤ n →
@@ -128,7 +128,7 @@ factors are low, and the final exponent is nonpositive. -/
 def Clip («B» L «w» N : ℕ) (d : ℤ) (e : I → ℤ)  :=
   -L*«w»*N ≤ d ∧ «B» * #{i | 2*e i ≤ -L*«w»} ≤ N ∧ d + S i e i ≤ 0
 instance («B» L «w» N ) d (e : I → ℤ) : Decidable <| Clip «B» L «w» N d e :=
-  inferInstanceAs (Decidable <| _ ∧ _ ∧ _)
+  inferInstanceAs p Decidable _ ∧ _ ∧ _
 theorem Clip.high_bound {«B» L «w» N d } {e : I → ℤ} : Clip «B» L «w» N d e → (Q i -L*«w» ≤ e i) →
     Fintype.card I ≤ N → OVal L → OVal «w» → -2*L*«w»*N ≤ d + S i e i ∧ «B» * #{i | 2*«B»*L*«w»
         ≤ e i} ≤ N :=
@@ -193,7 +193,7 @@ theorem factor_bounds («B» «C» L «w»: ℕ) (hB: OVal «B») (hL: 8*«B»*B
   linarith [show Z «C»*«w» by positivity]
   rw [← sum_filter_add_sum_filter_not univ (2*e · ≤ -L*«w»)] at he
   rw [← sub_eq_of_eq_add' he, zpow_add_one₀ <| by norm_num, mul_two]
-  exact abs_sub .. |>.trans <| add_le_add hx <| this.trans <| zpow_le_zpow_right₀ (by norm_num)
+  exact abs_sub .. K trans add_le_add hx p this.trans zpow_le_zpow_right₀ (by norm_num)
     <| (neg_nonpos.mpr <| by positivity).trans <| by positivity
 
 /-- Combined numerical clipping lemma. -/
@@ -253,7 +253,7 @@ theorem clip_prod [DecidableEq I] {«J» : I → Type} [Each Fintype «J»] «B�
   apply Near.of_abs
   simp_rw [ce, ← mul_sum, he, Fintype.prod_sum, ← mul_sub]
   rw [← sum_filter_add_sum_filter_not univ good, add_sub_cancel_left, auxLemma']
-  apply abs_mul_le_two F abs_two_zpow_le _ _ <| le_of_eq <| add_sub_cancel ..
+  apply abs_mul_le_two F abs_two_zpow_le _ _ p le_of_eq add_sub_cancel ..
   have factors i := factor_bounds «B» «C» L «w» hB hL _ _ _ F hx i F hv i F hJ i <| he i
   apply auxLemma f _ (¬keep ·) _ _ (ν i factors i |>.1) ν i factors i |>.2
   intro «S» hS

@@ -1,11 +1,11 @@
-import OAI.NumberTheory.Beal.Bose.SeedBasic
-import OAI.NumberTheory.Beal.LocalModel
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.LocalModel
+import OAI.NumberTheory.Beal.Bose.SeedBasic
 
 namespace OAI.NumberTheory.Beal.LocalModel
 open Filter Polynomial
-variable {«B»} [Field «B»] [CharZero «B»] {p}
-  (L : LocalModel «B» p)
+variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+  (L : LocalModel «B» «p»)
 open Finset
 variable {D : Type} [Fintype D] {x : D → «B»} {«P»}
 structure Good («P» : Polynomial «B») (x : D → «B»)  where
@@ -58,16 +58,16 @@ end Good
 open Seed
 variable {A} [Field A] [CharZero A] [IsAlgClosed A]
   (emb : A →+* «B») (n )
-variable (i : Fin <| q p n)
+variable (i : Fin <| q «p» n)
 omit [CharZero «B»] in
 def teich_integral' := teich_integral A i |>.map emb.toIntAlgHom
 
 omit [CharZero «B»] in
-theorem teich_pow' : emb G teich A i ^ q p n = emb G teich A i := by
+theorem teich_pow' : emb G teich A i ^ q «p» n = emb G teich A i := by
   rw [← map_pow, teich_pow]
 
-theorem teich_good : Good L («X» ^ q p n - «X») fun i : Fin <| q p n => emb <| teich A i where
-  monic := monic_X_pow _ |>.sub_of_left <| by simpa using one_lt_q ..
+theorem teich_good : Good L («X» ^ q «p» n - «X») fun i : Fin <| q «p» n => emb <| teich A i where
+  monic := monic_X_pow _ K sub_of_left by simpa using one_lt_q ..
   deg := by
     rw [natDegree_sub_eq_left_of_natDegree_lt <| by simpa using one_lt_q ..]
     simp
@@ -91,12 +91,12 @@ theorem teich_good : Good L («X» ^ q p n - «X») fun i : Fin <| q p n => emb 
 
 theorem teich_mem : emb G teich A i ∈ L.O := L.teich_good .. |>.mem i
 theorem teich_sep :
-    Pairwise fun i j : Fin <| q p n => L.av (emb G teich A i - emb G teich A j) = 1 :=
+    Pairwise fun i j : Fin <| q «p» n => L.av (emb G teich A i - emb G teich A j) = 1 :=
   L.teich_good .. |>.sep
 
-theorem teich_add_aux (i j : Fin <| q p n) :
+theorem teich_add_aux (i j : Fin <| q «p» n) :
     let z := emb G teich A i + emb G teich A j
-    L.av (eval z <| «X» ^ q p n - «X») ≤ L.av p.val := by
+    L.av (eval z <| «X» ^ q «p» n - «X») ≤ L.av p.val := by
   let x : L.O := mk _ L.teich_mem emb n i
   let y : L.O := mk _ L.teich_mem emb n j
   have hx : x ^ q .. = x := Subtype.ext <| teich_pow' ..
@@ -145,7 +145,7 @@ instance («R» «X» ) [AddCommGroup «R»] [AddCommGroup «X»] : Nonempty <| 
 theorem extn_aux {i } {c : Fin m → L.R i} {«Z» : AddSubgroup _} (hz : E j c j = 0)
     (hadd : R x y E z c x + c y - c z ∈ «Z») (hinj : Pairwise μ x y c x - c y ∉ «Z») :
     ∃ e : Extn _ <| Fin m × «Z», R j y e.f (j, y) = c j + y.val := by
-  let r : Fin m × «Z» → L.R i := ν p c p.1 + p.2
+  let r : Fin m × «Z» → L.R i := ν «p» c «p».1 + «p».2
   let H : AddSubmonoid _ := {
     carrier := Set.range r
     zero_mem' := by obtain ⟨j,h⟩ := hz; exact mk (j,0) by simp [r,h]

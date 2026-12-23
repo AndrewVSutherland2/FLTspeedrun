@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Beal.Degree.ExposedDeterminant
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Degree.ExposedDeterminant
 -- Variant/extension of the split calculation in Beal/Packet/API `expect_pi_eval`.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree.Segre
@@ -13,7 +13,7 @@ omit [Q i Nonempty _] in
 theorem split (g : (∀ j : {j // j ≠ i}, «X» j) → ℝ) :
     𝔼 x : Q j «X» j, f F x i * g (x ·) =
       (𝔼 y, f y) * 𝔼 z, g z := by
-  apply (Fintype.expect_equiv Res Equiv.piSplitAt _ (ν p f p.1 * g p.2)
+  apply (Fintype.expect_equiv Res Equiv.piSplitAt _ (ν «p» f «p».1 * g «p».2)
     k rfl).trans
   rw [← univ_product_univ, expect_product]
   simp only [← mul_expect,  expect_mul]
@@ -37,13 +37,13 @@ theorem deviation («μ» v : I → ℝ) (f : Q i «X» i → ℝ) (h : Q i 𝔼
   simpa  [sq, ← marginal  i] using hv i
   intro j _ hj
   rw [sub_eq_zero]
-  apply split i _ (f j <| · <| .«mk» j hj) |>.trans
+  apply split i _ (f j p · .«mk» j hj) |>.trans
   rw [h, marginal .., h]
 
-variable {K}
-abbrev Inputs K := Bool × Fin K
-def sign (i : Inputs K) : ℝ := if i.1 then -1 else 1
-theorem count_lip {«k» k' : Inputs K → ℕ} : «k» ≤ k' → segreCount k' - segreCount «k» ≤
+variable {«K»}
+abbrev Inputs «K» := Bool × Fin «K»
+def sign (i : Inputs «K») : ℝ := if i.1 then -1 else 1
+theorem count_lip {«k» k' : Inputs «K» → ℕ} : «k» ≤ k' → segreCount k' - segreCount «k» ≤
       S i T F k' i ℝ - S i T F «k» i ℝ := by
   intro h
   rw [sub_le_sub_iff]
@@ -54,20 +54,20 @@ theorem count_lip {«k» k' : Inputs K → ℕ} : «k» ≤ k' → segreCount k'
   have := b false
   omega
 
-theorem count_ge («k» : Inputs K → ℕ) :
-    S i T F «k» i ℝ - |∑ i, sign i * «k» i| - 2*segreLoss K ≤ 2*segreCount «k» := by
+theorem count_ge («k» : Inputs «K» → ℕ) :
+    S i T F «k» i ℝ - |∑ i, sign i * «k» i| - 2*segreLoss «K» ≤ 2*segreCount «k» := by
   have := Nat.cast_le (α := ℝ).mpr (by
     unfold segreCount
-    omega : min (S i «k» (false,i)) (S i «k» (true,i)) ≤ segreCount «k» + segreLoss K)
+    omega : min (S i «k» (false,i)) (S i «k» (true,i)) ≤ segreCount «k» + segreLoss «K»)
   simp [Fintype.sum_prod_type, sign] at this ⊢
   grind
 
-def bound e  (x : ℝ × (Inputs K → ℝ))  :=
+def bound e  (x : ℝ × (Inputs «K» → ℝ))  :=
   e/2 * (S i x.2 i -
-    √((S i sign i * x.2 i)^2 + S i x.2 i * B F x.2 i x.1) - 2*segreLoss K*x.1)
+    √((S i sign i * x.2 i)^2 + S i x.2 i * B F x.2 i x.1) - 2*segreLoss «K»*x.1)
 
 variable {e b}
-theorem bound_le_mean (he : Z e) (hb : OVal b) (d : Inputs K → ℕ) (n : ℕ) [NeZero n] :
+theorem bound_le_mean (he : Z e) (hb : OVal b) (d : Inputs «K» → ℕ) (n : ℕ) [NeZero n] :
     bound e (1/b, (d ·/n/b)) ≤ mean d n (e/b * segreCount ·) := by
   let «μ» i := d i/n/b
   let y i («w» : WeakComposition n <| d i) := w.val 0/b
@@ -82,13 +82,13 @@ theorem bound_le_mean (he : Z e) (hb : OVal b) (d : Inputs K → ℕ) (n : ℕ) 
   ring
   calc
     _ ≤ 𝔼 m : Keys ..,
-      e/2 * (S i y i F m i - |S i sign i * y i F m i| - 2*segreLoss K*cap 1 b) := by
+      e/2 * (S i y i F m i - |S i sign i * y i F m i| - 2*segreLoss «K»*cap 1 b) := by
       rw [← mul_expect, expect_sub_distrib, Fintype.expect_const, expect_sub_distrib,
         expect_sum_comm]
       apply mul_le_mul_of_nonneg_left _ <| div_nonneg he <| by norm_num
       refine sub_le_sub (sub_le_sub F sum_le_sum J <| deviation _ v (μ i «w» sign i * y i «w»)
     ν i by rw [← mul_expect, hy] hv) le_rfl
-      exact μ i _ (marginal («X» := ν i WeakComposition ..) .. |>.trans <| hy i).ge
+      exact μ i _ (marginal («X» := ν i WeakComposition ..) .. K trans hy i).ge
     _ ≤ _ := by
       apply expect_le_expect
       intro m _
@@ -100,7 +100,7 @@ theorem bound_le_mean (he : Z e) (hb : OVal b) (d : Inputs K → ℕ) (n : ℕ) 
       apply le_of_eq
       ring
 
-theorem bound_zero e a : Z a → bound (K := K) e (0, k a) = (2*K - √ M 2 K)/2 * M e a := by
+theorem bound_zero e a : Z a → bound («K» := «K») e (0, k a) = (2*«K» - √ M 2 «K»)/2 * M e a := by
   intro ha
   simp [bound,(by simp [Fintype.sum_prod_type, sign] : S i sign i * a = 0)]
   rw [sqrt_mul_self ha]
@@ -110,9 +110,9 @@ end OAI.NumberTheory.Beal.Degree.Segre
 namespace OAI.NumberTheory.Beal.Degree
 open Segre Cone Filter
 theorem segreTheory [Costs] : SegreTheory where
-  bound {«B»} _ _ {p Ω} «u» L b rate {«J»} _ _ {K} «S» d h s a e «M» hs hes he ha ex bonus := by
+  bound {«B»} _ _ {«p» Ω} «u» L b rate {«J»} _ _ {«K»} «S» d h s a e «M» hs hes he ha ex bonus := by
     let «T» : Trial .. := .«mk» «u» L b rate «S» d h _ (k hs) _ ex
-    let g ω j («k» : Inputs K → ℕ) := e j / b ω * segreCount «k»
+    let g ω j («k» : Inputs «K» → ℕ) := e j / b ω * segreCount «k»
     rw [Finset.mul_sum]
     apply le_trans _ <| T.gain «M» g (bound <| e ·)
       (k (by
@@ -126,5 +126,5 @@ theorem segreTheory [Costs] : SegreTheory where
     simp only [net,  Trial.scores, «T», ← Finset.sum_mul]
     have := he j
     linear_combination e j / b ω * count_lip hkl +
-      mul_le_mul_of_nonneg_left G div_le_div_of_nonneg_right F hes j hb.le (sub_nonneg.mpr <|
-        Finset.sum_le_sum μ i _ Nat.cast_le.mpr <| hkl i)
+      mul_le_mul_of_nonneg_left G div_le_div_of_nonneg_right F hes j hb.le p sub_nonneg.mpr
+        Finset.sum_le_sum μ i _ Nat.cast_le.mpr <| hkl i

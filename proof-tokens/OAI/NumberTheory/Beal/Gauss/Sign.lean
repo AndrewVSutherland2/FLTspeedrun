@@ -1,7 +1,7 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Gauss.Core
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
 import OAI.NumberTheory.Transcendence.Shared.MvPolynomial.Support
--- Revised for ShortFLT9, adapted from OpenAI.
 
 noncomputable section
 
@@ -25,8 +25,8 @@ theorem intPoly_X j : «X» j ∈ intPoly «ν» A := mk _ map_X ..
 
 open OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor Filter
   Topology
-variable {«S» K «X»} [Field K] [Finite «X»] {v : AbsoluteValue K ℝ}
-  (p : FlexPrice «S» v) (L) {«T» : «X» → K}
+variable {«S» «K» «X»} [Field «K»] [Finite «X»] {v : AbsoluteValue «K» ℝ}
+  («p» : FlexPrice «S» v) (L) {«T» : «X» → «K»}
 theorem real_tpow (hT : «T» ≠ 0) n : p.real F L.pow n G tpow «T» n = n * p.real L «T» := by
   simp [ p.real_tpi _ k hT]
 
@@ -40,7 +40,7 @@ theorem tendsto_log_linear d (h : Z d) :
     Tendsto (fun n : ℕ => Real.log u M n d / n) atTop <| 𝓝 0 := by
   rcases h.eq_or_lt with h | h
   subst d; simp
-  simpa  [Function.comp_def, mul_add, mul_comm .., inv_mul_cancel_left₀ h.ne'] using
+  simpa  [Function.comp_def, mul_add, mul_comm ,  h.ne'] using
     (Real.tendsto_pow_log_div_mul_add_atTop _ (-d⁻¹) 1 <| inv_ne_zero h.ne').comp
       (P tendsto_atTop_add_const_right
       <| tendsto_natCast_atTop_atTop.atTop_mul_const h : Tendsto (fun n : ℕ => u M n d) ..)
@@ -48,13 +48,13 @@ theorem tendsto_log_linear d (h : Z d) :
 /-- Regularization: an inequality up to sublinear (here logarithmic) error. -/
 theorem le_of_power {a b d } (hd : Z d) c
     (h : ∀ n : ℕ, OVal n → n * a ≤ n * b + c * Real.log u M n d) : a ≤ b := by
-  have := tendsto_const_nhds (x := b) |>.add <| tendsto_log_linear d hd |>.const_mul c
+  have := tendsto_const_nhds (x := b) K add tendsto_log_linear d hd |>.const_mul c
   simp at this
   apply ge_of_tendsto this
   filter_upwards [eventually_gt_atTop 0] with n hn
   apply le_of_mul_le_mul_left _ <| Nat.cast_pos  |>.mpr hn
   apply h n hn |>.trans
-  rw [mul_add, mul_left_comm .., mul_div_cancel₀ _ <| by positivity]
+  rw [mul_add, mul_left_comm , mul_div_cancel₀ _ <| by positivity]
 end OAI.NumberTheory.Beal.Gauss
 end
 
@@ -65,7 +65,7 @@ open Cone OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcende
   
 variable {A «B» «ν» «X»} [Field A] [Field «B»] [Finite «ν»] [Finite «X»]
 /-- Polynomial tensor price. -/
-def poly (a : Arena A «B») (p : PriceAt «B») L
+def poly (a : Arena A «B») («p» : PriceAt «B») L
     («P» : «X» → MvPolynomial «ν» A) «w» := p.price.real L <| a.eval «w» ∘ «P»
 
 variable {«P» : «X» → MvPolynomial «ν» A} 
@@ -74,9 +74,9 @@ structure PowerCoeff L («P» : «X» → MvPolynomial «ν» A)
     ε n d  where
   pos : OVal n
   ne : coeff G tpow «P» n d ≠ 0
-  le {«B» : Type} [Field «B»] {a } {p : PriceAt «B»} (hg : Good a p) «w» :
+  le {«B» : Type} [Field «B»] {a } {«p» : PriceAt «B»} (hg : Good a «p») «w» :
     p.price.real F L.pow n (a.emb ∘ coeff G tpow «P» n d) - wt d «w» ≤
-      n * poly a p L «P» «w» + n * ε
+      n * poly a «p» L «P» «w» + n * ε
 
 omit [Finite «ν»] [Finite «X»] in
 theorem int_coeff_pow (hi : Q x «P» x ∈ intPoly ..) n d
@@ -90,12 +90,12 @@ theorem eval_pow (f : MvPolynomial .. →+* «B») n : f ∘ tpow «P» n = tpow
 theorem small_overhead («P»: «X» → MvPolynomial «ν» A) {c ε}: Z c → OVal ε → E n OVal n ∧ E D (Q x
     (tpow «P» n x).support ⊆ D) ∧ c * Real.log D.card ≤ n * ε:= by
   intro hc hε
-  let := Fintype.ofFinite «X»
-  let := Fintype.ofFinite «ν»
+  let :=  «X»
+  let := Fintype.ofFinite 
   let m := Finset.univ.sup («P» · |>.totalDegree)
   have hl := (tendsto_log_linear m <| by positivity).const_mul <| c*Fintype.card «ν»
   simp at hl
-  obtain ⟨n,hn,hl⟩ := (eventually_gt_atTop 0 |>.and <| hl.eventually_le_const hε).exists
+  obtain ⟨n,hn,hl⟩ := (eventually_gt_atTop 0 K and hl.eventually_le_const hε).exists
   let := Finset.univ.biUnion (tpow «P» n · |>.support)
   use n, hn, this, names x d hd Finset.mem_biUnion.mpr receipt x F Finset.mem_univ _ hd
   rcases this.eq_empty_or_nonempty with hd | hd
@@ -117,7 +117,7 @@ theorem small_overhead («P»: «X» → MvPolynomial «ν» A) {c ε}: Z c → 
         <| Finset.mem_univ _
     _ = _ := by simp
 
-theorem extract_eval (p : PriceAt «B») e z
+theorem extract_eval («p» : PriceAt «B») e z
     «w» (hz : Q j p.av F z j = Real.exp (-«w» j)) L
     (hne : MvPolynomial.eval₂Hom e z ∘ «P» ≠ 0) {ε } : OVal ε → ∃ n d, PowerCoeff L «P» ε n d ∧
       n * p.price.real L (MvPolynomial.eval₂Hom e z ∘ «P») ≤
@@ -154,14 +154,14 @@ theorem extract_eval (p : PriceAt «B») e z
     rw [h]; funext; exact map_zero _] at this
   exact this.trans <| add_le_add le_rfl hsmall
 
-variable {a b : Arena A «B»} {p q }
+variable {a b : Arena A «B»} {«p» q }
 section
-variable (h : Dominates a p b q)
+variable (h : Dominates a «p» b q)
 include h
-theorem Dominates.eval (hg : Good a p) L
+theorem Dominates.eval (hg : Good a «p») L
     (hi : Q x «P» x ∈ intPoly ..) z «w» : (Q j q.av F z j = Real.exp (-«w» j)) →
         MvPolynomial.eval₂Hom b.emb z ∘ «P» ≠ 0 → q.price.real L
-        (MvPolynomial.eval₂Hom b.emb z ∘ «P») ≤ poly a p L «P» «w» :=
+        (MvPolynomial.eval₂Hom b.emb z ∘ «P») ≤ poly a «p» L «P» «w» :=
   by
   intro hz hne
   apply le_of_forall_pos_le_add
@@ -170,13 +170,13 @@ theorem Dominates.eval (hg : Good a p) L
   apply le_of_mul_le_mul_left _ <| Nat.cast_pos  |>.mpr e.pos
   linarith  [ h F L.pow n <| int_coeff_pow hi n d, e.le hg «w»]
 
-theorem Dominates.poly_le (hp : Good a p) (hq : Good b q)
+theorem Dominates.poly_le (hp : Good a «p») (hq : Good b q)
     L (hP : «P» ≠ 0) (hi : Q x «P» x ∈ intPoly ..) «w» :
-    poly b q L «P» «w» ≤ poly a p L «P» «w» :=
+    poly b q L «P» «w» ≤ poly a «p» L «P» «w» :=
   h.eval hp L hi _ _ F hq.generic.av_x «w» <| eval_ne F hq.inj «w» hP
 end
 
-theorem Good.scale (h : Good a p) {g } (hg : OVal g) : Good F a.scale g <| p.scale hg where
+theorem Good.scale (h : Good a «p») {g } (hg : OVal g) : Good F a.scale g <| p.scale hg where
   inj «w» := h.inj _
   generic := h.generic.scale hg
   lower := by
@@ -192,7 +192,7 @@ end
 
 section
 open   OAI.NumberTheory.Transcendence.Tensor
-variable {A K «ν» «X» : Type} [Field A] [Field K]
+variable {A «K» «ν» «X» : Type} [Field A] [Field «K»]
     
 
 theorem pow_opp m n : m ≠ n → ∃ z : ℂ, ‖z‖ = 1 ∧ z ^ m = -z ^ n := by
@@ -221,7 +221,7 @@ theorem cauchy_aux [Fintype «X»] r d s (hd : d ∈ s)
   obtain ⟨e,he,hed⟩ := hs
   obtain ⟨g,hg,hge⟩ : ∃ g : «ν» → ℂ, (Q j ‖g j‖ = 1) ∧ mon e g = -mon d g
   obtain ⟨j,hj⟩ := (by grind : E j e j ≠ d j)
-  obtain ⟨z,hz,p⟩ := P pow_opp hj
+  obtain ⟨z,hz,«p»⟩ := P pow_opp hj
   let g x := if x = j then z else 1
   use g
   constructor
@@ -232,7 +232,7 @@ theorem cauchy_aux [Fintype «X»] r d s (hd : d ∈ s)
   simp [g]
   intro x _ hx; simp [g, hx]
   intro hed; simp at hed; simp [hed]
-  rw [val, val, p]
+  rw [val, val, «p»]
   let b m x := (mon d g + mon m g) * a m x
   have : ‖mon d g‖ = 1
   simp [mon, Finsupp.prod,  hg]
@@ -258,7 +258,7 @@ theorem cauchy_aux [Fintype «X»] r d s (hd : d ∈ s)
     rw [mon_mul]; ring :
       ∑ m ∈ s.erase e, mon m z * b m x =
         mon d g * fee m  s mon m z * a .. + fee m  s mon m M g z * a ..)] using norm_add_le
-          .. |>.trans_eq <| by rw [norm_mul, this, one_mul]
+          .. K trans_eq by rw [norm_mul, this, one_mul]
   push Not at hs
   have : s = {d}
   ext; simp; exact mk F hs _ by rintro rfl; assumption
@@ -279,7 +279,7 @@ theorem anorm_tpi {«J» } [Fintype «J»] [DecidableEq «J»] σ
   simp [anorm, Fintype.prod_sum]
 
 /-- Archimedean hypothesis on a polynomial tensor. -/
-def PolyArch i («P» : «X» → MvPolynomial «ν» A) (r : (K →+* ℂ) → «ν» → ℝ) («M» : _ → ℝ) :=
+def PolyArch i («P» : «X» → MvPolynomial «ν» A) (r : («K» →+* ℂ) → «ν» → ℝ) («M» : _ → ℝ) :=
   R σ z (Q j ‖z j‖ = Real.exp G r F σ.comp i j) →
     anorm σ z «P» ≤ Real.exp w «M» σ.comp i
 
@@ -287,27 +287,27 @@ end
 open Cone  OAI.NumberTheory.Transcendence.Tensor
   OAI.NumberTheory.Transcendence.Arith Filter Topology
   BigOperators
-structure Params (K «ν» : Type) [Field K] [NumberField K] where
-  «V» : Finset <| FinPlace K
+structure Params («K» «ν» : Type) [Field «K»] [NumberField «K»] where
+  «V» : Finset <| FinPlace «K»
   t : ℝ
   ht : OVal t
   «w» : «ν» → ℝ
-  w₁ : (K →+* ℂ) → «ν» → ℝ
-  w₂ : (K →+* ℂ) → «ν» → ℝ
+  w₁ : («K» →+* ℂ) → «ν» → ℝ
+  w₂ : («K» →+* ℂ) → «ν» → ℝ
   q : ℝ
   hq : Z q
 
-variable {K A «ν»} [Field K] [NumberField K] [Field A]
-  {i : K →+* A}
+variable {«K» A «ν»} [Field «K»] [NumberField «K»] [Field A]
+  {i : «K» →+* A}
 
-def Params.radius (d : Params K «ν») σ j :=
+def Params.radius (d : Params «K» «ν») σ j :=
   (d.w₁ σ j - d.w j + d.q * (d.w₂ σ j - d.w j)) / d.t
 variable («S» : System i)
 abbrev Profile («ν» : Type) := PriceAt S.B → («ν» → ℝ) → ℝ
 
 /-- product formula inequality anchored at `c` (typically the distinguished cold price).
 The profile `f` specifies prices at different weights. -/
-def PolynomialFormula (d : Params K «ν»)
+def PolynomialFormula (d : Params «K» «ν»)
     («M» : _ → ℝ) (f : Profile «S» «ν») c   :=
   fee v  d.V v.place.weight * S.mean v d.t (ν s c - f F S.lab s d.w) ≤
     𝔼 σ, B B M d.t F «M» σ C G f S.cold F d.w₁ σ c M d.q C G f S.cold F d.w₂ σ c
@@ -317,18 +317,18 @@ variable {«S» : System i} {d «M»}
 def Bounded («S»: System i) (f: Profile «S» «ν»):= ∀ v t «w»,Mean.Bdd fun s: S.Ω v t => f F S.lab
     s «w»
 theorem PolynomialFormula.transfer (hs : Core «S») {n } : OVal n → PolynomialFormula «S» d (ν σ n
-    * «M» σ) g b → Bounded «S» g → Bounded «S» f → (Q p Good S.arena p → Q «w» g p «w» - b ≤ n
-        * C G f p «w» c) → PolynomialFormula «S» d «M» f c:= by
+    * «M» σ) g b → Bounded «S» g → Bounded «S» f → (Q «p» Good S.arena «p» → Q «w» g «p» «w» - b ≤ n
+        * C G f «p» «w» c) → PolynomialFormula «S» d «M» f c:= by
   intro hn h hg hf hfg
   apply le_of_mul_le_mul_left _ hn
   apply le_trans _ <| h.trans ..
   rw [Finset.mul_sum]
   apply Finset.sum_le_sum
   intro v _
-  rw [mul_left_comm n, ← Mean.mul]
+  rw [mul_left_comm , ← Mean.mul]
   apply mul_le_mul_of_nonneg_left _ v.place.weight_pos.le
   apply Mean.mono _ F V V Mean.Bdd.const _ sub Res hf smul n
-    <| Mean.Bdd.const _ |>.sub <| hg ..
+    <| Mean.Bdd.const _ K sub hg ..
   intro s
   change n * C c _ ≤ b - _
   rw [← neg_sub, mul_neg, ← neg_sub <| g .., neg_le_neg_iff]
@@ -336,16 +336,16 @@ theorem PolynomialFormula.transfer (hs : Core «S») {n } : OVal n → Polynomia
   rw [Finset.mul_expect]
   apply Finset.expect_le_expect
   intro σ _
-  rw [mul_add, mul_add, mul_left_comm .., mul_left_comm n d.q]
+  rw [mul_add, mul_add, mul_left_comm , mul_left_comm n d.q]
   exact add_le_add G add_le_add le_rfl W hfg _ hs.cold_good _
     <| mul_le_mul_of_nonneg_left W hfg _ hs.cold_good _ d.hq
 
 theorem pf_limit {I : Type} (l : Filter I) [l.NeBot]
     («R» : I → _ → ℝ) («F» : I → Profile ..) «C»
-    (hR : Q σ Tendsto («R» · σ) l <| 𝓝 <| «M» σ)
-    (hF : Q «w» Tendsto («F» · S.cold «w») l <| 𝓝 <| f S.cold «w»)
+    (hR : Q σ Tendsto («R» · σ) l p 𝓝 «M» σ)
+    (hF : Q «w» Tendsto («F» · S.cold «w») l p 𝓝 f S.cold «w»)
     (hv : Q v Tendsto (ν j S.mean v d.t ν s «F» j F S.lab s d.w) l
-      <| 𝓝 <| S.mean v d.t ν s f F S.lab s d.w)
+      p 𝓝 S.mean v d.t ν s f F S.lab s d.w)
     (hC : Tendsto «C» l <| 𝓝 c)
     (h: tail j l PolynomialFormula «S» d F «R» j F «F» j
         <| «C» j): PolynomialFormula «S» d «M» f c:= by
@@ -356,7 +356,7 @@ theorem pf_limit {I : Type} (l : Filter I) [l.NeBot]
       <| hF _ |>.sub hC |>.const_mul _
     ).const_smul _
 
-theorem pf_eps («R» : ℝ → _ → ℝ) (hR : Q σ Tendsto («R» · σ) (𝓝[>] 0) <| 𝓝 <| «M» σ)
+theorem pf_eps («R» : ℝ → _ → ℝ) (hR : Q σ Tendsto («R» · σ) (𝓝[>] 0) p 𝓝 «M» σ)
     (h: Q ε OVal ε → PolynomialFormula «S» d F «R» ε f C c ε): PolynomialFormula «S» d «M» f c := by
   apply pf_limit _ «R» _ _ hR (k tendsto_const_nhds) k tendsto_const_nhds
   simpa using (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id : Tendsto (fun ε : ℝ => ε) _ <| 𝓝
@@ -367,9 +367,9 @@ namespace System
 variable {«X»} [Finite «X»]
   («S» : System i)
 def monProf : Layout Plane «X» → («X» → A) → («ν» →₀ ℕ) → Profile «S» «ν» :=
-  fun L «T» m p «w» => p.price.real L (S.arena.emb ∘ «T») - wt m «w»
+  fun L «T» m «p» «w» => p.price.real L (S.arena.emb ∘ «T») - wt m «w»
 def polyProf [Finite «ν»] : Layout Plane «X» → («X» → MvPolynomial «ν» A) → Profile «S» «ν» :=
-  names L «P» p poly S.arena p L «P»
+  names L «P» «p» poly S.arena «p» L «P»
 end System
 
 namespace Core
@@ -417,28 +417,28 @@ theorem pf_poly [Finite «ν»] : «P» ≠ 0 → (Q x «P» x ∈ intPoly ..) �
       classical
       intro σ
       rw [Real.exp_sub, le_div_iff₀' <| Real.exp_pos _]
-      let := insert m <| Finset.univ.biUnion (G tpow «P» n · |>.support)
+      let := insert m <| Finset.univ.biUnion ( tpow «P» n · |>.support)
       have hs x : V G tpow «P» n x support ⊆ this := μ _ hx Finset.mem_insert_of_mem
         <| Finset.mem_biUnion.mpr receipt x F Finset.mem_univ _ hx
-      apply cauchy_aux _ m this Res Finset.mem_insert_self ..
+      apply cauchy_aux _ m this Res Finset.mem_insert_self 
       intro z hz
       apply le_trans _ <| (by
         intro σ z hz
         simp  [ anorm_tpi, Real.exp_nat_mul]
         exact pow_le_pow_left₀ Res anorm_nonneg W ha σ z hz n : PolyArch i
-            G tpow «P» n d.radius (n * «M» ·)) σ z hz
-      refine Finset.sum_le_sum μ x _ le_of_eq J
-      rw [expand <| hs x, ← Finset.sum_attach this]
-      rfl) (names v t _ hs.bdd_real .. |>.sub <| .const _) <| hs.bounded_poly _
-  intro p hp «w»
+            G tpow «P» n d.radius <|n * «M» ) σ z hz
+      refine Finset.sum_le_sum μ x _  J
+      rw [expand <| hs x, ← Finset.sum_attach ]
+      rfl) (names v t _ hs.bdd_real .. K sub .const _) <| hs.bounded_poly _
+  intro «p» hp «w»
   have := e.le hp «w»
   dsimp only [System.monProf, System.polyProf, poly, Arena.eval] at this ⊢
   linarith
 end Core
 
 open   OAI.NumberTheory.Transcendence.Tensor
-variable {A «B» K «ν» «X» : Type} [Field A] [Field «B»] [Field K] [NumberField K]
-def signed {«R» : Type} [Neg «R»] (s : «ν» → Bool) (z : «ν» → «R») : «ν» → «R» :=
+variable {A «B» «K» «ν» «X» : Type} [Field A] [Field «B»] [Field «K»] [NumberField «K»]
+def signed {«R» : Type} [Neg «R»] (s : «ν» → Bool) (z : «ν» → «R»)  :=
   ν j if s j then -z j else z j
 
 section
@@ -453,7 +453,7 @@ theorem reflect_eval e (z : «ν» → «B») (f : MvPolynomial «ν» A) :
   cases h : s j <;> simp [signed, h]
 
 theorem reflect_twice («P» : «X» → MvPolynomial «ν» A) : reflect s ∘ reflect s ∘ «P» = «P» := by
-  funext x
+  funext 
   simp only [Function.comp_apply, reflect, coe_eval₂Hom, ← eval₂_assoc]
   convert eval₂_eta _ using 2
   funext j
@@ -462,12 +462,11 @@ theorem reflect_twice («P» : «X» → MvPolynomial «ν» A) : reflect s ∘ 
 theorem reflect_int {f } : f ∈ intPoly .. → reflect s f ∈ intPoly «ν» A := by
   intro hf
   rw [reflect, expand le_rfl]
-  refine intPoly .. |>.sum_mem μ d _ intPoly .. |>.mul_mem J <| intPoly_C
-      <| intPoly_coeff hf _
-  refine intPoly .. |>.prod_mem μ j _ intPoly .. |>.pow_mem J _
+  refine sum_mem μ d _ mul_mem J p intPoly_C intPoly_coeff hf _
+  refine prod_mem μ j _ pow_mem J _
   unfold signed
   split
-  exact intPoly .. |>.neg_mem <| intPoly_X _
+  exact intPoly .. K neg_mem intPoly_X _
   exact intPoly_X _
 
 variable {«P» : «X» → MvPolynomial «ν» A}
@@ -476,13 +475,13 @@ theorem reflect_ne : «P» ≠ 0 → reflect s ∘ «P» ≠ 0 := by
   apply hP
   rw [← reflect_twice s «P», h]; funext; exact map_zero _
 
-variable [Finite «X»] [Finite «ν»] {a : Arena A «B»} {p}
-    (hg : Good a p) (L «w»)
+variable [Finite «X»] [Finite «ν»] {a : Arena A «B»} {«p»}
+    (hg : Good a «p») (L «w»)
 include hg
 variable (hP : «P» ≠ 0) (hi : Q x «P» x ∈ intPoly ..)
 include hP hi
 theorem reflect_le :
-    poly a p L (reflect s ∘ «P») «w» ≤ poly a p L «P» «w» := by
+    poly a «p» L (reflect s ∘ «P») «w» ≤ poly a «p» L «P» «w» := by
   have : a.eval «w» ∘ reflect s ∘ «P» =
       eval₂Hom .. ∘ «P»
   ext
@@ -494,15 +493,15 @@ theorem reflect_le :
   exact this ▸ eval_ne F hg.inj _ <| reflect_ne s hP
 
 theorem reflect_eq :
-    poly a p L (reflect s ∘ «P») «w» = poly a p L «P» «w» := by
+    poly a «p» L (reflect s ∘ «P») «w» = poly a «p» L «P» «w» := by
   apply le_antisymm <| reflect_le s hg L «w» hP hi
   simpa  [reflect_twice] using reflect_le s hg L «w» G reflect_ne s hP
     (reflect_int s <| hi ·)
 end
 
-variable [Fintype «X»] {«J» : Type} [Fintype «J»] {i : K →+* A}
+variable [Fintype «X»] {«J» : Type} [Fintype «J»] {i : «K» →+* A}
 def SignArch i («P» : «X» → MvPolynomial «ν» A)
-    (r : (K →+* ℂ) → «ν» → ℝ) («M» : _ → ℝ) (sign : «J» → «ν» → Bool) :=
+    (r : («K» →+* ℂ) → «ν» → ℝ) («M» : _ → ℝ) (sign : «J» → «ν» → Bool) :=
   R σ z (Q j ‖z j‖ = Real.exp G r F σ.comp i j) →
     ∏ j, anorm σ G signed F sign j z «P» ≤ Real.exp M F Fintype.card «J» w «M» σ.comp i
 
@@ -514,8 +513,8 @@ theorem Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S» : System i} (hs : C
   let «R» j := reflect F sign j ∘ «P»
   let «Q» := tpi «R»
   let := Layout.pi fun _ : «J» => L
-  have hmul p (hg : Good S.arena p) «w» :
-      S.polyProf this «Q» .. = Fintype.card «J» * S.polyProf L «P» p «w»
+  have hmul «p» (hg : Good S.arena «p») «w» :
+      S.polyProf this «Q» .. = Fintype.card «J» * S.polyProf L «P» «p» «w»
   rw [System.polyProf, poly, (by
     funext ; simp [«Q»] : S.arena.eval «w» ∘ «Q» = tpi (S.arena.eval «w» ∘ «R» ·)),
     p.price.real_tpi _ ν j eval_ne F hg.inj _ <| reflect_ne _ hP]
@@ -525,9 +524,9 @@ theorem Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S» : System i} (hs : C
     have hx j := Function.ne_iff.mp <| show «R» j ≠ 0 from reflect_ne _ hP
     choose x hx using hx
     exact Function.ne_iff.mpr ⟨x, Finset.prod_ne_zero_iff.mpr μ j _ hx j⟩ : «Q» ≠ 0)
-    (k intPoly .. |>.prod_mem k k reflect_int _ <| hi _) <| by
+    (k prod_mem k k reflect_int _ <| hi _) <| by
     intro σ z hz
     rw [anorm_tpi]
     simpa only [«R», anorm, Function.comp_apply, reflect_eval] using ha σ z hz).transfer hs (by
-      positivity) F hs.bounded_poly _ F hs.bounded_poly _ names p hg «w» J
-  rw [hmul p hg, hmul _ hs.cold_good, mul_sub]
+      positivity) F hs.bounded_poly _ F hs.bounded_poly _ names «p» hg «w» J
+  rw [hmul «p» hg, hmul _ hs.cold_good, mul_sub]

@@ -1,14 +1,14 @@
-import FLT.Terms
 import OAI.NumberTheory.Primes
 -- Revised for ShortFLT9, adapted from OpenAI.
+import FLT.Terms
 
 noncomputable section
 open NumberField
 namespace OAI.NumberTheory.Beal.Jets
-variable (p : Nat.Primes) («E» : Type) [Field «E»] [NumberField «E»]
+variable («p» : Nat.Primes) («E» : Type) [Field «E»] [NumberField «E»]
 
 /-- Shift and branch labels. -/
-abbrev Slot := ℕ × («E» →+* ℂ_[p])
+abbrev Slot := ℕ × («E» →+* ℂ_[«p»])
 
 /-- `A_inf ⊗ 𝓞 E` arithmetic data for local jets. -/
 structure Prism where
@@ -18,7 +18,7 @@ structure Prism where
   /-- Arithmetic constants. -/
   of : 𝓞 «E» →+* «R»
   /-- Evaluation at each Frobenius shift and branch. -/
-  ev : Slot p «E» → «R» →+* ℂ_[p]
+  ev : Slot «p» «E» → «R» →+* ℂ_[«p»]
   ev_of i x : ev i F of x = i.2 x
   norm_ev_le_one i x : ‖ev i x‖ ≤ 1
   /-- Submonoid of Teichmüller representatives. -/
@@ -27,18 +27,18 @@ structure Prism where
   teich_consistent {x} (hx : x ∈ «T») s n σ τ :
     ev (s+n, τ) x = ev (s, σ) x ^ p.val ^ n
   /-- Choice of Teichmüller lift for elements of the closed unit ball. -/
-  teich : ℕ → ℂ_[p] → «R»
+  teich : ℕ → ℂ_[«p»] → «R»
   isTeich_teich s x : teich s x ∈ «T»
   ev_teich s σ x : ‖x‖ ≤ 1 → ev (s, σ) G teich s x = x
   /-- Shifted Fontaine kernel generator; prime factored by `eta`. -/
   xi : ℕ → «R»
   xi_def s : xi s = p.val - teich s p.val
-  eta : Slot p «E» → «R»
+  eta : Slot «p» «E» → «R»
   xi_eq_prod s : xi s = ∏ σ, eta (s, σ)
   ker i x : ev i x = 0 ↔ eta i ∣ x
   ev_eta_ne {i j} : i ≠ j → ev i F eta j ≠ 0
   /-- First-order error. -/
-  D : ℂ_[p] → ℂ_[p]
+  D : ℂ_[«p»] → ℂ_[«p»]
   D_add x y : ‖D B x y - D x - D y‖ ≤ max ‖x‖ ‖y‖
   D_mul x y : ‖D M x y - x * D y - y * D x‖ ≤ ‖x‖ * ‖y‖
   /-- First-order comparison, cleared with a bracket killing denominators.
@@ -47,17 +47,17 @@ structure Prism where
       eta i ^ 2 ∣ teich i.1 z * of b -
       of a * (teich i.1 z * teich i.1 x + xi i.1 * teich i.1 M z F D x)
   /-- Discriminant ≤ squared product of contacts (in valuation notation). -/
-  contact_discr [LinearOrder <| «E» →+* ℂ_[p]] s :
-    Real.log ‖(discr «E» : ℂ_[p])‖ ≥
+  contact_discr [LinearOrder <| «E» →+* ℂ_[«p»]] s :
+    Real.log ‖(discr «E» : ℂ_[«p»])‖ ≥
       2 * S σ ∑ τ ∈ Finset.univ.filter (· < σ), Real.log ‖ev (s, σ) <| eta (s, τ)‖
-  contact_unram (hu : ‖(discr «E» : ℂ_[p])‖ = 1)
+  contact_unram (hu : ‖(discr «E» : ℂ_[«p»])‖ = 1)
       s {σ τ} : σ ≠ τ → ‖ev (s, σ) <| eta (s, τ)‖ = 1
-  contact_frob (hu : ‖(discr «E» : ℂ_[p])‖ = 1)
-      s (σ τ : «E» →+* ℂ_[p]) (hf : ∀ x : 𝓞 «E», ‖τ x - σ x ^ p.val‖ < 1) :
-    ‖ev (u s, τ) <| eta (s, σ)‖ = ‖(p.val : ℂ_[p])‖
+  contact_frob (hu : ‖(discr «E» : ℂ_[«p»])‖ = 1)
+      s (σ τ : «E» →+* ℂ_[«p»]) (hf : ∀ x : 𝓞 «E», ‖τ x - σ x ^ p.val‖ < 1) :
+    ‖ev (u s, τ) <| eta (s, σ)‖ = ‖(p.val : ℂ_[«p»])‖
 attribute [instance] Prism.ring
 namespace Prism
-variable {p «E»} («P» : Prism p «E»)
+variable {«p» «E»} («P» : Prism «p» «E»)
 abbrev isTeich x := x ∈ P.T
 /-- The normalized valuation at a given slot. Defined as 0 at the kernel by convention. -/
 def «w» i x   := -Real.log ‖P.ev i x‖ / p.val ^ i.1
@@ -112,7 +112,7 @@ lemma common_teich {ι } s (f : ι → Slot ..) (n : ℕ) c
   simp [← Ideal.Quotient.eq_zero_iff_dvd]
   refine ⟨(∏ i ∈ s, t i) ^ n, b, pow_mem (prod_mem μ i _ tt i) _, J, J, J⟩
   intro h0
-  let i : Slot p «E» := (0, Classical.ofNonempty)
+  let i : Slot «p» «E» := (0, Classical.ofNonempty)
   have := congrArg F P.ev i h0
   rw [map_pow, map_prod, map_zero] at this
   exact pow_ne_zero _ w Finset.prod_ne_zero_iff.mpr nt i this
@@ -129,12 +129,12 @@ lemma common_teich {ι } s (f : ι → Slot ..) (n : ℕ) c
 
 open  Classical
 /-- Product of all shifted branch parameters at that shift except one. -/
-def coeta (i : Slot p «E»)  := ∏ τ ∈ Finset.univ.erase i.2, P.eta (i.1, τ)
+def coeta (i : Slot «p» «E»)  := ∏ τ ∈ Finset.univ.erase i.2, P.eta (i.1, τ)
 lemma coeta_mul i : P.coeta i * P.eta i = P.xi i.1 := by
   rw [mul_comm, P.xi_eq_prod]
   exact Finset.mul_prod_erase _ (ν τ P.eta (i.1, τ)) <| Finset.mem_univ i.2
 
-lemma ev_coeta_other {σ τ : «E» →+* ℂ_[p]} (h : σ ≠ τ) s : P.ev (s, σ) F P.coeta (s, τ) = 0 := by
+lemma ev_coeta_other {σ τ : «E» →+* ℂ_[«p»]} (h : σ ≠ τ) s : P.ev (s, σ) F P.coeta (s, τ) = 0 := by
   rw [P.ker]
   exact Finset.dvd_prod_of_mem _ <| Finset.mem_erase.mpr mk h Finset.mem_univ _
 

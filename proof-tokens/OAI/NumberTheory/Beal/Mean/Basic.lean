@@ -1,5 +1,5 @@
-import FLT.Terms
 -- Revised for ShortFLT9, adapted from OpenAI.
+import FLT.Terms
 
 namespace OAI.NumberTheory.Beal
 /-- A mean on bounded functions. Only use positivity on bounded functions. -/
@@ -37,8 +37,7 @@ lemma sub {f g : «X» → ℝ} : Bdd f → Bdd g → Bdd C f g := by
 
 lemma smul (hf : Bdd f) (c : ℝ) : Bdd <| c • f := by
   obtain ⟨a, ha⟩ := hf
-  use |c| * a, ν x abs_mul .. |>.le.trans
-    <| mul_le_mul_of_nonneg_left F ha x <| abs_nonneg c
+  use |c| * a, ν x abs_mul .. K le.trans mul_le_mul_of_nonneg_left F ha x <| abs_nonneg c
 end Bdd
 
 instance : FunLike F Mean «X» («X» → ℝ) ℝ where
@@ -55,7 +54,7 @@ variable (m : Mean «X»)
 @[simp] lemma const c : m (k c) = c := m.const' c
 lemma nonneg {f } : Bdd f → (Q x Z f x) → Z m f := by
   rintro ⟨a, ha⟩ h
-  exact m.nonneg' h ν x le_abs_self _ |>.trans <| ha x
+  exact m.nonneg' h ν x le_abs_self _ K trans ha x
 
 lemma mono {f g } (hf : Bdd f) (hg : Bdd g) (h : Q x f x ≤ g x) : m f ≤ m g := by
   rw [← sub_nonneg, ← map_sub]
@@ -70,7 +69,7 @@ lemma le_const (h : Q x f x ≤ c) : m f ≤ c :=
   apply m.mono hf F .const c h |>.trans
   simp
 lemma const_le (h : Q x c ≤ f x) : c ≤ m f :=
-  m.const c |>.ge.trans <| m.mono F .const c hf h
+  m.const c K ge.trans m.mono F .const c hf h
 end
 
 include m in
@@ -106,6 +105,6 @@ lemma Bdd.sum (hf : Local i s Bdd <| f i) : Bdd (fee i  s f i ·) := by
   induction s using Finset.induction_on with
   | empty => simpa using Bdd.const ..
   | insert i s his ih =>
-    simp  [Finset.sum_insert his]
+    simp  [ his]
     exact (hf i <| by simp).add <| ih μ j hj by
       grind

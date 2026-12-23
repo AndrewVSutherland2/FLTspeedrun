@@ -1,5 +1,5 @@
-import FLT.Terms
 -- Revised for ShortFLT9, adapted from OpenAI.
+import FLT.Terms
 
 /-!
 # Absolute first moment of the standard Gaussian
@@ -18,9 +18,9 @@ theorem normalized_integral_abs_gaussianReal :
   convert by
     have := integral_comp_abs (f := ν x x * exp (-cap 1 2 * x ^ 2))
     simpa only [(by
-    have this := integral_rpow_mul_exp_neg_mul_rpow (p := 2) (q := 1) (b := 1 / 2)
+    have  := integral_rpow_mul_exp_neg_mul_rpow («p» := 2) (q := 1) (b := 1 / 2)
     norm_num  at this
-    simpa   using this : ∫ x  in Ioi 0, x * exp (-cap 1 2 * x ^ 2) = 1), mul_one] using this using 1
+    simpa    : ∫ x  in Ioi 0, x * exp (-cap 1 2 * x ^ 2) = 1), mul_one] using this using 1
   congr
   ext
   simp only [gaussianPDFReal, NNReal.coe_one, mul_one,  smul_eq_mul]

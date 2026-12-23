@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
 
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 open Tensor
@@ -33,9 +33,9 @@ theorem tintMask [DecidableEq «X»] (f : I → «X» → ℂ)
     obtain ⟨e, he, h'⟩ : ∃ e : ℤ, (e = 1 ∨ e = -1) ∧
         S i ‖z i + e * f i x‖ ^ 2 ≤ S i ‖z i‖ ^ 2 + S i ‖f i x‖ ^ 2
     by_contra! bad
-    have p := bad 1 <| Or.inl rfl
+    have «p» := bad 1 <| Or.inl rfl
     have := bad _ <| Or.inr rfl
-    simp  [Int.cast_one, one_mul, Int.cast_neg, neg_mul, ← sub_eq_add_neg] at p this
+    simp  [Int.cast_one, one_mul, Int.cast_neg, neg_mul, ← sub_eq_add_neg] at «p» this
     have := Finset.sum_congr (s₁ := Finset.univ) rfl
       μ i _ parallelogram_law_with_norm ℂ F z i <| f i x
     rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_add_distrib] at this
@@ -85,8 +85,8 @@ theorem SignExpansion.prod {a b} : SignExpansion L a → SignExpansion «M» b �
   obtain ⟨c, d, hc, hd⟩ := «k» (I × «X») μ z y f z.1 (z.2, y)
   let g j i x := S y d j y * f i (x, y)
   choose «u» v hu hv using ν j h I _
-  let «C» (p : Fin b × Fin a) := c p.1 * «u» p.1 p.2
-  let D (p : Fin b × Fin a) := tmul G v p.1 p.2 <| d p.1
+  let «C» («p» : Fin b × Fin a) := c «p».1 * «u» «p».1 «p».2
+  let D («p» : Fin b × Fin a) := tmul G v «p».1 «p».2 <| d «p».1
   let := finProdFinEquiv (m := b) (n := a)
   use («C» <| this.symm ·), (D <| this.symm ·)
   constructor
@@ -132,7 +132,7 @@ theorem tint_pi {A : I → Type} [Each Fintype A] [DecidableEq I]
     simp_all [ tint_subsingleton]
   | succ n ih =>
     obtain ⟨i⟩ := Fintype.card_pos_iff.mp <| show OVal Fintype.card I by omega
-    apply (h i |>.prod <| ih _ (ν j h _) <| by simp [ hn]).pull
+    apply (h i K prod ih _ (ν j h _) <| by simp [ hn]).pull
       <| Equiv.piSplitAt ..
     exact k k k ν e mk F e i ν j e j.val
 
@@ -151,14 +151,14 @@ theorem tint [Fintype «S»] [Nonempty «X»] (L : Layout «S» «X») n (h : Fi
     exact ν j mk X Layout.at_atom s _ pure hd j).pull L.legEquiv (local_pi (L.at_coord ·
         |>.local_atom))
 
-variable {K} [Field K] [Fintype «S»]
+variable {«K»} [Field «K»] [Fintype «S»]
 /-- Decompose the power of a pure tensor into polynomially many pure
 indicator tensors. -/
 theorem mask_pow {m } (hm : L.Pure m) n :
     ∃ («B» : Type) (_ : Fintype «B»), Fintype.card «B» ≤ u n ^ Fintype.card «X» ∧
-    ∃ c : «B» → K, ∃ mask : «B» → _ → ℤ,
+    ∃ c : «B» → «K», ∃ mask : «B» → _ → ℤ,
       (Q z tpow m n z = S i c i * mask i z) ∧
-      (Q i L.pow n |>.Pure <| mask i) ∧
+      (Q i L.pow n K Pure mask i) ∧
       R i z mask i z = 0 ∨ mask i z = 1 := by
   classical
   obtain ⟨r, f, hf, h⟩ := hm.factor Finset.univ <| by simp
@@ -174,7 +174,7 @@ theorem mask_pow {m } (hm : L.Pure m) n :
   let mask i z : ℤ := if i = hit z then 1 else 0
   refine ⟨Set.range g, inferInstance, J, ν i r ^ n * ∏ s, i.val s, mask, ν z J,
     ν i J, by grind⟩
-  choose p hp using fun i : Set.range g => i.property
+  choose «p» hp using fun i : Set.range g => i.property
   simpa using Fintype.card_le_of_injective _ (by
     intro i j e
     obtain ⟨σ, hσ⟩ := perm_of_wordType_eq e
@@ -182,7 +182,7 @@ theorem mask_pow {m } (hm : L.Pure m) n :
     rw [← hp, ← hp]
     funext
     apply Fintype.prod_equiv σ
-    grind : Function.Injective (wordType <| p ·))
+    grind : Function.Injective (wordType <| «p» ·))
   rw [Finset.sum_eq_single_of_mem F hit z F Finset.mem_univ _
     names i _ hi by simp [mask, hi]]
   grind
@@ -207,7 +207,7 @@ theorem benign_power {m }
     (hm : L.prod «M» |>.Pure m) n (f : I → _ → ℂ) :
     ∃ («J» : Type) (_ : Fintype «J»),
       Fintype.card «J» ≤ u n ^ (Fintype.card («X» × Y) + Fintype.card «X» * Fintype.card «S») ∧
-      ∃ (c : «J» → K) (d : «J» → _ × _ → ℤ),
+      ∃ (c : «J» → «K») (d : «J» → _ × _ → ℤ),
         (R x y ∏ j, m (x j, y j) = S b c b * d b (x, y)) ∧
         Q b V V L.pow n prod F M.pow n Pure F d b ∧
           S i S y ‖ S x f i x * d b (x, y)‖ ^ 2 ≤
@@ -231,8 +231,8 @@ theorem benign_power {m }
   refine ⟨this, inferInstance, J, ν a r a.1 * c a.1 a.2, D, μ x y J, ν a mk J J⟩
   simpa [this, pow_add] using Nat.mul_le_mul_right (n+1 ^ (Fintype.card «X» * Fintype.card «S»)) hB
   rw [Fintype.sum_prod_type]
-  refine hmask _ |>.trans <| Finset.sum_congr rfl μ b _ J
-  rw [← mul_one <| r b, (by rw [hc, Int.cast_one] : T 1 K = ↑(S t c .. * d b t x)), Int.cast_sum,
+  refine hmask _ K trans Finset.sum_congr rfl μ b _ J
+  rw [← mul_one <| r b, (by rw [hc, Int.cast_one] : T 1 «K» = ↑(S t c .. * d b t x)), Int.cast_sum,
     Finset.mul_sum, Finset.sum_mul]
   grind
   exact ((h ..).1.pull <| L.pow n |>.local_fst _).mul

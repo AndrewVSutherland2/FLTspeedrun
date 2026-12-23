@@ -1,18 +1,18 @@
-import OAI.M264
-import OAI.M274
-import OAI.M278
-import OAI.NumberTheory.Beal.Degree.Segre
-import OAI.NumberTheory.Beal.Segre
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Calibration.TreeSelect
+import OAI.NumberTheory.Beal.Calibration.Sweep
+import OAI.NumberTheory.Beal.Width.Result
+import OAI.NumberTheory.Beal.Segre
+import OAI.NumberTheory.Beal.Degree.Segre
 noncomputable section
 namespace OAI.NumberTheory.Beal.Calibration.PolarAux
 open ProbeCalculus Cone Spectral Matrix NumberField Real Module
-variable {K} [Field K] [NumberField K] {s : Input K}
+variable {«K»} [Field «K»] [NumberField «K»] {s : Input «K»}
   {ι} {«u» : Ultrafilter ι} {L : Series «u»} {«X»} {A : Env «X»}
 
-structure Row (s : Input K) (A : Env «X») where
+structure Row (s : Input «K») (A : Env «X») where
   c : Cut
-  sig : «X» → Letter s.m → 𝓞 K
+  sig : «X» → Letter s.m → 𝓞 «K»
   typed : A.Typed c.I sig
   d : ℝ
   U : ℝ
@@ -30,7 +30,7 @@ structure Row (s : Input K) (A : Env «X») where
 namespace Row
 variable (r : Row s A)
 section
-def ans (a : Act K s.m) x   := a.mat *ᵥ r.sig x
+def ans (a : Act «K» s.m) x   := a.mat *ᵥ r.sig x
 def fwd := Act.pure s r.U r.t
 def bwd := Act.neg s r.U r.t r.T
 variable [Finite «X»] [Nonempty «X»]
@@ -40,8 +40,8 @@ def taps (h : Letter s.m → ℝ) (m : ℕ) : Read L k A :=
 def path : Read L k A := r.taps a (r.d + a.h ·) 0
 def endpt (m : ℕ) : Read L k A := r.path a ⊔ r.taps a (k r.H) m
 
-def price (a : Act K s.m) (m : ℕ)  :=
-  S i r.c.J.mass * M C r.H B r.d F a.h i (finrank ℚ K * log m)
+def price (a : Act «K» s.m) (m : ℕ)  :=
+  S i r.c.J.mass * M C r.H B r.d F a.h i (finrank ℚ «K» * log m)
 end
 
 lemma trans_eq x i :
@@ -79,13 +79,12 @@ open World
 variable {«W» : World L} {x : W.Val (k «X»)}
 /-- The key transverse residue/tap supply. -/
 lemma has_trans i {t m } (hy : W.HasTapMod r.c t m
-      μ «k» «w» r.ans r.fwd G x «k» «w» <| .inl <| .inr i)
+      μ «k» «w» r.ans r.fwd G x «k» «w» p .inl .inr i)
     (hc : Q j W.HasTapMod r.c t 0
-      μ «k» «w» r.ans r.fwd G x «k» «w» <| .inl <| .inl j) :
-    W.HasTapMod r.c t M m r.T.N μ «k» «w» r.ans r.bwd G x «k» «w» <| .inl <| .inr i := by
+      μ «k» «w» r.ans r.fwd G x «k» «w» p .inl .inl j) :
+    W.HasTapMod r.c t M m r.T.N μ «k» «w» r.ans r.bwd G x «k» «w» p .inl .inr i := by
   simp only [r.trans_eq]
-  exact hy.natCast_mul _ |>.add
-    <| hasTapMod_pointwise_sum μ j _ V V hc j dvd F dvd_zero _ mul_left _
+  exact hy.natCast_mul _ K add hasTapMod_pointwise_sum μ j _ V V hc j dvd F dvd_zero _ mul_left _
 
 lemma basis_change {a } (ha : IsUnit a.mat) {t m }
     (h : Q i W.HasTapMod r.c t m μ «k» «w» r.ans a G x «k» «w» i) b i :
@@ -97,12 +96,12 @@ lemma recover {t } (h : Q i W.HasTapMod r.c t 0 μ «k» «w» r.hybrid G x «k�
     a i : W.HasTapMod r.c t 0 μ «k» «w» r.ans a G x «k» «w» i := by
   apply r.basis_change r.fwd_unit ..
   rintro ((j | j) | j)
-  exact h <| .inl <| .inl j
-  have := h <| .inl <| .inr j
+  exact h p .inl .inl j
+  have := h p .inl .inr j
   simp only [hybrid, r.trans_eq] at this
   apply HasTapMod.of_mul (a := r.T.N) _ <| by exact_mod_cast r.T.pos.ne'
   exact (this.sub <| hasTapMod_pointwise_sum 
-    μ «k» _ V h w .inl .inl «k» mul_left <| r.T.A ..).congr
+    μ «k» _ h w .inl .inl «k» K mul_left r.T.A ..).congr
         <| .of_forall k funext k add_sub_cancel_right ..
   exact h <| .inr j
 end
@@ -146,13 +145,13 @@ lemma bundle_le_mid i : r.bundle i r.d F r.hi i F r.lo i ≤ r.mid (L := L) :=
 lemma base_le_mid a m i :
     Read.tapMod r.c r.d m (r.ans a · i) ≤ r.mid (L := L) := by
   refine Read.le_iff.mpr names «W» x hx World.sees_tapMod_of Res r.typed_ans hx.assigns J
-  exact r.recover (ν j (r.sees_bundle hx.assigns |>.mp
-    <| hx.mono <| r.bundle_le_mid j).1) .. |>.dvd <| dvd_zero _
+  exact r.recover (ν j (r.sees_bundle hx.assigns K mp hx.mono <|
+      r.bundle_le_mid j).1) .. K dvd dvd_zero _
 
 def testPrice :=
-  r.c.J.mass * M C r.H r.d (finrank ℚ K * log r.M) -
-  B M r.c.J.mass M C r.H B r.d F r.fwd.h i (finrank ℚ K
-      * log r.m) M r.c.J.mass M C r.U F r.fwd.h i M G finrank ℚ K w log r.mult i / 2
+  r.c.J.mass * M C r.H r.d (finrank ℚ «K» * log r.M) -
+  B M r.c.J.mass M C r.H B r.d F r.fwd.h i (finrank ℚ «K»
+      * log r.m) M r.c.J.mass M C r.U F r.fwd.h i M G finrank ℚ «K» w log r.mult i / 2
 
 /-- Row form of the polar estimate, with an interpolation witness to
 permit summing over the rows. -/
@@ -161,7 +160,7 @@ theorem polar :
       Read.Interp cap 1 2 G r.endpt r.fwd r.m F r.path r.bwd «S» ∧
       X r.endpt .idle r.M UB «S»
         G Asymptotic.const «u» C G r.price .idle r.M cap B G r.price r.fwd r.m M r.c.J.mass
-            (C r.U r.t * 2 * finrank ℚ K * log r.T.N) 2 :=
+            (C r.U r.t * 2 * finrank ℚ «K» * log r.T.N) 2 :=
             (by
               simp only [testPrice, Finset.sum_sub_distrib, ← Finset.sum_div,
                   Finset.sum_add_distrib,
@@ -170,7 +169,7 @@ theorem polar :
               simp [mult, fwd, Act.pure, Act.xOnly, pureH]
               ring : S i r.testPrice i =
                 r.price .idle r.M -
-                  B G r.price r.fwd r.m M r.c.J.mass (C r.U r.t * 2 * finrank ℚ K
+                  B G r.price r.fwd r.m M r.c.J.mass (C r.U r.t * 2 * finrank ℚ «K»
                       * log r.T.N) / 2) ▸ ⟨_,(by
               refine Read.interp_finset_sup J |>.mono
                 (Finset.sup_le μ i _ (by
@@ -179,13 +178,13 @@ theorem polar :
                   rw [endpt, path, sees_sup, r.sees_taps ha, r.sees_taps ha] at hx
                   obtain ⟨hp, hm⟩ := hx
                   rw [r.sees_bundle ha]
-                  have hc := (hp <| .inl <| .inl ·)
+                  have hc := (hp p .inl .inl ·)
                   have hz := r.basis_change r.fwd_unit hm r.bwd i
                   refine receipt J hz J
                   rcases i with ((i | i) | i)
                   exact hp _
                   simpa  [hybrid] using
-                    r.has_trans i F hp _ ν j hc j |>.mono <| add_le_add le_rfl r.hU
+                    r.has_trans i F hp _ ν j hc j K mono add_le_add le_rfl r.hU
                   exact hp _
                   rcases i with ((i | i) | i)
                   simpa [mult] using hz.mono r.hH
@@ -198,7 +197,7 @@ theorem polar :
                   have ha := hx.assigns
                   rw [path, r.sees_taps ha] at hx
                   rw [r.sees_bundle ha]
-                  refine receipt J w V hx _ dvd dvd_zero _ hx _ |>.dvd <| dvd_zero _
+                  refine receipt J w V hx _ dvd dvd_zero _ hx _ K dvd dvd_zero _
                   rcases i with ((i | i) | i)
                   refine r.basis_change r.bwd_unit (ν j hx j |>.mono J) ..
                   rw [r.bwd_h, r.bwd_h]
@@ -252,8 +251,8 @@ end OAI.NumberTheory.Beal.Calibration.PolarAux
 namespace OAI.NumberTheory.Beal.Calibration
 open ProbeCalculus Cone WindowPrice  PolarAux
     OAI.NumberTheory.Transcendence.Arith
-variable {K} [Field K] [NumberField K]
-  {v : FinPlace K} {κ}
+variable {«K»} [Field «K»] [NumberField «K»]
+  {v : FinPlace «K»} {κ}
 /-- Aggregating interpolations with upgrade allowances. -/
 lemma aggregate {ι } {«u» : Ultrafilter ι} {L «X» } [Finite «X»] [Nonempty «X»] {A : Env «X»}
     {«J» : Type} [Fintype «J»] {«P» «Q» «R» : «J» → Read ..} {f : «J» → ℝ}
@@ -268,13 +267,13 @@ lemma aggregate {ι } {«u» : Ultrafilter ι} {L «X» } [Finite «X»] [Nonemp
   rw [map_sum]
   apply (Read.ub_finset_sup μ j _ hU j).sup_left «B» |>.cost.trans
   apply add_le_add _ le_rfl
-  have := (Read.interp_refl _ «B» |>.sup <| Read.interp_finset_sup (d := Finset.univ)
+  have := (Read.interp_refl _ «B» K sup Read.interp_finset_sup (d := Finset.univ)
     μ j _ hI j).cost <| by norm_num
   rwa [show T 1 ℝ - 1 / 2 = 1 / 2 by norm_num] at this
 
 /-- Renormalizing the aggregate inequality. -/
-lemma normalize {x y z p q d b: ℝ}: OVal d → x ≤ 1 / 2 * y + 1 / 2 * z
-    + C M d p cap B M d q M d b 2 → 2 * C cap x d p + b ≤ y / d - q + z / d :=
+lemma normalize {x y z «p» q d b: ℝ}: OVal d → x ≤ 1 / 2 * y + 1 / 2 * z
+    + C M d «p» cap B M d q M d b 2 → 2 * C cap x d «p» + b ≤ y / d - q + z / d :=
   by
   intro hd h
   field_simp
@@ -300,7 +299,7 @@ lemma polar_lab s (L : ScaledModel v κ) [L.WindowLaws] : Polar s L.testPrice :=
   rfl
   have price a n : S.denom * S.resCost a n H = S j V r j price a n
   simp only [S.denom_mul_resCost, Row.price, r, Angle.cut_J, Angle.mass_mid]
-  apply normalize <| S.denom_pos <| NeZero.pos _
+  apply normalize p S.denom_pos NeZero.pos _
   rw [price, price, ← S.sum_j_const, ← Finset.sum_add_distrib, Finset.sum_div,
     ← Finset.sum_sub_distrib, ← S.P.angle.mass_mid]
   apply Asymptotic.const_le («u» := L.U).mp

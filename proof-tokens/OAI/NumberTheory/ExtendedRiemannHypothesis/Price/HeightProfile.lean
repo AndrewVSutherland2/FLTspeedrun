@@ -1,7 +1,7 @@
-import OAI.M234
-import OAI.M237
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Height.Spec
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Height.Spec
+import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Existence
+import OAI.NumberTheory.Transcendence.Tensor.Flat.Upgrade
 
 /-!
 # A cold price from a height obstruction
@@ -18,13 +18,13 @@ open OAI.NumberTheory.Transcendence Tensor  Schanuel
 /-- The arithmetic price is already a price with the trivial absolute value.
 The cap argument recovers its label widths over the number field itself. -/
 theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
-    K [Field K] [NumberField K] : ∃ H : ColdPrice K, H.height := by
-  obtain ⟨«P», metric, hom, fence⟩ := hp K
+    «K» [Field «K»] [NumberField «K»] : ∃ H : ColdPrice «K», H.height := by
+  obtain ⟨«P», metric, hom, fence⟩ := hp «K»
   have widths (s : Finset Plane) (hs : s.Nonempty) := (by
     intro a b
     apply P.overhead_pair .. |>.trans
     rw [metric] : Flat.Tight P.overhead).overhead P.asPrice hs
-  let H : ColdPrice K := {
+  let H : ColdPrice «K» := {
     toFlexPrice := P.flex
     width_nonneg s hs := widths s hs ▸ P.asPrice.width_nonneg _ hs
     width_singleton a := by
@@ -41,7 +41,7 @@ theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
   use H
   intro «X» _ L «T» hT hi s a δ hd hall
   by_contra!
-  let : Places K := .«mk» s
+  let : Places «K» := .«mk» s
   let := Fintype.ofFinite «X»
   have hp : OVal Real.log 2
   apply Real.log_pos
@@ -67,8 +67,7 @@ theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
     simp
     intro nz
     rw [P P.val_of_ne nz, WithBot.coe_le_coe, WithBot.coe_eq_coe.mp <| H.val_eq_real L
-      hT |>.symm.trans
-    <| P.val_of_ne L «T» <| Raw.obj_ne.mpr hT] at hz
+      hT K symm.trans P.val_of_ne L «T» <| Raw.obj_ne.mpr hT] at hz
     apply le_of_mul_le_mul_right _ hp
     rwa [mul_assoc _, sub_mul, div_mul_cancel₀ _ hp.ne']
   | inr σ =>

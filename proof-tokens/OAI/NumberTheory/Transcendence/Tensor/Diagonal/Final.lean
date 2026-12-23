@@ -1,6 +1,6 @@
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSpec
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Host
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Host
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSpec
 
 /-!
 # Modular tensor diagonal: final step

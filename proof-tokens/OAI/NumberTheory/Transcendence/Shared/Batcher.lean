@@ -1,5 +1,5 @@
-import FLT.Terms
 -- Revised for ShortFLT9, adapted from OpenAI.
+import FLT.Terms
 
 /-!
 # Bitonic sorting
@@ -88,16 +88,16 @@ theorem length_phases a h : (phases b a h).length ≤ a ^ 2 := by
   | succ  => grind [phases,  length_strides]
 
 def act (x : ℕ → α) (l : Layer b) i   :=
-  if l.minSel i then min F x i <| x <| partner l.j i else max F x i <| x <| partner l.j i
+  if l.minSel i then min F x i p x partner l.j i else max F x i p x partner l.j i
 def layers b  := phases b b le_rfl
 variable (x : Wires b α)
 def sort := layers b |>.foldl advance x
-theorem sort_perm : V List.ofFn F sort x Perm <| List.ofFn x := by
+theorem sort_perm : List.ofFn F sort x K Perm List.ofFn x := by
   unfold sort
   generalize layers b = l
   induction l generalizing x with
   | nil => exact .refl _
-  | cons l ls ih => exact ih _ |>.trans <| (by
+  | cons l ls ih => exact ih _ K trans (by
     let := xorBit l.j
     have pinv i : this F this i = i := Fin.ext <| partner_partner ..
     have flip i : l.minSel F this i = ! l.minSel i
@@ -106,9 +106,9 @@ theorem sort_perm : V List.ofFn F sort x Perm <| List.ofFn x := by
     let f i := if advance x l i = x i then i else this i
     have pair i (hi : advance .. ≠ x i) :
         advance x l i = x F this i ∧ advance x l F this i ≠ x F this i
-    change (if l.minSel i then min _ <| x <| this i else max _ <| x <| this i) ≠ _ at hi
+    change (if l.minSel i then min _ p x this i else max _ p x this i) ≠ _ at hi
     simp  [advance, show xorBit l.j = this by rfl]
-    rcases le_total F x i <| x <| this i  <;> cases he : l.minSel i <;>
+    rcases le_total F x i p x this i  <;> cases he : l.minSel i <;>
       simp_all <;> exact Ne.symm hi
     have : Function.Involutive f
     intro
@@ -116,8 +116,8 @@ theorem sort_perm : V List.ofFn F sort x Perm <| List.ofFn x := by
     exact (by
       funext i
       change _ = x F f i
-      grind: advance x l=x ∘ this.toPerm) ▸ this.toPerm.ofFn_comp_perm x: V List.ofFn G advance x l
-          Perm <| List.ofFn x)
+      grind: advance x l=x ∘ this.toPerm) ▸ this.toPerm.ofFn_comp_perm x: List.ofFn G advance x l K
+          Perm List.ofFn x)
 
 /-!
 # Boolean bitonic sequences

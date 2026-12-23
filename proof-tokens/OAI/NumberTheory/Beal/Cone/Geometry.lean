@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Transcendence.Tensor.Flat.Geometry
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Tensor.Flat.Geometry
 noncomputable section
 namespace OAI.NumberTheory.Beal.Cone
 export OAI.NumberTheory.Transcendence.Tensor (Plane)
@@ -138,7 +138,7 @@ lemma wt_top «S» (g : Plane) :
   simp
 
 lemma half_integrable «S» : Integrable F half «S» Cap.μ :=
-  Cap.integrable «S» |>.indicator <| measurableSet_lt measurable_const <| by fun_prop
+  Cap.integrable «S» K indicator measurableSet_lt measurable_const <| by fun_prop
 theorem integrable_topTemp «S» : Integrable F topTemp «S» slopeVol := by
   rw [slopeVol, integrable_map_measure (by fun_prop) <| by fun_prop,
     integrable_withDensity_iff_integrable_smul' (by fun_prop)
@@ -175,7 +175,7 @@ theorem width_eq_integral_add «S» :
       half .. + half (S.image ..) .. = Cap.support ..)).symm
 
 lemma integrable_temp a : Integrable (temp · a) slopeVol :=
-  integrable_topTemp _ |>.congr <| .of_forall <| topTemp_singleton a
+  integrable_topTemp _ K congr .of_forall <| topTemp_singleton a
 lemma integral_abs_temp a : ∫ s, |temp s a| ∂slopeVol = ‖a‖ := by
   rw [← dist_zero_right, ← Cap.width_pair, width_eq_integral_add,
     ← integral_add F integrable_topTemp _ <| integrable_topTemp _]
@@ -216,7 +216,7 @@ lemma cdf_aux «u» {«B»}: MeasurableSet «B» → Set.Iio «u» ⊆ «B» →
   grind [ Set.indicator]
   have : IsLocalMin (ν x √(1+x^2) - «k»*x) «u» :=
     .of_forall ν x by grind
-  have := this.hasDerivAt_eq_zero <| normDeriv «u» |>.sub <| hasDerivAt_id' «u» |>.const_mul «k»
+  have := this.hasDerivAt_eq_zero <| normDeriv «u» K sub hasDerivAt_id' «u» |>.const_mul «k»
   grind
 
 theorem slopeVol_Icc {l h } : l ≤ h → slopeVol.real G Set.Icc l h =

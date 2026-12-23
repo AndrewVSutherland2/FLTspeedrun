@@ -1,6 +1,6 @@
-import OAI.NumberTheory.Beal.LocalModel.Construction
-import OAI.NumberTheory.Beal.ScaledModel
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.ScaledModel
+import OAI.NumberTheory.Beal.LocalModel.Construction
 
 /-! Constructor for zoom laboratories. -/
 
@@ -9,12 +9,12 @@ open NumberField  Filter Topology
   Classical
 namespace OAI.NumberTheory.Beal.ScaledModel
 open Cone
-variable {K : Type} [Field K] [NumberField K]
+variable {«K» : Type} [Field «K»] [NumberField «K»]
   (v κ)
   {«B» : Type} [Field «B»] [CharZero «B»]
-  (emb : K →+* «B»)
+  (emb : «K» →+* «B»)
 open RingOfIntegers
-def makeBase  := Finset.univ.image (emb <| basis K ·)
+def makeBase  := Finset.univ.image (emb <| basis «K» ·)
 
 variable (hq)
 
@@ -41,9 +41,9 @@ def ofPrices {I } («u» : Ultrafilter I) («P» : I → PriceAt «B») (b t : I
   bt_eq
   av_emb
   emb_mem x i j := by
-    let := emb.comp <| algebraMap F 𝓞 K K
+    let := emb.comp <| algebraMap F 𝓞 «K» «K»
     change this x ∈ _
-    rw [← basis K |>.sum_repr x, map_sum]
+    rw [← basis «K» |>.sum_repr x, map_sum]
     apply Subring.sum_mem
     intro i hi
     rw [map_zsmul]

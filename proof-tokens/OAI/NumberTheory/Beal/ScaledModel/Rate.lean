@@ -1,12 +1,12 @@
-import OAI.M178
-import OAI.NumberTheory.Beal.ScaledModel
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.ScaledModel
+import OAI.NumberTheory.Beal.Degree.Rear
 namespace OAI.NumberTheory.Beal
 open OAI.NumberTheory.Transcendence.Arith   Real
-theorem ScaledModel.rate {K } [Field K] [NumberField K]
-    {v : FinPlace K} {κ } (L : ScaledModel v κ) : Degree.Rate L.u L.lab L.b := by
-  obtain ⟨«C»,hC⟩ := exists_gt <| κ * -log _
+theorem ScaledModel.rate {«K» } [Field «K»] [NumberField «K»]
+    {v : FinPlace «K»} {κ } (L : ScaledModel v κ) : Degree.Rate L.u L.lab L.b := by
+  obtain ⟨«C»,hC⟩ := exists_gt <| κ *  _
   use L.tendsto_b, «C»
-  filter_upwards [L.tendsto_bt.mul_const _ |>.eventually <| ge_mem_nhds hC] with i hi
-  rwa [← map_natCast L.emb, L.av_emb, log_rpow <| v.abv.pos <| Nat.cast_ne_zero.mpr
+  filter_upwards [L.tendsto_bt.mul_const _ K eventually ge_mem_nhds hC] with i hi
+  rwa [← map_natCast L.emb, L.av_emb, log_rpow p v.abv.pos Nat.cast_ne_zero.mpr
     v.resPrime.prop.ne_zero, ← mul_neg, ← mul_assoc]

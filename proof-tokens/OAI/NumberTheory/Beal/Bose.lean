@@ -1,7 +1,7 @@
-import OAI.NumberTheory.Beal.Bose.SeedBasic
-import OAI.NumberTheory.Beal.Bose.Shears
-import OAI.NumberTheory.Beal.Profile.Covers
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Bose.Shears
+import OAI.NumberTheory.Beal.Bose.SeedBasic
+import OAI.NumberTheory.Beal.Profile.Covers
 
 noncomputable section
 namespace OAI.NumberTheory.Beal
@@ -11,9 +11,9 @@ namespace Seed
 /-- Binary entropy of the bit revealing the duplicate. -/
 def bitFee (q : ℕ)  := Real.negMulLog q⁻¹ + Real.negMulLog (1 - (q : ℝ)⁻¹)
 /-- Upper bound for the shortfall when testing a power query on the common seed. -/
-def loss p h b s   :=
+def loss «p» h b s   :=
   if p.val < cutoff b then
-    boseCost h M G q p F cutoff b s + max h 0 * bitFee G q p F cutoff b
+    boseCost h M G q «p» F cutoff b s + max h 0 * bitFee G q «p» F cutoff b
   else
     boseCost h s
 end Seed
@@ -31,14 +31,14 @@ def zoom b   :=
   if OVal b then cdf «F» |>.measure.map (b / ·) else 0
 end BoseDist
 
-variable {«B»} [Field «B»] [CharZero «B»] {p}
+variable {«B»} [Field «B»] [CharZero «B»] {«p»}
 namespace LocalModel
-variable (L : LocalModel «B» p)
+variable (L : LocalModel «B» «p»)
 /-- Radial Bose measure in a sector, at zoom parameter `b`. -/
 def «μ» (I : Sector) : ℝ → Measure ℝ := BoseDist.zoom (L.pot I · 1)
 
 /-- Query laws. -/
-structure QueryLaws (L : LocalModel «B» p)  where
+structure QueryLaws (L : LocalModel «B» «p»)  where
   shift_query {I «S» a c s} (hs : Z s) d :
     (L.query I «S» a c s).shift d = L.query I «S» B a d B c d s
   res_query {I «J» «S» a c s}: Z s → «J» ≤ I → (L.query I «S» a c s).res «J» = L.query «J» «S» a c s
@@ -79,13 +79,13 @@ structure QueryLaws (L : LocalModel «B» p)  where
       <| Asymptotic.const _ <| C F Nat.card Y 1 * s
 
 /-- Single-lab laws. -/
-structure BoseLaws (L : LocalModel «B» p)  extends QueryLaws L where
+structure BoseLaws (L : LocalModel «B» «p»)  extends QueryLaws L where
   μ_le_logHaar I b :
     L.μ I b ≤ logHaar
   μ_Ici_lt_top I b {r} : OVal r → L.μ I b F Set.Ici r < ∞
   μ_mul I b {t} : OVal t → L.μ I M b t = Measure.map (t * ·) G L.μ I b
-  μ_split {I «J» K } (h : I.Split «J» K) b :
-    L.μ I b = L.μ «J» b + L.μ K b
+  μ_split {I «J» «K» } (h : I.Split «J» «K») b :
+    L.μ I b = L.μ «J» b + L.μ «K» b
   integrable_hinge I b h {s} : OVal s → Integrable (ν r max C h cap s r 0) G L.μ I b
   cap_ask I a h {s b} : OVal b → OVal s → (L.ask I a B a F up h <| s/b).«cap» a =
       Asymptotic.const _ (∫ r, max C h cap s r 0 ∂L.μ I b)
@@ -94,18 +94,18 @@ structure BoseLaws (L : LocalModel «B» p)  extends QueryLaws L where
     (L.ask I 0 F up h s).«cap» 0 ≤
       (L.ask I 0 F up h s |>.read μ i x L.red i <| emb <| Seed.value A x :
         Read L.series k Env.atom I <| Seed b).cost +
-          Asymptotic.const _ (Seed.loss p h b s)
+          Asymptotic.const _ (Seed.loss «p» h b s)
 end LocalModel
 
 /-- Law class: query principles, radial measure and common seed. -/
 class Bose  where
-  laws {«B» : Type} [Field «B»] [CharZero «B»] {p} (L : LocalModel «B» p) : L.BoseLaws
-  tends_μ {«B» : Type} [Field «B»] [CharZero «B»] {p} {«Z» : Type} {z b}
-      (L : «Z» → LocalModel «B» p) I (hb : Tendsto b z atTop)
+  laws {«B» : Type} [Field «B»] [CharZero «B»] {«p»} (L : LocalModel «B» «p») : L.BoseLaws
+  tends_μ {«B» : Type} [Field «B»] [CharZero «B»] {«p»} {«Z» : Type} {z b}
+      (L : «Z» → LocalModel «B» «p») I (hb : Tendsto b z atTop)
       {f } : Integrable f logHaar → Tendsto (ν i ∫ r, f r ∂ V L i «μ» I F b i) z (𝓝 <| I.mass
           * ∫ r, f r ∂logHaar)
-  tends_seed_loss {«Z» : Type} {z } p h {b s : «Z» → ℝ} (hb : Tendsto b z atTop)
-      {c} : OVal c → (tail i z c ≤ b i * s i) → Tendsto (ν i Seed.loss p h F b i <| s i) z
+  tends_seed_loss {«Z» : Type} {z } «p» h {b s : «Z» → ℝ} (hb : Tendsto b z atTop)
+      {c} : OVal c → (tail i z c ≤ b i * s i) → Tendsto (ν i Seed.loss «p» h F b i <| s i) z
           F 𝓝 0
 
-theorem LocalModel.bose [Bose] (L : LocalModel «B» p) : L.BoseLaws := Bose.laws L
+theorem LocalModel.bose [Bose] (L : LocalModel «B» «p») : L.BoseLaws := Bose.laws L

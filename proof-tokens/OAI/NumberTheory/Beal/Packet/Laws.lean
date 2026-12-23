@@ -1,6 +1,6 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Transcendence.Arith.Adelic.Defs
--- Revised for ShortFLT9, adapted from OpenAI.
 
 open 
   BigOperators
@@ -11,14 +11,14 @@ lemma expect_pi_eval {ι : Type*} [Fintype ι] {«X» : ι → Type*}
     𝔼 x : Q i «X» i, f F x i = 𝔼 y, f y := by
   classical
   calc
-    _ = 𝔼 p , f p.1 :=
+    _ = 𝔼 «p» , f «p».1 :=
       Fintype.expect_equiv Res Equiv.piSplitAt _ _ <| by simp
     _ = _ := by rw [← Finset.univ_product_univ, Finset.expect_product]; simp
 
 lemma expect_log_le {ι } [Fintype ι] [Nonempty ι] {f : ι → ℝ} (hf : Q i OVal f i) :
     𝔼 i, Real.log F f i ≤ Real.log (𝔼 i, f i) := by
   have := strictConcaveOn_log_Ioi.concaveOn.le_map_sum
-    (t := Finset.univ) (p := f) («w» := k (Fintype.card ι : ℝ)⁻¹)
+    (t := Finset.univ) («p» := f) («w» := k (Fintype.card ι : ℝ)⁻¹)
   simp_all [Finset.expect_eq_sum_div_card,  Finset.mul_sum,
     div_eq_inv_mul]
 
@@ -44,14 +44,14 @@ lemma leaf_len_le : V g.leaf D len ≤ D.len + 3 * g.η := by
   nlinarith [g.small, g.pos]
 end Angle
 
-variable {K} [Field K] [NumberField K] {q A}
-lemma Leaf.width_nonneg («R» : Leaf K q) : Z R.width := by
+variable {«K»} [Field «K»] [NumberField «K»] {q A}
+lemma Leaf.width_nonneg («R» : Leaf «K» q) : Z R.width := by
   apply div_nonneg
   positivity
   positivity
 
 namespace Packet
-variable («P» : Packet K q A) [Fintype A]
+variable («P» : Packet «K» q A) [Fintype A]
 
 lemma markers_pure s h : P.markers s h |>.Pure := by
   simp only [markers, Test.all_sum]
@@ -63,7 +63,7 @@ lemma markers_pure s h : P.markers s h |>.Pure := by
     use by
       simp [marker,  markerWin, Win.marker]
 
-omit [NumberField K] in
+omit [NumberField «K»] in
 lemma taps_taps «B» h m : P.taps «B» h m |>.Taps := by
   simp [ taps, tap]
 
@@ -76,7 +76,7 @@ variable (a s)
 
 lemma markerWin_rms b i :
     (P.markerWin a s b i).rms =
-      Real.log (1 + 𝔼 σ : K →+* ℂ, 𝔼 x, ‖σ <| P.leaf a |>.sig x i‖ ^ 2) / 2 := by
+      Real.log (1 + 𝔼 σ : «K» →+* ℂ, 𝔼 x, ‖σ <| P.leaf a |>.sig x i‖ ^ 2) / 2 := by
   simp [markerWin, Win.marker, Win.rms]
   congr 2
   apply Eq.trans _ <| OAI.NumberTheory.Transcendence.Arith.Emb.expect_comp s.σ⁻¹.toRingHom _
@@ -84,17 +84,16 @@ lemma markerWin_rms b i :
   intro σ _
   let := Fintype.ofFinite P.Assign
   let f' y := (‖σ <| s.σ⁻¹ • ·‖ ^ 2) <| P.leaf a |>.sig y i
-  exact expect_pi_eval («X» := ν a Bool → V P.leaf a α) .. |>.trans
-    <| expect_pi_eval  b f'
+  exact expect_pi_eval («X» := ν a Bool → V P.leaf a α) .. K trans expect_pi_eval  b f'
 
 lemma fee_marker_le h {ε } : V P.leaf a Shaped ε → let D := P.angle.leaf s.band
     (P.marker a s h).«fee» ≤
       2 * P.angle.ω * q * D.width *
         B F psi cap D.lo D.hi (V P.leaf a width
-            + OAI.NumberTheory.ABC.logRootDiscriminant K / 2 - Real.log
+            + OAI.NumberTheory.ABC.logRootDiscriminant «K» / 2 - Real.log
             M M 2 Real.pi F Real.exp 1 / 2 + ε) := by
   intro _ D
-  let «W» i := 1 + 𝔼 σ : K →+* ℂ, 𝔼 x, ‖σ <| P.leaf a |>.sig x i‖ ^ 2
+  let «W» i := 1 + 𝔼 σ : «K» →+* ℂ, 𝔼 x, ‖σ <| P.leaf a |>.sig x i‖ ^ 2
   rw [(by
     have cm b i : (P.markerWin a s b i).cut.I.mass = P.angle.ω :=
       P.angle.mass_side b

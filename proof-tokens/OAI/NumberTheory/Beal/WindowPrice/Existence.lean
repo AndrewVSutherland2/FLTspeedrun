@@ -1,21 +1,21 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.WindowPrice.Grid
 import OAI.NumberTheory.Beal.WindowProtocol.Main
--- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice
 open Cone OAI.NumberTheory.Transcendence.Arith Mean
-variable {K } [Field K]
+variable {«K» } [Field «K»]
 /-! ## Averaging prices and transferring affine bounds -/
 
 namespace TestPrice
-variable {ι } (p : Mean ι) (b : ι → TestPrice K)
-def mean : TestPrice K where
-  cost t := p ν i b i |>.cost t
+variable {ι } («p» : Mean ι) (b : ι → TestPrice «K»)
+def mean : TestPrice «K» where
+  cost t := «p» ν i b i |>.cost t
 
-variable [pr : Profiles] [NumberField K] {v κ } {b}
+variable [pr : Profiles] [NumberField «K»] {v κ } {b}
 variable (h : Q i V b i At v κ)
 include h in
-lemma cost_bdd {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Test K A) :
+lemma cost_bdd {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Test «K» A) :
     Bdd ν i b i |>.cost t := by
   obtain ⟨c, hc⟩ := t.exists_ub ..
   apply Bdd.of_interval  ν i h i |>.cost_nonneg t
@@ -24,7 +24,7 @@ lemma cost_bdd {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Tes
     h i |>.cost_le_of_ub (t := t)  (t' := 0)
       ν L by tauto
 
-lemma Aff.mean_info {f } : Aff f → (Q i b i |>.At v κ) → f (mean p b) = p (f <| b ·)
+lemma Aff.mean_info {f } : Aff f → (Q i b i |>.At v κ) → f (mean «p» b) = «p» (f <| b ·)
     ∧ Bdd (f <| b ·) :=
   by
   intro hf h
@@ -42,19 +42,19 @@ lemma Aff.mean_info {f } : Aff f → (Q i b i |>.At v κ) → f (mean p b) = p (
     exact «u».2.smul _
 
 include h in
-lemma mean_transfer : mean p b |>.Transfer b := by
+lemma mean_transfer : mean «p» b |>.Transfer b := by
   refine ⟨names hf hg he J⟩
-  obtain _ := hf.mean_info p h
-  obtain _ := hg.mean_info p h
+  obtain _ := hf.mean_info «p» h
+  obtain _ := hg.mean_info «p» h
   grind [p.mono]
 
 include h in
-def mean_at := mean_transfer p h |>.trans h
+def mean_at := mean_transfer «p» h |>.trans h
 end TestPrice
 
 namespace Pool
-variable [NumberField K] {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
-  {e : K →+* «F»} {«S» : Gauss.System e} («Z» : Gauss.Zoom «S»)
+variable [NumberField «K»] {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
+  {e : «K» →+* «F»} {«S» : Gauss.System e} («Z» : Gauss.Zoom «S»)
   (v₀) {κ : ℝ}
 /-- Cold lab at given scale. -/
 def frozen (g : Factor)  := Z.coldLab v₀ |>.scale g.val g.property
@@ -71,7 +71,7 @@ lemma thermal_at [Profiles] v (hk : OVal κ) g :
 
 section
 variable [pr : Profiles]
-def frame : Frame K := by
+def frame : Frame «K» := by
   use TestPrice.mean factorMean (frozen «Z» v₀ · |>.testPrice), μ v «k» if hk : OVal «k» then
     TestPrice.mean factorMean
         <| thermal «Z» v hk else V Z.coldLab v testPrice, v₀, Factor, frozen «Z» v₀,
@@ -79,7 +79,7 @@ def frame : Frame K := by
   intro v «k» hk
   exact dite_eq_left hk ▸ TestPrice.mean_at _ W thermal_at «Z» v hk
 
-variable {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Test K A)
+variable {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Test «K» A)
 /-- product formula gap for a test, before fee. -/
 def gap s (hk : OVal κ) g   :=
   fee v  s v.place.weight * ((frozen «Z» v₀ g).testPrice.cost t - (thermal «Z» v hk g).cost t)
@@ -93,7 +93,7 @@ lemma W_cost v (hk : OVal κ) :
 end
 
 variable {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»}
-  {D} [Fintype D] («P» : Mux K A Unit D 1)
+  {D} [Fintype D] («P» : Mux «K» A Unit D 1)
   [Costs] [Bose] [Profiles] (hs : S.Valid)
 /-! ## Single-scale properties -/
 
@@ -153,9 +153,8 @@ lemma final_gap «V» (hc : t.Covered «V») (hk : OVal κ) :
       have h0 {v } {«k» } (L : ScaledModel v «k») :
           (P.grid ..).cost L 0 =
             S s (P.stretch _).cost .. := P.cost_grid g L 0 n
-      have := Z.sheet Res P.grid hs v₀  (m.win _ hc ·.1) hk |>.trans
-        <| add_le_add G sub_le_sub (by
-        refine P.cost_grid g _ F P.discount κ n |>.trans_le <| Finset.sum_le_sum μ s _ J
+      have := Z.sheet Res P.grid hs v₀  (m.win _ hc ·.1) hk K trans add_le_add G sub_le_sub (by
+        refine P.cost_grid g _ F P.discount κ n K trans_le Finset.sum_le_sum μ s _ J
         rw [stretch ..]
         exact mul_le_mul_of_nonneg_left G m.discount_le _ hk.le (P.factor ..).property.le : (P.grid
           ..).cost .. ≤
@@ -197,8 +196,8 @@ theorem literal : t.Literal → X frame «Z» v₀ OK t := by
 end Pool
 
 theorem from_inputs [Cone.Costs] [Degree.PenaltyTheory] [UnivBose] [Profiles]
-    [Bose] (g : Gauss.Existence) K [Field K] [NumberField K] : Nonempty <| System K := by
-  have := Algebra.IsAlgebraic.trans ℚ K <| AlgebraicClosure K
-  obtain ⟨«S», hs⟩ := g <| algebraMap K <| AlgebraicClosure K
+    [Bose] (g : Gauss.Existence) «K» [Field «K»] [NumberField «K»] : Nonempty <| System «K» := by
+  have := Algebra.IsAlgebraic.trans ℚ «K» <| AlgebraicClosure «K»
+  obtain ⟨«S», hs⟩ := g <| algebraMap «K» <| AlgebraicClosure «K»
   obtain ⟨«Z»⟩ := Gauss.exists_zoom «S»
-  exact Pool.frame .. |>.reduce k Pool.literal «Z» (Classical.ofNonempty : PPlace K 2).val hs
+  exact Pool.frame .. |>.reduce k Pool.literal «Z» (Classical.ofNonempty : PPlace «K» 2).val hs

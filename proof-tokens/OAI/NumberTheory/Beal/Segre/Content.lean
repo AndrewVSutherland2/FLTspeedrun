@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Beal.Segre.Twin
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Segre.Twin
 namespace OAI.NumberTheory.Beal.Segre
 open Finset
 variable {«R»} [CommRing «R»] {n}
@@ -31,15 +31,15 @@ theorem synthesize (D : Subring «R») x
     cases b <;> omega
   choose a ha hmin using ν b exists_min_image _ id F large b
   simp only [mem_filter, mem_univ, true_and, id_eq] at ha hmin
-  let «u» (p : Bool × Fin n) := «k» p - if p.2 = a p.1 then 1 else 0
-  let bump (c : Bool → Fin n) (p : Bool × Fin n) := «u» p + if p.2 = c p.1 then 1 else 0
+  let «u» («p» : Bool × Fin n) := «k» «p» - if «p».2 = a «p».1 then 1 else 0
+  let bump (c : Bool → Fin n) («p» : Bool × Fin n) := «u» «p» + if «p».2 = c «p».1 then 1 else 0
   have hk : bump a = «k» := by ext ⟨b,i⟩; grind
   have total c b : S i bump c (b,i) = u (S i «u» (b,i)) := by simp [bump, sum_add_distrib]
   rw [← hk, total, total] at hd
   have hbase := ih «u» (by omega)
   -- Adding one copy drops the weight by L. The two selected drops
   -- together are smaller than the drop from any earlier index.
-  let L p := «w» F «u» p - «w» u F «u» p
+  let L «p» := «w» F «u» «p» - «w» u F «u» «p»
   have drop c : pen F bump c + S b L (b,c b) = pen «u» := by
     rw [show (S b L (b,c b)) = S b S i if i = c b then L (b,i) else 0 by simp]
     simp only [pen, ← sum_add_distrib]

@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Transcendence.Arith.Place.FixedEmbedding
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Arith.Place.FixedEmbedding
 noncomputable section
 namespace OAI.NumberTheory.Beal
 @[ext] structure Band where
@@ -58,29 +58,29 @@ theorem mem_scale : r ∈ I.scale c hc ↔ r/c ∈ I := by
   ext <;> simp
 end Band
 
-variable (p : ℕ) [Fact p.Prime]
+variable («p» : ℕ) [Fact p.Prime]
 /-- An approximate derivation. -/
 structure Jet where
-  D : PadicAlgCl p → ℂ_[p]
+  D : PadicAlgCl «p» → ℂ_[«p»]
   add x y : ‖D B x y - D x - D y‖ ≤ max ‖x‖ ‖y‖
   mul x y : ‖D M x y - x * D y - y * D x‖ ≤ ‖x‖ * ‖y‖
 variable {«E» } [Norm «E»] (x : «E») (c : ℝ)
 /-- The ordinary valuation is bounded below, in units of primes. -/
-def VBound := ‖x‖ ≤ p ^ (-c)
+def VBound := ‖x‖ ≤ «p» ^ (-c)
 
 /-- The ordinary valuation equals this value, in units of primes. -/
-def VExact := ‖x‖ = p ^ (-c)
+def VExact := ‖x‖ = «p» ^ (-c)
 
-variable {p}
+variable {«p»}
 /-- Jet estimates. -/
-structure JBound (x : PadicAlgCl p) c d  where
-  val : VBound p x c
-  der (j : Jet p) : VBound p F j.D x d
+structure JBound (x : PadicAlgCl «p») c d  where
+  val : VBound «p» x c
+  der (j : Jet «p») : VBound «p» F j.D x d
 
 /-- Jet estimates where ordinary valuation is exact. -/
-structure JExact (x : PadicAlgCl p) c d  where
-  val : VExact p x c
-  der (j : Jet p) : VBound p F j.D x d
+structure JExact (x : PadicAlgCl «p») c d  where
+  val : VExact «p» x c
+  der (j : Jet «p») : VBound «p» F j.D x d
 end OAI.NumberTheory.Beal
 
 namespace OAI.NumberTheory.Beal.Spectral
@@ -98,7 +98,7 @@ structure Flag where
   c_nonneg : Z c
   d_le : d ≤ c
 
-variable {K : Type} [Field K] [NumberField K]
+variable {«K» : Type} [Field «K»] [NumberField «K»]
 namespace Flag
 variable («F» : Flag)
 abbrev α := F.mat 0
@@ -107,9 +107,9 @@ variable {«R» } [Ring «R»] (z : Fin 2 → «R»)
 def cross := F.α 0 * z 1 - F.α 1 * z 0
 def pivot := z 0 * F.β 1 - z 1 * F.β 0
 def slope {«R» } [Field «R»] (z : Fin 2 → «R»)  := F.cross z / F.pivot z
-def FitsLocal {p } [Fact p.Prime] (z : Fin 2 → PadicAlgCl p)  :=
-  F.pivot z ≠ 0 ∧ JBound F F.slope z cap F.c F log p cap F.d F log p
-def Fits (v : FinPlace K) z   :=
+def FitsLocal {«p» } [Fact p.Prime] (z : Fin 2 → PadicAlgCl «p»)  :=
+  F.pivot z ≠ 0 ∧ JBound F F.slope z cap F.c F log «p» cap F.d F log «p»
+def Fits (v : FinPlace «K») z   :=
   F.pivot z ≠ 0 ∧ JBound w v.embedding F.slope z
     cap F.c F log v.resPrime.val cap F.d F log v.resPrime.val
 
@@ -127,12 +127,12 @@ def «fee» «M»   :=
 def Null  := F.w = 0 ∧ F.c = 0 ∧ F.d = 0
 end Flag
 variable (band : Band)
-def Stable (flag : FinPlace K → Flag)  :=
-  ∃ ρ > band.width, ∀ z : Fin 2 → K, z ≠ 0 →
+def Stable (flag : FinPlace «K» → Flag)  :=
+  ∃ ρ > band.width, ∀ z : Fin 2 → «K», z ≠ 0 →
     ρ ≤ ∑ᶠ v, v.place.weight *
         if V flag v cross z = 0 then - V flag v «w» /2 else V flag v «w» /2
 
-def delta (v : FinPlace K) (z : Fin 2 → K)  := -log G max w v.abv z 0 w v.abv z 1
+def delta (v : FinPlace «K») (z : Fin 2 → «K»)  := -log G max w v.abv z 0 w v.abv z 1
 
 /-- Sensor comparison fee after Gaussian normalization. -/
 def theta :=
@@ -142,30 +142,30 @@ def theta :=
 
 /-- Input data for the spectral inequality. Includes padding: the
 rows not targeted by slots may be arbitrary, with two zero rows. -/
-structure Input K [Field K] [NumberField K] where
+structure Input «K» [Field «K»] [NumberField «K»] where
   band : Band
-  x : Fin 2 → 𝓞 K
+  x : Fin 2 → 𝓞 «K»
   x_ne_zero : x ≠ 0
-  flag : FinPlace K → Flag
+  flag : FinPlace «K» → Flag
   fits : Q v flag v |>.Fits v (x ·)
   stable : Stable band flag
   finite : {v | ¬ V flag v Null}.Finite
   m : ℕ
-  L : Matrix _ _ <| 𝓞 K
-  slot : Gal(K/ℚ) → Fin m ⊕ Fin 2
+  L : Matrix _ _ <| 𝓞 «K»
+  slot : Gal(«K»/ℚ) → Fin m ⊕ Fin 2
   slot_eq : R τ i L F slot τ i = τ F x i
   Ldummy : R i j L F .inr i j = 0
   narrow : band.hi ≤ 2 * band.lo
 
 namespace Input
-variable (s : Input K)
+variable (s : Input «K»)
 abbrev Rows := Fin s.m ⊕ Fin 2
-def Xi (σ : K →+* ℂ)  :=
+def Xi (σ : «K» →+* ℂ)  :=
   let := s.L.map (σ ·)
   1 + thisᴴ * this
 
 def j  := 𝔼 σ , log ‖ V s.Xi σ det‖ / 2
-variable (v : FinPlace K)
+variable (v : FinPlace «K»)
 def «S» := 𝔼 σ , V s.flag v «fee» F s.Xi σ
 def δ := delta v (s.x ·)
 def Bound  :=
@@ -176,5 +176,5 @@ end Input
 
 /-- The spectral inequality interface. -/
 def SpectralInequality  :=
-  ∀ {K } [Field K] [NumberField K] [IsGalois ℚ K] [IsTotallyComplex K]
-    (s : Input K), s.Bound
+  ∀ {«K» } [Field «K»] [NumberField «K»] [IsGalois ℚ «K»] [IsTotallyComplex «K»]
+    (s : Input «K»), s.Bound

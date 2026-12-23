@@ -1,6 +1,6 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Profile.Covers
 import OAI.NumberTheory.Beal.WindowPrice.Test
--- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 /-!
 # Successive bands for multiplexing
@@ -20,7 +20,7 @@ theorem ratio_lt «B» : ratio «B» < 1 := div_lt_one B.hi_pos |>.mpr B.lt
 
 /-- Band in slot number `j`. -/
 def bandAt (j : ℕ)  :=
-  B.scale (ratio «B»^j)⁻¹ <| inv_pos.mpr <| pow_pos F ratio_pos _ _
+  B.scale (ratio «B»^j)⁻¹ p inv_pos.mpr pow_pos F ratio_pos _ _
 end
 theorem bandAt_lo «B» j :
     X bandAt «B» j lo = B.lo / ratio «B»^j := by simp [bandAt, div_eq_inv_mul]
@@ -121,8 +121,8 @@ theorem radial_listen (ha : Z a) (hd : Z d) (hf : Radial 0 f) : Radial 0 <| list
       <| sub_le_self _ <| add_nonneg ha <| div_nonneg hd hr.le
 
 /-- Keeping either part of a measurable split preserves radial bounds. -/
-theorem radial_split (hf : Radial 0 f) {p } [DecidablePred p] : MeasurableSet {r | p r} →
-    Radial 0 ν r if p r then f r else 0 :=
+theorem radial_split (hf : Radial 0 f) {«p» } [DecidablePred «p»] : MeasurableSet {r | «p» r} →
+    Radial 0 ν r if «p» r then f r else 0 :=
   by
   intro hp
   apply hf.of_le W Measurable.ite hp hf.measurable measurable_const μ _ hr ite_nonneg F hf.le hr
@@ -139,11 +139,11 @@ theorem full_nonneg : Z c.full r := le_max_left ..
 theorem lid_le_line : c.lid r ≤ c.line j r :=
   Finset.inf'_le _ <| Finset.mem_univ j
 theorem cap_le_full : c.cap r ≤ c.full r := min_le_left ..
-theorem cap_le_line : c.cap r ≤ c.line j r := min_le_right .. |>.trans <| c.lid_le_line ..
+theorem cap_le_line : c.cap r ≤ c.line j r := min_le_right .. K trans c.lid_le_line ..
 theorem listen_cap : listen F c.level j F c.slope j c.cap r = 0 :=
   listen_eq_zero.mpr <| c.cap_le_line ..
 theorem measurable_full : Measurable c.full :=
-  measurable_const.max <| measurable_const.sub <| measurable_const.div measurable_id'
+  measurable_const.max p measurable_const.sub measurable_const.div measurable_id'
 theorem measurable_line : Measurable <| c.line j :=
   measurable_const.add <| measurable_const.div measurable_id'
 theorem measurable_lid : Measurable c.lid := by
@@ -162,11 +162,10 @@ theorem pivot_aux r : E n c.lid r = c.line G Fin.ofNat _ n r := by
   simp; assumption
 
 /-- A measurable pivot. -/
-def pivot r   := Fin.ofNat u N <| Nat.find <| c.pivot_aux r
+def pivot r   := Fin.ofNat u N p Nat.find c.pivot_aux r
 theorem lid_eq r : c.lid r = c.line F c.pivot r r := Nat.find_spec <| c.pivot_aux r
 theorem measurable_pivot : Measurable c.pivot :=
-  measurable_of_countable _ |>.comp
-    <| measurable_find c.pivot_aux
+  measurable_of_countable _ K comp measurable_find c.pivot_aux
       k measurableSet_eq_fun c.measurable_lid <| c.measurable_line _
 
 section
@@ -191,7 +190,7 @@ theorem line_nonneg (hr : OVal r) j : Z c.line j r :=
 theorem radial_full : Radial 0 c.full := P Radial.hinge h.Q
 theorem radial_cap : Radial 0 c.cap :=
   h.radial_full.of_le c.measurable_cap
-    (μ r hr le_min F c.full_nonneg r <| c.le_lid <| h.line_nonneg hr)
+    (μ r hr le_min F c.full_nonneg r p c.le_lid h.line_nonneg hr)
     μ r _ c.cap_le_full r
 
 theorem radial_resid : Radial 0 c.resid :=
@@ -238,7 +237,7 @@ structure Port N where
   slope : Fin N → ℝ
 
 namespace Port
-variable {N } (p : Port N) (c : Curve N)
+variable {N } («p» : Port N) (c : Curve N)
 def line (j : Fin N) (r : ℝ)  := p.level j + p.slope j / r
 
 section
@@ -273,7 +272,7 @@ theorem radial_channel : Radial 0 <| p.channel c lower j := by
   apply radial_split hc.radial_cap
   simp_rw [Set.ofPred_forall]
   exact .iInter k .iInter ν «k» .iInter k measurableSet_le c.measurable_cap
-      <| measurable_const.add <| measurable_const.div measurable_id'
+      p measurable_const.add measurable_const.div measurable_id'
 
 theorem depth_le (hr : OVal r) : p.depth c lower j r ≤ max 0 (c.cap r - p.line j r) :=
   max_le_max_left _ <| sub_le_sub_right (p.channel_le lower j hc hr) _
@@ -281,7 +280,7 @@ theorem depth_zero (hr : OVal r) (h : c.cap r ≤ p.line j r) :
     p.depth c lower j r = 0 := listen_eq_zero.mpr <| p.channel_le lower j hc hr |>.trans h
 end
 
-variable {p}
+variable {«p»}
   (hp : p.Valid)
 include hp
 theorem Valid.radial_depth (hc : c.Valid) : Radial 0 <| p.depth c lower j :=
@@ -336,11 +335,11 @@ bands; `page` says which sheet gets which slot. The alignment
 condition on `off` ensures that along each sensor we can shift the
 sheets vertically by successive large negative increments.
 -/
-structure Mux K [Field K] {«X» } (A : Env «X») («J» D : Type) (N : ℕ) where
+structure Mux «K» [Field «K»] {«X» } (A : Env «X») («J» D : Type) (N : ℕ) where
   off : «J» → ℝ
   off_pos : Q s OVal off s
   tap : «J» → TapList «X»
-  win : D → Win K A
+  win : D → Win «K» A
   base : D → Band
   start : D → ℝ
   start_gt : Q i N < start i
@@ -349,8 +348,8 @@ structure Mux K [Field K] {«X» } (A : Env «X») («J» D : Type) (N : ℕ) wh
   top : D → Fin N → ℝ
 
 namespace Mux
-variable {K} [Field K] {«X»} {A : Env «X»} {«J» D N}
-  («P» : Mux K A «J» D N)
+variable {«K»} [Field «K»] {«X»} {A : Env «X»} {«J» D N}
+  («P» : Mux «K» A «J» D N)
 variable (i )
 /-- Band for the given slot. -/
 def band (j : Fin N)  := Sensor.bandAt F P.base i j.val

@@ -1,16 +1,16 @@
-import OAI.NumberTheory.Beal.SpectralBound.Exchange
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.SpectralBound.Exchange
 noncomputable section
 namespace OAI.NumberTheory.Beal.SpectralBound
 open Calibration Spectral ProbeCalculus WindowPrice  Profile
   OAI.NumberTheory.Transcendence.Arith
   Classical BigOperators
-variable {K } [Field K] [NumberField K] {s : Input K} {q A } [Fintype A]
-  {«S» : State s q A} {v : FinPlace K}
+variable {«K» } [Field «K»] [NumberField «K»] {s : Input «K»} {q A } [Fintype A]
+  {«S» : State s q A} {v : FinPlace «K»}
 namespace Cell
 variable (L : ScaledModel v S.κ) (l : ℝ) (j : A × Fin q) (b)
 /-- One leaf window. -/
-def win : Letter s.m → Slot K → Read L.series k S.P.env :=
+def win : Letter s.m → Slot «K» → Read L.series k S.P.env :=
   μ i o S.P.markerWin (j.1,i) o b j.2 |>.read L F S.P.angle.leaf o.band l 0
 def live  :=
   Finset.univ.sup ν τ win L l j b w .inl .inl F s.slot τ mk τ S.band
@@ -21,21 +21,21 @@ def full  :=
 
 /-- Allowed capacity of each window after dividing by side mass. -/
 def limit («S» : State s q A) l := B s.band.len M 3 S.P.angle.η * l
-structure Plan d (coupon : Slot K → ℝ)  where
+structure Plan d (coupon : Slot «K» → ℝ)  where
   live_cost j b :
-    Afford (live L l j b) ⊥ <| S.P.angle.ω * (Module.finrank ℚ K * limit «S» l - d)
+    Afford (live L l j b) ⊥ <| S.P.angle.ω * (Module.finrank ℚ «K» * limit «S» l - d)
   use_coupon j b o : o.band.len = s.band.len → E i Afford (win L l j b i o) (live L l j b)
       <| S.P.angle.ω * (limit «S» l - coupon o)
 
 omit [Fintype A] in
-theorem length_limit (hl : Z l) (o : Slot K) : o.band.len = s.band.len →
+theorem length_limit (hl : Z l) (o : Slot «K») : o.band.len = s.band.len →
     V S.P.angle.leaf o.band len * l ≤ limit «S» l :=
   by
   intro hlen
   apply mul_le_mul_of_nonneg_right _ hl
   grind [S.P.angle.leaf_len_le]
 
-theorem win_save [L.WindowLaws] (hl : Z l) i (o : Slot K)
+theorem win_save [L.WindowLaws] (hl : Z l) i (o : Slot «K»)
     (hlen : o.band.len = s.band.len) {«B» g } (hg : Window 0 g) (hle : Q r OVal r → g r ≤
         V S.P.angle.leaf o.band up 0 l r)
     (hs : R «W» x W.Sees «B» x →
@@ -84,11 +84,11 @@ theorem bound [Nonempty A] :
     constructor
     intro x o i b «k»
     refine Finset.le_sup_of_le F Finset.mem_univ (x,«k») <| Finset.le_sup_of_le
-      F Finset.mem_univ b <| le_sup_of_le_left <| Finset.le_sup_of_le
+      F Finset.mem_univ b p le_sup_of_le_left Finset.le_sup_of_le
         F Finset.mem_univ o <| Finset.le_sup_of_le F Finset.mem_univ i le_rfl
     intro x τ b «k»
     refine Finset.le_sup_of_le F Finset.mem_univ (x,«k») <| Finset.le_sup_of_le
-      F Finset.mem_univ b <| le_sup_of_le_right <| Finset.le_sup_of_le
+      F Finset.mem_univ b p le_sup_of_le_right Finset.le_sup_of_le
         F Finset.mem_univ τ le_rfl : X shallow «S» l read L
             ≤ Finset.univ.sup ..) le_rfl)
   rw [Read.cost_bot, zero_add] at uc
@@ -105,9 +105,9 @@ end Plan
 end Cell
 
 open Cell
-variable {z m } {H } [IsGalois ℚ K] (L : ScaledModel v S.κ) [L.WindowLaws]
+variable {z m } {H } [IsGalois ℚ «K»] (L : ScaledModel v S.κ) [L.WindowLaws]
 section Far
-variable [JetAPI K]
+variable [JetAPI «K»]
 
 theorem far_lab [Nonempty A]: v ∉ z.small → Ready z «S» m H →
     S.cost L.testPrice G shallow «S» G Echo.depth s.band v.resPrime ≤
@@ -122,7 +122,7 @@ theorem far_lab [Nonempty A]: v ∉ z.small → Ready z «S» m H →
   exact Afford.many k win_full L _ j b hl _ _ <| s.band.len_scale _ S.κ_pos
   intro j b o hlen
   let τ := o.σ * frob v
-  use .inl <| .inl <| s.slot τ, win_save L _ j b hl _ o hlen
+  use .inl p .inl s.slot τ, win_save L _ j b hl _ o hlen
     (Echo.window _ S.κ_pos ..) (μ r _ Echo.le_old _ S.κ_pos ..) J
   intro «W» x hx
   have h := World.sees_finset_sup.mp hx |>.2 τ <| Finset.mem_univ _
@@ -144,7 +144,7 @@ theorem near_lab [Nonempty A] : Prepared z → v ∈ z.small → Ready z «S» m
   simpa using (by
     use μ j b by
       have hk := S.κ_pos
-      obtain ⟨p⟩ := hz.leaf _ hv L hk <| S.P.angle.side b
+      obtain ⟨«p»⟩ := hz.leaf _ hv L hk <| S.P.angle.side b
       let f i := S.P.sig (j.1, .inl <| .inl i) b j.2
       let y (_ : L.ι) x i := modO p.N <| f i x
       have ty : tail n L.U S.P.env.Typed _ <| y n :=
@@ -168,7 +168,7 @@ theorem near_lab [Nonempty A] : Prepared z → v ∈ z.small → Ready z «S» m
         exact p.supply _
           (k ha.typed <| .of_forall k S.P.typed_sig ..)
           (ν i ha.zero.map _) hp τ : P Afford
-          <| Module.finrank ℚ K * M S.P.angle.ω C Res limit M s.band.len z.low).trans
+          <| Module.finrank ℚ «K» * M S.P.angle.ω C Res limit M s.band.len z.low).trans
               <| Afford.base
             ty p.probe p.floor <| by rw [p.cap, Angle.mass_side]).weaken
       grind

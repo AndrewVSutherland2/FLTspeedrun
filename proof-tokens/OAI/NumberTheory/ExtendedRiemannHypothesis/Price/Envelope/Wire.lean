@@ -1,7 +1,7 @@
-import OAI.M242
+-- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Envelope.Score
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
 import OAI.NumberTheory.Transcendence.Schanuel.ThermalPrice.CompactSelection
--- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Wire calibration by concatenation
@@ -30,12 +30,12 @@ of candidates acted on by all translations.
 noncomputable section
 open OAI.NumberTheory.Transcendence Tensor
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis
-variable {K} [Field K]
-lemma wire_ne_zero «X» [Finite «X»] [Nonempty «X»] : wire «X» K ≠ 0 :=
-  Schanuel.TensorPrice.Raw.obj_ne.mp <| Schanuel.TensorPrice.Raw.edge_ne K () () «X»
+variable {«K»} [Field «K»]
+lemma wire_ne_zero «X» [Finite «X»] [Nonempty «X»] : wire «X» «K» ≠ 0 :=
+  Schanuel.TensorPrice.Raw.obj_ne.mp <| Schanuel.TensorPrice.Raw.edge_ne «K» () () «X»
 
 namespace FlexPrice
-variable {«S» «R»} {v : AbsoluteValue K ℝ} (p : FlexPrice «S» v)
+variable {«S» «R»} {v : AbsoluteValue «K» ℝ} («p» : FlexPrice «S» v)
 /-- Pull back a flexible price along a function on sites. -/
 def onSites (f : «R» → «S») : FlexPrice «R» v where
   val L «T» := p.val F L.map f «T»
@@ -48,8 +48,8 @@ def onSites (f : «R» → «S») : FlexPrice «R» v where
 end FlexPrice
 
 namespace Envelope
-variable {v : AbsoluteValue K ℝ} {H}
-lemma admissible_shift {p : FlexPrice Plane v} (hp : Admissible H p)
+variable {v : AbsoluteValue «K» ℝ} {H}
+lemma admissible_shift {«p» : FlexPrice Plane v} (hp : Admissible H «p»)
     z : Admissible H <| p.onSites (· + z) := by
   apply admissible_of_crude
   intro «X» _ L «T»
@@ -61,32 +61,32 @@ lemma admissible_shift {p : FlexPrice Plane v} (hp : Admissible H p)
   apply hp.2 this <| hs.image _ ..
   rw [Layout.supp_map]
   exact fun _ receipt _ hx he => Finset.mem_image.mpr receipt _ F hL hx he
-variable (H : ColdPrice K)
+variable (H : ColdPrice «K»)
 /-- Wire prices are attained in full. -/
-def WireTight (p : FlexPrice Plane v)  :=
+def WireTight («p» : FlexPrice Plane v)  :=
   ∀ a b «X» [Finite «X»] [Nonempty «X»],
-    p.val W Layout.wire a b «X» G wire «X» K = H.val W Layout.wire a b «X» G wire «X» K
+    p.val W Layout.wire a b «X» G wire «X» «K» = H.val W Layout.wire a b «X» G wire «X» «K»
 
 lemma val_wire a b «X» [Finite «X»] [Nonempty «X»] :
-    H.val W Layout.wire a b «X» G wire «X» K = ↑ M G dist a b w Real.log Nat.card «X» := by
+    H.val W Layout.wire a b «X» G wire «X» «K» = ↑ M G dist a b w Real.log Nat.card «X» := by
   rw [H.val_wire, Flat.Cap.width_pair]
 
 namespace Setting
 open Schanuel.ThermalPrice
-variable [NumberField K] («C» : Setting K) {«X»} [Finite «X»]
-def shift : Plane → C.Space → C.Space := names z p v mk _ admissible_shift V p v property z
-lemma balance_shift L («T» : «X» → K) p z :
-    C.balance L «T» G C.shift z p = C.balance (L.map (· + z)) «T» p := by
+variable [NumberField «K»] («C» : Setting «K») {«X»} [Finite «X»]
+def shift : Plane → C.Space → C.Space := names z «p» v mk _ admissible_shift V «p» v property z
+lemma balance_shift L («T» : «X» → «K») «p» z :
+    C.balance L «T» G C.shift z «p» = C.balance (L.map (· + z)) «T» «p» := by
   unfold balance gap
   rw [C.H.translation]
   rfl
 
 def scoreSystem : ScoreSystem Plane C.Space where
   shift := C.shift
-  base p := by
+  base «p» := by
     funext
     simp [shift,  FlexPrice.onSites, show (·) = id from rfl]
-  compose a b p := by
+  compose a b «p» := by
     funext
     simp [shift,  FlexPrice.onSites, ← Layout.map_comp]
   score := C.scores
@@ -98,25 +98,25 @@ def scoreSystem : ScoreSystem Plane C.Space where
   win := C.win
 
 variable («X») [Nonempty «X»]
-lemma wire_nonpos a b p v :
-    C.gap W Layout.wire a b «X» G wire «X» K v p ≤ 0 := by
+lemma wire_nonpos a b «p» v :
+    C.gap W Layout.wire a b «X» G wire «X» «K» v «p» ≤ 0 := by
   unfold gap
-  rw [sub_nonpos, ← WithBot.coe_le_coe, ← p v |>.val.val_eq_real _ <| wire_ne_zero «X»,
+  rw [sub_nonpos, ← WithBot.coe_le_coe, ← «p» v |>.val.val_eq_real _ <| wire_ne_zero «X»,
     ← C.H.val_eq_real _ <| wire_ne_zero «X»]
-  apply upper (p v).property.1
+  apply upper («p» v).property.1
   intro
   unfold wire; split <;> simp
 
-abbrev wireBal a b := C.balance W Layout.wire a b «X» <| wire «X» K
-lemma wireBal_nonpos a b p : C.wireBal «X» a b p ≤ 0 :=
+abbrev wireBal a b := C.balance W Layout.wire a b «X» <| wire «X» «K»
+lemma wireBal_nonpos a b «p» : C.wireBal «X» a b «p» ≤ 0 :=
   Finset.sum_nonpos k k mul_nonpos_of_nonneg_of_nonpos
     V Arith.Place.weight_pos _ le <| C.wire_nonpos ..
 
-lemma wire_chain a d p n :
-    C.wireBal «X» a (a + n • d) p ≤
-      ∑ i : Fin n, C.wireBal «X» a B a d G C.shift (i.val • d) p := by
-  have auxLemma {a b c } (h : dist a c = dist a b + dist b c) p :
-    C.wireBal «X» a c p ≤ C.wireBal «X» a b p + C.wireBal «X» b c p
+lemma wire_chain a d «p» n :
+    C.wireBal «X» a (a + n • d) «p» ≤
+      ∑ i : Fin n, C.wireBal «X» a B a d G C.shift (i.val • d) «p» := by
+  have auxLemma {a b c } (h : dist a c = dist a b + dist b c) «p» :
+    C.wireBal «X» a c «p» ≤ C.wireBal «X» a b «p» + C.wireBal «X» b c «p»
   have he x y : C.H.real W Layout.wire x y «X» .. =
       dist x y * Real.log ..
   rw [FlexPrice.real, val_wire]; rfl
@@ -132,8 +132,8 @@ lemma wire_chain a d p n :
     classical
     let := Fintype.ofFinite «X»
     rw [← WithBot.coe_le_coe]
-    simp  [← p v |>.val |>.val_eq_real _ <| wire_ne_zero «X», ← p v |>.val |>.val_tmul]
-    exact (p v |>.val).val_le_of_pull_contract _
+    simp  [← «p» v |>.val |>.val_eq_real _ <| wire_ne_zero «X», ← «p» v |>.val |>.val_tmul]
+    exact («p» v |>.val).val_le_of_pull_contract _
       (fun ((x, z), y) => ((x, y), (y, z))) G Function.const _ 1
       (k k k ν h receipt ⟨h.1.1, h.2⟩ h.2 h.1.2) Res Layout.pure_const
       (by simp) <| by simp [wire]) le_rfl
@@ -149,30 +149,30 @@ lemma wire_chain a d p n :
       rw [dist_self_add_right, dist_self_add_right, ← this, dist_add_right, dist_self_add_right,
         hnorm, hnorm]
       push_cast
-      rw [add_mul, one_mul]) p |>.trans <| add_le_add ih <| le_of_eq J
+      rw [add_mul, one_mul]) «p» K trans add_le_add ih <| le_of_eq J
     simp [C.balance_shift,  this]
 
 /-- Win on a test while simultaneously attaining wire prices. -/
 theorem exists_wire_tight {Y } [Finite Y] L
-    {«T» : Y → K} : «T» ≠ 0 → (Q y IsIntegral ℤ <| «T» y) → E p Z C.score L «T» p
-        ∧ Q v WireTight C.H V p v val :=
+    {«T» : Y → «K»} : «T» ≠ 0 → (Q y IsIntegral ℤ <| «T» y) → E «p» Z C.score L «T» «p»
+        ∧ Q v WireTight C.H V «p» v val :=
   by
   intro hT ht
-  obtain ⟨p, hp, sat⟩ := C.scoreSystem.saturate Res C.continuous_score
-    <| C.scoreSystem.score_approx <| C.score_mem L hT ht
-  use p, hp
+  obtain ⟨«p», hp, sat⟩ := C.scoreSystem.saturate Res C.continuous_score
+    p C.scoreSystem.score_approx C.score_mem L hT ht
+  use «p», hp
   intro v a b «J» _ _
-  rw [p v |>.val.val_eq_real _ <| wire_ne_zero «J», C.H.val_eq_real _ <| wire_ne_zero «J»,
+  rw [«p» v |>.val.val_eq_real _ <| wire_ne_zero «J», C.H.val_eq_real _ <| wire_ne_zero «J»,
     WithBot.coe_eq_coe]
   have := sat _ <| by
     refine receipt J Res C.continuous_balance C.wireBal_nonpos «J» a b
     obtain ⟨d, rfl⟩ : E d b = a + d := mk _ add_sub_cancel .. |>.symm
     intro ε hε
-    obtain ⟨n, hn, h⟩ := exists_nat_gt G max 0 cap M C.t F Price.arch G wire «J» K ε
+    obtain ⟨n, hn, h⟩ := exists_nat_gt G max 0 cap M C.t F Price.arch G wire «J» «K» ε
       |>.imp k max_lt_iff.mp
     have : NeZero n := ⟨(show OVal n from by exact_mod_cast hn).ne'⟩
     refine ⟨Fin n, inferInstance, inferInstance, ν i i.val • d, _,
-      C.score_mem W Layout.wire a (a + n • d) «J» F wire_ne_zero «J» J, ν p J⟩
+      C.score_mem W Layout.wire a (a + n • d) «J» F wire_ne_zero «J» J, ν «p» J⟩
     grind [wire, isIntegral_one, isIntegral_zero]
     rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     exact add_le_add Res C.wire_chain (div_lt_iff₀ hε |>.mp h).le

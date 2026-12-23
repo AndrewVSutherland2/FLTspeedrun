@@ -1,17 +1,17 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Asymptotic.Iteration
 import OAI.NumberTheory.Beal.LocalModel
 import OAI.SetTheory.CountableIncompleteness
--- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 open NumberField OAI.NumberTheory.Transcendence.Arith Filter Topology
 namespace OAI.NumberTheory.Beal
-variable {K : Type} [Field K] [NumberField K]
+variable {«K» : Type} [Field «K»] [NumberField «K»]
 /-- A zoom lab with limiting temperature `κ`. -/
-structure ScaledModel (v : FinPlace K) κ where
+structure ScaledModel (v : FinPlace «K») κ where
   /-- Arena field at each zoom index -/
   «B» : Type
   [field : Field «B»] [charZero : CharZero «B»]
-  emb : K →+* «B»
+  emb : «K» →+* «B»
   I
   /-- Outer (zoom) ultrafilter -/
   «u» : Ultrafilter I
@@ -24,10 +24,10 @@ structure ScaledModel (v : FinPlace K) κ where
   tendsto_bt : Tendsto (ν i b i * t i) «u» <| 𝓝 κ
   bt_eq (hκ : OVal κ) i : b i * t i = κ
   av_emb i x : V lab i av F emb x = v.abv x ^ t i
-  emb_mem (x : 𝓞 K) i j : emb x ∈ V lab i «S» j
+  emb_mem (x : 𝓞 «K») i j : emb x ∈ V lab i «S» j
 attribute [instance] ScaledModel.field ScaledModel.charZero
 namespace ScaledModel
-variable {v : FinPlace K} {κ} (L : ScaledModel v κ)
+variable {v : FinPlace «K»} {κ} (L : ScaledModel v κ)
 include L in
 theorem nonneg : Z κ := ge_of_tendsto' L.tendsto_bt ν i X mul_pos F L.b_pos i F L.t_pos i le
 
@@ -52,9 +52,9 @@ abbrev «R» := L.lab j.1 |>.«R» j.2
 abbrev red : L.B → L.R j := L.lab j.1 |>.red j.2
 
 /-- Global integers embedded at each stage -/
-def glob : 𝓞 K →+* L.R j :=
+def glob : 𝓞 «K» →+* L.R j :=
   L.lab j.1 |>.π j.2 |>.comp <|
     L.emb.comp _ |>.codRestrict _ ν x L.emb_mem ..
 
-@[simp] theorem red_emb (x : 𝓞 K) : L.red j F L.emb x = L.glob j x :=
+@[simp] theorem red_emb (x : 𝓞 «K») : L.red j F L.emb x = L.glob j x :=
   L.lab _ |>.red_of_mem _

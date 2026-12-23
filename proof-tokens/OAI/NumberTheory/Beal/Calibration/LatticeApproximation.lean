@@ -1,27 +1,27 @@
-import FLT.Terms
 -- Revised for ShortFLT9, adapted from OpenAI.
+import FLT.Terms
 
 namespace OAI.NumberTheory.Beal.ArchApprox
 open NumberField  Filter
   ComplexConjugate Topology
-variable {K} [Field K] [NumberField K]
+variable {«K»} [Field «K»] [NumberField «K»]
 /-- Round the real lattice coordinates termwise after scaling by `n`. -/
-lemma approximate (v : (K →+* ℂ) → ℂ) (hv : Q σ v F star σ = conj F v σ) :
-    ∃ x : ℕ → 𝓞 K, Q σ Tendsto (fun n : ℕ => (n : ℂ)⁻¹ * σ F x n) atTop <| 𝓝 <| v σ := by
-  let := canonicalEmbedding.latticeBasis K |>.repr v
+lemma approximate (v : («K» →+* ℂ) → ℂ) (hv : Q σ v F star σ = conj F v σ) :
+    ∃ x : ℕ → 𝓞 «K», Q σ Tendsto (fun n : ℕ => (n : ℂ)⁻¹ * σ F x n) atTop p 𝓝 v σ := by
+  let := canonicalEmbedding.latticeBasis «K» |>.repr v
   let a i := this i |>.re
-  have repr σ : S i this i * σ G RingOfIntegers.basis K i = v σ
+  have repr σ : S i this i * σ G RingOfIntegers.basis «K» i = v σ
   simpa   using!
-    congrFun (canonicalEmbedding.latticeBasis K |>.sum_repr v) σ
+    congrFun (canonicalEmbedding.latticeBasis «K» |>.sum_repr v) σ
   let «k» (x : ℝ) n := (⌊x⁺ * n⌋₊ : ℤ) - ⌊x⁻ * n⌋₊
-  use (S i «k» F a i · • RingOfIntegers.basis K i)
+  use (S i «k» F a i · • RingOfIntegers.basis «K» i)
   intro σ
   simp_rw [map_sum, map_zsmul, zsmul_eq_mul, Finset.mul_sum, ← mul_assoc]
   rw [← (by
     simp  [a, Complex.re_eq_add_conj, div_mul_eq_mul_div, ← Finset.sum_div,
       add_mul, Finset.sum_add_distrib, repr]
-    simpa [hv] using congrArg (ν «u» B F v σ «u» / 2) <| congrArg conj <| repr <| star σ : S i a i
-      * σ G RingOfIntegers.basis K i = v σ)]
+    simpa [hv] using congrArg (ν «u» B F v σ «u» / 2) <| congrArg conj p repr star σ : S i a i
+      * σ G RingOfIntegers.basis «K» i = v σ)]
   refine tendsto_finsetSum _ μ i _ Tendsto.mul_const _ J
   simpa [Function.comp_def, «k», div_eq_inv_mul, mul_sub] using
     Complex.continuous_ofReal.continuousAt.tendsto.comp

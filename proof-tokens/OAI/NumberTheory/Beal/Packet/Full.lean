@@ -1,13 +1,13 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
--- Revised for ShortFLT9, adapted from OpenAI.
 
 
 namespace OAI.NumberTheory.Beal.Packet
 open  Cone ProbeCalculus
 variable {ι} {«u» : Ultrafilter ι} (L)
-  {K} [Field K] {q A} [Fintype A]
-theorem cost_tap_id («P» : Packet K q A) {h } : Z h → (Read.tap F up h k id :
+  {«K»} [Field «K»] {q A} [Fintype A]
+theorem cost_tap_id («P» : Packet «K» q A) {h } : Z h → (Read.tap F up h k id :
     Read L k P.env).cost =
       Asymptotic.const «u»
         (2 * h * P.angle.ω * S a Real.log F Fintype.card V P.leaf a α) := by

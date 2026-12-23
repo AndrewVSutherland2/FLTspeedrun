@@ -1,7 +1,7 @@
-import OAI.M24
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLogic
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
 
 /-!
 # Local certification of a mesoscopic partition
@@ -23,8 +23,7 @@ def env {α } (c : Codec α)  :=
 variable {σ α} {c : Codec α} {«w» «k»} {«S» : Signals σ} {z}
 @[simp] theorem len_port : port.len = 2 := by
   change Nat.card F Fin _ = _
-  simp
-  decide
+  norm_num
 
 theorem fast_port : port.Fast «w» 3 := by
   simpa using Codec.fast_short (c := port)  <| by rw [len_port]; omega

@@ -1,5 +1,5 @@
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Defs
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Defs
 
 /-!
 # Layout completion of a view
@@ -22,7 +22,7 @@ def setoid (s : «S») : Setoid «X» := mk _ V.equivalence s
 def Space  := Q s Quotient <| V.setoid s
 instance [Finite «X»] : Finite V.Space := by
   have := V.finite_supp.fintype
-  apply Finite.of_injective (μ x s x s : V.Space → ∀ s : V.supp, Quotient _)
+  apply Finite.of_injective (μ x s x s : V.Space → ∀ s : V.supp,  _)
   intro x y h
   funext s
   by_cases hs : s ∈ V.supp

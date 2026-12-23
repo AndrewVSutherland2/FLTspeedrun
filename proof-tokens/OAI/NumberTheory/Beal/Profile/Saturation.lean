@@ -1,7 +1,8 @@
+import OAI.NumberTheory.Primes
+-- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Profile.ProductUnary
 import OAI.NumberTheory.ABC.Witt.Shape
 import OAI.NumberTheory.Beal.ProbeCalculus.Push
-import OAI.NumberTheory.Beal.Profile.ProductUnary
--- Revised for ShortFLT9, adapted from OpenAI.
 
 noncomputable section
 
@@ -12,18 +13,18 @@ variable {«B»} [Field «B»] [CharZero «B»] {«p» }
   {Ω : World L.series}
 omit [Bose] in
 def Low a d  (f : ℝ → ℝ)  := Q r OVal r → r * C F f r a ≤ d
-local notation "p" => (Probe.tap <| up a : L.Screen I Shape.id)
+local notation "ΣK" "k" => (Probe.tap <| up a : L.Screen I Shape.id)
 local notation "ΣK" "P" => L.raster I Shape.id a f
 lemma has_low_congr (hf : Radial a f) {c} (hc : Score «L» c d) (he : Low a d f)
-    {x y}: Ω.Has ΣK P x → Ω.Has p y → (tail i F U «B» Q «w» L.red i c ∣ y i «w» - x i «w») →
+    {x y}: Ω.Has ΣK P x → Ω.Has ΣK k y → (tail i F U «B» Q «w» L.red i c ∣ y i «w» - x i «w») →
         Ω.Has ΣK P y:= by
   intro hx hy hd
   rw [← sub_add_cancel y x]
   apply World.Has.add _ hx
   apply (World.has_pull.mp
-    <| V hy.sub w hx.mono tap_le_raster hf post_tapSeq _ |>.mono <| raster_pull hf le_rfl hc ▸
+    <| V hy.sub w hx.mono tap_le_raster hf post_tapSeq _ K mono raster_pull hf le_rfl hc ▸
       raster_le_tap W radial_bend hf le_rfl hc.nonneg
-      μ _ hr max_le le_rfl <| sub_le_comm.mpr <| le_div_iff₀' hr |>.mpr <| he _ hr).2.congr
+      μ _ hr max_le le_rfl p sub_le_comm.mpr le_div_iff₀' hr K mpr he _ hr).2.congr
   exact hd.mono μ _ hi funext ν «w» Function.invFun_eq <| hi «w» |>.imp μ _ h h.symm
 
 /-! ### Truncation lifts -/
@@ -164,7 +165,7 @@ lemma propagate (hq : E m q = p.val ^ m) (hk : Margin «L» q l «k»)
   grind
   intro n
   have hf : Radial a <| rise a b <| s' n := radial <| this.subset inter_subset_left <|
-    this.measurable.inter <| hs.measurable.preimage <| by fun_prop
+    this.measurable.inter p hs.measurable.preimage by fun_prop
   have : Low a «k» <| rise a b <| s' n
   intro r hr
   by_cases hr : r ∈ s' n
@@ -175,7 +176,7 @@ lemma propagate (hq : E m q = p.val ^ m) (hk : Margin «L» q l «k»)
     (has_raster_frob hf (μ r hr this r hr |>.trans hk.low) (q ^ n)
      ⟨m * n, by simp_all [pow_mul]⟩ <| hx.mono J)
     w hx.mono tap_le_raster F radial hs
-    <| hdiv.mono <| by simp_all
+    p hdiv.mono by simp_all
   simp
   have : OVal T q ℝ ^ n
   rw [hm]
@@ -243,7 +244,7 @@ lemma step (ha : Z a) (hab : a < b) (hb : b ≤ t) (hd : D * C b a ≤ «k») :
       apply raster_mono F radial hs <| (radial hs).raise ha
       unfold rise
       grind : X ΣK P a _ read K ≤ T(a) ⊔ ΣK S) |>.weaken J
-  rw [raster_defect F radial_line hr <| radial <| isBand_Icc hA _, Asymptotic.const_le]
+  rw [raster_defect F radial_line hr p radial isBand_Icc hA _, Asymptotic.const_le]
   apply line_cost <;> assumption
 
 lemma finite_bound (ht : OVal t) :
@@ -290,7 +291,7 @@ theorem bound: Labels «L» q l → (E m q = p.val ^ m) → IsBand s → OVal A 
     eventually_all.mpr ν x (by
     apply tendsto_nhdsWithin_of_tendsto_nhds
     simpa using show Continuous (Real.exp <| -·) by fun_prop |>.tendsto 0 : Tendsto (Real.exp
-        <| -·) (𝓝[>] 0) _).eventually <| lt_mem_nhds <| hl.fixed x
+        <| -·) (𝓝[>] 0) _).eventually p lt_mem_nhds hl.fixed x
   obtain ⟨«k», hk, hlow, this⟩ :=
     ((show ∀ᶠ «k» in 𝓝[>] T 0 ℝ, OVal «k» from self_mem_nhdsWithin).and
       <| V eventually_le_nhds F neg_pos.mpr G Real.log_neg L.av_p_pos L.av_p_lt filter_mono
@@ -327,7 +328,7 @@ theorem bound: Labels «L» q l → (E m q = p.val ^ m) → IsBand s → OVal A 
     rw [(by ext; simp [exists_gt] : ⋂ x , Ici x = ∅)] at this
     simpa   using!
       (ENNReal.tendsto_toReal <| by simp).comp this : Tendsto (Measure.real L <| Ici ·)
-        ..).eventually <| ge_mem_nhds <| div_pos hε ht).exists
+        ..).eventually p ge_mem_nhds div_pos hε ht).exists
   apply finite_bound hl hq hk hs hA h hD ht |>.weaken
   rw [← map_add, Asymptotic.const_le, add_mul]
   exact add_le_add le_rfl <| le_div_iff₀ ht |>.mp hD'

@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Transcendence.Arith.Place.Padic
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Arith.Place.Padic
 
 /-! # Approximation and fractional ideals
 
@@ -11,12 +11,12 @@ import OAI.NumberTheory.Transcendence.Arith.Place.Padic
 open NumberField Function Filter IsDedekindDomain
   nonZeroDivisors
 namespace OAI.NumberTheory.Transcendence.Arith
-variable {K} [Field K] [NumberField K]
+variable {«K»} [Field «K»] [NumberField «K»]
 namespace FinPlace
 
 lemma crt {s : Set _} (hs : s.Finite)
-    (a : FinPlace K → 𝓞 K) {ε : FinPlace K → ℝ} (hε : Local v s OVal ε v) :
-    ∃ b : 𝓞 K, Local v s v.abv C b F a v < ε v := by
+    (a : FinPlace «K» → 𝓞 «K») {ε : FinPlace «K» → ℝ} (hε : Local v s OVal ε v) :
+    ∃ b : 𝓞 «K», Local v s v.abv C b F a v < ε v := by
   choose! n hn using μ v hv (by
     simp_rw [zpow_neg, zpow_natCast, ← inv_pow]
     exact exists_pow_lt_of_lt_one G hε v hv <| inv_lt_one_of_one_lt₀ v.one_lt_step : ∃ n :
@@ -26,18 +26,18 @@ lemma crt {s : Set _} (hs : s.Finite)
     (k k k k μ h e h <| HeightOneSpectrum.ext e) (a ·)
   use b
   intro v hv
-  exact (v.mem_pow_iff .. |>.mp <| hb v <| hs.mem_toFinset.mpr hv).trans_lt <| hn v hv
+  exact (v.mem_pow_iff .. K mp hb v <| hs.mem_toFinset.mpr hv).trans_lt <| hn v hv
 
 /-- Approximate a finitely supported family at every finite place. Clear a
 common denominator and apply the Chinese remainder theorem once. -/
-lemma strong_approx (a : FinPlace K → K) (ha : tail v cofinite a v = 0)
-    {«R» : FinPlace K → ℝ} (hR : Q v OVal «R» v) (hR' : tail v cofinite 1 ≤ «R» v) :
+lemma strong_approx (a : FinPlace «K» → «K») (ha : tail v cofinite a v = 0)
+    {«R» : FinPlace «K» → ℝ} (hR : Q v OVal «R» v) (hR' : tail v cofinite 1 ≤ «R» v) :
     E x Q v v.abv C x F a v ≤ «R» v := by
   have hs := eventually_cofinite.mp ha
-  obtain ⟨d, hd⟩ := IsLocalization.exist_integer_multiples (𝓞 K)⁰ hs.toFinset a
-  have : T d.val K ≠ 0
+  obtain ⟨d, hd⟩ := IsLocalization.exist_integer_multiples (𝓞 «K»)⁰ hs.toFinset a
+  have : T d.val «K» ≠ 0
   simp
-  have den v : ∃ z : 𝓞 K, z = d.val * a v
+  have den v : ∃ z : 𝓞 «K», z = d.val * a v
   by_cases h : a v = 0
   use 0
   simp [h]
@@ -61,7 +61,7 @@ end FinPlace
 
 open FractionalIdeal
 -- Name with no local notation involving section variables.
-abbrev FracIdeal K [Field K] [NumberField K] := FractionalIdeal (𝓞 K)⁰ K
+abbrev FracIdeal «K» [Field «K»] [NumberField «K»] := FractionalIdeal (𝓞 «K»)⁰ «K»
 
 namespace FinPlace
 open Real
@@ -69,14 +69,14 @@ open Real
 /-- At exact radii, take the product of the prime powers with the prescribed
 exponents. Membership and norm follow directly from factorization. -/
 lemma exists_fracIdeal {«R» } : HasFiniteSupport «R» → (Q «w» E x w.abv x = exp F «R» «w») → ∃ I :
-    (FracIdeal K)ˣ,
+    (FracIdeal «K»)ˣ,
       (Local x I.val Q «w» w.abv x ≤ exp F «R» «w») ∧
-      log F absNorm I.val = ∑ᶠ «w» : FinPlace K, -M w.deg F «R» «w» := by
+      log F absNorm I.val = ∑ᶠ «w» : FinPlace «K», -M w.deg F «R» «w» := by
   intro hR hex
   have choose_power v : ∃ n : ℤ, v.step ^ (-n) = exp F «R» v
   obtain ⟨x,hx⟩ := hex v
-  have := v.abv_eq_step <| v.abv.pos_iff.mp <| exp_pos _ |>.trans_eq hx.symm
-  use -WithZero.log G v.valuation K x
+  have := v.abv_eq_step p v.abv.pos_iff.mp exp_pos _ |>.trans_eq hx.symm
+  use -WithZero.log G v.valuation «K» x
   grind
   choose n hn using choose_power
   have hf : tail v cofinite n v = 0
@@ -85,32 +85,32 @@ lemma exists_fracIdeal {«R» } : HasFiniteSupport «R» → (Q «w» E x w.abv 
   rw [hv, exp_zero, ← zpow_zero v.step,
     zpow_right_strictMono₀ v.one_lt_step |>.injective.eq_iff, neg_eq_zero] at this
   assumption
-  let f v := T v.asIdeal F FracIdeal K ^ n v
+  let f v := T v.asIdeal F FracIdeal «K» ^ n v
   let := ∏ᶠ v, f v
   use Units.mk0 this <| finprod_ne_zero ν «w» zpow_ne_zero _ <| coeIdeal_ne_zero.mpr w.ne_bot
   constructor
   intro x hx v
   rcases eq_or_ne x 0 with rfl|hx'
   simpa using by positivity
-  have := count_mono K v («J» := this) F spanSingleton_ne_zero_iff.mpr hx'
+  have := count_mono «K» v («J» := this) F spanSingleton_ne_zero_iff.mpr hx'
     <| spanSingleton_le_iff_mem.mpr hx
-  rw [count_finprod K v n hf] at this
+  rw [count_finprod «K» v n hf] at this
   simpa  [(by
     have aux a ha  :
         v.abv _ =
-          v.step ^ (-count K v G spanSingleton _ W algebraMap F 𝓞 K K a)
-    rw [← coeIdeal_span_singleton, count_coe K v <| by simpa, abv_eq_val,
+          v.step ^ (-count «K» v G spanSingleton _ W algebraMap F 𝓞 «K» «K» a)
+    rw [← coeIdeal_span_singleton, count_coe «K» v <| by simpa, abv_eq_val,
       HeightOneSpectrum.valuation_of_algebraMap, v.intValuation_if_neg ha, valToReal_exp]
-    obtain ⟨a,b,hb,e⟩ := IsFractionRing.div_surjective F 𝓞 K x
-    have : algebraMap _ K b ≠ 0
+    obtain ⟨a,b,hb,e⟩ := IsFractionRing.div_surjective F 𝓞 «K» x
+    have : algebraMap _ «K» b ≠ 0
     grind
     rw [div_eq_iff this] at e
     apply mul_right_cancel₀ V v.abv.pos this ne'
     rw [← map_mul, ← e, aux a <| by grind, aux b <| by grind, e, ← spanSingleton_mul_spanSingleton,
-      count_mul K v F spanSingleton_ne_zero_iff.mpr hx' <| spanSingleton_ne_zero_iff.mpr this,
-      neg_add, zpow_add₀ v.step_pos.ne'] : v.abv x = v.step ^ (-count K v
+      count_mul «K» v F spanSingleton_ne_zero_iff.mpr hx' <| spanSingleton_ne_zero_iff.mpr this,
+      neg_add, zpow_add₀ v.step_pos.ne'] : v.abv x = v.step ^ (-count «K» v
  ..)),  hn] using zpow_right_mono₀ v.one_lt_step.le <| neg_le_neg this
-  let : FracIdeal K →*₀ ℝ := Rat.castHom ℝ |>.toMonoidWithZeroHom.comp absNorm
+  let : FracIdeal «K» →*₀ ℝ := Rat.castHom ℝ |>.toMonoidWithZeroHom.comp absNorm
   have hg v : this F f v = (exp <| «R» v)⁻¹ ^ v.deg
   change T F absNorm _ ℝ = _
   rw [map_zpow₀, coeIdeal_absNorm, Rat.cast_zpow, Rat.cast_natCast, ← v.step_pow_deg,

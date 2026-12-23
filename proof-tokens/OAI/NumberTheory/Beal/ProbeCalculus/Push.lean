@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
 
 noncomputable section
 
@@ -43,7 +43,7 @@ include hf hp
 lemma pull_le_iff_le_push :
     Q.pull a f ≤ «P» ↔ «Q» ≤ P.push f := by
   rw [(by
-    use fun h «W» x hx => hx.post_push f |>.mono h, ν h le_iff.mpr names «W» y hy J
+    use fun h «W» x hx => hx.post_push f |>.mono h, ν h  names «W» y hy J
     obtain  := World.has_push hf |>.mp hy
     grind : «Q» ≤ P.push f ↔ ∀ («W» : World L) x, W.Has «P» x → W.Has «Q» μ i ω f i <| x ..)]
   use fun h «W» x hx => (World.has_pull.mp
@@ -64,7 +64,7 @@ lemma cap_push : (Q i Function.Surjective <| f i) → (Q i Function.Exact
         rw [World.has_transfer, World.has_pull, World.has_push hf]
       rintro ⟨z,hz,hx⟩
       refine ⟨J, _, hx, J⟩
-      apply (hx.mono hp |>.add <| hz.post_tapSeq (g ·)).congr
+      apply (hx.mono hp K add hz.post_tapSeq (g ·)).congr
       apply Eventually.of_forall
       intro
       apply funext
@@ -75,8 +75,8 @@ lemma cap_push : (Q i Function.Surjective <| f i) → (Q i Function.Exact
       refine ⟨_, V hx.sub F hb.mono hp post_tapSeq (Function.invFun <| g ·), J⟩
       apply hb.congr
       refine Eventually.of_forall ν i funext ν ω J
-      have : x .. - b .. ∈ Set.range _ :=
-        h .. |>.mp <| by rw [map_sub, sub_eq_zero]; exact congrFun G congrFun hbe.symm i ω
+      have : x .. - b .. ∈  _ :=
+        h .. K mp by rw [map_sub, sub_eq_zero]; exact congrFun G congrFun hbe.symm i ω
       simp_all [ Function.invFun_eq] : V P.push f pull a f
           = P.transfer g F tap a),
     «cap», P len_transfer le_rfl, defect_tap_right <| P tap_le_pull _, sub_right_comm]

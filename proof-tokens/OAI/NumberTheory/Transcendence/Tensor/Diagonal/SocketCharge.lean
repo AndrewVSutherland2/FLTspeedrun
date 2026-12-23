@@ -1,6 +1,6 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSocket
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SoupFast
--- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Socket balance by soup charges
@@ -10,15 +10,15 @@ import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SoupFast
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 open Classical
-variable {K «X» : Type}
-def pulse («k» : Socket K)  := postAt «k» 1 + postAt k.swap (-1)
-variable (sock : «X» → Port → Socket K)
+variable {«K» «X» : Type}
+def pulse («k» : Socket «K»)  := postAt «k» 1 + postAt k.swap (-1)
+variable (sock : «X» → Port → Socket «K»)
 /-- Charges contributed by a row of sockets. -/
-def socketCharge x   := S p pulse G sock x p
+def socketCharge x   := S «p» pulse G sock x «p»
 
 theorem socketCharge_le_iff m :
     (Q «k» V m.map F socketCharge sock sum «k» ≤ 0) ↔ Bal sock m := by
-  have auxLemma  (s : Multiset _) («k» : Socket K) :
+  have auxLemma  (s : Multiset _) («k» : Socket «K») :
     V s.map pulse sum «k» = s.count «k» - s.count k.swap
   induction s using Multiset.induction_on with
   | empty => simp
@@ -32,28 +32,28 @@ theorem socketCharge_le_iff m :
     rfl : V m.map F socketCharge sock sum = (sockets .. |>.map pulse).sum)]
   grind [Bal, inBal_count]
 
-variable {c : Codec K} {«w»} {«S» : Signals «X»} {«k»}
+variable {c : Codec «K»} {«w»} {«S» : Signals «X»} {«k»}
 theorem emits_socketCharge {sock }
-    (hs : Q p c.prod c |>.Easy «w» «S» «k» (sock · p)) (hk : 1 ≤ «k») :
+    (hs : Q «p» c.prod c |>.Easy «w» «S» «k» (sock · «p»)) (hk : 1 ≤ «k») :
     c.prod c |>.Emits «w» «S» M 4 B «k» «k»
-        <| socketCharge sock:= Codec.Emits.sum ν p Codec.Emits.add
-    (.single F hs p F .const 1 (by grind) hk)
-    <| .single (hs p |>.snd.prod V hs p fst) F .const _
+        <| socketCharge sock:= Codec.Emits.sum ν «p» Codec.Emits.add
+    (.single F hs «p» F .const 1 (by grind) hk)
+    <| .single (hs «p» |>.snd.prod V hs «p» fst) F .const _
       (by grind) hk
 
 /-! ## Sparsity across groups -/
 
 theorem sum_filter_post {Y «M» } [AddCommMonoid «M»] (m : Multiset Y)
-    p [DecidablePred p] (f : Y → «M») :
-    (m.filter p |>.map f).sum = (m.map ν y if p y then f y else 0).sum := by
+    «p» [DecidablePred «p»] (f : Y → «M») :
+    (m.filter «p» |>.map f).sum = (m.map ν y if «p» y then f y else 0).sum := by
   induction m using Multiset.induction_on with
   | empty => simp
   | cons y m ih =>
-    by_cases h : p y <;> simp [h, ih]
+    by_cases h : «p» y <;> simp [h, ih]
 
-variable {«V» Y : Type} [Finite K] [Finite «V»] {«G» : Map «V»}
+variable {«V» Y : Type} [Finite «K»] [Finite «V»] {«G» : Map «V»}
 
-theorem socketCharge_sparse [Fintype Y] {sock : «X» → Port → Socket K}
+theorem socketCharge_sparse [Fintype Y] {sock : «X» → Port → Socket «K»}
     {f } (key : «X» → Y) (h : G.Match <| onPorts sock f) :
     S y load (Multiset.tab f |>.filter (key · = y)|>.map
       <| socketCharge sock).sum ≤
@@ -99,7 +99,7 @@ theorem socketCharge_sparse [Fintype Y] {sock : «X» → Port → Socket K}
       simp only [apply_ite load, load_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
       unfold «tail»
       split
-      exact load_add_le .. |>.trans <| Nat.add_le_add Res load_postAt_le <| load_postAt_le ..
+      exact load_add_le .. K trans Nat.add_le_add Res load_postAt_le <| load_postAt_le ..
       exact load_zero.le
     _ = _ := by
       rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul,

@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Beal.Profile.ZoomSaturation
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Profile.ZoomSaturation
 
 
 
@@ -11,7 +11,7 @@ export Zooming
   has_view_bilin_mixed at_of_win interp_view)
 
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile  MeasureTheory
-variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
+variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ}
 section
 variable {«Z» : ScaledModel v κ} [WindowLaws «Z»] {«W» : World Z.series}
   {I «J» : Sector} {c : Cut} {«S» «T» «V» : Shape}
@@ -34,7 +34,7 @@ end
 
 lemma tap_le_win_zero (hf : Radial 0 f) : Probe.tap 0 ≤ Z.win I «S» 0 f := up_zero ▸ tap_le_win hf
 lemma win_le_tap (hf: Radial a f) (h : Q r OVal r → f r ≤ t) : Z.win I «S» a f ≤ Probe.tap F up t :=
-  win_mono₂ hf F .const _ (hf.le one_pos |>.trans <| by grind) h |>.trans win_const.le
+  win_mono₂ hf F .const _ (hf.le one_pos K trans by grind) h |>.trans win_const.le
 lemma view_const : Z.view c «S» a (k a) = Probe.tap F up a := by
   rw [view, win_const, Probe.focus_tap _ c.le]
 
@@ -124,11 +124,10 @@ lemma has_view_of_range {x d} (hx : Z.Val x d)
         (Z.view c «S» a f) y :=
   by
   intro hy hy' hr
-  let := (Function.invFun <| S.scale <| x ·)
-  refine has_view_scale hf hx  J |>.congr
-    <| hr.mono μ _ hj funext k Function.invFun_eq <| hj _
-  rw [view_congr F hf.tilt hx.nonneg F .const a μ r hr max_eq_left <| sub_le_comm.mpr
-      <| le_div_iff₀' hr |>.mpr <| he r hr,view_const]
+  let := (Function.invFun p S.scale x ·)
+  refine has_view_scale hf hx  J K congr hr.mono μ _ hj funext k Function.invFun_eq <| hj _
+  rw [view_congr F hf.tilt hx.nonneg F .const a μ r hr max_eq_left p sub_le_comm.mpr le_div_iff₀'
+      hr K mpr he r hr,view_const]
   exact World.has_tap.mpr mk F hy.map this hy'.map this
 
 lemma has_view_of_dvd {x d} (hx : Z.Val x d) (he : Q r OVal r → r * C F f r a ≤ d)
@@ -140,7 +139,7 @@ lemma has_view_of_dvd {x d} (hx : Z.Val x d) (he : Q r OVal r → r * C F f r a 
 lemma has_view_congr {x d} (hx : Z.Val x d) (he : Q r OVal r → r * C F f r a ≤ d)
     {y z : W.Val Z.R} (hy : W.Has (Z.view c .id a f) y) (hz : W.Typed c.I z) (hz' : W.At F up a z)
     (hr : tail j Z.U Q ω x j ∣ z j ω - y j ω) : W.Has (Z.view c .id a f) z := sub_add_cancel z y
-      ▸ (has_view_of_dvd hf hx he F hz.sub hy.typed F hz'.sub (World.has_tap.mp <| hy.mono <|
+      ▸ (has_view_of_dvd hf hx he F hz.sub hy.typed F hz'.sub (World.has_tap.mp p hy.mono
         tap_le_view hf).2 hr).add hy
 
 /-! ## Capacity and defect -/
@@ -204,7 +203,7 @@ lemma realizes_hinge (hs : OVal s)
     {x : Q j «X» j → Z.B} (hx : tail j Z.U V A j Typed I F x j ∧ Q z x j z ∈ V Z.lab j.1 «S» j.2) :
     (Z.win I .id 0 (max 0 <| t - s / ·) |>.read μ j z Z.red j <| x j z
         : Read Z.series A).Realizes
-      ν j Leg.power _ («u» j.1 * x j ·) |>.atSite <| up t := by
+      ν j Leg.power _ («u» j.1 * x j ·) K atSite up t := by
   rw [win_hinge hs, ← Read.pack_read
     (A := μ i «k» A _)
     (f := names i «k» z Z.red (i, «k») <| x (i, «k») z)]

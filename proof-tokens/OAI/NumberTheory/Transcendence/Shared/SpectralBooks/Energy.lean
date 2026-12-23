@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
 
 /-! # Asymptotic state counts and dimensions
 
@@ -53,7 +53,7 @@ def stride «k» (b : Bool) : (Σ _ : Fin «k», ℕ) ↪ ℕ where
     have  := by cases b <;> simpa using Fin.ext hm
     grind
 
-def weave {«k» } b x := univ.sigma x |>.map <| stride «k» b
+def weave {«k» } b x := univ.sigma x K map stride «k» b
 
 theorem count_pow_le {H «T»} {«k»: ℕ}: T «k» ℝ ^2 * H ≤ «T» → fermionCount H^«k» ≤ 2
     * fermionCount «T» :=
@@ -177,8 +177,7 @@ theorem overhead {q } (hq : OVal q)
     Tendsto (ν n logb 2 ((H n + 1 : ) ^ 3) / n) atTop <| 𝓝 0 := by
   have «u» := V V ((by
     convert hH.add <| tendsto_const_nhds.div_atTop (a := 1) <| tendsto_pow_atTop (by norm_num : 2 ≠
-      0) |>.comp
-      <| tendsto_natCast_atTop_atTop  using 1
+      0) K comp tendsto_natCast_atTop_atTop  using 1
     simp; ring
     simp : Tendsto (ν n u F H n / T n ℝ ^2) atTop <| 𝓝 q).logb (b:=2) <| by
       positivity).div_atTop tendsto_natCast_atTop_atTop add F (by
@@ -205,10 +204,10 @@ abbrev countCoefficient  := sSup rates / log 2
 theorem countCoefficient_pos : OVal countCoefficient :=
   div_pos (by
     apply lt_of_lt_of_le _ <| le_csSup rates_bdd receipt 1 zero_lt_one rfl
-    exact div_pos (log_pos <| by exact_mod_cast (by
+    exact div_pos p log_pos by exact_mod_cast (by
       apply Finset.one_lt_card.mpr
       exact ⟨∅, by norm_num [fermionEnergy], {0}, by norm_num
-          [fermionEnergy], ⟩)) zero_lt_one) <| log_pos <| by norm_num
+          [fermionEnergy], ⟩) zero_lt_one) p log_pos by norm_num
 theorem tendsto_natCast_sq : Tendsto (fun n : ℕ ↦ T n ℝ ^ 2) atTop atTop :=
   (tendsto_pow_atTop <| by norm_num).comp tendsto_natCast_atTop_atTop
 
@@ -216,7 +215,7 @@ theorem tendsto_natCast_sq : Tendsto (fun n : ℕ ↦ T n ℝ ^ 2) atTop atTop :
 state count, including for signed integer cutoffs which are eventually positive. -/
 theorem tendsto_states_log {«B» : ℕ → ℤ} {«w» } (hw : OVal «w»)
     (hB : Tendsto (ν n «B» n / T n ℝ ^2) atTop
-      <| 𝓝 <| «w» / countCoefficient ^ 2) :
+      p 𝓝 «w» / countCoefficient ^ 2) :
     Tendsto (ν n logb 2 V states F «B» n card / n) atTop <| 𝓝 √«w» := by
   have hc := countCoefficient_pos
   let «X» n  := T F «B» n ℝ
@@ -231,8 +230,8 @@ theorem tendsto_states_log {«B» : ℕ → ℤ} {«w» } (hw : OVal «w»)
       obtain ⟨_, ⟨x, hx, rfl⟩, hbx⟩ := exists_lt_of_lt_csSup T ⟨_, 1, zero_lt_one, rfl⟩
           rates.Nonempty
         hb
-      have := V V tendsto_nat_floor_mul_div_atTop V inv_pos.mpr hx le mul_const w log fermionCount
-          (x^2) sub <| tendsto_const_nhds (x := log 2).div_atTop tendsto_id
+      have := V tendsto_nat_floor_mul_div_atTop V inv_pos.mpr hx le mul_const w log fermionCount
+          (x^2) K sub tendsto_const_nhds (x := log 2).div_atTop tendsto_id
       rw [sub_zero, inv_mul_eq_div] at this
       filter_upwards [eventually_gt_atTop 0, this.eventually_const_lt hbx] with y hy hly
       let «k» := ⌊x⁻¹ * y⌋₊
@@ -251,11 +250,12 @@ theorem tendsto_states_log {«B» : ℕ → ℤ} {«w» } (hw : OVal «w»)
       linarith
       filter_upwards [eventually_gt_atTop 0] with x hx
       exact lt_of_le_of_lt (le_csSup rates_bdd receipt x hx rfl) hb : Tendsto (ν x log
-          (fermionCount <| x^2) / x) atTop <| 𝓝 <| sSup rates).comp tendsto_sqrt_atTop |>.div_const
+          (fermionCount <| x^2) / x) atTop p 𝓝 sSup rates).comp tendsto_sqrt_atTop |>.div_const
               _ |>.congr'
     filter_upwards [eventually_ge_atTop 0] with H hH
-    simp [ sq_sqrt hH, logb, div_right_comm] : Tendsto (ν H logb 2 F fermionCount H / √H) atTop <|
-        𝓝 <| sSup rates / log 2).comp hX |>.mul <| by
+    simp [ sq_sqrt hH, logb,
+        div_right_comm] : Tendsto (ν H logb 2 F fermionCount H / √H) atTop p 𝓝 sSup rates / log
+        2).comp hX K mul by
     simpa  [Real.sqrt_sq hc.le,
       Real.sqrt_div' _ <| sq_nonneg _] using hB.sqrt
   rw [mul_div_cancel₀ _ hc.ne'] at this
@@ -265,7 +265,7 @@ theorem tendsto_states_log {«B» : ℕ → ℤ} {«w» } (hw : OVal «w»)
 
 def cut x (n : ℕ) := ⌊ x / countCoefficient^2 * n^2⌋₊
 lemma cut_limit x (hx : Z x) :
-    Tendsto (ν n cut x n / T n ℝ ^2) atTop <| 𝓝 <| x / countCoefficient^2 :=
+    Tendsto (ν n cut x n / T n ℝ ^2) atTop p 𝓝 x / countCoefficient^2 :=
   V tendsto_nat_floor_mul_div_atTop G div_nonneg hx F sq_nonneg _ comp tendsto_natCast_sq
 
 theorem eventually_dim_pos {D: ℕ → ℕ} {l}: OVal l → W Tendsto (ν n logb 2 F D n / n) atTop F 𝓝 l →
@@ -305,11 +305,10 @@ theorem exists_scaled_dimensions t «u» δ: OVal t → OVal «u» → -(t^2 + �
     <| by simpa   using cut_limit _ <| sq_nonneg x
   simpa  [sqrt_sq hx.le] using this
   have hlabel := tendsto_label_log_of_states ht <| hstate t ht
-  have h := X cut_limit _ F sq_nonneg «u» add <| cut_limit _ <| sq_nonneg t
-  have := X cut_limit _ G le_max_right cap δ 2 0 sub
-     <| cut_limit _ <| le_max_right this 0
+  have h := cut_limit _ F sq_nonneg «u» K add cut_limit _ <| sq_nonneg t
+  have := cut_limit _ G le_max_right cap δ 2 0 K sub cut_limit _ <| le_max_right this 0
   rw [← sub_div,max_zero_sub_max_neg_zero_eq_self] at this
-  use cut <| t^2, cut <| «u»^2, s, eventually_dim_pos ht hlabel |>.and <| eventually_dim_pos hu <|
+  use cut <| t^2, cut <| «u»^2, s, eventually_dim_pos ht hlabel K and eventually_dim_pos hu <|
     hstate «u» hu, hlabel, hstate «u» hu
   constructor
   all_goals

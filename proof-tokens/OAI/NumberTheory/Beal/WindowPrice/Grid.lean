@@ -1,14 +1,14 @@
-import OAI.NumberTheory.Beal.Sensor.Read
-import OAI.NumberTheory.Beal.WindowPrice.Factors
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.WindowPrice.Reduce
 import OAI.NumberTheory.Beal.WindowProtocol.Fee
--- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Sensor.Read
+import OAI.NumberTheory.Beal.WindowPrice.Factors
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux
 open Cone OAI.NumberTheory.Transcendence.Arith ProbeCalculus
-variable {K} [Field K] {«X»} {A : Env «X»} {D } («P» : Mux K A Unit D 1)
+variable {«K»} [Field «K»] {«X»} {A : Env «X»} {D } («P» : Mux «K» A Unit D 1)
 section
-variable [NumberField K]
+variable [NumberField «K»]
 section
 variable [Fintype D]
 def windows g d   :=
@@ -17,15 +17,15 @@ def windows g d   :=
 
 variable [Finite «X»] [Nonempty «X»]
 /-- Solo protocol realizing a test (with scaled heights and discounts). -/
-structure Match (t : Test K A)  where
-  win : Q p t.All p → Q i p <| P.win i
+structure Match (t : Test «K» A)  where
+  win : Q «p» t.All «p» → Q i «p» <| P.win i
   «fee» : S i X Cmd.win F P.win i F P.base i «fee» = t.fee
   read {v κ} (L : ScaledModel v κ) g d :
     (t.discount d |>.scale g).read L =
       (P.tap () |>.scale g).read .. ⊔ Test.read L G P.windows g d
 end
-def solo (tap : TapList «X») (win : D → Win K A) (base : D → Band) (top : D → ℝ) :
-    Mux K A Unit D 1 where
+def solo (tap : TapList «X») (win : D → Win «K» A) (base : D → Band) (top : D → ℝ) :
+    Mux «K» A Unit D 1 where
   off _ := 2
   off_pos _ := by norm_num
   tap _ := tap
@@ -39,7 +39,7 @@ def solo (tap : TapList «X») (win : D → Win K A) (base : D → Band) (top : 
 
 variable [Finite «X»] [Nonempty «X»]
 theorem exists_match t : t.Literal → ∃ (D : Type) (_ : Fintype D) («P» :
-    Mux K A Unit D 1), P.Match t :=
+    Mux «K» A Unit D 1), P.Match t :=
   by
   intro ht
   induction t using Test.induct2 with
@@ -72,9 +72,9 @@ theorem exists_match t : t.Literal → ∃ (D : Type) (_ : Fintype D) («P» :
       <| Sum.elim (P.top · 0) (Q.top · 0)
     use D ⊕ D', inferInstance, «R»
     constructor
-    intro p hp
+    intro «p» hp
     obtain ⟨hp, hq⟩ := Test.all_add .. |>.mp hp
-    exact Sum.rec G hP.win p hp <| hQ.win p hq
+    exact Sum.rec G hP.win «p» hp <| hQ.win «p» hq
     rw [Fintype.sum_sum_type, map_add, ← hP.fee, ← hQ.fee]
     rfl
     intro v κ L g d
@@ -83,26 +83,26 @@ theorem exists_match t : t.Literal → ∃ (D : Type) (_ : Fintype D) («P» :
       show R.tap _ = _ + _ from rfl, map_add, TapList.read_add]
     exact sup_sup_sup_comm ..
 
-omit [Finite «X»] [Nonempty «X»] [NumberField K] in
+omit [Finite «X»] [Nonempty «X»] [NumberField «K»] in
 theorem solo_scale_one : P.scale 1 1 one_pos = «P» := by
   have tx (t : TapList «X») : t.scale 1 = t
   induction t using TapList.induct <;> simp_all
   simp [scale, tx]
 
-omit [Finite «X»] [Nonempty «X»] [NumberField K] in
+omit [Finite «X»] [Nonempty «X»] [NumberField «K»] in
 theorem solo_scale_comm g h d hd :
     (P.scale h 1 one_pos).scale g d hd = (P.scale g d hd).scale h 1 one_pos := by
   have tx (t : TapList «X») : (t.scale h).scale g = (t.scale g).scale h
   induction t using TapList.induct <;> simp_all [mul_left_comm]
   simp [scale, tx, mul_left_comm]
 
-omit [Finite «X»] [Nonempty «X»] [NumberField K] in
+omit [Finite «X»] [Nonempty «X»] [NumberField «K»] in
 theorem solo_scale_empty (he : D → False) g d hd :
     P.scale g d hd = P.scale g 1 one_pos := by
   have : IsEmpty D := .«mk» he
   simp [scale, funext_iff]
 
-variable [Fintype D] {v : FinPlace K} {κ} (L : ScaledModel v κ)
+variable [Fintype D] {v : FinPlace «K»} {κ} (L : ScaledModel v κ)
 theorem solo_read δ :
     P.read L δ () =
       (P.tap ()).read .. ⊔
@@ -190,7 +190,7 @@ lemma factor_line i f (j : Fin <| u n) :
 def stretch  := P.scale g.val g.val⁻¹ <| inv_pos.mpr g.property
 
 /-- Multiplex the entire grid. -/
-def grid n : Mux K A G WindowProtocol D n (Σ i : D, Fiber n i) <| u n where
+def grid n : Mux «K» A G WindowProtocol D n (Σ i : D, Fiber n i) <| u n where
   off := gridOffset
   off_pos s := lt_trans (by positivity) <| lt_gridOffset s
   tap s := V P.stretch G P.factor g s tap ()
@@ -209,8 +209,9 @@ lemma band_grid «F» j :
       V P.stretch G P.factor g G line «F».1 (j, «F».2) base «F».1 := by
   ext <;> simp [band, bandAt, grid, stretch, P P factor_line j, mul_assoc]
 
-variable [NumberField K] [Finite «X»]
-lemma cost_grid [Nonempty «X»] {v κ} (L : ScaledModel v κ) δ n :
+variable [NumberField «K»] [Finite «X»]
+variable [ Nonempty «X» ]
+lemma cost_grid {v κ} (L : ScaledModel v κ) δ n :
     X P.grid g n cost L (δ ·.1) =
       ∑ s : WindowProtocol D n, V P.stretch G P.factor g s cost L δ := by
   apply Finset.sum_congr rfl
@@ -254,7 +255,7 @@ lemma fee_grid n :
   ring
 
 omit [DecidableEq D] in
-lemma Match.limit_gridFee [Nonempty «X»] {t } (hm : P.Match t) :
+lemma Match.limit_gridFee {t } (hm : P.Match t) :
     Tendsto P.gridFee atTop <| 𝓝 t.fee := by
   rw [← hm.fee]
   apply tendsto_finsetSum

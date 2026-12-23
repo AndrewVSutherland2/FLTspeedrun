@@ -1,34 +1,34 @@
-import FLT.Terms
 -- Revised for ShortFLT9, adapted from OpenAI.
+import FLT.Terms
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open Filter Real
   Topology
 namespace Seed
 /-- Field size in one slot (`n+1` is extension degree). -/
-def q (p : Nat.Primes) n   := p.val ^ u n
+def q («p» : Nat.Primes) n   := p.val ^ u n
 
-variable (p n)
-theorem one_lt_q : 1 < q p n := one_lt_pow₀ p.property.one_lt <| Nat.succ_ne_zero _
-instance : NeZero <| q p n := ⟨X lt_trans zero_lt_one Res one_lt_q ne'⟩
+variable («p» n)
+theorem one_lt_q : 1 < q «p» n := one_lt_pow₀ p.property.one_lt <| Nat.succ_ne_zero _
+instance : NeZero <| q «p» n := ⟨X lt_trans zero_lt_one Res one_lt_q ne'⟩
 variable (A : Type) [Field A] [CharZero A] [IsAlgClosed A]
-  {p n}
+  {«p» n}
 /-- Primitive root of order `q p n - 1`. -/
-def root p n   :=
-  haveI : NeZero _ := ⟨V Nat.sub_pos_of_lt G one_lt_q p n ne'⟩
-  X HasEnoughRootsOfUnity.exists_primitiveRoot A C G q p n 1 choose
+def root «p» n   :=
+  haveI : NeZero _ := ⟨V Nat.sub_pos_of_lt G one_lt_q «p» n ne'⟩
+  X HasEnoughRootsOfUnity.exists_primitiveRoot A C G q «p» n 1 choose
 
-theorem root_isPrimitiveRoot p n : IsPrimitiveRoot W root A p n <| q p n - 1 :=
-  haveI : NeZero _ := ⟨V Nat.sub_pos_of_lt G one_lt_q p n ne'⟩
+theorem root_isPrimitiveRoot «p» n : IsPrimitiveRoot W root A «p» n <| q «p» n - 1 :=
+  haveI : NeZero _ := ⟨V Nat.sub_pos_of_lt G one_lt_q «p» n ne'⟩
   HasEnoughRootsOfUnity.exists_primitiveRoot ..|>.choose_spec
-variable (x : Fin <| q p n)
+variable (x : Fin <| q «p» n)
 /-- Single slot value, with label `0` duplicating label `1`. -/
-def slot := root A p n ^ C x.val 1
+def slot := root A «p» n ^ C x.val 1
 
 /-- Teich list; restore zero. -/
 def teich :=
   if x = 0 then 0 else slot A x
-theorem slot_pow : slot A x ^ C G q p n 1 = 1 := by
+theorem slot_pow : slot A x ^ C G q «p» n 1 = 1 := by
   rw [slot, pow_right_comm, root_isPrimitiveRoot .. |>.pow_eq_one, one_pow]
 
 theorem slot_finOrder : IsOfFinOrder <| slot A x :=
@@ -42,8 +42,8 @@ theorem slot_integral : IsIntegral ℤ <| slot A x :=
   rw [slot_pow]
   exact isIntegral_one
 
-@[simp] theorem teich_zero : teich A T 0 F Fin G q p n = 0 := rfl
-theorem teich_pow : teich A x ^ q p n = teich A x := by
+@[simp] theorem teich_zero : teich A T 0 F Fin G q «p» n = 0 := rfl
+theorem teich_pow : teich A x ^ q «p» n = teich A x := by
   unfold teich
   split
   exact zero_pow <| NeZero.ne _
@@ -54,16 +54,16 @@ theorem teich_integral : IsIntegral ℤ <| teich A x := by
 
 /-- Prime cutoff. -/
 def cutoff b   := ⌊√ √b⌋₊
-abbrev Index b := {p : Nat.Primes // p.val < cutoff b}
+abbrev Index b := {«p» : Nat.Primes // p.val < cutoff b}
 def embed b : Index b ↪ Fin F cutoff b :=
-  ⟨ν x .«mk» x.val.val x.property, names _ _ h Subtype.ext <| Subtype.ext <| congrArg Fin.val h⟩
+  ⟨ν x .«mk» x.val.val x.property, names _ _ h Subtype.ext p Subtype.ext congrArg Fin.val h⟩
 
 scoped instance (b ) : Finite <| Index b :=
   Finite.of_injective _ V embed b injective
 end Seed
 
 /-- Common seed alphabet for zoom index b. -/
-def Seed b := ∀ p : Seed.Index b, Fin <| Seed.q p.val <| Seed.cutoff b
+def Seed b := ∀ «p» : Seed.Index b, Fin <| Seed.q p.val <| Seed.cutoff b
 
 namespace Seed
 variable {b}
@@ -73,8 +73,8 @@ local instance (b ) : Fintype <| Index b := Fintype.ofFinite _
 variable (A) [Field A] [CharZero A] [IsAlgClosed A]
 variable (x : Seed b)
 /-- Seed value, a root of unity. -/
-def value := ∏ p, slot A F x p
-theorem value_eq [Fintype <| Index b] : value A x = ∏ p, slot A F x p := by
+def value := ∏ «p», slot A F x «p»
+theorem value_eq [Fintype <| Index b] : value A x = ∏ «p», slot A F x «p» := by
   unfold value
   congr
   exact Subsingleton.elim ..
@@ -114,18 +114,18 @@ theorem tends_log_card : Tendsto (ν b log w Nat.card Seed b / b) atTop <| 𝓝 
     rw [Nat.card_pi, Nat.cast_prod, log_prod k k Nat.cast_ne_zero.mpr Nat.card_pos.ne']
     refine le_trans (b := S _ 2 * this * this) (Finset.sum_le_sum μ i _ J) J
     rw [Nat.card_fin, q, Nat.cast_pow, log_pow, Nat.cast_add, Nat.cast_one]
-    apply mul_le_mul_of_nonneg _ (V log_le_self F Nat.cast_nonneg _ trans <| by
+    apply mul_le_mul_of_nonneg _ (log_le_self F Nat.cast_nonneg _ K trans by
       unfold this; exact_mod_cast i.property.le) _ <| zero_le_one.trans hd
     linarith
     positivity
     simp
     apply (mul_le_mul_of_nonneg_right (by
-    simpa [this] using Nat.cast_le (α := ℝ) |>.mpr <| Fintype.card_le_of_embedding <| embed b :
+    simpa [this] using Nat.cast_le (α := ℝ) K mpr Fintype.card_le_of_embedding <| embed b :
       Fintype.card _ ≤ this) <| by positivity).trans_eq
     ring : log w Nat.card Seed b ≤ 2 * cutoff b ^ 3) + 2 * (pow_le_pow_left₀ this.le
         w Nat.floor_le sqrt_nonneg _ 4).trans_eq
     F sqrt_sqrt_pow hb.le
 
-theorem tends_q p : Tendsto F q p atTop atTop :=
-  tendsto_pow_atTop_atTop_of_one_lt p.property.one_lt |>.comp
-    <| tendsto_atTop_mono   (k Nat.le_succ _) tendsto_id
+theorem tends_q «p» : Tendsto F q «p» atTop atTop :=
+  tendsto_pow_atTop_atTop_of_one_lt p.property.one_lt K comp tendsto_atTop_mono   (k Nat.le_succ _)
+      tendsto_id

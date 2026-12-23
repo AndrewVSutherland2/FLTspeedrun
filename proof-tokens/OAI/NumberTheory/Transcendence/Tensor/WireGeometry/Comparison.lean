@@ -1,7 +1,7 @@
-import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Rigidity
-import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Sector
-import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
+import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Sector
+import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Rigidity
 
 /-! # Realization in geodesic metric spaces
 
@@ -25,7 +25,7 @@ theorem Distance.of_pull_eq {d : Distance «J»} {e } {f }
 
 /-- All finite samples belong to F. -/
 def «Local» («F» : Family) (d : Distance I)  :=
-  ∀ {«J» } [Fintype «J»] [Nonempty «J»] (p : «J» → I), F.good <| d.pull p
+  ∀ {«J» } [Fintype «J»] [Nonempty «J»] («p» : «J» → I), F.good <| d.pull «p»
 
 variable {«F»}
 theorem Local.laws {d : Distance I} (h : «Local» «F» d) : WireLaws d where
@@ -34,8 +34,8 @@ theorem Local.laws {d : Distance I} (h : «Local» «F» d) : WireLaws d where
   triangle x y z := (F.laws <| h ![x, y, z]).triangle 0 1 2
   convex a b z a' b' z' t ht hz hz' :=
     (F.laws <| h ![a, b, z, a', b', z']).convex 0 1 2 3 4 5 t ht hz hz'
-  crossing x y z «w» t «u» δ ht hu hl hr p p' m m' :=
-    (F.laws <| h ![x, y, z, «w», p, p', m, m']).crossing 0 1 2 3 t «u» δ ht hu hl hr 4 5 6 7
+  crossing x y z «w» t «u» δ ht hu hl hr «p» p' m m' :=
+    (F.laws <| h ![x, y, z, «w», «p», p', m, m']).crossing 0 1 2 3 t «u» δ ht hu hl hr 4 5 6 7
 
 theorem Local.busemann [MetricSpace I] : «Local» «F» T dist F Distance I → SectorBusemann I :=
   ν h k k k k k k P P P h.laws.convex
@@ -66,7 +66,7 @@ theorem geodesic_of_fraction {«X» : Type} [MetricSpace «X»] : SectorBusemann
   rw [hf t ht |>.1, ← mul_assoc, div_mul_cancel₀ _ this.ne'] at hz
   rw [hf t ht |>.1, ← mul_assoc, sub_mul, one_mul, div_mul_cancel₀ _ this.ne'] at hz'
   rwa [hb.fraction_unique hs G hf s hs mk hz by
-    linarith  [hz, hz', hf t ht |>.2, dist_triangle z F f t y, dist_triangle x z y]]
+    linarith  [ hf t ht |>.2, dist_triangle z F f t y, dist_triangle x z y]]
   intro s hs t ht
   rcases lt_trichotomy s t with hst | rfl | hts
   rw [abs_sub_comm, abs_of_pos <| sub_pos.mpr hst, hh hs ht hst]
@@ -97,10 +97,10 @@ def HasPlane «F»   := «Local» «F» T dist F Distance G EuclideanSpace ℝ F
 variable {«E» : Type} [NormedAddCommGroup «E»]
 theorem Local.shifted [NormedSpace ℝ «E»]: «Local» «F» T dist F Distance «E» →
     ShiftedCrossingCost «E»:= by
-  intro h x y hx hy t «u» δ ht hu hl hr p m
+  intro h x y hx hy t «u» δ ht hu hl hr «p» m
   have ha (z : «E») : dist z _ = 2 * ‖z‖
   rw [dist_eq_norm, sub_neg_eq_add, ← two_smul ℝ, norm_smul, Real.norm_ofNat]
-  have hh := h.laws.crossing x (-x) y (-y) t «u» δ ht hu hl hr p (-p) m <| -m
+  have hh := h.laws.crossing x (-x) y (-y) t «u» δ ht hu hl hr «p» (-«p») m <| -m
   rw [ha, ha, ha, ha, hx, hy, dist_neg_neg, dist_neg_neg, dist_neg_neg,
     show dist y (-m) = dist .. by simpa using dist_neg_neg (-y) m] at hh
   simp  [dist_eq_norm] at hh
@@ -138,11 +138,11 @@ theorem sector_E {«E» } [NormedAddCommGroup «E»] [NormedSpace ℝ «E»]
     obtain ⟨e⟩ := isometry_of_dim (by
       simp; omega : Module.finrank ℝ G EuclideanSpace ℝ F Fin 2 ≤ Module.finrank ℝ «E»)
     apply hn
-    intro I _ _ p
-    convert h <| e ∘ p
+    intro I _ _ «p»
+    convert h <| e ∘ «p»
     funext
     exact e.dist_map .. |>.symm
-    rw [← e.norm_map, ← e.norm_map x, ← e.norm_map y, map_sub] at *
+    rw [← e.norm_map, ← e.norm_map , ← e.norm_map , map_sub] at *
     simp only [Real.norm_eq_abs] at *
     have := pow_lt_pow_left₀ hlt F abs_nonneg _ <| show 2 ≠ 0 by decide
     rw [sq_abs, add_sq, sq_abs, sq_abs, mul_assoc, ← abs_mul] at this
@@ -169,8 +169,8 @@ theorem sector (h : «Local» «F» T dist F Distance «X») (g : IsGeodesic «X
   have hn z : N z = ‖this z‖ := rfl
   rw [hn, hn y]
   refine sector_E J _ _ μ t ht J
-  intro I _ _ p
-  choose q hq using (hs <| p ·)
+  intro I _ _ «p»
+  choose q hq using (hs <| «p» ·)
   convert h q
   funext
   change dist .. = N _
@@ -193,15 +193,15 @@ theorem sector (h : «Local» «F» T dist F Distance «X») (g : IsGeodesic «X
     simpa only [ha.1, hb.2.1, ← Prod.zero_eq_mk, zero_sub, map_neg_eq_map]
       using haxes 0 (by simp) 1 <| by simp : ), this]
   apply auxLemma N <| by
-    intro I _ _ p
+    intro I _ _ «p»
     obtain ⟨z, hz⟩ := F sectorDomain_Icc_interior_nonempty zero_lt_one
     obtain ⟨r, hpos, hr⟩ := eventually_mem_nhdsWithin.and (by
       apply eventually_all.mpr
       intro i
-      apply (by fun_prop : ContinuousAt (fun r : ℝ => z + r • p i) 0).continuousWithinAt
-      simpa using mem_interior_iff_mem_nhds.mp hz : ∀ᶠ r in 𝓝[>] T 0 ℝ, Q i z + r • p i ∈
+      apply (by fun_prop : ContinuousAt (fun r : ℝ => z + r • «p» i) 0).continuousWithinAt
+      simpa using mem_interior_iff_mem_nhds.mp hz : ∀ᶠ r in 𝓝[>] T 0 ℝ, Q i z + r • «p» i ∈
         _) |>.exists
-    convert F.smul (h (W sectorMap g a b <| z + r • p ·)) _ <| inv_pos.mpr hpos
+    convert F.smul (h (W sectorMap g a b <| z + r • «p» ·)) _ <| inv_pos.mpr hpos
     funext i j
     change N _ = r⁻¹ * dist ..
     rw [hN _ F hr i _ <| hr j, add_sub_add_left_eq_sub, ← smul_sub, map_smul_eq_mul,
@@ -219,27 +219,28 @@ def Tight («F» : Family) (o x y : I) d   :=
 variable {o x y }
 /-- Tightness plus a saturated triangle forces exact radial scaling. -/
 theorem Tight.scaling (htg : Tight «F» o x y d) (hs : d o x + d o y = d x y)
-    (h : «Local» «F» T dist F Distance «X») {p : I → «X»} (hp : R i j dist F p i F p j = d i j)
+    (h : «Local» «F» T dist F Distance «X») {«p» : I → «X»} (hp : R i j dist F «p» i F «p» j =
+        d i j)
     {t } (ht : t ∈ Icc 0 1) {q : I → «X»}
-    (hq : Q i SectorFraction F p o F p i F q i t) i j : dist F q i F q j = t * d i j := by
+    (hq : Q i SectorFraction F «p» o F «p» i F q i t) i j : dist F q i F q j = t * d i j := by
   have hle a b : dist F q a .. ≤ t * d ..
   simpa [ hp] using h.busemann _ _ _ _ _ _ _ ht F hq a <| hq b
   rcases ht.1.eq_or_lt with h0|ht0
   apply hle .. |>.antisymm
   rw [← h0, zero_mul]; exact dist_nonneg
   let e  := μ a b t⁻¹ * dist F q a F q b
-  have  := μ a b inv_mul_le_iff₀ ht0 |>.mpr <| hle a b
+  have  := μ a b inv_mul_le_iff₀ ht0 K mpr hle a b
   exact htg e W F.smul F h q _ F inv_pos.mpr ht0 this (by
     funext a
     dsimp [e]
-    rw [← (dist_eq_zero.mp <| by simpa using hq o |>.1 : ), hq a |>.1, hp, inv_mul_cancel_left₀
+    rw [← ( by simpa using hq o |>.1 : ), hq a |>.1, hp, inv_mul_cancel_left₀
       ht0.ne']) (by
-    refine this .. |>.antisymm <| le_inv_mul_iff₀ ht0 |>.mpr J
-    have hx := dist_triangle F p x F q x <| p y
-    rw [hp, dist_comm _, hq x |>.2, hp] at hx
-    have := dist_triangle F q x F q y <| p y
+    refine this .. K antisymm le_inv_mul_iff₀ ht0 |>.mpr J
+    have hx := dist_triangle F «p» x F q x <| «p» y
+    rw [hp, dist_comm , hq x |>.2, hp] at hx
+    have := dist_triangle F q x F q y <| «p» y
     rw [hq y |>.2, hp] at this
-    rw [← hs] at hx ⊢
+    rw [← hs] 
     linarith  ) ▸ X mul_inv_cancel_left₀ ht0.ne' _ symm
 
 /-! ## Gluing two sectors -/
@@ -271,7 +272,7 @@ theorem glue {t L c dx dy D «E» } : t ∈ Icc 0 1 → Z L → SectorLaws «F»
   have := hy.acute hn hh.2
   rcases h0.eq_or_lt with h | h
   nlinarith
-  linarith  [ mul_le_mul_of_nonneg_left hxa.le h1, mul_lt_mul_of_pos_left this h]
+  nlinarith
 
 theorem comparisons [Realizable «F»] (hd : F.good d) {t } (ht : t ∈ Icc 0 1)
     (ho : Between d x y o t) z :
@@ -283,7 +284,7 @@ theorem comparisons [Realizable «F»] (hd : F.good d) {t } (ht : t ∈ Icc 0 1)
       isClosed_eq (by fun_prop) continuous_const inter G isClosed_eq
       (by fun_prop) continuous_const exists_isMinOn ⟨d,(⟨mk V F.laws hd nonneg le_rfl,hd,rfl,rfl⟩:
       d ∈ Icc 0 d ∩ {e | F.good e ∧ e o = d o ∧ e x y = d ..})⟩
-    (f := (∑ p : I × I, · p.1 p.2)) <| by fun_prop
+    (f := (∑ «p» : I × I, · «p».1 «p».2)) <| by fun_prop
   use e, hg, he, ho, hxy
   intro b hb hle hbo hbxy
   funext i j
@@ -293,11 +294,11 @@ theorem comparisons [Realizable «F»] (hd : F.good d) {t } (ht : t ∈ Icc 0 1)
   exact Finset.sum_lt_sum (k k hle ..) receipt (i,j) F Finset.mem_univ _ hle .. |>.lt_of_ne hne
   obtain ⟨e, he, hle, hor, hxy, htg⟩ := auxLemma hd ..
   have hx  := F.laws hd |>.comm .. |>.trans ho.1
-  obtain ⟨«X», _, p, hX, hp, g⟩ : ∃ («X» : Type) (_ : MetricSpace «X») (f : I → «X»),
+  obtain ⟨«X», _, «p», hX, hp, g⟩ : ∃ («X» : Type) (_ : MetricSpace «X») (f : I → «X»),
     «Local» «F» T dist F Distance «X» ∧ (R x y dist F f x F f y = e x y) ∧ IsGeodesic «X»
   obtain ⟨«X», _, f, hX, e, seg⟩ := Realizable.embed he
   use «X», inferInstance, f, hX, e, geodesic_of_fraction hX.busemann seg
-  have hf i  := X g F p o F p i choose_spec
+  have hf i  := X g F «p» o F «p» i choose_spec
   have hlaws i : SectorLaws «F» G d o i G d o z G e i z _
   rw [← hor, ← hp, ← hp .., ← hp ..]
   apply sector hX g F hf i <| hf z
@@ -328,9 +329,9 @@ theorem Family.cat «F» [Realizable «F»] (hd : F.good d)
 /-- Any violation of the four-point condition yields the Euclidean plane.
 Indeed if not, comparisons give tripods. -/
 theorem Family.plane «F» [Realizable «F»] (hd : F.good d) (hnt : NonTree d)
-    {«J» } [Fintype «J»] [Nonempty «J»] (p : «J» → EuclideanSpace ℝ F Fin 2) :
-    F.good μ x y dist F p x <| p y := by
-  suffices h : HasPlane «F» from h p
+    {«J» } [Fintype «J»] [Nonempty «J»] («p» : «J» → EuclideanSpace ℝ F Fin 2) :
+    F.good μ x y dist F «p» x <| «p» y := by
+  suffices h : HasPlane «F» from h «p»
   obtain ⟨x, y, z, «w», h⟩ := hnt
   simp at h
   have hL := F.laws hd
@@ -346,11 +347,11 @@ theorem Family.plane «F» [Realizable «F»] (hd : F.good d) (hnt : NonTree d)
   by_contra hn
   have heq := Distance.of_pull_eq hef
   have hLe := F.laws he
-  have hz := (comparisons he this ho <| some z).2 hn
-  have := (comparisons he this ho <| some «w»).2 hn
+  have hz := (comparisons he this ho  z).2 
+  have := (comparisons he this ho  «w»).2 
   rw [(by rw [hLe.comm, ho.1, heq, div_mul_cancel₀ _ hp.ne'] : e .. = a), (by
-    rw [ho.2, heq, sub_mul, one_mul, div_mul_cancel₀ _ hp.ne'] : e none F some y = d .. - a)]
+    rw [ho.2, heq, sub_mul, one_mul, div_mul_cancel₀ _ hp.ne'] : e none  y = d .. - a)]
       at hz this
-  have := hLe.triangle F some z none <| some «w»
-  rw [heq, hLe.comm _] at this
+  have := hLe.triangle  z none  «w»
+  rw [heq, hLe.comm ] at this
   grind

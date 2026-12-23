@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
@@ -12,12 +12,12 @@ variable {«X» Y : ι → Type}
   {z}
 theorem World.sees_left {«R» : Read L A} :
     W.Sees F R.left «B» z ↔
-      W.Assigns (ν i A i |>.prod <| «B» i) z ∧ W.Sees «R» μ i «w» z i «w» |>.1 :=
+      W.Assigns (ν i A i K prod «B» i) z ∧ W.Sees «R» μ i «w» z i «w» |>.1 :=
   sees_comap <| .of_forall k Env.local_fst
 
 theorem World.sees_right {«S» : Read L «B»} :
     W.Sees F S.right A z ↔
-      W.Assigns (ν i A i |>.prod <| «B» i) z ∧ W.Sees «S» μ i «w» z i «w» |>.2 :=
+      W.Assigns (ν i A i K prod «B» i) z ∧ W.Sees «S» μ i «w» z i «w» |>.2 :=
   sees_comap <| .of_forall k Env.local_snd
 variable («R» : Read L A) («S» : Read L «B»)
 def Read.prod :=
@@ -56,19 +56,19 @@ theorem World.sees_pi {«R» : Q j Read L <| A j} {x } :
   conv_rhs =>
     enter [j]
     rw [← Read.mk_rep <| «R» j, sees_mk]
-  rw [forall_and]
+  grind
 
 theorem Read.pi_cost : V pi «R» cost = S j V «R» j cost := cost_pi «R»
 
 theorem Read.cost_tap_id_pi a :
     (tap a k id : Read L ν i Env.pi (A · i)).cost =
       S j (tap a k id : Read L <| A j).cost := by
-  have auxLemma a :
+  have auxLemma  :
     pi (ν j (tap a k id : Read L <| A j)) = tap a k id
   apply Read.ext
   intro «W» x hx
-  simp  [World.sees_pi, World.sees_tap, hx, World.assigns_pi.mp hx,
-    World.known_pi, true_and, id_eq]
+  simp  [World.sees_pi, World.sees_tap, hx, World.assigns_pi.mp ,
+    World.known_pi]
   rw [← auxLemma, pi_cost]
 
 theorem Read.cost_tap_id_atom_up {I «X» } [Finite «X»] [Nonempty «X»]

@@ -1,6 +1,6 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Expansion
--- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Pure factors on views
@@ -13,7 +13,7 @@ the subring; the view may not have all combinations. Use purity over
 the intended scalar type.
 -/
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.View
-variable {«S» «X» Y K} {«V» : View «S» «X»} {«W» : View «S» Y}
+variable {«S» «X» Y «K»} {«V» : View «S» «X»} {«W» : View «S» Y}
 /-! ## Extending a local function -/
 
 /-- If a signal is held in a comap, extend it to a signal on the original view. -/
@@ -31,8 +31,8 @@ theorem Has.exists_extend {A } [Nonempty A] {s f } {g : «X» → A} : V W.comap
 /-! ## Closure operations -/
 
 section Monoid
-variable [CommMonoid K] {«T» : «X» → K}
-theorem pure_const («V» : View «S» «X») (c : K) : V.Pure k c :=
+variable [CommMonoid «K»] {«T» : «X» → «K»}
+theorem pure_const («V» : View «S» «X») (c : «K») : V.Pure k c :=
   by
   use ∅, c, k k 1
   simp
@@ -44,8 +44,8 @@ theorem Pure.exists_extend {f } : V W.comap f Pure «T» → E T' W.Pure T' ∧ 
 end Monoid
 
 /-- Equality between quantities computable locally in each component. -/
-theorem pure_eq [CommMonoidWithZero K] [DecidableEq Y] (hs : W.Separates)
-    {f g } : W.comap f ≤ «V» → W.comap g ≤ «V» → V.Pure ν x if f x = g x then T 1 K else 0 := by
+theorem pure_eq [CommMonoidWithZero «K»] [DecidableEq Y] (hs : W.Separates)
+    {f g } : W.comap f ≤ «V» → W.comap g ≤ «V» → V.Pure ν x if f x = g x then T 1 «K» else 0 := by
   intro hf hg
   classical
   let := W.finite_supp.toFinset
@@ -53,7 +53,7 @@ theorem pure_eq [CommMonoidWithZero K] [DecidableEq Y] (hs : W.Separates)
   constructor
   intro i x y e
   simp  [(⟨(W.trans w W.symm hf e <| W.trans · <| hg e),
-     (W.trans F hf e <| W.trans · <| W.symm <| hg e)⟩ : W.rel .. ↔ W.rel ..)]
+     (W.trans F hf e <| W.trans · p W.symm hg e)⟩ : W.rel .. ↔ W.rel ..)]
   intro x
   simp  [ Finset.prod_boole, (by
     use ν h hs ν i J

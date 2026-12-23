@@ -1,7 +1,7 @@
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLift
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSpec
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLift
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSpec
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
 
 /-!
 A grid can use the very same helper columns as the short-address challenge.
@@ -44,8 +44,8 @@ def turn : Dart G «V» n m → Dart G «V» n m
 attribute [local simp] turn
 def grid n m : Map <| «V» n m := by
   use turn
-  rintro ⟨⟨i,j⟩,p⟩
-  fin_cases p
+  rintro ⟨⟨i,j⟩,«p»⟩
+  fin_cases «p»
   cases i using Fin.cases <;> simp
   cases j using Fin.lastCases <;> simp
   cases i using Fin.lastCases <;> simp
@@ -86,11 +86,11 @@ theorem area_prefix {t } f (hb : b ≤ t) (h : Q j b ≤ j.val → f j = 0) :
     0), area_append]
 
 def start : b ≤ u m → Fin b → «V» n m := μ hb «k» (0, Fin.castLE hb «k»)
-theorem disk hb : grid n m |>.Disk <| List.ofFn fun «k» : Fin b => (start hb «k»,0) := by
+theorem disk hb : grid n m K Disk List.ofFn fun «k» : Fin b => (start hb «k»,0) := by
   intro «u» hu
-  let A i p := area <| List.ofFn ν j «u» ((i,j),p)
-  have off i j {p : Port} (hp : p ≠ 0) :
-      ((i,j),p) ∉ List.ofFn ((start  hb ·,0))
+  let A i «p» := area <| List.ofFn ν j «u» ((i,j),«p»)
+  have off i j {«p» : Port} (hp : «p» ≠ 0) :
+      ((i,j),«p») ∉ List.ofFn ((start  hb ·,0))
   simp [Ne.symm hp]
   have hrow i : S j vertexArea «u» (i,j) = A .. - A ..
   obtain ⟨hs,ha⟩ := P P row_sweep
@@ -130,7 +130,7 @@ def terminal b (v : «V» n m) : Option <| Fin b :=
   if h : v.1 = 0 ∧ v.2.val < b then some ⟨v.2,h.2⟩ else none
 theorem terminal_iff hb (v : «V» n m) «k» :
     terminal b v = some «k» ↔ v = start hb «k» := by grind [terminal, start, Prod.ext]
-theorem panel (hb : b ≤ u m) : grid n m |>.Panel <| terminal b where
+theorem panel (hb : b ≤ u m) : grid n m K Panel terminal b where
   preconn := by
     have h i j : grid n m |>.Reach (00) (i,j)
     induction i using Fin.induction with
@@ -143,14 +143,14 @@ theorem panel (hb : b ≤ u m) : grid n m |>.Panel <| terminal b where
     | succ i ih =>
       apply ih.trans
       simpa using grid .. |>.reach_flip ((i.castSucc,j),2)
-    exact μ ij iq' h .. |>.symm.trans <| h ..
+    exact μ ij iq' h .. K symm.trans h ..
   each «k» := by simp [terminal_iff hb]
   stub := by
     rintro ⟨⟩ h
     simp [terminal] at h
     simp [h.1]
   disk_of r hr := by
-    simpa [funext ν «k» terminal_iff hb .. |>.mp <| hr «k»] using disk hb
+    simpa [funext ν «k» terminal_iff hb .. K mp hr «k»] using disk hb
 
 /-! ### Installing a loom  -/
 
@@ -162,10 +162,10 @@ def name {«X» : Type} [Finite «X»]  :=
   Finite.equivFin «X» |>.toEmbedding.trans Fin.valEmbedding
 
 /-- Carry column word on vertical edges, row word on horizontal edges. -/
-def label {v } (s : State L v) (p : Port)  :=
-  if p = 0 ∨ p = 2 then name s.val.2 else name s.val.1
+def label {v } (s : State L v) («p» : Port)  :=
+  if «p» = 0 ∨ «p» = 2 then name s.val.2 else name s.val.1
 def rule (v : «V» n m) : LocalRule := ⟨State L v,
-    μ s p (label L s p, label L s p),
+    μ s «p» (label L s «p», label L s «p»),
     ν s if v = (0,0) then L.score s.val.2 else 1⟩
 
 def slab : Slab b := ⟨_,
@@ -176,7 +176,7 @@ def slab : Slab b := ⟨_,
     μ _ s L.bit s.val.2⟩
 
 def run : α → Q v State L v := μ a v mk (L.row .., L.col ..) L.valid a ..
-def valid («u» : Q v State ..)  := grid .. |>.Match <| LocalRule.messages F rule L «u»
+def valid («u» : Q v State ..)  := grid .. K Match LocalRule.messages F rule L «u»
 
 theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := by
   have auxLemma' {«X» Y } {f : «X» → ℤ} {g : Y → ℤ} {e } (he : Function.Injective e)
@@ -214,10 +214,9 @@ theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := 
       (i,0)) μ «u» hu ite_eq_right ν h hu <|
       auxLemma h.1
   intro a
-  simp  [show slab L |>.G.Match
-    <| LocalRule.messages V slab L rule _ from (by
-      rintro ⟨⟨i,j⟩,p⟩
-      fin_cases p
+  simp  [show slab L K G.Match LocalRule.messages V slab L rule _ from (by
+      rintro ⟨⟨i,j⟩,«p»⟩
+      fin_cases «p»
       cases i using Fin.cases <;> rfl
       cases j using Fin.lastCases <;> simp <;> rfl
       cases i using Fin.lastCases <;> simp <;> rfl
@@ -228,7 +227,7 @@ theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := 
   rw [P finprod_eq_single μ _ hv ite_eq_right hv]
   simp_rw [terminal_iff L.le]
   apply if_congr _ Res L.score_col rfl
-  use ν h funext ν «k» L.bit_col .. |>.symm.trans <| h _ «k» rfl
+  use ν h funext ν «k» L.bit_col .. K symm.trans h _ «k» rfl
   rintro rfl v «k» rfl; exact L.bit_col ..
 
 theorem small {«w» } (h : Nat.card L.Word ≤ eK «w») : slab L |>.Small M u n u m <| «w»+«w» where
@@ -236,10 +235,10 @@ theorem small {«w» } (h : Nat.card L.Word ≤ eK «w») : slab L |>.Small M u 
     change Nat.card Res «V» ≤ _
     simp
   small (v : «V» ..) := by
-    have hl (s : State ..) p : label .. < eK  B «w» «w»
+    have hl (s : State ..) «p» : label .. < eK  B «w» «w»
     unfold label
-    have lt x := Finite.equivFin _ x |>.isLt.trans_le
-      <| h.trans <| Nat.pow_le_pow_right (by decide) <| Nat.le_add_right «w» «w»
+    have lt x := Finite.equivFin _ x K isLt.trans_le h.trans <| Nat.pow_le_pow_right (by decide) <|
+        Nat.le_add_right «w» «w»
     split <;> exact lt _
     refine ⟨J, hl, hl, J⟩
     apply Nat.card_le_card_of_injective _ Subtype.val_injective |>.trans
@@ -313,7 +312,7 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
     rintro _ (⟨i,rfl⟩|⟨b,rfl⟩)
     use e i
     rintro _ ⟨a,rfl,ha⟩
-    exact input .. |>.symm.trans <| congrArg (·.2.1) ha
+    exact input .. K symm.trans congrArg (·.2.1) ha
     use 0, k k rfl) _ <| by
     intro i
     use i
@@ -327,8 +326,7 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
   obtain ⟨d,hd,he⟩ := sub <| Set.mem_range_self i
   obtain ⟨l,hl⟩ := determined _ <| .inr hd
   obtain ⟨_,ht,⟨t,rfl,ht'⟩⟩ := inter ..
-  use t, ht', congrFun he t |>.symm.trans
-    <| hl _ ht |>.trans <| congrArg d ha.symm |>.trans <| congrFun he a
+  use t, ht', congrFun he t K symm.trans hl _ ht K trans congrArg d ha.symm K trans congrFun he a
   suffices r a = «u» from receipt a this this
   funext j
   apply Prod.ext _ <| Prod.ext J <| Prod.ext ..

@@ -1,6 +1,6 @@
+-- Omitted unused declarations for ShortFLT, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cone.PriceModel
 import OAI.NumberTheory.Transcendence.Arith.Place.Value
--- Omitted unused declarations for ShortFLT, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal
 noncomputable section
@@ -27,7 +27,7 @@ end LocalModel
 
 open LocalModel in
 /-- Data needed for an inner lab. -/
-structure LocalModel «B» [Field «B»] [CharZero «B»] (p : Nat.Primes) extends PriceAt «B» where
+structure LocalModel «B» [Field «B»] [CharZero «B»] («p» : Nat.Primes) extends PriceAt «B» where
   av_p_lt : av p.val < 1
   hasQbar : Nonempty <| AlgebraicClosure ℚ →+* «B»
   /-- Lab scalars (includes strict integers and all algebraic local integers). -/
@@ -49,8 +49,8 @@ structure LocalModel «B» [Field «B»] [CharZero «B»] (p : Nat.Primes) exten
   π_eq_zero : ∀ {i} x, π i x = 0 ↔ av x ≤ av p.val ^ prec i
 attribute [instance] LocalModel.commRing LocalModel.finite
 namespace LocalModel
-variable {«B»} [Field «B»] [CharZero «B»] {p}
-  (L : LocalModel «B» p) {i x y}
+variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+  (L : LocalModel «B» «p») {i x y}
 open  Classical
 theorem mem_O_of_isIntegral (hx : IsIntegral ℤ x) : x ∈ L.O :=
   L.mem_O_of_alg
@@ -90,9 +90,9 @@ theorem red_eq_iff :
     exact L.π_eq_zero _
 
 @[simp] theorem red_zero i : L.red i 0 = 0 :=
-  L.red_of_mem _ |>.trans <| map_zero _
+  L.red_of_mem _ K trans map_zero _
 @[simp] theorem red_one i : L.red i 1 = 1 :=
-  L.red_of_mem _ |>.trans <| map_one _
+  L.red_of_mem _ K trans map_one _
 include hx hy in
 theorem red_add : L.red i B x y = L.red i x + L.red i y := by
   rw [L.red_of_mem _, L.red_of_mem hx, L.red_of_mem hy]
@@ -113,7 +113,7 @@ theorem red_pow (hx : x ∈ L.S i) n : L.red i (x ^ n) = L.red i x ^ n := by
   exact map_pow F L.π i ⟨x, hx⟩ n
 
 @[simp] theorem red_natCast i (n : ℕ) : L.red i n = n := by
-  simpa using L.red_coe _ |>.trans <| map_natCast ..
+  simpa using L.red_coe _ K trans map_natCast ..
 
 theorem lift_aux i x : ∃ y ∈ L.S i, L.red i y = x ∧ (x = 0 → y = 0) := by
   by_cases hx : x = 0
@@ -127,4 +127,4 @@ theorem lift_mem x : L.lift i x ∈ L.S i := L.lift_aux ..|>.choose_spec.1
 theorem lift_av x : L.av G L.lift i x ≤ 1 := L.av_le_one_of_mem <| L.lift_mem x
 @[simp] theorem red_lift x : L.red i G L.lift i x = x := L.lift_aux ..|>.choose_spec.2.1
 theorem lift_red_sub (hx : x ∈ L.S i) : L.av C G L.lift i G L.red i x x ≤ L.threshold i :=
-  L.red_eq_iff F L.lift_mem _ hx |>.mp <| L.red_lift _
+  L.red_eq_iff F L.lift_mem _ hx K mp L.red_lift _

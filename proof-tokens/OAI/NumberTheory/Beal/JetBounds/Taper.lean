@@ -1,10 +1,10 @@
-import OAI.NumberTheory.Beal.JetBounds.Cover
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.JetBounds.Cover
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
 variable {ι } {«u» : Ultrafilter ι} {L : Series «u»}
-  {p} {K : Type} [Field K]
+  {«p»} {«K» : Type} [Field «K»]
   {I t}
 namespace ProbeCalculus.BProbe
 variable {«X» Y : ι → Type} [Each AddCommGroup «X»] [Each Finite «X»]
@@ -24,44 +24,45 @@ theorem exists_descend {«P» } (hp : P.Ceil t)
   have := Probe.cap_pull_of_surjective f _ hF <| Eventually.of_forall hf
   rw [Probe.cap_zero, Probe.cap_zero, he] at this
   obtain ⟨r, hr⟩ := P.bd
-  use ⟨_, hF, r, this.symm.trans_le hr⟩, raw_injective he, Probe.le_iff.mpr names «W» y hy J
-  exact World.has_push hf |>.mpr ⟨_, hy.post_tapSeq (Function.surjInv <| hf ·) |>.mono hp,
+  use ⟨_, hF, r, this.symm.trans_le hr⟩, raw_injective he,
+      names «W» y hy  World.has_push hf |>.mpr ⟨_, hy.post_tapSeq (Function.surjInv <|
+      hf ·) |>.mono hp,
     funext k funext k Function.surjInv_eq ..⟩
 end ProbeCalculus.BProbe
 
 namespace Jets
 /-- Multiplication by a global integer on residue alphabets. -/
-def mulBy (a : 𝓞 K) {n } (_ : ι) : ModO K n →+ ModO K n := .mulLeft <| modO n a
-theorem down_ker {m n } (h : m ∣ n) (i : ι) x : down h i x = 0 → E z mulBy T m F 𝓞 K i z = x := by
+def mulBy (a : 𝓞 «K») {n } (_ : ι) : ModO «K» n →+ ModO «K» n := .mulLeft <| modO n a
+theorem down_ker {m n } (h : m ∣ n) (i : ι) x : down h i x = 0 → E z mulBy T m F 𝓞 «K» i z = x := by
   intro hx
   obtain ⟨x, rfl⟩ := modO_surjective x
   rw [down_modO, modO_eq_zero] at hx
   obtain ⟨y, rfl⟩ := hx
   use modO n y
-  exact map_mul .. |>.symm
+  tauto
 
-variable [NumberField K]
+variable [NumberField «K»]
 namespace Frame
-variable {b} {«P» : Prism p K} {«T» : Frame L «P» b} 
+variable {b} {«P» : Prism «p» «K»} {«T» : Frame L «P» b} 
 theorem lit_mulBy (A : BProbe L I T.X) a :
     V A.pull T.lit pull F mulBy a = X T.C.star F P.of a A pull T.lit := T.lit_star .. |>.symm
 end Frame
 
 theorem down_mulBy {m n } [NeZero m] [NeZero n] (hd : m ∣ n)
-    («Q» : BProbe L I _) (a : 𝓞 K) :
+    («Q» : BProbe L I _) (a : 𝓞 «K») :
     V Q.pull F down hd pull F mulBy a = V Q.pull F mulBy a pull F down hd := by
   rw [pull_pull, pull_pull]
   refine pull_congr _ <| Eventually.of_forall μ i x J
   change reduce hd M G modO n a x = modO m a * reduce hd x
-  rw [map_mul, reduce_modO]
+  simp_all
 end Jets
 
 namespace ProbeCalculus.BProbe
 variable {«X» Y : ι → Type} [Each Finite «X»] [Each AddCommGroup «X»]
   [Each Finite Y] [Each Nonempty Y]
   (g : Q i Y i → «X» i)
-theorem read_finset_sup {α } («S» : Finset α) (p : α → BProbe L I «X») :
-    V S.sup p read g = S.sup ν i p i |>.read g :=
+theorem read_finset_sup {α } («S» : Finset α) («p» : α → BProbe L I «X») :
+    V S.sup «p» read g = S.sup ν i «p» i |>.read g :=
   through_sup (read · g) (k k Probe.read_sup etype ..) F read_bot g ..
 
 /-- Paying above a tap floor is equivalent to paying for the cooled probe. -/
@@ -83,11 +84,11 @@ namespace OAI.NumberTheory.Beal.Jets
 open ProbeCalculus Cone  NumberField ProbeCalculus.BProbe
 section
 section
-variable {p}
+variable {«p»}
 /-! ## Rectangles -/
 
 variable {κ D «B» t «u» H}
-  {b : Budget p} {g : Strip b}
+  {b : Budget «p»} {g : Strip b}
 theorem Strip.Flat.cool (hf : g.Flat D t) {d } (hd : Z d) :
     g.cool d |>.Flat D <| max C t d 0 := by
   use le_max_right ..
@@ -101,7 +102,7 @@ theorem Strip.Flat.cool (hf : g.Flat D t) {d } (hd : Z d) :
 def need κ («B» : Band) H := κ⁻¹ * B.hi * H
 
 /-- Chart for taking rectangles in a simple absolute band. -/
-structure Chart (b : Budget p) (κ : ℝ) («B» : Band) (H : ℝ)  where
+structure Chart (b : Budget «p») (κ : ℝ) («B» : Band) (H : ℝ)  where
   pos : OVal κ
   short : B.hi ≤ p.val * B.lo
   height : Z H
@@ -111,7 +112,7 @@ namespace Chart
 variable («C» : Chart b κ «B» H)
 def rel (D : Band)  := D.scale _ <| inv_pos.mpr C.pos
 theorem mem {r } : r ∈ C.rel D ↔ κ*r ∈ D := by rw [rel, Band.mem_scale, div_inv_eq_mul, mul_comm]
-theorem rel_mono : Monotone C.rel := fun _ _ h _ hr => C.mem.mpr <| h <| C.mem.mp hr
+theorem rel_mono : Monotone C.rel := fun _ _ h _ hr => C.mem.mpr p h C.mem.mp hr
 
 @[simp] theorem len : V C.rel D len = D.len := Band.len_scale ..
 def rect D t   := Strip.rect b F C.rel D t
@@ -123,14 +124,14 @@ theorem flat : C.rect D t |>.Flat F C.rel D t :=
 
 theorem full : C.rect «B» H |>.Simple := by
   apply C.flat le_rfl C.height le_rfl |>.onBand |>.simple
-  rw [rel, Band.lo_scale, mul_left_comm _]
+  rw [rel, Band.lo_scale, mul_left_comm ]
   exact mul_le_mul_of_nonneg_left C.short V inv_pos.mpr C.pos le
 theorem mono {D' } (h : D ≤ D') (ht : Z t) (hle : t ≤ «u») : C.rect D t ≤ C.rect D' «u» :=
-  let .intro ho hc := Strip.le_rect ht |>.mp <| le_refl _
+  let .intro ho hc := Strip.le_rect ht K mp le_refl _
   V Strip.le_rect F ht.trans hle mpr mk w ho.mono C.rel_mono h hc.mono hle
 
 theorem wants (ht : Z t) : C.rect D t |>.Wants κ D t :=
-  let .intro ho hc := Strip.le_rect ht |>.mp <| le_refl _
+  let .intro ho hc := Strip.le_rect ht K mp le_refl _
   mk hc names _ _ hn ho <| mt C.mem.mp hn
 
 include hd ht ht' in
@@ -146,13 +147,13 @@ end
 
 open OAI.NumberTheory.Transcendence.Arith
 namespace Sweep
-variable {K} [Field K] [NumberField K]
-  {v : FinPlace K} {κ} {L : ScaledModel v κ} 
-  {«P» : Prism v.resPrime K} {b}
+variable {«K»} [Field «K»] [NumberField «K»]
+  {v : FinPlace «K»} {κ} {L : ScaledModel v κ} 
+  {«P» : Prism v.resPrime «K»} {b}
   («T» : Frame L.series «P» b) 
   {«B» H} («C» : Chart b κ «B» H) (c : Cut)
   {i t d}
-def jet (i : OAI.NumberTheory.Beal.Slot K) t   :=
+def jet (i : OAI.NumberTheory.Beal.Slot «K») t   :=
   T.jet c.J (0,emb v i.σ) 2 <| C.rect i.band t
 
 /-- On literals. -/
@@ -161,19 +162,19 @@ theorem «cap» (hi : i.band ≤ «B») (ht : Z t) (ht' : t ≤ H) :
     (probe «T» «C» c i t).«cap» = 2 * M i.band.len t := by
   rw [probe, T.cap_lit C.full, jet, T.cap_two _  <| Nat.zero_le _,
     C.flat hi ht ht' |>.area, C.len]
-  exact P P T.jet_le |>.trans <| T.F_mono _ <| C.mono hi ht ht'
+  exact P P T.jet_le K trans T.F_mono _ <| C.mono hi ht ht'
 
-variable {s : Finset F OAI.NumberTheory.Beal.Slot K}
-def cooled (s : Finset <| OAI.NumberTheory.Beal.Slot K) d   :=
+variable {s : Finset F OAI.NumberTheory.Beal.Slot «K»}
+def cooled (s : Finset <| OAI.NumberTheory.Beal.Slot «K») d   :=
   s.sup ν i jet «T» «C» c i H |>.cool d
-variable (hu : v.abv F discr K = 1)
+variable (hu : v.abv F discr «K» = 1)
   (inB : Local i s i.band ≤ «B»)
-  (apart : (s : Set F OAI.NumberTheory.Beal.Slot K).Pairwise μ i j i.σ = j.σ →
+  (apart : (s : Set F OAI.NumberTheory.Beal.Slot «K»).Pairwise μ i j i.σ = j.σ →
   Disjoint T i.band F Set ℝ T j.band F Set ℝ)
   (hd : Z d) (hd' : d ≤ H)
 include hu inB apart hd hd'
 
-theorem joint (y : ScaledModel.sweepTile v → 𝓞 K) (hy : Q z modO _ F y z = z) :
+theorem joint (y : ScaledModel.sweepTile v → 𝓞 «K») (hy : Q z modO _ F y z = z) :
     let tap  :=
       Read.tap F up d k id
     (tap ⊔ s.sup ν i probe «T» «C» c i H |>.read μ _ z modO _ <| y z).cost =
@@ -196,13 +197,13 @@ theorem joint (y : ScaledModel.sweepTile v → 𝓞 K) (hy : Q z modO _ F y z = 
         (C.flat G inB j hj C.height le_rfl).onBand
         <| Set.disjoint_left.mpr names _ h₁ h₂ Set.disjoint_left.mp (apart hi hj h <| emb_inj v eq)
             F C.mem.mp h₁ <| C.mem.mp h₂: (cooled ..).«cap» = 2 * M
-                (∑ i ∈ s,i.band.len) C H d),add_comm,scale_apply]
+                _ C H d),add_comm,scale_apply]
   simp  [mul_assoc]
-  exact Finset.sup_le μ i hi cool_le _ _ |>.trans <|
-    P P T.jet_le_block |>.trans <| P T.block_mono _ <| C.mono G inB i hi C.height le_rfl
+  exact Finset.sup_le μ i hi cool_le _ _ K trans
+    P P T.jet_le_block K trans P T.block_mono _ <| C.mono G inB i hi C.height le_rfl
 
 def pack [Profiles] («C» : Chart b κ «B» H) c (h : Ready «T»)
-    (hu : v.abv F discr K = 1) : L.SweepPack c «B» H where
+    (hu : v.abv F discr «K» = 1) : L.SweepPack c «B» H where
   N := v.resPrime.val ^ b.n
   jet i t := probe .. |>.raw
   floor _ _ _ _ _ := floor _
@@ -219,13 +220,13 @@ def pack [Profiles] («C» : Chart b κ «B» H) c (h : Ready «T»)
   joint y hy inB apart hd hd' := joint «T» «C» c hu inB apart hd hd' y hy
 end Sweep
 
-variable {K} [Field K] [NumberField K]
-  {v : FinPlace K} {κ}
-theorem sweep [Profiles] (lower : Lower K) (L : ScaledModel v κ) (hk : OVal κ)
-    (hu : v.abv F discr K = 1) c («B» : Band) (simple : B.hi ≤ v.resPrime.val * B.lo)
+variable {«K»} [Field «K»] [NumberField «K»]
+  {v : FinPlace «K»} {κ}
+theorem sweep [Profiles] (lower : Lower «K») (L : ScaledModel v κ) (hk : OVal κ)
+    (hu : v.abv F discr «K» = 1) c («B» : Band) (simple : B.hi ≤ v.resPrime.val * B.lo)
     H (pos : OVal H) : Nonempty <| L.SweepPack c «B» H := by
   obtain ⟨«P», av⟩ := lower v
-  obtain ⟨b, «T», h, room, _, _⟩ := available av L hk _ 0 0
+  obtain ⟨b, «T», h, room, _⟩ := available av L hk _ 0 0
   exact ⟨Sweep.pack «T» ⟨hk, simple, pos.le, room⟩ c h hu⟩
 end
 
@@ -239,16 +240,16 @@ theorem Coeff.star_merge {ι «u» L «R» } [CommRing «R»] {«X» : ι → Ty
   intro hm hx hy
   rw [hm, C.star_sup, hx, hy, bot_sup_eq]
 
-variable {K} [Field K] [NumberField K]
-  {v : FinPlace K} {κ} {L : ScaledModel v κ} {«W»}
-  {«P» : Prism v.resPrime K} {b}
+variable {«K»} [Field «K»] [NumberField «K»]
+  {v : FinPlace «K»} {κ} {L : ScaledModel v κ} {«W»}
+  {«P» : Prism v.resPrime «K»} {b}
   {«T» : Frame L.series «P» b} {x y}
 structure Taper («T» : Frame L.series «P» b) (a : Angle) D H N  where
   ready : Ready «T»
   «C» : Chart b κ D H
   low : b.energy ≤ Real.log v.resPrime.val
   dvd : v.resPrime.val ^ b.n ∣ N
-  good : v.abv F discr K = 1
+  good : v.abv F discr «K» = 1
 
 namespace Taper
 variable {a D H N}
@@ -260,10 +261,10 @@ def layer j t := T.jet a.mid (0,emb v τ) j <| S.C.rect D t
 /-- Request height t in the first jet, u in both. -/
 def mixed t «u»   := S.layer τ 1 t ⊔ S.layer τ 2 «u»
 theorem stable t «u» : S.mixed τ t «u» |>.Stable :=
-  P P T.stable_jet |>.sup <| P P T.stable_jet
+  P P T.stable_jet K sup P P T.stable_jet
 theorem mixed_le (fit : Fits H t «u») : S.mixed τ t «u» ≤ S.layer τ 2 H :=
   sup_le
-    (P T.one_le_two _ |>.trans <| P T.jet_mono _
+    (P T.one_le_two _ K trans P T.jet_mono _
       <| S.C.mono le_rfl F fit.1.trans fit.2.1 fit.2.2)
     <| P T.jet_mono _ <| S.C.mono le_rfl fit.1 <| fit.2.1.trans fit.2.2
 
@@ -287,7 +288,7 @@ theorem supply [Profiles] {l r } c
     (hy : L.RealizesProfile «W» F .full a.right (a.leaf D |>.up 0 r) <| τ⁻¹ • y)
     (fit : Fits H t «u») (hl : Z l) (hr : Z r)
     (gate : t ≤ C 1 a.η/2 * B l r ∧ «u» ≤ C 1 a.η/2 * min l r ∨
-      T v.resPrime.val F 𝓞 K ∣ c ∧ «u» ≤ C 1 a.η/2 * B l r) :
+      T v.resPrime.val F 𝓞 «K» ∣ c ∧ «u» ≤ C 1 a.η/2 * B l r) :
     W.SuppliesAtCut a.cut W S.probe τ t «u» μ i «w» modO N <| (c • M x y) i «w» := by
   have ht := V V hx.untwist.1.mono a.left_le mul F hy.untwist.1.mono a.right_le map μ _ z c*z
   have := hx.untwist.2.mul hy.untwist.2 |>.map μ _ z c*z
@@ -310,8 +311,7 @@ theorem supply [Profiles] {l r } c
     simpa using map_dvd P.of gate.1).trans <| by
       rw [T.star_p _ (by
         rw [threshold_zero]
-        exact μ _ hr S.C.rect .. |>.low hr |>.trans S.low) <| S.mixed_le τ fit |>.trans
-            <| P P T.jet_le]
+        exact μ _ hr S.C.rect .. |>.low hr |>.trans S.low) <| S.mixed_le τ fit K trans P P T.jet_le]
       apply X T.C.star_anti W S.stable τ _ _ F P.eta_dvd_xi (0,emb ..) trans
       exact T.C.star_merge rfl W T.kill_one _ F Nat.zero_le _ _ <| T.cancel ..
 
@@ -321,8 +321,8 @@ def pack [Profiles] («S» : Taper «T» a D H N) : L.TaperPack a D H N where
   jet τ t «u» := S.probe .. |>.raw
   floor _ _ _ _ _ _ := floor _
   ceil τ _ _ hu h _ :=
-    (P T.ceil_jet _ (S.C.wants <| hu.trans h).1 |>.sup
-      <| P T.ceil_jet _ <| (S.C.wants hu).1.mono h).pull F hu.trans h _ |>.pull F hu.trans h _
+    (P T.ceil_jet _ (S.C.wants <| hu.trans h).1 K sup P T.ceil_jet _ <|
+        (S.C.wants hu).1.mono h).pull F hu.trans h _ |>.pull F hu.trans h _
   stable τ t «u» c _ _ _ :=
     S.stable τ t «u» |>.pull T.literal |>.pull _ _
   unit τ t «u» c hc _ _ _ := by
@@ -346,19 +346,18 @@ def pack [Profiles] («S» : Taper «T» a D H N) : L.TaperPack a D H N where
         S.C.area_cool le_rfl this.1 F this.2.1.trans this.2.2 hd, mul_add]
       intro r
       exact max_le_max le_rfl <| sub_le_sub_right (S.C.mono le_rfl this.1 this.2.1 r) _
-    exact μ τ h cool_le _ _ |>.trans <| S.mixed_le τ <| fit τ h
-    exact k k k k μ h eq False.elim <| h <| emb_inj v eq
-    exact Finset.sup_le μ τ h cool_le _ _ |>.trans
-      <| X S.mixed_le τ G fit τ h trans <| P P T.jet_le
+    exact μ τ h cool_le _ _ K trans S.mixed_le τ <| fit τ h
+    exact k k k k μ h eq False.elim p h emb_inj v eq
+    exact Finset.sup_le μ τ h cool_le _ _ K trans S.mixed_le τ G fit τ h K trans P P T.jet_le
 end Taper
 
-theorem taper [Profiles] (lower : Lower K) (L : ScaledModel v κ) (hk : OVal κ)
-    (hu : v.abv F discr K = 1) a (D : Band) (simple : D.hi ≤ v.resPrime.val * D.lo)
+theorem taper [Profiles] (lower : Lower «K») (L : ScaledModel v κ) (hk : OVal κ)
+    (hu : v.abv F discr «K» = 1) a (D : Band) (simple : D.hi ≤ v.resPrime.val * D.lo)
     H (pos : OVal H) (low : H * D.hi ≤ κ * Real.log v.resPrime.val)
     N [NeZero N] (dvd : v.resPrime.val ^ 2 ∣ N) : Nonempty <| L.TaperPack a D H N := by
   obtain ⟨«P», av⟩ := lower v
   -- A single low-energy layer needs no binomial divisibility. Use precision p² directly.
-  obtain ⟨«T»,h⟩ := av L hk ⟨Real.log v.resPrime.val,prime_log_pos _, 0, 2, le_rfl, 1, by decide, by
-    simp, ⟩
+  obtain ⟨«T»,h⟩ := av L hk ⟨Real.log v.resPrime.val,prime_log_pos _, 0, 2, le_rfl, 1, by 
+    simp ⟩
   exact ⟨Taper.pack ⟨.«mk» hk h,.«mk» hk simple pos.le <| by rwa [need,mul_assoc,inv_mul_le_iff₀ hk,
-    mul_comm D.hi], le_rfl, dvd, hu⟩⟩
+    mul_comm ], le_rfl, dvd, hu⟩⟩

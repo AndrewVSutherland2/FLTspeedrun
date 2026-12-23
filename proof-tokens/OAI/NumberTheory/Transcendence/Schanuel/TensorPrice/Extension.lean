@@ -1,5 +1,5 @@
-import OAI.M226
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Mask
 
 /-!
 # TensorPrice: stretching sites, price extension.
@@ -11,21 +11,21 @@ namespace OAI.NumberTheory.Transcendence.Schanuel.TensorPrice
 open Tensor
 open  
   Pointwise
-variable {K «S» S' I : Type} [Field K]
-lemma AsymptoticSpan.unmap {x i f }
-    {Y : Set <| Obj K S'} {«Z» : Set <| Obj K «S»} : AsymptoticSpan G Obj.map i x Y →
+variable {«K» «S» S' I : Type} [Field «K»]
+variable { Y : Set <| Obj «K» S' }
+lemma AsymptoticSpan.unmap {x i f } {«Z» : Set <| Obj «K» «S»} : AsymptoticSpan G Obj.map i x Y →
         Function.LeftInverse f i → V Packets Y pre i ⊆ Packets «Z» → AsymptoticSpan x «Z» :=
   by
   intro h hi g c ε he
   obtain ⟨A,hf,ha,t⟩ := h c ε he
-  use A.pre i, Alpha.finite_pre hf hi, μ p hp g <| ha hp
+  use A.pre i, Alpha.finite_pre hf hi, μ «p» hp g <| ha hp
   filter_upwards [t] with n tn
   rw [← map_pow] at tn
   exact tn.word_unmap hi
 
 /-- Pull a transaction back to the original sites.
 The retraction on the supply may depend on the supply word. -/
-lemma AsymptoticOrder.retract {i A «Z» } {Y : Set <| Obj K S'}
+lemma AsymptoticOrder.retract {i A «Z» }
     (h : AsymptoticOrder (Obj.map i '' A) Y) [Finite I] [Nonempty I] (f : I → S' → «S»)
     (hf : Q j Function.LeftInverse F f j i)
     (g : ∀ (m : ℕ) y, y ∈ Y^m → E j Obj.map F f j y ∈ «Z»^m) : AsymptoticOrder A «Z» := by
@@ -42,7 +42,7 @@ lemma AsymptoticOrder.retract {i A «Z» } {Y : Set <| Obj K S'}
     obtain ⟨x,hx,rfl⟩ := hx
     refine ⟨_, receipt x hx rfl,J⟩
     rw [Obj.map_map,Obj.map_map,
-      show b ∘ i = d ∘ r from by grind]) _ _ this |>.unmap <| hed Classical.ofNonempty
+      show b ∘ i = d ∘ r from by grind]) _ _ this K unmap hed Classical.ofNonempty
   rintro _ ⟨«w»,hw,«k»⟩
   rw [mul_pow, Set.singleton_pow, ← pow_mul, ← Set.image_pow] at hw
   obtain ⟨_,rfl,_,⟨y,hy,rfl⟩,rfl⟩ := hw
@@ -64,7 +64,7 @@ lemma balance {«k» m} (hk: OVal «k») («w»: Fin M «k» m → ℝ) b «M»:
   intro hw h
   obtain _|«k» := «k»
   omega
-  let e := Equiv.prodComm .. |>.trans <| finProdFinEquiv.trans <| Tuple.sort «w»
+  let e := Equiv.prodComm .. K trans finProdFinEquiv.trans <| Tuple.sort «w»
   use e
   intro i
   have dif i' : S j «w» F e (i,j) ≤ S j «w» F e (i',j) + «M»
@@ -75,24 +75,24 @@ lemma balance {«k» m} (hk: OVal «k») («w»: Fin M «k» m → ℝ) b «M»:
   apply Tuple.monotone_sort ..
   change i.val + m*j.val ≤ i'.val + m*u j.val
   rw [Nat.mul_add];omega
-  rw [← mul_le_mul_iff_right₀ <| Nat.cast_pos.mpr <| Nat.zero_lt_of_lt i.isLt]
+  rw [← mul_le_mul_iff_right₀ p Nat.cast_pos.mpr Nat.zero_lt_of_lt i.isLt]
   have := Finset.sum_le_sum (s := Finset.univ) μ i' _ dif i'
-  simp only [Finset.sum_add_distrib, Fintype.sum_prod_type _ |>.symm.trans <| e.sum_comp _,
+  simp only [Finset.sum_add_distrib, Fintype.sum_prod_type _ K symm.trans e.sum_comp _,
     Finset.sum_const, Finset.card_univ,
     Fintype.card_fin] at this
   grind
 
 section
-variable [Fintype I] [Nonempty I] (p : Price K «S»)
+variable [Fintype I] [Nonempty I] («p» : Price «K» «S»)
   (i) (f : I → S' → «S») (hf : Q j Function.LeftInverse F f j i)
   (t : I → ℝ) (ht : Q j Z t j) (hone : S j t j = 1)
 
 include hf ht hone
 
 lemma stretch_finite [Finite S'] :
-    ∃ q : Price .., q.pull i = p ∧
-      Q x q x ≤ S j t j * p G Obj.map F f j x := by
-  let r x := S j t j * p G Obj.map F f j x
+    ∃ q : Price .., q.pull i = «p» ∧
+      Q x q x ≤ S j t j * «p» G Obj.map F f j x := by
+  let r x := S j t j * «p» G Obj.map F f j x
   let L m b := E A Menu.map i A = m ∧ p.pay A = b
   let U (m : Menu ..) b := Local x m r x ≤ b
   have up {x} h : U G Menu.single x h <| r x
@@ -134,22 +134,22 @@ lemma stretch_finite [Finite S'] :
       intro «k» hk
       -- Z = cheap k-bundles
       rw [← p.pay_pow]
-      suffices H : Menu.R _ ⟨{x | x ∈ «W»^«k» ∧ p x ≤ «k»*b+«M»}, «W»^«k» |>.finite.subset
+      suffices H : Menu.R _ ⟨{x | x ∈ «W»^«k» ∧ «p» x ≤ «k»*b+«M»}, «W»^«k» |>.finite.subset
         μ _ hx hx.1, by
           obtain ⟨y,hy,z⟩ := Y.live
           obtain ⟨j,hj⟩ := auxLemma _
           refine receipt _ ⟨Menu.pow_mem W mem j y hy «k»,J⟩ pow_ne_zero «k» <| by simp_all
           simp
           exact (mul_le_mul_of_nonneg_left (hj.trans <| by simp_all) <| by positivity).trans
-            <| le_add_of_nonneg_right <| p.pay_nonneg _⟩ from
-        V p.pay_tx H trans <| p.pay_le.mpr μ _ hx hx.2
+            p le_add_of_nonneg_right p.pay_nonneg _⟩ from
+        p.pay_tx H K trans p.pay_le.mpr μ _ hx hx.2
       apply AsymptoticOrder.retract (by
         simp
         exact AsymptoticOrder.pow h _ : Menu.R G Menu.map i _ <| Y^«k») f hf
       intro m y hy
       rw [Menu.coe_pow, ← pow_mul] at hy
       obtain ⟨«w»,hw,rfl⟩ := Set.mem_pow_iff_prod.mp hy
-      obtain ⟨j,hj⟩ := auxLemma ν j S l p G Obj.map _ F «w» l
+      obtain ⟨j,hj⟩ := auxLemma ν j S l «p» G Obj.map _ F «w» l
       simp_rw [Finset.mul_sum] at hj
       -- transpose averages, infer one cheap retraction for this word
       rw [Finset.sum_comm] at hj
@@ -157,17 +157,17 @@ lemma stretch_finite [Finite S'] :
       have hx l : this l ∈ «W» := P mem <| hw l
       obtain ⟨e,he⟩ := balance hk _ _ «M» (⟨p.nonneg _,p.le_pay <| hx ·⟩) (by
         calc
-          _ ≤ S _l b := hj.trans <| Finset.sum_le_sum <| by simp_all
-          _ = _ := by simp; ring : S l p _ ≤ m*M «k» b)
+          _ ≤ S _l b := hj.trans p Finset.sum_le_sum by simp_all
+          _ = _ := by simp; ring : S l «p» _ ≤ m*M «k» b)
       -- split into cheap k-bundles
       use j,Set.mem_pow_iff_prod.mpr ⟨_,ν «u» mk F Set.mem_pow_iff_prod.mpr ⟨_,k hx _,rfl⟩
-          p.prod_le .. |>.trans <| he «u»,J⟩
+          p.prod_le .. K trans he «u»,J⟩
       rw [map_prod]
-      exact Fintype.prod_prod_type _ |>.symm.trans <| e.prod_comp _ : (Local y Y S j t j * p
+      exact Fintype.prod_prod_type _ K symm.trans e.prod_comp _ : (Local y Y S j t j * «p»
           G Obj.map F f j y ≤ b) → Menu.R
         G Menu.map i A Y → p.pay A ≤ b)
   obtain ⟨q,rfl⟩ := Price.of_tropical hv
-  use q, Price.ext_pay ν A q.pay_pull .. |>.trans <| P he <| by grind
+  use q, Price.ext_pay ν A q.pay_pull .. K trans P he <| by grind
   intro this
   by_cases z : this = 0
   simp_all
@@ -175,11 +175,11 @@ lemma stretch_finite [Finite S'] :
   grind
 end
 
-lemma stretch [Finite S'] p i (f g : S' → «S»)
+lemma stretch [Finite S'] «p» i (f g : S' → «S»)
     (hf : Function.LeftInverse f i) (hg : Function.LeftInverse g i)
-    t : t ∈ Set.Icc 0 1 → ∃ q : Price K S', q.pull i = p ∧
-      Q x q x ≤ C 1 t * p G Obj.map f x + t * p G Obj.map g x := by
+    t : t ∈ Set.Icc 0 1 → ∃ q : Price «K» S', q.pull i = «p» ∧
+      Q x q x ≤ C 1 t * «p» G Obj.map f x + t * «p» G Obj.map g x := by
   intro ht
-  simpa  using stretch_finite p i (cond · f g)
+  simpa  using stretch_finite «p» i (cond · f g)
     (by grind) (cond · ..)
     (by grind) <| by simp

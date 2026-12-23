@@ -1,5 +1,5 @@
-import FLT.Terms
 -- Revised for ShortFLT6, adapted from OpenAI.
+import FLT.Terms
 
 /-! # Principal-minor form of Cauchy–Binet
 
@@ -21,7 +21,7 @@ theorem det_mul_eq_sum_principal_minors (A : Matrix n m «R») («B» : Matrix m
   rw [Matrix.coeff_det_one_add_X_smul_eq_sum_minors, ← Finset.card_univ, Finset.powersetCard_self,
     Finset.sum_singleton]
   exact Matrix.det_submatrix_equiv_self F Equiv.subtypeUnivEquiv Finset.mem_univ «M»
-  rw [← auxLemma _, (by
+  rw [← auxLemma , (by
     simpa  using
       Matrix.det_one_add_mul_comm (this • A.map «C») _ : Matrix.det _ =
       Matrix.det (1 + this • («B» * A).map «C»)),

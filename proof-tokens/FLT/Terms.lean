@@ -1,4 +1,5 @@
 import Mathlib
+
 /-!
 # Reading the source-token proof
 
@@ -13,7 +14,9 @@ and arithmetic forms instead take arguments at application precedence.
 -/
 
 
--- Functions of one, two and three arguments, and constant functions.
+-- Functions of one, two and three arguments, and constant functions. Writing constant functions of
+-- several arguments as `k k x`, and leaving short-lived `have` and `let`
+-- unnamed, follow Deicyde's PR 36.
 notation:max "ν" xa:arg xb:0 => fun xa => xb
 notation:max "μ" xa:arg xb:arg xc:0 => fun xa xb => xc
 notation:max "names" xa:arg xb:arg xc:arg xd:0 => fun xa xb xc => xd
@@ -39,6 +42,11 @@ notation:max "w" xa:arg xb:arg xc:arg => xa (xb xc)
 -- Two arguments left to inference: `P f h` means `f _ _ h` (Deicyde's PR 36).
 notation:max "P" xa:arg => xa _ _
 
+-- Method call and application whose last argument runs on: `h K trans g x` means `h.trans (g x)`,
+-- and `f a p g x + y` means `f a (g (x + y))`.
+notation:67 xa:67 "K" xb:arg xc:0 => (xa).xb xc
+notation:max "p" xa:arg xb:0 => xa xb
+
 -- Anonymous constructors.
 notation:max "mk" xa:arg xb:0 => ⟨xa, xb⟩
 notation:max "receipt" xa:arg xb:arg xc:0 => ⟨xa, xb, xc⟩
@@ -60,4 +68,4 @@ notation:max "cap" xa:arg xb:arg => xa / xb
 
 -- Pointwise assumptions on an indexed family: `Each Finite Y` means `∀ i, Finite (Y i)`.
 -- The idea is from Deicyde's PR 36, where it is the notation `ΣK i Finite Y`.
-abbrev Each {ι α} (xa : α → Sort*) (xb : ι → α) := Q i xa (xb i)
+abbrev Each {ι α} (xa : α → Sort*) (xb : ι → α) := Q i xa <|xb i

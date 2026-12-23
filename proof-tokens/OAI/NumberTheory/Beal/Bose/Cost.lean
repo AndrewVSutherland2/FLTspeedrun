@@ -1,5 +1,5 @@
-import FLT.Terms
 -- Omitted unused declarations for ShortFLT, adapted from OpenAI.
+import FLT.Terms
 
 namespace OAI.NumberTheory.Beal
 noncomputable section
@@ -33,10 +33,10 @@ theorem boseCost_tendsto_atTop d : Tendsto F boseCost d atTop <| 𝓝 0 := by
   rcases le_or_gt d 0 with hd | hd
   exact tendsto_const_nhds.congr (boseCost_of_nonpos hd · |>.symm)
   unfold boseCost
-  simpa [hd.le] using ((tendsto_const_nhds (x := 1).sub <| tendsto_exp_atBot.comp <|
+  simpa [hd.le] using ((tendsto_const_nhds (x := 1).sub p tendsto_exp_atBot.comp
     tendsto_neg_atTop_atBot.atBot_div_const hd).log <| by simp).const_mul <| -d
 
-theorem tendsto_boseCost {«X» l } {f g : «X» → ℝ} : W Tendsto f l F 𝓝 d → W Tendsto g l F 𝓝 s →
+theorem tendsto_boseCost {«X» l } {f g : «X» → ℝ} :  Tendsto f l F 𝓝 d →  Tendsto g l F 𝓝 s →
     OVal d → OVal s → Tendsto (ν x boseCost F f x <| g x) l F 𝓝 G boseCost d s :=
   by
   intro hf hg hd hs
@@ -55,7 +55,7 @@ theorem boseCost_sub_nat {n: ℕ}: OVal n → boseCost d s - boseCost d M n s = 
   intro hn
   rcases hd.eq_or_lt with h | h
   simp [← h]
-  have hpow i  : exp _ = exp (-s / d) ^ i
+  have hpow i  :  _ = exp (-s / d) ^ i
   rw [← exp_nat_mul, ← mul_div_assoc, mul_neg]
   simp_rw [hpow]
   rw [geom_sum_eq X aux h hs ne, ← neg_div_neg_eq, neg_sub, neg_sub, ← hpow,

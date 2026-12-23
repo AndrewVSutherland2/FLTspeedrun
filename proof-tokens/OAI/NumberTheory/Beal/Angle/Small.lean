@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Beal.Angle
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Angle
 
 /-!
 ## Making small equal-mass sectors
@@ -34,7 +34,7 @@ lemma interval (he : OVal η) (hs : η ≤ 1/10)
     nlinarith [abs_le.mp hc]
     have : Real.sqrt _^3 < 1+η :=
       pow_le_pow_left₀ (by positivity) (Real.sqrt_le_iff.mpr
-      ⟨by positivity, by nlinarith⟩ : Real.sqrt (1+«u»^2) ≤ 1+η/36) 3 |>.trans_lt <| by
+      ⟨by positivity, by nlinarith⟩ : Real.sqrt (1+«u»^2) ≤ 1+η/36) 3 K trans_lt by
         nlinarith
     nlinarith : η^2/100 < f «R»)⟩
   use receipt C c r B c r by linarith, sub_lt_sub_left hr' c
@@ -78,7 +78,7 @@ theorem exists_angle : OVal η → η ≤ 1/10 → ∃ g : Angle, g.η = η := b
       grind) (by grind) lm rm mm (by
         rw [Sector.mass_eq]
         simp  [ neg_div]
-        have : «R» / Real.sqrt (1 + «R»^2) ≤ «R» := div_le_self hR0.le <| Real.one_le_sqrt.mpr <| by
+        have : «R» / Real.sqrt (1 + «R»^2) ≤ «R» := div_le_self hR0.le p Real.one_le_sqrt.mpr by
           nlinarith
         linarith) (by grind) (by grind) names hx hy hz share he this hR' F l₁.le.trans hx.1 F
             hx.2.trans l₂.le

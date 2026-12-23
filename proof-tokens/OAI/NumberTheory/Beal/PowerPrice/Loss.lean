@@ -1,7 +1,7 @@
-import OAI.NumberTheory.Beal.Gauss.LocalModel
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.PowerPrice.Zoom
 import OAI.NumberTheory.Beal.ScaledModel.Rate
--- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Gauss.LocalModel
 noncomputable section
 namespace OAI.NumberTheory.Beal.PowerPrice
 open Gauss Cone Degree OAI.NumberTheory.Transcendence.Arith Finset Asymptotic Filter Real
@@ -10,19 +10,19 @@ variable {«S»} [Fintype «S»]
   {A «B» } [Field A] [Field «B»] {ι : «S» → Type} [Each Fintype ι]
 namespace Rig
 variable {«X»} [Finite «X»] («R» : Rig A «X» ι)
-  (p : PriceAt «B») (e z s) (a b : «S» → ℕ → ℝ)
+  («p» : PriceAt «B») (e z s) (a b : «S» → ℕ → ℝ)
 
-lemma absorb (f : «X» → «B») : R.body p e z a + Body.tap _ F up 0 f = R.body p e z a := by
+lemma absorb (f : «X» → «B») : R.body «p» e z a + Body.tap _ F up 0 f = R.body «p» e z a := by
   rw [body, add_right_comm, up_zero, Body.tap, ← Body.view_sup, sup_eq_left.mpr]
   exact (show R.tap.Has .. from names _ _ h congrArg f <| R.tap_zero h).copy_le
 
 variable [DecidableEq «S»]
 def rest  :=
-  Body.view _ R.tap + ∑ t ∈ univ.erase s, (R.leg p e z t <| a t).atSite w up R.top t
+  Body.view _ R.tap + ∑ t ∈ univ.erase s, (R.leg «p» e z t <| a t).atSite w up R.top t
 
 lemma restore (h : ∀ t ≠ s , b t = a t)
-    {H } (ht : R.top s = H) {g } : b s = g → R.rest p e z s a + (Leg.series _
-        W R.signal e z s g).atSite F up H = R.body p e z b :=
+    {H } (ht : R.top s = H) {g } : b s = g → R.rest «p» e z s a + (Leg.series _
+        W R.signal e z s g).atSite F up H = R.body «p» e z b :=
   by
   intro hg
   rw [rest, body, add_assoc, ← ht, ← hg,
@@ -32,12 +32,12 @@ lemma restore (h : ∀ t ≠ s , b t = a t)
 end Rig
 
 variable [PenaltyTheory]
-  {K} [Field K] [NumberField K]
-  {e : K →+* A} {«P» : System e} («Z» : Zoom «P»)
+  {«K»} [Field «K»] [NumberField «K»]
+  {e : «K» →+* A} {«P» : System e} («Z» : Zoom «P»)
   {«X» : ℕ → Type} («R» : Q n Rig A F «X» n ι) [Each Finite «X»] [Each Nonempty «X»]
   («Q»)
 
-theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace K) (h : P.Valid)
+theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace «K») (h : P.Valid)
     I (ht : Q n «R» n |>.Typed I)
     {H } (hH : Q s OVal H s) (htop : Q n V «R» n top = H)
     {a m : «S» → ℝ} (ha : Q s OVal a s) (hm : Q s OVal m s) (hme : Q s H s * V I s mass / a s = m s)
@@ -45,9 +45,9 @@ theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace K) (h : P.Valid)
   have auxLemma' v (h ) (f : ℕ → «S» → ℕ → ℝ)
     (hf : R n s f n s 0 = 0) :
     («mk» Z.U ν j P.coldPrice V «R» F Z.b j trial
-      <| extend _ G wt «Q» F Z.b j <| f <| Z.b j) =
+      <| extend _ G wt «Q» F Z.b j p f Z.b j) =
     «mk» Z.U ν j V «R» F Z.b j charge F P.lab G Z.cold v j P.arena.emb
-      W vars w «X» Z.b j P.arena G wt «Q» F Z.b j <| f <| Z.b j
+      W vars w «X» Z.b j P.arena G wt «Q» F Z.b j p f Z.b j
   simp_rw [← Rig.price_eq _ F P.generic_lab _ _ <| hf _]
   exact mk_eq.mpr <| Z.loss_cold h v («R» · |>.trial) ν n extend _ G wt «Q» n _
   have auxLemma {Ω Y : Type} {U } [Zero Y]
@@ -103,7 +103,7 @@ theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace K) (h : P.Valid)
          exact mul_le_mul_of_nonneg_left
            (expect_pen_le G mul_pos F hm s F exp_pos _ F Z.b_pos_real j ..) hε.le⟩
   rw [sub_zero, hme, G_limit <| hm s] at this
-  apply Eq.trans_le _ <| this.trans_eq <| congrArg (· + _) ..
+  apply Eq.trans_le _ p this.trans_eq congrArg (· + _) ..
   apply congrArg
   funext j
   rw [«R» _ |>.restore _ _ _ s _ _ (k k rfl) F htop' j <| hf j]

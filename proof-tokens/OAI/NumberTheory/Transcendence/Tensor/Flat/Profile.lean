@@ -1,6 +1,6 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
 import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
--- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Plane prices and shared labels
@@ -22,29 +22,29 @@ lemma bits_log I : bits I * Real.log 2 = Real.log F Nat.card I := by
 def Tight («W» : Finset Plane → ℝ)  := R a b «W» {a,b} = dist a b
 
 /-- A bound in bits for every tight price. -/
-def ProfileBound {K «X» } [Field K] [Finite «X»] (L : Layout Plane «X»)
-    «T» p   :=
-  ∀ {«W» } («P» : Price «W» <| trivAV K), Tight «W» → P.val L «T» ≤ ↑ M p F Real.log 2
+def ProfileBound {«K» «X» } [Field «K»] [Finite «X»] (L : Layout Plane «X»)
+    «T» «p»   :=
+  ∀ {«W» } («P» : Price «W» <| trivAV «K»), Tight «W» → P.val L «T» ≤ ↑ M «p» F Real.log 2
 
-lemma val_sh {K } [Field K] {«W» } («P» : Price «W» <| trivAV K) {s }
+lemma val_sh {«K» } [Field «K»] {«W» } («P» : Price «W» <| trivAV «K») {s }
     (hs : s.Nonempty) I [Finite I] [Nonempty I] :
-    P.val G sh s I W shared _ _ K = ↑ M F «W» s w Real.log Nat.card I := by
+    P.val G sh s I W shared _ _ «K» = ↑ M F «W» s w Real.log Nat.card I := by
   have := hs.to_subtype
   simp [ P.val_shared]
 
 /-! ### Dropping labels -/
-variable {K : Type} [CommSemiring K] {s t I} [Fintype I]
+variable {«K» : Type} [CommSemiring «K»] {s t I} [Fintype I]
   {a b}
 
 /-- A special restriction by pushforward, useful also for integral
 kernels with controlled error amplification. -/
 def Push {«X» Y } [Fintype «X»] [Fintype Y]
-    (L : Layout Plane «X») («T» : «X» → K) «M»  (U : Y → K)  :=
-  E f L.Local «M» f ∧ ∀ g : Y → K, S x «T» x * g F f x = S y U y * g y
+    (L : Layout Plane «X») («T» : «X» → «K») «M»  (U : Y → «K»)  :=
+  E f L.Local «M» f ∧ ∀ g : Y → «K», S x «T» x * g F f x = S y U y * g y
 
 namespace Push
 variable {«X» Y} [Fintype «X»] [Fintype Y] {L «M»}
-  {«T» : «X» → K} {U : Y → K}
+  {«T» : «X» → «K»} {U : Y → «K»}
 
 lemma formula (h : Push L «T» «M» U) [DecidableEq Y] :
     E f L.Local «M» f ∧ Q y U y = S x «T» x * if f x = y then 1 else 0 := by
@@ -53,20 +53,21 @@ lemma formula (h : Push L «T» «M» U) [DecidableEq Y] :
   intro y
   simpa using e (if · = y then 1 else 0) |>.symm
 
-lemma sh_drop : t ⊆ s → t.Nonempty → Push G sh s I W shared _ _ K G sh t I W shared _ _ K := by
+lemma sh_drop : t ⊆ s → t.Nonempty → Push G sh s I W shared _ _ «K» G sh t I W shared _ _ «K» := by
   intro h ht
   have := ht.to_subtype
   have := ht.mono h |>.to_subtype
   use μ x i x mk _ h i.property, k k k names r i e r _ e
-  intro g
-  rw [Layout.sum_shared_mul _,
+  intro 
+  rw [Layout.sum_shared_mul ,
     Layout.sum_shared_mul]
 
-lemma sh_wire : a ∈ s → b ∈ s → Push G sh s I W shared _ _ K W Layout.wire a b I G wire I K := by
-  have auxLemma (g : I × I → K) : S x wire I K x * g x = S i g (i, i)
+lemma sh_wire : a ∈ s → b ∈ s → Push G sh s I W shared _ _ «K» W Layout.wire a b I G wire I «K» :=
+    by
+  have auxLemma (g : I × I → «K») : S x wire I «K» x * g x = S i g (i, i)
   simp [Fintype.sum_prod_type, wire]
   intro ha hb
-  have : Nonempty ↥s := .intro mk a ha
+  have : Nonempty s :=  mk a ha
   use ν x (x mk _ ha, x mk _ hb), k k k ν r ⟨r mk _ ha, r mk _ hb⟩
-  intro g
-  rw [Layout.sum_shared_mul _, auxLemma]
+  intro 
+  rw [Layout.sum_shared_mul , auxLemma]

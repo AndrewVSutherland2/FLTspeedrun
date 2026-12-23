@@ -1,6 +1,6 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Angle
 import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
--- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
 section
@@ -126,8 +126,8 @@ left-right products. -/
 lemma has_coeff_diff (h : R i j W.Has «P»
       <| get «W» x (false,i) * get «W» x (true,j) - get «W» y (false,i) * get «W» y (true,j)) «k» :
     W.Has «P» <| prodCoeff «W» x «k» - prodCoeff «W» y «k» := by
-  let p (x : Vector «W» n «R») i j := get «W» x (false,i) * get «W» x (true,j)
-  let q x i j := if i.val+j.val=«k» then p x i j else 0
+  let «p» (x : Vector «W» n «R») i j := get «W» x (false,i) * get «W» x (true,j)
+  let q x i j := if i.val+j.val=«k» then «p» x i j else 0
   have he x : prodCoeff «W» x «k» = S i S j q x i j
   funext
   simp
@@ -209,20 +209,20 @@ theorem compare : (outputs g n «P»).cost ≤ (outputs g n «Q»).cost := by
       exact World.has_tap.mpr mk F ht.map label ha.map label
   let «X» := envs g n «R»
   let Y := envs g n «S»
-  let f z (p : (Bool × Fin n → «R» z) × (Bool × Fin n → «S» z)) :=
-    ν i p.1 i - label z F p.2 i
-  have hf : tail z «u» V (ν z «X» z |>.prod <|
+  let f z («p» : (Bool × Fin n → «R» z) × (Bool × Fin n → «S» z)) :=
+    ν i «p».1 i - label z F «p».2 i
+  have hf : tail z «u» V (ν z «X» z K prod
       Y z) z «Local» F «X» z _ := .of_forall fun z _ _ _ h i hi =>
     congrArg₂ (· - label z ·) G h.1 i hi <| h.2 i hi
   let Q'  := outputs g n «Q» |>.right «X»
   have : this.left Y ≤ (localVal |>.comap f) ⊔ Q' := by
-    refine Read.le_iff.mpr names «W» p hp World.sees_left.mpr mk hp.assigns J
+    refine Read.le_iff.mpr names «W» «p» hp World.sees_left.mpr mk hp.assigns J
     obtain ⟨he,hy⟩ := World.sees_sup.mp hp
     exact auxLemma (World.assigns_prod.mp hp.assigns).1 (World.sees_right.mp hy).2
         (World.sees_comap hf |>.mp he).2
   apply le_of_add_le_add_right
   refine Read.cost_decouple' this _ (by
-    refine Read.le_iff.mpr names «W» p this World.sees_right.mpr mk this.assigns J
+    refine Read.le_iff.mpr names «W» «p» this World.sees_right.mpr mk this.assigns J
     obtain ⟨he,hx⟩ := World.sees_sup.mp this
     refine sees_inputs.mpr mk (World.assigns_prod.mp this.assigns |>.2) ν i h.recover «W» i.1 _
         G assigns_iff.mp (World.assigns_prod.mp this.assigns |>.2) i J
@@ -230,7 +230,7 @@ theorem compare : (outputs g n «P»).cost ≤ (outputs g n «Q»).cost := by
         (World.sees_left.mp hx |>.2) |>.2 i).sub <|
       sees_inputs.mp (World.sees_comap hf |>.mp (World.sees_sup.mp he).1 |>.2) |>.2 i :
           (inputs ..).right «X» ≤ (localVal |>.comap f) ⊔ Q' ⊔ (inputs
-        ..).left Y) |>.trans <| (by
+        ..).left Y) K trans (by
     have : localVal |>.UB ⊥ localVal.cost
     rw [inputs_cost, ← inputs_tap_zero ..]
     exact Read.ub_finset_sup μ i _ Probe.read_ub F typed_input i ..

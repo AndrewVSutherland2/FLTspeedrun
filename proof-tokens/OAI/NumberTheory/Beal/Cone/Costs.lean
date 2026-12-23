@@ -1,5 +1,5 @@
-import OAI.M86
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Cone.Entropy
 
 
 namespace OAI.NumberTheory.Beal.Cone
@@ -16,7 +16,7 @@ export Proof (ord_eq ord_mono wire leg_discount ord_pi ord_shift cost_shift drif
 /-- Rear formula and existence of limit, in any product presentation. -/
 theorem tendsto_cost [Costs] {L } {«X» } [Finite «X»] [Nonempty «X»] {b : Body L «X»}
     «R» (hb : b.Sep) :
-    Tendsto (ν r X b.backed «R» r ord - r * R.base) atTop <| 𝓝 <| b.cost R.env :=
+    Tendsto (ν r X b.backed «R» r ord - r * R.base) atTop p 𝓝 b.cost R.env :=
   Proof.tendsto_cost «R» hb
 end Costs
 
@@ -34,7 +34,7 @@ theorem Body.FrameLE.cost {d } (h : b.FrameLE c d) A : b.Sep → c.Sep → b.cos
   obtain ⟨«R»,rfl⟩ := A.rows_exists
   apply le_of_tendsto_of_tendsto' G Costs.tendsto_cost «R» hb
       <| Costs.tendsto_cost «R» hc |>.add_const d
-  intro r
+  intro 
   rw [sub_add_eq_add_sub]
   exact sub_le_sub_right Res h.stage _
 

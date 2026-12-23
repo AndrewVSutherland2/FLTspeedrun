@@ -1,6 +1,6 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Gauss.System
 import OAI.NumberTheory.Beal.Mean.Refine
--- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 ## Monomials
@@ -49,9 +49,9 @@ def coeff («P» : «X» → MvPolynomial «ν» A) (d : «ν» →₀ ℕ) : «
 
 /-- A price on the arena is good if variables have the desired valuations
 and coefficient extraction from a polynomial tensor is cheap. -/
-structure Good (a : Arena A «B») p  where
+structure Good (a : Arena A «B») «p»  where
   inj {«ν» : Type} [Finite «ν»] («w» : «ν» → ℝ) : Function.Injective <| a.eval «w»
-  generic : a.Generic p
+  generic : a.Generic «p»
   lower {«ν» «X» : Type} [Finite «ν»] [Finite «X»]
     «w» {L : Layout ..} {s : Finset Plane} (hs : s.Nonempty)
     (hL : L.supp ⊆ s) {«P» : «X» → MvPolynomial ..} {D : Finset <| «ν» →₀ ℕ}
@@ -71,7 +71,7 @@ def Extending a   :=
     ∀ v («P» : PlanePrice v),
       (Q x v x ≤ f x) →
       DenseRange (fun x : Aˣ => Real.log <| v x) →
-      E p Good a p ∧
+      E «p» Good a «p» ∧
         (Q y p.av y ≤ g y) ∧
         (Q x p.av F a.emb x = v x) ∧
         ∀ {«X» } [Finite «X»] L («T» : «X» → A),
@@ -86,19 +86,19 @@ A Gauss system satisfying the product formula inequality for constant tensors.
 
 open Cone  OAI.NumberTheory.Transcendence.Tensor
   
-variable {A «B» K : Type} [Field A] [Field «B»] [Field K] [NumberField K]
+variable {A «B» «K» : Type} [Field A] [Field «B»] [Field «K»] [NumberField «K»]
 /-- ℓ¹ archimedean bound for an ordinary tensor. -/
-def Arch {«X» : Type} [Fintype «X»] i («T» : «X» → A) («M» : (K →+* ℂ) → ℝ) :=
+def Arch {«X» : Type} [Fintype «X»] i («T» : «X» → A) («M» : («K» →+* ℂ) → ℝ) :=
   ∀ σ : A →+* ℂ, S x ‖σ <| «T» x‖ ≤ Real.exp w «M» σ.comp i
 
 /-- Comparison on integral constant tensors. -/
-def Dominates (a : Arena A «B») (p : PriceAt «B») (b : Arena A «B») (q : PriceAt «B») :=
+def Dominates (a : Arena A «B») («p» : PriceAt «B») (b : Arena A «B») (q : PriceAt «B») :=
   ∀ {«X» } [Finite «X»] L {«T» : «X» → A},
     (Q x IsIntegral ℤ <| «T» x) →
     q.price.real L (b.emb ∘ «T») ≤ p.price.real L (a.emb ∘ «T»)
 
 open  BigOperators
-structure Core {i : K →+* A} («S» : System i)  where
+structure Core {i : «K» →+* A} («S» : System i)  where
   cold_good : Good S.arena S.cold
   good {v t} (s : S.Ω v t) : Good S.arena <| S.lab s
   dom {v t} (s : S.Ω v t) : Dominates S.arena S.cold S.arena <| S.lab s

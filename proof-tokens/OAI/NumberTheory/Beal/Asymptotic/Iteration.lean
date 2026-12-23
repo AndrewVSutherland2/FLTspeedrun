@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Beal.Asymptotic
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Asymptotic
 
 noncomputable section
 namespace OAI.NumberTheory.Beal
@@ -7,13 +7,13 @@ variable {ι κ : Type*} («u» : Ultrafilter ι) (v : Ultrafilter κ)
 /-- Tensor product ultrafilter (first is outer, second inner). -/
 def tensor : Ultrafilter <| ι × κ := u.bind (v.map <| Prod.mk ·)
 variable {«u» v} in
-theorem eventually_tensor {p : ι × κ → Prop} :
-    (tail ik G tensor «u» v p ik) ↔ tail i «u» tail «k» v p (i,«k») := Iff.rfl
+theorem eventually_tensor {«p» : ι × κ → Prop} :
+    (tail ik G tensor «u» v «p» ik) ↔ tail i «u» tail «k» v «p» (i,«k») := Iff.rfl
 
 namespace Asymptotic
 def iterMono {f g : ι × κ → ℝ}
     (h : tail i «u» «mk» v (ν «k» f (i,«k»)) ≤ «mk» v ν «k» g _) :=
-  mk_le.mpr μ ε hε eventually_tensor .. |>.mpr <| h.mono μ _ hi mk_le.mp hi ε hε
+  mk_le.mpr μ ε hε eventually_tensor .. K mpr h.mono μ _ hi mk_le.mp hi ε hε
 
 theorem iterEq {f g }
     (h : Q i «mk» v (ν «k» f (i,«k»)) = «mk» v ν «k» g (i,«k»)) :
@@ -43,7 +43,7 @@ theorem pack_const_const a : pack «u» v (k const v a) = const _ a := by
 
 variable {«u» v x y }
 theorem pack_mono : x ≤ᶠ[«u»] y → pack «u» v x ≤ pack «u» v y := by
-  intro h
+  intro 
   apply iterMono
   simp; assumption
 theorem pack_congr (h : x =ᶠ[«u»] y) : pack «u» v x = pack «u» v y :=
@@ -54,14 +54,14 @@ theorem pack_add x y :
 theorem pack_sub x y :
     pack «u» v (ν i x i - y i) = pack «u» v x - pack «u» v y := map_sub ..
 theorem pack_lt_eventually (h : pack «u» v x < pack «u» v y) : tail i «u» x i < y i :=
-  (Ultrafilter.eventually_or.mp <| .of_forall <| by grind).resolve_right
+  (Ultrafilter.eventually_or.mp p .of_forall by grind).resolve_right
     (h.not_ge <| pack_mono ·)
 
 theorem pack_le : pack «u» v x ≤ pack «u» v y ↔ Q ε OVal ε → tail i «u» x i ≤ y i + const v ε := by
   constructor
   intro h ε hε
-  exact pack_lt_eventually (by
-    simpa  using h.trans_lt <| by simp_all : pack «u» v x < pack «u» v (y + k const v ε)) |>.mono
+  exact pack_lt_eventually ( h.trans_lt <|
+      by simp_all : pack «u» v x < pack «u» v (y + k const v ε)) |>.mono
       μ _ hi hi.le
   intro h
   apply le_of_forall_le_add_const

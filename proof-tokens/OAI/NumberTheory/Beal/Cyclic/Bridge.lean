@@ -1,12 +1,12 @@
-import OAI.NumberTheory.Beal.Cyclic.BridgeBounds
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Cyclic.BridgeBounds
 
 namespace OAI.NumberTheory.Beal.Cyclic
 open Bridge Spectral   NumberField
   Shape
-lemma exists_field {«S» } : S.Finite → ∃ (K : Type) (_ : Field K) (_ : NumberField K) (_ :
-    IsGalois ℚ K)
-      (f : K →+* Qbar), «S» ⊆ Set.range f := by
+lemma exists_field {«S» } : S.Finite → ∃ («K» : Type) (_ : Field «K») (_ : NumberField «K») (_ :
+    IsGalois ℚ «K»)
+      (f : «K» →+* Qbar), «S» ⊆ Set.range f := by
   intro h
   have := h.to_subtype
   let := FiniteGaloisIntermediateField.adjoin ℚ «S»
@@ -23,17 +23,17 @@ theorem global_of_spectral : SpectralInequality → LocalBridge → Global Shape
     apply IsAlgClosed.exists_pow_nat_eq
     decide : ∃ «w» : Qbar, Root «w»)
   obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq cap T «X» Qbar Y (by decide : OVal 4)
-  obtain ⟨K, _, _, _, f, hf⟩ := exists_field <| Set.finite_singleton z |>.insert «w»
+  obtain ⟨«K», _, _, _, f, hf⟩ := exists_field <| Set.finite_singleton z |>.insert «w»
   obtain ⟨w', rfl⟩ := hf <| Set.mem_insert ..
   obtain ⟨z', rfl⟩ := hf <| Set.mem_insert_of_mem _ <| Set.mem_singleton _
   have hw' : Root w'
   apply f.injective
   simpa [Shape.Root] using hw
-  have : IsTotallyComplex K
+  have : IsTotallyComplex «K»
   constructor
   intro v
   refine ⟨v.embedding, ν hv J, v.mk_embedding⟩
-  exact hw'.map v.embedding |>.conj_ne <| RingHom.congr_fun hv w'
+  exact hw'.map v.embedding K conj_ne RingHom.congr_fun hv w'
   exact field_bound hsi hlb hq htop hy hne hw' (by
     apply f.injective
     rw [map_mul, map_pow, map_intCast, map_intCast, hz, div_mul_cancel₀ _ <| by exact_mod_cast hy] :

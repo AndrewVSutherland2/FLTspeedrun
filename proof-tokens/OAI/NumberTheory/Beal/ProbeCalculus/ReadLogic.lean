@@ -1,5 +1,5 @@
-import OAI.M93
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
@@ -19,39 +19,39 @@ structure ProbeRequest (L : Series «u») («X» : ι → Type) where
   f : Q i «X» i → Y i
 attribute [instance] ProbeRequest.fin ProbeRequest.grp
 namespace ProbeRequest
-def semantics A (p : ProbeRequest L «X») («W» : World L) x   :=
+def semantics A («p» : ProbeRequest L «X») («W» : World L) x   :=
   W.Assigns A x ∧ W.Supplies p.P μ i «w» p.f i <| x i «w»
-abbrev join (p q : ProbeRequest L «X») : ProbeRequest L «X» :=
+abbrev join («p» q : ProbeRequest L «X») : ProbeRequest L «X» :=
   receipt _ F p.P.prod q.P μ i x (p.f i x, q.f i x)
 abbrev empty (L : Series «u») «X» : ProbeRequest L «X» :=
   receipt _ F Raw.tap 0 k k ()
 end ProbeRequest
 
-def Read (L : Series «u») {«X» : ι → Type} (A : Each Env «X»)
+def Read (L : Series «u») {«X» } (A : Each Env «X»)
     [Each Finite «X»] [Each Nonempty «X»]  :=
-  ↥(Set.range <| ProbeRequest.semantics (L := L) A)
+  ↥p Set.range ProbeRequest.semantics (L := L) A
 
 variable [Each Finite «X»] [Each Nonempty «X»]
-  {«R» «S» : Read L A} {p q : ProbeRequest L «X»} {x}
+  {«R» «S» : Read L A} {«p» q : ProbeRequest L «X»} {x}
 def World.Sees «W»  («R» : Read L A) x   := «R».1 «W» x
 
 namespace Read
-def «mk» (A : Each Env «X») (p : ProbeRequest L «X») : Read L A := receipt _ p rfl
+def «mk» (A : Each Env «X») («p» : ProbeRequest L «X») : Read L A := receipt _ «p» rfl
 variable («R» )
 def rep := «R».2.choose
 @[simp] theorem mk_rep : «mk» A R.rep = «R» := Subtype.ext «R».2.choose_spec
 @[elab_as_elim, cases_eliminator] theorem ind {«M» : Read .. → Prop}
-    («R» : Read L A) («mk» : Q p «M» <| «mk» A p) : «M» «R» := by
+    («R» : Read L A) («mk» : Q «p» «M» <| «mk» A «p») : «M» «R» := by
   rw [← mk_rep «R»]
-  apply «mk»
+  grind
 end Read
 
 @[simp] theorem World.sees_mk :
-    W.Sees G Read.mk A p x ↔ W.Assigns A x ∧ W.Supplies p.P μ i «w» p.f i <| x i «w» := Iff.rfl
+    W.Sees G Read.mk A «p» x ↔ W.Assigns A x ∧ W.Supplies p.P μ i «w» p.f i <| x i «w» := Iff.rfl
 theorem World.Sees.assigns : W.Sees «R» x → W.Assigns A x := by
-  intro hx
+  
   cases «R»
-  exact sees_mk.mp hx |>.1
+  simp_all
 
 theorem Read.ext (h : ∀ («W» : World L) x, W.Assigns A x →
     (W.Sees «R» x ↔ W.Sees «S» x)) : «R» = «S» := by
@@ -62,9 +62,9 @@ theorem Read.ext (h : ∀ («W» : World L) x, W.Assigns A x →
 
 theorem World.sees_join :
     W.Sees G Read.mk A F p.join q x ↔
-      W.Sees G Read.mk A p x ∧ W.Sees G Read.mk A q x := by
+      W.Sees G Read.mk A «p» x ∧ W.Sees G Read.mk A q x := by
   simp
-  rw [supplies_prod .., and_and_and_comm, and_self]
+   [supplies_prod , and_and_and_comm, and_self]
 
 theorem World.sees_join_rep :
     W.Sees G Read.mk A F R.rep.join S.rep x ↔ W.Sees «R» x ∧ W.Sees «S» x := by
@@ -101,18 +101,18 @@ theorem sees_finset_sup {κ } {d : Finset κ} {«R» : κ → Read L A} :
   induction d using Finset.induction with
   | empty => simp
   | insert j d hj ih =>
-    simpa only [Finset.sup_insert,sees_sup,ih,Finset.forall_mem_insert] using and_left_comm
+    simpa  [Finset.sup_insert,sees_sup,ih,Finset.forall_mem_insert] using and_left_comm
 end World
 
 theorem Read.mk_empty : «mk» A G ProbeRequest.empty L «X» = ⊥ := rfl
-theorem Read.mk_join : «mk» A F p.join q = «mk» A p ⊔ «mk» A q :=
+theorem Read.mk_join : «mk» A F p.join q = «mk» A «p» ⊔ «mk» A q :=
   ext k k k World.sees_join.trans World.sees_sup.symm
 end
 
 /-! ### Evaluation in a context -/
 
 section
-variable (Γ ) (p : ProbeRequest ..) (x : Q i D i → «X» i)
+variable (Γ ) («p» : ProbeRequest ..) (x : Q i D i → «X» i)
 /-- Request a ticket. -/
 abbrev Ctx.request :=
   Γ.att p.P μ i z p.f i <| x i z
@@ -122,9 +122,9 @@ abbrev Ctx.Fills :=
   Γ.Supplies p.P μ i z p.f i <| x i z
 end
 
-variable {p q : ProbeRequest L «X»}
-theorem Ctx.request_ext (Γ : Ctx ..) (p : ProbeRequest L «X») (x : Q i D i → «X» i) :
-    Γ.Ext G Γ.request p x k Prod.fst := att_ext ..
+variable {«p» q : ProbeRequest L «X»}
+theorem Ctx.request_ext (Γ : Ctx ..) («p» : ProbeRequest L «X») (x : Q i D i → «X» i) :
+    Γ.Ext G Γ.request «p» x k Prod.fst := att_ext ..
 
 variable [Each Finite «X»] [Each Nonempty «X»]
   {«R» «S» «T» R' S' : Read L A} {d e : Asymptotic «u»}
@@ -132,10 +132,10 @@ variable [Each Finite «X»] [Each Nonempty «X»]
 /-- Evaluation. Canonical only on assignments. -/
 def Ctx.eval (Γ : Ctx L D) («R» : Read L A) x   := Γ.charge R.rep x
 theorem Read.mk_le_iff :
-    «mk» A p ≤ «mk» A q ↔
+    «mk» A «p» ≤ «mk» A q ↔
       ∀ D [Each Finite D] [Each Nonempty D]
         (Γ : Ctx L D) x, Γ.Assigns A x →
-        Γ.Fills q x → Γ.Fills p x := by
+        Γ.Fills q x → Γ.Fills «p» x := by
   constructor
   intro h D _ _ Γ x hx hq
   exact World.generic_supplies.mp (P h mk F World.generic_assigns hx World.generic_supplies
@@ -146,7 +146,7 @@ theorem Read.mk_le_iff :
 omit [Each Finite «X»] [Each Nonempty «X»] in
 theorem Ctx.charge_le_add : Γ.Assigns A x → (∀ D [Each Finite D] [Each Nonempty D]
       (Γ : Ctx L D) x, Γ.Assigns A x →
-      Γ.Fills q x → Γ.charge p x ≤ d) → Γ.charge p x ≤ Γ.charge q x + d := by
+      Γ.Fills q x → Γ.charge «p» x ≤ d) → Γ.charge «p» x ≤ Γ.charge q x + d := by
   intro hx h
   apply le_trans _ <| add_le_add le_rfl <| h _ _ _ F hx.ext Res Γ.request_ext <| Γ.supplies_att ..
   rw [inc_swap _ _ _ _ μ i z p.f ..]
@@ -155,15 +155,15 @@ theorem Ctx.charge_le_add : Γ.Assigns A x → (∀ D [Each Finite D] [Each None
 namespace Ctx
 variable (hx : Γ.Assigns A x)
 include hx in
-theorem charge_mono (h : Read.mk A p ≤ Read.mk A q) :
-    Γ.charge p x ≤ Γ.charge q x := by
-  rw [← add_zero <| Γ.charge q x]
+theorem charge_mono (h : Read.mk A «p» ≤ Read.mk A q) :
+    Γ.charge «p» x ≤ Γ.charge q x := by
+  rw [← add_zero <| Γ.charge q ]
   exact charge_le_add hx fun _ _ _ _ _ hy «k» =>
     Read.mk_le_iff.mp h _ _ _ hy «k» |>.inc.le
 
 include hx in
-theorem eval_mk p :
-    Γ.eval G Read.mk A p x = Γ.charge p x :=
+theorem eval_mk «p» :
+    Γ.eval G Read.mk A «p» x = Γ.charge «p» x :=
   le_antisymm G charge_mono hx V Read.mk_rep _ le <| charge_mono hx V Read.mk_rep _ ge
 
 include hx in
@@ -178,9 +178,9 @@ theorem eval_bot : Γ.eval (⊥ : Read L A) x = 0 := by
 
 include hx in
 /-- Evaluate the sup by requesting the first ticket. -/
-theorem eval_mk_sup p «S» :
-    Γ.eval (Read.mk A p ⊔ «S») x =
-      Γ.charge p x + X Γ.request p x eval «S» μ i z x i z.1 := by
+theorem eval_mk_sup «p» «S» :
+    Γ.eval (Read.mk A «p» ⊔ «S») x =
+      Γ.charge «p» x + X Γ.request «p» x eval «S» μ i z x i z.1 := by
   cases «S»
   rw [← Read.mk_join, eval_mk hx, w eval_mk hx.ext Res Γ.request_ext]
   exact inc_prod ..
@@ -218,7 +218,7 @@ theorem price_base : X base L A price = 0 := by
 
 theorem assigns_base : base L A |>.Assigns A k id :=
   ⟨Eventually.of_forall k Env.local_id,
-    at_body <| Eventually.of_forall k by simp⟩
+    at_body <|  by simp⟩
 end Ctx
 
 namespace Read
@@ -251,31 +251,31 @@ include h
 theorem UB.trans («k» : S.UB «T» e) : R.UB «T» <| d+e := by
   intro D _ _ Γ x hx
   rw [add_comm d, ← add_assoc]
-  exact h hx |>.trans <| add_le_add F «k» hx le_rfl
+  exact h hx K trans add_le_add F «k» hx le_rfl
 
 theorem UB.mono (hr : R' ≤ «R») (hs : «S» ≤ S') : R'.UB S' d := by
-  simpa using le_iff_ub_zero.mp hr |>.trans <| h.trans <| le_iff_ub_zero.mp hs
+  simpa using le_iff_ub_zero.mp hr K trans h.trans <| le_iff_ub_zero.mp hs
 
 theorem UB.weaken (hd : d ≤ e) : R.UB «S» e :=
-  fun _ _ _ _ _ hx => h hx |>.trans <| add_le_add le_rfl hd
+  fun _ _ _ _ _ hx => h hx K trans add_le_add le_rfl hd
 theorem UB.sup_left «T» : «T» ⊔ «R» |>.UB («T» ⊔ «S») d := by
   intro D _ _ Γ x hx
   rw [Ctx.eval_sup hx, Ctx.eval_sup hx, add_assoc]
-  exact add_le_add le_rfl <| w h hx.ext Res Γ.request_ext
+  exact add_le_add le_rfl  w h hx.ext Res Γ.request_ext
 
 theorem UB.sup_right «T» : «R» ⊔ «T» |>.UB («S» ⊔ «T») d := by
-  rw [sup_comm «R», sup_comm «S»]
+  rw [sup_comm , sup_comm «S»]
   exact h.sup_left «T»
 
 theorem UB.sup («k» : R'.UB S' e) : «R» ⊔ R' |>.UB («S» ⊔ S') <| d+e :=
-  h.sup_right _ |>.trans <| k.sup_left _
+  h.sup_right _ K trans k.sup_left _
 end
 theorem ub_of_approx (h : Q ε OVal ε → R.UB «S» B d G Asymptotic.const «u» ε) : R.UB «S» d := by
   intro D _ _ Γ x hx
   apply Asymptotic.le_of_forall_le_add_const
-  intro ε hε
+  intro 
   rw [add_assoc]
-  exact h ε hε hx
+  tauto
 
 theorem ub_finset_sup {κ } {d : Finset κ} {«R» «S» : κ → Read L A} {e }
     (h : Local j d V «R» j UB F «S» j <| e j) : d.sup «R» |>.UB F d.sup «S» <| d.sum e := by
@@ -285,8 +285,7 @@ theorem ub_finset_sup {κ } {d : Finset κ} {«R» «S» : κ → Read L A} {e }
   | insert j d hj ih =>
     rw [Finset.sup_insert, Finset.sup_insert, Finset.sum_insert hj]
     exact (h j <| by simp).sup <| ih μ «k» hk by
-      apply h «k»
-      simp [hk]
+      grind
 
 theorem UB.bound (h : R.UB «S» d) : R.Bound «S» d := (h.sup_right · |>.cost)
 theorem Bound.cost : R.Bound «S» d → R.cost ≤ S.cost + d := by
@@ -300,20 +299,20 @@ include h
 theorem Bound.trans («k» : S.Bound «T» e) : R.Bound «T» <| d+e := by
   intro U
   rw [add_comm d, ← add_assoc]
-  exact h U |>.trans <| add_le_add F «k» U le_rfl
+  exact h U K trans add_le_add F «k» U le_rfl
 
 theorem Bound.mono (hr : R' ≤ «R») (hs : «S» ≤ S') : R'.Bound S' d := by
-  simpa using bound_zero hr |>.trans <| h.trans <| bound_zero hs
+  simpa using bound_zero hr K trans h.trans <| bound_zero hs
 
 theorem Bound.weaken (hd : d ≤ e) : R.Bound «S» e :=
-  ν «T» h «T» |>.trans <| add_le_add le_rfl hd
+  ν «T» h «T» K trans add_le_add le_rfl hd
 theorem Bound.sup_right «T» : «R» ⊔ «T» |>.Bound («S» ⊔ «T») d := by
   intro
   rw [sup_assoc, sup_assoc]
-  exact h _
+  tauto
 
 theorem Bound.sup_left «T» : «T» ⊔ «R» |>.Bound («T» ⊔ «S») d := by
-  rw [sup_comm .., sup_comm «T» «S»]
+  rw [sup_comm , sup_comm «T» ]
   exact h.sup_right «T»
 end
 
@@ -324,8 +323,8 @@ theorem bound_finset_sup {κ } {d : Finset κ} {«R» «S» : κ → Read L A} {
   | empty => simpa using bound_zero le_rfl
   | insert j d hj ih =>
     rw [Finset.sup_insert, Finset.sup_insert, Finset.sum_insert hj]
-    exact (h j <| by simp).sup_right _ |>.trans <| (ih μ «k» hk by
-      apply h «k»
+    exact (h j <| by simp).sup_right _ K trans (ih μ «k» hk by
+      apply h 
       simp [hk]).sup_left _
 end Read
 
@@ -343,7 +342,7 @@ theorem Ctx.Assigns.typed {x } (hx : Γ.Assigns A x)
     {f : Q i «X» i → Y i} (hf : tail i «u» V A i Typed I <| f i) :
     Γ.Typed I μ i z f i <| x i z := by filter_upwards [hx.1,hf] with i hi ki using ki.comp hi
 
-abbrev ProbeRequest.comap (p : ProbeRequest L «X») (f : Q i Y i → «X» i) : ProbeRequest L Y :=
+abbrev ProbeRequest.comap («p» : ProbeRequest L «X») (f : Q i Y i → «X» i) : ProbeRequest L Y :=
   .«mk» _ p.P μ i y p.f i <| f i y
 
 variable [Each Finite Y] [Each Nonempty Y]
@@ -370,7 +369,7 @@ section
 variable {f : Q i Y i → «X» i}
     (hf : tail i «u» V «B» i «Local» F A i F f i)
 include hf
-theorem comap_mk p : («mk» A p |>.comap f : Read L «B») = «mk» «B» F p.comap f := by
+theorem comap_mk «p» : («mk» A «p» |>.comap f : Read L «B») = «mk» «B» F p.comap f := by
   apply ext
   intro «W» x hx
   simp  [sees_comap hf,  hx.map hf]

@@ -1,6 +1,6 @@
-import OAI.M151
-import OAI.NumberTheory.Beal.Rate.Tactic
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Calibration.Polar
+import OAI.NumberTheory.Beal.Rate.Tactic
 
 
 
@@ -57,13 +57,13 @@ theorem leaf_width_sub : V a.leaf D width - 2 * D.width ∈ Set.Icc 0 cap M 6 a.
 end Angle
 
 namespace Calibration.State.Regular
-variable {K} [Field K] [NumberField K] {s : Input K} {q A}
+variable {«K»} [Field «K»] [NumberField «K»] {s : Input «K»} {q A}
   [Fintype A] {«S» : State s q A} {g ε} (hr : S.Regular g ε)
 include hr
 theorem fee_marker i z : z.band.len = s.band.len → S.κ * (S.P.marker i z S.top).«fee» ≤
       S.P.angle.ω * q *
         M M 2 M S.κ V S.P.angle.leaf z.band width B V S.P.leaf i width
-            (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε):= by
+            (OAI.NumberTheory.ABC.logRootDiscriminant «K» / 2 + theta s.band + ε):= by
   have auxLemma D :
     theta D = psi cap D.lo D.hi - log M M 2 π F exp 1 / 2
   unfold theta psi
@@ -86,7 +86,7 @@ theorem fee_marker i z : z.band.len = s.band.len → S.κ * (S.P.marker i z S.to
       mk G div_pos I.pos I.hi_pos div_lt_one I.hi_pos |>.mpr I.lt
     apply psi_mono_Ioo w m S.P.angle.leaf z.band <| m s.band
     simpa   using
-      one_div_le_one_div_of_le F exp_pos _ <| exp_le_exp.mpr <| hlen.ge.trans <|
+      one_div_le_one_div_of_le F exp_pos _ <| exp_le_exp.mpr p hlen.ge.trans
       S.P.angle.leaf_len_ge z.band: psi ..
           ≤ psi ..)
 
@@ -94,14 +94,14 @@ variable [Nonempty A]
 theorem fee_old_le :
     S.κ * S.oldMarks.fee / S.denom ≤
       S.h * M w Fintype.card Letter s.m M M 2 cap 3 w exp g.r 49000 G max 0 B F g.r 510000
-          (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε):= by
+          (OAI.NumberTheory.ABC.logRootDiscriminant «K» / 2 + theta s.band + ε):= by
   rw [div_le_iff₀' hr.denom_pos, h, Finset.expect_mul, ← S.sum_eq_denom, S.oldMarks_eq_sum]
   simp only [map_sum, Finset.mul_sum]
   apply Finset.sum_le_sum
   intro x _
   calc
     _ ≤ S _ S _ S.P.angle.ω * q * M M 2 cap 3 w exp g.r 49000 G max 0 B F g.r 510000
-        (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε):= by
+        (OAI.NumberTheory.ABC.logRootDiscriminant «K» / 2 + theta s.band + ε):= by
       refine Finset.sum_le_sum μ z _ Finset.sum_le_sum μ i _ (hr.fee_marker _ z
           <| hr.len x z Multiset.coe_mem).trans J
       have := S.P.angle.omega_pos
@@ -124,31 +124,31 @@ end OAI.NumberTheory.Beal
 
 namespace OAI.NumberTheory.Beal.Calibration.State
 open  Spectral Real  Filter
-variable {K} [Field K] [NumberField K] (s : Input K)
+variable {«K»} [Field «K»] [NumberField «K»] (s : Input «K»)
 theorem eventually_old_fee :
     tail g atTop ∀ {q A } [Fintype A] [Nonempty A]
       («S» : State s q A) {ε }, S.Regular g ε → ε ≤ 1 →
         S.κ * S.oldMarks.fee / S.denom ≤ g.r (-10000000) := by
-  filter_upwards [Rate.big_n <| Fintype.card <| Letter s.m,
-    Rate.big_r <| OAI.NumberTheory.ABC.logRootDiscriminant K, Rate.big_r <| theta s.band] with
+  filter_upwards [Rate.big_n p Fintype.card Letter s.m,
+    Rate.big_r <| OAI.NumberTheory.ABC.logRootDiscriminant «K», Rate.big_r <| theta s.band] with
     g hcard hdisc htheta q A _ _ «S» ε hr hε
   apply hr.fee_old_le.trans
   have : g.r _ ≤ exp F g.r 49000 := g.r_le_exp <| by rates
   rates [S.h_nonneg, hr.h_le]
 
-theorem eventually_fee [IsGalois ℚ K] :
+theorem eventually_fee [IsGalois ℚ «K»] :
     tail g atTop ∀ {q A } [Fintype A] [Nonempty A]
       («S» : State s q A) {ε }, S.Regular g ε → ε ≤ 1 →
         S.κ * S.marks.fee / S.denom ≤
-          4 * Module.finrank ℚ K * s.band.width *
-            B S.width (OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε) +
+          4 * Module.finrank ℚ «K» * s.band.width *
+            B S.width (OAI.NumberTheory.ABC.logRootDiscriminant «K» / 2 + theta s.band + ε) +
             g.r (-9000000) := by
-  filter_upwards [eventually_old_fee s, Rate.big_n <| Module.finrank ℚ K,
-    Rate.small s.band.pos, Rate.big_r <| OAI.NumberTheory.ABC.logRootDiscriminant K,
+  filter_upwards [eventually_old_fee s, Rate.big_n <| Module.finrank ℚ «K»,
+    Rate.small s.band.pos, Rate.big_r <| OAI.NumberTheory.ABC.logRootDiscriminant «K»,
       Rate.big_r <| theta s.band] with
     g hold hrank hlo hdisc htheta q A _ _ «S» ε hr hε
   rw [marks, map_add, mul_add, add_div]
-  let := OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε
+  let := OAI.NumberTheory.ABC.logRootDiscriminant «K» / 2 + theta s.band + ε
   apply add_le_add W hold «S» hr hε (by
     set «C» := this
     rw [div_le_iff₀' hr.denom_pos, width,
@@ -163,11 +163,11 @@ theorem eventually_fee [IsGalois ℚ K] :
     refine Finset.sum_le_sum μ τ _ (P hr.fee_marker <| s.band.len_scale _ S.κ_pos).trans J
     rw [hr.width_flat .., band, S.P.angle.leaf_scale, Band.width_scale, mul_div_cancel₀ _
         S.κ_pos.ne'] : S.κ * S.newMarks.fee / S.denom ≤
-      Module.finrank ℚ K *
+      Module.finrank ℚ «K» *
         M M 2 V S.P.angle.leaf s.band width B S.width this) |>.trans
   linear_combination (by rates [S.P.angle.leaf_width_sub s.band, hr.eta, hr.avg_width_le] : g.r
     (-10000000) +
-      Module.finrank ℚ K *
+      Module.finrank ℚ «K» *
         2 * C V S.P.angle.leaf s.band width M 2 s.band.width *
-          (S.width + OAI.NumberTheory.ABC.logRootDiscriminant K / 2 + theta s.band + ε) ≤
+          (S.width + OAI.NumberTheory.ABC.logRootDiscriminant «K» / 2 + theta s.band + ε) ≤
       g.r (-9000000))

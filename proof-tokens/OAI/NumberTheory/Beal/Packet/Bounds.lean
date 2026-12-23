@@ -1,21 +1,21 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Beal.WindowPrice.Standard
--- Revised for ShortFLT9, adapted from OpenAI.
 
 
 
 namespace OAI.NumberTheory.Beal.Packet
 open  OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus WindowPrice
-variable {K} [Field K] [NumberField K] {q A} [Fintype A]
+variable {«K»} [Field «K»] [NumberField «K»] {q A} [Fintype A]
 section
-variable {v : FinPlace K} {κ} {L : ScaledModel v κ} {«W» : World L.series}
-  («P» : Packet K q A) {x a s «u» h m}
+variable {v : FinPlace «K»} {κ} {L : ScaledModel v κ} {«W» : World L.series}
+  («P» : Packet «K» q A) {x a s «u» h m}
 theorem sees_tap :
     W.Sees (P.tap «u» h m |>.read L) x ↔ W.Assigns (k P.env) x ∧
       Q i W.HasTapMod P.angle.cut h m μ «k» «w» P.row «u» i <| x «k» «w» := by
   rw [tap, Test.read_sum, World.sees_finset_sup]
-  simp only [Test.read_tap, Tap.sees_read, rowTap, Finset.mem_univ, forall_true_left]
-  exact and_congr_right ν hx forall_congr' k and_iff_right hx
+  simp  [Test.read_tap, Tap.sees_read, rowTap, Finset.mem_univ]
+  grind
 
 theorem sees_taps {«B» h } :
     W.Sees (P.taps «B» h m |>.read L) x ↔ W.Assigns (k P.env) x ∧
@@ -66,8 +66,8 @@ theorem sees_markers :
   simp only [P.sees_marker, hx, true_and]
 end
 
-variable {v : FinPlace K} {κ}
-  («P» : Packet K q A) (L : ScaledModel v κ) [L.WindowLaws]
+variable {v : FinPlace «K»} {κ}
+  («P» : Packet «K» q A) (L : ScaledModel v κ) [L.WindowLaws]
   (a s) {g h}
 
 theorem read_marker_ub (hle : g ≤ h) :
@@ -75,7 +75,7 @@ theorem read_marker_ub (hle : g ≤ h) :
       <| Asymptotic.const L.U <| 2 * q * P.angle.ω * V P.angle.leaf s.band len * C h g := by
   let := h - g
   rw [P.read_marker, P.read_marker, (by
-    simp only [Angle.mass_side, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    simp  [Angle.mass_side, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       Fintype.card_bool, nsmul_eq_mul, Nat.cast_ofNat, mul_assoc] : 2 * q * P.angle.ω *
         V P.angle.leaf s.band len * this =
       S b ∑ _i : Fin q, V P.angle.side b mass *
@@ -86,11 +86,11 @@ theorem read_marker_ub (hle : g ≤ h) :
   exact Read.ub_finset_sup μ i _ P.markerWin .. |>.read_ub L hle
 
 theorem read_markers_le_tap slots :
-    X P.markers slots h read L ≤ Read.tap F up h k id := by
-  refine Read.le_iff.mpr names _ _ hx P.sees_markers_iff.mpr mk hx.assigns k k k hx.mono <| by
+    X P.markers slots h read L ≤ Read.tap F up h k id :=
+        names _ _ hx P.sees_markers_iff.mpr mk hx.assigns k k k hx.mono <| by
       rw [P.read_marker]
       refine Finset.sup_le μ b _ Finset.sup_le μ i 
-      refine P.markerWin .. |>.read_le_tap L le_rfl |>.trans <| Read.le_iff.mpr names «W» x hx J
+      refine P.markerWin .. |>.read_le_tap L le_rfl |>.trans  names «W» x hx J
       rw [World.sees_tap] at hx ⊢
       use hx.1
       exact hx.2.map _

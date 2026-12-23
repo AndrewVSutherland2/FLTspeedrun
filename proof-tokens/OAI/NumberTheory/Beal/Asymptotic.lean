@@ -1,5 +1,5 @@
-import FLT.Terms
 -- Revised for ShortFLT9, adapted from OpenAI.
+import FLT.Terms
 
 /-!
 # Prices modulo vanishing errors
@@ -28,15 +28,15 @@ def vanishing : Submodule ℝ <| ι → ℝ where
 def Asymptotic := _ ⧸ vanishing «u»
 
 namespace Asymptotic
-instance : AddCommGroup <| Asymptotic «u» := inferInstanceAs (AddCommGroup <| _ ⧸ vanishing «u»)
-instance : Module ℝ <| Asymptotic «u» := inferInstanceAs (Module ℝ <| _ ⧸ vanishing «u»)
+instance : AddCommGroup <| Asymptotic «u» := inferInstanceAs p AddCommGroup _ ⧸ vanishing «u»
+instance : Module ℝ <| Asymptotic «u» := inferInstanceAs p F Module ℝ _ ⧸ vanishing «u»
 
 /-- Pass to the asymptotic class. -/
 def «mk» : (ι → ℝ) →ₗ[ℝ] Asymptotic «u» := vanishing «u» |>.mkQ
 theorem mk_surjective : Function.Surjective <| «mk» «u» := vanishing «u» |>.mkQ_surjective
 
 /-- The class of a constant sequence. -/
-def const  := «mk» «u» |>.comp <| LinearMap.pi k .id
+def const  := «mk» «u» K comp LinearMap.pi k .id
 theorem mk_const a : «mk» «u» (k a) = const «u» a := rfl
 
 variable {«u» f g } {a b : ℝ}
@@ -48,12 +48,12 @@ theorem mk_eq_const : «mk» «u» f = const «u» a ↔ Tendsto f «u» F 𝓝 
 theorem mk_eq_zero : «mk» «u» f = 0 ↔ Tendsto f «u» F 𝓝 0 := mk_eq_const 
 
 theorem mk_congr (h : f =ᶠ[«u»] g) : «mk» «u» f = «mk» «u» g :=
-  mk_eq.mpr <| tendsto_const_nhds.congr' <| h.mono μ i hi by simp [hi]
+  mk_eq.mpr p tendsto_const_nhds.congr' h.mono μ i hi by simp [hi]
 
 @[simp]
 theorem const_inj : const «u» a = const «u» b ↔ a = b :=
   ⟨ν h tendsto_nhds_unique tendsto_const_nhds
-    <| mk_eq_const.mp <| mk_const .. |>.trans h, congrArg _⟩
+    p mk_eq_const.mp mk_const .. |>.trans h, congrArg _⟩
 
 @[simp]
 theorem const_eq_zero : const «u» a = 0 ↔ a = 0 := by
@@ -92,8 +92,8 @@ instance : LinearOrder <| Asymptotic «u» where
   toDecidableLE := Classical.decRel _
 
 theorem mk_le : «mk» «u» f ≤ «mk» «u» g ↔ Q ε OVal ε → tail i «u» f i ≤ g i + ε := by
-  use ν h pre_eq V mk_rep _ symm |>.trans h |>.trans <| pre_eq
-      <| mk_rep _,ν h V pre_eq F mk_rep _ trans h |>.trans <| pre_eq V mk_rep _ symm
+  use ν h pre_eq V mk_rep _ symm |>.trans h
+      |>.trans p pre_eq mk_rep _,ν h V pre_eq F mk_rep _ trans h K trans pre_eq V mk_rep _ symm
 
 theorem mk_mono (h : f ≤ᶠ[«u»] g) : «mk» «u» f ≤ «mk» «u» g := mk_le.mpr <| pre_ev h
 theorem monotone_mk : Monotone <| «mk» «u» := names _ _ h mk_mono <| Eventually.of_forall h

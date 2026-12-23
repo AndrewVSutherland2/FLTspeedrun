@@ -1,5 +1,5 @@
-import FLT.Terms
 -- Revised for ShortFLT9, adapted from OpenAI.
+import FLT.Terms
 
 open Finset Real
   BigOperators
@@ -179,8 +179,8 @@ lemma expect_mul_log_le :
             rw [add_sub_cancel_left, mul_inv_cancel₀ <| by positivity] : harmonic B d n - harmonic n
                 ≤ 𝔼 «k» : WeakComposition n d, T w harmonic k.val i ℝ) + d / n * (by
           have := strictAnti_eulerMascheroniSeq'.antitone <| show n ≤ d+n by omega
-          rw [eulerMascheroniSeq', eulerMascheroniSeq', ite_eq_right <| Nat.ne_of_gt
-              <| Nat.add_pos_right
+          rw [eulerMascheroniSeq', eulerMascheroniSeq',
+              ite_eq_right p Nat.ne_of_gt Nat.add_pos_right
             d i.pos, ite_eq_right i.pos.ne'] at this
           push_cast at this
           rw [div_add_one hn.ne', log_div (by positivity) hn.ne']

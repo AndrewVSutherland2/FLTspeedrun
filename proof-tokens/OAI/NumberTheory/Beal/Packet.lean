@@ -1,7 +1,7 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.WindowPrice.Test
 import OAI.NumberTheory.ABC.LogRootDiscriminant
 import OAI.NumberTheory.Beal.Angle
-import OAI.NumberTheory.Beal.WindowPrice.Test
--- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 open NumberField
   Matrix BigOperators
@@ -26,61 +26,61 @@ variable (g : Angle)
 end Angle
 
 section
-variable (K : Type) [Field K] (q) (A : Type)
+variable («K» : Type) [Field «K»] (q) (A : Type)
 /-- Input signal and alphabet. -/
 structure Leaf where
   α : Type
   [fin : Fintype α] [ne : Nonempty α]
-  sig : α → Fin q → 𝓞 K
+  sig : α → Fin q → 𝓞 «K»
 attribute [instance] Leaf.fin Leaf.ne
 /-- Preliminary matrix and wrap-around scalar determine the gate. -/
 structure Stage where
-  δ : 𝓞 K
-  «M» : Matrix F Fin q F Fin q <| 𝓞 K
+  δ : 𝓞 «K»
+  «M» : Matrix F Fin q F Fin q <| 𝓞 «K»
 
 /-- Whole array of packets. -/
 structure Packet where
   angle : Angle
-  stage : Stage K q
-  leaf : A → Leaf K q
+  stage : Stage «K» q
+  leaf : A → Leaf «K» q
 
 /-- Slot. Input signal is conjugated by `σ⁻¹` and read across `angle.leaf band`. -/
-@[ext] structure Slot (K : Type) [Field K] [CharZero K] where
-  σ : K ≃ₐ[ℚ] K
+@[ext] structure Slot («K» : Type) [Field «K»] [CharZero «K»] where
+  σ : «K» ≃ₐ[ℚ] «K»
   /-- Target band. -/
   band : Band
 end
 
-variable {K} [Field K] {q A}
+variable {«K»} [Field «K»] {q A}
 namespace Leaf
-variable [NumberField K] («R» : Leaf K q)
+variable [NumberField «K»] («R» : Leaf «K» q)
 /-- Width (Ω in planning). -/
-def width  := Real.log F Fintype.card R.α / M q G Module.finrank ℚ K
+def width  := Real.log F Fintype.card R.α / M q G Module.finrank ℚ «K»
 def Shaped ε   :=
-  Real.log (1 + 𝔼 i, 𝔼 σ : K →+* ℂ, 𝔼 x, ‖σ <| R.sig x i‖ ^ 2) / 2 ≤
-    R.width + OAI.NumberTheory.ABC.logRootDiscriminant K / 2 - Real.log
+  Real.log (1 + 𝔼 i, 𝔼 σ : «K» →+* ℂ, 𝔼 x, ‖σ <| R.sig x i‖ ^ 2) / 2 ≤
+    R.width + OAI.NumberTheory.ABC.logRootDiscriminant «K» / 2 - Real.log
       M M 2 Real.pi F Real.exp 1 / 2 + ε
 end Leaf
 
 namespace Stage
-variable («S» : Stage K q)
-variable (x y : Fin q → 𝓞 K)
+variable («S» : Stage «K» q)
+variable (x y : Fin q → 𝓞 «K»)
 /-- Twisted cyclic convolution. -/
 def mul («k» : Fin q)  :=
   S i S j if i.val + j.val = k.val then x i * y j
     else if i.val + j.val = k.val + q then S.δ * (x i * y j) else 0
 
 /-- Bilinear gate. -/
-def gate : Fin q → 𝓞 K := S.mul (S.M *ᵥ x) <| S.M *ᵥ y
+def gate  := S.mul (S.M *ᵥ x) <| S.M *ᵥ y
 
 /-- Size tolerance `c` for this gate and alphabet. -/
-structure Tame [NumberField K] («R» : Leaf K q) c  where
-  output (σ : K →+* ℂ) x y i :
+structure Tame [NumberField «K»] («R» : Leaf «K» q) c  where
+  output (σ : «K» →+* ℂ) x y i :
     ‖σ <| S.gate F R.sig x F R.sig y i‖ ≤ Real.exp B M 2 R.width c
 end Stage
 
 namespace Packet
-variable («P» : Packet K q A)
+variable («P» : Packet «K» q A)
 abbrev Assign := Q a Bool → V P.leaf a α
 
 /-- Independent variables. -/
@@ -95,7 +95,7 @@ def out i  (x : P.Assign)  :=
 end
 
 /-- Linear combination of outputs. -/
-def row [Fintype A] («u» : A → 𝓞 K) i x   := S a «u» a * P.out a i x
+def row [Fintype A] («u» : A → 𝓞 «K») i x   := S a «u» a * P.out a i x
 
 section
 variable [Finite A]
@@ -109,8 +109,8 @@ end
 
 theorem typed_row [Fintype A] «u» i : P.env.Typed P.angle.all <| P.row «u» i :=
   P.typed _
-variable [NumberField K] [Fintype A]
-variable (a ) (s : Slot K)
+variable [NumberField «K»] [Fintype A]
+variable (a ) (s : Slot «K»)
 def markerWin b i   :=
   Win.marker _ (ν x s.σ⁻¹ • P.sig ..)
     <| P.typed_sig a b i |>.post _
@@ -123,11 +123,11 @@ def marker h   :=
 def markers (s : A → Multiset ..) h   :=
   S a (s a |>.map (P.marker a · h)).sum
 variable («u» )
-def rowTap (i : Fin q) (m : ℕ) : Tap K P.env :=
+def rowTap (i : Fin q) (m : ℕ) : Tap «K» P.env :=
   .«mk» P.angle.cut _ G P.typed_row «u» i m
 
 /-- Tap all batch coordinates of the row, exactly or modulo `m`. -/
 def tap h  (m  := 0)  := S i Test.tap W P.rowTap «u» i m h
 
 /-- Array of taps after taking linear combinations. -/
-def taps («B» : Matrix A A <| 𝓞 K) (h : A → ℝ) (m  := 0)  := S a P.tap F «B» a F h a m
+def taps («B» : Matrix A A <| 𝓞 «K») (h : A → ℝ) (m  := 0)  := S a P.tap F «B» a F h a m

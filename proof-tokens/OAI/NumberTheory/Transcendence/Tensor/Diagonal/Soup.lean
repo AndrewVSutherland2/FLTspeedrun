@@ -1,6 +1,6 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
--- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # The two description formats for scalar expressions in the diagonal
@@ -92,7 +92,7 @@ structure Valid (x : s.Input) (m : Multiset S.Row)  where
   size : m.card ≤ S.cap
   lo : -s.D ≤ S.exponent m
   hi : S.exponent m ≤ 0
-  charges : Q c S.charges m c + S p S.extCharge p F x p c ≤ V S.threshold c toNat
+  charges : Q c S.charges m c + S «p» S.extCharge «p» F x «p» c ≤ V S.threshold c toNat
 
 abbrev Config x := {m // S.Valid x m}
 instance (x ) : Finite <| S.Config x :=
@@ -149,13 +149,13 @@ abbrev Pin := Fin u s.D × Bool
 abbrev Cables := Fin s.L → Fin s.n → Bool
 
 /-- Flip pid in one hypercube dimension. -/
-def neighbor : s.pid → Fin s.L → s.pid := names p i j if j = i then ! p j else p j
-theorem neighbor_neighbor p i : s.neighbor G s.neighbor p i i = p := by
+def neighbor : s.pid → Fin s.L → s.pid := names «p» i j if j = i then ! «p» j else «p» j
+theorem neighbor_neighbor «p» i : s.neighbor G s.neighbor «p» i i = «p» := by
   funext
   simp_all [neighbor]
 
 /-- Each cable is shared by its two processors in reverse order. -/
-def Paired (c : s.pid → s.Cables)  := ∀ p i j, c p i j = c G s.neighbor p i i j.rev
+def Paired (c : s.pid → s.Cables)  := ∀ «p» i j, c «p» i j = c G s.neighbor «p» i i j.rev
 abbrev Wiring := {c  // s.Paired c}
 end Scale
 
@@ -165,7 +165,7 @@ abbrev Host (s : Scale) := s.pid → Bool → s.Pin → s.Cables → ℤ
 namespace Host
 variable {s} («F» : Host s)
 variable (x : s.Input)
-def pinCounts (i : s.Pin)  := ∑ᶠ c : s.Wiring, ∏ p, «F» p F x p i F c.val p
+def pinCounts (i : s.Pin)  := ∑ᶠ c : s.Wiring, ∏ «p», «F» «p» F x «p» i F c.val «p»
 def val := S i T 2 ℝ ^ (- T i.1.val ℤ) * F.pinCounts x i
 
 /-- To show `F.val x = 1 + S.val x` (for diagonalization), it suffices to check

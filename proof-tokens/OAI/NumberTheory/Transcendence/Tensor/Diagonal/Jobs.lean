@@ -1,5 +1,5 @@
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Soup
 -- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Soup
 
 /-!
 # Grouping multisets into jobs
@@ -47,11 +47,11 @@ Allowing multiple jobs of the same key is useful for indexing external
 parameters. `Distinct` enforces key uniqueness on a finite set of jobs.
 -/
 
-def Distinct (key : Job → Key) (p : Finset Job)  :=
-  Function.Injective fun i : p => key i.val
-abbrev Choices (State : Job → Type*) (p : Finset Job) := (j : p) → State j.val
+def Distinct (key : Job → Key) («p» : Finset Job)  :=
+  Function.Injective fun i : «p» => key i.val
+abbrev Choices (State : Job → Type*) («p» : Finset Job) := (j : «p») → State j.val
 def aggregate {State } (emit : (j : Job) → State j → Multiset Row)
-    p (c : Choices State p)  := S j emit j.val F c j
+    «p» (c : Choices State «p»)  := S j emit j.val F c j
 
 variable {State : Job → Type*}
 structure Faithful (key : Job → Key) (tag : Row → Key)
@@ -67,8 +67,8 @@ variable {key} {tag : Row → Key}
   (h : Faithful key tag emit)
 include h
 /-- A fiber of the aggregate contains exactly the jobs of its key. -/
-theorem grouped p c «k» :
-    fiber tag W aggregate emit p c «k» = S j if key j.val = «k» then emit _ <| c j else 0 := by
+theorem grouped «p» c «k» :
+    fiber tag W aggregate emit «p» c «k» = S j if key j.val = «k» then emit _ <| c j else 0 := by
   rw [aggregate, map_sum, Finset.sum_apply]
   apply Finset.sum_congr rfl
   intro j _
@@ -76,13 +76,13 @@ theorem grouped p c «k» :
   next e => exact Multiset.filter_eq_self.mpr μ r hr h.tagged _ _ _ hr |>.trans e
   next e => exact Multiset.filter_eq_nil.mpr μ r hr h.tagged _ _ _ hr ▸ e
 
-theorem read {p } (hp : Distinct key p) c j :
-    fiber tag W aggregate emit p c F key j.val = emit j.val F c j := by
+theorem read {«p» } (hp : Distinct key «p») c j :
+    fiber tag W aggregate emit «p» c F key j.val = emit j.val F c j := by
   rw [h.grouped, Finset.sum_eq_single_of_mem j <| Finset.mem_univ _, ite_eq_left rfl]
   exact names _ _ hi ite_eq_right <| hi ∘ P @hp
 
-theorem read_miss p (c : Choices State p) «k» (hk : ∀ j : p, key j.val ≠ «k») :
-    fiber tag W aggregate emit p c «k» = 0 := by simp [h.grouped, hk]
+theorem read_miss «p» (c : Choices State «p») «k» (hk : ∀ j : «p», key j.val ≠ «k») :
+    fiber tag W aggregate emit «p» c «k» = 0 := by simp [h.grouped, hk]
 
 /--
 Re-index an aggregate sum.
@@ -92,33 +92,33 @@ of validity for each profile (with distinct keys) and execution.
 -/
 theorem tally [Finite Job] [Each Finite State] {«R» } [AddCommMonoid «R»]
     (f : Multiset Row → «R») (valid : Multiset Row → Prop) (outer : Finset Job → Prop)
-    (inner : (p : Finset Job) → Choices .. → Prop)
+    (inner : («p» : Finset Job) → Choices .. → Prop)
     (localize : Q m valid m → Q «k» fiber tag m «k» ≠ 0 →
       E j key j = «k» ∧ E s emit j s = fiber tag m «k»)
-    (distinct : Q p outer p → Distinct key p)
-    (test : Q p Distinct key p → Q c valid W aggregate emit p c ↔ outer p ∧ inner p c) :
+    (distinct : Q «p» outer «p» → Distinct key «p»)
+    (test : Q «p» Distinct key «p» → Q c valid W aggregate emit «p» c ↔ outer «p» ∧ inner «p» c) :
     ∑ᶠ m : {m // valid m}, f m.val =
-      ∑ᶠ p : {p // outer p}, ∑ᶠ c : {c // inner p.val c}, f W aggregate emit p.val c.val := by
-  have auxLemma' {p } hp  c j :
-    j ∈ p ↔ E s fiber tag W aggregate emit p c F key j = emit j s
+      ∑ᶠ «p» : {«p» // outer «p»}, ∑ᶠ c : {c // inner p.val c}, f W aggregate emit p.val c.val := by
+  have auxLemma' {«p» } hp  c j :
+    j ∈ «p» ↔ E s fiber tag W aggregate emit «p» c F key j = emit j s
   use (⟨_, h.read hp c ⟨j,·⟩⟩)
   rintro ⟨s,hs⟩
-  by_cases hk : ∃ i : p, key i.val = key j
+  by_cases hk : ∃ i : «p», key i.val = key j
   obtain ⟨i,hi⟩ := hk
   rw [← hi, h.read hp] at hs
   exact P P h.separates hs ▸ i.property
-  rw [h.read_miss p c _ <| not_exists.mp hk] at hs
+  rw [h.read_miss «p» c _ <| not_exists.mp hk] at hs
   exact absurd hs.symm <| h.ne j s
-  let «C» (p : {p // outer p}) := {c // inner p.val c}
-  let pack (x : Σ p, «C» p) : {m // valid m} :=
+  let «C» («p» : {«p» // outer «p»}) := {c // inner p.val c}
+  let pack (x : Σ «p», «C» «p») : {m // valid m} :=
     mk _ test _ G distinct _ x.1.property _ |>.mpr mk x.1.property x.2.property
   apply (finsum_comp_equiv  <| Equiv.ofBijective pack <| by
     constructor
-    rintro ⟨p,c⟩ ⟨q,d⟩ e
+    rintro ⟨«p»,c⟩ ⟨q,d⟩ e
     have e' : aggregate .. = aggregate .. := congrArg Subtype.val e
     have := distinct _ p.property
     -- The aggregate determines the profile, then all job executions.
-    have : p = q
+    have : «p» = q
     ext
     rw [auxLemma' this c.val, auxLemma' G distinct _ q.property d.val, e']
     subst q
@@ -126,28 +126,28 @@ theorem tally [Finite Job] [Each Finite State] {«R» } [AddCommMonoid «R»]
     refine Subtype.ext <| funext ν j h.inj j.val J
     rw [← h.read this, ← h.read this, e']
     rintro ⟨m,hm⟩
-    obtain ⟨p,this,c,rfl⟩ : E p Distinct key p ∧ E c aggregate emit p c = m
+    obtain ⟨«p»,this,c,rfl⟩ : E «p» Distinct key «p» ∧ E c aggregate emit «p» c = m
     have auxLemma : Function.Injective <| fiber tag
     intro x y h
     ext r
     simpa [fiber] using congrArg F Multiset.count r <| congrFun h <| tag r
     let := Fintype.ofFinite Job
-    let p := Finset.univ.filter ν j E s emit j s = fiber tag m F key j
-    have hj (j : p) := Finset.mem_filter.mp j.property |>.2
+    let «p» := Finset.univ.filter ν j E s emit j s = fiber tag m F key j
+    have hj (j : «p») := Finset.mem_filter.mp j.property |>.2
     choose c hc using hj
     have this:= names i j he Subtype.ext <| P h.separates F c i F c j <| by rw
         [hc,hc,show key i.val = _ from he]
-    use p, this, c, auxLemma J
+    use «p», this, c, auxLemma J
     funext «k»
-    by_cases hk : ∃ i : p, key i.val = «k»
+    by_cases hk : ∃ i : «p», key i.val = «k»
     obtain ⟨i,rfl⟩ := hk
-    exact h.read this .. |>.trans <| hc i
-    rw [h.read_miss p c «k» <| not_exists.mp hk]
+    exact h.read this .. K trans hc i
+    rw [h.read_miss «p» c «k» <| not_exists.mp hk]
     symm; by_contra hm'
     obtain ⟨j,rfl,hj'⟩ := G localize m hm «k» hm'
     exact hk ⟨mk j Finset.mem_filter.mpr mk F Finset.mem_univ j hj', rfl⟩
-    obtain ⟨o,i⟩ := test p this c |>.mp hm
-    exact .intro ⟨.«mk» p o,c,i⟩ rfl).symm.trans
+    obtain ⟨o,i⟩ := test «p» this c |>.mp hm
+    exact .intro ⟨.«mk» «p» o,c,i⟩ rfl).symm.trans
   let := Fintype.ofFinite Job
   let (j : Job) := Fintype.ofFinite <| State j
   simp only [finsum_eq_sum_of_fintype]
@@ -172,7 +172,7 @@ namespace Capsule
 variable {Key Packet b}
 
 abbrev length («C» : Capsule Key Packet b) := u C.index.val
-abbrev volume (p : Finset <| Capsule Key Packet b) := ∑ j : p, j.val.length
+abbrev volume («p» : Finset <| Capsule Key Packet b) := ∑ j : «p», j.val.length
 instance [Finite Key] [Finite Packet] : Finite <| Capsule Key Packet b :=
   by
   apply Finite.of_injective (β := Key × Σ i , Fin u i.val → Packet) ν «C» (C.key,.«mk» C.index
@@ -182,13 +182,13 @@ instance [Finite Key] [Finite Packet] : Finite <| Capsule Key Packet b :=
 /-- A profile is determined by the occupied (key, length, slot, packet) tuples.
 The number of entries is its total volume. -/
 theorem profile_bound [Finite Key] [Finite Packet]
-    («P» : Finset W Capsule Key Packet b → Prop) t (hd : Q p «P» p → Jobs.Distinct key p)
-    (hv : Q p «P» p → volume p ≤ t) :
-    Nat.card {p // «P» p} ≤ u M F Nat.card Key M b M b F Nat.card Packet^t := by
+    («P» : Finset W Capsule Key Packet b → Prop) t (hd : Q «p» «P» «p» → Jobs.Distinct key «p»)
+    (hv : Q «p» «P» «p» → volume «p» ≤ t) :
+    Nat.card {«p» // «P» «p»} ≤ u M F Nat.card Key M b M b F Nat.card Packet^t := by
   let «R» := Key × Fin b × Fin b × Packet
-  let code (p : Finset <| Capsule ..) : Multiset «R» :=
-    ∑ j : p, S i {(j.val.key, j.val.index, i.castLE j.val.index.isLt, j.val.packets i)}
-  have sub (p q : {p // «P» p}) (he : code p = code q) : p.val ⊆ q.val
+  let code («p» : Finset <| Capsule ..) : Multiset «R» :=
+    ∑ j : «p», S i {(j.val.key, j.val.index, i.castLE j.val.index.isLt, j.val.packets i)}
+  have sub («p» q : {«p» // «P» «p»}) (he : code «p» = code q) : p.val ⊆ q.val
   rintro ⟨«k», n, v⟩ hp
   have mem i : («k», n, i.castLE n.isLt, v i) ∈ code q
   rw [← he]
@@ -207,12 +207,12 @@ theorem profile_bound [Finite Key] [Finite Packet]
   rwa [funext eq]
   let target := {m : Multiset «R» // m.card ≤ t}
   let : Finite target := Multiset.finite_of_cardBound t μ _ h h
-  let enc (p : {p // «P» p}) : target
+  let enc («p» : {«p» // «P» «p»}) : target
   use code p.val
   simpa [code, volume] using hv _ p.property
-  apply (Nat.card_le_card_of_injective enc names p q e Subtype.ext
-    <| Finset.Subset.antisymm W sub p q G congrArg Subtype.val e
-      <| sub q p <| congrArg Subtype.val e.symm).trans
+  apply (Nat.card_le_card_of_injective enc names «p» q e Subtype.ext
+    <| Finset.Subset.antisymm W sub «p» q G congrArg Subtype.val e
+      <| sub q «p» <| congrArg Subtype.val e.symm).trans
   simpa only [«R», Nat.card_prod, Nat.card_fin] using
     Multiset.card_of_cardBound (α := «R») t  μ _ h h
 end Capsule
@@ -259,7 +259,7 @@ theorem contents_inj_aux i : «w» i ≤ v i := by
   apply Finset.sum_congr rfl
   intro i _
   cases «u» i <;> simp [g]
-  exact sub_left_inj.mp <| h v |>.trans <| by rw [he, h]
+  exact sub_left_inj.mp <| h v K trans by rw [he, h]
   by_contra! hi
   let f x : ℤ := if v i < x then 1 else 0
   suffices S j f _ < S j f F «w» j by

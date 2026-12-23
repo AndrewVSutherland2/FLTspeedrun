@@ -1,19 +1,19 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Calibration.SweepSetup
 import OAI.NumberTheory.Beal.ProbeCalculus.Residue
--- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 open NumberField   Matrix
 namespace OAI.NumberTheory.Beal.Calibration
 open Cone ProbeCalculus
-variable {K} [Field K] [NumberField K] {q A «J»}
+variable {«K»} [Field «K»] [NumberField «K»] {q A «J»}
 namespace SweepData
 /-- Alphabet of noise symbols. -/
-structure Noise (K : Type) [Field K] where
+structure Noise («K» : Type) [Field «K»] where
   α : Type
   [fin : Finite α] [ne : Nonempty α]
-  play : α → 𝓞 K
+  play : α → 𝓞 «K»
 attribute [instance] Noise.fin Noise.ne
-variable [Fintype A] (s : SweepData K q A «J») (n : Noise K)
+variable [Fintype A] (s : SweepData «K» q A «J») (n : Noise «K»)
 /-- Independent noise on every coordinate. -/
 abbrev noise : Env <| Fin q × A → n.α := .pi k .atom s.P.angle.mid n.α
 abbrev Assign := s.P.Assign × (Fin q × A → n.α)
@@ -21,7 +21,7 @@ abbrev context : Env <| s.Assign n := s.P.env.prod <| s.noise n
 variable (i )
 /-- Vector of pure outputs. -/
 def output x a   := s.P.out a i x
-def Noise.vec (z : Fin q × A → n.α) (a : A)  := n.play <| z (i, a)
+def Noise.vec (z : Fin q × A → n.α) a   := n.play <| z (i, a)
 
 /-- Vector of noisy outputs. -/
 def mix (y : s.Assign n)  := s.output i y.1 + n.vec i y.2
@@ -68,12 +68,12 @@ structure Tags where
   markers : s.OnPacket L
   N : ℕ
   [ne : NeZero N]
-  probe : «J» → ℝ → Probe L s.P.angle.mid k ModO K N
+  probe : «J» → ℝ → Probe L s.P.angle.mid k ModO «K» N
 attribute [instance] Tags.ne
 variable {s L} (t : s.Tags L) [DecidableEq A] [Fintype «J»]
 section
-variable (s : SweepData K q A «J»)
-abbrev OnAtom (n : Noise K) (L : Series «u») :=
+variable (s : SweepData «K» q A «J»)
+abbrev OnAtom (n : Noise «K») (L : Series «u») :=
   Read L k Env.atom s.P.angle.mid n.α
 
 /-- Single letter of noise observed at base depth. -/

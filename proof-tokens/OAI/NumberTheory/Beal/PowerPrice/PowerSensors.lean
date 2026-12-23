@@ -1,6 +1,6 @@
+-- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cone.Environment
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Defs
--- Revised for ShortFLT9, adapted from OpenAI.
 
 open OAI.NumberTheory.Beal.Cone OAI.NumberTheory.ExtendedRiemannHypothesis
 namespace OAI.NumberTheory.Beal.PowerPrice

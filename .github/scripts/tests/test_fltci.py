@@ -2404,6 +2404,8 @@ class RecordRun(Plans):
             self.assertEqual(run(bad), (1, []), bad)
         self.assertEqual(run(dict(good, entry=5), dict(decision, entry=5)), (1, []))          # not what the store says
         self.assertEqual(run(good, dict(decision, record=2, tag="axioms-0002")), (1, []))     # store is at 1
+        # the same if record.json agrees with the decision: a number is never left out
+        self.assertEqual(run(dict(good, record=2), dict(decision, record=2, tag="axioms-0002")), (1, []))
         self.assertEqual(run(good, dict(decision, tag="main-0001")), (1, []))                 # tag of another board
         taken = store()
         taken["repos/%s/releases?per_page=100&page=1" % REPO].append(release("axioms", 1))
@@ -2823,6 +2825,32 @@ def job(text, name):
     return m.group(1)
 
 
+def settings(text, key, indent=4):
+    """{name: value} of a block "key:" of a job, or of a step (indent 8): one line for each, comments left out."""
+    m = re.search(r"(?m)^ {%d}%s:\n((?: {%d}.*\n|\n)+)" % (indent, re.escape(key), indent + 2), text)
+    lines = [re.sub(r"\s+#.*", "", line) for line in m.group(1).splitlines()]
+    return dict(line.strip().split(": ", 1) for line in lines if line.strip())
+
+
+def settings_block(text, key):
+    """The text below a key of a job."""
+    return re.search(r"(?m)^    %s:\n((?:      .*\n)+)" % re.escape(key), text).group(1)
+
+
+def setting(text, key):
+    """The value of a key of a job that is written on one line."""
+    return re.search(r"(?m)^    %s: (.*)$" % re.escape(key), text).group(1)
+
+
+def step(text, name):
+    """The text of one step of a job."""
+    return re.search(r"(?ms)^      - name: %s\n(.*?)(?=^      - |^      #|\Z)" % re.escape(name), text).group(1)
+
+
+def x(expression):
+    return EXPRESSION + " " + expression + " }}"
+
+
 class Workflows(unittest.TestCase):
     def test_actions_are_pinned_and_few(self):
         for name, text in workflows().items():
@@ -2919,6 +2947,101 @@ class Workflows(unittest.TestCase):
         self.assertNotIn("merged", F.BOARDS)
         name = "github-pages-" + EXPRESSION + " inputs.key }}-" + EXPRESSION + " github.run_attempt }}"
         self.assertEqual(flows["page.yml"].count(name), 2)
+
+    def test_the_planned_commit_reaches_the_release(self):
+        # What the plan of record.yml found (the commit of each board, and whether to publish) must reach every job
+        # unchanged.  The commit is not github.sha when a missing record is published by hand after main has
+        # moved on, and no later check would notice: the record would be an immutable release on a wrong commit.
+        flows = workflows()
+        top, one = flows["record.yml"], flows["record-board.yml"] + "\n"
+        inputs = {"INPUT_REF": x("inputs.ref"), "INPUT_BOARD": x("inputs.board"), "INPUT_PUBLISH": x("inputs.publish"),
+                  "INPUT_EXPECT": x("inputs.expect-record"), "INPUT_DATE": x("inputs.date")}
+        branch = {"DEFAULT_BRANCH": x("github.event.repository.default_branch")}
+        # record.yml: the plan gets the event as it is, and its outputs are those of its one step
+        plan = job(top, "plan")
+        find = step(plan, "Find the leaderboards of this run")
+        self.assertEqual(settings(find, "env", 8), dict(inputs, BEFORE=x("github.event.before"), **branch))
+        self.assertIn("run: python3 -I .github/scripts/fltci.py plan-record\n", find)
+        self.assertEqual(settings(plan, "outputs"), {k: x("steps.plan.outputs." + k) for k in ("boards", "publish", "page")})
+        self.assertEqual(plan.count("id: plan\n"), 1)
+        # one job for each board of the plan, called with the board and the commit of the plan
+        record = job(top, "record")
+        self.assertEqual(setting(record, "needs"), "plan")
+        self.assertEqual(setting(record, "if"), "needs.plan.outputs.boards != '[]'")
+        self.assertEqual(settings(settings_block(record, "strategy"), "matrix", 6), {"include": x("fromJSON(needs.plan.outputs.boards)")})
+        self.assertEqual(setting(record, "uses"), "./.github/workflows/record-board.yml")
+        self.assertEqual(settings(record, "with"), {
+            "board": x("matrix.board"), "commit": x("matrix.commit"), "publish": x("needs.plan.outputs.publish == 'true'"),
+            "ref": x("inputs.ref"), "expect-record": x("inputs.expect-record"), "date": x("inputs.date"), "label": x("inputs.label")})
+        # record-board.yml: every input is declared, and the ones that decide have no default
+        declared = one[one.index("  workflow_call:"):one.index("\npermissions:")]
+        self.assertEqual(re.findall(r"(?m)^      ([a-z-]+):$", declared), list(settings(record, "with")))
+        for name in ("board", "commit", "publish"):
+            self.assertRegex(declared, r"(?m)^      %s:\n        description: .*\n        type: \w+\n        required: true$" % name)
+        plan = job(one, "plan")
+        compare = step(plan, "Compare the commit with the current record")
+        self.assertEqual(settings(compare, "env", 8), dict(inputs, GH_TOKEN=x("github.token"), BOARD=x("inputs.board"),
+                                                           COMMIT=x("inputs.commit"), **branch))
+        self.assertIn("run: python3 -I .github/scripts/fltci.py plan-board\n", compare)
+        # the build is that of the planned commit, with the judge of the run
+        build = job(one, "build")
+        self.assertEqual(setting(build, "needs"), "plan")
+        self.assertEqual(setting(build, "if"), "needs.plan.outputs.mode != 'none'")
+        self.assertEqual(settings(build, "with"), {"trusted-ref": x("github.sha"), "proof-ref": x("inputs.commit"),
+                                                   "builds": x("needs.plan.outputs.builds")})
+        # the publish job: only after a plan that succeeded and found something to do
+        publish = job(one, "publish")
+        self.assertEqual(setting(publish, "needs"), "[plan, build]")
+        self.assertEqual(setting(publish, "if"),
+                         x("!cancelled() && needs.plan.result == 'success' && needs.plan.outputs.mode != 'none'"))
+        self.assertEqual(settings(publish, "env"), {
+            "PROOF_SHA": x("inputs.commit"), "BOARD": x("inputs.board"), "PROOF_DIR": x("needs.plan.outputs.dir"),
+            "MODE": x("needs.plan.outputs.mode"), "PUBLISH": x("needs.plan.outputs.publish"),
+            "NEXT": x("needs.plan.outputs.next"), "METADATA": x("needs.plan.outputs.metadata"),
+            "ENTRY": x("needs.plan.outputs.entry")})
+        self.assertEqual(settings(step(publish, "Score and verify"), "env", 8),
+                         {"THRESHOLD": x("needs.plan.outputs.threshold"), "TOKENS": x("needs.plan.outputs.tokens")})
+        self.assertEqual(settings(step(publish, "Write the record"), "env", 8), {
+            "GH_TOKEN": x("github.token"), "RECORD_DATE": x("needs.plan.outputs.date"), "RECORD_LABEL": x("inputs.label"),
+            "PULL_REQUEST": x("needs.plan.outputs.pull_request"), "EXPORT_URL": x("steps.decide.outputs.export_url")})
+        self.assertEqual(settings(step(publish, "Publish the release"), "env", 8), dict(GH_TOKEN=x("github.token"), **branch))
+        # a record is written and published only if the step "Decide" says so
+        for name in ("Write the record", "Publish the release"):
+            self.assertEqual(re.findall(r"(?m)^        if: (.*)$", step(publish, name)), ["steps.decide.outputs.action == 'publish'"])
+        for name in ("Decide", "Write the record", "Publish the release"):
+            self.assertNotIn("continue-on-error", step(publish, name))
+        self.assertIn('--commit "$PROOF_SHA"', step(publish, "Write the record"))
+        self.assertIn('--record "$NEXT" --entry "$ENTRY"', step(publish, "Write the record"))
+        self.assertEqual(publish.count('"$PROOF_SHA"'), 3)               # fetched, extracted, written
+        # no other mention of the commit of the run than the judge's own ref
+        self.assertEqual(one.count("github.sha"), 1)
+        self.assertNotIn("github.sha", top)
+
+    def test_the_page_is_built_from_the_head_of_main(self):
+        # A record run may be two hours old when it builds the page: site/ and fltci.py must be those of main now,
+        # or it would put an old version of the page over a newer one.  A run on another branch builds its own
+        # commit, and deploys nothing.
+        flows = workflows()
+        page = flows["page.yml"]
+        build, deploy = job(page, "build"), job(page, "deploy")
+        self.assertEqual(settings(step(build, "Check out the site generator"), "with", 8), {
+            "ref": x("github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha"), "persist-credentials": "false"})
+        self.assertEqual(page.count("actions/checkout@"), 1)
+        self.assertEqual(setting(deploy, "if"), "github.ref == 'refs/heads/main' && needs.build.outputs.ready == 'true'")
+        # both commands that the page needs come from that checkout, and nowhere else is there a second one
+        self.assertIn('fltci.py records --pending --out "$RUNNER_TEMP/records"', build)
+        self.assertEqual(build.count('site/build.py --records "$RUNNER_TEMP/records" --out "$RUNNER_TEMP/_site"'), 2)
+        # The jobs that judge and publish keep the commit of their run: a record is made by one version of
+        # the judge from beginning to end.
+        for name in ("record.yml", "record-board.yml"):
+            for part in flows[name].split("uses: actions/checkout@")[1:]:
+                self.assertNotIn("ref:", part.split("      - name:")[0].split("\n\n")[0])
+        # when the page is built: after the plan, also one that failed, and after each board, whatever happened there
+        self.assertEqual(setting(job(flows["record.yml"], "merged"), "if"),
+                         x("!cancelled() && (needs.plan.outputs.page == 'true' || needs.plan.result == 'failure')"))
+        again = job(flows["record-board.yml"] + "\n", "page")
+        self.assertEqual(setting(again, "if"), x("always() && inputs.publish && needs.plan.outputs.mode != 'none'"))
+        self.assertEqual(setting(again, "needs"), "[plan, build, publish]")
 
     def test_the_names_that_are_read_back(self):
         # fltci.py (verification) and the maintainer's merge tool find jobs by their names, and a run by

@@ -5,6 +5,13 @@
 # listed as being verified, or as not verified if the run that should have published them ended
 # without a record (fltci.py, pending_entries).  Nothing is stored between two builds.
 #
+# The generator, its texts and fltci.py are those of main at the time when the page is built, not
+# those of the commit of the run.  A record run can take two hours, and site/ may have changed
+# since it began.  So the steps below, which are those of the run's commit, can meet newer scripts:
+# keep the two commands they run (fltci.py records --pending --out DIR, site/build.py --records DIR
+# --out DIR) working when the scripts change.  A run on another branch builds the page of its own
+# commit, as a trial, and deploys nothing.
+#
 # Every caller must put its calling job into the concurrency group "page" with queue: max.  The
 # group is held from the reading of the record store to the end of the deployment.  So pages are
 # deployed one at a time, each shows everything that was published when it was started, and none
@@ -40,9 +47,11 @@ jobs:
       # from the build job that made it (the outputs of a job that is not run again are kept).
       artifact: github-pages-${{ inputs.key }}-${{ github.run_attempt }}
     steps:
+      # On main: the head of main now.  Without ref it would be the commit of the run.
       - name: Check out the site generator
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
           persist-credentials: false
 
       # records/BOARD/NNNN.json, for each board that has a record, and records/pending.json with the

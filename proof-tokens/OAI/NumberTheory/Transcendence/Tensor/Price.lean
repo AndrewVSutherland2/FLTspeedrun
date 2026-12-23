@@ -51,7 +51,7 @@ end
 /-- Everything at a single site. -/
 def atom (s : «S») «X» : Layout «S» «X» where
   rel t x y := t = s → x = y
-  equivalence _ := ⟨μ _ _ rfl, μ h e h e |>.symm, names h «k» e h e |>.trans <| «k» e⟩
+  equivalence _ := ⟨k k rfl, μ h e h e |>.symm, names h «k» e h e |>.trans <| «k» e⟩
   separate h := h s rfl
   glue _ f := mk _ μ _ e congrArg f e.symm
 

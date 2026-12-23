@@ -13,7 +13,7 @@ section
 /-! ### Local conditions on rows -/
 
 open OAI.NumberTheory.Transcendence.Arith.Gauge Spectral
-section mean
+section -- mean
 /-- A function supported at finite places in `S`. -/
 def finitePart («S» : Finset <| FinPlace K) (f : FinPlace K → ℝ) : Place K → ℝ
   | .inf _ => 0
@@ -60,7 +60,7 @@ lemma denominators_eventually I {«Q» : FinPlace K → Prop} (h : tail v cofini
   intro D hD v hv
   by_contra hq
   exact hB D hD _ hv |>.not_gt <| ha ⟨v, hq, rfl⟩ |>.trans_lt <| lt_add_one _
-end mean
+end -- mean
 
 section
 variable («F» : Flag) (D : Band)
@@ -85,7 +85,7 @@ lemma flagBox_mono {«F» D D' v } {x : Row K} : X flagBox «F» D Contains v x 
   split <;> gcongr
 
 section
-variable {«F» } {D } {v } {x : Row K} (hx : X flagBox «F» D Contains v x)
+variable {«F» D v} {x : Row K} (hx : X flagBox «F» D Contains v x)
 include hx
 lemma flagBox_bound i : v.abv F x i ≤ exp M D.lo cap F.w 2 := by
   obtain ⟨c, hc, rfl⟩ := hx
@@ -216,7 +216,7 @@ lemma one_box_bound :
   use Function.const _ hx, (· hv |>.elim), (· hv |>.elim)
   refine ⟨Box.std, by simp, by simp, by simp [hv, hp], by simp, μ x hx J⟩
   have hi := Box.integral_std _ hx
-  use (hv · |>.elim), μ _ _ hi, Function.const _ ⟨0, x, by simpa using
+  use (hv · |>.elim), k k hi, Function.const _ ⟨0, x, by simpa using
       V exp_pos _ le, hi, by simp⟩
   choose «F» hu he hv hs hl using h
   obtain ⟨x, hx, hf, hi⟩ := hC «F»
@@ -281,7 +281,7 @@ lemma Admits.rowHeight_upper (hd : Z d)
   rw [mul_add, flagTotal, Finset.mul_sum]
   apply add_le_add
   linarith [mul_nonneg D.hi_pos.le hd]
-  exact Finset.sum_le_sum μ _ _ mul_left_comm .. |>.le
+  exact Finset.sum_le_sum k k mul_left_comm .. |>.le
 end
 
 def signed («F» : Flag) (x : Row K)  :=

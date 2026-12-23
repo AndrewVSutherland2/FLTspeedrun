@@ -80,7 +80,7 @@ end
 
 /-! ## Lattice -/
 
-instance : PartialOrder <| Strip b := PartialOrder.lift val μ _ _ Strip.ext
+instance : PartialOrder <| Strip b := PartialOrder.lift val k k Strip.ext
 
 theorem le_of_pos (h : Q r OVal r → f r ≤ g r) : f ≤ g := by
   intro r
@@ -110,8 +110,8 @@ instance : Min <| Strip b where
       ν hr by rw [f.off hr, g.off hr, min_self]⟩
 
 instance : Lattice <| Strip b :=
-  Function.Injective.lattice val (μ _ _ Strip.ext)
-    .rfl .rfl (μ _ _ rfl) μ _ _ rfl
+  Function.Injective.lattice val (k k Strip.ext)
+    .rfl .rfl (k k rfl) k k rfl
 
 section
 variable (f g : Strip b)

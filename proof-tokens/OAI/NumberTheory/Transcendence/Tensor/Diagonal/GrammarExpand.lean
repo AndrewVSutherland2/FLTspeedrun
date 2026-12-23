@@ -21,7 +21,6 @@ Here we set this up and check all the local bounds. Global (bundle) estimates
 are handled separately.
 -/
 
-section
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar
 open CutDeck
@@ -239,7 +238,7 @@ theorem cooled_bounds (h : Ready U «w» «Z» n) d
     rw [← pow_succ', Nat.sub_add_cancel <| Nat.pos_of_ne_zero h]
     apply le_trans _ <| Nat.le_add_right ..
     rw [Desc.mass, Knit.mass, ← d.tab_row, Multiset.map_tab]
-    exact Finset.single_le_sum (f := (p.q ^ g ·)) (μ _ _ Nat.zero_le _) hv : 4*p.a *
+    exact Finset.single_le_sum (f := (p.q ^ g ·)) (k k Nat.zero_le _) hv : 4*p.a *
         X cooled p d mass p.q ≤ d.mass p.q + 4*p.a*p.K*d.terms).trans <| by unfold allowance; omega
 
 section
@@ -342,7 +341,7 @@ theorem catalog (h : Ready U «w» «Z» n) (patch : p.CanPatch «w») «G» :
     d.W.G d.rule hc F d.k_pos hd d.W.stub d.W.inj d.W.fixed
   use c, (fresh p d hd _ <| ht ·), hc, ν i fresh_bounds .., he
   choose c a hc ha he using auxLemma h patch
-  use .«mk» c a μ d i p.tariff «w» «G» d.cost F d.mass p.q X a d i e, h, hc, ha, he, μ _ _ rfl
+  use .«mk» c a μ d i p.tariff «w» «G» d.cost F d.mass p.q X a d i e, h, hc, ha, he, k k rfl
 
 /-! ## Updating local invariants -/
 
@@ -375,7 +374,7 @@ theorem charge_bound (hz : p.buffer «w» ≤ «Z») d (i : A.J d) f :
   rw [Desc.cost, Knit.cost, ← d.tab_row, Multiset.map_tab, Multiset.sum_tab, Finset.sum_apply]
   apply Finset.abs_sum_le_sum_abs .. |>.trans
   calc
-    _ ≤ S _v T «Z» ℤ := Finset.sum_le_sum μ _ _ h.ready.charge ..
+    _ ≤ S _v T «Z» ℤ := Finset.sum_le_sum k k h.ready.charge ..
     _ ≤ _ := by
       rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_eq_nat_card, d.card]
       exact_mod_cast Nat.mul_le_mul_right «Z» d.small

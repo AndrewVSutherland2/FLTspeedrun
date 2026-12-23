@@ -19,7 +19,6 @@ Authors: María Inés de Frutos-Fernández
 -/
 -- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
-section
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree
 open Real Matrix
@@ -33,7 +32,7 @@ theorem av_sum_le {v : AbsoluteValue ..} (hv : IsNonarchimedean v)
   exact hv.apply_sum_le_sup hs |>.trans <| Finset.sup'_le _ _ h
 
 variable (v : AbsoluteValue K ℝ)
-section log
+section -- log
 def sp (x : Kˣ)  := log <| v x
 theorem exp_sp x : exp G sp v x = v x := exp_log <| v.pos x.ne_zero
 @[simp] theorem sp_one : sp v 1 = 0 := by simp [sp]
@@ -52,7 +51,7 @@ theorem sp_surjective (h : Q x OVal x → E a v a = x) : Function.Surjective <| 
   intro x
   obtain ⟨a, ha⟩ := h _ <| exp_pos x
   use Units.mk0 a <| v.pos_iff.mp <| ha.symm ▸ exp_pos x, exp_injective <| exp_sp .. |>.trans ha
-end log
+end -- log
 
 variable [DecidableEq n] [Fintype n]
 section
@@ -168,7 +167,7 @@ theorem Tri.det {«M» : Matrix n n K} : Tri «M» → M.det = ∏ i, «M» i i 
   by_contra hn
   exact hσ <| h σ μ i _ Finset.prod_ne_zero_iff.mp hn i <| Finset.mem_univ _
 
-section echelon
+section -- echelon
 
 variable (hv : IsNonarchimedean v)
 include hv
@@ -262,7 +261,7 @@ theorem echelon A
   have fixed := zt σ μ «k» hk hn «k» <| Finset.mem_of_mem_erase hk
   have inj := σ.injective
   grind
-end echelon
+end -- echelon
 
 section
 variable (v : AbsoluteValue K ℝ) (A : GL n K)

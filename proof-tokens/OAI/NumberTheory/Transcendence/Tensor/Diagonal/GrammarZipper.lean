@@ -25,7 +25,6 @@ These are abstract formulations of the "zipper" for diagonal compression.
 See `Replace` for application to windows substituting for others in a disk.
 -/
 
-section
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 open Function

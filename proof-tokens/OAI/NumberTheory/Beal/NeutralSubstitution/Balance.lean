@@ -149,7 +149,7 @@ lemma cooling_plan (hpnt : PrimeEstimate.Result) I (hδ : OVal δ)
   · next hv =>
     obtain ⟨i, hi⟩ := hv
     apply le_trans _ <| Finset.single_le_sum
-      (μ _ _ ite_nonneg V cooling_pos hδ le le_rfl) <| Finset.mem_univ i
+      (k k ite_nonneg V cooling_pos hδ le le_rfl) <| Finset.mem_univ i
     grind
   grind [Finset.sum_nonneg]
 end
@@ -304,7 +304,6 @@ lemma selection (hpnt : PrimeEstimate.Result) (hS : ∀ v ∉ «S», V s.flag v 
     ⟨{ «P» with cost := ν «V» P.cost «V» |>.trans J }⟩⟩
   nlinarith
 
-section
 variable {ι : Type} (n : ι → ℝ)
 /-- Error factor including the cooling expense coefficient `C`. -/
 def charge («S» H : Finset ι) («C» : ℝ)  := 2 + ∑ v ∈ «S», n v + ∑ v ∈ H, n v + «C»

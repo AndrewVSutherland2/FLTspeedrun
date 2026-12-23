@@ -9,8 +9,7 @@ tie-breaking. Certify sums with subtree totals. Tools for local separator labels
 -/
 
 noncomputable section
-namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
-namespace Separator
+namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Separator
 open Function
 variable {I «V»}
 /-- Unique solution of a triangular recursion. -/
@@ -229,7 +228,7 @@ theorem Totals.bound v : s v ≤ S «u» wt «u» := by
   intro v i hc ih
   rw [ht v] at ih
   have single : subpay .. ≤ S j subpay «G» p s v j :=
-    Finset.single_le_sum (μ _ _ Nat.zero_le _) <| Finset.mem_univ i
+    Finset.single_le_sum (k k Nat.zero_le _) <| Finset.mem_univ i
   grind [subpay]
 end
 
@@ -452,8 +451,7 @@ def nameScheme «M» : NameScheme «M» where
   rooted «G» root c hc v := by
     obtain ⟨r, er, _⟩ := (checked  c (hc · |>.1)).1.reached v
     use r
-end Parent
-end Separator
+end Separator.Parent
 
 theorem HasNames.assemblyStep : HasNames :=
   ⟨(⟨Separator.Parent.nameScheme ·⟩), μ «M» «B» ⟨Separator.Parent.sumScheme ..⟩⟩

@@ -287,7 +287,7 @@ abbrev device [Nonempty ι] : Device K ι <| Boundary ι r := ⟨_,
     place,
     scaffold K ι r b,
     by
-        simpa only [Raw.pi_obj] using prod_ne_zero_iff.mpr μ _ _ Raw.label_ne _ _ _,
+        simpa only [Raw.pi_obj] using prod_ne_zero_iff.mpr k k Raw.label_ne _ _ _,
     ν x or_iff_not_imp_left.mpr (support _ _ _ _ x · |>.1)⟩
 
 variable {K ι r b}
@@ -295,7 +295,7 @@ variable {K ι r b}
 def baseline (p : Price K <| Boundary ι r)  := r.side * S c p.width F pins c
 
 lemma continuous_baseline : Continuous (baseline : Price K G Boundary ι r → _) :=
-  continuous_const.mul <| continuous_finsetSum _ μ _ _ Price.continuous_eval _
+  continuous_const.mul <| continuous_finsetSum _ k k Price.continuous_eval _
 lemma expense (q : Price ..) :
     q (scaffold K ι r b).obj =
       «J» ι r b * (r.side * S c q.width G span b c) := by
@@ -303,7 +303,7 @@ lemma expense (q : Price ..) :
   change S c S _ q.width G span b c = _
   simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_mul, ← mul_sum]
   ring
-  exact μ _ _ Raw.label_ne _ _ _
+  exact k k Raw.label_ne _ _ _
 
 lemma expense_le (q : Price ..)
     (h : Q c q.width G span b c ≤ V q.pull Sum.inl width F pins c) :
@@ -396,7 +396,7 @@ abbrev outline (r : Batch) : Outline c.H := ⟨_,
         with p hp' hb h'
       use hp' : tail p w 𝓝 c.ref r c.Near p),
     baseline <| c.ref r,
-    mul_nonneg (by positivity) <| sum_nonneg μ _ _ c.ref r |>.width_nonneg _,
+    mul_nonneg (by positivity) <| sum_nonneg k k c.ref r |>.width_nonneg _,
     budget ι r⟩
 
 /-- Coefficient of allowed distance to designated anchor, in bin units. -/
@@ -470,7 +470,7 @@ lemma Smooth.sum (e : p.d = dist) {l m n f g }
       rw [show stencil (ν t f _) x = stencil f _ from
         funext ν i congrArg f <| add_right_comm ..]
     _ ≤ _ := by
-      apply sum_le_sum_of_subset_of_nonneg _ names _ _ _ Price.nonneg ..
+      apply sum_le_sum_of_subset_of_nonneg _ k k k Price.nonneg ..
       intro z hz
       obtain ⟨x, hx, rfl⟩ := mem_image.mp hz
       exact mem_grid.mpr ν i X add_lt_add_of_lt_of_le G mem_grid.mp hx i G mem_box.mp hy i

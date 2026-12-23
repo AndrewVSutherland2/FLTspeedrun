@@ -332,7 +332,7 @@ theorem chain (q : Finset Plane → ℝ) {z } : s.Nonempty → (Local v s ‖v�
   apply eventually_all_finset s |>.mpr
   intro b _
   by_cases h : sInf «F» ∈ k.win b
-  exact .of_forall μ _ _ h
+  exact .of_forall k k h
   exact k.closed_win b |>.isOpen_compl.eventually_mem h |>.mono names _ hu ht hu ht |>.elim
   obtain ⟨«u», hu, he⟩ := (mem_closure_iff_frequently.mp
     <| csInf_mem_closure hn mk _ hb).and_eventually hw |>.exists

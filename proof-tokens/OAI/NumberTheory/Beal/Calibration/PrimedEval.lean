@@ -5,7 +5,7 @@ namespace OAI.NumberTheory.Beal.Calibration
 open WindowPrice Spectral Matrix NumberField OAI.NumberTheory.Transcendence.Arith
 open scoped Kronecker Classical BigOperators
 variable {K} [Field K] [NumberField K]
-section Forms
+section -- Forms
 variable (s : Input K) {«M»} [AddCommGroup «M»]
 def cipherVal [Module F 𝓞 K «M»] (x : Coord s.m → «M») (i : XCoord s.m)  :=
   x F .inl i - S j s.L i j • x F .inr j
@@ -23,7 +23,7 @@ theorem cipherFlag_mulVec v x :
     ← sub_eq_add_neg]
   refine congrArg _ <| funext ν i J
   simp [mulVec, dotProduct, flagVal]
-end Forms
+end -- Forms
 
 namespace State
 variable {s : Input K} {q A} [Fintype A] («S» : State s q A)
@@ -108,8 +108,7 @@ theorem denom_mul_resCost a m H :
           * Real.log m):= by
   rw [resCost, ← sum_j_denom]
   simp only [Finset.mul_sum]
-end State
-end OAI.NumberTheory.Beal.Calibration
+end OAI.NumberTheory.Beal.Calibration.State
 end
 
 noncomputable section

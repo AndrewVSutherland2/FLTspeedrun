@@ -227,8 +227,7 @@ theorem inv (he : VExact p x a) :
   apply h.der_iff le_rfl |>.mp j.D_one |>.congr
   simp  [PadicComplex.coe_eq, map_inv₀]
   grind
-end Proxy
-end Jet
+end Jet.Proxy
 
 /-! ## Rules for uniform bounds -/
 

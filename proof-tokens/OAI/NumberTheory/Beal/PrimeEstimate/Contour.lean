@@ -4,7 +4,6 @@ import OAI.NumberTheory.Beal.PrimeEstimate.Strip
 
 /-! # Contour shift to estimate the smoothed error -/
 
-noncomputable section
 open Complex MeasureTheory Set
 namespace OAI.NumberTheory.Beal.PrimeEstimate
 lemma shifted {a b «T» «M» } (hab : a ≤ b) (hw : b-a ≤ «T») (hM : Z «M») (f : ℂ → ℂ)

@@ -25,8 +25,7 @@ integral the `load` definition is scaled by Q throughout.
 -/
 
 noncomputable section
-namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
-namespace Separator
+namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Separator
 open Finset
 variable {«V» I : Type}
 structure Led («G» : Map «V») (n p : «V» → I)  where
@@ -293,7 +292,7 @@ theorem iterates «G» n (hn : Function.Injective n)
         apply Nat.add_le_add
 
         rw [degree_coarsen, ← sum_filter]
-        exact Nat.mul_le_mul_left «Q» <| sum_le_sum μ _ _ sum_le_sum μ _ _ by split <;> omega
+        exact Nat.mul_le_mul_left «Q» <| sum_le_sum k k sum_le_sum k k by split <;> omega
         simp only [vol]
         rw [sum_comm]
         simp: load «G» (f <| localVal ·) «Q» i ≤ S j if f j = i then load «G» localVal «Q» j else 0)

@@ -62,8 +62,7 @@ theorem tapMod_exact c d (x : «X» → 𝓞 K) :
     (tapMod c d 0 x : Read L k A) =
       (Probe.mask (I := c.I) c.J 0 <| up d).read μ i y modO G SectorTap.seq «u» i <| x y := by
   rw [tapMod, dite_eq_left rfl]
-end Read
-end OAI.NumberTheory.Beal.ProbeCalculus
+end OAI.NumberTheory.Beal.ProbeCalculus.Read
 
 namespace OAI.NumberTheory.Beal.ProbeCalculus.World
 open Cone Filter NumberField
@@ -164,8 +163,8 @@ residue distinguishes that image. -/
 theorem HasTapMod.of_mul [NumberField K] {a : 𝓞 K}
     (hx : W.HasTapMod c d 0 μ i «w» a * x i «w») (ha : a ≠ 0) :
     W.HasTapMod c d 0 x where
-  typed := hx.typed.of_factors <| .of_forall names _ _ _ mul_left_cancel₀ ha
-  floor := hx.floor.of_factors <| .of_forall names _ _ _ mul_left_cancel₀ ha
+  typed := hx.typed.of_factors <| .of_forall k k k mul_left_cancel₀ ha
+  floor := hx.floor.of_factors <| .of_forall k k k mul_left_cancel₀ ha
   send {«G»} _ _ φ _ := by
     let p i := Ideal.span {a * Nat.card F «G» i}
     have (i : ι) : Finite <| 𝓞 K ⧸ p i
@@ -233,7 +232,6 @@ theorem Has.change_focus {«G» } [Q i Finite <| «G» i] [Q i AddCommGroup <| �
   rw [Probe.focus_le_iff h le_sup_right, Probe.res_sup _ _ h, Probe.res_focus _ _ h]
   exact le_sup_left
 
-section
 variable [NumberField K] {«X»} [Finite «X»] [Nonempty «X»] {A}
   {z} {f : «X» → 𝓞 K}
 theorem sees_tapMod_ne_zero [NeZero m] (hf : A.Typed c.I f) :

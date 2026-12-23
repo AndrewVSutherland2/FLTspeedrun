@@ -1,14 +1,14 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
+open scoped PointwiseFamily
 
 noncomputable section
 
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Cone Filter
 variable {ι «u»} {L : Series «u»} {«W» : World L}
-  {«X» Y «Z» : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
-variable [Q i Finite F «Z» i] [Q i AddCommGroup F «Z» i]
+  {«X» Y «Z» : ι → Type} [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
+variable [ΣK i Finite Y] [ΣK i AddCommGroup Y] [ΣK i Finite «Z»] [ΣK i AddCommGroup «Z»]
 variable {I a}
   {«P» : Probe L I «X»} {«Q»}
   {x y} {f : Q i «X» i →+ Y i}

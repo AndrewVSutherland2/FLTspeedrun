@@ -1,13 +1,13 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.Decoupling
+open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
 open scoped Classical
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»}
-variable {«X» Y : ι → Type}
+variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»} {«X» Y : ι → Type}
 variable {A}
-variable {«C» : ι → Type} [Q i Finite F «C» i] [Q i Nonempty F «C» i]
+variable {«C» : ι → Type} [ΣK i Finite «C»] [ΣK i Nonempty «C»]
 variable {I}
 namespace Saturation
 variable {ι : Type} {Tag : Type 1}
@@ -52,7 +52,7 @@ theorem Projection.exists_address tag (x : Q i «C» i → Args ..) :
   obtain ⟨«k»,rfl⟩ : E «k» c «k» = a := ⟨e.symm mk a ha, by simp [c]⟩
   exact Subtype.val_injective.comp e.injective |>.extend_apply ..
 
-variable (Y : ι → Type) [Q i Finite F Y i] [Q i Nonempty F Y i]
+variable (Y : ι → Type) [ΣK i Finite Y] [ΣK i Nonempty Y]
 /-- Use an address as a variable (via a surjection from ℕ). -/
 def letter (a : Address Args) i (ω : Sample Args)  :=
   V exists_surjective_nat F Y i choose <| ω a
@@ -151,7 +151,7 @@ theorem exists_att [Q i Finite <| «X» i] [Q i AddCommGroup <| «X» i]
       R i ω (p.map i ω).1 = c.proj.map i ω := by
   intro h
   obtain ⟨a,ha,hr⟩ := c.proj.exists_address ..
-  exact receipt _ w Relation.ReflTransGen.single Step.edge ⟨.«mk» ..,x,h,a,ha,hr⟩ μ _ _ rfl
+  exact receipt _ w Relation.ReflTransGen.single Step.edge ⟨.«mk» ..,x,h,a,ha,hr⟩ k k rfl
 end Saturation
 
 /-! ### Values in saturated worlds -/
@@ -246,7 +246,7 @@ theorem diamond : c ≤ d → c ≤ e → E «k» d ≤ «k» ∧ e ≤ «k» :=
   obtain rfl := Edge.addr_injective h
   exact receipt _ .refl .refl
   exact receipt _ w .single .edge G g.after f F Ne.symm h .«tail» w .single .edge G f.after g h
-      <| .iso ⟨_,c.ctx.att_swap ..,μ _ _ rfl,
+      <| .iso ⟨_,c.ctx.att_swap ..,k k rfl,
       Finset.insert_comm ..⟩
 
 instance (c : Chart L) : IsDirectedOrder <| Set.Ici c := by

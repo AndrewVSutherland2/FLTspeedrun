@@ -119,7 +119,7 @@ lemma prod {«J» } s (f : «J» → Obj ..) (h : Local i s f i ≠ 0) :
 lemma prod_le {«J» } s (f : «J» → Obj ..) :
     p (∏ i ∈ s, f i) ≤ ∑ i ∈ s, p F f i := by
   by_cases h : ∏ i ∈ s, f i = 0
-  simpa [h] using Finset.sum_nonneg μ _ _ p.nonneg _
+  simpa [h] using Finset.sum_nonneg k k p.nonneg _
   exact (p.prod _ _ <| Finset.prod_ne_zero_iff.mp h).le
 
 /-- Wire distance. -/

@@ -22,19 +22,16 @@ abbrev closureAt : Option Nat.Primes → Type
   | none => ℂ
   | some p => PadicAlgCl p.val
 
-section
 variable (p)
 instance : NontriviallyNormedField <| closureAt p := by cases p <;> infer_instance
 instance : CharZero <| closureAt p := by cases p <;> infer_instance
 instance : IsAlgClosed <| closureAt p := by cases p <;> infer_instance
-end
 end
 
 namespace Emb
 /-! ## Restricting embeddings -/
 
 open scoped BigOperators
-section
 variable {«E» «F» A} [Field «E»] [Field «F»] [Field A]
 /-- An embedding into an algebraically closed field extends across an algebraic extension. -/
 lemma exists_comp_eq [CharZero «E»] [CharZero «F»] [Algebra.IsAlgebraic ℚ «F»] [IsAlgClosed A]

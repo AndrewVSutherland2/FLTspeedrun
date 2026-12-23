@@ -5,14 +5,13 @@ import OAI.NumberTheory.Beal.Spectral
 Basic lemmas on spectral input data (`OAI.NumberTheory.Beal.Spectral`).
 -/
 
-noncomputable section
 namespace OAI.NumberTheory.Beal.Spectral
 open Real NumberField OAI.NumberTheory.Transcendence.Arith Filter Function
 open scoped Matrix
 variable {K : Type} [Field K] [NumberField K]
 namespace Flag
 variable («F» : Flag)
-section Map
+section -- Map
 variable {«R» «S»}
 theorem map_pivot [Ring «R»] [Ring «S»] (f : «R» →+* «S») z :
     f F F.pivot z = F.pivot (f <| z ·) := by simp [pivot]
@@ -21,9 +20,9 @@ theorem map_cross [Ring «R»] [Ring «S»] (f : «R» →+* «S») z :
 theorem map_slope [Field «R»] [Field «S»] (f : «R» →+* «S») z :
     f F F.slope z = F.slope (f <| z ·) := by
   rw [slope, map_div₀, map_cross, map_pivot, slope]
-end Map
+end -- Map
 
-section Coords
+section -- Coords
 variable {«R»} [CommRing «R»] (a : «R»)
 theorem det_cast : T F F.α 0 «R» * F.β 1 - F.α 1 * F.β 0 = 1 := by
   have h := F.det
@@ -47,7 +46,7 @@ theorem pivot_smul z : F.pivot (a • z) = a * F.pivot z := by
 theorem cross_smul z : F.cross (a • z) = a * F.cross z := by
   simp  [cross, Pi.smul_apply, smul_eq_mul]
   ring
-end Coords
+end -- Coords
 
 theorem fits_iff v (z : Fin 2 → K) :
     F.Fits v z ↔ F.FitsLocal (v.embedding <| z ·) := by

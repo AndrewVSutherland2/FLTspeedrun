@@ -25,7 +25,7 @@ variable {f : A → ℝ} {g} (hf : Q x Z f x)
 include hf
 lemma offers_lower x : 0 ∈ lowerBounds G offers f x := by
   rintro _ ⟨I, _, y, _, rfl⟩
-  exact Finset.sum_nonneg μ _ _ hf _
+  exact Finset.sum_nonneg k k hf _
 
 lemma hull_glb x : IsGLB G offers f x <| hull f x :=
   isGLB_csInf Res offers_nonempty mk _ offers_lower hf _
@@ -46,7 +46,7 @@ lemma hull_add_le x y : hull f B x y ≤ hull f x + hull f y := by
 lemma hull_sum_le {I } s (x : I → A) :
     hull f (∑ i ∈ s, x i) ≤ ∑ i ∈ s, hull f F x i :=
   Finset.apply_prod_le_sum_apply (α := Multiplicative A)  s
-    _ V hull_zero hf le μ _ _ hull_add_le hf ..
+    _ V hull_zero hf le k k hull_add_le hf ..
 
 lemma hull_map_le_mul (hg : Q y Z g y) (e : A →+ «B») {r }
     (hr : Z r) (h : Q x g F e x ≤ r * f x) x : hull g F e x ≤ r * hull f x := by
@@ -54,7 +54,7 @@ lemma hull_map_le_mul (hg : Q y Z g y) (e : A →+ «B») {r }
   rintro _ ⟨_, ⟨I, _, y, rfl, rfl⟩, rfl⟩
   dsimp
   rw [map_sum, Finset.mul_sum]
-  exact hull_sum_le hg .. |>.trans <| Finset.sum_le_sum μ _ _ hull_le hg _ |>.trans <| h _
+  exact hull_sum_le hg .. |>.trans <| Finset.sum_le_sum k k hull_le hg _ |>.trans <| h _
 
 lemma hull_map_le (hg : Q y Z g y) (e : A →+ «B») (h : Q x g F e x ≤ f x) x :
     hull g F e x ≤ hull f x := one_mul G hull f x ▸ hull_map_le_mul hf hg e zero_le_one (by simpa) x

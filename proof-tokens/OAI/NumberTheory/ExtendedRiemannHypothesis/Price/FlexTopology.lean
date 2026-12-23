@@ -1,6 +1,7 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
 import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Tensor
+open scoped PointwiseFamily
 noncomputable section
 /-!
 # Sum rules and labels
@@ -149,7 +150,7 @@ lemma val_le_of_entry_le {«T» b } (h : Q x logBot w v «T» x ≤ b) :
 end
 
 open OAI.NumberTheory.Transcendence.Tensor Filter Topology
-variable {A : Type} [Field A] {I : Type*} {«F» : I → Type} [Q i Field F «F» i]
+variable {A : Type} [Field A] {I : Type*} {«F» : I → Type} [ΣK i Field «F»]
 /-- The ring laws hold eventually for each pair of elements. -/
 structure Model l (φ : Q i A → «F» i)  where
   zero : tail i l φ i 0 = 0
@@ -401,8 +402,7 @@ theorem cold_limit {«u» : Ultrafilter I} (m : Model «u» φ) («P» : Q i Col
   exact tendsto_nhds_unique_of_eventuallyEq Res hQ
     (continuous_scaleBot ha |>.tendsto _ |>.comp <| hQ ..)
     <| .of_forall ν i «P» i |>.hom _ _ ha
-end Model
-end OAI.NumberTheory.ExtendedRiemannHypothesis.Price
+end OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Model
 
 /-!
 # Pointwise topology for flexible prices

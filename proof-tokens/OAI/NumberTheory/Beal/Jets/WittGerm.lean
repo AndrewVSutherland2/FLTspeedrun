@@ -1,5 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Jets.LateGhost
+open scoped PointwiseFamily
 
 /-!
 # Witt vectors of germs to germs of truncated Witt vectors
@@ -11,8 +12,7 @@ ring families (the stage ring varies).
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open OAI.NumberTheory.ABC.Witt Filter
-variable {ι : Type}
-variable («u») («X» : ι → Type) [Q i CommRing F «X» i]
+variable {ι : Type} («u») («X» : ι → Type) [ΣK i CommRing «X»]
 def germIdeal : Ideal <| Q i «X» i where
   carrier := {x | tail i «u» x i = 0}
   zero_mem' := Eventually.of_forall k rfl
@@ -48,7 +48,7 @@ lemma cast_zero {n : ℕ} (h : Q i T n F «X» i = 0) :
   rw [← map_natCast <| «mk» «u», eq_zero]
   simpa only [Pi.natCast_apply] using Eventually.of_forall h
 
-variable {Y : ι → Type} [Q i CommRing F Y i]
+variable {Y : ι → Type} [ΣK i CommRing Y]
 section
 variable (f : Q i «X» i →+* Y i)
 def map : GermRing «u» «X» →+* GermRing «u» Y :=

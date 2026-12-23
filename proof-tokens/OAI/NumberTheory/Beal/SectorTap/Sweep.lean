@@ -128,7 +128,7 @@ end
 
 namespace Residual
 variable {«X» A : Type}
-section Moment
+section -- Moment
 variable [Fintype «X»]
 open scoped RealInnerProductSpace in
 /-- Flipping one summand cancels each off-diagonal expectation in the square. -/
@@ -145,7 +145,7 @@ theorem flip_sum (f : «X» → A → ℂ) (hf : Q a ∃ e : «X» ≃ «X», (Q
   intro x
   simp only [g, he, h x b hba, inner_neg_left, neg_neg]
   linarith
-end Moment
+end -- Moment
 
 variable {K} [Field K] [NumberField K] [Fintype A]
   {«B» : Matrix A A F 𝓞 K} {h «w» len}
@@ -261,8 +261,7 @@ section
 variable {K} [Field K] [NumberField K] {A} [Fintype A]
   {«B»} {h : A → ℝ}
   {ι} {«u» : Ultrafilter ι} [Fact (¬ CountableInterFilter u.toFilter)] {L}
-variable {«X» Y} [Finite «X»] [Nonempty «X»] [Finite Y] [Nonempty Y]
-variable {c t H δ «E» «F»}
+variable {«X» Y} [Finite «X»] [Nonempty «X»] [Finite Y] [Nonempty Y] {c t H δ «E» «F»}
 theorem transfer {f : A → «X» → 𝓞 K} {proj } {y : Y → A → 𝓞 K}
     {e : Read L k «F»} {p } : t ≤ H → (Q a h a ≤ H) → (Q a E.Typed c.I <| f a) →
         F.Typed c.J y → Extension «E» proj e δ → (∀ («W» : World L) z, W.Sees e z →

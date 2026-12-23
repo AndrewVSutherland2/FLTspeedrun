@@ -3,8 +3,7 @@ import OAI.NumberTheory.Beal.Cyclic.Directions
 import OAI.NumberTheory.Beal.WeightedSum
 noncomputable section
 namespace OAI.NumberTheory.Beal.Cyclic.Bridge
-open Spectral Weighted NumberField OAI.NumberTheory.Transcendence.Arith
-open Filter Topology Real Shape
+open Spectral Weighted NumberField OAI.NumberTheory.Transcendence.Arith Filter Topology Real Shape
 open scoped ComplexConjugate Matrix BigOperators
 variable {K : Type} [Field K] [NumberField K]
 section
@@ -120,7 +119,7 @@ lemma padded_le band (narrow : band.hi ≤ 2 * band.lo) «F»
     L
     slot := ν τ .inl <| e _
     slot_eq := μ τ «k» by simpa [L] using hj ..
-    Ldummy := μ _ _ rfl
+    Ldummy := k k rfl
   }
   have hXi σ : b.Xi σ = gram σ «u»
   unfold Input.Xi

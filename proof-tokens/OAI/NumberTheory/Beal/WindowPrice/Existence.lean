@@ -153,7 +153,7 @@ lemma final_gap «V» (hc : t.Covered «V») (hk : OVal κ) :
       v.place.weight).sub X TestPrice.cost_bdd
       (ν g frozen .. |>.testPrice_at) _ sub G TestPrice.cost_bdd
       (ν g frozen .. |>.testPrice_at) t _ ν g (by
-      have h0 {v } {«k» } (L : ScaledModel v «k») :
+      have h0 {v «k»} (L : ScaledModel v «k») :
           (P.grid ..).cost L 0 =
             S s (P.stretch _).cost .. := P.cost_grid g L 0 n
       have ineq := Z.sheet Res P.grid hs v₀  (m.win _ hc ·.1) hk |>.trans

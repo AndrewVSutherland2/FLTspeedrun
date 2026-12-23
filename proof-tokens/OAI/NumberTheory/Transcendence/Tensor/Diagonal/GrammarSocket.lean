@@ -18,7 +18,6 @@ This file gives:
 * local environments as sockets.
 -/
 
-section
 noncomputable section
 namespace Multiset
 variable {I «J» «X» Y : Type*}

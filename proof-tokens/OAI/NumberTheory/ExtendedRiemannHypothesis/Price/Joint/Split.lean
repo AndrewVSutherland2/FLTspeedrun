@@ -250,7 +250,7 @@ theorem real_between (L : Layout ..) («T» : «X» → K) (a b z : «M» → «
   let modify (x : «M» → «S») i := if i ∈ L.supp then x i else z i
   have he x : L.map F modify x = L.map x := L.map_congr μ i hi ite_eq_left hi
   rw [← he a, ← he b]
-  refine splits p |>.joint F self p (μ _ _ congrArg «W» <| Finset.pair_comm ..)
+  refine splits p |>.joint F self p (k k congrArg «W» <| Finset.pair_comm ..)
     L.finite_supp.toFinset ht J J <| by
     use «X», inferInstance, L.map Sum.inr, «T», 1, 0, one_pos
     intro

@@ -2,7 +2,6 @@
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
 
-noncomputable section
 namespace OAI.NumberTheory.Beal.Packet
 open NumberField Cone ProbeCalculus
 variable {ι} {«u» : Ultrafilter ι} (L)

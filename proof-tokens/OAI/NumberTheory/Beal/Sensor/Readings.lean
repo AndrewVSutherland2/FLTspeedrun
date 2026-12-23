@@ -125,7 +125,7 @@ end
 
 /-! ## Valuations, typing, level bounds. -/
 
-section Phase
+section -- Phase
 variable (i : D) (t «k»)
 theorem gauge_ne : R.gauge i «k» ≠ 0 := L.lab «k» |>.lab.scl_ne_zero _
 theorem av_gauge: V L.lab «k» av G R.gauge i «k» = Real.exp (-(P.floorScore S.h «T» i / L.b «k»)) :=
@@ -195,7 +195,7 @@ theorem radial_extra «u» : Radial 0 <| R.extraMode «u» :=
 theorem radial_win «u» : Radial 0 <| R.winMode «u» := R.radial_full ..
 theorem radial_ear «u» {f } : Radial 0 f → Radial 0 G R.ear «u» f :=
   radial_listen F R.level_nonneg «u» <| R.ok.curve .. |>.slope _
-end Phase
+end -- Phase
 
 open World
 /-! ## Relating page readings to hearing the combined signal through the cap. -/
@@ -289,7 +289,7 @@ end
 
 /-! ## Noise readings and recovery. -/
 
-section Noises
+section -- Noises
 variable («W» : World L.series)
 section
 variable (x : W.Val R.Random)
@@ -300,8 +300,7 @@ def nBlock i (a : P.Piece i)  := S j R.nOut «W» x i a j
 def nMix (i : D)  := S a R.nBlock «W» x i a
 end
 
-variable {«W» x}
-variable [Fintype D]
+variable {«W» x} [Fintype D]
 theorem sees_noiseBase :
     W.Sees R.noiseBase x ↔
       Q «u» (W.shift <| -up W P.level S.h «T» «u»).Assigns F R.atom «u» μ «k» «w» x «k» «w» «u»:= by
@@ -388,7 +387,7 @@ theorem noise_recover : W.Sees F R.noises R.extraMode x → (R i a W.Has (L.view
     μ r _ c.pay_le_full j r) J
   exact μ «k» hne h i a «k» |>.mono
     <| L.view_mono localVal F hc.radial_comp «k» μ r _ c.pay_le_comp hne.symm r
-end Noises
+end -- Noises
 
 /-! ## The combined transmission and its recovery bounds. -/
 

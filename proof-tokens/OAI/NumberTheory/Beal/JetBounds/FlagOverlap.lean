@@ -1,8 +1,8 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.JetBounds.OverlapDescent
+open scoped PointwiseFamily
 noncomputable section
-namespace OAI.NumberTheory.Beal.Jets
-namespace FlagOverlap
+namespace OAI.NumberTheory.Beal.Jets.FlagOverlap
 open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
 open ScaledModel (overlapCoords)
 variable {c : Cut} {d}
@@ -10,8 +10,8 @@ variable {c : Cut} {d}
 
 section
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
-  {«X» Y : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+  {«X» Y : ι → Type} [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
+variable [ΣK i Finite Y] [ΣK i AddCommGroup Y]
   {«P» «Q»} {«G» : BProbe L c.J Y} {x : W.Val «X»}
 def Gets («W» : World L) (c : Cut) (d : ℝ) («P» : BProbe L c.J «X») (x : W.Val «X»)  :=
   W.Has G V P.raw.shift F up d focus c.I 0 x
@@ -97,7 +97,7 @@ theorem by_taps : Z d → Z U → V s.flag v «w» /2 ≤ A → (Q i W.HasTapMod
   rw [taps, gets_sup, gets_sup]
   refine receipt J (auxLemma hd hx (by linarith [hA,s.flag v |>.w_nonneg]) _ ha J) auxLemma hd hx
       (sub_nonneg.mpr hA) _ hb J
-  refine gets_all G basal hx _ μ i _ auxLemma hd hx hu _ F hc i μ _ _ J
+  refine gets_all G basal hx _ μ i _ auxLemma hd hx hu _ F hc i k k J
   simp [cipher, reduceTuple]
   all_goals simp [flag, reduceTuple, zsmul_eq_mul]
 

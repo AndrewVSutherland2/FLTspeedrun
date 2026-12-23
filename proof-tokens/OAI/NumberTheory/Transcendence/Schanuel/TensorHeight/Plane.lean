@@ -5,7 +5,6 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Defect
 # From obstructions on finite sets of sites to the planar height bound
 -/
 
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 open Tensor TensorPrice Filter
 set_option maxHeartbeats 50000

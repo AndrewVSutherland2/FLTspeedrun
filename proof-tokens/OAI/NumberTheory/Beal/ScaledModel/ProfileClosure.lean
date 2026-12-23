@@ -45,7 +45,7 @@ theorem sub (hy : L.RealizesProfile «W» c f y) :
 end
 theorem sum {ι s } {x : ι → W.Val _} : (Local i s L.RealizesProfile «W» c f <| x i) →
     L.RealizesProfile «W» c f (∑ i ∈ s, x i) :=
-  Finset.sum_induction _ _ (μ _ _ RealizesProfile.add) zero
+  Finset.sum_induction _ _ (k k RealizesProfile.add) zero
 
 variable [WindowLaws L]
 section
@@ -119,11 +119,11 @@ theorem boost (hg: Radial 0 g) {d}: Z d → E h Radial 0 h ∧ Q r OVal r → h 
     = if OVal g r then g r + d / r else 0 :=
   by
   intro hd
-  refine receipt _ ⟨J, J, J, J⟩ μ _ _ rfl
+  refine receipt _ ⟨J, J, J, J⟩ k k rfl
   exact Measurable.ite G measurableSet_lt measurable_const hg.measurable
     w hg.measurable.add measurable_const.div measurable_id' measurable_const
   intro r hr
-  split <;> [exact (by positivity); exact le_rfl]
+  split <;> [positivity; exact le_rfl]
   obtain ⟨l, hl, hl'⟩ := hg.lower
   obtain ⟨«M», hM⟩ := hg.bdd
   use «M» + d/l

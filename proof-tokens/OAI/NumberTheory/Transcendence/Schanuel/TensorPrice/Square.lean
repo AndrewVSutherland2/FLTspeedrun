@@ -124,8 +124,8 @@ lemma represent {f : «X» n → K} : (n, Raw.of X target K n lay f |>.obj) ∈ 
   simp
   obtain ⟨g, hg, small, hprod⟩ := factor_mask hk h01
   let «G» s  := names x i a g s (diag K i i a a,same x)
-  use ⟨«u»,v,e.le,«G» 0,«G» 1,«G» 2,«G» 3,names _ _ _ small ..,names _ _ _ small ..,
-    names _ _ _ small ..,names _ _ _ small ..⟩
+  use ⟨«u»,v,e.le,«G» 0,«G» 1,«G» 2,«G» 3,k k k small ..,k k k small ..,
+    k k k small ..,k k k small ..⟩
   intro x
   have r : f x = ∑ᶠ y, (bdry ..).val y * «k» (y,x) := hval x
   rw [r, finsum_eq_sum_of_fintype, diag_sum ..]

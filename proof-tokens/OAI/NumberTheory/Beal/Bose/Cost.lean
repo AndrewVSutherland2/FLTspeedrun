@@ -1,6 +1,5 @@
 -- Omitted unused declarations for ShortFLT, adapted from OpenAI.
 import FLT.Terms
-section
 namespace OAI.NumberTheory.Beal
 noncomputable section
 open Real Filter Topology
@@ -75,6 +74,6 @@ theorem boseCost_sub_nat_le {n : ℕ} : OVal n → boseCost d s - boseCost d
   intro hn
   rw [boseCost_sub_nat hd hs hn]
   refine mul_le_mul_of_nonneg_left G log_le_log (sum_pos
-      (μ _ _ exp_pos _) mk 0 mem_range.mpr hn) J hd
+      (k k exp_pos _) mk 0 mem_range.mpr hn) J hd
   simpa using sum_le_sum (s := range n) μ i _ exp_le_one_iff.mpr <| div_nonpos_of_nonpos_of_nonneg
       F neg_nonpos.mpr G mul_nonneg F Nat.cast_nonneg i hs.le hd

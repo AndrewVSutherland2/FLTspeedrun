@@ -7,12 +7,12 @@ namespace OAI.NumberTheory.Beal.Gauss
 open OAI.NumberTheory.Transcendence.Arith Cone OAI.NumberTheory.ExtendedRiemannHypothesis
 open scoped BigOperators
 variable {K A «B»} [Field K] [NumberField K] [Field A] [Field «B»] {i : K →+* A}
-variable {«ν» «X»} [Finite «ν»] [Finite «X»]
+  {«ν» «X»} [Finite «ν»] [Finite «X»]
 namespace Trial
 variable («T» : Trial A «ν» «X») (a) (p : PriceAt «B») («w»)
 def body  := Body.view p.lab T.tap + S s (T.leg a p «w» s).atSite F T.site s
 theorem body_sep : T.body a p «w» |>.Sep :=
-  (Body.sep_view  μ _ _ T.sep _ _).add_right _
+  (Body.sep_view  k k T.sep _ _).add_right _
 def price  := T.body a p «w» |>.cost T.env
 end Trial
 
@@ -87,7 +87,7 @@ theorem loss_cold (h : S.Valid) v
     («T» : Q n Trial A _ <| «X» n) («w» : Q n «ν» n → ℝ) :
     Tendsto (ν j S.loss F «T» _ w «w» Q.b j <| Q.cold v j) Q.U <| 𝓝 0 :=
   Q.calm_cold  (μ n _ S.loss F «T» n <| «w» n)
-    (names _ _ _ h.bdd _ _ _) (names _ _ _ h.nonneg _ _)
+    (k k k h.bdd _ _ _) (k k k h.nonneg _ _)
     μ n _ h.mean_tendsto _ _ _ tendsto_id
 end Zoom
 end
@@ -174,12 +174,12 @@ theorem slide_view L («V» : View Plane «X») f g t :
     exact V.rel_layout_encode .. |>.mp <| h ⟨a,ha⟩ rfl
     exact V.rel_of_notMem ha .. : «V» = .join fun a : V.supp => .copy a.val (V.encode · a))]
   simp only [View.map_join, view_join, View.map_copy]
-  exact slide_sum _ μ _ _ slide_tap ..
+  exact slide_sum _ k k slide_tap ..
 
 variable {A «B» «ν»} [Field A] [Field «B»] [Finite «ν»] [Costs] [Nonempty «X»]
   («T» : Trial A «ν» «X») (a) (p : PriceAt «B») («w»)
 theorem Trial.view_le_price : X view p.lab T.tap cost T.env ≤ T.price a p «w» :=
-  Costs.cost_mono _ (sep_view μ _ _ T.sep _ _) Res T.body_sep <| Body.le_add ..
+  Costs.cost_mono _ (sep_view k k T.sep _ _) Res T.body_sep <| Body.le_add ..
 theorem Trial.mirror : - (T.scale <| -1).price a p «w» ≤ T.price a p «w» := by
   have sl := slide_view p.lab T.tap id ((-1:ℝ) • ·) <| 1/2
   rw [View.map_id, show (fun z : Plane => C T 1 ℝ   cap 1 2 • id z + T cap 1 2 ℝ • (-1:ℝ) • z) =
@@ -190,8 +190,8 @@ theorem Trial.mirror : - (T.scale <| -1).price a p «w» ≤ T.price a p «w» :
     rw [show x = y from h hz.symm] : T.tap.map (k T 0 Plane) = .copy 0 id)] at sl
   change Slide _ _ G view _ V T.scale _ tap <| Body.tap .. at sl
   have h := Costs.cost_slide T.env sl (by norm_num)
-    (sep_view μ _ _ T.sep _ _)
-    (sep_view μ _ _ T.scale _ |>.sep _ _) <| sep_tap _
+    (sep_view k k T.sep _ _)
+    (sep_view k k T.scale _ |>.sep _ _) <| sep_tap _
   rw [Costs.cost_tap_zero] at h
   refine (neg_le_neg <| T.scale _ |>.view_le_price ..).trans
     <| le_trans J <| T.view_le_price ..

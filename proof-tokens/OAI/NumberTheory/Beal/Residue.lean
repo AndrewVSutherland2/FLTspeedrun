@@ -2,7 +2,6 @@
 For the free module construction, compare Mathlib.LinearAlgebra.FreeModule.ModN.
 -/
 import FLT.Terms
-section
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open NumberField

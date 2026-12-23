@@ -1,6 +1,5 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
-section
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis
 /-- A system of site-local views, specified by the equivalence relation
 of having the same local data. -/
@@ -51,13 +50,13 @@ instance : PartialOrder <| View «S» «X» where
   le «V» «W» := ∀ ⦃s x y⦄, W.rel s x y → V.rel s x y
   le_refl _ _ _ _ := id
   le_trans _ _ _ h «k» _ _ _ l := h <| «k» l
-  le_antisymm _ _ h «k» := ext names _ _ _ ⟨(«k» ·), (h ·)⟩
+  le_antisymm _ _ h «k» := ext k k k ⟨(«k» ·), (h ·)⟩
 
 /-- Bottom: no information. -/
 instance : OrderBot <| View «S» «X» where
   bot :=
     ⟨_,
-    k ⟨k ⟨⟩, k ⟨⟩, μ _ _ ⟨⟩⟩,
+    k ⟨k ⟨⟩, k ⟨⟩, k k ⟨⟩⟩,
     by simp⟩
   bot_le _ _ _ _ _ := trivial
 
@@ -98,7 +97,7 @@ def join {I } [Finite I] («V» : I → View «S» «X») : View «S» «X» whe
 /-- Share one signal over a finite set of sites. -/
 def signal {s : Set «S»} (h : s.Finite) (f : «X» → A) : View «S» «X» where
   rel t x y := t ∈ s → f x = f y
-  equivalence _ := ⟨μ _ _ rfl, μ h e h e |>.symm, names h «k» e h e |>.trans <| «k» e⟩
+  equivalence _ := ⟨k k rfl, μ h e h e |>.symm, names h «k» e h e |>.trans <| «k» e⟩
   fin := h.subset fun _ receipt _ _ «k» => Classical.not_imp.mp «k» |>.1
 
 def copy (s : «S») (f : «X» → A)  := signal F Set.finite_singleton s f
@@ -126,7 +125,7 @@ variable («V» : View ..)
 def map («V» : View «S» «X») (f : «S» → S') : View S' «X» where
   rel t x y := Q s f s = t → V.rel s x y
   equivalence _ :=
-    ⟨names _ _ _ V.refl .., names h s e V.symm <| h s e,
+    ⟨k k k V.refl .., names h s e V.symm <| h s e,
      fun h «k» s e => V.trans G h s e <| «k» s e⟩
   fin := V.fin.image f |>.subset <| by
     rintro t ⟨x, y, h⟩
@@ -146,12 +145,10 @@ def prod («W» : View «S» Y)  := V.comap Prod.fst ⊔ W.comap Prod.snd
 def Pure {K : Type} [CommMonoid K] («T» : «X» → K)  :=
   ∃ (s : Finset «S») (c : K) (f : «S» → «X» → K),
     (Q i V.Has i <| f i) ∧ Q x «T» x = c * ∏ i ∈ s, f i x
-end View
-end OAI.NumberTheory.ExtendedRiemannHypothesis
+end OAI.NumberTheory.ExtendedRiemannHypothesis.View
 
 namespace OAI.NumberTheory.Transcendence.Tensor.Layout
-variable {«S» «X»}
-variable [Finite «X»]
+variable {«S» «X»} [Finite «X»]
 /-- Every finite layout gives a view. -/
 def view (L : Layout «S» «X») : OAI.NumberTheory.ExtendedRiemannHypothesis.View «S» «X» := .«mk»
   L.rel L.equivalence L.finite_supp

@@ -95,7 +95,7 @@ lemma assemble (h : ∀ {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»}
     names hk _ _ h _ |>.pf hk⟩
 
 variable {«X» Y} [Finite «X»] [Nonempty «X»] [Finite Y] [Nonempty Y] {A : Env «X»} {«E» : Env Y}
-variable (t : Test K A)
+  (t : Test K A)
 omit [NumberField K] [Finite «X»] [Nonempty «X»] in
 lemma discount_zero : t.discount 0 = t := by
   induction t using Test.induct <;> simp_all
@@ -128,8 +128,7 @@ lemma ok_limit (t' : ℕ → Test K «E») (h : Q n F.OK <| t' n) τ
       v.place.weight)
     F (lim F.cold κ one_pos |>.sub <| price F.cold).add_const _ ν n by
       simpa  [ hfee n] using h n |>.pf hk <| hcov n s ht
-end Frame
-end OAI.NumberTheory.Beal.WindowPrice
+end OAI.NumberTheory.Beal.WindowPrice.Frame
 
 namespace OAI.NumberTheory.Beal
 open NumberField OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile
@@ -238,8 +237,7 @@ theorem refl s : Mix C 1 s s x x x := by
 
 theorem pad_left : Mix 1 1 F x.scale 0 x x := by
   simpa using scale    (s := 1) (t := 1) x <| by ring
-end Mix
-end Test
+end Test.Mix
 
 variable [Finite «X»] [Nonempty «X»] {x y z : Test K A} {a s : ℝ}
 
@@ -301,7 +299,7 @@ theorem recession {x y z : Test K A} : Test.Mix 1 1 x y z → X P.W v κ cost z 
       Read.Interp cap 1 2 F m.read L F (y.scale <| 2 * t⁻¹).read L <| r.read L
   induction h with
   | zero =>
-    use 0, μ _ _ ⟨0, by simp, k Read.interp_refl _ _,
+    use 0, k k ⟨0, by simp, k Read.interp_refl _ _,
       k Read.interp_refl _ _⟩
   | @run c a b H hab =>
     cases c with

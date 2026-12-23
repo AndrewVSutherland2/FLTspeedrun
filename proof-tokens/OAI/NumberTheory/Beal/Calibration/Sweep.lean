@@ -5,7 +5,6 @@ import OAI.NumberTheory.Beal.Calibration.SweepNoise
 import OAI.NumberTheory.Beal.Calibration.SweepDither
 import OAI.NumberTheory.Beal.Calibration.SweepBookkeeping
 import OAI.NumberTheory.Beal.Packet.Laws
-section
 namespace OAI.NumberTheory.Beal.Calibration
 open Filter SweepData WindowPrice ProbeCalculus
 open scoped Topology

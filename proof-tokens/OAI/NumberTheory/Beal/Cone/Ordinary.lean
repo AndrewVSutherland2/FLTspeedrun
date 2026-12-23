@@ -2,8 +2,6 @@
 import OAI.NumberTheory.Beal.Cone.Convexity
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
 
-noncomputable section
-
 namespace OAI.NumberTheory.Beal.Cone.Proof
 open Body OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
 open scoped Classical
@@ -28,7 +26,7 @@ theorem sep_sim_view : b.Gen t → b.Sep → E «V» V.Separates ∧ t.Sim L.int
   rintro h ⟨«V»,hb,hV⟩
   use «V»
   constructor
-  exact μ _ _ hV _ _
+  exact k k hV _ _
   exact view_gen .. |>.le_iff h |>.mp <| le_add_of_nonneg_left b.nonneg |>.trans hb
 
 section
@@ -97,7 +95,7 @@ theorem ord_taps L «X» [Finite «X»] [Nonempty «X»]
   rw [← WithBot.coe_eq_coe, ← val_ord hg <| sep_taps hs, (by
     funext
     rw [Fam.total_apply, Finset.sum_apply]
-    exact Finset.sum_congr rfl μ _ _ if_congr eq_comm rfl rfl: (Fam.view ..).total = S x (if ·
+    exact Finset.sum_congr rfl k k if_congr eq_comm rfl rfl: (Fam.view ..).total = S x (if ·
         = V.encode x then T 1 L.K else 0))]
   refine L.price.val_label_soft  hs J J |>.trans J
   simp; exact View.supp_copies ..

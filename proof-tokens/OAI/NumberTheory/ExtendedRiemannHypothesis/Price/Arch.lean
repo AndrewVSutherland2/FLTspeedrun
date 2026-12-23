@@ -344,7 +344,7 @@ lemma archEu_pos {«T» : «X» → K} : «T» ≠ 0 → OVal archEu v «T» := 
   let := Fintype.ofFinite «X»
   obtain ⟨x, hx⟩ := Function.ne_iff.mp h
   rw [archEu, finsum_eq_sum_of_fintype, Real.sqrt_pos]
-  exact Finset.sum_pos' (μ _ _ sq_nonneg _)
+  exact Finset.sum_pos' (k k sq_nonneg _)
     receipt x F Finset.mem_univ _ pow_pos F InfinitePlace.pos_iff.mpr hx _
 
 lemma archEu_sum_le s («T» : I → «X» → K) :
@@ -371,7 +371,7 @@ lemma archEu_tpi [Fintype I] {A : I → Type} [Q i Finite <| A i] («T» : Q i A
   classical
   let := (Fintype.ofFinite <| A ·)
   simp only [archEu, finsum_eq_sum_of_fintype, tpi, map_prod]
-  rw [← Real.sqrt_prod _ μ _ _ by positivity, Fintype.prod_sum]
+  rw [← Real.sqrt_prod _ k k by positivity, Fintype.prod_sum]
   simp only [Finset.prod_pow]
 
 lemma archEu_tpow («T» : «X» → K) n :

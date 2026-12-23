@@ -1,8 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Profile.ZoomSaturation
 
-noncomputable section
-
 namespace OAI.NumberTheory.Beal.ScaledModel
 export Zooming
     (tap_le_win view_shift win_const win_mono_ae win_sup win_raise win_res win_shift win_len_sub

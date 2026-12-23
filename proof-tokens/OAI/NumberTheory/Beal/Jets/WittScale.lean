@@ -9,7 +9,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ScaledModel
 section
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Filter MeasureTheory
-open OAI.NumberTheory.ABC.Witt
+  OAI.NumberTheory.ABC.Witt
 variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
 variable {«Z» : ScaledModel v κ} [WindowLaws «Z»] {Ω : World Z.series}
 variable {c a f}
@@ -76,7 +76,7 @@ lemma has_view_ghost {x} (hx : Ω.Has (Z.view c G W.shape p u n a (f <| (p^n : )
 end
 
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Filter
-open OAI.NumberTheory.ABC.Witt Jets
+  OAI.NumberTheory.ABC.Witt Jets
 variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
 variable (L : ScaledModel v κ)
 local notation "p" => v.resPrime.val

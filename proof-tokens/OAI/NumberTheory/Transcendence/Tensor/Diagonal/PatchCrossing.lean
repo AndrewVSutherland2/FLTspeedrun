@@ -16,11 +16,9 @@ lemma and its use in OpenAI, *Robust Euclidean Tensor Costs and Coefficient
 Lower Bounds for Arithmetic Circuits*.
 -/
 
-section
 noncomputable section
 open Filter
-namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
-namespace Crossing
+namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Crossing
 /-- Colors of a wire of bit width `w`. -/
 abbrev Label «w» := Fin <| eK «w»
 

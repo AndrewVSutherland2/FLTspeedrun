@@ -181,7 +181,7 @@ variable (g : Factor)
 section
 variable (s : WindowProtocol D n)
 def ratioProd : Factor :=
-  ⟨∏ i, ratio F P.base i ^ V s i val, Finset.prod_pos μ _ _ pow_pos F ratio_pos _ _⟩
+  ⟨∏ i, ratio F P.base i ^ V s i val, Finset.prod_pos k k pow_pos F ratio_pos _ _⟩
 
 /-- Scale of solo on sheet s. -/
 def factor := g * P.ratioProd s
@@ -257,7 +257,7 @@ lemma fee_grid n :
   apply Finset.sum_congr rfl
   intro f _
   rw [Finset.sum_congr  rfl μ j _ P.factor_line .., ← Finset.mul_sum, mul_assoc,
-    mul_div_cancel₀ _ X Finset.sum_pos (μ _ _ pow_pos F ratio_pos _ _) Finset.univ_nonempty ne']
+    mul_div_cancel₀ _ X Finset.sum_pos (k k pow_pos F ratio_pos _ _) Finset.univ_nonempty ne']
   simp [grid, stretch, weight, div_eq_mul_inv]
   ring
 

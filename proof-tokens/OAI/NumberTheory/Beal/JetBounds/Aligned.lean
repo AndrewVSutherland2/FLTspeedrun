@@ -4,13 +4,12 @@ import OAI.NumberTheory.Beal.JetBounds.Curved
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»}
-variable {p : Nat.Primes} {K : Type} [Field K]
+variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»} {p : Nat.Primes} {K : Type} [Field K]
 section
 /-! ## Reduction -/
 
 variable {I}
-section Reduction
+section -- Reduction
 variable {m n : ℕ}
 section
 variable (h : m ∣ n)
@@ -60,7 +59,7 @@ theorem tap_mul [NeZero m] [NeZero n] (ht : Z t) (hd : m ∣ n) c : n = c*m → 
     mul_dvd_mul_iff_left <| by exact_mod_cast left_ne_zero_of_mul <| hc ▸ NeZero.ne n]
   exact le_antisymm (auxLemma ht _ _ (hk · |>.mpr))
     <| auxLemma ht _ _ (hk · |>.mp)
-end Reduction
+end -- Reduction
 
 /-! ## Teichmüller term -/
 
@@ -442,14 +441,14 @@ variable («P»)
 /-- Loss parameter associated with a coefficient. -/
 def charge (j : ℕ) («S» : Finset α) (σ : α → Slot p K) (a : P.R)  := j * ∑ i ∈ «S», P.w F σ i a
 theorem charge_nonneg j «S» (σ : α → Slot ..) a : Z P.charge j «S» σ a :=
-  mul_nonneg F Nat.cast_nonneg _ <| Finset.sum_nonneg μ _ _ P.w_nonneg ..
+  mul_nonneg F Nat.cast_nonneg _ <| Finset.sum_nonneg k k P.w_nonneg ..
 
 variable [LinearOrder α]
 /-- Sum of pair contacts (the order indicates where to evaluate). -/
 def contacts («S» : Finset α) (σ : α → Slot p K)  :=
   ∑ i ∈ «S», ∑ «k» ∈ S.filter (· < i), P.w F σ i w P.eta σ «k»
 theorem contacts_nonneg «S» (σ : α → Slot ..) : Z P.contacts «S» σ :=
-  Finset.sum_nonneg μ _ _ Finset.sum_nonneg μ _ _ P.w_nonneg ..
+  Finset.sum_nonneg k k Finset.sum_nonneg k k P.w_nonneg ..
 @[simp] theorem contacts_empty (σ : α → Slot ..) : P.contacts ∅ σ = 0 := by simp [contacts]
 
 theorem contacts_charge σ {x } (h : Local i «S» x < i) (j : ℕ) :
@@ -475,13 +474,13 @@ namespace Frame
 def joint (j : ℕ) («S» : Finset α) (σ : α → Slot p K) (g : Strip b)  :=
   S.sup ν i T.jet I F σ i j g
 theorem joint_le j «S» (σ : α → Slot ..) g :
-    T.joint I j «S» σ g ≤ T.F I g := Finset.sup_le μ _ _ T.jet_le _ _ _ _
+    T.joint I j «S» σ g ≤ T.F I g := Finset.sup_le k k T.jet_le _ _ _ _
 theorem loss_joint_le : (Local i «S» (σ i).1 ≤ b.shifts) → j ≤ 2 → (Local i «S» P.ev F σ i a ≠ 0) →
     g.On D → T.C.loss a (T.joint I j «S» σ g) ≤ D.width * P.charge j «S» σ a :=
   by
   intro hs hj ha hg
   rw [Prism.charge, Finset.mul_sum, Finset.mul_sum]
-  refine T.C.loss_finset_sup «S» _ (μ _ _ T.stable_jet I _ _ _) a |>.trans
+  refine T.C.loss_finset_sup «S» _ (k k T.stable_jet I _ _ _) a |>.trans
     <| Finset.sum_le_sum μ i hi J
   let localVal := hs i hi
   rw [Coeff.loss, T.cap_jet I localVal hj]
@@ -535,7 +534,7 @@ theorem loss_joint_of : (Local i «S» (σ i).1 ≤ b.shifts) → 1 ≤ j → j 
         sub_sub_sub_cancel_right, ← mul_sub, ← mul_sub,
         Strip.area_sub_tilt_eq w hg.mono le_add_of_nonneg_left ht hn]
       ring
-    _ ≤ _ := (T.C.loss_mul (stable_finset_sup μ _ _ T.stable_jet I _ _ _) ..).trans
+    _ ≤ _ := (T.C.loss_mul (stable_finset_sup k k T.stable_jet I _ _ _) ..).trans
       <| add_le_add le_rfl <| T.loss_joint_le I hs hj hc hg.1
 
 variable [LinearOrder α]

@@ -417,7 +417,7 @@ theorem tends_reduction :
         rcases he with he|⟨j,hj⟩
         filter_upwards [z.eventually_curve γ, z.eventually_curve 0] with «T» h h₀
         rw [reduction_eq, z.cap_zero γ h hr he.le, z.cap_zero 0 h₀ hr he.le, sub_zero]
-        exact Finset.sum_eq_zero μ _ _ indicator_of_notMem
+        exact Finset.sum_eq_zero k k indicator_of_notMem
           (he.not_ge <| region_subset _ _ ·) _
         filter_upwards [z.eventually_cap γ hj, z.eventually_cap 0 hj] with «T» h h₀
         rw [reduction_eq, h, h₀, line_shift,

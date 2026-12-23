@@ -14,7 +14,7 @@ export Proof (ord_eq ord_mono wire leg_discount ord_pi ord_shift cost_shift drif
   cost_taps_le cost_taps_eq free_low ord_batch_le concentration)
 
 /-- Rear formula and existence of limit, in any product presentation. -/
-theorem tendsto_cost [Costs] {L } {«X» } [Finite «X»] [Nonempty «X»] {b : Body L «X»}
+theorem tendsto_cost [Costs] {L «X»} [Finite «X»] [Nonempty «X»] {b : Body L «X»}
     «R» (hb : b.Sep) :
     Tendsto (ν r X b.backed «R» r ord - r * R.base) atTop <| 𝓝 <| b.cost R.env :=
   Proof.tendsto_cost «R» hb

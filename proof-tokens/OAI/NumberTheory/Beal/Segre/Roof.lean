@@ -42,7 +42,7 @@ lemma load_nonneg j {r } : OVal r → Z load h s j r := by
   unfold load
   split <;> positivity
 
-section exposure
+-- exposure
 variable [DecidableEq «J»]
 def rest j := roof W Function.update h j 0 <| Function.update s j 0
 lemma roof_single j t r :

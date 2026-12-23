@@ -10,7 +10,7 @@ namespace GS
 /-!
 ## Orthogonalization with a given order of rows
 -/
-section Gram
+section -- Gram
 variable {i j : Type*} [Fintype i] [Fintype j]
 section
 variable (A : Matrix i j ℂ)
@@ -73,7 +73,7 @@ variable {r} {A : Matrix i j ℂ} (O : Orth r A)
 def len (x : i)  := log ‖gram M O.L A x x‖ / 2
 lemma det [DecidableEq i] : O.L.det = 1 := by
   let := LinearOrder.lift' r r.injective
-  rw [det_of_isLowerTriangular _ μ _ _ O.tri]
+  rw [det_of_isLowerTriangular _ k k O.tri]
   simp [O.diag]
 
 lemma nz x : OVal ‖gram M O.L A x x‖ := by
@@ -109,7 +109,7 @@ lemma initial {«k» } [Fintype «k»] [DecidableEq «k»] (f : «k» → i) : F
   intro x y hxy; exact H ▸ O.off F hf.ne hxy
   simp [← W.total, len, «W», H, gram_rows]
 end Orth
-end Gram
+end -- Gram
 
 /-!
 ## Lift lengths on the X alphabet to the full alphabet
@@ -121,7 +121,7 @@ off the X row space. So given an orthogonalization for A, we build a
 certificate (`exists_lift`) by block formulas. There is a toll, negligible
 as the Z column log-scale w goes to −∞ and zero if `c=0`.
 -/
-section MoveLift
+section -- MoveLift
 variable {r : Coord m ↪ ℕ} {A : Matrix F Coord m F Coord m ℂ}
 section
 variable («w» c)
@@ -246,7 +246,7 @@ lemma lift_xOnly «M»
   ext (i | i) (j | j) <;> simp [Act.xOnly, one_apply, apply_ite _]
   simpa using exists_lift _ «w» 0 h r _ «P»
     hmat G det_map «M» hdet rfl (by simp) hr hpred
-end MoveLift
+end -- MoveLift
 
 /-!
 ## Volumes via graph metric
@@ -255,7 +255,7 @@ Cipher rows `C = [I, -L]` and `Y = [0, I]`. The residual `proj` of Y after
 eliminating C has Gram matrix inverse to the graph metric Xi. This gives
 volume formulas for appending a flag row to C.
 -/
-section MoveGraph
+section -- MoveGraph
 variable (s : Input K) (σ)
 def linear : Matrix F XCoord s.m F Fin 2 ℂ := s.L.map <| emb σ
 def localJ  := log ‖ V s.Xi σ det‖ / 2
@@ -309,7 +309,7 @@ lemma det_gram_rows {i } [Fintype i] [DecidableEq i] («F» : Matrix i F Fin 2 �
     fromRows_mul_fromCols, show «F» * proj s σ * («C» s σ)ᴴ = 0 by
       rw [Matrix.mul_assoc, orth_proj, Matrix.mul_zero],
     det_fromBlocks_zero₂₁, ← gram, det_gram_C, ← gram, gram_mul, gram_proj]
-end MoveGraph
+end -- MoveGraph
 
 /-!
 ## Costs for pure and mixed moves
@@ -317,7 +317,7 @@ end MoveGraph
 Use `Orth.initial` on the relevant prefixes of A: cipher rows
 (`head_len`) and cipher-plus-flag rows (`seg_len`).
 -/
-section MoveForward
+section -- MoveForward
 variable (s : Input K)
 lemma head_len σ {A }
     (O: Orth front A) (h : A.submatrix Sum.inl id = «C» s σ) : S i O.len F .inl i = localJ s σ := by
@@ -448,7 +448,7 @@ lemma eventually_mix ε : Z t - V s.flag v «w» / 2 → t + V s.flag v «w» / 
         <| ge_mem_nhds  <| by simpa ] with D hD
   obtain ⟨«V», hV⟩ := exists_mix s v U t ht hu _
   use «V», hV.trans_le <| by gcongr
-end MoveForward
+end -- MoveForward
 
 /-!
 ## Negative move
@@ -460,7 +460,7 @@ n times the projected rows (`approx_sent`); the identity block is
 acceptable because the two padded rows have coefficient zero in the
 projection matrix H.
 -/
-section MoveBackward
+-- MoveBackward
 variable (s : Input K)
 def shearCol (n : ℕ) : Matrix F XCoord s.m F Fin 2 <| 𝓞 K := fromRows 0 <| T C n 1 F 𝓞 K • 1
 

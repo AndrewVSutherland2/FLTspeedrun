@@ -254,8 +254,8 @@ theorem checkSorted_iff x v :
   rw [funext_iff, ← slot .. |>.forall_congr_right, Prod.forall]
   simp  [flatten_slot]
 
-theorem test_sorted {p } {x }
-    {v : σ → Dir s → (sorter ..).Trace} {c } {j }
+theorem test_sorted {p x}
+    {v : σ → Dir s → (sorter ..).Trace} {c j}
     (hu : sorter B s.L h α |>.Quick c «w» «S» p «k» j) (hx : blockCodec h c |>.Easy «w» «S» «k» x)
     (hv : Q d sorter .. |>.traceCodec c |>.Easy «w» «S» «k» (v · d)) :
     Test «w» «S» u B W X sorter B s.L h α testCost c «k» j M eK h u M c.len B B «k» «k»  2

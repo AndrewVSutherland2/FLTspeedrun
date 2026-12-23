@@ -302,7 +302,7 @@ def box : Network Unit where
 theorem good «k» : box f g |>.Good <| legs «k» where
   preconn := by rintro ⟨⟩ ⟨⟩; exact .refl _
   stub _ _ := rfl
-  nodup := (List.nodup_ofFn.mpr μ _ _ congrArg Prod.snd).sublist <| List.take_sublist ..
+  nodup := (List.nodup_ofFn.mpr k k congrArg Prod.snd).sublist <| List.take_sublist ..
   disk := by
     intro «u» hu
     rw [Map.totalArea, finsum_unique]

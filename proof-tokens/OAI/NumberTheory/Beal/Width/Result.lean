@@ -17,7 +17,7 @@ def reshape : P.solo.Assign ≃ (Bool × Fin P.S.d → «Res» P.aux) where
   right_inv _ := rfl
 
 theorem reshape_iso : P.solo.env.IsIso (Segre.env P.angle ..) P.reshape :=
-  names _ _ _ ⟨names h i hi congrFun W h _ i.1 hi i.2, fun h _ b hb =>
+  k k k ⟨names h i hi congrFun W h _ i.1 hi i.2, fun h _ b hb =>
     funext ν j h (b,j) hb⟩
 
 /-- At launch the gate outputs mod the auxiliary place are the pure
@@ -88,7 +88,7 @@ def assemble : (Q j P.slice j |>.Assign) ≃ P.Assign where
 
 omit [NumberField K] in
 theorem iso : Env.pi (P.slice · |>.env) |>.IsIso P.env <| assemble «P» :=
-  names _ _ _ ⟨μ h a h a.2 a.1, names h j a h _⟩
+  k k k ⟨μ h a h a.2 a.1, names h j a h _⟩
 
 omit [NumberField K] in
 theorem proj j : Env.pi (P.slice · |>.env) |>.«Local» V P.slice j env (· j) :=

@@ -40,7 +40,7 @@ lemma logHaar_mul : MeasurePreserving (a * ·) logHaar logHaar := by
 
 lemma mul_me : MeasurableEmbedding (a * ·) :=
   continuous_const.mul continuous_id' |>.measurableEmbedding
-    μ _ _ mul_left_cancel₀ ha.ne'
+    k k mul_left_cancel₀ ha.ne'
 
 lemma logHaar_integral_mul (f : ℝ → ℝ) : ∫ r, f M a r ∂logHaar = ∫ r, f r ∂logHaar :=
   logHaar_mul ha |>.integral_comp F mul_me ha _
@@ -87,7 +87,7 @@ structure IsBand (s : Set ℝ)  where
 
 variable {a b t f g s}
 lemma Radial.const a : Radial a k a :=
-  ⟨measurable_const, μ _ _ le_rfl, mk a μ _ _ le_rfl, Eventually.of_forall k rfl⟩
+  ⟨measurable_const, k k le_rfl, mk a k k le_rfl, Eventually.of_forall k rfl⟩
 lemma Window.const a : Window a k a :=
   mk F .const _ Eventually.of_forall k rfl
 section
@@ -172,7 +172,7 @@ lemma Radial.const_mul (ht : Z t) : Radial M t a (t * f ·) :=
 include hf in
 lemma Radial.tilt (ht : Z t) : Radial a ν r max a <| f r - t / r :=
   hf.of_le w measurable_const.max hf.measurable.sub F measurable_const.div measurable_id'
-    (μ _ _ le_max_left ..)
+    (k k le_max_left ..)
     μ _ hr max_le F hf.le hr <| sub_le_self _ <| div_nonneg ht hr.le
 
 include hf in
@@ -196,7 +196,7 @@ lemma Window.dilate : Window a f → OVal t → Window a (f <| t * ·) :=
 
 lemma Radial.hinge a b : OVal t → Radial a (max a <| b - t / ·) := by
   intro ht
-  refine ⟨by fun_prop, μ _ _ le_max_left .., mk G max a b J, J⟩
+  refine ⟨by fun_prop, k k le_max_left .., mk G max a b J, J⟩
   exact μ _ hr max_le_max_left _ <| sub_le_self _ <| div_nonneg ht.le hr.le
   filter_upwards [(by
     simpa  [div_eq_mul_inv] using tendsto_inv_nhdsGT_zero.const_mul_atTop ht : ).eventually <|
@@ -370,7 +370,7 @@ lemma lid_of_notMem (h : r ∉ I) : I.lid a t c r = a := ite_eq_right h
 
 lemma window_lid : Window a <| I.lid a t c := by
   classical
-  apply I.isBand.window _ (μ _ _ I.lid_of_notMem _ _ _) _ _ μ r _ (by
+  apply I.isBand.window _ (k k I.lid_of_notMem _ _ _) _ _ μ r _ (by
     by_cases h : r ∈ I
     exact I.lid_of_mem _ _ _ h ▸ max_le_max_left _
         (by gcongr; exact I.pos; exact le_abs_self c; exact

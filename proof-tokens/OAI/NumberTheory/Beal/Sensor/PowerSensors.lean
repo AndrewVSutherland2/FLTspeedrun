@@ -164,7 +164,7 @@ def coefficient (live : Bool) b i (t : P.Term i) (x : P.Assign b)  :=
   | none => e <| P.carrier live i t.1 x.1
   | some a => e V P.win i d * Seed.value «F» (x.2 receipt i t.1 a)
 
-section Rig
+section -- Rig
 variable [Fintype «J»] [Fintype D]
 def rigEnv b : Env <| P.Assign b :=
   (Env.pi k A).prod <| Env.pi ν «u» Env.atom «u».2.2.val _
@@ -202,9 +202,9 @@ theorem rig_typed h «T» live b : P.rig e h «T» live b |>.Typed P.sector := b
   | cast «k» => simp [carrier, P.win i |>.typed <| hxy.1 _]
   exact congrArg (e _ * Seed.value «F» ·) <| hxy.2 _ <| P.win i |>.cut.partition_parts.le
     a.property
-end Rig
+end -- Rig
 
-section Scale
+section -- Scale
 variable (g d hd h «T»)
 theorem height_scale : height M g h «T» = g * height h «T» := mul_assoc ..
 theorem score_scale δ β i (t : P.Term i) :
@@ -233,7 +233,7 @@ theorem rig_scale : (P.scale g d hd).rig e M g h «T» live b = (P.rig e h «T»
   exact funext k height_scale ..
   funext i t x
   rcases t with ⟨j, _|a⟩ <;> rfl
-end Scale
+end -- Scale
 
 open Filter Topology
 theorem tends_log_card [Finite «X»] [Nonempty «X»] [Finite «J»] [Finite D] :

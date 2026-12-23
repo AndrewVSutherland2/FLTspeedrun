@@ -6,7 +6,6 @@ import OAI.NumberTheory.Transcendence.Shared.Compound
 Part of the shifted crossing proof.
 -/
 
-section
 namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
 open Finset Filter
 -- Fermion/Fermion

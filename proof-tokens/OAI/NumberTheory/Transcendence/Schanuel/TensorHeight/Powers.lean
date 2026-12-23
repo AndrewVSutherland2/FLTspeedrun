@@ -113,7 +113,7 @@ theorem liquid_power [Fintype «S»] [Nonempty «X»] : L.Res v «M» z → E d 
         σ.embedding _ = f ⟨σ, «k»⟩ x := rfl
     simp_rw [e]
     exact Finset.single_le_sum (f:= ν e S y ‖ S x f e x * d i (x, y)‖ ^ 2)
-      (μ _ _ Finset.sum_nonneg μ _ _ sq_nonneg _)
+      (k k Finset.sum_nonneg k k sq_nonneg _)
       <| Finset.mem_univ _
   have rel : Obj.Res (Raw.of ..).obj X Raw.of _ G act _ G «w» t «k» obj :=
     Obj.res_obj.mpr <| Layout.res_iff .. |>.mpr
@@ -255,7 +255,7 @@ lemma liquid [Finite «S»] (h : PowerBound «P» x a b) {ε } : OVal ε → (E 
   intro n
   rw [charge_add]
   apply (p n _ _ _ Res charge_nonneg (fun _ _ _ rs hr _ i => add_le_add_left (P.price i |>.res rs)
-    _ |>.trans <| hr i) <| g n).mono _ w le_add_of_nonneg_left bits_nonneg _ μ _ _ id
+    _ |>.trans <| hr i) <| g n).mono _ w le_add_of_nonneg_left bits_nonneg _ k k id
   linarith  [charge_nonneg d n]
   use mk _ by simpa using g 1
   obtain ⟨n, np, hn, cn⟩ := (eventually_gt_atTop 0 |>.and
@@ -265,4 +265,4 @@ lemma liquid [Finite «S»] (h : PowerBound «P» x a b) {ε } : OVal ε → (E 
       exact (Real.rpow_le_rpow_left_iff <| by norm_num).mp <| two_charge .. |>.le.trans hn).exists
   have le : localVal + charge d n ≤ ε*n
   linarith  [V div_le_iff₀ F half_pos he mp hn, cn]
-  use n, np, g n |>.mono (by gcongr) le μ _ _ id
+  use n, np, g n |>.mono (by gcongr) le k k id

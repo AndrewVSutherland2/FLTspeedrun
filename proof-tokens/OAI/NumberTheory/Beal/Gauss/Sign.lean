@@ -85,7 +85,7 @@ structure PowerCoeff L («P» : «X» → MvPolynomial «ν» A)
 omit [Finite «ν»] [Finite «X»] in
 theorem int_coeff_pow (hi : Q x «P» x ∈ intPoly ..) n d
     x : IsIntegral ℤ <| coeff G tpow «P» n d x :=
-  intPoly_coeff (intPoly «ν» A |>.prod_mem μ _ _ hi _) _
+  intPoly_coeff (intPoly «ν» A |>.prod_mem k k hi _) _
 
 omit [Finite «ν»] [Finite «X»] in
 theorem eval_pow (f : MvPolynomial .. →+* «B») n : f ∘ tpow «P» n = tpow (f ∘ «P») n := by
@@ -281,7 +281,7 @@ variable [Fintype «X»]
 def anorm (σ : A →+* ℂ) z («P» : «X» → MvPolynomial «ν» A) :=
   S x ‖MvPolynomial.eval₂Hom σ z <| «P» x‖
 theorem anorm_nonneg σ z («P» : «X» → MvPolynomial «ν» A) :
-    Z anorm σ z «P» := Finset.sum_nonneg μ _ _ norm_nonneg _
+    Z anorm σ z «P» := Finset.sum_nonneg k k norm_nonneg _
 theorem anorm_tpi {«J» } [Fintype «J»] [DecidableEq «J»] σ
     z («P» : «J» → «X» → MvPolynomial «ν» A) : anorm σ z F tpi «P» = ∏ j, anorm σ z F «P» j := by
   simp [anorm, Fintype.prod_sum, tpi, norm_prod]
@@ -376,8 +376,7 @@ theorem pf_eps («R» : ℝ → (K →+* ℂ) → ℝ) (hR : Q σ Tendsto («R»
   exact eventually_nhdsWithin_of_forall h
 
 namespace System
-variable {«X»} [Finite «X»]
-variable («S» : System i)
+variable {«X»} [Finite «X»] («S» : System i)
 def monProf : Layout Plane «X» → («X» → A) → («ν» →₀ ℕ) → Profile «S» «ν» :=
   fun L «T» m p «w» => p.price.real L (S.arena.emb ∘ «T») - wt m «w»
 def polyProf [Finite «ν»] : Layout Plane «X» → («X» → MvPolynomial «ν» A) → Profile «S» «ν» :=
@@ -539,7 +538,7 @@ theorem Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S» : System i} (hs : C
     have hx j := Function.ne_iff.mp <| show «R» j ≠ 0 from reflect_ne _ hP
     choose x hx using hx
     exact Function.ne_iff.mpr ⟨x, Finset.prod_ne_zero_iff.mpr μ j _ hx j⟩ : «Q» ≠ 0)
-    (k intPoly .. |>.prod_mem μ _ _ reflect_int _ <| hi _) <| by
+    (k intPoly .. |>.prod_mem k k reflect_int _ <| hi _) <| by
     intro σ z hz
     rw [anorm_tpi]
     simpa only [«R», anorm, Function.comp_apply, reflect_eval] using ha σ z hz).transfer hs (by

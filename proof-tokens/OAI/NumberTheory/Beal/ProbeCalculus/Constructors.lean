@@ -1,5 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.RawProbes
+open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
@@ -44,7 +45,7 @@ theorem Ctx.price_le_of_fle [Q i Finite <| «X» i] [Q i Nonempty <| «X» i] {�
 
 /-! ### Weak validity -/
 
-variable [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
+variable [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
 /-- Validity sans separation. -/
 structure Weak (L : Series «u») (b : Q i Body _ <| «X» i)  where
   taps : tail i «u» E s b i ≤ Body.taps _ s id
@@ -70,7 +71,7 @@ theorem Weak.diff (h : Weak L b) (x y : Q i Y i → «X» i) :
 theorem taps_const {K «X» Y } [Finite «X»] s (y : Y) :
     Body.taps K s (fun _ : «X» => y) = 0 := by
   rw [← Body.view_bot]
-  exact congrArg _ <| OAI.NumberTheory.ExtendedRiemannHypothesis.View.ext names _ _ _ by simp
+  exact congrArg _ <| OAI.NumberTheory.ExtendedRiemannHypothesis.View.ext k k k by simp
 
 section
 variable (h : Weak L b)
@@ -84,7 +85,7 @@ theorem Weak.const [Q i Finite <| Y i] (x : Q i «X» i) :
 
 theorem Weak.idem : FLE L (ν i b i + b i) b := by
   intro ε hε
-  filter_upwards [h.diff (k id) (μ _ _ 0) ε hε,
+  filter_upwards [h.diff (k id) (k k 0) ε hε,
     h.const (Y := «X») k 0] with i hi h₀
   simpa only [sub_zero, Body.comap_id, h₀, add_zero] using hi
 
@@ -117,7 +118,7 @@ end
 theorem weak_sum {κ } p {b : κ → Q i Body _ <| «X» i}
     (h : Q j Weak L <| b j) : Weak L (∑ j ∈ p, b j ·) := by
   simp_rw [← Finset.sum_apply]
-  exact Finset.sum_induction _ _ (μ _ _ Weak.add) ⟨Eventually.of_forall k ⟨∅,
+  exact Finset.sum_induction _ _ (k k Weak.add) ⟨Eventually.of_forall k ⟨∅,
     Body.nonneg _⟩,
       fle_eq <| Eventually.of_forall k by simp⟩ μ j _ h j
 end
@@ -135,9 +136,8 @@ theorem additiveEnv_atom I : AdditiveEnv <| Env.atom I «X» where
   neg _ _ _ hx h := congrArg _ <| hx h
 end
 
-variable [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
-variable [Q i Finite F «Z» i] [Q i AddCommGroup F «Z» i]
+variable [ΣK i Finite «X»] [ΣK i AddCommGroup «X»] [ΣK i Finite Y] [ΣK i AddCommGroup Y]
+  [ΣK i Finite «Z»] [ΣK i AddCommGroup «Z»]
   {b : Q i Body F L.lab i F «X» i}
 theorem good_mono {K «X» } [Finite «X»] [AddCommGroup «X»]
     {b : Body K «X»} {d e } : Good b d → d ≤ e → Good b e :=
@@ -178,7 +178,7 @@ abbrev ofBody (hb : Valid L b) : Raw L «X» where
   «B» _ := Env.atom default Unit
   addB _ := additiveEnv_atom _
   b i := b i |>.comap Prod.fst
-  valid := valid_comap hb (names _ _ _ rfl)
+  valid := valid_comap hb (k k k rfl)
     fun _ _ _ e => Prod.ext e <| Subsingleton.elim ..
 
 abbrev tap (s : ι → Plane) : Raw L «X» := ofBody <| valid_tap s
@@ -192,8 +192,8 @@ abbrev prod («P» : Raw L «X») («Q» : Raw L Y) : Raw L ν i «X» i × Y i 
   valid := by
     let f i (p : («X» i × Y i) × P.Y i × Q.Y i) := (p.1.1, p.2.1)
     let g i (p : («X» i × Y i) × P.Y i × Q.Y i) := (p.1.2, p.2.2)
-    apply ((weak P.valid |>.comap (f := f) names _ _ _ rfl).add
-      <| weak Q.valid |>.comap (f := g) names _ _ _ rfl).valid
+    apply ((weak P.valid |>.comap (f := f) k k k rfl).add
+      <| weak Q.valid |>.comap (f := g) k k k rfl).valid
     filter_upwards [P.sep, Q.sep] with i hp hq
     apply (hp.encodes_comap _ |>.add_right _ |>.pair <| hq.encodes_comap _ |>.add_left _).mono
     grind
@@ -208,7 +208,7 @@ abbrev pi {κ } [Fintype κ] {«X» : κ → ι → Type}
   b i := S j («P» j |>.b i).comap ν p (p.1 j, p.2 j)
   valid := by
     apply (weak_sum _ ν j weak V «P» j valid |>.comap
-       names _ _ _ rfl).valid
+       k k k rfl).valid
     filter_upwards [eventually_all.mpr («P» · |>.sep)] with i hi
     simpa only [Body.comap_sum, Body.comap_comap, Function.comp_def]
       using Body.sep_pi hi |>.comap names x y e Prod.ext (funext ν j (Prod.mk.inj

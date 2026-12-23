@@ -5,16 +5,13 @@ The one-letter increment uses Mathlib's quadratic estimate for the exponential.
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Calibration.TreePrice
 import OAI.NumberTheory.Beal.Rate.Tactic
-section
-noncomputable section
-set_option autoImplicit false
 namespace OAI.NumberTheory.Beal.Calibration.Tree
 open Real NumberField Module Spectral WindowPrice
 open scoped BigOperators Classical
 variable {K} [Field K] [NumberField K]
   {s} {«C» : TestPrice K} {D} {g : Rate} {ε}
   {A «J»} {l : ℕ}
-section Moment
+section -- Moment
 variable {A'} [Fintype A] [Nonempty A] [Fintype A'] [Nonempty A']
 theorem mgf_product f h :
     mgf g (fun i : A × A' => f i.1 + h i.2) = mgf g f * mgf g h := by
@@ -49,7 +46,7 @@ theorem mgf_tail {f : A → ℝ} : l ≤ g.r 10000 → mgf g f ≤ exp M l F g.r
   rw [← exp_add]
   apply (g.exp_le_r <| by rates).trans
   rates
-end Moment
+end -- Moment
 
 namespace Run
 theorem valid_root (r : Run s «C» D g ε) : r.Valid 0 r.root where
@@ -104,7 +101,7 @@ theorem Valid.child [Fintype «J»] [Nonempty A] (hx : r.Valid l x)
       rw [Finset.expect_add_distrib, ← Finset.mul_expect, Finset.expect_sub_distrib,
         Fintype.expect_const, Fintype.expect_const, sub_self, mul_zero, add_zero]
       exact add_one_le_exp _)
-      (Finset.expect_nonneg μ _ _ exp_pos _ |>.le) V exp_pos _ le
+      (Finset.expect_nonneg k k exp_pos _ |>.le) V exp_pos _ le
   tags := by
     obtain ⟨tag,hb,hi⟩ := hx.tags
     use Sum.elim tag k l

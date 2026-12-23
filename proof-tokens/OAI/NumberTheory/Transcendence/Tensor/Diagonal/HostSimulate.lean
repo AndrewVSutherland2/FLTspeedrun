@@ -88,7 +88,7 @@ theorem digits_sign : Digits «w» V siteCodec s src (s.B <| 10^1100) sign := by
     have hp := hu.fst.fst
     have hv := hu.snd.apply none |>.fst
     apply (test_sorted
-      (sorter_quick (c := packetCodec s) hp μ _ _ Easy.order_le) F easy_ordinary hv
+      (sorter_quick (c := packetCodec s) hp k k Easy.order_le) F easy_ordinary hv
       (hu.snd.apply · |>.snd.fst) |>.and <| Cargo.test
       w hp.mono Nat.zero_le _ G easy_letters hu.fst hv
       ν d hu.snd.apply d |>.snd.snd.mono <| Nat.zero_le _).mono
@@ -135,7 +135,7 @@ theorem easy_decode s «w» : siteCodec s |>.Easy «w» F s.invocCodec.ofFn enco
   exact ha.snd.apply ⟨0, s.L_pos⟩ _ |>.congr k pair_index ..
   exact ha.snd.apply .. |>.congr k pair_rev_index ..
 
-def emptyWire (s : Scale) : s.Wiring := ⟨names _ _ _ false, names _ _ _ rfl⟩
+def emptyWire (s : Scale) : s.Wiring := ⟨k k k false, k k k rfl⟩
 def normal : s.Invoc → ℤ := Function.extend encode sign k 0
 
 open Classical in
@@ -489,12 +489,12 @@ theorem admissible_plans :
   refine le_trans  F le_of_eq J <| Int.natCast_nonneg _
   refine Finset.sum_eq_zero μ p _ Finset.sum_eq_zero μ «k» _ J
   cases «k» with
-  | none => exact Finset.sum_eq_zero μ _ _ ite_eq_right ν h hb mk _ h.symm
+  | none => exact Finset.sum_eq_zero k k ite_eq_right ν h hb mk _ h.symm
   | some j =>
     change notesAmt V S.padded _ notes b = 0
     cases a _
     exact blank_notes b
-    exact Finset.sum_eq_zero μ _ _ ite_eq_right ν h hb mk _ h.symm
+    exact Finset.sum_eq_zero k k ite_eq_right ν h hb mk _ h.symm
 
 /-! ## Matching counts  -/
 
@@ -535,8 +535,7 @@ theorem score_pinCounts : score J.input i = A.pinCounts J.input i.1.val := by
   exact hm.size.trans S.small
   obtain ⟨a, ha, rfl⟩ := exists_contents_eq m h
   exact .intro ⟨a, ha, hm, of_not_not (hn <| ite_eq_right ·)⟩ rfl
-end Session
-end Sim
+end Sim.Session
 
 theorem assemblyStep : HostDiagonal := by
   intro s

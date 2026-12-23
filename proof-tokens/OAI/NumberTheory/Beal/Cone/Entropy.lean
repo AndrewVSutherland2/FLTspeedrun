@@ -8,8 +8,7 @@ open Body OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcende
 open scoped Classical
 open Filter Topology
 section
-variable [Costs]
-variable {L «X» Y} [Finite «X»] [Nonempty «X»]
+variable [Costs] {L «X» Y} [Finite «X»] [Nonempty «X»]
   {b c : Body L «X»}
 
 /-- Rear formula with actual limit in every presentation. -/
@@ -29,7 +28,7 @@ theorem tendsto_cost «R» (hb : b.Sep) : Tendsto G stage b «R» atTop <| 𝓝 
   have eq : b.cost R.env = ⨅ r, stage .. := h.congr' (by
     filter_upwards [eventually_ge_atTop 0] with r hr
     simpa using stage_iso (by
-    simp; exact names _ _ _ Iff.rfl : R.env.IsIso R.env.rows.env <| .refl «X») b hr : stage b «R»
+    simp; exact k k k Iff.rfl : R.env.IsIso R.env.rows.env <| .refl «X») b hr : stage b «R»
       =ᶠ[atTop] stage b R.env.rows) |>.limUnder_eq
   rwa [eq]
 
@@ -211,7 +210,7 @@ variable [Finite «X»]
 theorem power_taps L «S» (f : «X» → Y) n :
     power W taps L «S» f n = taps L «S» G word f n := by
   simp only [power,comap_taps]
-  exact (taps_split _ μ _ _ funext_iff).symm
+  exact (taps_split _ k k funext_iff).symm
 
 theorem power_backed (b : Body L «X») «R» r n :
     power G b.backed «R» r n = X power b n backed G words «R» n r := backed_pi .. |>.symm
@@ -238,7 +237,7 @@ theorem ord_injection [Finite Y] [Nonempty Y] {a } (h : Holds b <| tap L a id)
   intro he
   rw [← h.eq,add_comm b,comap_add,(by
     rw [comap_tap,← taps_singleton,← taps_singleton]
-    exact taps_congr μ _ _ he.eq_iff : (tap ..).comap e = tap L a id),← WithBot.coe_le_coe,
+    exact taps_congr k k he.eq_iff : (tap ..).comap e = tap L a id),← WithBot.coe_le_coe,
     ← val_ord (full_gen a |>.add b.out_gen) <| sep_tap _ |>.add_right _,
     ← val_ord w V full_gen a add b.out_gen.comap e <| sep_tap _ |>.add_right _]
   apply L.price.val_le_of_pull (f := ν p (e p.1,p.2))
@@ -316,15 +315,15 @@ theorem deficit_frame «R» {b «u» v }
         (Flat.width («S» ∪ «T» i) - Flat.width «S») * Real.log _ :=
     ord_taps_le (sep_taps hs |>.add_right _) hs
       (holds_taps.right c |>.mono <| taps_mono L Finset.Subset.rfl
-        μ _ _ congrArg _) _
+        k k congrArg _) _
   have «k» := price_add_sum ord _ h
   rw [ord_taps L Y hs] at «k»
   simp only [sub_mul,Finset.sum_sub_distrib,← Finset.mul_sum,← (by
     rw [Nat.card_congr R.equiv, Nat.card_pi,Nat.cast_prod]
-    exact Real.log_prod μ _ _ Nat.cast_pos.mpr Nat.card_pos |>.ne' : Real.log F Nat.card «X»
+    exact Real.log_prod k k Nat.cast_pos.mpr Nat.card_pos |>.ne' : Real.log F Nat.card «X»
         = S i Real.log w Nat.card R.α i)] at «k»
   rw [(by
-    simp only [backed,comap_add,back_sum,comap_sum,comap_taps,Function.id_comp,(taps_congr μ _ _
+    simp only [backed,comap_add,back_sum,comap_sum,comap_taps,Function.id_comp,(taps_congr k k
         he.eq_iff: taps L «S» e = taps L «S» id),«T»,f]: (taps .. |>.backed ..).comap e
         = taps L «S» id +
         S i taps L F «T» i F f i),ord_backed_taps]
@@ -362,7 +361,7 @@ theorem kraft {«Z»: Type} [Finite «Z»] [Nonempty «Z»] {e: «Z» → Fin n 
       ∑ _z : «Z», Real.exp (-«B») by
     simp ]
   apply le_trans <| Finset.sum_le_sum_of_injOn e he.injOn F Finset.subset_univ _ J
-    names _ _ _ Finset.prod_nonneg μ _ _ Real.exp_pos _ |>.le
+    k k k Finset.prod_nonneg k k Real.exp_pos _ |>.le
   refine le_trans J <| pow_le_pow_left₀ (by positivity) hc n
   apply le_of_eq
   simpa  using
@@ -540,7 +539,7 @@ theorem cost_entropy [Fintype «X»] [Nonempty «X»] [Fintype Y] (hb : b.Sep)
   have hc0 y  :=
     neg_nonpos.mp <| Real.exp_le_one_iff.mp <| le_trans
       (Finset.single_le_sum (f := (Real.exp <| -c ·))
-        (μ _ _ Real.exp_pos _ |>.le) <| Finset.mem_univ y) hc
+        (k k Real.exp_pos _ |>.le) <| Finset.mem_univ y) hc
   let «C» := (S x c F f x) / Nat.card «X»
   rw [← sub_le_iff_le_add']
   apply ge_of_tendsto (by

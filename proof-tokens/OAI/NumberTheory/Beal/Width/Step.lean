@@ -491,7 +491,7 @@ theorem cost_independent «T» :
     X r.independent L «T» cost =
       V r.base.read L cost + ∑ _a : A, S i V «T» i cost := by
   rw [independent, Read.cost_comap <| .of_forall k r.iso, Read.prod_cost, Read.pi_cost]
-  exact congrArg _ <| Finset.sum_congr rfl μ _ _ Read.pi_cost «T»
+  exact congrArg _ <| Finset.sum_congr rfl k k Read.pi_cost «T»
 
 include hx in
 theorem sees_independent «T» :
@@ -524,10 +524,10 @@ theorem step : Segre.Saturated L.series → V r.base.read L cost + Asymptotic.co
   intro sat
   have hLocal : Read.Interp cap 1 2 G r.path L 0 G r.path L M 2 r.H <| r.path L r.H
   refine Read.interp_refl _ _ |>.sup <| .sup J J
-  exact Read.interp_finset_sup μ _ _ Read.interp_finset_sup μ _ _ Read.interp_finset_sup μ _ _
+  exact Read.interp_finset_sup k k Read.interp_finset_sup k k Read.interp_finset_sup k k
       Read.interp_tap _
       <| up_mid <| by unfold Setup.inp widen ig; ring
-  exact Read.interp_finset_sup μ _ _ Read.interp_finset_sup μ _ _ Read.interp_finset_sup μ _ _
+  exact Read.interp_finset_sup k k Read.interp_finset_sup k k Read.interp_finset_sup k k
       Read.interp_read_mask (r.pfx_typed L ..)
       P.angle.mid_le <| up_mid <| by unfold og; ring
   have h := twice L <| (hLocal.mono (by
@@ -573,7 +573,7 @@ theorem step : Segre.Saturated L.series → V r.base.read L cost + Asymptotic.co
       = ∑ _a: A,S i gain P.angle F P.N i r.H w Real.log Nat.card F P.L.k i by simp
       [Setup.totalGain]]
   simp only [map_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-  refine Finset.sum_le_sum μ _ _ Finset.sum_le_sum μ i _ J
+  refine Finset.sum_le_sum k k Finset.sum_le_sum μ i _ J
   rw [gain, two_mul, map_sub, map_add]
   have hp := Pure.val_le L.series P.angle F P.N i F P.L.k i sat r.nonneg
   exact sub_le_sub G add_le_add hp hp (Pure.cost_digits _ _ _ _

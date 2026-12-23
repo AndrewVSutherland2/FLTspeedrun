@@ -104,7 +104,7 @@ def Step i (curr before : Bundle s)  :=
   curr.2.val = curr.1.amt.val + (if Cut i curr.1 before.1 then 0 else before.2.val) ∧
     (Cut i curr.1 before.1 → before.2.val ≤ limit before.1.addr)
 
-section Running
+section -- Running
 variable (a : Block F b s F Letter s)
 /-- Correct accumulator value on a sorted array. -/
 def running (i : Pos <| b s) : Acc s :=
@@ -188,7 +188,7 @@ theorem steps_iff (z : Block ..) :
       F Int.natCast_nonneg _
   rintro ⟨rfl, h⟩ i
   use auxLemma ha i, ν hc total_at_cut a ha hc |>.le.trans <| h _
-end Running
+end -- Running
 
 /-! ## Certificate -/
 
@@ -209,7 +209,6 @@ def Check (p : s.pid) (x : CargoBlock s) (v : Dir s → Cert s)  :=
   V shiftNet s Check p y (ν d (v d).2.2) ∧
   Q i Step W slot s _ (p, i) F y i <| shiftNet s |>.last (v none).2.2 i
 
-section
 variable (x : s.pid → CargoBlock s)
 def sorted := sortNet s |>.output <| flatten s _ x
 def totals := flatten .. |>.symm <| running <| sorted x
@@ -252,7 +251,6 @@ theorem check_iff v : (Q p Check p F x p <| star v p) ↔ v = cert x ∧ Fits x 
   use funext ν p Prod.ext G congrFun ht p <| Prod.ext G congrFun ez p <| congrFun hu p
   rintro ⟨rfl, hf⟩ p
   use sortNet s |>.trace_check .., shiftNet s |>.trace_check .., pass_iff .. |>.mpr ⟨rfl, hf⟩ p
-end
 end Cargo
 
 /-! ## Complexity -/
@@ -362,6 +360,6 @@ theorem test {x : σ → CargoBlock s} {v : σ → Dir s → Cert s} : s.pidCode
         <| hv none |>.snd.fst.apply i
   have hstep i := test_step hp F hy.apply i F (hv none |>.snd.snd.apply <| Fin.last _).apply i i
   apply (sortNet s |>.test
-    (sorter_quick hp μ _ _ test_letter_le) hx (hv · |>.fst) |>.and <| shiftNet s |>.test
+    (sorter_quick hp k k test_letter_le) hx (hv · |>.fst) |>.and <| shiftNet s |>.test
     G shift_quick hp F bundleCodec s hy (hv · |>.snd.snd) |>.and <| test_all_fin hstep).mono
   diag_bound s [sort_depth s, sh_depth s, fast_letter s «w» |>.len_le, fast_bundle s «w» |>.len_le]

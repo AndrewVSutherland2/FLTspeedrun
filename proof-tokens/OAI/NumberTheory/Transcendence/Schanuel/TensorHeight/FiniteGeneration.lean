@@ -30,7 +30,7 @@ theorem fg_cut «w» {«P» : Submonoid «M»} : P.FG → X cut «w» «P» FG :
       map_mul' := by
         intro x y
         rw [← Finset.prod_mul_distrib]
-        exact Finset.prod_congr rfl μ _ _ pow_add .. }
+        exact Finset.prod_congr rfl k k pow_add .. }
   let balance : «G» →* Multiplicative ℤ :=
     { toFun := (ofAdd <| toAdd · none)
       map_one' := rfl

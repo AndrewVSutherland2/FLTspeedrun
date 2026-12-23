@@ -78,7 +78,7 @@ end
 
 lemma rate_pull {f } (hf : M.Local L f) «T» :
     rate p «w» «M» («T» ∘ f) ≤ rate p «w» L «T» :=
-  rate_map p hw ⟨.«mk» _ rfl, μ _ _ rfl⟩
+  rate_map p hw ⟨.«mk» _ rfl, k k rfl⟩
     (p.val_pull_le · hf) «T»
 
 lemma rate_smul L c («T» : «X» → K) :
@@ -111,13 +111,13 @@ lemma envelope_bound [Finite «X»] (L : Layout «S» «X») «T» t :
     envelope p hw M G chip L «T» t ≤ expW «w» G p.val L «T» * envelope p hw t := by
   induction t using Obj.induct
   exact rate_map_mul p hw
-    ⟨mk _ funext k mul_zero _, μ _ _ funext k mul_add ..⟩
+    ⟨mk _ funext k mul_zero _, k k funext k mul_add ..⟩
     (k p.val_tmul .. |>.le) _
 
 /-! ## The multiplicative minorant -/
 
 section
-variable {p} {hw} {q : Obj K «S» →* ℝ} (hq : OrbitCone G envelope p hw q)
+variable {p hw} {q : Obj K «S» →* ℝ} (hq : OrbitCone G envelope p hw q)
 include hq
 lemma q_nonneg x : Z q x := hq.nonneg G envelope_nonneg p hw _
 section
@@ -179,7 +179,7 @@ lemma q_mono [Fintype «X»] [Finite Y] {L «M» «T» U}
   }
   rw [show tmul U «V» = e G tmul «T» «V» from funext fun (y, z) => by
     rw [tmul_apply, h, Finset.sum_mul]
-    exact Finset.sum_congr rfl μ _ _ mul_right_comm ..]
+    exact Finset.sum_congr rfl k k mul_right_comm ..]
   apply rate_map p hw e
   intro
   exact p.val_le_of_pull_contract L (ν t (t.2, t.1.2)) _
@@ -234,7 +234,7 @@ theorem exists_minorant [Finite «X»] L «T» :
     simp [«T»] at he
     obtain ⟨i, -, hi⟩ := p.ultra.finset_image_add_of_nonempty (U · _) Finset.univ_nonempty
     rw [he, map_one] at hi
-    apply le_trans _ <| Finset.single_le_sum (μ _ _ expW_nonneg ..) <| Finset.mem_univ i
+    apply le_trans _ <| Finset.single_le_sum (k k expW_nonneg ..) <| Finset.mem_univ i
     exact expW_zero «w» ▸ localVal.monotone
       F V logBot_one.symm.trans_le G logBot_mono zero_le_one hi trans Res p.entry_le_val) (by
     intro x

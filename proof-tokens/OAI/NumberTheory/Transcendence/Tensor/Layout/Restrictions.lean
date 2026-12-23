@@ -5,9 +5,8 @@ noncomputable section
 
 namespace OAI.NumberTheory.Transcendence.Tensor.Layout
 section
-variable {«S» S' S'' «X» Y «Z» I K : Type}
-variable {A : I → Type}
-variable (L : Layout «S» «X») («M» : Layout «S» Y) (N : Layout «S» «Z») (D : Q i Layout «S» F A i)
+variable {«S» S' S'' «X» Y «Z» I K : Type} {A : I → Type}
+  (L : Layout «S» «X») («M» : Layout «S» Y) (N : Layout «S» «Z») (D : Q i Layout «S» F A i)
 /-! ## Supports -/
 
 theorem supp_atom (s : «S») «X» : X atom s «X» supp ⊆ {s} := by
@@ -44,7 +43,7 @@ theorem supp_map : V L.map f supp = f '' L.supp := by
   grind
 
 theorem finite_supp [Finite «X»] : L.supp.Finite :=
-  Set.finite_univ.of_injOn (μ _ _ Set.mem_univ _) (by
+  Set.finite_univ.of_injOn (k k Set.mem_univ _) (by
   classical
   rintro s ⟨x,y,h⟩ t - e
   by_contra hne
@@ -93,19 +92,19 @@ theorem map_congr {f g : «S» → S'} : Set.EqOn f g L.supp → L.map f = L.map
 
 /-! ## Local maps -/
 
-theorem local_id : L.Local L id := names _ _ _ id
+theorem local_id : L.Local L id := k k k id
 theorem local_const y : L.Local «M» k y := fun s _ _ _ => M.refl ..
 theorem local_fst : L.prod «M» |>.«Local» L Prod.fst := fun _ _ _ h => h.1
 theorem local_snd : L.prod «M» |>.«Local» «M» Prod.snd := fun _ _ _ h => h.2
 
-theorem local_comap (e : Y ≃ «X») : L.comap e |>.«Local» L e := names _ _ _ id
+theorem local_comap (e : Y ≃ «X») : L.comap e |>.«Local» L e := k k k id
 
 theorem at_atom (s : «S») (f : «X» → Y) : atom s «X» |>.At s f := names _ _ e congrArg f <| e rfl
 
 section
 variable {L «M» N D}
 section
-variable {s } {f }
+variable {s f}
 theorem At.local_atom (h : L.At s f) : L.Local G atom s Y f :=
   (by
     constructor
@@ -219,14 +218,14 @@ calculus of restrictions on finite formats.
 -/
 
 variable {«S» S' «X» Y «Z» X' Y' I K K' : Type}
-variable {L : Layout «S» «X»} {«M» : Layout «S» Y} {N : Layout «S» «Z»}
-variable {«T» T' : «X» → K} {U : Y → K} {«V» : «Z» → K}
-section Monoid
+  {L : Layout «S» «X»} {«M» : Layout «S» Y} {N : Layout «S» «Z»}
+  {«T» T' : «X» → K} {U : Y → K} {«V» : «Z» → K}
+section -- Monoid
 variable [CommMonoid K]
 theorem Pure.congr (h : L.Pure «T») (e : Q x «T» x = T' x) : L.Pure T' := funext e ▸ h
 theorem pure_const (L : Layout «S» «X») (c : K) : L.Pure k c :=
   by
-  use ∅, c, μ _ _ 1, fun _ _ _ _ => rfl
+  use ∅, c, k k 1, fun _ _ _ _ => rfl
   simp
 theorem At.pure {s } : L.At s «T» → L.Pure «T» := by
   intro h
@@ -327,7 +326,7 @@ theorem Pure.factor_all [Fintype «S»] [Nonempty «S»] : L.Pure «T» → ∃ 
   intro h
   apply h.factor_nonempty _ Finset.univ_nonempty
   simp
-end Monoid
+end -- Monoid
 
 /-- Equality tests between indices computed locally are themselves pure. -/
 theorem pure_eq [CommMonoidWithZero K] [Finite Y] [DecidableEq Y]
@@ -474,8 +473,8 @@ theorem sum_shared_mul [Nonempty I] [Fintype «X»] [Fintype <| I → «X»] (g 
   classical
   simp  [Tensor.shared, ite_mul, one_mul, zero_mul, ← Finset.sum_filter]
   refine Finset.sum_bij' (μ x _ x <| Classical.arbitrary I) (names a _ _ a)
-      (μ _ _ Finset.mem_univ _)
-    (by simp) J (μ _ _ rfl) J
+      (k k Finset.mem_univ _)
+    (by simp) J (k k rfl) J
   exact μ x hx funext ν j Finset.mem_filter.mp hx |>.2 ..
   exact μ x hx congrArg g <| funext ν j Finset.mem_filter.mp hx |>.2 ..
 

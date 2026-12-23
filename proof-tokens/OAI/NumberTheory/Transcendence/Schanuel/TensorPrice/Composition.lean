@@ -410,7 +410,7 @@ lemma mul : Supplied x U p → Supplied y «V» q → Supplied M x y M U «V» B
   rintro ⟨i,j⟩
   change r.val i * s.val j = _
   rw [e,d,Fintype.sum_prod_type,Finset.sum_mul]
-  exact Finset.sum_congr rfl μ _ _ Finset.mul_sum ..
+  exact Finset.sum_congr rfl k k Finset.mul_sum ..
   rintro ⟨i,j⟩
   obtain ⟨_,h,r⟩ := f i
   obtain ⟨_,«k»,s⟩ := g j

@@ -6,7 +6,6 @@ import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Expansion
 # Pushforward and expansion identities
 -/
 
-section
 open OAI.NumberTheory.Transcendence.Tensor
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.View
 variable {«S» «X»}

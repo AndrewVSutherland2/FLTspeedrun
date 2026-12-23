@@ -2,6 +2,7 @@
 import OAI.NumberTheory.Beal.Profile.Definitions
 import OAI.NumberTheory.Beal.ScaledModel.Val
 import OAI.NumberTheory.Beal.Profile.Saturation
+open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal
 /-- Profile rules are derived directly from Bose, uniformly in the scaled model. -/
@@ -12,12 +13,10 @@ abbrev ScaledModel.WindowLaws {K } [Field K] [NumberField K]
 
 namespace ScaledModel.Zooming
 open OAI.NumberTheory.Beal.LocalModel.G LocalModel Cone Profile ProbeCalculus MeasureTheory Filter
-open Set
-open OAI.NumberTheory.Transcendence.Arith
+  Set OAI.NumberTheory.Transcendence.Arith
 open scoped Topology ENNReal
-variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ}
-variable («Z» : ScaledModel v κ)
-variable {I «J» : Sector} {«S» : Shape} {a b : ℝ} {f g : ℝ → ℝ}
+variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ} («Z» : ScaledModel v κ)
+  {I «J» : Sector} {«S» : Shape} {a b : ℝ} {f g : ℝ → ℝ}
 section
 variable (i : Z.I)
 /-- Profile in physical frequencies. -/
@@ -55,7 +54,7 @@ lemma tendsto_ν I «S» (hf : Integrable f logHaar) :
   unfold «ν» μShape
   let := Fintype.ofFinite S.D
   simp_rw [Measure.sum_fintype, integral_finsetSum_measure
-    μ _ _ hf.mono_measure <| Z.lab _ |>.bose.μ_le_logHaar _ _]
+    k k hf.mono_measure <| Z.lab _ |>.bose.μ_le_logHaar _ _]
   rw [mul_assoc, Nat.card_eq_fintype_card, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
   apply tendsto_finsetSum
   intro d _
@@ -132,13 +131,11 @@ lemma win_hinge {s } : OVal s → Z.win I «S» a (max a <| b - s / ·) =
   intro hs
   simp_rw [ScaledModel.win, ← div_div]
   exact Probe.pack_congr <| .of_forall (raster_line <| div_pos hs <| Z.b_pos ·)
-end ScaledModel.Zooming
-end OAI.NumberTheory.Beal
+end OAI.NumberTheory.Beal.ScaledModel.Zooming
 
 namespace OAI.NumberTheory.Beal.ScaledModel.Zooming
 open OAI.NumberTheory.Beal.LocalModel.G LocalModel Cone Profile ProbeCalculus MeasureTheory Filter
-open Set
-open OAI.NumberTheory.Transcendence.Arith
+  Set OAI.NumberTheory.Transcendence.Arith
 open scoped Topology ENNReal
 variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
 variable («Z» : ScaledModel v κ)
@@ -206,7 +203,7 @@ lemma win_pull_scale (hf : Radial a f) {c d} : Z.Val c d → (Z.win I «S» a f)
   apply integral_le _ W cost_int _ h₁ h₂ <| (by
     let := Fintype.ofFinite S.D
     rw [«ν», μShape, Measure.sum_fintype]
-    exact integrable_finsetSum_measure.mpr μ _ _ hg.mono_measure
+    exact integrable_finsetSum_measure.mpr k k hg.mono_measure
         <| Z.lab i |>.bose.μ_le_logHaar _ _: Integrable g _).const_mul _
   intro r hr
   unfold g bend
@@ -249,8 +246,7 @@ lemma win_pull_scale (hf : Radial a f) {c d} : Z.Val c d → (Z.win I «S» a f)
 end
 
 section
-variable {D : Cut} {h «T» «V»}
-variable {«X» : Z.ι → Type} [Q j Finite F «X» j] [Q j Nonempty F «X» j]
+variable {D : Cut} {h «T» «V»} {«X» : Z.ι → Type} [ΣK j Finite «X»] [ΣK j Nonempty «X»]
     {A : Q j Env F «X» j} {x}
 
 lemma read_win (hx : tail j Z.U V A j Typed I <| x j) :
@@ -263,8 +259,7 @@ lemma read_view (hx : tail j Z.U V A j Typed D.I <| x j) :
       Read.pack Z.u ν i ((Z.lab i |>.layer D «S» a <| phys «Z» i f).read ν j x _ :
         Read _ ν j A (i, j)) := by rw [view, Read.pack_read _ <| eventually_tensor.mp hx]
 attribute [local instance] Profiles.bose
-variable [Profiles]
-variable {«Z»}
+variable [Profiles] {«Z»}
 /-- Joint price convexity through pointwise profile interpolation. -/
 lemma interp_view {c m t}: Radial a f → Radial b g → Radial m h → t ∈ Set.Icc 0 1 → (Q r OVal r →
     h r ≤ C 1 t * f r + t * g r) → (tail j Z.U V A j Typed c.I <| x j) → Read.Interp t
@@ -293,7 +288,6 @@ lemma assign (hf : Radial a f) (ha : Z a) {x } : W.Has (Z.win I «S» a f) x →
   rw [World.assigns_atom, ← World.has_tap, ← up_zero]
   exact hx.mono <| V Probe.tap_mono F up_le ha trans <| tap_le_win  hf
 
-section
 variable {«u» v'} (hf : Radial «u» f) (hg : Radial v' g) (hh : Radial a h)
     (hu : a ≤ «u») (hv : a ≤ v') (hI : I ≤ D.I) (hJ : «J» ≤ D.I) (he : EnergyLe I «J» D.J f g h)
     (β : Shape.Bilin «S» «T» «V»)
@@ -335,13 +329,11 @@ lemma has_view_bilin_mixed {x y}: W.Has (Z.win I «S» «u» f) x → W.Has (Z.w
   gcongr
   simp
 end
-end
 
 open Saturation
 variable {«F»} [Finite «F»] [Nonempty «F»] {s q t}
 attribute [local instance] Profiles.bose
-variable [Profiles]
-variable (hs : IsBand s) (hq : ∃ n : ℕ, OVal n ∧ q = v.resPrime.val ^ n)
+variable [Profiles] (hs : IsBand s) (hq : ∃ n : ℕ, OVal n ∧ q = v.resPrime.val ^ n)
     (hc : Covers q s) (l : Z.I → «F» → Z.B)
 include hs hq hc
 
@@ -363,7 +355,7 @@ theorem at_of_win (hl : tail i Z.u (Q x l i x ∈ V Z.lab i O) ∧
       obtain ⟨n, hn, rfl⟩ := hq
       exact_mod_cast one_lt_pow₀ v.resPrime.prop.one_lt hn.ne') hs
     have hr : Read.pack Z.u (ν i (Read.tap .. :
-      Read V Z.lab i series k Env.atom I «F»)) = Read.tap F up t _ := Read.pack_tap _ _ μ _ _ id
+      Read V Z.lab i series k Env.atom I «F»)) = Read.tap F up t _ := Read.pack_tap _ _ k k id
     rw [read_win «Z» <| Eventually.of_forall k Env.typed_atom, ← hr, Read.le_iff_ub_zero, ← (by
       rw [Asymptotic.pack_const, Asymptotic.mk_eq_const.mpr <| by
       simpa using tendsto_const_nhds.div_atTop Z.tendsto_b (a := A).const_mul _ |>.mul_const _,

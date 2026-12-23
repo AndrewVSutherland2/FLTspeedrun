@@ -48,7 +48,7 @@ end
 lemma box_add (hx : x ∈ box ι m) (hy : y ∈ box ι n) : x+y ∈ box ι B m n :=
   mem_box.mpr ν i Nat.add_le_add G mem_box.mp hx i <| mem_box.mp hy i
 
-section Telescoping
+section -- Telescoping
 open Function
 lemma expect_reset (hn : OVal n) (f : (ι → ℕ) → ℝ) i :
     𝔼 x ∈ grid ι n, f x = 𝔼 x ∈ grid ι n, 𝔼 «k» ∈ range n, f W update x i «k» := by
@@ -90,9 +90,9 @@ lemma expect_derivative_bound (hm : OVal m) (hn : n ≤ 2*m) i
         (by grind)
         (by positivity) <| by positivity
     _ = _ := by ring
-end Telescoping
+end -- Telescoping
 
-section Positions
+section -- Positions
 variable (v : ι → Vec)
 /-- Position for a grid with `n` steps per axis. -/
 def pos (n : ℕ) (x : ι → ℕ)  := S i cap T F x i ℝ n • v i
@@ -130,9 +130,9 @@ lemma norm_pos_self : OVal n → x ∈ box ι n → ‖pos v n x‖ ≤ extent v
 lemma dist_pos_add x (hy : y ∈ box ι m) n :
     dist W pos v n x W pos v n B x y ≤ m/n * extent v := by
   simp_all [dist_comm, pos_add, dist_eq_norm, add_sub_cancel_left, norm_pos]
-end Positions
+end -- Positions
 
-section Cells
+section -- Cells
 variable {b : ℕ}
 /-- Cell index with bin length `b`. -/
 def cell (b : ℕ) (x : ι → ℕ) : ι → ℕ := (x · / b)
@@ -175,7 +175,7 @@ lemma cell_dist v n (x : ι → ℕ) :
   have := dist_pos_add v y (mem_box.mpr k Nat.mod_lt _ hb |>.le : z ∈ box ..) <| n*b
   rw [e, Nat.cast_mul, div_mul_eq_div_div_swap, div_self <| by positivity, one_div] at this
   assumption
-end Cells
+end -- Cells
 
 /-! ### Parameters for the two meshes -/
 

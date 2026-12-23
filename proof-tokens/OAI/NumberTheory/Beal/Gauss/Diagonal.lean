@@ -3,7 +3,7 @@ import OAI.NumberTheory.Transcendence.PeriodRelations.Score.Sectors
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
 import OAI.NumberTheory.Beal.Gauss.Sign
 open OAI.NumberTheory.Transcendence Tensor PeriodRelations.Score
-open OAI.NumberTheory.ExtendedRiemannHypothesis
+  OAI.NumberTheory.ExtendedRiemannHypothesis
 open scoped Classical
 variable {K «X»} [Field K] [Finite «X»]
 namespace OAI.NumberTheory.Beal.Gauss.Diagonal
@@ -32,7 +32,7 @@ theorem piece_bound {«T» d } (hT : «T» ≠ 0) (hd : L.Pure d) (hn : Q x d x 
     n * p.real F L.map f M «T» d := by
   intro hq
   let z := tpow d n <| sample q
-  have hz : z ≠ 0 := Finset.prod_ne_zero_iff.mpr μ _ _ hn _
+  have hz : z ≠ 0 := Finset.prod_ne_zero_iff.mpr k k hn _
   have hTd : «T»*d ≠ 0
   obtain ⟨x,hx⟩ := Function.ne_iff.mp hT
   exact Function.ne_iff.mpr mk x mul_ne_zero hx <| hn x

@@ -6,7 +6,7 @@ import Mathlib
 This module is the key to the short notation used in the other files. Each line
 below gives its complete expansion as an ordinary Lean term. No tactics are
 defined here. Quoted identifiers such as `«X»` are ordinary names, distinguished
-from letters that are now notation. Names in `ΣK` pairs are file-local notation.
+from letters that are now notation. The pointwise form of `ΣK` is scoped to avoid local notation.
 
 For example, `Q x Z f x` means `∀ x, 0 ≤ f x`, and `h F f x` means `h (f x)`.
 The final operand of a binder extends to the end of its body. Function, tuple
@@ -23,6 +23,10 @@ notation:max "k" xa:0 => fun _ => xa
 
 -- Quantifiers, eventual statements, and sums.
 notation:max "Q" xa:arg xb:0 => ∀ xa, xb
+-- Pointwise assumptions on an indexed family, e.g. ΣK i Finite Y.
+namespace PointwiseFamily
+scoped notation:max "ΣK" idx:arg xa:arg xb:arg => ∀ idx, xa (xb idx)
+end PointwiseFamily
 notation:max "R" xa:arg xb:arg xc:0 => ∀ xa xb, xc
 notation:max "E" xa:arg xb:0 => ∃ xa, xb
 notation:max "tail" xa:arg xb:arg xc:0 => ∀ᶠ xa in xb, xc

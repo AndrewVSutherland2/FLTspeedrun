@@ -64,7 +64,7 @@ theorem exists_band φ : Measurable φ → (Local r D Z φ r) → (Local r D r *
   have inD {r} hr : x r = φ r := Set.indicator_of_mem hr _
   have outD {r} hr : x r = 0 := Set.indicator_of_notMem hr _
   use ⟨x, J, J, ν hr outD ν hd D.mem_pos hd |>.not_ge hr⟩, k outD, k inD
-  refine D.isBand.window F hm.indicator D.measurableSet (μ _ _ outD)
+  refine D.isBand.window F hm.indicator D.measurableSet (k k outD)
     (μ r hr hn r hr |>.trans_eq V inD hr symm) cap b.energy D.lo J
   intro r hr
   rw [inD hr, le_div_iff₀' D.pos]
@@ -155,7 +155,7 @@ theorem eventually p D f
       rw [mul_add, mul_div_cancel₀ _ hp.ne']
       exact add_le_add G mul_le_mul_of_nonneg_right hr.2.le pos le_rfl
   obtain ⟨g, og, vg⟩ := create hot (by fun_prop)
-    (μ _ hr pos.trans <| peak hr) μ _ _ le_rfl
+    (μ _ hr pos.trans <| peak hr) k k le_rfl
   let first r := hi + «Z»/r
   have gap {r} (hr : r ∈ D) : first r ≤ hot r - «B»/r
   have h₁  :=
@@ -170,7 +170,7 @@ theorem eventually p D f
   let ask r := max lo <| hi - f.c/r
   have fc {r} hr : Z f.c/r :=
     div_nonneg f.c_nonneg V D.mem_pos hr le
-  obtain ⟨«u», ou, vu⟩ := create ask (by fun_prop) (μ _ _ le_max_of_le_left hlo)
+  obtain ⟨«u», ou, vu⟩ := create ask (by fun_prop) (k k le_max_of_le_left hlo)
     μ _ hr X max_le hlh G sub_le_self _ F fc hr trans <| le.trans <| peak hr
   let last r := ask r + «Z»/r + density f r
   have ok {r} (hr : r ∈ D) :

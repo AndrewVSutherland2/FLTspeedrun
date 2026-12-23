@@ -2,6 +2,7 @@
 import OAI.NumberTheory.Beal.Asymptotic.Iteration
 import OAI.NumberTheory.Beal.Cone
 import OAI.NumberTheory.Beal.ProbeCalculus.Partition
+open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal
 /- Use the implementation directly, with the cone laws already established. -/
@@ -47,9 +48,9 @@ end
 variable {L : Series «u»}
   {«X» Y : ι → Type}
 variable {A «B»}
-  {«C» : ι → Type} [Q i Finite F «C» i] [Q i Nonempty F «C» i]
-  {D : ι → Type} [Q i Finite F D i] [Q i Nonempty F D i]
-  {«E» : ι → Type} [Q i Finite F «E» i] [Q i Nonempty F «E» i]
+  {«C» : ι → Type} [ΣK i Finite «C»] [ΣK i Nonempty «C»]
+  {D : ι → Type} [ΣK i Finite D] [ΣK i Nonempty D]
+  {«E» : ι → Type} [ΣK i Finite «E»] [ΣK i Nonempty «E»]
 /-- A context with assignment sequence `C`. -/
 @[ext] structure Ctx (L: Series «u») («C»: ι → Type) [Q i Finite <| «C» i] [Q i Nonempty
     <| «C» i] where
@@ -119,7 +120,7 @@ structure Raw (L: Series «u») («X»: ι → Type) [Q i Finite <| «X» i] [Q 
   valid : Valid L b
 attribute [instance] Raw.fin Raw.grp
 section
-variable [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
+variable [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
 theorem valid_sep {b : Q i Body _ <| «X» i} (h : Valid L b) : tail i «u» V b i Sep :=
   h _ one_pos |>.mono μ _ g g.sep
 theorem Raw.sep («P» : Raw L «X») : tail i «u» V P.b i Sep := valid_sep P.valid
@@ -129,7 +130,7 @@ theorem Raw.sep («P» : Raw L «X») : tail i «u» V P.b i Sep := valid_sep P.
 def Raw.seed («P» : Raw L «X») : Ctx L P.Y where
   A := P.B
   b i := P.b i |>.comap ν y (0, y)
-  sep := P.sep.mono μ _ h h.comap μ _ _ congrArg Prod.snd
+  sep := P.sep.mono μ _ h h.comap k k congrArg Prod.snd
 
 namespace Ctx
 /-- Attach a probe on a value (with no sector typing requirement). -/
@@ -389,7 +390,7 @@ include hx
 theorem At.of_factors (h : tail i «u» R a b x i a = x i b → y i a = y i b) :
     Γ.At s y := Free.mono hx <| h.mono k Body.tap_mono _ _
 theorem At.map (f : Q i «X» i → Y i) : Γ.At s μ i c f i <| x i c :=
-  hx.of_factors <| Eventually.of_forall names _ _ _ congrArg _
+  hx.of_factors <| Eventually.of_forall k k k congrArg _
 theorem At.pair (hy : Γ.At s y) : Γ.At s μ i c (x i c, y i c) := by
   simpa  [At, Body.tap_pair, free_add] using And.intro hx hy
 end

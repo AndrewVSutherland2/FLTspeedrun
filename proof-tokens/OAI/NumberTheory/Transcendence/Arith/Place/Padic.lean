@@ -18,7 +18,7 @@ namespace OAI.NumberTheory.Transcendence.Arith
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
 namespace PPlace
 variable (p : ℕ) [Fact p.Prime]
-variable {«F» : Type*} [NormedField «F»] [NormedAlgebra ℚ_[p] «F»] [IsUltrametricDist «F»]
+  {«F» : Type*} [NormedField «F»] [NormedAlgebra ℚ_[p] «F»] [IsUltrametricDist «F»]
 section
 variable (σ : K →+* «F»)
 lemma exists_place : ∃ v : PPlace K p, v.val.abv = NumberField.place σ := by

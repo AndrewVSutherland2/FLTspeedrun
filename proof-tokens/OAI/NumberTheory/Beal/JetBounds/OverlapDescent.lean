@@ -1,14 +1,14 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.JetBounds.Mark
 import OAI.NumberTheory.Beal.JetBounds.Taper
+open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
 variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»}
 open OAI.NumberTheory.Transcendence.Arith Spectral
 variable {K : Type} [Field K] [NumberField K]
-variable {v : FinPlace K} {«P» : Prism v.resPrime K} {s : Input K}
-variable {b : Budget v.resPrime}
+  {v : FinPlace K} {«P» : Prism v.resPrime K} {s : Input K} {b : Budget v.resPrime}
 section
 variable (c : Clearing s v «P»)
 variable («T» : Frame L «P» b) (I)
@@ -22,14 +22,12 @@ end Frame
 end
 
 section
-variable {Y : ι → Type} [Q i AddCommGroup F Y i] [Q i Finite F Y i]
-variable {I : Sector}
+variable {Y : ι → Type} [ΣK i AddCommGroup Y] [ΣK i Finite Y] {I : Sector}
 /-! ## Linear combinations with coefficients -/
 
 namespace Coeff
-variable {«X» : ι → Type} [Q i CommRing F «X» i]
-variable {«R»} [CommRing «R»] («C» : Coeff «u» «R» «X»)
-variable (f g : Q i Y i →+ «X» i)
+variable {«X» : ι → Type} [ΣK i CommRing «X»] {«R»} [CommRing «R»] («C» : Coeff «u» «R» «X»)
+  (f g : Q i Y i →+ «X» i)
 /-- Linear combination. -/
 def row (x y : «R») i  := X C.act x i comp F f i + X C.act y i comp F g i
 
@@ -37,7 +35,7 @@ omit [Q i Finite _] in
 theorem row_apply x y i a :
     C.row f g x y i a = C.rep x i * f i a + C.rep y i * g i a := rfl
 
-variable [Q i Finite F «X» i] («Q» : BProbe L I «X»)
+variable [ΣK i Finite «X»] («Q» : BProbe L I «X»)
 theorem row_le x y : Q.pull (C.row f g x y) ≤ X C.star x «Q» pull f ⊔ X C.star y «Q» pull g := by
   simp  [star, pull_pull]
   apply pull_add_le
@@ -67,12 +65,12 @@ end Coeff
 
 namespace Frame
 variable («T» : Frame L «P» b)
-section Blocks
+section -- Blocks
 variable (I) {m g h}
 
 theorem ceil_block m j {t } (h : g.Ceil t) : T.block I m j g |>.Ceil t :=
   T.ceil_F I g h |>.of_le <| T.block_le _ _ _ _
-end Blocks
+end -- Blocks
 
 /-! ## Band requests -/
 
@@ -121,7 +119,7 @@ theorem savings: W T.Covers α «G» B A cap V s.flag v «w» 2 →
     exact T.C.row_mod α β _ (T.kill_jet I  F Nat.zero_le _ le_rfl _) F c.alpha τ <| c.beta τ :
         T.requests α β I s D U ≤
       (T.envelope c I R.g).pull W T.common α β c) (by
-      have auxLemma m j g {x } {t } (h : P.AtLeast x t) :
+      have auxLemma m j g {x t} (h : P.AtLeast x t) :
         T.C.star x (T.block I m j g) ≤ T.block I m j F g.tilt t
       by_cases hx : x = 0
       simp_all
@@ -318,7 +316,7 @@ theorem eventually_gain [IsGalois ℚ K] «P» : V s.flag v «w» /2 ≤ A →
     P.charge 2 Finset.univ (ν σ (0,σ)) c.a
   intro b ι «u» L «T» I g D hg
   rw [Frame.envelope, T.cap_star_joint I (by simp)
-    (fun _ _ _ _ => congrArg Prod.snd) (by decide) le_rfl (μ _ _ c.a_ne _) hg]
+    (fun _ _ _ _ => congrArg Prod.snd) (by decide) le_rfl (k k c.a_ne _) hg]
   simp only [Prism.charge, c.a_w, Finset.sum_const, Finset.card_univ, Embeddings.card,
     nsmul_eq_mul, Nat.cast_ofNat]
   have he : -Real.log w v.abv discr K ≤
@@ -385,7 +383,7 @@ theorem descend (hu : Z U)
     (hd : v.resPrime.val ^ M e 2 ∣ v.resPrime.val ^ b.n) :
     ∃ «Q» : BProbe L I k overlapCoords s → ModO K (v.resPrime.val ^ M e 2),
       Q.pull F lower hd = meet «T» s I A U ∧ Q.Ceil U := by
-  apply exists_descend F (ceil_finset_sup hu μ _ _ T.ceil_jet I _ 2
+  apply exists_descend F (ceil_finset_sup hu k k T.ceil_jet I _ 2
       (Strip.le_rect hu |>.mp le_rfl).2 |>.pull hu _: marker .. |>.Ceil U).of_le inf_le_left _
       (k surj_reduce hd |>.comp_left) <| mulAll _
   swap

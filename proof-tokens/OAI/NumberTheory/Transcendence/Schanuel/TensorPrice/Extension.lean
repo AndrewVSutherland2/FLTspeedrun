@@ -8,7 +8,6 @@ We can insert sites and bound the extended price by the
 average cost for two ways of moving the sites back.
 -/
 
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorPrice
 open Tensor
 open scoped Classical
@@ -128,7 +127,7 @@ lemma stretch_finite [Finite S'] :
       obtain ⟨j,hj⟩ := Finite.exists_min c
       use j, calc
         c j = S l t l * c j := by rw [← Finset.sum_mul,hone,one_mul]
-        _ ≤ _ := Finset.sum_le_sum μ _ _ mul_le_mul_of_nonneg_left F hj _ <| ht _
+        _ ≤ _ := Finset.sum_le_sum k k mul_le_mul_of_nonneg_left F hj _ <| ht _
       intro hb h
       let «W» := Finset.univ.sup' Finset.univ_nonempty ν j Menu.map F f j Y
       have mem j y (hy : y ∈ Y) : Obj.map F f j y ∈ «W» :=

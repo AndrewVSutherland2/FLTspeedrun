@@ -2,8 +2,6 @@
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Beal.WindowPrice.Standard
 
-noncomputable section
-
 namespace OAI.NumberTheory.Beal.Packet
 open NumberField OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus WindowPrice
 variable {K} [Field K] [NumberField K] {q A} [Fintype A]
@@ -88,7 +86,7 @@ theorem read_marker_ub (hle : g ≤ h) :
 
 theorem read_markers_le_tap slots :
     X P.markers slots h read L ≤ Read.tap F up h k id := by
-  refine Read.le_iff.mpr names _ _ hx P.sees_markers_iff.mpr mk hx.assigns names _ _ _ hx.mono <| by
+  refine Read.le_iff.mpr names _ _ hx P.sees_markers_iff.mpr mk hx.assigns k k k hx.mono <| by
       rw [P.read_marker]
       refine Finset.sup_le μ b _ Finset.sup_le μ i _ J
       refine P.markerWin .. |>.read_le_tap L le_rfl |>.trans <| Read.le_iff.mpr names «W» x hx J

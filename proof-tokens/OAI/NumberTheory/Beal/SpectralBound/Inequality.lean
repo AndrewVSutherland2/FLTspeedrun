@@ -8,10 +8,9 @@ import OAI.NumberTheory.Beal.NeutralSubstitution
 import OAI.NumberTheory.Beal.PrimeEstimate.Main
 import OAI.NumberTheory.Beal.JetBounds.LocalJets
 import OAI.NumberTheory.Beal.Calibration.Calibrate
-noncomputable section
 namespace OAI.NumberTheory.Beal.SpectralBound
 open Calibration Spectral ProbeCalculus WindowPrice Cone Profile
-open NumberField OAI.NumberTheory.Transcendence.Arith
+  NumberField OAI.NumberTheory.Transcendence.Arith
 open scoped Classical BigOperators
 variable {K} [Field K] [NumberField K] {s : Input K} {q A} [Fintype A]
 variable {«S» : State s q A} {v}

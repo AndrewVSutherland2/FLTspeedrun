@@ -11,7 +11,6 @@ archimedean Euclidean norms of the given tensor itself, at all
 infinite places of the field).
 -/
 
-section
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis
 open OAI.NumberTheory.Transcendence Tensor Arith Filter
 /-- Height obstruction at finite places. `a v` bounds, per tensor

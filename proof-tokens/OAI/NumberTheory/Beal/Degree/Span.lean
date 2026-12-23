@@ -45,7 +45,7 @@ theorem expansion m :
   apply IsHomogeneous.prod ..
   intro i _
   have hi : lin A i |>.IsHomogeneous 1 :=
-    IsHomogeneous.sum _ _ _ μ _ _ isHomogeneous_C_mul_X ..
+    IsHomogeneous.sum _ _ _ k k isHomogeneous_C_mul_X ..
   simpa   using hi.pow _ : mon d F lin A m |>.IsHomogeneous d).coeff_eq_zero e]
 
 section
@@ -364,7 +364,7 @@ lemma rank1 (hv : IsNonarchimedean v) (hs : Local x «S» v x ≤ 1)
   constructor
   intro
   rw [map_prod, ← WeakComposition.sum_val m, mul_sum, exp_sum]
-  exact prod_le_prod₀ (μ _ _ v.nonneg _) μ _ _ hw ..
+  exact prod_le_prod₀ (k k v.nonneg _) k k hw ..
   intro «R» _ φ «P» «Q» l
   simp_rw [map_prod, ← prod_mul_distrib]
   rw [← Fintype.prod_sum μ i x φ G «w» i x * («P» i + φ x*«Q»)^ l.val i]
@@ -426,7 +426,7 @@ lemma rank1 (hv : IsNonarchimedean v) (hs : Local x «S» v x ≤ 1)
   subst j; simp; exact Or.inl rfl
   simp [h]
   simp [h]
-  exact Finset.sum_eq_zero μ _ _ mul_zero _
+  exact Finset.sum_eq_zero k k mul_zero _
 end
 
 /-- The weighted rank-one variations on every block isolate any prescribed
@@ -459,8 +459,8 @@ theorem rep_span [Fintype I] [DecidableEq I] [CharZero K]
   apply av_sum_le hv V exp_pos _ le
   intro x _
   rw [map_mul, mul_comm, exp_add, map_prod, exp_sum]
-  apply mul_le_mul F hz _ (Finset.prod_le_prod₀ (μ _ _ v.nonneg _)
-    μ _ _ hw ..) _ V exp_pos _ le
+  apply mul_le_mul F hz _ (Finset.prod_le_prod₀ (k k v.nonneg _)
+    k k hw ..) _ V exp_pos _ le
   positivity
   let g i := -M a  F d i + B M n t cap F d i t * log F v p
   have hg i : exp F g i ≤ v F c i
@@ -475,5 +475,5 @@ theorem rep_span [Fintype I] [DecidableEq I] [CharZero K]
     intro i _
     ring,
     ← add_sub_assoc, exp_sub, le_div_iff₀ <| exp_pos _, exp_sum]
-  exact le_trans G mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (μ _ _ exp_pos _ |>.le)
-    μ _ _ hg _) F v.nonneg _ bound
+  exact le_trans G mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (k k exp_pos _ |>.le)
+    k k hg _) F v.nonneg _ bound

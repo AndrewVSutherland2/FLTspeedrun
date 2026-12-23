@@ -10,8 +10,7 @@ open scoped Classical
 open Filter Topology
 open scoped Pointwise
 section
-variable {K «S» S' I «X» : Type} [Field K]
-variable {Y «J» : Type}
+variable {K «S» S' I «X» : Type} [Field K] {Y «J» : Type}
 section
 variable [Finite I] [Finite «J»] [Finite «X»] [Finite Y]
 namespace Raw
@@ -147,7 +146,7 @@ end
 
 def coin K «S» [Field K] [Finite «S»] : Obj K «S» := (Raw.label K id <| Fin 2).obj
 
-section Compare
+section -- Compare
 variable [Finite «S»]
 lemma coin_ne : coin K «S» ≠ 0 := Raw.label_ne _ _ _
 
@@ -185,11 +184,11 @@ lemma buy_of_prices [Nonempty «S»] x «V»: V.Finite → Live «V» → (∀ p
   exact hx.symm ▸ AsymptoticSpan.zero _
   exact (AsymptoticOrder.of_prices _ «V» F Set.finite_singleton _ F .singleton hx hV hl
     <| by rintro p _ rfl; exact h p).buy rfl
-end Compare
+end -- Compare
 
 /-! ### Sharp shared-label summation -/
 
-section Sum
+section -- Sum
 variable [Finite I] [Finite «X»] [Fintype «J»] [Nonempty «J»]
 
 namespace Price
@@ -219,7 +218,7 @@ lemma sum_hit : L.supp ⊆ Set.range g → ((Raw.of L
     intro a
     obtain ⟨f,hf⟩ : E f Q b wordType b = a → wordType f = a
     by_cases «k» : E f wordType f = a
-    exact mk _ μ _ _ k.choose_spec
+    exact mk _ k k k.choose_spec
     use Classical.ofNonempty, μ _ q «k» ⟨_,q⟩ |>.elim
     have hs := L.supp_pow n |>.trans h
     refine receipt _ J Raw.select g G Raw.of F L.pow n F «w» f hs _ hs _ ν b J
@@ -258,7 +257,7 @@ lemma add_le L (t «u»: «X» → K) (g: I → «S») : L.supp ⊆ Set.range g 
   simp at b
   grind
 end Price
-end Sum
+end -- Sum
 
 /-! ### Log prices over arbitrary fields
 
@@ -408,7 +407,7 @@ lemma width_star [Fintype I] (g : I → «S») a : p.width g ≤ S i p.d a F g i
     use z i, r.lay.coord_eq_iff .. |>.mpr ν j congrArg z
   have h := p.ship r _ (by simp) g (k a) _ b
   rw [p.colocate, zero_add, bits_two, mul_one, ← Raw.map_obj, Raw.map_label] at h
-  exact h.trans_eq <| Finset.sum_congr rfl μ _ _ by rw [d,d,Raw.edge_symm]
+  exact h.trans_eq <| Finset.sum_congr rfl k k by rw [d,d,Raw.edge_symm]
 
 section
 variable (D : «S» → «S» → ℝ)

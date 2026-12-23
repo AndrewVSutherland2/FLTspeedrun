@@ -11,8 +11,7 @@ DSL infer the total cost of a test directly from its constituents.
 -/
 
 noncomputable section
-namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
-namespace Graded
+namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Graded
 structure Source σ where
   scale : Scale
   inputs : Signals σ
@@ -60,7 +59,7 @@ theorem ite [DecidablePred «P»] : Query «S» n «P» → Access «S» m c x �
     u B B n m  l c ν s if «P» s then x s else y s :=
   names h g f ⟨g.len.trans <| by omega, Codec.Easy.ite h g.easy f.easy⟩
 
-theorem val {«k»} {x } (h : Access «S» n F Codec.fin «k» x) :
+theorem val {«k» x} (h : Access «S» n F Codec.fin «k» x) :
     Amount «S» n (x · |>.val) := by
   have len := h.len
   rw [Codec.len_fin, Nat.clog_le_iff_le_pow <| by decide] at len
@@ -116,8 +115,7 @@ theorem le :
 
 theorem eq : Query «S» M B B n m  2 B B n m  2 ν s x s = y s :=
   h.digits.eq g.digits _ (h.mono <| by omega).bound (g.mono <| by omega).bound
-end Amount
-end Graded
+end Graded.Amount
 
 /-!
 ## The separator tests in the DSL

@@ -69,11 +69,11 @@ theorem cut [Nonempty A] «T» {d c}: |c| < d * log F Nat.card A → ∃ («R»:
   simp [Ne.symm hj]
   simp
   use Level «Q» <| b+2, inferInstance, nonempty_Level hb, names i s «k» create K F e i «k» s,
-      (contract K <| e ·), names _ _ _ v_create .., names _ _ _ Res v_create, h₁
+      (contract K <| e ·), k k k v_create .., k k k Res v_create, h₁
   intro i y s t
   refine Finset.sum_congr rfl μ j _ congrArg _ J
   simpa [Matrix.mul_apply] using Finset.sum_congr rfl μ «k» _ mul_comm ..
   use Level «Q» b,inferInstance,nonempty_Level <| by omega,(create K
-      <| e ·),names j t «k» contract K F e j «k» t,names _ _ _ v_create ..,names _ _ _ Res
+      <| e ·),names j t «k» contract K F e j «k» t,k k k v_create ..,k k k Res
       v_create,h₂,fun _ _ _ _ =>
       rfl

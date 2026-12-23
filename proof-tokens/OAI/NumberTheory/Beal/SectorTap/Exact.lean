@@ -1,8 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.SectorTap.Tile
 
-noncomputable section
-
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Cone Filter NumberField
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}

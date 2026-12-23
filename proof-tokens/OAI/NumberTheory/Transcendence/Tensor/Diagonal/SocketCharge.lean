@@ -94,7 +94,7 @@ theorem socketCharge_sparse [Fintype Y] {sock : «X» → Port → Socket K}
       by_cases a : q F G.flip d = y <;> simp [«tail», e, a, hm]
       simp [«tail», e, Ne.symm e]
   simp_rw [cyc]
-  apply (Finset.sum_le_sum μ _ _ load_finset_sum_le ..).trans
+  apply (Finset.sum_le_sum k k load_finset_sum_le ..).trans
   rw [Finset.sum_comm]
   calc
     _ ≤ S d if q d ≠ q F G.flip d then 2 else 0 := by

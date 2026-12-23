@@ -185,7 +185,7 @@ theorem Step.attach [Finite I] [Nonempty I] (h : Step s t a b c) {p } (m : Mask 
   exact hy ..
   use μ x z e x |>.trans V e z symm, hm.2
   rintro ⟨hy, h⟩
-  use μ _ _ hy ..
+  use k k hy ..
   rw [hy .., m.diag]
   use hy ..
 
@@ -233,7 +233,6 @@ lemma Pays.lower: Pays I q → (∀ ⦃«u» a b⦄,a ∈ «u» → b ∈ «u» 
 
 /-! ### A common bound for arithmetic and local prices -/
 
-section
 variable {K : Type} [Field K] {v : AbsoluteValue K ℝ} {p : FlexPrice Plane v}
 section
 variable (p : FlexPrice Plane v)
@@ -313,7 +312,6 @@ theorem le_shared : s.Nonempty → ↑ M F width s w Real.log Fintype.card I ≤
   have g := push_le p <| Push.sh_wire (I := I) ha hb
   rwa [edge_price _ hw, price_val, WithBot.coe_le_coe, mul_le_mul_iff_left₀ log_two] at g
 
-end
 end Cap
 
 open Cap

@@ -12,8 +12,7 @@ Case splits combine potentially partial witnesses (`by_cases`, `cover`).
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 open scoped Classical
-variable {σ τ α β I : Type}
-variable {«S» : Signals σ} {«w» «k» l m}
+variable {σ τ α β I : Type} {«S» : Signals σ} {«w» «k» l m}
 /-! ### Parallel derivations -/
 
 theorem Makes.range [Finite I] {a : I → σ → Bool} (h : Q i Bit «w» «S» «k» <| a i) :
@@ -152,7 +151,7 @@ theorem Digits.pull {z } (h : Digits «w» «S» «k» z) (f : τ → σ) :
 theorem Codec.Easy.pull {c : Codec α} {x } (h : c.Easy «w» «S» «k» x) (f : τ → σ) :
     c.Easy «w» F S.pull f «k» (x <| f ·) := ν i h i |>.pull f
 
-section Comp
+section -- Comp
 variable {c : Codec τ} {y}
 /-- Composition. -/
 theorem Bit.comp {b } (h : Bit «w» c.src «k» b) (g : c.Easy «w» «S» l y) :
@@ -167,9 +166,9 @@ theorem Digits.comp {z } (h : Digits «w» c.src «k» z) (g : c.Easy «w» «S�
     Digits «w» «S» B M c.len l «k» (z <| y ·) := ν i h i |>.comp g
 theorem Codec.Easy.comp {d : Codec α} {x } (h : d.Easy «w» c.src «k» x) (g : c.Easy «w» «S» l y) :
     d.Easy «w» «S» B M c.len l «k» (x <| y ·) := ν i h i |>.comp g
-end Comp
+end -- Comp
 
-section CompWord
+section -- CompWord
 variable [Finite I] {«u» : σ → I → Bool}
 theorem Bit.comp_word {b } (h : Bit «w» F coords I «k» b)
     (g : Q i Bit «w» «S» l («u» · i)) :
@@ -180,7 +179,7 @@ theorem Test.rewire {«P» } : Test «w» F coords I «k» «P» → (Q i Bit «
   by
   intro h g
   simpa using Test.comp (c := Codec.word I) h g
-end CompWord
+end -- CompWord
 
 /-- Derivations on an image can be performed without a promise; some
 totalization of their promised outputs is obtained. -/
@@ -348,7 +347,7 @@ theorem easy_restrict_iff {f hf} {z : σ → β} :
     X c.restrict f hf Easy «w» «S» «k» z ↔ c.Easy «w» «S» «k» (f <| z ·) := Iff.rfl
 theorem easy_equiv_iff {e } {z : σ → β} :
     V c.equiv e Easy «w» «S» «k» z ↔ c.Easy «w» «S» «k» (e <| z ·) := Iff.rfl
-theorem Easy.val {p } {z } (h : c.subtype p |>.Easy «w» «S» «k» z) :
+theorem Easy.val {p z} (h : c.subtype p |>.Easy «w» «S» «k» z) :
     c.Easy «w» «S» «k» (z · |>.val) := h
 section
 variable (h : c.Fast «w» «k»)
@@ -414,7 +413,7 @@ theorem Fast.prod (h : c.Fast «w» «k») (g : d.Fast «w» l) : c.prod d |>.Fa
 
 /-! ### Array -/
 
-section Pi
+section -- Pi
 variable {A : I → Type} {e : Q i Codec F A i}
 @[simp] theorem len_pi [Fintype I] : V pi e len = S i V e i len := by
   change Nat.card (Σ i, V e i idx) = _
@@ -444,7 +443,7 @@ theorem Fast.pi (h : Q i e i |>.Fast «w» «k») : Codec.pi e |>.Fast «w» <| 
         rintro ⟨a,rfl⟩ i
         use a i
         rfl⟩
-end Pi
+end -- Pi
 
 /-! ### Option -/
 

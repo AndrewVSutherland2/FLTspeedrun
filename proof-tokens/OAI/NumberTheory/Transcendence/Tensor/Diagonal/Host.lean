@@ -27,8 +27,7 @@ data (no general machine model).
 -/
 
 noncomputable section
-namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
-namespace Scale
+namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
 open Codec
 variable (s : Scale)
 /-- Information supplied to a local tensor in addition to incident cables. -/

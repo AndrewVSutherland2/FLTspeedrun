@@ -10,7 +10,7 @@ namespace CPLift
 variable {p : ℕ} [Fact p.Prime] {«F» : Type}
 section
 variable [NormedField «F»] [IsAlgClosed «F»] [CompleteSpace «F»]
-variable («w» : PPlace K p) (e : K →+* «F») (he : Q x ‖e x‖ = w.place.abv x)
+  («w» : PPlace K p) (e : K →+* «F») (he : Q x ‖e x‖ = w.place.abv x)
 include he
 lemma algCl : ∃ f : PadicAlgCl p →+* «F», (Q x ‖f x‖ = ‖x‖) ∧ Q x f F w.embedding x = e x := by
   -- The closure of K inside the algebraic closure contains ℚp, by density of ℚ.
@@ -206,7 +206,6 @@ theorem cp_mem_O {x} : ‖x‖ ≤ 1 → L.cp i n x ∈ V L.lab i O := by
   exact Real.rpow_le_one F norm_nonneg _ hx V L.t_pos i le
 end
 
-section
 /-- p-adic shadows in the stage rings. Used within the closed unit ball.
 At fixed precision n, ring operations are respected modulo p^n. -/
 def sec (n : ℕ) (x : ℂ_[v.resPrime]) j  := L.red j <| L.cp j.1 n x

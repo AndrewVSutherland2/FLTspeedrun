@@ -1,7 +1,6 @@
 import OAI.NumberTheory.Primes
 -- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
-section
 noncomputable section
 open NumberField
 namespace OAI.NumberTheory.Beal.Jets

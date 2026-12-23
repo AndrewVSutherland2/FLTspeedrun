@@ -115,7 +115,7 @@ lemma wire_nonpos a b p v :
 
 abbrev wireBal a b := C.balance W Layout.wire a b «X» <| wire «X» K
 lemma wireBal_nonpos a b p : C.wireBal «X» a b p ≤ 0 :=
-  Finset.sum_nonpos μ _ _ mul_nonpos_of_nonneg_of_nonpos
+  Finset.sum_nonpos k k mul_nonpos_of_nonneg_of_nonpos
     V Arith.Place.weight_pos _ le <| C.wire_nonpos ..
 
 lemma wire_chain a d p n :

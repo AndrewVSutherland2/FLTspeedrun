@@ -9,10 +9,8 @@ release of OpenAI; Apache License 2.0; see LICENSE). Changed for this
 library including module mode and namespace.
 -/
 
-section
 namespace OAI.NumberTheory.Transcendence
 open MeasureTheory ProbabilityTheory Real Set
-section
 /-- The Gaussian normalization used for the mean width gives a segment of length two
 when its endpoints are the two unit vectors on the real line. -/
 theorem normalized_integral_abs_gaussianReal :

@@ -4,8 +4,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Filter NumberField Build
 namespace Build
-variable {K : Type} [Field K] [NumberField K] [IsGalois ℚ K]
-variable {v : FinPlace K} {κ : ℝ}
+variable {K : Type} [Field K] [NumberField K] [IsGalois ℚ K] {v : FinPlace K} {κ : ℝ}
 local notation "p" => v.resPrime.val
 def reindex (v : FinPlace K)  :=
   Equiv.ofBijective _ mk F emb_inj v emb_surj v
@@ -17,8 +16,7 @@ def ghost (s : Slot v.resPrime K) I (g : Strip b)  :=
       (listen «Z» b s.1 F V reindex v symm s.2 · |>.toAddMonoidHom)
   else ⊥
 
-variable {«Z» hκ b}
-variable {s : Slot v.resPrime K}
+variable {«Z» hκ b} {s : Slot v.resPrime K}
 local notation "L" => ghost «Z» hκ b
 lemma ghost_tracks (hs : s.1 ≤ b.shifts) I : Tracks <| L s I := by
   unfold ghost
@@ -53,7 +51,7 @@ def assemble (hC : Placed «Z» b «C») : Frame Z.series «P» b where
       (Eventually.of_forall ν j funext ν ω J)⟩
     change _ = listen «Z» b _ _ _ _
     rw [Finset.sum_apply, Finset.sum_apply, listen_sum]
-    exact Finset.sum_congr rfl μ _ _ mul_comm ..
+    exact Finset.sum_congr rfl k k mul_comm ..
   ghost_killed {s} hs I g := by
     rw [ghost, dite_eq_left hs, BProbe.pull_pull]
     let τ := reindex v |>.symm s.2

@@ -6,7 +6,6 @@ import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
 Part of the shifted crossing proof.
 -/
 
-section
 namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
 section -- Fermion/WickFields
 /-! # Normal-ordered fields and single contractions

@@ -1,5 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
+open scoped PointwiseFamily
 
 /-!
 # Soft maximum API
@@ -23,7 +24,6 @@ Highlights:
 * `continuous_soft`: continuity in the entries at fixed width.
 -/
 
-section
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis
 open Function
 /-! ## Exponential -/
@@ -139,7 +139,7 @@ lemma expBot_soft (hw : «w» ≠ 0) (c : I → WithBot ℝ) :
   by_cases h : «w» = 0
   simp [h, soft_zero, Finset.sup_eq_bot_iff]
   rw [soft, ite_eq_right h, scaleBot_eq_bot, logBot_eq_bot,
-      Finset.sum_eq_zero_iff_of_nonneg μ _ _ expBot_nonneg _]
+      Finset.sum_eq_zero_iff_of_nonneg k k expBot_nonneg _]
   simp
 
 @[simp] lemma soft_empty [IsEmpty I] «w» (c : I → WithBot ℝ) : soft «w» c = ⊥ := by simp
@@ -192,7 +192,7 @@ end
 
 /-! ## Iterated soft maximum -/
 
-variable {K : I → Type*} [Q i Fintype F K i]
+variable {K : I → Type*} [ΣK i Fintype K]
 lemma soft_sigma «w» (c : (Σ i, K i) → WithBot ℝ) :
     soft «w» c = soft «w» ν i soft «w» (c ⟨i, ·⟩) := by
   by_cases h : «w» = 0

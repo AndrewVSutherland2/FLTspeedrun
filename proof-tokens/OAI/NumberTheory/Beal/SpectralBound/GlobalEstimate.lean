@@ -74,7 +74,7 @@ theorem fee_archivePlus m H : X S.archivePlus m H «fee» = S.oldMarks.fee := by
   rw [archivePlus, archive, map_add, map_add, S.taps_taps _ |>.«fee»,
     S.reserve_taps _ _ _ |>.«fee», add_zero, add_zero]
 
-section Splice
+-- Splice
 open Cone
 /-- Take X-side from the first assignment and Z-side from the second. -/
 def splice (x y : S.P.Assign) : S.P.Assign
@@ -103,7 +103,6 @@ theorem splice_rel {I x x' y y' } : S.P.env.rel I x x' → S.P.env.rel I y y' �
 theorem swapZ_isIso : S.P.env.prod S.P.env |>.IsIso F S.P.env.prod S.P.env S.swapZ := by
   rw [Env.isIso_iff]
   constructor <;> exact fun _ _ _ h => mk G S.splice_rel h.1 h.2 S.splice_rel h.2 h.1
-end Splice
 end OAI.NumberTheory.Beal.Calibration.State
 
 namespace OAI.NumberTheory.Beal.SpectralBound
@@ -485,7 +484,7 @@ theorem bound (hp : PrimeEstimate.Result) {«C» } : Source s «C» → Calibrat
       <| (Rate.tendsto_zero («k» := -500) <| by decide).const_mul z.penalty
   filter_upwards [hcold z.U z.t z.width_lt z.t_lt z.flag_lt z.flag_add_lt
     z.small z.M z.M_pos] with r hr
-  have hLocal : tail g atTop ∀ {q } {A } [Fintype A]
+  have hLocal : tail g atTop ∀ {q A} [Fintype A]
     («S» : State s q A) {ε }, S.Regular g ε →
       ∀ {m }, OVal m → z.M ∣ m → Ready z «S» m F g.r 500000
   filter_upwards [Rate.big_r z.U, Rate.big_r z.low, Rate.big_r <| 2 / s.band.lo] with

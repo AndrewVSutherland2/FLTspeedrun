@@ -11,7 +11,6 @@ price of wires, and the cap argument will determine the width of every
 nonempty set from these prices.
 -/
 
-section
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Flat
 open OAI.NumberTheory.ExtendedRiemannHypothesis
@@ -39,7 +38,6 @@ lemma val_sh {K } [Field K] {«W» } («P» : Price «W» <| trivAV K) {s }
 
 /-! ### Dropping labels -/
 
-section
 variable {K : Type} [CommSemiring K] {s t I} [Fintype I]
   {a b}
 

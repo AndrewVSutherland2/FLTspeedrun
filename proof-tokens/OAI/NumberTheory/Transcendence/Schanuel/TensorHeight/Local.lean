@@ -138,7 +138,7 @@ end
 theorem entry {σ } (h : LocalBound F .inr σ v a) x :
     ‖σ.embedding <| v x‖ ≤ eK a :=
   by
-  apply le_of_sq_le_sq <| X Finset.single_le_sum (μ _ _ sq_nonneg _) F Finset.mem_univ x trans
+  apply le_of_sq_le_sq <| X Finset.single_le_sum (k k sq_nonneg _) F Finset.mem_univ x trans
       <| arch_iff _ |>.mp h
   positivity
 
@@ -179,10 +179,10 @@ theorem pi [DecidableEq Y] {«u» : Y → «X» → K} {b : Y → ℝ}
   | inl «w» =>
     intro
     rw [tpi_apply, map_prod, Real.rpow_sum_of_pos <| by norm_num]
-    exact Finset.prod_le_prod₀ (μ _ _ w.val.abv.nonneg _) μ y _ h ..
+    exact Finset.prod_le_prod₀ (k k w.val.abv.nonneg _) μ y _ h ..
   | inr  =>
     rw [LocalBound, archEu_tpi, Real.rpow_sum_of_pos <| by norm_num]
-    exact Finset.prod_le_prod₀ (μ _ _ archEu_nonneg ..) μ y _ h y
+    exact Finset.prod_le_prod₀ (k k archEu_nonneg ..) μ y _ h y
 end LocalBound
 
 section
@@ -211,7 +211,7 @@ theorem clear [NumberField K] (v : «X» → K) : ∃ z : K, z ≠ 0 ∧ Integra
 
 omit [Fintype «X»] in
 theorem IntegralEntries.pow (h : IntegralEntries v) n :
-    IntegralEntries <| tpow v n := k IsIntegral.prod _ μ _ _ h _
+    IntegralEntries <| tpow v n := k IsIntegral.prod _ k k h _
 end
 
 omit [Fintype «X»] in

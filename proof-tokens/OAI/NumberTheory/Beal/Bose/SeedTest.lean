@@ -1,6 +1,7 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Bose.RadialBounds
 import OAI.NumberTheory.Beal.Bose.ResidueLabels
+open scoped PointwiseFamily
 
 noncomputable section
 
@@ -9,8 +10,8 @@ open Cone ProbeCalculus Profile Filter
 variable {«B»} [Field «B»] [CharZero «B»] {p}
 section
 variable {L : LocalModel «B» p} {I : Sector} {h s t}
-  {«X» Y : ι «B» → Type} [Q i Finite F «X» i] [Q i Nonempty F «X» i]
-variable [Q i Finite F Y i] [Q i Nonempty F Y i]
+  {«X» Y : ι «B» → Type} [ΣK i Finite «X»] [ΣK i Nonempty «X»]
+variable [ΣK i Finite Y] [ΣK i Nonempty Y]
   {f g : Q i «X» i → L.R i} {r}
 theorem request_congr (he : tail i F U «B» Q z f i z = g i z) :
     request L I f h s = request L I g h s :=
@@ -114,14 +115,14 @@ end
 section
 open Real Topology
 variable [Costs] (L : LocalModel «B» p) {h s : ℝ}
-  {«G» : ι «B» → Type} [Q i Finite F «G» i] [Q i AddCommGroup F «G» i]
+  {«G» : ι «B» → Type} [ΣK i Finite «G»] [ΣK i AddCommGroup «G»]
   {m : ℕ}
-section Lower
+section -- Lower
 open BoseSlice Finset
 variable (I) (f : Q i «G» i →+ L.R i)
   {x : Q i Fin m → L.R i}
 variable (hx : tail i F U «B» Q j x i j ∈ Set.range F f i)
-variable (hsep : tail i F U «B» Pairwise μ j «k» L.av (L.lift i G x i j - L.lift i G x i «k») = 1)
+  (hsep : tail i F U «B» Pairwise μ j «k» L.av (L.lift i G x i j - L.lift i G x i «k») = 1)
 include hx hsep
 theorem testPrice_lower : OVal m → OVal h → OVal s → boseCost M I.mass h s - boseCost M I.mass h
     M m s ≤ testPrice L I (f ·) h s :=
@@ -142,7 +143,7 @@ theorem testPrice_lower : OVal m → OVal h → OVal s → boseCost M I.mass h s
   rw [Read.cost_tap_id_atom_up hh.le, sum_const, ← map_nsmul] at hfin
   rw [← Asymptotic.const_le ]
   simpa [add_comm] using hfin
-end Lower
+end -- Lower
 
 open Seed
 omit [Costs] in
@@ -174,7 +175,7 @@ theorem tends_pot h (hs : OVal s) :
       apply le_of_tendsto' <| tendsto_const_nhds.sub <| tends_tail p _ hs
       intro n
       exact testPrice_lower L I (k AddMonoidHom.id _)
-        (.of_forall μ _ _ .intro _ rfl)
+        (.of_forall k k .intro _ rfl)
         W eventually_sep L G L.teich_mem emb n Res L.teich_sep
             F NeZero.pos _ hh hs) (pot_le L · h hs)
 
@@ -230,7 +231,7 @@ open Real Topology Seed
 variable (L : LocalModel «B» p) (I : Sector) {h s : ℝ}
   {A : Type} [Field A] [CharZero A] [IsAlgClosed A]
   (emb : A →+* «B»)
-section Slot
+section -- Slot
 variable [Costs] (n)
 section
 variable (i) (z : Fin <| q p n)
@@ -240,12 +241,11 @@ end
 
 /-! ## Revealing the duplicate label -/
 
-section Bit
+section -- Bit
 variable {m : ℕ} [NeZero m]
 def bit (z : Fin m)  := decide <| z = 0
 def feeB (m : ℕ) (b : Bool)  := -log (if b then m⁻¹ else 1 - (m : ℝ)⁻¹)
 
-section
 omit [Costs]
 
 theorem fee_bound : 1 < m → Z h → (Read.tap F up h k bit :
@@ -256,7 +256,7 @@ theorem fee_bound : 1 < m → Z h → (Read.tap F up h k bit :
     F up h 0 etype _
     <| .of_forall names _ a _ (by
       apply (Finset.sum_le_sum_of_subset_of_nonneg F Finset.subset_univ a
-        names _ _ _ exp_pos _ |>.le).trans
+        k k k exp_pos _ |>.le).trans
       simp [feeB, -Real.log_inv, exp_log (sub_pos.mpr <| inv_lt_one_of_one_lt₀
           <| by exact_mod_cast hm :
         OVal 1 - (m:ℝ)⁻¹),exp_log <| show OVal (m:ℝ)⁻¹ by positivity] : ∑ b ∈ a,exp (-feeB m b) ≤ 1)
@@ -277,8 +277,7 @@ theorem fee_bound : 1 < m → Z h → (Read.tap F up h k bit :
   exact ha.weaken <| Asymptotic.const_le.mpr <| mul_le_mul_of_nonneg_right
     G mul_le_of_le_one_left hh I.mass_le_one <| add_nonneg G negMulLog_nonneg h₀ hm'
     <| negMulLog_nonneg F sub_nonneg.mpr hm' <| sub_le_self _ h₀
-end
-end Bit
+end -- Bit
 
 /-- Gap bound for the slot with a duplicate unit. -/
 theorem slot_bound : OVal h → OVal s → L.pot I h s ≤ testPrice L I W slotLabel L emb n h s +
@@ -364,7 +363,7 @@ theorem tends_slot : OVal h → OVal s → Tendsto (ν n testPrice L I
   simpa   using
     tendsto_const_nhds (x := L.pot ..).sub
       <| tends_tail p h hs |>.add <| V tends_bitFee.comp F tends_q p const_mul h
-end Slot
+end -- Slot
 
 /-! ## Passing from one slot to the product seed -/
 
@@ -400,14 +399,14 @@ theorem ask_seed [Costs] h b : OVal s → (L.ask I 0 F up h s).«cap» 0 ≤
   let e : «X» j × Y ≃ Seed b := Equiv.piSplitAt .. |>.symm
   let r (y : Y) := ∏ «k», slot A F y «k»
   have hr y : IsOfFinOrder <| r y :=
-    Finset.prod_induction _ IsOfFinOrder (μ _ _ IsOfFinOrder.mul) (by simp)
-      μ _ _ slot_finOrder ..
+    Finset.prod_induction _ IsOfFinOrder (k k IsOfFinOrder.mul) (by simp)
+      k k slot_finOrder ..
   have he z : Seed.value A F e z = slot A z.1 * r z.2
   rw [Seed.value_eq, Fintype.prod_eq_mul_prod_subtype_ne ..]
   exact congrArg (ν «w» slot A «w».1 * r «w».2) <| Equiv.piSplitAt .. |>.apply_symm_apply z
   rw [(by
     rw [testPrice, testPrice, ← Read.cost_comap <| iso_atom I
-        k e, comap_request, request_congr <| .of_forall μ _ _ rfl] : testPrice L I
+        k e, comap_request, request_congr <| .of_forall k k rfl] : testPrice L I
         W seedLabel L emb b h s = testPrice L I (μ x x_1 seedLabel L emb b x <| e x_1) h s)]
   apply testPrice_recover hs  μ i y L.red i <| emb (r y)⁻¹
   apply eventually_all.mpr

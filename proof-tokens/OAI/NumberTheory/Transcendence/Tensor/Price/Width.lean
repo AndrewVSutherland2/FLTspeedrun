@@ -61,7 +61,7 @@ lemma diag (h «u» v g : Vec «k» m) : left h «u» + right h v + top g = 0 �
       apply (Finset.sum_le_sum μ i _ b i).trans_lt
       simp
 
-    rw [Finset.sum_eq_zero_iff_of_nonneg μ _ _ sq_nonneg _] at eq0
+    rw [Finset.sum_eq_zero_iff_of_nonneg k k sq_nonneg _] at eq0
     constructor <;> intro i
     all_goals
       have hg := sq_eq_zero_iff.mp <| eq0 _ <| Finset.mem_univ i

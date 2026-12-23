@@ -199,7 +199,7 @@ lemma lag {δ } : OVal δ → b ≤ a - δ → a ≤ h → P.defect w Probe.tap 
     have h₄ := cost_int_of_le K hf.radial F .const _ <| hb'.trans <| sub_le_self _ hd.le
     unfold cost
     rw [← integral_sub h₁ h₂, ← integral_sub h₃ h₄]
-    exact integral_le K F h₁.sub h₂ F h₃.sub h₄ μ _ _ layer_pt hf.anti hu hs.le hd.le
+    exact integral_le K F h₁.sub h₂ F h₃.sub h₄ k k layer_pt hf.anti hu hs.le hd.le
 
 lemma cap_le : Span a f «P» → P.cap F up a ≤ L (cost K G clip a f k a) := by
   intro hf
@@ -216,8 +216,8 @@ lemma cap_le : Span a f «P» → P.cap F up a ≤ L (cost K G clip a f k a) := 
   simpa using X @tendsto_id ℝ F 𝓝 0 const_sub a
   have hb' := hl.eventually <| le_mem_nhds hb
   apply le_const_of_tendsto (tendsto_cost _ hf.radial
-    (hb'.mono μ δ hd mk measurable_const μ _ _ hd)
-    μ _ _ hl.const_sub _ |>.max tendsto_const_nhds) _
+    (hb'.mono μ δ hd mk measurable_const k k hd)
+    k k hl.const_sub _ |>.max tendsto_const_nhds) _
   exact hb'.and self_mem_nhdsWithin |>.mono μ _ hd hf.lag hd.2 hd.1 le_rfl
 
 include hf in
@@ -315,7 +315,7 @@ lemma congr : Rep a f «P» → (Q r OVal r → f r = g r) → Rep a g «P» := 
   use e, he, μ r hr he' r hr |>.trans <| h r hr
 
 lemma atom (hs : OVal s) : Rep a W line a b s <| p a b s :=
-  receipt _ F .atom hs μ _ _ congrFun (funext ν r by rw [clip, line, bend, div_eq_mul_inv]) _
+  receipt _ F .atom hs k k congrFun (funext ν r by rw [clip, line, bend, div_eq_mul_inv]) _
 lemma sup : Rep a f «P» → Rep a g «R» → Rep a (f ⊔ g) («P» ⊔ «R») := by
   rintro ⟨_, he, he'⟩ ⟨_, hj, hj'⟩
   exact receipt _ G .hi he hj by

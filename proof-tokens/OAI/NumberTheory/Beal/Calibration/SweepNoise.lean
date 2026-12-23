@@ -43,7 +43,7 @@ theorem noiseBound (hs : s.Valid g) (hp : PrimeOK g v)
     let «B» i: s.OnBoth _ L:= Finset.univ.sup ν a Read.tapMod s.P.angle.cut s.base 0
         (s.mix F tile v i · a)
     refine Read.bound_finset_sup («S» := «B») J |>.mono le_rfl
-      <| Finset.sup_le μ _ _ Finset.sup_le μ _ _ basal_supply L _
+      <| Finset.sup_le k k Finset.sup_le k k basal_supply L _
     intro i _
     rw [← s.P.angle.mass_mid]
     refine hEnt L F residual hs  J

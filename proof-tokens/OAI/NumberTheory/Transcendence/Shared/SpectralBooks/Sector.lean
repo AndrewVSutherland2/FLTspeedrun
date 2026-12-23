@@ -8,7 +8,6 @@ at equal times, the interpolating sector has seminorm geometry.
 See `sectorMap_triangle_seminorm`.
 -/
 
-section
 namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks
 
 section -- OAI/Geometry/HyperbolicGroups/Basic
@@ -120,7 +119,7 @@ lies in the parameter domain, so Busemann convexity compares the two speeds.
 open Set Filter
 open scoped Topology
 variable {«X» «E» : Type*} [PseudoMetricSpace «X»] [NormedAddCommGroup «E»] [NormedSpace ℝ «E»]
-variable {«C» : Set «E»} (H : «E» → «X»)
+  {«C» : Set «E»} (H : «E» → «X»)
     (hseg : Local p «C» Local q «C» ∀ t : ℝ, t ∈ Icc 0 1 →
       dist F H p F H (C 1 t • p + t • q) = t * dist F H p F H q)
     (hcon : Local z «C» Local p «C» Local q «C» ∀ t : ℝ, t ∈ Icc 0 1 →
@@ -221,7 +220,7 @@ theorem convex_seminorm_of_affine : Convex ℝ «C» → V interior «C» Nonemp
   exact (rep G hint q hq G hint p hp F sub_pos.mpr ht.2 _ <| by module).symm
 end
 
-section -- SectorTriangle
+-- SectorTriangle
 /-! # The seminorm on the parameter triangle of a bounded sector -/
 
 open Set

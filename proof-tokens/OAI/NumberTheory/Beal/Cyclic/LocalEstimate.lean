@@ -1,6 +1,5 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cyclic.Directions
-noncomputable section
 namespace OAI.NumberTheory.Beal
 variable {p : ℕ} [Fact p.Prime]
 /-- Slope estimate from the jet Wronskian. -/
@@ -18,8 +17,7 @@ theorem JBound.of_wronskian {x y b d } : VExact p x b → VBound p y b → d ≤
   have hf := hx.coe.inv.pow 2 |>.bound.mul <| h j
   grind [Nat.cast_ofNat, mul_neg, neg_add_cancel_left, PadicComplex.coe_eq, map_inv₀]
 
-namespace Cyclic
-namespace Shape
+namespace Cyclic.Shape
 open Spectral
 variable {«w» z : PadicAlgCl p} {t D g}
 

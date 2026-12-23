@@ -35,7 +35,7 @@ opaque setup : { _c : CommRing <| «W» p s «R» //
     letI := _c
     (∀ x y : «W» p s «R», mathEquiv B x y = mathEquiv x + mathEquiv y) ∧
     ∀ x y : «W» p s «R», mathEquiv M x y = mathEquiv x * mathEquiv y } :=
-  ⟨mathEquiv.commRing, μ _ _ rfl, μ _ _ rfl⟩
+  ⟨mathEquiv.commRing, k k rfl, k k rfl⟩
 
 instance : CommRing <| «W» p s «R» := setup.val
 

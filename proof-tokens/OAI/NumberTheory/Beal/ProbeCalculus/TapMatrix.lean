@@ -1,7 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.SectorTap.Basic
 
-noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus.World
 open NumberField Matrix
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}

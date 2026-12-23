@@ -1,5 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
@@ -7,8 +8,8 @@ variable {ι} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
   {«X» Y «Z» : ι → Type}
   {A : Q i Env F «X» i} {«B» : Q i Env F Y i} {«C» : Q i Env F «Z» i}
   {I : Sector} {b}
-  {D : ι → Type} [Q i Finite F D i] [Q i Nonempty F D i]
-  {H : ι → Type} [Q i Finite F H i] [Q i Nonempty F H i]
+  {D : ι → Type} [ΣK i Finite D] [ΣK i Nonempty D]
+  {H : ι → Type} [ΣK i Finite H] [ΣK i Nonempty H]
   {Γ : Ctx L D} {Δ : Ctx L H}
 section
 /-- A raw demand. -/
@@ -24,14 +25,14 @@ def semantics A (p : ProbeRequest L «X») («W» : World L) (x : W.Val «X»)  
 abbrev join (p q : ProbeRequest L «X») : ProbeRequest L «X» :=
   receipt _ F p.P.prod q.P μ i x (p.f i x, q.f i x)
 abbrev empty (L : Series «u») «X» : ProbeRequest L «X» :=
-  receipt _ F Raw.tap 0 μ _ _ ()
+  receipt _ F Raw.tap 0 k k ()
 end ProbeRequest
 
 def Read (L : Series «u») {«X» : ι → Type} (A : Q i Env <| «X» i)
     [Q i Finite <| «X» i] [Q i Nonempty <| «X» i]  :=
   ↥(Set.range <| ProbeRequest.semantics (L := L) A)
 
-variable [Q i Finite F «X» i] [Q i Nonempty F «X» i]
+variable [ΣK i Finite «X»] [ΣK i Nonempty «X»]
   {«R» «S» : Read L A} {p q : ProbeRequest L «X»} {x}
 def World.Sees («W» : World L) («R» : Read L A) (x : W.Val «X»)  := «R».1 «W» x
 
@@ -108,7 +109,7 @@ end World
 
 theorem Read.mk_empty : «mk» A G ProbeRequest.empty L «X» = ⊥ := rfl
 theorem Read.mk_join : «mk» A F p.join q = «mk» A p ⊔ «mk» A q :=
-  ext names _ _ _ World.sees_join.trans World.sees_sup.symm
+  ext k k k World.sees_join.trans World.sees_sup.symm
 end
 
 /-! ### Evaluation in a context -/
@@ -128,7 +129,7 @@ variable {p q : ProbeRequest L «X»}
 theorem Ctx.request_ext (Γ : Ctx ..) (p : ProbeRequest L «X») (x : Q i D i → «X» i) :
     Γ.Ext G Γ.request p x k Prod.fst := att_ext ..
 
-variable [Q i Finite F «X» i] [Q i Nonempty F «X» i]
+variable [ΣK i Finite «X»] [ΣK i Nonempty «X»]
   {«R» «S» «T» R' S' : Read L A} {d e : Asymptotic «u»}
   {x : Q i D i → «X» i}
 /-- Evaluation. Canonical only on assignments. -/
@@ -348,7 +349,7 @@ theorem Ctx.Assigns.typed {x } (hx : Γ.Assigns A x)
 abbrev ProbeRequest.comap (p : ProbeRequest L «X») (f : Q i Y i → «X» i) : ProbeRequest L Y :=
   .«mk» _ p.P μ i y p.f i <| f i y
 
-variable [Q i Finite F Y i] [Q i Nonempty F Y i]
+variable [ΣK i Finite Y] [ΣK i Nonempty Y]
 def Read.comap («R» : Read L A) (f : Q i Y i → «X» i)  := «mk» «B» <| R.rep.comap f
 
 namespace World
@@ -416,4 +417,4 @@ theorem cost_comap {f: Q i Y i ≃ «X» i} (hf: tail i «u» V «B» i IsIso F 
     simp
     apply le_antisymm <;> apply Body.tap_mono
     exact names _ _ h f i |>.injective h
-    exact μ _ _ congrArg _ : Ctx.base .. |>.Iso ..).eval «R» k id
+    exact k k congrArg _ : Ctx.base .. |>.Iso ..).eval «R» k id

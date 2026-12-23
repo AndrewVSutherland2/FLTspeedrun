@@ -1,6 +1,5 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
-noncomputable section
 namespace OAI.NumberTheory.Beal.ArchApprox
 open NumberField Module Filter
 open scoped ComplexConjugate Topology

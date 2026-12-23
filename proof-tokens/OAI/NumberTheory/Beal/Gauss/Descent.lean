@@ -11,10 +11,9 @@ coefficients needn't belong to it. Weight-descent code adapted from
 `OAI.NumberTheory.ExtendedRiemannHypothesis/Price/Descent.lean`.
 -/
 
-noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss
 open OAI.NumberTheory.ExtendedRiemannHypothesis NumberField OAI.NumberTheory.Transcendence.Arith
-open OAI.NumberTheory.Transcendence.Tensor
+  OAI.NumberTheory.Transcendence.Tensor
 open scoped BigOperators
 variable {A K «E» «X» : Type} [Field K] [NumberField K] [Field «E»] [NumberField «E»]
   [Field A] [CharZero A] [Algebra.IsAlgebraic ℚ A]

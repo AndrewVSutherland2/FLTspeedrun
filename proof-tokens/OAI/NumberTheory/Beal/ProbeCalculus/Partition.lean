@@ -153,4 +153,3 @@ theorem Split.dot (h : I.Split «J» K) a : I.dot a = J.dot a + K.dot a :=
   h.width ..
 theorem Partition.mass (h : I.Partition p) : I.mass = ∑ «J» ∈ p, J.mass :=
   h.sum _ fun _ _ _ s => s.mass
-end OAI.NumberTheory.Beal.Cone.Sector

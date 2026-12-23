@@ -147,7 +147,7 @@ def score := ∑ᶠ v : {v // Admissible x i v}, weights v.val
 end
 theorem weight_abs («u» : Plan s) : |weight «u»| ≤ 1 := by
   apply map_prod absHom («u» · |>.body.wt.val) Finset.univ |>.le.trans
-  apply Finset.prod_le_one₀ μ _ _ abs_nonneg _
+  apply Finset.prod_le_one₀ k k abs_nonneg _
   intro a _
   change |(«u» a).body.wt.val| ≤ 1
   grind
@@ -243,8 +243,7 @@ end
 
 /-! ## Complexity -/
 
-variable {σ «w» «k»} {«S» : Signals σ}
-variable {h «u»}
+variable {σ «w» «k»} {«S» : Signals σ} {h «u»}
 theorem easy_letters: s.headerCodec.Easy «w» «S» «k» h → V planCodec s Easy «w» «S» «k» «u» →
     X blockCodec _ F letterCodec s Easy «w» «S» u «k» ν a letters F h a <| «u» a :=
   by

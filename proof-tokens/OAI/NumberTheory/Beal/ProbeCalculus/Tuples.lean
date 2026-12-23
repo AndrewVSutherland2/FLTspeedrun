@@ -1,15 +1,15 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
+open scoped PointwiseFamily
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Cone Filter
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
-section Prod
+section -- Prod
 variable {«X» Y : ι → Type}
   {A : Q i Env F «X» i} {«B» : Q i Env F Y i}
-variable [Q i Finite F «X» i] [Q i Nonempty F «X» i]
-variable [Q i Finite F Y i] [Q i Nonempty F Y i]
+variable [ΣK i Finite «X»] [ΣK i Nonempty «X»] [ΣK i Finite Y] [ΣK i Nonempty Y]
 variable {z}
 theorem World.sees_left {«R» : Read L A} :
     W.Sees F R.left «B» z ↔
@@ -47,8 +47,8 @@ theorem Read.prod_tap_id a :
   use mk h₁ h.2.map _
   use h₂
   exact h.2.map _
-end Prod
-section Pi
+end -- Prod
+section -- Pi
 variable {κ} [Fintype κ] {«X» : κ → ι → Type}
 variable [R j i Finite G «X» j i] [R j i Nonempty G «X» j i]
   {A : R j i Env G «X» j i}
@@ -78,7 +78,7 @@ theorem Read.cost_tap_id_pi a :
   simp  [World.sees_pi, World.sees_tap, hx, World.assigns_pi.mp hx,
     World.known_pi, true_and, id_eq]
   rw [← auxLemma, pi_cost]
-end Pi
+end -- Pi
 
 theorem Read.cost_tap_id_atom_up {I «X» } [Finite «X»] [Nonempty «X»]
     {h } : Z h → (tap F up h k id : Read L k Env.atom I «X»).cost =

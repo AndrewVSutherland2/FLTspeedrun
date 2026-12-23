@@ -7,7 +7,7 @@ section
 open Cone Profile ProbeCalculus MeasureTheory Filter Set
 open scoped Topology ENNReal
 variable {«B» : Type} [Field «B»] [CharZero «B»] {«p» : Nat.Primes}
-variable {«L» : LocalModel «B» «p»} {I «J» : Sector} {«S» : Shape}
+  {«L» : LocalModel «B» «p»} {I «J» : Sector} {«S» : Shape}
 open «G»
 section
 abbrev layer («L» : LocalModel «B» «p») (D : Cut) «S» (a : ℝ) (f : ℝ → ℝ) : L.Screen D.I «S» :=
@@ -84,20 +84,20 @@ lemma raster_cap :
 lemma raster_sup (hg : Radial a g) : K a f ⊔ K a g = K a (f ⊔ g) := by
   have hs : Radial a <| f ⊔ g := hf.sup hg
   apply Probe.eq_of_len <| sup_le
-    (raster_mono hf hs μ _ _ le_max_left ..)
-    <| raster_mono hg hs μ _ _ le_max_right ..
+    (raster_mono hf hs k k le_max_left ..)
+    <| raster_mono hg hs k k le_max_right ..
   apply sub_left_inj  |>.mp
   rw [← Probe.defect, raster_defect hf hg, cost_eq_sub ΣK ν hf hg,
     map_sub, ← raster_cap' hs, ← raster_cap' hg, Probe.cap, Probe.cap, sub_sub_sub_cancel_right]
 
 lemma raster_inf (hg : Radial a g) : K a f ⊓ K a g = K a (f ⊓ g) := by
   have hs  := hf.inf hg
-  have hl : K a _ ≤ K a f := raster_mono hs hf μ _ _ min_le_left ..
+  have hl : K a _ ≤ K a f := raster_mono hs hf k k min_le_left ..
   symm
-  apply Probe.eq_of_len <| le_inf hl <| raster_mono hs hg μ _ _ min_le_right ..
+  apply Probe.eq_of_len <| le_inf hl <| raster_mono hs hg k k min_le_right ..
   apply sub_right_inj (a := K a f |>.len).mp
   rw [← Probe.defect_of_ge hl, ← Probe.defect_eq_sub_inf, raster_defect hf hs, raster_defect hf hg]
-  exact congrArg _ <| cost_congr _ μ _ _ by
+  exact congrArg _ <| cost_congr _ k k by
     grind [Pi.inf_apply, sub_self, max_assoc, max_self]
 end
 
@@ -173,8 +173,8 @@ lemma interp_layer {D a b m f g h t }
   use hj.raise <| min_le_left ..
   rw [← layer_raise hj <| min_le_left ..]
   apply psup <| fit hj d
-    (μ _ _ min_le_right .. |>.trans <| min_le_left ..)
-    μ _ _ min_le_right .. |>.trans <| min_le_right ..
+    (k k min_le_right .. |>.trans <| min_le_left ..)
+    k k min_le_right .. |>.trans <| min_le_right ..
   obtain ⟨r, ea, eb, em, hr⟩ :=
     (hf.near.and <| hg.near.and <| hh.near.and self_mem_nhdsWithin).exists
   have hm := hle r hr
@@ -207,8 +207,8 @@ end
 open OAI.NumberTheory.Beal.LocalModel.G Cone Profile ProbeCalculus MeasureTheory Filter Set
 open scoped Topology ENNReal
 variable {«B» : Type} [Field «B»] [CharZero «B»] {«p» : Nat.Primes}
-variable {«L» : LocalModel «B» «p»} {I «J» : Sector} {«S» : Shape}
-variable {a b h «k» s t : ℝ} {c : «B»} {f g : ℝ → ℝ} [Bose]
+  {«L» : LocalModel «B» «p»} {I «J» : Sector} {«S» : Shape}
+  {a b h «k» s t : ℝ} {c : «B»} {f g : ℝ → ℝ} [Bose]
 namespace H
 def transferred «k» (f g : ℝ → ℝ) r := min F f r <| g r + «k» / r
 
@@ -218,7 +218,7 @@ lemma radial_transferred (hk : Z «k») (hf : Radial a f) (hg : Radial a g) :
   hf.of_le w hf.measurable.min hg.measurable.add F measurable_const.div measurable_id'
     (μ _ hr le_min F hf.le hr
       <| hg.le hr |>.trans <| le_add_of_nonneg_right <| div_nonneg hk hr.le)
-    μ _ _ min_le_left ..
+    k k min_le_left ..
 end H
 open H
 local notation "K" => L.raster I «S»
@@ -236,7 +236,7 @@ lemma eventual_transfer : Score «L» c «k» → OVal s → Measurable f → (Q
   have ht := radial_transferred hc.nonneg he' <| localVal
   rw [(by
     have h := radial_transferred hc.nonneg he' localVal
-    have hl : K _ _ ≤ K _ _ := raster_mono h he' μ _ _ min_le_left ..
+    have hl : K _ _ ≤ K _ _ := raster_mono h he' k k min_le_left ..
     symm
     apply Probe.eq_of_len
     rw [Probe.le_transfer_iff _ _ _ <| tap_le_raster localVal, raster_pull h le_rfl hc]
@@ -251,7 +251,7 @@ lemma eventual_transfer : Score «L» c «k» → OVal s → Measurable f → (Q
     have := localVal |>.le hr
     grind : X K _ _ transfer W sc «L» «S» c G K _ _ = K _ W transferred «k» _ _),raster_raise ht ha]
   apply raster_congr F ht.raise ha <| hd.of_le w hd.measurable.min measurable_const.max hm
-      (μ _ hp le_min F hd.le hp <| le_max_left ..) μ _ _ min_le_left ..
+      (μ _ hp le_min F hd.le hp <| le_max_left ..) k k min_le_left ..
   intro r hp
   simp only [Pi.inf_apply, transferred, line, bend]
   rw [← max_add_add_right, sub_add_cancel, sup_inf_left, ← max_assoc .., max_eq_left ha]
@@ -290,8 +290,7 @@ namespace OAI.NumberTheory.Beal.LocalModel.H
 open OAI.NumberTheory.Beal.LocalModel.G Cone Profile ProbeCalculus MeasureTheory Filter Set
 open scoped Topology ENNReal
 variable {«B» : Type} [Field «B»] [CharZero «B»] {«p» : Nat.Primes}
-variable {«L» : LocalModel «B» «p»} {I «J» : Sector} {«S» : Shape}
-variable {«T» : Shape} {a d : ℝ} {f : ℝ → ℝ}
+  {«L» : LocalModel «B» «p»} {I «J» : Sector} {«S» : Shape} {«T» : Shape} {a d : ℝ} {f : ℝ → ℝ}
 def re d (f : ℝ → ℝ) r := f <| d * r
 lemma re_line a b s d : re d W line a b s = line a b cap s d := by
   funext
@@ -520,4 +519,4 @@ lemma raster_pull_bilin_le {«V» } (hf : Radial a f) (g : Shape.Bilin «V» ..)
   intro «k» hk
   obtain ⟨_, h⟩ := exists_score «L» hk
   rw [div_one]
-  exact ⟨_, _, h, h, Eventually.of_forall μ _ _ g.scale_r ..⟩
+  exact ⟨_, _, h, h, Eventually.of_forall k k g.scale_r ..⟩

@@ -118,7 +118,7 @@ theorem SignExpansion.pull {b} («k» : SignExpansion «M» b) (e : «X» ≃ Y)
 
 theorem tint_subsingleton [Subsingleton «X»] : SignExpansion L 1 := by
   intro I _ f
-  refine ⟨Function.const _ 1, μ _ _ 1, by simp, ν j mk F L.pure_const _ J⟩
+  refine ⟨Function.const _ 1, k k 1, by simp, ν j mk F L.pure_const _ J⟩
   rcases isEmpty_or_nonempty «X»
   simp
   let : Unique «X» := mk F .«mk» Classical.ofNonempty k Subsingleton.elim ..

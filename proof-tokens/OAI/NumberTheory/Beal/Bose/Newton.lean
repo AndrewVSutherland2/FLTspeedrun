@@ -44,7 +44,7 @@ theorem lower {d s t } : OVal d → OVal s → OVal m → (∀ n D [Nonempty <| 
   have := NeZero.mk hm.ne'
   rw [boseCost_sub_nat hd.le hs hm, ← Fin.sum_univ_eq_sum_range, mul_comm d,
     ← le_div_iff₀ hd,
-      log_le_iff_le_exp <| Finset.sum_pos (μ _ _ exp_pos _) Finset.univ_nonempty,
+      log_le_iff_le_exp <| Finset.sum_pos (k k exp_pos _) Finset.univ_nonempty,
     ← div_le_one <| exp_pos _]
   apply slow (m := m)
   intro n

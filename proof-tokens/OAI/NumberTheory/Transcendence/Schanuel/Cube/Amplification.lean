@@ -123,7 +123,7 @@ lemma Ready.lower (ok : Ready c A r) (q : Price K <| Sites ..) (h : c.Near <| q.
       <| «J» ι .. * B w baseline q.pull Sum.inl F c.price c.T with cheap|expensive
   apply le_trans _ <| add_le_add F expense_ge q <| auxLemma ok q h cheap
   simpa [← mul_add] using mul_le_mul_of_nonneg_left (by linarith  ) <| by positivity
-  refine le_add_of_le_of_nonneg G le_trans J expensive <| sum_nonneg μ _ _ q.nonneg _
+  refine le_add_of_le_of_nonneg G le_trans J expensive <| sum_nonneg k k q.nonneg _
   apply mul_le_mul_of_nonneg_left
   linarith
   positivity
@@ -175,7 +175,7 @@ lemma wins (c : Challenge K ι) : c.Won := by
   intro «X» p f g «W» hW
   exact move .. |>.trans <| add_le_add le_rfl <| mul_le_mul_of_nonneg_left
     F X single_le_sum (μ x _ nn x) hW trans Res le_max_left
-    <| sum_nonneg μ _ _ p.d_nonneg ..
+    <| sum_nonneg k k p.d_nonneg ..
   rw [← div_le_iff₀' <| pow_pos c.pos _]
   exact le_max_right ..
   use c.outline r

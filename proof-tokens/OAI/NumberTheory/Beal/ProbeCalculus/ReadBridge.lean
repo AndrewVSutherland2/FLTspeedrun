@@ -1,23 +1,22 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.ReadInterpolation
 import OAI.NumberTheory.Beal.ProbeCalculus.ProbeAngular
+open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
 section
 open scoped Classical
 variable {ι κ : Type} («u» : Ultrafilter ι) {v : Ultrafilter κ} {L : ι → Series v}
-variable {«X» Y : ι → κ → Type} {A : R i j Env G «X» i j} {«B» : R i j Env G Y i j}
+  {«X» Y : ι → κ → Type} {A : R i j Env G «X» i j} {«B» : R i j Env G Y i j}
 section
 abbrev ProbeRequest.pack (p : Q i ProbeRequest F L i <| «X» i) :
     ProbeRequest G Series.pack «u» L ν z «X» z.1 z.2 :=
   ⟨_, Raw.pack «u» (p · |>.«P»), ν z p z.1 |>.f z.2⟩
 
 namespace Ctx
-variable {«u»}
-variable {D : ι × κ → Type} [Q z Finite F D z] [Q z Nonempty F D z]
-variable {Γ : Ctx G Series.pack «u» L D} {Δ : Q i Ctx F L i (ν j D (i,j))}
-variable {x : Q z D z → «X» z.1 z.2}
+variable {«u»} {D : ι × κ → Type} [Q z Finite F D z] [Q z Nonempty F D z]
+  {Γ : Ctx G Series.pack «u» L D} {Δ : Q i Ctx F L i (ν j D (i,j))} {x : Q z D z → «X» z.1 z.2}
 def Slices (Γ : Ctx G Series.pack «u» L D) (Δ : Q i Ctx F L i ν j D (i,j))  :=
   tail i «u» Q j Γ.A _ = V Δ i A j ∧ Γ.b (i,j) = V Δ i b j
 section
@@ -33,7 +32,7 @@ theorem Slices.charge p
     Γ.charge G ProbeRequest.pack «u» p x =
       Asymptotic.pack «u» v ν i Δ i |>.charge F p i ν j x _ := by
   have hs : ProbeRequest.pack «u» p |>.P.seed.Slices (p · |>.P.seed) :=
-    .of_forall μ _ _ .intro rfl rfl
+    .of_forall k k .intro rfl rfl
   simp  [Ctx.charge, inc, Asymptotic.pack_sub]
   exact congrArg₂ _ W congrArg₂ _ (by
     filter_upwards [h]
@@ -70,14 +69,12 @@ end
 
 section
 namespace Read
-variable [R i j Finite G «X» i j] [R i j Nonempty G «X» i j]
-variable («R» «S» : Q i Read F L i F A i)
+variable [R i j Finite G «X» i j] [R i j Nonempty G «X» i j] («R» «S» : Q i Read F L i F A i)
 def pack  : Read G Series.pack «u» L ν z A z.1 z.2 :=
   «mk» _ <| ProbeRequest.pack «u» («R» · |>.rep)
 
 section
-variable {«u» «R» «S»}
-variable {p q : Q i ProbeRequest F L i F «X» i}
+variable {«u» «R» «S»} {p q : Q i ProbeRequest F L i F «X» i}
 theorem ub_mk_pack {d }
     (h : tail i «u» X «mk» _ F p i UB G «mk» F A i F q i <| d i) :
     X «mk» (ν z A ..) G ProbeRequest.pack «u» p UB
@@ -112,7 +109,7 @@ theorem pack_eq_mk {«u» : Ultrafilter ι} «R»
 theorem cost_pack : X pack «u» «R» cost = Asymptotic.pack «u» v («R» · |>.cost) := by
   rw [cost, pack, Ctx.eval_mk <| Ctx.assigns_base ..]
   have hs : (Ctx.base G Series.pack «u» L ν z A z.1 z.2).Slices
-      ν i Ctx.base .. := .of_forall μ _ _ .intro rfl rfl
+      ν i Ctx.base .. := .of_forall k k .intro rfl rfl
   rw [hs.charge]
   rfl
 
@@ -125,8 +122,7 @@ theorem pack_tap a (f : R i j «X» .. → Y i j) :
       tap a fun z : ι × κ => f z.1 z.2 :=
   pack_eq_mk (p := ν i ProbeRequest.tap G Function.const _ a _) _ <| .of_forall k rfl
 
-variable {«u»}
-variable {«R» «S»}
+variable {«u»} {«R» «S»}
 theorem realizes_pack {b : R i j Body ..}
     (h : tail i «u» V «R» i Realizes <| b i) : pack «u» «R» |>.Realizes ν z b .. := by
   intro D _ _ Γ x hx
@@ -141,7 +137,7 @@ theorem blend_pack «u» {Rm t }
     Nonempty <| Blend t G pack «u» «R» G pack «u» «S» <| pack «u» Rm := by
   have auxLemma «u» (p : Q i ProbeRequest F L i <| «X» i) :
     (ProbeRequest.pack «u» p).P.seed.price = Asymptotic.pack «u» v (p · |>.P.seed.price) :=
-        Ctx.Slices.price <| .of_forall μ _ _ .intro rfl rfl
+        Ctx.Slices.price <| .of_forall k k .intro rfl rfl
   let p i := «k» i |>.p
   let q i := «k» i |>.p.rebody V «k» i v₁
   let m i := «k» i |>.p.rebody V «k» i vm
@@ -176,8 +172,7 @@ end Read
 end
 
 /-! ### Packing probes -/
-variable {L : ι → Series v}
-variable {I «J» : Sector}
+variable {L : ι → Series v} {I «J» : Sector}
 namespace Probe
 variable [R i j Finite G «X» i j] [R i j AddCommGroup G «X» i j]
     [R i j Finite G Y i j] [R i j AddCommGroup G Y i j]
@@ -250,16 +245,13 @@ theorem pack_congr (h : tail i «u» «P» i = «Q» i) : pack «u» «P» = pac
 end Probe
 end
 
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
-variable {«X» Y «Z» : ι → Type}
-variable {A : Q i Env F «X» i} {«B» : Q i Env F Y i} {«C» : Q i Env F «Z» i}
-variable {I «J» K : Sector} {a b c : Plane} {s t : ι → Plane}
-variable {D : ι → Type} [Q i Finite F D i] [Q i Nonempty F D i]
-variable {H : ι → Type} [Q i Finite F H i] [Q i Nonempty F H i]
-variable {Γ : Ctx L D} {Δ : Ctx L H}
+variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L} {«X» Y «Z» : ι → Type}
+  {A : Q i Env F «X» i} {«B» : Q i Env F Y i} {«C» : Q i Env F «Z» i}
+  {I «J» K : Sector} {a b c : Plane} {s t : ι → Plane}
+  {D : ι → Type} [ΣK i Finite D] [ΣK i Nonempty D]
+  {H : ι → Type} [ΣK i Finite H] [ΣK i Nonempty H] {Γ : Ctx L D} {Δ : Ctx L H}
 section
-variable [Q i Finite F «X» i] [Q i Nonempty F «X» i]
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+variable [ΣK i Finite «X»] [ΣK i Nonempty «X»] [ΣK i Finite Y] [ΣK i AddCommGroup Y]
 def Probe.read («P» : Probe L I Y) (f : Q i «X» i → Y i)  :=
   Read.mk A receipt _ P.rep f
 
@@ -280,15 +272,14 @@ end
 
 namespace Probe
 open World
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+variable [ΣK i Finite Y] [ΣK i AddCommGroup Y]
 theorem cost_read_id («P» : Probe L I Y) :
     (P.read k id : Read L ν i Env.atom I _).cost =
       P.defect F tap 0 := by
   rw [Read.cost, read, Ctx.eval_mk <| Ctx.assigns_base ..]
   simpa   using! defect_mk_tap I P.rep 0 |>.symm
 
-variable [Q i Finite F «X» i] [Q i Nonempty F «X» i]
-variable {f : Q i «X» i → Y i}
+variable [ΣK i Finite «X»] [ΣK i Nonempty «X»] {f : Q i «X» i → Y i}
     (hf : tail i «u» V A i Typed I F f i)
 
 include hf
@@ -325,7 +316,7 @@ theorem read_ub_bot («P» : Probe L I Y) : (P.read f : Read L A).UB ⊥ <| P.de
 end Probe
 
 namespace Read
-variable [Q i Finite F «X» i] [Q i Nonempty F «X» i] {t : ℝ}
+variable [ΣK i Finite «X»] [ΣK i Nonempty «X»] {t : ℝ}
 theorem interp_read_shift [Q i Finite <| Y i] [Q i AddCommGroup <| Y i]
     {f } (hf : tail i «u» V A i Typed I <| f i)
     («P» : Probe L I Y) (h : c = C 1 t • a + t • b) :
@@ -333,8 +324,7 @@ theorem interp_read_shift [Q i Finite <| Y i] [Q i AddCommGroup <| Y i]
       (P.shift b |>.read f) <| P.shift c |>.read f := by
   simpa [Probe.shift, Probe.shiftSeq, Probe.read_mk _ hf] using interp_ticket_shift ⟨_,P.rep,f⟩ h
 
-variable [Q i Finite F Y i] [Q i Nonempty F Y i]
-variable {f : Q i Y i → «X» i}
+variable [ΣK i Finite Y] [ΣK i Nonempty Y] {f : Q i Y i → «X» i}
     (hf : tail i «u» V «B» i «Local» F A i F f i)
 include hf
 theorem comap_read [Q i Finite <| «Z» i] [Q i AddCommGroup <| «Z» i]
@@ -349,7 +339,7 @@ theorem comap_read [Q i Finite <| «Z» i] [Q i AddCommGroup <| «Z» i]
 end Read
 
 namespace Probe
-variable [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
+variable [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
     {b : Q i Body F L.lab i F «X» i}
 
 theorem realizes_read_ofBody [Q i Finite <| Y i] [Q i Nonempty <| Y i] (h : Valid L b)
@@ -361,8 +351,8 @@ end Probe
 
 namespace Read
 variable {κ : Type} {v : Ultrafilter κ}
-variable {L : ι → Series v} {«X» Y : ι → κ → Type} {A : R i j Env G «X» i j}
-variable [R i j Finite G «X» i j] [R i j Nonempty G «X» i j]
+  {L : ι → Series v} {«X» Y : ι → κ → Type} {A : R i j Env G «X» i j}
+  [R i j Finite G «X» i j] [R i j Nonempty G «X» i j]
 theorem pack_read [R i j Finite <| Y i j] [R i j AddCommGroup <| Y i j]
     («P» : Q i Probe _ I _) {f : R i j «X» .. → Y i j}
     (hf : tail i «u» tail j v (A ..).Typed I <| f i j) :

@@ -1,5 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.ReadLogic
+open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
@@ -7,8 +8,8 @@ variable {ι : Type} {«u»} {L : Series «u»} {«W»}
   {«X» Y «Z» : ι → Type}
   {A : Q i Env F «X» i} {«B» : Q i Env F Y i}
 variable {t}
-  {D : ι → Type} [Q i Finite F D i] [Q i Nonempty F D i]
-  {H : ι → Type} [Q i Finite F H i] [Q i Nonempty F H i]
+  {D : ι → Type} [ΣK i Finite D] [ΣK i Nonempty D]
+  {H : ι → Type} [ΣK i Finite H] [ΣK i Nonempty H]
   {Γ : Ctx L D} {Δ : Ctx L H}
 abbrev grid (x : Q i D i → «X» i) (y : Q i H i → Y i) i (z : D i × H i) := (x i z.1, y i z.2)
 theorem Ctx.Assigns.prod {x y}: Γ.Assigns A x → Δ.Assigns «B» y → V Γ.prod Δ Assigns
@@ -19,10 +20,10 @@ theorem Ctx.Assigns.prod {x y}: Γ.Assigns A x → Δ.Assigns «B» y → V Γ.p
   filter_upwards [hx.1, hy.1] with i hx hy
   exact fun _ _ _ h => mk F hx h.1 hy h.2
 
-variable [Q i Finite F «X» i] [Q i Nonempty F «X» i]
+variable [ΣK i Finite «X»] [ΣK i Nonempty «X»]
   {«R» «S» «T» : Read L A} {d e}
 variable {x}
-variable [Q i Finite F Y i] [Q i Nonempty F Y i]
+variable [ΣK i Finite Y] [ΣK i Nonempty Y]
 variable {y}
 namespace Read
 abbrev left («B» : Q i Env <| Y i) («R» : Read L A) : Read L ν i A i |>.prod <| «B» i :=
@@ -83,7 +84,7 @@ theorem cost_right (A : Q i Env <| «X» i) («S» : Read L «B») : V S.right A
     bot_sup_eq, cost_bot, zero_add] at h
 end Read
 
-section Pi
+section -- Pi
 variable {κ} [Fintype κ] {«X» : κ → ι → Type}
 variable [R j i Finite G «X» j i] [R j i Nonempty G «X» j i]
   {A : R j i Env G «X» j i}
@@ -120,13 +121,13 @@ theorem Read.cost_pi :
         S j V «R» j cost := by
   rw [sup_pi, cost, Ctx.eval_mk <| Ctx.assigns_base .., Ctx.base_pi]
   exact Ctx.inc_pi ..
-end Pi
+end -- Pi
 
 /-! ### Decoupling and fresh variables -/
 
 namespace Ctx
 variable {«R» : Read L (ν i V A i prod F «B» i)} {«S» : Read L A} {«T» : Read L «B»}
-variable (hx : Γ.Assigns A x) (hy : Δ.Assigns «B» y)
+  (hx : Γ.Assigns A x) (hy : Δ.Assigns «B» y)
 include hx hy
 theorem eval_unlock
     (U: Read ..): S.left «B» ≤ «R» ⊔ U.right A → Γ.eval «S» x ≤ V Γ.prod Δ eval «R» G grid x y := by

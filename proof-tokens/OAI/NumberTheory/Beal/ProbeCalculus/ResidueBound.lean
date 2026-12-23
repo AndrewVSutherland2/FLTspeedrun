@@ -1,17 +1,17 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.SectorTap.Basic
+open scoped PointwiseFamily
 
-noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Probe Cone Real NumberField
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»}
 section
 variable {«X» Y : ι → Type}
-  [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-  [Q i Finite F Y i] [Q i AddCommGroup F Y i] {I «J» «W» a}
+  [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
+  [ΣK i Finite Y] [ΣK i AddCommGroup Y] {I «J» «W» a}
 
 variable {b}
-  {«Z» : ι → Type} [Q i Finite F «Z» i] [Q i Nonempty F «Z» i] {A} {g : Q i «Z» i → «X» i}
+  {«Z» : ι → Type} [ΣK i Finite «Z»] [ΣK i Nonempty «Z»] {A} {g : Q i «Z» i → «X» i}
 
 open Filter
 /-- Upgrade ambient-sector floor to a ceiling. If an auxiliary

@@ -120,7 +120,7 @@ theorem radial_listen (ha : Z a) (hd : Z d) (hf : Radial 0 f) : Radial 0 <| list
   hf.of_le
     w measurable_const.max hf.measurable.sub w measurable_const.add measurable_const.div
         measurable_id'
-    (μ _ _ le_max_left ..)
+    (k k le_max_left ..)
     μ _ hr max_le F hf.le hr
       <| sub_le_self _ <| add_nonneg ha <| div_nonneg hd hr.le
 
@@ -233,8 +233,7 @@ theorem sum_savings : OVal r → S j (listen F c.level j F c.slope j c.full r -
   rw [resid, «cap», ← max_sub_sub_left, lid_eq]
   grind [listen, comp, line]
   grind [listen, comp]
-end Valid
-end Curve
+end Curve.Valid
 
 /-!
 # Signal profiles
@@ -306,8 +305,7 @@ theorem Valid.listen_other {«k» } : «k» ≠ j → OVal r → listen F p.leve
   split
   rename_i h; exact h rfl «k» hne
   exact hp.line_nonneg «k» hr
-end Port
-end OAI.NumberTheory.Beal.Sensor
+end OAI.NumberTheory.Beal.Sensor.Port
 
 namespace OAI.NumberTheory.Beal.WindowPrice
 open Cone

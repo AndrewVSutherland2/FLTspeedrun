@@ -217,14 +217,14 @@ def term (v : Jobs.Choices E.State p)  :=
     T (∏ j : p, V E.kit j.val.index weight V v j rows : ) ℝ
 end
 
-theorem bounds {x } {p } (h : A.Allowed x p)
+theorem bounds {x p} (h : A.Allowed x p)
     {v } (hv : E.Accept p v) :
     ∑ j : p, (v j).rows.card ≤ volume s * s.B 1 ∧
     -s.D ≤ E.exponent p v ∧ E.exponent p v ≤ 0 :=
   E.C.bounds _ F A.sum_terminals h _ _ F A.temperature_le h v hv
 
 theorem bundle_eq p : E.bundle p = ∑ᶠ v : {v // E.Accept p v}, E.term p v.val := by
-  let : DecidableEq p := μ _ _ propDecidable _
+  let : DecidableEq p := k k propDecidable _
   simp only [bundle, bundleValue]
   rw [Starter.sum_mask]
   rfl
@@ -348,7 +348,7 @@ theorem position_sum {m }
       S i q i F x G terminal n (i, b) := by
   obtain ⟨«V», _, f, rfl⟩ := Multiset.exists_tab m
   rw [Multiset.map_tab, Multiset.sum_tab, ← Finset.sum_filter]
-  apply Finset.sum_bij _ μ _ _ Finset.mem_univ _
+  apply Finset.sum_bij _ k k Finset.mem_univ _
   intro a ha c hc e
   exact E.each f h .. |>.unique ⟨e,Finset.mem_filter.mp ha |>.2⟩ mk rfl Finset.mem_filter.mp hc |>.2
   intro i _

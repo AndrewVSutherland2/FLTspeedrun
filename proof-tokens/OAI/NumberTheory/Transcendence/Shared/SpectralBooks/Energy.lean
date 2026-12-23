@@ -128,12 +128,12 @@ theorem rates_bdd : BddAbove rates := by
           unfold «u»; field_simp
         _ ≤ ∑ s ∈ V range n powerset, ∏ i ∈ s, f i :=
           sum_le_sum_of_subset_of_nonneg Res filter_subset
-            names _ _ _ prod_nonneg μ _ _ exp_pos _ |>.le
+            k k k prod_nonneg k k exp_pos _ |>.le
         _ = ∏ i ∈ range n, u F f i := V prod_add_one _ symm
         _ ≤ exp _ := by
           rw [exp_sum]
-          exact prod_le_prod₀ (μ _ _ add_nonneg V exp_pos _ le zero_le_one)
-            μ _ _ add_one_le_exp _
+          exact prod_le_prod₀ (k k add_nonneg V exp_pos _ le zero_le_one)
+            k k add_one_le_exp _
         _ ≤ _ := exp_le_exp.mpr <| bound n : fermionCount _ * exp (-x) ≤ exp x)
     rw [log_mul hp.ne' V exp_pos _ ne', log_exp, log_exp] at h
     apply div_le_iff₀ hx |>.mpr

@@ -3,7 +3,6 @@ import FLT.Terms
 
 /-! # The logarithmic root discriminant -/
 
-section
 noncomputable section
 namespace OAI.NumberTheory.ABC
 open NumberField Real

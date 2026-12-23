@@ -5,7 +5,6 @@ and exploit the stronger order hypotheses available in Fermat's equation.
 -/
 import OAI.NumberTheory.Beal.Cyclic.FiberGlobal
 noncomputable section
-set_option autoImplicit false
 namespace OAI.NumberTheory.Beal.Cyclic.Fiber
 open Real Shape
 lemma expense_two : expense ≤ 2.283 := by

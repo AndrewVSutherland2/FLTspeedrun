@@ -16,7 +16,6 @@ Compactness gives equality at every coordinate in the list, and then at
 all coordinates. Each new extraction preserves the earlier equalities.
 -/
 
-section
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Envelope
 open Filter Topology
 variable {«M»} [CommMonoid «M»] {p q : «M» → ℝ}

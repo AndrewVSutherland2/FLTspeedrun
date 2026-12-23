@@ -294,8 +294,8 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
       names a b he c.inj <| funext ν i by rw [← input, he, input],
       names a _ _ receipt a rfl rfl,
       J,
-      μ _ _ rfl,
-      μ _ _ patch_apply ..⟩, by
+      k k rfl,
+      k k patch_apply ..⟩, by
         have h : Nat.card F Signed 0 ≤ 4
         apply Nat.card_le_card_of_injective _ V Codec.signed 0 inj |>.trans
         change Nat.card (Fin 2 → Bool) ≤ 4
@@ -319,7 +319,7 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
     use e i
     rintro _ ⟨a,rfl,ha⟩
     exact input .. |>.symm.trans <| congrArg (·.2.1) ha
-    use 0, μ _ _ rfl) _ <| by
+    use 0, k k rfl) _ <| by
     intro i
     use i
     rintro _ ⟨a,rfl,ha⟩

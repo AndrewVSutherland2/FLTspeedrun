@@ -34,7 +34,7 @@ theorem toll_sub [Bose] I : Radial 0 f → Radial 0 g → toll L I f - toll L I 
   μ hf hg congrArg _ <| funext k (integral_sub (integral_ready _ _ _ hf)
       <| integral_ready _ _ _ hg).symm
 
-section Curve
+section -- Curve
 variable [Bose] {N} {c : Curve N}
 theorem toll_resid [L.WindowLaws] p : c.Valid → (L.view p .id 0 c.full).defect
     (L.view p .id 0 c.cap) = toll L p.J c.resid :=
@@ -61,7 +61,7 @@ theorem toll_savings I : c.Valid → S j (toll L I W listen F c.level j F c.slop
   rw [← integral_finsetSum]
   exact integral_congr_ae <| μ_ae_pos .. |>.mono k hc.sum_savings
   exact μ j _ (integral_ready _ _ _ <| hf j).sub <| integral_ready _ _ _ <| hg j
-end Curve
+end -- Curve
 
 theorem slot_defect [L.WindowLaws] p : Window 0 f → Window 0 g → (L.view p .id 0 f).defect
     (L.view p .id 0 g) ≤

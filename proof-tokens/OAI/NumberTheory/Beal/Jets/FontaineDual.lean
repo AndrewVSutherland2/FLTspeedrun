@@ -1,8 +1,7 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Jets.FontaineBase
 noncomputable section
-namespace OAI.NumberTheory.Beal.Jets
-namespace Fontaine
+namespace OAI.NumberTheory.Beal.Jets.Fontaine
 open DualNumber TrivSqZeroExt
 section
 variable {K : Type} [Field K] [CharZero K] {«S» : Type} [CommRing «S»]

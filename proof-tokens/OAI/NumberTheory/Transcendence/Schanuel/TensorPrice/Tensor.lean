@@ -352,8 +352,7 @@ lemma edge_pow n : (edge K a b «X»).obj ^ n = (edge K a b <| Fin n → «X»).
       ν g funext ν i h i |>.2 g⟩) J
   simp [wire, Finset.prod_boole, funext_iff]
 
-variable [Finite I]
-variable (f : I → «S»)
+variable [Finite I] (f : I → «S»)
 abbrev label «X» [Finite «X»] : Raw K «S» := .of G .shared f «X» <| shared I «X» K
 @[simp] lemma label_ne «X» [Finite «X»] [Nonempty «X»] : (label K f «X»).obj ≠ 0 := by
   rw [obj_ne]

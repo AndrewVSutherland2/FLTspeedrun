@@ -22,7 +22,7 @@ open Classical
 open scoped BigOperators
 namespace Jobs
 variable {Key Row Job : Type*}
-section grouping
+section -- grouping
 /-- Multiset fiber at a tag. -/
 def fiber (tag : Row → Key) : Multiset Row →+ Key → Multiset Row where
   toFun s «k» := s.filter (tag · = «k»)
@@ -43,7 +43,7 @@ theorem fiber_apply s «k» : fiber tag s «k» = s.filter (tag · = «k») := r
 theorem mem_fiber {r s «k» } :
     r ∈ fiber tag s «k» ↔ r ∈ s ∧ tag r = «k» := Multiset.mem_filter
 
-end grouping
+end -- grouping
 
 /-!
 In applications `Key` may group jobs individually (unique key per job).
@@ -159,8 +159,7 @@ theorem tally [Finite Job] [Q j Finite <| State j] {«R» } [AddCommMonoid «R»
   simp only [finsum_eq_sum_of_fintype]
   rw [Fintype.sum_sigma]
   rfl
-end Faithful
-end Jobs
+end Jobs.Faithful
 
 /-! ## Profiles of capsules -/
 

@@ -1,6 +1,5 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cone.AtSite
-section
 namespace OAI.NumberTheory.Beal.Cone.Leg
 variable {L : PriceModel} {«X» ι}
 section
@@ -13,7 +12,7 @@ theorem space_sum :
 theorem place_sum a :
     (∑ i ∈ s, «M» i).atSite a = ∑ i ∈ s, V «M» i atSite a :=
   map_sum (⟨⟨ν m m.atSite a, atSite_zero _⟩,
-    μ _ _ atSite_add ..⟩ : Leg .. →+ Body ..) ..
+    k k atSite_add ..⟩ : Leg .. →+ Body ..) ..
 end
 
 theorem prod_mem_sum s {«M» : ι → Leg ..} {f : ι → «X» → L.K}

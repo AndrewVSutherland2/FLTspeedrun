@@ -1,5 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.JetBounds.Aligned
+open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
@@ -7,7 +8,7 @@ variable {ι} {«u» : Ultrafilter ι} {L : Series «u»}
 variable {p K} [Field K]
   {α β : Type*} {«S» : Finset α} {I}
 namespace ProbeCalculus.BProbe
-variable {«X» : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
+variable {«X» : ι → Type} [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
 theorem additive_down {A «B» : α → BProbe L I «X»} : V S.sup «B» «cap» = ∑ i ∈ «S», V «B» i «cap» →
     (Local i «S» A i ≤ «B» i) → V S.sup A «cap» = ∑ i ∈ «S», V A i «cap» :=
   by
@@ -77,7 +78,7 @@ theorem additive_unram I g :
     Real.log_one, neg_zero, zero_div]
   rw [T.cap_joint I (by omega)
     (show Function.Injective _ from
-      μ _ _ congrArg Prod.snd).injOn hj₀ hj ,
+      k k congrArg Prod.snd).injOn hj₀ hj ,
     hc, mul_zero, mul_zero, sub_zero, mul_left_comm, ← nsmul_eq_mul, ← Finset.sum_const]
   exact Finset.sum_congr rfl μ σ _ T.cap_jet I hm hj g |>.symm
   rw [hc, mul_zero]

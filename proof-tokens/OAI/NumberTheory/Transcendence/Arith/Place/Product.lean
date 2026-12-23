@@ -19,7 +19,7 @@ variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
 namespace Place
 
 omit [NumberField K] in
-lemma fin_injective : Function.Injective <| fin (K := K) := μ _ _ fin.inj
+lemma fin_injective : Function.Injective <| fin (K := K) := k k fin.inj
 
 @[to_additive]
 lemma finprod_split {«M» } [CommMonoid «M»] {f : Place K → «M»} : Function.HasFiniteMulSupport f →
@@ -32,7 +32,7 @@ lemma finprod_split {«M» } [CommMonoid «M»] {f : Place K → «M»} : Functi
     exact Or.inl mk _ rfl
     exact Or.inr ⟨_,rfl⟩ : Set.range _ ∪ Set.range fin = Set.univ), finprod_mem_union' (by grind)
       F hf.inter_of_right _
-    <| hf.inter_of_right _, finprod_mem_range μ _ _ inf.inj, finprod_mem_range fin_injective,
+    <| hf.inter_of_right _, finprod_mem_range k k inf.inj, finprod_mem_range fin_injective,
     finprod_eq_prod_of_fintype]
 
 lemma product_formula x : ∑ᶠ v : Place K, v.weight * Real.log F v.abv x = 0 := by
@@ -58,8 +58,7 @@ end Place
 
 open Function
 section
-variable {α β «M» : Type*} [DecidableEq β] [AddCommMonoid «M»]
-variable (p : α → β) {f : α → «M»}
+variable {α β «M» : Type*} [DecidableEq β] [AddCommMonoid «M»] (p : α → β) {f : α → «M»}
 lemma finsum_fiber (hf : HasFiniteSupport f) :
     ∑ᶠ b, ∑ᶠ a, (if p a = b then f a else 0) = ∑ᶠ a, f a := by
   rw [finsum_eq_sum f hf, ← finsum_sum_filter p]

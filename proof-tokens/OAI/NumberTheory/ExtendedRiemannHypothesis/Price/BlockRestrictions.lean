@@ -8,8 +8,6 @@ selects one map per site. In the reverse direction each site tests whether
 its chosen word agrees with the input block. This uses only zero-one masks.
 -/
 
-noncomputable section
-
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.FlexPrice
 open OAI.NumberTheory.Transcendence.Tensor
 open scoped Classical

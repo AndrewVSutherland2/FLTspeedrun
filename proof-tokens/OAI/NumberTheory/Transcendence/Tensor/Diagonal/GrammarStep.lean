@@ -18,10 +18,8 @@ Finally we give the schedule for iterating, verify all asymptotic
 inequalities, and assemble the compressor.
 -/
 
-section
 noncomputable section
-namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar
-namespace Step
+namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar.Step
 open Classical CutDeck
 variable {p : Params} {D I : Type} {b : I → ℕ}
     {L : Q i CutDeck F b i D p.rate p.K} (A : Q i V L i Catalog F Extended D)
@@ -71,7 +69,7 @@ theorem bill_next z :
       S s p.tariff «w» «G» X desc «P» s cost (desc «P» s |>.mass p.q) (alt A «P» s <| z s).e := by
   rw [Fintype.sum_sigma]
   exact Finset.sum_congr rfl μ i _ A i |>.cost .. |>.trans
-      <| Finset.sum_congr rfl μ _ _ h i |>.charge ..
+      <| Finset.sum_congr rfl k k h i |>.charge ..
 
 theorem accept_next z :
     (p.gate «w» N «G»).Accept j F bill W nextTuple A «P» z ↔
@@ -423,8 +421,7 @@ theorem plan e : p.a = eK  u m → (tail «w» atTop Patch.CanExpand p.K p.M p.L
   simpa using slack _ 0 (by omega) le_rfl |>.trans <| s.B_mono <| by omega
   rw [«cap», s.B_eq _]
   diag_bound s [hK,ht]
-end Params
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar
+end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar.Params
 
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 theorem PatchImpliesCompression.assemblyStep

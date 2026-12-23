@@ -10,8 +10,7 @@ open Cone ProbeCalculus
 variable {K : Type} [Field K] [NumberField K] {q : ℕ} {A «J» : Type}
 namespace SweepData
 variable [Fintype A] [DecidableEq A] [Fintype «J»]
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
-variable {s : SweepData K q A «J»}
+  {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L} {s : SweepData K q A «J»}
 variable (n) (t : s.Tags L)
 namespace Tags
 def initial  :=
@@ -45,7 +44,7 @@ through the tag levels. -/
 theorem tap_C (hb : s.NoiseBound n L c e)
     (hy : W.Sees Res s.noisy y) i a j : j ∈ s.labels a → W.HasTapMod s.P.angle.cut G s.level a j 0
       μ «k» «w» (V s.reb j «C» *ᵥ s.mix n i G y «k» «w») a := by
-  have auxLemma {cut } {d }
+  have auxLemma {cut d}
     «M» (v : W.Val k A → 𝓞 K) (a : A)
     (hv : Q b «M» a b ≠ 0 → W.HasTapMod cut d 0 μ «k» «w» v «k» «w» b) :
     W.HasTapMod cut d 0 μ «k» «w» («M» *ᵥ v «k» «w») a
@@ -68,7 +67,7 @@ theorem level_mem (hH : g.r 12000 ≤ H)
 end
 
 def padded n (t : s.Tags L) (H : ℝ)  :=
-  t.initial n ⊔ (t.encoded n μ _ _ H).right _
+  t.initial n ⊔ (t.encoded n k k H).right _
 
 theorem padded_upper : s.Valid g → t.Valid n H → s.NoiseBound n L c e → g.r 12000 ≤ H →
     X t.padded n H cost ≤ V t.initial n cost + Asymptotic.const «u» F s.padding H :=
@@ -94,7 +93,7 @@ theorem padded_upper : s.Valid g → t.Valid n H → s.NoiseBound n L c e → g.
       exact ht.supply hy.2.1.1 (s.mem_labels.mpr <| hs.rebate j |>.active_C a
           F s.mem_labels.mp ha b h) hd i
   intro hs ht hb hH
-  have hLocal : (t.encoded n μ _ _ H).UB localVal <| Asymptotic.const «u»
+  have hLocal : (t.encoded n k k H).UB localVal <| Asymptotic.const «u»
       <| s.padding H
   rw [(by
     simp [Finset.mul_sum, padding, mul_assoc] : s.padding H =
@@ -136,7 +135,7 @@ theorem dither : s.Valid g → t.Valid n H → s.NoiseBound n L c e → g.r 1200
   obtain ⟨hz, hz'⟩ := sees_tap.mp hy.2.2
   exact add_sub_cancel_right _ (μ «k» «w» f _) ▸ hp.sub <| hasTapMod_of_at
     (hz.typed <| .of_forall k s.noise_typed .. |>.mono s.P.angle.mid_le)
-    F hz.zero.map _ F hz'.map _ μ _ _ by simpa using hs.depth a |>.trans hH
+    F hz.zero.map _ F hz'.map _ k k by simpa using hs.depth a |>.trans hH
   refine Read.cost_decouple J _
     <| hLocal.trans <| sup_le_sup le_sup_left le_rfl
   refine Read.le_iff.mpr names «W» y hy sees_right.mpr mk hy.assigns J

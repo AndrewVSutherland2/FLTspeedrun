@@ -17,7 +17,6 @@ divide off the zero; the disk norm / value-at-center ratio drops by a factor ≥
 When there are no zeros nearby, just use Borel–Carathéodory on a log.
 -/
 
-noncomputable section
 open Complex Metric
 namespace OAI.NumberTheory.Beal.PrimeEstimate
 variable {f : ℂ → ℂ} {c «R» L}
@@ -34,7 +33,7 @@ theorem disk_free (hR : OVal «R») (hL : OVal L)
   have hgd : DifferentiableOn .. :=
     μ «w» hw hg «w» hw |>.differentiableAt.differentiableWithinAt
   obtain ⟨a,ha,he⟩ := logDeriv_eqOn_iff hf hgd.cexp isOpen_ball
-    (convex_ball ..).isPreconnected (μ _ _ exp_ne_zero _) hn |>.mp <| by
+    (convex_ball ..).isPreconnected (k k exp_ne_zero _) hn |>.mp <| by
     intro «w» hw
     symm
     rw [logDeriv_apply,hg «w» hw |>.cexp.deriv]

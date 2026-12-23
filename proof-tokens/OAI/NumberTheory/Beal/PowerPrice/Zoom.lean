@@ -4,6 +4,7 @@ import OAI.NumberTheory.Transcendence.Arith.Place.Value
 import OAI.NumberTheory.Beal.Gauss.Mirror
 import OAI.NumberTheory.Beal.PowerPrice.Torus
 import OAI.NumberTheory.Beal.Asymptotic
+open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.PowerPrice.Rig
 open Cone
@@ -13,7 +14,7 @@ lemma absorb_tap [Finite «X»] L :
     Body.view L R.tap + Body.tap L 0 id = Body.view L R.tap := by
   rw [Body.tap, ← Body.view_sup, sup_eq_left.mpr R.tap_zero.copy_le]
 
-variable [Q s Fintype F ι s]
+variable [ΣK s Fintype ι]
 lemma av_signal_lt (p : PriceAt «B») (e : A →+* «B») z s
     {c } (hc : OVal c) (hz : Q i p.av G z s i < c) x : p.av (R.signal e z s x) < c := by
   apply Finset.sum_induction _ (p.av · < c) fun _ _ h «k» => p.ultra .. |>.trans_lt <| max_lt
@@ -53,8 +54,8 @@ lemma charges_mono m α {b ε } (hb : OVal b) (hε : Z ε) (s : «S») :
     Monotone <| charges m α b ε s := names _ _ h mul_le_mul_of_nonneg_left W pen_mono _ hb h hε
 
 namespace Rig
-variable [Fintype «S»] [Q s Fintype F ι s] («R» : Rig A «X» ι)
-section Finite
+variable [Fintype «S»] [ΣK s Fintype ι] («R» : Rig A «X» ι)
+section -- Finite
 variable [Finite «X»] [Nonempty «X»]
   {a : Arena A «B»} {p} (ha : a.Generic p)
 variable («w»)
@@ -85,10 +86,10 @@ lemma price_le [Costs] {f } (hf : Q s f s 0 = 0) (hm : Q s Monotone <| f s) :
   intro «k»
   exact p.lab.shrink_scl (hf s |>.ge.trans <| hm s <| Nat.zero_le _)
     <| Leg.gen_series_card _ _  rfl |>.mem «k»
-end Finite
+end -- Finite
 
 variable [Field K] [NumberField K] {e : K →+* A} {«P» : System e}
-section Finite
+section -- Finite
 variable [Finite «X»] [Nonempty «X»]
 def cold («P» : System e) «w» := R.bid P.arena P.cold «w»
 lemma cold_scale (h: P.Valid) «w» {g}: OVal g → V R.scale g cold «P» (g • «w») = g
@@ -105,7 +106,7 @@ def drop «w» f :=
 def debit «V» t «w» f :=
   ∑ v ∈ «V», v.place.weight * P.mean v t G P.loss R.trial W extend «X» «w» f
 
-end Finite
+end -- Finite
 
 lemma estimate {ι' : Type} [Fintype ι'] [Nonempty ι']
     {b κ q d c p a z z' «W» } {«M» c': ι' → ℝ}: OVal b → OVal κ → 𝔼 i,«M» i ≤ b * a → z ≤ z' + «W» *
@@ -159,7 +160,7 @@ open Gauss Cone OAI.NumberTheory.Transcendence.Arith Finset Asymptotic Filter To
 open scoped BigOperators
 variable {K A «S»} [Field K] [NumberField K] [Field A]
   {e : K →+* A} {«P» : System e} («Z» : Zoom «P»)
-  {ι : «S» → Type} [Fintype «S»] [Q s Fintype F ι s]
+  {ι : «S» → Type} [Fintype «S»] [ΣK s Fintype ι]
   {«X» : ℕ → Type} («R» : Q n Rig A F «X» n ι) [Q n Nonempty F «X» n]
 variable («Q»)
 section

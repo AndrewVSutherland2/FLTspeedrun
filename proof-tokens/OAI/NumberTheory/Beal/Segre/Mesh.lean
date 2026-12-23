@@ -40,7 +40,7 @@ lemma radial_residual {«w» } (hw : Radial 0 «w») : Radial 0 <| M.residual «
   have h : Radial 0 (2 * M.F ·)
   simpa using M.radial_F.const_mul <| by simp
   exact h.of_le w measurable_const.max h.measurable.sub hw.measurable
-    (μ _ _ le_max_left ..)
+    (k k le_max_left ..)
     μ _ hr max_le F h.le hr <| sub_le_self _ <| hw.le hr
 
 lemma residual_mid «w» r : M.F r ≤ C 1 cap 1 2*«w» r + 1/2*M.residual «w» r := by

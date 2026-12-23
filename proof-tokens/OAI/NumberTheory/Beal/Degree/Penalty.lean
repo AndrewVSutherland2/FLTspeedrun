@@ -2,8 +2,7 @@
 import OAI.NumberTheory.Beal.Degree.ExposedDeterminant
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree
-open OAI.Combinatorics
-open Filter Cone Real
+open OAI.Combinatorics Filter Cone Real
 variable {«B»} [Field «B»] [CharZero «B»] {p}
 variable (L : LocalModel «B» p)
 abbrev model (s : ℝ) i (v : Unit → L.R i) : «B» :=
@@ -52,7 +51,7 @@ theorem conclude {c d a b t }
 
 theorem env «S» Y :
     Env.pi (k Env.atom «S» Y) = Env.atom «S» (Unit → Y) :=
-  Env.ext names _ _ _ by
+  Env.ext k k k by
   constructor
   exact μ h e funext (h · e)
   intro h i e

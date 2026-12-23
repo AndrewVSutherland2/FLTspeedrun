@@ -66,7 +66,7 @@ section
 variable (h : Radial «F»)
 include h
 theorem Radial.mono_deriv : Monotone <| deriv «F» :=
-  μ _ _ h.convex.monotoneOn_deriv (μ x _ h.diff x) trivial trivial
+  k k h.convex.monotoneOn_deriv (μ x _ h.diff x) trivial trivial
 def Radial.cont_deriv := continuous_iff_continuousAt.mpr ν x deriv_limit
       (Eventually.of_forall ν y mk h.convex h.diff y |>.hasDerivAt)
       V h.diff x hasDerivAt

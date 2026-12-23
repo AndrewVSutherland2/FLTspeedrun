@@ -155,7 +155,7 @@ theorem mul : HasSpanBound x a b «W» → HasSpanBound y a' b' W' → (∀ r j 
   exact hLocal.liquid
 end HasSpanBound
 
-section LocalFinite
+section -- LocalFinite
 open Filter
 variable {I} {«V» : I → WeightTest K «S»} {l}
 /-- Payout eligibility is only needed for finitely many payouts. -/
@@ -178,9 +178,9 @@ theorem HasSpanBound.finite_mono {x } : HasSpanBound x a b «W» → (R r j r �
   obtain ⟨«J», tJ, hi, c, y, e, g⟩ := h r.lay r.val rfl
   filter_upwards [eventually_all.mpr ν j g j |>.finite_mono ew] with i gi
   exact SpanBound.liquid   ⟨«J», tJ, hi, c, y, e, gi⟩
-end LocalFinite
+end -- LocalFinite
 
-section DiskExit
+-- DiskExit
 variable {c A}
 lemma count_union {I «Z»: Type} [Fintype I] [DecidableEq «Z»] («R»: I →
     Finset «Z»): Fintype.card I ≤

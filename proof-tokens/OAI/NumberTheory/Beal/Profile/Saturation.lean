@@ -324,7 +324,7 @@ theorem bound: Labels «L» q l → (E m q = p.val ^ m) → IsBand s → OVal A 
   obtain ⟨D, hD, hD'⟩ := (eventually_gt_atTop 0 |>.and
     <| (by
     have hm := tendsto_measure_iInter_atTop (by simp)
-      (μ _ _ Ici_subset_Ici.mpr)
+      (k k Ici_subset_Ici.mpr)
       mk 1 Spectrum.tail («μ» := L) _ one_pos |>.ne
     rw [(by ext; simp [exists_gt] : ⋂ x , Ici x = ∅), measure_empty] at hm
     simpa   using!

@@ -45,7 +45,7 @@ theorem tends_mass : Tendsto Sector.mass atTop <| 𝓝 1 := by
   use -u n, u n
   linarith
   let localVal := fun I : Sector => slopeVol I
-  have lim := tendsto_atTop_iSup (f := localVal) μ _ _ measure_mono
+  have lim := tendsto_atTop_iSup (f := localVal) k k measure_mono
   rw [(by
     apply le_antisymm <| iSup_le k prob_le_one
     rw [← measure_univ («μ» := slopeVol), ← (by

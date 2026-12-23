@@ -1,5 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSpec
+open scoped PointwiseFamily
 
 /-!
 # Projections of soup languages
@@ -12,7 +13,6 @@ We apply this in particular to "decks": knits with an extra layer of
 numerical states.
 -/
 
-section
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 variable {b D}
@@ -107,8 +107,7 @@ theorem bijective_cfg (h : ∀ «W» [Finite «W»] («G» : Map «W») f,
   intro «u» hu
   obtain ⟨g',hg'⟩ := e.surjective mk «u» hu
   exact congrArg Subtype.val <| hg'.symm.trans <| congrArg e <| Subtype.ext <| huniq _ g'.2
-end Proj
-end Knit
+end Knit.Proj
 
 namespace Kit
 /-- A value-preserving refinement of a kit. -/
@@ -123,8 +122,7 @@ theorem value (p : Q i U i |>.Refines <| L i) «C» x j :
   classical
   apply Fintype.sum_equiv <| Equiv.piCongrRight ν i Equiv.ofBijective _ <| p i |>.bijective _
   simp [weight, Refines.wt]
-end Refines
-end Kit
+end Kit.Refines
 
 /-! ## Economical coding of sockets -/
 
@@ -285,7 +283,7 @@ end Deck
 
 open Classical
 variable {I : Type} [Fintype I]
-  {«X» Y : I → Type} [Q i Fintype F «X» i] [Q i Fintype F Y i]
+  {«X» Y : I → Type} [ΣK i Fintype «X»] [ΣK i Fintype Y]
 theorem Grammar.sum_pi_fiber {«R» } [AddCommMonoid «R»]
     (π : Q i Y i → «X» i) (g : (Q i Y i) → «R») :
     S y g y = ∑ x : Q i «X» i, ∑ y : Q i {y // π i y = x i}, g (y · |>.1) := by

@@ -10,8 +10,7 @@ locality. We use s ≤ 4K and a polygon of 4K sites.
 -/
 
 noncomputable section
-namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
-namespace Patch
+namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Patch
 section
 open Crossing
 variable {N «w» «X»}
@@ -194,7 +193,7 @@ lemma simultaneous [Nonempty «G»] (L: «G»→«X»→ℝ)
   by_contra! bad
   have h c : p univ c ≤ 4 * «Q»^2 * S x p F univ.erase x c
   obtain ⟨x,hx⟩ := bad c
-  have pw x : Z p F univ.erase x c := prod_nonneg μ _ _ sq_nonneg _
+  have pw x : Z p F univ.erase x c := prod_nonneg k k sq_nonneg _
   apply le_trans _ <| mul_le_mul_of_nonneg_left
     G single_le_sum (μ y _ pw y) F mem_univ x <| by positivity
   exact (mul_prod_erase _ _ <| mem_univ _).symm.trans_le <| mul_le_mul_of_nonneg_right (by
@@ -439,11 +438,11 @@ theorem CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
     Fin.val_injective.comp V Fintype.equivFin «V» injective |>.prodMap Function.injective_id
   let Ω := Space.family pos (r · |>.state)
   let Y := Joint «w» s Ω
-  have local_state v : «Local» _ fun z : Y.el => z.2 v := names _ _ _ rfl
+  have local_state v : «Local» _ fun z : Y.el => z.2 v := k k k rfl
   let msg (d : Dart «V») a : Msg «w» :=
     (mk _ hr d.1 |>.fst a d.2, mk _ hr d.1 |>.snd a d.2)
   have hm d := local_state d.1 |>.post <| msg d
-  have ht i : «Local» i.val fun z : Y.el => z.1 i := names _ _ _ rfl
+  have ht i : «Local» i.val fun z : Y.el => z.1 i := k k k rfl
   obtain ⟨W₀,ok₀,cost₀⟩ := Web.zero ..
   obtain ⟨W₁,ok₁,cost₁⟩ := W₀.links (Finset.univ.filter ν d d ∉ Set.range leg)
     _ place F place_inj.comp G.involutive.injective place_inj
@@ -488,7 +487,7 @@ theorem CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
   change (t ..).Bounds .. ∧ (t ..).supported «w»
   use ⟨J,J,(narrow.mono <| show 1000*«w» ≤ 1000*u K*«w» by
     apply Nat.mul_le_mul_right
-    omega).1,μ _ _ narrow.1⟩, narrow.2
+    omega).1,k k narrow.1⟩, narrow.2
   rw [te,neg_mul]; omega
   grind
   exact ba i

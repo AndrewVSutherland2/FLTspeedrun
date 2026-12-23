@@ -4,8 +4,7 @@ import OAI.NumberTheory.Beal.Profile.Shape
 noncomputable section
 open OAI.NumberTheory.Beal.Profile
 namespace OAI.NumberTheory.ABC.Witt.W
-variable {«R» «T» : Type} [CommRing «R»] [CommRing «T»]
-variable {p : ℕ} [Fact p.Prime] {m n : ℕ}
+variable {«R» «T» : Type} [CommRing «R»] [CommRing «T»] {p : ℕ} [Fact p.Prime] {m n : ℕ}
 /-! ## Truncated operations -/
 
 section

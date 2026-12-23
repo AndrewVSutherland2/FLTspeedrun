@@ -285,7 +285,7 @@ lemma finite_menu : EnergyLe I «J» K f g h → Radial «u» f → Radial v g �
     continuous_snd.tendsto x |>.eventually <| Demand.eventual _ hg' h₂]
   exact fun _ h «k» hx hy => mk F h hx «k» hy
   obtain ⟨D, hDB, hD, hcov⟩ := isCompact_Icc.prod isCompact_Icc |>.elim_finite_subcover_image
-    (μ _ _ isOpen_interior) hcov
+    (k k isOpen_interior) hcov
   let p := Pair.vertical I «J» K localVal' (-«M») 1
   let q := Pair.vertical I «J» K localVal' 1 <| -«M»
   let «E» := insert p <| insert q D

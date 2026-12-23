@@ -51,7 +51,6 @@ theorem mask_pure K [CommMonoidWithZero K] (q : Sector L n) : L.pow n |>.Pure <|
 /-- Representative of a sector (if nonempty). -/
 def sample [Nonempty «X»] (q : Sector L n)  := Function.invFun F sect L q
 
-section
 variable {K} [CommSemiring K]
 /-- Sector of a power. -/
 def piece (q : Sector L n) «T» := tpow «T» n * mask K q

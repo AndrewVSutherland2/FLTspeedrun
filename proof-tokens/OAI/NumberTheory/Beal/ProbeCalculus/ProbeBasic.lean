@@ -1,5 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
+open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
@@ -7,8 +8,8 @@ open scoped Classical
 variable {ι «u»} {L : Series «u»} {«W» : World L}
   {«X» Y : ι → Type}
 variable {I «J» a b s}
-  {x x' : W.Val «X»} {y : W.Val Y} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+  {x x' : W.Val «X»} {y : W.Val Y} [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
+variable [ΣK i Finite Y] [ΣK i AddCommGroup Y]
 structure Probe (L : Series «u») I («X» : ι → Type)
     [Q i Finite <| «X» i] [Q i AddCommGroup <| «X» i] where
   ofPred ::
@@ -79,7 +80,7 @@ theorem Has.sub (hx' : W.Has «P» x') :
 end
 theorem has_sum {κ} {x: κ → W.Val «X»} {d}: (Local j d W.Has «P» <| x j) → W.Has «P»
     (∑ j ∈ d,x j) :=
-  Finset.sum_induction x _ (μ _ _ Has.add) has_zero
+  Finset.sum_induction x _ (k k Has.add) has_zero
 end World
 
 theorem Probe.mk_le_mk {«P» «Q» } :
@@ -174,7 +175,7 @@ theorem mk_shift («P» : Raw L «X») s : «mk» I F P.shift s = X «mk» I «P
 
 theorem mk_pi {κ } [Fintype κ] {«X» : κ → ι → Type}
     [R j i Finite <| «X» j i] [R j i AddCommGroup <| «X» j i] («P» : Q j Raw L <| «X» j) :
-    «mk» I F Raw.pi «P» = pi («mk» I <| «P» ·) := ext μ _ _ has_mk_pi.trans has_pi.symm
+    «mk» I F Raw.pi «P» = pi («mk» I <| «P» ·) := ext k k has_mk_pi.trans has_pi.symm
 end Probe
 
 /-! ### Linear maps -/
@@ -294,7 +295,7 @@ namespace Probe
 open World
 theorem mk_ask «P» («Q» : Raw L Y) (f : Q i «X» i →+ Y i) (h : I ≤ «J») :
     «mk» I G P.ask «Q» f = X «mk» I «P» ask G «mk» «J» «Q» f :=
-  ext μ _ _ has_mk_ask h |>.trans V has_ask h symm
+  ext k k has_mk_ask h |>.trans V has_ask h symm
 end Probe
 
 /-! ### Lattice operations -/

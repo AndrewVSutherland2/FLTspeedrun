@@ -23,7 +23,7 @@ structure Frame K [Field K] [NumberField K] (A «J» : Type) where
 
 namespace Frame
 variable [Fintype A] [Fintype A'] [DecidableEq A] [DecidableEq A']
-variable (x : Frame K A «J») (y : Frame K A' J')
+  (x : Frame K A «J») (y : Frame K A' J')
 /-- Purely algebraic/archimedean certificate. -/
 structure Sound  where
   unit : IsUnit x.mat
@@ -112,7 +112,7 @@ theorem sound_tensor (hx : x.Sound) (hy : y.Sound) : x.tensor y |>.Sound where
     refine le_trans F le_of_eq J <| mul_le_mul Res hx.norm_sq Res hy.norm_sq
       (by positivity) V exp_pos _ le
     rw [Finset.sum_mul_sum]
-    exact Finset.sum_congr rfl μ _ _ Finset.sum_congr rfl μ _ _ mul_mul_mul_comm ..
+    exact Finset.sum_congr rfl k k Finset.sum_congr rfl k k mul_mul_mul_comm ..
 
 variable (x y) [Fintype «J»] [Fintype J']
 /-- Marker slots on a packet. -/
@@ -318,7 +318,7 @@ theorem slots i :
   rfl
   simp [Frame.slots, frame, active, h]
 
-section Galois
+section -- Galois
 variable [IsGalois ℚ K]
 theorem count :
     S i (a.frame b |>.slots i).card =
@@ -352,7 +352,7 @@ theorem sum_slope :
     mul_sub, mul_left_comm .., mul_left_comm _ <| 2 * b.len]
   simp only [Fintype.card_mul_expect, ← Nat.cast_sum, a.count]
   simp [frame, mul_ite]
-end Galois
+end -- Galois
 
 /-- Size invariant for appending a move. -/
 structure Small (g : Rate)  where

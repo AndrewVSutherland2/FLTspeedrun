@@ -252,8 +252,7 @@ theorem src (c : Codec α) i : Bit «w» c.src «k» (c.val · i) := input mk i 
 end Bit
 
 namespace Test
-variable {«P»}
-variable (h : Test «w» «S» «k» «P»)
+variable {«P»} (h : Test «w» «S» «k» «P»)
 include h in
 theorem mono {k' } (hk : «k» ≤ k') : Test «w» «S» k' «P» := Bit.mono h hk
 theorem const p : Test «w» «S» «k» k p := Bit.const _
@@ -306,8 +305,7 @@ end Codec.Easy
 theorem Codec.Easy.id (c : Codec α) : c.Easy «w» c.src «k» id := Bit.src c
 
 namespace Codec.Fast
-variable {c : Codec α}
-variable (h : c.Fast «w» «k»)
+variable {c : Codec α} (h : c.Fast «w» «k»)
 include h
 theorem mono {k' } (hk : «k» ≤ k') : c.Fast «w» k' :=
   mk F h.len_le.trans hk h.test.mono hk

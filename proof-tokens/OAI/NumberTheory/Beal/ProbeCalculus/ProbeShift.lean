@@ -1,5 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.ProbeValuation
+open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
@@ -7,9 +8,9 @@ open scoped Classical
 variable {ι : Type} {«u»} {L : Series «u»} {«W» : World L}
   {«X» Y : ι → Type}
   {A : Q i Env F «X» i} {«B»}
-  {«C» : ι → Type} [Q i Finite F «C» i] [Q i Nonempty F «C» i]
+  {«C» : ι → Type} [ΣK i Finite «C»] [ΣK i Nonempty «C»]
   {I «J»} {a b c : Plane} {s t : ι → Plane}
-  {x x' : W.Val «X»} {y} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
+  {x x' : W.Val «X»} {y} [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
 section
 namespace Raw
 variable {b : Q i Body F L.lab i F «X» i}
@@ -116,7 +117,7 @@ theorem exists_le_tapSeq : ∃ t : ι → ℝ, «P» ≤ tapSeq (up <| t ·) := 
 end Probe
 
 namespace World
-omit [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
+omit [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
 theorem assigns_shift_iff (hx : W.Assigns A x) : V W.shift a Assigns A x ↔ W.At (-a) x :=
   assigns_shift (s := Function.const _ a).trans <| and_iff_right hx.loc
 end World

@@ -112,7 +112,6 @@ end
 theorem typed_row [Fintype A] «u» i : P.env.Typed P.angle.all <| P.row «u» i :=
   P.typed _
 
-section
 variable [NumberField K] [Fintype A]
 section
 variable (a : A) (s : Slot K)

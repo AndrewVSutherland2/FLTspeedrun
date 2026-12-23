@@ -5,8 +5,6 @@ import OAI.NumberTheory.Beal.Asymptotic
 # ε-close to a real constant
 -/
 
-set_option autoImplicit false
-section
 noncomputable section
 namespace OAI.NumberTheory.Beal.Asymptotic
 open Filter

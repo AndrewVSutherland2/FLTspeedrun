@@ -13,7 +13,7 @@ accommodate all samples. This uses a small model in `Type`.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss
 open Filter Topology OAI.NumberTheory.ExtendedRiemannHypothesis Cone
-open OAI.NumberTheory.Transcendence.Arith OAI.NumberTheory.Transcendence.Tensor
+  OAI.NumberTheory.Transcendence.Arith OAI.NumberTheory.Transcendence.Tensor
 variable {A «B» K «X»} [Field A] [Field «B»] [Field K] [NumberField K]
 structure Box (H : ColdPrice A) (a : Arena A «B») where
   Ω : Type

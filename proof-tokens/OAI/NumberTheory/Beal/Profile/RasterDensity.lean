@@ -62,7 +62,7 @@ lemma gap : b ≤ a → OVal s → (K b a 0 ⊔ K b h s).len - (K b a 0).len = (
       <| 𝓝 <| cost L localVal k a
   apply tendsto_cost _ <| radial_line hs
   filter_upwards [self_mem_nhdsWithin] with t ht
-  use radial_line ht |>.measurable, μ _ _ le_max_left ..
+  use radial_line ht |>.measurable, k k le_max_left ..
   intro r _
   apply Tendsto.max _ tendsto_const_nhds
   apply Tendsto.const_sub
@@ -406,8 +406,8 @@ lemma radial_tent (hs : OVal s) : Radial a <| line a b s ⊓ line a h (-s) := by
   apply radial_line hs |>.of_le
   simp only [Pi.inf_def, line, bend]
   fun_prop
-  exact μ _ _ le_min Res le_max_left <| le_max_left ..
-  exact μ _ _ min_le_left ..
+  exact k k le_min Res le_max_left <| le_max_left ..
+  exact k k min_le_left ..
 
 variable [Bose]
 /-- Tent functions in inverse-frequency coordinates. -/

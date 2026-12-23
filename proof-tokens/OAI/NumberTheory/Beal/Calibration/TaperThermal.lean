@@ -88,7 +88,7 @@ theorem rebate_le [IsGalois ℚ K] (h : OVal H) (i : Fin q) : Z d → Asymptotic
   intro hd
   change _ ≤ X Finset.univ.sup' Finset.univ_nonempty G piece «J» i defect _
   unfold piece
-  rw [J.joint _ _ _ (μ _ _ tops a h i) hd, Asymptotic.const_le, Finset.sum_const,
+  rw [J.joint _ _ _ (k k tops a h i) hd, Asymptotic.const_le, Finset.sum_const,
     Finset.card_univ, ← Nat.card_eq_fintype_card,
     IsGalois.card_aut_eq_finrank, nsmul_eq_mul, rebate,
     show top₁ .. + top₂ .. - 2 * d = top₁ .. - d + C Res top₂ d by ring,

@@ -274,7 +274,7 @@ theorem inl (d : Codec D) :
     c.sum d |>.Emits «w» «S» «k» ν x Sum.elim F q x 0 := by
   apply h.embed _ k Sum.inl_injective
   exact μ _ hf hf.inl
-  exact μ _ _ rfl
+  exact k k rfl
   simp
 
 /-- Separate charges on disjoint unions. -/
@@ -285,7 +285,7 @@ theorem sumElim {q' k' } : c.Emits «w» «S» «k» q → d.Emits «w» «S» k
   apply (h.inl d |>.add <| (by
     apply h'.embed _ k Sum.inr_injective
     exact μ _ hf hf.inr
-    exact μ _ _ rfl
+    exact k k rfl
     simp : c.sum d |>.Emits «w» «S» k' (Sum.elim 0 <| q' ·))).congr
   simp
 
@@ -295,7 +295,7 @@ theorem tag {«u» } : d.Easy «w» «S» «k» «u» →
     V d.prod c Emits «w» «S» «k» μ x a if a.1 = «u» x then q x a.2 else 0 :=
   by
   intro hu
-  apply h.embed (μ x a («u» x,a)) names _ _ _ congrArg Prod.snd
+  apply h.embed (μ x a («u» x,a)) k k k congrArg Prod.snd
   exact k hu.prod
   simp
   grind
@@ -308,10 +308,9 @@ theorem bound x a : X q x a natAbs ≤ «k» * eK «k» := by
   exact Int.natAbs_sum_le .. |>.trans <| (Finset.sum_le_sum (g := k eK «k») <| by
     intro
     split <;> simp [r.small]).trans <| by simpa
-end Emits
-end Codec
+end Codec.Emits
 
-section support
+section -- support
 variable {«C» D : Type*}
 theorem load_eq_sum [Fintype «C»] (q : «C» → ℤ) : load q = S a if q a ≠ 0 then 1 else 0 := by
   rw [← Finset.sum_filter]
@@ -359,7 +358,7 @@ theorem load_sum_elim [Finite D] (q : «C» → ℤ) (q' : D → ℤ) :
   let := Fintype.ofFinite D
   simp only [load_eq_sum, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
   rfl
-end support
+end -- support
 
 namespace Soup.FastData
 variable {s} {A : Soup s} {«w» «k»}
@@ -406,8 +405,7 @@ on the state type. These lemmas are especially for use in the
 second cut in the tensor diagonal; near-linear costs are not needed.
 -/
 
-variable {σ τ «C»} {«S» : Signals σ}
-variable {«w» «k» l m}
+variable {σ τ «C»} {«S» : Signals σ} {«w» «k» l m}
 namespace Codec.Emits
 variable {c : Codec «C»} {q}
 section

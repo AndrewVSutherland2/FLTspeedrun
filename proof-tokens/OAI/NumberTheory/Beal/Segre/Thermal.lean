@@ -107,7 +107,7 @@ lemma bonus_at_line [Finite «X»] (x : Bool × Fin n → «X» → L.K)
   have auxLemma' {I : Type} [Fintype I] [Finite «X»]
     (y : I → «X» → L.K) (hy : R i x y i x ∈ L.int) {s } (hs : Z s) i :
     L.scl s • y i ∈ (S j Leg.power L (L.scl s • y j)).space
-  apply Leg.le_iff.mp <| Finset.single_le_sum (μ _ _ Leg.nonneg _) <| Finset.mem_univ i
+  apply Leg.le_iff.mp <| Finset.single_le_sum (k k Leg.nonneg _) <| Finset.mem_univ i
   exact Leg.mem_power ν x L.int.mul_mem F L.scl_mem_int.mpr hs <| hy ..
   have auxLemma {A : Leg ..} (hA : A.Closed)
     e (z : Bool × Fin n → «X» → L.K) (hz : Q i z i ∈ A.space)
@@ -117,8 +117,8 @@ lemma bonus_at_line [Finite «X»] (x : Bool × Fin n → «X» → L.K)
   rw [L.av_scl, map_pow, L.av_scl, neg_neg, neg_neg, ← exp_nat_mul, mul_comm]
   exact synthesize hA.subring z hz _ hc «k»  le_rfl
   apply auxLemma
-  exact (Leg.Closed.sum μ _ _ Leg.closed_power ..).add
-    <| Leg.Closed.sum μ _ _ Leg.closed_power ..
+  exact (Leg.Closed.sum k k Leg.closed_power ..).add
+    <| Leg.Closed.sum k k Leg.closed_power ..
   exact (Leg.le_add_left _ _ <| auxLemma' x hx hs ·)
   intro j
   apply Leg.le_add_right
@@ -166,7 +166,7 @@ def trial («M» : Mesh)  :=
   fresh «Z» g n M.G ⊔ outputs g n (Z.win g.all .id 0 M.F)
 
 variable («M» : Mesh) [Z.WindowLaws]
-section roof
+section -- roof
 variable {I} {«X» : Z.ι → Type} [Q z Finite F «X» z] [Q z Nonempty F «X» z]
     {A}
 
@@ -191,7 +191,7 @@ lemma realizes_roof [Bose] {s } (hs : Q j OVal s j)
   exact Read.realizes_finset_sup μ j _ realizes_hinge  F hs j
       (.of_forall ν i Z.lab i |>.lab.av_scl _)
       <| .of_forall ν z mk F hx z ν «w» hy .. |>.1
-end roof
+end -- roof
 
 variable [Bose]
 
@@ -310,11 +310,11 @@ lemma piece (h : M.Fits g D t) {I} (hi : I ≤ g.all) {«w» } : Radial 0 «w» 
   intro hw ok useWindow
   have hr := M.radial_residual hw
   apply Read.Interp.mono _ F outputs_le useWindow
-      (outputs_le_inputs _ names _ _ _ has_view_mul M.radial_G2 M.radial_G2 hr g.left_le
+      (outputs_le_inputs _ k k k has_view_mul M.radial_G2 M.radial_G2 hr g.left_le
       g.right_le <| h.energy I hw ok: outputs g n
         (Z.view ⟨_,_,hi⟩ .id 0 <| M.residual «w») ≤ fresh ..) le_rfl
   exact Read.interp_finset_sup μ «k» _ interp_view hw hr M.radial_F half_mem
-      (μ _ _ M.residual_mid ..) <| typed_output «k»
+      (k k M.residual_mid ..) <| typed_output «k»
 
 lemma fresh_double g («M» : Mesh) :
     (fresh «Z» g n M.G2).cost = T 2 ℝ • (fresh «Z» g n M.G).cost := by
@@ -322,7 +322,7 @@ lemma fresh_double g («M» : Mesh) :
     (fresh «Z» g n f).cost =
       ∑ i : Bool × Fin n, (Z.win F g.side i.1 .id 0 f).«cap» F up 0
   rw [fresh, inputs_cost, up_zero]
-  exact Finset.sum_congr rfl μ _ _ Probe.defect_of_ge <| Z.tap_le_win_zero («S» := .id) hf
+  exact Finset.sum_congr rfl k k Probe.defect_of_ge <| Z.tap_le_win_zero («S» := .id) hf
   rw [auxLemma _ M.radial_G2, auxLemma _ M.radial_G, Finset.smul_sum]
   apply Finset.sum_congr rfl
   intro i _
@@ -345,7 +345,7 @@ lemma compare [Bose] [SegreTheory]: M.Fits g D t →
     intro i _
     simpa  [win_const] using!
       Z.interp_win («S» := .id) F .const 0 M.radial_G2 M.radial_G half_mem
-        (μ _ _ by unfold G2; exact le_of_eq <| by ring) <| typed_input i
+        (k k by unfold G2; exact le_of_eq <| by ring) <| typed_input i
     simpa only [bot_sup_eq, sup_idem, trial] using hLocal.sup ho
   apply glue g.wide_le «C» fun _ _ he hq => hq.mono le_rfl le_rfl <| outputs_le he
   unfold «C»
@@ -414,7 +414,7 @@ lemma match_cap (ht : Z t) (hlen : E.len = log F Nat.card «F») I :
     (Z.win I .id 0 <| E.up 0 t).defect F Probe.tap 0 =
       (Probe.tap <| up t : Probe Z.series I k «F»).defect F Probe.tap 0 := by
   rw [Probe.defect_of_ge <| tap_le_win_zero (E.window_up ..).toRadial,
-    Probe.defect_of_ge <| Probe.tap_mono <| by simpa using μ _ _ ht,
+    Probe.defect_of_ge <| Probe.tap_mono <| by simpa using k k ht,
     Probe.len_tap_zero, Probe.len_tap_zero, sub_zero, sub_zero, Probe.len_tap, Asymptotic.mk_const,
     ← Probe.cap_zero, ← up_zero, win_cap_up, max_eq_right ht, sub_zero, hlen,
     Sector.dot_up, mul_right_comm]
@@ -525,7 +525,7 @@ lemma thermal [Bose] [SegreTheory] [CharP «F» v.resPrime.val] : OVal κ → Z 
         unfold «Q» «P»  Probe.mask
         rw [← Probe.focus_focus _ _ g.mid_le_wide g.wide_le]
         exact Probe.focus_mono g.wide_le
-          <| Probe.mask_le_tap g.mid_le_wide <| by simpa using μ _ _ ht, len _ g.wide_le, len _
+          <| Probe.mask_le_tap g.mid_le_wide <| by simpa using k k ht, len _ g.wide_le, len _
             g.mid_le, g.mass_mid, ← map_sub, Asymptotic.const_le,
           ← sub_mul, ← sub_mul]
         exact mul_le_mul_of_nonneg_right G mul_le_mul_of_nonneg_right (by linarith

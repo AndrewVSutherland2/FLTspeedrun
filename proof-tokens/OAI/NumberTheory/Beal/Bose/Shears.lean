@@ -4,6 +4,7 @@ import OAI.NumberTheory.Beal.Profile.Shape
 import OAI.NumberTheory.Beal.Degree.PowerBody
 import OAI.NumberTheory.Beal.Degree.LegSum
 import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
+open scoped PointwiseFamily
 
 noncomputable section
 
@@ -46,8 +47,7 @@ namespace OAI.NumberTheory.Beal.LocalModel.BoseImpl
 open Cone ProbeCalculus Profile Filter
 variable {«B»} [Field «B»] [CharZero «B»] {p}
 section
-variable {L : LocalModel «B» p} {i «u» v}
-variable {«E» «F»} [Finite «E»]
+variable {L : LocalModel «B» p} {i «u» v} {«E» «F»} [Finite «E»]
   («S» «T» «V» : Shape)
 /-- Chosen lift coordinatewise. -/
 def select (x : S.X <| L.R i) : S.X <| L.S i :=
@@ -89,8 +89,8 @@ theorem closed_weighted «u» (x : «E» → S.X F L.S i) : weighted «S» «u»
 theorem comap_weighted [Finite «F»] (hu : L.av «u» ≤ 1) (x : «E» → S.X F L.S i) (f : «F» → «E») :
     (weighted «S» «u» x).comap f = weighted «S» «u» (x ∘ f) := by
   apply (map_sum (AddMonoidHom.mk ⟨(Leg.comap · f), Leg.comap_zero f⟩
-    μ _ _ Leg.comap_add ..) ..).trans
-  exact Finset.sum_congr rfl μ _ _ Leg.comap_power (k int_obs «S» hu ..) f
+    k k Leg.comap_add ..) ..).trans
+  exact Finset.sum_congr rfl k k Leg.comap_power (k int_obs «S» hu ..) f
 
 theorem weighted_mono (hv : L.av v ≤ 1) (huv : L.av «u» ≤ L.av v) (x : «E» → S.X F L.S i) :
     weighted «S» «u» x ≤ weighted «S» v x := by
@@ -110,9 +110,9 @@ theorem weighted_scale «u» v (x : «E» → S.X F L.S i) :
 theorem component_le («u» : «B») (x : «E» → S.X F L.S i) d :
     Leg.power L.lab (ν e obs «S» «u» F x e d) ≤ weighted «S» «u» x:= Finset.single_le_sum
         (f:= ν d Leg.power L.lab ν e obs «S» «u» F x e d)
-    (μ _ _ Leg.nonneg _) <| Finset.mem_univ d
+    (k k Leg.nonneg _) <| Finset.mem_univ d
 
-section witness
+section -- witness
 variable {«M» : Leg L.lab «E»} (hM : M.Closed)
 def eval (e : «E»)  :=
   Pi.evalRingHom (k «B») e |>.comp hM.subring.subtype
@@ -135,7 +135,7 @@ theorem presents_of_le (hu : L.av «u» ≤ 1) {x : «E» → S.X F L.S i} : wei
       <| Leg.mem_power ν e int_obs «S» hu ..
   use S.coord.symm f, ν e S.ext ν d by
     simp [f, eval, obs]
-end witness
+end -- witness
 
 theorem weighted_sub_le (hu : L.av «u» ≤ 1) (x y : «E» → S.X F L.S i) :
     weighted «S» «u» (ν e x e - y e) ≤ weighted «S» «u» x + weighted «S» «u» y := by
@@ -234,7 +234,7 @@ theorem comap_queryBody (hs : Z s) (f : «E» → S.X _) :
 theorem queryBody_le_taps: L.queryBody «S» a c s i ≤ Body.tap L.lab a id + Body.tap L.lab c id := by
   rw [queryBody, queryLeg_eq, ← Leg.tap_atSite c]
   exact add_le_add le_rfl <| Leg.atSite_mono (Leg.closed_tap
-    _ |>.sum_le μ _ _ by
+    _ |>.sum_le k k by
     apply Leg.power_le_tap
     simp) _
 
@@ -280,7 +280,7 @@ theorem shift_query (hs : Z s) d :
 theorem res_query {«J» } : Z s → «J» ≤ I → (L.query I «S» a c s).res «J» = L.query «J» «S» a c s :=
   Probe.res_ofBody ∘ valid_query
 
-variable {«X» : ι «B» → Type} [Q i Finite F «X» i] [Q i Nonempty F «X» i]
+variable {«X» : ι «B» → Type} [ΣK i Finite «X»] [ΣK i Nonempty «X»]
   {A : Q i Env F «X» i} {f}
 theorem realizes_query_body : Z s → (tail i F U «B» V A i Typed I <| f i) →
     (L.query I «S» a c s |>.read f : Read L.series A).Realizes
@@ -321,7 +321,7 @@ theorem realizes_weighted : Z s → L.av «u» = Real.exp (-s) → (tail i F U �
   intro hs hu hf hx
   rw [← Read.realizes_add_tap_zero_iff x, ← bot_sup_eq <| L.query .. |>.read f,
     ← Read.tap_zero x]
-  exact realizes_tap_query hs hu hf hx <| .of_forall names _ _ _ id
+  exact realizes_tap_query hs hu hf hx <| .of_forall k k k id
 
 /-- Pick a stage element matching `x` if available. -/
 noncomputable def approxStage (L : LocalModel «B» p) i : «B» → L.S i := by
@@ -351,7 +351,7 @@ theorem realizes_read_ask {x : Q i «X» i → «B»} : (tail i F U «B» V A i 
     (x := μ i z approxStage L i <| x i z) J J |>.congr J
   exact hx.mono μ i hi hi.1.post <| L.red i
   exact hx.mono names _ hi z π_approxStage <| hi.2 z
-  exact .of_forall names _ _ _ congrArg _
+  exact .of_forall k k k congrArg _
   filter_upwards [hx] with i hi
   rw [weighted_id]
   simp_rw [approxStage_val <| hi.2 _]

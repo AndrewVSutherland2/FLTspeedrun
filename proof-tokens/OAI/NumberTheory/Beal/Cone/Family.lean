@@ -26,7 +26,7 @@ abbrev map (f : Plane → Plane) : Fam K «X» := .«mk» t.idx F t.lay.map f t.
 /-- Change coefficients. -/
 abbrev mapCoeff (f : K → K') : Fam K' «X» := .«mk» t.idx t.lay μ x i f <| t.coeff x i
 end
-abbrev unit K «X» [One K] : Fam K «X» := receipt Unit Res .subsingle μ _ _ 1
+abbrev unit K «X» [One K] : Fam K «X» := receipt Unit Res .subsingle k k 1
 
 /-- Place a list of observations, indexed by `I`, at a single site. -/
 abbrev atom [Finite I] (a: Plane) (f : I → «X» → K) : Fam K «X» := receipt I G .atom a I μ x i f i x
@@ -88,7 +88,7 @@ theorem sim_pull e: u.lay.Local t.lay e → (R x j u.coeff x j = t.coeff x F e j
   simp [hc, apply_ite _]
 
 @[refl] theorem sim_refl (t : Fam K «X») : t.Sim «R» t :=
-  sim_pull id (fun _ _ _ h => h) μ _ _ rfl
+  sim_pull id (fun _ _ _ h => h) k k rfl
 section
 variable (h : t.Sim «R» «u»)
 include h
@@ -136,7 +136,7 @@ end
 theorem sim_equiv (e : t.idx ≃ u.idx) (hl : ∀ a i j, t.lay.rel a i j ↔ u.lay.rel a F e i F e j)
     (hc : R x i t.coeff x i = u.coeff x F e i) : t.Sim «R» «u» ∧ u.Sim «R» t := by
   use sim_pull e.symm J J
-  exact sim_pull e (names _ _ _ hl .. |>.mp) hc
+  exact sim_pull e (k k k hl .. |>.mp) hc
   intro
   grind
   grind

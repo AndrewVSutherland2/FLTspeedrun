@@ -84,7 +84,7 @@ theorem spanned_of_decomp {τ b d l} {«T»: Type} [Fintype «T»] (piece: «T»
   classical
   let p t := if h : E x piece t x ≠ 0 then h.choose else default
   let φ x t := piece t <| splice l x <| p t
-  obtain ⟨I,_,rep,hI,h⟩ := signed_family φ (μ _ _ bound ..) hT
+  obtain ⟨I,_,rep,hI,h⟩ := signed_family φ (k k bound ..) hT
   apply spanned_of_small_family rep hI
   intro x
   obtain ⟨c,hc,eq⟩ := h x
@@ -197,8 +197,8 @@ theorem thin_noncrossing {τ : Bdy «w» s → ℤ} {d N } : Noncrossing chord �
 /-- With the full boundary alphabet as representatives, every cut is allowed. -/
 theorem thin_wide (τ : Bdy «w» s → ℤ) (hs : OVal s) : Thin τ M M 2 «w»  s <| List.ofFn id := by
   classical
-  refine thin_noncrossing (chord := μ _ _ False) (by simp [Noncrossing]) hs
-    le_rfl (by simp) names _ _ _ J
+  refine thin_noncrossing (chord := k k False) (by simp [Noncrossing]) hs
+    le_rfl (by simp) k k k J
   apply spanned_of_small_family id card_bdy.le
   intro x
   use (if · = x then 1 else 0)
@@ -310,10 +310,10 @@ def d e := W.strand e |>.d
 def Ok (x : X.el)  := Q e W.strand e |>.Ok x
 def cost (f : Edge N → ℕ)  := S e W.d e * f e
 theorem zero : ∃ «W» : Web N «X», (Q x W.Ok x) ∧ Q f W.cost f = 0 := by
-  let «W»: Web N «X»:= ⟨k ⟨0,Function.const _ default,Function.const _ default,names _ _ _
+  let «W»: Web N «X»:= ⟨k ⟨0,Function.const _ default,Function.const _ default,k k k
       ite_self .. |>.symm,
-      names _ _ _ ite_self .. |>.symm⟩⟩
-  use «W», μ _ _ rfl
+      k k k ite_self .. |>.symm⟩⟩
+  use «W», k k rfl
   simp [«W»,cost,d]
 
 theorem change_strand t :
@@ -428,7 +428,7 @@ lemma energy_le («W» : Web N «X») {d } (h : Q i W.cost F inc i ≤ d) :
       Nat.le_mul_of_pos_right _ <| by unfold inc; rw [ite_eq_left rfl]; omega
     _ ≤ W.cost _ :=
       Finset.single_le_sum (f := (W.d · * inc ..))
-        (μ _ _ Nat.zero_le _) <| Finset.mem_univ _
+        (k k Nat.zero_le _) <| Finset.mem_univ _
     _ ≤ d := h _
 
 def terminal («w» s : ℕ)  := Space.family (@Fin.val s) k Msg «w»
@@ -456,13 +456,12 @@ structure Small «C»  where
 
 def energy := P.web.cost potential
 
-variable {«P»} {«C» : ℕ}
-variable (h : P.Small «C»)
+variable {«P»} {«C» : ℕ} (h : P.Small «C»)
 include h
 theorem Small.sum_bound q x :
     |P.part q x| ≤ eK  M M 2 «C»  «w» := by
   refine Finset.abs_sum_le_sum_abs .. |>.trans <|
-    (Finset.sum_le_sum (g := k eK  M «C» «w») μ _ _ J).trans J
+    (Finset.sum_le_sum (g := k eK  M «C» «w») k k J).trans J
   split
   exact h.weight _
   apply pow_nonneg
@@ -513,7 +512,7 @@ theorem Small.thin {«k» } : N*N*«k» ≤ «w» → OVal s → s ≤ N → 2*�
   intro y _
   by_cases hy : P.web.Ok (x,y) <;> simp [good,hy]
   intro t x y
-  simpa [sp] using auxLemma _ (μ _ _ P.web.rect) ..
+  simpa [sp] using auxLemma _ (k k P.web.rect) ..
   apply Nat.mul_le_mul hsave (by
     rw [Web.card_tag]
     have hLocal : S e (if Edge.cuts G band a b e then P.web.d e else 0)

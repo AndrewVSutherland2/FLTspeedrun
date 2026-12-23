@@ -1,16 +1,16 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
+open scoped PointwiseFamily
 
-noncomputable section
 namespace OAI.NumberTheory.Beal.Calibration.Taper
 open ProbeCalculus Cone
 variable {ι «u» L}
-  {«X» : ι → Type} [Q i Finite F «X» i] [Q i Nonempty F «X» i] {A : Q i Env F «X» i}
+  {«X» : ι → Type} [ΣK i Finite «X»] [ΣK i Nonempty «X»] {A : Q i Env F «X» i}
   {«J»} {«R» : «J» → Read L A} {e : «J» → ℝ} {«T»}
 
 theorem collect' {s : Finset «J»} (h : Local j s V «R» j UB «T» <| Asymptotic.const «u» <| e j) :
     s.sup «R» |>.UB «T» <| Asymptotic.const «u» <| s.sum e := by
-  simpa only [map_sum] using Read.ub_finset_sup h |>.mono le_rfl <| Finset.sup_le μ _ _ le_rfl
+  simpa only [map_sum] using Read.ub_finset_sup h |>.mono le_rfl <| Finset.sup_le k k le_rfl
 
 variable [Fintype «J»]
 theorem collect (h : Q j «R» j |>.UB «T» <| Asymptotic.const «u» <| e j) :

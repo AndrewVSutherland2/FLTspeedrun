@@ -5,7 +5,6 @@ import FLT.Terms
 # Countable incompleteness of ultrafilters
 -/
 
-section
 namespace OAI.SetTheory
 open Filter Set
 /-- An ultrafilter fails to be closed under countable intersections precisely when

@@ -439,7 +439,7 @@ the weaving is unique and regular, with genus bound given by the cables.
 -/
 
 variable {«B»}
-theorem linked {«V» } {«G» } {f : «V» → B.Record} (h : B.loom.Woven «G» f) d :
+theorem linked {«V» «G»} {f : «V» → B.Record} (h : B.loom.Woven «G» f) d :
     B.Linked G onDart f d <| onDart f <| G.flip d := h d.1 |>.2 d.2
 
 /-! ## Extraction  -/

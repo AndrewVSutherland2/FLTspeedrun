@@ -106,8 +106,7 @@ lemma shift t :
   simp_all [cost_shift]
   simp_all [cost_shift]
   simp_all [Probe.Close, Probe.defect_shift]
-end Completion
-end OAI.NumberTheory.Beal.LocalModel.G
+end OAI.NumberTheory.Beal.LocalModel.G.Completion
 
 namespace OAI.NumberTheory.Beal.LocalModel
 open Cone Profile ProbeCalculus «G»

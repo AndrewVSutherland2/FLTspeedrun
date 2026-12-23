@@ -230,7 +230,7 @@ structure Allowed x (p : A.Profile)  where
   volume : Capsule.volume p ≤ quota s
   admits : A.Admits x <| A.net p
 
-theorem temperature_le {x } {p } (h : A.Allowed x p) : A.temperature p ≤ 0 :=
+theorem temperature_le {x p} (h : A.Allowed x p) : A.temperature p ≤ 0 :=
   (A.admits_iff .. |>.mp h.admits).2.2.2
 abbrev publicCodec : Codec A.Public := A.data.coord.sum Codec.bool.option
 abbrev packetCodec : Codec A.Packet := A.publicCodec.prod <| Codec.signed _
@@ -344,7 +344,7 @@ theorem val_eq x :
   have hread j : A.group m F e j = A.emit .. := A.faithful.read hd ..
   simpa only [hread, A.load_emit] using hle
   unfold Soup.val
-  rw [A.faithful.tally A.term _ F A.Allowed x (μ _ _ True)
+  rw [A.faithful.tally A.term _ F A.Allowed x (k k True)
     (fun m h «k» hk => by
       let g := Jobs.fiber A.key m «k»
       have hg  := A.small.group x m h «k»

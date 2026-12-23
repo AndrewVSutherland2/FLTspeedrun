@@ -21,7 +21,7 @@ theorem solve («S»: Set («X» → ℝ)): 0 ∈ «S» → (Local f «S» Local
   }
   let «C» : PointedCone ℝ «V» := {
     carrier := {g | ∃ d : ℝ, ∀ t : ℝ, Z t → ∃ f ∈ «S», Q y f y ≤ t * g.val y + d}
-    zero_mem' := mk 0 μ _ _ receipt 0 hz by simp
+    zero_mem' := mk 0 k k receipt 0 hz by simp
     add_mem' := by
       rintro a b ⟨d,hd⟩ ⟨e,he⟩
       refine mk B d e μ t ht J
@@ -47,8 +47,8 @@ theorem solve («S»: Set («X» → ℝ)): 0 ∈ «S» → (Local f «S» Local
       },
     {
         toFun := ν g g.val.val x
-        map_add' := μ _ _ rfl
-        map_smul' := μ _ _ rfl
+        map_add' := k k rfl
+        map_smul' := k k rfl
       }⟩
 
   have hc : ∀ g : «V», (Q y Z g.val y) → g ∈ «C» :=
@@ -179,7 +179,7 @@ theorem exists_regular (m : Mean «X») :
     exact eventually_ge_atTop t |>.mono μ s hs lt_of_le_of_lt W n.mono F bg s F bg t F a hs ht
 end
 
-section Barrier
+section -- Barrier
 variable {I : Type} (U : Ultrafilter I) {«X» : I → Type}
 abbrev Space («B» : Q i «X» i → ℝ) := {x : Q i «X» i // E c tail i U «B» i F x i ≤ c}
 theorem barrier (m: Q i Mean <| «X» i) («B»: Q i «X» i → ℝ): (Q i Bdd <| «B» i) →
@@ -236,7 +236,7 @@ theorem barrier (m: Q i Mean <| «X» i) («B»: Q i «X» i → ℝ): (Q i Bdd 
   have hle := hM _ hh
   rw [M.sub, M.const] at hle
   linarith
-end Barrier
+end -- Barrier
 
 variable {«J» «P» : Type} {Y : «P» → «J» → Type}
 /-- A refinement of the index filter, sample sequences and means for a family of

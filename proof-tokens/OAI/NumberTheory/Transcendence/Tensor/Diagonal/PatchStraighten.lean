@@ -132,14 +132,14 @@ section
 variable (z : V spt.New t el)
 def fst : P.All.el := (z.1,z.2.1)
 def snd : Tuple t := z.2.2
-lemma lift {i } {α } {f : P.All.el → α} (h : «Local» i f) :
+lemma lift {i α} {f : P.All.el → α} (h : «Local» i f) :
     «Local» i (f <| spt.fst t ·) := names «S» x y h «S» Res spt.fst <| spt.fst ..
 theorem aux_local :
     «Local» spt.q.a (spt.snd t · |>.1) ∧
     «Local» spt.q.b (ν z (spt.snd t z).2.1) ∧
     «Local» spt.q.c (ν z (spt.snd t z).2.2.1) ∧
     «Local» spt.q.d ν z (spt.snd t z).2.2.2 :=
-  ⟨names _ _ _ rfl, names _ _ _ rfl, names _ _ _ rfl, names _ _ _ rfl⟩
+  ⟨k k k rfl, k k k rfl, k k k rfl, k k k rfl⟩
 
 def newKernel :=
   P.g G spt.fst t z * spt.weight t G spt.fst t z G spt.snd t z
@@ -158,7 +158,7 @@ theorem child {«C» } : «k» ≤ «w» → P.Small «C» → ∃ «Q» : Polyg
   intro i _
   conv_lhs => enter [2, j]; rw [Finset.sum_comm]
   rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl μ _ _ Finset.sum_comm
+  exact Finset.sum_congr rfl k k Finset.sum_comm
   intro hk hP
   classical
   obtain ⟨«W»,ok,cost⟩ : ∃ «W» : Web ..,
@@ -223,8 +223,7 @@ theorem child {«C» } : «k» ≤ «w» → P.Small «C» → ∃ «Q» : Polyg
   simp only [kernel, ite_mul, zero_mul]
   simp  [mul_ite, mul_zero, ← ite_and]
   exact if_congr F ok _ rfl rfl
-end Spot
-end Polygon
+end Polygon.Spot
 
 /-! ## Propagating integer tests through a patch
 

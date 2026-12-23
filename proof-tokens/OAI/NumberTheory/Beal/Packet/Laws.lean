@@ -1,7 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Transcendence.Arith.Adelic.Defs
-noncomputable section
 open NumberField
 open scoped BigOperators
 namespace OAI.NumberTheory.Beal

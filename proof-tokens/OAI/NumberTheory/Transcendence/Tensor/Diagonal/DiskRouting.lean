@@ -148,7 +148,7 @@ theorem exists_routing [Finite «V»] (conn : G.Preconn)
   let := Fintype.ofFinite «V»
   rcases isEmpty_or_nonempty «V»
   exact ⟨[], by simp, isEmptyElim,
-    0, by simp, μ _ _ mk isEmptyElim isEmptyElim,
+    0, by simp, k k mk isEmptyElim isEmptyElim,
       by simp [totalArea_eq]⟩
   obtain ⟨n,e,σ,next_eq,choice⟩ := tour conn (Classical.arbitrary «V»,0)
   let l := List.ofFn e |>.filter (p ·)
@@ -303,7 +303,7 @@ theorem contraction [Finite «V»] [Fintype I] {«G» : Map «V»} {«k» } (hg 
   let r i  := routing i |>.some
   let inpt i (x : I → I → ℚ) d := x i <| tgt i d
   let piece i  := r i |>.route.comp
-    (⟨mk F inpt i μ _ _ rfl, μ _ _ rfl⟩ : (I → I → ℚ) →ₗ[ℚ] Dart _ → ℚ)
+    (⟨mk F inpt i k k rfl, k k rfl⟩ : (I → I → ℚ) →ₗ[ℚ] Dart _ → ℚ)
   let «mk» (d : Dart «V») : Dart <| «W» <| p d.1 := (.«mk» _ rfl,d.2)
   let liftX  := LinearMap.pi ν d V LinearMap.proj F «mk» d comp <| piece _
   have restrict x i d : liftX x G emb i d = piece i x d
@@ -437,7 +437,7 @@ theorem row_push {c l n } {r : (Fin n → ℚ) →ₗ[ℚ] I → Plane}
   intro ha hb g bl
   classical
   let «tail» : (Fin _ → ℚ) →ₗ[ℚ] Fin n → ℚ :=
-    mk ⟨μ t «k» t k.succ, μ _ _ rfl⟩ μ _ _ rfl
+    mk ⟨μ t «k» t k.succ, k k rfl⟩ k k rfl
   let h₀ : (Fin u n → ℚ) →ₗ[ℚ] ℚ := LinearMap.proj 0
   let r'  := LinearMap.pi ν j if j = a then h₀.prod 0 else if j = b then (0 : _ →ₗ[ℚ] ℚ).prod h₀
       else LinearMap.proj j |>.comp <| r.comp «tail»
@@ -548,8 +548,8 @@ theorem length_bound (s : Finset I) l (hn : Q i l i |>.Nodup) (hloop : Q i i ∉
       simp_rw [ar] at he
       funext i j
       exact sq_eq_zero_iff.mp <| (Finset.sum_eq_zero_iff_of_nonneg
-        μ _ _ sq_nonneg _).mp W (Finset.sum_eq_zero_iff_of_nonneg
-        μ _ _ Finset.sum_nonneg μ _ _ sq_nonneg _).mp he i F Finset.mem_univ _ j <|
+        k k sq_nonneg _).mp W (Finset.sum_eq_zero_iff_of_nonneg
+        k k Finset.sum_nonneg k k sq_nonneg _).mp he i F Finset.mem_univ _ j <|
           Finset.mem_univ _ : S i slots c i F l i ≤ s.card + s.card + «k»)
   rw [sum_const, card_univ] at hi
   grind

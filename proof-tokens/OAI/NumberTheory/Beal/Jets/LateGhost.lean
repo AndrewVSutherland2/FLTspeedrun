@@ -8,8 +8,7 @@ def Red («k» : ℕ) («R» : Type) [CommRing «R»] := «R» ⧸ Ideal.span {T
 deriving CommRing
 
 namespace Red
-variable {«R»} [CommRing «R»]
-variable («k»)
+variable {«R»} [CommRing «R»] («k»)
 def «mk» : «R» →+* Red «k» «R» := Ideal.Quotient.mk _
 lemma surj : Function.Surjective <| «mk» «k» («R» := «R») := Ideal.Quotient.mk_surjective
 
@@ -18,8 +17,7 @@ variable {«k»} in
 @[simp] lemma mk_eq_zero {x } : «mk» «k» x = 0 ↔ T «k» «R» ∣ x := Ideal.Quotient.eq_zero_iff_dvd ..
 variable {«k»} in
 @[simp] lemma cast_self : T «k» G Red «k» «R» = 0 := by rw [← map_natCast <| «mk» «k», mk_eq_zero]
-end Red
-end OAI.NumberTheory.Beal.Jets
+end OAI.NumberTheory.Beal.Jets.Red
 
 namespace OAI.NumberTheory.ABC.Witt.W
 open OAI.NumberTheory.Beal.Jets

@@ -6,8 +6,7 @@ This construction uses Jiedong Jiang's implementation of Fontaine's theta map in
 
 import OAI.NumberTheory.Beal.Jets.FontaineBase
 noncomputable section
-namespace OAI.NumberTheory.Beal.Jets
-namespace WittBuild
+namespace OAI.NumberTheory.Beal.Jets.WittBuild
 open OAI.NumberTheory.Transcendence.Arith.Local
 variable (p : Nat.Primes)
 local instance : Fact ¬IsUnit T p.val F OC p := ⟨p_mem_maximalIdeal _ _⟩

@@ -2,8 +2,6 @@
 import OAI.NumberTheory.Beal.SectorTap.Exact
 import OAI.NumberTheory.Beal.SectorTap.Interpolation
 
-noncomputable section
-
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Cone Filter NumberField
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»}

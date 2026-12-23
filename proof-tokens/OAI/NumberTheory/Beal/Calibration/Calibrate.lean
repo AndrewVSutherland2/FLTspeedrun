@@ -35,8 +35,7 @@ def fwd := Act.pure s r.U r.t
 def bwd := Act.neg s r.U r.t r.T
 
 section
-variable [Finite «X»] [Nonempty «X»]
-variable (a : Act K s.m)
+variable [Finite «X»] [Nonempty «X»] (a : Act K s.m)
 def taps (h : Letter s.m → ℝ) (m : ℕ) : Read L k A :=
   Finset.univ.sup ν i Read.tapMod r.c F h i m (r.ans a · i)
 def path : Read L k A := r.taps a (r.d + a.h ·) 0
@@ -244,7 +243,7 @@ theorem polar :
                   apply le_of_eq
                   unfold lo hi testPrice
                   ring).mono le_rfl
-                  <| Finset.sup_le μ _ _ le_rfl : r.taps .. |>.UB
+                  <| Finset.sup_le k k le_rfl : r.taps .. |>.UB
                   ..).sup_left _).mono G sup_le_sup le_rfl J <| sup_le J le_rfl
               intro «W» x hx
               have ha := hx.assigns
@@ -252,8 +251,7 @@ theorem polar :
               exact r.basis_change r.bwd_unit hx _
               simpa [path, taps, Act.idle] using
                 r.base_le_mid _ _⟩
-end Row
-end OAI.NumberTheory.Beal.Calibration.PolarAux
+end OAI.NumberTheory.Beal.Calibration.PolarAux.Row
 
 namespace OAI.NumberTheory.Beal.Calibration
 section

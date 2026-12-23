@@ -57,7 +57,7 @@ theorem batchTape_int i : (T.batchTape «R» r s).total i ∈ intPoly .. := by
   apply intPoly .. |>.sum_mem
   intro «w» _
   change ∏ j, (T.tape ..).coeff _ F i j ∈ _
-  exact intPoly .. |>.prod_mem μ _ _ T.tape_coeff_int ..
+  exact intPoly .. |>.prod_mem k k T.tape_coeff_int ..
 end
 
 variable [Finite «ν»] (a) (p : PriceAt «B») («w»)
@@ -67,7 +67,7 @@ theorem tape_gen : T.body a p «w» |>.backed «R» r |>.Gen
   rw [Body.backed, body, add_right_comm, ← Body.view_sup]
   exact Body.view_gen .. |>.add <| by
     refine (Body.gen_sum ν s T.gen_leg .. |>.atSite _).reindex
-      F Equiv.refl _ (names _ _ _ Iff.rfl) J
+      F Equiv.refl _ (k k k Iff.rfl) J
     simp
 
 theorem tape_ord :
@@ -141,7 +141,7 @@ theorem batch_bound (σ : A →+* ℂ) z {ε } (hs : Typical s ε)
   have e : (T.batchTape ..).total _ = ∏ j, T.gears.coeff .. :=
     Fam.total_batch_encode T.gears G T.listen_sep «R» r «w» hw q
   rw [e, map_prod, norm_prod]
-  apply (Finset.prod_le_prod₀ (μ _ _ norm_nonneg _) μ j _ hb ..).trans
+  apply (Finset.prod_le_prod₀ (k k norm_nonneg _) μ j _ hb ..).trans
   rw [← Real.exp_sum, Real.exp_le_exp, Finset.expect_eq_sum_div_card,
     Finset.card_univ, ← Nat.card_eq_fintype_card]
   exact hs «w» hw b hb0
@@ -155,7 +155,7 @@ theorem Arch.batch {«J» } [Fintype «J»] {sign : «J» → «ν» → Bool} {
       ‖MvPolynomial.eval₂Hom σ G signed F sign j z <| T.gears.coeff x «k»‖ ≤ Real.exp G b j x
   simp
   exact hb ..
-  apply (Finset.prod_le_prod₀ (μ _ _ anorm_nonneg ..)
+  apply (Finset.prod_le_prod₀ (k k anorm_nonneg ..)
     μ j _ batch_bound «R» r _ _ hs _ <| hk j).trans
   rw [← Real.exp_sum, Finset.sum_add_distrib, Finset.sum_const,
     ← Finset.mul_sum, ← Finset.card_mul_expect, Finset.card_univ]
@@ -196,7 +196,7 @@ theorem Dominates.price_le {a b } {p q : PriceAt «B»} (h : Dominates a p b q)
   exact sub_le_sub_right (h.poly_le hp hq _ G T.tape_ne «R» r (ν i by
     let := Fintype.ofFinite «X»
     rw [Fam.total_apply]
-    exact intPoly .. |>.sum_mem μ _ _ T.tape_coeff_int ..) _) _
+    exact intPoly .. |>.sum_mem k k T.tape_coeff_int ..) _) _
 
 namespace Core
 variable {«S» : System i} (hs : Core «S»)

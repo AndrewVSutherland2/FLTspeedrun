@@ -63,7 +63,7 @@ lemma grid_price d {z : Obj K «S»} (hz : z ≠ 0) (q : Price K <| «B» ⊕ d.
   unfold grid
   rw [q.mul d.live <| right_ne_zero_of_mul <| grid_live d hz, q.prod _ _ μ i _ placed hz i]
 
-section Square
+section -- Square
 variable {H : Price K Plane} {«w» : Outline H} {s}
   {z : Obj K «S»} {L d D «C» Y}
 
@@ -132,10 +132,9 @@ lemma upper [Finite «B»] f p
   simp only [zero_mul, mul_zero, add_zero, Finset.sum_const_zero]
   rw [Price.width_pull, Function.comp_id] at yield
   nlinarith
-end Square
+end -- Square
 
-variable [NumberField K] [Places K]
-variable {H : Price K Plane} {«w» : Outline H} {s : «S» → Plane}
+variable [NumberField K] [Places K] {H : Price K Plane} {«w» : Outline H} {s : «S» → Plane}
   {D «C» Y}
 
 lemma grid_finance (sale : PriceDefect <| H.pull s)

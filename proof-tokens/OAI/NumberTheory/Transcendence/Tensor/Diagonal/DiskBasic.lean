@@ -4,11 +4,10 @@ import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
 /-! # Elementary disk calculus and joining port maps -/
 
 noncomputable section
-namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
-namespace Map
+namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
 /-! ## Signed area  -/
 
-section Area
+section -- Area
 variable (x y z)
 @[simp] theorem wedge_zero : wedge x 0 = 0 := by simp [wedge]
 @[simp] theorem zero_wedge : wedge 0 x = 0 := by simp [wedge]
@@ -57,11 +56,11 @@ theorem area_cons_closed : x + a.sum = 0 → area (x::a) = area a := by
   induction n with
   | zero
   | succ n ih => simpa [List.replicate_succ]
-end Area
+end -- Area
 
 /-! ## Flow identities  -/
 
-section Flow
+section -- Flow
 variable {«V» A : Type} [AddCommGroup A] {«G» : Map «V»} {b : List F Dart «V»} {«u» : Dart «V» → A}
 /-- Bundle two scalar flows. -/
 abbrev pair {α : Type} (x y : α → ℚ) (a : α) : Plane := (x a,y a)
@@ -86,7 +85,7 @@ theorem sum_boundary_eq [Fintype «V»] : b.Nodup → (Local d b G.flip d = d) �
   classical
   rw [← Fintype.sum_prod_type, ← Finset.sum_add_sum_compl b.toFinset,
     (by
-      apply Finset.sum_involution (μ d _ G.flip d) _ _ _ μ _ _ G.flip_flip _
+      apply Finset.sum_involution (μ d _ G.flip d) _ _ _ k k G.flip_flip _
       intro d hd
       rw [hn d <| by simpa using hd, add_neg_cancel]
       intro d hd ne eq
@@ -117,11 +116,11 @@ theorem Disk.closed : G.Disk b → (Local d b G.flip d = d) → G.Disk [] := by
     apply hu.zero _ _ <| hs d hd
     simp : b.map «u» = List.replicate ..), area_replicate_zero]
   rfl
-end Flow
+end -- Flow
 
 /-! ## Change of names  -/
 
-section Rename
+section -- Rename
 variable {«V» «W»} {«G» : Map «V»} {b} (e : «V» ≃ «W»)
 theorem totalArea_eq [Fintype «V»] («u»: Dart «V» → Plane) : totalArea «u» = S v vertexArea «u» v :=
   finsum_eq_sum_of_fintype _
@@ -144,7 +143,7 @@ theorem Panel.rename {n } {terminal : «V» → Option F Fin n}
   simp [rename_flip, onDart, h.stub _ hw]
   intro r hr
   simpa [Function.comp_def, onDart] using h.disk_of _ hr |>.rename e
-end Rename
+end -- Rename
 
 /-! ## Join
 
@@ -152,7 +151,7 @@ Given a family of maps with marked stubs, and a wiring of those stubs (an
 involution of the combined stub set, again with fixed points allowed), join
 the maps to a single map by connecting as indicated. -/
 
-section Join
+-- Join
 variable {I : Type} {«V» «B» : I → Type}
     («G» : (i : I) → Map F «V» i) (stub : (i : I) → «B» i → Dart F «V» i)
     (hinj : Q i Function.Injective F stub i) (hfix : R i s V «G» i flip G stub i s = stub i s)
@@ -248,7 +247,6 @@ theorem totalArea_sigma [Fintype I] [Q i Finite <| «V» i] («u» : Dart F Sigm
   let : Q i Fintype <| «V» i := k Fintype.ofFinite _
   simp only [totalArea_eq]
   exact Fintype.sum_sigma _
-end Join
 end Map
 
 /-!

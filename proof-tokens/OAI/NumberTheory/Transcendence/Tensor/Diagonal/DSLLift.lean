@@ -149,7 +149,7 @@ theorem helpers (hq : max 4 «w» ≤ q) (h : Makes «w» «S» «k» D) (I : Ty
         H x = y ∧ Local b D E i Local t F «E» i b t = b x := by
   induction h with
   | stop h =>
-    use names _ _ _ false, fun «E» hE x hx y hy => ⟨funext ν l J, μ _ hb hx _ <| h hb⟩
+    use k k k false, fun «E» hE x hx y hy => ⟨funext ν l J, μ _ hb hx _ <| h hb⟩
     obtain ⟨i, hi⟩ := hy l
     obtain ⟨t, ht, _⟩ := hE i i
     exact hi t ht
@@ -186,7 +186,6 @@ def view (c : Codec σ) : σ → Script «k» q → c.idx ⊕ Fin «k» → Fin 
 
 /-! ### Short-address challenges -/
 
-section
 open Codec
 abbrev scriptCodec «k» q : Codec <| Script «k» q := pi k word _
 section
@@ -237,7 +236,7 @@ theorem realize (hn : width c .. ≤ n) (hq : max 4 «w» ≤ q) (hk : OVal «k�
   obtain ⟨he, hs⟩ := hH «E» hE x (by
     rintro _ (⟨i, rfl⟩|⟨b, rfl⟩)
     use .inl i, μ _ ht congrFun ht.2 mk 0 by omega
-    use .inr mk 0 hk, μ _ _ rfl)
+    use .inr mk 0 hk, k k rfl)
     y ν l mk F .inr l μ _ ht ht.2
   obtain ⟨i, hi⟩ := hs _ rfl
   obtain ⟨t, ht, _⟩ := hE i i

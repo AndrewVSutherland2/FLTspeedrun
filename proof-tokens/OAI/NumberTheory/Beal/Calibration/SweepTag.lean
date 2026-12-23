@@ -26,7 +26,7 @@ theorem tags_valid [L.WindowLaws] (hs : s.Valid g) : tags r |>.Valid F tile v <|
   markers := (by
     refine Read.UB.bound <| Read.UB.mono J le_rfl <| s.P.read_markers_le_tap L s.slots
     simp only [hs.markers_eq, Test.read_sum, markerCost, Finset.mul_sum, map_sum, ← mul_assoc]
-    exact Read.ub_finset_sup μ _ _ Read.ub_finset_sup μ _ _ s.P.read_marker_ub L _ _
+    exact Read.ub_finset_sup k k Read.ub_finset_sup k k s.P.read_marker_ub L _ _
         hs.base_le_top :
           s.P.markers s.slots s.top |>.read L |>.Bound F s.basal L.series
       <| Asymptotic.const L.U s.markerCost)

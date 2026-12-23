@@ -1,11 +1,12 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.JetBounds.Strip
+open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal
 section
 open ProbeCalculus Cone Filter
 variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»} {I}
-  {«X» : ι → Type} [Q i CommRing F «X» i] [Q i Finite F «X» i]
+  {«X» : ι → Type} [ΣK i CommRing «X»] [ΣK i Finite «X»]
   {«P» «Q» : BProbe L I «X»}
   {κ} {s : Finset κ}
 namespace ProbeCalculus.BProbe
@@ -40,7 +41,7 @@ theorem stable_star (h : P.Stable) a : C.star a «P» |>.Stable := (by
   intro d
   apply le_trans _ <| pull_mono _ <| h d
   rw [pull_pull, pull_pull]
-  exact (pull_congr _ <| Eventually.of_forall μ _ _ mul_left_comm ..).le :
+  exact (pull_congr _ <| Eventually.of_forall k k mul_left_comm ..).le :
       P.pull (.mulLeft <| F C.rep a ·) |>.Stable)
 @[simp] theorem star_bot a : C.star a (⊥ : BProbe L I «X») = ⊥ := pull_bot _
 theorem star_sup a («P» «Q»: BProbe L I «X») : C.star a («P» ⊔ «Q») = C.star a «P» ⊔ C.star a «Q» :=
@@ -257,16 +258,14 @@ theorem ker_factor : 2 ≤ n → i ≤ n → b*a = x → C.ker (a^i) «P» = C.s
   rw [cap_ker, cap_star, cap_ker, le_sub_iff_add_le', h.loss_pow_eq hi, loss, mul_add]
   exact add_le_add (X pull_loss_mono _ G C.ker_le _ _ trans <| C.loss_pow h.stable ..)
     <| C.loss_pow h.stable ..
-end Full
-end Jets.Coeff
+end Jets.Coeff.Full
 end
 
 open ProbeCalculus Cone Profile Filter NumberField
 variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»} {I : Sector}
 namespace ProbeCalculus.BProbe
-variable {«X» Y «Z» : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
-variable [Q i Finite F «Z» i] [Q i Nonempty F «Z» i]
+variable {«X» Y «Z» : ι → Type} [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
+  [ΣK i Finite Y] [ΣK i AddCommGroup Y] [ΣK i Finite «Z»] [ΣK i Nonempty «Z»]
 /-- Reading a bounded probe on an atomic alphabet. -/
 def read : BProbe L I «X» → (Q i «Z» i → «X» i) → Read L (Env.atom I <| «Z» ·) :=
   ν «P» P.raw.read
@@ -313,8 +312,8 @@ open ProbeCalculus.BProbe
 variable {p : Nat.Primes} {b : Budget p}
   {D : Band} {t «E» : ℝ} {f g «k» : Strip b}
 namespace Curved
-variable {«X» Y : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+variable {«X» Y : ι → Type} [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
+  [ΣK i Finite Y] [ΣK i AddCommGroup Y]
   {«P» : Strip b → BProbe L I «X»}
 theorem pull (h : Curved «P») (e : Q i Y i →+ «X» i) : Curved ν g «P» g |>.pull e := by
   intro t f g «k» hc «Z» _ _ z
@@ -360,7 +359,7 @@ namespace Frame
 variable (I)
 theorem stable_F g : T.F I g |>.Stable := T.stable I g
 @[simp] theorem F_bot : T.F I ⊥ = ⊥ := by rw [← cap_eq_zero]; simp [cap_F]
-theorem F_sup f g : T.F I (f ⊔ g) = T.F I f ⊔ T.F I g := T.sup_F I μ _ _ rfl
+theorem F_sup f g : T.F I (f ⊔ g) = T.F I f ⊔ T.F I g := T.sup_F I k k rfl
 theorem F_mono : Monotone <| T.F I :=
   names _ _ h sup_eq_right.mp <| T.F_sup .. |>.symm.trans <| congrArg _ <| sup_eq_right.mpr h
 theorem cap_split (hd: Disjoint f g) {A «B» }: A ≤ T.F I f → «B» ≤ T.F I g → (A ⊔ «B»).«cap» = A.cap
@@ -395,13 +394,13 @@ theorem saturation {A } (curved : Curved A)
 theorem cap_ghost {s } (hs : s.1 ≤ b.shifts) g :
     (T.ghost s I g).«cap» = g.area := one_mul g.area ▸ T.saturation I G T.interp_ghost hs I
       G T.ghost_le hs I
-    (μ _ _ T.sup_ghost hs I μ _ _ rfl) 1
+    (k k T.sup_ghost hs I k k rfl) 1
     b.pos
     (ν g T.cap_ghost_le hs .. |>.trans_eq V one_mul _ symm)
     (fun g _ _ hd hf _ => one_mul _ |>.trans_le <| T.le_cap_ghost hs I g hd hf) g
 
 theorem F_cool g (ht : Z t) : X T.F I g cool t = T.F I F g.cool t :=
-  T.cool_F I ht μ _ _ g.cool_apply ht _
+  T.cool_F I ht k k g.cool_apply ht _
 theorem star_F {c } s (hc : P.isTeich c) (hn : c ≠ 0) g :
     T.C.star c G T.F I g = T.F I F g.tilt G P.w s c :=
   T.teich I s hc hn k g.tilt_apply <| P.w_nonneg ..

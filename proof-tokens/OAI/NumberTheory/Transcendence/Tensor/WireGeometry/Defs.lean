@@ -12,7 +12,6 @@ See §2 of *Robust Euclidean tensor costs...* for context about the
 ordinary and modular spectra.
 -/
 
-section
 namespace OAI.NumberTheory.Transcendence.Tensor.WireGeometry
 /-- We work with closed sets of distance matrices and therefore state
 conditions as predicates on arbitrary matrices of reals. -/

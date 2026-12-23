@@ -6,8 +6,7 @@ namespace OAI.NumberTheory.Beal.Calibration.Tree
 open Real NumberField Module Spectral WindowPrice
 open scoped BigOperators Classical
 variable {K : Type} [Field K] [NumberField K]
-variable {s : Input K} {«C» : TestPrice K} {D : ℕ} {g : Rate} {ε : ℝ}
-variable {A «J» : Type} {l : ℕ}
+  {s : Input K} {«C» : TestPrice K} {D : ℕ} {g : Rate} {ε : ℝ} {A «J» : Type} {l : ℕ}
 namespace Run
 variable (r : Run s «C» D g ε)
 lemma q_pos : OVal r.fam.q := lt_of_lt_of_le F g.n_pos _ r.good.q_lo
@@ -30,7 +29,7 @@ lemma root_gap : -g.r (-10000) ≤ r.gap r.root := by
 variable [Fintype A] [DecidableEq A] [Fintype «J»]
 /-! ### Across one width step -/
 
-section Widen
+section -- Widen
 variable (x : Node K A «J»)
 -- Cost on width variants, with or without reserve, minus the
 -- capacity budget in the former case.
@@ -100,7 +99,7 @@ lemma idle_lower l : x.f.Sound → (Q i x.f.h i ≤ g.r 500000) → r.refPrice x
   unfold State.oldSlots
   rw [r.width.slice_reserve, Finset.sum_div, Finset.expect_sum_comm, ← Finset.sum_sub_distrib]
   rfl
-end Widen
+end -- Widen
 
 /-! ### Prediction along an edge -/
 

@@ -1,6 +1,7 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.PowerPrice.Trial
 import OAI.NumberTheory.Beal.PowerPrice.Penalty
+open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.PowerPrice
 open Real Finset
@@ -26,8 +27,8 @@ def signed (z : Var .. → ℂ) (d : Var .. → Bool) (j : Var «X» ι) :=
 def radius (ρ : Q s ι s → ℝ) (m : «S» → ℝ) (α b : ℝ)  :=
   extend «X» (μ s i α + ρ s i) <| charges m α b <| -b
 
-variable [Q s Fintype F ι s] («R» : Rig A «X» ι)
-section Single
+variable [ΣK s Fintype ι] («R» : Rig A «X» ι)
+section -- Single
 variable (σ) {ρ m α b}
   {z : Var «X» ι → ℂ} (hz : Q j ‖z j‖ = exp (radius ρ m α b j))
 include hz
@@ -96,7 +97,7 @@ lemma average [Fintype «X»] s {«B» } : OVal b → OVal m s → (S i exp M 2 
   apply Eq.trans_le _ <| mul_le_mul_of_nonneg_left
     (mul_le_mul_of_nonneg_left h <| by positivity) hb.le
   field_simp
-end Single
+end -- Single
 
 section
 variable («Q» : Q s ι s → ℝ)
@@ -139,5 +140,5 @@ lemma arch_exists [NumberField K] [Fintype «S»] [Fintype «X»] [Nonempty «X�
   constructor
   intro d x «k»
   rw [exp_sum]
-  exact prod_le_prod₀ (μ _ _ norm_nonneg _) μ s _ entry «R» σ hz d x s _ hb <| hm s
+  exact prod_le_prod₀ (k k norm_nonneg _) μ s _ entry «R» σ hz d x s _ hb <| hm s
   simpa only [expect_sum_comm] using sum_le_sum μ s _ average «R» σ hz s hb F hm s <| hB ..

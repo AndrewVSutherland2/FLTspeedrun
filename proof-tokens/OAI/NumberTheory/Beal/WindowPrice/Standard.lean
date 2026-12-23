@@ -73,8 +73,7 @@ theorem Transfer.reindex {ι' d } (h : Transfer b c)
 def SameTaps (b b' : TestPrice K)  :=
   ∀ {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»} {t : Test K A}, t.Taps →
     b.cost t = b'.cost t
-end TestPrice
-end OAI.NumberTheory.Beal.WindowPrice
+end OAI.NumberTheory.Beal.WindowPrice.TestPrice
 
 namespace OAI.NumberTheory.Beal
 open NumberField OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile
@@ -120,8 +119,7 @@ theorem read_win («w» : Win K A) D h :
     read L (∑ i ∈ s, t i) = s.sup ν i t i |>.read L := by
   classical
   induction s using Finset.induction_on <;> simp_all
-end Test
-end WindowPrice
+end WindowPrice.Test
 
 /-- Charge for a test according to the cost of the corresponding reading.
 We apply `st` here; we'll show later that these costs are standard. -/
@@ -213,13 +211,13 @@ theorem read_ub_top {a } (ha : Z a) (ht : Local r D h + s/r ≤ h' + s'/r + a) :
       <| Asymptotic.const L.U <| w.cut.J.mass * D.len * a := by
   rw [mul_assoc, ← add_zero <| D.len * a, ← zero_mul D.width]
   apply w.read_ub_excess L
-  simpa using μ _ _ ha
+  simpa using k k ha
   simpa
 
 theorem read_ub (hh : h' ≤ h) :
     w.read L D h s |>.UB (w.read L D h' s)
       <| Asymptotic.const L.U <| w.cut.J.mass * D.len * C h h' :=
-  w.read_ub_top L F sub_nonneg.mpr hh μ _ _ (by ring : _ = _).le
+  w.read_ub_top L F sub_nonneg.mpr hh k k (by ring : _ = _).le
 
 theorem read_ub_bot: Z h → Z s → (w.read L D h s).UB ⊥ G Asymptotic.const L.U M w.cut.J.mass B M
     D.len h M s D.width :=
@@ -243,7 +241,7 @@ theorem interp_read_top {t H «S» } (ht : t ∈ Set.Icc 0 1)
 
 theorem interp_read {t H } : t ∈ Set.Icc 0 1 → H ≤ C 1 t*h + t*h' → Read.Interp t (w.read L D h s)
     (w.read L D h' s) (w.read L D H s) :=
-  μ ht hle w.interp_read_top L ht μ _ _ by
+  μ ht hle w.interp_read_top L ht k k by
   apply add_le_add_left hle _ |>.trans_eq
   ring
 end Win

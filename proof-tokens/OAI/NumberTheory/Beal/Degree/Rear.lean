@@ -16,7 +16,7 @@ def Rate {Ω : Type} («u» : Ultrafilter Ω) (L : Ω → LocalModel «B» p) (b
 abbrev flat «B» {Ω : Type} («u» : Ultrafilter Ω)  :=
   u.bind ν ω LocalModel.U «B» |>.map <| Prod.mk ω
 
-section determinant
+section -- determinant
 variable {«J» I : Type} [Fintype «J»]
   {Ω : Type} («u» : Ultrafilter Ω) (L : Ω → LocalModel «B» p) (b : Ω → ℝ)
 /-- Price of fresh single input with powers at the lines j, scores s j before
@@ -53,7 +53,7 @@ on top of the ordinary input scores.
 def Bonus («M» : Legs «J» I L) (g : Ω → «J» → (I → ℕ) → ℝ)  :=
   tail z G flat «B» «u» R j «k» (L z.1).lab.scl
       (-g z.1 j «k») • ∏ i,valAt L b s z j i ^ «k» i ∈ X «M» z j space
-end determinant
+end -- determinant
 
 /-- Fixed loss in the direct reduction of convolution monomials. -/
 def segreLoss K := K*M 2 K
@@ -139,7 +139,7 @@ theorem exposed [Bose] (hb : Tendsto b «u» atTop) s : d < h → OVal s () → 
   rintro hd hs ⟨⟩
   have hh := sub_pos.mpr hd
   let H : Unit → ℝ := k h-d
-  have der := (Segre.exposure H s (names _ _ _ rfl) _ hh hs).2.const_mul S.mass
+  have der := (Segre.exposure H s (k k k rfl) _ hh hs).2.const_mul S.mass
   rw [(by
     rw [show C h d / s _ = (s () / C h d)⁻¹ from by simp,
       ← logHaar_integral_Ioi_inv <| by positivity, ← Measure.restrict_congr_set Ioi_ae_eq_Ici.symm,

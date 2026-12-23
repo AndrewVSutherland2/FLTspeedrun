@@ -13,7 +13,6 @@ the subring; the view may not have all combinations. Use purity over
 the intended scalar type.
 -/
 
-section
 open OAI.NumberTheory.Transcendence.Tensor
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.View
 variable {«S» «X» Y K} {«V» : View «S» «X»} {«W» : View «S» Y}
@@ -33,18 +32,18 @@ theorem Has.exists_extend {A } [Nonempty A] {s f } {g : «X» → A} : V W.comap
 
 /-! ## Closure operations -/
 
-section Monoid
+section -- Monoid
 variable [CommMonoid K] {«T» : «X» → K}
 theorem pure_const («V» : View «S» «X») (c : K) : V.Pure k c :=
   by
-  use ∅, c, μ _ _ 1
+  use ∅, c, k k 1
   simp
 theorem Pure.exists_extend {f } : V W.comap f Pure «T» → E T' W.Pure T' ∧ Q x T' F f x = «T» x := by
   rintro ⟨s, c, g, hg, e⟩
   obtain ⟨g', hg'⟩ := Classical.axiomOfChoice (hg · |>.exists_extend)
   use (c * ∏ i ∈ s, g' i ·), ⟨s, c, g', (hg' · |>.1), k rfl⟩
   grind
-end Monoid
+end -- Monoid
 
 /-- Equality between quantities computable locally in each component. -/
 theorem pure_eq [CommMonoidWithZero K] [DecidableEq Y] (hs : W.Separates)

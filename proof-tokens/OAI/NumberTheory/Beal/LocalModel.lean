@@ -1,7 +1,6 @@
 -- Omitted unused declarations for ShortFLT, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cone.PriceModel
 import OAI.NumberTheory.Transcendence.Arith.Place.Value
-section
 namespace OAI.NumberTheory.Beal
 noncomputable section
 open Cone Filter

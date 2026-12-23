@@ -6,7 +6,7 @@ import OAI.NumberTheory.Beal.Gauss.LocalModel
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel.BoseImpl
 open Cone ProbeCalculus Profile Filter Gauss PowerPrice
-open OAI.NumberTheory.Transcendence.Arith OAI.NumberTheory.ExtendedRiemannHypothesis
+  OAI.NumberTheory.Transcendence.Arith OAI.NumberTheory.ExtendedRiemannHypothesis
 open scoped Topology
 variable {«B»} [Field «B»] [CharZero «B»] {p}
 variable {A} [Field A] [CharZero A] [IsAlgClosed A]

@@ -4,7 +4,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Degree
 open Filter Topology Cone Real
 variable {«B» : Type} [Field «B»] [CharZero «B»] {p : Nat.Primes}
-variable {Ω I «J» : Type} [Fintype I] [Fintype «J»]
+  {Ω I «J» : Type} [Fintype I] [Fintype «J»]
 
 theorem expose {«X» : Type} {«u» }
     A {a f } : HasDerivAt f (-a) 0 → f 0 = 0 → (tail t F 𝓝 0 ∃ r : «X» → ℝ,
@@ -199,7 +199,7 @@ theorem gain [DecidableEq I] «M»
   have t:= V (tendsto_finsetSum _ fun j
       (_: j ∈ Finset.univ) => lim j).sub F T.large.const_div_atTop 1 sub (by
       simpa [Scene.budget] using tendsto_finsetSum Finset.univ
-        μ j _ tendsto_finsetSum Finset.univ μ _ _ V boseCost_tendsto_atTop G dist T.d F T.h j comp
+        μ j _ tendsto_finsetSum Finset.univ k k V boseCost_tendsto_atTop G dist T.d F T.h j comp
             T.large: Tendsto
               (ν z Scene.budget I T.d T.h <| T.zoom z) T.full <| 𝓝 0)
   rw [sub_zero, sub_zero] at t

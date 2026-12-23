@@ -225,7 +225,7 @@ theorem cap_mark [IsGalois ℚ K] {j g t x hx }
   let : LinearOrder Gal(K/ℚ) := IsWellOrder.linearOrder WellOrderingRel
   have inj : Function.Injective <| branch v 0 := names _ _ h emb_inj v <| congrArg Prod.snd h
   have «cap» i := T.cap_joint I
-    (μ _ _ Nat.zero_le _) inj.injOn hj₀ hj <| a.high i
+    (k k Nat.zero_le _) inj.injOn hj₀ hj <| a.high i
   rw [regroup, cap_tuple]
   simp_rw [T.cap_lit (by
     apply a.flat.onBand.simple

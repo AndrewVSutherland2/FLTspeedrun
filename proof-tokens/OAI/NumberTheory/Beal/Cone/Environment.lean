@@ -114,7 +114,7 @@ variable {A : Env «X»} {«B» : Env Y} {«C»}
 @[simp] theorem rel_refl : A.rel I x x :=
   (by
   obtain ⟨«R»,rfl⟩ := A.rows_exists
-  use names _ _ _ rfl, names h i hi h i hi |>.symm, fun h «k» i hi => h i hi |>.trans <| «k» i hi :
+  use k k k rfl, names h i hi h i hi |>.symm, fun h «k» i hi => h i hi |>.trans <| «k» i hi :
       Equivalence <| A.rel I).refl x
 
 theorem typed_exists (A : Env «X») : E I A.Typed I id := by
@@ -149,8 +149,8 @@ theorem isIso_iff : A.IsIso «B» e ↔ A.Local «B» e ∧ B.Local A e.symm := 
 end Env
 
 namespace Rows
-@[simp] theorem env_atom : X atom I «X» env = Env.atom I «X» := Env.ext names _ _ _ atom_rel
+@[simp] theorem env_atom : X atom I «X» env = Env.atom I «X» := Env.ext k k k atom_rel
 @[simp] theorem env_prod («R» : Rows «X») («S» : Rows Y) : V R.prod «S» env = R.env.prod S.env :=
-  Env.ext names _ _ _ R.prod_rel «S»
+  Env.ext k k k R.prod_rel «S»
 @[simp] theorem env_pi [Fintype κ] {«X» : κ → Type} («R» : Q i Rows <| «X» i) :
-    V pi «R» env = Env.pi («R» · |>.env) := Env.ext names _ _ _ pi_rel _
+    V pi «R» env = Env.pi («R» · |>.env) := Env.ext k k k pi_rel _

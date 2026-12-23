@@ -48,8 +48,7 @@ def thermalLab {v κ } (hκ : OVal κ) (z : Q.Z v κ)  :=
 
 theorem coldLab_price v (j : Q.I) :
     (Q.coldLab v |>.lab j).toPriceAt = S.lab G Q.cold v j := rfl
-end Zoom
-end Gauss
+end Gauss.Zoom
 
 namespace ScaledModel
 variable {v : FinPlace K} {κ}

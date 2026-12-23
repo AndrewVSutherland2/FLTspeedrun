@@ -4,6 +4,7 @@ import OAI.NumberTheory.Beal.JetBounds.MarkerReadings
 import OAI.NumberTheory.Beal.ProbeCalculus.TapMatrix
 import OAI.NumberTheory.Beal.Packet.Bounds
 import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
+open scoped PointwiseFamily
 noncomputable section
 /-!
 Real-valued cost increments, for ease of adding up deterministic bounds.
@@ -15,7 +16,7 @@ section
 open ProbeCalculus WindowPrice Cone Filter Profile
 section
 variable {ι «u»} {L : Series «u»}
-  {«X» : ι → Type} [Q i Finite F «X» i] [Q i Nonempty F «X» i] {A : Q i Env F «X» i}
+  {«X» : ι → Type} [ΣK i Finite «X»] [ΣK i Nonempty «X»] {A : Q i Env F «X» i}
 def Afford («R» «B» : Read L A) (d : ℝ)  := R.UB «B» <| Asymptotic.const «u» d
 
 namespace Afford
@@ -58,7 +59,7 @@ theorem one {a } (h : Q j Afford F f j «B» d) (h' : E j Afford F f j «B» <| 
     simpa using h i
   simp_all
 
-variable {Y : ι → Type} [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+variable {Y : ι → Type} [ΣK i Finite Y] [ΣK i AddCommGroup Y]
     {I g}
 
 theorem base (hg : tail i «u» V A i Typed I <| g i)
@@ -160,7 +161,6 @@ theorem tapped_iff [Finite «J»] {x : W.Val k «J» → 𝓞 K} (ht : W.Typed c
   exact forall_congr' ν i World.hasTapMod_iff_mod
     (ht.map μ _ a a i) <| hf.map μ _ a a i
 
-section
 variable {x y hk}
 /-- Portal probe on y, from flagging x+y, feeding x, tapping y basally. -/
 theorem Flagged.flagOverlap («P» : L.FlagOverlap hk s c d z.t z.U F z.loss v m) : (Flagged «W» z c d
@@ -179,7 +179,6 @@ theorem Flagged.flagOverlap («P» : L.FlagOverlap hk s c d z.t z.U F z.loss v m
   all_goals
     first | apply hf 0 |>.congr | apply hf 1 |>.congr
     exact .of_forall ν n funext ν «w» rfl
-end
 end
 
 namespace Eval
@@ -390,7 +389,7 @@ theorem upgrade [Nonempty A] (hr : Ready z «S» m H) :
           <| dvd_zero _: Afford G peek T w Probe.tap up H G Middle L m F S.X j F reserveReading «P»
       <| allowance «S» m F S.d j.1 H) <| by
         refine peek_upgrade _ («P» j |>.ceil.trans
-            <| Probe.tap_mono  μ _ _ by simpa using hr.ceil j.1)
+            <| Probe.tap_mono  k k by simpa using hr.ceil j.1)
           J _ |>.mono le_rfl
           <| le_sup_of_le_right <| Finset.le_sup_of_le F Finset.mem_univ j le_rfl
         simpa only [Angle.cut_J, Angle.mass_mid] using! «P» j |>.le_cap

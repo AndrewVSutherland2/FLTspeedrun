@@ -12,7 +12,7 @@ variable (p n)
 theorem one_lt_q : 1 < q p n := one_lt_pow₀ p.property.one_lt <| Nat.succ_ne_zero _
 instance : NeZero <| q p n := ⟨X lt_trans zero_lt_one Res one_lt_q ne'⟩
 
-section Labels
+section -- Labels
 variable (A : Type) [Field A] [CharZero A] [IsAlgClosed A]
 variable {p n}
 /-- Primitive root of order `q p n - 1`. -/
@@ -63,7 +63,7 @@ theorem teich_injective : Function.Injective <| teich A (p := p) (n := n) := by
     have  := root_isPrimitiveRoot .. |>.pow_inj (by omega) (by omega) e
     omega
   grind [teich, slot_ne_zero]
-end Labels
+end -- Labels
 
 /-- Prime cutoff. -/
 def cutoff (b : ℝ)  := ⌊√ √b⌋₊
@@ -84,7 +84,7 @@ instance : Finite <| Seed b := by unfold Seed; infer_instance
 instance : Nonempty <| Seed b := by unfold Seed; infer_instance
 local instance (b ) : Fintype <| Index b := Fintype.ofFinite _
 
-section Value
+section -- Value
 variable (A) [Field A] [CharZero A] [IsAlgClosed A]
 section
 variable (x : Seed b)
@@ -96,17 +96,17 @@ theorem value_eq [Fintype <| Index b] : value A x = ∏ p, slot A F x p := by
   exact Subsingleton.elim ..
 
 theorem value_finOrder : IsOfFinOrder <| value A x :=
-  Finset.prod_induction _ IsOfFinOrder (μ _ _ IsOfFinOrder.mul)
-    (by simp) μ _ _ slot_finOrder ..
+  Finset.prod_induction _ IsOfFinOrder (k k IsOfFinOrder.mul)
+    (by simp) k k slot_finOrder ..
 
 theorem value_integral : IsIntegral ℤ <| value A x :=
-  Finset.prod_induction _ _ (μ _ _ IsIntegral.mul)
-    isIntegral_one μ _ _ slot_integral ..
+  Finset.prod_induction _ _ (k k IsIntegral.mul)
+    isIntegral_one k k slot_integral ..
 end
 
 @[simp] theorem norm_embedding_value (σ : A →+* ℂ) (x : Seed b) : ‖σ <| value A x‖ = 1 :=
   V σ.toMonoidHom.isOfFinOrder Res value_finOrder norm_eq_one
-end Value
+end -- Value
 
 theorem tends_cutoff : Tendsto cutoff atTop atTop :=
   tendsto_nat_floor_atTop.comp <| tendsto_sqrt_atTop.comp tendsto_sqrt_atTop
@@ -129,7 +129,7 @@ theorem tends_log_card : Tendsto (ν b log w Nat.card Seed b / b) atTop <| 𝓝 
     have hd : 1 ≤ d
     unfold d; exact_mod_cast hd
     unfold Seed
-    rw [Nat.card_pi, Nat.cast_prod, log_prod μ _ _ Nat.cast_ne_zero.mpr Nat.card_pos.ne']
+    rw [Nat.card_pi, Nat.cast_prod, log_prod k k Nat.cast_ne_zero.mpr Nat.card_pos.ne']
     refine le_trans (b := S _ 2 * d * d) (Finset.sum_le_sum μ i _ J) J
     rw [Nat.card_fin, q, Nat.cast_pow, log_pow, Nat.cast_add, Nat.cast_one]
     apply mul_le_mul_of_nonneg _ (V log_le_self F Nat.cast_nonneg _ trans <| by

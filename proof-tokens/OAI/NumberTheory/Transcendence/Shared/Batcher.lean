@@ -41,9 +41,9 @@ include ho
 /-- The low bit belongs to the offset, so every comparator is internal to its site. -/
 theorem partner_local (hj : j < h) :
     partner j B M site eK h off = site * eK h + partner j off := by
-  have : eK j < eK h := Nat.pow_lt_pow_right (by decide) hj
+  have hstride : eK j < eK h := Nat.pow_lt_pow_right (by decide) hj
   rw [partner_split j site h ho]
-  simp [Nat.div_eq_of_lt this, Nat.mod_eq_of_lt this, partner]
+  simp [Nat.div_eq_of_lt hstride, Nat.mod_eq_of_lt hstride, partner]
 
 /-- A high bit changes the site and leaves every within-site offset unchanged. -/
 theorem partner_cross (hj : h ≤ j) :
@@ -110,13 +110,13 @@ theorem sort_perm : V List.ofFn F sort x Perm <| List.ofFn x := by
     simp  [advance, show xorBit l.j = p by rfl]
     rcases le_total F x i <| x <| p i  <;> cases he : l.minSel i <;>
       simp_all <;> exact Ne.symm hi
-    have : Function.Involutive f
+    have hf : Function.Involutive f
     intro
     grind
     exact (by
       funext i
       change _ = x F f i
-      grind: advance x l=x ∘ this.toPerm) ▸ this.toPerm.ofFn_comp_perm x: V List.ofFn G advance x l
+      grind: advance x l=x ∘ hf.toPerm) ▸ hf.toPerm.ofFn_comp_perm x: V List.ofFn G advance x l
           Perm <| List.ofFn x)
 
 /-!
@@ -132,22 +132,22 @@ theorem opposite_residues x {n } : OVal n → x % M 2 n = x % n ∧ B x n % M 2 
     x % M 2 n = x % n + n ∧ B x n % M 2 n = x % n := by
   intro hn
   let r := x % M 2 n
-  have : r < 2 * n
+  have hr : r < 2 * n
   apply Nat.mod_lt
   omega
   have hsmall : r % n = x % n := Nat.mod_mod_of_dvd _ mk 2 Nat.mul_comm ..
   let localVal := r + n
-  have : localVal % M 2 n = B x n % M 2 n := Nat.mod_add_mod ..
-  rw [← hsmall, ← this]
+  have hopp : localVal % M 2 n = B x n % M 2 n := Nat.mod_add_mod ..
+  rw [← hsmall, ← hopp]
   by_cases h : r < n
   left
   rw [Nat.mod_eq_of_lt h, Nat.mod_eq_of_lt <| show localVal < 2 * n by omega]
   constructor
   rfl
   rfl
-  have : r % n = r - n
+  have h₁ : r % n = r - n
   rw [Nat.mod_eq_sub_mod <| by omega, Nat.mod_eq_of_lt <| by omega]
-  have : localVal % M 2 n = r - n
+  have h₂ : localVal % M 2 n = r - n
   rw [Nat.mod_eq_sub_mod <| by omega, Nat.mod_eq_of_lt <| by omega]
   omega
   omega
@@ -168,8 +168,8 @@ theorem strides_fold a «k» h ha site x
   by
   have auxLemma b s «k» i :
     let x := pulse eK u b s «k» i
-    let := pulse eK u b s «k» <| i+ eK b
-    min x this = pulse eK b s C «k»  eK b i ∧ max x this = pulse eK b s G min «k» eK b i
+    let y := pulse eK u b s «k» <| i+ eK b
+    min x y = pulse eK b s C «k»  eK b i ∧ max x y = pulse eK b s G min «k» eK b i
   simp  [ pulse, pow_succ', ← Bool.decide_and,
     ← Bool.decide_or, show i + eK b + s = i + s + eK b by omega]
   rcases opposite_residues B i s <| Nat.two_pow_pos b  <;> omega
@@ -187,7 +187,7 @@ theorem strides_fold a «k» h ha site x
     intro i hi
     rw [strides, List.foldl_cons]
     by_cases h : i < eK «k»
-    case' pos => rw [← leftBase, P P ih (if up then small else large)
+    case' pos => rw [← leftBase, ih _ _ _ _ (if up then small else large)
       _ (by intro i hi; rw [leftBase]; apply hd; omega) (by
         intro i hi
         have hp : i < eK  u «k»
@@ -197,7 +197,7 @@ theorem strides_fold a «k» h ha site x
           Nat.testBit_lt_two_pow hi, hx i hp, hx _ <| by omega]
         cases up <;> simp [small, large, auxLemma .. |>.1, auxLemma .. |>.2]) i h]
     case' neg => rw [show site*eK u «k»+i = u M 2 site* eK «k»+C i eK «k» by rw [rightBase]; omega,
-        P P ih (if up then large else small)
+        ih _ _ _ _ (if up then large else small)
       _
       (by intro i hi; rw [rightBase, Nat.add_assoc]; apply hd; omega) (by
         intro i hi
@@ -239,12 +239,12 @@ theorem sort_monotone : Monotone <| sort x := by
   | succ a ih =>
     obtain ⟨«k»,hk,hL⟩ := ih ..
     obtain ⟨t,ht,hR⟩ := ih ..
-    have : «k» + t ≤ eK  u a
+    have hkt : «k» + t ≤ eK  u a
     omega
     rw [phases, List.foldl_append]
     let localVal := eK a
     let localVal' := localVal+«k»
-    use «k»+t, this, P P strides_fold _ _ _ localVal' _ this J J
+    use «k»+t, hkt, strides_fold _ _ _ _ _ _ _ localVal' _ hkt J J
     intro i hi
     simp [Nat.testBit_eq_decide_div_mod_eq, Nat.mul_comm site,
       Nat.mul_add_div _,

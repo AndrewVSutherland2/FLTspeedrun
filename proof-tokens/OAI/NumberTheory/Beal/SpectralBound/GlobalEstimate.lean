@@ -68,7 +68,7 @@ theorem archivePlus_pure m H : S.archivePlus m H |>.Pure :=
   Test.all_add .. |>.mpr mk S.archive_pure S.reserve_taps _ _ _ |>.pure
 theorem fee_archivePlus m H : X S.archivePlus m H «fee» = S.oldMarks.fee := by
   rw [archivePlus, archive, map_add, map_add, S.taps_taps _ |>.«fee»,
-    P S.reserve_taps _ |>.«fee», add_zero, add_zero]
+    S.reserve_taps _ _ _ |>.«fee», add_zero, add_zero]
 open Cone
 /-- Take X-side from the first assignment and Z-side from the second. -/
 def splice (x y : S.P.Assign) : S.P.Assign
@@ -251,11 +251,11 @@ structure Prepared {s : Input K} (z : Scene s)  where
 theorem exists_prepared [IsGalois ℚ K] [JetAPI K] : ∃ z : Scene s, Prepared z := by
   obtain ⟨«S», hS⟩ : E small Covers s small
   let «P» v := V s.flag v Null ∧ s.δ v = 0 ∧ v.abv F discr K = 1
-  have : tail v cofinite «P» v :=
+  have he : tail v cofinite «P» v :=
     eventually_cofinite.mpr s.finite |>.and
       <| eventually_cofinite.mpr s.finite_δ |>.and
       <| Place.eventually_iff_fin.mp <| Place.eventually_one <| by exact_mod_cast discr_ne_zero K
-  let small := eventually_cofinite.mp this |>.toFinset
+  let small := eventually_cofinite.mp he |>.toFinset
   have h v : v ∉ small → «P» v
   simp [small]
   use small
@@ -336,14 +336,14 @@ theorem recede v «T» (ht : T.Taps) {anchor change }
   rw [(by
     unfold margin capAt State.budget
     grind : margin .. * l = capAt «S» l + l / S.top * C F g.r 40000 S.budget)]
-  have := h.record.recession v «T» ht l hn hl
-  have := div_nonneg hn h.ready.top_pos.le
-  have := sub_nonneg.mpr <| div_le_one h.ready.top_pos |>.mpr hl
+  have r := h.record.recession v «T» ht l hn hl
+  have hr0 := div_nonneg hn h.ready.top_pos.le
+  have hr1 := sub_nonneg.mpr <| div_le_one h.ready.top_pos |>.mpr hl
   nlinarith
 
 theorem bound : targetL s ≤ targetR s + z.penalty * ε := by
-  let := S.pureTest z.U z.t
-  let localVal' := S.cost «C» this
+  let localVal := S.pureTest z.U z.t
+  let localVal' := S.cost «C» localVal
   have auxLemma' v (hv : v ∉ z.small) :
     S.rebate v.resPrime - margin «S» g * Echo.depth s.band v.resPrime ≤
       localVal' - S.cost ..
@@ -354,7 +354,7 @@ theorem bound : targetL s ≤ targetR s + z.penalty * ε := by
     v.place.weight *
       C localVal' G S.cost F «W» v W S.flagTest z.U z.t v
   intro hv
-  have := v.place.weight_pos
+  have hw := v.place.weight_pos
   rw [z.charge_eq]
   linear_combination (norm := (grind [le_of_eq, State.archivePlus, State.archive]))
     V h.record.archivePlus v trans h.balanced.oldFee + v.place.weight *
@@ -369,8 +369,8 @@ theorem bound : targetL s ≤ targetR s + z.penalty * ε := by
   have small := Finset.sum_le_sum auxLemma
   rw [Finset.sum_sub_distrib, (by
     have hs v (hv : v ∉ z.small) : summand s v = 0
-    have := z.covers.flag v hv
-    simp [summand, this.psi_eq_zero, this.1, z.covers.delta v hv]
+    have hf := z.covers.flag v hv
+    simp [summand, hf.psi_eq_zero, hf.1, z.covers.delta v hv]
     exact ((by
       have hLocal : Total (fun v : FinPlace K => log <| v.abv <| discr K)
         <| -(Module.finrank ℚ K * OAI.NumberTheory.ABC.logRootDiscriminant K)
@@ -438,7 +438,7 @@ theorem eventually_balanced : PrimeEstimate.Result → tail g atTop ∀ {q A } [
         Rate.big_r <| log s.band.hi, Rate.big_r _,
         Rate.big_r s.band.len, Rate.both s.band.width_pos] with
         g hc hm hlo hhi hlog hlen hw q A _ _ «S» ε hε hr
-      have := hm «S» hr
+      have hm' := hm «S» hr
       have hd := hc.sum_depth s.band («w» := g.r 71000) <| by rates
       rw [Finset.sum_sub_distrib, ← Finset.mul_sum, backlog, rangeOf]
       linear_combination hr.sum_rebate hc («w» := g.r 71000) (by rates) (by
@@ -486,6 +486,6 @@ theorem bound (hp : PrimeEstimate.Result) {«C» } : Source s «C» → Calibrat
   obtain ⟨g, ⟨q,A,_,_,«S»,m,hm,hM,hgood⟩, hε,hrdy,hbal⟩ :=
     (hr.and <| V Rate.small F r.r_pos _ and
       <| hLocal.and <| eventually_balanced z hp).exists
-  have := hrdy «S» hgood.toRegular hm hM
-  obtain ⟨«W»,hrecord⟩ := hz «S» m _ this
-  exact (.«mk» this hrecord hgood <| hbal «S» ⟨hε, by rates ⟩ hgood.toRegular : Settled ..).bound
+  have hready := hrdy «S» hgood.toRegular hm hM
+  obtain ⟨«W»,hrecord⟩ := hz «S» m _ hready
+  exact (.«mk» hready hrecord hgood <| hbal «S» ⟨hε, by rates ⟩ hgood.toRegular : Settled ..).bound

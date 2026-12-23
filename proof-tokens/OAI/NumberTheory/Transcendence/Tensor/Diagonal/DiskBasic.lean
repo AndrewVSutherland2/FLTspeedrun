@@ -8,7 +8,7 @@ namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 namespace Map
 /-! ## Signed area  -/
 
-section -- Area
+section Area
 variable (x y z)
 @[simp] theorem wedge_zero : wedge x 0 = 0 := by simp [wedge]
 @[simp] theorem zero_wedge : wedge 0 x = 0 := by simp [wedge]
@@ -56,11 +56,11 @@ theorem area_cons_closed : x + a.sum = 0 → area (x::a) = area a := by
   induction n with
   | zero
   | succ  => simpa [List.replicate_succ]
-end -- Area
+end Area
 
 /-! ## Flow identities  -/
 
-section -- Flow
+section Flow
 variable {«V» A : Type} [AddCommGroup A] {«G» : Map «V»} {b : List F Dart «V»} {«u» : Dart «V» → A}
 /-- Bundle two scalar flows. -/
 abbrev pair {α : Type} (x y : α → ℚ) (a : α) : Plane := (x a,y a)
@@ -85,7 +85,7 @@ theorem sum_boundary_eq [Fintype «V»] : b.Nodup → (Local d b G.flip d = d) �
   classical
   rw [← Fintype.sum_prod_type, ← Finset.sum_add_sum_compl b.toFinset,
     (by
-      apply Finset.sum_involution (μ d _ G.flip d) _ _ _ k k G.flip_flip _
+      apply Finset.sum_involution (μ d _ G.flip d) _ _ _ μ _ _ G.flip_flip _
       intro d hd
       rw [hn d <| by simpa using hd, add_neg_cancel]
       intro d hd ne eq
@@ -113,10 +113,10 @@ theorem Disk.closed : G.Disk b → (Local d b G.flip d = d) → G.Disk [] := by
     use List.length_map ..
     intro x hx
     obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hx
-    apply P hu.zero <| hs d hd
+    apply hu.zero _ _ <| hs d hd
     simp : b.map «u» = List.replicate ..), area_replicate_zero]
   rfl
-end -- Flow
+end Flow
 
 /-! ## Change of names  -/
 variable {«V» «W»} {«G» : Map «V»} {b} (e : «V» ≃ «W»)
@@ -124,8 +124,8 @@ theorem totalArea_eq [Fintype «V»] («u»: Dart «V» → Plane) : totalArea �
   finsum_eq_sum_of_fintype _
 theorem Disk.rename : G.Disk b → V G.rename e Disk w b.map onDart e := by
   intro h «u» hu
-  have : totalArea («u» ∘ onDart e) = totalArea «u» := finsum_comp_equiv e (f := vertexArea «u»)
-  rw [← this, List.map_map]
+  have eq : totalArea («u» ∘ onDart e) = totalArea «u» := finsum_comp_equiv e (f := vertexArea «u»)
+  rw [← eq, List.map_map]
   refine h _ ⟨ν v hu.sum _, μ d hd J⟩
   rw [Function.comp_apply, ← rename_flip_apply]
   exact hu.neg _ <| mt (List.mem_map_of_injective names _ _ h by
@@ -163,13 +163,13 @@ def joinFlip (d : Dart <| Sigma «V»)  := by
 include hinj in
 theorem joinFlip_stub s :
     joinFlip «G» stub φ G embedStub stub s = embedStub stub F φ s := by
-  have := Set.mem_range_self (f := stub s.1) s.2
+  have h := Set.mem_range_self (f := stub s.1) s.2
   unfold joinFlip
   split
-  change embedStub stub (φ mk s.1 this.choose) = _
-  rw [hinj _ this.choose_spec]
+  change embedStub stub (φ mk s.1 h.choose) = _
+  rw [hinj _ h.choose_spec]
   apply False.elim
-  rename_i he; exact he this
+  rename_i he; exact he h
 
 theorem joinFlip_other i d (hd : d ∉ Set.range F stub i) :
     joinFlip «G» stub φ G embedDart i d = embedDart i («G» i |>.flip d) := dite_eq_right hd
@@ -187,7 +187,7 @@ def join : Map <| Sigma «V» := by
   intro
   rw [joinFlip_stub «G» stub hinj, joinFlip_stub «G» stub hinj, hinv]
   intro i d hd
-  rw [P P joinFlip_other _ hd, P P joinFlip_other _ <| fun mk s e => hd mk s «G»
+  rw [joinFlip_other _ _ _ _ _ hd, joinFlip_other _ _ _ _ _ <| fun mk s e => hd mk s «G»
     i |>.involutive.injective <| hfix .. |>.trans e, flip_flip]
 
 local notation "K" => join «G» stub hinj hfix φ hinv
@@ -203,7 +203,7 @@ theorem join_inner i {x y } : V «G» i Reach x y → (K).Reach ⟨i,x⟩ mk i y
   by_cases hd : d ∈ Set.range F stub i
   obtain ⟨s,rfl⟩ := hd
   rw [hfix ..]
-  simpa  [P P join_flip_other _ _ _ _ hd] using K |>.reach_flip <| embedDart i d
+  simpa  [join_flip_other _ _ _ _ _ _ _ _ hd] using K |>.reach_flip <| embedDart i d
 
 def WiringReach  := Relation.ReflTransGen μ i j E s (φ mk i s).1 = j
 theorem join_reach_iff (conn : Q i «G» i |>.Preconn) x y :
@@ -217,18 +217,18 @@ theorem join_reach_iff (conn : Q i «G» i |>.Preconn) x y :
     rw [join_flip_stub]
     exact .«tail» .refl mk s.2 rfl
     intro i d hd
-    exact P P join_flip_other _ _ _ _ hd ▸ .refl : Q d WiringReach φ d.1.1 (K |>.flip d).1.1)
+    exact join_flip_other _ _ _ _ _ _ _ _ hd ▸ .refl : Q d WiringReach φ d.1.1 (K |>.flip d).1.1)
       (v,p)
   obtain ⟨j,y⟩ := y
   change WiringReach φ x.1 j → _
   intro h
   induction h with
-  | refl => exact P P join_inner _ _ x.1 <| conn ..
+  | refl => exact join_inner _ _ _ _ _ _ x.1 <| conn ..
   | @«tail» i j _ e ih =>
     obtain ⟨s,rfl⟩ := e
     have «k» := K |>.reach_flip <| embedStub stub mk i s
     rw [join_flip_stub] at «k»
-    exact ih _ |>.trans «k» |>.trans <| P P join_inner _ _ _ <| conn ..
+    exact ih _ |>.trans «k» |>.trans <| join_inner _ _ _ _ _ _ _ <| conn ..
 
 theorem join_preconn_iff [Q i Nonempty <| «V» i] (conn : Q i «G» i |>.Preconn) :
     (K).Preconn ↔ R i j WiringReach φ i j :=
@@ -372,7 +372,7 @@ variable {I : Type} {«k» : I → ℕ}
     (φ hinv)
 
 def glue  :=
-  P Map.join
+  Map.join _ _
     («W» · |>.inj) («W» · |>.fixed) φ hinv
 
 def terminals (v : Σ i, V «W» i «V»)  := «W» v.1 |>.terminal v.2
@@ -381,7 +381,7 @@ theorem flip_stub s : (glue «W» φ hinv).flip G embedStub «W» s = embedStub 
   Map.join_flip_stub ..
 theorem flip_other i d (hd : d ∉ Set.range V «W» i stub) :
     (glue «W» φ hinv).flip G embedDart i d = embedDart i («W» i |>.G.flip d) :=
-  P P Map.join_flip_other _ _ _ _ hd
+  Map.join_flip_other _ _ _ _ _ _ _ _ hd
 
 theorem flow_iff (r : Fin b → Σ i, V «W» i «V»)
     (each : Q t ∃! v, terminals «W» v = some t) (hr : Q t terminals «W» F r t = some t)
@@ -449,8 +449,8 @@ theorem glue_subs [Finite I] {W' } (h : Q i «W» i |>.Subs <| W' i)
   apply h i |>.unique _ y «w» hy hw
   intro a b ha hb
   simpa using hu ⟨i,a⟩ ha |>.trans X hu ⟨i,b⟩ hb symm
-  use (P P Map.join_preconn_iff _ _ (W' · |>.conn)) |>.mpr <|
-      (P P Map.join_preconn_iff _ _ («W» · |>.conn)) |>.mp hp.preconn, each, μ v hv by
+  use (Map.join_preconn_iff _ _ _ _ _ _ (W' · |>.conn)) |>.mpr <|
+      (Map.join_preconn_iff _ _ _ _ _ _ («W» · |>.conn)) |>.mp hp.preconn, each, μ v hv by
     obtain ⟨i,v⟩ := v
     apply (flip_other W' φ hinv i _ <| W' i |>.sep v hv).trans
     rw [W' i |>.term_fixed v hv]

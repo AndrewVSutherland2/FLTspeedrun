@@ -5,10 +5,10 @@ import Mathlib
 This module is the key to the short notation used in the other files. Each line
 below gives its complete expansion as an ordinary Lean term. No tactics are
 defined here. Quoted identifiers such as `«X»` are ordinary names, distinguished
-from letters that are now notation. The pointwise form of `ΣK` is scoped to avoid local notation.
+from letters that are now notation. Names in `ΣK` pairs are file-local notation.
 
 For example, `Q x Z f x` means `∀ x, 0 ≤ f x`, and `h F f x` means `h (f x)`.
-The final operand of a binder extends to the end of its body. Function, constructor
+The final operand of a binder extends to the end of its body. Function, tuple
 and arithmetic forms instead take arguments at application precedence.
 -/
 
@@ -21,10 +21,6 @@ notation:max "k" xa:0 => fun _ => xa
 
 -- Quantifiers, eventual statements, and sums.
 notation:max "Q" xa:arg xb:0 => ∀ xa, xb
--- Pointwise assumptions on an indexed family, e.g. ΣK i Finite Y.
-namespace PointwiseFamily
-scoped notation:max "ΣK" idx:arg xa:arg xb:arg => ∀ idx, xa (xb idx)
-end PointwiseFamily
 notation:max "R" xa:arg xb:arg xc:0 => ∀ xa xb, xc
 notation:max "E" xa:arg xb:0 => ∃ xa, xb
 notation:max "tail" xa:arg xb:arg xc:0 => ∀ᶠ xa in xb, xc
@@ -40,10 +36,8 @@ notation:max "V" xa:arg xb:arg xc:arg => (xa xb).xc
 notation:max "X" xa:arg xb:arg xc:arg xd:arg => (xa xb xc).xd
 notation:max "w" xa:arg xb:arg xc:arg => xa (xb xc)
 
--- Supply two arguments by inference. For example, P f h is f _ _ h.
-notation:max "P" xa:arg => xa _ _
-
--- Anonymous constructors.
+-- Pairs and anonymous constructors.
+notation:max "P" xa:arg xb:arg => (xa, xb)
 notation:max "mk" xa:arg xb:0 => ⟨xa, xb⟩
 notation:max "receipt" xa:arg xb:arg xc:0 => ⟨xa, xb, xc⟩
 

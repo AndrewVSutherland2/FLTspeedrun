@@ -1,5 +1,4 @@
 import OAI.NumberTheory.Beal.Degree.ExposedDeterminant
-open scoped PointwiseFamily
 -- Variant/extension of the split calculation in Beal/Packet/API `expect_pi_eval`.
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
@@ -8,7 +7,7 @@ open OAI.Combinatorics
   Finset Real
   BigOperators
 variable {I : Type} [Fintype I] [DecidableEq I]
-  {«X» : I → Type} [ΣK i Fintype «X»] [ΣK i Nonempty «X»]
+  {«X» : I → Type} [Q i Fintype F «X» i] [Q i Nonempty F «X» i]
 variable (i) (f : «X» i → ℝ)
 omit [Q i Nonempty _] in
 theorem split (g : (∀ j : {j // j ≠ i}, «X» j) → ℝ) :
@@ -27,9 +26,9 @@ theorem deviation («μ» v : I → ℝ) (f : Q i «X» i → ℝ) (h : Q i 𝔼
     𝔼 x : Q j «X» j, |S i f i F x i| ≤
       √((S i «μ» i)^2 + S i v i) := by
   apply le_sqrt_of_sq_le
-  have := expect_mul_sq_le_sq_mul_sq univ (fun x : Q j «X» j => |S i f i F x i|) k 1
-  simp at this
-  apply this.trans
+  have cs := expect_mul_sq_le_sq_mul_sq univ (fun x : Q j «X» j => |S i f i F x i|) k 1
+  simp at cs
+  apply cs.trans
   rw [← sub_le_iff_le_add']
   simp  [sq, sum_mul_sum, expect_sum_comm, ← sum_sub_distrib]
   apply sum_le_sum
@@ -49,7 +48,7 @@ theorem count_lip {«k» k' : Inputs K → ℕ} : «k» ≤ k' → segreCount k'
   intro h
   rw [sub_le_sub_iff]
   suffices segreCount k' + S i «k» i ≤ S i k' i + segreCount «k» by exact_mod_cast this
-  have b x : S i «k» _ ≤ S i k' (x,i) := sum_le_sum k k h _
+  have b x : S i «k» _ ≤ S i k' (x,i) := sum_le_sum μ _ _ h _
   simp only [segreCount, Fintype.sum_prod_type, Fintype.sum_bool]
   have := b true
   have := b false
@@ -57,10 +56,10 @@ theorem count_lip {«k» k' : Inputs K → ℕ} : «k» ≤ k' → segreCount k'
 
 theorem count_ge («k» : Inputs K → ℕ) :
     S i T F «k» i ℝ - |∑ i, sign i * «k» i| - 2*segreLoss K ≤ 2*segreCount «k» := by
-  have := Nat.cast_le (α := ℝ).mpr (by
+  have h' := Nat.cast_le (α := ℝ).mpr (by
     unfold segreCount
     omega : min (S i «k» (false,i)) (S i «k» (true,i)) ≤ segreCount «k» + segreLoss K)
-  simp [Fintype.sum_prod_type, sign] at this ⊢
+  simp [Fintype.sum_prod_type, sign] at h' ⊢
   grind
 
 def bound e  (x : ℝ × (Inputs K → ℝ))  :=
@@ -119,13 +118,13 @@ theorem segreTheory [Costs] : SegreTheory where
       (k (by
         unfold bound
         fun_prop : Continuous <| bound  _).continuousAt) bonus J
-    exact Asymptotic.const_le.mpr <| Finset.sum_le_sum μ j _ (P bound_zero <| ha j).ge
+    exact Asymptotic.const_le.mpr <| Finset.sum_le_sum μ j _ (bound_zero _ _ <| ha j).ge
     filter_upwards [rate.1.eventually <| eventually_gt_atTop 0] with ω hb
     intro j
     refine mk J names d n _ bound_le_mean F he j hb ..
     intro «k» l hkl
     simp only [net,  Trial.scores, «T», ← Finset.sum_mul]
-    have := he j
+    have he0 := he j
     linear_combination e j / b ω * count_lip hkl +
       mul_le_mul_of_nonneg_left G div_le_div_of_nonneg_right F hes j hb.le (sub_nonneg.mpr <|
         Finset.sum_le_sum μ i _ Nat.cast_le.mpr <| hkl i)

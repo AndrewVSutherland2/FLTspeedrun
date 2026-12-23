@@ -107,13 +107,13 @@ theorem tally [Finite Job] [Q j Finite <| State j] {«R» } [AddCommMonoid «R»
   by_cases hk : ∃ i : p, key i.val = key j
   obtain ⟨i,hi⟩ := hk
   rw [← hi, h.read hp] at hs
-  exact P P h.separates hs ▸ i.property
+  exact h.separates _ _ _ _ hs ▸ i.property
   rw [h.read_miss p c _ <| not_exists.mp hk] at hs
   exact absurd hs.symm <| h.ne j s
   let «C» (p : {p // outer p}) := {c // inner p.val c}
-  let (x : Σ p, «C» p) : {m // valid m} :=
+  let pack (x : Σ p, «C» p) : {m // valid m} :=
     mk _ test _ G distinct _ x.1.property _ |>.mpr mk x.1.property x.2.property
-  apply (finsum_comp_equiv  <| Equiv.ofBijective this <| by
+  apply (finsum_comp_equiv  <| Equiv.ofBijective pack <| by
 
     constructor
     rintro ⟨p,c⟩ ⟨q,d⟩ e
@@ -137,7 +137,7 @@ theorem tally [Finite Job] [Q j Finite <| State j] {«R» } [AddCommMonoid «R»
     let p := Finset.univ.filter ν j E s emit j s = fiber tag m F key j
     have hj (j : p) := Finset.mem_filter.mp j.property |>.2
     choose c hc using hj
-    have hp:= names i j he Subtype.ext <| P h.separates F c i F c j <| by rw
+    have hp:= names i j he Subtype.ext <| h.separates _ _ F c i F c j <| by rw
         [hc,hc,show key i.val = _ from he]
     use p, hp, c, auxLemma J
     funext «k»
@@ -209,10 +209,10 @@ theorem profile_bound [Finite Key] [Finite Packet]
   rwa [funext eq]
   let target := {m : Multiset «R» // m.card ≤ t}
   let : Finite target := Multiset.finite_of_cardBound t μ _ h h
-  let (p : {p // «P» p}) : target
+  let enc (p : {p // «P» p}) : target
   use code p.val
   simpa [code, volume] using hv _ p.property
-  apply (Nat.card_le_card_of_injective this names p q e Subtype.ext
+  apply (Nat.card_le_card_of_injective enc names p q e Subtype.ext
     <| Finset.Subset.antisymm W sub p q G congrArg Subtype.val e
       <| sub q p <| congrArg Subtype.val e.symm).trans
   simpa only [«R», Nat.card_prod, Nat.card_fin] using
@@ -283,6 +283,6 @@ theorem exists_contents_eq m : m.card ≤ Fintype.card I → ∃ v : I → Optio
   by
   intro h
   obtain ⟨v,hv⟩ := Multiset.exists_contents m _ h
-  let := Fintype.orderIsoFinOfCardEq I rfl |>.symm
-  use (v ∘ Tuple.sort v) ∘ this.toEquiv, Tuple.monotone_sort v |>.comp this.monotone
+  let e := Fintype.orderIsoFinOfCardEq I rfl |>.symm
+  use (v ∘ Tuple.sort v) ∘ e.toEquiv, Tuple.monotone_sort v |>.comp e.monotone
   rw [contents_equiv, contents_equiv, hv]

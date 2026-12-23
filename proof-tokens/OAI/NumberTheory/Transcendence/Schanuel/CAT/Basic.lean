@@ -57,8 +57,8 @@ theorem midpoint_mem {x a b : «X»} {r } : a ∈ Metric.closedBall x r → b �
     chord a b halfTime ∈ Metric.closedBall x r :=
   by
   simp at *
-  have := dist_chord_le a b x x halfTime
-  simp at this
+  have h := dist_chord_le a b x x halfTime
+  simp at h
   grind
 
 variable (a b c d : «X»)
@@ -71,13 +71,13 @@ theorem cn_joint t :
       2 * C 1 t * t * cross a b c d := by
   apply cn .. |>.trans
   rw [dist_comm .., dist_comm _ d]
-  have := cn a c t b
+  have hb := cn a c t b
   have hd := cn a c t d
-  rw [dist_comm b a] at this
+  rw [dist_comm b a] at hb
   rw [dist_comm d a, dist_comm d c] at hd
   unfold cross
-  have := unitInterval.nonneg t
-  have := unitInterval.one_minus_nonneg t
+  have h0 := unitInterval.nonneg t
+  have h1 := unitInterval.one_minus_nonneg t
   nlinarith
 
 theorem polar {A «B» c } : OVal A → OVal «B» → (∀ t : I, Z C 1 t ^ 2 * A ^ 2 + t ^ 2 * «B» ^ 2 +

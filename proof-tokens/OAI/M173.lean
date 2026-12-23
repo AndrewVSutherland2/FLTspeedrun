@@ -1,7 +1,6 @@
 import OAI.Combinatorics.WeakComposition
 import OAI.NumberTheory.Beal.Gauss.Trial
 import OAI.NumberTheory.Beal.PowerPrice.PowerSensors
-open scoped PointwiseFamily
 -- From OAI/NumberTheory/Beal/PowerPrice/Trial.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 -- From OAI/NumberTheory/Beal/PowerPrice/Penalty.lean:
@@ -33,7 +32,7 @@ lemma smul_extend («w» : Q s ι s → ℝ) (g : ℝ) : g • extend «X» «w�
   ext (p|p)
   rfl
   simp [extend]
-variable [Fintype «S»] [ΣK s Fintype ι]
+variable [Fintype «S»] [Q s Fintype F ι s]
 def vars «X» (a : Arena A «B») («w» : Q s ι s → ℝ) := sig <| a.x <| extend «X» «w» 0
 
 lemma av_vars {a : Arena A «B»} {p } (ha : a.Generic p)
@@ -121,9 +120,9 @@ lemma pow_le (hr : OVal r) (hb : OVal b) «k» {z } : Z z → exp (-b * pen r b 
   simp [← h, zero_pow hk]
   rw [← log_le_log_iff (by positivity) <| by positivity,
     log_mul (by positivity) <| by positivity, log_exp, log_pow, log_exp]
-  have := tangent F Nat.cast_nonneg «k» <| show OVal b*r*z^2 by positivity
-  rw [log_mul (by positivity) <| by positivity, log_pow] at this
-  linear_combination this / 2 + (by
+  have t := tangent F Nat.cast_nonneg «k» <| show OVal b*r*z^2 by positivity
+  rw [log_mul (by positivity) <| by positivity, log_pow] at t
+  linear_combination t / 2 + (by
     rw [pen, div_mul_cancel₀ _ <| by positivity]
     apply mul_le_mul_of_nonneg_left <| le_max_right ..
     positivity : «k» * (log «k» - log _ - 1) ≤ pen r .. * M 2 b) / 2
@@ -148,7 +147,7 @@ lemma expect_pen_le (hr : OVal r) (hb : OVal b) {n } d i :
   have auxLemma  (hr : OVal r) (hb : OVal b) «k» :
     pen r b «k» ≤ B C M «k» F log «k» M «k» u F log M b r M b r / M 2 b
   apply div_le_div_of_nonneg_right _ <| by positivity
-  rw [P mul_max_of_nonneg <| by positivity]
+  rw [mul_max_of_nonneg _ _ <| by positivity]
   apply max_le
   linear_combination tangent F Nat.cast_nonneg «k» <| show OVal b*r by positivity
   linear_combination mul_nonneg hb.le hr.le
@@ -182,7 +181,7 @@ def signed (z : Var .. → ℂ) (d : Var .. → Bool) (j : Var «X» ι) :=
 
 def radius (ρ : Q s ι s → ℝ) m α b   :=
   extend «X» (μ s i α + ρ s i) <| charges m α b <| -b
-variable [ΣK s Fintype ι] («R» : Rig A «X» ι)
+variable [Q s Fintype F ι s] («R» : Rig A «X» ι)
 section
 variable (σ) {ρ m α b}
   {z : Var «X» ι → ℂ} (hz : Q j ‖z j‖ = exp (radius ρ m α b j))
@@ -293,5 +292,5 @@ lemma arch_exists [NumberField K] [Fintype «S»] [Fintype «X»] [Nonempty «X�
   constructor
   intro d x «k»
   rw [exp_sum]
-  exact prod_le_prod₀ (k k norm_nonneg _) μ s _ entry «R» σ hz d x s _ hb <| hm s
+  exact prod_le_prod₀ (μ _ _ norm_nonneg _) μ s _ entry «R» σ hz d x s _ hb <| hm s
   simpa only [expect_sum_comm] using sum_le_sum μ s _ average «R» σ hz s hb F hm s <| hB ..

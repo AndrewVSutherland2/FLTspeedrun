@@ -16,7 +16,7 @@ abbrev State := Finset ℕ
 def weight («S» : State)  := ∑ i ∈ «S», u M 2 i
 theorem mode_lt_weight {«S» i } : i ∈ «S» → i < weight «S» := by
   intro hi
-  have := Finset.single_le_sum (f := (2*·+1)) (by simp) hi
+  have h := Finset.single_le_sum (f := (2*·+1)) (by simp) hi
   grind [weight]
 
 /-- The finite list of all states below an integer bound on doubled energy.
@@ -211,7 +211,7 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
     S.orderEmbOfFin hS i =
       V S.map Fin.valEmbedding orderEmbOfFin (card_map _ |>.trans hS) i
   apply congrFun
-    <| P orderEmbOfFin_unique <| Fin.val_strictMono.comp V S.orderEmbOfFin hS strictMono
+    <| orderEmbOfFin_unique _ _ <| Fin.val_strictMono.comp V S.orderEmbOfFin hS strictMono
   exact ν j mem_map.mpr receipt _ Res S.orderEmbOfFin_mem rfl
   intro hI
   by_cases hJ : J.card = I.card
@@ -232,9 +232,9 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
     _ = ∑ «S» ∈ univ.powersetCard I.card, «F» F S.map Fin.valEmbedding := by
       apply sum_congr rfl
       intro «S» hS
-      have := (mem_powersetCard.mp hS).2
-      let col := S.orderEmbOfFin this
-      rw [← Matrix.det_submatrix_equiv_self V S.orderIsoOfFin this toEquiv]
+      have hc := (mem_powersetCard.mp hS).2
+      let col := S.orderEmbOfFin hc
+      rw [← Matrix.det_submatrix_equiv_self V S.orderIsoOfFin hc toEquiv]
       change X (B.transpose * A).submatrix col col det = _
       rw [← Matrix.submatrix_mul_equiv B.transpose A col F Equiv.refl _ col, Matrix.det_mul]
       change (B.submatrix id col).transpose.det * X A.submatrix id col det = _
@@ -256,9 +256,9 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
   apply sum_eq_zero
   intro «S» _
   by_cases  S.card = I.card
-  have : S.card ≠ J.card
+  have hSJ : S.card ≠ J.card
   omega
-  simp [pascalMinor, stateMinor, this]
+  simp [pascalMinor, stateMinor, hSJ]
   simp_all [pascalMinor, stateMinor]
 
 -- Fermion/PascalTriangular
@@ -343,9 +343,9 @@ theorem pairing_left_inverse H :
   simp
   simp only [Matrix.of_apply, pairing, Matrix.mul_apply, Matrix.transpose_apply, pascalMatrix]
   congr
-  have {«S» } (hS : «S» ∈ V states H erase ∅) : «S» ⊆ range H
+  have hset {«S» } (hS : «S» ∈ V states H erase ∅) : «S» ⊆ range H
   exact μ «k» hk mem_range.mpr <| mode_lt_weight hk |>.trans_le <| by simp_all
-  rw [pascal_gram_minor <| this i.property, Finset.sum_coe_sort _
+  rw [pascal_gram_minor <| hset i.property, Finset.sum_coe_sort _
     ν «S» pascalMinor i.val «S» * pascalMinor j.val «S»]
   symm
   apply sum_subset <| by grind
@@ -355,9 +355,9 @@ theorem pairing_left_inverse H :
   by_contra e
   apply hp
   simp [pascalMinor, stateMinor, e]
-  have := eq_or_weight_lt_of_pascalMinor_ne_zero hp
+  have hw := eq_or_weight_lt_of_pascalMinor_ne_zero hp
   simp at hS
-  have := label_weight_le i
+  have hle := label_weight_le i
   grind
   apply IsUnit.exists_left_inv
   apply Matrix.isUnit_iff_isUnit_det _ |>.mpr
@@ -425,8 +425,8 @@ theorem coefficientIdentity_of_truncated : TruncatedIdentity →
   by
   intro h H «E» s i j hij α β
   have hi := label_weight_le i
-  have := label_weight_le j
-  have := mem_states.mp β.property
+  have hj := label_weight_le j
+  have hβ := mem_states.mp β.property
   let L := order F weight i.val <| weight j.val
   let localVal := «E»+H-2*s
   let localVal' := «E»+H+2*s
@@ -442,7 +442,7 @@ theorem coefficientIdentity_of_truncated : TruncatedIdentity →
     intro «S» hS
     apply mem_powerset.mpr
     intro i hi
-    have := mem_states.mp hS
+    have hw := mem_states.mp hS
     exact mem_range.mpr <| mode_lt_weight hi |>.trans_le
         <| by omega) names «k» _ hk mul_eq_zero_of_right _ J).symm
   exact by_contra ν h hk <| mem_states.mpr <| weight_eq_of_blockMode_ne_zero h |>.trans_le hc
@@ -459,7 +459,7 @@ theorem coefficientIdentity_of_truncated : TruncatedIdentity →
     dsimp [L, order]; omega : L ≤ H)
   simp_all [multiplier, Nat.choose_eq_zero_of_lt]
   intro a ha
-  have := mem_range_succ_iff.mp ha
+  have haL := mem_range_succ_iff.mp ha
   rw [cut localVal' (by omega) i.val j.val _ _ <| by omega,
     cut localVal (by omega) j.val i.val _ _ <| by omega]
 
@@ -530,12 +530,12 @@ theorem mixedNormal_coeff side l α β b :
     congr 1
     apply sum_congr rfl
     intro r hr
-    have e : weight _ + u M 2 r = weight α := P Finset.sum_erase_add hr
+    have e : weight _ + u M 2 r = weight α := Finset.sum_erase_add _ _ hr
     grind [fieldExponent]
     congr 1
     apply sum_congr rfl
     intro r hr
-    have e : weight _ + u M 2 r = weight β := P Finset.sum_erase_add hr
+    have e : weight _ + u M 2 r = weight β := Finset.sum_erase_add _ _ hr
     grind [fieldExponent]
 end
 
@@ -554,7 +554,7 @@ theorem two_mul_order_add {i j } : i.Nonempty → i.card = j.card → 2 * order 
 theorem truncatedRhs_eq_zero_of_weight_ne {i j α β }
     (hi : i.Nonempty) (hij : i.card = j.card) (hαβ : weight α ≠ weight β)
     s N : truncatedRhs i j α β s N = 0 := by
-  have := two_mul_order_add hi hij
+  have hL := two_mul_order_add hi hij
   refine sum_eq_zero μ a _ mul_eq_zero_of_right _ <| sub_eq_zero.mpr J
   trans 0
   grind [sum_eq_zero, blockMode]

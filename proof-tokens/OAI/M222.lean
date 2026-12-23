@@ -78,17 +78,17 @@ theorem disk_free (hR : OVal «R») (hL : OVal L)
   have hgd : DifferentiableOn .. :=
     μ «w» hw hg «w» hw |>.differentiableAt.differentiableWithinAt
   obtain ⟨a,ha,he⟩ := logDeriv_eqOn_iff hf hgd.cexp isOpen_ball
-    (convex_ball ..).isPreconnected (k k exp_ne_zero _) hn |>.mp <| by
+    (convex_ball ..).isPreconnected (μ _ _ exp_ne_zero _) hn |>.mp <| by
     intro «w» hw
     symm
     rw [logDeriv_apply,hg «w» hw |>.cexp.deriv]
     exact mul_div_cancel_left₀ _ <| exp_ne_zero _
   have hre «w» hw   := by
-    have := hb «w» hw
-    rw [he hw,he <| mem_ball_self hR] at this
-    simp  [ hc0, norm_exp] at this
-    rw [mul_comm <| Real.exp L] at this
-    exact Real.exp_le_exp.mp <| V mul_le_mul_iff_right₀ F norm_pos_iff.mpr ha mp this
+    have h := hb «w» hw
+    rw [he hw,he <| mem_ball_self hR] at h
+    simp  [ hc0, norm_exp] at h
+    rw [mul_comm <| Real.exp L] at h
+    exact Real.exp_le_exp.mp <| V mul_le_mul_iff_right₀ F norm_pos_iff.mpr ha mp h
   let localVal := ball z cap «R» 4
   have hsub : localVal ⊆ ball c «R»
   intro «w» hw
@@ -124,8 +124,8 @@ theorem disk_lower : OVal «R» → OVal L → W DifferentiableOn ℂ f G ball c
       (1 / C c ρ).re - 64 * L / «R» ≤ X logDeriv f c re := by
   intro hR hL hf hc hl hb
   obtain ⟨n,hn⟩ := pow_unbounded_of_one_lt F Real.exp L (by norm_num : T 1 ℝ < 2)
-  have : OVal Real.exp L := Real.exp_pos _
-  generalize he : Real.exp L = m at hn hb this
+  have hm : OVal Real.exp L := Real.exp_pos _
+  generalize he : Real.exp L = m at hn hb hm
   replace he := he.symm.le
   have hsub : ball c cap «R» 4 ⊆ ball c «R»
   apply ball_subset_ball
@@ -235,17 +235,17 @@ include h hc hc₂ hi
 
 lemma ratio_bound : Local z G ball c cap 1 2 ‖«F» z‖ ≤ Real.exp M 21 L * ‖«F» c‖ := by
   intro z hz
-  have : 1 < c.re
+  have hc' : 1 < c.re
   linarith [h.width_pos]
-  have := h.height
+  have ht := h.height
   have hzsmall : ‖z‖ ≤ 7 * height L
   rw [← dist_zero_right]
   apply dist_triangle z c 0 |>.trans
   simp
-  have := norm_le_abs_re_add_abs_im c
+  have hn := norm_le_abs_re_add_abs_im c
   grind [mem_ball]
   let localVal := Real.exp L * ‖«F» c‖
-  have : 140 ≤ localVal
+  have hcenter : 140 ≤ localVal
   calc
     _ ≤ 10^24 * L^2 * (width L^2 / 2) := by
       have := h.pos
@@ -253,7 +253,7 @@ lemma ratio_bound : Local z G ball c cap 1 2 ‖«F» z‖ ≤ Real.exp M 21 L *
       field_simp
       norm_num
     _ ≤ _ := mul_le_mul h.big (by
-    have : width L^2 ≤ C c.re 1^2 := pow_le_pow_left₀ h.width_pos.le (by linarith) 2
+    have hh : width L^2 ≤ C c.re 1^2 := pow_le_pow_left₀ h.width_pos.le (by linarith) 2
     grind [F_lower]) (by positivity) <| by positivity
   apply (F_bound <| by linarith [disk_re hz]).trans
   calc
@@ -275,8 +275,8 @@ lemma W_strip :
     le_of_not_gt ν hg F_ne F hc'.trans hg he
   obtain ⟨h₁,h₂⟩ := disk_lower (by norm_num) (by linarith [h.one])
     F disk_Fdiff hc' F F_ne hc' hl <| ratio_bound h hc hc₂ hi
-  have := re_le_norm <| 1/C c 1
-  rw [norm_div, norm_one, one_div ‖c-1‖] at this
+  have hp := re_le_norm <| 1/C c 1
+  rw [norm_div, norm_one, one_div ‖c-1‖] at hp
   rw [W_eq hc',sub_re]
   constructor
   linarith
@@ -287,9 +287,9 @@ end
 lemma zero_far {z } : 1/2 ≤ z.re → «F» z = 0 → 1/2 ≤ ‖z-1‖ := by
   intro hz h
   rw [«F»,mul_eq_zero] at h
-  have := congrArg (‖·‖) <| eq_neg_of_add_eq_zero_left <| h.resolve_left <| by grind
+  have hh := congrArg (‖·‖) <| eq_neg_of_add_eq_zero_left <| h.resolve_left <| by grind
     [zero_re]
-  simp at this
+  simp at hh
   linarith [mul_le_mul_of_nonneg_left ((growth_floorErr.norm_lap <| by positivity).trans <| show
     1/C z.re 0 ≤ 2 from (div_le_iff₀ <| by linarith).mpr <| by linarith) <| norm_nonneg <| z-1]
 variable (h : Large L)
@@ -302,13 +302,13 @@ lemma zero_free {ρ } : 1 - 100 * width L ≤ ρ.re → |ρ.im| ≤ 2 * height L
   apply (inv_anti₀ (by norm_num) <| ht.trans <| by simpa using abs_im_le_norm <| .«mk» .. - 1).trans
   norm_num
   intro _ _ he
-  have := h.width_pos
-  have := h.width_le
-  have := le_of_not_gt (F_ne · he)
+  have hd := h.width_pos
+  have hd' := h.width_le
+  have hr'  := le_of_not_gt (F_ne · he)
   let t := ρ.im
   have ht' : 1/4 ≤ |t|
-  have := norm_le_abs_re_add_abs_im <| ρ-1
-  rw [sub_re,one_re,abs_of_nonpos <| by linarith,sub_im,one_im,sub_zero] at this
+  have hn := norm_le_abs_re_add_abs_im <| ρ-1
+  rw [sub_re,one_re,abs_of_nonpos <| by linarith,sub_im,one_im,sub_zero] at hn
   linarith [zero_far (by linarith) he]
   let σ := 1 + 1000 * width L
   have hs' : 1 + width L ≤ σ
@@ -316,11 +316,11 @@ lemma zero_free {ρ } : 1 - 100 * width L ≤ ρ.re → |ρ.im| ≤ 2 * height L
   have hs₂ : σ ≤ 2
   grind
   have h₂ := (W_strip h (c := .«mk» σ t) hs' hs₂ <| by grind).2 ρ
-  have : .«mk» σ t - ρ = (σ - ρ.re : )
+  have e : .«mk» σ t - ρ = (σ - ρ.re : )
   apply Complex.ext <;> simp [t]
   specialize h₂ (by
     grind [dist_comm, dist_eq, norm_real, Real.norm_of_nonneg]) he
-  rw [this, ← ofReal_one, ← ofReal_div, ofReal_re, ofReal_one] at h₂
+  rw [e, ← ofReal_one, ← ofReal_div, ofReal_re, ofReal_one] at h₂
   linarith  [(by
     let f n := T F Λ n ℂ
     have h «u» : HasSum (ν n LSeries.term .. |>.re) V «W» _ re :=
@@ -357,11 +357,11 @@ theorem D_strip {z } : 1 - width L ≤ z.re → z.re ≤ 1 + width L → |z.im| 
     DifferentiableAt ℂ D z ∧ ‖D z‖ ≤ Real.exp L :=
   by
   intro hl hr hi
-  have := h.width_pos
-  have := h.width_le
-  have := h.height
+  have hd := h.width_pos
+  have hd' := h.width_le
+  have ht := h.height
   let c : ℂ := mk B 1 F width L z.im
-  have : dist z c ≤ 2 * width L
+  have hz : dist z c ≤ 2 * width L
   rw [dist_eq]
   apply norm_le_abs_re_add_abs_im _ |>.trans
   rw [sub_re,sub_im,show z.im - c.im = 0 by grind,
@@ -369,14 +369,14 @@ theorem D_strip {z } : 1 - width L ≤ z.re → z.re ≤ 1 + width L → |z.im| 
   linarith
   have hn «w» (hw : «w» ∈ ball c M 8 F width L) : «F» «w» ≠ 0
   apply zero_free h <| by linarith [disk_re hw]
-  have := abs_im_le_norm <| «w»-c
-  rw [sub_im, ← dist_eq] at this
+  have hi' := abs_im_le_norm <| «w»-c
+  rw [sub_im, ← dist_eq] at hi'
   grind [ mem_ball]
   use D_diff (by linarith) <| hn z <| mem_ball.mpr <| by linarith
   have hsub : ball c M 8  F width L ⊆ ball c cap 1 2
   apply ball_subset_ball
   linarith
-  have := h.pos
+  have hL := h.pos
   apply norm_sub_le .. |>.trans
   simp
   refine (add_le_add le_rfl <| disk_free  (by positivity) (by positivity)
@@ -455,10 +455,10 @@ lemma kernel_cont : 1 < σ → Continuous (kernel ⟨σ,·⟩) := by
   intro h
   apply continuous_iff_continuousAt.mpr
   intro v
-  have : OVal (.«mk» σ v : ℂ).re := zero_lt_one.trans h
-  exact X (D_diff this <|
+  have hs : OVal (.«mk» σ v : ℂ).re := zero_lt_one.trans h
+  exact X (D_diff hs <|
       F_ne h).continuousAt.div F continuousAt_id.pow _ G pow_ne_zero _ F ne_zero_of_re_pos
-      this comp
+      hs comp
     V line_cont σ continuousAt
 
 include h h₂ in
@@ -527,10 +527,10 @@ lemma shifted {a b «T» «M» } (hab : a ≤ b) (hw : b-a ≤ «T») (hM : Z «
   gcongr
   rwa [abs_of_nonneg <| sub_nonneg.mpr hab]
   exact uIoc_of_le hab ▸ μ x hx hb _ ⟨hx.1.le,hx.2⟩ hy.le <| .inr hy
-  have : ‖v a‖ ≤ «M»*|«T» - -«T»|
+  have hv : ‖v a‖ ≤ «M»*|«T» - -«T»|
   apply intervalIntegral.norm_integral_le_of_norm_le_const
   exact uIoc_of_le ht ▸ μ y hy hb _ ⟨le_rfl,hab⟩ (abs_le.mpr mk hy.1.le hy.2) <| .inl rfl
-  rw [abs_of_nonneg <| by linarith] at this
+  rw [abs_of_nonneg <| by linarith] at hv
   rw [← intervalIntegral.integral_of_le ht]
   calc
     ‖v b‖ = ‖I * v b‖ := by simp
@@ -554,11 +554,11 @@ lemma «tail» {«T» «B» } (hT : OVal «T») (hB : Z «B») (f : ℝ → ℂ)
     <| Filter.Eventually.of_forall ν v by simpa  [div_eq_mul_inv] using hf v).trans
   rw [integral_const_mul, mul_comm 2, mul_div_assoc]
   apply mul_le_mul_of_nonneg_left _ hB
-  have := integral_add_compl (s := Ioc (-«T») «T») measurableSet_Ioc integrable_inv_one_add_sq
+  have he := integral_add_compl (s := Ioc (-«T») «T») measurableSet_Ioc integrable_inv_one_add_sq
   rw [integral_univ_inv_one_add_sq,← intervalIntegral.integral_of_le <| by linarith,
-    integral_inv_one_add_sq,Real.arctan_neg] at this
-  have := Real.arctan_le_self V inv_pos.mpr hT le
-  rw [Real.arctan_inv_of_pos hT] at this
+    integral_inv_one_add_sq,Real.arctan_neg] at he
+  have h := Real.arctan_le_self V inv_pos.mpr hT le
+  rw [Real.arctan_inv_of_pos hT] at h
   grind
 variable {L x b}
 
@@ -566,11 +566,11 @@ lemma rectangle : Large L → Z x → 1 < b → b ≤ 1 + width L → C b 1*x �
     ‖∫ t in Ioc (-height L) <| height L, integrand x ⟨b,t⟩‖ ≤
       4 * height L * Real.exp (-18*L) := by
   intro h hx hb hb' hr hl
-  have := h.width_le
-  have := h.one
+  have hw' := h.width_le
+  have hL := h.one
   apply shifted (a := 1 - width L) (by linarith) (by linarith [h.height]) <| by positivity
   intro s hs hi
-  have := D_strip h hs.1 F hs.2.trans hb' hi |>.1
+  have hd := D_strip h hs.1 F hs.2.trans hb' hi |>.1
   have hn : s ^ 2 ≠ 0 := pow_ne_zero _ <| ne_zero_of_re_pos <| by linarith [hs.1]
   unfold integrand kernel
   fun_prop
@@ -583,9 +583,9 @@ lemma rectangle : Large L → Z x → 1 < b → b ≤ 1 + width L → C b 1*x �
       V Real.exp_pos _ le |>.trans
   rw [← Real.exp_add]
   rcases he with he|he
-  have : Real.exp (-L) ≤ ‖s‖ ^ 2
+  have hh : Real.exp (-L) ≤ ‖s‖ ^ 2
   simpa  [Real.exp_neg] using inv_anti₀ (by norm_num) h.exp |>.trans <| by nlinarith
-  apply le_trans _ <| mul_le_mul_of_nonneg_left this V Real.exp_pos _ le
+  apply le_trans _ <| mul_le_mul_of_nonneg_left hh V Real.exp_pos _ le
   rw [← Real.exp_add,Real.exp_le_exp,he]
   linarith
   apply le_trans _ <| mul_le_mul_of_nonneg_left (by
@@ -605,7 +605,7 @@ theorem smooth_bound : Large L → 10^11 * L^2 ≤ x → x ≤ 10^13 * L^2 → |
   ring
   have hb : 1 < b
   rw [← sub_pos, he]; positivity
-  have := h.one
+  have hL := h.one
   have hb' : b ≤ 1 + width L
   apply add_le_add le_rfl
   rw [width,one_div]
@@ -659,7 +659,7 @@ lemma desmooth {d «B»}: OVal d → (Local t G Set.Icc C x d B x d |smooth t| �
   by
   have auxLemma {s t } (h : s ≤ t) : error s ≤ error t + C t s*exp t
   unfold error
-  have : u C s t*exp t ≤ exp s
+  have he : u C s t*exp t ≤ exp s
   apply (mul_le_mul_of_nonneg_right F add_one_le_exp _ <| by positivity).trans
   grind [exp_add, sub_add_cancel]
   linarith [psi_mono <| exp_le_exp.mpr h]
@@ -690,8 +690,8 @@ variable (h : Large L) (hx : x = 10^12 * L^2)
 include h hx
 
 lemma psi_estimate : |error x| ≤ 3 * exp C x M 2 L := by
-  have := h.one
-  have : exp (-3*L) ≤ 1
+  have hL := h.one
+  have hd : exp (-3*L) ≤ 1
   apply exp_le_one_iff.mpr
   linarith
   apply desmooth F exp_pos _ .. |>.trans
@@ -703,14 +703,14 @@ lemma psi_estimate : |error x| ≤ 3 * exp C x M 2 L := by
   linarith
 
 lemma theta_estimate : |θ F exp x - exp x| ≤ exp C x L := by
-  have := h.one
+  have hL := h.one
   have hz := abs_psi_sub_theta_le_sqrt_mul_log <| one_le_exp <| by nlinarith
   let localVal' := exp x
   rw [(by
     rw [sqrt_eq_rpow,rpow_def_of_pos <| exp_pos x,log_exp]
     ring_nf : √localVal' = exp cap x 2),log_exp,mul_right_comm] at hz
   let localVal := x-2*L
-  have : |ψ localVal' - θ localVal'| ≤ exp localVal
+  have hz' : |ψ localVal' - θ localVal'| ≤ exp localVal
   apply (hz.trans <| mul_le_mul_of_nonneg_right
     (show 2*x ≤ exp L by nlinarith [h.big]) <| by positivity).trans
   rw [← exp_add, exp_le_exp]
@@ -741,10 +741,10 @@ lemma th_mono : Monotone th :=
   rw [th_eq, th_eq]; gcongr
 
 theorem pnt : E c OVal c ∧ tail x atTop |th x - exp x| ≤ exp (x - c * √x) := by
-  have : T 0 ℝ < 1/10^6
+  have hc : T 0 ℝ < 1/10^6
   norm_num
-  refine receipt _ this J
-  filter_upwards [tendsto_sqrt_atTop.const_mul_atTop this |>.eventually eventually_large,
+  refine receipt _ hc J
+  filter_upwards [tendsto_sqrt_atTop.const_mul_atTop hc |>.eventually eventually_large,
     eventually_ge_atTop 0] with x 
   rw [th_eq]
   grind [theta_estimate]
@@ -772,11 +772,11 @@ lemma cum {x } : Z x → ∑ p ∈ primes x, wt p = u x + e x + ∫ t in 0..x, e
   let f p := V Ici F lp p indicator ν t lp p * exp (-t)
   let localVal := primes x
   have eq t (ht : t ∈ Ioc 0 x) : th t * exp _ = fee p  localVal f ..
-  have : primes t = localVal.filter (lp · ≤ t)
+  have he : primes t = localVal.filter (lp · ≤ t)
   ext
   rw [Finset.mem_filter, mem_primes, mem_primes]
   use ν h mk F h.trans ht.2 h, And.right
-  rw [th, this, Finset.sum_mul, Finset.sum_filter]
+  rw [th, he, Finset.sum_mul, Finset.sum_filter]
   rfl
   have int p (_ : p ∈ localVal) : IntegrableOn F f p _ :=
     (continuous_const.mul continuous_id'.neg.rexp |>.intervalIntegrable 0 x).1.integrable.indicator
@@ -789,10 +789,10 @@ lemma cum {x } : Z x → ∑ p ∈ primes x, wt p = u x + e x + ∫ t in 0..x, e
       integral_finsetSum _ int, th, Finset.sum_mul, ← Finset.sum_sub_distrib]
     apply Finset.sum_congr rfl
     intro p hp
-    have : lp p ≤ x := mem_primes.mp hp
+    have hl : lp p ≤ x := mem_primes.mp hp
     rw [setIntegral_indicator measurableSet_Ici, (by
       grind [lp_pos] : Ioc 0 x ∩ Ici _ = Icc F lp p x), integral_const_mul,
-      integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le this,
+      integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hl,
       intervalIntegral.integral_comp_neg, integral_exp, exp_neg _, lp, exp_log <| prime_pos p]
     unfold wt lp
     ring : ∫ t in 0..x, th t * exp _ = fee p  localVal wt p - th x * exp _),
@@ -825,7 +825,7 @@ theorem result : Result := by
       <| tendsto_exp_mul_div_rpow_atTop 1 d hd |>.eventually <| eventually_ge_atTop <| 4/d]
     with t he ht ht₀ hb
   simp at hb
-  have : |e t| ≤ major .. := (by
+  have hm : |e t| ≤ major .. := (by
     rw [← mul_le_mul_iff_left₀ <| exp_pos t, δ, ← exp_sub, ← exp_add,
       show -d * √t - d * √t + t = t - c * √t by ring, ← abs_of_pos <| exp_pos t, ← abs_mul, e,
         sub_mul, one_mul, mul_assoc, ← exp_add,
@@ -834,7 +834,7 @@ theorem result : Result := by
     apply mul_le_mul_of_nonneg_left _ V exp_pos _ le
     field_simp at hb ⊢
     linarith
-  use ht₀, this, this.trans J
+  use ht₀, hm, hm.trans J
   apply mul_le_mul_of_nonneg_left _ V exp_pos _ le
   rw [div_le_iff₀ <| by positivity]
   linarith
@@ -876,11 +876,11 @@ theorem result : Result := by
       (Finset.sum_le_sum_of_subset_of_nonneg (μ p hp h₁ p (interval_mem.mp hp).2 <|
           (interval_mem.mp hp).1.trans_lt ht.2) names p _ _ wt_nonneg
         p) le_rfl
-  have : Continuous <| δ d
+  have hLocal : Continuous <| δ d
   unfold δ; fun_prop
   apply le_of_tendsto_of_tendsto ((by fun_prop : Continuous _).continuousWithinAt (s := Iio x) (x :=
     x))
-    this.continuousWithinAt
+    hLocal.continuousWithinAt
   filter_upwards [Ioo_mem_nhdsLT hx] with t ht
   exact sub_le_sub (Finset.sum_le_sum_of_subset_of_nonneg
       (μ p hp interval_mem.mpr ⟨h₂ p hp |>.2,ht.2.trans_le

@@ -1,6 +1,5 @@
 import OAI.NumberTheory.Beal.Cut
 import OAI.NumberTheory.Beal.JetBounds.Aligned
-open scoped PointwiseFamily
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal
@@ -10,8 +9,8 @@ variable {ι } {«u» : Ultrafilter ι} {L : Series «u»}
 namespace ProbeCalculus.World
 variable {c : Cut} {«W» : World L}
 section
-variable {«X» Y } [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
-  [ΣK i Finite Y] [ΣK i AddCommGroup Y]
+variable {«X» Y } [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
+  [Q i Finite F Y i] [Q i AddCommGroup F Y i]
   {«P» «Q»} {«F» : BProbe L c.J Y}
   {x x' : W.Val «X»}
 /-- Supplied through a cut (focused with floor zero). -/
@@ -38,13 +37,13 @@ theorem supplies_bot : W.SuppliesAtCut c ⊥ x ↔ W.Has (Probe.tap 0 : Probe L 
 theorem supplies_pull {f } :
     W.SuppliesAtCut c F F.pull f x ↔ W.SuppliesAtCut c ⊥ x ∧
       W.SuppliesAtCut c «F» μ i «w» f i <| x i «w» := by
-  rw [supplies_bot, SuppliesAtCut, raw_pull, ← P Probe.pull_focus _ c.le, has_pull, SuppliesAtCut]
+  rw [supplies_bot, SuppliesAtCut, raw_pull, ← Probe.pull_focus _ _ _ c.le, has_pull, SuppliesAtCut]
 
 theorem SuppliesAtCut.image {f } (hx : W.SuppliesAtCut c F F.pull f x) :
     W.SuppliesAtCut c «F» μ i «w» f i <| x i «w» := supplies_pull.mp hx |>.2
 theorem supplies_sup : W.SuppliesAtCut c («P» ⊔ «Q») x ↔ W.SuppliesAtCut c «P» x ∧
     W.SuppliesAtCut c «Q» x := by
-  simp  [SuppliesAtCut,  P Probe.focus_sup _ c.le]
+  simp  [SuppliesAtCut,  Probe.focus_sup _ _ _ c.le]
 
 theorem supplies_finset_sup {α } {«S» : Finset α} {p }
     (hx : W.SuppliesAtCut c ⊥ x) :
@@ -55,7 +54,7 @@ theorem supplies_finset_sup {α } {«S» : Finset α} {p }
   | insert _ _ _ ih => rw [Finset.sup_insert, supplies_sup, ih, Finset.forall_mem_insert]
 end
 
-variable {«X» } [ΣK i Finite «X»] [ΣK i CommRing «X»]
+variable {«X» } [Q i Finite F «X» i] [Q i CommRing F «X» i]
   {«P»} {x : W.Val «X»}
 theorem SuppliesAtCut.mul_const (hx : W.SuppliesAtCut c «P» x) (h : P.Stable) (d : Q i «X» i) :
     W.SuppliesAtCut c «P» μ i «w» d i * x i «w» := V hx.mono F h d image
@@ -98,7 +97,7 @@ theorem gate_one : s.1 ≤ b.shifts → Strip.Gate a f g «k» → W.Has (T.jet 
   obtain ⟨x', e, hx', he, ex⟩ := T.correct hs hx
   obtain ⟨y', z, hy', hz, ey⟩ := T.correct hs hy
   rw [T.mul_expand ex ey]
-  refine (T.gate_F h hx' hy' |>.mono <| P P T.jet_le).add <| T.supply_eta J
+  refine (T.gate_F h hx' hy' |>.mono <| T.jet_le _ _ _ _).add <| T.supply_eta J
   rw [T.kill_one _ hs]
   exact (World.supplies_bot_mul  a.left_le a.right_le he
     <| hy.mono <| floor _).add <| World.supplies_bot_mul a.left_le a.right_le
@@ -112,9 +111,9 @@ theorem gate_two : s.1 ≤ b.shifts → Strip.Gate a f ⊥ «k» → Strip.Gate 
   obtain ⟨x', e, hx', he, ex⟩ := T.correct hs hx
   obtain ⟨y', z, hy', hz, ey⟩ := T.correct hs hy
   rw [T.mul_expand ex ey]
-  refine ((T.gate_F hf hx' <| by simpa  using hy'.mono <| floor _).mono <| P P T.jet_le).add <|
+  refine ((T.gate_F hf hx' <| by simpa  using hy'.mono <| floor _).mono <| T.jet_le _ _ _ _).add <|
     T.supply_eta J
   rw [cancel]
   refine T.gate_one hs hg (by rwa [jet_bot]) hy |>.add
-    <| T.gate_F hf hx' J |>.mono <| P P T.jet_le
+    <| T.gate_F hf hx' J |>.mono <| T.jet_le _ _ _ _
   simp [ hz]

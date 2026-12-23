@@ -33,13 +33,13 @@ def runs («G» : Map «V») (t : «V» → Option F Fin b) (name : «V» → Fi
     simp [key,hd,he]
     omega
 
-section -- Criterion
+section Criterion
 variable («G» : Map «V»)  (name ) 
 def CountEq (r : Runs _ M 8 «M» b) :=
   Nat.card {d // r.root d = d} + Nat.card «V» =
     Nat.card {d // r.mark d ≠ none ∨ r.key d < r.key F G.flip d} + 1
 
-end -- Criterion
+end Criterion
 
 def count («P» : Port → Prop) := Nat.card <| Subtype «P»
 
@@ -57,7 +57,7 @@ def Verify [NeZero b] (e : Env <| Data «M» b) :=
   (e.self.1 ≠ none → code F e.nbr 0 = code (e.self,0)) ∧
   R «p» i mark e.self.1 «p» = some i → (nextLabel e «p»).2.2 = some u i
 
-section -- Data
+section Data
 variable («G» : Map «V») (t : «V» → Option F Fin b) (name : «V» → Fin «M»)
 def view : («V» → Tags «M» b) → «V» → Env G Data «M» b := ν c G.env ν x (t x,name x,c x)
 
@@ -122,7 +122,7 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
       smul_eq_mul,mul_one,Nat.card_eq_fintype_card]
     rfl : S v left _ = S v right _ + 1 ↔ CountEq «G» K)]
   tauto
-end -- Data
+end Data
 
 variable (N : NameScheme «M») («S» : SumScheme «M» 5)
 abbrev alphabet b := N.alphabet × Tags «M» b × S.alphabet × S.alphabet
@@ -153,10 +153,10 @@ theorem fill_unique : Nat.card «V» ≤ «M» → G.Preconn → ∃! c, Q v Fil
   have hu : ∃! v, (root ∘ t) v = true
   simpa [root]
   obtain ⟨n, hn, un⟩ := N.valid «G» _ hm hu conn
-  let := N.name ∘ n
-  obtain ⟨«p», hp, up⟩ : ∃! c, Q v Generate <| view «G» t this c v
-  simp [generate_iff «G» t this (N.sound «G» _ hu n hn).2.1]
-  let e := view «G» t this «p»
+  let name := N.name ∘ n
+  obtain ⟨«p», hp, up⟩ : ∃! c, Q v Generate <| view «G» t name c v
+  simp [generate_iff «G» t name (N.sound «G» _ hu n hn).2.1]
+  let e := view «G» t name «p»
   obtain ⟨a, ha, ua⟩ := S.valid «G» _ hm hu conn (left ∘ e) k Nat.succ_le_succ <| auxLemma _
   obtain ⟨b', hb, ub⟩ := S.valid «G» _ hm hu conn (right ∘ e)
     k by
@@ -164,9 +164,9 @@ theorem fill_unique : Nat.card «V» ≤ «M» → G.Preconn → ∃! c, Q v Fil
     decide
   use ν v (n v,«p» v,a v,b' v), ν v ⟨hn v,hp v,ha v,hb v⟩
   intro c hc
-  have : (c · |>.1) = n := un _ (hc · |>.«names»)
+  have hn' : (c · |>.1) = n := un _ (hc · |>.«names»)
   subst n
-  have : (ν v (c v).2.1) = «p» := up _ (hc · |>.tags)
+  have hp' : (ν v (c v).2.1) = «p» := up _ (hc · |>.tags)
   subst «p»
   rw [← (ua _ (hc · |>.lhs): (ν v (c v).2.2.1) = a),← (ub _ (hc · |>.rhs) : (ν v (c v).2.2.2) = b')]
 
@@ -193,14 +193,14 @@ def cert : PanelCert «M» b where
     simp only [ Nat.card_prod, Nat.card_fun, Nat.card_fin,
       show Nat.card w Option Fin b = u b by simp ]
     let «u» := «M»+b+2
-    have : 8*«u» ≤ «u»^4
+    have h8 : 8*«u» ≤ «u»^4
     grind
     have hM : 8*«M» ≤ «u»^4
     omega
-    have := S.card.trans <| Nat.pow_le_pow_left (show «M»+5+2 ≤ «u»^4 by omega) _
+    have hS := S.card.trans <| Nat.pow_le_pow_left (show «M»+5+2 ≤ «u»^4 by omega) _
     apply X Nat.mul_le_mul F N.card.trans G Nat.pow_le_pow_left (show «M»+2
         ≤ «u» by omega) _ G Nat.mul_le_mul G Nat.pow_le_pow_left G Nat.mul_le_mul hM G
-        Nat.mul_le_mul hM (by simp; omega: u b ≤ «u»^1) 4 G Nat.mul_le_mul this this trans
+        Nat.mul_le_mul hM (by simp; omega: u b ≤ «u»^1) 4 G Nat.mul_le_mul hS hS trans
     simpa only [← pow_add, ← pow_mul] using Nat.pow_le_pow_right (by omega) <| by decide
   name x := N.name x.1
   test e := Fill N «S» e ∧ Accept N «S» e

@@ -12,8 +12,8 @@ theorem auxiliary {x y z p } (eq : x^p + y^p = z^p) n : (u M p n ).Prime → (�
   obtain ⟨hx,hy,hz⟩ := h
   apply div_ne_zero hx hy
   apply V ZMod.val_eq_zero _ mp
-  let := ZMod <| u M p n
-  apply test mk _ ZMod.val_lt <| T x this / T y this
+  let localVal := ZMod <| u M p n
+  apply test mk _ ZMod.val_lt <| T x localVal / T y localVal
   rw [← ZMod.val_natCast, Nat.cast_pow, Nat.cast_add, Nat.cast_pow,
     Nat.cast_one, ZMod.natCast_zmod_val]
   refine X congrArg ZMod.val J trans <| ZMod.val_one _
@@ -85,8 +85,8 @@ theorem roots {a b : ℤ} : 101^5 ∣ a^5-b^5 → ¬(101 ∣ a ∧ 101 ∣ b) �
   have nb (hb : 101 ∣ b) : False := by
     apply cop
     refine ⟨hp.dvd_of_dvd_pow (n := 5) J, hb⟩
-    have : 101 ∣ a^5-b^5 := dvd_trans G dvd_pow_self _ (by decide ) h
-    simpa using dvd_add this F hb.trans G dvd_pow_self _ (by decide : 5 ≠ 0)
+    have div : 101 ∣ a^5-b^5 := dvd_trans G dvd_pow_self _ (by decide ) h
+    simpa using dvd_add div F hb.trans G dvd_pow_self _ (by decide : 5 ≠ 0)
   repeat' rcases separate hh with hh|hh|hh
   all_goals try simp  [hp.dvd_mul] at hh
   all_goals try solve | repeat' first | exact hh | exact Or.inl hh | right
@@ -113,8 +113,8 @@ theorem fifth {a b z } : b < a → -32768 < b → a < 32768 → a^5-b^5=z^5 → 
   grind : a = 24504 ∧ b = 7111 ∨ a = -7111 ∧ b = -24504) with ⟨rfl, rfl⟩|⟨rfl, rfl⟩ <;> decide
   have hn : Odd 5
   decide
-  have := hn.strictMono_pow.lt_iff_lt.mp near.1
-  have := hn.strictMono_pow.lt_iff_lt.mp near.2
+  have ll  := hn.strictMono_pow.lt_iff_lt.mp near.1
+  have uu  := hn.strictMono_pow.lt_iff_lt.mp near.2
   omega
 
 theorem no_small_fermat {x y z p } : OVal x → OVal y → p.Prime → 5 ≤ p → x^p + y^p = z^p → z^p
@@ -130,12 +130,12 @@ theorem no_small_fermat {x y z p } : OVal x → OVal y → p.Prime → 5 ≤ p �
   by_cases  p = 5
   · subst p
     have hz : z < 32768 := lt_of_pow_lt_pow_left' 5 F small.trans_le (by decide)
-    have : ¬(101 ∣ x ∧ 101 ∣ y) := by
+    have n : ¬(101 ∣ x ∧ 101 ∣ y) := by
       rintro ⟨a,b⟩
-      have := Nat.dvd_gcd F a.trans G dvd_pow_self x (by decide : 5 ≠ 0)
+      have d := Nat.dvd_gcd F a.trans G dvd_pow_self x (by decide : 5 ≠ 0)
         F b.trans G dvd_pow_self y (by decide : 5 ≠ 0)
       grind
-    have : T x ℤ ^5 + T y ℤ ^5 = T z ℤ ^5 := by exact_mod_cast eq
+    have e : T x ℤ ^5 + T y ℤ ^5 = T z ℤ ^5 := by exact_mod_cast eq
     rcases auxiliary eq 20 (by decide) (by decide +kernel) with h|h|h
     · apply fifth (a := z) (b := y) (z := x) <;> omega
     · apply fifth (a := z) (b := x) (z := y) <;> omega
@@ -147,11 +147,11 @@ theorem no_small_fermat {x y z p } : OVal x → OVal y → p.Prime → 5 ≤ p �
     by_contra! h'
     exact small.not_ge F X Nat.pow_le_pow_right (by decide) h' trans G Nat.pow_le_pow_left
         (by omega) p
-  have : 11 ≤ p := by
+  have lower : 11 ≤ p := by
     have := hp.eq_two_or_odd
     have : p ≠ 9 := by rintro rfl; revert hp; decide
     omega
-  obtain ⟨hq,test,hb⟩ := table ⟨p,lim⟩ this hp
+  obtain ⟨hq,test,hb⟩ := table ⟨p,lim⟩ lower hp
   have hz : z < p * index p + 1 := lt_of_pow_lt_pow_left' p F small.trans_le hb
   rcases auxiliary eq F index p hq test with h|h|h <;>
     have := Nat.le_of_dvd (by omega) h <;> omega

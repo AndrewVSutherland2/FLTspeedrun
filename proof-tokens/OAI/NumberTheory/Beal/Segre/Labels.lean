@@ -47,22 +47,22 @@ lemma labels [CharP «F» p.val] :
   let := ZMod.castHom F dvd_refl p.val «F» |>.toAlgebra
   let localVal := ZMod p.val
   let pb := Field.powerBasisOfFiniteOfSeparable localVal «F»
-  have : Function.Surjective <| algebraMap ℤ <| localVal := ZMod.intCast_surjective
+  have hsurj : Function.Surjective <| algebraMap ℤ <| localVal := ZMod.intCast_surjective
   obtain ⟨g,hg,hd,hm⟩ := lifts_and_natDegree_eq_and_monic
-    (lifts_iff_coeff_lifts _ |>.mpr k this _) <| minpoly.monic pb.isIntegral_gen
+    (lifts_iff_coeff_lifts _ |>.mpr k hsurj _) <| minpoly.monic pb.isIntegral_gen
   have hrep y : ∃ f : ℤ[X], aeval pb.gen F f.map G algebraMap ℤ localVal = y
   obtain ⟨r,-,hr⟩ := pb.exists_eq_aeval y
-  obtain ⟨f,rfl⟩ := map_surjective _ this r
+  obtain ⟨f,rfl⟩ := map_surjective _ hsurj r
   simp_all
   choose s hs using hrep
   use g, s, hm, hd.symm ▸ minpoly.natDegree_pos pb.isIntegral_gen
   intro «R» _ x hp hx
   let := ZMod.castHom F ringChar.dvd hp «R» |>.toAlgebra
-  have : aeval x G minpoly localVal pb.gen = 0
+  have he : aeval x G minpoly localVal pb.gen = 0
   rw [← hg, aeval_map_algebraMap, hx]
-  use pb.lift _ this |>.toRingHom
+  use pb.lift _ he |>.toRingHom
   intro y
-  have e := pb.lift_aeval _ this <| s y |>.map <| algebraMap ..
+  have e := pb.lift_aeval _ he <| s y |>.map <| algebraMap ..
   rw [hs, aeval_map_algebraMap] at e
   simp_all
   obtain ⟨x,hx⟩ := root F Classical.choice L.hasQbar g hd
@@ -72,10 +72,10 @@ lemma labels [CharP «F» p.val] :
       ∃ (r : «F» → A) (φ : «F» →+* Modp ..),
         (Q y l y = r y) ∧ Q y modp p w f r y = φ y
   let a : A := .«mk» x hxA
-  let := modp p |>.comp f
-  obtain ⟨φ,hφ⟩ := P rep (map_natCast .. |>.symm.trans <|
-      (P Ideal.Quotient.eq_zero_iff_dvd).mpr dvd_rfl) <|
-    map_int_eval this .. |>.symm.trans <| by rw [(Subtype.ext
+  let t := modp p |>.comp f
+  obtain ⟨φ,hφ⟩ := rep _ _ (map_natCast .. |>.symm.trans <|
+      (Ideal.Quotient.eq_zero_iff_dvd _ _).mpr dvd_rfl) <|
+    map_int_eval t .. |>.symm.trans <| by rw [(Subtype.ext
         <| map_int_eval A.subtype .. |>.trans hx :
       aeval a g = 0), map_zero]
   use (aeval a <| s ·), φ, ν y map_int_eval A.subtype a _ |>.symm, ν y map_int_eval

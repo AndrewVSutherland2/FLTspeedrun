@@ -48,7 +48,7 @@ theorem record [Nonempty A] «P» (hz : Prepared z) (hr : Ready z «S» m H)
     simp only [State.cost, ← sub_div, ← mul_div_assoc, ← Finset.sum_div, ← add_div]
     apply div_le_div_of_nonneg_right _ hr.denom_pos.le
     simpa only [State.neutralTest_add, sub_zero, State.fee_neutralTest, State.flagTest]
-      using P rule ⟨ν j z.width_lt.le.trans <| le_add_of_nonneg_left <| hr.basal j.1,
+      using rule _ _ ⟨ν j z.width_lt.le.trans <| le_add_of_nonneg_left <| hr.basal j.1,
        μ j v z.flag_lt v |>.le.trans <| le_add_of_nonneg_left <| hr.basal j.1⟩
          F S.neutralTest_pure z.U S.κ_pos F sub_pos.mpr z.t_lt
         w .of_forall supply hr z.small «F»
@@ -60,10 +60,10 @@ theorem record [Nonempty A] «P» (hz : Prepared z) (hr : Ready z «S» m H)
     simpa  [State.fee_archivePlus] using
       P.pf_pure S.κ_pos {v} <| S.archivePlus_pure m H
   recession v «T» ht l h0 hl := by
-    have := hr.top_pos
+    have htop := hr.top_pos
     simp  [State.cost, ← mul_div_assoc, ← add_div, add_comm S.marks]
-    exact div_le_div_of_nonneg_right (P.recession_add v S.κ_pos ⟨div_nonneg h0 this.le, div_le_one
-      this |>.mpr hl⟩ ht.pure S.marks) hr.denom_pos.le
+    exact div_le_div_of_nonneg_right (P.recession_add v S.κ_pos ⟨div_nonneg h0 htop.le, div_le_one
+      htop |>.mpr hl⟩ ht.pure S.marks) hr.denom_pos.le
   near v hv := by
     apply P.W_transfer v S.κ_pos |>.le G .div_const F .cost _ _ <| .const _
     exact (near_lab · hz hv hr)

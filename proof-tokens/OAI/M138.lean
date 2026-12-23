@@ -191,7 +191,7 @@ theorem Matching.weightPoleApprox l r (p : Matching l r)
     ite_false, T_zero, mul_one, Nat.cast_sub <| le_of_not_gt hr, Nat.cast_add, Nat.cast_one]
   rw [mul_right_comm .., ← map_mul, ← neg_mul,
     ← map_neg, auxLemma,
-    ← neg_mul, auxLemma', P mul_left_comm <| «T» _, ← T_add, ← mul_assoc, ← map_mul,
+    ← neg_mul, auxLemma', mul_left_comm _ _ <| «T» _, ← T_add, ← mul_assoc, ← map_mul,
       mul_assoc]
   grind
   filter_upwards [eventually_gt_atTop _] with N hN
@@ -285,7 +285,7 @@ theorem Matching.eventually_clear_term {l r } (p : Matching l r)
   by_cases h : α = β
   simp [hp, mixedNormal, h, h₁, h₂, ← mul_sub, auxLemma'']
   simp [hp, h, mixedNormal]
-  have : OVal wordWeight p.residual
+  have hpos : OVal wordWeight p.residual
   cases he : p.residual
   exact hp he |>.elim
   simp [wordWeight]

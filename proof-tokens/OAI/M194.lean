@@ -86,7 +86,7 @@ lemma br_spec : ‖x‖ ≤ 1 → F.atShift s G F.br s x = x := by
 
 lemma br_succ : ‖x‖ ≤ 1 → F.atShift u s G F.br s x = x ^ p.val := by
   intro hx
-  rw [P F.atShift_add_T <| F.br_mem .., F.br_spec _ hx, pow_one]
+  rw [F.atShift_add_T _ _ <| F.br_mem .., F.br_spec _ hx, pow_one]
 def param := p.val - F.bracket p.val
 
 @[simp] lemma θ_param : F.θ F.param = 0 := by
@@ -96,9 +96,9 @@ def ξ s := p.val - F.br s p.val
 
 lemma dvd_of_atShift {s x} : F.atShift s x = 0 → F.ξ s ∣ x := by
   intro hx
-  have : F.param ∣ F.frob s x := F.ker _ hx
-  rw [← F.frob_ξ s] at this
-  simpa only [RingEquiv.symm_apply_apply] using map_dvd V F.frob s symm this
+  have h : F.param ∣ F.frob s x := F.ker _ hx
+  rw [← F.frob_ξ s] at h
+  simpa only [RingEquiv.symm_apply_apply] using map_dvd V F.frob s symm h
 
 lemma norm_sub_of_lt {x y : ℂ_[p]} : ‖y‖ < ‖x‖ → ‖x-y‖ = ‖x‖ := by
   intro h
@@ -125,14 +125,14 @@ lemma atShift_ξ_ne {s t} : t ≠ s → F.atShift t F F.ξ s ≠ 0 := by
   rw [ξ, map_sub, map_natCast, sub_ne_zero, ne_comm]
   intro ht
   have hs := F.br_spec s X norm_p_lt_one p _ le
-  have {x} hx  {i j} (h : i < j)
+  have H {x} hx  {i j} (h : i < j)
       (hi : F.atShift i x = p.val) (hj : F.atShift j x = p.val) : False
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le h.le
-  rw [P F.atShift_add_T hx, hi] at hj
+  rw [F.atShift_add_T _ _ hx, hi] at hj
   exact (normP_pow_lt <| one_lt_pow₀ p.prop.one_lt <| by omega).ne <| congrArg norm hj
   rcases hne.lt_or_gt with h|h
-  exact this Res F.br_mem h ht hs
-  exact this Res F.br_mem h hs ht
+  exact H Res F.br_mem h ht hs
+  exact H Res F.br_mem h hs ht
 
 lemma ξ_ne s : F.ξ s ≠ 0 := by
   intro

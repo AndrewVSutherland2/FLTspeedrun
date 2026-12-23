@@ -43,21 +43,21 @@ theorem profile_nonneg r : Z profile D κ «E» p r := by
 theorem le_depth r : profile D κ «E» p r ≤ depth D p := by
   unfold profile
   split <;> [rename_i h; exact depth_pos .. |>.le]
-  have := prime_pos p
+  have hp := prime_pos p
   rw [depth, div_mul_div_comm, div_le_div_iff₀ G pos_of_mul_pos_right F E.mem_pos h.1 zero_lt_two.le
-    <| mul_pos D.pos this]
+    <| mul_pos D.pos hp]
   linear_combination log p.val * (le_div_iff₀ <| by positivity).mp h.2.1
 variable (a : Angle)
 theorem le_old r : profile D κ «E» p r ≤ V a.leaf «E» up 0 G depth D p r := by
   by_cases h : r ∈ a.leaf «E»
-  simpa [P Band.up_of_mem _ h] using le_max_of_le_right <| le_depth D hk ..
-  rw [P Band.up_of_notMem _ h, profile, ite_eq_right ν he h <| a.mem_leaf_of_double he.1]
+  simpa [Band.up_of_mem _ _ _ h] using le_max_of_le_right <| le_depth D hk ..
+  rw [Band.up_of_notMem _ _ _ h, profile, ite_eq_right ν he h <| a.mem_leaf_of_double he.1]
 
 theorem le_new r :
     profile D κ «E» p M p.val r ≤ V a.leaf G D.scale κ hk up 0 G depth D p r := by
   by_cases h : r ∈ a.leaf G D.scale κ hk
-  simpa [P Band.up_of_mem _ h] using le_max_of_le_right <| le_depth D hk ..
-  rw [P Band.up_of_notMem _ h, profile, ite_eq_right]
+  simpa [Band.up_of_mem _ _ _ h] using le_max_of_le_right <| le_depth D hk ..
+  rw [Band.up_of_notMem _ _ _ h, profile, ite_eq_right]
   intro
   have := prime_pos p
   apply h ∘ a.mem_leaf_of_double
@@ -70,9 +70,9 @@ theorem low {r } : OVal r → r * profile D κ «E» p r ≤ κ * log p.val := b
   split <;> [exact le_rfl; exact by positivity]
 
 theorem window : Window 0 <| profile D κ «E» p := by
-  have : IsBand {r  | 2*r ∈ «E»} := E.isBand.dilate zero_lt_two
-  apply P this.window (μ r _ profile_nonneg D hk ..) _ μ r _ le_depth D hk ..
-  exact Measurable.ite w this.measurable.inter D.measurableSet.preimage (by fun_prop)
+  have he : IsBand {r  | 2*r ∈ «E»} := E.isBand.dilate zero_lt_two
+  apply he.window _ _ (μ r _ profile_nonneg D hk ..) _ μ r _ le_depth D hk ..
+  exact Measurable.ite w he.measurable.inter D.measurableSet.preimage (by fun_prop)
     F measurable_const.div measurable_id' measurable_const
   intro _ _ h
   apply ite_eq_right
@@ -163,19 +163,19 @@ theorem Clear.sum_amount {κ } (hk : OVal κ) «E» : «u» ≤ log cap E.lo κ 
   rw [log_div E.pos.ne' hk.ne'] at hlo hhi
   have hx : «u» ≤ x
   linarith [log_le_log ht0 ht.2.le]
-  have : y ≤ «w»
+  have hy : y ≤ «w»
   linarith [log_le_log D.pos ht.1]
   rw [show (primes ..).filter _ = primes x y by
     ext p
     rw [Finset.mem_filter, (by
-      let := prime_pos p
-      have hx := mul_pos this <| mul_pos hk ht0
+      let localVal' := prime_pos p
+      have hx := mul_pos localVal' <| mul_pos hk ht0
       rw [Band.mem_iff, ← log_le_log_iff E.pos hx, ← log_lt_log_iff hx E.hi_pos,
-        log_mul this.ne' <| by positivity, log_mul hk.ne' ht0.ne',
+        log_mul localVal'.ne' <| by positivity, log_mul hk.ne' ht0.ne',
         sub_le_iff_le_add, lt_sub_iff_add_lt] : p.val * M κ t ∈ «E» ↔
         log E.lo - localVal ≤ log p.val ∧ log p.val < log E.hi - _), mem_primes, mem_primes]
     grind, ← he]
-  have := sub_nonneg.mp <| he.ge.trans' E.len_pos.le
+  have hxy  := sub_nonneg.mp <| he.ge.trans' E.len_pos.le
   exact sub_le_comm.mp <| le_of_abs_le <| by rw [abs_sub_comm]; tauto
 end Echo
 
@@ -194,9 +194,9 @@ theorem Regular.sum_rebate {«S» : State s q A} {g δ }
         g.r 70000 - log s.band.lo + s.band.len ≤ «w» → 4 * s.band.width * C s.band.len ε * S.h ≤
       ∑ p ∈ Echo.primes «u» «w», S.rebate p := by
   intro hc hlo hhi
-  let := s.band.len - ε
-  let m := this * 2 * s.band.width
-  rw [show 4 * s.band.width * this * S.h = 2 * M S.h m by grind]
+  let localVal := s.band.len - ε
+  let m := localVal * 2 * s.band.width
+  rw [show 4 * s.band.width * localVal * S.h = 2 * M S.h m by grind]
   simp only [rebate, ← Finset.mul_sum]
   apply mul_le_mul_of_nonneg_left _ <| by norm_num
   rw [h, Finset.expect_mul, ← Finset.expect_sum_comm]
@@ -205,11 +205,11 @@ theorem Regular.sum_rebate {«S» : State s q A} {g δ }
   rw [Finset.sum_comm, ← Multiset.card_coe, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
   apply Finset.sum_le_sum
   intro z _
-  have := hr.len x z Multiset.coe_mem
+  have hl := hr.len x z Multiset.coe_mem
   obtain ⟨ha,hb⟩ := hr.freq x z Multiset.coe_mem
-  have := div_pos z.1.band.pos S.κ_pos
-  rw [← le_log_iff_exp_le this] at ha
-  rw [← log_le_iff_le_exp this] at hb
+  have hp := div_pos z.1.band.pos S.κ_pos
+  rw [← le_log_iff_exp_le hp] at ha
+  rw [← log_le_iff_le_exp hp] at hb
   rw [show m = C z.1.band.len ε * M 2 s.band.width by grind]
   apply hc.sum_amount _ S.κ_pos
   grind

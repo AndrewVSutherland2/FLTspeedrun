@@ -25,7 +25,7 @@ include hf
 lemma view_pull_final :
     (Z.view c G W.shape p u n a f).pull F up a (k W.final) =
       Z.view c .id a (f <| (T p ℝ ^n)⁻¹ * ·) := by
-  have := Fact.out (p := p.Prime).pos
+  have hp  := Fact.out (p := p.Prime).pos
   simpa   using
     Z.view_pull_unary  hf _ (by positivity) one_pos
       <| W.reflects_final p n
@@ -42,12 +42,12 @@ lemma view_push_trunc_succ (hi : Integrable (f · - a) logHaar) :
   apply Probe.push_eq_of_exact _
     (k W.trunc_surjective _) (k W.exact_final)
     F tap_le_view hf <| view_pull_trunc_le hf _
-  have := Fact.out (p := p.Prime).pos
-  have : OVal (T p ℝ ^n)⁻¹
+  have hp  := Fact.out (p := p.Prime).pos
+  have ht : OVal (T p ℝ ^n)⁻¹
   positivity
   rw [view_pull_final hf, view_cap_of_integrable hf hi, view_cap_of_integrable hf hi,
-    view_cap_of_integrable F hf.dilate this <| logHaar_integrable_mul this _ |>.mpr hi,
-    logHaar_integral_mul this (f · - a)]
+    view_cap_of_integrable F hf.dilate ht <| logHaar_integrable_mul ht _ |>.mpr hi,
+    logHaar_integral_mul ht (f · - a)]
   simp [add_mul]
 
 lemma has_trunc_lift (hi : Integrable (f · - a) logHaar)
@@ -69,10 +69,10 @@ lemma has_trunc_lift (hi : Integrable (f · - a) logHaar)
 
 lemma has_view_ghost {x} (hx : Ω.Has (Z.view c G W.shape p u n a (f <| (p^n : ) * ·)) x) :
     Ω.Has (Z.view c .id a f) μ j ω W.ghost <| x j ω := by
-  have := Fact.out (p := p.Prime).pos
-  have := Z.view_pull_unary_le (c := c) hf G W.ghost_op p n one_pos <| by positivity
-  simp only [Nat.cast_one, div_one] at this
-  exact (World.has_pull.mp <| hx.mono this).2
+  have hp  := Fact.out (p := p.Prime).pos
+  have h := Z.view_pull_unary_le (c := c) hf G W.ghost_op p n one_pos <| by positivity
+  simp only [Nat.cast_one, div_one] at h
+  exact (World.has_pull.mp <| hx.mono h).2
 end
 
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Filter
@@ -84,13 +84,13 @@ variable {x}
 /-- A fixed-precision section lifts its valuation from a single lab element. -/
 lemma cp_ne (h : x ≠ 0) i n : L.cp i n x ≠ 0 := by
   intro h0
-  have : OVal ‖x‖ ^ L.t i
+  have hp : OVal ‖x‖ ^ L.t i
   positivity
-  rwa [← L.av_cp .., h0, map_zero, lt_self_iff_false] at this
+  rwa [← L.av_cp .., h0, map_zero, lt_self_iff_false] at hp
 
 lemma val_sec m : ‖x‖ ≤ 1 → x ≠ 0 → L.Val G L.sec m x (κ * -Real.log ‖x‖) := by
   intro hx h
-  use (L.cp · m x), Eventually.of_forall k mk F P L.cp_mem_O hx cp_ne L h _ _,
+  use (L.cp · m x), Eventually.of_forall k mk W L.cp_mem_O _ _ hx cp_ne L h _ _,
     Eventually.of_forall k rfl
   apply L.tendsto_bt.mul_const _ |>.congr
   intro

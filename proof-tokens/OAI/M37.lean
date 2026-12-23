@@ -200,12 +200,12 @@ theorem cut [Nonempty A] «T» {d c}: |c| < d * log F Nat.card A → ∃ («R»:
   simp [Ne.symm hj]
   simp
   use Level «Q» <| b+2, inferInstance, nonempty_Level hb, names i s «k» create K F e i «k» s,
-      (contract K <| e ·), k k k v_create .., k k k Res v_create, h₁
+      (contract K <| e ·), names _ _ _ v_create .., names _ _ _ Res v_create, h₁
   intro i y s t
   refine Finset.sum_congr rfl μ j _ congrArg _ J
   simpa [Matrix.mul_apply] using Finset.sum_congr rfl μ «k» _ mul_comm ..
   use Level «Q» b,inferInstance,nonempty_Level <| by omega,(create K
-      <| e ·),names j t «k» contract K F e j «k» t,k k k v_create ..,k k k Res
+      <| e ·),names j t «k» contract K F e j «k» t,names _ _ _ v_create ..,names _ _ _ Res
       v_create,h₂,fun _ _ _ _ =>
       rfl
 end
@@ -285,17 +285,17 @@ theorem Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1) {p q z } : (Q i
     induction n generalizing f with
     | zero =>
       have rest a : f W update z i a ≤ localVal'' * f W update p i a + t * f W update q i a
-      apply P ih hf
+      apply ih _ _ hf
       intro j
       by_cases h : j = i
       simp [Between, h, dself]
       simpa  [update_of_ne h] using hz j
       grind
       have rp := rest <| p i
-      have := rest <| q i
-      simp at rp this
+      have rq := rest <| q i
+      simp at rp rq
       linarith  [single splitter dsymm hf ht <| hz i,
-        mul_le_mul_of_nonneg_left rp ht', mul_le_mul_of_nonneg_left this ht.1]
+        mul_le_mul_of_nonneg_left rp ht', mul_le_mul_of_nonneg_left rq ht.1]
     | succ n hn =>
       have hu : «u» n ≤ localVal'' * t := mul_le_of_le_one_right G mul_nonneg ht' ht.1
         <| pow_le_one₀ (by norm_num) <| by norm_num
@@ -310,12 +310,12 @@ theorem Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1) {p q z } : (Q i
       obtain ⟨g,hg,h,hp|hp⟩ := splitter hf i _ _ z
         cap (f p - f localVal' + f localVal - f q) 2 hε
       refine ⟨_, hg, h, hp.start dself rfl |>.1, hp.stop dself rfl, J⟩
-      have := hp.start dself e₁ |>.2
-      simp at this
+      have h₁ := hp.start dself e₁ |>.2
+      simp at h₁
       linarith  [ hp.stop dself e₂]
       refine ⟨_, hg, h, hp.stop dself rfl, hp.start dself rfl |>.1, J⟩
-      have := hp.start dself e₂ |>.2
-      simp at this
+      have h₂ := hp.start dself e₂ |>.2
+      simp at h₂
       linarith  [ hp.stop dself e₁]
       rw [show «u» _ = «u» n * cap 1 2 by simp only [«u», pow_succ, mul_assoc]]
       unfold avg
@@ -358,8 +358,8 @@ lemma move_wire (L : Layout ..) («V» : «X» × «R» × «R» → K) a b x z 
       V V L.prod G atom x «R» prod G atom c «R» comap (Equiv.prodAssoc ..).symm
   ext; exact and_assoc.symm
   simpa [ha, p.real_on_comap] using le_abs_self _ |>.trans <| p.move_leg ..
-  have := h b x a <| flipWire «V»
-  rw [real_flipWire, real_flipWire] at this
+  have h' := h b x a <| flipWire «V»
+  rw [real_flipWire, real_flipWire] at h'
   rw [Finset.pair_comm z b]
   linarith  [ h x z b «V»]
 variable {a b c}
@@ -447,8 +447,8 @@ lemma HasCut.expensive: OVal «k» → «T» ≠ 0 → Sum.inr i ∉ L.supp →
   grind
   intro z t ht hbt
   have h₁ := hc.pull p G placed L z hT hU ht.2 hbt
-  have := hf <| update z i b
-  rw [placed_update hi, update_self] at this
+  have h₂ := hf <| update z i b
+  rw [placed_update hi, update_self] at h₂
   rw [hf] at h₁
   constructor <;> apply mul_le_mul_iff_right₀ hk |>.mp <;> linarith  [h₁.1,h₁.2,hg z]
 
@@ -459,8 +459,8 @@ lemma pull_self : OVal «k» → Sum.inr i ∉ L.supp → (Q z p.real F X atom F
   dsimp [Between] at hx
   use le_rfl, mul_le_mul_iff_right₀ hk |>.mp J
   have h₁ := (abs_sub_le_iff.mp <| p.move_leg_left G placed L z «T» F z i b).1
-  have := hf <| update z i b
-  rw [placed_update hi, update_self] at this
+  have h₂ := hf <| update z i b
+  rw [placed_update hi, update_self] at h₂
   rw [hf,  hx.2] at h₁
   linarith  [ mul_le_mul_of_nonneg_left hc <| sub_nonneg.mpr ht.2]
 
@@ -508,7 +508,7 @@ theorem splits : Splits (μ a b «W» {a,b}) <| Billable («M» := «M») p := b
   let s := insert a <| insert b (placed L z₀).finite_supp.toFinset
   have ha : a ∈ s
   simp [s]
-  have := p.width_nonneg s mk a ha
+  have hs := p.width_nonneg s mk a ha
   obtain ⟨n,hn⟩ := exists_nat_gt <| «W» s * log 2 / M «k» ε
   obtain ⟨A,Y,_,_,_,L',e,_,hi,hL⟩ := L.pow n |>.exists_split <| .inr i
   have he z : X placed L z pow n = V X atom F z i A prod G placed L' z comap e
@@ -521,7 +521,7 @@ theorem splits : Splits (μ a b «W» {a,b}) <| Billable («M» := «M») p := b
     _ s ha (by simp [s]) _ <| by
     simpa  [mul_assoc] using (div_lt_iff₀ <| by positivity).mp hn |>.le
   intro
-  rw [← P p.val_comap e, ← he, Function.comp_assoc, Equiv.symm_comp_self,
+  rw [← p.val_comap _ _ e, ← he, Function.comp_assoc, Equiv.symm_comp_self,
     Function.comp_id, p.val_tpow, hf, ← WithBot.coe_nsmul, nsmul_eq_mul, mul_add,  mul_assoc]
   rw [← Layout.supp_comap .., ← he]
   intro x hx
@@ -546,7 +546,7 @@ theorem real_between (L : Layout ..) («T» : «X» → K) (a b z : «M» → «
   let modify (x : «M» → «S») i := if i ∈ L.supp then x i else z i
   have he x : L.map F modify x = L.map x := L.map_congr μ i hi ite_eq_left hi
   rw [← he a, ← he b]
-  refine splits p |>.joint F self p (k k congrArg «W» <| Finset.pair_comm ..)
+  refine splits p |>.joint F self p (μ _ _ congrArg «W» <| Finset.pair_comm ..)
     L.finite_supp.toFinset ht J J <| by
     use «X», inferInstance, L.map Sum.inr, «T», 1, 0, one_pos
     intro

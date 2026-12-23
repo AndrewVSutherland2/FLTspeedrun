@@ -122,7 +122,7 @@ theorem sound_tensor (hx : x.Sound) (hy : y.Sound) : x.tensor y |>.Sound where
     refine le_trans F le_of_eq J <| mul_le_mul Res hx.norm_sq Res hy.norm_sq
       (by positivity) V exp_pos _ le
     rw [Finset.sum_mul_sum]
-    exact Finset.sum_congr rfl k k Finset.sum_congr rfl k k mul_mul_mul_comm ..
+    exact Finset.sum_congr rfl μ _ _ Finset.sum_congr rfl μ _ _ mul_mul_mul_comm ..
 variable (x y) [Fintype «J»] [Fintype J']
 
 /-- Marker slots on a packet. -/
@@ -571,12 +571,12 @@ lemma div_transfer' {a b c d : ℝ} : OVal d → a ≤ b + d * c → a / d - c �
 lemma idle_lower l : x.f.Sound → (Q i x.f.h i ≤ g.r 500000) → r.refPrice x - Fintype.card
     F Letter s.m * M 2 F g.r (-10000) ≤
       X r.snap l x resNet «C» .idle (D^2) F g.r 500000 := by
-  let := -10000
+  let localVal := -10000
   have auxLemma hx hh  (i : Letter s.m) :
-    r.price x + ((𝔼 a, x.f.h a) * finrank ℚ K * shift D i - 2 * g.r this) ≤
+    r.price x + ((𝔼 a, x.f.h a) * finrank ℚ K * shift D i - 2 * g.r localVal) ≤
       r.net x (x.ix · + inc i)
   have auxLemma «w» (hx : x.f.Sound) hh  :
-    r.basic x «w» + (𝔼 i, x.f.h i) * finrank ℚ K * M 2 F log D - g.r this ≤
+    r.basic x «w» + (𝔼 i, x.f.h i) * finrank ℚ K * M 2 F log D - g.r localVal ≤
       r.net x _
   rw [net, le_sub_iff_add_le, ← Finset.expect_mul, Finset.expect_sub_distrib, Fintype.expect_const]
   apply Eq.trans_le _ <| div_transfer F r.denom_pos A
@@ -590,7 +590,7 @@ lemma idle_lower l : x.f.Sound → (Q i x.f.h i ≤ g.r 500000) → r.refPrice x
     apply le_trans _ <| auxLemma _ hx hh
     simp  [shift, inc]
     linear_combination h₁.trans <| (by
-      have := Nat.zero_lt_one.trans r.one |>.ne'
+      have hD  := Nat.zero_lt_one.trans r.one |>.ne'
       apply div_transfer' <| r.denom_pos A
       rw [denom, mul_assoc .., Fintype.card_mul_expect]
       apply r.width.reserve <;> simp_all : r.net .. ≤ r.basic x
@@ -600,12 +600,12 @@ lemma idle_lower l : x.f.Sound → (Q i x.f.h i ≤ g.r 500000) → r.refPrice x
     simp  [shift, inc]
     linear_combination g.r_pos _
   intro hx hh
-  have := Finset.sum_le_sum (s := Finset.univ) μ i _ auxLemma hx hh i
+  have h := Finset.sum_le_sum (s := Finset.univ) μ i _ auxLemma hx hh i
   simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib,
-    Finset.sum_const, nsmul_eq_mul] at this
-  rw [← Finset.mul_sum] at this
+    Finset.sum_const, nsmul_eq_mul] at h
+  rw [← Finset.mul_sum] at h
   rw [refPrice, add_sub_assoc]
-  refine this.trans <| le_of_eq J
+  refine h.trans <| le_of_eq J
   rw [State.resNet, State.cost, State.taps, State.oldMarks, State.reserve, State.resCost, Act.idle]
   simp only [add_zero]
   unfold State.oldSlots
@@ -656,7 +656,7 @@ omit [Nonempty A] [DecidableEq A] in
 lemma price_scale_aux z :
     z / r.denom A = Fintype.card F Letter s.m * cap z F r.denom (A × Letter s.m) := by
   rw [denom, denom, Fintype.card_prod, Nat.cast_mul, ← mul_assoc,
-    ← P div_div T w Fintype.card Letter s.m ℝ, mul_div_cancel₀ _ <| by positivity]
+    ← div_div _ _ T w Fintype.card Letter s.m ℝ, mul_div_cancel₀ _ <| by positivity]
 
 omit [Nonempty A] in
 lemma price_child :
@@ -708,7 +708,7 @@ theorem bare_exact : r.Chosen l x → a.mark = true → G r.Valid u l W r.child 
     rfl : Fintype.card F Letter s.m *
         𝔼 i, (r.child l x a |>.f.slots i |>.card : ℝ) =
       Fintype.card .. * X r.snap l x h + finrank ..)]
-  apply le_trans <| mul_le_mul_of_nonneg_left F h.trans G add_le_add (P y.f.pred_erase _
+  apply le_trans <| mul_le_mul_of_nonneg_left F h.trans G add_le_add (y.f.pred_erase _ _ _
     s.band.len_pos.le hy.band_len hreb) le_rfl <| by positivity
   apply le_of_eq
   rw [show (r.snap ..).top = g.r _ from rfl]
@@ -745,7 +745,7 @@ theorem mgf_tail {f : A → ℝ} : l ≤ g.r 10000 → mgf g f ≤ exp M l F g.r
   apply le_of_mul_le_mul_left _ <| g.r_pos <| -5200
   have hpt x y : g.r (-5200) * max C C x F g.r 6000 y 0 ≤
       exp _ * exp ..
-  rw [← exp_add, P mul_max_of_nonneg V g.r_pos _ le, mul_zero, sub_right_comm,
+  rw [← exp_add, mul_max_of_nonneg _ _ V g.r_pos _ le, mul_zero, sub_right_comm,
     mul_sub, ← g.r_add, neg_add_eq_sub (a := g.r 800)]
   exact max_le G le_trans F le_add_of_nonneg_right zero_le_one F add_one_le_exp _ V exp_pos _ le
   rw [Finset.mul_expect]
@@ -810,7 +810,7 @@ theorem Valid.child [Fintype «J»] [Nonempty A] (hx : r.Valid l x)
       rw [Finset.expect_add_distrib, ← Finset.mul_expect, Finset.expect_sub_distrib,
         Fintype.expect_const, Fintype.expect_const, sub_self, mul_zero, add_zero]
       exact add_one_le_exp _)
-      (Finset.expect_nonneg k k exp_pos _ |>.le) V exp_pos _ le
+      (Finset.expect_nonneg μ _ _ exp_pos _ |>.le) V exp_pos _ le
   tags := by
     obtain ⟨tag,hb,hi⟩ := hx.tags
     use Sum.elim tag k l

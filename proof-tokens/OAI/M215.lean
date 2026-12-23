@@ -61,9 +61,9 @@ theorem eventually_ok [Finite D] : tail «T» atTop S.OK «T» := by
       (S.curve «T» i a).«cap» r ≤ X S.port «T» i line j r
   refine eventually_all.mpr ν i eventually_all.mpr ν j eventually_all.mpr ν a eventually_all.mpr ν
       ha J
-  have : X S.path i a off < P.start i
-  have : a.val ≠ (P.win i).cut.J := (ha <| Subtype.ext ·)
-  simpa [path, this] using P.start_gt i
+  have ho : X S.path i a off < P.start i
+  have hne : a.val ≠ (P.win i).cut.J := (ha <| Subtype.ext ·)
+  simpa [path, hne] using P.start_gt i
   simp_rw [S.path_curve]
   apply Trajectory.eventually_exterior <;> assumption
   filter_upwards [eventually_gt_atTop 0, P.eventually_floorScore_lt S.pos ..,
@@ -117,11 +117,11 @@ theorem Run.final_bound [Finite «X»] [Nonempty «X»] («R» : S.Run «T» L) 
     have h := R.ok.curve i a
     rw [curve, S.path_curve] at h
     rw [S.path_curve] at h₀
-    apply (Bose.tends_μ L.lab a.val L.tendsto_b <| P Trajectory.integrable_reduction h₀ h).congr
+    apply (Bose.tends_μ L.lab a.val L.tendsto_b <| Trajectory.integrable_reduction _ _ h₀ h).congr
     intro
     simp_rw [S.path_curve]
-    exact integral_sub (P integral_ready _ h₀.radial_resid)
-        <| P integral_ready _ h.radial_resid : P.baseline .. - R.backing = const L.u
+    exact integral_sub (integral_ready _ _ _ h₀.radial_resid)
+        <| integral_ready _ _ _ h.radial_resid : P.baseline .. - R.backing = const L.u
         F S.adjustment «T»), ← map_sub, ← const_abs, const_le]
 end Schedule
 end
@@ -143,10 +143,10 @@ theorem read_bounded s : E «M» ∀ L : ScaledModel v κ, (P.read L δ s).cost 
     tail t atTop ∀ L : ScaledModel v κ, P.slot L δ i j ≤ Read.tap F up t ..
   obtain ⟨a, ha⟩ := P.band .. |>.window_lid 0 .. |>.bdd
   filter_upwards [eventually_ge_atTop a] with t ht L
-  refine P.win i |>.read_le_tap_top L J |>.trans <| P tap_le_id ht _
+  refine P.win i |>.read_le_tap_top L J |>.trans <| tap_le_id _ _ ht _
   intro r hr
   specialize ha r <| P.band .. |>.pos.trans_le hr.1
-  rw [P P Band.lid_of_mem hr] at ha
+  rw [Band.lid_of_mem _ _ _ _ hr] at ha
   exact le_max_right .. |>.trans ha
   let localVal := P.tap s
   have hLocal : tail t atTop ∀ L : ScaledModel v κ, localVal.read L.series A ≤ Read.tap
@@ -183,7 +183,7 @@ theorem bounded v κ :
     E «M» ∀ L : ScaledModel v κ, |P.cost L δ| ≤ «M» := by
   choose «M» hM using P.read_bounded v κ δ
   use S s «M» s, ν L const_le («u» := L.U).mp J
-  rw [const_abs, cost_eq, abs_of_nonneg <| Finset.sum_nonneg k k Read.cost_nonneg _, map_sum]
+  rw [const_abs, cost_eq, abs_of_nonneg <| Finset.sum_nonneg μ _ _ Read.cost_nonneg _, map_sum]
   exact Finset.sum_le_sum μ s _ hM s L
 end OAI.NumberTheory.Beal.WindowPrice.Mux
 namespace OAI.NumberTheory.Beal.WindowPrice.TapList
@@ -217,9 +217,9 @@ theorem read_raise {t } : Z t → (b.raise t).read .. = X b.read L A raise t := 
   rw [raise, read_add, read_ask, ← Read.raise_bot ht]
   induction b using induct with
   | zero => simp
-  | ask => rw [shift_ask, read_ask, read_ask, P Read.raise_tap ht, up_add]
+  | ask => rw [shift_ask, read_ask, read_ask, Read.raise_tap _ _ ht, up_add]
   | add _ _ ih kh =>
-    rw [map_add, read_add, read_add, P Read.raise_sup ht, ← ih, ← kh, sup_sup_sup_comm, sup_idem]
+    rw [map_add, read_add, read_add, Read.raise_sup _ _ ht, ← ih, ← kh, sup_sup_sup_comm, sup_idem]
 end OAI.NumberTheory.Beal.WindowPrice.TapList
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux.Schedule.Run
 open Cone Sensor ProbeCalculus Profile  Asymptotic Filter
@@ -330,7 +330,7 @@ theorem cost_full : V R.transcript R.full cost = outer L.u _ R.raw := by
     have hp s :
         V V R.bare s raise G S.raiseBy «T» s Realizes
           _
-    simpa  [bare, ← P TapList.read_raise _ <| R.raise_nonneg s] using TapList.realizes ..
+    simpa  [bare, ← TapList.read_raise _ _ _ <| R.raise_nonneg s] using TapList.realizes ..
     have hn «u» :
         (Read.raise ⊥ <| P.level S.h «T» «u» : Read L.series <| R.atom «u»).Realizes
           _
@@ -339,7 +339,7 @@ theorem cost_full : V R.transcript R.full cost = outer L.u _ R.raw := by
       <| realize_pi hn |>.comap <| .of_forall ν «k» Env.local_snd ).add_tap_zero _ |>.congr
     apply Eventually.of_forall
     intro «k»
-    change _ = P TapList.body
+    change _ = TapList.body _ _
     simp only [rigTap, map_add, map_sum, TapList.body_pull, TapList.body_ask, up_zero,
       Body.comap_sum, Body.comap_comap, Body.comap_tap]
     rfl : R.base.Realizes ν «k» Body.view _ V R.hardware «k».1 tap).sup <| Read.realizes_finset_sup
@@ -351,7 +351,7 @@ theorem cost_full : V R.transcript R.full cost = outer L.u _ R.raw := by
          W P.floorScore_pos S.pos R.ok.t_pos i w Eventually.of_forall R.av_gauge i <|
              R.lift i |>.mono
            μ «k» hk And.intro
-         (R.hardware «k».1 |>.signal_typed (P P P.rig_typed _) ..)
+         (R.hardware «k».1 |>.signal_typed (P.rig_typed _ _ _ _ _) ..)
          (hk · |>.1)).congr <| .of_forall ν «k» J
        suffices he : (ν x R.gauge .. * R.lifted ..) = R.sensed i «k».1 by
          exact congrArg (ν f Leg.power _ f |>.atSite _) he
@@ -404,9 +404,9 @@ theorem noises_ub {f } (hf : Q «u» Radial 0 <| f «u») :
   refine Read.UB.comap (.of_forall fun _ _ _ _ h => h «u») J
   have h := Probe.ub_raise_read (L.win «u».2.2.val .id 0 <| R.ear «u» <| f «u») F .tap 0
     (etype (f := R.noise)) <| R.level_nonneg «u»
-  have := R.radial_ear «u» <| hf «u»
+  have hr := R.radial_ear «u» <| hf «u»
   rwa [Probe.read_tap etype, Read.tap_zero,
-    Probe.defect_tap_right <| L.tap_le_win_zero this, Probe.cap_zero, P len_win this] at h
+    Probe.defect_tap_right <| L.tap_le_win_zero hr, Probe.cap_zero, len_win _ _ hr] at h
 end
 
 /-! ## Bracket inequality from recovery and accounting. -/
@@ -433,12 +433,12 @@ theorem cost_lower [Bose] :
     rw [Read.cost_raise _ <| R.level_nonneg «u», Read.cost_bot, zero_add,
       Read.cost_raise _ <| R.level_nonneg «u», add_comm]
     apply add_le_add _ le_rfl
-    have := R.radial_ear «u» <| R.radial_win «u»
-    rw [← P len_win this, noiseRead]
+    have hr := R.radial_ear «u» <| R.radial_win «u»
+    rw [← len_win _ _ hr, noiseRead]
     rcases «u» with ⟨i,j,a⟩
     have hc  := R.ok.curve i a
     have hpos := add_pos_of_pos_of_nonneg hc.Q <| hc.slope j
-    rw [L.win_congr this W Radial.hinge 0 _ hpos μ _ h hc.listen_full h j]
+    rw [L.win_congr hr W Radial.hinge 0 _ hpos μ _ h hc.listen_full h j]
     exact L.win_seed R.scale _ R.σ _ hpos : V R.noises R.winMode cost = R.noiseBase.cost
         + R.space R.winMode)]
   exact R.padded_lower.trans ((R.noises_ub R.radial_extra |>.comap
@@ -447,7 +447,7 @@ theorem cost_lower [Bose] :
 variable [Bose]
 
 theorem bracket_of_cost [Costs] : R.Bracket := by
-  have {«G» : Type} [AddCommGroup «G»] (p b e a z : «G») :
+  have auxLemma'' {«G» : Type} [AddCommGroup «G»] (p b e a z : «G») :
     p + b + e - B B a b e - z = p - a - z
   abel
   have auxLemma lower :
@@ -478,7 +478,7 @@ theorem bracket_of_cost [Costs] : R.Bracket := by
   intro j _
   split
   exact Probe.read_ub F R.sig_typed i .. |>.weaken <| h i j
-  exact Read.ub_refl _ |>.weaken <| P Probe.defect_nonneg |>.trans <| h i j
+  exact Read.ub_refl _ |>.weaken <| Probe.defect_nonneg _ _ |>.trans <| h i j
   rw [pages, Read.pi_cost]
   simp  [Read.cost_raise _ <| R.raise_nonneg _,
     Read.cost_tap_drift <| R.raise_nonneg _, onPage, mk_const]

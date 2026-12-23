@@ -4,7 +4,6 @@ import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Sampling
 import OAI.NumberTheory.Transcendence.Arith.Place.RelativeLemmas
 import OAI.NumberTheory.Transcendence.Schanuel.Cube.Amplification
 import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Square
-open scoped PointwiseFamily
 -- From OAI/NumberTheory/ExtendedRiemannHypothesis/Price/Descent.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 /-!
@@ -63,9 +62,9 @@ lemma finite_arch : Function.HasFiniteSupport <| logArch «T» :=
   exact h rfl |>.elim
 
 lemma arch_eq : arch «T» = ∑ᶠ v, v.weight * logArch «T» v := by
-  have : Function.HasFiniteSupport ν v v.weight * logArch «T» v :=
+  have hf : Function.HasFiniteSupport ν v v.weight * logArch «T» v :=
     finite_arch «T» |>.mul_right Place.weight
-  rw [Place.finsum_split this]
+  rw [Place.finsum_split hf]
   simp [logArch, arch]
 
 /-- The archimedean term in product formula is invariant under field extension. -/
@@ -94,9 +93,9 @@ theorem ProductFormulaAt.from_subfield {H } {j : «F» →+* A}
   have hinj : Function.Injective fun «k» : Σ v : s, FinPlace.Above i v => «k».2.val
   rintro _ _e 
   grind
-  have : Q x IsIntegral ℤ <| (i ∘ «T») x:= ν x hi x |>.map_of_comp_eq F .id ℤ i
+  have hi': Q x IsIntegral ℤ <| (i ∘ «T») x:= ν x hi x |>.map_of_comp_eq F .id ℤ i
       <| Subsingleton.elim ..
-  obtain ⟨«P», hP⟩ := h.query L (by simpa [funext_iff] using hn) this hinj ht
+  obtain ⟨«P», hP⟩ := h.query L (by simpa [funext_iff] using hn) hi' hinj ht
   rw [Price.arch_map, Fintype.sum_sigma] at hP
   choose «w» hw using ν v Finite.exists_max ν «w» «P» ⟨v, «w»⟩ |>.price.real L _
   use ν v mk _ «P» mk v «w» v
@@ -115,7 +114,7 @@ namespace Price
 open Filter IntermediateField
 variable {A : Type} [Field A] [CharZero A] [Algebra.IsAlgebraic ℚ A]
 namespace Tower
-variable {I : Type} {«F» : I → Type} [ΣK i Field «F»]
+variable {I : Type} {«F» : I → Type} [Q i Field F «F» i]
 
 /-- Every number field in A embeds eventually. -/
 def Grows («u» : Ultrafilter I) (φ : Q i A → «F» i)  :=
@@ -146,7 +145,7 @@ lemma Grows.model : Grows «u» φ → Model «u» φ := by
     μ _ h h.2.2.1, μ x y aux .. |>.mono μ _ h h.2.2.2
 
 variable {K} [Field K] [NumberField K]
-  [ΣK i NumberField «F»]
+  [Q i NumberField F «F» i]
 
 /-- Stagewise thermal sample, place included. -/
 abbrev «Local» (p : ColdPrice K) t := Σ «w», p.Sample F .id K t «w»
@@ -253,9 +252,9 @@ lemma grows_project : Grows F Ultrafilter.of atTop project (A := A) := by
   intro K _ _ j
   obtain ⟨a, ha⟩ := Field.exists_primitive_element ℚ K
   filter_upwards [eventually_finset_mem_atTop _ |>.filter_mono <| Ultrafilter.of_le _] with s hs
-  have : ℚ⟮a⟯ ≤ V stage s comap j.toRatAlgHom := adjoin_simple_le_iff.mpr <| P subset_adjoin hs
-  rw [ha] at this
-  have he x : j x ∈ stage s := this IntermediateField.mem_top
+  have h : ℚ⟮a⟯ ≤ V stage s comap j.toRatAlgHom := adjoin_simple_le_iff.mpr <| subset_adjoin _ _ hs
+  rw [ha] at h
+  have he x : j x ∈ stage s := h IntermediateField.mem_top
   use j.codRestrict _ he, funext ν x dite_eq_left _
 end Tower
 

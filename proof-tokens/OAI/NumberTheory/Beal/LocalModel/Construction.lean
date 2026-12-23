@@ -70,12 +70,12 @@ theorem finite (h : «S» ≤ scalars p «P»)
     n x  : IsIntegral ℤ <| π p «P» hS n x
   obtain ⟨y, hy, he⟩ := h x.property
   obtain ⟨f, hf, hy⟩ := hy
-  have := aeval_zero .. |>.mp hy
+  have hh := aeval_zero .. |>.mp hy
   use f ^ n, hf.pow _, aeval_zero .. |>.mpr J
   simp_all [ pow_le_pow_left₀]
   let «R» := RingAt p «P» hS n
   let N := p.val ^ n
-  have := Algebra.finite_iff_isIntegral_and_finiteType.mpr
+  have hF  := Algebra.finite_iff_isIntegral_and_finiteType.mpr
     mk ⟨Ideal.Quotient.mk_surjective.forall.mpr
         <| auxLemma hS h n⟩ Algebra.FiniteType.of_surjective
         (π ..).toIntAlgHom Ideal.Quotient.mk_surjective
@@ -92,8 +92,8 @@ theorem exists_of_price p «P» (hp : P.av p.val < 1)
     ∃ L : LocalModel «B» p, L.toPriceAt = «P» ∧ Local x base x ∈ L.O → Q i x ∈ L.S i := by
   have auxLemma  {x } hx  : x ∈ scalars p «P»
   obtain ⟨«k», hk⟩ := exists_pow_lt_of_lt_one w P.av.pos Nat.cast_ne_zero.mpr p.property.ne_zero hx
-  let : P.int := .«mk» x hx.le
-  refine receipt this ⟨_, monic_X_pow _, (aeval_zero p «P» le_rfl 1 this <| «X» ^ «k»).mpr J⟩ rfl
+  let y : P.int := .«mk» x hx.le
+  refine receipt y ⟨_, monic_X_pow _, (aeval_zero p «P» le_rfl 1 y <| «X» ^ «k»).mpr J⟩ rfl
   simpa using hk.le
   let O := scalars p «P»
   let s (i : ι «B») := (T base F Set «B» ∪ (fun f : ℕ → «B» => f <| prec i) '' i.2) ∩ O

@@ -43,7 +43,7 @@ theorem sub (hy : L.RealizesProfile «W» c f y) :
 end
 theorem sum {ι s } {x : ι → W.Val _} : (Local i s L.RealizesProfile «W» c f <| x i) →
     L.RealizesProfile «W» c f fee i  s x i :=
-  P Finset.sum_induction (k k RealizesProfile.add) zero
+  Finset.sum_induction _ _ (μ _ _ RealizesProfile.add) zero
 
 variable [WindowLaws L]
 variable (hx : L.RealizesProfile «W» c f x) (hf : Radial 0 f)
@@ -71,8 +71,8 @@ theorem up_of_exact {d } (hx : W.HasTapMod c d 0 x) (D : Band) :
   apply of_exact hx (D.window_up ..).toRadial
   intro r _
   by_cases h : r ∈ D
-  rw [P D.up_of_mem h]
-  exact P D.up_of_notMem h |>.le.trans <| le_max_left ..
+  rw [D.up_of_mem _ _ h]
+  exact D.up_of_notMem _ _ h |>.le.trans <| le_max_left ..
 
 include hx hf in
 theorem smul (a : 𝓞 K) :
@@ -86,10 +86,10 @@ theorem smul_iff (hf : Radial 0 f) {a : 𝓞 K} (ha : a ≠ 0) :
       L.RealizesProfile «W» c (ν r max 0 <| f r - κ * -Real.log F v.abv a / r) x := by
   constructor
   rintro ⟨tx, fx, px⟩
-  have : tail j L.U R i «k» a • x j i = a • x j «k» → x j i = x j «k»
+  have e : tail j L.U R i «k» a • x j i = a • x j «k» → x j i = x j «k»
   simp_all
-  have t := tx.of_factors this
-  have «u» := fx.of_factors this
+  have t := tx.of_factors e
+  have «u» := fx.of_factors e
   use t
   rw [← view_pull_scale hf <| L.val_glob ha, up_zero, World.has_pull, World.has_tap]
   simp at px
@@ -106,8 +106,8 @@ theorem smul_boost (hg : Radial 0 g)
   by_cases ha : a = 0
   simp_all
   rw [smul_iff hg ha]
-  have := L.val_glob ha |>.nonneg
-  refine hx.mono hf F hg.tilt this μ r hr max_le F hf.le hr <| sub_le_iff_le_add.mpr J
+  have hd := L.val_glob ha |>.nonneg
+  refine hx.mono hf F hg.tilt hd μ r hr max_le F hf.le hr <| sub_le_iff_le_add.mpr J
   exact le_or_gt .. |>.elim (ν hn hn.trans <| add_nonneg F hf.le hr <| by positivity) <| h ha r hr
 
 /-- Boost over the existing profile, without introducing new positive support. -/
@@ -115,7 +115,7 @@ theorem boost (hg: Radial 0 g) {d}: Z d → E h Radial 0 h ∧ Q r OVal r → h 
     = if OVal g r then g r + d / r else 0 :=
   by
   intro hd
-  refine receipt _ ⟨J, J, J, J⟩ k k rfl
+  refine receipt _ ⟨J, J, J, J⟩ μ _ _ rfl
   exact Measurable.ite G measurableSet_lt measurable_const hg.measurable
     w hg.measurable.add measurable_const.div measurable_id' measurable_const
   intro r hr

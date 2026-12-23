@@ -10,7 +10,7 @@ open Tensor
 open  
   Pointwise
 variable {K «S» S' I «X» : Type} [Field K]
-section -- ShortEntry
+section ShortEntry
 variable {x y : K} {a b}
 lemma ShortEntry.mono : ShortEntry a x → a ≤ b → ShortEntry b x :=
   names h g «k» ⟨h «k» |>.1, ν σ h «k» |>.2 σ |>.trans
@@ -41,9 +41,9 @@ lemma ShortEntry.sum [Fintype I] (f : I → K) (h : Q i ShortEntry a <| f i) :
     _ ≤ S _ eK a := norm_sum_le .. |>.trans <| Finset.sum_le_sum μ i _ h i «k» |>.2 σ
     _ = _ * _ := by simp
     _ ≤ _ := mul_le_mul_of_nonneg_right F card_le_rpow_bits I <| by positivity
-end -- ShortEntry
+end ShortEntry
 
-section -- DualBound
+section DualBound
 variable {A «B» : Set G Obj K «S»} {c b c' b' x}
 
 lemma Tests.zero A c b [Fintype «X»] (L : Layout «S» «X») :
@@ -75,7 +75,7 @@ lemma Tests.ticket : DualBound A c b X Raw.of L t obj := by
   obtain ⟨«W»,hb,hw,h⟩ := h
   apply Tests.of_family «W» (μ «w» y «w» <| e y) hb
   intro «w» hwi
-  have : (Raw.of «M» («w» <| e ·)).obj = X Raw.of L «w» obj :=
+  have eq : (Raw.of «M» («w» <| e ·)).obj = X Raw.of L «w» obj :=
     Raw.obj_eq.mpr <| .inl receipt e hl k rfl
   grind
   intro f ht g
@@ -93,7 +93,7 @@ lemma DualBound.refl (h : x ∈ A) c : DualBound A c 0 x :=
   simp⟩
 lemma DualBound.mono : DualBound A c b x → A ⊆ «B» → c' ≤ c → b ≤ b' → DualBound «B» c' b' x := by
   intro h hab hc hb «X» _ L t e
-  obtain ⟨«W»,hw,hA,g⟩ := P h _ e
+  obtain ⟨«W»,hw,hA,g⟩ := h _ _ _ e
   use «W», hw.trans <| Real.rpow_le_rpow_of_exponent_le (by norm_num) hb, μ _ hw hab <| hA _ hw,
     μ f ht g f ν x ht x |>.mono hc
 
@@ -110,7 +110,7 @@ lemma Tests.trans (g: Q «w» X Raw.of L «w» obj ∈ A →
   rw [Real.rpow_add <| by norm_num]
   apply Nat.cast_le.mpr Finset.card_biUnion_le |>.trans
   simp
-  apply (P Finset.sum_le_card_nsmul _ μ «w» _ hw' «w»).trans
+  apply (Finset.sum_le_card_nsmul _ _ _ μ «w» _ hw' «w»).trans
   simpa  using mul_le_mul_of_nonneg_right hw
     <| Real.rpow_nonneg (by norm_num) b'
   grind
@@ -119,9 +119,9 @@ lemma Tests.trans (g: Q «w» X Raw.of L «w» obj ∈ A →
 
 lemma DualBound.trans (h : DualBound A c b x)
     (g : Local y A DualBound «B» c b' y) :
-    DualBound «B» c B b b' x := fun «X» _ L t e => P h _ e |>.trans μ _ hw g _ hw _ _ _ rfl
+    DualBound «B» c B b b' x := fun «X» _ L t e => h _ _ _ e |>.trans μ _ hw g _ hw _ _ _ rfl
 
-end -- DualBound
+end DualBound
 
 /-! ### Alphabet combinatorics -/
 
@@ -158,9 +158,9 @@ lemma word_singleton : x ∈ Words {(n,y)} m → ∃ «k» ≤ m, m = n*«k» �
   intro h
   refine word_induction h ⟨0,le_rfl,mul_zero _ |>.symm,pow_zero _ |>.symm⟩ J J
   intro m x hm hx
-  have := Prod.mk.inj <| Set.mem_singleton_iff.mp hx
-  rw [this.1,this.2]
-  use 1, this.1 ▸ hm, mul_one _ |>.symm, pow_one _ |>.symm
+  have e := Prod.mk.inj <| Set.mem_singleton_iff.mp hx
+  rw [e.1,e.2]
+  use 1, e.1 ▸ hm, mul_one _ |>.symm, pow_one _ |>.symm
   rintro _ _ _ _ ⟨i,hi,rfl,rfl⟩ ⟨j,hj,rfl,rfl⟩
   use i+j, Nat.add_le_add hi hj, mul_add .. |>.symm, pow_add .. |>.symm
 
@@ -251,12 +251,12 @@ lemma pierce [Fintype «X»] (t : «X» → K) («W» : Finset <| «X» → K)
     S i S j f i j * (t i * r.val j) = 0 := by
   obtain ⟨d,hd,g⟩ := Obj.light_obj.mp hr
   let «F» i := S j f i j * M d F r.val j
-  have («w» : «X» → K) : S i «F» i * «w» i = d * S i S j f .. * («w» i * r.val j)
+  have eq («w» : «X» → K) : S i «F» i * «w» i = d * S i S j f .. * («w» i * r.val j)
   simp only [«F»,Finset.sum_mul,Finset.mul_sum]
   exact Finset.sum_congr rfl μ i _ Finset.sum_congr rfl μ j _ by ring
   apply mul_eq_zero.mp _ |>.resolve_left hd
-  rw [← this]
-  refine h «F» (ν i J) μ «w» hm by rw [this,hw _ hm,mul_zero]
+  rw [← eq]
+  refine h «F» (ν i J) μ «w» hm by rw [eq,hw _ hm,mul_zero]
   apply (ShortEntry.sum _ ν j hf i j |>.mul <| g j).mono
   linarith
 
@@ -267,8 +267,8 @@ lemma DualBound.mul {A «B» } {p q }
   obtain ⟨s,rfl⟩ := y.exists_rep
   let := Fintype.ofFinite r.X
   let := Fintype.ofFinite s.X
-  obtain ⟨U,hu,hm,H⟩ := P h _ rfl
-  obtain ⟨«V»,hv,hn,«G»⟩ := P g _ rfl
+  obtain ⟨U,hu,hm,H⟩ := h _ _ _ rfl
+  obtain ⟨«V»,hv,hn,«G»⟩ := g _ _ _ rfl
   refine Tests.ticket <| Tests.of_family (U ×ˢ «V») (ν «w» tmul «w».1 «w».2) J J J
   rw [Finset.card_product,Nat.cast_mul,Real.rpow_add <| by norm_num]
   apply mul_le_mul hu hv
@@ -279,16 +279,16 @@ lemma DualBound.mul {A «B» } {p q }
   exact Set.mul_mem_mul G hm _ hu <| hn _ hv
   intro f hf hw
   rw [Fintype.sum_prod_type]
-  apply P pierce H s ha _ k k hf _
+  apply pierce _ _ H s ha _ μ _ _ hf _
   intro «u» hu
   rw [Finset.sum_comm]
   simp_rw [mul_comm _ <| s.val _]
-  apply P pierce «G» _ G hb _ G hm _ hu _ k k hf _
+  apply pierce _ _ «G» _ G hb _ G hm _ hu _ μ _ _ hf _
   intro v hv
-  have := hw («u»,v) <| Finset.mem_product.mpr mk hu hv
-  rw [Fintype.sum_prod_type] at this
+  have eq := hw («u»,v) <| Finset.mem_product.mpr mk hu hv
+  rw [Fintype.sum_prod_type] at eq
   rw [Finset.sum_comm]
-  simpa [mul_comm ..] using this
+  simpa [mul_comm ..] using eq
 
 lemma words_light {A: Alpha K «S»}: A.Finite → E «R» Z «R» ∧ Q n Local x G Words A n x.Light
     <| «R»*n :=
@@ -434,7 +434,7 @@ lemma DualBound.word_unmap
     {A : Alpha K S'} {m c b } (t : DualBound G Words A m c b <| Obj.map f x) :
     DualBound G Words F A.pre f m c b x := by
   intro «X» _ L «u» e
-  obtain ⟨«W»,hw,hA,H⟩ := P t «u» <| congrArg F Obj.map f e
+  obtain ⟨«W»,hw,hA,H⟩ := t _ _ «u» <| congrArg F Obj.map f e
   refine ⟨W.filter (· ≠ 0), V Nat.cast_le.mpr Res Finset.card_filter_le trans hw,
     J, names v hv r H v hv J⟩
   intro «w» hwi

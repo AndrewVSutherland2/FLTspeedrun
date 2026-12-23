@@ -40,11 +40,11 @@ lemma add {f g} : E.ScoreApprox f → E.ScoreApprox g → E.ScoreApprox B f g :=
   obtain ⟨I,_,_,a,«F»,hF,fF⟩ := hf _ <| half_pos he
   obtain ⟨«J»,_,_,b,«G»,hG,gG⟩ := hg _ <| half_pos he
   use I × «J», inferInstance, inferInstance, ν p a p.1 + b p.2, S j «F» ∘ E.shift F b j + S i «G» ∘
-    E.shift F a i, E.score.add_mem (E.score.sum_mem k k E.stable hF _)
-      <| E.score.sum_mem k k E.stable hG _
+    E.shift F a i, E.score.add_mem (E.score.sum_mem μ _ _ E.stable hF _)
+      <| E.score.sum_mem μ _ _ E.stable hG _
   intro
   simp
-  apply (add_le_add (Finset.sum_le_sum k k fF _) <| Finset.sum_le_sum k k gG _).trans
+  apply (add_le_add (Finset.sum_le_sum μ _ _ fF _) <| Finset.sum_le_sum μ _ _ gG _).trans
   rw [Finset.sum_comm, Fintype.sum_prod_type, ← Finset.sum_add_distrib]
   apply Finset.sum_le_sum
   intro i _

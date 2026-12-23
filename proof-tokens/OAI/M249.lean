@@ -82,7 +82,7 @@ def len x   := log ‖gram M O.L A x x‖ / 2
 
 lemma det [DecidableEq i] : O.L.det = 1 := by
   let := LinearOrder.lift' r r.injective
-  rw [det_of_isLowerTriangular _ k k O.tri]
+  rw [det_of_isLowerTriangular _ μ _ _ O.tri]
   simp [O.diag]
 
 lemma nz x : OVal ‖gram M O.L A x x‖ := by
@@ -336,7 +336,7 @@ lemma head_len σ {A }
 lemma exists_pure U t (htu : t ≤ U) «w» :
     ∃ «V» : Act.pure s U t |>.Vol «w», V.pred = C U t * finrank ℚ K * s.j := by
   rw [mul_assoc, ← sum_localJ, Finset.mul_sum]
-  apply P lift_xOnly «w» front _ <| cipher_det s
+  apply lift_xOnly _ _ «w» front _ <| cipher_det s
   rintro (i | i) (j | j) h <;> simp [pureH, htu]
   exact front_lt ..|>.not_gt h |>.elim
   intro σ O
@@ -397,13 +397,13 @@ variable (U t)
 lemma pred_flag (O : Orth front <| basisA s v σ) :
     S i flagH s U t v i * O.len i =
       C U t * localJ s σ + V s.flag v «w» * V s.flag v «fee» F s.Xi σ := by
-  have := O.total
-  rw [vol_zero <| basisA_det .., Fintype.sum_sum_type, Fin.sum_univ_two] at this
+  have h := O.total
+  rw [vol_zero <| basisA_det .., Fintype.sum_sum_type, Fin.sum_univ_two] at h
   rw [Fintype.sum_sum_type, Fin.sum_univ_two]
   simp only [flagH, Sum.elim_inl, Sum.elim_inr, cons_val_zero, cons_val_one, ← Finset.mul_sum]
   let localVal := V s.flag v «w»
   linear_combination
-    C t cap localVal 2 * this +
+    C t cap localVal 2 * h +
     C C U t cap localVal 2 * head_len s σ O Res basisA_head +
     localVal * seg_len s ..
 
@@ -414,7 +414,7 @@ lemma flagH_front {U t } (h : t + V s.flag v «w» / 2 ≤ U)
   rfl
   exact front_lt ..|>.not_gt hij |>.elim
   fin_cases i <;> simp [flagH] <;> linarith [s.flag v |>.w_nonneg]
-  have : j < i := Nat.lt_of_add_lt_add_left hij
+  have hji : j < i := Nat.lt_of_add_lt_add_left hij
   rw [show i = 1 by omega, show j = 0 by omega]
   simp [flagH]
   linarith [s.flag v |>.w_nonneg]
@@ -423,9 +423,9 @@ lemma exists_mix (ht : Z t - V s.flag v «w» / 2) (hu : t + V s.flag v «w» / 
     ∃ «V» : Act.mix s U t v |>.Vol «w»,
       V.pred = C U t * finrank ℚ K * s.j + finrank ℚ K * V s.flag v «w» * s.S v +
         finrank ℚ K * (S i flagH s U t v i) * toll «w» 1 := by
-  let := s.flag v
-  rw [mul_assoc _, mul_comm _ this.w, mul_assoc _, ← (by
-    rw [← Fintype.card_mul_expect, Embeddings.card]; rfl : S σ this.fee F s.Xi σ = finrank ..
+  let localVal := s.flag v
+  rw [mul_assoc _, mul_comm _ localVal.w, mul_assoc _, ← (by
+    rw [← Fintype.card_mul_expect, Embeddings.card]; rfl : S σ localVal.fee F s.Xi σ = finrank ..
       * s.S v),
     ← sum_localJ, Finset.mul_sum, Finset.mul_sum ,
     ← Finset.sum_add_distrib]
@@ -500,21 +500,21 @@ lemma sent_pos : (gram <| sent s n «B» σ).PosDef := by
 
 lemma pred_negative U t (O : Orth back <| backward s n «B» |>.map <| emb σ) :
     S i pureH s (-U) (-t) i * O.len i = C U t * vol (sent s n «B» σ) := by
-  have := O.total
-  rw [vol_zero <| det_map _ Res backward_det σ, Fintype.sum_sum_type] at this
+  have h := O.total
+  rw [vol_zero <| det_map _ Res backward_det σ, Fintype.sum_sum_type] at h
   rw [sent, ← O.initial Sum.inr Sum.inr_injective, Fintype.sum_sum_type]
   simp only [pureH, Sum.elim_inl, Sum.elim_inr, ← Finset.mul_sum]
-  linear_combination -U * this
+  linear_combination -U * h
   rintro i (j | j) hj
   exact back_lt ..
   exact hj ⟨j, rfl⟩ |>.elim
 
 lemma H_star : H s F star σ = X H s σ map conj := by
   have hL : linear s F star σ = X linear s σ map conj := rfl
-  have («M» : Matrix F Fin 2 F Fin 2 ℂ) : «M»⁻¹.map conj = (M.map conj)⁻¹
+  have hI («M» : Matrix F Fin 2 F Fin 2 ℂ) : «M»⁻¹.map conj = (M.map conj)⁻¹
   change «M»⁻¹ᴴᵀ = «M»ᴴᵀ⁻¹
   rw [conjTranspose_nonsing_inv, transpose_nonsing_inv]
-  simp only [H, xi_eq, hL, Matrix.map_mul,  this]
+  simp only [H, xi_eq, hL, Matrix.map_mul,  hI]
   rw [Matrix.map_add _ <| by simp, Matrix.map_one _ (by simp) <| by simp,
     Matrix.map_mul, conjTranspose_map conj k rfl]
 
@@ -592,7 +592,7 @@ lemma exists_neg U t ε : t ≤ U → OVal ε → E «T» Q «w» ∃ «V» : Ac
   have hr i j (h : back j < back i) : pureH s (-U) (-t) i ≤ pureH s (-U) (-t) j
   rcases i with i | i <;> rcases j with j | j <;> simp [pureH, htu]
   exact back_lt ..|>.not_gt h |>.elim
-  obtain ⟨«V», hV⟩ := P lift_xOnly «w» back _ Res backward_det hr
+  obtain ⟨«V», hV⟩ := lift_xOnly _ _ «w» back _ Res backward_det hr
     (pred_negative s n «B» · U t)
   use «V», hV.trans_le hB
 end GS
@@ -611,9 +611,9 @@ def Taper s
       {ε U t }, ε ≤ 1 → S.Regular g ε → (E n T D F 𝓞 K ∣ S.P.stage.δ ^ n) →
       Z t → t ≤ U → U ≤ g.r 12000 →
       let a := Act.pure s U t
-      let := g.r 500000
-      cost (S.oldMarks + S.taps a + S.reserve a (D^2) this) / S.denom
-        - S.resCost a (D^2) this
+      let H := g.r 500000
+      cost (S.oldMarks + S.taps a + S.reserve a (D^2) H) / S.denom
+        - S.resCost a (D^2) H
         + 2 * Module.finrank ℚ K * s.band.len * (S.top - 𝔼 x, S.d x - t)
         - g.r (-10000)
       ≤ cost B S.marks F S.taps a / S.denom
@@ -674,14 +674,14 @@ theorem taper s : Taper s O.C.cost := by
   intro a H
   have : NeZero <| D^2 := ⟨pow_ne_zero _ hD⟩
   have hd x i : S.d x + a.h i ∈ Set.Icc 0 H
-  have : a.h i ∈ Set.Icc 0 _ :=
+  have hi : a.h i ∈ Set.Icc 0 _ :=
     Set.Icc_subset_Icc le_rfl hU <| Act.pure_h_mem s ht htU i
   constructor <;> rates [hr.d_bounds x]
-  have := cold O «S» F g.r_pos _ hr.q_pos hr.top_pos.le hv (by
+  have est := cold O «S» F g.r_pos _ hr.q_pos hr.top_pos.le hv (by
     obtain ⟨n,hn⟩ := hδ
     exact hv.radical n _ <| Nat.cast_dvd_cast hp |>.trans hn) G pow_dvd_pow_of_dvd hp 2 hd
-  dsimp  [gain] at this
-  linear_combination this + (by
+  dsimp  [gain] at est
+  linear_combination est + (by
     unfold waste
     rates [hr.top, hr.q_lo, hr.eta, hold «S» hr hε] : waste S.P.angle s.band G Module.finrank ℚ K H
       S.top q
@@ -734,12 +734,12 @@ theorem lower [Nonempty A] (h : Sharp «S» «C» D g ε base)
   by
   intro hp hm he
   have : NeZero q := ⟨g.n_pos _ |>.trans_le h.q_lo |>.ne'⟩
-  have := h.upper _ hm
+  have hn := h.upper _ hm
   simp only [Move.test, Move.charge, Move.neg, Bool.false_eq_true, ite_false, Act.neg_h,
-    Finset.sum_neg_distrib, Act.pure_h_sum] at this
+    Finset.sum_neg_distrib, Act.pure_h_sum] at hn
   unfold target
   linear_combination 2*h.lower + pol «S» U t «T» m _ _ ht htu
-    (ν a add_le_add_left (h.d_bounds a).2 U |>.trans hU) hD hdvd + this + hp + htaper + 4*he +
+    (ν a add_le_add_left (h.d_bounds a).2 U |>.trans hU) hD hdvd + hn + hp + htaper + 4*he +
       (g.r_strictMono.monotone <| by decide : g.r (-10000) ≤ g.r (-1500))
 
 theorem pure_charge htu («V» : Act.pure s U t |>.Vol <| -2 * log D) : V.pred = C U t * finrank ℚ K
@@ -755,10 +755,10 @@ theorem pureBare (h : Sharp «S» «C» D g ε base)
             S.cost «C» F S.taps W .pure s U t ≤
       S.cost «C» G S.pureTest U t - S.budget + g.r 40000 := by
   intro hp hm hg
-  have := h.bare _ hm rfl
-  rw [pure_charge _ «V» hp] at this
-  change S.cost «C» F S.taps Res .pure ≤ _ at this
-  linear_combination this + hl + hg
+  have hh := h.bare _ hm rfl
+  rw [pure_charge _ «V» hp] at hh
+  change S.cost «C» F S.taps Res .pure ≤ _ at hh
+  linear_combination hh + hl + hg
 
 theorem multiple {«P» : ℕ → Prop} {m } : OVal m → (tail d atTop «P» d) → ∃ D : ℕ, m ∣ D ∧ 1 < D ∧ 1
     ≤ log D ∧ «P» D :=
@@ -800,16 +800,16 @@ theorem calibration_of_selection: Selection s «C» → Polar s «C» → Taper 
     Move.pure htu.le «P» |>.small_eventually, Move.pure hw «B» |>.small_eventually,
     Rate.big_r <| 5 * cap ε 7,
     eventually_all.mpr fun v : ↥small =>
-      (P Move.mix <| «V» v).small_eventually.and
+      (Move.mix _ _ <| «V» v).small_eventually.and
        <| Rate.big_r <| gap s t v + localVal']
     with g hs htap' he' hU i n p' b hb m
   have herr : g.r (-1500) ≤ ε / 7 := (g.r_strictMono.monotone <| by decide).trans he'
-  have : OVal D^2 := pow_pos F Nat.zero_lt_one.trans hD1 _
+  have hpos : OVal D^2 := pow_pos F Nat.zero_lt_one.trans hD1 _
   have hdvd  := dvd_mul_left .. |>.trans hD
   obtain ⟨q,A,f,ne,«S»,base,h⟩ := hs
-  use q, A, f, ne, «S», D^2, this, dvd_pow (dvd_mul_right .. |>.trans hD) <| by decide
+  use q, A, f, ne, «S», D^2, hpos, dvd_pow (dvd_mul_right .. |>.trans hD) <| by decide
   -- Match the polar lower bound with markers using tapering.
-  have hl := lower h pol «T» _ this.ne' (dvd_pow hdvd <| by decide) ht htu.le (by rates)
+  have hl := lower h pol «T» _ hpos.ne' (dvd_pow hdvd <| by decide) ht htu.le (by rates)
     (htap' p hp dvd_rfl «S» (r.r_zero ▸ r.r_strictMono.monotone (by decide)) h.toRegular
       (h.dvd_pow.imp k V Nat.cast_dvd_cast G dvd_trans G dvd_mul_of_dvd_left (dvd_pow_self _
         <| by decide) _ hdvd trans) ht htu.le
@@ -875,8 +875,8 @@ lemma width_bounds {n } : l ≤ g.n 10000 → n ∈ Set.Icc F g.n 500000 B F g.n
   by
   intro hl hn
   rw [r.good.width_eq]
-  have := Nat.cast_le (α := ℝ) |>.mpr hn.2
-  simp at this
+  have hn' := Nat.cast_le (α := ℝ) |>.mpr hn.2
+  simp at hn'
   constructor <;> rates [Leaf.width_nonneg <| r.fam.leaf 0, r.good.width_zero,
     r.bounds.step, r.log_one]
 
@@ -906,10 +906,10 @@ lemma separation :
 lemma band_apart : (band s g l).hi ≤ (band s g t).lo := by
   rw [← log_le_log_iff (band ..).hi_pos (band ..).pos]
   simp  [band, Band.scale, log_freq s.band.hi_pos, log_freq s.band.pos]
-  have : s.band.len ≤ g.r 50000
+  have h : s.band.len ≤ g.r 50000
   rates [r.bounds.band_len]
-  rw [s.band.len_eq] at this
-  linear_combination this + separation  ht
+  rw [s.band.len_eq] at h
+  linear_combination h + separation  ht
 end
 
 variable {r : Run s «C» D g ε} {x : Node K A «J»}
@@ -1012,7 +1012,7 @@ theorem Chosen.sharp (hx : r.Chosen l x) : Sharp G r.snap l x «C» D g ε <| r.
       intro hx hy
       rw [price_child, ← pred_bridge a hx.toValid, ← mul_add]
       apply mul_le_mul_of_nonneg_left _ <| by positivity
-      have := hx.next _ ⟨_,_, inferInstance, inferInstance, inferInstance, inferInstance, _, hy,
+      have h := hx.next _ ⟨_,_, inferInstance, inferInstance, inferInstance, inferInstance, _, hy,
           rfl⟩
       grind [gap] : r.Chosen .. → G r.Valid u l W r.child l x a → (r.snap ..).cost «C»     F
           a.test G r.snap l x ≤       r.refPrice x + a.charge .. +         Fintype.card F
@@ -1022,7 +1022,7 @@ theorem Chosen.sharp (hx : r.Chosen l x) : Sharp G r.snap l x «C» D g ε <| r.
   bare a ha hm := by
     have hy := hx.toValid.child hx.room ha
     apply (bare_exact a hx hm hy hy.erase μ j i (depth hy.level <| hy.rebate ..).2).trans
-    have : (r.snap ..).h ≤ g.r _ :=
+    have hh : (r.snap ..).h ≤ g.r _ :=
       Finset.expect_le Finset.univ_nonempty
         μ i _ V Nat.cast_le.mpr F hx.regular.count i trans_eq <| g.cast_n _
     apply add_le_add le_rfl
@@ -1040,7 +1040,7 @@ theorem exists_sharp : Run s «C» D g ε → ∃ (q : ℕ) (A : Type) (_ : Fint
   obtain ⟨x,hx,hx'⟩ := go n le_rfl
   exact hn x hx |>.not_ge hx'
   intro r
-  obtain ⟨l,hl,_,⟨A,«J»,f,d,ne,fj,x,hx,rfl⟩,h⟩ := P P auxLemma (⟨_,
+  obtain ⟨l,hl,_,⟨A,«J»,f,d,ne,fj,x,hx,rfl⟩,h⟩ := auxLemma _ _ _ _ (⟨_,
     ⟨_,_,inferInstance,inferInstance,inferInstance,inferInstance,_,
       r.valid_root,rfl⟩, (by
         rw [gap, le_sub_iff_add_le, price, le_div_iff₀ <| r.denom_pos Unit, SweepData.test, (by rfl

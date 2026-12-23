@@ -133,13 +133,13 @@ theorem tab_involutive {s } (hs : Function.Involutive s) {f : I → «X»} : tab
   rw [← count_tab f <| s x, h, count_tab]
   exact Nat.card_congr <| Equiv.subtypeEquivRight k hs.injective.eq_iff.symm
   -- rank copies of each key
-  let := Equiv.sigmaFiberEquiv f |>.symm.trans
+  let e := Equiv.sigmaFiberEquiv f |>.symm.trans
     <| Equiv.sigmaCongrRight ν x Finite.equivFin _
-  have fst i : (this i).1 = f i := rfl
+  have fst i : (e i).1 = f i := rfl
   let localVal := (x : «X») × Fin (Nat.card {i // f i = x})
   let flip (p : localVal) :
       localVal := mk _ Fin.cast F hc _ p.2
-  refine ⟨(this.symm <| flip <| this ·), J, ⟩
+  refine ⟨(e.symm <| flip <| e ·), J, ⟩
   simp [Function.Involutive, (by
   intro p
   apply Sigma.ext <| hs p.1
@@ -174,11 +174,11 @@ def Map.Match («G» : Map «V») (s : Dart «V» → Socket K)  := Q d s F G.fl
 theorem inBal_map {s }
     (f : Socket K → Socket K') (hf : Q «k» f F Prod.swap «k» = V f «k» swap)
     (hi : Function.Injective f) : InBal F s.map f ↔ InBal s := by
-  let := Prod.swap ∘ f = f ∘ Prod.swap
+  let localVal := Prod.swap ∘ f = f ∘ Prod.swap
   refine ⟨ν h J, by
     intro h
-    rw [InBal, Multiset.map_map, (by grind : this), ← Multiset.map_map, h]⟩
-  rw [InBal, Multiset.map_map, (by grind : this), ← Multiset.map_map] at h
+    rw [InBal, Multiset.map_map, (by grind : localVal), ← Multiset.map_map, h]⟩
+  rw [InBal, Multiset.map_map, (by grind : localVal), ← Multiset.map_map] at h
   exact Multiset.map_injective hi h
 
 theorem InBal.filter {s } (hs : InBal s)
@@ -194,7 +194,7 @@ theorem InBal.filter {s } (hs : InBal s)
 theorem inBal_count [DecidableEq K] {s : Multiset <| Socket K} :
     InBal s ↔ Q «k» s.count k.swap = s.count «k» := by
   rw [InBal, Multiset.ext]
-  have («k» : Socket K) := Multiset.count_map_eq_count' Prod.swap s Prod.swap_injective k.swap
+  have H («k» : Socket K) := Multiset.count_map_eq_count' Prod.swap s Prod.swap_injective k.swap
   grind
 
 theorem inBal_tab {I } [Finite I] (p : I → Socket K) :

@@ -1,5 +1,4 @@
 import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
-open scoped PointwiseFamily
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 noncomputable section
@@ -8,8 +7,8 @@ open Cone
 variable {ι «u» } {L : Series «u»} {«W» : World L}
 variable {«X» Y : ι → Type}
   {A : Q i Env F «X» i} {«B» : Q i Env F Y i}
-  [ΣK i Finite «X»] [ΣK i Nonempty «X»]
-  [ΣK i Finite Y] [ΣK i Nonempty Y]
+  [Q i Finite F «X» i] [Q i Nonempty F «X» i]
+  [Q i Finite F Y i] [Q i Nonempty F Y i]
   {z}
 theorem World.sees_left {«R» : Read L A} :
     W.Sees F R.left «B» z ↔

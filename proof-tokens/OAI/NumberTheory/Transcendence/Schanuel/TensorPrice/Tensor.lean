@@ -141,8 +141,8 @@ abbrev Raw.zero K «S» [Field K] : Raw K «S» := .of G .subsingle «S» Unit 0
 instance : Zero <| Obj K «S» := ⟨Raw.zero .. |>.obj⟩
 
 lemma Raw.obj_zero : r.obj = 0 ↔ r.val = 0 := by
-  have : X Raw.zero K «S» obj = 0 := rfl
-  rw [← this, obj_eq]
+  have auxLemma : X Raw.zero K «S» obj = 0 := rfl
+  rw [← auxLemma, obj_eq]
   use ν h h.zero rfl, (.inr ⟨·,rfl⟩)
 
 lemma Raw.obj_ne : r.obj ≠ 0 ↔ r.val ≠ 0 := not_congr Raw.obj_zero
@@ -253,9 +253,9 @@ lemma Res.pure : x ≠ 0 → r.lay.Pure r.val → x.Res r.obj := by
   obtain ⟨s,rfl⟩ := x.exists_rep
   obtain ⟨i,hi⟩ := Raw.exists_ne hx
   rw [res_obj]
-  have : r.val = ν j s.val i * ((s.val i)⁻¹ * r.val j) := by
+  have eq : r.val = ν j s.val i * ((s.val i)⁻¹ * r.val j) := by
     funext j; rw [mul_inv_cancel_left₀ hi]
-  rw [this]
+  rw [eq]
   exact Layout.res_pull_mul  s.val (fun «k» _ _ _ => s.lay.refl ..)
     <| r.lay.pure_const _ |>.mul h
 
@@ -327,8 +327,8 @@ abbrev edge «X» [Finite «X»] : Raw K «S» := .of W .wire a b «X» <| wire 
 lemma edge_ne «X» [Finite «X»] [Nonempty «X»] : (edge K a b «X»).obj ≠ 0 := by
   rw [obj_ne]
   intro h
-  have := congrFun h
-  simp [wire] at this
+  have g := congrFun h 
+  simp [wire] at g
 
 variable (a b : «S») [Finite «X»]
 lemma map_edge (f : «S» → S') : (edge K a b «X»).map f = edge K F f a F f b «X» := by simp
@@ -350,8 +350,8 @@ abbrev label «X» [Finite «X»] : Raw K «S» := .of G .shared f «X» <| shar
 @[simp] lemma label_ne «X» [Finite «X»] [Nonempty «X»] : (label K f «X»).obj ≠ 0 := by
   rw [obj_ne]
   intro h
-  have := congrFun h k Classical.arbitrary «X»
-  simp [shared] at this
+  have g := congrFun h k Classical.arbitrary «X»
+  simp [shared] at g
 
 lemma map_label (g : «S» → S') (f : I → «S») : (label K f «X»).map g = label K (g ∘ f) «X» := by
   simp [Layout.shared]

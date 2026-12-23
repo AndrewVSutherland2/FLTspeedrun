@@ -25,7 +25,7 @@ lemma conj_ne : conj «w» ≠ «w» := by
   intro he
   obtain ⟨x, rfl⟩ := Complex.conj_eq_iff_real.mp he
   unfold Root at h
-  have : x^2 = -1
+  have hx : x^2 = -1
   exact_mod_cast h
   nlinarith
 
@@ -63,7 +63,7 @@ lemma scalar_fee «F» {r : ℝ} : OVal r → F.fee (T r ℂ • 1) = penalty «
   let := invertibleOfNonzero <| show T r ℂ ≠ 0 by exact_mod_cast hr.ne'
   change log _ / 4 +
     log _ / 2 = _
-  rw [P Matrix.inv_smul <| by simp, invOf_eq_inv, inv_one, Matrix.vecMul_smul, Matrix.vecMul_one,
+  rw [Matrix.inv_smul _ _ <| by simp, invOf_eq_inv, inv_one, Matrix.vecMul_smul, Matrix.vecMul_one,
     smul_dotProduct, smul_eq_mul, (by
     rw [Q_alpha]
     simp
@@ -125,9 +125,9 @@ theorem corr_eq {t b} {«F»: Flag}: VExact p z t → W VExact p F F.pivot G row
     simp
     apply mul_le_of_le_one_right <| norm_nonneg _
     simpa [VBound] using JBound.intCast (p:=p) i |>.val
-    let := row «w» z
-    have hh i : ‖this i‖ ≤ ‖F.pivot this‖
-    exact F.coords this i ▸ IsUltrametricDist.norm_add_le_max .. |>.trans <| max_le Res aux
+    let localVal := row «w» z
+    have hh i : ‖localVal i‖ ≤ ‖F.pivot localVal‖
+    exact F.coords localVal i ▸ IsUltrametricDist.norm_add_le_max .. |>.trans <| max_le Res aux
         <| aux
       .. |>.trans <| hc.trans hp.ge
     apply le_antisymm <| max_le F hh 0 <| hh 1
@@ -150,17 +150,17 @@ theorem Witness.zero (hq : 1 < q) (hg : g = -wild p) (hcorr : corr «w» z = a *
         Witness hq «w» z g :=
   by
   intro hp hd hs
-  have := prime_log_pos p
+  have hl := prime_log_pos p
   let F'  := { bare F.mat F.det with
     d := C g M 2 a * log p
-    d_le := mul_nonpos_of_nonpos_of_nonneg hd this.le }
+    d_le := mul_nonpos_of_nonpos_of_nonneg hd hl.le }
   refine ⟨by rw [hcorr]; gcongr, F', mk hp J, J, (lt_irrefl 0 · |>.elim), J⟩
   change JBound _ cap 0 _ _
-  rwa [zero_div, mul_div_cancel_right₀ _ this.ne']
+  rwa [zero_div, mul_div_cancel_right₀ _ hl.ne']
   apply Credible.zero hq _ rfl F'.d_le
   rw [hcorr]; exact le_of_eq <| by ring
   intro hn _ _
-  have : wild p = 0
+  have h : wild p = 0
   simp [wild, hn]
   constructor
   linarith
@@ -181,7 +181,7 @@ theorem Witness.mark (hq : 1 < q) (hcorr : corr «w» z = a * log p) (ha : a ≤
     d_le := by gcongr }, mk hp J, J, Function.const _ hn, J⟩
   rwa [mul_div_cancel_left₀ _ hl.ne', mul_div_cancel_left₀ _ hl.ne']
   apply Credible.chosen hq hσ rfl <| mul_nonneg hl.le hd
-  rw [hcorr, P P score_scale hl.le]
+  rw [hcorr, score_scale _ _ _ _ hl.le]
   linear_combination log p * hg
   intro _ h₁ h₂
   exact (hclose.ne <| by cases b <;> simpa [ε]).elim

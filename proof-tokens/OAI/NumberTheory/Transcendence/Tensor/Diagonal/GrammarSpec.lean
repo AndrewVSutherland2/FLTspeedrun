@@ -77,9 +77,9 @@ variable (h : L.Valid x m)
 include h
 theorem Valid.nonempty {f : «V» → L.R} : Multiset.tab f = m → Nonempty «V» := by
   intro hf
-  have := h.roots
-  rw [Knit.roots, ← hf, Multiset.map_tab, Multiset.count_tab] at this
-  obtain ⟨⟨v, _⟩⟩ := (Nat.card_pos_iff.mp <| Nat.one_pos.trans_eq this.symm).1
+  have hcount := h.roots
+  rw [Knit.roots, ← hf, Multiset.map_tab, Multiset.count_tab] at hcount
+  obtain ⟨⟨v, _⟩⟩ := (Nat.card_pos_iff.mp <| Nat.one_pos.trans_eq hcount.symm).1
   exact .intro v
 
 /-- Any configuration builds precisely one panel (given a tabulation). -/

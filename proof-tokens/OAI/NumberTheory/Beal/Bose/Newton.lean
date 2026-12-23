@@ -29,10 +29,10 @@ theorem lower {d s t } : OVal d → OVal s → OVal m → (∀ n D [Nonempty <| 
   have auxLemma n  :
     (∑ j : Fin m, exp _) ^ n =
       S D Nat.card W Slice m n D * exp (-M D.val s / d)
-  have := Fintype.prod_sum fun (_ : Fin n) T j F Fin m =>
+  have e := Fintype.prod_sum fun (_ : Fin n) T j F Fin m =>
     exp <| -M j.val s / d
-  rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin] at this
-  rw [this, ← Fintype.sum_fiberwise degree]
+  rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin] at e
+  rw [e, ← Fintype.sum_fiberwise degree]
   apply Finset.sum_congr rfl
   intro D _
   rw [Nat.card_eq_fintype_card, ← Finset.card_univ, ← nsmul_eq_mul, ← Finset.sum_const]
@@ -44,7 +44,7 @@ theorem lower {d s t } : OVal d → OVal s → OVal m → (∀ n D [Nonempty <| 
   have := NeZero.mk hm.ne'
   rw [boseCost_sub_nat hd.le hs hm, ← Fin.sum_univ_eq_sum_range, mul_comm d,
     ← le_div_iff₀ hd,
-      log_le_iff_le_exp <| Finset.sum_pos (k k exp_pos _) Finset.univ_nonempty,
+      log_le_iff_le_exp <| Finset.sum_pos (μ _ _ exp_pos _) Finset.univ_nonempty,
     ← div_le_one <| exp_pos _]
   apply slow (m := m)
   intro n
@@ -55,10 +55,10 @@ theorem lower {d s t } : OVal d → OVal s → OVal m → (∀ n D [Nonempty <| 
       intro D _
       rcases isEmpty_or_nonempty <| Slice m n D
       simpa   using by positivity
-      have : T 0 ℝ < Nat.card W Slice m n D
+      have hc : T 0 ℝ < Nat.card W Slice m n D
       exact_mod_cast Nat.card_pos
       rw [← log_le_iff_le_exp <| by positivity,
-        log_mul this.ne' <| by simp, log_exp, ← mul_div_assoc, ← le_sub_iff_add_le,
+        log_mul hc.ne' <| by simp, log_exp, ← mul_div_assoc, ← le_sub_iff_add_le,
         ← sub_div, le_div_iff₀ hd]
       grind
     _ = _ := by simp
@@ -134,9 +134,9 @@ theorem rescue_label [Finite «X»] {Y } [Finite Y] c (f : «X» → Y)
       i.val)
     (hsep ·.property.symm)
     μ v hv mk G .«mk» v hv sub_self _
-  have := hLocal.comap f
+  have h := hLocal.comap f
   rw [Leg.comap_atSite, Leg.comap_power (f := «u» • x) (int_mul hs hu <| hx ·),
-    Body.comap_tap] at this
+    Body.comap_tap] at h
   assumption
 
 /-- Multivariate rescue at the slice's total degree. -/
@@ -154,15 +154,15 @@ theorem rescue_slice c (hs : Z s) (hu : L.av «u» = exp (-s)) {x : Fin m → L.
         <| Leg.mem_power ν v int_mul hs hu <| hx _
     simp
   let «J» := Σ i, Fin V w.val i val
-  let (j : «J») : Fin m
+  let lab (j : «J») : Fin m
   use j.2.val
   omega
   rw [← (by simp [«J», sum_val] : Fintype.card «J» = k.val)]
-  apply spike (Leg.Closed.sum <| by simp) «w» hu (μ j v y .. - x F this j) ν j factor_mem
+  apply spike (Leg.Closed.sum <| by simp) «w» hu (μ j v y .. - x F lab j) ν j factor_mem
     F mem j.1 <| int_mul hs hu <| by grind ν j hsep <| Fin.ne_of_gt j.2.isLt
   intro v hv
   obtain ⟨i, hi⟩ : E i v.val i < w.val i
   by_contra!
-  have := (Finset.sum_eq_sum_iff_of_le  <| by grind).mp <| sum_val «w» |>.trans V sum_val v symm
+  have e := (Finset.sum_eq_sum_iff_of_le  <| by grind).mp <| sum_val «w» |>.trans V sum_val v symm
   exact hv.symm <| Subtype.ext <| by grind
   use .«mk» i mk _ hi, sub_self _

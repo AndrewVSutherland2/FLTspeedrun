@@ -86,9 +86,9 @@ lemma isIntegral_iff x : IsIntegral ℤ x ↔ ∀ v : FinPlace K, v.abv x ≤ 1 
   exact y.property
 
 lemma valuation_resPrime : v.valuation K v.resPrime.val = exp (- T v.e ℤ) := by
-  have := v.resPrime.property.ne_zero
+  have hp := v.resPrime.property.ne_zero
   rw [← map_natCast <| algebraMap F 𝓞 K K, HeightOneSpectrum.valuation_of_algebraMap,
-    v.intValuation_eq_exp_neg_multiplicity <| by exact_mod_cast this, (by
+    v.intValuation_eq_exp_neg_multiplicity <| by exact_mod_cast hp, (by
     rw [e, Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity <| v.asIdeal.under ℤ,
       under_int, Ideal.map_span, Set.image_singleton, map_natCast]
     apply Ideal.map_ne_bot_of_ne_bot
@@ -130,9 +130,9 @@ lemma isEquiv_iff {«w» : AbsoluteValue ..} (hw : IsNonarchimedean «w») :
   obtain ⟨a, b, e⟩ := v.exists_primeCompl_mul_eq_of_integer x <| v.abv_le_one_iff x |>.mp hx.le
   change x * b.val = a at e
   have hb  := b.property
-  have : a ∈ v.asIdeal
+  have ha : a ∈ v.asIdeal
   rwa [← abv_lt_one_iff, ← e, map_mul, v.abv_eq_one_iff _ |>.mpr hb, mul_one]
-  have : «w» b.val = 1 :=
+  have bw : «w» b.val = 1 :=
     abv_le_one_of_isIntegral hw b.val.property |>.antisymm
       <| not_lt.mp <| h _ |>.not.mp hb
   grind
@@ -149,7 +149,7 @@ lemma abv_eq_of_equiv {«w» }: v.abv.IsEquiv «w» → «w» v.resPrime.val = (
   by
   intro h hp
   obtain ⟨r, _, e⟩ := AbsoluteValue.isEquiv_iff_exists_rpow_eq.mp h
-  have : r = 1
+  have hr : r = 1
   apply Real.rpow_right_inj
     (v.abv.pos <| by exact_mod_cast v.resPrime.property.ne_zero) v.abv_resPrime_lt_one.ne |>.mp
   simpa  using congrFun e _ |>.trans <| hp.trans v.abv_resPrime.symm
@@ -180,13 +180,13 @@ lemma exists_abv_eq {«w» : AbsoluteValue K ℝ} : IsNonarchimedean «w» → p
   by
   intro hw h hp
   let «u» := valuationOf hw
-  let := Ideal.comap (algebraMap F 𝓞 K K |>.codRestrict u.valuationSubring
+  let I := Ideal.comap (algebraMap F 𝓞 K K |>.codRestrict u.valuationSubring
     ν x abv_le_one_of_isIntegral hw x.property) <| IsLocalRing.maximalIdeal u.valuationSubring
-  have hj x : x ∈ this ↔ «w» _ < 1 := u.mem_maximalIdeal_iff
-  have hI : T p F 𝓞 K ∈ this
+  have hj x : x ∈ I ↔ «w» _ < 1 := u.mem_maximalIdeal_iff
+  have hI : T p F 𝓞 K ∈ I
   apply hj _ |>.mpr
   simpa using hp ▸ inv_lt_one_of_one_lt₀ <| by exact_mod_cast h.one_lt
-  let v : FinPlace K := .«mk» this inferInstance <| by
+  let v : FinPlace K := .«mk» I inferInstance <| by
     intro e
     rw [e] at hI
     exact Nat.cast_ne_zero.mpr h.ne_zero hI

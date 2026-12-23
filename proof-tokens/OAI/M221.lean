@@ -35,7 +35,7 @@ lemma Growth.bound_mul s x : Z x → ‖f x * exp (-s*x)‖ ≤ «C» * Real.exp
 
 lemma Growth.integrable (hs : a < s.re) :
     Integrable (ν x f x * exp (-s*x)) <| volume.restrict <| Ioi 0 := by
-  have := h.meas
+  have hm := h.meas
   apply integrableOn_exp_mul_Ioi F sub_neg.mpr hs 0 |>.integrable.const_mul «C» |>.mono' _ <|
     ae_restrict_mem measurableSet_Ioi |>.mono μ x hx h.bound_mul s x hx.le
   fun_prop
@@ -50,7 +50,7 @@ end
 
 lemma Growth.differentiable : Growth f a «C» → a < s.re → DifferentiableAt ℂ F lap f s := by
   intro h hs
-  have := h.meas
+  have hm := h.meas
   let b := C s.re a/4
   have hb : OVal b
   unfold b; linarith
@@ -65,7 +65,7 @@ lemma Growth.differentiable : Growth f a «C» → a < s.re → DifferentiableAt
   fun_prop
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx z hz
   change OVal x at hx
-  have := by
+  have hc := by
     simpa using abs_nonneg _ |>.trans <| h.bound 0 le_rfl
   rw [norm_mul, norm_neg, norm_real, Real.norm_of_nonneg hx.le]
   calc
@@ -118,9 +118,9 @@ lemma lseries_lap (c : ℕ → ℝ) : (Q n Z c n) → Growth f 1 «C» → (Q x 
   grind
   refine isBigO_iff.mpr mk «C» J
   filter_upwards [eventually_ge_atTop 1] with n hn
-  have : T 1 ℝ ≤ n
+  have hn' : T 1 ℝ ≤ n
   exact_mod_cast hn
-  have h := hf.bound _ <| Real.log_nonneg this
+  have h := hf.bound _ <| Real.log_nonneg hn'
   rw [he,one_mul,Real.exp_log <| by linarith] at h
   simp_all
 end
@@ -181,10 +181,10 @@ variable (hs : 1 < s.re)
 
 include hs in
 lemma W_eq : «W» s = 1/C s 1 - logDeriv «F» s := by
-  have : «F» =ᶠ[nhds s] ν z C z 1*riemannZeta z :=
+  have he : «F» =ᶠ[nhds s] ν z C z 1*riemannZeta z :=
     Eventually.mono (isOpen_lt continuous_const continuous_re |>.mem_nhds hs) k F_eq
   rw [«W»,LSeries_vonMangoldt_eq_deriv_riemannZeta_div hs,(by
-    rw [logDeriv_apply,this.deriv_eq,F_eq hs]
+    rw [logDeriv_apply,he.deriv_eq,F_eq hs]
     rfl : logDeriv .. = logDeriv (_ * riemannZeta) s),
     logDeriv_mul  s F sub_one_ne hs
       F riemannZeta_ne_zero_of_one_lt_re hs (by fun_prop)
@@ -218,9 +218,9 @@ lemma D_lap : D s = s * lap error s := by
 lemma D_diff : OVal s.re → «F» s ≠ 0 → DifferentiableAt ℂ D s := by
   intro hs hne
   have hd : DifferentiableOn .. := μ _ h F_diff h |>.differentiableWithinAt
-  have : IsOpen {s : ℂ | OVal s.re} := isOpen_lt continuous_const continuous_re
+  have ho : IsOpen {s : ℂ | OVal s.re} := isOpen_lt continuous_const continuous_re
   exact differentiableAt_const _ |>.sub
-    <| V V hd.deriv this differentiableAt F this.mem_nhds hs div F F_diff hs hne
+    <| V V hd.deriv ho differentiableAt F ho.mem_nhds hs div F F_diff hs hne
 
 lemma term_re (g : ℕ → ℝ) s n :
     (LSeries.term (g ·) s n).re =
@@ -229,11 +229,11 @@ lemma term_re (g : ℕ → ℝ) s n :
   split
   rfl
   rename_i hn
-  have : T 0 ℝ < n
+  have hn' : T 0 ℝ < n
   positivity
   rw [cpow_def_of_ne_zero <| by exact_mod_cast hn, div_eq_mul_inv, ← exp_neg, mul_re,
     ofReal_re, ofReal_im,  exp_re, ← ofReal_natCast,
-    ← ofReal_log this.le, Real.rpow_def_of_pos this, neg_re, neg_im, Real.cos_neg,
+    ← ofReal_log hn'.le, Real.rpow_def_of_pos hn', neg_re, neg_im, Real.cos_neg,
     Real.exp_neg, mul_re,mul_im,ofReal_re,ofReal_im]
   ring
 variable (hs : 1 < s.re) (hs₂ : s.re ≤ 2)
@@ -275,7 +275,7 @@ lemma D_bound : ‖D s‖ ≤ 20 / C s.re 1 := by
     apply one_div_le_one_div_of_le
     linarith
     simpa using re_le_norm <| s-1 : ‖1/C s 1‖ ≤ 1 / C s.re 1)) le_rfl |>.trans
-  have : OVal s.re - 1
+  have h : OVal s.re - 1
   linarith
   field_simp
   linarith

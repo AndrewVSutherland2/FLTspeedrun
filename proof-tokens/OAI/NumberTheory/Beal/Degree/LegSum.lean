@@ -12,7 +12,7 @@ theorem space_sum :
 theorem place_sum a :
     (fee i  s «M» i).atSite a = fee i  s V «M» i atSite a :=
   map_sum (⟨⟨ν m m.atSite a, atSite_zero _⟩,
-    k k atSite_add ..⟩ : Leg .. →+ Body ..) ..
+    μ _ _ atSite_add ..⟩ : Leg .. →+ Body ..) ..
 
 theorem prod_mem_sum s {«M» : ι → Leg ..} {f : ι → «X» → L.K}
     (hf : Local i s f i ∈ V «M» i space) : ∏ i ∈ s, f i ∈ (fee i  s «M» i).space := by

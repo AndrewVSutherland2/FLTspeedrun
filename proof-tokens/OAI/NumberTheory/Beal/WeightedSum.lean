@@ -79,13 +79,13 @@ lemma total_resPrime K [Field K] [NumberField K]
     {f : Nat.Primes → ℝ} (hf : f.HasFiniteSupport) :
     Total (fun v : FinPlace K ↦ f v.resPrime) <| ∑ᶠ p, f p := by
   let g (o : Option Nat.Primes) := o.elim 0 f
-  have : g.HasFiniteSupport := by
+  have hg : g.HasFiniteSupport := by
     apply hf.image some |>.subset
     rintro (_ | p) hp
     exacts [hp rfl |>.elim, receipt p hp rfl]
-  have h := Place.hasFiniteSupport_base (K := K) this
+  have h := Place.hasFiniteSupport_base (K := K) hg
   use h.preimage Place.fin_injective.injOn
-  have h' := Place.weighted_base K this
+  have h' := Place.weighted_base K hg
   erw [finsum_option (f := g) hf, Place.finsum_split <| h.mul_right Place.weight] at h'
   simpa [g, wsum] using h'
 
@@ -127,10 +127,10 @@ def overPrimes : Finset <| FinPlace K := finite_preimage s |>.toFinset
 variable (K) in
 theorem sum_overPrimes s (f : Nat.Primes → ℝ) :
     ∑ v ∈ overPrimes K s, v.place.weight * f v.resPrime = fee p  s f p := by
-  have : support F (s : Set Nat.Primes).indicator f ⊆ s := Set.support_indicator_subset ..
-  have he := X total_resPrime K F s.finite_toSet.subset this eq_sum _
+  have hg : support F (s : Set Nat.Primes).indicator f ⊆ s := Set.support_indicator_subset ..
+  have he := X total_resPrime K F s.finite_toSet.subset hg eq_sum _
     μ v hv Set.indicator_of_notMem G mt mem_overPrimes.mpr hv _
-  rw [finsum_eq_sum_of_support_subset _ this] at he
+  rw [finsum_eq_sum_of_support_subset _ hg] at he
   refine (Finset.sum_congr rfl μ v hv congrArg _ X Set.indicator_of_mem F mem_overPrimes.mp hv _
       symm).trans <| he.symm.trans J
   exact Finset.sum_congr rfl μ p hp Set.indicator_of_mem hp _

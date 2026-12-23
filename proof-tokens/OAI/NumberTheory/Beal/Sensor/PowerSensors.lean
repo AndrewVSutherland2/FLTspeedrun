@@ -35,9 +35,9 @@ def raise a   := ask id a + t.shift a
 
 theorem scale_raise a g :
     (t.raise a).scale g = V t.scale g raise M g a := by
-  have : (t.shift a).scale g = (t.scale g).shift M g a
+  have auxLemma  : (t.shift a).scale g = (t.scale g).shift M g a
   induction t using induct <;> simp_all [mul_add]
-  simp [raise, this]
+  simp [raise, auxLemma]
 theorem scale_pull (f : Y → «X») g :
     (t.pull f).scale g = (t.scale g).pull f := by
   induction t using induct <;> simp_all
@@ -79,7 +79,7 @@ theorem mem_parts_iff {«S» } : «S» ∈ c.parts ↔
 theorem mem_parts : c.J ∈ c.parts := c.mem_parts_iff.mpr <| .inl rfl
 theorem partition_parts : c.I.Partition c.parts := by
   obtain  := Sector.le_iff.mp c.le
-  have := c.J.lt
+  have hm := c.J.lt
   constructor
   grind  [mem_parts_iff, Sector.le_iff]
   grind  [mem_parts_iff, Sector.Apart, Sector.ext_iff]
@@ -126,11 +126,11 @@ section
 variable (h «T» : ℝ)
 /-- Tap height for the noise symbol. -/
 def level («u» : P.Noise)  :=
-  let := «u».1
+  let i := «u».1
   let j := «u».2.1
   let a := «u».2.2
-  if a.val = (P.win this).cut.J then
-    C F P.start this j.val * M h «T» + Fin.lastCases 0 F P.top this j
+  if a.val = (P.win i).cut.J then
+    C F P.start i j.val * M h «T» + Fin.lastCases 0 F P.top i j
   else C N j.val * M h «T»
 
 /-- Common sensor height. -/
@@ -159,7 +159,7 @@ def coefficient live  b i (t : P.Term i) (x : P.Assign b)  :=
   | none => e <| P.carrier live i t.1 x.1
   | some a => e V P.win i d * Seed.value «F» (x.2 receipt i t.1 a)
 
-section -- Rig
+section Rig
 variable [Fintype «J»] [Fintype D]
 def rigEnv b : Env <| P.Assign b :=
   (Env.pi k A).prod <| Env.pi ν «u» Env.atom «u».2.2.val _
@@ -180,10 +180,10 @@ def rig b : PowerPrice.Rig «F» F P.Assign b P.Term := ⟨P.rigEnv b,
         rw [rigTap, TapList.view_add, TapList.view_ask, up_zero]
         exact names _ _ h h.1 rfl,
     by
-        have (x : 𝓞 K)  := x.prop.map e.toIntAlgHom
+        have he (x : 𝓞 K)  := x.prop.map e.toIntAlgHom
         rintro i ⟨j, _|a⟩ x
-        exact this _
-        exact this _ |>.mul <| Seed.value_integral ..⟩
+        exact he _
+        exact he _ |>.mul <| Seed.value_integral ..⟩
 
 theorem rig_typed h «T» live b : P.rig e h «T» live b |>.Typed P.sector := by
   rintro i ⟨j, _|a⟩ x y hxy
@@ -194,9 +194,9 @@ theorem rig_typed h «T» live b : P.rig e h «T» live b |>.Typed P.sector := b
   | cast «k» => simp [carrier, P.win i |>.typed <| hxy.1 _]
   exact congrArg (e _ * Seed.value «F» ·) <| hxy.2 _ <| P.win i |>.cut.partition_parts.le
     a.property
-end -- Rig
+end Rig
 
-section -- Scale
+section Scale
 variable (g d hd h «T»)
 theorem height_scale : height M g h «T» = g * height h «T» := mul_assoc ..
 theorem score_scale δ β i (t : P.Term i) :
@@ -225,7 +225,7 @@ theorem rig_scale : (P.scale g d hd).rig e M g h «T» live b = (P.rig e h «T»
   exact funext k height_scale ..
   funext i t x
   rcases t with ⟨j, _|a⟩ <;> rfl
-end -- Scale
+end Scale
 
 open Filter Topology
 theorem tends_log_card [Finite «X»] [Nonempty «X»] [Finite «J»] [Finite D] :

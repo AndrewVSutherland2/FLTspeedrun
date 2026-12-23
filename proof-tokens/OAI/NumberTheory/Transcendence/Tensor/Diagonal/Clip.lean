@@ -135,15 +135,15 @@ theorem Clip.high_bound {«B» L «w» N d } {e : I → ℤ} : Clip «B» L «w�
   by
   intro h he hc hL hw
   let bit := 2* T «B» ℤ *L*«w»
-  have : S i (if bit ≤ e i then bit else 0) ≤ S i B F e i M L «w»
+  have s : S i (if bit ≤ e i then bit else 0) ≤ S i B F e i M L «w»
   apply sum_le_sum
   grind
   rw [← sum_filter, sum_add_distrib, sum_const, sum_const, card_univ,
-    nsmul_eq_mul, nsmul_eq_mul] at this
-  have := mul_le_mul_of_nonneg_left (show T F Fintype.card I ℤ ≤ N by exact_mod_cast hc) (by
+    nsmul_eq_mul, nsmul_eq_mul] at s
+  have c := mul_le_mul_of_nonneg_left (show T F Fintype.card I ℤ ≤ N by exact_mod_cast hc) (by
     positivity : Z T L ℤ *«w»)
   constructor
-  have : Z #{i | bit ≤ e i}*bit
+  have hz : Z #{i | bit ≤ e i}*bit
   positivity
   linarith [h.1]
   rw [← Int.ofNat_le, Int.natCast_mul]
@@ -219,18 +219,18 @@ theorem clip_prod [DecidableEq I] {«J» : I → Type} [Q i Fintype <| «J» i] 
     <| by intro j hj; exact mem_filter.mpr mk F mem_univ _ mem_filter.mp hj |>.2]
   apply abs_sum_le_two_zpow
   intro «S» hS
-  have := mem_filter.mp hS |>.2
+  have hs := mem_filter.mp hS |>.2
   rw [show (univ.filter ν j omitSet <| L j).filter (L · = «S») =
       univ.filter (L · = «S») by ext ; simp; intro h; rwa [h]]
   apply le_trans _ <| zpow_le_zpow_right₀ (by norm_num) (by
     simpa using by
-      linarith [hcost «S» this] : S i (a - if i ∈ «S» then «fee» else 0) ≤ b - Fintype.card I)
+      linarith [hcost «S» hs] : S i (a - if i ∈ «S» then «fee» else 0) ≤ b - Fintype.card I)
   rw [← (by
     simp [sum_filter, Fintype.prod_sum, Fintype.prod_ite_zero, Finset.ext_iff, L] :
       ∏ i, ∑ j with low i j ↔ i ∈ «S», f i j =
         ∑ j with L j = «S», ∏ i, f ..), ← prod_two_zpow]
   apply le_trans (map_prod absHom (∑ j with low .. ↔ · ∈ «S», f ..) _).le
-  apply prod_le_prod₀ k k abs_nonneg _
+  apply prod_le_prod₀ μ _ _ abs_nonneg _
   intro i _
   by_cases hi : i ∈ «S»
   simpa [hi, absHom] using hlo i
@@ -240,24 +240,24 @@ theorem clip_prod [DecidableEq I] {«J» : I → Type} [Q i Fintype <| «J» i] 
   intro hB hw hL hd hI hJ hx hv he
   let keep («S» : Finset I) := -L*«w»*N ≤ d ∧ «B»*S.card ≤ N
   let good (j : Q i «J» i) := keep {i | 2*e i F j i ≤ -L*«w»}
-  have := Near.omit_pos_sum F univ.filter good
+  have z := Near.omit_pos_sum F univ.filter good
     (ν j d + S i e i F j i) ν j ∏ i, v i F j i
-  rw [filter_filter] at this
+  rw [filter_filter] at z
   rw [← add_zero <| err _]
-  refine Near.trans J <| by simpa only [Clip, good, keep, and_assoc] using this
+  refine Near.trans J <| by simpa only [Clip, good, keep, and_assoc] using z
   let f i j  := 2 ^ e i j * T G v i j ℝ
-  have (j : Q i «J» i) :
+  have ce (j : Q i «J» i) :
       eK (d + S i e i F j i) * ∏ i, v i F j i = eK d * ∏ i, f i F j i
   simp  [f, prod_mul_distrib, prod_two_zpow, Int.cast_prod,
     zpow_add₀ , mul_assoc]
   apply Near.of_abs
-  simp_rw [this, ← mul_sum, he, Fintype.prod_sum, ← mul_sub]
+  simp_rw [ce, ← mul_sum, he, Fintype.prod_sum, ← mul_sub]
   rw [← sum_filter_add_sum_filter_not univ good, add_sub_cancel_left, auxLemma']
   apply abs_mul_le_two F abs_two_zpow_le _ _ <| le_of_eq <| add_sub_cancel ..
   have factors i := factor_bounds «B» «C» L «w» hB hL _ _ _ F hx i F hv i F hJ i <| he i
   apply auxLemma f _ (¬keep ·) _ _ (ν i factors i |>.1) ν i factors i |>.2
   intro «S» hS
-  have := mul_le_mul_of_nonneg_right (by exact_mod_cast hI: T F Fintype.card I ℤ ≤ N)
+  have c:= mul_le_mul_of_nonneg_right (by exact_mod_cast hI: T F Fintype.card I ℤ ≤ N)
       <| show Z u u M T «C» ℤ «w» by positivity
   have p := mul_le_mul_of_nonneg_right (show T 1 ℤ ≤ «w» by omega) <| show Z T N ℤ by positivity
   push_cast

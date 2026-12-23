@@ -86,17 +86,17 @@ theorem tap_floor_bound {ι «u» } L
   have hb n : bin n ≤ |(n : ℝ)|
   cases n <;> simp [bin]
   grind
-  have := exp_le_one_iff.mpr <| neg_nonpos.mpr hs
+  have he  := exp_le_one_iff.mpr <| neg_nonpos.mpr hs
   unfold charge
   grw [hb, (by
-    have := abs_le.mp <| Complex.abs_re_le_norm z
-    have := abs_le.mp <| Complex.abs_im_le_norm z
+    have hr := abs_le.mp <| Complex.abs_re_le_norm z
+    have hi := abs_le.mp <| Complex.abs_im_le_norm z
     exact abs_le.mpr ⟨by linarith [Int.lt_floor_add_one <| z.re + z.im],
       by linarith [Int.floor_le <| z.re + z.im]⟩ : |(⌊z.re + z.im⌋ : ℝ)| ≤ 2 * ‖z‖ + 1), (by
         linarith [log_le_sub_one_of_pos two_pos] : log 2 ≤ 1)]
   nlinarith [sq_nonneg <| ‖z‖ * exp (-s) - 1]
   intro ht hm
-  apply (P Read.tap_bound (.of_forall k ht.post ν v ⌊v.re + v.im⌋)
+  apply (Read.tap_bound _ _ (.of_forall k ht.post ν v ⌊v.re + v.im⌋)
     _ <| .of_forall names _ t _ (by
       let «E» := exp <| -s
       let q := exp <| -«E»
@@ -125,7 +125,7 @@ theorem tap_floor_bound {ι «u» } L
 
 namespace Residual
 variable {«X» A : Type}
-section -- Moment
+section Moment
 variable [Fintype «X»]
 open scoped RealInnerProductSpace in
 /-- Flipping one summand cancels each off-diagonal expectation in the square. -/
@@ -136,13 +136,13 @@ theorem flip_sum (f : «X» → A → ℂ) (hf : Q a ∃ e : «X» ≃ «X», (Q
   refine Finset.sum_congr rfl μ a ha Finset.sum_eq_single_of_mem a ha names b _ hba J
   obtain ⟨e, he, h⟩ := hf a
   let g x := ⟪f x a, f x b⟫
-  have : 𝔼 x, g x = -𝔼 x, g x
+  have hz : 𝔼 x, g x = -𝔼 x, g x
   rw [← Finset.expect_neg_distrib]
   apply Fintype.expect_equiv e
   intro x
   simp only [g, he, h x b hba, inner_neg_left, neg_neg]
   linarith
-end -- Moment
+end Moment
 
 variable {K} [Field K] [NumberField K] [Fintype A]
   {«B» : Matrix A A F 𝓞 K} {h «w» len}
@@ -273,10 +273,10 @@ theorem transfer {f : A → «X» → 𝓞 K} {proj } {y : Y → A → 𝓞 K}
     <| Read.le_iff.mpr μ «W» z J
   rw [World.sees_sup, k.sees, World.sees_finset_sup, World.sees_finset_sup]
   rintro ⟨⟨hz,hr⟩,he⟩
-  have := hz.map k.loc_ev
-  use hz, this
+  have hp := hz.map k.loc_ev
+  use hz, hp
   intro a ha
-  apply World.sees_tapMod_of (names _ _ hx Finset.sum_congr rfl μ b _ by rw [hf b hx]) this
+  apply World.sees_tapMod_of (names _ _ hx Finset.sum_congr rfl μ b _ by rw [hf b hx]) hp
   refine V (World.hasTapMod_pointwise_sum (s:= Finset.univ) μ b _ (hs «W» z he b |>.mono
       <| hh a).mul_left <| «B» a b).add F X World.hasTapMod_iff_at (hz.typed
       <| .of_forall k hy.post ν v («B» *ᵥ v) a) F hz.zero.map _ mpr (World.sees_tap.mp
@@ -295,7 +295,7 @@ theorem fee_small {d «R» H n m}: 50 ≤ d → 8 * m ≤ d → d ≤ «R» → 
     * «fee» M n m H 2 M 3 «R» d ≤ n * M M M d H «R» F exp (-d/4) :=
   by
   intro hd hm hR hH hn hm0
-  have : Z «R»
+  have hR0 : Z «R»
   linarith
   unfold «fee»
   linear_combination 2 * H * n * m * exp _ * (by linarith: 3*«R» + 14 + 4*2 ≤ 4*«R») + n * H

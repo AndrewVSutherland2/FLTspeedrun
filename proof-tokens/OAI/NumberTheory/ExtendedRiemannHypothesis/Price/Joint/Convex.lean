@@ -24,9 +24,9 @@ theorem convexOn_real (L : Layout «M» «X») «T» :
   intro i _
   simp  [Flat.Cap.width_pair, dist_eq_norm]
   let localVal := localVal'' • h i + b • «k» i
-  let := h i - «k» i
-  rw [show h i - localVal = b • this by module,
-    show localVal - «k» i = localVal'' • this by module,
+  let localVal' := h i - «k» i
+  rw [show h i - localVal = b • localVal' by module,
+    show localVal - «k» i = localVal'' • localVal' by module,
     norm_smul, Real.norm_of_nonneg hb, norm_smul, Real.norm_of_nonneg ha]
   constructor
   rfl
@@ -41,7 +41,7 @@ lemma translation_le z :
   obtain ⟨x,hx⟩ := Finite.exists_max <| v ∘ «T»
   -- Interpolate with total collapse to translate at the limit.
   let f (t : ℝ) i := C 1 t • i + z
-  have := (by
+  have h := (by
     apply continuous_iff_continuousAt.mpr
     intro g
     apply tendsto_iff_dist_tendsto_zero.mpr
@@ -51,14 +51,14 @@ lemma translation_le z :
     simpa using (by fun_prop: Continuous ν f ∑ i ∈ L.finite_supp.toFinset,dist F f i F g i
         * Real.log _).tendsto g : Continuous ν f p.real F L.map f «T») |>.comp (by fun_prop :
             Continuous f) |>.tendsto 0
-  simp  [Function.comp_def, show f 0 = (· + z) by simp [f]] at this
-  apply le_of_tendsto <| this.mono_left <| nhdsWithin_le_nhds (s := Set.Ioi 0)
+  simp  [Function.comp_def, show f 0 = (· + z) by simp [f]] at h
+  apply le_of_tendsto <| h.mono_left <| nhdsWithin_le_nhds (s := Set.Ioi 0)
   filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with t ht
-  have := p.convexOn_real L «T» |>.2 F Set.mem_univ id (Set.mem_univ k t⁻¹ • z)
+  have h₁ := p.convexOn_real L «T» |>.2 F Set.mem_univ id (Set.mem_univ k t⁻¹ • z)
     F sub_nonneg.mpr ht.2 ht.1.le <| sub_add_cancel ..
-  dsimp only at this
+  dsimp only at h₁
   rw [show C 1 t • id + t • _ = f t by ext; simp [f, ht.1.ne'],
-    Layout.map_id, Layout.map_const, smul_eq_mul, smul_eq_mul] at this
+    Layout.map_id, Layout.map_const, smul_eq_mul, smul_eq_mul] at h₁
   linarith  [ mul_le_mul_of_nonneg_left (by
     rw [← WithBot.coe_le_coe, ← p.val_eq_real _ hT, ← p.val_eq_real _ hT, ((p.val_pure X
         Layout.at_atom _ «T» pure x) hx)]

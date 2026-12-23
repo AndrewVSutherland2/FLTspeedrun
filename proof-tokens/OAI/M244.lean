@@ -34,9 +34,9 @@ theorem place_exists (K : Type) [Field K] [NumberField K] {x : ℝ} : 1 ≤ x �
   obtain ⟨v, hv⟩ : PPlace K p := Classical.ofNonempty
   use v
   rw [hv]
-  have := zero_le_one.trans hx
-  use Nat.floor_lt this |>.mp p₁, le_trans (by exact_mod_cast p₂)
-    <| mul_le_mul_of_nonneg_left F Nat.floor_le this <| by norm_num
+  have h0 := zero_le_one.trans hx
+  use Nat.floor_lt h0 |>.mp p₁, le_trans (by exact_mod_cast p₂)
+    <| mul_le_mul_of_nonneg_left F Nat.floor_le h0 <| by norm_num
 end Sweep
 end
 variable {K} [Field K] [NumberField K] {q A «J»}
@@ -83,9 +83,9 @@ theorem Valid.slot_injective : Function.Injective (s.reb · |>.slot) := by
   intro j «k» h
   change V s.reb j slot = V s.reb «k» slot at h
   by_contra hne
-  have := hs.slot_disjoint hne <| congrArg Slot.σ h
-  rw [h, Set.disjoint_left] at this
-  exact this F Band.lo_mem _ <| Band.lo_mem _
+  have hd := hs.slot_disjoint hne <| congrArg Slot.σ h
+  rw [h, Set.disjoint_left] at hd
+  exact hd F Band.lo_mem _ <| Band.lo_mem _
 
 theorem Valid.base_le_top : s.base ≤ s.top := by
   simpa  [hs.top] using hs.base.2.trans <| g.r_strictMono.monotone <| by decide

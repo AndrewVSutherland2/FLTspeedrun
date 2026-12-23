@@ -21,7 +21,7 @@ variable {L} (h : Good L «P» x)
 include h
 theorem split : «P» = ∏ i, C «X» w «C» x i := by
   apply eq_of_monic_of_dvd_of_natDegree_le
-    (P monic_prod_of_monic k k monic_X_sub_C _) h.monic
+    (monic_prod_of_monic _ _ μ _ _ monic_X_sub_C _) h.monic
     (prod_dvd_of_coprime G Pairwise.set_pairwise F pairwise_coprime_X_sub_C h.inj _
       μ i _ dvd_iff_isRoot.mpr <| h.root i)
   simp_all [h.deg]
@@ -33,16 +33,16 @@ theorem sep : Pairwise μ i j L.av (x i - x j) = 1 := by
   rw [h.split, ← mul_prod_erase univ _ <| mem_univ i] at e
   have le «k»  := L.av_le_one <| L.O.sub_mem F h.mem i <| h.mem «k»
   apply le_antisymm <| le j
-  rw [← (by simpa [eval_prod] using e : ),← P mul_prod_erase <| mem_erase.mpr mk hij.symm mem_univ
+  rw [← (by simpa [eval_prod] using e : ),← mul_prod_erase _ _ <| mem_erase.mpr mk hij.symm mem_univ
     j]
-  exact mul_le_of_le_one_right F L.av.nonneg _ <| prod_le_one₀ (k k L.av.nonneg _)
-    k k le _
+  exact mul_le_of_le_one_right F L.av.nonneg _ <| prod_le_one₀ (μ _ _ L.av.nonneg _)
+    μ _ _ le _
 
 theorem close {z } : L.av F P.eval z < 1 → E i L.av C z F x i = L.av F P.eval z := by
   intro hz
-  have : L.av F P.eval z = ∏ i, L.av C z F x i
+  have eq : L.av F P.eval z = ∏ i, L.av C z F x i
   rw [h.split]; simp [eval_prod]
-  rw [this] at hz ⊢
+  rw [eq] at hz ⊢
   obtain ⟨i, hi⟩ : E i L.av _ < 1
   by_contra! hn
   exact hz.not_ge <| one_le_prod₀ μ i _ hn i
@@ -94,8 +94,8 @@ theorem teich_sep :
   L.teich_good .. |>.sep
 
 theorem teich_add_aux (i j : Fin <| q p n) :
-    let := emb G teich A i + emb G teich A j
-    L.av (eval this <| «X» ^ q p n - «X») ≤ L.av p.val := by
+    let z := emb G teich A i + emb G teich A j
+    L.av (eval z <| «X» ^ q p n - «X») ≤ L.av p.val := by
   let x : L.O := mk _ L.teich_mem emb n i
   let y : L.O := mk _ L.teich_mem emb n j
   have hx : x ^ q .. = x := Subtype.ext <| teich_pow' ..
@@ -166,15 +166,15 @@ theorem extn_aux {i } {c : Fin m → L.R i} {«Z» : AddSubgroup _} (hz : E j c 
       Z.sub_mem b.property a.property
     grind
   let  := u.addCommGroup
-  use ⟨H.subtype.comp u.addEquiv.toAddMonoidHom⟩, k k rfl
+  use ⟨H.subtype.comp u.addEquiv.toAddMonoidHom⟩, μ _ _ rfl
 
 theorem sep_lift_red {i x y} : x ∈ L.S i → y ∈ L.S i → L.av C x y = 1 → L.av (L.lift i
     G L.red i x - L.lift i G L.red i y) = 1 :=
   by
   intro hx hy h
   let a := L.lift i <| L.red i x
-  let := L.lift i <| L.red i y
-  rw [show a-this = x-y + C C a x C this y by ring,
+  let b := L.lift i <| L.red i y
+  rw [show a-b = x-y + C C a x C b y by ring,
     L.ultra.add_eq_left_of_lt F AbsoluteValue.map_neg _ <| by
     rw [h, sub_eq_add_neg _]
     apply L.ultra .. |>.trans_lt

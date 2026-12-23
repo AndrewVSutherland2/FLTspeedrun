@@ -56,10 +56,10 @@ lemma admissible_shift {p : FlexPrice Plane v} (hp : Admissible H p)
   exact H.val_translation L .. ▸ hp.1 ..
   intro s hs
   let t := s.image (· + z)
-  have : t.Nonempty := hs.image _
-  apply FlexPrice.Fold.crude _ <| H.width_nonneg t this
+  have ht : t.Nonempty := hs.image _
+  apply FlexPrice.Fold.crude _ <| H.width_nonneg t ht
   intro «X» I _ _ L hL «T»
-  apply hp.2 t this ..
+  apply hp.2 t ht ..
   rw [Layout.supp_map]
   exact fun _ receipt _ hx he => Finset.mem_image.mpr receipt _ F hL hx he
 variable (H : ColdPrice K)
@@ -110,7 +110,7 @@ lemma wire_nonpos a b p v :
 
 abbrev wireBal a b := C.balance W Layout.wire a b «X» <| wire «X» K
 lemma wireBal_nonpos a b p : C.wireBal «X» a b p ≤ 0 :=
-  Finset.sum_nonpos k k mul_nonpos_of_nonneg_of_nonpos
+  Finset.sum_nonpos μ _ _ mul_nonpos_of_nonneg_of_nonpos
     V Arith.Place.weight_pos _ le <| C.wire_nonpos ..
 
 lemma wire_chain a d p n :
@@ -145,10 +145,10 @@ lemma wire_chain a d p n :
     rw [succ_nsmul']; abel
     rw [Fin.sum_univ_castSucc]
     refine auxLemma (by
-      have (m : ℕ)  := by
+      have hnorm (m : ℕ)  := by
         simpa  [Nat.cast_smul_eq_nsmul] using norm_smul_of_nonneg F Nat.cast_nonneg m d
       rw [dist_self_add_right, dist_self_add_right, ← he, dist_add_right, dist_self_add_right,
-        this, this]
+        hnorm, hnorm]
       push_cast
       rw [add_mul, one_mul]) p |>.trans <| add_le_add ih <| le_of_eq J
     simp [C.balance_shift,  he]

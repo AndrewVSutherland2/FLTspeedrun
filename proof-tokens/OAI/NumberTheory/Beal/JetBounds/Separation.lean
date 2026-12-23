@@ -1,5 +1,4 @@
 import OAI.NumberTheory.Beal.JetBounds.Aligned
-open scoped PointwiseFamily
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal
@@ -8,7 +7,7 @@ variable {ι} {«u» : Ultrafilter ι} {L : Series «u»}
   {p K} [Field K]
   {α β : Type*} {«S» : Finset α} {I}
 namespace ProbeCalculus.BProbe
-variable {«X» : ι → Type} [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
+variable {«X» : ι → Type} [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
 theorem additive_down {A «B» : α → BProbe L I «X»} : V S.sup «B» «cap» = ∑ i ∈ «S», V «B» i «cap» →
     (Local i «S» A i ≤ «B» i) → V S.sup A «cap» = ∑ i ∈ «S», V A i «cap» :=
   by
@@ -78,7 +77,7 @@ theorem additive_unram I g :
     Real.log_one, neg_zero, zero_div]
   rw [T.cap_joint I (by omega)
     (show Function.Injective _ from
-      k k congrArg Prod.snd).injOn hj₀ hj ,
+      μ _ _ congrArg Prod.snd).injOn hj₀ hj ,
     hc, mul_zero, mul_zero, sub_zero, mul_left_comm, ← nsmul_eq_mul, ← Finset.sum_const]
   exact Finset.sum_congr rfl μ σ _ T.cap_jet I hm hj g |>.symm
   rw [hc, mul_zero]
@@ -100,6 +99,6 @@ theorem additive_slots (σ : α → K →+* ℂ_[p]) (g : α → Strip b) (A : �
   apply additive_fiberwise A σ _ (μ i hi hle i hi |>.trans <| T.jet_mono I _ _ <| Finset.le_sup
     hi) <| T.additive_unram hu hm hj₀ hj ..
   refine k T.additive_split g A J J
-  exact μ i hi (hle i <| by simp_all).trans <| P P T.jet_le
+  exact μ i hi (hle i <| by simp_all).trans <| T.jet_le _ _ _ _
   intro i hi «k» hk hik
   apply hd <;> simp_all

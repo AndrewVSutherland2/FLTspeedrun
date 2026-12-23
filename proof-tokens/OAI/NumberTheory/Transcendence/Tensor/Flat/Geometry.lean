@@ -79,7 +79,7 @@ lemma integrable s : Integrable F support s «μ» := by
     exact integ x |>.sup ih
 
 lemma width_triangle a b c : width {a, b, c} = perim3 a b c := by
-  have (a b c : ℝ) :
+  have auxLemma (a b c : ℝ) :
     max a G max b c + max (-a) (max (-b) <| -c) =
       (|a-b|+|b-c|+|c-a|) / 2
   grind
@@ -87,19 +87,19 @@ lemma width_triangle a b c : width {a, b, c} = perim3 a b c := by
   have eq g : support s g + support s (-g) =
       (|⟪a-b, g⟫| + |⟪b-c, g⟫| + |⟪c-a, g⟫|) / 2
   simp [s, ins _,
-    support_one, inner_sub_left, this]
+    support_one, inner_sub_left, auxLemma]
   have hμ : MeasurePreserving (-·) «μ» «μ»
   constructor
   fun_prop
   exact stdGaussian_map <| LinearIsometryEquiv.neg ℝ
-  have := integrable s |>.aestronglyMeasurable
-  have hn : Integrable (ν g support ..) «μ» := hμ.integrable_comp this |>.mpr <| integrable s
+  have hi := integrable s |>.aestronglyMeasurable
+  have hn : Integrable (ν g support ..) «μ» := hμ.integrable_comp hi |>.mpr <| integrable s
   have heq := integral_congr_ae («μ» := «μ») <| .of_forall eq
-  have : Integrable (ν g |⟪a-b, g⟫| + |⟪b-c, g⟫|) «μ» := integ _ |>.abs.add V integ _ abs
+  have hab : Integrable (ν g |⟪a-b, g⟫| + |⟪b-c, g⟫|) «μ» := integ _ |>.abs.add V integ _ abs
   rw [integral_add F integrable _ hn, (by
     rw [← integral_map hμ.measurable.aemeasurable  <| by rwa [hμ.map_eq], hμ.map_eq] : ∫ g, support
       s (-g) ∂«μ» = ∫ g, support s g ∂«μ»), integral_div,
-    integral_add this V integ _ abs,
+    integral_add hab V integ _ abs,
     integral_add V integ _ abs V integ _ abs] at heq
 
   rw [width_eq, perim3, dist_eq_norm, dist_eq_norm, dist_eq_norm]
@@ -327,7 +327,7 @@ theorem chain (q : Finset Plane → ℝ) {z } : s.Nonempty → (Local v s ‖v�
   apply eventually_all_finset s |>.mpr
   intro b _
   by_cases h : sInf «F» ∈ k.win b
-  exact .of_forall k k h
+  exact .of_forall μ _ _ h
   exact k.closed_win b |>.isOpen_compl.eventually_mem h |>.mono names _ hu ht hu ht |>.elim
   obtain ⟨«u», hu, he⟩ := (mem_closure_iff_frequently.mp
     <| csInf_mem_closure hn mk _ hb).and_eventually hw |>.exists

@@ -31,20 +31,20 @@ theorem len_win [L.WindowLaws] I : Radial 0 f → (L.win I .id 0 f).len = toll L
 
 theorem toll_sub [Bose] I : Radial 0 f → Radial 0 g → toll L I f - toll L I g
     = toll L I ν r f r - g r :=
-  μ hf hg congrArg _ <| funext k (integral_sub (P integral_ready _ hf)
-      <| P integral_ready _ hg).symm
+  μ hf hg congrArg _ <| funext k (integral_sub (integral_ready _ _ _ hf)
+      <| integral_ready _ _ _ hg).symm
 
-section -- Curve
+section Curve
 variable [Bose] {N} {c : Curve N}
 theorem toll_resid [L.WindowLaws] p : c.Valid → (L.view p .id 0 c.full).defect
     (L.view p .id 0 c.cap) = toll L p.J c.resid :=
   by
   intro hc
-  rw [ScaledModel.view, ScaledModel.view, P Probe.defect_focus _ p.le,
+  rw [ScaledModel.view, ScaledModel.view, Probe.defect_focus _ _ _ p.le,
     Probe.defect_of_ge
       <| L.win_mono hc.radial_cap hc.radial_full μ r _ c.cap_le_full r,
-    P len_win hc.radial_full, P len_win hc.radial_cap,
-    P toll_sub hc.radial_full hc.radial_cap]
+    len_win _ _ hc.radial_full, len_win _ _ hc.radial_cap,
+    toll_sub _ _ hc.radial_full hc.radial_cap]
   rfl
 
 theorem toll_savings I : c.Valid → S j (toll L I W listen F c.level j F c.slope j c.full -
@@ -60,8 +60,8 @@ theorem toll_savings I : c.Valid → S j (toll L I W listen F c.level j F c.slop
   funext
   rw [← integral_finsetSum]
   exact integral_congr_ae <| μ_ae_pos .. |>.mono k hc.sum_savings
-  exact μ j _ (P integral_ready _ <| hf j).sub <| P integral_ready _ <| hg j
-end -- Curve
+  exact μ j _ (integral_ready _ _ _ <| hf j).sub <| integral_ready _ _ _ <| hg j
+end Curve
 
 theorem slot_defect [L.WindowLaws] p : Window 0 f → Window 0 g → (L.view p .id 0 f).defect
     (L.view p .id 0 g) ≤
@@ -69,10 +69,10 @@ theorem slot_defect [L.WindowLaws] p : Window 0 f → Window 0 g → (L.view p .
   intro hf hg
   have hi  := by
     simpa   using hf.logIntegrable.sub' hg.logIntegrable
-  have : Integrable (ν r max (f r - g r) 0) logHaar
+  have hp : Integrable (ν r max (f r - g r) 0) logHaar
   fun_prop
-  rw [L.view_defect hf.toRadial hg.toRadial this, Nat.card_unique, Nat.cast_one, one_mul, const_le]
-  refine mul_le_mul_of_nonneg_left W integral_mono this hi.abs J measureReal_nonneg
+  rw [L.view_defect hf.toRadial hg.toRadial hp, Nat.card_unique, Nat.cast_one, one_mul, const_le]
+  refine mul_le_mul_of_nonneg_left W integral_mono hp hi.abs J measureReal_nonneg
   intro
   grind
 end OAI.NumberTheory.Beal.Sensor
@@ -111,10 +111,10 @@ theorem win_seed I {«F» } [Field «F»] [CharZero «F»] [IsAlgClosed «F»] (
     obtain ⟨g, hg, hbg⟩ := hb
     have beq i : L.b i / g = b i
     grind
-    refine P Bose.tends_seed_loss (L.tendsto_b.atTop_div_const hg |>.congr beq) G div_pos hs hg <|
+    refine Bose.tends_seed_loss _ _ (L.tendsto_b.atTop_div_const hg |>.congr beq) G div_pos hs hg <|
       .of_forall ν i le_of_eq J
     rw [← beq]
-    have := L.b_pos i
+    have hp := L.b_pos i
     field_simp : Asymptotic.pack L.u _ (const _ <| d ·) = 0),
     Probe.len_pack, Read.cost_pack, ← pack_add]
   apply monotone_pack

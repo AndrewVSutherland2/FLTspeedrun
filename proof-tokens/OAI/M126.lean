@@ -27,7 +27,7 @@ def Act.logScale («w» : ℝ) : Letter m → ℝ := Sum.elim (k 0) k «w»
 /-- Certificate for GS lengths of the rows after column scaling. -/
 structure Act.Vol (a : Act K m) «w» where
   len : (K →+* ℂ) → Letter m → ℝ
-  lo : (K →+* ℂ) → P Matrix ℂ
+  lo : (K →+* ℂ) → Matrix _ _ ℂ
   rank : Letter m → ℕ
   diag : R σ i lo σ i i = 1
   tri : ∀ σ i j, lo σ i j ≠ 0 → i = j ∨ rank j < rank i ∧ a.h i ≤ a.h j
@@ -186,18 +186,18 @@ theorem oldMarks_eq_sum :
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl μ i _ congrArg Multiset.sum
     (Multiset.map_univ ..).symm
-theorem oldMarks_pure : S.oldMarks.Pure := P S.P.markers_pure
+theorem oldMarks_pure : S.oldMarks.Pure := S.P.markers_pure _ _
 
 theorem marks_pure : S.marks.Pure :=
-  Test.all_add .. |>.mpr mk S.oldMarks_pure T P S.P.markers_pure S.newMarks.Pure
-theorem taps_taps a : S.taps a |>.Taps := P S.P.taps_taps _
-theorem reserve_taps a m H : S.reserve a m H |>.Taps := P S.P.taps_taps _
+  Test.all_add .. |>.mpr mk S.oldMarks_pure T G S.P.markers_pure _ _ S.newMarks.Pure
+theorem taps_taps a : S.taps a |>.Taps := S.P.taps_taps _ _ _
+theorem reserve_taps a m H : S.reserve a m H |>.Taps := S.P.taps_taps _ _ _
 
 /-- Change normalization. -/
 theorem sum_eq_denom (f : A → ℝ) : S x S.P.angle.ω * q * f x = S.denom * 𝔼 x, f x := by
   rw [← Finset.mul_sum, ← Fintype.card_mul_expect, ← mul_assoc]
   rfl
-theorem h_nonneg : Z S.h := Finset.expect_nonneg k k Nat.cast_nonneg _
+theorem h_nonneg : Z S.h := Finset.expect_nonneg μ _ _ Nat.cast_nonneg _
 namespace Regular
 variable {«S» g ε} (hr : S.Regular g ε)
 include hr
@@ -214,7 +214,7 @@ theorem h_le : S.h ≤ g.r 12000 :=
   Finset.expect_le Finset.univ_nonempty μ x _ V Nat.cast_le.mpr F hr.count x trans_eq <| g.cast_n _
 
 theorem avg_width_le : S.width ≤ g.r 510000 :=
-  Finset.expect_le Finset.univ_nonempty k k hr.width_le _
+  Finset.expect_le Finset.univ_nonempty μ _ _ hr.width_le _
 end Regular
 end State
 end

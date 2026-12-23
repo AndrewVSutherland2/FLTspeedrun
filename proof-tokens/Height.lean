@@ -41,7 +41,7 @@ theorem fermat_bound (global : Global Shape.Local)
   have hu : OVal U := pow_pos ha _
   have hv : OVal «V» := pow_pos hb _
   change «T» = U + «V» at eq
-  have : log (√U + √«V») ≤ (log 2 + log «T»)/2
+  have top : log (√U + √«V») ≤ (log 2 + log «T»)/2
   rw [← log_mul (by norm_num) <| by positivity, ← log_sqrt <| by positivity, eq, Nat.cast_add]
   apply log_le_log _ <| le_sqrt_of_sq_le ..
   positivity
@@ -58,18 +58,18 @@ theorem fermat_bound (global : Global Shape.Local)
     simp at h
     exact_mod_cast h
   have net := HasPrimeSum.factorization «T» |>.const_mul 0.5507 |>.sub HasPrimeSum.two
-  have : 0.5507 * log «T» ≤ (log 2 + log «T»)/2 + expense
+  have estimate : 0.5507 * log «T» ≤ (log 2 + log «T»)/2 + expense
   rw [expense, ← add_assoc, ← add_assoc, ← sub_le_iff_le_add, ← net.eq]
   refine global «X» Y q _ _ (by omega) (by omega) one_lt_q le_rfl net.fin J J
     <| by linarith  [low, log_two_gt_d9]
-  have (z : ℤ) : ‖ T z ℂ‖ = z.natAbs
+  have norm (z : ℤ) : ‖ T z ℂ‖ = z.natAbs
   simp
-  rwa [this, this, absY]
+  rwa [norm, norm, absY]
   intro p
-  have : 4 ≤ m
+  have h4 : 4 ≤ m
   omega
   have inp : Input T «X» F PadicAlgCl p.val Y <| 0.5507 * «ν» p «T»
-  refine .«mk» (pays_int p hu absX <| auxLemma p a this) (pays_int p hv absY <| auxLemma p b this)
+  refine .«mk» (pays_int p hu absX <| auxLemma p a h4) (pays_int p hv absY <| auxLemma p b h4)
     (((by
       intro hu hv h
       unfold «ν»
@@ -82,7 +82,7 @@ theorem fermat_bound (global : Global Shape.Local)
   use inp.primitive, ν r inp.gain <| by
     have h := le_sqrt_of_sq_le <| show 1.38563^2 ≤ 2 * M cap 4 5  C 2  cap 4 5 by norm_num
     simp at h
-    have := mul_le_mul (by
+    have hp := mul_le_mul (by
       apply pow_le_pow_iff_left₀ (by norm_num) (by positivity) (by decide : 4 ≠ 0) |>.mp
       rw [← exp_nat_mul, show (4:) * (-cap F log 2  2/2) = -log 2 by ring,
           exp_neg, exp_log <| by norm_num]

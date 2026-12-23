@@ -26,7 +26,7 @@ lemma ProductFormulaAt.query {H } {i : K →+* A}
   classical
   let s := Finset.univ.image v
   obtain ⟨«P», hP⟩ := h L hn hi s ht
-  let : I ≃ s := .ofBijective ν j by
+  let e : I ≃ s := .ofBijective ν j by
     use v j
     simp [s] ⟨
     names _ _ h hv <| congrArg Subtype.val h,
@@ -34,5 +34,5 @@ lemma ProductFormulaAt.query {H } {i : K →+* A}
       rintro ⟨_, hx⟩
       obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx
       exact .intro j rfl⟩
-  rw [← this.sum_comp] at hP
-  use («P» <| this ·), hP
+  rw [← e.sum_comp] at hP
+  use («P» <| e ·), hP

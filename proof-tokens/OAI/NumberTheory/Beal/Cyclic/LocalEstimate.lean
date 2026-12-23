@@ -12,10 +12,10 @@ theorem JBound.of_wronskian {x y b d } : VExact p x b → VBound p y b → d ≤
   constructor
   simpa using hy.mul hx.inv.bound
   intro j
-  have := j.proxy hy |>.mul <| j.proxy hx.bound |>.inv hx
-  rw [add_neg_cancel] at this
-  rw [this.der_iff hd]
-  have := hx.coe.inv.pow 2 |>.bound.mul <| h j
+  have hh := j.proxy hy |>.mul <| j.proxy hx.bound |>.inv hx
+  rw [add_neg_cancel] at hh
+  rw [hh.der_iff hd]
+  have hf := hx.coe.inv.pow 2 |>.bound.mul <| h j
   grind [ PadicComplex.coe_eq, map_inv₀]
 
 namespace Cyclic
@@ -31,17 +31,17 @@ theorem inactive_aux {q } (hq : 1 < q) : Root «w» → W JExact z t C t D → z
     VBound p (row «w» z 0 * j.D W row «w» z 1 -
       row «w» z 1 * j.D W row «w» z 0) B M 2 G min 0 t g
   rw [row_zero, row_one]
-  have := min_le_left 0 t
+  have hmin := min_le_left 0 t
   have hmin' := min_le_right 0 t
   have hwlock : j.Proxy «w» 0 (-wild p) :=
     mk hw.jet.bound.der_val by rw [sub_zero]; exact hw.jet.der j
   have hz' := j.proxy hz.val.bound
-  have hx := Jet.Proxy.one.mono this |>.sub F hz'.mono hmin'
+  have hx := Jet.Proxy.one.mono hmin |>.sub F hz'.mono hmin'
   have hy := hwlock.mono (show -wild p + min 0 t ≤ _ by linarith) |>.add
     w hwlock.mul hz'.mono hmin'
-  have := hx.val.coe.mul hy.err |>.sub_min F hy.val.coe.mul hx.err
+  have herr := hx.val.coe.mul hy.err |>.sub_min F hy.val.coe.mul hx.err
   have hmain := (hw.jet_det.val).coe.bound.mul F hz.der j
-  apply this.mono (show 2 * min 0 t + g ≤ _ from le_min (by linarith) (by linarith)) |>.add
+  apply herr.mono (show 2 * min 0 t + g ≤ _ from le_min (by linarith) (by linarith)) |>.add
     F hmain.mono J |>.congr
   · simp  [det, PadicComplex.coe_eq, map_sub, map_add, map_mul, map_one]
     ring
@@ -100,9 +100,9 @@ theorem witness_inactive {q m } (hq : 1 < q) : Root «w» → z ^ 2 ≠ 1 → W 
     g = -wild p → g ≤ |m| / 2 - D → Witness hq «w» z g :=
   by
   intro hw hne hz hg hg'
-  have := hz.of_sq (b := wild p) VExact.two
-  rw [sub_sub] at this
-  apply inactive_aux hq hw this hne hg
+  have h := hz.of_sq (b := wild p) VExact.two
+  rw [sub_sub] at h
+  apply inactive_aux hq hw h hne hg
   grind
 
 open Real
@@ -121,13 +121,13 @@ theorem pivot_err (hw : Root «w») {t } (hz : JBound C z x t <| t - 1) :
   have hi i : JBound (F.β i : PadicAlgCl p) 0 <| 0 - 1
   apply JBound.intCast _ |>.mono le_rfl
   norm_num
-  have := hw.loss.bound.mul_loss <| hi 0
-  rw [add_zero] at this
+  have hr := hw.loss.bound.mul_loss <| hi 0
+  rw [add_zero] at hr
   rw [(by
     rw [Flag.pivot, row_zero, row_one]
     linear_combination F.β 1*h.left - F.β 0*h.right +
       «M» * F.det_cast («R» := PadicAlgCl p) : F.pivot _ - «M» = C z x * (-F.β 1 - «w» * F.β 0))]
-  simpa   using hz.mul_loss <| hi 1 |>.neg.sub this
+  simpa   using hz.mul_loss <| hi 1 |>.neg.sub hr
 
 theorem denom {«P» t r δ } : Content «M» r δ → W JBound C «P» «M» t C t 1 → r ≤ δ → δ < t → JExact
     M «M» «P» M 2 r C M 2 r 1 :=
@@ -139,7 +139,7 @@ include h in
 theorem slope (hw : Root «w»)
     {m } (hz : JBound C z x C m F wild p <| m - wild p - 1) (ht : wild p < m - wild p) :
     JBound F F.slope G row «w» z W depth p b m <| depth p b m - 1 := by
-  rw [Flag.slope, ← P mul_div_mul_left h.content.jet.val.ne, h.cross_eq, mul_comm _]
+  rw [Flag.slope, ← mul_div_mul_left _ _ h.content.jet.val.ne, h.cross_eq, mul_comm _]
   simpa only [depth, sub_add_cancel] using hz.mul_loss hw.jet_det.bound |>.div_loss <| denom
     h.content G h.pivot_err hw hz Res vf_le ht
 end TargetRow
@@ -180,12 +180,12 @@ theorem active_slope (hw : Root «w») {m } : W JExact (z ^ 2 - ε b) m C m 1 �
     all_goals norm_num [penalty, Flag.α, bare, weightLog, ε] : W JExact (z ^ 2 - ε b) m C m 1 →
         wild p < m - wild p →         ∃ x «F» «M»,TargetRow «w» x b «F» «M» ∧       JBound C z x C
             m F wild p C C m F wild p 1) hz ht)
-  have := h.slope hw hx ht
+  have hs := h.slope hw hx ht
   have hp := h.content.jet.val.add_of_lt X h.pivot_err hw hx val <| vf_le .. |>.trans_lt ht
   have hu := h.unit.add_of_lt hx.val <| wild_nonneg p |>.trans_lt ht
   simp at hp hu
-  refine ⟨J, J, F', h.penalty, hp.ne, J, this⟩
-  have hc := this.val.mono (depth_pos p b ht).le |>.mul hp.bound
+  refine ⟨J, J, F', h.penalty, hp.ne, J, hs⟩
+  have hc := hs.val.mono (depth_pos p b ht).le |>.mul hp.bound
   rw [Flag.slope, div_mul_cancel₀ _ hp.ne, zero_add] at hc
   simpa using corr_eq hu hp hc
   simpa using VExact.one.norm_lt hz.val.bound <| by grind [wild_nonneg]

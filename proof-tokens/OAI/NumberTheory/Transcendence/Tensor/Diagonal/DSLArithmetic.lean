@@ -61,15 +61,15 @@ theorem bodd : Bit «w» «S» «k» (x · |>.bodd) :=
   by
   apply V h.bit F Nat.zero_lt_succ _ congr
   intro s
-  let := x s
-  simpa  [Int.bit_decomp] using Int.testBit_bit_zero this.bodd this.div2
+  let localVal := x s
+  simpa  [Int.bit_decomp] using Int.testBit_bit_zero localVal.bodd localVal.div2
 
 theorem div2 : Low «w» «S» «k» n (x · |>.div2) := by
   apply Makes.sub h
   rintro _ ⟨i,rfl⟩
   use i.succ, funext ν s by
-    let := x s
-    simpa  [Int.bit_decomp] using Int.testBit_bit_succ i this.bodd this.div2
+    let localVal := x s
+    simpa  [Int.bit_decomp] using Int.testBit_bit_succ i localVal.bodd localVal.div2
 end
 
 theorem mask {a } : Low «w» «S» «k» n x → Bit «w» «S» l a → Low «w» «S»
@@ -105,14 +105,14 @@ theorem add_carry {a } : Bit «w» «S» m a → Low «w» «S»
   induction n generalizing «S» «k» l m x y a with
   | zero => exact empty
   | succ n ih =>
-    let := u n
-    let «T» := lowBits this x ∪ lowBits this y ∪ {a}
+    let localVal := u n
+    let «T» := lowBits localVal x ∪ lowBits localVal y ∪ {a}
     have h' : Low «w» «T» 0 .. := input <| Set.subset_union_left.trans Set.subset_union_left
     have g' : Low «w» «T» 0 .. := input <| Set.subset_union_right.trans Set.subset_union_left
-    have : Bit «w» «T» 0 a := .input <| .inr <| Set.mem_singleton _
+    have ha' : Bit «w» «T» 0 a := .input <| .inr <| Set.mem_singleton _
     apply after _ <| Makes.union h g |>.union ha
-    apply (X cons W h'.bodd.map₃ g'.bodd this parity W ih h'.div2 g'.div2 W h'.bodd.map₃ g'.bodd
-        this carry congr
+    apply (X cons W h'.bodd.map₃ g'.bodd ha' parity W ih h'.div2 g'.div2 W h'.bodd.map₃ g'.bodd
+        ha' carry congr
         k auxLemma ..).mono
     omega
 
@@ -141,13 +141,13 @@ theorem mul: Low «w» «S» «k» n x → Low «w» «S» l n y → Low «w» �
   induction n generalizing «S» «k» l y with
   | zero => exact empty
   | succ n ih =>
-    let := u n
-    let «T» := lowBits this x ∪ lowBits this y
-    have : Low «w» «T» 0 .. := input Set.subset_union_right
+    let localVal := u n
+    let «T» := lowBits localVal x ∪ lowBits localVal y
+    have g' : Low «w» «T» 0 .. := input Set.subset_union_right
     apply after _ <| Makes.union h g
     apply (V X cons (.const («k»:=0) false) G ih (input <| by
-      rintro _ ⟨i,rfl⟩; exact .inl ⟨i.castSucc,rfl⟩: Low «w» «T» 0 ..) this.div2 add F
-          (input Set.subset_union_left: Low «w» «T» 0 ..).mask this.bodd congr k auxLemma ..).mono
+      rintro _ ⟨i,rfl⟩; exact .inl ⟨i.castSucc,rfl⟩: Low «w» «T» 0 ..) g'.div2 add F
+          (input Set.subset_union_left: Low «w» «T» 0 ..).mask g'.bodd congr k auxLemma ..).mono
     rw [Nat.mul_succ .., Nat.mul_succ, Nat.mul_succ, Nat.add_mul]
     omega
 

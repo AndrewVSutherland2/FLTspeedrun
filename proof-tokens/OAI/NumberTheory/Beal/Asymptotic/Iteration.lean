@@ -18,8 +18,8 @@ def iterMono {f g : ι × κ → ℝ}
 theorem iterEq {f g }
     (h : Q i «mk» v (ν «k» f (i,«k»)) = «mk» v ν «k» g (i,«k»)) :
     «mk» G tensor «u» v f = «mk» G tensor «u» v g :=
-  le_antisymm (P iterMono <| by simp_all)
-    <| P iterMono <| by simp_all
+  le_antisymm (iterMono _ _ <| by simp_all)
+    <| iterMono _ _ <| by simp_all
 
 /-- Flatten an iteration of asymptotic prices. -/
 def pack : (ι → Asymptotic v) →ₗ[ℝ] Asymptotic <| tensor «u» v where

@@ -53,11 +53,11 @@ structure Good (c : Cost K) (g : Rate) (D : ℕ) ε  where
       s top (htop : top ≤ g.r 500000)
       (h : A → ℝ) : (Q a h a ≤ g.r 500000) → let «P» := F.packet n
     let P' := F.packet ν a n a + 1
-    let := g.r 500000
+    let H := g.r 500000
     c (P.markers s top + P.taps «B» h) +
         F.angle.ω * F.q * Fintype.card A *
-          (this * 2 * Module.finrank ℚ K * Real.log D - g.r (-10000)) ≤
-      c (P'.markers s top + P'.taps «B» h + P'.taps «B» (k this) (D^2))
+          (H * 2 * Module.finrank ℚ K * Real.log D - g.r (-10000)) ≤
+      c (P'.markers s top + P'.taps «B» h + P'.taps «B» (k H) (D^2))
 end Family
 
 /-- API required of cold prices on tests. -/

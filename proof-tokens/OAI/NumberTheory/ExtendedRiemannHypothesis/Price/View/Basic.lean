@@ -55,7 +55,7 @@ theorem map_sup («V» «W»: View «S» «X») (p : «S» → S') : («V» ⊔ 
 
 theorem map_join [Finite I] («V» : I → View «S» «X») (p : «S» → S') :
     V join «V» map p = join ν i «V» i |>.map p :=
-  ext k k k ⟨fun h i s e => h s e i, fun h s e i => h i s e⟩
+  ext names _ _ _ ⟨fun h i s e => h s e i, fun h s e i => h i s e⟩
 
 theorem map_finset_sup {«J» } (t : Finset «J») («V» : «J» → View «S» «X») (p : «S» → S') :
     V t.sup «V» map p = t.sup ν j «V» j |>.map p := by
@@ -76,4 +76,4 @@ end OAI.NumberTheory.ExtendedRiemannHypothesis.View
 
 namespace OAI.NumberTheory.Transcendence.Tensor.Layout
 variable {«S» «X» Y} [Finite «X»] 
-@[simp] theorem separates_view (L : Layout «S» «X») : L.view.Separates := k k L.separate
+@[simp] theorem separates_view (L : Layout «S» «X») : L.view.Separates := μ _ _ L.separate

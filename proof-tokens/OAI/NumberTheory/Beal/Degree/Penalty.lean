@@ -25,9 +25,9 @@ theorem perm {s } (hs : Z s) b
     L.tendsto_threshold.eventually <| ge_mem_nhds <| exp_pos _] with i hi hb
   use ν t Equiv.subRight k L.red i <| t/«u»
   intro x v
-  let := L.lift i <| v ()
-  change L.av («u»*this - z x - «u»*L.lift i (v _ - L.red i _)) ≤ _
-  rw [show «u»*this - z x = «u» * C this cap F z x «u» by rw [mul_sub,mul_div_cancel₀ _
+  let a := L.lift i <| v ()
+  change L.av («u»*a - z x - «u»*L.lift i (v _ - L.red i _)) ≤ _
+  rw [show «u»*a - z x = «u» * C a cap F z x «u» by rw [mul_sub,mul_div_cancel₀ _
       <| L.lab.scl_ne_zero s],
     ← mul_sub, map_mul]
   refine X mul_le_of_le_one_left F L.av.nonneg _ F L.lab.scl_mem_int.mpr hs trans <| le_trans J hb
@@ -44,7 +44,7 @@ theorem conclude {c d a b t }
   rw [show flat .. = tensor .. from rfl, map_neg, neg_le, neg_sub] at model
   rw [← Asymptotic.outer_le , map_add, Asymptotic.outer_const]
   apply le_trans _ <| add_le_add le_rfl model
-  rw [← add_sub_assoc, le_sub_iff_add_le, ← add_zero <| P Asymptotic.outer G Asymptotic.mk «u» d +
+  rw [← add_sub_assoc, le_sub_iff_add_le, ← add_zero <| Asymptotic.outer _ _ G Asymptotic.mk «u» d +
     _,
     ← map_zero <| Asymptotic.outer .., ← Asymptotic.mk_eq_zero.mpr he]
   simp  [Asymptotic.outer_mk]
@@ -52,7 +52,7 @@ theorem conclude {c d a b t }
 
 theorem env «S» Y :
     Env.pi (k Env.atom «S» Y) = Env.atom «S» (Unit → Y) :=
-  Env.ext k k k by
+  Env.ext names _ _ _ by
   constructor
   exact μ h e funext (h · e)
   intro h i e

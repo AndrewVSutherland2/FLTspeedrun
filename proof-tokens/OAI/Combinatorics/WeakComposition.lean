@@ -34,9 +34,9 @@ lemma sum_more («F» : WeakComposition .. → ℝ) :
     intro
     grind : Pi.single j 1 ≤ «k».1)
   rw [add_comm _ f] at hf
-  have := k.property
-  simp only [hf, Pi.add_apply, sum_add_distrib, Fintype.sum_pi_single'] at this
-  use mk f add_right_cancel this, Subtype.ext hf.symm
+  have hd := k.property
+  simp only [hf, Pi.add_apply, sum_add_distrib, Fintype.sum_pi_single'] at hd
+  use mk f add_right_cancel hd, Subtype.ext hf.symm
   have h j :
       S «k» u F k.val j * «F» G more j «k»
       = S «k» k.val j * «F» «k»
@@ -45,7 +45,7 @@ lemma sum_more («F» : WeakComposition .. → ℝ) :
     apply Subtype.ext
     exact add_right_cancel <| congrArg Subtype.val h : Function.Injective <| more  j)
   intro «k» hk
-  simp [not_ne_iff.mp (hk <| P auxLemma ·)]
+  simp [not_ne_iff.mp (hk <| auxLemma _ _ ·)]
   simp [more]
   simp only [h, sum_comm, ← sum_mul, sum_val, mul_sum, Nat.cast_add, Nat.cast_one]
 
@@ -58,12 +58,12 @@ lemma expect_step («F» «G» : ℕ → ℝ)
   have auxLemma [NeZero n] («F» : WeakComposition .. → ℝ) :
     𝔼 «k» : WeakComposition n d, S j u F k.val j * «F» ..
     = B d n * 𝔼 «k», «F» «k»
-  have := sum_more (n := n) (d := d) k 1
-  simp [sum_val_add_one] at this
+  have hc := sum_more (n := n) (d := d) k 1
+  simp [sum_val_add_one] at hc
   rw [Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card, sum_more, ← mul_div_assoc,
     div_eq_div_iff (by positivity) <| by positivity]
-  linear_combination - (S «k» «F» «k») * this
-  have : OVal n := Nat.cast_pos.mpr i.pos
+  linear_combination - (S «k» «F» «k») * hc
+  have hn : OVal n := Nat.cast_pos.mpr i.pos
   have : NeZero n := .«mk» i.pos.ne'
   apply mul_left_cancel₀ <| show T d ℝ + n ≠ 0 by positivity
   rw [← auxLemma, mul_add, mul_div_cancel₀ _ <| by positivity, mul_expect, ← expect_add_distrib]
@@ -77,14 +77,14 @@ lemma expect_step («F» «G» : ℕ → ℝ)
 
 lemma expect_zero i («F» : ℕ → ℝ) : 𝔼 «k» : WeakComposition n 0, «F» F k.val i = «F» 0 := by
   have : NeZero n := .«mk» i.pos.ne'
-  have («k»: WeakComposition ..):= Nat.eq_zero_of_le_zero <| X single_le_sum
+  have z («k»: WeakComposition ..):= Nat.eq_zero_of_le_zero <| X single_le_sum
       (by omega) F mem_univ i trans_eq k.property
-  simp_rw [this]
+  simp_rw [z]
   exact Fintype.expect_const _
 
 /-- Each part of a uniform weak composition has mean `d / n`. -/
 lemma expect_val : 𝔼 «k» : WeakComposition n d, T F k.val i ℝ = d / n := by
-  have : OVal n := Nat.cast_pos.mpr i.pos
+  have hn : OVal n := Nat.cast_pos.mpr i.pos
   have : NeZero n := .«mk» i.pos.ne'
   induction d with
   | zero => rw [expect_zero]; simp

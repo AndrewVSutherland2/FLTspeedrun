@@ -175,12 +175,12 @@ theorem scaled {l } (hl : tail v cofinite l v = 0)
     (he : Q v E a v.abv a = exp F l v) :
     E a a ≠ 0 ∧ (Q v v.abv a ≤ exp F l v) ∧
       ∀ «w» : InfinitePlace K, «w» a ≤ exp (fieldLoss K - spanLoss K - mean F away l) := by
-  have := light_away hl |>.hasMean.add <| hasMean_arch <| fieldLoss K - spanLoss K - mean F away l
-  obtain ⟨a, ha0, ha⟩ := exists_small_scalar this.light (μ v hv by
+  have h := light_away hl |>.hasMean.add <| hasMean_arch <| fieldLoss K - spanLoss K - mean F away l
+  obtain ⟨a, ha0, ha⟩ := exists_small_scalar h.light (μ v hv by
       rw [arch_eq_zero hv, add_zero]
       cases v with
       | inf  => exact hv rfl |>.elim
-      | fin v => exact he v) <| by rw [this.eq]; unfold fieldLoss; linarith
+      | fin v => exact he v) <| by rw [h.eq]; unfold fieldLoss; linarith
   use a, ha0
   constructor
   intro v

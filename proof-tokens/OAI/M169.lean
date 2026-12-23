@@ -27,9 +27,9 @@ theorem exists_zoom {K A } [Field K] [NumberField K] [Field A]
   have tp m : OVal t m
   positivity
   have tt : Tendsto t .. := tendsto_one_div_add_atTop_nhds_zero_nat
-  let (o : Option ℝ) x := o.elim F t x.2 (· / b x)
+  let r (o : Option ℝ) x := o.elim F t x.2 (· / b x)
   obtain ⟨«R»⟩:= Mean.exists_refinement «F» fun (p: FinPlace K × Option ℝ) x => S.mean p.1
-      <| this p.2 x
+      <| r p.2 x
   let z v := Classical.choice V R.mean (v, none) nonempty
   refine ⟨R.I,
       R.U,
@@ -68,7 +68,7 @@ variable («T» : Trial A «ν» «X») (a) (p : PriceAt «B») («w»)
 def body  := Body.view p.lab T.tap + S s (T.leg a p «w» s).atSite F T.site s
 
 theorem body_sep : T.body a p «w» |>.Sep :=
-  (Body.sep_view  k k T.sep _ _).add_right _
+  (Body.sep_view  μ _ _ T.sep _ _).add_right _
 def price  := T.body a p «w» |>.cost T.env
 end Trial
 namespace System
@@ -123,9 +123,9 @@ theorem mean_tendsto {D l } («T» : Trial A «ν» «X») v («w» : D → «ν
     Tendsto (ν d S.mean v F t d <| S.loss «T» <| «w» d) l <| 𝓝 0 := by
   obtain ⟨c,hc⟩ := h.bound «T» v
   obtain ⟨ht,hpos⟩ := tendsto_nhdsWithin_iff.mp ht
-  have := ht.mul_const c
-  simp at this
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds this
+  have hub := ht.mul_const c
+  simp at hub
+  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hub
   filter_upwards [hpos] with d hd
   exact S.mean .. |>.nonneg (h.bdd «T» _ _ hd) <| h.nonneg «T» _ hd
   exact hpos.mono ν d hc _ _
@@ -138,7 +138,7 @@ theorem loss_cold (h : S.Valid) v
     («T» : Q n Trial A _ <| «X» n) («w» : Q n «ν» n → ℝ) :
     Tendsto (ν j S.loss F «T» _ w «w» Q.b j <| Q.cold v j) Q.U <| 𝓝 0 :=
   Q.calm_cold  (μ n _ S.loss F «T» n <| «w» n)
-    (k k k h.bdd _ _ _) (k k k h.nonneg _ _)
+    (names _ _ _ h.bdd _ _ _) (names _ _ _ h.nonneg _ _)
     μ n _ h.mean_tendsto _ _ _ tendsto_id
 end Zoom
 end
@@ -175,13 +175,13 @@ theorem cost_scale [Costs] [Nonempty «X»] {b : Body V p.scale hg lab «X»} {c
     _ |>.congr
   intro r
   have h' : MatchBody Res b.backed <| c.backed «R» r := h.add <| view _
-  have : V R.backs r map (g • ·) = R.backs M g r
+  have e : V R.backs r map (g • ·) = R.backs M g r
   simp  [Rows.backs, View.map_map, Function.comp_def, smul_smul]
   rw [(by
     obtain ⟨t,h',«k»⟩ := h'
     rw [Costs.ord_eq h', Costs.ord_eq <| k.map _]
     exact PriceAt.scale_real .. : X b.backed «R» r ord = g⁻¹ * (c.backed .. |>.map _).ord)]
-  simp  [Body.backed, this]
+  simp  [Body.backed, e]
   rw [mul_sub, mul_assoc .., inv_mul_cancel_left₀ hg.ne']
 end MatchBody
 variable [Costs] [Finite «X»] [Nonempty «X»]
@@ -224,13 +224,13 @@ theorem slide_view L («V» : View Plane «X») f g t :
     exact V.rel_layout_encode .. |>.mp <| h ⟨a,ha⟩ rfl
     exact V.rel_of_notMem ha .. : «V» = .join fun a : V.supp => .copy a.val (V.encode · a))]
   simp only [View.map_join, view_join, View.map_copy]
-  exact slide_sum _ k k slide_tap ..
+  exact slide_sum _ μ _ _ slide_tap ..
 
 variable {A «B» «ν»} [Field A] [Field «B»] [Finite «ν»] [Costs] [Nonempty «X»]
   («T» : Trial A «ν» «X») (a) (p : PriceAt «B») («w»)
 
 theorem Trial.view_le_price : X view p.lab T.tap cost T.env ≤ T.price a p «w» :=
-  Costs.cost_mono _ (sep_view k k T.sep _ _) Res T.body_sep <| Body.le_add ..
+  Costs.cost_mono _ (sep_view μ _ _ T.sep _ _) Res T.body_sep <| Body.le_add ..
 
 theorem Trial.mirror : - (T.scale <| -1).price a p «w» ≤ T.price a p «w» := by
   have sl := slide_view p.lab T.tap id ((-1:ℝ) • ·) <| 1/2
@@ -240,10 +240,10 @@ theorem Trial.mirror : - (T.scale <| -1).price a p «w» ≤ T.price a p «w» :
     use μ h hz T.sep _ _ (h · hz.symm)
     intro h c hz
     rw [show x = y from h hz.symm] : T.tap.map (k T 0 Plane) = .copy 0 id)] at sl
-  change P Slide G view _ V T.scale _ tap <| Body.tap .. at sl
+  change Slide _ _ G view _ V T.scale _ tap <| Body.tap .. at sl
   have h := Costs.cost_slide T.env sl (by norm_num)
-    (sep_view k k T.sep _ _)
-    (sep_view k k T.scale _ |>.sep _ _) <| sep_tap _
+    (sep_view μ _ _ T.sep _ _)
+    (sep_view μ _ _ T.scale _ |>.sep _ _) <| sep_tap _
   rw [Costs.cost_tap_zero] at h
   refine (neg_le_neg <| T.scale _ |>.view_le_price ..).trans
     <| le_trans J <| T.view_le_price ..

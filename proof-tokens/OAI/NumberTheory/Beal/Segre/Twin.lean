@@ -1,6 +1,5 @@
 import OAI.NumberTheory.Beal.Angle
 import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
-open scoped PointwiseFamily
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
@@ -47,7 +46,7 @@ end
 open Cone ProbeCalculus Filter
 section
 variable {ι } {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
-  (g : Angle) (n : ℕ) {«R» : ι → Type} [ΣK i CommRing «R»] [ΣK i Finite «R»]
+  (g : Angle) (n : ℕ) {«R» : ι → Type} [Q i CommRing F «R» i] [Q i Finite F «R» i]
 abbrev envs g n («R» : ι → Type) := (env g n <| «R» ·)
 abbrev Sides (L: Series «u») (g: Angle) («R»: ι → Type) [Q i CommRing <| «R» i] [Q i Finite
     <| «R» i]
@@ -166,8 +165,8 @@ lemma outputs_le_inputs A (h : ∀ («W» : World L) x y,
 end
 
 variable {ι «u» } {L : Series «u»}
-  {g : Angle} {«R» «S» : ι → Type} [ΣK i CommRing «R»] [ΣK i Finite «R»]
-  [ΣK i CommRing «S»] [ΣK i Finite «S»]
+  {g : Angle} {«R» «S» : ι → Type} [Q i CommRing F «R» i] [Q i Finite F «R» i]
+  [Q i CommRing F «S» i] [Q i Finite F «S» i]
 variable («W» : World L)
 abbrev Base «J» x := W.Has (Probe.tap 0 : Probe L «J» «R») x
 abbrev labelAll {n } : (Q i «S» i → «R» i) → Vector «W» n «S» → Vector «W» n «R» :=
@@ -202,9 +201,9 @@ theorem compare : (outputs g n «P»).cost ≤ (outputs g n «Q»).cost := by
   apply World.Has.add _ <| h.descend «W» y «k» hy.assigns <| sees_outputs.mp hy |>.2 «k»
   apply has_coeff_diff ..
   intro i j
-  have (a b c d : W.Val «R») : a*b-c*d = C a c*b+C b d*c
+  have hid (a b c d : W.Val «R») : a*b-c*d = C a c*b+C b d*c
   ring
-  rw [this]
+  rw [hid]
   exact (h.mul «W» false _ _ F H (false,i) <| assigns_iff.mp hx (true,j)).add
     <| h.mul «W» true _ _ F H (true,j) <| by
       obtain ⟨ht,ha⟩ := World.has_tap.mp G assigns_iff.mp hy.assigns (false,i)
@@ -234,9 +233,9 @@ theorem compare : (outputs g n «P»).cost ≤ (outputs g n «Q»).cost := by
       sees_inputs.mp (World.sees_comap hf |>.mp (World.sees_sup.mp he).1 |>.2) |>.2 i :
           (inputs ..).right «X» ≤ D ⊔ Q' ⊔ (inputs
         ..).left Y) |>.trans <| (by
-    have : localVal |>.UB ⊥ localVal.cost
+    have hLocal : localVal |>.UB ⊥ localVal.cost
     rw [inputs_cost, ← inputs_tap_zero ..]
     exact Read.ub_finset_sup μ i _ Probe.read_ub F typed_input i ..
-    simpa  [Read.comap_bot hf] using this.comap hf : ).bound Q' |>.trans J
+    simpa  [Read.comap_bot hf] using hLocal.comap hf : ).bound Q' |>.trans J
   rw [bot_sup_eq, Read.cost_right .., inputs_cost, inputs_cost]
-  exact add_le_add le_rfl <| Finset.sum_le_sum k k h.match_cap _
+  exact add_le_add le_rfl <| Finset.sum_le_sum μ _ _ h.match_cap _

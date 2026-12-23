@@ -38,7 +38,7 @@ theorem Local.laws {d : Distance I} (h : «Local» «F» d) : WireLaws d where
     (F.laws <| h ![x, y, z, «w», p, p', m, m']).crossing 0 1 2 3 t «u» δ ht hu hl hr 4 5 6 7
 
 theorem Local.busemann [MetricSpace I] : «Local» «F» T dist F Distance I → SectorBusemann I :=
-  fun h _ _ _ _ _ _ => P P h.laws.convex _ _
+  fun h _ _ _ _ _ _ => h.laws.convex _ _ _ _ _ _
 
 /-- Realization data needed for sector comparisons. -/
 class Realizable «F»  where
@@ -61,10 +61,10 @@ theorem geodesic_of_fraction {«X» : Type} [MetricSpace «X»] : SectorBusemann
   simpa using (hf 1 <| by simp).2
   have hh {s t } (hs : s ∈ Icc 0 1) (ht : t ∈ Icc 0 1) (hst : s < t) :
       dist F f s .. = C t s * dist x y
-  have := lt_of_le_of_lt hs.1 hst
-  obtain ⟨z, hz, hz'⟩ := h x _ _ mk G div_nonneg hs.1 ht.1 div_le_one this |>.mpr hst.le
-  rw [hf t ht |>.1, ← mul_assoc, div_mul_cancel₀ _ this.ne'] at hz
-  rw [hf t ht |>.1, ← mul_assoc, sub_mul, one_mul, div_mul_cancel₀ _ this.ne'] at hz'
+  have htp  := lt_of_le_of_lt hs.1 hst
+  obtain ⟨z, hz, hz'⟩ := h x _ _ mk G div_nonneg hs.1 ht.1 div_le_one htp |>.mpr hst.le
+  rw [hf t ht |>.1, ← mul_assoc, div_mul_cancel₀ _ htp.ne'] at hz
+  rw [hf t ht |>.1, ← mul_assoc, sub_mul, one_mul, div_mul_cancel₀ _ htp.ne'] at hz'
   rwa [hb.fraction_unique hs G hf s hs mk hz by
     linarith  [hz, hz', hf t ht |>.2, dist_triangle z F f t y, dist_triangle x z y]]
   intro s hs t ht
@@ -98,10 +98,10 @@ variable {«E» : Type} [NormedAddCommGroup «E»]
 theorem Local.shifted [NormedSpace ℝ «E»]: «Local» «F» T dist F Distance «E» →
     ShiftedCrossingCost «E»:= by
   intro h x y hx hy t «u» δ ht hu hl hr p m
-  have (z : «E») : dist z _ = 2 * ‖z‖
+  have ha (z : «E») : dist z _ = 2 * ‖z‖
   rw [dist_eq_norm, sub_neg_eq_add, ← two_smul ℝ, norm_smul, Real.norm_ofNat]
   have hh := h.laws.crossing x (-x) y (-y) t «u» δ ht hu hl hr p (-p) m <| -m
-  rw [this, this, this, this, hx, hy, dist_neg_neg, dist_neg_neg, dist_neg_neg,
+  rw [ha, ha, ha, ha, hx, hy, dist_neg_neg, dist_neg_neg, dist_neg_neg,
     show dist y (-m) = dist .. by simpa using dist_neg_neg (-y) m] at hh
   simp  [dist_eq_norm] at hh
   grind
@@ -144,8 +144,8 @@ theorem sector_E {«E» } [NormedAddCommGroup «E»] [NormedSpace ℝ «E»]
     exact e.dist_map .. |>.symm
     rw [← e.norm_map, ← e.norm_map x, ← e.norm_map y, map_sub] at *
     simp only [Real.norm_eq_abs] at *
-    have := pow_lt_pow_left₀ hlt F abs_nonneg _ <| show 2 ≠ 0 by decide
-    rw [sq_abs, add_sq, sq_abs, sq_abs, mul_assoc, ← abs_mul] at this
+    have hh := pow_lt_pow_left₀ hlt F abs_nonneg _ <| show 2 ≠ 0 by decide
+    rw [sq_abs, add_sq, sq_abs, sq_abs, mul_assoc, ← abs_mul] at hh
     simp
     linarith  [(by grind : OVal e x * e y)]⟩
   rw [hD t ht, norm_sub_sq_real, norm_sub_sq_real,
@@ -201,12 +201,12 @@ theorem sector (h : «Local» «F» T dist F Distance «X») (g : IsGeodesic «X
       apply (by fun_prop : ContinuousAt (fun r : ℝ => z + r • p i) 0).continuousWithinAt
       simpa using mem_interior_iff_mem_nhds.mp hz : ∀ᶠ r in 𝓝[>] T 0 ℝ, Q i z + r • p i ∈
         _) |>.exists
-    have := hpos
-    convert F.smul (h (W sectorMap g a b <| z + r • p ·)) _ <| inv_pos.mpr this
+    have hr0  := hpos
+    convert F.smul (h (W sectorMap g a b <| z + r • p ·)) _ <| inv_pos.mpr hr0
     funext i j
     change N _ = r⁻¹ * dist ..
     rw [hN _ F hr i _ <| hr j, add_sub_add_left_eq_sub, ← smul_sub, map_smul_eq_mul,
-      Real.norm_of_nonneg this.le, inv_mul_cancel_left₀ this.ne']
+      Real.norm_of_nonneg hr0.le, inv_mul_cancel_left₀ hr0.ne']
   intro t ht
   simpa [ha.2.1] using haxes 1 (by simp) t ht
 
@@ -224,22 +224,22 @@ theorem Tight.scaling (htg : Tight «F» o x y d) (hs : d o x + d o y = d x y)
     {t } (ht : t ∈ Icc 0 1) {q : I → «X»}
     (hq : Q i SectorFraction F p o F p i F q i t) i j : dist F q i F q j = t * d i j := by
   have hle a b : dist F q a .. ≤ t * d ..
-  simpa [ hp] using P P h.busemann _ _ _ ht F hq a <| hq b
+  simpa [ hp] using h.busemann _ _ _ _ _ _ _ ht F hq a <| hq b
   rcases ht.1.eq_or_lt with h0|ht0
   apply hle .. |>.antisymm
   rw [← h0, zero_mul]; exact dist_nonneg
-  let := μ a b t⁻¹ * dist F q a F q b
+  let e  := μ a b t⁻¹ * dist F q a F q b
   have hed  := μ a b inv_mul_le_iff₀ ht0 |>.mpr <| hle a b
-  exact htg this W F.smul F h q _ F inv_pos.mpr ht0 hed (by
+  exact htg e W F.smul F h q _ F inv_pos.mpr ht0 hed (by
     funext a
-    dsimp [this]
+    dsimp [e]
     rw [← (dist_eq_zero.mp <| by simpa using hq o |>.1 : ), hq a |>.1, hp, inv_mul_cancel_left₀
       ht0.ne']) (by
     refine hed .. |>.antisymm <| le_inv_mul_iff₀ ht0 |>.mpr J
     have hx := dist_triangle F p x F q x <| p y
     rw [hp, dist_comm _, hq x |>.2, hp] at hx
-    have := dist_triangle F q x F q y <| p y
-    rw [hq y |>.2, hp] at this
+    have hy := dist_triangle F q x F q y <| p y
+    rw [hq y |>.2, hp] at hy
     rw [← hs] at hx ⊢
     linarith  ) ▸ X mul_inv_cancel_left₀ ht0.ne' _ symm
 
@@ -254,7 +254,7 @@ theorem glue {t L c dx dy D «E» } : t ∈ Icc 0 1 → Z L → SectorLaws «F»
   intro ht hL hx hy hsum
   have h0 := ht.1
   have h1 := sub_nonneg.mpr ht.2
-  have := by
+  have he  := by
     let localVal := 1-t
     let localVal' := t*localVal*L^2
     simpa using le_of_tendsto (by fun_prop : ContinuousAt ..).continuousWithinAt (by
@@ -265,14 +265,14 @@ theorem glue {t L c dx dy D «E» } : t ∈ Icc 0 1 → Z L → SectorLaws «F»
       rw [hx.quadratic s mk hs.1.le hs.2, hy.quadratic s mk hs.1.le hs.2] at hw
       apply le_of_mul_le_mul_left _ hs.1
       linear_combination hw : ∀ᶠ s in 𝓝[>] 0, C 1 s*c^2 ≤ localVal*dx^2 + t*dy^2 - localVal')
-  use this
+  use he
   intro hn
   by_contra! hh
   have hxa := hx.acute hn hh.1
-  have := hy.acute hn hh.2
+  have hya := hy.acute hn hh.2
   rcases h0.eq_or_lt with h | h
   nlinarith
-  linarith  [ mul_le_mul_of_nonneg_left hxa.le h1, mul_lt_mul_of_pos_left this h]
+  linarith  [ mul_le_mul_of_nonneg_left hxa.le h1, mul_lt_mul_of_pos_left hya h]
 
 theorem comparisons [Realizable «F»] (hd : F.good d) {t } (ht : t ∈ Icc 0 1)
     (ho : Between d x y o t) z :
@@ -291,7 +291,7 @@ theorem comparisons [Realizable «F»] (hd : F.good d) {t } (ht : t ∈ Icc 0 1)
   by_contra hne
   apply not_lt_of_ge <| isMinOn_iff.mp hm b
     ⟨mk V F.laws hb nonneg hle.trans he, hb, hbo.trans ho, hbxy.trans hxy⟩
-  exact Finset.sum_lt_sum (k k hle ..) receipt (i,j) F Finset.mem_univ _ hle .. |>.lt_of_ne hne
+  exact Finset.sum_lt_sum (μ _ _ hle ..) receipt (i,j) F Finset.mem_univ _ hle .. |>.lt_of_ne hne
   obtain ⟨e, he, hle, hor, hxy, htg⟩ := auxLemma hd ..
   have hx  := F.laws hd |>.comm .. |>.trans ho.1
   obtain ⟨«X», _, p, hX, hp, g⟩ : ∃ («X» : Type) (_ : MetricSpace «X») (f : I → «X»),
@@ -307,10 +307,10 @@ theorem comparisons [Realizable «F»] (hd : F.good d) {t } (ht : t ∈ Icc 0 1)
   exact htg.scaling (by rw [hor, hx, ho.2, hxy]; ring : e .. + e .. = e ..) hX hp hs'
     (k sectorSegment_fraction g _ _ hs') ..
   have hxl := hlaws x
-  have := hlaws y
+  have hyl := hlaws y
   rw [hx] at hxl
-  rw [ho.2] at this
-  obtain ⟨hc, ha⟩ := glue ht (F.laws hd |>.nonneg ..) hxl this ν s by
+  rw [ho.2] at hyl
+  obtain ⟨hc, ha⟩ := glue ht (F.laws hd |>.nonneg ..) hxl hyl ν s by
     rw [← hxy, ← hp]; exact dist_triangle_right ..
   have hsq i  := pow_le_pow_left₀ (F.laws he |>.nonneg ..) G hle i z 2
   rw [hx, ho.2]
@@ -335,11 +335,11 @@ theorem Family.plane «F» [Realizable «F»] (hd : F.good d) (hnt : NonTree d)
   obtain ⟨x, y, z, «w», h⟩ := hnt
   simp at h
   have hL := F.laws hd
-  let := d x y
-  have hp : OVal this
+  let localVal := d x y
+  have hp : OVal localVal
   linarith  [ hL.triangle z x «w», hL.triangle x y «w», hL.comm x z]
-  let a := (d x z - d y z + this)/2
-  have ha : a ∈ Icc 0 this
+  let a := (d x z - d y z + localVal)/2
+  have ha : a ∈ Icc 0 localVal
   unfold a
   constructor <;> linarith  [hL.triangle x y z, hL.triangle y x z, hL.comm x y]
   have ht : a / d .. ∈ Icc _ 1 := mk G div_nonneg ha.1 hp.le div_le_one hp |>.mpr ha.2
@@ -348,10 +348,10 @@ theorem Family.plane «F» [Realizable «F»] (hd : F.good d) (hnt : NonTree d)
   have heq := Distance.of_pull_eq hef
   have hLe := F.laws he
   have hz := (comparisons he ht ho <| some z).2 hn
-  have := (comparisons he ht ho <| some «w»).2 hn
+  have hw := (comparisons he ht ho <| some «w»).2 hn
   rw [(by rw [hLe.comm, ho.1, heq, div_mul_cancel₀ _ hp.ne'] : e .. = a), (by
     rw [ho.2, heq, sub_mul, one_mul, div_mul_cancel₀ _ hp.ne'] : e none F some y = d .. - a)]
-      at hz this
-  have := hLe.triangle F some z none <| some «w»
-  rw [heq, hLe.comm _] at this
+      at hz hw
+  have hzw := hLe.triangle F some z none <| some «w»
+  rw [heq, hLe.comm _] at hzw
   grind

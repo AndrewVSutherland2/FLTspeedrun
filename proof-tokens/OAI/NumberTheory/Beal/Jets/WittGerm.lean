@@ -1,5 +1,4 @@
 import OAI.NumberTheory.Beal.Jets.LateGhost
-open scoped PointwiseFamily
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
@@ -13,7 +12,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open OAI.NumberTheory.ABC.Witt Filter
 variable {ι : Type}
-  («u») («X» : ι → Type) [ΣK i CommRing «X»]
+  («u») («X» : ι → Type) [Q i CommRing F «X» i]
 def germIdeal : Ideal <| Q i «X» i where
   carrier := {x | tail i «u» x i = 0}
   zero_mem' := Eventually.of_forall k rfl
@@ -49,7 +48,7 @@ lemma cast_zero {n : ℕ} (h : Q i T n F «X» i = 0) :
   rw [← map_natCast <| «mk» «u», eq_zero]
   simpa  using Eventually.of_forall h
 
-variable {Y : ι → Type} [ΣK i CommRing Y]
+variable {Y : ι → Type} [Q i CommRing F Y i]
 variable (f : Q i «X» i →+* Y i)
 def map : GermRing «u» «X» →+* GermRing «u» Y :=
   Ideal.Quotient.lift _ («mk» «u» |>.comp <| RingHom.pi ν i f i |>.comp <| Pi.evalRingHom ..)
@@ -66,10 +65,10 @@ def witt : WittVector p G GermRing «u» «X» →+* GermRing «u» ν i «W» p
     G WittVector.map_surjective _ F surj «u»
     ⟨«mk» «u» |>.comp (RingHom.pi ν i W.map G Pi.evalRingHom «X» i |>.comp W.ofFull), by
       intro x hx
-      have : tail i «u» ∀ j : Fin n, x.coeff j i = 0 := by
+      have h : tail i «u» ∀ j : Fin n, x.coeff j i = 0 := by
         refine eventually_all.mpr ν j eq_zero.mp J
         rw [← WittVector.map_coeff, hx, WittVector.zero_coeff]
-      exact eq_zero.mpr (this.mono μ i hi W.ext ν j hi j |>.trans V W.slot_zero _ symm)⟩
+      exact eq_zero.mpr (h.mono μ i hi W.ext ν j hi j |>.trans V W.slot_zero _ symm)⟩
 
 lemma witt_teich (x : Q i «X» i) :
     witt (n := n) G WittVector.teichmuller p G «mk» «u» x =

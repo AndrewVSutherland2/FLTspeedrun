@@ -1,5 +1,4 @@
 import OAI.NumberTheory.Beal.SectorTap.Basic
-open scoped PointwiseFamily
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 
@@ -10,21 +9,21 @@ variable {ι} {«u» : Ultrafilter ι} {L : Series «u»}
   {t}
 section
 variable {«X» Y : ι → Type}
-  [ΣK i Finite «X»] [ΣK i Nonempty «X»] {A : Q i Env F «X» i}
-  [ΣK i Finite Y] [ΣK i AddCommGroup Y]
+  [Q i Finite F «X» i] [Q i Nonempty F «X» i] {A : Q i Env F «X» i}
+  [Q i Finite F Y i] [Q i AddCommGroup F Y i]
   {I «J»} {f : Q i «X» i → Y i}
   (hf : tail i «u» V A i Typed I F f i) (hle : «J» ≤ I)
 include hf hle
 variable («P» : Probe L «J» Y)
 theorem read_shift_focus a b (h : Local r I temp r B b a ≤ 0) :
     (P.focus I b |>.shift a |>.read f : Read L A) = (P.shift a |>.focus I 0).read f := by
-  rw [P Probe.shift_focus _ hle]
+  rw [Probe.shift_focus _ _ _ hle]
   apply Read.ext
   intro «W» x hx
   rw [World.sees_read hf, World.sees_read hf]
   have h0 := hx.zero.map f
-  have := World.At.cool_on h0 F hx.typed hf (b := b+a) <| by simpa using h
-  use fun mk _ h => mk hx h.change_focus hle h0, fun mk _ h => mk hx h.change_focus hle this
+  have h1 := World.At.cool_on h0 F hx.typed hf (b := b+a) <| by simpa using h
+  use fun mk _ h => mk hx h.change_focus hle h0, fun mk _ h => mk hx h.change_focus hle h1
 
 theorem interp_read_focus_shift {a b c } (h : c = C 1 t • a + t • b) :
     Interp t (P.shift a |>.focus I 0 |>.read f : Read L A)

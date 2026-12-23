@@ -36,9 +36,9 @@ theorem contractions_cons x f r :
   congr 1
   apply Finset.sum_congr rfl
   intro j _
-  have : u V r.eraseIdx j.val length = r.length
+  have hlen : u V r.eraseIdx j.val length = r.length
   grind
-  have : (-1) ^ r.length = -(-1 : «k») ^ V r.eraseIdx j.val length
+  have hsign : (-1) ^ r.length = -(-1 : «k») ^ V r.eraseIdx j.val length
   grind
   simp_all [pow_succ, smul_add, smul_smul, mul_comm, mul_left_comm]
 
@@ -89,7 +89,7 @@ theorem residual_sign {«k» } [CommRing «k»] (l r : List α) (p : Matching l 
     simpa [residual] using
       by grind
     rw [residual]
-    have : u V r.eraseIdx j.val length = r.length
+    have hlen : u V r.eraseIdx j.val length = r.length
     grind
     grind
 end Matching
@@ -163,12 +163,12 @@ theorem wickSum_reverse (hcc : R x y «C» x * «C» y + «C» y * «C» x = 0) 
   induction r with
   | nil => simp [normal, contractions]
   | cons f r ih =>
-    have («B» : «E») : (-1 : «k»)^r.length • (-1 : «k»)^r.length • «B» = «B»
+    have hs («B» : «E») : (-1 : «k»)^r.length • (-1 : «k»)^r.length • «B» = «B»
     rw [smul_smul, ← mul_pow]; simp
     rw [contractions_cons, normal, List.length_cons, pow_succ, (by
       grind : contractions .. =
         (-1 : «k») ^ r.length • (normal «k» «C» A r * «C» x) - «C» x * normal «k» «C» A r)]
-    simp only [mul_neg, mul_one, neg_smul, add_mul, smul_mul_assoc, smul_add, this,
+    simp only [mul_neg, mul_one, neg_smul, add_mul, smul_mul_assoc, smul_add, hs,
       mul_assoc, eq_sub_of_add_eq <| hac .., mul_sub, Algebra.algebraMap_eq_smul_one, mul_smul_comm,
       mul_add, sub_mul, smul_sub, mul_neg]
     rw [← mul_assoc _ <| «C» f, eq_neg_of_add_eq_zero_left <| hcc .., neg_mul, mul_assoc]
@@ -247,7 +247,7 @@ theorem wedgeSign_erase i {s j } : j ∈ s → wedgeSign i F s.erase j = (if j <
     * wedgeSign i s :=
   by
   intro hj
-  have := wedgeSign_insert i (s := s.erase j) (j := j) <| by simp
+  have h := wedgeSign_insert i (s := s.erase j) (j := j) <| by simp
   simp_all -- Fermion/Fock
 /-! # Finite fermion creation and annihilation matrices
 
@@ -289,7 +289,7 @@ theorem annihilation_apply :
   split_ifs
   all_goals try grind
   all_goals
-    have := wedgeSign_erase r   <| by assumption
+    have h := wedgeSign_erase r   <| by assumption
     simp_all
 variable (r : Fin N) («B» : Matrix ..) (α β : FockState N)
 theorem creation_mul_apply :
@@ -386,8 +386,8 @@ theorem creationField_anticommute N f g :
 
 theorem annihilationField_creationField N f g :
     annihilationField N f * creationField N g + creationField N g * annihilationField N f =
-      P algebraMap W contractionPolynomial N f g :=
-  P weighted_mixed_modes w annihilation_mul_creation LaurentPolynomial ℤ ..
+      algebraMap _ _ W contractionPolynomial N f g :=
+  weighted_mixed_modes _ _ w annihilation_mul_creation LaurentPolynomial ℤ ..
 
 /-- Wick expansion for the actual exterior-algebra operators at finite cutoff. -/
 theorem finite_normal_mul_normal N l r :
@@ -395,7 +395,7 @@ theorem finite_normal_mul_normal N l r :
       normal F LaurentPolynomial ℤ F creationField N F annihilationField N r =
       ∑ p : Matching l r, p.weight F contractionPolynomial N •
         normal F LaurentPolynomial ℤ F creationField N F annihilationField N p.residual :=
-  P normal_mul_normal _ F annihilationField_creationField N (μ f g weighted_same_modes _
+  normal_mul_normal _ _ _ F annihilationField_creationField N (μ f g weighted_same_modes _
       (by
         intro i j
         simpa  [annihilation]

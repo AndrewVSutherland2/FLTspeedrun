@@ -101,7 +101,7 @@ def subtype (p : α → Prop) : Codec {a // p a} := c.restrict _ Subtype.val_inj
 
 def prod (d : Codec β) : Codec <| α × β where
   idx := c.idx ⊕ d.idx
-  val p := P Sum.elim
+  val p := Sum.elim _ _
   inj _ _ h :=
     Prod.ext
       (c.inj <| funext (congrFun h <| .inl ·))
@@ -117,7 +117,7 @@ def option : Codec <| Option α where
   val x := Sum.elim (k x.isSome) <| Option.elim x (k false) c.val
   inj := by
     intro x y h
-    have := congrFun h <| .inl ()
+    have he  := congrFun h <| .inl ()
     cases x <;> cases y <;> try contradiction
     rfl
     exact congrArg some <| c.inj <| funext (congrFun h <| .inr ·)
@@ -147,9 +147,9 @@ abbrev Signed n := {z : ℤ // z.natAbs ≤ eK n}
 
 theorem testBit_hi {x : ℤ} {n i } : x.natAbs ≤ eK n → n < i → x.testBit i = decide (x < 0) := by
   intro hx hi
-  have := hx.trans_lt <| Nat.pow_lt_pow_right (by decide) hi
+  have h := hx.trans_lt <| Nat.pow_lt_pow_right (by decide) hi
   cases x with
-  | ofNat x => exact Nat.testBit_lt_two_pow <| this
+  | ofNat x => exact Nat.testBit_lt_two_pow <| h
   | negSucc x =>
     simp [Int.testBit, Nat.testBit_lt_two_pow (by omega : x < eK i)]
 
@@ -163,13 +163,13 @@ def Codec.signed n : Codec <| Signed n where
     have left (x : Signed n) : decode (x.val.testBit ·) = x.val := by
       obtain ⟨x|x,hx⟩ := x
       all_goals
-        have : OVal eK n
+        have pos : OVal eK n
         apply Nat.pow_pos
         decide
-        have : x < eK  u n
+        have h₁ : x < eK  u n
         simp at hx; omega
-        simp [decode, Int.testBit, Nat.testBit_lt_two_pow this, Nat.ofBits_testBit,
-          w Nat.mod_eq_of_lt this.trans Res Nat.pow_lt_pow_right]
+        simp [decode, Int.testBit, Nat.testBit_lt_two_pow h₁, Nat.ofBits_testBit,
+          w Nat.mod_eq_of_lt h₁.trans Res Nat.pow_lt_pow_right]
     exact names x y h Subtype.ext <| left x |>.symm.trans <| congrArg decode h |>.trans <| left y
 theorem Codec.finite_dom (c : Codec α) : Finite α := Finite.of_injective c.val c.inj
 instance (n ) : Finite <| Signed n := Codec.signed n |>.finite_dom
@@ -348,13 +348,13 @@ variable {σ τ α β I : Type}
 theorem Makes.range [Finite I] {a : I → σ → Bool} (h : Q i Bit «w» «S» «k» <| a i) :
     Makes «w» «S» M F Nat.card I «k» <| Set.range a := by
   let := Fintype.ofFinite I
-  have (t : Finset I) : Makes «w» «S» M t.card «k» <| a '' t
+  have aux (t : Finset I) : Makes «w» «S» M t.card «k» <| a '' t
   induction t using Finset.induction_on with
   | empty => exact .stop <| by simp
   | insert i t hi ih =>
     rw [Finset.card_insert_of_notMem hi, Nat.add_mul, Nat.add_comm]
     simpa  using Makes.union F h i ih
-  simpa  using this Finset.univ
+  simpa  using aux Finset.univ
 
 theorem Codec.Easy.make {c : Codec α} {x } (h : c.Easy «w» «S» «k» x) :
     Makes «w» «S» M c.len «k» <| c.ofFn x := Makes.range h
@@ -498,9 +498,9 @@ variable {c : Codec τ} {y}
 /-- Composition. -/
 theorem Bit.comp {b } (h : Bit «w» c.src «k» b) (g : c.Easy «w» «S» l y) :
     Bit «w» «S» B M c.len l «k» (b <| y ·) := by
-  have := h.pull y
-  rw [c.pull_src] at this
-  exact this.after g.make
+  have a := h.pull y
+  rw [c.pull_src] at a
+  exact a.after g.make
 
 theorem Test.comp {«P» } (h : Test «w» c.src «k» «P») (g : c.Easy «w» «S» l y) :
     Test «w» «S» B M c.len l «k» («P» <| y ·) := Bit.comp h g
@@ -822,9 +822,9 @@ theorem Fast.option (h : c.Fast «w» «k») : c.option.Fast «w» <| u M 3 «k�
   constructor
   simp; have := h.len_le; omega
   let v («u» : c.option.idx → Bool) i := «u» <| .inr i
-  have : Q i Bit «w» _ 0 (v · i) := k Bit.coord _
-  refine Bit.ite (Bit.coord («k»:=0) <| .inl ()).test X h.check_input v this bit
-      (Test.all ν i this i |>.eq <| .const («k»:=0) false).bit |>.test.congr J |>.mono J
+  have hv : Q i Bit «w» _ 0 (v · i) := k Bit.coord _
+  refine Bit.ite (Bit.coord («k»:=0) <| .inl ()).test X h.check_input v hv bit
+      (Test.all ν i hv i |>.eq <| .const («k»:=0) false).bit |>.test.congr J |>.mono J
   intro «u»
   have eq z : c.option.val z = «u» ↔
   z.isSome = «u» F .inl () ∧ Q i z.elim G Function.const _ false .. = «u» ..
@@ -871,6 +871,6 @@ theorem Fast.sum : c.Fast «w» «k» → d.Fast «w» l → V c.sum d Fast «w�
   intro h g
   apply h.option.prod g.option |>.restrict (l:=1) .. |>.mono
   omega
-  have := Easy.id («w»:=«w») («k»:=0) <| c.option.prod d.option
-  apply this.fst.isSome.map₂ this.snd.isSome (· != ·)|>.test.congr
+  have hd := Easy.id («w»:=«w») («k»:=0) <| c.option.prod d.option
+  apply hd.fst.isSome.map₂ hd.snd.isSome (· != ·)|>.test.congr
   rintro ⟨_|a,_|b⟩ <;> simp

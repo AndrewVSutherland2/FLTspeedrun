@@ -45,19 +45,19 @@ lemma RealizesRow.of_linearCombination {ι : Type} [Fintype ι] (x : ι → W.Va
   intro i _ hai r hr h
   obtain ⟨hd, ha⟩ := mul_ne_zero_iff.mp hai
   by_cases hD : r ∈ D
-  rw [P D.lid_of_mem _ hD] at h ⊢
+  rw [D.lid_of_mem _ _ _ hD] at h ⊢
   rw [max_eq_right V V lt_max_iff.mp h resolve_left F lt_irrefl _ le,
     map_mul, log_mul V v.abv.pos hd ne' V v.abv.pos ha ne']
   field_simp
   linarith [hle i ha r hD]
-  simp [P D.lid_of_notMem _ hD] at h
+  simp [D.lid_of_notMem _ _ _ hD] at h
 
 lemma RealizesRow.of_taps (σ : Gal(K/ℚ)) (hy : Q «k» W.HasTapMod c t 0 <| y «k»)
     (h : κ = 0 ∨ Q i v.abv F χ i ≤ 1) : RealizesRow «W» c D t χ <| σ • y := by
   apply RealizesRow.of_linearCombination _ χ _ (k D.window_up ..)
-      (ν i ScaledModel.RealizesProfile.up_of_exact G tapped_conj σ F hy i _) k k rfl
+      (ν i ScaledModel.RealizesProfile.up_of_exact G tapped_conj σ F hy i _) μ _ _ rfl
   intro i _ r hr
-  rw [P D.up_of_mem hr]
+  rw [D.up_of_mem _ _ hr]
   refine add_le_of_nonpos_right J |>.trans
     <| mul_le_mul_of_nonneg_right Res le_max_right <| D.pos.le.trans hr.1
   apply h.elim _ (mul_nonpos_of_nonneg_of_nonpos L.nonneg <| log_nonpos F v.abv.nonneg _ <| · i)
@@ -74,19 +74,19 @@ lemma RealizesRow.of_flag {«F»} hk (σ: Gal(K/ℚ)): (Q i W.HasTapMod c (t + i
       (ν i D.scale .. |>.window_up ..) ν i ScaledModel.RealizesProfile.up_of_exact G tapped_conj σ
       F hy i _
   intro j ω
-  have (z : ℤ) : σ • T z F 𝓞 K = z
+  have e (z : ℤ) : σ • T z F 𝓞 K = z
   apply RingOfIntegers.ext
   change σ z = _; simp
-  simp [ this]
+  simp [ e]
   ring!
   intro i hai r hr
   rw [D.scale .. |>.up_of_mem _ _ hr]
   apply le_trans _ <| mul_le_mul_of_nonneg_right Res le_max_right
       <| D.scale .. |>.pos.le.trans hr.1
-  have := mul_le_mul_of_nonneg_left w V log_le_iff_le_exp F v.abv.pos hai mpr ha i hk.le
-  simp  [flagBox, flagRate] at this
+  have hlog := mul_le_mul_of_nonneg_left w V log_le_iff_le_exp F v.abv.pos hai mpr ha i hk.le
+  simp  [flagBox, flagRate] at hlog
   have hw := div_nonneg F.w_nonneg zero_le_two
-  split_ifs at this ⊢
+  split_ifs at hlog ⊢
   linarith [mul_le_mul_of_nonneg_right (show κ * D.lo ≤ r from hr.1) hw]
   linarith [mul_le_mul_of_nonneg_right (show r ≤ κ * D.hi from hr.2.le) hw]
 
@@ -99,7 +99,7 @@ lemma realizesProfile_of_basis (hk : κ = 0) (b : Module.Basis F Fin 2 K _)
   let a i := b.repr G Pi.single «k» 1 i
   refine ScaledModel.RealizesProfile.linearCombination Finset.univ
     (ν i a i / V clearRow F b i d)
-    (μ i _ hy i) J (k k D.window_up .. |>.toRadial)
+    (μ i _ hy i) J (μ _ _ D.window_up .. |>.toRadial)
     (D.window_up ..).toRadial <| by simp
   intro j ω
   calc
@@ -107,14 +107,14 @@ lemma realizesProfile_of_basis (hk : κ = 0) (b : Module.Basis F Fin 2 K _)
     _ = S l S i a i * (b i l * y l j ω) := by
       apply Finset.sum_congr rfl
       intro l _
-      have : S i a i * b i l = (Pi.single «k» 1 : Row K) l
+      have ha : S i a i * b i l = (Pi.single «k» 1 : Row K) l
       simpa using congrFun F b.sum_repr _ l
       grind [Finset.sum_mul]
     _ = _ := by
       rw [Finset.sum_comm]
       apply Finset.sum_congr rfl
       intro i _
-      have : T V clearRow F b i d K ≠ 0
+      have hd : T V clearRow F b i d K ≠ 0
       exact_mod_cast V clearRow F b i ne
       rw [clear_eq, ← Finset.mul_sum]
       field_simp
@@ -135,26 +135,26 @@ lemma two_layer hk (hu : v.abv F discr K = 1)
         (frob v • τ⁻¹ • x) :=
   by
   intro hx hb
-  have := ha ▸ cooling_pos hδ
-  have ht0 := mul_nonneg this.le ht
+  have ha0  := ha ▸ cooling_pos hδ
+  have ht0 := mul_nonneg ha0.le ht
   have hlow := mul_pos hk <| mul_pos zero_lt_two <| prime_log_pos v.resPrime
   apply JetAPI.feeds_frob hk hu (D.scale .. |>.window_lid ..) ht0 G mul_le_mul_of_nonneg_left F
-      le_add_of_nonneg_right hδ.le this.le _ _ hx hb
+      le_add_of_nonneg_right hδ.le ha0.le _ _ hx hb
   intro r hr
   by_cases h : r ∈ D.scale κ hk
-  rw [P P Band.lid_of_mem h, max_eq_right <| add_nonneg ht0 <| div_nonneg hlow.le hr.le,
+  rw [Band.lid_of_mem _ _ _ _ h, max_eq_right <| add_nonneg ht0 <| div_nonneg hlow.le hr.le,
     add_sub_cancel_left, mul_div_cancel₀ _ hr.ne']
-  exact P P Band.lid_of_notMem h ▸ X mul_nonpos_of_nonneg_of_nonpos hr.le F sub_nonpos.mpr ht0
+  exact Band.lid_of_notMem _ _ _ _ h ▸ X mul_nonpos_of_nonneg_of_nonpos hr.le F sub_nonpos.mpr ht0
       trans hlow.le
   intro r hr
   by_cases h : v.resPrime.val * r ∈ D.scale κ hk
-  have := Band.mem_scale .. |>.mp h
-  rw [P P Band.lid_of_mem h, P Band.up_of_mem _ <| by
+  have hm := Band.mem_scale .. |>.mp h
+  rw [Band.lid_of_mem _ _ _ _ h, Band.up_of_mem _ _ _ <| by
     rw [Band.mem_scale, ← Band.mul_mem_scale ..]
     exact denominators_band hp <| by rwa [← mul_div_assoc], mul_add]
   refine max_le_max ht0 <| add_le_add le_rfl J
-  simpa  [ha] using le_trans (by field_simp; rfl) <| cooling_budget hδ hp this
-  simpa [P P Band.lid_of_notMem h] using ht0.trans <| I.scale .. |>.window_up .. |>.le hr
+  simpa  [ha] using le_trans (by field_simp; rfl) <| cooling_budget hδ hp hm
+  simpa [Band.lid_of_notMem _ _ _ _ h] using ht0.trans <| I.scale .. |>.window_up .. |>.le hr
 
 lemma RealizesRow.of_loose [L.WindowLaws]
     hk (hu : v.abv F discr K = 1) (hp : v.resPrime ∈ denominators s.band D)
@@ -177,10 +177,10 @@ lemma RealizesRow.of_loose [L.WindowLaws]
   apply RingOfIntegers.ext
   change σ Res s.L = _
   simp_all [s.slot_eq, τ]
-  have := two_layer hk hu hp hδ ht ha F hx τ
+  have hgot := two_layer hk hu hp hδ ht ha F hx τ
     <| World.hasTapMod_pointwise_sum μ i _ hy i |>.mul_left _
-  rw [← mul_smul, (by simp [τ] : frob v * τ⁻¹ = σ)] at this
-  exact this.congr <| .of_forall ν j by
+  rw [← mul_smul, (by simp [τ] : frob v * τ⁻¹ = σ)] at hgot
+  exact hgot.congr <| .of_forall ν j by
     apply funext
     simp [x, el]
   exact ScaledModel.RealizesProfile.up_of_exact G tapped_conj σ F hy i _
@@ -188,14 +188,14 @@ lemma RealizesRow.of_loose [L.WindowLaws]
   simp [x, heq]
   ring!
   rintro (_ | i) hi r hr
-  have := D.scale .. |>.pos.trans_le hr.1
+  have hr0 := D.scale .. |>.pos.trans_le hr.1
   dsimp [g]
-  rw [P P Band.lid_of_mem hr]
-  apply le_trans _ <| mul_le_mul_of_nonneg_right Res le_max_right this.le
-  rw [add_mul, div_mul_cancel₀ _ this.ne']
+  rw [Band.lid_of_mem _ _ _ _ hr]
+  apply le_trans _ <| mul_le_mul_of_nonneg_right Res le_max_right hr0.le
+  rw [add_mul, div_mul_cancel₀ _ hr0.ne']
   exact add_le_add le_rfl <| mul_le_mul_of_nonneg_left
     F V log_le_iff_le_exp F v.abv.pos hi mpr hb hk.le
-  simp  [ P Band.up_of_mem _ hr]
+  simp  [ Band.up_of_mem _ _ _ hr]
   apply V add_le_of_nonpos_right G mul_nonpos_of_nonneg_of_nonpos hk.le G log_nonpos F
       v.abv.nonneg _ F he i trans
   gcongr; exact D.scale .. |>.pos.le.trans hr.1; exact le_max_right ..
@@ -275,7 +275,7 @@ lemma increment [Profiles] [IsGalois ℚ K] [JetAPI K]
   use N, fun {v} hu hv {ι} _ {D} hc «T» hw => J
   let localVal := c.J.mass * t
   let «cap» := localVal * Module.finrank ℚ K * log v.resPrime.val
-  have : «cap» ≤ P.C.cost _ := (by
+  have lo : «cap» ≤ P.C.cost _ := (by
     obtain ⟨κ, hk, low⟩ : ∃ κ > 0, Q i t * V D i hi ≤ κ * log v.resPrime.val
     obtain ⟨«M», hM⟩ := (Set.finite_range ν i t * V D i hi / log v.resPrime.val).bddAbove
     use max 1 «M»,lt_max_of_lt_left zero_lt_one,ν i w V div_le_iff₀ F prime_log_pos _ mp V hM F
@@ -383,10 +383,10 @@ lemma plain: v ∉ «S» → (Q i v.resPrime ∉ denominators s.band F a.D i) �
   intro
   rw [Test.read_add, Test.read_add]
   refine sup_le_sup le_rfl <| Read.le_iff.mpr names «W» x hx J
-  have := sees_taps Y hx.assigns 0 |>.mp hx
-  simp only [sub_zero] at this
+  have hy := sees_taps Y hx.assigns 0 |>.mp hx
+  simp only [sub_zero] at hy
   exact sees_star Y a hd hk hx.assigns |>.mpr fun i «k» j σ =>
-    RealizesRow.of_taps σ F this j <| .inr <| a.admits .. |>.fin v |>.integral hv <| hi i
+    RealizesRow.of_taps σ F hy j <| .inr <| a.admits .. |>.fin v |>.integral hv <| hi i
 
 open OAI.NumberTheory.Beal.NeutralSubstitution.Signals in
 lemma cooled [IsGalois ℚ K] [JetAPI K] (hv : v ∉ «S») (ht : Q j Z Y.t j) (hT : T.Pure)
@@ -402,9 +402,9 @@ lemma cooled [IsGalois ℚ K] [JetAPI K] (hv : v ∉ «S») (ht : Q j Z Y.t j) (
     simp
     use hT, (by simp [ taps] : Y.taps 0 |>.Taps) |>.pure
   refine P.W_transfer v hk |>.cost_le ν L Read.le_iff.mpr names «W» x hx J
-  have := hx
-  simp at this
-  obtain ⟨h₁, h₂⟩ := this
+  have h := hx
+  simp at h
+  obtain ⟨h₁, h₂⟩ := h
   rw [map_add, Test.read_add]
   refine World.sees_sup.mpr mk h₁ J
   simp only [Signals.star, map_sum,  Test.scale_run]
@@ -440,7 +440,7 @@ lemma gap «T» (ht : Q j Z Y.t j) {ε } : OVal ε → E «R» Q p «R» ≤ log
     (ht : R j «k» «Q» <| Test.tap G Y.arg j «k» <| Y.t j)
     (ha : R x y «Q» x → «Q» y → «Q» B x y) : «Q» <| Y.taps 0
   simp only [Signals.taps, sub_zero]
-  exact P Finset.sum_induction ha h0 μ j _ Finset.sum_induction _ _ ha h0 μ «k» _ ht ..
+  exact Finset.sum_induction _ _ ha h0 μ j _ Finset.sum_induction _ _ ha h0 μ «k» _ ht ..
   apply auxLemma ν t Q ε OVal ε → E «R» Q p «R» ≤ log p.val →
       ∀ {m} (a : Aux s frob «S» d p m) «T»,
       P.C.cost («T» + Y.star a .. + t) ≤
@@ -473,7 +473,7 @@ lemma gap «T» (ht : Q j Z Y.t j) {ε } : OVal ε → E «R» Q p «R» ≤ log
   obtain ⟨R', hy⟩ := hy _ <| half_pos hε
   use max «R» R'
   intro p hp m a «T»
-  have := hy p G le_trans Res le_max_right hp a <| «T»+x
+  have h₂ := hy p G le_trans Res le_max_right hp a <| «T»+x
   grind
   intro hε
   obtain ⟨«R», hR⟩ := auxLemma ht ε hε
@@ -509,7 +509,7 @@ theorem rule [IsGalois ℚ K] [Profiles] [JetAPI K]
   have ht j := V s.band.width_pos.trans_le F hY.1 j le
   -- It suffices to take the discount slightly smaller.
   apply ge_of_tendsto <| (P.C_transfer.continuous_cost fun x y t _ =>
-      Test.Mix.refl .. |>.add <| Test.Mix.sum k k Test.Mix.sum k k .run <| le_of_eq
+      Test.Mix.refl .. |>.add <| Test.Mix.sum μ _ _ Test.Mix.sum μ _ _ .run <| le_of_eq
           <| by ring: Continuous ν d P.C.cost <| «T» + Y.taps
           d).continuousWithinAt  (s := Set.Iio s.band.width).tendsto.sub_const _ |>.add_const _
   filter_upwards [selection Y s frob «S» hpnt (μ v hv of_not_not (hv <| hS v ·))

@@ -39,12 +39,12 @@ lemma mean_mass : 𝔼 σ, mass «w» σ = 1 := by
   simp_rw [div_eq_mul_inv]
   rw [← expect_mul, expect_add_distrib, Fintype.expect_const, ← mul_expect]
   let «E» := partsBound w.cut + exp M 2 w.tau * 𝔼 σ, moment «w» σ
-  have : OVal «E» := add_pos_of_pos_of_nonneg
+  have h : OVal «E» := add_pos_of_pos_of_nonneg
     (by grind [partsBound])
     <| mul_nonneg (by positivity)
-      <| expect_nonneg k k expect_nonneg k k sq_nonneg _
+      <| expect_nonneg μ _ _ expect_nonneg μ _ _ sq_nonneg _
   change «E» * (exp <| 2 * cap F log «E» 2)⁻¹ = 1
-  rw [mul_div_cancel₀ _ <| by norm_num, exp_log this, mul_inv_cancel₀ this.ne']
+  rw [mul_div_cancel₀ _ <| by norm_num, exp_log h, mul_inv_cancel₀ h.ne']
 
 variable [Nonempty «X»] [Fintype «J»] [Fintype D] {b} [idx : Fintype F P.Assign b]
   {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
@@ -63,10 +63,10 @@ lemma rms_rig h «T» : P.rig e h «T» true b |>.RMS e P.radius := by
     have auxLemma' σ i j :
       exp M 2  W P.rad σ i j * ‖σ V P.win i d‖^2 =
         prob F P.base i j / exp M 2  V P.win i rms
-    have : OVal ‖σ V P.win i d‖
+    have hd : OVal ‖σ V P.win i d‖
     simp [P.win i |>.ne]
     rw [rad, mul_sub, mul_sub, mul_div_cancel₀ _ <| by norm_num,
-      exp_sub, exp_sub, exp_log <| prob_pos .., two_mul <| log _, exp_add,  sq, exp_log this,
+      exp_sub, exp_sub, exp_log <| prob_pos .., two_mul <| log _, exp_add,  sq, exp_log hd,
       div_mul_cancel₀ _ <| by positivity]
     have auxLemma σ  :
       𝔼 x : P.Assign b, ‖σ <| P.carrier true i j x.1‖^2 ≤
@@ -79,7 +79,7 @@ lemma rms_rig h «T» : P.rig e h «T» true b |>.RMS e P.radius := by
     | last =>
       apply le_trans  _ <| mul_nonneg F sq_nonneg _ ..
       simp [carrier]
-      exact expect_nonneg k k sq_nonneg _
+      exact expect_nonneg μ _ _ sq_nonneg _
     | cast  =>
       simp  [carrier]
       rw [auxLemma _ ν x ‖σ <| P.win i |>.x x‖^2, moment, mul_expect]
@@ -162,12 +162,12 @@ lemma payable {«V» } (hc : P.Covered «V»)
     linear_combination (by
       have hq  := ratio_pos «B»
       have hq'  := ratio_lt «B»
-      have := sub_pos.mpr hq'
+      have hp := sub_pos.mpr hq'
       induction N with
       | zero =>
-        simpa [prob] using add_nonpos (log_nonpos this.le <| by linarith)
+        simpa [prob] using add_nonpos (log_nonpos hp.le <| by linarith)
           <| div_nonpos_of_nonpos_of_nonneg
-            G mul_nonpos_of_nonneg_of_nonpos hq.le G log_nonpos hq.le hq'.le this.le
+            G mul_nonpos_of_nonneg_of_nonpos hq.le G log_nonpos hq.le hq'.le hp.le
       | succ N ih =>
         rw [Fin.sum_univ_succ, prob_zero]
         simp_rw [prob_succ, log_mul V ratio_pos _ ne' (prob_pos ..).ne', mul_assoc, ← mul_sum,
@@ -178,7 +178,7 @@ lemma payable {«V» } (hc : P.Covered «V»)
             * log F ratio «B» / C 1  F ratio «B» ≤
         ∑ j : Fin <| u N, prob «B» j * log G prob «B» j) / 2
     rw [offset, «fee», duesInf, mul_assoc .., sum_mul]
-    simp  [P mul_sum κ, ← sum_add_distrib, ← sum_sub_distrib]
+    simp  [mul_sum _ _ κ, ← sum_add_distrib, ← sum_sub_distrib]
     apply sum_le_sum
     intro i _
     rw [mul_left_comm κ, ← mul_sub]
@@ -212,13 +212,13 @@ lemma bid_scale [Costs] {g } hg (b : L.I → ℝ) «T» :
   rw [← Asymptotic.mk_const_mul]
   apply congrArg
   funext i
-  change P Trial.price (L.lab i |>.toPriceAt.scale hg)
+  change Trial.price _ _ (L.lab i |>.toPriceAt.scale hg)
     W PowerPrice.extend _ G PowerPrice.wt _ M g F L.b i 0 = _
   rw [Trial.price_scale, PowerPrice.smul_extend, rig_scale, PowerPrice.Rig.trial_scale, (by
     funext s t
-    have := P.score_scale g _ F inv_pos.mpr hg h «T» δ β s t
-    rw [mul_inv_cancel₀ hg.ne', one_smul, one_smul] at this
-    simp  [ PowerPrice.wt, this]
+    have he := P.score_scale g _ F inv_pos.mpr hg h «T» δ β s t
+    rw [mul_inv_cancel₀ hg.ne', one_smul, one_smul] at he
+    simp  [ PowerPrice.wt, he]
     rw [div_mul_eq_div_div_swap, mul_div_cancel₀ _ hg.ne'] : g • PowerPrice.wt _ _ =
       PowerPrice.wt (P.scale .. |>.score M g h «T» δ β) F L.b i)]
   rfl
@@ -242,7 +242,7 @@ lemma frozen_scale (hs : S.Valid) {g } (hg : OVal g) «T» :
     funext 
     simpa using P.score_scale g 1 ..: (P.scale g 1 one_pos).score _ «T» _ _
         = g • P.score h «T» δ β)]
-      using P PowerPrice.frozen_scale _ hs hg
+      using PowerPrice.frozen_scale _ _ _ hs hg
 
 /-! ## Passing to the limiting prices in the product formula -/
 
@@ -255,4 +255,4 @@ lemma eventually_payable: FinPlace K → S.Valid → tail «T» atTop PowerPrice
   apply PowerPrice.payable «Z» _ _ v hs P.sector (k P.rig_typed _ _ _ _ _) (k height_pos
     one_pos hT) (k rfl) G P.floorScore_pos one_pos hT P.weight_pos _ he
   intro
-  exact P mul_div_mul_left X height_pos one_pos hT ne'
+  exact mul_div_mul_left _ _ X height_pos one_pos hT ne'

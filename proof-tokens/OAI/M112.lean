@@ -97,9 +97,9 @@ structure SweepPack (L : ScaledModel v κ) (c : Cut) «P» H where
     (s : Set <| Slot K).Pairwise (μ i j i.σ = j.σ →
       Disjoint T i.band F Set ℝ j.band) →
     Z h → h ≤ H →
-    let : Read L.series k Env.atom c.J _ := Read.tap F up h k id
-    (this ⊔ s.sup ν i jet i H |>.read μ _ x modO N <| y x).cost =
-      this.cost + Asymptotic.const L.U M M M c.J.mass 2 (∑ i ∈ s, i.band.len) C H h
+    let tap : Read L.series k Env.atom c.J _ := Read.tap F up h k id
+    (tap ⊔ s.sup ν i jet i H |>.read μ _ x modO N <| y x).cost =
+      tap.cost + Asymptotic.const L.U M M M c.J.mass 2 (∑ i ∈ s, i.band.len) C H h
 attribute [instance] SweepPack.ne
 
 /-! ### Portal -/

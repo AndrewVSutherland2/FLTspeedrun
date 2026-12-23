@@ -18,5 +18,5 @@ variable {K}
 
 variable (K) in
 lemma pPlaces_nonempty p [Fact p.Prime] : pPlaces K p |>.Nonempty := by
-  let : PPlace K p := Classical.ofNonempty
-  use this.1, mem_pPlaces.mpr this.2
+  let v : PPlace K p := Classical.ofNonempty
+  use v.1, mem_pPlaces.mpr v.2

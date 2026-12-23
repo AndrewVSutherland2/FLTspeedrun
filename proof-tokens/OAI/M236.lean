@@ -41,10 +41,10 @@ theorem count_convex {s } (hk : IsCompact s) (hc : Convex ℝ s)
     hk.measurableSet
     F hc.addHaar_frontier _ <| by
     rintro x y hx hxy _ ⟨«u», hu, rfl⟩
-    have := hx.trans_le hxy
-    refine receipt _ (hc.smul_mem_of_zero_mem hz hu mk G div_nonneg hx.le this.le div_le_one this
+    have hy := hx.trans_le hxy
+    refine receipt _ (hc.smul_mem_of_zero_mem hz hu mk G div_nonneg hx.le hy.le div_le_one hy
         |>.mpr hxy) J
-    simp  [smul_smul, mul_div_cancel₀ _ this.ne']).eventually <| lt_mem_nhds hv] with t ht h
+    simp  [smul_smul, mul_div_cancel₀ _ hy.ne']).eventually <| lt_mem_nhds hv] with t ht h
   let A := s ∩ t⁻¹ • Submodule.span ℤ F Set.range G Pi.basisFun ℝ ι
   have ha  := V lt_div_iff₀ G pow_pos ht _ mp h
   have haf := (Nat.card_pos_iff.mp
@@ -113,11 +113,11 @@ theorem sum_fold x y :
       ∑ σ : ΣK, conj F σ x * σ y := by
   let e := ComplexEmbedding.involutive_conjugate K |>.toPerm
   let f (σ : ΣK) := T (fold F σ x * fold F σ y : ) ℂ
-  let (σ : ΣK) := conj F σ x * σ y
+  let g (σ : ΣK) := conj F σ x * σ y
   rw [Complex.ofReal_sum]
-  have h : S σ B F f σ w f e σ = S σ B F this σ w this e σ :=
+  have h : S σ B F f σ w f e σ = S σ B F g σ w g e σ :=
     Finset.sum_congr rfl μ σ _ by
-      apply Complex.ext <;> simp [e, f, this, fold] <;> ring
+      apply Complex.ext <;> simp [e, f, g, fold] <;> ring
   rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Equiv.sum_comp e, Equiv.sum_comp e,
     ← two_mul, ← two_mul] at h
   exact mul_left_cancel₀ two_ne_zero h
@@ -135,7 +135,7 @@ theorem basis_apply i σ : basisMatrix K i σ = σ G base K i := by
 def Rmat : Matrix ΣK ΣK ℝ := of μ σ i fold <| σ <| base K i
 
 theorem Rmat_det [DecidableEq ΣK] : |V Rmat K det| ^ 2 = |T F discr K ℝ| := by
-  have := congrArg (‖det ·‖) <| (by
+  have h := congrArg (‖det ·‖) <| (by
     ext1 
     simp only [ mul_apply,
       conjTranspose_apply, transpose_apply, basis_apply]
@@ -143,14 +143,14 @@ theorem Rmat_det [DecidableEq ΣK] : |V Rmat K det| ^ 2 = |T F discr K ℝ| := b
       (basisMatrix K)ᵀᴴ * (basisMatrix K)ᵀ)
   simp only [← RingHom.map_det, det_mul, det_conjTranspose, det_transpose,
     Complex.ofRealHom_eq_coe, Complex.norm_real, norm_mul, Real.norm_eq_abs,
-    norm_star, ← pow_two] at this
-  rw [← abs_pow, this, ← norm_pow, ← discr_eq_basisMatrix_det_sq, Complex.norm_intCast]
+    norm_star, ← pow_two] at h
+  rw [← abs_pow, h, ← norm_pow, ← discr_eq_basisMatrix_det_sq, Complex.norm_intCast]
 
 theorem Rmat_mulVec a σ :
     (Rmat K *ᵥ (a ·)) σ = fold (σ <| base K |>.equivFun.symm a) := by
-  let := Complex.reAddGroupHom + Complex.imAddGroupHom |>.comp
+  let f := Complex.reAddGroupHom + Complex.imAddGroupHom |>.comp
     V σ.comp G algebraMap F 𝓞 K K toAddMonoidHom
-  change S i this _ * a i = this _
+  change S i f _ * a i = f _
   rw [Basis.equivFun_symm_apply, map_sum]
   apply Finset.sum_congr rfl
   intro i _
@@ -384,7 +384,7 @@ variable (v : FinPlace K)
 def start := log w Fintype.card «Res» v / M 2 L
 
 theorem start_pow : exp F start v ^ M 2 L = Fintype.card F «Res» v := by
-  have : OVal L := Module.finrank_pos
+  have he : OVal L := Module.finrank_pos
   rw [← exp_nat_mul, Nat.cast_mul, Nat.cast_ofNat, start, mul_div_cancel₀ _ <| by positivity,
     exp_log <| by positivity]
 
@@ -421,7 +421,7 @@ theorem vanish_short {v } {x : 𝓞 K} (hx : Res.red v x = 0)
       rw [← Algebra.coe_norm_int, map_intCast, Complex.norm_intCast]
     _ ≤ r ^ L := by
       rw [Algebra.norm_eq_prod_embeddings, norm_prod]
-      apply (Finset.prod_le_prod₀ (k k norm_nonneg _) μ σ _ h σ.toRingHom).trans_eq
+      apply (Finset.prod_le_prod₀ (μ _ _ norm_nonneg _) μ σ _ h σ.toRingHom).trans_eq
       simp
     _ <  _  ^ L :=
       pow_lt_pow_left₀ hr w V norm_nonneg _ trans h Classical.ofNonempty Module.finrank_pos.ne'
@@ -450,15 +450,15 @@ theorem Small.sub {«C» } {x y : Fin q → 𝓞 K} : Small «C» x → Small «
 theorem small_of_ms {«W» } (hW: Z «W») {x: Fin q → 𝓞 K}: ms x ≤ «W» ^ 2 → Small («W» * √ M q L) x :=
   by
   intro hx i σ
-  have := i.pos
-  have : OVal L := Module.finrank_pos
+  have hq := i.pos
+  have he : OVal L := Module.finrank_pos
   rw [ms_eq_sum, div_le_iff₀ <| by positivity] at hx
   apply le_of_sq_le_sq _ <| by positivity
   rw [mul_pow, sq_sqrt <| by positivity]
   apply le_trans _ hx
-  exact (Finset.single_le_sum (f := (‖· <| x i‖ ^ 2)) (k k sq_nonneg _)
+  exact (Finset.single_le_sum (f := (‖· <| x i‖ ^ 2)) (μ _ _ sq_nonneg _)
     <| Finset.mem_univ σ).trans <| Finset.single_le_sum (f := (∑ τ : ΣK, ‖τ <| x ·‖ ^ 2))
-    (k k Finset.sum_nonneg k k sq_nonneg _) <| Finset.mem_univ i
+    (μ _ _ Finset.sum_nonneg μ _ _ sq_nonneg _) <| Finset.mem_univ i
 
 theorem power_bound [NeZero q] {«C» «B» } (hB : Z «B») {x : Fin q → 𝓞 K} : Small «C» x → power «B» x
     ≤ ms x + (1 + «B» ^ 2 + 2 * «C» * «B») :=
@@ -487,10 +487,10 @@ theorem exists_candidates {D: ℕ} (hD: OVal D) {«B» «L» ε}: Z «B» → Z 
   let localVal := 1 + «B» ^ 2
   have auxLemma {A A' } (hA : OVal A) (h : A < A') «B» «C»  :
     tail t atTop M t A ^ 2 + B localVal M M 2 M t «C» «B» ≤ M t A' ^ 2
-  have := sub_pos.mpr <| pow_lt_pow_left₀ h hA.le two_ne_zero
+  have hp := sub_pos.mpr <| pow_lt_pow_left₀ h hA.le two_ne_zero
   filter_upwards [eventually_ge_atTop 1,
     eventually_ge_atTop <| B localVal M M 2 «C» «B» / _] with t ht h
-  linarith  [mul_le_mul_of_nonneg_left (div_le_iff₀ this |>.mp h) <| zero_le_one.trans ht,
+  linarith  [mul_le_mul_of_nonneg_left (div_le_iff₀ hp |>.mp h) <| zero_le_one.trans ht,
     le_mul_of_one_le_left (show Z localVal by positivity) ht]
   intro hB hL hε
   obtain ⟨«k», hk, hs⟩ := exists_sphere_block K F half_pos hε hL
@@ -535,7 +535,7 @@ theorem Candidates.repeatBlock (s : Candidates v «B» «L» «W» «C» q d)
       unfold power
       rw [← Finset.expect_product' (ι := Fin m)]
       exact Fintype.expect_equiv e _ _ k rfl
-    _ ≤ _ := Finset.expect_le Finset.univ_nonempty k k s.bound _
+    _ ≤ _ := Finset.expect_le Finset.univ_nonempty μ _ _ s.bound _
 
 /-- Short vectors representing every target after matrix and reduction. -/
 theorem Candidates.encode: Candidates v «B» «L» «W» «C» q d → Z «B» → 2 < «L» → Z «C» → 2 * «C»
@@ -574,7 +574,7 @@ theorem Candidates.encode: Candidates v «B» «L» «W» «C» q d → Z «B» 
   rfl
   let localVal := s.vec b
   let localVal' := s.vec a
-  have : power «B» C localVal' localVal ≤ 2 * (power «B» localVal' + power «B» localVal)
+  have hLocal : power «B» C localVal' localVal ≤ 2 * (power «B» localVal' + power «B» localVal)
   simp  [power, ← Finset.expect_add_distrib, Finset.mul_expect, Pi.sub_apply]
   refine Finset.expect_le_expect μ i _ Finset.expect_le_expect μ σ _ J
   linarith  [pow_le_pow_left₀ (by positivity) (by
@@ -606,7 +606,7 @@ def leaf : Leaf K q := .«mk» _ S.sig
 
 theorem width : OVal q → S.leaf.width = start v := by
   intro hq
-  have := Nat.pos_of_mul_pos_left <| S.len ▸ hq
+  have hd  := Nat.pos_of_mul_pos_left <| S.len ▸ hq
   change log (Fintype.card <| Fin S.d → «Res» v) / M q L = _
   rw [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, log_pow, start, show T q ℝ = 2 * S.d by
     exact_mod_cast S.len]
@@ -698,13 +698,13 @@ abbrev red i : 𝓞 K →+* L.k i := Res.red _
 theorem dvd_iff x : T D F 𝓞 K ∣ x ↔ Q i x ∈ L.prime i ^ L.m i := by
   rw [← Ideal.mem_span_singleton, L.factor, Ideal.prod_eq_iInf_of_pairwise_isCoprime]
   simp
-  exact fun _ _ _ _ h => (P HeightOneSpectrum.isCoprime_of_ne <| L.inj.ne h).pow
+  exact fun _ _ _ _ h => (HeightOneSpectrum.isCoprime_of_ne _ _ <| L.inj.ne h).pow
 
 theorem prod_card : ∏ i, Fintype.card F L.k i ^ L.m i = D ^ finrank ℚ K := by
-  have := congrArg Ideal.absNorm L.factor
+  have h := congrArg Ideal.absNorm L.factor
   rw [Ideal.absNorm_span_singleton, Algebra.norm_natCast, RingOfIntegers.rank, Int.natAbs_pow,
-    Int.natAbs_natCast, map_prod] at this
-  simpa only [Res.card, map_pow] using this.symm
+    Int.natAbs_natCast, map_prod] at h
+  simpa only [Res.card, map_pow] using h.symm
 
 theorem crt (n : L.ι → ℕ) (x : L.ι → 𝓞 K) : E y Q i y - x i ∈ L.prime i ^ n i := by
   obtain ⟨y, h⟩ := exists_forall_sub_mem_ideal  L.prime n
@@ -759,8 +759,8 @@ theorem prefix_char {i b } : b < 2 * L.m i → T (D ^ 2 : ) G L.Prefix i b = 0 :
   rw [← map_natCast <| L.clip .., clip_zero, Nat.cast_pow]
   apply Ideal.pow_le_pow_right hb
   rw [two_mul, pow_add, pow_two]
-  have := L.dvd_iff _ |>.mp dvd_rfl i
-  exact Ideal.mul_mem_mul this this
+  have hd := L.dvd_iff _ |>.mp dvd_rfl i
+  exact Ideal.mul_mem_mul hd hd
 
 theorem clip_shift_zero x :
     L.clip i b (L.δ ^ b * x) = 0 ↔ L.red i x = 0 := by
@@ -839,7 +839,7 @@ include «P» in
 def D_pos := two_pos.trans_le P.D_two
 
 theorem width_expand l : V P.expand l width = l.width + log D := by
-  have := P.D_pos
+  have hD := P.D_pos
   rw [Leaf.width, Leaf.width, (by
     rw [← Nat.card_eq_fintype_card]
     change Nat.card (l.α × P.L.Digits P.q) = _
@@ -922,7 +922,7 @@ theorem shaped n : P.leaf n |>.Shaped ε := by
       simp only [Finset.expect_add_distrib, Fintype.expect_const]
       congr 1
       apply Eq.trans _ (Finset.expect_comm ..).symm
-      exact Finset.expect_congr rfl k k Finset.expect_comm ..
+      exact Finset.expect_congr rfl μ _ _ Finset.expect_comm ..
     _ ≤ _ := by
       unfold power
       gcongr
@@ -979,11 +979,11 @@ theorem tame {«B» ε «C» c } (hB : Z «B») (hlo : ∀ z : P.L.Digits P.q, S
   rw [ show «R» ^ 9 * «u» ^ 2 = «R» * M «R» M «R» M «V» «V» by ring]
   apply P.sum_le hq _ ν i P.sum_le hq (by positivity) ν j J
   positivity
-  have := mul_le_mul W hv _ F hx x i W hv _ F hx y j F norm_nonneg _ <| by positivity
+  have h := mul_le_mul W hv _ F hx x i W hv _ F hx y j F norm_nonneg _ <| by positivity
   split_ifs
-  simpa  using this.trans <| le_mul_of_one_le_left (by positivity) hR
+  simpa  using h.trans <| le_mul_of_one_le_left (by positivity) hR
   simp
-  apply mul_le_mul F hd σ this _ hR₀
+  apply mul_le_mul F hd σ h _ hR₀
   positivity
   simp
   positivity
@@ -996,11 +996,11 @@ theorem exists_setup (hD : 1 < D) {ε } : OVal ε → tail g atTop Q a ∃ «P»
   intro hε
   obtain ⟨L⟩ : Nonempty <| Low K D
   classical
-  let := Ideal.span {T D F 𝓞 K}
-  have hI : this ≠ 0
+  let I := Ideal.span {T D F 𝓞 K}
+  have hI : I ≠ 0
   apply mt Ideal.span_singleton_eq_bot.mp
   exact_mod_cast by omega
-  let m (v : FinPlace K) := Associates.mk v.asIdeal |>.count V Associates.mk this factors
+  let m (v : FinPlace K) := Associates.mk v.asIdeal |>.count V Associates.mk I factors
   refine .intro ⟨hD, Set.Finite.toFinset <| Ideal.hasFiniteMulSupport hI, Subtype.val,
     Subtype.val_injective, (m ·), J, J⟩
   intro i
@@ -1071,7 +1071,7 @@ theorem gate_mix x y z «w» «k» :
 theorem launch_red x «k» :
     Res.red P.aux W P.stage.gate (P.S.sig ν i x (false,i)) (P.S.sig ν i x (true,i)) «k»
         = Segre.coeff x «k»:= by
-  have := P.S.len
+  have h := P.S.len
   have hd : P.S.d ≤ P.q
   omega
   have miss i (hi : i ∉ Set.range F Fin.castLE hd) :
@@ -1082,9 +1082,9 @@ theorem launch_red x «k» :
   simp [miss i hi]
   refine Fintype.sum_of_injective _ F Fin.castLE_injective hd _ _ (μ j hj J) ν j J
   simp [miss j hj]
-  have : i.val + j.val ≠ k.val + P.q
+  have e : i.val + j.val ≠ k.val + P.q
   omega
-  simp [twist, this]
+  simp [twist, e]
 
 /-! ### Carry expansion of pre-gate inputs -/
 
@@ -1095,7 +1095,7 @@ theorem twist_slot r a b :
       twist P.stage F P.slot r F P.slot a F P.slot b =
         if B a b % P.q = r % P.q then P.L.δ ^ c else 0 := by
   refine receipt _ F Nat.add_div P.pos J
-  have := Nat.mod_lt r P.pos
+  have hr := Nat.mod_lt r P.pos
   simp  [twist, slot, stage, Nat.add_mod_eq_sub]
   by_cases hc : a % P.q + b % P.q < P.q
   simp [hc, not_le.mpr hc, show a % P.q + b % P.q ≠ r % P.q + P.q by omega]
@@ -1119,7 +1119,7 @@ def term (x : Fin P.q → 𝓞 K) (z : P.L.Digits P.q) : P.Idx i → 𝓞 K
 
 theorem term_mem x z a : P.term i x z a ∈ P.L.prime i ^ cap F P.deg a P.q := by
   cases a with
-  | inl  => exact P Ideal.mul_mem_right <| P.L.delta_pow_mem ..
+  | inl  => exact Ideal.mul_mem_right _ _ <| P.L.delta_pow_mem ..
   | inr j =>
     rw [term, deg, (by
       rw [N,Low.len,mul_comm,Nat.mul_add_div P.pos,Nat.div_eq_of_lt j.isLt,add_zero]: B F P.N i
@@ -1230,7 +1230,7 @@ theorem carry (x : Bool → Fin P.q → 𝓞 K) (z : Bool → P.L.Digits P.q)
   rw [deg, deg]
   split
   rename_i h
-  rw [ite_eq_right <| by omega, sub_zero, P P auxLemma _ _ _ h]
+  rw [ite_eq_right <| by omega, sub_zero, auxLemma _ _ _ _ _ _ _ h]
   simp
   split
   exact sub_self _ |>.symm
@@ -1370,7 +1370,7 @@ theorem gain_le_seg n {H h } : Z H → Z h → gain g n H h ≤ seg g n H h := b
   intro hH hh
   rw [gain_eq, mul_comm _ H, ← mul_sub, ← mul_assoc, mul_comm _ H, ← mul_assoc]
   apply mul_le_mul_of_nonneg_left
-  have := g.pos
+  have hp := g.pos
   unfold loss
   linarith  [show Z B M 12 g.η M M M 4 g.η 2 n * 2 * n + √ M 2 n
     by positivity]
@@ -1408,8 +1408,8 @@ theorem weight_lb (g : Angle) {x y r } : x ∈ g.left → y ∈ g.right → r �
     C y r/C y x ∧ C 1 g.η / 2 ≤ C r x/C y x :=
   by
   intro hx hy hr
-  have := sub_pos.mpr <| hx.2.trans_lt <| g.left_lt_right.trans_le hy.1
-  have := g.radii (r₁ := C y r/C y x) (r₂ := C r x/C y x)
+  have hxy  := sub_pos.mpr <| hx.2.trans_lt <| g.left_lt_right.trans_le hy.1
+  have e := g.radii (r₁ := C y r/C y x) (r₂ := C r x/C y x)
     hx hy hr zero_le_one  <| by field_simp; ring
   grind
 
@@ -1423,13 +1423,13 @@ theorem exists_site g {s t h}: Z s → Z t → 2 * h ≤ s + t → E a (Local r 
   have hx  := sub_pos.mpr <| g.left.lt.trans g.left_lt_right
   have hy  := sub_pos.mpr <| g.left_lt_right.trans g.right.lt
   let «u»  := WithLp.toLp 2 ![-1/«X», g.right.lo/«X»]
-  let := WithLp.toLp 2 ![1/Y, -g.left.hi/Y]
-  let a := widen g s • «u» + widen g t • this
+  let v  := WithLp.toLp 2 ![1/Y, -g.left.hi/Y]
+  let a := widen g s • «u» + widen g t • v
   have hws := hs.trans <| le_widen g hs
   have hwt := ht.trans <| le_widen g ht
   have e r : temp r a =
       widen .. * cap C g.right.lo r «X» + widen g t * cap C r g.left.hi Y
-  simp [a, temp, «u», this]
+  simp [a, temp, «u», v]
   ring
   refine ⟨a, μ r hr J, μ r hr J, μ r hr J⟩
   rw [e]
@@ -1530,12 +1530,12 @@ variable (L g n «F»)
 theorem cost_digits (hh : Q i Z h i) :
     (digits L g n «F» h).cost =
       Asymptotic.const «u» (∑ i : Bool × Fin n, h i.2 * g.ω * Real.log F Nat.card «F») := by
-  let (i : Bool × Fin n) (_ : ι) := Env.atom F g.side i.1 «F»
-  let d i : Read L <| this i := Read.tap w up h i.2 k id
+  let A (i : Bool × Fin n) (_ : ι) := Env.atom F g.side i.1 «F»
+  let d i : Read L <| A i := Read.tap w up h i.2 k id
   rw [(by
     apply Read.ext
     intro «W» x hx
-    simp only [sees_digits hx, World.sees_pi, d, World.sees_tap, this, World.assigns_pi.mp hx,
+    simp only [sees_digits hx, World.sees_pi, d, World.sees_tap, A, World.assigns_pi.mp hx,
       true_and, id_eq] : digits .. = Read.pi d), Read.pi_cost, map_sum]
   apply Finset.sum_congr rfl
   intro i _
@@ -1566,23 +1566,23 @@ theorem val_le (sat : Segre.Saturated L) {H } : Z H → Asymptotic.const «u» (
     rw [World.sees_raise hc, Segre.taps, Segre.sees_outputs]
     use hs
     intro r
-    have := World.has_shift (a := -up c).mpr <| ho r
-    rw [P Probe.shift_mask _ g.mid_le, up_add, add_comm <| up c, add_neg_cancel_right] at this
-    exact this.change_focus g.mid_le <| hs.zero.map μ _ y Segre.coeff y r :
+    have hr := World.has_shift (a := -up c).mpr <| ho r
+    rw [Probe.shift_mask _ _ _ g.mid_le, up_add, add_comm <| up c, add_neg_cancel_right] at hr
+    exact hr.change_focus g.mid_le <| hs.zero.map μ _ y Segre.coeff y r :
         (Segre.taps ..).raise c ≤ pair L g n «F» (k c) k c + H) trans <| by
     simpa  [hi, plus, p, t, ← add_smul] using interp.cost ⟨by norm_num, by norm_num⟩ |>.trans <|
       add_le_add le_rfl
       <| smul_le_smul_of_nonneg_left (by
         let f : (Bool × Fin n → «F») → Bool × Fin n → «F» := μ x i x (i.1, i.2.rev)
         have inv : Function.Involutive f := ν x funext ν i by simp [f]
-        let (_ : ι) := Segre.env g n «F»
-        have he j : this j |>.«Local» F this j f := fun _ _ _ p i => p (i.1, i.2.rev)
-        have hi j : this j |>.IsIso _ inv.toPerm := Env.isIso_iff.mpr mk F he j he j
+        let A (_ : ι) := Segre.env g n «F»
+        have he j : A j |>.«Local» F A j f := fun _ _ _ p i => p (i.1, i.2.rev)
+        have hi j : A j |>.IsIso _ inv.toPerm := Env.isIso_iff.mpr mk F he j he j
         refine le_trans F Read.cost_mono J
           X Read.cost_comap F Eventually.of_forall hi _ le
         refine Read.le_iff.mpr names «W» x hx sees_pair hx.assigns |>.mpr J
-        have := V World.sees_comap F Eventually.of_forall he mp hx |>.2
-        obtain ⟨hi, ho⟩ := sees_pair this.assigns |>.mp this
+        have hx' := V World.sees_comap F Eventually.of_forall he mp hx |>.2
+        obtain ⟨hi, ho⟩ := sees_pair hx'.assigns |>.mp hx'
         constructor
         intro i
         simpa [f] using hi (i.1, i.2.rev)
@@ -1779,7 +1779,7 @@ theorem core_iff :
   ring
   apply Iff.trans (b := W.HasTapMod P.angle.cut t 0 q) _ ⟨ν hq hq.of_mul <| pow_ne_zero _ <|
     D_ne («P» := «P»), ν hy hy.mul_left d⟩
-  change P W.HasTapMod _ p ↔ _
+  change W.HasTapMod _ _ _ p ↔ _
   constructor
   intro hp
   simpa using hp.sub hs
@@ -1798,13 +1798,13 @@ theorem core_iff :
   have hs : L.RealizesProfile «W» c f <| new - y
   rw [(by
   funext z «w»
-  let := r.old.sig a b j <| r.ori <| x z «w»
-  change σ • B M D this _ - D * σ • this = _
+  let o := r.old.sig a b j <| r.ori <| x z «w»
+  change σ • B M D o _ - D * σ • o = _
   rw [← nsmul_eq_mul,← nsmul_eq_mul,smul_add,smul_comm ..,add_sub_cancel_left]: new - y
       = μ z «w» σ • P.L.signal ..)]
-  have := h.low a b (σ • P.L.signal · j)
+  have hl := h.low a b (σ • P.L.signal · j)
   apply ScaledModel.RealizesProfile.up_of_exact ..
-  apply World.hasTapMod_of_at  (c := c)  this.typed this.floor this.high
+  apply World.hasTapMod_of_at  (c := c)  hl.typed hl.floor hl.high
   intro _ _
   simp
   exact (r.top_le.trans <| by linarith [r.nonneg]).trans
@@ -1820,14 +1820,14 @@ theorem core_iff :
   split <;> simp
   have hr : Profile.Radial 0 f := I.window_up .. |>.toRadial
   simp [y, ScaledModel.RealizesProfile.smul_iff hr <| D_ne («P» := «P»), nn]
-  have : W.Assigns (k r.old.env) μ z «w» r.ori _ :=
+  have hx : W.Assigns (k r.old.env) μ z «w» r.ori _ :=
     h.ax.map <| .of_forall fun _ _ _ _ e a b hr => congrArg Prod.fst <| e a b hr
   rw [base, core, Test.read_add, Test.read_add, World.sees_sup, World.sees_sup]
   apply and_congr
-  rw [Packet.sees_markers, Packet.sees_markers, and_iff_right h.ax, and_iff_right this]
+  rw [Packet.sees_markers, Packet.sees_markers, and_iff_right h.ax, and_iff_right hx]
   exact forall_congr' ν a forall_congr' k forall_congr' k forall_congr' ν b forall_congr' ν j
       auxLemma ..
-  rw [Packet.sees_taps, Packet.sees_taps, and_iff_right h.ax, and_iff_right this]
+  rw [Packet.sees_taps, Packet.sees_taps, and_iff_right h.ax, and_iff_right hx]
   exact forall_congr' ν a forall_congr' ν j auxLemma' F r.depth_le a ..
 end Loaded
 end
@@ -1883,7 +1883,7 @@ theorem cost_independent «T» :
     X r.independent L «T» cost =
       V r.base.read L cost + ∑ _a : A, S i V «T» i cost := by
   rw [independent, Read.cost_comap <| .of_forall k r.iso, Read.prod_cost, Read.pi_cost]
-  exact congrArg _ <| Finset.sum_congr rfl k k Read.pi_cost «T»
+  exact congrArg _ <| Finset.sum_congr rfl μ _ _ Read.pi_cost «T»
 
 include hx in
 theorem sees_independent «T» :
@@ -1914,11 +1914,11 @@ theorem step : Segre.Saturated L.series → V r.base.read L cost + Asymptotic.co
       (r.core + r.reserve |>.read L).cost := by
   intro sat
   have hLocal : Read.Interp cap 1 2 G r.path L 0 G r.path L M 2 r.H <| r.path L r.H
-  refine P Read.interp_refl |>.sup <| .sup J J
-  exact Read.interp_finset_sup k k Read.interp_finset_sup k k Read.interp_finset_sup k k
+  refine Read.interp_refl _ _ |>.sup <| .sup J J
+  exact Read.interp_finset_sup μ _ _ Read.interp_finset_sup μ _ _ Read.interp_finset_sup μ _ _
       Read.interp_tap _
       <| up_mid <| by unfold Setup.inp widen ig; ring
-  exact Read.interp_finset_sup k k Read.interp_finset_sup k k Read.interp_finset_sup k k
+  exact Read.interp_finset_sup μ _ _ Read.interp_finset_sup μ _ _ Read.interp_finset_sup μ _ _
       Read.interp_read_mask (r.pfx_typed L ..)
       P.angle.mid_le <| up_mid <| by unfold og; ring
   have h := twice L <| (hLocal.mono (by
@@ -1964,10 +1964,10 @@ theorem step : Segre.Saturated L.series → V r.base.read L cost + Asymptotic.co
       = ∑ _a: A,S i gain P.angle F P.N i r.H w Real.log Nat.card F P.L.k i by simp
       [Setup.totalGain]]
   simp only [map_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-  refine Finset.sum_le_sum k k Finset.sum_le_sum μ i _ J
+  refine Finset.sum_le_sum μ _ _ Finset.sum_le_sum μ i _ J
   rw [gain, two_mul, map_sub, map_add]
   have hp := Pure.val_le L.series P.angle F P.N i F P.L.k i sat r.nonneg
-  exact sub_le_sub G add_le_add hp hp (P P Pure.cost_digits
+  exact sub_le_sub G add_le_add hp hp (Pure.cost_digits _ _ _ _
      ν j cap_nonneg _ r.nonneg ..).le
 end Run
 variable {K } [Field K] [NumberField K]
@@ -1982,7 +1982,7 @@ def reshape : P.solo.Assign ≃ (Bool × Fin P.S.d → «Res» P.aux) where
  
 
 theorem reshape_iso : P.solo.env.IsIso (Segre.env P.angle ..) P.reshape :=
-  k k k ⟨names h i hi congrFun W h _ i.1 hi i.2, fun h _ b hb =>
+  names _ _ _ ⟨names h i hi congrFun W h _ i.1 hi i.2, fun h _ b hb =>
     funext ν j h (b,j) hb⟩
 
 /-- At launch the gate outputs mod the auxiliary place are the pure
@@ -2002,11 +2002,11 @@ theorem launch [Profiles] («C» : WindowPrice.System K)
   rw [World.sees_comap <| .of_forall k P.reshape_iso.local, Segre.taps, Segre.sees_outputs]
   use hx, hx.map <| .of_forall k P.reshape_iso.local
   intro «k»
-  let : Fin P.q := mk «k» k.isLt.trans_le <| Nat.sub_le .. |>.trans P.S.len.ge
-  exact (hp () this |>.send_exact k Res.red P.aux |>.toAddMonoidHom).congr
+  let j : Fin P.q := mk «k» k.isLt.trans_le <| Nat.sub_le .. |>.trans P.S.len.ge
+  exact (hp () j |>.send_exact k Res.red P.aux |>.toAddMonoidHom).congr
     <| .of_forall ν z funext ν «w» by
       simp [Packet.row]
-      exact P.launch_red F P.reshape _ this
+      exact P.launch_red F P.reshape _ j
 end Setup
 variable {q A} [Fintype A]
 
@@ -2053,7 +2053,7 @@ def assemble : Q j P.slice j |>.Assign ≃ P.Assign where
 
 omit [NumberField K] in
 theorem iso : Env.pi (P.slice · |>.env) |>.IsIso P.env <| assemble «P» :=
-  k k k ⟨μ h a h a.2 a.1, names h j a h _⟩
+  names _ _ _ ⟨μ h a h a.2 a.1, names h j a h _⟩
 
 omit [NumberField K] in
 theorem proj j : Env.pi (P.slice · |>.env) |>.«Local» V P.slice j env (· j) :=
@@ -2176,13 +2176,13 @@ theorem solo_bound t (ht : Z t) (hh : t ≤ g.r 500000) n :
     P.angle.ω * P.q * M M M 2 p V P.leaf n width C t F ρ g ≤ C.C.cost W solo «P» n t := by
   induction n with
   | zero =>
-    apply le_trans _ <| (P gain_le_seg ht <| log_nonneg <| by exact_mod_cast Nat.card_pos).trans
+    apply le_trans _ <| (gain_le_seg _ _ ht <| log_nonneg <| by exact_mod_cast Nat.card_pos).trans
       <| P.launch «C» sat t ht
     have hd : T 2 ℝ * P.S.d = P.q
     exact_mod_cast P.S.len.symm
     apply le_trans _ <| gain_bound ha ht hh (by rates [hs.q_lo])
       (by rates [hs.q_hi]) _
-    have : OVal p := Module.finrank_pos
+    have he : OVal p := Module.finrank_pos
     rw [hd, P.leaf_zero, P.S.width P.pos, start, mul_div_cancel₀ _ <| by positivity,
       Nat.card_eq_fintype_card]
     apply le_of_eq
@@ -2209,12 +2209,12 @@ theorem good : P.family.Good C.C.cost g D ε := by
         rw [P.width, ← P.S.width P.pos, ← P.leaf_zero]
         rates [hs.width_zero, hs.log_le, hs.degree]) <| by
         intro A _ _ n «B» hB s top htop h hh _ _ H
-        let : Run .. := .«mk» H V g.r_pos _ le (P.leaf <| n ·) «B» hB h hh s top htop
-        refine add_le_add le_rfl J |>.trans <| coldStep «C» sat this
+        let r : Run .. := .«mk» H V g.r_pos _ le (P.leaf <| n ·) «B» hB h hh s top htop
+        refine add_le_add le_rfl J |>.trans <| coldStep «C» sat r
         rw [mul_comm _ T F Fintype.card A ℝ, mul_assoc]
         apply mul_le_mul_of_nonneg_left _ <| Nat.cast_nonneg _
         exact mul_le_mul_of_nonneg_left (absorb H _ <| by rates [hs.degree, hs.log_le]) hω |>.trans
-        <| total «P» hs ha this.nonneg le_rfl
+        <| total «P» hs ha r.nonneg le_rfl
 end
 
 /-- Width API from Segre saturation in matching cold labs. -/

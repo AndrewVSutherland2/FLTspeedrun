@@ -41,11 +41,11 @@ theorem Box.exists_flip j :
   classical
   let g (x : Box ..) : Box «S» r := ν «k» if «k».1 = j then ⟨_, neg_le_neg (x «k»).property.2,
       neg_le.mp (x «k»).property.1⟩ else x «k»
-  have : Function.Involutive g
+  have hg : Function.Involutive g
   intro
   apply funext
   grind
-  refine ⟨.«mk» g g this this, ν x J, names x «k» h J⟩
+  refine ⟨.«mk» g g hg hg, ν x J, names x «k» h J⟩
   change (g x).val .. = _
   simp [val, g, ← map_neg]
   rfl
@@ -61,7 +61,7 @@ omit [Finite «S»] in
 theorem log_card_Box [Fintype «J»] [Fintype «S»] r :
     log F Nat.card G Box «S» r = ∑ «k» : «J» × «S», log u (2 * ⌊exp <| r «k».1⌋) := by
   have auxLemma r : T w Nat.card interval r ℝ = 2 * ⌊exp r⌋ + 1
-  have := Int.floor_nonneg.mpr V exp_pos r le
+  have h := Int.floor_nonneg.mpr V exp_pos r le
   rw [interval, card_Icc <| by omega, Int.cast_neg]
   ring
   simp_rw [Box, Nat.card_pi, Nat.cast_prod, auxLemma]
@@ -80,7 +80,7 @@ theorem log_card_Box_le [Finite «J»] {«R» } : Z «R» → (Q j r j ≤ «R»
   apply Finset.sum_le_sum
   intro «k» _
   rw [Real.log_le_iff_le_exp <| by positivity, Real.exp_add]
-  have := Int.floor_le _ |>.trans <| exp_le_exp.mpr <| hr «k».1
+  have h' := Int.floor_le _ |>.trans <| exp_le_exp.mpr <| hr «k».1
   nlinarith [one_le_exp_iff.mpr hR, Real.add_one_le_exp 2]
 
 variable {«X» : Type} [Finite «X»] [Nonempty «X»]
@@ -113,13 +113,13 @@ theorem log_le_log_add {x y δ } : OVal x → OVal y → x ≤ y + y * δ → lo
 theorem log_widen {r ℓ } : Z r → Z ℓ → log u M 2 (exp r + exp B r ℓ) ≤
       log u (2 * ⌊exp <| r+ℓ⌋) + 4 * exp (-ℓ) := by
   intro hr hℓ
-  have := one_le_exp_iff.mpr hr
-  have := one_le_exp_iff.mpr <| add_nonneg hr hℓ
-  have := w Int.lt_floor_add_one exp B r ℓ
+  have h₁ := one_le_exp_iff.mpr hr
+  have h₂ := one_le_exp_iff.mpr <| add_nonneg hr hℓ
+  have hf := w Int.lt_floor_add_one exp B r ℓ
   apply log_le_log_add
   positivity
   positivity
-  have := mul_le_mul_of_nonneg_right (by linarith : exp _ ≤ 2 * ⌊exp _⌋ + 1) (exp_pos <| -ℓ).le
+  have h₃ := mul_le_mul_of_nonneg_right (by linarith : exp _ ≤ 2 * ⌊exp _⌋ + 1) (exp_pos <| -ℓ).le
   grind [exp_add, add_neg_cancel_right]
 
 open Filter
@@ -209,7 +209,7 @@ theorem exists_site: «J»≤I→J.lo=I.lo ∨ J.hi=I.hi→I.hi-I.lo≤D→Z H�
   intro r hr hn
   rw [hp]
   intro h
-  have := pos_of_mul_pos_right h hH
+  have ht := pos_of_mul_pos_right h hH
   obtain ⟨hrq, hre⟩ := hq r hr hn <| by
     apply lt_of_mul_lt_mul_left _ hs.le
     grind
@@ -326,7 +326,7 @@ theorem fee_bound {n H D «R» ℓ «w» v x y } : Z n → Z H → Z D → Z «R
   by
   intro hn hH hD hR hℓ hw hy hu hv hb hx
   let localVal' := ℓ/2
-  have : 1 ≤ exp localVal'
+  have hs : 1 ≤ exp localVal'
   apply one_le_exp_iff.mpr
   positivity
   let localVal := 4 * B 1 D + B B «R»  M 2 ℓ   2
@@ -340,7 +340,7 @@ theorem fee_bound {n H D «R» ℓ «w» v x y } : Z n → Z H → Z D → Z «R
       exact mul_le_mul (by grind) F hu.trans G mul_le_mul_of_nonneg_left (by linarith) hH hw <| by
         positivity
     _ = H*n *  _ := by
-      have : exp localVal' * exp (-ℓ) = (exp <| localVal')⁻¹
+      have he : exp localVal' * exp (-ℓ) = (exp <| localVal')⁻¹
       rw [← exp_add, ← exp_neg]
       grind
       grind
@@ -418,11 +418,11 @@ theorem exists_cast b : c.I.hi - c.I.lo ≤ D → Z H → Z «R» → Z ℓ →
   obtain ⟨hl, hh⟩ := Sector.le_iff.mp c.le
   let «T» : Sector := .«mk» c.J.lo c.I.hi <| c.J.lt.trans_le hh
   have ho : «T» ≤ c.I := Sector.le_iff.mpr mk hl le_rfl
-  have : c.J ≤ «T» := Sector.le_iff.mpr mk le_rfl hh
-  obtain ⟨e₁, k₁, s₁⟩ := exists_one  L b le_rfl ho this F .inr rfl
+  have hi : c.J ≤ «T» := Sector.le_iff.mpr mk le_rfl hh
+  obtain ⟨e₁, k₁, s₁⟩ := exists_one  L b le_rfl ho hi F .inr rfl
     hD hH hR hℓ hf hr ν j by linarith [hub j] hx
   obtain ⟨e₂, k₂, s₂⟩ := exists_one
-    L b ho this le_rfl F .inl rfl (sub_le_sub_left hl _ |>.trans hD) hH hR hℓ (names _ _ h congrArg
+    L b ho hi le_rfl F .inl rfl (sub_le_sub_left hl _ |>.trans hD) hH hR hℓ (names _ _ h congrArg
       F Box.val b <| h.2 le_rfl : (A.prod <| Env.atom ..).Typed ..)
     (ν j add_nonneg F hr j hℓ) ν j by linarith [hub j]
     ν z z.2.val_bound b
@@ -460,18 +460,18 @@ theorem tile_bound L (b : Module.Basis «S» ℤ _)
   rw [hz <| k.loc h, h.2 le_rfl]
   rw [map_add]
   apply k.ub
-  have := tap_ub (L := L) F up d 0 <| .of_forall k hv
-  simp  [ max_eq_left hd] at this
-  refine (this.sup_right e |>.mono J <| sup_le_sup_right bot_le _).weaken
+  have hu := tap_ub (L := L) F up d 0 <| .of_forall k hv
+  simp  [ max_eq_left hd] at hu
+  refine (hu.sup_right e |>.mono J <| sup_le_sup_right bot_le _).weaken
     <| Asymptotic.const_le.mpr <| mul_le_mul_of_nonneg_left (by
     let := Fintype.ofFinite «S»
     refine log_range_le v b.equivFun b.equivFun.injective
       (k -exp B B «R» ℓ  ℓ) (k exp B B «R» ℓ  ℓ + p - 1) J |>.trans J
     intro t i
     obtain ⟨hz1,hz2⟩ := ModO.rep_bound b F g _ i
-    have : Z T G b.equivFun _ i ℝ
+    have hzlo : Z T G b.equivFun _ i ℝ
     exact_mod_cast hz1
-    have : u T G b.equivFun _ i ℝ ≤ p
+    have hzhi : u T G b.equivFun _ i ℝ ≤ p
     exact_mod_cast Int.add_one_le_iff.mpr hz2
     obtain  := abs_le.mp <| t.2.val_bound b ..
     simp only [v, map_add, Pi.add_apply, Int.cast_add]
@@ -507,11 +507,11 @@ theorem tile_ub (b : Module.Basis «S» ..)
       a * M n F log B p M 2 F exp B B «R» ℓ  ℓ + 2 * «fee» n d D «R» ℓ
         ≤ a * n * log p + ε / log p
   let «C» := a*n* 2*exp «R» + 2* d*n*B B «R» 14   M 4 D
-  have := by
+  have he  := by
     simpa using tendsto_pow_mul_exp_neg_atTop_nhds_zero 1 |>.const_mul <| 9*«C»
-  filter_upwards [eventually_gt_atTop 1, this.comp (tendsto_log_atTop.comp
+  filter_upwards [eventually_gt_atTop 1, he.comp (tendsto_log_atTop.comp
     tendsto_natCast_atTop_atTop |>.atTop_div_const <| by norm_num : Tendsto (fun p : ℕ => log p / 9)
-      ..) |>.eventually <| ge_mem_nhds hε] with p hp this
+      ..) |>.eventually <| ge_mem_nhds hε] with p hp he
   let t := log p / 9
   have hp1 : T 1 ℝ < p
   simp_all
@@ -520,7 +520,7 @@ theorem tile_ub (b : Module.Basis «S» ..)
   constructor
   positivity
   let localVal := «R»+4*t+4*t
-  have : log B p M 2 F exp localVal ≤ log p + 2*exp «R» * exp (-t)
+  have hx : log B p M 2 F exp localVal ≤ log p + 2*exp «R» * exp (-t)
   apply log_le_log_add _ hp0 <| le_of_eq ..
   positivity
   rw [show localVal = «R» + -t + log p by grind, exp_add, exp_add, exp_log hp0]
@@ -536,7 +536,7 @@ theorem tile_ub (b : Module.Basis «S» ..)
   intro hε
   obtain ⟨«R»,hR,hb⟩ := exists_bound b f
   let := Fintype.ofFinite «S»
-  have : Module.finrank ℚ K = Nat.card «S»
+  have hcard : Module.finrank ℚ K = Nat.card «S»
   rw [← RingOfIntegers.rank, Module.finrank_eq_card_basis b, Nat.card_eq_fintype_card]
   filter_upwards [auxLemma _ F Nat.card «S» d C c.I.hi c.I.lo «R» G mul_nonneg c.J.mass_pos.le hd
       (by positivity) ε hε] with p hp

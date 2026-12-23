@@ -274,7 +274,7 @@ theorem inl (d : Codec D) :
     c.sum d |>.Emits «w» «S» «k» ν x Sum.elim F q x 0 := by
   apply h.embed _ k Sum.inl_injective
   exact μ _ hf hf.inl
-  exact k k rfl
+  exact μ _ _ rfl
   simp
 
 /-- Separate charges on disjoint unions. -/
@@ -285,7 +285,7 @@ theorem sumElim {q' k' } : c.Emits «w» «S» «k» q → d.Emits «w» «S» k
   apply (h.inl d |>.add <| (by
     apply h'.embed _ k Sum.inr_injective
     exact μ _ hf hf.inr
-    exact k k rfl
+    exact μ _ _ rfl
     simp : c.sum d |>.Emits «w» «S» k' (Sum.elim 0 <| q' ·))).congr
   simp
 
@@ -295,7 +295,7 @@ theorem tag {«u» } : d.Easy «w» «S» «k» «u» →
     V d.prod c Emits «w» «S» «k» μ x a if a.1 = «u» x then q x a.2 else 0 :=
   by
   intro hu
-  apply h.embed (μ x a («u» x,a)) k k k congrArg Prod.snd
+  apply h.embed (μ x a («u» x,a)) names _ _ _ congrArg Prod.snd
   exact k hu.prod
   simp
   grind
@@ -311,7 +311,7 @@ theorem bound x a : X q x a natAbs ≤ «k» * eK «k» := by
 end Emits
 end Codec
 
-section -- support
+section support
 variable {«C» D : Type*}
 theorem load_eq_sum [Fintype «C»] (q : «C» → ℤ) : load q = S a if q a ≠ 0 then 1 else 0 := by
   rw [← Finset.sum_filter]
@@ -357,7 +357,7 @@ theorem load_sum_elim [Finite D] (q : «C» → ℤ) (q' : D → ℤ) :
   let := Fintype.ofFinite D
   simp only [load_eq_sum, Fintype.sum_sum_type]
   rfl
-end -- support
+end support
 
 namespace Soup.FastData
 variable {s} {A : Soup s} {«w» «k»}
@@ -425,13 +425,13 @@ theorem comp {d : Codec τ} {q f } : c.Emits «w» d.src «k» q → d.Easy «w�
     B M d.len l «k» (q <| f ·) :=
   by
   rintro ⟨I,_,hI,⟨r⟩⟩ hf
-  have := Nat.le_add_left «k» <| d.len*l
-  exact ⟨I,_,hI.trans this,⟨{
+  have hk := Nat.le_add_left «k» <| d.len*l
+  exact ⟨I,_,hI.trans hk,⟨{
     dst i s := r.dst ..
     amount i s := r.amount ..
     dst_easy i := r.dst_easy i |>.comp hf
     amount_easy i := r.amount_easy i |>.comp hf
-    small i s := r.mono this |>.small ..
+    small i s := r.mono hk |>.small ..
     spec s := r.spec _
   }⟩⟩
 
@@ -478,14 +478,14 @@ theorem ite {«P» } [DecidablePred «P»] (h : Test «w» «S» «k» «P»)
 include h in
 theorem neg : c.Emits «w» «S» M B «k» 2 B «k» 3 (-q ·) := by
   obtain ⟨I,_,hI,⟨r⟩⟩ := h
-  have : «k» ≤ B «k» 2*B «k» 3:= Nat.le_add_right .. |>.trans <| Nat.le_mul_of_pos_right _
+  have hk: «k» ≤ B «k» 2*B «k» 3:= Nat.le_add_right .. |>.trans <| Nat.le_mul_of_pos_right _
       <| by omega
-  exact ⟨I,_,hI.trans this,⟨{
+  exact ⟨I,_,hI.trans hk,⟨{
     dst := r.dst
     amount i s := -r.amount ..
-    dst_easy i := r.mono this |>.dst_easy i
+    dst_easy i := r.mono hk |>.dst_easy i
     amount_easy i := r.amount_easy i |>.neg «k» <| r.small i
-    small i s := by simp; exact r.mono this |>.small ..
+    small i s := by simp; exact r.mono hk |>.small ..
     spec s := by
       rw [r.spec s, ← Finset.sum_neg_distrib]
       apply Finset.sum_congr rfl
@@ -582,7 +582,7 @@ theorem Bit.sumElim {g } (h : Bit «w» a.src «k» f) (i : Bit «w» b.src l g)
   simp
   apply ((h.comp <| t.pull Subtype.val |>.getLeft ν s s.property).mono <| by simp).congr
   rintro ⟨x|y,h⟩ <;> simp at h; rfl
-  have (s : {s : α ⊕ β // ¬ s.isLeft}) : s.val.isRight
+  have hr (s : {s : α ⊕ β // ¬ s.isLeft}) : s.val.isRight
   grind
-  apply ((i.comp <| t.pull Subtype.val |>.getRight this).mono <| by simp).congr
+  apply ((i.comp <| t.pull Subtype.val |>.getRight hr).mono <| by simp).congr
   rintro ⟨x|y,h⟩ <;> simp at h; rfl

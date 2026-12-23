@@ -29,9 +29,9 @@ lemma eventual_cost_bend «μ» [Spectrum «μ»]: Radial a f → Radial a g →
   rcases lt_or_ge r l with h | h
   obtain ⟨hf', hg'⟩ := he mk hr h
   rw [hf', hg', sub_self, sub_self]
-  have := div_le_div_of_nonneg_left hk hl h
-  rw [max_eq_right <| hb.trans <| sub_le_sub F hf.le hr this,
-    max_eq_right <| hb.trans <| sub_le_sub F hg.le hr this, sub_sub_sub_cancel_right]
+  have hd  := div_le_div_of_nonneg_left hk hl h
+  rw [max_eq_right <| hb.trans <| sub_le_sub F hf.le hr hd,
+    max_eq_right <| hb.trans <| sub_le_sub F hg.le hr hd, sub_sub_sub_cancel_right]
 
 /-- Test representing profile `f` by probe `P`. The parameters are the
 bounding line, the scalar and its score, and the auxiliary floor. -/
@@ -57,12 +57,12 @@ lemma gap : b ≤ a → OVal s → (K b a 0 ⊔ K b h s).len - (K b a 0).len = (
   rw [sup_comm, ← q_floor hs.le hb]
   apply le_antisymm _ <| Probe.defect_mono le_rfl <| q_le_tap le_rfl hb le_rfl
   rw [defect_q_tap hs hb]
-  let := line b h s
-  have ht : Tendsto (cost L this <| line b a ·) (𝓝[>] 0)
-      <| 𝓝 <| cost L this k a
+  let localVal := line b h s
+  have ht : Tendsto (cost L localVal <| line b a ·) (𝓝[>] 0)
+      <| 𝓝 <| cost L localVal k a
   apply tendsto_cost _ <| radial_line hs
   filter_upwards [self_mem_nhdsWithin] with t ht
-  use radial_line ht |>.measurable, k k le_max_left ..
+  use radial_line ht |>.measurable, μ _ _ le_max_left ..
   intro r _
   apply Tendsto.max _ tendsto_const_nhds
   apply Tendsto.const_sub
@@ -99,7 +99,7 @@ lemma eventual_test_defect : Radial a f → Radial a g → OVal s → Score «L�
     eventual_cost_bend L F radial_line hs F .const _ hk.le,
     eventual_cost_bend L hf hg hk.le] with b hb hline he
   rintro «P» «R» ⟨«X», xl, xu, rfl, xp⟩ ⟨Y, yl, yu, rfl, yp⟩
-  rw [← pull_one, ← pull_one, P Probe.defect_pull_interval _ J xl xu yl yu,
+  rw [← pull_one, ← pull_one, Probe.defect_pull_interval _ _ _ J xl xu yl yu,
     ← Probe.defect_pull_interval  W sc «L» «S» c _ _ J xl xu yl yu, xp.defect yp, he]
   rw [← Probe.defect_of_ge <| Probe.pull_mono _ le_sup_left,
     upper_pull hs hc hk |>.defect <| lower_pull hc hk, hline, gap hb hs, cap_q hs]
@@ -122,12 +122,12 @@ lemma Cert.common :
       tail b atBot Test a f «P» h s c «k» b ∧ Test a g «R» h s c «k» b := by
   obtain ⟨h, s, c, «k», hs, hc, hk, hf⟩ := hf.test
   obtain ⟨h', t, d, j, ht, hd, hj, hg⟩ := hg.test
-  let := lt_min hs ht
-  refine ⟨max h h', _, _, _, this, hc.mul hd, add_pos hk hj, J⟩
+  let localVal := lt_min hs ht
+  refine ⟨max h h', _, _, _, localVal, hc.mul hd, add_pos hk hj, J⟩
   filter_upwards [hf, hg] with b hf hg
-  use hf.expand hc hd Res le_max_left this <| min_le_left ..
+  use hf.expand hc hd Res le_max_left localVal <| min_le_left ..
   rw [mul_comm, add_comm]
-  exact hg.expand hd hc Res le_max_right this <| min_le_right ..
+  exact hg.expand hd hc Res le_max_right localVal <| min_le_right ..
 
 lemma Cert.defect : P.defect «R» = p W cost L f g := by
   obtain ⟨h, s, c, «k», hs, hc, hk, he⟩ := hf.common hg
@@ -222,9 +222,9 @@ lemma Cert.res : Cert a f «P» → «J» ≤ I → Cert a f F P.res «J» := by
   rintro b ⟨«X», xl, xu, xa, xp⟩
   refine ⟨X.res «J», J, J, J, J⟩
   simpa [ res_q le_rfl hj] using Probe.res_mono hj xl
-  simpa [← res_q le_rfl hj, ← res_q hs.le hj,  P Probe.res_sup hj] using Probe.res_mono hj xu
-  rw [← xa, P Probe.res_sup hj, Probe.res_tap _ hj]
-  simpa [ P Probe.res_pull _ hj] using xp.res hj
+  simpa [← res_q le_rfl hj, ← res_q hs.le hj,  Probe.res_sup _ _ hj] using Probe.res_mono hj xu
+  rw [← xa, Probe.res_sup _ _ hj, Probe.res_tap _ hj]
+  simpa [ Probe.res_pull _ _ _ hj] using xp.res hj
 
 lemma Test.shift (hf : Test a f «P» h s c «k» b) (hs : OVal s) t :
     Test B a t (f · + t) w P.shift up t B h t s c «k» <| b + t := by
@@ -240,7 +240,7 @@ include hf
 lemma Cert.shift t : Cert B a t (f · + t) <| P.shift <| up t := by
   obtain ⟨h, s, c, «k», hs, hc, hk, he⟩ := hf.test
   use hf.radial.shift t, h + t, s, c, «k», hs, hc, hk
-  filter_upwards [(P tendsto_atBot_add_const_right tendsto_id : Tendsto (· - t)
+  filter_upwards [(tendsto_atBot_add_const_right _ _ tendsto_id : Tendsto (· - t)
     ..).eventually he] with b hb
   simpa   using hb.shift hs t
 
@@ -334,8 +334,8 @@ lemma approx_of_local : («p» k a) → (∀
   apply approx_of_countable «μ» hf «p» hsup _ (g · |>.property) _ hε
   intro r hr t ha ht
   obtain ⟨n, hn⟩ := mem_iUnion.mp <| hg <| show (r, t) ∈ s from receipt hr ha ht
-  have := interior_subset hn
-  use n, this
+  have hx := interior_subset hn
+  use n, hx
 end
 
 /-- A lower semicontinuous majorant arbitrarily close in defect. -/
@@ -403,8 +403,8 @@ lemma radial_tent (hs : OVal s) : Radial a <| line a b s ⊓ line a h (-s) := by
   apply radial_line hs |>.of_le
   simp only [Pi.inf_def, line, bend]
   fun_prop
-  exact k k le_min Res le_max_left <| le_max_left ..
-  exact k k min_le_left ..
+  exact μ _ _ le_min Res le_max_left <| le_max_left ..
+  exact μ _ _ min_le_left ..
 
 variable [Bose]
 /-- Tent functions in inverse-frequency coordinates. -/
@@ -430,20 +430,20 @@ lemma local_tent (hf' : LowerSemicontinuous f)
       tail x F 𝓝 r t ≤ j x := by
   intro hr ha ht
   obtain ⟨h, hh, hh'⟩ := exists_between ht
-  have := tendsto_inv₀ <| inv_ne_zero hr.ne'
-  simp at this
-  obtain ⟨δ, hd, hf'⟩ := Metric.eventually_nhds_iff.mp <| this.eventually <| hf' r _ hh'
+  have hi := tendsto_inv₀ <| inv_ne_zero hr.ne'
+  simp at hi
+  obtain ⟨δ, hd, hf'⟩ := Metric.eventually_nhds_iff.mp <| hi.eventually <| hf' r _ hh'
   let s := C h a / δ
   have hs : OVal s := div_pos w sub_pos.mpr ha.trans hh hd
   let j x := max a <| h - s * |x⁻¹ - r⁻¹|
   refine ⟨j, J, J, J⟩
-  have : j = line a (h + s * r⁻¹) s ⊓ line a (h - s * r⁻¹) (-s)
+  have he : j = line a (h + s * r⁻¹) s ⊓ line a (h - s * r⁻¹) (-s)
   funext
   simp only [j, line, bend, Pi.inf_apply]
-  rw [← sup_inf_left, abs_eq_max_neg, P mul_max_of_nonneg hs.le,
+  rw [← sup_inf_left, abs_eq_max_neg, mul_max_of_nonneg _ _ hs.le,
     ← min_sub_sub_left]
   ring_nf
-  exact ⟨_, _, _, hs, this⟩
+  exact ⟨_, _, _, hs, he⟩
   intro x hx
   apply max_le <| hf.le hx
   rcases lt_or_ge _ δ with hd' | hd'

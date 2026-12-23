@@ -66,7 +66,7 @@ theorem Sep.encodes_comap (h : b.Sep) (r : Y → «X») : b.comap r |>.Encodes r
   use V.comap r
   constructor
   simpa using comap_mono hb r
-  exact k k hV _ _
+  exact μ _ _ hV _ _ 
 theorem Sep.comap (h : b.Sep) {r : Y → «X»} (hr : Function.Injective r) :
     b.comap r |>.Sep := h.encodes_comap r |>.mono names _ _ e hr e
 theorem Sep.map (h : b.Sep) p : b.map p |>.Sep := Encodes.map h p
@@ -80,7 +80,7 @@ theorem sep_pi {I } [Fintype I] {Y : I → Type} [Q i Finite <| Y i]
     (S i V b i comap fun x : Q i Y i => x i).Sep := by
   apply encodes_pi
   intro i
-  rw [← P Finset.add_sum_erase <| Finset.mem_univ i]
+  rw [← Finset.add_sum_erase _ _ <| Finset.mem_univ i]
   exact h i |>.encodes_comap _ |>.add_right _
 
 theorem sep_view (h : V.Separates) : view L «V» |>.Sep :=
@@ -104,8 +104,8 @@ variable {L «X» Y}
 straight towards (1,0), then continuing vertically. We cut it off at
 the ray of temperature zero for slope `s`, and use the vertices. -/
 def Sector.rearSide (sign s : ℝ) : Finset Plane :=
-  let := (1 + max s 0)⁻¹
-  { !₂[sign * this, this - 1], !₂[sign * this, -s * this] }
+  let x := (1 + max s 0)⁻¹
+  { !₂[sign * x, x - 1], !₂[sign * x, -s * x] }
 
 def Sector.rear (I : Sector)  :=
   insert (up <| -1) <| Sector.rearSide 1 I.hi ∪ Sector.rearSide (-1) (-I.lo)
@@ -165,7 +165,7 @@ theorem FrameLE.mono {d d' } : b.FrameLE c d → d ≤ d' → b.FrameLE c d' :=
 theorem FrameLE.add_left {b c d } (h : b.FrameLE c d) (a : Body L «X») :
     a+b |>.FrameLE B a c d := by
   intro Y _ _ f s hs
-  simpa  [ add_assoc] using P h <| hs.add_right _
+  simpa  [ add_assoc] using h _ _ <| hs.add_right _
 
 theorem FrameLE.add_right {b c d } (h : b.FrameLE c d) (a : Body L «X») :
     b+a |>.FrameLE B c a d := by
@@ -228,9 +228,9 @@ theorem Fam.Sim.tpi [Fintype I] [CommRing K] {«R» } {t «u» : I → Fam K «X
   let (i : I) := Fintype.ofFinite V t i idx
   simp only [sim_iff] at h ⊢
   obtain ⟨f,hf⟩ := Classical.axiomOfChoice h
-  let := Fam.tpi «u»
-  let a i (p : V Fam.tpi t idx × this.idx) := (p.1 i, p.2 i)
-  have ha i : Fam.tpi t |>.lay.prod this.lay |>.«Local»
+  let localVal := Fam.tpi «u»
+  let a i (p : V Fam.tpi t idx × localVal.idx) := (p.1 i, p.2 i)
+  have ha i : Fam.tpi t |>.lay.prod localVal.lay |>.«Local»
       (t i |>.lay.prod _) <| a i := fun _ _ _ h => mk F h.1 i h.2 i
   use ν p ∏ i, f i G a i p, Layout.pure_prod μ i _ (hf i).1.pull <| ha i
   intro x y
@@ -246,15 +246,15 @@ theorem Body.gen_sum {L } [Fintype I] {b : I → Body L «X»} {t }
       simp
       apply zero_gen.reindex ⟨μ _ i isEmptyElim i, k (), Function.const _ rfl,
           k funext isEmptyElim⟩
-      exact k k k mk G Function.const _ isEmptyElim Function.const _ trivial
-      exact k k Fintype.prod_empty .. |>.symm
+      exact names _ _ _ mk G Function.const _ isEmptyElim Function.const _ trivial
+      exact μ _ _ Fintype.prod_empty .. |>.symm
     | inr hn =>
       let i := Classical.choice hn
       rw [Fintype.sum_eq_add_sum_subtype_ne ..]
       let localVal' := {j // j ≠ i}
       let t' := t i |>.tmul <| Fam.tpi fun j : localVal' => t j
-      let := Fam.tpi t
-      have hs : this.Sim L.int t' ∧ t'.Sim ..
+      let localVal := Fam.tpi t
+      have hs : localVal.Sim L.int t' ∧ t'.Sim ..
       apply Fam.sim_equiv <| Equiv.piSplitAt ..
       intro a p q
       use ν h ⟨h i, (h ·)⟩
@@ -342,13 +342,13 @@ theorem antitone_of_convex_bdd {f : ℝ → ℝ} : ConvexOn ℝ Set.univ f → a
   rcases hxy.eq_or_lt with rfl | h
   rfl
   obtain ⟨«M»,hM⟩ := hb
-  have := by
+  have hq  := by
     apply ge_of_tendsto <| tendsto_const_nhds (x := «M» - f y).div_atTop <|
-      P tendsto_atTop_add_const_right tendsto_id
+      tendsto_atTop_add_const_right _ _ tendsto_id
     filter_upwards [hM, eventually_gt_atTop y] with z hz hyz
     exact hf.slope_mono_adjacent trivial trivial h hyz |>.trans <|
       div_le_div_of_nonneg_right G sub_le_sub_right hz _ <| sub_nonneg.mpr hyz.le
-  rwa [div_le_iff₀ <| sub_pos.mpr h, zero_mul, sub_nonpos] at this
+  rwa [div_le_iff₀ <| sub_pos.mpr h, zero_mul, sub_nonpos] at hq
 
 variable {«X» Y} [Finite «X»]
 theorem Body.taps_eq_sum L s (f : «X» → Y) :
@@ -373,7 +373,7 @@ theorem Body.stage_convex [Costs] (b : Body L «X») «R» :
     ConvexOn ℝ Set.univ ν r X b.backed «R» r ord - r * R.base := by
   use convex_univ
   intro x _ y _ s t hs ht he
-  have : s = 1-t
+  have hst : s = 1-t
   linarith
   subst s
   apply sub_le_sub_right (Costs.ord_slide (by

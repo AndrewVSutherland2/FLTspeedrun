@@ -80,12 +80,12 @@ theorem value_eq [Fintype <| Index b] : value A x = ∏ p, slot A F x p := by
   exact Subsingleton.elim ..
 
 theorem value_finOrder : IsOfFinOrder <| value A x :=
-  Finset.prod_induction _ IsOfFinOrder (k k IsOfFinOrder.mul)
-    (by simp) k k slot_finOrder ..
+  Finset.prod_induction _ IsOfFinOrder (μ _ _ IsOfFinOrder.mul)
+    (by simp) μ _ _ slot_finOrder ..
 
 theorem value_integral : IsIntegral ℤ <| value A x :=
-  P Finset.prod_induction (k k IsIntegral.mul)
-    isIntegral_one k k slot_integral ..
+  Finset.prod_induction _ _ (μ _ _ IsIntegral.mul)
+    isIntegral_one μ _ _ slot_integral ..
 
 @[simp] theorem norm_embedding_value (σ : A →+* ℂ) (x : Seed b) : ‖σ <| value A x‖ = 1 :=
   V σ.toMonoidHom.isOfFinOrder Res value_finOrder norm_eq_one
@@ -111,7 +111,7 @@ theorem tends_log_card : Tendsto (ν b log w Nat.card Seed b / b) atTop <| 𝓝 
     have hd : 1 ≤ d
     unfold d; exact_mod_cast hd
     unfold Seed
-    rw [Nat.card_pi, Nat.cast_prod, log_prod k k Nat.cast_ne_zero.mpr Nat.card_pos.ne']
+    rw [Nat.card_pi, Nat.cast_prod, log_prod μ _ _ Nat.cast_ne_zero.mpr Nat.card_pos.ne']
     refine le_trans (b := S _ 2 * d * d) (Finset.sum_le_sum μ i _ J) J
     rw [Nat.card_fin, q, Nat.cast_pow, log_pow, Nat.cast_add, Nat.cast_one]
     apply mul_le_mul_of_nonneg _ (V log_le_self F Nat.cast_nonneg _ trans <| by

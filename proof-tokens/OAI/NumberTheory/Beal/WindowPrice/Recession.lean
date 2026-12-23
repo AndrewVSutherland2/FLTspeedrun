@@ -115,9 +115,9 @@ lemma ok_limit (t' : ℕ → Test K «E») (h : Q n F.OK <| t' n) τ
     F price V F.lab i testPrice_at F price F.cold
     <| .of_forall ν n h n |>.same i <| htaps n ht
   intro g hg
-  have := lim F.cold 0 hg
-  simp  [discount_zero] at this
-  simpa [mul_add] using tendsto_nhds_unique_of_eventuallyEq this
+  have hx := lim F.cold 0 hg
+  simp  [discount_zero] at hx
+  simpa [mul_add] using tendsto_nhds_unique_of_eventuallyEq hx
     (price F.cold |>.const_mul g) <| .of_forall ν n h n |>.hom hg
   intro v κ hk ht
   simpa using le_of_tendsto_of_tendsto' F price G F.warm v hk F price F.cold
@@ -245,7 +245,7 @@ include hb
 def mix hs  (h : Test.Mix C 1 s s x y z) :=
   hb.cost_interp hs ν L (by
     induction h with
-    | zero => exact P Read.interp_refl
+    | zero => exact Read.interp_refl _ _
     | run h => simpa  using Cmd.interp_read L _ hs h
     | add _ _ hx hy => simpa using hx.sup hy : Read.Interp s F x.read L F y.read L <| z.read L)
 theorem continuous_cost {t : ℝ → Test K A} (ht : ∀ x y s, s ∈ Set.Icc 0 1 →
@@ -255,10 +255,10 @@ theorem continuous_cost {t : ℝ → Test K A} (ht : ∀ x y s, s ∈ Set.Icc 0 
     continuousOn_univ.mp <| h.continuousOn isOpen_univ
   use convex_univ
   intro x _ y _ a s ha hs h
-  have : s ∈ Set.Icc _ 1 := mk hs by linarith
+  have hs' : s ∈ Set.Icc _ 1 := mk hs by linarith
   obtain rfl : a = 1-s
   linarith
-  exact hb.mix this <| ht x y s this
+  exact hb.mix hs' <| ht x y s hs'
 end TestPrice.At
 
 theorem Test.read_scale_zero_of [L.WindowLaws] : (x.All ν «w» w.slope v κ = 0) →
@@ -267,7 +267,7 @@ theorem Test.read_scale_zero_of [L.WindowLaws] : (x.All ν «w» w.slope v κ = 
   induction x using Test.induct2 <;> simp_all
 
 theorem Test.Pure.read_scale_zero [L.WindowLaws] (hx : x.Pure) : Test.read L F x.scale 0 = ⊥ :=
-  Test.read_scale_zero_of L fun _ _ _ h => Win.slope_one (P hx _ h).1
+  Test.read_scale_zero_of L fun _ _ _ h => Win.slope_one (hx _ _ _ h).1
 theorem Test.read_scale_zero (L : ScaledModel v 0) [L.WindowLaws] (x : Test K A) :
     Test.read L F x.scale 0 = ⊥ := Test.read_scale_zero_of L fun _ _ _ _ => Win.slope_zero _
 
@@ -297,7 +297,7 @@ theorem recession {x y z : Test K A} : Test.Mix 1 1 x y z → X P.W v κ cost z 
       Read.Interp cap 1 2 F m.read L F (y.scale <| 2 * t⁻¹).read L <| r.read L
   induction h with
   | zero =>
-    use 0, k k ⟨0, by simp, k Read.interp_refl _ _,
+    use 0, μ _ _ ⟨0, by simp, k Read.interp_refl _ _,
       k Read.interp_refl _ _⟩
   | @run c a b  =>
     cases c with
@@ -314,8 +314,8 @@ theorem recession {x y z : Test K A} : Test.Mix 1 1 x y z → X P.W v κ cost z 
       linarith
     | win «w» D =>
       let «u» := {«w» with d := 1, ne := one_ne_zero, tau := 0, nonneg := le_rfl}
-      let := a + w.slope v κ / D.lo
-      use Test.win «u» D <| 2*this, μ t ht ⟨Test.win «u» D <| this+t⁻¹*b, by simp [«u»], J, J⟩
+      let q := a + w.slope v κ / D.lo
+      use Test.win «u» D <| 2*q, μ t ht ⟨Test.win «u» D <| q+t⁻¹*b, by simp [«u»], J, J⟩
       intro L
       simp  [ Win.slope_one («w» := «u») rfl]
       apply w.interp_read_top L mk ht.1.le ht.2
@@ -347,11 +347,11 @@ theorem recession {x y z : Test K A} : Test.Mix 1 1 x y z → X P.W v κ cost z 
     nhdsWithin_le_nhds (s := Set.Ioi 0)
   filter_upwards [Ioc_mem_nhdsGT <| zero_lt_one] with t ht
   obtain ⟨r, hr, hw, hc⟩ := hm t ht
-  have := ht.1
-  have := P.dom v hκ hr |>.trans <| P.C_transfer.cost_interp (by norm_num) hc
-  rw [P.C_scale <| by positivity] at this
+  have ht' := ht.1
+  have h' := P.dom v hκ hr |>.trans <| P.C_transfer.cost_interp (by norm_num) hc
+  rw [P.C_scale <| by positivity] at h'
   apply P.W_transfer v hκ |>.cost_interp ⟨ht.1.le, ht.2⟩ hw |>.trans
-  apply add_le_add_right G mul_le_mul_of_nonneg_left this ht.1.le _ |>.trans_eq
+  apply add_le_add_right G mul_le_mul_of_nonneg_left h' ht.1.le _ |>.trans_eq
   grind
 
 theorem recession_scale {s } (hs : s ≤ 1) (t : Test K A) :

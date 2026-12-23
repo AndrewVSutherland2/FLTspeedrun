@@ -54,8 +54,8 @@ def index q (hq : summary f = q) : Fin n ≃o {a // q a ≠ 0} := by
   let g i : {a // q a ≠ 0}
   use f i |>.1
   rw [← hq, hf.read]; exact hf.1 i
-  have : StrictMono g := names _ _ h hf.2 h
-  apply this.orderIsoOfSurjective
+  have hg : StrictMono g := names _ _ h hf.2 h
+  apply hg.orderIsoOfSurjective
   intro a; by_contra hn
   apply a.property
   rw [← congrFun hq a.val]
@@ -66,10 +66,10 @@ end
 theorem unique {g } (hf : Sorted f) (hg : Sorted g)
     (he : summary f = summary g) : f = g := by
   funext i
-  have : (f i).1 = (g i).1 := congrArg (· i |>.val) (Subsingleton.elim .. : hf.index _ he
+  have e : (f i).1 = (g i).1 := congrArg (· i |>.val) (Subsingleton.elim .. : hf.index _ he
     = hg.index _ rfl)
-  refine Prod.ext this <| Subtype.ext J
-  rw [← hf.read, ← hg.read, he, this]
+  refine Prod.ext e <| Subtype.ext J
+  rw [← hf.read, ← hg.read, he, e]
 end Sorted
 
 theorem exists_sorted [Finite «C»] q : load q = n → (Q a V q a natAbs ≤ eK b) → ∃ f : Fin n →
@@ -127,14 +127,14 @@ theorem emits_extra {σ «w» «k» D } {f : σ → ℤ}
         M B «k» 2 B «k» 3 ν a extra «u» F f a <| -f a :=
   by
   intro hu hf hb
-  have : «k» ≤ B «k» 2*B «k» 3:= Nat.le_add_right .. |>.trans <| Nat.le_mul_of_pos_right _
+  have h: «k» ≤ B «k» 2*B «k» 3:= Nat.le_add_right .. |>.trans <| Nat.le_mul_of_pos_right _
       <| by omega
   refine .dense J J J
   rintro (_|_|_)
   exact .const _
   exact hf.neg _ hb
-  exact hf.mono this
-  rintro a (_|_|_) <;> apply le_trans _ <| Nat.pow_le_pow_right (by decide) this
+  exact hf.mono h
+  rintro a (_|_|_) <;> apply le_trans _ <| Nat.pow_le_pow_right (by decide) h
   assumption
   rw [extra, Int.natAbs_neg]; exact hb a
   exact hb a
@@ -250,9 +250,9 @@ theorem load_emit j v : load F A.publicSum G A.emit j v = j.length := by
 
 theorem emit_ne j v : A.emit j v = 0 → False := by
   intro e
-  have := A.load_emit j v
-  rw [e, map_zero, load_zero] at this
-  exact Nat.succ_ne_zero _ this.symm
+  have h := A.load_emit j v
+  rw [e, map_zero, load_zero] at h
+  exact Nat.succ_ne_zero _ h.symm
 
 theorem faithful : Jobs.Faithful Capsule.key A.key A.emit where
   tagged _ v := v.property.2.2.1
@@ -261,11 +261,11 @@ theorem faithful : Jobs.Faithful Capsule.key A.key A.emit where
     obtain ⟨r, hr⟩ := Multiset.exists_mem_of_ne_zero <| A.emit_ne i v
     refine ((by
       intro hi hj hk he
-      have := Fin.ext <| Nat.succ.inj (by rw [← A.sorted_load hi, he, A.sorted_load hj] :
+      have hn  := Fin.ext <| Nat.succ.inj (by rw [← A.sorted_load hi, he, A.sorted_load hj] :
           i.length =
         j.length)
       rcases i
-      cases hk; cases this
+      cases hk; cases hn
       let := A.publicCodec.order
       exact congrArg _ <| Sparse.Sorted.unique hi hj he : A.Sorted i → A.Sorted j → i.key = j.key →
           A.summary i     = A.summary j → i = j) v.property.1 w.property.1 (v.property.2.2.1 _ hr
@@ -320,7 +320,7 @@ theorem val_eq x :
   have hread j : A.group m F e j = A.emit .. := A.faithful.read hd ..
   simpa only [hread, A.load_emit] using hle
   unfold Soup.val
-  rw [A.faithful.tally A.term _ F A.Allowed x (k k True)
+  rw [A.faithful.tally A.term _ F A.Allowed x (μ _ _ True)
     (fun m h «k» hk => by
       let g := Jobs.fiber A.key m «k»
       have hg  := A.small.group x m h «k»
@@ -401,8 +401,8 @@ theorem packet_fast : A.packetCodec.Fast F width s <| s.B <| 10^225 :=
 
 /-- Serialize the key again for each packet, padding with zeros. -/
 def word «k» p   :=
-  let := A.data.key.prod A.packetCodec
-  this.patch F this.intoFin (by
+  let c := A.data.key.prod A.packetCodec
+  c.patch F c.intoFin (by
     apply A.data.key_fast.prod A.packet_fast |>.mono
     diag_bound s : A.data.key.prod A.packetCodec |>.Fast F width s <| tape s).len_le («k», p)
 
@@ -411,8 +411,8 @@ theorem word_easy {σ «w» r «S» «k» } {p : σ → A.Packet}
     Bit «w» «S» r ν x A.word F «k» x F p x i := hk.prod hp |>.patch ..
 
 def bits (j : A.Job) t   :=
-  let := terminal _ |>.symm t
-  A.word j.key F j.packets this.1 this.2
+  let sb := terminal _ |>.symm t
+  A.word j.key F j.packets sb.1 sb.2
 
 theorem bits_terminal j i b :
     A.bits j G terminal j.index (i, b) = A.word j.key F j.packets i b := by simp [bits]

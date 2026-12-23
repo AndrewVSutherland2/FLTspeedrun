@@ -30,7 +30,7 @@ theorem bandAt_hi «B» j :
   simp [bandAt]
 
 @[simp] theorem ratio_scale «B» d hd : ratio G B.scale d hd = ratio «B» := by
-  simp [ratio, P mul_div_mul_left hd.ne']
+  simp [ratio, mul_div_mul_left _ _ hd.ne']
 
 @[simp] theorem bandAt_scale «B» d hd j :
     bandAt G B.scale d hd j = X bandAt «B» j scale d hd := by
@@ -116,7 +116,7 @@ theorem radial_listen (ha : Z a) (hd : Z d) (hf : Radial 0 f) : Radial 0 <| list
   hf.of_le
     w measurable_const.max hf.measurable.sub w measurable_const.add measurable_const.div
         measurable_id'
-    (k k le_max_left ..)
+    (μ _ _ le_max_left ..)
     μ _ hr max_le F hf.le hr
       <| sub_le_self _ <| add_nonneg ha <| div_nonneg hd hr.le
 
@@ -155,7 +155,7 @@ theorem measurable_resid : Measurable c.resid := c.measurable_full.sub c.measura
 end
 
 theorem le_lid {r y } (h : Q j y ≤ c.line j r) : y ≤ c.lid r :=
-  P Finset.le_inf' μ j _ h j
+  Finset.le_inf' _ _ μ j _ h j
 theorem pivot_aux r : E n c.lid r = c.line G Fin.ofNat _ n r := by
   obtain ⟨j, _, hj⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty (c.line · r)
   use j.val
@@ -188,7 +188,7 @@ variable {c} (h : c.Valid) {r}
 include h
 theorem line_nonneg (hr : OVal r) j : Z c.line j r :=
   add_nonneg F h.level j <| div_nonneg F h.slope j hr.le
-theorem radial_full : Radial 0 c.full := P Radial.hinge h.Q
+theorem radial_full : Radial 0 c.full := Radial.hinge _ _ h.Q
 theorem radial_cap : Radial 0 c.cap :=
   h.radial_full.of_le c.measurable_cap
     (μ r hr le_min F c.full_nonneg r <| c.le_lid <| h.line_nonneg hr)
@@ -202,7 +202,7 @@ theorem radial_resid : Radial 0 c.resid :=
 theorem listen_full (hr : OVal r) j :
     listen F c.level j F c.slope j c.full r =
       max 0 C C c.H F c.level j cap B c.Q F c.slope j r := by
-  have : Z c.level j + c.slope j / r := h.line_nonneg hr j
+  have hl : Z c.level j + c.slope j / r := h.line_nonneg hr j
   grind [listen, full]
 
 theorem radial_pay j : Radial 0 <| c.pay j := radial_split h.radial_full <| measurableSet_eq_fun
@@ -220,7 +220,7 @@ theorem sum_savings : OVal r → S j (listen F c.level j F c.slope j c.full r -
       listen F c.level j F c.slope j F c.comp j r) = c.resid r := by
   intro hr
   rw [Finset.sum_eq_single_of_mem F c.pivot r <| Finset.mem_univ _]
-  have := h.line_nonneg hr <| c.pivot r
+  have hl := h.line_nonneg hr <| c.pivot r
   rw [resid, «cap»,  lid_eq]
   grind [listen, comp, line]
   grind [listen, comp]
@@ -324,7 +324,7 @@ theorem induct {«P» : TapList «X» → Prop} t (zero : «P» 0)
     (add : R s t «P» s → «P» t → «P» B s t) : «P» t := by
   induction t using Multiset.induction_on with
   | empty => assumption
-  | cons b t ih => exact P add Res ask ih
+  | cons b t ih => exact add _ _ Res ask ih
 end TapList
 
 /--

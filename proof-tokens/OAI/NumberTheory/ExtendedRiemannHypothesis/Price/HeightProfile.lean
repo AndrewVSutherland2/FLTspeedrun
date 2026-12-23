@@ -20,21 +20,21 @@ The cap argument recovers its label widths over the number field itself. -/
 theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
     K [Field K] [NumberField K] : ∃ H : ColdPrice K, H.height := by
   obtain ⟨«P», metric, hom, fence⟩ := hp K
-  have (s : Finset Plane) (hs : s.Nonempty) := (by
+  have widths (s : Finset Plane) (hs : s.Nonempty) := (by
     intro a b
     apply P.overhead_pair .. |>.trans
     rw [metric] : Flat.Tight P.overhead).overhead P.asPrice hs
   let H : ColdPrice K := {
     toFlexPrice := P.flex
-    width_nonneg s hs := this s hs ▸ P.asPrice.width_nonneg _ hs
+    width_nonneg s hs := widths s hs ▸ P.asPrice.width_nonneg _ hs
     width_singleton a := by
-      simpa  [← this ..] using P.asPrice.width_singleton _
-    direct hs hL h := this _ hs ▸ P.asPrice.direct hs hL h
+      simpa  [← widths ..] using P.asPrice.width_singleton _
+    direct hs hL h := widths _ hs ▸ P.asPrice.direct hs hL h
     hom := by
       intro «X» _ L «T» a ha
       rcases eq_or_ne «T» 0 with rfl | hT
       simp
-      rw [P P.val_of_ne <| Raw.obj_ne.mpr hT, P P.val_of_ne <| Raw.obj_ne.mpr hT,
+      rw [P.val_of_ne _ _ <| Raw.obj_ne.mpr hT, P.val_of_ne _ _ <| Raw.obj_ne.mpr hT,
         scaleBot_coe, ← mul_assoc]
       exact congrArg (ν x (↑x * Real.log 2 : WithBot ℝ)) <| hom a ha.le X Raw.of L «T» obj
   }
@@ -66,7 +66,7 @@ theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
     rwa [LocalBound, unit]
     simp
     intro nz
-    rw [P P.val_of_ne nz, WithBot.coe_le_coe, WithBot.coe_eq_coe.mp <| H.val_eq_real L
+    rw [P.val_of_ne _ _ nz, WithBot.coe_le_coe, WithBot.coe_eq_coe.mp <| H.val_eq_real L
       hT |>.symm.trans
     <| P.val_of_ne L «T» <| Raw.obj_ne.mpr hT] at hz
     apply le_of_mul_le_mul_right _ hp

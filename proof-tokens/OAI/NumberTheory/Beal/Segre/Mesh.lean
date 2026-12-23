@@ -74,13 +74,13 @@ lemma Fits.energy (h: M.Fits g D t) K {«w»}: Radial 0 «w» → (Local z K z �
   by
   intro hw _ x hx y hy z hz r₁ r₂ r h₁ h₂ hr hadd hs
   unfold residual G2
-  rw [P mul_max_of_nonneg hr.le, mul_zero, max_le_iff]
-  have : Z r₁ * M 2 F M.G r₁ + r₂ * M 2 F M.G r₂ :=
+  rw [mul_max_of_nonneg _ _ hr.le, mul_zero, max_le_iff]
+  have hn : Z r₁ * M 2 F M.G r₁ + r₂ * M 2 F M.G r₂ :=
     add_nonneg G mul_nonneg h₁ G mul_nonneg zero_le_two Res roof_nonneg
       <| mul_nonneg h₂ <| mul_nonneg zero_le_two <| roof_nonneg ..
-  use this
+  use hn
   unfold «F»
-  have := mul_nonneg hr.le <| hw.le hr
+  have hw0  := mul_nonneg hr.le <| hw.le hr
   rcases roof_choice M.h .. with he | ⟨j,he⟩
   nlinarith
   have hh : 2 * M.e j ≤ 2 * _ + r * «w» r
@@ -102,8 +102,8 @@ lemma gain_ge  (A : Band) c
   classical
   let p j r := M.e j * load M.h M.s j r
   have hp j : Integrable F p j logHaar :=
-    (P Segre.exposure M.inj j F M.hpos j <| M.spos j).1.const_mul _
-  have hn j {r } hr : Z p j r := mul_nonneg F M.enonneg j <| P load_nonneg _ hr
+    (Segre.exposure _ _ M.inj j F M.hpos j <| M.spos j).1.const_mul _
+  have hn j {r } hr : Z p j r := mul_nonneg F M.enonneg j <| load_nonneg _ _ _ hr
   calc
     _ = ∫ r, (A : Set ℝ).indicator .. ∂logHaar := by
         rw [integral_indicator A.measurableSet, setIntegral_const, A.logHaar_real, smul_eq_mul]

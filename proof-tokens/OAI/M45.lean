@@ -30,7 +30,7 @@ abbrev map (f : Plane → Plane) : Fam K «X» := .«mk» t.idx F t.lay.map f t.
 
 /-- Change coefficients. -/
 abbrev mapCoeff (f : K → K') : Fam K' «X» := .«mk» t.idx t.lay μ x i f <| t.coeff x i
-abbrev unit K «X» [One K] : Fam K «X» := receipt Unit Res .subsingle k k 1
+abbrev unit K «X» [One K] : Fam K «X» := receipt Unit Res .subsingle μ _ _ 1
 
 /-- Place a list of observations, indexed by `I`, at a single site. -/
 abbrev atom [Finite I] (a: Plane) (f : I → «X» → K) : Fam K «X» := receipt I G .atom a I μ x i f i x
@@ -76,9 +76,9 @@ theorem Sim.trans : t.Sim «R» «u» → u.Sim «R» v → t.Sim «R» v := by
   rw [sim_iff] at h «k» ⊢
   obtain ⟨f, hf, e⟩ := h
   obtain ⟨g, hg, e'⟩ := «k»
-  let := (t.idx × v.idx) × u.idx
-  let a (p : this) := (p.1.1, p.2)
-  let b (p : this) := (p.2, p.1.2)
+  let localVal := (t.idx × v.idx) × u.idx
+  let a (p : localVal) := (p.1.1, p.2)
+  let b (p : localVal) := (p.2, p.1.2)
   refine receipt _ V V hf.pull (fun _ _ _ h => ⟨h.1.1,h.2⟩: t.lay.prod v.lay |>.prod u.lay
       |>.«Local»
     F t.lay.prod u.lay a) mul F hg.pull (fun _ _ _ h => ⟨h.2, h.1.2⟩ : t.lay.prod v.lay |>.prod
@@ -95,7 +95,7 @@ theorem sim_pull e: u.lay.Local t.lay e → (R x j u.coeff x j = t.coeff x F e j
   simp [hc, apply_ite _]
 
 @[refl] theorem sim_refl (t : Fam K «X») : t.Sim «R» t :=
-  sim_pull id (fun _ _ _ h => h) k k rfl
+  sim_pull id (fun _ _ _ h => h) μ _ _ rfl
 section
 variable (h : t.Sim «R» «u»)
 include h
@@ -106,8 +106,8 @@ theorem Sim.comap (f : Y → «X») : t.comap f |>.Sim «R» <| u.comap f := by
 
 theorem Sim.map f : t.map f |>.Sim «R» <| u.map f := by
   obtain ⟨«k»,hk,e⟩ := h
-  have := hk.map f
-  simp at this
+  have hk' := hk.map f
+  simp at hk'
   use «k»
 end
 
@@ -118,9 +118,9 @@ theorem Sim.tmul {v «w» } : t.Sim «R» «u» → v.Sim «R» «w» → V t.tm
   rw [sim_iff] at h «k» ⊢
   obtain ⟨f,hf,e⟩ := h
   obtain ⟨g,hg,d⟩ := «k»
-  let := t.tmul v |>.lay.prod V u.tmul «w» lay
-  refine receipt _ w V hf.pull (fun _ _ _ h => ⟨h.1.1,h.2.1⟩: this.Local F t.lay.prod u.lay ν x
-      (x.1.1,x.2.1)) mul hg.pull (fun _ _ _ h => ⟨h.1.2,h.2.2⟩: this.Local
+  let D := t.tmul v |>.lay.prod V u.tmul «w» lay
+  refine receipt _ w V hf.pull (fun _ _ _ h => ⟨h.1.1,h.2.1⟩: D.Local F t.lay.prod u.lay ν x
+      (x.1.1,x.2.1)) mul hg.pull (fun _ _ _ h => ⟨h.1.2,h.2.2⟩: D.Local
         F v.lay.prod w.lay ν x (x.1.2,x.2.2)) μ x j J
   simp only [ Fintype.sum_prod_type, e, d, Finset.sum_mul_sum, Subring.coe_mul]
   grind
@@ -135,7 +135,7 @@ variable (h : t.Init «R»)
 include h
 
 theorem Init.tmul («k» : u.Init «R») : t.tmul «u» |>.Init «R» :=
-  Sim.tmul h «k» |>.trans <| init_coord ((), ()) k mul_one _
+  Sim.tmul h «k» |>.trans <| init_coord P()() k mul_one _
 theorem Init.comap (f : Y → «X») : t.comap f |>.Init «R» := Sim.comap h f
 
 theorem Init.map f : t.map f |>.Init «R» :=
@@ -146,7 +146,7 @@ end
 theorem sim_equiv (e : t.idx ≃ u.idx) (hl : ∀ a i j, t.lay.rel a i j ↔ u.lay.rel a F e i F e j)
     (hc : R x i t.coeff x i = u.coeff x F e i) : t.Sim «R» «u» ∧ u.Sim «R» t := by
   use sim_pull e.symm J J
-  exact sim_pull e (k k k hl .. |>.mp) hc
+  exact sim_pull e (names _ _ _ hl .. |>.mp) hc
   intro
   grind
   grind
@@ -161,7 +161,7 @@ Addition corresponds to juxtaposition, i.e., multiplication of modules. -/
   one : 1 ∈ space
 namespace Leg
 variable {L } {«X» Y I «J» : Type}
-instance : PartialOrder <| Leg L «X» := PartialOrder.lift space k k Leg.ext
+instance : PartialOrder <| Leg L «X» := PartialOrder.lift space μ _ _ Leg.ext
 theorem le_iff {«M» N : Leg L «X»} : «M» ≤ N ↔ M.space ≤ N.space := Iff.rfl
 
 instance : Zero <| Leg L «X» :=
@@ -189,7 +189,7 @@ variable («M» : Leg L «X»)
 @[simp] theorem nonneg : Z «M» := Submodule.one_le.mpr M.one
 
 def precompHom (L : PriceModel) (g : Y → «X») : («X» → L.K) →ₐ[L.int] Y → L.K :=
-  .pi (P Pi.evalAlgHom <| g ·)
+  .pi (Pi.evalAlgHom _ _ <| g ·)
 
 /-- Pull a leg back along a function on assignments. -/
 def comap (g : Y → «X») : Leg L Y := ⟨M.space.map X precompHom L g toLinearMap,
@@ -225,9 +225,9 @@ theorem exists_gen («M» : Leg ..) : ∃ (n : ℕ) (f : Fin n → «X» → L.K
   Submodule.fg_iff_exists_fin_generating_family.mp M.fg
 
 theorem Gen.add : M.Gen f → N.Gen g → («M» + N).Gen fun i : I × «J» => f i.1 * g i.2 := by
-  have : («M» + N).space = M.space * N.space := rfl
+  have auxLemma  : («M» + N).space = M.space * N.space := rfl
   intro h «k»
-  rw [Gen, this, ← h, ← «k», Submodule.span_mul_span, ← Set.image2_range]
+  rw [Gen, auxLemma, ← h, ← «k», Submodule.span_mul_span, ← Set.image2_range]
   rfl
 
 theorem Gen.comap (h : M.Gen f) (g : Y → «X») : M.comap g |>.Gen (f · ∘ g) := by
@@ -240,7 +240,7 @@ theorem Gen.comap (h : M.Gen f) (g : Y → «X») : M.comap g |>.Gen (f · ∘ g
 
 def tapSpace (L : PriceModel) (v : «X» → Y) : Submodule L.int <| «X» → L.K where
   carrier := {f | (Q x f x ∈ L.int) ∧ R x x' v x = v x' → f x = f x'}
-  zero_mem' := ⟨k L.int.zero_mem, k k k rfl⟩
+  zero_mem' := ⟨k L.int.zero_mem, names _ _ _ rfl⟩
   add_mem' hf hg := ⟨ν x L.int.add_mem F hf.1 x <| hg.1 x,
     names x x' h congrArg₂ (· + ·) W hf.2 x x' h <| hg.2 x x' h⟩
   smul_mem' a _ hf := ⟨(L.int.mul_mem a.2 <| hf.1 ·),
@@ -265,15 +265,15 @@ theorem tapSpace_span :
   let c i : L.int := mk w «u» r i hu.1 _
   refine Submodule.mem_span_range_iff_exists_fun _ |>.mpr mk c J
   funext x
-  have (i : Set.range v) : v x = i ↔ Set.rangeFactorization .. = i :=
+  have eq (i : Set.range v) : v x = i ↔ Set.rangeFactorization .. = i :=
     ⟨(Subtype.ext ·), congrArg Subtype.val⟩
-  simp [ this]
+  simp [ eq]
   exact mul_one _ |>.trans <| hu.2 _ x <| hr _
 
 /-- The leg tapping `v`. -/
 def tap L (v : «X» → Y) : Leg L «X» := ⟨tapSpace L v,
     by rw [← tapSpace_span]; exact Submodule.fg_span <| Set.finite_range _,
-    Function.const _ L.int.one_mem, k k k rfl⟩
+    Function.const _ L.int.one_mem, names _ _ _ rfl⟩
 
 theorem mem_tap {«u» } :
     «u» ∈ X tap L v space ↔ (Q x «u» x ∈ L.int) ∧ R x x' v x = v x' → «u» x = «u» x' := Iff.rfl
@@ -356,19 +356,19 @@ instance : AddCommMonoid <| Body L «X» where
     apply V zero_gen.add b.out_gen eq_iff b.out_gen |>.mpr
     apply Fam.sim_equiv <| Equiv.uniqueProd ..
     intro a i j; exact and_iff_right trivial
-    exact k k one_mul _
+    exact μ _ _ one_mul _
   add_zero b := by
     apply V b.out_gen.add zero_gen eq_iff b.out_gen |>.mpr
     apply Fam.sim_equiv <| Equiv.prodUnique ..
     intro a i j; exact and_iff_left trivial
-    exact k k mul_one _
+    exact μ _ _ mul_one _
   add_assoc b c d :=
     (b.out_gen.add c.out_gen |>.add d.out_gen |>.eq_iff
       <| b.out_gen.add <| c.out_gen.add d.out_gen).mpr <|
-      Fam.sim_equiv Res Equiv.prodAssoc (k k k and_assoc) k k mul_assoc ..
+      Fam.sim_equiv Res Equiv.prodAssoc (names _ _ _ and_assoc) μ _ _ mul_assoc ..
   add_comm b c :=
     V V b.out_gen.add c.out_gen eq_iff F c.out_gen.add b.out_gen mpr <|
-      Fam.sim_equiv Res Equiv.prodComm (k k k and_comm) k k mul_comm ..
+      Fam.sim_equiv Res Equiv.prodComm (names _ _ _ and_comm) μ _ _ mul_comm ..
   nsmul := nsmulRec
 
 instance : IsOrderedAddMonoid <| Body L «X» where
@@ -450,15 +450,15 @@ variable {I}
 
 @[simp] theorem comap_sum (f : Y → «X») :
     (fee i  s b i).comap f = fee i  s V b i comap f :=
-  map_sum (⟨⟨(·.comap f), comap_zero f⟩, k k comap_add ..⟩ : Body .. →+ Body ..) ..
+  map_sum (⟨⟨(·.comap f), comap_zero f⟩, μ _ _ comap_add ..⟩ : Body .. →+ Body ..) ..
 
 @[simp] theorem sum_map f :
     (fee i  s b i).map f = fee i  s V b i map f :=
   map_sum (⟨⟨(·.map f), by
     apply zero_gen.map f |>.eq_iff zero_gen |>.mpr
     exact Fam.sim_equiv F Equiv.refl _
-        (k k k mk G Function.const _ trivial k k k trivial)
-      k k rfl⟩, k k add_map ..⟩ : Body .. →+ Body ..) ..
+        (names _ _ _ mk G Function.const _ trivial names _ _ _ trivial)
+      μ _ _ rfl⟩, μ _ _ add_map ..⟩ : Body .. →+ Body ..) ..
 end Body
 variable {«X» Y I «J» : Type}
 namespace Fam
@@ -490,7 +490,7 @@ variable (L) [Finite «X»]
 open OAI.NumberTheory.Beal.Cone.Fam in
 /-- Taps according to an arbitrary view. -/
 def view («V» : View Plane «X»)  := ofFam L G Fam.view _ «V» (sim_basis_kernel G View.pure_const _
-    1 k k rfl)
+    1 μ _ _ rfl)
 def tap (a : Plane) (f : «X» → Y)  := view L <| .copy a f
 def taps «S»  (f : «X» → Y)  := view L <| .copies «S» f
 variable («V» «W» : View Plane «X»)
@@ -508,8 +508,8 @@ theorem view_gen_basis [Finite I] D (e : «X» → I) (h : D.view.comap e = «V�
 
 @[simp] theorem view_bot : view L (⊥ : View Plane «X») = 0 := by
   apply (view_gen_basis L _ Res Layout.subsingle (k ())
-      <| View.ext k k k Iff.rfl).eq_iff zero_gen |>.mpr
-  refine Fam.sim_equiv F Equiv.refl _ (k k k Iff.rfl) J
+      <| View.ext names _ _ _ Iff.rfl).eq_iff zero_gen |>.mpr
+  refine Fam.sim_equiv F Equiv.refl _ (names _ _ _ Iff.rfl) J
   simp
 
 theorem view_sup : view L («V» ⊔ «W») = view L «V» + view L «W» := by
@@ -517,7 +517,7 @@ theorem view_sup : view L («V» ⊔ «W») = view L «V» + view L «W» := by
   let e  := ν x (V.encode x, W.encode x)
   apply ((view_gen_basis L _ D e <| by ext; simp [D,e]).eq_iff <| view_gen .. |>.add <| view_gen
     ..).mpr
-  refine Fam.sim_equiv F Equiv.refl _ (k k k Iff.rfl) fun x  => J
+  refine Fam.sim_equiv F Equiv.refl _ (names _ _ _ Iff.rfl) fun x  => J
   grind
 @[simp] theorem view_add_self : view L «V» + view L «V» = view L «V» := by rw [← view_sup,sup_idem]
 
@@ -540,18 +540,18 @@ variable {«Z»} (a «S» «T») (f : «X» → Y)
 @[simp] theorem tap_add_self : tap L a f + tap L a f = tap L a f := view_add_self ..
 
 theorem tap_mono {f : «X» → Y} {g : «X» → «Z»} (h : R x x' g x = g x' → f x = f x') :
-    tap L a f ≤ tap L a g := view_mono L fun _ _ _ «k» ha => P h <| «k» ha
+    tap L a f ≤ tap L a g := view_mono L fun _ _ _ «k» ha => h _ _ <| «k» ha
 
 theorem taps_mono {«S» «T» } {f : «X» → Y} {g : «X» → «Z»} (hs : «S» ⊆ «T»)
     (h : R x x' g x = g x' → f x = f x') : taps L «S» f ≤ taps L «T» g :=
-  view_mono L fun _ _ _ «k» ha => P h <| «k» <| hs ha
+  view_mono L fun _ _ _ «k» ha => h _ _ <| «k» <| hs ha
 
 theorem tap_pair (g : «X» → «Z») : tap L a (ν x (f x, g x)) = tap L a f + tap L a g := by
-  simpa  [tap, ← view_sup] using congrArg _ <| View.ext k k k by simp [imp_and]
+  simpa  [tap, ← view_sup] using congrArg _ <| View.ext names _ _ _ by simp [imp_and]
 
 @[simp] theorem tap_const (y : Y) : tap L a (fun _ : «X» => y) = 0 := by
   rw [← view_bot]
-  exact congrArg _ <| View.ext k k k by simp
+  exact congrArg _ <| View.ext names _ _ _ by simp
 @[simp] theorem taps_empty : taps L ∅ f = 0 := by simp [taps]
 @[simp] theorem taps_singleton : taps L {a} f = tap L a f := by simp [taps,tap]
 
@@ -618,18 +618,18 @@ theorem atSite_mono (h : «M» ≤ N) a : M.atSite a ≤ N.atSite a := by
 
 @[simp] theorem atSite_zero a : (0 : Leg L «X»).atSite a = 0 :=
   (by
-    have : (0 : Leg L «X»).space = 1 := rfl
-    rw [Gen, this, Submodule.one_eq_span, Set.range_const] : (0 : Leg ..).Gen fun _ : Unit
+    have auxLemma : (0 : Leg L «X»).space = 1 := rfl
+    rw [Gen, auxLemma, Submodule.one_eq_span, Set.range_const] : (0 : Leg ..).Gen fun _ : Unit
         => 1).atSite a |>.eq_iff Body.zero_gen |>.mpr <|
-    Fam.sim_equiv F Equiv.refl _ (k k k mk G Function.const _ trivial k k rfl)
-      k k rfl
+    Fam.sim_equiv F Equiv.refl _ (names _ _ _ mk G Function.const _ trivial μ _ _ rfl)
+      μ _ _ rfl
 
 @[simp] theorem atSite_add («M» N : Leg L «X») a :
     («M»+N).atSite a = M.atSite a + N.atSite a := by
   obtain ⟨_,_,hf⟩ := M.exists_gen
   obtain ⟨_,_,hg⟩ := N.exists_gen
   refine (hf.add hg |>.atSite a |>.eq_iff <| hf.atSite a |>.add <| hg.atSite a).mpr <|
-    Fam.sim_equiv F Equiv.refl _ J k k rfl
+    Fam.sim_equiv F Equiv.refl _ J μ _ _ rfl
   simp [imp_and]
 variable («M» )
 
@@ -649,9 +649,9 @@ variable («M» )
 
 @[simp] theorem tap_atSite [Finite «X»] a (v : «X» → Y) :
     X tap L v atSite a = Body.tap L a v := by
-  let := Layout.atom a <| Set.range v
+  let D := Layout.atom a <| Set.range v
   let e := Set.rangeFactorization v
-  refine gen_tap_range.atSite a |>.eq_iff (P P Body.view_gen_basis <| by ext; simp [this,e] :
-    Body.tap .. |>.Gen <| Fam.basis this e) |>.mpr <|
-    Fam.sim_equiv F Equiv.refl _ (k k k Iff.rfl) J
+  refine gen_tap_range.atSite a |>.eq_iff (Body.view_gen_basis _ _ _ _ <| by ext; simp [D,e] :
+    Body.tap .. |>.Gen <| Fam.basis D e) |>.mpr <|
+    Fam.sim_equiv F Equiv.refl _ (names _ _ _ Iff.rfl) J
   simp [e,Subtype.ext_iff]

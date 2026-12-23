@@ -1,6 +1,5 @@
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSpec
-open scoped PointwiseFamily
 -- From OAI/NumberTheory/Transcendence/Tensor/Diagonal/GrammarProject.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 /-!
@@ -307,7 +306,7 @@ end Deck
 open Classical
 
 variable {I : Type} [Fintype I]
-  {«X» Y : I → Type} [ΣK i Fintype «X»] [ΣK i Fintype Y]
+  {«X» Y : I → Type} [Q i Fintype F «X» i] [Q i Fintype F Y i]
 
 theorem Grammar.sum_pi_fiber {«R» } [AddCommMonoid «R»]
     (π : Q i Y i → «X» i) (g : _ → «R») :
@@ -352,11 +351,11 @@ theorem Map.Match.transfer [Finite «V»] [Finite «W»] {«G» : Map «V»} {H 
   obtain ⟨e, he⟩ := Multiset.tab_eq_iff.mp he.symm
   replace he := funext he
   subst g
-  have : Injective <| onPorts sock f ∘ onDart e
+  have hi' : Injective <| onPorts sock f ∘ onDart e
   apply hi.comp
   rintro ⟨⟩ 
   simpa  using h
-  exact hg.unique F hf.rename e.symm this ▸ mk this hp.rename e.symm
+  exact hg.unique F hf.rename e.symm hi' ▸ mk hi' hp.rename e.symm
 
 /-- A socket contributed by just one kind of record at just one port
 measures how many times that record occurs. -/
@@ -369,7 +368,7 @@ theorem sockets_count [DecidableEq K] [DecidableEq «X»] m
   exact Nat.card_congr {
     toFun d := mk d.1.1 hx _ _ d.2 |>.1
     invFun i := mk (i.1,p) by simp [onPorts, i.2]
-    left_inv d := Subtype.ext <| Prod.ext rfl (P hx d.2).2.symm
+    left_inv d := Subtype.ext <| Prod.ext rfl (hx _ _ d.2).2.symm
   }
 
 theorem Bal.count_eq [DecidableEq «X»] {sock : «X» → Port → Socket K}
@@ -427,10 +426,10 @@ theorem inBal_boundary [Finite I] {s : Dart F Vert «w» → Socket K}
     (h : R i d p F s G embedDart i d ↔ d ∈ Set.range V «w» i stub) (hb : InBal <| Multiset.tab s) :
     InBal <| Multiset.tab <| s ∘ embedStub «w» := by
   classical
-  have := hb.filter p hp
-  rw [Multiset.filter_tab] at this
+  have bdy := hb.filter p hp
+  rw [Multiset.filter_tab] at bdy
   obtain ⟨e,he⟩ := stub_bijective «w» (p := p ∘ s) h
-  convert this
+  convert bdy
   exact Multiset.tab_eq_iff.mpr mk e ν i congrArg s V he i symm
 
 theorem match_glue_iff (φ : Stubs «k» → Stubs «k») (hinv : Involutive φ)
@@ -449,7 +448,7 @@ theorem match_glue_iff (φ : Stubs «k» → Stubs «k») (hinv : Involutive φ)
   intro p
   simpa [flip_stub] using hf p
   intro i d hd
-  simpa [P P flip_other _ hd] using hi i d hd
+  simpa [flip_other _ _ _ _ _ hd] using hi i d hd
 end Window
 namespace Grammar.Zipper
 open Window
@@ -473,8 +472,8 @@ def sock (r : Vert «w») (p : Port)  := socket «w» edge r.1 (r.2,p)
 
 theorem socket_stub t i :
     socket «w» edge t («w» t |>.stub i) = external «w» G edge t i := by
-  have : V «w» t stub i ∈ Set.range _ := .intro _ rfl
-  rw [socket, dite_eq_left this, «w» t |>.inj this.choose_spec]
+  have h : V «w» t stub i ∈ Set.range _ := .intro _ rfl
+  rw [socket, dite_eq_left h, «w» t |>.inj h.choose_spec]
 
 theorem inside t : «w» t |>.Inside <| socket «w» edge t := by
   intro d hd
@@ -591,10 +590,10 @@ theorem injective_sock (hf : Injective f) (hs : Injective <| stubs edge f) :
   have auxLemma hf  : Injective <| present «w» f
   rintro   h
   grind
-  let := onPorts G sock «w» edge <| present «w» f
+  let s := onPorts G sock «w» edge <| present «w» f
   have internal i d
       hd e
-      (he : this e = this W inc _ i d) : e = inc ..
+      (he : s e = s W inc _ i d) : e = inc ..
   obtain ⟨h₁,h₂⟩ := socket_unique «w» edge _ d hd _ _ he
   exact Prod.ext G auxLemma hf h₁ h₂
   refine Map.stub_cases _ J

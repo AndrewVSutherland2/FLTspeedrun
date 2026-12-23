@@ -180,12 +180,12 @@ lemma val_one [Nonempty «X»] : P.val L (k 1) = 0 := by
   let «T» : «X» → K := k 1
   change P.val L «T» = 0
   have hT : «T» ≠ 0 := one_ne_zero
-  have : P.val _ G tmul «T» «T» = P.val .. :=
+  have h : P.val _ G tmul «T» «T» = P.val .. :=
     le_antisymm
       (P.val_le_of_pull F L.local_fst L k mul_one _)
       <| P.val_le_of_pull F L.local_id.prod L.local_id k V mul_one _ symm
-  rw [P.val_tmul, P.val_eq_real L hT, ← WithBot.coe_add, WithBot.coe_eq_coe] at this
-  simp [P.val_eq_real L hT, add_eq_left.mp this]
+  rw [P.val_tmul, P.val_eq_real L hT, ← WithBot.coe_add, WithBot.coe_eq_coe] at h
+  simp [P.val_eq_real L hT, add_eq_left.mp h]
 
 lemma val_const c [Nonempty «X»] : P.val L (k c) = logBot F v c := by
   rw [show _ = c • k 1 from funext k mul_one _ |>.symm,
@@ -327,7 +327,7 @@ lemma archEu_pos {«T» : «X» → K} : «T» ≠ 0 → OVal archEu v «T» := 
   let := Fintype.ofFinite «X»
   obtain ⟨x, hx⟩ := Function.ne_iff.mp h
   rw [archEu, finsum_eq_sum_of_fintype, Real.sqrt_pos]
-  exact Finset.sum_pos' (k k sq_nonneg _)
+  exact Finset.sum_pos' (μ _ _ sq_nonneg _)
     receipt x F Finset.mem_univ _ pow_pos F InfinitePlace.pos_iff.mpr hx _
 
 lemma archEu_sum_le s («T» : I → «X» → K) :
@@ -354,7 +354,7 @@ lemma archEu_tpi [Fintype I] {A : I → Type} [Q i Finite <| A i] («T» : Q i A
   classical
   let := (Fintype.ofFinite <| A ·)
   simp only [archEu, finsum_eq_sum_of_fintype, tpi, map_prod]
-  rw [← Real.sqrt_prod _ k k by positivity, Fintype.prod_sum]
+  rw [← Real.sqrt_prod _ μ _ _ by positivity, Fintype.prod_sum]
   simp only [Finset.prod_pow]
 
 lemma archEu_tpow («T» : «X» → K) n :

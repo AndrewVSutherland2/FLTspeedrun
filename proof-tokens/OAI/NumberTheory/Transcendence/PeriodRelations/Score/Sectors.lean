@@ -42,7 +42,7 @@ theorem mask_pure K [CommMonoidWithZero K] (q : Sector L n) : L.pow n |>.Pure <|
     intro x y h
     unfold sect
     beta_reduce
-    rw [funext (P L.at_coord _ <| h ·)] :
+    rw [funext (L.at_coord _ _ _ <| h ·)] :
         L.pow n |>.At ..).local_atom) <| L.pow n |>.local_const _ q
 
 /-- Representative of a sector (if nonempty). -/

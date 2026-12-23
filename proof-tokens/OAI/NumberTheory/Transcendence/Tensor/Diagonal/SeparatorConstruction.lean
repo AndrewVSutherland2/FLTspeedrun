@@ -42,7 +42,7 @@ theorem hit i «k» : ∃! x, Hit i «k» (S j «w» j) x G below «w» x <| «w
   split_ifs <;> omega
   by_cases hd : S j «w» j = 0
   simp [Hit, hd]
-  obtain ⟨x, hx, hx'⟩ := P Parent.window <| by
+  obtain ⟨x, hx, hx'⟩ := Parent.window _ _ <| by
     rw [← mul_sum]
     exact Nat.mul_lt_mul_of_pos_right k.isLt <| Nat.pos_of_ne_zero hd
   simp only [← mul_ite_zero, ← mul_sum, ← mul_add, ← below.eq_def] at hx hx'
@@ -64,7 +64,7 @@ theorem heavy_quantile i x : S j «w» j < 1024 * «w» x → E «k» x = quanti
   intro h
   let d := S j «w» j
   let t := below «w» x + «w» x
-  have : t ≤ d
+  have ht : t ≤ d
   rw [show t = _ from below_plus ..]
   apply sum_le_sum
   intro
@@ -75,8 +75,8 @@ theorem heavy_quantile i x : S j «w» j < 1024 * «w» x → E «k» x = quanti
   let «k» := localVal/d
   use mk «k» Nat.div_lt_iff_lt_mul hd |>.mpr <| by omega, hit_iff .. |>.mp ⟨(hd.ne' · |>.elim),
     k J⟩
-  have : «k»*d ≤ localVal := Nat.div_mul_le_self ..
-  have := Nat.div_lt_iff_lt_mul hd |>.mp <| Nat.lt_succ_self «k»
+  have k1 : «k»*d ≤ localVal := Nat.div_mul_le_self ..
+  have k2  := Nat.div_lt_iff_lt_mul hd |>.mp <| Nat.lt_succ_self «k»
   grind
 
 def Pick i  (q : Trial → Fin «M») («P» : Trial → Prop) x   :=
@@ -106,15 +106,15 @@ def Rule :=
   Q i Pick i W targets «G» p i (Ok «G» p «Q» f i <| targets «G» p i ·) <| f i
 theorem rule : ∃! f, Rule «G» p «Q» f := by
   cases isEmpty_or_nonempty <| Fin «M»
-  use id, isEmptyElim, k k funext isEmptyElim
-  let := targets «G» p
-  let «P» f i «k» := Ok «G» p «Q» f i <| this i «k»
-  let «F» f i := (pick i F this i <| «P» f i).exists.choose
+  use id, isEmptyElim, μ _ _ funext isEmptyElim
+  let q := targets «G» p
+  let «P» f i «k» := Ok «G» p «Q» f i <| q i «k»
+  let «F» f i := (pick i F q i <| «P» f i).exists.choose
   have hF f i : Pick i _ _ <| «F» f i := pick .. |>.exists.choose_spec
   obtain ⟨f, hf, uniq⟩ := by
     apply triangular (by
-      let := load «G» p «Q»
-      let r i j := Before i j F this i <| this j
+      let localVal := load «G» p «Q»
+      let r i j := Before i j F localVal i <| localVal j
       have : IsTrans _ r := ⟨by omega⟩
       have : Std.Irrefl r := ⟨by omega⟩
       exact Finite.wellFounded_of_trans_of_irrefl r) «F»
@@ -196,8 +196,8 @@ theorem masked («G» : Map «V») (p : «V» → Fin «M») (L : «V» → A) i
   funext t
   simp  [mask,  x.property]
   split
-  next h => rw [P G.induce_flip_of_pos h]
-  next h => rw [P G.induce_flip_of_neg h]
+  next h => rw [G.induce_flip_of_pos _ _ h]
+  next h => rw [G.induce_flip_of_neg _ _ h]
 
 variable {«G» } {n p : «V» → Fin «M»}
 theorem fiberRoot (hn : Injective n) (hp : Led «G» n p) i : {v // p v = i} → ∃! y : {v // p v
@@ -209,7 +209,7 @@ theorem fiberRoot (hn : Injective n) (hp : Led «G» n p) i : {v // p v = i} →
   use mk y hy.trans x.property, hy'.trans x.property, μ _ h Subtype.ext <| hn <| h.trans
     V hy'.trans x.property symm
 
-section -- aggregate
+section aggregate
 variable {«B»} («S» : SumScheme «M» «B»)
 section
 variable («G» : Map «V») (n p : «V» → Fin «M») («w» : «V» → ℕ)
@@ -228,12 +228,12 @@ variable [Fintype «V»]
 
 theorem total (hn : Injective n) (hp : Led «G» n p) «w» {a} (ha : Checks «S» «G» n p «w» a) v :
     S.total F a v = S «u» if p «u» = p v then «w» «u» else 0 := by
-  let : {«u» // p «u» = p v} := .«mk» v rfl
-  apply P S.sound (fiberRoot hn hp _ this) _
-    _ (checks_iff .. |>.mp ha _) this |>.trans
+  let x : {«u» // p «u» = p v} := .«mk» v rfl
+  apply S.sound _ _ (fiberRoot hn hp _ x) _
+    _ (checks_iff .. |>.mp ha _) x |>.trans
   rw [← sum_filter]
   exact sum_subtype _ (by simp) «w» |>.symm
-end -- aggregate
+end aggregate
 
 /-- A system of equations for the headers. -/
 structure System «M» «B» (A St : Type) where
@@ -301,16 +301,16 @@ theorem compile: Injective n → Led «G» n p → (∃! h,Solution «R» «G» 
   have each i : ∃! b, onFiber «S» «G» n p «w» i b
   let localVal := {v // p v = i}
   cases isEmpty_or_nonempty localVal with
-  | inl  => use isEmptyElim, isEmptyElim, k k Subsingleton.elim ..
+  | inl  => use isEmptyElim, isEmptyElim, μ _ _ Subsingleton.elim ..
   | inr h =>
     obtain ⟨x⟩ := h
-    apply P S.valid _ (fiberRoot hn hp i x) F hp.part i _ (hw ·)
+    apply S.valid _ _ _ (fiberRoot hn hp i x) F hp.part i _ (hw ·)
     simpa using Nat.card_le_card_of_injective (fun y : localVal => n y)
       <| hn.comp Subtype.val_injective
   choose b hb uniq using each
   let a v := b _ mk v rfl
   simp_rw [checks_iff]
-  refine ⟨a, ν i J, μ a' h funext (congrFun F P uniq F h _ ⟨·, rfl⟩)⟩
+  refine ⟨a, ν i J, μ a' h funext (congrFun W uniq _ _ F h _ ⟨·, rfl⟩)⟩
   have : (a ·.val) = b i
   funext
   grind

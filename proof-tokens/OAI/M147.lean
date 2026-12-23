@@ -83,7 +83,7 @@ lemma diag (h «u» v g : Vec «k» m) : left h «u» + right h v + top g = 0 �
     grind
     simp  [eq] at quad
     have eq0  := by
-      apply P Int.eq_zero_of_dvd_of_nonneg_of_lt quad
+      apply Int.eq_zero_of_dvd_of_nonneg_of_lt _ _ quad
       positivity
       have b i : (entry g i - entry h i) ^ 2 ≤ m ^ 2
       rw [← sq_abs]
@@ -91,10 +91,10 @@ lemma diag (h «u» v g : Vec «k» m) : left h «u» + right h v + top g = 0 �
       grind [ entry]
       apply (Finset.sum_le_sum μ i _ b i).trans_lt
       simp
-    rw [Finset.sum_eq_zero_iff_of_nonneg k k sq_nonneg _] at eq0
+    rw [Finset.sum_eq_zero_iff_of_nonneg μ _ _ sq_nonneg _] at eq0
     constructor <;> intro i
     all_goals
-      have := sq_eq_zero_iff.mp <| eq0 _ <| Finset.mem_univ i
+      have hg := sq_eq_zero_iff.mp <| eq0 _ <| Finset.mem_univ i
       grind [entry]
   rintro ⟨h1, h2⟩
   rw [funext h1, funext h2]
@@ -108,9 +108,9 @@ lemma efficient I [Finite I] [Nonempty I] {«w» ε } : Z «w» → OVal ε → 
       «w» * bits G Terms «k» m ≤ B M «w» F bits I ε * n := by
   intro hw he
   let := Fintype.ofFinite I
-  have := bits_nonneg I
+  have hb := bits_nonneg I
   obtain ⟨«k»,hk⟩ := exists_nat_gt <| 2 * «w» * bits I / ε
-  have := Nat.cast_pos  |>.mp <| lt_of_le_of_lt (by positivity) hk
+  have hk'  := Nat.cast_pos  |>.mp <| lt_of_le_of_lt (by positivity) hk
   have hr  := sub_pos.mpr <| div_lt_iff₀ he |>.mp hk
   obtain ⟨d,hd⟩:= exists_nat_gt <| «w» * _ / C M «k» ε M M 2 «w» F bits I
   let m := Fintype.card I ^ u d
@@ -182,7 +182,7 @@ lemma charge (cover : Q i i = a ∨ i = b ∨ i = c) «k» m [NeZero m] :
     constructor
     grind
     rintro ⟨ab,bc,ca⟩
-    obtain ⟨⟩ := P Cap.Code.triangle _ ab bc ca
+    obtain ⟨⟩ := Cap.Code.triangle _ _ _ ab bc ca
     have e i : x a = x i
     rcases cover i with rfl|rfl|rfl <;> first | rfl | assumption
     grind
@@ -212,7 +212,7 @@ theorem Tight.triangle a b c : «W» {a,b,c} ≤ perim3 a b c := by
   obtain ⟨n,«k»,m,hn,hm,⟨e⟩,hp⟩ := efficient Bool («w» := perim3 a ..)
     (by unfold perim3; positivity) he
   let : NeZero m := .«mk» hm.ne'
-  have := charge i j l «P» hw cover .. |>.trans
+  have h := charge i j l «P» hw cover .. |>.trans
     <| (mul_le_mul_of_nonneg_left (by
       rw [bits_eq, bits_eq]
       apply Real.logb_le_logb_of_le (by norm_num) <| by positivity
@@ -220,7 +220,7 @@ theorem Tight.triangle a b c : «W» {a,b,c} ≤ perim3 a b c := by
       exact Nat.cast_le.mpr <| Nat.mul_le_mul G Nat.pow_le_pow_left (by omega) _ <| by omega :
           bits G Group' «k» m ≤ bits ..) <| by unfold perim3; positivity).trans hp
   rwa [← bits_congr e, bits_fun, Nat.card_fin, bits_bool, mul_one, mul_one,
-    mul_le_mul_iff_left₀ <| Nat.cast_pos.mpr hn] at this
+    mul_le_mul_iff_left₀ <| Nat.cast_pos.mpr hn] at h
 end
 open Classical
 namespace Cap
@@ -246,8 +246,8 @@ lemma cyclic n [NeZero n] :
   have := b.val_lt
   have := c.val_lt
   omega
-  have : S i q i * x i ^ j.val = if T j.val F ZMod n = 0 then 1 else 0 := congrFun hq j
-  simpa [j, pow_add, mul_assoc] using this.symm
+  have h : S i q i * x i ^ j.val = if T j.val F ZMod n = 0 then 1 else 0 := congrFun hq j
+  simpa [j, pow_add, mul_assoc] using h.symm
 
 lemma bound_zero_sum {«X» } [Finite «X»] [Nonempty «X»] {«k» m } [NeZero m]
     {L a b c } {f g h : «X» → Group' «k» m} : L.At a f → L.At b g → L.At c h → ProfileBound (K :=
@@ -279,8 +279,8 @@ lemma bound_zero_sum {«X» } [Finite «X»] [Nonempty «X»] {«k» m } [NeZero
   have ht i : P.val «M» F t i ≤ 0
   have h₁ : M.At a ν x U i x.1 := names _ _ r congrArg _ <| r.1 rfl
   have h₂ : M.At b ν x «V» i x.2.1 := names _ _ r congrArg _ <| r.2.1 rfl
-  have : M.At c ν x «R» i x.2.2 := names _ _ r congrArg _ <| r.2.2 rfl
-  exact P.val_one «M» ▸ P.val_le_of_pull_mul M.local_id (h₁.pure.mul h₂.pure |>.mul this.pure)
+  have h₃ : M.At c ν x «R» i x.2.2 := names _ _ r congrArg _ <| r.2.2 rfl
+  exact P.val_one «M» ▸ P.val_le_of_pull_mul M.local_id (h₁.pure.mul h₂.pure |>.mul h₃.pure)
     (k trivAV_le_one _) k one_mul _ |>.symm
   have wt := P.val_sum_le (by simp) (by simpa using Layout.supp_prod .. |>.trans (Set.union_subset
       (Layout.supp_atom .. |>.trans <| by simp)
@@ -319,15 +319,15 @@ theorem Step.attach [Finite I] [Nonempty I] (h : Step s t a b c) {p } (m : Mask 
     ∃ (d : U → (↥s → I) × U) («k» : U → K),
       L.Local (sh .. |>.prod L) d ∧
       (Q x «k» x = 0 ∨ «k» x = 1) ∧ ProfileBound L «k» p ∧
-      Q x tmul F P shared K G wire I K x = tmul F P shared K «k» F d x := by
+      Q x tmul W shared _ _ K G wire I K x = tmul W shared _ _ K «k» F d x := by
   let «u» := insert c s
   let j (x : s) : «u» := mk _ Finset.mem_insert_of_mem x.property
   let ia : s := .«mk» a h.left
-  let : s := .«mk» b h.right
+  let ib : s := .«mk» b h.right
   let ic : «u» := mk c Finset.mem_insert_self ..
   have sites «w» : «w» = ic ∨ E x «w» = j x :=
     Finset.mem_insert.mp w.property |>.imp Subtype.ext (.intro ⟨_, ·⟩ rfl)
-  let test (z : (↥«u» → I) × I × I) := m.test w z.1 j ia z.2.1 w z.1 j this z.2.2 <| z.1 ic
+  let test (z : (↥«u» → I) × I × I) := m.test w z.1 j ia z.2.1 w z.1 j ib z.2.2 <| z.1 ic
   refine ⟨ν z (ν i z.1 _, z), (if test · then 1 else 0),
     fun _ _ _ e => ⟨(e.1 <| j ·), e⟩, by intro; dsimp ; split <;> simp, J, J⟩
   exact m.bound (L := output ..) (names _ _ e e.1 _ rfl) (names _ _ e e.2.1 rfl)
@@ -346,7 +346,7 @@ theorem Step.attach [Finite I] [Nonempty I] (h : Step s t a b c) {p } (m : Mask 
   exact hy ..
   use μ x z e x |>.trans V e z symm, hm.2
   rintro ⟨hy, h⟩
-  use k k hy ..
+  use μ _ _ hy ..
   rw [hy .., m.diag]
   use hy ..
 
@@ -389,9 +389,9 @@ lemma Pays.insert_le (h : Pays I q) {z } : s.Nonempty → (Local v s ‖v‖ ≤
       <| WithBot.coe_le_coe.mpr <| mul_le_mul_of_nonneg_right hp log_two.le using 3
     congr : OVal ε → E n OVal n ∧ Nonempty     (Mask a b c (Fin n → I) <| (perim3 .. * bits I +
         ε) * n)) he)
-  have := h step m.some
-  rw [← add_mul, mul_le_mul_iff_left₀ <| Nat.cast_pos.mpr hn] at this
-  linear_combination this - bits I * step.exact_gain
+  have hb := h step m.some
+  rw [← add_mul, mul_le_mul_iff_left₀ <| Nat.cast_pos.mpr hn] at hb
+  linear_combination hb - bits I * step.exact_gain
 
 /-- Add distant antipodes, then delete the original sites. A surviving
 wire already costs nearly the full width. -/
@@ -410,10 +410,10 @@ lemma Pays.lower: Pays I q → (∀ ⦃«u» a b⦄,a ∈ «u» → b ∈ «u» 
   obtain ⟨z, hz, hw⟩ := far hs he
   let t := insert z s
   let «u» := insert (-z) t
-  let := μ x hx hz x hx |>.le
-  linarith  [h.insert_le  hs this, h.insert_le (s := t) (z := -z)
+  let localVal := μ x hx hz x hx |>.le
+  linarith  [h.insert_le  hs localVal, h.insert_le (s := t) (z := -z)
     Res Finset.insert_nonempty
-    <| by simp [t]; exact this, mul_le_mul_of_nonneg_right hw hb, (drop
+    <| by simp [t]; exact localVal, mul_le_mul_of_nonneg_right hw hb, (drop
         (by simp
  [«u»]) <| by simp [«u»,t]: dist (-z) z * bits I ≤ q «u»),he,(div_mul_cancel₀ _ <| by positivity :
         ε * localVal' = δ)]
@@ -455,13 +455,13 @@ lemma price_val s :
   simp [shared]
 
 lemma label_pow s n :
-    p.val (sh s <| Fin n → I) F P shared K = ↑(price I p s * n * Real.log 2) := by
+    p.val (sh s <| Fin n → I) W shared _ _ K = ↑(price I p s * n * Real.log 2) := by
   rw [(by
     refine p.val_equiv F Equiv.piComm _ (fun _ _ _ h i j t => congrFun G h j t i) J
     intro
     simp [shared, Finset.prod_boole, funext_iff]
     exact if_congr ⟨fun h i a b c d => h .., fun h a b c d i => h ..⟩ rfl rfl : p.val .. =
-      p.val (sh .. |>.pow n) G tpow F P shared K n), p.val_tpow, price_val, ← WithBot.coe_nsmul,
+      p.val (sh .. |>.pow n) G tpow W shared _ _ K n), p.val_tpow, price_val, ← WithBot.coe_nsmul,
         nsmul_eq_mul,
     mul_comm _ T n ℝ, mul_assoc]
 end
@@ -479,9 +479,9 @@ include hp hw
 lemma pays : Pays I <| price I p := by
   intro s t a b c h n r m
   obtain ⟨d, «k», hd, hi, tp, e⟩ := h.attach (K := K) m
-  have := p.val_le_of_pull hd e
-  rw [p.val_tmul, p.val_tmul] at this
-  have cmp := add_le_add_left G push_le p G Push.sh_drop h.sub h.ne _ |>.trans <| this.trans <|
+  have pull := p.val_le_of_pull hd e
+  rw [p.val_tmul, p.val_tmul] at pull
+  have cmp := add_le_add_left G push_le p G Push.sh_drop h.sub h.ne _ |>.trans <| pull.trans <|
     add_le_add le_rfl <| hp hi tp
   rw [label_pow, label_pow .., edge_price _ hw, bits_fun, Nat.card_fin,
     ← WithBot.coe_add, ← WithBot.coe_add, WithBot.coe_le_coe] at cmp
@@ -495,8 +495,8 @@ theorem le_shared : s.Nonempty → ↑ M F width s w Real.log Fintype.card I ≤
   rw [price_val, ← bits_mul, ← mul_assoc, WithBot.coe_le_coe, mul_le_mul_iff_left₀ log_two]
   apply pays I hp hw |>.lower _ hs
   intro «u» a b ha hb
-  have := push_le p <| Push.sh_wire (I := I) ha hb
-  rwa [edge_price _ hw, price_val, WithBot.coe_le_coe, mul_le_mul_iff_left₀ log_two] at this
+  have g := push_le p <| Push.sh_wire (I := I) ha hb
+  rwa [edge_price _ hw, price_val, WithBot.coe_le_coe, mul_le_mul_iff_left₀ log_two] at g
 end Cap
 open Cap
 
@@ -510,11 +510,11 @@ theorem Tight.overhead {K } [Field K] [CharZero K] {«W» } (hw : Tight «W»)
   rw [P.val_wire, hw]
   have coeff t (ht : t.Nonempty) : price Bool P.toFlexPrice t = «W» t
   simp [price, FlexPrice.real, val_sh «P» ht, mul_div_cancel_right₀ _ log_two.ne']
-  have := le_shared Bool hp hc hs
+  have low := le_shared Bool hp hc hs
   rw [val_sh «P» hs, Nat.card_eq_fintype_card, Fintype.card_bool, Nat.cast_ofNat,
-    WithBot.coe_le_coe, mul_le_mul_iff_left₀ log_two] at this
-  apply le_antisymm _ this
-  clear this
+    WithBot.coe_le_coe, mul_le_mul_iff_left₀ log_two] at low
+  apply le_antisymm _ low
+  clear low
   induction s using Finset.strongInductionOn with
   | _ s ih =>
     obtain ⟨z, hz, hm⟩ := Finset.exists_max_image s norm hs
@@ -522,7 +522,7 @@ theorem Tight.overhead {K } [Field K] [CharZero K] {«W» } (hw : Tight «W»)
     rcases s.erase z |>.eq_empty_or_nonempty with he|hne
     rw [he]
     simpa [by simpa using width_pair z z] using P.width_singleton z |>.le
-    have := pays Bool hp hc |>.insert_le  hne
+    have hu := pays Bool hp hc |>.insert_le  hne
       μ x hx hm x <| Finset.mem_of_mem_erase hx
-    rw [coeff _ <| Finset.insert_nonempty .., coeff _ hne, bits_bool, mul_one, mul_one] at this
-    exact sub_nonpos.mp <| this.trans <| sub_nonpos.mpr <| ih _ F Finset.erase_ssubset hz hne
+    rw [coeff _ <| Finset.insert_nonempty .., coeff _ hne, bits_bool, mul_one, mul_one] at hu
+    exact sub_nonpos.mp <| hu.trans <| sub_nonpos.mpr <| ih _ F Finset.erase_ssubset hz hne

@@ -7,8 +7,8 @@ variable {σ}
 lemma Finsupp.card_le_of_apply_le {b : σ → ℕ}
     (h : Local d s Q i d i ≤ b i) : s.card ≤ ∏ i, u F b i := by
   classical
-  let (d : s) i : Fin _ := mk _ Nat.lt_succ_iff.mpr <| h d d.property i
-  simpa  using Fintype.card_le_of_injective this <| by
+  let f (d : s) i : Fin _ := mk _ Nat.lt_succ_iff.mpr <| h d d.property i
+  simpa  using Fintype.card_le_of_injective f <| by
     intro d e hde
     ext i
     exact congrArg Fin.val <| congrFun hde i

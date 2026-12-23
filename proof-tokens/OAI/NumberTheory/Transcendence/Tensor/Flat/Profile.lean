@@ -28,7 +28,7 @@ def ProfileBound {K «X» } [Field K] [Finite «X»] (L : Layout Plane «X»)
 
 lemma val_sh {K } [Field K] {«W» } («P» : Price «W» <| trivAV K) {s }
     (hs : s.Nonempty) I [Finite I] [Nonempty I] :
-    P.val G sh s I F P shared K = ↑ M F «W» s w Real.log Nat.card I := by
+    P.val G sh s I W shared _ _ K = ↑ M F «W» s w Real.log Nat.card I := by
   have := hs.to_subtype
   simp [ P.val_shared]
 
@@ -53,7 +53,7 @@ lemma formula (h : Push L «T» «M» U) [DecidableEq Y] :
   intro y
   simpa using e (if · = y then 1 else 0) |>.symm
 
-lemma sh_drop : t ⊆ s → t.Nonempty → Push G sh s I F P shared K G sh t I F P shared K := by
+lemma sh_drop : t ⊆ s → t.Nonempty → Push G sh s I W shared _ _ K G sh t I W shared _ _ K := by
   intro h ht
   have := ht.to_subtype
   have := ht.mono h |>.to_subtype
@@ -62,7 +62,7 @@ lemma sh_drop : t ⊆ s → t.Nonempty → Push G sh s I F P shared K G sh t I F
   rw [Layout.sum_shared_mul _,
     Layout.sum_shared_mul]
 
-lemma sh_wire : a ∈ s → b ∈ s → Push G sh s I F P shared K W Layout.wire a b I G wire I K := by
+lemma sh_wire : a ∈ s → b ∈ s → Push G sh s I W shared _ _ K W Layout.wire a b I G wire I K := by
   have auxLemma (g : I × I → K) : S x wire I K x * g x = S i g (i, i)
   simp [Fintype.sum_prod_type, wire]
   intro ha hb

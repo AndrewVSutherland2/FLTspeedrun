@@ -3,7 +3,6 @@ import OAI.M173
 import OAI.NumberTheory.Beal.Asymptotic
 import OAI.NumberTheory.Beal.Degree.PowerBody
 import OAI.NumberTheory.Transcendence.Arith.Place.Value
-open scoped PointwiseFamily
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.PowerPrice.Rig
@@ -14,7 +13,7 @@ lemma absorb_tap [Finite «X»] L :
     Body.view L R.tap + Body.tap L 0 id = Body.view L R.tap := by
   rw [Body.tap, ← Body.view_sup, sup_eq_left.mpr R.tap_zero.copy_le]
 
-variable [ΣK s Fintype ι]
+variable [Q s Fintype F ι s]
 lemma av_signal_lt (p : PriceAt «B») (e : A →+* «B») z s
     {c } (hc : OVal c) (hz : Q i p.av G z s i < c) x : p.av (R.signal e z s x) < c := by
   apply Finset.sum_induction _ (p.av · < c) fun _ _ h «k» => p.ultra .. |>.trans_lt <| max_lt
@@ -54,8 +53,8 @@ lemma charges_mono m α {b ε } (hb : OVal b) (hε : Z ε) (s : «S») :
     Monotone <| charges m α b ε s := names _ _ h mul_le_mul_of_nonneg_left W pen_mono _ hb h hε
 
 namespace Rig
-variable [Fintype «S»] [ΣK s Fintype ι] («R» : Rig A «X» ι)
-section -- Finite
+variable [Fintype «S»] [Q s Fintype F ι s] («R» : Rig A «X» ι)
+section Finite
 variable [Finite «X»] [Nonempty «X»]
   {a : Arena A «B»} {p} (ha : a.Generic p)
   («w»)
@@ -72,7 +71,7 @@ lemma price_eq {f } (hf : Q s f s 0 = 0) :
   exact sum_congr rfl μ s _ congrArg (Leg.atSite · _) <| by
     apply R.trial.gen_leg .. |>.unique
     erw [funext ν «k» funext ν x R.trial_eval ..]
-    exact P Leg.gen_series_card F hf s |>.rescale ν «k» av_mark ha «w» f s F hf s «k» |>.trans V
+    exact Leg.gen_series_card _ _ F hf s |>.rescale ν «k» av_mark ha «w» f s F hf s «k» |>.trans V
         p.lab.av_scl _ symm
 
 lemma bid_eq : R.bid a p «w» = R.cost p a.emb W vars «X» a «w» := R.price_eq ha «w» k rfl
@@ -85,18 +84,18 @@ lemma price_le [Costs] {f } (hf : Q s f s 0 = 0) (hm : Q s Monotone <| f s) :
   apply (Leg.gen_series_card p.lab _ <| hf s).le
   intro «k»
   exact p.lab.shrink_scl (hf s |>.ge.trans <| hm s <| Nat.zero_le _)
-    <| P Leg.gen_series_card  rfl |>.mem «k»
-end -- Finite
+    <| Leg.gen_series_card _ _  rfl |>.mem «k»
+end Finite
 
 variable [Field K] [NumberField K] {e : K →+* A} {«P» : System e}
-section -- Finite
+section Finite
 variable [Finite «X»] [Nonempty «X»]
 def cold («P» : System e) «w» := R.bid P.arena P.cold «w»
 lemma cold_scale (h: P.Valid) «w» {g}: OVal g → V R.scale g cold «P» (g • «w») = g
     * R.cold «P» «w»:= by
   intro hg
   rw [cold, bid, trial_scale, ← smul_extend]
-  exact P h.hom hg
+  exact h.hom _ _ hg
 
 variable («P» : System e)
 def drop «w» f :=
@@ -106,7 +105,7 @@ def drop «w» f :=
 def debit «V» t «w» f :=
   ∑ v ∈ «V», v.place.weight * P.mean v t G P.loss R.trial W extend «X» «w» f
 
-end -- Finite
+end Finite
 
 lemma estimate {ι' : Type} [Fintype ι'] [Nonempty ι']
     {b κ q d c p a z z' «W» } {«M» c': ι' → ℝ}: OVal b → OVal κ → 𝔼 i,«M» i ≤ b * a → z ≤ z' + «W» *
@@ -142,7 +141,7 @@ lemma empirical [Costs] [Fintype «X»] [Nonempty «X»] (h : P.Valid)
       rw [← mul_add]
       apply mul_le_mul_of_nonneg_left _ v.place.weight_pos.le
       rw [add_comm, ← sub_le_iff_le_add, ← map_sub]
-      apply P.mean .. |>.le_const <| P h.bdd _ ht |>.sub <| P h.bdd _ ht
+      apply P.mean .. |>.le_const <| h.bdd _ _ _ ht |>.sub <| h.bdd _ _ _ ht
       intro s
       rw [Pi.sub_apply, System.loss, System.loss, sub_sub_sub_comm]
       exact sub_le_self _ <| sub_nonneg.mpr <| R.price_le F P.generic_lab s localVal
@@ -160,7 +159,7 @@ open Gauss Cone  Finset Asymptotic Filter Topology
   BigOperators
 variable {K A «S»} [Field K] [NumberField K] [Field A]
   {e : K →+* A} {«P» : System e} («Z» : Zoom «P»)
-  {ι : «S» → Type} [Fintype «S»] [ΣK s Fintype ι]
+  {ι : «S» → Type} [Fintype «S»] [Q s Fintype F ι s]
   {«X» : ℕ → Type} («R» : Q n Rig A F «X» n ι) [Q n Nonempty F «X» n]
   («Q»)
 section
@@ -254,7 +253,7 @@ theorem pf [Costs] (h : P.Valid) {m } (hm : Q s OVal m s) (hp : Payable «Z» «
   apply smul_le_smul_of_nonneg_left _ v.place.weight_pos.le
   rw [← mk_const, mk_le]
   have ht j  := div_pos hk <| Nat.cast_pos.mpr <| Z.b_pos j
-  apply Z.fatou _ (P h.bdd _ <| ht ·) (P h.nonneg <| ht ·) <| hb v hv
+  apply Z.fatou _ (h.bdd _ _ _ <| ht ·) (h.nonneg _ _ <| ht ·) <| hb v hv
   intro z
   specialize hg v hv z
   exact mk_le.mp hg

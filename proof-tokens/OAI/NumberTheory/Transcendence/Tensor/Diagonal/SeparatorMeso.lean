@@ -60,9 +60,9 @@ theorem ite [DecidablePred «P»] : Query «S» n «P» → Access «S» m c x �
 
 theorem val {«k»} {x } (h : Access «S» n F Codec.fin «k» x) :
     Amount «S» n (x · |>.val) := by
-  have := h.len
-  rw [Codec.len_fin, Nat.clog_le_iff_le_pow <| by decide] at this
-  use ν s x s |>.isLt.le.trans this, h.easy.fin_val
+  have len := h.len
+  rw [Codec.len_fin, Nat.clog_le_iff_le_pow <| by decide] at len
+  use ν s x s |>.isLt.le.trans len, h.easy.fin_val
 end Access
 
 namespace Amount
@@ -142,8 +142,8 @@ variable («M»)
 /-- Codec for sum labels. -/
 abbrev label := Codec.fin «M» |>.prod port
 abbrev sumRow : Codec V Round.sums «M» alphabet :=
-  let := Codec.fin _
-  label «M» |>.prod <| this.prod this
+  let total := Codec.fin _
+  label «M» |>.prod <| total.prod total
 
 abbrev header : Codec <| Round.Header «M» :=
   Codec.fin «M» |>.prod <| Codec.fin _ |>.prod <| Codec.fin _ |>.prod
@@ -181,16 +181,16 @@ theorem sumTest {e } (h : Info «S» F K 14 F sumRow «M» e)
   have p := h.self.snd
   have atRoot:= hr.imp <| depth.eq F .tiny 0 |>.and
       F V p.easy.eq_const 0 mono G Nat.mul_le_mul_right _ p.len
-  have := Diagonal.Test.all ν i w V V p.easy.eq_const i mono G Nat.mul_le_mul_right _ p.len
+  have chosen:= Diagonal.Test.all ν i w V V p.easy.eq_const i mono G Nat.mul_le_mul_right _ p.len
       imp depth.eq F up i
   have chosen': Query «S» F K 18 ν s Parent.depth V e s self = Parent.depth (e s |>.nbr
       (e s).self.2).1 + 1:= by
-    refine this.mono (by simp ; diag_bound S.scale) |>.congr J
+    refine chosen.mono (by simp ; diag_bound S.scale) |>.congr J
     exact ν s ⟨(· _ rfl), names hc i hi hi ▸ hc⟩
   have tie := Diagonal.Test.all ν i depth.eq F up i |>.imp <| p.val.le V port_const i val
-  have : Query «S» F K 15 (r · = false) :=
+  have notRoot : Query «S» F K 15 (r · = false) :=
     hr.not.mono (by diag_bound S.scale) |>.congr <| by simp
-  exact V Diagonal.Test.all (ν i depth.le F up i) and w atRoot.and this.imp F chosen'.and tie
+  exact V Diagonal.Test.all (ν i depth.le F up i) and w atRoot.and notRoot.imp F chosen'.and tie
       |>.mono <| by
     simp ; diag_bound S.scale
   intro hw
@@ -200,10 +200,10 @@ theorem sumTest {e } (h : Info «S» F K 14 F sumRow «M» e)
       (h.nbr i).snd.fst.val
     <| .tiny 0).mono
   diag_bound S.scale
-  have := h.self.snd.fst
+  have subtree := h.self.snd.fst
   have total := h.self.snd.snd
-  apply ((auxLemma ⟨h.self.fst, (h.nbr · |>.fst), h.side⟩ hr |>.and <| this.val.eq <|
-    hw.add <| add4 read).and <| V hr.imp F total.val.eq this.val and
+  apply ((auxLemma ⟨h.self.fst, (h.nbr · |>.fst), h.side⟩ hr |>.and <| subtree.val.eq <|
+    hw.add <| add4 read).and <| V hr.imp F total.val.eq subtree.val and
         <| Diagonal.Test.all ν i total.eq (h.nbr i).snd.snd).mono
   simp; diag_bound S.scale
 
@@ -242,8 +242,8 @@ theorem test {e} : Info «S» F K 9 G input «M» t e → 1024*«Q» ≤ 2 ^ K 0
       apply V V j t eq F target.get «k» mono
       diag_bound S.scale
       have la := load h.self.snd room
-      have := load V h.nbr t snd room
-      apply (V V j t eq F target.get «k» and <| (la.lt this |>.or <| this.eq la |>.and <|
+      have lb := load V h.nbr t snd room
+      apply (V V j t eq F target.get «k» and <| (la.lt lb |>.or <| lb.eq la |>.and <|
           j t |>.val.lt i.val).and <|
         h.nbr t |>.snd |>.fst.eq F j t).mono
       diag_bound S.scale : Query «S» F K 19 ν «u» Round.counts «Q» F (ν s (e s).self.1) «u»
@@ -263,8 +263,8 @@ theorem test {e} : Info «S» F K 9 G input «M» t e → 1024*«Q» ≤ 2 ^ K 0
       have room : 1024 ≤ 2 ^ K 0
       diag_bound S.scale
       have idx := deg.scale <| k.isLt.le.trans room
-      have := deg.eq <| .tiny 0
-      apply ((this.imp <| target.get «k» |>.eq hi).and <| this.not.imp <|
+      have dz := deg.eq <| .tiny 0
+      apply ((dz.imp <| target.get «k» |>.eq hi).and <| dz.not.imp <|
           hz _ |>.scale room |>.le idx |>.and <| idx.lt <| hz _ |>.add
         F hz _ |>.scale room).mono
       diag_bound S.scale : Query «S» F K 18 ν «u» Hit F i «u» «k» F (ν s ↑(a s).2.2.1) «u»
@@ -345,10 +345,10 @@ theorem meso s : Nonempty <| MesoScheme s := by
   have fin m (hk : m ≤ localVal) : Codec.fin m |>.Fast s.mesoWidth <| cost s 1
   apply Codec.fast_fin m |>.mono
   diag_bound s [(Nat.clog_le_iff_le_pow <| by decide).mpr hk]
-  have := fin «M» <| by omega
+  have name := fin «M» <| by omega
   have tot := fin u M «M» 4 <| by omega
-  apply ((Codec.Fast.pi k this).prod <| Codec.Fast.pi k V this.prod w (fin _ <| by
-    omega).prod X fin _ room prod (Codec.Fast.pi k this) prod <| Codec.Fast.pi k this.prod
+  apply ((Codec.Fast.pi k name).prod <| Codec.Fast.pi k V name.prod w (fin _ <| by
+    omega).prod X fin _ room prod (Codec.Fast.pi k name) prod <| Codec.Fast.pi k name.prod
       Codec.fast_port |>.prod <| tot.prod tot).mono
   simp
   diag_bound s 
@@ -357,9 +357,9 @@ theorem meso s : Nonempty <| MesoScheme s := by
   exact (Codec.Easy.id <| alphabet ..).fst.apply _
   let src := input «M» t |>.env.src
   have easy : input .. |>.env.Easy s.mesoWidth src G cost s 9 id := .id _
-  have := (V Codec.fast_fin «M» prod abc|>.mono (k' := cost s 9) <| by diag_bound
+  have len := (V Codec.fast_fin «M» prod abc|>.mono (k' := cost s 9) <| by diag_bound
         s [(Nat.clog_le_iff_le_pow <| by decide).mpr <| show «M» ≤ localVal by omega]).len_le
-  apply (test (⟨.«mk» this easy.self,ν i mk this easy.nbr i |>.fst,ν i ⟨Codec.len_port.le.trans
+  apply (test (⟨.«mk» len easy.self,ν i mk len easy.nbr i |>.fst,ν i ⟨Codec.len_port.le.trans
       <| by diag_bound s,easy.nbr i |>.snd⟩⟩: Info ⟨s,src⟩ ..) (by
       diag_bound s) <| Nat.le_of_lt time).mono
   diag_bound s

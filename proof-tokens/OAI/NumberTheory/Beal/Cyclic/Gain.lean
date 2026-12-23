@@ -115,12 +115,12 @@ theorem integral_min a {x «w»}: OVal x → OVal «w» → (log x - log «w» -
   let b := log x - log «w»
   have hcross : x * exp (-b) = «w»
   grind [neg_sub, exp_sub, exp_log]
-  let := ν t min «w» <| x * exp (-t)
-  have hf : Continuous this
+  let f := ν t min «w» <| x * exp (-t)
+  have hf : Continuous f
   fun_prop
-  have h₁ := up_to_crossing a b this _ hf continuous_const
+  have h₁ := up_to_crossing a b f _ hf continuous_const
     (μ _ ht le_min le_rfl <| hcross.ge.trans <| by gcongr) <| by grind
-  have h₂ := up_to_crossing 0 b _ this (by fun_prop) hf
+  have h₂ := up_to_crossing 0 b _ f (by fun_prop) hf
     (by grind)
     μ _ ht le_min F (by gcongr : _ ≤ x * exp _).trans hcross.le le_rfl
   simp at h₁
@@ -133,12 +133,12 @@ variable {«F» }
 theorem Credible.zero hq σ (hw : F.w = 0) (hd : F.d ≤ 0)
     {g } : g ≤ F.d → Credible «F» σ q hq g := by
   intro hg
-  have := F.c_nonneg
+  have hc := F.c_nonneg
   constructor
   rw [psi_freq, hw, zero_mul, sub_zero]
   have h t : min 0 G min C M M 2 F.c F exp (-t) 0 M F.d F exp _ = F.d * exp _
-  have := mul_nonpos_of_nonpos_of_nonneg hd (exp_pos <| -t).le
-  rw [sub_zero, min_eq_right <| this.trans <| by positivity, min_eq_right this]
+  have hn := mul_nonpos_of_nonpos_of_nonneg hd (exp_pos <| -t).le
+  rw [sub_zero, min_eq_right <| hn.trans <| by positivity, min_eq_right hn]
   simp_rw [h]
   rw [integral_exp_neg, neg_neg, exp_log <| zero_lt_one.trans hq, neg_zero, exp_zero, mul_comm F.d]
   apply mul_le_mul_of_nonneg_left hg
@@ -167,7 +167,7 @@ theorem Credible.chosen hq {σ } (hσ : Z σ)
     ← intervalIntegral.integral_sub (by simp_all) intervalIntegrable_const]
   apply intervalIntegral.integral_congr
   intro t _
-  have := mul_le_mul_of_nonneg_right F.d_le (exp_pos <| -t).le
+  have h := mul_le_mul_of_nonneg_right F.d_le (exp_pos <| -t).le
   grind
   intro hg
   change g ≤ 2 * C Res chosenW F.c / C q 1 at hg
@@ -196,7 +196,7 @@ theorem Credible.chosen hq {σ } (hσ : Z σ)
       log_sqrt <| by positivity, log_mul hd.ne' hd'.ne'] : log F.w = -σ / 2 + log q / 2 + _ / 2)
   grind
   assumption
-  have : 1 / sqrt q * F.w ≤ F.c
+  have hlow : 1 / sqrt q * F.w ≤ F.c
   rw [one_div, inv_mul_le_iff₀ <| by positivity]
   exact hupper.trans <| mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (by positivity)
     <| exp_le_one_iff.mpr <| by linarith) hc

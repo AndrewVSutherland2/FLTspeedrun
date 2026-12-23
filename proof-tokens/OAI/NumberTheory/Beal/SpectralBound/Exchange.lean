@@ -3,7 +3,6 @@ import OAI.NumberTheory.Beal.Packet.Bounds
 import OAI.NumberTheory.Beal.ProbeCalculus.TapMatrix
 import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
 import OAI.NumberTheory.Beal.SpectralBound.GlobalEstimate
-open scoped PointwiseFamily
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 /-!
@@ -15,7 +14,7 @@ namespace OAI.NumberTheory.Beal.SpectralBound
 section
 open ProbeCalculus WindowPrice Cone  Profile
 variable {ι «u»} {L : Series «u»}
-  {«X» : ι → Type} [ΣK i Finite «X»] [ΣK i Nonempty «X»] {A : Q i Env F «X» i}
+  {«X» : ι → Type} [Q i Finite F «X» i] [Q i Nonempty F «X» i] {A : Q i Env F «X» i}
 def Afford («R» «B» : Read L A) d   := R.UB «B» <| Asymptotic.const «u» d
 
 namespace Afford
@@ -51,14 +50,14 @@ theorem one {a } (h : Q j Afford F f j «B» d) (h' : E j Afford F f j «B» <| 
     Afford F Finset.univ.sup f «B» <| Fintype.card «J» * d - a := by
   classical
   obtain ⟨j,hj⟩ := h'
-  have := sum («B» := «B») (f := f) (c := (d - if · = j then a else 0)) <| by
+  have hs := sum («B» := «B») (f := f) (c := (d - if · = j then a else 0)) <| by
     intro i
     split
     grind
     simpa using h i
   simp_all
 
-variable {Y : ι → Type} [ΣK i Finite Y] [ΣK i AddCommGroup Y]
+variable {Y : ι → Type} [Q i Finite F Y i] [Q i AddCommGroup F Y i]
     {I g}
 
 theorem base (hg : tail i «u» V A i Typed I <| g i)
@@ -80,10 +79,10 @@ theorem Afford.win {K } [Field K] [NumberField K] {v κ }
           <| Read.le_iff.mpr names «W» x hx World.sees_read w.glob_typed |>.mpr mk hx.assigns
           (names «W» x hx hs «W» x hx |>.has) «W» x
         hx).weaken _
-  have := L.view_cap_up (c := w.cut) (a := 0) (t := h) D
-  rw [up_zero, max_eq_right hh, sub_zero, Probe.cap_zero] at this
+  have hc := L.view_cap_up (c := w.cut) (a := 0) (t := h) D
+  rw [up_zero, max_eq_right hh, sub_zero, Probe.cap_zero] at hc
   rw [Probe.defect_of_ge <| L.view_mono hg.toRadial (D.window_up ..).toRadial hle,
-    this, ← Probe.cap_zero, L.view_cap_zero hg, Nat.card_unique, Nat.cast_one, one_mul,
+    hc, ← Probe.cap_zero, L.view_cap_zero hg, Nat.card_unique, Nat.cast_one, one_mul,
     ← map_sub, mul_assoc,  mul_sub]
 end
 
@@ -135,8 +134,8 @@ theorem flagged_iff :
 theorem flagged_of_at (ht : W.Typed c.I x) (hf : W.At 0 x)
     {H } : W.At F up H x → d + z.U ≤ H → Flagged «W» z c d x := by
   intro ha hle i
-  let := ν p (cipherFlag s v *ᵥ p) i
-  apply World.hasTapMod_of_at F ht.map _ F hf.map _ <| ha.map k this
+  let f := ν p (cipherFlag s v *ᵥ p) i
+  apply World.hasTapMod_of_at F ht.map _ F hf.map _ <| ha.map k f
   intro _ _
   simpa using add_le_add_right (z.flagH_mem ..).2 d |>.trans hle
 end
@@ -319,7 +318,7 @@ def allowance («S» : State s q A) (m : ℕ) d H :=
 theorem peek_upgrade (hle : «Q» ≤ Probe.tap F up H) {d gain }
     (hc : Asymptotic.const L.U gain ≤ Q.cap F up d) f :
     Afford G peek T w Probe.tap up H G Middle L m f G peek «Q» f <| allowance «S» m d H - gain := by
-  have :
+  have auxLemma  :
     (Probe.tap <| up H : Middle L m).«cap» F up d = Asymptotic.const L.U (allowance «S» m d H)
   rw [Probe.cap, Probe.len_tap, Probe.len_tap, Asymptotic.mk_const, Asymptotic.mk_const,
     ← map_sub, Nat.card_fun, ModO.card, Nat.cast_pow, Nat.cast_pow, log_pow, log_pow,
@@ -327,7 +326,7 @@ theorem peek_upgrade (hle : «Q» ≤ Probe.tap F up H) {d gain }
     allowance, Finset.sum_const]
   grind
   apply Probe.read_ub (.of_forall k S.P.typed _) .. |>.weaken
-  rw [P Probe.defect_focus _ S.P.angle.mid_le, Probe.defect_of_ge hle]
+  rw [Probe.defect_focus _ _ _ S.P.angle.mid_le, Probe.defect_of_ge hle]
   unfold Probe.cap at *
   grind
 
@@ -371,7 +370,7 @@ theorem upgrade [Nonempty A] (hr : Ready z «S» m H) :
   simp only [Act.idle, add_zero]
   exact afford_sup (by
     let d := S.d j.1
-    have : d ≤ H := le_add_of_nonneg_right (z.t_pos.trans z.t_lt).le |>.trans <| hr.ceil _
+    have hle : d ≤ H := le_add_of_nonneg_right (z.t_pos.trans z.t_lt).le |>.trans <| hr.ceil _
     rw [← sub_zero <| allowance ..]
     apply peek_upgrade w Probe.tap up d
       (Probe.tap_mono <| by simp_all) (by grind [Probe.cap]) _ |>.mono le_rfl
@@ -381,7 +380,7 @@ theorem upgrade [Nonempty A] (hr : Ready z «S» m H) :
           <| dvd_zero _: Afford G peek T w Probe.tap up H G Middle L m F S.X j F reserveReading «P»
       <| allowance «S» m ..) <| by
         refine peek_upgrade _ («P» j |>.ceil.trans
-            <| Probe.tap_mono  k k by simpa using hr.ceil j.1)
+            <| Probe.tap_mono  μ _ _ by simpa using hr.ceil j.1)
           J _ |>.mono le_rfl
           <| le_sup_of_le_right <| Finset.le_sup_of_le F Finset.mem_univ j le_rfl
         simpa  using! «P» j |>.le_cap

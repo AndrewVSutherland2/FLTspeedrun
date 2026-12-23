@@ -94,10 +94,10 @@ lemma card_fiber «F» [NormedField «F»] [NormedAlgebra ℚ_[p] «F»]
       rw [← Fintype.prod_subtype_mul_prod_subtype (ofHom p · = v)]
       have h1 (σ : {σ : K →+* «F» // ofHom p σ = v})  :=
         ofHom_eq_iff .. |>.mp σ.property x
-      have (σ : {σ : K →+* «F» // ¬ofHom p σ = v}) : ‖σ.val x‖ = 1
+      have h2 (σ : {σ : K →+* «F» // ¬ofHom p σ = v}) : ‖σ.val x‖ = 1
       rw [← abv_ofHom p]
       grind [FinPlace.abv_of_span_eq_pow_ne]
-      simp_rw [h1, this, Finset.prod_const_one, mul_one]
+      simp_rw [h1, h2, Finset.prod_const_one, mul_one]
     _ = ‖algebraMap ℚ «F» <| Algebra.norm ℚ T x K‖ := by
       rw [Algebra.norm_eq_prod_embeddings, norm_prod,
         ← Equiv.prod_comp <| RingHom.equivRatAlgHom ..]

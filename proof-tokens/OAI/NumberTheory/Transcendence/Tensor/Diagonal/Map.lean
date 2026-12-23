@@ -90,13 +90,13 @@ section
 variable («G» )
 def induce (p : «V» → Prop) : Map <| Subtype p := by
   classical
-  let : Dart F Subtype p → Dart _ :=
+  let f : Dart F Subtype p → Dart _ :=
     ν d if h : p _ then
       (⟨G.flip (d.1, d.2) |>.1, h⟩, G.flip (d.1, d.2) |>.2)
     else d
-  use this
+  use f
   rintro ⟨⟨x, hx⟩, i⟩
-  by_cases h : p (G.flip (x, i)).1 <;> simp [this, h, hx]
+  by_cases h : p (G.flip (x, i)).1 <;> simp [f, h, hx]
 
 theorem induce_flip_of_pos p d
     h :
@@ -249,12 +249,12 @@ theorem card_range_le_cross_add_one [Finite «V»] (h : G.Preconn)
     (p : «V» → I) : Nat.card F Set.range p ≤ G.cross p + 1 := by
   cases isEmpty_or_nonempty «V»
   simp_all
-  let (d : Option {d  // p d.1 ≠ p (G.flip d).1})  :=
+  let f (d : Option {d  // p d.1 ≠ p (G.flip d).1})  :=
     Set.rangeFactorization p <| d.elim F Classical.arbitrary «V» ν d d.val.1
 
-  simpa [cross] using Nat.card_le_card_of_surjective this <| by
+  simpa [cross] using Nat.card_le_card_of_surjective f <| by
     rintro ⟨_, y, rfl⟩
-    apply h .. |>.induct («P» := ν z E d this d = Set.rangeFactorization p z) mk none rfl
+    apply h .. |>.induct («P» := ν z E d f d = Set.rangeFactorization p z) mk none rfl
     rintro v i ⟨d, hd⟩
     by_cases hc : p v = p (G.flip (v, i)).1
     use d

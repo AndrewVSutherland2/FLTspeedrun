@@ -34,7 +34,7 @@ lemma raster_pull_final : Radial a f → (L.raster I G W.shape «p» u n a f).pu
     (k W.final) =
       L.raster I .id a (f <| (T «p» ℝ ^ n)⁻¹ * ·) := by
   intro hf
-  have := p.prop.pos
+  have hp  := p.prop.pos
   simpa   using
     raster_pull_unary   (by positivity) one_pos hf _
       <| W.reflects_final «p» n
@@ -47,7 +47,7 @@ lemma raster_push_trunc_succ: Radial a f → (L.raster I G W.shape «p» u n a f
     (k W.trunc_surjective _) (k W.exact_final) F tap_le_raster hf
   simpa   using
     raster_pull_unary_le   one_pos one_pos hf <| W.trunc_op ..
-  have := p.prop.pos
+  have hp  := p.prop.pos
   have ht : OVal (T «p» ℝ ^ n)⁻¹
   positivity
   rw [raster_pull_final hf, raster_cap hf, raster_cap hf, raster_cap <| hf.dilate ht, (by
@@ -83,11 +83,11 @@ theorem has_raster_frob (hf : Radial a f) (he : Low a (-Real.log F L.av p.val) f
   have ht : OVal T («p» ^ n : ℕ) ℝ
   exact_mod_cast pow_pos p.prop.pos n
   obtain ⟨y, hy, rfl⟩ := has_base_lift n F hf.dilate ht hx
-  have := raster_pull_unary_le («L» := «L») (I := I) one_pos
+  have h := raster_pull_unary_le («L» := «L») (I := I) one_pos
     G pow_pos p.prop.pos n hf <| W.ghost_op ..
-  simp only [Nat.cast_one, div_one] at this
+  simp only [Nat.cast_one, div_one] at h
   apply has_low_congr hf ⟨natCast_mem .., by rw [neg_neg, Real.exp_log L.av_p_pos]⟩ he
-    (World.has_pull.mp <| hy.mono this).2
+    (World.has_pull.mp <| hy.mono h).2
         <| V hx.mono w tap_le_raster hf.dilate ht post_tapSeq μ _ x x ^ _
   simp [ W.ghost_dvd]
 end OAI.NumberTheory.Beal.LocalModel.H
@@ -168,9 +168,9 @@ lemma propagate (hq : E m q = p.val ^ m) (hk : Margin «L» q l «k»)
   have he : Low a «k» <| rise a b <| s' n
   intro r hr
   by_cases hr : r ∈ s' n
-  rw [P rise_of_mem hr, max_eq_right hab]
+  rw [rise_of_mem _ _ hr, max_eq_right hab]
   exact X mul_le_mul_of_nonneg_right hr.1.2 F sub_nonneg.mpr hab trans hd
-  simpa  [P rise_of_notMem hr] using hk.pos.le
+  simpa  [rise_of_notMem _ _ hr] using hk.pos.le
   use hf, has_low_congr hf hc he
     (has_raster_frob hf (μ r hr he r hr |>.trans hk.low) (q ^ n)
      ⟨m * n, by simp_all [pow_mul]⟩ <| hx.mono J)
@@ -185,13 +185,13 @@ lemma propagate (hq : E m q = p.val ^ m) (hk : Margin «L» q l «k»)
   by_cases h : q ^ n * r ∈ s' n
   have hm  := by simpa  [mul_div_cancel_left₀ _ hqn.ne'] using h.2
   simp_all [rise_of_mem]
-  simpa  [P rise_of_notMem h] using radial hs |>.le hr
+  simpa  [rise_of_notMem _ _ h] using radial hs |>.le hr
   intro r _ t hat ht
   have hr : r ∈ Icc A D
   grind [rise_of_notMem]
   obtain ⟨n, hn⟩ := h r hr.1
-  rw [P rise_of_mem hr] at ht
-  use n, ht.le.trans_eq (P rise_of_mem <| by grind).symm
+  rw [rise_of_mem _ _ hr] at ht
+  use n, ht.le.trans_eq (rise_of_mem _ _ <| by grind).symm
 
 omit [Bose] in
 lemma line_cost «μ» [Spectrum «μ»] : a < b → OVal A → OVal D → cost «μ» W line a b M C b a A
@@ -202,11 +202,11 @@ lemma line_cost «μ» [Spectrum «μ»] : a < b → OVal A → OVal D → cost 
   rw [← max_eq_right hab.le, ← integral_rise measurableSet_Ici, max_eq_right hab.le]
   apply integral_le «μ» W cost_int «μ» F radial_line hs F radial G isBand_Icc hA _
       <| integrable_base
-    «μ» <| P radial_rise measurableSet_Ici
+    «μ» <| radial_rise _ _ measurableSet_Ici
       <| gt_mem_nhds hD |>.filter_mono nhdsWithin_le_nhds |>.mono <| by simp
   intro r hr
-  have := div_nonneg hs.le hr.le
-  have (h : r ≤ A) : b - a ≤ C b a * A / r
+  have h₁ := div_nonneg hs.le hr.le
+  have h₂ (h : r ≤ A) : b - a ≤ C b a * A / r
   apply le_div_iff₀ hr |>.mpr
   simp_all
   simp  [line, bend, rise]
@@ -323,7 +323,7 @@ theorem bound: Labels «L» q l → (E m q = p.val ^ m) → IsBand s → OVal A 
   obtain ⟨D, hD, hD'⟩ := (eventually_gt_atTop 0 |>.and
     <| (by
     have hm := tendsto_measure_iInter_atTop (by simp)
-      (k k Ici_subset_Ici.mpr)
+      (μ _ _ Ici_subset_Ici.mpr)
       mk 1 Spectrum.tail («μ» := L) _ one_pos |>.ne
     rw [(by ext; simp [exists_gt] : ⋂ x , Ici x = ∅)] at hm
     simpa   using!

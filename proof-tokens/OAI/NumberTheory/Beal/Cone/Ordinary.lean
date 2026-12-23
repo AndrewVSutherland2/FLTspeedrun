@@ -28,7 +28,7 @@ theorem sep_sim_view : b.Gen t → b.Sep → E «V» V.Separates ∧ t.Sim L.int
   rintro h ⟨«V»,hb,hV⟩
   use «V»
   constructor
-  exact k k hV _ _
+  exact μ _ _ hV _ _
   exact view_gen .. |>.le_iff h |>.mp <| le_add_of_nonneg_left b.nonneg |>.trans hb
 
 section
@@ -72,7 +72,7 @@ theorem ord_prod [Nonempty «X»] [Nonempty Y] {c : Body L Y} : b.Sep → c.Sep 
     rw [Fam.total_apply, Fintype.sum_prod_type, tmul_apply, Fam.total_apply, Fam.total_apply,
       Finset.sum_mul_sum] : (b.out.comap Prod.fst |>.tmul _).total =
       tmul b.out.total c.out.total)]
-  exact P L.price.real_tmul G total_ne_zero b.out_gen hb <| total_ne_zero c.out_gen hc
+  exact L.price.real_tmul _ _ G total_ne_zero b.out_gen hb <| total_ne_zero c.out_gen hc
 
 theorem ord_pi {ι } [Fintype ι] {«X» : ι → Type}
     [Q i Finite <| «X» i] [Q i Nonempty <| «X» i] {b : Q i Body L _} (hb : Q i b i |>.Sep) :
@@ -90,11 +90,11 @@ theorem ord_taps L «X» [Finite «X»] [Nonempty «X»]
   intro hs
   let := Fintype.ofFinite «X»
   let «V» : View Plane «X» := .copies «S» id
-  have : taps .. |>.Gen <| Fam.view L.K «V» := view_gen ..
-  rw [← WithBot.coe_eq_coe, ← val_ord this <| sep_taps hs, (by
+  have hg : taps .. |>.Gen <| Fam.view L.K «V» := view_gen ..
+  rw [← WithBot.coe_eq_coe, ← val_ord hg <| sep_taps hs, (by
     funext
     rw [Fam.total_apply, Finset.sum_apply]
-    exact Finset.sum_congr rfl k k if_congr eq_comm rfl rfl: (Fam.view ..).total = S x (if ·
+    exact Finset.sum_congr rfl μ _ _ if_congr eq_comm rfl rfl: (Fam.view ..).total = S x (if ·
         = V.encode x then T 1 L.K else 0))]
   refine L.price.val_label_soft  hs J J |>.trans J
   simp; exact View.supp_copies ..

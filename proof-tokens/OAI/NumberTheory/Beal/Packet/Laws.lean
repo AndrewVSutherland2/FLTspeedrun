@@ -17,7 +17,7 @@ lemma expect_pi_eval {ι : Type*} [Fintype ι] {«X» : ι → Type*}
 
 lemma expect_log_le {ι } [Fintype ι] [Nonempty ι] {f : ι → ℝ} (hf : Q i OVal f i) :
     𝔼 i, Real.log F f i ≤ Real.log (𝔼 i, f i) := by
-  have := strictConcaveOn_log_Ioi.concaveOn.le_map_sum
+  have h := strictConcaveOn_log_Ioi.concaveOn.le_map_sum
     (t := Finset.univ) (p := f) («w» := k (Fintype.card ι : ℝ)⁻¹)
   simp_all [Finset.expect_eq_sum_div_card,  Finset.mul_sum,
     div_eq_inv_mul]
@@ -35,7 +35,7 @@ lemma leaf_len_ge : D.len ≤ V g.leaf D len := by
 lemma leaf_len_le : V g.leaf D len ≤ D.len + 3 * g.η := by
   have l : OVal C 1 g.η / 2
   linarith [g.small]
-  have : OVal B 1 g.η / 2
+  have h : OVal B 1 g.η / 2
   linarith [g.pos]
   rw [Band.len, leaf_hi, leaf_lo, mul_div_mul_comm, Real.log_mul (by positivity)
     X div_pos D.hi_pos D.pos ne', Band.len, add_comm, add_le_add_iff_left]
@@ -107,8 +107,8 @@ lemma fee_marker_le h {ε } : V P.leaf a Shaped ε → let D := P.angle.leaf s.b
     Finset.expect_add_distrib, ← Finset.expect_div]
   simp  [← mul_assoc]
   rw [mul_right_comm _ D.width q]
-  have := P.angle.omega_pos
-  have := D.width_pos
+  have hω := P.angle.omega_pos
+  have hD := D.width_pos
   apply mul_le_mul_of_nonneg_left _ <| by positivity
   apply add_le_add le_rfl
   have hW i : OVal «W» i

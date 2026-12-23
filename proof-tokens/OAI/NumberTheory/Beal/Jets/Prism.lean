@@ -82,7 +82,7 @@ lemma teich_w {x} (hx : P.isTeich x) i j : P.w i x = P.w j x := by
   unfold «w»
   rw [← zero_add s, ← zero_add n, P.teich_consistent hx .., P.teich_consistent hx _ _ σ]
   simp
-  have := by exact_mod_cast p.prop.ne_zero
+  have hp  := by exact_mod_cast p.prop.ne_zero
   field_simp
 
 lemma eta_dvd_xi i : P.eta i ∣ P.xi i.1 := by
@@ -124,7 +124,7 @@ lemma common_teich {ι } s (f : ι → Slot ..) (n : ℕ) c
   rw [P.teich_w F tt i j <| f i]
   simp [«w», et]
   rw [← hb, sub_sub_cancel]
-  refine pow_dvd_pow_of_dvd (P Finset.prod_dvd_prod_of_dvd μ i hi J) _
+  refine pow_dvd_pow_of_dvd (Finset.prod_dvd_prod_of_dvd _ _ μ i hi J) _
   rw [← P.ker, map_sub, et, sub_self]
 
 open  Classical

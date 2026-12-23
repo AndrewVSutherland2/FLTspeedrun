@@ -29,8 +29,8 @@ def final : «R» →+ «W» p u n «R» where
   toFun x := «mk» ν j if j.val = n then x else 0
   map_zero' := by ext; simp
   map_add' x y := by
-    have := final_shift (n := n) <| teichmuller p x + teichmuller p y
-    rw [iterate_map_add, map_add, final_shift, final_shift, add_coeff_zero] at this
+    have h := final_shift (n := n) <| teichmuller p x + teichmuller p y
+    rw [iterate_map_add, map_add, final_shift, final_shift, add_coeff_zero] at h
     simp_all
 
 @[simp] lemma slot_final (x : «R») (j : Fin <| u n) :

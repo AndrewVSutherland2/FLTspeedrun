@@ -1,7 +1,6 @@
 import OAI.Combinatorics.WeakComposition
 import OAI.NumberTheory.Beal.Bose
 import OAI.NumberTheory.Beal.Segre.Roof
-open scoped PointwiseFamily
 -- From OAI/NumberTheory/Beal/Degree/SingularValues.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 -- Revised for ShortFLT6, adapted from OpenAI.
@@ -43,7 +42,7 @@ theorem av_sum_le {v : AbsoluteValue ..} (hv : IsNonarchimedean v)
   intro hr h
   rcases s.eq_empty_or_nonempty with rfl | hs
   simpa
-  exact hv.apply_sum_le_sup hs |>.trans <| P Finset.sup'_le h
+  exact hv.apply_sum_le_sup hs |>.trans <| Finset.sup'_le _ _ h
 variable (v : AbsoluteValue K ℝ)
 def sp (x : Kˣ)  := log <| v x
 theorem exp_sp x : exp G sp v x = v x := exp_log <| v.pos x.ne_zero
@@ -121,11 +120,11 @@ theorem Size.det_le : Size v A a → IsNonarchimedean v → exp G lcd v A ≤ a 
 
 theorem Size.mul : Size v A a → IsNonarchimedean v → Size v «B» b → Size v M A «B» M a b := by
   intro hA hv hB i j
-  have := v.nonneg _ |>.trans <| hA i j
-  apply av_sum_le hv <| mul_nonneg this <| v.nonneg _ |>.trans <| hB i j
+  have ha := v.nonneg _ |>.trans <| hA i j
+  apply av_sum_le hv <| mul_nonneg ha <| v.nonneg _ |>.trans <| hB i j
   intro 
   simp
-  exact mul_le_mul Res hA Res hB F v.nonneg _ this
+  exact mul_le_mul Res hA Res hB F v.nonneg _ ha
 
 theorem size_one : Size v T 1 G GL n K 1 := by
   intro i j
@@ -162,9 +161,9 @@ theorem Iso.mk : IsNonarchimedean v → Size v A 1 → v A.val.det = 1 → Iso v
   intro «k» l
   rw [updateCol_apply]
   split
-  have : (A * A⁻¹) «k» j = S i A⁻¹ i j • A «k» i
+  have hone : (A * A⁻¹) «k» j = S i A⁻¹ i j • A «k» i
   simp only [Units.val_mul, Matrix.mul_apply, smul_eq_mul, mul_comm]
-  simpa only [← this, mul_inv_cancel] using size_one ..
+  simpa only [← hone, mul_inv_cancel] using size_one ..
   exact hA ..
 
 /-- Triangular support, expressed without choosing an order. A permutation
@@ -190,10 +189,10 @@ theorem iso_rank_one x y : (Q i v F x i ≤ 1) → (Q i v F y i ≤ 1) → v
     (1 + y ⬝ᵥ x) = 1 → ∃ U : GL n K, Iso v U ∧ U.val = 1 + vecMulVec x y :=
   by
   intro hx hy hd
-  have : v (1 + vecMulVec x y).det = 1
+  have h : v (1 + vecMulVec x y).det = 1
   rw [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow, hd]
-  refine ⟨GeneralLinearGroup.mkOfDetNeZero _ <| v.pos_iff.mp <| this.symm ▸ one_pos,Iso.mk hv
-      (μ i j hv .. |>.trans <| max_le Res size_one J) this,rfl⟩
+  refine ⟨GeneralLinearGroup.mkOfDetNeZero _ <| v.pos_iff.mp <| h.symm ▸ one_pos,Iso.mk hv
+      (μ i j hv .. |>.trans <| max_le Res size_one J) h,rfl⟩
   rw [vecMulVec_apply, map_mul]
   exact X mul_le_of_le_one_left F v.nonneg _ F hx i trans <| hy j
 
@@ -229,7 +228,7 @@ theorem echelon A
   let «W» := GeneralLinearGroup.swap K i j
   let «B» := A * «W»
   have b «k» l : «B» «k» l = A «k» _ := congrFun Res vecMul_swap l
-  have bz «k» l hk hl  := b «k» l |>.trans <| P hzero hk <| perm hl
+  have bz «k» l hk hl  := b «k» l |>.trans <| hzero _ _ hk <| perm hl
   have bm «k» l hl  : v G «B» «k» l ≤ v G «B» i i
   by_cases hk : «k» ∈ s
   rw [b, b, Equiv.swap_apply_left]
@@ -241,16 +240,16 @@ theorem echelon A
   unfold x
   split
   rename_i hl
-  simpa   using div_le_one_of_le₀ F P bm hl.1 <| v.nonneg _
+  simpa   using div_le_one_of_le₀ W bm _ _ hl.1 <| v.nonneg _
   simp
   obtain ⟨Y, iy, Hy⟩ := shear hv i x hx <| by simp [x]
   have col «k» l : M A M «W» Y «k» l = «B» «k» l + «B» «k» i * x l
   rw [← mul_assoc]; exact Hy ..
   have hLocal : Iso v <| GeneralLinearGroup.swap K i j
-  have : Size v W GeneralLinearGroup.swap K i j 1
+  have H : Size v W GeneralLinearGroup.swap K i j 1
   intro «k» l
   exact size_one ..
-  use this, this
+  use H, H
   refine ⟨i, hi, «W»*Y, hLocal.mul hv iy, J, J, J, J⟩
   intro «k» l hl
   simp [col, x, hl, b, Equiv.swap_apply_def, ne_of_mem_of_not_mem hi hl |>.symm,
@@ -271,8 +270,8 @@ theorem echelon A
   refine ⟨names «k» l hl J, names «k» l hl J, fun σ hn  => J⟩
   grind
   grind
-  have := zt σ μ «k» hk hn «k» <| Finset.mem_of_mem_erase hk
-  have := σ.injective
+  have fixed := zt σ μ «k» hk hn «k» <| Finset.mem_of_mem_erase hk
+  have inj := σ.injective
   grind
 end
 section
@@ -292,9 +291,9 @@ theorem exists_sing_tri (hv : IsNonarchimedean v) (A : GL n K) : E d Sing v A d 
   let «B» := A*«Q»
   have t : Tri B.val := μ σ h Equiv.ext ν i ht σ (μ j _ h j) i <| Finset.mem_univ _
   have hb' i j  := hb i j <| Finset.mem_univ _
-  have : B.val.det ≠ 0 := GeneralLinearGroup.det «B» |>.ne_zero
-  rw [t.det, Finset.prod_ne_zero_iff] at this
-  let d i := Units.mk0 _ <| this i <| Finset.mem_univ _
+  have nd : B.val.det ≠ 0 := GeneralLinearGroup.det «B» |>.ne_zero
+  rw [t.det, Finset.prod_ne_zero_iff] at nd
+  let d i := Units.mk0 _ <| nd i <| Finset.mem_univ _
   refine ⟨d, J, «Q», iq, t, k rfl⟩
   let «P» := «B» * dia d⁻¹
   have bp : «P» * dia d = «B»
@@ -401,10 +400,10 @@ theorem mid_energy r m : Sing v M F dia r A d → (Q i sp v F m i = sp v F r i /
         M F dia m A e → energy v e + S i |sp v <| m i| ≤ energy v d :=
   by
   intro hr hm he
-  let := m⁻¹ * e
+  let a := m⁻¹ * e
   have ha := he.left m⁻¹
   simp at ha
-  let «F» «u» i := max G sp v F this i G sp v «u» + max G sp v F M r this i G sp v «u»
+  let «F» «u» i := max G sp v F a i G sp v «u» + max G sp v F M r a i G sp v «u»
   have low «u» i : 2 * max G sp v F e i G sp v «u» ≤ «F» «u» i ∧
       («u» = e i → «F» «u» i = 2 * max G sp v F e i G sp v «u» + |sp v <| m i|)
   grind [Pi.mul_apply, Pi.inv_apply, sp_mul, sp_inv]
@@ -427,7 +426,7 @@ theorem mid_energy r m : Sing v M F dia r A d → (Q i sp v F m i = sp v F r i /
       exact Finset.sum_le_sum μ j _ le_trans (Finset.sum_le_sum μ i _ by grind) <| high _
 
 variable {«J» K : Type} [Fintype «J»] [Field K]
-  {D : «J» → Type} [ΣK j Fintype D] [ΣK j DecidableEq D]
+  {D : «J» → Type} [Q j Fintype F D j] [Q j DecidableEq F D j]
 
 /--
 Sublevel sets of a matrix price. Left multiplication adds the sum
@@ -463,9 +462,9 @@ theorem inv_of_span {n Γ } [Fintype n] [DecidableEq n] [Nonempty n]
   intro «k» l
   rw [exp_sub, le_div_iff₀' <| exp_pos _]
   apply X mul_le_mul_of_nonneg_right (by
-    have : Fintype.card n ≠ 0 := Fintype.card_ne_zero
-    apply le_of_pow_le_pow_left₀ this <| v.nonneg _
-    rw [← exp_nat_mul, mul_div_cancel₀ _ <| Nat.cast_ne_zero.mpr this]
+    have hn : Fintype.card n ≠ 0 := Fintype.card_ne_zero
+    apply le_of_pow_le_pow_left₀ hn <| v.nonneg _
+    rw [← exp_nat_mul, mul_div_cancel₀ _ <| Nat.cast_ne_zero.mpr hn]
     exact (by
     intro
     simp_all : Size v «B» <| v <| «B» j i).det_le hv) F v.nonneg _ trans
@@ -519,7 +518,7 @@ theorem det_bound [Q j Nonempty <| D j]
   have hc  := by
     apply hf.mid _ r m hm <| hf.iso «Q» «B» hq hBA
     rw [show (dia _ * M «Q» «B» ·) = «P»⁻¹ * M «B» U from funext endpoint]
-    exact P hf.iso (hp · |>.inv) hu'
+    exact hf.iso _ _ (hp · |>.inv) hu'
   have hcl j : lcd v F «C» j = lcd v F «B» j
   simp [«C», lcd_mul, lcd_dia, hm, ← Finset.sum_div, hr j |>.sum hv, lcd_inv,
     hu j |>.lcd_zero hv, hq j |>.lcd_zero hv]
@@ -544,13 +543,13 @@ theorem det_bound [Q j Nonempty <| D j]
   obtain ⟨«B»,hBA,hBl,hconj⟩ := auxLemma hv ho hf A hA hδ
   apply hr
   rw [← inv_mul_cancel «B»]
-  apply P P hf.left hBA
+  apply hf.left _ _ _ _ hBA
   intro j
   unfold fees
   rw [← hBl]
   apply inv_of_span hv <| hs j
   simp_all
-  have := ge_of_tendsto ((by fun_prop : Continuous bound).tendsto 0 |>.mono_left
+  have atZero  := ge_of_tendsto ((by fun_prop : Continuous bound).tendsto 0 |>.mono_left
     nhdsWithin_le_nhds : Tendsto bound (𝓝[>] 0) _) <| eventually_nhdsWithin_of_forall pos
   grind [ Finset.sum_neg_distrib,  zero_add]
 end
@@ -568,7 +567,7 @@ def Lines.act [Q j Fintype <| D j] [Q j DecidableEq <| D j] : Lines L «X» D �
     Lines L «X» D :=
   fun f A j x => V A j val *ᵥ f j x
 section
-variable [ΣK j Fintype D] [ΣK j DecidableEq D] (f : Lines L «X» D)
+variable [Q j Fintype F D j] [Q j DecidableEq F D j] (f : Lines L «X» D)
 @[simp] theorem Lines.act_one : f.act 1 = f := by funext ; simp [act]
 
 theorem Lines.act_mul A «B» : f.act M A «B» = V f.act «B» act A := by
@@ -581,7 +580,7 @@ end
 namespace Stage
 variable [Fintype «J»] («S» : Stage L «X» «J»)
 section
-variable [ΣK j Finite D]
+variable [Q j Finite F D j]
 variable (f : Lines L «X» D)
 
 abbrev fam :=
@@ -621,7 +620,7 @@ theorem val_mono [Q j Finite <| «E» j] {g : Lines L «X» «E»} (h : R j «k�
   intro x «k»
   apply congrFun V ha «k» symm x |>.trans
   simp
-  exact Finset.sum_congr rfl k k mul_comm ..
+  exact Finset.sum_congr rfl μ _ _ mul_comm ..
 
 theorem val_le_ord [Nonempty «X»] («M»: «J» → Leg ..) {b}: b.Gen S.c → b.Sep → (R j «k»
     (f j · «k») ∈ V «M» j space) → S.val f ≤ ↑(b + S j V «M» j atSite F S.h j).ord :=
@@ -645,7 +644,7 @@ theorem val_le_reindex {g } (e : Equiv.Perm «X») : V S.c.comap e Sim L.int S.c
   exact Proof.val_le_of_sim hs
 end
 section
-variable [Finite «X»] [ΣK j Finite D]
+variable [Finite «X»] [Q j Finite F D j]
   {A : Type} [Fintype A] [DecidableEq A] [Nonempty A]
 
 /-- Find a high-priced block among those indexed by the per-line labels. -/
@@ -655,7 +654,7 @@ theorem proj {s : Finset Plane} (hs : s.Nonempty) (hc : S.c.lay.supp ⊆ s) (hh 
       S.val (names j x «k» if label j «k» = d j then f j x «k» else 0) +
       ↑ M F Flat.width s w log Nat.card («J» → A) := by
   classical
-  have : (S.fam f).lay.supp ⊆ s
+  have hL : (S.fam f).lay.supp ⊆ s
   refine Layout.supp_prod .. |>.trans <| Set.union_subset hc J
   refine Layout.supp_pi .. |>.trans <| Set.iUnion_subset ν j J
   apply Layout.supp_atom .. |>.trans
@@ -674,7 +673,7 @@ theorem proj {s : Finset Plane} (hs : s.Nonempty) (hc : S.c.lay.supp ⊆ s) (hh 
         V S.fam f total)]
   apply L.price.exists_term <;> assumption
 end
-variable [Finite «X»] [ΣK j Fintype D] [ΣK j DecidableEq D]
+variable [Finite «X»] [Q j Fintype F D j] [Q j DecidableEq F D j]
 
 theorem val_half {Y } [Finite Y] «M» («T» d₀ d₁: Y → L.K) : M.Pure d₀ → M.Pure d₁ → (Q y d₀ y ≠ 0) →
     (Q y d₁ y ≠ 0) → (Q y log w L.av d₀ y + log w L.av d₁ y = 0) → L.price.val «M» «T» ≤ max
@@ -711,7 +710,7 @@ theorem val_mid_aux f (r s : Q j D j → L.Kˣ)
     mul_assoc, mul_comm]
   unfold val
   rw [e, e]
-  apply P P val_half F pure r F pure s F ne r <| ne s
+  apply val_half _ _ _ _ F pure r F pure s F ne r <| ne s
   intro
   rw [map_prod, map_prod, log_prod, log_prod, ← Finset.sum_add_distrib]
   exact Finset.sum_eq_zero μ j _ hn ..
@@ -721,7 +720,7 @@ theorem val_mid f (r m : Q j D j → L.Kˣ)
     (hm : R j i sp L.av G m j i = sp L.av G r j i / 2) :
     S.val (f.act (dia <| m ·)) ≤
       max F S.val f (S.val <| f.act (dia <| r ·)) := by
-  have := S.val_mid_aux (f.act (dia <| m ·)) m⁻¹ (r*m⁻¹) <| by
+  have h := S.val_mid_aux (f.act (dia <| m ·)) m⁻¹ (r*m⁻¹) <| by
     intro j i
     simp  [ sp_inv, sp_mul, hm]
     ring
@@ -729,7 +728,7 @@ theorem val_mid f (r m : Q j D j → L.Kˣ)
         funext; simp,
       show  _ *  _ = (dia <| r ·) by
         funext; simp,
-      Lines.act_one] at this
+      Lines.act_one] at h
   assumption
 variable {«W» : Type} (f : «W» → Lines L «X» D)
 
@@ -829,9 +828,9 @@ theorem expansion m :
   apply Eq.mp <| congrArg _ m.property
   apply IsHomogeneous.prod ..
   intro i _
-  have : lin A i |>.IsHomogeneous 1 :=
-    P IsHomogeneous.sum _ k k isHomogeneous_C_mul_X ..
-  simpa   using this.pow _ : mon d F lin A m |>.IsHomogeneous d).coeff_eq_zero e]
+  have hi : lin A i |>.IsHomogeneous 1 :=
+    IsHomogeneous.sum _ _ _ μ _ _ isHomogeneous_C_mul_X ..
+  simpa   using hi.pow _ : mon d F lin A m |>.IsHomogeneous d).coeff_eq_zero e]
 variable (φ : «R» →+* «S»)
 
 theorem eval_mat x m :
@@ -1001,7 +1000,7 @@ variable {p : ℕ}
 def defect (p m : ℕ)  := T m ℝ / C p 1 - padicValNat p m.factorial
 
 theorem defect_le_nat (hp : p.Prime) (m s : ℕ) : defect p m ≤ s + m/u s := by
-  have : T 2 ℝ ≤ p
+  have h : T 2 ℝ ≤ p
   exact_mod_cast hp.two_le
   induction s generalizing m with
   | zero =>
@@ -1012,7 +1011,7 @@ theorem defect_le_nat (hp : p.Prime) (m s : ℕ) : defect p m ≤ s + m/u s := b
     let localVal := m/p
     have hLocal : defect p m ≤ defect p localVal + 1
     have : Fact p.Prime := .«mk» hp
-    have : u m ≤ p * T u (localVal:) ℝ
+    have hm : u m ≤ p * T u (localVal:) ℝ
     exact_mod_cast V Nat.div_lt_iff_lt_mul hp.pos mp F Nat.lt_succ_self _ |>.trans_eq
         <| Nat.mul_comm
       ..
@@ -1101,11 +1100,11 @@ theorem mat_mem A (ha : R a b A a b ∈ «S»)
 
 theorem rep_iso [Fintype I] [DecidableEq I] (O : Subring K) (ho : Q x x ∈ O ↔ v x ≤ 1)
     d («G» : I → GL F Fin n K) (hg : Q i Iso v <| «G» i) : Iso v <| rep d «G» := by
-  have (H : I → GL F Fin n K) (hh : Q i Size v F H i 1) : Size v G rep d H 1
+  have h (H : I → GL F Fin n K) (hh : Q i Size v F H i 1) : Size v G rep d H 1
   intro a b
   rw [← ho]
   exact O.prod_mem μ i _ mat_mem _ (μ p q ho _ |>.mpr <| hh ..) ..
-  use this «G» (hg · |>.1), this _ (hg · |>.2)
+  use h «G» (hg · |>.1), h _ (hg · |>.2)
 
 /-! ## Rank-one perturbations and matrix units -/
 open MvPolynomial
@@ -1148,7 +1147,7 @@ lemma rank1 (hv : IsNonarchimedean v) (hs : Local x «S» v x ≤ 1)
   constructor
   intro
   rw [map_prod, ← WeakComposition.sum_val m, mul_sum, exp_sum]
-  exact prod_le_prod₀ (k k v.nonneg _) k k hw ..
+  exact prod_le_prod₀ (μ _ _ v.nonneg _) μ _ _ hw ..
   intro «R» _ φ «P» «Q» l
   simp_rw [map_prod, ← prod_mul_distrib]
   rw [← Fintype.prod_sum μ i x φ G «w» i x * («P» i + φ x*«Q»)^ l.val i]
@@ -1201,8 +1200,8 @@ lemma rank1 (hv : IsNonarchimedean v) (hs : Local x «S» v x ≤ 1)
   simp only [ite_true, «Q», mul_pow, ← map_pow, coeff_C_mul,
     coeff_linearCombination_X_pow_of_fintype,
     (by
-    rw [P Finsupp.sum_fintype k rfl]; exact j.property : V Homog.idx j sum (μ _ m m) =
-      d), P Finsupp.prod_fintype k pow_zero _,
+    rw [Finsupp.sum_fintype _ _ k rfl]; exact j.property : V Homog.idx j sum (μ _ m m) =
+      d), Finsupp.prod_fintype _ _ k pow_zero _,
     Homog.idx_apply, ← Finsupp.multinomial_of_support_subset <| Finset.subset_univ _]
   simp_rw [mul_left_comm <| b _, ← Finset.mul_sum]
   rw [ysum]
@@ -1210,7 +1209,7 @@ lemma rank1 (hv : IsNonarchimedean v) (hs : Local x «S» v x ≤ 1)
   subst j; simp; exact Or.inl rfl
   simp [h]
   simp [h]
-  exact Finset.sum_eq_zero k k mul_zero _
+  exact Finset.sum_eq_zero μ _ _ mul_zero _
 
 /-- The weighted rank-one variations on every block isolate any prescribed
 matrix entry. The two auxiliary interpolation grids and one perturbation
@@ -1242,8 +1241,8 @@ theorem rep_span [Fintype I] [DecidableEq I] [CharZero K]
   apply av_sum_le hv V exp_pos _ le
   intro x _
   rw [map_mul, mul_comm, exp_add, map_prod, exp_sum]
-  apply mul_le_mul F hz _ (Finset.prod_le_prod₀ (k k v.nonneg _)
-    k k hw ..) _ V exp_pos _ le
+  apply mul_le_mul F hz _ (Finset.prod_le_prod₀ (μ _ _ v.nonneg _)
+    μ _ _ hw ..) _ V exp_pos _ le
   positivity
   let g i := -M a  F d i + B M n t cap F d i t * log F v p
   have hg i : exp F g i ≤ v F c i
@@ -1258,8 +1257,8 @@ theorem rep_span [Fintype I] [DecidableEq I] [CharZero K]
     intro i _
     ring,
     ← add_sub_assoc, exp_sub, le_div_iff₀ <| exp_pos _, exp_sum]
-  exact le_trans G mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (k k exp_pos _ |>.le)
-    k k hg _) F v.nonneg _ bound
+  exact le_trans G mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (μ _ _ exp_pos _ |>.le)
+    μ _ _ hg _) F v.nonneg _ bound
 end
 section
 section
@@ -1414,13 +1413,13 @@ theorem Good.perturb [Costs] [NeZero n] {d ε t}: C.Good s ε n d → Z t → V 
   rw [← mul_le_mul_iff_right₀ pn, mul_add, Finset.mul_sum]
   simp_rw [logeq]
   rw [← WithBot.coe_le_coe, WithBot.coe_add]
-  let := C.stage n
+  let localVal := C.stage n
   apply le_trans _ <| (by
     rw [← C.ord_copies]
-    apply this |>.val_le_ord _ F C.stage_gen n <| sep_pi k C.sep_base
+    apply localVal |>.val_le_ord _ F C.stage_gen n <| sep_pi k C.sep_base
     exact μ j m C.gen_raw n j id (Leg.gen_power <| C.input_int ht j ·) |>.mem _ :
-        this.val W block t d localVal' ≤ ↑ M n V C.body F C.raw t ord)
-  exact P this.val_scale a na be ▸ add_le_add h le_rfl
+        localVal.val W block t d localVal' ≤ ↑ M n V C.body F C.raw t ord)
+  exact localVal.val_scale _ _ a na be ▸ add_le_add h le_rfl
 end Scene
 end
 variable {L : PriceModel} {«X» I «J» : Type} {n}
@@ -1469,17 +1468,17 @@ theorem load_net «M» (z : I → «X» → L.K)
   intro «k»
   simp only [smul_pow]
   rw [Finset.prod_smul, smul_smul]
-  have : L.av (L.scl <| net s g j «k») = L.av (L.scl (-g j «k») * ∏ i, L.scl G s i j ^ «k» i)
+  have h : L.av (L.scl <| net s g j «k») = L.av (L.scl (-g j «k») * ∏ i, L.scl G s i j ^ «k» i)
   simp [net, sub_eq_add_neg,  ← Finset.sum_neg_distrib, exp_add, exp_sum,
     ← exp_nat_mul]
-  use L.shrink this.ge, L.shrink this.le
+  use L.shrink h.ge, L.shrink h.le
 end
 
 theorem tap_pi L {Y : I → Type} [Fintype I] [Q i Finite <| Y i] d :
     S i tap L d (fun x : Q i Y i => x i) = tap L d id := by
   unfold tap
   rw [← view_join]
-  exact congrArg _ <| OAI.NumberTheory.ExtendedRiemannHypothesis.View.ext k k k ⟨μ h ha
+  exact congrArg _ <| OAI.NumberTheory.ExtendedRiemannHypothesis.View.ext names _ _ _ ⟨μ h ha
       funext (h · ha),names h i ha congrFun F h ha i⟩
 namespace Scene
 variable («C» : Scene L «X» I «J»)
@@ -1519,8 +1518,8 @@ theorem Near.val_bound (hw : C.Near q «w») (hq : OVal q) «M»
     let «T» := tap L C.d (id : (Fin n → «X») → _)
     let «B» := copies C.base n + S j X copiesLeg F «M» j n atSite F C.h j
     have h := (by
-      refine P frameLE_pay_sum μ j _ frameLE_pay_sum _ _ μ r _ frameLE_pay_sum _ _ μ i _
-          wire_power (k k congrArg _) hq (ν x hw ..) ..: «T»
+      refine frameLE_pay_sum _ _ μ j _ frameLE_pay_sum _ _ μ r _ frameLE_pay_sum _ _ μ i _
+          wire_power (μ _ _ congrArg _) hq (ν x hw ..) ..: «T»
           + S j S r S i X Leg.power L W C.err «w» r i atSite _ |>.FrameLE
         «T» <| S j S _ S _ boseCost G dist C.d F C.h j q) id «B» <| (sep_pi k C.sep_base)
             |>.add_right _
@@ -1548,7 +1547,7 @@ theorem Near.val_bound (hw : C.Near q «w») (hq : OVal q) «M»
             localVal r i), plus, copiesLeg, ←
           Finset.sum_add_distrib]
     refine Leg.prod_mem_sum _ μ r _ load_net .. |>.mp J _
-    apply h j |>.comap _ |>.translate F hm j <| Leg.Closed.sum k k Leg.closed_power ..
+    apply h j |>.comap _ |>.translate F hm j <| Leg.Closed.sum μ _ _ Leg.closed_power ..
     intro i
     exact Finset.single_le_sum (μ i _ Leg.nonneg _) F Finset.mem_univ i
         <| Leg.mem_power ν x by
@@ -1644,9 +1643,9 @@ theorem Good.gain {q ε a t } (h : C.Good s ε n d) (hq : OVal q) {«S» } (hs :
     simpa  using exp_pos _ |>.le⟩ h
     ν «w» Near.val_bound «w».2 hq «M» load hm d
   simp_rw [auxLemma] at b
-  have : OVal T n ℝ := Nat.cast_pos.mpr <| NeZero.pos _
-  rw [← mul_le_mul_iff_right₀ this, mul_add, Finset.mul_sum]
-  simpa only [mul_sub .., loss, mul_div_cancel₀ _ this.ne'] using b
+  have pn : OVal T n ℝ := Nat.cast_pos.mpr <| NeZero.pos _
+  rw [← mul_le_mul_iff_right₀ pn, mul_add, Finset.mul_sum]
+  simpa only [mul_sub .., loss, mul_div_cancel₀ _ pn.ne'] using b
 end Scene
 end
 namespace Penalty
@@ -1665,11 +1664,11 @@ theorem latch {z y } (hz : Integral z) (hy : Integral y)
   intro hc he
   have le {«w»} hw   := by
     have h := Leg.closed_power L «w» |>.add hc
-    exact h.add_le F h.power_le W Submodule.sub_mem _ F P Leg.le_add_right he W Leg.le_add_left
+    exact h.add_le F h.power_le W Submodule.sub_mem _ W Leg.le_add_right _ _ he W Leg.le_add_left
         _ _ F Leg.mem_power hw <| Leg.le_add_right ..
-  have : Integral <| y-z := ν x L.int.sub_mem F hy x <| hz x
+  have hi : Integral <| y-z := ν x L.int.sub_mem F hy x <| hz x
   apply le_antisymm <| le hz
-  simpa using le this
+  simpa using le hi
 
 /-- Transfer from model `y` to target `z`. The translate `y-z` must be
 realized up to high precision by a permutation of `y` (depending on `z`).
@@ -1696,13 +1695,13 @@ theorem transfer [Costs] [Nonempty «X»] [Nonempty Y]
   have affine t (ht : t ≤ d-h) :
       (r.shift F up t + c.comap snd).cost F A.prod «B» = b.cost A + A.drift F up t + c.cost «B»
   have free «w» hs := hd (show A.prod «B» |>.Typed I snd from hI.post _) «w» hs {up _}
-    <| by simpa  using show Local _s I h+t ≤ d from k k by linarith
-  rw [← Costs.cost_shift _ hb, ← P Costs.cost_prod F hb.shift _ hc,
+    <| by simpa  using show Local _s I h+t ≤ d from μ _ _ by linarith
+  rw [← Costs.cost_shift _ hb, ← Costs.cost_prod _ _ F hb.shift _ hc,
     ← free _ <| sep' _, ← free _ <| hb.shift _ |>.prod hc, taps_singleton,
     up_add, ← shift_tap, comap_shift, add_right_comm, ← add_shift, eq, add_shift,
     add_right_comm]
   let t := min C d h 0
-  have := Costs.cost_slide F A.prod «B»
+  have slide := Costs.cost_slide F A.prod «B»
     w (Slide.refl r |>.shift 0 <| up <| t+t).add .refl _
     (show 1/2 ∈ Set.Icc 0 1 by norm_num)
     F sep' _ F sep' _ <| sep' _
@@ -1710,7 +1709,7 @@ theorem transfer [Costs] [Nonempty «X»] [Nonempty Y]
     affine t <| min_le_left .., affine _ <| add_le_of_nonpos_of_le Res min_le_right
       <| min_le_left .., (by
     simpa  [up_add] using Costs.drift_mix A 1 1 .. : A.drift F up B t t = A.drift _ + A.drift _)]
-      at this
+      at slide
   linarith
   rw [Leg.series_zero_pen hz]
   let mix := y ∘ snd - z ∘ fst
@@ -1718,20 +1717,20 @@ theorem transfer [Costs] [Nonempty «X»] [Nonempty Y]
   have hr : r.Encodes fst := hc.encodes_comap fst |>.add_right _
   have iz : Integral <| z ∘ (fst : «X» × Y → _) := k hz _
   have iy : Integral <| y ∘ (snd : «X» × Y → _) := k hy _
-  refine P auxLemma F hc.add_right _ (sep_tap _ |>.add_right _) hr h J |>.trans J
+  refine auxLemma _ _ F hc.add_right _ (sep_tap _ |>.add_right _) hr h J |>.trans J
   rw [comap_add, Leg.comap_atSite, Leg.comap_power hz,
     add_assoc, add_assoc, ← Leg.tap_atSite, ← Leg.atSite_add, ← Leg.atSite_add,
-    latch iz iy F Leg.closed_tap _ mk iy k k congrArg y]
+    latch iz iy F Leg.closed_tap _ mk iy μ _ _ congrArg y]
   let e := Equiv.prodCongrRight (σ <| z ·)
-  let := A.prod <| .atom «S» Y
-  rw [← P Costs.cost_prod (hc.add_right _ |>.add_right _) <| sep_tap _ |>.add_right _,
+  let A' := A.prod <| .atom «S» Y
+  rw [← Costs.cost_prod _ _ (hc.add_right _ |>.add_right _) <| sep_tap _ |>.add_right _,
     ← Costs.cost_iso (by
     rintro I ⟨⟩ ⟨⟩
     simp  [ e, Equiv.prodCongrRight_apply]
     exact and_congr_right ν h imp_congr_right ν hl by rw
-        [ht.mono hl h,EmbeddingLike.apply_eq_iff_eq]: this.IsIso this e)
+        [ht.mono hl h,EmbeddingLike.apply_eq_iff_eq]: A'.IsIso A' e)
         <| hc.add_right _ |>.add_right _ |>.prod <| sep_tap _ |>.add_right _]
-  apply P FrameLE.cost (sep hr <| sep_tap _ |>.add_right _) <|
+  apply FrameLE.cost _ _ (sep hr <| sep_tap _ |>.add_right _) <|
       (hc.add_right _ |>.add_right _ |>.prod
     <| sep_tap _ |>.add_right _).comap e.injective
   rw [comap_add, comap_add, comap_comap, comap_comap, show fst ∘ e = fst from rfl]
@@ -1744,7 +1743,7 @@ theorem transfer [Costs] [Nonempty «X»] [Nonempty Y]
   let err := mix - y'
   have recovers «u» v (h : key «u» = key v)  := by
     obtain ⟨hx,hv⟩ := Prod.mk.inj h
-    change P σ = P σ at hv
+    change σ _ _ = σ _ _ at hv
     rwa [hx, EmbeddingLike.apply_eq_iff_eq] at hv
   have err_small : Q «u» L.av F err «u» ≤ exp _ := k hp ..
   have err_key «u» v (h : key «u» = key v) : err «u» = err v
@@ -1754,7 +1753,7 @@ theorem transfer [Costs] [Nonempty «X»] [Nonempty Y]
     add_left_comm <| Leg.series .. |>.atSite _]
   apply wire_power err_key hb err_small .. |>.add_right _ |>.sandwich _ le_rfl
   rw [add_assoc]
-  apply add_le_add <| P tap_mono recovers
+  apply add_le_add <| tap_mono _ _ recovers
   rw [add_left_comm _]
   simp  [← Leg.atSite_add]
   apply Leg.atSite_mono
@@ -1908,7 +1907,7 @@ theorem exposed [Bose] (hb : Tendsto b «u» atTop) s : d < h → OVal s () → 
   rintro hd hs ⟨⟩
   have hh := sub_pos.mpr hd
   let H : Unit → ℝ := k h-d
-  have der := (Segre.exposure H s (k k k rfl) _ hh hs).2.const_mul S.mass
+  have der := (Segre.exposure H s (names _ _ _ rfl) _ hh hs).2.const_mul S.mass
   rw [(by
     rw [show C h d / s _ = (s () / C h d)⁻¹ from by simp,
       ← logHaar_integral_Ioi_inv <| by positivity, ← Measure.restrict_congr_set Ioi_ae_eq_Ici.symm,
@@ -1935,8 +1934,8 @@ theorem exposed [Bose] (hb : Tendsto b «u» atTop) s : d < h → OVal s () → 
   filter_upwards [hb.eventually <| eventually_gt_atTop 0] with ω hω
   have «cap» := L ω |>.bose
   simp  [H, roof_eq]
-  rw [integral_sub (P cap.integrable_hinge _ hp) <| P cap.integrable_hinge _ hs,
-    map_sub, ← P cap.cap_ask _ hω hp, ← P cap.cap_ask _ hω hs,
+  rw [integral_sub (cap.integrable_hinge _ _ _ hp) <| cap.integrable_hinge _ _ _ hs,
+    map_sub, ← cap.cap_ask _ _ _ hω hp, ← cap.cap_ask _ _ _ hω hs,
     Probe.cap, Probe.cap, sub_sub_sub_cancel_right, up_sub, add_sub_cancel]
 end
 namespace Rear
@@ -1981,7 +1980,7 @@ theorem symmetry {q}: L.threshold «k» ≤ exp (-q) → (scene L «k» «S» d 
   let c := Equiv.piComm fun T _ F Fin n T _ I => L.R «k»
   refine receipt (c.trans <| Equiv.piCongrRight g |>.trans c.symm) J names x i s hg .. |>.trans hq
   rw [Scene.copies_base, comap_add, comap_tap]
-  apply add_le_add _ <| P tap_mono <| by simp
+  apply add_le_add _ <| tap_mono _ _ <| by simp
   simp  [copies, scene, ← view_join]
   apply view_mono
   intro a x y he s a' ha i hi

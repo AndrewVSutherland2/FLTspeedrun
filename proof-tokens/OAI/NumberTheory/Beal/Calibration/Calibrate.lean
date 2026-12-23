@@ -98,10 +98,10 @@ lemma recover {t } (h : Q i W.HasTapMod r.c t 0 μ «k» «w» r.hybrid G x «k�
   apply r.basis_change r.fwd_unit ..
   rintro ((j | j) | j)
   exact h <| .inl <| .inl j
-  have := h <| .inl <| .inr j
-  simp only [hybrid, r.trans_eq] at this
+  have hj := h <| .inl <| .inr j
+  simp only [hybrid, r.trans_eq] at hj
   apply HasTapMod.of_mul (a := r.T.N) _ <| by exact_mod_cast r.T.pos.ne'
-  exact (this.sub <| hasTapMod_pointwise_sum
+  exact (hj.sub <| hasTapMod_pointwise_sum 
     μ «k» _ V h w .inl .inl «k» mul_left <| r.T.A ..).congr
         <| .of_forall k funext k add_sub_cancel_right ..
   exact h <| .inr j
@@ -220,17 +220,17 @@ theorem polar :
                     grind [hi, lo]
                   have hd : r.m * r.mult i ∣ r.M := mul_dvd_mul_left _ (by
                     rcases i with ((i | i) | i) <;> simp [mult]) |>.trans r.hm
-                  have : r.m ∣ r.M := dvd_mul_right .. |>.trans hd
+                  have hd' : r.m ∣ r.M := dvd_mul_right .. |>.trans hd
                   have t := r.typed_ans r.bwd i
                   -- Raise from the recovered baseline in three intervals, using
                   -- precision m*mult, m, and finally no side precision.
                   have raise := Read.tapMod_grow (L := L) t hhi r.hM |>.trans
-                    (Read.tapMod_upgrade t hmid r.hM this |>.trans
+                    (Read.tapMod_upgrade t hmid r.hM hd' |>.trans
                         (Read.tapMod_upgrade t hlo r.hM hd |>.sup_right _))
                   refine raise.mono le_rfl J |>.weaken J
                   · have hmid := r.bundle_le_mid (L := L) i
                     rw [bundle, sup_le_iff, sup_le_iff] at hmid
-                    exact sup_le G sup_le F P r.base_le_mid _ hmid.2 hmid.1.2
+                    exact sup_le G sup_le W r.base_le_mid _ _ _ hmid.2 hmid.1.2
                   have hn : T r.m ℝ * r.mult i ≠ 0 :=
                       by exact_mod_cast ne_zero_of_dvd_ne_zero r.hM hd
                   rw [← map_add, ← map_add, 
@@ -238,14 +238,14 @@ theorem polar :
                   apply le_of_eq
                   unfold lo hi testPrice
                   ring).mono le_rfl
-                  <| Finset.sup_le k k le_rfl : r.taps .. |>.UB
+                  <| Finset.sup_le μ _ _ le_rfl : r.taps .. |>.UB
                   ..).sup_left _|>.mono G sup_le_sup le_rfl J <| sup_le J le_rfl
               intro «W» x hx
               have ha := hx.assigns
               rw [r.sees_taps ha] at hx ⊢
               exact r.basis_change r.bwd_unit hx _
               simpa [path, taps, Act.idle] using
-                P r.base_le_mid⟩
+                r.base_le_mid _ _⟩
 end Row
 end OAI.NumberTheory.Beal.Calibration.PolarAux
 
@@ -268,9 +268,9 @@ lemma aggregate {ι } {«u» : Ultrafilter ι} {L «X» } [Finite «X»] [Nonemp
   rw [map_sum]
   apply (Read.ub_finset_sup μ j _ hU j).sup_left «B» |>.cost.trans
   apply add_le_add _ le_rfl
-  have := (Read.interp_refl _ «B» |>.sup <| Read.interp_finset_sup (d := Finset.univ)
+  have hm := (Read.interp_refl _ «B» |>.sup <| Read.interp_finset_sup (d := Finset.univ)
     μ j _ hI j).cost <| by norm_num
-  rwa [show T 1 ℝ - 1 / 2 = 1 / 2 by norm_num] at this
+  rwa [show T 1 ℝ - 1 / 2 = 1 / 2 by norm_num] at hm
 
 /-- Renormalizing the aggregate inequality. -/
 lemma normalize {x y z p q d b: ℝ}: OVal d → x ≤ 1 / 2 * y + 1 / 2 * z

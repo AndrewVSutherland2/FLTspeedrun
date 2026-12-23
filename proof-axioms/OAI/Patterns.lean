@@ -1177,22 +1177,25 @@ def reorder (f : Nat) (users : Array Nat) (n : Nat) : IO Unit := do
   dec g pattern
 
 /-- The calls of each closed function with a given number of arguments, functions which
-occur in other ones first. -/
-def groups : IO (Array (Nat × Nat × Array Nat)) := do
+occur in other ones first. In a final pass include intermediate applications, so
+even calls of different arities can share a shorter, reordered prefix. -/
+def groups (partialCalls := false) : IO (Array (Nat × Nat × Array Nat)) := do
   let size ← count g.nodes
-  let mut full := Array.replicate size false
-  for x in [1:size] do
-    if (← refs g x) > 0 then
-      let n ← node g x
-      let (a, b, c) := kids n
-      if n.kind != .app then full := full.set! a true
-      full := (full.set! b true).set! c true
+  let mut full := #[]
+  unless partialCalls do
+    full := Array.replicate size false
+    for x in [1:size] do
+      if (← refs g x) > 0 then
+        let n ← node g x
+        let (a, b, c) := kids n
+        if n.kind != .app then full := full.set! a true
+        full := (full.set! b true).set! c true
   let mut groups : Std.HashMap (Nat × Nat) (Array Nat) := {}
   for x in [1:size] do
-    if full[x]! && (← refs g x) > 0 && !(← at! g.keep x) then
-      if ← isCall g x then
+    if (partialCalls || full[x]!) && (← refs g x) > 0 && !(← at! g.keep x) then
+      if (← range g x) > 0 && (← node g x).kind == .app then
         let (h, args) ← openSpine g x
-        if args.size > 1 then
+        if args.size > 1 && (!partialCalls || args.size ≤ 8) && (← range g h) == 0 then
           groups := groups.alter (h, args.size) fun a => some ((a.getD #[]).push x)
   let memo ← IO.mkRef {}
   let mut order := #[]
@@ -1202,10 +1205,19 @@ def groups : IO (Array (Nat × Nat × Array Nat)) := do
     a.2.1 == b.2.1 && a.2.2.1 < b.2.2.1)
   return order.map (·.2)
 
-def reorderAll : IO Unit := do
+def reorderAll (partialCalls := false) : IO Unit := do
   let size ← count g.nodes
   g.changed.modify fun a => a ++ Array.replicate (size - a.size) false
-  for (f, n, xs) in ← groups g do reorder g f xs n
+  for (f, n, xs) in ← groups g partialCalls do
+    let start ← g.total.get
+    reorder g f xs n
+    -- Calls already sharing a prefix can make a different order look expensive.
+    -- Try the others alone: changing one of those frees its old prefix outright.
+    if partialCalls && (← g.total.get) == start then
+      let mut single := #[]
+      for x in xs do
+        if (← refs g x) > 0 && (← refs g (← node g x).a) == 1 then single := single.push x
+      if single.size > 2 && single.size < xs.size then reorder g f single n
   g.log.set #[]
 
 /-! ### Arguments which occur together
@@ -1768,6 +1780,35 @@ def align (proofs : Array Nat) (allow : Option (Std.HashMap UInt64 (Nat × Nat))
   dec g prop; dec g proof
   g.aligned.modify (·.push good)
 
+/-- An application of a lambda and a local definition have the same reduction.
+A lambda and an application cost 18 bytes together, against 13 for a let.
+Count parents on the finished graph: changing the last application frees the
+lambda, whereas changing just one of several calls would usually cost bytes.
+A local definition can also reuse a lambda when its body ignores the binder. -/
+def compactBindings (roots : Array Nat) : IO Unit := do
+  for x in ← ordered g roots do
+    if (← refs g x) == 0 || (← at! g.keep x) then continue
+    let n ← node g x
+    match n.kind with
+    | .app =>
+      let f ← node g n.a
+      if f.kind != .lam then continue
+      let alt : Node := { kind := .letE, a := f.a, b := n.b, c := f.b }
+      if (← refs g n.a) > 1 then
+        let some y ← look g.find alt.key | continue
+        if (← refs g y) == 0 then continue
+      assign g x alt
+    | .letE =>
+      -- In particular, the dummy binders introduced by alignment do not
+      -- depend on a value. Never abstract a proof relying on a let equation.
+      if (← at! g.free n.c) &&& 1 != 0 then continue
+      let f : Node := { kind := .lam, a := n.a, b := n.c }
+      let some y ← look g.find f.key | continue
+      if (← refs g y) == 0 then continue
+      assign g x { kind := .app, a := y, b := n.b }
+    | _ => pure ()
+  return
+
 /-! ### Instances
 
 The same instance can be found along several paths, for example the addition of the real
@@ -1895,7 +1936,7 @@ def oneInstance (place : Name → Nat) (origin roots : Array Nat)
 
 /-! ### The command -/
 
-inductive Pass | patterns | terms | order | bundle | align | simplify (limit : Nat)
+inductive Pass | patterns | terms | order | prefixes | bundle | align | simplify (limit : Nat)
 
 /-- Whether a module belongs to the project and not to Mathlib. -/
 def isOwn (module : Name) : Bool :=
@@ -2047,11 +2088,13 @@ def build (src dest : Name) (passes : List Pass) (check : Bool)
     | .patterns => state ← round g state (allow[(← g.used.get).size]?)
     | .terms => shareTerms g roots
     | .order => reorderAll g
+    | .prefixes => reorderAll g true
     | .bundle => bundle g
     | .align => align g (proofs.map (·.2)) (aligned[(← g.aligned.get).size]?)
     sizes := sizes.push (← g.total.get)
     times := times.push (((← IO.monoMsNow) - started) / 1000)
   logInfo m!"{proofs.size} proofs, bytes {sizes}, seconds {times}"
+  compactBindings g roots
   let memo ← IO.mkRef {}
   let new (c : ConstantInfo) (e : Expr) : CoreM Expr := do
     toExpr g memo names (← ofExpr g (level c e))
@@ -2120,7 +2163,7 @@ def build (src dest : Name) (passes : List Pass) (check : Bool)
   return (← g.used.get, ← g.aligned.get)
 
 def passList : List Pass :=
-  [.simplify 300000, .terms, .align, .patterns, .patterns, .order, .simplify 64, .align]
+  [.simplify 300000, .terms, .align, .patterns, .patterns, .order, .simplify 64, .align, .prefixes]
 
 open Lean.Elab.Command in
 /-- Share the repeated patterns of a compacted proof. -/

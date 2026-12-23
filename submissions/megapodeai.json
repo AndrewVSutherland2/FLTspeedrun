@@ -1,0 +1,8 @@
+{
+  "submitter": "Bush Turkey Labs",
+  "models": [
+    "GPT-6.3 Astra (Codex)",
+    "ChatGPT Dot (Turkey)"
+  ],
+  "summary": "Builds on #41 with bounded multi-step reductions, dependency-respecting argument permutations, and selective partial-application sharing, replayed in Lean."
+}

@@ -1169,6 +1169,34 @@ def dropSteps (v : Expr) : MetaM Expr := do
 
 end
 
+/-- Proof-valued decisions can use the same branches without carrying a
+decision procedure. The case split may itself return a function. -/
+def decideProof (t : Expr) : Expr := Id.run do
+  let .const n us := t.getAppFn | return t
+  if n == `Decidable.em && t.getAppNumArgs == 2 then
+    return mkApp (mkConst `Classical.em) t.appFn!.appArg!
+  if n == `Decidable.byContradiction && t.getAppNumArgs ≥ 2 then
+    let a := t.getAppArgs
+    return mkAppRange (mkApp (mkConst `Classical.byContradiction) a[0]!) 2 a.size a
+  if n == `Or.elim && t.getAppNumArgs ≥ 4 then
+    let a := t.getAppArgs
+    if a[3]!.isAppOfArity `Classical.em 1 || a[3]!.isAppOfArity `Decidable.em 2 then
+      return mkAppRange (mkApp2 (mkConst `Classical.byCases) a[0]! a[2]!) 4 a.size a
+  if us != [.zero] || t.getAppNumArgs < 3 then return t
+  if n == `dite || n == `Decidable.byCases then
+    let a := t.getAppArgs
+    if a.size ≥ 5 then
+      for f in [a[3]!, a[4]!] do
+        if f.isLambda && !f.bindingBody!.hasLooseBVar 0 then
+          return mkAppRange (f.bindingBody!.lowerLooseBVars 1 1) 5 a.size a
+    let (p,c) := if n == `dite then (a[1]!, a[0]!) else (a[0]!, a[1]!)
+    return mkAppRange (mkApp2 (mkConst `Classical.byCases) p c) 3 a.size a
+  if n == `ite && t.getAppNumArgs ≥ 5 then
+    let a := t.getAppArgs
+    let f := if a[3]!.approxDepth < a[4]!.approxDepth then a[3]! else a[4]!
+    return mkAppRange f 5 a.size a
+  return t
+
 /-- The first steps for the proof of a lemma. They do not depend on the other lemmas. -/
 def prepare (v : Expr) : CoreM Expr := do
   let mut v ← clean v
@@ -1181,6 +1209,7 @@ def prepare (v : Expr) : CoreM Expr := do
     let r := useFields t
     if r != t then return .visit r
     return .continue (some (pack (packIntro t))))
+    (post := fun t => return .done (decideProof t))
 
 /-- Check each changed declaration under a fresh name or inline its value.
 For several callers, share closed bodies after the main reduction pass.

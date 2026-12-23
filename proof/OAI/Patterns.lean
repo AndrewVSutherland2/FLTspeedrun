@@ -1660,6 +1660,35 @@ def align (proofs : Array Nat) : IO Unit := do
     if (← g.total.get) ≥ before then assign g x n
   dec g prop; dec g proof
 
+/-- An application of a lambda and a local definition have the same reduction.
+A lambda and an application cost 18 bytes together, against 13 for a let.
+Count parents on the finished graph: changing the last application frees the
+lambda, whereas changing just one of several calls would usually cost bytes.
+A local definition can also reuse a lambda when its body ignores the binder. -/
+def compactBindings (roots : Array Nat) : IO Unit := do
+  for x in ← ordered g roots do
+    if (← refs g x) == 0 || (← at! g.keep x) then continue
+    let n ← node g x
+    match n.kind with
+    | .app =>
+      let f ← node g n.a
+      if f.kind != .lam then continue
+      let alt : Node := { kind := .letE, a := f.a, b := n.b, c := f.b }
+      if (← refs g n.a) > 1 then
+        let some y ← look g.find alt.key | continue
+        if (← refs g y) == 0 then continue
+      assign g x alt
+    | .letE =>
+      -- In particular, the dummy binders introduced by alignment do not
+      -- depend on a value. Never abstract a proof relying on a let equation.
+      if (← at! g.free n.c) &&& 1 != 0 then continue
+      let f : Node := { kind := .lam, a := n.a, b := n.c }
+      let some y ← look g.find f.key | continue
+      if (← refs g y) == 0 then continue
+      assign g x { kind := .app, a := y, b := n.b }
+    | _ => pure ()
+  return
+
 /-! ### Instances
 
 The same instance can be found along several paths, for example the addition of the real
@@ -1907,6 +1936,7 @@ def build (src dest : Name) (keep : Name → Bool) (passes : List Pass) : CoreM 
     sizes := sizes.push (← g.total.get)
   logInfo m!"{proofs.size} proofs, bytes {sizes}"
   let names ← names.get
+  compactBindings g roots
   let memo ← IO.mkRef {}
   let typeOf (n : Name) : CoreM Expr := toExpr g memo names (types.find? n).get!
   let value (n : Name) : CoreM Expr := toExpr g memo names (values.find? n).get!

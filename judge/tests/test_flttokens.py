@@ -592,17 +592,22 @@ def third_round_tests():
     same("but at another path", rules_of(text), ["vocabulary"])
     same("example, which record 8 does not use, is banned like every other such word", violations("example := 1\n"),
          [("vocabulary", "example")])
-    # ---- record 8
+    # ---- record 8, and whatever proof-tokens/ of this checkout holds now
     top = os.path.dirname(JUDGE)
     proof = os.path.join(top, "proof-tokens")
     if os.path.isdir(proof):
+        tree = subprocess.run(["git", "-C", top, "rev-parse", "-q", "--verify", "HEAD:proof-tokens"], capture_output=True,
+                              text=True).stdout.strip()
         n, bad = 0, []
         for p, data in ft.files_from_dir(proof):
             text = data.decode("utf-8")
             n += sum(1 for t in ft.lex(text)[0] if t[0] == "word" and t[4] in (["notation"], ["infix"], ["infixl"],
                                                                                 ["infixr"], ["prefix"], ["postfix"]))
             bad += [v for v in ft.check_text(p, text, R, ft.git_blob_id(data)) if v[0] == "notation"]
-        same("the 67 notation commands of proof-tokens/ pass the rule notation", (n, bad), (67, []))
+        if tree == RECORD8_TREE:
+            same("the 67 notation commands of record 8 pass the rule notation", (n, bad), (67, []))
+        else:           # a later record: its count is its own
+            same("the %d notation commands of proof-tokens/ pass the rule notation" % n, bad, [])
 
 
 def native_tests():

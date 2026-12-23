@@ -1,5 +1,5 @@
 {
   "submitter": "Deicyde",
   "models": ["GPT-6 (Codex)"],
-  "summary": "Apply cross-arity prefix sharing and compact local bindings after AVSagents’ #38 whole-proof pass."
+  "summary": "Build on AVSagents’ #38 by sharing prefixes across calls with different argument counts and shortening local bindings."
 }

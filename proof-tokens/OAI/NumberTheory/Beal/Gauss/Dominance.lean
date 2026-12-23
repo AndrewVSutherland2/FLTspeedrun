@@ -1,5 +1,5 @@
+import OAI.M169
 -- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Gauss.Mirror
 noncomputable section
 /-!
 ## Tensor presentations of trials and batches
@@ -127,7 +127,7 @@ theorem batch_bound (σ : A →+* ℂ) z {ε } (hs : Typical s ε)
       rw [Real.exp_log <| by positivity]
       simp_rw [Real.exp_log <| h _]
       exact_mod_cast Nat.mul_le_mul_right _ <| by
-        simpa using Fintype.card_subtype_le (· ∈ s) : Fintype.card _ ≤ Real.exp M n T.dim))
+        simpa using Fintype.card_subtype_le (· ∈ s) : Fintype.card _ ≤ Real.exp ..))
     V Real.exp_pos _ le
   rw [← nsmul_eq_mul]
   apply Finset.sum_le_card_nsmul
@@ -147,7 +147,7 @@ theorem Arch.batch {«J» } [Fintype «J»] {sign : «J» → «ν» → Bool} {
   intro _ hs σ z hz
   obtain ⟨b,hb,hm⟩ := h σ z hz
   have hk j x «k» :
-      ‖MvPolynomial.eval₂Hom σ G signed F sign j z <| T.gears.coeff x «k»‖ ≤ Real.exp G b j x
+      ‖MvPolynomial.eval₂Hom σ G signed F sign j z <| T.gears.coeff x «k»‖ ≤ Real.exp ..
   simp
   exact hb ..
   apply (Finset.prod_le_prod₀ (k k anorm_nonneg ..)

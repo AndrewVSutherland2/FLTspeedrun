@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Gauss.System
 import OAI.NumberTheory.Beal.Mean.Refine
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 ## Monomials
@@ -11,8 +11,8 @@ variable {«ν» A «B» : Type}
 /-- Pairing of an exponent vector with weights or log radii. -/
 def wt (d : «ν» →₀ ℕ) : («ν» → ℝ) →ₗ[ℝ] ℝ where
   toFun «w» := d.sum μ j n n * «w» j
-  map_add' «w» z := by simp [ mul_add]
-  map_smul' c «w» := by
+  map_add'  := by simp [ mul_add]
+  map_smul'  := by
     simp [ Finsupp.sum, Finset.mul_sum, mul_left_comm]
 
 @[fun_prop] theorem continuous_wt (d : «ν» →₀ ℕ) : Continuous <| wt d := by
@@ -58,12 +58,6 @@ structure Good (a : Arena A «B») p  where
     (hD : Q x V «P» x support ⊆ D) {d} : coeff «P» d ≠ 0 → p.price.real L
         (a.emb ∘ coeff «P» d) - wt d «w» ≤
       p.price.real L (a.eval «w» ∘ «P») + Flat.width s * Real.log D.card
-
-theorem coeff_mem {«P» : «X» → MvPolynomial «ν» A} {D }
-    (hD : Q x V «P» x support ⊆ D) {d} : coeff «P» d ≠ 0 → d ∈ D := by
-  intro hd
-  obtain ⟨x,hx⟩ := Function.ne_iff.mp hd
-  exact hD x <| MvPolynomial.mem_support_iff.mpr hx
 
 theorem eval_ne {a : Arena A «B»} [Finite «ν»] {«w» } (h : Function.Injective <| a.eval «w»)
     {«P» : «X» → MvPolynomial «ν» A} : «P» ≠ 0 → a.eval «w» ∘ «P» ≠ 0 := by

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 open Real Filter
 namespace OAI.NumberTheory.Beal.PrimeEstimate

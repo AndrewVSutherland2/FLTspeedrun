@@ -1,8 +1,8 @@
--- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Gauss.LocalModel
 import OAI.NumberTheory.Beal.PowerPrice.Zoom
 import OAI.NumberTheory.Beal.ScaledModel.Rate
-import OAI.NumberTheory.Beal.Gauss.LocalModel
 open scoped PointwiseFamily
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.PowerPrice
 open Gauss Cone Degree OAI.NumberTheory.Transcendence.Arith Finset Asymptotic Filter Real
@@ -82,7 +82,6 @@ theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace K) (h : P.Valid)
   have hz j s i : V L j av W z j s i < exp (-_)
   erw [av_vars <| P.generic_lab _, exp_lt_exp, neg_lt_neg_iff]
   exact div_lt_div_of_pos_right Res hQ <| Z.b_pos_real j
-  classical
   rw [mul_sum, map_sum]
   apply auxLemma (ν f «mk» Z.U ν j V «R» F Z.b j charge V L j toPriceAt P.arena.emb F z j <|
     f j) _

@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Envelope.Score
+import OAI.M150
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
 import OAI.NumberTheory.Transcendence.Schanuel.ThermalPrice.CompactSelection
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Wire calibration by concatenation
@@ -118,8 +118,8 @@ lemma wire_chain a d p n :
       ∑ i : Fin n, C.wireBal «X» a B a d G C.shift (i.val • d) p := by
   have auxLemma {a b c } (h : dist a c = dist a b + dist b c) p :
     C.wireBal «X» a c p ≤ C.wireBal «X» a b p + C.wireBal «X» b c p
-  have he x y : C.H.real W Layout.wire x y «X» G wire «X» K =
-      dist x y * Real.log F Nat.card «X»
+  have he x y : C.H.real W Layout.wire x y «X» .. =
+      dist x y * Real.log ..
   rw [FlexPrice.real, val_wire]; rfl
   unfold wireBal balance
   rw [← Finset.sum_add_distrib]

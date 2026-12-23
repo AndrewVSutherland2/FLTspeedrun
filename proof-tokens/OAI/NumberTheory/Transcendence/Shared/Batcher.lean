@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Bitonic sorting
@@ -90,7 +90,6 @@ theorem length_phases a h : (phases b a h).length ≤ a ^ 2 := by
 def act (x : ℕ → α) (l : Layer b) i   :=
   if l.minSel i then min F x i <| x <| partner l.j i else max F x i <| x <| partner l.j i
 def layers b  := phases b b le_rfl
-theorem length_layers b : V layers b length ≤ b ^ 2 := length_phases ..
 variable (x : Wires b α)
 def sort := layers b |>.foldl advance x
 theorem sort_perm : V List.ofFn F sort x Perm <| List.ofFn x := by
@@ -105,7 +104,7 @@ theorem sort_perm : V List.ofFn F sort x Perm <| List.ofFn x := by
     simp [p, Layer.minSel, xorBit, l.lt.ne]
     cases i.val.testBit l.j <;> cases i.val.testBit l.a <;> rfl
     let f i := if advance x l i = x i then i else p i
-    have pair i (hi : advance x l i ≠ x i) :
+    have pair i (hi : advance .. ≠ x i) :
         advance x l i = x F p i ∧ advance x l F p i ≠ x F p i
     change (if l.minSel i then min _ <| x <| p i else max _ <| x <| p i) ≠ _ at hi
     simp  [advance, show xorBit l.j = p by rfl]
@@ -159,8 +158,7 @@ theorem min_bool x y : min x y = (x && y) := rfl
 theorem max_bool x y : max x y = (x || y) := rfl
 
 theorem leftBase «k» site : 2 * site * eK «k» = site * eK u «k» := by grind
-theorem rightBase «k» site : u M 2 site * eK «k» = site * eK u «k» + eK «k» := by
-  rw [Nat.add_mul, Nat.one_mul, leftBase]
+theorem rightBase «k» site : u M 2 site * eK «k» = site * eK u «k» + eK «k» := by grind
 
 /-- Sort a cyclic run of ones directly with the descending XOR strides. -/
 theorem strides_fold a «k» h ha site x
@@ -182,7 +180,6 @@ theorem strides_fold a «k» h ha site x
     rw [strides, List.foldl_nil, hx i hi]
     cases up <;> simp [ordered, pulse] <;> omega
   | succ «k» ih =>
-    let l : Layer b := .«mk» ⟨«k»,h⟩ a ha
     let small := t - eK «k»
     let large := min t <| eK «k»
     have bit i hi  : (site * eK  u «k» + i).testBit «k» = i.testBit «k»
@@ -209,7 +206,7 @@ theorem strides_fold a «k» h ha site x
         simp only [act,  Layer.minSel, rightBase]
         rw [show site * eK  u «k» + eK «k» + i = site * eK  u «k» + B i eK «k» by omega,
           partner_local site hp <| Nat.lt_succ_self «k», (by
-            rw [← partner_lo hi, partner_partner] : partner «k» B i eK «k»
+            rw [← partner_lo hi, partner_partner] : partner «k» ..
                 = i), hd _ hp, bit _ hp, hx _ hp,
           hx i <| by omega, Nat.add_comm i, Nat.testBit_two_pow_add_eq, Nat.testBit_lt_two_pow hi]
         cases up <;> simp [small, large, min_comm .., max_comm ..,
@@ -253,7 +250,7 @@ theorem sort_monotone : Monotone <| sort x := by
       Nat.mul_add_div _,
       Nat.div_eq_of_lt hi, ← decide_not]
     intro i hi
-    conv => rhs; unfold pulse; rw [pow_succ' 2 a]
+    conv => rhs; unfold pulse; rw [pow_succ' ]
     by_cases h : i < localVal
     rw [← leftBase, hL i h]
     simp [ordered]
@@ -265,7 +262,7 @@ theorem sort_monotone : Monotone <| sort x := by
     simp [ordered]
     rw [Nat.mod_eq_sub_mod <| by omega, Nat.mod_eq_of_lt <| by omega]
     omega
-  intro i j hij
+  intro i 
   let cut := (decide <| sort x i ≤ ·)
   let y n := if hn : n < eK b then cut <| x ⟨n,hn⟩ else false
   obtain ⟨«k», _, hbits⟩ := auxLemma b _ 0 y
@@ -279,7 +276,7 @@ theorem sort_monotone : Monotone <| sort x := by
 
 def logbook (i : Fin <| u V layers b length)  :=
   layers b |>.take i |>.foldl advance x
-@[simp] theorem logbook_first : logbook x 0 = x := by simp [logbook]
+@[simp] theorem logbook_first : logbook x 0 = x := rfl
 @[simp] theorem logbook_last :
     logbook x F Fin.last _ = sort x := by simp [logbook, sort]
 theorem logbook_succ i :

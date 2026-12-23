@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.WindowPrice.Standard
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal.WindowPrice
 open Cone OAI.NumberTheory.Transcendence.Arith
@@ -291,7 +291,7 @@ theorem recession {x y z : Test K A} : Test.Mix 1 1 x y z → X P.W v κ cost z 
     + P.C.cost y :=
   by
   intro h
-  obtain ⟨m, hm⟩ : ∃ m : Test .., Local t G Set.Ioc 0 1 ∃ r : Test K A, r.Pure ∧
+  obtain ⟨m, hm⟩ : ∃ m : Test .., Local t G Set.Ioc 0 1 ∃ r : Test .., r.Pure ∧
     (∀ L : ScaledModel v κ, Read.Interp t F x.read L F r.read L <| z.read L) ∧
     ∀ L : ScaledModel P.v₀ 0,
       Read.Interp cap 1 2 F m.read L F (y.scale <| 2 * t⁻¹).read L <| r.read L
@@ -299,7 +299,7 @@ theorem recession {x y z : Test K A} : Test.Mix 1 1 x y z → X P.W v κ cost z 
   | zero =>
     use 0, k k ⟨0, by simp, k Read.interp_refl _ _,
       k Read.interp_refl _ _⟩
-  | @run c a b H hab =>
+  | @run c a b  =>
     cases c with
     | tap «u» =>
       use Test.tap «u» <| 2*a, μ t ht ⟨Test.tap «u» <| a+t⁻¹*b, by simp, J, J⟩

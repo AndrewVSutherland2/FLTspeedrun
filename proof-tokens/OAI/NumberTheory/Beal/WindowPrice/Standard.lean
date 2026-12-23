@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.WindowPrice.Test
+import OAI.M76
 import OAI.NumberTheory.Beal.ScaledModel.ProfileClosure
-import OAI.NumberTheory.Beal.SectorTap
+import OAI.NumberTheory.Beal.WindowPrice.Test
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 /-!
 # Price oracles
@@ -168,8 +168,8 @@ theorem read_le_tap_top {d} (ht : Local r D h + s/r ≤ d) :
     refine sees_read.mpr mk ha .of_exact he (D.window_lid ..).toRadial μ r _ J
     by_cases hd : r ∈ D
     exact P D.lid_of_mem _ hd ▸ max_le_max_left _ G ht _ hd
-    exact P D.lid_of_notMem _ hd ▸ le_max_left .. : w.read L D h s
-        ≤ Read.tapMod w.cut d 0 w.x).trans <| Read.tapMod_le_tap w.typed
+    exact P D.lid_of_notMem _ hd ▸ le_max_left .. : w.read ..
+        ≤ Read.tapMod ..).trans <| Read.tapMod_le_tap w.typed
 
 theorem read_le_tap (hs : s ≤ 0) : w.read L D h s ≤ Read.tap F up h k w.x :=
   w.read_le_tap_top L μ _ hr add_le_of_nonpos_right

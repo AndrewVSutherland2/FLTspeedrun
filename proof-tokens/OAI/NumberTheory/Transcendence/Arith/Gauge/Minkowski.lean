@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Transcendence.Arith.Place.Product
 import OAI.NumberTheory.Transcendence.Arith.Place.Approx
+import OAI.NumberTheory.Transcendence.Arith.Place.Product
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 /-!
 # Weighted means over the places of a number field
@@ -36,7 +36,7 @@ theorem Light.hasFiniteSupport : Function.HasFiniteSupport f := hf
 
 omit [NumberField K] in
 theorem Light.eventually : tail v cofinite f v = 0 := hf
-theorem Light.hasMean : HasMean f <| mean f := .«mk» hf rfl
+theorem Light.hasMean : HasMean f <| mean f := by tauto
 end
 variable (hf : HasMean f a) (hg : HasMean g b)
 include hf hg in
@@ -117,7 +117,7 @@ theorem exists_small_scalar {«R» } : Light «R» → (Q v ¬ v.IsInf → E a v
     let localVal := finrank ℚ K
     let localVal' := log <| discr K
     have hLocal : X minkowskiBound K I toReal ≤
-      exp (log F FractionalIdeal.absNorm I.val +
+      exp (log .. +
         |localVal'| + localVal)
     rw [minkowskiBound, volume_fundamentalDomain_fractionalIdealLatticeBasis,
       volume_fundamentalDomain_latticeBasis]
@@ -146,7 +146,7 @@ theorem exists_small_scalar {«R» } : Light «R» → (Q v ¬ v.IsInf → E a v
       rw [Place.weight, ← mul_assoc, mul_div_cancel₀ _ finrank_pos.ne']
       exact this.trans <| Place.finsum_split <| hR.hasFiniteSupport.mul_right _ : localVal
           * mean «R» = S «w» w.mult * «R» F .inf «w» +
-        ∑ᶠ «w» : FinPlace K, w.deg * «R» F .fin «w») -
+        ∑ᶠ «w» : FinPlace K, w.deg * «R» ..) -
       mul_div_cancel₀ |log _| hpos.ne' : (minkowskiBound ..).toReal <
       (volume <| convexBodyLT K ν «w» V exp w «R» .inf «w» toNNReal).toReal).not_ge <|
         ENNReal.toReal_mono (minkowskiBound_lt_top ..).ne he

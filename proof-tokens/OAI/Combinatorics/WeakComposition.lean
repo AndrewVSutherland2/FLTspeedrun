@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 open Finset Real
   BigOperators
@@ -43,7 +43,7 @@ lemma sum_more («F» : WeakComposition .. → ℝ) :
   apply Fintype.sum_of_injective _ <| (by
     intro «k» l h
     apply Subtype.ext
-    exact add_right_cancel <| congrArg Subtype.val h : Function.Injective <| more (d := d) j)
+    exact add_right_cancel <| congrArg Subtype.val h : Function.Injective <| more  j)
   intro «k» hk
   simp [not_ne_iff.mp (hk <| P auxLemma ·)]
   simp [more]
@@ -56,7 +56,7 @@ lemma expect_step («F» «G» : ℕ → ℝ)
       𝔼 «k» : WeakComposition n d, «F» F k.val i +
         (𝔼 «k» : WeakComposition n d, «G» F k.val i) / B d n := by
   have auxLemma [NeZero n] («F» : WeakComposition .. → ℝ) :
-    𝔼 «k» : WeakComposition n d, S j u F k.val j * «F» G more j «k»
+    𝔼 «k» : WeakComposition n d, S j u F k.val j * «F» ..
     = B d n * 𝔼 «k», «F» «k»
   have := sum_more (n := n) (d := d) k 1
   simp [sum_val_add_one] at this
@@ -77,7 +77,7 @@ lemma expect_step («F» «G» : ℕ → ℝ)
 
 lemma expect_zero i («F» : ℕ → ℝ) : 𝔼 «k» : WeakComposition n 0, «F» F k.val i = «F» 0 := by
   have : NeZero n := .«mk» i.pos.ne'
-  have («k»: WeakComposition n 0):= Nat.eq_zero_of_le_zero <| X single_le_sum
+  have («k»: WeakComposition ..):= Nat.eq_zero_of_le_zero <| X single_le_sum
       (by omega) F mem_univ i trans_eq k.property
   simp_rw [this]
   exact Fintype.expect_const _
@@ -97,7 +97,7 @@ lemma expect_val : 𝔼 «k» : WeakComposition n d, T F k.val i ℝ = d / n := 
 /-- The second moment is at most `μ + 2 μ²`, where `μ = d / n`. -/
 lemma expect_sq_le :
     𝔼 «k» : WeakComposition n d, T F k.val i ℝ ^2 ≤ d / n + 2 * cap d n^2 := by
-  have auxLemma d i :
+  have auxLemma  :
     𝔼 «k» : WeakComposition n d, T F k.val i ℝ ^2 = d / n + 2*d*C d 1/M n u n
   have hn : OVal n := Nat.cast_pos.mpr i.pos
   have : NeZero n := .«mk» i.pos.ne'
@@ -163,7 +163,6 @@ lemma expect_mul_log_le :
         rw [expect_add_distrib, expect_sub_distrib, auxLemma, expect_val]
         have hn : T 0 ℝ < n := Nat.cast_pos.mpr i.pos
         linear_combination (by
-          have hn : OVal n := Nat.cast_pos.mpr i.pos
           have : NeZero n := .«mk» i.pos.ne'
           induction d with
           | zero => simp [expect_zero i (harmonic ·)]

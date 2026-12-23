@@ -1,5 +1,5 @@
+import OAI.M271
 -- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchStraighten
 
 /-!
 # Initial polygon
@@ -182,7 +182,7 @@ lemma simultaneous [Nonempty «G»] (L: «G»→«X»→ℝ)
     exact le_trans (mul_nonneg F Nat.cast_nonneg _ <| ih f hf μ y hy hz _
         <| mem_insert_of_mem hy) <| step s ih x hx f hf hz
   have growth s x (hx )  := by
-    simpa [m,phase] using step s F good s x hx 0 (by simp) <| by simp
+    simpa [m,phase] using step s F good s x hx 0  <| by simp
   have tp  := lt_of_le_of_lt (by positivity) ht
   have pos s : OVal S c p s c
   induction s using Finset.induction_on with
@@ -389,7 +389,16 @@ theorem edge_expansion (hs: OVal s) (hsK: s ≤ 4*K) (τ: Bdy «w» s → ℤ) (
       (Q i V t i Bounds K «M» L H «w» ∧ V t i supported «w») ∧
       Q x eK e * τ x = S i V t i term x := by
   intro he
-  obtain ⟨t,tw,te,eq⟩ := thin_wide τ hs |>.expand e _ b
+  obtain ⟨t,tw,te,eq⟩ := (by
+    refine thin_noncrossing (chord := k k False) (by simp [Noncrossing]) hs
+      le_rfl (by simp) k k k J
+    apply spanned_of_small_family id card_bdy.le
+    intro x
+    use (if · = x then 1 else 0)
+    constructor
+    intro y
+    by_cases h : y=x <;> simp [h]
+    simp : Thin τ M M 2 «w»  s <| List.ofFn id) |>.expand e _ b
   refine ⟨t,ν i J,eq⟩
   have : Z L*«w»
   exact_mod_cast Nat.zero_le _
@@ -423,7 +432,6 @@ theorem CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
   have hsK := leg_bound hK hinj
   obtain ⟨«P»,hp,pe⟩ : ∃ «P» : Polygon M 4 K «w» s, P.Small K ∧
     Q x P.eval x = G.partition r leg F encode x
-  classical
   let := Fintype.ofFinite «V»
   let := Fintype.ofFinite <| Q v r v |>.state
   let pos v := Fintype.equivFin «V» v |>.val
@@ -480,7 +488,6 @@ theorem CrossingImpliesPatch.assemblyStep : CrossingImpliesPatch := by
   have hu j : V «u» j Bounds K «M» L H «w» ∧ V «u» j supported «w»
   rcases j with ⟨i,d⟩|i|i
   have := tw i d |>.mono <| show 3*M 100 «w»+2*«w» ≤ 1000*«w» by omega
-
   change (t ..).Bounds .. ∧ (t ..).supported «w»
   use ⟨J,J,(this.mono <| show 1000*«w» ≤ 1000*u K*«w» by
     apply Nat.mul_le_mul_right

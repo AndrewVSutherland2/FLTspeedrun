@@ -1,5 +1,5 @@
+import OAI.M254
 -- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLogic
 
 /-!
 # Bit bookkeeping: arithmetic
@@ -355,9 +355,6 @@ theorem fast_fin m : fin m |>.Fast «w» <| B G Nat.clog 2 m 3*3 := by
     exact Nat.ofBits_testBit .. |>.trans_lt <| Nat.mod_le .. |>.trans_lt x.isLt
     exact (⟨.«mk» _ ·,funext <| k Nat.testBit_ofBits_lt ..⟩) : «u» ∈ Set.range V fin m val
         ↔ Nat.ofBits «u» < m).symm
-
-theorem fast_tiny α [Finite α] : tiny α |>.Fast «w» <| B G Nat.clog 2 F Nat.card α 3*3 :=
-  fast_fin _ |>.equiv _
 
 /-! ### Signed words -/
 

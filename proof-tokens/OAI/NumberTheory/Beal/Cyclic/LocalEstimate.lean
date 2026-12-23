@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cyclic.Directions
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal
 variable {p : ℕ} [Fact p.Prime]
@@ -31,7 +31,6 @@ theorem inactive_aux {q } (hq : 1 < q) : Root «w» → W JExact z t C t D → z
     VBound p (row «w» z 0 * j.D W row «w» z 1 -
       row «w» z 1 * j.D W row «w» z 0) B M 2 G min 0 t g
   rw [row_zero, row_one]
-  have := wild_nonneg p
   have := min_le_left 0 t
   have hmin' := min_le_right 0 t
   have hwlock : j.Proxy «w» 0 (-wild p) :=
@@ -41,7 +40,7 @@ theorem inactive_aux {q } (hq : 1 < q) : Root «w» → W JExact z t C t D → z
   have hy := hwlock.mono (show -wild p + min 0 t ≤ _ by linarith) |>.add
     w hwlock.mul hz'.mono hmin'
   have := hx.val.coe.mul hy.err |>.sub_min F hy.val.coe.mul hx.err
-  have hmain := hw.val_det.coe.bound.mul F hz.der j
+  have hmain := (hw.jet_det.val).coe.bound.mul F hz.der j
   apply this.mono (show 2 * min 0 t + g ≤ _ from le_min (by linarith) (by linarith)) |>.add
     F hmain.mono J |>.congr
   · simp  [det, PadicComplex.coe_eq, map_sub, map_add, map_mul, map_one]
@@ -69,8 +68,8 @@ theorem inactive_aux {q } (hq : 1 < q) : Root «w» → W JExact z t C t D → z
   refine ⟨b, hb, J, hb₀, hb₁, he⟩
   have h := hw'.mul hb₀
   simp at h
-  rw [sub_le_iff_le_add, add_min, add_zero, le_min_iff, ← hw.val_det.bound_iff,
-    ← hw.val_det.mul hz.val |>.bound_iff]
+  rw [sub_le_iff_le_add, add_min, add_zero, le_min_iff, ← (hw.jet_det.val).bound_iff,
+    ← (hw.jet_det.val).mul hz.val |>.bound_iff]
   use hb₁.add h |>.congr <| by unfold det; ring, hb₁.sub h |>.congr <| by unfold det; ring
   have hd : g - 2*C b G min 0 t ≤ 0
   grind
@@ -151,7 +150,36 @@ theorem active_slope (hw : Root «w») {m } : W JExact (z ^ 2 - ε b) m C m 1 �
       F.pivot G row «w» z ≠ 0 ∧ F.cross G row «w» z ≠ 0 ∧
       JBound F F.slope G row «w» z W depth p b m C W depth p b m 1 := by
   intro hz ht hne
-  obtain ⟨x', F', M', h, hx⟩ := exists_near_target hw hz ht
+  obtain ⟨x', F', M', h, hx⟩ := ((by
+    have auxLemma {«M» : PadicAlgCl p} {r δ }
+      (h : JExact «M» r <| r - 1) (hr : r ≤ δ) : Content «M» ..
+    use h.mono <| by linarith
+    exact_mod_cast h.pow_loss 2
+    intro hz hm
+    have H  := sub_pos.mp <| wild_nonneg p |>.trans_lt hm
+    cases b
+    rcases (by rwa [hw.sq] : JExact (z^2 - «w»^2) ..).peel_sq hw.loss VExact.two H hm.le with h | h
+    · refine ⟨«w», bare !![1,-1;0,1] <| by simp , _,
+        ⟨hw.sq, hw.jet.val, J, J, J, long_content hw⟩, h.bound⟩
+      all_goals norm_num [penalty, Flag.α, bare, weightLog]
+      linear_combination hw.sq
+    · have hn : Root <| -«w»
+      simpa [Root]
+      use -«w», bare !![1,1;0,1] <| by simp , 1-(-«w»), ⟨hn.sq, hn.jet.val, J, J, J, long_content
+          hn⟩
+      simp; exact h.bound
+      all_goals norm_num [penalty, Flag.α, bare, weightLog]
+      linear_combination -hw.sq
+    rcases hz.peel_sq_one VExact.two H hm.le with h | h
+    · refine ⟨1, bare !![0,1;-1,0] <| by simp , _,
+        ⟨one_pow _, VExact.one, J, J, J, auxLemma hw.jet_det le_rfl⟩, h.bound⟩
+      all_goals norm_num [penalty, Flag.α, bare, weightLog, det]
+    use -1, bare !![1,0;0,1] <| by simp , 2, ⟨J, VExact.one.neg, J, J, J, auxLemma
+        F JExact.two_of VExact.two le_rfl⟩
+    simp; exact h.bound
+    all_goals norm_num [penalty, Flag.α, bare, weightLog, ε] : W JExact (z ^ 2 - ε b) m C m 1 →
+        wild p < m - wild p →         ∃ x «F» «M»,TargetRow «w» x b «F» «M» ∧       JBound C z x C
+            m F wild p C C m F wild p 1) hz ht)
   have := h.slope hw hx ht
   have hp := h.content.jet.val.add_of_lt X h.pivot_err hw hx val <| vf_le .. |>.trans_lt ht
   have hu := h.unit.add_of_lt hx.val <| wild_nonneg p |>.trans_lt ht
@@ -162,9 +190,9 @@ theorem active_slope (hw : Root «w») {m } : W JExact (z ^ 2 - ε b) m C m 1 �
   simpa using corr_eq hu hp hc
   simpa using VExact.one.norm_lt hz.val.bound <| by grind [wild_nonneg]
   intro he
-  have := h.cross_eq z
-  rw [he, mul_zero] at this
-  exact mul_ne_zero hw.val_det.ne (sub_ne_zero.mpr <| by rintro rfl; exact hne h.pow) this.symm
+  have he' := h.cross_eq z
+  rw [he, mul_zero] at he'
+  exact mul_ne_zero (hw.jet_det.val).ne (sub_ne_zero.mpr <| by rintro rfl; exact hne h.pow) he'.symm
 end Shape
 
 open Shape

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Schanuel.Cube.Scaffold
+-- Revised for ShortFLT9, adapted from OpenAI.
 namespace OAI.NumberTheory.Transcendence.Schanuel.Cube
 open Tensor TensorPrice CAT Finset  
   BigOperators
@@ -41,9 +41,9 @@ lemma Ready.frame (ok : Ready c A r)
   rw [show p.pull _ «W» = 0 from Price.colocate ..] at this
   apply (mul_le_mul_of_nonneg_left this <| by positivity).trans
   simpa [← mul_assoc, Frame.n_mul_time, hF, Price.pull_comp] using near.remote _ hW
-  have d i j : q.d i j = N r b * dist i j
+  have d i j : q.d i j = N .. * dist i j
   rw [← e]; rfl
-  have : (S i q.d F f i F g i) * A ≤ D.bill x * A
+  have : (S i q.d F f i ..) * A ≤ D.bill x * A
   simp_rw [d]
   exact mul_le_mul_of_nonneg_right F D.loss_le_bill x ok.nn
   constructor
@@ -76,14 +76,14 @@ lemma Ready.lower (ok : Ready c A r) (q : Price K <| Sites ..) (h : c.Near <| q.
     q (scaffold ..).obj ≤
       «J» ι r b * B w baseline q.pull Sum.inl F c.price c.T → «J» ι r b * C F c.price c.T cap 3 4 ≤
       ∑ x : Tile .., q (device K ι r b |>.place x c.T)
-  have auxLemma r b :
+  have auxLemma  :
     # G grid ι G Cube.core r b =
       N r b * «J» ι r b * C 1 r.h^Fintype.card ι
   rw [← tiles_real, card_grid, card_grid, Nat.cast_pow, Nat.cast_pow,
   ← mul_pow, ← core_div_N .., mul_div_cancel₀ _ <| by exact_mod_cast N_pos .. |>.ne']
   intro h cheap
-  obtain ⟨«X»,_,_,p,a,f,e,rfl⟩: ∃ («X»: Type) (_: MetricSpace «X») (_ : Space «X») (p : Price K «X»)
-    (a : Boundary ι r → «X») (f : Mesh ..),
+  obtain ⟨«X»,_,_,p,a,f,e,rfl⟩: ∃ («X»: Type) (_: MetricSpace «X») (_ : Space «X») (p : Price ..)
+    (a : Boundary .. → «X») (f : Mesh ..),
     p.d = dist ∧ p.pull W fill b a f = q
   obtain ⟨«X», _, _, p, t, e, h⟩ := Geodesic.realize q
   let a := t ∘ Sum.inl

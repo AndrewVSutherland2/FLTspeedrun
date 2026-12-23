@@ -1,3 +1,6 @@
+import OAI.NumberTheory.Beal.Segre.Thermal
+import OAI.NumberTheory.Beal.WindowPrice.Recession
+import OAI.NumberTheory.Transcendence.Arith.Place.Below
 -- Revised for ShortFLT9, adapted from OpenAI.
 /-
 Compare Mathlib.FieldTheory.Finite.Trace.
@@ -7,9 +10,6 @@ Copyright (c) 2022 Michael Stoll. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael Stoll
 -/
-import OAI.NumberTheory.Beal.WindowPrice.Recession
-import OAI.NumberTheory.Beal.Segre.Thermal
-import OAI.NumberTheory.Transcendence.Arith.Place.Below
 
 namespace OAI.NumberTheory.Beal.Segre
 open  OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Degree WindowPrice 
@@ -37,7 +37,7 @@ lemma test p [Fact p.Prime] [CharP «F» p] g n t :
     (c : Cut) (f : «X» → «F») (hf : A.Typed c.I f) t :
     ∃ τ : Test K A, τ.Taps ∧
       ∀ v κ («Z» : ScaledModel v κ), τ.read «Z» =
-        (Probe.mask (I := c.I) c.J 0 <| up t).read k f
+        (Probe.mask  c.J 0 <| up t).read k f
   obtain ⟨n,e,he⟩ : ∃ (n : ℕ) (e : «F» →+ Fin n → ModO K p), Function.Injective e
   have : Nontrivial <| ModO K p
   rw [← Finite.one_lt_card_iff_nontrivial, ModO.card]

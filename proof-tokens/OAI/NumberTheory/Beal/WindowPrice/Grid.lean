@@ -1,8 +1,8 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.WindowPrice.Reduce
-import OAI.NumberTheory.Beal.WindowProtocol.Fee
 import OAI.NumberTheory.Beal.Sensor.Read
 import OAI.NumberTheory.Beal.WindowPrice.Factors
+import OAI.NumberTheory.Beal.WindowPrice.Reduce
+import OAI.NumberTheory.Beal.WindowProtocol.Fee
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux
 open Cone OAI.NumberTheory.Transcendence.Arith ProbeCalculus
@@ -34,7 +34,7 @@ def solo (tap : TapList «X») (win : D → Win K A) (base : D → Band) (top : 
   start _ := 2
   start_gt _ := by norm_num
   page _ _ := ()
-  page_off _ j := by simp
+  page_off  := by simp
   top i _ := top i
 
 variable [Finite «X»] [Nonempty «X»]
@@ -247,7 +247,7 @@ lemma fee_grid n :
   rw [← line i |>.sum_comp _, Fintype.sum_prod_type_right,
     Finset.sum_mul]
   apply Finset.sum_congr rfl
-  intro f _
+  intro 
   rw [Finset.sum_congr  rfl μ j _ P.factor_line .., ← Finset.mul_sum, mul_assoc,
     mul_div_cancel₀ _ X Finset.sum_pos (k k pow_pos F ratio_pos _ _) Finset.univ_nonempty ne']
   simp [grid, stretch, weight, div_eq_mul_inv]

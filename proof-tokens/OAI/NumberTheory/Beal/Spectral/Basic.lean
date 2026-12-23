@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Spectral
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 Basic lemmas on spectral input data (`OAI.NumberTheory.Beal.Spectral`).
@@ -113,7 +113,7 @@ section
 variable (h : F.Fits v z)
 include h
 theorem Fits.abv_slope : v.abv F F.slope z ≤ exp (-F.c) := by
-  simpa  [ v.norm_embedding] using vBound_iff (p := v.resPrime).mp h.2.val
+  simpa  using vBound_iff (p := v.resPrime).mp h.2.val
 
 theorem Fits.der_slope (j : Jet v.resPrime.val) :
     ‖j.D <| v.embedding <| F.slope z‖ ≤ exp (-F.d) := vBound_iff (p := v.resPrime).mp <| h.2.der _
@@ -123,8 +123,8 @@ theorem Fits.abv_cross : v.abv F F.cross z ≤ exp (-F.c) * v.abv F F.pivot z :=
   simpa [slope] using h.abv_slope
 end
 theorem Fits.delta_eq : F.Fits v z → delta v z = -log w v.abv F.pivot z := by
-  have auxLemma _ (v : FinPlace K) z :
-    max w v.abv z 0 w v.abv z 1 = max w v.abv F.pivot z w v.abv F.cross z
+  have auxLemma _  z :
+    max .. = max w v.abv F.pivot z ..
   have h i : v.abv F z i ≤ max ..
   exact F.coords z i ▸ v.isNonarchimedean .. |>.trans <| max_le_max Res abv_int_mul_le <|
     abv_int_mul_le ..

@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
 open scoped PointwiseFamily
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Soft maximum API

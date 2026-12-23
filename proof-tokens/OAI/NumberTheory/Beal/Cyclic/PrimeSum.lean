@@ -1,6 +1,6 @@
+import FLT.Terms
 import OAI.NumberTheory.Primes
 -- Revised for ShortFLT9, adapted from OpenAI.
-import FLT.Terms
 noncomputable section
 namespace OAI.NumberTheory.Beal.Cyclic
 

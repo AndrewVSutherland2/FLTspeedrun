@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Sensor.Multiplexing
 import OAI.NumberTheory.Beal.WindowPrice.Standard
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! Protocol price. -/
 
@@ -15,7 +15,7 @@ variable {ι} {«u» : Ultrafilter ι} (L : Series «u») {«X»} [Finite «X»]
 /-- Joint reading of all taps. -/
 def read (t : TapList «X») : Read L k A :=
   (t.map ν b Read.tap F up b.h k b.f).sup
-@[simp] theorem read_zero : (0 : TapList «X»).read L A = ⊥ := by simp [read]
+@[simp] theorem read_zero : (0 : TapList «X»).read L A = ⊥ := rfl
 @[simp] theorem read_ask {Y } (f : «X» → Y) h :
     read L A G ask f h = Read.tap F up h k f := by simp [read, ask]
 @[simp] theorem read_add (s t : TapList «X») :

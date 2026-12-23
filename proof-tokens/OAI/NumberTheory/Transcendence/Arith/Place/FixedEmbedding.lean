@@ -1,6 +1,6 @@
 import OAI.NumberTheory.Primes
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Arith.Place.Padic
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 Fixed embedding at a finite place, abbreviating `PPlace.embedding`.

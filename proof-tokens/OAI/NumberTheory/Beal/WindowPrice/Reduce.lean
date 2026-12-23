@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.WindowPrice.Recession
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice
 section
@@ -22,7 +22,7 @@ lemma fresh
     F hf e.1 <| e.2 h
   have hfst : tail _ u.toFilter (A.prod «B»).«Local» .. := .of_forall k Env.local_fst
   -- The old probe is invariant under noise.
-  have eq : (P.read k f).left _ =
+  have eq : (P.read ..).left _ =
       P.read k g
   apply Read.ext
   intro «W» z hz
@@ -65,7 +65,7 @@ lemma grow_mask (hs : J'.Bisect «J» «T») (hi : J' ≤ I) {t } : Z t → (R.l
   have hl := hs.left_le.trans hi
   have hr := hs.right_le.trans hi
   let localVal := m J'
-  have hon {U } hu  : localVal.res U = Probe.tap F up t
+  have hon {U } hu  : localVal.res U = Probe.tap ..
   rw [← Probe.res_res _ hi hu, P Probe.res_mask hi, Probe.res_tap _ hu]
   have hle : m «J» ≤ localVal :=
     (Probe.focus_le_iff hl <| Probe.tap_le_mask hi k k by simp [ht]).mpr
@@ -74,7 +74,7 @@ lemma grow_mask (hs : J'.Bisect «J» «T») (hi : J' ≤ I) {t } : Z t → (R.l
       V m U len = const «u» M M U.mass t w Real.log Nat.card «G»
   simpa [Probe.len_tap, mk_const, m, Probe.mask] using Probe.cap_focus
     (Probe.tap <| up t : Probe L U k «G») 0 hu
-  have : localVal.defect F m «J» = const «u» M M T.mass t w Real.log Nat.card «G»
+  have : localVal.defect .. = const «u» M M T.mass t w Real.log Nat.card «G»
   rw [Probe.defect_of_ge hle, len hi, len hl, hs.elim (·.mass) ν h h.mass.trans <|
     add_comm .., ← map_sub]
   ring
@@ -143,7 +143,7 @@ variable [Profiles] [Finite «X»] [Nonempty «X»] («F» : Frame K)
 lemma ok_grow h [NeZero a.m]
     {J' «T» } (s : J'.Bisect a.cut.J «T») (hi : J' ≤ a.cut.I)
     (ih : F.OK <| t.pull Env.local_fst + Test.tap W grow a s hi h) : F.OK <| t + Test.tap a h := by
-  have auxLemma [NeZero a.m]
+  have [NeZero a.m]
     {v } {κ} {b : TestPrice K} (hb : b.At v κ) t h :
     b.cost (t.pull Env.local_fst + Test.tap W grow a s hi h) =
       b.cost B t G Test.tap a h +
@@ -166,10 +166,7 @@ lemma ok_grow h [NeZero a.m]
   simp [ all_pull]
   simp [fee_left]
   intro b _ _ hb d g hg
-  apply tendsto_const_nhds.congr'
-  refine .of_forall k J
   simp  [map_add, Test.discount_run, Cmd.discount, Test.scale_run, discount_pull, ← Test.pull_scale]
-  rw [auxLemma hb]
   have : g * max h 0 = max M g h 0
   rw [P mul_max_of_nonneg hg.le, mul_zero]
   grind
@@ -223,8 +220,7 @@ def fuel : Test K A →+ ℕ :=
   Multiset.sumAddMonoidHom.comp <| Multiset.mapAddMonoidHom ν ch weight ch.1
 
 omit [NumberField K] in
-lemma fuel_run (c : Cmd K A) h : fuel G Test.run c h = weight c := by
-  simp [fuel, Test.run]
+lemma fuel_run (c : Cmd K A) h : fuel G Test.run c h = weight c := rfl
 
 omit [NumberField K] in
 lemma fuel_pull (t : Test K A) {Y } {«E» : Env Y} {f} (hf : E.Local A f) :

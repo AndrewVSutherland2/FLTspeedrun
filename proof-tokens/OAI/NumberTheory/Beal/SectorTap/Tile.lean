@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.SectorTap.Basic
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 noncomputable section
 
@@ -214,7 +214,11 @@ theorem exists_site: «J»≤I→J.lo=I.lo ∨ J.hi=I.hi→I.hi-I.lo≤D→Z H�
     apply lt_of_mul_lt_mul_left _ hs.le
     grind
   use hrq, mul_le_of_le_one_right hH <| by nlinarith
-  simpa  [mul_comm Q.mass] using mul_le_mul_of_nonneg_left F Q.mass_le_sub.trans hw.le hH
+  simpa  [mul_comm Q.mass] using mul_le_mul_of_nonneg_left F (by
+    obtain ⟨s, _, he⟩ := Q.mass_mvt
+    exact he ▸ div_le_self F sub_nonneg.mpr Q.lt.le <| one_le_mul_of_one_le_of_one_le
+      (by norm_num) <| one_le_pow₀ <| Real.one_le_sqrt.mpr <| by nlinarith : Q.mass ≤
+          Q.hi-Q.lo).trans hw.le hH
 end
 
 variable {ι} {«u» : Ultrafilter ι} {«X»} [Finite «X»] [Nonempty «X»]
@@ -266,12 +270,12 @@ theorem comp [Finite «Z»] [Nonempty «Z»] {«C» } {g : «Z» → Y} {e' : Re
     (h : Extension A f e δ) («k» : Extension «B» g e' δ') :
     Extension A (f <| g ·) (e.comap (k g) ⊔ e') <| δ' + δ where
   loc := h.loc.comp k.loc
-  ub {r s d} hyp := by
+  ub  hyp := by
     rw [map_add, ← add_assoc]
     refine h.ub <| k.ub J
     rwa [Read.comap_sup k.loc_ev, Read.comap_comap h.loc_ev k.loc_ev,
       Read.comap_comap h.loc_ev k.loc_ev, sup_assoc]
-  bound {r s d} hyp := by
+  bound  hyp := by
     rw [map_add, ← add_assoc]
     refine h.bound <| k.bound J
     rwa [Read.comap_sup k.loc_ev, Read.comap_comap h.loc_ev k.loc_ev,
@@ -293,7 +297,7 @@ theorem fresh_tap (L : Series «u») «J» p {I }
   have hc : Asymptotic.const «u» _ - T.cost ≤ Asymptotic.const «u» δ
   rw [Read.cost_tap_atom]
   exact Asymptotic.const_le.mpr hδ
-  have ht : T.right _ ≤ «E» ⊔ Read.tap p G Function.const _ id (L := L) (A := k A).left _
+  have ht : T.right _ ≤ «E» ⊔ Read.tap p G Function.const _ id  (A := k A).left _
   unfold Read.right Read.left
   unfold «E»
   rw [Read.comap_tap <| .of_forall k Env.local_snd,
@@ -349,7 +353,7 @@ theorem fee_bound {n H D «R» ℓ «w» v x y } : Z n → Z H → Z D → Z «R
     _ = _ := by rw [«fee», mul_assoc <| H*n]
 
 variable {K «J» «S»} [Field K] [Finite «J»] [Finite «S»]
-  {A } {c : Cut} {H D «R» ℓ} {r : «J» → ℝ}
+  {A : Env «X»} {c : Cut} {H D «R» ℓ} {r : «J» → ℝ}
   {f : «X» → «J» → 𝓞 K}
   (L : Series «u»)
 theorem exists_one b
@@ -384,7 +388,7 @@ theorem exists_one b
       rw [log_card_Box, Nat.card_eq_fintype_card, ← nsmul_eq_mul, ← Finset.card_univ,
         ← Finset.sum_const, ← Finset.sum_add_distrib]
       apply Finset.sum_le_sum
-      intro «k» _
+      intro 
       simpa [ two_mul] using log_widen F hr _ hℓ : log (Set.range fun z : «X» × Box «S» ν j r j
           + ℓ =>
         f z.1 - z.2.val b).ncard ≤
@@ -434,7 +438,7 @@ open Cone SectorTap NumberField Filter Real
 variable {ι} {«u» : Ultrafilter ι}
   {K «S» : Type} [Field K] [NumberField K] [Finite «S»]
   {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»}
-  {c d «R» ℓ f}
+  {c : Cut} {d «R» ℓ f}
 -- Cost estimate before choosing the slack parameter.
 theorem tile_bound L (b : Module.Basis «S» ℤ _)
     (hd : Z d) (hR : Z «R») (hℓ : Z ℓ) (hf : A.Typed c.I f)

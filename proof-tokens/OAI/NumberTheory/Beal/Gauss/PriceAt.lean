@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cone.PriceModel
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
@@ -62,7 +62,6 @@ def priceScale {v : AbsoluteValue K ℝ} («P» : PlanePrice v) {g : ℝ} (hg : 
   width_nonneg := P.width_nonneg
   width_singleton := P.width_singleton
   direct {«X» I} _ _ {s L «T»} hs hL hT := by
-    classical
     rw [P.direct F hs.image _ _, P soft_scale <| inv_pos.mpr hg,
       width_scale _ hg.le, inv_mul_cancel_left₀ hg.ne']
     intro a ha i j x y hr
@@ -83,7 +82,7 @@ def scale  : PriceAt K where
       mul_inv_cancel₀ hg.ne', Real.rpow_one]
 
 theorem scale_av x :
-    V p.scale hg av x = p.av x ^ g⁻¹ := powAbs_apply _ p.ultra F inv_pos.mpr hg x
+    V p.scale hg av x = p.av x ^ g⁻¹ := rfl
 
 variable {«X»} [Finite «X»] (L) («T» : «X» → K)
 theorem scale_real : (p.scale hg).price.real L «T» = g⁻¹ * p.price.real (L.map (g • ·)) «T» := by

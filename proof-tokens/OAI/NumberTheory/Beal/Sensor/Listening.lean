@@ -1,8 +1,8 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.Raise
-import OAI.NumberTheory.Beal.Sensor.Multiplexing
 import OAI.NumberTheory.Beal.Profile.Existence
+import OAI.NumberTheory.Beal.Sensor.Multiplexing
 open scoped PointwiseFamily
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Listening lemmas

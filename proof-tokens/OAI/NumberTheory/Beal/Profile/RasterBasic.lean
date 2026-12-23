@@ -1,3 +1,5 @@
+import OAI.NumberTheory.Beal.Profile.Raster
+open scoped PointwiseFamily
 -- Revised for ShortFLT9, adapted from OpenAI.
 /-
 Compare Mathlib.MeasureTheory.Integral.Bochner.Basic.
@@ -7,8 +9,6 @@ Copyright (c) 2019 Zhouhang Zhou. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Zhouhang Zhou, Yury Kudryashov, Sébastien Gouëzel, Rémy Degenne
 -/
-import OAI.NumberTheory.Beal.Profile.Raster
-open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel.G
 open Cone Profile ProbeCalculus MeasureTheory Filter Set
@@ -111,10 +111,6 @@ lemma cost_bend_le (hh : a ≤ h) (hk : Z «k») :
       <| cost_int «μ» hf
     hg
   grind [bend]
-
-lemma cost_mono_measure {«ν» } (h : «ν» ≤ «μ») :
-    cost «ν» f g ≤ cost «μ» f g :=
-  integral_mono_measure h (Eventually.of_forall <| by simp) <| cost_int «μ» hf hg
 
 lemma cost_sup_add_inf :
     cost «μ» (f ⊔ g) (k a) + cost «μ» (f ⊓ g) (k a) =

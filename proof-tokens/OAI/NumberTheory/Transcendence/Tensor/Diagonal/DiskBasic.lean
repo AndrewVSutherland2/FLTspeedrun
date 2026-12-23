@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Elementary disk calculus and joining port maps -/
 
@@ -55,7 +55,7 @@ theorem area_cons_closed : x + a.sum = 0 → area (x::a) = area a := by
 @[simp] theorem area_replicate_zero n : area G List.replicate n 0 = 0 := by
   induction n with
   | zero
-  | succ n ih => simpa [List.replicate_succ]
+  | succ  => simpa [List.replicate_succ]
 end -- Area
 
 /-! ## Flow identities  -/
@@ -163,7 +163,6 @@ def joinFlip (d : Dart <| Sigma «V»)  := by
 include hinj in
 theorem joinFlip_stub s :
     joinFlip «G» stub φ G embedStub stub s = embedStub stub F φ s := by
-  classical
   have := Set.mem_range_self (f := stub s.1) s.2
   unfold joinFlip
   split

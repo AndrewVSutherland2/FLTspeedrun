@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Asymptotic
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # ε-close to a real constant
@@ -24,7 +24,7 @@ lemma Near.diff (h : Near C x b r <| ε/2) (h' : Near C y b s <| ε/2) :
     Near C x y C r s ε := by simpa using (by
       rw [Near, map_sub, sub_sub_sub_comm]
       exact abs_sub .. |>.trans <| add_le_add h h' |>.trans_eq <| by rw [← map_add, add_halves] :
-          Near C C x b  C y b C r s ε)
+          Near C C x b  C y b ..)
 lemma Near.smul {g } : OVal g → W Near x r cap ε g → Near (g • x) M g r ε := by
   intro hg h
   rw [Near, const_mul, ← smul_sub]

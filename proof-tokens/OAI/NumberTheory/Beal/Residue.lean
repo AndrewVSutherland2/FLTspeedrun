@@ -1,7 +1,7 @@
+import FLT.Terms
 /-
 For the free module construction, compare Mathlib.LinearAlgebra.FreeModule.ModN.
 -/
-import FLT.Terms
 
 noncomputable section
 namespace OAI.NumberTheory.Beal
@@ -38,7 +38,7 @@ def lift (h : T n «R» = 0) : ModO K n →+* «R» :=
     rw [map_mul, map_natCast, h, zero_mul]
 
 @[simp] theorem lift_modO h x :
-    lift f h G modO n x = f x := Eq.refl _
+    lift f h G modO n x = f x := rfl
 
 variable {ι} [Finite ι]
   (b : Module.Basis ι ℤ <| 𝓞 K)
@@ -83,7 +83,7 @@ theorem card K [Field K] [NumberField K] n :
 /-- Explicit representatives in an integral basis (mainly used for positive `n`). -/
 def rep x   :=
   b.equivFun.symm (ZMod.cast <| equiv b n x ·)
-@[simp] theorem modO_rep (b : Module.Basis ι ..) (x : ModO K n) : modO n G rep b x = x :=
+@[simp] theorem modO_rep  (x : ModO ..) : modO n G rep b x = x :=
   equiv b n |>.injective <| funext ν i by
     rw [equiv_modO, rep, b.equivFun.apply_symm_apply, ZMod.intCast_zmod_cast]
 

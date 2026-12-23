@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 open Tensor
@@ -22,7 +22,6 @@ theorem tintMask [DecidableEq «X»] (f : I → «X» → ℂ)
   have auxLemma (f : I → «X» → ℂ) s :
     ∃ σ : «X» → ℤ, (Q x σ x = 1 ∨ σ x = -1) ∧
       S i ‖fee x  s σ x * f i x‖ ^ 2 ≤ S i fee x  s ‖f i x‖ ^ 2
-  classical
   induction s using Finset.induction_on with
   | empty => use k 1
              constructor
@@ -93,14 +92,13 @@ theorem SignExpansion.prod {a b} : SignExpansion L a → SignExpansion «M» b �
   constructor
   rintro ⟨x, y⟩
   rw [← e.sum_comp, Fintype.sum_prod_type]
-  simp only [Equiv.symm_apply_apply]
-  have row m n : «C» (m, n) * D (m, n) (x, y) = c m * d m y * («u» m n * v m n x)
+  have row m n : «C» (m, n) * D (m, n) (x, y) = c m * d .. * («u» .. * v ..)
   unfold  D tmul
   ring
   simpa  [row, ← Finset.mul_sum, hu, mul_one] using hc y
   rintro j
   obtain ⟨⟨m,n⟩, rfl⟩ := e.surjective j
-  simp only [Equiv.symm_apply_apply]
+  simp 
   use (hv ..).1.tmul (hd m).1
   have row i : S z D (m, n) z * f i z = S x v m n x * g m i x
   simp [Fintype.sum_prod_type, D, g,  mul_assoc, Finset.mul_sum]
@@ -138,19 +136,20 @@ theorem tint_pi {A : I → Type} [Q i Fintype <| A i] [DecidableEq I]
       <| Equiv.piSplitAt ..
     exact fun _ _ _ e => mk F e i ν j e j.val
 
+open OAI.NumberTheory.Transcendence.Tensor OAI.NumberTheory.Transcendence.Tensor.Layout in
 theorem tint [Fintype «S»] [Nonempty «X»] (L : Layout «S» «X») n (h : Fintype.card «X» < eK n) :
     SignExpansion L <| n ^ Fintype.card «S» := by
   classical
   have h' s  :=
     lt_of_le_of_lt G Fintype.card_le_of_surjective _ F L.coord_surjective s h
   exact (tint_pi _ ν s by
-    classical
     intro I _ f
     obtain ⟨c, d, hc, hd⟩ := tintMask f n Finset.univ <| h' s
     use c, d
     constructor
     simp_all
-    exact ν j mk X Layout.at_atom s _ pure hd j).pull L.legEquiv L.local_legEquiv
+    exact ν j mk X Layout.at_atom s _ pure hd j).pull L.legEquiv (local_pi (L.at_coord ·
+        |>.local_atom))
 
 variable {K} [Field K] [Fintype «S»]
 /-- Decompose the power of a pure tensor into polynomially many pure
@@ -164,7 +163,7 @@ theorem mask_pow {m } (hm : L.Pure m) n :
   classical
   obtain ⟨r, f, hf, h⟩ := hm.factor Finset.univ <| by simp
   let g (z : Fin n → «X») s := ∏ j, f s F z j
-  have hpow z : tpow m n z = r ^ n * ∏ s, g z s
+  have hpow z : tpow m .. = r ^ n * ∏ s, g z s
   rw [tpow, tpi_apply]
   simp_rw [h]
   rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
@@ -197,17 +196,6 @@ theorem mask_pow {m } (hm : L.Pure m) n :
   exact if_congr F Subtype.ext_iff.trans funext_iff rfl rfl
 
 variable [Nonempty «X»]
-theorem tint_pow (L : Layout «S» «X») n :
-    SignExpansion F L.pow n <| u n ^ (Fintype.card «X» * Fintype.card «S») := by
-  rw [pow_mul]
-  apply tint
-  simp
-  calc
-    _ ≤ eK M F Fintype.card «X» n := by rw [pow_mul]; gcongr; exact Nat.lt_two_pow_self.le
-    _ < _ := by
-      apply Nat.pow_lt_pow_right <| by decide
-      rw [← Nat.succ_le_iff, Nat.succ_eq_add_one, add_comm .., add_comm n 1]
-      exact_mod_cast one_add_mul_le_pow (a := T n ℤ) (by omega) _
 
 /-- Decompose a restriction kernel at a power into a linear combination
 of few digit kernels benign on a given stack: Frobenius cost at most
@@ -228,7 +216,17 @@ theorem benign_power {m }
             Fintype.card (Fin n → Y) * S i S x ‖f i x‖ ^ 2 := by
   obtain ⟨«B», tB, hB, r, mask, hmask, hpur, hd⟩ := mask_pow hm n
   let g b (z : I × (Fin n → Y)) x := f z.1 x * mask b ν j (x j, z.2 j)
-  choose c d hc h using (tint_pow L n _ <| g ·)
+  choose c d hc h using (((by
+    rw [pow_mul]
+    apply tint
+    simp
+    calc
+      _ ≤ eK M F Fintype.card «X» n := by rw [pow_mul]; gcongr; exact Nat.lt_two_pow_self.le
+      _ < _ := by
+        apply Nat.pow_lt_pow_right <| by decide
+        rw [← Nat.succ_le_iff, Nat.succ_eq_add_one, add_comm .., add_comm n 1]
+        exact_mod_cast one_add_mul_le_pow (a := T n ℤ) (by omega) _ : SignExpansion F L.pow n <| u
+            n ^ (Fintype.card «X» * Fintype.card «S»)) _) <| g ·)
   let «J» := «B» × Fin (u n ^ (Fintype.card «X» * Fintype.card «S»))
   let D (a : «J») (z : _ × (Fin n → Y)) :=
     d a.1 a.2 z.1 * mask a.1 ν j (z.1 j, z.2 j)

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Soup
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Grouping multisets into jobs
@@ -253,7 +253,7 @@ section
 variable {v «w»: I → Option α} (hv: Monotone v) (hw : Monotone «w») (he : contents v = contents «w»)
 include hv hw he
 theorem contents_inj_aux i : «w» i ≤ v i := by
-  have auxLemma {v «w» : I → Option α} (he : contents v = contents «w»)
+  have auxLemma  (he : contents v = contents «w»)
     {A } [AddCommGroup A] (f : Option α → A) : S i f F v i = S i f F «w» i
   let g x := f F some x - f none
   have h («u» : I → Option α) : S i f F «u» i - ∑ _ : I, f none = Jobs.total g F contents «u»

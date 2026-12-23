@@ -1,33 +1,21 @@
+import OAI.NumberTheory.Beal.Cyclic.FiberGlobal
 /-
 Adapted from OpenAI's Cyclic/Rational.lean and Cyclic/FiberNumbers.lean
 at d8a83e95f278. Apache-2.0. ShortFLT9 modifies the proof to retain only the square construction
 and exploit the stronger order hypotheses available in Fermat's equation.
 -/
-import OAI.NumberTheory.Beal.Cyclic.FiberGlobal
 
 namespace OAI.NumberTheory.Beal.Cyclic.Fiber
 open Real Shape
-lemma expense_two : expense ≤ 2.283 := by
-  have := log_le_sub_one_of_pos <| show OVal 4.001 / eK 2 by norm_num
-  rw [log_div (by positivity) <| by positivity, log_pow] at this
-  norm_num [expense, budget, q]
-  grind [log_two_lt_d9]
 
 variable {U «V» m}
 def «ν» : Nat.Primes → ℕ → ℝ := μ p U U.factorization p.val
-
-lemma ν_min p : OVal U → OVal «V» → U.Coprime «V» → min G «ν» p U G «ν» p «V» = 0 := by
-  intro hu hv h
-  unfold «ν»
-  rw [← Nat.cast_min]
-  change T F (U.factorization ⊓ V.factorization) p.val ℝ = 0
-  simp [← Nat.factorization_gcd hu.ne' hv.ne', h.gcd_eq_one]
 
 lemma pays_int p (pos: OVal U) {«X»: ℤ}: X.natAbs = U → «ν» p U = 0 ∨ (4:) ≤ «ν» p U →
     Pays T «X» F PadicAlgCl p.val G «ν» p U :=
   by
   intro absEq full
-  have one : JExact T «X» F PadicAlgCl p.val G «ν» p U <| «ν» p U - 1
+  have one : JExact T «X» F PadicAlgCl p.val G «ν» p U <| «ν» .. - 1
   rw [«ν», Nat.factorization_def U p.property, ← absEq]
   exact .intCast <| by omega
   use Nat.cast_nonneg _
@@ -82,7 +70,13 @@ theorem fermat_bound (global : Global Shape.Local)
   omega
   have inp : Input T «X» F PadicAlgCl p.val Y <| 0.5507 * «ν» p «T»
   refine .«mk» (pays_int p hu absX <| auxLemma p a this) (pays_int p hv absY <| auxLemma p b this)
-    (ν_min p hu hv h) J W auxLemma p c hm rfl
+    (((by
+      intro hu hv h
+      unfold «ν»
+      rw [← Nat.cast_min]
+      change T F (U.factorization ⊓ V.factorization) p.val ℝ = 0
+      simp [← Nat.factorization_gcd hu.ne' hv.ne', h.gcd_eq_one] : OVal U → OVal «V» → U.Coprime
+          «V» → min G «ν» p U G «ν» p «V» = 0) hu hv h)) J W auxLemma p c hm rfl
   rw [← Int.cast_sub,(by simp [«X»,Y, eq] : «X» - Y = «T»), «ν», Nat.factorization_def _ p.property]
   exact .natCast (by omega : OVal «T»).ne'
   use inp.primitive, ν r inp.gain <| by
@@ -96,4 +90,8 @@ theorem fermat_bound (global : Global Shape.Local)
     simp  [unitGain, score, weightLog, q, ite_true, 
       neg_zero, zero_div, exp_zero, one_mul]
     grind
-  grind [expense_two, log_two_gt_d9]
+  grind [(by
+    have h := log_le_sub_one_of_pos <| show OVal 4.001 / eK 2 by norm_num
+    rw [log_div (by positivity) <| by positivity, log_pow] at h
+    norm_num [expense, budget, q]
+    grind [log_two_lt_d9] : expense ≤ 2.283), log_two_gt_d9]

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Flat.Geometry
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Cone
 export OAI.NumberTheory.Transcendence.Tensor (Plane)
@@ -34,7 +34,7 @@ instance : SemilatticeSup Sector where
       <| lt_of_lt_of_le I.lt <| by simp
   le_sup_left _ _ := le_iff.mpr <| by simp
   le_sup_right _ _ := le_iff.mpr <| by simp
-  sup_le _ _ _ hi hj := by simp_all [le_iff]
+  sup_le _   := by simp_all [le_iff]
 
 @[simp] theorem lo_sup : (I ⊔ «J»).lo = min I.lo J.lo := rfl
 @[simp] theorem hi_sup : (I ⊔ «J»).hi = max I.hi J.hi := rfl
@@ -171,7 +171,7 @@ theorem width_eq_integral_add «S» :
     simp [up, PiLp.inner_apply] at hg
     rcases lt_or_gt_of_ne hg with hg|hg <;> simp [half, Set.indicator, hg, hg.not_gt, h] :
         ∀ᵐ g ∂Cap.μ,
-      half «S» g + half (S.image (-·)) (-g) = Cap.support «S» g)).symm
+      half .. + half (S.image ..) .. = Cap.support ..)).symm
 
 lemma integrable_temp a : Integrable (temp · a) slopeVol :=
   integrable_topTemp _ |>.congr <| .of_forall <| topTemp_singleton a
@@ -250,11 +250,6 @@ lemma mass_pos : OVal I.mass := by
   have := sub_pos.mpr I.lt
   positivity
 
-lemma mass_le_sub : I.mass ≤ I.hi-I.lo := by
-  obtain ⟨s, _, he⟩ := I.mass_mvt
-  exact he ▸ div_le_self F sub_nonneg.mpr I.lt.le <| one_le_mul_of_one_le_of_one_le
-    (by norm_num) <| one_le_pow₀ <| Real.one_le_sqrt.mpr <| by nlinarith
-
 lemma mass_le_one : I.mass ≤ 1 := measureReal_le_one
 end Sector
 
@@ -265,7 +260,6 @@ variable {I «J» : Sector}
 section
 variable (I )
 lemma isCompact : IsCompact T I F Set ℝ := isCompact_Icc
-lemma isClosed : IsClosed T I F Set ℝ := isClosed_Icc
 lemma measurableSet : MeasurableSet T I F Set ℝ := measurableSet_Icc
 end
 lemma mass_add : I.hi = J.lo → (I ⊔ «J»).mass = I.mass + J.mass := by
@@ -316,9 +310,7 @@ lemma dot_smul c a : I.dot (c • a) = c * I.dot a := by
 
 @[simp] lemma dot_up c : I.dot F up c = I.mass * c := by simp [dot]
 @[simp] lemma w_singleton a : I.w {a} = I.dot a :=
-  by
-  apply I.width_congr
-  simp
+ rfl
 lemma w_pair a b : I.w {a,b} = I.width ν s max G temp s a <| temp s b :=
   I.width_congr μ s _ topTemp_pair ..
 lemma w_pair_sub a b : I.w {a,b} - I.dot b = I.w {a-b, 0} := by

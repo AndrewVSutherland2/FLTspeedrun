@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Cone.AtSite
+import OAI.M45
 import OAI.NumberTheory.Beal.Cone.Environment
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Cone.Body
 open OAI.NumberTheory.ExtendedRiemannHypothesis
@@ -254,7 +254,7 @@ theorem Body.gen_sum {L } [Fintype I] {b : I → Body L «X»} {t }
       let localVal' := {j // j ≠ i}
       let t' := t i |>.tmul <| Fam.tpi fun j : localVal' => t j
       let := Fam.tpi t
-      have hs : this.Sim L.int t' ∧ t'.Sim L.int this
+      have hs : this.Sim L.int t' ∧ t'.Sim ..
       apply Fam.sim_equiv <| Equiv.piSplitAt ..
       intro a p q
       use ν h ⟨h i, (h ·)⟩
@@ -363,7 +363,7 @@ theorem Rows.view_backs L («R» : Rows «X») r :
       S i ∑ a ∈ V R.tag i rear, tap L (r • a) (R.equiv · i) := by
   rw [backs, ← map_view, view_join, sum_map]
   apply Finset.sum_congr rfl
-  intro i _
+  intro 
   rw [← Body.taps, Body.taps_eq_sum]
   simp
 

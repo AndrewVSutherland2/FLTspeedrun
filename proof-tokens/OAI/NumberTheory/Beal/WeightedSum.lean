@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Arith.Place.Product
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 /-!
 A small API for bookkeeping sums over finite places; product formula in
@@ -19,9 +19,9 @@ structure Total (f : FinPlace K → ℝ) a  where
   eq : wsum f = a
 
 variable {f g : FinPlace K → ℝ} {a b}
-lemma total_wsum (h : f.HasFiniteSupport) : Total f <| wsum f := .«mk» h rfl
+lemma total_wsum (h : f.HasFiniteSupport) : Total f <| wsum f := by tauto
 lemma total_wsum' (h : tail v cofinite f v = 0) : Total f <| wsum f :=
-  total_wsum <| eventually_cofinite.mp h
+ by tauto
 lemma total_zero : Total (fun _ : FinPlace K ↦ 0) 0 := by
   constructor
   exact hasFiniteSupport_zero

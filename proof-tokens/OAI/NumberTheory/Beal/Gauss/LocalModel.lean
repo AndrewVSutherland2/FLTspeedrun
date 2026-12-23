@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Gauss.System
 import OAI.NumberTheory.Beal.ScaledModel.Construction
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 ## ZLabs for Gauss zooms

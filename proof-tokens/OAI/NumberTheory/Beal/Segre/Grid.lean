@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Segre.Mesh
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
 open  Set Filter
@@ -158,7 +158,7 @@ end Grid
 /-- Mesh gains can approach logarithmic band length times target height. -/
 lemma exists_gain_gt g D {t b } : Z t → b < D.len * t → ∃ «M» : Mesh, M.Fits g D t ∧ b < M.gain :=
   by
-  have auxLemma g D : ∀ᶠ d in 𝓝[>] 0, Small g D d
+  have auxLemma  : ∀ᶠ d in 𝓝[>] 0, Small g D d
   have H (m a : ℝ) ha : ∀ᶠ d in 𝓝[>] 0, m*d < a :=
     V tendsto_nhdsWithin_of_tendsto_nhds F tendsto_id.const_mul m eventually
       <| gt_mem_nhds <| by simpa
@@ -178,7 +178,7 @@ lemma exists_gain_gt g D {t b } : Z t → b < D.len * t → ∃ «M» : Mesh, M.
     fun_prop (disch := grind) : ContinuousAt ..).continuousWithinAt.eventually <| lt_mem_nhds <|
       hb.trans_eq (by
     simp [f, Band.len, div_div_div_cancel_right₀ _] : f 0 = D.len * t).symm).exists
-  obtain ⟨«G»⟩ : Nonempty <| Grid g D d t
+  obtain ⟨«G»⟩ : Nonempty <| Grid ..
   obtain ⟨«C»,hC⟩ := exists_gt <| max 0 <| t*D.hi / d^2
   obtain ⟨N,hN,hf,h⟩ := isCompact_Icc (a := D.lo/2) (b := D.hi/2).finite_cover_balls hd.pos
   obtain ⟨hp,hC⟩ := max_lt_iff.mp hC

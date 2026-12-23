@@ -1,8 +1,8 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Profile.Existence
 import OAI.NumberTheory.Beal.Jets.LateGhost
+import OAI.NumberTheory.Beal.Profile.Existence
 import OAI.NumberTheory.Beal.ScaledModel.Padic
 import OAI.NumberTheory.Transcendence.Arith.Local.Basic
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 
 
@@ -34,7 +34,7 @@ lemma view_pull_trunc_le h :
     (Z.view c G W.shape p m a f).pull F up a k W.trunc h |>.toAddMonoidHom ≤
       Z.view c G W.shape p n a f := by
   simpa   using
-    Z.view_pull_unary_le  hf Res W.trunc_op one_pos one_pos
+    Z.view_pull_unary_le  hf Res W.trunc_op 
 
 lemma view_push_trunc_succ (hi : Integrable (f · - a) logHaar) :
     (Z.view c G W.shape p u n a f).push k W.trunc n.le_succ |>.toAddMonoidHom =
@@ -144,4 +144,4 @@ lemma has_view_scalar_kernel (he : Q r OVal r → r * C F f r a ≤ κ * M n F R
   obtain ⟨ht,ha⟩ := World.has_tap.mp hz
   apply has_view_of_dvd hf F L.val_p.pow n _ ht ha <| Eventually.of_forall μ j ω J
   rwa [mul_left_comm]
-  simpa only [Nat.cast_pow] using Red.mk_eq_zero.mp <| hk ..
+  simpa  using Red.mk_eq_zero.mp <| hk ..

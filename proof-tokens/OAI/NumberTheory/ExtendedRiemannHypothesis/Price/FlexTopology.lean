@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Soft
 import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Tensor
 open scoped PointwiseFamily
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Sum rules and labels
@@ -62,7 +62,7 @@ lemma val_label_soft [DecidableEq «X»] (hs : s.Nonempty) (hL : L.supp ⊆ s)
 lemma val_shared [DecidableEq «S»] [Nonempty I] f «X» [Finite «X»] [Nonempty «X»] :
     P.val G Layout.shared f «X» W shared I «X» K =
       ↑ M w «W» Finset.univ.image f w Real.log Nat.card «X» := by
-  have auxLemma [DecidableEq «S»] [Nonempty I] f «X» [Fintype «X»] :
+  have auxLemma   f «X» [Fintype «X»] :
     P.val G Layout.shared f «X» W shared I «X» K =
       soft w «W» Finset.univ.image f fun _ : «X» => 0
   let g x : I → «X» := k x
@@ -87,7 +87,7 @@ lemma val_shared [DecidableEq «S»] [Nonempty I] f «X» [Finite «X»] [Nonemp
 lemma val_wire [DecidableEq «S»] a b «X» [Finite «X»] [Nonempty «X»] :
     P.val W Layout.wire a b «X» G wire «X» K =
       ↑(«W» {a,b} * Real.log F Nat.card «X») := by
-  have auxLemma [DecidableEq «S»] a b «X» [Fintype «X»] :
+  have auxLemma  a b «X» [Fintype «X»] :
     P.val W Layout.wire a b «X» G wire «X» K =
       soft («W» {a,b}) fun _ : «X» => 0
   rw [(by
@@ -163,7 +163,6 @@ variable (m : Model l φ)
 include m
 lemma sum {«J» } s (f : «J» → A) :
     tail i l φ i fee j  s f j = fee j  s φ i F f j := by
-  classical
   induction s using Finset.induction_on with
   | empty => simpa using m.zero
   | insert a s ha ih =>
@@ -180,14 +179,13 @@ lemma comp_zero : tail i l φ i ∘ (0 : «X» → A) = 0 := m.zero.mono μ _ h 
 lemma pure [Finite «X»] {L: Layout «S» «X»} {«T» } : L.Pure «T» → tail i l L.Pure <| φ i ∘ «T» := by
   have auxLemma {«J» } s (f : «J» → A) :
     tail i l φ i (∏ j ∈ s, f j) = ∏ j ∈ s, φ i F f j
-  classical
   induction s using Finset.induction_on with
   | empty => simpa using m.one
   | insert a s ha ih =>
     filter_upwards [ih, m.mul ..] with i hi h
     rw [Finset.prod_insert ha, Finset.prod_insert ha, h, hi]
   rintro ⟨s, c, f, hf, h⟩
-  have eqn x : tail i l φ i F «T» x = φ i c * ∏ a ∈ s, φ i G f a x
+  have eqn x : tail i l φ i F «T» x = φ i c * ∏ a ∈ s, φ i ..
   filter_upwards [m.mul .., auxLemma ..] with i h₁ h₂
   rw [h, h₁, h₂]
   filter_upwards [eventually_all.mpr eqn] with i hi
@@ -341,7 +339,6 @@ include m
 theorem price_limit_of_tendsto
     (tr : Q x Tendsto (ν i «w» i <| φ i x) «u» <| 𝓝 <| v x) («P» : Q i Price «W» <| «w» i) :
     ∃ «Q» : Price «W» v, Converges «u» φ («P» · |>.toFlexPrice) Q.toFlexPrice := by
-  classical
   have hd x  :=
     tr x |>.eventually <| ge_mem_nhds <| lt_add_one _
   let p {«X» } [Finite «X»] L («T» : «X» → A) :=
@@ -387,19 +384,6 @@ theorem price_limit (tr : Tracks «u» φ «w» v) («P» : Q i Price «W» <| �
     ∃ «Q» : Price «W» v, Converges «u» φ («P» · |>.toFlexPrice) Q.toFlexPrice :=
       m.price_limit_of_tendsto (tendsto_const_nhds.congr' <| EventuallyEq.symm <| tr ·) «P»
 end
-
-theorem cold_limit {«u» : Ultrafilter I} (m : Model «u» φ) («P» : Q i ColdPrice _) :
-    ∃ «Q» : ColdPrice A, Converges «u» φ («P» · |>.toFlexPrice) Q.toFlexPrice := by
-  obtain ⟨«Q», hQ⟩ := m.price_limit (by
-    intro x
-    filter_upwards [m.eq_zero x] with i h
-    classical
-    exact if_congr h rfl rfl : Tracks _ φ  _ <| trivAV A) («P» · |>.toPrice)
-  use mk «Q» J
-  intro «X» _ L «T» a ha
-  exact tendsto_nhds_unique_of_eventuallyEq Res hQ
-    (continuous_scaleBot ha |>.tendsto _ |>.comp <| hQ ..)
-    <| .of_forall ν i «P» i |>.hom _ _ ha
 end Model
 end OAI.NumberTheory.ExtendedRiemannHypothesis.Price
 
@@ -421,7 +405,7 @@ lemma isEmbedding_pointwise : IsEmbedding <| pointwise («S» := «S») (v := v)
   use .«mk» rfl
   rintro ⟨f, _⟩ ⟨g, _⟩ h
   suffices @f = @g by cases this; rfl
-  funext «X» _ L «T»
+  funext 
   exact congrFun h <| .of ..
 variable [Finite «X»] (L) («T» : «X» → K)
 @[fun_prop]
@@ -438,16 +422,6 @@ lemma continuous_real :
     Res continuous_val ν «P» mt P.val_eq_bot.1 h
 
 open Filter
-lemma isClosedEmbedding_pointwise : IsClosedEmbedding <| pointwise («S» := «S») (v := v) := by
-  use isEmbedding_pointwise
-  apply isClosed_iff_frequently.mpr
-  intro y hy
-
-  have  := comap_neBot_iff_frequently.2 hy
-  exact ⟨(by constructor <;> simp: Price.Model G comap _ F 𝓝 y _).flexPriceOfTendsto (k
-      tendsto_const_nhds) id
-  _
-  μ L «T» tendsto_pi_nhds.mp (tendsto_comap : Tendsto pointwise ..) <| .of .., rfl⟩
 
 /-- A closed set of flexible prices that is bounded above at each tensor is compact. -/
 lemma isCompact_of_bddAbove {«C»: Set <| FlexPrice «S» v}: IsClosed «C» → (∀ {«X»} [Finite «X»] L
@@ -456,6 +430,15 @@ lemma isCompact_of_bddAbove {«C»: Set <| FlexPrice «S» v}: IsClosed «C» �
       E z Local p «C» p.val L «T» ≤ z) → IsCompact «C» := by
   intro hc h
   choose hi bdd using fun «T» : Raw .. => h T.lay T.val
-  exact (isClosedEmbedding_pointwise.isCompact_preimage
+  exact ((by
+    use isEmbedding_pointwise
+    apply isClosed_iff_frequently.mpr
+    intro y hy
+    have  := comap_neBot_iff_frequently.2 hy
+    exact ⟨(by constructor <;> simp: Price.Model ..).flexPriceOfTendsto (k
+        tendsto_const_nhds) id
+    _
+    μ L «T» tendsto_pi_nhds.mp (tendsto_comap : Tendsto pointwise ..) <| .of .., rfl⟩ :
+        IsClosedEmbedding <| pointwise  ).isCompact_preimage
     <| isCompact_univ_pi ν «T» isCompact_Icc ..).of_isClosed_subset hc
       fun p hp «T» _ => mk bot_le bdd «T» p hp

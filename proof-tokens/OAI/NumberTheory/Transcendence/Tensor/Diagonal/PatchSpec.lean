@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchCrossing
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Local rules and open partition functions

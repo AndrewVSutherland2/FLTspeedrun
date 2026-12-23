@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Arith.Place.Value
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Finite places and embeddings
 
@@ -35,7 +35,7 @@ def ofHom := exists_place p σ |>.choose
   rw [ofHom, exists_place .. |>.choose_spec]
 
 variable {p}
-lemma ofHom_eq_iff (σ : K →+* «F») v : ofHom p σ = v ↔ Q x ‖σ x‖ = v.val.abv x := by
+lemma ofHom_eq_iff  v : ofHom p σ = v ↔ Q x ‖σ x‖ = v.val.abv x := by
   refine mk J ν h abv_injective <| AbsoluteValue.ext <| by simpa
   rintro rfl
   simp

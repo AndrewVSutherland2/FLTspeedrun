@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Calibration.SweepDefinitions
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 open  Real  
 namespace OAI.NumberTheory.Beal.Calibration

@@ -1,6 +1,5 @@
-import OAI.NumberTheory.Primes
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Spectral
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal
 section
@@ -148,7 +147,7 @@ variable {p } [Fact p.Prime] {x y : PadicAlgCl p} {a b d e}
 /-! ## Fixed jet, linear proxy for the derivative -/
 
 theorem VBound.congr {K } [Norm K] {x y : K} {p }
-    (hx : VBound p x a) (h : y = x) : VBound p y a := h.symm ▸ hx
+    (hx : VBound p x a) (h : y = x) : VBound p y a := by grind
 
 namespace Jet
 /-- Value and linear proxy for its jet at a given precision. -/
@@ -367,7 +366,7 @@ theorem VExact.two_le : VExact p T 2 F PadicAlgCl p «w» → «w» ≤ 1 := by
 
 theorem JExact.two_of (h: VExact p T 2 F PadicAlgCl p «w»): JExact T 2 F PadicAlgCl p «w»
     <| «w»-1 :=
-  JBound.natCast (p:=p) 2 |>.exact h |>.mono <| sub_nonpos.mpr h.two_le
+  JBound.natCast  2 |>.exact h |>.mono <| sub_nonpos.mpr h.two_le
 
 section
 variable (hx: JExact (x^2 - y^2) m <| m-1) (hy: JExact y 0 <| 0-1)

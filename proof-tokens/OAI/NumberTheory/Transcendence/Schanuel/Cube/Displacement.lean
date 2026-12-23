@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Transcendence.Schanuel.Cube.Grid
 import OAI.NumberTheory.Transcendence.Schanuel.CAT.Basic
+import OAI.NumberTheory.Transcendence.Schanuel.Cube.Grid
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.Cube
 open Finset CAT
@@ -112,24 +112,6 @@ lemma loss_nonneg x i : Z D.loss x i := by unfold loss; positivity
 def pair i j   := N r b * dist G D.y x i G D.y x j
 end
 
-/-- Deterministic replacement estimate. Compare to the opposite tip
-of the distant chord; write the result in terms of progress. -/
-lemma loss_step : x ∈ grid ι D.m → D.loss x i ^ 2 + D.progress i i x ≤ (‖v i‖ + t)^2
-    + reach v i t^2 :=
-  by
-  intro hx
-  have ha := pow_le_pow_left₀ (by positivity) W D.axis _ hx i 2
-  rw [dist_comm] at ha
-  have hr := (D.reach_and_pot i <| grid_box hx).1
-  rw [← n_mul_time ..] at hr
-  have := time r b|>.property.1
-  unfold loss y progress pot
-  rw [← n_mul_time ..]
-  linear_combination N ..^2 *
-    cn F D.g x F D.F i _ F D.g B x  G step i 1 + ha + pow_le_pow_left₀ (by positivity) hr 2 + (by
-      positivity : Z T Res time ℝ *
-      M Res N G dist _ F D.g x ^ 2)
-
 def lossBound (v : ι → Vec) i t   :=
   Real.sqrt <| (‖v i‖ + t)^2 + reach v i t^2 - 2*‖v i‖^2 + 4*err v i t
 lemma loss_avg : 𝔼 x ∈ grid ι D.m, D.loss x i ≤ lossBound v i t := by
@@ -137,8 +119,21 @@ lemma loss_avg : 𝔼 x ∈ grid ι D.m, D.loss x i ≤ lossBound v i t := by
   have := expect_mul_sq_le_sq_mul_sq G grid ι D.m (D.loss · i) k 1
   simp  [ expect_const ne] at this
   refine Real.le_sqrt_of_sq_le <| this.trans J
-  have := expect_le ne ν x D.loss_step i
-  rw [expect_add_distrib] at this
+  have hl := expect_le ne ν x (by
+    intro hx
+    have ha := pow_le_pow_left₀ (by positivity) W D.axis _ hx i 2
+    rw [dist_comm] at ha
+    have hr := (D.reach_and_pot i <| mem_box.mpr (mem_grid.mp hx · |>.le)).1
+    rw [← n_mul_time ..] at hr
+    have := time r b|>.property.1
+    unfold loss y progress pot
+    rw [← n_mul_time ..]
+    linear_combination N ..^2 *
+      cn F D.g x F D.F i _ F D.g B x  G step i 1 + ha + pow_le_pow_left₀ (by positivity) hr 2 + (by
+        positivity : Z T Res time ℝ *
+        M Res N G dist _ F D.g x ^ 2) : x ∈ grid .. → D.loss .. ^ 2 + D.progress i i x ≤ (‖v i‖
+            + t)^2     + reach ..^2)
+  rw [expect_add_distrib] at hl
   have := (abs_le.mp <| D.mean_progress i i).1
   grind [real_inner_self_eq_norm_sq]
 
@@ -157,8 +152,8 @@ lemma pair_avg : 𝔼 x ∈ grid ι D.m, (D.pair x i j - dist F v i F v j)^2 ≤
   let d := dist localVal' <| localVal
   let := d+t
   have pt x (_ : x ∈ grid ι D.m) :
-      C W D.pair x i j d^2 + D.skew i j x ≤
-      this^2 + d^2 + 2*t*this + 2*this * (D.loss x i + D.loss x j)
+      C W D.pair x i j d^2 + D.skew .. ≤
+      this^2 + d^2 + 2*t*this + 2*this * (D.loss .. + D.loss x j)
   have h : D.pair x i j ≤ dist localVal' localVal + t
   apply le_trans _ <| D.span ..
   rw [← n_mul_time .., mul_assoc]
@@ -179,8 +174,8 @@ lemma pair_avg : 𝔼 x ∈ grid ι D.m, (D.pair x i j - dist F v i F v j)^2 ≤
         apply mul_le_mul_of_nonneg_left <| dist_triangle_right .. |>.trans
             <| add_le_add_left Res dist_triangle _
         positivity
-        unfold loss pair; positivity : D.skew i j x / 2 ≤ (D.loss x i + D.pair x i j
-            + D.loss x j) * B G dist localVal' localVal t) + pow_le_pow_left₀
+        unfold loss pair; positivity : D.skew i j x / 2 ≤ (D.loss .. + D.pair ..
+            + D.loss ..) * B G dist localVal' localVal t) + pow_le_pow_left₀
                 (by unfold pair; positivity) h 2
             + 2*t*h
   have h := expect_le_expect pt
@@ -334,7 +329,6 @@ lemma Net.frame_aux {m l } (hm : m ≤ N r b) (hm2 : N r b ≤ 2*m)
   specialize hg bound
   push_cast at hg
   linear_combination hg / 2
-
   specialize hg i
   simp only [Pi.add_apply h .., step_of_ne hik] at hg
   apply mul_le_mul_of_nonneg_left Res dist_chord_le hn |>.trans
@@ -360,7 +354,7 @@ lemma Net.frame_aux {m l } (hm : m ≤ N r b) (hm2 : N r b ≤ 2*m)
   exact_mod_cast N_pos ..
   let q := T l ℝ / localVal
   have hr := r.hpos
-  have hw := extent_nonneg v
+  have := extent_nonneg v
   let localVal' := box ι B m l
   have er x (hx : x ∈ localVal') : refPos r v W mark r b x = pos v r.side G cell b.n x
   apply ref_anchor
@@ -383,14 +377,12 @@ lemma Net.frame_aux {m l } (hm : m ≤ N r b) (hm2 : N r b ≤ 2*m)
       rw [he, cell_step b.pos] : cell b.n y = cell b.n x + step i d), dist_pos_step, ← (by
       rw [show q = l / N .. from rfl, he, N, Nat.cast_mul, Nat.cast_mul,
         P mul_div_mul_right b.pos_real.ne'] : q = d/r.side)] at hh
-
     apply dist_triangle4 _ F A _ F A _ _ |>.trans
     rw [dist_comm _ <| f y]
     unfold tol
     linear_combination hf x hx0 + hh + hf y hy + r.h*vlo +
         (by positivity: Z q*r.h*B 1 M 4 F extent v): Axis m _ (‖v ·‖ + tol v «C» r.h) _ f)
   use .«mk» m hm hm2 g (A ∘ far r) ((by
-    have hw := extent_nonneg v
     apply le_mul_of_one_le_right r.hpos.le
     linarith)) (names x hx i by
     simpa using hg i x (Nat.le_succ_of_le <| mem_box.mp G grid_unit_step hx i ·)) J J
@@ -425,7 +417,6 @@ lemma Net.frame_aux {m l } (hm : m ≤ N r b) (hm2 : N r b ≤ 2*m)
   rw [mul_add, ← mul_assoc, mul_comm r.h _, r.n_mul_h, one_mul]
   exact add_le_add le_rfl
     <| X mul_le_of_le_one_right hr.le F r.cube_le.trans r.h_le trans <| (by
-      have hw := extent_nonneg v
       apply le_mul_of_one_le_right r.hpos.le
       linarith)
 

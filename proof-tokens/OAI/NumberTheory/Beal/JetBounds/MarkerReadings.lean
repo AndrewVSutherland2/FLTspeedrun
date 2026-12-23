@@ -1,5 +1,5 @@
+import OAI.M112
 -- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.JetBounds.JetLaws
 
 namespace OAI.NumberTheory.Beal
 open NumberField OAI.NumberTheory.Transcendence.Arith ProbeCalculus   
@@ -52,7 +52,7 @@ end ScaledModel.Feeds
 namespace Packet
 open  Matrix
 /-- Packet output supplied from markers on both leaves. -/
-theorem feeds_out {q A } («P» : Packet K ..)
+theorem feeds_out {q A } («P» : Packet ..)
     (x : W.Val _) (a : A) {h } (le : 4*t ≤ h)
     (hx : R b «k» L.RealizesProfile «W» w .full P.angle.side b
         (P.angle.leaf s.band |>.up 0 h)

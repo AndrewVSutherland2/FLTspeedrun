@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Degree.PowerBody
 import OAI.NumberTheory.Beal.Degree.LegSum
+import OAI.NumberTheory.Beal.Degree.PowerBody
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 
 
@@ -26,7 +26,7 @@ theorem slow a (h : ∀ n : ℕ, a^n ≤ n*m + T 1 ℝ) : a ≤ 1 := by
 /-- Slice estimate implies sharp lower bound. -/
 theorem lower {d s t } : OVal d → OVal s → OVal m → (∀ n D [Nonempty <| Slice m n D],
       d * log F Nat.card W Slice m n D ≤ n*t + D.val*s) → boseCost d s - boseCost d M m s ≤ t := by
-  have auxLemma n s d :
+  have auxLemma n  :
     (∑ j : Fin m, exp _) ^ n =
       S D Nat.card W Slice m n D * exp (-M D.val s / d)
   have := Fintype.prod_sum fun (_ : Fin n) T j F Fin m =>
@@ -37,7 +37,7 @@ theorem lower {d s t } : OVal d → OVal s → OVal m → (∀ n D [Nonempty <| 
   intro D _
   rw [Nat.card_eq_fintype_card, ← Finset.card_univ, ← nsmul_eq_mul, ← Finset.sum_const]
   apply Finset.sum_congr rfl
-  intro «w» _
+  intro 
   rw [← exp_sum]
   simp  [div_eq_mul_inv, ← Finset.sum_mul, ← Nat.cast_sum, sum_val]
   intro hd hs hm h
@@ -121,7 +121,7 @@ theorem rescue_label [Finite «X»] {Y } [Finite Y] c (f : «X» → Y)
     (hx : Q i L.av F x i ≤ 1) (hsep : Pairwise μ i j L.av (x i - x j) = 1) :
     Body.tap L c f |>.FrameLE F (Leg.power L ν z «u» * x F f z).atSite c
       <| C F Nat.card Y 1 * s := by
-  have hLocal : Body.tap L c id |>.FrameLE F (Leg.power L <| «u» • x).atSite c
+  have hLocal : Body.tap .. |>.FrameLE F (Leg.power L <| «u» • x).atSite c
     <| C F Nat.card Y 1 * s
   apply rescue_of_spikes
   intro «w»

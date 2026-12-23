@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SoupFast
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # The diagonal host (specification)
@@ -55,13 +55,12 @@ theorem header_len : s.headerCodec.len ≤ 3*s.L+3 := by
   omega
 
 theorem cables_len : s.cablesCodec.len = s.L*s.n := by simp [cablesCodec]
-theorem fast_pidCodec : s.pidCodec.Fast «w» s.L := by
-  apply fast_word _ |>.mono
-  simp
 
 theorem fast_headerCodec : s.headerCodec.Fast «w» <| s.B <| 10^9 :=
   by
-  apply V s.fast_pidCodec.prod F fast_bool.prod (by
+  apply V (by
+    apply fast_word _ |>.mono
+    simp : s.pidCodec.Fast «w» s.L).prod F fast_bool.prod (by
     have := s.pin_len
     simp at this
     apply fast_fin _ |>.prod fast_bool |>.mono
@@ -72,7 +71,7 @@ theorem fast_invocCodec : s.invocCodec.Fast «w» <| s.B <| peak+10^9 :=
   by
   apply s.fast_headerCodec.prod (by
     apply (Fast.pi k fast_word _).mono
-    simp only [Nat.card_fin]; diag_bound s : s.cablesCodec.Fast «w» <| s.B <| peak+10^8) |>.mono
+    simp ; diag_bound s : s.cablesCodec.Fast «w» <| s.B <| peak+10^8) |>.mono
   diag_bound s
 theorem easy_neighbor {σ «S» «k» } {p : σ → s.pid}
     (h : s.pidCodec.Easy «w» «S» «k» p) i :

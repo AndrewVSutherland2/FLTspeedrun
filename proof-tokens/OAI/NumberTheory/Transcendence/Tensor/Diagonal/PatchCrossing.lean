@@ -1,5 +1,5 @@
--- Revised for ShortFLT4, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT4, adapted from OpenAI.
 
 /-! # The crossing rule
 

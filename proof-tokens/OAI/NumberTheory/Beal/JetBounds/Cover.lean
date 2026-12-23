@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.JetBounds.Gate
 import OAI.NumberTheory.Beal.JetBounds.MarkerReadings
 import OAI.NumberTheory.Beal.JetBounds.Separation
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open Cone ProbeCalculus  NumberField
@@ -87,7 +87,7 @@ namespace Frame
 section
 variable («T» )
 def global i  := T.literal i |>.comp <| modO _
-def push («T» : Frame L.series «P» b) («W» : World L.series) : W.Val (k 𝓞 K) →+* W.Val T.X where
+def push  («W» : World L.series) : W.Val (k 𝓞 K) →+* W.Val T.X where
   toFun x i «w» := T.global i <| x i «w»
   map_zero' := funext ν i funext k map_zero _
   map_one' := funext ν i funext k map_one _
@@ -244,7 +244,7 @@ theorem mul_two (ht : t ≤ C 1 a.η/2 * min l «u») :
   simp
   rw [P mul_min_of_nonneg V Strip.ratio_pos a le, le_min_iff] at ht
   have : Strip.Lit a ⊥  W freq v κ m D 0
-  intro _ _ _ _ _; simp
+  intro _ ; simp
   apply T.gate_two  hm _ _ G h.leaf hm hx <| h.leaf hm hy
   refine hg.gate J G Strip.lit_leaf _ hl this
   simpa using ht.1
@@ -366,7 +366,7 @@ theorem feeds_frob {s a t}: Z a → a ≤ t → (Q r OVal r → r * C F f r a �
   intro ha ht low le hx basal
   obtain ⟨«P», av⟩ := lower v
   obtain ⟨b, «T», g, h, hs, hg⟩ := frame_one av L hk hf
-  have gl r hr  : g r ≤ s.band.up a t M κ r
+  have gl r hr  : g r ≤ s.band.up ..
   simpa [hg r hr, ← freq_step] using le _ <| mul_pos hk hr
   let D := s.band.scale _ <| inv_pos.mpr hk
   have d r : r ∈ D ↔ κ*r ∈ s.band

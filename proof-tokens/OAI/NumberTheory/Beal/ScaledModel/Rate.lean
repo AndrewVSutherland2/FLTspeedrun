@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.M122
 import OAI.NumberTheory.Beal.ScaledModel
-import OAI.NumberTheory.Beal.Degree.Rear
+-- Revised for ShortFLT9, adapted from OpenAI.
 namespace OAI.NumberTheory.Beal
 open OAI.NumberTheory.Transcendence.Arith   Real
 theorem ScaledModel.rate {K } [Field K] [NumberField K]

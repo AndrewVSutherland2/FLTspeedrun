@@ -1,5 +1,5 @@
+import OAI.M126
 -- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Calibration.Polar
 
 namespace OAI.NumberTheory.Beal.Calibration
 open WindowPrice Spectral Matrix NumberField OAI.NumberTheory.Transcendence.Arith
@@ -42,7 +42,7 @@ def resp (a : Act K s.m) j x   :=
 def ask (f : S.P.Assign → 𝓞 K) h  (m  := 0)  :=
   Test.tap ⟨S.P.angle.cut, f, S.P.typed _, m⟩ h
 @[simp] theorem scale_ask f h m b :
-    (S.ask f h m).scale b = S.ask f M b h m := Test.scale_run ..
+    (S.ask f h m).scale b = S.ask f M b h m := rfl
 
 theorem packet_taps_eq a h m :
     S.P.taps (S.B ⊗ₖ a.mat) h m =

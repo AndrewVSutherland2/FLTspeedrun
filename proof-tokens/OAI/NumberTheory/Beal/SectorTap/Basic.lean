@@ -1,8 +1,8 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cut
-import OAI.SetTheory.CountableIncompleteness
-import OAI.NumberTheory.Beal.Residue
 import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
+import OAI.NumberTheory.Beal.Residue
+import OAI.SetTheory.CountableIncompleteness
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 noncomputable section
 
@@ -60,8 +60,7 @@ theorem tapMod_ne_zero c d m [NeZero m] (x : «X» → 𝓞 K) :
 
 theorem tapMod_exact c d (x : «X» → 𝓞 K) :
     (tapMod c d 0 x : Read L k A) =
-      (Probe.mask (I := c.I) c.J 0 <| up d).read μ i y modO G SectorTap.seq «u» i <| x y := by
-  rw [tapMod, dite_eq_left rfl]
+      (Probe.mask (I := c.I) c.J 0 <| up d).read μ i y modO G SectorTap.seq «u» i <| x y := rfl
 end Read
 end OAI.NumberTheory.Beal.ProbeCalculus
 

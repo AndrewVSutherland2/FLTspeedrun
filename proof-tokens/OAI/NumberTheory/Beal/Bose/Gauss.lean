@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.M169
 import OAI.NumberTheory.Beal.Bose
-import OAI.NumberTheory.Beal.Gauss.Mirror
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 
 namespace OAI.NumberTheory.Beal

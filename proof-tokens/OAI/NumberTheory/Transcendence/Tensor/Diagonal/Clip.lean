@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Scalar approximation modulo even integers
@@ -121,7 +121,7 @@ theorem abs_mul_le_two {x y : ℝ} {a b c : ℤ} : |x| ≤ eK a → |y| ≤ eK b
   norm_num
 
 theorem abs_two_zpow_le (a : ℤ) : |(2:ℝ) ^ a| ≤ eK a :=
-  V abs_of_nonneg G zpow_nonneg (by norm_num) _ le
+ by simp
 
 /-- Keep an expansion term if the input exponent wasn't too deep, not too many
 factors are low, and the final exponent is nonpositive. -/
@@ -207,7 +207,7 @@ theorem clip_prod [DecidableEq I] {«J» : I → Type} [Q i Fintype <| «J» i] 
         eK (d + S i e i F j i) * ∏ i, v i F j i) := by
   have auxLemma' n : err n = eK (- T n ℤ)
   rw [err, zpow_neg, zpow_natCast]
-  have auxLemma [DecidableEq I] {«J» : I → Type} [Q i Fintype <| «J» i]
+  have auxLemma [DecidableEq I]  [Q i Fintype <| «J» i]
     (f : (i : I) → «J» i → ℝ) (low : (i : I) → «J» i → Prop) [Q i DecidablePred <| low i]
     (omitSet : Finset I → Prop) [DecidablePred omitSet] a «fee»
     (hlo : Q i |∑ j with low i j, f i j| ≤ eK C a «fee»)
@@ -249,7 +249,7 @@ theorem clip_prod [DecidableEq I] {«J» : I → Type} [Q i Fintype <| «J» i] 
   have (j : Q i «J» i) :
       eK (d + S i e i F j i) * ∏ i, v i F j i = eK d * ∏ i, f i F j i
   simp  [f, prod_mul_distrib, prod_two_zpow, Int.cast_prod,
-    zpow_add₀ (by norm_num : T 2 ℝ ≠ 0), mul_assoc]
+    zpow_add₀ , mul_assoc]
   apply Near.of_abs
   simp_rw [this, ← mul_sum, he, Fintype.prod_sum, ← mul_sub]
   rw [← sum_filter_add_sum_filter_not univ good, add_sub_cancel_left, auxLemma']

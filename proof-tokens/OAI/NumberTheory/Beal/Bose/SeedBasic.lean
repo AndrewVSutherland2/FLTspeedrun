@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open Filter Real
@@ -42,7 +42,7 @@ theorem slot_integral : IsIntegral ℤ <| slot A x :=
   rw [slot_pow]
   exact isIntegral_one
 
-@[simp] theorem teich_zero : teich A T 0 F Fin G q p n = 0 := ite_eq_left rfl
+@[simp] theorem teich_zero : teich A T 0 F Fin G q p n = 0 := rfl
 theorem teich_pow : teich A x ^ q p n = teich A x := by
   unfold teich
   split
@@ -51,13 +51,6 @@ theorem teich_pow : teich A x ^ q p n = teich A x := by
 
 theorem teich_integral : IsIntegral ℤ <| teich A x := by
   grind [teich, isIntegral_zero, slot_integral]
-
-theorem teich_injective : Function.Injective <| teich A (p := p) (n := n) := by
-  intro x y h
-  have step hx hy  (e : slot A x = slot A y)  := by
-    have  := root_isPrimitiveRoot .. |>.pow_inj (by omega) (by omega) e
-    omega
-  grind [teich, slot_ne_zero]
 
 /-- Prime cutoff. -/
 def cutoff b   := ⌊√ √b⌋₊
@@ -136,17 +129,3 @@ theorem tends_log_card : Tendsto (ν b log w Nat.card Seed b / b) atTop <| 𝓝 
 theorem tends_q p : Tendsto F q p atTop atTop :=
   tendsto_pow_atTop_atTop_of_one_lt p.property.one_lt |>.comp
     <| tendsto_atTop_mono   (k Nat.le_succ _) tendsto_id
-
-theorem tends_div_q p :
-    Tendsto (ν b b / q p F cutoff b) atTop <| 𝓝 0 := by
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds <|
-    tendsto_pow_const_div_const_pow_of_one_lt 4
-    (by exact_mod_cast p.property.one_lt: 1 < T p.val ℝ) |>.comp <| tendsto_atTop_mono
-        (k Nat.le_succ _) tends_cutoff
-  filter_upwards [eventually_ge_atTop _] with b hb
-  exact div_nonneg hb <| Nat.cast_nonneg _
-  filter_upwards [eventually_ge_atTop _] with b hb
-  simp  [ q]
-  apply div_le_div_of_nonneg_right <| sqrt_sqrt_pow hb |>.symm.le.trans
-    <| pow_le_pow_left₀ F sqrt_nonneg _ V Nat.lt_floor_add_one _ le _
-  positivity

@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.M146
+import OAI.M147
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Height.Spec
-import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Existence
-import OAI.NumberTheory.Transcendence.Tensor.Flat.Upgrade
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # A cold price from a height obstruction

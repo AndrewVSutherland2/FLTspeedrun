@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.M209
+import OAI.M215
 import OAI.NumberTheory.Beal.Bose.Gauss
-import OAI.NumberTheory.Beal.Sensor.Main
-import OAI.NumberTheory.Beal.WindowProtocol.Transmit
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss.Zoom
 open Cone WindowPrice OAI.NumberTheory.Transcendence.Arith Asymptotic Filter 
@@ -91,7 +91,9 @@ lemma dominance v₀ (hd : Q i V P.win i d = 1)
   have : Tracks .. :=
     μ _ hε melt «Z» «P» hs v₀ v hk δ hε |>.mono μ _ h h z
   rw [show P.dues .. = 0 by simp [Mux.dues, hd], sub_zero] at this
-  exact this.le (ice₀ «Z» «P» hs v₀ δ) ν «T» sub_le_sub (PowerPrice.warm_le «Z» _ _ hs hk z) le_rfl
+  exact this.le (ice₀ «Z» «P» hs v₀ δ) ν «T» sub_le_sub ((monotone_mk ν j hs.dominated _ _ G div_pos
+      hk w
+                   Nat.cast_pos.mpr «Z».b_pos j _)) le_rfl
 
 variable [Degree.PenaltyTheory]
 theorem sheet v₀ {«V» } (hc : P.Covered «V») hk :

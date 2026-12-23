@@ -1,5 +1,5 @@
+import OAI.M45
 -- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Cone.AtSite
 
 namespace OAI.NumberTheory.Beal.Cone.Leg
 variable {L «X» ι}

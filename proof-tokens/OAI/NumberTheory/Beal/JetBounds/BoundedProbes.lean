@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.Push
 open scoped PointwiseFamily
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus.Probe
 variable {ι «u»} {L : Series «u»} {I}
@@ -14,7 +14,8 @@ theorem pull_push_of_kernel : (Q i Function.Surjective <| f i) → tap a ≤ «P
     World L) x, W.Has (tap a : Probe L I «X») x →
       (R i «w» f i G x i «w» = 0) → W.Has «P» x) → V P.push f pull a f = «P» := by
   intro hf hp hk
-  refine le_antisymm G pull_push_le hf hp <| le_iff.mpr names «W» x hx J
+  refine le_antisymm G (fun hf hp => pull_le_iff_le_push hf hp |>.mpr le_rfl) hf hp <| le_iff.mpr
+      names «W» x hx J
   obtain ⟨ht, hy⟩ := World.has_pull.mp hx
   obtain ⟨y, hy, he⟩ := World.has_push hf |>.mp hy
   simpa   using (hk «W» _ w ht.sub hy.mono hp μ j ω by
@@ -45,7 +46,7 @@ variable {ι «u» } {L : Series «u»}
 theorem raw_injective : Function.Injective (raw : BProbe L I «X» → _) := k k BProbe.ext
 instance : PartialOrder <| BProbe L I «X» := PartialOrder.lift _ raw_injective
 theorem raw_le : P.raw ≤ Q.raw ↔ «P» ≤ «Q» := .rfl
-theorem raw_mono : Monotone (raw : BProbe L I «X» → _) := k k id
+theorem raw_mono : Monotone (raw : BProbe L I «X» → _) := by tauto
 theorem le_iff :
     «P» ≤ «Q» ↔ ∀ («W» : World L) x, W.Has Q.raw x → W.Has P.raw x := Probe.le_iff
 instance : OrderBot <| BProbe L I «X» where
@@ -288,7 +289,7 @@ theorem pull_add_le («F» : BProbe L I Y) (f g : Q i «X» i →+ Y i) :
 def Ceil («P» : BProbe L I «X») t   := P.raw ≤ Probe.tap F up t
 
 variable {t t'}
-theorem Ceil.of_le (h : Q.Ceil t) (hp : «P» ≤ «Q») : P.Ceil t := raw_mono hp |>.trans h
+theorem Ceil.of_le (h : Q.Ceil t) (hp : «P» ≤ «Q») : P.Ceil t := by tauto
 theorem ceil_bot : Z t → (⊥ : BProbe L I «X»).Ceil t := by
   intro ht
   apply Probe.tap_mono
@@ -299,7 +300,7 @@ theorem ceil_finset_sup {p : κ → BProbe L I «X»} : Z t → (Local i s V p i
   by
   intro ht h
   rcases s.eq_empty_or_nonempty with rfl | hne
-  simpa only [Finset.sup_empty] using ceil_bot    ht
+  simpa  using ceil_bot    ht
   rw [Ceil, raw_finset_sup hne]
   exact Finset.sup'_le_iff .. |>.mpr h
 

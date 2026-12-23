@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskEuler
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Routing boundary flows and a minor sparsity estimate
@@ -33,7 +33,6 @@ structure Routing («G» : Map «V») (l : List _) where
 theorem Routing.openLift {l } : G.Routing l → l.Nodup → G.OpenLift l := by
   intro r hl «u» hu hb
   obtain ⟨f,rfl⟩ : E f l.map f = «u»
-  classical
   use Function.extend l.get (u.get ∘ Fin.cast hu.symm) 0
   apply List.ext_get
   simp [hu]
@@ -81,7 +80,7 @@ theorem tour [Fintype «V»] : G.Preconn → Dart «V» → ∃ (n : ℕ) (e : F
     rw [pow_succ', mul_apply]
     by_cases h : (σ ^ n) F σ d = d
     rwa [h]
-    simpa [τ, swap_apply_of_ne_of_ne h (ν e he <| e ▸ by simpa  : (σ ^ n) _ ≠ G.flip d)] using
+    simpa [τ, swap_apply_of_ne_of_ne h (ν e he <| e ▸ by simpa  :  _ ≠ G.flip d)] using
       ih.apply_right
   have inc x hx := (wide a <| .refl ..).symm.trans <| wide x hx
   apply (hmax τ <| Finset.mem_filter.mpr mk F Finset.mem_univ _ by
@@ -212,7 +211,7 @@ theorem exists_routing [Finite «V»] (conn : G.Preconn)
   apply Finset.sum_congr rfl
   intro i _
   by_cases h : p F e i
-  · simp [g, z, h, agree x _ h, agree y _ h]
+  · simp [g, z, h, agree x , agree y ]
   · simp [z,h]
 end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
 
@@ -251,7 +250,6 @@ theorem contraction [Finite «V»] [Fintype I] {«G» : Map «V»} {«k» } (hg 
     (Q d use d → use F G.flip d) ∧
     R i j (i, j) ∈ G.arcs p s →
       ∃! d, use d ∧ p d.1 = i ∧ p (G.flip d).1 = j
-  classical
   -- Choose one dart in the increasing direction of each edge, then include its reverse.
   let e := Fintype.equivFin I
   choose f src tgt using names i j h (mem_arcs .. |>.mp h).2.2.2
@@ -281,7 +279,6 @@ theorem contraction [Finite «V»] [Fintype I] {«G» : Map «V»} {«k» } (hg 
   have fixed i d nd : V H i flip d = d :=
     P G.induce_flip_of_neg nd
   choose b nod mem routing using ν i exists_routing F hp i _ μ d hd fixed i d <| ne i d hd
-
   let l i := b i |>.map <| tgt i
   refine ⟨l, J, J, J⟩
   intro i
@@ -316,7 +313,6 @@ theorem contraction [Finite «V»] [Fintype I] {«G» : Map «V»} {«k» } (hg 
     r _ |>.agree _ _ <| mem .. |>.mpr hd
   have zer d hd (cut : p (G.flip d).1 ≠ p d.1) : liftX x d = 0 :=
     localFlow _ |>.zero _ G mt (mem ..).mp hd <| P fixed cut
-
   constructor
   exact ν v localFlow _ |>.sum _
   intro d _
@@ -383,22 +379,6 @@ theorem slots_vanish c (i : I) (h : c i ≠ 0) :
 section
 variable [Fintype I] [DecidableEq I]
 open Finset
-theorem colors_count i a b : i ≠ a → i ≠ b → a ≠ b → Fintype.card (I → Fin 3) ≤
-      27 * ∑ c : I → Fin 3, if c i = 0 ∧ c a = 1 ∧ c b = 2 then 1 else 0 := by
-  intro ia ib ab
-  let success (c : I → Fin 3) := c i = 0 ∧ c a = 1 ∧ c b = 2
-  let (c : I → Fin 3) j :=
-    if j = i then 0 else if j = a then 1 else if j = b then 2 else c j
-  have forced c : success <| this c
-  simp [success,this,ia.symm,ib.symm,ab.symm]
-  let f c : _ × Subtype success :=
-    ((c i,c a,c b),mk _ forced c)
-  simpa [Fintype.card_subtype] using Fintype.card_le_of_injective f <| by
-    intro c d h
-    simp [f] at h
-    funext j
-    have := congrFun h.2 j
-    grind
 
 theorem slots_many i : Q l l.Nodup → i ∉ l →
     Fintype.card (I → Fin 3) * l.length ≤
@@ -409,7 +389,22 @@ theorem slots_many i : Q l l.Nodup → i ∉ l →
     simp at nod hi
     have := slots_many i l nod.2.2 hi.2.2
     simp only [List.length_cons, slots, sum_add_distrib]
-    linarith [colors_count i a b hi.1 hi.2.1 nod.1.1]
+    linarith [((by
+      intro ia ib ab
+      let success (c : I → Fin 3) := c i = 0 ∧ c a = 1 ∧ c b = 2
+      let (c : I → Fin 3) j :=
+        if j = i then 0 else if j = a then 1 else if j = b then 2 else c j
+      have forced c : success <| this c
+      simp [success,this,ia.symm,ib.symm,ab.symm]
+      let f c : _ × Subtype success :=
+        ((c i,c a,c b),mk _ forced c)
+      simpa [Fintype.card_subtype] using Fintype.card_le_of_injective f <| by
+        intro c d h
+        simp [f] at h
+        funext j
+        have := congrFun h.2 j
+        grind : i ≠ a → i ≠ b → a ≠ b → Fintype.card (I → Fin 3) ≤       27 * ∑ c : I → Fin 3, if c
+            i = 0 ∧ c a = 1 ∧ c b = 2 then 1 else 0) hi.1 hi.2.1 nod.1.1)]
 end
 
 structure RowOk (c : I → Fin 3) (l : List I) {n }
@@ -497,13 +492,11 @@ theorem length_bound (s : Finset I) l (hn : Q i l i |>.Nodup) (hloop : Q i i ∉
       | cons a l ih =>
         rw [List.map_cons, area_cons, ih, list_sum_pair]
         rcases h with rfl|rfl <;> simp [wedge,Pi.zero_def]
-      classical
       obtain ⟨test,htest⟩ := low
       choose r hr using ν i rows c i _ <| hn i
       let «w» i j : ((i : I) → Fin W slots c i F l i → ℚ) →ₗ[ℚ] Plane := LinearMap.proj j |>.comp <|
           r
         i |>.comp <| LinearMap.proj i
-
       let «X»  :=
         LinearMap.pi ν i LinearMap.pi ν j LinearMap.fst .. |>.comp <| «w» i j - «w» j i
       let Y  :=
@@ -527,7 +520,6 @@ theorem length_bound (s : Finset I) l (hn : Q i l i |>.Nodup) (hloop : Q i i ∉
       have he := P htest
         μ i j by simp [xij] μ i j by simp [yij]
         G bal _ ht.1.1 G bal _ ht.1.2 ht.2
-
       have ar i : area F V l i map G pair G «X» t i G Y t i = S j t i j ^ 2
       by_cases hi : c i = 0
       rw [(by
@@ -574,6 +566,6 @@ theorem SparseGenus.assemblyStep : SparseGenus where
         apply sum_congr rfl
         intro i _
         rw [sum_boole, show univ.filter _ = V l i toFinset by
-            ext j; simpa only [mem_filter, mem_univ, true_and, List.mem_toFinset]
+            ext j; simpa 
               using mem .. |>.symm,
           List.toFinset_card_of_nodup <| nod i, Nat.cast_id]

@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cone.Convexity
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 
 

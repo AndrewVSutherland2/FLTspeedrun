@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
 open scoped PointwiseFamily
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 
 namespace OAI.NumberTheory.Beal.ProbeCalculus.Read

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Local parent trees and aggregation
@@ -75,7 +75,7 @@ theorem Valid.child_eq v i : child «G» p v i → u w depth p v = depth F p (G.
 /-- Induct from root(s) toward leaves. -/
 theorem Valid.topDown {«P» : «V» → Prop} (base : Q v root v = true → «P» v)
     (step : R v i child «G» p v i → «P» v → «P» (G.flip (v, i)).1) v : «P» v := by
-  have auxLemma «G» (p : «V» → Label «M») d :
+  have auxLemma «G»  d :
     child «G» p (G.flip d).1 (G.flip d).2 ↔ sends F p d.1 d.2
   simp [child]
   induction v using measure (depth <| p ·) |>.wf.induction with
@@ -131,10 +131,9 @@ theorem exists_valid [Finite «V»] (hm : Nat.card «V» ≤ «M») (hg : G.Prec
   let d v := Nat.find <| hex v
   have path v : Path «G» root v <| d v := Nat.find_spec _
   have zero v e : d v = 0 := Nat.eq_zero_of_le_zero <| Nat.find_min' _ <| .nil _ e
-
   have lip v i : d v ≤ d _ + 1 :=
     Nat.find_min' _ <| .step F G.adj_flip (v, i) <| path _
-  have down v (e : root v = false) : E i d v = d (G.flip (v, i)).1 + 1
+  have down v (e : root v = false) : E i d v = d .. + 1
   have h := path v
   generalize hv : d v = n at h
   cases h with
@@ -158,7 +157,7 @@ theorem exists_valid [Finite «V»] (hm : Nat.card «V» ≤ «M») (hg : G.Prec
   exact lt_of_lt_of_le h hm
   have slot v : E i (root v = true → i = 0) ∧
       (root v = false → d v = d (G.flip (v, i)).1 + 1 ∧
-        Q j d v = d (G.flip (v, j)).1 + 1 → i ≤ j)
+        Q j d v = d .. + 1 → i ≤ j)
   cases e : root v
   obtain ⟨i,hi,hmin⟩ := wellFounded_lt.has_min _ <| down v e
   use i

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Mean.Refine
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Scale averaging

@@ -1,10 +1,10 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.LocalModel
-import OAI.NumberTheory.Beal.Profile.Shape
-import OAI.NumberTheory.Beal.Degree.PowerBody
 import OAI.NumberTheory.Beal.Degree.LegSum
+import OAI.NumberTheory.Beal.Degree.PowerBody
+import OAI.NumberTheory.Beal.LocalModel
 import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
+import OAI.NumberTheory.Beal.Profile.Shape
 open scoped PointwiseFamily
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 noncomputable section
 
@@ -31,7 +31,7 @@ def queryBody a c s  i  :=
 /-- Query from `a` to `c`. Use with `0 ≤ s`. -/
 def query I «S» a c s   := Probe.ofBody L.series I <| L.queryBody «S» a c s
 theorem query_def I «S» a c s :
-    L.query I «S» a c s = Probe.ofBody L.series I (L.queryBody «S» a c s) := by rw [query]
+    L.query I «S» a c s = Probe.ofBody L.series I (L.queryBody «S» a c s) := rfl
 
 /-- Scalar query. -/
 abbrev ask I : Plane → Plane → ℝ → Probe L.series I L.R := L.query I .id
@@ -79,7 +79,7 @@ theorem weighted_id «u» (x : «E» → L.S i) :
   rw [weighted_eq]
   simp [ obs]
 
-local instance («S» : Shape) : Fintype S.D := Fintype.ofFinite S.D
+local instance  : Fintype S.D := Fintype.ofFinite S.D
 theorem closed_weighted «u» (x : «E» → S.X F L.S i) : weighted «S» «u» x |>.Closed := by
   simp_all [weighted_eq, Leg.Closed.sum]
 
@@ -93,7 +93,7 @@ theorem weighted_mono (hv : L.av v ≤ 1) (huv : L.av «u» ≤ L.av v) (x : «E
     weighted «S» «u» x ≤ weighted «S» v x := by
   apply Finset.sum_le_sum
   intro d _
-  apply Leg.power_smul_le (L := L.lab)    _ ν e int_obs «S» hv ..
+  apply Leg.power_smul_le     _ ν e int_obs «S» hv ..
   simp_all [ pow_le_pow_left₀]
 
 def weighted_congr hu  (huv : L.av «u» = L.av v)
@@ -111,7 +111,7 @@ theorem component_le («u» : «B») (x : «E» → S.X F L.S i) d :
 variable {«M» : Leg L.lab «E»} (hM : M.Closed)
 def eval e   :=
   Pi.evalRingHom (k «B») e |>.comp hM.subring.subtype
-def Presents «u»  (x : «E» → S.X F L.S i) x'   :=
+def Presents «u»  (x : «E» → S.X ..) x'   :=
   Q e S.map G eval hM e x' = S.scale «u» G S.map V L.S i subtype F x e
 theorem le_of_presents {x : «E» → S.X F L.S i}
     x' : Presents «S» hM «u» x x' → weighted «S» «u» x ≤ «M» := by
@@ -146,7 +146,7 @@ theorem weighted_unary_le (g : Shape.Unary m n ..) (hu : L.av «u» ≤ 1) (x : 
     weighted «T» («u» ^ n) (g.f <| x ·) ≤ weighted «S» («u» ^ m) x := by
   have := closed_weighted «S» («u» ^ m) x
   obtain ⟨x', hx⟩ := presents_of_le «S» this G L.int.pow_mem hu m le_rfl
-  apply le_of_presents «T» this _
+  apply le_of_presents «T» 
   intro e
   rw [g.map_f, hx e, g.f_scale, g.map_f]
 
@@ -157,7 +157,7 @@ theorem weighted_bilin_le (g : Shape.Bilin ..)
   have := closed_weighted «S» «u» x |>.add <| closed_weighted «T» v y
   obtain ⟨x', hx⟩ := presents_of_le «S» this hu <| Leg.le_add_left ..
   obtain ⟨y', hy⟩ := presents_of_le «T» this hv <| Leg.le_add_right ..
-  apply le_of_presents «V» this _
+  apply le_of_presents «V» 
   intro e
   rw [g.map_f, hx e, hy e, g.scale_l, g.scale_r, g.map_f, V.scale_mul_apply]
 
@@ -188,7 +188,7 @@ def «fee» («S» : Shape) (a c : Plane) i   :=
 theorem tends_fee «S» a c :
     Tendsto («fee» L «S» a c) F U «B» <| 𝓝 0 := by
   unfold «fee»
-  simpa only [mul_zero,Function.comp_apply] using V V boseCost_tendsto_atTop _ comp w
+  simpa  using V V boseCost_tendsto_atTop _ comp w
       tendsto_neg_atBot_atTop.comp tendsto_log_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.mpr
       mk L.tendsto_threshold .of_forall L.threshold_pos) const_mul _
 end
@@ -234,7 +234,6 @@ theorem good [Costs] (hs : Z s) {ε } (he : «fee» L «S» a c i ≤ ε) :
     Good (L.queryBody «S» a c s i) ε where
   sep := Body.sep_tap a |>.add_right _
   taps := by
-    classical
     use {a} ∪ {c}
     grind [Body.taps_union, Body.taps_singleton, queryBody_le_taps]
   shear := by

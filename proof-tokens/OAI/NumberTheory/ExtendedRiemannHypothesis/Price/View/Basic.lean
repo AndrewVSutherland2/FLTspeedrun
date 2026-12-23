@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Defs
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Basic view identities and monotonicity
@@ -27,10 +27,10 @@ theorem join_eq_sup {«J»} [Fintype «J»] («V»: «J» → View «S» «X»):
 
 variable {«V»  : View «S» «X»} {s : «S»} {f : «X» → A}
 @[simp] theorem copies_le_iff {t } : copies t f ≤ «V» ↔ Local s t V.Has s f :=
-  ⟨fun h _ hs _ _ «k» => h «k» hs, fun h _ _ _ «k» e => h _ e «k»⟩
+ by tauto
 theorem has_copies {t } (hs : s ∈ t) (f : «X» → A) : copies t f |>.Has s f :=
-  copies_le_iff.mp le_rfl _ hs
-@[simp] theorem has_const («V» : View «S» «X») s (a : A) : V.Has s k a := k k k rfl
+ by tauto
+@[simp] theorem has_const («V» : View «S» «X») s (a : A) : V.Has s k a := by tauto
 theorem Has.copy_le (h : V.Has s f) : copy s f ≤ «V» := fun _ _ _ a e => h <| e ▸ a
 theorem copies_eq_sup (t : Finset «S») (f : «X» → A) : copies t f = t.sup (copy · f) := by
   ext ; grind [rel_copies, rel_finset_sup, rel_copy]

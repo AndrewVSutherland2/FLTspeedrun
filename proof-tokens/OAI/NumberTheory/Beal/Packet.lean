@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.WindowPrice.Test
 import OAI.NumberTheory.ABC.LogRootDiscriminant
 import OAI.NumberTheory.Beal.Angle
+import OAI.NumberTheory.Beal.WindowPrice.Test
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 open NumberField
   Matrix BigOperators
@@ -100,7 +100,7 @@ def row [Fintype A] («u» : A → 𝓞 K) i x   := S a «u» a * P.out a i x
 section
 variable [Finite A]
 theorem typed_proj a b : P.env.Typed F P.angle.side b (· a b) :=
-  names _ _ h h a b le_rfl
+ by tauto
 theorem typed_sig a b i : P.env.Typed F P.angle.side b <| P.sig a b i :=
   P.typed_proj .. |>.post ν x P.leaf a |>.sig x i
 theorem typed {Y } (f : P.Assign → Y) : P.env.Typed P.angle.all f :=
@@ -120,7 +120,7 @@ def marker h   :=
   S b S i Test.win (P.markerWin a s b i) F P.angle.leaf s.band h
 
 /-- Mark slots on the packet leaves. -/
-def markers (s : A → Multiset F Slot K) h   :=
+def markers (s : A → Multiset ..) h   :=
   S a (s a |>.map (P.marker a · h)).sum
 variable («u» )
 def rowTap (i : Fin q) (m : ℕ) : Tap K P.env :=

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Defs
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Layout completion of a view

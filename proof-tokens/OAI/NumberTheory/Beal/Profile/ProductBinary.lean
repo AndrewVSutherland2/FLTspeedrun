@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Profile.ProductUnary
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Profile
 open Cone
@@ -112,7 +112,7 @@ variable [Bose]
 it suffices to check on scaled values that are ready (before scaling)
 at a single radius. -/
 theorem localize (hf: Radial a f) (d: D → Demand) «W»I «S»  :
-    tail b atBot ∀ p : Val «W» «S» → Prop,
+    tail b atBot ∀ p : Val .. → Prop,
       (R x y p x → p y → p B x y) →
       (Q r Z r → R c «k» Score L c «k» → Q x Ready «W» I «S» f d b r «k» x →
         p μ i «w» sc L «S» c i G x i «w») →
@@ -131,14 +131,13 @@ theorem localize (hf: Radial a f) (d: D → Demand) «W»I «S»  :
   obtain ⟨s, hs, hs'⟩ :=
     (show ∀ᶠ s in 𝓝[>] T 0 ℝ, OVal s from self_mem_nhdsWithin).and
       F this.filter_mono nhdsWithin_le_nhds |>.exists
-  filter_upwards [eventual_transfer_le (I := I) («S» := «S») (h := h) hf hc hk hs]
+  filter_upwards [eventual_transfer_le    hf hc hk hs]
     with b hb p add test x hx
   obtain ⟨y, hy, hy'⟩ := World.has_transfer.mp F hx.mono hb
   -- The residual satisfies every demand eligible at zero.
-  let scale (z : Val «W» «S») : Val «W» «S» := μ i «w» sc L «S» c i G z i «w»
+  let scale (z : Val «W» «S») : Val .. := μ i «w» sc L «S» c i G z i «w»
   have hr : p C x F scale y := by
     rw [raster_line hs] at hy'
-
     simpa [sc] using! test 0 le_rfl 1 0 score_one _ (by
       intro j e
       have hj : OVal V d j score := by simpa [Demand.eligible] using e
@@ -157,7 +156,7 @@ theorem localize (hf: Radial a f) (d: D → Demand) «W»I «S»  :
     rw [← raster_inf hu hv, World.has_inf] at hz
     obtain ⟨«w», uw, vw⟩ := hz
     have he : scale C z «w» + scale «w» = scale z := by
-      funext i x
+      funext 
       simp [scale]
     exact he ▸ add _ _ G v' _ vw G u' _ uw
   · intro r hr g hg h z hz
@@ -167,10 +166,8 @@ theorem localize (hf: Radial a f) (d: D → Demand) «W»I «S»  :
     rw [← raster_line localVal']
     apply hz.mono
     refine raster_mono F radial_line localVal' hg μ x _ J
-    apply h j _ x
-    unfold line bend
+    apply h j 
     apply max_le_max_left
-    unfold Demand.eligible at hj
     rw [add_div, ← sub_sub]
     exact sub_le_sub_right F sub_le_comm.mpr (le_div_iff₀' hr |>.mpr hj.le) _
 end
@@ -199,7 +196,7 @@ lemma separate : EnergyLe I «J» K f g h → OVal r → t < h r → Z «u» →
   by_contra hn
   let ok «S» c a b :=
     (Local x I temp x «S» ≤ a) ∧ (Local x «J» temp x «S» ≤ b) ∧ Local x K c ≤ temp x «S»
-  have hfail «S» c a b (h : ok «S» c a b) : r * C c t ≤ «u» * C a F f «u» + v * C b F g v
+  have hfail «S» c a b (h : ok ..) : r * C c t ≤ «u» * C a F f «u» + v * C b F g v
   by_contra! hx
   obtain ⟨d, hd, hd'⟩ := exists_between <| lt_sub_iff_add_lt.mpr hx
   obtain ⟨e, he, he'⟩ := exists_between <| lt_sub_comm.mp hd'
@@ -207,7 +204,6 @@ lemma separate : EnergyLe I «J» K f g h → OVal r → t < h r → Z «u» →
   have test «S» c a b (h : ok «S» c a b) : r * c ≤ «u» * a + v * b
   by_contra! hx
   obtain ⟨n, hn⟩ := exists_lt_nsmul F sub_pos.mpr hx <| r * t - «u» * f «u» - v * g v
-
   simp at hn
   have hm {x y : ℝ} (le : x ≤ y) := mul_le_mul_of_nonneg_left le <| Nat.cast_nonneg n
   linarith  [ P P hfail (by
@@ -439,7 +435,7 @@ theorem read_product_le (hf : Radial «u» f) (hg : Radial v g) (hh : Radial a h
   have := Probe.read_ub hx (L.raster I «S» «u» f') (L.raster I «S» «u» f) |>.sup
     <| Probe.read_ub hy (L.raster «J» «T» v g') <| L.raster «J» «T» v g
   refine this.mono J le_rfl |>.weaken J
-  · rw [Read.le_iff]
+  · 
     intro «W» x
     rw [World.sees_sup, World.sees_read hx, World.sees_read hy, World.sees_read hz]
     rintro ⟨⟨a, hx⟩, _, hy⟩

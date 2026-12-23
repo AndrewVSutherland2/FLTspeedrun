@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Jets.FontaineBase
-import OAI.NumberTheory.Beal.Jets.LateGhost
+import OAI.M194
 import OAI.NumberTheory.Beal.JetBounds.Cover
+import OAI.NumberTheory.Beal.Jets.LateGhost
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 noncomputable section
 
@@ -66,11 +66,10 @@ def literal : ModO K n →+* Over K A :=
   rw [← map_natCast l, hn, map_zero]
 
 omit [NumberField K] in
-lemma literal_modO (x : 𝓞 K) : literal hn G modO n x = r x := ModO.lift_modO ..
+lemma literal_modO (x : 𝓞 K) : literal hn G modO n x = r x := rfl
 lemma literal_proj hn (f : ZMod n →+* A) x i :
     proj i G literal hn x = f (ModO.equiv F basis K n x i) := by
   obtain ⟨x,rfl⟩ := modO_surjective x
-  rw [ModO.equiv_modO]
   change (basis K |>.baseChange A).repr (1 ⊗ₜ[ℤ] x) i = _
   simp
 end Over
@@ -255,18 +254,6 @@ lemma kernel_prod_bound {s} {σ : Branch p K} {x} : F.ev s σ x = 0 → ∏ τ, 
   simpa  [F.shift_norm] using Finset.prod_eq_zero F Finset.mem_univ σ h
   rw [norm_prod_ev, hz, map_mul, norm_mul, norm_succ_ξ]
   exact mul_le_of_le_one_right F norm_nonneg _ <| F.norm_atShift_le ..
-
-/-- The specialization determinant is no larger than that of the integral basis. -/
-lemma ev_det_bound [DecidableEq <| Branch p K] s (x : Branch .. → F.R K) :
-    ‖(Matrix.of μ σ τ F.ev s σ <| x τ).det‖ ^ 2 ≤ ‖(discr K : ℂ_[p])‖ := by
-  let «E» := evaluation p K
-  rw [(by
-    ext σ τ
-    exact congrFun Res F.ev_repr σ |>.symm: Matrix.of _ = «E»
-        * V F.atShift s mapMatrix F Matrix.of _),Matrix.det_mul,←
-        RingHom.map_det,norm_mul,mul_pow,← norm_pow E.det,branch_det]
-  exact mul_le_of_le_one_right F norm_nonneg _ <| pow_le_one₀ F norm_nonneg _ <| F.norm_atShift_le
-    ..
 end Fontaine
 
 namespace Fontaine
@@ -437,9 +424,12 @@ local notation "p" => v.resPrime.val
 abbrev «T» n j := «W» p n <| Red p <| Z.R j
 abbrev «X» j := Over K <| «T» «Z» b.n j
 abbrev «Q» j := Red (p^b.n) <| Z.R j
-lemma t_cast n j : T (p^n : ) W «T» «Z» n j = 0 := W.cast_p_pow Red.cast_self
+open OAI.NumberTheory.ABC OAI.NumberTheory.ABC.Witt.W in
+lemma t_cast n j : T (p^n : ) W «T» «Z» n j = 0 := by
+  ext j
+  rw [Nat.cast_pow, slot_p_pow Red.cast_self, slot_zero, ite_eq_right j.isLt.ne]
 def lit j : ModO K (p^b.n) →+* «X» «Z» b j := Over.literal <| t_cast ..
-lemma lit_modO j x : lit «Z» b j G modO _ x = Over.r x := Over.literal_modO ..
+lemma lit_modO j x : lit «Z» b j G modO _ x = Over.r x := rfl
 
 section
 variable (s )

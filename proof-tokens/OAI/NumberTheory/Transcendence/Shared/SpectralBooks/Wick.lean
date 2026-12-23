@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Abstract Wick expansion, reversal and CAR
 
@@ -27,7 +27,6 @@ theorem contractions_cons x f r :
     contractions «C» A κ x (f :: r) = κ x f • normal «k» «C» A r -
       «C» f * contractions «C» A κ x r +
       (-1 : «k») ^ r.length • (contractions «C» A κ x r * A f) := by
-  classical
   simp only [contractions, List.length_cons]
   rw [Fin.sum_univ_succ]
   simp only [Fin.val_zero, pow_zero, one_mul, List.getElem_cons_zero, List.eraseIdx_zero,
@@ -85,7 +84,7 @@ theorem residual_sign {«k» } [CommRing «k»] (l r : List α) (p : Matching l 
     (-1) ^ V residual p length = (-1) ^ l.length * (-1 : «k») ^ r.length := by
   induction l generalizing r with
   | nil => simp [residual]
-  | cons x l ih =>
+  | cons x  =>
     rcases p with p | ⟨j,p⟩
     simpa [residual] using
       by grind
@@ -129,7 +128,7 @@ theorem normal_mul_normal (haa : R x y A x * A y + A y * A x = 0) l r :
     (hac : R x y A x * «C» y + «C» y * A x = algebraMap «k» «E» G κ x y)
     (haa : R x y A x * A y + A y * A x = 0) x r :
     A x * normal «k» «C» A r = (-1 : «k») ^ r.length • (normal «k» «C» A r * A x) +
-      ∑ j : Fin r.length, ((-1) ^ j.val * κ x r[j.val]) • normal «k» «C» A F r.eraseIdx j.val
+      ∑ j : Fin r.length, ((-1) ^ j.val * κ x ..) • normal «k» «C» A ..
   change _ = _ + contractions ..
   induction r with
   | nil => simp [normal, contractions]
@@ -215,7 +214,6 @@ theorem weighted_anticommutator (a c : ι → «E») (v «w» : ι → «k») :
       S i S j (v i * «w» j) • (a i * c j + c j * a i) := by
   simp only [sum_mul, mul_sum, smul_mul_assoc, mul_smul_comm, Finset.smul_sum, smul_smul, smul_add]
   rw [Finset.sum_comm , ← Finset.sum_add_distrib]
-  apply sum_congr rfl
   simp [Finset.sum_add_distrib, mul_comm]
 
 /-- Two linear combinations of mutually anticommuting modes anticommute. -/
@@ -332,13 +330,12 @@ theorem annihilation_mul_creation (r s : Fin N) :
       if r = s then 1 else 0 := by
   have auxLemma i s : wedgeSign i s * wedgeSign i s = 1
   simp [wedgeSign, ← mul_pow]
-  classical
   ext α β
   rw [Matrix.add_apply, annihilation_mul_apply, creation_mul_apply]
   by_cases hrs : r = s
   subst s
   rw [ite_eq_left rfl, Matrix.one_apply]
-  have hsq : wedgeSign r α.val * T G wedgeSign r α.val K = 1
+  have hsq : wedgeSign .. * T G wedgeSign r α.val K = 1
   rw [← Int.cast_mul, auxLemma, Int.cast_one]
   by_cases h : r.val ∈ α.val
   simp [h, annihilation_apply, show α.erase r.val = α.val.erase r.val from rfl,
@@ -402,4 +399,4 @@ theorem finite_normal_mul_normal N l r :
       (by
         intro i j
         simpa  [annihilation]
-      using congrArg Matrix.transpose <| creation_mul_creation F LaurentPolynomial ℤ ..) ..) l r
+      using congrArg Matrix.transpose <| creation_mul_creation F LaurentPolynomial ℤ ..) ..) ..

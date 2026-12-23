@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # The two description formats for scalar expressions in the diagonal

@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Gauss.Core
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.FlexTopology
 import OAI.NumberTheory.Transcendence.Shared.MvPolynomial.Support
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 noncomputable section
 
@@ -90,7 +90,6 @@ theorem eval_pow (f : MvPolynomial .. →+* «B») n : f ∘ tpow «P» n = tpow
 theorem small_overhead («P»: «X» → MvPolynomial «ν» A) {c ε}: Z c → OVal ε → E n OVal n ∧ E D (Q x
     (tpow «P» n x).support ⊆ D) ∧ c * Real.log D.card ≤ n * ε:= by
   intro hc hε
-  classical
   let := Fintype.ofFinite «X»
   let := Fintype.ofFinite «ν»
   let m := Finset.univ.sup («P» · |>.totalDegree)
@@ -124,12 +123,11 @@ theorem extract_eval (p : PriceAt «B») e z
       n * p.price.real L (MvPolynomial.eval₂Hom e z ∘ «P») ≤
       p.price.real F L.pow n (e ∘ coeff G tpow «P» n d) - wt d «w» + n * ε := by
   intro hε
-  classical
   let s := insert 0 L.finite_supp.toFinset
   have hs : s.Nonempty := Finset.insert_nonempty ..
   obtain ⟨n,hn,D,hD,hsmall⟩ := small_overhead «P» G p.price.width_nonneg _ hs hε
   have hL' := L.supp_pow n |>.trans (by simp [s] : L.supp ⊆ s)
-  have dec : MvPolynomial.eval₂Hom e z ∘ tpow «P» n =
+  have dec : MvPolynomial.eval₂Hom .. ∘ tpow «P» n =
       ∑ d : D, mon d.val z • e ∘ coeff G tpow «P» n d.val
   funext x
   rw [Finset.sum_apply]
@@ -182,7 +180,6 @@ theorem Good.scale (h : Good a p) {g } (hg : OVal g) : Good F a.scale g <| p.sca
   inj «w» := h.inj _
   generic := h.generic.scale hg
   lower := by
-    classical
     intro «ν» «X» _ _ «w» L s hs hL «P» D hD d hd
     have := h.lower (g • «w») F hs.image _ (by
       simpa   using Set.image_mono hL : V L.map _ supp ⊆ (s.image (g • ·) : Set Plane)) hD hd
@@ -223,7 +220,6 @@ theorem cauchy_aux [Fintype «X»] r d s (hd : d ∈ s)
   by_cases hs : ∃ e ∈ s, e ≠ d
   obtain ⟨e,he,hed⟩ := hs
   obtain ⟨g,hg,hge⟩ : ∃ g : «ν» → ℂ, (Q j ‖g j‖ = 1) ∧ mon e g = -mon d g
-  classical
   obtain ⟨j,hj⟩ := (by grind : E j e j ≠ d j)
   obtain ⟨z,hz,p⟩ := P pow_opp hj
   let g x := if x = j then z else 1
@@ -519,7 +515,7 @@ theorem Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S» : System i} (hs : C
   let «Q» := tpi «R»
   let L' := Layout.pi fun _ : «J» => L
   have hmul p (hg : Good S.arena p) «w» :
-      S.polyProf L' «Q» p «w» = Fintype.card «J» * S.polyProf L «P» p «w»
+      S.polyProf L' «Q» .. = Fintype.card «J» * S.polyProf L «P» p «w»
   rw [System.polyProf, poly, (by
     funext ; simp [«Q»] : S.arena.eval «w» ∘ «Q» = tpi (S.arena.eval «w» ∘ «R» ·)),
     p.price.real_tpi _ ν j eval_ne F hg.inj _ <| reflect_ne _ hP]

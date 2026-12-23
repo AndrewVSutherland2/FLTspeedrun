@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Transcendence.Arith.Place.Padic
 import OAI.NumberTheory.Transcendence.Arith.Adelic.Defs
+import OAI.NumberTheory.Transcendence.Arith.Place.Padic
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Sums over places
 
@@ -146,12 +146,6 @@ lemma sum_weight_comap [DecidableEq <| Place K] i (v : Place K) :
         else 0)
   rw [finsum_eq_single _ v <| by simp_all] at this
   simpa  using this
-
-lemma comap_surjective (i : K →+* L) : Surjective <| comap i := by
-  intro v
-  by_contra! hv
-  apply v.weight_pos.ne'
-  simpa [hv] using sum_weight_comap i v |>.symm
 
 lemma sum_weight_base K [Field K] [NumberField K] b :
     (∑ᶠ v : Place K, if v.base = b then v.weight else 0) = 1 := by

@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLift
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSpec
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSpec
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 A grid can use the very same helper columns as the short-address challenge.
@@ -62,7 +62,7 @@ theorem row_sweep («u» r d l : Fin _ → Plane) : (Q j «u» j + r j + d j + l
     S j area [«u» j,r j,d j,l j] = area (List.ofFn «u» ++ V List.ofFn d reverse) := by
   have auxLemma «u» r d l closed  «X» (h : X.sum = r) :
     («u» :: «X» ++ [d]).sum + l = 0 ∧
-    area [«u»,r,d,l] + area «X» = area («u» :: «X» ++ [d])
+    area .. + area «X» = area («u» :: «X» ++ [d])
   constructor
   simpa [h, ← add_assoc]
   change area ([«u»,r,d] ++ [l]) + _ = _
@@ -90,9 +90,9 @@ theorem disk hb : grid n m |>.Disk <| List.ofFn fun «k» : Fin b => (start hb �
   intro «u» hu
   let A i p := area <| List.ofFn ν j «u» ((i,j),p)
   have off i j {p : Port} (hp : p ≠ 0) :
-      ((i,j),p) ∉ List.ofFn ((start (n:=n) hb ·,0))
+      ((i,j),p) ∉ List.ofFn ((start  hb ·,0))
   simp [Ne.symm hp]
-  have hrow i : S j vertexArea «u» (i,j) = A i 0 - A i 2
+  have hrow i : S j vertexArea «u» (i,j) = A .. - A ..
   obtain ⟨hs,ha⟩ := row_sweep
     _ _
     _ _
@@ -104,7 +104,7 @@ theorem disk hb : grid n m |>.Disk <| List.ofFn fun «k» : Fin b => (start hb �
   rw [hu.zero _ (P off <| by decide) <| by simp, add_zero, List.sum_append] at hs
   rw [P area_append_closed hs, area_reverse] at ha
   rwa [sub_eq_add_neg]
-  have hstep (i : Fin n) : A i.succ 0 = A i.castSucc 2
+  have hstep (i : Fin n) : A i.succ 0 = A ..
   unfold A
   rw [← area_map_neg <| List.ofFn ν j «u» ((i.castSucc,j),2), List.map_ofFn]
   exact congrArg (area ∘ List.ofFn) <| funext ν j by
@@ -145,7 +145,7 @@ theorem panel (hb : b ≤ u m) : grid n m |>.Panel <| terminal b where
     | succ i ih =>
       apply ih.trans
       simpa using grid .. |>.reach_flip ((i.castSucc,j),2)
-    exact fun (ij) (iq') => h .. |>.symm.trans <| h ..
+    exact fun ij iq' => h .. |>.symm.trans <| h ..
   each «k» := by simp [terminal_iff hb]
   stub := by
     rintro ⟨⟩ h
@@ -178,16 +178,16 @@ def slab : Slab b := ⟨_,
     μ _ s L.bit s.val.2⟩
 
 def run : α → Q v State L v := μ a v mk (L.row .., L.col ..) L.valid a ..
-def valid («u» : Q v State L v)  := grid .. |>.Match <| LocalRule.messages F rule L «u»
+def valid («u» : Q v State ..)  := grid .. |>.Match <| LocalRule.messages F rule L «u»
 
 theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := by
   have auxLemma' {«X» Y } {f : «X» → ℤ} {g : Y → ℤ} {e } (he : Function.Injective e)
-    (hz : ∀ x ∉ Set.range e , f x = 0) (hv : Q y f F e y = g y) : ∑ᶠ x, f x = ∑ᶠ y, g y
+    (hz : ∀ x ∉ Set.range e , f x = 0) (hv : Q y f .. = g y) : ∑ᶠ x, f x = ∑ᶠ y, g y
   rw [← funext hv, ← finsum_mem_range he]
   apply finsum_congr
   intro x
   by_cases h : x ∈ Set.range e <;> simp [h, hz]
-  have auxLemma {«u» } (h : valid L «u») : «u» ∈ Set.range F run L
+  have auxLemma {«u» } (h : valid ..) : «u» ∈ Set.range F run L
   let x i := («u» (i,0)).val.1
   let y j := («u» (0,j)).val.2
   have flat {«k»} (f : Fin _ → L.Word)
@@ -238,7 +238,7 @@ theorem small {«w» } (h : Nat.card L.Word ≤ eK «w») : slab L |>.Small M u 
     change Nat.card Res «V» ≤ _
     simp
   small (v : «V» ..) := by
-    have (s : State L v) p : label L s p < eK  B «w» «w»
+    have (s : State ..) p : label .. < eK  B «w» «w»
     unfold label
     have lt x := Finite.equivFin _ x |>.isLt.trans_le
       <| h.trans <| Nat.pow_le_pow_right (by decide) <| Nat.le_add_right «w» «w»
@@ -261,9 +261,9 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
     {wt}: Digits «w» c.src «k» wt → (Q a |wt a| ≤ 1) → ∃ s: Slab b,s.Small
         (B B b «k» 6^4) B M 2 «w» 16 ∧
       Q x s.value x = ∑ᶠ a, if lab a = x then wt a else 0 := by
-  have auxLemma {α } {c : Codec α} {«w» «k» b m } (h : c.Fast «w» «k»)
+  have auxLemma  {«w» «k» b m } (h : c.Fast «w» «k»)
     {lab } (hl : V word F Fin b Easy «w» c.src «k» lab)
-    {wt}: Digits «w» c.src «k» wt → (Q a V wt a natAbs ≤ 1) → b ≤ u m → «k» + B 2 b*«k» ≤ u m →
+ : Digits «w» c.src «k» wt → (Q a V wt a natAbs ≤ 1) → b ≤ u m → «k» + B 2 b*«k» ≤ u m →
         ∃ L :
         RealizationLoom lab wt m m, Nat.card L.Word ≤ eK  B G max 4 «w» 4
   intro hw hs hb hm

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Prices modulo vanishing errors
@@ -45,7 +45,7 @@ theorem mk_eq : «mk» «u» f = «mk» «u» g ↔ Tendsto (ν i f i - g i) «u
 theorem mk_eq_const : «mk» «u» f = const «u» a ↔ Tendsto f «u» F 𝓝 a := by
   rw [← mk_const, mk_eq, tendsto_sub_nhds_zero_iff]
 
-theorem mk_eq_zero : «mk» «u» f = 0 ↔ Tendsto f «u» F 𝓝 0 := mk_eq_const   (a := 0)
+theorem mk_eq_zero : «mk» «u» f = 0 ↔ Tendsto f «u» F 𝓝 0 := mk_eq_const 
 
 theorem mk_congr (h : f =ᶠ[«u»] g) : «mk» «u» f = «mk» «u» g :=
   mk_eq.mpr <| tendsto_const_nhds.congr' <| h.mono μ i hi by simp [hi]
@@ -178,12 +178,12 @@ theorem const_st : const «u» a ≤ x → x ≤ const «u» b → const «u» F
   simp
 
 theorem const_st_of_nonneg (hx : Z x) (hx' : x ≤ const «u» b) :
-    const «u» F st x = x := const_st (a := 0) (by simpa ) hx'
-theorem const_mul a b : const «u» M a b = a • const «u» b := map_smul _ a b
-theorem mk_add f g : «mk» «u» (ν i f i + g i) = «mk» «u» f + «mk» «u» g := map_add ..
-theorem mk_sub f g : «mk» «u» (ν i f i - g i) = «mk» «u» f - «mk» «u» g := map_sub ..
+    const «u» F st x = x := const_st  (by simpa ) hx'
+theorem const_mul a b : const «u» M a b = a • const «u» b := rfl
+theorem mk_add f g : «mk» «u» (ν i f i + g i) = «mk» «u» f + «mk» «u» g := rfl
+theorem mk_sub f g : «mk» «u» (ν i f i - g i) = «mk» «u» f - «mk» «u» g := rfl
 theorem mk_const_mul a f :
-    «mk» «u» (a * f ·) = a • «mk» «u» f := map_smul _ a f
+    «mk» «u» (a * f ·) = a • «mk» «u» f := rfl
 theorem mk_sum {«J» } s (f : «J» → ι → ℝ) :
     «mk» «u» (fee j  s f j ·) = fee j  s «mk» «u» F f j := by
   simp  [  ← Finset.sum_apply]

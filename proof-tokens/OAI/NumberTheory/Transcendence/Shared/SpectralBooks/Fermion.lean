@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Shared.Compound
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # State labels, fields, channel dimensions and the Pascal inverse
 
@@ -88,7 +88,7 @@ def tag {H } (j : Label H) : BlockTag H :=
 abbrev Channel H (K : Type*) := BlockTag H × Fin u H × K
 theorem card_channel H K [Fintype K] :
     Fintype.card G Channel H K = u H^3 * Fintype.card K := by
-  simp only [Channel, BlockTag, Fintype.card_prod, Fintype.card_fin]
+  simp 
   ring
 
 def split (Y : ModeMatrix) (H «E» : ℕ) s :
@@ -123,7 +123,7 @@ theorem split_entry (hzero : R i j i.card ≠ j.card → «C» i j = 0)
   simp only [mul_sub, mul_sum]
   congr
   grind
-  simpa only [← Finset.sum_neg_distrib] using by grind
+  simpa  using by grind
   simp_all
 
 /-- Multiplying in the first label removes the unimodular pairing without
@@ -214,7 +214,6 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
     <| P orderEmbOfFin_unique <| Fin.val_strictMono.comp V S.orderEmbOfFin hS strictMono
   exact ν j mem_map.mpr receipt _ Res S.orderEmbOfFin_mem rfl
   intro hI
-  classical
   by_cases hJ : J.card = I.card
   let A : Matrix _ F Fin N ℤ :=
     Matrix.of μ i «k» X I.orderEmbOfFin rfl i choose «k»
@@ -223,7 +222,7 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
   rw [(by
     rw [stateMinor_of_card ..]
     congr
-    ext i j
+    ext 
     exact (Fin.sum_univ_eq_sum_range .. |>.trans <|
       pascal_gram_entry
         <| mem_range.mp <| hI <| by simp).symm : stateMinor .. = (A * B.transpose).det),
@@ -267,7 +266,6 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
 
 /-- A principal minor is lower triangular with every diagonal entry equal to one. -/
 @[simp] theorem pascalMinor_self I : pascalMinor I I = 1 := by
-  classical
   rw [pascalMinor, stateMinor, dite_eq_left rfl, Matrix.det_of_isLowerTriangular]
   simp
   intro i j hij
@@ -288,7 +286,6 @@ theorem eq_or_weight_lt_of_pascalMinor_ne_zero {I «J»}: pascalMinor I «J» �
     < weight I :=
   by
   intro h
-  classical
   by_cases hc : J.card = I.card
   simp only [pascalMinor, stateMinor, dite_eq_left hc, Matrix.det_apply', Matrix.of_apply] at h
   obtain ⟨σ, _, hσ⟩ := exists_ne_zero_of_sum_ne_zero h
@@ -328,7 +325,6 @@ theorem pairing_left_inverse H :
     ∃ A : Matrix F Label H F Label H ℤ,
       A * Matrix.of (fun i j : Label H ↦ pairing i.val j.val) = 1 := by
   have auxLemma' H : V pascalMatrix H det = 1
-  classical
   let rank i := toLex (weight i.val, Fintype.equivFin F Label H i)
   let:= LinearOrder.lift' rank names _ _ e Fintype.equivFin _ |>.injective (Prod.mk.inj
       <| toLex.injective e).2
@@ -340,10 +336,9 @@ theorem pairing_left_inverse H :
     (hij.ne <| congrArg rank <| Subtype.ext ·)
     <| not_lt_of_ge <| Prod.Lex.monotone_fst F rank i F rank j hij.le
   have auxLemma H :
-    Matrix.of (μ i j pairing i.val j.val) =
+    Matrix.of (μ i j pairing ..) =
       Matrix.diagonal (fun i : Label H ↦ pairingSign i.val) *
         M F pascalMatrix H V pascalMatrix H transpose
-  classical
   ext i j
   simp
   simp only [Matrix.of_apply, pairing, Matrix.mul_apply, Matrix.transpose_apply, pascalMatrix]
@@ -364,7 +359,6 @@ theorem pairing_left_inverse H :
   simp at hS
   have := label_weight_le i
   grind
-  classical
   apply IsUnit.exists_left_inv
   apply Matrix.isUnit_iff_isUnit_det _ |>.mpr
   rw [auxLemma, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose,
@@ -442,7 +436,7 @@ theorem coefficientIdentity_of_truncated : TruncatedIdentity →
   have cut («B» : ℤ) (hB : «B» ≤ N) I «J» b c
       (hc : weight β.val + 2 * c + weight «J» ≤ «B») :
       ∑ «k» ∈ V range N powerset, blockMode I b α.val «k» * blockMode «J» c «k» β.val =
-      ∑ «k» : states «B», blockMode I b α.val k.val * blockMode «J» c k.val β.val
+      ∑ «k» : states «B», blockMode I b .. * blockMode ..
   rw [sum_coe_sort _ ν «k» blockMode I b α.val «k» * blockMode «J» c «k» β.val]
   refine (sum_subset (by
     intro «S» hS

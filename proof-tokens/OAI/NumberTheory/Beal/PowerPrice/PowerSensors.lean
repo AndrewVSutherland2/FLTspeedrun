@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cone.Environment
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Defs
 open scoped PointwiseFamily
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 open OAI.NumberTheory.Beal.Cone OAI.NumberTheory.ExtendedRiemannHypothesis
 namespace OAI.NumberTheory.Beal.PowerPrice

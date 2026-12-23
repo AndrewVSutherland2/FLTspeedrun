@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Busemann convex sectors
 
@@ -80,7 +80,7 @@ theorem sectorMap_boundary_dist {D c }
   grind
 
 /-- Constant-speed paths parametrized by radius take affine parameters to metric fractions. -/
-theorem radial_fraction {a : ℝ → «X»} {D : Set ℝ} {A }
+theorem radial_fraction  {D : Set ℝ} {A }
     (ha : Local r D Local s D dist F a r F a s = |r-s| * A)
     {r s t}: r∈D→s∈D→t∈Icc 0 1→C 1 t*r+t*s∈D→SectorFraction F a r F a s F a B M C 1 t r M t s t :=
   by
@@ -156,7 +156,6 @@ theorem convex_seminorm_of_affine : Convex ℝ «C» → V interior «C» Nonemp
     Seminorm ℝ «E», Local p «C» Local q «C» dist F H p F H q = N C p q :=
   by
   intro hC hI
-  classical
   obtain ⟨o, ho⟩ := hI
   have hzero : Tendsto (fun t : ℝ ↦ t) (𝓝[>] 0) _ := nhdsWithin_le_nhds
   have shrink v : ∀ᶠ t : ℝ in 𝓝[>] 0, o + t • v ∈ interior «C»

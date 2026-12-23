@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Nonpositive curvature on the price hull
@@ -31,7 +31,7 @@ theorem cn a b t (z : «X») :
       C 1 t * dist z a ^ 2 + t * dist z b ^ 2 - C 1 t * t * dist a b ^ 2 :=
   Space.segment ..|>.choose_spec.2 z
 
-@[simp] theorem chord_same (a : «X») t : chord a a t = a := by
+@[simp] theorem chord_same  t : chord a a t = a := by
   simpa using between a a t |>.2
 
 theorem dist_chord_le (a b c d : «X») t :
@@ -45,7 +45,7 @@ def halfTime : I := by
   use 1 / 2
   grind
 @[simp] theorem coe_halfTime : T halfTime ℝ = 1 / 2 := rfl
-theorem chord_halfTime_symm (a b : «X») : chord a b halfTime = chord b a halfTime := by
+theorem chord_halfTime_symm  : chord a b halfTime = chord b a halfTime := by
   apply dist_le_zero.mp
   refine le_of_sq_le_sq (cn .. |>.trans J) le_rfl
   rw [between .. |>.2, dist_comm _ a, between .. |>.1, dist_comm ..,
@@ -91,7 +91,7 @@ theorem polar {A «B» c } : OVal A → OVal «B» → (∀ t : I, Z C 1 t ^ 2 *
   grind
 
 theorem cross_le : cross a b c d ≤ dist a b * dist c d := by
-  have auxLemma (a b c d : «X») : cross a b d c = -cross a b c d
+  have auxLemma  : cross a b d c = -cross a b c d
   grind [cross]
   by_cases hab : a = b
   simp_all [cross]

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Basic
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Dual bounds for words of tensors
@@ -48,7 +48,7 @@ variable {A «B» : Set G Obj K «S»} {c b c' b' x}
 
 lemma Tests.zero A c b [Fintype «X»] (L : Layout «S» «X») :
     Tests A c b L (0 : «X» → K) :=
-  ⟨∅,by simpa using Real.rpow_nonneg (by norm_num) b,by simp,by simp⟩
+  ⟨∅,by simpa using Real.rpow_nonneg (by norm_num) b,by simp,⟩
 
 lemma DualBound.zero (A : Set <| Obj K «S») c b : DualBound A c b 0 := by
   intro «X» _ L t e
@@ -251,7 +251,7 @@ lemma pierce [Fintype «X»] (t : «X» → K) («W» : Finset <| «X» → K)
     S i S j f i j * (t i * r.val j) = 0 := by
   obtain ⟨d,hd,g⟩ := Obj.light_obj.mp hr
   let «F» i := S j f i j * M d F r.val j
-  have («w» : «X» → K) : S i «F» i * «w» i = d * S i S j f i j * («w» i * r.val j)
+  have («w» : «X» → K) : S i «F» i * «w» i = d * S i S j f .. * («w» i * r.val j)
   simp only [«F»,Finset.sum_mul,Finset.mul_sum]
   exact Finset.sum_congr rfl μ i _ Finset.sum_congr rfl μ j _ by ring
   apply mul_eq_zero.mp _ |>.resolve_left hd

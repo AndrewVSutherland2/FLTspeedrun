@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Profile.Existence
 import OAI.NumberTheory.Beal.SectorTap.Basic
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal.ScaledModel
 open  OAI.NumberTheory.Transcendence.Arith  ProbeCalculus Profile
@@ -57,7 +57,7 @@ theorem of_exact {d } : W.HasTapMod c d 0 x → Radial 0 f → (Q r OVal r → f
     L.RealizesProfile «W» c f x :=
   by
   intro hx hf h
-  use hx.typed, hx.floor, World.Has.mono J <| view_le_mask hf h
+  use hx.typed, hx.floor, World.Has.mono J <| Probe.focus_mono c.le <| win_le_tap hf h
   simp
   apply (by
     rcases le_total 0 d
@@ -154,7 +154,7 @@ theorem linearCombination s (a : ι → K)
     apply hs.mono F hf'.tilt hd hg
     grind
   rw [(by
-    funext j ω
+    funext 
     simp
     apply RingOfIntegers.ext
     push_cast
@@ -187,7 +187,7 @@ theorem of_cover {s : Finset ι} {f : ι → ℝ → ℝ} : (Local i s L.Realize
   grind
   clear h
   induction hs using Finset.Nonempty.cons_induction with
-  | singleton i => exact ⟨_, hf i <| by simp, by grind, by simp⟩
+  | singleton i => exact ⟨_, hf i <| by simp, by grind, ⟩
   | cons i s _ _ ih =>
     simp at hf hx ⊢
     obtain ⟨f', hf', hx', h'⟩ := ih hx.2 hf.2

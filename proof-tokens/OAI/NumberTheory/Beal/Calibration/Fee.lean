@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Calibration.Polar
+import OAI.M126
 import OAI.NumberTheory.Beal.Rate.Tactic
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 
 
@@ -87,8 +87,8 @@ theorem fee_marker i z : z.band.len = s.band.len → S.κ * (S.P.marker i z S.to
     apply psi_mono_Ioo w this S.P.angle.leaf z.band <| this s.band
     simpa   using
       one_div_le_one_div_of_le F exp_pos _ <| exp_le_exp.mpr <| hlen.ge.trans <|
-      S.P.angle.leaf_len_ge z.band: psi cap V S.P.angle.leaf z.band lo V S.P.angle.leaf z.band hi
-          ≤ psi cap s.band.lo s.band.hi)
+      S.P.angle.leaf_len_ge z.band: psi ..
+          ≤ psi ..)
 
 variable [Nonempty A]
 theorem fee_old_le :

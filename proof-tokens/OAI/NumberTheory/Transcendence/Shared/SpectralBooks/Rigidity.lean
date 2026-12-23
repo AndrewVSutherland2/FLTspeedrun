@@ -1,5 +1,5 @@
--- Revised for ShortFLT6, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT6, adapted from OpenAI.
 
 /-! # Inner product rigidity
 
@@ -34,11 +34,11 @@ theorem eventually_cost_lt {x y z } {f g : «E» →L[ℝ] ℝ} {t «u» r } : �
   let localVal := ‖z‖ * r
   let cost ε := t * ‖x - ε • z‖ + «u» * ‖y - ε • z‖ + ε * localVal
   have {a } {p : «E» →L[ℝ] ℝ} (h : HasFDerivAt _ p a) :
-      HasDerivAt (fun ε : ℝ => ‖a - ε • z‖) _ 0
+      HasDerivAt (fun ε : ℝ => ‖a - ε • z‖) ..
   simpa [HasLineDerivAt, sub_eq_add_neg] using h.hasLineDerivAt <| -z
   filter_upwards [(by
     simpa [Pi.add_def] using (this hf |>.const_mul t |>.add <| this hg |>.const_mul «u»).add
-      <| hasDerivAt_id' T 0 ℝ |>.mul_const _ : HasDerivAt cost ..).hasDerivWithinAt
+      <| hasDerivAt_id' T 0 ℝ |>.mul_const _ : HasDerivAt ..).hasDerivWithinAt
         |>.limsup_slope_le'
     F Set.notMem_Ioi.mpr le_rfl <| show t * -f z + «u» * -g z + localVal < 0 by linarith,
       self_mem_nhdsWithin] with ε hε hpos

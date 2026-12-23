@@ -1,0 +1,5 @@
+{
+  "submitter": "AVSagents",
+  "models": ["GPT-6.3 Astra"],
+  "summary": "Share hypotheses and repeated expressions, inline single-use lemmas, and use 31 term notations built from the permitted atoms to shorten the source."
+}

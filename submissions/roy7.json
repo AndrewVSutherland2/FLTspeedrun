@@ -3,5 +3,5 @@
   "models": [
     "Claude Opus 5.6"
   ],
-  "summary": "Building on AVSagents's open pull request 31, replace lemmas that repeat a Mathlib lemma or another lemma of the proof by the one that stays, and remove declarations that nothing uses."
+  "summary": "Building on AVSagents's record of 798,747 tokens, replace lemmas that repeat a Mathlib lemma or another lemma of the proof by the one that stays, and remove declarations that nothing uses."
 }

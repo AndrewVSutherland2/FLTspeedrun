@@ -550,10 +550,17 @@ number. `--source-dir DIR` is for the organizers only: it was used once, for rec
 
 **Entry numbers.** Record numbers differ from board to board; the entry number `E` identifies
 the submission. A commit of `main` that sets records on several boards has one entry number on
-all of them. The plan job of `record.yml` computes it once per run (`fltci.py`, `entry_for`):
-the entry of a published record of any board for the same commit if there is one (a board
-published again after the other had failed), otherwise one more than the largest entry of all
-published records, derived entries included. Records published before entry numbers existed
+all of them. Entry numbers count the submissions in the order in which they were merged. A
+submission is a commit of `main` that changes a proof directory and exactly one file under
+`submissions/` relative to its first parent. If P is a submission merged before C, the entry of C is
+that of P plus the number of submissions after P up to C, whether or not they have been published. So
+the number is settled by the merge. It does not depend on which of several record runs publishes
+first, and a submission that never becomes a record leaves a gap. The plan job of
+`record-board.yml` computes it for each board (`fltci.py`, `entry_for`), from the nearest earlier
+submission that has a record. The publish job computes it again, and refuses to publish if it is
+different, if another commit has it, or if the entries of the published records are not in the order
+of their commits. Every record up to `main-0029` and `tokens-0016` has the number that this rule
+gives. Records published before entry numbers existed
 (`main` 0 to 20 and `axioms` 0 to 19 so far) have no `entry`; theirs is derived from the commits:
 those records of all boards are grouped by commit, the groups ordered by their earliest date,
 then by the time at which their earliest release was created (`created_at` of the release

@@ -321,8 +321,8 @@ The judge builds your proof, scores it and checks it, and reports the result on 
 A submission to Source tokens that breaks one of the rules of that leaderboard, or does not have
 fewer tokens than its record, is refused within a minute of the start of the judge's run, before
 anything is built. A maintainer reviews the judge's report before merging. The record to beat is
-the one in force when the pull request is merged. Only records are listed. The full rules are in
-[RULES.md](RULES.md).
+the one in force when the pull request is merged. Only records are listed, and for the time after
+its merge a submission that is still being verified. The full rules are in [RULES.md](RULES.md).
 
 Questions and feedback are welcome in
 [Discussions](https://github.com/AndrewVSutherland2/FLTspeedrun/discussions).
@@ -353,7 +353,8 @@ as text that is never run.
 6. **Kernels.** The export is checked by the Lean kernel, through
    [`lake comparator`](https://github.com/leanprover/comparator), and by the independent kernel
    con-ron. Results of further kernels are reported where they could be run.
-7. **Record.** After the merge the judge builds and checks the proof once more. The record's
+7. **Record.** After the merge the judge builds and checks the proof once more. Until that is done
+   the leaderboard page lists the submission as being verified. The record's
    [release](https://github.com/AndrewVSutherland2/FLTspeedrun/releases) then carries its
    leaderboard entry (`record.json`), the judge's verdict (`verdict.json`) and the proof export
    (`export.ndjson.zst`), so that anyone can check it again. (Records 0 to 8 of Source tokens

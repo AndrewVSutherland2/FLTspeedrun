@@ -69,7 +69,7 @@ and a secret is the first thing an attacker would look for.
 
 | Where | Value | Why |
 |---|---|---|
-| Settings → Pages → Build and deployment → Source | **GitHub Actions** | `pages.yml` builds the page from the record releases; there is no branch to publish from. |
+| Settings → Pages → Build and deployment → Source | **GitHub Actions** | `page.yml` builds the page from the record releases; there is no branch to publish from. |
 | Settings → Environments → github-pages → Deployment branches and tags | **Selected branches and tags**, with the single branch rule `main` (GitHub creates the environment this way; check it) | Only a run on `main` can replace the public page. |
 
 ## 4. Security and moderation
@@ -124,7 +124,8 @@ into one field, separated by commas, they become a single pattern that matches n
 `github-pages` environment must allow `main` and no other branch.
 
 Tags can still be created only by someone with write access or by a workflow job that was
-granted `contents: write`; the only such jobs are the publish jobs of `record.yml`.
+granted `contents: write`; the only such jobs are the publish jobs of `record-board.yml`, which
+`record.yml` calls once for each leaderboard.
 
 ## 6. What the required status proves, and what it does not
 
@@ -182,11 +183,10 @@ submission.
 
    and likewise with `board=axioms` or `board=tokens`. With `board=all` (and no
    `expect-record`; `both`, its former name, is still accepted) one run handles every
-   directory of the commit; directories that are identical and have the same time limit
-   (`main` and `axioms`) are built once and judged for each board. The board `tokens` was
-   seeded differently, by hand (section 8.6). Runs queue and execute one at a time. A run
-   refuses to publish unless the proof is valid, strictly smaller than the previous
-   record of its board and a descendant of that record's commit, and unless `N` is the
+   directory that the commit changes, each in a job of its own. The board `tokens` was
+   seeded differently, by hand (section 8.6). The runs of one board queue and execute one
+   at a time. A run refuses to publish unless the proof is valid, strictly smaller than the
+   previous record of its board and from a later commit than that record, and unless `N` is the
    next number of the board. The page is built once each leaderboard has a record.
 3. **A limit of the workflow token.** GitHub lets the workflow token create a tag only on a
    commit whose files under `.github/workflows/` are identical to those of `main` (or
@@ -250,8 +250,14 @@ next pull request of the same leaderboard is usually no longer current, and `sta
 - `stale.yml` needs about a minute to mark the pull requests that a merge has overtaken, and until
   then they still show a green judge status. If you merge by hand, wait about two minutes after
   any merge before you merge another submission to the same leaderboard.
-- Record runs go one at a time: `record.yml` has one concurrency group and queues its runs. So the
-  next merge waits until the running record has been published.
+- Record runs of one leaderboard go one at a time. So the next merge to a leaderboard waits until its
+  running record has been published. Until then the judge sets aside a new submission to it in any
+  case, because the directory on `main` is ahead of its latest record.
+
+Record runs of different leaderboards go on at the same time. A submission to Source tokens can be
+merged while a record of the other two is being verified, and its record is then published first. A
+submission to several leaderboards is merged when no record run is active for any of them. After the
+merge each of its leaderboards is built, verified and published on its own.
 
 A record on another leaderboard leaves a submission current, so it needs no update. Do not press
 **Update branch** on it for that reason: an update starts a new build and judgment, and nothing
@@ -259,20 +265,33 @@ that concerns the submission has changed.
 
 ### 8.3 After the merge
 
-The run **FLTspeedrun record** starts on `main`, publishes a record (`main-NNNN`,
-`axioms-NNNN`, `tokens-NNNN`) for each board whose directory changed, all with the same entry
-number, and redeploys the page. The run **FLTspeedrun stale** starts as well and, within about a
-minute, marks the open pull requests that the merge has made stale (section 8.7). If no run starts
-(the commit message contained a skip instruction), start it:
+The run **FLTspeedrun record** starts on `main`. It first deploys the page, which now lists the
+submission as being verified on each board whose directory changed. It then publishes a record
+(`main-NNNN`, `axioms-NNNN`, `tokens-NNNN`) for each of these boards, all with the same entry
+number, and deploys the page again after each of them. The run **FLTspeedrun stale** starts as
+well and, within about a minute, marks the open pull requests that the merge has made stale
+(section 8.7). If no run starts (the commit message contained a skip instruction), start it:
 
     gh workflow run record.yml -f publish=true
 
 The record is credited to the submitter named in the metadata of the commit that is built:
 the one file under `submissions/` that this commit adds or changes relative to its parent.
-The command above builds the head of `main`. If `main` has moved on since the submission
-was merged, name the commit that merged it, here and in the commands below:
+The command above finds, for each board, the commit that last changed its directory. So it
+publishes a missing record from the commit that merged the submission, even if `main` has moved on
+and later submissions to other boards are published already. For a board that is up to date it only
+verifies the current record again. To run it for one submission alone, name the board or the commit
+that merged it:
 
+    gh workflow run record.yml -f publish=true -f board=BOARD
     gh workflow run record.yml -f publish=true -f ref=FULL_SHA
+
+With `ref` and no `board` the run handles the boards that this commit changed.
+
+**Entry numbers.** The entry number of a submission is settled by the merge. It is the number of
+the submission merged before it, plus one. A submission is a commit of `main` that changes a proof
+directory and exactly one file under `submissions/`. The number does not depend on which run
+publishes first, and running the workflow again later gives the same number. A submission that
+never becomes a record leaves a gap.
 
 Check the outcome for each leaderboard whose directory changed: its release exists, and the
 proof directory at the record's tag is the one on `main`.
@@ -284,17 +303,37 @@ and refuses every submission to a leaderboard while they differ, so repair it:
 - If one board published and the other failed, keep the published one. Read the failed
   job. If the cause was the runner (a download, a package source), re-run the failed jobs
   of the same run (`gh run rerun RUN_ID --failed`, or the button in the Actions tab): the
-  proof is not built again. Otherwise remove the cause and run the workflow again for that
-  board (`gh workflow run record.yml -f board=BOARD -f publish=true`). If it cannot be
-  published, restore only that board's directory to the tree of its current record, with a
+  proof is not built again. GitHub allows this once the whole run has ended. Otherwise remove the
+  cause and run the workflow again for that board
+  (`gh workflow run record.yml -f board=BOARD -f publish=true`), which can be done at once. If it
+  cannot be published, restore only that board's directory to the tree of its current record, with a
   pull request (owner's bypass). Leave the file under `submissions/` as it is: it is read
   only from the commit that adds or changes it.
-- If the run stops with "NOT PUBLISHED: ... the commit has no metadata", the commit it built
-  changes no file under `submissions/`, or more than one. It is then not the commit that
-  merged the submission. Run the workflow again with `-f ref=FULL_SHA` naming that commit.
+- If the run stops with "an earlier submission to this leaderboard ... has no record", two
+  submissions to the board were merged one after the other and the first has not been published. Publish
+  the first (its run is still at work, or has failed) and then run the second again. If the first
+  cannot be published, give it up by naming the second:
+  `gh workflow run record.yml -f board=BOARD -f publish=true -f ref=FULL_SHA`. After that the first
+  can never become a record.
+- If the run stops with "... is not a submission, so it has no entry number", the commit that last
+  changed the directory changes no file under `submissions/`, or more than one. Restore the
+  directory, or name the commit that merged the submission with `-f ref=FULL_SHA`.
 - If every release of the run exists and only the deployment of the page failed, run
   `gh workflow run pages.yml`. Leave the proofs and the releases as they are.
+- If a run was made by an earlier version of the workflows, do not re-run it. Run the workflow again
+  by hand. The workflow token cannot create a tag on a commit whose files under
+  `.github/workflows/` differ from those of `main` (section 7), so publish by hand if the release
+  is refused (section 8.4).
 - Never move or delete a record tag.
+
+**What the page says meanwhile.** The page works out for itself which submissions are merged and not
+published: those that changed a directory which differs from its latest record. It marks each of them
+"being verified" while a run is there to publish it, and "verification failed", with the
+remark that a maintainer is looking at it, when that run has ended without a record. It
+changes by itself when a new run starts, when the record is published, and when the directory is
+restored. Nothing has to be cleaned up. The score that it shows is the one in the judge's status on
+the pull request, or for `proof-tokens/` the count of the tokens. If it says "merged, not yet
+verified" although a run is at work, the page could not read the list of the runs.
 
 For the same reason, never change a file under `proof/`, `proof-axioms/` or `proof-tokens/` on
 `main` except by merging a submission that the judge reported as a record. A change that leaves
@@ -329,7 +368,7 @@ The record file already carries its entry number; do not change it.
 |---|---|
 | Verify the current records of all boards again (rebuild, compare the export, run every kernel) | `gh workflow run record.yml` |
 | Verify the current record of one board | `gh workflow run record.yml -f board=tokens` (or `main`, `axioms`) |
-| Rebuild the page (after editing or removing a release by hand) | `gh workflow run pages.yml` |
+| Rebuild the page (after creating or removing a release by hand, or when it is out of date) | `gh workflow run pages.yml` |
 | Judge a pull request again (after a failure of the infrastructure) | re-run the failed **FLTspeedrun judge** run from the Actions tab |
 | Mark the stale pull requests again (after a run of **FLTspeedrun stale** that failed) | `gh workflow run stale.yml` |
 
@@ -438,10 +477,12 @@ merges pull request N with head commit H, the tool checks:
    release of its leaderboard has the score that the status names as the record, and its commit has
    that directory as `main` has it.
 5. The judge has not changed meanwhile: no commit of `main` after the success of step 1 changes
-   `judge/`, `.github/scripts/`, `.github/workflows/build.yml` or
-   `.github/workflows/record.yml`. Otherwise build and judge it again first (re-run its run of
-   **FLTspeedrun submission**).
-6. It is its turn (section 8.2): on each leaderboard whose directory it changes, no other pull
+   `judge/`, `.github/scripts/`, `.github/workflows/build.yml`,
+   `.github/workflows/record.yml` or `.github/workflows/record-board.yml`. Otherwise build and
+   judge it again first (re-run its run of **FLTspeedrun submission**).
+6. No record run is active for a leaderboard whose directory it changes. A run that has not said yet
+   which leaderboards it handles (its job **Plan** has not ended) counts for all of them.
+7. It is its turn (section 8.2): on each leaderboard whose directory it changes, no other pull
    request that passes steps 1 to 5 was submitted earlier, and no earlier one that is current waits
    only for the judge (its build or judgment is running or awaits your approval, or it was set aside
    while a record was published), unless N passed step 1 more than an hour ago.
@@ -480,8 +521,9 @@ In this order:
 
 Run these once, in order, before announcing the contest. Each names what must be seen.
 
-1. Push `main`. *Expected:* the Actions tab lists seven workflows and shows no "invalid
-   workflow file" (in particular `record.yml`, which uses `queue: max`).
+1. Push `main`. *Expected:* the Actions tab lists nine workflows and shows no "invalid
+   workflow file" (in particular `record.yml`, `record-board.yml`, `page.yml` and `pages.yml`,
+   which use `queue: max`).
 2. Publish the seeds (section 7). *Expected:* releases `main-0000`, ... and `axioms-0000`,
    ..., each marked Immutable, each tag on its commit; the page shows every leaderboard that has
    records (the board `tokens` was added later, section 8.6).

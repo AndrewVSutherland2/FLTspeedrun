@@ -460,7 +460,8 @@ neither of them can check every seed record within these limits.
 
 - A submission becomes a record on a leaderboard if it is valid and its score on that leaderboard
   is **strictly smaller** than the current record there at the moment it is merged. Only records
-  appear on the leaderboards. A record is also shown, for information, with the other
+  count on the leaderboards. A submission that has been merged and is still being verified is listed
+  there too, and marked as such (see below). A record is also shown, for information, with the other
   measurements of the same proof that the judge has made, such as its scores on the other
   leaderboards.
 - If two pull requests would both beat the record, the one merged first becomes the record, and
@@ -477,12 +478,14 @@ neither of them can check every seed record within these limits.
   merged has no claim on the order: one that is not valid, is not a record, is not current or is
   in conflict with `main`, and one that is waiting for its author. If an earlier submission to the
   same leaderboard is waiting only for a verdict of the judge, because its judge is still running
-  or because it was set aside while a record was being published, a later one is not merged
-  before that verdict. The later one waits at most one hour, counted from the time it could have
-  been merged.
+  or because it was set aside while a record of that leaderboard was being published, a later one
+  is not merged before that verdict. The later one waits at most one hour, counted from the time it
+  could have been merged.
 - The judge's report on a pull request describes the proof before the merge. After the merge the
   judge builds the merged commit again, and the score of that build is the one that is published,
-  provided the proof passes every check and still beats the record.
+  provided the proof passes every check and still beats the record. Until then the leaderboard page
+  lists the merged submission as being verified, with the score that the judge reported before the
+  merge. It becomes a record only when it is published.
 - A record builds on the proof that is in its directory at the time, or replaces it entirely.
   Either way the whole proof must be present in the pull request.
 - A participant may have at most two pull requests open at a time. GitHub enforces this for
@@ -490,9 +493,10 @@ neither of them can check every seed record within these limits.
 - To enter the same proof on several leaderboards, put it in the directory of each of them. To
   enter only one, change only its directory and your metadata file.
 - Every record has an entry number, shared by the records that one submission sets on different
-  leaderboards, and the leaderboard page identifies records by it. A record also has a number on
-  its own leaderboard, counted from 0, which names its release tag, such as `main-0018` or
-  `tokens-0008`.
+  leaderboards, and the leaderboard page identifies records by it. Entry numbers
+  follow the order in which submissions are merged. A merged submission that does not become a
+  record keeps its number, and no other submission gets it. A record also has a number on its own
+  leaderboard, counted from 0, which names its release tag, such as `main-0018` or `tokens-0008`.
 
 **The first records of Source tokens.** Source tokens was added after the other two leaderboards.
 Its records 0 to 8 are records 0 to 8 of Bytes above Mathlib, with the same entry numbers 0 to 8:

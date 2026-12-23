@@ -34,19 +34,20 @@ namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Recut
 
 namespace Sparse
 variable {«C» : Type} {n b}
+local notation "L" => Fin n → «C» × Signed b
 /-- Summary of a packet list. -/
-def summary (f : Fin n → «C» × Signed b)  := S i postAt (f i).1 (f i).2.val
+def summary (f : L)  := S i postAt J mk f i (f i).2.val
 
 variable [LinearOrder «C»]
-def Sorted (f : Fin n → «C» × Signed b)  :=
-  (Q i (f i).2.val ≠ 0) ∧ StrictMono (f · |>.1)
+def Sorted (f : L)  :=
+  (Q i (f i).2.val ≠ 0) ∧ StrictMono J T f
 
 namespace Sorted
 variable {f : Fin n → «C» × Signed b}
 section
 variable (hf : Sorted f)
 include hf
-theorem read i : summary f (f i).1 = (f i).2.val := by
+theorem read i : summary f J mk f i = (f i).2.val := by
   simp [summary,  postAt_apply, hf.2.injective.eq_iff]
 
 /-- The coordinate sequence maps onto the nonzero support. -/
@@ -54,33 +55,33 @@ def index q (hq : summary f = q) : Fin n ≃o {a // q a ≠ 0} := by
   let g i : {a // q a ≠ 0}
   use f i |>.1
   rw [← hq, hf.read]; exact hf.1 i
-  have : StrictMono g := names _ _ h hf.2 h
+  have : StrictMono g := J P h hf.2 h
   apply this.orderIsoOfSurjective
   intro a; by_contra hn
   apply a.property
   rw [← congrFun hq ]
   simp only [summary, Finset.sum_apply]
-  exact Finset.sum_eq_zero μ i _ ite_eq_right ν e hn mk i Subtype.ext e.symm
+  exact Finset.sum_eq_zero Local i ite_eq_right ν e hn mk i Subtype.ext e.symm
 end
 
 theorem unique {g } (hf : Sorted f) (hg : Sorted g)
     (he : summary f = summary g) : f = g := by
   funext i
-  have : (f i).1 = (g i).1 := congrArg (· i |>.val) (Subsingleton.elim .. : hf.index _ he
+  have : J mk f i = J mk g i := congrArg (· i |>.val) (Subsingleton.elim .. : hf.index _ he
     = hg.index _ rfl)
   refine Prod.ext this <| Subtype.ext J
   rw [← hf.read, ← hg.read, he, this]
 end Sorted
 
-theorem exists_sorted [Finite «C»] q : load q = n → (Q a V q a natAbs ≤ J B b) → ∃ f : Fin n →
-    «C» × Signed b, Sorted f ∧ summary f = q :=
+theorem exists_sorted [Finite «C»] q : load q = n → (Q a V q a natAbs ≤ J B b) → ∃ f : L, Sorted f ∧
+    summary f = q :=
   by
   intro hn hq
   let := Fintype.ofFinite 
   let  :=
     Fintype.orderIsoFinOfCardEq _ <| Nat.card_eq_fintype_card.symm.trans hn
   let f i := (this i |>.val, T ⟨q <| this i, hq _⟩ F Signed b)
-  have hf : Sorted f := mk(this · |>.property) names _ _ h this.strictMono h
+  have hf : Sorted f := mk(this · |>.property) J P h this.strictMono h
   use f, hf
   funext a
   by_cases ha : q a ≠ 0
@@ -115,13 +116,13 @@ abbrev Slots {s } (n : Index s) := Fin  u n.val
 
 /-- Extra public coordinates: cardinality, exponent, negative exponent. -/
 abbrev Extra := Option Bool
-def extra (c e ne : ℤ) : Extra → ℤ
+def extra (c e ne : ℤ) : FnZ Extra
   | none => c
   |  true => e
   |  false => ne
 
 /-- Expose a constant and a signed pair in three public coordinates. -/
-theorem emits_extra {σ «w» «k» D } {f : σ → ℤ}
+theorem emits_extra {σ «w» «k» D } {f : FnZ σ}
     «u»: u.natAbs ≤ J B «k» → Digits «w» D «k» f → (Q a V f a natAbs ≤ J B «k») →
         Codec.bool.option.Emits «w» D
         M B «k» 2 B «k» 3 ν a extra «u» F f a <| -f a :=
@@ -142,7 +143,7 @@ theorem emits_extra {σ «w» «k» D } {f : σ → ℤ}
   exact Nat.le_add_left .. K trans Nat.le_mul_of_pos_left _ <| by omega
 
 /-- Supply a fixed charge from one pid. -/
-def once {«C» : Type} (v : «C» → ℤ) («p» : s.pid)  :=
+def once {«C» : Type} (v : FnZ «C») («p» : s.pid)  :=
   if «p» = Function.const _ false then v else 0
 theorem sum_once {«C» } v (c : «C») : S «p» once s v «p» c = v c := by
   simp [once, ite_apply]
@@ -152,8 +153,8 @@ namespace Soup
 open Recut
 variable {s} (A : Soup s)
 abbrev Public := A.Coord ⊕ Extra
-def publicRow  : A.Row→ A.Public → ℤ := ν r Sum.elim F A.charge r <| extra 1 F A.exp r <| - A.exp r
-def publicThreshold : A.Public → Bool := Sum.elim A.threshold k false
+def publicRow  : A.Row→ FnZ A.Public := ν r Sum.elim F A.charge r <| extra 1 F A.exp r <| - A.exp r
+def publicThreshold : FnB A.Public := Sum.elim A.threshold k false
 abbrev publicSum := Jobs.total A.publicRow
 theorem publicSum_eq m :
     A.publicSum m =
@@ -172,12 +173,12 @@ namespace Starter
 variable {s} (A : Starter s)
 open Soup
 def offsets  := extra J M A.cap 0 <| - s.D
-def publicExt : s.pid → Bool → A.Public → ℤ :=
+def publicExt : s.pid → Bool → FnZ A.Public :=
   μ «p» b Sum.elim G A.extCharge «p» b <| once s A.offsets «p»
 def hot : A.Public := .inr  true
 
 /-- Test a public summary against the exterior data. -/
-def Admits (x : s.Input) (q : A.Public → ℤ)  :=
+def Admits (x : s.Input) (q : FnZ A.Public)  :=
   Q a q a + S «p» A.publicExt «p» F x «p» a ≤ V A.publicThreshold a toNat
 theorem admits_iff x q :
     A.Admits x q ↔
@@ -193,7 +194,7 @@ theorem valid_iff x m :
   rw [admits_iff, publicSum_eq]
   simp only [ Sum.elim_inr, extra, Int.ofNat_le,
     show -A.exponent m ≤ s.D ↔ -s.D ≤ A.exponent m  by omega]
-  use ν h ⟨h.charges, h.size, h.lo, h.hi⟩, fun ⟨c, s, l, h⟩ => .«mk» s l h c
+  use ν h receipt h.charges h.size mk h.lo h.hi, fun receipt c s mk l h => .«mk» s l h c
 
 theorem load_publicSum m : load F A.publicSum m ≤ load F A.charges m + 3 := by
   rw [publicSum_eq, load_sum_elim]
@@ -281,7 +282,7 @@ theorem faithful : Jobs.Faithful Capsule.key A.key A.emit where
 theorem public_aggregate («p» : A.Profile) v :
     A.publicSum W Jobs.aggregate A.emit «p» v = A.net «p» := by
   rw [Jobs.aggregate, map_sum]
-  exact Finset.sum_congr rfl μ j _ (v j).property.2.2.2
+  exact Finset.sum_congr rfl Local j (v j).property.2.2.2
 
 /-! ## Factorization of the starting value -/
 
@@ -296,7 +297,7 @@ theorem val_eq x :
     A.val x =
       ∑ᶠ «p» : {«p» // A.Allowed x «p»},
         2 ^ A.temperature p.val * T (∏ j : p.val, A.factor j.val : ) ℝ := by
-  have auxLemma x («p» : A.Profile)
+  have auxLemma («p» : A.Profile)
     (hd : Jobs.Distinct Capsule.key «p») v :
     A.Valid x W Jobs.aggregate A.emit «p» v ↔ A.Allowed x «p»
   let m := Jobs.aggregate A.emit «p» v
@@ -346,8 +347,9 @@ theorem val_eq x :
       obtain ⟨f, hf, e⟩ := Sparse.exists_sorted _  V Nat.sub_add_cancel h1 symm h3
       let := A.data.row.option.order
       obtain ⟨v, hv, ev⟩ := exists_contents_eq (I := Fin _) g <| by simpa
-      use .«mk» «k» n f, rfl, ⟨v, hf, hv, μ r hr (Jobs.mem_fiber A.key K mp ev ▸ hr).2, ev ▸
-        e.symm⟩, ev) (μ _ this this.distinct) <| by simpa using auxLemma x]
+      use .«mk» «k» n f, rfl,
+          receipt v hf receipt hv (μ r hr (Jobs.mem_fiber A.key K mp ev ▸ hr).2) ev ▸
+        e.symm, ev) (μ _ this this.distinct) <| by simpa using auxLemma ]
   apply finsum_congr
   intro «p»
   let (j : A.Job) := Fintype.ofFinite <| A.State j

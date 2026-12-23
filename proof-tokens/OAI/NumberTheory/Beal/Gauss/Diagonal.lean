@@ -28,7 +28,7 @@ theorem pure_same {d : «X» → «K»} (hd : L.Pure d) {x y } : sect L x = sect
 variable {v : AbsoluteValue «K» ℝ} («p» : PlanePrice v) [Nonempty «X»]
 theorem piece_bound {«T» d } (hT : «T» ≠ 0) (hd : L.Pure d) (hn : Q x d x ≠ 0)
     f (q : Sector L n) : piece q «T» ≠ 0 → S i Real.log w v d G sample q i + p.real
-        (L.pow n |>.map f) G piece q «T» ≤
+        F V L.pow n map f G piece q «T» ≤
     n * p.real F L.map f M «T» d := by
   intro hq
   let z := tpow d n <| sample q
@@ -38,11 +38,11 @@ theorem piece_bound {«T» d } (hT : «T» ≠ 0) (hd : L.Pure d) (hn : Q x d x 
   exact Function.ne_iff.mpr mk x mul_ne_zero hx <| hn x
   rw [← (by
     rw [show z = ∏ i,  _ from rfl, map_prod, Real.log_prod]
-    exact μ i _ v.eq_zero.not.mpr <| hn _ : Real.log F v z = S i  _), ← P real_smul
+    exact Local i v.eq_zero.not.mpr <| hn _ : Real.log F v z = S i  _), ← P real_smul
       hz hq, ← P real_tpow this, (by simp : V L.map f pow n = V L.pow n map f),
     ← WithBot.coe_le_coe, ← p.val_eq_real _ <| smul_ne_zero hz hq,
     ← p.val_eq_real _ <| tpow_ne_zero this n]
-  apply p.val_le_of_pull_mul F Layout.local_id _ <| mask_pure .. |>.map f
+  apply p.val_le_of_pull_mul eK Layout.local_id <| fee mask_pure map f
   intro
   unfold mask
   split <;> simp
@@ -82,7 +82,7 @@ theorem bound (L : Layout ..) (f g : «S» → Plane) («T» d₀ d₁ : «X» �
     mul_le_mul_of_nonneg_left (piece_bound «p» hT hd₀ n₀ f q hq) ht' +
     mul_le_mul_of_nonneg_left (piece_bound «p» hT hd₁ n₁ g q hq) ht.1 - (by
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_eq_zero μ i _ hn _ : localVal *  _ +
+    exact Finset.sum_eq_zero Local i hn _ : localVal *  _ +
       t * S i Real.log w v d₁ G sample q i = 0)
   simp [ mul_assoc]
 end OAI.NumberTheory.Beal.Gauss.Diagonal

@@ -14,7 +14,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.PrimeEstimate
 open MeasureTheory Complex Set Filter Asymptotics
 section
-def lap (f : ℝ → ℝ) s   := ∫ x  in Ioi 0, f x * exp (-s*x)
+def lap (f : FnR ℝ) s   := ∫ x  in Ioi 0, f x * exp (-s*x)
 
 structure Growth (f : ℝ → ℝ) a «C»  where
   meas : Measurable f
@@ -101,16 +101,16 @@ lemma lap_sub_exp : Growth f 1 «C» → 1 < s.re → lap (ν x f x - Real.exp x
     grind [ofReal_zero, exp_zero] : lap Real.exp s = 1/C s 1)]
   simpa [lap, sub_mul] using integral_sub F hf.integrable hs <| growth_exp.integrable hs
 
-lemma lseries_lap (c : ℕ → ℝ) : (Q n Z c n) → Growth f 1 «C» → (Q x f x
+lemma lseries_lap (c : FnR ℕ) : (Q n Z c n) → Growth f 1 «C» → (Q x f x
     = ∑ «k» ∈ Finset.Icc 1 ⌊Real.exp x⌋₊, c «k») → 1 < s.re → LSeries (c ·) s = s * lap f s :=
   by
   intro hc hf he hs
   rw [LSeries_eq_mul_integral_of_nonneg c zero_le_one hs _ hc, ← (by simp : Real.exp '' Ioi 0 = Ioi
     1),
     integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
-      (μ x _ Real.hasDerivAt_exp x |>.hasDerivWithinAt) Real.exp_injective.injOn]
+      (Local x Real.hasDerivAt_exp x |>.hasDerivWithinAt) Real.exp_injective.injOn]
   congr 1
-  refine setIntegral_congr_fun measurableSet_Ioi μ x _ J
+  refine setIntegral_congr_fun measurableSet_Ioi Local x J
   rw [abs_of_pos <| Real.exp_pos _, real_smul, he, ofReal_sum, mul_left_comm,
     cpow_def_of_ne_zero <| by simp,
     ← ofReal_log <| by positivity, Real.log_exp, ofReal_exp, ← exp_add]
@@ -125,7 +125,7 @@ lemma lseries_lap (c : ℕ → ℝ) : (Q n Z c n) → Growth f 1 «C» → (Q x 
 end
 open ArithmeticFunction Chebyshev
 variable {s : ℂ}
-def A  : ℝ→ ℝ := ν x ⌊Real.exp x⌋₊
+def A  : FnR ℝ := ν x ⌊Real.exp x⌋₊
 
 lemma growth_A : Growth A 1 1 := by
   unfold A
@@ -164,12 +164,13 @@ lemma F_bound : 1/2 ≤ s.re → ‖«F» s‖ ≤ ‖s‖ * B 1 M u ‖s‖ 2 :
   simpa using norm_sub_le s 1
   exact (growth_floorErr.norm_lap <| by linarith).trans
     <| (div_le_iff₀ <| by linarith).mpr <| by linarith
+local notation "L" => s-1
 section
 variable (hs : 1 < s.re)
 include hs
-lemma sub_one_ne : s-1 ≠ 0 := by grind [one_re]
+lemma sub_one_ne : L ≠ 0 := by grind [one_re]
 
-lemma F_eq : «F» s = C s 1 * riemannZeta s := by
+lemma F_eq : «F» s = L * riemannZeta s := by
   rw [← LSeries_one_eq_riemannZeta hs, A_series hs, «F», lap_sub_exp growth_A hs]
   grind [sub_one_ne]
 
@@ -180,7 +181,7 @@ def «W» s := LSeries (Λ ·) s
 variable (hs : 1 < s.re)
 
 include hs in
-lemma W_eq : «W» s = 1/C s 1 - logDeriv «F» s := by
+lemma W_eq : «W» s = 1/ L - logDeriv «F» s := by
   have : «F» =ᶠ[nhds s] ν z C z 1*riemannZeta z :=
     Eventually.mono (isOpen_lt continuous_const continuous_re |>.mem_nhds hs) k F_eq
   rw [«W»,LSeries_vonMangoldt_eq_deriv_riemannZeta_div hs,(by
@@ -192,22 +193,22 @@ lemma W_eq : «W» s = 1/C s 1 - logDeriv «F» s := by
     logDeriv_apply,logDeriv_apply,deriv_sub_const,deriv_id'']
   ring
 
-lemma growth_psi : Growth (ψ <| Real.exp ·) 1 <| Real.log 4 + 4 := by
+lemma growth_psi : Growth J w ψ Real.exp 1 <| Real.log 4 + 4 := by
   use psi_mono.measurable.comp Real.measurable_exp
   intro x _
   rw [abs_of_nonneg <| psi_nonneg _,one_mul]
   exact psi_le_const_mul_self V Real.exp_pos x le
 
 include hs in
-lemma W_lap : «W» s = s * lap (ψ <| Real.exp ·) s :=
-  lseries_lap _ (k vonMangoldt_nonneg) growth_psi (k rfl) hs
+lemma W_lap : «W» s = s * lap J w ψ Real.exp s :=
+  lseries_lap _ J k vonMangoldt_nonneg growth_psi J k rfl hs
 def error x := ψ F Real.exp x - Real.exp x
 
 /-- The important transform numerator. -/
 def D s := -1 - logDeriv «F» s
 
 include hs in
-lemma D_eq : D s = «W» s - 1/C s 1 - 1 := by rw [W_eq hs,D]; ring
+lemma D_eq : D s = «W» s - 1/ L - 1 := by rw [W_eq hs,D]; ring
 
 include hs in
 lemma D_lap : D s = s * lap error s := by
@@ -222,7 +223,7 @@ lemma D_diff : OVal s.re → «F» s ≠ 0 → DifferentiableAt ℂ D s := by
       differentiableAt F (isOpen_lt
         continuous_const continuous_re).mem_nhds hs div F F_diff hs hne
 
-lemma term_re (g : ℕ → ℝ) s n :
+lemma term_re (g : FnR ℕ) s n :
     (LSeries.term (g ·) s n).re =
       if n = 0 then 0 else g n / n^s.re * Real.cos M F Real.log n s.im := by
   rw [LSeries.term_def]
@@ -241,7 +242,7 @@ include hs hs₂
 
 /-- Bound a complex series by a nonnegative majorant on the real line,
 using the exponential growth estimate on its cumulative coefficients. -/
-lemma norm_series_le (g : ℕ → ℝ) {f } (hfg : Q n ‖f n‖ ≤ g n) (hf : LSeriesSummable f s)
+lemma norm_series_le (g : FnR ℕ) {f } (hfg : Q n ‖f n‖ ≤ g n) (hf : LSeriesSummable f s)
     (hg : LSeriesSummable (g ·) s.re) {«G» «C» } : Growth «G» 1 «C» → LSeries
         (g ·) s.re = s.re * lap «G» s.re → ‖LSeries f s‖ ≤ 2 * «C» / C s.re 1 :=
   by
@@ -252,7 +253,6 @@ lemma norm_series_le (g : ℕ → ℝ) {f } (hfg : Q n ‖f n‖ ≤ g n) (hf : 
   rw [re_tsum hg]
   refine hf.norm.tsum_le_tsum (ν n J) <| reCLM.summable hg
   simp [term_re, LSeries.norm_term_eq]
-  
   split
   rfl
   apply div_le_div_of_nonneg_right <| hfg n
@@ -274,7 +274,7 @@ lemma D_bound : ‖D s‖ ≤ 20 / C s.re 1 := by
     rw [norm_div,norm_one]
     apply one_div_le_one_div_of_le
     linarith
-    simpa using re_le_norm <| s-1 : ‖1/C s 1‖ ≤ 1 / C s.re 1)) le_rfl |>.trans
+    simpa using re_le_norm <| L : ‖1/C s 1‖ ≤ 1 / C s.re 1)) le_rfl |>.trans
   have : OVal s.re - 1
   linarith
   field_simp
@@ -284,8 +284,8 @@ lemma F_lower : C s.re 1^2 ≤ 2 * ‖«F» s‖ :=
   have hpos  := sub_pos.mpr hs
   let := s.re-1
   calc
-    _ ≤ ‖s-1‖ * this := by
-      rw [sq]; exact mul_le_mul_of_nonneg_right F re_le_norm C s 1 hpos.le
+    _ ≤ ‖ L‖ * this := by
+      rw [sq]; exact mul_le_mul_of_nonneg_right F re_le_norm L hpos.le
     _ = ‖LSeries ..‖ * this * ‖«F» s‖ := by rw [← (by
     rw [F_eq hs,← LSeries_one_eq_riemannZeta hs,mul_assoc, LSeries_one_mul_Lseries_moebius
       hs,mul_one] : «F» s * LSeries .. = s-1),norm_mul]; ring

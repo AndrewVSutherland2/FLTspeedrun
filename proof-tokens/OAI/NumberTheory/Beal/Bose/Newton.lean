@@ -10,7 +10,7 @@ variable {m n : ℕ}
 /-- Total degree of a word. -/
 def degree («w» : Fin n → Fin m) : Fin  u M n m  :=
   mk _  by
-    simpa using Finset.sum_le_sum (s := Finset.univ) μ i _ «w» i |>.isLt.le
+    simpa using Finset.sum_le_sum (s := Finset.univ) Local i «w» i |>.isLt.le
 
 /-- Fixed-total-degree slice. -/
 abbrev Slice m n D := {«w» : Fin n → Fin m // degree «w» = D}
@@ -66,13 +66,13 @@ variable {L } {«X» D : Type} {«M» : Leg L «X»}
   {s}
 variable [ Finite «X» ]
 theorem rescue_of_spikes [Costs] c
-    (h : Q «w» ∃ g ∈ M.space, L.av F g «w» = exp (-s) ∧ ∀ v ≠ «w», g v = 0) :
+    (h : Q «w» ∃ g ∈ M.space, L.av F g «w» = exp J M s ∧ ∀ v ≠ «w», g v = 0) :
     Body.tap L c id |>.FrameLE F M.atSite c s := by
   choose g hg hnorm hzero using h
   have hne «w» : g «w» «w» ≠ 0
   apply L.av.pos_iff.mp
   rw [hnorm]; positivity
-  suffices hp : J Local f (Leg.tap ..).space L.scl s • f ∈ M.space by
+  suffices hp : J Local f fee Leg.tap space L.scl s • f ∈ M.space by
     simpa using Costs.leg_discount c _ F L.scl_ne_zero s hp
   intro f hf
   let a «w» := L.scl s / g «w» «w» * f «w»
@@ -85,14 +85,14 @@ theorem rescue_of_spikes [Costs] c
     simp
     rw [mul_right_comm , div_mul_cancel₀ _ <| hne v]
     grind [Pi.smul_apply,smul_zero]: L.scl s • f
-        = S «w» a «w» • g «w») ▸ M.space.sum_mem μ «w» _ L.smul_mem F ha «w» <| hg «w»
+        = S «w» a «w» • g «w») ▸ M.space.sum_mem Local «w» L.smul_mem F ha «w» <| hg «w»
 
 variable {«u»}
 /-- A spike built from as many factors as the degree. -/
-theorem spike (hM : M.Closed) «w» [Fintype D] (hu : L.av «u» = exp (-s)) (t : D → «X» → L.K)
+theorem spike (hM : M.Closed) «w» [Fintype D] (hu : L.av «u» = exp J M s) (t : D → «X» → L.K)
     (ht : Q d «u» • t d ∈ M.space) (hnorm : Q d L.av G t d «w» = 1) (hk : ∀ v ≠ «w»,E d t d v = 0) :
-    ∃ g ∈ M.space, L.av F g «w» = exp (-M F Fintype.card D s) ∧ ∀ v ≠ «w», g v = 0 := by
-  use ∏ d, «u» • t d, hM.subring.prod_mem μ d _ ht d
+    ∃ g ∈ M.space, L.av F g «w» = exp J M M F Fintype.card D s ∧ ∀ v ≠ «w», g v = 0 := by
+  use ∏ d, «u» • t d, hM.subring.prod_mem Local d ht d
   simp [ hnorm, hu, ← exp_nat_mul]
   intro v hv
   obtain ⟨d⟩ := hk v hv
@@ -106,25 +106,24 @@ theorem factor_mem {y } (hy : «u» • y ∈ M.space) {z } : L.av M «u» z ≤
   rw [smul_sub]
   exact M.space.sub_mem hy <| M.const_mem _ hz
 
-theorem int_mul (hs : Z s) (hu : L.av «u» = exp (-s))
+theorem int_mul (hs : Z s) (hu : L.av «u» = exp J M s)
     {z } : L.av z ≤ 1 → L.av M «u» z ≤ 1 := by
   intro hz
   simp
-  exact (mul_le_of_le_one_left F L.av.nonneg _ <| by simp_all).trans hz
+  exact (mul_le_of_le_one_left eK L.av.nonneg <| by simp_all).trans hz
 
 variable [Costs]
 
 /-- Single-coordinate rescue. -/
 theorem rescue_label {Y } [Finite Y] c (f : «X» → Y)
-    (hs : Z s) (hu : L.av «u» = exp (-s)) {x : Y → L.K}
+    (hs : Z s) (hu : L.av «u» = exp J M s) {x : Y → L.K}
     (hx : Q i L.av F x i ≤ 1) (hsep : Pairwise μ i j L.av (x i - x j) = 1) :
     Body.tap L c f |>.FrameLE F (Leg.power L ν z «u» * x F f z).atSite c
       <| C F Nat.card Y 1 * s := by
-  have : Body.tap .. |>.FrameLE F (Leg.power L <| «u» • x).atSite c
+  have : fee Body.tap FrameLE F (Leg.power L <| «u» • x).atSite c
     <| C F Nat.card Y 1 * s
   apply rescue_of_spikes
   intro «w»
-  
   let := Fintype.ofFinite 
   have : Nonempty Y := .intro «w»
   exact (by simp [Fintype.card_pos] : T F Nat.card Y ℝ - 1 = Fintype.card {v // v ≠ «w»}) ▸ spike
@@ -139,7 +138,7 @@ theorem rescue_label {Y } [Finite Y] c (f : «X» → Y)
   assumption
 
 /-- Multivariate rescue at the slice's total degree. -/
-theorem rescue_slice c (hs : Z s) (hu : L.av «u» = exp (-s)) {x : Fin m → L.K}
+theorem rescue_slice c (hs : Z s) (hu : L.av «u» = exp J M s) {x : Fin m → L.K}
     (hx : Q i L.av F x i ≤ 1) (hsep : Pairwise μ i j L.av (x i - x j) = 1) «k» :
     Body.tap L c id |>.FrameLE
       S i (Leg.power L fun v : Slice m n «k» => «u» * x F v.val i).atSite c

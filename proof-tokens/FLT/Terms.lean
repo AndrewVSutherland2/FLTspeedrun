@@ -105,3 +105,6 @@ abbrev FnZ (α : Sort*) := α → ℤ
 abbrev TyOn (α : Sort*) := α → Type
 abbrev FnB (α : Sort*) := α → Bool
 abbrev FnP (α : Sort*) := α → Prop
+
+-- A number field, as one class instead of the pair of a field and `NumberField`.
+class abbrev NFld (xa) := Field xa, NumberField xa

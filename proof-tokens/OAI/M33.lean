@@ -110,18 +110,18 @@ theorem pos_ext {i i' : Pos b} (e : ∀ j < b , i.val.testBit j = i'.val.testBit
 def bitEquiv b : Pos b ≃ (Fin b → Bool) :=
   Equiv.ofBijective (μ i j i.val.testBit j.val)
     <| Fintype.bijective_iff_injective_and_card _ |>.mpr
-      ⟨names _ _ e pos_ext μ j hj congrFun e mk j hj, by simp ⟩
+      ⟨J P e pos_ext μ j hj congrFun e mk j hj, by simp ⟩
 def site (s : Scale) : s.pid ≃ Pos s.L := bitEquiv _ |>.symm
 
 theorem site_testBit «p» j hj : (site s «p»).val.testBit j = «p» mk j hj :=
-  congrFun (site s |>.symm_apply_apply «p») mk j hj
+  congrFun F V site s symm_apply_apply «p» mk j hj
 
 theorem xorBit_bit j (i : Pos b) t :
     (xorBit j i).val.testBit t = (i.val.testBit t ^^  (j.val = t)) := by
   simp [xorBit,  Nat.testBit_two_pow]
 
 def slot (s : Scale) h : s.pid × Pos h ≃ Pos B s.L h :=
-  V V site s prodCongr F .refl _ trans finProdFinEquiv K trans finCongr (pow_add ..).symm
+  V V site s prodCongr eK .refl trans finProdFinEquiv K trans finCongr fee pow_add symm
 
 theorem slot_val «p» i :
     (slot s h («p», i)) = X site s «p» val * J B h + i.val := by
@@ -131,13 +131,14 @@ theorem slot_val «p» i :
 def flatten (s : Scale) h : (s.pid → Block h α) ≃ Block B s.L h α :=
   Equiv.curry .. K symm.trans slot .. K arrowCongr .refl _
 
+local notation "L" => slot s h
 theorem flatten_slot (x : s.pid → Block h α) «p» i :
-    flatten s h x W slot s h («p», i) = x «p» i :=
+    flatten s h x F L («p», i) = x «p» i :=
   congrFun G congrFun (fee flatten symm_apply_apply x) «p» i
 variable {σ «w» «k»} {«S» : Signals σ}
 
 theorem bit_slot {«p» } (hp : s.pidCodec.Easy «w» «S» «k» «p») i j :
-    Bit «w» «S» «k» ν x slot s h («p» x, i) |>.val.testBit j := by
+    Bit «w» «S» «k» ν x L («p» x, i) |>.val.testBit j := by
   simp  [slot_val, mul_comm , Nat.testBit_two_pow_mul_add ]
   by_cases hj : j < h
   simp  [ hj]; exact Bit.const _
@@ -160,7 +161,7 @@ def partnerIndex s h (j : Fin <| s.L+h)  : Pos h→ Dir s × Pos h :=
   ν i if hj : j.val < h then (none, xorBit ⟨_, hj⟩ i)
   else (some mk C j.val h by omega, i)
 
-theorem test_all_fin {n } {«R» : Fin n → σ → Prop} (h : Q i Test «w» «S» «k» <| «R» i) :
+theorem test_all_fin {n } {«R» : Fin n → FnP σ} (h : Q i Test «w» «S» «k» <| «R» i) :
     Test «w» «S» M n u «k» ν x Q i «R» i x := by simpa  using Test.all h
 
 theorem fast_pi_fin {c : Codec α} n (h : c.Fast «w» «k») :
@@ -185,19 +186,19 @@ abbrev traceCodec  : Codec α→ Codec N.Trace := ν c pi k blockCodec h c
 
 /-- The mathematically correct trace. -/
 def trace (x : s.pid → Block h α)  : s.pid→ N.Trace :=
-  ν «p» μ t i N.run W flatten s h x t <| slot s h («p», i)
+  ν «p» μ t i N.run W flatten s h x t <| L («p», i)
 
 /-- Owner `p` starts with block `x`. `v` is a neighborhood of traces. -/
 def Check «p»  (x : Block ..) (v : Dir s → N.Trace)  :=
   (Q i v none 0 i = x i) ∧
     R t i let := partnerIndex s h F N.dir t i
       v none t.succ i =
-        N.upd t W slot s h («p», i) W v none t.castSucc i W v this.1 t.castSucc this.2
+        N.upd t F L («p», i) W v none t.castSucc i W v this.1 t.castSucc this.2
 
 theorem trace_check x «p» : N.Check «p» F x «p» <| star F N.trace x «p» := by
   have auxLemma  i j :
-    xorBit j W slot s h («p», i) =
-      slot s h (look «p» (partnerIndex s h j i).1, partnerIndex s h j i |>.2)
+    xorBit j F L («p», i) =
+      L (look «p» (partnerIndex s h j i).1, partnerIndex s h j i |>.2)
   have auxLemma  j :
     site s G s.neighbor «p» j = xorBit j G site s «p»
   apply pos_ext
@@ -216,7 +217,7 @@ theorem trace_check x «p» : N.Check «p» F x «p» <| star F N.trace x «p» 
   exact partner_cross _ i.isLt <| le_of_not_gt hj
   constructor
   intro i
-  change N.run _ 0 W slot s h («p», i) = _
+  change N.run _ 0 F L («p», i) = _
   rw [N.zero, flatten_slot]
   simp_all [ look_none, trace, N.succ]
 
@@ -232,7 +233,7 @@ theorem check_iff x v :
 def last (v : N.Trace)  := v <| Fin.last _
 
 theorem last_trace x «p» i :
-    N.last G N.trace x «p» i = N.output W flatten s h x W slot s h («p», i) := rfl
+    N.last G N.trace x «p» i = N.output W flatten s h x F L («p», i) := rfl
 
 /-! ### Verification costs
 
@@ -251,10 +252,10 @@ theorem fast_trace (hc: c.Fast «w» «k»): N.traceCodec c |>.Fast «w» <| u N
 /-- Cheap update rule (at processor `p`). -/
 def Quick (c : Codec α) «w» «S»  («p» : σ → s.pid) «k» j   :=
   ∀ t i f g, c.Easy «w» «S» «k» f → c.Easy «w» «S» «k» g →
-    c.Easy «w» «S» j ν x N.upd t W slot s h («p» x, i) F f x <| g x
+    c.Easy «w» «S» j ν x N.upd t F L («p» x, i) F f x <| g x
 
 theorem test {«p» x } {v : σ → Dir s → N.Trace} {j } : N.Quick c «w» «S» «p» «k» j →
-    X blockCodec h c Easy «w» «S» «k» x → (Q d N.traceCodec c |>.Easy «w» «S» «k» (v · d)) →
+    X blockCodec h c Easy «w» «S» «k» x → (Q d N.traceCodec c |>.Easy «w» «S» «k» J F v d) →
         Test «w» «S»
     W N.testCost c «k» j ν a N.Check F «p» a F x a <| v a :=
   by
@@ -293,8 +294,8 @@ theorem sorter_eq_iff x : X sorter b α output x = x ↔ Monotone x := by
   intro hx
   rw [sorter_output]
   exact List.ofFn_injective <| sort_perm x |>.eq_of_pairwise'
-    (List.pairwise_ofFn.mpr names _ _ h sort_monotone _ h.le)
-    <| List.pairwise_ofFn.mpr names _ _ h hx h.le
+    (List.pairwise_ofFn.mpr J P h sort_monotone _ h.le)
+    <| List.pairwise_ofFn.mpr J P h hx h.le
 
 theorem sorter_quick {«p» c j}: s.pidCodec.Easy «w» «S» «k» «p» → (R x y c.Easy «w» «S» «k» x →
     c.Easy «w» «S» «k» y →
@@ -304,7 +305,7 @@ theorem sorter_quick {«p» c j}: s.pidCodec.Easy «w» «S» «k» «p» → (R
   let := layers _ |>.get t
   apply (Easy.ite (((bit_slot hp i this.j K eq bit_slot hp i this.a).congr <|
       by simp [Layer.minSel] :
-    Test «w» «S» _ ν a this.minSel W slot s h («p» a, i) ).iff <| P hle hf hg) hf hg K mono by
+    Test «w» «S» _ ν a this.minSel F L («p» a, i) ).iff <| P hle hf hg) hf hg K mono by
       omega).congr
   intro
   change _ = if  _ then min .. else max ..
@@ -312,7 +313,7 @@ theorem sorter_quick {«p» c j}: s.pidCodec.Easy «w» «S» «k» «p» → (R
 
 /-- Local certificate that a distributed array is sorted. -/
 def CheckSorted («p» : s.pid) (x : Block h α) v   :=
-  (sorter ..).Check «p» x v ∧ Q i (sorter ..).last F v none i = x i
+  fee sorter Check «p» x v ∧ Q i fee sorter last F v none i = x i
 
 theorem checkSorted_iff x v :
     (Q «p» CheckSorted «p» F x «p» <| star v «p») ↔
@@ -321,13 +322,12 @@ theorem checkSorted_iff x v :
   rw [forall_and, Net.check_iff, ← sorter_eq_iff]
   apply and_congr_right
   rintro rfl
-  simp  [ look_none, Net.last_trace]
-  simp [funext_iff, ← fee slot forall_congr_right,flatten_slot]
+  simp [look_none, Net.last_trace, funext_iff, ← fee slot forall_congr_right,flatten_slot]
 
 theorem test_sorted {«p» } {x }
-    {v : σ → Dir s → (sorter ..).Trace} {c } {j }
+    {v : σ → Dir s → fee sorter Trace} {c } {j }
     (hu : sorter B s.L h α |>.Quick c «w» «S» «p» «k» j)  : blockCodec h c |>.Easy «w» «S» «k» x→
-    ( Q d sorter .. |>.traceCodec c |>.Easy «w» «S» «k» (v · d)) →
+    ( Q d fee sorter traceCodec c |>.Easy «w» «S» «k» J F v d) →
     Test «w» «S» u B W X sorter B s.L h α testCost c «k» j M J B h u M c.len B B «k» «k»  2
       ν a CheckSorted F «p» a F x a <| v a :=
   μ hx hv Net.test _ hu hx hv K and test_all_fin ν i hv none |>.apply _ |>.apply i |>.eq <|
@@ -368,7 +368,7 @@ def source t  (i : Pos b)  :=
 
 theorem source_test t (i : Pos b) {j }  : j < b→
     (source t i).val.testBit j = (i.val.testBit j ^^  (j < t ∧ Owe i j)) :=
-  ν hj congrFun (bitEquiv b |>.apply_symm_apply _) mk j hj
+  ν hj congrFun eK V bitEquiv b apply_symm_apply mk j hj
 
 theorem source_last (i : Pos b) : source b i = prev i := by
   apply pos_ext
@@ -410,7 +410,7 @@ variable {«p» } (hp : s.pidCodec.Easy «w» «S» «k» «p»)
 include hp
 
 theorem test_owe i t :
-    Test «w» «S» M t B «k» 2 ν a Owe W slot s h («p» a, i) t := by
+    Test «w» «S» M t B «k» 2 ν a Owe F L («p» a, i) t := by
   have hm (j : Fin t) := bit_slot hp i j.val K eq Bit.const («k» := 0) false
   exact test_all_fin hm |>.congr ν a ⟨names e j hj e mk j hj, μ e j e _ j.isLt⟩
 
@@ -421,7 +421,7 @@ theorem shift_quick c :
   exact Easy.ite (test_owe hp .. K mono Nat.mul_le_mul_right _ t.isLt.le) hg hf
 
 theorem test_slot_zero i :
-    Test «w» «S» M B s.L h B «k» 2 ν a (slot s h («p» a, i)).val = 0 := by
+    Test «w» «S» M B s.L h B «k» 2 ν a (L («p» a, i)).val = 0 := by
   refine test_owe hp i _ |>.congr ν a ⟨ν h' congrArg Fin.val <| pos_ext (i' := 0) J, J⟩
   intro j hj
   exact h' j hj ▸ Nat.zero_testBit _ |>.symm
@@ -478,9 +478,9 @@ namespace Letter
 def rank  := toLex (addrCodec s |>.encNat l.addr, amtCodec s |>.encNat l.amt)
 
 instance : LinearOrder <| Letter s :=
-  LinearOrder.lift' rank names _ _ h let := Prod.mk.inj  h
+  LinearOrder.lift' rank J P h let := Prod.mk.inj  h
     letterEquiv s K injective Prod.ext
-      (addrCodec s |>.encNat.injective this.1)
+      F V addrCodec s encNat.injective this.1
       <| amtCodec s |>.encNat.injective this.2
 
 theorem addr_middle {l m n : Letter s} : l ≤ m → m ≤ n → l.addr = n.addr → l.addr = m.addr :=
@@ -504,6 +504,7 @@ def Step i (curr before : Bundle s)  :=
   curr.2.val = curr.1.amt.val + (if Cut i curr.1 before.1 then 0 else before.2.val) ∧
     (Cut i curr.1 before.1 → before.2.val ≤ limit before.1.addr)
 section
+ -- Running
 variable (a : Block F b s F Letter s)
 
 /-- Correct accumulator value on a sorted array. -/
@@ -534,7 +535,7 @@ theorem steps_iff (z : Block ..) :
     (Q i Step i (a i, z i) (a <| prev i, z <| prev i)) ↔
       z = running a ∧ Q d S i charge F a i d ≤ limit d := by
   have auxLemma _ i :
-    X running a i val = (a i).amt.val +
+    X running a i val = V a i amt.val +
       if Cut i F a i p a prev i then 0 else X running a F prev i val
   have auxLemma l  : charge l l.addr = l.amt.val
   simp [charge, postAt_apply]
@@ -564,7 +565,7 @@ theorem steps_iff (z : Block ..) :
     split
     rfl
     next hn =>
-      have : i.val ≠ 0 := (hn <| Or.inl ·)
+      have : i.val ≠ 0 := J w hn Or.inl
       let localVal := prev i
       have : localVal.val = i.val - 1 := ite_eq_right this
       rw [ih _ <| show localVal.val < i.val by omega]
@@ -580,15 +581,17 @@ theorem steps_iff (z : Block ..) :
   let i := (.«mk» _ hl : Pos _)
   use i
   use Or.inr ν h Nat.not_succ_le_self j.val
-    <| hmax i <| Finset.mem_filter.mpr mk F Finset.mem_univ _ this.trans h.symm, this
+    <| hmax i <| Finset.mem_filter.mpr mk eK Finset.mem_univ this.trans h.symm, this
   use 0, Or.inl rfl
   rwa [(Fin.ext <| by simp [prev]; omega : prev 0 = j)]
   simpa  [ total_at_cut a ha hc] using h i |>.2 hc
-  exact Finset.sum_eq_zero (μ j _ charge_eq_zero _ (hd ⟨j, ·⟩)) ▸
-      F Int.natCast_nonneg _
+  exact Finset.sum_eq_zero (Local j charge_eq_zero _ (hd mk j ·)) ▸
+      eK Int.natCast_nonneg
   rintro ⟨rfl, h⟩ i
   use auxLemma ha i, ν hc total_at_cut a ha hc K le.trans h _
 end
+
+ -- Running
 
 /-! ## Certificate -/
 
@@ -606,8 +609,8 @@ def bundle : V sortNet s Trace → AccBlock s → Block F ch s F Bundle s :=
   names t z i (sortNet s |>.last t i, z i)
 
 def Check «p»  (x : CargoBlock s) (v : Dir s → Cert s)  :=
-  let := bundle (v none).1 (v none).2.1
-  V sortNet s Check «p» x (v · |>.1) ∧
+  let := bundle J mk v none (v none).2.1
+  V sortNet s Check «p» x J T v ∧
   V shiftNet s Check «p» this (ν d (v d).2.2) ∧
   Q i Step W slot s _ («p», i) F this i <| shiftNet s |>.last (v none).2.2 i
 variable (x : s.pid → CargoBlock s)
@@ -623,7 +626,7 @@ theorem pass_iff z :
       <| shiftNet s |>.last (shiftNet s |>.trace G message x z «p») i) ↔
       z = totals x ∧ Fits x := by
   have sum d : S i charge G sorted x i d = S «p» S i charge G x «p» i d
-  apply (sorter_sum _ (charge · d)).trans
+  apply (sorter_sum _ J F charge d).trans
   simp [← fee slot sum_comp, Fintype.sum_prod_type,flatten_slot]
   have msg i : flatten s _ G message x z i = (sorted x i, flatten s _ z i)
   obtain ⟨_,rfl⟩ := fee slot surjective i
@@ -639,10 +642,10 @@ theorem pass_iff z :
 theorem check_iff v : (Q «p» Check «p» F x «p» <| star v «p») ↔ v = cert x ∧ Fits x := by
   constructor
   intro h
-  have ht := sortNet s |>.check_iff x (v · |>.1)|>.mp (h · |>.1)
+  have ht := sortNet s |>.check_iff x J T v|>.mp J T h
   let z «p» := v «p»|>.2.1
   have ey «p» : P bundle = message x z «p» :=
-    congrArg (bundle · _) <| congrFun ht «p»
+    congrArg J F bundle _ <| congrFun ht «p»
   have := (shiftNet s |>.check_iff _ ν «p» (v «p»).2.2).mp
     ν «p» ey «p» ▸ (h «p»).2.1
   obtain ⟨ez⟩ := fee pass_iff mp μ «p» i by
@@ -703,13 +706,13 @@ theorem Cargo.fast_cert : certCodec s |>.Fast «w» p s.B peak-gap/30 :=
 end
 variable {σ «w» «k»} {«S» : Signals σ}
 
-theorem digits_limit {d }: V addrCodec s Easy «w» «S» «k» d → Digits «w» «S» u «k» (limit <| d ·) :=
+theorem digits_limit {d }: V addrCodec s Easy «w» «S» «k» d → Digits «w» «S» u «k» J w limit d :=
   μ hd i (V hd w .inl .inr F .inl () congr ν a by cases d a <;> rfl).map ν b b.toNat.testBit i
 
 theorem easy_letter_iff {f } :
     V letterCodec s Easy «w» «S» «k» f ↔
-      V addrCodec s Easy «w» «S» «k» (f · |>.addr) ∧
-      V amtCodec s Easy «w» «S» «k» (f · |>.amt) :=  easy_prod_iff
+      V addrCodec s Easy «w» «S» «k» J V f addr ∧
+      V amtCodec s Easy «w» «S» «k» J V f amt :=  easy_prod_iff
 namespace Cargo
 theorem test_letter_le {f g }: V letterCodec s Easy «w» «S» 1 f → V letterCodec s Easy «w» «S» 1 g →
     Test «w» «S» (s.B <| 10^615) ν a f a ≤ g a :=
@@ -731,12 +734,12 @@ theorem test_step {x y } (hp : s.pidCodec.Easy «w» «S» 1 «p»)
     Test «w» «S» (s.B <| 10^620) ν a Step W slot s _ («p» a, i) F x a <| y a := by
   obtain ⟨xd, xm⟩ := easy_letter_iff.mp hx.fst
   obtain ⟨yd⟩ := easy_letter_iff.mp hy.fst
-  let «C» a := Cut W slot s _ («p» a, i) (x a).1 (y a).1
+  let «C» a := Cut W slot s _ («p» a, i) J mk x a J mk y a
   have : Test «w» «S» (s.B <| 10^615) «C»
   apply test_slot_zero hp i |>.or V xd.eq yd not |>.mono
   diag_bound s [fast_addr s «w» |>.len_le]
   have hbd a : ((x a).1.amt.val + if «C» a then 0 else (y a).2.val).natAbs ≤ J B  u F accBits s
-  apply Int.natAbs_add_le .. |>.trans
+  apply fee Int.natAbs_add_le trans
   rw [pow_succ, mul_two]
   apply Nat.add_le_add
   exact (x a).1.amt.property.trans <| Nat.pow_le_pow_right (by decide) <| Nat.le_add_left ..
@@ -752,7 +755,7 @@ theorem test_step {x y } (hp : s.pidCodec.Easy «w» «S» 1 «p»)
   diag_bound s
 
 theorem test {x : σ → CargoBlock s} {v : σ → Dir s → Cert s} : s.pidCodec.Easy «w» «S» 1 «p» →
-    X blockCodec _ F letterCodec s Easy «w» «S» 1 x → (Q d certCodec s |>.Easy «w» «S» 1 (v · d)) →
+    X blockCodec _ F letterCodec s Easy «w» «S» 1 x → (Q d certCodec s |>.Easy «w» «S» 1 J F v d) →
         Test «w» «S» (s.B <| 10^1020) ν a Check F «p» a
     F x a <| v a :=
   by
@@ -761,8 +764,8 @@ theorem test {x : σ → CargoBlock s} {v : σ → Dir s → Cert s} : s.pidCode
     easy_pi_iff.mpr ν i (hv none K fst.apply Fin.last _).apply i K prod hv none |>.snd.fst.apply i
   have hstep i := test_step hp F this.apply i F (hv none K snd.snd.apply Fin.last _).apply i i
   apply (sortNet s |>.test
-    (sorter_quick hp cap test_letter_le) hx (hv · |>.fst) |>.and <| shiftNet s |>.test
-    G shift_quick hp F bundleCodec s this (hv · |>.snd.snd) |>.and <| test_all_fin hstep).mono
+    (sorter_quick hp cap test_letter_le) hx J V hv fst |>.and <| shiftNet s |>.test
+    G shift_quick hp F bundleCodec s this J V hv snd.snd |>.and <| test_all_fin hstep).mono
   diag_bound s [sort_depth s,  fast_letter s «w» |>.len_le, fast_bundle s «w» |>.len_le]
 end Cargo
 end
@@ -806,9 +809,10 @@ variable {s} («u» : Packet s)
 abbrev Packet.body := «u».1
 abbrev Packet.script := «u».2
 end
-abbrev packetCodec : Codec <| Packet s := payloadCodec s K prod scriptCodec s
-instance : Finite <| Packet s := packetCodec s |>.finite_dom
-instance : LinearOrder <| Packet s := packetCodec s |>.order
+local notation "L" => Packet s
+abbrev packetCodec : Codec <| L := payloadCodec s K prod scriptCodec s
+instance : Finite <| L := packetCodec s |>.finite_dom
+instance : LinearOrder <| L := packetCodec s |>.order
 
 theorem fast_payload «w» : payloadCodec s |>.Fast «w» p s.B 10^615 :=
   let := fast_label .. K prod fast_signed 0 K prod fast_pi_fin _ <| fast_box .. K prod
@@ -816,7 +820,7 @@ theorem fast_payload «w» : payloadCodec s |>.Fast «w» p s.B 10^615 :=
   this.mono <| by diag_bound s
 
 theorem fast_packet «w» : packetCodec s |>.Fast «w» p s.B 10^710 :=
-  fee fast_payload prod (fast_pi_fin _ <| fast_word_fin ..) |>.mono <| by diag_bound s
+  fee fast_payload prod (fast_pi_fin _ <| fast_word_fin ..) K mono by diag_bound s
 
 theorem fast_data «w» : dataCodec s |>.Fast «w» p s.B 10^620 :=
   by
@@ -824,7 +828,7 @@ theorem fast_data «w» : dataCodec s |>.Fast «w» p s.B 10^620 :=
   diag_bound s
 def requests := JointPairs.count F dataCodec s <| testBudget s
 
-theorem requests_le : requests s ≤ s.B (10^710) := by
+theorem requests_le : requests s ≤ s.B J G 10 710 := by
   rw [requests, JointPairs.count_eq]
   diag_bound s [fast_data s 0 |>.len_le]
 
@@ -841,7 +845,7 @@ theorem pow_qh : 2 ^ qh s = s.B C peak  J C gap 10 := s.B_eq _ |>.symm
 /-- One exterior (+ many ordinary) slots per site. -/
 abbrev Seat := Option p Pos qh s
 theorem seat_card : Fintype.card F Seat s = s.B C peak J C gap 10 + 1 := by simp [ pow_qh]
-abbrev Plan := Seat s → Packet s
+abbrev Plan := Seat s → L
 abbrev Plans := s.pid → Plan s
 abbrev planCodec : Codec <| Plan s := pi k packetCodec s
 
@@ -852,14 +856,14 @@ theorem fast_plan «w» : planCodec s |>.Fast «w» p s.B peak-gap/15 :=
   diag_bound s
 variable {s}
 
-def request : Option s.Header → Packet s → w Fin requests s → s.pid :=
+def request : Option s.Header → L → w Fin requests s → s.pid :=
   μ h «u» JointPairs.request F width_le s (h, u.body) u.script
 
 def Allowed (x : s.Input) h «u»   :=
   Q i x W request h «u» i
 
  
-def notesAmt (t : Notes s) b   := S j postAt (t j).1 (t j).2.val b
+def notesAmt (t : Notes s) b   := S j postAt J mk t j (t j).2.val b
 def header : s.Input → s.Pin → s.pid → s.Header := names x i «p» («p», x «p», i)
 
 def tag (h : s.Header) : Seat s → Option s.Header
@@ -867,10 +871,10 @@ def tag (h : s.Header) : Seat s → Option s.Header
   | some _ => none
 
 /-- The ordinary packets. -/
-def ordinary : Plan s → Block F qh s F Packet s := μ «u» j «u»  j
+def ordinary : Plan s → Block F qh s L := μ «u» j «u»  j
 variable (v : Plans s)
 def queue := flatten s _ <| ordinary ∘ v
-def weight («u» : Plan s)  := ∏ a, («u» a).body.wt.val
+def weight («u» : Plan s)  := ∏ a, V «u» a body.wt.val
 def weights := ∏ «p», weight F v «p»
 section
 variable (x ) (i : s.Pin)
@@ -888,10 +892,10 @@ def score := ∑ᶠ v : {v // Admissible x i v}, weights v.val
 end
 
 theorem weight_abs («u» : Plan s) : |weight «u»| ≤ 1 := by
-  apply map_prod absHom («u» · |>.body.wt.val) Finset.univ |>.le.trans
+  apply map_prod absHom J V «u» body.wt.val Finset.univ |>.le.trans
   apply Finset.prod_le_one₀ cap abs_nonneg _
   intro a _
-  change |(«u» a).body.wt.val| ≤ 1
+  change |V «u» a body.wt.val| ≤ 1
   grind
 
 /-! ## Casting admissibility (except sorting) as cargo -/
@@ -905,8 +909,8 @@ def credit : Amt s := by
 abbrev Posts s := Fin F noteSlots s ⊕ Fin F requests s
 
 /-- Notes and requests. -/
-def post (t : Option s.Header) («u» : Packet s) : Posts s → Letter s
-  | .inl j => mk F .inl (u.body.notes j).1 u.body.notes j |>.2
+def post (t : Option s.Header) («u» : L) : Posts s → Letter s
+  | .inl j => mk F .inl J mk u.body.notes j u.body.notes j |>.2
   | .inr j => mk F .inr W request t «u» j oneAmt
 
 /-- If our input bit is true, credit it enough to pay for any requests. -/
@@ -961,7 +965,7 @@ theorem balance_pid q :
   congr
   simp [give, header, charge, postAt_apply]
   split_ifs with h <;> simp [h, credit, zeroAmt]
-  rw [show (hits ..).card = ∑ _ ∈ hits x i v q, T 1 ℤ by simp, hits, Finset.sum_filter]
+  rw [show fee hits card = ∑ _ ∈ hits x i v q, T 1 ℤ by simp, hits, Finset.sum_filter]
   simp [Fintype.sum_prod_type, post, charge, postAt_apply,  -Finset.sum_boole]
   rfl
 
@@ -1021,7 +1025,7 @@ theorem digits_weight: V planCodec s Easy «w» «S» 0 «u» → Digits «w» �
   by
   intro hu
   have hw j := hu.apply j |>.fst.snd.fst.signed_val
-  apply (Digits.prod_sign Finset.univ (μ j _ hw j)
+  apply (Digits.prod_sign Finset.univ (Local j hw j)
     names j _ a fee «u» body.wt.property).mono
   simp
   diag_bound s
@@ -1031,7 +1035,8 @@ variable (s : Scale)
 
 /-! ## Computing the score by a local check with state  -/
 
-abbrev queueNet := sorter B s.L F qh s <| Packet s
+local notation "L" => B s.L F qh s
+abbrev queueNet := sorter L <| Packet s
 abbrev State := Plan s × V queueNet s Trace × Cargo.Cert s
 
 abbrev stateCodec : Codec <| State s :=
@@ -1043,21 +1048,21 @@ variable {s}
 
 /-- Site compatibility. -/
 def Check h  (z : Star s)  :=
-  CheckSorted h.1 F ordinary (z none).1 (ν d (z d).2.1) ∧
-  Cargo.Check h.1 G letters h (z none).1 ν d (z d).2.2
+  CheckSorted h.1 F ordinary J mk z none (ν d (z d).2.1) ∧
+  Cargo.Check h.1 G letters h J mk z none ν d (z d).2.2
 
 open Classical in
 def sign (a : Site s)  :=
-  if Check a.1 a.2 then weight (a.2 none).1 else 0
+  if Check a.1 a.2 then weight J mk a.2 none else 0
 abbrev States s := s.pid → State s
 variable (x ) (i : s.Pin)
 def Passed (z : States s)  := Q «p» Check W header x i «p» <| star z «p»
 
 def certify : Plans s → States s :=
-  μ v «p» (v «p», queueNet s |>.trace (ordinary ∘ v) «p», Cargo.cert W cargo x i v «p»)
+  μ v «p» (v «p», queueNet s |>.trace J W ordinary v «p», Cargo.cert W cargo x i v «p»)
 
 theorem passed_iff z :
-    Passed x i z ↔ Admissible x i (Prod.fst ∘ z) ∧ z = certify x i (Prod.fst ∘ z) := by
+    Passed x i z ↔ Admissible x i J W Prod.fst z ∧ z = certify x i J W Prod.fst z := by
   simp [admissible_iff, Passed,Check, forall_and]
   change (Q «p» CheckSorted «p» _ <| star (ν «p» (z «p»).2.1) «p») ∧
     (Q «p» Cargo.Check «p» _ <| star (ν «p» (z «p»).2.2) «p») ↔ _
@@ -1068,7 +1073,7 @@ theorem passed_iff z :
   rintro ⟨⟨h, h'⟩, e⟩
   use mk G congrArg (μ t «p» (t «p»).2.1) e h, congrArg (μ t «p» (t «p»).2.2) e, h'
 
-theorem transport {α β : Type} [Finite α] [Finite β] {f : α → ℤ} {g : β → ℤ}
+theorem transport {α β : Type} [Finite α] [Finite β] {f : FnZ α} {g : FnZ β}
     e : Function.Injective e → (Q a g F e a = f a) → (Q b g b ≠ 0 → b ∈ Set.range e) →
         ∑ᶠ b, g b = ∑ᶠ a, f a :=
   by
@@ -1096,12 +1101,12 @@ theorem digits_sign : Digits «w» V siteCodec s src (s.B <| 10^1100) sign := by
     apply (test_sorted
       (sorter_quick (c := packetCodec s) hu.fst.fst cap Easy.order_le) F (ν hu easy_pi_iff.mpr ν j
           hu.apply _) this
-      (hu.snd.apply · |>.snd.fst) K and Cargo.test
+      J V hu.snd.apply snd.fst K and Cargo.test
       w hu.fst.fst.mono Nat.zero_le _ G easy_letters hu.fst this
       ν d hu.snd.apply d K snd.snd.mono Nat.zero_le _).mono
-    diag_bound s [sorter_depth B s.L F qh s <| Packet s, fast_packet s «w» |>.len_le] : Test «w»
+    diag_bound s [sorter_depth L <| Packet s, fast_packet s «w» |>.len_le] : Test «w»
         this.src (s.B <| 10^1030) ..)
-    F digits_weight V (Easy.id  this).snd.apply none fst
+    F digits_weight V V Easy.id this snd.apply none fst
     <| .const («k» := 0) 0).mono
   diag_bound s
 end
@@ -1142,7 +1147,7 @@ theorem easy_decode s «w» : siteCodec s |>.Easy «w» F s.invocCodec.ofFn enco
   exact this.snd.apply ⟨0, s.L_pos⟩ _ |>.congr k pair_index ..
   exact fee this.snd.apply congr k pair_rev_index ..
 def emptyWire (s : Scale) : s.Wiring := ⟨k cap false, k cap rfl⟩
-def normal : s.Invoc → ℤ := Function.extend encode sign k 0
+def normal : FnZ s.Invoc := Function.extend encode sign k 0
 
 open Classical in
 def verifier s : Host s :=
@@ -1207,7 +1212,7 @@ theorem verifier_count x i :
       (header x i «p», star W certify x i w.val «p»))
   intro v
   have := (passed_iff x i <| certify x i v.val).mpr mk v.property rfl
-  exact Finset.prod_congr rfl μ «p» _ inj.extend_apply sign _ (header ..,
+  exact Finset.prod_congr rfl Local «p» inj.extend_apply sign _ (header ..,
       star _ «p») K trans ite_eq_left <| this «p»
   intro c hc
   have this «p» : E y pack y = c.val «p» ∧ Check ..
@@ -1294,11 +1299,10 @@ def notes : σ → Notes s := μ a j (S.box <| r.dst j a,
     mk _ r.small j a K trans Nat.pow_le_pow_right (by decide) <| by diag_bound s)
 
 theorem notes_box a c : notesAmt G S.notes r a F S.box c = q a c := by
-  have : Function.Injective S.box := names _ _ h patch_injective _ <| congrArg Prod.snd h
+  have : Function.Injective S.box := J P h patch_injective _ <| congrArg Prod.snd h
   rw [r.apply]
-  apply Finset.sum_congr rfl
-  intro _ _
-  exact @if_congr _ _ _ eK Classical.propDecidable eK Classical.propDecidable  _ _ _ _
+  exact Finset.sum_congr rfl k k @if_congr _ _ _ eK Classical.propDecidable eK
+      Classical.propDecidable  _ _ _ _
     this.eq_iff rfl rfl
 
 theorem easy_notes : notesCodec s |>.Easy F arityGate s D (s.B <| 10^615) <| S.notes r := by
@@ -1313,9 +1317,9 @@ theorem easy_notes : notesCodec s |>.Easy F arityGate s D (s.B <| 10^615) <| S.n
   apply r.amount_easy j |>.mono
   diag_bound s
 
-def fromHeader  : s.Header→ A.Public → ℤ :=
+def fromHeader  : s.Header→ FnZ A.Public :=
   ν h let : ℤ := h.2.2.1.val
-  Sum.elim G A.extCharge h.1 h.2.1 <| once s (extra (-A.cap) this <| -this) h.1
+  Sum.elim G A.extCharge h.1 h.2.1 <| once s (extra J M A.cap this <| -this) h.1
 
 def rowEm : S.publicCodec.Emissions F arityGate s S.data.row.src F noteSlots s
     A.publicRow p Fin noteSlots s := by
@@ -1419,7 +1423,7 @@ theorem ord_injective : Function.Injective J.ord := by
   tauto
   tauto
   exact congrArg some <| patch_injective _ <| congrArg Payload.label this
-abbrev Tape (A : Soup s) := Block B s.L F qh s <| Option A.Row
+abbrev Tape (A : Soup s) := Block L <| Option A.Row
 
 def plans : s.Pin → Tape A → Plans s := names i a «p» fun
     | none => J.ext <| header J.input i «p»
@@ -1447,7 +1451,7 @@ theorem prod_plans {«M»: Type} [CommMonoid «M»] (f: Payload s → «M») :
     ← fee slot prod_comp ,
     Fintype.prod_prod_type]
   apply P congrArg₂ rfl
-  refine Finset.prod_congr rfl μ «p» _ Finset.prod_congr rfl μ j _ J
+  refine Finset.prod_congr rfl Local «p» Finset.prod_congr rfl Local j J
   change f eK S.padded  = _
   cases a _
   assumption
@@ -1461,13 +1465,13 @@ theorem box_plans c :
   congr 1
   apply Eq.trans _ (map_multiset_sum Res Pi.evalAddMonoidHom <| contents a |>.map A.publicRow).symm
   simp
-  exact congrArg (V contents a map · |>.sum) <| funext ν r S.notes_box ..
-  exact Finset.sum_congr rfl μ «p» _ S.notes_box ..
+  exact congrArg J V V contents a map sum <| funext ν r S.notes_box ..
+  exact Finset.sum_congr rfl Local «p» S.notes_box ..
 def Pinned m   := A.Valid J.input m ∧ A.exponent m = -i.1.val
 
 theorem admissible_plans :
     Admissible J.input i G J.plans i a ↔
-      Monotone (J.ord ∘ a) ∧ J.Pinned i F contents a := by
+      Monotone J W J.ord a ∧ J.Pinned i F contents a := by
   rw [← J.queue_plans , ← (by
     simp only [box_plans]
     simp only [Soup.publicSum_eq, box, Soup.publicThreshold, Sum.forall,
@@ -1480,7 +1484,6 @@ theorem admissible_plans :
     exact ν ⟨.«mk» .., he⟩  by
       constructor
       assumption
-      
       omega : (Q c S «p» S «k» notesAmt (J.plans i a «p» «k»).body.notes F S.box c ≤
       (S.box c).1.toNat) ↔ J.Pinned ..)]
   use ν h mk h.sorted k h.box _, fun mk hs h =>
@@ -1491,7 +1494,7 @@ theorem admissible_plans :
   by_cases hb : b ∈ Set.range S.box
   obtain ⟨c, rfl⟩ := hb; exact h c
   refine le_trans  F le_of_eq J <| Int.natCast_nonneg _
-  refine Finset.sum_eq_zero μ «p» _ Finset.sum_eq_zero μ «k» _ J
+  refine Finset.sum_eq_zero Local «p» Finset.sum_eq_zero Local «k» J
   cases «k» with
   | none => exact Finset.sum_eq_zero cap ite_eq_right ν h hb mk _ h.symm
   | some  =>
@@ -1502,7 +1505,7 @@ theorem admissible_plans :
 
 /-! ## Matching counts  -/
 
-abbrev Good := {a : Tape A // Monotone (J.ord ∘ a) ∧ J.Pinned i F contents a}
+abbrev Good := {a : Tape A // Monotone J W J.ord a ∧ J.Pinned i F contents a}
 
 theorem score_eq : score J.input i = ∑ᶠ a : J.Good i, A.weights F contents a.val := by
   apply transport ν a mk _ fee J.admissible_plans mpr a.property
@@ -1535,11 +1538,11 @@ theorem score_pinCounts : score J.input i = A.pinCounts J.input i.1.val := by
   exact contents_inj   a.property.1 b.property.1 <| congrArg Subtype.val e
   exact ν a ite_eq_left a.property.2.2
   rintro ⟨m, hm⟩ hn
-  have : m.card ≤ Fintype.card F Pos B s.L F qh s
+  have : m.card ≤ Fintype.card F Pos L
   rw [Fintype.card_fin, pow_add, pow_qh]
   exact hm.size.trans S.small
   obtain ⟨a, ha, rfl⟩ := exists_contents_eq m this
-  exact .intro ⟨a, ha, hm, of_not_not (hn <| ite_eq_right ·)⟩ rfl
+  exact .intro ⟨a, ha, hm, of_not_not J w hn ite_eq_right⟩ rfl
 end Session
 end Sim
 

@@ -9,7 +9,7 @@ namespace OAI.NumberTheory.Beal.Cyclic.Fiber
 open Real Shape
 
 variable {U «V» m}
-def «ν» : Nat.Primes → ℕ → ℝ := μ «p» U U.factorization p.val
+def «ν» : Nat.Primes → FnR ℕ := μ «p» U U.factorization p.val
 
 lemma pays_int «p» (pos: OVal U) {«X»: ℤ}: X.natAbs = U → «ν» «p» U = 0 ∨ (4:) ≤ «ν» «p» U →
     Pays T «X» F PadicAlgCl p.val G «ν» «p» U :=
@@ -28,7 +28,7 @@ half the log height plus a constant, against the stronger local slope. -/
 theorem fermat_bound (global : Global Shape.Local)
     {a b c}: OVal a → OVal b → (a^m K Coprime b^m) → c^m = a^m + b^m → 5 ≤ m → c^m < J B 75 := by
   have auxLemma «p» U {«k» } (h : «k» ≤ m) :
-    «ν» «p» (U^m) = 0 ∨ «k» ≤ «ν» «p» (U^m)
+    «ν» «p» J G U m = 0 ∨ «k» ≤ «ν» «p» J G U m
   simp only [«ν», Nat.factorization_pow, Finsupp.smul_apply]
   by_cases h0 : U.factorization p.val = 0
   simp_all

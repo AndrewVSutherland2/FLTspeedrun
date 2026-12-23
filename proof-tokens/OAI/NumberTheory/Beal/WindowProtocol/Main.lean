@@ -6,7 +6,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss.Zoom
 open Cone WindowPrice OAI.NumberTheory.Transcendence.Arith Asymptotic Filter 
   BigOperators
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
   {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
   {e : «K» →+* «F»} {«S» : System e} («Z» : Zoom «S»)
   {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»}
@@ -35,10 +35,11 @@ lemma covary e (L : ScaledModel v κ) (a : Arena «F» L.B)
 
 variable (hs : S.Valid)
 include hs
+local notation "L" => P P P.frozen_eq _ hs
 lemma ice_net v (hh : OVal h) δ :
     Tracks (ν «T» P.frozen h δ 0 true «Z» «T» - P.frozen h δ 0 false «Z» «T»)
       <| P.cost F Z.coldLab v δ := by
-  rw [P P P.frozen_eq _ hs , P P P.frozen_eq _ hs ]
+  rw [L , L ]
   exact net «P» e F Z.coldLab v S.arena rfl (ν «k» S.generic_lab _)
     _ ⟨1, one_pos, k one_mul _ |>.symm⟩ hh δ
 
@@ -58,7 +59,7 @@ lemma ice v δ β :
     Tracks (ν «T» P.frozen 1 δ β true «Z» «T» - bench «Z» «P» v «T»)
       <| P.cost F Z.coldLab v δ - P.correction v 0 β := by
   intro ε hε
-  rw [P P P.frozen_eq _ hs ]
+  rw [L ]
   filter_upwards [P.near_bid e v 0 one_pos δ β hε] with «T» ht
   exact ht true F Z.coldLab v _
     ⟨1, one_pos, k one_mul _ |>.symm⟩ S.arena rfl ν «k» S.generic_lab _
@@ -118,14 +119,14 @@ theorem sheet v₀ {«V» } (hc : P.Covered «V») hk :
   obtain ⟨«T», hp, h₀, hv,
       hσ⟩ :=
       (P.eventually_payable «Z» v₀ hs K and ice₀ «Z» «P» hs v₀ 0 _ this K and (V.eventually_all.mpr
-      μ v _ melt «Z» «P» hs v₀ v hk 0 this).and
+      Local v melt «Z» «P» hs v₀ v hk 0 this).and
       <| eventually_all.mpr ν σ ice «Z» «P» hs v₀ _ W P.beta κ α σ _ this).exists
   let (b : ℝ) : Fintype <| P.Assign b := Fintype.ofFinite _
   simpa  [g, Mean.add, Mean.sub,
       Finset.expect_add_distrib] using PowerPrice.pf «Z» _ _ hs P.weight_pos hp
     F P.tends_log_card.comp tendsto_natCast_atTop_atTop
     (k P.rms_rig ..) «V» hk α (μ v z g v z - ε)
-    μ v _ by
+    Local v by
       obtain ⟨«M»,h⟩ := P.bounded ..
       exact (Mean.Bdd.const _ |>.sub ⟨«M»,k h _⟩ |>.add <| .const _).sub <| .const _
     names v h z by

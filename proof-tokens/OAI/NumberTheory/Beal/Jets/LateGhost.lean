@@ -66,13 +66,13 @@ lemma ker_late :
   exact dvd_mul_of_dvd_left G pow_dvd_pow _ F le_of_not_gt hi _
 
 /-- m-th ghost, from length n over R/p into R/p^n. -/
-def late : «W» «p» n G Red «p» «R» →+* Red («p»^n) «R» :=
-  RingHom.liftOfSurjective (map _ |>.comp _)
-    w X map_surj _ F Red.surj _ comp trunc_surjective h
+def late : «W» «p» n G Red «p» «R» →+* Red J G «p» n «R» :=
+  RingHom.liftOfSurjective eK V map _ comp
+    w X map_surj _ eK Red.surj comp trunc_surjective h
     mk _ ker_late h
 
 lemma late_trunc  (x : «W» «p» u m «R») :
-    late h G map F Red.mk «p» G trunc h x = Red.mk («p»^n) F ghost x :=
+    late h G map F Red.mk «p» G trunc h x = Red.mk J G «p» n F ghost x :=
   RingHom.liftOfSurjective_comp_apply ..
 
 lemma late_teich (x : «R») :

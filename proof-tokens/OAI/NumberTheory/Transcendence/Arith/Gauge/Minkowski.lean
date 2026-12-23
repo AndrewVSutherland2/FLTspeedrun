@@ -13,7 +13,7 @@ namespace OAI.NumberTheory.Transcendence.Arith.Gauge
 section
 open Real Filter
   Classical
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
 /-- A cost paid at infinity only. -/
 def arch (v : Place «K») (c : ℝ)  := if v.IsInf then c else 0
 variable {v : Place «K»}
@@ -31,17 +31,15 @@ variable {f g : Place «K» → ℝ} {a b}
 section
 variable (hf : Light f)
 include hf
-omit [NumberField «K»] in
 theorem Light.hasFiniteSupport : Function.HasFiniteSupport f := hf
 
-omit [NumberField «K»] in
 theorem Light.eventually : tail v cofinite f v = 0 := hf
 theorem Light.hasMean : HasMean f <| mean f := by tauto
 end
 variable (hf : HasMean f a) (hg : HasMean g b)
 include hf hg in
-theorem HasMean.le (h : Q v f v ≤ g v) : a ≤ b := by
-  exact hf.eq▸ hg.eq▸ finsum_le_finsum F hf.light.hasFiniteSupport.mul_right Place.weight
+theorem HasMean.le (h : Q v f v ≤ g v) : a ≤ b :=
+    hf.eq▸ hg.eq▸ finsum_le_finsum F hf.light.hasFiniteSupport.mul_right Place.weight
     F hg.light.hasFiniteSupport.mul_right Place.weight
     ν v mul_le_mul_of_nonneg_left F h v v.weight_pos.le
 
@@ -89,13 +87,14 @@ open Real
 open Module (Basis finrank)
 open  Classical
 open Filter NumberField
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
 theorem finrank_pos : T 0 ℝ < finrank ℚ «K» := Nat.cast_pos.mpr Module.finrank_pos
 
 open mixedEmbedding MeasureTheory
 
+local notation "L" => |log <| discr «K»| / finrank ℚ «K»
 theorem exists_small_scalar {«R» } : Light «R» → (Q v ¬ v.IsInf → E a v.abv a = exp F «R» v) →
-    |log <| discr «K»| / finrank ℚ «K» + 1 < mean «R» → ∃ a : «K»,
+    L + 1 < mean «R» → ∃ a : «K»,
         a ≠ 0 ∧ Q v v.abv a ≤ exp F «R» v :=
   by
   have auxLemma (f : InfinitePlace «K» → ℝ) :
@@ -125,9 +124,9 @@ theorem exists_small_scalar {«R» } : Light «R» → (Q v ¬ v.IsInf → E a v
       ENNReal.toReal_ofNat, ENNReal.coe_toReal, Real.coe_sqrt, coe_nnnorm, Int.norm_eq_abs]
     rw [ENNReal.toReal_ofReal p Rat.cast_nonneg.mpr FractionalIdeal.absNorm_nonneg _,
       exp_add, exp_add, mixedEmbedding.finrank]
-    refine mul_le_mul (mul_le_mul F le_exp_log _ J (by positivity) <| by positivity)
+    refine mul_le_mul (mul_le_mul eK le_exp_log J (by positivity) <| by positivity)
       J (by positivity) <| by positivity
-    apply (mul_le_of_le_one_left F sqrt_nonneg _
+    apply (mul_le_of_le_one_left eK sqrt_nonneg
       <| pow_le_one₀ (by norm_num) <| by norm_num).trans
     refine le_exp_log _ K trans exp_le_exp.mpr J
     rw [log_sqrt <| abs_nonneg _, log_abs]
@@ -147,9 +146,9 @@ theorem exists_small_scalar {«R» } : Light «R» → (Q v ¬ v.IsInf → E a v
       exact this.trans p Place.finsum_split hR.hasFiniteSupport.mul_right _ : localVal
           * mean «R» = S «w» w.mult * «R» F .inf «w» +
         ∑ᶠ «w» : FinPlace «K», w.deg * «R» ..) -
-      mul_div_cancel₀ |log _| this.ne' : (minkowskiBound ..).toReal <
+      mul_div_cancel₀ |log _| this.ne' : fee minkowskiBound toReal <
       (volume <| convexBodyLT «K» ν «w» V exp w «R» .inf «w» toNNReal).toReal).not_ge <|
-        ENNReal.toReal_mono (minkowskiBound_lt_top ..).ne he
+        ENNReal.toReal_mono fee minkowskiBound_lt_top ne he
   use x, hx0
   rintro («w» | «w»)
   exact le_trans V hx' «w» le X Real.coe_toNNReal _ V exp_pos _ le le
@@ -161,7 +160,7 @@ variable («K»)
 def spanLoss :=
   log <| ⨆ «w» : InfinitePlace «K», S i «w» G integralBasis «K» i
 def fieldLoss :=
-  2 + |log <| discr «K»| / finrank ℚ «K» + spanLoss «K»
+  2 + L + spanLoss «K»
 end
 
 /-- Extend a finite-place budget by zero at infinity. -/
@@ -196,7 +195,7 @@ theorem grid c {s } : Z s → ∃ x y , x ≠ 0 ∧ IsIntegral ℤ x ∧ IsInteg
   intro hs
   let b := integralBasis «K»
   let I := Module.Free.ChooseBasisIndex ℤ <| 𝓞 «K»
-  let z («u» : I → ℤ) := S i T F «u» i ℚ • b i
+  let z («u» : FnZ I) := S i T F «u» i ℚ • b i
   have repr «u» i : b.repr F z «u» i = «u» i := congrFun eK b.repr_sum_self  i
   have int «u» : IsIntegral ℤ <| z «u»
   apply IsIntegral.sum
@@ -231,7 +230,7 @@ theorem grid c {s } : Z s → ∃ x y , x ≠ 0 ∧ IsIntegral ℤ x ∧ IsInteg
   intro h
   apply ne
   funext i
-  simpa [repr, v, Fin.ext_iff] using congrArg (b.repr · i) <| sub_eq_zero.mp h
+  simpa [repr, v, Fin.ext_iff] using congrArg J F b.repr i <| sub_eq_zero.mp h
   intro
   rw [map_sub, Finsupp.sub_apply, repr, repr]
   push_cast
@@ -252,7 +251,7 @@ theorem grid c {s } : Z s → ∃ x y , x ≠ 0 ∧ IsIntegral ℤ x ∧ IsInteg
   rw [← abs_of_nonneg <| Nat.cast_nonneg (α := ℝ) this, ← abs_mul]
   convert (by
     rw [abs_sub_le_iff]
-    have := congrArg (Nat.cast : ℕ → ℝ) <| congrArg Fin.val <| congrFun e i
+    have := congrArg (Nat.cast : FnR ℕ) <| congrArg Fin.val <| congrFun e i
     constructor <;> linarith [h «u»,h t,«k» «u»,«k» t] : |g «u» i - g t i| ≤ 1)
   unfold g Int.fract
   ring

@@ -16,15 +16,17 @@ structure Ready (c : Challenge «K» ι) (A : ℝ) (r : Batch)  where
     c.price c.T - 3/4 ≤ C 1 r.h ^ Fintype.card ι * C F c.price c.T J C 1 2
 
 variable {c : Challenge «K» ι} {A r b}
+local notation "L" => c.price c.T
+local notation "receipt" => N r b
 /-- Microscopic prices on a regularized stencil, with small mean error. -/
 lemma Ready.frame (ok : Ready c A r)
     {«X» } [MetricSpace «X»] [Space «X»] {«p» : Price ..} (e : p.d = dist)
     {a } (near : c.Near <| p.pull a)
-    (D : Frame c.v r b W tol c.v c.allowance r.h «X») : D.F = a ∘ far r → ∃ err : _ → ℝ,
+    (D : Frame c.v r b W tol c.v c.allowance r.h «X») : D.F = a ∘ far r → ∃ err : FnR _,
         (Q x Z err x) ∧
       𝔼 x ∈ grid ι D.m, err x ≤ 1/2 ∧
-      Q x c.price c.T ≤ N r b * p.pull G stencil D.g x c.T + err x ∧
-        J Local «W» c.L N r b * p.pull G stencil D.g x «W» ≤ c.price «W» + err x := by
+      Q x L ≤ receipt * p.pull G stencil D.g x c.T + err x ∧
+        J Local «W» c.L receipt * p.pull G stencil D.g x «W» ≤ c.price «W» + err x := by
   intro hF
   use (1/4 + D.bill · * A), ν x add_nonneg (by norm_num)
     <| mul_nonneg F D.bill_nonneg x ok.nn
@@ -32,7 +34,7 @@ lemma Ready.frame (ok : Ready c A r)
   rw [expect_add_distrib, expect_const <| grid_nonempty D.m_pos, ← expect_mul]
   linarith  [mul_le_mul_of_nonneg_right D.bill_avg ok.nn |>.trans ok.small]
   intro x
-  let q := p.scale G N r b <| by positivity
+  let q := p.scale receipt <| by positivity
   let f := stencil D.g x
   let g := D.y x
   -- Price upper bounds for the chord positions.
@@ -47,9 +49,9 @@ lemma Ready.frame (ok : Ready c A r)
   simp_rw [d]
   exact mul_le_mul_of_nonneg_right F D.loss_le_bill x ok.nn
   constructor
-  change c.price c.T ≤ q.pull f c.T + _
+  change L ≤ q.pull f c.T + _
   rcases le_total _ <| c.η^2 with small|big
-  have : c.price c.T - 1/8 ≤ q.pull g c.T
+  have : L - 1/8 ≤ q.pull g c.T
   apply P c.cert up
   intro i j
   rw [Price.d_pull, d]
@@ -69,18 +71,19 @@ lemma tiles_real r b : # G grid ι G N r b = N r b * T W «J» ι r b ℝ := by
   rw [← Fintype.card_coe]
   exact_mod_cast tiles ..
 
+local notation "names" => «J» ι r b
 lemma Ready.lower (ok : Ready c A r) (q : Price «K» <| Sites ..) (h : c.Near <| q.pull Sum.inl) :
-    «J» ι r b * C B w baseline c.ref r F c.price c.T 1 ≤
-      q (scaffold ..).obj + ∑ x : Tile .., q (device «K» ι r b |>.place x c.T) := by
+    names * C B w baseline c.ref r L 1 ≤
+      q fee scaffold obj + ∑ x : Tile .., q (device «K» ι r b |>.place x c.T) := by
   have auxLemma _ _ : w c.Near q.pull Sum.inl →
-    q (scaffold ..).obj ≤
-      «J» ι r b * B w baseline q.pull Sum.inl F c.price c.T → «J» ι r b * C F c.price c.T J C 3 4 ≤
+    q fee scaffold obj ≤
+      names * B w baseline q.pull Sum.inl L → names * C L J C 3 4 ≤
       ∑ x : Tile .., q (device «K» ι r b |>.place x c.T)
   have auxLemma  :
     # G grid ι G Cube.core r b =
-      N r b * «J» ι r b * C 1 r.h^Fintype.card ι
+      receipt * names * C 1 r.h^Fintype.card ι
   rw [← tiles_real, card_grid, card_grid, Nat.cast_pow, Nat.cast_pow,
-  ← mul_pow, ← core_div_N .., mul_div_cancel₀ _ <| by exact_mod_cast N_pos .. |>.ne']
+  ← mul_pow, ← core_div_N .., mul_div_cancel₀ _ <| by exact_mod_cast fee N_pos ne']
   intro h cheap
   obtain ⟨«X»,_,_,«p»,a,f,e,rfl⟩: ∃ («X»: Type) (_: MetricSpace «X») (_ : Space «X») («p» : Price
       ..)
@@ -108,7 +111,7 @@ lemma Ready.lower (ok : Ready c A r) (q : Price «K» <| Sites ..) (h : c.Near <
   calc
     _ ≤ «J» .. * (C 1 r.h^Fintype.card ι * (N .. * 𝔼 x ∈ grid .., price x)) :=
       mul_le_mul_of_nonneg_left F ok.core.trans G mul_le_mul_of_nonneg_left (by
-    have := expect_le_expect (s := grid ι D.m) μ x _ good x |>.1
+    have := expect_le_expect (s := grid ι D.m) Local x good x |>.1
     rw [expect_const <| grid_nonempty D.m_pos, expect_add_distrib, ← mul_expect] at this
     exact sub_le_iff_le_add.mpr p this.trans add_le_add le_rfl avg) G pow_nonneg F sub_nonneg.mpr
         r.h_le _ <| by positivity
@@ -118,10 +121,10 @@ lemma Ready.lower (ok : Ready c A r) (q : Price «K» <| Sites ..) (h : c.Near <
     _ ≤ ∑ x ∈ grid .., p.pull _ c.T := smooth.sum e (by rw [hm, core_L]) c.T
     _ = _ := by
       rw [← sum_attach]
-      exact sum_congr rfl μ x _ tile_fill .. |>.symm
+      exact sum_congr rfl Local x fee tile_fill symm
   have := abs_le.mp h.estimate |>.1
   rcases le_total _
-      <| «J» ι .. * B w baseline q.pull Sum.inl F c.price c.T with cheap|expensive
+      <| «J» ι .. * B w baseline q.pull Sum.inl L with cheap|expensive
   apply le_trans _ <| add_le_add F expense_ge q <| auxLemma ok q h cheap
   simpa [← mul_add] using mul_le_mul_of_nonneg_left (by linarith  ) <| by positivity
   refine le_add_of_le_of_nonneg G le_trans J expensive <| sum_nonneg cap q.nonneg _
@@ -141,7 +144,7 @@ lemma Ready.good (ok : Ready c A r) b : Good F c.outline r c.v c.T c.L <| device
     obtain ⟨D, hm, hF, smooth⟩ := h.net e |>.upper b c.allowance_nonneg
     obtain ⟨err, nn, avg, good⟩ := ok.frame e h D hF
     let : B' ⊕ Hidden ι r b → «X» := Sum.elim «k» ν x D.g x.val
-    use p.pull this, Price.pull_comp .. |>.symm
+    use p.pull this, fee Price.pull_comp symm
     rw [(by
       rw [← Price.pull_comp]
       congr 1
@@ -150,7 +153,7 @@ lemma Ready.good (ok : Ready c A r) b : Good F c.outline r c.v c.T c.L <| device
     refine ⟨J, ν x err x.val, ν x nn _, J, J⟩
     refine smooth.expense e K trans mul_le_mul_of_nonneg_left J <| by positivity
     linarith  [abs_le.mp h.estimate ]
-    apply le_trans (sum_attach ..).le
+    apply le_trans fee sum_attach le
     rw [← tiles_real, ← hm, ← card_mul_expect]
     apply mul_le_of_le_one_right _ p avg.trans by norm_num
     positivity
@@ -164,18 +167,18 @@ lemma wins (c : Challenge «K» ι) : c.Won := by
   let := max (∑ «W» ∈ c.L, m «W») <| c.price c.T / c.η^2
   let «fee» h := Frame.billBound c.v W tol c.v c.allowance h * this
   let floor h := C 1 h ^ Fintype.card ι * C F c.price c.T J C 1 2
-  have lim (f : ℝ → ℝ) (hf : Continuous f)  :=
+  have lim (f : FnR ℝ) (hf : Continuous f)  :=
     hf.tendsto _ |>.comp Batch.tendsto_h
   obtain ⟨«k», hs, hc⟩ := (((lim «fee» <| by unfold «fee» tol; fun_prop).eventually
     p ge_mem_nhds show «fee» 0 < 1/4 by rw [(by simp [«fee», tol,
       Frame.billBound_zero] : «fee» 0 = 0)]; norm_num).and
-    <| (lim floor <| by fun_prop) <| le_mem_nhds (by simp [floor]; norm_num : c.price c.T
+    p (lim floor <| by fun_prop) le_mem_nhds (by simp [floor]; norm_num : c.price c.T
       - 3/4 < floor 0)).exists
   refine ⟨this, _, J, J, J, hs, hc⟩
-  exact (sum_nonneg μ «W» _ nn «W»).trans <| le_max_left ..
+  exact (sum_nonneg Local «W» nn «W»).trans <| le_max_left ..
   intro «X» «p» f g «W» hW
   exact move .. K trans add_le_add le_rfl <| mul_le_mul_of_nonneg_left
-    F X single_le_sum (μ x _ nn x) hW trans Res le_max_left
+    F X single_le_sum (Local x nn x) hW trans Res le_max_left
     <| sum_nonneg cap p.d_nonneg ..
   rw [← div_le_iff₀' <| pow_pos c.pos _]
   grind
@@ -190,8 +193,8 @@ end Challenge
 
 /-- Assembly step: cube amplifier. -/
 theorem of_estimates
-    (ex : ∀ «K» [Field «K»] [NumberField «K»], ∃ «p» : Price «K» Plane, p.d = dist) :
+    (ex : ∀ «K» [NFld «K»], ∃ «p» : Price «K» Plane, p.d = dist) :
     Amplification := by
-  intro «K» _ _
+  intro «K» _
   obtain ⟨H, h⟩ := base <| ex «K»
   use H, h.dist, h.homog, reduction Challenge.wins h

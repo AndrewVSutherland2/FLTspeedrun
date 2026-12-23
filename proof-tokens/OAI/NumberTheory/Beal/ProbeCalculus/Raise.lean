@@ -20,7 +20,7 @@ theorem raise_sup («R» «S» : Read L A) : Z t → («R» ⊔ «S»).raise t =
   intro «W» x _
   rw [World.sees_raise ht, World.sees_sup, World.sees_sup, World.sees_raise ht, World.sees_raise ht]
 
-theorem raise_tap {Y : ι → Type} a (f : J Q i «X»  Y i) : Z t → (tap a f : Read L A).raise t
+theorem raise_tap {Y : TyOn ι} a (f : J Q i «X»  Y i) : Z t → (tap a f : Read L A).raise t
     = raise ⊥ t ⊔ tap B a  F up t f :=
   by
   intro ht

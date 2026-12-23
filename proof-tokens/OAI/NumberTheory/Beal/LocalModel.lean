@@ -57,7 +57,7 @@ theorem mem_O_of_isIntegral  : IsIntegral ℤ x→ x ∈ L.O :=
     G OAI.NumberTheory.Transcendence.Arith.abv_le_one_of_isIntegral L.ultra hx
     hx.tower_top.isAlgebraic
 
-theorem av_le_one (hx : x ∈ L.O) : L.av x ≤ 1 :=  L.O_le_int hx
+theorem av_le_one : x ∈ L.O → L.av x ≤ 1 := ν hx L.O_le_int hx
 theorem av_le_one_of_mem  : x ∈ L.S i→ L.av x ≤ 1 := ν hx L.av_le_one <| L.S_le_O i hx
 theorem eventually_mem_S  : x ∈ L.O→ tail i F U «B» x ∈ L.S i :=
   ν hx L.eventually_mem_S_seq _ k hx
@@ -78,13 +78,14 @@ instance (i ) : Nontrivial <| L.R i :=
 
 /-- Reduction of general elements, outside `S` dummy. -/
 def red i x   :=
-  if h : x ∈ L.S i then L.π i ⟨x, h⟩ else 0
-theorem red_of_mem hx : L.red i x = L.π i mk x hx := dite_eq_left hx
-@[simp] theorem red_coe (x : L.S i) : L.red i x = L.π i x := L.red_of_mem x.property
+  if h : x ∈ L.S i then L.π i mk x h else 0
+local notation "L" => L.red i
+theorem red_of_mem hx : L x = L.π i mk x hx := dite_eq_left hx
+@[simp] theorem red_coe (x : L.S i) : L x = L.π i x := L.red_of_mem x.property
 variable (hx : x ∈ L.S i) (hy : y ∈ L.S i)
 include hx hy in
 theorem red_eq_iff :
-    L.red i x = L.red i y ↔ L.av C x y ≤ L.threshold i := by
+    L x = L y ↔ L.av C x y ≤ L.threshold i := by
   simpa only [L.red_of_mem hx, L.red_of_mem hy] using by
     rw [← sub_eq_zero, ← map_sub]
     exact L.π_eq_zero _
@@ -94,21 +95,21 @@ theorem red_eq_iff :
 @[simp] theorem red_one i : L.red i 1 = 1 :=
   L.red_of_mem _ K trans map_one _
 include hx hy in
-theorem red_add : L.red i B x y = L.red i x + L.red i y := by
+theorem red_add : L B x y = L x + L y := by
   rw [L.red_of_mem , L.red_of_mem , L.red_of_mem ]
   exact map_add F L.π i ⟨x, hx⟩ mk y hy
 
 include hx hy in
-theorem red_mul : L.red i M x y = L.red i x * L.red i y := by
+theorem red_mul : L M x y = L x * L y := by
   rw [L.red_of_mem , L.red_of_mem , L.red_of_mem ]
   exact map_mul F L.π i ⟨x, hx⟩ mk y hy
 
 include hx hy in
-theorem red_sub : L.red i C x y = L.red i x - L.red i y := by
+theorem red_sub : L C x y = L x - L y := by
   rw [L.red_of_mem , L.red_of_mem , L.red_of_mem ]
   exact map_sub F L.π i ⟨x, hx⟩ mk y hy
 
-theorem red_pow (hx : x ∈ L.S i) n : L.red i (x ^ n) = L.red i x ^ n := by
+theorem red_pow (hx : x ∈ L.S i) n : L J G x n = L x ^ n := by
   rw [L.red_of_mem , L.red_of_mem ]
   exact map_pow F L.π i ⟨x, hx⟩ n
 
@@ -124,6 +125,6 @@ theorem lift_aux i x : ∃ y ∈ L.S i, L.red i y = x ∧ (x = 0 → y = 0) := b
 def lift i x   := L.lift_aux i x |>.choose
 theorem lift_mem x : L.lift i x ∈ L.S i := L.lift_aux ..|>.choose_spec.1
 theorem lift_av x : L.av G L.lift i x ≤ 1 := L.av_le_one_of_mem <| L.lift_mem x
-@[simp] theorem red_lift x : L.red i G L.lift i x = x := L.lift_aux ..|>.choose_spec.2.1
-theorem lift_red_sub  : x ∈ L.S i→ L.av C G L.lift i G L.red i x x ≤ L.threshold i :=
+@[simp] theorem red_lift x : L G L.lift i x = x := L.lift_aux ..|>.choose_spec.2.1
+theorem lift_red_sub  : x ∈ L.S i→ L.av C G L.lift i F L x x ≤ L.threshold i :=
   ν hx L.red_eq_iff eK L.lift_mem  hx K mp L.red_lift _

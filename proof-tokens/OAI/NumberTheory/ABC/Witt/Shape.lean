@@ -47,7 +47,7 @@ lemma exact_final : Function.Exact final <| trunc («p» := «p») («R» := «R
   ext j
   simp; split
   rename_i hj; rw [show Fin.last n = j from Fin.ext hj.symm]
-  rw [← show (⟨j, by omega⟩ : Fin n).castLE n.le_succ = j from rfl, ← slot_trunc, hx, slot_zero]
+  rw [← show (mk j by omega : Fin n).castLE n.le_succ = j from rfl, ← slot_trunc, hx, slot_zero]
   rintro ⟨x,rfl⟩
   ext
   rw [slot_trunc, slot_final, Fin.val_castLE, ite_eq_right <| by omega, slot_zero]
@@ -75,7 +75,7 @@ lemma ghost_def (x : «W» «p» ..) :
 lemma ghost_dvd (x : «W» «p» u n «R») : T «p» «R» ∣ base x ^ «p» ^ n - ghost x := by
   rw [ghost_def, Fin.sum_univ_succ, base_apply, Fin.val_zero, pow_zero,
     Nat.sub_zero, one_mul, sub_add_cancel_left, dvd_neg]
-  exact Finset.dvd_sum μ i _ dvd_mul_of_dvd_left G dvd_pow_self _ eK Nat.succ_ne_zero _ 
+  exact Finset.dvd_sum Local i dvd_mul_of_dvd_left G dvd_pow_self _ eK Nat.succ_ne_zero _ 
 
 instance [Finite «R»] : Finite <| «W» «p» n «R» := Finite.of_equiv _ slotEquiv.symm
 
@@ -95,7 +95,7 @@ abbrev shape : Shape where
   coord_map _ _ _ := rfl
   coord_scale := slot_teich_mul
 
-abbrev final_op : Shape.Unary («p»^n) 1 .id <| shape «p»  u n where
+abbrev final_op : Shape.Unary J G «p» n 1 .id <| shape «p»  u n where
   f := final
   map_f := map_final
   f_scale c x := by
@@ -109,7 +109,7 @@ lemma reflects_final : final_op «p» n |>.Reflects := by
   simp
   exact ν x ite_eq_left rfl
 
-abbrev ghost_op : Shape.Unary 1 («p»^n) G shape «p» u n .id where
+abbrev ghost_op : Shape.Unary 1 J G «p» n G shape «p» u n .id where
   f := ghost.toAddMonoidHom
   map_f f x := (by
     simp [ghost_def] : ghost G map f x = f F ghost x).symm

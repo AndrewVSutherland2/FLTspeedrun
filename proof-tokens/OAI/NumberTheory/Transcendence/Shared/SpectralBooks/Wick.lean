@@ -22,7 +22,7 @@ def normal «k» [CommRing «k»] [Algebra «k» «E»] («C» A : α → «E»)
 
 variable («C» A : α → «E») (κ : α → α → «k»)
 def contractions x  (r : List α)  :=
-  ∑ j : Fin r.length, ((-1) ^ j.val * κ x r[j.val]) • normal «k» «C» A F r.eraseIdx j.val
+  ∑ j : Fin r.length, (J M 1 ^ j.val * κ x r[j.val]) • normal «k» «C» A F r.eraseIdx j.val
 theorem contractions_cons x f r :
     contractions «C» A κ x (f :: r) = κ x f • normal «k» «C» A r -
       «C» f * contractions «C» A κ x r +
@@ -38,7 +38,7 @@ theorem contractions_cons x f r :
   intro j 
   have : u V r.eraseIdx j.val length = r.length
   grind
-  have : (-1) ^ r.length = -(-1 : «k») ^ V r.eraseIdx j.val length
+  have : J M 1 ^ r.length = -(-1 : «k») ^ V r.eraseIdx j.val length
   grind
   simp_all [pow_succ,  smul_smul, mul_comm]
 
@@ -77,11 +77,11 @@ def weight {«k» } [CommRing «k»] (κ : α → α → «k») :
   | [], _, _ => 1
   | _ :: _, _, .inl m => weight κ m
   | x :: l, r, .inr mk j m =>
-    (-1) ^ l.length * ((-1) ^ j.val * κ x r[j.val]) * weight κ m
+    J M 1 ^ l.length * (J M 1 ^ j.val * κ x r[j.val]) * weight κ m
 
 /-- Erasing the two fields of a pair preserves the parity of the total length. -/
 theorem residual_sign {«k» } [CommRing «k»] (l r : List α) («p» : Matching l r) :
-    (-1) ^ V residual «p» length = (-1) ^ l.length * (-1 : «k») ^ r.length := by
+    J M 1 ^ V residual «p» length = J M 1 ^ l.length * (-1 : «k») ^ r.length := by
   induction l generalizing r with
   | nil => simp [residual]
   | cons   =>
@@ -100,7 +100,7 @@ def wickSum (κ : α → α → «k») (H : List α → «E») l r   :=
   ∑ «p» : Matching l r, p.weight κ • H p.residual
 theorem wickSum_cons κ (H : List α → «E») x l r :
     wickSum κ H (x :: l) r = wickSum κ (H <| x :: ·) l r +
-      ∑ j : Fin r.length, ((-1) ^ l.length * ((-1 : «k») ^ j.val * κ x r[j.val])) •
+      ∑ j : Fin r.length, (J M 1 ^ l.length * ((-1 : «k») ^ j.val * κ x r[j.val])) •
         wickSum κ H l F r.eraseIdx j.val := by
   unfold wickSum
   change ∑ «p» : Matching .. ⊕ Σ j : Fin r.length, Matching .., _ = _
@@ -110,7 +110,7 @@ theorem wickSum_cons κ (H : List α → «E») x l r :
 variable («C» A : α → «E») (κ : α → α → «k»)
 theorem wickSum_normal_cons x l r :
     wickSum κ (normal «k» «C» A <| x :: ·) l r =
-      «C» x * wickSum κ W normal «k» «C» A l r + ((-1)^l.length * (-1 : «k»)^r.length) •
+      «C» x * wickSum κ W normal «k» «C» A l r + (J M 1^l.length * (-1 : «k»)^r.length) •
         (wickSum κ W normal «k» «C» A l r * A x) := by
   simp only [wickSum, normal, Finset.mul_sum, Finset.sum_mul, Finset.smul_sum,
      Finset.sum_add_distrib, Matching.residual_sign, smul_add, mul_smul_comm, smul_mul_assoc,
@@ -118,16 +118,16 @@ theorem wickSum_normal_cons x l r :
 
 variable (hac : R x y A x * «C» y + «C» y * A x = algebraMap «k» «E» G κ x y)
 include hac
+local notation "L" => normal «k» «C» A
 /-- The finite Wick expansion for two normal products. Each partial matching
 contracts only pairs between the two blocks, and the remaining fields stay
 inside a single normal product in their original order. -/
 theorem normal_mul_normal (haa : R x y A x * A y + A y * A x = 0) l r :
     normal «k» «C» A l * normal «k» «C» A r =
       ∑ «p» : Matching l r, p.weight κ • normal «k» «C» A p.residual := by
-  have auxLemma «C» A (κ : α → α → «k»)
-    (hac : R x y A x * «C» y + «C» y * A x = algebraMap «k» «E» G κ x y)
+  have auxLemma (hac : R x y A x * «C» y + «C» y * A x = algebraMap «k» «E» G κ x y)
     (haa : R x y A x * A y + A y * A x = 0) x r :
-    A x * normal «k» «C» A r = (-1 : «k») ^ r.length • (normal «k» «C» A r * A x) +
+    A x * L                r = (-1 : «k») ^ r.length • (L                r * A x) +
       ∑ j : Fin r.length, (_ ^ j.val * κ x ..) • normal «k» «C» A ..
   change _ = _ + contractions ..
   induction r with
@@ -142,12 +142,12 @@ theorem normal_mul_normal (haa : R x y A x * A y + A y * A x = 0) l r :
   change _ = wickSum ..
   induction l generalizing r with
   | nil =>
-    change 1 * normal .. = ∑ _ : Unit, 1 • normal «k» «C» A r
+    change 1 * normal .. = ∑ _ : Unit, 1 • L                r
     simp
   | cons x l ih =>
     rw [normal, wickSum_cons, wickSum_normal_cons]
     simp_rw [← ih]
-    rw [add_mul, smul_mul_assoc, mul_assoc, mul_assoc, auxLemma «C» A κ hac haa, mul_add,
+    rw [add_mul, smul_mul_assoc, mul_assoc, mul_assoc, auxLemma    hac haa, mul_add,
       smul_add, Finset.mul_sum, Finset.smul_sum,  mul_assoc, add_assoc]
     simp only [mul_smul_comm, smul_smul]
 
@@ -156,9 +156,8 @@ the same list as in the forward expansion, commuting creators instead of annihil
 theorem wickSum_reverse (hcc : R x y «C» x * «C» y + «C» y * «C» x = 0) l r :
     wickSum (μ x y -κ y x) W normal «k» «C» A l r =
       (-1 : «k»)^ M l.length r.length • (normal «k» «C» A r * normal «k» «C» A l) := by
-  have auxLemma (hac : R x y A x * «C» y + «C» y * A x = algebraMap «k» «E» G κ x y)
-    (hcc : R x y «C» x * «C» y + «C» y * «C» x = 0) x r :
-    (-1 : «k») ^ r.length • (normal «k» «C» A r * «C» x) = «C» x * normal «k» «C» A r +
+  have auxLemma x r :
+    (-1 : «k») ^ r.length • (normal «k» «C» A r * «C» x) = «C» x * L r +
       contractions «C» A (μ «u» v -κ v «u») x r
   induction r with
   | nil => simp [normal, contractions]
@@ -175,14 +174,14 @@ theorem wickSum_reverse (hcc : R x y «C» x * «C» y + «C» y * «C» x = 0) 
     abel
   induction l generalizing r with
   | nil =>
-    change ∑ _ : Unit, 1 • normal «k» «C» A r = _
+    change ∑ _ : Unit, 1 • L r = _
     simp [normal]
   | cons x l ih =>
     rw [wickSum_cons, wickSum_normal_cons]
     simp_rw [ih]
     conv_rhs =>
       rw [normal, List.length_cons, Nat.succ_mul, pow_add, mul_add, smul_add, ← mul_assoc,
-        mul_smul, ← smul_mul_assoc, auxLemma hac hcc, add_mul, smul_add,
+        mul_smul, ← smul_mul_assoc, auxLemma  , add_mul, smul_add,
         mul_assoc, ← mul_smul_comm]
     rw [add_right_comm]
     congr 1
@@ -388,12 +387,13 @@ theorem annihilationField_creationField  g :
       P algebraMap W contractionPolynomial N f g :=
   P weighted_mixed_modes w annihilation_mul_creation LaurentPolynomial ℤ ..
 
+local notation "L" => normal F LaurentPolynomial ℤ F creationField N F annihilationField N
 /-- Wick expansion for the actual exterior-algebra operators at finite cutoff. -/
 theorem finite_normal_mul_normal  l r :
-    normal F LaurentPolynomial ℤ F creationField N F annihilationField N l *
-      normal F LaurentPolynomial ℤ F creationField N F annihilationField N r =
+    L l *
+      L r =
       ∑ «p» : Matching l r, p.weight F contractionPolynomial N •
-        normal F LaurentPolynomial ℤ F creationField N F annihilationField N p.residual :=
+        L p.residual :=
   P normal_mul_normal _ F annihilationField_creationField N (μ f g weighted_same_modes _
       (by
         intro i j

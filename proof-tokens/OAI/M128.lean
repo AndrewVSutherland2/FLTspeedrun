@@ -10,7 +10,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ScaledModel
 section
 
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
     {v : OAI.NumberTheory.Transcendence.Arith.FinPlace «K»} {κ}
 
 /-- Total series for the probe calculus in a zoom lab. -/
@@ -20,13 +20,13 @@ end
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile
 
   
-variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ}
+variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ}
   («Z» : ScaledModel v κ)
 
 /-- Radial profile probe (for `Radial a f`). Includes windows and profiles with tails. -/
-def win I («S» : Shape)  : ℝ→ ( ℝ → ℝ) → Probe Z.series I (S.X <| Z.R ·) :=
+def win I («S» : Shape)  : ℝ→ ( FnR ℝ) → Probe Z.series I J w S.X Z.R :=
   μ a f Probe.pack Z.u ν i Z.lab i |>.raster I «S» a (f <| Z.b i * ·)
 
 /-- Radial profile on a subsector, just floor elsewhere. -/
-def view (c : Cut) («S» : Shape)  : ℝ→ ( ℝ → ℝ) →
-    Probe Z.series c.I (S.X <| Z.R ·) := μ a f Z.win c.J «S» a f |>.focus _ <| up a
+def view (c : Cut) («S» : Shape)  : ℝ→ ( FnR ℝ) →
+    Probe Z.series c.I J w S.X Z.R := μ a f Z.win c.J «S» a f |>.focus _ <| up a

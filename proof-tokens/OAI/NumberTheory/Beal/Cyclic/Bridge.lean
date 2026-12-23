@@ -32,7 +32,7 @@ theorem global_of_spectral : SpectralInequality → LocalBridge → Global Shape
   have : IsTotallyComplex «K»
   constructor
   intro v
-  refine ⟨v.embedding, ν hv J, v.mk_embedding⟩
+  refine receipt v.embedding (ν hv J) v.mk_embedding
   exact hw'.map v.embedding K conj_ne RingHom.congr_fun hv w'
   exact field_bound hsi hlb hq htop hy hne hw' (by
     apply f.injective

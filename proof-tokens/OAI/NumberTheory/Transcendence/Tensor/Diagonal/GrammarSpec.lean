@@ -86,7 +86,7 @@ theorem Valid.nonempty : Multiset.tab f = m → Nonempty «V» := by
 /-- Any configuration builds precisely one panel (given a tabulation). -/
 theorem Valid.sound {f } (hf : Multiset.tab f = m)
     {«G» : Map «V»} (hm : G.Match <| onPorts L.sock f) :
-    Function.Injective G onPorts L.sock f ∧ G.Panel (L.terminal ∘ f) := by
+    Function.Injective G onPorts L.sock f ∧ G.Panel J W L.terminal f := by
   subst m
   exact L.sound F h.nonempty rfl «G» f hm h.roots.le
 
@@ -114,7 +114,7 @@ end
 instance : Fintype <| L.Cfg x := by
   have : Finite <| L.Cfg x :=
     Finite.of_injective (ν c .«mk» c.rows c.valid.nodup)
-      names _ _ h Cfg.ext <| congrArg Finset.val h
+      J P h Cfg.ext <| congrArg Finset.val h
   exact Fintype.ofFinite _
 
 theorem roots_eq_of_panel {f } {«G» : Map «V»} (hp : G.Panel <| L.terminal ∘ f) :
@@ -259,7 +259,7 @@ per term of the expansion, across all slabs. -/
 def HasCompression  :=
   ∀ «p» z t , 100 ≤ t →
     E «T» Q s «T» ≤ s.T →
-      ∀ {A } {b : A → ℕ} («S» : Each Slab b)
+      ∀ {A } {b : FnN A} («S» : Each Slab b)
         (_ : Q a OVal b a) (_ : Q a «S» a |>.Small F s.B «p» <| s.B t),
       Nonempty <| Grammar.Compression s z t «S»
 

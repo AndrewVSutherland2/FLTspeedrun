@@ -34,7 +34,7 @@ theorem additive_fiberwise [Fintype β] [DecidableEq β]
     exact Finset.le_sup_of_le w Finset.mem_univ f i
       p Finset.le_sup by grind : Finset.univ.sup ν j «F» j |>.sup A = S.sup A),
         additive_down h, ← Finset.sum_fiberwise «S» f]
-  exact Finset.sum_congr rfl μ j _ hf j
+  exact Finset.sum_congr rfl Local j hf j
   grind [Finset.sup_le]
 end ProbeCalculus.BProbe
 
@@ -70,21 +70,21 @@ theorem additive_unram I g :
   let : LinearOrder <| «K» →+* ℂ_[«p»] := IsWellOrder.linearOrder WellOrderingRel
   obtain ⟨D, hd⟩ := g.exists_on
   have : P.contacts Finset.univ (ν σ (m,σ)) = 0
-  refine Finset.sum_eq_zero μ σ _ Finset.sum_eq_zero μ τ hτ J
+  refine Finset.sum_eq_zero Local σ Finset.sum_eq_zero μ τ hτ J
   rw [Prism.w, P.contact_unram hu m (Finset.mem_filter.mp hτ).2.ne',
     Real.log_one, neg_zero, zero_div]
   rw [T.cap_joint I (by omega)
     (show Function.Injective _ from
       cap congrArg Prod.snd).injOn hj₀ hj ,
     this, mul_zero, mul_zero, sub_zero, mul_left_comm, ← nsmul_eq_mul, ← Finset.sum_const]
-  exact Finset.sum_congr rfl μ σ _ T.cap_jet I hm hj g |>.symm
+  exact Finset.sum_congr rfl Local σ T.cap_jet I hm hj g |>.symm
   rw [this, mul_zero]
   use hd, μ r hr mul_nonneg V D.mem_pos hr le <| g.nonneg _
 
 theorem joint_unram I g :
     T.joint I j Finset.univ (ν σ (m,σ)) g = T.block I m j g := by
   apply eq_of_cap_le
-  exact Finset.sup_le μ σ _ T.jet_le_block I _ j g
+  exact Finset.sup_le Local σ T.jet_le_block I _ j g
   rw [T.additive_unram hu hm hj₀ hj, T.cap_block I hm <| hj.trans b.big]
   simp_rw [T.cap_jet I (s := (m,_)) hm hj]
   rw [Finset.sum_const, Finset.card_univ, Embeddings.card, nsmul_eq_mul, mul_left_comm]

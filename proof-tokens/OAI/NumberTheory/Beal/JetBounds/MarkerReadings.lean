@@ -3,7 +3,7 @@ import OAI.M147
 
 namespace OAI.NumberTheory.Beal
 open NumberField OAI.NumberTheory.Transcendence.Arith ProbeCalculus   
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
   {v : FinPlace «K»} {κ} {L : ScaledModel v κ} {«W» : World L.series}
   {s t}
 theorem ScaledModel.RealizesProfile.untwist {c f }
@@ -13,14 +13,15 @@ theorem ScaledModel.RealizesProfile.untwist {c f }
 
 namespace ScaledModel.Feeds
 variable {c x y}
-@[simp] theorem zero : L.Feeds «W» c s t 0 := .exact World.hasTapMod_zero
+local notation "L" => L.Feeds «W» c s t
+@[simp] theorem zero : L 0 := .exact World.hasTapMod_zero
 
-theorem sub : L.Feeds «W» c s t x → L.Feeds «W» c s t y → L.Feeds «W» c s t C x y := by
+theorem sub : L x → L y → L C x y := by
   intro hx hy
-  simpa  [sub_eq_add_neg] using hx.add <|  hy.smul <| -1
+  simpa  [sub_eq_add_neg] using hx.add p hy.smul -1
 
 variable {α} {z : α → W.Val (k 𝓞 «K»)} {d}
-theorem sum (h : J Local i d L.Feeds «W» c s t <| z i) : L.Feeds «W» c s t  J S i  d z i := by
+theorem sum (h : J Local i d L <| z i) : L  J S i  d z i := by
   classical
   induction d using Finset.induction_on with
   | empty => simp
@@ -28,9 +29,9 @@ theorem sum (h : J Local i d L.Feeds «W» c s t <| z i) : L.Feeds «W» c s t  
     simpa [ hi] using (h i <| by simp).add <| ih μ j hj by
       grind
 
-theorem pointwise_sum (h : J Local i d L.Feeds «W» c s t <| z i) :
-    L.Feeds «W» c s t μ j «w» J S i  d z i j «w» := by simpa  [← Finset.sum_apply] using sum h
-theorem basal : L.Feeds «W» c s t x → W.Typed c.I x ∧ W.At 0 x := by
+theorem pointwise_sum (h : J Local i d L <| z i) :
+    L μ j «w» J S i  d z i j «w» := by simpa  [← Finset.sum_apply] using sum h
+theorem basal : L x → W.Typed c.I x ∧ W.At 0 x := by
   intro hx
   induction hx with
   | exact hx => constructor

@@ -83,5 +83,5 @@ def Square H   :=
 /-- Positive homogeneity. -/
 def Homog («p» : Price «K» Plane)  := Q t Z t → Q x p.pull (t • ·) x = t * «p» x
 def Amplification  :=
-  ∀ «K» [Field «K»] [NumberField «K»],
+  ∀ «K» [NFld «K»],
     ∃ H : Price «K» Plane, H.d = dist ∧ Homog H ∧ Square H

@@ -104,7 +104,7 @@ theorem typed_proj a b : P.env.Typed F P.angle.side b (· a b) :=
 theorem typed_sig a b i : P.env.Typed F P.angle.side b <| P.sig a b i :=
   fee P.typed_proj post ν x P.leaf a |>.sig x i
 theorem typed {Y } (f : P.Assign → Y) : P.env.Typed P.angle.all f :=
-  names _ _ h congrArg f <| funext ν a funext ν b h a b <| P.angle.side_le b
+  J P h congrArg f <| funext ν a funext ν b h a b <| P.angle.side_le b
 end
 
 theorem typed_row [Fintype A] «u» i : P.env.Typed P.angle.all <| P.row «u» i :=
@@ -130,4 +130,4 @@ def rowTap  : Fin q→ ℕ→ Tap «K» P.env :=
 def tap h  (m  := 0)  := S i Test.tap W P.rowTap «u» i m h
 
 /-- Array of taps after taking linear combinations. -/
-def taps («B» : Matrix A A <| 𝓞 «K») (h : A → ℝ) (m  := 0)  := S a P.tap F «B» a F h a m
+def taps («B» : Matrix A A <| 𝓞 «K») (h : FnR A) (m  := 0)  := S a P.tap F «B» a F h a m

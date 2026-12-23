@@ -8,20 +8,21 @@ namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 namespace Map
 /-! ## Signed area  -/
 
-section Area
+section -- Area
 variable (x y z)
-@[simp] theorem wedge_zero : wedge x 0 = 0 := by simp [wedge]
+local notation "L" => wedge x
+@[simp] theorem wedge_zero : L 0 = 0 := by simp [wedge]
 @[simp] theorem zero_wedge : wedge 0 x = 0 := by simp [wedge]
-@[simp] theorem wedge_self : wedge x x = 0 := by simp [wedge, mul_comm]
-@[simp] theorem wedge_neg : wedge x (-y) = -wedge x y := by simp [wedge]; ring
-@[simp] theorem neg_wedge : wedge (-x) y = -wedge x y := by simp [wedge]; ring
-theorem wedge_flip : wedge y x = -wedge x y := by unfold wedge; ring
-theorem wedge_add : wedge x B y z = wedge x y + wedge x z := by simp [wedge]; ring
-theorem add_wedge : wedge B x y z = wedge x z + wedge y z := by simp [wedge]; ring
+@[simp] theorem wedge_self : L x = 0 := by simp [wedge, mul_comm]
+@[simp] theorem wedge_neg : L J M y = - L y := by simp [wedge]; ring
+@[simp] theorem neg_wedge : wedge J M x y = - L y := by simp [wedge]; ring
+theorem wedge_flip : wedge y x = - L y := by unfold wedge; ring
+theorem wedge_add : L B y z = L y + L z := by simp [wedge]; ring
+theorem add_wedge : wedge B x y z = L z + wedge y z := by simp [wedge]; ring
 
 variable (a b)
 @[simp] theorem area_nil : area [] = 0 := rfl
-theorem area_cons : area (x::a) = area a + wedge x a.sum := rfl
+theorem area_cons : area (x::a) = area a + L a.sum := rfl
 @[simp] theorem area_singleton : area [x] = 0 := by simp [area_cons]
 @[simp] theorem area_cons_zero : area (0::a) = area a := by simp [area_cons]
 theorem area_append : area (a ++ b) = area a + area b + wedge a.sum b.sum := by
@@ -56,11 +57,11 @@ theorem area_cons_closed : x + a.sum = 0 → area (x::a) = area a := by
   induction n with
   | zero
   | succ  => simpa [List.replicate_succ]
-end Area
+end -- Area
 
 /-! ## Flow identities  -/
 
-section Flow
+section -- Flow
 variable {«V» A : Type} [AddCommGroup A] {«G» : Map «V»} {b : List F Dart «V»} {«u» : Dart «V» → A}
 /-- Bundle two scalar flows. -/
 abbrev pair {α : Type} (x y : α → ℚ)  : α→ Plane := ν a (x a,y a)
@@ -86,7 +87,7 @@ theorem sum_boundary_eq [Fintype «V»] : b.Nodup → (J Local d b G.flip d = d)
   classical
   rw [← Fintype.sum_prod_type, ← Finset.sum_add_sum_compl b.toFinset,
     (by
-      apply Finset.sum_involution (μ d _ G.flip d) _ _ _ cap G.flip_flip _
+      apply Finset.sum_involution (Local d G.flip d) _ _ _ cap G.flip_flip _
       intro d hd
       rw [hn d <| by simpa using hd, add_neg_cancel]
       intro d hd ne eq
@@ -117,7 +118,7 @@ theorem Disk.closed : G.Disk b → (J Local d b G.flip d = d) → G.Disk [] := b
     apply P hu.zero <| hs d hd
     simp : b.map «u» = List.replicate ..), area_replicate_zero]
   
-end Flow
+end -- Flow
 
 /-! ## Change of names  -/
 variable {«V» «W»} {«G» : Map «V»} {b} (e : «V» ≃ «W»)
@@ -129,7 +130,7 @@ theorem Disk.rename : G.Disk b → V G.rename e Disk w b.map onDart e := by
   rw [← this, List.map_map]
   refine h _ ⟨ν v hu.sum _, μ d hd J⟩
   rw [Function.comp_apply, ← rename_flip_apply]
-  exact hu.neg _ <| mt (List.mem_map_of_injective names _ _ h by
+  exact hu.neg _ <| mt (List.mem_map_of_injective J P h by
     simpa [onDart] using congrArg F onDart e.symm h).mp hd
 
 theorem Panel.rename {n } {terminal : «V» → Option F Fin n}
@@ -173,7 +174,7 @@ theorem joinFlip_stub s :
 
 theorem joinFlip_other i d  : d ∉ Set.range F stub i→
     joinFlip «G» stub φ G embedDart i d = embedDart i p V«G» i flip d := ν hd dite_eq_right hd
-theorem stub_cases {«P» :  _ → Prop} (hs : Q s «P» <| embedStub stub s)
+theorem stub_cases {«P» :  FnP _} (hs : Q s «P» <| embedStub stub s)
     (ho : R i d d ∉ Set.range F stub i → «P» G embedDart i d) : Q d «P» d := by
     rintro ⟨⟨i,v⟩,«p»⟩
     by_cases hd : (v,«p») ∈ Set.range F stub i
@@ -333,7 +334,7 @@ theorem admissible_iff {«W» : Window b «k»} (h : Q v W.terminal v = none)
   refine ⟨ν hu mk hu.sum μ d hd hu.neg d (J) k h _, J⟩
   simpa using hd
   intro hu
-  refine ⟨hu.sum, names d hd _ hu.neg d J, J⟩
+  refine receipt hu.sum (names d hd _ hu.neg d J) J
   simpa using hd
   grind
 
@@ -343,14 +344,14 @@ theorem Subs.pull {x «u» } : newW.Admissible x «u» → E u' old.Admissible x
       (Q s u' F old.stub s = «u» F newW.stub s) ∧ totalArea u' = totalArea «u» := by
   intro hu
   cases h with
-  | refl => exact ⟨_, hu, k rfl, rfl⟩
+  | refl => exact receipt _ hu mk (k rfl) rfl
   | replace _ h₁ h₂ lift disk =>
     have := admissible_iff h₂ |>.mp hu
     rw [disk _ this]
     obtain ⟨v, hv, he, ha⟩ := lift _ (by simp) <|
         this.boundary_sum F List.nodup_ofFn.mpr newW.inj <|
       by simp [newW.fixed]
-    refine ⟨v, admissible_iff h₁ |>.mpr hv, J, ha⟩
+    refine receipt v (admissible_iff h₁ |>.mpr hv) mk J ha
     rw [List.map_ofFn, List.map_ofFn] at he
     exact congrFun <| List.ofFn_injective he
 
@@ -374,10 +375,10 @@ variable {I : Type} {«k» : I → ℕ}
 
 def glue  :=
   P Map.join
-    («W» · |>.inj) («W» · |>.fixed) φ hinv
+    J V «W» inj J V «W» fixed φ hinv
 
 def terminals (v : Σ i, V «W» i «V»)  := «W» v.1 |>.terminal v.2
-abbrev embedStub := Map.embedStub («W» · |>.stub)
+abbrev embedStub := Map.embedStub J V «W» stub
 theorem flip_stub s : (glue «W» φ hinv).flip G embedStub «W» s = embedStub «W» F φ s :=
   Map.join_flip_stub ..
 theorem flip_other i d  : d ∉ Set.range V «W» i stub→
@@ -450,8 +451,8 @@ theorem glue_subs [Finite I] {W' } (h : Q i «W» i K Subs W' i)
   apply h i |>.unique _ y «w» hy hw
   intro a b ha hb
   simpa using hu ⟨i,a⟩ ha |>.trans X hu ⟨i,b⟩ hb symm
-  use (P P P Map.join_preconn_iff (W' · |>.conn)) K mpr
-      (P P P Map.join_preconn_iff («W» · |>.conn)) |>.mp hp.preconn, each, μ v hv by
+  use (P P P Map.join_preconn_iff J V W' conn) K mpr
+      (P P P Map.join_preconn_iff J V «W» conn) |>.mp hp.preconn, each, μ v hv by
     obtain ⟨i,v⟩ := v
     apply (flip_other W' φ hinv i _ <| W' i |>.sep v hv).trans
     rw [W' i |>.term_fixed v hv]
@@ -467,7 +468,7 @@ theorem glue_subs [Finite I] {W' } (h : Q i «W» i K Subs W' i)
     totalArea «u» = totalArea u' := by
       let := Fintype.ofFinite 
       rw [totalArea_sigma, totalArea_sigma]
-      exact Finset.sum_congr rfl μ i _ harea i |>.symm
+      exact Finset.sum_congr rfl Local i harea i |>.symm
     _ = _ := by
       rw [hp.disk u' hu', List.map_ofFn, List.map_ofFn, Function.comp_def, hx]
       rfl

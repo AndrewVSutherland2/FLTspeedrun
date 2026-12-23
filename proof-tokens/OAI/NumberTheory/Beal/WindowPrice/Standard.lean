@@ -45,8 +45,8 @@ theorem Aff.sub : Aff f → Aff g → Aff ν b f b - g b := by
 theorem Aff.div_const (hf : Aff f) c : Aff (f · / c) := by
   simpa  [div_eq_inv_mul] using hf.const_mul _
 
-theorem Aff.sum {ι } s {f : TestPrice «K» → ι → ℝ}
-    (hf : J Local i s Aff (f · i)) : Aff (J S i  s f · i) := by
+theorem Aff.sum {ι } s {f : TestPrice «K» → FnR ι}
+    (hf : J Local i s Aff J F f i) : Aff (J S i  s f · i) := by
   classical
   induction s using Finset.induction_on with
   | empty => simpa using Aff.const ..
@@ -57,9 +57,9 @@ theorem Aff.sum {ι } s {f : TestPrice «K» → ι → ℝ}
 variable {ι : Sort*} {c : ι → TestPrice «K»}
 theorem Transfer.eq  : Transfer b c→ Aff f→ Aff g→
     ( Q i f F c i = g F c i) → f b = g b :=
-  names h hf hg ν he le_antisymm (h.le hf hg (he · |>.le)) <| h.le hg hf (he · |>.ge)
+  names h hf hg ν he le_antisymm (h.le hf hg J V he le) <| h.le hg hf J V he ge
 
-theorem transfer_of_eq i  : b = c i→ Transfer b c := ν e ⟨names _ _ h e.symm ▸ h i⟩
+theorem transfer_of_eq i  : b = c i→ Transfer b c := ν e ⟨J P h e.symm ▸ h i⟩
 theorem Transfer.trans {ι' } {d : ι' → TestPrice «K»}  : Transfer b c→
     ( Q i Transfer F c i d) → Transfer b d :=
   μ h h' ⟨names hf hg e h.le hf hg ν i h' i |>.le hf hg e⟩
@@ -77,7 +77,7 @@ end OAI.NumberTheory.Beal.WindowPrice
 
 namespace OAI.NumberTheory.Beal
 open  OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile
-variable {«K» } [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ } (L : ScaledModel v κ)
+variable {«K» } [NFld «K»] {v : FinPlace «K»} {κ } (L : ScaledModel v κ)
 namespace WindowPrice
 variable {«X»} {A : Env «X»}
 variable («w» : Win «K» A)
@@ -89,32 +89,34 @@ def Win.slope (v : FinPlace «K») κ   := κ * - Real.log F v.abv w.d
   simp [slope, h]
 
 variable [Finite «X»] [Nonempty «X»]
-def Tap.read : Tap «K» A → ℝ → Read L.series k A := μ t h .tapMod t.cut h t.m t.x
+local notation "L" => ℝ → Read L.series k A
+def Tap.read : Tap «K» A → L := μ t h .tapMod t.cut h t.m t.x
 
 /-- Ask with slope `s`, i.e. top `h+s/r` at frequency `r`, clipped at zero.
 No other correction; does *not* use the denominator. -/
-def Win.read : Win «K» A → Band → ℝ → ℝ → Read L.series k A :=
+def Win.read : Win «K» A → Band → ℝ → L :=
   fun «w» D h s => (L.view w.cut Shape.id 0 <| D.lid 0 h s).read μ j x L.glob j <| w.x x
-@[simp] def Cmd.read : Cmd «K» A → ℝ → Read L.series k A
-  | .tap t, h => t.read L h
-  | .win «w» D, h => w.read L D h <| w.slope v κ
+@[simp] def Cmd.read : Cmd «K» A → L
+  | .tap t, h => t.read «L» h
+  | .win «w» D, h => w.read «L» D h <| w.slope v κ
 
-def Test.read (t : Test «K» A)  :=
-  (t.map ν ch ch.1.read L ch.2).sup
+local notation "names" => Test «K» A
+def Test.read (t : names)  :=
+  (t.map ν ch ch.1.read «L» ch.2).sup
 
 namespace Test
-@[simp] theorem read_zero : read L T 0 G Test «K» A = ⊥ := by simp [read]
-@[simp] theorem read_add (t t' : Test «K» A) : read L B t t' = t.read L ⊔ t'.read L := by
+@[simp] theorem read_zero : read «L» T 0 names = ⊥ := by simp [read]
+@[simp] theorem read_add (t t' : names) : read «L» B t t' = t.read «L» ⊔ t'.read «L» := by
   simp [read]
 
-@[simp] theorem read_run (c : Cmd «K» A) h : read L G run c h = c.read L h := by
+@[simp] theorem read_run (c : Cmd «K» A) h : read «L» G run c h = c.read «L» h := by
   simp [read, run]
 
-theorem read_tap (t : Tap «K» A) h : read L G tap t h = t.read L h := by simp
+theorem read_tap (t : Tap «K» A) h : read «L» G tap t h = t.read «L» h := by simp
 theorem read_win («w» : Win «K» A) D h :
-    (win «w» D h).read L = w.read L D h G w.slope v κ := by simp
-@[simp] theorem read_sum {ι } s (t : ι → Test «K» A) :
-    read L J S i  s t i = s.sup ν i t i |>.read L := by
+    (win «w» D h).read «L» = w.read «L» D h G w.slope v κ := by simp
+@[simp] theorem read_sum {ι } s (t : ι → names) :
+    read «L» J S i  s t i = s.sup ν i t i |>.read «L» := by
   classical
   induction s using Finset.induction_on <;> simp_all
 end Test
@@ -130,14 +132,14 @@ open Filter
 variable {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»}
   {L} {«W» : World L.series} {x }
 theorem Tap.sees_read {t : Tap «K» A} {h } :
-    W.Sees G t.read L h x ↔ W.Assigns (k A) x ∧
+    W.Sees G t.read L h x ↔ W.Assigns J k A x ∧
       W.HasTapMod t.cut h t.m μ j ω t.x <| x j ω := World.sees_tapMod t.typed
 
 omit [Finite «X»] [Nonempty «X»] in
 theorem Win.glob_typed («w» : Win «K» A) : tail j L.U A.Typed w.cut.I (L.glob j <| w.x ·) :=
   Eventually.of_forall k w.typed.post _
 theorem Win.sees_read {«w» : Win «K» A} {D h s } :
-    W.Sees (w.read L D h s) x ↔ W.Assigns (k A) x ∧
+    W.Sees (w.read L D h s) x ↔ W.Assigns J k A x ∧
       L.RealizesProfile «W» w.cut W D.lid 0 h s μ j ω w.x <| x j ω := by
   rw [read, World.sees_read w.glob_typed]
   exact and_congr_right ν hx ⟨ν hh ⟨hx.typed
@@ -146,45 +148,46 @@ theorem Win.sees_read {«w» : Win «K» A} {D h s } :
 namespace Win
 variable (L) [L.WindowLaws]
   («w» : Win «K» A) {D «E» : Band} {h s h' s' : ℝ}
-theorem read_mono_band : D ≤ «E» → (J Local r D h + s/r ≤ h' + s'/r) → w.read L D h s
-    ≤ w.read L «E» h' s' :=
+local notation "L" => w.read «L» D h s
+theorem read_mono_band : D ≤ «E» → (J Local r D h + s/r ≤ h' + s'/r) → L
+    ≤ w.read «L» «E» h' s' :=
   by
   intro le ht
-  refine Probe.read_mono w.glob_typed <| L.view_mono (D.window_lid ..).toRadial
-    (E.window_lid ..).toRadial μ r hr J
+  refine Probe.read_mono w.glob_typed <| L.view_mono fee D.window_lid toRadial
+    fee E.window_lid toRadial μ r hr J
   by_cases hd : r ∈ D
   simpa [P D.lid_of_mem _ hd, P E.lid_of_mem _ <| le hd] using max_le_max_left _ <| ht _ hd
-  simpa [P D.lid_of_notMem _ hd] using E.window_lid .. |>.le hr
+  simpa [P D.lid_of_notMem _ hd] using fee E.window_lid le hr
 
-theorem read_mono_top (ht : J Local r D h + s/r ≤ h' + s'/r) : w.read L D h s ≤ w.read L D h' s' :=
-  w.read_mono_band L le_rfl ht
+theorem read_mono_top (ht : J Local r D h + s/r ≤ h' + s'/r) : L ≤ w.read «L» D h' s' :=
+  w.read_mono_band «L» le_rfl ht
 
 theorem read_le_tap_top {d} (ht : J Local r D h + s/r ≤ d) :
-    w.read L D h s ≤ Read.tap F up d k w.x :=
+    L ≤ Read.tap F up d k w.x :=
   (by
     intro «W» x h
     obtain ⟨ha, he⟩ := World.sees_tapMod w.typed |>.mp h
-    refine sees_read.mpr mk ha .of_exact he (D.window_lid ..).toRadial μ r _ J
+    refine sees_read.mpr mk ha .of_exact he fee D.window_lid toRadial Local r J
     by_cases hd : r ∈ D
     exact P D.lid_of_mem _ hd ▸ max_le_max_left _ G ht _ hd
     exact P D.lid_of_notMem _ hd ▸ le_max_left .. : w.read ..
         ≤ Read.tapMod ..).trans <| Read.tapMod_le_tap w.typed
 
-theorem read_le_tap  : s ≤ 0→ w.read L D h s ≤ Read.tap F up h k w.x :=
-  ν hs w.read_le_tap_top L μ _ hr add_le_of_nonpos_right
+theorem read_le_tap  : s ≤ 0→ L ≤ Read.tap F up h k w.x :=
+  ν hs w.read_le_tap_top «L» μ _ hr add_le_of_nonpos_right
       <| div_nonpos_of_nonpos_of_nonneg hs V D.mem_pos hr le
 
 def read_bot_of_nonpos (hh : h ≤ 0) (hs : s ≤ 0) := le_bot_iff.mp
-    <| by simpa using w.read_le_tap_top L μ _ hr add_nonpos hh
+    <| by simpa using w.read_le_tap_top «L» μ _ hr add_nonpos hh
         <| div_nonpos_of_nonpos_of_nonneg hs V D.mem_pos hr le
 
-@[simp] theorem read_zero : w.read L D 0 0 = ⊥ := w.read_bot_of_nonpos L le_rfl le_rfl
+@[simp] theorem read_zero : w.read «L» D 0 0 = ⊥ := w.read_bot_of_nonpos «L» le_rfl le_rfl
 
 open MeasureTheory
 /-- Capacity bound. Excess height is bounded by `a + b/r` over this band. -/
 theorem read_ub_excess {a b } (h₀ : J Local r D Z a + b/r)
     (ht : J Local r D h + s/r ≤ h' + s'/r + B a J C b r) :
-    w.read L D h s |>.UB (w.read L D h' s')
+    L |>.UB (w.read «L» D h' s')
       <| Asymptotic.const L.U <| w.cut.J.mass * B M D.len a M b D.width := by
   apply Probe.read_ub w.glob_typed .. |>.weaken
   let f := D.lid 0 h s
@@ -198,7 +201,7 @@ theorem read_ub_excess {a b } (h₀ : J Local r D Z a + b/r)
   apply mul_le_mul_of_nonneg_left _ measureReal_nonneg
   rw [show D.len * a + b * D.width = ∫ r, D.lid .. - 0 ∂logHaar by
     rw [P D.integral_lid _ h₀, sub_zero]]
-  apply integral_mono this (D.window_lid ..).logIntegrable
+  apply integral_mono this fee D.window_lid logIntegrable
   intro r
   by_cases hr : r ∈ D
   simp only [f, g,  P D.lid_of_mem _ hr]
@@ -206,7 +209,7 @@ theorem read_ub_excess {a b } (h₀ : J Local r D Z a + b/r)
   simp [f, g, P D.lid_of_notMem _ hr]
 
 theorem read_ub_top {a } (ha : Z a) (ht : J Local r D h + s/r ≤ h' + s'/r + a) :
-    w.read L D h s |>.UB (w.read L D h' s')
+    L |>.UB (w.read «L» D h' s')
       <| Asymptotic.const L.U <| w.cut.J.mass * D.len * a := by
   rw [mul_assoc, ← add_zero <| D.len * a, ← zero_mul ]
   apply w.read_ub_excess 
@@ -214,20 +217,20 @@ theorem read_ub_top {a } (ha : Z a) (ht : J Local r D h + s/r ≤ h' + s'/r + a)
   simpa
 
 theorem read_ub (hh : h' ≤ h) :
-    w.read L D h s |>.UB (w.read L D h' s)
+    L |>.UB (w.read «L» D h' s)
       <| Asymptotic.const L.U <| w.cut.J.mass * D.len * C h h' :=
-  w.read_ub_top L F sub_nonneg.mpr hh cap (by ring : _ = _).le
+  w.read_ub_top «L» F sub_nonneg.mpr hh cap (by ring : _ = _).le
 
-theorem read_ub_bot: Z h → Z s → (w.read L D h s).UB ⊥ G Asymptotic.const L.U M w.cut.J.mass B M
+theorem read_ub_bot: Z h → Z s → (w.read «L» D h s).UB ⊥ G Asymptotic.const L.U M w.cut.J.mass B M
     D.len h M s D.width :=
   μ hh hs w.read_zero .. ▸
-        w.read_ub_excess L (μ _ hr add_nonneg hh <| div_nonneg hs V D.mem_pos hr le) (by simp)
+        w.read_ub_excess «L» (μ _ hr add_nonneg hh <| div_nonneg hs V D.mem_pos hr le) (by simp)
 
 theorem interp_read_top {t H «S» } (ht : t ∈ Set.Icc 0 1)
     (hle : J Local r D H + «S»/r ≤ C 1 t * B h J C s r + t * B h' J C s' r) :
-    Read.Interp t (w.read L D h s) (w.read L D h' s') <| w.read L D H «S» := by
-  refine L.interp_view (D.window_lid ..).toRadial (D.window_lid ..).toRadial
-    (D.window_lid ..).toRadial ht J w.glob_typed
+    Read.Interp t (w.read «L» D h s) (w.read «L» D h' s') <| w.read «L» D H «S» := by
+  refine L.interp_view fee D.window_lid toRadial fee D.window_lid toRadial
+    fee D.window_lid toRadial ht J w.glob_typed
   intro r _
   by_cases hr : r ∈ D
   simp only [P D.lid_of_mem _ hr]
@@ -238,9 +241,9 @@ theorem interp_read_top {t H «S» } (ht : t ∈ Set.Icc 0 1)
   gcongr <;> exact le_max_right ..
   simp [P D.lid_of_notMem _ hr]
 
-theorem interp_read {t H } : t ∈ Set.Icc 0 1 → H ≤ C 1 t*h + t*h' → Read.Interp t (w.read L D h s)
-    (w.read L D h' s) (w.read L D H s) :=
-  μ ht hle w.interp_read_top L ht k  by
+theorem interp_read {t H } : t ∈ Set.Icc 0 1 → H ≤ C 1 t*h + t*h' → Read.Interp t (w.read «L» D h s)
+    (w.read «L» D h' s) (w.read «L» D H s) :=
+  μ ht hle w.interp_read_top «L» ht k  by
   grind
 end Win
 

@@ -8,29 +8,31 @@ noncomputable section
 namespace OAI.NumberTheory.Beal
 open NumberField OAI.NumberTheory.Transcendence.Arith
 section
-variable {«K»} [Field «K»] [NumberField «K»] (v : FinPlace «K»)
+variable {«K»} [NFld «K»] (v : FinPlace «K»)
 
+local notation "L" => Gal(«K»/ℚ)
 /-- Choice of arithmetic Frobenius (arbitrary if there is none). -/
-def frob : Gal(«K»/ℚ) := Classical.epsilon ν σ ∀ x : 𝓞 «K», v.abv (σ x - x ^ v.resPrime.val) < 1
+def frob : L := Classical.epsilon ν σ ∀ x : 𝓞 «K», v.abv (σ x - x ^ v.resPrime.val) < 1
 
 theorem frob_spec [IsGalois ℚ «K»] : ∀ x : 𝓞 «K», v.abv (frob v x - x ^ v.resPrime.val) < 1 := by
   -- Similarly to the relative version in Transcendence/Arith/Place/Unramified.lean.
-  obtain ⟨σ,hσ⟩ := IsArithFrobAt.exists_of_isInvariant ℤ Gal(«K»/ℚ) v.asIdeal
-  suffices ∃ σ : Gal(«K»/ℚ), ∀ x : 𝓞 «K», v.abv (σ x - x ^ v.resPrime.val) < 1 from
+  obtain ⟨σ,hσ⟩ := IsArithFrobAt.exists_of_isInvariant ℤ L v.asIdeal
+  suffices ∃ σ : L, ∀ x : 𝓞 «K», v.abv (σ x - x ^ v.resPrime.val) < 1 from
     Classical.epsilon_spec this
   use σ, ν x (v.abv_lt_one_iff <| σ • x - x ^ v.resPrime.val).mpr <| hσ x
 end
 open ProbeCalculus Cone Filter Profile
 
-variable {«K» : Type} [Field «K»] [NumberField «K»]
+variable {«K» : Type} [NFld «K»]
   {v : FinPlace «K»} {κ}
 
 /-! ### Marker propagation -/
 
+local notation "L" => ScaledModel v κ
 /-- Syntactic supply of two jet layers on the slot's band, through
 height `t` from floor zero, across sector `cut.J`. Slot action:
 reads `s.σ⁻¹ • x`. -/
-inductive ScaledModel.Feeds (L : ScaledModel v κ) («W» : World L.series)
+inductive ScaledModel.Feeds («L» : L) («W» : World L.series)
     : Cut → Slot «K» → ℝ → W.Val (k 𝓞 «K») → Prop
   | exact {c s t x} : W.HasTapMod c t 0 x → L.Feeds «W» c s t x
   | add {c s t x y} : L.Feeds «W» c s t x → L.Feeds «W» c s t y → L.Feeds «W» c s t B x y
@@ -45,7 +47,7 @@ namespace ScaledModel
 /-- One low-energy band, a one-layer and two-layer jet at given
 heights jointly. On bringing the floor up to d, we can still count
 all the capacities above d in every slot simultaneously. -/
-structure TaperPack (L : ScaledModel v κ) (a : Angle) D H (N : ℕ) [NeZero N] where
+structure TaperPack («L» : L) (a : Angle) D H (N : ℕ) [NeZero N] where
   /-- First height: one layer. Second height: both layers. -/
   jet : Gal(«K»/ℚ) → ℝ → ℝ → Probe L.series a.mid k ModO «K» N
   floor τ {t «u»} : Z «u» → «u» ≤ t → t ≤ H → Probe.tap 0 ≤ jet τ t «u»
@@ -77,7 +79,7 @@ abbrev sweepTile (v : FinPlace «K») := ModO «K» <| v.resPrime.val ^ 2
 
 /-- Several possibly high-energy slots. The precision is no longer
 fixed in advance; we get saturation on *any* lift of a fresh tile. -/
-structure SweepPack (L : ScaledModel v κ) (c : Cut) «P» H where
+structure SweepPack («L» : L) (c : Cut) «P» H where
   N : ℕ
   [ne : NeZero N]
   jet : Slot «K» → ℝ → Probe L.series c.J k ModO «K» N
@@ -108,7 +110,7 @@ abbrev overlapCoords (s : Spectral.Input «K») := s.Rows ⊕ Fin 2
 
 /-- Ordinary markers (one leaf family) and capacity accounting
 for self-overlap among all slots simultaneously. -/
-structure LeafPack (L : ScaledModel v κ) (hk : OVal κ) (s : Spectral.Input «K»)
+structure LeafPack («L» : L) (hk : OVal κ) (s : Spectral.Input «K»)
     I t loss where
   N : ℕ
   [ne : NeZero N]
@@ -124,7 +126,7 @@ structure LeafPack (L : ScaledModel v κ) (hk : OVal κ) (s : Spectral.Input «K
 attribute [instance] LeafPack.ne
 
 /-- Overlap between the jet supplied by leaf markers, and flag basis taps. -/
-structure FlagOverlap (L : ScaledModel v κ) hk (s : Spectral.Input «K»)
+structure FlagOverlap («L» : L) hk (s : Spectral.Input «K»)
     (c : Cut) d U₀ U loss (N : ℕ) [NeZero N] where
   probe : Probe L.series c.J k overlapCoords s → ModO «K» N
   floor : Probe.tap F up d ≤ probe
@@ -147,31 +149,31 @@ end ScaledModel
 
 /-! ### Interface -/
 
-class JetAPI «K» [Field «K»] [NumberField «K»] [IsGalois ℚ «K»]  where
-  taper {v : FinPlace «K»} {κ } (L : ScaledModel v κ) (hk : OVal κ)
+class JetAPI «K» [NFld «K»] [IsGalois ℚ «K»]  where
+  taper {v : FinPlace «K»} {κ } («L» : ScaledModel v κ) (hk : OVal κ)
       (hu : v.abv F discr «K» = 1) a (D : Band) (simple : D.hi ≤ v.resPrime.val * D.lo)
       H (pos : OVal H) (low : H * D.hi ≤ κ * Real.log v.resPrime.val)
       N [NeZero N] : v.resPrime.val ^ 2 ∣ N → Nonempty (L.TaperPack a D H N)
-  sweep {v : FinPlace «K»} {κ } (L : ScaledModel v κ) (hk : OVal κ)
+  sweep {v : FinPlace «K»} {κ } («L» : ScaledModel v κ) (hk : OVal κ)
       (hu : v.abv F discr «K» = 1) c («P» : Band) (simple : P.hi ≤ v.resPrime.val * P.lo)
       H : OVal H → Nonempty W L.SweepPack c «P» H
   flagOverlap s (v : FinPlace «K»)
       U₀ : V s.flag v «w» /2 ≤ U₀ → E loss Z loss ∧
-    (tail t atTop ∀ {κ } (L : ScaledModel v κ) hk I,
+    (tail t atTop ∀ {κ } («L» : ScaledModel v κ) hk I,
       Nonempty <| L.LeafPack hk s I t loss) ∧
     tail U atTop E q OVal q ∧
-      ∀ {κ } (L : ScaledModel v κ) hk
+      ∀ {κ } («L» : ScaledModel v κ) hk
         N [NeZero N] (_ : q ∣ N) c d (_ : Z d),
         Nonempty <| L.FlagOverlap hk s c d U₀ U loss N
   /-- Frobenius shift of ordinary windows at low energy. -/
-  realizesProfile_frob {v : FinPlace «K»} {κ } {L : ScaledModel v κ} (hk : OVal κ)
+  realizesProfile_frob {v : FinPlace «K»} {κ } {«L» : ScaledModel v κ} (hk : OVal κ)
       (hu : v.abv F discr «K» = 1) {g } (hg : Window 0 g)
       (low : Q r OVal r → r * g r ≤ κ * Real.log v.resPrime.val)
       {«W» c x } :
     L.RealizesProfile «W» c (g <| v.resPrime.val * ·) x →
     L.RealizesProfile «W» c g (frob v • x)
   /-- Frobenius shift of marker supplies: twice the energy budget. -/
-  feeds_frob {v : FinPlace «K»} {κ } {L : ScaledModel v κ} (hk : OVal κ)
+  feeds_frob {v : FinPlace «K»} {κ } {«L» : ScaledModel v κ} (hk : OVal κ)
       (hu : v.abv F discr «K» = 1) {g } (hg : Window 0 g)
       {s a t } (ha : Z a) (ht : a ≤ t)
       (low : Q r OVal r → r * C F g r a ≤ κ * M 2 F Real.log v.resPrime.val)
@@ -180,7 +182,7 @@ class JetAPI «K» [Field «K»] [NumberField «K»] [IsGalois ℚ «K»]  where
     L.Feeds «W» c s t x → W.HasTapMod c a 0 x →
     L.RealizesProfile «W» c g (frob v • s.σ⁻¹ • x)
   /-- Saturation of ordinary windows on conjugates. -/
-  covers {v : FinPlace «K»} {κ } {L : ScaledModel v κ} (hk : OVal κ)
+  covers {v : FinPlace «K»} {κ } {«L» : ScaledModel v κ} (hk : OVal κ)
       (hu : v.abv F discr «K» = 1) {ι : Type} [Finite ι] {D : ι → Band} {t } (ht : Z t)
       (cover : Q r OVal r → ∃ (i : ι) (n : ℤ), T v.resPrime.val ℝ ^n * r ∈ D i)
       (low : Q i t * V D i hi ≤ κ * Real.log v.resPrime.val)

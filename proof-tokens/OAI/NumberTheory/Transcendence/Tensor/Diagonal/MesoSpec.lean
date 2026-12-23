@@ -29,7 +29,7 @@ theorem fast_port : port.Fast «w» 3 := by
   simpa using Codec.fast_short (c := port)  <| by rw [len_port]; omega
 
 theorem easy_env_iff :
-    c.env.Easy «w» «S» «k» z ↔ c.Easy «w» «S» «k» (z · |>.self) ∧
+    c.env.Easy «w» «S» «k» z ↔ c.Easy «w» «S» «k» J V z self ∧
       Q i c.prod port |>.Easy «w» «S» «k» ν x z x |>.nbr i := by
   rw [env, easy_equiv_iff, easy_prod_iff, easy_pi_iff]
   rfl
@@ -37,7 +37,7 @@ theorem easy_env_iff :
 section
 variable (h : c.env.Easy «w» «S» «k» z)
 include h
-theorem Easy.self : c.Easy «w» «S» «k» (z · |>.self) :=
+theorem Easy.self : c.Easy «w» «S» «k» J V z self :=
   easy_env_iff.mp h |>.1
 theorem Easy.nbr i :
     c.prod port |>.Easy «w» «S» «k» ν x z x |>.nbr i := easy_env_iff.mp h |>.2 i
@@ -53,7 +53,7 @@ end Codec
 namespace Scale
 variable (s : Scale)
 /-- Name space. -/
-abbrev mesoNames := 2 ^ s.B (10^20)
+abbrev mesoNames := 2 ^ s.B J G 10 20
 /-- Shrink goal. -/
 abbrev mesoShrink := s.B <| 2*gap
 /-- Block size cap. -/

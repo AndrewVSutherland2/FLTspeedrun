@@ -23,42 +23,43 @@ inductive Input («X» Y : PadicAlgCl «p») g : Prop
 
 lemma Input.primitive : Input «X» Y g → max ‖«X»‖ ‖Y‖ = 1 := by
   rintro ⟨hx,hy,cop⟩
-  have : Antitone fun x : ℝ => T «p» ℝ ^(-x) :=
-    names _ _ le rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
+  have : Antitone fun x : ℝ => T «p» ℝ ^J M x :=
+    J P le rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
       <| neg_le_neg le
   rw [hx.one.val, hy.one.val, ← this.map_min, cop, neg_zero, rpow_zero]
 end
 
 variable {«p» «X» Y r x y t}
+local notation "L" => wild p.val
 lemma inactive: Pays «X» x → Pays Y y → min x y = 0 → r ^ 2 = «X» / Y → «Local» «p» q r
-    (-wild p.val):= by
+    (- L):= by
   intro hx hy cop hr
   have := hx.nonneg
   have := hy.nonneg
   have := (by
     simpa [hr] using JExact.div_loss p hx.rebate.mono by linarith p hy.rebate.mono by
-      linarith : JExact (r ^ 2) _ <| x-y - B x y/4).of_sq (b := wild p.val) VExact.two
+      linarith : JExact J G r 2 _ <| x-y - B x y/4).of_sq (b := L) VExact.two
   rw [sub_sub ] at this
   refine .inactive this rfl J
   grind
 
 /-- Mean local gain on the two roots. -/
 lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g } : Input «X» Y g → r ^ 2
-    = «X» / Y → ∃ a b, «Local» «p» q r a ∧ «Local» «p» q (-r) b ∧
-      2 * C g F wild p.val ≤ a + b := by
+    = «X» / Y → ∃ a b, «Local» «p» q r a ∧ «Local» «p» q J M r b ∧
+      2 * C g L ≤ a + b := by
   intro inp hr
   obtain @⟨t,x,y,hx,hy,cop,ht,hm,rfl⟩ := inp
   rcases hm with h0 | hm
   refine ⟨_, _, inactive hx hy cop hr, inactive hx hy cop <| by grind, J⟩
   grind
   -- X and Y are units here.
-  obtain ⟨«G», good, total⟩ : ∃ g : Bool → ℝ,
-    (R b r JExact C r F ε b C t F wild p.val C C t F wild p.val 1 →
+  obtain ⟨«G», good, total⟩ : ∃ g : FnR Bool,
+    (R b r JExact C r F ε b C t L C C t L 1 →
       «Local» «p» q r F g b) ∧
-    2 * C M 0.5507 t F wild p.val ≤ g true + g false
-  have : Z wild p.val ∧ wild p.val ≤ 1
+    2 * C M 0.5507 t L ≤ g true + g false
+  have : Z L ∧ L ≤ 1
   grind [wild]
-  let z := t - 4*wild p.val
+  let z := t - 4* L
   have : Z z
   grind
   use ν b 2*vf p.val b + z*unitGain b
@@ -73,7 +74,7 @@ lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g } : Inpu
   have := mul_le_mul_of_nonneg_left h this
   simp  [vf,  Bool.false_eq_true]
   grind
-  have : VExact p.val _ <| wild p.val := VExact.two
+  have : VExact p.val _ <| L := VExact.two
   rcases (by
     have := ht.div_loss hy.one
     rw [sub_div, div_self hy.one.val.ne, (by

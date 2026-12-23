@@ -69,14 +69,14 @@ theorem finite (h : «S» ≤ scalars «p» «P»)
   have auxLemma  x  : IsIntegral ℤ <| π «p» «P» hS n x
   obtain ⟨y, hy, he⟩ := h x.property
   obtain ⟨f, hf, hy⟩ := hy
-  have := aeval_zero .. |>.mp hy
-  use f ^ n, hf.pow _, aeval_zero .. |>.mpr J
+  have := fee aeval_zero mp hy
+  use f ^ n, hf.pow _, fee aeval_zero mpr J
   simp_all [ pow_le_pow_left₀]
   let N := p.val ^ n
   have  := Algebra.finite_iff_isIntegral_and_finiteType.mpr
     mk ⟨Ideal.Quotient.mk_surjective.forall.mpr
         <| auxLemma ⟩ Algebra.FiniteType.of_surjective
-        (π ..).toIntAlgHom Ideal.Quotient.mk_surjective
+        fee π toIntAlgHom Ideal.Quotient.mk_surjective
   let : NeZero N := ⟨pow_ne_zero n p.property.ne_zero⟩
   let  := ZMod.castHom F ringChar.dvd Res cast_pow (RingAt «p» «P» hS n) |>.toAlgebra
   have := Module.Finite.of_restrictScalars_finite ℤ 

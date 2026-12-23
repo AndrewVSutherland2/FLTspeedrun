@@ -160,13 +160,13 @@ abbrev Wiring := {c  // s.Paired c}
 end Scale
 
 /-- See file header. -/
-abbrev Host (s : Scale) := s.pid → Bool → s.Pin → s.Cables → ℤ
+abbrev Host (s : Scale) := s.pid → Bool → s.Pin → FnZ s.Cables
 
 namespace Host
 variable {s} («F» : Host s)
 variable (x : s.Input)
 def pinCounts (i : s.Pin)  := ∑ᶠ c : s.Wiring, ∏ «p», «F» «p» F x «p» i F c.val «p»
-def val := S i T 2 ℝ ^ (- T i.1.val ℤ) * F.pinCounts x i
+def val := S i T 2 ℝ ^ J M T i.1.val ℤ * F.pinCounts x i
 
 /-- To show `F.val x = 1 + S.val x` (for diagonalization), it suffices to check
 integer pin counts. -/

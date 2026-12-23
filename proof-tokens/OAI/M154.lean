@@ -9,7 +9,7 @@ section
 
 /-- Valuation ring of ℂ_[p], with membership defined using the norm. -/
 abbrev OC («p» : Nat.Primes) := OAI.NumberTheory.Transcendence.Arith.Local.integers ℂ_[«p»]
-variable {«p» «K»} [Field «K»] [NumberField «K»]
+variable {«p» «K»} [NFld «K»]
 
 structure Prism.Lifts («P» : Prism «p» «K»)  where
   lift m {A «B» : Type} [CommRing A] [CommRing «B»]
@@ -20,7 +20,7 @@ structure Prism.Lifts («P» : Prism «p» «K»)  where
 
   hom_ext {A : Type} [CommRing A] (hp : IsNilpotent T p.val A) (f g : P.R →+* A)
     : (Q x f F P.of x = g F P.of x) → (Q x P.isTeich x → f x = g x) → f = g
-def Prisms «K» [Field «K»] [NumberField «K»]  := Q «p» ∃ «P» : Prism «p» «K», P.Lifts
+def Prisms «K» [NFld «K»]  := Q «p» ∃ «P» : Prism «p» «K», P.Lifts
 end
 open OAI.NumberTheory.Transcendence.Arith.Local
 
@@ -90,7 +90,7 @@ lemma br_succ : ‖x‖ ≤ 1 → F.atShift u s G F.br s x = x ^ p.val := by
 def param := p.val - F.bracket p.val
 
 @[simp] lemma θ_param : F.θ F.param = 0 := by
-  rw [param, map_sub, map_natCast, F.bracket_spec (norm_p_lt_one ..).le, sub_self]
+  rw [param, map_sub, map_natCast, F.bracket_spec fee norm_p_lt_one le, sub_self]
 def ξ  := p.val - F.br s p.val
 @[simp] lemma frob_ξ  : F.frob s F F.ξ s = F.param := by simp [ξ, param]
 
@@ -100,7 +100,8 @@ lemma dvd_of_atShift {s x} : F.atShift s x = 0 → F.ξ s ∣ x := by
   rw [← F.frob_ξ s] at this
   simpa only [RingEquiv.symm_apply_apply] using map_dvd V F.frob s symm this
 
-lemma norm_sub_of_lt { y : ℂ_[«p»]} : ‖y‖ < ‖x‖ → ‖x-y‖ = ‖x‖ := by
+local notation "L" => ℂ_[«p»]
+lemma norm_sub_of_lt { y : L} : ‖y‖ < ‖x‖ → ‖x-y‖ = ‖x‖ := by
   intro 
   have : ‖-y‖ < ‖x‖
   simpa
@@ -111,13 +112,13 @@ lemma normP_pos («p» : Nat.Primes) : OVal ‖(p.val : ℂ_[«p»])‖ := by
   apply norm_pos_iff.mpr
   exact_mod_cast p.prop.ne_zero
 
-lemma normP_pow_lt {«k»} : 1 < «k» → ‖(p.val : ℂ_[«p»]) ^ «k»‖ < ‖(p.val : ℂ_[«p»])‖ := by
+lemma normP_pow_lt {«k»} : 1 < «k» → ‖(p.val : L) ^ «k»‖ < ‖(p.val : L)‖ := by
   intro hk
   simpa  using
     pow_lt_pow_right_of_lt_one₀ F normP_pos «p» Res norm_p_lt_one hk
 
-lemma norm_succ_ξ  : ‖F.atShift u s <| F.ξ s‖ = ‖(p.val : ℂ_[«p»])‖ := by
-  rw [ξ, map_sub, map_natCast, F.br_succ _ (norm_p_lt_one ..).le]
+lemma norm_succ_ξ  : ‖F.atShift u s <| F.ξ s‖ = ‖(p.val : L)‖ := by
+  rw [ξ, map_sub, map_natCast, F.br_succ _ fee norm_p_lt_one le]
   exact norm_sub_of_lt <| normP_pow_lt p.prop.one_lt
 
 lemma atShift_ξ_ne {s t} : t ≠ s → F.atShift t F F.ξ s ≠ 0 := by

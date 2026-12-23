@@ -19,11 +19,12 @@ section
 variable {«X» I «J» «S» «K» : Type} [Field «K»] {v : AbsoluteValue «K» ℝ} («p» : FlexPrice «S» v)
   [Finite «X»] [Fintype I] [Fintype «J»] {s : Finset «S»} {L : Layout «S» «X»}
 
+local notation "L" => L.prod G Layout.shared Subtype.val «J»
 omit [Finite «X»] [Fintype «J»] in
 /-- Glue local maps at independently chosen labels. On constant labels the
 selector is exactly the selected map, by separation of the layout. -/
-lemma selector (hL : L.supp ⊆ s) (g : «J» → «X» → «X») (hg : Q j L.Local L <| g j) :
-    ∃ f : «X» × (s → «J») → «X», V L.prod G Layout.shared Subtype.val «J» «Local» L f ∧
+lemma selector (hL : L.supp ⊆ s) (g : «J» → «X» → «X») (hg : Q j L.Local «L» <| g j) :
+    ∃ f : «X» × (s → «J») → «X», (L).«Local» «L» f ∧
       R x j f (x,k j) = g j x := by
   choose f hf using fun z : «X» × (s → «J») => L.glue z.1
     (if h : · ∈ s then g eK z.2  z.1 else z.1)
@@ -41,13 +42,13 @@ variable (hs : s.Nonempty) (hL : L.supp ⊆ s)
 include hs hL
 
 lemma sum_pull {«T» } {U : «J» → «X» → «K»}
-    (h : Q j E g L.Local L g ∧ Q x U j x = «T» F g x) :
-    p.val L S j U j ≤ p.val F L.prod G Layout.shared Subtype.val «J»
+    (h : Q j E g L.Local «L» g ∧ Q x U j x = «T» F g x) :
+    p.val «L» S j U j ≤ p.val L
       G tmul «T» W shared s «J» «K» := by
   have  := hs.to_subtype
   choose g hg hU using h
   obtain ⟨f,hf,e⟩ := selector hL g hg
-  refine (p.val_contract_le L G Layout.shared Subtype.val «J»
+  refine (p.val_contract_le «L» G Layout.shared Subtype.val «J»
     ν z shared s «J» «K» z.2 * «T» F f z).trans_eq' J |>.trans J
   congr
   funext x
@@ -55,10 +56,10 @@ lemma sum_pull {«T» } {U : «J» → «X» → «K»}
   exact p.val_le_of_pull w hf.prod L.local_snd _ k mul_comm ..
 
 lemma extract_pull {«T» U }
-    (ht : IsBlock s L «T») (e : «J» → I) : Function.Injective e → (Q j E g L.Local L g ∧ Q x U x
-        = «T» F e j F g x) → p.val F L.prod G Layout.shared Subtype.val «J» G tmul U W shared s
+    (ht : IsBlock s «L» «T») (e : «J» → I) : Function.Injective e → (Q j E g L.Local «L» g ∧ Q x U x
+        = «T» F e j F g x) → p.val L G tmul U W shared s
             «J» «K» ≤
-      p.val L (S i «T» i) := by
+      p.val «L» (S i «T» i) := by
   intro he h
   choose g hg hU using h
   obtain ⟨f,hf,eq⟩ := selector hL g hg
@@ -67,7 +68,7 @@ lemma extract_pull {«T» U }
   refine p.val_le_of_pull_mul hf (g := «M») J (by grind) J
   rw [(by
     simp [«M», Finset.prod_boole] : «M» = (∏ a, if «P» a · then 1 else 0))]
-  refine Layout.pure_prod μ a _ Layout.At.pure (s := a.val) J
+  refine Layout.pure_prod Local a Layout.At.pure (s := a.val) J
   intro x y r
   have : «P» a x ↔ «P» a y
   unfold «P»
@@ -159,8 +160,9 @@ lemma pow_expand n : tpow (S i «T» i) n = S f word «T» f := by
   funext
   simp [ Fintype.prod_sum]
 
+local notation "L" => I → «X» → «K»
 omit [Finite «X»] [Fintype I] in
-lemma word_pull (L : Layout «S» «X») («T» : I → «X» → «K»)
+lemma word_pull («L» : Layout «S» «X») («T» : L)
     {f g } : wordType f = wordType g → E «u» V L.pow n «Local» F L.pow n «u» ∧ Q x word «T» g x
         = word «T» f F «u» x :=
   by
@@ -170,17 +172,17 @@ lemma word_pull (L : Layout «S» «X») («T» : I → «X» → «K»)
 abbrev Fiber (a : I → Fin u n) := {f // wordType f = a}
 
 -- Total soft budget for words of type a.
-def pot «w» (L : Layout ..) («T» : I → «X» → «K») a :=
+def pot «w» («L» : Layout ..) («T» : L) a :=
   soft «w» fun f : Fiber a => p.val F L.pow n <| word «T» f.val
 
 open scoped Classical in
-lemma soft_expand «w» L («T» : I → «X» → «K») n :
-    n • soft «w» (p.val L <| «T» ·) =
-      soft «w» fun a : I → Fin u n => pot «p» «w» L «T» a := by
+lemma soft_expand «w» «L» («T» : L) n :
+    n • soft «w» (p.val «L» <| «T» ·) =
+      soft «w» fun a : I → Fin u n => pot «p» «w» «L» «T» a := by
   simpa only [nsmul_soft, pot, p.val_tpi] using soft_fiberwise ..
 
-lemma pot_eq «w» L («T» : I → «X» → «K») {a } (f : Fiber a) :
-    pot «p» «w» L «T» a = p.val F L.pow n G word «T» f.val +
+lemma pot_eq «w» «L» («T» : L) {a } (f : Fiber a) :
+    pot «p» «w» «L» «T» a = p.val F L.pow n G word «T» f.val +
       ↑ M «w» w Real.log Fintype.card F Fiber a := by
   have : Nonempty _ := .intro f
   rw [pot, ← soft_const]
@@ -200,7 +202,7 @@ lemma Crude.fold_of_shared {«p»: FlexPrice «S» v}: p.Crude s → s.Nonempty 
   intro h hs hw hsh
   classical
   obtain ⟨c, hc, h⟩ := h
-  intro «X» I _ _ L hL «T»
+  intro «X» I _ _ «L» hL «T»
   apply le_of_log_types I hc
   intro n
   rw [← p.val_tpow, pow_expand, ← Fintype.sum_fiberwise wordType, soft_expand]
@@ -213,7 +215,7 @@ lemma Crude.fold_of_shared {«p»: FlexPrice «S» v}: p.Crude s → s.Nonempty 
   rw [pot_eq ]
   refine le_trans J <| add_le_add le_rfl <| hsh _
   rw [← p.val_tmul]
-  exact p.sum_pull hs this ν g word_pull L «T» <| Classical.choice hn |>.property.trans
+  exact p.sum_pull hs this ν g word_pull «L» «T» <| Classical.choice hn |>.property.trans
     g.property.symm
 
 /-- Lower bound on direct sums, from the corresponding lower bound on
@@ -222,9 +224,9 @@ lemma le_block_of_shared (hs : s.Nonempty) (hw : Z «w»)
     (hsh : ∀ «J» [Fintype «J»] [Nonempty «J»],
       ↑ M «w» w Real.log Fintype.card «J» ≤
         p.val G Layout.shared Subtype.val «J» W shared s «J» «K»)
-    {L : Layout ..} (hL : L.supp ⊆ s) {«T» : I → «X» → «K»} : IsBlock s L «T» → soft «w» (ν i p.val
-        L
-        <| «T» i) ≤ p.val L S i «T» i :=
+    {«L» : Layout ..} (hL : L.supp ⊆ s) {«T» : L} : IsBlock s «L» «T» → soft «w» (ν i p.val
+        «L»
+        <| «T» i) ≤ p.val «L» S i «T» i :=
   by
   intro hb
   classical
@@ -240,9 +242,9 @@ lemma le_block_of_shared (hs : s.Nonempty) (hw : Z «w»)
   rw [pot_eq ]
   apply le_trans <| add_le_add le_rfl <| hsh _
   rw [← p.val_tmul]
-  exact p.extract_pull hs (L.supp_pow n |>.trans hL) (by
+  exact p.extract_pull hs F V L.supp_pow n trans hL (by
     intro a ha i j x y r hx hy
     simp  [ Finset.prod_eq_zero_iff] at hx hy
     exact funext ν «k» hb a ha _ _ _ _ F r «k» F hx «k» <| hy «k») Subtype.val
     Subtype.val_injective
-    ν g word_pull L «T» <| g.property.trans (Classical.choice hn).property.symm
+    ν g word_pull «L» «T» <| g.property.trans V Classical.choice hn property.symm

@@ -41,9 +41,9 @@ lemma mul_me : MeasurableEmbedding (a * ·) :=
   continuous_const.mul continuous_id' |>.measurableEmbedding
     cap mul_left_cancel₀ ha.ne'
 
-lemma logHaar_integral_mul (f : ℝ → ℝ) : ∫ r, f M a r ∂logHaar = ∫ r, f r ∂logHaar :=
+lemma logHaar_integral_mul (f : FnR ℝ) : ∫ r, f M a r ∂logHaar = ∫ r, f r ∂logHaar :=
   logHaar_mul ha |>.integral_comp F mul_me ha _
-lemma logHaar_integrable_mul (f : ℝ → ℝ) :
+lemma logHaar_integrable_mul (f : FnR ℝ) :
     Integrable (f <| a * ·) logHaar ↔ Integrable f logHaar :=
   logHaar_mul ha K integrable_comp_emb mul_me ha
 
@@ -106,7 +106,8 @@ lemma Radial.of_le (hg : Measurable g)
   filter_upwards [hf.near, self_mem_nhdsWithin] with r he hr
   grind
 
-lemma Window.of_le : Window a f → Measurable g → (J OVal r  a ≤ g r) → (J OVal r  g r
+local notation "receipt" => Window a f
+lemma Window.of_le : receipt → Measurable g → (J OVal r  a ≤ g r) → (J OVal r  g r
     ≤ f r) → Window a g :=
   by
   intro hf hg hl hu
@@ -128,7 +129,7 @@ lemma Radial.map₂ (hg : Radial b g) {φ }
   filter_upwards [hf.near, hg.near] with r he he'
   grind
 
-lemma Window.map₂ (hf : Window a f) (hg : Window b g) {φ }
+lemma Window.map₂ (hf : receipt) (hg : Window b g) {φ }
     (hm : Measurable <| Function.uncurry φ) (h : ∀ {x x' y y'}, x ≤ x' → y ≤ y' → φ x y ≤ φ x' y') :
     Window G φ a b ν r φ F f r <| g r := by
   use hf.toRadial.map₂ hg.toRadial hm h
@@ -139,20 +140,22 @@ include hf in
 def Radial.sup₂ (hg : Radial b g) :=
   hf.map₂ hg F measurable_fst.max measurable_snd max_le_max
 
+local notation "tail" => ν r max F f r <| g r
 include hf in
-lemma Radial.sup  : Radial a g→ Radial a ν r max F f r <| g r :=
+lemma Radial.sup  : Radial a g→ Radial a tail :=
   ν hg max_self a ▸ hf.sup₂ hg
+local notation "L" => ν r min F f r <| g r
 include hf in
 lemma Radial.inf₂  : Radial b g→
-    Radial G min a b ν r min F f r <| g r :=
+    Radial G min a b L :=
   ν hg hf.map₂ hg F measurable_fst.min measurable_snd min_le_min
 
 include hf in
-lemma Radial.inf  : Radial a g→ Radial a ν r min F f r <| g r :=
+lemma Radial.inf  : Radial a g→ Radial a L :=
   ν hg min_self a ▸ hf.inf₂ hg
-lemma Window.sup  : Window a f→ Window a g→ Window a ν r max F f r <| g r :=
+lemma Window.sup  : receipt→ Window a g→ Window a tail :=
   μ hf hg max_self a ▸ hf.map₂ hg F measurable_fst.max measurable_snd max_le_max
-lemma Window.inf  : Window a f→ Window a g→ Window a ν r min F f r <| g r :=
+lemma Window.inf  : receipt→ Window a g→ Window a L :=
   μ hf hg min_self a ▸ hf.map₂ hg F measurable_fst.min measurable_snd min_le_min
 include hf in
 lemma Radial.raise (h : a ≤ b) : Radial b (max b <| f ·) := by
@@ -164,7 +167,7 @@ lemma Radial.shift t : Radial B a t (f · + t) :=
 include hf in
 lemma Radial.const_mul  : Z t→ Radial M t a (t * f ·) :=
   ν ht hf.map₂  hf F measurable_const.mul measurable_fst
-    μ h _ mul_le_mul_of_nonneg_left h ht
+    Local h mul_le_mul_of_nonneg_left h ht
 
 include hf in
 lemma Radial.tilt  : Z t→ Radial a ν r max a <| f r - t / r :=
@@ -187,7 +190,7 @@ lemma Radial.dilate (ht : OVal t) : Radial a (f <| t * ·) := by
     filter_upwards [self_mem_nhdsWithin] with r hr using mul_pos ht hr : Tendsto ..).eventually
       hf.near
 
-lemma Window.dilate : Window a f → OVal t → Window a (f <| t * ·) :=
+lemma Window.dilate : receipt → OVal t → Window a (f <| t * ·) :=
   μ hf ht mk F hf.toRadial.dilate ht tendsto_id.const_mul_atTop ht  hf.far
 
 lemma Radial.hinge a b : OVal t → Radial a (max a <| b - t / ·) := by
@@ -266,7 +269,7 @@ lemma IsBand.window_rise a t : Window a <| rise a t s := by
   exact P rise_of_notMem ν hr' not_lt.mpr F hu hr' hr
 
 lemma IsBand.window (hm : Measurable f) (hout : J OVal r  r ∉ s → f r = a)
-    (hlo : J Local r s a ≤ f r) «M» (hhi : J Local r s f r ≤ «M») : Window a f := by
+    (hlo : J Local r s a ≤ f r) «M» (hhi : J Local r s f r ≤ «M») : receipt := by
   apply fee h.window_rise of_le hm
   grind
   intro r hr; by_cases hs : r ∈ s
@@ -274,14 +277,13 @@ lemma IsBand.window (hm : Measurable f) (hout : J OVal r  r ∉ s → f r = a)
   rw [hout r hr hs, P rise_of_notMem hs]
 end
 
-lemma Window.band : Window a f → IsBand {r | OVal r ∧ f r ≠ a} := by
+lemma Window.band : receipt → IsBand {r | OVal r ∧ f r ≠ a} := by
   intro hf
   obtain ⟨l, hl, h⟩ := hf.toRadial.lower
   obtain ⟨«u»⟩ := eventually_atTop.mp hf.far
-
   refine .«mk» F measurableSet_Ioi.inter X measurableSet_eq_fun hf.measurable measurable_const compl
     ⟨l, hl, μ r hr J⟩ mk «u»  J
-  exact  le_of_not_gt (hr.2 <| h r hr.1 ·)
+  grind
   grind
 
 section
@@ -304,17 +306,17 @@ lemma Radial.integrable (hμ : J OVal l  «μ» F Ici l < ∞) : Integrable (f �
     names r hr hlo h r hr <| not_le.mp hlo
 end
 
-lemma Window.logIntegrable (hf : Window a f) : Integrable (f · - a) logHaar :=
-  hf.toRadial.integrable_of_support logHaar_ae_pos hf.band.measurable hf.band.mass_lt_top
-    names _ hr hlo by_contra (hlo ⟨hr, ·⟩)
+lemma Window.logIntegrable : receipt → Integrable (f · - a) logHaar :=
+    ν hf hf.toRadial.integrable_of_support logHaar_ae_pos hf.band.measurable hf.band.mass_lt_top
+    names _ hr hlo by_contra (hlo mk hr ·)
 
 lemma Radial.logIntegrable_sub (hf : Radial a f) (hg : Radial a g)
-    «K» (hk : Q r OVal r → |f r - g r| ≤ «K» / r) : Integrable (ν r f r - g r) logHaar := by
+    «K» (hk : J OVal r |f r - g r| ≤ «K» / r) : Integrable (ν r f r - g r) logHaar := by
   obtain ⟨l, hl, h⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp <| hf.near.and hg.near
   apply (by
     rw [integrable_indicator_iff measurableSet_Ici]
     simpa  [IntegrableOn, div_eq_mul_inv] using logHaar_integrableOn_Ici_inv hl |>.const_mul «K» :
-      Integrable (Ici l |>.indicator («K» / ·)) logHaar).mono' V hf.measurable.sub hg.measurable
+      Integrable F V Ici l indicator («K» / ·) logHaar).mono' V hf.measurable.sub hg.measurable
           aestronglyMeasurable
   filter_upwards [logHaar_ae_pos] with r hr
   simp
@@ -358,11 +360,12 @@ lemma window_up : Window a <| I.up a t := I.isBand.window_rise ..
 lemma integral_up : ∫ r, I.up a t r - a ∂logHaar = I.len * C G max a t a := by
   rw [up, integral_rise I.measurableSet, logHaar_real]
 
-lemma lid_of_mem  : r ∈ I→ I.lid a t c r = max a B t J C c r := ν h ite_eq_left h
-lemma lid_of_notMem  : r ∉ I→ I.lid a t c r = a := ν h ite_eq_right h
+local notation "L" => I.lid a t c
+lemma lid_of_mem  : r ∈ I→ L r = max a B t J C c r := ν h ite_eq_left h
+lemma lid_of_notMem  : r ∉ I→ L r = a := ν h ite_eq_right h
 
-lemma window_lid : Window a <| I.lid a t c := by
-  apply I.isBand.window _ (cap P I.lid_of_notMem _) _ _ μ r _ (by
+lemma window_lid : Window a <| L := by
+  apply I.isBand.window _ (cap P I.lid_of_notMem _) _ _ Local r (by
     by_cases h : r ∈ I
     exact P I.lid_of_mem _ h ▸ 
         (by gcongr; exact I.pos; exact le_abs_self c; exact
@@ -381,7 +384,7 @@ lemma lid_zero : I.lid a t 0 = I.up a t := by
   rw [P P lid_of_notMem h, P up_of_notMem _ h]
 
 lemma integral_lid (ht : J Local r I a ≤ t + c / r) :
-    ∫ r, I.lid a t c r - a ∂logHaar = I.len * C t a + c * I.width := by
+    ∫ r, L r - a ∂logHaar = I.len * C t a + c * I.width := by
   rw [(by
     funext r
     by_cases h : r ∈ I

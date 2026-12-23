@@ -30,12 +30,13 @@ variable {«M»}
 abbrev Label «M» := Fin «M» × Port
 def depth (c : Label «M»)  := c.1.val
 def Test (e : Env <| Label «M») root   :=
-  (Q i depth e.self ≤ depth (e.nbr i).1 + 1) ∧
+  (Q i depth e.self ≤ depth J mk e.nbr i + 1) ∧
   (root = true → depth e.self = 0 ∧ e.self.2 = 0) ∧
-  (root = false → depth e.self = depth (e.nbr e.self.2).1 + 1 ∧
-    Q i depth e.self = depth (e.nbr i).1 + 1 → e.self.2 ≤ i)
+  (root = false → depth e.self = depth J mk e.nbr e.self.2 + 1 ∧
+    Q i depth e.self = depth J mk e.nbr i + 1 → e.self.2 ≤ i)
 
-def Valid («G»: Map «V») (root : «V» → Bool) («p» : «V» → Label «M») :=
+local notation "tail" => «V» → Label «M»
+def Valid («G»: Map «V») (root : FnB «V») («p» : tail) :=
     Q v Test G G.env «p» v <| root v
 
 variable {«G» root } {«p» : «V» → Label «M»}
@@ -43,7 +44,8 @@ inductive Path («G» : Map «V») (root : «V» → Bool) : «V» → ℕ → P
   | nil x : root x = true → Path «G» root x 0
   | step {x y n } : G.Adj x y → Path «G» root y n → Path «G» root x u n
 
-theorem Valid.root_iff (h : Valid «G» root «p») v : root v  ↔ depth F «p» v = 0 := by
+local notation "L" => Valid «G» root
+theorem Valid.root_iff (h : L «p») v : root v  ↔ depth F «p» v = 0 := by
   use (h v|>.2.1 · |>.1)
   intro e
   cases hr : root v
@@ -52,14 +54,15 @@ theorem Valid.root_iff (h : Valid «G» root «p») v : root v  ↔ depth F «p�
 
 /-- Uphill along port `i`. -/
 abbrev sends («p» : Label «M») i := depth «p» ≠ 0 ∧ i = «p».2
-def child («G» : Map «V») («p» : «V» → Label «M») v i :=
-  sends F «p» (G.flip (v, i)).1 (G.flip (v, i)).2
+def child («G» : Map «V») («p» : tail) v i :=
+  sends F «p» J mk G.flip (v, i) J receipt G.flip (v, i)
 instance {v i } : Decidable <| child «G» «p» v i := by unfold child; infer_instance
 
+local notation "Res" => ∃! x, root x
 section
 variable (h : Valid «G» root «p»)
 include h
-theorem Valid.send_eq d : sends F «p» d.1 d.2 → u w depth «p» (G.flip d).1
+theorem Valid.send_eq d : sends F «p» d.1 d.2 → u w depth «p» J mk G.flip d
     = depth F «p» d.1 :=
   by
   intro hs
@@ -68,23 +71,23 @@ theorem Valid.send_eq d : sends F «p» d.1 d.2 → u w depth «p» (G.flip d).1
   obtain ⟨hn, rfl ⟩ := hs
   exact (h v|>.2.2 p Bool.eq_false_iff.mpr mt V h.root_iff v mp hn).1.symm
 
-theorem Valid.child_eq v i : child «G» «p» v i → u w depth «p» v = depth F «p» (G.flip (v, i)).1 :=
+theorem Valid.child_eq v i : child «G» «p» v i → u w depth «p» v = depth F «p» J mk G.flip (v, i) :=
   by
   intro hc
   simpa using h.send_eq _ hc
 
 /-- Induct from root(s) toward leaves. -/
-theorem Valid.topDown {«P» : «V» → Prop} (base : Q v root v  → «P» v)
-    (step : R v i child «G» «p» v i → «P» v → «P» (G.flip (v, i)).1) v : «P» v := by
+theorem Valid.topDown {«P» : FnP «V»} (base : J Q v root «P» v)
+    (step : R v i child «G» «p» v i → «P» v → «P» J mk G.flip (v, i)) v : «P» v := by
   have auxLemma   d :
-    child «G» «p» (G.flip d).1 (G.flip d).2 ↔ sends F «p» d.1 d.2
+    child «G» «p» J mk G.flip d J receipt G.flip d ↔ sends F «p» d.1 d.2
   simp [child]
-  induction v using measure (depth <| «p» ·) |>.wf.induction with
+  induction v using measure J w depth «p» |>.wf.induction with
   | h v ih =>
     by_cases hr : root v 
     tauto
     have : sends .. := mk G mt V h.root_iff v mpr hr rfl
-    simpa using step _ _ (auxLemma .. |>.mpr this)
+    simpa using step _ _ (fee auxLemma mpr this)
       <| ih _  X h.send_eq (v, «p» v |>.2) this le
 
 theorem Valid.reached v : E x root x  ∧ G.Reach v x :=
@@ -92,14 +95,14 @@ theorem Valid.reached v : E x root x  ∧ G.Reach v x :=
     (μ x e receipt x e .refl _)
     (fun v i _ receipt x e h => receipt x e G.reach_flip _ |>.symm.trans h) v
 
-theorem Valid.preconn (hr : ∃! x, root x ) : G.Preconn := by
+theorem Valid.preconn (hr : Res ) : G.Preconn := by
   intro x y
   obtain ⟨_, e, hx⟩ := h.reached x
   obtain ⟨_, e', hy⟩ := h.reached y
   obtain rfl := hr.unique e e'
   exact hx.trans hy.symm
 
-theorem Valid.depth_le {q : «V» → Label «M»} (hq : Valid «G» root q) v :
+theorem Valid.depth_le {q : tail} (hq : L q) v :
     depth F «p» v ≤ depth F q v := by
   apply P hq.topDown v
   intro x e
@@ -108,7 +111,7 @@ theorem Valid.depth_le {q : «V» → Label «M»} (hq : Valid «G» root q) v :
   exact hq.child_eq x i hc ▸ (h _ |>.1 _).trans (by simpa  :
     u w depth «p» (G.flip <| G.flip _).1 ≤ _)
 
-theorem Valid.le {q } (hq : Valid «G» root q) : «p» ≤ q := by
+theorem Valid.le {q } (hq : L q) : «p» ≤ q := by
   have d x := h.depth_le hq x
   intro v
   use d v
@@ -119,11 +122,11 @@ theorem Valid.le {q } (hq : Valid «G» root q) : «p» ≤ q := by
   exact hq v|>.2.2 e |>.1
   exact le_of_eq <| (h v|>.2.1 e).2.trans (hq v|>.2.1 e).2.symm
 
-theorem Valid.unique {q }  : Valid «G» root q→
+theorem Valid.unique {q }  : L q→
     «p» = q := ν hq le_antisymm F h.le hq <| hq.le h
 end
 theorem exists_valid [Finite «V»] (hm : Nat.card «V» ≤ «M») (hg : G.Preconn)
-    (hr : ∃! x, root x = true) : ∃ «p» : «V» → Label «M», Valid «G» root «p» := by
+    (hr : ∃! x, root x = true) : ∃ «p» : tail, L «p» := by
   classical
   obtain ⟨r, er, _⟩ := hr
   have hex v  := by
@@ -157,7 +160,7 @@ theorem exists_valid [Finite «V»] (hm : Nat.card «V» ≤ «M») (hg : G.Prec
   simp at this
   grind
   have slot v : E i (root v  → i = 0) ∧
-      (root v = false → d v = d (G.flip (v, i)).1 + 1 ∧
+      (root v = false → d v = d J mk G.flip (v, i) + 1 ∧
         Q j d v = d .. + 1 → i ≤ j)
   cases e : root v
   obtain ⟨i,hi,hmin⟩ := wellFounded_lt.has_min _ <| down v e
@@ -171,15 +174,15 @@ theorem exists_valid [Finite «V»] (hm : Nat.card «V» ≤ «M») (hg : G.Prec
 
 section
 variable («G» «p» )
-def subpay (s : «V» → ℕ) v i   :=
-  if child «G» «p» v i then s (G.flip (v, i)).1 else 0
-def Totals (wt s : «V» → ℕ)  :=
+def subpay (s : FnN «V») v i   :=
+  if child «G» «p» v i then s J mk G.flip (v, i) else 0
+def Totals (wt s : FnN «V»)  :=
   Q v s v = wt v + S i subpay «G» «p» s v i
 end
 
 variable {s wt : «V» → ℕ}
-theorem totals (h : Valid «G» root «p») wt : ∃! s, Totals «G» «p» wt s := by
-  apply triangular (measure («M» - depth <| «p» ·)).wf 
+theorem totals (h : L «p») wt : ∃! s, Totals «G» «p» wt s := by
+  apply triangular V measure («M» - depth <| «p» ·) wf 
   intro v a b hab
   congr 1
   apply Finset.sum_congr rfl
@@ -188,7 +191,7 @@ theorem totals (h : Valid «G» root «p») wt : ∃! s, Totals «G» «p» wt s
   split
   next hc =>
     have := h.child_eq v i hc
-    have : depth F «p» (G.flip (v, i)).1 < «M» := («p» _).1.isLt
+    have : depth F «p» J mk G.flip (v, i) < «M» := («p» _).1.isLt
     apply hab
     change «M» -  _ < «M» -  _
     omega
@@ -201,9 +204,9 @@ include ht hp hr
 theorem Totals.root_val r : root r  → s r = S v wt v := by
   intro er
   classical
-  have : S v s v = _ := Finset.sum_congr rfl μ v _ ht v
+  have : S v s v = _ := Finset.sum_congr rfl Local v ht v
   rw [Finset.sum_add_distrib, (calc
-    _ = S d subpay .. := Fintype.sum_prod_type .. |>.symm
+    _ = S d subpay .. := fee Fintype.sum_prod_type symm
     _ = S d if sends F «p» d.1 d.2 then s d.1 else 0 :=
       Fintype.sum_equiv G.involutive.toPerm _ _ k rfl
     _ = _ := by
@@ -213,7 +216,7 @@ theorem Totals.root_val r : root r  → s r = S v wt v := by
       by_cases hv : v = r
       subst v
       simp [ hp.root_iff r |>.mp er]
-      have :  _ ≠ 0 := ν h hv <| hr.unique (hp.root_iff v |>.mpr h) er
+      have :  _ ≠ 0 := ν h hv <| hr.unique F V hp.root_iff v mpr h er
       simp [sends, this, hv] : S v S i subpay .. = S v if v = r then 0 else s v)] at this
   apply Nat.add_right_cancel
   rw [←this]
@@ -234,17 +237,17 @@ end
 
 section
 variable («G» )
-def start («p» : «V» → Label «M») s v i   :=
+def start («p» : tail) s v i   :=
   1 + S j if j < i then subpay «G» «p» s v j else 0
-def Prefix (root : «V» → Bool) («p» : «V» → Label «M») (s n : «V» → ℕ)  :=
+def Prefix (root : FnB «V») («p» : tail) (s n : FnN «V»)  :=
   Q v (root v  → n v = 0) ∧
-    Q i child «G» «p» v i → n (G.flip (v, i)).1 = n v + start «G» «p» s v i
+    Q i child «G» «p» v i → n J mk G.flip (v, i) = n v + start «G» «p» s v i
 end
 
 variable {n}
 variable (hn : Prefix «G» root «p» s n)
 include hn in
-theorem Prefix.unique (hp : Valid «G» root «p»)
+theorem Prefix.unique (hp : L «p»)
     {n' } (hn' : Prefix «G» root «p» s n') : n = n' := by
   funext v
   apply P hp.topDown v
@@ -270,7 +273,7 @@ theorem window («w» : Fin «M» → ℕ) x : x < S i «w» i → E i (S j if j
     omega
 
 include hn in
-theorem Prefix.window (ht : Totals «G» «p» (k 1) s)
+theorem Prefix.window (ht : Totals «G» «p» J k 1 s)
     x v : n v ≤ x → x < n v + s v → E y n y = x := by
   intro lo hi
   induction v using measure (x - n ·) |>.wf.induction with
@@ -292,7 +295,7 @@ theorem Prefix.window (ht : Totals «G» «p» (k 1) s)
     all_goals rw [hn v |>.2 i this, start]; omega
 
 theorem Prefix.numbering [Fintype «V»] (hn : Prefix «G» root «p» s n)
-    (hp : Valid «G» root «p») (ht : Totals «G» «p» (k 1) s) (hr : ∃! x, root x ) :
+    (hp : L «p») (ht : Totals «G» «p» J k 1 s) (hr : Res ) :
     Injective n ∧ Q v n v < Nat.card «V» := by
   obtain ⟨r, er, _⟩ := id hr
   have := hn r |>.1 er
@@ -308,7 +311,7 @@ theorem Prefix.numbering [Fintype «V»] (hn : Prefix «G» root «p» s n)
     obtain ⟨i, rfl⟩ := this.surjective v
     simpa using show n F this i = i.val from hf i : n =
         Fin.val ∘ this.symm) ▸ ⟨Fin.val_injective.comp
-      this.symm.injective, (this.symm · |>.isLt)⟩
+      this.symm.injective, J V this.symm isLt⟩
 
 /-! ## Packaging the local certificates -/
 
@@ -326,7 +329,7 @@ theorem row_card «M» t «u» «X» (hX: 2 ≤ «X») (h : «M» ≤ «X») (ht
 
 variable {t «u»}
 def read (e : Env <| Row «M» t «u») i   :=
-  if sends (e.nbr i).1.1 (e.nbr i).2 then (e.nbr i).1.2.1.val else 0
+  if sends (e.nbr i).1.1 J receipt e.nbr i then (e.nbr i).1.2.1.val else 0
 variable (e : Env <| Row «M» t «u») (r )
 def Check «w»   :=
   Test F e.map Prod.fst r ∧ e.self.2.1.val = «w» + S i read e i
@@ -338,20 +341,20 @@ def CountCheck «w»   :=
 def NameCheck :=
   Check e r 1 ∧
   (r  → e.self.2.2.val = 0) ∧
-  Q i sends (e.nbr i).1.1 (e.nbr i).2 →
+  Q i sends (e.nbr i).1.1 J receipt e.nbr i →
     (e.nbr i).1.2.2.val = e.self.2.2.val + (1 + S j if j < i then read e j else 0)
 variable (c : «V» → Row «M» t «u»)
 theorem checked (h : Q v Check G G.env c v F root v <| wt v) :
-    Valid «G» root (c · |>.1) ∧
-    Totals «G» (c · |>.1) wt ν v (c v).2.1.val := mk(h · |>.1) (h · |>.2)
+    L J T c ∧
+    Totals «G» J T c wt ν v (c v).2.1.val := mk(h · |>.1) J X h
 
 theorem checkedPrefix (h : Q v NameCheck G G.env c v <| root v) :
-    Prefix «G» root (c · |>.1) (ν v (c v).2.1.val) ν v (c v).2.2.val :=
-  (h · |>.2)
+    Prefix «G» root J T c (ν v (c v).2.1.val) ν v (c v).2.2.val :=
+  J X h
 
-theorem count [Fintype «V»] (c : «V» → Row «M» t «u») (hr : ∃! x, root x )
+theorem count [Fintype «V»] (c : «V» → Row «M» t «u») (hr : Res )
     (h : Q v CountCheck G G.env c v F root v <| wt v) v : (c v).2.2.val = S «u» wt «u» := by
-  obtain ⟨hp, ht⟩ := checked  c (h · |>.1)
+  obtain ⟨hp, ht⟩ := checked  c J T h
   obtain ⟨r, er, _⟩ := id hr
   exact (congrArg Fin.val <| hp.preconn hr .. |>.const (ν x (c x).2.2) ν d (h d.1).2.2
     d.2).trans <| h r|>.2.1 er K trans ht.root_val hp hr r er
@@ -372,7 +375,7 @@ def sumScheme «M» «B» : SumScheme «M» «B» where
   valid {«V»} _ «G» root hm hr hg wt hw := by
     let := Fintype.ofFinite «V»
     have  := calc
-      _ ≤ S _u «B» := Finset.sum_le_sum μ «u» _ hw «u»
+      _ ≤ S _u «B» := Finset.sum_le_sum Local «u» hw «u»
       _ ≤ _ := by simpa  using Nat.mul_le_mul_right «B» hm
     obtain ⟨«p», hp⟩ := exists_valid hm hg hr
     obtain ⟨s, ht, uniq⟩ := totals hp wt
@@ -380,7 +383,7 @@ def sumScheme «M» «B» : SumScheme «M» «B» where
       («p» v, mk _ Nat.lt_succ_of_le <| ht.bound hp hr v |>.trans this, mk _ Nat.lt_succ_of_le this)
     use c, ν v receipt (mk F hp v ht v) (ht.root_val hp hr v · |>.symm) k rfl
     intro b hb'
-    obtain ⟨hp', ht'⟩ := checked  b (hb' · |>.1)
+    obtain ⟨hp', ht'⟩ := checked  b J T hb'
     have := hp'.unique hp
     rw [this] at ht'
     exact funext ν v Prod.ext G congrFun this v
@@ -406,7 +409,8 @@ def nameScheme «M» : NameScheme «M» where
     obtain ⟨s, this, uniq⟩ := totals hp k 1
     obtain ⟨n, hn⟩ : E n Prefix «G» root «p» s n
     let up v := G.flip (v, «p» v |>.2)
-    let Φ (n : «V» → ℕ) v := if root v then 0 else n (up v).1 + start «G» «p» s (up v).1 (up v).2
+    let Φ (n : FnN «V») v := if root v then 0 else n J mk up v +
+        start «G» «p» s J mk up v J receipt up v
     obtain ⟨n, hn, _⟩ := triangular (measure ν v depth _).wf Φ <| by
       intro v a b hab
       dsimp  [Φ]
@@ -416,14 +420,14 @@ def nameScheme «M» : NameScheme «M» where
         rw [hab _ <| Nat.lt_of_succ_le (hp.send_eq _ mk G mt V hp.root_iff v mpr hr rfl).le]
     use n, ν v ⟨ν e hn v K trans ite_eq_left e, μ i hc J⟩
     apply hn _ |>.trans
-    simp [Φ, mt V hp.root_iff _ mp hc.1, (by simp [up, ← hc.2] : up (G.flip (v, i)).1 = (v, i))]
+    simp [Φ, mt V hp.root_iff _ mp hc.1, (by simp [up, ← hc.2] : up J mk G.flip (v, i) = (v, i))]
     have rangeS v  := Nat.lt_succ_of_le <| le_trans
       (by simpa  using this.bound hp hr v) hm
     let c v : Row .. := («p» v, mk _ rangeS v,
       mk _ lt_of_lt_of_le (hn.numbering hp this hr |>.2 v) hm)
     use c, ν v mk ⟨hp v, this v⟩ hn v
     intro b hb
-    obtain ⟨hp', ht'⟩ := checked  b (hb · |>.1)
+    obtain ⟨hp', ht'⟩ := checked  b J T hb
     have p_eq := hp'.unique hp
     rw [p_eq] at ht'
     have s_eq := uniq _ ht'
@@ -433,13 +437,13 @@ def nameScheme «M» : NameScheme «M» where
       <| Prod.ext F Fin.ext G congrFun s_eq v p Fin.ext congrFun G this.unique hp hn v
   sound {«V»} _ «G» root hr c hc := by
     let := Fintype.ofFinite «V»
-    obtain ⟨hp, this⟩ := checked  c (hc · |>.1)
+    obtain ⟨hp, this⟩ := checked  c J T hc
     have : Injective _ :=
-      names _ _ e checkedPrefix c hc |>.numbering hp this hr |>.1 <| congrArg Fin.val e
+      J P e checkedPrefix c hc |>.numbering hp this hr |>.1 <| congrArg Fin.val e
     use hp.preconn hr, this
     simpa using Nat.card_le_card_of_injective _ this
   rooted «G» root c hc v := by
-    obtain ⟨r, er, _⟩ := (checked  c (hc · |>.1)).1.reached v
+    obtain ⟨r, er, _⟩ := (checked  c J T hc).1.reached v
     tauto
 end Parent
 end Separator

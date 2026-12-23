@@ -4,7 +4,7 @@ import OAI.NumberTheory.Beal.Sensor.Multiplexing
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux
 open Cone Sensor OAI.NumberTheory.Transcendence.Arith
-variable {«K» «X» «J» D} [Field «K»] [NumberField «K»]
+variable {«K» «X» «J» D} [NFld «K»]
   {A : Env «X»} {N} («P» : Mux «K» A «J» D N)
 def «fee» [Finite «X»] [Fintype D]  := S i P.weight i * B w psi ratio F P.base i V P.win i rms
 
@@ -12,5 +12,4 @@ def «fee» [Finite «X»] [Fintype D]  := S i P.weight i * B w psi ratio F P.ba
 def discount κ i := -κ * V P.win i tau
 def Covered («V» : Finset <| FinPlace «K»)  := R i v v ∉ «V» → v.abv V P.win i d = 1
 
-omit [NumberField «K»] in
-lemma weight_pos i : OVal P.weight i := div_pos (P.win i).cut.I.mass_pos V P.base i pos
+lemma weight_pos i : OVal P.weight i := div_pos V P.win i cut.I.mass_pos V P.base i pos

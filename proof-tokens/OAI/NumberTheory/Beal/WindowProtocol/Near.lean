@@ -50,4 +50,4 @@ lemma le (hle : Q t f t ≤ g t) : r ≤ s := by
   exact const_le.mp p ht.lower.trans hle t |>.trans ht'.upper
 
 lemma eq (he : Q t f t = g t) : r = s :=
-  le_antisymm (h.le h' (he · |>.le)) <| h'.le h (he · |>.ge)
+  le_antisymm (h.le h' J V he le) <| h'.le h J V he ge

@@ -1411,31 +1411,29 @@ def drops : List String := [
 
 /-- Theorems whose proof takes much work to check. -/
 def heavy : List String := [
-    "Ideal.Quotient.factor_comp",
-    "Lean.Grind.CommRing.Mon.degree_k_eq_degree",
-    "Lean.Grind.CommRing.Mon.mul_k_eq_mul",
-    "Lean.Grind.CommRing.Mon.revlex_k_eq_revlex",
-    "Lean.Grind.CommRing.Poly.combine_k_eq_combine",
-    "OAI.NumberTheory.Beal.Jets.Build.gate_main",
-    "OAI.NumberTheory.Beal.Jets.nonempty_fontaine",
-    "OAI.NumberTheory.Beal.ProbeCalculus.Probe.displacement_le",
-    "OAI.NumberTheory.Beal.ProbeCalculus.Read.cost_raise",
-    "OAI.NumberTheory.Beal.ProbeCalculus.World.shiftSeq_typed",
-    "OAI.NumberTheory.Beal.ProbeCalculus.World.shift_typed",
-    "OAI.NumberTheory.Transcendence.Tensor.Diagonal.Separator.Round.stat_card",
-    "ShortFLT.Library.triBasis",
-    "_private.Factor.0.table._proof_1_1",
-    "_private.OAI.NumberTheory.Beal.Bose.Shears.0.OAI.NumberTheory.Beal.LocalModel.Bo" ++
-      "seImpl.le_of_presents",
-    "_private.OAI.NumberTheory.Beal.Bose.Shears.0.OAI.NumberTheory.Beal.LocalModel.Bo" ++
-      "seImpl.presents_of_le",
-    "_private.OAI.NumberTheory.Beal.Jets.Lower.0.OAI.NumberTheory.Beal.Jets.Build.assemble"]
+    "Ideal.Quotient.factor_comp Lean.Grind.CommRing.Mon.degree_k_eq_degree Lean.Grind.CommRing.",
+    "Mon.mul_k_eq_mul Lean.Grind.CommRing.Mon.revlex_k_eq_revlex Lean.Grind.CommRing.Poly.combi",
+    "ne_k_eq_combine OAI.NumberTheory.Beal.Jets.Build.gate_main OAI.NumberTheory.Beal.Jets.none",
+    "mpty_fontaine OAI.NumberTheory.Beal.ProbeCalculus.Probe.displacement_le OAI.NumberTheory.B",
+    "eal.ProbeCalculus.Read.cost_raise OAI.NumberTheory.Beal.ProbeCalculus.World.shiftSeq_typed",
+    " OAI.NumberTheory.Beal.ProbeCalculus.World.shift_typed OAI.NumberTheory.Transcendence.Tens",
+    "or.Diagonal.Separator.Round.stat_card ShortFLT.Library.triBasis _private.Factor.0.table._p",
+    "roof_1_1 _private.OAI.NumberTheory.Beal.Bose.Shears.0.OAI.NumberTheory.Beal.LocalModel.Bos",
+    "eImpl.le_of_presents _private.OAI.NumberTheory.Beal.Bose.Shears.0.OAI.NumberTheory.Beal.Lo",
+    "calModel.BoseImpl.presents_of_le _private.OAI.NumberTheory.Beal.Jets.Lower.0.OAI.NumberThe",
+    "ory.Beal.Jets.Build.assemble"]
 
 /-- Items whose lemmas keep a name. -/
 def split : List String := [
-    "w.OAI.NumberTheory.Beal.Jets.Taper.pack._proof_7",
-    "w.OAI.NumberTheory.Beal.LocalModel.BoseImpl.valid_query",
-    "w._private.OAI.NumberTheory.Beal.Jets.PrismConstruction.0.OAI.NumberTheory.Beal." ++
-      "Jets.Fontaine.contact_frob"]
+    "w.OAI.NumberTheory.Beal.Jets.Fontaine.ev_repr w.OAI.NumberTheory.Beal.Jets.Taper.pack._pro",
+    "of_7 w.OAI.NumberTheory.Beal.Jets.flagOverlap w.OAI.NumberTheory.Beal.LocalModel.BoseImpl.",
+    "valid_query w.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map.exists_routing w.Padic.ex",
+    "i_rat_seq_conv_cauchy w.Perfection.instRing.«@».0 w._private.OAI.NumberTheory.Beal.Jets.Pr",
+    "ismConstruction.0.OAI.NumberTheory.Beal.Jets.Fontaine.contact_frob w._private.OAI.NumberTh",
+    "eory.Beal.Jets.PrismConstruction.0.OAI.NumberTheory.Beal.Jets.Fontaine.contact_unram w._pr",
+    "ivate.OAI.NumberTheory.Beal.Jets.PrismConstruction.0.OAI.NumberTheory.Beal.Jets.Fontaine.e",
+    "ta_spec w._private.OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskPanel.0.OAI.NumberTh",
+    "eory.Transcendence.Tensor.Diagonal.PanelChecker.fill_sound w.instFieldPadic w.spectralAlgN",
+    "orm._proof_5.«@».0.0"]
 
 end ShortFLT.World.Recorded

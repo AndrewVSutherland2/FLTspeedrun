@@ -6,8 +6,9 @@ namespace OAI.NumberTheory.Beal.ProbeCalculus.World
 open NumberField Matrix
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
   {«K»} [Field «K»] {c d m}
+local notation "L" => W.HasTapMod c d m
 /-- Multiplication scaling the modulus too. -/
-lemma HasTapMod.natCast_mul {x : W.Val k 𝓞 «K»} (h : W.HasTapMod c d m x) n :
+lemma HasTapMod.natCast_mul {x : W.Val k 𝓞 «K»} (h : L x) n :
     W.HasTapMod c d M m n μ i «w» T n F 𝓞 «K» * x i «w» where
   typed := h.typed.map _
   floor := h.floor.map _
@@ -18,14 +19,14 @@ lemma HasTapMod.natCast_mul {x : W.Val k 𝓞 «K»} (h : W.HasTapMod c d m x) n
 
 variable {A «B» : Type} [Fintype «B»] {x : W.Val (k «B» → 𝓞 «K»)}
 lemma hasTapMod_mulVec «M»
-    (h : Q j W.HasTapMod c d m μ i «w» x i «w» j) («k» : A) :
-    W.HasTapMod c d m μ i «w» («M» *ᵥ x i «w») «k» :=
-        hasTapMod_pointwise_sum μ j _ h j |>.mul_left
+    (h : Q j L μ i «w» x i «w» j) («k» : A) :
+    L μ i «w» («M» *ᵥ x i «w») «k» :=
+        hasTapMod_pointwise_sum Local j h j |>.mul_left
       _
 
 lemma hasTapMod_mulVec_iff [DecidableEq «B»] {«M» : Matrix «B» ..} (hM : IsUnit «M») :
-    (Q j W.HasTapMod c d m μ i «w» («M» *ᵥ x i «w») j) ↔
-      Q j W.HasTapMod c d m μ i «w» x i «w» j := by
+    (Q j L μ i «w» («M» *ᵥ x i «w») j) ↔
+      Q j L μ i «w» x i «w» j := by
   refine mk J hasTapMod_mulVec «M»
   obtain ⟨«M», rfl⟩ := hM
   intro h

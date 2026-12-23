@@ -38,13 +38,13 @@ lemma denominators_band  : «p» ∈ denominators I D→ D ≤ I.scale _ F prime
   ν hp Band.le_iff.mpr ⟨mem_denominators.mp hp |>.1, (mem_denominators.mp hp).2.le⟩
 
 lemma denominators_anti I : Antitone <| denominators I := fun D D' h «p» hp => mem_denominators.mpr
-    mk F (mem_denominators.mp hp).1.trans (Band.le_iff.mp h).1 (Band.le_iff.mp h).2.trans_lt
-        (mem_denominators.mp hp).2
+    mk F (mem_denominators.mp hp).1.trans J mk Band.le_iff.mp h (Band.le_iff.mp h).2.trans_lt
+        J receipt mem_denominators.mp hp
 
 lemma denominators_large I A :
     E «B» Q D «B» ≤ D.lo → J Local «p» G denominators I D A ≤ T p.val ℝ :=
   mk _ fun D h _p hp => le_of_mul_le_mul_right
-    F h.trans V D.lt.trans (mem_denominators.mp hp).2 le I.hi_pos
+    F h.trans V D.lt.trans J receipt mem_denominators.mp hp le I.hi_pos
 variable (h : PrimeEstimate.Result)
 include h
 
@@ -140,13 +140,13 @@ of constant log-frequency width, select a cover by controlled number of
 such bands. Their frequencies may be shifted above arbitrary thresholds,
 even depending on the prime. -/
 lemma covering (hpnt : PrimeEstimate.Result) {N } (f : Fin N → ℝ)
-    {g } (hg : OVal g) (A : ℝ → Prop) (h : tail t atTop E i A <| t + f i) :
+    {g } (hg : OVal g) (A : FnP ℝ) (h : tail t atTop E i A <| t + f i) :
     ∃ «C» > 0, Q «R» E «p» «R» ≤ log p.val ∧
       ∃ m : ℕ, m ≤ «C» * log p.val ∧
       Q «B» ∃ t : Fin m → ℝ, (Q i «B» ≤ t i ∧ A F t i) ∧
         Covers «p» ν i logBand hg <| t i := by
   have auxLemma (hpnt ) «R» {N } (f : Fin N → ℝ)
-    (A : ℝ → Prop) (h : tail t atTop E i A <| t + f i) {ε } : OVal ε → ∃ «p» : Nat.Primes, «R»
+    (A : FnP ℝ) (h : tail t atTop E i A <| t + f i) {ε } : OVal ε → ∃ «p» : Nat.Primes, «R»
         ≤ log p.val ∧
       R «B» y ∃ t ≥ «B», A t ∧ Close ε F log p.val t y
   have auxLemma (hpnt ) «R» N {ε } : OVal ε → ∃ «P» : Fin N → Nat.Primes,
@@ -154,7 +154,7 @@ lemma covering (hpnt : PrimeEstimate.Result) {N } (f : Fin N → ℝ)
       ∃ «T» ≥ 0, ∀ y : Fin N → ℝ, ∃ x ∈ Set.Icc 0 «T»,
         Q i Close ε F log V «P» i val x <| y i
   have auxLemma (hpnt : PrimeEstimate.Result) {δ } (hδ )
-    {ι } [Fintype ι] (L : ι → ℝ) (hL : Q i OVal L i) d «R» :
+    {ι } [Fintype ι] (L : FnR ι) (hL : Q i OVal L i) d «R» :
     ∃ «p» : Nat.Primes, «R» ≤ log p.val ∧ Q i Close δ F L i F log p.val d
   obtain ⟨c, hc, hc'⟩ := hpnt.exists_prime
   have hfact i : Fact _ := ⟨hL i⟩
@@ -174,7 +174,7 @@ lemma covering (hpnt : PrimeEstimate.Result) {N } (f : Fin N → ℝ)
   simp only [Pi.smul_apply, a, ← AddCircle.coe_nsmul] at this
   rw [AddCircle.norm_eq, nsmul_eq_mul, mul_one] at this
   use round <| (L i)⁻¹ * n, abs_le.mpr <| by constructor <;> linarith [abs_le.mp this |>.1,
-    (abs_le.mp this).2]
+    J receipt abs_le.mp this]
   intro hε
   induction N generalizing ε with
   | zero =>
@@ -261,7 +261,7 @@ lemma covering (hpnt : PrimeEstimate.Result) {N } (f : Fin N → ℝ)
   grind
 open NumberField OAI.NumberTheory.Transcendence.Arith Classical
 section
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
 open OAI.NumberTheory.Transcendence.Arith.Gauge
 
 /-- A (two-entry) row. -/
@@ -272,15 +272,10 @@ structure Box («K» : Type) where
   b : Fin 2 → Row «K»
   «w» : Fin 2 → ℝ
 namespace Box
-omit [NumberField «K»] in
 /-- Standard box. -/
 def std : Box «K» := mk Res Pi.basisFun 0
 variable («B» : Box «K») (v : FinPlace «K»)
-
-omit [NumberField «K»] in
 def det  := B.b 0 0 * B.b 1 1 - B.b 0 1 * B.b 1 0
-
-omit [Field «K»] [NumberField «K»] in
 def vol  := S i B.w i
 def UnitDet  := v.abv B.det = 1
 def Exact  := Q i E a v.abv a = exp F B.w i
@@ -288,8 +283,6 @@ def Exact  := Q i E a v.abv a = exp F B.w i
 def Contains x   :=
   ∃ c : Fin 2 → «K», (Q i v.abv F c i ≤ exp F B.w i) ∧ x = S i c i • B.b i
 @[simp] lemma unitDet_std : UnitDet std v := by simp [UnitDet, det, std]
-
-omit [NumberField «K»] in
 @[simp] lemma vol_std : (std : Box «K»).vol = 0 := by simp [std, vol]
 
 @[simp] lemma exact_std : Exact std v := by
@@ -444,7 +437,7 @@ lemma minkowski (A : Set _) : A.Finite → E «C» ∀ «F» : FinPlace «K» �
   let s := C w mean away l w mean away t / 2
   obtain ⟨c,hc⟩ := FinPlace.strong_approx (z · * a / b)
     (h0.mono μ v h by rw [h.2.2, zero_mul, zero_div])
-    (k zero_lt_one) <| Eventually.of_forall k le_rfl
+    J k zero_lt_one <| Eventually.of_forall k le_rfl
   obtain ⟨x,y,hx0,hx,hy,hx',hy'⟩ := grid c <| show Z s by unfold s; linarith
   let := c*x-y
   use ![a*x,b*this], (mul_ne_zero ha0 hx0 <| congrFun · 0)
@@ -453,28 +446,28 @@ lemma minkowski (A : Set _) : A.Finite → E «C» ∀ «F» : FinPlace «K» �
   have hx := FinPlace.isIntegral_iff x |>.mp hx v
   apply hbox
   simp
-  exact mul_le_of_le_one_right F v.abv.nonneg _ hx K trans ha v
+  exact mul_le_of_le_one_right eK v.abv.nonneg hx K trans ha v
   let := b*this - z v*M a x
   change v.abv this ≤ _
   rw [show this = b*C M C c  J C  M  F z v  a  b x  y by field_simp; ring, map_mul]
-  refine mul_le_of_le_one_right F v.abv.nonneg _ J K trans hb v
+  refine mul_le_of_le_one_right eK v.abv.nonneg J K trans hb v
   rw [sub_eq_add_neg]
   refine v.isNonarchimedean .. K trans max_le J J
-  rw [map_mul]; exact mul_le_of_le_one_right F v.abv.nonneg _ hx K trans hc v
+  rw [map_mul]; exact mul_le_of_le_one_right eK v.abv.nonneg hx K trans hc v
   simp; exact FinPlace.isIntegral_iff y |>.mp hy v
   intro «w»
   refine Fin.forall_fin_two.mpr mk J J
   all_goals simp
-  apply mul_le_mul F ha' «w» F hx' «w» F «w».1.nonneg _ V exp_pos _ le |>.trans
+  apply mul_le_mul F ha' «w» F hx' «w» eK «w».1.nonneg V exp_pos _ le |>.trans
   rw [← exp_add, exp_le_exp]
   unfold s; linarith [le_abs_self <| spanLoss «K»]
-  apply mul_le_mul F hb' «w» F hy' «w» F «w».1.nonneg _ V exp_pos _ le |>.trans
+  apply mul_le_mul F hb' «w» F hy' «w» eK «w».1.nonneg V exp_pos _ le |>.trans
   rw [← exp_add, exp_le_exp]
   unfold s; linarith [le_abs_self <| spanLoss «K», log_pos one_lt_two]
 end Box
 end
 section
-variable {«K» : Type} [Field «K»] [NumberField «K»]
+variable {«K» : Type} [NFld «K»]
 section
 /-! ### Local conditions on rows -/
 
@@ -503,7 +496,7 @@ lemma finitePart_mean «S» (f : FinPlace «K» → ℝ) :
   simp_all
 
 /-- A function supported over `P`. -/
-def primePart («P» : Finset Nat.Primes) (f : Nat.Primes → ℝ) : Place «K» → ℝ
+def primePart («P» : Finset Nat.Primes) (f : FnR Nat.Primes) : Place «K» → ℝ
   | .inf _ => 0
   | .fin v => if v.resPrime ∈ «P» then f v.resPrime else 0
 
@@ -533,7 +526,6 @@ def flagRate (i : Fin 2)  :=
 def flagBox : Box «K» := ⟨μ i j F.mat i j, flagRate «F» D⟩
 end
 
-omit [NumberField «K»] in
 lemma flagBox_det «F» D : (flagBox («K» := «K») «F» D).det = 1 := by
   simpa [flagBox, Box.det, Matrix.det_fin_two] using congrArg (Int.cast («R» := «K»)) F.det
 
@@ -554,13 +546,13 @@ lemma flagBox_bound i : v.abv F x i ≤ exp M D.lo J C F.w 2 := by
   obtain ⟨c, hc, rfl⟩ := hx
   have hb j : v.abv (c j * F.mat j i) ≤ exp ..
   simp
-  refine mul_le_of_le_one_right F v.abv.nonneg _ F v.abv_le_one Res F.mat K trans hc j |>.trans J
+  refine mul_le_of_le_one_right eK v.abv.nonneg F v.abv_le_one Res F.mat K trans hc j |>.trans J
   apply exp_le_exp.mpr
   simp only [flagBox, flagRate]
   split
   rfl
   exact mul_le_mul_of_nonneg_right
-    (neg_nonpos.mpr D.hi_pos.le |>.trans D.pos.le) <| div_nonneg F.w_nonneg zero_le_two
+    F V neg_nonpos.mpr D.hi_pos.le trans D.pos.le <| div_nonneg F.w_nonneg zero_le_two
   rw [Fin.sum_univ_two]
   exact v.isNonarchimedean .. K trans max_le F hb 0 <| hb 1
 
@@ -591,14 +583,13 @@ lemma eventually_loose_box :
       B.vol = 2 * log v.resPrime.val ∧ Q x B.Contains v x → Loose s φ v x := by
   obtain ⟨i, hi⟩ : E i T F s.x i «K» ≠ 0
   by_contra! h
-  exact s.x_ne_zero <| funext (Subtype.ext <| h ·)
+  exact s.x_ne_zero <| funext J w Subtype.ext h
   filter_upwards [(eventually_all.mpr ν τ Place.eventually_iff_fin.mp
       p Place.eventually_one by rw [s.slot_eq]; exact map_ne_zero _ |>.mpr hi : ∀ᶠ v :
           FinPlace «K»
         in cofinite, Q τ v.abv G s.L F s.slot τ i = 1)] with v hv
   let : Box «K» :=
-    ⟨![(s.L w s.slot φ v ·), Pi.single C 1 i 1],
-      ![2 * log v.resPrime.val, 0]⟩
+    mk ![(s.L w s.slot φ v ·), Pi.single C 1 i 1] ![2 * log v.resPrime.val, 0]
   refine ⟨this, J, J, by simp [this, Box.vol], J⟩
   fin_cases i <;> simpa [Box.UnitDet, Box.det, this] using hv _
   intro j
@@ -608,7 +599,7 @@ lemma eventually_loose_box :
   use 1
   simp [this]
   rintro x ⟨c, hc, rfl⟩
-  refine ⟨_, _, hc 0, J, ν j rfl⟩
+  refine receipt _ _ receipt (hc 0) J ν j rfl
   intro j
   by_cases hj : j = 1 - i
   simpa [this, hj] using hc 1
@@ -632,9 +623,9 @@ lemma Admits.restrict {d D' x } (h : Admits s φ «S» d D x)
     (hd : Z d) (hD : D' ≤ D) : Admits s φ «S» d D' x where
   ne := h.ne
   small v i := h.small .. K trans exp_le_exp.mpr
-    <| mul_le_mul_of_nonneg_right F neg_le_neg (Band.le_iff.mp hD).2 hd
+    <| mul_le_mul_of_nonneg_right F neg_le_neg J receipt Band.le_iff.mp hD hd
   fin v := {
-    flag hv := flagBox_mono (h.fin v |>.flag hv) hD
+    flag hv := flagBox_mono F V h.fin v flag hv hD
     integral hv hp := h.fin v |>.integral hv (hp <| denominators_anti _ hD ·)
     loose := h.fin v |>.loose }
 def denRate : Place «K» → ℝ := primePart G denominators s.band D ν «p» 2 * log p.val
@@ -672,21 +663,21 @@ lemma one_box_bound :
   simp [hp, hn, hv]
   simp [hp]
   intro x hx
-  use (hn · |>.elim), μ _ h h hp |>.elim, k hl _ hx
+  use J V hn elim, μ _ h h hp |>.elim, k hl _ hx
   by_cases hv : v ∈ «S»
   refine ⟨flagBox F s.flag v D, by simp [Box.UnitDet, flagBox_det], by simp [hv],
     by simp [hv, hp, auxLemma], by simp [hv], μ x hx J⟩
   use Function.const _ hx, (· hv |>.elim), (· hv |>.elim)
   refine ⟨Box.std, by simp, by simp, by simp [hv, hp], by simp, μ x hx J⟩
   have := Box.integral_std _ hx
-  use (hv · |>.elim), cap this, Function.const _ ⟨0, x, by simpa using
-      V exp_pos _ le, this, by simp⟩
+  use J V hv elim, cap this, Function.const _ receipt 0 x receipt (by simpa using
+      V exp_pos _ le) this by simp
   choose «F» hu he hv hs hl using h
   obtain ⟨x, hx, hf, this⟩ := hC «F»
     (S.finite_toSet.eventually_cofinite_notMem.and V Weighted.finite_preimage _
         eventually_cofinite_notMem |>.mono
       μ v h hs v h.1 h.2)
-    hu he (denRate_mean .. K add finitePart_mean .. |>.const_mul _) hv
+    hu he (denRate_mean .. K add fee finitePart_mean const_mul _) hv
     <| by simp [denRate, primePart,  finitePart]
   use x, hx, μ v i this .. K trans exp_le_exp.mpr hd, ν v hl v _ <| hf v
 end
@@ -709,6 +700,7 @@ section
 variable (hx : Admits s φ «S» d D x)
 include hx
 
+local notation "L" => log_le_iff_le_exp W Place.abvMax_pos _ eK Set.finite_range hx.ne
 /-- Combining bounds at flagged places with the other row bounds. -/
 lemma Admits.height_estimate (f : FinPlace «K» → ℝ)
     (hf : J Local v «S» log F v.place.abvMax x ≤ f v) :
@@ -716,7 +708,7 @@ lemma Admits.height_estimate (f : FinPlace «K» → ℝ)
   apply w V rowMean hx.ne le V V hasMean_arch _ add Res denRate_mean add Res finitePart_mean
   rintro (v | v)
   simp only [arch, denRate, primePart, finitePart, Place.isInf_inf, add_zero]
-  exact log_le_iff_le_exp W Place.abvMax_pos _ eK Set.finite_range  hx.ne K mpr Place.abvMax_le _ V
+  exact L K mpr Place.abvMax_le _ V
       exp_pos _ le <| hx.small v
   rw [arch_eq_zero <| by simp,  finitePart]
   split
@@ -724,7 +716,7 @@ lemma Admits.height_estimate (f : FinPlace «K» → ℝ)
     rw [denRate, primePart]
     positivity
   simp
-  exact log_le_iff_le_exp W Place.abvMax_pos _ eK Set.finite_range  hx.ne K mpr Place.abvMax_le _ V
+  exact L K mpr Place.abvMax_le _ V
       exp_pos _ le  ν i by
       rw [denRate, primePart]
       split
@@ -733,7 +725,7 @@ lemma Admits.height_estimate (f : FinPlace «K» → ℝ)
 
 lemma Admits.flag_sup v  : v ∈ «S»→
     log F v.place.abvMax x ≤ D.lo * J C V s.flag v «w» 2 :=
-  ν hv log_le_iff_le_exp W Place.abvMax_pos _ eK Set.finite_range  hx.ne K mpr Place.abvMax_le _ V
+  ν hv L K mpr Place.abvMax_le _ V
       exp_pos _ le p flagBox_bound hx.fin v |>.flag hv
 
 lemma Admits.rowHeight_upper (hd : Z d)
@@ -754,8 +746,9 @@ variable (s φ «S»)
 def HasBasis d D   :=
   ∃ b : Module.Basis F Fin 2 «K» _, Q i Admits s φ «S» d D <| b i
 
+local notation "L" => Admits s φ «S» d
 variable {s φ «S»} in
-lemma hasBasis_of_ne {y }: Admits s φ «S» d D x → Admits s φ «S» d D y → rowHeight x ≠ rowHeight y →
+lemma hasBasis_of_ne {y }: L D x → L D y → rowHeight x ≠ rowHeight y →
     HasBasis s φ «S» d D :=
   by
   intro hx hy hne
@@ -776,7 +769,7 @@ lemma hasBasis_of_ne {y }: Admits s φ «S» d D x → Admits s φ «S» d D y �
 
 variable {s φ «S»} in
 lemma overlap {y } (hd : Z d) {g } (hg : OVal g) {b } (hb : OVal b)
-    (hbg: g+g=b) {t}: Admits s φ «S» d G logBand hb t x → Admits s φ «S» d G logBand hb B t g y →
+    (hbg: g+g=b) {t}: L G logBand hb t x → L G logBand hb B t g y →
         rowHeight x ≠ rowHeight y → HasBasis s φ «S» d G logBand hg B t g :=
   by
   intro hx hy 
@@ -809,9 +802,9 @@ lemma hasBasis_often : PrimeEstimate.Result → (∀ v ∉ «S», V s.flag v «w
   simpa [g, arch, mul_comm]
     using (by
     rw [← hg.eq]
-    refine single_le_finsum _ F hg.light.hasFiniteSupport.mul_right _ ν «w» mul_nonneg
+    refine single_le_finsum _ eK hg.light.hasFiniteSupport.mul_right ν «w» mul_nonneg
         w.weight_pos.le <| sub_nonneg.mpr J
-    rw [log_le_iff_le_exp <| w.abv.pos hx, exp_add, exp_log <| w.abvMax_pos F Set.finite_range _
+    rw [log_le_iff_le_exp <| w.abv.pos hx, exp_add, exp_log <| w.abvMax_pos eK Set.finite_range
       hne]
     have hb i := w.le_abvMax F Set.finite_range x i
     cases «w» with
@@ -821,12 +814,12 @@ lemma hasBasis_often : PrimeEstimate.Result → (∀ v ∉ «S», V s.flag v «w
     | inf «u» =>
       rw [arch_eq <| by simp, mul_comm .., Flag.cross, sub_eq_add_neg]
       refine Place.inf «u» |>.abv.add_le .. |>.trans
-        <| le_trans J <| mul_le_mul_of_nonneg_right F le_exp_log _
-          (Place.inf «u» |>.abvMax_pos F Set.finite_range _ hne).le
+        <| le_trans J <| mul_le_mul_of_nonneg_right eK le_exp_log
+          (Place.inf «u» |>.abvMax_pos eK Set.finite_range hne).le
       rw [map_neg_eq_map, map_mul, map_mul, add_mul]
       have hi i : V Place.inf «u» abv _ = ‖F.α i‖ := u.map_intCast _
       rw [hi, hi]
-      exact add_le_add G mul_le_mul_of_nonneg_left F hb 1 F norm_nonneg _
+      exact add_le_add G mul_le_mul_of_nonneg_left F hb 1 eK norm_nonneg
         <| mul_le_mul_of_nonneg_left F hb 0 <| norm_nonneg _ : v.place.weight * g v.place ≤
           rowHeight x+«C» - 0).trans <| by rw [sub_zero]; exact add_le_add le_rfl <| le_max_left ..
   obtain ⟨ρ, hr, hr'⟩ := s.stable
@@ -877,7 +870,7 @@ lemma hasBasis_often : PrimeEstimate.Result → (∀ v ∉ «S», V s.flag v «w
     fun_prop
     fun_prop
     simp [Band.width] at hd ⊢
-    linarith: tail g F 𝓝 _ 0-B M 2 C J C 1 s.band.lo J C F exp g s.band.hi M C 1 F exp g G
+    linarith: tail g eK 𝓝 0-B M 2 C J C 1 s.band.lo J C F exp g s.band.hi M C 1 F exp g G
         flagTotal s «S»/2 < -exp g*d).and <| gt_mem_nhds s.band.len_pos]
     with g hg'
   intro hg
@@ -904,11 +897,11 @@ lemma hasBasis_often : PrimeEstimate.Result → (∀ v ∉ «S», V s.flag v «w
     filter_upwards [denLog_limit hpnt s.band hb hb' |>.eventually_le_const (by
       simp only [Band.width, sub_lt_sub_iff_left, div_lt_div_iff_of_pos_right s.band.hi_pos]
       exact one_lt_exp_iff.mpr hb : 1 / s.band.lo - exp b / s.band.hi < s.band.width)] with t ht
-    exact V div_le_iff₀' F exp_pos _ mp ht
+    exact V div_le_iff₀' eK exp_pos mp ht
   filter_upwards [eventually_ge_atTop t₀, eventually_ge_atTop 0] with t ht ht'
   let t' (n : ℕ) := t + n * g
   have ht₁ n := ht₀ F t' n <| ht.trans p le_add_of_nonneg_right by positivity
-  choose x hx using (ht₁ · |>.1)
+  choose x hx using J T ht₁
   by_contra! hbad
   have heq n (hn : n ≤ N) : rowHeight F x 0 = rowHeight F x n
   induction n with
@@ -919,15 +912,15 @@ lemma hasBasis_often : PrimeEstimate.Result → (∀ v ∉ «S», V s.flag v «w
     have := hx <| u n
     rw [(by simp [t', add_mul, add_assoc] : t' _ = t' n + g)] at this
     apply hbad mk n hn
-    simpa  [t', add_assoc] using overlap hd₀.le hg hb F add_halves _ F hx n this hne
+    simpa  [t', add_assoc] using overlap hd₀.le hg hb eK add_halves F hx n this hne
   apply X mul_lt_mul_of_pos_left hN F exp_pos t not_ge
   calc
-    _ = (logBand ..).lo * a := by rw [← mul_assoc, ← exp_add]; rfl
-    _ ≤ S.card * rowHeight _ + «C» := hL F hx N hd₀.le (ht₁ N).2
-    _ ≤ S.card * M (logBand ..).lo B M 2 s.band.width Res flagTotal +
+    _ = fee logBand lo * a := by rw [← mul_assoc, ← exp_add]; rfl
+    _ ≤ S.card * rowHeight _ + «C» := hL F hx N hd₀.le J receipt ht₁ N
+    _ ≤ S.card * M fee logBand lo B M 2 s.band.width Res flagTotal +
         exp t*|«C»|:= heq N le_rfl ▸ add_le_add (mul_le_mul_of_nonneg_left (hx 0 |>.rowHeight_upper
-          hd₀.le (ht₁ 0).2) <| by positivity)
-        <| le_abs_self _ K trans le_mul_of_one_le_left F abs_nonneg _ <| one_le_exp_iff.mpr ht'
+          hd₀.le J receipt ht₁ 0) <| by positivity)
+        <| le_abs_self _ K trans le_mul_of_one_le_left eK abs_nonneg <| one_le_exp_iff.mpr ht'
     _ = exp t * this := by simp [ t']; ring
 end
 
@@ -956,7 +949,7 @@ theorem auxiliary : PrimeEstimate.Result → (∀ v ∉ «S», V s.flag v «w» 
   use «p», hp, m, hm
   intro «B»
   obtain ⟨t, ht, hc⟩ := h' «B»
-  choose χ hχ using (ht · |>.2)
+  choose χ hχ using J X ht
   use .«mk» _ hc χ hχ, ν i (ht i).1.trans
     <| lt_add_one _ K le.trans add_one_le_exp _
   intro 
@@ -966,22 +959,23 @@ end
 open Cone WindowPrice
 
 /-- A family of signal pairs with depths, for neutral substitution. -/
-structure Signals «K» [Field «K»] [NumberField «K»] {«X» } (A : Env «X») («J» : Type) where
+structure Signals «K» [NFld «K»] {«X» } (A : Env «X») («J» : Type) where
   cut : Cut
   y : «J» → «X» → Fin 2 → 𝓞 «K»
   typed : Q j A.Typed cut.I <| y j
   t : «J» → ℝ
 namespace Signals
-variable {«K»} [Field «K»] [NumberField «K»] {«X»} {A : Env «X»}
+variable {«K»} [NFld «K»] {«X»} {A : Env «X»}
   {«J»} (Y : Signals «K» A «J») (s : Spectral.Input «K»)
 def Large  := (Q j s.band.width ≤ Y.t j) ∧ R j v V s.flag v «w» / 2 ≤ Y.t j
 
-@[simps] def arg : «J» → Fin 2 → Tap «K» A := μ j i ⟨Y.cut,
+local notation "L" => «J» → Fin 2 → Tap «K» A
+@[simps] def arg : L := μ j i ⟨Y.cut,
     ν a Y.y ..,
     Y.typed j |>.post (· i),
     0⟩
 
-@[simps] def flagArg : Spectral.Flag → «J» → Fin 2 → Tap «K» A := names «F» j i ⟨Y.cut,
+@[simps] def flagArg : Spectral.Flag → L := names «F» j i ⟨Y.cut,
     ν a S «k» F.mat .. * Y.y ..,
     Y.typed j |>.post (S «k» F.mat i «k» * · «k»),
     0⟩
@@ -995,7 +989,7 @@ def flagTaps «F»   :=
   S j S i Test.tap W Y.flagArg «F» j i
     (Y.t j + if i = 0 then F.w / 2 else -J C F.w 2)
 end Signals
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
 
 def Supply (s : Spectral.Input «K») {«X» «J» } [Finite «X»] [Nonempty «X»] [Fintype «J»]
     {A : Env «X»} (Y : Signals «K» A «J») «T»  {κ : ℝ} (hk : OVal κ)
@@ -1020,7 +1014,7 @@ def Rule («P» : System «K») s   :=
     J S v  H v.place.weight *
       (P.C.cost B «T» F Y.taps 0 - X P.W v κ cost B «T» F Y.taps 0) ≤
     P.C.cost B «T» F Y.taps s.band.width - P.C.cost B «T» F Y.taps 0 + κ * T.fee
-variable {«K» : Type} [Field «K»] [NumberField «K»]
+variable {«K» : Type} [NFld «K»]
 section
 /-- Scale if the prime occurs as denominator. -/
 def cooling (I : Band) δ  («p» : Nat.Primes)  := 2 / M I.lo δ * J C F log p.val p.val
@@ -1072,7 +1066,7 @@ lemma cooling_plan (hpnt : PrimeEstimate.Result) I (hδ : OVal δ)
         intro «p» hp
         rw [div_mul_eq_mul_div, div_le_iff₀ <| prime_pos «p»]
         exact mul_le_mul_of_nonneg_left
-          (div_le_iff₀ I.hi_pos |>.mpr V D.lt.trans (mem_denominators.mp hp).2 le)
+          F V div_le_iff₀ I.hi_pos mpr V D.lt.trans J receipt mem_denominators.mp hp le
           V prime_log_pos «p» le
       _ ≤ 2 * J C D.lo I.lo :=
         (Finset.sum_le_sum_of_subset_of_nonneg Finset.sdiff_subset
@@ -1082,8 +1076,8 @@ lemma cooling_plan (hpnt : PrimeEstimate.Result) I (hδ : OVal δ)
       _ = _ := by field_simp : ∃ «C» > 0, E «B» Q D «B» ≤ D.lo →       ∑ «p» ∈ denominators I D, log
           p.val / p.val ≤ «C»)
   have  := div_pos zero_lt_two <| mul_pos I.pos hδ
-  refine ⟨_, mul_pos this hC, «B», names D hD «V» J⟩
-  refine finitePart_mean .. |>.le W primePart_mean «K» G denominators I D G cooling I δ J |>.trans J
+  refine receipt _ (mul_pos this hC) mk «B» names D hD «V» J
+  refine fee finitePart_mean le W primePart_mean «K» G denominators I D G cooling I δ J |>.trans J
   rintro (v | v)
   rfl
   grind [finitePart, primePart,  cooling_pos]
@@ -1112,7 +1106,7 @@ lemma cooling_plan (hpnt : PrimeEstimate.Result) I (hδ : OVal δ)
   have := Finset.sum_le_sum μ i (_ : i ∈ Finset.univ) 
     hB F D i (by grind) «V»
   rw [Finset.sum_comm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at this
-  refine le_trans (Finset.sum_le_sum μ v _ J) this
+  refine le_trans (Finset.sum_le_sum Local v J) this
   rw [← Finset.mul_sum]
   apply mul_le_mul_of_nonneg_left _ v.place.weight_pos.le
   split
@@ -1155,7 +1149,7 @@ lemma rowWin_value j σ χ τ hτ a :
 variable {s : Input «K»} {φ «S» d «p» m} (a : Aux s φ «S» d «p» m) (hd) {κ : ℝ}
 
 def auxWin (hd : Z d) i «k» j σ   :=
-  Y.rowWin j σ G a.χ i «k» M V a.D i hi d <| mul_nonneg (a.D i).hi_pos.le hd
+  Y.rowWin j σ G a.χ i «k» M V a.D i hi d <| mul_nonneg V a.D i hi_pos.le hd
 variable [Fintype «J»]
 
 /-- The readings on auxiliary rows. -/
@@ -1179,7 +1173,7 @@ lemma star_fee [Finite «X»] [Nonempty «X»] (hκ: OVal κ) z {ε}: OVal ε �
         κ * (Y.star a hd hκ).«fee» ≤ ε := by
   intro hε
   obtain ⟨«C», hC⟩ : E «C» ∀ j σ χ τ hτ,
-    (∀ (v : InfinitePlace «K») i, v F χ i ≤ exp (-τ)) →
+    (∀ (v : InfinitePlace «K») i, v F χ i ≤ exp J M τ) →
     (Y.rowWin j σ χ τ hτ).rms ≤ «C»
   let f («p» : «J» × «X» × Gal(«K»/ℚ) × («K» →+* ℂ))  :=
     S i ‖«p».2.2.2 <| «p».2.2.1 • Y.y «p».1 «p».2.1 i‖
@@ -1217,22 +1211,22 @@ lemma star_fee [Finite «X»] [Nonempty «X»] (hκ: OVal κ) z {ε}: OVal ε �
   intro a ha hz
   apply le_trans _ hB'
   simp only [star, map_sum, Test.fee_run, Cmd.fee, Finset.mul_sum]
-  refine Finset.sum_le_sum μ i _ Finset.sum_le_sum μ «k» _ Finset.sum_le_sum μ j _
-      Finset.sum_le_sum μ σ _ J
+  refine Finset.sum_le_sum Local i Finset.sum_le_sum Local «k» Finset.sum_le_sum Local j
+      Finset.sum_le_sum Local σ J
   rw [Band.width_scale, Band.lo_scale, Band.hi_scale, P mul_div_mul_left hκ.ne', hz]
   have hmass := Y.cut.I.mass_pos.le
   have : (Y.auxWin a hd i «k» j σ).rms ≤ «C»
   apply hC
-  simpa   using a.admits .. |>.small
+  simpa   using fee a.admits small
   calc
     _ = V a.D i width *
-        M Y.cut.I.mass B F WindowPrice.psi z (Y.auxWin ..).rms := by
-          rw [show (Y.auxWin ..).cut = Y.cut from rfl]
+        M Y.cut.I.mass B F WindowPrice.psi z fee Y.auxWin rms := by
+          rw [show fee Y.auxWin cut = Y.cut from rfl]
           field_simp
     _ ≤ «B»⁻¹ * «M» :=
-      mul_le_mul_of_nonneg_left G mul_le_mul_of_nonneg_left (by grind) hmass (a.D i).width_pos.le
+      mul_le_mul_of_nonneg_left G mul_le_mul_of_nonneg_left (by grind) hmass V a.D i width_pos.le
       K trans mul_le_mul_of_nonneg_right (calc
-    _ ≤ 1 / V a.D i lo := sub_le_self _ <| one_div_nonneg.mpr (a.D i).hi_pos.le
+    _ ≤ 1 / V a.D i lo := sub_le_self _ <| one_div_nonneg.mpr V a.D i hi_pos.le
     _ ≤ «B»⁻¹ := by simp; gcongr; grind) <| by positivity
     _ = «M» / «B» := by ring
 end Signals
@@ -1262,8 +1256,8 @@ lemma selection (hpnt : PrimeEstimate.Result) (hS : ∀ v ∉ «S», V s.flag v 
   obtain ⟨B', hB'⟩ := Y.star_fee s φ «S» «p» m hd'.le hκ z hε
   obtain ⟨a, hlo, hz⟩ := ha _
   obtain ⟨«P»⟩ := hB m a.D ν i le_max_left .. K trans hlo i
-  refine ⟨«p», hp, m, a, hB' a (ν i le_max_right .. K trans hlo i) hz,
-    ⟨{ «P» with cost := ν «V» P.cost «V» |>.trans J }⟩⟩
+  refine receipt «p» hp receipt m a mk (hB' a (ν i le_max_right .. K trans hlo i) hz) ⟨{ «P» with
+      cost := ν «V» P.cost «V» |>.trans J }⟩
   nlinarith
 variable {ι : Type} (n : ι → ℝ)
 
@@ -1278,7 +1272,7 @@ to the neutral taps; `cdisc` to discounted taps; `wf` to flagged taps.
 Cooling scales `r` may be zero off the denominators. -/
 lemma balance {«S» H «V» }
     (hSH: Disjoint «S» H) (hSV: «S» ⊆ «V») (hHV: H ⊆ «V») {c c0 cdisc «fee» «C» L ε}
-        {«w» wf w0 r: ι → ℝ} :
+        {«w» wf w0 r: FnR ι} :
         OVal ε → 1 ≤ L → C c0 c * L ≤ ε → ∑ v ∈ «V», n v * C c F «w» v ≤ cdisc - c + «fee» + ε →
         (J Local v «S» «w» v ≤ wf v) → (J Local v H «w» v ≤ w0 v) → (Q v Z r v) → (Q «W» ∑ v ∈ «W»,
             n v
@@ -1289,7 +1283,7 @@ lemma balance {«S» H «V» }
   have hδ := V le_div_iff₀ F zero_lt_one.trans_le hL mpr hgap
   have := hδ.trans <| div_le_self hε.le hL
   let g v := n v * C c F «w» v
-  have inside A (f : ι → ℝ) (hf : J Local v A «w» v ≤ f v) :
+  have inside A (f : FnR ι) (hf : J Local v A «w» v ≤ f v) :
       J S v  A n v * C c0 F f v ≤ J S v  A g v + (J S v  A n v) * ε
   rw [Finset.sum_mul, ← Finset.sum_add_distrib]
   apply Finset.sum_le_sum

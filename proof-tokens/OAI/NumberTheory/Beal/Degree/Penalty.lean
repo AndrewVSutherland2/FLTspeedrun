@@ -13,15 +13,15 @@ theorem model_av {s } (hs : Z s) i v : L.lab.av (model L s i v) ≤ 1 :=
 
 /-- Approximate translation action in the fresh model. -/
 theorem perm {s } (hs : Z s) b
-    {«X» : Type} [Finite «X»] (z : «X» → «B») (hz : Q x L.av F z x < exp (-s)) :
+    {«X» : Type} [Finite «X»] (z : «X» → «B») (hz : Q x L.av F z x < exp J M s) :
     tail i F LocalModel.U «B» ∃ σ : «B» → Equiv.Perm _,
-      R x v L.av (model L s i v - z x - model L s i G σ F z x v) ≤ exp (-b) := by
+      R x v L.av (model L s i v - z x - model L s i G σ F z x v) ≤ exp J M b := by
   let «u»  := L.lab.scl s
   have hzO x : z x / «u» ∈ L.O
   apply L.mem_O_of_lt
   rw [map_div₀, L.lab.av_scl , div_lt_one <| exp_pos _]
   grind
-  filter_upwards [eventually_all.mpr (L.eventually_mem_S <| hzO ·),
+  filter_upwards [eventually_all.mpr J w L.eventually_mem_S hzO,
     L.tendsto_threshold.eventually p ge_mem_nhds exp_pos _] with i hi hb
   use ν t Equiv.subRight k L.red i <| t/«u»
   intro x v
@@ -30,14 +30,14 @@ theorem perm {s } (hs : Z s) b
   rw [show «u»*this - z x = «u» * C this J C F z x «u» by rw [mul_sub,mul_div_cancel₀ _
       <| L.lab.scl_ne_zero s],
     ← mul_sub, map_mul]
-  refine mul_le_of_le_one_left F L.av.nonneg _ F L.lab.scl_mem_int.mpr hs K trans le_trans J hb
-  rw [← L.red_eq_iff (sub_mem F L.lift_mem _ <| hi x) <| L.lift_mem _,
-    L.red_sub F L.lift_mem _ <| hi x, L.red_lift, L.red_lift]
+  refine mul_le_of_le_one_left eK L.av.nonneg F L.lab.scl_mem_int.mpr hs K trans le_trans J hb
+  rw [← L.red_eq_iff (sub_mem eK L.lift_mem <| hi x) <| L.lift_mem _,
+    L.red_sub eK L.lift_mem <| hi x, L.red_lift, L.red_lift]
 
 variable {Ω} {«u» : Ultrafilter Ω}
 omit [Field «B»] [CharZero «B»] in
 theorem conclude {c d a b t }
-    (model : Asymptotic.const G flat «B» «u» (-t) ≤ Asymptotic.mk _ a - Asymptotic.mk _ b)
+    (model : Asymptotic.const G flat «B» «u» J M t ≤ Asymptotic.mk _ a - Asymptotic.mk _ b)
     {err } (he : Tendsto err «u» <| nhds 0)
     (actual : tail ω «u» tail i F LocalModel.U «B» c ω + a (ω,i) ≤ d ω + b (ω,i) + err ω) :
     Asymptotic.mk «u» c ≤ Asymptotic.mk «u» d + Asymptotic.const «u» t := by
@@ -54,7 +54,7 @@ theorem env «S» Y :
     Env.pi (k Env.atom «S» Y) = Env.atom «S» (Unit → Y) :=
   Env.ext k cap by
   constructor
-  exact μ h e funext (h · e)
+  exact μ h e funext J F h e
   tauto
 
 theorem penaltyTheory [Costs] [Bose] : PenaltyTheory where
@@ -71,14 +71,14 @@ theorem penaltyTheory [Costs] [Bose] : PenaltyTheory where
     }
     have := rate.1.eventually <| eventually_gt_atTop 0
     let y ω := model F L ω <| s / b ω
-    let g ω (_ : Unit) («k» : Unit → ℕ) := -pen ω F «k» ()
-    let gmin (q : ℝ × (Unit → ℝ)) := -«G» (q.1, q.2 ())
+    let g ω (_ : Unit) («k» : FnN Unit) := -pen ω F «k» ()
+    let gmin (q : ℝ × (FnR Unit)) := -«G» (q.1, q.2 ())
     refine conclude (by
-      apply le_trans _ <| T.gain (μ q _ Leg.series _ G y q.1 q.2 <| pen q.1) g (k gmin)
+      apply le_trans _ <| T.gain (Local q Leg.series _ G y q.1 q.2 <| pen q.1) g J k gmin
         J J J
       rw [Fintype.sum_unique]
       fun_prop
-      apply eventually_tensor .. |>.mpr
+      apply fee eventually_tensor mpr
       filter_upwards [ok,this] with ω hw hb
       obtain ⟨_,_,_,h0,hm,_⟩ := hw
       refine .of_forall names i _ «k» J
@@ -95,7 +95,7 @@ theorem penaltyTheory [Costs] [Bose] : PenaltyTheory where
       intro d n _
       apply w le_trans neg_le_neg Res hw
       rw [← Finset.expect_neg_distrib]
-      exact (Fintype.expect_equiv F Equiv.piUnique _
+      exact (Fintype.expect_equiv eK Equiv.piUnique
         (g ω j <| parts · 0) _ k rfl).ge) F V boseCost_tendsto_atTop G dist F up d F up h comp
             rate.1 J
     filter_upwards [ok,this] with ω hw hb

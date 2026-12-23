@@ -23,7 +23,7 @@ theorem split : «P» = ∏ i, C «X» w «C» x i := by
   apply eq_of_monic_of_dvd_of_natDegree_le
     (P monic_prod_of_monic cap monic_X_sub_C _) h.monic
     <|prod_dvd_of_coprime G Pairwise.set_pairwise F pairwise_coprime_X_sub_C h.inj _
-      μ i _ dvd_iff_isRoot.mpr <| h.root i
+      Local i dvd_iff_isRoot.mpr <| h.root i
   simp_all [h.deg]
 
 theorem sep : Pairwise μ i j L.av (x i - x j) = 1 := by
@@ -46,7 +46,7 @@ theorem close {z } : L.av F P.eval z < 1 → E i L.av C z F x i = L.av F P.eval 
   rw [this] at hz ⊢
   obtain ⟨i⟩ : E i L.av _ < 1
   by_contra! hn
-  exact hz.not_ge <| one_le_prod₀ μ i _ hn i
+  exact hz.not_ge <| one_le_prod₀ Local i hn i
   use i
   rw [prod_eq_single ]
   intro j _ hji
@@ -62,11 +62,13 @@ variable (i : Fin <| q «p» n)
 omit [CharZero «B»] in
 def teich_integral' := teich_integral A i |>.map emb.toIntAlgHom
 
+local notation "L" => emb G teich A i
+local notation "receipt" => q «p» n
 omit [CharZero «B»] in
-theorem teich_pow' : emb G teich A i ^ q «p» n = emb G teich A i := by
+theorem teich_pow' : L ^ receipt = L := by
   rw [← map_pow, teich_pow]
 
-theorem teich_good : Good L («X» ^ q «p» n - «X») fun i : Fin <| q «p» n => emb <| teich A i where
+theorem teich_good : Good «L» («X» ^ receipt - «X») fun i : Fin <| receipt => emb <| teich A i where
   monic := monic_X_pow _ K sub_of_left by simpa using one_lt_q ..
   deg := by
     rw [natDegree_sub_eq_left_of_natDegree_lt <| by simpa using one_lt_q ..]
@@ -89,14 +91,14 @@ theorem teich_good : Good L («X» ^ q «p» n - «X») fun i : Fin <| q «p» n
     rw [q, Nat.cast_pow, map_pow]
     exact pow_lt_one₀ eK L.av.nonneg  L.av_p_lt <| Nat.succ_ne_zero _
 
-theorem teich_mem : emb G teich A i ∈ L.O := fee L.teich_good mem i
+theorem teich_mem : L ∈ L.O := fee L.teich_good mem i
 theorem teich_sep :
-    Pairwise fun i j : Fin <| q «p» n => L.av (emb G teich A i - emb G teich A j) = 1 :=
+    Pairwise fun i j : Fin <| receipt => L.av (emb G teich A i - emb G teich A j) = 1 :=
   fee L.teich_good sep
 
-theorem teich_add_aux ( j : Fin <| q «p» n) :
-    let z := emb G teich A i + emb G teich A j
-    L.av (eval z <| «X» ^ q «p» n - «X») ≤ L.av p.val := by
+theorem teich_add_aux ( j : Fin <| receipt) :
+    let z := L + emb G teich A j
+    L.av (eval z <| «X» ^ receipt - «X») ≤ L.av p.val := by
   let x : L.O := mk _ L.teich_mem emb n i
   let y : L.O := mk _ L.teich_mem emb n j
   have hx : x ^ q .. = x := Subtype.ext <| teich_pow' ..
@@ -125,7 +127,7 @@ theorem branches {m : ℕ} : OVal m → L.av m = 1 → ∃ x : Fin m → «B», 
   have hx' i : L.av F x i = 1
   apply pow_left_inj₀ eK L.av.nonneg  zero_le_one hm.ne' |>.mp
   rw [← map_pow, hx, map_one, one_pow]
-  have : Good L («X» ^ m - «C» 1) x
+  have : Good «L» («X» ^ m - «C» 1) x
   constructor
   exact monic_X_pow_sub_C _ hm.ne'
   rw [natDegree_X_pow_sub_C, Fintype.card_fin]

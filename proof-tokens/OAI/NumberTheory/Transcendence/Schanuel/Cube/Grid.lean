@@ -7,13 +7,13 @@ open Finset
 abbrev Vec := EuclideanSpace ℝ <| Fin 2
 
 /-- Half-open grid. -/
-def grid (ι : Type) [Fintype ι] (n : ℕ) : Finset <| ι → ℕ := Fintype.piFinset k range n
+def grid (ι : Type) [Fintype ι] (n : ℕ) : Finset <| FnN ι := Fintype.piFinset k range n
 
 /-- Closed grid. -/
 def box ι [Fintype ι] n   := grid ι  u n
 
 /-- Unit direction, with arbitrary step length. -/
-def step {ι : Type} : ι → ℕ → ι → ℕ := names i «k» j if j = i then «k» else 0
+def step {ι : Type} : ι → ℕ → FnN ι := names i «k» j if j = i then «k» else 0
 
 variable {ι : Type}
 variable (i : ι)
@@ -26,7 +26,8 @@ lemma step_add «k» l : step i B «k» l = step i «k» + step i l := by
 
 variable [Fintype ι] {m n : ℕ} {x y }
 lemma mem_grid : x ∈ grid ι n ↔ Q i x i < n := by simp [grid]
-lemma mem_box : x ∈ box ι n ↔ Q i x i ≤ n := by simp [box, mem_grid]
+local notation "tail" => box ι n
+lemma mem_box : x ∈ tail ↔ Q i x i ≤ n := by simp [box, mem_grid]
 section
 variable (hn : OVal n)
 include hn
@@ -37,17 +38,17 @@ lemma card_grid ι [Fintype ι] n : # G grid ι n = n ^ Fintype.card ι := by si
 section
 variable (hx : x ∈ grid ι n)
 include hx
-lemma grid_unit_step i : x + step i 1 ∈ box ι n :=
+lemma grid_unit_step i : x + step i 1 ∈ tail :=
   mem_box.mpr ν j Nat.add_le_add_left (by
     grind [step] : step .. ≤ 1) _ K trans mem_grid.mp hx j
 end
-lemma box_add  : x ∈ box ι m→ y ∈ box ι n→ x+y ∈ box ι B m n :=
+lemma box_add  : x ∈ box ι m→ y ∈ tail→ x+y ∈ box ι B m n :=
   μ hx hy mem_box.mpr ν i Nat.add_le_add G mem_box.mp hx i <| mem_box.mp hy i
 open Function
-lemma expect_reset (hn : OVal n) (f : _ → ℝ) i :
+lemma expect_reset (hn : OVal n) (f : FnR _) i :
     𝔼 x ∈ grid ι n, f x = 𝔼 x ∈ grid ι n, 𝔼 «k» ∈ range n, f W update x i «k» := by
   symm
-  let σ : (ι → ℕ) × ℕ → _ := fun mk x «k» => (update x i «k», x i)
+  let σ : (FnN ι) × ℕ → _ := fun mk x «k» => (update x i «k», x i)
   let t := grid ι n ×ˢ range n
   have inv : J Local a t σ F σ a = a
   simp_all [σ]
@@ -59,7 +60,7 @@ lemma expect_reset (hn : OVal n) (f : _ → ℝ) i :
   simp [t, expect_product,  hn.ne']
 
 lemma expect_derivative_bound (hm : OVal m) (hn : n ≤ 2*m) i
-    {f : _ → ℝ} {«C» } (hf : J Local x G box ι m |f x| ≤ «C») :
+    {f : FnR _} {«C» } (hf : J Local x G box ι m |f x| ≤ «C») :
     |𝔼 x ∈ grid ι m, n * (f x - f B x G step i 1)| ≤ 4*«C» := by
   rw [expect_reset hm _ i]
   refine abs_expect_le .. K trans expect_le F grid_nonempty hm μ x hx J
@@ -86,26 +87,28 @@ lemma expect_derivative_bound (hm : OVal m) (hn : n ≤ 2*m) i
     _ = _ := by ring
 variable (v : ι → Vec)
 /-- Position for a grid with `n` steps per axis. -/
-def pos (n : ℕ) (x : ι → ℕ)  := S i J C T F x i ℝ n • v i
+def pos (n : ℕ) (x : FnN ι)  := S i J C T F x i ℝ n • v i
 def extent  := S i ‖v i‖
 lemma extent_nonneg : Z extent v := by
   apply sum_nonneg
   simp
-lemma pos_add n x y : pos v n B x y = pos v n x + pos v n y := by
+section
+local notation "L" => pos v
+lemma pos_add n x y : L n B x y = L n x + L n y := by
   simp [pos, add_div, add_smul, sum_add_distrib]
 
-lemma pos_step n i «k» : pos v n G step i «k» = J C T «k» ℝ  n • v i := by
+lemma pos_step n i «k» : L n G step i «k» = J C T «k» ℝ  n • v i := by
   rw [pos, sum_eq_single i]
   simp
   simp_all [step_of_ne]
   simp
 
 lemma dist_pos_step n x i «k» :
-    dist W pos v n x W pos v n B x G step i «k» = «k»/n * ‖v i‖ := by
+    dist G L n x G L n B x G step i «k» = «k»/n * ‖v i‖ := by
   rw [dist_comm, pos_add, dist_eq_norm, add_sub_cancel_left, pos_step,
     norm_smul, Real.norm_of_nonneg <| by positivity]
 
-lemma norm_pos (hx : x ∈ box ι m) n : ‖pos v n x‖ ≤ m/n * extent v := by
+lemma norm_pos (hx : x ∈ box ι m) n : ‖ L n x‖ ≤ m/n * extent v := by
   apply fee norm_sum_le trans
   rw [extent, mul_sum]
   apply sum_le_sum
@@ -114,46 +117,48 @@ lemma norm_pos (hx : x ∈ box ι m) n : ‖pos v n x‖ ≤ m/n * extent v := b
   gcongr
   exact mem_box.mp hx i
 
-lemma norm_pos_self : OVal n → x ∈ box ι n → ‖pos v n x‖ ≤ extent v := by
+lemma norm_pos_self : OVal n → x ∈ tail → ‖ L n x‖ ≤ extent v := by
   intro hn hx
   simpa [show n ≠ 0 by positivity] using norm_pos v hx n
 
 lemma dist_pos_add x (hy : y ∈ box ι m) n :
-    dist W pos v n x W pos v n B x y ≤ m/n * extent v := by
+    dist G L n x G L n B x y ≤ m/n * extent v := by
   simp_all [ pos_add, norm_pos]
+end
 
-section Cells
+section -- Cells
 variable {b }
 /-- Cell index with bin length `b`. -/
-def cell b  (x : ι → ℕ)  := (x · / b)
+def cell b  (x : FnN ι)  := (x · / b)
 variable (hb : OVal b)
 include hb
-lemma cell_box  : x ∈ box ι M n b→ cell b x ∈ box ι n :=
+local notation "L" => cell b
+lemma cell_box  : x ∈ box ι M n b→ L x ∈ tail :=
   ν hx mem_box.mpr ν i by
   apply V Nat.div_le_div_right G mem_box.mp hx i trans
   simp_all
 
 omit [Fintype ι] in
 lemma cell_step x (i : ι) l :
-    cell b B x G step i M l b = cell b x + step i l := by
+    L B x G step i M l b = L x + step i l := by
   ext j
   by_cases  j = i
   simp_all [cell, Nat.add_mul_div_right]
   simp_all [cell, step_of_ne]
 
-lemma cell_add x : y ∈ box ι b → ∃ z ∈ box ι 1, cell b B x y = cell b x + z := by
+lemma cell_add x : y ∈ box ι b → ∃ z ∈ box ι 1, L B x y = L x + z := by
   intro hy
-  have h i : cell .. ≤ cell b B x y i := Nat.div_le_div_right <| Nat.le_add_right ..
-  refine ⟨cell b B x y - cell b x, mem_box.mpr ν i J, J⟩
-  have : cell b B x y i ≤ cell .. + 1
+  have h i : cell .. ≤ L B x y i := Nat.div_le_div_right <| Nat.le_add_right ..
+  refine ⟨L B x y - L x, mem_box.mpr ν i J, J⟩
+  have : L B x y i ≤ cell .. + 1
   calc
     _ ≤ B F x i b/b := Nat.div_le_div_right <| Nat.add_le_add_left G mem_box.mp hy i _
     _ = _ := Nat.add_div_right _ hb
   grind [Pi.sub_apply]
   ext ; simp_all
 
-lemma cell_dist v n (x : ι → ℕ) :
-    dist W pos v n G cell b x W pos v M n b x ≤ (n:ℝ)⁻¹ * extent v := by
+lemma cell_dist v n (x : FnN ι) :
+    dist W pos v n F L x W pos v M n b x ≤ (n:ℝ)⁻¹ * extent v := by
   let y  := (cell b x  * b)
   let  := (x · % b)
   have e : y+this = x
@@ -165,7 +170,7 @@ lemma cell_dist v n (x : ι → ℕ) :
   have := dist_pos_add v y (mem_box.mpr k Nat.mod_lt _ hb |>.le : this ∈ box ..) <| n*b
   rw [e, Nat.cast_mul, div_mul_eq_div_div_swap, div_self <| by positivity, one_div] at this
   assumption
-end Cells
+end -- Cells
 
 /-! ### Parameters for the two meshes -/
 
@@ -188,8 +193,10 @@ def N  := r.side * b.n
 /-- Smoothing length (for the lower bound). -/
 def L  := r.n * b.n
 
+local notation "L" => N r b
+local notation "names" => «L» r b
 /-- Trimmed side, after removing a strip to allow smoothing. -/
-def core  := N r b - L r b
+def core  := L - names
 lemma Batch.pos : OVal r.n := by have := r.two_le; omega
 lemma Batch.pos_real : OVal T r.n ℝ := Nat.cast_pos.mpr r.pos
 
@@ -199,31 +206,31 @@ lemma Batch.h_le : r.h ≤ 1 :=
 lemma Batch.side_pos : OVal r.side := Nat.mul_pos r.pos r.pos
 lemma Batch.inv_side : (r.side:ℝ)⁻¹ = r.h^2 := by simp [Batch.side, Batch.h, sq]
 lemma Batch.n_mul_h : r.n * r.h = 1 := mul_inv_cancel₀ r.pos_real.ne'
-lemma N_pos : OVal N r b := Nat.mul_pos r.side_pos b.pos
-lemma L_pow : E «k» L r b = J B «k» := by
+lemma N_pos : OVal L := Nat.mul_pos r.side_pos b.pos
+lemma L_pow : E «k» names = J B «k» := by
   obtain ⟨i⟩ := r.pow
   obtain ⟨j⟩ := b.pow
   use i+j
-  simp_all [L, pow_add]
+  simp_all [«L», pow_add]
 
-lemma n_le_N : b.n ≤ N r b := Nat.le_mul_of_pos_left _ r.side_pos
-lemma twice_L_le : 2 * L r b ≤ N r b := by
+lemma n_le_N : b.n ≤ L := Nat.le_mul_of_pos_left _ r.side_pos
+lemma twice_L_le : 2 * names ≤ L := by
   rw [N, Batch.side, mul_assoc]
   exact Nat.mul_le_mul_right _ r.two_le
 
-lemma core_le : core r b ≤ N r b := Nat.sub_le ..
-lemma core_twice : N r b ≤ 2*core r b := by grind [twice_L_le, core]
-lemma core_L : core r b + L r b = N r b := by grind [twice_L_le, core]
-lemma L_div_N : L r b/ N r b = r.h := by
-  have : N .. = r.n * L r b := mul_assoc ..
+lemma core_le : core r b ≤ L := Nat.sub_le ..
+lemma core_twice : L ≤ 2*core r b := by grind [twice_L_le, core]
+lemma core_L : core r b + names = L := by grind [twice_L_le, core]
+lemma L_div_N : names/ L = r.h := by
+  have : N .. = r.n * names := mul_assoc ..
   rw [this, Nat.cast_mul, div_mul_eq_div_div_swap,
     div_self <| by exact_mod_cast Nat.mul_pos r.pos b.pos |>.ne', one_div]
   rfl
 
-lemma cell_div_N : b.n/ N r b = r.h^2 := by
+lemma cell_div_N : b.n/ L = r.h^2 := by
   rw [N, Nat.cast_mul, div_mul_eq_div_div_swap, div_self b.pos_real.ne', one_div, r.inv_side]
 
-lemma core_div_N : core r b/ N r b = 1-r.h := by
+lemma core_div_N : core r b/ L = 1-r.h := by
   apply eq_sub_of_add_eq
   rw [← L_div_N , ← add_div, ← Nat.cast_add, core_L,
     div_self <| by exact_mod_cast fee N_pos ne']
@@ -234,10 +241,10 @@ lemma Batch.exists_ge «k» : ∃ b : Batch, «k» ≤ b.n :=
   mk F of «k» le_trans eK Nat.le_succ  Nat.lt_two_pow_self.le
 
 open Filter Topology
-lemma Batch.tendsto_h : Tendsto (of · |>.h) atTop <| 𝓝 0 := by
+lemma Batch.tendsto_h : Tendsto J V of h atTop <| 𝓝 0 := by
   apply Tendsto.inv_tendsto_atTop
   exact tendsto_natCast_atTop_atTop.comp <| tendsto_atTop_mono
-    (ν «k» le_trans F Nat.le_succ _ Nat.lt_two_pow_self.le) tendsto_id
+    (ν «k» le_trans eK Nat.le_succ Nat.lt_two_pow_self.le) tendsto_id
 
 /-! ### Sites
 
@@ -256,11 +263,11 @@ variable (ι)
 abbrev Cell  := BP ι r.side
 abbrev Corner := BP ι 1
 abbrev Boundary  := BP ι u r.side ⊕ Option ι
-abbrev Hidden  := BP ι <| N r b
-abbrev Tile  := ↥ G grid ι G N r b
+abbrev Hidden  := BP ι <| L
+abbrev Tile  := ↥ G grid ι L
 abbrev Sites  := Boundary ι r ⊕ Hidden ι r b
 variable {ι}
-def anchor (x : ι → ℕ) : Boundary ι r := .inl <| clip _ x
+def anchor : FnN ι → Boundary ι r := ν x .inl <| clip _ x
 def far  : ι→ Boundary ι r := ν i .inr  i
 
 /-- Reference placement. -/

@@ -83,7 +83,7 @@ end Scale
 namespace Host
 variable {s}
 /-- Uncurried. -/
-def run («F» : Host s) : s.Invoc → ℤ
+def run («F» : Host s) : FnZ s.Invoc
   | ((«p», b, i), c) => «F» «p» b i c
 
 /-- Local tensors are simple deterministic bounded signed tables. -/

@@ -6,19 +6,20 @@ namespace OAI.NumberTheory.Beal
 open OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
 variable {«K» : Type} [Field «K»]
 variable (v : AbsoluteValue «K» ℝ) (hv : IsNonarchimedean v) {a : ℝ} (ha : OVal a)
+local notation "L" => eK v.nonneg
 include hv ha in
 theorem ultraPow : IsNonarchimedean (v · ^ a) :=
-    μ x y Real.rpow_max eK v.nonneg eK v.nonneg  ha.le ▸ Real.rpow_le_rpow eK v.nonneg  Res hv ha.le
+    μ x y Real.rpow_max L L  ha.le ▸ Real.rpow_le_rpow L  Res hv ha.le
 
 /-- Real power of an ultrametric absolute value. -/
 def powAbs  : AbsoluteValue «K» ℝ where
   toFun x := v x ^ a
-  map_mul' x y := by rw [map_mul, Real.mul_rpow eK v.nonneg  <| v.nonneg _]
-  nonneg' x := Real.rpow_nonneg eK v.nonneg  _
-  eq_zero' x := Real.rpow_eq_zero eK v.nonneg  ha.ne' |>.trans v.eq_zero
+  map_mul' x y := by rw [map_mul, Real.mul_rpow L  <| v.nonneg _]
+  nonneg' x := Real.rpow_nonneg L  _
+  eq_zero' x := Real.rpow_eq_zero L  ha.ne' |>.trans v.eq_zero
   add_le' x y := ultraPow v hv ha .. K trans max_le
-    F le_add_of_nonneg_right G Real.rpow_nonneg eK v.nonneg  _
-    p le_add_of_nonneg_left Real.rpow_nonneg eK v.nonneg _ 
+    F le_add_of_nonneg_right G Real.rpow_nonneg L  _
+    p le_add_of_nonneg_left Real.rpow_nonneg L _ 
 
 theorem powAbs_apply x : powAbs v hv ha x = v x ^ a := rfl
 theorem powAbs_ultra : IsNonarchimedean <| powAbs v hv ha := ultraPow v hv ha
@@ -42,11 +43,11 @@ theorem width_scale [DecidableEq Plane] s {g } (hg : Z g) :
 
 def priceScale {v : AbsoluteValue «K» ℝ} («P» : PlanePrice v) {g : ℝ} (hg : OVal g) :
     PlanePrice <| powAbs v P.ultra <| inv_pos.mpr hg where
-  val L «T» := scaleBot g⁻¹ <| P.val (L.map (g • ·)) «T»
+  val «L» «T» := scaleBot g⁻¹ <| P.val (L.map (g • ·)) «T»
   ultra := P powAbs_ultra _
   val_eq_bot := by intros; rw [scaleBot_eq_bot, P.val_eq_bot]
-  val_tmul L «M» «T» U := by rw [Layout.map_prod, P.val_tmul, scaleBot_add]
-  val_smul L c «T» := by
+  val_tmul «L» «M» «T» U := by rw [Layout.map_prod, P.val_tmul, scaleBot_add]
+  val_smul «L» c «T» := by
     rw [P.val_smul, powAbs_apply, scaleBot_add]
     rcases v.nonneg c |>.eq_or_lt with hx | hx
     simp [← hx,  V inv_pos.mpr hg ne']
@@ -61,7 +62,7 @@ def priceScale {v : AbsoluteValue «K» ℝ} («P» : PlanePrice v) {g : ℝ} (h
     simpa  [powAbs_apply] using hi i
   width_nonneg := P.width_nonneg
   width_singleton := P.width_singleton
-  direct {«X» I} _ _ {s L «T»} hs hL hT := by
+  direct {«X» I} _ _ {s «L» «T»} hs hL hT := by
     rw [P.direct eK hs.image  _, P soft_scale <| inv_pos.mpr hg,
       width_scale _ hg.le, inv_mul_cancel_left₀ hg.ne']
     intro a ha i j x y hr
@@ -84,7 +85,7 @@ def scale  : PriceAt «K» where
 theorem scale_av x :
     V p.scale hg av x = p.av x ^ g⁻¹ := rfl
 
-variable {«X»} [Finite «X»] (L) («T» : «X» → «K»)
-theorem scale_real : (p.scale hg).price.real L «T» = g⁻¹ * p.price.real (L.map (g • ·)) «T» := by
+variable {«X»} [Finite «X»] («L») («T» : «X» → «K»)
+theorem scale_real : V p.scale hg price.real «L» «T» = g⁻¹ * p.price.real (L.map (g • ·)) «T» := by
   simp  [FlexPrice.real, scale, priceScale]
   cases p.price.val _ «T» <;> simp [scaleBot_coe]

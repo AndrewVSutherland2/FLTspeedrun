@@ -29,48 +29,49 @@ deriving CommRing
 namespace GermRing
 variable {«X»}
 def «mk» : (Q i «X» i) →+* GermRing «u» «X» := Ideal.Quotient.mk _
+local notation "L" => «mk» «u»
 lemma surj : Function.Surjective <| «mk» «u» («X» := «X») :=
   Ideal.Quotient.mk_surjective
 
 variable {«u»}
 lemma eq_zero {x : Q i «X» i} :
-    «mk» «u» x = 0 ↔ tail i «u» x i = 0 :=
+    L x = 0 ↔ tail i «u» x i = 0 :=
   Ideal.Quotient.eq_zero_iff_mem
 
 lemma eq {x y : Q i «X» i} :
-    «mk» «u» x = «mk» «u» y ↔ tail i «u» x i = y i := by
+    L x = L y ↔ tail i «u» x i = y i := by
   rw [← sub_eq_zero, ← map_sub, eq_zero]
   simp [sub_eq_zero]
 
 lemma cast_zero {n : ℕ} (h : Q i T n F «X» i = 0) :
     T n G GermRing «u» «X» = 0 := by
-  rw [← map_natCast <| «mk» «u», eq_zero]
+  rw [← map_natCast <| L, eq_zero]
   simp_all
 
 variable {Y : ι → Type} [Each CommRing Y]
 variable (f : Q i «X» i →+* Y i)
 def map : GermRing «u» «X» →+* GermRing «u» Y :=
-  Ideal.Quotient.lift _ («mk» «u» K comp RingHom.pi ν i f i K comp Pi.evalRingHom ..)
+  Ideal.Quotient.lift _ (L K comp RingHom.pi ν i f i K comp Pi.evalRingHom ..)
     μ _ hx eq_zero.mpr <| hx.mono μ i hi congrArg F f i hi K trans map_zero _
 
 @[simp] lemma map_mk x :
-    map f G «mk» «u» x = «mk» «u» ν i f i <| x i := rfl
+    map f F L x = L ν i f i <| x i := rfl
 
 variable {«p» : ℕ} [Fact p.Prime] {n}
 -- Lift the full Witt vector before taking the germ. Only finitely many
 -- coordinates are needed to show that the truncated result is independent of the lift.
 def witt : WittVector «p» G GermRing «u» «X» →+* GermRing «u» ν i «W» «p» n <| «X» i :=
-  RingHom.liftOfSurjective w WittVector.map «mk» «u»
+  RingHom.liftOfSurjective F WittVector.map L
     G WittVector.map_surjective _ F surj «u»
-    ⟨«mk» «u» |>.comp (RingHom.pi ν i W.map G Pi.evalRingHom «X» i |>.comp W.ofFull), by
+    ⟨L |>.comp (RingHom.pi ν i W.map G Pi.evalRingHom «X» i |>.comp W.ofFull), by
       intro x hx
-      have h : tail i «u» ∀ j : Fin n, x.coeff j i = 0 := by
+      have : tail i «u» ∀ j : Fin n, x.coeff j i = 0 := by
         refine eventually_all.mpr ν j eq_zero.mp J
         rw [← WittVector.map_coeff, hx, WittVector.zero_coeff]
-      exact eq_zero.mpr (h.mono μ i hi W.ext ν j hi j |>.trans V W.slot_zero _ symm)⟩
+      exact eq_zero.mpr (this.mono μ i hi W.ext ν j hi j |>.trans V W.slot_zero _ symm)⟩
 
 lemma witt_teich (x : Q i «X» i) :
-    witt (n := n) G WittVector.teichmuller «p» G «mk» «u» x =
-      «mk» «u» (W.teich <| x ·) := by
+    witt (n := n) G WittVector.teichmuller «p» F L x =
+      L J w W.teich x := by
   rw [← WittVector.map_teichmuller, witt, RingHom.liftOfSurjective_comp_apply]
   exact congrArg _ <| funext ν i W.map_teich ..

@@ -9,7 +9,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Calibration
 open NumberField Real
 section
-variable {«K» : Type} [Field «K»] [NumberField «K»]
+variable {«K» : Type} [NFld «K»]
 open OAI.NumberTheory.Transcendence.Arith Filter
 namespace Sweep
 /-- Desired properties of a sweep place. -/
@@ -25,7 +25,7 @@ theorem PrimeOK.hi : PrimeOK g v → exp F g.r 70000 ≤ exp (-g.r 70000) * v.re
     ← exp_add, ← two_mul]
   exact hp.large
 
-theorem place_exists («K» : Type) [Field «K»] [NumberField «K»] {x : ℝ} :
+theorem place_exists («K» : Type) [NFld «K»] {x : ℝ} :
     1 ≤ x → ∃ v : FinPlace «K», x
     < v.resPrime.val ∧ v.resPrime.val ≤ 2 * x :=
   by
@@ -40,7 +40,7 @@ theorem place_exists («K» : Type) [Field «K»] [NumberField «K»] {x : ℝ} 
     <| mul_le_mul_of_nonneg_left F Nat.floor_le this <| by norm_num
 end Sweep
 end
-variable {«K»} [Field «K»] [NumberField «K»] {q A «J»}
+variable {«K»} [NFld «K»] {q A «J»}
 namespace SweepData
 open Sweep OAI.NumberTheory.Transcendence.Arith Filter
 variable {g} {v : FinPlace «K»}
@@ -66,11 +66,11 @@ variable [Fintype A] [DecidableEq A] [Fintype «J»]
   (hs : s.Valid g)
 include hs
 
-theorem Valid.slot_le j : (s.reb j).slot.band ≤ span g :=
+theorem Valid.slot_le j : V s.reb j slot.band ≤ span g :=
   Band.le_iff.mpr mk F hs.freq_lo j hs.freq_hi j
 
-theorem Valid.slot_disjoint {j «k» } : j ≠ «k» → (s.reb j).slot.σ = (s.reb «k»).slot.σ →
-    Disjoint (s.reb j |>.slot.band : Set ℝ) (s.reb «k»).slot.band :=
+theorem Valid.slot_disjoint {j «k» } : j ≠ «k» → V s.reb j slot.σ = V s.reb «k» slot.σ →
+    Disjoint (s.reb j |>.slot.band : Set ℝ) V s.reb «k» slot.band :=
   by
   intro hne hσ
   rw [Set.disjoint_left]
@@ -80,13 +80,13 @@ theorem Valid.slot_disjoint {j «k» } : j ≠ «k» → (s.reb j).slot.σ = (s.
   exact hj.2.not_ge <| h.trans hk.1
   exact hk.2.not_ge <| h.trans hj.1
 
-theorem Valid.slot_injective : Function.Injective (s.reb · |>.slot) := by
+theorem Valid.slot_injective : Function.Injective J V s.reb slot := by
   intro j «k» h
   change V s.reb j slot = V s.reb «k» slot at h
   by_contra hne
   have := hs.slot_disjoint hne <| congrArg Slot.σ h
   rw [h, Set.disjoint_left] at this
-  exact this F Band.lo_mem _ <| Band.lo_mem _
+  exact this eK Band.lo_mem <| Band.lo_mem _
 
 theorem Valid.base_le_top : s.base ≤ s.top := by
   simpa  [hs.top] using hs.base.2.trans p g.r_strictMono.monotone by decide

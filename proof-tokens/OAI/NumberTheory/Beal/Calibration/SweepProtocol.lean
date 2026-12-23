@@ -5,7 +5,7 @@ noncomputable section
 open NumberField   Matrix
 namespace OAI.NumberTheory.Beal.Calibration
 open Cone ProbeCalculus
-variable {«K»} [Field «K»] [NumberField «K»] {q A «J»}
+variable {«K»} [NFld «K»] {q A «J»}
 namespace SweepData
 /-- Alphabet of noise symbols. -/
 structure Noise («K» : Type) [Field «K»] where
@@ -14,75 +14,76 @@ structure Noise («K» : Type) [Field «K»] where
   play : α → 𝓞 «K»
 attribute [instance] Noise.fin Noise.ne
 variable [Fintype A] (s : SweepData «K» q A «J») (n : Noise «K»)
+local notation "L" => Fin q × A → n.α
 /-- Independent noise on every coordinate. -/
-abbrev noise : Env <| Fin q × A → n.α := .pi k .atom s.P.angle.mid n.α
-abbrev Assign := s.P.Assign × (Fin q × A → n.α)
+abbrev noise : Env <| L := .pi k .atom s.P.angle.mid n.α
+abbrev Assign := s.P.Assign × L
 abbrev context : Env <| s.Assign n := s.P.env.prod <| s.noise n
 variable (i )
 /-- Vector of pure outputs. -/
 def output x a   := s.P.out a i x
-def Noise.vec (z : Fin q × A → n.α) a   := n.play <| z (i, a)
+def Noise.vec (z : L) a   := n.play <| z (i, a)
 
 /-- Vector of noisy outputs. -/
 def mix (y : s.Assign n)  := s.output i y.1 + n.vec i y.2
 theorem noise_typed {Y } (f : _ → Y) : s.noise n |>.Typed s.P.angle.mid f :=
-  names _ _ h congrArg f <| funext (h · le_rfl)
+  J P h congrArg f <| funext J F h le_rfl
 theorem context_typed {Y } (f : s.Assign n → Y) : s.context n |>.Typed s.P.angle.all f :=
-  names _ _ h congrArg f <| Prod.ext G s.P.typed id h.1
+  J P h congrArg f <| Prod.ext G s.P.typed id h.1
     <| s.noise_typed n id |>.mono s.P.angle.mid_le h.2
 
-variable {ι} {«u» : Ultrafilter ι} (L : Series «u»)
-abbrev OnPacket := Read L k s.P.env
-abbrev OnNoise := Read L k s.noise n
-abbrev OnBoth := Read L k s.context n
+variable {ι} {«u» : Ultrafilter ι} («L» : Series «u»)
+abbrev OnPacket := Read «L» k s.P.env
+abbrev OnNoise := Read «L» k s.noise n
+abbrev OnBoth := Read «L» k s.context n
 
 /-- Taps on combinations of pure outputs, at the originally requested depths. -/
-def raw : s.OnPacket L :=
+def raw : s.OnPacket «L» :=
   Finset.univ.sup ν a Finset.univ.sup ν i Read.tapMod s.P.angle.cut F s.h a 0 ν x
       (s.B *ᵥ s.output i x) a
 
 /-- Full tap on packet letters, at base depth. -/
-def basal : s.OnPacket L := Read.tap F up s.base k id
+def basal : s.OnPacket «L» := Read.tap F up s.base k id
 
 /-- Full tap on noise letters. -/
-def noiseTap  : ℝ→ s.OnNoise n L := ν d Read.tap F up d k id
+def noiseTap  : ℝ→ s.OnNoise n «L» := ν d Read.tap F up d k id
 
 /-- Full tap on all letters, at base depth. -/
-def jointBasal : s.OnBoth n L := Read.tap F up s.base k id
+def jointBasal : s.OnBoth n «L» := Read.tap F up s.base k id
 
 /-- Taps on combinations of noisy outputs, at clipped depths. -/
-def noisy : s.OnBoth n L :=
+def noisy : s.OnBoth n «L» :=
   Finset.univ.sup ν i Finset.univ.sup ν a Read.tapMod s.P.angle.cut F s.depth a 0 ν y
       (s.B *ᵥ s.mix n i y) a
 
 /-- Specification and cost of `noisy`. -/
 structure NoiseBound c e  where
-  taps {«W» : World L} {y } (h : W.Sees Res s.noisy y)
+  taps {«W» : World «L»} {y } (h : W.Sees Res s.noisy y)
       i a :
     W.HasTapMod s.P.angle.cut F s.depth a 0
       μ «k» «w» (s.B *ᵥ s.mix n i G y «k» «w») a
-  bound : s.noisy .. |>.Bound G s.jointBasal n L <| Asymptotic.const «u» <| s.entropy c e
+  bound : s.noisy .. |>.Bound G s.jointBasal n «L» <| Asymptotic.const «u» <| s.entropy c e
 
 /-- Tagging scheme. -/
 structure Tags where
-  markers : s.OnPacket L
+  markers : s.OnPacket «L»
   N : ℕ
   [ne : NeZero N]
-  probe : «J» → ℝ → Probe L s.P.angle.mid k ModO «K» N
+  probe : «J» → ℝ → Probe «L» s.P.angle.mid k ModO «K» N
 attribute [instance] Tags.ne
-variable {s L} (t : s.Tags L) [DecidableEq A] [Fintype «J»]
+variable {s «L»} (t : s.Tags «L») [DecidableEq A] [Fintype «J»]
 section
 variable (s : SweepData «K» q A «J»)
-abbrev OnAtom (n : Noise «K») (L : Series «u») :=
-  Read L k Env.atom s.P.angle.mid n.α
+abbrev OnAtom (n : Noise «K») («L» : Series «u») :=
+  Read «L» k Env.atom s.P.angle.mid n.α
 
 /-- Single letter of noise observed at base depth. -/
-def atomTap n (L : Series «u») : s.OnAtom n L :=
+def atomTap n («L» : Series «u») : s.OnAtom n «L» :=
   Read.tap F up s.base k id
 end
 
 /-- All tags through depth `H` on a single letter. -/
-def Tags.single: ℝ → A → s.OnAtom n L:= μ H a s.labels a |>.sup ν j t.probe j H |>.read μ _ z modO
+def Tags.single: ℝ → A → s.OnAtom n «L»:= μ H a s.labels a |>.sup ν j t.probe j H |>.read μ _ z modO
     t.N <| n.play z
 
 /-- Requirements on tags.
@@ -95,14 +96,14 @@ def Tags.single: ℝ → A → s.OnAtom n L:= μ H a s.labels a |>.sup ν j t.pr
 * Scalar stability allows working with linear combinations.
 -/
 structure Tags.Valid H  where
-  markers : t.markers.Bound F s.basal L <| Asymptotic.const «u» s.markerCost
-  supply {«W» : World L} {x } (hx : W.Sees t.markers x)
+  markers : t.markers.Bound F s.basal «L» <| Asymptotic.const «u» s.markerCost
+  supply {«W» : World «L»} {x } (hx : W.Sees t.markers x)
       {a j } (ha : j ∈ s.labels a) {d } (hd : d ∈ Set.Icc s.base H) i :
     W.HasResidue (t.probe j d |>.focus s.P.angle.all 0)
       μ «k» «w» s.output i G x «k» «w» a
   joint a :
     (s.atomTap .. ⊔ t.single n H a).cost =
-      X s.atomTap n L cost + Asymptotic.const «u»
+      X s.atomTap n «L» cost + Asymptotic.const «u»
         (s.P.angle.ω * ∑ j ∈ s.labels a, 2 * V s.band j len * C H s.base)
   defect j {d } : d ∈ Set.Icc s.base H → X t.probe j H defect G t.probe j d ≤
       Asymptotic.const «u» M s.P.angle.ω M M 2 V s.band j len C H d

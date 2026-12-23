@@ -4,7 +4,7 @@ import FLT.Terms
 /-- Divide by y^p modulo q. Every nonzero pth power then has nth power 1. -/
 theorem auxiliary {x y z «p» } (eq : x^«p» + y^«p» = z^«p») n :
     (u M «p» n ).Prime → (∀ a : Fin  u M «p» n ,
-    u (a.val^«p»)^n % u M «p» n = 1 → a.val =
+    u J G a.val «p»^n % u M «p» n = 1 → a.val =
         0) → u M «p» n  ∣ x ∨ u M «p» n  ∣ y ∨ u M «p» n  ∣ z :=
   by
   intro hq test
@@ -38,7 +38,7 @@ theorem table : ∀ i : Fin 75, 11 ≤ i.val → i.val.Prime →
     let «p» := i.val
     let := index «p»
     (u M «p» this ).Prime ∧ (∀ a : Fin  u M «p» this ,
-        u (a.val^«p»)^this % u M «p» this = 1 → a.val = 0) ∧
+        u J G a.val «p»^this % u M «p» this = 1 → a.val = 0) ∧
       J B 75 ≤ u M «p» this^«p» := by decide +kernel
 
 /- Any two of the four auxiliary primes have product greater than 1680. -/
@@ -52,7 +52,8 @@ theorem seventh {x y z } : OVal x → OVal y → x < z → y < z → x^7+y^7=z^7
   omega
 
 variable { a b : ℤ }
-theorem separate : 101^5 ∣ a*b → 101^5 ∣ a ∨ 101^5 ∣ b ∨ 101 ∣ a ∧ 101 ∣ b := by
+local notation "L" => 101^5
+theorem separate : L ∣ a*b → L ∣ a ∨ L ∣ b ∨ 101 ∣ a ∧ 101 ∣ b := by
   intro h
   have : Prime T 101 ℤ
   decide
@@ -74,14 +75,18 @@ lemma distinct {a b x y «u» v: ℤ}: ¬ 101 ∣ b → 101 ∣ x*a+y*b → 101 
 /- The five linear factors have distinct projective roots modulo 101.
 Expressing their slopes as small rational numbers makes all factors
 smaller than 101^5 in absolute value for |a|, |b| below 32768. -/
+local notation "names" => 7111*a-24504*b
+local notation "receipt" => 24504*a-7111*b
+local notation "tail" => 6657*a+64081*b
+local notation "Local" => 64081*a+6657*b
 set_option maxHeartbeats 350000 in
-theorem roots : 101^5 ∣ a^5-b^5 → ¬(101 ∣ a ∧ 101 ∣ b) → 101^5 ∣ a-b
-    ∨ 101^5 ∣ 7111*a-24504*b ∨ 101^5 ∣ 24504*a-7111*b ∨
-    101^5 ∣ 6657*a+64081*b ∨ 101^5 ∣ 64081*a+6657*b := by
+theorem roots : L ∣ a^5-b^5 → ¬(101 ∣ a ∧ 101 ∣ b) → L ∣ a-b
+    ∨ L ∣ names ∨ L ∣ receipt ∨
+    L ∣ tail ∨ L ∣ Local := by
   intro h cop
   have hp : Prime T 101 ℤ := by decide
-  have : 101^5 ∣ C a b * C M 7111 a   M 24504 b * C M 24504 a   M 7111 b *
-      B M 6657 a   M 64081 b * B M 64081 a   M 6657 b := by
+  have : L ∣ C a b * names * receipt *
+      tail * Local := by
     convert dvd_add G dvd_mul_of_dvd_right h 74331945498931848
       G dvd_mul_right _ (35318763*a^4*b - 285346685*a^3*b^2 +
         285346685*a^2*b^3 - 35318763*a*b^4) using 1

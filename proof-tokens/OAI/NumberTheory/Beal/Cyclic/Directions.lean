@@ -75,13 +75,14 @@ lemma scalar_fee «F» {r : ℝ} : OVal r → F.fee (T r ℂ • 1) = penalty «
 
 section
 variable («p» : ℕ)
-theorem wild_nonneg : Z wild «p» := by unfold wild; split <;> norm_num
+local notation "L" => wild «p»
+theorem wild_nonneg : Z L := by unfold wild; split <;> norm_num
 
-theorem vf_le b : vf «p» b ≤ wild «p» := by
+theorem vf_le b : vf «p» b ≤ L := by
   unfold vf
   split_ifs <;> linarith [wild_nonneg «p»]
 
-theorem depth_pos b {m } : wild «p» < m - wild «p» → OVal depth «p» b m := by
+theorem depth_pos b {m } : L < m - L → OVal depth «p» b m := by
   intro 
   unfold depth; linarith [vf_le «p» b]
 
@@ -97,14 +98,14 @@ variable {«p»} {«w» : PadicAlgCl «p»}
   (hw : Root «w»)
 include hw
 theorem Root.sq : «w» ^ 2 = -1 := hw
-theorem Root.jet : JExact «w» 0 <| -wild «p» := by
-  simpa   using (by rw [hw.sq, sub_self]; exact JExact.one.neg : JExact _ 0 <| 0-0).of_sq (b := wild
-    «p») VExact.two
+theorem Root.jet : JExact «w» 0 <| - L := by
+  simpa   using (by rw [hw.sq, sub_self]; exact JExact.one.neg : JExact _ 0 <| 0-0).of_sq (b := L)
+      VExact.two
 
 theorem Root.loss : JExact «w» 0 <| 0-1 := by
   apply hw.jet.mono
   linarith [(by unfold wild; split <;> norm_num : wild «p» ≤ 1)]
-theorem Root.jet_det : JExact F det «w» F wild «p» <| wild «p» - 1 := by
+theorem Root.jet_det : JExact F det «w» L <| L - 1 := by
   rw [det, ← two_mul]
   simpa   using! JExact.two_of VExact.two |>.mul_loss hw.loss
 end
@@ -114,8 +115,9 @@ variable {«p» : ℕ} [Fact p.Prime]
 def bare («M»: Matrix _ F Fin 2 ℤ) : M.det = 1→ Flag := ν hM .«mk» «M» hM 0 0 0 le_rfl le_rfl le_rfl
 
 variable {q} {«w» z : PadicAlgCl «p»} {g a}
-theorem corr_eq {t b} {«F»: Flag}: VExact «p» z t →  VExact «p» F F.pivot G row «w» z b →
-     VBound «p» F F.cross G row «w» z b → corr «w» z = C b G min 0 t * log «p» :=
+local notation "L" => row «w» z
+theorem corr_eq {t b} {«F»: Flag}: VExact «p» z t →  VExact «p» F F.pivot L b →
+     VBound «p» F F.cross L b → corr «w» z = C b G min 0 t * log «p» :=
   by
   intro hz hp hc
   have h := hp.log_eq
@@ -126,7 +128,7 @@ theorem corr_eq {t b} {«F»: Flag}: VExact «p» z t →  VExact «p» F F.pivo
     simp
     apply mul_le_of_le_one_right <| norm_nonneg _
     simpa [VBound] using JBound.intCast («p»:=«p») i |>.val
-    let := row «w» z
+    let := L
     have hh i : ‖this i‖ ≤ ‖F.pivot this‖
     exact F.coords this i ▸ IsUltrametricDist.norm_add_le_max .. K trans max_le Res aux
         <| aux
@@ -144,18 +146,20 @@ theorem corr_eq {t b} {«F»: Flag}: VExact «p» z t →  VExact «p» F F.pivo
     p hz.bound.of_norm_le by simpa
   grind
 
-theorem Witness.zero (hq : 1 < q) (hg : g = -wild «p») (hcorr : corr «w» z = a * log «p»)
+local notation "names" => g - 2*a
+local notation "receipt" => corr «w» z = a * log «p»
+theorem Witness.zero (hq : 1 < q) (hg : g = -wild «p») (hcorr : receipt)
     (ha : a ≤ wild «p»)
-    («F»: Flag): F.pivot G row «w» z ≠ 0 → g - 2*a ≤ 0 →
-         JBound F F.slope G row «w» z 0 C g M 2 a →
+    («F»: Flag): F.pivot L ≠ 0 → names ≤ 0 →
+         JBound F F.slope L 0 names →
         Witness hq «w» z g :=
   by
   intro hp hd hs
   have hl := prime_log_pos «p»
   let  := { bare F.mat F.det with
-    d := C g M 2 a * log «p»
+    d := names * log «p»
     d_le := mul_nonpos_of_nonpos_of_nonneg hd hl.le }
-  refine ⟨by rw [hcorr]; gcongr, this, mk hp J, J, (lt_irrefl 0  |>.elim), J⟩
+  refine ⟨by rw [hcorr]; gcongr, this, mk hp J, J, V lt_irrefl 0 elim, J⟩
   change JBound _ J C 0 _ _
   rwa [zero_div, mul_div_cancel_right₀ _ hl.ne']
   apply Credible.zero hq _ rfl this.d_le
@@ -167,9 +171,9 @@ theorem Witness.zero (hq : 1 < q) (hg : g = -wild «p») (hcorr : corr «w» z =
   linarith
   use rfl, rfl, mul_eq_zero_of_left (by linarith) _
 
-theorem Witness.mark (hq : 1 < q) (hcorr : corr «w» z = a * log «p») (ha : a ≤ wild «p»)
-    «F» (hp : F.pivot G row «w» z ≠ 0) (hn : F.cross G row «w» z ≠ 0) (hσ : Z penalty «F»)
-    {c d } (hd : Z d) (hc : d ≤ c) (hs : JBound F F.slope G row «w» z c d)
+theorem Witness.mark (hq : 1 < q) (hcorr : receipt) (ha : a ≤ wild «p»)
+    «F» (hp : F.pivot L ≠ 0) (hn : F.cross L ≠ 0) (hσ : Z penalty «F»)
+    {c d } (hd : Z d) (hc : d ≤ c) (hs : JBound F F.slope L c d)
     (hg : g ≤ 2*a + score q F penalty «F» c d) b : ‖z ^ 2 - ε b‖ < 1 → Witness hq «w» z g := by
   intro hclose
   have := prime_log_pos «p»

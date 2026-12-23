@@ -57,7 +57,7 @@ theorem leaf_width_sub : V a.leaf D width - 2 * D.width ∈ Set.Icc 0 J C M 6 a.
 end Angle
 
 namespace Calibration.State.Regular
-variable {«K»} [Field «K»] [NumberField «K»] {s : Input «K»} {q A}
+variable {«K»} [NFld «K»] {s : Input «K»} {q A}
   [Fintype A] {«S» : State s q A} {g ε} (hr : S.Regular g ε)
 include hr
 theorem fee_marker i z : z.band.len = s.band.len → S.κ * (S.P.marker i z S.top).«fee» ≤
@@ -102,7 +102,7 @@ theorem fee_old_le :
   calc
     _ ≤ S _ S _ S.P.angle.ω * q * M M 2 J C 3 w exp g.r 49000 G max 0 B F g.r 510000
         (OAI.NumberTheory.ABC.logRootDiscriminant «K» / 2 + theta s.band + ε):= by
-      refine Finset.sum_le_sum μ z _ Finset.sum_le_sum μ i _ (hr.fee_marker _ z
+      refine Finset.sum_le_sum Local z Finset.sum_le_sum Local i (hr.fee_marker _ z
           <| hr.len x z Multiset.coe_mem).trans J
       have := S.P.angle.omega_pos
       apply mul_le_mul_of_nonneg_left _ <| by positivity
@@ -124,11 +124,11 @@ end OAI.NumberTheory.Beal
 
 namespace OAI.NumberTheory.Beal.Calibration.State
 open  Spectral Real  Filter
-variable {«K»} [Field «K»] [NumberField «K»] (s : Input «K»)
+variable {«K»} [NFld «K»] (s : Input «K»)
 theorem eventually_old_fee :
     tail g atTop ∀ {q A } [Fintype A] [Nonempty A]
       («S» : State s q A) {ε }, S.Regular g ε → ε ≤ 1 →
-        S.κ * S.oldMarks.fee / S.denom ≤ g.r (-10000000) := by
+        S.κ * S.oldMarks.fee / S.denom ≤ g.r J M 10000000 := by
   filter_upwards [Rate.big_n p Fintype.card Letter s.m,
     Rate.big_r <| OAI.NumberTheory.ABC.logRootDiscriminant «K», Rate.big_r <| theta s.band] with
     g hcard hdisc htheta q A _ _ «S» ε hr hε
@@ -142,7 +142,7 @@ theorem eventually_fee [IsGalois ℚ «K»] :
         S.κ * S.marks.fee / S.denom ≤
           4 * Module.finrank ℚ «K» * s.band.width *
             B S.width (OAI.NumberTheory.ABC.logRootDiscriminant «K» / 2 + theta s.band + ε) +
-            g.r (-9000000) := by
+            g.r J M 9000000 := by
   filter_upwards [eventually_old_fee s, Rate.big_n <| Module.finrank ℚ «K»,
     Rate.small s.band.pos, Rate.big_r <| OAI.NumberTheory.ABC.logRootDiscriminant «K»,
       Rate.big_r <| theta s.band] with
@@ -160,14 +160,14 @@ theorem eventually_fee [IsGalois ℚ «K»] :
     intro x _
     rw [mul_left_comm _, ← IsGalois.card_aut_eq_finrank,
       Nat.card_eq_fintype_card, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
-    refine Finset.sum_le_sum μ τ _ (P hr.fee_marker <| s.band.len_scale _ S.κ_pos).trans J
+    refine Finset.sum_le_sum Local τ (P hr.fee_marker <| s.band.len_scale _ S.κ_pos).trans J
     rw [hr.width_flat .., band, S.P.angle.leaf_scale, Band.width_scale, mul_div_cancel₀ _
         S.κ_pos.ne'] : S.κ * S.newMarks.fee / S.denom ≤
       Module.finrank ℚ «K» *
         M M 2 V S.P.angle.leaf s.band width B S.width this) |>.trans
   linear_combination (by rates [S.P.angle.leaf_width_sub s.band, hr.eta, hr.avg_width_le] : g.r
-    (-10000000) +
+    J M 10000000 +
       Module.finrank ℚ «K» *
         2 * C V S.P.angle.leaf s.band width M 2 s.band.width *
           (S.width + OAI.NumberTheory.ABC.logRootDiscriminant «K» / 2 + theta s.band + ε) ≤
-      g.r (-9000000))
+      g.r J M 9000000)

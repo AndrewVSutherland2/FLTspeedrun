@@ -15,27 +15,27 @@ noncomputable section
 open NumberField
   Classical BigOperators
 namespace OAI.NumberTheory.Transcendence.Arith
-variable {«K» L : Type*} [Field «K»] [NumberField «K»] [Field L] [NumberField L]
+variable {«K» L : Type*} [NFld «K»] [NFld L]
+local notation "L" => Place «K»
 namespace Place
 
-omit [NumberField «K»] in
 lemma fin_injective : Function.Injective <| fin («K» := «K») := cap fin.inj
 
 @[to_additive]
-lemma finprod_split {«M» } [CommMonoid «M»] {f : Place «K» → «M»} : Function.HasFiniteMulSupport f →
+lemma finprod_split {«M» } [CommMonoid «M»] {f : L → «M»} : Function.HasFiniteMulSupport f →
     ∏ᶠ v, f v = (∏ «w» , f F inf «w») * ∏ᶠ «w» , f F fin «w» :=
   by
   intro hf
   rw [← finprod_mem_univ , ← (by
     apply Set.eq_univ_of_forall
     rintro (_ | _)
-    exact Or.inl mk _ rfl
-    exact Or.inr ⟨_,rfl⟩ : Set.range _ ∪ Set.range fin = Set.univ), finprod_mem_union' (by grind)
+    tauto
+    exact Or.inr mk _ rfl : Set.range _ ∪ Set.range fin = Set.univ), finprod_mem_union' (by grind)
       eK hf.inter_of_right 
     <| hf.inter_of_right _, finprod_mem_range cap inf.inj, finprod_mem_range fin_injective,
     finprod_eq_prod_of_fintype]
 
-lemma product_formula x : ∑ᶠ v : Place «K», v.weight * Real.log F v.abv x = 0 := by
+lemma product_formula x : ∑ᶠ v : L, v.weight * Real.log F v.abv x = 0 := by
   by_cases hx : x = 0
   simp [hx]
   have := congrArg Real.log  (by
@@ -49,7 +49,7 @@ lemma product_formula x : ∑ᶠ v : Place «K», v.weight * Real.log F v.abv x 
       prod_abs_eq_one hx : ∏ᶠ v : Place «K», v.abv x ^ v.deg = 1)
   rw [Real.log_one, Real.log_finprod ν v pow_pos F v.abv.pos hx _] at this
   calc
-    _ = (∑ᶠ v : Place «K», Real.log (v.abv x ^ v.deg)) *
+    _ = (∑ᶠ v : L, Real.log (v.abv x ^ v.deg)) *
         (Module.finrank ℚ «K» : ℝ)⁻¹ := by
           rw [finsum_mul]
           grind [weight, Real.log_pow]
@@ -73,11 +73,11 @@ lemma finsum_fiber (hf : HasFiniteSupport f) :
 namespace Emb
 
 /-- Place induced by an embedding. -/
-def place : (b : Option Nat.Primes) → («K» →+* closureAt b) → Place «K»
+def place : (b : Option Nat.Primes) → («K» →+* closureAt b) → L
   | none, σ => .inf <| .«mk» σ
   | some _, σ => PPlace.ofEmb σ |>.place
 
-lemma place_comap (f : «K» →+* L) {b } σ :
+lemma place_comap (f : «K» →+* «L») {b } σ :
     place b F σ.comp f = X place b σ comap f := by
   cases b with
   | none => rfl
@@ -85,7 +85,7 @@ lemma place_comap (f : «K» →+* L) {b } σ :
     refine congrArg Place.fin p FinPlace.abv_injective AbsoluteValue.ext  J
     simp_all
 
-lemma expect_place b (f : Place «K» → ℝ) :
+lemma expect_place b (f : L → ℝ) :
     𝔼 σ , f G place b σ =
       ∑ᶠ v , if v.base = b then v.weight * f v else 0 := by
   rw [Finset.expect_eq_sum_div_card, Finset.card_univ, NumberField.Embeddings.card,
@@ -121,11 +121,11 @@ lemma expect_place b (f : Place «K» → ℝ) :
 end Emb
 
 namespace Place
-lemma hasFiniteSupport_comap i {«M» } [Zero «M»] {f : Place «K» → «M»}
-     : HasFiniteSupport f→ HasFiniteSupport fun «w» : Place L => f <| w.comap i :=
-  ν hf hf.preimage' μ v _ finite_comap ..
+lemma hasFiniteSupport_comap i {«M» } [Zero «M»] {f : L → «M»}
+     : HasFiniteSupport f→ HasFiniteSupport fun «w» : Place «L» => f <| w.comap i :=
+  ν hf hf.preimage' Local v finite_comap ..
 
-lemma weighted_comap i {f : Place «K» → ℝ} : HasFiniteSupport f → ∑ᶠ «w» : Place L, w.weight * f
+lemma weighted_comap i {f : L → ℝ} : HasFiniteSupport f → ∑ᶠ «w» : Place «L», w.weight * f
     F w.comap i = ∑ᶠ v, v.weight * f v :=
   by
   intro hf
@@ -135,17 +135,17 @@ lemma weighted_comap i {f : Place «K» → ℝ} : HasFiniteSupport f → ∑ᶠ
   apply finsum_congr
   intro 
   rw [← Emb.expect_place , ← Emb.expect_place , ← Emb.expect_comp i]
-  exact Finset.expect_congr rfl μ σ _ congrArg f (Emb.place_comap ..).symm
+  exact Finset.expect_congr rfl Local σ congrArg f fee Emb.place_comap symm
 
-lemma sum_weight_comap [DecidableEq <| Place «K»] i (v : Place «K») :
-    (∑ᶠ «w» : Place L, if w.comap i = v then w.weight else 0) = v.weight := by
+lemma sum_weight_comap [DecidableEq <| L] i (v : L) :
+    (∑ᶠ «w» : Place «L», if w.comap i = v then w.weight else 0) = v.weight := by
   have:= weighted_comap i (Set.finite_singleton v |>.subset μ «u» hu of_not_not (hu
       p ite_eq_right ·): HasFiniteSupport ν «u» if «u» = v then T 1 ℝ
         else 0)
   rw [finsum_eq_single _ v <| by simp_all] at this
   grind
 
-lemma sum_weight_base «K» [Field «K»] [NumberField «K»] b :
+lemma sum_weight_base «K» [NFld «K»] b :
     (∑ᶠ v : Place «K», if v.base = b then v.weight else 0) = 1 := by
   simpa  using (Emb.expect_place b fun _ : Place «K» => 1).symm
 
@@ -155,10 +155,10 @@ lemma base_surjective : Surjective <| base («K» := «K») := by
   simpa [h] using sum_weight_base «K» b
 
 lemma hasFiniteSupport_base {«M» } [Zero «M»] {f : Option Nat.Primes → «M»}
-     : HasFiniteSupport f→ HasFiniteSupport fun v : Place «K» => f v.base :=
-  ν hf hf.preimage' μ b _ finite_base ..
+     : HasFiniteSupport f→ HasFiniteSupport fun v : L => f v.base :=
+  ν hf hf.preimage' Local b finite_base ..
 
-lemma weighted_base «K» [Field «K»] [NumberField «K»]
+lemma weighted_base «K» [NFld «K»]
     {f } : HasFiniteSupport f → ∑ᶠ v : Place «K», v.weight * f v.base = ∑ᶠ b, f b := by
   intro hf
   rw [← finsum_fiber (f := ν v v.weight * f v.base) base

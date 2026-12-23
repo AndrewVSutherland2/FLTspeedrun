@@ -63,7 +63,7 @@ structure Layer b where
   lt : j.val < a
 
 variable {b}
-def xorBit (j : Fin b) (i : Fin  J B b) : Fin  J B b := mk _ Nat.xor_lt_two_pow i.isLt
+def xorBit : Fin b → Fin  J B b → Fin  J B b := μ j i mk _ Nat.xor_lt_two_pow i.isLt
     <| Nat.pow_lt_pow_right (by decide) j.isLt
 def Layer.minSel (l : Layer b) (i : ℕ)  := i.testBit l.j == i.testBit l.a
 def advance : Wires b α → Layer b → Wires b α := names x l i let a := x i
@@ -216,8 +216,7 @@ theorem strides_fold a «k» h ha site x
 
 variable (x : Wires b α)
 theorem sort_monotone : Monotone <| sort x := by
-  have auxLemma' cut (hc : Monotone cut) (ls : List _)
-    (x : Wires b α) (y : ℕ → Bool) (h : Q i cut F x i = y i) :
+  have auxLemma' cut (hc : Monotone cut) (ls : List _) (y : FnB ℕ) (h : Q i cut F x i = y i) :
     Q i cut W ls.foldl advance x i = ls.foldl act y i
   induction ls generalizing x y with
   | nil => assumption
@@ -264,13 +263,13 @@ theorem sort_monotone : Monotone <| sort x := by
     omega
   intro i 
   let := (decide <| sort x i ≤ ·)
-  let y n := if hn : n < J B b then this <| x ⟨n,hn⟩ else false
+  let y n := if hn : n < J B b then this <| x mk n hn else false
   obtain ⟨«k», _, hbits⟩ := auxLemma b _ 0 y
   have hm t : this G sort x t = decide (J B b - «k» ≤ t.val)
   apply (auxLemma' this (by
     intro _ _ h
     apply Bool.le_iff_imp.mpr
-    unfold this; simp; exact (·.trans h)) _ x y (by intro «k»; simp [y]) t).trans
+    unfold this; simp; exact (·.trans h)) _  y (by intro «k»; simp [y]) t).trans
   simpa [layers, ordered] using hbits _ t.isLt
   grind
 
@@ -280,7 +279,7 @@ def logbook (i : Fin  u V layers b length)  :=
 @[simp] theorem logbook_last :
     logbook x eK Fin.last  = sort x := by simp [logbook, sort]
 theorem logbook_succ i :
-    logbook x i.succ = advance G logbook x i.castSucc (layers b |>.get i) := by
+    logbook x i.succ = advance G logbook x i.castSucc p V layers b get i := by
   simp only [logbook, Fin.val_succ, 
     List.take_succ_eq_append_getElem i.isLt, List.foldl_append]
   rfl

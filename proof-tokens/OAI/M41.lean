@@ -160,8 +160,8 @@ theorem good : J.graft.Good J.legs where
       let := Fintype.ofFinite «V»
       let := Fintype.ofFinite «W»
       rw [Map.totalArea_eq, Map.totalArea_eq, Map.totalArea_eq, Fintype.sum_sum_type]
-      rfl: Map.totalArea «u» = Map.totalArea («u» ∘ left) + Map.totalArea
-          («u» ∘ right)),J.first.disk _
+      rfl: Map.totalArea «u» = Map.totalArea J W «u» left + Map.totalArea
+          J W «u» right),J.first.disk _
         ⟨ν v hu.sum _, hL⟩, J.second.disk _ this]
     simp only [List.map_append, List.map_cons, List.map_map, legs]
     exact P area_subst _ h <| this.boundary_sum J.second.nodup J.second.stub
@@ -169,7 +169,7 @@ theorem good : J.graft.Good J.legs where
     have h x : J.graft.graph.Reach F .inl «p».1 x
     cases x with
     | inl v =>
-      apply J.first.preconn .. |>.map
+      apply fee J.first.preconn map
       intro d
       by_cases hd : d = «p»
       subst d; rw [J.first.stub «p» <| by simp]
@@ -177,13 +177,13 @@ theorem good : J.graft.Good J.legs where
     | inr «w» =>
       have := J.graft.graph.reach_flip <| left «p»
       rw [J.flip_left, ite_eq_left rfl] at this
-      refine this.trans <| J.second.preconn .. |>.map Sum.inr ν d J
+      refine this.trans <| fee J.second.preconn map Sum.inr ν d J
       by_cases hd : d = q
       subst d; rw [J.second.stub q <| by simp]
       simpa  [J.flip_right, ite_eq_right hd] using J.graft.graph.reach_flip <| right d
     exact μ x y h x K symm.trans h y
   nodup := by
-    rw [legs, List.append_assoc, List.perm_append_comm_assoc .. |>.nodup_iff, ← List.map_append]
+    rw [legs, List.append_assoc, fee List.perm_append_comm_assoc nodup_iff, ← List.map_append]
     apply (List.nodup_cons.mp J.second.nodup).2.map (Sum.inr_injective.prodMap
         Function.injective_id) K append (List.nodup_cons.mp <|
       List.nodup_middle.mp J.first.nodup).2.map (Sum.inl_injective.prodMap Function.injective_id)
@@ -194,8 +194,8 @@ theorem small {«w» } (ha : Q v A.rule v |>.Small «w») (hb : Q v B.rule v |>.
   | .inl v => ha v
   | .inr v => hb v
 def split : J.graft.States ≃ A.States × B.States := Equiv.sumPiEquivProdPi _
-theorem msg_left s : J.graft.msg s ∘ left = A.msg (J.split s).1 := rfl
-theorem msg_right s : J.graft.msg s ∘ right = B.msg (J.split s).2 := rfl
+theorem msg_left s : J.graft.msg s ∘ left = A.msg J mk J.split s := rfl
+theorem msg_right s : J.graft.msg s ∘ right = B.msg J receipt J.split s := rfl
 
 theorem eval_graft {I : Type} [Fintype I]
     (label : I → Signal) (inj : Function.Injective label) (hb : Q s B.msg s q ∈ Set.range label)
@@ -290,14 +290,15 @@ abbrev Msg «w» := Label «w» × Label «w»
 abbrev Bdy «w» s := Fin s → Msg «w»
 variable {«w» s}
 def send  : Msg «w»→ Signal := ν a (a.1, a.2)
-def encode (x : Bdy «w» s)  := send ∘ x
+local notation "L" => Bdy «w» s
+def encode (x : L)  := send ∘ x
 variable (i : Label «w»)
 def diag : Signal := (i,i)
 
 theorem send_inj : Function.Injective <| @send «w» := by
   rintro ⟨⟩ ⟨⟩
   simp [send, Fin.ext_iff]
-theorem diag_inj : Function.Injective <| @diag «w» := names _ _ e Fin.ext <| congrArg Prod.fst e
+theorem diag_inj : Function.Injective <| @diag «w» := J P e Fin.ext <| congrArg Prod.fst e
 def Fits «w»  (x : Signal)  := x.1 < J B «w» ∧ x.2 < J B «w»
 
 theorem Fits.mono {d x } : Fits d x → d ≤ «w» → Fits «w» x :=
@@ -323,7 +324,7 @@ def box : Network Unit where
 theorem good «k» : box f g K Good legs «k» where
   preconn := by rintro ⟨⟩ ⟨⟩; exact .refl _
   stub _ _ := rfl
-  nodup := (List.nodup_ofFn.mpr k k congrArg Prod.snd).sublist <| List.take_sublist ..
+  nodup := (List.nodup_ofFn.mpr cap congrArg Prod.snd).sublist <| List.take_sublist ..
   disk := by
     intro «u» hu
     rw [Map.totalArea, finsum_unique]
@@ -341,7 +342,7 @@ theorem small {b } (hc : Nat.card α ≤ J B b) (hf : Q a J Local x F f a Fits b
     (hg : Q a |g a| ≤ 1) v : box f g |>.rule v |>.Small b := by
   have fit a («p» : Port) : Fits b <| (f a)[p.val]?.getD (0,0)
   by_cases h : p.val < V f a length
-  exact List.getElem?_eq_getElem h ▸ hf a _ F List.getElem_mem h
+  grind
   rw [List.getElem?_eq_none <| by omega]
   use Nat.two_pow_pos b, Nat.two_pow_pos b
   use hc, μ a «p» fit .. |>.1, μ a «p» fit .. |>.2, hg
@@ -369,11 +370,13 @@ theorem eval {«k» } (hk : «k» ≤ 4) (hl : Q a V f a length = «k») (hf : F
 end Node
 variable {d}
 
+local notation "names" => 3*d + 2*«w»
+local notation "tail" => Label d → ℤ
 /-- A table with output index of bit width `d`, realized on a list of inputs. -/
-def Decoder (l : List <| Fin s) («M» : Bdy «w» s → Label d → ℤ)  :=
+def Decoder (l : List <| Fin s) («M» : L → tail)  :=
   ∃ («V» : Type) (_ : Finite «V») (A : Network «V») («p» : Dart «V») (t :  _),
     A.Good («p»::t) ∧
-    (Q v A.rule v K Small 3*d + 2*«w») ∧
+    (Q v A.rule v K Small names) ∧
     (Q a A.msg a «p» ∈ w Set.range @diag d) ∧
     (Q a J Local d t Fits «w» <| A.msg a d) ∧
     t.length = l.length ∧
@@ -383,7 +386,7 @@ namespace Decoder
 open Node
 open Network ( left right )
 
-theorem leaf («k» : Fin s) (g : Msg «w» → Label d → ℤ) (hg : R a i |g a i| ≤ 1) :
+theorem leaf («k» : Fin s) (g : Msg «w» → tail) (hg : R a i |g a i| ≤ 1) :
     Decoder [«k»] μ x i g F x «k» i := by
   let f («p» : Msg «w» × Label d) := [diag «p».2, send «p».1]
   refine ⟨Unit, inferInstance, box f <| Function.uncurry g, _, _,
@@ -403,13 +406,13 @@ theorem leaf («k» : Fin s) (g : Msg «w» → Label d → ℤ) (hg : R a i |g 
   apply fits_send _ |>.mono
   omega
   intro a d hd; exact List.mem_singleton.mp hd ▸ fits_send _
-  apply P eval (by decide : 2 ≤ 4) (k rfl) _ (x «k»,i)
+  apply P eval (by decide : 2 ≤ 4) J k rfl _ (x «k»,i)
   simp [Function.Injective, f, diag_inj.eq_iff, send_inj.eq_iff]
-variable {l r} {L «R» : Bdy «w» s → Label d → ℤ}
+variable {l r} {«L» «R» : Bdy «w» s → Label d → ℤ}
 
-theorem fork (hL : Decoder l L) (hR : Decoder r «R») (g : Label d → Label d → Label d → ℤ)
+theorem fork (hL : Decoder l «L») (hR : Decoder r «R») (g : Label d → Label d → tail)
     (hg : ∀ i j «k», |g i j «k»| ≤ 1) :
-    Decoder (l ++ r) μ x «k» S i (S j g i j «k» * «R» x j) * L x i := by
+    Decoder (l ++ r) μ x «k» S i (S j g i j «k» * «R» x j) * «L» x i := by
   obtain ⟨«V», _, A, «p», t, ha, sa, ma, ba, ht, hn, hL⟩ := hL
   obtain ⟨«W», _, «B», q, «u», hb, sb, mb, bb, hu, hn', hR⟩ := hR
   let f (a : Label d × Label d × Label d) := [diag a.1, diag a.2.1, diag a.2.2]
@@ -435,8 +438,8 @@ theorem fork (hL : Decoder l L) (hR : Decoder r «R») (g : Label d → Label d 
   intro a d hd
   simp only [r', List.append_nil, List.mem_append, List.mem_map] at hd
   rcases hd with ⟨i, hi, rfl⟩ | ⟨_, ⟨i, hi, rfl⟩, rfl⟩
-  exact ba (I.split a).2 i hi
-  exact bb (J.split (I.split a).1).2 i hi
+  exact ba J receipt I.split a i hi
+  exact bb J receipt J.split J mk I.split a i hi
   simp
   omega
   intro x «k»
@@ -453,7 +456,7 @@ theorem fork (hL : Decoder l L) (hR : Decoder r «R») (g : Label d → Label d 
   intro j _
   rw [hR]
   congr
-  apply P eval (by decide : 3 ≤ 4) (k rfl) _ («k»,i,j)
+  apply P eval (by decide : 3 ≤ 4) J k rfl _ («k»,i,j)
   simp [Function.Injective, f, diag_inj.eq_iff]
 end Decoder
 variable (t : Piece s)
@@ -466,11 +469,11 @@ theorem Piece.small.mono {t : Piece s} {b c } : t.small «w» b → b ≤ c → 
   μ h hle ⟨ν v h.1 v |>.mono hle,h.2⟩
 namespace Decoder
 open Node
-variable {L : Bdy «w» s → Label d → ℤ}
+variable {«L» : Bdy «w» s → Label d → ℤ}
 
-theorem finish (h : Decoder F List.ofFn id L) (g : Label d → ℤ) (hg : Q i |g i| ≤ 1) z :
-    ∃ t : Piece s, t.e = z ∧ t.small «w» B M 3 d M 2 «w» ∧
-      Q x t.eval F encode x = S i g i * L x i := by
+theorem finish (h : Decoder F List.ofFn id «L») (g : tail) (hg : Q i |g i| ≤ 1) z :
+    ∃ t : Piece s, t.e = z ∧ t.small «w» names ∧
+      Q x t.eval F encode x = S i g i * «L» x i := by
   obtain ⟨«V», _, A, «p», t, ha, sa, ma, ba, ht, hn, hL⟩ := h
   simp at  hn hL
   let f (i : Label d) := [diag i]
@@ -482,7 +485,7 @@ theorem finish (h : Decoder F List.ofFn id L) (g : Label d → ℤ) (hg : Q i |g
     simp [f] at hb; subst b
     apply fits_diag _ |>.mono
     omega) sa (by simp ; omega : Nat.card _ ≤ 3*s) z
-  refine ⟨«u»,hu,mk su J,ν x J⟩
+  refine receipt «u» hu mk (mk su J) ν x J
   intro x hx
   rw [he]
   refine finsum_eq_zero_of_forall_eq_zero ν a ite_eq_right ν h hx ν i J
@@ -490,19 +493,19 @@ theorem finish (h : Decoder F List.ofFn id L) (g : Label d → ℤ) (hg : Q i |g
   rw [← h.boundary] at this
   simp [Network.Joint.legs] at this
   obtain ⟨«p»,q,hp,e⟩ := this
-  exact e ▸ ba (J.split a).2 _ hp
+  exact e ▸ ba J receipt J.split a _ hp
   rw [he, ← List.nil_append <| List.ofFn _, ← List.append_nil <| _ ++ _,
     J.eval_graft diag diag_inj ma rfl <| by simp [ht]]
   apply Finset.sum_congr rfl
   intro i _
   rw [hL]
   congr
-  exact P eval (by decide : 1 ≤ 4) (k rfl) (names _ _ e diag_inj (List.cons.inj e).1) i
+  exact P eval (by decide : 1 ≤ 4) J k rfl (J P e diag_inj J mk List.cons.inj e) i
 end Decoder
 
 /-! ## Cut compression  -/
 
-def splice (l : List <| Fin s) (x y : Bdy «w» s) : Bdy «w» s := ν i if i ∈ l then x i else y i
+def splice (l : List <| Fin s) (x y : L) : L := ν i if i ∈ l then x i else y i
 section
 variable (τ : Bdy «w» s → ℤ) (d : ℕ)
 
@@ -521,23 +524,23 @@ variable {τ : Bdy «w» s → ℤ}
 theorem Thin.leaf «k» : Spanned τ d [«k»] → Thin τ d [«k»] := by
   rintro ⟨rep,h⟩
   choose g hg he using ν a h k a
-  refine ⟨rep, _, Decoder.leaf «k» g hg, μ x z J⟩
+  refine receipt rep _ mk (Decoder.leaf «k» g hg) μ x z J
   simpa  [show splice [«k»] (k x «k») z = splice [«k»] x z by
     grind [splice]] using he F x «k» z
 
 theorem Thin.fork {l r} : Thin τ d l → Thin τ d r → l.Disjoint r → (Spanned τ d <| l ++ r) →
     Thin τ d (l ++ r) :=
   by
-  have auxLemma'  (h : l.Disjoint r) (x y z : Bdy «w» s) :
+  have auxLemma'  (h : l.Disjoint r) (x y z : L) :
     splice l x W splice r y z = splice r y W splice l x z
   grind [splice,List.Disjoint]
-  have auxLemma  (x y z : Bdy «w» s) :
+  have auxLemma  (x y z : L) :
     splice l x W splice r y z = splice (l ++ r) W splice l x y z
   funext i
   by_cases h : i ∈ l <;> simp [splice,h]
-  rintro ⟨a,L,dL,eL⟩ ⟨b,«R»,dR,eR⟩ hd ⟨rep,h⟩
+  rintro ⟨a,«L»,dL,eL⟩ ⟨b,«R»,dR,eR⟩ hd ⟨rep,h⟩
   choose g hg eg using μ i j h <| splice l F a i _
-  refine ⟨rep, _, dL.fork dR g hg, μ x z J⟩
+  refine receipt rep _ mk (dL.fork dR g hg) μ x z J
   simp  [Finset.mul_sum]
   rw [(by
     rw [auxLemma, show splice l x x = x by funext; simp [splice]] : splice _ x z = splice l x
@@ -574,16 +577,16 @@ theorem exists_digits n x : |x| ≤ J B n → ∃ g : Fin u n → ℤ, (Q i |g i
     rw [Fin.sum_univ_succ]
     simp  [ pow_succ', mul_assoc, ← Finset.mul_sum]
     omega
-def Piece.term  (x : Bdy «w» s)  := J B t.e * T w t.eval encode x ℝ
+def Piece.term  (x : L)  := J B t.e * T w t.eval encode x ℝ
 
 /-- A thin table of bit height n expands in n+1 small-width pieces. -/
 theorem Thin.expand (h : Thin τ d <| List.ofFn id) e n (hb : Q x |τ x| ≤ J B n) :
-    ∃ t : Fin u n → Piece s, (Q «k» t «k» |>.small «w» <| 3*d + 2*«w») ∧
+    ∃ t : Fin u n → Piece s, (Q «k» t «k» |>.small «w» <| names) ∧
       (Q «k» V t «k» e = e + k.val) ∧
       Q x J B e * τ x = S «k» V t «k» term x := by
   obtain ⟨a,«M»,hM,eq⟩ := h
   choose g hg eg using ν i exists_digits n w τ a i <| hb _
-  choose t ht st et using ν «k» hM.finish _ (hg · «k») _
+  choose t ht st et using ν «k» hM.finish _ J F hg «k» _
   use t, st, ht
   intro x
   simp [(by
@@ -597,7 +600,7 @@ theorem Thin.expand (h : Thin τ d <| List.ofFn id) e n (hb : Q x |τ x| ≤ J B
     Piece.term, ht, zpow_add₀ ,  mul_assoc]
 
 theorem spanned_of_small_family {l} {I : Type} [Fintype I] (a : I → Bdy ..) : Fintype.card I
-    ≤ J B d → (Q x ∃ c : I → ℤ,
+    ≤ J B d → (Q x ∃ c : FnZ I,
       (Q i |c i| ≤ 1) ∧ Q z τ W splice l x z = S i τ W splice l F a i z * c i) → Spanned τ d l :=
   by
   intro hI h
@@ -616,7 +619,7 @@ theorem spanned_of_small_family {l} {I : Type} [Fintype I] (a : I → Bdy ..) : 
   simp [Function.extend_apply' c _ _ hj]
   rw [f.injective.extend_apply, f.injective.extend_apply]
 
-theorem card_bdy : Fintype.card G Bdy «w» s = J B  M M 2 «w»  s := by
+theorem card_bdy : Fintype.card L = J B  M M 2 «w»  s := by
   simp only [ Fintype.card_fun, Fintype.card_prod, Fintype.card_fin,
     two_mul, pow_mul, pow_add]
 end
@@ -630,12 +633,12 @@ theorem dissociated_size {A : Type} [AddCommGroup A] [Fintype A]
     names t s e Subtype.ext <| hu F Finset.mem_powerset.mp t.property
       F Finset.mem_powerset.mp s.property e
 
-theorem signed_family {«X» «T» : Type} [Fintype «X»] [Fintype «T»] (φ : «X» → «T» → ℤ) {b d } :
+theorem signed_family {«X» «T» : Type} [Fintype «X»] [Fintype «T»] (φ : «X» → FnZ «T») {b d } :
     (R x t |φ x t| ≤ J B b) → B B b d 2 * Fintype.card «T» ≤ J B d → ∃ (I: Type) (_: Fintype I)
         (rep :
     I → «X»),
       Fintype.card I ≤ J B d ∧
-      Q x ∃ c : I → ℤ, (Q i |c i| ≤ 1) ∧
+      Q x ∃ c : FnZ I, (Q i |c i| ≤ 1) ∧
         Q t φ x t = S i φ F rep i t * c i := by
   intro hb hT
   classical
@@ -669,7 +672,7 @@ theorem signed_family {«X» «T» : Type} [Fintype «X»] [Fintype «T»] (φ :
   simp [ e, mul_comm]
   refine abs_sub .. K trans_lt (add_le_add Res hb
     <| fee Finset.abs_sum_le_sum_abs trans (by
-    refine (Finset.sum_le_sum (g := k J B b) μ i _ J).trans J
+    refine (Finset.sum_le_sum (g := k J B b) Local i J).trans J
     simpa   using mul_le_of_le_one_right eK abs_nonneg  F hsign' i K trans hb ..
     rw [Finset.sum_const]
     apply mul_le_mul_of_nonneg_right
@@ -764,9 +767,9 @@ theorem thin_noncrossing {τ : Bdy «w» s → ℤ} {d N } : Noncrossing chord �
     omega
     use fun receipt x y z => P P hplan x y z e hij,fun receipt x y z => P P hplan x y z
         hij e
-    refine ⟨m,ham,by
+    refine receipt m ham receipt (by
       have : m ≤ b-1 := Nat.findGreatest_le _
-      omega,hl,names i j hij J⟩
+      omega) hl names i j hij J
     have := h i j hij
     have := hl i j hij
     constructor
@@ -807,7 +810,7 @@ entirely via mixing.
 -/
 
 open Crossing
-abbrev Slice := ℕ → Bool
+abbrev Slice := FnB ℕ
 
 structure Space where
   el : Type
@@ -826,16 +829,16 @@ def Space.atom α [Fintype α] (i : ℕ) : Space where
   mix «S» x y := if «S» i then x else y
   mix_mix _ _ _ := by split <;> rfl
 
-def Space.family {«V» : Type} (pos : «V» → ℕ) (α : «V» → Type) [Fintype  Q v α v] : Space where
+def Space.family {«V» : Type} (pos : FnN «V») (α : TyOn «V») [Fintype  Q v α v] : Space where
   el := Q v α v
   mix «S» x y v := if «S» <| pos v then x v else y v
   mix_mix _ _ _ := by funext; beta_reduce; split <;> rfl
 variable {«X» : Space} {α β : Type}
 def «Local» i  (f : X.el → α)  := ∀ «S» x y, f W X.mix «S» x y = if «S» i then f x else f y
 
-def SeparableAt «S»  (g : X.el → ℤ)  :=
+def SeparableAt «S»  (g : FnZ X.el)  :=
   R x y g W X.mix «S» x y * g W X.mix «S» y x = g x * g y
-def Separable (g : X.el → ℤ)  := Q «S» SeparableAt «S» g
+def Separable (g : FnZ X.el)  := Q «S» SeparableAt «S» g
 variable {i } {f : X.el → α}
 
 lemma Local.post (hf : «Local» i f) («p» : α → β) :
@@ -848,11 +851,11 @@ lemma Local.pair {g : X.el → β} : «Local» i f → «Local» i g → «Local
   intro hf hg «S» x y
   beta_reduce; rw [hf,hg]; split <;> rfl
 
-lemma Local.separable  {g : X.el → ℤ} : «Local» i g → Separable g := by
+lemma Local.separable  {g : FnZ X.el} : «Local» i g → Separable g := by
   intro h «S» x y
   rw [h,h]; split; rfl; exact mul_comm ..
 
-lemma Separable.mul {g t : X.el → ℤ} : Separable g → Separable t → Separable ν x g x * t x :=
+lemma Separable.mul {g t : FnZ X.el} : Separable g → Separable t → Separable ν x g x * t x :=
   by
   intro h «k» «S» x y
   rw [mul_mul_mul_comm,h,«k»,mul_mul_mul_comm]
@@ -864,18 +867,20 @@ lemma Separable.mul {g t : X.el → ℤ} : Separable g → Separable t → Separ
   le : src ≤ tgt
   lt : tgt < N
 variable {N }
-def Edge.code  : Edge N→ Fin N × Fin N := ν e (mk _ e.le.trans_lt e.lt, .«mk» _ e.lt)
+local notation "names" => Edge N
+def Edge.code  : names→ Fin N × Fin N := ν e (mk _ e.le.trans_lt e.lt, .«mk» _ e.lt)
 
 theorem Edge.inj : Function.Injective <| @Edge.code N := by
   intro
   simpa [Edge.code, Edge.ext_iff]
-instance : Fintype <| Edge N := Fintype.ofInjective _ Edge.inj
+instance : Fintype <| names := Fintype.ofInjective _ Edge.inj
 
-theorem card_edge : Fintype.card F Edge N ≤ N*N := by
+local notation "L" => N*N
+theorem card_edge : Fintype.card names ≤ L := by
   simpa using Fintype.card_le_of_injective _ <| @Edge.inj N
-def Edge.cuts («S» : Slice) (e : Edge N)  := «S» e.src != «S» e.tgt
+def Edge.cuts («S» : Slice) (e : names)  := «S» e.src != «S» e.tgt
 
-structure Strand («X» : Space) (e : Edge N) where
+structure Strand («X» : Space) (e : names) where
   d : ℕ
   a : X.el → Label d
   b : X.el → Label d
@@ -896,7 +901,7 @@ namespace Web
 variable («W» : Web N «X»)
 def d e := W.strand e |>.d
 def Ok x   := Q e W.strand e |>.Ok x
-def cost (f : Edge N → ℕ)  := S e W.d e * f e
+def cost (f : names → ℕ)  := S e W.d e * f e
 
 theorem zero : ∃ «W» : Web N «X», (Q x W.Ok x) ∧ Q f W.cost f = 0 := by
   let: Web N «X»:= ⟨k ⟨0, default, default,k cap
@@ -913,7 +918,7 @@ theorem change_strand t :
     hp ..
 
 theorem change_effect {«V» : Web ..} (rest : ∀ «p» ≠ e , V.strand «p» = W.strand «p»)
-    {«k» } (hd : V V.strand e d = V W.strand e d + «k») {«P» : X.el → Prop}
+    {«k» } (hd : V V.strand e d = V W.strand e d + «k») {«P» : FnP X.el}
     (hok : Q x V V.strand e Ok x ↔ V W.strand e Ok x ∧ «P» x) :
     (Q x V.Ok x ↔ W.Ok x ∧ «P» x) ∧ Q f V.cost f = W.cost f + «k» * f e := by
   classical
@@ -951,15 +956,15 @@ theorem split {«k» } : «k» ≤ W.d e → ∃ (a b : X.el → Label «k») (�
   let : Label s.d ≃ Label C s.d «k» × Label «k»
   apply Fintype.equivOfCardEq
   simp [ ← pow_add, hk]
-  refine ⟨_, _, .«mk» _ _ _ (s.la.post (this · |>.1)) <| s.lb.post (this · |>.1),
-    s.la.post (this · |>.2), s.lb.post (this · |>.2),
+  refine ⟨_, _, .«mk» _ _ _ (s.la.post J T this) <| s.lb.post J T this,
+    s.la.post J X this, s.lb.post J X this,
     Nat.sub_add_cancel hk |>.symm, ν x J⟩
   exact this.injective.eq_iff.symm.trans Prod.ext_iff
   intro hd
   obtain ⟨a,b,t,ha,hb,h,hok⟩ := auxLemma F W.strand e hd
   obtain ⟨«V»,rfl,rest⟩ := W.change_strand t
-  exact ⟨a,b,«V»,ha,hb,μ «p» hp congrArg Strand.d <| rest «p» hp,
-    V.change_effect (μ «p» hp rest «p» hp |>.symm) h hok⟩
+  exact receipt a b receipt «V» ha receipt hb (μ «p» hp congrArg Strand.d <|
+      rest «p» hp) V.change_effect (μ «p» hp rest «p» hp |>.symm) h hok
 
 /-- Read off the labels on all strands crossing the cut. -/
 abbrev Tag «S» := («p» : {e : Edge N // e.cuts «S»}) → Label <| W.d «p»
@@ -997,16 +1002,16 @@ def Fat «k» a b   := E e e.src = a ∧ e.tgt = b ∧ «k» ≤ W.d e
 end Web
 
 /-- Incidence weight for load (loops count twice). -/
-def inc i  (e : Edge N)  := (if i = e.src then 1 else 0) + if i = e.tgt then 1 else 0
+def inc i  (e : names)  := (if i = e.src then 1 else 0) + if i = e.tgt then 1 else 0
 def band (a b : ℕ) : Slice := ν i  a ≤ i ∧ i < b
 
 /-- Energy per bit on a strand. -/
-def potential (e : Edge N)  := C e.tgt e.src * C N C e.tgt e.src
+def potential (e : names)  := C e.tgt e.src * C N C e.tgt e.src
 
 lemma energy_le («W» : Web N «X») {d } (h : Q i W.cost F inc i ≤ d) :
-    W.cost potential ≤ N*N*M d M N N := by
-  suffices Q e W.d e * potential e ≤ d * M N N by
-    apply (Finset.sum_le_sum μ e _ this e).trans
+    W.cost potential ≤ L*M d L := by
+  suffices Q e W.d e * potential e ≤ d * L by
+    apply (Finset.sum_le_sum Local e this e).trans
     simpa  using Nat.mul_le_mul_right _ card_edge
   intro e
   apply Nat.mul_le_mul _ <| Nat.mul_le_mul (fee Nat.sub_le trans e.lt.le) <| Nat.sub_le ..
@@ -1031,7 +1036,7 @@ variable {«w» s : ℕ} («P» : Polygon N «w» s)
 abbrev All := Joint «w» s P.Ω
 
 open Classical in
-def part (q : P.All.el → Prop) (x : Bdy ..)  := S y if q (x,y) then P.g (x,y) else 0
+def part (q : FnP P.All.el) (x : Bdy ..)  := S y if q (x,y) then P.g (x,y) else 0
 def eval := P.part P.web.Ok
 
 structure Small «C»  where
@@ -1058,11 +1063,11 @@ theorem Small.sum_bound q x :
 theorem Small.eval_bound x : |P.eval x| ≤ J B  M M 2 «C»  «w» := h.sum_bound ..
 
 /-- With no fat crossings a polygon has a narrow decoder. -/
-theorem Small.thin {«k» } : N*N*«k» ≤ «w» → OVal s → s ≤ N → 2*«C»*«w» + 100*«w» + 2
+theorem Small.thin {«k» } : L*«k» ≤ «w» → OVal s → s ≤ N → 2*«C»*«w» + 100*«w» + 2
     ≤ J B  M 35 «w» → w Noncrossing P.web.Fat «k» → Thin P.eval M 100 «w» F List.ofFn id :=
   by
   have auxLemma _
-    {a b «k»}: N*N*«k» ≤ «w» → Allowed F P.web.Fat «k» a b → 2*«C»*«w» + 100*«w» +
+    {a b «k»}: L*«k» ≤ «w» → Allowed F P.web.Fat «k» a b → 2*«C»*«w» + 100*«w» +
         2 ≤ J B M 35 «w» →
         Spanned P.eval M 100 «w» W interval s a b
   have auxLemma {«S» } q (h : R x y q x → q y → q W P.All.mix «S» x y) :
@@ -1081,7 +1086,7 @@ theorem Small.thin {«k» } : N*N*«k» ≤ «w» → OVal s → s ≤ N → 2*�
     simp [σ, Space.mix_mix] : Function.Involutive σ).toPerm σ
   intro «p»
   simp  [ite_mul, zero_mul, mul_ite, mul_zero, ← ite_and]
-  exact if_congr (rect ..).symm (P.sep ..).symm rfl
+  exact if_congr fee rect symm fee P.sep symm rfl
   intro hk hall hsave
   let := band a b
   let good t z := P.web.Ok z ∧ P.web.tag this z = t
@@ -1089,7 +1094,7 @@ theorem Small.thin {«k» } : N*N*«k» ≤ «w» → OVal s → s ≤ N → 2*�
   funext i
   change (if _ then _ else _) = if this i.val then x i else y i
   simp [mem_interval, this, band]
-  refine spanned_of_decomp (P.part <| good ·) J (ν t h.sum_bound _) J J
+  refine spanned_of_decomp J w P.part good J (ν t h.sum_bound _) J J
   intro x
   unfold  part
   rw [Finset.sum_comm]
@@ -1101,17 +1106,17 @@ theorem Small.thin {«k» } : N*N*«k» ≤ «w» → OVal s → s ≤ N → 2*�
   apply Nat.mul_le_mul hsave (by
     rw [Web.card_tag]
     have : S e (if Edge.cuts G band a b e then P.web.d e else 0)
-      ≤ P.web.cost F inc a + P.web.cost F inc b + N*N*«k»
+      ≤ P.web.cost F inc a + P.web.cost F inc b + L*«k»
     suffices Q e _
         ≤ P.web.d e * inc .. + P.web.d e * inc .. + «k» by
-      apply (Finset.sum_le_sum μ e _ this e).trans
+      apply (Finset.sum_le_sum Local e this e).trans
       rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const]
       exact Nat.add_le_add_left G Nat.mul_le_mul_right _ card_edge _
     intro e
     split
     rename_i hcut
     by_cases hd : «k» ≤ P.web.d e
-    have := P hall ⟨e,rfl,rfl,hd⟩
+    have := P hall receipt e rfl mk rfl hd
     have := e.le
     simp [Edge.cuts, band] at hcut
     grind [inc]
@@ -1124,7 +1129,7 @@ theorem Small.thin {«k» } : N*N*«k» ≤ «w» → OVal s → s ≤ N → 2*�
     omega : Fintype.card _ ≤ J B  M 65 «w») |>.trans
   rw [← pow_add, ← add_mul]
   intro hk hs hsN hsave hplan
-  apply thin_noncrossing hplan hs hsN _ names _ _ ha auxLemma h hk ha hsave
+  apply thin_noncrossing hplan hs hsN _ J P ha auxLemma h hk ha hsave
   rintro _ _ ⟨e,rfl,rfl,_⟩
   exact e.lt
 end Polygon
@@ -1168,8 +1173,7 @@ lemma drop {«u» v}: «u»+v ≤ «k» → «u»*q.horiz potential + v*q.vert p
   have := q.cd
   have := q.bound
   have : q.vert potential < q.cross potential
-  rw [← Int.ofNat_lt]
-  simp  [Quad.vert, cross, Nat.cast_add, auxLemma, e23, e14, e13, e24]
+  simp [← Int.ofNat_lt, Quad.vert, cross, Nat.cast_add, auxLemma, e23, e14, e13, e24]
   linarith  [mul_pos (show OVal T q.b ℤ - q.a by omega) <| show OVal T q.d ℤ - q.c by omega]
   obtain ⟨r,rfl⟩ := Nat.exists_eq_add_of_le h
   linarith  [Nat.mul_le_mul_left «u» (by
@@ -1210,18 +1214,19 @@ theorem eval_test x : P.eval x = S y spt.kernel (x,y) * spt.test (x,y) := by
   apply Finset.sum_congr rfl
   intro 
   simp  [kernel, test,  ← ite_and]
-  exact if_congr (spt.ok _ |>.trans and_comm) rfl rfl
+  exact if_congr F V spt.ok _ trans and_comm rfl rfl
 def resolved (t : Term «k») z   := t.contract F spt.a z F spt.b z F spt.c z <| spt.d z
 
 /-! Auxiliary endpoint states, in square order. -/
 
 variable (t : Term «k»)
 abbrev Color := Label t.u × Label t.v
-abbrev Tuple := Color t × Color t × Color t × Color t
+local notation "L" => Color t
+abbrev Tuple := L × L × L × L
 
 def aux  :=
-  Space.atom F Color t spt.q.a K prod Space.atom F Color t spt.q.b K prod Space.atom F Color t
-      spt.q.c K prod Space.atom F Color t spt.q.d
+  Space.atom L spt.q.a K prod Space.atom L spt.q.b K prod Space.atom L
+      spt.q.c K prod Space.atom L spt.q.d
 
 /-- Constraints on new strands. -/
 abbrev linked (r : Tuple t)  :=
@@ -1283,7 +1288,7 @@ theorem child {«C» } : «k» ≤ «w» → P.Small «C» → ∃ «Q» : Polyg
   obtain ⟨W₂,ok₂,c₂⟩ := W₁.add (e := spt.q.e34) ⟨t.u, _, _, hc.post Prod.fst, hd.post Prod.fst⟩
   obtain ⟨W₃,ok₃,c₃⟩ := W₂.add (e := spt.q.e23) ⟨t.v, _, _, hb.post Prod.snd, hc.post Prod.snd⟩
   obtain ⟨W₄,ok₄,c₄⟩ := W₃.add (e := spt.q.e14) ⟨t.v, _, _, ha.post Prod.snd, hd.post Prod.snd⟩
-  refine ⟨W₄, ν z J, ν f J⟩
+  refine receipt W₄ (ν z J) ν f J
   simp  [ok₄,ok₃,ok₂,ok₁,and_assoc]
   rfl
   simp  [c₄,c₃,c₂,c₁,Quad.horiz,Quad.vert,mul_add,add_assoc]
@@ -1409,7 +1414,7 @@ theorem depth_lemma N «J»
     refine ⟨Unit, inferInstance, _, by simpa using one_le_pow₀ <| by decide, k hP.thin
       F X Nat.mul_le_mul_right «k» hN trans Res Nat.mul_div_le hs hsN p grows.trans
         Nat.pow_le_pow_right (by decide) <| by omega plan,
-      μ _ x hP.eval_bound x |>.trans J, names _ _ hz hz ()⟩
+      μ _ x hP.eval_bound x |>.trans J, J P hz hz ()⟩
     apply pow_le_pow_right₀ _ <| Nat.mul_le_mul_right «w» <| by omega
     decide
     obtain ⟨«S»⟩ : Nonempty <| P.Spot «k»
@@ -1425,25 +1430,25 @@ theorem depth_lemma N «J»
     change _ = _ + «k» * (f e + f «p»)
     grind
     obtain ⟨r,t,hr,test⟩ := hw
-    choose «Q» hQ drop eq using ν i S.child F t i (Nat.div_le_self ..) hP
+    choose «Q» hQ drop eq using ν i S.child F t i Res Nat.div_le_self hP
     rw [Nat.succ_mul] at hen
     choose I fin v hc ht hb htest using ν i child s hs hsN _ F hQ i
       p Nat.add_lt_add_iff_right.mp drop i |>.trans_lt hen
     refine ⟨Sigma I, inferInstance, _, J, ν «p» ht «p».1 «p».2, J, J⟩
     rw [Fintype.card_sigma]
-    apply (Finset.sum_le_sum μ i _ hc i).trans
+    apply (Finset.sum_le_sum Local i hc i).trans
     simp
     apply Nat.mul_le_mul_right _ hr |>.trans
     rw [← pow_add]
     let localVal'' := «k»/M D 2
-    have : localVal'' ≤ «w»/M D 2 := Nat.div_le_div_right (Nat.div_le_self ..)
+    have : localVal'' ≤ «w»/M D 2 := Nat.div_le_div_right Res Nat.div_le_self
     apply Nat.pow_le_pow_right <| by decide
     change localVal''+_ ≤ _
     rw [← Nat.div_div_eq_div_mul «w»] at this ⊢
     omega
     grind
     intro f hf zero
-    have pull («u» : P.All.el → ℤ) :
+    have pull («u» : FnZ P.All.el) :
         ∑ z : Bdy .. × P.Ω.el, f z.1 * S.kernel z * «u» z =
           S x f x * S y S.kernel (x,y) * «u» (x,y)
     simp only [Fintype.sum_prod_type, Finset.mul_sum, mul_assoc]
@@ -1452,7 +1457,7 @@ theorem depth_lemma N «J»
     rw [← pull]
     apply test ..
     let := «C»*«w»
-    refine (Finset.sum_le_sum (g := k J B  M A «w» * J B this) μ z _ J).trans J
+    refine (Finset.sum_le_sum (g := k J B  M A «w» * J B this) Local z J).trans J
     simp
     refine mul_le_mul eK hf  J eK abs_nonneg  <| by positivity
     unfold Spot.kernel
@@ -1469,7 +1474,7 @@ theorem depth_lemma N «J»
     rw [show «R»*«k» = localVal*M M 2 «J»  «k» from mul_assoc ..]
     exact le_trans (le_of_eq <| by ring) <| Nat.mul_le_mul_left _ <| div_lower «w» «J» hJ ge
     intro i
-    have := htest i f hf (zero ⟨i,·⟩)
+    have := htest i f hf (zero mk i ·)
     simp_rw [eq] at this
     exact pull _ |>.trans this
 

@@ -38,7 +38,7 @@ lemma Probe.mask_upgrade (h : «J» ≤ I) (hg : tail i «u» V A i Typed I <| g
     exact World.has_pull.mpr mk h₁ World.has_pull.mp h₂ |>.2
 end
 
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
   {c «Z»} [Finite «Z»] [Nonempty «Z»] {A} {g : «Z» → 𝓞 «K»} {a b «M» m}
 
 open Module
@@ -49,13 +49,14 @@ lemma Probe.cap_modO I «M» [NeZero «M»] a b :
       ModO.card, Nat.cast_pow, Real.log_pow, I.dot_up, I.dot_up]
   grind
 
+local notation "L" => M c.J.mass C b a
 open Read (tapMod) in
 /-- Cost to upgrade residue height, given auxiliary quotient precision. -/
 lemma Read.tapMod_upgrade_probe (hg : A.Typed c.I g) (hab : a ≤ b)
-    (hM : «M» ≠ 0) (hm : m ∣ «M») [NeZero m] {«Q» : Probe L c.J _} : Probe.tap F up a ≤ «Q» → «Q»
-        ≤ Probe.tap F up b → (tapMod c b «M» g : Read L k A).UB
+    (hM : «M» ≠ 0) (hm : m ∣ «M») [NeZero m] {«Q» : Probe «L» c.J _} : Probe.tap F up a ≤ «Q» → «Q»
+        ≤ Probe.tap F up b → (tapMod c b «M» g : Read «L» k A).UB
       (tapMod c a «M» g ⊔ X Q.focus c.I 0 read μ _ z modO m
-          <| g z) C G Asymptotic.const «u» M M c.J.mass C b a (finrank ℚ «K»
+          <| g z) C G Asymptotic.const «u» M L (finrank ℚ «K»
           * log «M») w Q.cap up a :=
   by
   intro h₀ h₁
@@ -72,13 +73,13 @@ lemma Read.tapMod_upgrade_probe (hg : A.Typed c.I g) (hab : a ≤ b)
   simpa  [cap_modO, f] using!
     mask_upgrade  c.le
       (.of_forall k hg.post <| modO «M») (by simp_all)
-      (k f) (by simp_all) h₀ h₁
+      J k f (by simp_all) h₀ h₁
 
 namespace Read
 /-- Cost of raising residue height when a coarser precision is supplied. -/
 lemma tapMod_upgrade : A.Typed c.I g → a ≤ b → «M» ≠ 0 → m ∣ «M» → (tapMod c b «M» g :
-    Read L k A).UB
-      (tapMod c a «M» g ⊔ tapMod c b m g) G Asymptotic.const «u» M M c.J.mass C b a M G finrank ℚ
+    Read «L» k A).UB
+      (tapMod c a «M» g ⊔ tapMod c b m g) G Asymptotic.const «u» M L M G finrank ℚ
           «K» (log «M» - log m) :=
   by
   intro hg hab hM hm
@@ -87,11 +88,11 @@ lemma tapMod_upgrade : A.Typed c.I g → a ≤ b → «M» ≠ 0 → m ∣ «M»
   exact tapMod_upgrade_probe hg hab hM hm p Probe.tap_mono by simp_all le_rfl
 
 /-- Cost of raising residue height. -/
-lemma tapMod_grow : A.Typed c.I g → a ≤ b → «M» ≠ 0 → (tapMod c b «M» g : Read L k A).UB
-      (tapMod c a «M» g) G Asymptotic.const «u» M M c.J.mass C b a (finrank ℚ «K» * log «M») := by
+lemma tapMod_grow : A.Typed c.I g → a ≤ b → «M» ≠ 0 → (tapMod c b «M» g : Read «L» k A).UB
+      (tapMod c a «M» g) G Asymptotic.const «u» M L (finrank ℚ «K» * log «M») := by
   intro hg hab hM
   let : NeZero «M» := .«mk» hM
-  have := tapMod_upgrade_probe (L := L) hg hab hM dvd_rfl le_rfl p Probe.tap_mono by simp
+  have := tapMod_upgrade_probe («L» := «L») hg hab hM dvd_rfl le_rfl p Probe.tap_mono by simp
     [hab]
   rw [cap_modO, sub_self, mul_zero, zero_mul, map_zero, sub_zero,
       ← mask, ← tapMod_ne_zero, sup_idem] at this

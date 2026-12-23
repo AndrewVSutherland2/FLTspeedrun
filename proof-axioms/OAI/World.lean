@@ -567,10 +567,10 @@ def kernelCheck (d : Unit → Declaration) (limit : Nat) : CoreM (Bool × Nat) :
   IO.ofExcept (← IO.wait t)
 
 /-- The work that the kernel should need at most for a declaration with `size` nodes. -/
-def fairWork (size : Nat) : Nat := 1000000 + 100 * size
+def fairWork (size : Nat) : Nat := 100000000 + 100 * size
 
 /-- A bound on the work for a single declaration. -/
-def maxWork : Nat := 40000000
+def maxWork : Nat := 2000000000
 
 /-- What the kernel says about the simplified proofs. -/
 structure Verdicts where
@@ -854,15 +854,28 @@ def isAuxiliary (n : Name) : Bool :=
   | _ => false
 
 /-- The number of nodes that the kernel may check again for the sake of one byte. -/
-def price : Nat := 30
+def price : Nat := 1000
 
 /-- The largest proof written in place, counted with everything written in place in it. -/
-def largest : Nat := 300000
+def largest : Nat := 1000000
 
-/-- The largest proof written in place inside a definition or a statement. The kernel meets
-it again whenever it unfolds the definition, and a statement is easier to read off than
-the type of a proof. -/
-def largestInData : Nat := 60
+/-- The largest proof written in place inside a definition. -/
+def largestInData : Nat := 100000
+
+/-- The largest one inside a definition for a completed field. There the kernel compares instances
+with all their parts, and a statement is easier to read off than the type of a proof. -/
+def largestInFields : Nat := 250
+
+/-- Names of the completed fields and of what is built on them. -/
+def isDelicate (n : Name) : Bool :=
+  let s := n.toString
+  ["Padic", "WittVector", "Completion", "AlgebraicClosure", "Jets.", "Valued", "Perfection",
+    "PreTilt", "spectral", "Fontaine"].any fun t => (s.splitOn t).length > 1
+
+/-- Whether a definition belongs to a decision procedure. Its functions count their steps down from
+a large number, and the kernel must not unroll that when it compares two terms. -/
+def isProcedure (n : Name) : Bool :=
+  [`Lean, `Int.Internal, `Nat.Internal].any (·.isPrefixOf (privateToUserName n))
 
 /-- The items that stay declarations. A lemma keeps a name when checking its proof again
 for every caller would cost much more than its statement, or when the proof is too large
@@ -876,11 +889,14 @@ def declared (w : State) (frozen heavy : NameHashSet) (root : Name) : CoreM Name
   let mut uses : Std.HashMap Name Nat := {}
   let mut forced : NameHashSet := .insert {} root
   let mut data : NameHashSet := {}
+  let mut fields : NameHashSet := {}
   for n in w.order do
     let i := w.items[n]!
     for d in i.deps do
       uses := uses.insert d (uses.getD d 0 + 1)
-      unless i.src.isTheorem do data := data.insert d
+      unless i.src.isTheorem do
+        data := data.insert d
+        if isDelicate i.src.name then fields := fields.insert d
       if frozen.contains i.src.name then forced := forced.insert d
     if frozen.contains i.src.name || heavy.contains i.src.name then forced := forced.insert n
   let mut kept : NameHashSet := {}
@@ -896,10 +912,11 @@ def declared (w : State) (frozen heavy : NameHashSet) (root : Name) : CoreM Name
       | .thmInfo _ =>
         -- A name costs about 22 bytes, and a node of the statement 9.
         u > 1 && (u - 1) * s > price * (9 * statement + 22) || s > largest ||
-          data.contains n && s > largestInData
+          data.contains n && s > largestInData || fields.contains n && s > largestInFields
       | .defnInfo a =>
         if isAuxiliary a.name then s > 2000
-        else isJets a.name || s > 800 || u > (if isOurs a.name then 24 else 1)
+        else if isProcedure a.name then s > 800 || u > 1
+        else isDelicate a.name || s > 3000 || u > (if isOurs a.name then 24 else 5)
       | _ => true
     if keep || forced.contains n then kept := kept.insert n
   return kept
@@ -1084,7 +1101,7 @@ def search (c : Ctx) (rfls : NameHashSet) (infos : Array ConstantInfo) (root : N
   return { forms, drops, heavy := ← verdicts.heavy.get }
 
 /-- Give the theorem `src` a compact proof under the name `dest`. -/
-def compact (src dest : Name) (plan : Plan) : CoreM Plan := do
+def compact (src dest : Name) (plan : Plan) (check : Bool) : CoreM Plan := do
   let env ← getEnv
   for (n, m) in shorter do
     unless sameStatement (← getConstInfo n).toConstantVal (← getConstInfo m).toConstantVal do
@@ -1107,8 +1124,7 @@ def compact (src dest : Name) (plan : Plan) : CoreM Plan := do
     project fields (← chains.normalize n e)
   let uniform := uniform fields
   let root := instName src ((← getConstInfo src).levelParams.map fun _ => .zero)
-  let new := plan.forms.isEmpty
-  let plan ← if new then search c rfls infos root uniform else pure plan
+  let plan ← if plan.forms.isEmpty then search c rfls infos root uniform else pure plan
   unless plan.forms.size == infos.size do
     throwError "{plan.forms.size} forms for {infos.size} values"
   let values ← parMap (Array.range infos.size) fun p => do
@@ -1128,9 +1144,9 @@ def compact (src dest : Name) (plan : Plan) : CoreM Plan := do
   let w ← copyAll c uniform (value table) root
   let w ← inlineSingles c w frozen plan.heavy root
   let kept ← declared w frozen plan.heavy root
-  let (count, split) ← declare w kept plan.split new root dest
+  let (count, split) ← declare w kept plan.split check root dest
   logInfo m!"Added {count} declarations; {w.order.size - kept.size} more are written in place."
-  return if new then { plan with split := split.foldl (·.insert ·) {} } else plan
+  return { plan with split := split.foldl (·.insert ·) {} }
 
 open Lean.Elab.Command
 
@@ -1151,7 +1167,8 @@ def readName (s : String) : Name :=
 
 /-- The choices recorded in `OAI.Plan`. -/
 def recorded : Plan := Id.run do
-  let names (l : List String) : NameHashSet := l.foldl (fun s n => s.insert (readName n)) {}
+  let names (l : List String) : NameHashSet :=
+    ((String.join l).splitOn " ").foldl (fun s n => s.insert (readName n)) {}
   let mut found : Std.HashMap Nat (Array Nat) := {}
   for s in (String.join Recorded.drops).splitOn " " do
     if let [p, l] := s.splitOn ":" then
@@ -1161,13 +1178,17 @@ def recorded : Plan := Id.run do
     heavy := names Recorded.heavy, split := names Recorded.split }
 
 open Lean.Elab.Command in
-/-- `compact_world a from b` gives the theorem `b` a compact proof under the name `a`. With
-`searching` at the end, the command looks for the best choices and logs them. Otherwise it takes
-them from `OAI.Plan`. -/
-elab "compact_world " dest:ident " from " src:ident search:(" searching")? : command => do
+/-- `compact_world a from b` gives the theorem `b` a compact proof under the name `a`, with the
+choices in `OAI.Plan`. With `searching` at the end, the command looks for the best choices
+instead. With `checking` it only lets the kernel look at the result, to find the declarations
+whose lemmas need names. Both log the plan. -/
+elab "compact_world " dest:ident " from " src:ident mode:(ppSpace ident)? : command => do
   let f ← resolveGlobalConstNoOverload src
-  let plan ← liftCoreM <| compact f ((← getCurrNamespace) ++ dest.getId)
-    (if search.isSome then {} else recorded)
-  if search.isSome then for s in plan.describe do logInfo s
+  let mode := (mode.map (·.getId)).getD .anonymous
+  unless [.anonymous, `searching, `checking].contains mode do throwError "unknown mode {mode}"
+  let start := if mode == `searching then {} else recorded
+  let plan ← liftCoreM <|
+    compact f ((← getCurrNamespace) ++ dest.getId) start (mode != .anonymous)
+  if mode != .anonymous then for s in plan.describe do logInfo s
 
 end ShortFLT.World

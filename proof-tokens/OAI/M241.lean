@@ -19,7 +19,7 @@ namespace OAI.NumberTheory.Beal.WindowPrice.Mux
 open Cone Sensor MeasureTheory Profile Asymptotic Filter Topology Classical
 section
 
-variable {«K»} [Field «K»] [NumberField «K»] {«X»} {A : Env «X»}
+variable {«K»} [NFld «K»] {«X»} {A : Env «X»}
   {«J» D N} {«P» : Mux «K» A «J» D N}
 namespace Schedule
 variable {v κ} («S» : Schedule «P» v κ)
@@ -27,20 +27,17 @@ variable {v κ} («S» : Schedule «P» v κ)
 def path i  : P.Piece i→ Trajectory N := ν a ⟨P.base i,
     S.h,
     S.pos,
-    if a.val = (P.win i).cut.J then P.start i else N,
+    if a.val = V P.win i cut.J then P.start i else N,
     by split; exact P.start_gt i |>.le; rfl,
-    (if a.val = (P.win i).cut.J then Fin.lastCases 0 F P.top i · else 0),
+    (if a.val = V P.win i cut.J then Fin.lastCases 0 F P.top i · else 0),
     by simp⟩
 
-omit [NumberField «K»] in
 theorem path_curve «T» g i a :
     P.curve S.h «T» g i a = X S.path i a curve g «T» := by
   unfold Mux.curve
   congr
   dsimp  [level, path]
   grind
-
-omit [NumberField «K»] in
 theorem off_core i : X S.path i F P.core i off = P.start i := by simp [path, core]
 
 theorem sent_core «T» lower i j :
@@ -50,19 +47,19 @@ theorem sent_core «T» lower i j :
   rfl
 
 theorem eventually_ok [Finite D] : tail «T» atTop S.OK «T» := by
-  have hcurve (f : D →  _ → ℝ) : tail «T» atTop R i a P.curve S.h «T» F f i i a |>.Valid
+  have hcurve (f : D →  FnR _) : tail «T» atTop R i a P.curve S.h «T» F f i i a |>.Valid
   simp_rw [S.path_curve]
   exact eventually_all.mpr k eventually_all.mpr k Trajectory.eventually_curve ..
   have hw : tail «T» atTop ∀ l i j, Window 0 <| S.depth «T» l i j
   simp_rw [sent_core]
   exact eventually_all.mpr k eventually_all.mpr k eventually_all.mpr k
       Trajectory.eventually_window ..
-  have : tail «T» atTop ∀ i j a, a ≠ P.core i → Q r OVal r →
+  have : tail «T» atTop ∀ i j a, a ≠ P.core i → J OVal r
       (S.curve «T» i a).«cap» r ≤ X S.port «T» i line j r
   refine eventually_all.mpr ν i eventually_all.mpr ν j eventually_all.mpr ν a eventually_all.mpr ν
       ha J
   have : X S.path i a off < P.start i
-  have : a.val ≠ (P.win i).cut.J := (ha <| Subtype.ext ·)
+  have : a.val ≠ V P.win i cut.J := J w ha Subtype.ext
   simpa [path, this] using P.start_gt i
   simp_rw [S.path_curve]
   apply Trajectory.eventually_exterior <;> assumption
@@ -85,24 +82,26 @@ def adjustment «T»   :=
   S i S a a.val.mass *
     ∫ r, X S.path i a reduction F S.γ i «T» r ∂logHaar
 
-theorem tends_adjustment : Tendsto S.adjustment atTop p 𝓝 P.correction v κ S.β := by
+local notation "L" => P.correction v κ S.β
+theorem tends_adjustment : Tendsto S.adjustment atTop p 𝓝 L := by
   apply tendsto_finsetSum
   intro i _
   rw [weight, div_mul_eq_mul_div, mul_div_assoc, (by
-    simpa [P.win i |>.cut.partition_parts.mass] using Finset.sum_attach .. |>.symm : (P.win
-      i).cut.I.mass = ∑ a : P.Piece i, a.val.mass), (by
+    simpa [P.win i
+        |>.cut.partition_parts.mass] using fee Finset.sum_attach symm : V P.win i cut.I.mass =
+        ∑ a : P.Piece i, a.val.mass), (by
     simp  [γ, mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, sum_prob] : S j prob .. *
       S.β .. + (P.win i).slope .. =
       S j prob F P.base i j * S.γ i j), Finset.sum_mul]
-  exact tendsto_finsetSum _ μ a _ S.path .. |>.tends_reduction _ |>.const_mul a.val.mass
+  exact tendsto_finsetSum _ Local a fee S.path tends_reduction _ |>.const_mul a.val.mass
 
-variable [Bose] {«T» L}
+variable [Bose] {«T» «L»}
   [Fintype «J»]
 
 variable {«S»} in
-theorem Run.final_bound [Finite «X»] [Nonempty «X»] («R» : S.Run «T» L) (h : R.Bracket) {ε } :
-    (Q lower S.error «T» lower ≤ ε / 2) → |S.adjustment «T» - P.correction v κ S.β| ≤ ε / 2 → Near
-    (R.raw - P.baseline S.h «T» L R.b) C R.protocol W P.correction v κ S.β ε :=
+theorem Run.final_bound [Finite «X»] [Nonempty «X»] («R» : S.Run «T» «L») (h : R.Bracket) {ε } :
+    (Q lower S.error «T» lower ≤ ε / 2) → |S.adjustment «T» - L| ≤ ε / 2 → Near
+    (R.raw - P.baseline S.h «T» «L» R.b) C R.protocol L ε :=
   by
   intro he ha
   apply Near.diff
@@ -112,7 +111,7 @@ theorem Run.final_bound [Finite «X»] [Nonempty «X»] («R» : S.Run «T» L) 
     unfold baseline backing baseCost
     rw [← mk_sub, mk_eq_const]
     simp only [add_sub_add_left_eq_sub, ← Finset.sum_sub_distrib]
-    refine tendsto_finsetSum _ μ i _ tendsto_finsetSum _ μ a _ J
+    refine tendsto_finsetSum _ Local i tendsto_finsetSum _ Local a J
     have h₀ := R.ok.nominal i a
     have := R.ok.curve i a
     rw [curve, S.path_curve] at this
@@ -127,10 +126,11 @@ end Schedule
 end
 open ProbeCalculus OAI.NumberTheory.Transcendence.Arith
 
-variable {«K»} [Field «K»] [NumberField «K»] {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»}
+variable {«K»} [NFld «K»] {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»}
   {«J» D N} («P» : Mux «K» A «J» D N) (v : FinPlace «K») (κ δ)
 
-theorem tap_le_id {Y a t } (h : a ≤ t) {L : ScaledModel v κ} (f : «X» → Y) :
+local notation "L" => ScaledModel v κ
+theorem tap_le_id {Y a t } (h : a ≤ t) {«L» : L} (f : «X» → Y) :
     (Read.tap F up a k f : Read L.series k A) ≤
       Read.tap F up t k id := names «W» x hx World.sees_tap.mpr mk hx.assigns World.At.cool
         F (World.sees_tap.mp hx).2.map _ <| by simp [h]
@@ -138,18 +138,18 @@ theorem tap_le_id {Y a t } (h : a ≤ t) {L : ScaledModel v κ} (f : «X» → Y
 variable [Profiles]
   [Fintype D] [Costs]
 
-theorem read_bounded s : E «M» ∀ L : ScaledModel v κ, (P.read L δ s).cost ≤ const L.U «M» := by
+theorem read_bounded s : E «M» ∀ «L» : L, (P.read «L» δ s).cost ≤ const L.U «M» := by
   have auxLemma i j :
-    tail t atTop ∀ L : ScaledModel v κ, P.slot L δ i j ≤ Read.tap F up t ..
-  obtain ⟨a, ha⟩ := P.band .. |>.window_lid 0 .. |>.bdd
-  filter_upwards [eventually_ge_atTop a] with t ht L
-  refine P.win i |>.read_le_tap_top L J |>.trans <| P tap_le_id ht _
+    tail t atTop ∀ «L» : L, P.slot «L» δ i j ≤ Read.tap F up t ..
+  obtain ⟨a, ha⟩ := fee P.band window_lid 0 .. |>.bdd
+  filter_upwards [eventually_ge_atTop a] with t ht «L»
+  refine P.win i |>.read_le_tap_top «L» J |>.trans <| P tap_le_id ht _
   intro r hr
-  specialize ha r <| P.band .. |>.pos.trans_le hr.1
+  specialize ha r <| fee P.band pos.trans_le hr.1
   rw [P P Band.lid_of_mem hr] at ha
-  exact le_max_right .. |>.trans ha
+  exact fee le_max_right trans ha
   let := P.tap s
-  have : tail t atTop ∀ L : ScaledModel v κ, this.read L.series A ≤ Read.tap
+  have : tail t atTop ∀ «L» : L, this.read L.series A ≤ Read.tap
       F up t k id
   induction this using TapList.induct with
   | zero => simp
@@ -157,33 +157,33 @@ theorem read_bounded s : E «M» ∀ L : ScaledModel v κ, (P.read L δ s).cost 
     filter_upwards [eventually_ge_atTop a]
     simp_all [ tap_le_id]
   | add _ _ hs hr =>
-    filter_upwards [hs, hr] with t h₁ h₂ L
-    simpa   using sup_le F h₁ L <| h₂ L
+    filter_upwards [hs, hr] with t h₁ h₂ «L»
+    simpa   using sup_le F h₁ «L» <| h₂ «L»
   obtain ⟨t, ht, hb, hw⟩ := (eventually_ge_atTop _ K and this.and
-      <| eventually_all.mpr (eventually_all.mpr <| auxLemma ·)).exists
+      <| eventually_all.mpr J w eventually_all.mpr auxLemma).exists
   use A.drift <| up t
-  intro L
+  intro «L»
   rw [← mk_const, ← Read.cost_tap_drift ht]
   apply Read.cost_mono
-  refine sup_le F hb L <| Finset.sup_le μ i _ Finset.sup_le μ j _ J
+  refine sup_le F hb «L» <| Finset.sup_le Local i Finset.sup_le Local j J
   split
   grind
   simp
 variable [Fintype «J»]
 
-theorem cost_eq (L : ScaledModel v κ) : const L.U G P.cost L δ = S s (P.read L δ s).cost := by
+theorem cost_eq («L» : L) : const L.U G P.cost «L» δ = S s (P.read «L» δ s).cost := by
   rw [cost, map_sum]
   apply Finset.sum_congr rfl
   intro s _
   obtain ⟨«M», h⟩ := P.read_bounded ..
-  exact const_st_of_nonneg eK Read.cost_nonneg  <| h L
+  exact const_st_of_nonneg eK Read.cost_nonneg  <| h «L»
 
 theorem bounded v κ :
-    E «M» ∀ L : ScaledModel v κ, |P.cost L δ| ≤ «M» := by
+    E «M» ∀ «L» : ScaledModel v κ, |P.cost «L» δ| ≤ «M» := by
   choose «M» hM using P.read_bounded v κ δ
-  use S s «M» s, ν L const_le («u» := L.U).mp J
+  use S s «M» s, ν «L» const_le («u» := L.U).mp J
   rw [const_abs, cost_eq, abs_of_nonneg <| Finset.sum_nonneg cap Read.cost_nonneg _, map_sum]
-  exact Finset.sum_le_sum μ s _ hM s L
+  exact Finset.sum_le_sum Local s hM s «L»
 end OAI.NumberTheory.Beal.WindowPrice.Mux
 namespace OAI.NumberTheory.Beal.WindowPrice.TapList
 open Cone ProbeCalculus
@@ -223,45 +223,50 @@ end OAI.NumberTheory.Beal.WindowPrice.TapList
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux.Schedule.Run
 open Cone Sensor ProbeCalculus Profile  Asymptotic Filter
 
-variable {«K»} [Field «K»] [NumberField «K»] {«X»} {A : Env «X»}
+variable {«K»} [NFld «K»] {«X»} {A : Env «X»}
   {«J» D N} {«P» : Mux «K» A «J» D N} {v κ L}
   {«S» : Schedule «P» v κ} {«T»} («R» : S.Run «T» L)
 /-! ## Realizing the base reading by the taps in the rig. -/
 section
+ -- BaseReading
 variable {ι} {«u» : Ultrafilter ι} {«C» : Series «u»}
 
-theorem realize_pi {α } [Fintype α] {«X» : α → ι → Type}
+theorem realize_pi {α } [Fintype α] {«X» : α → TyOn ι}
     [R j «k» Finite <| «X» j «k»] [R j «k» Nonempty <| «X» j «k»] {A : R j «k»  _}
     {«p» : Q j Read «C» <| A j} {b : R j «k» Body _ <| «X» j «k»} (h : Q j «p» j K Realizes
         b j) :
-    Read.pi «p» |>.Realizes ν «k» S j (b ..).comap (· j) := Read.realizes_finset_sup
-    μ j _ h j K comap .of_forall cap cap ν hr hr j
+    Read.pi «p» |>.Realizes ν «k» S j fee b comap (· j) := Read.realizes_finset_sup
+    Local j h j K comap .of_forall cap cap ν hr hr j
 variable [Fintype «J»] [Fintype D]
 abbrev hardware «k» := P.rig R.e S.h «T» R.live <| R.b «k»
 variable [Finite «X»] [Nonempty «X»]
 end
+ -- BaseReading
+
 /-! ## Lifting the sensor mix. -/
 section
+ -- Lift
 open NumberField
 
 /-! ## Reductions at one stage -/
 
 def Codes (L : ScaledModel v κ) «k» x y   :=
   x ∈ V L.lab «k».1 «S» «k».2 ∧ L.red «k» x = y
+local notation "L" => Codes «L»
 section
-variable {«k» x x' } {y y' } (h : Codes L «k» x y) (h' : Codes L «k» x' y')
+variable {«k» x x' } {y y' } (h : Codes «L» «k» x y) (h' : Codes «L» «k» x' y')
 include h h'
 
-theorem Codes.add : Codes L «k» B x x' <| y + y' :=
+theorem Codes.add : L «k» B x x' <| y + y' :=
   mk G add_mem h.1 h'.1 L.lab «k».1 |>.red_add h.1 h'.1 |>.trans <| congrArg₂ _ h.2 h'.2
 
-theorem Codes.mul : Codes L «k» M x x' <| y * y' :=
+theorem Codes.mul : L «k» M x x' <| y * y' :=
   mk G mul_mem h.1 h'.1 L.lab «k».1 |>.red_mul h.1 h'.1 |>.trans <| congrArg₂ _ h.2 h'.2
 end
-theorem codes_zero {«k» } : Codes L «k» 0 0 := mk eK zero_mem  L.lab «k».1 |>.red_zero _
+theorem codes_zero {«k» } : L «k» 0 0 := mk eK zero_mem  L.lab «k».1 |>.red_zero _
 
 theorem codes_sum {«k» } {ι : Type} {x : ι → L.B} {y : ι → L.R «k»}
-    {s } (h : Q j Codes L «k» F x j <| y j) : Codes L «k» J S j  s x j <| J S j  s y j :=
+    {s } (h : Q j L «k» F x j <| y j) : L «k» J S j  s x j <| J S j  s y j :=
   Finset.sum_hom_rel codes_zero names j _ _ h j |>.add
 
 /-! ## Sensor polynomials -/
@@ -276,12 +281,12 @@ def lifted «k» : R.Data «k» → L.B :=
 theorem lift i :
     tail «k» L.U Q x R.lifted i «k» x ∈ V L.lab «k».1 «S» «k».2 ∧ L.red «k» W R.lifted i «k» x
         = R.mix i «k» x:= by
-  have auxLemma' «k» (x : 𝓞 «K») : Codes L «k» w R.σ R.e x <| L.glob «k» x
+  have auxLemma' «k» (x : 𝓞 «K») : L «k» w R.σ R.e x <| L.glob «k» x
   rw [← RingHom.comp_apply, R.emb]
   use L.emb_mem .., L.red_emb ..
   have auxLemma {α } [Each Finite α]
     {g : J Q m α  L.B} (hg : R m t g m t ∈ V L.lab m O) :
-    tail «k» L.U Q t Codes L «k» G g «k».1 t <| L.red «k» <| g «k».1 t
+    tail «k» L.U Q t L «k» G g «k».1 t <| L.red «k» <| g «k».1 t
   rw [eventually_tensor]
   apply Eventually.of_forall
   intro m
@@ -299,29 +304,32 @@ theorem lift i :
     simp [rig,coefficient, carrier] : (R.hardware «k».1).coeff .. = 0), map_zero, mul_zero,
       add_zero]
   refine codes_sum ν j Codes.mul eK hp  J
-  change Codes L «k» w R.σ R.e _ _
+  change L «k» w R.σ R.e _ _
   rw [carrier, sig]
   split
   simp [ auxLemma']
   simp [ codes_zero]
   rw [Finset.sum_comm]
   refine codes_sum ν a codes_sum ν j J
-  change Codes L «k» M _ F R.σ M eK R.e  _ _
+  change L «k» M _ F R.σ M eK R.e  _ _
   rw [map_mul, ← mul_assoc]
   exact V hp _ mul Res auxLemma' K mul hs _
 end
+ -- Lift
+
 /-! ## Identification of the full transcript with the sensor rig. -/
 section
+ -- Send
 variable [Fintype «J»] [Fintype D] [Finite «X»] [Nonempty «X»] [Profiles]
 
 theorem send_full i :
     R.send i F R.full i =
-      (L.win (P.win i).cut.I .id 0 <| R.full i <| P.core i).read F R.mix i := by
+      (L.win V P.win i cut.I .id 0 <| R.full i <| P.core i).read F R.mix i := by
   apply Read.ext
   intro «W» x hx
   simp only [send, World.sees_finset_sup, World.sees_read <| R.mix_typed i, hx,
     Finset.mem_univ, true_and, forall_true_left]
-  exact (has_full_iff (P.win i).cut.partition_parts ⟨P.core i⟩ <| R.radial_full ..).symm
+  exact (has_full_iff V P.win i cut.partition_parts ⟨P.core i⟩ <| R.radial_full ..).symm
 variable [Bose]
 
 theorem cost_full : V R.transcript R.full cost = outer L.u _ R.raw := by
@@ -342,7 +350,7 @@ theorem cost_full : V R.transcript R.full cost = outer L.u _ R.raw := by
     simp only [rigTap, map_add, map_sum, TapList.body_pull, TapList.body_ask, up_zero,
       Body.comap_sum, Body.comap_comap, Body.comap_tap]
     rfl : R.base.Realizes ν «k» Body.view _ V R.hardware «k».1 tap).sup <| Read.realizes_finset_sup
-     μ i _ by
+     Local i by
        rw [send_full, Probe.read_congr F R.mix_typed i <|
            R.lift i |>.mono μ _ hk funext ν x (hk
          x).2.symm]
@@ -350,8 +358,8 @@ theorem cost_full : V R.transcript R.full cost = outer L.u _ R.raw := by
          W P.floorScore_pos S.pos R.ok.t_pos i w Eventually.of_forall R.av_gauge i <|
              R.lift i |>.mono
            μ «k» hk And.intro
-         (R.hardware «k».1 |>.signal_typed (P P P.rig_typed _) ..)
-         (hk · |>.1)).congr <| .of_forall ν «k» J
+         (R.hardware «k».1 |>.signal_typed eK P P P.rig_typed ..)
+         J T hk).congr <| .of_forall ν «k» J
        suffices he : (ν x R.gauge .. * R.lifted ..) = R.sensed i «k».1 by
          exact congrArg (ν f Leg.power _ f |>.atSite _) he
        funext
@@ -369,20 +377,26 @@ theorem cost_full : V R.transcript R.full cost = outer L.u _ R.raw := by
     exact div_pos (P.floorScore_pos S.pos R.ok.t_pos i K trans R.ok.score_gt ..)
         <| L.b_pos «k».1).symm
 end
+ -- Send
+
 /-! ## Accounting for pages in the sensor transmission. -/
 section
+ -- PageCost
 variable   
   [Fintype «J»]
 
 /-- Page floor cost. -/
 def pageBill (_R : S.Run «T» L) := S s const L.U w A.drift up G S.raiseBy «T» s
 end
+ -- PageCost
+
 /-! ## Accounting for noise and residual costs. -/
 section
+ -- NoiseCost
 variable [Fintype D]
 
 /-- Noise capacities (relative to seed floors). -/
-def space (f : P.Noise → ℝ → ℝ) := S «u» toll L «u».2.2.val G R.ear «u» F f «u»
+def space (f : P.Noise → FnR ℝ) := S «u» toll L «u».2.2.val G R.ear «u» F f «u»
 
 /-- Residual space, total. -/
 def excess (_R : S.Run «T» L) := S i S a toll L a.val (S.curve «T» i a).resid
@@ -393,7 +407,7 @@ theorem space_sub [Bose] : R.space R.winMode - R.space R.extraMode = R.excess :=
   apply Finset.sum_congr rfl
   intro i _
   rw [Fintype.sum_prod_type, Finset.sum_comm]
-  exact Finset.sum_congr rfl μ a _ toll_savings (c := S.curve ..) L a.val <| R.ok.curve ..
+  exact Finset.sum_congr rfl Local a toll_savings (c := S.curve ..) L a.val <| R.ok.curve ..
 variable [Profiles]
 
 theorem noises_ub {f } (hf : Q «u» Radial 0 <| f «u») :
@@ -407,6 +421,8 @@ theorem noises_ub {f } (hf : Q «u» Radial 0 <| f «u») :
   rwa [Probe.read_tap etype, Read.tap_zero,
     Probe.defect_tap_right <| L.tap_le_win_zero this, Probe.cap_zero, P len_win this] at h
 end
+
+ -- NoiseCost
 
 /-! ## Bracket inequality from recovery and accounting. -/
 
@@ -450,7 +466,7 @@ theorem bracket_of_cost [Costs] : R.Bracket := by
     «p» + b + e - B B a b e - z = «p» - a - z
   abel
   have auxLemma lower :
-    |(R.pages lower).cost - R.pageBill - const L.U R.protocol| ≤
+    |V R.pages lower cost - R.pageBill - const L.U R.protocol| ≤
       const L.U G S.error «T» lower
   have auxLemma' s :
     R.pageRead S.target s = if R.live then P.read L S.δ s else ⊥
@@ -459,7 +475,7 @@ theorem bracket_of_cost [Costs] : R.Bracket := by
   simp only [h]
   rfl
   rw [ite_eq_right h, pageRead, bare, ite_eq_right h, TapList.read_zero, bot_sup_eq]
-  refine le_bot_iff.mp <| Finset.sup_le μ i _ Finset.sup_le μ j _ J
+  refine le_bot_iff.mp <| Finset.sup_le Local i Finset.sup_le Local j J
   split
   refine Read.le_iff.mpr names «W» x hx V World.sees_read F R.sig_typed i mpr mk hx.assigns J
   simp_all [sig, W.has_const]
@@ -469,9 +485,9 @@ theorem bracket_of_cost [Costs] : R.Bracket := by
         const L.U (S.slotErr «T» lower i j)) :
     S s X R.pageRead f s cost ≤ S s X R.pageRead g s cost + const L.U G S.error «T» lower
   rw [error, map_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum μ s _ Read.UB.cost J
+  refine Finset.sum_le_sum Local s Read.UB.cost J
   rw [map_sum]
-  refine Read.UB.sup_left (Read.ub_finset_sup μ i _ J) _
+  refine Read.UB.sup_left (Read.ub_finset_sup Local i J) _
   rw [map_sum]
   apply Read.ub_finset_sup
   intro j _
@@ -502,7 +518,7 @@ theorem bracket_of_cost [Costs] : R.Bracket := by
     rw [← Read.prod_cost]
     refine le_trans  F Read.UB.cost J
       <| add_le_add F Read.cost_mono R.cap_upper le_rfl
-    refine Read.UB.sup_left (Read.ub_finset_sup μ i _ Read.ub_finset_sup μ a _ J) _
+    refine Read.UB.sup_left (Read.ub_finset_sup Local i Read.ub_finset_sup Local a J) _
     exact Probe.read_ub F R.mix_typed i .. |>.weaken (toll_resid L _ <| R.ok.curve ..).le :
         V R.transcript R.full cost ≤ V R.pages false cost + R.noiseBase.cost
         + R.excess) le_rfl le_rfl
@@ -525,15 +541,15 @@ theorem _root_.OAI.NumberTheory.Beal.WindowPrice.Mux.near_bid
   let «S» : Schedule «P» v κ := .«mk» h hh δ β
   have  :=
     eventually_all.mpr ν l (by
-      have zero {ι } [Fintype ι] (f : ℝ → ι → ℝ)
-          (h : Q j Tendsto (f · j) atTop <| 𝓝 0)  := by
-        simpa using tendsto_finsetSum Finset.univ μ j _ h j
+      have zero {ι } [Fintype ι] (f : ℝ → FnR ι)
+          (h : Q j Tendsto J F f j atTop <| 𝓝 0)  := by
+        simpa using tendsto_finsetSum Finset.univ Local j h j
       refine zero _ k zero _ ν i zero _ ν j J
       simp_rw [slotErr, sent_core]
       simpa  [Trajectory.target, (by
         unfold γ η; ring : S.γ .. - S.η .. = S.δ i + (P.win i).slope ..), target, path, band, core]
           using
-        X S.path i F P.core i tends_sent F S.γ i F S.η i .. |>.const_mul _ : Tendsto (S.error · l)
+        X S.path i F P.core i tends_sent F S.γ i F S.η i .. |>.const_mul _ : Tendsto J F S.error l
             atTop <| 𝓝 0) K eventually ge_mem_nhds <| half_pos hε
   filter_upwards [S.eventually_ok, this,
     Metric.tendsto_nhds.mp S.tends_adjustment _ <| half_pos hε]

@@ -23,7 +23,7 @@ variable (f : Y → «X»)
 def pull : TapList «X» →+ TapList Y :=
   Multiset.mapAddMonoidHom ν t { t with f := t.f ∘ f }
 @[simp] theorem pull_ask (g : «X» → «Z») h :
-    (ask g h).pull f = ask (g ∘ f) h := rfl
+    (ask g h).pull f = ask J W g f h := rfl
 def shift  : ℝ→ TapList «X» →+ TapList «X» :=
   ν a Multiset.mapAddMonoidHom ν t { t with h := t.h + a }
 @[simp] theorem shift_ask a (f : «X» → Y) h :
@@ -88,7 +88,7 @@ theorem partition_parts : c.I.Partition c.parts := by
   use .«mk» _ _ <| hrl.trans_lt h, c.mem_parts_iff.mpr p .inr .inl mk rfl rfl, hrl, h.le
   rcases lt_or_ge c.J.hi r with g|g
   use .«mk» _ _ <| g.trans_le hrr, c.mem_parts_iff.mpr p .inr .inr mk rfl rfl, g.le
-  exact ⟨_, c.mem_parts, h, g⟩
+  exact receipt _ c.mem_parts mk h g
 
 theorem cell_card_le a b : X cell a b card ≤ 1 := by grind [cell]
 theorem card_parts_le_three : c.parts.card ≤ 3 :=
@@ -110,7 +110,7 @@ variable (i )
 def sector := P.win i |>.cut.I
 
 /-- Pieces of the sector. -/
-abbrev Piece := ↥(P.win i).cut.parts
+abbrev Piece := ↥V P.win i cut.parts
 
 /-- One signal and one noise per piece (signal shared across pieces), in
 each slot (including terminal). -/
@@ -129,7 +129,7 @@ def level («u» : P.Noise)  :=
   let i := «u».1
   let j := «u».2.1
   let := «u».2.2
-  if this.val = (P.win i).cut.J then
+  if this.val = V P.win i cut.J then
     C F P.start i j.val * M h «T» + Fin.lastCases 0 F P.top i j
   else C N j.val * M h «T»
 
@@ -144,7 +144,7 @@ def coeffScore i  (j : Fin  u N)  :=
   X bandAt F P.base i j.val lo / C 1 w ratio P.base i * M h «T»
 
 /-- Full scores. Shift `δ` controls window tops; `β` controls baseline correction. -/
-def score (δ : D → ℝ) (β : D → Fin .. → ℝ) i (t : P.Term i)  :=
+def score (δ : FnR D) (β : D → Fin .. → ℝ) i (t : P.Term i)  :=
   P.floorScore h «T» i + (P.coeffScore h «T» i t.1 + β i t.1 - if t.2.isSome then 0 else δ i)
 end
 
@@ -159,7 +159,7 @@ def coefficient live  b i (t : P.Term i) (x : P.Assign b)  :=
   | none => e <| P.carrier live i t.1 x.1
   | some a => e V P.win i d * Seed.value «F» (x.2 receipt i t.1 a)
 
-section Rig
+section -- Rig
 variable [Fintype «J»] [Fintype D]
 def rigEnv b : Env <| P.Assign b :=
   (Env.pi k A).prod <| Env.pi ν «u» Env.atom «u».2.2.val _
@@ -178,7 +178,7 @@ def rig b : PowerPrice.Rig «F» F P.Assign b P.Term := ⟨P.rigEnv b,
     P.coefficient e live b,
     by
         rw [rigTap, TapList.view_add, TapList.view_ask, up_zero]
-        exact names _ _ h h.1 rfl,
+        exact J P h h.1 rfl,
     by
         have he (x : 𝓞 «K»)  := x.prop.map e.toIntAlgHom
         rintro i ⟨j, _|a⟩ x
@@ -194,38 +194,39 @@ theorem rig_typed  b : P.rig e h «T» live b |>.Typed P.sector := by
   | cast  => simp [carrier, P.win i K typed hxy.1 _]
   exact congrArg ( _ * Seed.value «F» ·) <| hxy.2 _ <| P.win i |>.cut.partition_parts.le
     a.property
-end Rig
+end -- Rig
 
-section Scale
+section -- Scale
 variable (g d hd h «T»)
-theorem height_scale : height M g h «T» = g * height h «T» := mul_assoc ..
+local notation "L" => M g h
+theorem height_scale : height L «T» = g * height h «T» := mul_assoc ..
 theorem score_scale δ β i (t : P.Term i) :
-    (P.scale g d hd).score M g h «T» (M g d • δ) (M g d • β) i t =
+    (P.scale g d hd).score L «T» (M g d • δ) (M g d • β) i t =
       g*d * P.score h «T» δ β i t := by
   simp  [score, coeffScore, floorScore, height_scale, base_scale, bandAt_scale,
     Band.lo_scale, ratio_scale, Pi.smul_apply]
   split <;> ring
 
-theorem level_scale («u»: P.Noise): (P.scale g d hd).level M g h «T» «u» = g
+theorem level_scale («u»: P.Noise): (P.scale g d hd).level L «T» «u» = g
     * P.level h «T» «u»:= by
   rcases «u» with ⟨i, j, a⟩
   cases j using Fin.lastCases <;> simp [level] <;>  ring
 
 variable [Fintype «J»] [Fintype D] (live b)
-theorem rigTap_scale: (P.scale g d hd).rigTap M g h «T» live b =
+theorem rigTap_scale: (P.scale g d hd).rigTap L «T» live b =
     (P.rigTap h «T» live b).scale g:= by
   simp  [rigTap,
     TapList.scale_pull, TapList.scale_raise, level_scale]
   cases live <;> simp [mul_assoc, mul_left_comm] <;> rfl
 
-theorem rig_scale : (P.scale g d hd).rig e M g h «T» live b = (P.rig e h «T» live b).scale g := by
+theorem rig_scale : (P.scale g d hd).rig e L «T» live b = (P.rig e h «T» live b).scale g := by
   apply PowerPrice.Rig.ext
   rfl
   simp_all [rig, PowerPrice.Rig.scale, rigTap_scale, TapList.view_scale]
   exact funext k height_scale ..
   funext i t 
   rcases t with ⟨j, _|a⟩ <;> rfl
-end Scale
+end -- Scale
 
 open Filter Topology
 theorem tends_log_card [Finite «X»] [Nonempty «X»] [Finite «J»] [Finite D] :
@@ -241,7 +242,7 @@ theorem floorScore_pos (hh : OVal h) (hT : OVal «T») i : OVal P.floorScore h �
   mul_pos G height_pos hh hT V P.base i pos
 theorem tendsto_coeffScore  (hh : OVal h) i j :
     Tendsto (P.coeffScore h · i j) atTop atTop :=
-  tendsto_id.const_mul_atTop hh K const_mul_atTop div_pos (bandAt ..).pos p sub_pos.mpr ratio_lt _
+  tendsto_id.const_mul_atTop hh K const_mul_atTop div_pos fee bandAt pos p sub_pos.mpr ratio_lt _
 
 theorem eventually_floorScore_lt [Finite D] {h } (hh : OVal h)
     δ β :

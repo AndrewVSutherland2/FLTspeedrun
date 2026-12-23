@@ -6,7 +6,7 @@ import OAI.NumberTheory.Beal.SpectralBound.PrimeErrors
 noncomputable section
 namespace OAI.NumberTheory.Beal.Calibration.State
 open WindowPrice Spectral  OAI.NumberTheory.Transcendence.Arith
-variable {«K»} [Field «K»] [NumberField «K»] {s : Input «K»} {q A}
+variable {«K»} [NFld «K»] {s : Input «K»} {q A}
   [Fintype A] («S» : State s q A)
 
 /-- Neutral signals with common increment t. -/
@@ -51,7 +51,7 @@ theorem flagTaps_eq  t v :
     V S.signals t flagTaps F s.flag v =
       S j S i S.ask (ν x flagVal s v G S.X j x i)
         (S.d j.1 + flagH s U t v F .inr i) := by
-  refine Finset.sum_congr rfl μ j _ Finset.sum_congr rfl μ i _ J
+  refine Finset.sum_congr rfl Local j Finset.sum_congr rfl Local i J
   simp only [flagVal, zsmul_eq_mul]
   apply congrArg 
   fin_cases i <;> simp [signals, flagH] <;> ring
@@ -102,7 +102,7 @@ end OAI.NumberTheory.Beal.Calibration.State
 namespace OAI.NumberTheory.Beal.SpectralBound
 section
 open WindowPrice Spectral Calibration NumberField Real OAI.NumberTheory.Transcendence.Arith
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
 /-- Off the distinguished set there is no contribution to the spectral bound,
 and no ramification. -/
 structure Covers (s : Input «K») (small : Finset _)  where
@@ -195,7 +195,7 @@ end
 section
 open  Spectral Calibration Weighted
   NumberField Real  
-variable {«K» } [Field «K»] [NumberField «K»] {s : Input «K»}
+variable {«K» } [NFld «K»] {s : Input «K»}
 variable (z : Scene s)
 def Scene.t_pos := s.band.width_pos.trans z.width_lt
 
@@ -215,13 +215,15 @@ def charge :=
   Module.finrank ℚ «K» * summand s v -
     2 * s.band.width * log w v.abv discr «K»
 
+local notation "L" => 2 * s.band.width * (Module.finrank ℚ «K» *
+    OAI.NumberTheory.ABC.logRootDiscriminant «K»)
 def targetL  :=
   Module.finrank ℚ «K» * wsum F summand s +
-    2 * s.band.width * (Module.finrank ℚ «K» * OAI.NumberTheory.ABC.logRootDiscriminant «K»)
+    L
 
 def targetR  :=
   Module.finrank ℚ «K» * M s.band.width B B s.j M 2 s.band.len M 4 F theta s.band +
-    2 * s.band.width * (Module.finrank ℚ «K» * OAI.NumberTheory.ABC.logRootDiscriminant «K»)
+    L
 
 theorem bound_iff : s.Bound ↔ targetL s ≤ targetR s := by
   rw [targetL, targetR, add_le_add_iff_right,
@@ -233,7 +235,7 @@ end
 section
 open  Spectral  
   NumberField OAI.NumberTheory.Transcendence.Arith Filter
-variable {«K»} [Field «K»] [NumberField «K»] (s : Input «K»)
+variable {«K»} [NFld «K»] (s : Input «K»)
 variable (v )
 def LeafReady l loss   :=
   ∀ {κ} (L : ScaledModel v κ) hk I,
@@ -268,9 +270,9 @@ theorem exists_prepared [IsGalois ℚ «K»] [JetAPI «K»] : ∃ z : Scene s, P
   have ht v : V s.flag v «w» / 2 < t
   linarith [hb v]
   choose loss _ leaf flagOverlap using ν v JetAPI.flagOverlap s v t V ht v le
-  obtain ⟨l,hlpos,hleaf⟩ := (eventually_gt_atTop 0 K and S.eventually_all.mpr μ v _ leaf
+  obtain ⟨l,hlpos,hleaf⟩ := (eventually_gt_atTop 0 K and S.eventually_all.mpr Local v leaf
     v).exists
-  obtain ⟨U,hU',htu,hu⟩ := ((S.eventually_all.mpr μ v _ flagOverlap v).and <|
+  obtain ⟨U,hU',htu,hu⟩ := ((S.eventually_all.mpr Local v flagOverlap v).and <|
     w V eventually_gt_atTop t and eventually_gt_atTop B t J C b 2).exists
   choose! q hq hp using hU'
   use .«mk» «S» hS t U hwt htu ht ν v by linarith [hb v] l hlpos loss _ <| Finset.prod_pos hq,
@@ -283,8 +285,9 @@ open  Calibration Spectral Weighted
 variable {«K»} [Field «K»] [NumberField «K»] {s : Input «K»}
   {q A} [Fintype A] (z : Scene s) («S» : State s q A)
 
+local notation "L" => Module.finrank ℚ «K»
 def Scene.change v   :=
-  Module.finrank ℚ «K» * B M M 2 s.band.len z.t M V s.flag v «w» F s.S v
+  L * B M M 2 s.band.len z.t M V s.flag v «w» F s.S v
 theorem Scene.charge_eq v : charge s v = z.gain v + 4 * z.loss v - z.change v := by
   unfold charge summand gain change
   ring
@@ -294,19 +297,19 @@ def backlog  := 4 * s.band.width * s.band.len * S.h
 
 /-- Depth-proportional slack required in recession. -/
 def margin (g : Rate)  :=
-  6 * S.P.angle.η * B M w Fintype.card Letter s.m S.h G Module.finrank ℚ «K» +
+  6 * S.P.angle.η * B M w Fintype.card Letter s.m S.h L +
     g.r 40000 / S.top
 
 /-- Final fixed cost of errors, in units of ε. -/
 def Scene.penalty  :=
-  2 + 4 * Module.finrank ℚ «K» * s.band.width + 1 +
+  2 + 4 * L * s.band.width + 1 +
     J S v  z.small u M 3 v.place.weight
 
 /-- Bounds on error terms and net ability to pay backlog. -/
 structure Balanced g ε  where
   oldFee : S.κ * S.oldMarks.fee / S.denom ≤ ε
   «fee» : S.κ * S.marks.fee / S.denom ≤
-    4 * Module.finrank ℚ «K» * s.band.width *
+    4 * L * s.band.width *
       B S.width (OAI.NumberTheory.ABC.logRootDiscriminant «K» / 2 + theta s.band + ε) + ε
   low v : v ∈ z.small →
     margin «S» g * z.low - z.low / S.top * B F z.change v ε ≤ ε
@@ -346,8 +349,8 @@ theorem bound : targetL s ≤ targetR s + z.penalty * ε := by
     S.rebate v.resPrime - margin «S» g * Echo.depth s.band v.resPrime ≤
       localVal' - S.cost ..
   simpa   using!
-  h.recede v _ F S.taps_taps _ (change := 0) (by simp; rfl) h.good.pureBare
-    (Echo.depth_pos ..).le (Echo.depth_le .. |>.trans h.ready.far_le) <| h.record.far v hv
+  h.recede v _ eK S.taps_taps (change := 0) (by simp; rfl) h.good.pureBare
+    fee Echo.depth_pos le (fee Echo.depth_le trans h.ready.far_le) <| h.record.far v hv
   have auxLemma v : v ∈ z.small → v.place.weight * charge s v - u M 3 v.place.weight * ε ≤
     v.place.weight *
       C localVal' G S.cost F «W» v W S.flagTest z.U z.t v
@@ -357,7 +360,7 @@ theorem bound : targetL s ≤ targetR s + z.penalty * ε := by
   linear_combination (norm := (grind [le_of_eq, State.archivePlus, State.archive]))
     V h.record.archivePlus v trans h.balanced.oldFee + v.place.weight *
     (h.good.sharp + h.record.archive v + h.record.exchange v hv + (by
-      apply le_trans _ <| h.recede v _ F S.taps_taps _ (by
+      apply le_trans _ <| h.recede v _ eK S.taps_taps (by
         rw [← add_assoc]
         exact h.good.mixed v hv : S.cost .. ≤ S.cost .. + B F z.change v ε) G h.good.mixedBare v hv
           z.low_pos.le h.ready.low_le <| h.record.near v hv
@@ -400,7 +403,7 @@ theorem eventually_margin (s : Input «K») :
       («S» : State s q A) {ε }, S.Regular g ε →
         margin «S» g ∈ Set.Icc 0 p g.r -150000 := by
   filter_upwards [Rate.big_n p Fintype.card Letter s.m,
-    Rate.big_n <| Module.finrank ℚ «K»] with g hcard hrank q A _ _ «S» ε hr
+    Rate.big_n <| L] with g hcard hrank q A _ _ «S» ε hr
   unfold margin
   constructor <;> rates [hr.top, hr.eta, S.h_nonneg, hr.h_le]
 
@@ -414,7 +417,7 @@ theorem eventually_balanced : PrimeEstimate.Result → tail g atTop ∀ {q A } [
         Balanced z «S» g ε := by
   intro hp
   filter_upwards [State.eventually_old_fee s, State.eventually_fee s,
-    eventually_margin s, Rate.both z.low_pos, (z.small.eventually_all.mpr μ v _ Rate.big_r _ :
+    eventually_margin s, Rate.both z.low_pos, (z.small.eventually_all.mpr Local v Rate.big_r _ :
       tail g atTop J Local v z.small |z.change v| ≤ g.r 1), (by
         simp only [Finset.disjoint_left, mem_overPrimes]
         apply z.small.eventually_all.mpr
@@ -442,11 +445,11 @@ theorem eventually_balanced : PrimeEstimate.Result → tail g atTop ∀ {q A } [
         apply add_le_add G add_le_add le_rfl hlog hlen |>.trans
         rates) + (by
         rates [hr.h_le] :
-          4 * s.band.width * g.r (-1000000) * S.h +
+          4 * s.band.width * g.r J M 1000000 * S.h +
             margin «S» g * ∑ «p» ∈ Echo.primes F g.r 48000 <| g.r 71000,
                 Echo.depth s.band «p» ≤ ε) :
                 tail g atTop ∀ {q A } [Fintype A] [Nonempty A]
-        («S» : State s q A) {ε }, g.r (-1) ≤ ε → S.Regular g ε →
+        («S» : State s q A) {ε }, g.r J M 1 ≤ ε → S.Regular g ε →
           backlog «S» - ε ≤ ∑ «p» ∈ rangeOf g, (S.rebate «p» - margin «S» g
               * Echo.depth ..))] with g hold hfee hm hlow hc this hs q A _ _ «S» ε hε hr
   exact ⟨hold «S» hr hε.2 K trans by rates,
@@ -473,7 +476,7 @@ theorem bound (hp : PrimeEstimate.Result) {«C» } : Source s «C» → Calibrat
   rates [hr.q_lo]
   assumption
   assumption
-  exact (hr.d_bounds · |>.1)
+  exact J T hr.d_bounds
   intro x
   rates [hr.d_bounds x, hr.top]
   intro x
@@ -482,7 +485,7 @@ theorem bound (hp : PrimeEstimate.Result) {«C» } : Source s «C» → Calibrat
   rates [hr.top]
   rates [hr.top]
   obtain ⟨g, ⟨q,A,_,_,«S»,m,hm,hM,hgood⟩, hε,hrdy,hbal⟩ :=
-    (hr.and <| Rate.small F r.r_pos _ K and this.and <| eventually_balanced z hp).exists
+    (hr.and <| Rate.small eK r.r_pos K and this.and <| eventually_balanced z hp).exists
   have := hrdy «S» hgood.toRegular hm hM
   obtain ⟨«W»,hrecord⟩ := hz «S» m _ this
   exact (.«mk» this hrecord hgood <| hbal «S» ⟨hε, by rates ⟩ hgood.toRegular : Settled ..).bound

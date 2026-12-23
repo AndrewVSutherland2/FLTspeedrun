@@ -9,14 +9,14 @@ import OAI.NumberTheory.Beal.Mean.Refine
 namespace OAI.NumberTheory.Beal.Gauss
 variable {«ν» A «B» : Type}
 /-- Pairing of an exponent vector with weights or log radii. -/
-def wt (d : «ν» →₀ ℕ) : («ν» → ℝ) →ₗ[ℝ] ℝ where
+def wt (d : «ν» →₀ ℕ) : (FnR «ν») →ₗ[ℝ] ℝ where
   toFun «w» := d.sum μ j n n * «w» j
   map_add'  := by simp [ mul_add]
   map_smul'  := by
     simp [ Finsupp.sum, Finset.mul_sum, mul_left_comm]
 
 @[fun_prop] theorem continuous_wt (d : «ν» →₀ ℕ) : Continuous <| wt d := by
-  change Continuous fun «w» : «ν» → ℝ => J S j  d.support d j * «w» j
+  change Continuous fun «w» : FnR «ν» => J S j  d.support d j * «w» j
   fun_prop
 
 section
@@ -67,7 +67,7 @@ theorem eval_ne {a : Arena A «B»} [Finite «ν»] {«w» } (h : Function.Injec
 
 /-- Ability to extend prices while preserving boundedness of sets of absolute values. -/
 def Extending a   :=
-  ∀ f : A → ℝ, ∃ g : «B» → ℝ,
+  ∀ f : FnR A, ∃ g : FnR «B»,
     ∀ v («P» : PlanePrice v),
       (Q x v x ≤ f x) →
       DenseRange (fun x : Aˣ => Real.log <| v x) →
@@ -75,7 +75,7 @@ def Extending a   :=
         (Q y p.av y ≤ g y) ∧
         (Q x p.av F a.emb x = v x) ∧
         ∀ {«X» } [Finite «X»] L («T» : «X» → A),
-          p.price.real L (a.emb ∘ «T») = P.real L «T»
+          p.price.real L J W a.emb «T» = P.real L «T»
 end
 
 /-!
@@ -88,14 +88,14 @@ open Cone  OAI.NumberTheory.Transcendence.Tensor
   
 variable {A «B» «K» : Type} [Field A] [Field «B»] [Field «K»] [NumberField «K»]
 /-- ℓ¹ archimedean bound for an ordinary tensor. -/
-def Arch {«X» : Type} [Fintype «X»] i («T» : «X» → A) («M» : («K» →+* ℂ) → ℝ) :=
+def Arch {«X» : Type} [Fintype «X»] i («T» : «X» → A) («M» : FnR («K» →+* ℂ)) :=
   ∀ σ : A →+* ℂ, S x ‖σ <| «T» x‖ ≤ Real.exp w «M» σ.comp i
 
 /-- Comparison on integral constant tensors. -/
 def Dominates (a : Arena A «B») («p» : PriceAt «B») (b : Arena A «B») (q : PriceAt «B») :=
   ∀ {«X» } [Finite «X»] L {«T» : «X» → A},
     (Q x IsIntegral ℤ <| «T» x) →
-    q.price.real L (b.emb ∘ «T») ≤ p.price.real L (a.emb ∘ «T»)
+    q.price.real L J W b.emb «T» ≤ p.price.real L J W a.emb «T»
 
 open  BigOperators
 structure Core {i : «K» →+* A} («S» : System i)  where

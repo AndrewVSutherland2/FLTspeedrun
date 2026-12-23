@@ -10,7 +10,7 @@ variable {I : Type} [Fintype I] [DecidableEq I]
   {«X» : I → Type} [Each Fintype «X»] [Each Nonempty «X»]
 variable (i) (f : «X» i → ℝ)
 omit [Q i Nonempty _] in
-theorem split (g : (∀ j : {j // j ≠ i}, «X» j) → ℝ) :
+theorem split (g : FnR (∀ j : {j // j ≠ i}, «X» j)) :
     𝔼 x : Q j «X» j, f F x i * g (x ·) =
       (𝔼 y, f y) * 𝔼 z, g z := by
   apply (Fintype.expect_equiv Res Equiv.piSplitAt _ (ν «p» f «p».1 * g «p».2)
@@ -21,7 +21,7 @@ theorem split (g : (∀ j : {j // j ≠ i}, «X» j) → ℝ) :
 theorem marginal : 𝔼 x : Q j «X» j, f F x i = 𝔼 y, f y := by
   simpa using split i f  1
 
-theorem deviation («μ» v : I → ℝ) (f : J Q i «X»  ℝ) (h : Q i 𝔼 y, f i y = «μ» i)
+theorem deviation («μ» v : FnR I) (f : J Q i «X»  ℝ) (h : Q i 𝔼 y, f i y = «μ» i)
     (hv : Q i 𝔼 y, f i y ^ 2 - «μ» i ^ 2 ≤ v i) :
     𝔼 x : Q j «X» j, |S i f i F x i| ≤
       √((S i «μ» i)^2 + S i v i) := by
@@ -87,7 +87,7 @@ theorem bound_le_mean (he : Z e) (hb : OVal b) (d : Inputs «K» → ℕ) (n : �
       apply mul_le_mul_of_nonneg_left _ <| div_nonneg he <| by norm_num
       refine sub_le_sub (sub_le_sub F sum_le_sum J <| deviation _ v (μ i «w» sign i * y i «w»)
     ν i by rw [← mul_expect, hy] hv) le_rfl
-      exact μ i _ (marginal («X» := ν i WeakComposition ..) .. K trans hy i).ge
+      exact Local i (marginal («X» := ν i WeakComposition ..) .. K trans hy i).ge
     _ ≤ _ := by
       apply expect_le_expect
       intro m _
@@ -110,14 +110,14 @@ namespace OAI.NumberTheory.Beal.Degree
 open Segre Cone Filter
 theorem segreTheory [Costs] : SegreTheory where
   bound _ _ _ {«p» Ω} «u» L b rate _ _ _ {«K»} «S» d h s a e «M» hs hes he ha ex bonus := by
-    let «T» : Trial .. := .«mk» «u» L b rate «S» d h _ (k hs) _ ex
+    let «T» : Trial .. := .«mk» «u» L b rate «S» d h _ J k hs _ ex
     let g ω j («k» : Inputs «K» → ℕ) := e j / b ω * segreCount «k»
     rw [Finset.mul_sum]
-    apply le_trans _ <| T.gain «M» g (bound <| e ·)
+    apply le_trans _ <| T.gain «M» g J w bound e
       (k (by
         unfold bound
         fun_prop : Continuous   _).continuousAt) bonus J
-    exact Asymptotic.const_le.mpr <| Finset.sum_le_sum μ j _ (P bound_zero <| ha j).ge
+    exact Asymptotic.const_le.mpr <| Finset.sum_le_sum Local j (P bound_zero <| ha j).ge
     filter_upwards [rate.1.eventually <| eventually_gt_atTop 0] with ω hb
     intro j
     refine mk (J) names d n _ bound_le_mean F he j hb ..
@@ -126,4 +126,4 @@ theorem segreTheory [Costs] : SegreTheory where
     have := he j
     linear_combination e j / b ω * count_lip hkl +
       mul_le_mul_of_nonneg_left G div_le_div_of_nonneg_right F hes j hb.le p sub_nonneg.mpr
-        Finset.sum_le_sum μ i _ Nat.cast_le.mpr <| hkl i
+        Finset.sum_le_sum Local i Nat.cast_le.mpr <| hkl i

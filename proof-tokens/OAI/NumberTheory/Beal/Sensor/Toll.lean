@@ -18,50 +18,51 @@ theorem integral_ready {f } (hf : Radial 0 f) : Integrable f <| L.μ I b := by
   simpa using hf.integrable Res μ_ae_pos k L.bose.μ_Ici_lt_top I b
 end
 
-variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ}
+variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ}
     (L : ScaledModel v κ) {f g}
 
 /-- Space taken up by a scalar profile. -/
-def toll I  (f : ℝ → ℝ)  :=
+def toll I  (f : FnR ℝ)  :=
   Asymptotic.mk L.U ν «k» ∫ r, f r ∂ V L.lab «k».1 «μ» I F L.b «k».1
-theorem len_win [L.WindowLaws] I : Radial 0 f → (L.win I .id 0 f).len = toll L I f := by
+local notation "L" => toll «L»
+theorem len_win [L.WindowLaws] I : Radial 0 f → (L.win I .id 0 f).len = L I f := by
   intro hf
   simpa  [toll] using
     L.win_cap_μ  («S» := .id) hf
 
-theorem toll_sub [Bose] I : Radial 0 f → Radial 0 g → toll L I f - toll L I g
-    = toll L I ν r f r - g r :=
+theorem toll_sub [Bose] I : Radial 0 f → Radial 0 g → L I f - L I g
+    = L I ν r f r - g r :=
   μ hf hg congrArg _ <| funext k (integral_sub (P integral_ready _ hf)
       <| P integral_ready _ hg).symm
 
-section Curve
+section -- Curve
 variable [Bose] {N} {c : Curve N}
 theorem toll_resid [L.WindowLaws] «p» : c.Valid → (L.view «p» .id 0 c.full).defect
-    (L.view «p» .id 0 c.cap) = toll L p.J c.resid :=
+    (L.view «p» .id 0 c.cap) = L p.J c.resid :=
   by
   intro hc
   rw [ScaledModel.view, ScaledModel.view, P Probe.defect_focus _ p.le,
     Probe.defect_of_ge
-      <| L.win_mono hc.radial_cap hc.radial_full μ r _ c.cap_le_full r,
+      <| L.win_mono hc.radial_cap hc.radial_full Local r c.cap_le_full r,
     P len_win hc.radial_full, P len_win hc.radial_cap,
     P toll_sub hc.radial_full hc.radial_cap]
   rfl
 
-theorem toll_savings I : c.Valid → S j (toll L I W listen F c.level j F c.slope j c.full -
-      toll L I W listen F c.level j F c.slope j F c.comp j) =
-      toll L I c.resid := by
+theorem toll_savings I : c.Valid → S j (L I W listen F c.level j F c.slope j c.full -
+      L I W listen F c.level j F c.slope j F c.comp j) =
+      L I c.resid := by
   intro hc
   have hf j := radial_listen F hc.level j F hc.slope j hc.radial_full
   have hg j := radial_listen F hc.level j F hc.slope j <| hc.radial_comp j
-  simp  [toll_sub L I eK hf  <| hg _]
+  simp  [toll_sub «L» I eK hf  <| hg _]
   unfold toll
   rw [← mk_sum]
   congr
   funext
   rw [← integral_finsetSum]
   exact integral_congr_ae <| fee μ_ae_pos mono k hc.sum_savings
-  exact μ j _ (P integral_ready _ <| hf j).sub <| P integral_ready _ <| hg j
-end Curve
+  exact Local j (P integral_ready _ <| hf j).sub <| P integral_ready _ <| hg j
+end -- Curve
 
 theorem slot_defect [L.WindowLaws] «p» : Window 0 f → Window 0 g → (L.view «p» .id 0 f).defect
     (L.view «p» .id 0 g) ≤
@@ -87,7 +88,7 @@ The only error, the seed shortfall, vanishes under zoom.
 
 namespace OAI.NumberTheory.Beal.ScaledModel
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus  Asymptotic  
-variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ}
+variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ}
     (L : ScaledModel v κ) [Bose]
 
   {b : L.I → ℝ} (hb : ∃ g > 0, Q i L.b i = g * b i)
@@ -102,7 +103,7 @@ theorem win_seed I {«F» } [Field «F»] [CharZero «F»] [IsAlgClosed «F»] (
   let d i := Seed.loss v.resPrime h F b i <| s / L.b i
   dsimp
   rw [win_hinge hs,
-    ← Read.pack_read (A := μ i _ Env.atom I p Seed b i)
+    ← Read.pack_read (A := Local i Env.atom I p Seed b i)
       (f := names i «k» x L.lab i |>.red «k» p σ Seed.value «F» x)
       _ <| by simp,
     ← add_zero <| Read.cost _, ← (by
@@ -111,7 +112,7 @@ theorem win_seed I {«F» } [Field «F»] [CharZero «F»] [IsAlgClosed «F»] (
     obtain ⟨g, hg, hbg⟩ := hb
     have beq i : L.b i / g = b i
     grind
-    refine P Bose.tends_seed_loss (L.tendsto_b.atTop_div_const hg |>.congr beq) G div_pos hs hg <|
+    refine P Bose.tends_seed_loss F V L.tendsto_b.atTop_div_const hg congr beq G div_pos hs hg <|
       .of_forall ν i le_of_eq J
     rw [← beq]
     have := L.b_pos i

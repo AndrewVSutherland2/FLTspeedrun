@@ -3,7 +3,7 @@ import OAI.NumberTheory.Beal.Calibration.SweepDefinitions
 noncomputable section
 open  Real  
 namespace OAI.NumberTheory.Beal.Calibration
-variable {«K»} [Field «K»] [NumberField «K»] {q A «J»}
+variable {«K»} [NFld «K»] {q A «J»}
 namespace SweepData
 variable (s : SweepData «K» q A «J»)
 def labels [DecidableEq A] [Fintype «J»] a   :=

@@ -48,15 +48,15 @@ def env (L : «V» → α)  : «V»→ Env α := ν v mk F L v ν i onDart L <| 
 variable ( L : «V» → α )
 @[simp] theorem env_self v : X G.env L v self = L v := rfl
 @[simp] theorem env_nbr v i :
-    X G.env L v nbr i = (L (G.flip (v, i)).1, G.flip (v, i) |>.2) := rfl
-def Adj x y := E i (G.flip (x, i)).1 = y
+    X G.env L v nbr i = (L J mk G.flip (v, i), G.flip (v, i) |>.2) := rfl
+def Adj x y := E i J mk G.flip (x, i) = y
 def Reach := Relation.ReflTransGen G.Adj
 def Preconn := R x y G.Reach x y
-theorem adj_flip d : G.Adj d.1 (G.flip d).1 := mk d.2 rfl
+theorem adj_flip d : G.Adj d.1 J mk G.flip d := mk d.2 rfl
 
 variable {«G» x y z }
 theorem Adj.reach : G.Adj x y → G.Reach x y := .«tail» .refl
-theorem reach_flip («G» : Map «V») d : G.Reach d.1 (G.flip d).1 := G.adj_flip d |>.reach
+theorem reach_flip («G» : Map «V») d : G.Reach d.1 J mk G.flip d := G.adj_flip d |>.reach
 theorem Adj.symm : G.Adj x y → G.Adj y x := by
   rintro ⟨i, rfl⟩
   simpa using G.adj_flip <| G.flip _
@@ -66,8 +66,8 @@ theorem Reach.trans : G.Reach x y → G.Reach y z → G.Reach x z := Relation.Re
 section
 variable (h : G.Reach x y)
 include h
-theorem Reach.induct {«P» : «V» → Prop} (base : «P» x)
-    (step : R v i «P» v → «P» (G.flip (v, i)).1) : «P» y := by
+theorem Reach.induct {«P» : FnP «V»} (base : «P» x)
+    (step : R v i «P» v → «P» J mk G.flip (v, i)) : «P» y := by
   induction h with
   | refl => assumption
   | «tail» _ s  =>
@@ -75,21 +75,21 @@ theorem Reach.induct {«P» : «V» → Prop} (base : «P» x)
     grind
 
 theorem Reach.symm : G.Reach y x :=
-  h.induct («P» := (G.Reach · x)) eK .refl  μ v i G.adj_flip (v, i) |>.symm.reach.trans
+  h.induct («P» := J F G.Reach x) eK .refl  μ v i G.adj_flip (v, i) |>.symm.reach.trans
 theorem Reach.map {H : Map «W»} (f : «V» → «W»)
-    (he : Q d H.Reach F f d.1 <| f (G.flip d).1) : H.Reach F f x <| f y :=
-  h.induct («P» := ν y H.Reach ..) F .refl _ names v i hv by
+    (he : Q d H.Reach F f d.1 <| f J mk G.flip d) : H.Reach F f x <| f y :=
+  h.induct («P» := ν y H.Reach ..) eK .refl names v i hv by
   apply hv.trans
   grind
 
-theorem Reach.const (f : «V» → α) (hc : Q d f d.1 = f (G.flip d).1) : f x = f y :=
+theorem Reach.const (f : «V» → α) (hc : Q d f d.1 = f J mk G.flip d) : f x = f y :=
   by
   apply h.induct («P» := (f x = f ·)) rfl
   grind
 end
 section
 variable («G» )
-def induce («p» : «V» → Prop) : Map <| Subtype «p» := by
+def induce («p» : FnP «V») : Map <| Subtype «p» := by
   classical
   let : Dart F Subtype «p» → Dart _ :=
     ν d if h : «p» _ then
@@ -97,16 +97,16 @@ def induce («p» : «V» → Prop) : Map <| Subtype «p» := by
     else d
   use this
   rintro ⟨⟨x, hx⟩, i⟩
-  by_cases h : «p» (G.flip (x, i)).1 <;> simp [this, h, hx]
+  by_cases h : «p» J mk G.flip (x, i) <;> simp [this, h, hx]
 
 theorem induce_flip_of_pos «p» d
     h :
     V G.induce «p» flip d = (⟨G.flip (d.1, d.2) |>.1, h⟩, G.flip (d.1, d.2) |>.2) := by simp_all
       [induce]
 
-theorem induce_flip_of_neg «p» d : ¬«p» (G.flip (d.1, d.2)).1 → V G.induce «p» flip d = d :=
+theorem induce_flip_of_neg «p» d : ¬«p» J mk G.flip (d.1, d.2) → V G.induce «p» flip d = d :=
   by simp_all [induce]
-def Part («p» : «V» → I)  := Q i (G.induce («p» · = i)).Preconn
+def Part («p» : «V» → I)  := Q i V G.induce («p» · = i) Preconn
 def rename  (e : «V» ≃ «W») : Map «W» where
   flip d := onDart e <| G.flip (e.symm d.1, d.2)
   involutive := by
@@ -182,7 +182,7 @@ def OpenLift boundary  :=
 /-- Closed port map of limited genus (at most k linear constraints
 suffice to test that a flow pairs trivially with everything). -/
 def Limited «k»   :=
-  ∃ test: _ →ₗ[ℚ] Fin «k» → ℚ,Q «u» G.Flow [] «u» → test («u» · |>.1) = 0 →
+  ∃ test: _ →ₗ[ℚ] Fin «k» → ℚ,Q «u» G.Flow [] «u» → test J T «u» = 0 →
       totalArea «u» = 0
 
 /-- A connected disk with numbered terminals, using port zero at each. -/
@@ -237,30 +237,29 @@ variable
 open Classical in
 /-- Arcs of a simple cluster graph on clusters in `s`. -/
 def arcs («p» : «V» → I) (s : Finset I)  :=
-  s ×ˢ s |>.filter ν z z.1 ≠ z.2 ∧ E d «p» d.1 = z.1 ∧ «p» (G.flip d).1 = z.2
+  s ×ˢ s |>.filter ν z z.1 ≠ z.2 ∧ E d «p» d.1 = z.1 ∧ «p» J mk G.flip d = z.2
 @[simp] theorem mem_arcs «p» s (z : I × I) :
     z ∈ G.arcs «p» s ↔ z.1 ∈ s ∧ z.2 ∈ s ∧ z.1 ≠ z.2 ∧
-      E d «p» d.1 = z.1 ∧ «p» (G.flip d).1 = z.2 := by simp [arcs, and_assoc]
+      E d «p» d.1 = z.1 ∧ «p» J mk G.flip d = z.2 := by simp [arcs, and_assoc]
 
 def Sparse «k»   :=
   ∀ {I } [Finite I] («p» : «V» → I), G.Part «p» → Q s X G.arcs «p» s card ≤ 200 * B s.card «k»
 
-def cross («p» : «V» → I)  := Nat.card {d  // «p» d.1 ≠ «p» (G.flip d).1}
+def cross («p» : «V» → I)  := Nat.card {d  // «p» d.1 ≠ «p» J mk G.flip d}
 theorem card_range_le_cross_add_one [Finite «V»] (h : G.Preconn)
     («p» : «V» → I) : Nat.card F Set.range «p» ≤ G.cross «p» + 1 := by
   cases isEmpty_or_nonempty «V»
   simp_all
-  let f (d : Option {d  // «p» d.1 ≠ «p» (G.flip d).1})  :=
+  let f (d : Option {d  // «p» d.1 ≠ «p» J mk G.flip d})  :=
     Set.rangeFactorization «p» <| d.elim F Classical.arbitrary «V» ν d d.val.1
-
   simpa [cross] using Nat.card_le_card_of_surjective f <| by
     rintro ⟨_, y, rfl⟩
     apply h .. |>.induct («P» := ν z E d f d = Set.rangeFactorization «p» z) mk none rfl
     rintro v i ⟨d⟩
-    by_cases hc : «p» v = «p» (G.flip (v, i)).1
+    by_cases hc : «p» v = «p» J mk G.flip (v, i)
     use d
     simp_all
-    use some mk F G.flip _ by simpa using Ne.symm hc
+    use some mk eK G.flip by simpa using Ne.symm hc
     rfl
 end Map
 

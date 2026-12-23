@@ -35,8 +35,9 @@ namespace LoomGrid
 variable {n m b}
 abbrev «V» n m := Fin u n × Fin u m
 
+local notation "L" => «V» n m
 /-- Horizontal and vertical edges. -/
-def turn : Dart G «V» n m → Dart G «V» n m
+def turn : Dart L → Dart L
   | ((i,j),0) => Fin.cases ((0,j),0) (ν i ((i.castSucc,j),2)) i
   | ((i,j),1) => Fin.lastCases ((i,Fin.last m),1) (ν j ((i,j.succ),3)) j
   | ((i,j),2) => Fin.lastCases ((Fin.last n,j),2) (ν i ((i.succ,j),0)) i
@@ -85,7 +86,7 @@ theorem area_prefix {t } f (hb : b ≤ t) (h : Q j b ≤ j.val → f j = 0) :
   simp [List.ofFn_add, (by simp_all : List.ofFn (f <| Fin.natAdd b ·) = List.replicate «k»
     0), area_append]
 
-def start : b ≤ u m → Fin b → «V» n m := μ hb «k» (0, Fin.castLE hb «k»)
+def start : b ≤ u m → Fin b → L := μ hb «k» (0, Fin.castLE hb «k»)
 theorem disk hb : grid n m K Disk List.ofFn fun «k» : Fin b => (start hb «k»,0) := by
   intro «u» hu
   let A i «p» := area <| List.ofFn ν j «u» ((i,j),«p»)
@@ -105,14 +106,14 @@ theorem disk hb : grid n m K Disk List.ofFn fun «k» : Fin b => (start hb «k»
   have hstep (i : Fin n) : A i.succ 0 = A ..
   unfold A
   rw [← area_map_neg <| List.ofFn ν j «u» ((i.castSucc,j),2), List.map_ofFn]
-  exact congrArg (area ∘ List.ofFn) <| funext ν j by
+  exact congrArg J W area List.ofFn <| funext ν j by
     simpa using hu.neg ((i.castSucc,j),2) <| P off <| by decide
   rw [totalArea_eq, Fintype.sum_prod_type]
   simp_rw [hrow]
   rw [Finset.sum_sub_distrib, Fin.sum_univ_succ,
     Fin.sum_univ_castSucc _, (by
     unfold A
-    rw [area_prefix _ eK Nat.zero_le  μ j _ by
+    rw [area_prefix _ eK Nat.zero_le  Local j by
       apply hu.zero _ <| P off <| by decide
       simp]
     simp : A _ 2 = 0)]
@@ -126,9 +127,9 @@ theorem disk hb : grid n m K Disk List.ofFn fun «k» : Fin b => (start hb «k»
   have : Fin.castLE hb «k» = j := congrArg (·.1.2) he
   grind
 
-def terminal b (v : «V» n m) : Option <| Fin b :=
-  if h : v.1 = 0 ∧ v.2.val < b then some ⟨v.2,h.2⟩ else none
-theorem terminal_iff hb (v : «V» n m) «k» :
+def terminal b (v : L) : Option <| Fin b :=
+  if h : v.1 = 0 ∧ v.2.val < b then some mk v.2 h.2 else none
+theorem terminal_iff hb (v : L) «k» :
     terminal b v = some «k» ↔ v = start hb «k» := by grind [terminal, start, Prod.ext]
 theorem panel (hb : b ≤ u m) : grid n m K Panel terminal b where
   preconn := by
@@ -155,37 +156,37 @@ theorem panel (hb : b ≤ u m) : grid n m K Panel terminal b where
 /-! ### Installing a loom  -/
 
 variable {α} {lab : α → Fin b → Bool} {wt}
-  (L : RealizationLoom lab wt n m)
+  («L» : RealizationLoom lab wt n m)
 
 abbrev State (v : «V» ..) := {q : L.Word × L.Word // L.ok v.1 v.2 q.1 q.2}
 def name {«X» : Type} [Finite «X»]  :=
   Finite.equivFin «X» |>.toEmbedding.trans Fin.valEmbedding
 
 /-- Carry column word on vertical edges, row word on horizontal edges. -/
-def label {v } (s : State L v) («p» : Port)  :=
+def label {v } (s : State «L» v) («p» : Port)  :=
   if «p» = 0 ∨ «p» = 2 then name s.val.2 else name s.val.1
-def rule  : «V» n m→ LocalRule := ν v ⟨State L v,
-    μ s «p» (label L s «p», label L s «p»),
+def rule  : L→ LocalRule := ν v ⟨State «L» v,
+    μ s «p» (label «L» s «p», label «L» s «p»),
     ν s if v = (0,0) then L.score s.val.2 else 1⟩
 
 def slab : Slab b := ⟨_,
     _,
     _,
     panel L.le,
-    rule L,
+    rule «L»,
     μ _ s L.bit s.val.2⟩
 
-def run : α → Q v State L v := μ a v mk (L.row .., L.col ..) L.valid a ..
-def valid («u» : Q v State ..)  := grid .. K Match LocalRule.messages F rule L «u»
+def run : α → Q v State «L» v := μ a v mk (L.row .., L.col ..) L.valid a ..
+def valid («u» : Q v State ..)  := grid .. K Match LocalRule.messages F rule «L» «u»
 
-theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := by
-  have auxLemma' {«X» Y } {f : «X» → ℤ} {g : Y → ℤ} {e } (he : Function.Injective e)
+theorem value x : V slab «L» value x = ∑ᶠ a, if lab a = x then wt a else 0 := by
+  have auxLemma' {«X» Y } {f : FnZ «X»} {g : FnZ Y} {e } (he : Function.Injective e)
     (hz : ∀ x ∉ Set.range e , f x = 0) (hv : Q y f .. = g y) : ∑ᶠ x, f x = ∑ᶠ y, g y
   rw [← funext hv, ← finsum_mem_range he]
   apply finsum_congr
   intro x
   by_cases h : x ∈ Set.range e <;> simp [h, hz]
-  have auxLemma {«u» } (h : valid ..) : «u» ∈ Set.range F run L
+  have auxLemma {«u» } (h : valid ..) : «u» ∈ Set.range F run «L»
   let x i := («u» (i,0)).val.1
   let y j := («u» (0,j)).val.2
   have flat {«k»} (f : Fin _ → L.Word)
@@ -208,21 +209,21 @@ theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := 
     rw [← hx .., ← hy ..]
     exact «u» (i,j) |>.property
   use a, funext fun (i,j) => Subtype.ext <| Prod.ext
-    (congrFun hx' i |>.trans (hx ..).symm)
-    <| congrFun hy' j |>.trans (hy ..).symm
+    (congrFun hx' i |>.trans fee hx symm)
+    <| congrFun hy' j |>.trans fee hy symm
   apply auxLemma' (names a b h L.inj <| funext ν i congrArg (·.val.1) <| congrFun h
       (i,0)) μ «u» hu ite_eq_right ν h hu <|
       auxLemma h.1
   intro a
-  simp  [show slab L K G.Match LocalRule.messages V slab L rule _ from (by
+  simp  [show slab «L» K G.Match LocalRule.messages V slab «L» rule _ from (by
       rintro ⟨⟨i,j⟩,«p»⟩
       fin_cases «p»
       cases i using Fin.cases <;> rfl
       cases j using Fin.lastCases <;> simp <;> rfl
       cases i using Fin.lastCases <;> simp <;> rfl
-      cases j using Fin.cases <;> rfl : valid L <| run L a)]
+      cases j using Fin.cases <;> rfl : valid «L» <| run «L» a)]
   change @ite ℤ (Q v Q «k» terminal b v = some «k» → L.bit _ = x «k»)
-    F Classical.propDecidable _
+    eK Classical.propDecidable
     (∏ᶠ v , if v = (0,0) then L.score _ else 1) 0 = _
   rw [P finprod_eq_single μ _ hv ite_eq_right hv]
   simp_rw [terminal_iff L.le]
@@ -230,7 +231,7 @@ theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := 
   use ν h funext ν «k» L.bit_col .. K symm.trans h _ «k» rfl
   rintro rfl v «k» rfl; exact L.bit_col ..
 
-theorem small {«w» } (h : Nat.card L.Word ≤ J B «w») : slab L |>.Small M u n u m <| «w»+«w» where
+theorem small {«w» } (h : Nat.card L.Word ≤ J B «w») : slab «L» |>.Small M u n u m <| «w»+«w» where
   size := by
     change Nat.card Res «V» ≤ _
     simp
@@ -256,7 +257,7 @@ not total derivation size. -/
 theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» «k»)
     {lab } (hl : Codec.word _ |>.Easy «w» c.src «k» lab)
     {wt}: Digits «w» c.src «k» wt → (Q a |wt a| ≤ 1) → ∃ s: Slab b,s.Small
-        (B B b «k» 6^4) B M 2 «w» 16 ∧
+        J G B B b «k» 6 4 B M 2 «w» 16 ∧
       Q x s.value x = ∑ᶠ a, if lab a = x then wt a else 0 := by
   have auxLemma  {«w» «k» b m } (h : c.Fast «w» «k»)
     {lab } (hl : V word F Fin b Easy «w» c.src «k» lab)
@@ -268,13 +269,13 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
   let f := Fin.castLEEmb hb
   let z a : Signed 0 := mk _ hs a
   let out a  := Sum.elim w V signed 0 val z a <| lab a
-  have bits i : Bit «w» c.src «k» (out · i)
+  have bits i : Bit «w» c.src «k» J F out i
   cases i with
   | inl i => exact hw i.val
   | inr i => exact hl i
-  obtain ⟨D,hD,sub⟩ := Makes.range bits |>.extend (coords_pull_val c).symm.subset
-  obtain ⟨H,force⟩ := JointPairs.helpers le_rfl (h.test.bit.union hD |>.mono (by simpa   : «k» +
-    Nat.card (Fin 2 ⊕ Fin b)*«k» ≤ u m)) _
+  obtain ⟨D,hD,sub⟩ := Makes.range bits |>.extend V coords_pull_val c symm.subset
+  obtain ⟨H,force⟩ := JointPairs.helpers le_rfl F V h.test.bit.union hD mono (by simpa   : «k» +
+    Nat.card (Fin 2 ⊕ Fin b)*«k» ≤ u m) _
   let r a i  := (H F c.val a i, c.patch e a i, word _ |>.patch f F lab a i, z a)
   have input a i : (r ..).2.1 = c.val a i := patch_apply ..
   use ⟨hb,
@@ -306,7 +307,7 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
   let «E» i := {x | E a c.val a = x ∧ r a i = «u» i}
   have inter i j : «E» i ∩ «E» j |>.Nonempty
   obtain ⟨a,h₁,h₂⟩ := huv ..
-  exact ⟨_, receipt a rfl h₁, a,rfl,h₂⟩
+  exact receipt _ (receipt a rfl h₁) receipt a rfl h₂
   let := ν i («u» <| e i).2.1
   obtain ⟨trace, determined⟩ := force «E» inter this (by
     rintro _ (⟨i,rfl⟩|⟨b,rfl⟩)
@@ -321,7 +322,7 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
   obtain ⟨a,ha⟩ := (by
     obtain ⟨i,hi⟩ := determined _ <| .inl rfl
     obtain ⟨_,ht,⟨a,rfl,_⟩⟩ := inter i i
-    exact V decide_eq_decide.mp G hi _ ht mp ⟨a,rfl⟩ : this ∈ Set.range c.val)
+    exact V decide_eq_decide.mp G hi _ ht mp mk a rfl : this ∈ Set.range c.val)
   have agrees j i : E t r t j = «u» j ∧ out t i = out a i
   obtain ⟨d,hd,he⟩ := sub <| Set.mem_range_self i
   obtain ⟨l,hl⟩ := determined _ <| .inr hd
@@ -339,7 +340,7 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
   by_cases hj : j ∈ Set.range f
   obtain ⟨i,rfl⟩ := hj
   obtain ⟨t,ht,hout⟩ := agrees _ <| .inr i
-  exact ht ▸ (patch_apply ..).trans
+  exact ht ▸ fee patch_apply trans
     F hout.symm.trans (patch_apply (c := word _) ..).symm
   obtain ⟨t,ht,_⟩ := huv j j
   exact ht ▸ (patch_outside (c := word _) f _ hj).trans

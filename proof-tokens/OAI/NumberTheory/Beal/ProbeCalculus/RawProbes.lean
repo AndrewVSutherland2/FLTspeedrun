@@ -31,7 +31,7 @@ structure Good {«K» «X» } [Finite «X»] [AddCommGroup «X»]
       (b.comap Prod.fst + b.comap Prod.snd) ε
 
 /-- Valid device sequence: arbitrary positive tolerances attained eventually. -/
-def Valid (L : Series «u») {«X» : ι → Type} [Each Finite «X»] [Each AddCommGroup «X»]
+def Valid (L : Series «u») {«X» : TyOn ι} [Each Finite «X»] [Each AddCommGroup «X»]
     (b : Q i Body F L.lab i <| «X» i)  := J OVal ε  tail i «u» Good F b i ε
 
 /-! ### Packing valid devices -/
@@ -56,43 +56,44 @@ variable {L : Series «u»}
   b : Q i Body F L.lab i <| «C» i
   sep : tail i «u» V b i Sep
 
+local notation "L" => Ctx «L» «C»
 namespace Ctx
-def price (Γ : Ctx L «C»)  := Asymptotic.mk «u» ν i Γ.b i K cost Γ.A i
+def price (Γ : L)  := Asymptotic.mk «u» ν i Γ.b i K cost Γ.A i
 
 @[simps]
-def prod (Γ : Ctx L «C») (Δ : Ctx L D) : Ctx L ν i «C» i × D i where
+def prod (Γ : L) (Δ : Ctx «L» D) : Ctx «L» ν i «C» i × D i where
   A i := Γ.A i K prod Δ.A i
   b i := V Γ.b i comap Prod.fst + V Δ.b i comap Prod.snd
   sep := by filter_upwards [Γ.sep, Δ.sep] with i hg hd using hg.prod hd
 
 @[simps]
-def more (Γ : Ctx L «C») (b : Q i Body F L.lab i <| «C» i) : Ctx L «C» where
+def more (Γ : L) (b : Q i Body F L.lab i <| «C» i) : L where
   A := Γ.A
   b i := Γ.b i + b i
   sep := Γ.sep.mono μ _ h h.add_right _
 
 @[simps]
-def shift (Γ : Ctx L «C») (s : ι → Plane) : Ctx L «C» where
+def shift (Γ : L) (s : ι → Plane) : L where
   A := Γ.A
   b i := Γ.b i K shift s i
   sep := Γ.sep.mono μ _ h h.shift _
 
-variable (Γ : Ctx L «C»)
+variable (Γ : Ctx «L» «C»)
 def Typed I  (x : J Q i «C»  «X» i)  := tail i «u» V Γ.A i Typed I <| x i
 def «Local» (A : Each Env «X») (x : J Q i «C»  «X» i)  :=
   tail i «u» V Γ.A i «Local» F A i <| x i
-structure Ext (Γ : Ctx L «C») (Δ : Ctx L D) f  where
+structure Ext (Γ : L) (Δ : Ctx «L» D) f  where
   local' : Δ.Local Γ.A f
   more : tail i «u» E b' Δ.b i = V Γ.b i comap F f i + b'
 
-structure Iso (Γ : Ctx L «C») (Δ : Ctx L D) (e : Q i D i ≃ «C» i)  where
+structure Iso (Γ : L) (Δ : Ctx «L» D) (e : Q i D i ≃ «C» i)  where
   env : tail i «u» V Δ.A i IsIso F Γ.A i <| e i
   body : tail i «u» Δ.b i = V Γ.b i comap F e i
 
 /-- Free: adding a body in any extension doesn't change price. -/
 def Free (b : Q i Body F L.lab i <| «C» i)  :=
   ∀ ⦃D ⦄ [Each Finite D] [Each Nonempty D]
-    ⦃Δ : Ctx L D⦄ ⦃f ⦄, Γ.Ext Δ f →
+    ⦃Δ : Ctx «L» D⦄ ⦃f ⦄, Γ.Ext Δ f →
     (Δ.more ν i b i K comap f i).price = Δ.price
 
 def At (s : ι → Plane) (x : J Q i «C»  «X» i)  :=
@@ -108,23 +109,23 @@ structure AdditiveEnv {«X» } [AddCommGroup «X»] (A : Env «X»)  where
 seed space `Y` are both sequences of finite abelian groups. One body on
 (port × seed), satisfying the validity axioms; no parsing into
 generator probes needed. -/
-structure Raw (L: Series «u») («X»: ι → Type) [Each Finite «X»] [Each AddCommGroup «X»] where
+structure Raw («L»: Series «u») («X»: ι → Type) [Each Finite «X»] [Each AddCommGroup «X»] where
   Y : ι → Type
   [fin : Each Finite Y] [grp : Each AddCommGroup Y]
   «B» : Q i Env <| Y i
   addB : Q i AdditiveEnv <| «B» i
   b : Q i Body _ <| «X» i × Y i
-  valid : Valid L b
+  valid : Valid «L» b
 attribute [instance] Raw.fin Raw.grp
 section
 variable [Each Finite «X»] [Each AddCommGroup «X»]
-theorem valid_sep {b : Q i Body _ <| «X» i}  : Valid L b→ tail i «u» V b i Sep :=
+theorem valid_sep {b : Q i Body _ <| «X» i}  : Valid «L» b→ tail i «u» V b i Sep :=
   ν h h _ one_pos |>.mono μ _ g g.sep
-theorem Raw.sep («P» : Raw L «X») : tail i «u» V P.b i Sep := valid_sep P.valid
+theorem Raw.sep («P» : Raw «L» «X») : tail i «u» V P.b i Sep := valid_sep P.valid
 
 /-- Seed context: attach on port zero. -/
 @[simps]
-def Raw.seed («P» : Raw L «X») : Ctx L P.Y where
+def Raw.seed («P» : Raw «L» «X») : Ctx «L» P.Y where
   A := P.B
   b i := P.b i |>.comap ν y (0, y)
   sep := P.sep.mono μ _ h h.comap cap congrArg Prod.snd
@@ -132,16 +133,16 @@ def Raw.seed («P» : Raw L «X») : Ctx L P.Y where
 namespace Ctx
 /-- Attach a probe on a value (with no sector typing requirement). -/
 @[simps]
-def att (Γ : Ctx L «C») («P» : Raw L «X») (x : J Q i «C»  «X» i) : Ctx L ν i «C» i × P.Y i where
+def att (Γ : L) («P» : Raw «L» «X») (x : J Q i «C»  «X» i) : Ctx «L» ν i «C» i × P.Y i where
   A i := Γ.A i K prod P.B i
   b i := V Γ.b i comap Prod.fst + V P.b i comap _
   sep := by
     filter_upwards [Γ.sep, P.sep] with i hg hp
     exact hg.encodes_comap _ |>.add_right _ |>.pair <|
-        (hp.encodes_comap _ |>.mono names _ _ e Prod.mk.inj e |>.2: (P.b i |>.comap ν «p»
+        (hp.encodes_comap _ |>.mono J P e Prod.mk.inj e |>.2: (P.b i |>.comap ν «p»
         (x i «p».1,«p».2)).Encodes Prod.snd).add_left _
 
-variable (Γ : Ctx L «C») («P» : Raw L «X») (x : Q i «C» i → «X» i)
+variable (Γ : Ctx «L» «C») («P» : Raw «L» «X») (x : Q i «C» i → «X» i)
 /-- Increment on attaching. -/
 def inc :=
   X Γ.att «P» x price - Γ.price - P.seed.price
@@ -149,7 +150,7 @@ def inc :=
 /-- Supply: universal vanishing of the increment. -/
 def Supplies :=
   ∀ ⦃D ⦄ [Each Finite D] [Each Nonempty D]
-    ⦃Δ : Ctx L D⦄ ⦃f ⦄, Γ.Ext Δ f →
+    ⦃Δ : Ctx «L» D⦄ ⦃f ⦄, Γ.Ext Δ f →
     Δ.inc «P» (μ i d x i <| f i d) = 0
 
 /-- Occurrence: a strengthening of supply with an actual seed witness in
@@ -162,9 +163,9 @@ end Ctx
 namespace Raw
 variable {κ v}
 /-- Pack. -/
-abbrev pack «u» {L : ι → Series v} {«X» : ι → κ → Type}
-    [R i j Finite <| «X» i j] [R i j AddCommGroup <| «X» i j] («P» : Q i Raw F L i <| «X» i) :
-    Raw G Series.pack «u» L ν z «X» z.1 z.2 where
+abbrev pack «u» {«L» : ι → Series v} {«X» : ι → TyOn κ}
+    [R i j Finite <| «X» i j] [R i j AddCommGroup <| «X» i j] («P» : Q i Raw F «L» i <| «X» i) :
+    Raw G Series.pack «u» «L» ν z «X» z.1 z.2 where
   Y z := «P» z.1 |>.Y z.2
   «B» z := «P» z.1 |>.«B» z.2
   addB z := «P» z.1 |>.addB z.2
@@ -174,19 +175,21 @@ abbrev pack «u» {L : ι → Series v} {«X» : ι → κ → Type}
 end Raw
 end
 
-variable {Γ : Ctx L «C»} {Δ : Ctx L D} {Θ : Ctx L «E»}
+variable {Γ : Ctx «L» «C»} {Δ : Ctx «L» D} {Θ : Ctx «L» «E»}
   {I s t f e}
   {x : Q i «C» i → «X» i} {y : Q i «C» i → Y i}
+local notation "receipt" => μ i d x i <| f i d
+local notation "u" => Γ.Ext Δ f
 namespace Ctx
 /-! ### Extension and isomorphism -/
 
-theorem ext_refl (Γ : Ctx L «C») : Γ.Ext Γ k id :=
+theorem ext_refl (Γ : L) : Γ.Ext Γ k id :=
   ⟨Eventually.of_forall k Env.local_id,
     Eventually.of_forall k by
   use 0
   simp⟩
 
-theorem Ext.trans (h : Γ.Ext Δ f) {g } : Δ.Ext Θ g → Γ.Ext Θ μ i c f i <| g i c := by
+theorem Ext.trans (h : u) {g } : Δ.Ext Θ g → Γ.Ext Θ μ i c f i <| g i c := by
   intro «k»
   constructor
   filter_upwards [h.local', k.local'] with i hi ki using hi.comp ki
@@ -199,7 +202,7 @@ theorem Ext.trans (h : Γ.Ext Δ f) {g } : Δ.Ext Θ g → Γ.Ext Θ μ i c f i 
 section
 variable (h : Γ.Iso Δ e)
 include h
-theorem Iso.symm : Δ.Iso Γ (e · |>.symm) := by
+theorem Iso.symm : Δ.Iso Γ J V e symm := by
   use h.env.mono μ _ hi hi.symm
   filter_upwards [h.body] with i hi
   simp [hi]
@@ -234,10 +237,10 @@ theorem more_ext (Γ : Ctx ..) (b : Q i Body F L.lab i <| «C» i) : Γ.Ext F Γ
 
 /-! ### Shifting -/
 
-@[simp] theorem shift_zero (Γ : Ctx L «C») : Γ.shift 0 = Γ := Ctx.ext rfl <| funext k by simp
-theorem shift_shift (Γ : Ctx L «C») s t : V Γ.shift s shift t = Γ.shift B s t :=
+@[simp] theorem shift_zero (Γ : L) : Γ.shift 0 = Γ := Ctx.ext rfl <| funext k by simp
+theorem shift_shift (Γ : L) s t : V Γ.shift s shift t = Γ.shift B s t :=
   Ctx.ext rfl <| funext k by simp
-theorem Ext.shift (h : Γ.Ext Δ f) s : Γ.shift s |>.Ext F Δ.shift s f := by
+theorem Ext.shift (h : u) s : Γ.shift s |>.Ext F Δ.shift s f := by
   use h.local'
   filter_upwards [h.more] with i hi
   obtain ⟨⟩ := hi
@@ -245,16 +248,16 @@ theorem Ext.shift (h : Γ.Ext Δ f) s : Γ.shift s |>.Ext F Δ.shift s f := by
 
 /-! ### Typing -/
 
-theorem Typed.ext : Γ.Typed I x → Γ.Ext Δ f → Δ.Typed I μ i d x i <| f i d := by
+theorem Typed.ext : Γ.Typed I x → u → Δ.Typed I receipt := by
   intro h «k»
   filter_upwards [h, k.local'] with i hi ki using hi.comp ki
 
-theorem Local.ext : Γ.Local A x → Γ.Ext Δ f → Δ.Local A μ i d x i <| f i d := by
+theorem Local.ext : Γ.Local A x → u → Δ.Local A receipt := by
   intro h «k»
   filter_upwards [h, k.local'] with i hi ki using hi.comp ki
 
-theorem local_const (Γ : Ctx L «C») A (x : Q i «X» i) :
-    Γ.Local A μ i _ x i := Eventually.of_forall k cap cap Env.rel_refl
+theorem local_const (Γ : L) A (x : Q i «X» i) :
+    Γ.Local A Local i x i := Eventually.of_forall k cap cap Env.rel_refl
 
 /-! ### Price -/
 
@@ -265,12 +268,12 @@ theorem Iso.price : Γ.Iso Δ e → Δ.price = Γ.price := by
   filter_upwards [h.env, h.body, Γ.sep] with i hi hb hs
   exact hb ▸ Costs.cost_iso hi hs
 
-theorem price_prod (Γ : Ctx L «C») (Δ : Ctx L D) :
+theorem price_prod (Γ : L) (Δ : Ctx «L» D) :
     V Γ.prod Δ price = Γ.price + Δ.price := by
   apply Asymptotic.mk_congr
   filter_upwards [Γ.sep, Δ.sep] with i hg hd using Costs.cost_prod _ _ hg hd
 
-theorem price_shift (Γ : Ctx L «C») s :
+theorem price_shift (Γ : L) s :
     V Γ.shift s price = Γ.price + Asymptotic.mk «u» ν i Γ.A i K drift s i :=
       Asymptotic.mk_congr <| Γ.sep.mono μ _ h Costs.cost_shift _ h _
 end Ctx
@@ -300,15 +303,15 @@ end
 /-! ### Free bodies and temperature tests -/
 
 theorem tap_pi {κ } [Fintype κ] «K»
-    {«X» } [Finite «X»] {Y : κ → Type} a (f : «X» → Q j Y j) :
-    Body.tap «K» a f = S j Body.tap «K» a (f · j) := by
+    {«X» } [Finite «X»] {Y : TyOn κ} a (f : «X» → Q j Y j) :
+    Body.tap «K» a f = S j Body.tap «K» a J F f j := by
   unfold Body.tap
   rw [← Body.view_join]
   refine congrArg _ <| OAI.NumberTheory.ExtendedRiemannHypothesis.View.ext names b x y J
-  use names h j e congrFun F h e j, μ h e funext (h · e)
+  use names h j e congrFun F h e j, μ h e funext J F h e
 
 theorem env_i_exists (A : Each Env «X») : ∃ I : ι → Sector, Q i A i |>.Typed F I i id :=
-  Classical.axiomOfChoice (A · |>.typed_exists)
+  Classical.axiomOfChoice J V A typed_exists
 
 namespace Ctx
 variable {b c}
@@ -320,7 +323,7 @@ theorem shift_more (Γ : Ctx ..) (b : Q i Body F L.lab i <| «C» i) s :
     V Γ.more b shift s = V Γ.shift s more ν i b i K shift s i :=
   Ctx.ext rfl <| funext k Body.add_shift ..
 
-theorem Free.ext : Γ.Free b → Γ.Ext Δ f → Δ.Free ν i b i K comap f i := by
+theorem Free.ext : Γ.Free b → u → Δ.Free ν i b i K comap f i := by
   intro h «k» «E» _ _ Θ g k'
   simpa  [Function.comp_def] using h <| k.trans k'
 
@@ -328,17 +331,17 @@ theorem Free.price : Γ.Free b → V Γ.more b price = Γ.price := by
   intro h
   simpa   using h <| ext_refl Γ
 
-theorem free_zero (Γ : Ctx L «C») : Γ.Free k 0 := fun D _ _ Δ f e => price_congr rfl <|
+theorem free_zero (Γ : L) : Γ.Free k 0 := fun D _ _ Δ f e => price_congr rfl <|
    by simp
 
-theorem At.ext : Γ.At s x → Γ.Ext Δ f → Δ.At s μ i d x i <| f i d := by
+theorem At.ext : Γ.At s x → u → Δ.At s receipt := by
   intro h «k»
   unfold At at *
   simpa  [Function.comp_def] using h.ext «k»
 
-theorem Assigns.ext : Γ.Assigns A x → Γ.Ext Δ f → Δ.Assigns A μ i d x i <| f i d :=
+theorem Assigns.ext : Γ.Assigns A x → u → Δ.Assigns A receipt :=
   μ h «k» mk F h.1.ext «k» h.2.ext «k»
-theorem at_const (Γ : Ctx L «C») s (x : Q i «X» i) : Γ.At s μ i _ x i := by
+theorem at_const (Γ : L) s (x : Q i «X» i) : Γ.At s Local i x i := by
   simpa  [At] using free_zero Γ
 
 theorem price_mono {Δ : Ctx ..} : Γ.A = Δ.A → (tail i «u» Γ.b i ≤ Δ.b i) → Γ.price ≤ Δ.price := by
@@ -391,7 +394,7 @@ theorem At.pair (hy : Γ.At s y) : Γ.At s μ i c (x i c, y i c) := by
   simpa  [At, Body.tap_pair, free_add] using And.intro hx hy
 end
 
-theorem at_pi {κ : Type} [Finite κ] {«X» : κ → ι → Type} {x : J Q i «C»  Q j «X» j i} :
+theorem at_pi {κ : Type} [Finite κ] {«X» : κ → TyOn ι} {x : J Q i «C»  Q j «X» j i} :
     Γ.At s x ↔ Q j Γ.At s μ i c x i c j := by
   let := Fintype.ofFinite κ
   simp_rw [At, tap_pi ]
@@ -441,7 +444,7 @@ theorem at_body (h : tail i «u» Γ.b i + Body.tap _ F s i F x i ≤ Γ.b i) : 
   rw [more_b,hb,add_right_comm,← Body.comap_add]
   exact add_le_add G Body.comap_mono hi _ le_rfl
 
-theorem exists_at (Γ : Ctx L «C») : ∃ t : ι → ℝ, Γ.At (up <| t ·) k id := by
+theorem exists_at (Γ : L) : ∃ t : FnR ι, Γ.At J w up t k id := by
   classical
   obtain ⟨I,hI⟩ := env_i_exists Γ.A
   let t i := if hs : V Γ.b i Sep then X Costs.free_low hs F I i choose else 0
@@ -453,8 +456,8 @@ theorem exists_at (Γ : Ctx L «C») : ∃ t : ι → ℝ, Γ.At (up <| t ·) k 
   rw [add_comm] at hc
   rw [hc] at hd
   rw [more_b,hc,Body.comap_tap,← Body.taps_singleton]
-  apply Costs.free_low hg _ |>.choose_spec (hI i |>.comp he) _ hd
+  apply Costs.free_low hg _ |>.choose_spec F V hI i comp he _ hd
   simp [t,hg]
-theorem _root_.OAI.NumberTheory.Beal.etype {ι } {U } {I} {«X» Y : ι → Type}
+theorem _root_.OAI.NumberTheory.Beal.etype {ι } {U } {I} {«X» Y : TyOn ι}
     {f : J Q i «X»  Y i} : tail i U (Env.atom I _).Typed I <| f i :=
  by simp

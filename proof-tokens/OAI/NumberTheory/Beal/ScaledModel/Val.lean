@@ -4,7 +4,7 @@ import OAI.NumberTheory.Beal.ScaledModel
 namespace OAI.NumberTheory.Beal.ScaledModel
 open OAI.NumberTheory.Transcendence.Arith  Filter
   Topology
-variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ}
+variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ}
   («Z» : ScaledModel v κ)
 /-- Zoomed valuation of a sequence lifted from the labs (depending on outer index). -/
 def Val (x : Q j Z.R j) d   :=
@@ -14,7 +14,7 @@ def Val (x : Q j Z.R j) d   :=
     Tendsto (ν i Z.b i * - Real.log w V Z.lab i av c i) Z.u F 𝓝 d
 
 lemma val_glob {a } (ha : a ≠ 0) :
-    Z.Val (Z.glob · a) <| κ * - Real.log F v.abv a := by
+    Z.Val J F Z.glob a <| κ * - Real.log F v.abv a := by
   have : T a «K» ≠ 0
   simpa
   refine ⟨k Z.emb a, Eventually.of_forall ν i J,
@@ -25,15 +25,15 @@ lemma val_glob {a } (ha : a ≠ 0) :
   intro
   rw [Z.av_emb, Real.log_rpow <| v.abv.pos this, mul_assoc, mul_neg]
 
-lemma val_p : Z.Val (k v.resPrime.val) <| κ * Real.log v.resPrime.val := by
+lemma val_p : Z.Val J k v.resPrime.val <| κ * Real.log v.resPrime.val := by
   simpa [v.abv_resPrime] using Z.val_glob <| Nat.cast_ne_zero.mpr v.resPrime.property.ne_zero
 
 variable {«Z» x y d e}
 lemma Val.nonneg : Z.Val x d → Z d := by
   rintro ⟨c, hc, _, ht⟩
   exact ge_of_tendsto ht <|
-      hc.mono μ i hi mul_nonneg V Z.b_pos i le p neg_nonneg.mpr Real.log_nonpos (Z.lab i
-      |>.av.nonneg _) <| Z.lab i |>.av_le_one hi.1
+      hc.mono μ i hi mul_nonneg V Z.b_pos i le p neg_nonneg.mpr Real.log_nonpos eK V Z.lab i
+          av.nonneg <| Z.lab i |>.av_le_one hi.1
 
 lemma Val.mul : Z.Val x d → Z.Val y e → Z.Val (ν j x j * y j) B d e := by
   rintro ⟨a, ha, hx, ht⟩ ⟨b, hb, hy, ht'⟩

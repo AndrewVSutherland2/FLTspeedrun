@@ -12,7 +12,7 @@ import Lean.Util.ShareCommon
 Each pass takes the value of a declaration and returns another term of the same type.
 The passes simplify equality transports, open and introduce local names, and choose
 shorter forms of case splits and introductions. `OAI.World` applies them to the proof
-together with the part of the library below it.
+together with the part of the library below it, and lets the kernel check the results.
 -/
 
 namespace ShortFLT.Proofs
@@ -1123,28 +1123,6 @@ def shareTheorem (v : Expr) : MetaM Expr := do
   let nested ← shareNested v
   if nested.approxDepth > v.approxDepth + 16 then return top
   smaller top nested
-
-/-- In a proof that will be inlined, a hypothesis type can still contain a
-long expression also used in the proof or the types of other hypotheses.
-Name it before the last few binders, so the types share the same calculation.
-Compare closed candidates, where the actual variable indices are visible. -/
-def shareHypotheses (v best : Expr) : MetaM Expr := do
-  let n := v.getNumHeadLambdas
-  if n < 2 || v.approxDepth > 480 then return best
-  let mut out := best
-  let mut cost ← localCost best
-  for k in [n-1, n/2, 3*n/4, n/3].eraseDups do
-    if k == 0 then continue
-    let candidate ← lambdaBoundedTelescope v k fun xs b => do
-      let x ← shareBody b 3 32
-      if x == b then return v
-      mkLambdaFVars xs x
-    if candidate == v || candidate == out then continue
-    let score ← localCost candidate
-    if score < cost then
-      out := candidate
-      cost := score
-  return out
 
 end
 

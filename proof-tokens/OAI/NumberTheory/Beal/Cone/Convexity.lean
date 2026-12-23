@@ -34,7 +34,7 @@ theorem Encodes.add_left (h : b.Encodes f) c : c+b |>.Encodes f := by
 
 theorem Encodes.pair : b.Encodes f → b.Encodes g → b.Encodes ν x (f x, g x) := by
   rintro ⟨«V»,hb,hV⟩ ⟨«W»,hc,hW⟩
-  refine receipt («V» ⊔ «W») (J) names x y r Prod.ext (hV x y (r · |>.1)) <| hW x y (r · |>.2)
+  refine receipt («V» ⊔ «W») (J) names x y r Prod.ext (hV x y J T r) <| hW x y J X r
   rw [view_sup, ← add_assoc]
   exact add_le_add hb le_rfl |>.trans hc
 
@@ -45,8 +45,8 @@ theorem Encodes.map (h : b.Encodes f) «p» : b.map «p» |>.Encodes f := by
   simpa using map_mono hb «p»
   tauto
 
-theorem encodes_pi {I : Type} [Finite I] {Y : I → Type} {f : «X» → Q i Y i}
-    (h : Q i b.Encodes (f · i)) : b.Encodes f := by
+theorem encodes_pi {I : Type} [Finite I] {Y : TyOn I} {f : «X» → Q i Y i}
+    (h : Q i b.Encodes J F f i) : b.Encodes f := by
   choose «V» hb hV using h
   refine receipt F .join «V» (J) names x y r funext ν i hV i x y ν a r ..
   let := Fintype.ofFinite 
@@ -68,14 +68,14 @@ theorem Sep.encodes_comap (h : b.Sep) (r : Y → «X») : b.comap r |>.Encodes r
   simpa using comap_mono hb r
   tauto 
 theorem Sep.comap (h : b.Sep) {r : Y → «X»} (hr : Function.Injective r) :
-    b.comap r |>.Sep := h.encodes_comap r |>.mono names _ _ e hr e
+    b.comap r |>.Sep := h.encodes_comap r |>.mono J P e hr e
 theorem Sep.map (h : b.Sep) «p» : b.map «p» |>.Sep := Encodes.map h «p»
 theorem Sep.shift (h : b.Sep) a : b.shift a |>.Sep := h.map _
 theorem Sep.prod {c : Body L Y} (h : b.Sep) («k» : c.Sep) :
     b.comap Prod.fst + c.comap Prod.snd |>.Sep :=
   h.encodes_comap Prod.fst |>.add_right _ |>.pair <| k.encodes_comap Prod.snd |>.add_left _
 
-theorem sep_pi {I } [Fintype I] {Y : I → Type} [Each Finite Y]
+theorem sep_pi {I } [Fintype I] {Y : TyOn I} [Each Finite Y]
     {b : Q i Body L _} (h : Q i b i |>.Sep) :
     (S i V b i comap fun x : Q i Y i => x i).Sep := by
   apply encodes_pi
@@ -84,13 +84,13 @@ theorem sep_pi {I } [Fintype I] {Y : I → Type} [Each Finite Y]
   exact h i |>.encodes_comap _ |>.add_right _
 
 theorem sep_view (h : V.Separates) : view L «V» |>.Sep :=
-    receipt «V» (fee view_add_self le) names _ _ e h e
+    receipt «V» (fee view_add_self le) J P e h e
 
 @[simp] theorem sep_tap a: tap L a (id: «X» → «X») |>.Sep:= receipt _
-    (fee view_add_self le) names _ _ «k» «k» a rfl
+    (fee view_add_self le) J P «k» «k» a rfl
 
 theorem sep_taps {«S» } (h : S.Nonempty) : taps L «S» (id : «X» → «X») |>.Sep :=
-  receipt _ (fee view_add_self le) names _ _ «k» «k» _ h.choose_spec
+  receipt _ (fee view_add_self le) J P «k» «k» _ h.choose_spec
 end OAI.NumberTheory.Beal.Cone.Body
 
 namespace OAI.NumberTheory.Beal.Cone
@@ -108,17 +108,17 @@ def Sector.rearSide (sign s : ℝ) : Finset Plane :=
   { !₂[sign * this, this - 1], !₂[sign * this, -s * this] }
 
 def Sector.rear (I : Sector)  :=
-  insert (up <| -1) <| Sector.rearSide 1 I.hi ∪ Sector.rearSide (-1) (-I.lo)
+  insert (up <| -1) <| Sector.rearSide 1 I.hi ∪ Sector.rearSide J M 1 J M I.lo
 variable («R» : Rows «X»)
 /-- The rear taps at scale `r`. -/
 def Rows.backs (r : ℝ)  :=
-  (View.join ν i View.copies V R.tag i rear (R.equiv · i)).map (r • ·)
+  (View.join ν i View.copies V R.tag i rear J F R.equiv i).map (r • ·)
 theorem Rows.backs_has r: R.backs r |>.Has (up <| -r) id:= names x y «k» R.equiv.injective
     <| funext ν i «k» _ (by rw [← up_mul]; simp: r •  _ =  _) i <|
     Finset.mem_insert_self ..
 
 theorem Rows.backs_separates r : R.backs r |>.Separates :=
-  names _ _ h R.backs_has r <| h _
+  J P h R.backs_has r <| h _
 
 /-- Ordinary width budget for backs and origin taps at scale one. -/
 def Rows.base :=
@@ -129,13 +129,14 @@ def Rows.drift a   := S i V R.tag i dot a * Real.log w Nat.card R.α i
 def Env.drift (A : Env «X») a   := A.rows.drift a
 
 namespace Body
+local notation "L" => Body «L» «X»
 /-- Ordinary price of the total. Intended with sep, nonempty finite assignments. -/
-def ord (b : Body L «X»)  := L.price.real b.out.lay b.out.total
+def ord (b : L)  := L.price.real b.out.lay b.out.total
 
 section
-variable [Finite «X»] (b : Body L «X»)
+variable [Finite «X»] (b : Body «L» «X»)
 /-- Add backs. -/
-def backed («R» : Rows «X») r   := b + view L F R.backs r
+def backed («R» : Rows «X») r   := b + view «L» F R.backs r
 theorem sep_backed «R» r : b.backed «R» r |>.Sep :=
   V sep_view F R.backs_separates r add_left b
 
@@ -148,31 +149,31 @@ end
 ordinary-price contexts with separation. Implies a corresponding
 statement for cone prices (even when separation uses added bodies,
 since with backs assignment taps are automatic). -/
-def FrameLE (b c : Body L «X») d   :=
-  ∀ ⦃Y ⦄ [Finite Y] [Nonempty Y] f (s : Body L Y), s.Sep →
+def FrameLE (b c : L) d   :=
+  ∀ ⦃Y ⦄ [Finite Y] [Nonempty Y] f (s : Body «L» Y), s.Sep →
     (s + b.comap f).ord ≤ (s + c.comap f).ord + d
 
-theorem FrameLE.trans {b c e : Body L «X»} {d d' } : b.FrameLE c d → c.FrameLE e d' → b.FrameLE e
+theorem FrameLE.trans {b c e : L} {d d' } : b.FrameLE c d → c.FrameLE e d' → b.FrameLE e
     B d d' :=
   by
   intro h «k» Y _ _ f s hs
   rw [add_comm d, ← add_assoc]
   exact h f s hs K trans add_le_add W «k» f s hs le_rfl
-variable {b c : Body L «X»}
+variable {b c : Body «L» «X»}
 theorem FrameLE.mono {d d' } : b.FrameLE c d → d ≤ d' → b.FrameLE c d' :=
   fun h hle Y _ _ f s hs => h f s hs K trans add_le_add le_rfl hle
 
-theorem FrameLE.add_left { d } (h : b.FrameLE c d) (a : Body L «X») :
+theorem FrameLE.add_left { d } (h : b.FrameLE c d) (a : L) :
     a+b |>.FrameLE B a c d := by
   intro Y _ _ f s hs
   simpa  [ add_assoc] using h _ _ <| hs.add_right _
 
-theorem FrameLE.add_right { d } (h : b.FrameLE c d) (a : Body L «X») :
+theorem FrameLE.add_right { d } (h : b.FrameLE c d) (a : L) :
     b+a |>.FrameLE B c a d := by
   rw [add_comm ,add_comm c]
   exact h.add_left a
 
-theorem FrameLE.add { b' c' : Body L «X»} {d d' } (h : b.FrameLE c d) («k» : b'.FrameLE c' d') :
+theorem FrameLE.add { b' c' : L} {d d' } (h : b.FrameLE c d) («k» : b'.FrameLE c' d') :
     b+b' |>.FrameLE B c c' <| d+d' := h.add_right _ K trans k.add_left _
 theorem FrameLE.comap {d } (h : b.FrameLE c d) (f : Y → «X») :
     b.comap f |>.FrameLE F c.comap f d := by
@@ -183,13 +184,13 @@ theorem FrameLE.comap {d } (h : b.FrameLE c d) (f : Y → «X») :
 `price(bm) ≤ (1-t) price(b₀) + t price(b₁)` when `0 ≤ t ≤ 1`.
 One can move legs together and charge diagonal penalties interpolating
 log-affinely in norm while doing so. -/
-inductive Slide {L } (t : ℝ) : {«X» : Type} → Body .. → Body .. → Body L «X» → Prop
-  | refl {«X» : Type} (b : Body L «X») : Slide t b b b
-  | add {«X» : Type} {b c e b' c' e' : Body L «X»} (h : Slide t b c e) («k» : Slide t b' c' e') :
+inductive Slide {«L» } (t : ℝ) : {«X» : Type} → Body .. → Body .. → Body «L» «X» → Prop
+  | refl {«X» : Type} (b : Body «L» «X») : Slide t b b b
+  | add {«X» : Type} {b c e b' c' e' : Body «L» «X»} (h : Slide t b c e) («k» : Slide t b' c' e') :
       Slide t B b b' B c c' <| e+e'
   | comap {«X» Y : Type} {b c e } (h : Slide t b c e) (f : Y → «X») :
       Slide t F b.comap f F c.comap f <| e.comap f
-  | shift {«X» : Type} {b c e : Body L «X»} (h : Slide t b c e) a «p» :
+  | shift {«X» : Type} {b c e : Body «L» «X»} (h : Slide t b c e) a «p» :
       Slide t F b.shift a F c.shift «p» <| e.shift <| C 1 t • a + t • «p»
   | leg {«X» I } [Finite I] {M₀ M₁ Mm : Leg ..} (f : I → «X» → L.K)
       (c₀ c₁ cm : I → L.K) a «p»
@@ -201,10 +202,10 @@ inductive Slide {L } (t : ℝ) : {«X» : Type} → Body .. → Body .. → Body
       Slide t F M₀.atSite a F M₁.atSite «p» <| Mm.atSite <| C 1 t • a + t • «p»
 
 theorem slide_tap [Finite «X»] t (f : «X» → Y) a «p» :
-    Slide t W tap L a f W tap L «p» f <| tap L (C 1 t • a + t • «p») f := by
-  simpa using (Slide.refl  <| tap L 0 f).shift ..
+    Slide t W tap «L» a f W tap «L» «p» f <| tap «L» (C 1 t • a + t • «p») f := by
+  simpa using (Slide.refl  <| tap «L» 0 f).shift ..
 
-theorem slide_sum {I t } s {b c e : I → Body L «X»}
+theorem slide_sum {I t } s {b c e : I → L}
     (h : J Local i s Slide t F b i F c i <| e i) :
     Slide t (J S i  s b i) J S i  s c i <| J S i  s e i := by
   induction s using Finset.induction_on with
@@ -214,7 +215,7 @@ theorem slide_sum {I t } s {b c e : I → Body L «X»}
       grind
 
 /-- Restrict a product power to words in `s`. -/
-def batch (b : Body L «X») {n } (s : Finset <| Fin n → «X») : Body L s :=
+def batch (b : L) {n } (s : Finset <| Fin n → «X») : Body «L» s :=
   S i b.comap ν x x.val i
 end Body
 end
@@ -230,8 +231,8 @@ theorem Fam.Sim.tpi [Fintype I] [CommRing «K»] {«R» } {t «u» : I → Fam �
   let := Fam.tpi «u»
   let a i («p» : V Fam.tpi t idx × this.idx) := («p».1 i, «p».2 i)
   have ha i : Fam.tpi t |>.lay.prod this.lay |>.«Local»
-      (t i |>.lay.prod _) <| a i := k cap ν h mk F h.1 i h.2 i
-  use ν «p» ∏ i, f i G a i «p», Layout.pure_prod μ i _ (hf i).1.pull <| ha i
+      eK V t i lay.prod <| a i := k cap ν h mk F h.1 i h.2 i
+  use ν «p» ∏ i, f i G a i «p», Layout.pure_prod Local i (hf i).1.pull <| ha i
   intro x y
   simp only [ (hf ), Fintype.prod_sum, Finset.prod_mul_distrib, a,
     SubmonoidClass.coe_finsetProd]
@@ -252,7 +253,7 @@ theorem Body.gen_sum {L } [Fintype I] {b : I → Body L «X»} {t }
       rw [Fintype.sum_eq_add_sum_subtype_ne ..]
       let localVal' := {j // j ≠ i}
       let := t i K tmul Fam.tpi fun j : localVal' => t j
-      have : (Fam.tpi t).Sim L.int this ∧ this.Sim ..
+      have : V Fam.tpi t Sim L.int this ∧ this.Sim ..
       apply Fam.sim_equiv <| Equiv.piSplitAt ..
       intro a «p» q
       use ν h ⟨h i, (h ·)⟩
@@ -288,14 +289,14 @@ theorem total_batch_encode t (h : V.Separates) {s }
   intro v _ hv
   obtain ⟨i, hi⟩ := (by
     by_contra! «k»
-    exact hv p Subtype.ext funext (h.injective <| «k» ·) : E i  _ ≠  _)
+    exact hv p Subtype.ext funext J w h.injective «k» : E i  _ ≠  _)
   dsimp
   apply Finset.prod_eq_zero <| Finset.mem_univ i
   rw [ite_eq_right hi, zero_mul]
   simp
 
 theorem total_batch_ne t {s } (j : Fin n → V.Space × t.idx) :
-    (view «K» «V» |>.tmul t |>.batch s).total j ≠ 0 → ∃ «w» ∈ s, Q i V.encode F «w» i = (j i).1 :=
+    (view «K» «V» |>.tmul t |>.batch s).total j ≠ 0 → ∃ «w» ∈ s, Q i V.encode F «w» i = J mk j i :=
   by
   intro hj
   contrapose! hj
@@ -303,7 +304,6 @@ theorem total_batch_ne t {s } (j : Fin n → V.Space × t.idx) :
   apply Finset.sum_eq_zero
   intro v _
   obtain ⟨i⟩ := hj v.val v.2
-  
   apply Finset.prod_eq_zero <| Finset.mem_univ i
   grind
 
@@ -311,7 +311,7 @@ variable {K'} [CommSemiring K']
   (t) (φ : «K» →+* K')
 theorem total_view_tmul_map (j : V.Space × t.idx) :
     (view .. K tmul t.mapCoeff φ).total j =
-      φ (fee view tmul t |>.total j) := by
+      φ p V fee view tmul t total j := by
   let := Fintype.ofFinite «X»
   simp [total_apply,  apply_ite ]
 
@@ -333,7 +333,7 @@ class Costs  where
     : Slide t b₀ b₁ bm → t ∈ Set.Icc 0 1 → bm.ord ≤ C 1 t * b₀.ord + t * b₁.ord
 
 /-- Convex function bounded above far right. -/
-theorem antitone_of_convex_bdd {f : ℝ → ℝ} : ConvexOn ℝ Set.univ f → atTop.IsBoundedUnder (·
+theorem antitone_of_convex_bdd {f : FnR ℝ} : ConvexOn ℝ Set.univ f → atTop.IsBoundedUnder (·
     ≤ ·) f → Antitone f :=
   by
   intro hf hb x y hxy
@@ -358,7 +358,7 @@ theorem Body.taps_eq_sum L s (f : «X» → Y) :
 
 theorem Rows.view_backs L («R» : Rows «X») r :
     view L F R.backs r =
-      S i ∑ a ∈ V R.tag i rear, tap L (r • a) (R.equiv · i) := by
+      S i ∑ a ∈ V R.tag i rear, tap L (r • a) J F R.equiv i := by
   rw [backs, ← map_view, view_join, sum_map]
   apply Finset.sum_congr rfl
   intro 
@@ -376,7 +376,7 @@ theorem Body.stage_convex [Costs] (b : Body L «X») «R» :
   subst s
   apply sub_le_sub_right (Costs.ord_slide (by
     simp  [backed, Rows.view_backs]
-    refine .add eK .refl  <| slide_sum _ μ i _ slide_sum _  J
+    refine .add eK .refl  <| slide_sum _ Local i slide_sum _  J
     simp_all [add_smul, mul_smul, slide_tap] : Slide t G b.backed «R» x G b.backed «R» y
         <| b.backed «R» <| C 1 t*x + t*y)
     mk ht by linarith) _ |>.trans

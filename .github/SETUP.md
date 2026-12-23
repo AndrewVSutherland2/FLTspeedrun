@@ -187,7 +187,8 @@ submission.
    seeded differently, by hand (section 8.6). The runs of one board queue and execute one
    at a time. A run refuses to publish unless the proof is valid, strictly smaller than the
    previous record of its board and from a later commit than that record, and unless `N` is the
-   next number of the board. The page is built once each leaderboard has a record.
+   next number of the board. The page is built as soon as one leaderboard has a record, and
+   leaves out those that have none.
 3. **A limit of the workflow token.** GitHub lets the workflow token create a tag only on a
    commit whose files under `.github/workflows/` are identical to those of `main` (or
    absent). Therefore create the seed commits before the workflows are added to `main`, or
@@ -308,13 +309,18 @@ and refuses every submission to a leaderboard while they differ, so repair it:
   (`gh workflow run record.yml -f board=BOARD -f publish=true`), which can be done at once. If it
   cannot be published, restore only that board's directory to the tree of its current record, with a
   pull request (owner's bypass). Leave the file under `submissions/` as it is: it is read
-  only from the commit that adds or changes it.
+  only from the commit that adds or changes it. So do not use GitHub's **Revert** button. It
+  changes that file back as well, and the commit would count as a submission and take an entry number.
+- If you cancel a record run, run `gh workflow run pages.yml` afterwards. GitHub may skip the page
+  that the run would have built at its end, and the page then goes on saying "being verified". The
+  next build of the page, whatever starts it, says "verification failed" instead, until a new run
+  is started for the submission or its directory is restored.
 - If the run stops with "an earlier submission to this leaderboard ... has no record", two
-  submissions to the board were merged one after the other and the first has not been published. Publish
-  the first (its run is still at work, or has failed) and then run the second again. If the first
-  cannot be published, give it up by naming the second:
-  `gh workflow run record.yml -f board=BOARD -f publish=true -f ref=FULL_SHA`. After that the first
-  can never become a record.
+  submissions to the board were merged one after the other and the first has not been published.
+  Publish the first (its run is still at work, or has failed) and then run the second again. If the
+  first cannot be published, give it up by naming the second:
+  `gh workflow run record.yml -f board=BOARD -f publish=true -f ref=FULL_SHA`. After that the
+  first can never become a record.
 - If the run stops with "... is not a submission, so it has no entry number", the commit that last
   changed the directory changes no file under `submissions/`, or more than one. Restore the
   directory, or name the commit that merged the submission with `-f ref=FULL_SHA`.
@@ -329,23 +335,30 @@ and refuses every submission to a leaderboard while they differ, so repair it:
 **What the page says meanwhile.** The page works out for itself which submissions are merged and not
 published: those that changed a directory which differs from its latest record. It marks each of them
 "being verified" while a run is there to publish it, and "verification failed", with the
-remark that a maintainer is looking at it, when that run has ended without a record. It
-changes by itself when a new run starts, when the record is published, and when the directory is
-restored. Nothing has to be cleaned up. The score that it shows is the one in the judge's status on
+remark that a maintainer is looking at it, when that run has ended without a record. The page is
+built when a record run has planned, after each board, and when `site/` changes. So the mark
+changes by itself when you run the workflow by hand, when the record is published, and when the
+directory is restored. It does not change when you re-run only the failed jobs of a run, because the
+job **Leaderboard after the merge** is then not run again: the page goes on saying "verification
+failed" until these jobs have ended. Run `gh workflow run pages.yml` if you want it to say "being
+verified" meanwhile. Nothing has to be cleaned up. The page is always built with `site/` as it is
+on `main` at that time. The score that it shows is the one in the judge's status on
 the pull request, or for `proof-tokens/` the count of the tokens. If it says "merged, not yet
 verified" although a run is at work, the page could not read the list of the runs.
 
 For the same reason, never change a file under `proof/`, `proof-axioms/` or `proof-tokens/` on
 `main` except by merging a submission that the judge reported as a record. A change that leaves
 the ranked number as it was (a comment, a blank line) can publish nothing, and the directory
-then differs from its record. The run fails with "NOT PUBLISHED: ... gives the same export"
-(or, for `proof-tokens/`, "... does not have fewer tokens"; there a smaller source with the same
-export is a record), and submissions to
-that leaderboard are refused until the directory is restored.
+then differs from its record. The run fails, and submissions to that leaderboard are refused until
+the directory is restored. If the commit changes no file under `submissions/`, the run fails in the
+plan of the board ("... is not a submission, so it has no entry number"). If it changes one, the
+proof is built first, and the run then fails with "NOT PUBLISHED: ... gives the same export" (or, for
+`proof-tokens/`, "... does not have fewer tokens"; there a smaller source with the same export is a
+record).
 
-Do not change files under `submissions/` on `main` by hand either. A commit of `main` that
-changes one of them while a proof directory differs from its record would be published as a
-record credited to that file.
+Do not change files under `submissions/` on `main` by hand either. A commit that changes only such a
+file publishes nothing, and no later record is credited to it. But one that changes a proof directory
+as well is a submission, credited to that file and with an entry number of its own.
 
 ### 8.4 Publishing by hand
 
@@ -370,6 +383,7 @@ The record file already carries its entry number; do not change it.
 | Verify the current record of one board | `gh workflow run record.yml -f board=tokens` (or `main`, `axioms`) |
 | Rebuild the page (after creating or removing a release by hand, or when it is out of date) | `gh workflow run pages.yml` |
 | Judge a pull request again (after a failure of the infrastructure) | re-run the failed **FLTspeedrun judge** run from the Actions tab |
+| Judge a pull request again after the judge or the workflows have changed | `gh run list -w submission.yml -c HEAD_SHA`, then `gh run rerun RUN_ID` for its newest run (section 8.7, point 5) |
 | Mark the stale pull requests again (after a run of **FLTspeedrun stale** that failed) | `gh workflow run stale.yml` |
 
 Never delete a record release. The records of a leaderboard are numbered without gaps and
@@ -479,7 +493,11 @@ merges pull request N with head commit H, the tool checks:
 5. The judge has not changed meanwhile: no commit of `main` after the success of step 1 changes
    `judge/`, `.github/scripts/`, `.github/workflows/build.yml`,
    `.github/workflows/record.yml` or `.github/workflows/record-board.yml`. Otherwise build and
-   judge it again first (re-run its run of **FLTspeedrun submission**).
+   judge it again first: re-run its newest run of **FLTspeedrun submission** (all jobs). It builds with
+   `judge/` and the scripts of `main` as they are now, and when it ends GitHub starts a new run of
+   **FLTspeedrun judge**, with the workflow and the scripts of `main` as they are then. The time of
+   submission stays the same. Do not re-run the run of **FLTspeedrun judge** for this: a re-run uses the commit of
+   `main` at which that run was first started, and so the old workflow and the old scripts.
 6. No record run is active for a leaderboard whose directory it changes. A run that has not said yet
    which leaderboards it handles (its job **Plan** has not ended) counts for all of them.
 7. It is its turn (section 8.2): on each leaderboard whose directory it changes, no other pull

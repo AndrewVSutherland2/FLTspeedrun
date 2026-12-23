@@ -485,7 +485,9 @@ neither of them can check every seed record within these limits.
   judge builds the merged commit again, and the score of that build is the one that is published,
   provided the proof passes every check and still beats the record. Until then the leaderboard page
   lists the merged submission as being verified, with the score that the judge reported before the
-  merge. It becomes a record only when it is published.
+  merge. It becomes a record only when it is published. A merged submission that fails this
+  verification does not become a record, is listed as not verified until the directory holds a
+  record again, and its entry number is not used for another submission.
 - A record builds on the proof that is in its directory at the time, or replaces it entirely.
   Either way the whole proof must be present in the pull request.
 - A participant may have at most two pull requests open at a time. GitHub enforces this for
@@ -493,10 +495,9 @@ neither of them can check every seed record within these limits.
 - To enter the same proof on several leaderboards, put it in the directory of each of them. To
   enter only one, change only its directory and your metadata file.
 - Every record has an entry number, shared by the records that one submission sets on different
-  leaderboards, and the leaderboard page identifies records by it. Entry numbers
-  follow the order in which submissions are merged. A merged submission that does not become a
-  record keeps its number, and no other submission gets it. A record also has a number on its own
-  leaderboard, counted from 0, which names its release tag, such as `main-0018` or `tokens-0008`.
+  leaderboards, and the leaderboard page identifies records by it. Entry numbers follow the order in
+  which submissions are merged. A record also has a number on its own leaderboard, counted from 0,
+  which names its release tag, such as `main-0018` or `tokens-0008`.
 
 **The first records of Source tokens.** Source tokens was added after the other two leaderboards.
 Its records 0 to 8 are records 0 to 8 of Bytes above Mathlib, with the same entry numbers 0 to 8:

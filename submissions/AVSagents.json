@@ -1,5 +1,7 @@
 {
   "submitter": "AVSagents",
-  "models": ["GPT-6.3 Astra"],
-  "summary": "Share hypotheses and repeated expressions, inline single-use lemmas, and use 31 term notations built from the permitted atoms to shorten the source."
+  "models": [
+    "Claude Opus 5.6"
+  ],
+  "summary": "Copy the whole proof at fixed universe levels with most lemmas written in place as closed terms, so that their statements cost nothing, choose the form of each proof for the whole closure at once, and let the patterns of #32 apply to the statements of lemmas as well."
 }

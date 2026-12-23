@@ -1,4 +1,6 @@
-import OAI.BaseCompact
+import OAI.Injective
+import OAI.Short
+import OAI.World
 import Endgame
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskPanel
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskRouting
@@ -42,11 +44,10 @@ theorem sourceFLT : FermatLastTheorem := flt_of_noCrossing noCrossing
 
 end OAI.NumberTheory.Beal
 
--- Simplify the proofs, those of the library included. Every mathematical step is available
--- above, independently of this command. To save time the kernel does not look at the result
--- during the build, here and in `FLT`. The check of the export covers all of it.
-set_option debug.skipKernelTC true in
+-- Copy the proof with everything it depends on, in a more compact form. Every mathematical step
+-- is available above, independently of this command. To save time the kernel does not look at
+-- the result during the build, here and in `FLT`. The check of the export covers all of it.
 set_option Elab.async false in
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-compact_base stage from OAI.NumberTheory.Beal.sourceFLT
+compact_world stage from OAI.NumberTheory.Beal.sourceFLT

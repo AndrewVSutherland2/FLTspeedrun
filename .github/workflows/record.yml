@@ -12,6 +12,7 @@
 #            run of an earlier commit is still at work, or has failed, is left to that run.  For a
 #            run by hand it finds the commit that gave each directory its present contents, so that
 #            a missing record is published from the commit that merged it.
+#   merged   builds the page at once: it lists the merged submission as being verified.
 #   record   for each of these leaderboards, record-board.yml: build, verify, publish, page.
 #
 # What waits for what:
@@ -27,6 +28,11 @@
 #
 # No workflow pushes to main.  Nothing a pull request ran is reused.
 name: FLTspeedrun record
+
+# The title of a run by hand says what it is for: fltci.py (verification) and the maintainer's
+# merge tool read it.  It is empty for a push, whose title is then the commit message, as usual.
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch' && format('Record run by hand: board {0}, commit {1}, publish {2}', inputs.board, inputs.ref || 'head', inputs.publish) || '' }}
 
 on:
   push:
@@ -84,6 +90,7 @@ jobs:
     outputs:
       boards: ${{ steps.plan.outputs.boards }}
       publish: ${{ steps.plan.outputs.publish }}
+      page: ${{ steps.plan.outputs.page }}
     steps:
       - name: Check out the judge
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -100,6 +107,25 @@ jobs:
           INPUT_EXPECT: ${{ inputs.expect-record }}
           INPUT_DATE: ${{ inputs.date }}
         run: python3 -I .github/scripts/fltci.py plan-record
+
+  # The page, soon after the merge.  Nothing waits for this job, and if it fails nothing is lost:
+  # the page is built again after each publication.  It also runs if the plan failed, so that the
+  # page says that the submission was not verified.
+  merged:
+    name: Leaderboard after the merge
+    needs: plan
+    if: ${{ !cancelled() && (needs.plan.outputs.page == 'true' || needs.plan.result == 'failure') }}
+    concurrency:
+      group: page
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/page.yml
+    with:
+      key: merged
 
   # This job runs nothing itself.  Its permissions are the most that any job of record-board.yml
   # may have.  Each job there states its own, and only the publish job has contents: write.

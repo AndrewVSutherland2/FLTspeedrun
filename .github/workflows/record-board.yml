@@ -250,8 +250,9 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: python3 -I .github/scripts/fltci.py publish --work "$RUNNER_TEMP/record"
 
-  # The page.  A failure here undoes nothing: the record is published, and the next page shows it
-  # (or run pages.yml by hand).
+  # The page again, whatever the outcome: a new record appears on it, and if there is none the
+  # submission is no longer shown as being verified.  A failure here undoes nothing: the record is
+  # published, and the next page shows it (or run pages.yml by hand).
   page:
     name: Leaderboard
     needs: [plan, build, publish]

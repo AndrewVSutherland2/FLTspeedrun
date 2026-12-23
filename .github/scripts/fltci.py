@@ -23,7 +23,8 @@ started with an argument list.
                   against), without checking anything out
   fetch-artifact  download and unpack a build artifact under hard size limits
   base-table      download and verify the base table pinned in judge/config.json
-  records         read the record store; optionally write every record.json to a directory
+  records         read the record store; optionally write every record.json to a directory, and
+                  with --pending the merged submissions that are not published yet (page.yml)
   plan-record     record.yml: which boards this run is responsible for, and for each the commit
                   that is its submission
   plan-board      record-board.yml: decide what the run has to do for one board, once no other
@@ -63,12 +64,14 @@ that happen to exist: see responsible commits in cmd_plan_record, and entry_for.
 Needs Python 3.10+, git, zstd and the gh command (token in GH_TOKEN).  Standard library only.
 """
 import argparse
+import base64
 import datetime
 import hashlib
 import json
 import os
 import re
 import resource
+import shutil
 import struct
 import subprocess
 import sys
@@ -1536,8 +1539,25 @@ def sync_records(repo, out):
 
 def cmd_records(a):
     """page.yml.  "ready" says whether some board has a record.  The page shows every board
-    that has one and leaves out a board that has none yet (one that was just added)."""
-    counts = {board: len(records) for board, records in sync_records(repo_name(), a.out).items()}
+    that has one and leaves out a board that has none yet (one that was just added).  With
+    --pending, OUT/pending.json lists the merged submissions that are not published yet
+    (pending_entries).  Failing to find them does not stop the page: it then shows the records."""
+    repo = repo_name()
+    stores = sync_records(repo, a.out)
+    counts = {board: len(records) for board, records in stores.items()}
+    if a.pending and any(counts.values()):
+        need(a.out, "--pending needs --out")
+        work = tempfile.mkdtemp(prefix="pending-", dir=os.environ.get("RUNNER_TEMP"))
+        try:
+            derive_entries([r for board in BOARDS for r in stores[board]])
+            pending = pending_entries(repo, env("DEFAULT_BRANCH"), stores, work)
+            if pending:
+                write_json(os.path.join(a.out, "pending.json"), {"pending": pending})
+        except PENDING_ERRORS as e:
+            log("::warning::The page is built without the submissions that are being verified: "
+                + "".join(ch if ch.isprintable() else "?" for ch in str(e))[:300])
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
     set_outputs(count=sum(counts.values()), ready=any(counts.values()), **counts)
 
 
@@ -1941,6 +1961,198 @@ def cmd_publish(a):
         log("::warning::%s is not an immutable release. Enable release immutability (SETUP.md, section 1)." % tag)
     log("::notice::Published %s: %d %s." % (tag, d["score"], unit(board)))
     set_outputs(published=True, tag=tag)
+
+
+# ---------------------------------------------------------------------------------------
+# page.yml: the merged submissions that have no record yet
+#
+# Everything here is worked out when the page is built, from the default branch, the releases and
+# the runs of record.yml.  Nothing is stored, so there is nothing to clean up, and the page is
+# right whichever run builds it.
+
+MAX_PENDING = 3                     # shown for each board (the newest)
+# What may go wrong while they are looked for: it is reported, and the page is built without.
+PENDING_ERRORS = (Fail, OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError)
+RUN_WORKFLOW = "record.yml"
+# The names of jobs in record.yml and record-board.yml, as the API lists them ("caller / called").
+PLAN_JOB = "Plan"
+BOARD_PLAN_JOB = "Record (%s) / Plan"
+BOARD_PUBLISH_JOB = "Record (%s) / Verify and publish"
+# The title of a run by hand (run-name in record.yml): board, commit or "head", publish or not.
+BY_HAND_RE = re.compile(r"Record run by hand: board (all|both|%s), commit (head|[0-9a-f]{40}), publish (true|false)"
+                        % "|".join(re.escape(b) for b in BOARDS))
+# The description of a status that says success (verdict_outcome): "Valid: main 90 (record 100); ..."
+_NUMBER = r"[1-9][0-9]{0,2}(?:,[0-9]{3})*"
+_JUDGED = r"(%s) (%s) \(record (%s)\)" % ("|".join(re.escape(b) for b in BOARDS), _NUMBER, _NUMBER)
+JUDGED_PART_RE = re.compile(_JUDGED)
+
+
+def judged_scores(description):
+    """{board: (score, the record it was compared with)} from the description of a success of our own
+    status.  Anything that is not exactly of the form that verdict_outcome writes gives {}."""
+    if not isinstance(description, str) or not description.startswith("Valid: "):
+        return {}
+    out = {}
+    for part in description[len("Valid: "):].split("; "):
+        m = JUDGED_PART_RE.fullmatch(part)
+        if m is None or m.group(1) in out:
+            return {}
+        out[m.group(1)] = tuple(int(m.group(k).replace(",", "")) for k in (2, 3))
+    return out
+
+
+def judged_score(repo, history, commit, board, pull):
+    """The score that the judge reported for the board before the merge, or None.  It is read from
+    the status "FLTspeedrun judge" on the head of the merged pull request: the newest one, which must
+    be a success by github-actions[bot] that names exactly the boards that the commit changed.
+    The head must have the directory that was merged.  Nothing that the contestant wrote is read."""
+    head = ((pull or {}).get("head") or {}).get("sha")
+    if not isinstance(head, str) or not SHA_RE.match(head):
+        return None
+    if tree_ids_api(repo, head)[board] != history.trees(commit)[board]:
+        return None
+    ours = [s for s in api("repos/%s/commits/%s/statuses?per_page=100" % (repo, head), retries=1)       # newest first
+            if s.get("context") == STATUS_CONTEXT]
+    if not ours or ours[0].get("state") != "success" or (ours[0].get("creator") or {}).get("login") != BOT_LOGIN:
+        return None
+    scores = judged_scores(ours[0].get("description"))
+    if sorted(scores) != sorted(history.changed(commit)):
+        return None
+    score, record = scores[board]
+    return score if score < record else None
+
+
+def counted_tokens(repo, commit, board, work):
+    """The source tokens of the directory of the board, counted as for the record, or None."""
+    git_dir = os.path.join(work, "files.git")
+    problem = fetch_board_files(repo, commit, board, git_dir)
+    return None if problem else token_report(git_dir, commit, board, os.path.join(work, "flttokens"))["tokens"]
+
+
+def submission_metadata(repo, history, commit):
+    """(submitter, [models], summary) of a submission, through the checks that the text of a
+    published record goes through (judge/make_record.py).  A Fail if anything is not as it must be."""
+    path = history.metadata(commit)
+    rc, out, _ = git(history.git_dir, "rev-parse", "--verify", "--quiet", "%s:%s" % (commit, path))
+    need(rc == 0 and SHA_RE.match(out), "no metadata file")
+    blob = api("repos/%s/git/blobs/%s" % (repo, out), retries=1)
+    need(blob.get("encoding") == "base64" and type(blob.get("size")) is int and blob["size"] <= MAX_RECORD_JSON,
+         "the metadata file cannot be read")
+    d = json.loads(base64.b64decode(blob["content"]).decode("utf-8"))
+    sys.path.insert(0, JUDGE_DIR)
+    try:
+        import make_record
+    finally:
+        sys.path.remove(JUDGE_DIR)
+    try:
+        need(isinstance(d, dict) and isinstance(d.get("models"), list) and len(d["models"]) <= make_record.MAX_MODELS,
+             "the metadata file does not have the form of one")
+        return (make_record.text(d.get("submitter"), "submitter", "submitter"),
+                [make_record.text(m, "model", "models") for m in d["models"]],
+                make_record.text(d.get("summary"), "summary", "summary"))
+    except make_record.Refuse as e:
+        raise Fail(str(e))
+
+
+def record_runs(repo):
+    """The latest runs of record.yml, newest first, or None if they cannot be read.  (Reading them
+    needs no permission in a public repository, so the job that builds the page has none for it.)"""
+    try:
+        return api("repos/%s/actions/workflows/%s/runs?per_page=100" % (repo, RUN_WORKFLOW), retries=1)["workflow_runs"]
+    except (Fail, KeyError, TypeError) as e:
+        log("::notice::The runs of %s cannot be read: %s" % (RUN_WORKFLOW, str(e)[-200:]))
+        return None
+
+
+def run_concerns(run, history, board, commit):
+    """Whether a run of record.yml is there to publish the commit on the board."""
+    head = run.get("head_sha")
+    if run.get("event") == "push":
+        return head == commit
+    m = BY_HAND_RE.fullmatch(run.get("display_title") or "")
+    if m is None or m.group(3) != "true" or m.group(1) not in ("all", "both", board):
+        return False
+    at = head if m.group(2) == "head" else m.group(2)
+    return at in history.position and history.last_change(board, at) == commit
+
+
+def verification(repo, history, runs, board, commit):
+    """How the verification of a merged submission stands on one board:
+
+      verifying   a run is there to publish it and has not finished with this board
+      failed      the runs that were there to publish it have ended, or have finished with this board,
+                  and there is no record
+      merged      no such run is known (it has not started yet, or the runs cannot be read)"""
+    mine = [r for r in runs or [] if run_concerns(r, history, board, commit)]
+    for run in mine:
+        if run.get("status") == "completed":
+            continue
+        jobs = {j.get("name"): j for j in api("repos/%s/actions/runs/%d/jobs?per_page=100" % (repo, run["id"]),
+                                               retries=1)["jobs"]}
+        publish = jobs.get(BOARD_PUBLISH_JOB % board) or {}
+        ended = publish.get("status") == "completed" and publish.get("conclusion") != "success"
+        for name in (PLAN_JOB, BOARD_PLAN_JOB % board):
+            j = jobs.get(name) or {}
+            ended = ended or (j.get("status") == "completed" and j.get("conclusion") != "success")
+        # (A job that waits is not listed yet.  If the publish job has just succeeded, the
+        # release is there, and the page is built again in a moment.)
+        if not ended:
+            return "verifying"
+    return "failed" if mine else "merged"
+
+
+def pending_entries(repo, branch, stores, work):
+    """The merged submissions that have no record yet, for site/build.py: for each board whose
+    directory on the default branch is not that of its latest record, the submissions that
+    changed it since (History.unpublished), oldest first.  Each has
+
+      board, dir, commit, date (of the merge), state (see verification)
+      entry                       its entry number, which is settled by the merge (entry_for)
+      submitter, models, summary  from its metadata file
+      pr                          the number of its pull request
+      score                       the number that the board ranks, as the judge reported it before
+                                  the merge (judged_score); on a board ranked by source tokens it is counted
+
+    What cannot be established is null.  A score that is not below the current record is left out."""
+    history = fetch_history(repo, branch, os.path.join(work, "history.git"))
+    found = []
+    for board in BOARDS:
+        cur = stores[board][-1] if stores.get(board) else None
+        if cur is None or cur["commit"] not in history.position or history.trees(cur["commit"])[board] is None:
+            continue                                      # no record, or a board that is being seeded
+        found += [(board, cur, commit) for commit in history.unpublished(board, cur)[-MAX_PENDING:]]
+    if not found:
+        return []
+    runs, pulls, out = record_runs(repo), {}, []
+
+    def attempt(what, fn, *args):
+        try:
+            return fn(*args)
+        except PENDING_ERRORS as e:
+            log("::notice::%s, commit %s: %s cannot be established: %s"
+                % (board, commit[:12], what, "".join(ch if ch.isprintable() else "?" for ch in str(e))[-200:]))
+            return None
+
+    for k, (board, cur, commit) in enumerate(found):
+        if commit not in pulls:
+            pulls[commit] = merged_pull(repo, commit, retries=1)
+        pull = pulls[commit]
+        submitter, models, summary = attempt("the metadata", submission_metadata, repo, history, commit) or (None, None, None)
+        if board in TOKEN_BOARDS:
+            score = attempt("the score", counted_tokens, repo, commit, board, os.path.join(work, "count%d" % k))
+        else:
+            score = attempt("the score", judged_score, repo, history, commit, board, pull)
+        rc, when, _ = git(history.git_dir, "log", "-1", "--format=%ct", commit)
+        need(rc == 0 and when.isdigit(), "cannot read the date of %s" % commit[:12])
+        out.append({"board": board, "commit": commit, "dir": BOARDS[board],
+                    "date": datetime.datetime.fromtimestamp(int(when), datetime.timezone.utc).strftime("%Y-%m-%d"),
+                    "state": attempt("its verification", verification, repo, history, runs, board, commit) or "merged",
+                    "entry": attempt("the entry number", entry_for, repo, commit, history, stores),
+                    "pr": pull["number"] if pull else None, "submitter": submitter, "models": models, "summary": summary,
+                    "score": score if score is not None and score < cur["score"] else None})
+        log("%s: commit %s is not published: %s" % (board, commit[:12], compact(
+            {k: v for k, v in out[-1].items() if k in ("state", "entry", "pr", "score")})))
+    return out
 
 
 # ---------------------------------------------------------------------------------------
@@ -2407,6 +2619,7 @@ def main(argv=None):
 
     p = sub.add_parser("records")
     p.add_argument("--out")
+    p.add_argument("--pending", action="store_true", help="also OUT/pending.json, the merged submissions without a record")
     p.set_defaults(fn=cmd_records)
 
     p = sub.add_parser("plan-record")

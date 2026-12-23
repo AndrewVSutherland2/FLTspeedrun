@@ -2381,6 +2381,300 @@ class RecordRun(Plans):
         self.assertEqual(run(dict(good, entry=4), dict(decision, entry=4), dict(overtaken), history), (1, []))
 
 
+# ------------------------------------------------------------------------------ merged, not yet published
+
+def person(who, **more):
+    return json.dumps(dict({"submitter": who, "models": ["Model of " + who], "summary": "By %s." % who}, **more)) + "\n"
+
+
+@unittest.skipUnless(os.path.isfile(CHECK_SOURCE), "judge/check_source.py is not here")
+class Pending(Repository):
+    """The history of main as fltci.py reads it from a repository, and the submissions that the page
+    lists before they are records."""
+
+    def setUp(self):
+        super().setUp()
+        self.root = self.run_git(self.origin, "rev-parse", "refs/heads/main")
+        self.base = self.merge(dict({d + "/FLT/A.lean": "-- seed\n" for d in F.BOARDS.values()},
+                                    **{"submissions/seed.json": person("Seed")}))
+        self.records = [record("main", 0, 100, self.base, entry=0), record("axioms", 0, 500, self.base, entry=0),
+                        record("tokens", 0, 1000, self.base, entry=0)]
+        self.runs, self.jobs, self.more, self.number = [], {}, {}, 40
+        self.pulls = {}
+        os.environ.update(DEFAULT_BRANCH="main", RUNNER_TEMP=self.tmp)
+
+    def read(self):
+        return F.fetch_history(REPO, "main", os.path.join(self.tmp, "h%d.git" % len(os.listdir(self.tmp))))
+
+    def submit(self, files, who, score="Valid: main 90 (record 100)", state="success", creator=F.BOT_LOGIN):
+        """A merged submission, with the pull request and the status that the judge left on its head."""
+        self.number += 1
+        sha = self.merge(dict(files, **{"submissions/%s.json" % who.lower(): person(who)}))
+        head = "%040x" % (0xfee000 + self.number)
+        self.pulls[sha] = self.number
+        self.more["repos/%s/commits/%s/pulls?per_page=100" % (REPO, sha)] = [
+            {"number": self.number, "merged_at": "x", "merge_commit_sha": sha, "head": {"sha": head}}]
+        self.more["repos/%s/git/trees/%s" % (REPO, head)] = self.listing(sha)
+        self.more["repos/%s/commits/%s/statuses?per_page=100" % (REPO, head)] = [
+            {"context": "another", "state": "failure", "creator": {"login": "x"}, "description": "no"},
+            {"context": F.STATUS_CONTEXT, "state": state, "creator": {"login": creator}, "description": score},
+            {"context": F.STATUS_CONTEXT, "state": "pending", "creator": {"login": F.BOT_LOGIN}, "description": "Checking"}]
+        return sha
+
+    def listing(self, sha):
+        return {"tree": [{"path": line.split("\t")[1], "type": line.split()[1], "sha": line.split()[2]}
+                         for line in self.run_git(self.origin, "ls-tree", sha).splitlines()]}
+
+    def run_of(self, sha, status="in_progress", event="push", title="", jobs=(), number=None):
+        run = {"id": number or 900 + len(self.runs), "event": event, "head_sha": sha, "status": status, "display_title": title}
+        self.runs.insert(0, run)
+        self.more["repos/%s/actions/runs/%d/jobs?per_page=100" % (REPO, run["id"])] = {
+            "jobs": [{"name": n, "status": "completed" if c else "in_progress", "conclusion": c} for n, c in jobs]}
+        return run["id"]
+
+    def pending(self, **more):
+        """What the page of this moment would list: {(board, commit): entry of pending.json}."""
+        routes = dict(store_routes(self.records), **self.more)
+        routes["repos/%s/actions/workflows/record.yml/runs?per_page=100" % REPO] = {"workflow_runs": self.runs}
+        for line in self.run_git(self.origin, "ls-tree", "-r", "refs/heads/main", "submissions").splitlines():
+            oid = line.split()[2]
+            raw = subprocess.run(["git", "--git-dir", self.origin, "cat-file", "blob", oid], stdout=subprocess.PIPE).stdout
+            routes["repos/%s/git/blobs/%s" % (REPO, oid)] = {"encoding": "base64", "size": len(raw),
+                                                             "content": F.base64.encodebytes(raw).decode()}
+        routes.update(more)
+        self.fake(routes)
+        out = os.path.join(self.tmp, "o%d" % len(os.listdir(self.tmp)))
+        saved, F.counted_tokens = F.counted_tokens, lambda repo, commit, board, work: self.tokens
+        try:
+            code, self.text = self.quiet(F.main, ["records", "--pending", "--out", out])
+        finally:
+            F.counted_tokens = saved
+        self.assertEqual(code, 0, self.text)
+        path = os.path.join(out, "pending.json")
+        self.out = out
+        if not os.path.exists(path):
+            return {}
+        return {(p["board"], p["commit"]): p for p in F.read_json(path)["pending"]}
+
+    tokens = 900
+
+    def test_which_commits_are_submissions(self):
+        # History.metadata must agree with judge/check_source.py, which decides at the publication
+        made = [self.root, self.base,
+                self.merge({"proof/FLT/A.lean": "-- 1\n", "submissions/a.json": person("A")}),
+                self.merge({"proof/FLT/A.lean": "-- 2\n", "submissions/a.json": person("A 2")}),
+                self.merge({"proof-tokens/FLT/A.lean": "-- 1\n", "submissions/a.tok-1.json": person("A 3")}),
+                self.merge({"proof/FLT/A.lean": "-- 3\n"}),
+                self.merge({"proof/FLT/A.lean": "-- 4\n", "submissions/a.json": person("A 4"), "submissions/b.json": person("B")}),
+                self.merge({"proof/FLT/A.lean": "-- 5\n", "submissions/b.json": person("B 2")}, remove=["submissions/a.json"]),
+                self.merge({"proof/FLT/A.lean": "-- 6\n", "submissions/a b.json": person("C")}),
+                self.merge({"proof/FLT/A.lean": "-- 7\n", "submissions/x.y.z.json": person("C")}),
+                self.merge({"README.md": "r3\n"})]
+        history = self.read()
+        self.assertEqual(history.commits, made)
+        self.assertEqual([history.is_submission(c) for c in made], [False, True, True, True, True] + [False] * 6)
+        self.assertEqual([history.changed(c) for c in made[1:5]], [list(F.BOARDS), ["main"], ["main"], ["tokens"]])
+        for i, c in enumerate(made[1:]):
+            git_dir = os.path.join(self.tmp, "cs%d.git" % i)
+            F.fetch_commit_objects(REPO, c, git_dir, "parent")
+            p = subprocess.run([sys.executable, "-I", CHECK_SOURCE, "--repo", git_dir, "--proof-dir", "proof", "--extract", c,
+                                os.path.join(self.tmp, "x%d" % i), "--metadata", "parent"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.assertEqual(p.returncode == 0, history.metadata(c) is not None, (c, p.stdout.decode()))
+        # no contents were fetched, and nothing of the trees is missing
+        kinds = self.run_git(history.git_dir, "cat-file", "--batch-all-objects", "--batch-check")
+        self.assertNotIn(" blob ", kinds)
+
+    def test_a_commit_that_is_not_there_yet(self):
+        late, seen, real = [], [], F.git
+
+        def slow(git_dir, *args, **kw):
+            if "fetch" in args:
+                seen.append(1)
+                if len(seen) == 3:                            # the push becomes visible at the third fetch
+                    late.append(self.merge({"README.md": "late\n"}))
+            return real(git_dir, *args, **kw)
+
+        F.git = slow
+        try:
+            with self.assertRaisesRegex(F.Fail, "is not a commit of main"):
+                F.fetch_history(REPO, "main", os.path.join(self.tmp, "never.git"), "9" * 40)
+            self.assertEqual(len(seen), 1 + len(F.RETRY_DELAYS))
+            self.assertEqual(F.fetch_history(REPO, "main", os.path.join(self.tmp, "now.git"), late[0]).tip, late[0])
+        finally:
+            F.git = real
+
+    def test_from_the_merge_to_the_record(self):
+        self.assertEqual(self.pending(), {})
+        a = self.submit({"proof/FLT/A.lean": "-- a\n"}, "Ann")
+        self.run_of(a, jobs=[("Plan", "success")])
+        got = self.pending()
+        self.assertEqual(list(got), [("main", a)])
+        entry = got["main", a]
+        self.assertEqual({k: entry[k] for k in ("dir", "state", "entry", "submitter", "models", "summary", "pr", "score")},
+                         {"dir": "proof", "state": "verifying", "entry": 1, "submitter": "Ann", "models": ["Model of Ann"],
+                          "summary": "By Ann.", "pr": 41, "score": 90})
+        self.assertRegex(entry["date"], F.DATE_RE)
+        # a submission to tokens, while main is at work, is listed next to it, with its own number
+        t = self.submit({"proof-tokens/FLT/A.lean": "-- t\n"}, "Tom", "Valid: tokens 1 (record 2)")
+        self.run_of(t, "queued")
+        got = self.pending()
+        self.assertEqual([(k, p["entry"], p["state"], p["score"]) for k, p in got.items()],
+                         [(("main", a), 1, "verifying", 90), (("tokens", t), 2, "verifying", 900)])   # tokens are counted
+        # tokens is published first, then main: each disappears when it is, and no number changes
+        self.records.append(record("tokens", 1, 900, t, entry=2))
+        self.assertEqual([(k, p["entry"]) for k, p in self.pending().items()], [(("main", a), 1)])
+        self.records.append(record("main", 1, 90, a, entry=1))
+        self.assertEqual(self.pending(), {})
+        self.assertFalse(os.path.exists(os.path.join(self.out, "pending.json")))
+
+    def test_two_boards_of_one_submission(self):
+        both = self.submit({"proof/FLT/A.lean": "-- b\n", "proof-axioms/FLT/A.lean": "-- b\n"}, "Bea",
+                           "Valid: main 80 (record 100); axioms 400 (record 500)")
+        run = self.run_of(both, jobs=[("Plan", "success")])
+        got = self.pending()
+        self.assertEqual({k: (p["entry"], p["score"], p["state"]) for k, p in got.items()},
+                         {("main", both): (1, 80, "verifying"), ("axioms", both): (1, 400, "verifying")})
+        # one board is done and the other failed, while the run goes on
+        self.records.append(record("main", 1, 80, both, entry=1))
+        self.more["repos/%s/actions/runs/%d/jobs?per_page=100" % (REPO, run)] = {"jobs": [
+            {"name": "Plan", "status": "completed", "conclusion": "success"},
+            {"name": "Record (main) / Verify and publish", "status": "completed", "conclusion": "success"},
+            {"name": "Record (axioms) / Verify and publish", "status": "completed", "conclusion": "failure"},
+            {"name": "Record (axioms) / Leaderboard / Build the page", "status": "in_progress", "conclusion": None}]}
+        self.assertEqual({k: p["state"] for k, p in self.pending().items()}, {("axioms", both): "failed"})
+
+    def test_how_the_verification_stands(self):
+        a = self.submit({"proof/FLT/A.lean": "-- a\n"}, "Ann")
+        other = self.submit({"proof-tokens/FLT/A.lean": "-- t\n"}, "Tom")
+        by_hand = "Record run by hand: board %s, commit %s, publish %s"
+        plan, publish = "Record (main) / Plan", "Record (main) / Verify and publish"
+        cases = [
+            ("merged", []),                                                       # no run yet
+            ("merged", [dict(sha=other)]),                                        # the run of another commit
+            ("verifying", [dict(sha=a, status="queued")]),
+            ("verifying", [dict(sha=a, status="waiting")]),
+            ("verifying", [dict(sha=a, jobs=[("Plan", None)])]),
+            ("verifying", [dict(sha=a, jobs=[("Plan", "success"), (plan, "success"), (publish, None)])]),
+            ("verifying", [dict(sha=a, jobs=[("Plan", "success"), (publish, "success")])]),      # the release is there now
+            ("failed", [dict(sha=a, jobs=[("Plan", "failure")])]),
+            ("failed", [dict(sha=a, jobs=[("Plan", "success"), (plan, "failure"), (publish, "skipped")])]),
+            ("failed", [dict(sha=a, jobs=[("Plan", "success"), (publish, "failure")])]),
+            ("failed", [dict(sha=a, jobs=[("Plan", "success"), (publish, "cancelled")])]),
+            ("failed", [dict(sha=a, status="completed")]),
+            # a run by hand takes over from the run that failed
+            ("verifying", [dict(sha=a, status="completed"), dict(sha=other, event="workflow_dispatch",
+                                                                 title=by_hand % ("main", a, "true"))]),
+            ("verifying", [dict(sha=a, status="completed"), dict(sha=other, event="workflow_dispatch",
+                                                                 title=by_hand % ("all", "head", "true"))]),
+            ("failed", [dict(sha=a, status="completed"), dict(sha=other, event="workflow_dispatch",
+                                                              title=by_hand % ("all", "head", "false"))]),     # only a trial
+            ("failed", [dict(sha=a, status="completed"), dict(sha=other, event="workflow_dispatch",
+                                                              title=by_hand % ("tokens", "head", "true"))]),
+            ("failed", [dict(sha=a, status="completed"), dict(sha=other, event="workflow_dispatch", title="FLTspeedrun record")]),
+        ]
+        for want, runs in cases:
+            self.runs = []
+            for r in runs:
+                self.run_of(**r)
+            self.assertEqual(self.pending()["main", a]["state"], want, runs)
+        # if the runs cannot be read, the page does not claim that it is being verified
+        self.run_of(a)
+        for bad in (F.Fail("gh api failed: HTTP 403: Resource not accessible by integration"), {"message": "?"}):
+            got = self.pending(**{"repos/%s/actions/workflows/record.yml/runs?per_page=100" % REPO: bad})
+            self.assertEqual(got["main", a]["state"], "merged")
+
+    def test_the_score_is_only_what_the_judge_said(self):
+        a = self.submit({"proof/FLT/A.lean": "-- a\n"}, "Ann")
+        head = [k for k in self.more if "/statuses?" in k][0]
+        good = self.more[head]
+        self.assertEqual(self.pending()["main", a]["score"], 90)
+
+        def ours(**change):
+            return [good[0], dict(good[1], **change), good[2]]
+
+        self.assertEqual(self.pending(**{head: ours(description="Valid: main 89 (record 1,000)")})["main", a]["score"], 89)
+        for bad in (ours(state="failure"), ours(creator={"login": "ann"}), ours(creator=None), [good[0]], [], [good[2]] + good,
+                    ours(description="Valid: main 90 (record 90)"), ours(description="Valid: main 100 (record 200)"),
+                    ours(description="Valid: axioms 90 (record 100)"), ours(description=None),
+                    ours(description="Valid: main 90 (record 100); tokens 5 (record 6)"),
+                    ours(description="Valid: main 90 (record 100); main 80 (record 100)"),
+                    ours(description="Valid: main 9000 (record 10000)"), ours(description="Valid: main 0,090 (record 0,100)"),
+                    ours(description="Valid: main 90 (record 100) "), ours(description="valid: main 90 (record 100)"),
+                    ours(description="Valid: main 90 (record 100); "), F.Fail("gh api failed: HTTP 404"), {"message": "?"}):
+            got = self.pending(**{head: bad})["main", a]
+            self.assertEqual((got["score"], got["entry"], got["submitter"], got["pr"]), (None, 1, "Ann", 41), bad)
+        # the head whose status it is must have the directory that was merged
+        tree = [k for k in self.more if "/git/trees/" in k][0]
+        self.assertIsNone(self.pending(**{tree: {"tree": [{"path": "proof", "type": "tree", "sha": "1" * 40}]}})["main", a]["score"])
+        # without its pull request there is no score, and no link
+        pulls = [k for k in self.more if k.endswith("/pulls?per_page=100")][0]
+        got = self.pending(**{pulls: []})["main", a]
+        self.assertEqual((got["score"], got["pr"], got["submitter"]), (None, None, "Ann"))
+
+    def test_the_status_line_is_read_back_as_it_is_written(self):
+        gate = {"kind": "go", "head_sha": SHA_A, "boards": {
+            b: {"dir": F.BOARDS[b], "artifact": "x", "current_score": 1234567 * (k + 1)} for k, b in enumerate(F.BOARDS)}}
+        verdicts = {b: ({"status": "record", "score": 1200 + k, "sha256": HEX}, "") for k, b in enumerate(F.BOARDS)}
+        state, description, _ = F.outcome(gate, verdicts)
+        self.assertEqual((state, F.judged_scores(description[:140])),
+                         ("success", {b: (1200 + k, 1234567 * (k + 1)) for k, b in enumerate(F.BOARDS)}))
+        for other in ("Not accepted: main not valid", "", description[:60]):
+            self.assertEqual(F.judged_scores(other), {})
+
+    def test_a_directory_that_was_restored(self):
+        a = self.submit({"proof/FLT/A.lean": "-- a\n"}, "Ann")
+        self.run_of(a, "completed")
+        self.assertEqual(self.pending()["main", a]["state"], "failed")
+        self.merge({"proof/FLT/A.lean": "-- seed\n"}, "Restore proof/")
+        self.assertEqual(self.pending(), {})
+        # the next one stands alone, and the failed one keeps its number
+        b = self.submit({"proof/FLT/A.lean": "-- b\n"}, "Bob")
+        got = self.pending()
+        self.assertEqual([(k, p["entry"]) for k, p in got.items()], [(("main", b), 2)])
+
+    def test_several_submissions_to_one_board(self):
+        made = [self.submit({"proof/FLT/A.lean": "-- %d\n" % i}, "Ann%d" % i, "Valid: main %d (record 100)" % (90 - i))
+                for i in range(5)]
+        got = self.pending()
+        self.assertEqual([(k[1], p["entry"]) for k, p in got.items()], list(zip(made, range(1, 6)))[-F.MAX_PENDING:])
+
+    def test_hostile_metadata(self):
+        # The judge refuses such a file before the merge.  If one were merged, the page would still be built.
+        a = self.submit({"proof/FLT/A.lean": "-- a\n"}, "Ann")
+        blob = "repos/%s/git/blobs/%s" % (REPO, self.run_git(self.origin, "rev-parse", a + ":submissions/ann.json"))
+
+        def as_blob(text, **more):
+            raw = text.encode()
+            return dict({"encoding": "base64", "size": len(raw), "content": F.base64.b64encode(raw).decode()}, **more)
+
+        got = self.pending(**{blob: as_blob(person("<script>" + chr(0x202E) + "x" * 200, summary="::error::x " + "y" * 400))})
+        entry = got["main", a]
+        self.assertEqual((len(entry["submitter"]), len(entry["summary"])), (80, 300))
+        self.assertNotIn(chr(0x202E), entry["submitter"])
+        self.assertNotIn("::error::", self.text)                       # and nothing of it is in the log
+        for bad in (as_blob("{"), as_blob("[1]"), as_blob("[" * 100000), as_blob('{"submitter": 3, "models": [], "summary": "x"}'),
+                    as_blob(person("A", models="x")), as_blob(person("A", models=["m"] * 9)), as_blob(person("A"), size=10 ** 9),
+                    as_blob(person("A"), encoding="none"), {"message": "Not Found"}, F.Fail("gh api failed: HTTP 404")):
+            got = self.pending(**{blob: bad})["main", a]
+            self.assertEqual((got["submitter"], got["models"], got["summary"], got["entry"], got["score"]),
+                             (None, None, None, 1, 90))
+
+    def test_the_page_is_built_without_them_if_need_be(self):
+        self.submit({"proof/FLT/A.lean": "-- a\n"}, "Ann")
+        saved = F.fetch_history
+        F.fetch_history = lambda *a, **kw: (_ for _ in ()).throw(F.Fail("cannot fetch main\n::error::x"))
+        try:
+            self.assertEqual(self.pending(), {})
+        finally:
+            F.fetch_history = saved
+        self.assertIn("::warning::The page is built without the submissions that are being verified: cannot fetch main?", self.text)
+        self.assertTrue(os.path.exists(os.path.join(self.out, "main", "0000.json")))
+        self.assertEqual(self.outputs(self.text)["ready"], "true")
+        # without --pending (stage-record's sibling, or a maintainer), nothing is looked up
+        self.fake(store_routes(self.records))
+        self.assertEqual(self.quiet(F.main, ["records", "--out", os.path.join(self.tmp, "plain")])[0], 0)
+
+
 # ------------------------------------------------------------------------------ the workflows as text
 
 ALLOWED_ACTIONS = {"actions/checkout", "actions/upload-artifact", "actions/upload-pages-artifact",
@@ -2475,7 +2769,7 @@ class Workflows(unittest.TestCase):
             ("page.yml", "build"): read, ("page.yml", "deploy"): deploy,
             ("build.yml", "plan"): read, ("build.yml", "build"): read})
         self.assertEqual(calls, {
-            ("record-board.yml", "page"): dict(read, **deploy),
+            ("record.yml", "merged"): dict(read, **deploy), ("record-board.yml", "page"): dict(read, **deploy),
             ("pages.yml", "page"): dict(read, **deploy), ("record-board.yml", "build"): read,
             ("record.yml", "record"): dict(deploy, contents="write", actions="read", **{"pull-requests": "read"})})
 
@@ -2493,7 +2787,7 @@ class Workflows(unittest.TestCase):
 
         waits = {"cancel-in-progress": "false", "queue": "max"}         # nothing is cancelled or replaced
         self.assertEqual(groups("record.yml"), [
-            ("plan", "record-plan", waits),
+            ("plan", "record-plan", waits), ("merged", "page", waits),
             ("record", "record-" + EXPRESSION + " matrix.board }}", waits)])
         self.assertEqual(groups("record-board.yml"), [
             ("publish", "publish-" + EXPRESSION + " inputs.board }}", waits), ("page", "page", waits)])
@@ -2501,19 +2795,36 @@ class Workflows(unittest.TestCase):
         self.assertEqual(groups("page.yml"), [("deploy", "pages-deploy", waits)])
         # A job in a group that calls a workflow whose jobs wait for the same group would wait for
         # itself.  The groups of a caller and of what it calls are different.
-        for caller, called in (("record.yml", "record-board.yml"), ("record-board.yml", "page.yml"),
+        for caller, called in (("record.yml", "record-board.yml"), ("record-board.yml", "page.yml"), ("record.yml", "page.yml"),
                                ("pages.yml", "page.yml"), ("record-board.yml", "build.yml")):
             holding = {g for where, g, _ in groups(caller) 
                        if "uses: ./.github/workflows/%s\n" % called in job(flows[caller][flows[caller].index("\njobs:"):] + "\n", where)}
             self.assertFalse(holding & {g for _, g, _ in groups(called)}, (caller, called))
         # every call of page.yml is in the group "page" and has a name of its own within its run
         keys = []
-        for name in ("record-board.yml", "pages.yml"):
+        for name in ("record.yml", "record-board.yml", "pages.yml"):
             for part in flows[name].split("    uses: ./.github/workflows/page.yml")[1:]:
                 keys.append(re.match(r"\n    with:\n      key: (.*)\n", part).group(1))
-        self.assertEqual(keys, [EXPRESSION + " inputs.board }}", "page"])
+        self.assertEqual(keys, ["merged", EXPRESSION + " inputs.board }}", "page"])
+        self.assertNotIn("merged", F.BOARDS)
         name = "github-pages-" + EXPRESSION + " inputs.key }}-" + EXPRESSION + " github.run_attempt }}"
         self.assertEqual(flows["page.yml"].count(name), 2)
+
+    def test_the_names_that_are_read_back(self):
+        # fltci.py (verification) and the maintainer's merge tool find jobs by their names, and a run by
+        # hand by its title.
+        flows = workflows()
+        self.assertIn("\n  plan:\n    name: %s\n" % F.PLAN_JOB, flows["record.yml"])
+        self.assertIn("\n    name: Record (" + EXPRESSION + " matrix.board }})\n", flows["record.yml"])
+        for constant in (F.BOARD_PLAN_JOB, F.BOARD_PUBLISH_JOB):
+            caller, called = (constant % "main").split(" / ")
+            self.assertEqual(caller, "Record (main)")
+            self.assertIn("\n    name: %s\n" % called, flows["record-board.yml"])
+        title = re.search(r"format\('([^']*)', inputs\.board, inputs\.ref \|\| 'head', inputs\.publish\)", flows["record.yml"]).group(1)
+        for args in (("all", "head", "true"), ("tokens", "a" * 40, "false")):
+            m = F.BY_HAND_RE.fullmatch(title.format(*args))
+            self.assertEqual(m.groups(), args)
+        self.assertIn(F.RUN_WORKFLOW, flows)
 
     def test_submitted_code_never_meets_a_token(self):
         flows = workflows()

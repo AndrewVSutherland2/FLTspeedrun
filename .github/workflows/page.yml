@@ -1,7 +1,9 @@
 # Builds the leaderboards from the record store and deploys them to GitHub Pages.
 #
-# The page is worked out from site/ on main and from the record.json of every record release of
-# every board (main-NNNN, axioms-NNNN, tokens-NNNN).
+# The page is worked out from site/ on main, the record.json of every record release of every board
+# (main-NNNN, axioms-NNNN, tokens-NNNN), and the submissions on main that have no record yet.  Those are
+# listed as being verified, or as not verified if the run that should have published them ended
+# without a record (fltci.py, pending_entries).  Nothing is stored between two builds.
 #
 # Every caller must put its calling job into the concurrency group "page" with queue: max.  The
 # group is held from the reading of the record store to the end of the deployment.  So pages are
@@ -43,21 +45,33 @@ jobs:
         with:
           persist-credentials: false
 
-      # records/BOARD/NNNN.json, for each board that has a record
+      # records/BOARD/NNNN.json, for each board that has a record, and records/pending.json with the
+      # merged submissions that have none yet.  The pull request, the status and the runs that
+      # this looks up are public, so the job has no permission for them.  What cannot be read is
+      # left out of the page.
       - name: Read the record store
         id: records
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -I .github/scripts/fltci.py records --out "$RUNNER_TEMP/records"
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 -I .github/scripts/fltci.py records --pending --out "$RUNNER_TEMP/records"
 
       # The page shows every leaderboard that has a record and leaves out one that has none.
       - name: Nothing to show yet
         if: steps.records.outputs.ready != 'true'
         run: echo "::notice::No leaderboard has a record yet; the page is not built."
 
+      # The records matter most: if the page cannot be built with the submissions that are being
+      # verified, it is built without them.
       - name: Build
         if: steps.records.outputs.ready == 'true'
-        run: python3 -I site/build.py --records "$RUNNER_TEMP/records" --out "$RUNNER_TEMP/_site"
+        run: |
+          python3 -I site/build.py --records "$RUNNER_TEMP/records" --out "$RUNNER_TEMP/_site" || {
+            test -e "$RUNNER_TEMP/records/pending.json"
+            echo "::warning::The page is built without the submissions that are being verified"
+            rm "$RUNNER_TEMP/records/pending.json"
+            python3 -I site/build.py --records "$RUNNER_TEMP/records" --out "$RUNNER_TEMP/_site"
+          }
 
       - name: Upload the page
         if: steps.records.outputs.ready == 'true'

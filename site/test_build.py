@@ -1553,5 +1553,175 @@ class EntryNumbers(Case):
                                "tokens": list(range(9)) + [22]})
 
 
+def pending(board: str, entry: int | None = 5, score: int | None = 700000, state: str = "verifying",
+            **more) -> dict:
+    """A submission without a record, as .github/scripts/fltci.py (pending_entries) lists it."""
+    out = {"board": board, "commit": "c" * 40, "dir": {"main": "proof", "axioms": "proof-axioms",
+                                                       "tokens": "proof-tokens"}[board],
+           "date": "2026-12-21", "state": state, "entry": entry, "submitter": "B. Waiting", "models": ["Model Y"],
+           "summary": "Not a record yet.", "pr": 77, "score": score}
+    out.update(more)
+    return out
+
+
+HOSTILE_TEXT = "</td></table><script>alert(1)</script><a href='https://evil.example'>x</a>"
+
+
+class PendingEntries(Case):
+    """records/pending.json: a merged submission is listed apart from the records until it is one."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name) / "records"
+        write_records(self.root, *three_boards())
+        self.before = self.build()
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def put(self, *entries):
+        (self.root / "pending.json").write_text(json.dumps({"pending": list(entries)}), encoding="utf-8")
+
+    def build(self, *entries, **kwargs):
+        if entries:
+            self.put(*entries)
+        return build_to(self.root, Path(self._tmp.name) / "out", **kwargs)[0]
+
+    def rejects(self, fragment, *entries):
+        with self.assertRaises(build.BuildError) as cm:
+            self.build(*entries)
+        self.assertIn(fragment, str(cm.exception))
+
+    def row(self, page, row_id):
+        i = page.index('id="%s"' % row_id)
+        return page[page.rindex("<tbody", 0, i):page.index("</tbody>", i)]
+
+    def test_no_file_and_an_empty_list_change_nothing(self):
+        self.put()
+        self.assertEqual(self.build(), self.before)
+        for name in ('class="mark"', 'class="tile-pending"'):
+            self.absent(name, self.before)
+
+    def test_one_board_in_the_tile_and_the_table(self):
+        page = self.build(pending("main"), strict=True)
+        tiles = texts_in(page, "tile")
+        self.assertEqual([t for t in tiles if "being verified" in t], [tiles[0]])
+        self.assertIn("being verified 700,000 Entry 5 %s B. Waiting %s Model Y" % (build.MIDDOT, build.MIDDOT), tiles[0])
+        # the current record of the tile, its number and its reduction are still those of the record
+        self.assertEqual(texts_in(page, "tile-number"), texts_in(self.before, "tile-number"))
+        self.assertEqual(texts_in(page, "tile-facts"), texts_in(self.before, "tile-facts"))
+        row = self.row(page, "main-5")
+        self.assertIn('class="rec pending"', row)
+        for text in ("700,000", "being verified", build.MINUS + "100,000", "Not a record yet."):
+            self.assertIn(text, row)
+        self.assertIn("B. Waiting", "".join(texts_in(row, "c-who")))
+        # first in its table, without a rank; the current record keeps rank 1
+        table = page[page.index('<section class="panel slot-1" id="main"'):]
+        self.assertLess(table.index('id="main-5"'), table.index('id="main-2"'))
+        self.absent("rankno", row)
+        self.assertIn('<span class="rankno">1</span>', self.row(page, "main-2"))
+
+    def test_no_release_link(self):
+        row = self.row(self.build(pending("main")), "main-5")
+        links = [a["href"] for tag, a in attrs_of(row) if tag == "a"]
+        self.assertEqual(links, ["%s/tree/%s/proof" % (REPO, "c" * 40), "%s/compare/main-0002...%s" % (REPO, "c" * 40),
+                                 "%s/pull/77" % REPO])
+        self.absent("releases/", row)
+        self.absent("main-0003", row)
+
+    def test_it_is_nowhere_among_the_records(self):
+        page = self.build(pending("main"), pending("tokens", score=1000000))
+
+        def data(p):
+            return p[p.index('id="chart-data"'):p.index("</script>", p.index('id="chart-data"'))]
+
+        def chosen(p):
+            return [a["id"] for _, a in attrs_of(p) if a.get("aria-selected") == "true"]
+
+        # charts, their tooltips, the recent records and records.json do not know it
+        for key in ("overview", "main", "axioms", "tokens"):
+            for size in ("wide", "compact"):
+                name = "chart-%s-%s" % (key, size)
+                self.assertEqual(svg_of(page, name), svg_of(self.before, name), name)
+        self.assertEqual(data(page), data(self.before))
+        self.assertEqual(texts_in(page, "recent"), texts_in(self.before, "recent"))
+        records = json.loads((Path(self._tmp.name) / "out" / "records.json").read_text())
+        self.assertEqual({b: len(r) for b, r in records["boards"].items()}, {"main": 3, "axioms": 2, "tokens": 2})
+        self.assertNotIn("B. Waiting", json.dumps(records))
+        self.assertEqual(chosen(page), chosen(self.before))      # nor does it decide which board is shown first
+
+    def test_every_board_shows_it_in_the_same_way(self):
+        page = self.build(pending("main"), pending("axioms", score=7000000), pending("tokens", score=1000000))
+        shapes = []
+        for tile in page[page.index('<ul class="tiles"'):page.index('<p class="cta"')].split('<li class="tile ')[1:]:
+            block = tile[tile.index('<p class="tile-pending">'):]
+            shapes.append([(tag, a.get("class")) for tag, a in attrs_of(block)])
+        self.assertEqual(len(shapes), 3)
+        self.assertEqual(shapes[0], shapes[1])
+        self.assertEqual(shapes[1], shapes[2])
+        for b in BOARDS:
+            self.assertIn("being verified", self.row(page, b + "-5"))
+
+    def test_the_mark_says_how_the_verification_stands(self):
+        labels = build.load_content(CONTENT)["labels"]
+        for state in build.PENDING_STATES:
+            page = self.build(pending("main", state=state))
+            self.assertEqual(texts_in(page, "mark"), [labels["pending_" + state]] * 2)
+            self.assertIn(labels["pending_%s_note" % state], self.row(page, "main-5"))
+        self.assertNotIn("being verified", " ".join(texts_in(self.build(pending("main", state="failed")), "tile")))
+
+    def test_what_is_not_known_is_left_out(self):
+        page = self.build(pending("main", score=None))
+        self.assertIn("could not be read", self.row(page, "main-5"))
+        self.assertIn("being verified Entry 5", " ".join(texts_in(page, "tile")[0].split()))
+        page = self.build(pending("main", None, None, submitter=None, models=None, summary=None, pr=None), strict=True)
+        row = self.row(page, "main-pending")
+        self.absent("/pull/", row)
+        self.assertIn("New entry", texts_in(page, "tile")[0])
+
+    def test_its_text_is_untrusted(self):
+        page = self.build(pending("main", submitter="</li>" + HOSTILE_TEXT[:60], summary=HOSTILE_TEXT,
+                                  models=["<img src=x onerror=alert(1)>", chr(0x202E) + "evil" + chr(0x200B)]))
+        audit, plain = Audit(), Audit()
+        audit.feed(page)
+        plain.feed(self.before)
+        self.assertEqual(sorted(set(audit.tags) - ALLOWED_TAGS), [])
+        self.assertEqual(sorted({name for _, name, _ in audit.attrs} - ALLOWED_ATTRS), [])
+        self.assertEqual(audit.tags.count("script"), plain.tags.count("script"))
+        for text in ("<script>alert", "<img", chr(0x202E), chr(0x200B)):
+            self.absent(text, page)
+        new = {h for _, h in audit.hrefs} - {h for _, h in plain.hrefs}
+        self.assertEqual({h for h in new if not h.startswith((REPO + "/", "#main-"))}, set())
+        self.assertIn(HOSTILE_TEXT, "".join(audit.text))                 # there, as text
+        with self.assertRaises(build.BuildError):                         # strict: it was sanitized
+            self.build(pending("main", submitter=chr(0x202E) + "x"), strict=True)
+
+    def test_malformed_files_are_refused(self):
+        good = pending("main")
+        self.rejects("missing key(s) score", {k: v for k, v in good.items() if k != "score"})
+        self.rejects("unknown key(s)", dict(good, url="https://evil.example"))
+        self.rejects("expected one of", dict(good, state="published"))
+        self.rejects("a full commit id", dict(good, commit="main"))
+        self.rejects("expected one of", dict(good, dir="../x"))
+        self.rejects("not a calendar date", dict(good, date="2026-02-30"))
+        self.rejects("already has a record", dict(good, entry=2))
+        self.rejects("listed twice", good, dict(good, commit="d" * 40))
+        self.rejects("without an entry number", dict(good, entry=None), dict(good, entry=None, commit="d" * 40))
+        self.rejects("is not below the current record", dict(good, score=800000))
+        self.rejects("expected an integer", dict(good, score="1"))
+        self.rejects("has no records", dict(good, board="other"))
+        self.rejects("at most", dict(good, models=["m"] * 9))
+        (self.root / "pending.json").write_text("{")
+        self.rejects("not valid JSON")
+        shutil.rmtree(self.root / "tokens")
+        self.rejects("tokens has no records", pending("tokens", score=10))
+
+    def test_two_submissions_to_one_board(self):
+        page = self.build(pending("main", 5, 700000, "failed"), pending("main", 6, 600000, commit="d" * 40))
+        order = [page.index('id="main-%d"' % n) for n in (6, 5, 2)]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(len(texts_in(page, "tile-pending")), 2)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

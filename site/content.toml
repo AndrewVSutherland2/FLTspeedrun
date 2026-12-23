@@ -223,6 +223,17 @@ tile_reduction = "{{pct}} below the baseline of {{baseline}} {{unit}}"
 tile_record = "{{name}}, set on {{date}}"
 toggle_label = "Leaderboards"
 
+# A merged submission that has no record yet. The page marks it with one of three words: a run is
+# verifying it, the run ended without a record, or no run is known (it has not started yet, say).
+entry_pending = "New entry"
+pending_verifying = "being verified"
+pending_failed = "verification failed"
+pending_merged = "merged, not yet verified"
+pending_verifying_note = "Merged. The judge is building and checking the merged proof once more. This entry becomes a record when that is done and the record is published."
+pending_failed_note = "Merged, but the check of the merged proof did not end with a record. A maintainer is looking at it."
+pending_merged_note = "Merged. This entry becomes a record when the judge has checked the merged proof once more and the record is published."
+pending_no_score = "The score is not shown here because the judge’s report on it could not be read."
+
 chart_desc = "Chart of {{unit}} for the {{count}} records of this leaderboard, from {{baseline}} at entry {{first}}, the baseline, down to {{current}} at entry {{last}}, a reduction of {{reduction}}%. Every value is listed in the table that follows."
 chart_help = "Progress chart. Use the left and right arrow keys to step through the records."
 chart_baseline = "Baseline"
@@ -316,8 +327,9 @@ boards = '''
       proof whose score is strictly smaller than that of the record before it. Rank&#160;1 is
       the current record, and the last one, entry&#160;0, is the baseline. Every record has an
       entry number, shared by the records that one submission sets on different
-      leaderboards. The same data, with the entry numbers, is available as
-      <a href="{{records_json}}">records.json</a>.</p>
+      leaderboards. A submission that has just been merged is listed first, without a rank and
+      marked as being verified, until it is published as a record. The records, with their entry
+      numbers, are also available as <a href="{{records_json}}">records.json</a>.</p>
     {{boards}}
   </div>
 </section>
@@ -401,7 +413,8 @@ submit = '''
         pull request. A proof for Source tokens is first checked against the rules of that
         leaderboard, and its tokens are counted, in less than a minute and before anything is
         built. A proof becomes a record only if its score is strictly smaller than the current
-        record, and only records are listed on this page. The
+        record. After the merge the judge builds and checks it once more, and until then this page
+        lists it as being verified. The
         <a href="{{readme_url}}#how-to-submit">submission instructions</a> give the details, and
         explain how to
         <a href="{{readme_url}}#checking-a-proof-for-source-tokens">check a proof for Source
@@ -459,7 +472,8 @@ footer = '''
     <p>Frozen base: <a href="{{lean_url}}">Lean&#160;{{lean_version}}</a> and
       <a href="{{mathlib_url}}">Mathlib&#160;{{mathlib_rev}}</a>.</p>
     <p>Repository: <a href="{{repo_url}}">{{repo_url}}</a>. This page is generated from the
-      records in the repository whenever a new record is merged.</p>
+      records in the repository whenever a submission is merged and whenever a record is
+      published.</p>
     <p>The contest is run by <a href="https://math.mit.edu/~drew">Andrew Sutherland</a>
       (MIT).</p>
   </div>

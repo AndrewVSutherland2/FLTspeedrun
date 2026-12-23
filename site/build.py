@@ -3,8 +3,9 @@
 
 Reads the records in records/BOARD/NNNN.json (one directory per leaderboard;
 which leaderboards exist, their order and all their wording are defined in
-site/content.toml), validates them, and writes a single self-contained
-index.html (plus records.json) to the output directory.
+site/content.toml) and, if there is one, records/pending.json with the merged
+submissions that have no record yet. Validates them, and writes a single
+self-contained index.html (plus records.json) to the output directory.
 
     python3 site/build.py                    # records/ -> _site/
     python3 site/build.py --records DIR --out DIR
@@ -306,11 +307,30 @@ MEASURES = {
 
 
 @dataclasses.dataclass(frozen=True)
+class Pending:
+    """A merged submission that has no record yet on one leaderboard. What is not known is None."""
+    board: str
+    commit: str
+    dir: str            # the proof directory of the board
+    date: dt.date       # of the merge
+    state: str          # one of PENDING_STATES
+    entry: int | None
+    submitter: str | None
+    models: tuple | None
+    summary: str | None
+    pr: int | None
+    score: int | None   # the number the board is ranked by, as the judge reported it
+
+
+@dataclasses.dataclass(frozen=True)
 class Board:
-    """One leaderboard: its definition from content.toml and its records, in order."""
+    """One leaderboard: its definition from content.toml, its records, in order, and the merged
+    submissions that are not records yet (oldest first). Only the list of records counts:
+    the current record, the charts and the numbers of the board never take a pending one."""
     id: str
     conf: dict
     records: tuple
+    pending: tuple = ()
 
     def value(self, r: Record) -> int:
         return r.measure(self.conf["ranked"])
@@ -635,18 +655,79 @@ def derive_entries(records: list, order: list, times: dict) -> dict:
     return out
 
 
+PENDING_FILE = "pending.json"
+MAX_PENDING_BYTES = 256 * 1024
+MAX_PENDING = 10             # for each leaderboard
+PENDING_KEYS = ("board", "commit", "dir", "date", "state", "entry", "submitter", "models", "summary",
+                "pr", "score")
+PENDING_STATES = ("verifying", "failed", "merged")
+
+
+def load_pending(root: Path, site: dict, diag: Diagnostics) -> dict:
+    """{board: [Pending, ...]} from root/pending.json, which .github/scripts/fltci.py writes next to
+    the records (pending_entries): the submissions that the default branch holds on top of the
+    latest record of their board, oldest first. Empty if there is no such file. The text comes
+    from contestants and goes through the same checks as that of a record."""
+    path = root / PENDING_FILE
+    if not path.exists():
+        return {}
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_PENDING_BYTES:
+        raise BuildError("%s: not a regular file of at most %d bytes" % (path, MAX_PENDING_BYTES))
+    try:
+        data = json.loads(path.read_bytes().decode("utf-8"), object_pairs_hook=_no_duplicate_keys,
+                          parse_constant=_no_constants)
+    except (UnicodeDecodeError, ValueError, RecursionError) as err:
+        raise BuildError("%s: not valid JSON: %s" % (PENDING_FILE, err)) from None
+    c = _Checker(PENDING_FILE, diag)
+    listed = c.obj(data, ("pending",), "file")["pending"]
+    if not isinstance(listed, list):
+        c.fail("pending", "expected a list")
+    out: dict = {}
+    for i, item in enumerate(listed):
+        where = "pending[%d]" % i
+        p = c.obj(item, PENDING_KEYS, where)
+        board = c.pattern(p["board"], RE_BOARD_ID, where + ".board", "the id of a leaderboard")
+        try:
+            date = dt.date.fromisoformat(c.pattern(p["date"], RE_DATE, where + ".date", "a date YYYY-MM-DD"))
+        except ValueError:
+            c.fail(where + ".date", "%s is not a calendar date" % short(p["date"]))
+
+        def known(key, check):
+            return None if p[key] is None else check(p[key], "%s.%s" % (where, key))
+
+        models = p["models"]
+        if models is not None:
+            if not isinstance(models, list) or len(models) > MAX_MODELS:
+                c.fail(where + ".models", "expected a list of at most %d strings" % MAX_MODELS)
+            models = tuple(c.text(m, "%s.models[%d]" % (where, k), "model") for k, m in enumerate(models))
+        out.setdefault(board, []).append(Pending(
+            board=board, date=date, models=models,
+            commit=c.pattern(p["commit"], RE_COMMIT, where + ".commit", "a full commit id"),
+            dir=c.choice(p["dir"], site["proof_dirs"], where + ".dir"),
+            state=c.choice(p["state"], PENDING_STATES, where + ".state"),
+            entry=known("entry", lambda v, w: c.integer(v, w, 0, 10 ** 6 - 1)),
+            submitter=known("submitter", lambda v, w: c.text(v, w, "submitter")),
+            summary=known("summary", lambda v, w: c.text(v, w, "summary")),
+            pr=known("pr", lambda v, w: c.integer(v, w, 1, 10 ** 9)),
+            score=known("score", lambda v, w: c.integer(v, w, 1))))
+        if len(out[board]) > MAX_PENDING:
+            c.fail("pending", "more than %d for one leaderboard" % MAX_PENDING)
+    return out
+
+
 def load_records(root: Path, content: dict, diag: Diagnostics) -> list[Board]:
     """The leaderboards that have a directory under root, in the order of boards.order."""
     order = content["boards"]["order"]
     listed = ", ".join(b + "/" for b in order)
     if not root.is_dir():
         raise BuildError("%s: no such directory" % root)
-    stray = sorted(p.name for p in root.iterdir() if p.name.endswith(".json"))
+    stray = sorted(p.name for p in root.iterdir() if p.name.endswith(".json") and p.name != PENDING_FILE)
     if stray:
         raise BuildError("%s: records belong in the subdirectories of the leaderboards (%s), "
                          "but %s is here" % (root, listed, short(stray[0])))
     unknown = sorted(p.name for p in root.iterdir()
-                     if p.name not in order and p.name != PUBLISHED_FILE and not p.name.startswith("."))
+                     if p.name not in order and p.name not in (PUBLISHED_FILE, PENDING_FILE)
+                     and not p.name.startswith("."))
     if unknown:
         raise BuildError("%s: %s is not a leaderboard of content.toml (boards.order lists %s)"
                          % (root, short(unknown[0]), listed))
@@ -656,6 +737,10 @@ def load_records(root: Path, content: dict, diag: Diagnostics) -> list[Board]:
         raise BuildError("%s: no leaderboard has records (expected one or more of %s)"
                          % (root, listed))
     derived = derive_entries([r for _, records in loaded for r in records], order, read_published(root))
+    pending = load_pending(root, content["site"], diag)
+    for b in pending:
+        if b not in [name for name, _ in loaded]:
+            raise BuildError("%s: %s has no records" % (PENDING_FILE, b))
     boards = []
     for b, records in loaded:
         records = [r if r.entry is not None else dataclasses.replace(r, entry=derived[(b, r.n)])
@@ -668,7 +753,17 @@ def load_records(root: Path, content: dict, diag: Diagnostics) -> list[Board]:
                 raise BuildError("%s/%04d.json: entry: %d is already the entry of record %d of the "
                                  "board" % (b, r.n, r.entry, holder[r.entry]))
             holder[r.entry] = r.n
-        boards.append(Board(b, content["boards"][b], tuple(records)))
+        waiting = pending.get(b, [])
+        for p in waiting:
+            if p.entry is not None and p.entry in holder:
+                raise BuildError("%s: entry %d already has a record on %s, or is listed twice"
+                                 % (PENDING_FILE, p.entry, b))
+            holder[p.entry] = None
+            if p.score is not None and p.score >= records[-1].measure(content["boards"][b]["ranked"]):
+                raise BuildError("%s: %d is not below the current record of %s" % (PENDING_FILE, p.score, b))
+        if len([p for p in waiting if p.entry is None]) > 1:
+            raise BuildError("%s: two submissions to %s without an entry number" % (PENDING_FILE, b))
+        boards.append(Board(b, content["boards"][b], tuple(records), tuple(waiting)))
     return boards
 
 
@@ -1254,9 +1349,10 @@ def entry_name(r: Record, content: dict) -> Markup:
                 "labels.entry_name_labelled")
 
 
-def row_id(board: Board, r: Record) -> str:
-    """The id of a record's row in its board's table, by entry: main-17, tokens-17."""
-    return "%s-%d" % (board.id, r.entry)
+def row_id(board: Board, r: Record | Pending) -> str:
+    """The id of a record's row in its board's table, by entry: main-17, tokens-17. A submission
+    that is being verified has the id that its record will have."""
+    return "%s-%s" % (board.id, "pending" if r.entry is None else r.entry)
 
 
 def key_mark() -> Markup:
@@ -1287,6 +1383,33 @@ def render_links(board: Board, i: int, content: dict) -> Markup:
     return el("ul", {"class": "links"}, *items)
 
 
+def pending_mark(p: Pending, content: dict) -> Markup:
+    """The mark that keeps a submission without a record apart from the records: "being verified"."""
+    return el("span", {"class": "mark"}, content["labels"]["pending_" + p.state])
+
+
+def pending_who(p: Pending, content: dict) -> Markup:
+    L = content["labels"]
+    if p.submitter is None:
+        return el("span", {"class": "muted"}, L["missing"])
+    models = L["models_separator"].join(p.models or ())
+    return untrusted_name((" %s " % MIDDOT).join([p.submitter] + ([models] if models else [])))
+
+
+def render_pending_links(board: Board, p: Pending, content: dict) -> Markup:
+    """The links of a submission without a record, all to its commit: it has no release and no tag."""
+    L = content["labels"]
+    repo = content["site"]["repo_url"]
+    links = [(L["link_source"], "%s/tree/%s/%s" % (repo, p.commit, p.dir)),
+             (L["link_diff"], "%s/compare/%s...%s" % (repo, board.last.tag, p.commit))]
+    if p.pr is not None:
+        links.append(("%s #%d" % (L["link_pr"], p.pr), "%s/pull/%d" % (repo, p.pr)))
+    name = L["pending_" + p.state] if p.entry is None else "%s %d" % (L["entry_word"].lower(), p.entry)
+    return el("ul", {"class": "links"}, *[
+        el("li", None, el("a", {"href": url, "aria-label": "%s, %s" % (text, name)}, text))
+        for text, url in links])
+
+
 def render_checks(r: Record, content: dict) -> Markup:
     L = content["labels"]
     kernels = ", ".join("%s (%s)" % (k["name"], fmt_duration(k["seconds"]))
@@ -1301,7 +1424,8 @@ def render_table(board: Board, content: dict) -> Markup:
 
     Each row starts with its rank (1 for the current record) and its entry; then
     the ranked number, then the informational measures of the same proof ("also"
-    in content.toml, those that some record has)."""
+    in content.toml, those that some record has). A merged submission that has no record
+    yet comes before all of them, with a mark instead of a rank."""
     L = content["labels"]
     C = board.conf
     recs = board.records
@@ -1332,6 +1456,37 @@ def render_table(board: Board, content: dict) -> Markup:
         for key, text, is_num in columns]))
 
     bodies = []
+    none = el("span", {"class": "muted"}, L["missing"])
+    for p in reversed(board.pending):
+        iso = p.date.isoformat()
+        content_of = dict.fromkeys(("lines", "code", "modules", "also", "change", "pct", "models"), none)
+        content_of.update({
+            "rank": none,
+            "entry": none if p.entry is None else el("span", {"class": "entryno"}, p.entry),
+            "date": el("time", {"datetime": iso}, iso),
+            "score": cat(none if p.score is None else el("strong", None, board.fmt(p.score)), " ",
+                         pending_mark(p, content)),
+            "who": none if p.submitter is None else untrusted_name(p.submitter),
+            "links": render_pending_links(board, p, content),
+        })
+        if p.score is not None:
+            now = board.value(board.last)
+            content_of["change"] = cat(el("span", {"class": "d-abs"}, board.fmt(p.score - now)), " ",
+                                       el("span", {"class": "d-rel"}, board.change_pct(p.score - now, now)))
+            content_of["pct"] = board.pct(p.score, baseline) + "%"
+        if p.models is not None:
+            content_of["models"] = untrusted_name(L["models_separator"].join(p.models) or L["no_models"])
+        notes = [L["pending_%s_note" % p.state]] + ([L["pending_no_score"]] if p.score is None else [])
+        note_parts = [] if p.summary is None else [el("span", {"class": "summary u"}, p.summary), " "]
+        note_parts.append(el("span", {"class": "checks"}, " ".join(notes)))
+        bodies.append(el(
+            "tbody", {"class": "rec pending", "id": row_id(board, p), "role": "rowgroup"},
+            el("tr", {"class": "main", "role": "row"}, *[
+                cell(key, header, is_num, content_of[key], tag="th" if key == "entry" else "td")
+                for key, header, is_num in columns]),
+            el("tr", {"class": "note", "role": "row"},
+               el("td", {"colspan": len(columns), "role": "cell"},
+                  el("div", {"class": "note-inner"}, *note_parts)))))
     for i in range(len(recs) - 1, -1, -1):
         r = recs[i]
         iso = r.date.isoformat()
@@ -1387,7 +1542,8 @@ def render_table(board: Board, content: dict) -> Markup:
 
 
 def render_tiles(boards: list[Board], content: dict) -> Markup:
-    """One tile per leaderboard, all of equal weight: the current record at a glance."""
+    """One tile per leaderboard, all of equal weight: the current record at a glance, and under
+    it, apart from the record, a merged submission that is not a record yet."""
     L = content["labels"]
     tiles = []
     for b in boards:
@@ -1414,6 +1570,15 @@ def render_tiles(boards: list[Board], content: dict) -> Markup:
                 "labels.tile_record")),
             (L["fact_by"], untrusted_name(who_text(last, content))),
         ]
+        waiting = [el("p", {"class": "tile-pending"},
+                      pending_mark(p, content), " ",
+                      cat(el("strong", None, b.fmt(p.score)), " ") if p.score is not None else "",
+                      el("span", {"class": "tile-pending-by"},
+                         el("a", {"href": "#" + row_id(b, p)},
+                            L["entry_pending"] if p.entry is None else
+                            fill(esc(L["entry_name"]), {"n": p.entry}, "labels.entry_name")),
+                         " %s " % MIDDOT, pending_who(p, content)))
+                   for p in reversed(b.pending)]
         tiles.append(el(
             "li", {"class": "tile " + b.slot},
             el("h3", {"class": "tile-name"},
@@ -1423,7 +1588,8 @@ def render_tiles(boards: list[Board], content: dict) -> Markup:
                " ", el("span", {"class": "tile-unit"}, C["unit"])),
             meter,
             el("dl", {"class": "tile-facts"}, *[
-                el("div", None, el("dt", None, dt_), el("dd", None, dd_)) for dt_, dd_ in facts])))
+                el("div", None, el("dt", None, dt_), el("dd", None, dd_)) for dt_, dd_ in facts]),
+            *waiting))
     return el("ul", {"class": "tiles", "role": "list"}, *tiles)
 
 
@@ -1532,7 +1698,9 @@ CONTENT_SHAPE = {
         "chart_caption", "chart_caption_date", "axis_thousand", "axis_million",
         "overview_title", "overview_desc", "overview_desc_board", "overview_y_title",
         "overview_help", "toggle_label", "fact_reduction", "fact_record", "fact_by",
-        "tile_reduction", "tile_record", "months_short", "months_long"),
+        "tile_reduction", "tile_record", "entry_pending", "pending_verifying", "pending_failed",
+        "pending_merged", "pending_verifying_note", "pending_failed_note", "pending_merged_note",
+        "pending_no_score", "months_short", "months_long"),
     "html": (),
 }
 BOARD_TEXT_KEYS = ("name", "description", "unit", "unit_short", "chart_title",

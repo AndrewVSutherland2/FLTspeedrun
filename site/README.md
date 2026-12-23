@@ -36,11 +36,11 @@ records directory has one subdirectory per leaderboard, named by its id:
 The page shows every board of `boards.order` that has a directory, in that order, and leaves
 out the others: two boards today, three once `records/tokens/` exists. A directory that is not
 a board of `boards.order`, an empty board directory, or no board at all is an error, and so is
-a `.json` file directly in `records/`. (`pages.yml` builds once any board has a record, and
+a `.json` file directly in `records/` other than `pending.json`. (`page.yml` builds once any board has a record, and
 writes no directory for a board that has none.) `records/published.txt`, if present, gives the
 time at which the release of each record was created, one line `BOARD-NNNN TIME` each
 (`fltci.py records` writes it from the release listing); it is used only to number the records
-published without an entry number (below). Each board numbers its records from `0000` (its baseline) without gaps, and
+published without an entry number (below). `records/pending.json` is described below as well. Each board numbers its records from `0000` (its baseline) without gaps, and
 each is checked for strict improvement on its own ranked number. A record on one board need
 not be a record on another, but every record carries every measurement it has: the page ranks
 a board by its own number and shows the others as informational columns.
@@ -54,6 +54,21 @@ and descriptions. Each table starts with two columns, Rank (1 for the current re
 2, 3, ... down the history) and Entry. The record number remains in the release tags
 (`main-0019`, `tokens-0009`) and so in the source and diff links built from them. Two records
 of one board may not have the same entry.
+
+**Submissions that are being verified.** `records/pending.json`, if present, lists the submissions
+that are merged and have no record yet: `{"pending": [...]}`, for each board oldest first, each with
+the keys `board`, `commit`, `dir`, `date` (of the merge), `state`, `entry`, `submitter`, `models`,
+`summary`, `pr` and `score` (the ranked number, as the judge reported it before the merge). The last
+six may be null. `fltci.py records --pending` writes it, from the default branch, the releases and
+the runs of the record workflow, each time the page is built. `state` is `verifying` (a run is there
+to publish it), `failed` (that run ended without a record) or `merged` (no run is known), and the
+page says so in the words of `content.toml` (`pending_...`). Such a submission appears in two places
+only: under a dashed line at the foot of the tile of its board, and as the first row of its table,
+without a rank and without a link to a release. The number in the tile, the charts, the recent
+records, the board that is selected first and `records.json` know only records. Its row has the id
+that the row of its record will have (`#main-42`), so a link to it stays good. The text is
+untrusted and goes through the same checks as that of a record. An error in the file stops
+the build; `page.yml` then builds the page without it.
 
 The records published before entry numbers existed have no `entry` field. `derive_entries`
 gives them theirs, by the same rule as `derive_entries` in `.github/scripts/fltci.py` (the two

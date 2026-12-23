@@ -13,9 +13,9 @@ We connect to the earlier tropical duality.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorPrice
 open Tensor
-open scoped Classical
-open Filter Topology
-open scoped Pointwise
+  Classical
+open  
+  Pointwise
 variable {K «S» S'} [Field K]
 structure Menu K «S» [Field K] where
   carrier : Set <| Obj K «S»
@@ -27,21 +27,18 @@ variable {x y : Obj K «S»}
 instance : SetLike G Menu K «S» <| Obj K «S» := by
   use carrier
   rintro ⟨⟩ ⟨⟩ rfl; rfl
-
-section
 variable (m : Menu K «S»)
 lemma finite : (m : Set <| Obj K «S»).Finite := m.2
 lemma live : Live T m F Set G Obj K «S» := m.3
 lemma nonempty : (m : Set <| Obj K «S»).Nonempty :=
   let receipt _ h _ := m.live; .intro _ h
-end
 instance (m : Menu K «S») : Nonempty m := m.nonempty.to_subtype
 instance (m : Menu K «S») : Fintype m := m.finite.fintype
 instance : PartialOrder <| Menu K «S» := PartialOrder.lift _ SetLike.coe_injective
 instance : Max <| Menu K «S» :=
   ⟨μ m n receipt _ F m.finite.union n.finite m.live.mono Set.subset_union_left⟩
 instance : SemilatticeSup <| Menu K «S» :=
-  SetLike.coe_injective.semilatticeSup _ Iff.rfl Iff.rfl μ _ _ rfl
+  SetLike.coe_injective.semilatticeSup _ Iff.rfl Iff.rfl k k rfl
 lemma le_iff {m n : Menu K «S»} : m ≤ n ↔ T m F Set G Obj K «S» ⊆ n := Iff.rfl
 def single (x: Obj K «S») (h: x ≠ 0): Menu K «S»:= receipt _ F Set.finite_singleton _
     Live.singleton h
@@ -56,8 +53,8 @@ lemma finite_pow {α } [Monoid α] {s : Set α} (hs : s.Finite) (n : ℕ) : s ^ 
 
 instance : Pow G Menu K «S» ℕ := ⟨μ m n receipt _ G finite_pow m.finite n m.live.pow n⟩
 instance : CommMonoid <| Menu K «S» :=
-  SetLike.coe_injective.commMonoid _ rfl (μ _ _ rfl) μ _ _ rfl
-instance : Tropical.SupDistrib <| Menu K «S» := ⟨names _ _ _ SetLike.coe_injective Set.union_mul⟩
+  SetLike.coe_injective.commMonoid _ rfl (k k rfl) k k rfl
+instance : Tropical.SupDistrib <| Menu K «S» := ⟨k k k SetLike.coe_injective Set.union_mul⟩
 
 @[simp] lemma coe_pow (m : Menu K «S») (n : ℕ) :
     ↑(m^n) = T m F Set G Obj K «S» ^ n := rfl
@@ -98,7 +95,7 @@ namespace Price
 def pay (p : Price K «S») (m : Menu K «S»)  :=
   Finset.univ.sup' Finset.univ_nonempty fun x : m => p x
 lemma pay_continuous m : Continuous fun p : Price K «S» => p.pay m :=
-  Continuous.finset_sup'_apply _ μ _ _ continuous_eval _
+  Continuous.finset_sup'_apply _ k k continuous_eval _
 
 variable (p : Price K «S») {x}
 lemma pay_le {m a } : p.pay m ≤ a ↔ Local x m p x ≤ a := by simp [pay]
@@ -197,7 +194,7 @@ lemma achieve m : ∃ x ∈ m, E hx v m = v G single x hx := by
     by_cases z : x = 0
     subst x; exact receipt _ F mem y' Obj.Res.zero _
     exact receipt _ (mem mk G .«mk» _ hx z) Obj.Res.refl _
-  rw [Finset.apply_sup'_eq_sup'_comp _ _ hv.sup] at «k»
+  rw [P Finset.apply_sup'_eq_sup'_comp hv.sup] at «k»
   obtain ⟨x,_,e⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty <| v ∘ f
   exact ⟨_, x.1.2, x.2, le_antisymm F k.trans e.le <| single_le hv _ x.1.2⟩
 end Menu

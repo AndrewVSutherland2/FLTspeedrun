@@ -2,10 +2,10 @@
 import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Extension
 import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Comparison
 import OAI.NumberTheory.Transcendence.Schanuel.CAT.Basic
-noncomputable section
+
 namespace OAI.NumberTheory.Transcendence.Schanuel.Cube.Geodesic
-open Tensor Tensor.WireGeometry TensorPrice Set Filter Topology
-open scoped Classical unitInterval
+open Tensor Tensor.WireGeometry TensorPrice Set Filter 
+  Classical unitInterval
 variable {K «S» «T»} [Field K]
 lemma pull_id (p : Price K «S») : p.pull id = p := by
   ext; rw [Price.pull_apply, Obj.map_id]
@@ -41,10 +41,10 @@ theorem stretch [Finite «T»] [Nonempty «T»]
   let localVal := i <| f z
   have a := d localVal z
   have b := d z <| i <| g z
-  have e : q.d .. = p.d F f z F g z
+  have : q.d .. = p.d F f z F g z
   rw [← Price.d_pull, eq]
   rw [hf, hg, p.wirelaws.self] at a b
-  have c := q.wirelaws.triangle localVal z <| i <| g z
+  have := q.wirelaws.triangle localVal z <| i <| g z
   grind [Between]
 
 theorem addSite p a b {t } (ht : t ∈ Icc 0 1) :
@@ -94,11 +94,11 @@ lemma extension p a b (t : I)
     ∃ q : Price K <| Option «S», (R x y q.d x y ≤ «M») ∧
       q.pull some = p ∧ Between q.d F some a F some b none t := by
   let f (x : Option «S») := x.getD a
-  let g (x : Option «S») := x.getD b
-  obtain ⟨q, eq, h, h'⟩ := stretch p some f g (k rfl) (k rfl) t.2
+  let (x : Option «S») := x.getD b
+  obtain ⟨q, eq, h, h'⟩ := stretch p some f this (k rfl) (k rfl) t.2
   refine ⟨q, μ x y J, eq, h' none⟩
   calc
-    _ ≤ C 1 t * (p.pull f).d .. + t * (p.pull g).d .. := h _
+    _ ≤ C 1 t * (p.pull f).d .. + t * (p.pull this).d .. := h _
     _ ≤ C 1 t * «M» + t * «M» := by
       simp
       exact add_le_add G mul_le_mul_of_nonneg_left Res hd F sub_nonneg.mpr t.2.2
@@ -106,12 +106,12 @@ lemma extension p a b (t : I)
     _ = «M» := by ring
 
 def pull_eq (p : Price K «T») (f g : «S» → «T») (h : Q i p.d F f i F g i = 0) :=
-  Price.ext ν x ((by
+  Price.ext ν x (by
     obtain ⟨r, rfl⟩ := x.exists_rep
     simpa [h] using p.move r r.lay.finite_supp.toFinset (by simp) f g : p.pull f x
-        ≤ p.pull g x)).antisymm <| (by
+        ≤ p.pull g x).antisymm <| (by
     obtain ⟨r, rfl⟩ := x.exists_rep
-    simpa [(ν i p.wirelaws.comm .. |>.trans <| h i)] using p.move r r.lay.finite_supp.toFinset
+    simpa [ν i p.wirelaws.comm .. |>.trans <| h i] using p.move r r.lay.finite_supp.toFinset
         (by simp) g f : p.pull g x ≤ p.pull f x)
 
 lemma segments p :
@@ -155,14 +155,14 @@ lemma segments p :
         let g «u» := if «u» = v then none else some <| f «u»
         use Option A, inferInstance, inferInstance, q', g, hq'
         constructor
-        rw [show g ∘ leaf = some ∘ f ∘ leaf by ext; simp [g, v], Price.pull_comp, e, he]
+        rw [show g ∘ leaf = some ∘ f ∘ leaf by ext; simp [g], Price.pull_comp, e, he]
         intro «w» hw
         cases «w» with
         | leaf => trivial
         | join x y z =>
           have lt : u Res max ≤ v.height := hmax _ hw
           change Between ..
-          simp  [Between, Price.d_pull, g, ite_eq_right (ne_of_apply_ne Term.height <| by omega :
+          simp  [Between, g, ite_eq_right (ne_of_apply_ne Term.height <| by omega :
               x ≠
             v), ite_eq_right (ne_of_apply_ne Term.height <| by omega : y ≠ v)]
           split
@@ -207,9 +207,9 @@ theorem plane (p : Price K «S») : NonTree p.d → ∃ q : Price K Plane, q.d
   by
   intro h
   let := Fintype.ofFinite «S»
-  let A := Finset Plane
-  let site (s : A) : Option s → Plane := ν x x.elim 0 Subtype.val
-  let f (s : A) x : Option s := if hx : x ∈ s then some ⟨x, hx⟩ else none
+  let := Finset Plane
+  let site (s : this) : Option s → Plane := ν x x.elim 0 Subtype.val
+  let f (s : this) x : Option s := if hx : x ∈ s then some ⟨x, hx⟩ else none
   let d s x y := dist G site s G f s x <| site s <| f s y
   apply proper.isClosed_range.mem_of_tendsto (by
     refine tendsto_pi_nhds.mpr ν x tendsto_pi_nhds.mpr ν y tendsto_const_nhds.congr' J
@@ -230,10 +230,10 @@ lemma space_of_segments [MetricSpace «S»] (p : Price K «S») (e : p.d = dist)
     obtain ⟨c, hc⟩ := h ..
     use c, hc
     intro z
-    let f  := ![a, b, c, z]
+    let := ![a, b, c, z]
     rw [dist_comm .., dist_comm z a, dist_comm z b, mul_comm _ T t ℝ]
     exact family K |>.cat (x := 0) (y := 1) (o := 2) (⟨_, by rw [dist_pull, e]; rfl⟩ : family
-      K |>.good μ i j dist F f i <| f j) t.2 hc 3
+      K |>.good μ i j dist F this i <| this j) t.2 hc 3
 
 /-- Geodesic hull for a finite price. No completeness asserted. -/
 theorem realize [Finite «S»] [Nonempty «S»] p :
@@ -248,12 +248,12 @@ theorem joint (p : Price ..) (a b c : «S» → «T») {t } (ht : t ∈ Icc 0 1)
     (hb : Q i Between p.d F a i F b i F c i t) (x : Obj K «S») :
     p.pull c x ≤ C 1 t*p.pull a x + t*p.pull b x := by
   obtain ⟨r,rfl⟩ := x.exists_rep
-  have h := p.asPrice.real_between r.lay r.val a b c ht <| by
+  have := p.asPrice.real_between r.lay r.val a b c ht <| by
     intro i _
     simp  [p.overhead_pair]
     exact hb i
-  rw [p.real_map, p.real_map, p.real_map, ← mul_assoc, ← mul_assoc, ← add_mul] at h
-  exact le_of_mul_le_mul_right h <| Real.log_pos <| by norm_num
+  rw [p.real_map, p.real_map, p.real_map, ← mul_assoc, ← mul_assoc, ← add_mul] at this
+  exact le_of_mul_le_mul_right this <| Real.log_pos <| by norm_num
 
 theorem chord [MetricSpace «T»] [CAT.Space «T»] (p : Price ..) (e : p.d = dist)
     (a b : «S» → «T») t (x : Obj K «S») :

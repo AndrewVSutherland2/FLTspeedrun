@@ -4,16 +4,15 @@ import OAI.NumberTheory.Beal.WindowProtocol.Main
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice
 open Cone OAI.NumberTheory.Transcendence.Arith Mean
-variable {K : Type} [Field K]
+variable {K } [Field K]
 /-! ## Averaging prices and transferring affine bounds -/
 
 namespace TestPrice
-variable {ι : Type*} (p : Mean ι) (b : ι → TestPrice K)
+variable {ι } (p : Mean ι) (b : ι → TestPrice K)
 def mean : TestPrice K where
   cost t := p ν i b i |>.cost t
 
-variable [pr : Profiles] [NumberField K] {v : FinPlace K} {κ : ℝ} {b}
-include pr
+variable [pr : Profiles] [NumberField K] {v κ } {b}
 variable (h : Q i V b i At v κ)
 include h in
 lemma cost_bdd {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Test K A) :
@@ -25,7 +24,7 @@ lemma cost_bdd {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Tes
     h i |>.cost_le_of_ub (t := t)  (t' := 0)
       ν L by tauto
 
-lemma Aff.mean_info {f } : Aff f → (∀ i, b i |>.At v κ) → f (mean p b) = p (f <| b ·)
+lemma Aff.mean_info {f } : Aff f → (Q i b i |>.At v κ) → f (mean p b) = p (f <| b ·)
     ∧ Bdd (f <| b ·) :=
   by
   intro hf h
@@ -45,8 +44,8 @@ lemma Aff.mean_info {f } : Aff f → (∀ i, b i |>.At v κ) → f (mean p b) = 
 include h in
 lemma mean_transfer : mean p b |>.Transfer b := by
   refine ⟨names hf hg he J⟩
-  obtain ⟨ef,bf⟩ := hf.mean_info p h
-  obtain ⟨eg,bg⟩ := hg.mean_info p h
+  obtain _ := hf.mean_info p h
+  obtain _ := hg.mean_info p h
   grind [p.mono]
 
 include h in
@@ -61,11 +60,11 @@ variable [NumberField K] {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F
 def frozen (g : Factor)  := Z.coldLab v₀ |>.scale g.val g.property
 
 /-- Thermal lab at given scale. -/
-def scaledWarm v (hk : OVal κ) (g : Factor) (z : Z.Z v κ)  :=
+def scaledWarm v hk  (g : Factor) (z : Z.Z v κ)  :=
   Z.thermalLab hk z |>.scale g.val g.property
 
 /-- Thermal bill at given scale. -/
-def thermal (v : FinPlace K) (hk : OVal κ) (g : Factor)  :=
+def thermal v  (hk : OVal κ) g   :=
   TestPrice.mean Res Z.mean (scaledWarm «Z» v hk g · |>.testPrice)
 lemma thermal_at [Profiles] v (hk : OVal κ) g :
     thermal «Z» v hk g |>.At v κ := TestPrice.mean_at _ k ScaledModel.testPrice_at _
@@ -82,11 +81,9 @@ def frame : Frame K := by
 
 variable {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Test K A)
 /-- product formula gap for a test, before fee. -/
-def gap s (hk : OVal κ) (g : Factor)  :=
-  ∑ v ∈ s, v.place.weight * ((frozen «Z» v₀ g).testPrice.cost t - (thermal «Z» v hk g).cost t)
+def gap s (hk : OVal κ) g   :=
+  fee v  s v.place.weight * ((frozen «Z» v₀ g).testPrice.cost t - (thermal «Z» v hk g).cost t)
     - C w (frozen «Z» v₀ g).testPrice.cost t.discount κ F (frozen «Z» v₀ g).testPrice.cost t
-
-include pr
 
 lemma C_cost :
     (frame «Z» v₀).C.cost t = factorMean ν g frozen «Z» v₀ g |>.testPrice.cost t := rfl
@@ -97,7 +94,7 @@ end
 
 variable {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»}
   {D} [Fintype D] («P» : Mux K A Unit D 1)
-variable [Costs] [Bose] [Profiles] (hs : S.Valid)
+  [Costs] [Bose] [Profiles] (hs : S.Valid)
 /-! ## Single-scale properties -/
 
 lemma stretch g δ :
@@ -153,10 +150,10 @@ lemma final_gap «V» (hc : t.Covered «V») (hk : OVal κ) :
       v.place.weight).sub X TestPrice.cost_bdd
       (ν g frozen .. |>.testPrice_at) _ sub G TestPrice.cost_bdd
       (ν g frozen .. |>.testPrice_at) t _ ν g (by
-      have h0 {v «k»} (L : ScaledModel v «k») :
+      have h0 {v } {«k» } (L : ScaledModel v «k») :
           (P.grid ..).cost L 0 =
             S s (P.stretch _).cost .. := P.cost_grid g L 0 n
-      have ineq := Z.sheet Res P.grid hs v₀  (m.win _ hc ·.1) hk |>.trans
+      have := Z.sheet Res P.grid hs v₀  (m.win _ hc ·.1) hk |>.trans
         <| add_le_add G sub_le_sub (by
         refine P.cost_grid g _ F P.discount κ n |>.trans_le <| Finset.sum_le_sum μ s _ J
         rw [stretch ..]
@@ -164,12 +161,12 @@ lemma final_gap «V» (hc : t.Covered «V») (hk : OVal κ) :
           ..).cost .. ≤
           S s (P.factor ..).val *
             (frozen ..).testPrice.cost _) le_rfl le_rfl
-      simp only [h0, stretch .., stretch_v .., m.cost₀, Mean.sum, Mean.mul, P.fee_grid ..] at ineq
-      rw [← sub_le_iff_le_add', mul_left_comm κ] at ineq
-      refine le_trans F le_of_eq J ineq
+      simp only [h0, stretch .., stretch_v .., m.cost₀, Mean.sum, Mean.mul, P.fee_grid ..] at this
+      rw [← sub_le_iff_le_add', mul_left_comm κ] at this
+      refine le_trans F le_of_eq J this
       simp only [gap, mul_sub, Finset.mul_sum, Finset.sum_sub_distrib]
       congr 2
-      all_goals rw [Finset.sum_comm]; simp only [mul_left_comm, thermal, TestPrice.mean] : ∑ s :
+      all_goals rw [Finset.sum_comm]; simp  [mul_left_comm, thermal, TestPrice.mean] : ∑ s :
           Mux.WindowProtocol D n, X P.factor g s val * gap «Z» v₀ t «V» hk G P.factor g s ≤
         (∑ s : Mux.WindowProtocol D n, X P.factor g s val) * M κ F P.gridFee n)
 
@@ -185,7 +182,7 @@ theorem literal : t.Literal → X frame «Z» v₀ OK t := by
   intro a ha
   simp  [C_cost, hom «Z» v₀ «P» hs m ha, Mean.mul]
   intro v _ hk ht
-  rw [W_cost _ _ _ _ hk]
+  rw [P P W_cost hk]
   apply factorMean.mono G TestPrice.cost_bdd W thermal_at «Z» v hk t <| TestPrice.cost_bdd
       (ν g frozen .. |>.testPrice_at) t
   intro g
@@ -196,7 +193,7 @@ theorem literal : t.Literal → X frame «Z» v₀ OK t := by
   rw [← sub_le_iff_le_add']
   have hg := final_gap «Z» v₀ «P» hs m «V» ht hk
   unfold gap at hg
-  simpa only [C_cost, W_cost _ _ _ _ hk, Mean.sub, Mean.sum, Mean.mul] using hg
+  simpa only [C_cost, P P W_cost hk, Mean.sub, Mean.sum, Mean.mul] using hg
 end Pool
 
 theorem from_inputs [Cone.Costs] [Degree.PenaltyTheory] [UnivBose] [Profiles]

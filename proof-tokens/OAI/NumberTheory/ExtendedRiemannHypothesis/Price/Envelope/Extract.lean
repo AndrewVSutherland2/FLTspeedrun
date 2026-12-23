@@ -15,7 +15,6 @@ individual ratios are bounded above and their weighted sum is nearly sharp.
 Compactness gives equality at every coordinate in the list, and then at
 all coordinates. Each new extraction preserves the earlier equalities.
 -/
-
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Envelope
 open Filter Topology
 variable {«M»} [CommMonoid «M»] {p q : «M» → ℝ}
@@ -97,21 +96,21 @@ lemma step x :
     <| zero_lt_one.trans_le <| hu.symm.le.trans <| hr 1
   suffices goal : ∃ q ∈ slice p, Q y q M x y = m * q y by
     obtain ⟨q,hq,e⟩ := goal
-    have eq  := by simpa [hq.2] using e 1
+    have := by simpa [hq.2] using e 1
     use q, hq
     constructor
-    rwa [eq]
+    rwa [this]
     intro b h
-    rw [eq] at h
+    rw [this] at h
     obtain ⟨a,⟨r,ho,hr,g⟩,ha⟩ := exists_lt_of_csInf_lt ne h
     have pos  := le_csInf ne lo |>.trans_lt h
-    have na  := lo ⟨r,ho,hr,g⟩
+    have := lo ⟨r,ho,hr,g⟩
     have bd n : r (x^n) ≤ a^n * r 1
     induction n with
     | zero
     | succ n ih =>
-      simpa [pow_succ',mul_assoc] using g _ |>.trans <| mul_le_mul_of_nonneg_left ih na
-    filter_upwards [(tendsto_pow_atTop_nhds_zero_of_lt_one G div_nonneg na pos.le
+      simpa [pow_succ',mul_assoc] using g _ |>.trans <| mul_le_mul_of_nonneg_left ih this
+    filter_upwards [(tendsto_pow_atTop_nhds_zero_of_lt_one G div_nonneg this pos.le
       <| div_lt_one pos |>.mpr ha).mul_const _ |>.eventually <| gt_mem_nhds (by simp : 0 * r 1 < 1)]
         with n h
     rw [div_pow, div_mul_eq_mul_div, div_lt_one <| pow_pos pos n] at h
@@ -135,7 +134,7 @@ lemma step x :
       (μ y _ hn _ |>.trans <| hr _) <| Finset.mem_insert_self 1 s
   obtain ⟨z,hz⟩ := not_forall.mp ν h sub_lt_self m he |>.not_ge <| csInf_le ⟨0,lo⟩ ⟨«T»,by
     intro I _ c d «u» v h
-    simp only [«T», Finset.mul_sum]
+    simp  [«T», Finset.mul_sum]
     rw [Finset.sum_comm ]
     simp_rw [mul_comm .., mul_comm _ <| v _]
     exact Finset.sum_le_sum μ y _ ho.shift y c d «u» v h,hT,h⟩
@@ -149,34 +148,34 @@ lemma step x :
   simp [«T», ← mul_assoc, e] at hz
   refine ⟨ν t r M t z / r z, mk J by simp [pos.ne'], J, J⟩
   intro I _ c d «u» v h
-  simp only [← mul_div_assoc, ← Finset.sum_div]
+  simp  [← mul_div_assoc, ← Finset.sum_div]
   exact div_le_div_of_nonneg_right (ho.shift z c d «u» v h) pos.le
   intro
   simp  [← mul_div_assoc, mul_assoc]
   exact div_le_div_of_nonneg_right F V g _ trans G mul_le_mul_of_nonneg_right ha.le G ho.nonneg hn
       _ pos.le
-  simp only [← Finset.sum_div, ← mul_div_assoc]
+  simp  [← Finset.sum_div, ← mul_div_assoc]
   apply div_le_div_of_nonneg_right _ pos.le
   simpa [mul_left_comm x, mul_assoc] using le_of_not_ge hz
 
   choose! r hr hle hge using approx
   let l := Ultrafilter.of <| 𝓝[>] T 0 ℝ
-  have hl : T l F Filter ℝ ≤ 𝓝[>] 0 := Ultrafilter.of_le _
-  have hp : ∀ᶠ ε : ℝ in l, OVal ε := hl self_mem_nhdsWithin
-  have h0 := tendsto_id'.mpr <| hl.trans nhdsWithin_le_nhds
+  have : T l F Filter ℝ ≤ 𝓝[>] 0 := Ultrafilter.of_le _
+  have hp : ∀ᶠ ε : ℝ in l, OVal ε := this self_mem_nhdsWithin
+  have h0 := tendsto_id'.mpr <| this.trans nhdsWithin_le_nhds
   obtain ⟨q,hq,h⟩ := compact hn hb |>.ultrafilter_le_nhds F l.map r
     <| le_principal_iff.mpr <| hp.mono hr
   have tq := tendsto_pi_nhds.mp <| h
   have up y  := by
     simpa using le_of_tendsto_of_tendsto F tq _ w V h0.const_add m mul tq y
       <| hp.mono μ ε he hle ε he y
-  have low  := by
+  have := by
     simpa using le_of_tendsto_of_tendsto
       (h0.const_sub m |>.mul <| tendsto_finsetSum Y μ y _ tq y)
       (tendsto_finsetSum Y μ y _ tq _) <| hp.mono hge
-  rw [Finset.mul_sum] at low
+  rw [Finset.mul_sum] at this
   use q, hq, Set.mem_iInter₂.mpr μ y hy (Finset.sum_eq_sum_iff_of_le  μ y _ up y).mp
-    G le_antisymm (Finset.sum_le_sum μ y _ up y) low y <| Finset.mem_insert_of_mem hy
+    G le_antisymm (Finset.sum_le_sum μ y _ up y) this y <| Finset.mem_insert_of_mem hy
 
 lemma inherit_eq {x a } (h : OrbitCone p q)
     (e : Q z p M x z = a * p z) y : q M x y = a * q y := by
@@ -219,11 +218,11 @@ theorem extract x :
              simp
   | insert y s _ ih =>
     obtain ⟨r,⟨hr,h1⟩,old⟩ := ih
-    have pr : OrbitCone .. := hq'.trans hr
-    obtain ⟨«u»,⟨h,h1⟩,new,_⟩ := step F pr.nonneg hn h1 F bound pr y
+    have : OrbitCone .. := hq'.trans hr
+    obtain ⟨«u»,⟨h,h1⟩,new,_⟩ := step F this.nonneg hn h1 F bound this y
     use «u», mk G OrbitCone.trans hr h h1, Set.mem_iInter₂.mpr μ z hz J
     rcases Finset.mem_insert.mp hz with rfl|hz
     assumption
-    have f := inherit_eq h <| Set.mem_iInter₂.mp old z hz
+    have := inherit_eq h <| Set.mem_iInter₂.mp old z hz
     intro
-    rw [f,(by simpa [h1] using f 1 : )]
+    rw [this,(by simpa [h1] using this 1 : )]

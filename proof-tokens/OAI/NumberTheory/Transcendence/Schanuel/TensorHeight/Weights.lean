@@ -6,13 +6,9 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Duality
 /-!
 # Grouping words and restricting to nonnegative weights
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 open Tensor TensorPrice
-open scoped Classical
 open Filter Multiplicative
-set_option maxHeartbeats 50000
 abbrev GradedTensor K «S» [Field K] := (Multiplicative ℕ × Obj K «S») × Multiplicative ℤ
 
 variable {K «S»} [Field K] {I}
@@ -39,40 +35,38 @@ def issues: F Submonoid G GradedTensor K «S» → ℕ → WeightTest K «S»:= 
   «M»
 
 variable [NumberField K] [Places K]
-section
-variable («P» : WeightedPrices K «S» I) (b : I → ℝ)
+variable («P» : WeightedPrices K «S» I) (b )
 def reserve (s : Set <| GradedTensor K «S»)  := Submonoid.closure <| s ∩ P.bank b
-def Cashable (a δ : ℝ)
+def Cashable a δ 
     (t : Multiplicative ℕ × Obj K «S») s c  :=
-  let n := toAdd t.1
-  HasSpanBound t.2 B M n a B M n δ  c B M n δ  c <| issues W reserve «P» b s n
-end
+  let := toAdd t.1
+  HasSpanBound t.2 B M this a B M this δ  c B M this δ  c <| issues W reserve «P» b s this
 
 lemma batch («P» : WeightedPrices K «S» I) b a δ :
     Batch <| Cashable «P» b a δ where
   mono h hs le := by
-    apply h.mono _ _ names _ _ hx Submonoid.closure_mono G Set.inter_subset_inter_left _ hs hx
+    apply P h.mono names _ _ hx Submonoid.closure_mono G Set.inter_subset_inter_left _ hs hx
     gcongr
     gcongr
   one := by
-    simp  [Cashable, Prod.snd_one, Prod.fst_one, toAdd_one, Nat.cast_zero, zero_mul, add_zero]
+    simp  [Cashable]
     exact HasSpanBound.one <| Submonoid.one_mem _
   mul hx hy := by
-    simp  [Cashable, Prod.snd_mul, Prod.fst_mul, toAdd_mul, Nat.cast_add, add_mul]
+    simp  [Cashable, add_mul]
     rw [add_add_add_comm <| _*δ, add_add_add_comm _]
     exact hx.mul hy fun _ _ _ _ hr hs _ => Submonoid.mul_mem _ hr hs
 
 variable {«P» : WeightedPrices K «S» I} {b : I → ℝ} {a δ}
-lemma cash {n : ℕ} {x : Obj K «S»} {e c : ℝ} : OVal n → HasSpanBound x B M n a e e (P.within
+lemma cash {n : ℕ} {x } {e c } : OVal n → HasSpanBound x B M n a e e (P.within
     (n * b ·)) → e ≤ n*δ + c → E s s.Finite ∧ Cashable «P» b a δ (ofAdd n, x) s c :=
   by
   intro hn h le
-  have key : ∀ᶠ s : Finset G GradedTensor K «S» in atTop,
+  have : ∀ᶠ s : Finset G GradedTensor K «S» in atTop,
       HasSpanBound x B M n a e e G issues W reserve «P» b s n := by
     refine h.finite_mono fun y j _ hy => J
     filter_upwards [eventually_finset_mem_atTop <| issue n y j] with s hs
     exact Submonoid.subset_closure ⟨hs, hy, (hn.ne' · |>.elim)⟩
-  obtain ⟨s, hs⟩ := key.exists
+  obtain ⟨s, hs⟩ := this.exists
   exact receipt s s.finite_toSet hs.mono G add_le_add_right le _ le k k id
 
 variable [Finite «S»] {A : Alpha ..} (hf : A.Finite) (hb : R n x (n,x) ∈ A → PowerBound «P» x
@@ -148,7 +142,7 @@ theorem redeem (r : Raw ..) {c ε } : OVal c → OVal ε → a + ε/2 + c + 2 * 
   intro t
   apply Tests.ticket
   rw [show ε*n = ε/2*n + ε/2*n by ring]
-  apply t _ _ _ rfl |>.trans
+  apply P t _ rfl |>.trans
   intro «w» hw
   refine (stock n _ hw _ «w» rfl |>.exit (by linarith  )
     G mul_nonneg hc.le F Nat.cast_nonneg n J
@@ -156,5 +150,5 @@ theorem redeem (r : Raw ..) {c ε } : OVal c → OVal ε → a + ε/2 + c + 2 * 
     Set.Subset.rfl le_rfl J
   rw [bits_fun, Nat.card_fin]
   linarith  [mul_nonpos_of_nonneg_of_nonpos F Nat.cast_nonneg n room,
-    h2, bits_nonneg <| LocalIndex K]
-  linarith  [h2, bits_nonneg <| LocalIndex K]
+     bits_nonneg <| LocalIndex K]
+  linarith  [ bits_nonneg <| LocalIndex K]

@@ -4,12 +4,12 @@ at d8a83e95f278. Apache-2.0. ShortFLT9 modifies the proof to retain only the squ
 and exploit the stronger order hypotheses available in Fermat's equation.
 -/
 import OAI.NumberTheory.Beal.Cyclic.FiberGlobal
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.Cyclic.Fiber
 open Real Shape
 lemma expense_two : expense ≤ 2.283 := by
-  have h := log_le_sub_one_of_pos <| show OVal 4.001 / eK 2 by norm_num
-  rw [log_div (by positivity) <| by positivity, log_pow] at h
+  have := log_le_sub_one_of_pos <| show OVal 4.001 / eK 2 by norm_num
+  rw [log_div (by positivity) <| by positivity, log_pow] at this
   norm_num [expense, budget, q]
   grind [log_two_lt_d9]
 
@@ -41,7 +41,7 @@ theorem fermat_bound (global : Global Shape.Local)
     {a b c}: OVal a → OVal b → (a^m |>.Coprime <| b^m) → c^m = a^m + b^m → 5 ≤ m → c^m < eK 75 := by
   have auxLemma p U {«k» } (h : «k» ≤ m) :
     «ν» p (U^m) = 0 ∨ «k» ≤ «ν» p (U^m)
-  simp only [«ν», Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+  simp only [«ν», Nat.factorization_pow, Finsupp.smul_apply]
   by_cases h0 : U.factorization p.val = 0
   simp_all
   exact .inr <| Nat.cast_le.mpr <| h.trans <| Nat.le_mul_of_pos_right _ <| Nat.pos_of_ne_zero h0
@@ -53,11 +53,11 @@ theorem fermat_bound (global : Global Shape.Local)
   have hu : OVal U := pow_pos ha _
   have hv : OVal «V» := pow_pos hb _
   change «T» = U + «V» at eq
-  have top : log (√U + √«V») ≤ (log 2 + log «T»)/2
+  have : log (√U + √«V») ≤ (log 2 + log «T»)/2
   rw [← log_mul (by norm_num) <| by positivity, ← log_sqrt <| by positivity, eq, Nat.cast_add]
   apply log_le_log _ <| le_sqrt_of_sq_le ..
   positivity
-  linarith only [sq_nonneg <| √U - √«V»,
+  linarith  [sq_nonneg <| √U - √«V»,
     sq_sqrt <| Nat.cast_nonneg U, sq_sqrt <| Nat.cast_nonneg «V»]
   let «X» : ℤ := U
   let Y  := - T «V» ℤ
@@ -70,30 +70,30 @@ theorem fermat_bound (global : Global Shape.Local)
     simp at h
     exact_mod_cast h
   have net := HasPrimeSum.factorization «T» |>.const_mul 0.5507 |>.sub HasPrimeSum.two
-  have estimate : 0.5507 * log «T» ≤ (log 2 + log «T»)/2 + expense
+  have : 0.5507 * log «T» ≤ (log 2 + log «T»)/2 + expense
   rw [expense, ← add_assoc, ← add_assoc, ← sub_le_iff_le_add, ← net.eq]
   refine global «X» Y q _ _ (by omega) (by omega) one_lt_q le_rfl net.fin J J
-    <| by linarith only [low, log_two_gt_d9]
-  have norm (z : ℤ) : ‖ T z ℂ‖ = z.natAbs
+    <| by linarith  [low, log_two_gt_d9]
+  have (z : ℤ) : ‖ T z ℂ‖ = z.natAbs
   simp
-  rwa [norm, norm, absY]
+  rwa [this, this, absY]
   intro p
-  have h4 : 4 ≤ m
+  have : 4 ≤ m
   omega
   have inp : Input T «X» F PadicAlgCl p.val Y <| 0.5507 * «ν» p «T»
-  refine .«mk» (pays_int p hu absX <| auxLemma p a h4) (pays_int p hv absY <| auxLemma p b h4)
+  refine .«mk» (pays_int p hu absX <| auxLemma p a this) (pays_int p hv absY <| auxLemma p b this)
     (ν_min p hu hv h) J W auxLemma p c hm rfl
   rw [← Int.cast_sub,(by simp [«X»,Y, eq] : «X» - Y = «T»), «ν», Nat.factorization_def _ p.property]
   exact .natCast (by omega : OVal «T»).ne'
   use inp.primitive, ν r inp.gain <| by
     have h := le_sqrt_of_sq_le <| show 1.38563^2 ≤ 2 * M cap 4 5  C 2  cap 4 5 by norm_num
     simp at h
-    have hp := mul_le_mul (by
+    have := mul_le_mul (by
       apply pow_le_pow_iff_left₀ (by norm_num) (by positivity) (by decide : 4 ≠ 0) |>.mp
       rw [← exp_nat_mul, show (4:) * (-cap F log 2  2/2) = -log 2 by ring,
           exp_neg, exp_log <| by norm_num]
       norm_num : 0.84089 ≤ exp _) h (by norm_num) <| by positivity
-    simp only [unitGain, score, weightLog, q, ite_true, Bool.false_eq_true, ite_false,
-      neg_zero, zero_div, exp_zero, one_mul, mul_one]
+    simp  [unitGain, score, weightLog, q, ite_true, 
+      neg_zero, zero_div, exp_zero, one_mul]
     grind
   grind [expense_two, log_two_gt_d9]

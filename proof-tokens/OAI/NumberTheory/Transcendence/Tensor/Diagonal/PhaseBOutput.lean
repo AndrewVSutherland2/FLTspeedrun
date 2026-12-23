@@ -32,18 +32,14 @@ theorem total_at {«X» «C» : Type} (q : «X» → «C» → ℤ) m c :
 
 namespace Stage
 variable {s} {A : Starter s} («E» : Stage A)
-section
-variable (r : E.Row)
+variable (r )
 def post :=
   if E.Anchor <| E.tile r then postAt (E.packet r).1 (E.packet r).2.val else 0
 def unitCharge : ℤ :=
   if E.Anchor <| E.tile r then 1 else 0
-end
-section
 variable (t : E.Tile)
 def «fee» := E.kit t.1 |>.charge t.2
 def score := E.kit t.1 |>.wt t.2
-end
 def mix r d a := E.fee F E.tile r d + a * E.post r A.hot
 abbrev aggregate := Jobs.aggregate E.emit
 
@@ -52,7 +48,7 @@ theorem total_post c :
     Jobs.total (E.post · c) G E.aggregate p v = A.net p c := by
   rw [← total_at, aggregate, Jobs.aggregate, map_sum]
   refine congrFun (Finset.sum_congr rfl μ j _ J) c
-  exact E.anchor_sum _ _ ν a postAt a.1 a.2.val
+  exact P E.anchor_sum ν a postAt a.1 a.2.val
 
 theorem total_unit : Jobs.total E.unitCharge G E.aggregate p v = Capsule.volume p := by
   rw [aggregate, Jobs.aggregate, map_sum, Nat.cast_sum]
@@ -65,17 +61,17 @@ theorem total_blend d a :
       E.cost p v d + a * A.temperature p := by
   unfold mix
   rw [Starter.temperature, ← E.total_post p v, ← (by
-    rw [aggregate, Jobs.aggregate, map_sum]
-    simp only [Jobs.total_apply, emit, Multiset.map_map]
+    rw [aggregate, Jobs.aggregate]
+    simp  [Jobs.total_apply, emit]
     rfl : Jobs.total (E.fee <| E.tile ·) Res E.aggregate = E.cost p v), total_at]
-  simp [Jobs.total_apply, Multiset.sum_map_add, Multiset.sum_map_mul_left]
+  simp [Jobs.total_apply,  Multiset.sum_map_mul_left]
 
 /-! ### The soup -/
 
 local instance colorFinite : Finite E.Color := Set.finite_range _
 abbrev Small := Option E.C.D
 abbrev Coord := A.Public ⊕ E.Small ⊕ A.Key ⊕ A.Worker × E.Local
-def tax (r : E.Row) (d : E.Small)  :=
+def tax r  (d : E.Small)  :=
   d.elim F E.unitCharge r ν a E.mix r a <| E.gate.slope a
 def offset (d : E.Small)  := - d.elim T F quota s ℤ E.gate.limit
 def perKey r := postAt F E.key r <| E.root <| E.tile r
@@ -120,7 +116,7 @@ theorem charges_iff x m :
       Q «u» Jobs.total (E.perWorker · «u») m ≤ 0 := by
   change (Q c Jobs.total E.output.charge m c + _ ≤ _) ↔ _
   simp_rw [total_at]
-  simp only [Coord, Sum.forall, Sum.elim_inl, Sum.elim_inr, sum_once, Pi.zero_apply,
+  simp only [ Sum.forall, Sum.elim_inl, Sum.elim_inr, sum_once, Pi.zero_apply,
     Finset.sum_const_zero, add_zero]
   rfl
 
@@ -137,12 +133,12 @@ theorem key_job «k» j t :
   rw [← E.structural j t |>.2]
   have key_eq a : E.key G E.decorate j a = j.key := rfl
   by_cases hk : «k» = j.key <;>
-    simp [roots, Jobs.total_apply, perKey, postAt_apply, emit, key_eq, hk]
+    simp [ Jobs.total_apply, perKey, postAt_apply, emit, key_eq, hk]
 
 theorem key_checks :
     (Q «k» Jobs.total (E.perKey · «k») G E.aggregate p v ≤ 1) ↔
       Jobs.Distinct Capsule.key p := by
-  simp only [aggregate, Jobs.aggregate, map_sum, key_job, ← Finset.sum_filter,
+  simp only [ Jobs.aggregate, map_sum, key_job, ← Finset.sum_filter,
     Finset.sum_const, nsmul_eq_mul, mul_one, Nat.cast_le_one,
     Finset.card_le_one_iff, Finset.mem_filter, Finset.mem_univ, true_and]
   use names h _ _ h _ rfl, fun h _ _ _ e f => h <| e.symm.trans f
@@ -154,16 +150,16 @@ theorem aggregate_exponent : E.output.exponent G E.aggregate p v = E.exponent p 
 
 /-- Reassembly, exactly. -/
 theorem value_eq x : E.output.val x = E.value x := by
-  refine (E.faithful.tally _ _ _ E.Accept J
+  refine (P E.faithful.tally _ E.Accept J
     (fun p h _ _ e => h.distinct <| congrArg Prod.fst e)
     names p hd v (by
-      have auxLemma x (hd : Jobs.Distinct A.worker p) :
+      have auxLemma x _ :
         E.ChargesOK x G E.aggregate p v ↔ A.Allowed x p ∧ E.Accept p v
       rw [charges_iff, key_checks]
-      simp only [Small, Option.forall, tax, offset, Option.elim_none, Option.elim_some,
+      simp only [ Option.forall, tax, offset, Option.elim_none, Option.elim_some,
         total_unit, total_blend, ← sub_eq_add_neg, sub_nonpos, Int.ofNat_le]
       simp_rw [total_post]
-      use fun ⟨a, .intro vol h, d, _⟩ => .intro ⟨d, vol, a⟩ h, fun mk hp h =>
+      use ν ⟨a, .intro vol h, d, _⟩  .intro ⟨d, vol, a⟩ h, fun mk hp h =>
         ⟨hp.admits, .intro hp.volume h, hp.distinct, by
           intro «u»
           rcases «u» with ⟨«w», c⟩
@@ -171,7 +167,7 @@ theorem value_eq x : E.output.val x = E.value x := by
           by_cases h : ∃ j : p, A.worker j.val = «w»
           obtain ⟨j, rfl⟩ := h
           simpa [E.faithful.read hd] using E.good_emit ..
-          rw [E.faithful.read_miss _ _ _ <| not_exists.mp h, map_zero]⟩
+          rw [P E.faithful.read_miss _ <| not_exists.mp h, map_zero]⟩
       use ν hv auxLemma x hd |>.mp hv.charges
       intro h
       obtain ⟨hs, hl, hu⟩ := E.bounds h.1 h.2
@@ -184,7 +180,7 @@ theorem value_eq x : E.output.val x = E.value x := by
   intro m h «w» hne
   obtain ⟨_, _, hk, hw⟩ := E.charges_iff .. |>.mp h.charges
   have hLocal : E.roots W Jobs.fiber E.tag m «w» ≤ Jobs.total (E.perKey · «w».1) m
-  simp  [roots, Jobs.total_apply, Jobs.fiber_apply, sum_filter_post, perKey, postAt_apply]
+  simp  [ Jobs.total_apply, Jobs.fiber_apply, sum_filter_post, perKey, postAt_apply]
   apply Multiset.sum_map_le_sum_map
   intro r _
   split
@@ -216,7 +212,7 @@ budget, but they interact simply with the local fields.
 
 open Codec
 section
-variable (s : Scale)
+variable (s )
 abbrev «w» := s.B 30000
 
 end
@@ -295,7 +291,7 @@ theorem mix_fast d {a } : |a| ≤ 1 → Digits F «w» s E.rowCodec.src (s.B <| 
   have h r : (E.mix r d a).natAbs ≤ 2 ^ s.B (10^270)
   apply Int.natAbs_add_le .. |>.trans
   diag_bound s [hf <| E.tile r, hm r]
-  use ((E.any_amount (E.fee · d)).add (Digits.const («k» := 0) a |>.mul (E.post_emits.eval <|
+  use (E.any_amount (E.fee · d)|>.add (Digits.const («k» := 0) a |>.mul (E.post_emits.eval <|
     Easy.const («k» := 0) A.hot) _ hm) _ h).mono J
   diag_bound s [A.public_fast.len_le]
 
@@ -303,7 +299,7 @@ theorem tax_emits : tiny E.Small |>.Emits F «w» s E.rowCodec.src (s.B <| 10^30
   let := Fintype.ofFinite E.Small
   refine .dense J J J
   rintro (_ | d)
-  exact (E.any_amount (if E.Anchor · then 1 else 0)).mono <| s.B_pos _
+  exact E.any_amount (if E.Anchor · then 1 else 0)|>.mono <| s.B_pos _
   exact (E.mix_fast d <| E.C.slope d).1
   rintro r (_ | d)
   change V E.unitCharge r natAbs ≤ _
@@ -323,21 +319,21 @@ theorem ballot_emits :
     tiny _ |>.Emits F «w» s E.rowCodec.src (s.B <| 10^250) E.ballot := by
   refine .dense J J <| by diag_bound s [query_card (s := s)]
   intro q
-  let f (p : E.Tile × Bool) :=
+  let (p : E.Tile × Bool) :=
     (if E.position p.1 = some q.1 then vote q.2 <| E.tileBit p.1 else 0)
       - if E.Anchor p.1 then vote q.2 p.2 else 0
   refine V E.tile_easy.prod F easy_bool_iff.mpr W A.word_easy E.key_easy E.packet_easy q.1
-      gate_digits J f |>.mono J
+      gate_digits J this |>.mono J
   rw [len_prod, len_bool]; diag_bound s [E.tile_fast.len_le]
   rw [Nat.mul_zero]; diag_bound s
   intro r q
-  apply le_trans _ <| Nat.one_le_pow _ _ <| by decide
+  apply le_trans _ <| P Nat.one_le_pow <| by decide
   unfold ballot vote
   split_ifs <;> decide
 
 theorem check_emits : E.localCodec.Emits F «w» s E.rowCodec.src (s.B <| 10^260) E.check := by
-  apply ((emits_socketCharge
-    (ν p E.any_tile (E.socket · p)) le_rfl).sumElim <| by
+  apply (emits_socketCharge
+    (ν p E.any_tile (E.socket · p)) le_rfl|>.sumElim <| by
       apply V E.ballot_emits.tag w V E.any_tile E.address mono s.B_pos _ congr
       simp_all [token]).mono
   diag_bound s
@@ -359,7 +355,7 @@ theorem once_emits {«X» } [Finite «X»] {c : Codec «X»} f : (Q x V f x natA
 theorem fast : E.output.FastB := by
   let localVal' := «w» s
   have auxLemma :
-    workerCodec A |>.prod E.localCodec |>.Emits localVal' E.rowCodec.src (s.B <| 10^260) E.perWorker
+    workerCodec A |>.prod E.localCodec |>.Emits localVal' E.rowCodec.src _ E.perWorker
   apply (E.check_emits.tag («u» := E.tag)
     <| V E.key_easy.prod F E.any_tile Sigma.fst mono <| s.B_pos _).congr
   simp_all [perWorker]
@@ -368,10 +364,10 @@ theorem fast : E.output.FastB := by
       A.data.key,
       E.coordCodec,
       by
-        have h := Easy.id («w» := localVal') («k» := 0) E.rawCodec
+        have := Easy.id («w» := localVal') («k» := 0) E.rawCodec
         apply ((A.data.key_fast.widen widen |>.prod E.tile_fast |>.prod <| A.packet_fast.widen
-          widen).subtype <| h.fst.snd.gate_test E.tile_len E.Anchor |>.not.imp
-        <| h.snd.eq_const A.blank).mono
+          widen).subtype <| this.fst.snd.gate_test E.tile_len E.Anchor |>.not.imp
+        <| this.snd.eq_const A.blank).mono
         rw [Nat.mul_zero]; diag_bound s [A.packet_fast.len_le],
       A.data.key_fast.widen widen |>.mono <| by diag_bound s,
       by
@@ -400,7 +396,7 @@ theorem fast : E.output.FastB := by
       by
         let localVal := 2 ^ s.B (10^200)
         have hp x : V A.offsets x natAbs ≤ localVal
-        rcases x with (_ | (_ | _))
+        rcases x with _ | _| _
         rw [Starter.offsets, extra, Int.natAbs_neg, Int.natAbs_natCast]
         diag_bound s [A.small.cap]
         rw [Starter.offsets, extra, Int.natAbs_neg, Int.natAbs_natCast]

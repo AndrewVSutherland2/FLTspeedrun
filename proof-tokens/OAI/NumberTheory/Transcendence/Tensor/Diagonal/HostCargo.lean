@@ -63,13 +63,10 @@ def threshold : Addr s → Bool
   | .inr _ => false
 
 def limit (d : Addr s) : ℤ := threshold d |>.toNat
-
-section
 variable (l : Letter s)
-def charge (d : Addr s)  := postAt l.addr l.amt.val d
+def charge d   := postAt l.addr l.amt.val d
 
 theorem charge_eq_zero {d} (h : d ≠ l.addr) : charge l d = 0 := ite_eq_right h
-end
 
 /-- Our global condition on a collection of letter blocks. -/
 def Fits (x : s.pid → Block F ch s F Letter s)  := Q d S p S i charge G x p i d ≤ limit d
@@ -83,7 +80,7 @@ instance : LinearOrder <| Letter s :=
       <| amtCodec s |>.encNat.injective h1.2
 
 theorem addr_middle {l m n : Letter s} : l ≤ m → m ≤ n → l.addr = n.addr → l.addr = m.addr :=
-  names hl hn e addrCodec s |>.encNat.injective <| le_antisymm W Prod.Lex.monotone_fst _ _ hl
+  names hl hn e addrCodec s |>.encNat.injective <| le_antisymm F P Prod.Lex.monotone_fst hl
     <| e ▸ Prod.Lex.monotone_fst _ _ hn
 end Letter
 
@@ -126,17 +123,17 @@ theorem total_at_cut {i} (hc : Cut i F a i <| a <| prev i) :
   split at hj
   omega
   next hi =>
-    have hp : V prev i val = i.val - 1 := ite_eq_right hi
+    have : V prev i val = i.val - 1 := ite_eq_right hi
     exact hc.resolve_left hi (Letter.addr_middle (ha <| show V prev i val ≤ i.val by omega)
       (ha <| show i.val ≤ j.val by omega) e).symm
 
 theorem steps_iff (z : Block ..) :
     (Q i Step i (a i, z i) (a <| prev i, z <| prev i)) ↔
       z = running a ∧ Q d S i charge F a i d ≤ limit d := by
-  have auxLemma (ha : Monotone a) i :
+  have auxLemma _ i :
     X running a i val = (a i).amt.val +
       if Cut i F a i <| a <| prev i then 0 else X running a F prev i val
-  have auxLemma (l : Letter s) : charge l l.addr = l.amt.val
+  have auxLemma l  : charge l l.addr = l.amt.val
   simp [charge, postAt_apply]
   dsimp  [running]
   rw [Finset.Iic_eq_cons_Iio, Finset.sum_cons, auxLemma]
@@ -151,7 +148,7 @@ theorem steps_iff (z : Block ..) :
     refine Finset.sum_eq_zero μ j hj charge_eq_zero _ ν e hc.resolve_left hi J
     exact e.trans <| Letter.addr_middle w ha Finset.mem_Iic.mp hj
       (ha <| show V prev i val ≤ i.val by omega) e.symm
-  next hn => simp  [not_or, not_not, Cut] at hn; rw [hn.2]
+  next hn => simp  [ Cut] at hn; rw [hn.2]
   constructor
   intro h
   have e : z = running a
@@ -165,9 +162,9 @@ theorem steps_iff (z : Block ..) :
     rfl
     next hn =>
       have hi : i.val ≠ 0 := (hn <| Or.inl ·)
-      let localVal := prev i
-      have hp : localVal.val = i.val - 1 := ite_eq_right hi
-      rw [ih _ <| show localVal.val < i.val by omega]
+      let := prev i
+      have hp : this.val = i.val - 1 := ite_eq_right hi
+      rw [ih _ <| show this.val < i.val by omega]
   use e
   subst z
   intro d
@@ -204,11 +201,10 @@ abbrev certCodec s : Codec <| Cert s :=
 def bundle : V sortNet s Trace → AccBlock s → Block F ch s F Bundle s :=
   names t z i (sortNet s |>.last t i, z i)
 def Check (p : s.pid) (x : CargoBlock s) (v : Dir s → Cert s)  :=
-  let y := bundle (v none).1 (v none).2.1
+  let := bundle (v none).1 (v none).2.1
   V sortNet s Check p x (v · |>.1) ∧
-  V shiftNet s Check p y (ν d (v d).2.2) ∧
-  Q i Step W slot s _ (p, i) F y i <| shiftNet s |>.last (v none).2.2 i
-
+  V shiftNet s Check p this (ν d (v d).2.2) ∧
+  Q i Step W slot s _ (p, i) F this i <| shiftNet s |>.last (v none).2.2 i
 variable (x : s.pid → CargoBlock s)
 def sorted := sortNet s |>.output <| flatten s _ x
 def totals := flatten .. |>.symm <| running <| sorted x
@@ -238,15 +234,15 @@ theorem pass_iff z :
 theorem check_iff v : (Q p Check p F x p <| star v p) ↔ v = cert x ∧ Fits x := by
   constructor
   intro h
-  have ht := (sortNet s |>.check_iff x (v · |>.1)).mp (h · |>.1)
-  let z p := (v p).2.1
+  have ht := sortNet s |>.check_iff x (v · |>.1)|>.mp (h · |>.1)
+  let z p := v p|>.2.1
   have ey p : bundle _ _ = message x z p :=
     congrArg (bundle · _) <| congrFun ht p
   have hu := (shiftNet s |>.check_iff _ ν p (v p).2.2).mp
     ν p ey p ▸ (h p).2.1
   obtain ⟨ez, hf⟩ := pass_iff .. |>.mp μ p i by
     rw [← hu, ← ey]
-    exact (h p).2.2 i
+    exact h p|>.2.2 i
   rw [ez] at hu
   use funext ν p Prod.ext G congrFun ht p <| Prod.ext G congrFun ez p <| congrFun hu p
   rintro ⟨rfl, hf⟩ p
@@ -319,7 +315,7 @@ theorem test_letter_le {f g }: V letterCodec s Easy «w» «S» 1 f → V letter
   intro a
   change _ ↔ V f a rank ≤ V g a rank
   rw [Prod.Lex.le_iff]
-  simp  [Letter.rank, ofLex_toLex, EmbeddingLike.apply_eq_iff_eq]
+  simp  [Letter.rank]
   rfl
 
 variable {p}
@@ -355,11 +351,11 @@ theorem test {x : σ → CargoBlock s} {v : σ → Dir s → Cert s} : s.pidCode
     F x a <| v a :=
   by
   intro hp hx hv
-  have hy  :=
+  have :=
     easy_pi_iff.mpr ν i (hv none |>.fst.apply <| Fin.last _).apply i |>.prod
         <| hv none |>.snd.fst.apply i
-  have hstep i := test_step hp F hy.apply i F (hv none |>.snd.snd.apply <| Fin.last _).apply i i
+  have hstep i := test_step hp F this.apply i F (hv none |>.snd.snd.apply <| Fin.last _).apply i i
   apply (sortNet s |>.test
     (sorter_quick hp k k test_letter_le) hx (hv · |>.fst) |>.and <| shiftNet s |>.test
-    G shift_quick hp F bundleCodec s hy (hv · |>.snd.snd) |>.and <| test_all_fin hstep).mono
+    G shift_quick hp F bundleCodec s this (hv · |>.snd.snd) |>.and <| test_all_fin hstep).mono
   diag_bound s [sort_depth s, sh_depth s, fast_letter s «w» |>.len_le, fast_bundle s «w» |>.len_le]

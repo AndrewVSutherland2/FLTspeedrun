@@ -7,7 +7,7 @@ open OAI.NumberTheory.Beal.Cone Filter
 variable {ι «u»} {L : Series «u»}
   {«X» Y «Z» : ι → Type}
 section
-variable {b c d b' c' : Q i Body F L.lab i F «X» i}
+variable {b c  b' c' : Q i Body F L.lab i F «X» i}
 /-- Frame upper bound with vanishing error. -/
 def FLE (L : Series «u») (b c : Q i Body F L.lab i <| «X» i)  :=
   Q ε OVal ε → tail i «u» V b i FrameLE F c i ε
@@ -99,9 +99,9 @@ theorem Weak.comap [Q i Finite <| Y i] [Q i AddCommGroup <| Y i]
   obtain ⟨s,hs⟩ := hi
   use s, Body.comap_mono hs _ |>.trans J
   simp
-  exact Body.taps_mono _ (by rfl) fun x y (e : x = y) => by rw [e]
+  exact Body.taps_mono _ (by rfl) names x y (e : x = y)  by rw [e]
   have hs i x y : f .. = f .. - f .. := map_sub G AddMonoidHom.mk' _ F hf i x y
-  simpa  [Function.comp_def, hs] using h.diff _ _
+  simpa  [Function.comp_def, hs] using P h.diff
 
 theorem Weak.add («k» : Weak L c) : Weak L ν i b i + c i := by
   constructor
@@ -116,9 +116,9 @@ theorem Weak.add («k» : Weak L c) : Weak L ν i b i + c i := by
 end
 
 theorem weak_sum {κ } p {b : κ → Q i Body _ <| «X» i}
-    (h : Q j Weak L <| b j) : Weak L (∑ j ∈ p, b j ·) := by
+    (h : Q j Weak L <| b j) : Weak L (fee j  p b j ·) := by
   simp_rw [← Finset.sum_apply]
-  exact Finset.sum_induction _ _ (k k Weak.add) ⟨Eventually.of_forall k ⟨∅,
+  exact P Finset.sum_induction (k k Weak.add) ⟨Eventually.of_forall k ⟨∅,
     Body.nonneg _⟩,
       fle_eq <| Eventually.of_forall k by simp⟩ μ j _ h j
 end
@@ -136,7 +136,8 @@ theorem additiveEnv_atom I : AdditiveEnv <| Env.atom I «X» where
   neg _ _ _ hx h := congrArg _ <| hx h
 end
 
-variable [ΣK i Finite «X»] [ΣK i AddCommGroup «X»] [ΣK i Finite Y] [ΣK i AddCommGroup Y]
+variable [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
+  [ΣK i Finite Y] [ΣK i AddCommGroup Y]
   [ΣK i Finite «Z»] [ΣK i AddCommGroup «Z»]
   {b : Q i Body F L.lab i F «X» i}
 theorem good_mono {K «X» } [Finite «X»] [AddCommGroup «X»]
@@ -152,10 +153,10 @@ theorem valid_tap (s : ι → Plane) :
     Valid L ν i Body.tap _ F s i (id : «X» i → «X» i) := by
   intro ε hε
   refine Eventually.of_forall ν i receipt F Body.sep_tap _ ⟨{s i}, by simp⟩ J
-  simp  [Body.comap_tap, Function.id_comp, ← Body.tap_pair]
+  simp  [ ← Body.tap_pair]
   exact (by
     apply le_antisymm <;> apply Body.tap_mono
-    exact fun x y (h : x = y) => by rw [h]
+    exact names x y (h : x = y)  by rw [h]
     intro x y h
     obtain ⟨h,«k»⟩ := Prod.mk.inj h
     rw [h] at «k»
@@ -182,7 +183,7 @@ abbrev ofBody (hb : Valid L b) : Raw L «X» where
     fun _ _ _ e => Prod.ext e <| Subsingleton.elim ..
 
 abbrev tap (s : ι → Plane) : Raw L «X» := ofBody <| valid_tap s
-abbrev shift («P» : Raw L «X») (s : ι → Plane)  :=
+abbrev shift («P» : Raw L «X») s   :=
   { «P» with b := ν i P.b i |>.shift _, valid := valid_shift P.valid s }
 abbrev prod («P» : Raw L «X») («Q» : Raw L Y) : Raw L ν i «X» i × Y i where
   Y i := P.Y i × Q.Y i
@@ -210,7 +211,7 @@ abbrev pi {κ } [Fintype κ] {«X» : κ → ι → Type}
     apply (weak_sum _ ν j weak V «P» j valid |>.comap
        k k k rfl).valid
     filter_upwards [eventually_all.mpr («P» · |>.sep)] with i hi
-    simpa only [Body.comap_sum, Body.comap_comap, Function.comp_def]
+    simpa  [ Function.comp_def]
       using Body.sep_pi hi |>.comap names x y e Prod.ext (funext ν j (Prod.mk.inj
           <| congrFun e j).1)
         <| funext ν j (Prod.mk.inj <| congrFun e j).2

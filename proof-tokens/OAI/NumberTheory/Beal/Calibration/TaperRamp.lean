@@ -5,46 +5,40 @@ namespace OAI.NumberTheory.Beal.Calibration.Taper
 variable {q}
 /-- Depth to try to reach for a leaf. -/
 def ramp (H : ℝ) (i : Fin q)  := H - H / q * i.val
-
-section
-variable (a : Angle) (H : ℝ) (i : Fin q)
+variable (a : Angle) (H ) (i : Fin q)
 /-- Depth received in output first jet. -/
 def top₁ := C 1 a.η / 2 * B H G ramp H i
 
 /-- Depth received in output second jet. -/
 def top₂ := C 1 a.η / 2 * ramp H i
-end
-
-section
 variable (a : Angle) (D : Band)
 /-- Two-leaf charge at batch index i. -/
-def charge (e H «M» : ℝ) (i : Fin q)  :=
+def charge e H «M»  (i : Fin q)  :=
   e * 2 * V a.leaf D len * max C G ramp H i «M» 0
 
 /-- Two-jet rebate at index i (conservatively: subtract both layer capacities
 through depth d, even if reporting a negative rebate). -/
-def rebate (e H d : ℝ) (i : Fin q)  :=
+def rebate e H d  (i : Fin q)  :=
   e * D.len * (top₁ a H i + top₂ a H i - 2 * d)
 
 /-- Error bound for taper account. -/
-def waste (e H «M» : ℝ) (q : ℕ)  :=
+def waste e H «M»  (q : ℕ)  :=
   e * B M D.len (H / q / 2 + «M»^2 / H + 2 * a.η * H) M M 6 a.η H
-end
 
 variable {H}
 theorem ramp_nonneg (h : OVal H) (i : Fin q) : Z ramp H i := by
-  have hq : OVal T q ℝ := Nat.cast_pos.mpr <| Fin.pos i
+  have : OVal T q ℝ := Nat.cast_pos.mpr <| Fin.pos i
   rw [ramp, sub_nonneg]
   exact mul_le_mul_of_nonneg_left F Nat.cast_le.mpr i.isLt.le
-    X div_pos h hq le |>.trans_eq <| div_mul_cancel₀ H hq.ne'
+    X div_pos h this le |>.trans_eq <| div_mul_cancel₀ H this.ne'
 
 theorem ramp_le (h : OVal H) (i : Fin q) : ramp H i ≤ H := by
   apply sub_le_self
   positivity
 theorem tops a (h : OVal H) (i : Fin q) :
     Z top₂ a H i ∧ top₂ a H i ≤ top₁ a H i ∧ top₁ a H i ≤ H := by
-  have hl := ramp_nonneg h i
-  have hm : Z 1 - a.η
+  have := ramp_nonneg h i
+  have : Z 1 - a.η
   linarith [a.small]
   unfold top₁ top₂
   constructor
@@ -59,9 +53,9 @@ theorem tops_feed a : OVal H → i.val + j.val = k.val → top₁ a H «k» ≤ 
     + ramp H j) ∧
     top₂ a H «k» ≤ C 1 a.η / 2 * min G ramp H i G ramp H j := by
   intro h hk
-  have eq : ramp H i + ramp H j = H + ramp H «k»
+  have : ramp H i + ramp H j = H + ramp H «k»
   rw [ramp, ramp, ramp, ← hk, Nat.cast_add]; ring
-  rw [eq]
+  rw [this]
   use le_rfl, mul_le_mul_of_nonneg_left
     (le_min (by linarith [ramp_le h j]) <| by linarith [ramp_le h i]) <| by linarith [a.small]
 
@@ -69,9 +63,9 @@ theorem tops_wrap a : i.val + j.val = k.val + q → top₂ a H «k» ≤ C 1 a.�
     + ramp H j) :=
   by
   intro hk
-  have pq : OVal T q ℝ := Nat.cast_pos.mpr <| Fin.pos i
+  have : OVal T q ℝ := Nat.cast_pos.mpr <| Fin.pos i
   rw [top₂, (by
-    have hk' : i.val + j.val = T k.val ℝ + q
+    have : i.val + j.val = T k.val ℝ + q
     exact_mod_cast hk
     grind [ramp] : ramp .. + ramp .. = ramp H «k»)]
 
@@ -92,8 +86,8 @@ theorem ramp_account a D (h : OVal H) (hq : OVal q) {«M» e }
     (hM : Z «M») (he : Z e) d :
     ∑ i : Fin q, (charge a D e H «M» i - rebate a D e H d i) ≤
       q * (waste a D e H «M» q - 2 * e * D.len * C «M» d) := by
-  have hη := a.pos
-  have hD := D.len_pos
+  have := a.pos
+  have := D.len_pos
   calc
     _ ≤ S i B M M e D.len B C Res ramp cap H 2 M 2 G max C «M» Res ramp 0 C M e B M M M D.len 2
         a.η H M M 6 a.η H M M M 2 e D.len C «M» d:= by
@@ -113,7 +107,7 @@ theorem ramp_account a D (h : OVal H) (hq : OVal q) {«M» e }
       linear_combination e * D.len * (by
         let «u» := H / q
         let f («k» : ℕ) := quad H «M» <| H - «u» * «k»
-        have hends : f q - f 0 ≤ «M»^2
+        have : f q - f 0 ≤ «M»^2
         simp [f, quad, show «u» * q = H from div_mul_cancel₀ _ <| by positivity, max_eq_left hM]
         let localVal := «u»/2
         calc
@@ -121,7 +115,7 @@ theorem ramp_account a D (h : OVal H) (hq : OVal q) {«M» e }
             apply Finset.sum_le_sum
             intro i _
             simpa [f, ramp, mul_add, sub_sub] using quad_step «M» Res ramp <| by positivity
-          _ = q * localVal + (f q - f 0) / «u» := by
+          _ = q * localVal + _ / «u» := by
             rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
               nsmul_eq_mul, ← Finset.sum_div, Fin.sum_univ_eq_sum_range ν «k» f u «k» - f «k»,
               Finset.sum_range_sub]

@@ -5,18 +5,15 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Basic
 /-!
 # Local expansions and bounds on the span of tensors
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
-open Tensor TensorPrice Arith NumberField
-open scoped Classical
-set_option maxHeartbeats 50000
+open Tensor TensorPrice  NumberField
+  Classical
 variable {K «S» «X» Y} [Field K] [NumberField K] [Places K] [Fintype «X»] [Fintype Y]
 /-- Payout eligibility (on a tensor and an integer weight). -/
 abbrev WeightTest K «S» [Field K] := Obj K «S» → ℤ → Prop
 
 section
-variable (L : Layout «S» «X») (v : «X» → K) (a b : ℝ) («W» : WeightTest K «S»)
+variable (L ) (v : «X» → K) (a b : ℝ) («W» : WeightTest K «S»)
 /-- Local decompositions with mass at most `a` and at most `2^b` terms. -/
 def LocalExpansion :=
   IntegralEntries v ∧ E «u» tax «u» ≤ a ∧
@@ -38,11 +35,11 @@ def SpanBound :=
 end
 
 /-- The span bound holds for every representative. -/
-def HasSpanBound (r : Obj K «S») (a b : ℝ) («W» : WeightTest K «S»)  :=
+def HasSpanBound (r : Obj K «S») a b «W»   :=
   ∀ ⦃«X»⦄ [Fintype «X»] L (v : «X» → K),
     X Raw.of L v obj = r → SpanBound L v a b «W»
 
-variable {L : Layout «S» «X»} {«M»} {v : «X» → K} {z : Y → K}
+variable {L : Layout «S» «X»} {«M» v } {z : Y → K}
   {a b a' b' : ℝ} {«W» W' W'' : WeightTest K «S»}
 namespace LocalExpansion
 theorem mono : LocalExpansion L v a b «W» → a ≤ a' → b ≤ b' → (R r j «W» r j → W' r j) →
@@ -79,7 +76,7 @@ theorem prod : LocalExpansion L v a b «W» → LocalExpansion «M» z a' b' W' 
   simpa [add_add_add_comm] using (g _).1.prod (g' _).1
   intro hn
   change (Raw.of ..).obj * (Raw.of ..).obj ≠ 0 at hn
-  exact hw _ _ _ _ (g _ |>.2 <| left_ne_zero_of_mul hn) (g' _ |>.2 <| right_ne_zero_of_mul hn) hn
+  exact P P hw (g _ |>.2 <| left_ne_zero_of_mul hn) (g' _ |>.2 <| right_ne_zero_of_mul hn) hn
 
 theorem comap (h : LocalExpansion L v a b «W») (e : Y ≃ «X») : M.Local L e → LocalExpansion «M»
     (v ∘ e) a b «W» :=
@@ -101,11 +98,11 @@ theorem zero : SpanBound L 0 a b «W» :=
 theorem liquid : SpanBound L v a b «W» → HasSpanBound X Raw.of L v obj a b «W» := by
   intro h Y _ «M» z eq
   rcases Raw.obj_eq.mp eq with ⟨e, he, hz⟩|⟨hz, _⟩
-  exact (show z = v ∘ e from funext hz).symm ▸ (by
+  exact (show z = v ∘ e from funext hz).symm ▸ by
     obtain ⟨I, tI, hi, c, y, f, g⟩ := h
     use I, tI, hi, c, (y · ∘ e), k f _
     intro i
-    exact bits_congr e ▸ g i |>.comap e he)
+    exact bits_congr e ▸ g i |>.comap e he
   exact (show z = 0 from hz).symm ▸ zero
 end SpanBound
 
@@ -150,12 +147,10 @@ theorem mul : HasSpanBound x a b «W» → HasSpanBound y a' b' W' → (∀ r j 
   positivity
   positivity
   rw [tmul_apply, e, e', Finset.sum_mul, Fintype.sum_prod_type]
-  simp [tmul_apply, Finset.mul_sum, mul_mul_mul_comm]
+  simp [ Finset.mul_sum, mul_mul_mul_comm]
   simpa [bits_prod, add_add_add_comm] using g _ |>.prod F g' _ hw
   exact hLocal.liquid
 end HasSpanBound
-
-section -- LocalFinite
 open Filter
 variable {I} {«V» : I → WeightTest K «S»} {l}
 /-- Payout eligibility is only needed for finitely many payouts. -/
@@ -178,9 +173,6 @@ theorem HasSpanBound.finite_mono {x } : HasSpanBound x a b «W» → (R r j r �
   obtain ⟨«J», tJ, hi, c, y, e, g⟩ := h r.lay r.val rfl
   filter_upwards [eventually_all.mpr ν j g j |>.finite_mono ew] with i gi
   exact SpanBound.liquid   ⟨«J», tJ, hi, c, y, e, gi⟩
-end -- LocalFinite
-
--- DiskExit
 variable {c A}
 lemma count_union {I «Z»: Type} [Fintype I] [DecidableEq «Z»] («R»: I →
     Finset «Z»): Fintype.card I ≤
@@ -208,7 +200,7 @@ theorem LocalExpansion.exit : LocalExpansion L v a b «W» → Z b → Z c → a
   intro f hf hz
   have hf'  := (hf · inferInstance |>.1)
   have eq t : S x f x * v x = S i S x f x * «w» t i x
-  simpa only [e t, Finset.mul_sum] using Finset.sum_comm
+  simpa  [e t, Finset.mul_sum] using Finset.sum_comm
   have hterm t i : S x f x * «w» t i x = 0 ∨ LocalBound t G «w» t i F «u» t
   rcases lt_or_ge G j t i 0 with h|h
   right

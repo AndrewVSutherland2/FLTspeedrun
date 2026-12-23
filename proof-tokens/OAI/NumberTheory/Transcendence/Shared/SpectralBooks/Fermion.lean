@@ -5,7 +5,6 @@ import OAI.NumberTheory.Transcendence.Shared.Compound
 
 Part of the shifted crossing proof.
 -/
-
 namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
 open Finset Filter
 -- Fermion/Fermion
@@ -17,7 +16,7 @@ abbrev State := Finset ℕ
 def weight («S» : State)  := ∑ i ∈ «S», u M 2 i
 theorem mode_lt_weight {«S» i } : i ∈ «S» → i < weight «S» := by
   intro hi
-  have h := Finset.single_le_sum (f := (2*·+1)) (by simp) hi
+  have := Finset.single_le_sum (f := (2*·+1)) (by simp) hi
   grind [weight]
 
 /-- The finite list of all states below an integer bound on doubled energy.
@@ -46,15 +45,12 @@ cubic polynomial overhead.
 -/
 
 noncomputable section
-open scoped Classical
 abbrev ModeMatrix := State → ℤ → State → State → ℤ
 def order «w» v := B «w» v/2 - 1
 def multiplier (L a : ℕ)  := (-1)^a * T F L.choose a ℤ
-section
 variable (H «E» : ℕ)
 abbrev PlusStates s := ↥ F states B B «E» H   M 2 s
 abbrev MinusStates s := ↥ F states C B «E» H   M 2 s
-end
 
 /-- The integral coefficient of the field supercommutator, with both sums
 over their allowed intermediate energies. The multiplier vanishes for `a>L`. -/
@@ -166,8 +162,6 @@ end
 
 -- Fermion/Pascal
 /-! # Pascal minors in the integral fermion pairing -/
-
-open Matrix
 /-- Minor on increasing lists of occupied modes, extended by zero when the
 lists have different cardinalities. -/
 noncomputable def stateMinor (f : ℕ → ℕ → ℤ) (I «J» : Finset ℕ)  :=
@@ -217,7 +211,7 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
     S.orderEmbOfFin hS i =
       V S.map Fin.valEmbedding orderEmbOfFin (card_map _ |>.trans hS) i
   apply congrFun
-    <| orderEmbOfFin_unique _ _ <| Fin.val_strictMono.comp V S.orderEmbOfFin hS strictMono
+    <| P orderEmbOfFin_unique <| Fin.val_strictMono.comp V S.orderEmbOfFin hS strictMono
   exact ν j mem_map.mpr receipt _ Res S.orderEmbOfFin_mem rfl
   intro hI
   classical
@@ -239,9 +233,9 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
     _ = ∑ «S» ∈ univ.powersetCard I.card, «F» F S.map Fin.valEmbedding := by
       apply sum_congr rfl
       intro «S» hS
-      have hc := (mem_powersetCard.mp hS).2
-      let col := S.orderEmbOfFin hc
-      rw [← Matrix.det_submatrix_equiv_self V S.orderIsoOfFin hc toEquiv]
+      have := (mem_powersetCard.mp hS).2
+      let col := S.orderEmbOfFin this
+      rw [← Matrix.det_submatrix_equiv_self V S.orderIsoOfFin this toEquiv]
       change X (B.transpose * A).submatrix col col det = _
       rw [← Matrix.submatrix_mul_equiv B.transpose A col F Equiv.refl _ col, Matrix.det_mul]
       change (B.submatrix id col).transpose.det * X A.submatrix id col det = _
@@ -263,9 +257,9 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
   apply sum_eq_zero
   intro «S» _
   by_cases  S.card = I.card
-  have hSJ : S.card ≠ J.card
+  have : S.card ≠ J.card
   omega
-  simp [pascalMinor, stateMinor, hSJ]
+  simp [pascalMinor, stateMinor, this]
   simp_all [pascalMinor, stateMinor]
 
 -- Fermion/PascalTriangular
@@ -354,9 +348,9 @@ theorem pairing_left_inverse H :
   simp
   simp only [Matrix.of_apply, pairing, Matrix.mul_apply, Matrix.transpose_apply, pascalMatrix]
   congr
-  have hset {«S» } (hS : «S» ∈ V states H erase ∅) : «S» ⊆ range H
+  have {«S» } (hS : «S» ∈ V states H erase ∅) : «S» ⊆ range H
   exact μ «k» hk mem_range.mpr <| mode_lt_weight hk |>.trans_le <| by simp_all
-  rw [pascal_gram_minor <| hset i.property, Finset.sum_coe_sort _
+  rw [pascal_gram_minor <| this i.property, Finset.sum_coe_sort _
     ν «S» pascalMinor i.val «S» * pascalMinor j.val «S»]
   symm
   apply sum_subset <| by grind
@@ -366,9 +360,9 @@ theorem pairing_left_inverse H :
   by_contra e
   apply hp
   simp [pascalMinor, stateMinor, e]
-  have hw := eq_or_weight_lt_of_pascalMinor_ne_zero hp
+  have := eq_or_weight_lt_of_pascalMinor_ne_zero hp
   simp at hS
-  have hle := label_weight_le i
+  have := label_weight_le i
   grind
   classical
   apply IsUnit.exists_left_inv
@@ -437,8 +431,8 @@ theorem coefficientIdentity_of_truncated : TruncatedIdentity →
   by
   intro h H «E» s i j hij α β
   have hi := label_weight_le i
-  have hj := label_weight_le j
-  have hβ := mem_states.mp β.property
+  have := label_weight_le j
+  have := mem_states.mp β.property
   let L := order F weight i.val <| weight j.val
   let localVal := «E»+H-2*s
   let localVal' := «E»+H+2*s
@@ -454,7 +448,7 @@ theorem coefficientIdentity_of_truncated : TruncatedIdentity →
     intro «S» hS
     apply mem_powerset.mpr
     intro i hi
-    have hw := mem_states.mp hS
+    have := mem_states.mp hS
     exact mem_range.mpr <| mode_lt_weight hi |>.trans_le
         <| by omega) names «k» _ hk mul_eq_zero_of_right _ J).symm
   exact by_contra ν h hk <| mem_states.mpr <| weight_eq_of_blockMode_ne_zero h |>.trans_le hc
@@ -471,7 +465,7 @@ theorem coefficientIdentity_of_truncated : TruncatedIdentity →
     dsimp [L, order]; omega : L ≤ H)
   simp_all [multiplier, Nat.choose_eq_zero_of_lt]
   intro a ha
-  have haL := mem_range_succ_iff.mp ha
+  have := mem_range_succ_iff.mp ha
   rw [cut localVal' (by omega) i.val j.val _ _ <| by omega,
     cut localVal (by omega) j.val i.val _ _ <| by omega]
 
@@ -491,13 +485,11 @@ abbrev FieldLabel := Bool × ℕ
 
 /-- The first variable is set to one, and the second is the Laurent indeterminate. -/
 def fieldExponent (side : Bool) (d : ℤ)  := if side then d else 0
-section
 variable (f : FieldLabel) (r : ℕ)
 def creationCoeff :=
   «C» T F r.choose f.2 ℤ * «T» G fieldExponent f.1 C r f.2
 def annihilationCoeff :=
   «C» G negativeChoose r f.2 * «T» (fieldExponent f.1 <| -r - 1 - f.2)
-end
 
 /-- The mixed two-block normal product between basis states, as a finite polynomial. -/
 def mixedNormal : List FieldLabel → State → State → LaurentPolynomial ℤ
@@ -544,12 +536,12 @@ theorem mixedNormal_coeff side l α β b :
     congr 1
     apply sum_congr rfl
     intro r hr
-    have e : weight _ + u M 2 r = weight α := Finset.sum_erase_add _ _ hr
+    have e : weight _ + u M 2 r = weight α := P Finset.sum_erase_add hr
     grind [fieldExponent]
     congr 1
     apply sum_congr rfl
     intro r hr
-    have e : weight _ + u M 2 r = weight β := Finset.sum_erase_add _ _ hr
+    have e : weight _ + u M 2 r = weight β := P Finset.sum_erase_add hr
     grind [fieldExponent]
 end
 
@@ -568,7 +560,7 @@ theorem two_mul_order_add {i j } : i.Nonempty → i.card = j.card → 2 * order 
 theorem truncatedRhs_eq_zero_of_weight_ne {i j α β }
     (hi : i.Nonempty) (hij : i.card = j.card) (hαβ : weight α ≠ weight β)
     s N : truncatedRhs i j α β s N = 0 := by
-  have hL := two_mul_order_add hi hij
+  have := two_mul_order_add hi hij
   refine sum_eq_zero μ a _ mul_eq_zero_of_right _ <| sub_eq_zero.mpr J
   trans 0
   grind [sum_eq_zero, blockMode]

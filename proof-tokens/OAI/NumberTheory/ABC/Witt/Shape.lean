@@ -4,16 +4,14 @@ import OAI.NumberTheory.Beal.Profile.Shape
 noncomputable section
 open OAI.NumberTheory.Beal.Profile
 namespace OAI.NumberTheory.ABC.Witt.W
-variable {«R» «T» : Type} [CommRing «R»] [CommRing «T»] {p : ℕ} [Fact p.Prime] {m n : ℕ}
+variable {«R» «T» : Type} [CommRing «R»] [CommRing «T»]
+  {p : ℕ} [Fact p.Prime] {m n : ℕ}
 /-! ## Truncated operations -/
-
-section
 variable (h : m ≤ n)
 lemma trunc_surjective : Function.Surjective <| trunc (p := p) («R» := «R») h :=
   ofFull_surjective.of_comp (g := ofFull)
 
 @[simp] lemma trunc_teich (x : «R») : trunc (p := p) h F teich x = teich x := rfl
-end
 
 open WittVector in
 /-- In a vector of length n+1 only the constant coefficient survives n shifts. -/
@@ -31,8 +29,8 @@ def final : «R» →+ «W» p u n «R» where
   toFun x := «mk» ν j if j.val = n then x else 0
   map_zero' := by ext; simp
   map_add' x y := by
-    have h := final_shift (n := n) <| teichmuller p x + teichmuller p y
-    rw [iterate_map_add, map_add, final_shift, final_shift, add_coeff_zero] at h
+    have := final_shift (n := n) <| teichmuller p x + teichmuller p y
+    rw [iterate_map_add, map_add, final_shift, final_shift, add_coeff_zero] at this
     simp_all
 
 @[simp] lemma slot_final (x : «R») (j : Fin <| u n) :
@@ -56,7 +54,6 @@ lemma exact_final : Function.Exact final <| trunc (p := p) («R» := «R») n.le
 
 def ghostFun (x : «W» p ..) :=
   ∑ j : Fin <| u n, T p «R» ^ j.val * x.slot j ^ p ^ C n j.val
-section
 variable (x : WittVector p «R»)
 lemma ghostFun_ofFull :
     ghostFun (n := n) F ofFull x = WittVector.ghostComponent n x := by
@@ -68,7 +65,6 @@ def ghost : «W» p u n «R» →+* «R» :=
   ofDesc ghostFun _ ghostFun_ofFull
 lemma ghost_ofFull :
     ghost (n := n) F ofFull x = WittVector.ghostComponent n x := ghostFun_ofFull _
-end
 
 lemma ghost_def (x : «W» p ..) :
     ghost x = ∑ j : Fin <| u n, T p «R» ^ j.val * x.slot j ^ p ^ C n j.val := rfl
@@ -104,7 +100,7 @@ abbrev final_op : Shape.Unary (p^n) 1 .id <| shape p <| u n where
   map_f := map_final
   f_scale c x := by
     ext j
-    simp_all [slot_teich_mul, slot_final, pow_one]
+    simp_all [slot_teich_mul]
 
 lemma reflects_final : final_op p n |>.Reflects := by
   intro

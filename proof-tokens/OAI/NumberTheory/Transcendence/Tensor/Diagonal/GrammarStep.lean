@@ -17,9 +17,9 @@ This file is also where we pay for unions over all data and configurations.
 Finally we give the schedule for iterating, verify all asymptotic
 inequalities, and assemble the compressor.
 -/
-
 noncomputable section
-namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar.Step
+namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar
+namespace Step
 open Classical CutDeck
 variable {p : Params} {D I : Type} {b : I → ℕ}
     {L : Q i CutDeck F b i D p.rate p.K} (A : Q i V L i Catalog F Extended D)
@@ -86,7 +86,7 @@ theorem fiber [SparseGenus] : OVal «w» → GateOK «G» «S» → G G.Accept j
         ∏ i, (A i).output.weight («u» i).1) := by
   intro hw hg ha hv
   rw [← equiv A «P» |>.sum_comp]
-  change Near _ _
+  change P Near
     <| S z (p.gate ..).coeff j F bill W nextTuple A «P» z *
       ∏ i, (A i).output.weight Res nextTuple
   simp_rw [bill_next «P» h, ν i A i |>.weight _
@@ -104,7 +104,7 @@ theorem fiber [SparseGenus] : OVal «w» → GateOK «G» «S» → G G.Accept j
        have h := Nat.le_mul_of_pos_left _ p.rate_pos |>.trans <| arity «P» |>.trans hv
        rwa [Fintype.sum_sigma] at h : Fintype.card G Data «P» «w» ≤ eK  M F p.bits «w» N)) J
   intro y _
-  have hc := clip_prod p.B p.C p.L F patchBits «w» N _
+  have := clip_prod p.B p.C p.L F patchBits «w» N _
     _
     _
     _
@@ -112,10 +112,10 @@ theorem fiber [SparseGenus] : OVal «w» → GateOK «G» «S» → G G.Accept j
     F hg.nonpos ha (parts_le «P» |>.trans hv) (ν s h s.1 |>.factor_count _)
     ν s by exact_mod_cast h s.1 |>.factor_old _ <| y s.1 |>.get s.2
     (μ s t h s.1 |>.factor_alt ..) ν s h s.1 |>.exact_expansion ..
-  rw [Finset.sum_filter] at hc
+  rw [Finset.sum_filter] at this
   simp only [CostGate.coeff, Params.accept_sum, Params.exponent_sum,
     sum_cost «P», sum_mass «P», ha, hv, true_and, reduceIte, ite_mul, zero_mul]
-  simpa only [Fintype.prod_sigma, Int.cast_prod] using hc
+  simpa only [Fintype.prod_sigma, Int.cast_prod] using this
   unfold Params.C Params.bits
   ring_nf
   omega
@@ -139,16 +139,16 @@ theorem bounds («u» : Fiber A c) (ha : p.gate «w» N «G» |>.Accept j <| bil
   obtain ⟨lower,hi⟩ := hclip.high_bound (ν s h s.1 |>.alt .. |>.lower)
     (parts_le «P» |>.trans hv) p.lpos <| Nat.mul_pos (by decide) hw
   constructor
-  have lo := hclip.2.1
-  rw [← Params.sum_low, Params.B] at lo
+  have := hclip.2.1
+  rw [← Params.sum_low, Params.B] at this
   rw [← Params.sum_high, Params.B] at hi
-  have har := arity «P» |>.trans hv
-  have cost := Finset.sum_le_sum (s := Finset.univ) μ s _ (h s.1 |>.alt _ <| z s).shrink
+  have := arity «P» |>.trans hv
+  have := Finset.sum_le_sum (s := Finset.univ) μ s _ (h s.1 |>.alt _ <| z s).shrink
   simp only [Params.allowance, Finset.sum_add_distrib,
     ← Finset.mul_sum, (by
     rw [Fintype.sum_sigma]
     exact Finset.sum_congr rfl μ i _ «P» i |>.terms : S s X desc «P» s terms = S i b i), sum_mass
-      «P»] at cost
+      «P»] at this
   grind
   unfold Params.depth
   push_cast
@@ -265,7 +265,7 @@ structure Stage r where
       (if r = 0 then k True else ν v -s.D ≤ v)
 attribute [instance] Stage.finite
 namespace Plan
-variable {p m z t s «S»} {e : ℕ} (π : p.Plan m z t s e)
+variable {p m z t s «S» e } (π : p.Plan m z t s e)
 include π
 
 theorem finish («u» : p.Stage m z t s «S» s.T) : Nonempty <| Compression s z t «S» := by
@@ -276,9 +276,9 @@ theorem finish («u» : p.Stage m z t s «S» s.T) : Nonempty <| Compression s z
   intro I _ a ha x j hj c
   change u.G.Accept .. → _
   intro h
-  have hb := u.invariant a ha x j hj |>.2
-  rw [ite_eq_right s.T_pos.ne', quota_end] at hb
-  obtain ⟨hv,hd⟩ := hb c h
+  have := u.invariant a ha x j hj |>.2
+  rw [ite_eq_right s.T_pos.ne', quota_end] at this
+  obtain ⟨hv,hd⟩ := this c h
   use size_le_volume p.qpos c |>.trans hv, hd, u.ok.nonpos h
 
 theorem compress [HasPanelCert] [HasOpenLift] [SparseGenus]
@@ -322,15 +322,15 @@ theorem compress [HasPanelCert] [HasOpenLift] [SparseGenus]
   let localVal := p.quota z s u r
   have drop : localVal < p.quota z s r
   rw [quota_step p z s hr]
-  have hp : OVal localVal :=
+  have : OVal localVal :=
     Nat.mul_pos F Nat.pow_pos p.apos
       <| Nat.mul_pos G Nat.mul_pos s.N_pos F s.B_pos _ <| s.B_pos _
-  simpa using Nat.mul_lt_mul_of_pos_right (π.shrink ▸ Nat.one_lt_two_pow <| by omega : ) hp
+  simpa using Nat.mul_lt_mul_of_pos_right (π.shrink ▸ Nat.one_lt_two_pow <| by omega : ) this
   apply hn.trans_budget (Step.near (ν i h _) hpos F X Nat.le_mul_of_pos_left _ G Nat.mul_pos G
       Nat.mul_pos (by decide) p.apos p.kpos trans ht u.ok <| hb.of_proj ν i refines
       _ |>.toProj) drop
   omega
-  exact Step.budgeted (ν i h _) hpos ht (p.quota_step _ _ hr).le <| π.depth_ok hr.le
+  exact Step.budgeted (ν i h _) hpos ht (P p.quota_step hr).le <| π.depth_ok hr.le
   suffices h : ∀ r ≤ s.T, Nonempty _ from
     π.finish <| Classical.choice <| h s.T le_rfl
   intro r hr
@@ -345,8 +345,8 @@ theorem compress [HasPanelCert] [HasOpenLift] [SparseGenus]
             simpa [width, area] using Init.well   _ _ _ π.initial
             intro I _ a ha x j hj
             constructor
-            simpa  [Init.bundle _ _ _ hj] using Near.refl _ |>.mono <| err_nonneg _
-            apply Init.budgeted _ _ _ <| Nat.mul_le_mul_right _ ha |>.trans ..
+            simpa  [P Init.bundle _ hj] using Near.refl _ |>.mono <| err_nonneg _
+            apply P Init.budgeted _ <| Nat.mul_le_mul_right _ ha |>.trans ..
             simp
             rw [quota, Nat.sub_zero, π.shrink, ← pow_mul, ← s.B_eq, mul_left_comm]
             apply Nat.mul_le_mul_left
@@ -383,16 +383,16 @@ theorem plan e : p.a = eK  u m → (tail «w» atTop Patch.CanExpand p.K p.M p.L
   omega
   have hK : p.K ≤ s.T
   omega
-  have hT : s.T ≤ s.B 1
+  have : s.T ≤ s.B 1
   diag_bound s
   have hlo r : s.B 1 ≤ width t s r :=
     (s.B_mono <| by omega).trans <| Nat.le_mul_of_pos_left _ <| Nat.pow_pos <| by decide
-  let localVal := t+13
-  have hhi {r} (hr : r ≤ s.T) : width t s r ≤ s.B localVal
-  rw [show localVal = 12+u t by omega, s.B_add 12, s.B_eq 12, pow_mul]
+  let := t+13
+  have hhi {r} (hr : r ≤ s.T) : width t s r ≤ s.B this
+  rw [show this = 12+u t by omega, s.B_add 12, s.B_eq 12, pow_mul]
   exact Nat.mul_le_mul_right _ <| Nat.pow_le_pow_right (by decide) hr
   have slack «C» «Z» (h : «Z»+«C» ≤ s.B 1) {r} (hr : r ≤ s.T) : «Z» + «C» * width t s r ≤ s.B B t 14
-  rw [show t+14 = 1+localVal by omega, s.B_add 1]
+  rw [show t+14 = 1+this by omega, s.B_add 1]
   apply le_trans _ <| Nat.mul_le_mul_right _ h
   rw [add_mul]
   exact Nat.add_le_add G Nat.le_mul_of_pos_right _ F s.B_pos _ <| Nat.mul_le_mul_left _ <| hhi hr
@@ -404,10 +404,10 @@ theorem plan e : p.a = eK  u m → (tail «w» atTop Patch.CanExpand p.K p.M p.L
   exact Nat.add_le_add_right G Nat.le_mul_of_pos_left _ F s.B_pos _ _
   intro r hr
   rw [buffer, patchBits, ← mul_assoc]
-  exact slack _ _ (by omega) hr |>.trans <| (s.B_mono <| by omega).trans
+  exact P slack (by omega) hr |>.trans <| (s.B_mono <| by omega).trans
     <| Nat.le_mul_of_pos_left _ <| Nat.pow_pos <| by omega
   intro r hr
-  rw [depth, width, quota, terminals, Scale.D, pow_two,
+  rw [depth, width, quota, terminals, 
     show ∀ a b c d , a * M b M M s.N c d = s.N * M M M a b c  d
       from fun _ _ _ _ => by ac_rfl, s.B_eq _, s.B_eq z]
   diag_bound s [hr, show p.L ≤ s.T by omega, show u t ≤ s.T by omega,
@@ -421,15 +421,16 @@ theorem plan e : p.a = eK  u m → (tail «w» atTop Patch.CanExpand p.K p.M p.L
   simpa using slack _ 0 (by omega) le_rfl |>.trans <| s.B_mono <| by omega
   rw [«cap», s.B_eq _]
   diag_bound s [hK,ht]
-end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar.Params
+end Params
+end OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar
 
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 theorem PatchImpliesCompression.assemblyStep
     [HasPanelCert] [HasOpenLift] [SparseGenus] [HasSeparator] : PatchImpliesCompression := by
   intro patch m z t _
-  let localVal := eK  u m
-  obtain ⟨K,e,hK,sep⟩ := HasSeparator.scheme <| 12 * localVal
+  let := eK  u m
+  obtain ⟨K,e,hK,sep⟩ := HasSeparator.scheme <| 12 * this
   obtain ⟨«M», -, exp⟩ := patch K
-  let p : Grammar.Params := .«mk» localVal K «M» (Nat.pow_pos <| by decide) hK
+  let p : Grammar.Params := .«mk» this K «M» (Nat.pow_pos <| by decide) hK
   obtain ⟨«T»,hT⟩ := p.plan m z t e rfl <| exp p.L p.H p.ML <| p.ML.trans_le p.LH
   use «T», fun s hs _ _ _ => hT s hs |>.compress sep

@@ -11,7 +11,7 @@ structure Rows («X» : Type) where
   equiv : «X» ≃ Q i α i
 attribute [instance] Rows.fintype
 variable {«X» Y «Z» κ : Type} {I «J»}
-def Rows.rel («R» : Rows «X») (I : Sector) (x x' : «X»)  :=
+def Rows.rel («R» : Rows «X») I x x'   :=
   Q i R.tag i ≤ I → R.equiv x i = R.equiv x' i
 
 /-- Independent variables tagged with sectors. `X` is the type of assignments. -/
@@ -68,12 +68,9 @@ namespace Env
 theorem rows_exists A : ∃ «R» : Rows «X», R.env = A := by
   obtain ⟨«R»,hR⟩ := A.valid
   use «R», ext names I x x' by rw [← hR]; rfl
-
-section
 variable (A : Env «X»)
 def rows := A.rows_exists.choose
 @[simp] theorem rows_env : A.rows.env = A := A.rows_exists.choose_spec
-end
 def atom (I : Sector) «X» : Env «X» where
   rel «J» x x' := I ≤ «J» → x = x'
   valid := mk _ funext k funext k funext k propext Rows.atom_rel
@@ -98,16 +95,13 @@ def pi [Finite κ] {«X» : κ → Type} (A : Q i Env <| «X» i) : Env <| Q i �
     simp  [Rows.pi_rel, hR]
 
 /-- `f` only depends on variables tagged within `I`. -/
-def Typed (A : Env «X») (I : Sector) (f : «X» → Y)  := ∀ ⦃x x'⦄, A.rel I x x' → f x = f x'
-
-section
+def Typed (A : Env «X») I  (f : «X» → Y)  := ∀ ⦃x x'⦄, A.rel I x x' → f x = f x'
 variable (A : Env «X») («B» : Env Y)
 /-- Type-preserving map. -/
 def «Local» (f : «X» → Y)  :=
   ∀ ⦃I x x'⦄, A.rel I x x' → B.rel I F f x F f x'
 def IsIso (f : «X» ≃ Y)  :=
   ∀ I x x', A.rel I x x' ↔ B.rel I F f x F f x'
-end
 
 variable {A : Env «X»} {«B» : Env Y} {«C»}
   {f : «X» → Y} {g : Y → «Z»} {x x'}

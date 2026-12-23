@@ -5,8 +5,7 @@ import OAI.NumberTheory.Beal.Cone.Convexity
 noncomputable section
 
 namespace OAI.NumberTheory.Beal.Cone.Proof
-open Body OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
-open scoped Classical
+open   OAI.NumberTheory.Transcendence.Tensor
 open MeasureTheory Filter Topology
 variable {I «J» «S» «T» r}
 section
@@ -31,7 +30,7 @@ theorem top_smul (hr : Z r) (hs : S.Nonempty) s :
 
 theorem neg_smul («S» : Finset Plane) (r : ℝ) :
     (S.image (r • ·)).image (-·) = (S.image (-·)).image (r • ·) := by
-  simp  [Finset.image_image, Function.comp_def, smul_neg]
+  simp  [Finset.image_image, Function.comp_def]
 
 theorem width_zero_tail : Z r → Flat.width G insert 0 G «tail» I r = r * Flat.width
     G insert 0 I.rear :=
@@ -65,15 +64,15 @@ theorem top_both (I : Sector) s :
   have h : x «u» - 1 ≤ -«u» * x «u»
   have «k» : B 1 Res max * x «u» = 1 := mul_inv_cancel₀ <| by positivity
   linarith [mul_le_mul_of_nonneg_right G le_max_left «u» 0 V xpos «u» le]
-  simp [Sector.rearSide, temp, show (1 + max ..)⁻¹ = x «u» from rfl, high, low]
+  simp [Sector.rearSide, temp, show _⁻¹ = x «u» from rfl, high, low]
   rw [max_eq_right <| by linarith, max_eq_left <| by linarith]
   constructor <;> ring
   have h d «u» : Sector.rearSide d «u» |>.Nonempty := Finset.insert_nonempty ..
-  simp only [Sector.rear, Finset.image_insert, Finset.image_union,
+  simp  [Sector.rear, Finset.image_union,
     topTemp_insert <| h .. |>.mono Finset.subset_union_left,
     topTemp_insert <| h .. |>.image _ |>.mono Finset.subset_union_left,
     top_union Res h <| h .., top_union (h .. |>.image _) <| h .. |>.image _,
-    e .. |>.1, e .. |>.2, temp_neg, temp_up, neg_neg, one_mul, neg_one_mul, and_self]
+    e .. |>.1, e .. |>.2,  neg_one_mul]
 
 /-- The nonnegative excess above the fixed vertex is a product of two
 nonnegative, nonincreasing factors. -/
@@ -83,13 +82,13 @@ theorem nested {«u» v } (h : «u» ≤ v) s :
   rw [show max .. = max «u» 0 - «u» by rw [← max_sub_sub_right]; simp]
   have «k» : B 1 Res max * x «u» = 1 := mul_inv_cancel₀ <| by positivity
   unfold high; linear_combination -«k»
-  have aux {a b c } (hab : a ≤ b) : a * x v + c ≤ max c B M b F x «u» c
+  have {a b c } hab  : a * x v + c ≤ max c B M b F x «u» c
   rcases le_total a 0 with t|t
   exact le_max_of_le_left <| add_le_of_nonpos_left <| mul_nonpos_of_nonpos_of_nonneg t V xpos v le
   exact le_max_of_le_right <| add_le_add (mul_le_mul hab G inv_anti₀
       (by positivity) G add_le_add le_rfl G max_le_max h le_rfl V xpos v le <| t.trans hab) le_rfl
   rw [e,e]
-  use aux <| by gcongr, aux le_rfl
+  use this <| by gcongr, this le_rfl
 
 theorem width_tail_union : Z r → I ≤ «J» → Flat.width («tail» I r ∪ «tail» «J» r) = Flat.width
     G «tail» I r :=
@@ -105,8 +104,8 @@ theorem width_tail_union : Z r → I ≤ «J» → Flat.width («tail» I r ∪ 
   rw [Finset.image_union, top_union (tail_ne .. |>.image _) (tail_ne .. |>.image _),
     «tail», «tail», neg_smul, neg_smul, top_smul hr (rear_ne «J» |>.image _),
       top_smul hr (rear_ne I |>.image _),
-    (top_both _ _).2, (top_both _ _).2]
-  exact max_eq_left G mul_le_mul_of_nonneg_left (by grind [aux s]) hr
+    P top_both|>.2, P top_both|>.2]
+  exact max_eq_left G mul_le_mul_of_nonneg_left (by grind ) hr
 
 /-! ### Width increment -/
 
@@ -146,7 +145,7 @@ theorem width_tail_sub I : S.Nonempty → T.Nonempty → Tendsto (ν r Flat.widt
     («S» ∪ «tail» I r) - Flat.width («T» ∪ «tail» I r))
       atTop (𝓝 <| I.w «S» - I.w «T») := by
   intro hs ht
-  have h := (top_limit hs ht F rear_ne I I.measurableSet <| (by
+  have := (top_limit hs ht F rear_ne I I.measurableSet <| (by
     have «k» «u» : ∀ᵐ s ∂slopeVol, s ≠ «u»
     simp [ae_iff]
     filter_upwards [«k» I.lo,«k» I.hi]
@@ -155,10 +154,10 @@ theorem width_tail_sub I : S.Nonempty → T.Nonempty → Tendsto (ν r Flat.widt
     grind [xpos] : ∀ᵐ s ∂slopeVol,
       (s ∈ I → topTemp I.rear s < 0) ∧ (s ∉ I → OVal topTemp I.rear s))).add
     <| top_limit (hs.image (-·)) (ht.image (-·)) (rear_ne I |>.image _) MeasurableSet.empty (by simp
-      [top_both .. |>.2] : ∀ᵐ s ∂slopeVol, (s ∈ ∅ → topTemp .. < 0) ∧
+      [top_both .. |>.2] : ∀ᵐ s ∂slopeVol, _ ∧
       (s ∉ ∅ → OVal topTemp (I.rear.image (-·)) s))
-  simp at h
-  apply h.congr
+  simp at this
+  apply this.congr
   intro
   rw [width_eq_integral_add,width_eq_integral_add,Finset.image_union,Finset.image_union,
     «tail», neg_smul, add_sub_add_comm]

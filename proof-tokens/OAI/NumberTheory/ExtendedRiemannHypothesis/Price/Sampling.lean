@@ -4,7 +4,6 @@ import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
 /-!
 # Interface lemmas for the product formula
 -/
-
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.ColdPrice
 open OAI.NumberTheory.Transcendence Tensor Arith
 variable {K A «X»} [Field K] [NumberField K] [Field A] [Finite «X»]
@@ -28,7 +27,7 @@ lemma ProductFormulaAt.query {H } {i : K →+* A}
   classical
   let s := Finset.univ.image v
   obtain ⟨«P», hP⟩ := h L hn hi s ht
-  let e : I ≃ s := .ofBijective ν j by
+  let : I ≃ s := .ofBijective ν j by
     use v j
     simp [s] ⟨
     names _ _ h hv <| congrArg Subtype.val h,
@@ -36,5 +35,5 @@ lemma ProductFormulaAt.query {H } {i : K →+* A}
       rintro ⟨_, hx⟩
       obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx
       exact .intro j rfl⟩
-  rw [← e.sum_comp] at hP
-  use («P» <| e ·), hP
+  rw [← this.sum_comp] at hP
+  use («P» <| this ·), hP

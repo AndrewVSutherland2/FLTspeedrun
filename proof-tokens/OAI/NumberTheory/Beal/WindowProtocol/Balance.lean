@@ -7,28 +7,25 @@ import OAI.NumberTheory.Beal.Packet.Laws
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux
 open Cone Sensor Real Finset OAI.NumberTheory.Transcendence.Arith
-open scoped BigOperators
-variable {K «X» «J» D : Type} [Field K] [NumberField K]
-variable {A : Env «X»} {N} («P» : Mux K A «J» D N)
+  BigOperators
+variable {K «X» «J» D } [Field K] [NumberField K]
+  {A : Env «X»} {N} («P» : Mux K A «J» D N)
 /-! ## Bounding the root mean square of the slot noise -/
 
 section
-open scoped Classical
+open  Classical
 variable [Finite «X»]
-section
 variable (σ : K →+* ℂ)
 /-- Log radius of all noises in a slot. -/
-def rad (i : D) (j : Fin <| u N)  :=
+def rad i  (j : Fin <| u N)  :=
   log G prob F P.base i j/2 - V P.win i rms - log ‖σ V P.win i d‖
 
 def radius i (t : P.Term i)  :=
   P.rad σ i t.1 + if t.2.isSome then 0 else P.win i |>.tau
-end
 
 def partsBound (c : Cut) : ℝ := if c.J = c.I then 1 else 3
 
 local instance : Fintype «X» := Fintype.ofFinite «X»
-section
 variable («w» : Win K A)
 def moment (σ : K →+* ℂ) := 𝔼 x, ‖σ <| w.x x / w.d‖ ^ 2
 def mass σ :=
@@ -38,18 +35,16 @@ lemma mean_mass : 𝔼 σ, mass «w» σ = 1 := by
   simp_rw [div_eq_mul_inv]
   rw [← expect_mul, expect_add_distrib, Fintype.expect_const, ← mul_expect]
   let «E» := partsBound w.cut + exp M 2 w.tau * 𝔼 σ, moment «w» σ
-  have h : OVal «E» := add_pos_of_pos_of_nonneg
+  have : OVal «E» := add_pos_of_pos_of_nonneg
     (by grind [partsBound])
     <| mul_nonneg (by positivity)
-      <| expect_nonneg μ _ _ expect_nonneg μ _ _ sq_nonneg _
+      <| expect_nonneg k k expect_nonneg k k sq_nonneg _
   change «E» * (exp <| 2 * cap F log «E» 2)⁻¹ = 1
-  rw [mul_div_cancel₀ _ <| by norm_num, exp_log h, mul_inv_cancel₀ h.ne']
-end
+  rw [mul_div_cancel₀ _ <| by norm_num, exp_log this, mul_inv_cancel₀ this.ne']
 
 variable [Nonempty «X»] [Fintype «J»] [Fintype D] {b} [idx : Fintype F P.Assign b]
-
-variable {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
-variable (e : K →+* «F»)
+  {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
+  (e : K →+* «F»)
 
 lemma rms_rig h «T» : P.rig e h «T» true b |>.RMS e P.radius := by
   refine ⟨μ σ i mass F P.win i σ, J, ν i mean_mass _ |>.le⟩
@@ -64,10 +59,10 @@ lemma rms_rig h «T» : P.rig e h «T» true b |>.RMS e P.radius := by
     have auxLemma' σ i j :
       exp M 2  W P.rad σ i j * ‖σ V P.win i d‖^2 =
         prob F P.base i j / exp M 2  V P.win i rms
-    have hd : OVal ‖σ V P.win i d‖
+    have : OVal ‖σ V P.win i d‖
     simp [P.win i |>.ne]
     rw [rad, mul_sub, mul_sub, mul_div_cancel₀ _ <| by norm_num,
-      exp_sub, exp_sub, exp_log <| prob_pos .., two_mul <| log _, exp_add,  sq, exp_log hd,
+      exp_sub, exp_sub, exp_log <| prob_pos .., two_mul <| log _, exp_add,  sq, exp_log this,
       div_mul_cancel₀ _ <| by positivity]
     have auxLemma σ i j :
       𝔼 x : P.Assign b, ‖σ <| P.carrier true i j x.1‖^2 ≤
@@ -80,9 +75,9 @@ lemma rms_rig h «T» : P.rig e h «T» true b |>.RMS e P.radius := by
     | last =>
       apply le_trans  _ <| mul_nonneg F sq_nonneg _ ..
       simp [carrier]
-      exact expect_nonneg μ _ _ sq_nonneg _
+      exact expect_nonneg k k sq_nonneg _
     | cast  =>
-      simp  [carrier, reduceIte, Fin.lastCases_castSucc]
+      simp  [carrier]
       rw [auxLemma _ ν x ‖σ <| P.win i |>.x x‖^2, moment, mul_expect]
       simp [div_pow,mul_div_cancel₀ _ <| pow_ne_zero 2 (by simp
           [P.win i |>.ne]: OVal ‖σ V P.win i d‖).ne']
@@ -92,7 +87,7 @@ lemma rms_rig h «T» : P.rig e h «T» true b |>.RMS e P.radius := by
     let r := exp <| 2*P.rad τ i j
     let s := exp <| 2*B W P.rad τ i j w.tau
     rw [Fintype.sum_option]
-    refine le_trans (b := s * (d^2 * moment ..) + partsBound w.cut * (r * d^2))
+    refine le_trans (b := s * _ + partsBound w.cut * (r * d^2))
       G add_le_add (mul_le_mul_of_nonneg_left (auxLemma τ ..) <| by positivity) J J
     refine le_trans (b := S _o r * d^2) F sum_le_sum J J
     intro o _
@@ -118,7 +113,7 @@ lemma shift h «T» κ α σ :
     PowerPrice.shift (P.score h «T» 0 0) κ α F P.radius σ =
       P.score h «T» F P.discount κ W P.beta κ α σ := by
   funext
-  simp  [PowerPrice.shift, score, radius, beta, discount, Pi.zero_apply]
+  simp  [PowerPrice.shift, score, radius, beta, discount]
   grind
 
 end
@@ -139,7 +134,7 @@ variable [Finite «X»]
 def offset κ α σ :=
   S i P.weight i * S j prob F P.base i j * P.beta κ α σ i j
 
-open Filter Topology
+open Filter 
 lemma payable {«V» } (hc : P.Covered «V»)
     {κ } (hk : OVal κ) {g : FinPlace K → ℝ} {a }
     (h : Q α ∑ v ∈ «V», v.place.weight * (g v + P.dues κ v) ≤
@@ -165,23 +160,23 @@ lemma payable {«V» } (hc : P.Covered «V»)
     linear_combination (by
       have hq  := ratio_pos «B»
       have hq'  := ratio_lt «B»
-      have hp := sub_pos.mpr hq'
+      have := sub_pos.mpr hq'
       induction N with
       | zero =>
-        simpa [prob] using add_nonpos (log_nonpos hp.le <| by linarith)
+        simpa [prob] using add_nonpos (log_nonpos this.le <| by linarith)
           <| div_nonpos_of_nonpos_of_nonneg
-            G mul_nonpos_of_nonneg_of_nonpos hq.le G log_nonpos hq.le hq'.le hp.le
+            G mul_nonpos_of_nonneg_of_nonpos hq.le G log_nonpos hq.le hq'.le this.le
       | succ N ih =>
         rw [Fin.sum_univ_succ, prob_zero]
         simp_rw [prob_succ, log_mul V ratio_pos _ ne' (prob_pos ..).ne', mul_assoc, ← mul_sum,
           mul_add, sum_add_distrib]
         rw [← sum_mul, sum_prob]
-        linear_combination (norm:= (grind [le_of_eq])) ratio «B» * ih: log C 1 F ratio «B»
+        linear_combination (norm:= grind [le_of_eq]) ratio «B» * ih: log C 1 F ratio «B»
             + ratio «B»
             * log F ratio «B» / C 1  F ratio «B» ≤
         ∑ j : Fin <| u N, prob «B» j * log G prob «B» j) / 2
     rw [offset, «fee», duesInf, mul_assoc .., sum_mul]
-    simp only [mul_sum _ _ κ, ← sum_add_distrib, ← sum_sub_distrib]
+    simp  [P mul_sum κ, ← sum_add_distrib, ← sum_sub_distrib]
     apply sum_le_sum
     intro i _
     rw [mul_left_comm κ, ← mul_sub]
@@ -189,7 +184,7 @@ lemma payable {«V» } (hc : P.Covered «V»)
       (auxLemma _ N _ _ hk α)
       V P.weight_pos i le |>.trans_eq
     ring : κ * S i P.weight i * PowerPrice.rate α - P.offset κ α σ ≤
-      κ * P.fee + κ * (S i P.weight i) * cap F exp (-2*α)  2 + P.duesInf κ σ)
+      κ * P.fee + κ * (S i P.weight i) * cap F exp _  2 + P.duesInf κ σ)
   rw [expect_sub_distrib, Fintype.expect_const, expect_add_distrib, Fintype.expect_const] at hb
   specialize h α
   simp_rw [mul_add, sum_add_distrib, P.dues_eq hc, expect_sub_distrib, Fintype.expect_const] at h

@@ -10,7 +10,7 @@ its chosen word agrees with the input block. This uses only zero-one masks.
 
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.FlexPrice
 open OAI.NumberTheory.Transcendence.Tensor
-open scoped Classical
+  Classical
 variable {«X» I «J» «S» K : Type} [Field K] {v : AbsoluteValue K ℝ} (p : FlexPrice «S» v)
   [Finite «X»] [Fintype I] [Fintype «J»] {s : Finset «S»} {L : Layout «S» «X»}
 
@@ -64,7 +64,7 @@ lemma extract_pull {«T» U }
     simp [«M», Finset.prod_boole] : «M» = (∏ a, if «P» a · then 1 else 0))]
   refine Layout.pure_prod μ a _ Layout.At.pure (s := a.val) J
   intro x y r
-  have hxy : «P» a x ↔ «P» a y
+  have : «P» a x ↔ «P» a y
   unfold «P»
   exact r.2 a rfl ▸ exists_congr ν z and_congr_left k mk w L.trans L.symm G hf a r L.trans <| hf a r
   simp_all

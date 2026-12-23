@@ -11,7 +11,7 @@ its logarithmic derivative somewhat in parallel.
 noncomputable section
 open MeasureTheory Complex Set Filter Asymptotics
 namespace OAI.NumberTheory.Beal.PrimeEstimate
-def lap (f : ℝ → ℝ) (s : ℂ)  := ∫ x  in Ioi 0, f x * exp (-s*x)
+def lap (f : ℝ → ℝ) s   := ∫ x  in Ioi 0, f x * exp (-s*x)
 structure Growth (f : ℝ → ℝ) a «C»  where
   meas : Measurable f
   bound : Q x Z x → |f x| ≤ «C» * Real.exp M a x
@@ -32,7 +32,7 @@ lemma Growth.bound_mul s x : Z x → ‖f x * exp (-s*x)‖ ≤ «C» * Real.exp
 
 lemma Growth.integrable (hs : a < s.re) :
     Integrable (ν x f x * exp (-s*x)) <| volume.restrict <| Ioi 0 := by
-  have hm := h.meas
+  have := h.meas
   apply integrableOn_exp_mul_Ioi F sub_neg.mpr hs 0 |>.integrable.const_mul «C» |>.mono' _ <|
     ae_restrict_mem measurableSet_Ioi |>.mono μ x hx h.bound_mul s x hx.le
   fun_prop
@@ -47,7 +47,7 @@ end
 
 lemma Growth.differentiable : Growth f a «C» → a < s.re → DifferentiableAt ℂ F lap f s := by
   intro h hs
-  have hm := h.meas
+  have := h.meas
   let b := C s.re a/4
   have hb : OVal b
   unfold b; linarith
@@ -62,7 +62,7 @@ lemma Growth.differentiable : Growth f a «C» → a < s.re → DifferentiableAt
   fun_prop
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx z hz
   change OVal x at hx
-  have hc := by
+  have := by
     simpa using abs_nonneg _ |>.trans <| h.bound 0 le_rfl
   rw [norm_mul, norm_neg, norm_real, Real.norm_of_nonneg hx.le]
   calc
@@ -95,7 +95,7 @@ lemma lap_sub_exp : Growth f 1 «C» → 1 < s.re → lap (ν x f x - Real.exp x
     ring
     simp_rw [lap, he]
     rw [integral_exp_mul_complex_Ioi <| by simpa ]
-    grind [ofReal_zero, exp_zero, neg_div_neg_eq] : lap Real.exp s = 1/C s 1)]
+    grind [ofReal_zero, exp_zero] : lap Real.exp s = 1/C s 1)]
   simpa [lap, sub_mul] using integral_sub F hf.integrable hs <| growth_exp.integrable hs
 
 lemma lseries_lap (c : ℕ → ℝ) : (Q n Z c n) → Growth f 1 «C» → (Q x f x
@@ -114,8 +114,8 @@ lemma lseries_lap (c : ℕ → ℝ) : (Q n Z c n) → Growth f 1 «C» → (Q x 
   grind
   refine isBigO_iff.mpr mk «C» J
   filter_upwards [eventually_ge_atTop 1] with n hn
-  have hn' : T 1 ℝ ≤ n
+  have : T 1 ℝ ≤ n
   exact_mod_cast hn
-  have h := hf.bound _ <| Real.log_nonneg hn'
+  have h := hf.bound _ <| Real.log_nonneg this
   rw [he,one_mul,Real.exp_log <| by linarith] at h
   simp_all

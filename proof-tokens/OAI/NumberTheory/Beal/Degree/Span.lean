@@ -10,11 +10,9 @@ variable {n}
   {«R» «S» : Type} [CommSemiring «R»] [CommSemiring «S»]
 namespace Homog
 variable {d}
-section
 variable (m : WeakComposition n d)
 def idx := Finsupp.equivFunOnFinite.symm m.val
 @[simp] theorem idx_apply j : idx m j = m.val j := rfl
-end
 theorem idx_inj : Function.Injective <| idx (n := n) (d := d) :=
   Finsupp.equivFunOnFinite.symm.injective.comp Subtype.val_injective
 
@@ -35,20 +33,18 @@ theorem expansion m :
   rw [Finsupp.degree_eq_sum] at e
   let l : WeakComposition .. := .«mk» «k» e
   rw [show «k» = idx l by ext; rfl]
-  simp [coeff_monomial, idx_inj.eq_iff, mat]
+  simp [ idx_inj.eq_iff, mat]
   have ne l : idx (d := d)  l ≠ «k»
   rintro rfl
   apply e
   rw [Finsupp.degree_eq_sum]; exact l.property
-  simp [ne, coeff_monomial, (by
+  simp [ne, (by
   apply Eq.mp <| congrArg _ m.property
   apply IsHomogeneous.prod ..
   intro i _
-  have hi : lin A i |>.IsHomogeneous 1 :=
-    IsHomogeneous.sum _ _ _ k k isHomogeneous_C_mul_X ..
-  simpa   using hi.pow _ : mon d F lin A m |>.IsHomogeneous d).coeff_eq_zero e]
-
-section
+  have : lin A i |>.IsHomogeneous 1 :=
+    P IsHomogeneous.sum _ k k isHomogeneous_C_mul_X ..
+  simpa   using this.pow _ : mon d F lin A m |>.IsHomogeneous d).coeff_eq_zero e]
 variable (φ : «R» →+* «S»)
 theorem eval_mat x m :
     mon d (A.map φ *ᵥ x) m = S l φ (mat d A m l) * mon d x l := by
@@ -56,13 +52,12 @@ theorem eval_mat x m :
 
 theorem mat_mul : mat d M A «B» = mat d A * mat d «B» := by
   ext
-  simp [mat,(by simp [lin,Matrix.map_mul] : lin M A «B» = A.map «C» *ᵥ lin «B»),eval_mat, coeff_sum,
+  simp [mat,(by simp [lin] : lin M A «B» = A.map «C» *ᵥ lin «B»),eval_mat, coeff_sum,
     Matrix.mul_apply]
 
 theorem mat_map : X mat d A map φ = mat d F A.map φ := by
   ext
   simp [mat, ← coeff_map, mon, lin, Matrix.mulVec, dotProduct]
-end
 
 theorem action x : mat d A *ᵥ mon d x = mon d (A *ᵥ x) :=
   funext ν m eval_mat d A F RingHom.id «R» .. |>.symm
@@ -72,7 +67,7 @@ theorem mat_diagonal (x : Fin n → «R») : mat d F diagonal x = diagonal G mon
   simp [lin, mon, diagonal_apply, Matrix.mulVec, dotProduct, apply_ite «C», mul_pow,
     Finset.prod_mul_distrib]
   ext
-  simp [mat, h, coeff_monomial, idx_inj.eq_iff, diagonal_apply]
+  simp [mat, h,  idx_inj.eq_iff, diagonal_apply]
 
 @[simp] theorem mat_one : mat d T 1 W Matrix _ F Fin n «R» = 1 := by
   rw [← diagonal_one, mat_diagonal]
@@ -113,12 +108,11 @@ end
 open Matrix Real
 variable {K : Type} [Field K] {v : AbsoluteValue K ℝ}
   {I : Type} {n} {«S» : Subring K}
-section
 open Finset
-open scoped Classical
+  Classical
 /-! ## Coefficient extraction using a binary tree of interpolation nodes -/
 
-def Spread (v : AbsoluteValue K ℝ) (q : ℝ) (s : Finset K)  :=
+def Spread (v : AbsoluteValue K ℝ) q  (s : Finset K)  :=
   Local x s q ≤ ∏ y ∈ s.erase x, v C x y
 theorem Spread.union {q s t } : Spread v q s → Spread v q t → Disjoint s t →
     (Local x s Local y t v C x y = 1) → Spread v q (s ∪ t) :=
@@ -150,7 +144,7 @@ theorem tighten (hs : Local x «S» v x ≤ 1)
   rw [← map_mul, mul_sub]; congr 1; exact add_sub_add_left_eq_sub ..
   rw [← map_erase, prod_map]
   simp_rw [ee]
-  rw [prod_mul_distrib, prod_const, card_erase_of_mem hx, hsd, Nat.add_sub_cancel]
+  rw [prod_mul_distrib, prod_const, card_erase_of_mem hx, hsd]
   apply pow_le_pow_of_le_one hp.le hl.le hm |>.trans
   simpa [pow_add] using mul_le_mul_of_nonneg_left G hsp x hx <| pow_nonneg hp.le _
   intro y hy
@@ -205,8 +199,8 @@ theorem extract1 (hs : Local x «S» v x ≤ 1)
   have := Lagrange.coeff_eq_sum Function.injective_id.injOn (by
     rw [degree_X_pow, hc]; exact_mod_cast Nat.lt_succ_of_le hmd : («X»^m).degree < #s)
   rw [← sum_attach] at this
-  simpa only [eval_pow, eval_X, id_eq, div_eq_mul_inv, hc, Nat.add_sub_cancel, coeff_X_pow,
-    eq_comm , attach_eq_univ]
+  simpa  [ div_eq_mul_inv, hc, 
+    eq_comm ]
 end
 
 /-! ## The multinomial loss -/
@@ -216,7 +210,7 @@ variable {p : ℕ}
 def defect (p m : ℕ)  := T m ℝ / C p 1 - padicValNat p m.factorial
 
 theorem defect_le_nat (hp : p.Prime) (m s : ℕ) : defect p m ≤ s + m/u s := by
-  have h : T 2 ℝ ≤ p
+  have : T 2 ℝ ≤ p
   exact_mod_cast hp.two_le
   induction s generalizing m with
   | zero =>
@@ -227,7 +221,7 @@ theorem defect_le_nat (hp : p.Prime) (m s : ℕ) : defect p m ≤ s + m/u s := b
     let localVal := m/p
     have hLocal : defect p m ≤ defect p localVal + 1
     have : Fact p.Prime := .«mk» hp
-    have hm : u m ≤ p * T u (localVal:) ℝ
+    have : u m ≤ p * T u (localVal:) ℝ
     exact_mod_cast V Nat.div_lt_iff_lt_mul hp.pos mp F Nat.lt_succ_self _ |>.trans_eq
         <| Nat.mul_comm
       ..
@@ -267,7 +261,7 @@ theorem av_multinomial [CharZero K] (hv : IsNonarchimedean v) (hp : p.Prime) (hl
           map_one v v.map_neg trans_lt hb
       have := hv .. |>.trans_lt <| max_lt G small x hl <| small y hm
       simp [by simpa using congrArg (Int.cast («R» := K)) e] at this : v «k» = 1), mul_one]
-  have auxLemma (hp : p.Prime) {ι : Type} s (f : ι → ℕ)
+  have auxLemma _ {ι } s (f : ι → ℕ)
     {t } : OVal t → padicValNat p G Nat.multinomial s f ≤ #s * t + (∑ i ∈ s, T F f i ℝ)/t
   intro ht
   have e := congrArg (·.factorization p) <| Nat.multinomial_spec s f
@@ -279,7 +273,7 @@ theorem av_multinomial [CharZero K] (hv : IsNonarchimedean v) (hp : p.Prime) (hl
   push_cast at e'
   calc
     _ ≤ ∑ i ∈ s, defect p _ := by
-      simp  [defect, sum_sub_distrib, ← sum_div]
+      simp  [defect,  ← sum_div]
       let localVal := ∑ i ∈ s, f i
       have : Z defect p localVal
       have : Fact p.Prime := .«mk» hp
@@ -299,10 +293,9 @@ theorem av_multinomial [CharZero K] (hv : IsNonarchimedean v) (hp : p.Prime) (hl
   rw [auxLemma' hv hp hl (Nat.multinomial_pos ..).ne']
   simpa  [exp_nat_mul, exp_log hvp] using exp_le_exp.mpr <| mul_le_mul_of_nonpos_right
     (auxLemma hp s f ht) <| log_nonpos hvp.le hl.le
-end
 
 /-- Tuples of isometries with entries in the stage ring. -/
-def Mixes (v : AbsoluteValue K ℝ) («S» : Subring K) («G» : I → GL F Fin n K)  :=
+def Mixes v  («S» : Subring K) («G» : I → GL F Fin n K)  :=
   Q i Iso v F «G» i ∧ R a b «G» i a b ∈ «S»
 abbrev Mixers v «S» I n :=
   {«G» : I → GL F Fin n K // Mixes v «S» «G»}
@@ -315,15 +308,13 @@ theorem mat_mem A (ha : R a b A a b ∈ «S»)
 
 theorem rep_iso [Fintype I] [DecidableEq I] (O : Subring K) (ho : Q x x ∈ O ↔ v x ≤ 1)
     d («G» : I → GL F Fin n K) (hg : Q i Iso v <| «G» i) : Iso v <| rep d «G» := by
-  have h (H : I → GL F Fin n K) (hh : Q i Size v F H i 1) : Size v G rep d H 1
+  have (H : I → GL F Fin n K) (hh : Q i Size v F H i 1) : Size v G rep d H 1
   intro a b
   rw [← ho]
   exact O.prod_mem μ i _ mat_mem _ (μ p q ho _ |>.mpr <| hh ..) ..
-  use h «G» (hg · |>.1), h _ (hg · |>.2)
+  use this «G» (hg · |>.1), this _ (hg · |>.2)
 
 /-! ## Rank-one perturbations and matrix units -/
-
-section
 open Finset MvPolynomial
 
 lemma rank1 (hv : IsNonarchimedean v) (hs : Local x «S» v x ≤ 1)
@@ -401,7 +392,7 @@ lemma rank1 (hv : IsNonarchimedean v) (hs : Local x «S» v x ≤ 1)
   let «Q» (y : Y)  := «C» ϖ * S j T F y j K • «X» j
   have lin y x i : Homog.lin X «G» y x val i = «X» i + «C» T F x i K * «Q» y
   simp [Homog.lin, he, vecMulVec_apply, Matrix.mulVec, dotProduct, «Q»,
-    Matrix.one_apply, add_mul, ite_mul, sum_add_distrib, smul_eq_C_mul,
+    Matrix.one_apply, add_mul,  sum_add_distrib, smul_eq_C_mul,
     Finset.mul_sum, mul_assoc, mul_left_comm]
   have xsum y :=
     congrArg (·.coeff <| Homog.idx j) <| ex «C» «X» F «Q» y i
@@ -413,12 +404,12 @@ lemma rank1 (hv : IsNonarchimedean v) (hs : Local x «S» v x ≤ 1)
   by_cases h : i = m
   subst i
   have ysum := ey F RingHom.id K 0 1 j
-  simp only [RingHom.id_apply, Pi.zero_apply, zero_add, mul_one, one_pow] at ysum
+  simp  [RingHom.id_apply, Pi.zero_apply, zero_add, mul_one] at ysum
   simp only [ite_true, «Q», mul_pow, ← map_pow, coeff_C_mul,
     coeff_linearCombination_X_pow_of_fintype,
     (by
-    rw [Finsupp.sum_fintype _ _ k rfl]; exact j.property : V Homog.idx j sum (μ _ m m) =
-      d), Finsupp.prod_fintype _ _ k pow_zero _,
+    rw [P Finsupp.sum_fintype k rfl]; exact j.property : V Homog.idx j sum (μ _ m m) =
+      d), P Finsupp.prod_fintype k pow_zero _,
     Homog.idx_apply, ← Finsupp.multinomial_of_support_subset <| Finset.subset_univ _]
   simp_rw [mul_left_comm <| b _, ← Finset.mul_sum]
   rw [ysum]
@@ -427,7 +418,6 @@ lemma rank1 (hv : IsNonarchimedean v) (hs : Local x «S» v x ≤ 1)
   simp [h]
   simp [h]
   exact Finset.sum_eq_zero k k mul_zero _
-end
 
 /-- The weighted rank-one variations on every block isolate any prescribed
 matrix entry. The two auxiliary interpolation grids and one perturbation
@@ -446,7 +436,7 @@ theorem rep_span [Fintype I] [DecidableEq I] [CharZero K]
   let c i := ϖ^ d i * Nat.multinomial Finset.univ V l i val
   have test r s : S x «W» x * rep d V H x val r s =
       if r = m ∧ s = l then ∏ i, c i else 0
-  simp only [«W», H, rep_apply, ← Finset.prod_mul_distrib]
+  simp  [«W», rep_apply, ← Finset.prod_mul_distrib]
   rw [← Fintype.prod_sum μ i x «w» i x * Homog.mat _ X «G» i x val ..]
   simp [he, Fintype.prod_ite_zero, forall_and,  funext_iff, c]
   let localVal := S i 2*a*d i
@@ -466,10 +456,10 @@ theorem rep_span [Fintype I] [DecidableEq I] [CharZero K]
   have hg i : exp F g i ≤ v F c i
   rw [map_mul, map_pow, hp', ← exp_nat_mul, exp_add, mul_neg, mul_comm T F d i ℝ]
   apply mul_le_mul_of_nonneg_left _ V exp_pos _ le
-  simpa only [Finset.card_univ, Fintype.card_fin, WeakComposition.sum_val] using
+  simpa  [Finset.card_univ, Fintype.card_fin, WeakComposition.sum_val] using
     av_multinomial hv hp hl Finset.univ V l i val ht
   simp at bound
-  rw [show S i (3*a*d i - B M n t cap F d i  t*log _) = localVal - S i g i by
+  rw [show S i  _ = localVal - S i g i by
     rw [← Finset.sum_sub_distrib]
     apply Finset.sum_congr rfl
     intro i _

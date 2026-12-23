@@ -39,9 +39,9 @@ lemma algCl : ∃ f : PadicAlgCl p →+* «F», (Q x ‖f x‖ = ‖x‖) ∧ Q 
   have hgi x : g _ = j x :=
     hi.isUniformInducing.isDenseInducing hd |>.extend_eq hj.continuous x
   have hg x  := by
-    have hc : Continuous g :=
+    have : Continuous g :=
       uniformContinuous_uniformly_extend hi.isUniformInducing hd hj.uniformContinuous |>.continuous
-    refine hd.induction_on x G isClosed_eq hc.norm continuous_norm ν a J
+    refine hd.induction_on x G isClosed_eq this.norm continuous_norm ν a J
     rw [hgi, hj.norm_map_of_map_zero <| map_zero _, hi.norm_map_of_map_zero <| map_zero _]
   let := g.toAlgebra
   let f : PadicAlgCl p →ₐ[«E»] «F» := IsAlgClosed.lift
@@ -57,19 +57,17 @@ lemma algCl : ∃ f : PadicAlgCl p →+* «F», (Q x ‖f x‖ = ‖x‖) ∧ Q 
 open UniformSpace.Completion in
 lemma complex : ∃ f : ℂ_[p] →+* «F», (Q x ‖f x‖ = ‖x‖) ∧ Q x f F w.embedding x = e x := by
   obtain ⟨g, hg, h⟩ := algCl «w» e he
-  have hi  := AddMonoidHomClass.isometry_of_norm _ hg
-  let f := extensionHom g hi.continuous
-  use f, hi.completion_extension.norm_map_of_map_zero <| map_zero f, ν x extensionHom_coe
+  have := AddMonoidHomClass.isometry_of_norm _ hg
+  let f := extensionHom g this.continuous
+  use f, this.completion_extension.norm_map_of_map_zero <| map_zero f, ν x extensionHom_coe
     .. |>.trans <| h _
 end
-
-section
 variable {A «B» : Type} [Field A] [CharZero A] [Field «B»] [CharZero «B»]
 lemma mem_range [IsAlgClosed A] (g : A →+* «B») {x} : IsAlgebraic ℚ x → x ∈ g.range := by
   intro hx
   let := g.toAlgebra
-  have h  := mem_algebraicClosure_iff.mpr <| hx.tower_top A
-  rw [IntermediateField.eq_bot_of_isAlgClosed_of_isAlgebraic <| algebraicClosure ..] at h
+  have := mem_algebraicClosure_iff.mpr <| hx.tower_top A
+  rw [IntermediateField.eq_bot_of_isAlgClosed_of_isAlgebraic <| algebraicClosure ..] at this
   assumption
 
 def map_alg (g : A →+* «B») [Algebra.IsAlgebraic ℚ A] x :=
@@ -105,9 +103,6 @@ lemma approx {A : Type} [Field A] (g : A →+* «F») (hg : DenseRange g) {ε } 
   apply norm_eq_of_add_norm_lt_max
   rw [← sub_eq_add_neg]; simp_all
   simp_all
-end
-
-section
 variable {A : Type} [NormedField A] [IsUltrametricDist A]
   [IsAlgClosed A] [CharZero A]
 
@@ -130,7 +125,7 @@ lemma approx_complex («w» : PPlace K p) (e : K →+* A)
   have norm x : ‖g x‖ = ‖x‖ := Completion.norm_coe _
   obtain ⟨ι, hi, hi'⟩ := complex «w» F g.comp e <| by simp_all
   choose f err val exact_ using ν x approx g Completion.denseRange_coe hr _
-  refine ⟨f, (exact_ _ _ <| hi' ·), ν x J, μ x y J, fun x y hx hy => J⟩
+  refine ⟨f, (P exact_ <| hi' ·), ν x J, μ x y J, fun x y hx hy => J⟩
   rw [← norm, val, hi]
   rw [← norm, map_sub, map_add]
   apply add_error F err x <| err y
@@ -139,7 +134,6 @@ lemma approx_complex («w» : PPlace K p) (e : K →+* A)
   apply mul_error F err x F err y <| by rw [← map_mul]; tauto
   rwa [val, hi]
   rwa [hi]
-end
 
 variable {κ}
 structure Spec (L : ScaledModel v κ) i n (c : ℂ_[v.resPrime] → L.B)  where
@@ -155,9 +149,9 @@ lemma exists_spec (L : ScaledModel v κ) i n : E c Spec L i n c := by
   let localVal := L.lab i
   obtain ⟨g⟩ := localVal |>.hasQbar
   obtain ⟨e, he⟩ : ∃ e : K →+* _, Q x g F e x = L.emb x
-  let h := RingEquiv.ofLeftInverse <| Function.leftInverse_invFun g.injective
-  use h.symm.toRingHom.comp <| L.emb.codRestrict g.range ν x mem_range _
-      <| map_alg .., ν x congrArg Subtype.val <| h.apply_symm_apply _
+  let := RingEquiv.ofLeftInverse <| Function.leftInverse_invFun g.injective
+  use this.symm.toRingHom.comp <| L.emb.codRestrict g.range ν x mem_range _
+      <| map_alg .., ν x congrArg Subtype.val <| this.apply_symm_apply _
   have ht := inv_pos.mpr <| L.t_pos i
   let a := powAbs _ localVal.ultra ht
   let := a.comp g.injective |>.toNormedField
@@ -205,10 +199,9 @@ theorem cp_mem_O {x} : ‖x‖ ≤ 1 → L.cp i n x ∈ V L.lab i O := by
   simp
   exact Real.rpow_le_one F norm_nonneg _ hx V L.t_pos i le
 end
-
 /-- p-adic shadows in the stage rings. Used within the closed unit ball.
 At fixed precision n, ring operations are respected modulo p^n. -/
-def sec (n : ℕ) (x : ℂ_[v.resPrime]) j  := L.red j <| L.cp j.1 n x
+def sec n x  j  := L.red j <| L.cp j.1 n x
 
 variable {x y} (n)
 @[simp] theorem sec_zero j : L.sec n 0 j = 0 := by simp [sec]

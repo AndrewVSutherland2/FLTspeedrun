@@ -4,7 +4,7 @@ import OAI.NumberTheory.Beal.ScaledModel.Padic
 import OAI.NumberTheory.Beal.Jets.WittGerm
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets.Build
-open OAI.NumberTheory.Transcendence.Arith NumberField Filter OAI.NumberTheory.ABC.Witt
+open OAI.NumberTheory.Transcendence.Arith  Filter OAI.NumberTheory.ABC.Witt
 variable {«K»} [Field «K»] [NumberField «K»]
   {v : FinPlace «K»} {κ}
   («Z» : ScaledModel v κ) (b : Budget v.resPrime) {«P» : Prism v.resPrime «K»}
@@ -109,7 +109,7 @@ theorem place : P.Lifts → E «C» Placed («P» := «P») «Z» b «C» := by
     have hm := map_pow W sectionRed «Z» b dvd_rfl z <| p^ B M 2 b.n  s
     rw [sectionRed_def, sectionRed_def, ← map_pow, GermRing.eq] at hm
     filter_upwards [hm]
-    simp_all [listen_l, late, W.late_teich, map_pow] : (GermRing.map <| listen «Z» b s τ).comp φ
+    simp_all [ late, W.late_teich] : (GermRing.map <| listen «Z» b s τ).comp φ
         = evalHom «Z» b (s, emb v τ)) <| P.eta (s, emb v τ)
   rw [RingHom.comp_apply, ← hf, GermRing.map_mk, evalHom_def, GermRing.eq] at this
   simpa

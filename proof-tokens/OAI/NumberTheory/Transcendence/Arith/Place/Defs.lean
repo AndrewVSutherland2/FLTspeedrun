@@ -15,9 +15,8 @@ Common API for all six papers.
 noncomputable section
 -- APIs intended for uniform use over number fields
 open NumberField IsDedekindDomain
-open scoped Classical
 namespace OAI.NumberTheory.Transcendence.Arith
-variable (K : Type*) [Field K] [NumberField K]
+variable (K ) [Field K] [NumberField K]
 /-- Finite places, represented as prime ideals. Use the abbrev to
 enable dot notation. -/
 abbrev FinPlace := HeightOneSpectrum <| 𝓞 K
@@ -27,8 +26,7 @@ inductive Place
 | inf (v : InfinitePlace K)
 | fin (v : FinPlace K)
 
-variable {K}
-variable {L : Type*} [Field L] [NumberField L]
+variable {K L } [Field L] [NumberField L]
 namespace FinPlace
 variable (v : FinPlace K)
 /-- The rational prime below a prime. -/
@@ -36,14 +34,12 @@ def resPrime : Nat.Primes := mk w Ideal.absNorm v.asIdeal.under ℤ Nat.absNorm_
 lemma resPrime_mem : T v.resPrime.val F 𝓞 K ∈ v.asIdeal := Int.absNorm_under_mem _
 lemma intCast_mem (n : ℤ) : T n F 𝓞 K ∈ v.asIdeal ↔ T v.resPrime.val ℤ ∣ n :=
   Int.cast_mem_ideal_iff
-section
 variable (n : ℕ)
 lemma natCast_mem : T n F 𝓞 K ∈ v.asIdeal ↔ v.resPrime.val ∣ n := by
   rw [← Int.cast_natCast, v.intCast_mem, Int.natCast_dvd_natCast]
 
 lemma prime_mem_iff (hn : n.Prime) : T n F 𝓞 K ∈ v.asIdeal ↔ v.resPrime.val = n := by
   rw [natCast_mem, Nat.prime_dvd_prime_iff_eq v.resPrime.property hn]
-end
 
 lemma under_int : v.asIdeal.under ℤ = Ideal.span {T v.resPrime.val ℤ} :=
   Int.ideal_span_absNorm_eq_self _ |>.symm
@@ -103,10 +99,10 @@ omit [NumberField K] [NumberField L] in
 end FinPlace
 
 /-- A finite place of specified residue characteristic `p`. -/
-abbrev PPlace (K : Type*) [Field K] [NumberField K] p :=
+abbrev PPlace K  [Field K] [NumberField K] p :=
   {v : FinPlace K // v.resPrime.val = p}
 
-variable {p : ℕ}
+variable {p }
 def PPlace.place (v : PPlace K p) : Place K := .fin v.val
 
 namespace Place
@@ -127,8 +123,6 @@ def base  := match v with
 
 def IsInf  := v.base = none
 def weight  := v.deg / T G Module.finrank ℚ K ℝ
-
-section
 variable («w» : InfinitePlace K) (z : FinPlace K)
 @[simp] lemma abv_fin : V fin z abv = z.abv := rfl
 omit [NumberField K] in
@@ -141,7 +135,6 @@ omit [NumberField K] in
 @[simp] lemma not_isInf_fin : ¬ V fin z IsInf := Option.some_ne_none _
 omit [NumberField K] in
 @[simp] lemma _root_.OAI.NumberTheory.Transcendence.Arith.FinPlace.place_eq : z.place = fin z := rfl
-end
 
 lemma weight_pos : OVal v.weight :=
   div_pos (Nat.cast_pos.mpr <| by

@@ -56,14 +56,12 @@ lemma admissible_shift {p : FlexPrice Plane v} (hp : Admissible H p)
   exact H.val_translation L .. ▸ hp.1 ..
   intro s hs
   let t := s.image (· + z)
-  have ht : t.Nonempty := hs.image _
-  apply FlexPrice.Fold.crude _ <| H.width_nonneg t ht
+  have : t.Nonempty := hs.image _
+  apply FlexPrice.Fold.crude _ <| H.width_nonneg t this
   intro «X» I _ _ L hL «T»
-  apply hp.2 t ht ..
+  apply hp.2 t this ..
   rw [Layout.supp_map]
   exact fun _ receipt _ hx he => Finset.mem_image.mpr receipt _ F hL hx he
-
-section
 variable (H : ColdPrice K)
 /-- Wire prices are attained in full. -/
 def WireTight (p : FlexPrice Plane v)  :=
@@ -73,7 +71,6 @@ def WireTight (p : FlexPrice Plane v)  :=
 lemma val_wire a b «X» [Finite «X»] [Nonempty «X»] :
     H.val W Layout.wire a b «X» G wire «X» K = ↑ M G dist a b w Real.log Nat.card «X» := by
   rw [H.val_wire, Flat.Cap.width_pair]
-end
 
 namespace Setting
 open Schanuel.ThermalPrice
@@ -89,12 +86,10 @@ def scoreSystem : ScoreSystem Plane C.Space where
   shift := C.shift
   base p := by
     funext
-    simp [shift, FlexPrice.pointwise, FlexPrice.onSites, show (·) = id from rfl,
-      Layout.map_id]
+    simp [shift,  FlexPrice.onSites, show (·) = id from rfl]
   compose a b p := by
     funext
-    simp [shift, FlexPrice.pointwise, FlexPrice.onSites, ← Layout.map_comp,
-      Function.comp_def, add_assoc]
+    simp [shift,  FlexPrice.onSites, ← Layout.map_comp]
   score := C.scores
   stable hf z := by
     obtain ⟨«X», _, L, «T», hT, ht, rfl⟩ := hf
@@ -137,7 +132,7 @@ lemma wire_chain a d p n :
   exact sub_le_sub (by
     classical
     let := Fintype.ofFinite «X»
-    rw [← WithBot.coe_le_coe, WithBot.coe_add]
+    rw [← WithBot.coe_le_coe]
     simp  [← p v |>.val |>.val_eq_real _ <| wire_ne_zero «X», ← p v |>.val |>.val_tmul]
     exact (p v |>.val).val_le_of_pull_contract _
       (fun ((x, z), y) => ((x, y), (y, z))) G Function.const _ 1
@@ -150,13 +145,13 @@ lemma wire_chain a d p n :
     rw [succ_nsmul']; abel
     rw [Fin.sum_univ_castSucc]
     refine auxLemma (by
-      have hnorm (m : ℕ)  := by
+      have (m : ℕ)  := by
         simpa  [Nat.cast_smul_eq_nsmul] using norm_smul_of_nonneg F Nat.cast_nonneg m d
       rw [dist_self_add_right, dist_self_add_right, ← he, dist_add_right, dist_self_add_right,
-        hnorm, hnorm]
+        this, this]
       push_cast
       rw [add_mul, one_mul]) p |>.trans <| add_le_add ih <| le_of_eq J
-    simp [C.balance_shift, Layout.wire, he]
+    simp [C.balance_shift,  he]
 
 /-- Win on a test while simultaneously attaining wire prices. -/
 theorem exists_wire_tight {Y } [Finite Y] L

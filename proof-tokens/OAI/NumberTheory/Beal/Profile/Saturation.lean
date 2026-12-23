@@ -8,11 +8,11 @@ noncomputable section
 
 namespace OAI.NumberTheory.Beal.LocalModel.H
 open Cone Profile ProbeCalculus «G» Filter MeasureTheory OAI.NumberTheory.ABC.Witt
-variable {«B»} [Field «B»] [CharZero «B»] {«p» : Nat.Primes}
+variable {«B»} [Field «B»] [CharZero «B»] {«p» }
   {«L» : LocalModel «B» «p»} {I a d f} [Bose]
   {Ω : World L.series}
 omit [Bose] in
-def Low (a d : ℝ) (f : ℝ → ℝ)  := Q r OVal r → r * C F f r a ≤ d
+def Low a d  (f : ℝ → ℝ)  := Q r OVal r → r * C F f r a ≤ d
 local notation "p" => (Probe.tap <| up a : L.Screen I Shape.id)
 local notation "ΣK" "P" => L.raster I Shape.id a f
 lemma has_low_congr (hf : Radial a f) {c} (hc : Score «L» c d) (he : Low a d f)
@@ -35,29 +35,29 @@ lemma raster_pull_final : Radial a f → (L.raster I G W.shape «p» u n a f).pu
     (k W.final) =
       L.raster I .id a (f <| (T «p» ℝ ^ n)⁻¹ * ·) := by
   intro hf
-  have hp  := p.prop.pos
+  have := p.prop.pos
   simpa   using
     raster_pull_unary   (by positivity) one_pos hf _
       <| W.reflects_final «p» n
 
 lemma raster_push_trunc_succ: Radial a f → (L.raster I G W.shape «p» u n a f).push
-    (k W.trunc n.le_succ |>.toAddMonoidHom) =
+    k W.trunc n.le_succ |>.toAddMonoidHom =
       L.raster I Res W.shape a f := by
   intro hf
   apply Probe.push_eq_of_exact _
     (k W.trunc_surjective _) (k W.exact_final) F tap_le_raster hf
   simpa   using
     raster_pull_unary_le   one_pos one_pos hf <| W.trunc_op ..
-  have hp  := p.prop.pos
+  have := p.prop.pos
   have ht : OVal (T «p» ℝ ^ n)⁻¹
   positivity
   rw [raster_pull_final hf, raster_cap hf, raster_cap hf, raster_cap <| hf.dilate ht, (by
     change Measure.sum _ =
       Measure.sum _ + _
-    simp [Measure.sum_fintype, Fin.sum_univ_castSucc] : L.μShape I G W.shape «p» u n 1 =
+    simp [ Fin.sum_univ_castSucc] : L.μShape I G W.shape «p» u n 1 =
       L.μShape I G W.shape «p» n 1 + L.μShape I .id cap 1 («p» ^ n : ℕ)),
     integral_add_measure G integrable_base _ hf <| integrable_base _ hf,
-    Nat.cast_pow, one_div, map_add, μShape_id, μShape_id, ← one_mul (T «p» ℝ ^ n)⁻¹,
+    Nat.cast_pow, one_div, map_add, μShape_id, μShape_id, ← one_mul _⁻¹,
     L.bose.μ_mul I 1 ht, one_mul, integral_map <| by fun_prop]
   exact hf.measurable.sub measurable_const |>.aestronglyMeasurable
 
@@ -68,7 +68,7 @@ lemma has_base_lift n (hf : Radial a f) {x} : Ω.Has (L.raster I .id a f) x → 
   induction n with
   | zero =>
     exact receipt _ (World.has_pull.mp (by
-      simp_all [raster_pull_final, pow_zero, inv_one, one_mul] : Ω.Has (L.raster .. |>.pull F up a
+      simp_all [raster_pull_final] : Ω.Has (L.raster .. |>.pull F up a
         k W.final) x) |>.2) rfl
   | succ n ih =>
     obtain ⟨z, hz, rfl⟩ := ih
@@ -84,18 +84,18 @@ theorem has_raster_frob (hf : Radial a f) (he : Low a (-Real.log F L.av p.val) f
   have ht : OVal T («p» ^ n : ℕ) ℝ
   exact_mod_cast pow_pos p.prop.pos n
   obtain ⟨y, hy, rfl⟩ := has_base_lift n F hf.dilate ht hx
-  have h := raster_pull_unary_le («L» := «L») (I := I) one_pos
+  have := raster_pull_unary_le («L» := «L») (I := I) one_pos
     G pow_pos p.prop.pos n hf <| W.ghost_op ..
-  simp only [Nat.cast_one, div_one] at h
+  simp only [Nat.cast_one, div_one] at this
   apply has_low_congr hf ⟨natCast_mem .., by rw [neg_neg, Real.exp_log L.av_p_pos]⟩ he
-    (World.has_pull.mp <| hy.mono h).2
-        <| V hx.mono w tap_le_raster hf.dilate ht post_tapSeq μ _ x x ^ («p» ^ n: ℕ)
-  simp [red_natCast, Eventually.of_forall, W.ghost_dvd]
+    (World.has_pull.mp <| hy.mono this).2
+        <| V hx.mono w tap_le_raster hf.dilate ht post_tapSeq μ _ x x ^ _
+  simp [ W.ghost_dvd]
 end OAI.NumberTheory.Beal.LocalModel.H
 
 namespace OAI.NumberTheory.Beal.LocalModel.Saturation
 open Cone Profile ProbeCalculus «G» H Filter Set MeasureTheory
-open scoped Topology
+  Topology
 variable {«B»} [Field «B»] [CharZero «B»] {«p»}
   {«L» : LocalModel «B» «p»} {«F» : Type} [Finite «F»] {q : ℕ}
 structure Labels («L» : LocalModel «B» «p») q (l : «F» → «B»)  where
@@ -169,9 +169,9 @@ lemma propagate (hq : E m q = p.val ^ m) (hk : Margin «L» q l «k»)
   have he : Low a «k» <| rise a b <| s' n
   intro r hr
   by_cases hr : r ∈ s' n
-  rw [rise_of_mem _ _ hr, max_eq_right hab]
+  rw [P rise_of_mem hr, max_eq_right hab]
   exact X mul_le_mul_of_nonneg_right hr.1.2 F sub_nonneg.mpr hab trans hd
-  simpa  [rise_of_notMem _ _ hr] using hk.pos.le
+  simpa  [P rise_of_notMem hr] using hk.pos.le
   use hf, has_low_congr hf hc he
     (has_raster_frob hf (μ r hr he r hr |>.trans hk.low) (q ^ n)
      ⟨m * n, by simp_all [pow_mul]⟩ <| hx.mono J)
@@ -186,13 +186,13 @@ lemma propagate (hq : E m q = p.val ^ m) (hk : Margin «L» q l «k»)
   by_cases h : q ^ n * r ∈ s' n
   have hm  := by simpa  [mul_div_cancel_left₀ _ hqn.ne'] using h.2
   simp_all [rise_of_mem]
-  simpa  [rise_of_notMem _ _ h] using radial hs |>.le hr
+  simpa  [P rise_of_notMem h] using radial hs |>.le hr
   intro r _ t hat ht
   have hr : r ∈ Icc A D
   grind [rise_of_notMem]
   obtain ⟨n, hn⟩ := h r hr.1
-  rw [rise_of_mem _ _ hr] at ht
-  use n, ht.le.trans_eq (rise_of_mem _ _ <| by grind).symm
+  rw [P rise_of_mem hr] at ht
+  use n, ht.le.trans_eq (P rise_of_mem <| by grind).symm
 
 omit [Bose] in
 lemma line_cost «μ» [Spectrum «μ»] : a < b → OVal A → OVal D → cost «μ» W line a b M C b a A
@@ -203,14 +203,14 @@ lemma line_cost «μ» [Spectrum «μ»] : a < b → OVal A → OVal D → cost 
   rw [← max_eq_right hab.le, ← integral_rise measurableSet_Ici, max_eq_right hab.le]
   apply integral_le «μ» W cost_int «μ» F radial_line hs F radial G isBand_Icc hA _
       <| integrable_base
-    «μ» <| radial_rise _ _ measurableSet_Ici
+    «μ» <| P radial_rise measurableSet_Ici
       <| gt_mem_nhds hD |>.filter_mono nhdsWithin_le_nhds |>.mono <| by simp
   intro r hr
-  have h₁ := div_nonneg hs.le hr.le
-  have h₂ (h : r ≤ A) : b - a ≤ C b a * A / r
+  have := div_nonneg hs.le hr.le
+  have (h : r ≤ A) : b - a ≤ C b a * A / r
   apply le_div_iff₀ hr |>.mpr
   simp_all
-  simp only [line, bend, rise, mem_Icc, mem_Ici]
+  simp  [line, bend, rise]
   grind
 
 variable [Nonempty «F»]
@@ -257,7 +257,7 @@ lemma finite_bound (ht : OVal t) :
   have hz : OVal z := div_pos ht hn0
   have e : n * z = t := mul_div_cancel₀ _ hn0.ne'
   suffices ∀ m : ℕ, m * z ≤ t → T(m * z).UB ΣK S F ΣK C M B ΣK fee ΣK tail M m z by
-    simpa only [e] using this n e.le
+    simpa  [e] using this n e.le
   intro m
   induction m with
   | zero =>
@@ -285,7 +285,7 @@ theorem bound: Labels «L» q l → (E m q = p.val ^ m) → IsBand s → OVal A 
   rcases le_or_gt t 0 with ht | ht
   simpa [max_eq_left ht] using Read.le_iff_ub_zero.mp <|
       (names «W» x hx World.sees_tap.mpr ⟨hx.assigns,
-    hx.assigns.zero.cool <| by simpa⟩ : T(t) ≤ G Probe.read (L.raster I Shape.id 0 <| rise 0 t s) K)
+    hx.assigns.zero.cool <| by simpa⟩ : T(t) ≤ G Probe.read _ K)
   rw [max_eq_right ht.le]
   obtain ⟨«k», hk⟩ : E «k» Margin «L» q l «k»
   have ha  :=
@@ -326,7 +326,7 @@ theorem bound: Labels «L» q l → (E m q = p.val ^ m) → IsBand s → OVal A 
     have hm := tendsto_measure_iInter_atTop (by simp)
       (k k Ici_subset_Ici.mpr)
       mk 1 Spectrum.tail («μ» := L) _ one_pos |>.ne
-    rw [(by ext; simp [exists_gt] : ⋂ x , Ici x = ∅), measure_empty] at hm
+    rw [(by ext; simp [exists_gt] : ⋂ x , Ici x = ∅)] at hm
     simpa   using!
       (ENNReal.tendsto_toReal <| by simp).comp hm : Tendsto (Measure.real L <| Ici ·)
         ..).eventually <| ge_mem_nhds <| div_pos hε ht).exists

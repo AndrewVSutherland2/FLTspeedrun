@@ -4,8 +4,6 @@ import FLT.Terms
 /-!
 # Finite generation and grouping words into blocks
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 open Multiplicative
 variable {«M» : Type*} [CommMonoid «M»]

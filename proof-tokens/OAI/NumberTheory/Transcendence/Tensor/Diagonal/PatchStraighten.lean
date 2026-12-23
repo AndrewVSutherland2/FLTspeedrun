@@ -27,7 +27,7 @@ structure Quad N where
   cd : c < d
   bound : d < N
 
-variable {N «w» s «k» : ℕ}
+variable {N «w» s «k» }
 namespace Quad
 variable (q : Quad N)
 def e13 : Edge N := ⟨q.a, q.c, q.ab.trans q.bc |>.le, q.cd.trans q.bound⟩
@@ -36,34 +36,32 @@ def e12 : Edge N := .«mk» q.a q.b q.ab.le <| q.bc.trans <| q.cd.trans q.bound
 def e34 : Edge N := .«mk» q.c q.d q.cd.le q.bound
 def e23 : Edge N := .«mk» q.b q.c q.bc.le <| q.cd.trans q.bound
 def e14 : Edge N := .«mk» q.a q.d V q.ab.trans F q.bc.trans q.cd le q.bound
-section
 variable (f : Edge N → ℕ)
 def cross := f q.e13 + f q.e24
 def horiz := f q.e12 + f q.e34
 def vert := f q.e23 + f q.e14
-end
 
 /-- Strict uncrossing inequalities. -/
 lemma drop {«u» v}: «u»+v ≤ «k» → «u»*q.horiz potential + v*q.vert potential + «k»
     ≤ «k»*q.cross potential :=
   by
-  have auxLemma (e : Edge N) :
+  have auxLemma e  :
     potential e = C e.tgt e.src * C N C e.tgt T e.src ℤ
   rw [potential, Nat.cast_mul, Nat.cast_sub <| Nat.sub_le .. |>.trans e.lt.le, Nat.cast_sub e.le]
   intro h
-  have hab := q.ab
-  have hbc := q.bc
-  have hcd := q.cd
-  have hn := q.bound
+  have := q.ab
+  have := q.bc
+  have := q.cd
+  have := q.bound
   have vert : q.vert potential < q.cross potential
   rw [← Int.ofNat_lt]
   simp only [Quad.vert, cross, Nat.cast_add, auxLemma, e23, e14, e13, e24]
   linarith  [mul_pos (show OVal T q.b ℤ - q.a by omega) <| show OVal T q.d ℤ - q.c by omega]
   obtain ⟨r,rfl⟩ := Nat.exists_eq_add_of_le h
-  linarith only [Nat.mul_le_mul_left «u» (by
+  linarith  [Nat.mul_le_mul_left «u» (by
     rw [← Int.ofNat_lt]
-    simp only [Quad.horiz, cross, Nat.cast_add, auxLemma, e12, e34, e13, e24]
-    linarith only [mul_pos (show OVal T q.c ℤ - q.b by omega)
+    simp  [Quad.horiz, cross, auxLemma, e12, e34, e13, e24]
+    linarith  [mul_pos (show OVal T q.c ℤ - q.b by omega)
       <| show OVal N - C q.d T q.a ℤ by omega] : q.horiz potential < q.cross potential),
         Nat.mul_le_mul_left v vert,
     Nat.mul_le_mul_left r <| show 1 ≤ q.cross potential by omega]
@@ -87,21 +85,19 @@ structure Spot («P» : Polygon N «w» s) «k» where
 
 namespace Spot
 variable (spt : P.Spot «k»)
-section
-variable (z : P.All.el)
+variable (z )
 open Classical in
 def kernel := if spt.core.Ok z then P.g z else 0
 def test : ℤ :=
   if spt.a z = spt.c z ∧ spt.b z = spt.d z then 1 else 0
-end
 theorem eval_test x : P.eval x = S y spt.kernel (x,y) * spt.test (x,y) := by
   classical
   apply Finset.sum_congr rfl
   intro y _
-  simp  [kernel, test, mul_ite, mul_one, mul_zero, ← ite_and]
+  simp  [kernel, test,  ← ite_and]
   exact if_congr (spt.ok _ |>.trans and_comm) rfl rfl
 
-def resolved (t : Term «k») (z : P.All.el)  := t.contract F spt.a z F spt.b z F spt.c z <| spt.d z
+def resolved (t : Term «k») z   := t.contract F spt.a z F spt.b z F spt.c z <| spt.d z
 
 /-! Auxiliary endpoint states, in square order. -/
 
@@ -118,7 +114,7 @@ abbrev linked (r : Tuple t)  :=
   r.1.1 = r.2.1.1 ∧ r.2.2.1.1 = r.2.2.2.1 ∧
   r.2.1.2 = r.2.2.1.2 ∧ r.1.2 = r.2.2.2.2
 
-def weight (z : P.All.el) (r : Tuple t)  :=
+def weight z  (r : Tuple t)  :=
   t.t₁ F spt.a z r.1.1 r.1.2 *
   t.t₂ F spt.b z r.2.1.1 r.2.1.2 *
   t.t₃ F spt.c z r.2.2.1.1 r.2.2.1.2 *
@@ -128,11 +124,10 @@ def weight (z : P.All.el) (r : Tuple t)  :=
 
 abbrev AuxΩ := P.Ω.prod <| spt.aux t
 abbrev New := Joint «w» s <| spt.AuxΩ t
-section
 variable (z : V spt.New t el)
 def fst : P.All.el := (z.1,z.2.1)
 def snd : Tuple t := z.2.2
-lemma lift {i α} {f : P.All.el → α} (h : «Local» i f) :
+lemma lift {i } {α } {f : P.All.el → α} (h : «Local» i f) :
     «Local» i (f <| spt.fst t ·) := names «S» x y h «S» Res spt.fst <| spt.fst ..
 theorem aux_local :
     «Local» spt.q.a (spt.snd t · |>.1) ∧
@@ -143,7 +138,6 @@ theorem aux_local :
 
 def newKernel :=
   P.g G spt.fst t z * spt.weight t G spt.fst t z G spt.snd t z
-end
 
 /-- Polygon after installing one term of the crossing resolution. -/
 theorem child {«C» } : «k» ≤ «w» → P.Small «C» → ∃ «Q» : Polygon N ..,
@@ -179,9 +173,9 @@ theorem child {«C» } : «k» ≤ «w» → P.Small «C» → ∃ «Q» : Polyg
   rfl
   refine ⟨.«mk» _ «W» _ <| by
     obtain ⟨ha,hb,hc,hd⟩ := spt.aux_local t
-    have hg : Separable ν z P.g <| spt.fst t z :=
+    have : Separable ν z P.g <| spt.fst t z :=
       names «S» x y P.sep «S» Res spt.fst <| spt.fst ..
-    exact hg.mul <| (spt.lift t spt.la |>.pair ha |>.post ν r t.t₁ r.1 r.2.1
+    exact this.mul <| (spt.lift t spt.la |>.pair ha |>.post ν r t.t₁ r.1 r.2.1
         r.2.2).separable.mul
       (X spt.lift t spt.lb pair hb |>.post ν r t.t₂ r.1 r.2.1 r.2.2).separable |>.mul
           (V X spt.lift t spt.lc pair hc post ν r t.t₃ r.1 r.2.1 r.2.2).separable |>.mul
@@ -220,10 +214,11 @@ theorem child {«C» } : «k» ≤ «w» → P.Small «C» → ∃ «Q» : Polyg
   erw [auxLemma, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro r _
-  simp only [kernel, ite_mul, zero_mul]
-  simp  [mul_ite, mul_zero, ← ite_and]
+  simp only [kernel, ite_mul]
+  simp  [ ← ite_and]
   exact if_congr F ok _ rfl rfl
-end Polygon.Spot
+end Spot
+end Polygon
 
 /-! ## Propagating integer tests through a patch
 
@@ -262,13 +257,12 @@ theorem eventually_exp a b D : OVal D → tail «w» atTop a*«w»+b ≤ eK  cap
 theorem div_lower «w» D : OVal D → D ≤ «w» → «w» ≤ 2*D*cap «w» D := by
   intro hD hw
   rw [mul_assoc,mul_comm D]
-  have h : D ≤ «w»/D*D := Nat.le_mul_of_pos_left _ <| Nat.div_pos hw hD
+  have : D ≤ «w»/D*D := Nat.le_mul_of_pos_left _ <| Nat.div_pos hw hD
   have := Nat.lt_div_mul_add (a := «w») hD
   omega
 
 namespace Polygon
-variable {N «w» s «k» «C» «B» : ℕ}
-def Spans («P» : Polygon N «w» s) (A d «B» : ℕ)  :=
+def Spans («P» : Polygon N «w» s) A d «B»   :=
   ∃ (I : Type) (_ : Fintype I) (t : I → Bdy .. → ℤ),
     Fintype.card I ≤ eK d ∧
     (Q i Thin F t i M 100 «w» <| List.ofFn id) ∧
@@ -297,7 +291,7 @@ theorem depth_lemma N «J»
     have hk : «k» ≤ «w» := Nat.div_le_self ..
     by_cases plan : Noncrossing <| P.web.Fat «k»
     rw [add_mul] at grows
-    have gd : «w»/D ≤ «w» := Nat.div_le_self ..
+    have : «w»/D ≤ «w» := Nat.div_le_self ..
     refine ⟨Unit, inferInstance, _, by simpa using one_le_pow₀ <| by decide, k hP.thin
       F X Nat.mul_le_mul_right «k» hN trans Res Nat.mul_div_le hs hsN (grows.trans <|
         Nat.pow_le_pow_right (by decide) <| by omega) plan,
@@ -327,10 +321,10 @@ theorem depth_lemma N «J»
     simp
     apply Nat.mul_le_mul_right _ hr |>.trans
     rw [← pow_add]
-    let localVal'' := «k»/M D 2
-    have kd : localVal'' ≤ «w»/M D 2 := Nat.div_le_div_right hk
+    let := «k»/M D 2
+    have kd : this ≤ «w»/M D 2 := Nat.div_le_div_right hk
     apply Nat.pow_le_pow_right <| by decide
-    change localVal''+_ ≤ _
+    change this+_ ≤ _
     rw [← Nat.div_div_eq_div_mul «w»] at kd ⊢
     omega
     grind
@@ -361,9 +355,9 @@ theorem depth_lemma N «J»
     rw [show «R»*«k» = localVal*M M 2 «J»  «k» from mul_assoc ..]
     exact le_trans (le_of_eq <| by ring) <| Nat.mul_le_mul_left _ <| div_lower «w» «J» hJ ge
     intro i
-    have h := htest i f hf (zero ⟨i,·⟩)
-    simp_rw [eq] at h
-    exact pull _ |>.trans h
+    have := htest i f hf (zero ⟨i,·⟩)
+    simp_rw [eq] at this
+    exact pull _ |>.trans this
 
 theorem straighten N «C» :
     E «B» Q A tail «w» atTop Q s OVal s → s ≤ N →

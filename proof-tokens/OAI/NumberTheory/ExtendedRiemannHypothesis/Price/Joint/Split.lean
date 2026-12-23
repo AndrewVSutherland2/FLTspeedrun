@@ -27,13 +27,11 @@ fixed sites (`S`) and moving sites (`M`).
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint
 open OAI.NumberTheory.Transcendence.Tensor Real
 open Layout (atom)
-open scoped Classical
+open  Classical
 variable {«S» K A «B» «R» Y} [Field K] {«W» : Finset «S» → ℝ} {v : AbsoluteValue K ℝ}
   (p : Price «W» v)
-variable [Fintype A] [Fintype «B»] [Finite «R»] [Finite Y]
-  {«T» : A × Y → K} {U}
-
-variable {«X»} [Finite «X»]
+  [Fintype A]  [Finite «R»] [Finite Y]
+  {«T» : A × Y → K} {U «X»} [Finite «X»]
 section
 variable (L : Layout ..) (a b) («V» : «X» × «R» × «R» → K)
 lemma val_flipWire :
@@ -60,10 +58,10 @@ lemma move_wire (L : Layout ..) («V» : «X» × «R» × «R» → K) a b x z 
       V V L.prod G atom x «R» prod G atom c «R» comap (Equiv.prodAssoc ..).symm
   ext; exact and_assoc.symm
   simpa [ha, p.real_on_comap] using le_abs_self _ |>.trans <| p.move_leg ..
-  have h' := h b x a <| flipWire «V»
-  rw [real_flipWire, real_flipWire] at h'
+  have := h b x a <| flipWire «V»
+  rw [real_flipWire, real_flipWire] at this
   rw [Finset.pair_comm z b]
-  linarith  [h', h x z b «V»]
+  linarith  [ h x z b «V»]
 
 variable {a b c}
 lemma HasCut.pull L (hT : «T» ≠ 0) (hU : U ≠ 0)
@@ -101,7 +99,7 @@ lemma HasCut.pull L (hT : «T» ≠ 0) (hU : U ≠ 0)
   linarith
   have := key b
   rw [hx.1, hx.2, self p] at this
-  linarith  [this, mul_le_mul_of_nonneg_left hB <| sub_nonneg.mpr ht]
+  linarith  [ mul_le_mul_of_nonneg_left hB <| sub_nonneg.mpr ht]
 
 variable {«M»}
 open Function
@@ -121,15 +119,15 @@ lemma placed_update (hi : Sum.inr i ∉ L.supp) z b :
   apply L.map_congr
   rintro (x|j) hj
   rfl
-  exact update_of_ne (fun (h : j = i) => hi <| h ▸ hj) ..
+  exact update_of_ne (ν (h : j = i)  hi <| h ▸ hj) ..
 
 /-- If a branch of a cut is expensive at the target, realize the pull branch
 as a billable landscape. -/
 lemma HasCut.expensive: OVal «k» → «T» ≠ 0 → Sum.inr i ∉ L.supp →
     (Q z p.real F X atom F z i A prod G placed L z «T» = «k» * f z + r) → (HasCut v «T» U («W»
-    {a,b}) <| «k»*c) → (↑(«k» * C F f z₀ ε + r + «W»
+    {a,b}) <| «k»*c) → ↑(«k» * C F f z₀ ε + r + «W»
     {a,b} * log F Nat.card «R») ≤
-      p.val F V X atom F z₀ i A prod G placed L z₀ prod W Layout.wire a b «R» U) →
+      p.val F V X atom F z₀ i A prod G placed L z₀ prod W Layout.wire a b «R» U →
           E g Billable p g ∧ f z₀ ≤ g z₀ + ε ∧ Pull (μ x y «W» {x,y}) i a b c f g :=
   by
   intro hk hT hi hf hc he
@@ -143,7 +141,7 @@ lemma HasCut.expensive: OVal «k» → «T» ≠ 0 → Sum.inr i ∉ L.supp →
   refine ⟨_, inferInstance,
     atom F .inr i A |>.prod L |>.prod <| Layout.wire F .inl a F .inl b «R»,
     U, «k», r', hk, ν z J⟩
-  simp only [placed, Layout.wire, Layout.map_prod, Layout.map_atom]
+  simp only [placed,  Layout.map_prod, Layout.map_atom]
   change p.val F L' z U = _
   rw [p.val_eq_real _ hU, hg]
   rw [p.val_eq_real _ hU, WithBot.coe_le_coe] at he
@@ -151,9 +149,9 @@ lemma HasCut.expensive: OVal «k» → «T» ≠ 0 → Sum.inr i ∉ L.supp →
   grind
   intro z t ht hbt
   have h₁ := hc.pull p G placed L z hT hU ht.2 hbt
-  have h₂ := hf <| update z i b
-  rw [placed_update hi, update_self] at h₂
-  rw [hf, h₂] at h₁
+  have := hf <| update z i b
+  rw [placed_update hi, update_self] at this
+  rw [hf] at h₁
   constructor <;> apply mul_le_mul_iff_right₀ hk |>.mp <;> linarith  [h₁.1,h₁.2,hg z]
 
 lemma pull_self : OVal «k» → Sum.inr i ∉ L.supp → (Q z p.real F X atom F z i A prod G placed L z «T»
@@ -163,10 +161,10 @@ lemma pull_self : OVal «k» → Sum.inr i ∉ L.supp → (Q z p.real F X atom F
   dsimp [Between] at hx
   use le_rfl, mul_le_mul_iff_right₀ hk |>.mp J
   have h₁ := (abs_sub_le_iff.mp <| p.move_leg_left G placed L z «T» F z i b).1
-  have h₂ := hf <| update z i b
-  rw [placed_update hi, update_self] at h₂
-  rw [hf, h₂, hx.2] at h₁
-  linarith  [h₁, mul_le_mul_of_nonneg_left hc <| sub_nonneg.mpr ht.2]
+  have := hf <| update z i b
+  rw [placed_update hi, update_self] at this
+  rw [hf,  hx.2] at h₁
+  linarith  [ mul_le_mul_of_nonneg_left hc <| sub_nonneg.mpr ht.2]
 
 lemma split_step [Nonempty A] (hb : Billable p f) (hε : OVal ε)
     (hk : OVal «k») (hi : Sum.inr i ∉ L.supp)
@@ -212,7 +210,7 @@ theorem splits : Splits (μ a b «W» {a,b}) <| Billable («M» := «M») p := b
   let s := insert a <| insert b (placed L z₀).finite_supp.toFinset
   have ha : a ∈ s
   simp [s]
-  have hs := p.width_nonneg s mk a ha
+  have := p.width_nonneg s mk a ha
   obtain ⟨n,hn⟩ := exists_nat_gt <| «W» s * log 2 / M «k» ε
   obtain ⟨A,Y,_,_,_,L',e,_,hi,hL⟩ := L.pow n |>.exists_split <| .inr i
   have he z : X placed L z pow n = V X atom F z i A prod G placed L' z comap e
@@ -225,7 +223,7 @@ theorem splits : Splits (μ a b «W» {a,b}) <| Billable («M» := «M») p := b
     _ s ha (by simp [s]) _ <| by
     simpa  [mul_assoc] using (div_lt_iff₀ <| by positivity).mp hn |>.le
   intro
-  rw [← p.val_comap _ _ e, ← he, Function.comp_assoc, Equiv.symm_comp_self,
+  rw [← P p.val_comap e, ← he, Function.comp_assoc, Equiv.symm_comp_self,
     Function.comp_id, p.val_tpow, hf, ← WithBot.coe_nsmul, nsmul_eq_mul, mul_add,  mul_assoc]
   rw [← Layout.supp_comap .., ← he]
   intro x hx

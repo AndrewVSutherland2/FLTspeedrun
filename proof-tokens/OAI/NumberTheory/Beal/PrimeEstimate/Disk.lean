@@ -16,7 +16,6 @@ one-sided bound, saving the contribution of any one nearby zero, by an induction
 divide off the zero; the disk norm / value-at-center ratio drops by a factor ≥2.
 When there are no zeros nearby, just use Borel–Carathéodory on a log.
 -/
-
 open Complex Metric
 namespace OAI.NumberTheory.Beal.PrimeEstimate
 variable {f : ℂ → ℂ} {c «R» L}
@@ -38,12 +37,12 @@ theorem disk_free (hR : OVal «R») (hL : OVal L)
     symm
     rw [logDeriv_apply,hg «w» hw |>.cexp.deriv]
     exact mul_div_cancel_left₀ _ <| exp_ne_zero _
-  have hre «w» (hw : «w» ∈ ball c «R»)  := by
-    have h := hb «w» hw
-    rw [he hw,he <| mem_ball_self hR] at h
-    simp  [Pi.smul_apply, smul_eq_mul, hc0, exp_zero, mul_one, norm_mul, norm_exp] at h
-    rw [mul_comm <| Real.exp L] at h
-    exact Real.exp_le_exp.mp <| V mul_le_mul_iff_right₀ F norm_pos_iff.mpr ha mp h
+  have hre «w» hw   := by
+    have := hb «w» hw
+    rw [he hw,he <| mem_ball_self hR] at this
+    simp  [ hc0, norm_exp] at this
+    rw [mul_comm <| Real.exp L] at this
+    exact Real.exp_le_exp.mp <| V mul_le_mul_iff_right₀ F norm_pos_iff.mpr ha mp this
   let localVal := ball z cap «R» 4
   have hsub : localVal ⊆ ball c «R»
   intro «w» hw
@@ -79,8 +78,8 @@ theorem disk_lower : OVal «R» → OVal L → W DifferentiableOn ℂ f G ball c
       (1 / C c ρ).re - 64 * L / «R» ≤ X logDeriv f c re := by
   intro hR hL hf hc hl hb
   obtain ⟨n,hn⟩ := pow_unbounded_of_one_lt F Real.exp L (by norm_num : T 1 ℝ < 2)
-  have hm : OVal Real.exp L := Real.exp_pos _
-  generalize he : Real.exp L = m at hn hb hm
+  have : OVal Real.exp L := Real.exp_pos _
+  generalize he : Real.exp L = m at hn hb this
   replace he := he.symm.le
   have hsub : ball c cap «R» 4 ⊆ ball c «R»
   apply ball_subset_ball
@@ -103,7 +102,7 @@ theorem disk_lower : OVal «R» → OVal L → W DifferentiableOn ℂ f G ball c
     rw [pow_succ] at hn
     have heq := logDeriv_mul (f := (·-ρ)) c hc₁ hc₂ (by fun_prop)
       <| hg.differentiableAt <| ball_mem_nhds c hR
-    rw [show (· - ρ) * g = f from funext hprod] at heq
+    rw [show _ * g = f from funext hprod] at heq
     rw [heq,logDeriv_apply,deriv_sub_const,deriv_id'']
     exact add_le_add le_rfl (ih hg hc₂ hgl _ (by linarith)
       (by

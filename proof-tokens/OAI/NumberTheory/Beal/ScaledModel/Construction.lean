@@ -5,12 +5,12 @@ import OAI.NumberTheory.Beal.LocalModel.Construction
 /-! Constructor for zoom laboratories. -/
 
 noncomputable section
-open NumberField OAI.NumberTheory.Transcendence.Arith Filter Topology
-open scoped Classical
+open NumberField  Filter Topology
+  Classical
 namespace OAI.NumberTheory.Beal.ScaledModel
 open Cone
 variable {K : Type} [Field K] [NumberField K]
-variable (v κ)
+  (v κ)
   {«B» : Type} [Field «B»] [CharZero «B»]
   (emb : K →+* «B»)
 open RingOfIntegers
@@ -28,7 +28,7 @@ def ofPrices {I } («u» : Ultrafilter I) («P» : I → PriceAt «B») (b t : I
   emb
   I
   «u»
-  lab i := LocalModel.make _ _ (by
+  lab i := P LocalModel.make (by
     rw [← map_natCast emb, av_emb]
     exact Real.rpow_lt_one F v.abv.nonneg _ v.abv_resPrime_lt_one <| t_pos i)
     hq _

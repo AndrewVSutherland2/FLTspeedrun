@@ -10,11 +10,9 @@ already gives the needed summation estimate. Tightness prescribes the
 price of wires, and the cap argument will determine the width of every
 nonempty set from these prices.
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Flat
 open OAI.NumberTheory.ExtendedRiemannHypothesis
-open scoped Classical
+  Classical
 abbrev sh (s : Finset Plane) I := Layout.shared (fun x : s => x.val) I
 lemma log_two : OVal Real.log 2 := by
   apply Real.log_pos
@@ -27,24 +25,23 @@ def Tight («W» : Finset Plane → ℝ)  := R a b «W» {a,b} = dist a b
 
 /-- A bound in bits for every tight price. -/
 def ProfileBound {K «X» } [Field K] [Finite «X»] (L : Layout Plane «X»)
-    («T» : «X» → K) (p : ℝ)  :=
+    «T» p   :=
   ∀ {«W» } («P» : Price «W» <| trivAV K), Tight «W» → P.val L «T» ≤ ↑ M p F Real.log 2
 
 lemma val_sh {K } [Field K] {«W» } («P» : Price «W» <| trivAV K) {s }
     (hs : s.Nonempty) I [Finite I] [Nonempty I] :
-    P.val G sh s I W shared _ _ K = ↑ M F «W» s w Real.log Nat.card I := by
+    P.val G sh s I F P shared K = ↑ M F «W» s w Real.log Nat.card I := by
   have := hs.to_subtype
-  simp [sh, P.val_shared]
+  simp [ P.val_shared]
 
 /-! ### Dropping labels -/
-
 variable {K : Type} [CommSemiring K] {s t I} [Fintype I]
   {a b}
 
 /-- A special restriction by pushforward, useful also for integral
 kernels with controlled error amplification. -/
 def Push {«X» Y } [Fintype «X»] [Fintype Y]
-    (L : Layout Plane «X») («T» : «X» → K) («M» : Layout Plane Y) (U : Y → K)  :=
+    (L : Layout Plane «X») («T» : «X» → K) «M»  (U : Y → K)  :=
   E f L.Local «M» f ∧ ∀ g : Y → K, S x «T» x * g F f x = S y U y * g y
 
 namespace Push
@@ -58,7 +55,7 @@ lemma formula (h : Push L «T» «M» U) [DecidableEq Y] :
   intro y
   simpa using e (if · = y then 1 else 0) |>.symm
 
-lemma sh_drop : t ⊆ s → t.Nonempty → Push G sh s I W shared _ _ K G sh t I W shared _ _ K := by
+lemma sh_drop : t ⊆ s → t.Nonempty → Push G sh s I F P shared K G sh t I F P shared K := by
   intro h ht
   have := ht.to_subtype
   have := ht.mono h |>.to_subtype
@@ -67,7 +64,7 @@ lemma sh_drop : t ⊆ s → t.Nonempty → Push G sh s I W shared _ _ K G sh t I
   rw [Layout.sum_shared_mul _,
     Layout.sum_shared_mul]
 
-lemma sh_wire : a ∈ s → b ∈ s → Push G sh s I W shared _ _ K W Layout.wire a b I G wire I K := by
+lemma sh_wire : a ∈ s → b ∈ s → Push G sh s I F P shared K W Layout.wire a b I G wire I K := by
   have auxLemma (g : I × I → K) : S x wire I K x * g x = S i g (i, i)
   simp [Fintype.sum_prod_type, wire]
   intro ha hb

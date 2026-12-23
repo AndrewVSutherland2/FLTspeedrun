@@ -5,9 +5,9 @@ import OAI.NumberTheory.Beal.Calibration.SweepNoise
 import OAI.NumberTheory.Beal.Calibration.SweepDither
 import OAI.NumberTheory.Beal.Calibration.SweepBookkeeping
 import OAI.NumberTheory.Beal.Packet.Laws
+
 namespace OAI.NumberTheory.Beal.Calibration
 open Filter SweepData WindowPrice ProbeCalculus
-open scoped Topology
 /-- Price the noisy test in a warm lab at an auxiliary prime. This bound
 is uniform in the temperature, so the single-place fee vanishes at zero. -/
 theorem sweepUpper K [Field K] [NumberField K] [IsGalois ℚ K]
@@ -26,7 +26,7 @@ theorem sweepUpper K [Field K] [NumberField K] [IsGalois ℚ K]
       <| tendsto_id (α := ℝ).mul_const <| s.test.fee / v.place.weight) J
   filter_upwards [self_mem_nhdsWithin] with κ hk
   refine sub_le_sub_left (div_le_iff₀ hd |>.mp J) _ |>.trans <| S.pf_single v hk <| Test.all_add
-    .. |>.mpr mk G s.P.markers_pure _ _ s.P.taps_taps _ _ _ |>.pure
+    .. |>.mpr mk P s.P.markers_pure s.P.taps_taps _ _ _ |>.pure
   apply S.W_transfer v hk |>.le G .div_const F .cost s.test _ <| .const _
   intro L
   obtain ⟨r⟩ := JetAPI.sweep L hk hu s.P.angle.cut _ F span_simple hp _ <| g.r_pos _
@@ -38,10 +38,10 @@ theorem sweepUpper K [Field K] [NumberField K] [IsGalois ℚ K]
   intro D
   apply s.P.angle.leaf_len_le D |>.trans
   linarith [s.P.angle.pos]
-  have hw := Tags.dither hs G tags_valid r hs (noiseBound L.series hs hp _ F g.r 510001 (by
+  have := Tags.dither hs G tags_valid r hs (noiseBound L.series hs hp _ F g.r 510001 (by
     rates) (by rates) (by rates) hent) le_rfl
   rwa [← Asymptotic.const_le , map_add, L.const_testPrice, test, Test.read_add, (by
-    simp only [Packet.taps, Packet.tap, Test.read_sum, Test.read_tap]
+    simp  [Packet.taps, Packet.tap, Test.read_sum]
     rfl : (s.P.taps ..).read L = s.raw L.series)]
   rw [s.P.angle.omega_eq]
   have : Real.exp localVal ≤ g.r _ := g.exp_le_r <| by rates

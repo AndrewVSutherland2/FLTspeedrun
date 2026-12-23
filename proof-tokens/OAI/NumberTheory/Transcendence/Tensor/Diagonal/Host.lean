@@ -25,9 +25,8 @@ This is a variant of the linked-processor universal simulation in the
 stabilizer-rank reference. We go directly by local checking of trace
 data (no general machine model).
 -/
-
-noncomputable section
-namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
+namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
+namespace Scale
 open Codec
 variable (s : Scale)
 /-- Information supplied to a local tensor in addition to incident cables. -/
@@ -55,7 +54,7 @@ theorem header_len : s.headerCodec.len ≤ 3*s.L+3 := by
   have := s.pin_len
   omega
 
-theorem cables_len : s.cablesCodec.len = s.L*s.n := by simp [cablesCodec, len_pi]
+theorem cables_len : s.cablesCodec.len = s.L*s.n := by simp [cablesCodec]
 theorem fast_pidCodec : s.pidCodec.Fast «w» s.L := by
   apply fast_word _ |>.mono
   simp
@@ -63,10 +62,10 @@ theorem fast_pidCodec : s.pidCodec.Fast «w» s.L := by
 theorem fast_headerCodec : s.headerCodec.Fast «w» <| s.B <| 10^9 :=
   by
   apply V s.fast_pidCodec.prod F fast_bool.prod (by
-    have h := s.pin_len
-    simp at h
+    have := s.pin_len
+    simp at this
     apply fast_fin _ |>.prod fast_bool |>.mono
-    diag_bound s [h] : s.pinCodec.Fast «w» <| s.B <| 10^8) mono
+    diag_bound s [this] : s.pinCodec.Fast «w» <| s.B <| 10^8) mono
   diag_bound s
 
 theorem fast_invocCodec : s.invocCodec.Fast «w» <| s.B <| peak+10^9 :=

@@ -2,8 +2,8 @@
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Beal.Rate
 noncomputable section
-open NumberField Real Matrix
-open scoped BigOperators
+open NumberField Real 
+  BigOperators
 namespace OAI.NumberTheory.Beal.Calibration
 open WindowPrice
 /-- Data witnessing that row taps should receive rebates associated to a slot.
@@ -22,7 +22,7 @@ structure Rebate K [Field K] [CharZero K] (A : Type) where
   D : Matrix A A <| 𝓞 K
 
 variable {K} [Field K] [NumberField K]
-variable {q A «J»} [Fintype A] [DecidableEq A] [Fintype «J»]
+  {q A «J»} [Fintype A] [DecidableEq A] [Fintype «J»]
 /-- Certificate requirements for a rebate. -/
 structure Rebate.Valid (r : Rebate K A) («B» : Matrix A A <| 𝓞 K) (h : A → ℝ)  where
   factor : r.F * «B» = r.C
@@ -88,7 +88,7 @@ structure Valid (g : Rate)  where
 end SweepData
 
 /-- Interface for the sweep upper bound at a fixed rate. -/
-def SweepUpper K [Field K] [NumberField K] (g : Rate)
+def SweepUpper K [Field K] [NumberField K] g 
     (cost : ∀ {«X» } [Finite «X»] [Nonempty «X»] {e : Cone.Env «X»}, Test K e → ℝ)  :=
   ∀ {q A «J» } [Fintype A] [DecidableEq A] [Nonempty A] [Fintype «J»]
     (s : SweepData K q A «J»), s.Valid g →

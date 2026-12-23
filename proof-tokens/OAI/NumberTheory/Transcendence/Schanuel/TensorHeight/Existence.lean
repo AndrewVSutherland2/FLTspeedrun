@@ -1,17 +1,15 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Plane
 import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Amplification
-noncomputable section
+
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
-section
-open Tensor TensorPrice
+open Tensor 
 /-- A homogeneous arithmetic price realizing the plane metric
 and the finite-place height obstruction. -/
 def HeightObstruction  :=
   ∀ K [Field K] [NumberField K],
     E H H.d = dist ∧ Cube.Homog H ∧
       ∀ [Places K], FiniteObstruction K Plane H
-end
 
 /-!
 # Existence of a price with a height obstruction

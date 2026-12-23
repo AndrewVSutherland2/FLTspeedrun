@@ -39,8 +39,6 @@ The height obstruction and the cap construction yield the desired
 product formula at each field of interest (for the very same cold
 price).
 -/
-
-open OAI.NumberTheory.Transcendence.Tensor
 variable {K} [Field K] [NumberField K]
 /-- Wire-tight admissible prices have the full direct sum law. -/
 def upgrade {H } {v : AbsoluteValue K ℝ}

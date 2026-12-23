@@ -10,12 +10,10 @@ Test at a prescribed finite set of places of the base field, although
 coefficients needn't belong to it. Weight-descent code adapted from
 `OAI.NumberTheory.ExtendedRiemannHypothesis/Price/Descent.lean`.
 -/
-
 namespace OAI.NumberTheory.Beal.Gauss
 open OAI.NumberTheory.ExtendedRiemannHypothesis NumberField OAI.NumberTheory.Transcendence.Arith
-  OAI.NumberTheory.Transcendence.Tensor
-open scoped BigOperators
-variable {A K «E» «X» : Type} [Field K] [NumberField K] [Field «E»] [NumberField «E»]
+  BigOperators
+variable {A K «E» «X» : Type} [Field K] [NumberField K] [Field «E»] 
   [Field A] [CharZero A] [Algebra.IsAlgebraic ℚ A]
 
 theorem down [Finite «X»] i «T» :
@@ -50,13 +48,13 @@ theorem descend {H : ColdPrice A} (pf : H.ProductFormula)
   intro ht
   classical
   obtain ⟨«E»,_,_,j,«k»,U,rfl,rfl⟩ := down i «T»
-  have inj : Function.Injective fun z : Σ v : «V», FinPlace.Above j v => z.2.val
+  have : Function.Injective fun z : Σ v : «V», FinPlace.Above j v => z.2.val
   rintro ⟨v,«w»⟩ ⟨v',w'⟩ (e )
   grind
   have hun : U ≠ 0
   rintro rfl; simp_all
   have hui x := isIntegral_algHom_iff k.toIntAlgHom k.injective (x := U x).mp <| hi x
-  obtain ⟨«P»,hP⟩ := ColdPrice.ProductFormulaAt.query F pf «k» L hun hui inj ht
+  obtain ⟨«P»,hP⟩ := ColdPrice.ProductFormulaAt.query F pf «k» L hun hui this ht
   rw [Fintype.sum_sigma] at hP
   choose «w» hw using ν v Finite.exists_max ν «w» «P» ⟨v,«w»⟩ |>.price.real L _
   let q (v : «V») : H.Sample F k.comp j .. :=

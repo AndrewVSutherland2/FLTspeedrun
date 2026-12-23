@@ -19,7 +19,7 @@ places therefore forces that pairing to vanish.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
 open Tensor Arith NumberField OAI.NumberTheory.ExtendedRiemannHypothesis.Price
-open scoped Classical
+  Classical
 /-- The finite places under consideration for the current height estimate. -/
 class Places (K : Type) [Field K] [NumberField K] where
   selected : Finset <| FinPlace K
@@ -28,8 +28,6 @@ abbrev LocalIndex K [Field K] [NumberField K] [p : Places K] :=
 
 variable {K} [Field K] [NumberField K] [p : Places K]
 def place : LocalIndex K → Place K := Sum.elim (·.val.place) Place.inf
-
-section
 variable («u» : LocalIndex K → ℝ)
 /-- Weighted mean on the selected places. -/
 def tax :=
@@ -47,7 +45,6 @@ theorem tax_scale c («u» : LocalIndex K → ℝ) : tax (c * «u» ·) = c * ta
 
 theorem tax_neg_iff : tax «u» < 0 ↔ S t V place t weight * «u» t < 0 := by
   rw [tax, div_lt_iff₀ total_pos, zero_mul]
-end
 
 theorem exit_zero «u» (x : K) : IsIntegral ℤ x → tax «u» < 0 → (Q t V place t abv x ≤ 2 ^ «u» t) → x
     = 0 :=
@@ -60,20 +57,20 @@ theorem exit_zero «u» (x : K) : IsIntegral ℤ x → tax «u» < 0 → (Q t V 
   intro v hv e
   apply hv
   simp [g, e]
-  have neg:= mul_neg_of_neg_of_pos (tax_neg_iff «u» |>.mp hu) <| Real.log_pos
+  have := mul_neg_of_neg_of_pos (tax_neg_iff «u» |>.mp hu) <| Real.log_pos
       (by norm_num: T 1 ℝ <2)
-  rw [Finset.sum_mul] at neg
-  refine neg.not_ge <| (by
-    have eq  := Place.product_formula x
-    rw [Place.finsum_split hg, add_comm] at eq
-    rw [← eq, Fintype.sum_sum_type]
+  rw [Finset.sum_mul] at this
+  refine this.not_ge <| (by
+    have := Place.product_formula x
+    rw [Place.finsum_split hg, add_comm] at this
+    rw [← this, Fintype.sum_sum_type]
     apply add_le_add_left
     rw [finsum_eq_sum_of_support_subset _
       μ v hv Finset.mem_union.mpr <| .inr <| hg.fun_comp_of_injective
         Place.fin_injective |>.mem_toFinset.mpr hv]
-    let localVal := ∑ v : p.selected, g v.val.place
-    change _ ≤ localVal
-    have e : localVal = ∑ v ∈ p.selected, g _ :=
+    let := ∑ v : p.selected, g v.val.place
+    change _ ≤ this
+    have e : this = fee v  p.selected g _ :=
       Finset.sum_attach p.selected ν v g _
     rw [e]
     apply Finset.sum_le_sum_of_subset_of_nonpos Finset.subset_union_left
@@ -81,10 +78,10 @@ theorem exit_zero «u» (x : K) : IsIntegral ℤ x → tax «u» < 0 → (Q t V 
     exact mul_nonpos_of_nonneg_of_nonpos V Place.weight_pos _ le
       <| Real.log_nonpos F v.abv.nonneg _ <| v.abv_le_one ⟨x,hi⟩ : Z S t g F place t).trans <|
         Finset.sum_le_sum μ t _ J
-  have b := Real.log_le_log (place t |>.abv.pos hx) <| h t
-  rw [Real.log_rpow <| by norm_num] at b
+  have := Real.log_le_log (place t |>.abv.pos hx) <| h t
+  rw [Real.log_rpow <| by norm_num] at this
   rw [mul_assoc]
-  exact mul_le_mul_of_nonneg_left b (place t).weight_pos.le
+  exact mul_le_mul_of_nonneg_left this (place t).weight_pos.le
 
 variable {«X» Y : Type} [Fintype «X»] [Fintype Y]
 theorem two_add (a b : ℝ) : T 2 ℝ ^ B a b = eK a * eK b := Real.rpow_add (by norm_num) ..
@@ -93,7 +90,7 @@ theorem two_mono {a b : ℝ} : a ≤ b → T 2 ℝ ^ a ≤ eK b :=
 
 omit p in
 lemma finite_sum (v : FinPlace K) {I : Type} [Fintype I] {f : I → K} {r : ℝ}
-    (h : Q i v.abv F f i ≤ eK r) : v.abv (S i f i) ≤ eK r := by
+    (h : Q i v.abv F f i ≤ eK r) : v.abv S i f i ≤ eK r := by
   rcases isEmpty_or_nonempty I
   simp; positivity
   obtain ⟨i, _, hi⟩ := v.isNonarchimedean.finset_image_add_of_nonempty f Finset.univ_nonempty
@@ -106,7 +103,7 @@ def LocalBound (t : LocalIndex K) (v : «X» → K) (a : ℝ)  :=
   | .inr σ => archEu σ v ≤ eK a
 
 namespace LocalBound
-variable {t : LocalIndex K} {a b : ℝ} {v «w» : «X» → K}
+variable {t } {a b : ℝ} {v «w» : «X» → K}
 theorem arch_iff σ :
     LocalBound F .inr σ v a ↔ S x ‖σ.embedding <| v x‖ ^ 2 ≤ eK a ^ 2 := by
   simp only [LocalBound, archEu, finsum_eq_sum_of_fintype, InfinitePlace.norm_embedding_eq]
@@ -157,7 +154,7 @@ theorem prod {«u»: Y → K}: LocalBound t v a → LocalBound t «u» b →
     positivity
 
 theorem sum {«u» : Y → «X» → K} (h : Q y LocalBound t F «u» y a) :
-    LocalBound t (S y «u» y) <| a + bits Y := by
+    LocalBound t S y «u» y <| a + bits Y := by
   cases t with
   | inl  =>
     intro x
@@ -186,7 +183,7 @@ theorem pi [DecidableEq Y] {«u» : Y → «X» → K} {b : Y → ℝ}
 end LocalBound
 
 section
-omit [NumberField K] p
+omit [NumberField K] 
 /-- Integral throughout. -/
 def IntegralEntries (v : «X» → K) := Q x IsIntegral ℤ <| v x
 
@@ -195,8 +192,8 @@ omit [Fintype «X»] [Fintype Y] in
 lemma IntegralEntries.prod {«u» : Y → K} : IntegralEntries v → IntegralEntries «u» →
     IntegralEntries G tmul v «u» :=
   names h «k» _ h _ |>.mul <| «k» _
-lemma solid_dot {v «w» : «X» → K} : IntegralEntries v → IntegralEntries «w» → IsIntegral ℤ (S x v x
-    * «w» x) :=
+lemma solid_dot {v «w» : «X» → K} : IntegralEntries v → IntegralEntries «w» → IsIntegral ℤ S x v x
+    * «w» x :=
   μ h «k» IsIntegral.sum _ μ x _ h x |>.mul <| «k» x
 
 open NumberField in

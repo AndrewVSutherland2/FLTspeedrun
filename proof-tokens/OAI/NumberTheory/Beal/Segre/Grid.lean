@@ -2,8 +2,8 @@
 import OAI.NumberTheory.Beal.Segre.Mesh
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
-open Real Set Filter
-open scoped Topology
+open  Set Filter
+  Topology
 namespace Mesh
 structure Small (g : Angle) (D : Band) (d : ℝ)  where
   pos : OVal d
@@ -64,8 +64,8 @@ abbrev mesh : Mesh where
 lemma challenge (j «k» : G.net) {r } : Z r → G.C * (C r j.val^2 - C r k.val^2) ≤ G.mesh.gap j r :=
   by
   intro hr
-  have h : Z r * G.mesh.G r - (r * M M 2 G.C  k.val - G.C * k.val^2) := G.mesh.gap_nonneg «k» hr
-  change _ ≤ r * G.mesh.G r - (r * M M 2 G.C  j.val - G.C * j.val^2)
+  have : Z r * G.mesh.G r - _ := G.mesh.gap_nonneg «k» hr
+  change _ ≤ r * G.mesh.G r - _
   linarith
 
 lemma close j {r } : Z r → G.paid j → G.mesh.gap j r < G.bonus j → |r-j.val| < 3*d := by
@@ -78,14 +78,14 @@ lemma close j {r } : Z r → G.paid j → G.mesh.gap j r < G.bonus j → |r-j.va
   apply hg.not_ge
   refine G.bonus_le j |>.trans <| G.large.trans <| le_trans J <| G.challenge j «k» hr
   apply mul_le_mul_of_nonneg_left _ G.pos.le
-  have hh := pow_le_pow_left₀ G add_nonneg F abs_nonneg _ G.small.pos.le hk 2
-  rw [add_sq, sq_abs, sq_abs] at hh
-  linarith  [hh, mul_nonneg F abs_nonneg C r k.val G.small.pos.le]
+  have := pow_le_pow_left₀ G add_nonneg F abs_nonneg _ G.small.pos.le hk 2
+  rw [add_sq, sq_abs, sq_abs] at this
+  linarith  [ mul_nonneg F abs_nonneg C r k.val G.small.pos.le]
 
 lemma fits : G.mesh.Fits g D t := by
   intro x hx y hy z r₁ r₂ r h₁ h₂ _ he hz j hb
-  have h₁' := G.mesh.gap_nonneg j h₁
-  have h₂' := G.mesh.gap_nonneg j h₂
+  have := G.mesh.gap_nonneg j h₁
+  have := G.mesh.gap_nonneg j h₂
   have hp : G.paid j
   grind [bonus]
   have := G.close j h₁ hp <| by linarith
@@ -94,24 +94,24 @@ lemma fits : G.mesh.Fits g D t := by
   constructor
   grind
   grind
-  use (by
-    have hxy : |x-y| ≤ 2
+  use by
+    have : |x-y| ≤ 2
     obtain ⟨⟩ := g.left_le hx
     obtain ⟨⟩ := g.right_le hy
-    grind [abs_le, g.all_lo, g.all_hi]
+    grind [ g.all_lo, g.all_hi]
     let localVal := r * C M 2 z  B x y
-    have herr : |localVal| ≤ 12*d
+    have : |localVal| ≤ 12*d
     rw [(by linear_combination B x y*he - 2*hz : localVal =
-        C r₁ r₂*C x y), abs_mul, show 12*d
+        C r₁ r₂*C x y), show 12*d
       = 6*d*2 by ring]
     grind [mul_le_mul]
-    rw [abs_mul, abs_of_pos <| D.pos.trans_le hr.1] at herr
-    have hm := X mul_le_mul_of_nonneg_right hr.1 F abs_nonneg _ trans herr
+    rw [abs_mul, abs_of_pos <| D.pos.trans_le hr.1] at this
+    have hm := X mul_le_mul_of_nonneg_right hr.1 F abs_nonneg _ trans this
     constructor
     linarith  [hx.1, hy.1, (abs_lt.mp <| mul_lt_mul_iff_right₀ D.pos |>.mp
         <| hm.trans_lt G.small.low).1]
     linarith  [hx.2, hy.2, (abs_lt.mp <| mul_lt_mul_iff_right₀ D.pos |>.mp
-        <| hm.trans_lt G.small.high).2]), hr
+        <| hm.trans_lt G.small.high).2], hr
   change 2 * G.bonus j ≤ r*t
   rw [bonus, ite_eq_left hp, mul_left_comm, mul_comm r]
   apply mul_le_mul_of_nonneg_left _ G.ht
@@ -121,17 +121,17 @@ lemma active {r } : r ∈ Icc cap D.lo 2 cap D.hi 2 → ∃ j : G.net, G.mesh.G 
     = G.mesh.h j - G.mesh.s j/r ∧ |r-j.val| ≤ d :=
   by
   intro hr
-  have hrd : d < r
+  have : d < r
   linarith [hr.1, G.small.dlo, G.small.pos]
-  have hr' := G.small.pos.trans hrd
+  have hr' := G.small.pos.trans this
   obtain ⟨«k»,hk⟩ := G.dense r hr
   let  := G.mesh.ne
   rcases roof_choice G.mesh.h .. with hz | ⟨j,hj⟩
-  have h := line_le_roof G.mesh.h G.mesh.s «k» r
-  rw [hz, sub_nonpos, le_div_iff₀ hr'] at h
+  have := line_le_roof G.mesh.h G.mesh.s «k» r
+  rw [hz, sub_nonpos, le_div_iff₀ hr'] at this
   have hh : k.val < 2*r
   grind
-  exact False.elim <| not_lt_of_ge h <| by
+  exact False.elim <| not_lt_of_ge this <| by
     linear_combination mul_lt_mul_of_pos_left hh <| mul_pos G.pos <| G.positive «k»
   use j, hj, le_trans J hk
   have hh := G.challenge j «k» hr'.le
@@ -149,7 +149,7 @@ lemma gain :
   change _ ≤ G.bonus j
   rw [bonus, ite_eq_left <| by grind, mul_assoc]
   apply mul_le_mul_of_nonneg_left _ G.ht
-  have h : 4*d ≤ 8*d/D.lo*r
+  have : 4*d ≤ 8*d/D.lo*r
   rw [div_mul_eq_mul_div, le_div_iff₀ D.pos]
   nlinarith
   grind

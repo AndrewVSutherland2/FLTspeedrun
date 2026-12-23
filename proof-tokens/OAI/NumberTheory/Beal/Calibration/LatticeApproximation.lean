@@ -1,15 +1,16 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+
 namespace OAI.NumberTheory.Beal.ArchApprox
-open NumberField Module Filter
-open scoped ComplexConjugate Topology
+open NumberField  Filter
+  ComplexConjugate Topology
 variable {K} [Field K] [NumberField K]
 /-- Round the real lattice coordinates termwise after scaling by `n`. -/
 lemma approximate (v : (K →+* ℂ) → ℂ) (hv : Q σ v F star σ = conj F v σ) :
     ∃ x : ℕ → 𝓞 K, Q σ Tendsto (fun n : ℕ => (n : ℂ)⁻¹ * σ F x n) atTop <| 𝓝 <| v σ := by
-  let z := canonicalEmbedding.latticeBasis K |>.repr v
-  let a i := z i |>.re
-  have repr σ : S i z i * σ G RingOfIntegers.basis K i = v σ
+  let := canonicalEmbedding.latticeBasis K |>.repr v
+  let a i := this i |>.re
+  have repr σ : S i this i * σ G RingOfIntegers.basis K i = v σ
   simpa   using!
     congrFun (canonicalEmbedding.latticeBasis K |>.sum_repr v) σ
   let «k» (x : ℝ) n := (⌊x⁺ * n⌋₊ : ℤ) - ⌊x⁻ * n⌋₊
@@ -17,7 +18,7 @@ lemma approximate (v : (K →+* ℂ) → ℂ) (hv : Q σ v F star σ = conj F v 
   intro σ
   simp_rw [map_sum, map_zsmul, zsmul_eq_mul, Finset.mul_sum, ← mul_assoc]
   rw [← (by
-    simp only [a, Complex.re_eq_add_conj, div_mul_eq_mul_div, ← Finset.sum_div,
+    simp  [a, Complex.re_eq_add_conj, div_mul_eq_mul_div, ← Finset.sum_div,
       add_mul, Finset.sum_add_distrib, repr]
     simpa [hv] using congrArg (ν «u» B F v σ «u» / 2) <| congrArg conj <| repr <| star σ : S i a i
       * σ G RingOfIntegers.basis K i = v σ)]

@@ -1,9 +1,9 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Profile.Existence
 import OAI.NumberTheory.Beal.SectorTap.Basic
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.ScaledModel
-open NumberField OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile
+open  OAI.NumberTheory.Transcendence.Arith  ProbeCalculus Profile
 variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ} (L : ScaledModel v κ)
 /-- The value `x` realizes profile `f` in world `W` across cut `c` at floor zero.
 It is typed on the input sector and admits a tap at zero. -/
@@ -17,10 +17,8 @@ end OAI.NumberTheory.Beal.ScaledModel
 namespace OAI.NumberTheory.Beal
 open NumberField OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile
 variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ} (L : ScaledModel v κ)
-open Filter
 namespace ScaledModel.RealizesProfile
-variable {L} {«W» : World L.series} {c : Cut}
-variable {x y f g}
+variable {L «W» } {c x y f g}
 theorem congr (hx : L.RealizesProfile «W» c f x) (h : tail j L.U x j = y j) :
     L.RealizesProfile «W» c f y :=
   receipt F hx.typed.congr h F hx.floor.congr h hx.has.congr <| h.mono μ _ hj by grind
@@ -44,11 +42,10 @@ theorem sub (hy : L.RealizesProfile «W» c f y) :
     L.RealizesProfile «W» c f <| x-y := sub_eq_add_neg x y ▸ hx.add hy.neg
 end
 theorem sum {ι s } {x : ι → W.Val _} : (Local i s L.RealizesProfile «W» c f <| x i) →
-    L.RealizesProfile «W» c f (∑ i ∈ s, x i) :=
-  Finset.sum_induction _ _ (k k RealizesProfile.add) zero
+    L.RealizesProfile «W» c f fee i  s x i :=
+  P Finset.sum_induction (k k RealizesProfile.add) zero
 
 variable [WindowLaws L]
-section
 variable (hx : L.RealizesProfile «W» c f x) (hf : Radial 0 f)
 include hx hf in
 theorem mono (hg : Radial 0 g)
@@ -74,8 +71,8 @@ theorem up_of_exact {d } (hx : W.HasTapMod c d 0 x) (D : Band) :
   apply of_exact hx (D.window_up ..).toRadial
   intro r _
   by_cases h : r ∈ D
-  rw [D.up_of_mem _ _ h]
-  exact D.up_of_notMem _ _ h |>.le.trans <| le_max_left ..
+  rw [P D.up_of_mem h]
+  exact P D.up_of_notMem h |>.le.trans <| le_max_left ..
 
 include hx hf in
 theorem smul (a : 𝓞 K) :
@@ -89,10 +86,10 @@ theorem smul_iff (hf : Radial 0 f) {a : 𝓞 K} (ha : a ≠ 0) :
       L.RealizesProfile «W» c (ν r max 0 <| f r - κ * -Real.log F v.abv a / r) x := by
   constructor
   rintro ⟨tx, fx, px⟩
-  have e : tail j L.U R i «k» a • x j i = a • x j «k» → x j i = x j «k»
+  have : tail j L.U R i «k» a • x j i = a • x j «k» → x j i = x j «k»
   simp_all
-  have t := tx.of_factors e
-  have «u» := fx.of_factors e
+  have t := tx.of_factors this
+  have «u» := fx.of_factors this
   use t
   rw [← view_pull_scale hf <| L.val_glob ha, up_zero, World.has_pull, World.has_tap]
   simp at px
@@ -109,10 +106,9 @@ theorem smul_boost (hg : Radial 0 g)
   by_cases ha : a = 0
   simp_all
   rw [smul_iff hg ha]
-  have hd := L.val_glob ha |>.nonneg
-  refine hx.mono hf F hg.tilt hd μ r hr max_le F hf.le hr <| sub_le_iff_le_add.mpr J
+  have := L.val_glob ha |>.nonneg
+  refine hx.mono hf F hg.tilt this μ r hr max_le F hf.le hr <| sub_le_iff_le_add.mpr J
   exact le_or_gt .. |>.elim (ν hn hn.trans <| add_nonneg F hf.le hr <| by positivity) <| h ha r hr
-end
 
 /-- Boost over the existing profile, without introducing new positive support. -/
 theorem boost (hg: Radial 0 g) {d}: Z d → E h Radial 0 h ∧ Q r OVal r → h r
@@ -123,7 +119,7 @@ theorem boost (hg: Radial 0 g) {d}: Z d → E h Radial 0 h ∧ Q r OVal r → h 
   exact Measurable.ite G measurableSet_lt measurable_const hg.measurable
     w hg.measurable.add measurable_const.div measurable_id' measurable_const
   intro r hr
-  split <;> [positivity; exact le_rfl]
+  split <;> [exact (by positivity); exact le_rfl]
   obtain ⟨l, hl, hl'⟩ := hg.lower
   obtain ⟨«M», hM⟩ := hg.bdd
   use «M» + d/l
@@ -143,7 +139,7 @@ of its nonzero coefficient, dominates the target.
 No separate typing hypothesis on the output is needed. -/
 theorem linearCombination s (a : ι → K)
     {x : ι → W.Val _} {f : ι → ℝ → ℝ} : (Local i s L.RealizesProfile «W» c F f i <| x i) →
-        (R j ω y j ω = ∑ i ∈ s, a i * x i j ω) → (Local i s Radial 0 <| f i) → Radial 0 g →
+        (R j ω y j ω = fee i  s a i * x i j ω) → (Local i s Radial 0 <| f i) → Radial 0 g →
         (Local i s a i ≠ 0 → Q r OVal r → OVal g r →
       g r ≤ f i r + κ * -Real.log w v.abv a i / r) → L.RealizesProfile «W» c g y := by
   intro hx hy hf hg h
@@ -162,9 +158,9 @@ theorem linearCombination s (a : ι → K)
     simp
     apply RingOfIntegers.ext
     push_cast
-    change b * y .. = ∑ i ∈ s, n i * T Res x K
+    change b * y .. = fee i  s n i * T Res x K
     simpa [hy, Finset.mul_sum] using Finset.sum_congr rfl μ i hi by rw [hn _ hi, mul_assoc] : b
-      • y = ∑ i ∈ s, n i • x i)]
+      • y = fee i  s n i • x i)]
   refine sum μ i hi hx i hi |>.smul_boost G hf i hi hf' fun hn_ne r hr hp => J
   have ai_ne : a i ≠ 0
   intro hz

@@ -9,8 +9,8 @@ theorem weight_lb (g : Angle) {x y r } : x ∈ g.left → y ∈ g.right → r �
     C y r/C y x ∧ C 1 g.η / 2 ≤ C r x/C y x :=
   by
   intro hx hy hr
-  have hxy  := sub_pos.mpr <| hx.2.trans_lt <| g.left_lt_right.trans_le hy.1
-  have e := g.radii (r₁ := C y r/C y x) (r₂ := C r x/C y x)
+  have := sub_pos.mpr <| hx.2.trans_lt <| g.left_lt_right.trans_le hy.1
+  have := g.radii (r₁ := C y r/C y x) (r₂ := C r x/C y x)
     hx hy hr zero_le_one (by field_simp; ring) <| by field_simp; ring
   grind
 
@@ -24,13 +24,13 @@ theorem exists_site g {s t h}: Z s → Z t → 2 * h ≤ s + t → E a (Local r 
   have hx  := sub_pos.mpr <| g.left.lt.trans g.left_lt_right
   have hy  := sub_pos.mpr <| g.left_lt_right.trans g.right.lt
   let «u»  := WithLp.toLp 2 ![-1/«X», g.right.lo/«X»]
-  let v  := WithLp.toLp 2 ![1/Y, -g.left.hi/Y]
-  let a := widen g s • «u» + widen g t • v
+  let := WithLp.toLp 2 ![1/Y, -g.left.hi/Y]
+  let a := widen g s • «u» + widen g t • this
   have hws := hs.trans <| le_widen g hs
   have hwt := ht.trans <| le_widen g ht
   have e r : temp r a =
       widen g s * cap C g.right.lo r «X» + widen g t * cap C r g.left.hi Y
-  simp [a, temp, «u», v]
+  simp [a, temp, «u», this]
   ring
   refine ⟨a, μ r hr J, μ r hr J, μ r hr J⟩
   rw [e]
@@ -45,10 +45,10 @@ theorem exists_site g {s t h}: Z s → Z t → 2 * h ≤ s + t → E a (Local r 
   apply le_trans _ <| add_le_add G mul_le_mul_of_nonneg_left (weight_lb g g.left.lo_mem
     g.right.lo_mem hr).1 hws <| mul_le_mul_of_nonneg_left (weight_lb g g.left.hi_mem g.right.hi_mem
       hr).2 hwt
-  linarith  [hh, widen_compensates g hs, widen_compensates g ht]
+  linarith  [ widen_compensates g hs, widen_compensates g ht]
 
 section
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»} {«X» Y : Type}
+variable {ι } {«u» : Ultrafilter ι} {L : Series «u»} {«X» Y }
 /-- Side value tapped at widened height. -/
 structure Side («W» : World L) (g : Angle) b (s : ℝ) (x : W.Val k «X»)  where
   nonneg : Z s
@@ -56,8 +56,8 @@ structure Side («W» : World L) (g : Angle) b (s : ℝ) (x : W.Val k «X»)  wh
   high : W.At F up G widen g s x
 
 namespace Side
-variable {«W» : World L} {g : Angle} {b : Bool} {s t h : ℝ}
-  {x : W.Val (k «X»)} {y : W.Val (k Y)}
+variable {«W» : World L} {g b } {s t h }
+  {x : W.Val (k «X»)} {y }
 
 section
 variable (hx : Side «W» g b s x)
@@ -78,8 +78,6 @@ theorem combine (hx : Side «W» g false s x) (hy : Side «W» g true t y)
   rw [← Probe.focus_tap _ g.mid_le] at site
   exact X site.change_focus g.mid_le G hx.floor.map₂ hy.floor f mono
     <| Probe.mask_mono g.mid_le <| by simpa
-
-open NumberField
 theorem combine_exact (hx : Side «W» g false s x) (hy : Side «W» g true t y)
     (hh : 2 * h ≤ s + t) {K } [Field K] (f : «X» → Y → 𝓞 K) :
     W.HasTapMod g.cut h 0 μ i «w» f G x i «w» <| y i «w» where
@@ -94,7 +92,7 @@ theorem up_mid {a b c } : a + b = 2 * c → up c = C 1 cap T 1 ℝ  2 • up a +
   grind
 
 namespace Pure
-variable (L) (g : Angle) (n : ℕ) («F» : Type) [Field «F»] [Finite «F»]
+variable (L g ) (n «F» ) [Field «F»] [Finite «F»]
 abbrev Reading := Read L k Segre.env g n «F»
 
 section
@@ -109,8 +107,8 @@ def pair («k» : Fin C M 2 n  1 → ℝ)  :=
   Finset.univ.sup ν r (Probe.mask (I := g.all) g.mid 0 <| up <| «k» r).read μ _ x Segre.coeff x r
 end
 
-variable {L g n «F»} {x : W.Val (k Bool × Fin n → «F»)}
-  {h : Fin n → ℝ} {«k» : Fin C M 2 n  1 → ℝ}
+variable {L g n «F» x }
+  {h «k» }
 
 section
 variable (hx : W.Assigns (k Segre.env g ..) x)
@@ -133,19 +131,19 @@ variable (L g n «F»)
 theorem cost_digits (hh : Q i Z h i) :
     (digits L g n «F» h).cost =
       Asymptotic.const «u» (∑ i : Bool × Fin n, h i.2 * g.ω * Real.log F Nat.card «F») := by
-  let A (i : Bool × Fin n) (_ : ι) := Env.atom F g.side i.1 «F»
-  let d i : Read L <| A i := Read.tap w up h i.2 k id
+  let (i : Bool × Fin n) (_ : ι) := Env.atom F g.side i.1 «F»
+  let d i : Read L <| this i := Read.tap w up h i.2 k id
   rw [(by
     apply Read.ext
     intro «W» x hx
-    simp only [sees_digits hx, World.sees_pi, d, World.sees_tap, A, World.assigns_pi.mp hx,
+    simp only [sees_digits hx, World.sees_pi, d, World.sees_tap, this, World.assigns_pi.mp hx,
       true_and, id_eq] : digits .. = Read.pi d), Read.pi_cost, map_sum]
   apply Finset.sum_congr rfl
   intro i _
   rw [Read.cost_tap_id_atom_up <| hh i.2, Angle.mass_side, mul_comm g.ω]
 
 /-- Pure (digit, convolution) gradients on both sides. -/
-def plus (H : ℝ)  := pair L g n «F» (ig n H ·) (og n H H ·)
+def plus H   := pair L g n «F» (ig n H ·) (og n H H ·)
 theorem val_le (sat : Segre.Saturated L) {H } : Z H → Asymptotic.const «u» (val g n H
     <| Real.log <| Nat.card «F») ≤ (plus L g n «F» H).cost :=
   by
@@ -168,23 +166,23 @@ theorem val_le (sat : Segre.Saturated L) {H } : Z H → Asymptotic.const «u» (
     rw [World.sees_raise hc, Segre.taps, Segre.sees_outputs]
     use hs
     intro r
-    have hr := World.has_shift (a := -up c).mpr <| ho r
-    rw [Probe.shift_mask _ _ _ g.mid_le, up_add, add_comm <| up c, add_neg_cancel_right] at hr
-    exact hr.change_focus g.mid_le <| hs.zero.map μ _ y Segre.coeff y r :
+    have := World.has_shift (a := -up c).mpr <| ho r
+    rw [P Probe.shift_mask _ g.mid_le, up_add, add_comm <| up c, add_neg_cancel_right] at this
+    exact this.change_focus g.mid_le <| hs.zero.map μ _ y Segre.coeff y r :
         (Segre.taps L g n «F» H).raise c ≤ pair L g n «F» (k c) k c + H) trans <| by
     simpa  [hi, plus, p, t, ← add_smul] using interp.cost ⟨by norm_num, by norm_num⟩ |>.trans <|
       add_le_add le_rfl
       <| smul_le_smul_of_nonneg_left (by
         let f : (Bool × Fin n → «F») → Bool × Fin n → «F» := μ x i x (i.1, i.2.rev)
         have inv : Function.Involutive f := ν x funext ν i by simp [f]
-        let A (_ : ι) := Segre.env g n «F»
-        have he j : A j |>.«Local» F A j f := fun _ _ _ p i => p (i.1, i.2.rev)
-        have hi j : A j |>.IsIso _ inv.toPerm := Env.isIso_iff.mpr mk F he j he j
+        let (_ : ι) := Segre.env g n «F»
+        have he j : this j |>.«Local» F this j f := fun _ _ _ p i => p (i.1, i.2.rev)
+        have hi j : this j |>.IsIso _ inv.toPerm := Env.isIso_iff.mpr mk F he j he j
         refine le_trans F Read.cost_mono J
           X Read.cost_comap F Eventually.of_forall hi _ le
         refine Read.le_iff.mpr names «W» x hx sees_pair hx.assigns |>.mpr J
-        have hx' := V World.sees_comap F Eventually.of_forall he mp hx |>.2
-        obtain ⟨hi, ho⟩ := sees_pair hx'.assigns |>.mp hx'
+        have := V World.sees_comap F Eventually.of_forall he mp hx |>.2
+        obtain ⟨hi, ho⟩ := sees_pair this.assigns |>.mp this
         constructor
         intro i
         simpa [f] using hi (i.1, i.2.rev)
@@ -196,8 +194,7 @@ theorem val_le (sat : Segre.Saturated L) {H } : Z H → Asymptotic.const «u» (
   refine add_le_add (sat g n «F» H hH) <| le_of_eq J
   rw [Read.cost_tap_id_pi]
   simp only [Read.cost_tap_id_atom_up hc, Angle.mass_side, ← map_sum, Finset.sum_const,
-    Finset.card_univ, Fintype.card_prod, Fintype.card_bool, Fintype.card_fin, nsmul_eq_mul,
-    Nat.cast_mul, Nat.cast_ofNat, c]
+    Finset.card_univ, Fintype.card_prod, Fintype.card_bool, Fintype.card_fin]
   grind
 end Pure
 end
@@ -234,7 +231,7 @@ def Given (h : Q i Fin F P.N i → ℝ)  :=
   ∀ a i j,
     W.At F up G h i j.2 μ z «w» r.digits a i G x z «w» j
 
-def Prefixes (s : ℝ)  := ∀ a i «k», W.Has W r.mask s i «k» μ z «w» r.pfx a i «k» <| x z «w»
+def Prefixes s   := ∀ a i «k», W.Has W r.mask s i «k» μ z «w» r.pfx a i «k» <| x z «w»
 structure Loaded s  where
   ax : W.Assigns (k r.large.env) x
   high : r.H ≤ s
@@ -347,7 +344,7 @@ namespace Run
 variable {K} [Field K] [NumberField K] {D}
   {«P» : Setup K D} {A} [Fintype A] [DecidableEq A] (r : Run «P» A)
   {v : FinPlace K} (L : ScaledModel v 0) {«W» : World L.series}
-variable {x}
+  {x}
 section
 variable {r L}
 
@@ -382,13 +379,13 @@ theorem core_iff :
       exact P.gate_mix .. |>.symm: W.HasTapMod P.angle.cut t 0 μ z «w» r.large.out a j G x z «w» -
           localVal * r.old.out a j F r.ori G x z «w»).mul_left
             <| «u» a).congr <| .of_forall ν z funext ν «w» J
-  simp only [Pi.sub_apply, p, q, d, Packet.row, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  simp  [ p, q, Packet.row, Finset.mul_sum, ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
   intro _ _
   ring
   apply Iff.trans (b := W.HasTapMod P.angle.cut t 0 q) _ ⟨ν hq hq.of_mul <| pow_ne_zero _ <|
     D_ne («P» := «P»), ν hy hy.mul_left d⟩
-  change W.HasTapMod _ _ _ p ↔ _
+  change P W.HasTapMod _ p ↔ _
   constructor
   intro hp
   simpa using hp.sub hs
@@ -407,13 +404,13 @@ theorem core_iff :
   have hs : L.RealizesProfile «W» c f <| new - y
   rw [(by
   funext z «w»
-  let o := r.old.sig a b j <| r.ori <| x z «w»
-  change σ • B M D o _ - D * σ • o = _
+  let := r.old.sig a b j <| r.ori <| x z «w»
+  change σ • B M D this _ - D * σ • this = _
   rw [← nsmul_eq_mul,← nsmul_eq_mul,smul_add,smul_comm ..,add_sub_cancel_left]: new - y
       = μ z «w» σ • P.L.signal ..)]
-  have hl := h.low a b (σ • P.L.signal · j)
+  have := h.low a b (σ • P.L.signal · j)
   apply ScaledModel.RealizesProfile.up_of_exact ..
-  apply World.hasTapMod_of_at  (c := c)  hl.typed hl.floor hl.high
+  apply World.hasTapMod_of_at  (c := c)  this.typed this.floor this.high
   intro _ _
   simp
   exact (r.top_le.trans <| by linarith [r.nonneg]).trans
@@ -429,14 +426,14 @@ theorem core_iff :
   split <;> simp
   have hr : Profile.Radial 0 f := I.window_up .. |>.toRadial
   simp [y, ScaledModel.RealizesProfile.smul_iff hr <| D_ne («P» := «P»), nn]
-  have hx : W.Assigns (k r.old.env) μ z «w» r.ori _ :=
+  have : W.Assigns (k r.old.env) μ z «w» r.ori _ :=
     h.ax.map <| .of_forall fun _ _ _ _ e a b hr => congrArg Prod.fst <| e a b hr
   rw [base, core, Test.read_add, Test.read_add, World.sees_sup, World.sees_sup]
   apply and_congr
-  rw [Packet.sees_markers, Packet.sees_markers, and_iff_right h.ax, and_iff_right hx]
+  rw [Packet.sees_markers, Packet.sees_markers, and_iff_right h.ax, and_iff_right this]
   exact forall_congr' ν a forall_congr' k forall_congr' k forall_congr' ν b forall_congr' ν j
       auxLemma ..
-  rw [Packet.sees_taps, Packet.sees_taps, and_iff_right h.ax, and_iff_right hx]
+  rw [Packet.sees_taps, Packet.sees_taps, and_iff_right h.ax, and_iff_right this]
   exact forall_congr' ν a forall_congr' ν j auxLemma' F r.depth_le a ..
 end Loaded
 end
@@ -477,8 +474,6 @@ theorem iso : r.large.env.IsIso r.sepEnv r.separate := by
   use ν h ⟨names a b hr congrArg Prod.fst <| h a b hr,
     fun a i j hr => congrArg (·.2 i j.2) <| h a j.1 hr⟩
   exact fun h a b hr => Prod.ext W h.1 a b hr <| funext ν i funext ν j h.2 a i (b, j) hr
-
-section
 variable (hx : W.Assigns (k r.large.env) x)
 include hx in
 def assigns_digits a i :=
@@ -502,7 +497,6 @@ theorem sees_independent «T» :
     and_iff_right hx, World.sees_prod]
   simp only [World.sees_pi]
   rfl
-end
 
 /-! ### Left, middle, right -/
 
@@ -523,7 +517,7 @@ theorem step : Segre.Saturated L.series → V r.base.read L cost + Asymptotic.co
       (r.core + r.reserve |>.read L).cost := by
   intro sat
   have hLocal : Read.Interp cap 1 2 G r.path L 0 G r.path L M 2 r.H <| r.path L r.H
-  refine Read.interp_refl _ _ |>.sup <| .sup J J
+  refine P Read.interp_refl |>.sup <| .sup J J
   exact Read.interp_finset_sup k k Read.interp_finset_sup k k Read.interp_finset_sup k k
       Read.interp_tap _
       <| up_mid <| by unfold Setup.inp widen ig; ring
@@ -576,5 +570,5 @@ theorem step : Segre.Saturated L.series → V r.base.read L cost + Asymptotic.co
   refine Finset.sum_le_sum k k Finset.sum_le_sum μ i _ J
   rw [gain, two_mul, map_sub, map_add]
   have hp := Pure.val_le L.series P.angle F P.N i F P.L.k i sat r.nonneg
-  exact sub_le_sub G add_le_add hp hp (Pure.cost_digits _ _ _ _
+  exact sub_le_sub G add_le_add hp hp (P P Pure.cost_digits
      ν j cap_nonneg _ r.nonneg ..).le

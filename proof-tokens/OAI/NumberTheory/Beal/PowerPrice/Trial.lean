@@ -4,19 +4,16 @@ import OAI.NumberTheory.Beal.Gauss.Trial
 open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.PowerPrice
-open Cone Gauss OAI.NumberTheory.ExtendedRiemannHypothesis
+open Cone Gauss 
 variable {«S» : Type} {ι : «S» → Type} {A «X» «B»} [Field A] [Field «B»]
 abbrev Var («X» : Type) (ι : «S» → Type) := Sigma ι ⊕ «S» × Fin F Nat.card «X»
-
-section
 variable {«C» : Type}
 /-- Extract signal variables. -/
 def sig (z : Var «X» ι → «C») s i := z <| .inl mk s i
 
 /-- Marker variable, replaced by 1 at index zero. -/
-def mark [One «C»] (z : Var «X» ι → «C») (s : «S») «k»  :=
+def mark [One «C»] (z : Var «X» ι → «C») s  «k»  :=
   if k.val = 0 then 1 else z <| .inr mk s «k»
-end
 
 /-- Combine the two sets of weights. -/
 def extend «X» («w» : Q s ι s → ℝ) (f : «S» → ℕ → ℝ) : Var «X» ι → ℝ :=
@@ -59,13 +56,13 @@ lemma trial_dim : R.trial.dim = B 1 F Fintype.card «S» * Real.log F Nat.card �
   simp [add_mul]
 
 lemma trial_scale g : V R.scale g trial = R.trial.scale g := by
-  simp  [Trial.scale, trial, scale, up_mul]
+  simp  [ trial, scale, up_mul]
   rfl
 
 lemma trial_eval σ (z : Var .. → «B») (s : «S») («k» : Fin _) x :
     MvPolynomial.eval₂Hom σ z W R.trial.coeff s «k» x =
       mark z s «k» * R.signal σ F sig z s x ^ k.val := by
-  dsimp only [trial]
+  dsimp  [trial]
   simp
   congr
   unfold mark

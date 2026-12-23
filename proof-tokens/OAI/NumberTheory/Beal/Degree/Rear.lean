@@ -5,10 +5,10 @@ import OAI.NumberTheory.Beal.Degree.Transfer
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree
 open OAI.Combinatorics Real Filter Cone
-open scoped Topology BigOperators
+  Topology BigOperators
 variable {«B»} [Field «B»] [CharZero «B»] {p}
 /-- Bounds needed on zoom and metric exponent. -/
-def Rate {Ω : Type} («u» : Ultrafilter Ω) (L : Ω → LocalModel «B» p) (b : Ω → ℝ)  :=
+def Rate {Ω : Type} («u» : Ultrafilter Ω) (L : Ω → LocalModel «B» p) b   :=
   Tendsto b «u» atTop ∧
     E «C» tail ω «u» b ω * -log (L ω |>.av p.val) ≤ «C»
 
@@ -26,7 +26,7 @@ def oneCost : Sector → Plane → («J» → Plane) → («J» → ℝ) → Asy
     let line j := Leg.power l.lab <| l.lab.scl (s j / b z.1) • l.lift z.2
     Body.tap l.lab d id + S j V line j atSite F h j |>.cost <| Env.atom «S» _
 
-def Exposed [DecidableEq «J»] («S» : Sector) (d : Plane) (h : «J» → Plane) (s a : «J» → ℝ)  :=
+def Exposed [DecidableEq «J»] «S» d h  (s a : «J» → ℝ)  :=
   Q j E f HasDerivAt f (-a j) 0 ∧ tail t F 𝓝 0 oneCost «u» L b «S» d h B s G Pi.single j t -
       oneCost «u» L b «S» d h s =
       Asymptotic.const _ F f t
@@ -104,9 +104,8 @@ class PenaltyTheory  where
       Asymptotic.const «u» F «G» (0, C h d*S.mass/s)
 
 section
-open Topology Profile MeasureTheory Segre ProbeCalculus
-variable {Ω} («u» : Ultrafilter Ω) (L : Ω → LocalModel «B» p) (b)
-    («S») (d h : ℝ) [Costs]
+open  Profile MeasureTheory Segre ProbeCalculus
+variable {Ω} («u» : Ultrafilter Ω) (L : Ω → LocalModel «B» p) (b «S») (d h : ℝ) [Costs]
 
 omit [Costs] in
 theorem roof_eq s r : roof (k h) s r = max C h cap F s () r 0 := by
@@ -118,12 +117,12 @@ theorem exposed [Bose] (hb : Tendsto b «u» atTop) s : d < h → OVal s () → 
   by
   let localVal := up d
   let localVal' := up h
-  have auxLemma (hb : Tendsto b «u» atTop) s : OVal s () → oneCost «u» L b «S» localVal
+  have auxLemma _ s : OVal s () → oneCost «u» L b «S» localVal
     (k localVal') s =
       Asymptotic.pack «u» _ ν ω (L ω |>.ask «S» localVal localVal' <| s () / b ω).len
   have auxLemma (L : LocalModel «B» p) s i :
     L.queryLeg .id s i =
-      Leg.power L.lab (L.lab.scl s • L.lift i)
+      Leg.power L.lab _
   unfold LocalModel.queryLeg LocalModel.powerLeg
   simp
   rfl
@@ -146,8 +145,8 @@ theorem exposed [Bose] (hb : Tendsto b «u» atTop) s : d < h → OVal s () → 
       ← integral_indicator measurableSet_Ici]
     apply integral_congr_ae
     filter_upwards [logHaar_ae_pos] with r hr
-    simp only [Segre.load, roof_eq, max_eq_left_iff, sub_nonneg, div_le_iff₀ hr,
-       div_le_iff₀' hh, Set.indicator, Set.mem_Ici] : ∫ r, Segre.load (k C h d) s
+    simp  [Segre.load, roof_eq, div_le_iff₀ hr,
+       div_le_iff₀' hh, Set.indicator] : ∫ r, Segre.load (k C h d) s
            () r ∂logHaar = C h d / s ()), mul_neg, ← mul_div_assoc, mul_comm S.mass] at der
   refine receipt _ der J
   filter_upwards [lt_mem_nhds <| neg_lt_zero.mpr hs] with t ht
@@ -165,9 +164,9 @@ theorem exposed [Bose] (hb : Tendsto b «u» atTop) s : d < h → OVal s () → 
   apply Asymptotic.pack_congr
   filter_upwards [hb.eventually <| eventually_gt_atTop 0] with ω hω
   have «cap» := L ω |>.bose
-  simp only [H, roof_eq, Pi.sub_apply]
-  rw [integral_sub (cap.integrable_hinge _ _ _ hp) <| cap.integrable_hinge _ _ _ hs,
-    map_sub, ← cap.cap_ask _ _ _ hω hp, ← cap.cap_ask _ _ _ hω hs,
+  simp  [H, roof_eq]
+  rw [integral_sub (P cap.integrable_hinge _ hp) <| P cap.integrable_hinge _ hs,
+    map_sub, ← P cap.cap_ask _ hω hp, ← P cap.cap_ask _ hω hs,
     Probe.cap, Probe.cap, sub_sub_sub_cancel_right, up_sub, add_sub_cancel]
 end
 
@@ -211,28 +210,24 @@ theorem symmetry {q}: L.threshold «k» ≤ exp (-q) → (scene L «k» «S» d 
   let c := Equiv.piComm fun T _ F Fin n T _ I => L.R «k»
   refine receipt (c.trans <| Equiv.piCongrRight g |>.trans c.symm) J names x i s hg .. |>.trans hq
   rw [Scene.copies_base, comap_add, comap_tap]
-  apply add_le_add _ <| tap_mono _ _ <| by simp
-  simp only [copies, scene, comap_view, ← view_join]
+  apply add_le_add _ <| P tap_mono <| by simp
+  simp  [copies, scene, ← view_join]
   apply view_mono
   intro a x y he s a' ha i hi
   exact congrFun (g i |>.injective <| funext (he · a' ha i hi)) s
 
 variable [Fintype «J»]
-section
 variable («M» : «J» → Leg L.lab (I → L.R «k»))
 def front :=
   tap L.lab d id + S j V «M» j atSite F h j
 def cost :=
   front L «k» d h «M» |>.cost <| .pi ν i Env.atom F «S» i _
-end
-
-open Filter Topology
 variable [Costs]
 theorem tendsto «M» :
     Tendsto (ν r (scene L «k» «S» d h r |>.body «M»).ord - r * (rows L «k» «S»).base)
       atTop <| 𝓝 <| cost L «k» «S» d h «M» := by
   apply (Costs.tendsto_cost Res rows <| sep_tap _ |>.add_right _).congr
-  simp  [Scene.body, Scene.base, scene, backed, front]
+  simp  [Scene.body, Scene.base, scene, backed]
   grind
 
 def oneBody (s : «J» → ℝ)  :=

@@ -29,7 +29,7 @@ lemma exists_targets : ∃ m : Mean Factor, Local f targets Z m f := by
       obtain ⟨bh, «J», _, _, v, hh⟩ := hh
       use bf.add bh, I × «J», inferInstance, inferInstance, ν p «u» p.1 * v p.2
       intro g
-      simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
+      simp only [ mul_add, Finset.sum_add_distrib]
       apply add_nonneg
       rw [Fintype.sum_prod_type_right]
       apply Finset.sum_nonneg

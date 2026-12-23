@@ -5,7 +5,6 @@ noncomputable section
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.FlexPrice
 open OAI.NumberTheory.Transcendence.Tensor
 variable {«S» K} [Field K] {v : AbsoluteValue K ℝ} (p : FlexPrice «S» v)
-section
 variable (s : Finset «S»)
 /-- A crude sum bound (on tensors placed on sites in `s`):
 there exists `c` such that a sum costs at most the maximum price plus
@@ -15,14 +14,13 @@ def Crude :=
     ∀ {«X» I : Type} [Finite «X»] [Fintype I] {L : Layout ..},
       L.supp ⊆ s →
       ∀ («T» : I → «X» → K) {b }, (Q i p.val L F «T» i ≤ b) →
-        p.val L (S i «T» i) ≤ b + ↑ M c w Real.log Fintype.card I
+        p.val L S i «T» i ≤ b + ↑ M c w Real.log Fintype.card I
 
 /-- Soft sum inequality, on a finite set of sites, at a given width. -/
-def Fold («w» : ℝ)  :=
+def Fold «w»   :=
   ∀ {«X» I : Type} [Finite «X»] [Fintype I] {L : Layout ..},
     L.supp ⊆ s →
-    ∀ «T» : I → «X» → K, p.val L (S i «T» i) ≤ soft «w» (p.val L <| «T» ·)
-end
+    ∀ «T» : I → «X» → K, p.val L S i «T» i ≤ soft «w» (p.val L <| «T» ·)
 
 lemma Fold.crude {p : FlexPrice «S» v} {s «w» } : p.Fold s «w» → Z «w» → p.Crude s :=
   μ h hw receipt «w» hw fun hL «T» _ hub => h hL «T» |>.trans <| soft_le_add_log_card hw hub
@@ -56,16 +54,13 @@ lemma le_of_log_types (I : Type) [Fintype I] {x y : WithBot ℝ} {c } : Z c → 
       apply h.trans
       rw [mul_add, mul_left_comm _ c, ← mul_assoc T n ℝ, mul_comm _ ε]
       gcongr
-
-section
 variable («T» : I → «X» → K)
 abbrev word (f : Fin n → I) := tpi («T» <| f ·)
 
 omit [Finite «X»] in
 lemma pow_expand n : tpow (S i «T» i) n = S f word «T» f := by
   funext
-  simp [word, Fintype.prod_sum]
-end
+  simp [ Fintype.prod_sum]
 
 omit [Finite «X»] [Fintype I] in
 lemma word_pull (L : Layout «S» «X») («T» : I → «X» → K)
@@ -95,7 +90,7 @@ lemma pot_eq «w» L («T» : I → «X» → K) {a } (f : Fiber a) :
   rw [pot, ← soft_const]
   refine congrArg _ <| funext ν g J
   obtain ⟨e, he⟩ := perm_of_wordType_eq <| g.property.trans f.property.symm
-  simp only [word, Layout.pow, p.val_tpi]
+  simp only [ p.val_tpi]
   apply Fintype.sum_equiv e
   simp  [he]
 
@@ -132,7 +127,7 @@ lemma le_block_of_shared (hs : s.Nonempty) (hw : Z «w»)
       ↑ M «w» w Real.log Fintype.card «J» ≤
         p.val G Layout.shared Subtype.val «J» W shared s «J» K)
     {L : Layout ..} (hL : L.supp ⊆ s) {«T» : I → «X» → K} : IsBlock s L «T» → soft «w» (ν i p.val L
-        <| «T» i) ≤ p.val L (S i «T» i) :=
+        <| «T» i) ≤ p.val L S i «T» i :=
   by
   intro hb
   classical
@@ -144,14 +139,13 @@ lemma le_block_of_shared (hs : s.Nonempty) (hw : Z «w»)
   apply soft_le_add_log_card hw
   intro a
   rcases isEmpty_or_nonempty <| Fiber a with he | hn
-  simp [pot, soft_empty]
+  simp [pot]
   rw [pot_eq ..]
   apply le_trans <| add_le_add le_rfl <| hsh _
   rw [← p.val_tmul]
   exact p.extract_pull hs (L.supp_pow n |>.trans hL) (by
     intro a ha i j x y r hx hy
-    simp only [word, tpi_apply, Ne, Finset.prod_eq_zero_iff, not_exists, Finset.mem_univ,
-      true_and] at hx hy
+    simp  [ Finset.prod_eq_zero_iff,  Finset.mem_univ] at hx hy
     exact funext ν «k» hb a ha _ _ _ _ F r «k» F hx «k» <| hy «k») Subtype.val
     Subtype.val_injective
     ν g word_pull L «T» <| g.property.trans (Classical.choice hn).property.symm

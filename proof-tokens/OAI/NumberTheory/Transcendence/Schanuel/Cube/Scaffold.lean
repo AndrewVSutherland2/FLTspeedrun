@@ -6,7 +6,7 @@ noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.Cube
 section
 open Tensor TensorPrice Set Filter Topology
-open scoped Classical
+  Classical
 variable {K «S»} [Field K]
 /-- Planar and minimal among such. -/
 structure Base (H : Price K Plane)  where
@@ -36,26 +36,21 @@ lemma minimal {D : Set <| Price K «S»} : IsCompact D → D.Nonempty → ∃ p 
 lemma base (ex : ∃ H : Price K Plane, H.d = dist) : ∃ H : Price K Plane, Base H :=
   let receipt H h m := minimal F Geodesic.proper.isCompact_preimage isCompact_singleton ex
   receipt H h m
-
-section
 variable {p : Price K Plane}
 lemma Homog.place (h : Homog p) {t } (ht : Z t)
     (v : «S» → Plane) x : p.pull (t • v ·) x = t * p.pull v x := by
-  rw [show (t • v ·) = (t • ·) ∘ v from rfl, Price.pull_comp]
+  rw [show (t • v ·) = _ ∘ v from rfl, Price.pull_comp]
   exact h _ ht _
 
 def zoom (p : Price K Plane) {t : ℝ} (ht : OVal t) :=
   by
-  apply (p.pull (t • ·)).scale t⁻¹
+  apply p.pull (t • ·)|>.scale t⁻¹
   positivity
 lemma zoom_d (h : p.d = dist) {t } (ht : OVal t) :
     X zoom p ht d = dist := by
   funext
   rw [zoom, Price.d_scale, Price.d_pull, h, dist_smul₀, Real.norm_of_nonneg ht.le,
     inv_mul_cancel_left₀ ht.ne']
-end
-
-section
 variable {p : Price K Plane}
 lemma convex (h : p.d = dist) (f g : «S» → Plane) {t } (ht : t ∈ Icc 0 1) x :
     p.pull (ν i C 1 t • f i + t • g i) x ≤
@@ -69,7 +64,7 @@ lemma convex (h : p.d = dist) (f g : «S» → Plane) {t } (ht : t ∈ Icc 0 1) 
 
 lemma Base.homog (h : Base p) : Homog p :=
   (by
-    have small t (ht : OVal t) (hle : t ≤ 1) x : p.pull (t • ·) x = t * p x
+    have small t (ht : OVal t) hle  x : p.pull _ x = t * p x
     rw [← inv_mul_eq_iff_eq_mul₀ ht.ne']
     exact congrArg (· x) <| (μ ht hle h.minimal _ G zoom_d h.dist ht
         <| by
@@ -84,17 +79,16 @@ lemma Base.homog (h : Base p) : Homog p :=
     rcases le_total t 1 with le|le
     exact small t ht le x
     have g := small _ (by positivity) F inv_le_one_of_one_le₀ le <| Obj.map (t • ·) x
-    rw [Price.pull_apply, Obj.map_map, show (t⁻¹ • ·) ∘ (t • ·) = id from
+    rw [Price.pull_apply, Obj.map_map, show _ ∘ (t • ·) = id from
       funext k inv_smul_smul₀ ht.ne' _, Obj.map_id] at g
     exact inv_mul_eq_iff_eq_mul₀ ht.ne' |>.mp g.symm : Homog p)
-end
 
 /-! ### Finite test for minimality -/
 
 /-- Placement already large enough to certify the needed lower bound,
 using a finite test list. -/
-def Certified (H : Price K Plane) (v : «S» → Plane) («T» : Obj K «S»)
-    (L : Finset <| Obj K «S») (η : ℝ)  :=
+def Certified (H : Price K Plane) v «T» 
+    (L : Finset <| Obj K «S») η   :=
   ∀ q : Price ..,
     (R i j |q.d i j - dist F v i F v j| ≤ η) →
     (Local x L q x ≤ H.pull v x + η) →
@@ -141,13 +135,11 @@ lemma compactness {H } (h : Base H) tgt :
 /-! ### Reduction to certified placement -/
 
 variable {ι «B»}
-section
 variable (d : Device K ι «B») («k» : «S» → ι)
 abbrev Device.reindex :=
   { d with tile := (d.tile · ∘ «k») }
 lemma Device.place_map i «T» :
     d.place i G Obj.map «k» «T» = V d.reindex «k» place i «T» := Obj.map_map ..
-end
 lemma Good.reindex {H } {«w» : Outline H}
     {v «k» «T» } {L : Finset <| Obj K «S»}
     {L' } {d : Device K ι w.B} (g : Good «w» v G Obj.map «k» «T» L' d)
@@ -194,12 +186,12 @@ lemma reduction (win : ∀ {ι } [Fintype ι] [Nonempty ι] (c : Challenge K ι)
       (v : ι → Plane) («k» : «S» → ι),
     v ∘ «k» = s ∧ ∃ L η, OVal η ∧ η ≤ 1/4 ∧ Certified H v G Obj.map «k» «T» L η
   obtain ⟨A, «B», η, hη, le, g⟩ := compactness h _
-  let D := insert 0 <| range s ∪ A ∪ ⋃ x ∈ «B», x.supp
-  let v : D → Plane := Subtype.val
+  let := insert 0 <| range s ∪ A ∪ ⋃ x ∈ «B», x.supp
+  let v : this → Plane := Subtype.val
   let f := Function.invFun v
   have e {a} ha : v _ = a := Function.invFun_eq mk G .«mk» _ ha rfl
   have vk : v ∘ f ∘ s = s := funext (e <| .inr <| .inl <| .inl <| mem_range_self ·)
-  use D, (finite_range s |>.union A.finite_toSet |>.union <| B.finite_toSet.biUnion
+  use this, (finite_range s |>.union A.finite_toSet |>.union <| B.finite_toSet.biUnion
       μ x _ x.finite_supp).insert _ |>.fintype, .intro mk 0 mem_insert .., v, f ∘ s, vk,
           B.image
         <| Obj.map f, η, hη, le
@@ -212,8 +204,8 @@ lemma reduction (win : ∀ {ι } [Fintype ι] [Nonempty ι] (c : Challenge K ι)
   rwa [Price.d_pull]
   intro x hx
   specialize test _ <| Finset.mem_image_of_mem _ hx
-  have eq : EqOn (v ∘ f) id x.supp := μ _ hi e <| .inr <| .inr <| mem_iUnion₂_of_mem hx hi
-  simpa  [Obj.map_map, Obj.map_congr eq, Obj.map_id] using test
+  have : EqOn (v ∘ f) id x.supp := μ _ hi e <| .inr <| .inr <| mem_iUnion₂_of_mem hx hi
+  simpa  [Obj.map_map, Obj.map_congr this, Obj.map_id] using test
   obtain ⟨«w», p⟩ := win ⟨H, h, v, _, _, Finset.mem_insert_self .., η, pos, le,
       names q g e cert q g μ x hx e x
         <| Finset.mem_insert_of_mem <| Finset.mem_union_left _ hx⟩
@@ -239,9 +231,8 @@ repetition.
 Also here: preparation of the neighborhood and device.
 -/
 
-open Tensor TensorPrice Finset Filter Topology
-open scoped Classical
-variable {K ι} [Field K] [Fintype ι] (r b : Batch)
+open  TensorPrice Finset Filter Topology
+variable {K ι} [Field K] [Fintype ι] (r b )
 /-- Surface scale. -/
 def «J» (ι : Type) [Fintype ι] r b := N r b ^ C F Fintype.card ι 1
 
@@ -274,7 +265,7 @@ lemma sparse : V Function.support (scaffold K ι r b).val ncard ≤ eK (budget �
     constructor
     exact trivial
     rfl).trans <| Set.ncard_image_le Set.finite_univ |>.trans J
-  simp only [Set.ncard_univ, Nat.card_eq_fintype_card, Slots, Fintype.card_fun,
+  simp only [Set.ncard_univ, Nat.card_eq_fintype_card,  Fintype.card_fun,
     Fintype.card_prod, Fintype.card_fin, budget, mul_assoc, le_refl]
 
 abbrev device [Nonempty ι] : Device K ι <| Boundary ι r := ⟨_,
@@ -288,7 +279,7 @@ abbrev device [Nonempty ι] : Device K ι <| Boundary ι r := ⟨_,
     scaffold K ι r b,
     by
         simpa only [Raw.pi_obj] using prod_ne_zero_iff.mpr k k Raw.label_ne _ _ _,
-    ν x or_iff_not_imp_left.mpr (support _ _ _ _ x · |>.1)⟩
+    ν x or_iff_not_imp_left.mpr (P P support x · |>.1)⟩
 
 variable {K ι r b}
 /-- Baseline expense from corners (divided by J). -/
@@ -388,9 +379,9 @@ abbrev outline (r : Batch) : Outline c.H := ⟨_,
             continuous_baseline (ε := 1/8) <| by norm_num, (by
         apply eventually_all_finset _ |>.mpr
         intro «W» _
-        have cont : Continuous fun p : Price .. => r.h * p.pull F far r «W» :=
+        have : Continuous fun p : Price .. => r.h * p.pull F far r «W» :=
           continuous_const.mul <| Price.continuous_eval _
-        exact cont.tendsto _ |>.eventually
+        exact this.tendsto _ |>.eventually
           <| ge_mem_nhds <| by rw [auxLemma]; exact lt_add_of_pos_right _ c.pos: tail p F 𝓝 _
               Local «W» c.L r.h * p.pull F far r «W» ≤ c.price «W» + c.η)]
         with p hp' hb h'
@@ -422,7 +413,7 @@ lemma Near.close {q : Price K <| Sites ..} (h : c.Near <| q.pull Sum.inl)
     refine le_trans (mul_le_mul_of_nonneg_left J <| by positivity) low
     exact single_le_sum (μ i _ sub_nonneg.mpr <| pins_le q i) <| mem_univ i).trans
         <| add_le_add (by
-          apply (Price.width_star _ _ <| anchor ..).trans
+          apply (P Price.width_star <| anchor ..).trans
           calc
             _ ≤ S _ (r.h^2 * extent c.v + r.h^2) := by
               apply sum_le_sum

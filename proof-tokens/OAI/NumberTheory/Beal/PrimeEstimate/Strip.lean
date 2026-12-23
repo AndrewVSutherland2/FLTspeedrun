@@ -54,17 +54,17 @@ variable (h : Large L) (hc : 1 + width L ≤ c.re) (hc₂ : c.re ≤ 2) (hi : |c
 include h hc hc₂ hi
 lemma ratio_bound : Local z G ball c cap 1 2 ‖«F» z‖ ≤ Real.exp M 21 L * ‖«F» c‖ := by
   intro z hz
-  have hc' : 1 < c.re
+  have : 1 < c.re
   linarith [h.width_pos]
-  have ht := h.height
+  have := h.height
   have hzsmall : ‖z‖ ≤ 7 * height L
   rw [← dist_zero_right]
   apply dist_triangle z c 0 |>.trans
   simp
-  have hn := norm_le_abs_re_add_abs_im c
-  grind [mem_ball, dist_comm]
+  have := norm_le_abs_re_add_abs_im c
+  grind [mem_ball]
   let localVal := Real.exp L * ‖«F» c‖
-  have hcenter : 140 ≤ localVal
+  have : 140 ≤ localVal
   calc
     _ ≤ 10^24 * L^2 * (width L^2 / 2) := by
       have := h.pos
@@ -72,7 +72,7 @@ lemma ratio_bound : Local z G ball c cap 1 2 ‖«F» z‖ ≤ Real.exp M 21 L *
       field_simp
       norm_num
     _ ≤ _ := mul_le_mul h.big (by
-    have hh : width L^2 ≤ C c.re 1^2 := pow_le_pow_left₀ h.width_pos.le (by linarith) 2
+    have : width L^2 ≤ C c.re 1^2 := pow_le_pow_left₀ h.width_pos.le (by linarith) 2
     grind [F_lower]) (by positivity) <| by positivity
   apply (F_bound <| by linarith [disk_re hz]).trans
   calc
@@ -94,8 +94,8 @@ lemma W_strip :
     le_of_not_gt ν hg F_ne F hc'.trans hg he
   obtain ⟨h₁,h₂⟩ := disk_lower (by norm_num) (by linarith [h.one])
     F disk_Fdiff hc' F F_ne hc' hl <| ratio_bound h hc hc₂ hi
-  have hp := re_le_norm <| 1/C c 1
-  rw [norm_div, norm_one, one_div ‖c-1‖] at hp
+  have := re_le_norm <| 1/C c 1
+  rw [norm_div, norm_one, one_div ‖c-1‖] at this
   rw [W_eq hc',sub_re]
   constructor
   linarith
@@ -106,9 +106,9 @@ end
 lemma zero_far {z } : 1/2 ≤ z.re → «F» z = 0 → 1/2 ≤ ‖z-1‖ := by
   intro hz h
   rw [«F»,mul_eq_zero] at h
-  have hh := congrArg (‖·‖) <| eq_neg_of_add_eq_zero_left <| h.resolve_left <| by grind
+  have := congrArg (‖·‖) <| eq_neg_of_add_eq_zero_left <| h.resolve_left <| by grind
     [zero_re]
-  simp at hh
+  simp at this
   linarith [mul_le_mul_of_nonneg_left ((growth_floorErr.norm_lap <| by positivity).trans <| show
     1/C z.re 0 ≤ 2 from (div_le_iff₀ <| by linarith).mpr <| by linarith) <| norm_nonneg <| z-1]
 
@@ -120,13 +120,13 @@ lemma zero_free {ρ } : 1 - 100 * width L ≤ ρ.re → |ρ.im| ≤ 2 * height L
   apply (inv_anti₀ (by norm_num) <| ht.trans <| by simpa using abs_im_le_norm <| .«mk» .. - 1).trans
   norm_num
   intro _ _ he
-  have hd := h.width_pos
-  have hd' := h.width_le
-  have hr'  := le_of_not_gt (F_ne · he)
+  have := h.width_pos
+  have := h.width_le
+  have := le_of_not_gt (F_ne · he)
   let t := ρ.im
   have ht' : 1/4 ≤ |t|
-  have hn := norm_le_abs_re_add_abs_im <| ρ-1
-  rw [sub_re,one_re,abs_of_nonpos <| by linarith,sub_im,one_im,sub_zero] at hn
+  have := norm_le_abs_re_add_abs_im <| ρ-1
+  rw [sub_re,one_re,abs_of_nonpos <| by linarith,sub_im,one_im,sub_zero] at this
   linarith [zero_far (by linarith) he]
   let σ := 1 + 1000 * width L
   have hs' : 1 + width L ≤ σ
@@ -134,13 +134,13 @@ lemma zero_free {ρ } : 1 - 100 * width L ≤ ρ.re → |ρ.im| ≤ 2 * height L
   have hs₂ : σ ≤ 2
   grind
   have h₂ := (W_strip h (c := .«mk» σ t) hs' hs₂ <| by grind).2 ρ
-  have e : .«mk» σ t - ρ = (σ - ρ.re : )
+  have : .«mk» σ t - ρ = (σ - ρ.re : )
   apply Complex.ext <;> simp [t]
   specialize h₂ (by
     grind [dist_comm, dist_eq, norm_real, Real.norm_of_nonneg]) he
-  rw [e, ← ofReal_one, ← ofReal_div, ofReal_re, ofReal_one] at h₂
+  rw [this, ← ofReal_one, ← ofReal_div, ofReal_re, ofReal_one] at h₂
   linarith  [three_four_one (by grind : 1 < σ) t,(W_strip h (c := .«mk» ..) hs' hs₂
-    <| show |0| ≤ 4 * height L by grind).1,h₂,(W_strip h (c := .«mk» ..) hs' hs₂
+    <| show |0| ≤ 4 * height L by grind).1,(W_strip h (c := .«mk» ..) hs' hs₂
     <| show |2*ρ.im| ≤ 4 * height L by grind).1,(by
     change ‖ T σ ℂ - 1‖⁻¹ = _
     rw [← ofReal_one,← ofReal_sub,norm_real,Real.norm_of_nonneg <| by linarith]
@@ -160,11 +160,11 @@ theorem D_strip {z } : 1 - width L ≤ z.re → z.re ≤ 1 + width L → |z.im| 
     DifferentiableAt ℂ D z ∧ ‖D z‖ ≤ Real.exp L :=
   by
   intro hl hr hi
-  have hd := h.width_pos
-  have hd' := h.width_le
-  have ht := h.height
+  have := h.width_pos
+  have := h.width_le
+  have := h.height
   let c : ℂ := mk B 1 F width L z.im
-  have hz : dist z c ≤ 2 * width L
+  have : dist z c ≤ 2 * width L
   rw [dist_eq]
   apply norm_le_abs_re_add_abs_im _ |>.trans
   rw [sub_re,sub_im,show z.im - c.im = 0 by grind,
@@ -172,14 +172,14 @@ theorem D_strip {z } : 1 - width L ≤ z.re → z.re ≤ 1 + width L → |z.im| 
   linarith
   have hn «w» (hw : «w» ∈ ball c M 8 F width L) : «F» «w» ≠ 0
   apply zero_free h <| by linarith [disk_re hw]
-  have hi' := abs_im_le_norm <| «w»-c
-  rw [sub_im, ← dist_eq] at hi'
-  grind [abs_sub_abs_le_abs_sub, mem_ball]
+  have := abs_im_le_norm <| «w»-c
+  rw [sub_im, ← dist_eq] at this
+  grind [ mem_ball]
   use D_diff (by linarith) <| hn z <| mem_ball.mpr <| by linarith
   have hsub : ball c M 8  F width L ⊆ ball c cap 1 2
   apply ball_subset_ball
   linarith
-  have hL := h.pos
+  have := h.pos
   apply norm_sub_le .. |>.trans
   simp
   refine (add_le_add le_rfl <| disk_free  (by positivity) (by positivity)

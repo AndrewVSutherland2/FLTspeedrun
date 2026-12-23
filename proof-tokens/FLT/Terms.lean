@@ -9,10 +9,9 @@ defined here. Quoted identifiers such as `«X»` are ordinary names, distinguish
 from letters that are now notation. The pointwise form of `ΣK` is scoped to avoid local notation.
 
 For example, `Q x Z f x` means `∀ x, 0 ≤ f x`, and `h F f x` means `h (f x)`.
-The final operand of a binder extends to the end of its body. Function, tuple
+The final operand of a binder extends to the end of its body. Function, constructor
 and arithmetic forms instead take arguments at application precedence.
 -/
-open Filter
 
 
 -- Functions of one, two and three arguments, and constant functions.
@@ -42,8 +41,10 @@ notation:max "V" xa:arg xb:arg xc:arg => (xa xb).xc
 notation:max "X" xa:arg xb:arg xc:arg xd:arg => (xa xb xc).xd
 notation:max "w" xa:arg xb:arg xc:arg => xa (xb xc)
 
--- Pairs and anonymous constructors.
-notation:max "P" xa:arg xb:arg => (xa, xb)
+-- Supply two arguments by inference. For example, P f h is f _ _ h.
+notation:max "P" xa:arg => xa _ _
+
+-- Anonymous constructors.
 notation:max "mk" xa:arg xb:0 => ⟨xa, xb⟩
 notation:max "receipt" xa:arg xb:arg xc:0 => ⟨xa, xb, xc⟩
 

@@ -11,8 +11,6 @@ entire input (compression itself may be nonconstructive). Thus after doing
 both phases we can set the input by diagonalization.
 
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 def PhaseA  :=
   E «T» Q s «T» ≤ s.T →

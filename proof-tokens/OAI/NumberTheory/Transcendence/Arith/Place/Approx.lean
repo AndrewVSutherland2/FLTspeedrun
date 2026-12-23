@@ -8,10 +8,8 @@ import OAI.NumberTheory.Transcendence.Arith.Place.Padic
   absolute norm.
 -/
 
-noncomputable section
-
 open NumberField Function Filter IsDedekindDomain
-open scoped Classical nonZeroDivisors
+  nonZeroDivisors
 namespace OAI.NumberTheory.Transcendence.Arith
 variable {K} [Field K] [NumberField K]
 namespace FinPlace
@@ -97,19 +95,19 @@ lemma exists_fracIdeal {«R» } : HasFiniteSupport «R» → (Q «w» E x w.abv 
   have h := count_mono K v («J» := I) F spanSingleton_ne_zero_iff.mpr hx'
     <| spanSingleton_le_iff_mem.mpr hx
   rw [count_finprod K v n hf] at h
-  simpa only [(by
-    have aux a (ha : a ≠ 0) :
+  simpa  [(by
+    have aux a ha  :
         v.abv _ =
           v.step ^ (-count K v G spanSingleton _ W algebraMap F 𝓞 K K a)
     rw [← coeIdeal_span_singleton, count_coe K v <| by simpa, abv_eq_val,
       HeightOneSpectrum.valuation_of_algebraMap, v.intValuation_if_neg ha, valToReal_exp]
     obtain ⟨a,b,hb,e⟩ := IsFractionRing.div_surjective F 𝓞 K x
-    have hb' : algebraMap _ K b ≠ 0
+    have : algebraMap _ K b ≠ 0
     grind
-    rw [div_eq_iff hb'] at e
-    apply mul_right_cancel₀ V v.abv.pos hb' ne'
+    rw [div_eq_iff this] at e
+    apply mul_right_cancel₀ V v.abv.pos this ne'
     rw [← map_mul, ← e, aux a <| by grind, aux b <| by grind, e, ← spanSingleton_mul_spanSingleton,
-      count_mul K v F spanSingleton_ne_zero_iff.mpr hx' <| spanSingleton_ne_zero_iff.mpr hb',
+      count_mul K v F spanSingleton_ne_zero_iff.mpr hx' <| spanSingleton_ne_zero_iff.mpr this,
       neg_add, zpow_add₀ v.step_pos.ne'] : v.abv x = v.step ^ (-count K v
           G spanSingleton _ x)),  hn] using zpow_right_mono₀ v.one_lt_step.le <| neg_le_neg h
   let g : FracIdeal K →*₀ ℝ := Rat.castHom ℝ |>.toMonoidWithZeroHom.comp absNorm

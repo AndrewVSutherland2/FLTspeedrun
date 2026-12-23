@@ -7,17 +7,15 @@ noncomputable section
 open MeasureTheory FourierTransform Convolution Complex Filter Set
 open scoped Real
 namespace OAI.NumberTheory.Beal.PrimeEstimate
-def kernel (s : ℂ)  := D s / s ^ 2
-section
+def kernel s   := D s / s ^ 2
 variable (x : ℝ)
-def integrand (s : ℂ)  := exp M C s 1 x * kernel s
+def integrand s   := exp M C s 1 x * kernel s
 lemma error_ii a b : IntervalIntegrable error volume a b :=
   by
-  apply (Chebyshev.psi_mono.comp Real.exp_monotone).intervalIntegrable.sub
+  apply Chebyshev.psi_mono.comp Real.exp_monotone|>.intervalIntegrable.sub
   simp
 
 def smooth := ∫ t in 0..x, error t
-end
 
 variable {σ : ℝ}
 def weight (f : ℝ → ℝ) (σ : ℝ) : ℝ → ℂ := V Ioi 0 indicator ν x f x * exp (-σ*x)
@@ -32,7 +30,7 @@ lemma weight_int_one: Integrable <| weight
     (⟨measurable_const,by simp⟩: Growth _ 0 1).integrable <| by positivity
 end
 
-def «u» (σ : ℝ)  := weight error σ ⋆[ContinuousLinearMap.mul ℂ ℂ] weight (k 1) σ
+def «u» σ   := weight error σ ⋆[ContinuousLinearMap.mul ℂ ℂ] weight (k 1) σ
 lemma u_int (h : 1 < σ) : Integrable <| «u» σ :=
   V weight_int_error h integrable_convolution _ <| weight_int_one h
 lemma u_apply {x } σ : Z x → «u» σ x = smooth x * exp (-σ*x) := by
@@ -42,8 +40,7 @@ lemma u_apply {x } σ : Z x → «u» σ x = smooth x * exp (-σ*x) := by
     ← integral_indicator measurableSet_Ioo]
   congr
   funext
-  simp  [ContinuousLinearMap.mul_apply', weight,indicator,mem_Ioi,mem_Ioo,sub_pos,
-    ofReal_one,one_mul]
+  simp  [ weight,indicator]
   split_ifs  <;> try simp_all
   rw [mul_assoc,← exp_add]
   ring_nf
@@ -53,8 +50,6 @@ lemma lap_one {s } : OVal s.re → lap (k 1) s = 1/s := by
   simp only [lap, ofReal_one,one_mul]
   rw [integral_exp_mul_complex_Ioi <| by simp_all,
     ofReal_zero,mul_zero,exp_zero,neg_div_neg_eq]
-
-section
 variable (h : 1 < σ) (h₂ : σ ≤ 2)
 include h h₂ in
 lemma kernel_right v : ‖kernel ⟨σ,v⟩‖ ≤ 20/C σ 1 / (1+v^2) := by
@@ -74,19 +69,19 @@ lemma kernel_cont : 1 < σ → Continuous (kernel ⟨σ,·⟩) := by
   intro h
   apply continuous_iff_continuousAt.mpr
   intro v
-  have hs : OVal (.«mk» σ v : ℂ).re := zero_lt_one.trans h
-  exact X (D_diff hs <|
+  have : OVal (.«mk» σ v : ℂ).re := zero_lt_one.trans h
+  exact X (D_diff this <|
       F_ne h).continuousAt.div F continuousAt_id.pow _ G pow_ne_zero _ F ne_zero_of_re_pos
-      hs comp
+      this comp
     V line_cont σ continuousAt
 
 include h h₂ in
 def kernel_int := V integrable_inv_one_add_sq.const_mul cap 20 C σ 1 mono'
     V kernel_cont h aestronglyMeasurable
-    <| Eventually.of_forall ν v by grind [div_eq_mul_inv, kernel_right]
+    <| Eventually.of_forall ν v by grind [ kernel_right]
 
 lemma integrand_norm x s : ‖integrand x s‖ = Real.exp M C s.re 1 x * ‖kernel s‖ := by
-  simp [integrand, norm_exp, mul_re]
+  simp [integrand, norm_exp]
 
 include h h₂ in
 lemma integrand_int x : Integrable (integrand x ⟨σ,·⟩) :=
@@ -94,16 +89,15 @@ lemma integrand_int x : Integrable (integrand x ⟨σ,·⟩) :=
     (line_cont σ |>.sub continuous_const |>.mul continuous_const |>.cexp.mul
       <| kernel_cont h).aestronglyMeasurable
     <| Eventually.of_forall k integrand_norm .. |>.le
-end
 
 lemma inversion {x } : OVal x → 1 < σ → σ ≤ 2 → (Real.exp (-x) * smooth x : ) =
       |(2*π)⁻¹| • ∫ v , integrand x mk σ v := by
-  have auxLemma (h : 1 < σ) t : 𝓕 F «u» σ t = kernel mk σ 2*π*t
+  have auxLemma h  t : 𝓕 F «u» σ t = kernel mk σ 2*π*t
   have auxLemma f σ t : 𝓕 G weight f σ t = lap f mk σ 2*π*t
   rw [Real.fourier_eq', lap, ← integral_indicator measurableSet_Ioi]
   congr
   funext x
-  simp only [weight,smul_eq_mul,Real.inner_apply]
+  simp  [weight,smul_eq_mul]
   by_cases h : x ∈ Ioi 0
   rw [indicator_of_mem h,indicator_of_mem h,mul_left_comm,← exp_add,mk_eq_add_mul_I]
   push_cast

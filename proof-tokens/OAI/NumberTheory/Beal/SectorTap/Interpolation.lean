@@ -2,28 +2,29 @@
 import OAI.NumberTheory.Beal.SectorTap.Basic
 open scoped PointwiseFamily
 
+
+
 namespace OAI.NumberTheory.Beal.ProbeCalculus.Read
-open Cone Filter NumberField
+open Cone  NumberField
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»}
-variable {t}
+  {t}
 section
 variable {«X» Y : ι → Type}
   [ΣK i Finite «X»] [ΣK i Nonempty «X»] {A : Q i Env F «X» i}
-variable [ΣK i Finite Y] [ΣK i AddCommGroup Y]
+  [ΣK i Finite Y] [ΣK i AddCommGroup Y]
   {I «J»} {f : Q i «X» i → Y i}
-variable (hf : tail i «u» V A i Typed I F f i) (hle : «J» ≤ I)
+  (hf : tail i «u» V A i Typed I F f i) (hle : «J» ≤ I)
 include hf hle
-section
 variable («P» : Probe L «J» Y)
 theorem read_shift_focus a b (h : Local r I temp r B b a ≤ 0) :
     (P.focus I b |>.shift a |>.read f : Read L A) = (P.shift a |>.focus I 0).read f := by
-  rw [Probe.shift_focus _ _ _ hle]
+  rw [P Probe.shift_focus _ hle]
   apply Read.ext
   intro «W» x hx
   rw [World.sees_read hf, World.sees_read hf]
   have h0 := hx.zero.map f
-  have h1 := World.At.cool_on h0 F hx.typed hf (b := b+a) <| by simpa using h
-  use fun mk _ h => mk hx h.change_focus hle h0, fun mk _ h => mk hx h.change_focus hle h1
+  have := World.At.cool_on h0 F hx.typed hf (b := b+a) <| by simpa using h
+  use fun mk _ h => mk hx h.change_focus hle h0, fun mk _ h => mk hx h.change_focus hle this
 
 theorem interp_read_focus_shift {a b c } (h : c = C 1 t • a + t • b) :
     Interp t (P.shift a |>.focus I 0 |>.read f : Read L A)
@@ -36,7 +37,6 @@ theorem interp_read_focus_shift {a b c } (h : c = C 1 t • a + t • b) :
   rw [read_shift_focus, read_shift_focus, read_shift_focus] at «k»
   all_goals
     simp_all
-end
 
 theorem interp_read_mask {a b c } (h : c = C 1 t • a + t • b) :
     Interp t (Probe.mask (I := I) «J» 0 a |>.read f : Read L A)

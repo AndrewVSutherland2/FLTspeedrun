@@ -25,8 +25,6 @@ lemma entry_le_logSup «T» (x : «X») : logBot w v «T» x ≤ logSup v «T» 
 omit [Finite «X»] in
 lemma logSup_le {«T» : «X» → K} {a } (h : Q x logBot w v «T» x ≤ a) : logSup v «T» ≤ a :=
   ciSup_le' h
-
-section
 variable («T» : «X» → K)
 lemma logSup_eq_bot : logSup v «T» = ⊥ ↔ «T» = 0 := by
   constructor
@@ -46,7 +44,7 @@ lemma add_logSup_le {a b } {«T» : «X» → K}
 
 lemma logSup_tmul (U : Y → K) : logSup v G tmul «T» U = logSup v «T» + logSup v U := by
   apply le_antisymm
-  simp [logSup_le, tmul_apply, map_mul, logBot_mul, add_le_add, entry_le_logSup]
+  simp [logSup_le, logBot_mul, add_le_add, entry_le_logSup]
   apply add_logSup_le v
   intro y
   rw [add_comm]
@@ -54,11 +52,10 @@ lemma logSup_tmul (U : Y → K) : logSup v G tmul «T» U = logSup v «T» + log
   intro x
   rw [add_comm, ← logBot_mul, ← map_mul]
   exact entry_le_logSup v G tmul «T» U (x, y)
-end
 
 lemma logSup_smul c («T» : «X» → K) : logSup v (c • «T») = logBot F v c + logSup v «T» := by
   apply le_antisymm
-  simp [logSup_le, Pi.smul_apply, smul_eq_mul, map_mul, logBot_mul, add_le_add, le_rfl,
+  simp [logSup_le,  logBot_mul, add_le_add,
     entry_le_logSup]
   apply add_logSup_le v
   intro x
@@ -84,7 +81,7 @@ def cost (H : FlexPrice «S» <| trivAV K) : FlexPrice «S» v where
     rw [H.val_smul, logSup_smul]
     by_cases  c = 0
     simp_all
-    simp_all [trivAV_eq_one, logBot_one, zero_add, add_left_comm]
+    simp_all [trivAV_eq_one,  add_left_comm]
   mono_kernel hk hi h := by
     apply add_le_add <| H.mono_kernel hk (k trivAV_le_one _) h
     apply logSup_le v
@@ -116,7 +113,6 @@ plus error at most exp(n*(p(T)-H(T)+2δ)).
 section
 open OAI.NumberTheory.Transcendence.Tensor Flat Filter
 variable {K} [Field K] (H : ColdPrice K) {v : AbsoluteValue K ℝ}
-section
 variable (p : FlexPrice Plane v)
 /-- Below the raw cost associated to H, on every tensor. -/
 def BelowCost :=
@@ -126,7 +122,6 @@ def BelowCost :=
 /-- Below cost and satisfying the sharp sum inequality at every nonempty finite site set. -/
 def Admissible :=
   BelowCost H p ∧ Q s s.Nonempty → p.Fold s F width s
-end
 
 /-- Space of admissible flexible prices. -/
 abbrev Points v := {p : FlexPrice Plane v // Admissible H p}
@@ -142,8 +137,7 @@ instance : CompactSpace <| Points H v := by
   exact isClosed_le Res FlexPrice.continuous_val
     <| V continuous_soft G H.width_nonneg s hs comp <| continuous_pi k FlexPrice.continuous_val ..
 
-variable {p : FlexPrice Plane v} {s : Finset Plane} {«w»}
-  {«X»} [Finite «X»]
+variable {p : FlexPrice Plane v} {s : Finset Plane} {«w» «X»} [Finite «X»]
 
 /-- Being below cost implies domination by H on locally integral tensors. -/
 lemma upper {H } (hp : BelowCost H p)
@@ -156,7 +150,7 @@ lemma cold_shared (hs : s.Nonempty) I [Fintype I] [Nonempty I] :
     H.val G Layout.shared Subtype.val I W shared s I K =
       ↑ M F width s w Real.log Fintype.card I := by
   have := hs.to_subtype
-  simp_all [H.val_shared, Nat.card_eq_fintype_card]
+  simp_all [H.val_shared]
 
 /-- Being below cost and some (arbitrarily crude) local sum bound
 suffice for admissibility. -/
@@ -169,8 +163,8 @@ lemma admissible_of_crude {H } : BelowCost H p → (Q s s.Nonempty → p.Crude s
 lemma cold_fold : s.Nonempty → width s ≤ «w» → H.Fold s «w» := by
   intro hs hw
   have h : H.Fold .. := H.val_sum_le_soft hs
-  have hn := H.width_nonneg s hs
-  apply h.crude hn |>.fold_of_shared hs <| hn.trans hw
+  have := H.width_nonneg s hs
+  apply h.crude this |>.fold_of_shared hs <| this.trans hw
   intro I _ _
   rw [cold_shared H hs I]
   exact WithBot.coe_le_coe.mpr <| mul_le_mul_of_nonneg_right hw
@@ -185,7 +179,7 @@ lemma split (hs : s.Nonempty)
         F U i) ≤ ↑ B a b → E «Z» H.val L «Z» ≤ ↑a ∧ logSup v (S i U i - «Z») ≤ ↑b :=
   by
   have auxLemma {I } [Fintype I] {«T» : I → «X» → K} {a }
-    (h : Q i logSup v F «T» i ≤ a) : logSup v (S i «T» i) ≤ a
+    (h : Q i logSup v F «T» i ≤ a) : logSup v S i «T» i ≤ a
   apply logSup_le v
   intro
   rw [Finset.sum_apply]
@@ -208,7 +202,7 @@ lemma split (hs : s.Nonempty)
   dsimp  [«C»]
   split
   rw [sub_self, logSup_eq_bot .. |>.mpr rfl]; exact bot_le
-  simp_all [sub_zero, le_of_not_ge]
+  simp_all [ le_of_not_ge]
 
 /-- There exists an admissible flexible price witnessing a cheap
 plus small decomposition along powers of the target tensor. -/
@@ -225,8 +219,8 @@ theorem exists_approx L {«T» : «X» → K} (hT : «T» ≠ 0) :
   use mk p by
     apply admissible_of_crude hp
     intro s' _
-    have hfold : p.Fold s' «w» := k hf _
-    exact hfold.crude hpos.le
+    have : p.Fold s' «w» := k hf _
+    exact this.crude hpos.le
   intro δ hδ
   filter_upwards [hg _ <| by
     rw [p.val_eq_real L hT, WithBot.coe_lt_coe]
@@ -262,7 +256,7 @@ Some code for the rescaled absolute value adapted from
 `OAI.NumberTheory.Transcendence.Arith.Place.Defs`.
 -/
 
-open OAI.NumberTheory.Transcendence Tensor Arith Filter Topology
+open OAI.NumberTheory.Transcendence Tensor Arith Filter 
 /-- Parameters setting the stage for the product formula inequality at a number field:
 a cold price with the height property, a finite set of finite places,
 and a positive thermal parameter. -/
@@ -276,7 +270,6 @@ structure Setting K [Field K] [NumberField K] where
 variable {K} [Field K] [NumberField K]
 namespace Setting
 variable («C» : Setting K)
-section
 variable (v : C.s)
 lemma ultra_aux : IsNonarchimedean (v.val.abv · ^ C.t) := by
   intro x y
@@ -289,7 +282,7 @@ def av : AbsoluteValue K ℝ where
   toFun x := v.val.abv x ^ C.t
   map_mul' x y := by rw [map_mul, Real.mul_rpow F v.val.abv.nonneg _ <| v.val.abv.nonneg _]
   nonneg' x := by positivity
-  eq_zero' x := by simp [Real.rpow_eq_zero_iff_of_nonneg _, C.pos.ne']
+  eq_zero' x := by simp [ C.pos.ne']
   add_le' _ _ := C.ultra_aux v |>.add_le k by positivity
 
 lemma av_apply x : C.av v x = v.val.abv x ^ C.t := rfl
@@ -299,7 +292,6 @@ lemma av_bound {x } {b : ℝ} (h : logBot G C.av v x ≤ ↑b) :
   rw [← Real.rpow_le_rpow_iff F v.val.abv.nonneg _ (by positivity) C.pos,
     ← Real.exp_mul, div_mul_cancel₀ _ C.pos.ne', ← C.av_apply]
   rwa [← logBot_le_logBot (by simp) <| by positivity, logBot_exp]
-end
 
 /-- Our compact point space. -/
 abbrev Space := (v : C.s) → Points C.H <| C.av v
@@ -319,8 +311,6 @@ def balance p :=
 /-- The balance plus arch contribution (the product formula quantity). -/
 def score p := C.balance L «T» p + C.t * Price.arch «T»
 end
-
-section
 variable (L : Layout Plane «X»)
 @[fun_prop]
 lemma continuous_balance «T» : Continuous <| C.balance L «T» := by
@@ -330,7 +320,6 @@ lemma continuous_balance «T» : Continuous <| C.balance L «T» := by
 @[fun_prop]
 lemma continuous_score «T» : Continuous <| C.score L «T» :=
   C.continuous_balance .. |>.add continuous_const
-end
 
 /-- Scores for nonzero integral test tensors, an additive monoid. -/
 def scores : AddSubmonoid <| C.Space → ℝ where
@@ -344,7 +333,7 @@ def scores : AddSubmonoid <| C.Space → ℝ where
         have add v : C.gap F L.prod «M» G tmul «T» U v p = C.gap L «T» v p + C.gap «M» U v p
         unfold gap
         rw [p v |>.val.real_tmul L «M» hT hU, C.H.real_tmul L «M» hT hU, add_sub_add_comm]
-        simp only [Pi.add_apply, score, balance, add, Price.arch_tmul hT hU,
+        simp only [ score, balance, add, Price.arch_tmul hT hU,
           mul_add, Finset.sum_add_distrib]
         exact add_add_add_comm ..: C.score F L.prod «M» G tmul «T» U = C.score L «T»
             + C.score «M» U)⟩
@@ -365,8 +354,8 @@ theorem win {f } : f ∈ C.scores → E p Z f p := by
   rintro ⟨«X», _, L, «T», hT, ht, rfl⟩
   choose p hp using ν v exists_approx C.H F C.ultra v L hT
   use p
-  let g := C.gap L «T»
-  let a δ v := B G g v p M 2 δ / C.t
+  let := C.gap L «T»
+  let a δ v := B G this v p M 2 δ / C.t
   let b δ := S v v.val.place.weight * a δ v + Price.arch «T»
   rw [(by
     unfold score
@@ -374,7 +363,7 @@ theorem win {f } : f ∈ C.scores → E p Z f p := by
     congr
     apply Finset.sum_congr rfl
     intro v _
-    dsimp  [a, g]
+    dsimp  [a]
     rw [mul_zero, add_zero, mul_left_comm, mul_div_cancel₀ _ C.pos.ne'] : C.score .. = C.t * b 0)]
   refine mul_nonneg C.pos.le <| ge_of_tendsto ((by fun_prop : Continuous b).continuousWithinAt (s :=
     Set.Ioi 0)) J

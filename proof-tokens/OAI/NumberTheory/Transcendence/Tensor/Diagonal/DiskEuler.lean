@@ -19,8 +19,7 @@ with prescribed boundary traces.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map.Euler
 open Function Module
-open scoped Classical
-section Prefix
+  Classical
 variable {n}
 theorem cycle_induction [NeZero n] {«P» : Fin n → Prop} (base : «P» 0)
     (step : Q i «P» i → «P» u i) i : «P» i := by
@@ -39,9 +38,9 @@ theorem linear_potential [NeZero n] {«X» : Type} [AddCommMonoid «X»] [Module
   let c : Fin _ → «X» →ₗ[ℚ] ℚ := Fin.induction 0 μ i r r + z i.castSucc
   use c
   intro x h
-  have aux (i : Fin n) : c u i.castSucc x - c i.castSucc x = z i.castSucc x
-  simp [c, Fin.coeSucc_eq_succ]
-  refine Fin.lastCases J aux
+  have (i : Fin n) : c u i.castSucc x - c i.castSucc x = z i.castSucc x
+  simp [c]
+  refine Fin.lastCases J this
   have : S i (c u i x - c i x) = S i z i x
   rw [Finset.sum_sub_distrib, h]
   exact sub_eq_zero.mpr <| Equiv.sum_comp F Equiv.addRight 1 (c · x)
@@ -51,7 +50,7 @@ theorem potential_exists [NeZero n] (x : Fin n → ℚ) : S i x i = 0 → ∃ c 
     u i - c i = x i :=
   by
   intro h
-  obtain ⟨c,hc⟩ := linear_potential (LinearMap.proj : Fin n → (Fin n → ℚ) →ₗ[ℚ] ℚ)
+  obtain ⟨c,hc⟩ := linear_potential (LinearMap.proj : Fin n → _ →ₗ[ℚ] ℚ)
   use (c · x), hc x h
 
 theorem area_aux (x y c : Fin _ → ℚ)
@@ -62,11 +61,11 @@ theorem area_aux (x y c : Fin _ → ℚ)
   induction n with
   | zero => simp
   | succ n ih =>
-    have ht := ih (x ∘ Fin.succ) (y ∘ Fin.succ) (c ∘ Fin.succ) ν i hc i.succ
-    have hs : c _ - c 0 = x 0 := hc 0
+    have := ih (x ∘ Fin.succ) (y ∘ Fin.succ) (c ∘ Fin.succ) ν i hc i.succ
+    have : c _ - c 0 = x 0 := hc 0
     rw [List.ofFn_succ, area_cons, List.sum_ofFn,
       Fin.sum_univ_succ x, Fin.sum_univ_succ y,
-      Fin.sum_univ_succ ν i (2*c i + x i)*y i]
+      Fin.sum_univ_succ ν i _*y i]
     grind [wedge, Prod.fst_sum, Prod.snd_sum]
 
 theorem area_formula [NeZero n] (x y c : Fin n → ℚ) : (Q i c u i - c i = x i) → S i y i = 0 →
@@ -76,7 +75,6 @@ theorem area_formula [NeZero n] (x y c : Fin n → ℚ) : (Q i c u i - c i = x i
   obtain _|n := n
   exact NeZero.ne 0 rfl |>.elim
   simpa [hy] using area_aux x y c ν i by simpa  using hc i.castSucc
-end Prefix
 
 variable {«V»}
 def rot : Equiv.Perm <| Dart «V» := Equiv.refl «V» |>.prodCongr <| Equiv.addRight 1
@@ -127,14 +125,14 @@ def «C» : Submodule ℚ <| Dart «V» → ℚ where
   add_mem' hx hy := by
     intro d hd
     simp [hx d hd, hy d hd]
-  zero_mem' := μ _ _ rfl
+  zero_mem' := k k rfl
   smul_mem' r _ hx := by
     intro d hd
     simp [hx d hd]
 
 theorem cross (c : n.C) {d } (hd : d ∉ n.boundary) :
     c.val F rot d = c.val F n.g.flip d := by simpa [face_apply] using c.property _ <| n.other hd
-def deriv (c : Dart «V» → ℚ) (d : Dart «V»)  := c F rot d - c d
+def deriv (c : Dart «V» → ℚ) d   := c F rot d - c d
 
 def toFlow {x : Dart «V» → ℚ} (hx : n.g.Flow n.boundary x) : LinearMap.ker n.B :=
   mk G .«mk» x hx.neg n.flow_iff _ |>.mp hx
@@ -146,8 +144,8 @@ def D [NeZero b] : n.C →ₗ[ℚ] LinearMap.ker n.B × ℚ where
     simp
     exact sub_eq_zero.mpr <| Equiv.sum_comp _ ν p c.val _
     intro d hd
-    have h : c.val w rot n.g.flip d = c.val d := c.property d hd
-    simp [deriv, h, n.cross c hd] : n.g.Flow n.boundary <| deriv c.val), c.val <| n.t 0)
+    have : c.val w rot n.g.flip d = c.val d := c.property d hd
+    simp [deriv, this, n.cross c hd] : n.g.Flow n.boundary <| deriv c.val), c.val <| n.t 0)
   map_add' x y:= Prod.ext w Subtype.ext Subtype.ext (funext ν d show deriv .. = deriv ..
       + deriv .. by
       simp [deriv, add_sub_add_comm]) rfl
@@ -174,7 +172,6 @@ theorem D_injective [NeZero b] : Injective n.D := by
 
 def single {α : Type} (a i : α) : ℚ :=
   if i = a then 1 else 0
-section
 variable (d : Dart «V»)
 theorem sum_single_port v : S p single d (v,p) = single d.1 v := by
   obtain ⟨«w»,q⟩ := d
@@ -184,31 +181,30 @@ def endSpike : Fin b → n.A := by
   intro i
   use single <| n.t i
   intro d hd
-  have h : d ≠ n.t i
+  have : d ≠ n.t i
   rintro rfl; exact hd <| n.mem i
   have «k» : n.g.flip d ≠ n.t i := ν e n.other hd <| e.symm ▸ n.mem i
-  simp [single,h,«k»]
+  simp [single,this,«k»]
 
 theorem B_endSpike i :
     n.B F n.endSpike i = single (n.t i).1 := funext <| sum_single_port _
 def spike : n.A := by
   use single d - single F n.g.flip d
   intro p _
-  simp [single, n.g.involutive.injective.eq_iff,
+  simp [single, 
     n.g.involutive.eq_iff]
   split_ifs <;> rfl
-end
 
 theorem B_spike d : n.B F n.spike d = single d.1 - single (n.g.flip d).1 := by
   ext
-  simp [«B», spike, Finset.sum_sub_distrib, sum_single_port]
+  simp [«B», spike,  sum_single_port]
 theorem range_single [NeZero b] v : E z n.B z = single v := by
   apply n.conn (n.t 0).1 v |>.induct  mk _ n.B_endSpike _
   rintro «w» p ⟨z,hz⟩
   use z - n.spike («w»,p)
   rw [map_sub, hz, B_spike]; simp
 
-section Area
+section -- Area
 variable [Fintype «V»]
 theorem totalFormula {«G» : Map «V»} {l }
     x y c (hc : deriv c = x) (hy : G.Flow l y) :
@@ -216,7 +212,7 @@ theorem totalFormula {«G» : Map «V»} {l }
   rw [totalArea_eq, Fintype.sum_prod_type]
   apply Finset.sum_congr rfl
   intro v _
-  simpa [vertexArea] using area_formula _ _ (ν p c _)
+  simpa [vertexArea] using P area_formula (ν p c _)
     (ν p congrFun hc (v,p)) <| hy.sum v
 
 theorem boundarySum {y : Dart «V» → ℚ} : n.g.Flow n.boundary y → S i y F n.t i = 0 := by
@@ -227,7 +223,7 @@ theorem outerFormula [NeZero b] (x y : Dart «V» → ℚ) (z : Fin b → ℚ)
     (hz : Q i z u i - z i = x F n.t i) (hy : n.g.Flow n.boundary y) :
     area (n.boundary.map ν d (x d,y d)) = S i B M 2  F z i w x n.t i*y F n.t i := by
   rw [boundary, List.map_ofFn]
-  exact area_formula _ _ _ hz <| n.boundarySum hy
+  exact P area_formula _ hz <| n.boundarySum hy
 
 def discrepancy (a : Dart «V» → ℚ) («w» : Fin b → ℚ) : n.A →ₗ[ℚ] ℚ where
   toFun y := S d a d * y.val d - S i «w» i * y.val F n.t i
@@ -258,14 +254,14 @@ def Follows (c : Dart «V» → ℚ) := Q i c G face n.g F n.t i = c F n.t u i
 
 theorem disk_iff : n.g.Disk n.boundary ↔ Surjective n.D ∧ ∀ c : n.C, n.Follows c.val := by
   have auxLemma' (c : n.C) (hf : n.Follows c.val)
-    {y } (hy : n.g.Flow n.boundary y) :
+    {y } hy  :
     totalArea G pair F deriv c.val y = area F n.boundary.map G pair F deriv c.val y
   let z i := c.val <| n.t i
   have hz i : z u i - z i = deriv c.val F n.t i
   simp [z, ← hf i, face_apply, n.fixed, deriv]
-  rw [totalFormula _ _ _ rfl hy, n.outerFormula _ _ _ hz hy]
+  rw [P totalFormula _ rfl hy, P n.outerFormula _ hz hy]
   let f d := (2*c.val d + deriv c.val d)*y d
-  have hn d (hd : d ∉ n.boundary) : f F n.g.flip d = - f d
+  have hn d hd  : f F n.g.flip d = - f d
   have h : c.val w rot n.g.flip d = c.val d := c.property d hd
   simp only [f, hy.neg d hd, deriv, h, n.cross c hd]
   ring
@@ -281,17 +277,17 @@ theorem disk_iff : n.g.Disk n.boundary ↔ Surjective n.D ∧ ∀ c : n.C, n.Fol
   obtain ⟨z,hz⟩ := potential_exists _ <| n.boundarySum hx
   let a d := 2*c d + x d
   let «w» i := 2*z i + x F n.t i
-  have hd y (hy' : n.B y = 0)  := by
+  have hd y hy'   := by
     have hy := n.flow_iff y |>.mpr hy'
-    exact sub_eq_zero.mpr <| totalFormula _ _ _ hc hy |>.symm.trans <|
-      X h _ F hx.pair hy trans <| n.outerFormula _ _ _ hz hy
+    exact sub_eq_zero.mpr <| P totalFormula _ hc hy |>.symm.trans <|
+      X h _ F hx.pair hy trans <| P n.outerFormula _ hz hy
   obtain ⟨s, hs, he⟩ := n.exact_discrepancy a «w» hd
   let c' d := c d - s d.1/2 + r-z 0
   have mem : c' ∈ n.C
   intro d hnot
   rw [face_apply]
-  have hr (d : Dart «V») : (rot d).1 = d.1 := rfl
-  simp only [c', hr]
+  have (d : Dart «V») : (rot d).1 = d.1 := rfl
+  simp  [c', this]
   linear_combination hc' F n.g.flip d - he d / 2 + hx.neg d hnot / 2
   have trace i : c' F n.t i = z i + r-z 0
   linear_combination hs i / 2
@@ -317,11 +313,11 @@ theorem disk_iff : n.g.Disk n.boundary ↔ Surjective n.D ∧ ∀ c : n.C, n.Fol
     intro v
     rw [← Prod.fst_sum,hu.sum]; rfl, μ d hd congrArg
     Prod.fst <| hu.neg d hd⟩ : n.g.Flow n.boundary («u» · |>.1)),0)
-  have e : deriv c.val = («u» · |>.1) := congrArg (·.1.val.val) hc
-  simpa  [e] using auxLemma' c F hf c ⟨by
+  have : deriv c.val = («u» · |>.1) := congrArg (·.1.val.val) hc
+  simpa  [this] using auxLemma' c F hf c ⟨by
     intro v
     rw [← Prod.snd_sum,hu.sum]; rfl, μ d hd congrArg Prod.snd <| hu.neg d hd⟩
-end Area
+end -- Area
 
 theorem surj_iff {U «W» : Type} [AddCommGroup U] [AddCommGroup «W»]
     [Module ℚ U] [Module ℚ «W»] [FiniteDimensional ℚ U] [FiniteDimensional ℚ «W»]
@@ -335,14 +331,14 @@ theorem criterion [NeZero b] [Fintype «V»] :
       finrank ℚ n.C + Nat.card «V» = finrank ℚ n.A + 1 ∧ ∀ c : n.C, n.Follows c.val := by
   rw [disk_iff]
   apply and_congr_left'
-  have hh := surj_iff  («W» := LinearMap.ker n.B) n.D n.D_injective
-  rw [hh, ← n.B.finrank_range_add_finrank_ker,
+  have := surj_iff  («W» := LinearMap.ker n.B) n.D n.D_injective
+  rw [this, ← n.B.finrank_range_add_finrank_ker,
     LinearMap.range_eq_top.mpr <| by
       choose z hz using n.range_single
       intro f
       use S v f v • z v
       ext
-      simp [map_sum, hz, single], finrank_top, finrank_pi,
+      simp [ hz, single], finrank_top, finrank_pi,
     Nat.card_eq_fintype_card]
   omega
 
@@ -351,8 +347,8 @@ theorem finrank_restrict [Fintype «V»] («S» : Submodule ℚ <| Dart «V» �
     finrank ℚ «S» = Nat.card F Subtype «P» := by
   rw [LinearEquiv.ofBijective ({
     toFun := μ c d c.val d.val
-    map_add' := μ _ _ rfl
-    map_smul' := μ _ _ rfl
+    map_add' := k k rfl
+    map_smul' := k k rfl
   } : «S» →ₗ[ℚ] Subtype «P» → ℚ) h |>.finrank_eq, finrank_pi, Nat.card_eq_fintype_card]
 
 end Net
@@ -385,10 +381,9 @@ structure Check key mark (l l' : Label «M» b)  where
   carry : mark = none → l'.1 = l.1 ∧ l'.2.2 = l.2.2
 
 include r in theorem finite : _root_.Finite D := Finite.of_injective _ r.inj
-section
 variable (d)
 def step := if r.mark d = none then r.perm d else d
-def orbit (d : D)  := Set.range (r.step^[·] d)
+def orbit d   := Set.range (r.step^[·] d)
 theorem orbit_self : d ∈ r.orbit d := .intro 0 rfl
 theorem best : ∃ e ∈ r.orbit d, Local f F r.orbit d r.key e ≤ r.key f := by
   have := r.finite
@@ -397,7 +392,7 @@ theorem best : ∃ e ∈ r.orbit d, Local f F r.orbit d r.key e ≤ r.key f := b
 def root := r.best d |>.choose
 theorem mem : E i r.step^[i] d = r.root d := (r.best d).choose_spec.1
 theorem optimal e (h : e ∈ r.orbit d) : r.key F r.root d ≤ r.key e :=
-  (r.best d).choose_spec.2 e h
+  r.best d|>.choose_spec.2 e h
 
 theorem root_step : r.root F r.step d = r.root d := by
   apply r.inj
@@ -407,7 +402,7 @@ theorem root_step : r.root F r.step d = r.root d := by
   have := r.finite
   by_cases hd : r.mark d = none
   swap
-  simpa [step,hd] using r.optimal _ _ <| r.orbit_self d
+  simpa [step,hd] using P r.optimal <| r.orbit_self d
   let «S» := r.orbit <| r.step d
   by_cases h : ∃ e ∈ «S», r.mark e ≠ none
   obtain ⟨e,hem,he⟩ := h
@@ -417,11 +412,11 @@ theorem root_step : r.root F r.step d = r.root d := by
     use u i,iterate_succ_apply' .. |>.trans <| ite_eq_left
         <| not_not.mp ν ne h receipt _ G .intro i rfl ne).mp r.perm.injective.injOn |>.surjOn
         <| r.orbit_self _
-  exact r.optimal _ _ <| show d ∈ «S» from r.perm.injective (by simpa [step,hd] using h) ▸ he
+  exact P r.optimal <| show d ∈ «S» from r.perm.injective (by simpa [step,hd] using h) ▸ he
   exact hLocal.trans_eq <| congrArg _ hi
-  exact r.optimal _ _ mk i hi
+  exact P r.optimal mk i hi
   obtain ⟨i,hi⟩ := r.mem _
-  exact r.optimal _ _ mk u i hi
+  exact P r.optimal mk u i hi
 theorem root_next : r.mark d = none → r.root F r.perm d = r.root d := by
   intro hd
   simpa [step,hd] using r.root_step d
@@ -458,7 +453,7 @@ def label (d : D) : Label «M» b := (r.key <| r.root d, mk _ r.bounded d, r.mar
 theorem valid : Check F r.key d F r.mark d F r.label d <| r.label <| r.perm d := by
   unfold label
   constructor
-  exact r.optimal _ _ <| r.orbit_self d
+  exact P r.optimal <| r.orbit_self d
   intro e
   have he := r.inj <| e
   use Nat.find_eq_zero _ |>.mpr he.symm, congrArg _ he
@@ -487,14 +482,13 @@ theorem unique l (h : Q d Check F r.key d F r.mark d F l d <| l <| r.perm d) :
     obtain ⟨k',f'⟩ := hs d |>.here <| he.symm.trans e
     exact Prod.ext he <| Prod.ext w Fin.ext k.trans k'.symm <| f.trans f'.symm
     obtain ⟨m,«k»⟩ := h d |>.there e
-    have eq := ih _ <| show (l <| r.perm d).2.1.val < (l d).2.1.val by omega
+    have := ih _ <| show (l <| r.perm d).2.1.val < (l d).2.1.val by omega
     have he : (l d).1 = (r.label d).1
-    rw [← h d |>.carry m |>.1, ← hs d |>.carry m |>.1,eq]
-    exact Prod.ext he <| Prod.ext (Fin.ext <| by rw [«k»,(hs d |>.there <| by rwa [← he]).2,eq])
-      <| by rw [← h d |>.carry m |>.2, ← hs d |>.carry m |>.2,eq]
+    rw [← h d |>.carry m |>.1, ← hs d |>.carry m |>.1,this]
+    exact Prod.ext he <| Prod.ext (Fin.ext <| by rw [«k»,(hs d |>.there <| by rwa [← he]).2,this])
+      <| by rw [← h d |>.carry m |>.2, ← hs d |>.carry m |>.2,this]
 
 theorem at_root : (r.label d).1 = r.key d ↔ r.root d = d := r.inj.eq_iff
-end
 
 variable [NeZero b]
 def Ordered  := R d i r.mark d = some i → (r.label <| r.perm d).2.2 = some u i
@@ -512,8 +506,8 @@ theorem Ordered.each {r : Runs D «M» b} (h : r.Ordered) (h₀ : ∃! d, r.mark
   cases e : r.mark d with
   | none => simp [g,«w»,e,r.root_next ..]
   | some «k» =>
-    have next : r.mark _ = some _ := h d «k» e
-    simp [g,«w»,e,r.root_stop ..,next,add_comm]
+    have : r.mark _ = some _ := h d «k» e
+    simp [g,«w»,e,r.root_stop ..,this,add_comm]
   rw [hs] at hj ⊢
   simpa [Finset.sum_add_distrib, Equiv.sum_comp r.perm, hj] using Finset.sum_congr (s₁ :=
     Finset.univ) rfl μ d _ he d
@@ -544,7 +538,7 @@ theorem criterion_runs [Fintype «V»] :
       Nat.card {d // r.root d = d} + Nat.card «V» =
        Nat.card {d // r.mark d ≠ none ∨ r.key d < r.key F n.g.flip d} + 1 ∧
       r.Ordered := by
-  have auxLemma [Fintype «V»] {K : Type} [LinearOrder K]
+  have auxLemma [Fintype «V»] {K } [LinearOrder K]
     (key : Dart «V» → K) (hi : Injective key) «P»
     (hp : Q d «P» d ↔ d ∈ n.boundary ∨ key d < key F n.g.flip d) :
     finrank ℚ n.A = Nat.card F Subtype «P»
@@ -566,7 +560,7 @@ theorem criterion_runs [Fintype «V»] :
     if h : «P» <| n.g.flip d then -f ⟨_,h⟩ else 0
   refine ⟨mk x J, J⟩
   intro d hd
-  simp  [x, flip_flip]
+  simp  [x]
   have : «P» d → ¬ «P» F n.g.flip d
   simp [hp, hd, n.other hd]
   exact le_of_lt

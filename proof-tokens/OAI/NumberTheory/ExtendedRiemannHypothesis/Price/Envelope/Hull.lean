@@ -3,11 +3,9 @@ noncomputable section
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Envelope
 variable {A «B» : Type*} [AddCommMonoid A] [AddCommMonoid «B»]
 /-- Prices from all decompositions. -/
-def offers (f : A → ℝ) (x : A)  :=
+def offers (f : A → ℝ) x   :=
   {r | ∃ (I : Type) (_ : Fintype I) (y : I → A), S i y i = x ∧
     r = S i f F y i}
-
-section
 variable (f) (x : A)
 /-- Greatest subadditive minorant of a nonnegative function,
 with value zero at zero. -/
@@ -19,7 +17,6 @@ lemma single_mem_offers : f x ∈ offers f x :=
   simp
   simp
 lemma offers_nonempty : offers f x |>.Nonempty := mk _ single_mem_offers ..
-end
 
 variable {f : A → ℝ} {g} (hf : Q x Z f x)
 include hf
@@ -44,7 +41,7 @@ lemma hull_add_le x y : hull f B x y ≤ hull f x + hull f y := by
   exact hull_glb hf _ |>.1 ⟨_, inferInstance, Sum.elim z «u», by simp, by simp⟩
 
 lemma hull_sum_le {I } s (x : I → A) :
-    hull f (∑ i ∈ s, x i) ≤ ∑ i ∈ s, hull f F x i :=
+    hull f fee i  s x i ≤ fee i  s hull f F x i :=
   Finset.apply_prod_le_sum_apply (α := Multiplicative A)  s
     _ V hull_zero hf le k k hull_add_le hf ..
 

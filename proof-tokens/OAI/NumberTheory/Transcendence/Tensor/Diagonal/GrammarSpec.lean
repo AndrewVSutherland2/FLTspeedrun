@@ -77,9 +77,9 @@ variable (h : L.Valid x m)
 include h
 theorem Valid.nonempty {f : «V» → L.R} : Multiset.tab f = m → Nonempty «V» := by
   intro hf
-  have hcount := h.roots
-  rw [Knit.roots, ← hf, Multiset.map_tab, Multiset.count_tab] at hcount
-  obtain ⟨⟨v, _⟩⟩ := (Nat.card_pos_iff.mp <| Nat.one_pos.trans_eq hcount.symm).1
+  have := h.roots
+  rw [Knit.roots, ← hf, Multiset.map_tab, Multiset.count_tab] at this
+  obtain ⟨⟨v, _⟩⟩ := (Nat.card_pos_iff.mp <| Nat.one_pos.trans_eq this.symm).1
   exact .intro v
 
 /-- Any configuration builds precisely one panel (given a tabulation). -/
@@ -153,7 +153,7 @@ structure CostGate (D : Type) where
 
 namespace CostGate
 variable {D}
-variable («C» : CostGate D) (j : ℤ) (cost : D → ℤ)
+  («C» : CostGate D) (j ) (cost : D → ℤ)
 def Accept := Q d cost d + C.slope d * j ≤ C.limit d
 def exponent := j + cost C.τ
 end CostGate
@@ -163,7 +163,7 @@ variable {D I : Type} [Fintype I] {b : I → ℕ}
 
 open Classical in
 /-- Scalar assembled from compressed slabs after fixing all exposed bits. -/
-def bundleValue (x : Q i Fin F b i → Bool) (j : ℤ)  :=
+def bundleValue (x : Q i Fin F b i → Bool) j   :=
   ∑ c : Q i bundle i |>.Cfg <| x i,
     let cost := S i V bundle i cost V c i rows
     if C.Accept j cost then

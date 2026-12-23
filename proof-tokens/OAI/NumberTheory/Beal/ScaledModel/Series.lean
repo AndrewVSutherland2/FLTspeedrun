@@ -2,7 +2,7 @@
 import OAI.NumberTheory.Beal.ScaledModel
 import OAI.NumberTheory.Beal.ProbeCalculus.Definitions
 
-noncomputable section
+
 
 namespace OAI.NumberTheory.Beal.ScaledModel
 variable {K} [Field K] [NumberField K]

@@ -3,7 +3,7 @@ import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorPrice
 open Tensor
-open scoped Classical
+  Classical
 variable {K «S» S' S'' I «X» Y} [Field K]
 /-- A raw tensor. -/
 structure Raw (K «S» : Type) [Field K] where
@@ -12,7 +12,7 @@ structure Raw (K «S» : Type) [Field K] where
   lay : Layout «S» «X»
   val : «X» → K
 attribute [instance] Raw.finite
-variable {r s t : Raw K «S»}
+variable {r s  : Raw K «S»}
 namespace Raw
 abbrev of [Finite «X»] (L : Layout «S» «X») («T» : «X» → K) : Raw K «S» := .«mk» «X» L «T»
 def Iso (r s : Raw K «S»)  := ∃ e : r.X ≃ s.X, r.lay.Local s.lay e ∧ Q x r.val x = s.val F e x
@@ -27,7 +27,7 @@ lemma Iso.zero : Iso r s → s.val = 0 → r.val = 0 := μ h z let receipt _ _ h
   funext ν x by rw [hv, z]; rfl
 
 def Rel (r s : Raw K «S») := Iso r s ∨ r.val = 0 ∧ s.val = 0
-def Rel.zero (h : Rel r s) (z : s.val = 0) := h.elim (·.zero z) And.left
+def Rel.zero (h : Rel r s) z  := h.elim (·.zero z) And.left
 
 lemma Rel.symm (h : Rel r s) : Rel s r := h.imp Iso.symm And.symm
 
@@ -101,7 +101,6 @@ instance : CommMonoid <| Obj K «S» where
     exact .inl receipt Res Equiv.prodAssoc (fun _ _ _ h => receipt h.1.1 h.1.2 h.2) ν x mul_assoc ..
 
 namespace Raw
-section
 variable [Fintype I] («R» : I → Raw K «S»)
 abbrev pi : Raw K «S» :=
   .of (.pi («R» · |>.lay)) <| tpi («R» · |>.val)
@@ -117,9 +116,8 @@ abbrev pi : Raw K «S» :=
       not_not.mpr rfl) «T» rfl, ← prod_obj, obj_eq]
     exact .inl receipt Res Equiv.piSplitAt
         (fun _ _ _ h => mk F h i k h _) ν x Fintype.prod_eq_mul_prod_subtype_ne ..
-end
 
-variable (r : Raw K «S»)
+variable (r )
 abbrev power n := pi fun _ : Fin n => r
 @[simp] lemma power_obj n : V r.power n obj = r.obj ^ n := by
   simp
@@ -144,8 +142,8 @@ abbrev Raw.zero K «S» [Field K] : Raw K «S» := .of G .subsingle «S» Unit 0
 instance : Zero <| Obj K «S» := ⟨Raw.zero .. |>.obj⟩
 
 lemma Raw.obj_zero : r.obj = 0 ↔ r.val = 0 := by
-  have auxLemma : X Raw.zero K «S» obj = 0 := rfl
-  rw [← auxLemma, obj_eq]
+  have : X Raw.zero K «S» obj = 0 := rfl
+  rw [← this, obj_eq]
   use ν h h.zero rfl, (.inr ⟨·,rfl⟩)
 
 lemma Raw.obj_ne : r.obj ≠ 0 ↔ r.val ≠ 0 := not_congr Raw.obj_zero
@@ -176,8 +174,6 @@ def Obj.map (f : «S» → S') : Obj K «S» →*₀ Obj K S' where
     obtain ⟨r, rfl⟩ := x.exists_rep
     obtain ⟨s, rfl⟩ := y.exists_rep
     exact congrArg Raw.obj <| Raw.map_prod ..
-
-section
 variable (f : «S» → S')
 @[simp] lemma Raw.map_obj (r : Raw K «S») : V r.map f obj = Obj.map f r.obj := rfl
 lemma Obj.map_map f (g : S' → S'') (x : Obj K «S») : map g G map f x = map (g ∘ f) x := by
@@ -201,7 +197,6 @@ instance : NoZeroDivisors <| Obj K «S» where
 @[simp] lemma Obj.map_eq_zero (x : Obj K «S») : map f x = 0 ↔ x = 0 := by
   obtain ⟨r,rfl⟩ := x.exists_rep
   rw [← Raw.map_obj, Raw.obj_zero, Raw.obj_zero]
-end
 
 /-! ### Restriction -/
 
@@ -259,9 +254,9 @@ lemma Res.pure : x ≠ 0 → r.lay.Pure r.val → x.Res r.obj := by
   obtain ⟨s,rfl⟩ := x.exists_rep
   obtain ⟨i,hi⟩ := Raw.exists_ne hx
   rw [res_obj]
-  have eq : r.val = ν j s.val i * ((s.val i)⁻¹ * r.val j) := by
+  have : r.val = ν j s.val i * ((s.val i)⁻¹ * r.val j) := by
     funext j; rw [mul_inv_cancel_left₀ hi]
-  rw [eq]
+  rw [this]
   exact Layout.res_pull_mul (f := Function.const _ i) s.val (fun «k» _ _ _ => s.lay.refl «k» i)
     <| r.lay.pure_const _ |>.mul h
 
@@ -282,7 +277,7 @@ end
 /-! ### Supports -/
 
 section
-variable (x : Obj K «S»)
+variable (x )
 def supp := if x = 0 then ∅ else Quotient.out x |>.lay.supp
 lemma supp_obj : r.obj ≠ 0 → r.obj.supp = r.lay.supp := by
   intro hr
@@ -326,7 +321,6 @@ end Obj
 
 namespace Raw
 variable (K)
-section
 variable (a b : «S»)
 abbrev edge «X» [Finite «X»] : Raw K «S» := .of W .wire a b «X» <| wire «X» K
 
@@ -334,9 +328,8 @@ abbrev edge «X» [Finite «X»] : Raw K «S» := .of W .wire a b «X» <| wire 
 lemma edge_ne «X» [Finite «X»] [Nonempty «X»] : (edge K a b «X»).obj ≠ 0 := by
   rw [obj_ne]
   intro h
-  have g := congrFun h (Classical.arbitrary «X», Classical.arbitrary «X»)
-  simp [wire] at g
-end
+  have := congrFun h (Classical.arbitrary «X», Classical.arbitrary «X»)
+  simp [wire] at this
 
 variable (a b : «S») [Finite «X»]
 lemma map_edge (f : «S» → S') : (edge K a b «X»).map f = edge K F f a F f b «X» := by simp
@@ -352,13 +345,14 @@ lemma edge_pow n : (edge K a b «X»).obj ^ n = (edge K a b <| Fin n → «X»).
       ν g funext ν i h i |>.2 g⟩) J
   simp [wire, Finset.prod_boole, funext_iff]
 
-variable [Finite I] (f : I → «S»)
+variable [Finite I]
+  (f : I → «S»)
 abbrev label «X» [Finite «X»] : Raw K «S» := .of G .shared f «X» <| shared I «X» K
 @[simp] lemma label_ne «X» [Finite «X»] [Nonempty «X»] : (label K f «X»).obj ≠ 0 := by
   rw [obj_ne]
   intro h
-  have g := congrFun h k Classical.arbitrary «X»
-  simp [shared] at g
+  have := congrFun h k Classical.arbitrary «X»
+  simp [shared] at this
 
 lemma map_label (g : «S» → S') (f : I → «S») : (label K f «X»).map g = label K (g ∘ f) «X» := by
   simp [Layout.shared]

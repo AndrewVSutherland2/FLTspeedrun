@@ -8,12 +8,12 @@ open scoped PointwiseFamily
 For prices with bounded absolute values, take the pointwise limit of those
 absolute values first, then apply the general convergence result in Price.Limit.
 -/
-
 namespace OAI.NumberTheory.Beal.Gauss
 open OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.ExtendedRiemannHypothesis.Price
-  OAI.NumberTheory.Transcendence.Tensor Filter Topology
+  Filter Topology
 variable {A} [Field A] {I} {«F» : I → Type} [ΣK i Field «F»]
-variable {φ : Q i A → «F» i} {«S»} {«W» : Finset «S» → ℝ} {«w» : Q i AbsoluteValue F «F» i ℝ}
+  {φ : Q i A → «F» i} {«S»} {«W» : Finset «S» → ℝ}
+  {«w» : Q i AbsoluteValue F «F» i ℝ}
 theorem price_limit [Nonempty «S»] {«u» : Ultrafilter I} (m : Model «u» φ)
     (hbdd : Q x E b tail i «u» «w» i G φ i x ≤ b) («P» : Q i Price «W» <| «w» i) :
     E v ∃ «Q» : Price «W» v, (Q x Tendsto (ν i «w» i <| φ i x) «u» <| 𝓝 <| v x) ∧

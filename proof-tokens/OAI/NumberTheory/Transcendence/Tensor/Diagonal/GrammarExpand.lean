@@ -20,7 +20,6 @@ Let the width parameter be `w`, and write `W = 2*w` for the patch width.
 Here we set this up and check all the local bounds. Global (bundle) estimates
 are handled separately.
 -/
-
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar
 open CutDeck
@@ -76,7 +75,7 @@ theorem rate_pos : OVal p.rate := Nat.mul_pos (by decide) p.apos
 theorem ML : 2*p.M < p.L := Nat.lt_of_succ_le <| le_max_right ..
 theorem lpos : OVal p.L := Nat.zero_le _ |>.trans_lt p.ML
 theorem LH : p.L ≤ p.H := Nat.le_mul_of_pos_left _ <| Nat.mul_pos (by decide) p.bpos
-variable («w» : ℕ) (e : ℤ)
+variable («w» ) (e : ℤ)
 def low :=
   if 2*e ≤ -p.L * patchBits «w» then 1 else 0
 def high :=
@@ -112,7 +111,7 @@ theorem four_bound {A } {old : D → ℤ} {v n l e } : (Q d |old d| ≤ A) → |
     ≤ A → |e| ≤ A → Q d |four old v n l e d| ≤ A :=
   by
   intro h hv hn hl he
-  simp [four, Sum.forall, Fin.forall_fin_succ, h, hv, hn, hl, he]
+  simp [four,  Fin.forall_fin_succ, h, hv, hn, hl, he]
 
 namespace Params
 variable (p : Params)
@@ -144,8 +143,8 @@ variable {I : Type} [Fintype I] («w» N «G» j)
   (old : I → D → ℤ) (m : I → ℕ) (e : I → ℤ)
 
 theorem exponent_sum :
-    (p.gate «w» N «G»).exponent j (S i p.tariff «w» «G» F old i F m i F e i) =
-      G.exponent j (S i old i) + S i e i := by
+    (p.gate «w» N «G»).exponent j S i p.tariff «w» «G» F old i F m i F e i =
+      G.exponent j S i old i + S i e i := by
   simp [CostGate.exponent, gate, tariff, four, Finset.sum_add_distrib, add_assoc]
 
 theorem sum_low : S i p.low «w» F e i =
@@ -153,26 +152,25 @@ theorem sum_low : S i p.low «w» F e i =
 theorem sum_high : S i p.high «w» F e i =
     Finset.card {i | 2*p.B*p.L*patchBits «w» ≤ e i} := by simp [high]
 theorem accept_sum :
-    (p.gate «w» N «G»).Accept j (S i p.tariff «w» «G» F old i F m i F e i) ↔
-    G.Accept j (S i old i) ∧ S i m i ≤ N ∧
+    (p.gate «w» N «G»).Accept j S i p.tariff «w» «G» F old i F m i F e i ↔
+    G.Accept j S i old i ∧ S i m i ≤ N ∧
       Clip p.B p.L F patchBits «w» N (G.exponent j <| S i old i) e := by
   rw [CostGate.Accept, Sum.forall]
-  simp only [Fin.forall_fin_succ, Fin.forall_fin_zero, and_true, Finset.sum_apply, gate, tariff,
+  simp only [Fin.forall_fin_succ, Fin.forall_fin_zero,  Finset.sum_apply, gate, tariff,
     four, Sum.elim_inl, Sum.elim_inr,
-    Matrix.cons_val_zero, Matrix.cons_val_succ, zero_mul, add_zero, one_mul,
+    Matrix.cons_val_zero, Matrix.cons_val_succ, zero_mul, add_zero,
     Finset.sum_neg_distrib, Finset.sum_add_distrib,  Finset.mul_sum,
     CostGate.Accept, Clip, CostGate.exponent, ← sum_low]
-  simp only [neg_mul, one_mul, ← Nat.cast_sum, ← Nat.cast_mul, Int.ofNat_le]
+  simp only [neg_mul,  ← Nat.cast_sum, ← Nat.cast_mul, Int.ofNat_le]
   grind
 end
 
 /-! ## Single-window bounds -/
 
 variable {b} {U : CutDeck b D p.rate p.K} {«w» «Z» n}
-section
 variable (d : U.Desc)
 /-- Estimate on the volume coming from one part. -/
-def allowance («w» : ℕ) (e : ℤ)  :=
+def allowance «w» e   :=
   d.mass p.q + 4*p.a*p.K*d.terms + p.rate*d.k +
     p.damage * (p.low «w» e + p.high «w» e)
 
@@ -207,7 +205,6 @@ theorem mass_le (g : d.W.V → ℕ) {«k» } (h : Q v g v ≤ «k») :
   apply (Finset.sum_le_sum μ v _ Nat.pow_le_pow_right p.qpos <| h v).trans
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_eq_nat_card, d.card]
   exact Nat.mul_le_mul_right _ d.small
-end
 
 theorem cooled_bounds (h : Ready U «w» «Z» n) d
     (hf : OVal d.terms ∨ E v OVal U.heat F d.row v) :
@@ -240,8 +237,6 @@ theorem cooled_bounds (h : Ready U «w» «Z» n) d
     rw [Desc.mass, Knit.mass, ← d.tab_row, Multiset.map_tab]
     exact Finset.single_le_sum (f := (p.q ^ g ·)) (k k Nat.zero_le _) hv : 4*p.a *
         X cooled p d mass p.q ≤ d.mass p.q + 4*p.a*p.K*d.terms).trans <| by unfold allowance; omega
-
-section
 variable (d : U.Desc) (hd)
   (t : Patch.Piece d.k) (ht : t.Bounds p.K p.M p.L p.H F patchBits «w»)
 
@@ -254,7 +249,7 @@ def fresh : Alt d where
     rw [Knit.roots, ← d.tab_row, Multiset.map_tab, ← funext d.layout.term,
       funext <| d.terms_zero.mp hd]
     simp
-  exposes x := by simp [← d.tab_row, Knit.exposes_tab, ← d.layout.term, d.terms_zero.mp hd]
+  exposes x := by simp [← d.tab_row,  ← d.layout.term, d.terms_zero.mp hd]
   heat _ := if p.low «w» t.e + p.high «w» t.e = 0 then 0 else p.K
   rule := t.rule
   cheap v := ht.wide v |>.wt
@@ -265,7 +260,7 @@ theorem mild {e } : p.low «w» e + p.high «w» e = 0 → (-p.L+p.M) * patchBit
   by
   intro h
   simp [low, high] at h
-  have hL  := by
+  have := by
     exact_mod_cast Nat.mul_le_mul_right F patchBits «w» p.ML.le
   simp_all [H]
   linarith
@@ -285,8 +280,8 @@ theorem fresh_bounds : p.AltBounds «w» <| fresh p d hd t ht where
     change Nat.card _ ≤ eK  M M 1000 u (if _ then _ else _) F patchBits «w»
     split
     rename_i h
-    let localVal := p.mild h
-    exact ht.narrow localVal.1 localVal.2 v |>.card
+    let := p.mild h
+    exact ht.narrow this.1 this.2 v |>.card
     exact ht.wide v |>.card
   shrink := by
     unfold allowance Alt.mass
@@ -305,7 +300,6 @@ theorem fresh_bounds : p.AltBounds «w» <| fresh p d hd t ht where
       Nat.mul_le_mul_left _ d.small).trans
     apply le_of_eq
     unfold damage; ring
-end
 
 /-! ## Catalog assembly -/
 
@@ -323,12 +317,12 @@ structure Correct «w» «Z» n «G» (A : U.Catalog _)  where
 
 theorem catalog (h : Ready U «w» «Z» n) (patch : p.CanPatch «w») «G» :
     ∃ A : U.Catalog _, p.Correct «w» «Z» n «G» A := by
-  have auxLemma (h : Ready U «w» «Z» n) (patch : p.CanPatch «w») (d : U.Desc) :
+  have auxLemma _ (patch : p.CanPatch «w») d  :
     ∃ (c : ℕ) (a : Fin c → Alt d), c ≤ eK  M 2 F patchBits «w» ∧
       (Q i p.AltBounds «w» <| a i) ∧
       Q y d.value y = S i T 2 ℝ ^ V a i e * V a i value y
   by_cases hf : OVal d.terms ∨ E v OVal U.heat F d.row v
-  use 1, k cooled .., Nat.one_le_pow _ _ <| by decide, k cooled_bounds p h d hf
+  use 1, k cooled .., P Nat.one_le_pow <| by decide, k cooled_bounds p h d hf
   intro y
   change _ = S _i T 2 ℝ ^ 0 * d.value y
   simp
@@ -361,8 +355,8 @@ theorem full_records {«E» } {L : Deck b «E»} {t m «k» } : Nat.card L.R ≤
   let localVal := (r : {r // L.heat r ≤ t}) × V L.rule r.1 state
   let f (r : {r // L.full.heat r ≤ t}) :
       localVal := ⟨mk r.1.1 r.2,r.1.2⟩
-  let g (s : localVal) : L.full.R := mk s.1.1 s.2
-  apply (Nat.card_le_card_of_injective f names _ _ h Subtype.ext <| congrArg g h).trans
+  let (s : localVal) : L.full.R := mk s.1.1 s.2
+  apply (Nat.card_le_card_of_injective f names _ _ h Subtype.ext <| congrArg this h).trans
   exact card_semidirect
     (Nat.card_le_card_of_injective _ Subtype.val_injective |>.trans hc)
     ν r hs _ r.2
@@ -380,7 +374,7 @@ theorem charge_bound (hz : p.buffer «w» ≤ «Z») d (i : A.J d) f :
       exact_mod_cast Nat.mul_le_mul_right «Z» d.small
   unfold buffer at hz
   rw [h.charge, add_mul]
-  have hn : Z p.K * «Z»
+  have : Z p.K * «Z»
   positivity
   apply four_bound ν f by
     apply auxLemma .. |>.trans
@@ -450,7 +444,7 @@ omit h in
 theorem factor_bound {s } («W» : Window b s) r
     (hs : Q v r v |>.Small <| p.bits «w») (hc : Nat.card W.V ≤ 12*p.K) y :
     |W.part r y| ≤ eK  M p.C F patchBits «w» := by
-  apply Map.abs_partition_le _ _ _ _ hs |>.trans
+  apply P P Map.abs_partition_le hs |>.trans
   apply pow_le_pow_right₀ <| by decide
   rw [bits, mul_right_comm]
   exact Nat.mul_le_mul_right _ <| Nat.mul_le_mul_left p.F hc |>.trans <| by unfold «C»; omega
@@ -460,7 +454,7 @@ theorem factor_old (d : U.Desc) y : |d.value y| ≤ eK  M p.C F patchBits «w» 
     (d.card.trans_le d.small |>.trans <| by omega) y
 
 theorem factor_alt d (i : A.J d) y : |(A.alt d i).value y| ≤ eK  M p.C F patchBits «w» :=
-  factor_bound _ _ (h.alt ..).small (h.alt .. |>.size.trans <| Nat.mul_le_mul_left _ d.small) y
+  P factor_bound (h.alt ..).small (h.alt .. |>.size.trans <| Nat.mul_le_mul_left _ d.small) y
 theorem factor_count d : Fintype.card F A.J d ≤ eK  M p.C F patchBits «w» := by
   simp
   exact h.count d |>.trans <| Nat.pow_le_pow_right (by decide)

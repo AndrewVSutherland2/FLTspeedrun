@@ -2,9 +2,10 @@
 import OAI.NumberTheory.Beal.Degree.ExposedDeterminant
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree
-open OAI.Combinatorics Filter Cone Real
+open 
+  Filter Cone Real
 variable {«B»} [Field «B»] [CharZero «B»] {p}
-variable (L : LocalModel «B» p)
+  (L : LocalModel «B» p)
 abbrev model (s : ℝ) i (v : Unit → L.R i) : «B» :=
   L.lab.scl s * L.lift i F v ()
 theorem model_av {s } (hs : Z s) i v : L.lab.av (model L s i v) ≤ 1 :=
@@ -24,9 +25,9 @@ theorem perm {s } (hs : Z s) b
     L.tendsto_threshold.eventually <| ge_mem_nhds <| exp_pos _] with i hi hb
   use ν t Equiv.subRight k L.red i <| t/«u»
   intro x v
-  let a := L.lift i <| v ()
-  change L.av («u»*a - z x - «u»*L.lift i (v _ - L.red i _)) ≤ _
-  rw [show «u»*a - z x = «u» * C a cap F z x «u» by rw [mul_sub,mul_div_cancel₀ _
+  let := L.lift i <| v ()
+  change L.av («u»*this - z x - «u»*L.lift i (v _ - L.red i _)) ≤ _
+  rw [show «u»*this - z x = «u» * C this cap F z x «u» by rw [mul_sub,mul_div_cancel₀ _
       <| L.lab.scl_ne_zero s],
     ← mul_sub, map_mul]
   refine X mul_le_of_le_one_left F L.av.nonneg _ F L.lab.scl_mem_int.mpr hs trans <| le_trans J hb
@@ -43,10 +44,10 @@ theorem conclude {c d a b t }
   rw [show flat .. = tensor .. from rfl, map_neg, neg_le, neg_sub] at model
   rw [← Asymptotic.outer_le , map_add, Asymptotic.outer_const]
   apply le_trans _ <| add_le_add le_rfl model
-  rw [← add_sub_assoc, le_sub_iff_add_le, ← add_zero <| Asymptotic.outer _ _ G Asymptotic.mk «u» d +
+  rw [← add_sub_assoc, le_sub_iff_add_le, ← add_zero <| P Asymptotic.outer G Asymptotic.mk «u» d +
     _,
     ← map_zero <| Asymptotic.outer .., ← Asymptotic.mk_eq_zero.mpr he]
-  simp  [Asymptotic.outer_mk,  Asymptotic.mk_add]
+  simp  [Asymptotic.outer_mk]
   apply Asymptotic.mk_mono <;> assumption
 
 theorem env «S» Y :
@@ -82,14 +83,14 @@ theorem penaltyTheory [Costs] [Bose] : PenaltyTheory where
       filter_upwards [ok,large] with ω hw hb
       obtain ⟨_,_,_,h0,hm,_⟩ := hw
       refine .of_forall names i _ «k» J
-      simp only [g, neg_neg, Fintype.prod_unique]
+      simp  [g, neg_neg]
       exact Leg.gen_series W model_av _ (by positivity) i h0 hm |>.mem _
       filter_upwards [ok,large] with ω hw hb
       obtain ⟨_,_,_,_,hm,hw⟩ := hw
       intro j
       constructor
       intro «k» k' h
-      simp only [net, Trial.scores, «T», Fintype.sum_unique, g]
+      simp only [net,  Fintype.sum_unique]
       exact sub_le_sub (mul_le_mul_of_nonneg_right w Nat.cast_le.mpr h _
         <| by positivity) <| neg_le_neg <| hm <| h _
       intro d n _
@@ -103,7 +104,7 @@ theorem penaltyTheory [Costs] [Bose] : PenaltyTheory where
     have hs := div_nonneg hs.le hb.le
     filter_upwards [perm _ hs _ _ hz] with i hi
     obtain ⟨σ,hσ⟩ := hi
-    simp  [Trial.raw, plain, Fintype.sum_unique, «T», env]
+    simp  [ plain, «T», env]
     apply Penalty.transfer _ «S» hc _ ht W model_av _ hs i h0 hm hb σ hσ ..
     intro x
     apply hz x |>.le.trans

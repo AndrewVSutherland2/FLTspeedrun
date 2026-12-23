@@ -4,12 +4,8 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.UniformBounds
 /-!
 # Asymptotic order from price comparisons after arbitrary site maps
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
-open Tensor TensorPrice
-open scoped Pointwise Classical
-set_option maxHeartbeats 50000
+open  TensorPrice
 variable {K «S»} [Field K] [NumberField K] [Places K]
 /-- Finance a lower target via an upper budget at arbitrarily
 negative mass, via an extended menu. -/
@@ -74,7 +70,7 @@ lemma buy [Finite «S»] [Nonempty «S»] (h: Finance D Y) {x z}: x ∈ D → x.
   intro a
   obtain ⟨«J», hj, «T», ft, i, hi, «P», ext, U, fund, low⟩ := h a
   have  := Nonempty.map i inferInstance
-  use «J», hj, «T», ft, i, hi, «P», ext, U, fund, buy_of_prices _ _ U.finite U.live ν q J
+  use «J», hj, «T», ft, i, hi, «P», ext, U, fund, P buy_of_prices U.finite U.live ν q J
   obtain ⟨y, hy, _, eq⟩ := q.pay_achieve U
   use y, hy, le_trans J <| low q |>.trans eq.le
   rw [q.pow]

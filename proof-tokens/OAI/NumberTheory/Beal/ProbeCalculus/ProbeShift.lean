@@ -4,14 +4,12 @@ open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
-open scoped Classical
-variable {ι : Type} {«u»} {L : Series «u»} {«W» : World L}
-  {«X» Y : ι → Type}
-  {A : Q i Env F «X» i} {«B»}
-  {«C» : ι → Type} [ΣK i Finite «C»] [ΣK i Nonempty «C»]
-  {I «J»} {a b c : Plane} {s t : ι → Plane}
-  {x x' : W.Val «X»} {y} [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
-section
+  Classical
+variable {ι } {«u»} {L : Series «u»} {«W» : World L}
+  {«X»  : ι → Type}
+  {A : Q i Env F «X» i} 
+  {«C» I «J»} {a b  : Plane} {s t }
+  {x  : W.Val «X»}  [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
 namespace Raw
 variable {b : Q i Body F L.lab i F «X» i}
 /-- Seedless port context. -/
@@ -42,7 +40,7 @@ theorem res_ofBody : Valid L b → «J» ≤ I → (ofBody L I b).res «J» = of
 
 theorem shiftSeq_ofBody I (h : Valid L b) s :
     (ofBody L I b).shiftSeq s = ofBody L I ν i b i |>.shift <| s i := by
-  simp [← mk_ofBody h, ← mk_ofBody <| valid_shift h s, ← mk_shift, Raw.ofBody, Raw.shift]
+  simp [← mk_ofBody h, ← mk_ofBody <| valid_shift h s, ← mk_shift, Raw.ofBody]
 end
 
 abbrev tapPort (L : Series «u») (I : Sector) «X»
@@ -71,12 +69,12 @@ theorem defect_tapSeq a b :
     (tapSeq a : Probe L I «X»).defect F tapSeq b =
       Asymptotic.mk «u» ν i I.width (ν r max (temp r F a i - temp r F b i) 0)
           * Real.log w Nat.card «X» i:= by
-  rw [← mk_tap a, defect_mk_tap, Ctx.inc_tap, Ctx.price, Ctx.price, ← Asymptotic.mk_sub]
+  rw [← mk_tap a, defect_mk_tap, Ctx.inc_tap]
   refine congrArg _ <| funext ν i J
-  simp only [Ctx.more_A, Ctx.more_b, tapPort, Raw.naked]
-  have hp := Body.taps_union F L.lab i {a i} {b i} (id : «X» i → «X» i)
-  simp at hp
-  rw [add_comm, ← hp, Costs.cost_atom _ _ _ <| Finset.insert_nonempty ..,
+  simp  [ Raw.naked]
+  have := Body.taps_union F L.lab i {a i} {b i} (id : «X» i → «X» i)
+  simp at this
+  rw [add_comm, ← this, P Costs.cost_atom _ <| Finset.insert_nonempty ..,
     Costs.drift_tap, drift_atom <| L.lab i, ← sub_mul, Sector.w_pair_sub,
     Sector.w_pair]
   simp
@@ -121,7 +119,6 @@ omit [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
 theorem assigns_shift_iff (hx : W.Assigns A x) : V W.shift a Assigns A x ↔ W.At (-a) x :=
   assigns_shift (s := Function.const _ a).trans <| and_iff_right hx.loc
 end World
-end
 
 /-! ### Shift identities -/
 
@@ -138,9 +135,9 @@ theorem eq_shiftSeq (h : ∀ («W» : World L) (x : W.Val «X»),
   rw [has_shiftSeq,h]
 
 section
-variable {a b : ι → Plane}
+variable {a  : ι → Plane}
 section
-variable («P» : Probe L I «X»)
+variable («P» )
 @[simp] theorem shiftSeq_zero : P.shiftSeq 0 = «P» := by
   obtain ⟨«P»,rfl⟩ := mk_surjective «P»
   rw [← mk_shift, Raw.shift_zero]
@@ -153,7 +150,7 @@ end
 
 theorem shiftSeq_tapSeq a b : (tapSeq a : Probe L I «X»).shiftSeq b = tapSeq B a b := by
   refine eq_shiftSeq J |>.symm
-  simp_all [has_tapSeq, World.shiftSeq_typed, World.shiftSeq_atSeq, add_sub_cancel_right]
+  simp_all [has_tapSeq,  World.shiftSeq_atSeq]
 
 @[simp] theorem defect_shiftSeq («P» «Q» : Probe L I «X») a :
     V P.shiftSeq a defect F Q.shiftSeq a = P.defect «Q» := by
@@ -170,25 +167,25 @@ theorem defect_sub_defect («P» «Q»: Probe L I «X»): P.defect «Q» - Q.def
 end
 
 section
-variable («P» : Probe L I «X»)
+variable («P» )
 @[simp] theorem shift_zero : P.shift 0 = «P» := shiftSeq_zero «P»
 theorem shift_shift a b : V P.shift a shift b = P.shift B a b :=
   shiftSeq_shiftSeq ..
 theorem shift_tap a b : (tap a : Probe L I «X»).shift b = tap B a b := shiftSeq_tapSeq ..
 theorem len_shift a :
     V P.shift a len = P.len + (tap a : Probe L I «X»).len := by
-  rw [← zero_add a, ← shift_tap, zero_add, ← sub_eq_iff_eq_add, ← defect_sub_defect]
-  simp  [shift, defect_shiftSeq, defect_sub_defect, len_tap_zero, sub_zero]
+  rw [← zero_add a, ← shift_tap,  ← sub_eq_iff_eq_add, ← defect_sub_defect]
+  simp  [shift,  defect_sub_defect]
 end
 
-variable («P» «Q» : Probe L I «X»)
+variable («P» «Q» )
 @[simp] theorem defect_shift a :
     V P.shift a defect F Q.shift a = P.defect «Q» := defect_shiftSeq ..
 variable {«P» «Q»} in
 @[simp] theorem shift_le_shift_iff : P.shift a ≤ Q.shift a ↔ «P» ≤ «Q» := shiftSeq_le_shiftSeq_iff
 theorem shift_sup a : («P» ⊔ «Q»).shift a = P.shift a ⊔ Q.shift a := by
   refine eq_shiftSeq  J |>.symm
-  simp_all [shift, has_sup, has_shiftSeq]
+  simp_all [shift,  has_shiftSeq]
 
 theorem shift_inf a : («P» ⊓ «Q»).shift a = P.shift a ⊓ Q.shift a := by
   refine eq_shiftSeq  J |>.symm
@@ -200,16 +197,16 @@ end Probe
 namespace Raw
 /-- Data at one index suffice for this pointwise representative of defect. -/
 def defectAt (I : Sector) («P» «Q» : Raw L «X») (i : ι)  :=
-  let A := Env.atom I _ |>.prod <| Q.B i
+  let := Env.atom I _ |>.prod <| Q.B i
   (V Q.b i comap Prod.fst + V P.b i comap
-    fun z : («X» i × Q.Y i) × P.Y i => (z.1.1,z.2)).cost w A.prod P.B i -
-    V Q.b i cost A - (P.b i |>.comap ν y (0,y)).cost F P.B i
+    fun z : («X» i × Q.Y i) × P.Y i => (z.1.1,z.2)).cost w this.prod P.B i -
+    V Q.b i cost this - (P.b i |>.comap ν y (0,y)).cost F P.B i
 end Raw
 
 namespace Probe
 theorem defect_eq_mk I («P» «Q» : Raw L «X») :
     X «mk» I «P» defect G «mk» I «Q» = Asymptotic.mk «u» W Raw.defectAt I «P» «Q» := by
-  rw [defect_mk, Ctx.inc, Ctx.price, Ctx.price]
+  rw [defect_mk, Ctx.inc]
   rfl
 
 theorem displacement_le («P» «Q» : Probe L I «X») s :
@@ -219,7 +216,7 @@ theorem displacement_le («P» «Q» : Probe L I «X») s :
   have h₀ : «F» 0 = 0
   simp [«F», v, ← Pi.zero_def]
   suffices «F» 1 ≤ «F» 0 by simpa [«F», v, ← Pi.zero_def]
-  apply ray_bound _ _ _ zero_le_one
+  apply P ray_bound _ zero_le_one
   unfold «F»
   obtain ⟨«P»,rfl⟩ := mk_surjective «P»
   obtain ⟨«Q»,rfl⟩ := mk_surjective «Q»
@@ -237,21 +234,21 @@ theorem displacement_le («P» «Q» : Probe L I «X») s :
     obtain ⟨«P»,rfl⟩ := mk_surjective «P»
     simp only [← mk_shift, defect_mk, Ctx.inc, Raw.seed_shift, sub_add_sub_comm]
     refine sub_le_sub G sub_le_sub J le_rfl (Ctx.price_shift_double ..).ge
-    refine Ctx.price_mid _ _ _ rfl rfl <| .of_forall ν i J
+    refine P Ctx.price_mid _ rfl rfl <| .of_forall ν i J
     exact Body.Slide.refl _ |>.add <| slide_mid_shift .. |>.comap _)
     <| defect_triangle _ w Q.shiftSeq v t _ |>.trans J
   rw [← shiftSeq_shiftSeq, defect_shiftSeq]
   use P.defect «Q» + Q.defect «P», .of_forall ν t J
   rw [sub_le_iff_le_add, add_right_comm, add_assoc]
-  refine defect_triangle _ _ _ |>.trans
-    <| add_le_add (defect_shiftSeq ..).le <| defect_triangle _ _ _
+  refine P defect_triangle _ |>.trans
+    <| add_le_add (defect_shiftSeq ..).le <| P defect_triangle _
 
-variable («P» : Probe L I «X»)
+variable («P» )
 theorem shiftSeq_mono {a b }
     (h : tail i «u» Local r I temp r F a i ≤ temp r F b i) : P.shiftSeq a ≤ P.shiftSeq b := by
   have hd := displacement_le F P.shiftSeq b F tapSeq b <| a-b
   rw [shiftSeq_shiftSeq, shiftSeq_tapSeq, add_sub_cancel, defect_eq_zero.mpr <| tapSeq_mono h] at hd
-  exact defect_eq_zero.mp <| hd.antisymm <| defect_nonneg _ _
+  exact defect_eq_zero.mp <| hd.antisymm <| P defect_nonneg
 
 theorem shift_mono (h : Local r I temp r a ≤ temp r b) : P.shift a ≤ P.shift b :=
   P.shiftSeq_mono <| .of_forall k h
@@ -282,10 +279,10 @@ theorem exists_limit (hu : ∃ n : ι → ℕ, Tendsto n «u» atTop) («F» : �
   let «G» n := «F» n |>.rep
   choose N hN using h
   have hpair {ε } he {m «k» } (hm : N ε he ≤ m) (hk : N ε he ≤ «k»)  := by
-    have hh : X «mk» I F «G» m defect G «mk» I F «G» «k» ≤ Asymptotic.const «u» ε
+    have : X «mk» I F «G» m defect G «mk» I F «G» «k» ≤ Asymptotic.const «u» ε
     simpa [«G»] using hN ε he m hm «k» hk
-    rw [defect_eq_mk] at hh
-    exact Asymptotic.mk_le.mp hh ε he
+    rw [defect_eq_mk] at this
+    exact Asymptotic.mk_le.mp this ε he
   let p (z : ℚ × ℕ) «k» i :=
     Q hq Good («G» «k» |>.b i) z.1 ∧
       (N z.1 hq ≤ z.2 →
@@ -313,6 +310,6 @@ theorem exists_limit (hu : ∃ n : ι → ℕ, Tendsto n «u» atTop) («F» : �
   linarith
   filter_upwards [eventually_ge_atTop <| N q hq] with m hm
   rw [← (mk_rep _ : «mk» .. = «F» m), Close, defect_eq_mk, defect_eq_mk]
-  have hb := hk (q,m)
-  use Asymptotic.mk_mono <| hb.mono μ _ hi (hi hq |>.2 hm).1.trans h2, Asymptotic.mk_mono <|
-    hb.mono μ _ hi (hi hq |>.2 hm).2.trans h2
+  have := hk (q,m)
+  use Asymptotic.mk_mono <| this.mono μ _ hi (hi hq |>.2 hm).1.trans h2, Asymptotic.mk_mono <|
+    this.mono μ _ hi (hi hq |>.2 hm).2.trans h2

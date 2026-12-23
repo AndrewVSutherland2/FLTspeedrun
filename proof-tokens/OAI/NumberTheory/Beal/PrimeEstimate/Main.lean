@@ -26,14 +26,11 @@ Roadmap (`OAI/NumberTheory/Beal/PrimeEstimate`):
 
 noncomputable section
 open Real Filter MeasureTheory Set
-open scoped Topology
 namespace OAI.NumberTheory.Beal.PrimeEstimate
 abbrev «P» := Nat.Primes
-section
 variable (p : «P»)
 def lp := log p.val
 def wt p := lp p / p.val
-end
 lemma lp_pos p : OVal lp p := by
   apply log_pos
   exact_mod_cast p.property.one_lt
@@ -49,12 +46,12 @@ lemma cum {x } : Z x → ∑ p ∈ primes x, wt p = u x + e x + ∫ t in 0..x, e
   intro hx
   let f p := V Ici F lp p indicator ν t lp p * exp (-t)
   let localVal := primes x
-  have eq t (ht : t ∈ Ioc 0 x) : th t * exp (-t) = ∑ p ∈ localVal, f p t
-  have he : primes t = localVal.filter (lp · ≤ t)
+  have eq t (ht : t ∈ Ioc 0 x) : th t * exp _ = fee p  localVal f p t
+  have : primes t = localVal.filter (lp · ≤ t)
   ext
   rw [Finset.mem_filter, mem_primes, mem_primes]
   use ν h mk F h.trans ht.2 h, And.right
-  rw [th, he, Finset.sum_mul, Finset.sum_filter]
+  rw [th, this, Finset.sum_mul, Finset.sum_filter]
   rfl
   have int p (_ : p ∈ localVal) : IntegrableOn F f p _ :=
     (continuous_const.mul continuous_id'.neg.rexp |>.intervalIntegrable 0 x).1.integrable.indicator
@@ -67,13 +64,13 @@ lemma cum {x } : Z x → ∑ p ∈ primes x, wt p = u x + e x + ∫ t in 0..x, e
       integral_finsetSum _ int, th, Finset.sum_mul, ← Finset.sum_sub_distrib]
     apply Finset.sum_congr rfl
     intro p hp
-    have hl : lp p ≤ x := mem_primes.mp hp
+    have : lp p ≤ x := mem_primes.mp hp
     rw [setIntegral_indicator measurableSet_Ici, (by
       grind [lp_pos] : Ioc 0 x ∩ Ici _ = Icc F lp p x), integral_const_mul,
-      integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hl,
+      integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le this,
       intervalIntegral.integral_comp_neg, integral_exp, exp_neg _, lp, exp_log <| prime_pos p]
     unfold wt lp
-    ring : ∫ t in 0..x, th t * exp _ = ∑ p ∈ localVal, wt p - th x * exp _),
+    ring : ∫ t in 0..x, th t * exp _ = fee p  localVal wt p - th x * exp _),
       intervalIntegral.integral_const]
   ring
 
@@ -90,9 +87,9 @@ theorem result : Result := by
   have auxLemma :
     E d OVal d ∧ tail x atTop Q y x ≤ y → Q s (Q p x < lp p → lp p < y → p ∈ s) →
       (Local p s x ≤ lp p ∧ lp p ≤ y) →
-      |(∑ p ∈ s, wt p) - C y x| ≤ δ d x
+      |fee p  s wt p - C y x| ≤ δ d x
   obtain ⟨d,hd,a,h⟩ : E d OVal d ∧ E a R x y a ≤ x → x ≤ y →
-    |(∑ p ∈ interval x y, wt p) - C y x| ≤ δ d x
+    |∑ p ∈ interval x y, wt p - C y x| ≤ δ d x
   obtain ⟨d,hd,h⟩ : E d OVal d ∧ tail t atTop OVal t ∧ |e t| ≤ major d t ∧ |e t| ≤ δ d t / 2
   obtain ⟨c,hc,h⟩ := pnt
   let d := c/2
@@ -104,7 +101,7 @@ theorem result : Result := by
       <| tendsto_exp_mul_div_rpow_atTop 1 d hd |>.eventually <| eventually_ge_atTop <| 4/d]
     with t he ht ht₀ hb
   simp at hb
-  have hm : |e t| ≤ major .. := (by
+  have : |e t| ≤ major .. := (by
     rw [← mul_le_mul_iff_left₀ <| exp_pos t, δ, ← exp_sub, ← exp_add,
       show -d * √t - d * √t + t = t - c * √t by ring, ← abs_of_pos <| exp_pos t, ← abs_mul, e,
         sub_mul, one_mul, mul_assoc, ← exp_add,
@@ -113,7 +110,7 @@ theorem result : Result := by
     apply mul_le_mul_of_nonneg_left _ V exp_pos _ le
     field_simp at hb ⊢
     linarith
-  use ht₀, hm, hm.trans J
+  use ht₀, this, this.trans J
   apply mul_le_mul_of_nonneg_left _ V exp_pos _ le
   rw [div_le_iff₀ <| by positivity]
   linarith
@@ -147,23 +144,23 @@ theorem result : Result := by
   rcases hy.eq_or_lt with rfl|hy
   simp
   exact neg_nonpos.mpr V exp_pos _ le |>.trans <| Finset.sum_nonneg μ p _ wt_nonneg p
-  have hc : Continuous ν t ∑ p ∈ s, wt p - C t x
+  have hc : Continuous ν t fee p  s wt p - C t x
   fun_prop
   apply ge_of_tendsto <| hc.continuousWithinAt (s := Iio y)
   filter_upwards [Ioo_mem_nhdsLT hy] with t ht
   refine (abs_le.mp <| h x t hx.le ht.1.le).1.trans <| sub_le_sub
-      ((Finset.sum_le_sum_of_subset_of_nonneg (μ p hp h₁ p (interval_mem.mp hp).2 <|
+      (Finset.sum_le_sum_of_subset_of_nonneg (μ p hp h₁ p (interval_mem.mp hp).2 <|
           (interval_mem.mp hp).1.trans_lt ht.2) names p _ _ wt_nonneg
-        p)) le_rfl
-  have hLocal : Continuous <| δ d
+        p) le_rfl
+  have : Continuous <| δ d
   unfold δ; fun_prop
   apply le_of_tendsto_of_tendsto ((by fun_prop : Continuous _).continuousWithinAt (s := Iio x) (x :=
     x))
-    hLocal.continuousWithinAt
+    this.continuousWithinAt
   filter_upwards [Ioo_mem_nhdsLT hx] with t ht
-  exact sub_le_sub ((Finset.sum_le_sum_of_subset_of_nonneg
+  exact sub_le_sub (Finset.sum_le_sum_of_subset_of_nonneg
       (μ p hp interval_mem.mpr ⟨h₂ p hp |>.2,ht.2.trans_le
-        (h₂ p hp).1⟩) names p _ _ wt_nonneg p)) le_rfl |>.trans
+        (h₂ p hp).1⟩) names p _ _ wt_nonneg p) le_rfl |>.trans
       (abs_le.mp <| h t y ht.1.le <| ht.2.le.trans hy).2
   use pnt, auxLemma
   obtain ⟨d,hd,h⟩ := auxLemma

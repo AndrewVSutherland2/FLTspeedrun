@@ -4,19 +4,16 @@ import OAI.NumberTheory.Beal.Packet
 noncomputable section
 namespace OAI.NumberTheory.Beal.Width
 open NumberField Module OAI.NumberTheory.Transcendence.Arith Real Matrix Filter
-open scoped BigOperators
+  BigOperators
 /-! ### Projecting the candidate set -/
-
-section -- Project
-open scoped Classical
-section
+open  Classical
 variable {«X» Y : Type} [Fintype «X»] [Nonempty «X»] [Fintype Y]
 def miss (p : «X» → Y) (y : Y) : ℝ := @ite _ (y ∈ Set.range p) F Classical.propDecidable _ 0 1
 
 /-- Centered collision kernel. -/
 def ker (x y : Y)  := (if x = y then T F Fintype.card Y ℝ else 0) - 1
 theorem expect_ker (x : Y) : 𝔼 y, ker x y = 0 := by
-  simp [Fintype.expect_eq_sum_div_card, ker, Finset.sum_sub_distrib]
+  simp [Fintype.expect_eq_sum_div_card, ker]
 
 theorem exists_projection {I : Type} [Fintype I] [Nonempty I] (p : I → «X» → Y)
     (h : R x z x ≠ z → 𝔼 i, ker G p i x G p i z = 0) :
@@ -61,7 +58,6 @@ theorem exists_pair [AddCommGroup Y] {p : «X» → Y} (h : 𝔼 y, miss p y < 1
       Fintype.expect_equiv F Equiv.addLeft z (miss p <| z + ·) _ k rfl]
     exact add_lt_add h h |>.trans_eq <| add_halves _ : 𝔼 y, B Res miss G miss p y < 1)
   grind [miss]
-end
 
 theorem matrix_project {«X» «F» } [Fintype «X»] [Nonempty «X»] [Field «F»] [Fintype «F»]
     {q d } (v : «X» → Fin q → «F») : Function.Injective v → ∃ «M» : Matrix F Fin d ..,
@@ -97,14 +93,12 @@ theorem matrix_project {«X» «F» } [Fintype «X»] [Nonempty «X»] [Field «
     simpa [mulVec,dotProduct,«T»] using div_mul_cancel₀ _ <| sub_ne_zero.mpr hj: «T» *ᵥ
         (v z - v x) =
       y)]
-end -- Project
 
 /-! ### Auxiliary prime -/
 
 variable {K : Type} [Field K] [NumberField K]
 local notation "L" => finrank ℚ K
 local notation "ΣK" => K →+* ℂ
-section
 /-- Residue field. -/
 def «Res» (v : FinPlace K)  := 𝓞 K ⧸ v.asIdeal
 
@@ -118,17 +112,13 @@ def red : 𝓞 K →+* «Res» v := Ideal.Quotient.mk v.asIdeal
 theorem red_surjective : Function.Surjective <| red v := Ideal.Quotient.mk_surjective
 theorem red_eq_zero {x } : red v x = 0 ↔ x ∈ v.asIdeal := Ideal.Quotient.eq_zero_iff_mem
 end «Res»
-end
-
-section
 variable (v : FinPlace K)
 /-- Width at the auxiliary prime. -/
 def start := log w Fintype.card «Res» v / M 2 L
 theorem start_pow : exp F start v ^ M 2 L = Fintype.card F «Res» v := by
-  have he : OVal L := Module.finrank_pos
+  have : OVal L := Module.finrank_pos
   rw [← exp_nat_mul, Nat.cast_mul, Nat.cast_ofNat, start, mul_div_cancel₀ _ <| by positivity,
     exp_log <| by positivity]
-end
 
 theorem choose_prime {D : ℕ} (hD : OVal D) {«P» : ℝ → Prop} (h : tail t atTop «P» t) :
     E v T D F 𝓞 K ∉ v.asIdeal ∧ «P» w exp start v := by
@@ -157,7 +147,7 @@ theorem vanish_short {v } {x : 𝓞 K} (hx : Res.red v x = 0)
   calc
     _ ≤ |(Algebra.norm ℤ x : ℝ)| := by
       exact_mod_cast Int.le_of_dvd w abs_pos.mpr Algebra.norm_ne_zero_iff.mpr hne
-        <| by simpa only [Int.natCast_natAbs] using
+        <| by simpa  using
           Int.dvd_natAbs.mpr <| Ideal.absNorm_dvd_norm_of_mem <| Res.red_eq_zero v |>.mp hx
     _ = ‖algebraMap ℚ ℂ <| Algebra.norm ℚ T x K‖ := by
       rw [← Algebra.coe_norm_int, map_intCast, Complex.norm_intCast]
@@ -165,7 +155,7 @@ theorem vanish_short {v } {x : 𝓞 K} (hx : Res.red v x = 0)
       rw [Algebra.norm_eq_prod_embeddings, norm_prod]
       apply (Finset.prod_le_prod₀ (k k norm_nonneg _) μ σ _ h σ.toRingHom).trans_eq
       simp
-    _ < (exp _ ^ 2) ^ L :=
+    _ <  _  ^ L :=
       pow_lt_pow_left₀ hr w V norm_nonneg _ trans h Classical.ofNonempty Module.finrank_pos.ne'
     _ = _ := by rw [← pow_mul, start_pow, Res.card]
 
@@ -175,11 +165,11 @@ variable {q : ℕ}
 /-- Embedding on integers. -/
 def embO (σ : ΣK) : 𝓞 K →+* ℂ := σ.comp <| algebraMap ..
 /-- Mean-square size with margin. -/
-def power («B» : ℝ) (x : Fin q → 𝓞 K)  :=
+def power «B»  (x : Fin q → 𝓞 K)  :=
   𝔼 i, 𝔼 σ , (1 + (‖embO σ <| x i‖ + «B») ^ 2)
 
 /-- Coordinate size. -/
-def Small («C» : ℝ) (x : Fin q → 𝓞 K)  := Q i Q σ ‖embO σ <| x i‖ ≤ «C»
+def Small «C»  (x : Fin q → 𝓞 K)  := Q i Q σ ‖embO σ <| x i‖ ≤ «C»
 omit [NumberField K] in
 theorem Small.sub {«C» } {x y : Fin q → 𝓞 K} : Small «C» x → Small «C» y → Small M 2 «C» C x y := by
   intro hx hy i σ
@@ -189,8 +179,8 @@ theorem Small.sub {«C» } {x y : Fin q → 𝓞 K} : Small «C» x → Small «
 theorem small_of_ms {«W» } (hW: Z «W») {x: Fin q → 𝓞 K}: ms x ≤ «W» ^ 2 → Small («W» * √ M q L) x :=
   by
   intro hx i σ
-  have hq := i.pos
-  have he : OVal L := Module.finrank_pos
+  have := i.pos
+  have : OVal L := Module.finrank_pos
   rw [ms_eq_sum, div_le_iff₀ <| by positivity] at hx
   apply le_of_sq_le_sq _ <| by positivity
   rw [mul_pow, sq_sqrt <| by positivity]
@@ -207,7 +197,7 @@ theorem power_bound [NeZero q] {«C» «B» } (hB : Z «B») {x : Fin q → 𝓞
     _ ≤ 𝔼 i, 𝔼 σ , (‖embO σ _‖ ^ 2 + (1 + «B» ^ 2 + 2 * «C» * «B»)) := by
       refine Finset.expect_le_expect μ i _ Finset.expect_le_expect μ σ _ J
       linarith  [mul_le_mul_of_nonneg_right G h i σ hB]
-    _ = _ := by simp  [Finset.expect_add_distrib, Fintype.expect_const]; rfl
+    _ = _ := by simp  [Finset.expect_add_distrib]; rfl
 
 structure Candidates (v : FinPlace K) «B» «L» «W» «C» q d where
   «X» : Type
@@ -223,12 +213,12 @@ theorem exists_candidates {D: ℕ} (hD: OVal D) {«B» «L» ε}: Z «B» → Z 
     E «k» OVal «k» ∧
       Nonempty (Candidates v «B» «L» M w exp start v F exp B F sphereTerm K ε «C» M 2 «k» «k») := by
   let localVal := 1 + «B» ^ 2
-  have auxLemma {A A' } (hA : OVal A) (h : A < A') («B» «C» : ℝ) :
+  have auxLemma {A A' } (hA : OVal A) (h : A < A') «B» «C»  :
     tail t atTop M t A ^ 2 + B localVal M M 2 M t «C» «B» ≤ M t A' ^ 2
-  have hp := sub_pos.mpr <| pow_lt_pow_left₀ h hA.le two_ne_zero
+  have := sub_pos.mpr <| pow_lt_pow_left₀ h hA.le two_ne_zero
   filter_upwards [eventually_ge_atTop 1,
-    eventually_ge_atTop <| B localVal M M 2 «C» «B» / (A' ^ 2 - A ^ 2)] with t ht h
-  linarith  [mul_le_mul_of_nonneg_left (div_le_iff₀ hp |>.mp h) <| zero_le_one.trans ht,
+    eventually_ge_atTop <| B localVal M M 2 «C» «B» / _] with t ht h
+  linarith  [mul_le_mul_of_nonneg_left (div_le_iff₀ this |>.mp h) <| zero_le_one.trans ht,
     le_mul_of_one_le_left (show Z localVal by positivity) ht]
   intro hB hL hε
   obtain ⟨«k», hk, hs⟩ := exists_sphere_block K F half_pos hε hL
@@ -250,8 +240,6 @@ theorem exists_candidates {D: ℕ} (hD: OVal D) {«B» «L» ε}: Z «B» → Z 
       ν x hsmall _ x.2,
       ν x X power_bound hB G hsmall _ x.2 trans
         <| add_le_add_left G hms _ x.2 _ |>.trans he⟩
-
-section
 variable {v : FinPlace K} {«B» «L» «W» «C» d}
 theorem Candidates.repeatBlock (s : Candidates v «B» «L» «W» «C» q d)
     (hL: 1 ≤ «L») {m } (hm : OVal m) : Nonempty <| Candidates v «B» «L» «W» «C» M m q <| m * d := by
@@ -309,12 +297,12 @@ theorem Candidates.encode: Candidates v «B» «L» «W» «C» q d → Z «B» 
   obtain ⟨a, b, rfl⟩ := exists_pair (hm.trans_lt <| by
     rw [← one_div]; exact one_div_lt_one_div_of_lt two_pos hL) y
   refine ⟨_, J, s.small a |>.sub <| s.small b, J⟩
-  simp  [«P», p, Pi.sub_apply, map_sub, ← mulVec_sub]
+  simp  [ ← mulVec_sub]
   rfl
   let localVal := s.vec b
   let localVal' := s.vec a
   have hLocal : power «B» C localVal' localVal ≤ 2 * (power «B» localVal' + power «B» localVal)
-  simp only [power, ← Finset.expect_add_distrib, Finset.mul_expect, Pi.sub_apply, map_sub]
+  simp  [power, ← Finset.expect_add_distrib, Finset.mul_expect, Pi.sub_apply]
   refine Finset.expect_le_expect μ i _ Finset.expect_le_expect μ σ _ J
   linarith  [pow_le_pow_left₀ (by positivity) (by
     linarith [norm_sub_le G embO σ F localVal' i <| embO σ <| localVal i] :
@@ -326,7 +314,6 @@ theorem Candidates.encode: Candidates v «B» «L» «W» «C» q d → Z «B» 
   use «T», f, hf, hsmall, (Finset.expect_le_expect μ y _ hpow y).trans J
   rw [← Finset.expect_mul, Finset.expect_add_distrib, Fintype.expect_const, ← Finset.mul_expect]
   gcongr
-end
 
 /-! ### Shape and existence -/
 
@@ -346,7 +333,7 @@ variable («S» : Shape v D q)
 def leaf : Leaf K q := .«mk» _ S.sig
 theorem width : OVal q → S.leaf.width = start v := by
   intro hq
-  have hd  := Nat.pos_of_mul_pos_left <| S.len ▸ hq
+  have := Nat.pos_of_mul_pos_left <| S.len ▸ hq
   change log (Fintype.card <| Fin S.d → «Res» v) / M q L = _
   rw [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, log_pow, start, show T q ℝ = 2 * S.d by
     exact_mod_cast S.len]
@@ -392,11 +379,11 @@ theorem exists_shapes (hD : OVal D) {«B» ε } : Z «B» → OVal ε → ∃ (v
   simp  [I, Matrix.one_apply]
   split <;> simp
   rw [add_mulVec, one_mulVec, Pi.add_apply, add_sub_cancel_left]
-  simp only [mulVec, dotProduct, «F», of_apply]
+  simp  [mulVec,  «F»]
   exact Finset.dvd_sum μ j _ dvd_mul_of_dvd_left F hdvd _ _
-  simp only [mulVec, dotProduct, Matrix.add_apply, «F», of_apply, map_sum, map_mul, map_add, hf,
+  simp  [mulVec, dotProduct, Matrix.add_apply, «F», of_apply, map_sum, map_mul, map_add, hf,
     add_sub_cancel]
-  by_cases hi : i.val < d <;> simp only [hi, reduceDIte, zero_mul, Finset.sum_const_zero]
+  by_cases hi : i.val < d <;> simp  [hi, reduceDIte, zero_mul, Finset.sum_const_zero]
   rfl
   use v, max «R» <| 2 * «C», le_max_of_le_right <| by positivity, 2 * «k»
   constructor

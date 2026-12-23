@@ -2,17 +2,15 @@
 import OAI.NumberTheory.Beal.Calibration.SweepInstantiate
 import OAI.NumberTheory.Beal.SectorTap.Sweep
 
-noncomputable section
-open NumberField Real Module Matrix
-open scoped BigOperators
+
+open NumberField Real  
 namespace OAI.NumberTheory.Beal.Calibration
-open Cone ProbeCalculus
-variable {K : Type} [Field K] [NumberField K] {q A «J»}
+open  ProbeCalculus
+variable {K } [Field K] [NumberField K] {q A «J»}
 namespace SweepData
-open OAI.NumberTheory.Transcendence.Arith Sweep SectorTap Filter
+open  Sweep SectorTap 
 variable [Fintype A] [DecidableEq A] [Fintype «J»]
-  {s : SweepData K q A «J»} {g}
-  {ι} {«u» : Ultrafilter ι} [Fact (¬ CountableInterFilter u.toFilter)]
+  {s : SweepData K q A «J»} {g ι} {«u» : Ultrafilter ι} [Fact (¬ CountableInterFilter u.toFilter)]
   (L : Series «u») {v}
 def residual (hs : s.Valid g) :
     Residual s.B s.depth (ν a 2 * V s.P.leaf a width) s.len := .«mk» s.rank s.lo hs.diag (fun σ a
@@ -35,11 +33,11 @@ theorem noiseBound (hs : s.Valid g) (hp : PrimeOK g v)
     obtain ⟨_, ha⟩ := World.sees_finset_sup.mp <| h.2 i <| Finset.mem_univ _
     exact (V World.sees_tapMod Res s.context_typed mp <| ha a <| Finset.mem_univ _).2
   bound := by
-    let e := d * g.r 12000 * «R» * exp (-d/4)
+    let := d * g.r 12000 * «R» * exp (-d/4)
     rw [(by
-      simp [entropy, mul_add, mul_assoc] : s.entropy _ e =
+      simp [entropy, mul_assoc] : s.entropy _ this =
         ∑ _i : Fin q, (s.P.angle.ω *
-          S a C F s.depth a s.base * (s.vol a + d^2) + Fintype.card A * e)), map_sum]
+          S a C F s.depth a s.base * (s.vol a + d^2) + Fintype.card A * this)), map_sum]
     let «B» i: s.OnBoth _ L:= Finset.univ.sup ν a Read.tapMod s.P.angle.cut s.base 0
         (s.mix F tile v i · a)
     refine Read.bound_finset_sup («S» := «B») J |>.mono le_rfl
@@ -54,6 +52,6 @@ theorem noiseBound (hs : s.Valid g) (hp : PrimeOK g v)
     intro a
     obtain ⟨ha, hb⟩ := hs.width a
     constructor
-    linarith  [ha, g.r_pos 490000]
+    linarith  [ g.r_pos 490000]
     linarith
     exact names σ a x hs.mix_norm hp .. |>.trans <| exp_le_exp.mpr <| add_le_add le_rfl hd

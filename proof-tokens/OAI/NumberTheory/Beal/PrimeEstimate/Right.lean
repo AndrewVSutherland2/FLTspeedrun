@@ -5,7 +5,6 @@ import OAI.NumberTheory.Beal.PrimeEstimate.Laplace
 
 noncomputable section
 open Complex Filter ArithmeticFunction Chebyshev
-open scoped ArithmeticFunction.Moebius
 namespace OAI.NumberTheory.Beal.PrimeEstimate
 variable {s : ℂ}
 def A (x : ℝ) : ℝ := ⌊Real.exp x⌋₊
@@ -34,7 +33,7 @@ lemma F_diff (hs : OVal s.re) : DifferentiableAt ℂ «F» s :=
   w differentiableAt_id.mul V differentiableAt_const _ add w V differentiableAt_id.sub_const _ mul
       growth_floorErr.differentiable hs
 
-lemma F_bound : 1/2 ≤ s.re → ‖«F» s‖ ≤ ‖s‖ * B 1 M u (‖s‖) 2 := by
+lemma F_bound : 1/2 ≤ s.re → ‖«F» s‖ ≤ ‖s‖ * B 1 M u ‖s‖ 2 := by
   intro hs
   rw [«F»,norm_mul]
   gcongr
@@ -48,7 +47,7 @@ lemma F_bound : 1/2 ≤ s.re → ‖«F» s‖ ≤ ‖s‖ * B 1 M u (‖s‖) 2
 section
 variable (hs : 1 < s.re)
 include hs
-lemma sub_one_ne : s-1 ≠ 0 := by grind [one_re, lt_irrefl]
+lemma sub_one_ne : s-1 ≠ 0 := by grind [one_re]
 lemma F_eq : «F» s = C s 1 * riemannZeta s := by
   rw [← LSeries_one_eq_riemannZeta hs, A_series hs, «F», lap_sub_exp growth_A hs]
   grind [sub_one_ne]
@@ -58,15 +57,14 @@ lemma F_ne : «F» s ≠ 0 := by
 end
 
 def «W» s := LSeries (Λ ·) s
-section
 variable (hs : 1 < s.re)
 include hs in
 lemma W_eq : «W» s = 1/C s 1 - logDeriv «F» s := by
-  have he : «F» =ᶠ[nhds s] ν z C z 1*riemannZeta z :=
+  have : «F» =ᶠ[nhds s] ν z C z 1*riemannZeta z :=
     Eventually.mono (isOpen_lt continuous_const continuous_re |>.mem_nhds hs) k F_eq
   rw [«W»,LSeries_vonMangoldt_eq_deriv_riemannZeta_div hs,(by
-    rw [logDeriv_apply,he.deriv_eq,F_eq hs]
-    rfl : logDeriv .. = logDeriv ((·-1) * riemannZeta) s),
+    rw [logDeriv_apply,this.deriv_eq,F_eq hs]
+    rfl : logDeriv .. = logDeriv (_ * riemannZeta) s),
     logDeriv_mul  s F sub_one_ne hs
       F riemannZeta_ne_zero_of_one_lt_re hs (by fun_prop)
       <| differentiableAt_riemannZeta <| sub_ne_zero.mp <| sub_one_ne hs,
@@ -94,14 +92,13 @@ lemma D_lap : D s = s * lap error s := by
   unfold error
   rw [D_eq hs,W_lap hs,lap_sub_exp growth_psi hs]
   grind [sub_one_ne]
-end
 
 lemma D_diff : OVal s.re → «F» s ≠ 0 → DifferentiableAt ℂ D s := by
   intro hs hne
   have hd : DifferentiableOn .. := μ _ h F_diff h |>.differentiableWithinAt
-  have ho : IsOpen {s : ℂ | OVal s.re} := isOpen_lt continuous_const continuous_re
+  have : IsOpen {s : ℂ | OVal s.re} := isOpen_lt continuous_const continuous_re
   exact differentiableAt_const _ |>.sub
-    <| V V hd.deriv ho differentiableAt F ho.mem_nhds hs div F F_diff hs hne
+    <| V V hd.deriv this differentiableAt F this.mem_nhds hs div F F_diff hs hne
 
 lemma term_re (g : ℕ → ℝ) s n :
     (LSeries.term (g ·) s n).re =
@@ -110,12 +107,12 @@ lemma term_re (g : ℕ → ℝ) s n :
   split
   rfl
   rename_i hn
-  have hn' : T 0 ℝ < n
+  have : T 0 ℝ < n
   positivity
   rw [cpow_def_of_ne_zero <| by exact_mod_cast hn, div_eq_mul_inv, ← exp_neg, mul_re,
-    ofReal_re, ofReal_im, zero_mul, exp_re, ← ofReal_natCast,
-    ← ofReal_log hn'.le, Real.rpow_def_of_pos hn', neg_re, neg_im, Real.cos_neg,
-    Real.exp_neg, mul_re,mul_im,ofReal_re,ofReal_im,zero_mul]
+    ofReal_re, ofReal_im,  exp_re, ← ofReal_natCast,
+    ← ofReal_log this.le, Real.rpow_def_of_pos this, neg_re, neg_im, Real.cos_neg,
+    Real.exp_neg, mul_re,mul_im,ofReal_re,ofReal_im]
   ring
 
 section
@@ -157,7 +154,7 @@ lemma D_bound : ‖D s‖ ≤ 20 / C s.re 1 := by
     apply one_div_le_one_div_of_le
     linarith
     simpa using re_le_norm <| s-1 : ‖1/C s 1‖ ≤ 1 / C s.re 1)) le_rfl |>.trans
-  have h : OVal s.re - 1
+  have : OVal s.re - 1
   linarith
   field_simp
   linarith
@@ -190,7 +187,7 @@ lemma three_four_one {σ } (hs : 1 < σ) t :
   rw [← V (h 0 |>.mul_left 3 |>.add <| h t |>.mul_left 4).add F h _ tsum_eq]
   apply tsum_nonneg
   intro n
-  simp only [f,term_re,mul_zero,Real.cos_zero,mul_one]
+  simp  [f,term_re,mul_zero,Real.cos_zero,mul_one]
   split
   norm_num
   rw [mul_left_comm _ 2, Real.cos_two_mul]

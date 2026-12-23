@@ -24,7 +24,7 @@ programs would not give the same rules unchanged.
 
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
-open scoped Classical
+open  Classical
 variable {σ α}
 abbrev Signals (σ : Type) := Set <| σ → Bool
 
@@ -40,7 +40,7 @@ inductive Makes «w» : Signals σ → ℕ → Signals σ → Prop
       (h : Makes «w» (insert (ν x f (A · x)) «S») «k» D) : Makes «w» «S» u «k» D
 
 section
-variable («w» : ℕ) («S» : Signals σ) («k» : ℕ)
+variable («w» «S» ) («k» )
 def Bit (b : σ → Bool)  := Makes «w» «S» «k» {b}
 def Test («P» : σ → Prop)  := Bit «w» «S» «k» (decide <| «P» ·)
 def Digits (z : σ → ℤ)  :=
@@ -66,7 +66,7 @@ def ofFn (x : σ → α) : Signals σ := Set.range μ i s c.val F x s i
 def src  := c.ofFn id
 
 /-- Cost per encoded bit of a label-valued function. -/
-def Easy («w» : ℕ) («S» : Signals σ) («k» : ℕ) (x : σ → α)  :=
+def Easy «w» «S» «k»  (x : σ → α)  :=
   Q i Bit «w» «S» «k» ν s c.val F x s i
 
 /-- Recognizable presentation at cost `k` and using at most `k` bits. -/
@@ -92,7 +92,7 @@ def equiv (e : β ≃ α)  := c.restrict _ e.injective
 def subtype (p : α → Prop) : Codec {a // p a} := c.restrict _ Subtype.val_injective
 def prod (d : Codec β) : Codec <| α × β where
   idx := c.idx ⊕ d.idx
-  val p := Sum.elim _ _
+  val p := P Sum.elim
   inj _ _ h :=
     Prod.ext
       (c.inj <| funext (congrFun h <| .inl ·))
@@ -108,7 +108,7 @@ def option : Codec <| Option α where
   val x := Sum.elim (k x.isSome) <| Option.elim x (k false) c.val
   inj := by
     intro x y h
-    have he  := congrFun h <| .inl ()
+    have := congrFun h <| .inl ()
     cases x <;> cases y <;> try contradiction
     rfl
     exact congrArg some <| c.inj <| funext (congrFun h <| .inr ·)
@@ -137,9 +137,9 @@ def Codec.tiny α [Finite α]  := Codec.fin _ |>.equiv <| Finite.equivFin α
 abbrev Signed n := {z : ℤ // z.natAbs ≤ eK n}
 theorem testBit_hi {x : ℤ} {n i } : x.natAbs ≤ eK n → n < i → x.testBit i = decide (x < 0) := by
   intro hx hi
-  have h := hx.trans_lt <| Nat.pow_lt_pow_right (by decide) hi
+  have := hx.trans_lt <| Nat.pow_lt_pow_right (by decide) hi
   cases x with
-  | ofNat x => exact Nat.testBit_lt_two_pow <| h
+  | ofNat x => exact Nat.testBit_lt_two_pow <| this
   | negSucc x =>
     simp [Int.testBit, Nat.testBit_lt_two_pow (by omega : x < eK i)]
 
@@ -153,13 +153,13 @@ def Codec.signed n : Codec <| Signed n where
     have left (x : Signed n) : decode (x.val.testBit ·) = x.val := by
       obtain ⟨x|x,hx⟩ := x
       all_goals
-        have pos : OVal eK n
+        have : OVal eK n
         apply Nat.pow_pos
         decide
-        have h₁ : x < eK  u n
+        have : x < eK  u n
         simp at hx; omega
-        simp [decode, Int.testBit, Nat.testBit_lt_two_pow h₁, Nat.ofBits_testBit,
-          w Nat.mod_eq_of_lt h₁.trans Res Nat.pow_lt_pow_right]
+        simp [decode, Int.testBit, Nat.testBit_lt_two_pow this, Nat.ofBits_testBit,
+          w Nat.mod_eq_of_lt this.trans Res Nat.pow_lt_pow_right]
     exact names x y h Subtype.ext <| left x |>.symm.trans <| congrArg decode h |>.trans <| left y
 
 theorem Codec.finite_dom (c : Codec α) : Finite α := Finite.of_injective c.val c.inj
@@ -252,7 +252,8 @@ theorem src (c : Codec α) i : Bit «w» c.src «k» (c.val · i) := input mk i 
 end Bit
 
 namespace Test
-variable {«P»} (h : Test «w» «S» «k» «P»)
+variable {«P»}
+  (h : Test «w» «S» «k» «P»)
 include h in
 theorem mono {k' } (hk : «k» ≤ k') : Test «w» «S» k' «P» := Bit.mono h hk
 theorem const p : Test «w» «S» «k» k p := Bit.const _
@@ -274,7 +275,7 @@ theorem Bit.test {b } : Bit «w» «S» «k» b → Test «w» «S» «k» (b ·
   simp
 namespace Digits
 variable {x}
-variable (h : Digits «w» «S» «k» x)
+  (h : Digits «w» «S» «k» x)
 include h in
 theorem mono {k' } (hk : «k» ≤ k') : Digits «w» «S» k' x := ν i h i |>.mono hk
 include h in
@@ -288,7 +289,7 @@ end Digits
 
 namespace Codec.Easy
 variable {c : Codec α} {x}
-variable (h : c.Easy «w» «S» «k» x)
+  (h : c.Easy «w» «S» «k» x)
 include h in
 theorem mono {k' } (hk : «k» ≤ k') : c.Easy «w» «S» k' x := ν i h i |>.mono hk
 include h in
@@ -305,7 +306,8 @@ end Codec.Easy
 theorem Codec.Easy.id (c : Codec α) : c.Easy «w» c.src «k» id := Bit.src c
 
 namespace Codec.Fast
-variable {c : Codec α} (h : c.Fast «w» «k»)
+variable {c : Codec α}
+  (h : c.Fast «w» «k»)
 include h
 theorem mono {k' } (hk : «k» ≤ k') : c.Fast «w» k' :=
   mk F h.len_le.trans hk h.test.mono hk

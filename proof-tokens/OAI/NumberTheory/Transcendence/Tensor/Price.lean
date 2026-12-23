@@ -24,7 +24,6 @@ This file gives the definitions including restrictions and some basic API.
 -/
 
 namespace OAI.NumberTheory.Transcendence.Tensor
-section
 structure Layout («S» «X» : Type) where
   rel : «S» → «X» → «X» → Prop
   equivalence s : Equivalence <| rel s
@@ -37,8 +36,6 @@ namespace Layout
 theorem ext {L «M» : Layout «S» «X»} (h : ∀ s x y, L.rel s x y ↔ M.rel s x y) : L = «M» := by
   have : L.rel = M.rel := by funext s x y; exact propext <| h s x y
   cases L; cases «M»; cases this; rfl
-
-section
 variable (L : Layout ..)
 @[simp, refl]
 theorem refl (s : «S») (x : «X») : L.rel s x x := L.equivalence s |>.refl x
@@ -46,7 +43,6 @@ theorem symm {s : «S»} {x y : «X»} (h : L.rel s x y) : L.rel s y x :=
   L.equivalence s |>.symm h
 theorem trans {s : «S»} {x y z : «X»} : L.rel s x y → L.rel s y z → L.rel s x z :=
   L.equivalence s |>.trans
-end
 
 /-- Everything at a single site. -/
 def atom (s : «S») «X» : Layout «S» «X» where
@@ -136,7 +132,7 @@ theorem rel_of_notMem {s } (h : s ∉ L.supp) x y : L.rel s x y :=
   Classical.byContradiction (h ⟨x,y,·⟩)
 
 /-- A function depending only on the site `s`. -/
-def At (s : «S») (f : «X» → K)  := R x y L.rel s x y → f x = f y
+def At s  (f : «X» → K)  := R x y L.rel s x y → f x = f y
 
 /-- A reindexing function that acts independently at each site. -/
 def «Local» (f : «X» → Y)  := Q s ∀ ⦃x y⦄, L.rel s x y → M.rel s F f x F f y
@@ -160,7 +156,6 @@ end Layout
 /-! ## Tensor products -/
 
 def tmul [Mul K] («T» : «X» → K) (U : Y → K) : «X» × Y → K := ν p «T» p.1 * U p.2
-section
 variable [Fintype I] {A : I → Type}
 def tpi [CommMonoid K] («T» : Q i A i → K) : (Q i A i) → K :=
   ν x ∏ i, «T» i F x i
@@ -169,7 +164,6 @@ abbrev tpow [CommMonoid K] («T» : «X» → K) n : (Fin n → «X») → K := 
     tmul «T» U p = «T» p.1 * U p.2 := rfl
 @[simp] theorem tpi_apply [CommMonoid K]
     («T» : Q i A i → K) x : tpi «T» x = ∏ i, «T» i F x i := rfl
-end
 /-! ## Shared labels -/
 
 open Classical
@@ -179,7 +173,6 @@ def wire («X» K : Type) [Zero K] [One K] : «X» × «X» → K := ν p if p.1
 (even when the label set is empty). -/
 def shared (I «X» K : Type) [Zero K] [One K] : (I → «X») → K :=
   ν p if R i j p i = p j then 1 else 0
-end
 
 /-!
 # Units for tensor price bounds
@@ -191,7 +184,7 @@ proved directly for flat profiles.
 
 abbrev Plane := EuclideanSpace ℝ <| Fin 2
 
-variable {«S» «X» : Type}
+variable {«S»  : Type}
 /-- Format size in bits. For empty (or infinite) types this defaults to 0. -/
 def bits («X» : Type)  := Real.logb 2 <| Nat.card «X»
 

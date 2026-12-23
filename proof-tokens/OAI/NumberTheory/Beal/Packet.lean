@@ -4,7 +4,7 @@ import OAI.NumberTheory.ABC.LogRootDiscriminant
 import OAI.NumberTheory.Beal.Angle
 noncomputable section
 open NumberField
-open scoped Matrix BigOperators
+  Matrix BigOperators
 namespace OAI.NumberTheory.Beal
 open WindowPrice Cone
 namespace Angle
@@ -56,7 +56,7 @@ namespace Leaf
 variable [NumberField K] («R» : Leaf K q)
 /-- Width (Ω in planning). -/
 def width  := Real.log F Fintype.card R.α / M q G Module.finrank ℚ K
-def Shaped (ε : ℝ)  :=
+def Shaped ε   :=
   Real.log (1 + 𝔼 i, 𝔼 σ : K →+* ℂ, 𝔼 x, ‖σ <| R.sig x i‖ ^ 2) / 2 ≤
     R.width + OAI.NumberTheory.ABC.logRootDiscriminant K / 2 - Real.log
       M M 2 Real.pi F Real.exp 1 / 2 + ε
@@ -64,7 +64,6 @@ end Leaf
 
 namespace Stage
 variable («S» : Stage K q)
-section
 variable (x y : Fin q → 𝓞 K)
 /-- Twisted cyclic convolution. -/
 def mul («k» : Fin q)  :=
@@ -73,7 +72,6 @@ def mul («k» : Fin q)  :=
 
 /-- Bilinear gate. -/
 def gate : Fin q → 𝓞 K := S.mul (S.M *ᵥ x) <| S.M *ᵥ y
-end
 
 /-- Size tolerance `c` for this gate and alphabet. -/
 structure Tame [NumberField K] («R» : Leaf K q) c  where
@@ -88,16 +86,16 @@ abbrev Assign := Q a Bool → V P.leaf a α
 /-- Independent variables. -/
 def env [Finite A] : Env P.Assign := .pi ν a .pi ν b .atom F P.angle.side b _
 section
-variable (a : A)
-def sig (b : Bool) (i : Fin q) (x : P.Assign)  := P.leaf a |>.sig G x a b i
+variable (a )
+def sig b i  (x : P.Assign)  := P.leaf a |>.sig G x a b i
 
 /-- Output. -/
-def out (i : Fin q) (x : P.Assign)  :=
+def out i  (x : P.Assign)  :=
   P.stage.gate F V P.leaf a sig G x a false F V P.leaf a sig G x a true i
 end
 
 /-- Linear combination of outputs. -/
-def row [Fintype A] («u» : A → 𝓞 K) (i : Fin q) (x : P.Assign)  := S a «u» a * P.out a i x
+def row [Fintype A] («u» : A → 𝓞 K) i x   := S a «u» a * P.out a i x
 
 section
 variable [Finite A]
@@ -111,30 +109,25 @@ end
 
 theorem typed_row [Fintype A] «u» i : P.env.Typed P.angle.all <| P.row «u» i :=
   P.typed _
-
 variable [NumberField K] [Fintype A]
-section
-variable (a : A) (s : Slot K)
-def markerWin (b : Bool) (i : Fin q)  :=
+variable (a ) (s : Slot K)
+def markerWin b i   :=
   Win.marker _ (ν x s.σ⁻¹ • P.sig ..)
     <| P.typed_sig a b i |>.post _
 
 /-- Mark one slot on both leaves. -/
-def marker (h : ℝ)  :=
+def marker h   :=
   S b S i Test.win (P.markerWin a s b i) F P.angle.leaf s.band h
-end
 
 /-- Mark slots on the packet leaves. -/
-def markers (s : A → Multiset F Slot K) (h : ℝ)  :=
+def markers (s : A → Multiset F Slot K) h   :=
   S a (s a |>.map (P.marker a · h)).sum
-section
-variable («u» : A → 𝓞 K)
+variable («u» )
 def rowTap (i : Fin q) (m : ℕ) : Tap K P.env :=
   .«mk» P.angle.cut _ G P.typed_row «u» i m
 
 /-- Tap all batch coordinates of the row, exactly or modulo `m`. -/
-def tap (h : ℝ) (m  := 0)  := S i Test.tap W P.rowTap «u» i m h
-end
+def tap h  (m  := 0)  := S i Test.tap W P.rowTap «u» i m h
 
 /-- Array of taps after taking linear combinations. -/
 def taps («B» : Matrix A A <| 𝓞 K) (h : A → ℝ) (m  := 0)  := S a P.tap F «B» a F h a m

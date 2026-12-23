@@ -5,8 +5,6 @@ import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Expansion
 /-!
 # Pushforward and expansion identities
 -/
-
-open OAI.NumberTheory.Transcendence.Tensor
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.View
 variable {«S» «X»}
 theorem Separates.injective {«V» : View «S» «X»} : V.Separates → Function.Injective V.encode :=

@@ -3,7 +3,7 @@ import OAI.NumberTheory.Beal.PrimeEstimate.Contour
 
 /-! # Desmoothing and removing prime powers -/
 
-open Real Filter Chebyshev MeasureTheory
+open Real Filter Chebyshev 
 namespace OAI.NumberTheory.Beal.PrimeEstimate
 variable {L x}
 
@@ -13,7 +13,7 @@ lemma desmooth {d «B»}: OVal d → (Local t G Set.Icc C x d B x d |smooth t| �
   by
   have auxLemma {s t } (h : s ≤ t) : error s ≤ error t + C t s*exp t
   unfold error
-  have he : u C s t*exp t ≤ exp s
+  have : u C s t*exp t ≤ exp s
   apply (mul_le_mul_of_nonneg_right F add_one_le_exp _ <| by positivity).trans
   grind [exp_add, sub_add_cancel]
   linarith [psi_mono <| exp_le_exp.mpr h]
@@ -44,8 +44,8 @@ section
 variable (h : Large L) (hx : x = 10^12 * L^2)
 include h hx
 lemma psi_estimate : |error x| ≤ 3 * exp C x M 2 L := by
-  have hL := h.one
-  have hd : exp (-3*L) ≤ 1
+  have := h.one
+  have : exp (-3*L) ≤ 1
   apply exp_le_one_iff.mpr
   linarith
   apply desmooth F exp_pos _ .. |>.trans
@@ -57,14 +57,14 @@ lemma psi_estimate : |error x| ≤ 3 * exp C x M 2 L := by
   linarith
 
 lemma theta_estimate : |θ F exp x - exp x| ≤ exp C x L := by
-  have hL := h.one
+  have := h.one
   have hz := abs_psi_sub_theta_le_sqrt_mul_log <| one_le_exp <| by nlinarith
   let localVal' := exp x
   rw [(by
     rw [sqrt_eq_rpow,rpow_def_of_pos <| exp_pos x,log_exp]
     ring_nf : √localVal' = exp cap x 2),log_exp,mul_right_comm] at hz
   let localVal := x-2*L
-  have hz' : |ψ localVal' - θ localVal'| ≤ exp localVal
+  have : |ψ localVal' - θ localVal'| ≤ exp localVal
   apply (hz.trans <| mul_le_mul_of_nonneg_right
     (show 2*x ≤ exp L by nlinarith [h.big]) <| by positivity).trans
   rw [← exp_add, exp_le_exp]
@@ -94,10 +94,10 @@ lemma th_mono : Monotone th :=
   intro _ _ h
   rw [th_eq, th_eq]; gcongr
 theorem pnt : E c OVal c ∧ tail x atTop |th x - exp x| ≤ exp (x - c * √x) := by
-  have hc : T 0 ℝ < 1/10^6
+  have : T 0 ℝ < 1/10^6
   norm_num
-  refine receipt _ hc J
-  filter_upwards [tendsto_sqrt_atTop.const_mul_atTop hc |>.eventually eventually_large,
+  refine receipt _ this J
+  filter_upwards [tendsto_sqrt_atTop.const_mul_atTop this |>.eventually eventually_large,
     eventually_ge_atTop 0] with x h hx
   rw [th_eq]
   grind [theta_estimate]

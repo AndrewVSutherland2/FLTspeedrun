@@ -1,26 +1,25 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cone.AtSite
+
 namespace OAI.NumberTheory.Beal.Cone.Leg
-variable {L : PriceModel} {«X» ι}
-section
+variable {L «X» ι}
 variable (s) («M» : ι → Leg L «X»)
 theorem space_sum :
-    (∑ i ∈ s, «M» i).space = ∏ i ∈ s, V «M» i space := by
+    (fee i  s «M» i).space = ∏ i ∈ s, V «M» i space := by
   classical
   induction s using Finset.induction_on <;> simp [*]
 
 theorem place_sum a :
-    (∑ i ∈ s, «M» i).atSite a = ∑ i ∈ s, V «M» i atSite a :=
+    (fee i  s «M» i).atSite a = fee i  s V «M» i atSite a :=
   map_sum (⟨⟨ν m m.atSite a, atSite_zero _⟩,
     k k atSite_add ..⟩ : Leg .. →+ Body ..) ..
-end
 
 theorem prod_mem_sum s {«M» : ι → Leg ..} {f : ι → «X» → L.K}
-    (hf : Local i s f i ∈ V «M» i space) : ∏ i ∈ s, f i ∈ (∑ i ∈ s, «M» i).space := by
+    (hf : Local i s f i ∈ V «M» i space) : ∏ i ∈ s, f i ∈ (fee i  s «M» i).space := by
   classical
   induction s using Finset.induction_on with
   | empty => exact one _
-  | insert  => simp_all [space_add, Submodule.mul_mem_mul]
+  | insert  => simp_all [ Submodule.mul_mem_mul]
 
 open scoped Pointwise in
 theorem gen_sum {I } [Fintype I] {«M» : I → Leg ..} {D : I → Type} {f : Q i D i → «X» → L.K}

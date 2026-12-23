@@ -5,16 +5,16 @@ open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
 section
-variable {n : ℕ} {«F» : Type*} [NonUnitalNonAssocSemiring «F»]
+variable {n } {«F» : Type*} [NonUnitalNonAssocSemiring «F»]
 /-- Coefficients of the product of the two short polynomials. -/
 def coeff (x : Bool × Fin n → «F») («k» : ℕ)  :=
   ∑ i : Fin n, ∑ j : Fin n,
     if i + j = «k» then x (false,i) * x (true,j) else 0
 
-lemma map_coeff {F' : Type*} [NonUnitalNonAssocSemiring F']
+lemma map_coeff {F' } [NonUnitalNonAssocSemiring F']
     {«G» } [FunLike «G» ..] [AddMonoidHomClass «G» ..] [MulHomClass «G» «F» F']
     (f : «G») (x : Bool × Fin n → «F») «k» : f G coeff x «k» = coeff (f <| x ·) «k» := by
-  simp [coeff, map_sum, apply_ite, map_mul, map_zero]
+  simp [coeff,  apply_ite]
 end
 
 section
@@ -25,7 +25,7 @@ abbrev env (g : Angle) n «R» : Env <| Bool × Fin n → «R» :=
 lemma typed {g n «R» Y } (f : (Bool × Fin n → «R») → Y) :
     env g .. |>.Typed g.all f := names _ _ he congrArg f <| funext ν i he i <| g.side_le i.1
 
-variable {ι : Type} {«u» : Ultrafilter ι}
+variable {ι } {«u» : Ultrafilter ι}
 /-- Read probe on each output coordinate. -/
 def outputs {L : Series «u»} g n {«R» }
     [Q i CommRing <| «R» i] [Q i Finite <| «R» i]
@@ -46,7 +46,7 @@ end
 
 open Cone ProbeCalculus Filter
 section
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
+variable {ι } {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
   (g : Angle) (n : ℕ) {«R» : ι → Type} [ΣK i CommRing «R»] [ΣK i Finite «R»]
 abbrev envs g n («R» : ι → Type) := (env g n <| «R» ·)
 abbrev Sides (L: Series «u») (g: Angle) («R»: ι → Type) [Q i CommRing <| «R» i] [Q i Finite
@@ -99,7 +99,7 @@ lemma assigns_iff :
 
 lemma outputs_sup : outputs g n («P» ⊔ «Q») = outputs g n «P» ⊔ outputs g n «Q» := by
   apply Read.ext
-  simp_all [World.sees_sup, sees_outputs, true_and, World.has_sup, forall_and]
+  simp_all [ sees_outputs, forall_and]
 
 lemma outputs_le : «P» ≤ «Q» → outputs g n «P» ≤ outputs g n «Q» := by
   intro h
@@ -107,9 +107,9 @@ lemma outputs_le : «P» ≤ «Q» → outputs g n «P» ≤ outputs g n «Q» :
 
 lemma outputs_cost_le («P» «Q» : Probe L g.all «R») :
     (outputs g n «P»).cost ≤ (outputs g n «Q»).cost + C M 2 n  1 • P.defect «Q» := by
-  have h : outputs .. |>.UB Res outputs <| ∑ _ : Fin <| 2*n-1, P.defect «Q» :=
+  have : outputs .. |>.UB Res outputs <| ∑ _ : Fin <| 2*n-1, P.defect «Q» :=
     Read.ub_finset_sup μ «k» _ Probe.read_ub F typed_output «k» ..
-  simpa using h.cost
+  simpa using this.cost
 
 lemma inputs_tap_zero g n :
     inputs g n (k Probe.tap 0 : Sides L g «R») = ⊥ := by
@@ -156,7 +156,7 @@ lemma has_coeff (h : R i j W.Has «P» <| get «W» x (false,i) * get «W» x (t
     W.Has «P» <| prodCoeff «W» x «k» := by
   rw [← sub_zero <| prodCoeff «W» x «k», ← (by
     funext
-    simp [prodCoeff, coeff] : prodCoeff «W» 0 «k» = 0)]
+    simp [ coeff] : prodCoeff «W» 0 «k» = 0)]
   apply has_coeff_diff
   intro i j
   change W.Has «P» <| _ - 0 * 0
@@ -171,15 +171,13 @@ lemma outputs_le_inputs A (h : ∀ («W» : World L) x y,
 
 end
 
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»}
+variable {ι «u» } {L : Series «u»}
   {g : Angle} {«R» «S» : ι → Type} [ΣK i CommRing «R»] [ΣK i Finite «R»]
-variable [ΣK i CommRing «S»] [ΣK i Finite «S»]
-section
+  [ΣK i CommRing «S»] [ΣK i Finite «S»]
 variable («W» : World L)
 abbrev Base «J» x := W.Has (Probe.tap 0 : Probe L «J» «R») x
 abbrev labelAll {n } : (Q i «S» i → «R» i) → Vector «W» n «S» → Vector «W» n «R» :=
   fun label y z «w» i => label z <| y z «w» i
-end
 structure Twin n (A : Sides L g «R») («B» : Sides L g «S»)
     («P» : Probe L g.all «R») («Q» : Probe L g.all «S») (label : Q i «S» i → «R» i)  where
   match_cap b : V A b defect F Probe.tap 0 ≤ V «B» b defect F Probe.tap 0
@@ -193,15 +191,14 @@ structure Twin n (A : Sides L g «R») («B» : Sides L g «S»)
     W.Has «P» W prodCoeff «W» W labelAll «W» label y «k»
 
 namespace Twin
-variable {n : ℕ} {A : Sides L g «R»} {«B» : Sides L g «S»}
-  {«P»: Probe L g.all «R»} {«Q»: Probe L g.all «S»} {label: Q i «S» i → «R» i}
+variable {n A } {«B» «P»} {«Q»: Probe L g.all «S»} {label: Q i «S» i → «R» i}
       (h: Twin n A «B» «P» «Q» label)
 include h
 
 theorem compare : (outputs g n «P»).cost ≤ (outputs g n «Q»).cost := by
   let localVal := inputs g n A
   let localVal' := outputs g n «P»
-  have auxLemma {«W» } {x : Vector ..} {y : Vector «W» ..} : W.Assigns W envs g n «R» x → W.Sees
+  have auxLemma {«W» } {x } {y : Vector «W» ..} : W.Assigns W envs g n «R» x → W.Sees
     W outputs g n «Q» y → G W.Sees localVal C x W labelAll «W» label y → W.Sees
     localVal' x
   intro hx hy he
@@ -211,9 +208,9 @@ theorem compare : (outputs g n «P»).cost ≤ (outputs g n «Q»).cost := by
   apply World.Has.add _ <| h.descend «W» y «k» hy.assigns <| sees_outputs.mp hy |>.2 «k»
   apply has_coeff_diff ..
   intro i j
-  have hid (a b c d : W.Val «R») : a*b-c*d = C a c*b+C b d*c
+  have (a b c d : W.Val «R») : a*b-c*d = C a c*b+C b d*c
   ring
-  rw [hid]
+  rw [this]
   exact (h.mul «W» false _ _ F H (false,i) <| assigns_iff.mp hx (true,j)).add
     <| h.mul «W» true _ _ F H (true,j) <| by
       obtain ⟨ht,ha⟩ := World.has_tap.mp G assigns_iff.mp hy.assigns (false,i)
@@ -243,9 +240,9 @@ theorem compare : (outputs g n «P»).cost ≤ (outputs g n «Q»).cost := by
       sees_inputs.mp (World.sees_comap hf |>.mp (World.sees_sup.mp he).1 |>.2) |>.2 i :
           (inputs ..).right «X» ≤ D ⊔ Q' ⊔ (inputs
         ..).left Y) |>.trans <| (by
-    have hLocal : localVal |>.UB ⊥ localVal.cost
+    have : localVal |>.UB ⊥ localVal.cost
     rw [inputs_cost, ← inputs_tap_zero ..]
     exact Read.ub_finset_sup μ i _ Probe.read_ub F typed_input i ..
-    simpa  [Read.comap_bot hf] using hLocal.comap hf : D.UB ..).bound Q' |>.trans J
+    simpa  [Read.comap_bot hf] using this.comap hf : D.UB ..).bound Q' |>.trans J
   rw [bot_sup_eq, Read.cost_right .., inputs_cost, inputs_cost]
   exact add_le_add le_rfl <| Finset.sum_le_sum k k h.match_cap _

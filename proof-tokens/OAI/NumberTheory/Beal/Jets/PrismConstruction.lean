@@ -6,28 +6,28 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open NumberField
 namespace Fontaine
-variable {p : Nat.Primes} («F» : Fontaine p)
-variable {K} [Field K] [NumberField K] [IsGalois ℚ K]
-def eta (s : ℕ)  := F.factor K s |>.choose
+variable {p } («F» : Fontaine p)
+  {K} [Field K] [NumberField K] [IsGalois ℚ K]
+def eta s   := F.factor K s |>.choose
 
 variable (K) in
-lemma xi_eq s : F.xi K s = ∏ σ, F.eta s σ := (F.factor ..).choose_spec.1
+lemma xi_eq s : F.xi K s = ∏ σ, F.eta s σ := F.factor ..|>.choose_spec.1
 lemma eta_dvd s σ : F.eta s σ ∣ F.xi K s := by
   simp_all [F.xi_eq, Finset.dvd_prod_of_mem]
 
 section
 variable (s) (σ : Branch p K)
-lemma ev_eta : F.ev s σ G F.eta s σ = 0 := (F.factor ..).choose_spec.2 σ
+lemma ev_eta : F.ev s σ G F.eta s σ = 0 := F.factor ..|>.choose_spec.2 σ
 lemma kernel x : F.ev s σ x = 0 ↔ F.eta s σ ∣ x := by
   classical
   constructor
   intro
-  let c := ∏ τ ∈ Finset.univ.erase σ, F.eta s τ
-  have hc : F.xi K s = F.eta s σ * c
-  simpa  [F.xi_eq] using (Finset.mul_prod_erase _ _ <| Finset.mem_univ σ).symm
+  let := ∏ τ ∈ Finset.univ.erase σ, F.eta s τ
+  have hc : F.xi K s = F.eta s σ * this
+  simpa  [F.xi_eq] using (P Finset.mul_prod_erase <| Finset.mem_univ σ).symm
   have reg := F.xi_regular K s
   rw [hc, mul_mem_nonZeroDivisors] at reg
-  have h τ : F.ev s τ M x c = 0
+  have h τ : F.ev s τ M x this = 0
   simp
   by_cases h : τ = σ
   apply Or.inl
@@ -51,7 +51,7 @@ lemma ev_eta_ne {s t} {σ τ : Branch p K} : (s,σ) ≠ (t,τ) → F.ev s σ G F
   by_cases hs : s = t
   subst t
   refine hne <| Prod.ext rfl <| branch_ext ν x sub_eq_zero.mp J
-  simpa only [ F.ev_test s] using vanish <| F.test_dvd ..
+  simpa  [ F.ev_test s] using vanish <| F.test_dvd ..
   have := vanish <| F.eta_dvd ..
   rw [xi, F.ev_incl] at this
   exact F.atShift_ξ_ne hs this
@@ -63,26 +63,26 @@ lemma contact_unram (hd : ‖(discr K : ℂ_[p])‖ = 1)
   intro h
   refine hne <| unram_ext hd ν x J
   rw [← F.ev_test s]
-  exact lt_of_le_of_lt W F.norm_ev_le_of_dvd _ _ Res F.test_dvd h
+  exact lt_of_le_of_lt F P F.norm_ev_le_of_dvd Res F.test_dvd h
 
 /-! ## First-order formula -/
 
-open DualNumber TrivSqZeroExt
+open  TrivSqZeroExt
 omit [NumberField K] [IsGalois ℚ K] in
 def dualEv : ℕ → Branch p K → F.R K →+* DualNumber ℂ_[p] :=
   μ s σ Over.pair F F.dual.comp V F.frob s toRingHom
     <| algebraMap ℂ_[p] _ |>.comp <| restriction σ
 
 section
-omit [NumberField K] [IsGalois ℚ K]
+omit [NumberField K] 
 variable (s σ)
 lemma dualEv_incl x :
     F.dualEv s σ G F.incl K x = F.dual G F.frob s x := Over.pair_l ..
 lemma dualEv_const x :
     F.dualEv s σ G F.const K x = mk F σ x 0 := Over.pair_r ..
 lemma fst_dualEv s (σ : Branch p K) x : fst W F.dualEv s σ x = F.ev s σ x := by
-  let localVal := ℂ_[p]
-  let r := fstHom localVal localVal localVal |>.toRingHom
+  let := ℂ_[p]
+  let r := fstHom this this this |>.toRingHom
   exact RingHom.congr_fun (by
     apply F.pair_ext <;> intro
     rw [RingHom.comp_apply, dualEv_incl, ev_incl]
@@ -106,7 +106,7 @@ lemma dualSq s (σ : Branch p K) x : F.dualEv s σ x = 0 → F.eta s σ ^ 2 ∣ 
   obtain ⟨y,rfl⟩ := F.kernel s σ x |>.mp <| by rw [← fst_dualEv, h]; rfl
   obtain ⟨z,hz⟩ := F.eta_dvd s σ
   have : snd W F.dualEv s σ M G F.xi K s y = 0
-  simp [hz, mul_right_comm, map_mul, h, zero_mul]
+  simp [hz, mul_right_comm,  h]
   rw [map_mul, DualNumber.snd_mul, dualEv_xi, fst_dualEv] at this
   rw [sq]
   exact mul_dvd_mul_left _ <| F.kernel .. |>.mp <| by simpa
@@ -144,7 +144,7 @@ def prism : Prism p K := ⟨_,
         simp
         apply TrivSqZeroExt.ext <;>
         simp only [fst_sub, snd_sub, fst_add, snd_add, fst_mul, DualNumber.snd_mul] <;>
-        simp [dualEv_teich _ _ _ hz, dualEv_teich _ _ _ hx, dualEv_teich _ _ _ h,
+        simp [P dualEv_teich _ hz, P dualEv_teich _ hx, P dualEv_teich _ h,
         dualEv_const, dualEv_xi, he] <;> ring,
     ν s by
       let «T» (σ : Branch p K) := Finset.univ.filter (· < σ)
@@ -180,14 +180,14 @@ def prism : Prism p K := ⟨_,
       intro h
       exact hne <| unram_ext hd <| (by
         intro
-        simpa [ F.ev_succ_test s] using lt_of_le_of_lt W F.norm_ev_le_of_dvd _ _ Res F.test_dvd h :
+        simpa [ F.ev_succ_test s] using lt_of_le_of_lt F P F.norm_ev_le_of_dvd Res F.test_dvd h :
           Match ..).overlap hm
-      simpa [← F.norm_ev_xi_succ s τ] using F.norm_ev_le_of_dvd _ _ <| F.eta_dvd ..⟩
+      simpa [← F.norm_ev_xi_succ s τ] using P F.norm_ev_le_of_dvd <| F.eta_dvd ..⟩
 
 lemma lifts : F.prism K |>.Lifts where
   lift m A «B» _ _ hp c o f := by
     obtain ⟨g,hg⟩ := F.lift m hp c
-    use Over.pair F f.comp g o, Over.pair_r _ _
+    use Over.pair F f.comp g o, P Over.pair_r
     rintro _ ⟨y,hy,rfl⟩
     obtain ⟨z,hz,hθ⟩ := hg y hy
     use z, Over.pair_l .. |>.trans <| congrArg f hz, ν σ F.ev_incl .. |>.trans J

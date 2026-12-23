@@ -8,7 +8,6 @@ Port of `OAI/LinearAlgebra/SpectralBooks/GaussianAbsolute.lean` (November
 release of OpenAI; Apache License 2.0; see LICENSE). Changed for this
 library including module mode and namespace.
 -/
-
 namespace OAI.NumberTheory.Transcendence
 open MeasureTheory ProbabilityTheory Real Set
 /-- The Gaussian normalization used for the mean width gives a segment of length two
@@ -25,6 +24,6 @@ theorem normalized_integral_abs_gaussianReal :
     simpa   using h : ∫ x  in Ioi 0, x * exp (-cap 1 2 * x ^ 2) = 1), mul_one] using h using 1
   congr
   ext
-  simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero, smul_eq_mul]
+  simp only [gaussianPDFReal, NNReal.coe_one, mul_one,  smul_eq_mul]
   rw [ mul_assoc, ← mul_assoc, mul_inv_cancel₀ <| by positivity]
   grind

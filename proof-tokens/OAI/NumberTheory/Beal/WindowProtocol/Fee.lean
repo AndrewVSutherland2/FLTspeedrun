@@ -1,5 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Sensor.Multiplexing
+
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux
 open Cone Sensor OAI.NumberTheory.Transcendence.Arith

@@ -10,12 +10,10 @@ Authors: Michael Stoll
 import OAI.NumberTheory.Beal.WindowPrice.Recession
 import OAI.NumberTheory.Beal.Segre.Thermal
 import OAI.NumberTheory.Transcendence.Arith.Place.Below
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.Segre
-open NumberField OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Degree WindowPrice Filter
-  Real
+open  OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Degree WindowPrice 
 variable (K) [Field K] [NumberField K]
-section
 variable («F») [Field «F»] [Finite «F»]
 
 lemma standard {ι } {«u» : Ultrafilter ι} L g n t :
@@ -26,7 +24,7 @@ lemma standard {ι } {«u» : Ultrafilter ι} L g n t :
       _ <| ∑ _ : Fin <| 2*n-1, P.defect _).cost
   unfold «P» Probe.mask at hc
   rw [Finset.sup_bot, Read.cost_bot, zero_add,
-    ← Probe.focus_tap 0 g.mid_le, Probe.defect_focus _ _ _ g.mid_le,
+    ← Probe.focus_tap 0 g.mid_le, P Probe.defect_focus _ g.mid_le,
     Probe.defect_tap, Asymptotic.mk_const, ← map_sum] at hc
   exact Asymptotic.const_st_of_nonneg F Read.cost_nonneg _ hc
 
@@ -46,9 +44,9 @@ lemma test p [Fact p.Prime] [CharP «F» p] g n t :
   exact one_lt_pow₀ (Fact.out (p := p.Prime)).one_lt Module.finrank_pos.ne'
   let i : ZMod p →+* ModO K p := ZMod.castHom w ringChar.dvd ModO.cast_self _ _
   let := ZMod.castHom F dvd_refl p «F» |>.toAlgebra
-  let b := Module.finBasis F ZMod p «F»
-  exact ⟨_, AddMonoidHom.pi ν j i.toAddMonoidHom.comp V b.coord j toAddMonoidHom,
-    names _ _ h b.equivFun.injective <| funext (i.injective <| congrFun h ·)⟩
+  let := Module.finBasis F ZMod p «F»
+  exact ⟨_, AddMonoidHom.pi ν j i.toAddMonoidHom.comp V this.coord j toAddMonoidHom,
+    names _ _ h this.equivFun.injective <| funext (i.injective <| congrFun h ·)⟩
   choose lift hl using modO_surjective (K := K)
   let g i a := lift <| e a i
   let τ i : Tap .. := ⟨c, g i ∘ f, hf.post _, p⟩
@@ -67,7 +65,7 @@ lemma test p [Fact p.Prime] [CharP «F» p] g n t :
   have hg i : ∀ᶠ _ : Z.ι in Z.U, A.Typed c.I ν y e _ i :=
     .of_forall k hf.post (e · i)
   rw [World.sees_finset_sup, World.sees_read <| .of_forall k hf]
-  simp only [World.sees_read <| hg _, hx, true_and, Finset.mem_univ, forall_true_left]
+  simp  [World.sees_read <| hg _, hx,  Finset.mem_univ]
   apply World.has_mask_pi c.le _ |>.symm.trans
   use World.has_mask_of_injective c.le _ <| .of_forall k he, ν h h.mask_map c.le _
   choose τ ht hr using fun «k» : Fin _ =>
@@ -78,7 +76,6 @@ lemma test p [Fact p.Prime] [CharP «F» p] g n t :
   simp
   simp_rw [hr]
   exact standard ..
-end
 
 variable {K} in
 /-- Finite-field Segre saturation for any lab whose bill agrees with

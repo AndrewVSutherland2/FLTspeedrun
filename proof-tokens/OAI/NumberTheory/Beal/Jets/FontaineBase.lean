@@ -30,7 +30,7 @@ structure Fontaine (p : Nat.Primes) where
 namespace Fontaine
 attribute [instance] ring domain
 variable {p} («F» : Fontaine p)
-def T_zero_of {x} (h : x ∈ F.T) (hx : F.θ x = 0) :=
+def T_zero_of {x} h  (hx : F.θ x = 0) :=
   zero_dvd_iff.mp <| F.T_dvd F.T_zero h <| by simp_all
 @[simp] lemma bracket_zero : F.bracket 0 = 0 :=
   F.T_zero_of F F.bracket_mem _ <| F.bracket_spec <| by simp
@@ -40,8 +40,6 @@ lemma norm_atShift_le s x : ‖F.atShift s x‖ ≤ 1 := F.norm_le _
 lemma unit_atShift {s x} : ‖F.atShift s x‖ = 1 → IsUnit x := by
   intro h
   simpa using F.unit h |>.map V F.frob s symm
-
-section
 variable (s) {x}
 lemma atShift_T : x ∈ F.T → F.atShift s x = F.θ x ^ p.val ^ s := by
   intro hx
@@ -64,8 +62,7 @@ lemma br_spec : ‖x‖ ≤ 1 → F.atShift s G F.br s x = x := by
 
 lemma br_succ : ‖x‖ ≤ 1 → F.atShift u s G F.br s x = x ^ p.val := by
   intro hx
-  rw [F.atShift_add_T _ _ <| F.br_mem .., F.br_spec _ hx, pow_one]
-end
+  rw [P F.atShift_add_T <| F.br_mem .., F.br_spec _ hx, pow_one]
 
 def param := p.val - F.bracket p.val
 @[simp] lemma θ_param : F.θ F.param = 0 := by
@@ -75,9 +72,9 @@ def ξ s := p.val - F.br s p.val
 @[simp] lemma frob_ξ s : F.frob s F F.ξ s = F.param := by simp [ξ, param]
 lemma dvd_of_atShift {s x} : F.atShift s x = 0 → F.ξ s ∣ x := by
   intro hx
-  have h : F.param ∣ F.frob s x := F.ker _ hx
-  rw [← F.frob_ξ s] at h
-  simpa only [RingEquiv.symm_apply_apply] using map_dvd V F.frob s symm h
+  have : F.param ∣ F.frob s x := F.ker _ hx
+  rw [← F.frob_ξ s] at this
+  simpa only [RingEquiv.symm_apply_apply] using map_dvd V F.frob s symm this
 
 lemma norm_sub_of_lt {x y : ℂ_[p]} : ‖y‖ < ‖x‖ → ‖x-y‖ = ‖x‖ := by
   intro h
@@ -104,14 +101,14 @@ lemma atShift_ξ_ne {s t} : t ≠ s → F.atShift t F F.ξ s ≠ 0 := by
   rw [ξ, map_sub, map_natCast, sub_ne_zero, ne_comm]
   intro ht
   have hs := F.br_spec s X norm_p_lt_one p _ le
-  have H {x} (hx : x ∈ F.T) {i j} (h : i < j)
+  have {x} hx  {i j} (h : i < j)
       (hi : F.atShift i x = p.val) (hj : F.atShift j x = p.val) : False
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le h.le
-  rw [F.atShift_add_T _ _ hx, hi] at hj
+  rw [P F.atShift_add_T hx, hi] at hj
   exact (normP_pow_lt <| one_lt_pow₀ p.prop.one_lt <| by omega).ne <| congrArg norm hj
   rcases hne.lt_or_gt with h|h
-  exact H Res F.br_mem h ht hs
-  exact H Res F.br_mem h hs ht
+  exact this Res F.br_mem h ht hs
+  exact this Res F.br_mem h hs ht
 
 lemma ξ_ne s : F.ξ s ≠ 0 := by
   intro

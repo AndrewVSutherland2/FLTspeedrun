@@ -5,9 +5,7 @@ import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
 
 Part of the shifted crossing proof.
 -/
-
-namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
-section -- Fermion/WickFields
+namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion -- Fermion/WickFields
 /-! # Normal-ordered fields and single contractions
 
 The creator and annihilator parts of each field take values in an associative
@@ -39,13 +37,11 @@ theorem contractions_cons x f r :
   congr 1
   apply Finset.sum_congr rfl
   intro j _
-  have hlen : u V r.eraseIdx j.val length = r.length
+  have : u V r.eraseIdx j.val length = r.length
   grind
-  have hsign : (-1) ^ r.length = -(-1 : «k») ^ V r.eraseIdx j.val length
+  have : (-1) ^ r.length = -(-1 : «k») ^ V r.eraseIdx j.val length
   grind
   simp_all [pow_succ, smul_add, smul_smul, mul_comm, mul_left_comm]
-
-end
 
 section -- Fermion/WickOrder
 /-! # Partial matchings in the product of two normal-ordered fermion words
@@ -94,7 +90,7 @@ theorem residual_sign {«k» } [CommRing «k»] (l r : List α) (p : Matching l 
     simpa [residual] using
       by grind
     rw [residual]
-    have hlen : u V r.eraseIdx j.val length = r.length
+    have : u V r.eraseIdx j.val length = r.length
     grind
     grind
 end Matching
@@ -168,12 +164,12 @@ theorem wickSum_reverse (hcc : R x y «C» x * «C» y + «C» y * «C» x = 0) 
   induction r with
   | nil => simp [normal, contractions]
   | cons f r ih =>
-    have hs («B» : «E») : (-1 : «k»)^r.length • (-1 : «k»)^r.length • «B» = «B»
+    have («B» : «E») : (-1 : «k»)^r.length • (-1 : «k»)^r.length • «B» = «B»
     rw [smul_smul, ← mul_pow]; simp
     rw [contractions_cons, normal, List.length_cons, pow_succ, (by
       grind : contractions .. =
         (-1 : «k») ^ r.length • (normal «k» «C» A r * «C» x) - «C» x * normal «k» «C» A r)]
-    simp only [mul_neg, mul_one, neg_smul, add_mul, smul_mul_assoc, smul_add, hs,
+    simp only [mul_neg, mul_one, neg_smul, add_mul, smul_mul_assoc, smul_add, this,
       mul_assoc, eq_sub_of_add_eq <| hac .., mul_sub, Algebra.algebraMap_eq_smul_one, mul_smul_comm,
       mul_add, sub_mul, smul_sub, mul_neg]
     rw [← mul_assoc _ <| «C» f, eq_neg_of_add_eq_zero_left <| hcc .., neg_mul, mul_assoc]
@@ -204,8 +200,7 @@ theorem wickSum_reverse (hcc : R x y «C» x * «C» y + «C» y * «C» x = 0) 
     grind [mul_smul_comm, mul_assoc, smul_mul_assoc, smul_smul]
 end
 
-open Finset
-section -- Fermion/CARWeighted
+open Finset -- Fermion/CARWeighted
 /-! # Fermionic anticommutation for finite superpositions of modes
 
 A finite linear combination of creation or deletion modes preserves the
@@ -234,7 +229,6 @@ theorem weighted_mixed_modes [DecidableEq ι] (a c : ι → «E»)
     (S i v i • a i) * S j «w» j • c j + (S j «w» j • c j) * S i v i • a i =
       algebraMap «k» «E» (S i v i * «w» i) := by
   simp_all [weighted_anticommutator, smul_ite, Algebra.algebraMap_eq_smul_one]
-end
 
 -- Fermion/CARSign
 /-! # Signs of the ordered fermion basis
@@ -255,10 +249,8 @@ theorem wedgeSign_erase i {s j } : j ∈ s → wedgeSign i F s.erase j = (if j <
     * wedgeSign i s :=
   by
   intro hj
-  have h := wedgeSign_insert i (s := s.erase j) (j := j) <| by simp
-  simp_all
-
-section -- Fermion/Fock
+  have := wedgeSign_insert i (s := s.erase j) (j := j) <| by simp
+  simp_all -- Fermion/Fock
 /-! # Finite fermion creation and annihilation matrices
 
 The basis vectors are ordered subsets of the modes below a finite cutoff.
@@ -285,7 +277,6 @@ def creation: Matrix F FockState N F FockState N K:= Matrix.of μ α β if r.val
 /-- Contraction against the basis vector at mode `r`. -/
 def annihilation := creation K r |>.transpose
 end
-section
 variable (r) (α β : FockState N)
 theorem creation_apply :
     creation K r α β =
@@ -300,11 +291,8 @@ theorem annihilation_apply :
   split_ifs
   all_goals try grind
   all_goals
-    have h := wedgeSign_erase r   <| by assumption
+    have := wedgeSign_erase r   <| by assumption
     simp_all
-end
-
-section
 variable (r : Fin N) («B» : Matrix ..) (α β : FockState N)
 theorem creation_mul_apply :
     M G creation K r «B» α β =
@@ -320,7 +308,6 @@ theorem annihilation_mul_apply :
     M G annihilation K r «B» α β =
       if r.val ∈ α.val then 0 else T G wedgeSign r α.val K * «B» F α.insert r β := by
   simp [Matrix.mul_apply, annihilation_apply, ite_mul]
-end
 
 /-- Two creations anticommute, including the repeated-mode case. -/
 theorem creation_mul_creation (i j : Fin N) :
@@ -372,7 +359,6 @@ theorem annihilation_mul_creation (r s : Fin N) :
   simp [h, not_lt_of_gt h, mul_comm]
   simp [h, not_lt_of_gt h, mul_comm]
   grind
-end
 
 -- Fermion/WickContraction
 /-! # Scalar contractions between finite fermionic fields -/
@@ -385,9 +371,7 @@ noncomputable def contractionPolynomial (N : ℕ) (f g : FieldLabel)  :=
 noncomputable section
 -- Fermion/WickFinite
 /-! # Finite exterior-algebra matrices for the Laurent fields -/
-
-section
-variable (N) (f : FieldLabel)
+variable (N f )
 /-- Creation part of a differentiated field with modes below `N`. -/
 def creationField :=
   ∑ r : Fin N, creationCoeff f r.val • creation F LaurentPolynomial ℤ r
@@ -395,7 +379,6 @@ def creationField :=
 /-- Annihilation part of a differentiated field with modes below `N`. -/
 def annihilationField :=
   ∑ r : Fin N, annihilationCoeff f r.val • annihilation F LaurentPolynomial ℤ r
-end
 
 -- Fermion/WickFiniteExpansion
 /-! # Wick expansion of the truncated differentiated fields -/
@@ -406,8 +389,8 @@ theorem creationField_anticommute N f g :
 
 theorem annihilationField_creationField N f g :
     annihilationField N f * creationField N g + creationField N g * annihilationField N f =
-      algebraMap _ _ W contractionPolynomial N f g :=
-  weighted_mixed_modes _ _ w annihilation_mul_creation LaurentPolynomial ℤ ..
+      P algebraMap W contractionPolynomial N f g :=
+  P weighted_mixed_modes w annihilation_mul_creation LaurentPolynomial ℤ ..
 
 /-- Wick expansion for the actual exterior-algebra operators at finite cutoff. -/
 theorem finite_normal_mul_normal N l r :
@@ -415,7 +398,7 @@ theorem finite_normal_mul_normal N l r :
       normal F LaurentPolynomial ℤ F creationField N F annihilationField N r =
       ∑ p : Matching l r, p.weight F contractionPolynomial N •
         normal F LaurentPolynomial ℤ F creationField N F annihilationField N p.residual :=
-  normal_mul_normal _ _ _ F annihilationField_creationField N (μ f g weighted_same_modes _
+  P normal_mul_normal _ F annihilationField_creationField N (μ f g weighted_same_modes _
       (by
         intro i j
         simpa  [annihilation]

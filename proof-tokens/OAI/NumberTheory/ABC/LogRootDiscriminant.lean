@@ -2,10 +2,9 @@
 import FLT.Terms
 
 /-! # The logarithmic root discriminant -/
-
 noncomputable section
 namespace OAI.NumberTheory.ABC
-open NumberField Real
+open NumberField 
 /-- The logarithmic root discriminant. -/
 def logRootDiscriminant K [Field K] [NumberField K]  :=
   Real.log |discr K| / Module.finrank ℚ K

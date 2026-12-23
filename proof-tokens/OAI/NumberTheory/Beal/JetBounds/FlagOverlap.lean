@@ -1,25 +1,25 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.JetBounds.OverlapDescent
 open scoped PointwiseFamily
-noncomputable section
-namespace OAI.NumberTheory.Beal.Jets.FlagOverlap
-open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
-open ScaledModel (overlapCoords)
+
+namespace OAI.NumberTheory.Beal.Jets
+namespace FlagOverlap
+open ProbeCalculus Cone  NumberField ProbeCalculus.BProbe
 variable {c : Cut} {d}
 /-! ## Supply above the basal height -/
 
 section
-variable {ι} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
+variable {ι «u» } {L : Series «u»} {«W» : World L}
   {«X» Y : ι → Type} [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
-variable [ΣK i Finite Y] [ΣK i AddCommGroup Y]
+  [ΣK i Finite Y] [ΣK i AddCommGroup Y]
   {«P» «Q»} {«G» : BProbe L c.J Y} {x : W.Val «X»}
-def Gets («W» : World L) (c : Cut) (d : ℝ) («P» : BProbe L c.J «X») (x : W.Val «X»)  :=
+def Gets («W» : World L) (c : Cut) d  («P» : BProbe L c.J «X») x   :=
   W.Has G V P.raw.shift F up d focus c.I 0 x
 def Gets.mono (hx : Gets «W» c d «P» x) (h : «Q» ≤ «P») :=
   World.Has.mono hx <| Probe.focus_mono c.le <| Probe.shift_le_shift_iff.mpr h
 theorem gets_sup : Gets «W» c d («P» ⊔ «Q») x ↔ Gets «W» c d «P» x ∧ Gets «W» c d «Q» x := by
   unfold Gets
-  rw [raw_sup, Probe.shift_sup, Probe.focus_sup _ _ _ c.le, World.has_sup]
+  rw [raw_sup, Probe.shift_sup, P Probe.focus_sup _ c.le, World.has_sup]
 
 theorem gets_bot : Gets «W» c d ⊥ x ↔ W.Has (Probe.mask c.J 0 <| up d : Probe L c.I «X») x := by
   rw [Gets, raw_bot, Probe.shift_tap, zero_add]; rfl
@@ -41,13 +41,13 @@ theorem gets_pull (hd : Z d) {f } (hx : Gets «W» c d ⊥ x) :
   simpa
   rw [gets_bot] at hx
   unfold Gets
-  rw [raw_pull, Probe.shift_pull, zero_add, Probe.pull_raise _ _ h, Probe.focus_sup _ _ _ c.le,
-    ← Probe.pull_focus _ _ _ c.le, World.has_sup, World.has_pull]
+  rw [raw_pull, Probe.shift_pull, zero_add, P Probe.pull_raise h, P Probe.focus_sup _ c.le,
+    ← P Probe.pull_focus _ c.le, World.has_sup, World.has_pull]
   use ν hh hh.1.2, (.intro ⟨hx.mono <| Probe.tap_le_mask c.le h, ·⟩ hx)
 
 theorem gets_cool: Z d → Gets «W» c d ⊥ x → W.SuppliesAtCut c «P» x → Gets «W» c d F P.cool d x:= by
   intro hd hx hp
-  rw [Gets, shift_cool «P» hd, Probe.focus_sup _ _ _ c.le, World.has_sup]
+  rw [Gets, shift_cool «P» hd, P Probe.focus_sup _ c.le, World.has_sup]
   use hp, gets_bot.mp hx
 
 variable {K} [Field K] [NumberField K]
@@ -69,13 +69,12 @@ theorem gets_lower {n m } [NeZero m] [NeZero n]
     <| funext ν i funext ν «w» lower_modO ..
 end
 
-open OAI.NumberTheory.Transcendence.Arith Profile
+open OAI.NumberTheory.Transcendence.Arith 
 variable {K} [Field K] [NumberField K]
   {v : FinPlace K} {κ} {L : ScaledModel v κ} {«W»}
   {«P» : Prism v.resPrime K} {b}
   {«T» : Frame L.series «P» b}
-variable {s}
-variable {A U x}
+  {s A U x}
 /-! ## Taps -/
 
 theorem by_taps : Z d → Z U → V s.flag v «w» /2 ≤ A → (Q i W.HasTapMod c d 0 <| x i) →
@@ -95,11 +94,11 @@ theorem by_taps : Z d → Z U → V s.flag v «w» /2 ≤ A → (Q i W.HasTapMod
   intro hd hu hA hx hc ha hb
   apply Gets.mono _ inf_le_right
   rw [taps, gets_sup, gets_sup]
-  refine receipt J (auxLemma hd hx (by linarith [hA,s.flag v |>.w_nonneg]) _ ha J) auxLemma hd hx
+  refine receipt J (auxLemma hd hx (by linarith [s.flag v |>.w_nonneg]) _ ha J) auxLemma hd hx
       (sub_nonneg.mpr hA) _ hb J
   refine gets_all G basal hx _ μ i _ auxLemma hd hx hu _ F hc i k k J
-  simp [cipher, reduceTuple]
-  all_goals simp [flag, reduceTuple, zsmul_eq_mul]
+  simp [cipher]
+  all_goals simp [flag, reduceTuple]
 
 /-! ## Markers -/
 
@@ -117,18 +116,18 @@ theorem by_marker [Profiles] (h : Ready «T») : Z d → Z U → G (Strip.rect b
     h.feeds F Nat.zero_le _ F hf τ mk hs.ceil names r _ hr hs.onBand ν hmem by
     apply hr
     rwa [freq_zero, Band.mul_mem_scale]).mono
-  rw [T.jet_cool _ _ _ _ hd]
+  rw [P P T.jet_cool hd]
   obtain ⟨ho,hc⟩ := Strip.le_rect   hu |>.mp le_rfl
-  refine T.jet_mono _ _ _ <| ho.le μ r hr X hc r F s.band.mem_pos hr trans J
-  simp [Strip.cool_apply, hd, hs.of_mem, hr, add_sub_cancel_left]
+  refine P T.jet_mono _ <| ho.le μ r hr X hc r F s.band.mem_pos hr trans J
+  simp [Strip.cool_apply, hd, hs.of_mem, hr]
 end FlagOverlap
 
-open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
-  OAI.NumberTheory.Transcendence.Arith Profile
+open ProbeCalculus Cone Filter  ProbeCalculus.BProbe
+  OAI.NumberTheory.Transcendence.Arith 
 variable {K} [Field K] [NumberField K]
-  {v : FinPlace K} {κ} {L : ScaledModel v κ} {«W»}
+  {v : FinPlace K} {κ} {L : ScaledModel v κ} 
   {«P» : Prism v.resPrime K} {b}
-  {«T» : Frame L.series «P» b} {x}
+  {«T» : Frame L.series «P» b} 
 section
 variable [Profiles] {s}
 set_option maxHeartbeats 800000 in
@@ -150,14 +149,13 @@ theorem Ready.leafPack [IsGalois ℚ K] {g : Strip b} {t }
   have := h.pos
   rw [show κ*r / cap κ 2 = r / cap 1 2 by field_simp]
   by_cases hm : κ*r ∈ D
-  rw [D.up_of_mem _ _ hm, Band.up_of_mem _ _ _ <| eq.mpr hm]
-  rw [D.up_of_notMem _ _ hm, Band.up_of_notMem _ _ _ <| mt eq.mp hm]
+  rw [P D.up_of_mem hm, P Band.up_of_mem _ <| eq.mpr hm]
+  rw [P D.up_of_notMem hm, P Band.up_of_notMem _ <| mt eq.mp hm]
   exact (has_pull.mp <| hp.mono <| raw_mono <| Finset.le_sup (f := ν σ T.jet .. |>.pull
     _) <| Finset.mem_univ τ).2
 end
 
-variable [Profiles] {s}
-open ScaledModel (overlapCoords)
+variable [Profiles] 
 open FlagOverlap
 theorem flagOverlap [IsGalois ℚ K] (lower : Lower K)
     s (v : FinPlace K) A : V s.flag v «w» /2 ≤ A → E loss Z loss ∧
@@ -189,7 +187,7 @@ theorem flagOverlap [IsGalois ℚ K] (lower : Lower K)
   obtain ⟨«Q», hq, ceil⟩ := descend  (I := c.J) «T» hu he.le bd
   let «R» := Q.pull <| FlagOverlap.lower dvd
   have hc : gain s v A G Marker.loss s «P» ≤ R.cap
-  rw [cap_pull _ _ <| surj_lower .., ← cap_pull F FlagOverlap.lower bd «Q» <| surj_lower .., hq]
+  rw [P cap_pull <| surj_lower .., ← cap_pull F FlagOverlap.lower bd «Q» <| surj_lower .., hq]
   exact price ..
   have via {«W» x }
       (hx : Q i W.HasTapMod c d 0 <| x i) :

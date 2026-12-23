@@ -4,12 +4,11 @@ open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
-variable {ι : Type} {«u»} {L : Series «u»} {«W»}
-  {«X» Y «Z» : ι → Type}
+variable {ι «u»} {L : Series «u»} 
+  {«X» Y  : ι → Type}
   {A : Q i Env F «X» i} {«B» : Q i Env F Y i}
-variable {t}
-  {D : ι → Type} [ΣK i Finite D] [ΣK i Nonempty D]
-  {H : ι → Type} [ΣK i Finite H] [ΣK i Nonempty H]
+  {D } [ΣK i Finite D] [ΣK i Nonempty D]
+  {H } [ΣK i Finite H] [ΣK i Nonempty H]
   {Γ : Ctx L D} {Δ : Ctx L H}
 abbrev grid (x : Q i D i → «X» i) (y : Q i H i → Y i) i (z : D i × H i) := (x i z.1, y i z.2)
 theorem Ctx.Assigns.prod {x y}: Γ.Assigns A x → Δ.Assigns «B» y → V Γ.prod Δ Assigns
@@ -21,10 +20,9 @@ theorem Ctx.Assigns.prod {x y}: Γ.Assigns A x → Δ.Assigns «B» y → V Γ.p
   exact fun _ _ _ h => mk F hx h.1 hy h.2
 
 variable [ΣK i Finite «X»] [ΣK i Nonempty «X»]
-  {«R» «S» «T» : Read L A} {d e}
-variable {x}
-variable [ΣK i Finite Y] [ΣK i Nonempty Y]
-variable {y}
+  {«R» «S»  : Read L A} {d e x}
+  [ΣK i Finite Y] [ΣK i Nonempty Y]
+  {y}
 namespace Read
 abbrev left («B» : Q i Env <| Y i) («R» : Read L A) : Read L ν i A i |>.prod <| «B» i :=
   R.comap k Prod.fst
@@ -39,7 +37,7 @@ include hx hy
 theorem eval_left («S» : Read L A) :
     V Γ.prod Δ eval F S.left «B» G grid x y = Γ.eval «S» x := by
   rw [eval_comap <| hx.prod hy]
-  exact inc_prod_left _ _ _ μ i z S.rep.f ..
+  exact P inc_prod_left _ μ i z S.rep.f ..
 
 /-- Telescope with a reading only on the right: can evaluate it in
 isolation on the right, then the main reading on the product context
@@ -51,7 +49,7 @@ theorem eval_sup_right «T» («R» : Read L ν i A i |>.prod <| «B» i) :
     rw [← comap_mk <| Eventually.of_forall k Env.local_snd, mk_rep] : T.right A = Read.mk
       ..), eval_mk_sup <| hx.prod hy]
   let r i z := T.rep.f i <| y i z
-  exact congrArg₂ _ (inc_prod_right _ _ _ r)
+  exact congrArg₂ _ (P inc_prod_right _ r)
     <| Γ.prod_att_right Δ _ r |>.eval «R» <| grid x μ i z y i z.1
 end Ctx
 
@@ -59,34 +57,34 @@ namespace Read
 open Ctx
 theorem cost_on_prod («R» : Read L ν i A i |>.prod <| «B» i) :
     R.cost = V X base L A prod G base L «B» eval «R» (grid (k id) k id) := by
-  have auxLemma (L : Series «u») (A : Q i Env <| «X» i) («B» : Q i Env <| Y i) :
+  have auxLemma L  (A : Q i Env <| «X» i) («B» : Q i Env <| Y i) :
     base L (ν i A i |>.prod <| «B» i) = X base L A prod G base L «B»
   refine Ctx.ext rfl J
   funext
-  simp  [prod_b, base_b, Body.comap_tap, Function.id_comp, ← Body.tap_pair]
+  simp  [ ← Body.tap_pair]
   rfl
   rw [cost, auxLemma]; rfl
 
 theorem cost_prod («R» : Read ..) («S» : Read L «B») :
     (R.left «B» ⊔ S.right A).cost = R.cost + S.cost := by
   have hx := assigns_base L A
-  have hy := assigns_base L «B»
-  rw [cost_on_prod, sup_comm, eval_sup_right hx hy,
-    eval_left hx <| hy.ext <| base .. |>.request_ext .., add_comm]
+  have := assigns_base L «B»
+  rw [cost_on_prod, sup_comm, eval_sup_right hx this,
+    eval_left hx <| this.ext <| base .. |>.request_ext .., add_comm]
   rfl
 
 theorem cost_left («B» : Q i Env <| Y i) («R» : Read L A) : V R.left «B» cost = R.cost := by
   rw [cost_on_prod, eval_left Res assigns_base <| assigns_base ..]; rfl
 
 theorem cost_right (A : Q i Env <| «X» i) («S» : Read L «B») : V S.right A cost = S.cost := by
-  have h := cost_prod (⊥ : Read L A) «S»
+  have := cost_prod (⊥ : Read L A) «S»
   rwa [left, comap_bot <| Eventually.of_forall k Env.local_fst,
-    bot_sup_eq, cost_bot, zero_add] at h
+    bot_sup_eq, cost_bot, zero_add] at this
 end Read
 
 section -- Pi
 variable {κ} [Fintype κ] {«X» : κ → ι → Type}
-variable [R j i Finite G «X» j i] [R j i Nonempty G «X» j i]
+  [R j i Finite G «X» j i] [R j i Nonempty G «X» j i]
   {A : R j i Env G «X» j i}
 abbrev ProbeRequest.pi (p : Q j ProbeRequest L <| «X» j) : ProbeRequest L ν i Q j «X» j i :=
   ⟨_, Raw.pi (p · |>.«P»), names i x j p j |>.f i <| x j⟩
@@ -106,8 +104,7 @@ theorem Read.sup_pi :
       Read.mk _ (ProbeRequest.pi («R» · |>.rep)) := by
   apply ext
   intro «W» x hx
-  simp  [sees_finset_sup, Finset.mem_univ, forall_true_left,
-    sees_mk, hx, true_and, ProbeRequest.pi, supplies_pi]
+  simp  [sees_finset_sup,  hx, supplies_pi]
   apply forall_congr'
   intro j
   rw [sees_comap, and_iff_right hx]
@@ -135,13 +132,13 @@ theorem eval_unlock
   obtain ⟨t,ht,h⟩ := (eventually_ge_atTop 0 |>.and
     <| Δ.supplies_shift_up U.rep.P μ i z U.rep.f ..).exists
   let Δ' := Δ.shift (up <| t ·)
-  have hy' : Δ'.Assigns .. :=
+  have : Δ'.Assigns .. :=
     mk hy.1 at_shift.mpr <| hy.2.cool <| Eventually.of_forall μ i _ by simpa using ht i
   -- Supplied advice contributes zero, even after requesting R.
   have «k» := Γ.prod Δ' |>.request_ext R.rep <| grid x y
-  rw [← eval_left hx hy' «S»]
-  apply eval_mono F hx.prod hy' hs |>.trans
-  rw [eval_sup <| hx.prod hy', eval_comap <| hx.prod hy' |>.ext «k»]
+  rw [← eval_left hx this «S»]
+  apply eval_mono F hx.prod this hs |>.trans
+  rw [eval_sup <| hx.prod this, eval_comap <| hx.prod this |>.ext «k»]
   exact add_eq_left.mpr V V h.ext F Γ.prod_ext_right Δ' ext «k» inc |>.trans_le
       <| inc_prod_shift_le _
     _ _ _ ht
@@ -213,8 +210,8 @@ theorem bound_fresh {D «T» : Read ..} {«E» } : E.Bound ⊥ e → T.right A �
   have «k» := by
     have «k» := h.sup_right «E»
     simp at «k»
-    simpa only [sup_bot_eq] using k.trans F he.sup_left _ <| U.left «B»
-  have left_sup («R» U : Read L A) : («R» ⊔ U).left «B» = R.left «B» ⊔ U.left «B» :=
+    simpa  using k.trans F he.sup_left _ <| U.left «B»
+  have («R» U : Read L A) : («R» ⊔ U).left «B» = R.left «B» ⊔ U.left «B» :=
     comap_sup (Eventually.of_forall k Env.local_fst) ..
-  rw [sup_right_comm, ← left_sup, ← left_sup, cost_left] at «k»
+  rw [sup_right_comm, ← this, ← this, cost_left] at «k»
   exact le_trans W cost_decouple' le_sup_left D F ht.trans G sup_le_sup le_sup_right le_rfl «k»

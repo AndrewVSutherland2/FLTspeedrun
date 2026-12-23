@@ -10,7 +10,6 @@ noncomputable section
 namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
 open Finset Filter LaurentPolynomial
 open PowerSeries hiding «C»
-open scoped Polynomial PowerSeries
 -- Fermion/WickKernel
 /-! # Integral expansions of the fermionic contraction kernel
 
@@ -21,7 +20,7 @@ backward difference of their integer-indexed coefficient sequences.
 -/
 
 /-- Numerator from differentiating the two ends of the propagator. -/
-def kernelNumerator (i j : ℕ)  := (-1)^i * (i+j |>.choose i : ℤ)
+def kernelNumerator i j   := (-1)^i * (i+j |>.choose i : ℤ)
 
 /-- The forward expansion of `(1-X)^(-k)`, extended by zero at negative degrees. -/
 def forwardKernel («k» : ℕ) : ℤ → ℤ
@@ -29,7 +28,7 @@ def forwardKernel («k» : ℕ) : ℤ → ℤ
   | .negSucc _ => 0
 
 /-- The expansion at infinity of the same rational function. -/
-def reverseKernel («k» : ℕ) (s : ℤ)  := (-1)^«k» * forwardKernel «k» (-s-«k»)
+def reverseKernel «k» s   := (-1)^«k» * forwardKernel «k» (-s-«k»)
 
 -- Fermion/WickApproximation
 /-! # Stabilization of products of truncated fermionic kernels
@@ -39,8 +38,6 @@ reverse expansion uses the reciprocal polynomial variable with the sign and
 degree shift determined by the pole order. Truncated kernels multiply in
 these two presentations, and their coefficients stabilize in each degree.
 -/
-
-section
 variable (rev : Bool) («k» : ℕ)
 def poleEmbed («P» : Polynomial ℤ)  :=
   if rev then LaurentPolynomial.C ((-1)^«k») * («T» (-«k») * invert P.toLaurent)
@@ -48,10 +45,9 @@ def poleEmbed («P» : Polynomial ℤ)  :=
 
 /-- Coefficientwise approximation of the order-`k` pole with numerator `c`.
 The polynomial witnesses use the ordinary variable even in the reverse chart. -/
-def PoleApprox (c : ℤ) (p : ℕ → LaurentPolynomial ℤ)  :=
+def PoleApprox c  (p : ℕ → LaurentPolynomial ℤ)  :=
   ∃ «P» : ℕ → Polynomial ℤ, (Q N p N = poleEmbed rev «k» F «P» N) ∧
     Q n tail N atTop V «P» N coeff n = c * forwardKernel «k» n
-end
 
 namespace PoleApprox
 theorem constant rev c : PoleApprox rev 0 c k LaurentPolynomial.C c := by
@@ -110,7 +106,7 @@ theorem PoleApprox.clear {rev a p }
   apply Finset.sum_congr rfl
   intro t ht
   rw [hN t ht, ← Polynomial.coeff_coe]
-  simp  [Polynomial.coe_pow, Polynomial.coe_sub, Polynomial.coe_one, Polynomial.coe_X,
+  simp  [
     forwardKernel]
   ring
 
@@ -190,7 +186,7 @@ theorem weightPoleApprox l r (p : Matching l r)
     ite_false, T_zero, mul_one, Nat.cast_sub <| le_of_not_gt hr, Nat.cast_add, Nat.cast_one]
   rw [mul_right_comm .., ← map_mul, ← neg_mul,
     ← map_neg, auxLemma,
-    ← neg_mul, auxLemma', mul_left_comm _ _ <| «T» _, ← T_add, ← mul_assoc, ← map_mul,
+    ← neg_mul, auxLemma', P mul_left_comm <| «T» _, ← T_add, ← mul_assoc, ← map_mul,
       mul_assoc]
   grind
   filter_upwards [eventually_gt_atTop _] with N hN
@@ -221,12 +217,12 @@ theorem weightPoleApprox l r (p : Matching l r)
     rw [add_comm]
     simpa only [wordWeight, List.map_cons, List.sum_cons] using
       (List.getElem_cons_eraseIdx_perm j.isLt |>.map ν x u M 2 x.2).sum_eq
-    simp only [residual, wordWeight, List.map_cons, List.sum_cons] at *
+    simp  [residual, wordWeight, List.map_cons, List.sum_cons] at *
     omega
     have hpair := auxLemma rev x.2 localVal.2
     rw [show (false, x.2) = x by rw [← hl _ List.mem_cons_self],
         show (true, localVal.2) = localVal by rw [← hr _ <| List.getElem_mem j.isLt]] at hpair
-    simpa only [weight, Nat.zero_add, map_mul, map_pow, map_neg, map_one, mul_assoc]
+    simpa  [weight, Nat.zero_add, map_mul, map_pow, map_neg, map_one, mul_assoc]
       using (PoleApprox.constant rev <| (-1)^l.length * (-1)^j.val).mul hpair |>.mul <| h rev
 end Matching
 
@@ -272,8 +268,7 @@ theorem Matching.eventually_clear_term {l r } (p : Matching l r)
   simp only [poleEmbed, ite_true, reverseKernel]
   change (AddMonoidAlgebra.single .. *
     M Res AddMonoidAlgebra.single F invert _).coeff s = _
-  simp only [AddMonoidAlgebra.coeff_single_mul_apply, neg_zero, zero_add, neg_neg,
-    one_mul, invert_apply]
+  simp only [AddMonoidAlgebra.coeff_single_mul_apply,  invert_apply]
   grind
   obtain ⟨«k», hk, h⟩ := p.weightPoleApprox l r hl hr
   have hf := h false
@@ -286,7 +281,7 @@ theorem Matching.eventually_clear_term {l r } (p : Matching l r)
   by_cases h : α = β
   simp [hp, mixedNormal, h, h₁, h₂, ← mul_sub, auxLemma'']
   simp [hp, h, mixedNormal]
-  have hpos : OVal wordWeight p.residual
+  have : OVal wordWeight p.residual
   cases he : p.residual
   exact hp he |>.elim
   simp [wordWeight]
@@ -295,11 +290,10 @@ theorem Matching.eventually_clear_term {l r } (p : Matching l r)
       p.weight μ x y -contractionPolynomial N y x)).coeff t = 0
   filter_upwards [auxLemma (PoleApprox.clear 0 «k» <| by simp; exact hf) t,
     auxLemma (PoleApprox.clear 0 «k» <| by simp; assumption) t] with N h₁ h₂
-  simp  [mul_sub, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, h₁, h₂, ite_true,
-    Bool.false_eq_true, ite_false, (by
+  simp  [mul_sub,  h₁, h₂, (by
       have h s : forwardKernel 0 s = if s = 0 then 1 else 0
       cases s <;> simp [forwardKernel, invOneSubPow_zero]
-      funext ; simp [reverseKernel, h] : forwardKernel 0 = reverseKernel 0), sub_self]
+      funext ; simp [reverseKernel, h] : forwardKernel 0 = reverseKernel 0)]
   filter_upwards [auxLemma' _ hc (C 1  F «T» 1^n * mixedNormal p.residual α β) s] with N hN
   rw [← Finsupp.sub_apply, ← AddMonoidAlgebra.coeff_sub]
   grind
@@ -321,9 +315,8 @@ theorem coeff_clear_pow_multiplier (f : LaurentPolynomial ℤ) L s :
   intro a ha
   rw [(by
     rw [← neg_one_mul _, mul_pow]
-    simp only [multiplier, map_mul, map_pow, map_neg, map_one, map_natCast, T_pow,
-      mul_one, one_pow]
-    ring : (-«T» 1)^a * 1^ C L a * (L.choose a : LaurentPolynomial ℤ) =
+    simp  [multiplier, map_mul, map_pow, map_neg, map_one, map_natCast, T_pow]
+    ring : _^a * 1^ C L a * _ =
       «C» Res multiplier * «T» a), mul_assoc]
   change (AddMonoidAlgebra.single .. * M Res AddMonoidAlgebra.single f).coeff
     s = _

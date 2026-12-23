@@ -51,7 +51,7 @@ theorem site_testBit p j hj : (site s p).val.testBit j = p mk j hj :=
   congrFun (site s |>.symm_apply_apply p) mk j hj
 theorem xorBit_bit j (i : Pos b) t :
     (xorBit j i).val.testBit t = (i.val.testBit t ^^ decide (j.val = t)) := by
-  simp [xorBit, partner, Nat.testBit_two_pow]
+  simp [xorBit,  Nat.testBit_two_pow]
 
 def slot (s : Scale) h : s.pid × Pos h ≃ Pos B s.L h :=
   V V site s prodCongr F .refl _ trans finProdFinEquiv |>.trans <| finCongr (pow_add ..).symm
@@ -74,7 +74,7 @@ theorem bit_slot {p } (hp : s.pidCodec.Easy «w» «S» «k» p) i j :
   simp  [ite_eq_left hj]; exact Bit.const _
   simp  [ite_eq_right hj]
   by_cases hj' : j-h < s.L
-  simp  [site_testBit _ _ hj']
+  simp  [P site_testBit hj']
   exact hp _
   simpa  [testBit_hi _ <| le_of_not_gt hj'] using Bit.const _
 
@@ -86,7 +86,7 @@ variable (p : s.pid)
 def look : Dir s → s.pid := (Option.elim · p <| s.neighbor p)
 theorem look_none : look p none = p := rfl
 end
-abbrev star (x : s.pid → α) (p : s.pid)  := x ∘ look p
+abbrev star (x : s.pid → α) p   := x ∘ look p
 def partnerIndex s h (j : Fin <| s.L+h) (i : Pos h) : Dir s × Pos h :=
   if hj : j.val < h then (none, xorBit ⟨_, hj⟩ i)
   else (some mk C j.val h by omega, i)
@@ -109,7 +109,7 @@ structure Net b α where
     run x t.succ i = upd t i W run x t.castSucc i W run x t.castSucc G xorBit F dir t i
 
 namespace Net
-def output (N : Net b α) (x : Block b α)  := N.run x <| Fin.last _
+def output (N : Net b α) x   := N.run x <| Fin.last _
 
 variable (N : Net B s.L h α)
 abbrev Trace := Fin u N.depth → Block h α
@@ -134,7 +134,7 @@ theorem trace_check x p : N.Check p F x p <| star F N.trace x p := by
     site s G s.neighbor p j = xorBit j G site s p
   apply pos_ext
   intro t ht
-  rw [xorBit_bit, site_testBit _ _ ht, site_testBit _ _ ht]
+  rw [xorBit_bit, P site_testBit ht, P site_testBit ht]
   by_cases  j = .«mk» t ht <;> simp_all [Scale.neighbor, Fin.ext_iff, eq_comm]
   apply Fin.ext
   change partner .. = _
@@ -144,13 +144,13 @@ theorem trace_check x p : N.Check p F x p <| star F N.trace x p := by
   rename_i hj
   exact partner_local _ i.isLt hj
   rename_i hj
-  simp  [look, Option.elim_some, auxLemma]
+  simp  [look,  auxLemma]
   exact partner_cross _ i.isLt <| le_of_not_gt hj
   constructor
   intro i
   change N.run _ 0 W slot s h (p, i) = _
   rw [N.zero, flatten_slot]
-  simp_all [star, Function.comp_apply, look_none, trace, N.succ, auxLemma]
+  simp_all [ look_none, trace, N.succ]
 
 theorem check_iff x v :
     (Q p N.Check p F x p <| star v p) ↔ v = N.trace x := by
@@ -180,7 +180,7 @@ theorem fast_trace (hc: c.Fast «w» «k»): N.traceCodec c |>.Fast «w» <| u N
   fast_pi_fin _ <| fast_pi_fin _ hc
 
 /-- Cheap update rule (at processor `p`). -/
-def Quick (c : Codec α) («w» : ℕ) («S» : Signals σ) (p : σ → s.pid) («k» j : ℕ)  :=
+def Quick (c : Codec α) «w» «S»  (p : σ → s.pid) «k» j   :=
   ∀ t i f g, c.Easy «w» «S» «k» f → c.Easy «w» «S» «k» g →
     c.Easy «w» «S» j ν x N.upd t W slot s h (p x, i) F f x <| g x
 
@@ -192,7 +192,7 @@ theorem test {p x } {v : σ → Dir s → N.Trace} {j } : N.Quick c «w» «S» 
   intro hu hx hv
   have he d t i  := hv d |>.apply t |>.apply i
   exact (test_all_fin ν i he none 0 i |>.eq <| hx.apply i).and
-      <| test_all_fin ν t test_all_fin ν i he _ _ _ |>.eq <| hu t i _ _ W he _ _ _ <| he _ _ _
+      <| test_all_fin ν t test_all_fin ν i he _ _ _ |>.eq <| hu t i _ _ F P he _ <| P he _
 end Net
 
 /-! ## Sorting -/
@@ -233,7 +233,7 @@ theorem sorter_quick {p c j}: s.pidCodec.Easy «w» «S» «k» p → (R x y c.E
   let l := layers _ |>.get t
   classical
   apply (Easy.ite (((bit_slot hp i l.j |>.eq <| bit_slot hp i l.a).congr <| by simp [Layer.minSel] :
-    Test «w» «S» _ ν a l.minSel W slot s h (p a, i) = true).iff <| hle _ _ hf hg) hf hg |>.mono
+    Test «w» «S» _ ν a l.minSel W slot s h (p a, i) = true).iff <| P hle hf hg) hf hg |>.mono
         <| by
       omega).congr
   intro
@@ -241,7 +241,7 @@ theorem sorter_quick {p c j}: s.pidCodec.Easy «w» «S» «k» p → (R x y c.E
   grind
 
 /-- Local certificate that a distributed array is sorted. -/
-def CheckSorted (p : s.pid) (x : Block h α) (v : Dir s → X sorter B s.L h α Trace)  :=
+def CheckSorted (p : s.pid) (x : Block h α) v   :=
   (sorter ..).Check p x v ∧ Q i (sorter ..).last F v none i = x i
 theorem checkSorted_iff x v :
     (Q p CheckSorted p F x p <| star v p) ↔
@@ -250,12 +250,12 @@ theorem checkSorted_iff x v :
   rw [forall_and, Net.check_iff, ← sorter_eq_iff]
   apply and_congr_right
   rintro rfl
-  simp  [star, Function.comp_apply, look_none, Net.last_trace]
-  rw [funext_iff, ← slot .. |>.forall_congr_right, Prod.forall]
+  simp  [ look_none, Net.last_trace]
+  rw [funext_iff, ← slot .. |>.forall_congr_right]
   simp  [flatten_slot]
 
-theorem test_sorted {p x}
-    {v : σ → Dir s → (sorter ..).Trace} {c j}
+theorem test_sorted {p } {x }
+    {v : σ → Dir s → (sorter ..).Trace} {c } {j }
     (hu : sorter B s.L h α |>.Quick c «w» «S» p «k» j) (hx : blockCodec h c |>.Easy «w» «S» «k» x)
     (hv : Q d sorter .. |>.traceCodec c |>.Easy «w» «S» «k» (v · d)) :
     Test «w» «S» u B W X sorter B s.L h α testCost c «k» j M eK h u M c.len B B «k» «k»  2
@@ -277,7 +277,7 @@ open Classical
 def Owe (x j : ℕ)  := ∀ t < j, x.testBit t = false
 theorem borrow {x } (hx : OVal x) j :
     (x-1).testBit j = (x.testBit j ^^ decide G Owe x j) := by
-  have ho : Owe x j ↔ eK j ∣ x
+  have : Owe x j ↔ eK j ∣ x
   rw [Nat.dvd_iff_mod_eq_zero]
   constructor
   intro h
@@ -287,11 +287,11 @@ theorem borrow {x } (hx : OVal x) j :
   intro h i hi
   simpa [hi] using congrArg (·.testBit i) h
   obtain ⟨x,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hx.ne'
-  rw [Nat.succ_eq_add_one, Nat.testBit_eq_decide_div_mod_eq,
+  rw [ Nat.testBit_eq_decide_div_mod_eq,
     Nat.testBit_eq_decide_div_mod_eq, Nat.succ_div]
   grind
 
-def source (t : ℕ) (i : Pos b)  :=
+def source t  (i : Pos b)  :=
   bitEquiv b |>.symm ν j i.val.testBit j.val ^^ decide (j.val < t ∧ Owe i j.val)
 theorem source_test t (i : Pos b) {j } (hj : j < b) :
     (source t i).val.testBit j = (i.val.testBit j ^^ decide (j < t ∧ Owe i j)) :=
@@ -301,21 +301,21 @@ theorem source_last (i : Pos b) : source b i = prev i := by
   apply pos_ext
   intro j hj
   by_cases hi : i.val = 0
-  simp [source_test .., hj, prev, hi, Owe, Nat.testBit_two_pow_sub_one]
+  simp [source_test .., hj, prev, hi, Owe]
   simpa [source_test .., hj, prev, hi] using borrow F Nat.pos_of_ne_zero hi j |>.symm
 
 theorem source_succ (t : Fin b) i :
     source u t.val i = if Owe i t then source t <| xorBit t i else source t i := by
   apply pos_ext; intro j hj
-  have same (h : j ≤ t.val) : Owe G xorBit t i j ↔ Owe i j
+  have (h : j ≤ t.val) : Owe G xorBit t i j ↔ Owe i j
   refine forall_congr' ν a imp_congr_right ν ha J
   simp [xorBit_bit, ha.trans_le h |>.ne']
   rcases lt_trichotomy j t.val with h|rfl|h
   split <;> simp [source_test, xorBit_bit, h, h.ne', h.trans _,
-    same h.le]
+    this h.le]
   split <;> simp_all [source_test .., xorBit_bit]
   split <;> simp
-    [source_test _ _ hj, xorBit_bit, h.ne, not_lt_of_ge h.le, show ¬ j < u t.val by omega]
+    [P source_test hj, xorBit_bit, h.ne, not_lt_of_ge h.le, show ¬ j < u t.val by omega]
 end Shift
 
 open Shift
@@ -327,7 +327,7 @@ def shift b α : Net b α where
   run x t i := x <| source t i
   zero x := by
     funext
-    exact congrArg x <| pos_ext μ j hj by simp [source_test _ _ hj]
+    exact congrArg x <| pos_ext μ j hj by simp [P source_test hj]
   succ x t i := by grind [source_succ]
 
 theorem shift_depth b α : X shift b α depth = b := rfl
@@ -337,8 +337,8 @@ variable {p } (hp : s.pidCodec.Easy «w» «S» «k» p)
 include hp
 theorem test_owe i t :
     Test «w» «S» M t B «k» 2 ν a Owe W slot s h (p a, i) t := by
-  have hm (j : Fin t) := bit_slot hp i j.val |>.eq <| Bit.const («k» := 0) false
-  exact test_all_fin hm |>.congr ν a ⟨names e j hj e mk j hj, μ e j e _ j.isLt⟩
+  have (j : Fin t) := bit_slot hp i j.val |>.eq <| Bit.const («k» := 0) false
+  exact test_all_fin this |>.congr ν a ⟨names e j hj e mk j hj, μ e j e _ j.isLt⟩
 
 theorem shift_quick c :
     shift B s.L h α |>.Quick c «w» «S» p «k» <| u B B M B s.L h B «k» 2  «k»  «k»  := by

@@ -10,7 +10,7 @@ Links empirical product formula prices to zoom laboratories.
 
 noncomputable section
 namespace OAI.NumberTheory.Beal
-open OAI.NumberTheory.Transcendence.Arith Filter Topology
+open OAI.NumberTheory.Transcendence.Arith Filter 
 variable {K} [Field K] [NumberField K]
 namespace Gauss
 variable {A} [Field A] {i : K →+* A}
@@ -31,7 +31,7 @@ namespace Zoom
 variable {«S» : System i} («Q» : Zoom «S»)
 /-- Cold zoom laboratory, built on the cold-simulating samples
 (so at positive temperatures). -/
-def coldLab (v : FinPlace K)  :=
+def coldLab v   :=
   ScaledModel.ofPrices v 0 F S.arena.emb.comp i S.hasQbar Q.U
     _ _ Q.t
     Q.b_pos_real Q.t_pos Q.tendsto_b_real Q.tendsto_t
@@ -48,13 +48,14 @@ def thermalLab {v κ } (hκ : OVal κ) (z : Q.Z v κ)  :=
 
 theorem coldLab_price v (j : Q.I) :
     (Q.coldLab v |>.lab j).toPriceAt = S.lab G Q.cold v j := rfl
-end Gauss.Zoom
+end Zoom
+end Gauss
 
 namespace ScaledModel
 variable {v : FinPlace K} {κ}
 /-- Change units. Preserves the arena field, outer index, and prices up to
 rescaling. Rebuilds inner laboratory data. -/
-def scale (L : ScaledModel v κ) (g : ℝ) (hg : OVal g)  :=
+def scale (L : ScaledModel v κ) g hg   :=
   by
   apply ofPrices v κ L.emb (nonempty_of_neBot L.u.toFilter |>.elim (L.lab · |>.hasQbar)) L.u
     (ν i L.lab i |>.toPriceAt.scale hg) (g * L.b ·) (L.t · / g) (mul_pos hg <| L.b_pos ·)

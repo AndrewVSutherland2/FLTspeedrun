@@ -6,12 +6,12 @@ import OAI.NumberTheory.Beal.WindowPrice.Factors
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux
 open Cone OAI.NumberTheory.Transcendence.Arith ProbeCalculus
-variable {K} [Field K] {«X»} {A : Env «X»} {D : Type} («P» : Mux K A Unit D 1)
+variable {K} [Field K] {«X»} {A : Env «X»} {D } («P» : Mux K A Unit D 1)
 section
 variable [NumberField K]
 section
 variable [Fintype D]
-def windows (g d : ℝ)  :=
+def windows g d   :=
   S i Test.win F P.win i F P.base i
     M g C G P.top i 0 M d cap V P.win i tau V P.base i hi
 
@@ -47,7 +47,7 @@ theorem exists_match t : t.Literal → ∃ (D : Type) (_ : Fintype D) («P» :
     use Empty, inferInstance, solo 0 Empty.elim Empty.elim Empty.elim
     constructor <;> simp [windows, solo]
   | tap a h =>
-    obtain ⟨hm, hj⟩ := ht a h <| by simp [Test.tap, Test.run]
+    obtain ⟨hm, hj⟩ := ht a h <| by simp [ Test.run]
     have : NeZero a.m := .«mk» hm
     use Empty, inferInstance, solo (TapList.ask (modO a.m <| a.x ·) h) Empty.elim
       Empty.elim Empty.elim
@@ -78,23 +78,23 @@ theorem exists_match t : t.Literal → ∃ (D : Type) (_ : Fintype D) («P» :
     rw [Fintype.sum_sum_type, map_add, ← hP.fee, ← hQ.fee]
     rfl
     intro v κ L g d
-    have e : R.windows .. = P.windows .. + Q.windows g d := Fintype.sum_sum_type _
-    rw [map_add, map_add, Test.read_add, hP.read, hQ.read, e, Test.read_add,
+    have : R.windows .. = P.windows .. + Q.windows g d := Fintype.sum_sum_type _
+    rw [map_add, map_add, Test.read_add, hP.read, hQ.read, this, Test.read_add,
       show R.tap _ = _ + _ from rfl, map_add, TapList.read_add]
     exact sup_sup_sup_comm ..
 
 omit [Finite «X»] [Nonempty «X»] [NumberField K] in
 theorem solo_scale_one : P.scale 1 1 one_pos = «P» := by
-  have tx (t : TapList «X») : t.scale 1 = t
+  have (t : TapList «X») : t.scale 1 = t
   induction t using TapList.induct <;> simp_all
-  simp [scale, tx]
+  simp [scale, this]
 
 omit [Finite «X»] [Nonempty «X»] [NumberField K] in
 theorem solo_scale_comm g h d hd :
     (P.scale h 1 one_pos).scale g d hd = (P.scale g d hd).scale h 1 one_pos := by
-  have tx (t : TapList «X») : (t.scale h).scale g = (t.scale g).scale h
+  have (t : TapList «X») : (t.scale h).scale g = (t.scale g).scale h
   induction t using TapList.induct <;> simp_all [mul_left_comm]
-  simp [scale, tx, mul_left_comm]
+  simp [scale, this, mul_left_comm]
 
 omit [Finite «X»] [Nonempty «X»] [NumberField K] in
 theorem solo_scale_empty (he : D → False) g d hd :
@@ -116,11 +116,11 @@ namespace Match
 variable {«P» t} (h : P.Match t)
 include h
 lemma scaled g : (P.scale g 1 one_pos).cost L 0 = L.testPrice.cost F t.scale g := by
-  have e : t.discount 0 = t
+  have : t.discount 0 = t
   clear h
   induction t using Test.induct <;> simp_all
   have hm := h.read L g 0
-  rw [e] at hm
+  rw [this] at hm
   simp [solo_cost, ScaledModel.testPrice, hm, solo_read, windows]
 
 lemma cost₀ : P.cost L 0 = L.testPrice.cost t := by
@@ -138,8 +138,8 @@ lemma discount_le [Profiles] {d } : Z d → P.cost L F P.discount d ≤ L.testPr
   apply Read.cost_mono
   rw [← Test.scale_one <| t.discount d, h.read]
   conv_lhs => arg 1; rw [← solo_scale_one «P»]
-  simp only [solo_read, tap_scale, windows, Test.read_sum, Test.read_win, one_mul,
-    win_scale, base_scale, Band.scale_one, top_scale]
+  simp only [solo_read,  windows, Test.read_sum, Test.read_win, one_mul, base_scale,
+      Band.scale_one, top_scale]
   refine sup_le_sup le_rfl <| Finset.sup_mono_fun μ i _ Win.read_mono_top L _ μ r hr J
   rw [add_div, ← add_assoc]
   apply add_le_add _ le_rfl
@@ -150,23 +150,19 @@ end Match
 end
 
 open Filter Topology Sensor
-open scoped Classical
-variable {n : ℕ}
+variable {n }
 abbrev WindowProtocol (D : Type) n := D → Fin u n
 abbrev Fiber n i := WindowProtocol {i' : D // i' ≠ i} n
 
 variable [DecidableEq D]
-section
 variable (i : D)
 def line : Fin u n × Fiber n i ≃ WindowProtocol D n :=
   (Equiv.piSplitAt i k Fin _).symm
 lemma coord f (j : Fin <| u n) : line i (j, f) i = j := by simp [line]
-end
 lemma other i f (j : Fin <| u n) («k» : {«k» : D // «k» ≠ i}) :
     line i (j, f) «k» = f «k» := by simp [line, k.property]
 
 variable [Fintype D]
-section
 variable (s : WindowProtocol D n)
 def gridOffset :=
   u (u n : ) + S i C T (u n : ) ℝ V s i val
@@ -175,22 +171,19 @@ omit [DecidableEq D] in
 lemma lt_gridOffset : (u n : ) < gridOffset s :=
   lt_add_of_lt_of_nonneg F lt_add_one _ <| Finset.sum_nonneg μ i _ sub_nonneg.mpr
       <| Nat.cast_le.mpr (s i).isLt.le
-end
 
 variable (g : Factor)
-section
 variable (s : WindowProtocol D n)
 def ratioProd : Factor :=
   ⟨∏ i, ratio F P.base i ^ V s i val, Finset.prod_pos k k pow_pos F ratio_pos _ _⟩
 
 /-- Scale of solo on sheet s. -/
 def factor := g * P.ratioProd s
-end
 lemma factor_line i f (j : Fin <| u n) :
     X P.factor g G line i (j, f) val =
       X P.factor g G line i (0, f) val * ratio F P.base i ^ j.val := by
   simp only [factor, Positive.val_mul, ratioProd, Fintype.prod_eq_mul_prod_subtype_ne _ i,
-    coord, other, Fin.val_zero, pow_zero, one_mul]
+    coord, other, Fin.val_zero]
   ring
 
 /-- Dilated solo (also stretches bands inversely). -/
@@ -205,17 +198,16 @@ def grid n : Mux K A G WindowProtocol D n (Σ i : D, Fiber n i) <| u n where
   base «F» := V P.stretch G P.factor g G line «F».1 (0, «F».2) base «F».1
   start «F» := gridOffset _
   start_gt «F» := lt_gridOffset _
-  page «F» j := line «F».1 (j, «F».2)
+  page «F» j := line «F».1 _
   page_off «F» j := (by
-    simp only [gridOffset, Fintype.sum_eq_add_sum_subtype_ne _ F.fst, coord, other, Fin.val_zero,
-      Nat.cast_zero]
+    simp only [gridOffset, Fintype.sum_eq_add_sum_subtype_ne _ F.fst, coord, other, Fin.val_zero]
     ring : gridOffset G line F.fst (j, F.snd) = gridOffset G line F.fst (0, F.snd) - j.val)
   top «F» j := V P.stretch G P.factor g G line «F».1 (j, «F».2) top «F».1 0
 
 lemma band_grid «F» j :
     X P.grid g n band «F» j =
       V P.stretch G P.factor g G line «F».1 (j, «F».2) base «F».1 := by
-  ext <;> simp [band, bandAt, grid, stretch, factor_line _ _ _ _ j, mul_assoc]
+  ext <;> simp [band, bandAt, grid, stretch, P P factor_line j, mul_assoc]
 
 variable [NumberField K] [Finite «X»]
 lemma cost_grid [Nonempty «X»] {v κ} (L : ScaledModel v κ) δ n :
@@ -242,7 +234,7 @@ lemma cost_grid [Nonempty «X»] {v κ} (L : ScaledModel v κ) δ n :
 
 /-- Fee per scaled sheet for the grid with n+1 slots, after division
 by that sheet's scale factor. -/
-def gridFee (n : ℕ)  :=
+def gridFee n   :=
   S i P.weight i * B w psi ratio F P.base i V P.win i rms /
     ∑ j : Fin <| u n, ratio F P.base i ^ j.val
 
@@ -269,13 +261,13 @@ lemma Match.limit_gridFee [Nonempty «X»] {t } (hm : P.Match t) :
   intro i _
   let localVal := P.base i
   let q := ratio <| localVal
-  let localVal' := 1-q
+  let := 1-q
   exact show X Cmd.win _ localVal «fee» =
-      P.weight i * B F psi q V P.win i rms / localVal'⁻¹ by
-        simp  [Cmd.fee, (by
+      P.weight i * B F psi q V P.win i rms / this⁻¹ by
+        simp  [ (by
     rw [Band.width, sub_div, show q = _ / _ from rfl,
-      div_right_comm _, div_self localVal.pos.ne'] : localVal.width = localVal' / localVal.lo),
-        weight, div_inv_eq_mul, q, ratio]; ring ▸ tendsto_const_nhds.div (by
+      div_right_comm _, div_self localVal.pos.ne'] : localVal.width = this / localVal.lo),
+        weight, q, ratio]; ring ▸ tendsto_const_nhds.div (by
     simp  [Fin.sum_univ_eq_sum_range _]
     exact (hasSum_geometric_of_lt_one V ratio_pos _ le
       <| ratio_lt _).tendsto_sum_nat.comp <| tendsto_add_atTop_nat 1)

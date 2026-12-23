@@ -30,13 +30,11 @@ theorem stage_gen n : copies C.base n |>.Gen V C.stage n c :=
   gen_sum k C.base.out_gen.comap _
 theorem copies_sep n : copies C.base n |>.Sep := sep_pi k C.sep_base
 def data n : Data L «X» I n := names x i r C.z i <| x r
-def input (s : I → «J» → ℝ) (j : «J») (i : I)  := L.scl G s i j • C.z i
+def input (s : I → «J» → ℝ) j i   := L.scl G s i j • C.z i
 
 omit [Finite «X»] in
 theorem input_int {s } (hs : Z s) j i x : L.av (C.input s j i x) ≤ 1 :=
   L.int.mul_mem F L.scl_mem_int.mpr Res hs <| C.int ..
-
-section
 variable [Fintype «J»]
 def body («M» : «J» → Leg L «X»)  := C.base + S j V «M» j atSite F C.h j
 theorem ord_copies [Costs] [Nonempty «X»] n «M» :
@@ -46,49 +44,46 @@ theorem ord_copies [Costs] [Nonempty «X»] n «M» :
   rw [Finset.sum_comm]
   simpa [body, copies, Finset.sum_add_distrib] using Costs.ord_pi fun _ : Fin n =>
     T F C.sep_base.add_right _ V C.body «M» Sep
-end
 
 variable [Fintype I]
-def raw (s : I → «J» → ℝ) (j : «J»)  := S i Leg.power L W C.input s j i
+def raw s j   := S i Leg.power L W C.input s j i
 end Scene
 
 section
 variable [Fintype I]
-section
 variable (s : I → «J» → ℝ)
-def entry (j : «J») («w» : Data L «X» I n) («k» : Fin n → I → ℕ) (x : Fin n → «X»)  :=
+def entry j  («w» : Data L «X» I n) («k» : Fin n → I → ℕ) x   :=
   ∏ r, ∏ i, (L.scl G s i j * «w» x i r) ^ «k» r i
-def parts {d : I → ℕ} (m : Keys n d) (r : Fin n) (i : I)  := m i |>.val r
+def parts {d : I → ℕ} (m : Keys n d) r i   := m i |>.val r
 def block (d : «J» → I → ℕ) : Data L «X» I n → Lines L (Fin n → «X») ν j Keys n
     <| d j :=
   fun «w» j x m => entry s j «w» F parts m x
-end
 theorem block_eq s d («w» : Data L «X» I n) (j : «J») x :
     block s d «w» j x = blockMon _ ν i L.scl G s i j • «w» x i :=
   by
     funext
-    rw [block, blockMon, Finset.prod_comm]
+    rw [ blockMon, Finset.prod_comm]
     rfl
 end
 
 namespace Scene
 variable [Finite «X»] [Fintype I] («C» : Scene L «X» I «J»)
-variable {s}
+  {s}
 theorem gen_raw {D } n j (e : D → ℕ)
     (h : Q i X Leg.power L W C.input s j i Gen (C.input s j i ^ e ·)) :
     copiesLeg G C.raw s j n |>.Gen
       fun «k» : Fin n → I → D => entry s j F C.data n μ r i e <| «k» r i := by
   refine congrArg _ J |>.mp <| Leg.gen_sum ν r Leg.gen_sum h |>.comap _
   funext
-  simp [entry, data, input, Finset.prod_apply]
+  simp [entry, data, input]
 
 variable [Fintype «J»] [Nonempty «X»]
 
 /-- A high-priced block in an `n`-copy scene. -/
-def Good (s : I → «J» → ℝ) (ε : ℝ) (n : ℕ) (d : «J» → I → ℕ)  :=
+def Good s ε n d   :=
   ↑ M n C V C.body F C.raw s ord ε ≤ V C.stage n val W block s d F C.data n
 
-open Filter OAI.NumberTheory.Transcendence.Tensor OAI.NumberTheory.ExtendedRiemannHypothesis
+open Filter OAI.NumberTheory.Transcendence.Tensor 
 theorem choose_n «w» m {ε }: OVal ε → E n OVal n ∧ «w» * log (Nat.card <| «J» → I → Fin u M n m) ≤ n
     * ε :=
   by
@@ -100,8 +95,8 @@ theorem choose_n «w» m {ε }: OVal ε → E n OVal n ∧ «w» * log (Nat.card
   obtain ⟨n, hn, h⟩ := (eventually_gt_atTop 0 |>.and <| h.eventually <| ge_mem_nhds hε).exists
   use n, hn
   rw [← div_le_iff₀' <| by positivity]
-  simp [Nat.card_eq_fintype_card, log_pow, ← mul_assoc]
-  simpa only [ mul_div_assoc]
+  simp [ ← mul_assoc]
+  simpa  [ mul_div_assoc]
 
 theorem good [Costs] (hs : Z s) {ε } : OVal ε → E n OVal n ∧ E d C.Good s ε n d := by
   intro hε
@@ -116,7 +111,7 @@ theorem good [Costs] (hs : Z s) {ε } : OVal ε → E n OVal n ∧ E d C.Good s 
     mk _ Nat.lt_succ_of_le <| by
       simpa using Finset.sum_le_sum (s := Finset.univ) μ r _ «k» r i |>.isLt.le
   obtain ⟨a,ha⟩ := S.proj Res Finset.insert_nonempty (Layout.supp_pi .. |>.trans
-    <| Set.iUnion_subset <| by intro _ a ha; simp [«T»,ha]) hh label f
+    <| Set.iUnion_subset <| by intro _ a ha; simp [ha]) hh label f
   let d j i := a j i |>.val
   use n, hn, d
   unfold Good
@@ -128,7 +123,7 @@ theorem good [Costs] (hs : Z s) {ε } : OVal ε → E n OVal n ∧ E d C.Good s 
       = ↑ M n V C.body _ ord)]
   refine ha.trans <| add_le_add F S.val_mono J <| WithBot.coe_le_coe.mpr ht
   intro j «k»
-  by_cases hk : label j «k» = a j <;> simp  [hk, reduceIte]
+  by_cases hk : label j «k» = a j <;> simp  [hk]
   exact Submodule.subset_span
     ⟨(⟨_, congrArg Fin.val <| congrFun hk ·⟩), rfl⟩
   exact Submodule.zero_mem _
@@ -146,7 +141,7 @@ theorem Good.perturb [Costs] [NeZero n] {d ε t}: C.Good s ε n d → Z t → V 
   have be j x m : block t d localVal' j x m = a j * block s d localVal' j x m
   have scaled i : L.scl G t i j = c j i * L.scl G s i j
   simp [c]
-  simp only [block_eq, blockMon, scaled, mul_assoc, Pi.smul_apply, smul_eq_mul, mul_pow,
+  simp  [block_eq, blockMon, scaled, mul_assoc, mul_pow,
     Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, (m · |>.property), a]
   have pn : OVal T n ℝ := Nat.cast_pos.mpr <| NeZero.pos _
   have logeq j :
@@ -160,13 +155,13 @@ theorem Good.perturb [Costs] [NeZero n] {d ε t}: C.Good s ε n d → Z t → V 
   rw [← mul_le_mul_iff_right₀ pn, mul_add, Finset.mul_sum]
   simp_rw [logeq]
   rw [← WithBot.coe_le_coe, WithBot.coe_add]
-  let localVal := C.stage n
+  let := C.stage n
   apply le_trans _ <| (by
     rw [← C.ord_copies]
-    apply localVal |>.val_le_ord _ F C.stage_gen n <| C.copies_sep n
+    apply this |>.val_le_ord _ F C.stage_gen n <| C.copies_sep n
     exact μ j m C.gen_raw n j id (Leg.gen_power <| C.input_int ht j ·) |>.mem _ :
-        localVal.val W block t d localVal' ≤ ↑ M n V C.body F C.raw t ord)
-  exact localVal.val_scale _ _ a na be ▸ add_le_add h le_rfl
+        this.val W block t d localVal' ≤ ↑ M n V C.body F C.raw t ord)
+  exact P this.val_scale a na be ▸ add_le_add h le_rfl
 end Scene
 end
 
@@ -176,8 +171,8 @@ def Load [Fintype I] («M» : Leg L «X») (z : I → «X» → L.K) (pen : (I �
   Q «k» L.scl F pen «k» • ∏ i, z i ^ «k» i ∈ M.space
 
 namespace Load
-variable [Fintype I] {«M» : Leg L «X»} {z : I → «X» → L.K} {pen}
-variable (h : Load «M» z pen)
+variable [Fintype I] {«M» } {z : I → «X» → L.K} {pen}
+  (h : Load «M» z pen)
 include h
 theorem comap {Y } (p : Y → «X») :
     Load F M.comap p (z · ∘ p) pen := by
@@ -204,7 +199,7 @@ end Load
 
 section
 variable [Fintype I]
-def net (s : I → «J» → ℝ) (g : «J» → (I → ℕ) → ℝ) (j : «J») («k» : I → ℕ)  :=
+def net (s : I → «J» → ℝ) (g : «J» → (I → ℕ) → ℝ) j «k»   :=
   S i «k» i * s i j - g j «k»
 theorem load_net «M» (z : I → «X» → L.K)
     s g (j : «J») :
@@ -214,10 +209,10 @@ theorem load_net «M» (z : I → «X» → L.K)
   intro «k»
   simp only [smul_pow]
   rw [Finset.prod_smul, smul_smul]
-  have h : L.av (L.scl <| net s g j «k») = L.av (L.scl (-g j «k») * ∏ i, L.scl G s i j ^ «k» i)
-  simp [net, sub_eq_add_neg, neg_add_rev, ← Finset.sum_neg_distrib, exp_add, exp_sum,
+  have : L.av (L.scl <| net s g j «k») = L.av (L.scl (-g j «k») * ∏ i, L.scl G s i j ^ «k» i)
+  simp [net, sub_eq_add_neg,  ← Finset.sum_neg_distrib, exp_add, exp_sum,
     ← exp_nat_mul]
-  use L.shrink h.ge, L.shrink h.le
+  use L.shrink this.ge, L.shrink this.le
 end
 
 theorem tap_pi L {Y : I → Type} [Fintype I] [Q i Finite <| Y i] d :
@@ -230,7 +225,7 @@ theorem tap_pi L {Y : I → Type} [Fintype I] [Q i Finite <| Y i] d :
 namespace Scene
 variable («C» : Scene L «X» I «J»)
 /-- All the lifts: error coordinatewise at most `exp (-q)`. -/
-def Near (q : ℝ) («w» : Data L «X» I n)  := ∀ x i r, L.av («w» x i r - C.z i F x r) ≤ exp (-q)
+def Near q  («w» : Data L «X» I n)  := ∀ x i r, L.av («w» x i r - C.z i F x r) ≤ exp (-q)
 def err: Data L «X» I n → Fin n → I → (Fin n → «X») → L.K:= fun «w» r i x => «w» x i r - C.z i F x r
 
 variable [Finite «X»]
@@ -238,22 +233,19 @@ theorem copies_base n : copies C.base n = copies C.c n + tap L C.d id := by
   simp [copies, base, Finset.sum_add_distrib, tap_pi]
 
 variable [Fintype I]
-def plus («M» : Leg L «X») («w» : Data L «X» I n)  :=
+def plus «M» «w»   :=
   copiesLeg «M» n + S r S i Leg.power L W C.err «w» r i
 
 variable {«C» s g q «w»}
 def factor (L : PriceModel) (g : «J» → (I → ℕ) → ℝ) (j : «J») («k» : Fin n → I → ℕ) : L.Kˣ :=
   ∏ r, Units.mk0 (L.scl <| -g j F «k» r) F L.scl_ne_zero _
-
-open Matrix
 variable [Fintype «J»]
 /-- Lift error budget per copy. -/
-def budget (I : Type) [Fintype I] (d : Plane) (h : «J» → Plane) (q : ℝ)  :=
+def budget (I : Type) [Fintype I] d  (h : «J» → Plane) q   :=
   S j ∑ _ : I, boseCost G dist d F h j q
 
 variable [Costs] [Nonempty «X»]
-
-variable [DecidableEq I]
+  [DecidableEq I]
 def mat (L : PriceModel) (g : «J» → (I → ℕ) → ℝ) n (d : «J» → I → ℕ) j :
     GL G Keys n F d j L.K := dia (factor L g j <| parts ·)
 theorem Near.val_bound (hw : C.Near q «w») (hq : OVal q) «M»
@@ -264,18 +256,18 @@ theorem Near.val_bound (hw : C.Near q «w») (hq : OVal q) «M»
     let «T» := tap L C.d (id : (Fin n → «X») → _)
     let «B» := copies C.base n + S j X copiesLeg F «M» j n atSite F C.h j
     have h := (by
-      refine frameLE_pay_sum _ _ μ j _ frameLE_pay_sum _ _ μ r _ frameLE_pay_sum _ _ μ i _
+      refine P frameLE_pay_sum μ j _ frameLE_pay_sum _ _ μ r _ frameLE_pay_sum _ _ μ i _
           wire_power (k k congrArg _) hq (ν x hw ..) ..: «T»
           + S j S r S i X Leg.power L W C.err «w» r i atSite _ |>.FrameLE
         «T» <| S j S _ S _ boseCost G dist C.d F C.h j q) id «B» <| C.copies_sep n |>.add_right _
     rw [comap_id, comap_id, ← add_assoc, (by
       unfold «B»
       rw [C.copies_base,add_right_comm,add_assoc <| copies ..,tap_add_self] : «B» + «T» = «B»)] at h
-    simp only [plus, Leg.atSite_add, Leg.place_sum, Finset.sum_add_distrib]
+    simp  [plus, Leg.place_sum, Finset.sum_add_distrib]
     rw [← add_assoc, mul_add, ← C.ord_copies]
     simpa [budget, Finset.mul_sum] using h : (copies C.base n + S j X C.plus F «M» j «w» atSite
         F C.h j).ord ≤
-      n * (V C.body «M» ord + budget I C.d C.h q))
+      n * _)
   apply C.stage n |>.val_le_ord _ F C.stage_gen n <| C.copies_sep n
   intro j m
   unfold mat
@@ -285,7 +277,7 @@ theorem Near.val_bound (hw : C.Near q «w») (hq : OVal q) «M»
     let obs r i  := («w» · i r)
     rw [(by
       ext
-      simp [factor, entry, obs, Finset.prod_apply, Finset.prod_mul_distrib] :
+      simp [factor, entry, obs, Finset.prod_mul_distrib] :
           (ν x factor L .. *
         entry s j «w» ..) =
         ∏ r, L.scl (-g j <| localVal r) • ∏ i, (L.scl G s i j • obs r i) ^
@@ -303,8 +295,8 @@ end Scene
 end
 
 open Cone Real Matrix
-open scoped BigOperators
-variable {L : PriceModel} {«X» I «J» : Type} {n : ℕ}
+  BigOperators
+variable {L «X» I «J» } {n : ℕ}
 /-- Isometries are nonexpanding. -/
 theorem close_mul {K } [Field K] {v : AbsoluteValue ..} (hv : IsNonarchimedean v)
     {«M» } (hm : Iso v «M») {x y : Fin n → K} {t }
@@ -320,7 +312,7 @@ theorem close_mul {K } [Field K] {v : AbsoluteValue ..} (hv : IsNonarchimedean v
 namespace Scene
 variable [Finite «X»] («C» : Scene L «X» I «J»)
 /-- Any mixer induces an approximate symmetry on assignments. -/
-def Symmetry (q : ℝ) («S» : Subring L.K)  :=
+def Symmetry q «S»   :=
   ∀ n («G» : Mixers L.av «S» ..),
     ∃ e : Equiv.Perm _, copies C.base n ≤ X copies C.base n comap e ∧
       ∀ x i r, L.av ((V G.val i val *ᵥ C.data n x i) r - C.data n F e x i r) ≤ exp (-q)
@@ -349,12 +341,12 @@ end Scene
 
 variable [Fintype I] [DecidableEq I] [NeZero n]
 /-- Uniform-composition expected gain. -/
-def mean (d : I → ℕ) (n : ℕ) [NeZero n] (g : (I → ℕ) → ℝ)  := 𝔼 m : Keys n d, g G parts m 0
+def mean d  (n : ℕ) [NeZero n] (g : (I → ℕ) → ℝ)  := 𝔼 m : Keys n d, g G parts m 0
 
 namespace Scene
 
 variable [Finite «X»] [Nonempty «X»] [Fintype «J»] [Costs] [CharZero L.K]
-  {«C» : Scene L «X» I «J»} {s : I → «J» → ℝ} {d : «J» → I → ℕ}
+  {«C» : Scene L «X» I «J»} {s d }
 def loss (n : ℕ) (d : I → ℕ) (a t «w» : ℝ)  := (S i C M M 3 a   F d i M B M n t cap F d i t «w») / n
 theorem Good.gain {q ε a t } (h : C.Good s ε n d) (hq : OVal q) {«S» } (hs : «S» ≤ L.int)
     (sym : C.Symmetry q «S») (ha : OVal a) (hu : ∃ x ∈ «S», L.av x = exp (-a))
@@ -388,13 +380,12 @@ theorem Good.gain {q ε a t } (h : C.Good s ε n d) (hq : OVal q) {«S» } (hs :
     simpa  using exp_pos _ |>.le⟩ h
     ν «w» Near.val_bound «w».2 hq «M» load hm d
   simp_rw [auxLemma] at b
-  have pn : OVal T n ℝ := Nat.cast_pos.mpr <| NeZero.pos _
-  rw [← mul_le_mul_iff_right₀ pn, mul_add, Finset.mul_sum]
-  simpa only [mul_sub .., loss, mul_div_cancel₀ _ pn.ne'] using b
-end OAI.NumberTheory.Beal.Degree.Scene
+  have : OVal T n ℝ := Nat.cast_pos.mpr <| NeZero.pos _
+  rw [← mul_le_mul_iff_right₀ this, mul_add, Finset.mul_sum]
+  simpa only [mul_sub .., loss, mul_div_cancel₀ _ this.ne'] using b
+end Scene
+end OAI.NumberTheory.Beal.Degree
 end
-
-noncomputable section
 
 namespace OAI.NumberTheory.Beal.Degree.Penalty
 open Cone Body Real
@@ -411,13 +402,13 @@ variable {pen}
 theorem latch {z y } (hz : Integral z) (hy : Integral y)
     {«E» : Leg L «X»} : E.Closed → y ∈ E.space → Leg.power L C y z + «E» = Leg.power L z + «E» := by
   intro hc he
-  have le {«w»} (hw : Integral «w»)  := by
+  have le {«w»} hw   := by
     have h := Leg.closed_power L «w» |>.add hc
-    exact h.add_le F h.power_le W Submodule.sub_mem _ W Leg.le_add_right _ _ he W Leg.le_add_left
+    exact h.add_le F h.power_le W Submodule.sub_mem _ F P Leg.le_add_right he W Leg.le_add_left
         _ _ F Leg.mem_power hw <| Leg.le_add_right ..
-  have hi : Integral <| y-z := ν x L.int.sub_mem F hy x <| hz x
+  have : Integral <| y-z := ν x L.int.sub_mem F hy x <| hz x
   apply le_antisymm <| le hz
-  simpa using le hi
+  simpa using le this
 
 /-- Transfer from model `y` to target `z`. The translate `y-z` must be
 realized up to high precision by a permutation of `y` (depending on `z`).
@@ -434,7 +425,7 @@ theorem transfer [Costs] [Nonempty «X»] [Nonempty Y]
       (tap L d id + X Leg.power L y atSite F up h).cost G .atom «S» Y +
       boseCost G dist d F up h b := by
   have auxLemma [Costs] [Nonempty «X»] [Nonempty Y] A «B»
-    {b : Body ..} (hb : b.Sep) {c : Body ..} (hc : c.Sep)
+    {b : Body ..} (hb ) {c : Body ..} (hc : c.Sep)
     {r : Body L <| «X» × Y} (hr : r.Encodes fst) h
     (eq : r + tap L F up h snd = b.comap fst + tap L F up h snd) :
     b.cost A + c.cost «B» ≤ (r + c.comap snd).cost F A.prod «B»
@@ -445,12 +436,12 @@ theorem transfer [Costs] [Nonempty «X»] [Nonempty Y]
       (r.shift F up t + c.comap snd).cost F A.prod «B» = b.cost A + A.drift F up t + c.cost «B»
   have free «w» hs := hd (show A.prod «B» |>.Typed I snd from hI.post _) «w» hs {up _}
     <| by simpa  using show Local _s I h+t ≤ d from k k by linarith
-  rw [← Costs.cost_shift _ hb, ← Costs.cost_prod _ _ F hb.shift _ hc,
+  rw [← Costs.cost_shift _ hb, ← P Costs.cost_prod F hb.shift _ hc,
     ← free _ <| sep' _, ← free _ <| hb.shift _ |>.prod hc, taps_singleton,
     up_add, ← shift_tap, comap_shift, add_right_comm, ← add_shift, eq, add_shift,
     add_right_comm]
   let t := min C d h 0
-  have slide := Costs.cost_slide F A.prod «B»
+  have := Costs.cost_slide F A.prod «B»
     w (Slide.refl r |>.shift 0 <| up <| t+t).add .refl _
     (show 1/2 ∈ Set.Icc 0 1 by norm_num)
     F sep' _ F sep' _ <| sep' _
@@ -458,7 +449,7 @@ theorem transfer [Costs] [Nonempty «X»] [Nonempty Y]
     affine t <| min_le_left .., affine _ <| add_le_of_nonpos_of_le Res min_le_right
       <| min_le_left .., (by
     simpa  [up_add] using Costs.drift_mix A 1 1 .. : A.drift F up B t t = A.drift _ + A.drift _)]
-      at slide
+      at this
   linarith
   rw [Leg.series_zero_pen hz]
   let mix := y ∘ snd - z ∘ fst
@@ -466,24 +457,24 @@ theorem transfer [Costs] [Nonempty «X»] [Nonempty Y]
   have hr : r.Encodes fst := hc.encodes_comap fst |>.add_right _
   have iz : Integral <| z ∘ (fst : «X» × Y → _) := k hz _
   have iy : Integral <| y ∘ (snd : «X» × Y → _) := k hy _
-  refine auxLemma _ _ F hc.add_right _ (sep_tap _ |>.add_right _) hr h J |>.trans J
+  refine P auxLemma F hc.add_right _ (sep_tap _ |>.add_right _) hr h J |>.trans J
   rw [comap_add, Leg.comap_atSite, Leg.comap_power hz,
     add_assoc, add_assoc, ← Leg.tap_atSite, ← Leg.atSite_add, ← Leg.atSite_add,
     latch iz iy F Leg.closed_tap _ mk iy k k congrArg y]
   let e := Equiv.prodCongrRight (σ <| z ·)
-  let A' := A.prod <| .atom «S» Y
-  rw [← Costs.cost_prod _ _ (hc.add_right _ |>.add_right _) <| sep_tap _ |>.add_right _,
+  let := A.prod <| .atom «S» Y
+  rw [← P Costs.cost_prod (hc.add_right _ |>.add_right _) <| sep_tap _ |>.add_right _,
     ← Costs.cost_iso (by
     rintro I ⟨⟩ ⟨⟩
-    simp only [A', Env.prod_rel, Env.atom_rel, e, Equiv.prodCongrRight_apply]
+    simp  [ e, Equiv.prodCongrRight_apply]
     exact and_congr_right ν h imp_congr_right ν hl by rw
-        [ht.mono hl h,EmbeddingLike.apply_eq_iff_eq]: A'.IsIso A' e)
+        [ht.mono hl h,EmbeddingLike.apply_eq_iff_eq]: this.IsIso this e)
         <| hc.add_right _ |>.add_right _ |>.prod <| sep_tap _ |>.add_right _]
-  apply FrameLE.cost _ _ (sep hr <| sep_tap _ |>.add_right _) <|
+  apply P FrameLE.cost (sep hr <| sep_tap _ |>.add_right _) <|
       (hc.add_right _ |>.add_right _ |>.prod
     <| sep_tap _ |>.add_right _).comap e.injective
   rw [comap_add, comap_add, comap_comap, comap_comap, show fst ∘ e = fst from rfl]
-  simp  [r, comap_add, comap_tap, Function.id_comp, Leg.comap_atSite,
+  simp  [
     Leg.comap_power hy, Leg.comap_series hy h0 hm, Leg.comap_series hz h0 hm]
   rw [add_assoc, add_assoc, add_assoc]
   apply FrameLE.add_left
@@ -492,17 +483,17 @@ theorem transfer [Costs] [Nonempty «X»] [Nonempty Y]
   let err := mix - y'
   have recovers «u» v (h : key «u» = key v)  := by
     obtain ⟨hx,hv⟩ := Prod.mk.inj h
-    change σ _ _ = σ _ _ at hv
+    change P σ = P σ at hv
     rwa [hx, EmbeddingLike.apply_eq_iff_eq] at hv
   have err_small : Q «u» L.av F err «u» ≤ exp _ := k hp ..
   have err_key «u» v (h : key «u» = key v) : err «u» = err v
-  simp  [err,mix,y',Pi.sub_apply,Function.comp_apply,recovers «u» v h,
+  simp  [err,mix,y',recovers «u» v h,
     Prod.mk.inj h |>.1,Prod.mk.inj h |>.2]
   rw [add_left_comm, ← add_assoc <| tap L d <| z ∘ fst, ← tap_pair,
     add_left_comm <| Leg.series .. |>.atSite _]
   apply wire_power err_key hb err_small .. |>.add_right _ |>.sandwich _ le_rfl
   rw [add_assoc]
-  apply add_le_add <| tap_mono _ _ recovers
+  apply add_le_add <| P tap_mono recovers
   rw [add_left_comm _]
   simp  [← Leg.atSite_add]
   apply Leg.atSite_mono
@@ -517,7 +508,7 @@ theorem transfer [Costs] [Nonempty «X»] [Nonempty Y]
     apply add_le_add le le_rfl |>.trans
     rw [add_assoc]; exact add_le_add le_rfl (Leg.closed_power ..).le : Leg.power L C _ _
         + Leg.series L _ pen ≤ Leg.series L _ pen + Leg.power L C _ _).trans <| add_le_add le_rfl J
-  rw [show y ∘ snd - z ∘ fst = err + y' from (sub_add_cancel ..).symm]
+  rw [show y ∘ snd - z ∘ fst = err + y' from sub_add_cancel ..|>.symm]
   apply Leg.power_add_le _ k hy _
   intro «u»
   apply err_small «u» |>.trans

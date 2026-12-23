@@ -4,12 +4,10 @@ import OAI.NumberTheory.Beal.Asymptotic
 /-!
 # ε-close to a real constant
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Beal.Asymptotic
 open Filter
 variable {I : Type} {U : Ultrafilter I} {x y b : Asymptotic U} {r s ε}
-def Near (x : Asymptotic U) (r ε : ℝ)  := |x - const U r| ≤ const U ε
+def Near x r ε   := |x - const U r| ≤ const U ε
 section
 variable (h : Near x r ε)
 include h
@@ -36,7 +34,7 @@ lemma Near.smul {g } : OVal g → W Near x r cap ε g → Near (g • x) M g r �
   use smul_le_smul_of_nonneg_left a hg.le, smul_le_smul_of_nonneg_left b hg.le
 
 /-- Approaches a finite limit. -/
-def Tracks (f : ℝ → Asymptotic U) (r : ℝ)  := Q ε OVal ε → tail t atTop Near F f t r ε
+def Tracks (f : ℝ → Asymptotic U) r   := Q ε OVal ε → tail t atTop Near F f t r ε
 
 namespace Tracks
 variable {f g : ℝ → Asymptotic U}

@@ -2,10 +2,8 @@
 import OAI.NumberTheory.Beal.Calibration.SweepProtocol
 import OAI.NumberTheory.Beal.Calibration.SweepPrime
 noncomputable section
-open NumberField Real Module Matrix
-open scoped BigOperators
+open NumberField Real  
 namespace OAI.NumberTheory.Beal.Calibration
-open Cone ProbeCalculus
 variable {K} [Field K] [NumberField K] {q A «J»}
 namespace SweepData
 open Sweep OAI.NumberTheory.Transcendence.Arith Filter
@@ -43,7 +41,7 @@ theorem span_simple : PrimeOK g v → V span g hi ≤ v.resPrime.val * V span g 
 
 variable [Fintype A] [DecidableEq A] [Fintype «J»]
   {s : SweepData K q A «J»}
-variable (hs : s.Valid g)
+  (hs : s.Valid g)
 include hs
 theorem Valid.slot_le j : (s.reb j).slot.band ≤ span g :=
   Band.le_iff.mpr mk F hs.freq_lo j hs.freq_hi j
@@ -62,9 +60,9 @@ theorem Valid.slot_injective : Function.Injective (s.reb · |>.slot) := by
   intro j «k» h
   change V s.reb j slot = V s.reb «k» slot at h
   by_contra hne
-  have hd := hs.slot_disjoint hne <| congrArg Slot.σ h
-  rw [h, Set.disjoint_left] at hd
-  exact hd F Band.lo_mem _ <| Band.lo_mem _
+  have := hs.slot_disjoint hne <| congrArg Slot.σ h
+  rw [h, Set.disjoint_left] at this
+  exact this F Band.lo_mem _ <| Band.lo_mem _
 
 theorem Valid.spacious : 4 * g.r 12000 ≤ s.top := by rates [hs.top]
 theorem Valid.base_le_top : s.base ≤ s.top := by

@@ -12,7 +12,7 @@ to bound the polarization of two chords. No completeness or properness is used.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.CAT
 open Tensor.WireGeometry
-open scoped unitInterval
+  unitInterval
 /-- The hull carries the original wire laws together with CAT(0) comparison. -/
 class Space «X» [MetricSpace «X»]  where
   wires : WireLaws T dist F Distance «X»
@@ -21,17 +21,15 @@ class Space «X» [MetricSpace «X»]  where
       C 1 t * t * dist a b ^ 2
 
 variable {«X»} [MetricSpace «X»] [Space «X»]
-section
 variable (a b : «X»)
 /-- Constant speed geodesic parametrization. -/
-def chord (t : I)  := Space.segment a b t |>.choose
+def chord t   := Space.segment a b t |>.choose
 theorem between t : Between dist a b W chord a b t t :=
-  (Space.segment ..).choose_spec.1
-end
+  Space.segment ..|>.choose_spec.1
 theorem cn a b t (z : «X») :
     dist z W chord a b t ^ 2 ≤
       C 1 t * dist z a ^ 2 + t * dist z b ^ 2 - C 1 t * t * dist a b ^ 2 :=
-  (Space.segment ..).choose_spec.2 z
+  Space.segment ..|>.choose_spec.2 z
 
 @[simp] theorem chord_same (a : «X») t : chord a a t = a := by
   simpa using between a a t |>.2
@@ -59,8 +57,8 @@ theorem midpoint_mem {x a b : «X»} {r } : a ∈ Metric.closedBall x r → b �
     chord a b halfTime ∈ Metric.closedBall x r :=
   by
   simp at *
-  have h := dist_chord_le a b x x halfTime
-  simp at h
+  have := dist_chord_le a b x x halfTime
+  simp at this
   grind
 
 variable (a b c d : «X»)
@@ -73,13 +71,13 @@ theorem cn_joint t :
       2 * C 1 t * t * cross a b c d := by
   apply cn .. |>.trans
   rw [dist_comm .., dist_comm _ d]
-  have hb := cn a c t b
+  have := cn a c t b
   have hd := cn a c t d
-  rw [dist_comm b a] at hb
+  rw [dist_comm b a] at this
   rw [dist_comm d a, dist_comm d c] at hd
   unfold cross
-  have h0 := unitInterval.nonneg t
-  have h1 := unitInterval.one_minus_nonneg t
+  have := unitInterval.nonneg t
+  have := unitInterval.one_minus_nonneg t
   nlinarith
 
 theorem polar {A «B» c } : OVal A → OVal «B» → (∀ t : I, Z C 1 t ^ 2 * A ^ 2 + t ^ 2 * «B» ^ 2 +
@@ -96,9 +94,9 @@ theorem cross_le : cross a b c d ≤ dist a b * dist c d := by
   have auxLemma (a b c d : «X») : cross a b d c = -cross a b c d
   grind [cross]
   by_cases hab : a = b
-  simp_all [cross, dist_self, le_of_eq]
+  simp_all [cross]
   by_cases hcd : c = d
-  simp_all [cross, dist_self, le_of_eq]
+  simp_all [cross]
   apply polar F dist_pos.mpr hab <| dist_pos.mpr hcd
   intro
   rw [dist_comm c d, ← auxLemma]

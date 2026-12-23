@@ -82,13 +82,13 @@ theorem blocks {a m n } f (hz : Q t t.val < a → f t = 0)
     obtain ⟨h₁,h₂⟩ := ih h.2
     simp [-List.sum_flatten, area_append, wedge, h.1, h₁, h₂]
   rw [List.ofFn_add, List.ofFn_mul]
-  have pre (h : a ≤ a + m*n) : (f <| Fin.castLE h ·) = k 0 :=
+  have (h : a ≤ a + m*n) : (f <| Fin.castLE h ·) = k 0 :=
     funext ν i hz _ i.isLt
   have pair i j (h : i.val*n+j.val < m*n) :
       .«mk» _ h = finProdFinEquiv (i,j)
   apply Fin.ext
   simp [Nat.add_comm, Nat.mul_comm]
-  simp only [pre, List.ofFn_const, pair]
+  simp  [this, List.ofFn_const, pair]
   rw [area_append, area_replicate_zero, List.sum_replicate,
     smul_zero, zero_wedge, zero_add, add_zero, auxLemma .. |>.2, List.map_ofFn, List.sum_ofFn]
   rfl
@@ -109,7 +109,7 @@ theorem joinCables_limited [Q p Finite <| «V» p] : s.joinCables hp |>.Limited 
     embedDart  pi.1 <| s.cableStub hp pi.1 (pi.2,j)
   let e : s.pid × Fin s.L ≃ Fin M s.N s.L
   apply Fintype.equivFinOfCardEq
-  simp [pid,N]
+  simp [N]
   use {
     toFun := μ x «k» S j x G d F e.symm «k» j
     map_add' := by intros; funext; simp [Finset.sum_add_distrib]
@@ -132,7 +132,7 @@ theorem joinCables_limited [Q p Finite <| «V» p] : s.joinCables hp |>.Limited 
   let port := (hp p |>.root t, T 0 Port)
   apply hu.zero _ <| by simp
   have other : port ∉ Set.range G s.cableStub hp p
-  rintro ⟨⟨i,j⟩,he⟩
+  rintro ⟨_,he⟩
   rw [← hp p |>.root_injective <| congrArg Prod.fst he] at ht
   simp [cableTerm] at ht
   simp [s.joinCables_flip_other hp p port other, port]
@@ -142,13 +142,13 @@ theorem joinCables_limited [Q p Finite <| «V» p] : s.joinCables hp |>.Limited 
   constructor
   exact ν v hu.sum _
   intro port hm
-  dsimp  [row,Function.comp_apply]
+  dsimp  [row]
   simpa  [← s.joinCables_flip_other hp p port <| by
     rintro ⟨ij,rfl⟩
     exact hm <| List.mem_ofFn.mpr mk _ rfl] using hu.neg _ <| by simp
   rw [totalArea_sigma]
   change S p totalArea F row p = 0
-  simp only [panelArea]
+  simp  [panelArea]
   rw [Finset.sum_comm]
   apply Finset.sum_eq_zero
   intro i _
@@ -183,7 +183,7 @@ abbrev headerLen := s.headerCodec.len
 
 /-- Number of terminals each processor. -/
 abbrev arity := s.headerLen + s.L*s.n
-def headerBit (h : s.Header) (i : Fin s.headerLen)  :=
+def headerBit h  (i : Fin s.headerLen)  :=
   s.headerCodec.val h <| Finite.equivFin _ |>.symm i
 def early : Fin s.headerLen → Fin s.arity := Fin.castAdd _
 abbrev cable : Fin s.L → Fin s.n → Fin s.arity := s.cableTerm s.headerLen
@@ -214,14 +214,12 @@ theorem ask_inj : Function.Injective s.ask := by
 
 /-- Joint pin, wiring. -/
 abbrev Call := s.Pin × s.Wiring
-section
-variable (x : s.Input) (c : s.Call) (p : s.pid)
+variable (x : s.Input) (c : s.Call) (p )
 def header : s.Header := (p, x p, c.1)
 
 /-- Invocation at one processor. -/
 def invoke : s.Invoc := (s.header x c p, c.2.val p)
 def query := s.ask <| s.invoke x c p
-end
 def origin : s.pid := Function.const _ false
 theorem query_inj x : Function.Injective <| s.query x := by
   intro c d h
@@ -243,12 +241,12 @@ structure Bus (s : Scale) where
 
 namespace Bus
 attribute [instance] finite
-variable {s : Scale} («B» : Bus s)
+variable {s } («B» : Bus s)
 /-! ## Loom definition  -/
 
 abbrev Record := s.Header × B.kit.R
 def root : Fin s.arity := .«mk» 0 B.kit.pos
-def marked (t : B.kit.R)  := decide <| B.kit.terminal t = some B.root
+def marked t   := decide <| B.kit.terminal t = some B.root
 theorem marked_iff t : B.marked t = true ↔ B.kit.terminal t = some B.root :=
   decide_eq_true_iff
 def bonus {α : Type} [Zero α] (f : s.Pin → α) (r : B.Record)  :=
@@ -256,19 +254,17 @@ def bonus {α : Type} [Zero α] (f : s.Pin → α) (r : B.Record)  :=
 def offset i d := B.gate.slope d * s.shift i - B.gate.limit d
 def Preamble (r : B.Record)  :=
   Q a B.kit.terminal r.2 = some F s.early a → B.kit.bit r.2 = s.headerBit r.1 a
-def Slot (d : Dart B.kit.R) (i : Fin s.L) (j : Fin s.n)  :=
+def Slot (d : Dart B.kit.R) i j   :=
   B.kit.terminal d.1 = some G s.cable i j ∧ d.2 = 0
-section
 variable (d d' : Dart B.kit.R)
 def Fits := B.kit.sock d'.1 d'.2 = X B.kit.sock d.1 d.2 swap
 def Internal := (¬∃ i j, B.Slot d i j) ∧ B.Fits d d'
-def Bridge (i : Fin s.L)  :=
+def Bridge i   :=
   (E j B.Slot d i j ∧ B.Slot d' i j.rev) ∧
     B.kit.bit d.1 = B.kit.bit d'.1 ∧ B.Fits d d
-end
 
 abbrev forget (d : Dart B.Record) : Dart B.kit.R := (d.1.2, d.2)
-def Linked (d d' : Dart B.Record)  :=
+def Linked d d'   :=
   B.Internal F B.forget d F B.forget d' ∧ d'.1.1 = d.1.1 ∨
     E i B.Bridge F B.forget d F B.forget d' i ∧
       d'.1.1.1 = s.neighbor d.1.1.1 i ∧
@@ -289,8 +285,7 @@ abbrev loom : Loom s where
 
 abbrev Deal x := Σ c , Q p B.kit.Cfg <| s.query x c p
 
-variable {x : s.Input}
-section
+variable {x }
 variable (t : B.Deal x)
 def records : Multiset B.Record := S p (t.2 p).rows.map F Prod.mk W s.header x t.1 p
 def cost := S p B.kit.cost V t.2 p rows
@@ -312,7 +307,7 @@ theorem filter_sum {I A : Type} «S» (m : I → Multiset A)
 
 theorem records_inj x : Function.Injective <| B.records (x := x) := by
   intro t t' h
-  have read («u» : B.Deal x) p :
+  have read «u»  p :
       (B.records «u» |>.filter ν r r.1.1 = p).map Prod.snd = V «u».2 p rows
   rw [records, filter_sum, Finset.sum_eq_single_of_mem p <| Finset.mem_univ _, Multiset.filter_map]
   simp [Function.comp_def, Scale.header]
@@ -325,11 +320,11 @@ theorem records_inj x : Function.Injective <| B.records (x := x) := by
   apply s.query_inj x
   funext p
   have h₁ := t.2 p |>.valid
-  have h₂ := t'.2 p |>.valid
-  rw [← he] at h₂
+  have := t'.2 p |>.valid
+  rw [← he] at this
   exact (Knit.existsUnique_valid h₁.bal h₁.roots.le <| by
     intro h0
-    simpa [h0, Knit.roots] using h₁.roots).unique h₁ h₂
+    simpa [h0, Knit.roots] using h₁.roots).unique h₁ this
   rcases t with ⟨c,«u»⟩
   rcases t' with ⟨c',u'⟩
   change c = c' at hcall
@@ -342,31 +337,30 @@ theorem marks {A : Type} (f : s.Header → A) :
   rw [records, filter_sum, mmap_sum, Multiset.tab_eq_sum]
   apply Finset.sum_congr rfl
   intro p _
-  rw [Multiset.filter_map, Multiset.map_map]
-  have roots := t.2 p |>.valid.roots
-  rw [Knit.roots, Multiset.count_map] at roots
+  rw [Multiset.filter_map]
+  have := t.2 p |>.valid.roots
+  rw [Knit.roots, Multiset.count_map] at this
   simpa [B.marked_iff, Bus.root, eq_comm] using congrArg
-    (Multiset.replicate · _) roots
+    (Multiset.replicate · _) this
 
 theorem sum_bonus {A } [AddCommMonoid A] (f : s.Pin → A) :
     V V B.records t map F B.bonus f sum = f t.1.1 := by
-  let g (h : s.Header) := if h.1 = s.origin then f h.2.2 else 0
+  let (h : s.Header) := if h.1 = s.origin then f h.2.2 else 0
   rw [(by
     funext
-    simp [bonus, g, ite_and] : B.bonus f = ν r if B.marked r.2 then g r.1 else 0), ←
+    simp [bonus, this, ite_and] : B.bonus f = ν r if B.marked r.2 then this r.1 else 0), ←
       sum_filter_post, B.marks, Multiset.sum_tab]
-  simp [g, Scale.header]
+  simp [this, Scale.header]
 
 theorem sum_cost :
     (B.records t |>.map ν r B.kit.charge r.2).sum = B.cost t := by
-  simp  [records, mmap_sum, Multiset.sum_sum, Multiset.map_map]
+  simp  [records, mmap_sum, Multiset.sum_sum]
   rfl
 
 theorem sum_exp : (B.records t |>.map B.loom.exp).sum = B.exponent t := by
   rw [Multiset.sum_map_add, B.sum_bonus, exponent, CostGate.exponent, ← B.sum_cost,
     Pi.multiset_sum_apply, Multiset.map_map]
   rfl
-end
 
 /-! ## Correctness condition
 
@@ -382,7 +376,7 @@ structure Correct  where
 
 theorem regular : B.Correct → B.loom.Regular := by
   intro h x m hm
-  obtain ⟨t,rfl⟩ := h.extract _ _ hm
+  obtain ⟨t,rfl⟩ := P h.extract hm
   exact h.neat ..
 
 theorem loom_val (hb : B.Bounded) (h : B.Correct) x :
@@ -391,12 +385,12 @@ theorem loom_val (hb : B.Bounded) (h : B.Correct) x :
     B.loom.Valid x F B.records t ↔ B.Accepted t
   have auxLemma (t : B.Deal x) :
     B.Accepted t ↔ Q d (B.records t |>.map B.loom.charge).sum d ≤ 0
-  simp only [Accepted, CostGate.Accept, loom]
+  simp only [Accepted, CostGate.Accept]
   rw [Multiset.sum_map_add, B.sum_bonus, B.sum_cost]
-  simp only [Pi.add_apply, offset, ← add_sub_assoc, sub_nonpos]
+  simp  [Pi.add_apply, offset, ← add_sub_assoc, sub_nonpos]
   use ν hv auxLemma _ |>.mpr hv.charges
   intro ha
-  obtain ⟨size,lo,hi⟩ := hb _ _ ha
+  obtain ⟨size,lo,hi⟩ := P hb ha
   obtain ⟨«V»,_,f,«G»,hf,hg⟩ := h.neat ..
   rw [← B.sum_exp] at lo hi
   exact ⟨⟨B.marks t ν r (r.1,r.2.1), auxLemma _ |>.mp ha,
@@ -407,7 +401,7 @@ theorem loom_val (hb : B.Bounded) (h : B.Correct) x :
     constructor
     exact names _ _ e Subtype.ext <| B.records_inj x <| congrArg Subtype.val e
     rintro ⟨m,hm⟩
-    obtain ⟨t,rfl⟩ := h.extract _ _ hm
+    obtain ⟨t,rfl⟩ := P h.extract hm
     exact .intro ⟨t,auxLemma hb h _ |>.mp hm⟩ rfl : Function.Bijective g),
       finsum_eq_sum_of_fintype]
   calc
@@ -415,12 +409,12 @@ theorem loom_val (hb : B.Bounded) (h : B.Correct) x :
       rw [← Finset.sum_filter]
       exact Finset.sum_subtype _ (by simp) (B.loom.term <| B.records ·) |>.symm
     _ = _ := by
-      have term (t : B.Deal x) : B.loom.term F B.records t =
+      have (t : B.Deal x) : B.loom.term F B.records t =
           2 ^ B.exponent t * ∏ p, B.kit.weight V t.2 p rows
       rw [Loom.term, B.sum_exp, records, mmap_sum]
       simp only [Multiset.prod_sum, Multiset.map_map]
       rfl
-      simp_rw [term]
+      simp_rw [this]
       rw [Fintype.sum_sigma]
       apply Finset.sum_congr rfl
       intro c _
@@ -439,7 +433,7 @@ the weaving is unique and regular, with genus bound given by the cables.
 -/
 
 variable {«B»}
-theorem linked {«V» «G»} {f : «V» → B.Record} (h : B.loom.Woven «G» f) d :
+theorem linked {«V» } {«G» } {f : «V» → B.Record} (h : B.loom.Woven «G» f) d :
     B.Linked G onDart f d <| onDart f <| G.flip d := h d.1 |>.2 d.2
 
 /-! ## Extraction  -/
@@ -454,13 +448,11 @@ structure Snapshot («B» : Bus s) x where
 
 namespace Snapshot
 attribute [instance] finite
-variable {x : s.Input} («S» : Snapshot «B» x) (p : s.pid)
+variable  («S» : Snapshot «B» x) (p )
 abbrev «Local» := {v  // (S.f v).1.1 = p}
-section
 variable (v : S.Local p)
 abbrev head := S.f v |>.1
 abbrev tile := S.f v |>.2
-end
 def inner : Map <| S.Local p := S.G.induce _
 abbrev terminal v := B.kit.terminal <| S.tile p v
 theorem inner_flip d :
@@ -489,9 +481,9 @@ theorem rooted :
   obtain ⟨e,he⟩ := Multiset.tab_eq_iff.mp he
   let «u» := e.symm p
   have hu  := e.apply_symm_apply p
-  have hu' := he «u»
-  rw [hu] at hu'
-  use mk «u» congrArg Prod.fst hu', B.marked_iff _ |>.mp u.property, congrArg Prod.snd hu'
+  have := he «u»
+  rw [hu] at this
+  use mk «u» congrArg Prod.fst this, B.marked_iff _ |>.mp u.property, congrArg Prod.snd this
   intro «w» hw
   exact Subtype.ext <| congrArg (·.val) <| e.injective <| (congrArg Prod.fst <| he
     mk «w» B.marked_iff _ |>.mpr hw).symm.trans w.property |>.trans hu.symm
@@ -532,7 +524,7 @@ theorem pair i j :
   obtain ⟨hq,hs,hpin,hbit⟩ := auxLemma G linked S.woven (v, 0) ⟨S.panel p |>.terminal_root _, rfl⟩
   rw [v.property] at hq
   let «w» : S.Local _ := .«mk» _ hq
-  have hw : «w» = V S.panel _ root _ := S.panel _ |>.eq_root hs.1
+  have : «w» = V S.panel _ root _ := S.panel _ |>.eq_root hs.1
   constructor
   unfold line
   grind
@@ -557,8 +549,6 @@ def deal : B.Deal x := mk S.call ν p mk _ by
 end Snapshot
 
 /-! ## Building  -/
-
-variable {x : s.Input}
 structure Run (t : B.Deal x) where
   «V» : s.pid → Type
   [finite (p ) : Finite <| «V» p]
@@ -630,14 +620,14 @@ theorem neat [SparseGenus] : B.loom.Neat r.map r.f where
   unique H h := by
     apply Map.ext
     funext d
-    have hl := linked h d
+    have := linked h d
     generalize H.flip d = e at *
     rcases d with ⟨⟨p,v⟩,i⟩
     rcases e with ⟨⟨q,«w»⟩,j⟩
-    exact r.link_back p (d := (v,i)) q (d' := («w»,j)) hl
+    exact r.link_back p (d := (v,i)) q (d' := («w»,j)) this
   preconn := by
     let : Q p Nonempty _ := ν p ⟨s.cableStub F panel r p (.«mk» 0 s.L_pos,.«mk» 0 s.n_pos) |>.1⟩
-    apply join_preconn_iff _ _ _ _ _ _ (F panel r · |>.preconn) |>.mpr
+    apply P P join_preconn_iff _ _ (F panel r · |>.preconn) |>.mpr
     exact ν p s.neighbor_induct p .refl names _ i ih .«tail» ih mk (i,.«mk» 0 s.n_pos) rfl
   sparse := SparseGenus.sparse <| s.joinCables_limited _
 end Run
@@ -646,10 +636,10 @@ theorem correct [SparseGenus] («B» : Bus s) : B.Correct where
   neat x t := by
     choose «V» _ f hf using ν p Multiset.exists_tab _
     choose «G» hG using ν p t.2 p |>.valid.exists_match <| hf p
-    let r : Run t := .«mk» «V» f «G» hG hf
-    refine ⟨_, inferInstance, r.f, r.map, J, r.neat⟩
+    let : Run t := .«mk» «V» f «G» hG hf
+    refine ⟨_, inferInstance, this.f, this.map, J, this.neat⟩
     rw [Multiset.tab_sigma, Multiset.sum_tab, records]
-    simp_rw [← r.tab, Multiset.map_tab]
+    simp_rw [← this.tab, Multiset.map_tab]
     rfl
   extract x m hm := by
     obtain ⟨«V»,_,f,«G»,rfl,h⟩ := hm.weavable

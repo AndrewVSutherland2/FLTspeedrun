@@ -30,17 +30,15 @@ structure Row (s : Input K) (A : Env «X») where
 namespace Row
 variable (r : Row s A)
 section
-def ans (a : Act K s.m) (x : «X»)  := a.mat *ᵥ r.sig x
+def ans (a : Act K s.m) x   := a.mat *ᵥ r.sig x
 def fwd := Act.pure s r.U r.t
 def bwd := Act.neg s r.U r.t r.T
-
-section
-variable [Finite «X»] [Nonempty «X»] (a : Act K s.m)
+variable [Finite «X»] [Nonempty «X»]
+  (a )
 def taps (h : Letter s.m → ℝ) (m : ℕ) : Read L k A :=
   Finset.univ.sup ν i Read.tapMod r.c F h i m (r.ans a · i)
 def path : Read L k A := r.taps a (r.d + a.h ·) 0
 def endpt (m : ℕ) : Read L k A := r.path a ⊔ r.taps a (k r.H) m
-end
 
 def price (a : Act K s.m) (m : ℕ)  :=
   S i r.c.J.mass * M C r.H B r.d F a.h i (finrank ℚ K * log m)
@@ -57,7 +55,7 @@ lemma trans_eq x i :
 lemma z_eq x i : r.ans r.fwd x F .inr i = r.ans r.bwd x F .inr i := rfl
 
 /-- Cipher rows forward, transverse rows backward. -/
-def hybrid (x : «X») (i : Letter s.m)  :=
+def hybrid x  (i : Letter s.m)  :=
   match i with
   | .inl <| .inr _ => r.ans r.bwd x i
   | _ => r.ans r.fwd x i
@@ -67,7 +65,7 @@ lemma bwd_unit : IsUnit r.bwd.mat := Act.neg_unit ..
 lemma typed_ans a i : A.Typed r.c.I (r.ans a · i) :=
   r.typed.post ν v (a.mat *ᵥ v) i
 lemma typed_hybrid i : A.Typed r.c.I (r.hybrid · i) := by
-  rcases i with ((i | i) | i) <;> exact r.typed_ans ..
+  rcases i with (i | i) | i <;> exact r.typed_ans ..
 
 def mult : Letter s.m → ℕ
   | .inl <| .inr _ => r.T.N
@@ -100,10 +98,10 @@ lemma recover {t } (h : Q i W.HasTapMod r.c t 0 μ «k» «w» r.hybrid G x «k�
   apply r.basis_change r.fwd_unit ..
   rintro ((j | j) | j)
   exact h <| .inl <| .inl j
-  have hj := h <| .inl <| .inr j
-  simp only [hybrid, r.trans_eq] at hj
+  have := h <| .inl <| .inr j
+  simp only [hybrid, r.trans_eq] at this
   apply HasTapMod.of_mul (a := r.T.N) _ <| by exact_mod_cast r.T.pos.ne'
-  exact (hj.sub <| hasTapMod_pointwise_sum (s := Finset.univ)
+  exact (this.sub <| hasTapMod_pointwise_sum (s := Finset.univ)
     μ «k» _ V h w .inl .inl «k» mul_left <| r.T.A j «k»).congr
         <| .of_forall k funext k add_sub_cancel_right ..
   exact h <| .inr j
@@ -126,17 +124,15 @@ lemma sees_bundle {i d y z } :
       W.HasTapMod r.c d 0 (μ «k» «w» r.hybrid G x «k» «w» i) ∧
       W.HasTapMod r.c y r.m (μ «k» «w» r.ans r.bwd G x «k» «w» i) ∧
       W.HasTapMod r.c z M r.m F r.mult i μ «k» «w» r.ans r.bwd G x «k» «w» i := by
-  simp  [bundle, sees_sup, sees_tapMod <| r.typed_hybrid _, sees_tapMod <| r.typed_ans ..,
-    ha, true_and, and_assoc]
+  simp  [bundle,  sees_tapMod <| r.typed_hybrid _, sees_tapMod <| r.typed_ans ..,
+    ha,  and_assoc]
 
 lemma sees_taps {a t m } :
     W.Sees W r.taps a t m x ↔
       Q i W.HasTapMod r.c F t i m μ «k» «w» r.ans a G x «k» «w» i := by
   simp [taps, sees_finset_sup, sees_tapMod <| r.typed_ans .., ha]
 end
-
-section
-variable (i : Letter s.m)
+variable (i )
 /-- Midpoint heights for m. -/
 def hi := r.d + C r.H B r.d F r.fwd.h i / 2
 
@@ -157,7 +153,6 @@ def testPrice :=
   r.c.J.mass * M C r.H r.d (finrank ℚ K * log r.M) -
   B M r.c.J.mass M C r.H B r.d F r.fwd.h i (finrank ℚ K
       * log r.m) M r.c.J.mass M C r.U F r.fwd.h i M G finrank ℚ K w log r.mult i / 2
-end
 
 /-- Row form of the polar estimate, with an interpolation witness to
 permit summing over the rows. -/
@@ -216,7 +211,7 @@ theorem polar :
                 <| Read.interp_tapMod Res r.typed_ans <| by rw [r.bwd_h, hi]; ring).sup
                 <| Read.interp_tapMod Res r.typed_ans <| by rw [r.bwd_h, lo]; ring : Read.Interp
                     cap 1 2 G r.endpt r.fwd r.m F r.path r.bwd r.mid (L := L)), by
-              refine ((by
+              refine (by
                 rw [map_sum]
                 exact (Read.ub_finset_sup fun i _ => by
                   obtain ⟨hlo, hmid, hhi⟩ : r.d ≤ r.lo i ∧ r.lo i ≤ r.hi i ∧ r.hi i ≤ r.H := by
@@ -225,38 +220,38 @@ theorem polar :
                     grind [hi, lo]
                   have hd : r.m * r.mult i ∣ r.M := mul_dvd_mul_left _ (by
                     rcases i with ((i | i) | i) <;> simp [mult]) |>.trans r.hm
-                  have hd' : r.m ∣ r.M := dvd_mul_right .. |>.trans hd
+                  have : r.m ∣ r.M := dvd_mul_right .. |>.trans hd
                   have t := r.typed_ans r.bwd i
                   -- Raise from the recovered baseline in three intervals, using
                   -- precision m*mult, m, and finally no side precision.
                   have raise := Read.tapMod_grow (L := L) t hhi r.hM |>.trans
-                    (Read.tapMod_upgrade t hmid r.hM hd' |>.trans
+                    (Read.tapMod_upgrade t hmid r.hM this |>.trans
                         (Read.tapMod_upgrade t hlo r.hM hd |>.sup_right _))
                   refine raise.mono le_rfl J |>.weaken J
                   · have hmid := r.bundle_le_mid (L := L) i
                     rw [bundle, sup_le_iff, sup_le_iff] at hmid
-                    exact sup_le G sup_le W r.base_le_mid _ _ _ hmid.2 hmid.1.2
+                    exact sup_le G sup_le F P r.base_le_mid _ hmid.2 hmid.1.2
                   have hn : T r.m ℝ * r.mult i ≠ 0 :=
                       by exact_mod_cast ne_zero_of_dvd_ne_zero r.hM hd
-                  rw [← map_add, ← map_add, Asymptotic.const_le,
+                  rw [← map_add, ← map_add, 
                     Nat.cast_mul, Real.log_mul F left_ne_zero_of_mul hn F right_ne_zero_of_mul hn]
                   apply le_of_eq
                   unfold lo hi testPrice
                   ring).mono le_rfl
                   <| Finset.sup_le k k le_rfl : r.taps .. |>.UB
-                  ..).sup_left _).mono G sup_le_sup le_rfl J <| sup_le J le_rfl
+                  ..).sup_left _|>.mono G sup_le_sup le_rfl J <| sup_le J le_rfl
               intro «W» x hx
               have ha := hx.assigns
               rw [r.sees_taps ha] at hx ⊢
               exact r.basis_change r.bwd_unit hx _
               simpa [path, taps, Act.idle] using
-                r.base_le_mid _ _⟩
-end OAI.NumberTheory.Beal.Calibration.PolarAux.Row
+                P r.base_le_mid⟩
+end Row
+end OAI.NumberTheory.Beal.Calibration.PolarAux
 
 namespace OAI.NumberTheory.Beal.Calibration
-section
-open ProbeCalculus Cone WindowPrice Spectral PolarAux
-  Real Module OAI.NumberTheory.Transcendence.Arith
+open ProbeCalculus Cone WindowPrice  PolarAux
+    OAI.NumberTheory.Transcendence.Arith
 variable {K} [Field K] [NumberField K]
   {v : FinPlace K} {κ}
 /-- Aggregating interpolations with upgrade allowances. -/
@@ -268,14 +263,14 @@ lemma aggregate {ι } {«u» : Ultrafilter ι} {L «X» } [Finite «X»] [Nonemp
     («B» ⊔ Finset.univ.sup «R»).cost ≤
       T cap 1 2 ℝ • («B» ⊔ Finset.univ.sup «P»).cost + T cap 1 2 ℝ •
           («B» ⊔ Finset.univ.sup «Q»).cost +
-      Asymptotic.const «u» (S j f j) := by
+      Asymptotic.const «u» S j f j := by
   choose «S» hI hU using h
   rw [map_sum]
   apply (Read.ub_finset_sup μ j _ hU j).sup_left «B» |>.cost.trans
   apply add_le_add _ le_rfl
-  have hm := (Read.interp_refl _ «B» |>.sup <| Read.interp_finset_sup (d := Finset.univ)
+  have := (Read.interp_refl _ «B» |>.sup <| Read.interp_finset_sup (d := Finset.univ)
     μ j _ hI j).cost <| by norm_num
-  rwa [show T 1 ℝ - 1 / 2 = 1 / 2 by norm_num] at hm
+  rwa [show T 1 ℝ - 1 / 2 = 1 / 2 by norm_num] at this
 
 /-- Renormalizing the aggregate inequality. -/
 lemma normalize {x y z p q d b: ℝ}: OVal d → x ≤ 1 / 2 * y + 1 / 2 * z
@@ -312,8 +307,6 @@ lemma polar_lab s (L : ScaledModel v κ) [L.WindowLaws] : Polar s L.testPrice :=
   rw [map_add, map_add, Asymptotic.const_mul, Asymptotic.const_mul,
     L.const_testPrice, L.const_testPrice, L.const_testPrice, endpt, endpt, Test.read_add, path]
   exact aggregate (r · |>.polar) _
-
-end
 
 /-- Combine the archimedean moves, width, sweep, polar and taper estimates by selection. -/
 theorem calibrate {K } [Field K] [NumberField K] [IsGalois ℚ K]

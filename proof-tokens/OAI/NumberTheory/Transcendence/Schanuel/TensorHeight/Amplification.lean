@@ -11,12 +11,8 @@ The square estimates, the boundary coupons, and transaction
 finance give a short-selling contradiction if there's a discount.
 This proves the height obstruction on all finite sets of sites.
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorHeight
-open Tensor TensorPrice Cube Arith
-open scoped Classical
-set_option maxHeartbeats 50000
+open Tensor TensorPrice Cube 
 variable {K «S» «B»} [Field K]
 lemma bond_sparse [NumberField K] [Places K] (r : Raw ..)
     (ind : Q x r.val x = 0 ∨ r.val x = 1) {n : ℕ} (sp : V Function.support r.val ncard ≤ eK n)
@@ -37,21 +33,21 @@ lemma bond_sparse [NumberField K] [Places K] (r : Raw ..)
     let s := Function.support r.val |>.toFinite.toFinset
     calc
       S x ‖σ.embedding _‖ ^ 2
-        = ∑ x ∈ s, ‖σ.embedding _‖ ^ 2 := by
+        = fee x  s ‖σ.embedding _‖ ^ 2 := by
           refine (Finset.sum_subset F Finset.subset_univ s names x _ hx J).symm
           simp [s] at hx
           simp [hx]
-      _ ≤ ∑ _x ∈ s, 1 := Finset.sum_le_sum μ x _ by
+      _ ≤ fee _x  s 1 := Finset.sum_le_sum μ x _ by
         rcases ind x with h|h <;> simp [h]
       _ ≤ eK T n ℝ := by
         simp
         norm_cast
       _ ≤ _ := by
-        grind [sq, le_mul_of_one_le_right, Real.one_le_rpow, Nat.cast_nonneg]
+        grind [sq, le_mul_of_one_le_right, Real.one_le_rpow]
 
 section
 variable (d : Device K «S» «B»)
-def grid (z : Obj K «S»)  :=
+def grid z   :=
   d.scaffold.obj * ∏ i, d.place i z
 lemma placed {d : Device K «S» «B»} {z } (hz : z ≠ 0) i :
     d.place i z ≠ 0 := by simp_all [Device.place]
@@ -61,21 +57,20 @@ end
 lemma grid_price d {z : Obj K «S»} (hz : z ≠ 0) (q : Price K <| «B» ⊕ d.X) :
     q G grid d z = q d.scaffold.obj + S i q G d.place i z := by
   unfold grid
-  rw [q.mul d.live <| right_ne_zero_of_mul <| grid_live d hz, q.prod _ _ μ i _ placed hz i]
+  rw [q.mul d.live <| right_ne_zero_of_mul <| grid_live d hz, P q.prod μ i _ placed hz i]
 
 section -- Square
-variable {H : Price K Plane} {«w» : Outline H} {s}
+variable {H } {«w» : Outline H} {s}
   {z : Obj K «S»} {L d D «C» Y}
-
-variable (h : Good «w» s z L d)
+  (h : Good «w» s z L d)
 include h in
 lemma lower (hz : z ≠ 0) (q : Price ..)
     (off : BoundaryBound w.U B w.β G H.pull s z w.C D «C» Y <| q.pull Sum.inl) :
     d.J * (V q.pull Sum.inl pay D - V q.pull Sum.inl pay «C») ≤
       q G grid d z := by
   rcases off with ⟨t, ht, mem, low, _⟩ | ⟨low, _⟩
-  have g := h.lower G q.scale t ht.le mem
-  rw [← grid_price d hz, q.scale_apply] at g
+  have := h.lower G q.scale t ht.le mem
+  rw [← grid_price d hz, q.scale_apply] at this
   nlinarith
   exact X mul_nonpos_of_nonneg_of_nonpos F Nat.cast_nonneg _ F sub_nonpos.mpr low trans
       <| q.nonneg _
@@ -84,13 +79,13 @@ lemma rates {I : Type} [Fintype I] {N «J» } (card : Fintype.card I = N*«J») 
     {t } (ht : OVal t) {e : I → ℝ} (he : S i e i ≤ N*«J») x :
     t * S i (t⁻¹ * (N:ℝ)⁻¹ * C x 20 + 2 * (t⁻¹ * (N:ℝ)⁻¹ * e i)) ≤
       «J» * C x 18 := by
-  have np : T 0 ℝ < N
+  have : T 0 ℝ < N
   positivity
   rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, card,
     nsmul_eq_mul, Nat.cast_mul, ← Finset.mul_sum, ← Finset.mul_sum]
-  let localVal := t⁻¹ * (N:ℝ)⁻¹
+  let := t⁻¹ * (N:ℝ)⁻¹
   calc
-    _ ≤ t * B M M N «J» M localVal C x 20 M 2 M localVal M N «J» := by gcongr
+    _ ≤ t * B M M N «J» M this C x 20 M 2 M this M N «J» := by gcongr
     _ = _ := by grind
 
 include h in
@@ -102,19 +97,19 @@ lemma upper [Finite «B»] f p
     (off : BoundaryBound w.U B w.β G H.pull s z w.C D «C» Y <| p.pull f) :
     ∃ (q' : Price K <| «B» ⊕ d.X) (scale : ℝ) (err : d.Tile → ℝ),
       q'.pull Sum.inl = p ∧ Z scale ∧
-      let q := q'.pull <| Sum.map f id
-      (Q i Local x L q G d.place i x ≤ scale * H.pull s x + err i) ∧
-      q d.scaffold.obj +
+      let := q'.pull <| Sum.map f id
+      (Q i Local x L this G d.place i x ≤ scale * H.pull s x + err i) ∧
+      this d.scaffold.obj +
         S i B M scale C G H.pull s z 20 M 2 F err i ≤
           d.J * (V p.pull f pay Y - V p.pull f pay «C») := by
   rcases off with ⟨t, ht, mem, _, yield⟩ | ⟨_, yield⟩
   obtain ⟨q', ext, sp, e, _, he, low⟩ := h.upper f G p.scale t ht.le mem
-  let localVal := t⁻¹ * (d.N:ℝ)⁻¹
-  refine ⟨q'.scale t⁻¹ <| by positivity, localVal,
-    (localVal * e ·), J, by positivity, J⟩
+  let := t⁻¹ * (d.N:ℝ)⁻¹
+  refine ⟨q'.scale t⁻¹ <| by positivity, this,
+    (this * e ·), J, by positivity, J⟩
   change V q'.pull Sum.inl scale _ (by positivity) = p
   ext
-  grind [Price.scale_apply, inv_mul_cancel_left₀]
+  grind [Price.scale_apply]
   constructor
   intro i x hx
   rw [← mul_add, mul_assoc]
@@ -134,7 +129,8 @@ lemma upper [Finite «B»] f p
   nlinarith
 end -- Square
 
-variable [NumberField K] [Places K] {H : Price K Plane} {«w» : Outline H} {s : «S» → Plane}
+variable [NumberField K] [Places K]
+  {H : Price K Plane} {«w» : Outline H} {s : «S» → Plane}
   {D «C» Y}
 
 lemma grid_finance (sale : PriceDefect <| H.pull s)
@@ -163,7 +159,7 @@ lemma grid_finance (sale : PriceDefect <| H.pull s)
   exact track p i x hx
   rw [grid, map_mul, map_prod]
   refine (bond_sparse F d.scaffold.map «F» d.indicator h.sparse «P» |>.mul
-      <| PowerBound.prod _ _ _ _ μ i _ tiles i).mono J ν p J
+      <| P P PowerBound.prod μ i _ tiles i).mono J ν p J
   rw [Finset.sum_const, Finset.card_univ, d.card, nsmul_eq_mul, Nat.cast_mul, Nat.cast_mul]
   linarith  [mul_le_mul_of_nonneg_left w sub_le_comm.mp hn.le.trans F Nat.cast_le.mpr nd <|
     Nat.cast_nonneg d.J]

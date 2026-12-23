@@ -1,13 +1,11 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.NeutralSubstitution.Gap
 
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.NeutralSubstitution
-open Real NumberField OAI.NumberTheory.Transcendence.Arith Filter
-  Cone ProbeCalculus WindowPrice Profile Spectral
-open scoped Classical
+open   OAI.NumberTheory.Transcendence.Arith Filter
+  Cone  WindowPrice  Spectral
 variable {K} [Field K] [NumberField K]
-open scoped Topology
 
 def remove_error c {x y } (hc : OVal c)
     (h : ∀ ε : ℝ, OVal ε → x ≤ y + ε * c) := le_of_forall_pos_le_add μ _ ha by
@@ -19,12 +17,12 @@ theorem rule [IsGalois ℚ K] [Profiles] [JetAPI K]
     tail «V» atTop T.Covered «V»
   induction «T» using Test.induct2 with
   | zero
-  | tap => simp [Test.Covered]
+  | tap => simp 
   | win «w» =>
     have h : ∀ᶠ v : FinPlace K in cofinite, v.abv w.d = 1 :=
       Place.eventually_iff_fin.mp <| Place.eventually_one <| by exact_mod_cast w.ne
     filter_upwards [eventually_ge_atTop _] with «V» hV
-    simp only [Test.Covered, Test.all_win]
+    simp 
     exact μ v hv of_not_not ν hn hv <| hV <| eventually_cofinite.mp h |>.mem_toFinset.mpr hn
   | add x y hx hy =>
     filter_upwards [hx, hy] with «V» h «k»

@@ -7,12 +7,10 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Mask
 We can insert sites and bound the extended price by the
 average cost for two ways of moving the sites back.
 -/
-
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorPrice
 open Tensor
-open scoped Classical
-open Filter Topology
-open scoped Pointwise
+open  
+  Pointwise
 variable {K «S» S' I : Type} [Field K]
 lemma AsymptoticSpan.unmap {x i f }
     {Y : Set <| Obj K S'} {«Z» : Set <| Obj K «S»} : AsymptoticSpan G Obj.map i x Y →
@@ -46,16 +44,16 @@ lemma AsymptoticOrder.retract {i A «Z» } {Y : Set <| Obj K S'}
     refine ⟨_, receipt x hx rfl,J⟩
     rw [Obj.map_map,Obj.map_map,
       show b ∘ i = d ∘ r from by grind]) _ _ hr' |>.unmap <| hed Classical.ofNonempty
-  rintro ⟨n,«u»⟩ ⟨«w»,hw,«k»⟩
+  rintro _ ⟨«w»,hw,«k»⟩
   rw [mul_pow, Set.singleton_pow, ← pow_mul, ← Set.image_pow] at hw
   obtain ⟨_,rfl,_,⟨y,hy,rfl⟩,rfl⟩ := hw
-  obtain ⟨j,hj⟩ := g _ _ hy
-  have k' := k.map <| e j
+  obtain ⟨j,hj⟩ := P g hy
+  have := k.map <| e j
   rw [map_mul,map_pow,(by
     rw [Obj.map_map,Obj.map_map]
     rfl : Obj.map _ G Obj.map b y = Obj.map r _),Obj.leftInverse_map <| hed j,Obj.leftInverse_map <|
-      hed j] at k'
-  refine receipt _ J k'
+      hed j] at this
+  refine receipt _ J this
   rw [mul_pow,Set.singleton_pow, ← pow_mul, ← Set.image_pow]
   grind [Set.mul_mem_mul]
 
@@ -79,10 +77,10 @@ lemma balance {«k» m} (hk: OVal «k») («w»: Fin M «k» m → ℝ) b «M»:
   change i.val + m*j.val ≤ i'.val + m*u j.val
   rw [Nat.mul_add];omega
   rw [← mul_le_mul_iff_right₀ <| Nat.cast_pos.mpr <| Nat.zero_lt_of_lt i.isLt]
-  have d := Finset.sum_le_sum (s := Finset.univ) μ i' _ dif i'
+  have := Finset.sum_le_sum (s := Finset.univ) μ i' _ dif i'
   simp only [Finset.sum_add_distrib, Fintype.sum_prod_type _ |>.symm.trans <| e.sum_comp _,
     Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin,nsmul_eq_mul] at d
+    Fintype.card_fin] at this
   grind
 
 section
@@ -98,10 +96,10 @@ lemma stretch_finite [Finite S'] :
   let r x := S j t j * p G Obj.map F f j x
   let L m b := E A Menu.map i A = m ∧ p.pay A = b
   let U (m : Menu ..) b := Local x m r x ≤ b
-  have up {x} h : U G Menu.single x h <| r x
+  have {x} h : U G Menu.single x h <| r x
   intro
   simp_all
-  obtain ⟨v,hv,he,hb⟩:= Menu.compatible.extend coin_unit F up coin_ne T ⟨receipt 1 F map_one _
+  obtain ⟨v,hv,he,hb⟩:= Menu.compatible.extend coin_unit F this coin_ne T ⟨receipt 1 F map_one _
       p.pay_one,
       by
         rintro _ _ ⟨A,rfl,rfl⟩ _ ⟨x,hx,rfl⟩
@@ -116,7 +114,7 @@ lemma stretch_finite [Finite S'] :
         rw [← Finset.sum_add_distrib]
         apply Finset.sum_le_sum
         intro j _
-        simpa only [map_mul, mul_add] using mul_le_mul_of_nonneg_left Res p.mul_le <| ht j,
+        simpa  [map_mul, mul_add] using mul_le_mul_of_nonneg_left Res p.mul_le <| ht j,
       by
         rintro _ _ _ _ ha hb x (h|h)
         exact le_max_of_le_left <| ha x h
@@ -157,7 +155,7 @@ lemma stretch_finite [Finite S'] :
       -- transpose averages, infer one cheap retraction for this word
       rw [Finset.sum_comm] at hj
       let x := (Obj.map F f j <| «w» ·)
-      have hx l : x l ∈ «W» := mem _ _ <| hw l
+      have hx l : x l ∈ «W» := P mem <| hw l
       obtain ⟨e,he⟩ := balance hk _ _ «M» (⟨p.nonneg _,p.le_pay <| hx ·⟩) (by
         calc
           _ ≤ S _l b := hj.trans <| Finset.sum_le_sum <| by simp_all
@@ -170,7 +168,7 @@ lemma stretch_finite [Finite S'] :
           G Obj.map F f j y ≤ b) → Menu.R
         G Menu.map i A Y → p.pay A ≤ b)
   obtain ⟨q,rfl⟩ := Price.of_tropical hv
-  use q, Price.ext_pay ν A q.pay_pull .. |>.trans <| he _ _ <| by grind
+  use q, Price.ext_pay ν A q.pay_pull .. |>.trans <| P he <| by grind
   intro x
   by_cases z : x = 0
   simp_all

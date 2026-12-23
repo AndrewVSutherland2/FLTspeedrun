@@ -2,8 +2,7 @@
 import OAI.NumberTheory.Beal.LocalModel
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel
-open Cone Filter Polynomial
-open scoped Classical
+open Cone  Polynomial
 namespace Construction
 
 theorem integral_of_primitive {«R» : Type} [CommRing «R»] {p : ℕ}
@@ -20,9 +19,8 @@ theorem integral_of_primitive {«R» : Type} [CommRing «R»] {p : ℕ}
       <| hf _ <| C_dvd_iff_dvd_coeff .. |>.mpr ν i J
     apply ZMod.intCast_zmod_eq_zero_iff_dvd .. |>.mp
     simpa using congrArg (·.coeff i) h : IsAlgebraic F ZMod p x).isIntegral
-
 variable {«B»} [Field «B»] (p : Nat.Primes) («P» : PriceAt «B»)
-  {«S» : Subring «B»}
+  {«S» }
 def ball (hS : «S» ≤ P.int) (n : ℕ) : Ideal «S» where
   carrier := {x | P.av x ≤ P.av p.val ^ n}
   add_mem' {x y} hx hy := P.ultra .. |>.trans <| max_le hx hy
@@ -64,20 +62,20 @@ theorem alg_mem [CharZero «B»] {x } : P.av x ≤ 1 → IsAlgebraic ℚ x → x
   refine ⟨.«mk» x hx,integral_of_primitive p.property (by simpa using cast_pow p «P» le_rfl 1) hf J,
     rfl⟩
   apply aeval_zero .. |>.mpr
-  simp [he, map_zero]
+  simp [he]
 
 theorem finite (h : «S» ≤ scalars p «P»)
     [Algebra.FiniteType ℤ «S»] n : Finite <| RingAt p «P» hS n := by
-  have auxLemma hS (h : «S» ≤ scalars p «P»)
-    n (x : «S») : IsIntegral ℤ <| π p «P» hS n x
+  have auxLemma hS _
+    n x  : IsIntegral ℤ <| π p «P» hS n x
   obtain ⟨y, hy, he⟩ := h x.property
   obtain ⟨f, hf, hy⟩ := hy
-  have hh := aeval_zero .. |>.mp hy
+  have := aeval_zero .. |>.mp hy
   use f ^ n, hf.pow _, aeval_zero .. |>.mpr J
-  simp_all [map_pow, pow_le_pow_left₀]
+  simp_all [ pow_le_pow_left₀]
   let «R» := RingAt p «P» hS n
   let N := p.val ^ n
-  have hF  := Algebra.finite_iff_isIntegral_and_finiteType.mpr
+  have := Algebra.finite_iff_isIntegral_and_finiteType.mpr
     mk ⟨Ideal.Quotient.mk_surjective.forall.mpr
         <| auxLemma hS h n⟩ Algebra.FiniteType.of_surjective
         (π ..).toIntAlgHom Ideal.Quotient.mk_surjective
@@ -92,10 +90,10 @@ variable {«B»} [Field «B»] [CharZero «B»]
 theorem exists_of_price p «P» (hp : P.av p.val < 1)
     (halg : Nonempty <| AlgebraicClosure ℚ →+* «B») (base : Finset «B») :
     ∃ L : LocalModel «B» p, L.toPriceAt = «P» ∧ Local x base x ∈ L.O → Q i x ∈ L.S i := by
-  have auxLemma [CharZero «B»] {x } (hx : P.av x < 1) : x ∈ scalars p «P»
+  have auxLemma [CharZero «B»] {x } hx  : x ∈ scalars p «P»
   obtain ⟨«k», hk⟩ := exists_pow_lt_of_lt_one w P.av.pos Nat.cast_ne_zero.mpr p.property.ne_zero hx
-  let y : P.int := .«mk» x hx.le
-  refine receipt y ⟨_, monic_X_pow _, (aeval_zero p «P» le_rfl 1 y <| «X» ^ «k»).mpr J⟩ rfl
+  let : P.int := .«mk» x hx.le
+  refine receipt this ⟨_, monic_X_pow _, (aeval_zero p «P» le_rfl 1 this <| «X» ^ «k»).mpr J⟩ rfl
   simpa using hk.le
   let O := scalars p «P»
   let s (i : ι «B») := (T base F Set «B» ∪ (fun f : ℕ → «B» => f <| prec i) '' i.2) ∩ O
@@ -143,4 +141,4 @@ def make p («P»: PriceAt «B»): P.av p.val < 1 → (Nonempty <| AlgebraicClos
 
 theorem mem_make {p «P» hp halg base x } (hx : x ∈ base)
     (ho : x ∈ (make p «P» hp halg base).O) (i : ι «B») : x ∈ (make p «P» hp halg base).«S» i :=
-  (exists_of_price p «P» hp halg base).choose_spec.2 _ hx ho i
+  exists_of_price p «P» hp halg base|>.choose_spec.2 _ hx ho i

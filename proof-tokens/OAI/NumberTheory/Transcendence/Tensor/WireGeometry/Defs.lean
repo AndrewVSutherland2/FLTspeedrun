@@ -11,7 +11,6 @@ ultralimits. Here we need the plane arising from a non-tree wire metric.
 See §2 of *Robust Euclidean tensor costs...* for context about the
 ordinary and modular spectra.
 -/
-
 namespace OAI.NumberTheory.Transcendence.Tensor.WireGeometry
 /-- We work with closed sets of distance matrices and therefore state
 conditions as predicates on arbitrary matrices of reals. -/
@@ -32,16 +31,13 @@ abbrev IsPseudo.space {d : Distance I} (h : IsPseudo d) : PseudoMetricSpace I wh
   dist_self := h.self
   dist_comm := h.comm
   dist_triangle := h.triangle
-
-section
 variable (d : Distance I)
 /-- Strict violation of the four-point condition. -/
 def NonTree :=
   ∃ a b c e, max (d a c + d b e) (d a e + d b c) < d a b + d c e
 
 /-- A point a fraction of the way from a to b. -/
-def Between (a b z : I) (t : ℝ)  := d a z = t * d a b ∧ d z b = C 1 t * d a b
-end
+def Between a b z t   := d a z = t * d a b ∧ d z b = C 1 t * d a b
 
 /-- Metric conditions obtained from wire prices. -/
 structure WireLaws (d : Distance I)  extends IsPseudo d where

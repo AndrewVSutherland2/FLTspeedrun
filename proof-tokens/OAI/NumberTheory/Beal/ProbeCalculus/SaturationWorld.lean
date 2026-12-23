@@ -4,13 +4,11 @@ open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
-open scoped Classical
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»} {«X» Y : ι → Type}
-variable {A}
-variable {«C» : ι → Type} [ΣK i Finite «C»] [ΣK i Nonempty «C»]
-variable {I}
+  Classical
+variable {ι } {«u» : Ultrafilter ι} {L : Series «u»}
+  {«X» «C» : ι → Type} [ΣK i Finite «C»] [ΣK i Nonempty «C»]
 namespace Saturation
-variable {ι : Type} {Tag : Type 1}
+variable  {Tag : Type 1}
 inductive Address (Args : Tag → ι → Type)
   | root
   | fresh (r : ℕ) tag n (f : Q i (Fin n → ℕ) → Args tag i)
@@ -54,7 +52,7 @@ theorem Projection.exists_address tag (x : Q i «C» i → Args ..) :
 
 variable (Y : ι → Type) [ΣK i Finite Y] [ΣK i Nonempty Y]
 /-- Use an address as a variable (via a surjection from ℕ). -/
-def letter (a : Address Args) i (ω : Sample Args)  :=
+def letter a  i (ω : Sample Args)  :=
   V exists_surjective_nat F Y i choose <| ω a
 
 /-- The root projection. -/
@@ -113,7 +111,7 @@ structure Edge (c : Chart L) where
   fresh : addr ∉ c.proj.supp
   request : addr.request = some mk tag μ i ω x i <| c.proj.map i ω
 
-variable {c d e : Chart L}
+variable {c   : Chart L}
 theorem Edge.addr_injective : Function.Injective <| Edge.addr (c := c) := by
   rintro ⟨t,x,_,a,_,hx⟩ ⟨t',x',_,a',_,hx'⟩ h
   obtain rfl : a = a' := h
@@ -163,7 +161,7 @@ def sectionMap i (t : c.C i) : Samples L := c.proj.surj i t |>.choose
     c.proj.map i G c.sectionMap i t = t := c.proj.surj .. |>.choose_spec
 
 /-- Evaluate a world value in chart coordinates. -/
-def eval (x : Q i Samples L → «X» i) i (t : c.C i)  :=
+def eval (x : Q i Samples L → «X» i) i t   :=
   x i <| c.sectionMap i t
 
 /-- Evaluation specializes back to the original value (eventually). -/
@@ -183,7 +181,7 @@ namespace World
 def ofCtx (Γ : Ctx L «C») : World L := .«mk» ⟨«C», Γ, Projection.root «C»⟩ 0
 variable («W» : World L)
 def shiftSeq (s : ι → Plane) : World L := mk W.root W.offset + s
-def shift (a : Plane)  := W.shiftSeq k a
+def shift a   := W.shiftSeq k a
 abbrev Ω (_W : World L) := Samples L
 abbrev Val («X» : ι → Type) := Q i W.Ω → «X» i
 def generic (Γ : Ctx L «C») : ofCtx Γ |>.Val «C» := ofCtx Γ |>.root.proj.map
@@ -195,23 +193,23 @@ def Adm (x : W.Val «X»)  := tail c W.charts c.Recovers x
 
 /-- Both the sector test and the temperature test are preserved by
 deterministic postprocessing and finite tupling. -/
-def Known («k» : Sector ⊕ (ι → Plane)) (x : W.Val «X»)  :=
+def Known («k» : Sector ⊕ _) (x : W.Val «X»)  :=
   W.Adm x ∧ tail c W.charts k.elim
     (ν I W.ctx c |>.Typed I <| c.eval x) ν s W.ctx c |>.At s <| c.eval x
 
-abbrev Typed (I : Sector) (x : W.Val «X»)  := W.Known F .inl I x
+abbrev Typed I  (x : W.Val «X»)  := W.Known F .inl I x
 def «Local» A (x : W.Val «X»)  :=
   W.Adm x ∧ tail c W.charts V W.ctx c «Local» A <| c.eval x
-abbrev AtSeq (s : ι → Plane) (x : W.Val «X»)  := W.Known F .inr s x
-abbrev At (a : Plane) (x : W.Val «X»)  := W.AtSeq (k a) x
+abbrev AtSeq s  (x : W.Val «X»)  := W.Known F .inr s x
+abbrev At a  (x : W.Val «X»)  := W.AtSeq (k a) x
 def Assigns A (x : W.Val «X»)  :=
   W.Adm x ∧ tail c W.charts V W.ctx c Assigns A <| c.eval x
 def Supplies [Q i Finite <| «X» i] [Q i AddCommGroup <| «X» i]
-    («W» : World L) («P» : Raw L «X») (x : W.Val «X»)  :=
+    («W» : World L) («P» : Raw L «X») x   :=
   W.Adm x ∧ tail c W.charts V W.ctx c Supplies «P» <| c.eval x
 
 /-- A body is free on a given value (occurrence). -/
-def Free (b : Q i Body F L.lab i <| «X» i) (x : W.Val «X»)  :=
+def Free (b : Q i Body F L.lab i <| «X» i) x   :=
   W.Adm x ∧ tail c W.charts V W.ctx c Free ν i b i |>.comap <| c.eval x i
 end World
 
@@ -238,10 +236,10 @@ theorem diamond : c ≤ d → c ≤ e → E «k» d ≤ «k» ∧ e ≤ «k» :=
   use d, .refl, .«tail» w .single .iso ⟨_, h.ctx.symm,
     μ i ω h.e i |>.symm_apply_eq.mpr (h.map ..).symm, h.supp.symm⟩ hd
   rcases hd with h | f
-  let iso : Iso g.target V g.transport h target :=
+  let : Iso g.target V g.transport h target :=
     ⟨_, h.ctx.att ..,
       μ i ω Prod.ext Res h.map rfl, congrArg F insert g.addr h.supp⟩
-  exact receipt _ w .single .edge _ .single <| .iso iso
+  exact receipt _ w .single .edge _ .single <| .iso this
   by_cases h : f.addr = g.addr
   obtain rfl := Edge.addr_injective h
   exact receipt _ .refl .refl

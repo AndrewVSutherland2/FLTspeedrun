@@ -12,8 +12,6 @@ it suffices to dominate a score approximately *on adding translates*.
 Convolution supplies the additivity trick.
 
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.ThermalPrice
 structure ScoreSystem (A : Type*) [AddCommMonoid A] «X» where
   shift : A → «X» → «X»
@@ -24,7 +22,7 @@ structure ScoreSystem (A : Type*) [AddCommMonoid A] «X» where
   win {f} : f ∈ score → E x Z f x
 
 namespace ScoreSystem
-variable {A : Type*} [AddCommMonoid A] {«X» : Type*} («E» : ScoreSystem A «X»)
+variable {A : Type*} [AddCommMonoid A] {«X» } («E» : ScoreSystem A «X»)
 /-- Spendable: some sum of translates, up to arbitrarily small
 error per term, dominates a score function. -/
 def ScoreApprox (f : «X» → ℝ)  :=
@@ -58,7 +56,7 @@ lemma add {f g} : E.ScoreApprox f → E.ScoreApprox g → E.ScoreApprox B f g :=
   ring
 
 variable [TopologicalSpace «X»] [CompactSpace «X»]
-variable {f}
+  {f}
 lemma pick : Continuous f → E.ScoreApprox f → E x Z f x := by
   intro cf hf
   obtain ⟨y,_⟩ := E.win E.score.zero_mem

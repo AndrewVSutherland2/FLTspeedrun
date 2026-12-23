@@ -1,11 +1,11 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.WindowPrice.Standard
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.WindowPrice
 open Cone OAI.NumberTheory.Transcendence.Arith
 /-- Affine simulation by labs at a given place and temperature. -/
 abbrev TestPrice.At {K } [Field K] [NumberField K] (b : TestPrice K)
-    (v : FinPlace K) (κ : ℝ)  := b.Transfer fun L : ScaledModel v κ => L.testPrice
+    v κ   := b.Transfer fun L : ScaledModel v κ => L.testPrice
 
 /-- Our pricing system. -/
 structure System K [Field K] [NumberField K] where
@@ -40,7 +40,7 @@ theorem _root_.OAI.NumberTheory.Beal.ScaledModel.testPrice_at {v : FinPlace K}
 namespace System
 variable («P» : System K) {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»} {t : Test K A}
 theorem C_transfer : P.C.At P.v₀ 0 := P.C_transfer'.reindex Subtype.val k rfl
-theorem pf_pure (h : OVal κ) s : t.Pure → ∑ v ∈ s, v.place.weight * (P.C.cost t -
+theorem pf_pure (h : OVal κ) s : t.Pure → fee v  s v.place.weight * (P.C.cost t -
     X P.W v κ cost t) ≤ κ * t.fee :=
   by
   intro ht
@@ -115,9 +115,9 @@ lemma ok_limit (t' : ℕ → Test K «E») (h : Q n F.OK <| t' n) τ
     F price V F.lab i testPrice_at F price F.cold
     <| .of_forall ν n h n |>.same i <| htaps n ht
   intro g hg
-  have hx := lim F.cold 0 hg
-  simp  [discount_zero] at hx
-  simpa [mul_add] using tendsto_nhds_unique_of_eventuallyEq hx
+  have := lim F.cold 0 hg
+  simp  [discount_zero] at this
+  simpa [mul_add] using tendsto_nhds_unique_of_eventuallyEq this
     (price F.cold |>.const_mul g) <| .of_forall ν n h n |>.hom hg
   intro v κ hk ht
   simpa using le_of_tendsto_of_tendsto' F price G F.warm v hk F price F.cold
@@ -128,14 +128,14 @@ lemma ok_limit (t' : ℕ → Test K «E») (h : Q n F.OK <| t' n) τ
       v.place.weight)
     F (lim F.cold κ one_pos |>.sub <| price F.cold).add_const _ ν n by
       simpa  [ hfee n] using h n |>.pf hk <| hcov n s ht
-end OAI.NumberTheory.Beal.WindowPrice.Frame
+end Frame
+end OAI.NumberTheory.Beal.WindowPrice
 
 namespace OAI.NumberTheory.Beal
-open NumberField OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile
-variable {K : Type} [Field K] [NumberField K] {v : FinPlace K} {κ : ℝ} (L : ScaledModel v κ)
+open  OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus 
+variable {K } [Field K] [NumberField K] {v : FinPlace K} {κ } (L : ScaledModel v κ)
 namespace WindowPrice
-open Filter
-variable {«X» : Type} {A : Env «X»}
+variable {«X» } {A : Env «X»}
 namespace TestPrice.At
 variable [Finite «X»] [Nonempty «X»] {b : TestPrice K} (hb : b.At v κ)
 include hb
@@ -143,8 +143,6 @@ theorem cost_congr {t t' : Test K A} (h : ∀ L : ScaledModel v κ, t.read L = t
     b.cost t = b.cost t' := hb.eq F .cost t F .cost t' ν L L.testPrice_congr <| h L
 
 variable [pr : Profiles]
-include pr
-section
 variable {t t' : Test K A}
 theorem cost_le (h : ∀ L : ScaledModel v κ, t.read L ≤ t'.read L) :
     b.cost t ≤ b.cost t' := hb.le F .cost t F .cost t' ν L L.testPrice_le <| h L
@@ -164,7 +162,6 @@ theorem cost_mono : t ≤ t' → b.cost t ≤ b.cost t' := by
   obtain ⟨x, rfl⟩ := exists_add_of_le h
   apply hb.cost_le
   simp
-end
 
 theorem cost_interp {t₀ t₁ t : Test K A} {s } : s ∈ Set.Icc 0 1 → (∀ L :
     ScaledModel v κ, Read.Interp s F t₀.read L F t₁.read L <| t.read L) → b.cost t ≤
@@ -179,12 +176,12 @@ theorem cost_interp {t₀ t₁ t : Test K A} {s } : s ∈ Set.Icc 0 1 → (∀ L
 
 theorem cost_pi {ι } [Fintype ι] {«X» : ι → Type}
     [Q i Finite <| «X» i] [Q i Nonempty <| «X» i] {A : Q i Env <| «X» i} (t : Q i Test ..) :
-    b.cost (S i (t i).pull (show Env.pi A |>.«Local» .. from
-        fun _ _ _ h => h i)) = S i b.cost F t i := by
+    b.cost S i (t i).pull (show Env.pi A |>.«Local» .. from
+        fun _ _ _ h => h i) = S i b.cost F t i := by
   apply hb.eq F .cost _ <| .sum Finset.univ μ i _ .cost _
   intro L
   rw [← Asymptotic.const_inj («u» := L.U)]
-  simp_all [map_sum, L.const_testPrice, Test.read_sum, Test.read_pull, Read.cost_pi]
+  simp_all [ L.const_testPrice, Test.read_pull, Read.cost_pi]
 
 variable {Y} [Finite Y] [Nonempty Y] {«E» : Env Y}
 theorem cost_iso {f } (hf : E.IsIso A f) t :
@@ -213,7 +210,7 @@ omit [NumberField K]
 variable {a b}
 theorem sum {ι s } {x y z : ι → Test K A}
     (h : Local i s Mix a b F x i F y i <| z i) :
-    Mix a b (∑ i ∈ s, x i) (∑ i ∈ s, y i) <| ∑ i ∈ s, z i := by
+    Mix a b (fee i  s x i) fee i  s y i <| fee i  s z i := by
   classical
   induction s using Finset.induction_on with
   | empty => exact .zero
@@ -228,7 +225,7 @@ theorem scale {r s t } (h : t = a*r + b*s) :
   induction x using Test.induct with
   | zero => simpa using Mix.zero ..
   | run =>
-    simp  [scale_run, h]
+    simp  [ h]
     exact .run <| le_of_eq <| by ring
   | add x y hx hy => simpa using hx.add hy
 
@@ -237,17 +234,18 @@ theorem refl s : Mix C 1 s s x x x := by
 
 theorem pad_left : Mix 1 1 F x.scale 0 x x := by
   simpa using scale    (s := 1) (t := 1) x <| by ring
-end Test.Mix
+end Mix
+end Test
 
 variable [Finite «X»] [Nonempty «X»] {x y z : Test K A} {a s : ℝ}
 
 namespace TestPrice.At
 variable [Profiles] {b : TestPrice K} (hb : b.At v κ)
 include hb
-def mix (hs : s ∈ Set.Icc 0 1) (h : Test.Mix C 1 s s x y z) :=
+def mix hs  (h : Test.Mix C 1 s s x y z) :=
   hb.cost_interp hs ν L (by
     induction h with
-    | zero => exact Read.interp_refl _ _
+    | zero => exact P Read.interp_refl
     | run h => simpa  using Cmd.interp_read L _ hs h
     | add _ _ hx hy => simpa using hx.sup hy : Read.Interp s F x.read L F y.read L <| z.read L)
 theorem continuous_cost {t : ℝ → Test K A} (ht : ∀ x y s, s ∈ Set.Icc 0 1 →
@@ -257,10 +255,10 @@ theorem continuous_cost {t : ℝ → Test K A} (ht : ∀ x y s, s ∈ Set.Icc 0 
     continuousOn_univ.mp <| h.continuousOn isOpen_univ
   use convex_univ
   intro x _ y _ a s ha hs h
-  have hs' : s ∈ Set.Icc _ 1 := mk hs by linarith
+  have : s ∈ Set.Icc _ 1 := mk hs by linarith
   obtain rfl : a = 1-s
   linarith
-  exact hb.mix hs' <| ht x y s hs'
+  exact hb.mix this <| ht x y s this
 end TestPrice.At
 
 theorem Test.read_scale_zero_of [L.WindowLaws] : (x.All ν «w» w.slope v κ = 0) →
@@ -269,7 +267,7 @@ theorem Test.read_scale_zero_of [L.WindowLaws] : (x.All ν «w» w.slope v κ = 
   induction x using Test.induct2 <;> simp_all
 
 theorem Test.Pure.read_scale_zero [L.WindowLaws] (hx : x.Pure) : Test.read L F x.scale 0 = ⊥ :=
-  Test.read_scale_zero_of L fun _ _ _ h => Win.slope_one (hx _ _ _ h).1
+  Test.read_scale_zero_of L fun _ _ _ h => Win.slope_one (P hx _ h).1
 theorem Test.read_scale_zero (L : ScaledModel v 0) [L.WindowLaws] (x : Test K A) :
     Test.read L F x.scale 0 = ⊥ := Test.read_scale_zero_of L fun _ _ _ _ => Win.slope_zero _
 
@@ -316,10 +314,10 @@ theorem recession {x y z : Test K A} : Test.Mix 1 1 x y z → X P.W v κ cost z 
       linarith
     | win «w» D =>
       let «u» := {«w» with d := 1, ne := one_ne_zero, tau := 0, nonneg := le_rfl}
-      let q := a + w.slope v κ / D.lo
-      use Test.win «u» D <| 2*q, μ t ht ⟨Test.win «u» D <| q+t⁻¹*b, by simp [«u»], J, J⟩
+      let := a + w.slope v κ / D.lo
+      use Test.win «u» D <| 2*this, μ t ht ⟨Test.win «u» D <| this+t⁻¹*b, by simp [«u»], J, J⟩
       intro L
-      simp  [Test.win, Test.read_run, Cmd.read, Win.slope_one («w» := «u») rfl]
+      simp  [ Win.slope_one («w» := «u») rfl]
       apply w.interp_read_top L mk ht.1.le ht.2
       intro r hr
       rw [zero_div, add_zero, mul_add t, mul_inv_cancel_left₀ ht.1.ne']
@@ -349,11 +347,11 @@ theorem recession {x y z : Test K A} : Test.Mix 1 1 x y z → X P.W v κ cost z 
     nhdsWithin_le_nhds (s := Set.Ioi 0)
   filter_upwards [Ioc_mem_nhdsGT <| zero_lt_one] with t ht
   obtain ⟨r, hr, hw, hc⟩ := hm t ht
-  have ht' := ht.1
-  have h' := P.dom v hκ hr |>.trans <| P.C_transfer.cost_interp (by norm_num) hc
-  rw [P.C_scale <| by positivity] at h'
+  have := ht.1
+  have := P.dom v hκ hr |>.trans <| P.C_transfer.cost_interp (by norm_num) hc
+  rw [P.C_scale <| by positivity] at this
   apply P.W_transfer v hκ |>.cost_interp ⟨ht.1.le, ht.2⟩ hw |>.trans
-  apply add_le_add_right G mul_le_mul_of_nonneg_left h' ht.1.le _ |>.trans_eq
+  apply add_le_add_right G mul_le_mul_of_nonneg_left this ht.1.le _ |>.trans_eq
   grind
 
 theorem recession_scale {s } (hs : s ≤ 1) (t : Test K A) :

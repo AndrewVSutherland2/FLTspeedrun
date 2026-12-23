@@ -8,7 +8,8 @@ def Red («k» : ℕ) («R» : Type) [CommRing «R»] := «R» ⧸ Ideal.span {T
 deriving CommRing
 
 namespace Red
-variable {«R»} [CommRing «R»] («k»)
+variable {«R»} [CommRing «R»]
+  («k»)
 def «mk» : «R» →+* Red «k» «R» := Ideal.Quotient.mk _
 lemma surj : Function.Surjective <| «mk» «k» («R» := «R») := Ideal.Quotient.mk_surjective
 
@@ -17,7 +18,8 @@ variable {«k»} in
 @[simp] lemma mk_eq_zero {x } : «mk» «k» x = 0 ↔ T «k» «R» ∣ x := Ideal.Quotient.eq_zero_iff_dvd ..
 variable {«k»} in
 @[simp] lemma cast_self : T «k» G Red «k» «R» = 0 := by rw [← map_natCast <| «mk» «k», mk_eq_zero]
-end OAI.NumberTheory.Beal.Jets.Red
+end Red
+end OAI.NumberTheory.Beal.Jets
 
 namespace OAI.NumberTheory.ABC.Witt.W
 open OAI.NumberTheory.Beal.Jets
@@ -47,8 +49,6 @@ lemma cast_p_pow : T (p^n : ) W «W» p n «R» = 0 := by
   ext j
   rw [Nat.cast_pow, slot_p_pow hp, slot_zero, ite_eq_right j.isLt.ne]
 end
-
-section
 variable (h : n ≤ u m)
 lemma ker_late :
     RingHom.ker w V map F Red.mk p comp trunc h ≤
@@ -60,9 +60,9 @@ lemma ker_late :
   intro i _
   by_cases hi : i.val < n
   have hh := congrArg (·.slot mk _ hi) hx
-  rw [slot_map, slot_trunc, slot_zero, Red.mk_eq_zero] at hh
+  rw [slot_map,  slot_zero, Red.mk_eq_zero] at hh
   let localVal := m - i.val
-  have hl : localVal < p ^ localVal := Nat.lt_pow_self (Fact.out (p := p.Prime)).one_lt
+  have : localVal < p ^ localVal := Nat.lt_pow_self (Fact.out (p := p.Prime)).one_lt
   apply (pow_dvd_pow _ <| show n ≤ i.val + p ^ localVal by omega).trans
   simpa [pow_add] using mul_dvd_mul_left _ <| pow_dvd_pow_of_dvd hh _
   exact dvd_mul_of_dvd_left G pow_dvd_pow _ F le_of_not_gt hi _
@@ -80,7 +80,6 @@ lemma late_trunc h (x : «W» p u m «R») :
 lemma late_teich (x : «R») :
     late  h F teich G Red.mk p x = Red.mk _ (x ^ p^m) := by
   simpa using late_trunc (p := p) h <| teich x
-end
 
 /-- The kernel dropping to length n over R/p lies in a Teichmüller ideal,
 if a sufficiently high p-th root divides p. -/

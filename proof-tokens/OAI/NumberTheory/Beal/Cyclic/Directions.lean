@@ -23,14 +23,14 @@ variable {«w» z : K}
 lemma map (h : Root «w») (σ : K →+* L) : Root <| σ «w» := by simpa [Root] using congrArg σ h
 lemma cases : Root «w» → Root z → z = «w» ∨ z = -«w» := by grind [Root]
 
-open scoped ComplexConjugate
+open  ComplexConjugate
 variable {«w» : ℂ} (h : Root «w»)
 include h
 lemma conj_ne : conj «w» ≠ «w» := by
   intro he
   obtain ⟨x, rfl⟩ := Complex.conj_eq_iff_real.mp he
   unfold Root at h
-  have hx : x^2 = -1
+  have : x^2 = -1
   exact_mod_cast h
   nlinarith
 
@@ -40,7 +40,6 @@ end Root
 end
 
 open Real Spectral
-open scoped ComplexConjugate Matrix
 def «Q» (y : Fin 2 → ℂ)  := ‖y 0‖^2 + ‖y 1‖^2
 lemma Q_pos {y } : y ≠ 0 → OVal «Q» y := by
   intro hy
@@ -51,7 +50,7 @@ lemma Q_pos {y } : y ≠ 0 → OVal «Q» y := by
 lemma Q_smul (a : ℂ) y : «Q» (a • y) = ‖a‖^2 * «Q» y := by simp [«Q», mul_pow, mul_add]
 lemma Q_row {«w» } (hw : Root «w») z : «Q» G row «w» z = 2 * (1 + ‖z‖^2) := by
   simp [«Q»,row,← mul_one_add,mul_pow, (by rw [← norm_pow, hw, norm_neg, norm_one] : ‖«w»‖^2 = 1), ←
-    Complex.normSq_eq_norm_sq, Complex.normSq_sub, Complex.normSq_add, map_one]
+    Complex.normSq_eq_norm_sq, Complex.normSq_sub, Complex.normSq_add]
   ring
 
 lemma Q_alpha («F» : Flag) : «Q» (F.α ·) = F.α 0^2 + F.α 1^2 := by simp [«Q»]
@@ -69,7 +68,7 @@ lemma scalar_fee «F» {r : ℝ} : OVal r → F.fee (T r ℂ • 1) = penalty «
   let := invertibleOfNonzero <| show T r ℂ ≠ 0 by exact_mod_cast hr.ne'
   change log _ / 4 +
     log _ / 2 = _
-  rw [Matrix.inv_smul _ _ <| by simp, invOf_eq_inv, inv_one, Matrix.vecMul_smul, Matrix.vecMul_one,
+  rw [P Matrix.inv_smul <| by simp, invOf_eq_inv, inv_one, Matrix.vecMul_smul, Matrix.vecMul_one,
     smul_dotProduct, smul_eq_mul, (by
     rw [Q_alpha]
     simp
@@ -92,16 +91,14 @@ theorem depth_pos b {m } : wild p < m - wild p → OVal depth p b m := by
   unfold depth; linarith [vf_le p b]
 
 variable [Fact p.Prime]
-section
 variable {K } [Field K]
 /-- Determinant of the rows at 0 and infinity. -/
 def det («w» : K)  := «w» + «w»
 theorem row_zero («w» z : K) : row «w» z 0 = 1 - z := rfl
 theorem row_one («w» z : K) : row «w» z 1 = «w» + «w» * z := rfl
-end
 
 variable {p} {«w» : PadicAlgCl p}
-variable (hw : Root «w»)
+  (hw : Root «w»)
 include hw
 theorem Root.sq : «w» ^ 2 = -1 := hw
 theorem Root.jet : JExact «w» 0 <| -wild p := by
@@ -119,7 +116,6 @@ theorem Root.val_det : VExact p F det «w» <| wild p := hw.jet_det.val
 end
 
 variable {p : ℕ} [Fact p.Prime]
-section
 /-- A spectral flag with only its matrix specified. -/
 def bare («M»: Matrix _ F Fin 2 ℤ) (hM: M.det = 1) : Flag := .«mk» «M» hM 0 0 0 le_rfl le_rfl le_rfl
 
@@ -136,9 +132,9 @@ theorem corr_eq {t b} {«F»: Flag}: VExact p z t → W VExact p F F.pivot G row
     simp
     apply mul_le_of_le_one_right <| norm_nonneg _
     simpa [VBound] using JBound.intCast (p:=p) i |>.val
-    let localVal := row «w» z
-    have hh i : ‖localVal i‖ ≤ ‖F.pivot localVal‖
-    exact F.coords localVal i ▸ IsUltrametricDist.norm_add_le_max .. |>.trans <| max_le Res aux
+    let := row «w» z
+    have hh i : ‖this i‖ ≤ ‖F.pivot this‖
+    exact F.coords this i ▸ IsUltrametricDist.norm_add_le_max .. |>.trans <| max_le Res aux
         <| aux
       .. |>.trans <| hc.trans hp.ge
     apply le_antisymm <| max_le F hh 0 <| hh 1
@@ -161,17 +157,17 @@ theorem Witness.zero (hq : 1 < q) (hg : g = -wild p) (hcorr : corr «w» z = a *
         Witness hq «w» z g :=
   by
   intro hp hd hs
-  have hl := prime_log_pos p
+  have := prime_log_pos p
   let F'  := { bare F.mat F.det with
     d := C g M 2 a * log p
-    d_le := mul_nonpos_of_nonpos_of_nonneg hd hl.le }
+    d_le := mul_nonpos_of_nonpos_of_nonneg hd this.le }
   refine ⟨by rw [hcorr]; gcongr, F', mk hp J, J, (lt_irrefl 0 · |>.elim), J⟩
   change JBound _ cap 0 _ _
-  rwa [zero_div, mul_div_cancel_right₀ _ hl.ne']
+  rwa [zero_div, mul_div_cancel_right₀ _ this.ne']
   apply Credible.zero hq _ rfl F'.d_le
   rw [hcorr]; exact le_of_eq <| by ring
   intro hn _ _
-  have h : wild p = 0
+  have : wild p = 0
   simp [wild, hn]
   constructor
   linarith
@@ -192,11 +188,10 @@ theorem Witness.mark (hq : 1 < q) (hcorr : corr «w» z = a * log p) (ha : a ≤
     d_le := by gcongr }, mk hp J, J, Function.const _ hn, J⟩
   rwa [mul_div_cancel_left₀ _ hl.ne', mul_div_cancel_left₀ _ hl.ne']
   apply Credible.chosen hq hσ rfl <| mul_nonneg hl.le hd
-  rw [hcorr, score_scale _ _ _ _ hl.le]
+  rw [hcorr, P P score_scale hl.le]
   linear_combination log p * hg
   intro _ h₁ h₂
   exact (hclose.ne <| by cases b <;> simpa [ε]).elim
-end
 
 /-- Square of the content has good jet bounds even at a square long
 flag at `p = 2`. -/

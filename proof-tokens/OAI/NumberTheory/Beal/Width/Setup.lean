@@ -5,7 +5,7 @@ import OAI.NumberTheory.Beal.Rate.Tactic
 noncomputable section
 namespace OAI.NumberTheory.Beal.Width
 open NumberField Module OAI.NumberTheory.Transcendence.Arith Real Filter Matrix
-open scoped BigOperators
+  BigOperators
 section
 open IsDedekindDomain
 /-- Prime ideal factorization of the expansion step. -/
@@ -24,7 +24,7 @@ variable {K} [Field K] [NumberField K] {D}
 namespace Low
 variable (L : Low K D)
 section
-variable (i : L.ι)
+variable (i )
 abbrev prime := L.v i |>.asIdeal
 abbrev «k» := «Res» <| L.v i
 end
@@ -32,13 +32,13 @@ abbrev red i : 𝓞 K →+* L.k i := Res.red _
 theorem dvd_iff x : T D F 𝓞 K ∣ x ↔ Q i x ∈ L.prime i ^ L.m i := by
   rw [← Ideal.mem_span_singleton, L.factor, Ideal.prod_eq_iInf_of_pairwise_isCoprime]
   simp
-  exact fun _ _ _ _ h => (HeightOneSpectrum.isCoprime_of_ne _ _ <| L.inj.ne h).pow
+  exact fun _ _ _ _ h => (P HeightOneSpectrum.isCoprime_of_ne <| L.inj.ne h).pow
 
 theorem prod_card : ∏ i, Fintype.card F L.k i ^ L.m i = D ^ finrank ℚ K := by
-  have h := congrArg Ideal.absNorm L.factor
+  have := congrArg Ideal.absNorm L.factor
   rw [Ideal.absNorm_span_singleton, Algebra.norm_natCast, RingOfIntegers.rank, Int.natAbs_pow,
-    Int.natAbs_natCast, map_prod] at h
-  simpa only [Res.card, map_pow] using h.symm
+    Int.natAbs_natCast, map_prod] at this
+  simpa only [Res.card, map_pow] using this.symm
 
 theorem crt (n : L.ι → ℕ) (x : L.ι → 𝓞 K) : E y Q i y - x i ∈ L.prime i ^ n i := by
   obtain ⟨y, h⟩ := exists_forall_sub_mem_ideal  L.prime n
@@ -62,7 +62,7 @@ section
 variable (i) (b : ℕ)
 theorem val_delta_pow :
     V L.v i intValuation (L.δ ^ b) = WithZero.exp (- T b ℤ) := by
-  simp_all [δ, map_pow, L.exists_uniformizer.choose_spec]
+  simp_all [δ,  L.exists_uniformizer.choose_spec]
 
 theorem delta_pow_mem : L.δ ^ b ∈ L.prime i ^ b :=
   L.v i |>.intValuation_le_pow_iff_mem .. |>.mp (L.val_delta_pow ..).le
@@ -80,7 +80,6 @@ end
 
 instance (i ) b : Finite <| L.Prefix i b :=
   Ideal.finiteQuotientOfFreeOfNeBot _ <| pow_ne_zero _ V L.v i ne_bot
-section
 variable (i b)
 def clip : 𝓞 K →+* L.Prefix i b := Ideal.Quotient.mk _
 theorem clip_zero {i b x } : L.clip i b x = 0 ↔ x ∈ L.prime i ^ u b :=
@@ -90,8 +89,8 @@ theorem prefix_char {i b } : b < 2 * L.m i → T (D ^ 2 : ) G L.Prefix i b = 0 :
   rw [← map_natCast <| L.clip .., clip_zero, Nat.cast_pow]
   apply Ideal.pow_le_pow_right hb
   rw [two_mul, pow_add, pow_two]
-  have hd := L.dvd_iff _ |>.mp dvd_rfl i
-  exact Ideal.mul_mem_mul hd hd
+  have := L.dvd_iff _ |>.mp dvd_rfl i
+  exact Ideal.mul_mem_mul this this
 
 theorem clip_shift_zero x :
     L.clip i b (L.δ ^ b * x) = 0 ↔ L.red i x = 0 := by
@@ -116,7 +115,6 @@ theorem insertLast_inj : Function.Injective <| L.insertLast i b := by
   obtain ⟨x, rfl⟩ := Res.red_surjective _ y
   rw [insertLast_red]
   exact L.clip_shift_zero .. |>.mp
-end
 
 /-! ### Low signal -/
 
@@ -127,23 +125,23 @@ def table (z : Q i Fin F L.m i → L.k i)  :=
   (L.crt L.m ν i S «k» L.δ ^ k.val * L.rep i G z i «k»).choose
 
 /-- Length of low input for one prime residue. -/
-abbrev len (q : ℕ) (i : L.ι)  := L.m i * q
+abbrev len q i   := L.m i * q
 
 /-- Low digits. -/
 abbrev Digits q := Q i Fin G L.len q i → L.k i
 
 variable {q}
-def signal (z : L.Digits q) (j : Fin q)  := L.table μ i «k» z i <| finProdFinEquiv («k», j)
+def signal (z : L.Digits q) j   := L.table μ i «k» z i <| finProdFinEquiv («k», j)
 theorem signal_lead z (j : Fin q) i :
     L.signal z j -
         S «k» L.δ ^ k.val * L.rep i G z i F finProdFinEquiv («k», j) ∈
       L.prime i ^ L.m i := L.crt .. |>.choose_spec i
 
 theorem log_sum : S i L.m i * log w Nat.card L.k i = finrank ℚ K * log D := by
-  have h := congrArg (fun n : ℕ => log n) L.prod_card
-  simp at h
-  rw [Real.log_prod <| by intros; positivity] at h
-  simpa only [Nat.card_eq_fintype_card, log_pow] using h
+  have := congrArg (fun n : ℕ => log n) L.prod_card
+  simp at this
+  rw [Real.log_prod <| by intros; positivity] at this
+  simpa only [Nat.card_eq_fintype_card, log_pow] using this
 end Low
 
 structure Setup K [Field K] [NumberField K] D where
@@ -160,7 +158,7 @@ variable («P» : Setup K D)
 instance : NeZero P.q := .«mk» P.pos.ne'
 def stage : Stage K P.q := .«mk» P.L.δ P.S.M
 def packet {A } : (A → Leaf K P.q) → Packet K P.q A := .«mk» P.angle P.stage
-def mix (x : Fin P.q → 𝓞 K) (z : P.L.Digits P.q) (j : Fin P.q)  := D * x j + P.L.signal z j
+def mix (x : Fin P.q → 𝓞 K) z j   := D * x j + P.L.signal z j
 
 open scoped Classical in
 def expand (l : Leaf K P.q) : Leaf K P.q := ⟨l.α × P.L.Digits P.q, ν x P.mix F l.sig x.1 x.2⟩
@@ -174,7 +172,7 @@ theorem D_two : T 2 ℝ ≤ D := by exact_mod_cast P.L.gt
 include «P» in
 def D_pos := two_pos.trans_le P.D_two
 theorem width_expand l : V P.expand l width = l.width + log D := by
-  have hD := P.D_pos
+  have := P.D_pos
   rw [Leaf.width, Leaf.width, (by
     rw [← Nat.card_eq_fintype_card]
     change Nat.card (l.α × P.L.Digits P.q) = _
@@ -185,7 +183,7 @@ theorem width_expand l : V P.expand l width = l.width + log D := by
       intro i _
       rw [Fintype.card_fun, Fintype.card_fin, pow_mul] : Nat.card F P.L.Digits P.q =
           (D ^ finrank ℚ K) ^ P.q), Nat.card_eq_fintype_card] : Fintype.card _ = Fintype.card
-      l.α * (D ^ p) ^ P.q), Nat.cast_mul, Nat.cast_pow, Nat.cast_pow,
+      l.α * _ ^ P.q), Nat.cast_mul, Nat.cast_pow, Nat.cast_pow,
     log_mul (by positivity) <| by positivity, log_pow, log_pow, add_div, ← mul_assoc,
     mul_div_cancel_left₀ _ <| mul_ne_zero F Nat.cast_ne_zero.mpr P.pos.ne'
       <| Nat.cast_ne_zero.mpr Module.finrank_pos.ne']
@@ -230,7 +228,7 @@ theorem power_expand l :
   change 𝔼 y : l.α × P.L.Digits P.q, power .. ≤ _
   rw [← Finset.univ_product_univ, Finset.expect_product, Finset.mul_expect]
   refine Finset.expect_le_expect μ x _ Finset.expect_le Finset.univ_nonempty μ z _ J
-  simp only [power, Finset.mul_expect]
+  simp  [power, Finset.mul_expect]
   refine Finset.expect_le_expect μ j _ Finset.expect_le_expect μ σ _ J
   rw [mul_add, mul_one, ← mul_pow]
   exact add_le_add w one_le_pow₀ one_le_two.trans P.D_two
@@ -281,8 +279,7 @@ theorem signal_le {«R» } (hR : Z «R») (hR' : «C» + «B» ≤ «R») n x :
 end
 
 /-! ### Gate size -/
-
-variable {«R» : ℝ} (hR : 1 ≤ «R») (hq : T P.q ℝ ≤ «R»)
+variable {«R» } (hR : 1 ≤ «R») (hq : T P.q ℝ ≤ «R»)
 include hR hq
 omit hR in
 theorem sum_le {f : Fin P.q → 𝓞 K} {σ «u» } : Z «u» → (Q i ‖embO σ <| f i‖ ≤ «u») → ‖embO σ
@@ -313,14 +310,14 @@ theorem tame {«B» ε «C» c } (hB : Z «B») (hlo : ∀ z : P.L.Digits P.q, S
   intro j
   simp
   exact mul_le_mul Res hM Res hz F norm_nonneg _ hR₀
-  rw [Stage.gate, show «R» ^ 9 * «u» ^ 2 = «R» * M «R» M «R» M «V» «V» by ring]
+  rw [ show «R» ^ 9 * «u» ^ 2 = «R» * M «R» M «R» M «V» «V» by ring]
   apply P.sum_le hq _ ν i P.sum_le hq (by positivity) ν j J
   positivity
-  have h := mul_le_mul W hv _ F hx x i W hv _ F hx y j F norm_nonneg _ <| by positivity
+  have := mul_le_mul W hv _ F hx x i W hv _ F hx y j F norm_nonneg _ <| by positivity
   split_ifs
-  simpa  using h.trans <| le_mul_of_one_le_left (by positivity) hR
+  simpa  using this.trans <| le_mul_of_one_le_left (by positivity) hR
   simp
-  apply mul_le_mul F hd σ h _ hR₀
+  apply mul_le_mul F hd σ this _ hR₀
   positivity
   simp
   positivity
@@ -333,11 +330,11 @@ theorem exists_setup (hD : 1 < D) {ε } : OVal ε → tail g atTop Q a ∃ «P»
   intro hε
   obtain ⟨L⟩ : Nonempty <| Low K D
   classical
-  let I := Ideal.span {T D F 𝓞 K}
-  have hI : I ≠ 0
+  let := Ideal.span {T D F 𝓞 K}
+  have hI : this ≠ 0
   apply mt Ideal.span_singleton_eq_bot.mp
   exact_mod_cast by omega
-  let m (v : FinPlace K) := Associates.mk v.asIdeal |>.count V Associates.mk I factors
+  let m (v : FinPlace K) := Associates.mk v.asIdeal |>.count V Associates.mk this factors
   refine .intro ⟨hD, Set.Finite.toFinset <| Ideal.hasFiniteMulSupport hI, Subtype.val,
     Subtype.val_injective, (m ·), J, J⟩
   intro i
@@ -349,9 +346,9 @@ theorem exists_setup (hD : 1 < D) {ε } : OVal ε → tail g atTop Q a ∃ «P»
   have h := Ideal.finprod_heightOneSpectrum_factorization hI
   rw [finprod_def, dite_eq_left _, ← Finset.prod_attach] at h
   exact h.symm
-  obtain ⟨«B», hB, hlo⟩ : E «B» Z «B» ∧ ∀ {q} (z : L.Digits q), Small «B» <| L.signal z
+  obtain ⟨«B», hB, hlo⟩ : E «B» Z «B» ∧ ∀ {q} z , Small «B» <| L.signal z
   obtain ⟨«B», h⟩ := Finite.exists_le
-    fun («p» : (K →+* ℂ) × Q i Fin _ → L.k i) => ‖embO «p».1 <| L.table «p».2‖
+    ν («p» : _ × Q i Fin _ → L.k i)  ‖embO «p».1 <| L.table «p».2‖
   use max 0 «B», le_max_left .., names z j σ le_max_of_le_right <| h (σ, _)
   obtain ⟨v, «C», _hC, b, hb, hs⟩ := exists_shapes (K := K) F one_pos.trans hD hB hε
   obtain ⟨«M», hM⟩ := Finite.exists_le L.m

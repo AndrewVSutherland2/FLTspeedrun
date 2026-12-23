@@ -23,15 +23,15 @@ def read (t : TapList «X») : Read L k A :=
 end OAI.NumberTheory.Beal.WindowPrice.TapList
 
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux
-open Cone ProbeCalculus OAI.NumberTheory.Transcendence.Arith
-open scoped Classical
+open Cone  OAI.NumberTheory.Transcendence.Arith
+  Classical
 variable {K} [Field K] [NumberField K] {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»}
   {«J» D N} («P» : Mux K A «J» D N)
   {v : FinPlace K} {κ} (L : ScaledModel v κ) (δ : D → ℝ)
 
 /-- One requested window within the protocol. The shift `δ` is added to
 the slope (determined by denominator, place and temperature). -/
-def slot (i : D) (j : Fin N)  :=
+def slot i j   :=
   P.win i |>.read L G P.band i j G P.top i j <| δ i + V P.win i slope v κ
 
 variable [Fintype D]

@@ -3,7 +3,6 @@ import OAI.NumberTheory.Beal.PrimeEstimate.Inversion
 import OAI.NumberTheory.Beal.PrimeEstimate.Strip
 
 /-! # Contour shift to estimate the smoothed error -/
-
 open Complex MeasureTheory Set
 namespace OAI.NumberTheory.Beal.PrimeEstimate
 lemma shifted {a b «T» «M» } (hab : a ≤ b) (hw : b-a ≤ «T») (hM : Z «M») (f : ℂ → ℂ)
@@ -21,16 +20,16 @@ lemma shifted {a b «T» «M» } (hab : a ≤ b) (hw : b-a ≤ «T») (hM : Z «
   gcongr
   rwa [abs_of_nonneg <| sub_nonneg.mpr hab]
   exact uIoc_of_le hab ▸ μ x hx hb _ ⟨hx.1.le,hx.2⟩ hy.le <| .inr hy
-  have hv : ‖v a‖ ≤ «M»*|«T» - -«T»|
+  have : ‖v a‖ ≤ «M»*|«T» - -«T»|
   apply intervalIntegral.norm_integral_le_of_norm_le_const
   exact uIoc_of_le ht ▸ μ y hy hb _ ⟨le_rfl,hab⟩ (abs_le.mpr mk hy.1.le hy.2) <| .inl rfl
-  rw [abs_of_nonneg <| by linarith] at hv
+  rw [abs_of_nonneg <| by linarith] at this
   rw [← intervalIntegral.integral_of_le ht]
   calc
     ‖v b‖ = ‖I * v b‖ := by simp
     _ ≤ ‖I * v a‖ + ‖h _ - h «T»‖ := by
       rw [show I * v b = I * v a - (h (-«T») - h «T») by linear_combination (by
-    simp only [h,v,mk_eq_add_mul_I]
+    simp  [h,v,mk_eq_add_mul_I]
     apply integral_boundary_rect_eq_zero_of_differentiableOn f ⟨a,_⟩ mk b «T»
     simp  [uIcc_of_le hab,uIcc_of_le ht]
     exact μ s hs (hd s hs.1 <| abs_le.mpr hs.2).differentiableWithinAt : h _ - h «T» + I * v b -
@@ -48,11 +47,11 @@ lemma «tail» {«T» «B» } (hT : OVal «T») (hB : Z «B») (f : ℝ → ℂ)
     <| Filter.Eventually.of_forall ν v by simpa  [div_eq_mul_inv] using hf v).trans
   rw [integral_const_mul, mul_comm 2, mul_div_assoc]
   apply mul_le_mul_of_nonneg_left _ hB
-  have he := integral_add_compl (s := Ioc (-«T») «T») measurableSet_Ioc integrable_inv_one_add_sq
+  have := integral_add_compl (s := Ioc (-«T») «T») measurableSet_Ioc integrable_inv_one_add_sq
   rw [integral_univ_inv_one_add_sq,← intervalIntegral.integral_of_le <| by linarith,
-    integral_inv_one_add_sq,Real.arctan_neg] at he
-  have h := Real.arctan_le_self V inv_pos.mpr hT le
-  rw [Real.arctan_inv_of_pos hT] at h
+    integral_inv_one_add_sq,Real.arctan_neg] at this
+  have := Real.arctan_le_self V inv_pos.mpr hT le
+  rw [Real.arctan_inv_of_pos hT] at this
   grind
 
 variable {L x b}
@@ -60,11 +59,11 @@ lemma rectangle : Large L → Z x → 1 < b → b ≤ 1 + width L → C b 1*x �
     ‖∫ t in Ioc (-height L) <| height L, integrand x ⟨b,t⟩‖ ≤
       4 * height L * Real.exp (-18*L) := by
   intro h hx hb hb' hr hl
-  have hw' := h.width_le
-  have hL := h.one
+  have := h.width_le
+  have := h.one
   apply shifted (a := 1 - width L) (by linarith) (by linarith [h.height]) <| by positivity
   intro s hs hi
-  have hd := D_strip h hs.1 F hs.2.trans hb' hi |>.1
+  have := D_strip h hs.1 F hs.2.trans hb' hi |>.1
   have hn : s ^ 2 ≠ 0 := pow_ne_zero _ <| ne_zero_of_re_pos <| by linarith [hs.1]
   unfold integrand kernel
   fun_prop
@@ -77,9 +76,9 @@ lemma rectangle : Large L → Z x → 1 < b → b ≤ 1 + width L → C b 1*x �
       V Real.exp_pos _ le |>.trans
   rw [← Real.exp_add]
   rcases he with he|he
-  have hh : Real.exp (-L) ≤ ‖s‖ ^ 2
+  have : Real.exp (-L) ≤ ‖s‖ ^ 2
   simpa  [Real.exp_neg] using inv_anti₀ (by norm_num) h.exp |>.trans <| by nlinarith
-  apply le_trans _ <| mul_le_mul_of_nonneg_left hh V Real.exp_pos _ le
+  apply le_trans _ <| mul_le_mul_of_nonneg_left this V Real.exp_pos _ le
   rw [← Real.exp_add,Real.exp_le_exp,he]
   linarith
   apply le_trans _ <| mul_le_mul_of_nonneg_left (by
@@ -99,7 +98,7 @@ theorem smooth_bound : Large L → 10^11 * L^2 ≤ x → x ≤ 10^13 * L^2 → |
   ring
   have hb : 1 < b
   rw [← sub_pos, he]; positivity
-  have hL := h.one
+  have := h.one
   have hb' : b ≤ 1 + width L
   apply add_le_add le_rfl
   rw [width,one_div]
@@ -137,7 +136,7 @@ theorem smooth_bound : Large L → 10^11 * L^2 ≤ x → x ≤ 10^13 * L^2 → |
   calc
     _ ≤ 4 * Real.exp _ + 2 * M 60 F Real.exp (-8*L) := by
       gcongr <;> linarith
-    _ = 124 * Real.exp (-8*L) := by ring
+    _ = 124 * Real.exp _ := by ring
     _ ≤ localVal * Real.exp _ := by
       gcongr
       linarith [h.exp]

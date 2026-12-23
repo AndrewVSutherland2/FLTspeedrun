@@ -12,7 +12,7 @@ Authors: Yury Kudryashov
 import OAI.NumberTheory.Beal.JetBounds.Frame
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
-open Profile MeasureTheory Filter
+open Profile MeasureTheory 
 variable {p}
   {b : Budget p} {D D' t r}
 
@@ -29,7 +29,7 @@ theorem ext_pos (h : Q r OVal r → f r = g r) : f = g := by
   rw [f.off hr, g.off hr]
 
 section
-variable (g : Strip b)
+variable (g )
 theorem nonneg r : Z g r := by
   rcases lt_or_ge 0 r with hr | hr
   exact g.win.le hr
@@ -49,11 +49,11 @@ theorem exists_on (g : Strip b) : E D g.On D := by
   obtain ⟨l, «u», hl, hlu, hu⟩ := g.win.band.compactRange
   use .«mk» l _ hl <| hlu.trans <| lt_add_one _, on_of_pos names r hr hd J
   by_contra h
-  have hm := hu  mk hr h
-  exact hd mk hm.1 hm.2.trans_lt <| lt_add_one _
+  have := hu  mk hr h
+  exact hd mk this.1 this.2.trans_lt <| lt_add_one _
 
 /-- Height bound. -/
-def Ceil (g : Strip b) (t : ℝ)  := Q r OVal r → g r ≤ t
+def Ceil (g : Strip b) t   := Q r OVal r → g r ≤ t
 theorem Ceil.nonneg (h : g.Ceil t) : Z t := g.nonneg 1 |>.trans <| h _ one_pos
 theorem Ceil.mono {«u» } : g.Ceil t → t ≤ «u» → g.Ceil «u» := fun h hle r hr => h r hr |>.trans hle
 theorem Low.mono {«E» E' }: g.Low «E» → «E» ≤ E' → g.Low E' := fun h hle r hr => h r hr |>.trans hle
@@ -67,9 +67,9 @@ section
 variable (h : g.Flat D t)
 include h
 theorem Flat.onBand : g.On D :=
-  on_of_pos names r hr hd h.2 r hr |>.trans <| D.up_of_notMem _ _ hd
+  on_of_pos names r hr hd h.2 r hr |>.trans <| P D.up_of_notMem hd
 theorem Flat.of_mem (hr : r ∈ D) : g r = t := by
-  rw [h.2 r <| D.mem_pos hr, D.up_of_mem _ _ hr, max_eq_right h.1]
+  rw [h.2 r <| D.mem_pos hr, P D.up_of_mem hr, max_eq_right h.1]
 
 theorem Flat.ceil : g.Ceil t := by
   intro r hr
@@ -100,7 +100,7 @@ instance : Max <| Strip b where
   max f g :=
     ⟨_, f.win.sup g.win, by
       intro r hr
-      exact mul_max_of_nonneg _ _ hr.le ▸ max_le F f.low hr <| g.low hr,
+      exact P mul_max_of_nonneg hr.le ▸ max_le F f.low hr <| g.low hr,
     ν hr by rw [f.off hr, g.off hr, max_self]⟩
 
 instance : Min <| Strip b where
@@ -114,7 +114,7 @@ instance : Lattice <| Strip b :=
     .rfl .rfl (k k rfl) k k rfl
 
 section
-variable (f g : Strip b)
+variable (f g )
 @[simp] theorem sup_apply r : (f ⊔ g) r = max F f r F g r := rfl
 @[simp] theorem inf_apply r : (f ⊓ g) r = min F f r F g r := rfl
 end
@@ -145,49 +145,46 @@ def clip (b : Budget p) φ (hφ : Window 0 φ) : Strip b where
     μ r hr ite_eq_left hr ▸ min_le_left ..
   low hr := by rw [ite_eq_left hr, ← le_div_iff₀' hr]; exact min_le_right ..
   off hr := ite_eq_right hr.not_gt
-
-section
 variable {φ hφ }
 theorem clip_apply (hr : OVal r) :
     clip b φ hφ r = min F φ r cap b.energy r := ite_eq_left hr
 theorem clip_of_low : OVal r → r * φ r ≤ b.energy → clip b φ hφ r = φ r := by
   intro hr h
   rw [clip_apply hr, min_eq_left <| le_div_iff₀' hr |>.mpr h]
-end
 
 /-- Rectangle on a band, with clipping. -/
-def rect (b : Budget p) (D : Band) (t : ℝ)  := clip b G D.up 0 t <| D.window_up ..
+def rect (b : Budget p) (D : Band) t   := clip b G D.up 0 t <| D.window_up ..
 theorem le_rect (ht : Z t) : g ≤ rect b D t ↔ g.On D ∧ g.Ceil t := by
   constructor
   intro h
   have le r hr : g r ≤ D.up .. :=
     h r |>.trans <| by rw [rect, clip_apply hr]; exact min_le_left ..
   constructor
-  refine on_of_pos names r hr hd V X le r hr trans_eq W D.up_of_notMem _ _ hd antisymm <| g.nonneg r
+  refine on_of_pos names r hr hd V X le r hr trans_eq F P D.up_of_notMem hd antisymm <| g.nonneg r
   intro r hr
   apply le r hr |>.trans
   by_cases hd : r ∈ D
-  rw [D.up_of_mem _ _ hd, max_eq_right ht]
-  rwa [D.up_of_notMem _ _ hd]
+  rw [P D.up_of_mem hd, max_eq_right ht]
+  rwa [P D.up_of_notMem hd]
   rintro ⟨ho, hc⟩
   apply le_of_pos
   intro r hr
   rw [rect, clip_apply hr]
   apply le_min _ <| le_div_iff₀' hr |>.mpr <| g.low hr
   by_cases hd : r ∈ D
-  simpa  [D.up_of_mem _ _ hd, max_eq_right ht] using hc r hr
-  rw [D.up_of_notMem _ _ hd, ho hd]
+  simpa  [P D.up_of_mem hd, max_eq_right ht] using hc r hr
+  rw [P D.up_of_notMem hd, ho hd]
 
 theorem rect_flat : Z t → D.hi * t ≤ b.energy → (rect b D t).Flat D t := by
   intro ht he
   use ht, μ r hr clip_of_low hr J
   by_cases hd : r ∈ D
-  rw [D.up_of_mem _ _ hd, max_eq_right ht]
+  rw [P D.up_of_mem hd, max_eq_right ht]
   exact mul_le_mul_of_nonneg_right hd.2.le ht |>.trans he
-  simpa [D.up_of_notMem _ _ hd] using b.pos.le
+  simpa [P D.up_of_notMem hd] using b.pos.le
 
 section
-variable (g : Strip b)
+variable (g )
 /-- Lower a strip measurably. -/
 def lower φ (hm : Measurable φ) (h : Q r OVal r → Z φ r ∧ φ r ≤ g r)
     (ho : ∀ r ≤ 0 , φ r = 0) : Strip b := ⟨φ,
@@ -208,7 +205,7 @@ theorem cool_apply (ht : Z t) r : g.cool t r = max 0 C F g r t := by
   simp [cool, lower, max_eq_left ht]
 
 /-- Decrease energy by t (if positive). -/
-def tilt (t : ℝ)  :=
+def tilt t   :=
   by
   apply g.lower (ν r max 0 <| g r - max cap t r 0) w measurable_const.max g.measurable.sub
       (measurable_const.div measurable_id' |>.max measurable_const) μ r _ mk Res le_max_left
@@ -281,14 +278,14 @@ theorem induction_simple {motive : Strip b → Prop} (base : Q g g.Simple → mo
     let A := period p _ D.pos
     let «B» : Band := .«mk» A.hi D.hi A.hi_pos h
     rw [(by
-      apply le_antisymm _ <| sup_le G auxLemma _ _ <| auxLemma _ _
+      apply le_antisymm _ <| sup_le P auxLemma <| P auxLemma
       intro r
       by_cases hd : r ∈ D
       rcases lt_or_ge r A.hi with hl | hr
       exact le_max_of_le_left (g.cut_of_mem (D := A) mk hd.1 hl).ge
       exact le_max_of_le_right (g.cut_of_mem (D := «B») mk hr hd.2).ge
       exact hg hd |>.trans_le <| nonneg .. : g = g.cut A ⊔ g.cut «B»)]
-    apply step _ _ _ (base _ receipt A rfl cut_on ..) <| ih _ _ Res cut_on ..
+    apply P step _ (base _ receipt A rfl cut_on ..) <| P ih Res cut_on ..
     exact g.cut_on A |>.disjoint F g.cut_on «B» <|
       Set.disjoint_left.mpr names _ ha hb ha.2.not_ge hb.1
     rwa [pow_succ, mul_assoc] at hn
@@ -308,9 +305,9 @@ theorem Chord.area : Chord t f g «k» → k.area = C 1 t * f.area + t * g.area 
 
 theorem Flat.area : g.Flat D t → g.area = D.len * t := by
   intro h
-  have he := D.integral_up 0 t
-  simp  [sub_zero, max_eq_right h.1] at he
-  exact V integral_congr_ae F logHaar_ae_pos.mono h.2 trans he
+  have := D.integral_up 0 t
+  simp  [ max_eq_right h.1] at this
+  exact V integral_congr_ae F logHaar_ae_pos.mono h.2 trans this
 
 theorem area_sup : Disjoint f g → (f ⊔ g).area = f.area + g.area := by
   intro h
@@ -339,7 +336,7 @@ theorem reflect (h: g.On D) {«E»}: OVal «E» → ∃ (f «k»: Strip b) (t «
   have hm : OVal max «M» 1 := lt_max_of_lt_right one_pos
   have ha  := div_pos hv hm
   have ha1  := add_pos one_pos ha
-  have ag x (hx : OVal x) : a * g x ≤ r x
+  have ag x hx  : a * g x ≤ r x
   by_cases hd : x ∈ D
   rw [hr.of_mem hd]
   apply mul_le_mul_of_nonneg_left F X hM x hx trans Res le_max_left ha.le |>.trans_eq
@@ -349,11 +346,11 @@ theorem reflect (h: g.On D) {«E»}: OVal «E» → ∃ (f «k»: Strip b) (t «
   have hu  :=
     mul_le_mul_of_nonneg_left G div_le_self hv.le F le_add_of_nonneg_right ha.le D.hi_pos.le
   have hk : rect .. |>.Flat D «u» := rect_flat X div_pos hv ha1 le <| hu.trans hvb
-  have ht := div_pos ha ha1
+  have := div_pos ha ha1
   refine ⟨r.lower (ν x r x - a * g x)
     w r.measurable.sub measurable_const.mul g.measurable
     (μ x hx mk F sub_nonneg.mpr G ag x hx sub_le_self _ <| mul_nonneg ha.le <| g.nonneg _)
-    μ _ hx by rw [r.off hx, g.off hx, mul_zero, sub_zero], _, _, «u», ht, ⟨mk ht.le div_le_one
+    μ _ hx by rw [r.off hx, g.off hx, mul_zero, sub_zero], _, _, «u», this, ⟨mk this.le div_le_one
       ha1 |>.mpr
     <| le_add_of_nonneg_left zero_le_one, J⟩, hk, hk.onBand.low hk.ceil |>.mono <| hu.trans hvE⟩
   intro x _

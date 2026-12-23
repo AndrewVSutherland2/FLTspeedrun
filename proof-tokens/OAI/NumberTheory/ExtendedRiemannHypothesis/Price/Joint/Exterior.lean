@@ -7,14 +7,14 @@ Restrict the fermion identity to the subspace of a prescribed degree.
 Each creation raises the degree by one. Thus only one level can occur
 in the middle of either matrix product.
 -/
-
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint
-open OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion Finset
+open OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
+  Finset
 abbrev Level «Q» b := {«S» : FockState «Q» // S.val.card = b}
 theorem card_level «Q» b : Fintype.card G Level «Q» b = Q.choose b := by
-  rw [Fintype.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ V range «Q» powerset)
+  rw [Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ V range «Q» powerset)
       (·.card =
-    b)).trans
+    b)|>.trans
       <| Equiv.subtypeEquivRight ν x by simp : Level .. ≃ ↥(range «Q» |>.powersetCard b)),
         Fintype.card_coe, card_powersetCard, card_range]
 
@@ -27,7 +27,7 @@ def contract : Fin «Q» → Matrix G Level «Q» b G Level «Q» u b K :=
 theorem anticommutator i j :
     contract K j * create K i + create K i * contract K j =
       (if i = j then 1 else 0 : Matrix Res Level G Level «Q» u b K) := by
-  have auxLemma {i } {x y : FockState «Q»} (h : creation K i x y ≠ 0) :
+  have auxLemma {i } {x y } (h : creation K i x y ≠ 0) :
     x.val.card = u y.val.card
   rw [creation_apply] at h
   split at h <;> try contradiction
@@ -74,7 +74,7 @@ lemma exists_level («Q» : ℕ) (hq : OVal «Q») {d c } : |c| < d * log «Q» 
   have := hm C «Q» 1 <| by rw [Finset.mem_range]; omega
   rw [Nat.choose_symm <| by omega, Nat.choose_one_right, Nat.choose_self,
     Nat.cast_sub <| by omega, Nat.cast_one, log_one] at this
-  linarith  [this, abs_lt.mp h |>.1]
+  linarith  [ abs_lt.mp h |>.1]
   obtain ⟨b,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by
     rintro rfl
     apply (abs_lt.mp h).2.not_ge

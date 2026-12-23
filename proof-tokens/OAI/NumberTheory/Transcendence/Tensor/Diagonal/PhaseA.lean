@@ -45,7 +45,7 @@ theorem ticket_easy {σ «S» b } {a : σ → s.pid × Bool}
     ΣK receipt |>.Emits p «S» B u L  u L ν x ticket w v b x <| a x := by
   have key «p» : ΣK receipt |>.Easy p «S» _ ν x («p»,a x) :=
     Easy.prod F .const _ <| ha.mono <| Nat.le_succ _
-  have bound i : V v i natAbs ≤ eK  u L := hv i |>.trans <| Nat.one_le_pow _ _ <| by decide
+  have bound i : V v i natAbs ≤ eK  u L := hv i |>.trans <| P Nat.one_le_pow <| by decide
   exact Emits.add
     (.single F key true (ν i hb.map ν j v j |>.testBit i)
       (ν x bound _) <| Nat.zero_lt_succ _)
@@ -62,9 +62,9 @@ theorem exists_soup [HasMeso] : L.Fast row → L.Regular → ∃ A : Soup s, A.S
   obtain ⟨sep⟩ := HasMeso.scheme s
   let «P» : L.CutParams := mk sep row.embedFin hm
   use P.soup, P.smallA hr h.dim, by
-    let color := row.prod P.sep.codec
-    let dart := color.prod port
-    let rowC := color.env.subtype P.good
+    let := row.prod P.sep.codec
+    let dart := this.prod port
+    let rowC := this.env.subtype P.good
     have rk : row.len * 0 + L ≤ L
     simp
     have kc : L ≤ ΣK cap
@@ -105,13 +105,13 @@ theorem exists_soup [HasMeso] : L.Fast row → L.Regular → ∃ A : Soup s, A.S
     apply (fast_bool.prod <| fast_word _ |>.prod fast_bool).mono
     simp; diag_bound s
     have d := h.row_fast.prod P.sep.fast |>.prod fast_port
-    have hLocal : tiny L.D |>.Fast p L
+    have : tiny L.D |>.Fast p L
     have len : V tiny L.D len ≤ s.B 1
     rw [len_tiny, Nat.clog_le_iff_le_pow <| by decide]
     exact h.dim.trans Nat.lt_two_pow_self.le
     apply V fast_short w len.trans (show s.B 1 ≤ p by diag_bound s |>.trans) Res le_max_right mono
     diag_bound s [len]
-    apply V r.sum w hLocal.sum d.prod d mono
+    apply V r.sum w this.sum d.prod d mono
     diag_bound s
     let := Fintype.ofFinite L.D
     have «p» i : dart.prod dart |>.Easy p rowC.src 1 _ :=
@@ -185,7 +185,7 @@ theorem link (h: B.Small) {d d' : σ → Dart B.Record} : V B.recordCodec.prod p
   intro hd hd'
   have hr := hd.fst.fst
   have hr' := hd'.fst.fst
-  have gate («p» : Dart B.kit.R × Dart B.kit.R → Prop) :
+  have gate «p»  :
       Test ΣK W «S» 1 _ :=
     V V hd.fst.snd.prod hd.snd prod F hd'.fst.snd.prod hd'.snd gate_test (by
       apply le_trans _ <| le_max_right ..
@@ -224,7 +224,7 @@ theorem exp_bound (r : B.Record) : V B.loom.exp r natAbs ≤ eK ΣK Q := Int.nat
     <| X Nat.add_le_add (by
     rw [bonus]
     split
-    grind [Scale.shift, Int.natAbs_neg, pin_bound]
+    grind [Scale.shift]
     exact Nat.zero_le _ : X B.bonus s.shift r natAbs ≤ s.D) Res h.charge_tile trans <| by
       diag_bound s
 
@@ -268,9 +268,9 @@ theorem fast : B.Small → B.loom.Fast B.recordCodec := by
       V s.fast_headerCodec.prod F fast_short h.narrow mono
         <| by diag_bound s [h.tile_len],
       by
-        have hr : B.recordCodec.env.Easy ΣK W B.recordCodec.env.src 0 id := .id _
-        apply (h.preamble hr.self |>.and
-          <| Test.all ν i h.link w hr.self.prod .const i <| hr.nbr i).mono
+        have : B.recordCodec.env.Easy ΣK W B.recordCodec.env.src 0 id := .id _
+        apply (h.preamble this.self |>.and
+          <| Test.all ν i h.link w this.self.prod .const i <| this.nbr i).mono
         simp; diag_bound s,
       mark.mono <| s.B_pos _,
       r.fst.fst.prod r.fst.snd.fst |>.mono <| Nat.zero_le _,
@@ -280,7 +280,7 @@ theorem fast : B.Small → B.loom.Fast B.recordCodec := by
       ν t h.exp_bound t |>.trans le,
       ν d J,
       μ t d h.charge_bound .. |>.trans le⟩
-  apply (V tile d add ((Digits.ite anchor F offset d zero).congr <| by intro ; rw [Bus.bonus]; split
+  apply (V tile d add (Digits.ite anchor F offset d zero|>.congr <| by intro ; rw [Bus.bonus]; split
     <;> rfl) ΣK Q ν t h.charge_bound t d).mono
   diag_bound s
 end Small
@@ -300,7 +300,7 @@ variable {s : Scale}
 abbrev «p» := 10^1300
 abbrev z := peak + 10^10
 section
-variable (s : Scale)
+variable (s )
 theorem arity_bound : s.arity ≤ s.B z := by diag_bound s [s.header_len]
 theorem total : ∑ _ : s.pid, s.arity ≤ s.N * s.B z := by
   simp
@@ -330,7 +330,7 @@ theorem near [SparseGenus] {«F» } (h : Works slab «F») x :
   apply Near.sum_budget μ a _ c.near _ F total s _ _ <| s.shift_nonpos a.1
   exact (by
     have h := Fintype.card_le_of_injective _ <| s.query_inj k false
-    simp only [Fintype.card_fun, Fintype.card_fin, Fintype.card_bool, ← pow_mul] at h
+    simp only [Fintype.card_fun, Fintype.card_fin,  ← pow_mul] at h
     rw [mul_comm s.arity] at h
     exact h.trans <| Nat.pow_le_pow_right (by decide) <| Nat.mul_le_mul_left _ <| arity_bound s :
         Fintype.card s.Call ≤ eK  M s.N F s.B z)
@@ -340,7 +340,7 @@ theorem host_slab {«F» }: F.Fast → ∃ a: Slab s.arity,a.Small F s.B «p» F
   have auxLemma «w» «k» : Codec.word _ |>.Easy «w» s.invocCodec.src «k» s.ask
   have hr : s.invocCodec.Easy «w» s.invocCodec.src «k» id := .id _
   intro t
-  change Bit _ _ _ ν «u» s.ask ..
+  change P Bit _ ν «u» s.ask ..
   rcases s.terminal_cases t with ⟨a,rfl⟩ | ⟨i,j,rfl⟩
   simp_rw [s.ask_early]
   exact hr.fst _
@@ -348,7 +348,7 @@ theorem host_slab {«F» }: F.Fast → ∃ a: Slab s.arity,a.Small F s.B «p» F
   exact hr.snd.apply ..
   intro h
   obtain ⟨a,hs,hv⟩ := (s.fast_invocCodec.mono <| by diag_bound s).slab
-    G auxLemma _ _ h.digits k h.bound ..
+    P auxLemma h.digits k h.bound ..
   use a, hs.mono (by diag_bound s [arity_bound s]) <| by diag_bound s
   intro
   simp [hv, finsum_eq_sum_of_fintype, s.ask_inj.eq_iff]

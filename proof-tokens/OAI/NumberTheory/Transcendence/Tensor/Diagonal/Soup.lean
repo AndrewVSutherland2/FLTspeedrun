@@ -49,7 +49,7 @@ def encoderOfCardBound n {«P» : Multiset α → Prop} (h : Q m «P» m → m.c
     grind
 
 variable [Finite α]
-variable (n) {«P» : Multiset α → Prop} (h : Q m «P» m → m.card ≤ n)
+  (n) {«P» : Multiset α → Prop} (h : Q m «P» m → m.card ≤ n)
 include h
 theorem finite_of_cardBound :
     Finite {m // «P» m} := Finite.of_injective _ X encoderOfCardBound n h injective
@@ -84,7 +84,6 @@ structure Soup (s : Scale) where
 namespace Soup
 attribute [instance] row_fin coord_fin coord_ne key_fin
 variable {s} («S» : Soup s)
-section
 variable (m : Multiset S.Row)
 def charges := m.map S.charge |>.sum
 def exponent := m.map S.exp |>.sum
@@ -99,20 +98,15 @@ abbrev Config x := {m // S.Valid x m}
 instance (x ) : Finite <| S.Config x :=
   Multiset.finite_of_cardBound S.cap μ _ h h.size
 def term := T 2 ℝ ^ S.exponent m * S.weights m
-end
-section
-variable (x : s.Input)
+variable (x )
 def val := ∑ᶠ m : S.Config x, S.term m.val
 
 /-- `pinCounts x i` collects coefficients (net signed counts) at exponent `-i`. -/
 def pinCounts (i : ℕ)  :=
   ∑ᶠ m : S.Config x, if S.exponent m.val = -i then S.weights m.val else 0
-end
-
-section
 variable (m : Multiset S.Row)
 open Classical in
-def group («k» : S.Key)  := m.filter (S.key · = «k»)
+def group «k»   := m.filter (S.key · = «k»)
 
 open Classical in
 /--
@@ -122,7 +116,6 @@ of coordinates with nonzero net charge (from the group's rows).
 def sparsity :=
   ∑ᶠ «k», ((if S.group m «k» = 0 then 0 else 1) +
     Nat.card {c // S.charges G S.group m «k» c ≠ 0})
-end
 
 structure SmallA  where
   «cap» : S.cap ≤ s.N * s.B (peak + 10^20)
@@ -139,12 +132,12 @@ theorem val_by_pin x :
   apply Finset.sum_congr rfl
   intro m _
   obtain ⟨i, hi⟩ := (by
-    have h := m.property.hi
-    have h' := m.property.lo
+    have := m.property.hi
+    have := m.property.lo
     use ⟨- S.exponent m.val |>.toNat, by omega⟩
     simp ; omega : ∃ i : Fin <| u s.D, S.exponent m.val = -i.val)
   rw [Finset.sum_eq_single_of_mem i <| Finset.mem_univ i]
-  simp_all [ite_eq_left, term]
+  simp_all [ term]
   intro j _ hj
   rw [ite_eq_right <| by omega, Int.cast_zero, mul_zero]
 end Soup
@@ -171,11 +164,9 @@ abbrev Host (s : Scale) := s.pid → Bool → s.Pin → s.Cables → ℤ
 
 namespace Host
 variable {s} («F» : Host s)
-section
 variable (x : s.Input)
 def pinCounts (i : s.Pin)  := ∑ᶠ c : s.Wiring, ∏ p, «F» p F x p i F c.val p
 def val := S i T 2 ℝ ^ (- T i.1.val ℤ) * F.pinCounts x i
-end
 
 /-- To show `F.val x = 1 + S.val x` (for diagonalization), it suffices to check
 integer pin counts. -/
@@ -184,5 +175,5 @@ theorem val_eq_one_add («S» : Soup s) x
       (if i.val = 0 then 1 else 0) + S.pinCounts x i.val) :
     F.val x = 1 + S.val x := by
   rw [val, S.val_by_pin]
-  simp only [Fintype.sum_prod_type, Fintype.sum_bool, ← mul_add, ← Int.cast_add, h]
-  simp_all [Int.cast_add, mul_add, Finset.sum_add_distrib]
+  simp only [Fintype.sum_prod_type, Fintype.sum_bool, ← mul_add, ← Int.cast_add]
+  simp_all [ mul_add, Finset.sum_add_distrib]

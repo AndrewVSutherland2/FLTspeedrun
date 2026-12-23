@@ -8,7 +8,6 @@ under products of nonempty formats.
 -/
 
 namespace OAI.NumberTheory.Transcendence.Tensor
-section
 variable {«X» Y}
 /-! ## Size -/
 
@@ -43,8 +42,8 @@ end
 
 theorem bits_subsingleton «X» [Subsingleton «X»] : bits «X» = 0 := by
   rcases isEmpty_or_nonempty «X»
-  simp [bits,Nat.card_of_isEmpty]
-  simp [bits,Nat.card_unique]
+  simp [bits]
+  simp [bits]
 
 @[simp] theorem bits_bool : bits Bool = 1 := by norm_num [bits_eq]
 variable («X» Y) [Finite «X»]
@@ -56,7 +55,6 @@ theorem bits_prod [Finite Y] [Nonempty «X»] [Nonempty Y] :
   rw [bits,Nat.card_prod,Nat.cast_mul,Real.logb_mul
     F Nat.cast_ne_zero.mpr Nat.card_pos.ne' <| Nat.cast_ne_zero.mpr Nat.card_pos.ne']
   rfl
-end
 
 /-!
 # Word types and subexponential costs
@@ -86,15 +84,15 @@ open Filter in
 theorem eventually_poly_le «k» {ε : ℝ} : OVal ε → tail n atTop (↑n+1 : )^«k» ≤ T 2 ℝ ^ M ε n := by
   intro hε
   let r := T 2 ℝ ^ε
-  have hr : 1 < r := Real.one_lt_rpow (by norm_num) hε
-  have hr0  := zero_lt_one.trans hr
+  have : 1 < r := Real.one_lt_rpow (by norm_num) hε
+  have hr0  := zero_lt_one.trans this
   filter_upwards [tendsto_add_atTop_nat 1 |>.eventually
       (tendsto_pow_const_div_const_pow_of_one_lt «k»
-    hr |>.eventually
+    this |>.eventually
       <| ge_mem_nhds <| by positivity : ∀ᶠ m : ℕ in atTop, m^«k» / r^m ≤ 1/r)] with n hn
-  have h := V div_le_iff₀ G pow_pos hr0 _ mp hn
+  have := V div_le_iff₀ G pow_pos hr0 _ mp hn
   rwa [pow_succ', ← mul_assoc, one_div, inv_mul_cancel₀ hr0.ne', one_mul,
-       ← Real.rpow_mul_natCast <| by norm_num] at h
+       ← Real.rpow_mul_natCast <| by norm_num] at this
 
 open Filter in
 theorem eventually_bits_types (I : Type) [Finite I] {ε } : OVal ε → tail n atTop bits (I → Fin

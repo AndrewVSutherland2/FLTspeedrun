@@ -1,11 +1,11 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.JetBounds.Aligned
 open scoped PointwiseFamily
-noncomputable section
+
 namespace OAI.NumberTheory.Beal
-open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
+open ProbeCalculus   NumberField ProbeCalculus.BProbe
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»}
-variable {p K} [Field K]
+  {p K} [Field K]
   {α β : Type*} {«S» : Finset α} {I}
 namespace ProbeCalculus.BProbe
 variable {«X» : ι → Type} [ΣK i Finite «X»] [ΣK i AddCommGroup «X»]
@@ -27,14 +27,14 @@ theorem additive_down {A «B» : α → BProbe L I «X»} : V S.sup «B» «cap�
 
 theorem additive_fiberwise [Fintype β] [DecidableEq β]
     (A : α → BProbe ..) (f : α → β) («B» : β → BProbe L I «X») : (Local i «S» A i ≤ «B» F f i) →
-        V Finset.univ.sup «B» «cap» = S j V «B» j «cap» → (Q j ((S.filter (f · = j)).sup A).«cap» =
+        V Finset.univ.sup «B» «cap» = S j V «B» j «cap» → (Q j (S.filter (f · = j)|>.sup A).«cap» =
       ∑ i ∈ «S» with f i = j, V A i «cap») → V S.sup A «cap» = ∑ i ∈ «S», V A i «cap» := by
   intro hle h hf
   let «F» j := S.filter (f · = j)
   rw [← (by
     refine le_antisymm (Finset.sup_le <| by grind) <| Finset.sup_le μ i hi J
     exact Finset.le_sup_of_le w Finset.mem_univ f i
-      <| Finset.le_sup <| by grind : Finset.univ.sup (ν j «F» j |>.sup A) = S.sup A),
+      <| Finset.le_sup <| by grind : Finset.univ.sup ν j «F» j |>.sup A = S.sup A),
         additive_down h, ← Finset.sum_fiberwise «S» f]
   exact Finset.sum_congr rfl μ j _ hf j
   grind [Finset.sup_le]
@@ -49,7 +49,7 @@ end Strip
 
 namespace Frame
 variable [NumberField K] {«P» : Prism p K} («T» : Frame L «P» b)
-variable {m j}
+  {m j}
 
 theorem additive_split (g : α → Strip b) (A : α → BProbe ..) (hle : Local i «S» A i ≤ T.F I F g i)
     (hd : («S» : Set α).Pairwise μ i «k» Disjoint F g i <| g «k») :
@@ -100,6 +100,6 @@ theorem additive_slots (σ : α → K →+* ℂ_[p]) (g : α → Strip b) (A : �
   apply additive_fiberwise A σ _ (μ i hi hle i hi |>.trans <| T.jet_mono I _ _ <| Finset.le_sup
     hi) <| T.additive_unram hu hm hj₀ hj ..
   refine k T.additive_split g A J J
-  exact μ i hi (hle i <| by simp_all).trans <| T.jet_le _ _ _ _
+  exact μ i hi (hle i <| by simp_all).trans <| P P T.jet_le
   intro i hi «k» hk hik
   apply hd <;> simp_all

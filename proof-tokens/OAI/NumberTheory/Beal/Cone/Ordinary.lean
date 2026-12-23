@@ -2,9 +2,11 @@
 import OAI.NumberTheory.Beal.Cone.Convexity
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
 
+
+
 namespace OAI.NumberTheory.Beal.Cone.Proof
 open Body OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
-open scoped Classical
+  Classical
 variable {L «X» Y} [Finite «X»]
   {t «u» : Fam L.K «X»} {b c : Body L «X»}
 /-- A simulation gives a (possibly non-strict) price decrease for totals. -/
@@ -40,7 +42,7 @@ theorem total_ne_zero : b.Gen t → b.Sep → t.total ≠ 0 := by
   have hle := val_le_of_sim hs
   rw [L.price.val_eq_bot.mpr he, le_bot_iff, L.price.val_eq_bot] at hle
   have := congrFun hle <| V.encode <| Classical.arbitrary «X»
-  simp [Fam.total_apply, Fam.view, Fam.basis, hV.injective.eq_iff] at this
+  simp [Fam.total_apply,  hV.injective.eq_iff] at this
 
 theorem val_ord : b.Gen t → b.Sep → L.price.val t.lay t.total = ↑b.ord := by
   intro h hb
@@ -51,8 +53,6 @@ theorem ord_mono : b.Sep → b ≤ c → b.ord ≤ c.ord := by
   rw [← WithBot.coe_le_coe, ← val_ord b.out_gen hb]
   exact (val_le_of_sim <| b.out_gen.le_iff c.out_gen |>.mp h).trans <| L.price.val_le_real ..
 end
-
-section
 variable [Finite Y]
 theorem ord_equiv (b : Body L Y) (e : «X» ≃ Y) : V b.comap e ord = b.ord := by
   rw [ord_eq <| b.out_gen.comap e, (funext ν i finsum_comp_equiv e (f := ν x b.out.coeff x
@@ -72,8 +72,7 @@ theorem ord_prod [Nonempty «X»] [Nonempty Y] {c : Body L Y} : b.Sep → c.Sep 
     rw [Fam.total_apply, Fintype.sum_prod_type, tmul_apply, Fam.total_apply, Fam.total_apply,
       Finset.sum_mul_sum] : (b.out.comap Prod.fst |>.tmul _).total =
       tmul b.out.total c.out.total)]
-  exact L.price.real_tmul _ _ G total_ne_zero b.out_gen hb <| total_ne_zero c.out_gen hc
-end
+  exact P L.price.real_tmul G total_ne_zero b.out_gen hb <| total_ne_zero c.out_gen hc
 
 theorem ord_pi {ι } [Fintype ι] {«X» : ι → Type}
     [Q i Finite <| «X» i] [Q i Nonempty <| «X» i] {b : Q i Body L _} (hb : Q i b i |>.Sep) :
@@ -91,8 +90,8 @@ theorem ord_taps L «X» [Finite «X»] [Nonempty «X»]
   intro hs
   let := Fintype.ofFinite «X»
   let «V» : View Plane «X» := .copies «S» id
-  have hg : taps .. |>.Gen <| Fam.view L.K «V» := view_gen ..
-  rw [← WithBot.coe_eq_coe, ← val_ord hg <| sep_taps hs, (by
+  have : taps .. |>.Gen <| Fam.view L.K «V» := view_gen ..
+  rw [← WithBot.coe_eq_coe, ← val_ord this <| sep_taps hs, (by
     funext
     rw [Fam.total_apply, Finset.sum_apply]
     exact Finset.sum_congr rfl k k if_congr eq_comm rfl rfl: (Fam.view ..).total = S x (if ·

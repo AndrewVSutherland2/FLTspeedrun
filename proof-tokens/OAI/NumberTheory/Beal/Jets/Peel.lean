@@ -1,12 +1,11 @@
 import OAI.NumberTheory.Primes
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Spectral
-noncomputable section
+
 namespace OAI.NumberTheory.Beal
 section
 open Real
-variable {p : ℕ} {a b}
-  {K} [NormedField K] {x y : K}
+variable {p : ℕ} {a b K} [NormedField K] {x y : K}
 theorem VBound.zero : VBound p T 0 K a := by
   rw [VBound, norm_zero]
   positivity
@@ -39,8 +38,6 @@ theorem VBound.add_min : VBound p B x y <| min a b :=
 theorem VBound.sub_min : VBound p C x y <| min a b :=
   w V hx.mono Res min_le_left sub hy.mono Res min_le_right
 end
-
-section
 variable (hx : VExact p x a)
 include hx in
 theorem VExact.bound_iff : VBound p x b ↔ b ≤ a := by
@@ -57,8 +54,8 @@ theorem VExact.add_of_lt [IsUltrametricDist K] : VExact p x a → VBound p y b �
     B x y a :=
   by
   intro hx hy h
-  have hlt := hx.norm_lt hy h
-  rw [VExact, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne', max_eq_left hlt.le, hx]
+  have := hx.norm_lt hy h
+  rw [VExact, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm this.ne', max_eq_left this.le, hx]
 
 theorem VExact.sub_of_ne [IsUltrametricDist K] : VExact p x a → VExact p y b → a ≠ b → VExact p
     C x y G min a b :=
@@ -110,7 +107,6 @@ include hx in
 theorem VExact.log_eq : -log ‖x‖ / log p = a := by
   rw [hx, Real.log_rpow (prime_pos _)]
   field_simp [prime_log_pos _ |>.ne']
-end
 
 theorem VExact.exists : x ≠ 0 → E a VExact p x a := by
   intro hx
@@ -124,14 +120,11 @@ theorem VExact.of_pow {n : ℕ} : VExact p (x^n) a → n ≠ 0 → VExact p x ca
     apply hx.ne
     rw [h, zero_pow hn]
   rwa [hx.unique <| hb.pow n, mul_div_cancel_left₀ _ <| by exact_mod_cast hn]
-
-section
 variable {x : PadicAlgCl p}
 theorem VBound.coe (h : VBound p x a) :
     VBound p (x : ℂ_[p]) a := by simpa [VBound]
 theorem VExact.coe (h : VExact p x a) :
     VExact p (x : ℂ_[p]) a := by simpa [VExact]
-end
 theorem VExact.natCast {n : ℕ} (hn : n ≠ 0) : VExact p T n F PadicAlgCl p <| padicValNat p n := by
   rw [VExact, ← map_natCast <| algebraMap ℚ_[p] _, norm_algebraMap',
     Padic.norm_eq_zpow_neg_valuation <| by exact_mod_cast hn,
@@ -151,7 +144,7 @@ theorem VExact.prime {q } (hq : Nat.Prime q) :
 end
 
 section
-variable {p : ℕ} [Fact p.Prime] {x y : PadicAlgCl p} {a b d e}
+variable {p } [Fact p.Prime] {x y : PadicAlgCl p} {a b d e}
 /-! ## Fixed jet, linear proxy for the derivative -/
 
 theorem VBound.congr {K } [Norm K] {x y : K} {p }
@@ -162,8 +155,6 @@ namespace Jet
 structure Proxy (j : Jet p) (x : PadicAlgCl p) dx a  where
   val : VBound p x a
   err : VBound p C F j.D x dx a
-
-section
 variable (j : Jet p)
 theorem D_zero : j.D 0 = 0 := by simpa using j.add 0 0
 theorem D_one : VBound p F j.D 1 0 := by
@@ -175,7 +166,6 @@ theorem proxy (hx : VBound p x a) : j.Proxy x F j.D x a :=
   by
   use hx
   simp; exact VBound.zero
-end
 
 namespace Proxy
 variable {j : Jet p} {dx dy}
@@ -192,9 +182,9 @@ theorem add (hy : j.Proxy y dy a) : j.Proxy B x y B dx dy a := by
 
 theorem neg : j.Proxy (-x) (-dx) a := by
   use hx.val.neg
-  have h := j.add_err hx.val.neg hx.val
-  rw [neg_add_cancel, D_zero] at h
-  apply h.add hx.err |>.neg.congr
+  have := j.add_err hx.val.neg hx.val
+  rw [neg_add_cancel, D_zero] at this
+  apply this.add hx.err |>.neg.congr
   ring
 
 theorem sub (hy : j.Proxy y dy a) : j.Proxy C x y C dx dy a := by
@@ -203,9 +193,9 @@ theorem sub (hy : j.Proxy y dy a) : j.Proxy C x y C dx dy a := by
 
 theorem mul (hy : j.Proxy y dy b) : j.Proxy M x y B M x dy   M y dx <| a+b := by
   use hx.val.mul hy.val
-  have h := j.mul x y
-  rw [← norm_mul] at h
-  have err : VBound .. := h.trans <| hx.val.mul hy.val
+  have := j.mul x y
+  rw [← norm_mul] at this
+  have err : VBound .. := this.trans <| hx.val.mul hy.val
   apply V V err.add F hx.val.coe.mul hy.err add F hx.err.mul hy.val.coe congr
   ring
 
@@ -218,16 +208,17 @@ theorem der_iff (h : b ≤ a) : VBound p F j.D x b ↔ VBound p dx b := by
 
 theorem inv (he : VExact p x a) :
     j.Proxy x⁻¹ (-(x : ℂ_[p])⁻¹^2 * dx) <| -a := by
-  have hv := he.inv.bound
-  use hv
-  have h := hx.mul <| j.proxy hv
+  have := he.inv.bound
+  use this
+  have h := hx.mul <| j.proxy this
   rw [mul_inv_cancel₀ he.ne, add_neg_cancel] at h
   apply he.coe.cancel_left
   simp
   apply h.der_iff le_rfl |>.mp j.D_one |>.congr
-  simp  [PadicComplex.coe_eq, map_inv₀]
+  simp  [PadicComplex.coe_eq]
   grind
-end Jet.Proxy
+end Proxy
+end Jet
 
 /-! ## Rules for uniform bounds -/
 
@@ -243,14 +234,13 @@ theorem JExact.mono (hx : JExact x a d) (h : e ≤ d) : JExact x a e :=
   mk hx.val ν j hx.der j |>.mono h
 include hx in
 theorem JBound.der_val : VBound p x d := by
-  let j : Jet p := ⟨(·),
-      by simp [PadicComplex.coe_eq, map_add, add_sub_cancel_left, sub_self, norm_zero],
+  let : Jet p := ⟨(·),
+      by simp [PadicComplex.coe_eq],
       by
         intro x y
-        simp  [PadicComplex.coe_eq, map_mul, sub_self, zero_sub, norm_neg, norm_mul,
-        norm_algebraMap']
+        simp  [PadicComplex.coe_eq]
         exact mul_comm .. |>.le⟩
-  simpa [VBound, j] using hx.der j
+  simpa [VBound, this] using hx.der this
 
 theorem JExact.le (hx : JExact x a d) : d ≤ a := hx.val.bound_iff.mp hx.bound.der_val
 
@@ -319,11 +309,11 @@ end
 
 theorem JExact.of_sq (hx : JExact (x^2) a <| a-d) (ht : VExact p T 2 F PadicAlgCl p b) :
     JExact x cap a 2 <| a/2-d-b := by
-  have he  := by simpa using hx.val.of_pow <| by decide
-  use he
+  have := by simpa using hx.val.of_pow <| by decide
+  use this
   intro j
-  apply ht.coe.mul he.coe |>.cancel_left
-  have h := j.proxy he.bound |>.mul <| j.proxy he.bound
+  apply ht.coe.mul this.coe |>.cancel_left
+  have h := j.proxy this.bound |>.mul <| j.proxy this.bound
   rw [← sq, ← two_mul, ← mul_assoc, add_halves] at h
   rw [PadicComplex.coe_eq, map_ofNat]
   apply V V h.der_iff hx.le mp F hx.der j mono
@@ -337,7 +327,7 @@ theorem JBound.natCast (n : ℕ) : JBound T n F PadicAlgCl p 0 0 := by
   | zero => simp; exact (by
     use VBound.zero
     intro j
-    exact j.D_zero ▸ VBound.zero : JBound T 0 F PadicAlgCl p 0 0)
+    exact j.D_zero ▸ VBound.zero )
   | succ n ih => simpa   using ih.add JExact.one.bound
 
 theorem JBound.intCast (n : ℤ) : JBound T n F PadicAlgCl p 0 0 := by
@@ -351,10 +341,10 @@ theorem JExact.natCast {n : ℕ} (hn : n ≠ 0) :
   generalize hm : padicValNat .. = m
   obtain ⟨«k»,hk⟩  := hm ▸ pow_padicValNat_dvd
   rw [hk, Nat.cast_mul, Nat.cast_pow]
-  have hLocal : JExact T p F PadicAlgCl p 1 <| 1-1
+  have : JExact T p F PadicAlgCl p 1 <| 1-1
   simp
   exact JBound.natCast p |>.exact VExact.self
-  have h' := hLocal.pow_loss m |>.bound.mul_loss <| JBound.natCast «k» |>.mono le_rfl <| by
+  have h' := this.pow_loss m |>.bound.mul_loss <| JBound.natCast «k» |>.mono le_rfl <| by
     norm_num
   simp at h'
   exact h'.der
@@ -366,7 +356,7 @@ theorem JExact.intCast {n : ℤ} (hn : n ≠ 0) :
   | negSucc n => simpa [padicValInt] using (natCast  (n:= u n) <| by omega).neg
 end
 
-variable {p : ℕ} [Fact p.Prime] {x y : PadicAlgCl p} {h m «w»}
+variable {p } [Fact p.Prime] {x y : PadicAlgCl p} {h m «w»}
 theorem VExact.two : VExact p T 2 F PadicAlgCl p <| if p = 2 then 1 else 0 := by
   simpa   using VExact.prime  Nat.prime_two
 
@@ -401,23 +391,23 @@ theorem peel_sq_aux (hl : ‖x-y‖ ≤ ‖x+y‖) : JExact C x y C m «w» <| m
   exact mul_le_mul_of_nonneg_right hle <| norm_nonneg _
   -- Keep full precision by differentiating the product z(z + 2y) at z = x - y.
   -- The coefficient of dz is 2x and the remaining term z d(2y) has order m-1.
-  have h₂v : VExact p localVal' «w»
+  have : VExact p localVal' «w»
   refine le_antisymm J <| by rwa [← he.val]
   rw [← sub_add_cancel localVal' _, eq]
   exact he.val.bound.add <| near.mono hm'
-  have h₁v := hx.val.div h₂v
-  rw [sq_sub_sq, mul_div_cancel_left₀ _ h₂v.ne] at h₁v
+  have h₁v := hx.val.div this
+  rw [sq_sub_sq, mul_div_cancel_left₀ _ this.ne] at h₁v
   exact (by
     use near
     intro j
     have h := j.proxy near |>.mul <| j.proxy near |>.mono hm' |>.add <| j.proxy he.val.bound
     rw [show localVal*B localVal M 2 y = x^2-y^2 by ring, sub_add_cancel] at h
-    have rem := near.coe.mul <| he.der j
-    simp at rem
+    have := near.coe.mul <| he.der j
+    simp at this
     apply ht.coe.mul (by simpa using hy.val.add_of_lt near <| sub_pos.mpr hm : ).coe |>.cancel_left
     rw [show «w» + 0 + C C m «w»  1 = m-1 by ring]
-    apply V V h.der_iff G sub_le_self m zero_le_one mp F hx.der j sub rem |>.congr
-    simp only [PadicComplex.coe_eq, map_add, map_sub, map_mul, map_ofNat]
+    apply V V h.der_iff G sub_le_self m zero_le_one mp F hx.der j sub this |>.congr
+    simp  [PadicComplex.coe_eq, map_ofNat]
     ring : JBound ..).exact h₁v
 
 theorem JExact.peel_sq :

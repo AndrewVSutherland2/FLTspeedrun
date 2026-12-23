@@ -9,8 +9,8 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Cone Filter NumberField
 open OAI.SetTheory (not_countableInterFilter_iff_exists_tendsto_atTop)
-variable {ι : Type} {«u» : Ultrafilter ι} {L : Series «u»}
-variable {K} [Field K]
+variable {ι } {«u» : Ultrafilter ι} {L : Series «u»}
+  {K} [Field K]
 /-- Supply predicate for a residue or exact sector tap: all finite additive
 images killing the modulus have the corresponding mask. Includes typing
 and tap at zero. Modulus zero denotes an exact tap. -/
@@ -24,7 +24,7 @@ structure World.HasTapMod («W» : World L) (c : Cut) d (m : ℕ)
 
 namespace SectorTap
 /-- Positive moduli to realize exact taps. -/
-def seq («u» : Ultrafilter ι) (i : ι)  := by
+def seq («u» : Ultrafilter ι) i   := by
   classical
   exact if h : ¬ CountableInterFilter u.toFilter then
     (not_countableInterFilter_iff_exists_tendsto_atTop «u» |>.mp h).choose i + 1
@@ -36,10 +36,10 @@ instance (i ) : NeZero <| seq «u» i := by
   split <;> simp
 
 theorem seq_tendsto [Fact ¬ CountableInterFilter u.toFilter] : Tendsto F seq «u» «u» atTop := by
-  have h : ¬ CountableInterFilter u.toFilter := Fact.out
+  have : ¬ CountableInterFilter u.toFilter := Fact.out
   apply tendsto_atTop_mono _ (not_countableInterFilter_iff_exists_tendsto_atTop «u» |>.mp
-    h).choose_spec
-  simp [seq, h]
+    this).choose_spec
+  simp [seq, this]
 end SectorTap
 
 namespace Read
@@ -62,12 +62,13 @@ theorem tapMod_exact c d (x : «X» → 𝓞 K) :
     (tapMod c d 0 x : Read L k A) =
       (Probe.mask (I := c.I) c.J 0 <| up d).read μ i y modO G SectorTap.seq «u» i <| x y := by
   rw [tapMod, dite_eq_left rfl]
-end OAI.NumberTheory.Beal.ProbeCalculus.Read
+end Read
+end OAI.NumberTheory.Beal.ProbeCalculus
 
 namespace OAI.NumberTheory.Beal.ProbeCalculus.World
-open Cone Filter NumberField
+open Cone  NumberField
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
-variable {K} [Field K]
+  {K} [Field K]
   {c d e} {m n : ℕ}
   {x y : W.Val (k 𝓞 K)}
 theorem hasTapMod_const («W» : World L) c d m (x : ι → 𝓞 K) :
@@ -130,7 +131,7 @@ theorem HasTapMod.mul_left (a : 𝓞 K) :
 end
 
 theorem hasTapMod_pointwise_sum {κ } {x : κ → W.Val k 𝓞 K} {s }
-    (h : Local j s W.HasTapMod c d m <| x j) : W.HasTapMod c d m μ i «w» ∑ j ∈ s, x j i «w» := by
+    (h : Local j s W.HasTapMod c d m <| x j) : W.HasTapMod c d m μ i «w» fee j  s x j i «w» := by
   simpa  [← Finset.sum_apply] using (by
     classical
     induction s using Finset.induction with
@@ -139,7 +140,7 @@ theorem hasTapMod_pointwise_sum {κ } {x : κ → W.Val k 𝓞 K} {s }
       rw [Finset.sum_insert hj]
       exact (h j <| by simp).add <| hs μ «k» hk by
         apply h «k»
-        simp [hk] : W.HasTapMod c d m <| ∑ j ∈ s, x j)
+        simp [hk] : W.HasTapMod c d m <| fee j  s x j)
 
 /-- Masked homomorphism readings are ordered by kernels. -/
 theorem has_mask_of_ker_le {«X» «G» H : ι → Type} [Q i AddGroup <| «X» i]
@@ -167,7 +168,7 @@ theorem HasTapMod.of_mul [NumberField K] {a : 𝓞 K}
   floor := hx.floor.of_factors <| .of_forall k k k mul_left_cancel₀ ha
   send {«G»} _ _ φ _ := by
     let p i := Ideal.span {a * Nat.card F «G» i}
-    have (i : ι) : Finite <| 𝓞 K ⧸ p i
+    have (i ) : Finite <| 𝓞 K ⧸ p i
     apply Ideal.finiteQuotientOfFreeOfNeBot
     simp [p, ha, Nat.card_pos.ne']
     let q i := V Ideal.Quotient.mk F p i toAddMonoidHom
@@ -205,7 +206,7 @@ theorem hasTapMod_of_at (ht : W.Typed c.I x) (hf : W.At 0 x)
   send φ _ := by
     have htx := ht.map (φ ·)
     apply has_sup.mpr ⟨has_tap.mpr mk htx hf.map _, has_tap.mpr mk htx ha.map _⟩ |>.mono
-    rw [Probe.mask, Probe.focus_le_iff c.le le_sup_left, Probe.res_sup _ _ c.le,
+    rw [Probe.mask, Probe.focus_le_iff c.le le_sup_left, P Probe.res_sup c.le,
       Probe.res_tap a c.le]
     exact le_sup_of_le_right <| Probe.tap_mono <| by simpa
 
@@ -218,9 +219,9 @@ theorem at_of_mask {«G» } [Q i Finite <| «G» i] [Q i AddCommGroup <| «G» i
         W.At b x :=
   by
   intro h ht hx
-  have hr := has_res h |>.mpr mk ht hx
-  rw [Probe.res_mask _ _ h] at hr
-  exact has_tap.mp hr |>.2
+  have := has_res h |>.mpr mk ht hx
+  rw [P Probe.res_mask h] at this
+  exact has_tap.mp this |>.2
 
 /-- Changing the exterior tap of a focus when the new tap is known. -/
 theorem Has.change_focus {«G» } [Q i Finite <| «G» i] [Q i AddCommGroup <| «G» i]
@@ -229,11 +230,9 @@ theorem Has.change_focus {«G» } [Q i Finite <| «G» i] [Q i AddCommGroup <| �
   by
   intro hx h hb
   apply has_sup.mpr ⟨hx, has_tap.mpr mk hx.typed hb⟩ |>.mono
-  rw [Probe.focus_le_iff h le_sup_right, Probe.res_sup _ _ h, Probe.res_focus _ _ h]
+  rw [Probe.focus_le_iff h le_sup_right, P Probe.res_sup h, P Probe.res_focus h]
   exact le_sup_left
-
-variable [NumberField K] {«X»} [Finite «X»] [Nonempty «X»] {A}
-  {z} {f : «X» → 𝓞 K}
+variable [NumberField K] {«X»} [Finite «X»] [Nonempty «X»] {A z} {f : «X» → 𝓞 K}
 theorem sees_tapMod_ne_zero [NeZero m] (hf : A.Typed c.I f) :
     W.Sees (Read.tapMod (A := A) c d m f) z ↔
       W.Assigns (k A) z ∧ W.HasTapMod c d m μ i «w» f <| z i «w» := by

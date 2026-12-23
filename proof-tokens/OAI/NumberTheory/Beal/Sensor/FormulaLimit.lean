@@ -13,9 +13,9 @@ bracket estimate.
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux
-open Cone Sensor OAI.NumberTheory.Transcendence.Arith MeasureTheory Profile Asymptotic Filter
+open Cone Sensor  MeasureTheory Profile Asymptotic Filter
   Topology
-open scoped Classical
+  Classical
 variable {K} [Field K] [NumberField K] {«X»} {A : Env «X»}
   {«J» D N} {«P» : Mux K A «J» D N}
 
@@ -57,9 +57,9 @@ theorem eventually_ok [Finite D] : tail «T» atTop S.OK «T» := by
       (S.curve «T» i a).«cap» r ≤ X S.port «T» i line j r
   refine eventually_all.mpr ν i eventually_all.mpr ν j eventually_all.mpr ν a eventually_all.mpr ν
       ha J
-  have ho : X S.path i a off < P.start i
-  have hne : a.val ≠ (P.win i).cut.J := (ha <| Subtype.ext ·)
-  simpa [path, hne] using P.start_gt i
+  have : X S.path i a off < P.start i
+  have : a.val ≠ (P.win i).cut.J := (ha <| Subtype.ext ·)
+  simpa [path, this] using P.start_gt i
   simp_rw [S.path_curve]
   apply Trajectory.eventually_exterior <;> assumption
   filter_upwards [eventually_gt_atTop 0, P.eventually_floorScore_lt S.pos ..,
@@ -89,7 +89,7 @@ theorem tends_error [Fintype D] [Fintype «J»] lower :
 
 variable [Fintype D]
 /-- Exact residual reduction, across sensors and pieces. -/
-def adjustment («T» : ℝ)  :=
+def adjustment «T»   :=
   S i S a a.val.mass *
     ∫ r, X S.path i a reduction F S.γ i «T» r ∂logHaar
 
@@ -99,12 +99,13 @@ theorem tends_adjustment : Tendsto S.adjustment atTop <| 𝓝 <| P.correction v 
   rw [weight, div_mul_eq_mul_div, mul_div_assoc, (by
     simpa [P.win i |>.cut.partition_parts.mass] using Finset.sum_attach .. |>.symm : (P.win
       i).cut.I.mass = ∑ a : P.Piece i, a.val.mass), (by
-    simp  [γ, mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, sum_prob, one_mul] : S j prob .. *
+    simp  [γ, mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, sum_prob] : S j prob .. *
       S.β .. + (P.win i).slope .. =
       S j prob F P.base i j * S.γ i j), Finset.sum_mul]
   exact tendsto_finsetSum _ μ a _ S.path .. |>.tends_reduction _ |>.const_mul a.val.mass
 
-variable [Bose] {«T» L} [Fintype «J»]
+variable [Bose] {«T» L}
+  [Fintype «J»]
 
 variable {«S»} in
 theorem Run.final_bound [Finite «X»] [Nonempty «X»] («R» : S.Run «T» L) (h : R.Bracket) {ε } :
@@ -124,9 +125,9 @@ theorem Run.final_bound [Finite «X»] [Nonempty «X»] («R» : S.Run «T» L) 
     have h := R.ok.curve i a
     rw [curve, S.path_curve] at h
     rw [S.path_curve] at h₀
-    apply (Bose.tends_μ L.lab a.val L.tendsto_b <| Trajectory.integrable_reduction _ _ h₀ h).congr
+    apply (Bose.tends_μ L.lab a.val L.tendsto_b <| P Trajectory.integrable_reduction h₀ h).congr
     intro
     simp_rw [S.path_curve]
-    exact integral_sub (integral_ready _ _ _ h₀.radial_resid)
-        <| integral_ready _ _ _ h.radial_resid : P.baseline S.h «T» L R.b - R.backing = const L.u
+    exact integral_sub (P integral_ready _ h₀.radial_resid)
+        <| P integral_ready _ h.radial_resid : P.baseline S.h «T» L R.b - R.backing = const L.u
         F S.adjustment «T»), ← map_sub, ← const_abs, const_le]

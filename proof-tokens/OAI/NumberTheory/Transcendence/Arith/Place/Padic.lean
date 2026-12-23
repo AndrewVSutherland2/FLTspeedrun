@@ -13,19 +13,18 @@ import OAI.NumberTheory.Transcendence.Arith.Place.Value
 noncomputable section
 
 open NumberField
-open scoped Classical
+  Classical
 namespace OAI.NumberTheory.Transcendence.Arith
-variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
+variable {K L : Type*} [Field K] [NumberField K] [Field L] 
 namespace PPlace
-variable (p : ℕ) [Fact p.Prime]
-  {«F» : Type*} [NormedField «F»] [NormedAlgebra ℚ_[p] «F»] [IsUltrametricDist «F»]
-section
+variable (p ) [Fact p.Prime]
+  {«F» } [NormedField «F»] [NormedAlgebra ℚ_[p] «F»] [IsUltrametricDist «F»]
 variable (σ : K →+* «F»)
 lemma exists_place : ∃ v : PPlace K p, v.val.abv = NumberField.place σ := by
   refine exists_abv_eq J Fact.out J
   intro x y
   change ‖σ _‖ ≤ max ‖σ x‖ ‖σ y‖
-  grind [map_add, IsUltrametricDist.norm_add_le_max]
+  grind [ IsUltrametricDist.norm_add_le_max]
   change ‖σ p‖ = _
   rw [map_natCast, ← map_natCast <| algebraMap ℚ_[p] «F», norm_algebraMap', Padic.norm_p]
 
@@ -34,7 +33,6 @@ def ofHom := exists_place p σ |>.choose
 @[simp] lemma abv_ofHom x : (ofHom p σ).val.abv x = ‖σ x‖ := by
   change _ = NumberField.place σ x
   rw [ofHom, exists_place .. |>.choose_spec]
-end
 
 variable {p}
 lemma ofHom_eq_iff (σ : K →+* «F») v : ofHom p σ = v ↔ Q x ‖σ x‖ = v.val.abv x := by
@@ -47,7 +45,6 @@ instance : Nonempty <| PPlace K p := ⟨ofEmb <| Classical.arbitrary _⟩
 end PPlace
 
 namespace FinPlace
-open scoped nonZeroDivisors
 
 open IsDedekindDomain
 lemma abv_of_span_eq_pow (v : FinPlace K) {x } {n : ℕ} : Ideal.span {x} = v.asIdeal ^ n → v.abv x
@@ -97,10 +94,10 @@ lemma card_fiber «F» [NormedField «F»] [NormedAlgebra ℚ_[p] «F»]
       rw [← Fintype.prod_subtype_mul_prod_subtype (ofHom p · = v)]
       have h1 (σ : {σ : K →+* «F» // ofHom p σ = v})  :=
         ofHom_eq_iff .. |>.mp σ.property x
-      have h2 (σ : {σ : K →+* «F» // ¬ofHom p σ = v}) : ‖σ.val x‖ = 1
+      have (σ : {σ : K →+* «F» // ¬ofHom p σ = v}) : ‖σ.val x‖ = 1
       rw [← abv_ofHom p]
       grind [FinPlace.abv_of_span_eq_pow_ne]
-      simp_rw [h1, h2, Finset.prod_const_one, mul_one]
+      simp_rw [h1, this, Finset.prod_const_one, mul_one]
     _ = ‖algebraMap ℚ «F» <| Algebra.norm ℚ T x K‖ := by
       rw [Algebra.norm_eq_prod_embeddings, norm_prod,
         ← Equiv.prod_comp <| RingHom.equivRatAlgHom ..]
@@ -109,8 +106,8 @@ lemma card_fiber «F» [NormedField «F»] [NormedAlgebra ℚ_[p] «F»]
       rw [← Algebra.coe_norm_int, map_intCast, hz, ← Ideal.absNorm_span_singleton, hx, map_pow,
         Nat.cast_pow, norm_pow, (by
     rw [v.val.absNorm_eq, v.property, Nat.cast_pow, Nat.cast_pow, norm_pow, (by
-    rw [← map_natCast <| localVal, norm_algebraMap', Padic.norm_p] : ‖ T p «F»‖ = (p :
-      ℝ)⁻¹), inv_pow] : ‖ T v.val.asIdeal.absNorm «F»‖ = (v.val.asIdeal.absNorm : ℝ)⁻¹),
+    rw [← map_natCast <| localVal, norm_algebraMap', Padic.norm_p] : ‖ T p «F»‖ = _⁻¹),
+        inv_pow] : ‖ T v.val.asIdeal.absNorm «F»‖ = (v.val.asIdeal.absNorm : ℝ)⁻¹),
         v.val.abv_of_span_eq_pow hx, inv_pow, inv_pow,
         ← v.val.step_pow_deg, ← pow_mul, ← pow_mul, mul_comm]
 

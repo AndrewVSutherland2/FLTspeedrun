@@ -11,7 +11,7 @@ the two copies, and each other cell tests a two-column projection.
 
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
-open scoped Classical
+open  Classical
 structure RealizationLoom {α : Type} {b } (lab : α → Fin b → Bool) (wt : α → ℤ) n m where
   le : b ≤ u m
   Word : Type
@@ -54,32 +54,30 @@ def grid n m : Map <| «V» n m := by
 @[simp] theorem flip : X grid n m flip = turn := rfl
 
 /-! ### Disk calculation by sweeping rows  -/
-
-section
 open Map
 
 theorem row_sweep («u» r d l : Fin _ → Plane) : (Q j «u» j + r j + d j + l j = 0) → (∀ j :
     Fin m, l j.succ = - r j.castSucc) → r F Fin.last m = 0 → (List.ofFn «u» ++
     V List.ofFn d reverse).sum + l 0 = 0 ∧
     S j area [«u» j,r j,d j,l j] = area (List.ofFn «u» ++ V List.ofFn d reverse) := by
-  have auxLemma «u» r d l (closed : «u» + r + d + l = 0) «X» (h : X.sum = r) :
-    («u» :: («X» ++ [d])).sum + l = 0 ∧
-    area [«u»,r,d,l] + area «X» = area («u» :: («X» ++ [d]))
+  have auxLemma «u» r d l closed  «X» (h : X.sum = r) :
+    («u» :: «X» ++ [d]).sum + l = 0 ∧
+    area [«u»,r,d,l] + area «X» = area («u» :: «X» ++ [d])
   constructor
   simpa [h, ← add_assoc]
   change area ([«u»,r,d] ++ [l]) + _ = _
-  rw [area_append_closed _ _ <| by simpa [← add_assoc]]
+  rw [P area_append_closed <| by simpa [← add_assoc]]
   simp [area_cons, area_append, h, add_comm, add_left_comm]
   intro closed adjacent right
   induction m with
-  | zero => simpa  using auxLemma _ _ _ _ F closed 0 [] right.symm
+  | zero => simpa  using P P auxLemma F closed 0 [] right.symm
   | succ m ih =>
-    obtain ⟨hs,ha⟩ := ih _ _ _ _
+    obtain ⟨hs,ha⟩ := P P ih
       (ν j closed _) (adjacent ·.succ) right
     rw [adjacent, ← sub_eq_add_neg, sub_eq_zero] at hs
     rw [List.ofFn_succ, List.ofFn_succ (f:=d), List.reverse_cons, ← List.append_assoc,
       Fin.sum_univ_succ, ha]
-    exact auxLemma _ _ _ _ F closed 0 _ hs
+    exact P P auxLemma F closed 0 _ hs
 
 theorem area_prefix {t } f (hb : b ≤ t) (h : Q j b ≤ j.val → f j = 0) :
     area F List.ofFn f = area (List.ofFn (f <| Fin.castLE hb ·)) := by
@@ -101,35 +99,34 @@ theorem disk hb : grid n m |>.Disk <| List.ofFn fun «k» : Fin b => (start hb �
     ν j by simpa [Fin.sum_univ_four] using hu.sum (i,j)
     (by
       intro j
-      simpa using hu.neg ((i,j.castSucc),1) <| off _ _ <| by decide) <| hu.zero
-      ((i,Fin.last m),1) (off _ _ <| by decide) <| by simp
-  rw [hu.zero _ (off _ _ <| by decide) <| by simp, add_zero, List.sum_append] at hs
-  rw [area_append_closed _ _ hs, area_reverse] at ha
+      simpa using hu.neg ((i,j.castSucc),1) <| P off <| by decide) <| hu.zero
+      ((i,Fin.last m),1) (P off <| by decide) <| by simp
+  rw [hu.zero _ (P off <| by decide) <| by simp, add_zero, List.sum_append] at hs
+  rw [P area_append_closed hs, area_reverse] at ha
   rwa [sub_eq_add_neg]
   have hstep (i : Fin n) : A i.succ 0 = A i.castSucc 2
   unfold A
   rw [← area_map_neg <| List.ofFn ν j «u» ((i.castSucc,j),2), List.map_ofFn]
   exact congrArg (area ∘ List.ofFn) <| funext ν j by
-    simpa using hu.neg ((i.castSucc,j),2) <| off _ _ <| by decide
-  rw [totalArea_eq, Fintype.sum_prod_type, List.map_ofFn]
+    simpa using hu.neg ((i.castSucc,j),2) <| P off <| by decide
+  rw [totalArea_eq, Fintype.sum_prod_type]
   simp_rw [hrow]
   rw [Finset.sum_sub_distrib, Fin.sum_univ_succ,
     Fin.sum_univ_castSucc _, (by
     unfold A
     rw [area_prefix _ F Nat.zero_le _ μ j _ by
-      apply hu.zero _ <| off _ _ <| by decide
+      apply hu.zero _ <| P off <| by decide
       simp]
-    simp : A _ 2 = 0), add_zero]
+    simp : A _ 2 = 0)]
   simp_rw [hstep]
   simp
   apply area_prefix ..
   intro j hj
-  apply hu.zero _ _ <| by simp
+  apply P hu.zero <| by simp
   intro he
   obtain ⟨«k»,he⟩ := List.mem_ofFn.mp he
-  have hj' : Fin.castLE hb «k» = j := congrArg (·.1.2) he
+  have : Fin.castLE hb «k» = j := congrArg (·.1.2) he
   grind
-end
 
 def terminal b (v : «V» n m) : Option <| Fin b :=
   if h : v.1 = 0 ∧ v.2.val < b then some ⟨v.2,h.2⟩ else none
@@ -137,7 +134,7 @@ theorem terminal_iff hb (v : «V» n m) «k» :
     terminal b v = some «k» ↔ v = start hb «k» := by grind [terminal, start, Prod.ext]
 theorem panel (hb : b ≤ u m) : grid n m |>.Panel <| terminal b where
   preconn := by
-    have h i j : grid n m |>.Reach (0,0) (i,j)
+    have h i j : grid n m |>.Reach (00) (i,j)
     induction i using Fin.induction with
     | zero =>
       induction j using Fin.induction with
@@ -148,7 +145,7 @@ theorem panel (hb : b ≤ u m) : grid n m |>.Panel <| terminal b where
     | succ i ih =>
       apply ih.trans
       simpa using grid .. |>.reach_flip ((i.castSucc,j),2)
-    exact fun (i,j) (i',j') => h .. |>.symm.trans <| h ..
+    exact fun (ij) (iq') => h .. |>.symm.trans <| h ..
   each «k» := by simp [terminal_iff hb]
   stub := by
     rintro ⟨⟩ h
@@ -184,7 +181,7 @@ def run : α → Q v State L v := μ a v mk (L.row .., L.col ..) L.valid a ..
 def valid («u» : Q v State L v)  := grid .. |>.Match <| LocalRule.messages F rule L «u»
 
 theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := by
-  have auxLemma' {«X» Y : Type} {f : «X» → ℤ} {g : Y → ℤ} {e } (he : Function.Injective e)
+  have auxLemma' {«X» Y } {f : «X» → ℤ} {g : Y → ℤ} {e } (he : Function.Injective e)
     (hz : ∀ x ∉ Set.range e , f x = 0) (hv : Q y f F e y = g y) : ∑ᶠ x, f x = ∑ᶠ y, g y
   rw [← funext hv, ← finsum_mem_range he]
   apply finsum_congr
@@ -219,7 +216,7 @@ theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := 
       (i,0)) μ «u» hu ite_eq_right ν h hu <|
       auxLemma h.1
   intro a
-  simp only [show slab L |>.G.Match
+  simp  [show slab L |>.G.Match
     <| LocalRule.messages V slab L rule _ from (by
       rintro ⟨⟨i,j⟩,p⟩
       fin_cases p
@@ -230,7 +227,7 @@ theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := 
   change @ite ℤ (Q v Q «k» terminal b v = some «k» → L.bit _ = x «k»)
     F Classical.propDecidable _
     (∏ᶠ v , if v = (0,0) then L.score _ else 1) 0 = _
-  rw [finprod_eq_single _ _ μ _ hv ite_eq_right hv]
+  rw [P finprod_eq_single μ _ hv ite_eq_right hv]
   simp_rw [terminal_iff L.le]
   apply if_congr _ Res L.score_col rfl
   use ν h funext ν «k» L.bit_col .. |>.symm.trans <| h _ «k» rfl
@@ -241,17 +238,17 @@ theorem small {«w» } (h : Nat.card L.Word ≤ eK «w») : slab L |>.Small M u 
     change Nat.card Res «V» ≤ _
     simp
   small (v : «V» ..) := by
-    have hl (s : State L v) p : label L s p < eK  B «w» «w»
+    have (s : State L v) p : label L s p < eK  B «w» «w»
     unfold label
     have lt x := Finite.equivFin _ x |>.isLt.trans_le
       <| h.trans <| Nat.pow_le_pow_right (by decide) <| Nat.le_add_right «w» «w»
     split <;> exact lt _
-    refine ⟨J, hl, hl, J⟩
+    refine ⟨J, this, this, J⟩
     apply Nat.card_le_card_of_injective _ Subtype.val_injective |>.trans
     rw [Nat.card_prod, pow_add]
     exact Nat.mul_le_mul h h
     intro s
-    change |if v = (0,0) then L.score s.val.2 else 1| ≤ 1
+    change |if v = (00) then L.score s.val.2 else 1| ≤ 1
     have := L.small s.val.2
     grind
 end LoomGrid

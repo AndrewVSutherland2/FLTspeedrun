@@ -10,7 +10,7 @@ simultaneously, over an iterated-limit filter.
 -/
 
 namespace OAI.NumberTheory.Beal.Gauss
-open OAI.NumberTheory.Transcendence.Arith Filter Topology
+open OAI.NumberTheory.Transcendence.Arith Filter 
 theorem exists_zoom {K A } [Field K] [NumberField K] [Field A]
     {i : K →+* A} («S» : System i) : Nonempty <| Zoom «S» := by
   let «F» : Filter <| ℕ × ℕ := atTop.curry atTop
@@ -20,9 +20,9 @@ theorem exists_zoom {K A } [Field K] [NumberField K] [Field A]
   have tp m : OVal t m
   positivity
   have tt : Tendsto t .. := tendsto_one_div_add_atTop_nhds_zero_nat
-  let r (o : Option ℝ) x := o.elim F t x.2 (· / b x)
+  let (o : Option ℝ) x := o.elim F t x.2 (· / b x)
   obtain ⟨«R»⟩:= Mean.exists_refinement «F» fun (p: FinPlace K × Option ℝ) x => S.mean p.1
-      <| r p.2 x
+      <| this p.2 x
   let z v := Classical.choice V R.mean (v, none) nonempty
   refine ⟨R.I,
       R.U,

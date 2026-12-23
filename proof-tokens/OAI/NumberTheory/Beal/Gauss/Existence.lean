@@ -38,7 +38,7 @@ theorem dense_neq {d d' } (hne : d ≠ d') c c'
   grind
   let y : ι → ℝ := (if e j = · then 1 else 0)
   have hy d : wt d (y ∘ e) = d j
-  simp [wt, y, he.eq_iff, mul_ite, Finsupp.sum_ite_eq]
+  simp [wt, y, he.eq_iff]
   intro hz; simp [hz]
   apply dense_iff_inter_open.mpr
   rintro s hs ⟨x,hx⟩
@@ -50,7 +50,7 @@ theorem dense_neq {d d' } (hne : d ≠ d') c c'
         hx).exists
   use x + t • y, hts
   change wt d (localVal + t • y ∘ e) + c ≠ wt d' (localVal + t • y ∘ e) + c'
-  simp  [map_add,map_smul,hy,smul_eq_mul]
+  simp  [hy]
   rw [add_right_comm .., add_right_comm _ <| t * d' j, h]
   simp [(show OVal t from ht).ne', hj]
   use x, hx, h
@@ -68,19 +68,18 @@ end
 section
 open Filter Topology Matrix
 variable {A : Type} [Field A] {v : AbsoluteValue A ℝ}
-section
 variable {D : Type} [Fintype D] [DecidableEq D]
 
 theorem matrix {«S» : Set _} {r : D → ℝ} (hr : Q d OVal r d)
     {«C» } (hb : Local x «S» Q d v F x d ≤ «C»)
-    (h : ∀ a : D → A, R d c c < r d * v F a d → ∃ x ∈ «S», c < v (S «k» x «k» * a «k»))
+    (h : ∀ a : D → A, R d c c < r d * v F a d → ∃ x ∈ «S», c < v S «k» x «k» * a «k»)
     {t } : 1 < t → ∃ «M» : Matrix .., (Q j «M» j ∈ «S») ∧ IsUnit M.det ∧
       R d j r d * v («M»⁻¹ d j) ≤ t := by
   have auxLemma {«M» : Matrix ..} (h : IsUnit M.det) d (x : D → A) :
-    X M.updateRow d x det = (S «k» x «k» * «M»⁻¹ «k» d) * M.det
+    X M.updateRow d x det = _ * M.det
   let c := x ᵥ* «M»⁻¹
   exact congrArg (M.updateRow d · |>.det) (Eq.trans (funext k Finset.sum_apply ..)
-    (by simp_all [vecMul_vecMul,vecMul_one,c]: c ᵥ* «M» = x): S «k» c «k» • «M» «k»
+    (by simp_all [c]: c ᵥ* «M» = x): S «k» c «k» • «M» «k»
         = x).symm |>.trans <|
       M.det_updateRow_sum ..
   intro ht
@@ -101,17 +100,17 @@ theorem matrix {«S» : Set _} {r : D → ℝ} (hr : Q d OVal r d)
     exact isUnit_iff_ne_zero.mpr (hpos.ne' <| v.eq_zero.mpr ·) |>.mul hd
     intro «k» hk
     by_cases e : «k» = j
-    simp [e, updateRow_self, hx]
+    simp [e, hx]
     simpa  [updateRow_ne e] using hrw _ <| Finset.mem_insert.mp hk |>.resolve_left e
   let «R» := (fun «M» : Matrix .. => v M.det) '' {«M» | Q j «M» j ∈ «S»}
   have b : BddAbove «R» := ⟨_, by rintro _ ⟨«M»,hM,rfl⟩; exact det_le (hb _ <| hM ·)⟩
   obtain ⟨a,ha,hpos⟩ := (by
     obtain ⟨«M»,hd,hM⟩ := seed Finset.univ
     exact ⟨_,⟨«M», (hM · <| Finset.mem_univ _),rfl⟩,v.pos hd.ne_zero⟩ : ∃ a ∈ «R», OVal a)
-  have hp  := hpos.trans_le <| le_csSup b ha
-  obtain ⟨_,⟨«M»,hM,rfl⟩,hm⟩ := exists_lt_of_lt_csSup ⟨a,ha⟩ <| div_lt_self hp ht
+  have := hpos.trans_le <| le_csSup b ha
+  obtain ⟨_,⟨«M»,hM,rfl⟩,hm⟩ := exists_lt_of_lt_csSup ⟨a,ha⟩ <| div_lt_self this ht
   have ht0  := zero_lt_one.trans ht
-  have hd  := isUnit_iff_ne_zero.mpr ν e div_pos hp ht0 |>.trans hm |>.ne' <| v.eq_zero.mpr e
+  have hd  := isUnit_iff_ne_zero.mpr ν e div_pos this ht0 |>.trans hm |>.ne' <| v.eq_zero.mpr e
   use «M», hM, hd
   intro d j
   by_contra! ht'
@@ -121,12 +120,11 @@ theorem matrix {«S» : Set _} {r : D → ℝ} (hr : Q d OVal r d)
   refine receipt _ J rfl
   intro «k»
   by_cases e : «k» = j
-  simp [e, updateRow_self, hx]
+  simp [e,  hx]
   simpa  [updateRow_ne e] using hM «k»
   rw [auxLemma hd, map_mul] at hle
   exact div_lt_iff₀' ht0 |>.mp hm |>.not_ge
     <| X mul_le_mul_of_nonneg_right hpos.le F v.nonneg _ trans hle
-end
 
 open OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.Tensor
 variable {«ν» I «X»} {«u» : Filter I} {x} {«w» : «ν» → ℝ}
@@ -182,8 +180,8 @@ theorem Orthogonal.interpolate [Finite «X»] [u.NeBot]
 end
 
 section
-open Filter Topology Cone OAI.NumberTheory.ExtendedRiemannHypothesis
-  OAI.NumberTheory.Transcendence.Tensor
+open Filter   OAI.NumberTheory.ExtendedRiemannHypothesis
+  
 variable {«ν» A «B»} [Field A] [Field «B»]
 /-- Compose a ring model with passage to fractions. -/
 theorem model_fraction {I «R» : Type} [CommRing «R»] [IsDomain «R»]
@@ -199,7 +197,7 @@ theorem model_fraction {I «R» : Type} [CommRing «R»] [IsDomain «R»]
   exact hne hz
   let «k» : «B» →+* Germ .. := IsFractionRing.lift ie
   choose rep hr using ν b Quotient.exists_rep _
-  have hr : Q b (rep b : I → A) = «k» b := hr
+  have hr : Q b _ = «k» b := hr
   refine ⟨μ i b rep b i, ⟨J,J,J,J⟩,J⟩
   exact Germ.coe_eq.mp <| hr _ |>.trans <| map_zero «k»
   exact Germ.coe_eq.mp <| hr _ |>.trans <| map_one «k»
@@ -218,18 +216,18 @@ theorem poly_lower «w» (f : A → ℝ) {«P» } : «P» ≠ 0 → E b OVal b �
   intro hP
   obtain ⟨d,hd⟩ : E d P.coeff d ≠ 0
   by_contra! h
-  exact hP <| MvPolynomial.ext _ _ ν d by simp [h]
-  have rp : OVal max (f (P.coeff d)⁻¹) 0 + 1 := add_pos_of_nonneg_of_pos Res le_max_right
+  exact hP <| P MvPolynomial.ext ν d by simp [h]
+  have : OVal max (f (P.coeff d)⁻¹) 0 + 1 := add_pos_of_nonneg_of_pos Res le_max_right
     zero_lt_one
-  refine receipt _ G mul_pos F Real.exp_pos G wt d «w» F inv_pos.mpr rp J
+  refine receipt _ G mul_pos F Real.exp_pos G wt d «w» F inv_pos.mpr this J
   intro v h I «u» x hx
   filter_upwards [hx.dom P.support (P.coeff ·.val)
     ⟨d,mem_support_iff.mpr hd⟩ _
-    <| mul_lt_mul_of_pos_left (X inv_lt_comm₀ rp F v.pos hd mpr <| by
+    <| mul_lt_mul_of_pos_left (X inv_lt_comm₀ this F v.pos hd mpr <| by
     simpa [← map_inv₀] using V V h _ trans Res le_max_left trans_lt <| lt_add_one _) <|
       Real.exp_pos _]
     with i hi
-  change _ < v W eval₂Hom _ _ «P»
+  change _ < v F P eval₂Hom «P»
   rwa [expand   k id]
 
 variable [Algebra G MvPolynomial «ν» A «B»] [IsFractionRing G MvPolynomial «ν» A «B»]
@@ -242,15 +240,15 @@ theorem fraction_upper «w» (f : A → ℝ) y :
   obtain ⟨«P»,«Q»,hQ,eq⟩ := IsFractionRing.div_surjective G MvPolynomial «ν» A y
   have qne  := nonZeroDivisors.ne_zero hQ
   obtain ⟨b,hb⟩ : E b ∀ {v } (_h : Q c v c ≤ f c)
-    {I } {«u» : Ultrafilter I} {x : I → «ν» → A}, Orthogonal v «u» x «w» →
+    {I } {«u» } {x : I → «ν» → A}, Orthogonal v «u» x «w» →
     tail i «u» v G eval F x i «P» ≤ b
   let r d := Real.exp G wt d «w» + 1
   use ∑ d : P.support, r d.val * f F P.coeff d.val
   intro v h I «u» x hx
-  have he (d : P.support)  :=
+  have (d : P.support)  :=
     hx.mon_lim d.val |>.eventually <| ge_mem_nhds <| lt_add_one _
-  filter_upwards [eventually_all.mpr he] with i hi
-  change v W eval₂Hom _ _ «P» ≤ _
+  filter_upwards [eventually_all.mpr this] with i hi
+  change v F P eval₂Hom «P» ≤ _
   rw [expand   k id]
   refine v.sum_le .. |>.trans <| Finset.sum_le_sum μ d _ J
   simp
@@ -269,13 +267,10 @@ end
 
 abbrev Vars := ℝ × ℕ
 def radius : Vars → ℝ := ν j -j.1
-
 variable [Algebra G MvPolynomial Vars A «B»]
 def arena : Arena A «B» :=
   ⟨algebraMap G MvPolynomial Vars A «B» |>.comp «C»,
    μ s n algebraMap G MvPolynomial Vars A «B» <| «X» (s,n)⟩
-
-section
 variable [Finite «ν»]
 def label («w» : «ν» → ℝ) (j : «ν») : Vars := («w» j, Arena.num «ν» j)
 
@@ -286,7 +281,6 @@ theorem arena_eval «w» («P» : MvPolynomial «ν» A) :
     simp [arena]
     simp [arena,Arena.x,label]: arena.eval «w» =
         (algebraMap ..).comp V rename F label «w» toRingHom)]; rfl
-end
 
 variable [IsFractionRing G MvPolynomial Vars A «B»]
 theorem extending : Extending T arena G Arena A «B» := by
@@ -297,10 +291,10 @@ theorem extending : Extending T arena G Arena A «B» := by
   intro v «P» vf vd
   obtain ⟨«u»,hu⟩ : ∃ «u» : Ultrafilter <| Vars → Aˣ,
     ∀ {«ν» } (e : «ν» → Vars), Function.Injective e →
-      Orthogonal v «u» (fun (i : Vars → Aˣ) j => i <| e j) (radius ∘ e)
+      Orthogonal v «u» (fun (i : Vars → Aˣ) j => i <| e j) _
   let f (i : Vars → Aˣ) j := Real.log <| v <| i j
-  have df : DenseRange f := DenseRange.piMap k vd
-  obtain ⟨«u»,hu,hgen⟩ := generic df radius
+  have : DenseRange f := DenseRange.piMap k vd
+  obtain ⟨«u»,hu,hgen⟩ := generic this radius
   use «u»
   intro «ν» e he
   let r (x : Vars → ℝ) := x ∘ e
@@ -322,12 +316,12 @@ theorem extending : Extending T arena G Arena A «B» := by
   let g t y := wt t.val F r y + Real.log w v a t
   have cg t : Continuous <| g t := continuous_wt t.val |>.comp cr |>.add continuous_const
   have log t i (hp : OVal v G term i t) : Real.log F v G term i t = g t F f i
-  simp only [term,map_mul,mon_radius <| val i] at hp ⊢
+  simp  [term,map_mul,mon_radius <| val i] at hp ⊢
   rw [Real.log_mul F left_ne_zero_of_mul hp.ne' <| right_ne_zero_of_mul hp.ne', Real.log_exp]
   filter_upwards [hgen _ G isOpen_ne_fun F cg t F cg s
     <| dense_neq F Subtype.val_injective.ne h _ _ he] with i hi _ hp eq
   apply hi
-  rw [← log _ _ hp, eq, log _ _ <| eq ▸ hp]
+  rw [← P log hp, eq, P log <| eq ▸ hp]
   have : Nonempty _ := .intro d
   filter_upwards [(by
     simpa [term] using hlim d.val |>.mul_const _ |>.eventually <| lt_mem_nhds hc : tail i «u» c < v
@@ -349,7 +343,7 @@ theorem extending : Extending T arena G Arena A «B» := by
   have emb y  :=
     V ev F «C» y mono μ i hi hi.trans <| eval_C ..
   have eq {«X» } [Finite «X»] L («T» : «X» → A) :
-      Q.real L (a.emb ∘ «T») = P.real L «T»
+      Q.real L _ = P.real L «T»
   apply tendsto_nhds_unique_of_eventuallyEq (hQ.real m ..) tendsto_const_nhds
   filter_upwards [eventually_all.mpr ν t emb <| «T» t] with i hi
   rw [show φ i ∘ a.emb ∘ «T» = «T» from funext hi]
@@ -367,20 +361,19 @@ theorem extending : Extending T arena G Arena A «B» := by
   exact rename_injective _ ((names _ _ h Arena.num «ν» |>.injective <| congrArg Prod.snd h))
       <| IsFractionRing.injective _ «B» h
   intro «ν» «X» _ _ «w» L s hs hL «T» D hD d hd
-  have hxe: Orthogonal v «u» (ν i x i ∘ label «w») <| -«w»:= hu _ <|
+  have : Orthogonal v «u» (ν i x i ∘ label «w») <| -«w»:= hu _ <|
       (names _ _ h V Arena.num «ν» injective <| congrArg Prod.snd h)
   rw [eq]
-  simpa only [map_neg,sub_eq_add_neg] using hxe.interpolate «P» hs hL hD hd <| by
+  simpa  [map_neg,sub_eq_add_neg] using this.interpolate «P» hs hL hD hd <| by
     apply hQ.real m .. |>.congr'
     filter_upwards [eventually_all.mpr ν t ev <| rename F label «w» <| «T» t] with i hi
     congr 1
     ext
-    simp  [Function.comp_apply, a, arena_eval, hi, eval_rename]
+    simp  [ arena_eval, hi, eval_rename]
 
 end
 
-open Cone OAI.NumberTheory.Transcendence.Arith Filter Topology
-open scoped BigOperators
+open Cone  Filter Topology
 variable {K A «ν» «X»} [Field K] [NumberField K] [Field A]
     {i : K →+* A} {«S» : System i} [Fintype «X»] [Nonempty «X»] {«T» : Trial A «ν» «X»}
 
@@ -413,7 +406,7 @@ theorem empirical_pf (h : T.Arch i d.radius «M» sign) :
           <| hs.bounded_stage «T» «R» r
   intro p _ «w»
   simp only [System.polyProf, ← T.batchTape_ord, Trial.stage]
-  exact sub_le_sub (Costs.ord_batch_le _ _ _ hne) hcold |>.trans <| le_of_eq <| by ring
+  exact sub_le_sub (P Costs.ord_batch_le _ hne) hcold |>.trans <| le_of_eq <| by ring
 end
 
 section
@@ -428,7 +421,7 @@ theorem torus_bound «P» :
   rw [expand le_rfl]
   apply norm_sum_le .. |>.trans
   apply le_trans _ <| hM σ |>.trans <| Real.exp_le_exp.mpr <| hc mk _ rfl
-  simp [mon, Finsupp.prod, norm_prod, hz]
+  simp [mon, Finsupp.prod,  hz]
 
 variable [Costs]
 

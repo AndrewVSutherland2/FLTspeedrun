@@ -3,24 +3,23 @@ import OAI.NumberTheory.Beal.Calibration.SweepSetup
 
 noncomputable section
 
-open NumberField Real Module Matrix
-open scoped BigOperators
+open NumberField  Module 
+  BigOperators
 namespace OAI.NumberTheory.Beal.Calibration
-open WindowPrice
 variable {K} [Field K] [NumberField K] {q A «J»}
 namespace SweepData
 variable [Fintype A] [DecidableEq A] [Fintype «J»]
   {s : SweepData K q A «J»} {g}
 section
-variable (s : SweepData K q A «J»)
-def leafTerm (a : A)  := s.base * s.vol a
-def bandTerm (a : A)  :=
+variable (s )
+def leafTerm a   := s.base * s.vol a
+def bandTerm a   :=
   ∑ j ∈ s.labels a, 2 * V s.band j len * C s.top F V s.reb j f a
-def markerTerm (a : A)  :=
+def markerTerm a   :=
   2 * ∑ j ∈ s.labels a, V s.P.angle.leaf F s.band j len * C s.top s.base
-def padTerm (H : ℝ) (a : A)  :=
+def padTerm H a   :=
   ∑ j ∈ s.labels a, 2 * V s.band j len * C H G s.level a j
-def rewardTerm (H : ℝ) (a : A)  :=
+def rewardTerm H a   :=
   ∑ j ∈ s.labels a, 2 * V s.band j len * C H s.base
 
 omit [Fintype A] [DecidableEq A] [Fintype «J»] in
@@ -63,7 +62,7 @@ theorem dither_testPrice (hs : s.Valid g) (ht : s.base ≤ s.top)
       C B B B M M q «w» l M M M 2 q «w» m B M q M «w» c M M q n e M M q «w» p M M q «w» r/M M q
           «w» n =
         B l c/n + C B M 2 m  p  r/n + e/«w» from
-    this _ _ _ _ _ _ _ _ F Nat.cast_pos.mpr hs.q_pos s.P.angle.omega_pos <| by positivity
+    P P this _ _ _ _ F Nat.cast_pos.mpr hs.q_pos s.P.angle.omega_pos <| by positivity
   intros
   field_simp
   ring
@@ -78,7 +77,7 @@ theorem dither_testPrice (hs : s.Valid g) (ht : s.base ≤ s.top)
       rw [leafTerm, depth_id]
       linear_combination mul_le_mul_of_nonneg_left (by
         apply (Finset.sum_le_sum μ σ _ (hs.len ..).2).trans
-        simp  [Finset.sum_const, Finset.card_univ, Embeddings.card, nsmul_eq_mul, le_refl] : s.vol a
+        simp  [ Embeddings.card, nsmul_eq_mul] : s.vol a
             ≤ finrank ℚ K * g.r 600000) <| le_max_right .. : s.leafTerm a + C F s.depth a s.base *
                 B F s.vol a c ≤
         s.h a * s.vol a + max C s.base F s.h a 0 * (finrank ℚ K * g.r 600000) +
@@ -101,7 +100,7 @@ theorem dither_testPrice (hs : s.Valid g) (ht : s.base ≤ s.top)
     ← Finset.expect_mul, ← Finset.expect_mul, Finset.expect_add_distrib, Finset.expect_const
       Finset.univ_nonempty]
   grw [hs.tail, (by
-    simp only [depth_id, Finset.expect_sub_distrib, Finset.expect_add_distrib,
+    simp  [depth_id, Finset.expect_sub_distrib, Finset.expect_add_distrib,
       Finset.expect_const Finset.univ_nonempty]
     linear_combination hs.mean + hs.tail : 𝔼 a, C F s.depth a s.base ≤ g.r 6000 + g.r (-9_000_000))]
   apply le_of_eq

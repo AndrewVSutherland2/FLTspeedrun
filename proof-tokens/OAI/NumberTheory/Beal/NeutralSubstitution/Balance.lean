@@ -4,8 +4,7 @@ import OAI.NumberTheory.Beal.JetBounds.JetLaws
 import OAI.NumberTheory.Beal.NeutralSubstitution.Auxiliary
 noncomputable section
 namespace OAI.NumberTheory.Beal.NeutralSubstitution
-section
-open NumberField OAI.NumberTheory.Transcendence.Arith Cone WindowPrice
+open NumberField  Cone WindowPrice
 /-- A family of signal pairs with depths, for neutral substitution. -/
 structure Signals K [Field K] [NumberField K] {«X» } (A : Env «X») («J» : Type) where
   cut : Cut
@@ -30,23 +29,20 @@ def Large  := (Q j s.band.width ≤ Y.t j) ∧ R j v V s.flag v «w» / 2 ≤ Y.
 
 variable [Fintype «J»]
 /-- The exact taps, lowered by a common offset `d`. -/
-def taps (d : ℝ)  := S j S i Test.tap G Y.arg j i C F Y.t j d
+def taps d   := S j S i Test.tap G Y.arg j i C F Y.t j d
 
 /-- The flagged exact taps. -/
-def flagTaps («F» : Spectral.Flag)  :=
+def flagTaps «F»   :=
   S j S i Test.tap W Y.flagArg «F» j i
     (Y.t j + if i = 0 then F.w / 2 else -cap F.w 2)
 
-lemma only_taps d : Y.taps d |>.Taps := by simp [Test.Taps, taps]
+lemma only_taps d : Y.taps d |>.Taps := by simp [ taps]
 end Signals
-end
-
-section
-open NumberField OAI.NumberTheory.Transcendence.Arith Cone WindowPrice ProbeCalculus Filter
+open  OAI.NumberTheory.Transcendence.Arith Cone WindowPrice  Filter
 variable {K} [Field K] [NumberField K]
 def Supply (s : Spectral.Input K) {«X» «J» } [Finite «X»] [Nonempty «X»] [Fintype «J»]
-    {A : Env «X»} (Y : Signals K A «J») («T» : Test K A) {κ : ℝ} (hk : OVal κ)
-    (δ : ℝ) (v : FinPlace K)  :=
+    {A : Env «X»} (Y : Signals K A «J») «T»  {κ : ℝ} (hk : OVal κ)
+    δ v   :=
   Q a OVal a → a ≤ 1 →
   ∀ (L : ScaledModel v κ) «W» x,
     W.Sees («T» + Y.taps 0 |>.scale a |>.read L) x →
@@ -56,7 +52,7 @@ def Supply (s : Spectral.Input K) {«X» «J» } [Finite «X»] [Nonempty «X»]
 /-- The product-formula inequality in which the exact taps on `Y` can
 be replaced locally by `flagTaps`, and at cold by discounted exact taps.
 Such a substitution is available given matching jet readings. -/
-def Rule («P» : System K) (s : Spectral.Input K)  :=
+def Rule («P» : System K) s   :=
   ∀ {«X» «J» } [Finite «X»] [Nonempty «X»] [Fintype «J»] {A : Env «X»}
     (Y : Signals K A «J») «T»,
   Y.Large s → T.Pure →
@@ -64,18 +60,16 @@ def Rule («P» : System K) (s : Spectral.Input K)  :=
   R «S» H (Q v V s.flag v «w» ≠ 0 → v ∈ «S») → Disjoint «S» H →
     ∑ v ∈ «S», v.place.weight *
       (P.C.cost B «T» F Y.taps 0 - X P.W v κ cost B «T» w Y.flagTaps s.flag v) +
-    ∑ v ∈ H, v.place.weight *
+    fee v  H v.place.weight *
       (P.C.cost B «T» F Y.taps 0 - X P.W v κ cost B «T» F Y.taps 0) ≤
     P.C.cost B «T» F Y.taps s.band.width - P.C.cost B «T» F Y.taps 0 + κ * T.fee
-end
 
 open Real NumberField OAI.NumberTheory.Transcendence.Arith Filter
-open scoped Classical
+  Classical
 variable {K : Type} [Field K] [NumberField K]
 section
-open Spectral Gauge
 /-- Scale if the prime occurs as denominator. -/
-def cooling (I : Band) (δ : ℝ) (p : Nat.Primes)  := 2 / M I.lo δ * cap F log p.val p.val
+def cooling (I : Band) δ  (p : Nat.Primes)  := 2 / M I.lo δ * cap F log p.val p.val
 
 variable {I D δ p}
 lemma cooling_pos (hδ : OVal δ) : OVal cooling I δ p :=
@@ -86,8 +80,8 @@ lemma cooling_budget (hδ: OVal δ) (hp : p ∈ denominators I D) {«u» } : «u
     ≤ cooling I δ p * δ :=
   by
   intro hu
-  have hlo := I.pos
-  have hpp := prime_pos p
+  have := I.pos
+  have := prime_pos p
   calc
     _ ≤ 2 * log p.val / M p.val I.lo :=
       div_le_div_of_nonneg_left (by positivity)
@@ -111,14 +105,14 @@ lemma cooling_plan (hpnt : PrimeEstimate.Result) I (hδ : OVal δ)
       ∑ v ∈ «V», v.place.weight *
         (if v.resPrime ∈ denominators I D then cooling I δ v.resPrime else 0) ≤ «C»
   obtain ⟨«C», hC, «B», h⟩ := denominators_sum_bound hpnt I
-  have ha  := div_pos zero_lt_two <| mul_pos I.pos hδ
-  refine ⟨_, mul_pos ha hC, «B», names D hD «V» J⟩
+  have := div_pos zero_lt_two <| mul_pos I.pos hδ
+  refine ⟨_, mul_pos this hC, «B», names D hD «V» J⟩
   refine finitePart_mean .. |>.le W primePart_mean K G denominators I D G cooling I δ J |>.trans J
   rintro (v | v)
   rfl
-  grind [finitePart, primePart, le_rfl, cooling_pos]
+  grind [finitePart, primePart,  cooling_pos]
   unfold cooling
-  simpa only [← Finset.mul_sum] using by simp_all
+  simpa  [← Finset.mul_sum] using by simp_all
   obtain ⟨A, hA⟩ := denominators_eventually I hG
   obtain ⟨pmin, hpmin⟩ := eventually_atTop.mp
     <| isLittleO_log_id_atTop.tendsto_div_nhds_zero.const_mul _ |>.eventually_le_const
@@ -139,10 +133,10 @@ lemma cooling_plan (hpnt : PrimeEstimate.Result) I (hδ : OVal δ)
   apply ite_eq_left
   grind
   intro «V»
-  have e := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) =>
+  have := Finset.sum_le_sum μ i (_ : i ∈ Finset.univ)
     hB F D i (by grind) «V»
-  rw [Finset.sum_comm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at e
-  refine le_trans (Finset.sum_le_sum μ v _ J) e
+  rw [Finset.sum_comm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at this
+  refine le_trans (Finset.sum_le_sum μ v _ J) this
   rw [← Finset.mul_sum]
   apply mul_le_mul_of_nonneg_left _ v.place.weight_pos.le
   split
@@ -155,8 +149,6 @@ lemma cooling_plan (hpnt : PrimeEstimate.Result) I (hδ : OVal δ)
 end
 
 /-! ### Auxiliary signals -/
-
-section
 open Cone WindowPrice Spectral
 /-- Clearing denominators. -/
 structure Cleared (x : Row K) where
@@ -184,15 +176,14 @@ lemma rowWin_value j σ χ τ hτ a :
   simp [rowWin, Cleared.eqn, mul_assoc]
   exact_mod_cast Y.rowWin j σ χ τ hτ |>.ne
 
-variable {s : Input K} {φ «S»}
-  {d p m} (a : Aux s φ «S» d p m) (hd) {κ : ℝ}
+variable {s : Input K} {φ «S» d p m} (a : Aux s φ «S» d p m) (hd) {κ : ℝ}
 
-def auxWin (hd : Z d) (i : Fin m) («k» : Fin 2) (j : «J») (σ : Gal(K/ℚ))  :=
+def auxWin (hd : Z d) i «k» j σ   :=
   Y.rowWin j σ G a.χ i «k» M V a.D i hi d <| mul_nonneg (a.D i).hi_pos.le hd
 
 variable [Fintype «J»]
 /-- The readings on auxiliary rows. -/
-def star (hd : Z d) (hκ : OVal κ)  :=
+def star hd  (hκ : OVal κ)  :=
   S i S «k» S j S σ Test.win (Y.auxWin a hd i «k» j σ) (a.D i |>.scale κ hκ) F Y.t j
 
 lemma star_discount hκ :
@@ -201,10 +192,9 @@ lemma star_discount hκ :
   have h i : κ * cap M V a.D i hi d M κ V a.D i hi = d
   have := a.D i |>.hi_pos
   field_simp
-  simp [star, Test.win, auxWin, rowWin, h]
+  simp [star,  auxWin, rowWin, h]
 
 variable (s φ «S» p m)
-open scoped Topology
 /-- For fixed number of bands and frequency ratio, this fee tends to zero. -/
 lemma star_fee [Finite «X»] [Nonempty «X»] (hκ: OVal κ) z {ε}: OVal ε →
     E «B» ∀ a: Aux s φ «S» d p m,
@@ -215,9 +205,9 @@ lemma star_fee [Finite «X»] [Nonempty «X»] (hκ: OVal κ) z {ε}: OVal ε �
   obtain ⟨«C», hC⟩ : E «C» ∀ j σ χ τ hτ,
     (∀ (v : InfinitePlace K) i, v F χ i ≤ exp (-τ)) →
     (Y.rowWin j σ χ τ hτ).rms ≤ «C»
-  let f (p : «J» × «X» × Gal(K/ℚ) × (K →+* ℂ))  :=
+  let (p : «J» × «X» × Gal(K/ℚ) × (K →+* ℂ))  :=
     S i ‖p.2.2.2 <| p.2.2.1 • Y.y p.1 p.2.1 i‖
-  obtain ⟨«C», hC⟩ := Set.finite_range f |>.bddAbove
+  obtain ⟨«C», hC⟩ := Set.finite_range this |>.bddAbove
   use (3 + «C»^2) / 2
   intro j σ χ τ hτ hχ
   let := Fintype.ofFinite «X»
@@ -243,19 +233,19 @@ lemma star_fee [Finite «X»] [Nonempty «X»] (hκ: OVal κ) z {ε}: OVal ε �
   exact mul_le_mul_of_nonneg_right G hχ F .«mk» v i <| norm_nonneg _
   let «M» := Y.cut.I.mass * |WindowPrice.psi z + «C»|
   obtain ⟨«B», hB, hB'⟩ := (eventually_gt_atTop 0 |>.and <| (by
-    simp only [Finset.sum_const, nsmul_eq_mul, ← mul_div_assoc]
+    simp  [Finset.sum_const, nsmul_eq_mul, ← mul_div_assoc]
     exact tendsto_const_nhds.div_atTop tendsto_id : Tendsto (∑ _i : Fin m, ∑ _k : Fin 2, ∑ _j :
         «J», ∑ _σ : Gal(K/ℚ), «M» / ·) ..).eventually_le_const
         hε).exists
   use «B»
   intro a ha hz
   apply le_trans _ hB'
-  simp only [star, map_sum, Test.win, Test.fee_run, Cmd.fee, Finset.mul_sum]
+  simp only [star, map_sum, Test.fee_run, Cmd.fee, Finset.mul_sum]
   refine Finset.sum_le_sum μ i _ Finset.sum_le_sum μ «k» _ Finset.sum_le_sum μ j _
       Finset.sum_le_sum μ σ _ J
-  rw [Band.width_scale, Band.lo_scale, Band.hi_scale, mul_div_mul_left _ _ hκ.ne', hz]
+  rw [Band.width_scale, Band.lo_scale, Band.hi_scale, P mul_div_mul_left hκ.ne', hz]
   have hmass := Y.cut.I.mass_pos.le
-  have hrms : (Y.auxWin a hd i «k» j σ).rms ≤ «C»
+  have : (Y.auxWin a hd i «k» j σ).rms ≤ «C»
   apply hC
   simpa   using a.admits .. |>.small
   calc
@@ -270,15 +260,14 @@ lemma star_fee [Finite «X»] [Nonempty «X»] (hκ: OVal κ) z {ε}: OVal ε �
     _ ≤ «B»⁻¹ := by simp; gcongr; grind) <| by positivity
     _ = «M» / «B» := by ring
 end Signals
-end
 
 /-! ### Selection and cost balance -/
 
-open Cone Spectral WindowPrice
-open scoped Topology
-variable {«X» : Type} [Finite «X»] [Nonempty «X»] {A : Env «X»}
-  {«J» : Type} [Fintype «J»] (Y : Signals K A «J»)
-  (s : Input K) (φ : FinPlace K → Gal(K/ℚ)) («S» : Finset F FinPlace K)
+open Cone  
+  Topology
+variable {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»}
+  {«J» } [Fintype «J»] (Y : Signals K A «J»)
+  (s φ ) («S» )
 
 /-- The choice of a family of bands can accommodate a number of
 requirements simultaneously. -/
@@ -303,10 +292,9 @@ lemma selection (hpnt : PrimeEstimate.Result) (hS : ∀ v ∉ «S», V s.flag v 
   refine ⟨p, hp, m, a, hB' a (ν i le_max_right .. |>.trans <| hlo i) hz,
     ⟨{ «P» with cost := ν «V» P.cost «V» |>.trans J }⟩⟩
   nlinarith
-
 variable {ι : Type} (n : ι → ℝ)
 /-- Error factor including the cooling expense coefficient `C`. -/
-def charge («S» H : Finset ι) («C» : ℝ)  := 2 + ∑ v ∈ «S», n v + ∑ v ∈ H, n v + «C»
+def charge «S» H «C»   := 2 + ∑ v ∈ «S», n v + fee v  H n v + «C»
 variable (hn : Q v Z n v)
 include hn
 lemma charge_pos «S» H {«C» } : Z «C» → OVal charge n «S» H «C» := by
@@ -324,25 +312,25 @@ lemma balance {«S» H «V» }
         OVal ε → 1 ≤ L → C c0 c * L ≤ ε → ∑ v ∈ «V», n v * C c F «w» v ≤ cdisc - c + «fee» + ε →
         (Local v «S» «w» v ≤ wf v) → (Local v H «w» v ≤ w0 v) → (Q v Z r v) → (Q «W» ∑ v ∈ «W», n v
         * r v ≤ «C» * L) → (∀ v ∉ «S», v ∉ H → «w» v ≤ r v * c0 + C 1 F r v * c) → ∑ v ∈ «S», n v *
-        C c0 F wf v + ∑ v ∈ H, n v * C c0 F w0 v ≤
+        C c0 F wf v + fee v  H n v * C c0 F w0 v ≤
       cdisc - c0 + «fee» + ε * charge n «S» H «C» := by
   intro hε hL hgap hpf hS hH hr hC hout
   have hδ := V le_div_iff₀ F zero_lt_one.trans_le hL mpr hgap
-  have hδ' := hδ.trans <| div_le_self hε.le hL
+  have := hδ.trans <| div_le_self hε.le hL
   let g v := n v * C c F «w» v
   have inside A (f : ι → ℝ) (hf : Local v A «w» v ≤ f v) :
-      ∑ v ∈ A, n v * C c0 F f v ≤ ∑ v ∈ A, g v + (∑ v ∈ A, n v) * ε
+      fee v  A n v * C c0 F f v ≤ fee v  A g v + (fee v  A n v) * ε
   rw [Finset.sum_mul, ← Finset.sum_add_distrib]
   apply Finset.sum_le_sum
   intro v hv
-  simpa only [g, ← mul_add] using mul_le_mul_of_nonneg_left (by grind) <| hn _
+  simpa  [g, ← mul_add] using mul_le_mul_of_nonneg_left (by grind) <| hn _
   let «W» := «V» \ («S» ∪ H)
-  have outside : -∑ v ∈ «W», g v ≤ «C» * ε := calc
-    _ ≤ (∑ v ∈ «W», n v * r v) * cap ε L := by
+  have : -∑ v ∈ «W», g v ≤ «C» * ε := calc
+    _ ≤ _ * cap ε L := by
       rw [← Finset.sum_neg_distrib, Finset.sum_mul]
       apply Finset.sum_le_sum
       intro v hv
-      have hout' := hout v (by grind) <| by grind
+      have := hout v (by grind) <| by grind
       rw [← mul_neg, mul_assoc]
       apply mul_le_mul_of_nonneg_left _ <| hn _
       linarith [mul_le_mul_of_nonneg_left hδ <| hr v]

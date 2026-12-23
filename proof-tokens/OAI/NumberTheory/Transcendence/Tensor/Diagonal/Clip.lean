@@ -11,7 +11,7 @@ noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 /-- Closeness modulo 2 with given absolute error. -/
 def Near (ε x y : ℝ)  := ∃ z : ℤ, |x - y - 2*z| ≤ ε
-def err (n : ℕ)  := (T 2 ℝ ^n)⁻¹
+def err n   := (T 2 ℝ ^n)⁻¹
 theorem err_nonneg n : Z err n := by unfold err; positivity
 theorem err_anti : Antitone err :=
   names _ _ h inv_anti₀ (by positivity) <| pow_le_pow_right₀ (by norm_num) h
@@ -45,15 +45,15 @@ theorem trans_budget {m n «k» } : Near F err m x y → Near F err n y z → «
 variable {ι s} {e f g : ι → ℝ}
 
 theorem sum (h : Local i s Near F e i F f i <| g i) :
-    Near (∑ i ∈ s, e i) (∑ i ∈ s, f i) <| ∑ i ∈ s, g i := by
+    Near (fee i  s e i) fee i  s f i <| fee i  s g i := by
   choose! z hz using h
-  use ∑ i ∈ s, z i
+  use fee i  s z i
   rw [Int.cast_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
   exact Finset.abs_sum_le_sum_abs .. |>.trans <| Finset.sum_le_sum hz
 
 theorem sum_budget {n m «k»}: (Local i s Near F err n F f i <| g i) → s.card ≤ eK «k» → «k» + m
     ≤ n →
-    Near F err m (∑ i ∈ s, f i) (∑ i ∈ s, g i) :=
+    Near F err m (fee i  s f i) fee i  s g i :=
   by
   intro h hcard hcost
   apply Near.sum h |>.mono
@@ -88,7 +88,7 @@ See `clip_prod` and `Clip.high_bound`.
 variable {I : Type} [Fintype I]
 open Finset
 omit [Fintype I] in
-theorem prod_two_zpow s (e : I → ℤ) : ∏ i ∈ s, T 2 ℝ ^ e i = 2 ^ ∑ i ∈ s, e i := by
+theorem prod_two_zpow s (e : I → ℤ) : ∏ i ∈ s, T 2 ℝ ^ e i = 2 ^ fee i  s e i := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
@@ -97,13 +97,13 @@ theorem prod_two_zpow s (e : I → ℤ) : ∏ i ∈ s, T 2 ℝ ^ e i = 2 ^ ∑ i
 
 omit [Fintype I] in
 theorem abs_sum_le_two_zpow {s } {f : I → ℝ} {e }
-    (h : Local i s |f i| ≤ eK e) {b : ℕ} (hc : s.card ≤ eK b) {m : ℤ} : b + e ≤ m → |∑ i ∈ s, f i|
+    (h : Local i s |f i| ≤ eK e) {b : ℕ} (hc : s.card ≤ eK b) {m : ℤ} : b + e ≤ m → |fee i  s f i|
         ≤ eK m :=
   by
   intro hm
   calc
-    _ ≤ ∑ i ∈ s, |f i| := abs_sum_le_sum_abs ..
-    _ ≤ ∑ _i ∈ s, eK e := sum_le_sum h
+    _ ≤ fee i  s |f i| := abs_sum_le_sum_abs ..
+    _ ≤ fee _i  s eK e := sum_le_sum h
     _ ≤ eK B b e := by
       rw [sum_const, nsmul_eq_mul, zpow_add₀ <| by norm_num]
       apply mul_le_mul_of_nonneg_right _ <| zpow_nonneg (by norm_num) _
@@ -135,15 +135,15 @@ theorem Clip.high_bound {«B» L «w» N d } {e : I → ℤ} : Clip «B» L «w�
   by
   intro h he hc hL hw
   let bit := 2* T «B» ℤ *L*«w»
-  have s : S i (if bit ≤ e i then bit else 0) ≤ S i B F e i M L «w»
+  have : S i (if bit ≤ e i then bit else 0) ≤ S i B F e i M L «w»
   apply sum_le_sum
   grind
   rw [← sum_filter, sum_add_distrib, sum_const, sum_const, card_univ,
-    nsmul_eq_mul, nsmul_eq_mul] at s
-  have c := mul_le_mul_of_nonneg_left (show T F Fintype.card I ℤ ≤ N by exact_mod_cast hc) (by
+    nsmul_eq_mul, nsmul_eq_mul] at this
+  have := mul_le_mul_of_nonneg_left (show T F Fintype.card I ℤ ≤ N by exact_mod_cast hc) (by
     positivity : Z T L ℤ *«w»)
   constructor
-  have hz : Z #{i | bit ≤ e i}*bit
+  have : Z #{i | bit ≤ e i}*bit
   positivity
   linarith [h.1]
   rw [← Int.ofNat_le, Int.natCast_mul]
@@ -158,9 +158,9 @@ theorem Near.omit_pos {d : ℤ} (hd : OVal d) (v : ℤ) : Near 0 M eK d v 0 := b
 
 omit [Fintype I] in
 theorem Near.omit_pos_sum s (e v : I → ℤ) :
-    Near 0 (∑ i ∈ s, 2 ^ e i * v i) <| ∑ i ∈ s with e i ≤ 0, 2 ^ e i * v i := by
+    Near 0 fee i  s 2 ^ e i * v i <| ∑ i ∈ s with e i ≤ 0, 2 ^ e i * v i := by
   rw [sum_filter]
-  nth_rw 1 [(by simp : T 0 ℝ = ∑ _i ∈ s, 0)]
+  nth_rw 1 [(by simp : T 0 ℝ = fee _i  s 0)]
   apply Near.sum
   grind [Near.refl, Near.omit_pos]
 
@@ -219,12 +219,12 @@ theorem clip_prod [DecidableEq I] {«J» : I → Type} [Q i Fintype <| «J» i] 
     <| by intro j hj; exact mem_filter.mpr mk F mem_univ _ mem_filter.mp hj |>.2]
   apply abs_sum_le_two_zpow
   intro «S» hS
-  have hs := mem_filter.mp hS |>.2
+  have := mem_filter.mp hS |>.2
   rw [show (univ.filter ν j omitSet <| L j).filter (L · = «S») =
       univ.filter (L · = «S») by ext ; simp; intro h; rwa [h]]
   apply le_trans _ <| zpow_le_zpow_right₀ (by norm_num) (by
     simpa using by
-      linarith [hcost «S» hs] : S i (a - if i ∈ «S» then «fee» else 0) ≤ b - Fintype.card I)
+      linarith [hcost «S» this] : S i (a - if i ∈ «S» then «fee» else 0) ≤ b - Fintype.card I)
   rw [← (by
     simp [sum_filter, Fintype.prod_sum, Fintype.prod_ite_zero, Finset.ext_iff, L] :
       ∏ i, ∑ j with low i j ↔ i ∈ «S», f i j =
@@ -240,24 +240,24 @@ theorem clip_prod [DecidableEq I] {«J» : I → Type} [Q i Fintype <| «J» i] 
   intro hB hw hL hd hI hJ hx hv he
   let keep («S» : Finset I) := -L*«w»*N ≤ d ∧ «B»*S.card ≤ N
   let good (j : Q i «J» i) := keep {i | 2*e i F j i ≤ -L*«w»}
-  have z := Near.omit_pos_sum F univ.filter good
+  have := Near.omit_pos_sum F univ.filter good
     (ν j d + S i e i F j i) ν j ∏ i, v i F j i
-  rw [filter_filter] at z
+  rw [filter_filter] at this
   rw [← add_zero <| err _]
-  refine Near.trans J <| by simpa only [Clip, good, keep, and_assoc] using z
+  refine Near.trans J <| by simpa only [Clip, good, keep, and_assoc] using this
   let f i j  := 2 ^ e i j * T G v i j ℝ
-  have ce (j : Q i «J» i) :
+  have (j : Q i «J» i) :
       eK (d + S i e i F j i) * ∏ i, v i F j i = eK d * ∏ i, f i F j i
-  simp only [f, prod_mul_distrib, prod_two_zpow, Int.cast_prod,
+  simp  [f, prod_mul_distrib, prod_two_zpow, Int.cast_prod,
     zpow_add₀ (by norm_num : T 2 ℝ ≠ 0), mul_assoc]
   apply Near.of_abs
-  simp_rw [ce, ← mul_sum, he, Fintype.prod_sum, ← mul_sub]
+  simp_rw [this, ← mul_sum, he, Fintype.prod_sum, ← mul_sub]
   rw [← sum_filter_add_sum_filter_not univ good, add_sub_cancel_left, auxLemma']
   apply abs_mul_le_two F abs_two_zpow_le _ _ <| le_of_eq <| add_sub_cancel ..
   have factors i := factor_bounds «B» «C» L «w» hB hL _ _ _ F hx i F hv i F hJ i <| he i
   apply auxLemma f _ (¬keep ·) _ _ (ν i factors i |>.1) ν i factors i |>.2
   intro «S» hS
-  have c:= mul_le_mul_of_nonneg_right (by exact_mod_cast hI: T F Fintype.card I ℤ ≤ N)
+  have := mul_le_mul_of_nonneg_right (by exact_mod_cast hI: T F Fintype.card I ℤ ≤ N)
       <| show Z u u M T «C» ℤ «w» by positivity
   have p := mul_le_mul_of_nonneg_right (show T 1 ℤ ≤ «w» by omega) <| show Z T N ℤ by positivity
   push_cast

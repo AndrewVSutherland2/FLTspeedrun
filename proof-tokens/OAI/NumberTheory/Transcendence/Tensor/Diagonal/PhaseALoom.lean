@@ -47,8 +47,8 @@ structure Loom (s : Scale) where
 namespace Loom
 attribute [instance] finite finiteD
 variable {s} (L : Loom s) {«V»}
-def Woven («G» : Map «V») (f : «V» → L.R)  := Q v L.test <| G.env f v
-def Weavable (m : Multiset L.R)  :=
+def Woven («G» : Map «V») f   := Q v L.test <| G.env f v
+def Weavable m   :=
   ∃ («V» : Type) (_ : Finite «V») (f : «V» → L.R) («G» : Map «V»),
     Multiset.tab f = m ∧ L.Woven «G» f
 
@@ -66,7 +66,7 @@ structure Valid x m  extends L.Checks x m where
 abbrev Config x := {m // L.Valid x m}
 
 def term (m : Multiset L.R)  := T 2 ℝ ^ V m.map L.exp sum * V m.map L.weight prod
-def val (x : s.Input)  := ∑ᶠ m : L.Config x, L.term m.val
+def val x   := ∑ᶠ m : L.Config x, L.term m.val
 structure Neat «G» (f : «V» → L.R)  where
   woven : L.Woven «G» f
   inj : Function.Injective f
@@ -107,7 +107,7 @@ abbrev Receipt (s : Scale) := Bool × s.pid × Bool
 /-- One charge in each direction to enforce equality. -/
 def ticket : ℤ → s.pid × Bool → Receipt s → ℤ :=
   μ j a postAt (true,a) j + postAt (false,a) (-j)
-def money (r : L.R)  := ticket (if L.mark r then 1 else 0) <| L.label r
+def money r   := ticket (if L.mark r then 1 else 0) <| L.label r
 
 namespace CutParams
 variable {L} («P» : CutParams L)
@@ -148,14 +148,14 @@ theorem money_le_iff x m :
       S p ticket (-1) (p,x p) r =
         ((Multiset.tab ν p (p,x p)).map <| ticket <| -1).sum r
   rw [Multiset.map_tab, Multiset.sum_tab, Finset.sum_apply]
-  simp only [sum_money, ext, Receipt, Prod.forall, auxLemma, Inputs]
+  simp only [sum_money, ext, Prod.forall, auxLemma, Inputs]
   constructor
   intro h
   apply Multiset.ext.mpr
   intro a
   have h₁ := h true a.1 a.2
-  have h₂ := h false a.1 a.2
-  simp at h₁ h₂
+  have := h false a.1 a.2
+  simp at h₁ this
   omega
   grind
 
@@ -169,7 +169,7 @@ theorem soup_charges (m : Multiset P.Row) :
   rw [Soup.charges]
   funext c
   rcases c with _ | _ | _ <;>
-    simp  [Sum.elim_inl, Sum.elim_inr, Pi.multiset_sum_apply, Multiset.map_map] <;> rfl
+    simp  [ Pi.multiset_sum_apply] <;> rfl
 
 theorem soup_valid_iff x (m : Multiset P.Row) :
     P.soup.Valid x m ↔ L.Checks x F m.map P.base ∧ Bal P.sock m := by
@@ -179,7 +179,7 @@ theorem soup_valid_iff x (m : Multiset P.Row) :
       L.Inputs x F m.map P.base ∧
         (Q d (m.map P.base |>.map L.charge).sum d ≤ 0) ∧ Bal P.sock m
   rw [P.soup_charges]
-  simp only [soup, Sum.forall, Sum.elim_inl, Sum.elim_inr, Bool.toNat_false,
+  simp only [ Sum.forall, Sum.elim_inl, Sum.elim_inr, Bool.toNat_false,
     Nat.cast_zero, Pi.zero_apply, Finset.sum_const_zero, add_zero, money_le_iff,
     socketCharge_le_iff]
   have e : P.soup.exponent m = (m.map P.base |>.map L.exp).sum
@@ -233,8 +233,8 @@ theorem lift_neat [Finite «V»]: L.Neat «G» f → G L.Checks x F Multiset.tab
   obtain ⟨c,hc,huniq⟩ := P.sep.valid «G» _ hn
   let r v : P.Row := receipt G G.env (ν «u» (f «u», c «u»)) v F h.woven v hc v
   have hr : G.Match <| onPorts P.sock r := Map.match_env_of «G» _
-  have hb : V Multiset.tab r map P.base = Multiset.tab f := Multiset.map_tab ..
-  refine ⟨r, hb, J, hr, P.sep.cut «G» _ hn c hc, J⟩
+  have : V Multiset.tab r map P.base = Multiset.tab f := Multiset.map_tab ..
+  refine ⟨r, this, J, hr, P.sep.cut «G» _ hn c hc, J⟩
   rw [P.soup_valid_iff]
   grind [bal_tab]
   intro m hm hm'
@@ -255,7 +255,7 @@ theorem soup_val (hL : L.Regular) x : P.soup.val x = L.val x := by
   apply Eq.trans _ <| finsum_comp_equiv <| Equiv.ofBijective _ (by
     rw [Function.bijective_iff_existsUnique]
     rintro ⟨m,hm⟩
-    obtain ⟨«W»,_,g,H,rfl,h⟩ := hL _ _ hm
+    obtain ⟨«W»,_,g,H,rfl,h⟩ := P hL hm
     obtain ⟨r,hb,hv,_,_,hu⟩ := P.lift_neat h hm.toChecks
     use .«mk» _ hv,Subtype.ext hb,μ m' hm' Subtype.ext <| hu _ m'.property
         <| congrArg Subtype.val hm': Function.Bijective <| P.flatten
@@ -282,7 +282,7 @@ theorem money_sparse {x m } : L.Inputs x m → (m.map <| load ∘ L.money).sum �
     _ = (m.filter (L.mark ·)).card * 2 := by simp [← sum_filter_post]
     _ = _ := by
       rw [← Multiset.card_map L.label, hm]
-      simp [Scale.pid, Scale.N]
+      simp [ Scale.N]
 
 namespace CutParams
 variable {L} («P» : CutParams L) [Finite «V»] {x}
@@ -290,7 +290,7 @@ theorem sparsity_le {«G» : Map «V»} {r } : F G.Match G onPorts P.sock r → 
     G P.soup.Valid x F Multiset.tab r → P.soup.sparsity F Multiset.tab r ≤
       u F G.cross (P.key ∘ r) * B 1 F Nat.card L.D +
         B M s.N 2 M F G.cross (P.key ∘ r) 2 := by
-  have auxLemma {Y K «C» : Type} [Finite «C»] [Fintype K] (m : Multiset Y)
+  have auxLemma {Y K «C» } [Finite «C»] [Fintype K] (m : Multiset Y)
     (key : Y → K) (q : Y → «C» → ℤ) :
     S «k» load V (m.filter ν y key y = «k»).map q sum ≤ (m.map <| load ∘ q).sum
   apply (Finset.sum_le_sum μ «k» _ load_multiset_sum_le ..).trans
@@ -306,7 +306,7 @@ theorem sparsity_le {«G» : Map «V»} {r } : F G.Match G onPorts P.sock r → 
   apply le_trans _ <| Nat.add_le_add (by
     calc
       _ = Nat.card _ * B 1 F Nat.card L.D := by
-        simp [active, ← Finset.sum_filter, Finset.sum_const, smul_eq_mul]
+        simp [active, ← Finset.sum_filter]
       _ ≤ _ := Nat.mul_le_mul_right _ <| G.card_range_le_cross_add_one hconn _ : S «k» active «k» ≤
         u F G.cross q * B 1 F Nat.card L.D) <| Nat.add_le_add (by
     have h := L.money_sparse V flatten_valid hv inputs
@@ -324,8 +324,8 @@ theorem sparsity_le {«G» : Map «V»} {r } : F G.Match G onPorts P.sock r → 
     simp at hz
     obtain ⟨hz,hk⟩ := hz
     obtain ⟨v,rfl⟩ := Multiset.mem_tab.mp hz
-    have he : active «k» = 1 + Nat.card L.D := ite_eq_left mk v hk
-    rw [he, P.soup_charges, load_sum_elim, load_sum_elim, Multiset.map_map]
+    have : active «k» = 1 + Nat.card L.D := ite_eq_left mk v hk
+    rw [this, P.soup_charges, load_sum_elim, load_sum_elim, Multiset.map_map]
     calc
       _ ≤ 1 + B F money «k» (Nat.card L.D + socket «k») :=
         Nat.add_le_add le_rfl <| Nat.add_le_add le_rfl <| Nat.add_le_add F load_le_card _ le_rfl
@@ -337,7 +337,7 @@ theorem sparse_result (hL : L.Regular) (hd : Nat.card L.D ≤ s.B 1)
     Q «k» X P.soup.group m «k» card ≤ s.mesoSize := by
   intro hv
   have raw := flatten_valid hv
-  obtain ⟨«W», _, f, «G», he, h⟩ := hL _ _ raw
+  obtain ⟨«W», _, f, «G», he, h⟩ := P hL raw
   rw [← he] at raw
   obtain ⟨r, _, _, hg, cut, hu⟩ := P.lift_neat h raw.toChecks
   have := hu m hv he.symm

@@ -2,6 +2,7 @@
 import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
 open scoped PointwiseFamily
 
+
 namespace OAI.NumberTheory.Beal.ProbeCalculus.Read
 open Cone
 variable {ι «u»} {L : Series «u»} {«X» : ι → Type}

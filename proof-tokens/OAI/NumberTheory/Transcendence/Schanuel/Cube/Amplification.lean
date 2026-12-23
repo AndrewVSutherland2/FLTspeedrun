@@ -1,8 +1,8 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Schanuel.Cube.Scaffold
 namespace OAI.NumberTheory.Transcendence.Schanuel.Cube
-open Tensor TensorPrice CAT Finset Filter Topology
-open scoped Classical BigOperators
+open Tensor TensorPrice CAT Finset  
+  BigOperators
 namespace Challenge
 variable {K ι} [Field K] [Fintype ι]
 /-- Requirements on coefficient A and coarse grid r. -/
@@ -20,7 +20,7 @@ variable {c : Challenge K ι} {A r b}
 lemma Ready.frame (ok : Ready c A r)
     {«X» } [MetricSpace «X»] [Space «X»] {p : Price ..} (e : p.d = dist)
     {a } (near : c.Near <| p.pull a)
-    (D : Frame c.v r b W tol c.v c.allowance r.h «X») : D.F = a ∘ far r → ∃ err : (ι → ℕ) → ℝ,
+    (D : Frame c.v r b W tol c.v c.allowance r.h «X») : D.F = a ∘ far r → ∃ err : _ → ℝ,
         (Q x Z err x) ∧
       𝔼 x ∈ grid ι D.m, err x ≤ 1/2 ∧
       Q x c.price c.T ≤ N r b * p.pull G stencil D.g x c.T + err x ∧
@@ -36,33 +36,33 @@ lemma Ready.frame (ok : Ready c A r)
   let f := stencil D.g x
   let g := D.y x
   -- Price upper bounds for the chord positions.
-  have up «W» (hW : «W» ∈ c.L) : q.pull g «W» ≤ c.price «W» + c.η
-  have t := Geodesic.chord p e (k D.g x) D.F G Frame.time r b «W»
-  rw [show p.pull _ «W» = 0 from Price.colocate ..] at t
-  apply (mul_le_mul_of_nonneg_left t <| by positivity).trans
+  have up «W» hW  : q.pull g «W» ≤ c.price «W» + c.η
+  have := Geodesic.chord p e (k D.g x) D.F G Frame.time r b «W»
+  rw [show p.pull _ «W» = 0 from Price.colocate ..] at this
+  apply (mul_le_mul_of_nonneg_left this <| by positivity).trans
   simpa [← mul_assoc, Frame.n_mul_time, hF, Price.pull_comp] using near.remote _ hW
   have d i j : q.d i j = N r b * dist i j
   rw [← e]; rfl
-  have bill : (S i q.d F f i F g i) * A ≤ D.bill x * A
+  have : (S i q.d F f i F g i) * A ≤ D.bill x * A
   simp_rw [d]
   exact mul_le_mul_of_nonneg_right F D.loss_le_bill x ok.nn
   constructor
   change c.price c.T ≤ q.pull f c.T + _
   rcases le_total _ <| c.η^2 with small|big
-  have l : c.price c.T - 1/8 ≤ q.pull g c.T
-  apply c.cert _ _ up
+  have : c.price c.T - 1/8 ≤ q.pull g c.T
+  apply P c.cert up
   intro i j
   rw [Price.d_pull, d]
   apply le_of_sq_le_sq _ c.pos.le
   simp; exact D.pair_le_bill .. |>.trans small
-  have h := ok.motion q g f c.target
-  simp_rw [k q.wirelaws.comm ..] at h
+  have := ok.motion q g f c.target
+  simp_rw [k q.wirelaws.comm ..] at this
   linarith
   linarith  [ok.pay.trans <| mul_le_mul_of_nonneg_right big ok.nn,
     q.pull f |>.nonneg c.T]
   intro «W» hW
   change q.pull f «W» ≤ _
-  linarith  [ok.motion q f g hW, up «W» hW, c.le, bill]
+  linarith  [ok.motion q f g hW, up «W» hW, c.le]
 
 variable [Nonempty ι]
 lemma tiles_real r b : # G grid ι G N r b = N r b * T W «J» ι r b ℝ := by
@@ -72,7 +72,7 @@ lemma tiles_real r b : # G grid ι G N r b = N r b * T W «J» ι r b ℝ := by
 lemma Ready.lower (ok : Ready c A r) (q : Price K <| Sites ..) (h : c.Near <| q.pull Sum.inl) :
     «J» ι r b * C B w baseline c.ref r F c.price c.T 1 ≤
       q (scaffold ..).obj + ∑ x : Tile .., q (device K ι r b |>.place x c.T) := by
-  have auxLemma (ok : Ready c A r) (q : Price K <| Sites ..) : w c.Near q.pull Sum.inl →
+  have auxLemma _ _ : w c.Near q.pull Sum.inl →
     q (scaffold ..).obj ≤
       «J» ι r b * B w baseline q.pull Sum.inl F c.price c.T → «J» ι r b * C F c.price c.T cap 3 4 ≤
       ∑ x : Tile .., q (device K ι r b |>.place x c.T)
@@ -96,20 +96,20 @@ lemma Ready.lower (ok : Ready c A r) (q : Price K <| Sites ..) (h : c.Near <| q.
     | inr x =>
       change t _ = _
       simp : fill b a f = t)]
-  have near : c.Near <| p.pull a
+  have : c.Near <| p.pull a
   rwa [boundary_fill] at h
-  obtain ⟨D, hm, hF, smooth⟩ := near.net e |>.lower c.allowance_nonneg <| by
+  obtain ⟨D, hm, hF, smooth⟩ := this.net e |>.lower c.allowance_nonneg <| by
     intro x hx
     have t := h.close cheap mk x hx
     rwa [Price.d_pull, e] at t
-  obtain ⟨err, _, avg, good⟩ := ok.frame e near D hF
+  obtain ⟨err, _, avg, good⟩ := ok.frame e this D hF
   let price x := p.pull G stencil D.g x c.T
   calc
     _ ≤ «J» .. * (C 1 r.h^Fintype.card ι * (N .. * 𝔼 x ∈ grid .., price x)) :=
       mul_le_mul_of_nonneg_left F ok.core.trans G mul_le_mul_of_nonneg_left (by
-    have hl := expect_le_expect (s := grid ι D.m) μ x _ good x |>.1
-    rw [expect_const <| grid_nonempty D.m_pos, expect_add_distrib, ← mul_expect] at hl
-    exact sub_le_iff_le_add.mpr <| hl.trans
+    have := expect_le_expect (s := grid ι D.m) μ x _ good x |>.1
+    rw [expect_const <| grid_nonempty D.m_pos, expect_add_distrib, ← mul_expect] at this
+    exact sub_le_iff_le_add.mpr <| this.trans
         <| add_le_add le_rfl avg) G pow_nonneg F sub_nonneg.mpr r.h_le _ <| by positivity
     _ = ∑ x ∈ grid ι D.m, price x := by
       rw [← card_mul_expect, hm, auxLemma]
@@ -118,7 +118,7 @@ lemma Ready.lower (ok : Ready c A r) (q : Price K <| Sites ..) (h : c.Near <| q.
     _ = _ := by
       rw [← sum_attach]
       exact sum_congr rfl μ x _ tile_fill .. |>.symm
-  have est := abs_le.mp h.estimate |>.1
+  have := abs_le.mp h.estimate |>.1
   rcases le_total _
       <| «J» ι .. * B w baseline q.pull Sum.inl F c.price c.T with cheap|expensive
   apply le_trans _ <| add_le_add F expense_ge q <| auxLemma ok q h cheap

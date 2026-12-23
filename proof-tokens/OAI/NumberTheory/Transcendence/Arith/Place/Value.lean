@@ -12,11 +12,10 @@ import OAI.NumberTheory.Transcendence.Arith.Place.Defs
 noncomputable section
 
 open NumberField
-open scoped Classical
 namespace OAI.NumberTheory.Transcendence.Arith
 variable {K L} [Field K] [NumberField K] [Field L] [NumberField L]
 open IsDedekindDomain WithZero
-open scoped NNReal
+  NNReal
 variable {p : ℕ}
 namespace FinPlace
 variable (v : FinPlace K)
@@ -70,12 +69,10 @@ lemma exists_abv_eq_step_zpow (n : ℤ) : E x v.abv x = v.step ^ n := by
 lemma abv_le_one_iff x : v.abv x ≤ 1 ↔ v.valuation K x ≤ 1 := by simpa using (by
   rw [abv_eq_val, abv_eq_val, v.valToReal_strictMono.le_iff_le] : v.abv x ≤ v.abv 1
       ↔ v.valuation K x ≤ v.valuation K 1)
-section
 variable (x : 𝓞 K)
 lemma abv_le_one : v.abv x ≤ 1 := v.abv_le_one_iff _ |>.mpr <| v.valuation_le_one x
 lemma abv_eq_one_iff : v.abv x = 1 ↔ x ∉ v.asIdeal := by
   rw [← abv_lt_one_iff, not_lt, v.abv_le_one x |>.ge_iff_eq]
-end
 
 lemma mem_pow_iff x (n : ℕ) : x ∈ v.asIdeal ^ n ↔ v.abv x ≤ v.step ^ (- T n ℤ) := by
   rw [abv_le_step_zpow_iff, HeightOneSpectrum.valuation_of_algebraMap,
@@ -89,9 +86,9 @@ lemma isIntegral_iff x : IsIntegral ℤ x ↔ ∀ v : FinPlace K, v.abv x ≤ 1 
   exact y.property
 
 lemma valuation_resPrime : v.valuation K v.resPrime.val = exp (- T v.e ℤ) := by
-  have hp := v.resPrime.property.ne_zero
+  have := v.resPrime.property.ne_zero
   rw [← map_natCast <| algebraMap F 𝓞 K K, HeightOneSpectrum.valuation_of_algebraMap,
-    v.intValuation_eq_exp_neg_multiplicity <| by exact_mod_cast hp, (by
+    v.intValuation_eq_exp_neg_multiplicity <| by exact_mod_cast this, (by
     rw [e, Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity <| v.asIdeal.under ℤ,
       under_int, Ideal.map_span, Set.image_singleton, map_natCast]
     apply Ideal.map_ne_bot_of_ne_bot
@@ -108,8 +105,6 @@ lemma abv_resPrime_lt_one : v.abv v.resPrime.val < 1 := by
 lemma isNontrivial : v.abv.IsNontrivial :=
   receipt _ (by exact_mod_cast v.resPrime.property.ne_zero) v.abv_resPrime_lt_one.ne
 end FinPlace
-
-section
 variable {«R»} [CommRing «R»] [Nontrivial «R»]
 def valuationOf {«w» : AbsoluteValue «R» ℝ} (hw : IsNonarchimedean «w») : Valuation «R» ℝ≥0 where
   toFun x := mk F «w» x w.nonneg x
@@ -123,7 +118,6 @@ def valuationOf {«w» : AbsoluteValue «R» ℝ} (hw : IsNonarchimedean «w») 
 lemma abv_le_one_of_isIntegral {«w» : AbsoluteValue «R» ℝ} (hw : IsNonarchimedean «w»)
     {x } (hx : IsIntegral ℤ x) : «w» x ≤ 1 :=
   (Valuation.integer.integers <| valuationOf hw).isIntegral_iff_v_le_one.mp hx.tower_top
-end
 
 namespace FinPlace
 variable (v : FinPlace K)
@@ -136,9 +130,9 @@ lemma isEquiv_iff {«w» : AbsoluteValue K ℝ} (hw : IsNonarchimedean «w») :
   obtain ⟨a, b, e⟩ := v.exists_primeCompl_mul_eq_of_integer x <| v.abv_le_one_iff x |>.mp hx.le
   change x * b.val = a at e
   have hb  := b.property
-  have ha : a ∈ v.asIdeal
+  have : a ∈ v.asIdeal
   rwa [← abv_lt_one_iff, ← e, map_mul, v.abv_eq_one_iff _ |>.mpr hb, mul_one]
-  have bw : «w» b.val = 1 :=
+  have : «w» b.val = 1 :=
     abv_le_one_of_isIntegral hw b.val.property |>.antisymm
       <| not_lt.mp <| h _ |>.not.mp hb
   grind
@@ -155,7 +149,7 @@ lemma abv_eq_of_equiv {«w» }: v.abv.IsEquiv «w» → «w» v.resPrime.val = (
   by
   intro h hp
   obtain ⟨r, _, e⟩ := AbsoluteValue.isEquiv_iff_exists_rpow_eq.mp h
-  have hr : r = 1
+  have : r = 1
   apply Real.rpow_right_inj
     (v.abv.pos <| by exact_mod_cast v.resPrime.property.ne_zero) v.abv_resPrime_lt_one.ne |>.mp
   simpa  using congrFun e _ |>.trans <| hp.trans v.abv_resPrime.symm
@@ -186,13 +180,13 @@ lemma exists_abv_eq {«w» : AbsoluteValue K ℝ} : IsNonarchimedean «w» → p
   by
   intro hw h hp
   let «u» := valuationOf hw
-  let I := Ideal.comap (algebraMap F 𝓞 K K |>.codRestrict u.valuationSubring
+  let := Ideal.comap (algebraMap F 𝓞 K K |>.codRestrict u.valuationSubring
     ν x abv_le_one_of_isIntegral hw x.property) <| IsLocalRing.maximalIdeal u.valuationSubring
-  have hj x : x ∈ I ↔ «w» _ < 1 := u.mem_maximalIdeal_iff
-  have hI : T p F 𝓞 K ∈ I
+  have hj x : x ∈ this ↔ «w» _ < 1 := u.mem_maximalIdeal_iff
+  have hI : T p F 𝓞 K ∈ this
   apply hj _ |>.mpr
   simpa using hp ▸ inv_lt_one_of_one_lt₀ <| by exact_mod_cast h.one_lt
-  let v : FinPlace K := .«mk» I inferInstance <| by
+  let v : FinPlace K := .«mk» this inferInstance <| by
     intro e
     rw [e] at hI
     exact Nat.cast_ne_zero.mpr h.ne_zero hI

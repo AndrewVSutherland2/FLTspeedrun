@@ -4,8 +4,8 @@ import OAI.NumberTheory.Beal.Cone.Environment
 import OAI.NumberTheory.Beal.Gauss.Sign
 noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss
-open OAI.NumberTheory.Transcendence.Arith Cone OAI.NumberTheory.ExtendedRiemannHypothesis
-open scoped BigOperators
+open  Cone OAI.NumberTheory.ExtendedRiemannHypothesis
+  BigOperators
 structure Trial A «ν» «X» [Field A] where
   env : Env «X»
   tap : View Plane «X»
@@ -20,7 +20,8 @@ structure Trial A «ν» «X» [Field A] where
 
 namespace Trial
 attribute [instance] finS finIdx
-variable {A «B» K «ν» «X» : Type} [Field A] [Field «B»] [Field K] («T» : Trial A «ν» «X»)
+variable {A «B» K «ν» «X» : Type} [Field A] [Field «B»] [Field K]
+  («T» : Trial A «ν» «X»)
 instance (s ) : Nonempty <| T.idx s := T.unit s |>.nonempty
 def scale (g : ℝ)  :=
   { «T» with
@@ -32,7 +33,7 @@ def dim  := Real.log F Nat.card «X» + S s Real.log w Nat.card T.idx s
 
 /-- An archimedean bound on geometric mean over assignments and sign copies,
 uniform on a torus; can vary with embedding of the base field. -/
-def Arch [Fintype «X»] (i : K →+* A) (radius : (K →+* ℂ) → «ν» → ℝ) («M» : (K →+* ℂ) → ℝ)
+def Arch [Fintype «X»] i  (radius : (K →+* ℂ) → «ν» → ℝ) («M» : _ → ℝ)
     {«J» : Type} [Fintype «J»] (sign : «J» → «ν» → Bool)  :=
   ∀ (σ : A →+* ℂ) (z : «ν» → ℂ),
     (Q v ‖z v‖ = Real.exp G radius F σ.comp i v) →

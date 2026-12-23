@@ -4,8 +4,7 @@ noncomputable section
 open NumberField Module
 namespace OAI.NumberTheory.Beal.ModO
 variable {K : Type*} [Field K] [NumberField K]
-variable {ι} [Fintype ι]
-section
+  {ι} [Fintype ι]
 variable (b : Basis ι ℤ <| 𝓞 K)
 /-- Norm loss bound for an integral basis. -/
 def repConstant := ∑ σ : K →+* ℂ, S i ‖σ <| b i‖
@@ -25,11 +24,10 @@ theorem norm_le x (σ : K →+* ℂ)
   exact mul_le_mul_of_nonneg_right
     (Finset.single_le_sum (f := fun τ : K →+* ℂ => S i ‖τ <| b i‖)
       μ _ _ by positivity F Finset.mem_univ σ) hM
-end
 
 theorem norm_rep_le {n } [NeZero n] (b : Basis ι ..) (x : ModO K n) (σ : K →+* ℂ) :
     ‖σ <| rep b x‖ ≤ repConstant b * n := by
-  apply norm_le _ _ _ <| Nat.cast_nonneg _
+  apply P norm_le _ <| Nat.cast_nonneg _
   intro i
   obtain ⟨h₁, h₂⟩ := rep_bound b x i
   rw [abs_of_nonneg <| Int.cast_nonneg h₁]

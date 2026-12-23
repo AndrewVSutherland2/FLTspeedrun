@@ -18,8 +18,6 @@ certify *even those* as good panels with small cuts.
 
 We also give initialization from a slab here.
 -/
-
-noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar
 open Function
 variable {b D rate K «w» «Z» n}
@@ -55,8 +53,8 @@ structure Ready (L : CutDeck b D rate K) («w» «Z» n : ℕ)  where
 and number of terminals; `e` is a separator label exponent and `d` is the
 number of charge dimensions. -/
 def overhead (K e n «Z» d : ℕ)  :=
-  let label := u n * M 2 (u K * u M 2 «Z»^d) * (B B n n  2^1000 * B n 2^e)
-  (label * M label 4^4 + 2)^K
+  let := u n * M 2 (u K * u M 2 «Z»^d) * (B B n n  2^1000 * B n 2^e)
+  (this * M this 4^4 + 2)^K
 
 section
 variable [NeZero b] {U : Kit b D}
@@ -86,27 +84,22 @@ def test (e : Env p.Label)  :=
   p.sep.test (e.map ν l (p.cert.name l.2.1,l.2.2))
 
 abbrev Tile := {e // p.test e}
-section
 variable (r : p.Tile)
 abbrev data := r.1.self.1
 def terminal r := p.data r |>.1
 def name := p.cert.name r.1.self.2.1
 def part := p.sep.key r.1.self.2.2
 abbrev sock := r.1.sock
-end
 def rule (r : p.Tile) : LocalRule where
   state := {s  // p.profile s = p.data r}
   msg s := p.send s.1
   wt s := U.wt s.1
 
 variable {«V»}
-section
 variable {«G» : Map «V»} {f } (hm : G.Match <| onPorts p.sock f)
 def realize v :=
   Map.match_env (e := (f · |>.1)).mp hm v
 def pass v := p.realize hm v ▸ (f v).2
-end
-section
 variable [Finite «V»]
 theorem sound (hne : Nonempty «V») {«G» } {f : «V» → p.Tile}
     (hm : G.Match <| onPorts p.sock f) (hr : (Multiset.tab f |>.map p.terminal).count F some 0
@@ -114,18 +107,18 @@ theorem sound (hne : Nonempty «V») {«G» } {f : «V» → p.Tile}
     (Injective G onPorts p.sock f ∧ G.Panel (p.terminal ∘ f)) ∧
     Injective (p.name ∘ f) ∧ Cut «G» (p.name ∘ f) (p.part ∘ f) rate K ∧
     Nat.card «V» ≤ n := by
-  let t := p.terminal ∘ f
+  let := p.terminal ∘ f
   let c v := (f v).1.self.2.1
   have hc v  := p.pass hm v |>.1
-  obtain ⟨v,hv⟩ := p.cert.rooted «G» t c hc <| Classical.choice hne
+  obtain ⟨v,hv⟩ := p.cert.rooted «G» this c hc <| Classical.choice hne
   rw [Multiset.map_tab, Multiset.count_tab, Finite.card_le_one_iff_subsingleton] at hr
-  obtain ⟨hp,hi,hs⟩ := p.cert.sound «G» t
+  obtain ⟨hp,hi,hs⟩ := p.cert.sound «G» this
     ⟨v,hv,μ «u» hu congrArg Subtype.val <| hr.1 ⟨«u»,hu⟩ mk v hv⟩ c hc
   use mk J hp, hi, p.sep.cut «G» _ hi _ (p.pass hm · |>.2)
   intro d e h
-  have he := congrArg Prod.fst h
+  have := congrArg Prod.fst h
   exact Prod.ext
-    (hi <| congrArg (p.cert.name ·.1.2.1) he) <| congrArg (·.2) he
+    (hi <| congrArg (p.cert.name ·.1.2.1) this) <| congrArg (·.2) this
 
 theorem unique_lift {«G» : Map «V»} (a : «V» → Profile ..) : G.Panel (a · |>.1) →
     Nat.card «V» ≤ n → ∃! f , (Q v a v = p.data F f v) ∧ G.Match G onPorts p.sock f :=
@@ -137,21 +130,20 @@ theorem unique_lift {«G» : Map «V»} (a : «V» → Profile ..) : G.Panel (a 
   let l v  := (a v,c v,s v)
   use ν v receipt G G.env l v F hc v hcert v, ⟨k rfl, G.match_env_of l⟩
   rintro f ⟨ha,hm⟩
-  have he  := uc _ ν v by
+  have := uc _ ν v by
     unfold t
     rw [funext ha]
     exact p.pass hm v |>.1
   exact funext ν v Subtype.ext <| p.realize hm v |>.trans <| by rw [(funext ν v Prod.ext
-    V ha v symm <| Prod.ext G congrFun he v <| congrFun (us _ ν v by
-    rw [← he]
-    exact p.pass hm v |>.2) v : (ν v (f v).1.self) = l)]
-end
+    V ha v symm <| Prod.ext G congrFun this v <| congrFun (us _ ν v by
+    rw [← this]
+    exact p.pass hm v |>.2) v : _ = l)]
 
 variable [Finite D]
 def deck : CutDeck b D rate K where
   «R» := p.Tile
   terminal := p.terminal
-  bit r := (p.data r).2.1
+  bit r := p.data r|>.2.1
   K := Dart p.Label
   sock := p.sock
   pos := U.pos
@@ -186,16 +178,16 @@ def refines : p.deck.full.Refines U where
   bijective x := by
     apply p.proj.bijective_cfg
     intro «V» _ «G» f hv hm
-    have hs := p.well.size mk _ hv
-    simp at hs
-    obtain ⟨t,⟨ha,ht⟩,hu⟩ := p.unique_lift (p.profile ∘ f) (hv.sound rfl hm).2 hs
+    have := p.well.size mk _ hv
+    simp at this
+    obtain ⟨t,⟨ha,ht⟩,hu⟩ := p.unique_lift (p.profile ∘ f) (hv.sound rfl hm).2 this
     use (⟨_, _, ha ·⟩), ⟨k rfl,
       p.deck.toDeck.match_full.mpr mk ht SameMatches.match_iff p.same |>.mp hm⟩
     rintro g ⟨hf,hg⟩
     have  := hu _ ⟨
       by
         intro v
-        rw [comp_apply, ← hf]; exact (g v).2.2,
+        rw [comp_apply, ← hf]; exact g v|>.2.2,
       p.deck.toDeck.match_full.mp hg |>.1⟩
     subst t
     funext v
@@ -206,8 +198,8 @@ theorem states r : Nat.card V p.deck.rule r state ≤ eK  M u F p.deck.heat r «
   apply le_trans _ <| p.well.records _
   apply Nat.card_le_card_of_injective ν s mk s.1 p.proj.heat ⟨r,s⟩ |>.le
   intro _ _ h
-  have e := congrArg Subtype.val h
-  exact Subtype.ext e
+  have := congrArg Subtype.val h
+  exact Subtype.ext this
 
 theorem ready {e } (hb : b ≤ n) (hsep : Nat.card p.sep.alphabet ≤ B n 2^e)
     (hc : overhead K e n «Z» F Nat.card D ≤ eK «w») : Ready p.deck «w» «Z» n where
@@ -223,7 +215,7 @@ theorem ready {e } (hb : b ≤ n) (hsep : Nat.card p.sep.alphabet ≤ B n 2^e)
     let maxLabel :=
       u n * M 2 (u K * localVal^Nat.card D) *
         (B B n n  2^1000 * B n 2^e)
-    have lab : Nat.card p.Label ≤ maxLabel
+    have : Nat.card p.Label ≤ maxLabel
     unfold Label  maxLabel
     simp only [Nat.card_prod, show Nat.card w Option Fin b = u b by simp,
       Nat.card_fin, Nat.card_fun, (by
@@ -233,7 +225,7 @@ theorem ready {e } (hb : b ≤ n) (hsep : Nat.card p.sep.alphabet ≤ B n 2^e)
     gcongr
     apply p.cert.card.trans
     gcongr
-    change _ ≤ (maxLabel * M maxLabel 4^4 + 2)^K
+    change _ ≤ _^K
     have r : Nat.card p.deck.R ≤ Nat.card _ :=
       Nat.card_le_card_of_injective _ Subtype.val_injective
     rw [Env.card] at r
@@ -299,7 +291,7 @@ variable («S» : Slab b)
 def socket : S.V → Port → Socket F Dart S.V := μ v i ((v,i), S.G.flip (v,i))
 theorem socket_match : S.G.Match <| onPorts F socket «S» id := by
   intro
-  simp [socket, onPorts]
+  simp [socket]
 
 theorem socket_inj : Injective <| onPorts F socket «S» id := k k congrArg Prod.fst
 theorem canonical r {m } : m ≠ 0 → Bal F socket «S» m → (m.map S.terminal).count F some r ≤ 1 → m
@@ -308,9 +300,9 @@ theorem canonical r {m } : m ≠ 0 → Bal F socket «S» m → (m.map S.termina
   intro hne hm hr
   classical
   have uniform «u» v  := by
-    have inj {x i } y j (e : socket .. = socket «S» ..) : y = x ∧ j = i :=
+    have {x i } y j (e : socket .. = socket «S» ..) : y = x ∧ j = i :=
       Prod.mk.inj <| congrArg Prod.fst e
-    exact S.panel.preconn «u» v |>.const (m.count ·) ν d hm.count_eq inj inj <| socket_match ..
+    exact S.panel.preconn «u» v |>.const (m.count ·) ν d hm.count_eq this this <| socket_match ..
   obtain ⟨«w»,hw⟩ := Multiset.exists_mem_of_ne_zero hne
   obtain ⟨v,hv,_⟩ := S.panel.each r
   rw [Multiset.ext]
@@ -334,7 +326,7 @@ theorem canonical_of [Finite «V»] (hne : Nonempty «V») r {«G» : Map «V»}
   exact bal_tab.mpr mk «G» ν d (Socket.pair_swap.mp <| hm d).1
   simpa using hr
 
-variable (hb : OVal b) {n «u» : ℕ} (hs : S.Small n «u»)
+variable (hb ) {n «u» : ℕ} (hs : S.Small n «u»)
 def kit : Kit b Unit where
   «R» := «R» «S»
   terminal r := S.terminal r.1
@@ -344,9 +336,9 @@ def kit : Kit b Unit where
   pos := hb
   sound := by
     intro «V» _ hne «G» f hm hr
-    have h := canonical_of «S» hne _ hm hr
-    simp at h
-    obtain ⟨hi,hp⟩ := socket_match «S» |>.transfer (ν d (Socket.pair_swap.mp <| hm d).1) h.symm
+    have := canonical_of «S» hne _ hm hr
+    simp at this
+    obtain ⟨hi,hp⟩ := socket_match «S» |>.transfer (ν d (Socket.pair_swap.mp <| hm d).1) this.symm
       F socket_inj «S» S.panel
     constructor
     exact names _ _ e hi <| congrArg (ν p (p.1.1,p.2.1)) e
@@ -355,8 +347,6 @@ def kit : Kit b Unit where
   heat _ := 0
   wt r := S.rule r.1 |>.wt r.2
   cheap r := hs.small r.1 |>.wt r.2
-
-section
 variable {x } (c : (kit «S» hb hs).Cfg x)
 theorem rows_map :
     c.rows.map Sigma.fst = Multiset.tab id := by
@@ -382,8 +372,8 @@ theorem value x :
   exact Knit.roots_eq_of_panel  S.panel
   intro hv
   obtain ⟨«G»,hm⟩ := hv.exists_match rfl
-  have pm : G.Match <| onPorts _ id := ν d (Socket.pair_swap.mp <| hm d).1
-  obtain rfl := pm.unique F socket_match «S» <| socket_inj «S»
+  have : G.Match <| onPorts _ id := ν d (Socket.pair_swap.mp <| hm d).1
+  obtain rfl := this.unique F socket_match «S» <| socket_inj «S»
   use ν d (Socket.pair_swap.mp <| hm d).2, Knit.exposes_tab.mp hv.exposes
   classical
   let := Fintype.ofFinite S.V
@@ -392,8 +382,8 @@ theorem value x :
   trans S a if Good «S» x a then ∏ᶠ v, V S.rule v wt F a v else 0
   congr!
   rw [← Finset.sum_filter, Finset.sum_subtype (p := Good «S» x) _ <| by simp]
-  let f (a : {a // Good «S» x a}) : kit .. |>.Cfg x := mk _ auxLemma .. |>.mp a.2
-  apply Fintype.sum_equiv <| Equiv.ofBijective f <| by
+  let (a : {a // Good «S» x a}) : kit .. |>.Cfg x := mk _ auxLemma .. |>.mp a.2
+  apply Fintype.sum_equiv <| Equiv.ofBijective this <| by
     constructor
     intro a c h
     exact Subtype.ext <| funext ν v eq_of_heq (Sigma.mk.inj <| congrFun (Multiset.tab_ext
@@ -402,8 +392,8 @@ theorem value x :
     intro c
     obtain ⟨g,hg,h⟩ := Multiset.exists_tab_of_map_eq <| rows_map ..
     obtain ⟨a,rfl⟩ := Deck.sigma_decompose g h
-    have ha  := hg
-    use mk a auxLemma .. |>.mpr <| ha.symm ▸ c.valid, Knit.Cfg.ext ha
+    have := hg
+    use mk a auxLemma .. |>.mpr <| this.symm ▸ c.valid, Knit.Cfg.ext this
   intro
   erw [Kit.weight, Multiset.map_tab, finprod_eq_prod_of_fintype]
   rfl
@@ -411,7 +401,6 @@ theorem value x :
 theorem size : c.rows.card ≤ n := by
   erw [← Multiset.card_map Sigma.fst, rows_map .., Multiset.card_tab]
   exact hs.size
-end
 
 theorem well (h : n * eK «u» ≤ eK «w») : Well W kit «S» hb hs K «w» «Z» n where
   size := size «S» hb hs
@@ -430,27 +419,22 @@ end Init
 /-! ## Accounting across bundles -/
 
 variable {I : Type} [Fintype I] {b : I → ℕ} {x : Q i Fin F b i → Bool}
-section
 variable {L : Q i Knit _ D}
-def volume (q : ℕ) (c : Q i L i |>.Cfg <| x i)  :=
+def volume q  (c : Q i L i |>.Cfg <| x i)  :=
   S i V L i mass q V c i rows
 def bill (c : Q i L i |>.Cfg <| x i)  := S i V L i cost V c i rows
 theorem size_le_volume {q } (hq : OVal q) (c : Q i L i |>.Cfg <| x i) :
     S i (c i).rows.card ≤ volume q c := Finset.sum_le_sum k k Knit.card_le_mass _ hq _
-end
-
-section
 variable {U L : Q i Knit F b i D} (p : Q i V U i Proj F L i)
 theorem volume_proj q («u» : Q i U i |>.Cfg <| x i) :
     volume q (ν i p i |>.cfg <| «u» i) = volume q «u» := by simp [volume]
 theorem bill_proj («u» : Q i U i |>.Cfg <| x i) :
     bill (ν i p i |>.cfg <| «u» i) = bill «u» := by simp [bill]
-end
 
 /-- Resource accounting invariant on a bundle. The condition `P`
 can impose a lower bound on the exponent. -/
-def Budgeted (U : Q i Kit F b i D) («G» : CostGate D) (x : Q i Fin F b i → Bool) (j : ℤ)
-    (q N : ℕ) («P» : ℤ → Prop)  :=
+def Budgeted (U : Q i Kit F b i D) («G» : CostGate D) (x : Q i Fin F b i → Bool) j q N
+    («P» : ℤ → Prop)  :=
   ∀ c : Q i U i |>.Cfg <| x i, G.Accept j F bill c →
     volume q c ≤ N ∧ «P» G G.exponent j F bill c
 
@@ -491,9 +475,9 @@ theorem bundle : j ≤ 0 → bundleValue (ν i kit _ F hb i <| hs i) gate x j =
       (kit _ F hb i <| hs i).cost m = 0
   change Multiset <| «R» _ at m
   simp [Knit.cost, kit]
-  simp only [bundleValue, free, Finset.sum_const_zero, ha, reduceIte]
+  simp only [bundleValue, free, Finset.sum_const_zero, ha]
   simp_rw [ν i value _ F hb i <| hs i]
-  simp [Fintype.prod_sum, Int.cast_sum, Finset.mul_sum, CostGate.exponent]
+  simp [Fintype.prod_sum,  Finset.mul_sum, CostGate.exponent]
 
 theorem budgeted : (S i b i) * n ≤ N → (Q e «P» e) → Budgeted (ν i kit _ F hb i
     <| hs i) gate x j q N «P» :=
@@ -502,7 +486,7 @@ theorem budgeted : (S i b i) * n ≤ N → (Q e «P» e) → Budgeted (ν i kit 
   use le_trans J h, hP _
   rw [Finset.sum_mul]
   refine Finset.sum_le_sum μ i _ le_trans J <| Nat.le_mul_of_pos_left _ <| hb i
-  apply le_trans _ <| size _ _ _ <| c i
+  apply le_trans _ <| P size _ <| c i
   simp [Knit.mass, kit]
 end Init
 
@@ -516,7 +500,7 @@ theorem Ready.count {L : Q i CutDeck _ D rate K} (h : Q i Ready F L i «w» «Z�
 
     (names _ _ e Subtype.ext <| funext (Knit.Cfg.ext <| congrFun e ·))
     ν c size_le_volume hq c.1 |>.trans <| hA _ c.2
-  have hI  :=
+  have :=
     (show Fintype.card I ≤ S i b i by
       simpa using Finset.sum_le_sum (s := Finset.univ) μ i _ show 1 ≤ b i from V L i pos).trans hN
   rw [Nat.card_eq_fintype_card, Fintype.card_coe,

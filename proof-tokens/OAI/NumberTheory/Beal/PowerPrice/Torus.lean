@@ -5,13 +5,11 @@ open scoped PointwiseFamily
 noncomputable section
 namespace OAI.NumberTheory.Beal.PowerPrice
 open Real Finset
-open scoped BigOperators RealInnerProductSpace
-
-open Gauss
+  BigOperators RealInnerProductSpace
 variable {K A «X» «S» : Type} {ι : «S» → Type} [Field K] [Field A]
 def Rig.RMS [Q s Fintype <| ι s] [NumberField K] [Fintype «X»]
-    («R» : Rig A «X» ι) (e : K →+* A) (ρ : (K →+* ℂ) → Q s ι s → ℝ)  :=
-  ∃ «B» : (K →+* ℂ) → «S» → ℝ,
+    («R» : Rig A «X» ι) e  (ρ : (K →+* ℂ) → Q s ι s → ℝ)  :=
+  ∃ «B» : _ → «S» → ℝ,
     (∀ (σ : A →+* ℂ) s, S i exp M 2 W ρ F σ.comp e s i *
       𝔼 x, ‖σ <| R.coeff s i x‖ ^ 2 ≤ «B» F σ.comp e s) ∧
     Q s 𝔼 σ, «B» σ s ≤ 1
@@ -24,7 +22,7 @@ def charges (m : «S» → ℝ) α b ε s «k» :=
     charges m α b ε s 0 = 0 := by simp [charges]
 def signed (z : Var .. → ℂ) (d : Var .. → Bool) (j : Var «X» ι) :=
   if d j then -z j else z j
-def radius (ρ : Q s ι s → ℝ) (m : «S» → ℝ) (α b : ℝ)  :=
+def radius (ρ : Q s ι s → ℝ) m α b   :=
   extend «X» (μ s i α + ρ s i) <| charges m α b <| -b
 
 variable [ΣK s Fintype ι] («R» : Rig A «X» ι)
@@ -51,8 +49,8 @@ lemma entry [Fintype «S»] [Finite «X»] [Nonempty «X»] d x
 
 variable [Fintype (Var «X» ι → Bool)]
 
-lemma average [Fintype «X»] s {«B» } : OVal b → OVal m s → (S i exp M 2 G ρ s i * 𝔼 x, ‖σ
-    <| R.coeff s i x‖ ^ 2 ≤ «B») → 𝔼 d,𝔼 x,b * (m s * exp (-2*α)) / 2
+lemma average [Fintype «X»] s {«B» } : OVal b → OVal m s → S i exp M 2 G ρ s i * 𝔼 x, ‖σ
+    <| R.coeff s i x‖ ^ 2 ≤ «B» → 𝔼 d,𝔼 x,b * (m s * exp (-2*α)) / 2
         * ‖R.signal σ F sig G signed z d s x‖ ^ 2
       ≤ b * M cap F m s 2 «B» := by
   have auxLemma x s :
@@ -82,7 +80,7 @@ lemma average [Fintype «X»] s {«B» } : OVal b → OVal m s → (S i exp M 2 
   cases hd : d _ <;> simp [e, hd]
   simp [e, hv.ne h.symm]
   simp
-  simp only [Rig.signal, sig, signed, ite_mul, neg_mul]
+  simp  [Rig.signal, sig, signed, ite_mul]
   rw [auxLemma, mul_sum]
   apply sum_congr rfl
   intro i _
@@ -98,15 +96,12 @@ lemma average [Fintype «X»] s {«B» } : OVal b → OVal m s → (S i exp M 2 
     (mul_le_mul_of_nonneg_left h <| by positivity) hb.le
   field_simp
 end -- Single
-
-section
 variable («Q» : Q s ι s → ℝ)
 /-- Weights in the initial rig. -/
 def wt b s i := «Q» s i / b
 /-- How the weight numerators shift with the torus radii. -/
 def shift κ α (ρ : Q s ι s → ℝ) s i :=
   «Q» s i + κ * B α G ρ s i
-end
 
 /-- Construct admissible torus bounds for the cancellation product formula step. -/
 lemma arch_exists [NumberField K] [Fintype «S»] [Fintype «X»] [Nonempty «X»]
@@ -132,8 +127,8 @@ lemma arch_exists [NumberField K] [Fintype «S»] [Fintype «X»] [Nonempty «X�
   rw [hz']
   congr
   cases j <;>
-    simp only [radius, extend, wt, shift, charges, Sum.elim_inl, Sum.elim_inr,
-      Pi.zero_apply, sub_self, mul_zero, add_zero] <;>
+    simp  [radius, extend, wt, shift, charges, 
+      Pi.zero_apply] <;>
     field_simp <;> ring
   use μ d x S s b * (m s * exp (-2*α)) / 2 *
     ‖R.signal σ F sig G signed z d s x‖ ^ 2

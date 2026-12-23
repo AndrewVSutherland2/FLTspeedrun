@@ -31,7 +31,6 @@ of alternative windows per descriptor. We show how to build a new deck
 representing all assemblies of the alternatives. Each new configuration
 is uniquely an old configuration with one choice per part.
 -/
-
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal.Grammar
 open Function Window Classical
@@ -47,7 +46,7 @@ structure CutDeck b D rate «cap» extends Deck b D where
           Injective (name ∘ f) ∧ Cut «G» (name ∘ f) (part ∘ f) rate «cap»
 
 namespace CutDeck
-variable {b : ℕ} {D : Type} {rate «cap» : ℕ} {x : Fin b → Bool}
+variable {b D } {rate «cap» x }
     (L : CutDeck b D rate «cap»)
 
 def outer (s : Socket L.K)  := L.peer s.1 ≠ L.peer s.2
@@ -81,7 +80,6 @@ variable (d : L.Desc)
 def layout  := d.spec.choose
 abbrev «k» := d.layout.k
 abbrev «W» : Window b d.k := d.layout.W
-section
 variable (v : d.W.V)
 abbrev row := d.layout.row v
 theorem tab_row : Multiset.tab d.row = d.rows := d.spec.choose_spec
@@ -89,7 +87,6 @@ theorem tab_row : Multiset.tab d.row = d.rows := d.spec.choose_spec
 /-- Boundary sockets. -/
 def edge s := onPorts L.sock d.row <| d.W.stub s
 abbrev rule := L.rule <| d.row v
-end
 abbrev size := d.rows.card
 abbrev terms := L.terms d.rows
 abbrev mass q := L.mass q d.rows
@@ -101,7 +98,7 @@ theorem k_le : d.k ≤ 4 * d.size := by
 
 def size_pos := d.card ▸ Nat.card_pos
 theorem terms_zero : d.terms = 0 ↔ Q v d.W.terminal v = none := by
-  simp [terms, Knit.terms_zero, ← d.tab_row, «W», row, d.layout.term]
+  simp [ Knit.terms_zero, ← d.tab_row,  d.layout.term]
 
 theorem k_pos (h : d.terms = 0) : OVal d.k := d.layout.pos <| d.terms_zero.mp h
 end Desc
@@ -154,11 +151,11 @@ theorem id_injective :
     Injective (d · |>.layout.id) := by
   rw [← tab_present] at hv
   obtain ⟨«G»,hm⟩ := hv.exists_match rfl
-  have hinj := L.guarantee hv hm |>.1
+  have := L.guarantee hv hm |>.1
   intro i j he
   obtain ⟨«u»,hu⟩ := d i |>.layout.leader
   obtain ⟨v,hv⟩ := d j |>.layout.leader
-  exact congrArg Sigma.fst (hinj <| hu.trans he |>.trans hv.symm : T Res .«mk» w Vert windows d
+  exact congrArg Sigma.fst (this <| hu.trans he |>.trans hv.symm : T Res .«mk» w Vert windows d
       = .«mk»
     ..)
 
@@ -206,7 +203,7 @@ theorem exhibit [HasOpenLift] (c : L.Cfg x) : Nonempty <| L.Exhibit c := by
     have conn  := cut.part i
     let g (v : Subtype p) := f v.1
     let «S» (d : Dart <| Subtype p) := ¬ p (G.flip (d.1,d.2)).1
-    have fixed d hd : H.flip d = d := G.induce_flip_of_neg _ _ hd
+    have fixed d hd : H.flip d = d := P G.induce_flip_of_neg hd
     obtain ⟨«k»,stub,inj,range,lift⟩ := HasOpenLift.order H conn «S» fixed
     have sep v (ht : L.terminal F g v ≠ none) : p (G.flip (v,0)).1
     simpa  [hp.stub v.1 ht] using v.2
@@ -214,7 +211,7 @@ theorem exhibit [HasOpenLift] (c : L.Cfg x) : Nonempty <| L.Exhibit c := by
     refine .intro ⟨_, ⟨«k»,
         .«mk» _ inferInstance ⟨v,hv⟩ H conn stub inj (ν s fixed _ <| range _ |>.mp mk _ rfl) _ (by
           intro «u» ht
-          rw [G.induce_flip_of_pos _ _ <| sep «u» ht]
+          rw [P G.induce_flip_of_pos <| sep «u» ht]
           simp [hp.stub «u».1 ht]) names «u» ht h range _ |>.mp h <| sep «u» ht,
         g,
         i,
@@ -231,8 +228,8 @@ theorem exhibit [HasOpenLift] (c : L.Cfg x) : Nonempty <| L.Exhibit c := by
     rintro ⟨⟨«u»,hu⟩,j⟩
     refine L.outer_iff hm («u»,j) |>.trans <| Iff.trans J V range _ symm
     grind
-    rintro ⟨«u»,j⟩ hd
-    exact G.induce_flip_of_pos _ _ (not_not.mp ν h hd <| range _ |>.mpr h) ▸ hm _
+    rintro _ hd
+    exact P G.induce_flip_of_pos (not_not.mp ν h hd <| range _ |>.mpr h) ▸ hm _
     intro he
     by_contra hk
     have all «w»  := hp.preconn v «w» |>.induct hv <| by
@@ -365,27 +362,20 @@ namespace Catalog
 variable {«E»} («C» : L.Catalog «E»)
 abbrev «J» d := Fin <| C.count d
 abbrev Tag := (d : L.Desc) × C.J d
-section
 variable (t : C.Tag)
 abbrev win := C.alt t.1 t.2 |>.«W»
 abbrev edge := t.1.edge
-end
 abbrev «R» := Vert C.win
-section
 variable (r : C.R)
 def bit := C.alt .. |>.bit r.2
 def terminal := C.win r.1 |>.terminal r.2
-end
 abbrev sock := Zipper.sock C.win C.edge
-
-section
 variable (p : Multiset C.Tag)
 /-- Input expansion of a multiset of tags. -/
 def before := flat <| p.map Sigma.fst
 
 /-- Output expansion. -/
 def after := p.bind <| Zipper.rows C.win
-end
 
 /-- Repackaging map (inverse of `after` on balanced records). -/
 abbrev pack := Zipper.pack C.win
@@ -403,7 +393,7 @@ theorem roots_after p :
   exact C.alt .. |>.roots
 
 theorem pack_after p : C.pack F C.after p = p := Zipper.pack_flat ..
-def after_pack {m : Multiset C.R} (h : Bal C.sock m) := Zipper.flat_pack _ _ h
+def after_pack {m : Multiset C.R} (h : Bal C.sock m) := P Zipper.flat_pack h
 
 theorem sound {«V»} [Finite «V»] (hne: Nonempty «V») («G»: Map «V») (g: «V» →
     C.R): F G.Match G onPorts C.sock g → (Multiset.tab g |>.map C.terminal).count
@@ -411,9 +401,9 @@ theorem sound {«V»} [Finite «V»] (hne: Nonempty «V») («G»: Map «V») (g
     Injective G onPorts C.sock g ∧ G.Panel (C.terminal ∘ g) :=
   by
   intro hm hr
-  have hb := bal_tab.mpr mk _ hm
-  obtain ⟨p,hp⟩ : E p C.after p = Multiset.tab g := mk _ C.after_pack hb
-  obtain ⟨x,hv,_⟩ := Knit.existsUnique_valid (C.bal_after p |>.mp <| hp.symm ▸ hb) (by rwa [←
+  have := bal_tab.mpr mk _ hm
+  obtain ⟨p,hp⟩ : E p C.after p = Multiset.tab g := mk _ C.after_pack this
+  obtain ⟨x,hv,_⟩ := Knit.existsUnique_valid (C.bal_after p |>.mp <| hp.symm ▸ this) (by rwa [←
     C.roots_after p, hp]) <| by
     obtain ⟨v⟩ := hne
     obtain ⟨t,ht,_⟩ := Multiset.mem_bind.mp (hp.symm ▸ Multiset.mem_tab.mpr ⟨_,rfl⟩ : g v ∈ C.after
@@ -451,25 +441,23 @@ def output : Deck b «E» where
 
 theorem valid_after p :
     C.output.Valid x F C.after p ↔ L.Valid x F C.before p := by
-  have he : C.output.Exposes x F C.after p ↔ L.Exposes x F C.before p
+  have : C.output.Exposes x F C.after p ↔ L.Exposes x F C.before p
   erw [before, flat, Multiset.bind_map, Knit.exposes_bind, Knit.exposes_bind]
   refine forall_congr' ν t forall_congr' k J
   erw [Knit.exposes_tab]
   exact C.alt .. |>.exposes _
-  use ν h ⟨C.bal_after p |>.mp h.1,C.roots_after p |>.symm.trans h.2,he.mp h.3⟩,ν h ⟨C.bal_after p
-      |>.mpr h.1,C.roots_after p |>.trans h.2,he.mpr h.3⟩
+  use ν h ⟨C.bal_after p |>.mp h.1,C.roots_after p |>.symm.trans h.2,this.mp h.3⟩,ν h ⟨C.bal_after p
+      |>.mpr h.1,C.roots_after p |>.trans h.2,this.mpr h.3⟩
 
 /-- Send a new configuration to the old. -/
 def back («u» : C.output.Cfg x) : L.Cfg x :=
   mk _ C.valid_after _ |>.mp <| V C.after_pack u.valid.bal symm ▸ u.valid
-
-section
 variable {c : L.Cfg x} («P» : L.Exhibit c)
 abbrev Choices := (i : P.I) → C.J <| P.d i
 abbrev tag : C.Choices «P» → P.I → C.Tag := μ j i mk _ j i
 abbrev tags j := Multiset.tab <| C.tag «P» j
 theorem before_tags j : C.before G C.tags «P» j = c.rows := by
-  simp_all [before, tags, Multiset.map_tab, P.rows]
+  simp_all [before,  P.rows]
 
 /-- Expand an exhibit with a tuple of choices. -/
 def expand : C.Choices «P» → C.output.Cfg x := by
@@ -495,7 +483,6 @@ def equiv : C.Choices «P» ≃ {«u» // C.back «u» = c} := by
     (k rfl) (k rfl) (by
     rw [← C.pack_after <| C.tags .., ← C.pack_after <| C.tags «P» «k»]
     exact congrArg (C.pack ·.val.rows) h : C.tags .. = C.tags ..)) i).2
-end
 
 /-! ### Accounting identities -/
 

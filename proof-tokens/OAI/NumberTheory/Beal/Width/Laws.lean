@@ -1,9 +1,9 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Beal.Rate
-noncomputable section
+
 open NumberField Filter
-open scoped Kronecker
+  Kronecker
 namespace OAI.NumberTheory.Beal
 open Cone WindowPrice
 def Packet.slice {K } [Field K] {q A L } («P» : Packet K q <| A × L)
@@ -53,11 +53,11 @@ structure Good (c : Cost K) (g : Rate) (D : ℕ) ε  where
       s top (htop : top ≤ g.r 500000)
       (h : A → ℝ) : (Q a h a ≤ g.r 500000) → let «P» := F.packet n
     let P' := F.packet ν a n a + 1
-    let H := g.r 500000
+    let := g.r 500000
     c (P.markers s top + P.taps «B» h) +
         F.angle.ω * F.q * Fintype.card A *
-          (H * 2 * Module.finrank ℚ K * Real.log D - g.r (-10000)) ≤
-      c (P'.markers s top + P'.taps «B» h + P'.taps «B» (k H) (D^2))
+          (this * 2 * Module.finrank ℚ K * Real.log D - g.r (-10000)) ≤
+      c (P'.markers s top + P'.taps «B» h + P'.taps «B» (k this) (D^2))
 end Family
 
 /-- API required of cold prices on tests. -/

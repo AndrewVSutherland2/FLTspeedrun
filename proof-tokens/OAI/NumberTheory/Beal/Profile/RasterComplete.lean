@@ -2,11 +2,10 @@
 import OAI.NumberTheory.Beal.Profile.RasterDensity
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel.G
-open Cone Profile ProbeCalculus MeasureTheory Filter Set
-open scoped Topology ENNReal
+open Cone Profile ProbeCalculus  Filter 
 variable {«B»} [Field «B»] [CharZero «B»] {«p»}
   {L : LocalModel «B» «p»} {I «J» «S»}
-  {a h «k» t : ℝ} {f g : ℝ → ℝ} {c}
+  {a h «k»  : ℝ} {f g : ℝ → ℝ} {c}
   {«P» «R» : L.Screen I «S»}
 local notation "p" => Asymptotic.const (U «B»)
 local notation "K" => L.μShape I «S» 1
@@ -52,19 +51,19 @@ lemma defect (hg : Completion a g «R») : P.defect «R» = p W cost K f g := by
   let d := ε / 4
   have hd : OVal d
   positivity
-  have he : d + d + d + d = ε
+  have : d + d + d + d = ε
   grind
   obtain ⟨f', P', cf, ff, ff', pf, pf'⟩ := hf.step d hd
   obtain ⟨g', R', cg, gg, gg', pg, pg'⟩ := hg.step d hd
-  have cc {x y x' y' } (hx : Radial a x) (hy : Radial a y)
-      (hx' : Radial a x') (hy' : Radial a y') (h₁ : cost K x x' ≤ d) (h₂ : cost K y' y ≤ d) :
+  have cc {x y x' y' } hx hy 
+      (hx' : Radial a x') (hy' : Radial a y') h₁  (h₂ : cost K y' y ≤ d) :
       p W cost K x y ≤ p d + (p W cost K x' y' + p d)
   rw [← map_add, ← map_add, Asymptotic.const_le]
   exact cost_triangle K hx hx' hy |>.trans <| add_le_add h₁
     <| cost_triangle K hx' hy' hy |>.trans <| by simp_all
-  have hm := cf.defect cg
-  have lo := cc hf.radial hg.radial cf.radial cg.radial ff gg'
-  have hi := cc cf.radial cg.radial hf.radial hg.radial ff' gg
+  have := cf.defect cg
+  have := cc hf.radial hg.radial cf.radial cg.radial ff gg'
+  have := cc cf.radial cg.radial hf.radial hg.radial ff' gg
   have pc (x y z «w» : L.Screen I «S») := Probe.defect_triangle x y «w» |>.trans
     <| add_le_add le_rfl <| Probe.defect_triangle y z «w»
   have := pc «P» P' R' «R»
@@ -83,8 +82,8 @@ lemma res (h : «J» ≤ I) : Completion a f <| P.res «J» := by
   exact ⟨_, _, cg.res h,
     (cost_mono_measure _ hf.radial cg.radial <| μShape_mono h).trans h₁,
     (cost_mono_measure _ cg.radial hf.radial <| μShape_mono h).trans h₂,
-    Probe.defect_res_le _ _ h |>.trans h₃,
-    Probe.defect_res_le _ _ h |>.trans h₄⟩
+    P Probe.defect_res_le h |>.trans h₃,
+    P Probe.defect_res_le h |>.trans h₄⟩
 
 lemma pull (hh : a ≤ h) (hc : Score L c «k») :
     Completion h W bend h «k» f <| P.pull F up h <| sc L «S» c := by
@@ -94,8 +93,8 @@ lemma pull (hh : a ≤ h) (hc : Score L c «k») :
   exact ⟨_, _, cg.pull hh hc,
     cost_bend_le _ hf.radial cg.radial hh hc.nonneg |>.trans h₁,
     cost_bend_le _ cg.radial hf.radial hh hc.nonneg |>.trans h₂,
-    Probe.defect_pull_le _ _ _ _ |>.trans h₃,
-    Probe.defect_pull_le _ _ _ _ |>.trans h₄⟩
+    P P Probe.defect_pull_le |>.trans h₃,
+    P P Probe.defect_pull_le |>.trans h₄⟩
 
 lemma shift t :
     Completion B a t (f · + t) <| P.shift <| up t := by
@@ -105,8 +104,9 @@ lemma shift t :
   refine ⟨_, _, cg.shift t, J, J, J⟩
   simp_all [cost_shift]
   simp_all [cost_shift]
-  simp_all [Probe.Close, Probe.defect_shift]
-end OAI.NumberTheory.Beal.LocalModel.G.Completion
+  simp_all [Probe.Close]
+end Completion
+end OAI.NumberTheory.Beal.LocalModel.G
 
 namespace OAI.NumberTheory.Beal.LocalModel
 open Cone Profile ProbeCalculus «G»

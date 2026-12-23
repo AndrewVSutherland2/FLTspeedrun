@@ -20,7 +20,7 @@ theorem normal_matrix_apply N l α β :
       F creationField N F annihilationField N
       l α β = mixedNormal l α.val β.val := by
   have auxLemma {N } («S» : FockState N) (g : ℕ → LaurentPolynomial ℤ) :
-    (∑ r : Fin N, if r.val ∈ S.val then g r.val else 0) = ∑ r ∈ S.val, g r
+    (∑ r : Fin N, if r.val ∈ S.val then g r.val else 0) = fee r  S.val g r
   rw [Fin.sum_univ_eq_sum_range ν r if r ∈ S.val then g r else 0, ← Finset.sum_filter]
   congr
   exact Finset.filter_mem_eq_inter.trans <| inter_eq_right.mpr <| mem_powerset.mp S.property
@@ -31,10 +31,9 @@ theorem normal_matrix_apply N l α β :
   induction l generalizing α β with
   | nil => simp only [normal, mixedNormal, Matrix.one_apply, Subtype.ext_iff]
   | cons f l ih =>
-    simp only [normal, mixedNormal, Finset.sum_mul, Finset.mul_sum,
-      smul_mul_assoc, mul_smul_comm,
-      Matrix.add_apply, Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul,
-      creation_mul_apply, mul_annihilation_apply, mul_ite, mul_zero, ih, FockState.erase]
+    simp  [normal, mixedNormal, Finset.sum_mul, Finset.mul_sum,
+       Matrix.sum_apply,
+      creation_mul_apply, mul_annihilation_apply, ih, FockState.erase]
     rw [← auxLemma α, ← auxLemma β]
     simp [mul_left_comm, mul_comm]
 
@@ -42,7 +41,7 @@ theorem normal_matrix_apply N l α β :
 def fieldWord : Bool → State → List FieldLabel := μ side I I.sort .. |>.map <| Prod.mk side
 
 /-- The matrix of a normal block in the cutoff Fock space. -/
-def fieldMatrix N (side : Bool) (I : State)  :=
+def fieldMatrix N side I   :=
   normal F LaurentPolynomial ℤ F creationField N F annihilationField N <| fieldWord side I
 
 -- Fermion/WickCommutator
@@ -63,7 +62,7 @@ The signs from moving past fields of the left block total a triangular number.
 
 variable {α «k» : Type*} [CommRing «k»]
 /-- Scalar contribution of the Wick matchings with no unmatched fields. -/
-def fullContractions (κ : α → α → «k») (l r : List α)  :=
+def fullContractions (κ : α → α → «k») l r   :=
   ∑ p : Matching l r, if p.residual.isEmpty then p.weight κ else 0
 
 theorem fullContractions_step κ {n } (l r : Fin u n → α) :
@@ -78,7 +77,7 @@ theorem fullContractions_step κ {n } (l r : Fin u n → α) :
   unfold fullContractions
   change ∑ p : Matching .. ⊕ Σ j : Fin r.length, Matching .., _ = _
   rw [Fintype.sum_sum_type, Fintype.sum_sigma]
-  simp [Matching.residual, Matching.weight, Finset.mul_sum, mul_ite]
+  simp [Matching.residual, Matching.weight, Finset.mul_sum]
   rw [List.ofFn_succ , auxLemma]
   apply w Fintype.sum_equiv finCongr List.length_ofFn
   intro j
@@ -130,8 +129,8 @@ theorem fullContractions_eq_det κ n (l r : Fin n → α) :
 /-- The two truncated product expansions at a fixed equal-energy pair of
 states. The states are held fixed while the occupied-mode cutoff goes to infinity. -/
 def LaurentCrossingIdentity  :=
-  ∀ (i j a b: State),i.Nonempty → i.card = j.card → weight a = weight b → Q s tail N atTop ∀
-      (α β: FockState N),α.val = a → β.val = b →
+  ∀ i j a b: State,i.Nonempty → i.card = j.card → weight a = weight b → Q s tail N atTop ∀
+      α β: FockState N,α.val = a → β.val = b →
       (C 1 F «T» 1 ^ order F weight i F weight j *
         ((fieldMatrix N false i * fieldMatrix N true j) α β -
           (-1)^ M i.card j.card *
@@ -143,11 +142,11 @@ matchings. The surviving full matchings contribute their signed Pascal
 determinant times the identity in the input and output states. -/
 theorem laurentCrossingIdentity : LaurentCrossingIdentity := by
   have auxLemma' i b : wordWeight G fieldWord b i = weight i
-  simp  [wordWeight, fieldWord, List.map_map]
+  simp  [wordWeight, fieldWord]
   change X Multiset.map _ (i.sort _ : Multiset ℕ) sum = _
   simp
   rfl
-  have auxLemma (I «J» : Finset ℕ) : J.card = I.card → fullContractions
+  have auxLemma I «J»  : J.card = I.card → fullContractions
     (μ f g kernelNumerator f.2 g.2)
       G fieldWord false I G fieldWord true «J» = pairing I «J»
   have auxLemma («S» : Finset ℕ) {n } (h : S.card = n) :
@@ -156,15 +155,15 @@ theorem laurentCrossingIdentity : LaurentCrossingIdentity := by
   intro h
   rw [fieldWord, fieldWord, auxLemma .., auxLemma ..,
     List.map_ofFn, List.map_ofFn, fullContractions_eq_det]
-  let A  :=
+  let :=
     Matrix.of μ i j (I.orderEmbOfFin rfl i + J.orderEmbOfFin h j |>.choose
       <| I.orderEmbOfFin rfl i : ℤ)
   let v i  := (-1) ^ I.orderEmbOfFin rfl i
-  change _ * (Matrix.of μ i j v i * A ..).det = _
+  change _ * (Matrix.of μ i j v i * this ..).det = _
   rw [Matrix.det_mul_column, pairing, stateMinor, dite_eq_left h, pairingSign, pow_add,
     Finset.prod_pow_eq_pow_sum, (by
     conv_rhs => rw [← I.map_orderEmbOfFin_univ rfl]
-    rw [Finset.sum_map]; rfl : S i I.orderEmbOfFin rfl i = ∑ i ∈ I, i), mul_assoc]
+    rw [Finset.sum_map]; rfl : S i I.orderEmbOfFin rfl i = fee i  I i), mul_assoc]
   intro i j a b hi hij _ s
   have htag x c : Local f G fieldWord c x f.1 = c
   intro f hf
@@ -180,14 +179,13 @@ theorem laurentCrossingIdentity : LaurentCrossingIdentity := by
     let l := fieldWord false i
     let r := fieldWord true j
     let n := normal F LaurentPolynomial ℤ F creationField N <| annihilationField N
-    have h := congrArg (· α β) <| wickSum_reverse _ _ _
+    have h := congrArg (· α β) <| P wickSum_reverse _
       F annihilationField_creationField N F creationField_anticommute N l r
-    simp only [Matrix.smul_apply, smul_eq_mul, show l.length = i.card by simp [l, fieldWord],
+    simp  [ show l.length = i.card by simp [l, fieldWord],
       show r.length = j.card by simp [r, fieldWord]] at h
     change (n l * n r) α β - _ * (n r * n l) α β = _
     rw [← h, finite_normal_mul_normal ..]
-    simp only [wickSum, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
-       Finset.sum_sub_distrib, normal_matrix_apply, sub_mul, n, l, r] : (fieldMatrix N false i
+    simp  [wickSum, Matrix.sum_apply,  normal_matrix_apply, sub_mul, l, r] : (fieldMatrix N false i
            * fieldMatrix N true j) α β -
         (-1) ^ M i.card j.card *
           (fieldMatrix N true j * fieldMatrix N false i) α β =
@@ -195,8 +193,8 @@ theorem laurentCrossingIdentity : LaurentCrossingIdentity := by
         (p.weight F contractionPolynomial N - p.weight μ x y -contractionPolynomial N y x) *
           mixedNormal p.residual α.val β.val), ← auxLemma i j hij.symm]
   simp only [ha, hb, fullContractions, Finset.sum_mul, Finset.mul_sum, sub_mul, mul_sub,
-    AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_sub,
-      Finsupp.finsetSum_apply, Finsupp.sub_apply]
+    AddMonoidAlgebra.coeff_sum, 
+      Finsupp.finsetSum_apply]
   exact Finset.sum_congr rfl μ p _ hN p
 
 -- Fermion/FermionProduct
@@ -212,12 +210,12 @@ theorem coeff_field_pair {N } i j α β γ δ (L : ℕ) «w» : T F weight α.va
   rw [(by
     ext
     rw [fieldMatrix,normal_matrix_apply,fieldWord,mixedNormal_coeff,← single_eq_C]
-    simp [fieldExponent,-single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
+    simp [fieldExponent,-single_eq_C_mul_T, 
        Finsupp.single_apply, eq_comm] : fieldMatrix .. =
       «C» W amplitude Res i.sort α.val β.val), ← single_eq_C,
-        AddMonoidAlgebra.coeff_single_mul_apply, neg_zero, zero_add,
+        AddMonoidAlgebra.coeff_single_mul_apply, 
     fieldMatrix, normal_matrix_apply, fieldWord, mixedNormal_coeff, listWeight_sort]
-  simp  [fieldExponent, ite_true, blockMode]
+  simp  [fieldExponent,  blockMode]
   first | rfl | omega
 
 -- Fermion/FermionExtract
@@ -227,10 +225,10 @@ theorem coeff_field_pair {N } i j α β γ δ (L : ℕ) «w» : T F weight α.va
 two-mode coefficient identity at all weights. Different weights give zero
 by homogeneity in each multiplication order. -/
 theorem truncatedIdentity_of_laurent : LaurentCrossingIdentity → TruncatedIdentity := by
-  have auxLemma' (a : State) : tail N atTop a ∈ V range N powerset
+  have auxLemma' a  : tail N atTop a ∈ V range N powerset
   filter_upwards [eventually_ge_atTop _] with N hN
   exact mem_powerset.mpr μ i hi mem_range.mpr <| mode_lt_weight hi |>.trans_le hN
-  have auxLemma {N } i j (hi : i.Nonempty)
+  have auxLemma {N } i j hi 
     (hij : i.card = j.card) α β (hαβ : weight α.val = weight β.val) s :
     (C 1 F «T» 1 ^ order F weight i F weight j *
         ((fieldMatrix N false i * fieldMatrix N true j) α β -
@@ -239,15 +237,15 @@ theorem truncatedIdentity_of_laurent : LaurentCrossingIdentity → TruncatedIden
       truncatedRhs i j α.val β.val s N
   have auxLemma n p «w» :
     ((-1 : LaurentPolynomial ℤ)^n * p).coeff «w» = (-1)^n * p.coeff «w»
-  rw [show (-1)^n = «C» ((-1)^n) by simp,
+  rw [show _^n = «C» ((-1)^n) by simp,
     ← single_eq_C, AddMonoidAlgebra.coeff_single_mul_apply]
   simp
   rw [coeff_clear_pow_multiplier]
   apply sum_congr rfl
   intro a _
   congr
-  simp only [AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, auxLemma, Matrix.mul_apply,
-    AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  simp  [ auxLemma, Matrix.mul_apply,
+    AddMonoidAlgebra.coeff_sum]
   let L := order F weight i <| weight j
   have hL := two_mul_order_add hi hij
   let localVal := -s-1-L+a

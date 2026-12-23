@@ -1,6 +1,6 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.Profile
 /-- A positively graded additive group functor whose elements have
 unrestricted coordinates over every ring. -/

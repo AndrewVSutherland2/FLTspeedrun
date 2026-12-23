@@ -1,15 +1,14 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.SaturationWorld
-noncomputable section
+
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
-open scoped Classical
 variable {ι «u»} {L : Series «u»}
   {«X» Y «Z» : ι → Type}
   {A : Q i Env F «X» i} {«B» : Q i Env F Y i}
   {«C» : ι → Type} [Q i Finite F «C» i] [Q i Nonempty F «C» i]
-variable {I «J»}
-  {«W» : World L} {a b : Plane} {s t}
+  {I «J»}
+  {«W» : World L} {a b s t}
   {x x' : W.Val «X»} {y : W.Val Y}
 open Saturation
 namespace World
@@ -38,7 +37,7 @@ theorem Local.map (hx : W.Local A x) {f : Q i «X» i → Y i}
 
 theorem local_prod {z } :
     W.Local (ν i A i |>.prod <| «B» i) z ↔
-      W.Local A (μ i «w» z i «w» |>.1) ∧ W.Local «B» μ i «w» z i «w» |>.2 := by
+      W.Local A μ i «w» z i «w» |>.1 ∧ W.Local «B» μ i «w» z i «w» |>.2 := by
   constructor
   exact ν h ⟨h.map <| .of_forall k Env.local_fst,
                    h.map <| .of_forall k Env.local_snd⟩
@@ -56,7 +55,7 @@ theorem local_pi {κ } [Finite κ] {«X» : κ → ι → Type}
       (h · |>.2) |>.mono μ _ hc eventually_all.mpr hc |>.mono fun _ hi _ _ _ r j => hi j r
 
 theorem local_atom : W.Local (ν i Env.atom I _) x ↔ W.Typed I x := by
-  simp [«Local», Typed, Known, Ctx.Local, Ctx.Typed]
+  simp [«Local»,  Known, Ctx.Local, Ctx.Typed]
 
 theorem Typed.mono : W.Typed I x → I ≤ «J» → W.Typed «J» x :=
   μ hx h mk hx.1 hx.2.mono μ _ hc hc.mono μ _ hi hi.mono h
@@ -71,8 +70,8 @@ theorem Known.of_factors (h : tail i «u» R «w» v x i «w» = x i v → y i �
     W.Known «k» y := by
   use hx.1.of_factors h, hx.2.mono μ _ hc J
   cases «k»
-  exact hc.and h |>.mono fun _ hi _ _ r => hi.2 _ _ <| hi.1 r
-  exact Ctx.At.of_factors hc <| h.mono fun _ hi _ _ => hi _ _
+  exact hc.and h |>.mono fun _ hi _ _ r => P hi.2 <| hi.1 r
+  exact Ctx.At.of_factors hc <| h.mono fun _ hi _ _ => P hi
 
 theorem Known.congr (h : tail i «u» x i = x' i) : W.Known «k» x' :=
   hx.of_factors <| h.mono μ i hi by rw [hi]; simp
@@ -109,7 +108,7 @@ theorem Known.mul [Q i Mul <| «X» i] : W.Known «k» x → W.Known «k» x' �
   μ hx hx' hx.map₂ hx' _
 theorem shiftSeq_local : V W.shiftSeq s «Local» A x ↔ W.Local A x := Iff.rfl
 section
-variable («W» : World L)
+variable («W» )
 @[simp] theorem shiftSeq_zero : W.shiftSeq 0 = «W» := by simp [shiftSeq]
 @[simp] theorem shift_zero : W.shift 0 = «W» := W.shiftSeq_zero
 theorem shiftSeq_shiftSeq s t :
@@ -123,7 +122,7 @@ end
 /-! ### Transport between charts -/
 
 theorem assigns_iff : W.Assigns A x ↔ W.Local A x ∧ W.At 0 x := by
-  simp only [Assigns, «Local», At, AtSeq, Known, Sum.elim_inr, Ctx.Assigns]
+  simp only [Assigns, «Local»,  Known, Ctx.Assigns]
   rw [eventually_and, and_and_and_comm, and_self]; rfl
 
 section
@@ -216,7 +215,7 @@ end
 /-! ### Assignments and temperature -/
 
 section
-variable («W» : World L)
+variable («W» )
 theorem shiftSeq_ctx s c :
     V W.shiftSeq s ctx c = V W.ctx c shift s := Ctx.shift_shift .. |>.symm
 theorem at_const a (f : Q i «X» i) : W.At a μ i _ f i :=
@@ -249,7 +248,7 @@ theorem Assigns.map (hx : W.Assigns A x) {f : Q i «X» i → Y i}
 
 theorem assigns_prod {z } :
     W.Assigns (ν i A i |>.prod <| «B» i) z ↔
-      W.Assigns A (μ i «w» z i «w» |>.1) ∧ W.Assigns «B» μ i «w» z i «w» |>.2 := by
+      W.Assigns A μ i «w» z i «w» |>.1 ∧ W.Assigns «B» μ i «w» z i «w» |>.2 := by
   constructor
   exact ν h ⟨h.map <| .of_forall k Env.local_fst,
                    h.map <| .of_forall k Env.local_snd⟩
@@ -263,7 +262,7 @@ theorem assigns_pi {κ } [Finite κ] {«X» : κ → ι → Type}
   simp only [local_pi, known_pi, forall_and]
 
 theorem shiftSeq_atSeq : V W.shiftSeq t AtSeq s x ↔ W.AtSeq C s t x := by
-  simp  [AtSeq, Known, Sum.elim_inr]
+  simp  [ Known]
   simp_rw [shiftSeq_ctx, Ctx.at_shift]
   rfl
 
@@ -288,25 +287,21 @@ theorem Adm.exists_at : W.Adm x → ∃ t : ι → ℝ, W.AtSeq (up <| t ·) x :
   exact X lift_at hc w ht.map c.eval x congr <| r.mono k funext
 
 /-! ### Supply and witnesses -/
-
-section
-variable {b b' : Q i Body F L.lab i F «X» i}
+variable {b  : Q i Body F L.lab i F «X» i}
 theorem free_comap {f : Q i Y i → «X» i} :
     W.Free (ν i b i |>.comap <| f i) y ↔
       W.Adm y ∧ W.Free b μ i «w» f i <| y i «w» := by
-  simp only [Free, Body.comap_comap, Function.comp_def]
+  simp only [Free, Body.comap_comap]
   use ν h receipt h.1 F h.1.map f h.2, ν h mk h.1 h.2.2
 
 theorem free_sum {κ : Type} [Fintype κ] {b : κ → Q i Body ..} :
     W.Free (S j b j ·) x ↔ W.Adm x ∧ Q j W.Free F b j x := by
   simp only [Free, Body.comap_sum, Ctx.free_sum, Finset.mem_univ, forall_true_left, eventually_all]
   use ν h ⟨h.1, (⟨h.1,h.2 ·⟩)⟩, ν h ⟨h.1, (h.2 · |>.2)⟩
-end
 
 variable [Q i Finite F «X» i] [Q i AddCommGroup F «X» i]
-variable [Q i Finite F Y i] [Q i AddCommGroup F Y i]
-variable {«P» «Q»}
-section
+  [Q i Finite F Y i] [Q i AddCommGroup F Y i]
+  {«P» «Q»}
 variable (h : W.Supplies «P» x)
 include h in
 theorem Supplies.congr (he : tail i «u» x i = x' i) : W.Supplies «P» x' :=
@@ -330,7 +325,7 @@ theorem supplies_shift : V W.shiftSeq s Supplies F P.shift s x ↔ W.Supplies «
   rfl
 
 theorem supplies_tap : W.Supplies F Raw.tap s x ↔ W.AtSeq s x := by
-  simp [Supplies, AtSeq, Known, Ctx.supplies_tap]
+  simp [Supplies,  Known, Ctx.supplies_tap]
 
 theorem supplies_prod :
     W.Supplies F P.prod «Q» (μ i «w» (x i «w», y i «w»)) ↔
@@ -345,7 +340,6 @@ include h in
 theorem Supplies.eval {c } : W.root ≤ c → c.Recovers x → V W.ctx c Supplies «P»
     F c.eval x :=
   μ hc r lift_supplies hc |>.mp <| h.congr <| r.mono μ _ hi funext hi |>.symm
-end
 
 /-- Saturation: supply is equivalent to occurrence, with an actual seed value as witness. -/
 theorem supplies_iff :
@@ -355,23 +349,23 @@ theorem supplies_iff :
   intro h
   obtain ⟨c,hc,r⟩ := W.eventually_root_le.and h.1 |>.exists
   -- Attach in the original coordinate frame.
-  let P' := P.shift <| -W.offset
-  obtain ⟨p,hp,hmap⟩ := exists_att  P' _ <| ctx_supplies.mp <| h.eval hc r
-  let d : Chart L := .«mk» _ G c.ctx.att P' F c.eval x p
-  have hd : W.root ≤ d := hc.trans hp
+  let := P.shift <| -W.offset
+  obtain ⟨p,hp,hmap⟩ := exists_att  this _ <| ctx_supplies.mp <| h.eval hc r
+  let d : Chart L := .«mk» _ G c.ctx.att this F c.eval x p
+  have : W.root ≤ d := hc.trans hp
   let x' : Q i d.C i → «X» i := μ i t c.eval x i t.1
   obtain ⟨y,hy,hf⟩ := (by
     rw [← Ctx.occurs_shift , ctx, Ctx.shift_shift, add_neg_cancel, Ctx.shift_zero]
     exact c.ctx.occurs_att .. : W.ctx d |>.Occurs «P» x')
-  use d.lift y, lift_local hd hy, h.1.pair <| lift_adm hd y, eventually_ge hd |>.mono μ z hz J
+  use d.lift y, lift_local this hy, h.1.pair <| lift_adm this y, eventually_ge this |>.mono μ z hz J
   obtain ⟨g⟩ := transition hz
   apply V hf.ext F g.ext.shift W.offset congr
   filter_upwards [(r.mono μ _ hi funext (X congrArg _ Res hmap trans
       <| hi ·): tail i «u» d.lift x' i = x i)] with i hi
-  simp  [Body.comap_comap, Function.comp_def]
+  simp  
   apply congrArg _
   funext
-  simp  [Chart.eval, ← hi, Chart.lift, ← g.map, Chart.map_sectionMap]
+  simp  [Chart.eval, ← hi, Chart.lift, ← g.map]
   rintro ⟨y,hy,hf⟩
   use hf.1.map k Prod.fst, hy.2.and hf.2 |>.mono μ _ hc Ctx.Occurs.supplies receipt _ hc.1 hc.2
 
@@ -381,9 +375,9 @@ theorem supplies_pi {κ } [Fintype κ] {«X» : κ → ι → Type}
     W.Supplies F Raw.pi «P» x ↔ Q j W.Supplies F «P» j μ i «w» x i «w» j := by
   simp_rw [supplies_iff]
   constructor
-  exact fun ⟨y, hy, hf⟩ j => receipt _ G local_pi.mp hy j (free_comap.mp <| free_sum.mp hf |>.2 j).2
+  exact μ ⟨y, hy, hf⟩ j  receipt _ G local_pi.mp hy j (free_comap.mp <| free_sum.mp hf |>.2 j).2
   intro h
   choose y hy hf using h
   have had := adm_pi (x := x).mpr ν j (hf j).1.map k Prod.fst
-  have hloc  := local_pi.mpr hy
-  exact ⟨_, hloc, free_sum.mpr ⟨had.pair hloc.1, (free_comap.mpr ⟨had.pair hloc.1, hf ·⟩)⟩⟩
+  have := local_pi.mpr hy
+  exact ⟨_, this, free_sum.mpr ⟨had.pair this.1, (free_comap.mpr ⟨had.pair this.1, hf ·⟩)⟩⟩

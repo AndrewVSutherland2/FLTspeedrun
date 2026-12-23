@@ -1,10 +1,12 @@
 -- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.SectorTap.Tile
 
+
+
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Cone Filter NumberField
 variable {ι} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
-variable {K} [Field K]
+  {K} [Field K]
   {c : Cut} {d : ℝ}
 namespace World
 -- Decode in a shadowed setting: x is the signal, y the box variable.
@@ -48,7 +50,7 @@ theorem mask_ub_any d ε : OVal ε → E s s.Finite ∧
   intro ι «u» L «G» _ _ φ hi H _ _ ψ
   obtain ⟨Y,_,_,«B»,e,p,«k»,hs⟩ := exists_cast
     L b le_rfl G le_max_right d 0 hR hℓ
-    (hf.post fun x (_ : Unit) => x) G Function.const _ hR G Function.const _ le_rfl μ x _ hx x
+    (hf.post μ x (_ : Unit)  x) G Function.const _ hR G Function.const _ le_rfl μ x _ hx x
   refine (k.ub_of_le names «W» z hz J).weaken <| Asymptotic.const_le.mpr
     <| by rw [mul_comm]; exact (le_div_iff₀ <| by norm_num).mp hsmall
   rw [World.sees_read <| by exact .of_forall k hf.post _,

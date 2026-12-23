@@ -4,9 +4,9 @@ import OAI.NumberTheory.Beal.JetBounds.Aligned
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open Filter MeasureTheory Spectral Profile
-def density (f : Flag) («u» : ℝ)  := min f.w <| min C cap M 2 f.c «u» f.w <| f.d / «u»
+def density (f : Flag) «u»   := min f.w <| min C cap M 2 f.c «u» f.w <| f.d / «u»
 
-variable {p : Nat.Primes} {D : Band}
+variable {p D }
 structure Design (b : Budget p) D (f : Flag) A U «Z» H «B» where
   /-- Hot profile. -/
   g : Strip b
@@ -30,7 +30,7 @@ structure Design (b : Budget p) D (f : Flag) A U «Z» H «B» where
     2*C U A*D.len + 2*«Z» * D.width - f.psi D
 
 namespace Strip
-open scoped Classical
+open  Classical
 variable {b : Budget p} {g h : Strip b} {t : ℝ}
 theorem On.le (hg : g.On D) (hle : Local r D g r ≤ h r) : g ≤ h :=
   ν r if hr : r ∈ D then hle r hr else V hg hr trans_le <| h.nonneg _
@@ -60,10 +60,10 @@ theorem exists_band φ : Measurable φ → (Local r D Z φ r) → (Local r D r *
     Strip b, g.On D ∧ Local r D g r = φ r :=
   by
   intro hm hn he
-  let x := (D : Set ℝ).indicator φ
-  have inD {r} hr : x r = φ r := Set.indicator_of_mem hr _
-  have outD {r} hr : x r = 0 := Set.indicator_of_notMem hr _
-  use ⟨x, J, J, ν hr outD ν hd D.mem_pos hd |>.not_ge hr⟩, k outD, k inD
+  let := (D : Set ℝ).indicator φ
+  have inD {r} hr : this r = φ r := Set.indicator_of_mem hr _
+  have outD {r} hr : this r = 0 := Set.indicator_of_notMem hr _
+  use ⟨this, J, J, ν hr outD ν hd D.mem_pos hd |>.not_ge hr⟩, k outD, k inD
   refine D.isBand.window F hm.indicator D.measurableSet (k k outD)
     (μ r hr hn r hr |>.trans_eq V inD hr symm) cap b.energy D.lo J
   intro r hr
@@ -93,8 +93,8 @@ for, it contributes exactly the spectral gain density plus a shift. -/
 theorem optimum {a «w» c d z : ℝ} : Z «w» → «w»/2 ≤ a → Z c → Z z → Z z+d → let l := a - «w»/2
     let h := a + «w»/2
     let «u» := max l <| h-c
-    let v := «u» + z + min «w» G min C M 2 c  «w» d
-    Z v ∧ v ≤ h + z ∧ v ≤ l + B z c ∧ v ≤ «u» + B z d := by
+    let := «u» + z + min «w» G min C M 2 c  «w» d
+    Z this ∧ this ≤ h + z ∧ this ≤ l + B z c ∧ this ≤ «u» + B z d := by
   -- With each linear bound exposed this is linear arithmetic.
   grind
 
@@ -158,7 +158,7 @@ theorem eventually p D f
     (μ _ hr pos.trans <| peak hr) k k le_rfl
   let first r := hi + «Z»/r
   have gap {r} (hr : r ∈ D) : first r ≤ hot r - «B»/r
-  have h₁  :=
+  have :=
     le_sub_iff_add_le.mpr <| X add_le_add le_rfl W div_le_div_of_nonneg_left hB D.pos hr.1 trans
         hgap
   grind
@@ -176,7 +176,7 @@ theorem eventually p D f
   have ok {r} (hr : r ∈ D) :
       Z last r ∧ last r ≤ first r ∧ last r ≤ lo + B «Z» f.c/r ∧
         last r ≤ ask r + B «Z» f.d/r
-  simp only [last, density, mul_div_assoc, add_div]
+  simp  [last, density, mul_div_assoc, add_div]
   have hp := D.mem_pos hr
   apply optimum f.w_nonneg hA F fc hr ..
   positivity
@@ -190,9 +190,9 @@ theorem eventually p D f
       (mul_le_mul hr.1 F peak hr pos V D.mem_pos hr le)
   apply ht.onBand.le_tilt hc
   intro r hr
-  rw [ht.of_mem hr, vg _ hr]; exact (add_sub_cancel_right ..).ge
+  rw [ht.of_mem hr, vg _ hr]; exact add_sub_cancel_right ..|>.ge
   apply ok'.le; intro r hr
-  rw [vk _ hr, vh _ hr]; exact (ok hr).2.1
+  rw [vk _ hr, vh _ hr]; exact ok hr|>.2.1
   apply oh.le_tilt hB; intro r hr
   rw [vh _ hr, vg _ hr]; exact gap hr
   apply hfree.onBand.le; intro r hr

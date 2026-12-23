@@ -14,7 +14,7 @@ ordinary and modular spectra.
 namespace OAI.NumberTheory.Transcendence.Tensor.WireGeometry
 /-- We work with closed sets of distance matrices and therefore state
 conditions as predicates on arbitrary matrices of reals. -/
-abbrev Distance (I : Type) := I → I → ℝ
+abbrev Distance (I : Type) := I → FnR I
 
 variable {I «J»}
 /-- Pull a distance matrix back to an arbitrary list of sites. -/

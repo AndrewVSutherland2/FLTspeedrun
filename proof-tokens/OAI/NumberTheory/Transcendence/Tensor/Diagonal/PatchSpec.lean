@@ -46,12 +46,12 @@ theorem LocalRule.card_states [Finite «V»] {«w» } (hr : Q v r v |>.Small «w
   let := Fintype.ofFinite 
   rw [Nat.card_pi, pow_mul, Nat.card_eq_fintype_card ,
     ← Finset.card_univ, ← Finset.prod_const]
-  exact Finset.prod_le_prod μ v _ hr v |>.card
+  exact Finset.prod_le_prod Local v hr v |>.card
 
 theorem LocalRule.abs_prod_wt [Fintype «V»]
     {«w» } (hr : Q v r v |>.Small «w») (s : Q v r v |>.state) : |∏ v, V r v wt F s v| ≤ 1 := by
   rw [Finset.abs_prod]
-  apply Finset.prod_le_one₀ _ μ v _ hr v |>.wt _
+  apply Finset.prod_le_one₀ _ Local v hr v |>.wt _
   simp
 
 namespace Map
@@ -80,7 +80,7 @@ theorem abs_partition_le [Finite «V»] {«w» } (hr : Q v r v |>.Small «w») :
   rw [partition_eq]
   calc
     _ ≤ S _s T 1 ℤ := by
-      refine Finset.abs_sum_le_sum_abs .. K trans Finset.sum_le_sum μ s _ J
+      refine Finset.abs_sum_le_sum_abs .. K trans Finset.sum_le_sum Local s J
       split
       exact LocalRule.abs_prod_wt hr s
       simp

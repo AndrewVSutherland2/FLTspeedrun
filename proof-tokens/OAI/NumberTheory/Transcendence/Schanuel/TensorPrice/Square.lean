@@ -80,7 +80,7 @@ variable {«u» v n}
 abbrev diag (i j : Label «u») (a b : Label v) : bdry «K» «u» v |>.«X» :=
     (((i,i),j,j),(b,b),a,a)
 abbrev same  : Label n→ «X» n := ν t ((t,t),t,t)
-lemma diag_sum (f : (bdry ..).«X» → «K») :
+lemma diag_sum (f : fee bdry «X» → «K») :
     S y (bdry «K» «u» v).val y * f y =
       S i S j S a S b f (diag «K» i j b a) := by
   simp only [Fintype.sum_prod_type]
@@ -88,8 +88,7 @@ lemma diag_sum (f : (bdry ..).«X» → «K») :
 
 /-- A pure zero-one mask factors into local zero-one masks by taking supports. -/
 lemma factor_mask {«J»} {L: Layout ..} {«k»}: L.Pure «k» → (Q x «k» x = 0 ∨ «k» x = 1) → ∃ g: «S» →
-    «J» →
-    ℤ, (Q i L.At i <| g i) ∧ (R i x |g i x| ≤ 1) ∧
+    FnZ «J», (Q i L.At i <| g i) ∧ (R i x |g i x| ≤ 1) ∧
       Q x «k» x = ∏ i, g i x := by
   intro h h01
   obtain ⟨f,hf,eq⟩ := h.factor_all
@@ -121,7 +120,7 @@ lemma represent {f : «X» n → «K»} : (n, Raw.of X target «K» n lay f |>.o
       ∧ Mask W bdry «K» «u» v ..
   obtain ⟨a,b,ha,hb,m⟩ := h
   obtain ⟨«u»,v,e,r⟩ := stock_split «K» ha
-  refine ⟨«u»,v,e,mask_iso «K» m hb.symm J J⟩
+  refine receipt «u» v mk e mask_iso «K» m hb.symm J J
   simp [r, pair_power]
   simp
   obtain ⟨g, hg, small, hprod⟩ := factor_mask hk h01
@@ -129,12 +128,12 @@ lemma represent {f : «X» n → «K»} : (n, Raw.of X target «K» n lay f |>.o
   use ⟨«u»,v,e.le,«G» 0,«G» 1,«G» 2,«G» 3,k cap small ..,k cap small ..,
     k cap small ..,k cap small ..⟩
   intro x
-  have : f x = ∑ᶠ y, (bdry ..).val y * «k» (y,x) := hval x
+  have : f x = ∑ᶠ y, fee bdry val y * «k» (y,x) := hval x
   rw [this, finsum_eq_sum_of_fintype, diag_sum ]
   simp only [rel,Term.contract,Int.cast_sum]
-  refine Finset.sum_congr rfl μ i _ Finset.sum_congr rfl μ j _ J
+  refine Finset.sum_congr rfl Local i Finset.sum_congr rfl Local j J
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl μ a _ Finset.sum_congr rfl μ b _ J
+  refine Finset.sum_congr rfl Local a Finset.sum_congr rfl Local b J
   rw [hprod, Fin.prod_univ_four]
   congr 1
   apply congrArg₂ _ <| congrArg₂ _ Res congrArg₂ ..
@@ -159,11 +158,11 @@ lemma to_rule (h : AsymptoticSpan F cross «K» <| stock «K») : CrossingRule :
   obtain ⟨«B»,_,sub,bought⟩ := h.mask F live «K» u A (by positivity) J C 1 M 2 D <| by positivity
   filter_upwards [bought, eventually_ge_atTop _] with n tk hn
   rw [one_mul, zero_add] at tk
-  obtain ⟨«W»,card,mem,test⟩ := P tk _ (pair_power ..).symm
+  obtain ⟨«W»,card,mem,test⟩ := P tk _ fee pair_power symm
   choose t eq using fun i : «W» => represent «K»
     p masked_word words_mono sub <| mem _ i.property
   let := Fintype.equivFin ↥«W» |>.symm
-  refine ⟨_, (t <| this ·), J, J⟩
+  refine receipt _ J w t this mk J J
   simpa  using small_card hD hn card
   intro U inst a b c d f hf hz
   let φ «u»  := ((a «u»,c «u»), (b «u»,d «u»))
@@ -172,7 +171,7 @@ lemma to_rule (h : AsymptoticSpan F cross «K» <| stock «K») : CrossingRule :
   simp [g, Finset.sum_mul,  Finset.sum_comm]
   have hsize x : ShortEntry M u A n T F g x «K»
   refine ShortEntry.int _ <| le_trans (show |_| ≤ J B  M A n by
-    exact_mod_cast Finset.abs_sum_le_sum_abs .. K trans (Finset.sum_le_sum μ i _ by
+    exact_mod_cast Finset.abs_sum_le_sum_abs .. K trans (Finset.sum_le_sum Local i by
       split <;> simp).trans hf) J
   rw [← Real.rpow_natCast]
   apply Real.rpow_le_rpow_of_exponent_le <| by norm_num
@@ -186,11 +185,11 @@ lemma to_rule (h : AsymptoticSpan F cross «K» <| stock «K») : CrossingRule :
   rw [← pairSum]
   apply Int.cast_injective (α := «K»)
   push_cast
-  refine Eq.trans (Finset.sum_congr rfl μ x _ J) <| test _ hsize μ «w» hw by
+  refine Eq.trans (Finset.sum_congr rfl Local x J) <| test _ hsize μ «w» hw by
     rw [show «w» = ν x T Res rel «K» from funext <| eq mk «w» hw]
     simpa  using
       congrArg (Int.cast : ℤ → «K») <| annih _
-  have : (target ..).val x = T F Y x «K»
+  have : fee target val x = T F Y x «K»
   by_cases h : x.1.1 = x.1.2 <;> by_cases g : x.2.1 = x.2.2 <;> simp [Y,wire,h]
   tauto
 end Square
@@ -211,7 +210,7 @@ lemma plane [NoCrossing] «K» [Field «K»] [CharZero «K»] :
       have pair a b c d :  _ = p.d a b + p.d c d :=
         p.mul auxLemma  auxLemma
       have : «p» F cross «K» ≤ max w «p» Side₁ «K» w «p» Side₂ «K»
-      simpa only [Raw.prod_obj, pair] using le_of_not_gt (h «p» ⟨0,2,1,3,·⟩)
+      simpa only [Raw.prod_obj, pair] using le_of_not_gt (h «p» receipt 0 2 receipt 1 3 ·)
       rcases le_max_iff.mp this with this|this
       use Side₁ «K», .inl rfl
       use Side₂ «K», .inr rfl : ∃ «p» : Price .., NonTree p.d)

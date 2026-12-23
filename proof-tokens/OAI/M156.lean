@@ -91,7 +91,7 @@ def Curved {b : Budget «p»} {L : Series «u»} {I «X» }
       x,
       Read.Interp t («P» f |>.raw.read x : Read L (Env.atom I <| Y ·))
         F V«P» g raw.read x <| «P» h |>.raw.read x
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
 
 /-- A frame: finite ring sequence with a literal map (global integers),
 coefficient action (prism), main and ghost profile probes. -/
@@ -216,7 +216,7 @@ end
 
 /-! ## Lattice -/
 
-instance : PartialOrder <| Strip b := PartialOrder.lift val k k Strip.ext
+instance : PartialOrder <| Strip b := PartialOrder.lift val cap Strip.ext
 
 theorem le_of_pos (h : J OVal r  f r ≤ g r) : f ≤ g := by
   intro r
@@ -247,8 +247,8 @@ instance : Min <| Strip b where
       ν hr by rw [f.off hr, g.off hr, min_self]⟩
 
 instance : Lattice <| Strip b :=
-  Function.Injective.lattice val (k k Strip.ext)
-    .rfl .rfl (k k rfl) k k rfl
+  Function.Injective.lattice val (cap Strip.ext)
+    .rfl .rfl (cap rfl) cap rfl
 section
 variable (f g )
 @[simp] theorem sup_apply r : (f ⊔ g) r = max F f r F g r := rfl
@@ -326,7 +326,7 @@ section
 variable (g )
 
 /-- Lower a strip measurably. -/
-def lower φ  : Measurable φ→ ( Q r OVal r → Z φ r ∧ φ r ≤ g r)
+def lower φ  : Measurable φ→ ( J OVal r Z φ r ∧ φ r ≤ g r)
     → ( ∀ r ≤ 0 , φ r = 0) → Strip b := names hm h ho ⟨φ,
     g.win.of_le hm (μ r hr h r hr |>.1) μ r hr h r hr |>.2,
     fun {r} hr => mul_le_mul_of_nonneg_left (h r hr).2 hr.le K trans g.low hr,
@@ -336,7 +336,7 @@ def lower φ  : Measurable φ→ ( Q r OVal r → Z φ r ∧ φ r ≤ g r)
 def cool (t : ℝ)  :=
   by
   apply g.lower (max 0 <| g · - max t 0) w measurable_const.max g.measurable.sub measurable_const
-      μ r _ mk Res le_max_left max_le F g.nonneg r <| sub_le_self _ <|
+      Local r mk Res le_max_left max_le F g.nonneg r <| sub_le_self _ <|
       le_max_right ..
   intro _ hr
   simp [g.off hr]
@@ -348,7 +348,7 @@ theorem cool_apply (ht : Z t) r : g.cool t r = max 0 C F g r t := by
 def tilt t   :=
   by
   apply g.lower (ν r max 0 <| g r - max J C t r 0) w measurable_const.max g.measurable.sub
-      (measurable_const.div measurable_id' |>.max measurable_const) μ r _ mk Res le_max_left
+      F V measurable_const.div measurable_id' max measurable_const Local r mk Res le_max_left
       max_le F g.nonneg r <| sub_le_self _ <| le_max_right ..
   intro _ hr
   simp [g.off hr]
@@ -379,7 +379,7 @@ theorem tilt_eq_bot : g.Low t → g.tilt t = ⊥ := by
 def cut (D : Band)  :=
   by
   apply g.lower _ F g.measurable.indicator D.measurableSet _ μ r hr Set.indicator_of_notMem
-    (hr.not_gt <| D.mem_pos ·) _
+    J w hr.not_gt D.mem_pos _
   intro r _
   by_cases hd : r ∈ D
   rw [Set.indicator_of_mem hd]; use g.nonneg _
@@ -490,12 +490,13 @@ theorem reflect (h: g.On D) {«E»}: OVal «E» → ∃ (f «k»: Strip b) (t «
     mul_le_mul_of_nonneg_left G div_le_self hv.le F le_add_of_nonneg_right ha.le D.hi_pos.le
   have hk : fee rect Flat D «u» := rect_flat X div_pos hv ha1 le <| hu.trans hvb
   have := div_pos ha ha1
-  refine ⟨r.lower (ν x r x - a * g x)
+  refine receipt (r.lower (ν x r x - a * g x)
     w r.measurable.sub measurable_const.mul g.measurable
     (μ x hx mk F sub_nonneg.mpr G ag x hx sub_le_self _ <| mul_nonneg ha.le <| g.nonneg _)
-    μ _ hx by rw [r.off hx, g.off hx, mul_zero, sub_zero], _, _, «u», this, ⟨mk this.le div_le_one
-      ha1 K mpr le_add_of_nonneg_left zero_le_one, J⟩, hk,
-          hk.onBand.low hk.ceil K mono hu.trans hvE⟩
+    μ _ hx by rw [r.off hx, g.off hx, mul_zero, sub_zero]) _ receipt _ «u» receipt this ⟨mk this.le
+        div_le_one
+      ha1 K mpr le_add_of_nonneg_left zero_le_one,
+          J⟩ mk hk hk.onBand.low hk.ceil K mono hu.trans hvE
   intro x _
   change rect b D «u» x =  _ * (r x - a * g x) +  _ * g x
   by_cases hd : x ∈ D

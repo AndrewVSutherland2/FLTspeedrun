@@ -30,7 +30,7 @@ lemma AsymptoticOrder.retract {i A «Z» }
     (hf : Q j Function.LeftInverse F f j i)
     (g : ∀ (m : ℕ) y, y ∈ Y^m → E j Obj.map F f j y ∈ «Z»^m) : AsymptoticOrder A «Z» := by
   intro «T» _ _ r m x hx s z hr
-  let d : «T» → I → «T» := μ a _ a
+  let d : «T» → I → «T» := Local a a
   have hed j : Function.LeftInverse F (μ j «u» «u» j) j d
   grind
   let b  := μ s j r <| f j s
@@ -40,7 +40,7 @@ lemma AsymptoticOrder.retract {i A «Z» }
     rw [← Set.image_pow] at hx
     rw [← Set.image_pow, ← Set.image_pow]
     obtain ⟨x,hx,rfl⟩ := hx
-    refine ⟨_, receipt x hx rfl,J⟩
+    refine receipt _ (receipt x hx rfl) J
     rw [Obj.map_map,Obj.map_map,
       show b ∘ i = d ∘ r from by grind]) _ _ this K unmap hed Classical.ofNonempty
   rintro _ ⟨«w»,hw,«k»⟩
@@ -69,14 +69,14 @@ lemma balance {«k» m} (hk: OVal «k») («w»: Fin M «k» m → ℝ) b «M»:
   intro i
   have dif i' : S j «w» F e (i,j) ≤ S j «w» F e (i',j) + «M»
   rw [Fin.sum_univ_castSucc, Fin.sum_univ_succ ]
-  apply add_le_add <| (Finset.sum_le_sum μ j _ J).trans
-    <| le_add_of_nonneg_left (hw _).1
+  apply add_le_add <| (Finset.sum_le_sum Local j J).trans
+    <| le_add_of_nonneg_left J mk hw _
   grind
   apply Tuple.monotone_sort 
   change i.val + m*j.val ≤ i'.val + m*u j.val
   rw [Nat.mul_add];omega
   rw [← mul_le_mul_iff_right₀ p Nat.cast_pos.mpr Nat.zero_lt_of_lt i.isLt]
-  have := Finset.sum_le_sum (s := Finset.univ) μ i' _ dif i'
+  have := Finset.sum_le_sum (s := Finset.univ) Local i' dif i'
   simp only [Finset.sum_add_distrib, Fintype.sum_prod_type _ K symm.trans e.sum_comp _,
     Finset.sum_const, Finset.card_univ,
     Fintype.card_fin] at this
@@ -120,7 +120,7 @@ lemma stretch_finite [Finite S'] :
         exact le_max_of_le_right <| hb x h⟩ G Tropical.Constraints L U <| by
     rintro _ Y _ b ⟨A,rfl,rfl⟩
     exact (by
-      have auxLemma (c : I → ℝ) : E j c j ≤ S l t l * c l
+      have auxLemma (c : FnR I) : E j c j ≤ S l t l * c l
       obtain ⟨j,hj⟩ := Finite.exists_min c
       use j, calc
         c j = S l t l * c j := by rw [← Finset.sum_mul,hone,one_mul]
@@ -134,14 +134,14 @@ lemma stretch_finite [Finite S'] :
       intro «k» hk
       -- Z = cheap k-bundles
       rw [← p.pay_pow]
-      suffices H : Menu.R _ ⟨{x | x ∈ «W»^«k» ∧ «p» x ≤ «k»*b+«M»}, «W»^«k» |>.finite.subset
-        μ _ hx hx.1, by
+      suffices H : Menu.R _ receipt {x | x ∈ «W»^«k» ∧ «p» x ≤ «k»*b+«M»} («W»^«k» |>.finite.subset
+        μ _ hx hx.1) by
           obtain ⟨y,hy,z⟩ := Y.live
           obtain ⟨j,hj⟩ := auxLemma _
           refine receipt _ ⟨Menu.pow_mem W mem j y hy «k»,J⟩ pow_ne_zero «k» <| by simp_all
           simp
           exact (mul_le_mul_of_nonneg_left (hj.trans <| by simp_all) <| by positivity).trans
-            p le_add_of_nonneg_right p.pay_nonneg _⟩ from
+            p le_add_of_nonneg_right p.pay_nonneg _ from
         p.pay_tx H K trans p.pay_le.mpr μ _ hx hx.2
       apply AsymptoticOrder.retract (by
         simp
@@ -160,8 +160,8 @@ lemma stretch_finite [Finite S'] :
           _ ≤ S _l b := hj.trans p Finset.sum_le_sum by simp_all
           _ = _ := by simp; ring : S l «p» _ ≤ m*M «k» b)
       -- split into cheap k-bundles
-      use j,Set.mem_pow_iff_prod.mpr ⟨_,ν «u» mk F Set.mem_pow_iff_prod.mpr ⟨_,k hx _,rfl⟩
-          p.prod_le .. K trans he «u»,J⟩
+      use j,Set.mem_pow_iff_prod.mpr receipt _ (ν «u» mk F Set.mem_pow_iff_prod.mpr ⟨_,k hx _,rfl⟩
+          p.prod_le .. K trans he «u») J
       rw [map_prod]
       exact Fintype.prod_prod_type _ K symm.trans e.prod_comp _ : (J Local y Y S j t j * «p»
           G Obj.map F f j y ≤ b) → Menu.R

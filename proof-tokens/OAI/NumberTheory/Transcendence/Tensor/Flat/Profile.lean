@@ -42,18 +42,19 @@ def Push {«X» Y } [Fintype «X»] [Fintype Y]
     (L : Layout Plane «X») («T» : «X» → «K») «M»  (U : Y → «K»)  :=
   E f L.Local «M» f ∧ ∀ g : Y → «K», S x «T» x * g F f x = S y U y * g y
 
+local notation "L" => Push G sh s I W shared _ _ «K»
 namespace Push
-variable {«X» Y} [Fintype «X»] [Fintype Y] {L «M»}
+variable {«X» Y} [Fintype «X»] [Fintype Y] {«L» «M»}
   {«T» : «X» → «K»} {U : Y → «K»}
 
-lemma formula (h : Push L «T» «M» U) [DecidableEq Y] :
+lemma formula (h : Push «L» «T» «M» U) [DecidableEq Y] :
     E f L.Local «M» f ∧ Q y U y = S x «T» x * if f x = y then 1 else 0 := by
   obtain ⟨f, hf, e⟩ := h
   use f, hf
   intro y
   simpa using e (if · = y then 1 else 0) |>.symm
 
-lemma sh_drop : t ⊆ s → t.Nonempty → Push G sh s I W shared _ _ «K» G sh t I W shared _ _ «K» := by
+lemma sh_drop : t ⊆ s → t.Nonempty → L G sh t I W shared _ _ «K» := by
   intro h ht
   have := ht.to_subtype
   have := ht.mono h |>.to_subtype
@@ -62,7 +63,7 @@ lemma sh_drop : t ⊆ s → t.Nonempty → Push G sh s I W shared _ _ «K» G sh
   rw [Layout.sum_shared_mul ,
     Layout.sum_shared_mul]
 
-lemma sh_wire : a ∈ s → b ∈ s → Push G sh s I W shared _ _ «K» W Layout.wire a b I G wire I «K» :=
+lemma sh_wire : a ∈ s → b ∈ s → L W Layout.wire a b I G wire I «K» :=
     by
   have auxLemma (g : I × I → «K») : S x wire I «K» x * g x = S i g (i, i)
   simp [Fintype.sum_prod_type, wire]

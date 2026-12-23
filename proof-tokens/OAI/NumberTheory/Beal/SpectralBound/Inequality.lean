@@ -11,7 +11,7 @@ import OAI.NumberTheory.Beal.WindowPrice.Existence
 
 namespace OAI.NumberTheory.Beal.SpectralBound
 open Calibration Spectral ProbeCalculus WindowPrice  
-variable {«K»} [Field «K»] [NumberField «K»] {s : Input «K»} {q A} [Fintype A]
+variable {«K»} [NFld «K»] {s : Input «K»} {q A} [Fintype A]
   {«S» : State s q A} {v z m H}
 section
 variable (hr : Ready z «S» m H)
@@ -43,7 +43,7 @@ end
 variable [IsGalois ℚ «K»] [JetAPI «K»] [Profiles]
 theorem record [Nonempty A] «P» (hz : Prepared z) (hr : Ready z «S» m H)
     (rule : NeutralSubstitution.Rule «P» s) :
-    Record z «S» m H P.C (P.W · S.κ) where
+    Record z «S» m H P.C J F P.W S.κ where
   neutral «F» hd := by
     simp only [State.cost, ← sub_div, ← mul_div_assoc, ← Finset.sum_div, ← add_div]
     apply div_le_div_of_nonneg_right _ hr.denom_pos.le
@@ -87,7 +87,7 @@ open OAI.NumberTheory.Beal.Calibration OAI.NumberTheory.Beal.Calibration.PolarAu
 theorem inequality : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossing →
     SpectralInequality :=
   by
-  intro hc «K» _ _ _ _ s
+  intro hc «K» _ _ _ s
   have := bose
   have  := LocalModel.BoseImpl.universality
   have := profiles

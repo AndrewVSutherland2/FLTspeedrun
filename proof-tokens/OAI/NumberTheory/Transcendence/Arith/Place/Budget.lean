@@ -11,7 +11,7 @@ noncomputable section
 
 open   Filter
 namespace OAI.NumberTheory.Transcendence.Arith
-variable {«K» : Type*} [Field «K»] [NumberField «K»] {ι : Type*}
+variable {«K» : Type*} [NFld «K»] {ι : Type*}
 namespace Place
 variable (v : Place «K»)
 /-- Local sup of a tuple (intended for finite range). -/
@@ -34,7 +34,7 @@ lemma eventually_abvMax : V Set.range x Finite → x ≠ 0 → ∀ᶠ v : Place 
   by
   intro hx hx0
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hx0
-  filter_upwards [ V hx.eventually_all.mpr (μ z _ (by
+  filter_upwards [ V hx.eventually_all.mpr (Local z (by
       by_cases hx : z = 0
       simp [hx]
       exact eventually_one hx |>.mono μ _ h h.le : ∀ᶠ v : Place «K» in cofinite,

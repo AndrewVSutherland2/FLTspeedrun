@@ -33,7 +33,7 @@ include h
 lemma Easy.decoder :
     E g V word _ Easy «w» d.src q g ∧ Q x g F f x = c.val x := by
   rw [← d.pull_src] at h
-  choose t ht he using (h · |>.extend)
+  choose t ht he using J V h extend
   use μ y i t i y, ht, ν x funext ν i he ..
 
 lemma Easy.injective : Function.Injective f := by
@@ -46,21 +46,21 @@ end
 section
 variable (hc : c.Fast «w» «k») (hf : d.Easy «w» c.src «p» f) (hb : c.Easy «w» F d.ofFn f q id)
 include hc hf hb
+local notation "L" => M d.len B «p» 2
 /-- The forward map need not land in a fast codec (the input promised a valid target
 point). The backward task asks to recover the source given the signals `d.ofFn f`. -/
 theorem Fast.test_image_exists {«R» r}: Test «w» c.src r «R» →
-    Test «w» d.src B M c.len q B B B «k» r M d.len B «p» 2 2 ν y E x f x = y ∧ «R» x :=
+    Test «w» d.src B M c.len q B B B «k» r L 2 ν y E x f x = y ∧ «R» x :=
   by
   intro hr
   obtain ⟨g, hg, hgf⟩ := hb.decoder
   let «T» := d.src ∪ V word _ ofFn g
   have : word _ |>.Easy «w» «T» 0 g := P Easy.from_input |>.more Set.subset_union_right
-  choose out ho he using (hf · |>.extend_src)
+  choose out ho he using J V hf extend_src
   apply Test.after _ hg.make.keep
   apply hc.test_exists hr |>.rewire («u» := g) this |>.and (by
-    apply Test.all
-    intro i
-    exact (by simpa using ho i |>.comp_word («u» := g) this : ).eq (l := 0) <| Bit.src .. |>.more
+    exact Test.all ν i (by simpa using ho i |>.comp_word («u» := g) this : ).eq (l := 0) <|
+        fee Bit.src more
       Set.subset_union_left : Test «w» «T» M d.len B «p» 2 ν y Q i out .. = d.val y i) |>.congr
         .. |>.mono
   omega
@@ -71,13 +71,13 @@ theorem Fast.test_image_exists {«R» r}: Test «w» c.src r «R» →
   grind
 
 theorem Fast.test_image :
-    Test «w» d.src B M c.len q B B «k» M d.len B «p» 2   2 (· ∈ Set.range f) :=
+    Test «w» d.src B M c.len q B B «k» L   2 (· ∈ Set.range f) :=
   by
   apply (hc.test_image_exists hf hb (r := 0) <| .const True).congr
   simp
 
 theorem Fast.digits_extend {z r}: Digits «w» c.src r z →
-    Digits «w» d.src B M c.len q B B B «k» r M d.len B «p» 2 2 (Function.extend f z k 0) :=
+    Digits «w» d.src B M c.len q B B B «k» r L 2 (Function.extend f z k 0) :=
   by
   intro hz i
   refine (Test.bit ?_).congr k Bool.decide_eq_true
@@ -101,7 +101,7 @@ theorem patch_apply x i : c.patch e x F e i = c.val x i :=
 theorem patch_outside x {j } : j ∉ Set.range e → c.patch e x j = false :=
   P Function.extend_apply' _
 theorem patch_injective : Function.Injective <| c.patch e :=
-  names _ _ h c.inj <| funext ν i by rw [← patch_apply , h, patch_apply]
+  J P h c.inj <| funext ν i by rw [← patch_apply , h, patch_apply]
 def intoFin (c : Codec α) {n } (h : c.len ≤ n)  :=
   Finite.equivFin c.idx K toEmbedding.trans Fin.castLEEmb h
 
@@ -154,7 +154,7 @@ theorem helpers (hq : max 4 «w» ≤ q) (h : Makes «w» «S» «k» D) (I : Ty
   | @step «S» «k» D n hn A hA f _ ih =>
     obtain ⟨H, hH⟩ := ih
     let := Codec.word _ K patch Fin.castLEEmb <| hn.trans hq
-    let recd x := this (A · x)
+    let recd x := this J F A x
     use ν x Fin.cons F recd x <| H x
     intro «E» hE x hx y hy
     obtain ⟨j, hj⟩ := hy 0
@@ -179,7 +179,7 @@ theorem helpers (hq : max 4 «w» ≤ q) (h : Makes «w» «S» «k» D) (I : Ty
 
 /-- Augment the input columns (bits, viewed as repeated words) with helper columns. -/
 def view (c : Codec σ) : σ → Script «k» q → c.idx ⊕ Fin «k» → Fin q → Bool :=
-  ν x Sum.elim μ i _ c.val x i
+  ν x Sum.elim Local i c.val x i
 
 /-! ### Short-address challenges -/
 open Codec
@@ -208,11 +208,11 @@ theorem easy_request (hn : width .. ≤ n) {«S» r x } {y : α → Script ..}
     (hx: c.Easy «w» «S» r x) (hy : scriptCodec «k» q |>.Easy «w» «S» r y) (i : Fin <| count c «k») :
     word _ |>.Easy «w» «S» r ν a request hn F x a F y a i := by
   have h j : word _ |>.Easy «w» «S» r ν a view c _ _ j :=
-    Sum.rec (μ i _ hx i) hy.apply j
+    Sum.rec (Local i hx i) hy.apply j
   exact Easy.patch G Easy.prod eK .const  w V h _ prod h _ _
 
 theorem realize (hn : width c .. ≤ n) (hq : max 4 «w» ≤ q) (hk : OVal «k»)
-    {«R» } : Test «w» c.src «k» «R» → ∃ (allow : _ → Bool) (H : σ → Script «k» q),
+    {«R» } : Test «w» c.src «k» «R» → ∃ (allow : FnB _) (H : σ → Script «k» q),
       R x y (Q i allow <|request hn x y i) ↔ «R» x ∧ H x = y := by
   intro h
   classical
@@ -235,4 +235,4 @@ theorem realize (hn : width c .. ≤ n) (hq : max 4 «w» ≤ q) (hk : OVal «k�
   obtain ⟨i, hi⟩ := hs _ rfl
   obtain ⟨t, ht, _⟩ := hE i i
   use V decide_eq_decide.mp G hi t ht mp ht.1
-  exact fun ⟨hx, rfl⟩ i => decide_eq_true ⟨x, i, hx, rfl⟩
+  exact fun ⟨hx, rfl⟩ i => decide_eq_true receipt x i mk hx rfl

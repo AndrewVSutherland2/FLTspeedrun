@@ -23,14 +23,14 @@ theorem Has.exists_extend {A } [Nonempty A] {s f } {g : «X» → A} : V W.comap
   intro h
   let e y := W.encode y s
   have hg : Function.FactorsThrough g _ :=
-    names _ _ h' h <| fee W.rel_layout_encode mp h'
-  let := Function.extend (e ∘ f) g k Classical.ofNonempty
-  use this ∘ e,names _ _ h congrArg this
+    J P h' h <| fee W.rel_layout_encode mp h'
+  let := Function.extend J W e f g k Classical.ofNonempty
+  use this ∘ e,J P h congrArg this
       <| fee W.rel_layout_encode mpr h,hg.extend_apply k Classical.ofNonempty
 
 /-! ## Closure operations -/
 
-section Monoid
+section -- Monoid
 variable [CommMonoid «K»] {«T» : «X» → «K»}
 theorem pure_const («V» : View «S» «X») (c : «K») : V.Pure k c :=
   by
@@ -38,10 +38,10 @@ theorem pure_const («V» : View «S» «X») (c : «K») : V.Pure k c :=
   simp
 theorem Pure.exists_extend {f } : V W.comap f Pure «T» → E T' W.Pure T' ∧ Q x T' F f x = «T» x := by
   rintro ⟨s, c, g, hg, e⟩
-  obtain ⟨g', hg'⟩ := Classical.axiomOfChoice (hg · |>.exists_extend)
-  use (c * ∏ i ∈ s, g' i ·), ⟨s, c, g', (hg' · |>.1), k rfl⟩
+  obtain ⟨g', hg'⟩ := Classical.axiomOfChoice J V hg exists_extend
+  use (c * ∏ i ∈ s, g' i ·), receipt s c receipt g' J T hg' k rfl
   grind
-end Monoid
+end -- Monoid
 
 /-- Equality between quantities computable locally in each component. -/
 theorem pure_eq [CommMonoidWithZero «K»] [DecidableEq Y] (hs : W.Separates)

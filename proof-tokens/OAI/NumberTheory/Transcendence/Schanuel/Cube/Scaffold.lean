@@ -8,8 +8,9 @@ section
 open Tensor TensorPrice Set Filter Topology
   Classical
 variable {«K» «S»} [Field «K»]
+local notation "L" => Price «K» Plane
 /-- Planar and minimal among such. -/
-structure Base (H : Price «K» Plane)  where
+structure Base (H : L)  where
   dist : H.d = dist
   minimal «p» : p.d = Dist.dist → (Q x «p» x ≤ H x) → «p» = H
 
@@ -34,7 +35,7 @@ lemma minimal {D : Set <| Price «K» «S»} :
     hp'
     <| eventually_ge_atTop T G .«mk» z hz c |>.mono μ _ g g x
 
-lemma base (ex : ∃ H : Price «K» Plane, H.d = dist) : ∃ H : Price «K» Plane, Base H :=
+lemma base (ex : ∃ H : L, H.d = dist) : ∃ H : L, Base H :=
   let receipt H h m := minimal F Geodesic.proper.isCompact_preimage isCompact_singleton ex
   receipt H h m
 variable {«p» : Price «K» Plane}
@@ -43,7 +44,7 @@ lemma Homog.place (h : Homog «p») {t } (ht : Z t)
   rw [show (t • v ·) = _ ∘ v from rfl, Price.pull_comp]
   tauto
 
-def zoom («p» : Price «K» Plane) {t : ℝ} (ht : OVal t) :=
+def zoom («p» : L) {t : ℝ} (ht : OVal t) :=
   by
   apply p.pull (t • ·)|>.scale t⁻¹
   positivity
@@ -71,7 +72,7 @@ lemma Base.homog (h : Base «p») : Homog «p» :=
         <| by
           intro x
           rw [zoom, Price.scale_apply, inv_mul_le_iff₀ ht]
-          have := convex h.dist (k 0) id ⟨ht.le, hle⟩ x
+          have := convex h.dist J k 0 id ⟨ht.le, hle⟩ x
           rw [Geodesic.pull_id, show p.pull _ x = 0 from Price.colocate ..] at this
           simpa   ) ht hle
     intro t ht x
@@ -88,16 +89,16 @@ lemma Base.homog (h : Base «p») : Homog «p» :=
 
 /-- Placement already large enough to certify the needed lower bound,
 using a finite test list. -/
-def Certified (H : Price «K» Plane) v «T» 
-    (L : Finset <| Obj «K» «S») η   :=
+def Certified (H : L) v «T» 
+    («L» : Finset <| Obj «K» «S») η   :=
   ∀ q : Price ..,
     (R i j |q.d i j - dist F v i F v j| ≤ η) →
-    (J Local x L q x ≤ H.pull v x + η) →
+    (J Local x «L» q x ≤ H.pull v x + η) →
     H.pull v «T» - 1/8 ≤ q «T»
 
 lemma compactness {H } (h : Base H) tgt :
     ∃ (A : Finset Plane) («B» : Finset _) (η : ℝ), OVal η ∧ η ≤ 1/4 ∧
-      ∀ «p» : Price «K» Plane,
+      ∀ «p» : L,
         (J Local a A J Local b A |p.d a b - dist a b| ≤ η) →
         (J Local x «B» «p» x ≤ H x + η) → H tgt - 1/8 ≤ «p» tgt := by
   by_contra! bad
@@ -130,7 +131,7 @@ lemma compactness {H } (h : Base H) tgt :
     filter_upwards [tendsto_fst.comp tendsto_snd |>.mono_left f  <|
       eventually_finset_mem_atTop x] with i hi
     tauto
-  have := le_of_tendsto' F l tgt (hlo · |>.le)
+  have := le_of_tendsto' F l tgt J V hlo le
   grind
 
 /-! ### Reduction to certified placement -/
@@ -142,10 +143,10 @@ abbrev Device.reindex :=
 lemma Device.place_map i «T» :
     d.place i G Obj.map «k» «T» = V d.reindex «k» place i «T» := Obj.map_map ..
 lemma Good.reindex {H } {«w» : Outline H}
-    {v «k» «T» } {L : Finset <| Obj «K» «S»}
+    {v «k» «T» } {«L» : Finset <| Obj «K» «S»}
     {L' } {d : Device «K» ι w.B} (g : Good «w» v G Obj.map «k» «T» L' d)
-    (h : J Local x L Obj.map «k» x ∈ L') :
-    Good «w» (v ∘ «k») «T» L <| d.reindex «k» where
+    (h : J Local x «L» Obj.map «k» x ∈ L') :
+    Good «w» J W v «k» «T» «L» <| d.reindex «k» where
   sparse := g.sparse
   lower q hq := by
     have := g.lower q hq
@@ -171,21 +172,21 @@ structure Challenge «K» ι [Field «K»] where
   base : Base H
   v : ι → Plane
   «T» : Obj «K» ι
-  L : Finset _
-  target : «T» ∈ L
+  «L» : Finset _
+  target : «T» ∈ «L»
   η : ℝ
   pos : OVal η
   le : η ≤ 1/4
-  cert : Certified H v «T» L η
+  cert : Certified H v «T» «L» η
 
 def Challenge.Won (c : Challenge «K» ι)  :=
   ∃ «w» : Outline c.H, Q t E d t ≤ d.N ∧ Good «w» c.v c.T c.L d
 lemma reduction (win : ∀ {ι } [Fintype ι] [Nonempty ι] (c : Challenge «K» ι), c.Won)
-    {H : Price «K» Plane} : Base H → Square H := by
-  intro h «S» _ _ s «T» L
+    {H : L} : Base H → Square H := by
+  intro h «S» _ _ s «T» «L»
   obtain ⟨ι,_,_, v, «k», rfl, «B», η, pos, le, cert⟩ : ∃ (ι : Type) (_ : Fintype ι) (_ : Nonempty ι)
       (v : ι → Plane) («k» : «S» → ι),
-    v ∘ «k» = s ∧ ∃ L η, OVal η ∧ η ≤ 1/4 ∧ Certified H v G Obj.map «k» «T» L η
+    v ∘ «k» = s ∧ ∃ «L» η, OVal η ∧ η ≤ 1/4 ∧ Certified H v G Obj.map «k» «T» «L» η
   obtain ⟨A, «B», η, hη, le, g⟩ := compactness h _
   let D := insert 0 <| range s ∪ A ∪ ⋃ x ∈ «B», x.supp
   let v : D → Plane := Subtype.val
@@ -193,7 +194,7 @@ lemma reduction (win : ∀ {ι } [Fintype ι] [Nonempty ι] (c : Challenge «K»
   have e {a} ha : v _ = a := Function.invFun_eq mk G .«mk» _ ha rfl
   have : v ∘ f ∘ s = s := funext (e p .inr .inl p .inl mem_range_self ·)
   use D, (finite_range s |>.union A.finite_toSet |>.union <| B.finite_toSet.biUnion
-      μ x _ x.finite_supp).insert _ |>.fintype, .intro mk 0 mem_insert .., v, f ∘ s, this,
+      Local x x.finite_supp).insert _ |>.fintype, .intro mk 0 mem_insert .., v, f ∘ s, this,
           B.image
         <| Obj.map f, η, hη, le
   intro q dq test
@@ -205,7 +206,7 @@ lemma reduction (win : ∀ {ι } [Fintype ι] [Nonempty ι] (c : Challenge «K»
   rwa [Price.d_pull]
   intro x hx
   specialize test _ <| Finset.mem_image_of_mem _ hx
-  have : EqOn (v ∘ f) id x.supp := μ _ hi e <| .inr p .inr mem_iUnion₂_of_mem hx hi
+  have : EqOn J W v f id x.supp := μ _ hi e <| .inr p .inr mem_iUnion₂_of_mem hx hi
   simpa  [Obj.map_map, Obj.map_congr this, Obj.map_id] using test
   obtain ⟨«w», «p»⟩ := win ⟨H, h, v, _, _, Finset.mem_insert_self .., η, pos, le,
       names q g e cert q g μ x hx e x
@@ -241,7 +242,8 @@ def «J» (ι : Type) [Fintype ι] r b := N r b ^ C F Fintype.card ι 1
 def budget ι [Fintype ι] r := Fintype.card G Cell ι r * r.side
 lemma J_pos ι [Fintype ι] r b : OVal «J» ι r b := pow_pos Res N_pos _
 variable [ Nonempty ι ]
-lemma tiles : Fintype.card W Tile ι r b = N r b * «J» ι r b := by
+local notation "L" => «J» ι r b
+lemma tiles : Fintype.card W Tile ι r b = N r b * L := by
   rw [Fintype.card_coe, card_grid, «J», ← pow_succ', Nat.sub_add_cancel Fintype.card_pos]
 
 abbrev Slots ι [Fintype ι] r b := Cell ι r × Fin M r.side W «J» ι r b
@@ -249,29 +251,31 @@ abbrev Slots ι [Fintype ι] r b := Cell ι r × Fin M r.side W «J» ι r b
 variable («K» ι)
 abbrev scaffold  :=
   Raw.pi fun s : Slots ι r b => Raw.label «K» G span b s.1 <| Fin 2
-lemma support x : (scaffold ..).val x ≠ 0 → (scaffold «K» ..).val x = 1 ∧
-      ∃ f : Slots ι r b → Fin 2, x = μ s _ f s := by
+lemma support x : fee scaffold val x ≠ 0 → (scaffold «K» ..).val x = 1 ∧
+      ∃ f : Slots ι r b → Fin 2, x = Local s f s := by
   intro h
   have «k» s  := by
     by_contra e
-    exact prod_ne_zero_iff.mp h s F mem_univ _ <| ite_eq_right e
+    exact prod_ne_zero_iff.mp h s eK mem_univ <| ite_eq_right e
   constructor
-  exact prod_eq_one μ s _ ite_eq_left <| «k» s
+  exact prod_eq_one Local s ite_eq_left <| «k» s
   use (x · <| .inl boxZero), funext ν s funext k «k» ..
 
-lemma sparse : V Function.support (scaffold «K» ι r b).val ncard ≤ J B (budget ι r * «J» ι r b) :=
+local notation "eK" => scaffold «K» ι r b
+lemma sparse : V Function.support (eK).val ncard ≤ J B (budget ι r * L) :=
     by
   refine (Set.ncard_le_ncard <| by
     intro x hx
     obtain ⟨f, rfl⟩ := support «K» ι r b x hx |>.2
     use f
     constructor
-    exact trivial
+    trivial
     rfl).trans <| Set.ncard_image_le Set.finite_univ |>.trans J
   simp only [Set.ncard_univ, Nat.card_eq_fintype_card,  Fintype.card_fun,
     Fintype.card_prod, Fintype.card_fin, budget, mul_assoc, le_refl]
 
-abbrev device [Nonempty ι] : Device «K» ι <| Boundary ι r := ⟨_,
+local notation "C" => Boundary ι r
+abbrev device [Nonempty ι] : Device «K» ι <| C := ⟨_,
     _,
     N_pos ..,
     J_pos ..,
@@ -279,20 +283,20 @@ abbrev device [Nonempty ι] : Device «K» ι <| Boundary ι r := ⟨_,
     tiles ..,
     _,
     place,
-    scaffold «K» ι r b,
+    eK,
     by
         simpa only [Raw.pi_obj] using prod_ne_zero_iff.mpr cap P Raw.label_ne _,
     ν x or_iff_not_imp_left.mpr (P P support x · |>.1)⟩
 
 variable {«K» ι r b}
 /-- Baseline expense from corners (divided by J). -/
-def baseline («p» : Price «K» <| Boundary ι r)  := r.side * S c p.width F pins c
+def baseline («p» : Price «K» <| C)  := r.side * S c p.width F pins c
 
-lemma continuous_baseline : Continuous (baseline : Price «K» G Boundary ι r → _) :=
+lemma continuous_baseline : Continuous (baseline : Price «K» C → _) :=
   continuous_const.mul <| continuous_finsetSum _ cap Price.continuous_eval _
 lemma expense (q : Price ..) :
-    q (scaffold «K» ι r b).obj =
-      «J» ι r b * (r.side * S c q.width G span b c) := by
+    q (eK).obj =
+      L * (r.side * S c q.width G span b c) := by
   rw [Raw.pi_obj, q.prod, Fintype.sum_prod_type]
   change S c S _ q.width G span b c = _
   simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_mul,  mul_sum]
@@ -301,7 +305,7 @@ lemma expense (q : Price ..) :
 
 lemma expense_le (q : Price ..)
     (h : Q c q.width G span b c ≤ V q.pull Sum.inl width F pins c) :
-    q (scaffold «K» ι r b).obj ≤ «J» ι r b * baseline F q.pull Sum.inl := by
+    q (eK).obj ≤ L * baseline F q.pull Sum.inl := by
   rw [expense, baseline]
   gcongr
   grind
@@ -314,7 +318,7 @@ lemma pins_le (q : Price «K» <| Sites ι r b) c :
   tauto
 
 lemma expense_ge (q : Price «K» <| Sites ..) :
-    «J» ι r b * baseline F q.pull Sum.inl ≤ q (scaffold «K» ι r b).obj := by
+    L * baseline F q.pull Sum.inl ≤ q (eK).obj := by
   rw [expense, baseline]
   gcongr
   exact pins_le ..
@@ -322,7 +326,7 @@ lemma expense_ge (q : Price «K» <| Sites ..) :
 lemma rough {B' } f «p» :
     ∃ q' : Price «K» <| B' ⊕ Hidden .., q'.pull Sum.inl = «p» ∧
       let q := q'.pull <| Sum.map f id
-      q (scaffold ..).obj ≤ budget ι r * «J» ι r b * p.width f ∧
+      q fee scaffold obj ≤ budget ι r * L * p.width f ∧
         R i «W» q (device «K» ι r b |>.place i «W») = 0 := by
   let := anchor (ι := ι) r 0
   use p.pull <|Sum.elim id k f this
@@ -358,7 +362,7 @@ structure Near («p» : Price «K» _)  where
   estimate : |baseline «p» - baseline F c.ref r| ≤ 1/8
   remote «W» : «W» ∈ c.L → r.h * p.pull F far r «W» ≤ c.price «W» + c.η
 
-lemma eventually_abs {A } [TopologicalSpace A] x {f : A → ℝ}
+lemma eventually_abs {A } [TopologicalSpace A] x {f : FnR A}
     (hf : Continuous f) {ε }  : OVal ε→ tail y F 𝓝 x |f y - f x| ≤ ε :=
   ν hε hf.tendsto x K eventually Metric.closedBall_mem_nhds _ hε
 
@@ -402,8 +406,8 @@ lemma allowance_nonneg : Z c.allowance := by
 variable {c}
 
 lemma Near.close {q : Price «K» <| Sites ..} (h : c.Near <| q.pull Sum.inl)
-    (low : q (scaffold ..).obj ≤
-      «J» ι r b * B w baseline q.pull Sum.inl F c.price c.T) (x : Hidden ι r b) :
+    (low : q fee scaffold obj ≤
+      L * B w baseline q.pull Sum.inl F c.price c.T) (x : Hidden ι r b) :
     q.d F .inr x F .inl W mark r b x.val ≤ r.h^2 * c.allowance := by
   let : Cell .. := mk _ cell_box b.pos x.2
   apply (Price.d_width q G span b this (.inr mk x rfl) <| .inl boxZero).trans
@@ -413,7 +417,7 @@ lemma Near.close {q : Price «K» <| Sites ..} (h : c.Near <| q.pull Sum.inl)
       baseline, ← mul_sub, ← sum_sub_distrib] at low
     rw [← r.inv_side, le_inv_mul_iff₀ <| Nat.cast_pos.mpr r.side_pos]
     refine le_trans p F mul_le_mul_of_nonneg_left J by positivity low
-    exact single_le_sum (μ this _ sub_nonneg.mpr <| pins_le q this) <| mem_univ this).trans
+    exact single_le_sum (Local this sub_nonneg.mpr <| pins_le q this) <| mem_univ this).trans
         <| add_le_add (by
           apply (P Price.width_star <| anchor ..).trans
           calc
@@ -426,7 +430,7 @@ lemma Near.close {q : Price «K» <| Sites ..} (h : c.Near <| q.pull Sum.inl)
             _ = _ := by simp; ring) le_rfl
 
 lemma Near.net {«X» } [MetricSpace «X»] {«p» : Price ..} (e : p.d = dist)
-    {A : Boundary ι r → «X»} (h : c.Near <| p.pull A) : Net c.v A := by
+    {A : C → «X»} (h : c.Near <| p.pull A) : Net c.v A := by
   intro a b
   rw [← e, ← Price.d_pull]
   exact h.pairs ..
@@ -434,11 +438,11 @@ end Challenge
 
 /-! ### Smoothing controls prices -/
 
-def stencil { «X» } : Mesh ι «X» → (ι → ℕ) → ι → «X» := names g x i g <| x + step i 1
+def stencil { «X» } : Mesh ι «X» → (FnN ι) → ι → «X» := names g x i g <| x + step i 1
 
 variable {«X»}
 /-- Fill in hidden positions. -/
-def fill b (A : Boundary ι r → «X»)  : Mesh ι «X»→ Sites ι r b → «X» :=
+def fill b (A : C → «X»)  : Mesh ι «X»→ Sites ι r b → «X» :=
   ν g Sum.elim A ν x g x.val
 lemma tile_fill («p» : Price ..)
     A (g : Mesh ι «X») (x : Tile ..) «T» :
@@ -456,7 +460,7 @@ lemma Smooth.sum (e : p.d = dist) {l m n f g }
   apply h 
   intro y hy
   calc
-    _ = ∑ z ∈ (grid ..).image _, p.pull G stencil f z «T» := by
+    _ = ∑ z ∈ fee grid image _, p.pull G stencil f z «T» := by
       rw [sum_image cap cap add_right_cancel]
       apply sum_congr rfl
       intro x _
@@ -469,16 +473,16 @@ lemma Smooth.sum (e : p.d = dist) {l m n f g }
       exact mem_grid.mpr ν i X add_lt_add_of_lt_of_le G mem_grid.mp hx i G mem_box.mp hy i
           trans_le hm
   intro «u» v hu hv
-  apply (sum_le_sum μ x _ Geodesic.chord «p» e G stencil «u» x G stencil v x ..).trans
+  apply (sum_le_sum Local x Geodesic.chord «p» e G stencil «u» x G stencil v x ..).trans
   rw [sum_add_distrib, ← mul_sum, ← mul_sum, coe_halfTime]
   linarith
 
 omit [MetricSpace «X»] [Space «X»] in
-lemma boundary_fill b (A : Boundary ι r → «X») g :
+lemma boundary_fill b (A : C → «X») g :
     V p.pull W fill b A g pull Sum.inl = p.pull A := fee Price.pull_comp symm
 lemma Smooth.expense (e : p.d = dist) {A g} : Smooth b.n (A ∘ mark r b) g → p.pull W fill b A g
     (scaffold «K» ι ..).obj ≤
-      «J» ι r b * baseline F p.pull A := by
+      L * baseline F p.pull A := by
   intro h
   apply h 
   intro y hy

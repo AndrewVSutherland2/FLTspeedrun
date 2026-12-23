@@ -12,7 +12,7 @@ namespace OAI.NumberTheory.Beal.WindowPrice.Mux
 open Cone Sensor Real Finset OAI.NumberTheory.Transcendence.Arith BigOperators
 section
 
-variable {«K» «X» «J» D } [Field «K»] [NumberField «K»]
+variable {«K» «X» «J» D } [NFld «K»]
   {A : Env «X»} {N} («P» : Mux «K» A «J» D N)
 /-! ## Bounding the root mean square of the slot noise -/
 section
@@ -26,7 +26,7 @@ def rad i  (j : Fin  u N)  :=
 
 def radius i (t : P.Term i)  :=
   P.rad σ i t.1 + if t.2.isSome then 0 else P.win i |>.tau
-def partsBound  : Cut→ ℝ := ν c if c.J = c.I then 1 else 3
+def partsBound  : FnR Cut := ν c if c.J = c.I then 1 else 3
 local instance : Fintype «X» := Fintype.ofFinite «X»
 variable («w» : Win «K» A)
 def moment (σ : «K» →+* ℂ) := 𝔼 x, ‖σ <| w.x x / w.d‖ ^ 2
@@ -54,7 +54,7 @@ lemma rms_rig h «T» : P.rig e h «T» true b |>.RMS e P.radius := by
   refine receipt (μ σ i mass F P.win i σ) J ν i mean_mass _ |>.le
   intro σ i
   rw [Fintype.sum_prod_type]
-  apply (sum_le_sum μ j _ (by
+  apply (sum_le_sum Local j (by
     have auxLemma'' c : c.parts.card ≤ partsBound c
     unfold partsBound
     split
@@ -71,7 +71,7 @@ lemma rms_rig h «T» : P.rig e h «T» true b |>.RMS e P.radius := by
     have auxLemma σ  :
       𝔼 x : P.Assign b, ‖σ <| P.carrier true i j x.1‖^2 ≤
         ‖σ V P.win i d‖^2 * moment F P.win i σ
-    have auxLemma s (f : «X» → ℝ) : 𝔼 x : P.Assign b, f F x.1 s = 𝔼 x, f x
+    have auxLemma s (f : FnR «X») : 𝔼 x : P.Assign b, f F x.1 s = 𝔼 x, f x
     rw [Subsingleton.elim idx _,
       ← univ_product_univ, expect_product]
     simp [expect_pi_eval]
@@ -81,8 +81,8 @@ lemma rms_rig h «T» : P.rig e h «T» true b |>.RMS e P.radius := by
       simp [carrier]
       exact expect_nonneg cap sq_nonneg _
     | cast  =>
-      simp  [carrier]
-      simp [auxLemma _ ν x ‖σ <| P.win i |>.x x‖^2, moment, mul_expect,div_pow,mul_div_cancel₀ _ <|
+      simp [carrier, auxLemma _ ν x ‖σ <| P.win i |>.x x‖^2, moment,
+          mul_expect,div_pow,mul_div_cancel₀ _ <|
           pow_ne_zero 2 (by simp
           [P.win i |>.ne]: OVal ‖σ V P.win i d‖).ne']
     let τ := σ.comp e
@@ -128,7 +128,7 @@ open Weighted in
 lemma dues_eq {«V» } (hc : P.Covered «V») κ :
     ∑ v ∈ «V», v.place.weight * P.dues κ v = 𝔼 σ, P.duesInf κ σ := ((by
     simp only [duesInf, expect_sum_comm, ← mul_expect]
-    refine Total.sum μ i _ Total.mul _ <| Total.mul _ J
+    refine Total.sum Local i Total.mul _ <| Total.mul _ J
     simpa using total_log _ |>.neg : Total ..).eq_sum «V» μ v hn by simp [dues, hc _ v hn]).symm
 variable [Finite «X»]
 
@@ -148,7 +148,7 @@ lemma payable {«V» } (hc : P.Covered «V»)
       (ν α a + κ*P.fee + κ * (S i P.weight i) * J C F exp (-2*α)  2)
       ..)
   intro α
-  have := expect_le_expect (s := univ) μ σ _ (by
+  have := expect_le_expect (s := univ) Local σ (by
     have auxLemma «B» N c d   :
       κ * PowerPrice.rate α -
         ∑ j : Fin <| u N, prob «B» j * M κ B α C C J C F log G prob «B» j  2 c d ≤
@@ -170,7 +170,7 @@ lemma payable {«V» } (hc : P.Covered «V»)
             G mul_nonpos_of_nonneg_of_nonpos hq.le G log_nonpos hq.le hq'.le this.le
       | succ N ih =>
         rw [Fin.sum_univ_succ, prob_zero]
-        simp_rw [prob_succ, log_mul V ratio_pos _ ne' (prob_pos ..).ne', mul_assoc, ← mul_sum,
+        simp_rw [prob_succ, log_mul V ratio_pos _ ne' fee prob_pos ne', mul_assoc, ← mul_sum,
           mul_add, sum_add_distrib]
         rw [← sum_mul, sum_prob]
         linear_combination (norm:= grind [le_of_eq]) ratio «B» * ih: log C 1 F ratio «B»
@@ -186,7 +186,7 @@ lemma payable {«V» } (hc : P.Covered «V»)
       (auxLemma _ N _ _ )
       V P.weight_pos i le |>.trans_eq
     ring : κ * S i P.weight i * PowerPrice.rate α - P.offset κ α σ ≤
-      κ * P.fee + κ * (S i P.weight i) * J C F exp _  2 + P.duesInf κ σ)
+      κ * P.fee + κ * (S i P.weight i) * J C eK exp  2 + P.duesInf κ σ)
   rw [expect_sub_distrib, Fintype.expect_const, expect_add_distrib, Fintype.expect_const] at this
   specialize h α
   simp_rw [mul_add, sum_add_distrib, P.dues_eq hc, expect_sub_distrib, Fintype.expect_const] at h
@@ -195,7 +195,7 @@ end
 open Gauss Filter
 
   
-variable {«K» «X» «J» D} [Field «K»] [NumberField «K»] [Finite «X»] [Nonempty «X»]
+variable {«K» «X» «J» D} [NFld «K»] [Finite «X»] [Nonempty «X»]
   [Fintype «J»] [Fintype D] {A : Env «X»} {N} («P» : Mux «K» A «J» D N)
   {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
 
@@ -205,14 +205,14 @@ variable {v : FinPlace «K»} {κ}
   (h δ β live)
 variable (e) (L : ScaledModel v κ) (a : Arena «F» L.B)
 
-lemma bid_scale [Costs] {g } hg (b : L.I → ℝ) «T» :
+lemma bid_scale [Costs] {g } hg (b : FnR L.I) «T» :
     P.bid h δ β live e G L.scale g hg F a.scale g b «T» =
       g⁻¹ • (P.scale g g⁻¹ <| inv_pos.mpr hg).bid M g h δ β live e L a b «T» := by
   unfold bid PowerPrice.Rig.bid
   rw [← Asymptotic.mk_const_mul]
   apply congrArg
   funext i
-  change P Trial.price (L.lab i |>.toPriceAt.scale hg)
+  change P Trial.price F V L.lab i toPriceAt.scale hg
     W PowerPrice.extend _ G PowerPrice.wt _ M g F L.b i 0 = _
   rw [Trial.price_scale, PowerPrice.smul_extend, rig_scale, PowerPrice.Rig.trial_scale, (by
     funext s t
@@ -220,7 +220,7 @@ lemma bid_scale [Costs] {g } hg (b : L.I → ℝ) «T» :
     rw [mul_inv_cancel₀ hg.ne', one_smul, one_smul] at this
     simp  [ PowerPrice.wt, this]
     rw [div_mul_eq_div_div_swap, mul_div_cancel₀ _ hg.ne'] : g • P PowerPrice.wt =
-      PowerPrice.wt (P.scale .. |>.score M g h «T» δ β) F L.b i)]
+      PowerPrice.wt (fee P.scale score M g h «T» δ β) F L.b i)]
   rfl
 variable {e : «K» →+* «F»} {«S» : Gauss.System e} («Z» : Zoom «S»)
 
@@ -253,6 +253,6 @@ lemma eventually_payable: FinPlace «K» → S.Valid → tail «T» atTop PowerP
   intro v hs
   filter_upwards [eventually_gt_atTop 0, P.eventually_floorScore_lt one_pos ..] with «T» hT he
   apply PowerPrice.payable «Z» _ _ v hs P.sector (k P P P.rig_typed _) (k height_pos
-    one_pos hT) (k rfl) G P.floorScore_pos one_pos hT P.weight_pos _ he
+    one_pos hT) J k rfl G P.floorScore_pos one_pos hT P.weight_pos _ he
   intro
   exact P mul_div_mul_left X height_pos one_pos hT ne'

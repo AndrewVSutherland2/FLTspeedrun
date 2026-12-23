@@ -59,15 +59,16 @@ abbrev Group' «k» m := (Fin «k» → ZMod M 4 m) × ZMod u («k» * m ^ 2)
 /-- Each cyclic zero-sum test on `n` values uses at most `3*n` interpolation terms. -/
 abbrev Terms «k» m := (Fin «k» → Fin M 3 M 4 m) × Fin M 3 u («k» * m ^ 2)
 variable {«k» m}
-def entry : Vec «k» m → Fin «k» → ℤ := μ x i x i
+local notation "L" => Vec «k» m
+def entry : L → Fin «k» → ℤ := μ x i x i
 
-def left (h «u» : Vec «k» m) : Group' «k» m :=
+def left (h «u» : L) : Group' «k» m :=
   (ν i ↑(-entry h i - entry «u» i),
     (S i (-entry h i ^ 2 - 2 * entry h i * entry «u» i) : ))
-def right (h v : Vec «k» m) : Group' «k» m := (ν i  entry v i, ↑S i 2 * entry h i * entry v i)
-def top  : Vec «k» m→ Group' «k» m := ν g (ν i  entry g i, ↑S i entry g i ^ 2)
+def right (h v : L) : Group' «k» m := (ν i  entry v i, ↑S i 2 * entry h i * entry v i)
+def top  : L→ Group' «k» m := ν g (ν i  entry g i, ↑S i entry g i ^ 2)
 
-lemma diag (h «u» v g : Vec «k» m) : left h «u» + right h v + top g = 0 ↔ g = h ∧ «u» = v := by
+lemma diag (h «u» v g : L) : left h «u» + right h v + top g = 0 ↔ g = h ∧ «u» = v := by
   rw [left, right, top, Prod.ext_iff]
   simp only [Prod.fst_add, Prod.snd_add, Prod.fst_zero, Prod.snd_zero,
     funext_iff, Pi.add_apply, Pi.zero_apply, ← Int.cast_add,
@@ -89,7 +90,7 @@ lemma diag (h «u» v g : Vec «k» m) : left h «u» + right h v + top g = 0 �
       rw [← sq_abs]
       apply pow_le_pow_left₀ <| abs_nonneg _
       grind [ entry]
-      apply (Finset.sum_le_sum μ i _ b i).trans_lt
+      apply (Finset.sum_le_sum Local i b i).trans_lt
       simp
     rw [Finset.sum_eq_zero_iff_of_nonneg cap sq_nonneg _] at this
     constructor <;> intro i
@@ -142,7 +143,7 @@ lemma efficient I [Finite I] [Nonempty I] {«w» ε } : Z «w» → OVal ε → 
 /-- On the cycle, the three comparisons yield a zero sum by taking
 each term at the opposite vertex. The top codeword determines its
 label, so the diagonal test can be used twice. -/
-lemma triangle (x y z : Vec .. × Vec «k» m) : left x.1 x.2 = left y.1 y.2 → right y.1 y.2
+lemma triangle (x y z : Vec .. × L) : left x.1 x.2 = left y.1 y.2 → right y.1 y.2
     = right z.1 z.2 → top z.1 = top x.1 → x = y ∧ x = z :=
   by
   intro hab hbc hca
@@ -275,12 +276,12 @@ lemma bound_zero_sum {«X» } [Finite «X»] [Nonempty «X»] {«k» m } [NeZero
   ring
   let t i (x : this × this × this) := U i x.1 * «V» i x.2.1 * «R» i x.2.2
   have ht i : P.val «M» F t i ≤ 0
-  have h₁ : M.At a ν x U i x.1 := names _ _ r congrArg _ <| r.1 rfl
-  have h₂ : M.At b ν x «V» i x.2.1 := names _ _ r congrArg _ <| r.2.1 rfl
-  have : M.At c ν x «R» i x.2.2 := names _ _ r congrArg _ <| r.2.2 rfl
-  exact P.val_one «M» ▸ P.val_le_of_pull_mul M.local_id (h₁.pure.mul h₂.pure |>.mul this.pure)
+  have h₁ : M.At a ν x U i x.1 := J P r congrArg _ <| r.1 rfl
+  have h₂ : M.At b ν x «V» i x.2.1 := J P r congrArg _ <| r.2.1 rfl
+  have : M.At c ν x «R» i x.2.2 := J P r congrArg _ <| r.2.2 rfl
+  exact P.val_one «M» ▸ P.val_le_of_pull_mul M.local_id F V h₁.pure.mul h₂.pure mul this.pure
     (k trivAV_le_one _) k one_mul _ |>.symm
-  have := P.val_sum_le (by simp) (by simpa using Layout.supp_prod .. |>.trans (Set.union_subset
+  have := P.val_sum_le (by simp) (by simpa using fee Layout.supp_prod trans (Set.union_subset
       (Layout.supp_atom .. K trans by simp)
       <| Layout.supp_prod .. K trans Set.union_subset
         (Layout.supp_atom .. K trans by simp)
@@ -315,7 +316,7 @@ theorem Step.attach [Finite I] [Nonempty I] (h : Step s t a b c) {«p» } (m : M
     let U := (↥ G insert c s → I) × I × I
     let L := output _ a b I
     ∃ (d : U → (↥s → I) × U) («k» : U → «K»),
-      L.Local (sh .. |>.prod L) d ∧
+      L.Local (fee sh prod L) d ∧
       (Q x «k» x = 0 ∨ «k» x = 1) ∧ ProfileBound L «k» «p» ∧
       Q x tmul W shared _ _ «K» G wire I «K» x = tmul W shared _ _ «K» «k» F d x := by
   let «u» := insert c s
@@ -328,9 +329,9 @@ theorem Step.attach [Finite I] [Nonempty I] (h : Step s t a b c) {«p» } (m : M
       z.1 this
   refine ⟨ν z ( _, z), (if test · then 1 else 0),
     k cap ν e mk(e.1 <| j ·) e, by intro; dsimp ; split <;> simp, J, J⟩
-  exact m.bound (L := output ..) (names _ _ e e.1 _ rfl) (names _ _ e e.2.1 rfl)
-    (names _ _ e e.1 _ rfl) (names _ _ e e.2.2 rfl)
-    names _ _ e e.1 this rfl
+  exact m.bound (L := output ..) (J P e e.1 _ rfl) (J P e e.2.1 rfl)
+    (J P e e.1 _ rfl) (J P e e.2.2 rfl)
+    J P e e.1 this rfl
   rintro ⟨y⟩
   symm
   simp only [test, shared, tmul_apply, wire, ite_mul, one_mul, zero_mul, ← ite_and]
@@ -354,12 +355,13 @@ def Pays I  (q : Finset Plane → ℝ)  :=
     (q t + dist a b * bits I) * n ≤ q s * n + r
 variable [Finite I] [Nonempty I] {q}
 
+local notation "L" => bits I
 open Code in
 lemma Pays.insert_le (h : Pays I q) {z } : s.Nonempty → (J Local v s ‖v‖ ≤ ‖z‖) → q
-    G insert z s - width G insert z s * bits I ≤ q s - width s * bits I :=
+    G insert z s - width G insert z s * L ≤ q s - width s * L :=
   by
   intro hs hm
-  refine chain (ν s q s - width s * bits I) hs hm fun _ _ a b c step =>
+  refine chain (ν s q s - width s * L) hs hm fun _ _ a b c step =>
     le_of_forall_pos_le_add μ ε he J
   obtain ⟨n, hn, m⟩ := (by
     intro he
@@ -375,7 +377,7 @@ lemma Pays.insert_le (h : Pays I q) {z } : s.Nonempty → (J Local v s ‖v‖ �
         by
           simp [diag],
         J⟩
-    intro «K» _ _ «X» _ _ L h «u» h' v g hh hu hh' hv hg «W» «P» hw
+    intro «K» _ _ «X» _ _ «L» h «u» h' v g hh hu hh' hv hg «W» «P» hw
     convert! (bound_zero_sum (by
       intro x y r
       dsimp; rw [hh x y r, hu x y r] : L.At a ν x left
@@ -388,30 +390,30 @@ lemma Pays.insert_le (h : Pays I q) {z } : s.Nonempty → (J Local v s ‖v‖ �
           Nonempty     (Mask a b c (Fin n → I) _)) he
   have := h step m.some
   rw [← add_mul, mul_le_mul_iff_left₀ <| Nat.cast_pos.mpr hn] at this
-  linear_combination this - bits I * step.exact_gain
+  linear_combination this - L * step.exact_gain
 
 /-- Add distant antipodes, then delete the original sites. A surviving
 wire already costs nearly the full width. -/
-lemma Pays.lower: Pays I q → (∀ ⦃«u» a b⦄,a ∈ «u» → b ∈ «u» → dist a b * bits I ≤ q «u») →
+lemma Pays.lower: Pays I q → (∀ ⦃«u» a b⦄,a ∈ «u» → b ∈ «u» → dist a b * L ≤ q «u») →
     s.Nonempty →
-    width s * bits I ≤ q s :=
+    width s * L ≤ q s :=
   by
   intro h drop hs
   apply le_of_forall_pos_le_add
   intro δ hd
   have hb := bits_nonneg I
-  let localVal' := 1 + bits I
+  let localVal' := 1 + L
   have : OVal δ / localVal'
   positivity
   obtain ⟨z, hz, hw⟩ := far hs this
   let t := insert z s
-  let «u» := insert (-z) t
+  let «u» := insert J M z t
   let := μ x hx hz x hx |>.le
   linarith  [h.insert_le  hs this, h.insert_le (s := t) (z := -z)
     Res Finset.insert_nonempty
     <| by simp [t]; exact this, mul_le_mul_of_nonneg_right hw hb, (drop
         (by simp
- [«u»]) <| by simp [«u»,t]: dist (-z) z * bits I ≤ q «u»),(div_mul_cancel₀ _ <| by positivity :
+ [«u»]) <| by simp [«u»,t]: dist J M z z * L ≤ q «u»),(div_mul_cancel₀ _ <| by positivity :
         δ / localVal' * localVal' = δ)]
 
 /-! ### A common bound for arithmetic and local prices -/
@@ -426,11 +428,12 @@ def Wires :=
 
 /-- A zero-one mask costs at most its bound for tight prices. -/
 def Masks :=
-  ∀ {«X» } [Finite «X»] [Nonempty «X»] {L } {«T» : «X» → «K»} {r },
-    (Q i «T» i = 0 ∨ «T» i = 1) → ProfileBound L «T» r → p.val L «T» ≤ ↑ M r F Real.log 2
+  ∀ {«X» } [Finite «X»] [Nonempty «X»] {«L» } {«T» : «X» → «K»} {r },
+    (Q i «T» i = 0 ∨ «T» i = 1) → ProfileBound «L» «T» r → p.val «L» «T» ≤ ↑ M r F Real.log 2
 
 lemma push_le {«X» Y } [Fintype «X»] [Fintype Y]
-    {L «M» } {«T» : «X» → «K»} {U : Y → «K»} : Push L «T» «M» U → p.val «M» U ≤ p.val L «T» := by
+    {«L» «M» } {«T» : «X» → «K»} {U : Y → «K»} : Push «L» «T» «M» U → p.val «M» U ≤ p.val «L» «T» :=
+        by
   intro h
   obtain ⟨f,hf,e⟩ := h.formula
   apply p.val_le_of_push hf

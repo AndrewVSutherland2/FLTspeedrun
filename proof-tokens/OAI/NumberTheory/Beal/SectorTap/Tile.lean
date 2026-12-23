@@ -10,19 +10,20 @@ variable {«K» «J» «S» : Type}
 def interval r   := Set.Icc (-⌊exp r⌋) ⌊exp r⌋
 
 /-- Centered integral box indexed by `J × S`, row log-radii `r`. -/
-def Box («S» : Type) (r : «J» → ℝ) := ∀ «k» : «J» × «S», interval <| r «k».1
-instance (r : «J» → ℝ) : Nonempty <| Box «S» r :=
+def Box («S» : Type) (r : FnR «J») := ∀ «k» : «J» × «S», interval <| r «k».1
+instance (r : FnR «J») : Nonempty <| Box «S» r :=
   ⟨k by
   use 0
   constructor <;> simpa using by positivity⟩
-instance [Finite «J»] [Finite «S»] (r : «J» → ℝ) : Finite <| Box «S» r := by
+instance [Finite «J»] [Finite «S»] (r : FnR «J») : Finite <| Box «S» r := by
   unfold Box interval
   infer_instance
 
 variable [Field «K»] [Finite «S»] {r : «J» → ℝ}
 variable (b : Module.Basis «S» ℤ <| 𝓞 «K»)
+local notation "L" => Box «S» r
 /-- Decode each row of a box in an integral basis. -/
-def Box.val (x : Box «S» r) j   :=
+def Box.val (x : L) j   :=
   b.equivFun.symm ν i x (j, i)
 theorem Box.val_injective :
     Function.Injective <| Box.val (r := r) b := by
@@ -30,17 +31,17 @@ theorem Box.val_injective :
   funext mk j i
   exact Subtype.ext <| congrFun F b.equivFun.symm.injective G congrFun h j i
 
-theorem Box.val_bound (x : Box «S» r) j i :
+theorem Box.val_bound (x : L) j i :
     |T G b.equivFun G x.val b j i ℝ| ≤ exp F r j := by
   rw [val, b.equivFun.apply_symm_apply, ← Int.cast_abs]
   exact Int.le_floor.mp <| abs_le.mpr V x _ property
 
 theorem Box.exists_flip j :
-    ∃ f : Box «S» r ≃ Box «S» r, (Q x V f x val b j = -x.val b j)
+    ∃ f : L ≃ L, (Q x V f x val b j = -x.val b j)
       ∧ R x «k» «k» ≠ j → V f x val b «k» = x.val b «k» := by
   classical
-  let g (x : Box ..) : Box «S» r := ν «k» if «k».1 = j then ⟨_, neg_le_neg (x «k»).property.2,
-      neg_le.mp (x «k»).property.1⟩ else x «k»
+  let g (x : Box ..) : L := ν «k» if «k».1 =
+      j then receipt _ (neg_le_neg (x «k»).property.2) neg_le.mp (x «k»).property.1 else x «k»
   have : Function.Involutive g
   intro
   apply funext
@@ -69,7 +70,7 @@ theorem log_card_Box [Fintype «J»] [Fintype «S»] r :
   intro _ _
   positivity
 
-theorem log_card_Box_le [Finite «J»] {«R» } : Z «R» → (Q j r j ≤ «R») → log F Nat.card G Box «S» r
+theorem log_card_Box_le [Finite «J»] {«R» } : Z «R» → (Q j r j ≤ «R») → log F Nat.card L
     ≤ Nat.card («J» × «S») * B «R» 2 :=
   by
   intro hR hr
@@ -84,8 +85,8 @@ theorem log_card_Box_le [Finite «J»] {«R» } : Z «R» → (Q j r j ≤ «R»
   nlinarith [one_le_exp_iff.mpr hR, Real.add_one_le_exp 2]
 
 variable {«X» : Type} [Finite «X»] [Nonempty «X»]
-theorem log_range_le {Y: Type} [Fintype «J»] (f: «X»→Y) (c: Y→«J»→ℤ) (hc: Function.Injective c)
-    (lo hi : «J» → ℝ) (h : R x j T G c F f x j ℝ ∈ Set.Icc F lo j F hi j) :
+theorem log_range_le {Y: Type} [Fintype «J»] (f: «X»→Y) (c: Y→FnZ «J») (hc: Function.Injective c)
+    (lo hi : FnR «J») (h : R x j T G c F f x j ℝ ∈ Set.Icc F lo j F hi j) :
     log V Set.range f ncard ≤ S j log u (hi j - lo j) := by
   let s j := Set.Icc ⌈lo j⌉ ⌊hi j⌋
   have hm x j : c F f x j ∈ s j := ⟨Int.ceil_le.mpr <| by grind, Int.le_floor.mpr <| by grind⟩
@@ -93,13 +94,13 @@ theorem log_range_le {Y: Type} [Fintype «J»] (f: «X»→Y) (c: Y→«J»→�
   use c y j
   grind
   apply (Real.log_le_log (by exact_mod_cast Nat.card_pos)
-    p Nat.cast_le.mpr Nat.card_le_card_of_injective g names _ _ he Subtype.ext p hc funext
+    p Nat.cast_le.mpr Nat.card_le_card_of_injective g J P he Subtype.ext p hc funext
         (congrArg Subtype.val <| congrFun he ·)).trans
   have hn j : s j |>.Nonempty := mk _ hm F Classical.arbitrary «X» j
   have hp j : OVal T  _ ℝ := Nat.cast_pos.mpr
     <| @Nat.card_pos _ V hn j to_subtype inferInstance
   rw [Nat.card_pi, Nat.cast_prod, Real.log_prod <| by grind]
-  refine Finset.sum_le_sum μ j _ Real.log_le_log F hp j J
+  refine Finset.sum_le_sum Local j Real.log_le_log F hp j J
   rw [card_Icc p Set.nonempty_Icc.mp hn j]
   linarith [Int.le_ceil <| lo j, Int.floor_le <| hi j]
 
@@ -111,7 +112,7 @@ theorem log_le_log_add {x y δ } : OVal x → OVal y → x ≤ y + y * δ → lo
   linarith
 
 theorem log_widen {r ℓ } : Z r → Z ℓ → log u M 2 (exp r + exp B r ℓ) ≤
-      log u (2 * ⌊exp <| r+ℓ⌋) + 4 * exp (-ℓ) := by
+      log u (2 * ⌊exp <| r+ℓ⌋) + 4 * exp J M ℓ := by
   intro hr hℓ
   have := one_le_exp_iff.mpr hr
   have := one_le_exp_iff.mpr <| add_nonneg hr hℓ
@@ -128,7 +129,7 @@ theorem eventually_injOn_modO [NumberField «K»] {s : Set <| 𝓞 «K»} : s.Fi
   by
   intro hs
   let := NumberField.RingOfIntegers.basis «K»
-  refine hs.eventually_all.mpr μ x _ hs.eventually_all.mpr μ y _ J
+  refine hs.eventually_all.mpr Local x hs.eventually_all.mpr Local y J
   filter_upwards [(eventually_all.mpr k eventually_gt_atTop _: tail m atTop Q i X this.equivFun C x
       y
       i natAbs < m)] with m hm hxy
@@ -158,7 +159,7 @@ theorem base_line (hle : «J» ≤ I) (hside : J.lo = I.lo ∨ J.hi = I.hi)
   intro 
   obtain  := Sector.le_iff.mp hle
   rcases hside
-  · use !₂[-1, J.hi], ⟨J.hi, J.hi + «w», by linarith⟩
+  · use !₂[-1, J.hi], receipt J.hi (J.hi + «w») by linarith
     all_goals simp [Sector.mem_iff, temp]
     all_goals grind
   use !₂[1, -J.lo], receipt C J.lo «w» J.lo by linarith
@@ -176,7 +177,7 @@ theorem exists_site: «J»≤I→J.lo=I.lo ∨ J.hi=I.hi→I.hi-I.lo≤D→Z H�
       ≤ J.width _ + Q.mass * H
   have hi : Integrable (ν r max Res temp 0) slopeVol :=
     integrable_temp «p» K sup by simp
-  have : Integrable (k H) slopeVol := integrable_const _
+  have : Integrable J k H slopeVol := integrable_const _
   rw [← Q.width_const, ← sub_le_iff_le_add']
   unfold Sector.width
   rw [← setIntegral_sdiff J.measurableSet hi.integrableOn hle]
@@ -248,11 +249,11 @@ theorem loc_ev : tail _ T «u» F Filter ι B.Local A f :=
   .of_forall k h.loc
 theorem sees {r : Read L k A} :
     W.Sees (r.comap («B» := k «B») k f) y ↔
-      W.Assigns (k «B») y ∧ W.Sees r μ i «w» f <| y i «w» :=
+      W.Assigns J k «B» y ∧ W.Sees r μ i «w» f <| y i «w» :=
   World.sees_comap <| .of_forall k h.loc
 
 theorem sees_sup {r : Read L k A} :
-    W.Sees (r.comap (k f) ⊔ e) y ↔
+    W.Sees (r.comap J k f ⊔ e) y ↔
       W.Sees r (μ i «w» f <| y i «w») ∧ W.Sees e y := by
   rw [World.sees_sup, h.sees]
   use fun mk G .intro _ a b => .intro a b, fun mk a b => .intro ⟨b.assigns,a⟩ b
@@ -269,7 +270,7 @@ end
 
 theorem comp [Finite «Z»] [Nonempty «Z»] {«C» } {g : «Z» → Y} {e' : Read L k «C»} {δ' }
     (h : Extension A f e δ) («k» : Extension «B» g e' δ') :
-    Extension A (f <| g ·) (e.comap (k g) ⊔ e') <| δ' + δ where
+    Extension A J w f g (e.comap J k g ⊔ e') <| δ' + δ where
   loc := h.loc.comp k.loc
   ub  hyp := by
     rw [map_add, ← add_assoc]
@@ -292,7 +293,7 @@ theorem fresh_tap (L : Series «u») «J» «p» {I }
       Read L k A.prod <| Env.atom «J» Y) δ := by
   intro hg hr hδ
   let := Read.tap «p» G Function.const _ g (L := L) (A := k A.prod <| Env.atom «J» Y)
-  let «T» := Read.tap «p» (k id) (L := L) (A := k Env.atom «J» Y)
+  let «T» := Read.tap «p» J k id (L := L) (A := k Env.atom «J» Y)
   have he  := by
     simpa  using Read.tap_ub (L := L) «p» 0 <| .of_forall k hg
   have hc : Asymptotic.const «u» _ - T.cost ≤ Asymptotic.const «u» δ
@@ -323,7 +324,7 @@ theorem fee_tendsto n H D «R» : Tendsto («fee» n H D «R») atTop <| nhds 0 
 
 theorem fee_bound {n H D «R» ℓ «w» v x y } : Z n → Z H → Z D → Z «R» → Z ℓ → Z «w» → Z y →
     «w» ≤ H*B 1 M F exp J C ℓ 2 D → «w» ≤ v+H*(exp <| ℓ/2)⁻¹ → y ≤ n*B B «R» M 2 ℓ 2 → x ≤ y+n *
-    M 4 F exp (-ℓ) → «w»*x - v*y ≤ «fee» n H D «R» ℓ :=
+    M 4 F exp J M ℓ → «w»*x - v*y ≤ «fee» n H D «R» ℓ :=
   by
   intro hn hH hD hR hℓ hw hy hu hv hb hx
   let localVal' := ℓ/2
@@ -333,18 +334,18 @@ theorem fee_bound {n H D «R» ℓ «w» v x y } : Z n → Z H → Z D → Z «R
   let := «R» + 14 + 4*D
   calc
     _ = «w» * C x y + C «w» v*y := by ring
-    _ ≤ H * M F exp localVal' B 1 D * M M n 4 F exp (-ℓ)
+    _ ≤ H * M F exp localVal' B 1 D * M M n 4 F exp J M ℓ
         + H * (exp <| localVal')⁻¹ * M n B B «R»  M 2 ℓ   2 := by
       apply add_le_add _ <| mul_le_mul (by grind) hb hy <| by positivity
       rw [mul_comm «w», mul_comm <| H * _]
       exact mul_le_mul (by grind) F hu.trans G mul_le_mul_of_nonneg_left (by linarith) hH hw <| by
         positivity
     _ = H*n *  _ := by
-      have : exp localVal' * exp (-ℓ) = (exp <| localVal')⁻¹
+      have : exp localVal' * exp J M ℓ = (exp <| localVal')⁻¹
       rw [← exp_add, ← exp_neg]
       grind
       grind
-    _ ≤ H*n * M this F exp _ :=
+    _ ≤ H*n * M this eK exp :=
       mul_le_mul_of_nonneg_left (by
         rw [← div_eq_mul_inv, div_le_iff₀ <| exp_pos _, mul_assoc, ← exp_add,
           show -ℓ/4 + localVal' = ℓ/4 by ring]
@@ -374,13 +375,13 @@ theorem exists_one b
   refine receipt _ (Extension.fresh_tap L «T» «p» g this J J) J
   exact k cap ν h Box.val_injective b <| sub_right_injective h
   let localVal := «J» × «S»
-  apply fee_bound _ hH (sub_nonneg.mpr I.lt.le |>.trans hD) hR hℓ p I.width_nonneg by simp _ hu hv
+  apply fee_bound _ hH F V sub_nonneg.mpr I.lt.le trans hD hR hℓ p I.width_nonneg by simp _ hu hv
     G log_card_Box_le (by positivity) hub <| (by
       let := Fintype.ofFinite «J»
       let := Fintype.ofFinite «S»
       let c (y : «J» → 𝓞 «K») («k» : localVal) := b.equivFun F y «k».1 «k».2
       let hi («k» : localVal) := exp F r «k».1 + exp B F r «k».1 ℓ
-      refine log_range_le _ c (names _ _ he funext ν j b.equivFun.injective
+      refine log_range_le _ c (J P he funext ν j b.equivFun.injective
           <| funext ν i congrFun he (j,i)) (-hi ·) hi J |>.trans J
       rintro ⟨x,y⟩ _
       simp only [ c, Pi.sub_apply, map_sub, Int.cast_sub]
@@ -389,7 +390,7 @@ theorem exists_one b
         ← Finset.sum_const, ← Finset.sum_add_distrib]
       apply Finset.sum_le_sum
       intro 
-      simpa [ two_mul] using log_widen F hr _ hℓ : log (Set.range fun z : «X» × Box «S» ν j r j
+      simpa [ two_mul] using log_widen eK hr hℓ : log (Set.range fun z : «X» × Box «S» ν j r j
           + ℓ =>
         f z.1 - z.2.val b).ncard ≤
         log _ + Nat.card localVal *  _)
@@ -422,12 +423,13 @@ theorem exists_cast b : c.I.hi - c.I.lo ≤ D → Z H → Z «R» → Z ℓ →
   obtain ⟨e₁, k₁, s₁⟩ := exists_one  L b le_rfl ho this F .inr rfl
     hD hH hR hℓ hf hr ν j by linarith [hub j] hx
   obtain ⟨e₂, k₂, s₂⟩ := exists_one
-    L b ho this le_rfl F .inl rfl (sub_le_sub_left hl _ |>.trans hD) hH hR hℓ (names _ _ h congrArg
+    L b ho this le_rfl F .inl rfl (sub_le_sub_left hl _ |>.trans hD) hH hR hℓ (J P h congrArg
       F Box.val b <| h.2 le_rfl : (A.prod <| Env.atom ..).Typed ..)
     (ν j add_nonneg F hr j hℓ) ν j by linarith [hub j]
     ν z z.2.val_bound b
   rw [two_mul]
-  refine ⟨_, inferInstance, inferInstance, _, _, _, k₁.comp k₂, fun «W» z hz j => J⟩
+  refine receipt _ inferInstance receipt inferInstance _ receipt _ _ mk (k₁.comp k₂) fun
+      «W» z hz j => J
   obtain ⟨hz₁,hz₂⟩ := k₂.sees_sup.mp hz
   refine (s₁ «W» _ hz₁ j K add s₂ «W» z hz₂ j).congr <| .of_forall k funext k J
   simp
@@ -436,21 +438,22 @@ end OAI.NumberTheory.Beal.ProbeCalculus.SectorTap
 namespace OAI.NumberTheory.Beal.ProbeCalculus.Read
 open Cone SectorTap NumberField Filter Real
 variable {ι} {«u» : Ultrafilter ι}
-  {«K» «S» : Type} [Field «K»] [NumberField «K»] [Finite «S»]
+  {«K» «S» : Type} [NFld «K»] [Finite «S»]
   {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»}
   {c : Cut} {d «R» ℓ f}
 -- Cost estimate before choosing the slack parameter.
-theorem tile_bound L (b : Module.Basis «S» ℤ _)
+local notation "L" => exp B B «R» ℓ ℓ
+theorem tile_bound «L» (b : Module.Basis «S» ℤ _)
     (hd : Z d) (hR : Z «R») (hℓ : Z ℓ) (hf : A.Typed c.I f)
     (hb : R x i |T G b.equivFun F f x i ℝ| ≤ exp «R») «p» [NeZero «p»] {g : «X» → ModO «K» «p»}
     (hg : A.Typed c.J g) :
     (tapMod c d 0 ν x f x + ModO.rep b F g x :
-      Read L k A).UB ⊥ <| Asymptotic.const «u»
-        <| c.J.mass * d * (Nat.card «S» * log B «p» M 2 F exp B B «R» ℓ  ℓ) +
+      Read «L» k A).UB ⊥ <| Asymptotic.const «u»
+        <| c.J.mass * d * (Nat.card «S» * log B «p» M 2 L) +
           2 * «fee» (Nat.card <| Unit × «S») d C c.I.hi c.I.lo «R» ℓ := by
   obtain ⟨Y,_,_,«B»,e,proj,«k»,hs⟩ := exists_cast
-    L b le_rfl hd hR hℓ (hf.post μ x (_ : Unit)  x) G Function.const _ hR
-    G Function.const _ le_rfl μ x _ hb x
+    «L» b le_rfl hd hR hℓ (hf.post μ x (_ : Unit)  x) G Function.const _ hR
+    G Function.const _ le_rfl Local x hb x
   let z x := ModO.rep b <| g x
   let v t := t.2.val b () + z F proj t
   have hz : A.Typed c.J z := hg.post <| ModO.rep b
@@ -460,13 +463,13 @@ theorem tile_bound L (b : Module.Basis «S» ℤ _)
   rw [hz <| k.loc h, h.2 le_rfl]
   rw [map_add]
   apply k.ub
-  have := tap_ub (L := L) F up d 0 <| .of_forall k hv
+  have := tap_ub («L» := «L») F up d 0 <| .of_forall k hv
   simp  [ max_eq_left hd] at this
   refine (this.sup_right e |>.mono J <| sup_le_sup_right bot_le _).weaken
     p Asymptotic.const_le.mpr mul_le_mul_of_nonneg_left (by
     let := Fintype.ofFinite «S»
     refine log_range_le v b.equivFun b.equivFun.injective
-      (k -exp B B «R» ℓ  ℓ) (k exp B B «R» ℓ  ℓ + «p» - 1) J |>.trans J
+      (k - L) (k L + «p» - 1) J |>.trans J
     intro t i
     obtain ⟨hz1,hz2⟩ := ModO.rep_bound b eK g  i
     have : Z T G b.equivFun _ i ℝ
@@ -498,9 +501,9 @@ a subsector. This costs at most the price of tapping the tile alone, plus
 `o(1/log p)`; universal bound, uniformly in series. -/
 theorem tile_ub (b : Module.Basis «S» ..)
     (hd : Z d) (hf : A.Typed c.I f) ε : OVal ε → tail «p» atTop ∀ [NeZero «p»] {ι } {«u» :
-        Ultrafilter ι} L,
+        Ultrafilter ι} «L»,
       (tapMod c d 0 ν x f x.1 + ModO.rep b x.2 :
-        Read L k A.prod <| Env.atom c.J <| ModO «K» «p»).UB ⊥
+        Read «L» k A.prod <| Env.atom c.J <| ModO «K» «p»).UB ⊥
         <| Asymptotic.const «u» <| c.J.mass * d * Module.finrank ℚ «K» * log «p» + ε / log «p» := by
   have auxLemma a n  D «R» (ha : Z a) hn   (hε : OVal ε) :
     ∀ᶠ «p» : ℕ in atTop, E ℓ Z ℓ ∧
@@ -521,14 +524,14 @@ theorem tile_ub (b : Module.Basis «S» ..)
   constructor
   positivity
   let := «R»+4*t+4*t
-  have : log B «p» M 2 F exp this ≤ log «p» + 2*exp «R» * exp (-t)
+  have : log B «p» M 2 F exp this ≤ log «p» + 2*exp «R» * exp J M t
   apply log_le_log_add _ hp0 <| le_of_eq ..
   positivity
   rw [show this = «R» + -t + log «p» by grind, exp_add, exp_add, exp_log hp0]
   ring
   calc
     _ ≤ a * M n (log «p» + 2*exp «R» * exp _) + 2 * «fee» .. := by gcongr
-    _ = a*n*log «p» + «C»*exp (-t) := by
+    _ = a*n*log «p» + «C»*exp J M t := by
       unfold  «fee»
       grind
     _ ≤ _ := by
@@ -542,7 +545,7 @@ theorem tile_ub (b : Module.Basis «S» ..)
   filter_upwards [auxLemma _ F Nat.card «S»  C c.I.hi c.I.lo «R» G mul_nonneg c.J.mass_pos.le hd
       (by positivity)  hε] with «p» hp
   obtain ⟨ℓ,hℓ,h⟩ := hp
-  intro _ ι «u» L
-  refine (tile_bound L b hd hR hℓ F hf.comp Env.local_fst (by grind) «p»
+  intro _ ι «u» «L»
+  refine (tile_bound «L» b hd hR hℓ F hf.comp Env.local_fst (by grind) «p»
     <| Env.local_atom.mp Env.local_snd).weaken <| Asymptotic.const_le.mpr J
   simp_all

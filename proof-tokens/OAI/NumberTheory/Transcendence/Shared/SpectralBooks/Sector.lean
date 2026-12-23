@@ -64,15 +64,16 @@ noncomputable def sectorMap (a b : ℝ → «X») («p» : ℝ × ℝ)  :=
 end
 
 variable (g) {a b : ℝ → «X»}
+local notation "L" => sectorMap g a b
 /-- Distances to the two boundary rays at the radius of a sector point. -/
 theorem sectorMap_boundary_dist {D c }
     (hsep : J Local r D dist F a r F b r =
         c*r) {«p» } : «p» ∈ sectorDomain D → dist F a B «p».1 «p».2
-        (sectorMap g a b «p») = c*«p».2 ∧
-    dist (sectorMap g a b «p») F b B «p».1 «p».2 = c*«p».1 := by
+        (L «p») = c*«p».2 ∧
+    dist (L «p») F b B «p».1 «p».2 = c*«p».1 := by
   rintro ⟨hu, hv, hD⟩
   obtain ⟨ha, hb⟩ := sectorSegment_fraction g _ _ <| sectorRatio_mem hu hv
-  change dist _ (sectorMap g a b «p») = _ at ha
+  change dist _ (L «p») = _ at ha
   change dist Res sectorMap _ = _ at hb
   rcases eq_or_lt_of_le <| add_nonneg hu hv
   have : «p».1 = 0
@@ -97,11 +98,11 @@ theorem radial_fraction {A }
 
 /-- Restrictions of the sector map to the two coordinate axes. -/
 theorem sectorMap_axes {c r}: (J Local s D dist F a s F b s=c*s) → Z r → r∈D →
-    sectorMap g a b (r,0)=a r∧sectorMap g a b (0,r)=b r :=
+    L (r,0)=a r∧ L (0,r)=b r :=
   by
   intro hsep hr hrD
-  have := sectorMap_boundary_dist g hsep («p» := (r,0)) ⟨hr,  by simpa⟩ 
-  have := sectorMap_boundary_dist g hsep («p» := (0,r)) ⟨le_rfl, hr, by simpa⟩ 
+  have := sectorMap_boundary_dist g hsep («p» := (r,0)) mk hr by simpa 
+  have := sectorMap_boundary_dist g hsep («p» := (0,r)) receipt le_rfl hr by simpa 
   simp_all
 end
 
@@ -159,7 +160,7 @@ toward the same interior point. -/
 theorem convex_seminorm_of_affine : Convex ℝ «C» → V interior «C» Nonempty → ∃ N :
     Seminorm ℝ «E», J Local «p» «C» J Local q «C» dist F H «p» F H q = N C «p» q :=
   by
-  intro hC  ⟨o, ho⟩ 
+  intro hC  mk o ho 
   have hzero : Tendsto (fun t : ℝ ↦ t) (𝓝[>] 0) _ := nhdsWithin_le_nhds
   have shrink v : ∀ᶠ t : ℝ in 𝓝[>] 0, o + t • v ∈ interior «C»
   apply hzero.smul_const v |>.const_add o |>.eventually
@@ -220,9 +221,10 @@ end -- SectorTriangle
 
 open Set
 
+local notation "L" => Icc 0
 /-- Every positive-radius sector triangle contains an open rectangle. -/
 theorem sectorDomain_Icc_interior_nonempty
-    {«R»}: OVal «R»→V interior F sectorDomain G Icc 0 «R» Nonempty :=
+    {«R»}: OVal «R»→V interior F sectorDomain F L «R» Nonempty :=
   by
   intro 
   let := Ioo 0 J C «R» 2
@@ -235,16 +237,16 @@ theorem sectorDomain_Icc_interior_nonempty
 variable {«X»} [MetricSpace «X»]
 /-- Distances in the bounded sector, including its edges, are given by a single seminorm. -/
 theorem sectorMap_triangle_seminorm g (hB : SectorBusemann «X»)
-    {a b: ℝ→«X»} {A «B» c «R»}: OVal «R»→(J Local r G Icc 0 «R» J Local s G Icc 0 «R» dist F a r F a
+    {a b: ℝ→«X»} {A «B» c «R»}: OVal «R»→(J Local r F L «R» J Local s F L «R» dist F a r F a
         s=|r-s|
-        * A)→(J Local r G Icc 0 «R» J Local s G Icc 0 «R» dist F b r F b s=|r-s|
-            * «B»)→(J Local r G Icc 0 «R» dist
-        F a r F b r=c*r)→∃ N: Seminorm ℝ _,J Local «p» F sectorDomain G Icc 0 «R» J Local q F
-            sectorDomain G Icc 0 «R» dist (sectorMap g a b «p») (sectorMap g a b q)=N C «p» q:= by
+        * A)→(J Local r F L «R» J Local s F L «R» dist F b r F b s=|r-s|
+            * «B»)→(J Local r F L «R» dist
+        F a r F b r=c*r)→∃ N: Seminorm ℝ _,J Local «p» F sectorDomain F L «R» J Local q F
+            sectorDomain F L «R» dist (sectorMap g a b «p») (sectorMap g a b q)=N C «p» q:= by
   intro hR ha hb hsep
   let := sectorMap g a b
-  have hfrac {«p» q } (hp : «p» ∈ sectorDomain G Icc 0 «R»)
-      (hq : q ∈ sectorDomain G Icc 0 «R») {t } ht  :
+  have hfrac {«p» q } (hp : «p» ∈ sectorDomain F L «R»)
+      (hq : q ∈ sectorDomain F L «R») {t } ht  :
       SectorFraction F this «p» F this q (this <| C 1 t • «p» + t • q) t
   change P SectorFraction Res sectorMap _
   let localVal' := sectorSegment g (sectorMap g a b «p») (sectorMap g a b q) t

@@ -19,34 +19,35 @@ structure «W» («p» s : ℕ) («R» : Type*) where
 
 namespace «W»
 variable {«p» s : ℕ} {«R» «S» : Type*}
-@[ext] theorem ext {x y: «W» «p» s «R»} (h: Q j x.slot j = y.slot j): x = y:= congrArg «mk»
+local notation "L" => «W» «p» s «R»
+@[ext] theorem ext {x y: L} (h: Q j x.slot j = y.slot j): x = y:= congrArg «mk»
     <| funext h
 
 /-- Equivalence with the slots. -/
-def slotEquiv : «W» «p» s «R» ≃ (Fin s → «R») := ⟨slot, «mk», by grind, k rfl⟩
+def slotEquiv : L ≃ (Fin s → «R») := ⟨slot, «mk», by grind, k rfl⟩
 
 /-- Forgetful equivalence with Mathlib. -/
-def mathEquiv : «W» «p» s «R» ≃ TruncatedWittVector «p» s «R» :=
+def mathEquiv : L ≃ TruncatedWittVector «p» s «R» :=
   ⟨ν x .«mk» «p» x.slot, ν x «mk» x.coeff, k rfl, k rfl⟩
 
 variable [Fact p.Prime] [CommRing «R»] [CommRing «S»]
 /-- Opaque implementation to avoid unfolding Witt operations. -/
-opaque setup : { _c : CommRing <| «W» «p» s «R» //
+opaque setup : { _c : CommRing <| L //
     letI := _c
-    (∀ x y : «W» «p» s «R», mathEquiv B x y = mathEquiv x + mathEquiv y) ∧
-    ∀ x y : «W» «p» s «R», mathEquiv M x y = mathEquiv x * mathEquiv y } :=
+    (∀ x y : L, mathEquiv B x y = mathEquiv x + mathEquiv y) ∧
+    ∀ x y : L, mathEquiv M x y = mathEquiv x * mathEquiv y } :=
   ⟨mathEquiv.commRing, k k rfl, k k rfl⟩
 
-instance : CommRing <| «W» «p» s «R» := setup.val
+instance : CommRing <| L := setup.val
 
 /-- Ring equivalence with Mathlib. -/
-def mathRingEquiv : «W» «p» s «R» ≃+* TruncatedWittVector «p» s «R» where
+def mathRingEquiv : L ≃+* TruncatedWittVector «p» s «R» where
   toEquiv := mathEquiv
   map_add' := setup.property.1
   map_mul' := setup.property.2
 
 /-- Quotient map from full Witt vectors. -/
-def ofFull: WittVector «p» «R» →+* «W» «p» s «R»:= mathRingEquiv.symm.toRingHom.comp
+def ofFull: WittVector «p» «R» →+* L:= mathRingEquiv.symm.toRingHom.comp
     <| WittVector.truncate
   s
 @[simp] theorem slot_ofFull (x: WittVector «p» «R») (j : Fin s) : V ofFull x slot j = x.coeff j :=
@@ -55,8 +56,8 @@ theorem ofFull_surjective : Function.Surjective <| ofFull («p» := «p») («R�
   mathRingEquiv.symm.surjective.comp <| P WittVector.truncate_surjective _
 
 /-- A constructor for homomorphisms out of `W`. -/
-def ofDesc (f : «W» «p» s «R» → «S») (g : WittVector «p» «R» →+* «S»)
-    (h : Q x f F ofFull x = g x) : «W» «p» s «R» →+* «S» where
+def ofDesc (f : L → «S») (g : WittVector «p» «R» →+* «S»)
+    (h : Q x f F ofFull x = g x) : L →+* «S» where
   toFun := f
   map_one' := by rw [← map_one ofFull, h, map_one]
   map_zero' := by rw [← map_zero ofFull, h, map_zero]
@@ -69,33 +70,33 @@ def ofDesc (f : «W» «p» s «R» → «S») (g : WittVector «p» «R» →+*
 
 /-- Apply a ring map slot-wise. -/
 def map {«F» } [FunLike «F» ..] [RingHomClass «F» «R» «S»] :
-    «F» → «W» «p» s «R» →+* «W» «p» s «S» := by
+    «F» → L →+* «W» «p» s «S» := by
   intro f
-  apply ofDesc (ν x «mk» (f <| x.slot ·)) p ofFull.comp WittVector.map f
+  apply ofDesc (ν x «mk» J w f x.slot) p ofFull.comp WittVector.map f
   tauto
 
 /-- Base slot as a ring homomorphism. -/
-def base [NeZero s] : «W» «p» s «R» →+* «R» :=
+def base [NeZero s] : L →+* «R» :=
   by
   apply ofDesc (·.slot 0) WittVector.constantCoeff
   simp
 
 /-- Teichmüller lift. -/
-def teich : «R» →*₀ «W» «p» s «R» := {
+def teich : «R» →*₀ L := {
   ofFull.toMonoidHom.comp <| WittVector.teichmuller «p» with
   map_zero' := by simp }
 
 /-- Truncate to shorter length. -/
-def trunc {t }  : t ≤ s→ «W» «p» s «R» →+* «W» «p» t «R» :=
+def trunc {t }  : t ≤ s→ L →+* «W» «p» t «R» :=
   ν h ofDesc (ν x «mk» (x.slot <| Fin.castLE h ·)) ofFull k rfl
-@[simp] theorem slot_zero j : (0 : «W» «p» s «R»).slot j = 0 := by
+@[simp] theorem slot_zero j : (0 : L).slot j = 0 := by
   rw [← map_zero ofFull, slot_ofFull, WittVector.zero_coeff]
 variable {«F» } [FunLike «F» ..] [RingHomClass «F» «R» «S»] (f : «F»)
 @[simp] theorem slot_map (x : «W» «p» ..) (j : Fin s) : X map f x slot j = f F x.slot j := rfl
-theorem base_apply [NeZero s] (x : «W» «p» s «R») : base x = x.slot 0 := rfl
+theorem base_apply [NeZero s] (x : L) : base x = x.slot 0 := rfl
 @[simp] theorem slot_teich (r : «R») (j : Fin s) :
     (teich («p» := «p») r).slot j = if j.val = 0 then r else 0 := rfl
-@[simp] theorem slot_trunc {t } h (x : «W» «p» s «R») (j : Fin t) :
+@[simp] theorem slot_trunc {t } h (x : L) (j : Fin t) :
     X trunc h x slot j = x.slot G Fin.castLE h j := rfl
 @[simp] theorem map_teich x :
     map («p» := «p») (s := s) f F teich x = teich F f x := by
@@ -104,7 +105,7 @@ theorem base_apply [NeZero s] (x : «W» «p» s «R») : base x = x.slot 0 := r
 open WittVector MvPolynomial
 
 /-- Multiplication by a Teichmüller representative acts diagonally. -/
-theorem slot_teich_mul r (x : «W» «p» s «R») j :
+theorem slot_teich_mul r (x : L) j :
     (teich r * x).slot j = r^ «p»^j.val * x.slot j := by
   have auxLemma  (x : WittVector «p» «R») :
     teichmuller «p» r * x = _
@@ -113,7 +114,7 @@ theorem slot_teich_mul r (x : «W» «p» s «R») j :
     intro A _ y
     funext j
     change (if j = 0 then y.coeff 0 else 0) = _
-    split <;> simp_all : IsPoly «p» names _ _ y teichmuller «p» _)) (hg := idIsPolyI' «p»).ext (by
+    split <;> simp_all : IsPoly «p» J P y teichmuller «p» _)) (hg := idIsPolyI' «p»).ext (by
     use ν i «X» (0,0) ^ «p»^i * «X» (1,i)
     simp [peval] : IsPoly₂ «p» fun _ _ y z => ⟨ν i y.coeff 0 ^ «p»^i * z.coeff
       i⟩) (by

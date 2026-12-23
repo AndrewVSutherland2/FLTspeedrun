@@ -40,7 +40,7 @@ lemma exists_comp_eq [CharZero «E»] [CharZero «F»] [Algebra.IsAlgebraic ℚ 
   use this.toRingHom, this.comp_algebraMap
 
 variable [NumberField «E»] [NumberField «F»] [CharZero A] [IsAlgClosed A]
-lemma expect_comp i (f : («E» →+* A) → ℝ) :
+lemma expect_comp i (f : FnR («E» →+* A)) :
     𝔼 τ : «F» →+* A, f F τ.comp i = 𝔼 σ, f σ := by
   classical
   let := i.toAlgebra

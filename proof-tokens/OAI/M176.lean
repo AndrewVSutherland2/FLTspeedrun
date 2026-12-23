@@ -14,7 +14,7 @@ section
 
  
 variable {«S» : Type} {ι : «S» → Type} {A «X» «B»} [Field A] [Field «B»]
-abbrev Var («X» : Type) (ι : «S» → Type) := Sigma ι ⊕ «S» × Fin F Nat.card «X»
+abbrev Var («X» : Type) (ι : TyOn «S») := Sigma ι ⊕ «S» × Fin F Nat.card «X»
 variable {«C» : Type}
 
 /-- Extract signal variables. -/
@@ -25,7 +25,7 @@ def mark [One «C»] (z : Var «X» ι → «C») s  «k»  :=
   if k.val = 0 then 1 else z <| .inr mk s «k»
 
 /-- Combine the two sets of weights. -/
-def extend «X» («w» : J Q s ι  ℝ) (f : «S» → ℕ → ℝ) : Var «X» ι → ℝ :=
+def extend «X» («w» : J Q s ι  ℝ) (f : «S» → FnR ℕ) : Var «X» ι → ℝ :=
   Sum.elim (ν «p» «w» «p».1 «p».2) ν «p» f «p».1 «p».2.val
 
 lemma smul_extend («w» : J Q s ι  ℝ) (g : ℝ) : g • extend «X» «w» 0 = extend «X» (g • «w») 0 := by
@@ -58,7 +58,7 @@ def trial : Trial A G Var «X» ι «X» where
     simp
     exact intPoly_X _
     apply pow_mem
-    exact sum_mem μ i _ mul_mem eK intPoly_X  p intPoly_C R.integral s i x
+    exact sum_mem Local i mul_mem eK intPoly_X  p intPoly_C R.integral s i x
 
 lemma trial_dim : R.trial.dim = B 1 F Fintype.card «S» * Real.log F Nat.card «X» := by
   change  _ + ∑ _s : «S», Real.log w Nat.card Fin _ = _
@@ -144,7 +144,7 @@ lemma G_limit {m } (hm : OVal m) α :
 
 lemma expect_pen_le (hr : OVal r) (hb : OVal b) {n } d i :
     𝔼 «k» : WeakComposition n d, pen r b F k.val i ≤ «G» r (1/b, d/n/b) := by
-  have auxLemma   _ «k» :
+  have auxLemma «k» :
     pen r b «k» ≤ B C M «k» F log «k» M «k» u F log M b r M b r / M 2 b
   apply div_le_div_of_nonneg_right _ <| by positivity
   rw [P mul_max_of_nonneg <| by positivity]
@@ -152,7 +152,7 @@ lemma expect_pen_le (hr : OVal r) (hb : OVal b) {n } d i :
   linear_combination tangent F Nat.cast_nonneg «k» <| show OVal b*r by positivity
   linear_combination mul_nonneg hb.le hr.le
   have : NeZero n := .«mk» i.pos.ne'
-  apply (expect_le_expect μ «k» _ auxLemma hr  _).trans
+  apply (expect_le_expect Local «k» auxLemma   _).trans
   rw [← expect_div, expect_add_distrib, expect_sub_distrib, Fintype.expect_const,
     ← expect_mul , WeakComposition.expect_val]
   simp only [«G»]
@@ -164,13 +164,13 @@ variable {«K» A «X» «S» : Type} {ι : «S» → Type} [Field «K»] [Field
 
 def Rig.RMS [Each Fintype ι] [NumberField «K»] [Fintype «X»]
     («R» : Rig A «X» ι) e  (ρ : («K» →+* ℂ) → J Q s ι  ℝ)  :=
-  ∃ «B» : _ → «S» → ℝ,
+  ∃ «B» : _ → FnR «S»,
     (∀ (σ : A →+* ℂ) s, S i exp M 2 W ρ F σ.comp e s i *
       𝔼 x, ‖σ <| R.coeff s i x‖ ^ 2 ≤ «B» F σ.comp e s) ∧
     Q s 𝔼 σ, «B» σ s ≤ 1
 
 /-- Weights of the marker variables in the initial trial. -/
-def charges (m : «S» → ℝ) α b ε s «k» :=
+def charges (m : FnR «S») α b ε s «k» :=
   ε * pen (m s * exp (-2*α)) b «k»
 
 @[simp] lemma charges_zero m α b ε (s : «S») :
@@ -183,6 +183,7 @@ def radius (ρ : J Q s ι  ℝ) m α b   :=
   extend «X» (μ s i α + ρ s i) <| charges m α b <| -b
 variable [Each Fintype ι] («R» : Rig A «X» ι)
 section
+ -- Single
 variable (σ) {ρ m α b}
   {z : Var «X» ι → ℂ} (hz : Q j ‖z j‖ = exp (radius ρ m α b j))
 include hz
@@ -212,14 +213,14 @@ lemma average [Fintype «X»] s {«B» } : OVal b → OVal m s → S i exp M 2 G
   have auxLemma x s :
     𝔼 d, ‖R.signal σ F sig G signed z d s x‖ ^ 2 =
       exp M 2 α * S i exp M 2 G ρ s i * ‖σ <| R.coeff ..‖ ^ 2
-  have auxLemma {«ν» ι : Type} [Fintype ι] [Fintype <| «ν» → Bool]
+  have auxLemma {«ν» ι : Type} [Fintype ι] [Fintype <| FnB «ν»]
     v (hv : Function.Injective v) (z : ι → ℂ) :
-    𝔼 d : «ν» → Bool, ‖ S i if d <| v i then -z i else z i‖ ^ 2 = S i ‖z i‖ ^ 2
+    𝔼 d : FnB «ν», ‖ S i if d <| v i then -z i else z i‖ ^ 2 = S i ‖z i‖ ^ 2
   classical
   simp_rw [← real_inner_self_eq_norm_sq, sum_inner, inner_sum, expect_sum_comm]
   apply sum_congr rfl
   intro i _
-  rw [sum_eq_single i, ← Fintype.expect_const (ι := «ν» → Bool) ⟪z i, z i⟫]
+  rw [sum_eq_single i, ← Fintype.expect_const (ι := FnB «ν») ⟪z i, z i⟫]
   apply expect_congr rfl
   intro d _
   split
@@ -252,6 +253,8 @@ lemma average [Fintype «X»] s {«B» } : OVal b → OVal m s → S i exp M 2 G
     p F mul_le_mul_of_nonneg_left h by positivity hb.le
   field_simp
 end
+
+ -- Single
 variable («Q» : Q s ι s → ℝ)
 
 /-- Weights in the initial rig. -/
@@ -266,7 +269,7 @@ lemma arch_exists [NumberField «K»] [Fintype «S»] [Fintype «X»] [Nonempty 
     [Fintype <| Var «X» ι → Bool]
     {e } «Q» α {ρ }
     (hR : R.RMS e ρ) {m } (hm : Q s OVal m s)
-    {κ b q } : OVal κ → OVal b → Z q → ∃ «M» : («K» →+* ℂ) → ℝ, 𝔼 σ, «M» σ ≤ b * S s m s / 2 ∧
+    {κ b q } : OVal κ → OVal b → Z q → ∃ «M» : FnR («K» →+* ℂ), 𝔼 σ, «M» σ ≤ b * S s m s / 2 ∧
       R.trial.Arch e (μ σ j let «w» := extend «X» G wt «Q» b (charges m α b <| κ/B 1 q) j
         (extend «X» G wt (shift «Q» κ α <| ρ σ) b 0 j - «w» +
           q * (extend «X» G wt «Q» b 0 j - «w»)) / J C κ b) «M» id := by
@@ -291,5 +294,5 @@ lemma arch_exists [NumberField «K»] [Fintype «S»] [Fintype «X»] [Nonempty 
   constructor
   intro d x «k»
   rw [exp_sum]
-  exact prod_le_prod₀ (cap norm_nonneg _) μ s _ entry «R» σ hz d x s _ hb <| hm s
-  simpa only [expect_sum_comm] using sum_le_sum μ s _ average «R» σ hz s hb F hm s <| hB ..
+  exact prod_le_prod₀ (cap norm_nonneg _) Local s entry «R» σ hz d x s _ hb <| hm s
+  simpa only [expect_sum_comm] using sum_le_sum Local s average «R» σ hz s hb F hm s <| hB ..

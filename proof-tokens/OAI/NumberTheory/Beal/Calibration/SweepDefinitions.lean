@@ -21,7 +21,7 @@ structure Rebate «K» [Field «K»] [CharZero «K»] (A : Type) where
   «C» : Matrix A A <| 𝓞 «K»
   D : Matrix A A <| 𝓞 «K»
 
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
   {q A «J»} [Fintype A] [DecidableEq A] [Fintype «J»]
 /-- Certificate requirements for a rebate. -/
 structure Rebate.Valid (r : Rebate «K» A) («B» : Matrix A A <| 𝓞 «K») (h : A → ℝ)  where
@@ -32,7 +32,7 @@ structure Rebate.Valid (r : Rebate «K» A) («B» : Matrix A A <| 𝓞 «K») (
   tri : J Local a r.active Q b r.F a b ≠ 0 → r.f a ≤ h b
 
 /-- Packets and row data, including a residual length certificate (`len`, `lo`, `rank`). -/
-structure SweepData «K» [Field «K»] [NumberField «K»] q (A «J» : Type) where
+structure SweepData «K» [NFld «K»] q (A «J» : Type) where
   «P» : Packet «K» q A
   «B» : Matrix A A <| 𝓞 «K»
   h : A → ℝ
@@ -54,7 +54,7 @@ def test  := s.P.markers s.slots s.top + s.P.taps s.B s.h
 def pred  :=
   𝔼 a, (s.h a * S σ s.len σ a +
     S j if a ∈ V s.reb j active then
-      2 * (s.reb j).slot.band.len * C s.top F V s.reb j f a
+      2 * V s.reb j slot.band.len * C s.top F V s.reb j f a
     else 0)
 
 /-- Requirements to apply the sweep bound. The exponent conventions keep slack
@@ -88,7 +88,7 @@ structure Valid (g : Rate)  where
 end SweepData
 
 /-- Interface for the sweep upper bound at a fixed rate. -/
-def SweepUpper «K» [Field «K»] [NumberField «K»] g 
+def SweepUpper «K» [NFld «K»] g 
     (cost : ∀ {«X» } [Finite «X»] [Nonempty «X»] {e : Cone.Env «X»}, Test «K» e → ℝ)  :=
   ∀ {q A «J» } [Fintype A] [DecidableEq A] [Nonempty A] [Fintype «J»]
     (s : SweepData «K» q A «J»), s.Valid g →

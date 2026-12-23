@@ -177,7 +177,7 @@ theorem exists_wire_tight {Y } [Finite Y] L
     rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     exact add_le_add Res C.wire_chain (div_lt_iff₀ hε |>.mp h).le
   unfold wireBal balance at this
-  rw [Finset.sum_eq_zero_iff_of_nonpos μ «w» _ mul_nonpos_of_nonneg_of_nonpos
+  rw [Finset.sum_eq_zero_iff_of_nonpos Local «w» mul_nonpos_of_nonneg_of_nonpos
       w.val.place.weight_pos.le <| C.wire_nonpos ..] at this
   exact sub_eq_zero.mp <| V mul_eq_zero.mp G this v eK Finset.mem_univ  resolve_left
     v.val.place.weight_pos.ne'

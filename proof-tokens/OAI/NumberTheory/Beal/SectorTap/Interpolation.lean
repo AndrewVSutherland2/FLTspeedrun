@@ -37,13 +37,14 @@ theorem interp_read_focus_shift {a b c } (h : c = C 1 t • a + t • b) :
   all_goals
     simp_all
 
+local notation "L" => Probe.mask (I := I) «J» 0
 theorem interp_read_mask {a b c } (h : c = C 1 t • a + t • b) :
-    Interp t (Probe.mask (I := I) «J» 0 a |>.read f : Read L A)
-      (Probe.mask (I := I) «J» 0 b |>.read f) <| Probe.mask (I := I) «J» 0 c |>.read f := by
+    Interp t (L a |>.read f : Read «L» A)
+      (L b |>.read f) <| L c |>.read f := by
   simpa [Probe.mask, Probe.shift_tap] using interp_read_focus_shift  hf hle F Probe.tap 0 h
 end
 
-variable {«K» «X»} [Field «K»] [NumberField «K»]
+variable {«K» «X»} [NFld «K»]
   [Finite «X»] [Nonempty «X»] {A c} {f : «X» → 𝓞 «K»}
 theorem interp_tapMod (hf : A.Typed c.I f) {d₀ d₁ d m } (h : d = C 1 t * d₀ + t * d₁) :
     Interp t (tapMod c d₀ m f : Read L k A) (tapMod c d₁ m f) <| tapMod c d m f := by

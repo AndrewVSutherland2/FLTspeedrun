@@ -5,7 +5,7 @@ import OAI.NumberTheory.Beal.SectorTap.Basic
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open NumberField Cone  Matrix
 variable {ι} {«u» : Ultrafilter ι} {«L» : Series «u»} {«W» : World «L»}
-  {I «J» «K»} [Field «K»] [NumberField «K»] {N : ℕ} [NeZero N]
+  {I «J» «K»} [NFld «K»] {N : ℕ} [NeZero N]
 local notation "ΣK" I:arg => Probe «L» I (fun _ => ModO «K» N)
 local notation "L" «W»:arg => World.Val «W» (fun _ => 𝓞 «K»)
 def World.HasResidue «W»  («P» : ΣK I) (x : L «W»)  :=

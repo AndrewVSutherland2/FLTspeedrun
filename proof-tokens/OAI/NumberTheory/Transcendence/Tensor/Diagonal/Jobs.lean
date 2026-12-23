@@ -79,7 +79,7 @@ theorem grouped «p» c «k» :
 theorem read {«p» } (hp : Distinct key «p») c j :
     fiber tag W aggregate emit «p» c F key j.val = emit j.val F c j := by
   rw [h.grouped, Finset.sum_eq_single_of_mem j <| Finset.mem_univ _, ite_eq_left rfl]
-  exact names _ _ hi ite_eq_right <| hi ∘ P @hp
+  exact J P hi ite_eq_right <| hi ∘ P @hp
 
 theorem read_miss «p» (c : Choices State «p») «k» (hk : ∀ j : «p», key j.val ≠ «k») :
     fiber tag W aggregate emit «p» c «k» = 0 := by simp [h.grouped, hk]
@@ -101,7 +101,7 @@ theorem tally [Finite Job] [Each Finite State] {«R» } [AddCommMonoid «R»]
       ∑ᶠ «p» : {«p» // outer «p»}, ∑ᶠ c : {c // inner p.val c}, f W aggregate emit p.val c.val := by
   have auxLemma' {«p» } hp  c j :
     j ∈ «p» ↔ E s fiber tag W aggregate emit «p» c F key j = emit j s
-  use (⟨_, h.read hp c ⟨j,·⟩⟩)
+  use (mk _ h.read hp c mk j ·)
   rintro ⟨s,hs⟩
   by_cases hk : ∃ i : «p», key i.val = key j
   obtain ⟨i,hi⟩ := hk
@@ -171,9 +171,10 @@ In Phase B the profile will be given by capsules, at most one per key.
 namespace Capsule
 variable {Key Packet b}
 
-abbrev length («C» : Capsule Key Packet b) := u C.index.val
-abbrev volume («p» : Finset <| Capsule Key Packet b) := ∑ j : «p», j.val.length
-instance [Finite Key] [Finite Packet] : Finite <| Capsule Key Packet b :=
+local notation "L" => Capsule Key Packet b
+abbrev length («C» : L) := u C.index.val
+abbrev volume («p» : Finset <| L) := ∑ j : «p», j.val.length
+instance [Finite Key] [Finite Packet] : Finite <| L :=
   by
   apply Finite.of_injective (β := Key × Σ i , Fin u i.val → Packet) ν «C» (C.key,.«mk» C.index
     C.packets)
@@ -182,7 +183,7 @@ instance [Finite Key] [Finite Packet] : Finite <| Capsule Key Packet b :=
 /-- A profile is determined by the occupied (key, length, slot, packet) tuples.
 The number of entries is its total volume. -/
 theorem profile_bound [Finite Key] [Finite Packet]
-    («P» : Finset W Capsule Key Packet b → Prop) t (hd : J Q «p» «P»  Jobs.Distinct key «p»)
+    («P» : Finset L → Prop) t (hd : J Q «p» «P»  Jobs.Distinct key «p»)
     (hv : J Q «p» «P»  volume «p» ≤ t) :
     Nat.card {«p» // «P» «p»} ≤ u M F Nat.card Key M b M b F Nat.card Packet^t := by
   let «R» := Key × Fin b × Fin b × Packet
@@ -227,23 +228,24 @@ including padding so, e.g., client code can compare encoded symbols.
 variable {I α : Type*} [Fintype I]
 export Multiset (contents)
 
-theorem mem_contents (v : I → Option α) a : a ∈ contents v ↔ E i v i =  a := by
+local notation "L" => I → Option α
+theorem mem_contents (v : L) a : a ∈ contents v ↔ E i v i =  a := by
   simp  [contents]
   apply exists_congr
   intro i
   cases v i <;> simp [eq_comm]
 
-theorem contents_equiv {I' } [Fintype I'] (e : I' ≃ I) (v : I → Option α) :
-    contents (v ∘ e) = contents v := e.sum_comp ν i v i |>.elim ..
+theorem contents_equiv {I' } [Fintype I'] (e : I' ≃ I) (v : L) :
+    contents J W v e = contents v := e.sum_comp ν i v i |>.elim ..
 
-theorem total_contents {A } [AddCommMonoid A] (f : α → A) (v : I → Option α) :
+theorem total_contents {A } [AddCommMonoid A] (f : α → A) (v : L) :
     Jobs.total f F contents v = S i V v i elim 0 f := by
   rw [contents, map_sum]
   apply Finset.sum_congr rfl
   intro i 
   cases v i <;> simp [Jobs.total_apply]
 
-theorem prod_contents {A } [CommMonoid A] (f : α → A) (v : I → Option α) :
+theorem prod_contents {A } [CommMonoid A] (f : α → A) (v : L) :
     (contents v |>.map f).prod = ∏ i, V v i elim 1 f := total_contents (A := Additive A) ..
 
 variable [LinearOrder I] [LinearOrder F Option α]
@@ -251,10 +253,9 @@ section
 variable {v «w»: I → Option α} (hv: Monotone v) (hw : Monotone «w») (he : contents v = contents «w»)
 include hv hw he
 theorem contents_inj_aux i : «w» i ≤ v i := by
-  have auxLemma  _
-    {A } [AddCommGroup A] (f : Option α → A) : S i f F v i = S i f F «w» i
+  have auxLemma {A } [AddCommGroup A] (f : Option α → A) : S i f F v i = S i f F «w» i
   let g x := f F some x - f none
-  have h («u» : I → Option α) : S i f F «u» i - ∑ _ : I, f none = Jobs.total g F contents «u»
+  have h («u» : L) : S i f F «u» i - ∑ _ : I, f none = Jobs.total g F contents «u»
   rw [total_contents, ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
   intro i 
@@ -263,7 +264,7 @@ theorem contents_inj_aux i : «w» i ≤ v i := by
   by_contra! hi
   let f x : ℤ := if v i < x then 1 else 0
   suffices S j f _ < S j f F «w» j by
-    rw [auxLemma he] at this
+    rw [auxLemma ] at this
     grind
   apply Finset.sum_lt_sum _ receipt i eK Finset.mem_univ  by simp [f, hi]
   intro j 
@@ -276,7 +277,7 @@ theorem contents_inj : v = «w» :=
   funext ν i le_antisymm (contents_inj_aux hw hv he.symm i) <| contents_inj_aux hv hw he i
 end
 
-theorem exists_contents_eq m : m.card ≤ Fintype.card I → ∃ v : I → Option α, Monotone v
+theorem exists_contents_eq m : m.card ≤ Fintype.card I → ∃ v : L, Monotone v
     ∧ contents v = m :=
   by
   intro h

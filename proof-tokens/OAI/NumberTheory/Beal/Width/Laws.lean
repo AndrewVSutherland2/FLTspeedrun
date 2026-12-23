@@ -24,7 +24,7 @@ structure Family «K» [Field «K»] where
 variable {«K»} [Field «K»]
 namespace Family
 variable («F» : Family «K») {A}
-def packet (n : A → ℕ) : Packet «K» F.q A := .«mk» F.angle F.stage (F.leaf <| n ·)
+def packet : FnN A → Packet «K» F.q A := ν n .«mk» F.angle F.stage J w F.leaf n
 
 @[simp] theorem packet_leaf n (a : A) : V F.packet n leaf a = F.leaf F n a := rfl
 variable [NumberField «K»]

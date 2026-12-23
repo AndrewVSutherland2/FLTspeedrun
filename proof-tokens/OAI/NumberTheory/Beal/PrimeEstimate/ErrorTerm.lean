@@ -4,9 +4,9 @@ noncomputable section
 open Real Filter
 namespace OAI.NumberTheory.Beal.PrimeEstimate
 lemma finite_log_le x : {«p» : Nat.Primes | log p.val ≤ x}.Finite := by
-  apply Set.finite_Iic _ |>.preimage Nat.Primes.coe_nat_injective.injOn |>.subset
-  intro «p» hp
-  exact Nat.le_floor <| (log_le_iff_le_exp <| by exact_mod_cast p.property.pos).mp hp
+  exact Set.finite_Iic _ |>.preimage Nat.Primes.coe_nat_injective.injOn
+      |>.subset μ «p» hp Nat.le_floor <| (log_le_iff_le_exp <|
+      by exact_mod_cast p.property.pos).mp hp
 
 /-- Primes with log ≤ x. -/
 def primes x   := finite_log_le x |>.toFinset

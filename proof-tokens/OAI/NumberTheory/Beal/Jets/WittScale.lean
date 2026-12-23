@@ -10,7 +10,7 @@ namespace OAI.NumberTheory.Beal.ScaledModel
 section
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile  MeasureTheory
   OAI.NumberTheory.ABC.Witt
-variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ}
+variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ}
   {«Z» : ScaledModel v κ} [WindowLaws «Z»] {Ω : World Z.series}
   {c a f}
   {«p» : ℕ} [Fact p.Prime] {m n}
@@ -22,8 +22,9 @@ lemma view_cap_of_integrable {«S»} : Radial a f → Integrable (f · - a) logH
 
 variable (hf : Radial a f)
 include hf
+local notation "L" => G W.shape «p» u n
 lemma view_pull_final :
-    (Z.view c G W.shape «p» u n a f).pull F up a (k W.final) =
+    (Z.view c L a f).pull F up a J k W.final =
       Z.view c .id a (f <| (T «p» ℝ ^n)⁻¹ * ·) := by
   have  := Fact.out («p» := p.Prime).pos
   simpa   using
@@ -37,10 +38,10 @@ lemma view_pull_trunc_le h :
     Z.view_pull_unary_le  hf Res W.trunc_op 
 
 lemma view_push_trunc_succ (hi : Integrable (f · - a) logHaar) :
-    (Z.view c G W.shape «p» u n a f).push k W.trunc n.le_succ |>.toAddMonoidHom =
+    (Z.view c L a f).push k W.trunc n.le_succ |>.toAddMonoidHom =
       Z.view c Res W.shape a f := by
   apply Probe.push_eq_of_exact _
-    (k W.trunc_surjective _) (k W.exact_final)
+    (k W.trunc_surjective _) J k W.exact_final
     F tap_le_view hf <| view_pull_trunc_le hf _
   have  := Fact.out («p» := p.Prime).pos
   have : OVal (T «p» ℝ ^n)⁻¹
@@ -60,7 +61,7 @@ lemma has_trunc_lift (hi : Integrable (f · - a) logHaar)
     obtain ⟨y,hy,rfl⟩ := hz
     tauto
 
-lemma has_view_ghost {x} (hx : Ω.Has (Z.view c G W.shape «p» u n a (f <| («p»^n : ) * ·)) x) :
+lemma has_view_ghost {x} (hx : Ω.Has (Z.view c L a (f <| («p»^n : ) * ·)) x) :
     Ω.Has (Z.view c .id a f) μ j ω W.ghost <| x j ω := by
   have  := Fact.out («p» := p.Prime).pos
   have := Z.view_pull_unary_le (c := c) hf G W.ghost_op «p» n one_pos <| by positivity
@@ -70,7 +71,7 @@ end
 
 open OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Profile Filter
   OAI.NumberTheory.ABC.Witt Jets
-variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ}
+variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ}
   (L : ScaledModel v κ)
 variable {x}
 /-- A fixed-precision section lifts its valuation from a single lab element. -/
@@ -122,7 +123,7 @@ lemma has_view_witt_kernel (he : J OVal r  r * C F f r a ≤ κ * (Real.log v.re
   have hd := L.dvd_red i (pow_mem this <| v.resPrime.val^n) (pow_ne_zero _ <| cp_ne L hx₀ _ _)
     (b := v.resPrime.val) (by
       rw [div_eq_mul_inv]
-      exact fee isAlgebraic_natCast mul (fee L.cp_alg pow _).inv) <| by
+      exact fee isAlgebraic_natCast mul V fee L.cp_alg pow _ inv) <| by
         rw [map_pow, L.av_cp, ← Real.rpow_mul_natCast <| norm_nonneg _, mul_comm,
           Real.rpow_natCast_mul <| norm_nonneg _, ← norm_pow, hx]
         simpa  [ v.abv_resPrime, Local.norm_p] using L.av_emb i v.resPrime.val |>.le
@@ -135,7 +136,7 @@ lemma has_view_witt_kernel (he : J OVal r  r * C F f r a ≤ κ * (Real.log v.re
 
 lemma has_view_scalar_kernel (he : J OVal r  r * C F f r a ≤ κ * M n F Real.log v.resPrime.val)
     {z} (hz : Ω.Has T w Probe.tap up a W Probe L.series c.I L.R z)
-    (hk : R j ω Red.mk (v.resPrime.val^n) G z j ω = 0) : Ω.Has (L.view c .id a f) z := by
+    (hk : R j ω Red.mk J G v.resPrime.val n G z j ω = 0) : Ω.Has (L.view c .id a f) z := by
   obtain ⟨ht,ha⟩ := World.has_tap.mp hz
   apply has_view_of_dvd hf F L.val_p.pow n _ ht ha <| Eventually.of_forall μ j ω J
   rwa [mul_left_comm]

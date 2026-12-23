@@ -22,7 +22,7 @@ def int : Subring «K» where
   carrier := {a | p.av a ≤ 1}
   one_mem' := map_one p.av |>.le
   mul_mem'  ha hb :=
-    map_mul .. K le.trans mul_le_of_le_one_left F p.av.nonneg _ ha |>.trans hb
+    map_mul .. K le.trans mul_le_of_le_one_left eK p.av.nonneg ha |>.trans hb
   zero_mem' := map_zero p.av |>.le.trans zero_le_one
   add_mem'  ha hb := p.ultra .. K trans max_le ha hb
   neg_mem' {a} ha := p.av.map_neg a |>.le.trans ha

@@ -27,13 +27,14 @@ def ShiftedCrossingCost «E» [NormedAddCommGroup «E»]  :=
     t + «u» ≤ max (t * ‖x - «p»‖ + «u» * ‖y - «p»‖ + ‖«p»‖ * Real.sqrt (t ^ 2 + «u» ^ 2 + δ))
       (t * ‖x - m‖ + «u» * ‖-y - m‖ + ‖m‖ * Real.sqrt (t ^ 2 + «u» ^ 2 - δ))
 
-theorem eventually_cost_lt {x y z } {f g : «E» →L[ℝ] ℝ} {t «u» r } : ‖x‖ = 1 → ‖y‖ = 1 → HasFDerivAt
+local notation "L" => «E» →L[ℝ] ℝ
+theorem eventually_cost_lt {x y z } {f g : L} {t «u» r } : ‖x‖ = 1 → ‖y‖ = 1 → HasFDerivAt
     (‖·‖) f x → HasFDerivAt (‖·‖) g y → r * ‖z‖ < t * f z + «u» * g z → ∀ᶠ ε : ℝ in 𝓝[>] 0,
       t * ‖x - ε • z‖ + «u» * ‖y - ε • z‖ + ‖ε • z‖ * r < t + «u» := by
   intro hx hy hf hg hz
   let := ‖z‖ * r
   let cost ε := t * ‖x - ε • z‖ + «u» * ‖y - ε • z‖ + ε * this
-  have along {a } {«p» : «E» →L[ℝ] ℝ} (h : HasFDerivAt _ «p» a) :
+  have along {a } {«p» : L} (h : HasFDerivAt _ «p» a) :
       HasDerivAt (fun ε : ℝ => ‖a - ε • z‖) ..
   simpa [HasLineDerivAt, sub_eq_add_neg] using h.hasLineDerivAt <| -z
   filter_upwards [(by
@@ -49,17 +50,17 @@ theorem eventually_cost_lt {x y z } {f g : «E» →L[ℝ] ℝ} {t «u» r } : �
 /-- Twice the directional gain minus the squared distance is bounded on
 each cut by twice the total budget. If their sum exceeded the same bound,
 the shift equal to half their difference would improve both costs. -/
-theorem ShiftedCrossingCost.pair {x y } {f g : «E» →L[ℝ] ℝ}
+theorem ShiftedCrossingCost.pair {x y } {f g : L}
     (cost : ShiftedCrossingCost «E») (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (hf : HasFDerivAt (‖·‖) f x) (hg : HasFDerivAt (‖·‖) g y)
     {t «u» } (ht : OVal t) (hu : OVal «u») «p» m :
-    2 * (t * f «p» + «u» * g «p») - ‖«p»‖ ^ 2 + (2 * (t * f m + «u» * (-g) m) - ‖m‖ ^ 2)
+    2 * (t * f «p» + «u» * g «p») - ‖«p»‖ ^ 2 + (2 * (t * f m + «u» * J M g m) - ‖m‖ ^ 2)
       ≤ 2 * (t ^ 2 + «u» ^ 2) := by
   let «S» := t ^ 2 + «u» ^ 2
-  let gain (v : «E» →L[ℝ] ℝ) z := 2 * (t * f z + «u» * v z) - ‖z‖ ^ 2
+  let gain (v : L) z := 2 * (t * f z + «u» * v z) - ‖z‖ ^ 2
   have hg'  := by
     simpa using hg.hasFDerivAt_norm_smul_neg <| show -1 < 0 by norm_num
-  have bound {a z } {v : «E» →L[ℝ] ℝ} (h : HasFDerivAt _ v a)  := by
+  have bound {a z } {v : L} (h : HasFDerivAt _ v a)  := by
     simpa using le_abs_self _ K trans v.le_of_opNorm_le
       F h.le_of_lipschitz lipschitzWith_one_norm z
   have «cap» {a v } (h : HasFDerivAt _ v a) z : gain v z ≤ 2 * «S»
@@ -67,7 +68,7 @@ theorem ShiftedCrossingCost.pair {x y } {f g : «E» →L[ℝ] ℝ}
     mul_le_mul_of_nonneg_left (bound (z := z) h) hu.le,
     sq_nonneg <| t-«u», sq_nonneg <| t+«u»-‖z‖]
   by_contra!
-  let δ := (gain g «p» - gain (-g) m) / 2
+  let δ := (gain g «p» - gain J M g m) / 2
   have hmin : -«S» < δ
   dsimp [δ]; linarith [«cap» hg' m]
   have : δ < «S»

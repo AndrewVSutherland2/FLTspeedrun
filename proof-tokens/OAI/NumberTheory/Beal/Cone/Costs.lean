@@ -24,7 +24,7 @@ variable {L «X» Y} {b c : Body L «X»}
 theorem Body.frameLE_of_le : b ≤ c → b.FrameLE c 0 := by
   intro h Y _ _ f s hs
   simp
-  exact Costs.ord_mono F hs.add_right _ <| add_le_add le_rfl <| comap_mono h f
+  exact Costs.ord_mono eK hs.add_right <| add_le_add le_rfl <| comap_mono h f
 
 alias Body.FrameLE.shift := Proof.frame_shift
 

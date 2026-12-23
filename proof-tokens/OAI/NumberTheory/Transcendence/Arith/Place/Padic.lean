@@ -15,7 +15,7 @@ noncomputable section
 open NumberField
   Classical
 namespace OAI.NumberTheory.Transcendence.Arith
-variable {«K» L : Type*} [Field «K»] [NumberField «K»] [Field L] 
+variable {«K» L : Type*} [NFld «K»] [Field L] 
 namespace PPlace
 variable («p» ) [Fact p.Prime]
   {«F» } [NormedField «F»] [NormedAlgebra ℚ_[«p»] «F»] [IsUltrametricDist «F»]
@@ -78,7 +78,7 @@ lemma card_fiber «F» [NormedField «F»] [NormedAlgebra ℚ_[«p»] «F»]
   intro «w»
   have : Submodule.IsPrincipal <| w.asIdeal ^ n
   apply ClassGroup.mk0_eq_one_iff _ |>.mp
-  change ClassGroup.mk0 (⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩ ^ n) = 1
+  change ClassGroup.mk0 J G ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩ n = 1
   simpa only [map_pow] using pow_card_eq_one
   obtain ⟨⟩ := Submodule.IsPrincipal.principal <| w.asIdeal ^ n
   simp_all

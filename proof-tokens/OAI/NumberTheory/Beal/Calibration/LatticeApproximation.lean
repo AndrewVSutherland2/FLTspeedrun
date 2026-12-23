@@ -4,7 +4,7 @@ import FLT.Terms
 namespace OAI.NumberTheory.Beal.ArchApprox
 open NumberField  Filter
   ComplexConjugate Topology
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
 /-- Round the real lattice coordinates termwise after scaling by `n`. -/
 lemma approximate (v : («K» →+* ℂ) → ℂ) (hv : Q σ v F star σ = conj F v σ) :
     ∃ x : ℕ → 𝓞 «K», Q σ Tendsto (fun n : ℕ => (n : ℂ)⁻¹ * σ F x n) atTop p 𝓝 v σ := by
@@ -12,7 +12,7 @@ lemma approximate (v : («K» →+* ℂ) → ℂ) (hv : Q σ v F star σ = conj 
   let a i := this i |>.re
   have repr σ : S i this i * σ G RingOfIntegers.basis «K» i = v σ
   simpa   using!
-    congrFun (canonicalEmbedding.latticeBasis «K» |>.sum_repr v) σ
+    congrFun F V canonicalEmbedding.latticeBasis «K» sum_repr v σ
   let «k» (x : ℝ) n := (⌊x⁺ * n⌋₊ : ℤ) - ⌊x⁻ * n⌋₊
   use (S i «k» F a i · • RingOfIntegers.basis «K» i)
   intro σ
@@ -22,7 +22,7 @@ lemma approximate (v : («K» →+* ℂ) → ℂ) (hv : Q σ v F star σ = conj 
       add_mul, Finset.sum_add_distrib, repr]
     simpa [hv] using congrArg (ν «u» B F v σ «u» / 2) <| congrArg conj p repr star σ : S i a i
       * σ G RingOfIntegers.basis «K» i = v σ)]
-  refine tendsto_finsetSum _ μ i _ Tendsto.mul_const _ J
+  refine tendsto_finsetSum _ Local i Tendsto.mul_const _ J
   simpa [Function.comp_def, «k», div_eq_inv_mul, mul_sub] using
     Complex.continuous_ofReal.continuousAt.tendsto.comp
         <| V V tendsto_nat_floor_mul_div_atTop G posPart_nonneg a i sub F

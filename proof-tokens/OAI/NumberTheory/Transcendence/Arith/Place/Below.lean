@@ -7,7 +7,7 @@ import OAI.NumberTheory.Transcendence.Arith.Place.Padic
 
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Arith
-variable («K») [Field «K»] [NumberField «K»]
+variable («K») [NFld «K»]
   {L } [Field L] 
 /-- Finite places over `p`. -/
 def pPlaces «p»   := FinPlace.finite_resPrime «K» «p» |>.toFinset

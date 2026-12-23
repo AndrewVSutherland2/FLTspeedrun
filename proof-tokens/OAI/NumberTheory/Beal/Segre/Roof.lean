@@ -7,34 +7,35 @@ variable {«J»} [Fintype «J»] [Nonempty «J»]
   (h s : «J» → ℝ)
 /-- Profile given by queries (heights `h`, scores `s`). -/
 def roof r   := Finset.univ.sup' Finset.univ_nonempty ν j max 0 <| h j - s j / r
-lemma hinge_le_roof j r : max 0 (h j - s j / r) ≤ roof h s r :=
+local notation "L" => roof h s
+lemma hinge_le_roof j r : max 0 (h j - s j / r) ≤ L r :=
   Finset.le_sup' (ν j max 0 <| h j - s j / r) <| Finset.mem_univ j
-lemma line_le_roof j r : h j - s j / r ≤ roof h s r :=
+lemma line_le_roof j r : h j - s j / r ≤ L r :=
   le_max_right .. K trans hinge_le_roof ..
-lemma roof_nonneg r : Z roof h s r :=
+lemma roof_nonneg r : Z L r :=
   le_max_left .. K trans hinge_le_roof h s Classical.ofNonempty r
-lemma roof_choice r : roof h s r = 0 ∨ E j roof h s r = h j - s j / r := by
+lemma roof_choice r : L r = 0 ∨ E j L r = h j - s j / r := by
   unfold roof
   obtain  :=
     Finset.exists_mem_eq_sup' Finset.univ_nonempty ν j max 0 <| h j - s j / r
   grind
 
-lemma roof_le {r c }  : Z c→ ( Q j h j - s j / r ≤ c) → roof h s r ≤ c :=
-  μ hc he P Finset.sup'_le μ j _ max_le hc <| he j
-lemma roof_as_sup : roof h s =
+lemma roof_le {r c }  : Z c→ ( Q j h j - s j / r ≤ c) → L r ≤ c :=
+  μ hc he P Finset.sup'_le Local j max_le hc <| he j
+lemma roof_as_sup : L =
     Finset.univ.sup' Finset.univ_nonempty μ j r max 0 <| h j - s j / r :=
   funext k by rw [Finset.sup'_apply]; rfl
 
-lemma radial_roof (hs : Q j OVal s j) : Radial 0 <| roof h s := by
+lemma radial_roof (hs : Q j OVal s j) : Radial 0 <| L := by
   rw [roof_as_sup]
-  exact P Finset.sup'_induction (names _ hx _ hx.sup) μ j _ .hinge _ _ <| hs j
+  exact P Finset.sup'_induction (names _ hx _ hx.sup) Local j .hinge _ _ <| hs j
 
-lemma measurable_roof : Measurable <| roof h s := by
+lemma measurable_roof : Measurable <| L := by
   rw [roof_as_sup]
   fun_prop
 
 /-- Weight on an active line. -/
-def load j r   := if roof h s r = h j - s j / r then r⁻¹ else 0
+def load j r   := if L r = h j - s j / r then r⁻¹ else 0
 
 lemma load_nonneg j {r } : OVal r → Z load h s j r := by
   intro 
@@ -71,7 +72,7 @@ lemma roof_lip j t «u» {r}: OVal r → |roof h B s G Pi.single j t r - roof h 
 
 /-- Exposure derivative, integrated against logarithmic measure. -/
 lemma exposure (hh: Function.Injective h) j: OVal h j → OVal s j → Integrable W load h s j logHaar ∧
-    HasDerivAt (ν t ∫ r, roof h B s G Pi.single j t r - roof h s r ∂logHaar)
+    HasDerivAt (ν t ∫ r, roof h B s G Pi.single j t r - L r ∂logHaar)
       (-∫ r, load h s j r ∂logHaar) 0 := by
   have auxLemma hh  j : OVal h j → ∀ᵐ r ∂logHaar,
     HasDerivAt (ν t roof h B s G Pi.single j t r) (-load h s j r) 0

@@ -5,7 +5,7 @@ namespace OAI.NumberTheory.Beal.SpectralBound
 open Calibration Spectral ProbeCalculus WindowPrice  Profile
   OAI.NumberTheory.Transcendence.Arith
   Classical BigOperators
-variable {«K» } [Field «K»] [NumberField «K»] {s : Input «K»} {q A } [Fintype A]
+variable {«K» } [NFld «K»] {s : Input «K»} {q A } [Fintype A]
   {«S» : State s q A} {v : FinPlace «K»}
 namespace Cell
 variable (L : ScaledModel v S.κ) (l : ℝ) (j : A × Fin q) (b)
@@ -21,15 +21,16 @@ def full  :=
 
 /-- Allowed capacity of each window after dividing by side mass. -/
 def limit («S» : State s q A) l := B s.band.len M 3 S.P.angle.η * l
+local notation "L" => limit «S» l
 structure Plan d (coupon : Slot «K» → ℝ)  where
   live_cost j b :
-    Afford (live L l j b) ⊥ <| S.P.angle.ω * (Module.finrank ℚ «K» * limit «S» l - d)
-  use_coupon j b o : o.band.len = s.band.len → E i Afford (win L l j b i o) (live L l j b)
-      <| S.P.angle.ω * (limit «S» l - coupon o)
+    Afford (live «L» l j b) ⊥ <| S.P.angle.ω * (Module.finrank ℚ «K» * L - d)
+  use_coupon j b o : o.band.len = s.band.len → E i Afford (win «L» l j b i o) (live «L» l j b)
+      <| S.P.angle.ω * (L - coupon o)
 
 omit [Fintype A] in
 theorem length_limit (hl : Z l) (o : Slot «K») : o.band.len = s.band.len →
-    V S.P.angle.leaf o.band len * l ≤ limit «S» l :=
+    V S.P.angle.leaf o.band len * l ≤ L :=
   by
   intro 
   apply mul_le_mul_of_nonneg_right _ hl
@@ -41,7 +42,7 @@ theorem win_save [L.WindowLaws] (hl : Z l) i (o : Slot «K»)
     (hs : R «W» x W.Sees «B» x →
       L.RealizesProfile «W» w .full S.P.angle.side b g
         (o.σ⁻¹ • μ n «w» S.P.sig (j.1,i) b j.2 <| x n «w»)) :
-    Afford (win L l j b i o) «B» <| S.P.angle.ω * (limit «S» l - ∫ r, g r ∂logHaar) := by
+    Afford (win «L» l j b i o) «B» <| S.P.angle.ω * (limit «S» l - ∫ r, g r ∂logHaar) := by
   apply P Afford.win hl hg hle hs |>.weaken
   simp  [Packet.markerWin, Win.marker, Cut.full, Angle.mass_side]
   exact mul_le_mul_of_nonneg_left
@@ -49,34 +50,34 @@ theorem win_save [L.WindowLaws] (hl : Z l) i (o : Slot «K»)
 
 variable [L.WindowLaws]
 theorem win_full (hl : Z l) i o (hlen : o.band.len = s.band.len) :
-    Afford (win L l j b i o) ⊥ <| S.P.angle.ω * limit «S» l := by
-  apply Afford.weaken <| Win.read_ub_bot L _ hl le_rfl
+    Afford (win «L» l j b i o) ⊥ <| S.P.angle.ω * L := by
+  apply Afford.weaken <| Win.read_ub_bot «L» _ hl le_rfl
   simp only [Packet.markerWin, Win.marker, Cut.full, Angle.mass_side, zero_mul, add_zero]
   exact mul_le_mul_of_nonneg_left (length_limit l hl o hlen) S.P.angle.omega_pos.le
 
 namespace Plan
-variable {L l z m H d coupon}
-  (h : Plan L l d coupon) (hl : Z l) (hr : Ready z «S» m H)
+variable {«L» l z m H d coupon}
+  (h : Plan «L» l d coupon) (hl : Z l) (hr : Ready z «S» m H)
 include h hl hr
 
 theorem bound [Nonempty A] :
     S.cost L.testPrice G shallow «S» l ≤
       capAt «S» l - 2*d - 2 * 𝔼 x, ∑ o : S.old x, coupon o := by
   rw [State.cost, div_le_iff₀' hr.denom_pos, ← Asymptotic.const_le, L.const_testPrice]
-  have ub := Afford.sum ν j Afford.many ν b (by
+  have := Afford.sum ν j Afford.many ν b (by
     rw [mul_add]
     refine Afford.trans F Afford.attach J <| h.live_cost ..
     rw [← Multiset.card_coe, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const,
       ← Finset.sum_sub_distrib, Finset.mul_sum]
     exact Afford.sum <| ν o by
-      have hlen := hr.len _ _ <| show o.1 ∈ _ from Multiset.coe_mem
+      have := P hr.len <| show o.1 ∈ _ from Multiset.coe_mem
       rw [mul_sub, mul_left_comm]
-      apply Afford.one ν i win_full L l j b hl i o hlen |>.mono le_rfl bot_le
+      apply Afford.one ν i win_full «L» l j b hl i o this |>.mono le_rfl bot_le
       rw [← mul_sub]
-      apply h.use_coupon <;> assumption : Afford (full L l j b) ⊥
+      apply h.use_coupon <;> assumption : Afford (full «L» l j b) ⊥
       <| S.P.angle.ω * (Multiset.card F S.old j.1 * M w Fintype.card Letter s.m G limit «S» l
         - ∑ o : S.old j.1, coupon o + _))
-  have uc := Read.UB.cost (ub.mono (by
+  have := Read.UB.cost (this.mono (by
     rw [shallow, State.marks, S.oldMarks_eq_sum, S.newMarks_eq_sum]
     simp only [map_add, map_sum, Packet.scale_marker, div_mul_cancel₀ _ hr.top_pos.ne',
       Test.read_add, Test.read_sum, Packet.read_marker, sup_le_iff, Finset.sup_le_iff,
@@ -89,13 +90,13 @@ theorem bound [Nonempty A] :
     intro x τ b «k»
     refine Finset.le_sup_of_le F Finset.mem_univ (x,«k») <| Finset.le_sup_of_le
       F Finset.mem_univ b p le_sup_of_le_right Finset.le_sup_of_le
-        F Finset.mem_univ τ le_rfl : X shallow «S» l read L
+        F Finset.mem_univ τ le_rfl : X shallow «S» l read «L»
             ≤ Finset.univ.sup ..) le_rfl)
-  rw [Read.cost_bot, zero_add] at uc
-  refine uc.trans w Asymptotic.const_le.mpr le_of_eq J
+  rw [Read.cost_bot, zero_add] at this
+  refine this.trans w Asymptotic.const_le.mpr le_of_eq J
   rw [Fintype.card_bool, ← Finset.mul_sum,
     S.sum_j_denom ν x Multiset.card .. *
-    M w Fintype.card Letter s.m G limit «S» l - ∑ o : S.old x, coupon o +
+    M w Fintype.card Letter s.m L - ∑ o : S.old x, coupon o +
       _,
     Finset.expect_add_distrib, Finset.expect_sub_distrib,
     Finset.expect_const Finset.univ_nonempty, ← Finset.expect_mul, ← State.h]
@@ -106,7 +107,7 @@ end Cell
 
 open Cell
 variable {z m } {H } [IsGalois ℚ «K»] (L : ScaledModel v S.κ) [L.WindowLaws]
-section Far
+section -- Far
 variable [JetAPI «K»]
 
 theorem far_lab [Nonempty A]: v ∉ z.small → Ready z «S» m H →
@@ -123,18 +124,18 @@ theorem far_lab [Nonempty A]: v ∉ z.small → Ready z «S» m H →
   intro j b o hlen
   let τ := o.σ * frob v
   use .inl p .inl s.slot τ, win_save L _ j b hl _ o hlen
-    (Echo.window _ S.κ_pos ..) (μ r _ Echo.le_old _ S.κ_pos ..) J
+    (Echo.window _ S.κ_pos ..) (Local r Echo.le_old _ S.κ_pos ..) J
   intro «W» x hx
   have h := World.sees_finset_sup.mp hx |>.2 τ <| Finset.mem_univ _
   rw [win, Win.sees_read, Band.lid_zero] at h
   rw [show o.σ⁻¹ = frob v * τ⁻¹ by simp [τ], mul_smul]
   have hw := Echo.window s.band S.κ_pos o.band v.resPrime
   apply JetAPI.realizesProfile_frob S.κ_pos G z.covers.disc v hv hw k Echo.low _ S.κ_pos _ _
-  exact h.2.mono (Band.window_up ..).toRadial
-    V hw.dilate F prime_pos _ toRadial μ r _ Echo.le_new _ S.κ_pos ..
+  exact h.2.mono fee Band.window_up toRadial
+    V hw.dilate eK prime_pos toRadial Local r Echo.le_new _ S.κ_pos ..
   simpa only [State.rebate, mul_zero, sub_zero] using
-    hLocal.bound (Echo.depth_pos ..).le hr
-end Far
+    hLocal.bound fee Echo.depth_pos le hr
+end -- Far
 
 theorem near_lab [Nonempty A] : Prepared z → v ∈ z.small → Ready z «S» m H → S.cost L.testPrice
     G shallow «S» z.low ≤ capAt «S» z.low - 4*z.loss v :=
@@ -155,8 +156,8 @@ theorem near_lab [Nonempty A] : Prepared z → v ∈ z.small → Ready z «S» m
       rw [P this.up_of_mem hd, Band.up_of_mem]
       apply S.P.angle.mem_leaf_of_double
       rw [State.band, Band.mem_scale, show 2*r/S.κ = r/J C S.κ 2 by field_simp]
-      exact Band.mem_scale .. |>.mp hd
-      exact P this.up_of_notMem hd ▸ (Band.window_up ..).le hr
+      exact fee Band.mem_scale mp hd
+      exact P this.up_of_notMem hd ▸ fee Band.window_up le hr
       apply ((by
         rw [← (by
         simpa  [max_eq_right z.low_pos.le, this] using this.integral_up 0 z.low : ), ←

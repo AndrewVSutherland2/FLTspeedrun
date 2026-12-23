@@ -18,7 +18,7 @@ namespace OAI.NumberTheory.Beal.Gauss
 open OAI.NumberTheory.Transcendence.Arith Filter
 
  
-theorem exists_zoom {«K» A } [Field «K»] [NumberField «K»] [Field A]
+theorem exists_zoom {«K» A } [NFld «K»] [Field A]
     {i : «K» →+* A} («S» : System i) : Nonempty <| Zoom «S» := by
   let «F» : Filter <| ℕ × ℕ := atTop.curry atTop
   have : F.NeBot := Mean.curry_neBot ..
@@ -46,14 +46,14 @@ theorem exists_zoom {«K» A } [Field «K»] [NumberField «K»] [Field A]
         have := tt.const_mul ↑ u n
         rw [mul_zero] at this
         exact this hs : Tendsto (ν x b x * t x.2) ..).comp R.tendsto,
-      (R.pr <| z ·),
+      J w R.pr z,
       J,
       _,
       _,
       _,
       fun {v κ} f hb hn {g} => R.fatou («p» := (v, κ)) f hb hn g⟩
   intro v f hb hn this
-  apply R.calm F z v _ (ν x hb _ F Nat.succ_pos _ _ <| tp _) ν x hn _ F Nat.succ_pos _ _
+  apply R.calm F z v _ (ν x hb _ eK Nat.succ_pos _ <| tp _) ν x hn _ eK Nat.succ_pos _
     <| tp _
   intro s hs
   exact mem_curry_iff.mpr <| Eventually.of_forall ν n X this _ F Nat.succ_pos n comp
@@ -61,14 +61,14 @@ theorem exists_zoom {«K» A } [Field «K»] [NumberField «K»] [Field A]
 open Cone BigOperators
 section
 
-variable {«K» A «B»} [Field «K»] [NumberField «K»] [Field A] [Field «B»] {i : «K» →+* A}
+variable {«K» A «B»} [NFld «K»] [Field A] [Field «B»] {i : «K» →+* A}
   {«ν» «X»} [Finite «ν»] [Finite «X»]
 namespace Trial
 variable («T» : Trial A «ν» «X») (a) («p» : PriceAt «B») («w»)
 def body  := Body.view p.lab T.tap + S s (T.leg a «p» «w» s).atSite F T.site s
 
 theorem body_sep : T.body a «p» «w» |>.Sep :=
-  (Body.sep_view   T.sep).add_right _
+  V Body.sep_view T.sep add_right _
 def price  := T.body a «p» «w» |>.cost T.env
 end Trial
 namespace System
@@ -101,14 +101,14 @@ structure Valid («S» : System i)  where
 end System
 
 def Existence  :=
-  ∀ {«K» A } [Field «K»] [NumberField «K»]
+  ∀ {«K» A } [NFld «K»]
     [Field A] [CharZero A] [IsAlgClosed A] [Algebra.IsAlgebraic ℚ A] (i : «K» →+* A),
     ∃ «S» : System i, S.Valid
 end
 section
 open Topology
 
-variable {«K» A} [Field «K»] [NumberField «K»] [Field A] {i : «K» →+* A}
+variable {«K» A} [NFld «K»] [Field A] {i : «K» →+* A}
   {«S» : System i}
 namespace System.Valid
 variable {«ν» «X»} [Finite «ν»] [Finite «X»] [Nonempty «X»]
@@ -118,7 +118,7 @@ include h
 theorem dominated («T» : Trial A «ν» «X») «w» {v t} (ht : OVal t) (s : S.Ω v t) :
     T.price S.arena F S.lab s «w» ≤ S.coldPrice «T» «w» := sub_nonneg.mp <| h.nonneg «T» «w» ht s
 
-theorem mean_tendsto {D l } («T» : Trial A «ν» «X») v («w» : D → «ν» → ℝ)
+theorem mean_tendsto {D l } («T» : Trial A «ν» «X») v («w» : D → FnR «ν»)
     {t } (ht : Tendsto t l <| 𝓝[>] 0) :
     Tendsto (ν d S.mean v F t d <| S.loss «T» <| «w» d) l <| 𝓝 0 := by
   obtain ⟨c,hc⟩ := h.bound «T» v
@@ -137,9 +137,9 @@ theorem loss_cold (h : S.Valid) v
     {«ν» «X» } [Each Finite «ν»] [Each Finite «X»] [Each Nonempty «X»]
     («T» : Q n Trial A _ <| «X» n) («w» : J Q n «ν»  ℝ) :
     Tendsto (ν j S.loss eK «T»  w «w» Q.b j <| Q.cold v j) Q.U <| 𝓝 0 :=
-  Q.calm_cold  (μ n _ S.loss F «T» n <| «w» n)
+  Q.calm_cold  (Local n S.loss F «T» n <| «w» n)
     (k cap P h.bdd _) (k cap P h.nonneg)
-    μ n _ h.mean_tendsto _ _ _ tendsto_id
+    Local n h.mean_tendsto _ _ _ tendsto_id
 end Zoom
 end
 /-!
@@ -168,10 +168,10 @@ variable {g : ℝ} {hg : OVal g}
 
 theorem cost_scale [Costs] [Nonempty «X»] {b : Body V p.scale hg lab «X»} {c : Body p.lab «X»}
     (h : MatchBody b c) (hb : b.Sep) (hc : c.Sep) «E» :
-    b.cost «E» = g⁻¹ * (c.map (g • ·)).cost «E» := by
+    b.cost «E» = g⁻¹ * V c.map (g • ·) cost «E» := by
   obtain ⟨«R»,rfl⟩ := E.rows_exists
   apply tendsto_nhds_unique <| Costs.tendsto_cost «R» hb
-  apply V X Costs.tendsto_cost «R» F hc.map _ comp F tendsto_id.const_mul_atTop hg const_mul
+  apply V X Costs.tendsto_cost «R» eK hc.map comp F tendsto_id.const_mul_atTop hg const_mul
     _ |>.congr
   intro r
   have h' : MatchBody Res b.backed <| c.backed «R» r := h.add <| view _
@@ -180,7 +180,7 @@ theorem cost_scale [Costs] [Nonempty «X»] {b : Body V p.scale hg lab «X»} {c
   rw [(by
     obtain ⟨t,h',«k»⟩ := h'
     rw [Costs.ord_eq h', Costs.ord_eq <| k.map _]
-    exact PriceAt.scale_real .. : X b.backed «R» r ord = g⁻¹ * (c.backed .. |>.map _).ord)]
+    exact PriceAt.scale_real .. : X b.backed «R» r ord = g⁻¹ * (fee c.backed map _).ord)]
   simp  [Body.backed]
   grind
 end MatchBody
@@ -191,11 +191,11 @@ theorem Trial.price_scale [Finite «ν»] («T» : Trial A «ν» «X») a («p�
     T.price F a.scale g F p.scale hg «w» = g⁻¹ * V T.scale g price a «p» (g • «w») := by
   rw [Trial.price, (by
     exact MatchBody.view T.tap |>.add
-      ⟨_, Body.gen_sum ν s T.gen_leg .. |>.atSite _,
-        Body.gen_sum ν s T.gen_leg .. |>.atSite _⟩ : MatchBody _ <| T.body a «p» <| g •
+      receipt _ (Body.gen_sum ν s fee T.gen_leg atSite _) Body.gen_sum ν s fee T.gen_leg atSite _ :
+          MatchBody _ <| T.body a «p» <| g •
           «w»).cost_scale Res T.body_sep <| T.body_sep .., (by
-    simp only [body, Body.add_map, Body.sum_map, Body.map_view, Leg.map_atSite]; rfl : (T.body
-      ..).map _ = (T.scale g).body ..)]
+    simp only [body, Body.add_map, Body.sum_map, Body.map_view, Leg.map_atSite]; rfl : fee T.body
+        map _ = (T.scale g).body ..)]
   rfl
 end
 
@@ -222,7 +222,7 @@ theorem slide_view L («V» : View Plane «X») f g t :
     intro h
     by_cases ha : a ∈ V.supp
     exact V.rel_layout_encode .. K mp h ⟨a,ha⟩ rfl
-    exact V.rel_of_notMem ha .. : «V» = .join fun a : V.supp => .copy a.val (V.encode · a))]
+    exact V.rel_of_notMem ha .. : «V» = .join fun a : V.supp => .copy a.val J F V.encode a)]
   simp only [View.map_join, view_join, View.map_copy]
   exact slide_sum _ cap slide_tap ..
 
@@ -237,9 +237,9 @@ theorem Trial.mirror : - (T.scale <| -1).price a «p» «w» ≤ T.price a «p»
   rw [View.map_id, show (fun z : Plane => C T 1 ℝ   J C 1 2 • id z + T J C 1 2 ℝ • _ ) =
     k 0  by norm_num, (by
     ext z x y
-    use μ h hz T.sep _ _ (h · hz.symm)
+    use μ h hz T.sep _ _ J F h hz.symm
     intro h c hz
-    rw [show x = y from h hz.symm] : T.tap.map (k T 0 Plane) = .copy 0 id)] at this
+    rw [show x = y from h hz.symm] : T.tap.map J k T 0 Plane = .copy 0 id)] at this
   change P Slide G view _ V T.scale _ tap <| Body.tap .. at this
   have := Costs.cost_slide T.env this (by norm_num)
     (sep_view  T.sep)

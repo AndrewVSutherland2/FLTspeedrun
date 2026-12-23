@@ -3,7 +3,7 @@ import OAI.NumberTheory.Beal.Residue
 noncomputable section
 open NumberField Module
 namespace OAI.NumberTheory.Beal.ModO
-variable {«K» : Type*} [Field «K»] [NumberField «K»]
+variable {«K» : Type*} [NFld «K»]
   {ι} [Fintype ι]
 variable (b : Basis ι ℤ <| 𝓞 «K»)
 /-- Norm loss bound for an integral basis. -/
@@ -22,7 +22,7 @@ theorem norm_le x (σ : «K» →+* ℂ)
   intro i 
   simpa [mul_comm] using mul_le_mul_of_nonneg_left F hx i <| norm_nonneg _
   exact mul_le_mul_of_nonneg_right
-    (Finset.single_le_sum (f := fun τ  => S i ‖τ <| b i‖)
+    (Finset.single_le_sum (f := ν τ S i ‖τ <| b i‖)
       μ _ _ by positivity F Finset.mem_univ σ) hM
 
 theorem norm_rep_le {n } [NeZero n] (b : Basis ι ..) (x : ModO «K» n) (σ : «K» →+* ℂ) :

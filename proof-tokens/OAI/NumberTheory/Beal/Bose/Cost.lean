@@ -9,10 +9,11 @@ For score `s>0`. -/
 def boseCost d s   := -max d 0 * log C 1 F exp (-s / max d 0)
 
 variable {d s t : ℝ}
-theorem boseCost_of_nonneg (hd : Z d) s : boseCost d s = -d * log C 1 F exp (-s / d) := by
+local notation "L" => boseCost d
+theorem boseCost_of_nonneg (hd : Z d) s : L s = -d * log C 1 F exp (-s / d) := by
   simp [boseCost, hd]
 
-theorem boseCost_of_nonpos (hd : d ≤ 0) s : boseCost d s = 0 := by simp [boseCost, hd]
+theorem boseCost_of_nonpos (hd : d ≤ 0) s : L s = 0 := by simp [boseCost, hd]
 @[simp] theorem boseCost_zero_left s : boseCost 0 s = 0 := boseCost_of_nonpos le_rfl _
 def aux (hd : OVal d) (hs : OVal s) :=
   exp_lt_one_iff.mpr <| div_neg_of_neg_of_pos F neg_neg_of_pos hs hd
@@ -36,8 +37,8 @@ theorem boseCost_tendsto_atTop d : Tendsto F boseCost d atTop <| 𝓝 0 := by
   simpa [hd.le] using ((tendsto_const_nhds (x := 1).sub p tendsto_exp_atBot.comp
     tendsto_neg_atTop_atBot.atBot_div_const hd).log <| by simp).const_mul <| -d
 
-theorem tendsto_boseCost {«X» l } {f g : «X» → ℝ} :  Tendsto f l F 𝓝 d →  Tendsto g l F 𝓝 s →
-    OVal d → OVal s → Tendsto (ν x boseCost F f x <| g x) l F 𝓝 G boseCost d s :=
+theorem tendsto_boseCost {«X» l } {f g : FnR «X»} :  Tendsto f l F 𝓝 d →  Tendsto g l F 𝓝 s →
+    OVal d → OVal s → Tendsto (ν x boseCost F f x <| g x) l F 𝓝 F L s :=
   by
   intro hf hg hd hs
   have  := by
@@ -49,7 +50,7 @@ theorem tendsto_boseCost {«X» l } {f g : «X» → ℝ} :  Tendsto f l F 𝓝 
 open Finset
 variable (hd : Z d) (hs : OVal s)
 include hd hs
-theorem boseCost_sub_nat {n: ℕ}: OVal n → boseCost d s - boseCost d M n s = d * log
+theorem boseCost_sub_nat {n: ℕ}: OVal n → L s - L M n s = d * log
     (∑ i ∈ range n,exp (-M i s / d)) :=
   by
   intro hn
@@ -64,17 +65,17 @@ theorem boseCost_sub_nat {n: ℕ}: OVal n → boseCost d s - boseCost d M n s = 
   ring
 
 theorem geom_le_boseCost n :
-    d * log (∑ i ∈ range n, exp (-M i s / d)) ≤ boseCost d s := by
+    d * log (∑ i ∈ range n, exp (-M i s / d)) ≤ L s := by
   rcases n.eq_zero_or_pos with rfl | hn
   simpa using boseCost_nonneg d hs
   exact boseCost_sub_nat hd hs hn ▸ sub_le_self _ <| boseCost_nonneg d <| by positivity
 
-theorem boseCost_sub_nat_le {n : ℕ} : OVal n → boseCost d s - boseCost d
+theorem boseCost_sub_nat_le {n : ℕ} : OVal n → L s - L
     M n s ≤ d * log n :=
   by
   intro hn
   rw [boseCost_sub_nat hd hs hn]
   refine mul_le_mul_of_nonneg_left G log_le_log (sum_pos
       (cap exp_pos _) mk 0 mem_range.mpr hn) J hd
-  simpa using sum_le_sum (s := range n) μ i _ exp_le_one_iff.mpr <| div_nonpos_of_nonpos_of_nonneg
+  simpa using sum_le_sum (s := range n) Local i exp_le_one_iff.mpr <| div_nonpos_of_nonpos_of_nonneg
       F neg_nonpos.mpr G mul_nonneg F Nat.cast_nonneg i hs.le hd

@@ -14,7 +14,7 @@ variable {«X»} [Finite «X»] («R» : Rig A «X» ι)
 
 lemma absorb (f : «X» → «B») : R.body «p» e z a + Body.tap _ F up 0 f = R.body «p» e z a := by
   rw [body, add_right_comm, up_zero, Body.tap, ← Body.view_sup, sup_eq_left.mpr]
-  exact (show R.tap.Has .. from names _ _ h congrArg f <| R.tap_zero h).copy_le
+  exact (show R.tap.Has .. from J P h congrArg f <| R.tap_zero h).copy_le
 
 variable [DecidableEq «S»]
 def rest  :=
@@ -32,7 +32,7 @@ lemma restore (h : ∀ t ≠ s , b t = a t)
 end Rig
 
 variable [PenaltyTheory]
-  {«K»} [Field «K»] [NumberField «K»]
+  {«K»} [NFld «K»]
   {e : «K» →+* A} {«P» : System e} («Z» : Zoom «P»)
   {«X» : ℕ → Type} («R» : Q n Rig A F «X» n ι) [Each Finite «X»] [Each Nonempty «X»]
   («Q»)
@@ -40,16 +40,16 @@ variable [PenaltyTheory]
 theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace «K») (h : P.Valid)
     I (ht : Q n «R» n |>.Typed I)
     {H } (hH : Q s OVal H s) (htop : Q n V «R» n top = H)
-    {a m : «S» → ℝ} (ha : Q s OVal a s) (hm : Q s OVal m s) (hme : Q s H s * V I s mass / a s = m s)
+    {a m : FnR «S»} (ha : Q s OVal a s) (hm : Q s OVal m s) (hme : Q s H s * V I s mass / a s = m s)
     (hQ : R s i a s < «Q» s i) : Payable «Z» «R» «Q» m := by
-  have auxLemma'  (h ) (f : ℕ → «S» → ℕ → ℝ)
+  have auxLemma'  (h ) (f : ℕ → «S» → FnR ℕ)
     (hf : R n s f n s 0 = 0) :
     («mk» Z.U ν j P.coldPrice V «R» F Z.b j trial
       <| extend _ G wt «Q» F Z.b j p f Z.b j) =
     «mk» Z.U ν j V «R» F Z.b j charge F P.lab G Z.cold v j P.arena.emb
       W vars w «X» Z.b j P.arena G wt «Q» F Z.b j p f Z.b j
-  simp_rw [← Rig.price_eq _ F P.generic_lab _ _ <| hf _]
-  exact mk_eq.mpr <| Z.loss_cold h v («R» · |>.trial) ν n extend _ G wt «Q» n _
+  simp_rw [← Rig.price_eq _ eK P.generic_lab _ <| hf _]
+  exact mk_eq.mpr <| Z.loss_cold h v J V «R» trial ν n extend _ G wt «Q» n _
   have auxLemma {Ω Y : Type} {U } [Zero Y]
     («P» : (Ω → «S» → Y) → Asymptotic U) f (g : «S» → Asymptotic U)
     (h : ∀ s a b, (Q j a j s = 0) → (Q j b j s = f j s) →
@@ -74,18 +74,18 @@ theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace «K») (h : P.Valid)
           ν j P.coldPrice .. - P.coldPrice ..
         from rfl,
       mk_sub,
-      auxLemma'  h (k 0) k k rfl,
+      auxLemma'  h J k 0 cap rfl,
       auxLemma'  h (charges m α · ε) cap charges_zero ..]
   let : Z.I → LocalModel P.B v.resPrime := Z.coldLab v |>.lab
   let z j := vars w «X» Z.b j P.arena <| wt «Q» <| Z.b j
-  have hz j s i : V this j av W z j s i < exp (-_)
+  have hz j s i : V this j av W z j s i < exp J M _
   erw [av_vars <| P.generic_lab _, exp_lt_exp, neg_lt_neg_iff]
   exact div_lt_div_of_pos_right Res hQ <| Z.b_pos_real j
   rw [mul_sum, map_sum]
   apply auxLemma (ν f «mk» Z.U ν j V «R» F Z.b j charge V this j toPriceAt P.arena.emb F z j <|
     f j) _
   intro s f g hf hg hgf
-  have htop' j : V «R» F Z.b j top s = H s := congrFun F htop _ s
+  have htop' j : V «R» F Z.b j top s = H s := congrFun eK htop s
   have := PenaltyTheory.bound Z.U this _ V Z.coldLab v rate _
     (ν j «R» _ |>.rest _ P.arena.emb F z j s <| f j)
     _ _
@@ -93,15 +93,15 @@ theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace «K») (h : P.Valid)
     (ε * «G» (m s * exp (-2*α)) ·)
     (by rw [sub_zero, hme]; exact X G_continuousAt _ F hm s const_mul ε)
     <| Eventually.of_forall ν j ⟨Body.sep_view V «R» F Z.b j separates |>.add_right _,
-       «R» _ |>.signal_typed F ht _ ..,
-       V «R» F Z.b j av_signal_lt _ P.arena.emb _ s F exp_pos _ <| hz j s,
+       «R» _ |>.signal_typed eK ht ..,
+       V «R» F Z.b j av_signal_lt _ P.arena.emb _ s eK exp_pos <| hz j s,
        charges_zero .., P charges_mono F Z.b_pos_real j hε.le _,
        by
          intro n _ «k»
          unfold charges
          rw [← mul_expect]
          exact mul_le_mul_of_nonneg_left
-           (expect_pen_le G mul_pos F hm s F exp_pos _ F Z.b_pos_real j ..) hε.le⟩
+           (expect_pen_le G mul_pos F hm s eK exp_pos F Z.b_pos_real j ..) hε.le⟩
   rw [sub_zero, hme, G_limit <| hm s] at this
   apply Eq.trans_le _ p this.trans_eq congrArg (· + _) ..
   apply congrArg

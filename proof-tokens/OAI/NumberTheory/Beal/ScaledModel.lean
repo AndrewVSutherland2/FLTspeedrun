@@ -5,7 +5,7 @@ import OAI.SetTheory.CountableIncompleteness
 noncomputable section
 open NumberField OAI.NumberTheory.Transcendence.Arith Filter Topology
 namespace OAI.NumberTheory.Beal
-variable {«K» : Type} [Field «K»] [NumberField «K»]
+variable {«K» : Type} [NFld «K»]
 /-- A zoom lab with limiting temperature `κ`. -/
 structure ScaledModel (v : FinPlace «K») κ where
   /-- Arena field at each zoom index -/
@@ -36,7 +36,7 @@ abbrev ι := L.I × LocalModel.ι L.B
 
 /-- Both ultrafilters in succession -/
 abbrev U : Ultrafilter L.ι := tensor L.u <| LocalModel.U L.B
-theorem eventually_fst {«P» : L.I → Prop} : (tail j L.U.toFilter «P» j.1) ↔ tail i L.u «P» i := by
+theorem eventually_fst {«P» : FnP L.I} : (tail j L.U.toFilter «P» j.1) ↔ tail i L.u «P» i := by
   simp [eventually_tensor]
 
 theorem tendsto_fst : Tendsto Prod.fst L.U.toFilter L.u.toFilter := k L.eventually_fst.mpr

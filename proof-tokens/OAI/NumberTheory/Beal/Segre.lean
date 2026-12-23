@@ -13,14 +13,14 @@ Authors: Michael Stoll
 
 namespace OAI.NumberTheory.Beal.Segre
 open  OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Degree WindowPrice 
-variable («K») [Field «K»] [NumberField «K»]
+variable («K») [NFld «K»]
 variable («F») [Field «F»] [Finite «F»]
 
 lemma standard {ι } {«u» : Ultrafilter ι} L g n t :
     Asymptotic.const «u» F Asymptotic.st (taps L g n «F» t).cost = (taps L g n «F» t).cost := by
   let «P» : Probe L g.all k «F» := Probe.mask g.mid 0 <| up t
   have := (Read.ub_finset_sup
-      μ «k» _ Probe.read_ub_bot F typed_output «k» «P» : fee taps UB
+      Local «k» Probe.read_ub_bot F typed_output «k» «P» : fee taps UB
       _ <| ∑ _ : Fin <| 2*n-1,  _).cost
   unfold «P» Probe.mask at this
   rw [Finset.sup_bot, Read.cost_bot, zero_add,
@@ -32,9 +32,9 @@ lemma test «p» [Fact p.Prime] [CharP «F» «p»] g n t :
     ∃ τ : Test «K» <| env g n «F», τ.Taps ∧
       ∀ {v κ } («Z» : ScaledModel v κ),
         Asymptotic.const Z.U F Z.testPrice.cost τ = (taps Z.series g n «F» t).cost := by
-  have auxLemma «p» [Fact p.Prime] [CharP «F» «p»]
+  have auxLemma [Fact p.Prime] [CharP «F» «p»]
     {«X» } [Finite «X»] [Nonempty «X»] {A }
-    (c : Cut) (f : «X» → «F») (hf : A.Typed c.I f) t :
+    (c : Cut) (f : «X» → «F») (hf : A.Typed c.I f) :
     ∃ τ : Test «K» A, τ.Taps ∧
       ∀ v κ («Z» : ScaledModel v κ), τ.read «Z» =
         (Probe.mask  c.J 0 <| up t).read k f
@@ -45,8 +45,8 @@ lemma test «p» [Fact p.Prime] [CharP «F» «p»] g n t :
   let i : ZMod «p» →+* ModO «K» «p» := ZMod.castHom w ringChar.dvd ModO.cast_self _ _
   let := ZMod.castHom F dvd_refl «p» «F» |>.toAlgebra
   let := Module.finBasis F ZMod «p» «F»
-  exact ⟨_, AddMonoidHom.pi ν j i.toAddMonoidHom.comp V this.coord j toAddMonoidHom,
-    names _ _ h this.equivFun.injective <| funext (i.injective <| congrFun h ·)⟩
+  exact receipt _ (AddMonoidHom.pi ν j i.toAddMonoidHom.comp V this.coord j toAddMonoidHom) J P h
+      this.equivFun.injective <| funext (i.injective <| congrFun h ·)
   choose lift hl using modO_surjective («K» := «K»)
   let g i a := lift <| e a i
   let τ i : Tap .. := ⟨c, g i ∘ f, hf.post _, «p»⟩
@@ -63,13 +63,13 @@ lemma test «p» [Fact p.Prime] [CharP «F» «p»] g n t :
   apply Read.ext
   intro «W» x hx
   have hg i : ∀ᶠ _ : Z.ι in Z.U, A.Typed c.I ν y e _ i :=
-    .of_forall k hf.post (e · i)
+    .of_forall k hf.post J F e i
   rw [World.sees_finset_sup, World.sees_read <| .of_forall k hf]
   simp  [World.sees_read <| hg _, hx,  Finset.mem_univ]
   apply World.has_mask_pi c.le _ |>.symm.trans
   use World.has_mask_of_injective c.le _ <| .of_forall k he, ν h h.mask_map c.le _
   choose τ ht hr using fun «k» : Fin _ =>
-    auxLemma «p» ⟨_,_,g.mid_le⟩ (coeff · «k») eK typed  t
+    auxLemma  ⟨_,_,g.mid_le⟩ J F coeff «k» eK typed  
   use S «k» τ «k», Test.all_sum .. K mpr by grind
   intro v κ «Z»
   unfold ScaledModel.testPrice

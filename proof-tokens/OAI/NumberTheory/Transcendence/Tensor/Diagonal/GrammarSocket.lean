@@ -20,8 +20,9 @@ This file gives:
 noncomputable section
 namespace Multiset
 variable {I «J» «X» Y : Type*}
+local notation "L" => I → «X»
 /-- Tabulate a family as a multiset. Uses `Finite` rather than `Fintype`. -/
-def tab [Finite I] (f : I → «X»)  :=
+def tab [Finite I] (f : L)  :=
   let := Fintype.ofFinite I
   Finset.univ.val.map f
 
@@ -39,33 +40,33 @@ theorem tab_eq_sum : tab f = S i {f i} := by
 end
 
 @[to_additive]
-theorem prod_tab [Fintype I] [CommMonoid «X»] (f : I → «X») : V tab f prod = ∏ i, f i := by
+theorem prod_tab [Fintype I] [CommMonoid «X»] (f : L) : V tab f prod = ∏ i, f i := by
   rw [tab_def]; rfl
 
 variable [Finite I] [Finite «J»]
 variable (f : I → «X»)
 @[simp]
-theorem map_tab (g : «X» → Y) : Multiset.map g F tab f = tab (g <| f ·) := map_map ..
+theorem map_tab (g : «X» → Y) : Multiset.map g F tab f = tab J w g f := map_map ..
 
 @[simp]
-theorem mem_tab {f : I → «X»} {x } : x ∈ tab f ↔ E i f i = x := by simp [tab]
+theorem mem_tab {f : L} {x } : x ∈ tab f ↔ E i f i = x := by simp [tab]
 
 @[simp]
 theorem card_tab : card F tab f = Nat.card I := by
   let := Fintype.ofFinite I
   simp [tab_def]
 
-theorem nodup_tab {f : I → «X»} : Nodup F tab f ↔ Function.Injective f := by
+theorem nodup_tab {f : L} : Nodup F tab f ↔ Function.Injective f := by
   let := Fintype.ofFinite I
   simp [tab_def, nodup_map_iff_inj_on Finset.univ.nodup, Function.Injective]
 
-theorem count_tab [DecidableEq «X»] (f : I → «X») x :
+theorem count_tab [DecidableEq «X»] (f : L) x :
     count x F tab f = Nat.card {i // f i = x} := by
   let := Fintype.ofFinite I
   simp [tab_def, count_map,  Fintype.card_subtype, eq_comm ]
   rfl
 
-theorem tab_reindex (e : I ≃ «J») (g : «J» → «X») : tab (g <| e ·) = tab g := by
+theorem tab_reindex (e : I ≃ «J») (g : «J» → «X») : tab J w g e = tab g := by
   let := Fintype.ofFinite 
   let := Fintype.ofFinite «J»
   rw [tab_eq_sum, tab_eq_sum]
@@ -90,14 +91,14 @@ theorem exists_tab {«Z» : Type «u»} m :
   simp [tab_def]
 
 /-- Re-align a lifted multiset to a chosen presentation. -/
-theorem exists_tab_of_map_eq {«p» m } {f : I → «X»} : m.map «p» = tab f → ∃ g : I → Y, tab g = m
+theorem exists_tab_of_map_eq {«p» m } {f : L} : m.map «p» = tab f → ∃ g : I → Y, tab g = m
     ∧ Q i «p» F g i = f i :=
   by
   intro h
   obtain ⟨«J», _, g, rfl⟩ := exists_tab m
   simp at h
   obtain ⟨e⟩ := tab_eq_iff.mp h.symm
-  use (g <| e ·), tab_reindex ..
+  use J w g e, tab_reindex ..
   grind
 
 theorem tab_ext {f } (hf : Function.Injective f) {«p» : Y → «X»}
@@ -106,7 +107,7 @@ theorem tab_ext {f } (hf : Function.Injective f) {«p» : Y → «X»}
   grind [tab_eq_iff]
 
 theorem tab_sigma {«K» : I → Type*} [Each Finite «K»] (f : Sigma «K» → «X») :
-    tab f = (tab ν i tab (f ⟨i,·⟩)).sum := by
+    tab f = (tab ν i tab (f mk i ·)).sum := by
   let := Fintype.ofFinite I
   let (i : I) := Fintype.ofFinite <| «K» i
   rw [tab_eq_sum, sum_tab, Fintype.sum_sigma]
@@ -118,14 +119,14 @@ theorem tab_prod (f : I × «J» → «X») : tab f = (tab ν i tab ν j f (i,j)
   rw [tab_eq_sum, sum_tab, Fintype.sum_prod_type]
   simp_rw [tab_eq_sum]
 
-theorem filter_tab «p» [DecidablePred «p»] (f : I → «X») :
+theorem filter_tab «p» [DecidablePred «p»] (f : L) :
     (tab f).filter «p» = tab fun i : {i // «p» <| f i} => f i := by
   let := Fintype.ofFinite 
   rw [tab_def, tab_def, filter_map]
   exact fee Finset.univ_val_map_subtype_restrict symm
 
 /-- A balanced tabulation can be paired involutively. -/
-theorem tab_involutive {s } (hs : Function.Involutive s) {f : I → «X»} : tab f = tab (s ∘ f) →
+theorem tab_involutive {s } (hs : Function.Involutive s) {f : L} : tab f = tab J W s f →
     E g Function.Involutive g ∧ Q i f F g i = s F f i :=
   by
   intro h
@@ -135,11 +136,11 @@ theorem tab_involutive {s } (hs : Function.Involutive s) {f : I → «X»} : tab
   exact Nat.card_congr <| Equiv.subtypeEquivRight k hs.injective.eq_iff.symm
   -- rank copies of each key
   let e := Equiv.sigmaFiberEquiv f K symm.trans Equiv.sigmaCongrRight ν x Finite.equivFin _
-  have fst i : (e i).1 = f i := rfl
+  have fst i : J mk e i = f i := rfl
   let := (x : «X») × Fin (Nat.card {i // f i = x})
   let flip («p» : this) :
-      this := mk _ Fin.cast F hc _ «p».2
-  refine ⟨(e.symm p flip e ·), J ⟩
+      this := mk _ Fin.cast eK hc «p».2
+  refine mk (e.symm p flip e ·) J
   simp [Function.Involutive, (by
   intro «p»
   apply Sigma.ext <| hs «p».1
@@ -152,14 +153,15 @@ namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 abbrev Socket «K» := «K» × «K»
 
 variable {«K» K' «X» : Type*} {«V» «W»}
+local notation "L" => Socket «K»
 /-- Swap-invariance of a multiset of sockets. -/
-def InBal (s : Multiset <| Socket «K»)  := s.map Prod.swap = s
+def InBal (s : Multiset <| L)  := s.map Prod.swap = s
 
 section
 variable (sock : «X» → Port → Socket «K») (m : Multiset «X»)
 /-- All sockets contributed by a multiset of records. -/
 def sockets :=
-  m.bind (Multiset.tab <| sock ·)
+  m.bind J w Multiset.tab sock
 
 /-- Balance of the sockets of a multiset of records. -/
 def Bal := InBal <| sockets sock m
@@ -169,10 +171,10 @@ end
 abbrev onPorts (sock : «X» → Port → «K») (f : «V» → «X») (d : Dart «V»)  := sock F f d.1 d.2
 
 /-- Realization of the sockets by a graph. -/
-def Map.Match («G» : Map «V») (s : Dart «V» → Socket «K»)  := Q d s F G.flip d = V s d swap
+def Map.Match («G» : Map «V») (s : Dart «V» → L)  := Q d s F G.flip d = V s d swap
 
 theorem inBal_map {s }
-    (f : Socket «K» → Socket K') (hf : Q «k» f F Prod.swap «k» = V f «k» swap)
+    (f : L → Socket K') (hf : Q «k» f F Prod.swap «k» = V f «k» swap)
     (hi : Function.Injective f) : InBal F s.map f ↔ InBal s := by
   let := Prod.swap ∘ f = f ∘ Prod.swap
   refine ⟨ν h J, by
@@ -182,7 +184,7 @@ theorem inBal_map {s }
   exact Multiset.map_injective hi h
 
 theorem InBal.filter {s } (hs : InBal s)
-    («p»: Socket «K» → Prop) [DecidablePred «p»] (hp : Q «k» «p» k.swap ↔ «p» «k») : InBal <|
+    («p»: L → Prop) [DecidablePred «p»] (hp : Q «k» «p» k.swap ↔ «p» «k») : InBal <|
         s.filter «p» := by
   rw [InBal]
   symm
@@ -192,13 +194,13 @@ theorem InBal.filter {s } (hs : InBal s)
       rw [Multiset.filter_map]
       simp_all [ Prod.swap]
 
-theorem inBal_count [DecidableEq «K»] {s : Multiset <| Socket «K»} :
+theorem inBal_count [DecidableEq «K»] {s : Multiset <| L} :
     InBal s ↔ Q «k» s.count k.swap = s.count «k» := by
   rw [InBal, Multiset.ext]
-  have  («k» : Socket «K») := Multiset.count_map_eq_count' Prod.swap s Prod.swap_injective k.swap
+  have  («k» : L) := Multiset.count_map_eq_count' Prod.swap s Prod.swap_injective k.swap
   grind
 
-theorem inBal_tab {I } [Finite I] («p» : I → Socket «K») :
+theorem inBal_tab {I } [Finite I] («p» : I → L) :
     InBal F Multiset.tab «p» ↔ E g Function.Involutive g ∧
       Q i «p» F g i = V «p» i swap := by
   rw [InBal, Multiset.map_tab]
@@ -207,12 +209,12 @@ theorem inBal_tab {I } [Finite I] («p» : I → Socket «K») :
 
 section
 variable [Finite «V»]
-theorem sockets_tab (sock : «X» → Port → Socket «K») (f : «V» → «X») :
+theorem sockets_tab (sock : «X» → Port → L) (f : «V» → «X») :
     sockets sock F Multiset.tab f = Multiset.tab G onPorts sock f := by
   rw [sockets, Multiset.bind, Multiset.map_tab, Multiset.tab_prod ]
   rfl
 
-theorem bal_tab {sock : «X» → Port → Socket «K»} {f } :
+theorem bal_tab {sock : «X» → Port → L} {f } :
     Bal sock F Multiset.tab f ↔ ∃ «G» : Map «V», G.Match <| onPorts sock f := by
   rw [Bal, sockets_tab, inBal_tab]
   use fun receipt g hg h => .intro ⟨g,hg⟩ h, fun mk «G» h => receipt _ G.involutive h
@@ -236,7 +238,7 @@ def Env.sock : Env A → Port → Socket F Dart A := μ e i ((e.self,i), e.nbr i
 
 /-- Realizing environment sockets is the same as faithfully reporting peer labels. -/
 theorem Map.match_env {«G» : Map «V»} {e : «V» → Env A} :
-    G.Match G onPorts Env.sock e ↔ Q v e v = G.env (e · |>.self) v := by
+    G.Match G onPorts Env.sock e ↔ Q v e v = G.env J V e self v := by
   constructor
   intro h v
   apply Env.ext

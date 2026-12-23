@@ -13,39 +13,41 @@ def integers «K» [NormedField «K»] [IsUltrametricDist «K»] : ValuationSubr
 variable («p» : ℕ) [Fact p.Prime] {«K»} [NormedField «K»] [IsUltrametricDist «K»]
 /-! ### The valuation ring and its topology -/
 
+local notation "L" => integers «K»
 theorem valuation_integers : Valuation.Integers
-    («R» := «K») NormedField.valuation <| integers «K» :=
+    («R» := «K») NormedField.valuation <| L :=
   Valuation.integer.integers _
-theorem dvd_iff_norm_le {x y : integers «K»} : x ∣ y ↔ ‖y‖ ≤ ‖x‖ := valuation_integers.dvd_iff_le
-theorem isUnit_iff_norm {x : integers «K»} : IsUnit x ↔ ‖x‖ = 1 :=
+theorem dvd_iff_norm_le {x y : L} : x ∣ y ↔ ‖y‖ ≤ ‖x‖ := valuation_integers.dvd_iff_le
+theorem isUnit_iff_norm {x : L} : IsUnit x ↔ ‖x‖ = 1 :=
   valuation_integers.isUnit_iff_valuation_eq_one.trans NNReal.coe_inj.symm
-theorem mem_maximalIdeal_iff_norm {x } : x ∈ maximalIdeal F integers «K» ↔ ‖x‖ < 1 :=
+theorem mem_maximalIdeal_iff_norm {x } : x ∈ maximalIdeal L ↔ ‖x‖ < 1 :=
   not_congr isUnit_iff_norm |>.trans mk F lt_of_le_of_ne x.prop ne_of_lt
 
 variable («K») [NormedAlgebra ℚ_[«p»] «K»]
+local notation "names" => map_natCast <| algebraMap ℚ_[«p»] «K»
 omit [IsUltrametricDist «K»] in
 theorem norm_p : ‖ T «p» «K»‖ = («p» : ℝ)⁻¹ := by
-  rw [← map_natCast <| algebraMap ℚ_[«p»] «K», norm_algebraMap', Padic.norm_p]
+  rw [← names, norm_algebraMap', Padic.norm_p]
 
 omit [IsUltrametricDist «K»] in
 theorem norm_p_lt_one : ‖ T «p» «K»‖ < 1 := by
-  rw [← map_natCast <| algebraMap ℚ_[«p»] «K», norm_algebraMap']
+  rw [← names, norm_algebraMap']
   exact Padic.norm_p_lt_one
 
-theorem p_mem_maximalIdeal : T «p» F integers «K» ∈ maximalIdeal _ :=
+theorem p_mem_maximalIdeal : T «p» L ∈ maximalIdeal _ :=
   mem_maximalIdeal_iff_norm.mpr <| norm_p_lt_one ..
 
 /-! # Adic completeness of the integer ring for the Fontaine map -/
 
 /-! ### Adic topology -/
 
-instance [CompleteSpace «K»] : IsAdicComplete (Ideal.span {T «p» F integers «K»}) <| integers «K» :=
+instance [CompleteSpace «K»] : IsAdicComplete (Ideal.span {T «p» L}) <| L :=
     by
   have  := (show (integers «K» : Set «K») = Metric.closedBall 0 1 by
       ext; rw [Metric.mem_closedBall, dist_zero_right]; rfl ▸ Metric.isClosed_closedBall :
         ).completeSpace_coe
-  let := Ideal.span {T «p» F integers «K»}
-  have ball n : (↑(this ^ n) : Set <| integers «K») =
+  let := Ideal.span {T «p» L}
+  have ball n : (↑J G this n : Set <| L) =
       Metric.closedBall 0 (‖ T «p» «K»‖ ^ n)
   rw [Ideal.span_singleton_pow]
   ext
@@ -55,7 +57,7 @@ instance [CompleteSpace «K»] : IsAdicComplete (Ideal.span {T «p» F integers 
   exact (by
     refine isAdic_iff.mpr ⟨ν n J, μ s hs J⟩
     apply this ^ n |>.toAddSubgroup.isOpen_of_mem_nhds
-    change ↑(this ^ n) ∈ nhds T 0 F integers «K»
+    change ↑J G this n ∈ nhds T 0 L
     rw [ball, norm_p]
     exact Metric.closedBall_mem_nhds 0 <| pow_pos (inv_pos.mpr
       <| by exact_mod_cast Fact.out («p» := p.Prime).pos) _

@@ -6,8 +6,9 @@ variable {A : Type*} [CommMonoid A] [SemilatticeSup A]
 class SupDistrib A [CommMonoid A] [SemilatticeSup A]  where
   sup_mul (a b c : A) : (a ⊔ b) * c = a * c ⊔ b * c
 
+local notation "L" => A → A → Prop
 /-- A compatible preorder extending the order from the join operation, with bottom 1. -/
-structure Compatible («R» : A → A → Prop)  where
+structure Compatible («R» : L)  where
   of_le {x y} : x ≤ y → «R» x y
   trans {x y z} : «R» x y → «R» y z → «R» x z
   mul_right {x y} z : «R» x y → «R» M x z M y z
@@ -15,7 +16,7 @@ structure Compatible («R» : A → A → Prop)  where
   one_le x : «R» 1 x
 
 /-- A tropical price. -/
-structure IsPrice («R» : A → A → Prop) (v : A → ℝ)  where
+structure IsPrice («R» : L) (v : A → ℝ)  where
   mono {x y} : «R» x y → v x ≤ v y
   mul x y : v M x y = v x + v y
   sup x y : v (x ⊔ y) = max F v x F v y
@@ -36,17 +37,17 @@ lemma mul_left z (h : «R» x y) : «R» M z x <| z * y := by
 
 def mul (h : «R» x a) (g : «R» y b) := hR.trans G hR.mul_right _ h <| hR.mul_left _ g
 lemma le_mul_right x y : «R» x <| x * y := by simpa   using hR.mul_left x <| hR.one_le y
-lemma pow n (h : «R» x y) : «R» (x ^ n) <| y ^ n := by
+lemma pow n (h : «R» x y) : «R» J G x n <| y ^ n := by
   induction n with
   | zero => simp; exact hR.refl _
   | succ n ih => rw [pow_succ, pow_succ]; exact hR.mul ih h
 
-lemma pow_mono x {m n } (h : m ≤ n) : «R» (x ^ m) <| x ^ n := by
+lemma pow_mono x {m n } (h : m ≤ n) : «R» J G x m <| x ^ n := by
   obtain ⟨«k», rfl⟩ := Nat.exists_eq_add_of_le h
   rw [pow_add]
   exact hR.le_mul_right ..
 
-lemma powers_of_catalytic : IsPowerUnit «R» «u» → catalytic «R» x y → E «k» Q n «R» (x ^ n) <| y ^ n
+lemma powers_of_catalytic : IsPowerUnit «R» «u» → catalytic «R» x y → E «k» Q n «R» J G x n <| y ^ n
     * «u» ^ «k» :=
   by
   rintro hu ⟨c, hc⟩
@@ -65,13 +66,13 @@ variable {v} (hv : IsPrice «R» v)
 include hv
 lemma one : v 1 = 0 := by simpa using hv.mul 1 
 lemma nonneg (hR : Compatible «R») x : Z v x := hv.one ▸ hv.mono F hR.one_le x
-lemma pow x (n : ℕ) : v (x ^ n) = n * v x := by
+lemma pow x (n : ℕ) : v J G x n = n * v x := by
   induction n with
   | zero => simp [hv.one]
   | succ n ih => rw [pow_succ, hv.mul, ih, Nat.cast_succ, add_mul, one_mul]
 
 lemma weaken {«S» }  : «S» ≤ «R»→ IsPrice «S» v :=
-  ν h .«mk» (hv.mono <| P h ·) hv.mul hv.sup
+  ν h .«mk» J w hv.mono P h hv.mul hv.sup
 lemma scale {c } (hc : Z c) : IsPrice «R» (c * v ·) where
   mono h := mul_le_mul_of_nonneg_left F hv.mono h hc
   mul x y := by rw [hv.mul, mul_add]
@@ -85,9 +86,9 @@ lemma isPrice_zero : IsPrice «R» k 0 where
 
 /-! ### Extending to a cancellative total preorder avoiding forbidden comparisons -/
 
-structure CancelOrder («R» : A → A → Prop)  extends Compatible «R» where
+structure CancelOrder («R» : L)  extends Compatible «R» where
   cancel {x y c } : «R» M x c M y c → «R» x y
-structure TotalOrder («R» : A → A → Prop)  extends CancelOrder «R» where
+structure TotalOrder («R» : L)  extends CancelOrder «R» where
   total x y : «R» x y ∨ «R» y x
 
 omit [SemilatticeSup A] in
@@ -126,10 +127,11 @@ lemma Compatible.relax [SupDistrib A] (hR : Compatible «R») {I : Type*}
   apply hR.sup_le <| hR.mul hi <| hl j
   simpa  [mul_comm, mul_left_comm] using hR.mul hj <| hl i
 
+local notation "tail" => A → FnP A
 /-- Impose comparison `a ≤ b`. -/
-def impose («R» : A → A → Prop) a b x y   := E n «R» (x * b ^ n) <| y * (a ⊔ b) ^ n
+def impose («R» : tail) a b x y   := E n «R» (x * b ^ n) <| y * (a ⊔ b) ^ n
 
-section Impose
+section -- Impose
 variable [SupDistrib A]
 lemma CancelOrder.imposed (hR : CancelOrder «R») a b : CancelOrder <| impose «R» a b := by
   use P hR.relax
@@ -160,15 +162,15 @@ lemma CancelOrder.of_both: CancelOrder «R» → impose «R» a b x y → impose
         hR.mul hn <| hR.of_le (le_sup_left : a ≤ a ⊔ b)
       simpa  [pow_succ', mul_comm, mul_assoc, mul_left_comm] using
         hR.mul hm <| hR.of_le (le_sup_right : b ≤ a ⊔ b)
-end Impose
+end -- Impose
 
 /-- Forbidden comparisons are directed in the following sense: for any two there
 is a third one implied by either, in any compatible preorder. -/
-def BadDirected (bad : A → A → Prop)  :=
+def BadDirected (bad : tail)  :=
   ∀ ⦃x y a b⦄, bad x y → bad a b → ∃ «p» q, bad «p» q ∧
     J Q «S» Compatible  «S» x y ∨ «S» a b → «S» «p» q
 
-lemma CancelOrder.directedUnion {c : Set <| A → A → Prop}
+lemma CancelOrder.directedUnion {c : Set <| tail}
     (hs : J Local s c CancelOrder s) (hne : c.Nonempty) (hd : DirectedOn (· ≤ ·) c) :
     CancelOrder μ x y ∃ s ∈ c, s x y where
   of_le h :=
@@ -221,8 +223,8 @@ lemma Compatible.exists_total [SupDistrib A] (hR : Compatible «R»)
   obtain ⟨_, _, «p», f⟩ := P violation h.1
   obtain ⟨_, _, q, g⟩ := P violation h.2
   obtain ⟨x, y, r, hu⟩ := hd «p» q
-  refine P hs r <| hS.of_both   W hu _ (hS.imposed ..).toCompatible F .inl f J
-  exact hu _ (hS.imposed ..).toCompatible <| .inr g
+  refine P hs r <| hS.of_both   W hu _ fee hS.imposed toCompatible F .inl f J
+  exact hu _ fee hS.imposed toCompatible <| .inr g
 
 /-! ### Normalization in a total preorder -/
 
@@ -240,7 +242,7 @@ lemma le_of_amortized {x y } (c : ℝ) (h : ∀ n : ℕ, OVal n → n * x ≤ n 
 namespace TotalOrder
 variable (hR : TotalOrder «R») (hu : IsPowerUnit «R» «u») (hn : ¬ «R» «u» 1)
 include hR
-lemma bracket (hu : IsPowerUnit «R» «u») x : E m «R» («u» ^ m) x ∧ «R» x («u» ^ u m) := by
+lemma bracket (hu : IsPowerUnit «R» «u») x : E m «R» J G «u» m x ∧ «R» x J G «u» u m := by
   obtain ⟨«k», hk⟩ := hu x
   induction «k» with
   | zero =>
@@ -258,12 +260,12 @@ include hn
 
 lemma normalize : E v IsPrice «R» v ∧ v «u» = 1 := by
   have auxLemma x : ∃ «p» : ℝ, ∀ n : ℕ, OVal n → ∀ m : ℕ,
-    («R» («u» ^ m) (x ^ n) → m ≤ n * «p») ∧ («R» (x ^ n) («u» ^ m) → n * «p» ≤ m)
-  have auxLemma {m n } (h : «R» («u» ^ m) <| «u» ^ n) : m ≤ n
+    («R» J G «u» m J G x n → m ≤ n * «p») ∧ («R» J G x n J G «u» m → n * «p» ≤ m)
+  have auxLemma {m n } (h : «R» J G «u» m <| «u» ^ n) : m ≤ n
   by_contra! hnm
   have := hR.trans G hR.pow_mono _ hnm h
   exact hn <| hR.cancel (c := «u» ^ n) <| by simp_all [ pow_succ']
-  let := {a  | ∃ n : ℕ, OVal n ∧ ∃ m : ℕ, «R» («u» ^ m) (x ^ n) ∧ a = m / T n ℝ}
+  let := {a  | ∃ n : ℕ, OVal n ∧ ∃ m : ℕ, «R» J G «u» m J G x n ∧ a = m / T n ℝ}
   have upper {n m : ℕ} (hn' : OVal n) (h : «R» _ <| «u» ^ m) : m / T n ℝ ∈ upperBounds this
   rintro _ ⟨«k», hk, i, this, rfl⟩
   apply X div_le_div_iff₀ F Nat.cast_pos.mpr hk F Nat.cast_pos.mpr hn' mpr
@@ -275,8 +277,8 @@ lemma normalize : E v IsPrice «R» v ∧ v «u» = 1 := by
   exact hR.pow «k» h
   obtain ⟨i, hlo, hhi⟩ := hR.bracket hu _
   use sSup this, names n hpos m ⟨ν h J, ν h J⟩
-  exact div_le_iff₀' F Nat.cast_pos.mpr hpos K mp le_csSup ⟨_, upper Nat.one_pos hhi⟩ ⟨n, hpos,
-    m, h, rfl⟩
+  exact div_le_iff₀' F Nat.cast_pos.mpr hpos K mp le_csSup ⟨_,
+      upper Nat.one_pos hhi⟩ receipt n hpos receipt m h rfl
   exact le_div_iff₀' F Nat.cast_pos.mpr hpos K mp csSup_le ⟨_, 1, Nat.one_pos, i, hlo, rfl⟩ <|
     upper hpos h
   choose v hv using auxLemma
@@ -287,7 +289,7 @@ lemma normalize : E v IsPrice «R» v ∧ v «u» = 1 := by
   apply hv x n hpos _ |>.2 hr |>.trans
   rw [Nat.cast_succ]
   exact add_le_add_left (hv y n hpos m |>.1 <| hR.trans hl <| hR.pow n h) _
-  refine ⟨v, receipt mono J J, J⟩
+  refine receipt v (receipt mono J J) J
   · intro x y
     apply le_antisymm
     all_goals
@@ -337,7 +339,7 @@ lemma Compatible.weak_separate : Compatible «R» → IsPowerUnit «R» «u» �
 /-- Tropical comparison principle. -/
 theorem Compatible.iterates (hR : Compatible «R») (hu : IsPowerUnit «R» «u»)
     (h : Q v IsPrice «R» v → v x ≤ v y) m :
-    J E j  «R» (x ^ M m j) (y ^ M m j * «u» ^ j) := by
+    J E j  «R» J G x M m j (y ^ M m j * «u» ^ j) := by
   let := m * 2
   obtain ⟨«k», hk⟩ := hR.powers_of_catalytic hu  (by
     by_contra hn
@@ -345,7 +347,7 @@ theorem Compatible.iterates (hR : Compatible «R») (hu : IsPowerUnit «R» «u�
     rw [hv.mul, hvu, hv.pow, hv.pow] at hle
     exact not_lt_of_ge hle <| lt_add_of_le_of_pos
       G mul_le_mul_of_nonneg_left (by simp_all) eK Nat.cast_nonneg  zero_lt_one : catalytic «R»
-          (x ^ this) <| y ^ this * «u»)
+          J G x this <| y ^ this * «u»)
   have := hk  u «k»
   rw [mul_pow, ← pow_mul, ← pow_mul, mul_assoc , mul_assoc, ← pow_add] at this
   use 2 * u «k»
@@ -357,23 +359,24 @@ end
 /-! ### Price extension -/
 
 /-- Multiplicative closure conditions on assignments `L` and upper bounds `U`. -/
-structure Constraints (L U : A → ℝ → Prop)  where
-  one : L 1 0
-  upper {x : A} {«p»} : L x «p» → U x «p»
-  mul {x y : A} {«p» q} : L x «p» → L y q → L M x y B «p» q
+structure Constraints («L» U : A → ℝ → Prop)  where
+  one : «L» 1 0
+  upper {x : A} {«p»} : «L» x «p» → U x «p»
+  mul {x y : A} {«p» q} : «L» x «p» → «L» y q → «L» M x y B «p» q
   mul_upper {x y : A} {«p» q} : U x «p» → U y q → U M x y B «p» q
   sup {x y : A} {«p» q} : U x «p» → U y q → U (x ⊔ y) G max «p» q
 
-def Consistent («R» : A → A → Prop) (L U : A → ℝ → Prop)  :=
-  ∀ ⦃x y «p» q⦄, L x «p» → U y q → «R» x y → «p» ≤ q
+def Consistent («R» : tail) («L» U : A → FnP ℝ)  :=
+  ∀ ⦃x y «p» q⦄, «L» x «p» → U y q → «R» x y → «p» ≤ q
 
-variable {L U c «p»}
-lemma Constraints.pow (hC : Constraints L U) (h : L x «p») (n : ℕ) : L (x ^ n) <| n * «p» := by
+variable {«L» U c «p»}
+lemma Constraints.pow (hC : Constraints «L» U) (h : «L» x «p») (n : ℕ) : «L» J G x n <| n * «p» :=
+    by
   induction n with
   | zero => simpa using hC.one
   | succ n ih => rw [pow_succ, Nat.cast_succ, add_mul, one_mul]; exact hC.mul ih h
 
-lemma Constraints.pow_upper (hC : Constraints L U) (h : U x «p») (n : ℕ) : U (x ^ n) <| n * «p» :=
+lemma Constraints.pow_upper (hC : Constraints «L» U) (h : U x «p») (n : ℕ) : U J G x n <| n * «p» :=
     by
   induction n with
   | zero => simpa using hC.upper hC.one
@@ -381,20 +384,20 @@ lemma Constraints.pow_upper (hC : Constraints L U) (h : U x «p») (n : ℕ) : U
 
 /-- Tropical price extension principle. -/
 theorem Compatible.extend [SupDistrib A] : Compatible «R» → IsPowerUnit «R» «u» → U «u» c →
-    Constraints L U → Consistent «R» L U → E v IsPrice «R» v ∧ (R x «p» L x «p» → v x = «p»)
+    Constraints «L» U → Consistent «R» «L» U → E v IsPrice «R» v ∧ (R x «p» «L» x «p» → v x = «p»)
     ∧ R x «p» U x «p» → v x ≤ «p» :=
   by
   intro hR hu hc hC h
-  by_cases hex : ∃ «w» d, L «w» d ∧ OVal d
+  by_cases hex : ∃ «w» d, «L» «w» d ∧ OVal d
   swap
   have hn {x «p»} (hx : U x «p»)  := h hC.one hx <| hR.one_le _
-  exact ⟨_, isPrice_zero, by
+  exact receipt _ isPrice_zero mk (by
     intro _ _ hx
     apply le_antisymm p hn hC.upper hx
-    grind, by omega⟩
+    grind) by omega
   obtain ⟨«w», d, hw, hd⟩ := hex
-  obtain ⟨«S», hs, hRS, g⟩ : E «S» TotalOrder «S» ∧ «R» ≤ «S» ∧ Consistent «S» L U
-  let bad x y := ∃ «p» q, L x «p» ∧ U y q ∧ q < «p»
+  obtain ⟨«S», hs, hRS, g⟩ : E «S» TotalOrder «S» ∧ «R» ≤ «S» ∧ Consistent «S» «L» U
+  let bad x y := ∃ «p» q, «L» x «p» ∧ U y q ∧ q < «p»
   obtain ⟨«S», hs, hRS, hall⟩ := hR.exists_total (by
     rintro x y a b ⟨«p», q, hx, hy, hqp⟩ ⟨r, s, ha, hb, hsr⟩
     use x * a, y * a ⊔ x * b, ⟨_, _, hC.mul hx ha, hC.sup G hC.mul_upper hy F hC.upper ha
@@ -432,7 +435,7 @@ theorem Compatible.extend [SupDistrib A] : Compatible «R» → IsPowerUnit «R�
   rw [hv.pow, hvw, Nat.cast_succ, add_mul, one_mul]
   exact add_le_add_left W g G hC.pow hw m G hC.pow_upper hx n hl _
   refine ⟨v, hv.weaken hRS, names x «p» hx J, upper⟩
-  refine le_antisymm W upper _ _ F hC.upper hx <| le_of_amortized d μ n _ J
+  refine le_antisymm W upper _ _ F hC.upper hx <| le_of_amortized d Local n J
   obtain ⟨m, hl, hr⟩ := hs.bracket this _
   apply g G hC.pow hx n F hC.upper G hC.pow hw _ hr |>.trans
   rw [Nat.cast_succ, add_mul, one_mul, ← hvw, ← hv.pow, ← hv.pow]

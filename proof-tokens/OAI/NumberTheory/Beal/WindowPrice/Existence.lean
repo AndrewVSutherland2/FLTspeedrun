@@ -24,8 +24,8 @@ lemma cost_bdd {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Tes
     h i |>.cost_le_of_ub (t := t)  (t' := 0)
       ν L by tauto
 
-lemma Aff.mean_info {f } : Aff f → (Q i b i |>.At v κ) → f (mean «p» b) = «p» (f <| b ·)
-    ∧ Bdd (f <| b ·) :=
+lemma Aff.mean_info {f } : Aff f → (Q i b i |>.At v κ) → f (mean «p» b) = «p» J w f b
+    ∧ Bdd J w f b :=
   by
   intro hf h
   induction hf with
@@ -69,12 +69,13 @@ def thermal v  (hk : OVal κ) g   :=
 lemma thermal_at [Profiles] v (hk : OVal κ) g :
     thermal «Z» v hk g |>.At v κ := TestPrice.mean_at _ k ScaledModel.testPrice_at _
 
+local notation "L" => frozen «Z» v₀
 section
 variable [pr : Profiles]
 def frame : Frame «K» := by
-  use TestPrice.mean factorMean (frozen «Z» v₀ · |>.testPrice), μ v «k» if hk : OVal «k» then
+  use TestPrice.mean factorMean (L · |>.testPrice), μ v «k» if hk : OVal «k» then
     TestPrice.mean factorMean
-        <| thermal «Z» v hk else V Z.coldLab v testPrice, v₀, Factor, frozen «Z» v₀,
+        <| thermal «Z» v hk else V Z.coldLab v testPrice, v₀, Factor, L,
           TestPrice.mean_transfer _ k ScaledModel.testPrice_at _
   intro v «k» hk
   exact dite_eq_left hk ▸ TestPrice.mean_at _ W thermal_at «Z» v hk
@@ -82,11 +83,11 @@ def frame : Frame «K» := by
 variable {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Test «K» A)
 /-- product formula gap for a test, before fee. -/
 def gap s (hk : OVal κ) g   :=
-  J S v  s v.place.weight * ((frozen «Z» v₀ g).testPrice.cost t - (thermal «Z» v hk g).cost t)
-    - C w (frozen «Z» v₀ g).testPrice.cost t.discount κ F (frozen «Z» v₀ g).testPrice.cost t
+  J S v  s v.place.weight * ((L g).testPrice.cost t - (thermal «Z» v hk g).cost t)
+    - C w (L g).testPrice.cost t.discount κ F (L g).testPrice.cost t
 
 lemma C_cost :
-    (frame «Z» v₀).C.cost t = factorMean ν g frozen «Z» v₀ g |>.testPrice.cost t := rfl
+    (frame «Z» v₀).C.cost t = factorMean ν g L g |>.testPrice.cost t := rfl
 lemma W_cost v (hk : OVal κ) :
     (frame «Z» v₀ |>.«W» v κ).cost t = factorMean ν g thermal «Z» v hk g |>.cost t := by
   simp_all [frame, TestPrice.mean]
@@ -97,31 +98,30 @@ variable {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»}
   [Costs] [Bose] [Profiles] (hs : S.Valid)
 /-! ## Single-scale properties -/
 
+local notation "names" => Gauss.Zoom.covary «P» e _ S.arena rfl ν «k» S.generic_lab _
 lemma stretch g δ :
     V P.stretch g cost F Z.coldLab v₀ δ =
-      g.val * P.cost W frozen «Z» v₀ g δ := by
-  rw [frozen, Gauss.Zoom.covary «P» e _ S.arena rfl
-    ν «k» S.generic_lab _, mul_inv_cancel_left₀ g.property.ne']
+      g.val * P.cost F L g δ := by
+  rw [frozen, names, mul_inv_cancel_left₀ g.property.ne']
   rfl
 
 lemma stretch_v g v hk (z : Z.Z v κ) :
     V P.stretch g cost G Z.thermalLab hk z 0 =
       g.val * P.cost (scaledWarm «Z» v hk g z) 0 := by
-  rw [scaledWarm, Gauss.Zoom.covary «P» e _ S.arena rfl
-    ν «k» S.generic_lab _, mul_inv_cancel_left₀ g.property.ne']
+  rw [scaledWarm, names, mul_inv_cancel_left₀ g.property.ne']
   rfl
 
 include hs
 variable {t} (m : P.Match t)
 include m
 lemma same (ht : t.Taps) g :
-    (frozen «Z» v₀ g).testPrice.cost t = (Z.coldLab v₀).testPrice.cost t := by
+    (L g).testPrice.cost t = V Z.coldLab v₀ testPrice.cost t := by
   apply mul_left_cancel₀ g.property.ne'
   rw [← m.cost₀, ← m.cost₀, ← stretch , Mux.stretch, P.solo_scale_empty <| m.win _ ht]
   exact Z.homogeneous «P» hs v₀ g.property
 
 lemma hom {a } (ha : OVal a) g :
-    (frozen «Z» v₀ g).testPrice.cost F t.scale a = a * (frozen «Z» v₀ g).testPrice.cost t := by
+    (L g).testPrice.cost F t.scale a = a * (L g).testPrice.cost t := by
   apply mul_left_cancel₀ g.property.ne'
   rw [← m.scaled, ← m.cost₀, mul_left_comm , ← stretch , ← stretch , Mux.stretch,
     P.solo_scale_comm]
@@ -129,7 +129,7 @@ lemma hom {a } (ha : OVal a) g :
 
 lemma dom [UnivBose] (ht : t.Pure) v hk
     g (z : Z.Z v κ) :
-    (scaledWarm «Z» v hk g z).testPrice.cost t ≤ (frozen «Z» v₀ g).testPrice.cost t := by
+    (scaledWarm «Z» v hk g z).testPrice.cost t ≤ (L g).testPrice.cost t := by
   rw [← m.cost₀, ← m.cost₀, ← mul_le_mul_iff_right₀ g.property, ← stretch , ← stretch_v ]
   exact Z.dominance F P.stretch g hs v₀ (m.win _ ht · |>.1) ..
 
@@ -145,21 +145,21 @@ lemma final_gap «V» (hc : t.Covered «V») (hk : OVal κ) :
   classical
   apply ge_of_tendsto' <| Mux.Match.limit_gridFee «P» m |>.const_mul κ
   intro n
-  exact factorMean_le w (Bdd.sum «V» _ μ v _ V X TestPrice.cost_bdd
-      (ν g frozen .. |>.testPrice_at) t sub G TestPrice.cost_bdd W thermal_at «Z» v hk t smul
+  exact factorMean_le w (Bdd.sum «V» _ Local v V X TestPrice.cost_bdd
+      (ν g fee frozen testPrice_at) t sub G TestPrice.cost_bdd W thermal_at «Z» v hk t smul
       v.place.weight).sub X TestPrice.cost_bdd
-      (ν g frozen .. |>.testPrice_at) _ sub G TestPrice.cost_bdd
-      (ν g frozen .. |>.testPrice_at) t _ ν g (by
-      have h0 {v } {«k» } (L : ScaledModel v «k») :
-          (P.grid ..).cost L 0 =
-            S s (P.stretch _).cost .. := P.cost_grid g L 0 n
+      (ν g fee frozen testPrice_at) _ sub G TestPrice.cost_bdd
+      (ν g fee frozen testPrice_at) t _ ν g (by
+      have h0 {v } {«k» } («L» : ScaledModel v «k») :
+          fee P.grid cost «L» 0 =
+            S s (P.stretch _).cost .. := P.cost_grid g «L» 0 n
       have := Z.sheet Res P.grid hs v₀  (m.win _ hc ·.1) hk K trans add_le_add G sub_le_sub (by
-        refine P.cost_grid g _ F P.discount κ n K trans_le Finset.sum_le_sum μ s _ J
+        refine P.cost_grid g _ F P.discount κ n K trans_le Finset.sum_le_sum Local s J
         rw [stretch ..]
-        exact mul_le_mul_of_nonneg_left G m.discount_le _ hk.le (P.factor ..).property.le : (P.grid
+        exact mul_le_mul_of_nonneg_left G m.discount_le _ hk.le fee P.factor property.le : (P.grid
           ..).cost .. ≤
-          S s (P.factor ..).val *
-            (frozen ..).testPrice.cost _) le_rfl le_rfl
+          S s fee P.factor val *
+            fee frozen testPrice.cost _) le_rfl le_rfl
       simp only [h0, stretch .., stretch_v .., m.cost₀, Mean.sum, Mean.mul, P.fee_grid ..] at this
       rw [← sub_le_iff_le_add', mul_left_comm κ] at this
       refine le_trans F le_of_eq J this
@@ -196,7 +196,7 @@ theorem literal : t.Literal → X frame «Z» v₀ OK t := by
 end Pool
 
 theorem from_inputs [Cone.Costs] [Degree.PenaltyTheory] [UnivBose] [Profiles]
-    [Bose] (g : Gauss.Existence) «K» [Field «K»] [NumberField «K»] : Nonempty <| System «K» := by
+    [Bose] (g : Gauss.Existence) «K» [NFld «K»] : Nonempty <| System «K» := by
   have := Algebra.IsAlgebraic.trans ℚ «K» 
   obtain ⟨«S», hs⟩ := g <| algebraMap «K» <| AlgebraicClosure «K»
   obtain ⟨«Z»⟩ := Gauss.exists_zoom «S»

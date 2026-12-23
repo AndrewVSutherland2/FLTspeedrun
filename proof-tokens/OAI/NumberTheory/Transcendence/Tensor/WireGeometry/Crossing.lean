@@ -31,11 +31,12 @@ structure Cut («K» «X» Y «R» : Type) where
   left : «X» → Y → «R» → «K»
   right : «X» → Y → «R» → «K»
 
+local notation "L" => Cut «K» «X» Y
 section
 variable [Fintype «R»]
-def Cut.eval (f : Cut «K» «X» Y «R») (q : Quad ..)  :=
+def Cut.eval (f : L «R») (q : Quad ..)  :=
   S r f.left q.1.1 q.2.1 r * f.right q.1.2 q.2.2 r
-def Works [Fintype R'] (f : Cut «K» «X» Y «R») (g : Cut «K» «X» Y R') :=
+def Works [Fintype R'] (f : L «R») (g : L R') :=
   tmul G «W» «K» «X» G «W» «K» Y = f.eval + g.eval ∘ rev
 end
 
@@ -56,7 +57,7 @@ theorem shifted «K» [Field «K»] t «u» δ: OVal t → OVal «u» → -(t^2 
       tail n atTop CutSizes «K» F x n F y n F r n F r' n n := by
   intro ht hu hl hr
   obtain ⟨H,«E»,s, _, hx,hy,hp,hm⟩ := exists_scaled_dimensions t «u» δ ht hu hl hr
-  refine ⟨_,_,_,_, hx,hy,hp,hm, J⟩
+  refine receipt _ _ receipt _ _ receipt hx hy receipt hp hm J
   filter_upwards [eventually_gt_atTop 0] with n hn
   obtain ⟨«B»,hB⟩ := pairing_left_inverse _
   obtain ⟨«F»,hF⟩:= exists_integral_factors w coefficientIdentity_of_truncated
@@ -78,7 +79,7 @@ theorem shifted «K» [Field «K»] t «u» δ: OVal t → OVal «u» → -(t^2 
         let  :=
           Matrix.of μ i j (I.orderEmbOfFin rfl i + J.orderEmbOfFin h j |>.choose
             <| I.orderEmbOfFin rfl i : ℤ)
-        let v i  := (-1) ^ I.orderEmbOfFin rfl i
+        let v i  := J M 1 ^ I.orderEmbOfFin rfl i
         change _ * (Matrix.of μ i j v i * this ..).det = _
         rw [Matrix.det_mul_column, pairing, stateMinor, dite_eq_left h, pairingSign, pow_add,
           Finset.prod_pow_eq_pow_sum, (by
@@ -108,7 +109,7 @@ theorem shifted «K» [Field «K»] t «u» δ: OVal t → OVal «u» → -(t^2 
           simp  [wickSum, Matrix.sum_apply,  normal_matrix_apply, sub_mul, l, r] : (fieldMatrix N
               false i
                  * fieldMatrix N true j) α β -
-              (-1) ^ M i.card j.card *
+              J M 1 ^ M i.card j.card *
                 (fieldMatrix N true j * fieldMatrix N false i) α β =
             ∑ «p» : Matching G fieldWord false i <| fieldWord true j,
               (p.weight F contractionPolynomial N - p.weight μ x y -contractionPolynomial N y x) *
@@ -116,7 +117,7 @@ theorem shifted «K» [Field «K»] t «u» δ: OVal t → OVal «u» → -(t^2 
         simp only [ha, hb, fullContractions, Finset.sum_mul, Finset.mul_sum, sub_mul, mul_sub,
           AddMonoidAlgebra.coeff_sum, 
             Finsupp.finsetSum_apply]
-        exact Finset.sum_congr rfl μ «p» _ hN «p»)
+        exact Finset.sum_congr rfl Local «p» hN «p»)
     (names i j hij by simp [pairing, stateMinor, Ne.symm hij]) F H n F «E» n F s n «B» hB
   refine ⟨_,_,_,_, inferInstance, inferInstance, inferInstance, inferInstance,
     ⟨names i a «k» F.plusLeft i a «k», names j b «k» F.plusRight j b «k»⟩,
@@ -126,7 +127,7 @@ theorem shifted «K» [Field «K»] t «u» δ: OVal t → OVal «u» → -(t^2 
   simp
   · rw [card_channel, Fintype.card_coe]
   · rw [card_channel, Fintype.card_coe]
-  · funext ⟨mk i j,a,b⟩
+  · funext receipt (mk i j) a b
     by_cases he : a = b <;> by_cases he' : i = j <;>
       simpa [«W», wire, Cut.eval, rev, Factors.entry,  he'] using
         congrArg (Int.cast : ℤ → «K») (hF i j a b).symm
@@ -145,7 +146,7 @@ def cost (Ω : Finset «S» → ℝ) x y z «w» «p» p' t «u» v :=
 include «P»
 /-- The two local maps of a cut are free at their respective endpoints. -/
 lemma cut [Fintype «X»] [Fintype Y] [Fintype «R»] [Nonempty «R»]
-    (f: Cut «K» «X» Y «R») x y z «w» «p» p' :
+    (f: L «R») x y z «w» «p» p' :
     P.val (wl x y «X» K prod wl z «w» Y) f.eval ≤
       ↑(cost Ω x y z «w» «p» p' F bits «X» F bits Y F bits «R» * Real.log 2) := by
   classical
@@ -163,7 +164,7 @@ lemma cut [Fintype «X»] [Fintype Y] [Fintype «R»] [Nonempty «R»]
   rw [h.2.1.2 rfl, h.2.2.2 rfl, h.1.2 rfl]
   simp [Fintype.sum_prod_type, Cut.eval,  wire]
   have swap a b :
-      P.real (this K prod wl a b «X») (f.eval ∘ Prod.swap) =
+      P.real (this K prod wl a b «X») J W f.eval Prod.swap =
         P.real (wl a b «X» K prod this) f.eval
   unfold FlexPrice.real
   congr 1
@@ -171,7 +172,7 @@ lemma cut [Fintype «X»] [Fintype Y] [Fintype «R»] [Nonempty «R»]
   intro
   simp_all
   simp
-  have hX := Price.Joint.move_wire «P» this (f.eval ∘ Prod.swap) x y «p» p'
+  have hX := Price.Joint.move_wire «P» this J W f.eval Prod.swap x y «p» p'
   have := Price.Joint.move_wire «P» W wl x y «X» f.eval z «w» «p» p'
   rw [P.val_eq_real _ hf, P.val_wire, WithBot.coe_le_coe, ← Flat.bits_log] at col
   rw [swap, swap, Finset.pair_comm p' , ← Flat.bits_log] at hX
@@ -222,7 +223,7 @@ theorem price_laws : WireLaws μ a b Ω {a,b} where
     have := nonempty_of_bits_eq hn hc hR
     have := nonempty_of_bits_eq hn hd hR'
     let : Finset «S» := {x,y,z,«w»}
-    have := P.val_add_le ⟨x,by simp [this]⟩ (by
+    have := P.val_add_le mk x by simp [this] (by
       refine Layout.supp_prod .. K trans Set.union_subset J J
       all_goals
         refine Layout.supp_prod .. K trans Set.union_subset J J <;>
@@ -230,7 +231,7 @@ theorem price_laws : WireLaws μ a b Ω {a,b} where
             .. K prod wl z ..).supp ⊆ this) .. K trans add_le_add_left (max_le_max (cut «P» f x y z
                 «w» «p» p') <| (P.val_le_of_pull (f := rev)
           (k cap ν this receipt this.1 this.2.2 this.2.1) <| by simp : P.val (wl .. K prod
-              wl ..) (g.eval ∘ rev) ≤
+              wl ..) J W g.eval rev ≤
         P.val (wl .. K prod wl ..) g.eval).trans <| cut «P» g x y «w» z m m') _
     rw [← hw, P.val_tmul, P.val_wire, P.val_wire, ← WithBot.coe_max, ← WithBot.coe_add,
       ← WithBot.coe_add, WithBot.coe_le_coe, ← P max_mul_of_nonneg Flat.log_two.le,

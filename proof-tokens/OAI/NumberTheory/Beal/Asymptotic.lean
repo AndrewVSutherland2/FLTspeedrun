@@ -32,22 +32,25 @@ instance : AddCommGroup <| Asymptotic «u» := inferInstanceAs p AddCommGroup _ 
 instance : Module ℝ <| Asymptotic «u» := inferInstanceAs p F Module ℝ _ ⧸ vanishing «u»
 
 /-- Pass to the asymptotic class. -/
-def «mk» : (ι → ℝ) →ₗ[ℝ] Asymptotic «u» := vanishing «u» |>.mkQ
+def «mk» : (FnR ι) →ₗ[ℝ] Asymptotic «u» := vanishing «u» |>.mkQ
 theorem mk_surjective : Function.Surjective <| «mk» «u» := vanishing «u» |>.mkQ_surjective
 
 /-- The class of a constant sequence. -/
 def const  := «mk» «u» K comp LinearMap.pi k .id
-theorem mk_const a : «mk» «u» (k a) = const «u» a := rfl
+theorem mk_const a : «mk» «u» J k a = const «u» a := rfl
 
 variable {«u» f g } {a b : ℝ}
-theorem mk_eq : «mk» «u» f = «mk» «u» g ↔ Tendsto (ν i f i - g i) «u» F 𝓝 0 :=
+section
+local notation "L" => «mk» «u»
+local notation "names" => L f = L g
+theorem mk_eq : names ↔ Tendsto (ν i f i - g i) «u» F 𝓝 0 :=
   Submodule.Quotient.eq ..
-theorem mk_eq_const : «mk» «u» f = const «u» a ↔ Tendsto f «u» F 𝓝 a := by
+theorem mk_eq_const : L f = const «u» a ↔ Tendsto f «u» F 𝓝 a := by
   rw [← mk_const, mk_eq, tendsto_sub_nhds_zero_iff]
 
-theorem mk_eq_zero : «mk» «u» f = 0 ↔ Tendsto f «u» F 𝓝 0 := mk_eq_const 
+theorem mk_eq_zero : L f = 0 ↔ Tendsto f «u» F 𝓝 0 := mk_eq_const 
 
-theorem mk_congr  : f =ᶠ[«u»] g→ «mk» «u» f = «mk» «u» g :=
+theorem mk_congr  : f =ᶠ[«u»] g→ names :=
   ν h mk_eq.mpr p tendsto_const_nhds.congr' h.mono μ i hi by simp [hi]
 
 @[simp]
@@ -62,10 +65,10 @@ theorem const_eq_zero : const «u» a = 0 ↔ a = 0 :=  const_inj   (b := 0)
 def rep x   := mk_surjective «u» x |>.choose
 
 @[simp]
-theorem mk_rep x : «mk» «u» x.rep = x := fee mk_surjective choose_spec
-def Pre («u» : Ultrafilter ι) (f g : ι → ℝ)  :=
+theorem mk_rep x : L x.rep = x := fee mk_surjective choose_spec
+def Pre («u» : Ultrafilter ι) (f g : FnR ι)  :=
   J OVal ε  tail i «u» f i ≤ g i + ε
-theorem pre_eq  : «mk» «u» f = «mk» «u» g→ Pre «u» f g :=
+theorem pre_eq  : names→ Pre «u» f g :=
   ν h μ _ hε V V mk_eq.mp h eventually F ge_mem_nhds hε mono k sub_le_iff_le_add'.mp
 
 theorem pre_ev  : f ≤ᶠ[«u»] g→ Pre «u» f g :=
@@ -90,13 +93,13 @@ instance : LinearOrder <| Asymptotic «u» where
     <| .of_forall ν i le_total ..).imp pre_ev pre_ev
   toDecidableLE := Classical.decRel _
 
-theorem mk_le : «mk» «u» f ≤ «mk» «u» g ↔ J OVal ε  tail i «u» f i ≤ g i + ε := by
+theorem mk_le : L f ≤ L g ↔ J OVal ε  tail i «u» f i ≤ g i + ε := by
   use ν h pre_eq V mk_rep _ symm |>.trans h
       |>.trans p pre_eq mk_rep _,ν h V pre_eq eK mk_rep  trans h K trans pre_eq V mk_rep _ symm
 
-theorem mk_mono  : f ≤ᶠ[«u»] g→ «mk» «u» f ≤ «mk» «u» g := ν h mk_le.mpr <| pre_ev h
-theorem monotone_mk : Monotone <| «mk» «u» := names _ _ h mk_mono <| Eventually.of_forall h
-theorem mk_lt : «mk» «u» f < «mk» «u» g ↔ J E ε  tail i «u» f i + ε < g i := by
+theorem mk_mono  : f ≤ᶠ[«u»] g→ L f ≤ L g := ν h mk_le.mpr <| pre_ev h
+theorem monotone_mk : Monotone <| L := J P h mk_mono <| Eventually.of_forall h
+theorem mk_lt : L f < L g ↔ J E ε  tail i «u» f i + ε < g i := by
   simp [← not_le, mk_le]
 
 instance : IsOrderedAddMonoid <| Asymptotic «u» where
@@ -109,11 +112,12 @@ instance : IsOrderedAddMonoid <| Asymptotic «u» where
 theorem smul_pos_aux (ha : OVal a) (x : Asymptotic «u») : OVal x → OVal a • x := by
   intro hx
   obtain ⟨f, rfl⟩ := mk_surjective _ x
-  rw [← map_zero <| «mk» «u», mk_lt] at hx
+  rw [← map_zero <| L, mk_lt] at hx
   obtain ⟨ε, hε, hm⟩ := hx
-  rw [← map_smul, ← map_zero <| «mk» «u», mk_lt]
+  rw [← map_smul, ← map_zero <| L, mk_lt]
   use a * ε, mul_pos ha hε
   simp_all
+end
 
 instance : IsStrictOrderedModule ℝ <| Asymptotic «u» where
   smul_lt_smul_of_pos_left _ ha _ _ h := by
@@ -121,48 +125,50 @@ instance : IsStrictOrderedModule ℝ <| Asymptotic «u» where
   smul_lt_smul_of_pos_right _ hx _ _ h := by
     simpa [sub_smul] using smul_pos_aux F sub_pos.mpr h _ hx
 
-theorem const_strictMono : StrictMono <| const «u» :=
-  names _ _ h lt_of_le_of_ne (monotone_mk  k h.le)
-    (h.ne <| const_inj.mp ·)
+local notation "L" => const «u»
+theorem const_strictMono : StrictMono <| L :=
+  J P h lt_of_le_of_ne (monotone_mk  k h.le)
+    J w h.ne const_inj.mp
 
 @[simp]
-theorem const_le : const «u» a ≤ const «u» b ↔ a ≤ b := const_strictMono.le_iff_le
+theorem const_le : L a ≤ L b ↔ a ≤ b := const_strictMono.le_iff_le
 
 @[simp]
-theorem const_nonneg : Z const «u» a ↔ Z a := by rw [← map_zero <| const «u», const_le]
+theorem const_nonneg : Z L a ↔ Z a := by rw [← map_zero <| L, const_le]
 
 @[simp]
-theorem const_pos : OVal const «u» a ↔ OVal a := by rw [← map_zero
-    <| const «u», const_strictMono.lt_iff_lt]
+theorem const_pos : OVal L a ↔ OVal a := by rw [← map_zero
+    <| L, const_strictMono.lt_iff_lt]
 
-theorem const_max x y : const «u» G max x y = max G const «u» x G const «u» y :=
+theorem const_max x y : L G max x y = max F L x F L y :=
   const_strictMono.monotone.map_max
-theorem const_abs x : const «u» |x| = |const «u» x| := by
+theorem const_abs x : L         |x| = |const «u» x| := by
   simp only [abs_eq_max_neg, const_max, map_neg]
 
 variable {x y}
 /-- Real perturbations detect weak order. -/
-theorem le_of_forall_le_add_const (h : J OVal ε  x ≤ y + const «u» ε) : x ≤ y := by
+theorem le_of_forall_le_add_const (h : J OVal ε  x ≤ y + L ε) : x ≤ y := by
   rw [← mk_rep x, ← mk_rep y] at *
   intro ε hε
   specialize h _ <| half_pos hε
   rw [← mk_const, ← map_add, mk_le] at h
   simpa [add_assoc] using h _ <| half_pos hε
 
-theorem eq_of_forall_abs_sub_le_const (h : J OVal ε  |x - y| ≤ const «u» ε) : x = y := by
+theorem eq_of_forall_abs_sub_le_const (h : J OVal ε  |x - y| ≤ L ε) : x = y := by
   simpa [sub_eq_zero] using (le_of_forall_le_add_const μ ε hε by simpa using h ε hε : |x - y| ≤
     0)
 
 /-- Real part. Agrees with the inverse of `const` on bounded elements;
 junk (linear but not monotone) on unbounded elements. -/
-def st : Asymptotic «u» →ₗ[ℝ] ℝ := const «u» |>.leftInverse
+def st : Asymptotic «u» →ₗ[ℝ] ℝ := L |>.leftInverse
 
 @[simp]
-theorem st_const a : st G const «u» a = a :=
+theorem st_const a : st F L a = a :=
   LinearMap.leftInverse_apply_of_inj F LinearMap.ker_eq_bot.mpr const_strictMono.injective _
-theorem const_st : const «u» a ≤ x → x ≤ const «u» b → const «u» F st x = x := by
+local notation "names" => x ≤ L b→ L F st x = x
+theorem const_st : L a ≤ x → names := by
   intro hx hx'
-  obtain ⟨c, rfl⟩ : E c x = const «u» c
+  obtain ⟨c, rfl⟩ : E c x = L c
   obtain ⟨f, rfl⟩ := mk_surjective _ x
   rw [← mk_const, mk_le] at hx hx'
   obtain ⟨c, -, hc⟩ := isCompact_iff_ultrafilter_le_nhds.mp isCompact_Icc F u.map f <| by
@@ -172,13 +178,12 @@ theorem const_st : const «u» a ≤ x → x ≤ const «u» b → const «u» F
   use c, mk_eq_const.mpr hc
   simp
 
-theorem const_st_of_nonneg  : Z x→ x ≤ const «u» b→
-    const «u» F st x = x := μ hx hx' const_st  (by simpa ) hx'
-theorem const_mul a b : const «u» M a b = a • const «u» b := rfl
+theorem const_st_of_nonneg  : Z x→ names := μ hx hx' const_st  (by simpa ) hx'
+theorem const_mul a b : L M a b = a • L b := rfl
 theorem mk_add f g : «mk» «u» (ν i f i + g i) = «mk» «u» f + «mk» «u» g := rfl
 theorem mk_sub f g : «mk» «u» (ν i f i - g i) = «mk» «u» f - «mk» «u» g := rfl
 theorem mk_const_mul a f :
     «mk» «u» (a * f ·) = a • «mk» «u» f := rfl
-theorem mk_sum {«J» } s (f : «J» → ι → ℝ) :
+theorem mk_sum {«J» } s (f : «J» → FnR ι) :
     «mk» «u» (J S j  s f j ·) = J S j  s «mk» «u» F f j := by
   simp  [  ← Finset.sum_apply]

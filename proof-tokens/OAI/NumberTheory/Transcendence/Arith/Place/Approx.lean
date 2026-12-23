@@ -11,18 +11,19 @@ import OAI.NumberTheory.Transcendence.Arith.Place.Padic
 open NumberField Function Filter IsDedekindDomain
   nonZeroDivisors
 namespace OAI.NumberTheory.Transcendence.Arith
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
+local notation "L" => 𝓞 «K»
 namespace FinPlace
 
 lemma crt {s : Set _} (hs : s.Finite)
-    (a : FinPlace «K» → 𝓞 «K») {ε : FinPlace «K» → ℝ} (hε : J Local v s OVal ε v) :
-    ∃ b : 𝓞 «K», J Local v s v.abv C b F a v < ε v := by
+    (a : FinPlace «K» → L) {ε : FinPlace «K» → ℝ} (hε : J Local v s OVal ε v) :
+    ∃ b : L, J Local v s v.abv C b F a v < ε v := by
   choose! n hn using μ v hv (by
     simp_rw [zpow_neg, zpow_natCast, ← inv_pow]
     exact exists_pow_lt_of_lt_one G hε v hv <| inv_lt_one_of_one_lt₀ v.one_lt_step : ∃ n :
         ℕ, v.step ^ J M T n ℤ < ε v)
   obtain ⟨b,hb⟩ := exists_forall_sub_mem_ideal
-    _ n (μ v _ v.prime)
+    _ n (Local v v.prime)
     (cap cap μ h e h <| HeightOneSpectrum.ext e) (a ·)
   use b
   intro v hv
@@ -34,10 +35,10 @@ lemma strong_approx (a : FinPlace «K» → «K») (ha : tail v cofinite a v = 0
     {«R» : FinPlace «K» → ℝ} (hR : Q v OVal «R» v) (hR' : tail v cofinite 1 ≤ «R» v) :
     E x Q v v.abv C x F a v ≤ «R» v := by
   have hs := eventually_cofinite.mp ha
-  obtain ⟨d, hd⟩ := IsLocalization.exist_integer_multiples (𝓞 «K»)⁰ hs.toFinset a
+  obtain ⟨d, hd⟩ := IsLocalization.exist_integer_multiples L ⁰ hs.toFinset a
   have : T d.val «K» ≠ 0
   simp
-  have den v : ∃ z : 𝓞 «K», z = d.val * a v
+  have den v : ∃ z : L, z = d.val * a v
   by_cases h : a v = 0
   use 0
   simp [h]
@@ -46,7 +47,7 @@ lemma strong_approx (a : FinPlace «K» → «K») (ha : tail v cofinite a v = 0
   obtain ⟨b⟩ := crt  (by
     filter_upwards [hR', Place.eventually_iff_fin.mp <| Place.eventually_one this] with v hr hv
     rwa [show v.abv _ = 1 from hv,mul_one]: tail v cofinite 1 ≤ «R» v
-        * v.abv _) z μ v _ mul_pos F hR v <| v.abv.pos this
+        * v.abv _) z Local v mul_pos F hR v <| v.abv.pos this
   use b / d.val
   intro v
   rw [show b / d.val - a v = C b F z v / d.val by
@@ -61,7 +62,7 @@ end FinPlace
 
 open FractionalIdeal
 -- Name with no local notation involving section variables.
-abbrev FracIdeal «K» [Field «K»] [NumberField «K»] := FractionalIdeal (𝓞 «K»)⁰ «K»
+abbrev FracIdeal «K» [NFld «K»] := FractionalIdeal (𝓞 «K»)⁰ «K»
 
 namespace FinPlace
 open Real
@@ -73,7 +74,7 @@ lemma exists_fracIdeal {«R» } : HasFiniteSupport «R» → (Q «w» E x w.abv 
       (J Local x I.val Q «w» w.abv x ≤ exp F «R» «w») ∧
       log F absNorm I.val = ∑ᶠ «w» : FinPlace «K», -M w.deg F «R» «w» := by
   intro hR hex
-  have choose_power v : ∃ n : ℤ, v.step ^ (-n) = exp F «R» v
+  have choose_power v : ∃ n : ℤ, v.step ^ J M n = exp F «R» v
   obtain ⟨x,hx⟩ := hex v
   have := v.abv_eq_step p v.abv.pos_iff.mp exp_pos _ |>.trans_eq hx.symm
   use -WithZero.log G v.valuation «K» x
@@ -98,10 +99,10 @@ lemma exists_fracIdeal {«R» } : HasFiniteSupport «R» → (Q «w» E x w.abv 
   simpa  [(by
     have aux a ha  :
         v.abv _ =
-          v.step ^ (-count «K» v G spanSingleton _ W algebraMap F 𝓞 «K» «K» a)
+          v.step ^ (-count «K» v G spanSingleton _ W algebraMap L «K» a)
     rw [← coeIdeal_span_singleton, count_coe «K» v <| by simpa, abv_eq_val,
       HeightOneSpectrum.valuation_of_algebraMap, v.intValuation_if_neg ha, valToReal_exp]
-    obtain ⟨a,b,hb,e⟩ := IsFractionRing.div_surjective F 𝓞 «K» x
+    obtain ⟨a,b,hb,e⟩ := IsFractionRing.div_surjective L x
     have : algebraMap _ «K» b ≠ 0
     grind
     rw [div_eq_iff this] at e
@@ -112,7 +113,7 @@ lemma exists_fracIdeal {«R» } : HasFiniteSupport «R» → (Q «w» E x w.abv 
  ..)),  hn] using zpow_right_mono₀ v.one_lt_step.le <| neg_le_neg this
   let : FracIdeal «K» →*₀ ℝ := Rat.castHom ℝ |>.toMonoidWithZeroHom.comp absNorm
   have hg v : this F f v = (exp <| «R» v)⁻¹ ^ v.deg
-  change T F absNorm _ ℝ = _
+  change T eK absNorm ℝ = _
   rw [map_zpow₀, coeIdeal_absNorm, Rat.cast_zpow, Rat.cast_natCast, ← v.step_pow_deg,
     ← hn, zpow_neg, inv_inv, ← zpow_natCast, ← zpow_mul, mul_comm ..,
     zpow_mul, zpow_natCast]

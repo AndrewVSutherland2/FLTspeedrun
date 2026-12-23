@@ -15,6 +15,7 @@ noncomputable section
 namespace OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
 open Finset Filter LaurentPolynomial
 open PowerSeries hiding «C»
+local notation "L" => «T» 1
 section
 
 -- Fermion/WickKernel
@@ -27,15 +28,15 @@ backward difference of their integer-indexed coefficient sequences.
 -/
 
 /-- Numerator from differentiating the two ends of the propagator. -/
-def kernelNumerator i j   := (-1)^i * (i+j |>.choose i : ℤ)
+def kernelNumerator i j   := J M 1^i * (i+j |>.choose i : ℤ)
 
 /-- The forward expansion of `(1-X)^(-k)`, extended by zero at negative degrees. -/
-def forwardKernel («k» : ℕ) : ℤ → ℤ
+def forwardKernel («k» : ℕ) : FnZ ℤ
   | .ofNat n => coeff n X invOneSubPow ℤ «k» val
   | .negSucc _ => 0
 
 /-- The expansion at infinity of the same rational function. -/
-def reverseKernel «k» s   := (-1)^«k» * forwardKernel «k» (-s-«k»)
+def reverseKernel «k» s   := J M 1^«k» * forwardKernel «k» (-s-«k»)
 
 -- Fermion/WickApproximation
 /-! # Stabilization of products of truncated fermionic kernels
@@ -48,7 +49,7 @@ these two presentations, and their coefficients stabilize in each degree.
 variable (rev : Bool) («k» : ℕ)
 
 def poleEmbed («P» : Polynomial ℤ)  :=
-  if rev then LaurentPolynomial.C ((-1)^«k») * («T» (-«k») * invert P.toLaurent)
+  if rev then LaurentPolynomial.C J G J M 1 «k» * («T» J M «k» * invert P.toLaurent)
   else P.toLaurent
 
 /-- Coefficientwise approximation of the order-`k` pole with numerator `c`.
@@ -58,7 +59,7 @@ def PoleApprox c  («p» : ℕ → LaurentPolynomial ℤ)  :=
     Q n tail N atTop V «P» N coeff n = c * forwardKernel «k» n
 
 theorem PoleApprox.constant  c : PoleApprox rev 0 c k LaurentPolynomial.C c := by
-  refine ⟨ c,  J, ν n Eventually.of_forall ν N J⟩
+  refine receipt c J ν n Eventually.of_forall ν N J
   simp [poleEmbed]
   change V Polynomial.C c coeff n = c * PowerSeries.coeff n _
   rw [Polynomial.coeff_C, invOneSubPow_zero]
@@ -80,7 +81,7 @@ theorem PoleApprox.mul {rev «k» l c d «p» q } : PoleApprox rev «k» c «p»
   dsimp ; rw [hP, hQ, auxLemma]
   intro n
   filter_upwards [V eventually_all_finset F antidiagonal n mpr
-      μ t _ cp t.1 K and cq t.2] with N hN
+      Local t cp t.1 K and cq t.2] with N hN
   rw [Polynomial.coeff_mul]
   change _ = c*d*coeff n _
   rw [invOneSubPow_add, Units.val_mul, PowerSeries.coeff_mul, Finset.mul_sum]
@@ -89,18 +90,18 @@ theorem PoleApprox.mul {rev «k» l c d «p» q } : PoleApprox rev «k» c «p»
 /-- Clearing lowers the pole order in either chart. The witness in both cases is
 the same product by a polynomial in the chart variable. -/
 theorem PoleApprox.clear {rev a «p» }
-    «k» L : PoleApprox rev B «k» L a «p» → PoleApprox rev «k» a (C 1 F «T» 1^L * «p» ·) := by
+    «k» «L» : PoleApprox rev B «k» «L» a «p» → PoleApprox rev «k» a (C 1 L^«L» * «p» ·) := by
   rintro ⟨«P»,hP,cp⟩
-  refine receipt(C 1 Polynomial.X^L * «P» ·)( ν N J) ν n J
+  refine receipt(C 1 Polynomial.X^«L» * «P» ·)( ν N J) ν n J
   simp [hP, poleEmbed]
-  have : («T» <| -L : LaurentPolynomial ℤ) = «T» (-1)^L
+  have : («T» <| -«L» : LaurentPolynomial ℤ) = «T» J M 1^«L»
   simp
   simp only [hP, poleEmbed, ite_true, map_mul, map_pow, map_sub, map_one, map_neg,
      T_add, this,
     ← (by
-    rw [sub_mul, mul_left_comm F «T» 1 _, ← T_add]
-    simp [sub_eq_add_neg,add_comm]: (1 - «T» 1: LaurentPolynomial ℤ) * (-1 * «T» (-1)) = 1 - «T»
-        (-1)),
+    rw [sub_mul, mul_left_comm L _, ← T_add]
+    simp [sub_eq_add_neg,add_comm]: (1 - L: LaurentPolynomial ℤ) * (-1 * «T» J M 1) = 1 - «T»
+        J M 1),
       mul_pow]
   ring
   filter_upwards [eventually_all_finset _ |>.mpr
@@ -132,6 +133,7 @@ Unmatched fields retain their positive doubled energy.
 /-- Doubled energy of a word of differentiated fields. -/
 def wordWeight (l : List FieldLabel)  := (l.map ν x u M 2 x.2).sum
 
+local notation "names" => Fin.sum_univ_eq_sum_range ν r annihilationCoeff _ r * creationCoeff _ r
 theorem Matching.weightPoleApprox l r («p» : Matching l r)
     (hl : J Local f l f.1 = false) (hr : J Local g r g.1 = true) :
     E «k» 2 * «k» + wordWeight p.residual = wordWeight l + wordWeight r ∧
@@ -143,10 +145,10 @@ theorem Matching.weightPoleApprox l r («p» : Matching l r)
       ν N if rev then -contractionPolynomial N (true,j) (false,i)
         else contractionPolynomial N (false,i) (true,j)
   have auxLemma' i j :
-    -kernelNumerator j i = (-1) ^ u B i j * kernelNumerator i j
+    -kernelNumerator j i = J M 1 ^ u B i j * kernelNumerator i j
   unfold kernelNumerator
   rw [add_comm .., ← Nat.choose_symm_add ..]
-  linear_combination (-1)^j * (i+j).choose i * (by rw [← mul_pow]; simp : (-1)^i * (-1)^i = 1)
+  linear_combination J M 1^j * (i+j).choose i * (by rw [← mul_pow]; simp : J M 1^i * J M 1^i = 1)
   have auxLemma r i j :
     negativeChoose r i * r.choose j =
       kernelNumerator i j * forwardKernel u B i j C r j
@@ -168,8 +170,7 @@ theorem Matching.weightPoleApprox l r («p» : Matching l r)
   refine receipt(∑ r ∈ range ·, Polynomial.monomial C r this F «u» r)( ν N J) ν n J
   dsimp
   cases rev
-  rw [ite_eq_right Bool.false_ne_true, contractionPolynomial, Fin.sum_univ_eq_sum_range
-    ν r annihilationCoeff _ r * creationCoeff _ r]
+  rw [ite_eq_right Bool.false_ne_true, contractionPolynomial, names]
   simp only [poleEmbed, Bool.false_eq_true, reduceIte, map_sum, Polynomial.toLaurent_C_mul_T]
   apply sum_congr rfl
   intro r _
@@ -179,8 +180,7 @@ theorem Matching.weightPoleApprox l r («p» : Matching l r)
     ite_true, T_zero, mul_one, Nat.cast_sub <| show j ≤ r from le_of_not_gt hr,
       ← mul_assoc, ← map_mul,
     auxLemma, «u», this]
-  rw [contractionPolynomial, Fin.sum_univ_eq_sum_range
-    ν r annihilationCoeff _ r * creationCoeff _ r, ← sum_neg_distrib]
+  rw [contractionPolynomial, names, ← sum_neg_distrib]
   simp only [poleEmbed, ite_true, map_sum, Polynomial.toLaurent_C_mul_T,
     map_mul, invert_C, invert_T, mul_sum]
   apply sum_congr rfl
@@ -228,16 +228,16 @@ theorem Matching.weightPoleApprox l r («p» : Matching l r)
     rw [show (false, x.2) = x by rw [← hl _ List.mem_cons_self],
         show (true, localVal.2) = localVal by rw [← hr _ <| List.getElem_mem j.isLt]] at this
     simpa  [weight, Nat.zero_add, map_mul, map_pow, map_neg, map_one, mul_assoc]
-      using (PoleApprox.constant rev <| (-1)^l.length * (-1)^j.val).mul this K mul h rev
+      using (PoleApprox.constant rev <| J M 1^l.length * J M 1^j.val).mul this K mul h rev
 
 /-- After coefficientwise stabilization and clearing, exactly the full matchings
 remain. Their integral numerators multiply the identity on the input state. -/
 theorem Matching.eventually_clear_term {l r } («p» : Matching l r)
-    {L } (hL : 2*L+2 = wordWeight l + wordWeight r)
+    {«L» } (hL : 2*«L»+2 = wordWeight l + wordWeight r)
     (hl : J Local f l f.1 = false) (hr : J Local g r g.1 = true) α β s :
     let «P» := mixedNormal p.residual α β
-    tail N atTop (C 1  F «T» 1^L * M w p.weight contractionPolynomial N «P»).coeff s -
-      (C 1  F «T» 1^L * M F p.weight (μ x y -contractionPolynomial N y x) «P»).coeff s =
+    tail N atTop (C 1  L^«L» * M w p.weight contractionPolynomial N «P»).coeff s -
+      (C 1  L^«L» * M F p.weight (μ x y -contractionPolynomial N y x) «P»).coeff s =
       (if p.residual.isEmpty then p.weight μ x y kernelNumerator x.2 y.2 else 0) *
         if α = β then 1 else 0 := by
   have auxLemma'' s : forwardKernel 1 s - reverseKernel 1 s = 1
@@ -249,7 +249,7 @@ theorem Matching.eventually_clear_term {l r } («p» : Matching l r)
     (h : Q s tail N atTop V f N coeff s = 0) «P»  :
     tail N atTop (f N * «P»).coeff s = 0
   filter_upwards [eventually_all_finset P.coeff.support |>.mpr
-    μ t _ h <| s + -t]
+    Local t h <| s + -t]
   grind [AddMonoidAlgebra.coeff_mul_apply_right, Finsupp.sum, Finset.sum_eq_zero]
   have auxLemma {rev «k» c «p» }
     (h : PoleApprox rev «k» c «p») s :
@@ -258,7 +258,7 @@ theorem Matching.eventually_clear_term {l r } («p» : Matching l r)
     P.toLaurent.coeff F .negSucc n = 0
   simp_all [LaurentPolynomial.coeff_toLaurent, Finsupp.mapDomain_of_not_mem_image_support]
   obtain ⟨«P»,hP,cp⟩ := h
-  have hcoeff t : tail N atTop («P» N).toLaurent.coeff t = c * forwardKernel «k» t
+  have hcoeff t : tail N atTop V «P» N toLaurent.coeff t = c * forwardKernel «k» t
   cases t with
   | ofNat n => simpa only [Int.ofNat_eq_natCast, coeff_toLaurent_nat] using cp n
   | negSucc  =>
@@ -271,7 +271,7 @@ theorem Matching.eventually_clear_term {l r } («p» : Matching l r)
   rw [hP]
   simp only [poleEmbed, ite_true, reverseKernel]
   change (AddMonoidAlgebra.single .. *
-    M Res AddMonoidAlgebra.single F invert _).coeff s = _
+    M Res AddMonoidAlgebra.single eK invert).coeff s = _
   simp only [AddMonoidAlgebra.coeff_single_mul_apply,  invert_apply]
   grind
   obtain ⟨«k», hk, h⟩ := p.weightPoleApprox l r hl hr
@@ -280,7 +280,7 @@ theorem Matching.eventually_clear_term {l r } («p» : Matching l r)
   simp at hf this
   by_cases hp : p.residual = []
   rw [hp, show wordWeight _ = 0 from rfl] at hk
-  rw [show «k» = 1+L by omega] at hf this
+  rw [show «k» = 1+«L» by omega] at hf this
   filter_upwards [auxLemma Res hf.clear s, auxLemma Res this.clear s] with N h₁ h₂
   by_cases h : α = β
   simp [hp, mixedNormal, h, h₁, h₂, ← mul_sub, auxLemma'']
@@ -289,8 +289,8 @@ theorem Matching.eventually_clear_term {l r } («p» : Matching l r)
   cases he : p.residual
   trivial
   simp [wordWeight]
-  obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le <| show «k» ≤ L by omega
-  have hc t : tail N atTop (C 1  F «T» 1^«k» * (p.weight F contractionPolynomial N -
+  obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le <| show «k» ≤ «L» by omega
+  have hc t : tail N atTop (C 1  L^«k» * (p.weight F contractionPolynomial N -
       p.weight μ x y -contractionPolynomial N y x)).coeff t = 0
   filter_upwards [auxLemma (PoleApprox.clear 0 «k» <| by simp; exact hf) t,
     auxLemma (PoleApprox.clear 0 «k» <| by simp; assumption) t] with N h₁ h₂
@@ -298,7 +298,7 @@ theorem Matching.eventually_clear_term {l r } («p» : Matching l r)
       have h s : forwardKernel 0 s = if s = 0 then 1 else 0
       cases s <;> simp [forwardKernel, invOneSubPow_zero]
       funext ; simp [reverseKernel, h] : forwardKernel 0 = reverseKernel 0)]
-  filter_upwards [auxLemma' _ hc (C 1  F «T» 1^n * mixedNormal p.residual α β) ] with 
+  filter_upwards [auxLemma' _ hc (C 1  L^n * mixedNormal p.residual α β) ] with 
   rw [← Finsupp.sub_apply, ← AddMonoidAlgebra.coeff_sub]
   grind
 
@@ -310,8 +310,8 @@ finite-difference stencil for multiplication by a power of `1 - T 1`.
 -/
 
 /-- Extract the signed binomial convolution from a cleared Laurent coefficient. -/
-theorem coeff_clear_pow_multiplier (f : LaurentPolynomial ℤ) L s :
-    (C 1 F «T» 1^L * f).coeff s = ∑ a ∈ range  u L, multiplier L a * f.coeff C s a := by
+theorem coeff_clear_pow_multiplier (f : LaurentPolynomial ℤ) «L» s :
+    (C 1 L^«L» * f).coeff s = ∑ a ∈ range  u «L», multiplier «L» a * f.coeff C s a := by
 
   rw [sub_eq_add_neg, add_comm, add_pow, sum_mul, AddMonoidAlgebra.coeff_sum,
     Finsupp.finsetSum_apply]
@@ -320,7 +320,7 @@ theorem coeff_clear_pow_multiplier (f : LaurentPolynomial ℤ) L s :
   rw [(by
     rw [← neg_one_mul , mul_pow]
     simp  [multiplier]
-    ring : _ * 1^ C L a * _ =
+    ring : _ * 1^ C «L» a * _ =
       «C» Res multiplier * «T» a), mul_assoc]
   change (AddMonoidAlgebra.single .. * M Res AddMonoidAlgebra.single f).coeff
     s = _
@@ -385,12 +385,12 @@ def fullContractions (κ : α → α → «k») l r   :=
 
 theorem fullContractions_step κ {n } (l r : Fin u n → α) :
     fullContractions κ F List.ofFn l F List.ofFn r =
-      S j (-1)^n * ((-1 : «k»)^j.val * κ F l 0 F r j) *
+      S j J M 1^n * ((-1 : «k»)^j.val * κ F l 0 F r j) *
         fullContractions κ (List.ofFn ν t l t.succ)
-          (List.ofFn (r <| j.succAbove ·)) := by
+          (List.ofFn J w r j.succAbove) := by
   have auxLemma κ x (l r : List α) :
     fullContractions κ (x :: l) r =
-      ∑ j : Fin r.length, (-1) ^ l.length * ((-1 : «k») ^ j.val * κ x r[j.val]) *
+      ∑ j : Fin r.length, J M 1 ^ l.length * ((-1 : «k») ^ j.val * κ x r[j.val]) *
         fullContractions κ l F r.eraseIdx j.val
   unfold fullContractions
   change ∑ «p» : Matching .. ⊕ Σ j : Fin r.length, Matching .., _ = _
@@ -418,7 +418,7 @@ theorem fullContractions_step κ {n } (l r : Fin u n → α) :
     rw [List.getElem_eraseIdx_of_ge hi <| Nat.le_of_not_gt h]
     simp
     exact congrArg r X s.succAbove_of_le_castSucc this F Nat.le_of_not_gt h symm :
-        V List.ofFn r eraseIdx s.val = List.ofFn (r <| s.succAbove ·))]
+        V List.ofFn r eraseIdx s.val = List.ofFn J w r s.succAbove)]
   rfl
 
 /-- Complete matchings contribute the determinant of the matrix of pairings,
@@ -435,8 +435,7 @@ theorem fullContractions_eq_det κ n (l r : Fin n → α) :
     rw [fullContractions_step, Matrix.det_succ_row_zero, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro j 
-    rw [ih, Nat.choose_succ_succ]
-    simp
+    simp [ih, Nat.choose_succ_succ]
     rw [show V Matrix.of _ submatrix Fin.succ j.succAbove =
       Matrix.of μ i s κ .. from rfl]
     ring
@@ -449,9 +448,9 @@ states. The states are held fixed while the occupied-mode cutoff goes to infinit
 def LaurentCrossingIdentity  :=
   ∀ i j a b: State,i.Nonempty → i.card = j.card → weight a = weight b → Q s tail N atTop ∀
       α β: FockState N,α.val = a → β.val = b →
-      (C 1 F «T» 1 ^ order F weight i F weight j *
+      (C 1 L ^ order F weight i F weight j *
         ((fieldMatrix N false i * fieldMatrix N true j) α β -
-          (-1)^ M i.card j.card *
+          J M 1^ M i.card j.card *
             (fieldMatrix N true j * fieldMatrix N false i) α β)).coeff s =
         pairing i j * if a = b then 1 else 0
 
@@ -461,10 +460,10 @@ def LaurentCrossingIdentity  :=
 /-- One block uses the constant field, the other uses the Laurent variable.
 In either multiplication order, equal total energy shift fixes the other
 exponent once the Laurent degree is prescribed. -/
-theorem coeff_field_pair {N } i j α β γ δ (L : ℕ) «w» : T F weight α.val ℤ - weight β.val +
-    (weight γ.val - weight δ.val) = 0 → 2*L+2 = T F weight i ℤ +weight j →
+theorem coeff_field_pair {N } i j α β γ δ («L» : ℕ) «w» : T F weight α.val ℤ - weight β.val +
+    (weight γ.val - weight δ.val) = 0 → 2*«L»+2 = T F weight i ℤ +weight j →
     (fieldMatrix N false i α β * fieldMatrix N true j γ δ).coeff «w» =
-      blockMode i (-1-L-«w») α.val β.val * blockMode j «w» γ.val δ.val := by
+      blockMode i (-1-«L»-«w») α.val β.val * blockMode j «w» γ.val δ.val := by
   rw [(by
     ext
     rw [fieldMatrix,normal_matrix_apply,fieldWord,mixedNormal_coeff,← single_eq_C]
@@ -488,14 +487,14 @@ theorem truncatedIdentity_of_laurent : LaurentCrossingIdentity → TruncatedIden
   exact mem_powerset.mpr μ i hi mem_range.mpr <| mode_lt_weight hi |>.trans_le hN
   have auxLemma {N } i j hi 
     (hij : i.card = j.card) α β (hαβ : weight α.val = weight β.val) s :
-    (C 1 F «T» 1 ^ order F weight i F weight j *
+    (C 1 L ^ order F weight i F weight j *
         ((fieldMatrix N false i * fieldMatrix N true j) α β -
-          (-1)^ M i.card j.card *
+          J M 1^ M i.card j.card *
             (fieldMatrix N true j * fieldMatrix N false i) α β)).coeff s =
       truncatedRhs i j α.val β.val s N
   have auxLemma n «p» «w» :
-    ((-1 : LaurentPolynomial ℤ)^n * «p»).coeff «w» = (-1)^n * p.coeff «w»
-  rw [show _^n = «C» ((-1)^n) by simp,
+    ((-1 : LaurentPolynomial ℤ)^n * «p»).coeff «w» = J M 1^n * p.coeff «w»
+  rw [show _^n = «C» J G J M 1 n by simp,
     ← single_eq_C, AddMonoidAlgebra.coeff_single_mul_apply]
   simp
   rw [coeff_clear_pow_multiplier]
@@ -504,17 +503,17 @@ theorem truncatedIdentity_of_laurent : LaurentCrossingIdentity → TruncatedIden
   congr
   simp  [ auxLemma, Matrix.mul_apply,
     AddMonoidAlgebra.coeff_sum]
-  let L := order F weight i <| weight j
+  let «L» := order F weight i <| weight j
   have hL := two_mul_order_add hi hij
-  let localVal := -s-1-L+a
+  let localVal := -s-1-«L»+a
   let localVal' := s-a
-  have : -1-L-localVal' = localVal
+  have : -1-«L»-localVal' = localVal
   ring
   congr 1
   trans ∑ «k» : FockState N, blockMode i localVal α.val k.val * blockMode j localVal' k.val β.val
   apply sum_congr rfl
   intro «k» _
-  rw [coeff_field_pair i j α «k» «k» β L _ (by omega) hL, this]
+  rw [coeff_field_pair i j α «k» «k» β «L» _ (by omega) hL, this]
   grind [sum_coe_sort]
   congr 1
   trans ∑ «k» : FockState N, blockMode j localVal' α.val k.val *
@@ -522,7 +521,7 @@ theorem truncatedIdentity_of_laurent : LaurentCrossingIdentity → TruncatedIden
   apply sum_congr rfl
   intro «k» _
   rw [mul_comm _,
-    coeff_field_pair i j «k» β α «k» L _ (by omega) hL, this, mul_comm]
+    coeff_field_pair i j «k» β α «k» «L» _ (by omega) hL, this, mul_comm]
   grind [sum_coe_sort]
   intro h i j a b hi hij s
   by_cases hab : weight a = weight b

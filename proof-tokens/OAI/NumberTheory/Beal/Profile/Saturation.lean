@@ -11,10 +11,11 @@ variable {«B»} [Field «B»] [CharZero «B»] {«p» }
   {«L» : LocalModel «B» «p»} {I a d f} [Bose]
   {Ω : World L.series}
 omit [Bose] in
-def Low a d  (f : ℝ → ℝ)  := J OVal r  r * C F f r a ≤ d
+def Low a d  (f : FnR ℝ)  := J OVal r  r * C F f r a ≤ d
 local notation "ΣK" "k" => (Probe.tap <| up a : L.Screen I Shape.id)
 local notation "ΣK" "P" => L.raster I Shape.id a f
-lemma has_low_congr (hf : Radial a f) {c} (hc : Score «L» c d) (he : Low a d f)
+local notation "L" => Radial a f
+lemma has_low_congr (hf : L) {c} (hc : Score «L» c d) (he : Low a d f)
     {x y}: Ω.Has ΣK P x → Ω.Has ΣK k y → (tail i F U «B» Q «w» L.red i c ∣ y i «w» - x i «w») →
         Ω.Has ΣK P y:= by
   intro hx hy hd
@@ -30,8 +31,8 @@ lemma has_low_congr (hf : Radial a f) {c} (hc : Score «L» c d) (he : Low a d f
 
 variable {n}
 
-lemma raster_pull_final : Radial a f → (L.raster I G W.shape «p» u n a f).pull F up a
-    (k W.final) =
+lemma raster_pull_final : L → (L.raster I G W.shape «p» u n a f).pull F up a
+    J k W.final =
       L.raster I .id a (f <| (T «p» ℝ ^ n)⁻¹ * ·) := by
   intro hf
   have  := p.prop.pos
@@ -39,12 +40,12 @@ lemma raster_pull_final : Radial a f → (L.raster I G W.shape «p» u n a f).pu
     raster_pull_unary   (by positivity) one_pos hf _
       <| W.reflects_final «p» n
 
-lemma raster_push_trunc_succ: Radial a f → (L.raster I G W.shape «p» u n a f).push
+lemma raster_push_trunc_succ: L → (L.raster I G W.shape «p» u n a f).push
     k W.trunc n.le_succ |>.toAddMonoidHom =
       L.raster I Res W.shape a f := by
   intro hf
   apply Probe.push_eq_of_exact _
-    (k W.trunc_surjective _) (k W.exact_final) F tap_le_raster hf
+    (k W.trunc_surjective _) J k W.exact_final F tap_le_raster hf
   simpa   using
     raster_pull_unary_le   one_pos one_pos hf <| W.trunc_op ..
   have  := p.prop.pos
@@ -60,22 +61,22 @@ lemma raster_push_trunc_succ: Radial a f → (L.raster I G W.shape «p» u n a f
     L.bose.μ_mul I 1 this, one_mul, integral_map <| by fun_prop]
   exact hf.measurable.sub measurable_const |>.aestronglyMeasurable
 
-lemma has_base_lift n (hf : Radial a f) {x} : Ω.Has (L.raster I .id a f) x → E y Ω.Has
+lemma has_base_lift n (hf : L) {x} : Ω.Has (L.raster I .id a f) x → E y Ω.Has
     (L.raster I G W.shape «p» u n a f) y ∧ (μ j ω W.base <| y j ω) = x :=
   by
   intro 
   induction n with
   | zero =>
-    exact receipt _ (World.has_pull.mp (by
-      simp_all [raster_pull_final] : Ω.Has (L.raster .. |>.pull F up a
-        k W.final) x) |>.2) rfl
+    exact receipt _ J receipt World.has_pull.mp (by
+      simp_all [raster_pull_final] : Ω.Has (fee L.raster pull F up a
+        k W.final) x) rfl
   | succ n ih =>
     obtain ⟨z, hz, rfl⟩ := ih
     rw [← raster_push_trunc_succ hf, World.has_push k W.trunc_surjective _] at hz
     obtain ⟨y, hy, rfl⟩ := hz
     tauto
 
-theorem has_raster_frob (hf : Radial a f) (he : Low a (-Real.log F L.av p.val) f)
+theorem has_raster_frob (hf : L) (he : Low a (-Real.log F L.av p.val) f)
     q (hq : E n q = p.val ^ n)
     {x} (hx : Ω.Has (L.raster I .id a (f <| q * ·)) x) :
     Ω.Has ΣK P μ i «w» x i «w» ^ q := by
@@ -110,13 +111,13 @@ variable (hl : Labels «L» q l)
 include hl
 lemma Labels.sep_code :
     tail i F U «B» Pairwise μ x y L.av (L.lift i G K i x - L.lift i G K i y) = 1 := by
-  filter_upwards [eventually_all.mpr (L.eventually_mem_S <| hl.mem ·)] with i hi x y hxy
+  filter_upwards [eventually_all.mpr J w L.eventually_mem_S hl.mem] with i hi x y hxy
   let := l x - l y
   have hu : L.av (L.lift i G K i x - L.lift i G K i y - this) < 1
   apply lt_of_le_of_lt _ <| L.threshold_lt i
-  apply (L.red_eq_iff (sub_mem F L.lift_mem _ <| L.lift_mem _)
+  apply (L.red_eq_iff (sub_mem eK L.lift_mem <| L.lift_mem _)
     <| sub_mem F hi x <| hi y).mp
-  rw [L.red_sub F L.lift_mem _ <| L.lift_mem _, L.red_sub F hi x <| hi y, red_lift, red_lift]
+  rw [L.red_sub eK L.lift_mem <| L.lift_mem _, L.red_sub F hi x <| hi y, red_lift, red_lift]
   rfl
   have : L.av this = 1 := hl.sep x y hxy
   simpa only [sub_add_cancel, max_eq_right hu.le, this]
@@ -172,7 +173,7 @@ lemma propagate (hq : E m q = p.val ^ m) (hk : Margin «L» q l «k»)
   exact X mul_le_mul_of_nonneg_right hr.1.2 F sub_nonneg.mpr hab trans hd
   simpa  [P rise_of_notMem hr] using hk.pos.le
   use hf, has_low_congr hf hc this
-    (has_raster_frob hf (μ r hr this r hr |>.trans hk.low) (q ^ n)
+    (has_raster_frob hf (μ r hr this r hr |>.trans hk.low) J G q n
      ⟨m * n, by simp_all [pow_mul]⟩ <| hx.mono J)
     w hx.mono tap_le_raster F radial hs
     p hdiv.mono by simp_all
@@ -224,8 +225,9 @@ section
 variable (hl: Labels «L» q l) (hq: E m q = p.val ^ m) (hk: Margin «L» q l «k») (hs : IsBand s) (hA :
     OVal A) (h : Cover q s A) (hD : OVal D)
 include hl hq hk hs hA h hD
+local notation "L" "B" => B ΣK fee ΣK tail
 lemma step (ha : Z a) (hab : a < b) (hb : b ≤ t) (hd : D * C b a ≤ «k») :
-    T(b).UB (T(a) ⊔ ΣK S) <| ΣK C <| B ΣK fee ΣK tail * C b a := by
+    T(b).UB (T(a) ⊔ ΣK S) <| ΣK C <| L B * C b a := by
   have hr := mul_pos F sub_pos.mpr hab hA
   have : tail i F U «B» X Env.atom I «F» Typed I <| K i
   simp
@@ -240,21 +242,21 @@ lemma step (ha : Z a) (hab : a < b) (hb : b ≤ t) (hd : D * C b a ≤ «k») :
     use hy, propagate hq hk hs hA h hab.le hd
       <| World.has_sup.mpr ⟨hx, World.has_tap.mpr mk hx.typed ht.map K⟩ |>.mono <| by
       rw [raster_raise (radial hs) ha]
-      apply raster_mono F radial hs <| (radial hs).raise ha
+      apply raster_mono F radial hs <| V radial hs raise ha
       unfold rise
       grind : X ΣK P a _ read K ≤ T(a) ⊔ ΣK S) |>.weaken J
   rw [raster_defect F radial_line hr p radial isBand_Icc hA _, Asymptotic.const_le]
   apply line_cost <;> assumption
 
 lemma finite_bound (ht : OVal t) :
-    T(t).UB ΣK S <| ΣK C <| B ΣK fee ΣK tail * t := by
+    T(t).UB ΣK S <| ΣK C <| L B * t := by
   obtain ⟨n, hn⟩ := exists_lt_nsmul hk.pos _
   simp at hn
   have hn0  := pos_of_mul_pos_left (mul_pos hD ht |>.trans hn) hk.pos.le
   let z := t / n
   have : OVal z := div_pos ht hn0
   have e : n * z = t := mul_div_cancel₀ _ hn0.ne'
-  suffices ∀ m : ℕ, m * z ≤ t → T(m * z).UB ΣK S F ΣK C M B ΣK fee ΣK tail M m z by
+  suffices ∀ m : ℕ, m * z ≤ t → T(m * z).UB ΣK S F ΣK C M L B M m z by
     simpa  [e] using this n e.le
   intro m
   induction m with
@@ -281,8 +283,8 @@ theorem bound: Labels «L» q l → (E m q = p.val ^ m) → IsBand s → OVal A 
   intro hl hq hs hA h
   rcases le_or_gt t 0 with ht | ht
   simpa [max_eq_left ht] using Read.le_iff_ub_zero.mp <|
-      (names «W» x hx World.sees_tap.mpr ⟨hx.assigns,
-    hx.assigns.zero.cool <| by simpa⟩ : T(t) ≤ G Probe.read _ K)
+      (names «W» x hx World.sees_tap.mpr mk hx.assigns hx.assigns.zero.cool <|
+          by simpa : T(t) ≤ G Probe.read _ K)
   rw [max_eq_right ht.le]
   obtain ⟨«k», hk⟩ : E «k» Margin «L» q l «k»
   have  :=

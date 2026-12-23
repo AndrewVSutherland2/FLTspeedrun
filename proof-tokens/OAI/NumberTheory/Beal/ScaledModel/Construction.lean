@@ -9,7 +9,7 @@ open NumberField  Filter Topology
   Classical
 namespace OAI.NumberTheory.Beal.ScaledModel
 open Cone
-variable {«K» : Type} [Field «K»] [NumberField «K»]
+variable {«K» : Type} [NFld «K»]
   (v κ)
   {«B» : Type} [Field «B»] [CharZero «B»]
   (emb : «K» →+* «B»)
@@ -20,7 +20,7 @@ variable (hq)
 
 /-- Zoom lab from any family of prices, given the heated absolute value
 identity and an algebraic closure of the rationals in the arena field. -/
-def ofPrices {I } («u» : Ultrafilter I) («P» : I → PriceAt «B») (b t : I → ℝ)
+def ofPrices {I } («u» : Ultrafilter I) («P» : I → PriceAt «B») (b t : FnR I)
     (b_pos : Q i OVal b i) (t_pos : Q i OVal t i) (tendsto_b : Tendsto b «u» atTop)
     (tendsto_bt : Tendsto (ν i b i * t i) «u» <| 𝓝 κ) (bt_eq : OVal κ → Q i b i * t i = κ)
     (av_emb : R i x V «P» i av F emb x = v.abv x ^ t i) : ScaledModel v κ where

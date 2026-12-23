@@ -39,7 +39,7 @@ The height obstruction and the cap construction yield the desired
 product formula at each field of interest (for the very same cold
 price).
 -/
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
 /-- Wire-tight admissible prices have the full direct sum law. -/
 def upgrade {H } {v : AbsoluteValue «K» ℝ}
     («p» : Points H v)  : WireTight H p.val→ PlanePrice v := ν hw ⟨p.val,
@@ -55,12 +55,12 @@ def Setting.samples («C» : Setting «K»)
     C.H.Sample F RingHom.id «K» C.t v := ⟨_,
     upgrade _ <| hw v,
     C.av_apply v,
-    μ L _ upper («p» v).property.1 L⟩
+    Local L upper («p» v).property.1 L⟩
 
 /-- Existence of a cold price with the product formula inequality,
 for each number field, from the height input. -/
 theorem localProductFormula_of_height : Price.HeightInput → Price.LocalProductFormula := by
-  intro h «K» _ _
+  intro h «K» _
   obtain ⟨H, height⟩ := h «K»
   use H, by
     intro «X» _ L «T» hT h s t ht

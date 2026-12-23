@@ -17,13 +17,13 @@ variable {A «B» «ν» «X»} [Field A] [Field «B»]
 abbrev gears  := Fam.tpi ν s .atom F T.site s <| T.coeff s
 theorem gears_unit : E «k» Q x T.gears.coeff x «k» = 1 := by
   choose «k» hk using T.unit
-  use «k», ν x Finset.prod_eq_one μ s _ hk ..
+  use «k», ν x Finset.prod_eq_one Local s hk ..
 
 variable [Finite «X»] («R» : Rows «X») (r : ℝ)
 def listen  := T.tap ⊔ R.backs r
 
 omit [Finite «X»] in
-theorem listen_sep : T.listen «R» r |>.Separates := names _ _ h T.sep _ _ (h · |>.1)
+theorem listen_sep : T.listen «R» r |>.Separates := J P h T.sep _ _ J T h
 def tape  := X Fam.view _ G T.listen «R» r tmul T.gears
 
 variable {n}
@@ -41,21 +41,21 @@ theorem batchTape_ne {s: Finset <| Fin n → «X»} : s.Nonempty → (T.batchTap
   obtain ⟨«k»,hk⟩ := T.gears_unit
   unfold batchTape tape
   refine Function.ne_iff.mpr ⟨ν i (T.listen .. K encode «w» i, «k»), J⟩
-  rw [Fam.total_batch_encode _ Res T.listen_sep «w» hw , Finset.prod_eq_one μ i _ hk _]
+  rw [Fam.total_batch_encode _ Res T.listen_sep «w» hw , Finset.prod_eq_one Local i hk _]
   simp
 
 theorem tape_coeff_int x i : X T.tape «R» r coeff x i ∈ intPoly .. := by
-  apply mul_mem _ <| intPoly «ν» A |>.prod_mem μ s _ T.integral ..
+  apply mul_mem _ <| intPoly «ν» A |>.prod_mem Local s T.integral ..
   simp
   split
-  exact fee intPoly one_mem
+  simp
   simp_all
 
 theorem batchTape_int i : (T.batchTape «R» r s).total i ∈ intPoly .. := by
   rw [Fam.total_apply]
   apply sum_mem
   intro «w» _
-  change ∏ j, (T.tape ..).coeff _ F i j ∈ _
+  change ∏ j, fee T.tape coeff _ F i j ∈ _
   exact prod_mem cap T.tape_coeff_int ..
 
 variable [Finite «ν»] (a) («p» : PriceAt «B») («w»)
@@ -70,15 +70,15 @@ theorem tape_gen : T.body a «p» «w» |>.backed «R» r |>.Gen
 
 theorem tape_ord :
     (T.body a «p» «w» |>.backed «R» r).ord =
-    poly a «p» (T.tape ..).lay X T.tape «R» r total «w» := by
+    poly a «p» fee T.tape lay X T.tape «R» r total «w» := by
   rw [Costs.ord_eq <| T.tape_gen ..]
   exact congrArg _
     <| funext k Fam.total_view_tmul_map ..
 
 theorem batchTape_ord (s : Finset <| Fin n → «X») :
     (T.body a «p» «w» |>.backed «R» r |>.batch s).ord =
-    poly a «p» (T.batchTape ..).lay (T.batchTape «R» r s).total «w» := by
-  rw [Costs.ord_eq <| T.tape_gen .. |>.batch s]
+    poly a «p» fee T.batchTape lay (T.batchTape «R» r s).total «w» := by
+  rw [Costs.ord_eq <| fee T.tape_gen batch s]
   exact congrArg _
     <| funext k Fam.total_batch_map ..
 end OAI.NumberTheory.Beal.Gauss.Trial
@@ -92,12 +92,12 @@ variable {A «K» «ν» «X» } [Field A] [Field «K»] {«T» : Trial A «ν»
     [Fintype «X»] [Nonempty «X»]
 
 def Typical (s : Finset <| Fin n → «X») ε :=
-  J Local «w» s ∀ f : «X» → ℝ, (Q x Z f x) →
+  J Local «w» s ∀ f : FnR «X», (Q x Z f x) →
     S j f F «w» j ≤ n * B 1 ε * J C (S x f x) F Nat.card «X»
 
 variable («R» r) [Fintype (T.batchTape «R» r s).idx]
 theorem batch_bound (σ : A →+* ℂ) z {ε } (hs : Typical s ε)
-    (b: «X» → ℝ) (hb: R x «k» ‖MvPolynomial.eval₂Hom σ z <| T.gears.coeff x «k»‖ ≤ Real.exp F b x) :
+    (b: FnR «X») (hb: R x «k» ‖MvPolynomial.eval₂Hom σ z <| T.gears.coeff x «k»‖ ≤ Real.exp F b x) :
     anorm σ z (T.batchTape «R» r s).total ≤
       Real.exp (n * T.dim + n * B 1 ε * 𝔼 x, b x) := by
   classical
@@ -110,11 +110,11 @@ theorem batch_bound (σ : A →+* ℂ) z {ε } (hs : Typical s ε)
     ν j (T.listen .. K encode «p».1.val j, «p».2 j)
   let := Finset.univ.image enc
   have outside a _  (ha : a ∉ this) :
-      ‖MvPolynomial.eval₂Hom σ z <| T.batchTape .. |>.total a‖ = 0
-  suffices (T.batchTape ..).total a = 0 by rw [this, map_zero, norm_zero]
+      ‖MvPolynomial.eval₂Hom σ z <| fee T.batchTape total a‖ = 0
+  suffices fee T.batchTape total a = 0 by rw [this, map_zero, norm_zero]
   by_contra this
   obtain ⟨«w»,hw,he⟩ := Fam.total_batch_ne  T.gears a this
-  exact ha <| Finset.mem_image.mpr receipt(.«mk» «w» hw,_)(Finset.mem_univ _)
+  exact ha <| Finset.mem_image.mpr receipt(.«mk» «w» hw,_)eK Finset.mem_univ
     funext ν j Prod.ext F he j rfl
   rw [anorm, ← Finset.sum_subset F Finset.subset_univ this outside, Real.exp_add]
   apply le_trans _ <| mul_le_mul_of_nonneg_right (show this.card ≤ Real.exp _ from
@@ -133,15 +133,15 @@ theorem batch_bound (σ : A →+* ℂ) z {ε } (hs : Typical s ε)
   apply Finset.sum_le_card_nsmul
   intro a ha
   obtain ⟨⟨⟨«w»,hw⟩,q⟩,_,rfl⟩ := Finset.mem_image.mp ha
-  have : (T.batchTape ..).total _ = ∏ j, T.gears.coeff .. :=
+  have : fee T.batchTape total _ = ∏ j, T.gears.coeff .. :=
     Fam.total_batch_encode T.gears G T.listen_sep «R» r «w» hw q
   rw [this, map_prod, norm_prod]
-  apply (Finset.prod_le_prod₀ (cap norm_nonneg _) μ j _ hb ..).trans
+  apply (Finset.prod_le_prod₀ (cap norm_nonneg _) Local j hb ..).trans
   rw [← Real.exp_sum, Real.exp_le_exp, Finset.expect_eq_sum_div_card,
     Finset.card_univ, ← Nat.card_eq_fintype_card]
   tauto
 
-theorem Arch.batch {«J» } [Fintype «J»] {sign : «J» → «ν» → Bool} {ρ «M»}
+theorem Arch.batch {«J» } [Fintype «J»] {sign : «J» → FnB «ν»} {ρ «M»}
     (h : T.Arch i ρ «M» sign) {ε } : OVal ε → Typical s ε → SignArch i (T.batchTape «R» r s).total ρ
       (ν σ n * B M B 1 ε F «M» σ T.dim) sign := by
   intro _ hs σ z hz
@@ -151,7 +151,7 @@ theorem Arch.batch {«J» } [Fintype «J»] {sign : «J» → «ν» → Bool} {
   simp
   tauto
   apply (Finset.prod_le_prod₀ (cap anorm_nonneg ..)
-    μ j _ batch_bound «R» r _ _ hs _ <| hk j).trans
+    Local j batch_bound «R» r _ _ hs _ <| hk j).trans
   rw [← Real.exp_sum, Finset.sum_add_distrib, Finset.sum_const,
     ← Finset.mul_sum, ← Finset.card_mul_expect, Finset.card_univ]
   grw [hm]
@@ -208,7 +208,7 @@ theorem cold_hom «w» {g}: OVal g → S.coldPrice F T.scale g (g • «w») = g
 
 theorem price_le «w» {v t} (s : S.Ω v t) : T.price S.arena F S.lab s «w» ≤ S.coldPrice «T» «w» :=
   Dominates.price_le «T» F hs.dom s hs.cold_good F hs.good s «w»
-theorem bounded_price: Bounded «S» <| T.price S.arena:= names _ _ «w» Mean.Bdd.of_interval
+theorem bounded_price: Bounded «S» <| T.price S.arena:= J P «w» Mean.Bdd.of_interval
     (ν s neg_le_neg Res hs.price_le K trans T.mirror ..) <| hs.price_le «T» «w»
 
 omit [Costs] [Nonempty «X»] in

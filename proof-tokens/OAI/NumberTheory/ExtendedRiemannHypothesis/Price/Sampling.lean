@@ -6,7 +6,7 @@ import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
 -/
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.ColdPrice
 open OAI.NumberTheory.Transcendence Tensor Arith
-variable {«K» A «X»} [Field «K»] [NumberField «K»] [Field A] [Finite «X»]
+variable {«K» A «X»} [NFld «K»] [Field A] [Finite «X»]
 /-- For any place, regardless of test, there exist samples. -/
 lemma ProductFormulaAt.sample_nonempty {H : ColdPrice A} {i }
     (h : H.ProductFormulaAt i) {t } (ht : OVal t) (v : FinPlace «K») :
@@ -21,7 +21,7 @@ lemma ProductFormulaAt.query {H } {i : «K» →+* A}
     (hn : «T» ≠ 0) (hi : Q x IsIntegral ℤ <| «T» x) {I : Type} [Fintype I]
     {v: I → FinPlace «K»} (hv : Function.Injective v) {t } : OVal t → ∃ «P» : Q j Sample H i t <|
         v j,
-      Z S j (v j).place.weight * ((«P» j).price.real L (i ∘ «T») - H.real L (i ∘ «T»)) +
+      Z S j V v j place.weight * (V «P» j price.real L J W i «T» - H.real L J W i «T») +
         t * Price.arch «T» := by
   intro ht
   classical
@@ -30,7 +30,7 @@ lemma ProductFormulaAt.query {H } {i : «K» →+* A}
   let : I ≃ this := .ofBijective ν j by
     use v j
     simp [this] ⟨
-    names _ _ h hv <| congrArg Subtype.val h,
+    J P h hv <| congrArg Subtype.val h,
     by
       rintro ⟨_, hx⟩
       obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx

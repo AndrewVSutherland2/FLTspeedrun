@@ -35,7 +35,7 @@ def encode : «X» → V.Space := μ x s Quotient.mk _ x
 /-- Completion to a layout, the product layout on the tuple of observations. -/
 def layout : Layout «S» V.Space where
   rel s x y := x s = y s
-  equivalence _ := .«mk» (k rfl) Eq.symm Eq.trans
+  equivalence _ := .«mk» J k rfl Eq.symm Eq.trans
   separate h := funext h
   glue _ f := mk _ k rfl
 

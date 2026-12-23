@@ -18,7 +18,7 @@ open OAI.NumberTheory.Transcendence Tensor  Schanuel
 /-- The arithmetic price is already a price with the trivial absolute value.
 The cap argument recovers its label widths over the number field itself. -/
 theorem exists_of_heightObstruction (hp : TensorHeight.HeightObstruction)
-    «K» [Field «K»] [NumberField «K»] : ∃ H : ColdPrice «K», H.height := by
+    «K» [NFld «K»] : ∃ H : ColdPrice «K», H.height := by
   obtain ⟨«P», metric, hom, fence⟩ := hp «K»
   have widths (s : Finset Plane) (hs : s.Nonempty) := (by
     intro a b

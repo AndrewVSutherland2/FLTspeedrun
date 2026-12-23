@@ -24,7 +24,7 @@ structure Match (t : Test «K» A)  where
     (t.discount d |>.scale g).read L =
       (P.tap () |>.scale g).read .. ⊔ Test.read L G P.windows g d
 end
-def solo (tap : TapList «X») (win : D → Win «K» A) (base : D → Band) (top : D → ℝ) :
+def solo (tap : TapList «X») (win : D → Win «K» A) (base : D → Band) (top : FnR D) :
     Mux «K» A Unit D 1 where
   off _ := 2
   off_pos  := by norm_num
@@ -69,7 +69,7 @@ theorem exists_match t : t.Literal → ∃ (D : Type) (_ : Fintype D) («P» :
       grind
     let «R» := solo (P.tap () + Q.tap ()) G Sum.elim P.win Q.win
       G Sum.elim P.base Q.base
-      <| Sum.elim (P.top · 0) (Q.top · 0)
+      <| Sum.elim J F P.top 0 J F Q.top 0
     use D ⊕ D', inferInstance, «R»
     constructor
     intro «p» hp
@@ -131,21 +131,21 @@ lemma discount_le [Profiles] {d } : Z d → P.cost L F P.discount d ≤ L.testPr
   by
   intro hd
   rw [solo_cost]
-  suffices le : (P.read ..).cost ≤
+  suffices le : fee P.read cost ≤
          _ by
-    rwa [← Asymptotic.const_le , Asymptotic.const_st_of_nonneg F Read.cost_nonneg _ le]
+    rwa [← Asymptotic.const_le , Asymptotic.const_st_of_nonneg eK Read.cost_nonneg le]
   rw [L.const_testPrice]
   apply Read.cost_mono
   rw [← Test.scale_one <| t.discount d, h.read]
   conv_lhs =>  rw [← solo_scale_one «P»]
   simp only [solo_read,  windows, Test.read_sum, Test.read_win, one_mul, base_scale,
       Band.scale_one, top_scale]
-  refine sup_le_sup le_rfl <| Finset.sup_mono_fun μ i _ Win.read_mono_top L _ μ r hr J
+  refine sup_le_sup le_rfl <| Finset.sup_mono_fun Local i Win.read_mono_top L _ μ r hr J
   rw [add_div, ← add_assoc]
   apply add_le_add _ le_rfl
   rw [discount, neg_mul, neg_div, mul_div_assoc]
   exact sub_le_sub le_rfl <| mul_le_mul_of_nonneg_left
-    W div_le_div_of_nonneg_left V P.win i nonneg (P.base i |>.mem_pos hr) hr.2.le hd
+    W div_le_div_of_nonneg_left V P.win i nonneg F V P.base i mem_pos hr hr.2.le hd
 end Match
 end
 
@@ -164,13 +164,14 @@ lemma other  f (j : Fin  u n) («k» : {«k» : D // «k» ≠ i}) :
 
 variable [Fintype D]
 variable (s : WindowProtocol D n)
+local notation "L" => (u n : )
 def gridOffset :=
-  u (u n : ) + S i C T (u n : ) ℝ V s i val
+  u L + S i C T L ℝ V s i val
 
 omit [DecidableEq D] in
-lemma lt_gridOffset : (u n : ) < gridOffset s :=
-  lt_add_of_lt_of_nonneg F lt_add_one _ <| Finset.sum_nonneg μ i _ sub_nonneg.mpr
-      <| Nat.cast_le.mpr (s i).isLt.le
+lemma lt_gridOffset : L < gridOffset s :=
+  lt_add_of_lt_of_nonneg eK lt_add_one <| Finset.sum_nonneg Local i sub_nonneg.mpr
+      <| Nat.cast_le.mpr V s i isLt.le
 
 variable (g : Factor)
 variable (s : WindowProtocol D n)
@@ -211,16 +212,16 @@ lemma band_grid «F» j :
 
 variable [NumberField «K»] [Finite «X»]
 variable [ Nonempty «X» ]
-lemma cost_grid {v κ} (L : ScaledModel v κ) δ n :
-    X P.grid g n cost L (δ ·.1) =
-      ∑ s : WindowProtocol D n, V P.stretch G P.factor g s cost L δ := by
+lemma cost_grid {v κ} («L» : ScaledModel v κ) δ n :
+    X P.grid g n cost «L» (δ ·.1) =
+      ∑ s : WindowProtocol D n, V P.stretch G P.factor g s cost «L» δ := by
   apply Finset.sum_congr rfl
   intro s _
   rw [solo_cost]
   congr 2
   rw [solo_read]
-  refine congrArg (_ ⊔ ·) <| le_antisymm (Finset.sup_le μ «F» _ Finset.sup_le μ j _ J)
-      <| Finset.sup_le μ i _ J
+  refine congrArg (_ ⊔ ·) <| le_antisymm (Finset.sup_le Local «F» Finset.sup_le Local j J)
+      <| Finset.sup_le Local i J
   split
   next  =>
     subst s
@@ -249,7 +250,7 @@ lemma fee_grid n :
     Finset.sum_mul]
   apply Finset.sum_congr rfl
   intro 
-  rw [Finset.sum_congr  rfl μ j _ P.factor_line .., ← Finset.mul_sum, mul_assoc,
+  rw [Finset.sum_congr  rfl Local j P.factor_line .., ← Finset.mul_sum, mul_assoc,
     mul_div_cancel₀ _ X Finset.sum_pos (cap pow_pos eK ratio_pos  _) Finset.univ_nonempty ne']
   simp [grid, stretch, weight, div_eq_mul_inv]
   ring

@@ -5,7 +5,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Cyclic.Shape
 open Real
 /-- Valuation of the row determinant, equal to the loss in extracting square roots. -/
-def wild  : ℕ→ ℝ := ν «p» if «p» = 2 then 1 else 0
+def wild  : FnR ℕ := ν «p» if «p» = 2 then 1 else 0
 variable («p» ) (short : Bool)
 /-- Value of content of a flag row (cyclic matrix at flag root). -/
 def vf :=
@@ -76,27 +76,28 @@ def LocalBridge  :=
 
 open Real Spectral MeasureTheory 
 variable {q}
+local notation "L" => -log q
 /-- Use logarithmic frequency `t = log u`. -/
 theorem psi_freq («F» : Flag) hq :
-    F.psi G freq q hq = ∫ t in -log q..0,
-      min F.w G min C M M 2 F.c F exp (-t) F.w M F.d F exp (-t) := by
+    F.psi G freq q hq = ∫ t in L..0,
+      min F.w G min C M M 2 F.c F exp J M t F.w M F.d F exp J M t := by
   rw [Flag.psi, setIntegral_map (by exact measurableSet_Ico)
     (by fun_prop) <| by fun_prop, (by
     ext t
-    change q⁻¹ ≤ exp t ∧ exp t < 1 ↔ -log q ≤ t ∧ t < 0
-    rw [← exp_le_exp (x := -log q), ← exp_lt_exp (x := t),
+    change q⁻¹ ≤ exp t ∧ exp t < 1 ↔ L ≤ t ∧ t < 0
+    rw [← exp_le_exp (x := L), ← exp_lt_exp (x := t),
       exp_neg, exp_log <| zero_lt_one.trans hq, exp_zero] : exp ⁻¹' freq .. = Set.Ico _ 0),
         integral_Ico_eq_integral_Ioc,
     intervalIntegral.integral_of_le <| by linarith [log_pos hq]]
   simp  [div_eq_mul_inv, exp_neg]
 
 theorem integral_exp_neg x a b :
-    ∫ t in a..b, x * exp (-t) = x * (exp (-a) - exp (-b)) := by
+    ∫ t in a..b, x * exp J M t = x * (exp J M a - exp J M b) := by
   simp
 
 /-- Oriented integral comparison: `g` minorizes `f` up to the crossing,
 majorizes it afterwards. -/
-theorem up_to_crossing a b (f g : ℝ → ℝ) : Continuous f → Continuous g → (∀ t ≤ b, g t ≤ f t) →
+theorem up_to_crossing a b (f g : FnR ℝ) : Continuous f → Continuous g → (∀ t ≤ b, g t ≤ f t) →
     (∀ t ≥ b, f t ≤ g t) → ∫ t in a..b, g t ≤ ∫ t in a..b, f t :=
   by
   intro hf hg h₁ h₂
@@ -109,13 +110,13 @@ theorem up_to_crossing a b (f g : ℝ → ℝ) : Continuous f → Continuous g �
 
 theorem integral_min a {x «w»}: OVal x → OVal «w» → (log x - log «w» - a)*«w» + «w» - x
     ≤ ∫ t in a..0,min «w»
-    M x F exp (-t) :=
+    M x F exp J M t :=
   by
   intro hx hw
   let b := log x - log «w»
-  have hcross : x * exp (-b) = «w»
+  have hcross : x * exp J M b = «w»
   grind [neg_sub, exp_sub, exp_log]
-  let := ν t min «w» <| x * exp (-t)
+  let := ν t min «w» <| x * exp J M t
   have hf : Continuous this
   fun_prop
   have h₁ := up_to_crossing a b this _ hf continuous_const
@@ -136,7 +137,7 @@ theorem Credible.zero hq σ (hw : F.w = 0) (hd : F.d ≤ 0)
   have := F.c_nonneg
   constructor
   rw [psi_freq, hw, zero_mul, sub_zero]
-  have h t : min 0 G min C M M 2 F.c F exp (-t) 0  _ =  _
+  have h t : min 0 G min C M M 2 F.c F exp J M t 0  _ =  _
   have := mul_nonpos_of_nonpos_of_nonneg hd (exp_pos <| -t).le
   rw [sub_zero, min_eq_right p this.trans by positivity, min_eq_right this]
   simp_rw [h]
@@ -157,13 +158,13 @@ theorem Credible.chosen hq {σ } (hσ : Z σ)
         Credible «F» σ q hq g :=
   by
   have auxLemma  hq :
-    F.psi G freq q hq = ((∫ t in -log q..0, min F.w M F.d F exp _) +
-      ∫ t in -log q..0, min F.w M C M 2 F.c F.d F exp _) - log q * F.w
-  have hi x : IntervalIntegrable (ν t min F.w <| x * exp (-t)) volume (-log q) 0
+    F.psi G freq q hq = ((∫ t in L..0, min F.w M F.d eK exp) +
+      ∫ t in L..0, min F.w M C M 2 F.c F.d eK exp) - log q * F.w
+  have hi x : IntervalIntegrable (ν t min F.w <| x * exp J M t) volume (-log q) 0
   apply Continuous.intervalIntegrable
   fun_prop
-  rw [psi_freq, ← intervalIntegral.integral_add F hi _ <| hi _,
-    show log q * F.w = ∫ _t in -log q..0, F.w by simp,
+  rw [psi_freq, ← intervalIntegral.integral_add eK hi <| hi _,
+    show log q * F.w = ∫ _t in L..0, F.w by simp,
     ← intervalIntegral.integral_sub (by simp_all) intervalIntegrable_const]
   apply intervalIntegral.integral_congr
   intro t _

@@ -12,8 +12,9 @@ structure View («S» «X» : Type) where
 
 namespace View
 variable {«S» S' «X» Y} {A : Type*}
+local notation "L" => View «S» «X»
 @[ext]
-theorem ext {«V» «W» : View «S» «X»} (h : ∀ s x y, V.rel s x y ↔ W.rel s x y) : «V» = «W» := by
+theorem ext {«V» «W» : L} (h : ∀ s x y, V.rel s x y ↔ W.rel s x y) : «V» = «W» := by
   cases «V»; congr; funext; exact propext <| h ..
 variable («V» : View «S» «X»)
 /-- Sites with some information. -/
@@ -22,7 +23,7 @@ theorem finite_supp : V.supp.Finite := V.fin
 section
 variable («V» : View ..) {s : «S»}
 theorem rel_of_notMem (h : s ∉ V.supp) (x y : «X») : V.rel s x y :=
-  Classical.byContradiction (h ⟨x, y, ·⟩)
+  Classical.byContradiction (h receipt x y ·)
 
 @[refl, simp]
 theorem refl  (s : «S») (x : «X») : V.rel s x x := V.equivalence s |>.refl x
@@ -41,31 +42,28 @@ def Has s  (f : «X» → A)  := ∀ ⦃x y⦄, V.rel s x y → f x = f y
 def Separates := ∀ ⦃x y⦄, (Q s V.rel s x y) → x = y
 
 /-- Weak to strong information order. -/
-instance : PartialOrder <| View «S» «X» where
+instance : PartialOrder <| L where
   le «V» «W» := ∀ ⦃s x y⦄, W.rel s x y → V.rel s x y
   le_refl _ _ _ _ := id
   le_trans _ _ _ h «k» _ _ _ l := h <| «k» l
-  le_antisymm _ _ h «k» := ext k k k ⟨(«k» ·), (h ·)⟩
+  le_antisymm _ _ h «k» := ext k cap mk («k» ·) (h ·)
 
 /-- Bottom: no information. -/
-instance : OrderBot <| View «S» «X» where
+instance : OrderBot <| L where
   bot :=
-    ⟨_,
-    k ⟨k ⟨⟩, k ⟨⟩, k k ⟨⟩⟩,
-    by simp⟩
+    receipt _ (k ⟨k ⟨⟩, k ⟨⟩, cap ⟨⟩⟩) by simp
   bot_le _ _ _ _ _ := trivial
 
-@[simp] theorem rel_bot s x y : (⊥ : View «S» «X»).rel s x y := trivial
+@[simp] theorem rel_bot s x y : (⊥ : L).rel s x y := trivial
 
 /-- Supremum: combined information. -/
-instance : SemilatticeSup <| View «S» «X» where
+instance : SemilatticeSup <| L where
   sup «V» «W» :=
-    ⟨_,
-    k ⟨ν x mk Res V.refl W.refl ..,
+    receipt _ (k ⟨ν x mk Res V.refl W.refl ..,
         ν h mk F V.symm h.1 W.symm h.2,
-        μ h «k» mk G V.trans h.1 «k».1 W.trans h.2 «k».2⟩,
-    V.fin.union W.fin |>.subset fun _ receipt x y h =>
-        not_and_or.mp h |>.imp (⟨x,y,·⟩) (⟨x,y,·⟩)⟩
+        μ h «k» mk G V.trans h.1 «k».1 W.trans h.2 «k».2⟩) V.fin.union W.fin |>.subset fun
+            _ receipt x y h =>
+        not_and_or.mp h |>.imp (receipt x y ·) (receipt x y ·)
   le_sup_left _ _ _ _ _ := And.left
   le_sup_right _ _ _ _ _ := And.right
   sup_le _ _ _ h «k» _ _ _ l := mk F h l «k» l
@@ -75,7 +73,7 @@ instance : SemilatticeSup <| View «S» «X» where
 
 /-- Supremum over a finite type. The local relation reduces definitionally
 to `∀ i, ...`. -/
-def join {I } [Finite I] («V» : I → View «S» «X») : View «S» «X» where
+def join {I } [Finite I] («V» : I → L) : L where
   rel s x y := Q i «V» i |>.rel s x y
   equivalence _ :=
     ⟨μ _ i refl ..,
@@ -84,13 +82,13 @@ def join {I } [Finite I] («V» : I → View «S» «X») : View «S» «X» whe
   fin := Set.finite_iUnion J V«V» fin K subset by
     rintro s ⟨x, y, h⟩
     obtain ⟨i, hi⟩ := not_forall.mp h
-    exact Set.mem_iUnion.mpr ⟨i, x, y, hi⟩
+    exact Set.mem_iUnion.mpr receipt i x mk y hi
 
 @[simp] theorem rel_join {I } [Finite I] («V» : I → View ..) (s : «S») (x y : «X») :
     V join «V» rel s x y ↔ Q i «V» i |>.rel s x y := Iff.rfl
 
 /-- Share one signal over a finite set of sites. -/
-def signal {s : Set «S»} (h : s.Finite) (f : «X» → A) : View «S» «X» where
+def signal {s : Set «S»} (h : s.Finite) (f : «X» → A) : L where
   rel t x y := t ∈ s → f x = f y
   equivalence _ := ⟨cap rfl, μ h e h e |>.symm, names h «k» e h e K trans «k» e⟩
   fin := h.subset fun _ receipt _ _ «k» => Classical.not_imp.mp «k» |>.1

@@ -27,17 +27,17 @@ structure Env «X» where
 namespace Rows
 variable («R» : Rows «X»)
 def env : Env «X» := receipt R.rel «R» rfl
-instance [Nonempty «X»] i : Nonempty <| R.α i := ⟨R.equiv F Classical.arbitrary _ i⟩
+instance [Nonempty «X»] i : Nonempty <| R.α i := ⟨R.equiv eK Classical.arbitrary i⟩
 instance [Finite «X»] [Nonempty «X»] i : Finite <| R.α i :=
   .of_surjective _ <| Function.surjective_eval i |>.comp R.equiv.surjective
 def atom (I : Sector) «X» : Rows «X» where
   ι := Unit
   α _ := «X»
   tag _ := I
-  equiv := Equiv.funUnique .. |>.symm
+  equiv := fee Equiv.funUnique symm
 
 theorem atom_rel {x x' } : X atom I «X» rel «J» x x' ↔ I ≤ «J» → x = x' :=
-  ⟨(· ()), μ h _ h⟩
+  mk (· ()) Local h h
 def prod («S» : Rows Y) : Rows <| «X» × Y := ⟨_,
     _,
     Sum.elim R.tag S.tag,
@@ -46,20 +46,20 @@ def prod («S» : Rows Y) : Rows <| «X» × Y := ⟨_,
 
 theorem prod_rel «S» {x x' : «X» × Y} :
     V R.prod «S» rel I x x' ↔ R.rel I x.1 x'.1 ∧ S.rel I x.2 x'.2 := by
-  use ν h ⟨(h <| .inl ·), (h <| .inr ·)⟩
+  use ν h mk J w h .inl J w h .inr
   intro h i
   cases i with
   | inl i => exact h.1 i
   | inr j => exact h.2 j
 
-def pi [Fintype κ] {«X» : κ → Type} («R» : Each Rows «X») : Rows <| Q i «X» i where
+def pi [Fintype κ] {«X» : TyOn κ} («R» : Each Rows «X») : Rows <| Q i «X» i where
   ι := Σ i, V «R» i ι
   α «p» := «R» «p».1 |>.α «p».2
   tag «p» := «R» «p».1 |>.tag «p».2
-  equiv := Equiv.piCongrRight («R» · |>.equiv) |>.trans
+  equiv := Equiv.piCongrRight J V «R» equiv |>.trans
     V Equiv.piCurry _ symm
 
-theorem pi_rel [Fintype κ] {«X» : κ → Type} «R» {x x' : Q i «X» i} :
+theorem pi_rel [Fintype κ] {«X» : TyOn κ} «R» {x x' : Q i «X» i} :
     V pi «R» rel I x x' ↔ Q i «R» i |>.rel I F x i <| x' i :=
   ⟨names h i j h mk i j, μ h «p» h «p».1 «p».2⟩
 end Rows
@@ -85,11 +85,11 @@ def prod  («B» : Env Y) : Env <| «X» × Y where
 
 @[simp] theorem prod_rel {A : Env «X»} {«B» } {x x' : «X» × Y} :
     V A.prod «B» rel I x x' ↔ A.rel I x.1 x'.1 ∧ B.rel I x.2 x'.2 := Iff.rfl
-def pi [Finite κ] {«X» : κ → Type} (A : Each Env «X») : Env <| Q i «X» i where
+def pi [Finite κ] {«X» : TyOn κ} (A : Each Env «X») : Env <| Q i «X» i where
   rel I x x' := Q i A i |>.rel I F x i <| x' i
   valid := by
     let := Fintype.ofFinite κ
-    choose «R» hR using (A · |>.valid)
+    choose «R» hR using J V A valid
     use Rows.pi «R»
     funext
     simp  [Rows.pi_rel, hR]
@@ -114,15 +114,15 @@ variable {A : Env «X»} {«B» : Env Y} {«C»}
 theorem typed_exists (A : Env «X») : E I A.Typed I id := by
   obtain ⟨«R»,rfl⟩ := A.rows_exists
   obtain ⟨I,hI⟩ := Finite.exists_le R.tag
-  use I, names _ _ h R.equiv.injective <| funext ν i h i <| hI i
+  use I, J P h R.equiv.injective <| funext ν i h i <| hI i
 
 theorem Typed.mono : A.Typed I f → I ≤ «J» → A.Typed «J» f := fun hf hle _ _ h => hf <| by
   obtain ⟨«R»,rfl⟩ := A.rows_exists
   exact μ i hi h i <| hi.trans hle
 theorem Typed.post (hf : A.Typed I f) (g : Y → «Z») : A.Typed I <| g ∘ f :=
-  names _ _ h congrArg g <| hf h
-theorem Typed.comp: B.Typed I g → A.Local «B» f → A.Typed I (g ∘ f) := by tauto
-theorem Local.comp : B.Local «C» g → A.Local «B» f → A.Local «C» (g ∘ f) :=
+  J P h congrArg g <| hf h
+theorem Typed.comp: B.Typed I g → A.Local «B» f → A.Typed I J W g f := by tauto
+theorem Local.comp : B.Local «C» g → A.Local «B» f → A.Local «C» J W g f :=
  by tauto
 @[simp] theorem local_atom : A.Local G atom I Y f ↔ A.Typed I f :=
   ⟨fun h _ _ «k» => h «k» le_rfl, fun h _ _ _ «k» hle => h.mono hle «k»⟩
@@ -146,5 +146,5 @@ namespace Rows
 @[simp] theorem env_atom : X atom I «X» env = Env.atom I «X» := Env.ext k cap atom_rel
 @[simp] theorem env_prod («R» : Rows «X») («S» : Rows Y) : V R.prod «S» env = R.env.prod S.env :=
   Env.ext k cap R.prod_rel «S»
-@[simp] theorem env_pi [Fintype κ] {«X» : κ → Type} («R» : Each Rows «X») :
+@[simp] theorem env_pi [Fintype κ] {«X» : TyOn κ} («R» : Each Rows «X») :
     V pi «R» env = Env.pi J V«R» env := Env.ext k cap pi_rel _

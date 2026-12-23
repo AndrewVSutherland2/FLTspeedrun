@@ -4,7 +4,7 @@ import OAI.NumberTheory.Transcendence.Shared.MvPolynomial.Coefficient
 /-! # Counting possible exponents of multivariate polynomials -/
 variable {σ}
   [Fintype σ] {s : Finset <| σ →₀ ℕ}
-lemma Finsupp.card_le_of_apply_le {b : σ → ℕ}
+lemma Finsupp.card_le_of_apply_le {b : FnN σ}
     (h : J Local d s Q i d i ≤ b i) : s.card ≤ ∏ i, u F b i := by
   classical
   let f (d : s) i : Fin _ := mk _ Nat.lt_succ_iff.mpr <| h d d.property i

@@ -1,5 +1,6 @@
 import OAI.NumberTheory.Transcendence.Arith.Place.FixedEmbedding
 -- Revised for ShortFLT9, adapted from OpenAI.
+local notation "L" => Fin 2
 noncomputable section
 namespace OAI.NumberTheory.Beal
 @[ext] structure Band where
@@ -66,10 +67,10 @@ structure Jet where
   mul x y : ‖D M x y - x * D y - y * D x‖ ≤ ‖x‖ * ‖y‖
 variable {«E» } [Norm «E»] (x : «E») (c : ℝ)
 /-- The ordinary valuation is bounded below, in units of primes. -/
-def VBound := ‖x‖ ≤ «p» ^ (-c)
+def VBound := ‖x‖ ≤ «p» ^ J M c
 
 /-- The ordinary valuation equals this value, in units of primes. -/
-def VExact := ‖x‖ = «p» ^ (-c)
+def VExact := ‖x‖ = «p» ^ J M c
 
 variable {«p»}
 /-- Jet estimates. -/
@@ -89,7 +90,7 @@ open Real NumberField OAI.NumberTheory.Transcendence.Arith MeasureTheory
 /-- A unimodular row basis, weight and slope bounds.
 All valuations and weights in log units. -/
 structure Flag where
-  mat : Matrix _ F Fin 2 ℤ
+  mat : Matrix _ L ℤ
   det : mat.det = 1
   «w» : ℝ
   c : ℝ
@@ -98,16 +99,16 @@ structure Flag where
   c_nonneg : Z c
   d_le : d ≤ c
 
-variable {«K» : Type} [Field «K»] [NumberField «K»]
+variable {«K» : Type} [NFld «K»]
 namespace Flag
 variable («F» : Flag)
 abbrev α := F.mat 0
 abbrev β := F.mat 1
-variable {«R» } [Ring «R»] (z : Fin 2 → «R»)
+variable {«R» } [Ring «R»] (z : L → «R»)
 def cross := F.α 0 * z 1 - F.α 1 * z 0
 def pivot := z 0 * F.β 1 - z 1 * F.β 0
-def slope {«R» } [Field «R»] (z : Fin 2 → «R»)  := F.cross z / F.pivot z
-def FitsLocal {«p» } [Fact p.Prime] (z : Fin 2 → PadicAlgCl «p»)  :=
+def slope {«R» } [Field «R»] (z : L → «R»)  := F.cross z / F.pivot z
+def FitsLocal {«p» } [Fact p.Prime] (z : L → PadicAlgCl «p»)  :=
   F.pivot z ≠ 0 ∧ JBound F F.slope z J C F.c F log «p» J C F.d F log «p»
 def Fits (v : FinPlace «K») z   :=
   F.pivot z ≠ 0 ∧ JBound w v.embedding F.slope z
@@ -121,18 +122,18 @@ def psi (band : Band)  :=
 
 /-- Flag norm penalty determined by the metric `M`. -/
 def «fee» «M»   :=
-  let : Fin 2 → ℂ := (F.α ·)
+  let : L → ℂ := (F.α ·)
   log ‖M.det‖ / 4 + log ‖ this ᵥ* «M»⁻¹ ⬝ᵥ this‖ / 2
 
 def Null  := F.w = 0 ∧ F.c = 0 ∧ F.d = 0
 end Flag
 variable (band : Band)
 def Stable (flag : FinPlace «K» → Flag)  :=
-  ∃ ρ > band.width, ∀ z : Fin 2 → «K», z ≠ 0 →
+  ∃ ρ > band.width, ∀ z : L → «K», z ≠ 0 →
     ρ ≤ ∑ᶠ v, v.place.weight *
         if V flag v cross z = 0 then - V flag v «w» /2 else V flag v «w» /2
 
-def delta (v : FinPlace «K») (z : Fin 2 → «K»)  := -log G max w v.abv z 0 w v.abv z 1
+def delta (v : FinPlace «K») (z : L → «K»)  := -log G max w v.abv z 0 w v.abv z 1
 
 /-- Sensor comparison fee after Gaussian normalization. -/
 def theta :=
@@ -142,24 +143,24 @@ def theta :=
 
 /-- Input data for the spectral inequality. Includes padding: the
 rows not targeted by slots may be arbitrary, with two zero rows. -/
-structure Input «K» [Field «K»] [NumberField «K»] where
+structure Input «K» [NFld «K»] where
   band : Band
-  x : Fin 2 → 𝓞 «K»
+  x : L → 𝓞 «K»
   x_ne_zero : x ≠ 0
   flag : FinPlace «K» → Flag
   fits : Q v flag v |>.Fits v (x ·)
   stable : Stable band flag
   finite : {v | ¬ V flag v Null}.Finite
   m : ℕ
-  L : Matrix _ _ <| 𝓞 «K»
-  slot : Gal(«K»/ℚ) → Fin m ⊕ Fin 2
-  slot_eq : R τ i L F slot τ i = τ F x i
-  Ldummy : R i j L F .inr i j = 0
+  «L» : Matrix _ _ <| 𝓞 «K»
+  slot : Gal(«K»/ℚ) → Fin m ⊕ L
+  slot_eq : R τ i «L» F slot τ i = τ F x i
+  Ldummy : R i j «L» F .inr i j = 0
   narrow : band.hi ≤ 2 * band.lo
 
 namespace Input
 variable (s : Input «K»)
-abbrev Rows := Fin s.m ⊕ Fin 2
+abbrev Rows := Fin s.m ⊕ L
 def Xi (σ : «K» →+* ℂ)  :=
   let := s.L.map (σ ·)
   1 + thisᴴ * this
@@ -176,5 +177,5 @@ end Input
 
 /-- The spectral inequality interface. -/
 def SpectralInequality  :=
-  ∀ {«K» } [Field «K»] [NumberField «K»] [IsGalois ℚ «K»] [IsTotallyComplex «K»]
+  ∀ {«K» } [NFld «K»] [IsGalois ℚ «K»] [IsTotallyComplex «K»]
     (s : Input «K»), s.Bound

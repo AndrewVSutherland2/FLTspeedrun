@@ -19,7 +19,7 @@ lemma World.Has.post_tapSeq {s} (hx: W.Has (Probe.tapSeq s: Probe L I «X») x) 
 
 /-- Quotient probe; intended for surjective `f`. -/
 def Probe.push («P» : Probe L I «X») (f : Q i «X» i →+ Y i)  :=
-  Probe.tapSeq (up <| P.exists_le_tapSeq.choose ·) |>.transfer f «P»
+  Probe.tapSeq J w up P.exists_le_tapSeq.choose |>.transfer f «P»
 lemma World.Has.post_push (hx : W.Has «P» x) (f : Q i «X» i →+ Y i) :
     W.Has F P.push f μ i ω f i <| x i ω := by
   rw [Probe.push, World.has_transfer]
@@ -31,8 +31,8 @@ lemma World.has_push (hf : Q i Function.Surjective <| f i) :
   refine mk J by rintro ⟨x,hx,rfl⟩; exact hx.post_push f
   rw [Probe.push, World.has_transfer]
   rintro ⟨x,hx,ht⟩
-  refine ⟨_, ht.post_tapSeq (Function.surjInv <| hf ·) |>.mono
-    P.exists_le_tapSeq.choose_spec |>.add hx, J⟩
+  refine receipt _ (ht.post_tapSeq J w Function.surjInv hf |>.mono
+    P.exists_le_tapSeq.choose_spec |>.add hx) J
   simp [Function.surjInv_eq]
 
 namespace Probe
@@ -63,15 +63,15 @@ lemma cap_push : (Q i Function.Surjective <| f i) → (Q i Function.Exact
       apply le_antisymm <;> intro «W» x <;>
         rw [World.has_transfer, World.has_pull, World.has_push hf]
       rintro ⟨z,hz,hx⟩
-      refine ⟨J, _, hx, J⟩
+      refine receipt J _ mk hx J
       apply (hx.mono hp K add hz.post_tapSeq (g ·)).congr
       apply Eventually.of_forall
       intro
       apply funext
       simp
-      simp_rw [map_sub, h .. |>.mpr mk _ rfl, sub_zero]
+      simp_rw [map_sub, fee h mpr mk _ rfl, sub_zero]
       rintro ⟨hx,b,hb,hbe⟩
-      refine ⟨_, V hx.sub F hb.mono hp post_tapSeq (Function.invFun <| g ·), J⟩
+      refine receipt _ (V hx.sub F hb.mono hp post_tapSeq J w Function.invFun g) J
       apply hb.congr
       refine Eventually.of_forall ν i funext ν ω J
       have : x .. - b .. ∈  _ :=

@@ -14,7 +14,7 @@ section
 abbrev XCoord m := Fin m ⊕ Fin 2
 abbrev Coord m := XCoord m ⊕ Fin 2
 abbrev Letter m := Coord m ⊕ Coord m
-variable {«K»} [Field «K»] [NumberField «K»] {m}
+variable {«K»} [NFld «K»] {m}
 
 /-- An action on a single factor. -/
 structure Act («K» : Type) [Field «K»] m where
@@ -22,7 +22,7 @@ structure Act («K» : Type) [Field «K»] m where
   h : Letter m → ℝ
 
 /-- Z letters are shorter than X letters (w = −2 log D). -/
-def Act.logScale  : ℝ→ Letter m → ℝ := ν «w» Sum.elim (k 0) k «w»
+def Act.logScale  : ℝ→ Letter m → ℝ := ν «w» Sum.elim J k 0 k «w»
 
 /-- Certificate for GS lengths of the rows after column scaling. -/
 structure Act.Vol (a : Act «K» m) «w» where
@@ -47,20 +47,21 @@ def Act.xOnly («M»: Matrix F Coord m F Coord m <| 𝓞 «K») (h: Coord m → 
 open Spectral OAI.NumberTheory.Transcendence.Arith
 variable (s : Input «K»)
 
+local notation "L" => Matrix F Coord s.m F Coord s.m <| 𝓞 «K»
 /-- Cipher change of basis; last two rows are y. -/
-def cipher : Matrix F Coord s.m F Coord s.m <| 𝓞 «K» := .fromBlocks 1 (-s.L) 0 1
+def cipher : L := .fromBlocks 1 J M s.L 0 1
 
 /-- As cipher, incorporating the flag basis. -/
-def cipherFlag (v : FinPlace «K») : Matrix F Coord s.m F Coord s.m <| 𝓞 «K» :=
-  .fromBlocks 1 (-s.L) 0 <| s.flag v |>.mat.map (·)
+def cipherFlag (v : FinPlace «K») : L :=
+  .fromBlocks 1 J M s.L 0 <| s.flag v |>.mat.map (·)
 variable (U t )
 
 /-- Depth increments at a uniform flag depth. -/
-def pureH : Coord s.m → ℝ := Sum.elim (k U) k t
+def pureH : Coord s.m → ℝ := Sum.elim J k U k t
 
 /-- Depth increments with flag variation. -/
 def flagH  : FinPlace «K»→ Coord s.m → ℝ :=
-  ν v Sum.elim (k U) ![t + V s.flag v «w» / 2, t - V s.flag v «w» / 2]
+  ν v Sum.elim J k U ![t + V s.flag v «w» / 2, t - V s.flag v «w» / 2]
 def Act.pure : Act «K» s.m := .xOnly F cipher s <| pureH s U t
 
 def Act.mix  : FinPlace «K»→ Act «K» s.m := ν v ⟨.fromBlocks G cipherFlag s v G cipherFlag s v
@@ -69,7 +70,7 @@ def Act.mix  : FinPlace «K»→ Act «K» s.m := ν v ⟨.fromBlocks G cipherFl
 end
 open WindowPrice Spectral Kronecker BigOperators
 section
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
 
 /-- A calibration snapshot with past data and a current band. The index
 `A` carries the other tensor factors (outside the current level). -/
@@ -92,7 +93,7 @@ variable {s : Input «K»}
 /-- Current slots assign marker τ to the `slot τ` row in the first block
 of packets ("X"). -/
 def currentSlots (s : Input «K») : Band → Letter s.m → Multiset F Slot «K» :=
-  μ D i (Finset.univ.filter ν τ i = .inl w .inl s.slot τ).val.map (.«mk» · D)
+  μ D i (Finset.univ.filter ν τ i = .inl w .inl s.slot τ).val.map J F .«mk» D
 namespace State
 variable {q A} («S» : State s q A)
 
@@ -116,7 +117,7 @@ variable (a : Act «K» s.m) (m : ℕ) (H )
 
 /-- Reserve after priming basis and current move. -/
 def reserve : Test «K» S.P.env :=
-  S.P.taps (S.B ⊗ₖ a.mat) (k H) m
+  S.P.taps (S.B ⊗ₖ a.mat) J k H m
 
 /-- Capacity increment from the exact taps to the reserve, in system
 normalization (assuming H above all depths). -/
@@ -156,7 +157,7 @@ end State
 end
 open Classical
 section
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
 namespace State
 variable {s : Input «K»} {q A} [Fintype A] («S» : State s q A)
 
@@ -175,7 +176,7 @@ theorem newMarks_eq_sum :
   change S i ∑ τ ∈  _, f .. = _
   simp [Finset.sum_filter, Finset.sum_comm]
   rw [newMarks, Packet.markers, Fintype.sum_prod_type]
-  exact Finset.sum_congr rfl μ x _ auxLemma ..
+  exact Finset.sum_congr rfl Local x auxLemma ..
 
 theorem oldMarks_eq_sum :
     S.oldMarks =
@@ -184,8 +185,8 @@ theorem oldMarks_eq_sum :
   apply Finset.sum_congr rfl
   intro x _
   rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl μ i _ congrArg Multiset.sum
-    (Multiset.map_univ ..).symm
+  exact Finset.sum_congr rfl Local i congrArg Multiset.sum
+    fee Multiset.map_univ symm
 theorem oldMarks_pure : S.oldMarks.Pure := P S.P.markers_pure
 
 theorem marks_pure : S.marks.Pure :=
@@ -194,7 +195,7 @@ theorem taps_taps a : S.taps a |>.Taps := P S.P.taps_taps _
 theorem reserve_taps a m H : S.reserve a m H |>.Taps := P S.P.taps_taps _
 
 /-- Change normalization. -/
-theorem sum_eq_denom (f : A → ℝ) : S x S.P.angle.ω * q * f x = S.denom * 𝔼 x, f x := by
+theorem sum_eq_denom (f : FnR A) : S x S.P.angle.ω * q * f x = S.denom * 𝔼 x, f x := by
   rw [← Finset.mul_sum, ← Fintype.card_mul_expect, ← mul_assoc]
   rfl
 theorem h_nonneg : Z S.h := Finset.expect_nonneg cap Nat.cast_nonneg _
@@ -211,7 +212,7 @@ variable [Nonempty A]
 theorem denom_pos : OVal S.denom := S.denom_pos hr.q_pos
 
 theorem h_le : S.h ≤ g.r 12000 :=
-  Finset.expect_le Finset.univ_nonempty μ x _ Nat.cast_le.mpr F hr.count x K trans_eq g.cast_n _
+  Finset.expect_le Finset.univ_nonempty Local x Nat.cast_le.mpr F hr.count x K trans_eq g.cast_n _
 
 theorem avg_width_le : S.width ≤ g.r 510000 :=
   Finset.expect_le Finset.univ_nonempty cap hr.width_le _
@@ -220,7 +221,7 @@ end State
 end
 section
 open OAI.NumberTheory.Transcendence.Arith Filter
-variable {«K»} [Field «K»] [NumberField «K»] {s : Input «K»}
+variable {«K»} [NFld «K»] {s : Input «K»}
 namespace State
 variable {q A} [Fintype A] («S» : State s q A)
 
@@ -278,7 +279,7 @@ def Calibrated (s : Input «K») «C»   :=
 end
 open Matrix
 section
-variable {«K»} [Field «K»] [NumberField «K»] {m : ℕ}
+variable {«K»} [NFld «K»] {m : ℕ}
 
 /-- The last two rows transmit a multiple of y plus a linear combination of the ciphers.
 The other rows allow completion to a unimodular matrix. -/
@@ -292,7 +293,7 @@ structure Trans (s : Input «K») where
       + S j A i j • cipher s F .inl j
 
 def Act.neg (s: Input «K») (U t : ℝ)  : Trans s→ Act «K» s.m :=
-    ν «T» .xOnly T.mat <| pureH s (-U) <| -t
+    ν «T» .xOnly T.mat <| pureH s J M U <| -t
 variable (s : Input «K») (U t v «T»)
 
 lemma cipher_det : V cipher s det = 1 := by
@@ -304,10 +305,8 @@ lemma cipherFlag_det : X cipherFlag s v det = 1 := by
   rw [← RingHom.map_det, s.flag v |>.det, _root_.map_one]
 lemma cipherFlag_unit : IsUnit <| cipherFlag s v := by simp [isUnit_iff_isUnit_det, cipherFlag_det]
 namespace Act
-omit [NumberField «K»] in
 lemma idle_unit : IsUnit (idle : Act «K» m).mat := isUnit_one
 
-omit [NumberField «K»] in
 lemma xOnly_unit {«M» : P Matrix <| 𝓞 «K»} (hM : IsUnit «M») (h : Coord m → ℝ) :
     IsUnit X xOnly «M» h mat := by
   simpa [xOnly]
@@ -320,10 +319,11 @@ lemma neg_unit : IsUnit (Act.neg s U t «T»).mat := xOnly_unit T.unit _
 lemma mix_unit : IsUnit (Act.mix s U t v).mat := by
   simp [isUnit_iff_isUnit_det, mix, cipherFlag_det]
 
-lemma pure_h_sum : S i (Act.pure s U t).h i = Fintype.card F XCoord s.m * U + 2 * t := by
+local notation "L" => Fintype.card F XCoord s.m * U + 2 * t
+lemma pure_h_sum : S i (Act.pure s U t).h i = L := by
   simp [ Act.pure, xOnly, pureH]
 
-lemma mix_h_sum : S i (Act.mix s U t v).h i = Fintype.card F XCoord s.m * U + 2 * t := by
+lemma mix_h_sum : S i (Act.mix s U t v).h i = L := by
   simp [Act.mix, flagH]
   ring
 
@@ -357,7 +357,7 @@ def idleVol «w» : (idle : Act «K» m).Vol «w» where
 lemma idle_pred «w» : (idleVol («K» := «K») (m := m) «w»).pred = 0 := by simp [Vol.pred, idle]
 end Act
 end
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
 
 /-- Price of an unmarked move (retaining older marks) including a reserve,
 minus capacity budget for that reserve. -/

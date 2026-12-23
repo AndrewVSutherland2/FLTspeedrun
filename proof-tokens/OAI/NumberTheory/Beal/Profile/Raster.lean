@@ -16,4 +16,4 @@ def μShape b   :=
 @[simp] lemma μShape_id  b : L.μShape I .id b = L.μ I b := by
   simp [μShape]
 
-abbrev Screen := Probe L.series I (S.X <| L.R ·)
+abbrev Screen := Probe L.series I J w S.X L.R

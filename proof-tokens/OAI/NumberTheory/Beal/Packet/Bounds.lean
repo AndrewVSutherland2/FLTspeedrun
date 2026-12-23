@@ -6,19 +6,19 @@ import OAI.NumberTheory.Beal.WindowPrice.Standard
 
 namespace OAI.NumberTheory.Beal.Packet
 open  OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus WindowPrice
-variable {«K»} [Field «K»] [NumberField «K»] {q A} [Fintype A]
+variable {«K»} [NFld «K»] {q A} [Fintype A]
 section
 variable {v : FinPlace «K»} {κ} {L : ScaledModel v κ} {«W» : World L.series}
   («P» : Packet «K» q A) {x a s «u» h m}
 theorem sees_tap :
-    W.Sees (P.tap «u» h m |>.read L) x ↔ W.Assigns (k P.env) x ∧
+    W.Sees (P.tap «u» h m |>.read L) x ↔ W.Assigns J k P.env x ∧
       Q i W.HasTapMod P.angle.cut h m μ «k» «w» P.row «u» i <| x «k» «w» := by
   simp [tap, Test.read_sum, World.sees_finset_sup,Test.read_tap, Tap.sees_read, rowTap,
       Finset.mem_univ]
   grind
 
 theorem sees_taps {«B» h } :
-    W.Sees (P.taps «B» h m |>.read L) x ↔ W.Assigns (k P.env) x ∧
+    W.Sees (P.taps «B» h m |>.read L) x ↔ W.Assigns J k P.env x ∧
       R a i W.HasTapMod P.angle.cut F h a m μ «k» «w» P.row F «B» a i <| x «k» «w» := by
   rw [taps, Test.read_sum, World.sees_finset_sup]
   apply and_congr_right
@@ -28,7 +28,7 @@ theorem sees_taps {«B» h } :
 
 variable {slots }
 theorem sees_markers_iff :
-    W.Sees (P.markers slots h |>.read L) x ↔ W.Assigns (k P.env) x ∧
+    W.Sees (P.markers slots h |>.read L) x ↔ W.Assigns J k P.env x ∧
       Q a J Local s F slots a W.Sees (P.marker a s h |>.read L) x := by
   rw [markers, Test.read_sum, World.sees_finset_sup]
   refine and_congr_right ν hx forall_congr' ν a J
@@ -45,7 +45,7 @@ theorem read_marker (L : ScaledModel v κ) a s h :
   simp only [marker, Test.read_sum, Test.read_win, Win.slope_one («w» := P.markerWin ..) rfl]
 
 theorem sees_marker :
-    W.Sees (P.marker a s h |>.read L) x ↔ W.Assigns (k P.env) x ∧
+    W.Sees (P.marker a s h |>.read L) x ↔ W.Assigns J k P.env x ∧
       R b i L.RealizesProfile «W» w .full P.angle.side b (P.angle.leaf s.band |>.up 0 h)
         μ «k» «w» s.σ⁻¹ • P.sig a b i G x «k» «w» := by
   rw [P.read_marker, World.sees_finset_sup]
@@ -56,7 +56,7 @@ theorem sees_marker :
   rfl
 
 theorem sees_markers :
-    W.Sees (P.markers slots h |>.read L) x ↔ W.Assigns (k P.env) x ∧
+    W.Sees (P.markers slots h |>.read L) x ↔ W.Assigns J k P.env x ∧
       Q a J Local s F slots a R b i L.RealizesProfile «W» w .full P.angle.side b
           (P.angle.leaf s.band |>.up 0 h)
         μ «k» «w» s.σ⁻¹ • P.sig a b i G x «k» «w» := by
@@ -83,13 +83,13 @@ theorem read_marker_ub (hle : g ≤ h) :
   apply Read.ub_finset_sup
   intro b _
   rw [map_sum]
-  exact Read.ub_finset_sup μ i _ fee P.markerWin read_ub L hle
+  exact Read.ub_finset_sup Local i fee P.markerWin read_ub L hle
 
 theorem read_markers_le_tap slots :
     X P.markers slots h read L ≤ Read.tap F up h k id :=
-        names _ _ hx P.sees_markers_iff.mpr mk hx.assigns k cap hx.mono <| by
+        J P hx P.sees_markers_iff.mpr mk hx.assigns k cap hx.mono <| by
       rw [P.read_marker]
-      refine Finset.sup_le μ b _ Finset.sup_le μ i 
+      refine Finset.sup_le Local b Finset.sup_le μ i 
       refine fee P.markerWin read_le_tap L le_rfl |>.trans  names «W» x hx J
       rw [World.sees_tap] at hx ⊢
       use hx.1

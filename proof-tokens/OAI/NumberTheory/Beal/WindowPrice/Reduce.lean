@@ -29,12 +29,12 @@ lemma fresh
   have hy  :=
     (World.has_res h K mp by
       rw [hfresh, World.has_tap]
-      exact World.assigns_atom.mp (World.assigns_prod.mp hz).2).2
+      exact World.assigns_atom.mp J receipt World.assigns_prod.mp hz).2
   use fun receipt _ _ hx => mk hz hx.add hy,fun mk _ hx => receipt hz
-      (World.assigns_prod.mp hz |>.1) hx.sub hy K congr .of_forall k by ext; simp [g]
+      J mk World.assigns_prod.mp hz hx.sub hy K congr .of_forall k by ext; simp [g]
   unfold Read.left at this
   apply le_antisymm
-  rw [← Read.cost_left (k «B») <| «R» ⊔ _]
+  rw [← Read.cost_left J k «B» <| «R» ⊔ _]
   unfold Read.left
   rw [Read.comap_sup hfst, this]
   exact Probe.read_ub hg .. |>.sup_left _ |>.cost
@@ -49,8 +49,9 @@ lemma fresh
     World.has_res h]
   have hy := World.assigns_prod.mp hz.assigns |>.2
   let := World.sees_sup.mp hz
-  use hz.assigns, hy, World.assigns_atom.mp hy |>.1, (World.sees_read hg |>.mp (World.sees_sup.mp
-    this.1).2).2.sub (World.sees_read (.of_forall k hf) |>.mp
+  use hz.assigns, hy, World.assigns_atom.mp hy |>.1,
+      (World.sees_read hg
+      |>.mp J receipt World.sees_sup.mp this.1).2.sub (World.sees_read (.of_forall k hf) |>.mp
     (World.sees_comap hfst |>.mp this.2).2).2 K congr .of_forall k by
       ext; simp [g]
 
@@ -98,7 +99,7 @@ results.
 
 open Cone Filter ProbeCalculus  
   Classical
-variable {«K»} [Field «K»] [NumberField «K»] {«X»} {A : Env «X»}
+variable {«K»} [NFld «K»] {«X»} {A : Env «X»}
 def Tap.Literal (a : Tap «K» A)  := a.m ≠ 0 ∧ a.cut.J = a.cut.I
 def Test.Literal (t : Test «K» A)  := R a h (.tap a, h) ∈ t → a.Literal
 variable {J' «T» : Sector} (a : Tap «K» A) (s : J'.Bisect a.cut.J «T») (hi)
@@ -111,15 +112,13 @@ def grow : Tap «K» p A.prod Env.atom «T» <| ModO «K» a.m :=
       rw [a.typed e.1, e.2 <| s.right_le.trans hi],
     a.m⟩
 
-section Pull
+section -- Pull
 variable {Y} {«E» : Env Y} (t : Test «K» A)
 variable {f} (hf : E.Local A f)
-omit [NumberField «K»] in
 lemma all_pull «p» :
     V t.pull hf All «p» ↔ t.All ν «w» «p» <| w.pull hf := by
   induction t using Test.induct2 <;> simp_all
 
-omit [NumberField «K»] in
 lemma discount_pull d :
     (t.pull hf).discount d = (t.discount d).pull hf := by
   induction t using Test.induct2 <;> simp_all
@@ -134,9 +133,9 @@ lemma fee_left : (t.pull <| Env.local_fst («B» := «E»)).«fee» = t.fee := b
       T Finset.univ F Finset «X» ×ˢ T Finset.univ F Finset Y), Finset.expect_product]
   simp
   induction t using Test.induct2 <;> simp_all 
-end Pull
+end -- Pull
 
-section Steps
+section -- Steps
 variable [Profiles] [Finite «X»] [Nonempty «X»] («F» : Frame «K»)
   (t) (a : Tap «K» A)
 lemma ok_grow h [NeZero a.m]
@@ -147,18 +146,17 @@ lemma ok_grow h [NeZero a.m]
     b.cost (t.pull Env.local_fst + Test.tap W grow a s hi h) =
       b.cost B t G Test.tap a h +
         T.mass * max h 0 * Real.log F Nat.card G ModO «K» a.m
-  apply hb.eq F .cost _ <| .add F .cost _ <| .const _
+  apply hb.eq eK .cost <| .add eK .cost <| .const _
   intro L
   rw [← Asymptotic.const_inj , map_add, L.const_testPrice, L.const_testPrice]
   simp  [Test.read_add, Test.read_tap, Test.read_pull]
   rcases le_total h 0 with hh|hh
   rw [P Tap.read_bot hh, P Tap.read_bot hh]
   simpa [hh] using Read.cost_left ..
-  rw [max_eq_left hh]
-  simp  [Tap.read, grow]
-  simp [Read.tapMod_ne_zero, Read.tapMod_ne_zero,modO_surjective _ |>.choose_spec]
-  exact grow_mask _ F a.typed.post _ s hi hh
-  apply P F.ok_limit (k ih) <| T.mass * max h 0 * Real.log F Nat.card G ModO «K» a.m
+  simp [max_eq_left hh, Tap.read, grow, Read.tapMod_ne_zero,
+      Read.tapMod_ne_zero,modO_surjective _ |>.choose_spec]
+  exact grow_mask _ eK a.typed.post s hi hh
+  apply P F.ok_limit J k ih <| T.mass * max h 0 * Real.log F Nat.card G ModO «K» a.m
   simp [ all_pull]
   simp [ all_pull]
   simp [ all_pull]
@@ -192,7 +190,7 @@ lemma ok_exact h (ha : a.m = 0)
   refine .of_forall ν n lt_of_le_of_lt (hb.le eK .cost eK .cost  ν L L.testPrice_le J) hx
   simp only [Test.read_add, Test.read_tap, Tap.read, ha]
   exact sup_le_sup_left G Read.tapMod_dvd a.typed eK dvd_zero _ 
-end Steps
+end -- Steps
 
 def gaps (I «J» : Sector)  := (if J.lo = I.lo then 0 else 1) + if J.hi = I.hi then 0 else 1
 lemma grow_sector {I «J»}: «J» ≤ I → «J» ≠ I → ∃ J' «T» ,J'.Bisect «J» «T» ∧ J' ≤ I ∧ gaps I J'
@@ -217,10 +215,8 @@ def weight : Cmd «K» A → ℕ
 def fuel : Test «K» A →+ ℕ :=
   Multiset.sumAddMonoidHom.comp <| Multiset.mapAddMonoidHom ν ch weight ch.1
 
-omit [NumberField «K»] in
 lemma fuel_run (c : Cmd «K» A) h : fuel G Test.run c h = weight c := rfl
 
-omit [NumberField «K»] in
 lemma fuel_pull (t : Test «K» A) {Y } {«E» : Env Y} {f} (hf : E.Local A f) :
     fuel F t.pull hf = fuel t := by
   induction t using Test.induct2 <;> simp_all [fuel_run, weight]
@@ -247,6 +243,6 @@ lemma Frame.reduce [Profiles] («F» : Frame «K»)
     refine ok_exact «F» t' a d ha ν m ih _ J _ rfl
     simp [← he, fuel_run, weight, ha]
     have : NeZero a.m := .«mk» ha
-    obtain ⟨J', «T», s, hi, hg⟩ := grow_sector a.cut.le (hbad ⟨ha, ·⟩)
+    obtain ⟨J', «T», s, hi, hg⟩ := grow_sector a.cut.le (hbad mk ha ·)
     refine ok_grow «F» t' a d s hi <| ih _ J _ rfl
     simpa [← he, fuel_run, weight, fuel_pull, grow]

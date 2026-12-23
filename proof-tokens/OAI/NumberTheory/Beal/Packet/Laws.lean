@@ -15,7 +15,7 @@ lemma expect_pi_eval {ι : Type*} [Fintype ι] {«X» : ι → Type*}
       Fintype.expect_equiv Res Equiv.piSplitAt _ _ <| by simp
     _ = _ := by rw [← Finset.univ_product_univ, Finset.expect_product]; simp
 
-lemma expect_log_le {ι } [Fintype ι] [Nonempty ι] {f : ι → ℝ} (hf : Q i OVal f i) :
+lemma expect_log_le {ι } [Fintype ι] [Nonempty ι] {f : FnR ι} (hf : Q i OVal f i) :
     𝔼 i, Real.log F f i ≤ Real.log (𝔼 i, f i) := by
   have := strictConcaveOn_log_Ioi.concaveOn.le_map_sum
     (t := Finset.univ) («p» := f) («w» := k (Fintype.card ι : ℝ)⁻¹)
@@ -44,7 +44,7 @@ lemma leaf_len_le : V g.leaf D len ≤ D.len + 3 * g.η := by
   nlinarith [g.small, g.pos]
 end Angle
 
-variable {«K»} [Field «K»] [NumberField «K»] {q A}
+variable {«K»} [NFld «K»] {q A}
 lemma Leaf.width_nonneg («R» : Leaf «K» q) : Z R.width := by
   apply div_nonneg
   positivity
@@ -63,7 +63,6 @@ lemma markers_pure s h : P.markers s h |>.Pure := by
     use by
       simp [marker,  markerWin, Win.marker]
 
-omit [NumberField «K»] in
 lemma taps_taps «B» h m : P.taps «B» h m |>.Taps := by
   simp [ taps, tap]
 
@@ -97,7 +96,7 @@ lemma fee_marker_le h {ε } : V P.leaf a Shaped ε → let D := P.angle.leaf s.b
   rw [(by
     have cm b i : (P.markerWin a s b i).cut.I.mass = P.angle.ω :=
       P.angle.mass_side b
-    simp [marker,  markerWin_rms, cm, «W», D, two_mul] : (P.marker ..).«fee» =
+    simp [marker,  markerWin_rms, cm, «W», D, two_mul] : fee P.marker «fee» =
       2 * S i P.angle.ω * D.width * B F psi J C D.lo D.hi J C w Real.log «W» i 2)]
   obtain rfl | hq := eq_or_ne q 0
   simp

@@ -50,11 +50,11 @@ open Gauss Cone  Finset
   BigOperators
 variable {«K» A «X» «S» «B»} {ι : «S» → Type} [Field A] [Field «B»]
 lemma charges_mono m α {b ε } (hb : OVal b) (hε : Z ε) (s : «S») :
-    Monotone <| charges m α b ε s := names _ _ h mul_le_mul_of_nonneg_left W pen_mono _ hb h hε
+    Monotone <| charges m α b ε s := J P h mul_le_mul_of_nonneg_left W pen_mono _ hb h hε
 
 namespace Rig
 variable [Fintype «S»] [Each Fintype ι] («R» : Rig A «X» ι)
-section Finite
+section -- Finite
 variable [Finite «X»] [Nonempty «X»]
   {a : Arena A «B»} {«p»} (ha : a.Generic «p»)
   («w»)
@@ -68,7 +68,7 @@ lemma price_eq {f } (hf : Q s f s 0 = 0) :
   congr 1
   change Body.view .. +  _ = _
   congr 1
-  exact sum_congr rfl μ s _ congrArg (Leg.atSite · _) <| by
+  exact sum_congr rfl Local s congrArg J F Leg.atSite _ <| by
     apply fee R.trial.gen_leg unique
     erw [funext ν «k» funext ν x R.trial_eval ..]
     exact P Leg.gen_series_card F hf s |>.rescale ν «k» av_mark ha «w» f s F hf s «k» |>.trans V
@@ -78,17 +78,16 @@ lemma bid_eq : R.bid a «p» «w» = R.cost «p» a.emb W vars «X» a «w» := 
 lemma price_le [Costs] {f } (hf : Q s f s 0 = 0) (hm : Each Monotone f) :
     R.trial.price a «p» W extend «X» «w» f ≤ R.bid a «p» «w» := by
   rw [R.bid_eq ha, R.price_eq ha «w» hf]
-  refine Costs.cost_mono R.env (Body.sep_view R.separates
-      |>.add_right _) (Body.sep_view R.separates |>.add_right _)
-    <| add_le_add le_rfl <| sum_le_sum μ s _ Leg.atSite_mono J _
-  apply (Leg.gen_series_card p.lab _ <| hf s).le
-  intro «k»
-  exact p.lab.shrink_scl (hf s K ge.trans hm s <| Nat.zero_le _)
+  refine Costs.cost_mono R.env eK V Body.sep_view R.separates add_right eK V Body.sep_view
+      R.separates add_right
+    <| add_le_add le_rfl <| sum_le_sum Local s Leg.atSite_mono J _
+  exact (Leg.gen_series_card p.lab _ <| hf s).le ν «k» p.lab.shrink_scl (hf s K ge.trans hm s <|
+      Nat.zero_le _)
     <| P Leg.gen_series_card  rfl |>.mem «k»
-end Finite
+end -- Finite
 
-variable [Field «K»] [NumberField «K»] {e : «K» →+* A} {«P» : System e}
-section Finite
+variable [NFld «K»] {e : «K» →+* A} {«P» : System e}
+section -- Finite
 variable [Finite «X»] [Nonempty «X»]
 def cold («P» : System e) «w» := R.bid P.arena P.cold «w»
 lemma cold_scale (h: P.Valid) «w» {g}: OVal g → V R.scale g cold «P» (g • «w») = g
@@ -105,10 +104,10 @@ def drop «w» f :=
 def debit «V» t «w» f :=
   ∑ v ∈ «V», v.place.weight * P.mean v t G P.loss R.trial W extend «X» «w» f
 
-end Finite
+end -- Finite
 
 lemma estimate {ι' : Type} [Fintype ι'] [Nonempty ι']
-    {b κ q d c «p» a z z' «W» } {«M» c': ι' → ℝ}: OVal b → OVal κ → 𝔼 i,«M» i ≤ b * a → z ≤ z' +
+    {b κ q d c «p» a z z' «W» } {«M» c': FnR ι'}: OVal b → OVal κ → 𝔼 i,«M» i ≤ b * a → z ≤ z' +
         «W» *
         C c «p» → z' ≤ 𝔼 i, B B M J C κ b B F «M» i d C F c' i «p» M q C c «p» → z ≤ 𝔼 i,
             C F c' i c + κ/b
@@ -159,7 +158,7 @@ end
 
 open Gauss Cone  Finset Asymptotic Filter Topology
   BigOperators
-variable {«K» A «S»} [Field «K»] [NumberField «K»] [Field A]
+variable {«K» A «S»} [NFld «K»] [Field A]
   {e : «K» →+* A} {«P» : System e} («Z» : Zoom «P»)
   {ι : «S» → Type} [Fintype «S»] [Each Fintype ι]
   {«X» : ℕ → Type} («R» : Q n Rig A F «X» n ι) [Each Nonempty «X»]
@@ -198,8 +197,8 @@ def Payable m   :=
         const Z.U (ε * S s m s * lossRate α)
 end
 
-lemma arch_expect {I «J» : Type} [Fintype I] U (f : «J» → I → ℝ) («F» : I → ℝ)
-    (h : Q i «mk» U (f · i) ≤ const U F «F» i) :
+lemma arch_expect {I «J» : Type} [Fintype I] U (f : «J» → FnR I) («F» : FnR I)
+    (h : Q i «mk» U J F f i ≤ const U F «F» i) :
     «mk» U (𝔼 i, f · i) ≤ const U (𝔼 i, «F» i) := by
   simp  [Fintype.expect_eq_sum_div_card, div_eq_inv_mul]
   rw [mk_const_mul, const_mul]
@@ -214,7 +213,7 @@ theorem pf [Costs] (h : P.Valid) {m } (hm : Q s OVal m s) (hp : Payable «Z» «
     «V» {κ } (hk : OVal κ) α
     (g : Q v Z.Z .. → ℝ) (hb : J Local v «V» Mean.Bdd <| g v)
     (hg: J Local v «V» Q z const Z.U G g v z ≤ frozen «Z» «R» «Q» - warm «Z» «R» «Q» z) (H:
-        («K» →+* ℂ) → ℝ)
+        FnR («K» →+* ℂ))
     (hH : Q σ frozen «Z» «R» (shift «Q» κ α <| ρ σ) - frozen «Z» «R» «Q» ≤ const Z.U F H σ) :
     ∑ v ∈ «V», v.place.weight * Z.mean v κ F g v ≤
       𝔼 σ, H σ + κ * S s m s * rate α := by
@@ -253,12 +252,12 @@ theorem pf [Costs] (h : P.Valid) {m } (hm : Q s OVal m s) (hp : Payable «Z» «
   apply smul_le_smul_of_nonneg_left _ v.place.weight_pos.le
   rw [← mk_const, mk_le]
   have ht j  := div_pos hk p Nat.cast_pos.mpr Z.b_pos j
-  apply Z.fatou _ (P h.bdd _ <| ht ·) (P h.nonneg <| ht ·) <| hb v hv
+  apply Z.fatou _ (P h.bdd _ <| ht ·) J w P h.nonneg ht <| hb v hv
   intro z
   specialize hg v hv z
   exact mk_le.mp hg
   apply this.trans
-  apply (monotone_mk ν j «R» _ |>.empirical h «V» «Q» α F hR _ hm hk w Nat.cast_pos.mpr Z.b_pos j
+  apply (monotone_mk ν j «R» _ |>.empirical h «V» «Q» α eK hR hm hk w Nat.cast_pos.mpr Z.b_pos j
       hq).trans
   rw [mk_add, mk_add, mk_add, auxLemma' , add_zero, map_add, map_add]
   apply add_le_add
@@ -269,4 +268,4 @@ theorem pf [Costs] (h : P.Valid) {m } (hm : Q s OVal m s) (hp : Payable «Z» «
   rw [mk_const]
   rw [mk_const_mul]
   exact smul_le_smul_of_nonneg_left (hp α _ <| by positivity)
-    <| add_nonneg (by positivity) <| sum_nonneg μ v _ v.place.weight_pos.le
+    <| add_nonneg (by positivity) <| sum_nonneg Local v v.place.weight_pos.le

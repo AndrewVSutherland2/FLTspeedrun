@@ -25,7 +25,7 @@ namespace ScoreSystem
 variable {A : Type*} [AddCommMonoid A] {«X» } («E» : ScoreSystem A «X»)
 /-- Spendable: some sum of translates, up to arbitrarily small
 error per term, dominates a score function. -/
-def ScoreApprox (f : «X» → ℝ)  :=
+def ScoreApprox (f : FnR «X»)  :=
   J OVal ε 
     ∃ (I : Type) (_ : Fintype I) (_ : Nonempty I) (a : I → A), ∃ g ∈ E.score,
       Q x g x ≤ S i B F f G E.shift F a i x ε
@@ -89,7 +89,7 @@ theorem saturate : Continuous f → E.ScoreApprox f → E x Z f x ∧ J Local g 
       change Z f x + («p».1 x + q.1 x) at h <;> change Z f x + _ <;>
       linarith [p.property.2.2 x, q.property.2.2 x])
     (ν «p» E.pick F cf.add p.property.2.1 <| E.add hf p.property.1)
-    (htc · |>.isCompact) htc
+    J V htc isCompact htc
   have h g (hg : g ∈ E.penalties) : Z f x + g x := Set.mem_iInter.mp hx mk g hg
   use x
   constructor

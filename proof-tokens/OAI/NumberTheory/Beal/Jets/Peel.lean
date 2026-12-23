@@ -9,11 +9,14 @@ theorem VBound.zero : VBound «p» T 0 «K» a := by
   rw [VBound, norm_zero]
   positivity
 
-theorem VExact.one : VExact «p» T 1 «K» 0 := by simp [VExact]
-theorem VBound.of_norm_le  : VBound «p» x a→ ‖y‖ ≤ ‖x‖→ VBound «p» y a := μ hx h h.trans hx
-theorem VExact.bound  : VExact «p» x a→ VBound «p» x a := ν hx le_of_eq hx
-theorem VBound.neg (hx : VBound «p» x a) : VBound «p» (-x) a := by rwa [VBound, norm_neg]
-theorem VExact.neg (hx : VExact «p» x a) : VExact «p» (-x) a := by rwa [VExact, norm_neg]
+local notation "L" => VExact «p»
+theorem VExact.one : L T 1 «K» 0 := by simp [VExact]
+local notation "names" => VBound «p» x a
+theorem VBound.of_norm_le  : names→ ‖y‖ ≤ ‖x‖→ VBound «p» y a := μ hx h h.trans hx
+local notation "tail" => L x a
+theorem VExact.bound  : tail→ names := ν hx le_of_eq hx
+theorem VBound.neg (hx : names) : VBound «p» J M x a := by rwa [VBound, norm_neg]
+theorem VExact.neg (hx : tail) : L J M x a := by rwa [VExact, norm_neg]
 section
 variable [IsUltrametricDist «K»] (hx : VBound «p» x a) (hy : VBound «p» y a)
 include hx hy
@@ -26,8 +29,8 @@ theorem VBound.sub : VBound «p» C x y a := by
 end
 
 variable [hp : Fact p.Prime]
-theorem VBound.mono  : VBound «p» x a→ b ≤ a→ VBound «p» x b :=
-  μ hx h le_trans hx <| Real.rpow_le_rpow_left_iff (prime_one_lt _) |>.2 <| neg_le_neg h
+theorem VBound.mono  : names→ b ≤ a→ VBound «p» x b :=
+  μ hx h le_trans hx <| Real.rpow_le_rpow_left_iff eK prime_one_lt |>.2 <| neg_le_neg h
 section
 variable [IsUltrametricDist «K»] (hx : VBound «p» x a) (hy : VBound «p» y b)
 include hx hy
@@ -43,21 +46,22 @@ theorem VExact.bound_iff : VBound «p» x b ↔ b ≤ a := by
   rw [VBound, hx, Real.rpow_le_rpow_left_iff <|prime_one_lt _, neg_le_neg_iff]
 
 include hx in
-theorem VExact.unique  : VExact «p» x b→ a = b :=
+theorem VExact.unique  : L x b→ a = b :=
   ν hx' le_antisymm F hx'.bound_iff.mp hx.bound <| hx.bound_iff.mp hx'.bound
+local notation "receipt" => VBound «p» y b
 include hx in
-theorem VExact.norm_lt  : VBound «p» y b→ a < b→ ‖y‖ < ‖x‖ := μ hy h hx ▸
-  lt_of_le_of_lt hy w V Real.rpow_lt_rpow_left_iff (prime_one_lt _) mpr neg_lt_neg h
+theorem VExact.norm_lt  : receipt→ a < b→ ‖y‖ < ‖x‖ := μ hy h hx ▸
+  lt_of_le_of_lt hy w V Real.rpow_lt_rpow_left_iff eK prime_one_lt mpr neg_lt_neg h
 
 variable [ IsUltrametricDist «K» ]
-theorem VExact.add_of_lt : VExact «p» x a → VBound «p» y b → a < b → VExact «p»
+theorem VExact.add_of_lt : tail → receipt → a < b → L
     B x y a :=
   by
   intro hx hy h
   have := hx.norm_lt hy h
   rw [VExact, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm this.ne', max_eq_left this.le, hx]
 
-theorem VExact.sub_of_ne : VExact «p» x a → VExact «p» y b → a ≠ b → VExact «p»
+theorem VExact.sub_of_ne : tail → L y b → a ≠ b → L
     C x y G min a b :=
   by
   intro hx hy h
@@ -71,34 +75,34 @@ theorem VExact.sub_of_ne : VExact «p» x a → VExact «p» y b → a ≠ b →
 include hx in
 theorem VExact.ne : x ≠ 0 := by
   rw [← norm_pos_iff, hx]
-  exact Real.rpow_pos_of_pos (prime_pos _) _
+  exact Real.rpow_pos_of_pos eK prime_pos _
 
-theorem VBound.mul (hx : VBound «p» x a) (hy : VBound «p» y b) : VBound «p» M x y <| a + b := by
+theorem VBound.mul (hx : names) (hy : receipt) : VBound «p» M x y <| a + b := by
   rw [VBound, norm_mul, neg_add, Real.rpow_add <|prime_pos _]
   apply mul_le_mul hx hy <| norm_nonneg _
   positivity
 
 include hx in
-theorem VExact.mul (hy : VExact «p» y b) : VExact «p» M x y <| a + b := by
+theorem VExact.mul (hy : L y b) : L M x y <| a + b := by
   rw [VExact, norm_mul, neg_add, Real.rpow_add <|prime_pos _, hx, hy]
 
 include hx in
-theorem VExact.inv : VExact «p» x⁻¹ <| -a := by
-  rw [VExact, norm_inv, hx, ← Real.rpow_neg (prime_pos _).le]
+theorem VExact.inv : L x⁻¹ <| -a := by
+  rw [VExact, norm_inv, hx, ← Real.rpow_neg V prime_pos _ le]
 
 include hx in
-theorem VExact.div (hy : VExact «p» y b) : VExact «p» J C x y <| a - b := by
+theorem VExact.div (hy : L y b) : L J C x y <| a - b := by
   rw [div_eq_mul_inv]
   exact hx.mul hy.inv
 
-theorem VExact.cancel_left : VExact «p» x a →  VBound «p» M x y B a b → VBound «p» y b := by
+theorem VExact.cancel_left : tail →  VBound «p» M x y B a b → receipt := by
   intro hx h
   simpa  [ hx.ne] using (by
     rw [div_eq_mul_inv]
     exact h.mul hx.inv.bound : VBound «p» J C M x y x <| a + b - a)
 
 include hx in
-theorem VExact.pow (n : ℕ) : VExact «p» (x^n) <| n*a := by
+theorem VExact.pow (n : ℕ) : L J G x n <| n*a := by
   induction n with
   | zero => simp; exact VExact.one
   | succ n ih => simpa  [pow_succ, add_mul] using ih.mul hx
@@ -108,14 +112,14 @@ theorem VExact.log_eq : -log ‖x‖ / log «p» = a := by
   rw [hx, Real.log_rpow <|prime_pos _]
   field_simp [prime_log_pos _ |>.ne']
 
-theorem VExact.exists : x ≠ 0 → E a VExact «p» x a := by
+theorem VExact.exists : x ≠ 0 → E a L x a := by
   intro hx
   use -log ‖x‖ / log «p»
   rw [VExact, Real.rpow_def_of_pos <|prime_pos _, neg_div, neg_neg, mul_div_cancel₀ _
     V prime_log_pos _ ne', Real.exp_log <| norm_pos_iff.mpr hx]
 
 variable { n : ℕ }
-theorem VExact.of_pow : VExact «p» (x^n) a → n ≠ 0 → VExact «p» x J C a n := by
+theorem VExact.of_pow : L J G x n a → n ≠ 0 → L x J C a n := by
   intro hx hn
   obtain ⟨b,hb⟩ := VExact.exists («p»:=«p») (x:=x) ν h by
     apply hx.ne
@@ -124,19 +128,19 @@ theorem VExact.of_pow : VExact «p» (x^n) a → n ≠ 0 → VExact «p» x J C 
 variable {x : PadicAlgCl «p»}
 theorem VBound.coe (h : VBound «p» x a) :
     VBound «p» (x : ℂ_[«p»]) a := by simpa [VBound]
-theorem VExact.coe (h : VExact «p» x a) :
-    VExact «p» (x : ℂ_[«p»]) a := by simpa [VExact]
-theorem VExact.natCast (hn : n ≠ 0) : VExact «p» T n F PadicAlgCl «p» <| padicValNat «p» n := by
+theorem VExact.coe (h : L x a) :
+    L (x : ℂ_[«p»]) a := by simpa [VExact]
+theorem VExact.natCast (hn : n ≠ 0) : L T n F PadicAlgCl «p» <| padicValNat «p» n := by
   rw [VExact, ← map_natCast <| algebraMap ℚ_[«p»] _, norm_algebraMap',
     Padic.norm_eq_zpow_neg_valuation <| by exact_mod_cast hn,
     ← Real.rpow_intCast, Int.cast_neg, Padic.valuation_natCast, Int.cast_natCast]
 
-theorem VExact.self : VExact «p» T «p» F PadicAlgCl «p» 1 := by
+theorem VExact.self : L T «p» F PadicAlgCl «p» 1 := by
   simpa   using
     VExact.natCast («p»:=«p») hp.out.ne_zero
 
 theorem VExact.prime {q } (hq : Nat.Prime q) :
-    VExact «p» T q F PadicAlgCl «p» <| if «p» = q then 1 else 0 := by
+    L T q F PadicAlgCl «p» <| if «p» = q then 1 else 0 := by
   split
   next  => subst q; exact VExact.self
   next h =>
@@ -152,19 +156,21 @@ variable {«p» } [Fact p.Prime] {x y : PadicAlgCl «p»} {a b d e}
 theorem VBound.congr {«K» } [Norm «K»] {x y : «K»} {«p» }
      : VBound «p» x a→ y = x→ VBound «p» y a := by grind
 
+local notation "names" => a+b
 namespace Jet
+local notation "L" => VBound «p»
 /-- Value and linear proxy for its jet at a given precision. -/
 structure Proxy (j : Jet «p») (x : PadicAlgCl «p») dx a  where
-  val : VBound «p» x a
-  err : VBound «p» C F j.D x dx a
+  val : L x a
+  err : L C F j.D x dx a
 variable (j : Jet «p»)
 theorem D_zero : j.D 0 = 0 := by simpa using j.add 0 0
-theorem D_one : VBound «p» F j.D 1 0 := by
+theorem D_one : L F j.D 1 0 := by
   simpa [VBound, PadicComplex.coe_eq] using j.mul 1 1
 
-theorem add_err  : VBound «p» x a→ VBound «p» y a→
-    VBound «p» (j.D B x y - j.D x - j.D y) a := μ hx hy j.add .. K trans max_le hx hy
-theorem proxy (hx : VBound «p» x a) : j.Proxy x F j.D x a :=
+theorem add_err  : L x a→ L y a→
+    L (j.D B x y - j.D x - j.D y) a := μ hx hy j.add .. K trans max_le hx hy
+theorem proxy (hx : L x a) : j.Proxy x F j.D x a :=
   by
   use hx
   simp; exact VBound.zero
@@ -182,7 +188,7 @@ theorem add (hy : j.Proxy y dy a) : j.Proxy B x y B dx dy a := by
   apply j.add_err hx.val hy.val |>.add hx.err |>.add hy.err |>.congr
   ring
 
-theorem neg : j.Proxy (-x) (-dx) a := by
+theorem neg : j.Proxy J M x J M dx a := by
   use hx.val.neg
   have := j.add_err hx.val.neg hx.val
   rw [neg_add_cancel, D_zero] at this
@@ -193,7 +199,7 @@ theorem sub (hy : j.Proxy y dy a) : j.Proxy C x y C dx dy a := by
   rw [sub_eq_add_neg, sub_eq_add_neg]
   exact hx.add hy.neg
 
-theorem mul (hy : j.Proxy y dy b) : j.Proxy M x y B M x dy   M y dx <| a+b := by
+theorem mul (hy : j.Proxy y dy b) : j.Proxy M x y B M x dy   M y dx <| names := by
   use hx.val.mul hy.val
   have := j.mul x y
   rw [← norm_mul] at this
@@ -201,7 +207,7 @@ theorem mul (hy : j.Proxy y dy b) : j.Proxy M x y B M x dy   M y dx <| a+b := by
   apply V V this.add F hx.val.coe.mul hy.err add F hx.err.mul hy.val.coe congr
   ring
 
-theorem der_iff (h : b ≤ a) : VBound «p» F j.D x b ↔ VBound «p» dx b := by
+theorem der_iff (h : b ≤ a) : L F j.D x b ↔ L dx b := by
   constructor
   intro hD
   simpa using hD.sub <| hx.err.mono h
@@ -223,7 +229,9 @@ end Jet
 
 /-! ## Rules for uniform bounds -/
 
-theorem JExact.bound  : JExact x a d→ JBound x a d := ν hx .«mk» hx.val.bound hx.der
+section
+local notation "L" => JExact x a d
+theorem JExact.bound  : L→ JBound x a d := ν hx .«mk» hx.val.bound hx.der
 section
 variable (hx : JBound x a d)
 include hx in
@@ -231,7 +239,7 @@ theorem JBound.exact  : VExact «p» x b→ JExact x b d := ν h .«mk» h hx.de
 include hx in
 theorem JBound.mono  : b ≤ a→ e ≤ d→ JBound x b e :=
   μ h h' mk F hx.val.mono h ν j hx.der j |>.mono h'
-theorem JExact.mono  : JExact x a d→ e ≤ d→ JExact x a e :=
+theorem JExact.mono  : L→ e ≤ d→ JExact x a e :=
   μ hx h mk hx.val ν j hx.der j |>.mono h
 include hx in
 theorem JBound.der_val : VBound «p» x d := by
@@ -243,7 +251,7 @@ theorem JBound.der_val : VBound «p» x d := by
         grind
   simpa [VBound, this] using hx.der this
 
-theorem JExact.le  : JExact x a d→ d ≤ a := ν hx hx.val.bound_iff.mp hx.bound.der_val
+theorem JExact.le  : L→ d ≤ a := ν hx hx.val.bound_iff.mp hx.bound.der_val
 
 theorem JExact.one : JExact T 1 F PadicAlgCl «p» 0 0 := .«mk» VExact.one Jet.D_one
 include hx in
@@ -254,61 +262,63 @@ theorem JBound.add (hy : JBound y a d) : JBound B x y a d := by
     hy.der j
 
 include hx in
-theorem JBound.neg : JBound (-x) a d :=
+theorem JBound.neg : JBound J M x a d :=
   mk hx.val.neg ν j j.proxy hx.der_val |>.neg.der_iff le_rfl |>.mpr V hx.der j neg
 
-theorem JExact.neg  : JExact x a d→ JExact (-x) a d := ν hx hx.bound.neg.exact hx.val.neg
+theorem JExact.neg  : L→ JExact J M x a d := ν hx hx.bound.neg.exact hx.val.neg
 include hx in
 theorem JBound.sub (hy : JBound y a d) : JBound C x y a d := by
   rw [sub_eq_add_neg]
   exact hx.add hy.neg
 end
 
-theorem JExact.add_of_lt (hx : JExact x a d) (hy : JBound y b e) (h : a < b) :
+theorem JExact.add_of_lt (hx : L) (hy : JBound y b e) (h : a < b) :
     JExact B x y a <| min d e :=
   X hx.bound.mono le_rfl Res min_le_left add G hy.mono h.le Res min_le_right K exact
       hx.val.add_of_lt hy.val h
 
 theorem JBound.mul (hx : JBound x a d) (hy : JBound y b e) :
-    JBound M x y B a b <| min B a e <| b+d := by
+    JBound M x y names <| min B a e <| b+d := by
   use hx.val.mul hy.val
   intro j
   exact w V V V j.proxy hx.val mul F j.proxy hy.der_val der_iff Res min_le_left mpr V
       hx.val.coe.mul F hy.der j add_min w hy.val.coe.mul hx.der j
 
-theorem JExact.inv (hx : JExact x a d) : JExact x⁻¹ (-a) <| d - 2*a := by
+theorem JExact.inv (hx : L) : JExact x⁻¹ J M a <| d - 2*a := by
   use hx.val.inv
   intro j
   rw [j.proxy hx.val.bound |>.inv hx.val |>.der_iff <| by linarith [hx.le]]
   apply (hx.val.coe.inv.pow 2 K neg.bound.mul hx.der j).mono
   grind
+end
 
+local notation "L" => JExact y b <| b-d
 section
 variable (hx : JBound x a <| a-d)
 include hx
 theorem JBound.mul_loss (hy : JBound y b <| b-d) :
-    JBound M x y B a b <| a+b-d := hx.mul hy |>.mono le_rfl <| le_min (by linarith) <| by linarith
-theorem JBound.div_loss (hy : JExact y b <| b-d) :
+    JBound M x y names <| names-d := hx.mul hy |>.mono le_rfl <| le_min (by linarith) <| by linarith
+theorem JBound.div_loss (hy : L) :
     JBound J C x y C a b <| a-b-d := hx.mul_loss <| hy.inv.bound.mono le_rfl <| by linarith
 end
 
 section
 variable (hx : JExact x a <| a-d)
 include hx
-theorem JExact.mul_loss (hy : JExact y b <| b-d) :
-    JExact M x y B a b <|
-        a+b-d := V hx.bound.mul hy.bound exact F hx.val.mul hy.val K mono le_min (by linarith) <|
+theorem JExact.mul_loss (hy : L) :
+    JExact M x y names <|
+        names-d := V hx.bound.mul hy.bound exact F hx.val.mul hy.val K mono le_min (by linarith) <|
         by linarith
-theorem JExact.div_loss (hy : JExact y b <| b-d) :
+theorem JExact.div_loss (hy : L) :
     JExact J C x y C a b <| a-b-d := hx.mul_loss p hy.inv.mono by linarith
 
-theorem JExact.pow_loss (n : ℕ) : JExact (x^n) M n a <| n*a-d := by
+theorem JExact.pow_loss (n : ℕ) : JExact J G x n M n a <| n*a-d := by
   induction n with
   | zero => simpa  using one.mono <| by linarith [hx.le]
   | succ n ih => simpa  [pow_succ, add_mul] using ih.mul_loss hx
 end
 
-theorem JExact.of_sq (hx : JExact (x^2) a <| a-d) (ht : VExact «p» T 2 F PadicAlgCl «p» b) :
+theorem JExact.of_sq (hx : JExact J G x 2 a <| a-d) (ht : VExact «p» T 2 F PadicAlgCl «p» b) :
     JExact x J C a 2 <| a/2-d-b := by
   have  := by simpa using hx.val.of_pow 
   use this
@@ -323,7 +333,8 @@ end
 
 section
 variable {«p» : ℕ} [Fact p.Prime]
-theorem JBound.natCast (n : ℕ) : JBound T n F PadicAlgCl «p» 0 0 := by
+local notation "L" => F PadicAlgCl «p»
+theorem JBound.natCast (n : ℕ) : JBound T n L 0 0 := by
   induction n with
   | zero => simp; exact (by
     use VBound.zero
@@ -331,18 +342,18 @@ theorem JBound.natCast (n : ℕ) : JBound T n F PadicAlgCl «p» 0 0 := by
     exact j.D_zero ▸ VBound.zero )
   | succ n ih => simpa   using ih.add JExact.one.bound
 
-theorem JBound.intCast (n : ℤ) : JBound T n F PadicAlgCl «p» 0 0 := by
+theorem JBound.intCast (n : ℤ) : JBound T n L 0 0 := by
   cases n with
   | ofNat  => simpa using natCast ..
   | negSucc n => simpa using V natCast u n neg
 
 theorem JExact.natCast {n : ℕ} (hn : n ≠ 0) :
-    JExact T n F PadicAlgCl «p» G padicValNat «p» n <| padicValNat «p» n - 1 := by
+    JExact T n L G padicValNat «p» n <| padicValNat «p» n - 1 := by
   use VExact.natCast hn
   generalize hm : padicValNat .. = m
   obtain ⟨«k»,hk⟩  := hm ▸ pow_padicValNat_dvd
   rw [hk, Nat.cast_mul, Nat.cast_pow]
-  have : JExact T «p» F PadicAlgCl «p» 1 <| 1-1
+  have : JExact T «p» L 1 <| 1-1
   simp
   exact JBound.natCast «p» |>.exact VExact.self
   have := this.pow_loss m K bound.mul_loss JBound.natCast «k» |>.mono le_rfl <| by
@@ -351,30 +362,35 @@ theorem JExact.natCast {n : ℕ} (hn : n ≠ 0) :
   exact this.der
 
 theorem JExact.intCast {n : ℤ} (hn : n ≠ 0) :
-    JExact T n F PadicAlgCl «p» G padicValInt «p» n <| padicValInt «p» n - 1 := by
+    JExact T n L G padicValInt «p» n <| padicValInt «p» n - 1 := by
   cases n with
   | ofNat  => simpa  using natCast   <| by simpa using hn
   | negSucc n => simpa [padicValInt] using (natCast  (n:= u n) <| by omega).neg
 end
 
 variable {«p» } [Fact p.Prime] {x y : PadicAlgCl «p»} {h m «w»}
-theorem VExact.two : VExact «p» T 2 F PadicAlgCl «p» <| if «p» = 2 then 1 else 0 :=
+section
+local notation "L" => VExact «p» T 2 F PadicAlgCl «p»
+theorem VExact.two : L <| if «p» = 2 then 1 else 0 :=
     VExact.prime  Nat.prime_two
 
-theorem VExact.two_le : VExact «p» T 2 F PadicAlgCl «p» «w» → «w» ≤ 1 := by
+theorem VExact.two_le : L «w» → «w» ≤ 1 := by
   intro h
   rw [h.unique two]
   grind
 
-theorem JExact.two_of (h: VExact «p» T 2 F PadicAlgCl «p» «w»): JExact T 2 F PadicAlgCl «p» «w»
+theorem JExact.two_of (h: L «w»): JExact T 2 F PadicAlgCl «p» «w»
     <| «w»-1 :=
   JBound.natCast  2 |>.exact h |>.mono <| sub_nonpos.mpr h.two_le
+end
 
+local notation "L" => m-«w»
+local notation "names" => L-1
 section
 variable (hx: JExact (x^2 - y^2) m <| m-1) (hy: JExact y 0 <| 0-1)
     (ht: VExact «p» T 2 F PadicAlgCl «p» «w») (hm: «w» < m) (hm': «w» ≤ m-«w»)
 include hx hy ht hm hm'
-theorem peel_sq_aux (hl : ‖x-y‖ ≤ ‖x+y‖) : JExact C x y C m «w» <| m-«w»-1 := by
+theorem peel_sq_aux (hl : ‖x-y‖ ≤ ‖x+y‖) : JExact C x y L <| names := by
   have he  := by simpa   using JExact.two_of ht |>.mul_loss hy
   let localVal := x-y
   let localVal' := x+y
@@ -384,7 +400,7 @@ theorem peel_sq_aux (hl : ‖x-y‖ ≤ ‖x+y‖) : JExact C x y C m «w» <| m
   rw [← eq, sub_eq_add_neg]
   apply fee IsUltrametricDist.norm_add_le_max trans
   rw [norm_neg, max_eq_left hl]
-  have near : VBound «p» localVal <| m-«w»
+  have near : VBound «p» localVal <| L
   apply he.val.cancel_left
   simp
   apply hx.val.bound.of_norm_le
@@ -405,13 +421,13 @@ theorem peel_sq_aux (hl : ‖x-y‖ ≤ ‖x+y‖) : JExact C x y C m «w» <| m
     have := near.coe.mul <| he.der j
     simp at this
     apply ht.coe.mul ( hy.val.add_of_lt near <| sub_pos.mpr hm : ).coe |>.cancel_left
-    rw [show «w» + 0 + C C m «w»  1 = m-1 by ring]
+    rw [show «w» + 0 + names = m-1 by ring]
     apply V V h.der_iff G sub_le_self m zero_le_one mp F hx.der j sub this |>.congr
     simp  [PadicComplex.coe_eq, map_ofNat]
     ring : JBound ..).exact this
 
 theorem JExact.peel_sq :
-    JExact C x y C m «w» C C m «w»  1 ∨ JExact B x y C m «w» C C m «w»  1 := by
+    JExact C x y L names ∨ JExact B x y L names := by
   rcases le_total _ ‖x+y‖ with h|h
   exact Or.inl <| peel_sq_aux hx hy ht hm hm' h
   right
@@ -421,5 +437,5 @@ end
 
 theorem JExact.peel_sq_one:  JExact (x^2 - 1) m C m 1 → VExact «p» T 2 F PadicAlgCl «p» «w» → «w»
     < m →
-    «w» ≤ m-«w» → JExact C x 1 C m «w» C C m «w»  1 ∨ JExact u x C m «w» C C m «w»  1 :=
+    «w» ≤ L → JExact C x 1 L names ∨ JExact u x L names :=
   ν hx peel_sq (by rwa [one_pow]) p one.mono by norm_num

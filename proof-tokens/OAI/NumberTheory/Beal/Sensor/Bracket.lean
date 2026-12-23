@@ -14,12 +14,13 @@ into the bracket estimate and analytic estimates on profiles as
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice.Mux
 open Cone Sensor OAI.NumberTheory.Transcendence.Arith MeasureTheory Profile Asymptotic
-variable {«K»} [Field «K»] [NumberField «K»] {«X»} {A : Env «X»}
+variable {«K»} [NFld «K»] {«X»} {A : Env «X»}
   {«J» D N}
 
+local notation "L" => Fin u N → ℝ
 section
 variable [Fintype «J»] [Fintype D] [Finite «X»] [Nonempty «X»] («P» : Mux «K» A «J» D N)
-def curve (h «T» : ℝ) (γ : Fin u N → ℝ) i (a : P.Piece i) : Curve N where
+def curve (h «T» : ℝ) (γ : L) i (a : P.Piece i) : Curve N where
   H := height h «T»
   «Q» := P.floorScore h «T» i
   level j := P.level h «T» receipt i j a
@@ -33,19 +34,19 @@ def baseCost h «T» b  (γ : D → Fin .. → ℝ) («μ» : Sector → Measure
 
 variable {v : FinPlace «K»} {κ}
 /-- Baseline, possibly unbounded through zoom. -/
-def baseline h «T»  (L : ScaledModel v κ) (b : L.I → ℝ)  :=
+def baseline h «T»  («L» : ScaledModel v κ) (b : FnR L.I)  :=
   Asymptotic.mk L.u ν «k» P.baseCost h «T» F b «k» 0 ν I L.lab «k» |>.«μ» I <| L.b «k»
 
 /-- The amount subtracted from (baseline plus protocol price). Per
 sensor this is proportional to the slope plus a geometrically weighted average. -/
-def correction v κ  (β : D → Fin u N → ℝ)  :=
+def correction v κ  (β : D → L)  :=
   S i P.weight i * (S j prob F P.base i j * β i j + V P.win i slope v κ)
 
 /-- Quote in a lab using a coefficient map and the seed zoom b. -/
 def bid {«F» } [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
     h δ β live 
-    (e : «K» →+* «F») (L : ScaledModel v κ) a 
-    (b : L.I → ℝ) «T»   :=
+    (e : «K» →+* «F») («L» : ScaledModel v κ) a 
+    (b : FnR L.I) «T»   :=
   Asymptotic.mk L.u ν i (P.rig e h «T» live <| b i).bid a V L.lab i toPriceAt
     <| PowerPrice.wt (P.score h «T» δ β) <| L.b i
 end
@@ -55,7 +56,7 @@ structure Schedule («P» : Mux «K» A «J» D N) (v : FinPlace «K») (κ : �
   h : ℝ
   pos : OVal h
   δ : D → ℝ
-  β : D → Fin u N → ℝ
+  β : D → L
 
 namespace Schedule
 variable {«P» : Mux «K» A «J» D N} {v κ} («S» : Schedule «P» v κ)
@@ -84,13 +85,13 @@ structure OK  where
     (S.curve «T» i a).«cap» r ≤ X S.port «T» i line j r
 
 def slotErr lower i j   :=
-  (P.win i).cut.J.mass * ∫ r, |S.depth «T» lower i j r - S.target i j r| ∂logHaar
+  V P.win i cut.J.mass * ∫ r, |S.depth «T» lower i j r - S.target i j r| ∂logHaar
 
 variable [Fintype D] [Fintype «J»]
 def error lower   := ∑ _s : «J», S i S j S.slotErr «T» lower i j
 
 /-- A concrete sensor realization. -/
-structure Run (L : ScaledModel v κ) where
+structure Run («L» : ScaledModel v κ) where
   ok : S.OK «T»
   live : Bool
   b : L.I → ℝ
@@ -104,14 +105,14 @@ structure Run (L : ScaledModel v κ) where
   av «k» i t : V L.lab «k» av W z «k» i t = Real.exp (-(P.score S.h «T» S.δ S.β i t / L.b «k»))
 attribute [instance] Run.field Run.charZero Run.isAlgClosed
 namespace Run
-variable {«S» «T» L} («R» : S.Run «T» L)
+variable {«S» «T» «L»} («R» : S.Run «T» «L»)
   [Finite «X»] [Nonempty «X»]
 
 def raw  :=
   Asymptotic.mk L.u ν «k» (P.rig R.e S.h «T» R.live <| R.b «k»).cost V L.lab «k» toPriceAt R.σ
       <| R.z «k»
 
-def protocol  := if R.live then P.cost L S.δ else 0
+def protocol  := if R.live then P.cost «L» S.δ else 0
 
 /-- Like the baseline, but with actual rather than nominal residual. -/
 def backing  :=

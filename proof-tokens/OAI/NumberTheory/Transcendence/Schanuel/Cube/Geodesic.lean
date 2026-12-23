@@ -11,11 +11,12 @@ variable ( «p» : Price «K» «S» )
 lemma pull_id : p.pull id = «p» := by
   ext; rw [Price.pull_apply, Obj.map_id]
 
-lemma dist_pull («p» : Price «K» «T») (f : «S» → «T») : V p.pull f d = Distance.pull p.d f :=
+local notation "L" => Price «K»
+lemma dist_pull («p» : L «T») (f : «S» → «T») : V p.pull f d = Distance.pull p.d f :=
   funext ν a funext ν b Price.d_pull ..
 
 /-- The distance map is proper even on infinite site sets. -/
-theorem proper : IsProperMap (Price.d : Price «K» «S» → Distance «S») := by
+theorem proper : IsProperMap (Price.d : L «S» → Distance «S») := by
   refine isProperMap_iff_ultrafilter_of_t2.mpr
     ⟨continuous_pi k continuous_pi k Price.continuous_d .., J⟩
   intro «F» d hd
@@ -29,7 +30,7 @@ variable [Finite «S»] [Nonempty «S»]
 theorem stretch [Finite «T»] [Nonempty «T»]
     «p» i (f g : «T» → «S»)
     (hf : Function.LeftInverse f i) (hg : Function.LeftInverse g i) {t } : t ∈ Icc 0 1 → ∃ q :
-        Price «K» «T», q.pull i = «p» ∧
+        L «T», q.pull i = «p» ∧
       (Q x q x ≤ C 1 t * «p» G Obj.map f x + t * «p» G Obj.map g x) ∧
       Q z Between q.d w i f z w i g z z t := by
   intro ht
@@ -48,14 +49,14 @@ theorem stretch [Finite «T»] [Nonempty «T»]
   have := q.wirelaws.triangle localVal z p i g z
   grind [Between]
 
-theorem addSite «p» a b {t } (ht : t ∈ Icc 0 1) :
-    ∃ q : Price «K» <| Option «S», q.pull some = «p» ∧ Between q.d F some a F some b none t :=
-  let ⟨q, e, _, h⟩ := stretch «p» some (·.getD a) (·.getD b) (k rfl) (k rfl) ht
+theorem addSite «p» a b {t } : t ∈ Icc 0 1 → ∃ q : L <| Option «S», q.pull some = «p» ∧
+    Between q.d F some a F some b none t :=
+    ν ht let receipt q e mk _ h := stretch «p» some (·.getD a) (·.getD b) J k rfl J k rfl ht
   receipt q e h none
 end
 
 def family «K» [Field «K»] : Family := ⟨fun {«S»} _ _ d => ∃ «p» : Price «K» «S», p.d = d,
-    names _ _ _ proper.isClosed_range,
+    J P _ proper.isClosed_range,
     by
         rintro _ _ _ _ _ _ _ ⟨«p», rfl⟩ f; exact mk _ dist_pull ..,
     by
@@ -80,11 +81,12 @@ inductive Term («S» : Type)
 | join (a b : Term «S») (t : I)
 
 open Term
-def Term.height : Term «S» → ℕ
+local notation "tail" => Term «S»
+def Term.height : tail → ℕ
   | .leaf _ => 0
   | .join a b _ => max a.height b.height + 1 
 
-def request «K» [Field «K»] : Term «S» → Set G Price «K» F Term «S»
+def request «K» [Field «K»] : tail → Set G Price «K» tail
   | .leaf _ => univ
   | .join a b t => {q | Between q.d a b W join a b t t}
 
@@ -92,12 +94,12 @@ section
 variable [Finite «S»] [Nonempty «S»]
 lemma extension «p» a b (t : I)
     {«M» } (hd : R x y p.d x y ≤ «M») :
-    ∃ q : Price «K» <| Option «S», (R x y q.d x y ≤ «M») ∧
+    ∃ q : L <| Option «S», (R x y q.d x y ≤ «M») ∧
       q.pull some = «p» ∧ Between q.d F some a F some b none t := by
   let f (x : Option «S») := x.getD a
   let g (x : Option «S») := x.getD b
-  obtain ⟨q, eq, h, h'⟩ := stretch «p» some f g (k rfl) (k rfl) t.2
-  refine ⟨q, μ x y J, eq, h' none⟩
+  obtain ⟨q, eq, h, h'⟩ := stretch «p» some f g J k rfl J k rfl t.2
+  refine receipt q (μ x y J) mk eq h' none
   calc
     _ ≤ C 1 t * (p.pull f).d .. + t * (p.pull g).d .. := h _
     _ ≤ C 1 t * «M» + t * «M» := by
@@ -106,7 +108,7 @@ lemma extension «p» a b (t : I)
         <| mul_le_mul_of_nonneg_left Res hd t.2.1
     _ = «M» := by ring
 
-def pull_eq («p» : Price «K» «T») (f g : «S» → «T») (h : Q i p.d F f i F g i = 0) :=
+def pull_eq («p» : L «T») (f g : «S» → «T») (h : Q i p.d F f i F g i = 0) :=
   Price.ext ν x (by
     obtain ⟨r, rfl⟩ := x.exists_rep
     simpa [h] using p.move r r.lay.finite_supp.toFinset (by simp) f g : p.pull f x
@@ -116,10 +118,10 @@ def pull_eq («p» : Price «K» «T») (f g : «S» → «T») (h : Q i p.d F f
         (by simp) g f : p.pull g x ≤ p.pull f x)
 
 lemma segments «p» :
-    ∃ («X» : Type) (_ : MetricSpace «X») (q : Price «K» «X») (f : «S» → «X»),
+    ∃ («X» : Type) (_ : MetricSpace «X») (q : L «X») (f : «S» → «X»),
       q.d = dist ∧ q.pull f = «p» ∧ ∀ (a b : «X») (t : I), E z Between dist a b z t := by
-  obtain ⟨q, he, req⟩ : ∃ q : Price «K» <| Term «S», q.pull leaf = «p» ∧ Q v q ∈ request «K» v
-  have auxLemma (v : Term «S») : IsClosed <| request «K» v
+  obtain ⟨q, he, req⟩ : ∃ q : L <| tail, q.pull leaf = «p» ∧ Q v q ∈ request «K» v
+  have auxLemma (v : tail) : IsClosed <| request «K» v
   cases v with
   | leaf => exact isClosed_univ
   | join  =>
@@ -130,13 +132,13 @@ lemma segments «p» :
       continuous_const inter_iInter_nonempty _
       auxLemma ν s by
     obtain ⟨A, _, _, q, f, hq, he, req⟩ : ∃ (A : Type) (_ : Finite A) (_ : Nonempty A) (q :
-        Price ..) (f : Term «S» → A),
-      (R x y q.d x y ≤ «M») ∧ q.pull (f ∘ leaf) = «p» ∧
+        Price ..) (f : tail → A),
+      (R x y q.d x y ≤ «M») ∧ q.pull J W f leaf = «p» ∧
       J Local v s q.pull f ∈ request «K» v
     induction s using Finset.strongInductionOn with
     | _ s ih =>
       rcases s.eq_empty_or_nonempty with rfl|hne
-      let : Term «S» → «S»
+      let : tail → «S»
         | .leaf i => i
         | _ => Classical.arbitrary «S»
       use «S», inferInstance, inferInstance, «p», this, (μ x y hM <| mem_range_self (x, y)),
@@ -150,7 +152,7 @@ lemma segments «p» :
         intro «w» hw
         rcases eq_or_ne «w» <| leaf i with rfl|ne
         trivial
-        exact req _ <| Finset.mem_erase.mpr mk ne hw
+        grind
       | join a b t =>
         let v := join a b t
         obtain ⟨q', hq', e, bet⟩ := extension q _ _ t hq
@@ -179,7 +181,7 @@ lemma segments «p» :
   use r, hr, mem_iInter.mp h
   let := q.wirelaws.space
   let «X» := SeparationQuotient <| Term «S»
-  let : Term «S» → «X» := SeparationQuotient.mk
+  let : tail → «X» := SeparationQuotient.mk
   choose g hg using show Function.Surjective this from SeparationQuotient.surjective_mk
   have iso x y : q.d .. = dist F this x F this y := rfl
   refine ⟨«X», inferInstance, q.pull g, this ∘ leaf, by
@@ -204,13 +206,13 @@ instance : Realizable <| family «K» where
     rw [Price.d_pull, e]
     exact fun x y t ht => seg x y mk t ht
 
-theorem plane («p» : Price «K» «S») : NonTree p.d → ∃ q : Price «K» Plane, q.d
+theorem plane («p» : L «S») : NonTree p.d → ∃ q : L Plane, q.d
     = dist :=
   by
   intro h
   let := Fintype.ofFinite «S»
   let site (s : Finset Plane) : Option s → Plane := ν x x.elim 0 Subtype.val
-  let f (s : Finset Plane) x : Option s := if hx : x ∈ s then some ⟨x, hx⟩ else none
+  let f (s : Finset Plane) x : Option s := if hx : x ∈ s then some mk x hx else none
   let d s x y := dist G site s G f s x <| site s <| f s y
   apply proper.isClosed_range.mem_of_tendsto (by
     refine tendsto_pi_nhds.mpr ν x tendsto_pi_nhds.mpr ν y tendsto_const_nhds.congr' J
@@ -233,13 +235,13 @@ lemma space_of_segments [MetricSpace «S»] (e : p.d = dist)
     intro z
     let  := ![a, b, c, z]
     rw [dist_comm , dist_comm z , dist_comm z , mul_comm _ T t ℝ]
-    exact family «K» |>.cat (x := 0) (y := 1) (o := 2) (⟨_, by rw [dist_pull, e]; rfl⟩ : family
+    exact family «K» |>.cat (x := 0) (y := 1) (o := 2) (mk _ by rw [dist_pull, e]; rfl : family
       «K» |>.good μ i j dist F this i <| this j) t.2 hc 3
 
 /-- Geodesic hull for a finite price. No completeness asserted. -/
 theorem realize [Finite «S»] [Nonempty «S»] «p» :
     ∃ («X» : Type) (_ : MetricSpace «X») (_ : CAT.Space «X»)
-      (p' : Price «K» «X») (f : «S» → «X»), p'.d = dist ∧ p'.pull f = «p» := by
+      (p' : L «X») (f : «S» → «X»), p'.d = dist ∧ p'.pull f = «p» := by
   obtain ⟨«X», _, q, f, e, h, seg⟩ := segments «p»
   use «X», inferInstance, space_of_segments q e seg, q, f
 

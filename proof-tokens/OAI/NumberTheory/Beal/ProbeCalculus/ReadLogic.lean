@@ -33,27 +33,29 @@ def Read (L : Series «u») {«X» } (A : Each Env «X»)
 
 variable [Each Finite «X»] [Each Nonempty «X»]
   {«R» «S» : Read L A} {«p» q : ProbeRequest L «X»} {x}
-def World.Sees «W»  («R» : Read L A) x   := «R».1 «W» x
+local notation "L" => Read «L» A
+def World.Sees «W»  («R» : L) x   := «R».1 «W» x
 
 namespace Read
-def «mk» (A : Each Env «X»)  : ProbeRequest L «X»→ Read L A := ν «p» receipt _ «p» rfl
+def «mk» (A : Each Env «X»)  : ProbeRequest «L» «X»→ Read «L» A := ν «p» receipt _ «p» rfl
 variable («R» )
 def rep := «R».2.choose
 @[simp] theorem mk_rep : «mk» A R.rep = «R» := Subtype.ext «R».2.choose_spec
 @[elab_as_elim, cases_eliminator] theorem ind {«M» : Read .. → Prop}
-    («R» : Read L A) («mk» : Q «p» «M» <| «mk» A «p») : «M» «R» := by
+    («R» : L) («mk» : Q «p» «M» <| «mk» A «p») : «M» «R» := by
   rw [← mk_rep «R»]
   grind
 end Read
 
+local notation "receipt" => W.Assigns A x
 @[simp] theorem World.sees_mk :
-    W.Sees G Read.mk A «p» x ↔ W.Assigns A x ∧ W.Supplies p.P μ i «w» p.f i <| x i «w» := Iff.rfl
-theorem World.Sees.assigns : W.Sees «R» x → W.Assigns A x := by
+    W.Sees G Read.mk A «p» x ↔ receipt ∧ W.Supplies p.P μ i «w» p.f i <| x i «w» := Iff.rfl
+theorem World.Sees.assigns : W.Sees «R» x → receipt := by
   
   cases «R»
   simp_all
 
-theorem Read.ext (h : ∀ («W» : World L) x, W.Assigns A x →
+theorem Read.ext (h : ∀ («W» : World «L») x, W.Assigns A x →
     (W.Sees «R» x ↔ W.Sees «S» x)) : «R» = «S» := by
   apply Subtype.ext
   funext «W» x
@@ -70,11 +72,11 @@ theorem World.sees_join_rep :
     W.Sees G Read.mk A F R.rep.join S.rep x ↔ W.Sees «R» x ∧ W.Sees «S» x := by
   rw [sees_join, Read.mk_rep, Read.mk_rep]
 
-theorem World.sees_empty : W.Sees G Read.mk A Res ProbeRequest.empty x ↔ W.Assigns A x := by
+theorem World.sees_empty : W.Sees G Read.mk A Res ProbeRequest.empty x ↔ receipt := by
   rw [sees_mk, and_iff_left <| supplies_const ..]
 
 namespace Read
-instance : SemilatticeSup <| Read L A where
+instance : SemilatticeSup <| L where
   le «R» «S» := ∀ «W» (x : W.Val «X»), W.Sees «S» x → W.Sees «R» x
   le_refl _ _ _ := id
   le_trans _ _ _ h «k» «W» x hx := h «W» x <| «k» «W» x hx
@@ -85,18 +87,18 @@ instance : SemilatticeSup <| Read L A where
   sup_le _ _ _ h «k» «W» x hx := World.sees_join_rep.mpr mk W h «W» x hx «k» «W» x hx
 end Read
 
-instance : OrderBot <| Read L A where
+instance : OrderBot <| L where
   bot := Read.mk ..
   bot_le _ _ _ hx := World.sees_empty.mpr hx.assigns
 
-theorem Read.le_iff : «R» ≤ «S» ↔ ∀ («W» : World L) x, W.Sees «S» x → W.Sees «R» x := Iff.rfl
+theorem Read.le_iff : «R» ≤ «S» ↔ ∀ («W» : World «L») x, W.Sees «S» x → W.Sees «R» x := Iff.rfl
 
 namespace World
 theorem Sees.mono  : W.Sees «S» x→ «R» ≤ «S»→ W.Sees «R» x := by tauto
-@[simp] theorem sees_bot : W.Sees (⊥ : Read L A) x ↔ W.Assigns A x := sees_empty
+@[simp] theorem sees_bot : W.Sees (⊥ : L) x ↔ receipt := sees_empty
 @[simp] theorem sees_sup : W.Sees («R» ⊔ «S») x ↔ W.Sees «R» x ∧ W.Sees «S» x := sees_join_rep
-theorem sees_finset_sup {κ } {d : Finset κ} {«R» : κ → Read L A} :
-    W.Sees F d.sup «R» x ↔ W.Assigns A x ∧ J Local j d W.Sees F «R» j x := by
+theorem sees_finset_sup {κ } {d : Finset κ} {«R» : κ → L} :
+    W.Sees F d.sup «R» x ↔ receipt ∧ J Local j d W.Sees F «R» j x := by
   classical
   induction d using Finset.induction with
   | empty => simp
@@ -104,7 +106,7 @@ theorem sees_finset_sup {κ } {d : Finset κ} {«R» : κ → Read L A} :
     simpa  [Finset.sup_insert,sees_sup,ih,Finset.forall_mem_insert] using and_left_comm
 end World
 
-theorem Read.mk_empty : «mk» A G ProbeRequest.empty L «X» = ⊥ := rfl
+theorem Read.mk_empty : «mk» A G ProbeRequest.empty «L» «X» = ⊥ := rfl
 theorem Read.mk_join : «mk» A F p.join q = «mk» A «p» ⊔ «mk» A q :=
   ext k cap World.sees_join.trans World.sees_sup.symm
 end
@@ -113,13 +115,14 @@ end
 
 section
 variable (Γ ) («p» : ProbeRequest ..) (x : Q i D i → «X» i)
+local notation "L" => μ i z p.f i <| x i z
 /-- Request a ticket. -/
 abbrev Ctx.request :=
-  Γ.att p.P μ i z p.f i <| x i z
+  Γ.att p.P L
 abbrev Ctx.charge :=
-  Γ.inc p.P μ i z p.f i <| x i z
+  Γ.inc p.P L
 abbrev Ctx.Fills :=
-  Γ.Supplies p.P μ i z p.f i <| x i z
+  Γ.Supplies p.P L
 end
 
 variable {«p» q : ProbeRequest L «X»}
@@ -129,12 +132,13 @@ theorem Ctx.request_ext (Γ : Ctx ..) («p» : ProbeRequest L «X») (x : J Q i 
 variable [Each Finite «X»] [Each Nonempty «X»]
   {«R» «S» «T» R' S' : Read L A} {d e : Asymptotic «u»}
   {x : Q i D i → «X» i}
+local notation "L" => Read «L» A
 /-- Evaluation. Canonical only on assignments. -/
-def Ctx.eval (Γ : Ctx L D) («R» : Read L A) x   := Γ.charge R.rep x
+def Ctx.eval (Γ : Ctx «L» D) («R» : L) x   := Γ.charge R.rep x
 theorem Read.mk_le_iff :
     «mk» A «p» ≤ «mk» A q ↔
       ∀ D [Each Finite D] [Each Nonempty D]
-        (Γ : Ctx L D) x, Γ.Assigns A x →
+        (Γ : Ctx «L» D) x, Γ.Assigns A x →
         Γ.Fills q x → Γ.Fills «p» x := by
   constructor
   intro h D _ _ Γ x hx hq
@@ -145,13 +149,14 @@ theorem Read.mk_le_iff :
 
 omit [Each Finite «X»] [Each Nonempty «X»] in
 theorem Ctx.charge_le_add : Γ.Assigns A x → (∀ D [Each Finite D] [Each Nonempty D]
-      (Γ : Ctx L D) x, Γ.Assigns A x →
+      (Γ : Ctx «L» D) x, Γ.Assigns A x →
       Γ.Fills q x → Γ.charge «p» x ≤ d) → Γ.charge «p» x ≤ Γ.charge q x + d := by
   intro hx h
   apply le_trans _ <| add_le_add le_rfl <| h _ _ _ F hx.ext Res Γ.request_ext <| Γ.supplies_att ..
   rw [inc_swap _ _ _ _ μ i z p.f ..]
   exact le_add_of_nonneg_right <| inc_nonneg _ _ _
 
+local notation "u" => «R» ≤ «S»
 namespace Ctx
 variable (hx : Γ.Assigns A x)
 include hx in
@@ -167,12 +172,12 @@ theorem eval_mk «p» :
   le_antisymm G charge_mono hx V Read.mk_rep _ le <| charge_mono hx V Read.mk_rep _ ge
 
 include hx in
-theorem eval_mono (h : «R» ≤ «S») : Γ.eval «R» x ≤ Γ.eval «S» x :=
+theorem eval_mono (h : u) : Γ.eval «R» x ≤ Γ.eval «S» x :=
   by
   apply charge_mono hx
   simpa
 include hx in
-theorem eval_bot : Γ.eval (⊥ : Read L A) x = 0 := by
+theorem eval_bot : Γ.eval (⊥ : L) x = 0 := by
   rw [← Read.mk_empty, eval_mk hx]
   exact fee supplies_const inc
 
@@ -186,57 +191,57 @@ theorem eval_mk_sup «p» «S» :
   exact inc_prod ..
 end Ctx
 
-theorem Ctx.eval_sup (hx : Γ.Assigns A x) («R» «S» : Read L A) :
+theorem Ctx.eval_sup (hx : Γ.Assigns A x) («R» «S» : L) :
     Γ.eval («R» ⊔ «S») x =
       Γ.eval «R» x + X Γ.request R.rep x eval «S» μ i z x i z.1 := by
   simpa [eval] using eval_mk_sup hx R.rep «S»
 
 open OAI.NumberTheory.Beal.ProbeCalculus.Ctx in
 theorem Read.le_of_eval (h : ∀ D
-    [Each Finite D] [Each Nonempty D] (Γ : Ctx L D) x, Γ.Assigns A x →
+    [Each Finite D] [Each Nonempty D] (Γ : Ctx «L» D) x, Γ.Assigns A x →
     Γ.eval «S» x = 0 → Γ.eval «R» x ≤ 0) :
-    «R» ≤ «S» := by
+    u := by
   rw [← mk_rep «R», ← mk_rep «S», mk_le_iff]
   intro D _ _ Γ x hx «k» D' _ _ Δ f e
   exact le_antisymm (P h _ F hx.ext e V k.ext e inc) <| P inc_nonneg _
 
-theorem Ctx.Iso.eval {f } (h : Γ.Iso Δ f) («R» : Read L A) x :
+theorem Ctx.Iso.eval {f } (h : Γ.Iso Δ f) («R» : L) x :
     Δ.eval «R» (μ i z x i <| f i z) = Γ.eval «R» x := h.inc R.rep.P μ i z R.rep.f ..
 
 /-! ### Cost and upper bounds -/
 
 namespace Ctx
 /-- The base context: the letter tapped at zero. -/
-@[simps] def base (L : Series «u») (A : Each Env «X») : Ctx L «X» where
+@[simps] def base («L» : Series «u») (A : Each Env «X») : Ctx «L» «X» where
   A
   b i := Body.tap _ 0 id
   sep := Eventually.of_forall k Body.sep_tap _
 
-variable (L : Series «u») (A : Each Env «X»)
-theorem price_base : X base L A price = 0 := by
+variable («L» : Series «u») (A : Each Env «X»)
+theorem price_base : X base «L» A price = 0 := by
   simp [price, Costs.cost_tap_zero, Asymptotic.mk_const]
 
-theorem assigns_base : base L A |>.Assigns A k id :=
+theorem assigns_base : base «L» A |>.Assigns A k id :=
   ⟨Eventually.of_forall k Env.local_id,
     at_body <|  by simp⟩
 end Ctx
 
 namespace Read
-def cost («R» : Read L A)  := Ctx.base L A |>.eval «R» k id
+def cost («R» : L)  := Ctx.base «L» A |>.eval «R» k id
 section
 variable («R» «S» d )
 def UB :=
   ∀ ⦃D ⦄ [Each Finite D] [Each Nonempty D]
-    ⦃Γ : Ctx L D⦄ ⦃x ⦄,
+    ⦃Γ : Ctx «L» D⦄ ⦃x ⦄,
     Γ.Assigns A x → Γ.eval «R» x ≤ Γ.eval «S» x + d
 
 def Bound := Q «T» («R» ⊔ «T»).cost ≤ («S» ⊔ «T»).cost + d
 end
-@[simp] theorem cost_bot : (⊥ : Read L A).cost = 0 := Ctx.eval_bot <| Ctx.assigns_base ..
-theorem cost_mono : «R» ≤ «S» → R.cost ≤ S.cost := Ctx.eval_mono <| Ctx.assigns_base ..
+@[simp] theorem cost_bot : (⊥ : L).cost = 0 := Ctx.eval_bot <| Ctx.assigns_base ..
+theorem cost_mono : u → R.cost ≤ S.cost := Ctx.eval_mono <| Ctx.assigns_base ..
 open OAI.NumberTheory.Beal.ProbeCalculus.Ctx in
-theorem cost_nonneg («R» : Read L A) : Z R.cost := P inc_nonneg _
-theorem le_iff_ub_zero : «R» ≤ «S» ↔ R.UB «S» 0 :=
+theorem cost_nonneg («R» : L) : Z R.cost := P inc_nonneg _
+theorem le_iff_ub_zero : u ↔ R.UB «S» 0 :=
   by
   constructor
   intro h _ _ _ _ _ hx
@@ -244,7 +249,7 @@ theorem le_iff_ub_zero : «R» ≤ «S» ↔ R.UB «S» 0 :=
   exact ν h le_of_eval fun _ _ _ _ _ hx «k» => by simpa  [«k»] using h hx
 
 theorem UB.cost  : R.UB «S» d→ R.cost ≤ S.cost + d := ν h h <| Ctx.assigns_base ..
-theorem ub_refl («R» : Read L A) : R.UB «R» 0 := le_iff_ub_zero.mp le_rfl
+theorem ub_refl («R» : L) : R.UB «R» 0 := le_iff_ub_zero.mp le_rfl
 section
 variable (h : R.UB «S» d)
 include h
@@ -277,7 +282,7 @@ theorem ub_of_approx (h : J OVal ε  R.UB «S» B d G Asymptotic.const «u» ε)
   rw [add_assoc]
   tauto
 
-theorem ub_finset_sup {κ } {d : Finset κ} {«R» «S» : κ → Read L A} {e }
+theorem ub_finset_sup {κ } {d : Finset κ} {«R» «S» : κ → L} {e }
     (h : J Local j d V «R» j UB F «S» j <| e j) : d.sup «R» |>.UB F d.sup «S» <| d.sum e := by
   classical
   induction d using Finset.induction with
@@ -287,11 +292,11 @@ theorem ub_finset_sup {κ } {d : Finset κ} {«R» «S» : κ → Read L A} {e }
     exact (h j <| by simp).sup <| ih μ «k» hk by
       grind
 
-theorem UB.bound  : R.UB «S» d→ R.Bound «S» d := ν h (h.sup_right · |>.cost)
+theorem UB.bound  : R.UB «S» d→ R.Bound «S» d := ν h J V h.sup_right cost
 theorem Bound.cost : R.Bound «S» d → R.cost ≤ S.cost + d := by
   intro h
   simpa using h ⊥
-theorem bound_zero  : «R» ≤ «S»→ R.Bound «S» 0 := ν h le_iff_ub_zero.mp h |>.bound
+theorem bound_zero  : u→ R.Bound «S» 0 := ν h le_iff_ub_zero.mp h |>.bound
 
 section
 variable (h : R.Bound «S» d)
@@ -316,7 +321,7 @@ theorem Bound.sup_left «T» : «T» ⊔ «R» |>.Bound («T» ⊔ «S») d := b
   exact h.sup_right «T»
 end
 
-theorem bound_finset_sup {κ } {d : Finset κ} {«R» «S» : κ → Read L A} {e }
+theorem bound_finset_sup {κ } {d : Finset κ} {«R» «S» : κ → L} {e }
     (h : J Local j d V «R» j Bound F «S» j <| e j) : d.sup «R» |>.Bound F d.sup «S» <| d.sum e := by
   classical
   induction d using Finset.induction with
@@ -342,16 +347,17 @@ theorem Ctx.Assigns.typed {x } (hx : Γ.Assigns A x)
     {f : Q i «X» i → Y i} (hf : tail i «u» V A i Typed I <| f i) :
     Γ.Typed I μ i z f i <| x i z := by filter_upwards [hx.1,hf] with i hi ki using ki.comp hi
 
-abbrev ProbeRequest.comap  : ProbeRequest L «X»→ ( Q i Y i → «X» i) → ProbeRequest L Y :=
+abbrev ProbeRequest.comap  : ProbeRequest «L» «X»→ ( J Q i Y «X» i) → ProbeRequest «L» Y :=
   μ «p» f .«mk» _ p.P μ i y p.f i <| f i y
 
 variable [Each Finite Y] [Each Nonempty Y]
-def Read.comap («R» : Read L A) f   := «mk» «B» <| R.rep.comap f
+def Read.comap («R» : L) f   := «mk» «B» <| R.rep.comap f
 
+local notation "names" => Read «L» «B»
 namespace World
 variable {x : W.Val «X»}
-theorem sees_comap {f } (hf : tail i «u» V A i «Local» F «B» i <| f i) {«T» : Read L «B»} :
-    W.Sees (T.comap f : Read L A) x ↔
+theorem sees_comap {f } (hf : tail i «u» V A i «Local» F «B» i <| f i) {«T» : names} :
+    W.Sees (T.comap f : L) x ↔
       W.Assigns A x ∧ W.Sees «T» μ i «w» f i <| x i «w» := by
   apply and_congr_right
   intro hx
@@ -359,8 +365,8 @@ theorem sees_comap {f } (hf : tail i «u» V A i «Local» F «B» i <| f i) {«
   rw [sees_mk, and_iff_right <| hx.map hf]
 end World
 
-theorem Ctx.eval_comap (hx : Γ.Assigns A x) («S» : Read L «B») f :
-    Γ.eval (S.comap f : Read L A) x = Γ.eval «S» μ i z f i <| x i z :=
+theorem Ctx.eval_comap (hx : Γ.Assigns A x) («S» : names) f :
+    Γ.eval (S.comap f : L) x = Γ.eval «S» μ i z f i <| x i z :=
   eval_mk hx _
 
 namespace Read
@@ -369,44 +375,44 @@ section
 variable {f : Q i Y i → «X» i}
     (hf : tail i «u» V «B» i «Local» F A i F f i)
 include hf
-theorem comap_mk «p» : («mk» A «p» |>.comap f : Read L «B») = «mk» «B» F p.comap f := by
+theorem comap_mk «p» : («mk» A «p» |>.comap f : names) = «mk» «B» F p.comap f := by
   apply ext
   intro «W» x hx
   simp  [sees_comap hf,  hx.map hf]
 
-theorem comap_bot : ((⊥ : Read L A).comap f : Read L «B») = ⊥ := by
+theorem comap_bot : ((⊥ : L).comap f : names) = ⊥ := by
   apply ext
   intro «W» x hx
   simp [sees_comap hf,  hx.map hf]
 
-theorem comap_sup («R» «S»: Read L A): («R» ⊔ «S» |>.comap f: Read L «B»)
+theorem comap_sup («R» «S»: L): («R» ⊔ «S» |>.comap f: names)
     = R.comap f ⊔ S.comap f:= by
   apply ext
   intro «W» x hx
   simp [sees_comap hf, hx]
 
 theorem comap_comap [Each Finite «Z»] [Each Nonempty «Z»]
-    {g } (hg : tail i «u» V «C» i «Local» F «B» i <| g i) («R» : Read L A) :
-    ((R.comap f : Read L «B»).comap g : Read L «C») = R.comap μ i z f i <| g i z := by
+    {g } (hg : tail i «u» V «C» i «Local» F «B» i <| g i) («R» : L) :
+    ((R.comap f : names).comap g : Read «L» «C») = R.comap μ i z f i <| g i z := by
   apply ext
   intro «W» x hx
   simp [sees_comap hg, sees_comap hf, sees_comap (by
     filter_upwards [hf,hg] with i hi ki using hi.comp ki : tail i «u» V «C» i «Local» _ ν z f ..),
        hx.map hg]
 
-theorem comap_mono : «R» ≤ «S» → (R.comap f : Read L «B») ≤ S.comap f := by
+theorem comap_mono : u → (R.comap f : names) ≤ S.comap f := by
   intro h
   apply sup_eq_right.mp
   rw [← comap_sup hf, sup_eq_right.mpr h]
-theorem UB.comap : R.UB «S» d → (R.comap f : Read L «B»).UB F S.comap f d := by
+theorem UB.comap : R.UB «S» d → (R.comap f : names).UB F S.comap f d := by
   intro h D _ _ Γ x hx
   rw [Ctx.eval_comap hx, Ctx.eval_comap hx]
   exact h <| hx.map hf
 end
 
 theorem cost_comap {f: Q i Y i ≃ «X» i} (hf: tail i «u» V «B» i IsIso F A i <| f i)
-    («R»: Read L A) :
-    (R.comap (f ·) : Read L «B»).cost = R.cost := by
+    («R»: L) :
+    (R.comap (f ·) : names).cost = R.cost := by
   rw [cost, Ctx.eval_comap <| Ctx.assigns_base ..]
   exact (by
     use hf, Eventually.of_forall ν i J

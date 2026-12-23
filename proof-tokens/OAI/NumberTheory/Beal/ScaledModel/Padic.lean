@@ -5,7 +5,7 @@ import OAI.NumberTheory.Transcendence.Arith.Place.FixedEmbedding
 noncomputable section
 open NumberField OAI.NumberTheory.Transcendence.Arith Filter
 namespace OAI.NumberTheory.Beal.ScaledModel
-variable {«K» : Type} [Field «K»] [NumberField «K»] {v : FinPlace «K»}
+variable {«K» : Type} [NFld «K»] {v : FinPlace «K»}
 namespace CPLift
 variable {«p» : ℕ} [Fact p.Prime] {«F» : Type}
 section
@@ -45,7 +45,7 @@ lemma algCl : ∃ f : PadicAlgCl «p» →+* «F», (Q x ‖f x‖ = ‖x‖) �
     rw [hgi, hj.norm_map_of_map_zero <| map_zero _, hi.norm_map_of_map_zero <| map_zero _]
   let := this.toAlgebra
   let : PadicAlgCl «p» →ₐ[«E»] «F» := IsAlgClosed.lift
-  refine ⟨this.toRingHom, ν x J, ν x J⟩
+  refine receipt this.toRingHom (ν x J) ν x J
   change NumberField.place this.toRingHom x = spectralNorm ..
   apply spectralNorm_unique_field_norm_ext ..
   intro y
@@ -80,26 +80,26 @@ variable {r } {x y x' y' z : «F»} (hx : ‖x - x'‖ ≤ r) (hy : ‖y - y'‖
 include hx hy
 def add_error (hz: ‖x + y - z‖ ≤ r):= show z - B x' y' = -C B x y z
     + B C x x' C y y'
-        by abel ▸ norm_add_le_max .. K trans max_le (norm_neg _ |>.le.trans hz) <|
+        by abel ▸ norm_add_le_max .. K trans max_le F V norm_neg _ le.trans hz <|
         norm_add_le_max .. K trans by simp_all
 
 lemma mul_error (hz : ‖x * y - z‖ ≤ r) (hx' : ‖x'‖ ≤ 1) (hy' : ‖y‖ ≤ 1) : ‖z - x' * y'‖ ≤ r := by
   rw [show z - x' * y' = -C M x y z + B M C x x' y M x' C y y' by ring]
-  refine norm_add_le_max .. K trans max_le (norm_neg _ |>.le.trans hz)
+  refine norm_add_le_max .. K trans max_le F V norm_neg _ le.trans hz
     <| norm_add_le_max .. K trans max_le J J <;> rw [norm_mul]
-  exact mul_le_of_le_one_right F norm_nonneg _ hy' |>.trans hx
-  exact mul_le_of_le_one_left F norm_nonneg _ hx' |>.trans hy
+  exact mul_le_of_le_one_right eK norm_nonneg hy' |>.trans hx
+  exact mul_le_of_le_one_left eK norm_nonneg hx' |>.trans hy
 end
 
 lemma approx {A : Type} [Field A] (g : A →+* «F») (hg : DenseRange g) {ε } (he : OVal ε) x :
     E y ‖x - g y‖ ≤ ε ∧ ‖g y‖ = ‖x‖ ∧ Q z x = g z → y = z := by
   by_cases hx : x ∈ Set.range g
   obtain ⟨y, rfl⟩ := hx
-  exact ⟨y, by simpa using he.le, rfl, μ _ h g.injective h⟩
+  exact receipt y (by simpa using he.le) mk rfl μ _ h g.injective h
   obtain ⟨y, hy⟩ := hg.exists_dist_lt x <| lt_min he (norm_pos_iff.mpr <| by
-    rintro rfl; exact hx ⟨0, map_zero _⟩ : OVal ‖x‖)
+    rintro rfl; exact hx mk 0 map_zero _ : OVal ‖x‖)
   rw [dist_eq_norm, lt_min_iff] at hy
-  refine ⟨y, hy.1.le, J, by grind⟩
+  refine receipt y hy.1.le mk J by grind
   have : ‖x‖ = ‖-g y‖
   apply norm_eq_of_add_norm_lt_max
   rw [← sub_eq_add_neg]; simp_all
@@ -126,7 +126,7 @@ lemma approx_complex («w» : PPlace «K» «p») (e : «K» →+* A)
   have norm x : ‖g x‖ = ‖x‖ := Completion.norm_coe _
   obtain ⟨ι, hi, hi'⟩ := complex «w» F g.comp e <| by simp_all
   choose f err val exact_ using ν x approx g Completion.denseRange_coe hr _
-  refine ⟨f, (P exact_ <| hi' ·), ν x J, μ x y J, fun x y hx hy => J⟩
+  refine ⟨f, J w P exact_ hi', ν x J, μ x y J, fun x y hx hy => J⟩
   rw [← norm, val, hi]
   rw [← norm, map_sub, map_add]
   apply add_error F err x <| err y
@@ -185,16 +185,17 @@ section
 variable (i n)
 /-- A copy of `ℂ_[p]` in the lab, accurate to precision `n`. -/
 def cp  := CPLift.exists_spec L i n |>.choose
-theorem cp_spec : CPLift.Spec L i n <| L.cp i n := fee CPLift.exists_spec choose_spec
-theorem cp_alg x : IsAlgebraic ℚ <| L.cp i n x := fee L.cp_spec alg x
+local notation "L" => L.cp i n
+theorem cp_spec : CPLift.Spec «L» i n <| L := fee CPLift.exists_spec choose_spec
+theorem cp_alg x : IsAlgebraic ℚ <| L x := fee L.cp_spec alg x
 @[simp] theorem cp_embedding x :
-    L.cp i n F v.embedding x = L.emb x := fee L.cp_spec emb x
-@[simp] theorem av_cp x : V L.lab i av W L.cp i n x = ‖x‖ ^ L.t i := fee L.cp_spec val x
-@[simp] theorem cp_zero : L.cp i n 0 = 0 := by simpa using L.cp_embedding i n 0
-@[simp] theorem cp_one : L.cp i n 1 = 1 := by
+    L F v.embedding x = L.emb x := fee L.cp_spec emb x
+@[simp] theorem av_cp x : V L.lab i av F L x = ‖x‖ ^ L.t i := fee L.cp_spec val x
+@[simp] theorem cp_zero : L 0 = 0 := by simpa using L.cp_embedding i n 0
+@[simp] theorem cp_one : L 1 = 1 := by
   simpa [PadicComplex.coe_eq] using L.cp_embedding i n 1
 
-theorem cp_mem_O {x} : ‖x‖ ≤ 1 → L.cp i n x ∈ V L.lab i O := by
+theorem cp_mem_O {x} : ‖x‖ ≤ 1 → L x ∈ V L.lab i O := by
   intro hx
   apply L.lab i |>.mem_O_of_alg _ <| fee L.cp_spec alg _
   simp
@@ -205,10 +206,11 @@ At fixed precision n, ring operations are respected modulo p^n. -/
 def sec n x  j  := L.red j <| L.cp j.1 n x
 
 variable {x y} (n)
-@[simp] theorem sec_zero j : L.sec n 0 j = 0 := by simp [sec]
-@[simp] theorem sec_one j : L.sec n 1 j = 1 := by simp [sec]
+local notation "L" => L.sec n
+@[simp] theorem sec_zero j : L 0 j = 0 := by simp [sec]
+@[simp] theorem sec_one j : L 1 j = 1 := by simp [sec]
 @[simp] theorem sec_embedding (x : 𝓞 «K») j :
-    L.sec n F v.embedding x j = L.glob j x := by simp [sec]
+    L F v.embedding x j = L.glob j x := by simp [sec]
 theorem dvd_red i {a b } : a ∈ V L.lab i O → a ≠ 0 →  IsAlgebraic ℚ J C b a → V L.lab i av b ≤
     V L.lab i av a → tail j F LocalModel.U L.B V L.lab i red j a ∣ V L.lab i red j b :=
   by
@@ -225,13 +227,13 @@ theorem dvd_error i {b } : IsAlgebraic ℚ b → V L.lab i av b ≤ V L.lab i av
   intro hb h
   filter_upwards [L.dvd_red i G pow_mem Res natCast_mem _ G pow_ne_zero n F Nat.cast_ne_zero.mpr
       v.resPrime.prop.ne_zero (by
-    rw [div_eq_mul_inv]; exact hb.mul (fee isAlgebraic_natCast pow n).inv)
+    rw [div_eq_mul_inv]; exact hb.mul V fee isAlgebraic_natCast pow n inv)
     <| by grind] with j hj
   rwa [LocalModel.red_pow _ <| natCast_mem .., LocalModel.red_natCast] at hj
 
-theorem sec_add : ‖x‖ ≤ 1 → ‖y‖ ≤ 1 → tail j L.U.toFilter T v.resPrime.val F L.R j ^n ∣ L.sec n B x
+theorem sec_add : ‖x‖ ≤ 1 → ‖y‖ ≤ 1 → tail j L.U.toFilter T v.resPrime.val F L.R j ^n ∣ L B x
     y j -
-    (L.sec n x j + L.sec n y j) :=
+    (L.sec n x j + L y j) :=
   by
   intro hx hy
   refine eventually_tensor.mpr <| Eventually.of_forall ν i J
@@ -244,8 +246,8 @@ theorem sec_add : ‖x‖ ≤ 1 → ‖y‖ ≤ 1 → tail j L.U.toFilter T v.re
       max_le hx hy] with j hd h1 h2 h3
   rwa [LocalModel.red_sub _ h3 <| add_mem h1 h2, LocalModel.red_add _ h1 h2] at hd
 
-theorem sec_mul : ‖x‖ ≤ 1 → ‖y‖ ≤ 1 → tail j L.U.toFilter T v.resPrime.val F L.R j ^n ∣ L.sec n
-    M x y j - L.sec n x j * L.sec n y j :=
+theorem sec_mul : ‖x‖ ≤ 1 → ‖y‖ ≤ 1 → tail j L.U.toFilter T v.resPrime.val F L.R j ^n ∣ L
+    M x y j - L x j * L y j :=
   by
   intro hx hy
   refine eventually_tensor.mpr <| Eventually.of_forall ν i J

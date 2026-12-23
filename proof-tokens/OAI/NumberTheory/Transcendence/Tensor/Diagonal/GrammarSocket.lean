@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Soup calculus for the tensor-network diagonal
@@ -129,7 +129,7 @@ theorem tab_involutive {s } (hs : Function.Involutive s) {f : I → «X»} : tab
   by
   intro h
   classical
-  have hc x : Nat.card {i // f i = x} = Nat.card {i // f i = s x}
+  have hc x : Nat.card {i // f i = x} = Nat.card ..
   rw [← count_tab f <| s x, h, count_tab]
   exact Nat.card_congr <| Equiv.subtypeEquivRight k hs.injective.eq_iff.symm
   -- rank copies of each key
@@ -139,7 +139,7 @@ theorem tab_involutive {s } (hs : Function.Involutive s) {f : I → «X»} : tab
   let localVal := (x : «X») × Fin (Nat.card {i // f i = x})
   let flip (p : localVal) :
       localVal := mk _ Fin.cast F hc _ p.2
-  refine ⟨(e.symm <| flip <| e ·), J, ν i J⟩
+  refine ⟨(e.symm <| flip <| e ·), J, ⟩
   simp [Function.Involutive, (by
   intro p
   apply Sigma.ext <| hs p.1
@@ -185,7 +185,7 @@ theorem InBal.filter {s } (hs : InBal s)
     (p: Socket K → Prop) [DecidablePred p] (hp : Q «k» p k.swap ↔ p «k») : InBal <| s.filter p := by
   rw [InBal]
   symm
-  calc s.filter p
+  calc 
     _ = (s.map Prod.swap).filter p := by rw [hs]
     _ = _ := by
       rw [Multiset.filter_map]

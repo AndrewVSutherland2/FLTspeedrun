@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Valuation ring of p-adic integers for the Fontaine argument -/
 

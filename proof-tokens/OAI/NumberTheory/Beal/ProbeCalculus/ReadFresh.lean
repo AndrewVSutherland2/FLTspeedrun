@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.ProbeCalculus.ReadLogic
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
@@ -56,7 +56,7 @@ namespace Read
 open Ctx
 theorem cost_on_prod («R» : Read L ν i A i |>.prod <| «B» i) :
     R.cost = V X base L A prod G base L «B» eval «R» (grid (k id) k id) := by
-  have auxLemma L  (A : Q i Env <| «X» i) («B» : Q i Env <| Y i) :
+  have auxLemma L   :
     base L (ν i A i |>.prod <| «B» i) = X base L A prod G base L «B»
   refine Ctx.ext rfl J
   funext

@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Expansion
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Pushforward and expansion identities

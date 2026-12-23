@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorPrice
 open Tensor
@@ -105,7 +105,6 @@ variable [Fintype I] («R» : I → Raw K «S»)
 abbrev pi : Raw K «S» :=
   .of (.pi («R» · |>.lay)) <| tpi («R» · |>.val)
 @[simp] lemma pi_obj : V pi «R» obj = ∏ i, V «R» i obj := by
-  classical
   induction hn : Fintype.card I using Nat.strong_induction_on generalizing I with
   | h n ih =>
     rcases isEmpty_or_nonempty I with he | ⟨⟨i⟩⟩
@@ -126,7 +125,7 @@ abbrev power n := pi fun _ : Fin n => r
 
 abbrev map (f : «S» → S') (r : Raw K «S») : Raw K S' := .of F r.lay.map f r.val
 lemma map_prod (f : «S» → S') (r s : Raw K «S») : map f F r.prod s = V r.map f prod F s.map f :=
-  congrArg (of · _) <| Layout.map_prod ..
+ by simp
 lemma map_one f : map f G one K «S» = one K S' := by
   apply congrArg (of · _)
   ext
@@ -257,7 +256,7 @@ lemma Res.pure : x ≠ 0 → r.lay.Pure r.val → x.Res r.obj := by
   have eq : r.val = ν j s.val i * ((s.val i)⁻¹ * r.val j) := by
     funext j; rw [mul_inv_cancel_left₀ hi]
   rw [eq]
-  exact Layout.res_pull_mul (f := Function.const _ i) s.val (fun «k» _ _ _ => s.lay.refl «k» i)
+  exact Layout.res_pull_mul  s.val (fun «k» _ _ _ => s.lay.refl ..)
     <| r.lay.pure_const _ |>.mul h
 
 lemma Res.one (hx : x ≠ 0) : x.Res 1 := Res.pure  hx <| Layout.pure_const ..
@@ -328,7 +327,7 @@ abbrev edge «X» [Finite «X»] : Raw K «S» := .of W .wire a b «X» <| wire 
 lemma edge_ne «X» [Finite «X»] [Nonempty «X»] : (edge K a b «X»).obj ≠ 0 := by
   rw [obj_ne]
   intro h
-  have g := congrFun h (Classical.arbitrary «X», Classical.arbitrary «X»)
+  have g := congrFun h 
   simp [wire] at g
 
 variable (a b : «S») [Finite «X»]

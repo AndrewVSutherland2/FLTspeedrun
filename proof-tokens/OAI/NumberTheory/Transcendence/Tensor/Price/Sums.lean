@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 /-! # Sizes of tensor formats
 

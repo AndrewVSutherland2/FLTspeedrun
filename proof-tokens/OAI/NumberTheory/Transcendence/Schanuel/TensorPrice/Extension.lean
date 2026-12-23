@@ -1,5 +1,5 @@
+import OAI.M142
 -- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Mask
 
 /-!
 # TensorPrice: stretching sites, price extension.

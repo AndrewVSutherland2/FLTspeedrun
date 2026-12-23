@@ -1,6 +1,6 @@
+import OAI.NumberTheory.Beal.LocalModel
 import OAI.NumberTheory.Primes
 -- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.LocalModel
 
 namespace OAI.NumberTheory.Beal.Segre
 open  Polynomial
@@ -13,7 +13,7 @@ variable {«B» } [Field «B»] [CharZero «B»] {p} (L : LocalModel «B» p)
   («F» : Type) [Field «F»] [Finite «F»]
 lemma small (z : L.O) : modp p z = 0 → L.av z < 1 := by
   intro hz
-  obtain ⟨z',rfl⟩ := (Ideal.Quotient.eq_zero_iff_dvd _ _).mp hz
+  obtain ⟨z',rfl⟩ := (Ideal.Quotient.eq_zero_iff_dvd ..).mp hz
   simp
   exact X mul_le_of_le_one_right F L.av.nonneg _ F L.av_le_one z'.prop trans_lt L.av_p_lt
 

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Mean.Basic
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal.Mean
 section
@@ -50,10 +50,8 @@ theorem solve («S»: Set _): 0 ∈ «S» → (Local f «S» Local g «S» ∃ h
         map_add' := μ _ _ rfl
         map_smul' := μ _ _ rfl
       }⟩
-
   have hc : ∀ g : «V», (Q y Z g.val y) → g ∈ «C» :=
       μ g hg mk 0 μ t ht receipt 0 hz ν y add_nonneg G mul_nonneg ht F hg y le_rfl
-
   obtain ⟨L, hL, hC⟩ := riesz_extension «C» p (by
     rintro ⟨g,hg⟩ ⟨d,hd⟩
     change Z g.val x
@@ -68,11 +66,9 @@ theorem solve («S»: Set _): 0 ∈ «S» → (Local f «S» Local g «S» ∃ h
     intro g
     obtain ⟨d,h⟩ := g.prop
     refine ⟨mk ⟨k d,Bdd.const d⟩ k rfl,hc _ ν y J⟩
-    change Z d + g.val y
     exact neg_le_iff_add_nonneg.mp <| V neg_le_abs F g.val y trans F h y)
   obtain ⟨«M»,hM⟩ := L.exists_extend
   have eM g  : «M» g.val = L g := DFunLike.congr_fun hM g
-
   refine mk {
       toLinearMap := «M»
       const' := ν c V eM _ trans (hL mk ⟨k c,Bdd.const c⟩ k rfl)
@@ -135,7 +131,6 @@ theorem exists_regular (m : Mean «X») :
     rintro f ⟨b,g,c,a,l,h⟩ f' ⟨b',g',c',a',l',h'⟩
     use b.add b', g + g', ν t c t |>.add <| c' t, fun _ _ le x => add_le_add G a le x <| a' le
       x, ν x l x |>.add <| l' x
-    intro
     simp; grind : Local f «S» Local g «S» f + g ∈ «S») _ h _ h') by simp) (by
     rintro f ⟨-,g,c,a,l,h⟩ ε hε
     let A t := {x | -ε ≤ g t x}
@@ -173,7 +168,7 @@ theorem exists_regular (m : Mean «X») :
             intro t
             rw [m.sub,m.const]; grind⟩
       apply hr.not_ge
-      simpa  [n.const] using hn _ mem
+      simpa  using hn _ mem
     exact eventually_ge_atTop t |>.mono μ s hs lt_of_le_of_lt W n.mono F bg s F bg t F a hs ht
 variable {I : Type} (U : Ultrafilter I) {«X» : I → Type}
 abbrev Space («B» : Q i «X» i → ℝ) := {x : Q i «X» i // E c tail i U «B» i F x i ≤ c}
@@ -209,7 +204,7 @@ theorem barrier (m: Q i Mean <| «X» i) «B»: (Q i Bdd <| «B» i) →
       by_contra! h
       have hle := m i |>.const_le (b i |>.add F hb i) h
       rw [map_add] at hle
-      linarith  [hle]
+      linarith 
     choose x hx using pick
     have bd : tail i U f i F x i + «B» i F x i ≤ c+ε := by
       filter_upwards [l, h0.eventually w ge_mem_nhds half_pos hε] with i hi hb
@@ -221,7 +216,6 @@ theorem barrier (m: Q i Mean <| «X» i) «B»: (Q i Bdd <| «B» i) →
   refine mk «M» fun f b n g bg r ε hε => J
   by_contra h
   have freq := not_eventually.mp h
-
   have hh : (C F «M» g cap ε 2 - g ·) ∈ «S» := by
     refine ⟨Bdd.const _ |>.sub bg, f, «M» g - ε, b, n,
         V Ultrafilter.frequently_iff_eventually.mp freq mono μ i hi le_sub_iff_add_le.mpr V

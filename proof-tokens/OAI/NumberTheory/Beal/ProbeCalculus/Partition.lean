@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cone.Geometry
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal.Cone.Sector
 /-- Sectors with disjoint interiors. -/
@@ -65,7 +65,6 @@ theorem Bisect.apart (h : I.Bisect «J» K) : J.Apart K := h.elim Split.apart ν
 def Bisect.mem (h : I.Bisect «J» K) r := h.elim (ν e e.mem r) ν e V e.mem r trans or_comm
 
 /-- Induction on sectors containing `J`.
-
 In the step adding a sector `K` along a split, we may assume moreover
 that any subsector exterior to `J` remains in a single child.
 -/
@@ -82,7 +81,6 @@ theorem subsector_induction {motive : Q I «J» ≤ I → Prop} h
   assumption
   obtain ⟨K,s⟩ := split_of_right hl hh
   apply split F .inr s le_rfl _ self
-  intro U hu ha
   grind  [Split, Apart, le_iff]
   rcases (le_iff.mp h).2.eq_or_lt with hh | hh
   grind
@@ -114,7 +112,7 @@ theorem Partition.split_off: I.Partition p → I.Split «J» K → «J» ∈ p �
   intro r hr
   suffices r ∈ ⋃ U ∈ p.erase «J», U by
     simp_all
-  refine closure_minimal  J (p.erase «J»|>.finite_toSet.isClosed_biUnion μ U _ U.isClosed) <| by
+  refine closure_minimal  J (p.erase «J»|>.finite_toSet.isClosed_biUnion μ U _ isClosed_Icc) <| by
     rwa [closure_Ioc K.lt.ne]
   intro t ht
   obtain ⟨U,hu,e⟩ := hp.cover t <| s.right_le mk ht.1.le ht.2

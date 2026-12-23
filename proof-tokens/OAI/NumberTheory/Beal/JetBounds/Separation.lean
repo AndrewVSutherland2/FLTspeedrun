@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.JetBounds.Aligned
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal
 open ProbeCalculus   NumberField ProbeCalculus.BProbe
@@ -31,7 +31,7 @@ theorem additive_fiberwise [Fintype β] [DecidableEq β]
   intro hle h hf
   let «F» j := S.filter (f · = j)
   rw [← (by
-    refine le_antisymm (Finset.sup_le <| by grind) <| Finset.sup_le μ i hi J
+    refine le_antisymm (Finset.sup_le <| by grind) <| Finset.sup_le μ i 
     exact Finset.le_sup_of_le w Finset.mem_univ f i
       <| Finset.le_sup <| by grind : Finset.univ.sup ν j «F» j |>.sup A = S.sup A),
         additive_down h, ← Finset.sum_fiberwise «S» f]

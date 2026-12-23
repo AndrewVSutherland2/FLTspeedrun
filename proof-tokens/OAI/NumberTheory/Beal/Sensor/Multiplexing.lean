@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Profile.Covers
 import OAI.NumberTheory.Beal.WindowPrice.Test
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 /-!
 # Successive bands for multiplexing
@@ -178,11 +178,6 @@ def pay :=
 /-- Complementary profile. -/
 def comp :=
   if c.pivot r = j then 0 else c.full r
-theorem pay_le_full : c.pay j r ≤ c.full r := by
-  unfold pay; split; rfl; exact c.full_nonneg r
-
-theorem pay_le_comp {j «k» } (h : j ≠ «k») r : c.pay j r ≤ c.comp «k» r := by
-  grind [pay, comp, full_nonneg]
 
 theorem max_pay_comp : max G c.pay j r G c.comp j r = c.full r := by
   grind [pay, comp, full_nonneg]
@@ -321,7 +316,7 @@ def ask (f : «X» → Y) (h : ℝ) : TapList «X» := {.«mk» Y f h}
 def scale (g : ℝ) : TapList «X» →+ TapList «X» :=
   Multiset.mapAddMonoidHom ν t { t with h := g * t.h }
 @[simp] theorem scale_ask g (f : «X» → Y) h :
-    (ask f h).scale g = ask f M g h := by simp [ask, scale]
+    (ask f h).scale g = ask f M g h := rfl
 
 @[elab_as_elim]
 theorem induct {«P» : TapList «X» → Prop} t (zero : «P» 0)

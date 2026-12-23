@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Beal.Rate
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 open NumberField Filter
   Kronecker

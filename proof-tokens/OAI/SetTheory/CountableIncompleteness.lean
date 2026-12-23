@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Countable incompleteness of ultrafilters
@@ -26,15 +26,12 @@ theorem not_countableInterFilter_iff_exists_tendsto_atTop {ι } («u» : Ultrafi
     let f x  := if hx : x ∉ ⋂₀ «S» then Encodable.encode X hmiss x hx choose else 0
     apply hn
     refine mk f tendsto_atTop.mpr ν n J
-
     have he : tail x «u» ∀ s : «S», Encodable.encode s < n → x ∈ s.val :=
       eventually_all_finite F V finite_lt_nat n preimage Encodable.encode_injective.injOn |>.mpr
           μ s _ hmem s.val s.property
     have hout : tail x «u» x ∉ ⋂₀ «S» := Ultrafilter.eventually_not.mpr h
-    filter_upwards [he, hout] with x he hx
+    filter_upwards [he, hout] with x 
     grind
   · rintro ⟨f, hf⟩ h
-    let := h
-
     obtain ⟨x, hx⟩ := w eventually_countable_forall.mpr tendsto_atTop.mp hf|>.exists
     exact Nat.not_succ_le_self _ <| hx <| f x + 1

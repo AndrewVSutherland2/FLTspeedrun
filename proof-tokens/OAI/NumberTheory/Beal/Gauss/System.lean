@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Gauss.PriceAt
 import OAI.NumberTheory.Beal.Mean.Basic
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Gauss
 open OAI.NumberTheory.Transcendence.Arith Cone Filter Topology

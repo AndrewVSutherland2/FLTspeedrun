@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.ScaledModel
 import OAI.NumberTheory.Beal.LocalModel.Construction
+import OAI.NumberTheory.Beal.ScaledModel
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! Constructor for zoom laboratories. -/
 

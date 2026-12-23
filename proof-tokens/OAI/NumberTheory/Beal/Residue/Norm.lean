@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Residue
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 open NumberField Module
 namespace OAI.NumberTheory.Beal.ModO

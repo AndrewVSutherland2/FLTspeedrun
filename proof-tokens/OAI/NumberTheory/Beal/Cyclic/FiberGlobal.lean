@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cyclic.Gain
 import OAI.NumberTheory.Beal.Jets.Peel
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Cyclic
 open Real Shape
@@ -80,7 +80,6 @@ lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g } : Inpu
     by_cases eq : x = y
     grind
     have e := hx.one.val.sub_of_ne hy.one.val eq
-    rw [cop] at e
     linarith  [hm, ht.val.unique e] : y = 0)] at c
     grind : JExact (r ^ 2 - 1) t _).peel_sq_one v (by linarith  [hm,v.two_le])
       <| by linarith  [hm,v.two_le] with e | e

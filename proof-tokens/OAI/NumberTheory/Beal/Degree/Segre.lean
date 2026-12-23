@@ -1,5 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Degree.ExposedDeterminant
+-- Variant/extension of the split calculation in Beal/Packet/API `expect_pi_eval`.
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree.Segre
 open OAI.Combinatorics
@@ -116,7 +117,7 @@ theorem segreTheory [Costs] : SegreTheory where
     apply le_trans _ <| T.gain «M» g (bound <| e ·)
       (k (by
         unfold bound
-        fun_prop : Continuous <| bound (K := K) _).continuousAt) bonus J
+        fun_prop : Continuous <| bound  _).continuousAt) bonus J
     exact Asymptotic.const_le.mpr <| Finset.sum_le_sum μ j _ (bound_zero _ _ <| ha j).ge
     filter_upwards [rate.1.eventually <| eventually_gt_atTop 0] with ω hb
     intro j

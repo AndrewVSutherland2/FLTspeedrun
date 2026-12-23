@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Schanuel.CAT.Basic
 import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Extension
 import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Comparison
-import OAI.NumberTheory.Transcendence.Schanuel.CAT.Basic
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Transcendence.Schanuel.Cube.Geodesic
 open Tensor Tensor.WireGeometry TensorPrice Set Filter 
@@ -35,7 +35,7 @@ theorem stretch [Finite «T»] [Nonempty «T»]
   obtain ⟨q, eq, h⟩ := TensorPrice.stretch p i f g hf hg t ht
   use q, eq, h
   intro z
-  have d x y : q.d x y ≤ C 1 t*p.d F f x F f y + t*p.d F g x F g y
+  have d x y : q.d x y ≤ C 1 t*p.d F f x .. + t*p.d F g x ..
   rw [← Price.d_pull, ← Price.d_pull]
   exact h _
   let localVal := i <| f z

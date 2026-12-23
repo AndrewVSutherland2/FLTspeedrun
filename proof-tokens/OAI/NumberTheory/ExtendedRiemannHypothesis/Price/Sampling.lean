@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Interface lemmas for the product formula
@@ -11,7 +11,6 @@ variable {K A «X»} [Field K] [NumberField K] [Field A] [Finite «X»]
 lemma ProductFormulaAt.sample_nonempty {H : ColdPrice A} {i }
     (h : H.ProductFormulaAt i) {t } (ht : OVal t) (v : FinPlace K) :
     Nonempty <| H.Sample i t v := by
-  classical
   obtain ⟨«P», _⟩ := h G Layout.atom 0 Unit
     (one_ne_zero <| congrFun · ()) G Function.const _ isIntegral_one _ ht
   exact ⟨«P» mk v Finset.mem_singleton_self v⟩

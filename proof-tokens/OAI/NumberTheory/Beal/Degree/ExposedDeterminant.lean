@@ -1,5 +1,5 @@
+import OAI.M122
 -- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Degree.Rear
 noncomputable section
 namespace OAI.NumberTheory.Beal.Degree
 open Filter Topology Cone Real
@@ -50,12 +50,9 @@ variable [DecidableEq «J»] («T» : Trial «B» p Ω I «J»)
 section
 omit [Fintype I]
 abbrev full : Ultrafilter <| Sample «B» Ω := tensor G flat «B» T.u rear
-theorem tendsto_flat : Tendsto (fun z : Sample «B» Ω => z.1) T.full <| flat «B» T.u :=
-  tendsto_fst.mono_left curry_le_prod
-theorem tendsto_outer : Tendsto (fun z : Sample «B» Ω => z.1.1) T.full T.u :=
-  tendsto_fst.mono_left curry_le_prod |>.comp T.tendsto_flat
 abbrev zoom (z : Sample «B» Ω) := T.b z.1.1
-theorem large : Tendsto T.zoom T.full atTop := T.rate.1.comp T.tendsto_outer
+theorem large : Tendsto T.zoom T.full atTop := T.rate.1.comp (tendsto_fst.mono_left curry_le_prod
+    |>.comp (tendsto_fst.mono_left curry_le_prod))
 theorem pos : tail z T.full OVal T.zoom z := T.large.eventually <| eventually_gt_atTop 0
 abbrev scores : Ω → I → «J» → ℝ := names ω i j T.s i j / T.b ω
 end
@@ -86,14 +83,14 @@ structure Report (I «J» : Type) where
   D : «J» → I → ℕ
 attribute [instance] Report.nz
 instance : Nonempty <| Report I «J» := .intro mk 1 0
-def Valid (r : Sample «B» Ω → Report I «J»)  :=
+def Valid (r : Sample .. → Report ..)  :=
   tail z T.full V T.scene z Good F T.scores z.1.1 cap 1  F T.zoom z V r z n V r z D
 
 variable {«T» r }
 def Report.frac (r : Report I «J») (b : ℝ) j i   := r.D j i/r.n/b
 theorem Valid.scale (hr : T.Valid r) i j :
     Tendsto (ν z r z |>.frac F T.zoom z j i) T.full <| 𝓝 <| T.a i j := by
-  have auxLemma [Costs] «u» (L : Ω → LocalModel «B» p) b
+  have auxLemma  «u» (L : Ω → LocalModel «B» p) b
     (rate : Rate «u» L b) «S» d h (s : I → «J» → ℝ) (hs : Z s) :
     multiCost «u» L «S» d h W plain L b s =
       S i oneCost «u» L b F «S» i d h F s i
@@ -114,7 +111,7 @@ theorem Valid.scale (hr : T.Valid r) i j :
   let s := T.s + Pi.single i G Pi.single j t
   have hs : Z s
   intro «u» v
-  have := T.hs «u» v
+  have := T.hs 
   simp  [s,  Pi.single_apply, ite_apply]
   grind
   refine receipt _ (add_zero F f t ▸ (by
@@ -145,7 +142,9 @@ theorem squeeze : Tendsto (ν z √ F T.zoom z * T.logp z) T.full <| 𝓝 0 := b
   obtain ⟨«C»,hC⟩ := T.rate.2
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' (tendsto_sqrt_atTop.comp
     T.large |>.const_div_atTop _) <| tendsto_const_nhds
-  filter_upwards [T.pos, T.tendsto_outer.eventually hC] with z hz h
+  filter_upwards [T.pos, (tendsto_fst.mono_left curry_le_prod |>.comp (tendsto_fst.mono_left
+      curry_le_prod)).eventually
+      hC] with z hz h
   rw [Function.comp_apply, div_le_iff₀' <| sqrt_pos.mpr hz,
     ← mul_assoc, mul_self_sqrt hz.le, neg_le]
   simpa   using h
@@ -171,7 +170,7 @@ theorem gain [DecidableEq I] «M»
   have e : tail z T.full ∃ r : Report I «J»,
       V T.scene z Good F T.scores z.1.1 cap 1  F T.zoom z r.n r.D := by
     filter_upwards [T.pos] with z hz
-    obtain ⟨n,hn,D,hd⟩ := T.scene z|>.good (s := T.scores z.1.1)
+    obtain ⟨n,hn,D,hd⟩ := T.scene z|>.good 
       (μ i j div_nonneg X T.hs i j le hz.le) F one_div_pos.mpr hz
     let : NeZero n := ⟨hn.ne'⟩
     exact ⟨mk n D,hd⟩
@@ -205,7 +204,9 @@ theorem gain [DecidableEq I] «M»
   rw [← Asymptotic.outer_le , Asymptotic.outer_const, diff_outer,
     ← Asymptotic.mk_eq_const.mpr t]
   apply Asymptotic.mk_mono
-  filter_upwards [hr, T.pos, T.tendsto_flat.eventually bonus, T.tendsto_outer.eventually ok,
+  filter_upwards [hr, T.pos, (tendsto_fst.mono_left curry_le_prod).eventually bonus,
+      (tendsto_fst.mono_left curry_le_prod
+      |>.comp (tendsto_fst.mono_left curry_le_prod)).eventually ok,
     (by
       refine eventually_tensor .. |>.mpr <| eventually_tensor .. |>.mpr J
       filter_upwards [T.rate.1.eventually <| eventually_gt_atTop 0] with ω hb

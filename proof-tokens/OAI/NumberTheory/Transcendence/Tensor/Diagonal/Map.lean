@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Port maps
@@ -106,7 +106,7 @@ theorem induce_flip_of_pos p d
 theorem induce_flip_of_neg p d : ¬p (G.flip (d.1, d.2)).1 → V G.induce p flip d = d :=
   by simp_all [induce]
 def Part (p : «V» → I)  := Q i (G.induce (p · = i)).Preconn
-def rename («G» : Map «V») (e : «V» ≃ «W») : Map «W» where
+def rename  (e : «V» ≃ «W») : Map «W» where
   flip d := onDart e <| G.flip (e.symm d.1, d.2)
   involutive := by
     intro d

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.SectorTap.Basic
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 
 namespace OAI.NumberTheory.Beal.ProbeCalculus.World
@@ -29,4 +29,4 @@ lemma hasTapMod_mulVec_iff [DecidableEq «B»] {«M» : Matrix «B» ..} (hM : I
   refine mk J hasTapMod_mulVec «M»
   obtain ⟨«M», rfl⟩ := hM
   intro h
-  simpa only [mulVec_mulVec, Units.inv_mul, one_mulVec] using hasTapMod_mulVec (A := «B») ↑«M»⁻¹ h
+  simpa  using hasTapMod_mulVec (A := «B») ↑«M»⁻¹ h

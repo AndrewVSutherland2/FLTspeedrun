@@ -1,9 +1,9 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Profile.Existence
 import OAI.NumberTheory.Beal.ScaledModel.Rate
 import OAI.NumberTheory.Beal.Segre.Content
 import OAI.NumberTheory.Beal.Segre.Grid
 import OAI.NumberTheory.Beal.Segre.Labels
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
 section
@@ -102,7 +102,7 @@ lemma bonus_at_line [Finite «X»] (x : Bool × Fin n → «X» → L.K)
     L.scl (-M e F segreCount «k») • ∏ i, (L.scl s • x i) ^ «k» i ∈
       (S i Leg.power L (L.scl s • x i) +
         ∑ j : Fin <| 2*n-1, Leg.power L (L.scl so' • coeff x j)).space := by
-  have auxLemma' {I } [Fintype I] [Finite «X»]
+  have auxLemma' {I } [Fintype I] 
     (y : I → «X» → L.K) (hy : R i x y i x ∈ L.int) {s } hs  i :
     L.scl s • y i ∈ (S j Leg.power L (L.scl s • y j)).space
   apply Leg.le_iff.mp <| Finset.single_le_sum (μ _ _ Leg.nonneg _) <| Finset.mem_univ i
@@ -237,7 +237,7 @@ lemma realizes_fresh :
       ν z S j (plain Z.lab Z.b (k M.s) z j).atSite w up M.h j := by
   apply batch ..
   intro i
-  exact realizes_roof «Z» «M» (A := envs g n Z.R)  M.spos
+  exact realizes_roof «Z» «M»   M.spos
     _ _
     (fun _ _ _ he => congrArg _ <| he i le_rfl)
     μ z _ ⟨Z.lab z.1 |>.lift_mem _, Z.lab z.1 |>.red_lift _⟩
@@ -303,7 +303,12 @@ lemma piece (h : M.Fits g D t) {I} (hi : I ≤ g.all) {«w» } : Radial 0 «w» 
     (outputs g n <| Z.view ⟨_,_,hi⟩ .id 0 M.F) :=
   by
   intro hw ok useWindow
-  have hr := M.radial_residual hw
+  have hr := by
+    have h : Radial 0 (2 * M.F ·)
+    simpa using M.radial_F.const_mul <| by simp
+    exact h.of_le w measurable_const.max h.measurable.sub hw.measurable
+      (μ _ _ le_max_left ..)
+      μ _ hr max_le F h.le hr <| sub_le_self _ <| hw.le hr
   apply Read.Interp.mono _ F outputs_le useWindow
       (outputs_le_inputs _ names _ _ _ has_view_mul M.radial_G2 M.radial_G2 hr g.left_le
       g.right_le <| h.energy I hw ok: outputs g n
@@ -315,7 +320,7 @@ lemma fresh_double g («M» : Mesh) :
     (fresh «Z» g n M.G2).cost = T 2 ℝ • (fresh «Z» g n M.G).cost := by
   have auxLemma g {f } hf  :
     (fresh «Z» g n f).cost =
-      ∑ i : Bool × Fin n, (Z.win F g.side i.1 .id 0 f).«cap» F up 0
+      ∑ i : Bool × Fin n, (Z.win ..).«cap» F up 0
   rw [fresh, inputs_cost, up_zero]
   exact Finset.sum_congr rfl μ _ _ Probe.defect_of_ge <| Z.tap_le_win_zero («S» := .id) hf
   rw [auxLemma _ M.radial_G2, auxLemma _ M.radial_G, Finset.smul_sum]
@@ -383,7 +388,7 @@ lemma compare [Bose] [SegreTheory]: M.Fits g D t →
   simp_rw [mul_left_comm g.ω _]
   apply SegreTheory.bound Z.u Z.lab Z.b Z.rate _ 0 _ M.s _ M.e _ M.spos M.ele M.enonneg
       (mul_nonneg g.omega_pos.le <| M.exposure_nonneg ·) _ <| Eventually.of_forall μ z j by
-      apply bonus_at_line («X»:= Bool × Fin n → Z.R z) V Z.lab z.1 lab _ (μ i x Z.lab z.1 |>.lift_av
+      apply bonus_at_line  V Z.lab z.1 lab _ (μ i x Z.lab z.1 |>.lift_av
         _) (μ i x Z.lab z.1 |>.av_le_one_of_mem
             (convLift_spec ..).1) _ _ _ G div_nonneg V M.spos j le V Z.b_pos _ le
             <| div_nonneg V M.sopos j le V Z.b_pos _ le
@@ -431,7 +436,6 @@ lemma transfer [CharP «F» v.resPrime.val] : Z t → low (v := v) (κ := κ) (t
   apply World.Has.mono _ <| (by
     rw [window, view, up_zero, Probe.mask, Probe.pull_focus _ _ _ g.wide_le]
     apply Probe.focus_mono g.wide_le
-    change Z.win g.wide .id 0 G D.up 0 t ≤ _
     rw [← view_full]
     refine Probe.le_iff.mpr names «W» x hx J
     obtain ⟨h₀,h₁⟩ := World.has_pull.mp hx
@@ -440,7 +444,8 @@ lemma transfer [CharP «F» v.resPrime.val] : Z t → low (v := v) (κ := κ) (t
     let f (j ) := Function.invFun (modp («R» := Z.R j) v.resPrime)
     have hy := World.has_tap.mpr mk F ht₁.map f ha₁.map f
     have hw := D.window_up 0 t |>.toRadial
-    refine has_view_congr hw Z.val_p hl F hy.mono G view_le_tap hw J ht₀ (up_zero.symm ▸ ha₀) J
+    refine has_view_congr hw Z.val_p hl F hy.mono G (fun hf h => view_le_win hf |>.trans <|
+        win_le_tap hf h) hw J ht₀ (up_zero.symm ▸ ha₀) J
     · intro r _
       by_cases hr : r ∈ D
       · rw [D.up_of_mem _ _ hr, max_eq_right ht]
@@ -481,6 +486,8 @@ lemma transfer [CharP «F» v.resPrime.val] : Z t → low (v := v) (κ := κ) (t
   rwa [win_const, up_zero]
   exact names «W» y «k» auxLemma ht hl _ w eventually_tensor.mpr .of_forall hlb «W» y «k»
 
+open OAI.NumberTheory.Beal.ProbeCalculus OAI.NumberTheory.Beal.Cone Filter Classical
+    OAI.NumberTheory.Beal.ProbeCalculus.Probe World in
 lemma thermal [Bose] [SegreTheory] [CharP «F» v.resPrime.val] : OVal κ → Z t → Asymptotic.const Z.U
     M M M t g.ω w log Nat.card «F» (2*n * C 1 M 10 g.η - √ M 2 n) ≤
       (taps Z.series g n «F» t).cost := by
@@ -513,14 +520,19 @@ lemma thermal [Bose] [SegreTheory] [CharP «F» v.resPrime.val] : OVal κ → Z 
             Asymptotic.const Z.U M M I.mass t F log localVal
       rw [← Probe.cap_zero, Probe.mask, Probe.cap_focus _ _ hI, Probe.cap_zero,
         Probe.len_tap, Asymptotic.mk_const, Sector.dot_up]
-      refine outputs_cost_le «P» «Q» |>.trans <| add_le_add le_rfl J
+      refine (by
+        have h : outputs .. |>.UB Res outputs <| ∑ _ : Fin <| 2*n-1, «P».defect «Q» :=
+          Read.ub_finset_sup μ «k» _ Probe.read_ub F typed_output «k» ..
+        simpa using h.cost : (outputs g n «P»).cost ≤ (outputs g n «Q»).cost + C M 2 n  1 •
+            «P».defect «Q») |>.trans <| add_le_add le_rfl J
       apply X nsmul_le_nsmul_left F P.defect_nonneg «Q» Res Nat.sub_le trans
       apply nsmul_le_nsmul_right (by
         rw [Probe.defect_of_ge <| by
         unfold «Q» «P»  Probe.mask
         rw [← Probe.focus_focus _ _ g.mid_le_wide g.wide_le]
         exact Probe.focus_mono g.wide_le
-          <| Probe.mask_le_tap g.mid_le_wide <| by simpa using μ _ _ ht, len _ g.wide_le, len _
+          <| (fun hab => X focus_le_iff g.mid_le_wide F tap_mono hab mpr X res_tap _ g.mid_le_wide
+              ge) <| by simpa using μ _ _ ht, len _ g.wide_le, len _
             g.mid_le, g.mass_mid, ← map_sub, Asymptotic.const_le,
           ← sub_mul, ← sub_mul]
         exact mul_le_mul_of_nonneg_right G mul_le_mul_of_nonneg_right (by linarith

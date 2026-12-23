@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Packet
 import OAI.NumberTheory.Beal.WindowPrice.Standard
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 
 
@@ -89,7 +89,7 @@ theorem read_markers_le_tap slots :
     X P.markers slots h read L ≤ Read.tap F up h k id := by
   refine Read.le_iff.mpr names _ _ hx P.sees_markers_iff.mpr mk hx.assigns names _ _ _ hx.mono <| by
       rw [P.read_marker]
-      refine Finset.sup_le μ b _ Finset.sup_le μ i _ J
+      refine Finset.sup_le μ b _ Finset.sup_le μ i 
       refine P.markerWin .. |>.read_le_tap L le_rfl |>.trans <| Read.le_iff.mpr names «W» x hx J
       rw [World.sees_tap] at hx ⊢
       use hx.1

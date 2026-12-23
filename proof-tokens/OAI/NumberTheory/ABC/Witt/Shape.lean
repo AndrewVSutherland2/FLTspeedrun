@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ABC.Witt.Basic
 import OAI.NumberTheory.Beal.Profile.Shape
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 open OAI.NumberTheory.Beal.Profile
 namespace OAI.NumberTheory.ABC.Witt.W
@@ -113,7 +113,7 @@ abbrev ghost_op : Shape.Unary 1 (p^n) G shape p u n .id where
   f := ghost.toAddMonoidHom
   map_f f x := (by
     simp [ghost_def] : ghost G map f x = f F ghost x).symm
-  f_scale c x := by simp
+  f_scale  := by simp
 
 abbrev mul_op : Shape.Bilin G shape p n G shape p n <| shape p n where
   f := AddMonoidHom.mul
@@ -122,7 +122,7 @@ abbrev mul_op : Shape.Bilin G shape p n G shape p n <| shape p n where
   scale_r c x := mul_left_comm x _
 
 variable {n}
-abbrev trunc_op (h : m ≤ n) : Shape.Unary 1 1 G shape p n <| shape p m where
+abbrev trunc_op  : Shape.Unary 1 1 G shape p n <| shape p m where
   f := trunc h |>.toAddMonoidHom
   map_f _ _ := rfl
   f_scale c x := map_mul F trunc h ..

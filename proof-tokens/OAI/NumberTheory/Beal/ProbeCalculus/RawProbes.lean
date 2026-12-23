@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Asymptotic.Iteration
 import OAI.NumberTheory.Beal.Cone
 import OAI.NumberTheory.Beal.ProbeCalculus.Partition
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal
 /- Use the implementation directly, with the cone laws already established. -/
@@ -459,4 +459,4 @@ theorem exists_at (Γ : Ctx L «C») : ∃ t : ι → ℝ, Γ.At (up <| t ·) k 
   simp [t,hg]
 theorem _root_.OAI.NumberTheory.Beal.etype {ι } {U : Filter ι} {I} {«X» Y : ι → Type}
     {f : Q i «X» i → Y i} : tail i U (Env.atom I _).Typed I <| f i :=
-  .of_forall fun _ => Env.typed_atom
+ by simp

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Sensor.Multiplexing
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Limiting regions for noise
@@ -88,7 +88,7 @@ theorem ae_winner N : ∀ᵐ r ∂logHaar, r < B.lo ∨ ∃ j : Fin <| u N, Winn
   exact .inl hr
   obtain ⟨j,hj⟩ := Finite.exists_min fun j : localVal => lead ..
   have hj' := auxLemma hr he hj
-  refine .inr ⟨j, hr, hj', fun {«k»} hk => J⟩
+  refine .inr ⟨j, hr, hj', fun  hk => J⟩
   exact lt_of_not_ge ν h hk <| region_unique
     (auxLemma hr he k h.trans <| hj _) hj'
 
@@ -231,7 +231,7 @@ theorem eventually_other {j } : Winner z.B j r → tail «T» atTop ∀ «k» :
   intro hj
   refine eventually_all.mpr ν «k» eventually_all.mpr ν hk J
   have hl : tail «T» atTop X z.curve γ «T» line j r ≤ (z.port z.off σ «T»).line «k» r := by
-    simpa [curve_line, port_line] using z.eventually_affine G add_lt_add_right F hj.lt hk _ _ _
+    simpa [curve_line, port_line] using z.eventually_affine G add_lt_add_right F hj.lt hk _ ..
   exact hl.mono k (Curve.cap_le_line ..).trans
 
 /-!
@@ -243,7 +243,7 @@ signal depth.
 -/
 
 variable (lower j )
-theorem div_bound {r } (hb : z.B.lo ≤ r) x : x / r ≤ |x| / z.B.lo :=
+theorem div_bound  (hb : z.B.lo ≤ r) x : x / r ≤ |x| / z.B.lo :=
   div_le_div₀ F abs_nonneg _ F le_abs_self _ z.B.pos hb
 def cheap {r «T» d } (hc : z.curve γ «T» |>.Valid)
     (hp : z.port d σ «T» |>.Valid) hr  (hb : r ≤ z.B.lo) :=
@@ -351,7 +351,7 @@ theorem tends_sent :
       he, z.line_gap, sub_self, zero_mul, sub_zero]
     rw [Port.depth_zero _ _ _ hc hr <| ho j e, Band.lid_of_notMem]
     exact ν hj e <| region_unique (by simpa [region] ) hk.mem :
-        ∀ᵐ r ∂logHaar, tail «T» atTop z.sent γ σ lower j «T» r = z.target γ σ j r)] with r hr
+        ∀ᵐ r ∂logHaar, tail «T» atTop z.sent γ σ lower .. = z.target ..)] with r hr
   exact tendsto_const_nhds.congr' <| hr.mono μ _ hT by simp [hT]
 
 /-!

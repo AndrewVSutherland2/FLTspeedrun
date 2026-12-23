@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Soft maximum API

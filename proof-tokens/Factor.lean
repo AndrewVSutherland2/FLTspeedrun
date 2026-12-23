@@ -1,5 +1,4 @@
 import FLT.Terms
-
 /-! An elementary sieve for the remaining small solutions of Fermat's equation. -/
 
 /-- Divide by y^p modulo q. Every nonzero pth power then has nth power 1. -/
@@ -135,7 +134,6 @@ theorem no_small_fermat {x y z p } : OVal x → OVal y → p.Prime → 5 ≤ p �
       rintro ⟨a,b⟩
       have d := Nat.dvd_gcd F a.trans G dvd_pow_self x (by decide : 5 ≠ 0)
         F b.trans G dvd_pow_self y (by decide : 5 ≠ 0)
-      rw [cop.gcd_eq_one] at d
       grind
     have e : T x ℤ ^5 + T y ℤ ^5 = T z ℤ ^5 := by exact_mod_cast eq
     rcases auxiliary eq 20 (by decide) (by decide +kernel) with h|h|h

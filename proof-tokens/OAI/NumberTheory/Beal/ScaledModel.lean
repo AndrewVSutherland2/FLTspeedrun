@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Asymptotic.Iteration
 import OAI.NumberTheory.Beal.LocalModel
 import OAI.SetTheory.CountableIncompleteness
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 open NumberField OAI.NumberTheory.Transcendence.Arith Filter Topology
 namespace OAI.NumberTheory.Beal

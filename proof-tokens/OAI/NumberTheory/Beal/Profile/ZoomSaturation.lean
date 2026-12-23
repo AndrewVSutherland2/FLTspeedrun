@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Profile.Definitions
-import OAI.NumberTheory.Beal.ScaledModel.Val
+import OAI.M95
 import OAI.NumberTheory.Beal.Profile.Saturation
+import OAI.NumberTheory.Beal.ScaledModel.Val
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal
 /-- Profile rules are derived directly from Bose, uniformly in the scaled model. -/
@@ -25,8 +25,7 @@ def radial (hf : Radial a f) i := hf.dilate <| Z.b_pos i
 /-- The inner stage. -/
 abbrev frame i I «S» a f   :=
   Z.lab i |>.raster I «S» a <| phys «Z» i f
-lemma win : Z.win I «S» a f = Probe.pack Z.u (frame «Z» · I «S» a f) := by
-  rw [ScaledModel.win]
+lemma win : Z.win I «S» a f = Probe.pack Z.u (frame «Z» · I «S» a f) := rfl
 lemma view {D } :
     Z.view D «S» a f =
       Probe.pack Z.u ν i Z.lab i |>.layer D «S» a <| phys «Z» i f := by
@@ -365,7 +364,7 @@ theorem at_of_win (hl : tail i Z.u (Q x l i x ∈ V Z.lab i O) ∧
     intro r hr
     obtain ⟨_, hn⟩ := h _
     obtain ⟨n, _, hn⟩ := hn _ mk F V div_le_iff₀' F Z.b_pos i mp hr le_rfl
-    use n, mem_preimage.mpr <| by rwa [← mul_div_assoc] : (Read.tap F up t k id ) ≤
+    use n, mem_preimage.mpr <| by rwa [← mul_div_assoc] : (Read.tap .. ) ≤
       (Z.win I .id 0 <| rise 0 t s).read μ j x Z.red j <| l j.1 x) «W» x
   rw [World.sees_tap, World.sees_read <| Eventually.of_forall k Env.typed_atom,
     World.assigns_atom] at hw

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Profile.Covers
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
 open Profile Filter MeasureTheory Set
@@ -97,7 +97,7 @@ lemma exposure (hh: Function.Injective h) j: OVal h j → OVal s j → Integrabl
   have hf0 : f 0 = h j - s j / r
   simp [f]
   rw [load, (by
-    simpa  [Pi.single_zero, add_zero] using roof_single h s j 0 r : ), ← hf0]
+    simpa  using roof_single h s j 0 r : ), ← hf0]
   rw [← hf0] at hr
   rcases hr.lt_or_gt with hr | hr
   rw [max_eq_left hr.le, ite_eq_right hr.ne', neg_zero]

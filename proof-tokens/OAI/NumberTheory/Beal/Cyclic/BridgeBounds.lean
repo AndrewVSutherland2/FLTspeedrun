@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cyclic.Directions
 import OAI.NumberTheory.Beal.WeightedSum
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Cyclic.Bridge
 open Spectral Weighted NumberField OAI.NumberTheory.Transcendence.Arith
@@ -74,22 +74,6 @@ lemma sum_rows σ {«w» } (hw : Root «w») (z : K) r t :
 def rebate (y : Fin 2 → K) σ  («M» : Matrix F Fin 2 F Fin 2 ℂ)  :=
   log ‖M.det‖ / 2 - log G size σ y
 def charge band  («F» : Flag) c   := F.psi band - F.w * c
-lemma input_le (b : Input K) : b.Bound → wsum (ν v charge b.band F b.flag v <| b.S v) ≤
-      b.band.width * (ht F lift b.x + 𝔼 σ, rebate F lift b.x σ F b.Xi σ
-        + 2 * b.band.len + 4 * theta b.band) := by
-  intro hb
-  have he v : charge b.band F b.flag v F b.S v + 2 * b.band.width * b.δ v =
-      V b.flag v psi b.band + 2 * b.band.width * b.δ v - V b.flag v «w» * b.S v
-  unfold charge; ring
-  have he' := ((total_wsum (f := ν v charge ..)
-    <| b.finite_psi.sub <| b.finite_w.mul_left b.S).add <| total_wsum b.finite_δ |>.mul _).congr
-      he |>.eq
-  rw [wsum] at he'
-  rw [Input.Bound, he'] at hb
-  unfold rebate ht
-  rw [Finset.expect_sub_distrib]
-  change _ + 2 * b.band.width * wsum (delta · <| lift b.x) ≤ _ at hb
-  grind [Input.j]
 
 variable [IsGalois ℚ K] [IsTotallyComplex K] (hsi : SpectralInequality)
 include hsi
@@ -122,10 +106,25 @@ lemma padded_le band (narrow : band.hi ≤ 2 * band.lo) «F»
   unfold Input.Xi
   dsimp
   congr
-  ext r t
+  ext 
   rw [Matrix.mul_apply]
   simpa [b, L, outer, lift] using e.symm.sum_comp ν i outer σ F lift _ ..
-  simpa  [Input.S, hXi] using input_le b <| hsi b
+  simpa  [Input.S, hXi] using (by
+    intro hb
+    have he v : charge b.band F b.flag v F b.S v + 2 * b.band.width * b.δ v =
+        V b.flag v psi b.band + 2 * b.band.width * b.δ v - V b.flag v «w» * b.S v
+    unfold charge; ring
+    have he' := ((total_wsum (f := ν v charge ..)
+      <| b.finite_psi.sub <| b.finite_w.mul_left b.S).add <| total_wsum b.finite_δ |>.mul _).congr
+        he |>.eq
+    rw [wsum] at he'
+    rw [Input.Bound, he'] at hb
+    unfold rebate ht
+    rw [Finset.expect_sub_distrib]
+    change _ + 2 * b.band.width * wsum (delta · <| lift b.x) ≤ _ at hb
+    grind [Input.j] : b.Bound → wsum (ν v charge b.band F b.flag v <| b.S v) ≤       b.band.width *
+        (ht .. + 𝔼 σ, rebate ..         + 2 * b.band.len + 4 * theta
+            b.band)) <| hsi b
 
 /-- Stable frame bound. -/
 theorem stable_le band (narrow : band.hi ≤ 2 * band.lo) «F»
@@ -208,19 +207,6 @@ theorem stable_le band (narrow : band.hi ≤ 2 * band.lo) «F»
   positivity
   gcongr
 end
-
-lemma budget_lower {q } hq :
-    2 * X freq q hq len + 4 * theta G freq q hq ≤ budget q := by
-  simp [freq, Band.len, theta, budget]
-  rw [log_mul (by positivity) <| by positivity, log_exp]
-  linarith  [(by
-    let localVal := M 2 π^2
-    have cmp := log_le_sub_one_of_pos <| show OVal eK 5 / localVal by positivity
-    rw [log_div (by positivity) <| by positivity, log_pow, log_pow] at cmp
-    linarith  [ (by
-      rw [div_le_iff₀ <| by positivity]
-      nlinarith [pi_gt_d2]: eK 5 / localVal ≤ 0.812),log_two_gt_d9]: 3.65 ≤ 2
-          * log M 2 π),one_half_lt_eulerMascheroniConstant]
 
 lemma width_eq {q } hq : X freq q hq width = q - 1 := by
   simp [freq, Band.width]
@@ -364,7 +350,18 @@ theorem bound [IsGalois ℚ K] [IsTotallyComplex K]
   filter_upwards [h.finite] with v hv
   simp [hv.1, hv.psi_eq_zero]
   apply mul_le_mul_of_nonneg_left _ hq'.le
-  linear_combination hh + budget_lower hq + le_max_right 0 (log L + budget q)
+  linear_combination hh + (by
+    simp [freq, Band.len, theta, budget]
+    rw [log_mul (by positivity) <| by positivity, log_exp]
+    linarith  [(by
+      let localVal := M 2 π^2
+      have cmp := log_le_sub_one_of_pos <| show OVal eK 5 / localVal by positivity
+      rw [log_div (by positivity) <| by positivity, log_pow, log_pow] at cmp
+      linarith  [ (by
+        rw [div_le_iff₀ <| by positivity]
+        nlinarith [pi_gt_d2]: eK 5 / localVal ≤ 0.812),log_two_gt_d9]: 3.65 ≤ 2
+            * log M 2 π),one_half_lt_eulerMascheroniConstant] : 2 * X freq q hq len + 4 * theta G
+                freq q hq ≤ budget q) + le_max_right 0 (log L + budget q)
 end Admissible
 
 def lp (v : FinPlace K) := log v.resPrime.val
@@ -376,25 +373,6 @@ lemma total_primes K [Field K] [NumberField K]
 
 variable {«w» z : K} {«X» Y : ℤ} {A q}
 def corr «w» z  (v : FinPlace K)  := Shape.corr F v.embedding «w» <| v.embedding z
-
-/-- For the primitive pair X,Y, the height correction at every finite place
-is determined by the single denominator Y. -/
-lemma finite_eq (hy : Y ≠ 0) (hz : z^4 * Y = «X»)
-    v : max ‖v.embedding «X»‖ ‖v.embedding Y‖ = 1 → 2 * delta v G row «w» z - log F v.abv Y / 2 = 2
-        * corr «w» z v :=
-  by
-  intro hp
-  rw [v.norm_embedding, v.norm_embedding, ← hz, map_mul, map_pow] at hp
-  have hl := congrArg log (by
-    have mono : MonotoneOn (fun x : ℝ ↦ x^4) <| Set.Ici 0 :=
-      fun _ hx _ _ h ↦ pow_le_pow_left₀ hx h _
-    rwa [mono.map_max (by simp) <| v.abv.nonneg _, one_pow, max_comm,
-      max_mul_of_nonneg _ _ <| v.abv.nonneg _, one_mul] : max 1 _^4 * v.abv Y = 1)
-  rw [log_mul (by positivity) (v.abv.pos <| by exact_mod_cast hy).ne', log_pow,
-    log_one] at hl
-  rw [corr, Shape.corr, ← map_row, ← map_row]
-  simp  [ Spectral.delta]
-  linear_combination -hl / 2
 
 lemma single_bound [IsGalois ℚ K] [IsTotallyComplex K]
     (hsi : SpectralInequality) (hlb : LocalBridge) (hq : 1 < q) (htop : q ≤ 2)
@@ -440,7 +418,20 @@ lemma single_bound [IsGalois ℚ K] [IsTotallyComplex K]
   obtain ⟨«C», hC, hht⟩ : E «C» Weighted.Total (2 * corr «w» z ·) «C» ∧
     ht G row «w» z ≤ A + log 2 - «C»
   refine receipt _ ((V total_wsum F finite_delta _ mul 2 |>.sub
-      <| total_log _ |>.div 2).congr ν v finite_eq hy hz v <| hp v) J
+      <| total_log _ |>.div 2).congr ν v (by
+        intro hp
+        rw [v.norm_embedding, v.norm_embedding, ← hz, map_mul, map_pow] at hp
+        have hl := congrArg log (by
+          have mono : MonotoneOn (fun x : ℝ ↦ x^4) <| Set.Ici 0 :=
+            fun _ hx _ _ h ↦ pow_le_pow_left₀ hx h _
+          rwa [mono.map_max (by simp) <| v.abv.nonneg _, one_pow, max_comm,
+            max_mul_of_nonneg _ _ <| v.abv.nonneg _, one_mul] : max 1 _^4 * v.abv Y = 1)
+        rw [log_mul (by positivity) (v.abv.pos <| by exact_mod_cast hy).ne', log_pow,
+          log_one] at hl
+        rw [corr, Shape.corr, ← map_row, ← map_row]
+        simp  [ Spectral.delta]
+        linear_combination -hl / 2 : max ‖v.embedding «X»‖ ‖v.embedding Y‖ = 1 → 2 * delta v G row
+            «w» z - log F v.abv Y / 2 = 2         * corr «w» z v) <| hp v) J
   have he σ : log G size σ G row «w» z + log ‖σ Y‖ / 2 ≤ log 2 + A
   have h : ‖ T «X» ℂ‖ = ‖σ z‖^4 * ‖ T Y ℂ‖
   simpa using congrArg (‖σ ·‖) hz.symm

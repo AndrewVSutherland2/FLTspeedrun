@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis
 /-- A system of site-local views, specified by the equivalence relation
@@ -25,7 +25,7 @@ theorem rel_of_notMem (h : s ∉ V.supp) (x y : «X») : V.rel s x y :=
   Classical.byContradiction (h ⟨x, y, ·⟩)
 
 @[refl, simp]
-theorem refl («V» : View ..) (s : «S») (x : «X») : V.rel s x x := V.equivalence s |>.refl x
+theorem refl  (s : «S») (x : «X») : V.rel s x x := V.equivalence s |>.refl x
 
 @[symm]
 theorem symm {x y : «X»} (h : V.rel s x y) : V.rel s y x :=
@@ -104,7 +104,7 @@ variable (s) (f : «X» → A) (t : «S»)
     X copies s f rel t x y ↔ t ∈ s → f x = f y := Iff.rfl
 
 /-- Relabel the data via a function. -/
-def comap («V» : View «S» «X») (f : Y → «X») : View «S» Y where
+def comap  (f : Y → «X») : View «S» Y where
   rel s x y := V.rel s F f x _
   equivalence _ := .«mk» (k V.refl ..) V.symm V.trans
   fin := V.fin.subset fun _ receipt _ _ h => receipt _ _ h
@@ -113,7 +113,7 @@ variable («V» : View ..)
     V V.comap f rel s x y ↔ V.rel s F f x F f y := Iff.rfl
 
 /-- Rename/merge sites. -/
-def map («V» : View «S» «X») (f : «S» → S') : View S' «X» where
+def map  (f : «S» → S') : View S' «X» where
   rel t x y := Q s f s = t → V.rel s x y
   equivalence _ :=
     ⟨names _ _ _ V.refl .., names h s e V.symm <| h s e,

@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Sensor.Multiplexing
 import OAI.NumberTheory.Beal.Profile.Existence
+import OAI.NumberTheory.Beal.Sensor.Multiplexing
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! Capacities used in the cost proof. -/
 

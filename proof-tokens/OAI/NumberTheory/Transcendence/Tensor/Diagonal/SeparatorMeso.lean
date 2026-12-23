@@ -1,8 +1,8 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLArithmetic
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.MesoSpec
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SeparatorConstruction
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Bound
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Bit costs of reading and testing separator labels
 
@@ -174,12 +174,11 @@ theorem sumTest {e } (h : Info «S» F K 14 F sumRow «M» e)
         F K 28 ν s Round.sums «M» |>.test F e s F r s <| «w» s :=
   by
   have auxLemma {e } (h : Info «S» F K 14 F label «M» e)
-    {r : σ → Bool} : Query «S» F K 14 (r · = true) → Query «S» F K 23 _
+  : Query «S» F K 14 (r · = true) → Query «S» F K 23 _
   intro hr
   have depth := h.self.fst.val
   have up i := h.nbr i |>.fst.val.add <| .tiny 1
   have p := h.self.snd
-
   have atRoot:= hr.imp <| depth.eq F .tiny 0 |>.and
       F V p.easy.eq_const 0 mono G Nat.mul_le_mul_right _ p.len
   have chosen:= Diagonal.Test.all ν i w V V p.easy.eq_const i mono G Nat.mul_le_mul_right _ p.len
@@ -195,7 +194,7 @@ theorem sumTest {e } (h : Info «S» F K 14 F sumRow «M» e)
       |>.mono <| by
     simp ; diag_bound S.scale
   intro hw
-  have read i : Amount «S» F K 18 ν s Parent.read F e s i
+  have read i : Amount «S» F K 18 ..
   have p := h.nbr i |>.fst
   apply (Amount.ite ((p.fst.val.eq <| .tiny 0).not.and <| h.side i |>.eq p.snd)
       (h.nbr i).snd.fst.val
@@ -228,7 +227,6 @@ theorem test {e} : Info «S» F K 9 G input «M» t e → 1024*«Q» ≤ 2 ^ K 0
   have auxLemma' {e} (h : Info «S» F K 12 w V Codec.fin «M» prod header «M» e)
     (room : localVal') s :
     Amount «S» F K 24 ν «u» Round.weight «Q» F e «u» s
-  classical
   cases s with
   | none => apply Amount.tiny 1 |>.mono
             diag_bound S.scale
@@ -353,7 +351,7 @@ theorem meso s : Nonempty <| MesoScheme s := by
     omega).prod X fin _ room prod (Codec.Fast.pi k name) prod <| Codec.Fast.pi k name.prod
       Codec.fast_port |>.prod <| tot.prod tot).mono
   simp
-  diag_bound s [time, Nat.le_of_lt time]
+  diag_bound s 
   refine .intro ⟨scheme «M» _ _ (by diag_bound s) (by diag_bound s) (by diag_bound s : 1025 ^ t *
     u M (s.B <| 10^902) 4 ≤ s.mesoSize), _, abc.mono <| by diag_bound s, J, J⟩
   exact (Codec.Easy.id <| alphabet ..).fst.apply _

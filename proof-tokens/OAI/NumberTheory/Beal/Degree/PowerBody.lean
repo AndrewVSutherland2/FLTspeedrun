@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Cone.Costs
 import OAI.NumberTheory.Beal.Bose.Cost
+import OAI.NumberTheory.Beal.Cone.Costs
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Cone
 open Real
@@ -37,27 +37,6 @@ theorem shrink_scl {s t} : s ≤ t → L.scl s • f ∈ «M» → L.scl t • f
 
 /-! ## Monic reduction -/
 open Polynomial
-theorem pow_span [Finite «X»] {f : «X» → L.K} (hf : Q x L.av F f x ≤ 1)
-    (i : ℕ) : f ^ i ∈ Submodule.span L.int
-      (Set.range fun j : Fin <| Nat.card «X» => f ^ T j ℕ) := by
-  let := Fintype.ofFinite «X»
-  let a x : L.int := mk _ hf x
-  let p  := ∏ x, C Polynomial.X w «C» a x
-  exact (by
-    rw [← Submodule.span_range_natDegree_eq_adjoin (monic_prod_of_monic _ _ μ x _ monic_X_sub_C
-      _) (by
-    funext x
-    rw [map_prod, Finset.prod_apply]
-    apply Finset.prod_eq_zero <| Finset.mem_univ x
-    simp
-    exact sub_self _ : Polynomial.aeval f p = 0), (by simp [ p] :
-      p.natDegree = Nat.card «X»)]
-    apply Submodule.span_mono
-    intro y hy
-    let : DecidableEq <| «X» → L.K := μ _ _ Classical.propDecidable _
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hy
-    exact .intro ⟨j,Finset.mem_range.mp hj⟩ rfl : (Algebra.adjoin ..).toSubmodule ≤ Submodule.span
-      ..) <| Algebra.adjoin .. |>.pow_mem G Algebra.self_mem_adjoin_singleton _ _ _
 
 /-- High powers follow from the first `Nat.card X`, also with a prefactor. -/
 theorem pow_mem [Finite «X»] (hf : Q x L.av F f x ≤ 1) {h } i
@@ -67,7 +46,27 @@ theorem pow_mem [Finite «X»] (hf : Q x L.av F f x ≤ 1) {h } i
   exact (Submodule.span_le.mpr <| Set.range_subset_iff.mpr ν j hmem j.val w j.isLt.le.trans
       not_lt.mp hi j.isLt: Submodule.span L.int (Set.range fun j :
         Fin _ => f ^ T j ℕ) ≤
-      M.comap Res LinearMap.mulLeft) <| L.pow_span hf i
+      M.comap Res LinearMap.mulLeft) <| by
+        let := Fintype.ofFinite «X»
+        let a x : L.int := mk _ hf x
+        let p  := ∏ x, C Polynomial.X w «C» a x
+        exact (by
+          rw [← Submodule.span_range_natDegree_eq_adjoin (monic_prod_of_monic _ _ μ x _
+              monic_X_sub_C
+            _) (by
+          funext x
+          rw [map_prod, Finset.prod_apply]
+          apply Finset.prod_eq_zero <| Finset.mem_univ x
+          simp
+          exact sub_self _ : Polynomial.aeval f p = 0), (by simp [ p] :
+            p.natDegree = Nat.card «X»)]
+          apply Submodule.span_mono
+          intro y hy
+          let : DecidableEq <| «X» → L.K := μ _ _ Classical.propDecidable _
+          obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hy
+          exact .intro ⟨j,Finset.mem_range.mp hj⟩ rfl : (Algebra.adjoin ..).toSubmodule ≤
+              Submodule.span
+            ..) <| Algebra.adjoin .. |>.pow_mem G Algebra.self_mem_adjoin_singleton _ _ _
 end PriceModel
 
 namespace Leg
@@ -111,7 +110,7 @@ theorem const_mem («M»: Leg ..) a (ha: L.av a ≤ 1): (fun _: «X» => a) ∈ 
     (funext k mul_one _: a • 1 = k a) ▸ L.smul_mem ha M.one
 
 /-- The subalgebra of observations available on a closed leg. -/
-def Closed.subalgebra (h : M.Closed) : Subalgebra L.int <| «X» → L.K where
+def Closed.subalgebra  : Subalgebra L.int <| «X» → L.K where
   carrier := M.space
   add_mem' := M.space.add_mem
   mul_mem' := h.mul_mem
@@ -279,8 +278,8 @@ omit [Finite «X»]
 theorem frameLE_pay_sum {I } «S» b {f : I → Body L «X»} {e : I → ℝ}
     (h: Local i «S» (b + f i).FrameLE b <| e i): b + ∑ i ∈ «S»,f i |>.FrameLE b
         <| ∑ i ∈ «S»,e i:= by
-  have auxLemma {I } «S» b
-    {f g : I → Body L «X»} {e : I → ℝ} (h : Local i «S» (b + f i).FrameLE B b F g i <| e i) :
+  have auxLemma  «S» b
+    {f g : I → Body L «X»}  (h : Local i «S» (b + f i).FrameLE B b F g i <| e i) :
     b + ∑ i ∈ «S», f i |>.FrameLE (b + ∑ i ∈ «S», g i) <| ∑ i ∈ «S», e i
   classical
   induction «S» using Finset.induction_on with

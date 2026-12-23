@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchCrossing
 import OAI.NumberTheory.Transcendence.Schanuel.Cube.Geodesic
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.PatchCrossing
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # A bounded integer test obstruction for arithmetic tensor prices
@@ -116,7 +116,7 @@ lemma represent {f : «X» n → K} : (n, Raw.of X target K n lay f |>.obj) ∈ 
   by
   intro h
   obtain ⟨«u»,v,e,«k»,hk,h01,hval⟩: ∃ «u» v,«u»+v = n
-      ∧ Mask W bdry K «u» v G Raw.of X target K n lay f
+      ∧ Mask W bdry K «u» v ..
   obtain ⟨a,b,ha,hb,m⟩ := h
   obtain ⟨«u»,v,e,r⟩ := stock_split K ha
   refine ⟨«u»,v,e,mask_iso K m hb.symm J J⟩
@@ -138,7 +138,7 @@ lemma represent {f : «X» n → K} : (n, Raw.of X target K n lay f |>.obj) ∈ 
   apply congrArg₂ _ <| congrArg₂ _ Res congrArg₂ ..
   all_goals apply hg; simp
 
-def Y {n } (x : «X» n) : ℤ := if x.1.1 = x.1.2 ∧ x.2.1 = x.2.2 then 1 else 0
+def Y  (x : «X» n) : ℤ := if x.1.1 = x.1.2 ∧ x.2.1 = x.2.2 then 1 else 0
 
 lemma small_card {n D N: ℕ}: OVal D → 2*D ≤ n → T N ℝ ≤ eK M cap 1 M 2 T D ℝ n → N ≤ eK cap n D:= by
   intro hD hn h
@@ -185,32 +185,31 @@ lemma to_rule (h : AsymptoticSpan F cross K <| stock K) : CrossingRule := by
   push_cast
   refine Eq.trans (Finset.sum_congr rfl μ x _ J) <| test _ hsize μ «w» hw by
     rw [show «w» = ν x T Res rel K from funext <| eq mk «w» hw]
-    simpa  [Int.cast_mul] using
+    simpa  using
       congrArg (Int.cast : ℤ → K) <| annih _
   have hLocal : (target ..).val x = T F Y x K
   by_cases h : x.1.1 = x.1.2 <;> by_cases g : x.2.1 = x.2.2 <;> simp [Y,wire,h]
   exact congrArg _ hLocal.symm
-
-lemma nonTree [NoCrossing] : ∃ p : Price K «S», NonTree p.d := by
-  by_contra! h
-  exact NoCrossing.impossible <| to_rule K <| by
-    have auxLemma {a b } : bridge K a b ≠ 0 := Raw.edge_ne _ _ _ _
-    refine AsymptoticOrder.buy
-      (AsymptoticOrder.of_prices _ _ F Set.finite_singleton _ J
-      (Set.finite_singleton _ |>.insert _) F live K J) rfl
-    use cross K, rfl, mul_ne_zero auxLemma <| auxLemma
-    rintro p _ rfl 
-    have pair a b c d : p _ = p.d a b + p.d c d :=
-      p.mul auxLemma <| auxLemma
-    have g : p F cross K ≤ max w p Side₁ K w p Side₂ K
-    simpa only [Raw.prod_obj, pair] using le_of_not_gt (h p ⟨0,2,1,3,·⟩)
-    rcases le_max_iff.mp g with g|g
-    use Side₁ K, .inl rfl
-    use Side₂ K, .inr rfl
 end Square
 
+open OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Square in
 /-- Planar prices exist despite dual tests only asking about small functionals. -/
 lemma plane [NoCrossing] K [Field K] [CharZero K] :
     ∃ q : Price K Plane, q.d = dist := by
-  obtain ⟨p,h⟩ := Square.nonTree K
+  obtain ⟨p,h⟩ := (by
+    by_contra! h
+    exact NoCrossing.impossible <| to_rule K <| by
+      have auxLemma {a b } : bridge K a b ≠ 0 := Raw.edge_ne _ _ _ _
+      refine AsymptoticOrder.buy
+        (AsymptoticOrder.of_prices _ _ F Set.finite_singleton _ J
+        (Set.finite_singleton _ |>.insert _) F live K J) rfl
+      use cross K, rfl, mul_ne_zero auxLemma <| auxLemma
+      rintro p _ rfl 
+      have pair a b c d : p _ = p.d a b + p.d c d :=
+        p.mul auxLemma <| auxLemma
+      have g : p F cross K ≤ max w p Side₁ K w p Side₂ K
+      simpa only [Raw.prod_obj, pair] using le_of_not_gt (h p ⟨0,2,1,3,·⟩)
+      rcases le_max_iff.mp g with g|g
+      use Side₁ K, .inl rfl
+      use Side₂ K, .inr rfl : ∃ p : Price .., NonTree p.d)
   exact Cube.Geodesic.plane p h

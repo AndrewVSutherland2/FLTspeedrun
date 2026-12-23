@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.GrammarSocket
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SoupFast
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Socket balance by soup charges
@@ -18,11 +18,11 @@ def socketCharge x   := S p pulse G sock x p
 
 theorem socketCharge_le_iff m :
     (Q «k» V m.map F socketCharge sock sum «k» ≤ 0) ↔ Bal sock m := by
-  have auxLemma [DecidableEq K] (s : Multiset _) («k» : Socket K) :
+  have auxLemma  (s : Multiset _) («k» : Socket K) :
     V s.map pulse sum «k» = s.count «k» - s.count k.swap
   induction s using Multiset.induction_on with
   | empty => simp
-  | cons j s ih =>
+  | cons j  =>
     rw [ Multiset.count_cons,
       Multiset.count_cons]
     simp  [pulse,  postAt_apply]

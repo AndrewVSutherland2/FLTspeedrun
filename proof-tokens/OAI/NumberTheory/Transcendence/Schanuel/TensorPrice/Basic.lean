@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Schanuel.TensorPrice.Tensor
 import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.TensorPrice
 open Tensor
@@ -196,7 +196,7 @@ instance : Zero <| Price K «S» := .«mk» ⟨_, rfl,
 lemma continuous_eval x : Continuous fun p : Price K «S» => p x :=
   continuous_apply x |>.comp continuous_subtype_val
 
-lemma continuous_pull (f : «S» → S') : Continuous fun p : Price K S' => p.pull f :=
+lemma continuous_pull  : Continuous fun p : Price K S' => p.pull f :=
   IsInducing.subtypeVal.continuous_iff.mpr <| continuous_pi k continuous_eval _
 lemma continuous_d a b : Continuous fun p : Price K «S» => p.d a b := continuous_eval _
 instance : T2Space <| Price K «S» := inferInstanceAs (T2Space {p  // IsPrice p})
@@ -210,7 +210,7 @@ lemma closed : IsClosed {p : Obj K «S» → ℝ | IsPrice p} := by
         μ _ g g.nonneg _, fun {x y} hx hy =>
         aux _
         G isClosed_eq F continuous_apply _ w V e x add e y
-        μ _ g g.mul hx hy, fun {x y} hxy =>
+        μ _ g g.mul hx hy, fun  hxy =>
         aux _
         G isClosed_le F continuous_apply _ F continuous_apply _ μ _ g g.res hxy, fun {x «V»} hf
           hl t =>

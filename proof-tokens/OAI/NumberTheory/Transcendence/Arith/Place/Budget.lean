@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Arith.Place.Product
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Height budgets and denominators in number fields
 
@@ -36,7 +36,11 @@ lemma eventually_abvMax : V Set.range x Finite → x ≠ 0 → ∀ᶠ v : Place 
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hx0
   filter_upwards [by
 
-    exact V hx.eventually_all.mpr (μ z _ eventually_le_one z) mono μ v hv v.abvMax_le
+    exact V hx.eventually_all.mpr (μ z _ (by
+      by_cases hx : z = 0
+      simp [hx]
+      exact eventually_one hx |>.mono μ _ h h.le : ∀ᶠ v : Place K in cofinite, v.abv z ≤ 1)) mono μ
+          v hv v.abvMax_le
         zero_le_one
         (hv _ ⟨·,rfl⟩), eventually_one hi] with v hv hv'
   exact hv.antisymm <| hv'.symm.le.trans <| v.le_abvMax hx i

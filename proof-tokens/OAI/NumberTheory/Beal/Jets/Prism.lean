@@ -1,6 +1,6 @@
+import FLT.Terms
 import OAI.NumberTheory.Primes
 -- Revised for ShortFLT9, adapted from OpenAI.
-import FLT.Terms
 
 noncomputable section
 open NumberField
@@ -145,7 +145,7 @@ lemma bezout s c (hc : Q σ P.ev (s, σ) c ≠ 0) n : n ≠ 0 → ∃ z b , P.is
   let x := S σ P.coeta (s, σ) ^ n * c
   have hx σ : P.ev (s, σ) x ≠ 0
   rw [map_sum, Finset.sum_eq_single_of_mem σ <| Finset.mem_univ _]
-  simpa  [map_mul, map_pow] using mul_ne_zero (pow_ne_zero _ <| by
+  simpa  using mul_ne_zero (pow_ne_zero _ <| by
     rw [coeta, map_prod, Finset.prod_ne_zero_iff]
     exact μ τ hτ P.ev_eta_ne ν h Finset.mem_erase.mp hτ |>.1
         X congrArg Prod.snd h symm) <| hc _

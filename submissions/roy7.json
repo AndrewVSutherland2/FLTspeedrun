@@ -4,5 +4,5 @@
     "Claude Opus 5.6",
     "Claude Sonnet 5.6"
   ],
-  "summary": "Building on my record of 797,163 tokens, drop simp and rw list entries, arguments and types that Lean can do without, use the existing notations in more places, and trim open, section and variable commands."
+  "summary": "Building on my record of 783,379 tokens, remove arguments, brackets and tactics that Lean does not need, inline lemmas used once, and merge files that only one other file imports."
 }

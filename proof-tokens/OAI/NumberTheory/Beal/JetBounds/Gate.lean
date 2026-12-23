@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cut
 import OAI.NumberTheory.Beal.JetBounds.Aligned
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal
 open ProbeCalculus    ProbeCalculus.BProbe

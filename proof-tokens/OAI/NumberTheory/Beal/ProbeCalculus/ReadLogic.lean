@@ -1,5 +1,5 @@
+import OAI.M67
 -- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.ProbeCalculus.SaturationSupplies
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open OAI.NumberTheory.Beal.Cone Filter
@@ -92,7 +92,7 @@ instance : OrderBot <| Read L A where
 theorem Read.le_iff : «R» ≤ «S» ↔ ∀ («W» : World L) x, W.Sees «S» x → W.Sees «R» x := Iff.rfl
 
 namespace World
-theorem Sees.mono (hx : W.Sees «S» x) (h : «R» ≤ «S») : W.Sees «R» x := Read.le_iff.mp h «W» x hx
+theorem Sees.mono (hx : W.Sees «S» x) (h : «R» ≤ «S») : W.Sees «R» x := by tauto
 @[simp] theorem sees_bot : W.Sees (⊥ : Read L A) x ↔ W.Assigns A x := sees_empty
 @[simp] theorem sees_sup : W.Sees («R» ⊔ «S») x ↔ W.Sees «R» x ∧ W.Sees «S» x := sees_join_rep
 theorem sees_finset_sup {κ } {d : Finset κ} {«R» : κ → Read L A} :
@@ -139,7 +139,7 @@ theorem Read.mk_le_iff :
   constructor
   intro h D _ _ Γ x hx hq
   exact World.generic_supplies.mp (h _ _ mk F World.generic_assigns hx World.generic_supplies
-      (x:= μ i z q.f ..) |>.mpr hq).2
+  |>.mpr hq).2
   exact fun h «W» x mk hx hq => receipt hx F hx.1.map p.f hx.2.and hq.2 |>.mono μ _ hc h _ _ _
       hc.1 hc.2
 
@@ -171,8 +171,6 @@ theorem eval_mono (h : «R» ≤ «S») : Γ.eval «R» x ≤ Γ.eval «S» x :=
   by
   apply charge_mono hx
   simpa
-theorem eval_nonneg (Γ : Ctx ..) («R» : Read L A) (x : Q i D i → «X» i) : Z Γ.eval «R» x :=
-  inc_nonneg _ _ _
 include hx in
 theorem eval_bot : Γ.eval (⊥ : Read L A) x = 0 := by
   rw [← Read.mk_empty, eval_mk hx]
@@ -193,13 +191,14 @@ theorem Ctx.eval_sup (hx : Γ.Assigns A x) («R» «S» : Read L A) :
       Γ.eval «R» x + X Γ.request R.rep x eval «S» μ i z x i z.1 := by
   simpa [eval] using eval_mk_sup hx R.rep «S»
 
+open OAI.NumberTheory.Beal.ProbeCalculus.Ctx in
 theorem Read.le_of_eval (h : ∀ D
     [Q i Finite <| D i] [Q i Nonempty <| D i] (Γ : Ctx L D) x, Γ.Assigns A x →
     Γ.eval «S» x = 0 → Γ.eval «R» x ≤ 0) :
     «R» ≤ «S» := by
   rw [← mk_rep «R», ← mk_rep «S», mk_le_iff]
   intro D _ _ Γ x hx «k» D' _ _ Δ f e
-  exact le_antisymm (h _ _ _ F hx.ext e V k.ext e inc) <| Δ.eval_nonneg «R» _
+  exact le_antisymm (h _ _ _ F hx.ext e V k.ext e inc) <| inc_nonneg _ _ _
 
 theorem Ctx.Iso.eval {f } (h : Γ.Iso Δ f) («R» : Read L A) x :
     Δ.eval «R» (μ i z x i <| f i z) = Γ.eval «R» x := h.inc R.rep.P μ i z R.rep.f ..
@@ -235,7 +234,8 @@ def Bound := Q «T» («R» ⊔ «T»).cost ≤ («S» ⊔ «T»).cost + d
 end
 @[simp] theorem cost_bot : (⊥ : Read L A).cost = 0 := Ctx.eval_bot <| Ctx.assigns_base ..
 theorem cost_mono : «R» ≤ «S» → R.cost ≤ S.cost := Ctx.eval_mono <| Ctx.assigns_base ..
-theorem cost_nonneg («R» : Read L A) : Z R.cost := Ctx.eval_nonneg _ _ _
+open OAI.NumberTheory.Beal.ProbeCalculus.Ctx in
+theorem cost_nonneg («R» : Read L A) : Z R.cost := inc_nonneg _ _ _
 theorem le_iff_ub_zero : «R» ≤ «S» ↔ R.UB «S» 0 :=
   by
   constructor

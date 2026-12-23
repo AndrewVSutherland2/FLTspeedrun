@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ABC.Witt.Shape
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
@@ -45,9 +45,6 @@ lemma slot_p_pow i j :
   rename_i h; exact WittVector.coeff_p_pow_eq_zero _ _ h
 
 lemma p_pow_final : T p W «W» p u n «R» ^n = final 1 := ext <| slot_p_pow hp _
-lemma cast_p_pow : T (p^n : ) W «W» p n «R» = 0 := by
-  ext j
-  rw [Nat.cast_pow, slot_p_pow hp, slot_zero, ite_eq_right j.isLt.ne]
 end
 variable (h : n ≤ u m)
 lemma ker_late :

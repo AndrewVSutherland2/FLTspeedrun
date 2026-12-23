@@ -1,5 +1,5 @@
--- Shared facts about primes, collected from modules adapted from OpenAI.
 import Mathlib
+-- Shared facts about primes, collected from modules adapted from OpenAI.
 namespace OAI.NumberTheory
 attribute [instance] instFactPrimeValNat
 variable (p : ℕ) [h : Fact p.Prime]

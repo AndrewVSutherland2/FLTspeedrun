@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Profile.RasterDensity
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel.G
 open Cone Profile ProbeCalculus  Filter 
@@ -62,12 +62,12 @@ lemma defect (hg : Completion a g «R») : P.defect «R» = p W cost K f g := by
   exact cost_triangle K hx hx' hy |>.trans <| add_le_add h₁
     <| cost_triangle K hx' hy' hy |>.trans <| by simp_all
   have hm := cf.defect cg
-  have lo := cc hf.radial hg.radial cf.radial cg.radial ff gg'
-  have hi := cc cf.radial cg.radial hf.radial hg.radial ff' gg
+  have lo := cc hf.radial hg.radial cf.radial cg.radial 
+  have hi := cc cf.radial cg.radial hf.radial hg.radial 
   have pc (x y z «w» : L.Screen I «S») := Probe.defect_triangle x y «w» |>.trans
     <| add_le_add le_rfl <| Probe.defect_triangle y z «w»
-  have := pc «P» P' R' «R»
-  have := pc P' «P» «R» R'
+  have := pc «P» P' 
+  have := pc P' «P» 
   grind
 
 lemma uniq (hg : Completion a f «R») : «P» = «R» :=
@@ -75,13 +75,16 @@ lemma uniq (hg : Completion a f «R») : «P» = «R» :=
   apply le_antisymm
   simpa using hf.defect hg
   simpa using hg.defect hf
+open MeasureTheory Set ENNReal in
 lemma res (h : «J» ≤ I) : Completion a f <| P.res «J» := by
   use hf.radial
   intro ε hε
   obtain ⟨g, «R», cg, h₁, h₂, h₃, h₄⟩ := hf.step ε hε
   exact ⟨_, _, cg.res h,
-    (cost_mono_measure _ hf.radial cg.radial <| μShape_mono h).trans h₁,
-    (cost_mono_measure _ cg.radial hf.radial <| μShape_mono h).trans h₂,
+    ((fun h => integral_mono_measure h (Eventually.of_forall <| by simp) <| cost_int _ hf.radial
+        cg.radial) <| μShape_mono h).trans h₁,
+    ((fun h => integral_mono_measure h (Eventually.of_forall <| by simp) <| cost_int _ cg.radial
+        hf.radial) <| μShape_mono h).trans h₂,
     Probe.defect_res_le _ _ h |>.trans h₃,
     Probe.defect_res_le _ _ h |>.trans h₄⟩
 

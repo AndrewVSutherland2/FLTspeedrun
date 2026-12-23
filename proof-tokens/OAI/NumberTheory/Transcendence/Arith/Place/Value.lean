@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Arith.Place.Defs
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Place absolute values
 
@@ -42,7 +42,7 @@ lemma toNNReal_exp {b } (hb : b ≠ 0) n :
     WithZeroMulInt.toNNReal hb F exp n = T b ℝ ^ n := rfl
 @[simp] lemma valToReal_zero : v.valToReal 0 = 0 := rfl
 @[simp] lemma valToReal_exp n : v.valToReal F exp n = v.step ^ n :=
-  toNNReal_exp ..
+ rfl
 lemma abv_eq_val x : v.abv x = v.valToReal G v.valuation K x := by
   apply pow_left_inj₀ F v.abv.nonneg _ F v.valToReal_nonneg _ v.deg_pos.ne' |>.mp
   rw [abv_pow_deg, mathlib, FinitePlace.equivHeightOneSpectrum_symm_apply,
@@ -121,7 +121,7 @@ lemma abv_le_one_of_isIntegral {«w» : AbsoluteValue «R» ℝ} (hw : IsNonarch
 
 namespace FinPlace
 variable (v : FinPlace K)
-lemma isEquiv_iff {«w» : AbsoluteValue K ℝ} (hw : IsNonarchimedean «w») :
+lemma isEquiv_iff {«w» : AbsoluteValue ..} (hw : IsNonarchimedean «w») :
     v.abv.IsEquiv «w» ↔ Q x x ∈ v.asIdeal ↔ «w» x < 1 := by
   use μ h x v.abv_lt_one_iff x |>.symm.trans h.lt_one_iff
   intro h
@@ -234,11 +234,6 @@ lemma eventually_one {x } : x ≠ 0 → ∀ᶠ v : Place K in cofinite, v.abv x 
 lemma hasFiniteMulSupport {x } (hx : x ≠ 0) :
     Function.HasFiniteMulSupport fun v : Place K => v.abv x :=
   eventually_cofinite.mp <| eventually_one hx
-
-lemma eventually_le_one x : ∀ᶠ v : Place K in cofinite, v.abv x ≤ 1 := by
-  by_cases hx : x = 0
-  simp [hx]
-  exact eventually_one hx |>.mono μ _ h h.le
 
 lemma eventually_log x : ∀ᶠ v : Place K in cofinite, Real.log F v.abv x = 0 := by
   by_cases hx : x = 0

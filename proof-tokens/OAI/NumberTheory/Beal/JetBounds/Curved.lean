@@ -1,5 +1,5 @@
+import OAI.M184
 -- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.JetBounds.Strip
 noncomputable section
 namespace OAI.NumberTheory.Beal
 section
@@ -226,7 +226,7 @@ theorem loss_mul_eq_of_dvd : 2 ≤ n → a*b ∣ x → C.loss M a b «P» = C.lo
   apply (by
     intro hle
     rw [loss_mul_eq, ← cap_ker «C» b, C.ker_interval hle <| C.star_le h.stable _, cap_ker] :
-        C.ker b «P» ≤ C.star a «P» → C.loss M a b «P» = C.loss a «P» + C.loss b «P»)
+        C.ker .. ≤ C.star .. → C.loss M a b «P» = C.loss a «P» + C.loss b «P»)
   apply C.le_ker.mpr ⟨C.ker_le _ _, C.kill_dvd Res C.kill_ker <| dvd_of_mul_left_dvd hd⟩ |>.trans
   rw [← pow_one x, h.ker_pow <| by omega]
   exact C.star_anti h.stable <| dvd_of_mul_right_dvd hd |>.trans <| dvd_pow_self x <| by omega

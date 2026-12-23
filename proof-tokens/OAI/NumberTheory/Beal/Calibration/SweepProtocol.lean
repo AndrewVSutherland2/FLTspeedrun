@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Calibration.SweepSetup
 import OAI.NumberTheory.Beal.ProbeCalculus.Residue
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 open NumberField   Matrix
 namespace OAI.NumberTheory.Beal.Calibration

@@ -1,9 +1,9 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Sensor.Multiplexing
-import OAI.NumberTheory.Beal.ProbeCalculus.Partition
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
-import OAI.NumberTheory.Beal.PowerPrice.PowerSensors
 import OAI.NumberTheory.Beal.Bose.SeedBasic
+import OAI.NumberTheory.Beal.PowerPrice.PowerSensors
+import OAI.NumberTheory.Beal.ProbeCalculus.Partition
+import OAI.NumberTheory.Beal.Sensor.Multiplexing
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Basic
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Sending the multiplexed windows
@@ -23,11 +23,11 @@ variable (f : Y → «X»)
 def pull : TapList «X» →+ TapList Y :=
   Multiset.mapAddMonoidHom ν t { t with f := t.f ∘ f }
 @[simp] theorem pull_ask (g : «X» → «Z») h :
-    (ask g h).pull f = ask (g ∘ f) h := by simp [pull, ask]
+    (ask g h).pull f = ask (g ∘ f) h := rfl
 def shift (a : ℝ) : TapList «X» →+ TapList «X» :=
   Multiset.mapAddMonoidHom ν t { t with h := t.h + a }
 @[simp] theorem shift_ask a (f : «X» → Y) h :
-    (ask f h).shift a = ask f B h a := by simp [shift, ask]
+    (ask f h).shift a = ask f B h a := rfl
 
 variable (t : TapList «X»)
 /-- Raise all taps by a constant, and include a full tap at that height. -/
@@ -35,7 +35,7 @@ def raise a   := ask id a + t.shift a
 
 theorem scale_raise a g :
     (t.raise a).scale g = V t.scale g raise M g a := by
-  have auxLemma (t : TapList «X») a g : (t.shift a).scale g = (t.scale g).shift M g a
+  have auxLemma  : (t.shift a).scale g = (t.scale g).shift M g a
   induction t using induct <;> simp_all [mul_add]
   simp [raise, auxLemma]
 theorem scale_pull (f : Y → «X») g :
@@ -43,7 +43,7 @@ theorem scale_pull (f : Y → «X») g :
   induction t using induct <;> simp_all
 
 def view := (t.map ν b View.copy F up b.h b.f).sup
-@[simp] theorem view_zero : (0 : TapList «X»).view = ⊥ := by simp [view]
+@[simp] theorem view_zero : (0 : TapList «X»).view = ⊥ := rfl
 @[simp] theorem view_add (s t : TapList «X») : (s+t).view = s.view ⊔ t.view := by simp [view]
 @[simp] theorem view_ask (f : «X» → Y) h :
     X ask f h view = View.copy F up h f := by simp [view, ask]
@@ -144,7 +144,7 @@ def coeffScore i  (j : Fin <| u N)  :=
   X bandAt F P.base i j.val lo / C 1 w ratio P.base i * M h «T»
 
 /-- Full scores. Shift `δ` controls window tops; `β` controls baseline correction. -/
-def score (δ : D → ℝ) (β : D → Fin u N → ℝ) i (t : P.Term i)  :=
+def score (δ : D → ℝ) (β : D → Fin .. → ℝ) i (t : P.Term i)  :=
   P.floorScore h «T» i + (P.coeffScore h «T» i t.1 + β i t.1 - if t.2.isSome then 0 else δ i)
 end
 
@@ -239,7 +239,7 @@ variable {h «T» }
 theorem height_pos (hh : OVal h) (hT : OVal «T») : OVal height h «T» := mul_pos hh <| pow_pos hT 2
 theorem floorScore_pos (hh : OVal h) (hT : OVal «T») i : OVal P.floorScore h «T» i :=
   mul_pos G height_pos hh hT V P.base i pos
-theorem tendsto_coeffScore {h } (hh : OVal h) i j :
+theorem tendsto_coeffScore  (hh : OVal h) i j :
     Tendsto (P.coeffScore h · i j) atTop atTop :=
   tendsto_id.const_mul_atTop hh |>.const_mul_atTop
     <| div_pos (bandAt ..).pos <| sub_pos.mpr <| ratio_lt _

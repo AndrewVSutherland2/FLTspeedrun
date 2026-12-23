@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Merging parts by heavy arcs
@@ -66,7 +66,6 @@ theorem wt_symm «G» (p : «V» → I) i j : wt «G» p i j = wt «G» p j i :=
   grind [G.flip_flip]
 
 theorem dart_of_pos {i j} : OVal wt «G» p i j → E d p d.1 = i ∧ i ≠ j ∧ p (G.flip d).1 = j := by
-  intro h
   simpa [wt, Finset.Nonempty] using h
 
 variable [Fintype I]
@@ -82,7 +81,7 @@ structure Step «G» (p : «V» → I) «Q» (f : I → I)  where
 variable {f «Q»}
 theorem Step.led : Step «G» p «Q» f → Led «G» n p → Led «G» n (f <| p ·) := by
   intro h hp
-  have toCenter i x : E y (G.induce ν v f F p v = i).Reach x y ∧ p y = i
+  have toCenter i x : E y (G.induce ν v f .. = i).Reach x y ∧ p y = i
   by_cases hx : f F p x = p x
   use x, .refl _, hx.symm.trans x.property
   obtain ⟨d, hd, _, hd'⟩ := dart_of_pos
@@ -97,7 +96,6 @@ theorem Step.led : Step «G» p «Q» f → Led «G» n p → Led «G» n (f <| 
   intro i x y
   obtain ⟨x', r, he⟩ := toCenter ..
   obtain ⟨y', r', he'⟩ := toCenter ..
-
   exact r.trans <| flood F hp.part i
       (μ _ e X congrArg f F e.trans he.symm trans x'.property) he he' |>.trans r'.symm
   intro v
@@ -166,12 +164,12 @@ theorem Step.progress (h : Step «G» p «Q» f) (hp : G.Part p) {m}
     let x := «Q» * G.cross p
     let y := «Q» * G.cross (f <| p ·)
     x + 4096 * y ≤ 4096 * x + N + m * «k» := by
-  have auxLemma (h : Step «G» p «Q» f) (hp : G.Part p) {m}
-    (hm: Q i load «G» p «Q» i ≤ m) {«k»}: G.Sparse «k» → (S i S j if f i = i ∧ f j = j then 1024
+  have auxLemma (h : Step «G» p «Q» f) (hp : G.Part p) 
+    (hm: Q i load «G» p «Q» i ≤ m) : G.Sparse «k» → (S i S j if f i = i ∧ f j = j then 1024
         * «Q»
         * wt «G» p i j else 0) ≤
       200 * («Q» * G.cross p + Nat.card «V» + m * «k»)
-  have auxLemma «G» (p : «V» → I) «Q» :
+  have auxLemma «G»  «Q» :
     S i load «G» p «Q» i = «Q» * G.cross p + Nat.card «V»
   simp only [load, sum_add_distrib, ←mul_sum, sum_degree, vol]
   rw [sum_comm]
@@ -222,7 +220,6 @@ theorem Step.progress (h : Step «G» p «Q» f) (hp : G.Part p) {m}
   simp [s, hi]
   simp  [s, ite_eq_right hi, ←mul_sum]
   exact le_trans Res Nat.le_add_right X h.heavy i hi le
-
   have center : 1024 * S i S j c i j ≤ 200 * («Q» * G.cross p + Nat.card «V» + m * «k»)
   simpa  [mul_sum, c, mul_ite, mul_zero, mul_assoc] using auxLemma h hp hm hs
   have rem := Nat.mul_le_mul_left «Q» (by

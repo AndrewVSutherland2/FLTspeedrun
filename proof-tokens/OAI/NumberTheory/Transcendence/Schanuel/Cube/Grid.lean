@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Schanuel.Cube
 open Finset
@@ -30,18 +30,16 @@ lemma mem_box : x ∈ box ι n ↔ Q i x i ≤ n := by simp [box, mem_grid]
 section
 variable (hn : OVal n)
 include hn
-lemma zero_grid : 0 ∈ grid ι n := mem_grid.mpr k hn
-lemma grid_nonempty : grid ι n |>.Nonempty := mk 0 zero_grid hn
+lemma grid_nonempty : grid ι n |>.Nonempty := mk 0 (mem_grid.mpr k hn)
 end
-lemma zero_box n : 0 ∈ box ι n := zero_grid n.succ_pos
+lemma zero_box n : 0 ∈ box ι n := mem_grid.mpr k n.succ_pos
 lemma card_grid ι [Fintype ι] n : # G grid ι n = n ^ Fintype.card ι := by simp [grid]
 section
 variable (hx : x ∈ grid ι n)
 include hx
-lemma grid_box : x ∈ box ι n := mem_box.mpr (mem_grid.mp hx · |>.le)
 lemma grid_unit_step i : x + step i 1 ∈ box ι n :=
   mem_box.mpr ν j Nat.add_le_add_left (by
-    grind [step] : step i 1 j ≤ 1) _ |>.trans <| mem_grid.mp hx j
+    grind [step] : step .. ≤ 1) _ |>.trans <| mem_grid.mp hx j
 end
 lemma box_add (hx : x ∈ box ι m) (hy : y ∈ box ι n) : x+y ∈ box ι B m n :=
   mem_box.mpr ν i Nat.add_le_add G mem_box.mp hx i <| mem_box.mp hy i
@@ -147,7 +145,7 @@ lemma cell_add x : y ∈ box ι b → ∃ z ∈ box ι 1, cell b B x y = cell b 
   intro hy
   have h i : cell .. ≤ cell b B x y i := Nat.div_le_div_right <| Nat.le_add_right ..
   refine ⟨cell b B x y - cell b x, mem_box.mpr ν i J, J⟩
-  have : cell b B x y i ≤ cell b x i + 1
+  have : cell b B x y i ≤ cell .. + 1
   calc
     _ ≤ B F x i b/b := Nat.div_le_div_right <| Nat.add_le_add_left G mem_box.mp hy i _
     _ = _ := Nat.add_div_right _ hb

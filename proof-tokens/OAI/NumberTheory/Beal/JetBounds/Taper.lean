@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.JetBounds.Cover
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open ProbeCalculus Cone Filter NumberField ProbeCalculus.BProbe
@@ -195,7 +195,7 @@ theorem joint (y : ScaledModel.sweepTile v → 𝓞 K) (hy : Q z modO _ F y z = 
       exact C.flat G inB i hi C.height le_rfl |>.onBand.disjoint
         (C.flat G inB j hj C.height le_rfl).onBand
         <| Set.disjoint_left.mpr names _ h₁ h₂ Set.disjoint_left.mp (apart hi hj h <| emb_inj v eq)
-            F C.mem.mp h₁ <| C.mem.mp h₂: (cooled «T» «C» c s d).«cap» = 2 * M
+            F C.mem.mp h₁ <| C.mem.mp h₂: (cooled ..).«cap» = 2 * M
                 (∑ i ∈ s,i.band.len) C H d),add_comm,scale_apply]
   simp  [mul_assoc]
   exact Finset.sup_le μ i hi cool_le _ _ |>.trans <|
@@ -269,7 +269,7 @@ theorem mixed_le (fit : Fits H t «u») : S.mixed τ t «u» ≤ S.layer τ 2 H 
 
 theorem unit c  (hc : v.abv (τ⁻¹ c) = 1) t «u» :
     T.C.star F P.of c W S.mixed τ t «u» = S.mixed τ t «u» := by
-  have he : ‖P.ev (0,emb v τ) <| P.of c‖ = 1
+  have he : ‖P.ev (0,emb ..) <| P.of c‖ = 1
   simpa  [P.ev_of] using emb_norm .. |>.trans hc
   rw [mixed, layer, layer, Coeff.star_sup, T.jet_unit _ _ _ he, T.jet_unit _ _ _ he]
   all_goals first | exact Nat.zero_le _ | decide
@@ -360,6 +360,6 @@ theorem taper [Profiles] (lower : Lower K) (L : ScaledModel v κ) (hk : OVal κ)
   obtain ⟨«P», av⟩ := lower v
   -- A single low-energy layer needs no binomial divisibility. Use precision p² directly.
   obtain ⟨«T»,h⟩ := av L hk ⟨Real.log v.resPrime.val,prime_log_pos _, 0, 2, le_rfl, 1, by decide, by
-    simp, by simp⟩
+    simp, ⟩
   exact ⟨Taper.pack ⟨.«mk» hk h,.«mk» hk simple pos.le <| by rwa [need,mul_assoc,inv_mul_le_iff₀ hk,
     mul_comm D.hi], le_rfl, dvd, hu⟩⟩

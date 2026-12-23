@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Segre.Roof
 import OAI.NumberTheory.Beal.Angle
 import OAI.NumberTheory.Beal.Profile.ProductBinary
+import OAI.NumberTheory.Beal.Segre.Roof
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
 open  Profile MeasureTheory Set
@@ -35,13 +35,6 @@ lemma radial_F : Radial 0 M.F := radial_roof M.h M.so M.sopos
 lemma radial_G2 : Radial 0 M.G2 := by
   unfold G2
   simpa using M.radial_G.const_mul <| by simp
-
-lemma radial_residual {«w» } (hw : Radial 0 «w») : Radial 0 <| M.residual «w» := by
-  have h : Radial 0 (2 * M.F ·)
-  simpa using M.radial_F.const_mul <| by simp
-  exact h.of_le w measurable_const.max h.measurable.sub hw.measurable
-    (μ _ _ le_max_left ..)
-    μ _ hr max_le F h.le hr <| sub_le_self _ <| hw.le hr
 
 lemma residual_mid «w» r : M.F r ≤ C 1 cap 1 2*«w» r + 1/2*M.residual «w» r := by
   linarith [show 2*M.F r - «w» r ≤ M.residual .. from le_max_right ..]
@@ -103,7 +96,7 @@ lemma Fits.energy (h: M.Fits g D t) K {«w»}: Radial 0 «w» → (Local z K z �
   grind
 
 /-- Lower bound on gain from one paying line active at each r in a band. -/
-lemma gain_ge («M» : Mesh) (A : Band) c
+lemma gain_ge  (A : Band) c
     (h : Local r A E j M.G r = M.h j - M.s j / r ∧ c * r ≤ M.e j) :
     A.len * c ≤ M.gain := by
   classical

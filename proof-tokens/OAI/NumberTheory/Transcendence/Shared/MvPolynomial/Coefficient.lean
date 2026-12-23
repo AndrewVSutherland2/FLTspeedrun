@@ -1,5 +1,5 @@
--- Omitted unused declarations for ShortFLT, adapted from OpenAI.
 import FLT.Terms
+-- Omitted unused declarations for ShortFLT, adapted from OpenAI.
 
 /-! # Coefficient extraction in multi-index order -/
 

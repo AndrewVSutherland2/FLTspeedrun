@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Transcendence.PeriodRelations.Score.Sectors
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
 import OAI.NumberTheory.Beal.Gauss.Sign
+import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Convex
+import OAI.NumberTheory.Transcendence.PeriodRelations.Score.Sectors
+-- Revised for ShortFLT9, adapted from OpenAI.
 open OAI.NumberTheory.Transcendence Tensor PeriodRelations.Score
   OAI.NumberTheory.ExtendedRiemannHypothesis
   Classical

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.LocalModel
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel
 open Cone  Polynomial
@@ -23,7 +23,7 @@ variable {«B»} [Field «B»] (p : Nat.Primes) («P» : PriceAt «B»)
   {«S» }
 def ball (hS : «S» ≤ P.int) (n : ℕ) : Ideal «S» where
   carrier := {x | P.av x ≤ P.av p.val ^ n}
-  add_mem' {x y} hx hy := P.ultra .. |>.trans <| max_le hx hy
+  add_mem'  hx hy := P.ultra .. |>.trans <| max_le hx hy
   zero_mem' := map_zero P.av |>.le.trans <| pow_nonneg F P.av.nonneg _ _
   smul_mem' r x hx := map_mul .. |>.le.trans <|
     X mul_le_of_le_one_left F P.av.nonneg _ F hS r.property trans hx
@@ -81,7 +81,7 @@ theorem finite (h : «S» ≤ scalars p «P»)
         (π ..).toIntAlgHom Ideal.Quotient.mk_surjective
   let : NeZero N := ⟨pow_ne_zero n p.property.ne_zero⟩
   let  := ZMod.castHom F ringChar.dvd Res cast_pow «R» |>.toAlgebra
-  have := Module.Finite.of_restrictScalars_finite ℤ F ZMod N «R»
+  have := Module.Finite.of_restrictScalars_finite ℤ 
   exact Module.finite_of_finite <| ZMod N
 end Construction
 
@@ -90,7 +90,7 @@ variable {«B»} [Field «B»] [CharZero «B»]
 theorem exists_of_price p «P» (hp : P.av p.val < 1)
     (halg : Nonempty <| AlgebraicClosure ℚ →+* «B») (base : Finset «B») :
     ∃ L : LocalModel «B» p, L.toPriceAt = «P» ∧ Local x base x ∈ L.O → Q i x ∈ L.S i := by
-  have auxLemma [CharZero «B»] {x } hx  : x ∈ scalars p «P»
+  have auxLemma  {x } hx  : x ∈ scalars p «P»
   obtain ⟨«k», hk⟩ := exists_pow_lt_of_lt_one w P.av.pos Nat.cast_ne_zero.mpr p.property.ne_zero hx
   let y : P.int := .«mk» x hx.le
   refine receipt y ⟨_, monic_X_pow _, (aeval_zero p «P» le_rfl 1 y <| «X» ^ «k»).mpr J⟩ rfl

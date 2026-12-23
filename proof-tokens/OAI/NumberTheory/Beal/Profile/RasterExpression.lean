@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Profile.RasterBasic
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.LocalModel.G
 open Cone Profile ProbeCalculus MeasureTheory Filter 
@@ -178,7 +178,7 @@ lemma lag {δ } : OVal δ → b ≤ a - δ → a ≤ h → P.defect w Probe.tap 
     exact Probe.defect_eq_zero.mpr (by
       obtain ⟨s, hs, hs'⟩ := (eventually_ge_atTop 0 |>.and <| hf.majorant hh hn).exists
       rwa [mul_zero, add_zero, q_eq_tap hs le_rfl] at hs' : «P» ≤ Probe.tap
-          F up h) ▸ Asymptotic.const_nonneg.mpr <| cost_nonneg K
+ ..) ▸ Asymptotic.const_nonneg.mpr <| cost_nonneg K
   | succ n ih =>
     have hh' : h ≤ h + δ := le_add_of_nonneg_right hd.le
     specialize ih F hh.trans hh' <| by rwa [← sub_sub, sub_le_iff_le_add]
@@ -288,7 +288,7 @@ lemma pull: Span a f «P» → a ≤ h → Score «L» c «k» → Span h (ν «
   have hq' : Span h _ <| p h b _ := atom hk
   apply sub_le_sub_iff_left (p h ..).len |>.mp
   apply Probe.len_sub_le_defect _ _ |>.trans
-  have he : (p a b s).pull F up h localVal = p h b B s «k»
+  have he : (p a b s).pull .. = p h b ..
   rw [pull_sc_raise hh, pull_q hc hpos.le, q_floor hk.le hh]
   rw [← he]
   apply Probe.defect_pull_le _ _ _ _ |>.trans_eq

@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Angle
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 ## Making small equal-mass sectors

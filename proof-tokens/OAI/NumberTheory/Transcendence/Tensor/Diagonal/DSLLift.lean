@@ -1,5 +1,5 @@
+import OAI.M254
 -- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLogic
 
 /-! # Lifting predicates
 
@@ -202,7 +202,7 @@ def request (hn : width c «k» q ≤ n) x y
     i  :=
   queryCodec .. |>.patch (queryCodec .. |>.intoFin <| (by
     have e m : V fin m len = Nat.clog .. := Nat.card_fin _
-    simp [ e, width] : (queryCodec c «k» q).len = width c «k» q).le.trans hn)
+    simp [ e, width] : (queryCodec c «k» q).len = width ..).le.trans hn)
     (i, view c x y (pair c «k» i).1, view c x y (pair c «k» i).2)
 
 theorem easy_request (hn : width .. ≤ n) {«S» r x } {y : α → Script ..}

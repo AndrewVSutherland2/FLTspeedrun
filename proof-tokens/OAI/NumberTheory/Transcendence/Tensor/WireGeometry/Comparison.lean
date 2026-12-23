@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
-import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Sector
 import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Rigidity
+import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Sector
+import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Realization in geodesic metric spaces
 
@@ -60,7 +60,7 @@ theorem geodesic_of_fraction {«X» : Type} [MetricSpace «X»] : SectorBusemann
   constructor
   simpa using (hf 1 <| by simp).2
   have hh {s t } (hs : s ∈ Icc 0 1) (ht : t ∈ Icc 0 1) (hst : s < t) :
-      dist F f s F f t = C t s * dist x y
+      dist F f s .. = C t s * dist x y
   have htp  := lt_of_le_of_lt hs.1 hst
   obtain ⟨z, hz, hz'⟩ := h x _ _ mk G div_nonneg hs.1 ht.1 div_le_one htp |>.mpr hst.le
   rw [hf t ht |>.1, ← mul_assoc, div_mul_cancel₀ _ htp.ne'] at hz
@@ -223,7 +223,7 @@ theorem Tight.scaling (htg : Tight «F» o x y d) (hs : d o x + d o y = d x y)
     (h : «Local» «F» T dist F Distance «X») {p : I → «X»} (hp : R i j dist F p i F p j = d i j)
     {t } (ht : t ∈ Icc 0 1) {q : I → «X»}
     (hq : Q i SectorFraction F p o F p i F q i t) i j : dist F q i F q j = t * d i j := by
-  have hle a b : dist F q a F q b ≤ t * d a b
+  have hle a b : dist F q a .. ≤ t * d ..
   simpa [ hp] using h.busemann _ _ _ _ _ _ _ ht F hq a <| hq b
   rcases ht.1.eq_or_lt with h0|ht0
   apply hle .. |>.antisymm
@@ -278,12 +278,12 @@ theorem comparisons [Realizable «F»] (hd : F.good d) {t } (ht : t ∈ Icc 0 1)
     (ho : Between d x y o t) z :
     d o z^2 ≤ C 1 t*d x z^2 + t*d y z^2 - t*C 1 t*d x y^2 ∧
       (¬HasPlane «F» → d o x + d o z ≤ d x z ∨ d o y + d o z ≤ d y z) := by
-  have auxLemma (hd : F.good d) o x y :
-    E e F.good e ∧ e ≤ d ∧ e o = d o ∧ e x y = d x y ∧ Tight «F» o x y e
+  have auxLemma (hd : F.good d) o  :
+    E e F.good e ∧ e ≤ d ∧ e o = d o ∧ e .. = d .. ∧ Tight «F» o ..
   obtain ⟨e,⟨⟨-,he⟩,hg,ho,hxy⟩,hm⟩:= V isCompact_Icc.inter_right w V F.closed _ inter X
       isClosed_eq (by fun_prop) continuous_const inter G isClosed_eq
       (by fun_prop) continuous_const exists_isMinOn ⟨d,(⟨mk V F.laws hd nonneg le_rfl,hd,rfl,rfl⟩:
-      d ∈ Icc 0 d ∩ {e | F.good e ∧ e o = d o ∧ e x y = d x y})⟩
+      d ∈ Icc 0 d ∩ {e | F.good e ∧ e o = d o ∧ e x y = d ..})⟩
     (f := (∑ p : I × I, · p.1 p.2)) <| by fun_prop
   use e, hg, he, ho, hxy
   intro b hb hle hbo hbxy
@@ -304,7 +304,7 @@ theorem comparisons [Realizable «F»] (hd : F.good d) {t } (ht : t ∈ Icc 0 1)
   apply sector hX g F hf i <| hf z
   intro s hs'
   rw [hp, mul_comm]
-  exact htg.scaling (by rw [hor, hx, ho.2, hxy]; ring : e .. + e .. = e x y) hX hp hs'
+  exact htg.scaling (by rw [hor, hx, ho.2, hxy]; ring : e .. + e .. = e ..) hX hp hs'
     (k sectorSegment_fraction g _ _ hs') ..
   have hxl := hlaws x
   have hyl := hlaws y

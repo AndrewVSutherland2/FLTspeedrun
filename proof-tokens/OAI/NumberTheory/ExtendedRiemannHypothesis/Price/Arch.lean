@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Transcendence.Arith.Place.Defs
 import OAI.NumberTheory.Transcendence.Tensor.Flat.Geometry
 import OAI.NumberTheory.Transcendence.Tensor.Layout.Restrictions
-import OAI.NumberTheory.Transcendence.Arith.Place.Defs
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis
 section
@@ -24,7 +24,7 @@ def soft {I } [Fintype I] «w»  (c : I → WithBot ℝ)  :=
 
 /-- Disjoint support at **each** of the sites `s`. -/
 def IsBlock {«S» «X» K : Type} [Zero K] {I : Type*} (s : Finset «S»)
-    (L : Layout «S» «X») («T» : I → «X» → K)  :=
+    (L : Layout ..) («T» : I → «X» → K)  :=
   Local a s ∀ i j x y, L.rel a x y → «T» i x ≠ 0 → «T» j y ≠ 0 → i = j
 
 /-- Price without a direct sum law. Local operations are monotone
@@ -129,9 +129,9 @@ lemma val_le_of_pull : M.Local L f → (Q y U y = «T» F f y) → P.val «M» U
   simp
   simpa
 
-lemma val_pull_le {L «M» } «T» {f : Y → «X»} (hf : M.Local L f) :
+lemma val_pull_le  «T» {f : Y → «X»} (hf : M.Local L f) :
     P.val «M» («T» ∘ f) ≤ P.val L «T» := P.val_le_of_pull hf k rfl
-lemma val_equiv {L «M» «T» U } (e : «X» ≃ Y)
+lemma val_equiv  (e : «X» ≃ Y)
     (he : L.Local «M» e) (h : Q x «T» x = U F e x) : P.val L «T» = P.val «M» U :=
   le_antisymm G P.val_le_of_pull he h
     <| P.val_le_of_pull he.symm ν y by rw [h, e.apply_symm_apply]
@@ -215,11 +215,6 @@ lemma val_delta [DecidableEq «X»] L (x : «X») :
   refine P.val_pure G Layout.pure_eq L.local_id G L.local_const L x x J |>.trans J
   intro y; by_cases h : y = x <;> simp [h]
   simp [logBot]
-
-/-- Price at total collapse. -/
-lemma val_atom a «T» x: (Q y v F «T» y ≤ v F «T» x) → P.val G Layout.atom a «X» «T»
-    = logBot w v «T» x :=
-  P.val_pure X Layout.at_atom a «T» pure x
 end
 
 lemma val_tpi {I } [Fintype I] {A : I → Type} [Q i Finite <| A i]

@@ -1,9 +1,9 @@
--- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.M169
+import OAI.M173
+import OAI.NumberTheory.Beal.Asymptotic
 import OAI.NumberTheory.Beal.Degree.PowerBody
 import OAI.NumberTheory.Transcendence.Arith.Place.Value
-import OAI.NumberTheory.Beal.Gauss.Mirror
-import OAI.NumberTheory.Beal.PowerPrice.Torus
-import OAI.NumberTheory.Beal.Asymptotic
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.PowerPrice.Rig
 open Cone
@@ -146,8 +146,8 @@ lemma empirical [Costs] [Fintype «X»] [Nonempty «X»] (h : P.Valid)
       rw [Pi.sub_apply, System.loss, System.loss, sub_sub_sub_comm]
       exact sub_le_self _ <| sub_nonneg.mpr <| R.price_le F P.generic_lab s localVal
           (charges_zero m α b _) <| charges_mono m α hb <| by positivity : R.debit «P» «V» _
-              localVal 0 ≤
-        R.debit «P» «V» _ localVal _ + _ * R.drop «P» localVal _)
+ .. ≤
+        R.debit .. + _ * R.drop ..)
     <| h.pf R.trial _ «V» ht «M»
       _
       _
@@ -183,9 +183,6 @@ lemma frozen_scale (h : P.Valid) {g } : OVal g → frozen «Z» (ν n «R» n |>
 
 def warm {v κ } (z : Z.Z v κ)  :=
   «mk» Z.U ν j V «R» F Z.b j bid P.arena F P.lab G Z.pr z j <| wt «Q» <| Z.b j
-lemma warm_le (h : P.Valid) {v κ } (hk : OVal κ) (z : Z.Z v κ) :
-    warm «Z» «R» «Q» z ≤ frozen «Z» «R» «Q»:= monotone_mk ν j h.dominated _ _ G div_pos hk w
-        Nat.cast_pos.mpr Z.b_pos j _
 
 open Real
 /-- The fee per unit. -/

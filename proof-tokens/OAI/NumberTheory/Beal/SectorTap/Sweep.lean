@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.SectorTap
+import OAI.M76
 import OAI.NumberTheory.Beal.Residue.Norm
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus.SectorTap
 open Cone Filter NumberField Real
@@ -81,7 +81,7 @@ theorem tap_floor_bound {ι «u» } L
         V z x im ⌋
     (Read.tap F up b f : Read L k «E»).Bound G Read.tap F up a f
       <| Asymptotic.const «u» <| J.mass * C b a * B s 7 := by
-  have auxLemma {s } (hs : Z s) (z : ℂ) :
+  have auxLemma  (hs : Z s) (z : ℂ) :
     charge s ⌊z.re + z.im⌋ ≤ s + 5 + ‖z‖^2 * (2 * exp (-s)^2)
   have hb n : bin n ≤ |(n : ℝ)|
   cases n <;> simp [bin]
@@ -150,7 +150,7 @@ variable {K} [Field K] [NumberField K] [Fintype A]
 variable (a σ ) (y )
 /-- Residual value. -/
 def value := S b r.lo σ a b * σ F («B» *ᵥ y) b
-theorem value_eq_sum a σ y :
+theorem value_eq_sum  :
     r.value a σ y = S b (r.lo σ * B.map (σ ·)) a b * σ F y b := by
   simp [value, Matrix.mulVec, dotProduct, Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum,
     mul_assoc]
@@ -305,43 +305,3 @@ theorem fee_small {d «R» H n m}: 50 ≤ d → 8 * m ≤ d → d ≤ «R» → 
 theorem overhead {d m : ℝ} : 50 ≤ d → 8 * m ≤ d → Z m → m * B M 5 d 7 ≤ d ^ 2 := by
   intro hd hm hm0
   linear_combination m * (by linarith : 5*d + 7 ≤ 8*d) + d * hm
-
-/-- Sweep entropy bound for sufficiently large slack. -/
-theorem sweep_entropy K [Field K] [NumberField K] : tail d atTop SweepEntropy K d := by
-  filter_upwards [sweep_basis K, eventually_ge_atTop 50,
-    eventually_ge_atTop _] with d hb hd hm
-  obtain ⟨b,hbin,hbout⟩ := hb
-  have hd0 : Z d := le_trans (by norm_num) hd
-  intro ι «u» _ L A _ «B» h «w» len r c t H «R» hc ht htH hh hR hw «X» _ _ «E» f hf hn
-  have hH := ht.trans htH
-  have hR0 := hd0.trans hR
-  -- Cast shadows: two expansions of log-radius by d.
-  let rad a := «w» a + d + d
-  have hr a  := add_nonneg G add_nonneg (hw a).1 hd0 hd0
-  have hr' a : rad a ≤ 3 * «R»
-  grind
-  obtain ⟨Y,_,_,«G»,e,proj,«k»,hs⟩ := exists_cast L b hc hH (by positivity) hd0 (names _ _ hx funext
-    (hf · hx)) hr hr'
-    μ x a hbin _ _ ν σ hn ..
-  let «Z» := Box (K →+* ℂ) (rad · + d + d)
-  let y (x : Y × «Z») := Box.val b x.2
-  have hy : G.prod _ |>.Typed c.J y :=
-    Env.local_atom.mp Env.local_snd |>.post <| Box.val b
-  -- Symmetry and size of shadows.
-  have hflip a : ∃ g : Y × «Z» ≃ Y × «Z», (Q x y F g x a = -y x a) ∧
-      R x b b ≠ a → y F g x b = y x b
-  obtain ⟨g,hg,hg'⟩ := Box.exists_flip  b a
-  use Equiv.refl Y |>.prodCongr g, ν x hg x.2, ν x hg' x.2
-  have hyn x (σ : K →+* ℂ) a : ‖σ <| y x a‖ ≤ exp B F «w» a M 5 d
-  exact show «w» a + 5*d = rad a + d + d + d by ring ▸ hbout _ _ W Box.val_bound b x.2 a σ
-  -- Literal bound and transfer.
-  refine (transfer htH (hh · |>.2) hf hy «k» hs <| r.literal_bound L (hh · |>.1) (by
-    positivity) hy hflip hyn).weaken
-    <| Asymptotic.const_le.mpr <| add_le_add J J
-  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum μ a _ mul_le_mul_of_nonneg_left
-      (add_le_add le_rfl <| overhead hd hm <| by positivity)
-      <| sub_nonneg.mpr (hh a).1) c.J.mass_pos.le
-  rw [Nat.card_eq_fintype_card, Fintype.card_prod, Embeddings.card, Nat.cast_mul]
-  apply fee_small hd hm hR hH
-  positivity
-  positivity

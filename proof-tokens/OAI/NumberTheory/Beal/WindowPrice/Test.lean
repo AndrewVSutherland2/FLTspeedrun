@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Cone.Environment
 import OAI.NumberTheory.Beal.Cut
 import OAI.NumberTheory.Beal.Spectral
-import OAI.NumberTheory.Beal.Cone.Environment
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 open NumberField OAI.NumberTheory.Transcendence.Arith
   Classical BigOperators
@@ -49,7 +49,7 @@ variable {f } (hf : E.Local A f)
   {t with x := t.x ∘ f, typed := t.typed.comp hf}
 @[simps] def Win.pull («w» : Win K A)  :=
   {«w» with x := w.x ∘ f, typed := w.typed.comp hf}
-@[simp] def Cmd.pull {f } (hf : E.Local A f) : Cmd K A → Cmd K «E»
+@[simp] def Cmd.pull  : Cmd K A → Cmd K «E»
   | .tap t => .tap <| t.pull hf
   | .win «w» D => .win F w.pull hf D
 
@@ -71,7 +71,7 @@ namespace Test
 def run : Cmd K A → ℝ → Test K A := μ c h {(c, h)}
 abbrev tap (t : Tap K A) : ℝ → Test K A := run <| .tap t
 abbrev win : Win K A → Band → ℝ → Test K A := μ «w» D run <| .win «w» D
-def pull {f } (hf : E.Local A f) : Test K A →+ Test K «E» :=
+def pull  : Test K A →+ Test K «E» :=
   Multiset.mapAddMonoidHom ν ch (ch.1.pull hf, ch.2)
 def scale (g : ℝ) : Test K A →+ Test K A := Multiset.mapAddMonoidHom ν ch (ch.1, g * ch.2)
 def discount (κ : ℝ) : Test K A →+ Test K A :=
@@ -93,7 +93,7 @@ abbrev Covered (s : Finset <| FinPlace K) : Test K A → Prop :=
   All ν «w» ∀ v ∉ s , v.abv w.d = 1
 
 omit [NumberField K] in
-@[simp] theorem pull_run {f } (hf : E.Local A f) (c : Cmd K A) h :
+@[simp] theorem pull_run  (c : Cmd K A) h :
     (run c h).pull hf = run F c.pull hf h := by simp [run, pull]
 @[simp] theorem fee_run [Finite «X»] (c : Cmd K A) h :
     X run c h «fee» = c.fee := by simp [run, «fee»]
@@ -116,9 +116,9 @@ omit [NumberField K]
   exact win ..
 
 @[simp] theorem scale_run g (c : Cmd K A) h :
-    (run c h).scale g = run c M g h := by simp [run, scale]
+    (run c h).scale g = run c M g h := rfl
 @[simp] theorem discount_run κ (c : Cmd K A) h :
-    (run c h).discount κ = run c C h M κ c.discount := by simp [run, discount]
+    (run c h).discount κ = run c C h M κ c.discount := rfl
 @[simp] theorem scale_one : t.scale 1 = t := by
   induction t using induct <;> simp_all
 
@@ -127,8 +127,8 @@ theorem pull_scale {f } (hf : E.Local A f) g :
   induction t using induct <;> simp_all
 
 variable (p : Win K A → Prop)
-@[simp] theorem all_zero : All p 0 := by simp [All]
-@[simp] theorem all_tap c h : tap c h |>.All p := by simp [All,  run]
+@[simp] theorem all_zero : All p 0 := by tauto
+@[simp] theorem all_tap c h : tap c h |>.All p := by tauto
 @[simp] theorem all_win «w» D h : (win «w» D h).All p ↔ p «w» := by
   simp [All,  run]
   use (· _ _ _ rfl rfl rfl)
@@ -142,7 +142,7 @@ variable (p : Win K A → Prop)
   induction t using induct2 <;> simp_all
 
 variable {t} in
-theorem Taps.pure : t.Taps → t.Pure := fun ht _ _ _ h => ht _ _ _ h |>.elim
+theorem Taps.pure : t.Taps → t.Pure := by tauto
 variable {t} in
 theorem Pure.discount (ht : t.Pure) κ : t.discount κ = t := by
   induction t using induct2 <;> simp_all
@@ -150,7 +150,7 @@ end
 
 variable {t} in
 theorem Pure.covered (ht : t.Pure) s : t.Covered s := by
-  intro «w» D h hmem v _
+  intro «w» D h hmem 
   simp [ht «w» D h hmem |>.1]
 
 variable {t} in

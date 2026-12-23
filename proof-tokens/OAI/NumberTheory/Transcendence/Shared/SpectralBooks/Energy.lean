@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Asymptotic state counts and dimensions
 
@@ -58,11 +58,11 @@ def weave {«k» } b x := univ.sigma x |>.map <| stride «k» b
 theorem count_pow_le {H «T»} {«k»: ℕ}: T «k» ℝ ^2 * H ≤ «T» → fermionCount H^«k» ≤ 2
     * fermionCount «T» :=
   by
-  have auxLemma' {«k» } b : Function.Injective <| weave («k» := «k») b
+  have auxLemma'  b : Function.Injective <| weave  b
   intro x y h
   funext i; ext a
   simpa using Finset.ext_iff.mp G Finset.map_injective _ h mk i a
-  have auxLemma {«k» } (x : Fin «k» → Finset ℕ) :
+  have auxLemma  (x : Fin «k» → Finset ℕ) :
     fermionEnergy G weave false x + fermionEnergy G weave true x =
       2 * «k» * S j fermionEnergy F x j
   simp  [fermionEnergy, weave, sum_sigma, ← sum_add_distrib, mul_sum]
@@ -95,7 +95,7 @@ theorem rates_bdd : BddAbove rates := by
     positivity
     let f (i : ℕ) := exp <| -«u» * u M 2 i
     let g (i : ℕ) := exp <| -2 * «u» * i
-    have step i : «u» * f i ≤ g i - g u i
+    have step i : «u» * f i ≤ g i - g ..
     have h₁ : u «u» * f i ≤ g i
     apply mul_le_mul_of_nonneg_right F add_one_le_exp «u» V exp_pos _ le |>.trans_eq
     rw [← exp_add]
@@ -135,39 +135,6 @@ theorem rates_bdd : BddAbove rates := by
     rw [log_mul hp.ne' V exp_pos _ ne', log_exp, log_exp] at h
     apply div_le_iff₀ hx |>.mpr
     linarith
-
-/-- The interleaving inequality makes the asymptotic rate equal to the
-supremum of all finite rates. Its numerical value is immaterial here. -/
-theorem limit_rates :
-    Tendsto (ν x log (fermionCount <| x^2) / x) atTop <| 𝓝 <| sSup rates := by
-  refine tendsto_order.mpr ⟨μ b hb J, μ b hb J⟩
-  obtain ⟨_, ⟨x, hx, rfl⟩, hbx⟩ := exists_lt_of_lt_csSup T ⟨_, 1, zero_lt_one, rfl⟩ rates.Nonempty
-    hb
-  have h := V V tendsto_nat_floor_mul_div_atTop V inv_pos.mpr hx le mul_const w log fermionCount
-      (x^2) sub <| tendsto_const_nhds (x := log 2).div_atTop tendsto_id
-  rw [sub_zero, inv_mul_eq_div] at h
-  filter_upwards [eventually_gt_atTop 0, h.eventually_const_lt hbx] with y hy hly
-  let «k» := ⌊x⁻¹ * y⌋₊
-  have hk : «k» * x ≤ y
-  simpa  [← le_div_iff₀ hx, ← inv_mul_eq_div] using Nat.floor_le <| by positivity
-  have e := count_pow_le (H := x^2) («T» := y^2)  <| by rw [← mul_pow]; gcongr
-  have he := log_le_log G pow_pos (by exact_mod_cast fermionCount_pos <| sq_nonneg x) «k» <| show
-    T F fermionCount _ ℝ ^«k» ≤
-    2 * fermionCount _ by exact_mod_cast e
-  rw [log_pow, log_mul (by norm_num) (by exact_mod_cast fermionCount_pos <| sq_nonneg y :
-      OVal T F fermionCount _ ℝ).ne'] at he
-  apply lt_of_lt_of_le hly
-  rw [id_eq, div_mul_eq_mul_div, ← sub_div]
-  apply div_le_div_of_nonneg_right _ hy.le
-  linarith
-  filter_upwards [eventually_gt_atTop 0] with x hx
-  exact lt_of_le_of_lt (le_csSup rates_bdd receipt x hx rfl) hb
-
-theorem tendsto_logb_fermionCount_div_sqrt :
-    Tendsto (ν H logb 2 F fermionCount H / √H) atTop <| 𝓝 <| sSup rates / log 2 := by
-  apply limit_rates.comp tendsto_sqrt_atTop |>.div_const _ |>.congr'
-  filter_upwards [eventually_ge_atTop 0] with H hH
-  simp [ sq_sqrt hH, logb, div_right_comm]
 
 namespace Fermion
 -- Fermion/FermionOverhead
@@ -241,7 +208,7 @@ theorem countCoefficient_pos : OVal countCoefficient :=
     exact div_pos (log_pos <| by exact_mod_cast (by
       apply Finset.one_lt_card.mpr
       exact ⟨∅, by norm_num [fermionEnergy], {0}, by norm_num
-          [fermionEnergy], by simp⟩)) zero_lt_one) <| log_pos <| by norm_num
+          [fermionEnergy], ⟩)) zero_lt_one) <| log_pos <| by norm_num
 theorem tendsto_natCast_sq : Tendsto (fun n : ℕ ↦ T n ℝ ^ 2) atTop atTop :=
   (tendsto_pow_atTop <| by norm_num).comp tendsto_natCast_atTop_atTop
 
@@ -253,17 +220,47 @@ theorem tendsto_states_log {«B» : ℕ → ℤ} {«w» } (hw : OVal «w»)
     Tendsto (ν n logb 2 V states F «B» n card / n) atTop <| 𝓝 √«w» := by
   have hc := countCoefficient_pos
   let «X» n  := T F «B» n ℝ
-  have hX : Tendsto «X» atTop atTop
+  have hX : Tendsto ..
   apply hB.pos_mul_atTop (by positivity) tendsto_natCast_sq |>.congr'
   filter_upwards [eventually_gt_atTop 0] with n hn
   apply div_mul_cancel₀
   positivity
-  have ha := tendsto_logb_fermionCount_div_sqrt.comp hX |>.mul <| by
+  have ha := (by
+    apply (by
+      refine tendsto_order.mpr ⟨μ b hb J, μ b hb J⟩
+      obtain ⟨_, ⟨x, hx, rfl⟩, hbx⟩ := exists_lt_of_lt_csSup T ⟨_, 1, zero_lt_one, rfl⟩
+          rates.Nonempty
+        hb
+      have h := V V tendsto_nat_floor_mul_div_atTop V inv_pos.mpr hx le mul_const w log fermionCount
+          (x^2) sub <| tendsto_const_nhds (x := log 2).div_atTop tendsto_id
+      rw [sub_zero, inv_mul_eq_div] at h
+      filter_upwards [eventually_gt_atTop 0, h.eventually_const_lt hbx] with y hy hly
+      let «k» := ⌊x⁻¹ * y⌋₊
+      have hk : «k» * x ≤ y
+      simpa  [← le_div_iff₀ hx, ← inv_mul_eq_div] using Nat.floor_le <| by positivity
+      have e := count_pow_le (H := x^2) («T» := y^2)  <| by rw [← mul_pow]; gcongr
+      have he := log_le_log G pow_pos (by exact_mod_cast fermionCount_pos <| sq_nonneg x) «k» <|
+          show
+        T F fermionCount _ ℝ ^«k» ≤
+        2 * fermionCount _ by exact_mod_cast e
+      rw [log_pow, log_mul (by norm_num) (by exact_mod_cast fermionCount_pos <| sq_nonneg y :
+          OVal T F fermionCount _ ℝ).ne'] at he
+      apply lt_of_lt_of_le hly
+      rw [id_eq, div_mul_eq_mul_div, ← sub_div]
+      apply div_le_div_of_nonneg_right _ hy.le
+      linarith
+      filter_upwards [eventually_gt_atTop 0] with x hx
+      exact lt_of_le_of_lt (le_csSup rates_bdd receipt x hx rfl) hb : Tendsto (ν x log
+          (fermionCount <| x^2) / x) atTop <| 𝓝 <| sSup rates).comp tendsto_sqrt_atTop |>.div_const
+              _ |>.congr'
+    filter_upwards [eventually_ge_atTop 0] with H hH
+    simp [ sq_sqrt hH, logb, div_right_comm] : Tendsto (ν H logb 2 F fermionCount H / √H) atTop <|
+        𝓝 <| sSup rates / log 2).comp hX |>.mul <| by
     simpa  [Real.sqrt_sq hc.le,
       Real.sqrt_div' _ <| sq_nonneg _] using hB.sqrt
   rw [mul_div_cancel₀ _ hc.ne'] at ha
   apply ha.congr'
-  filter_upwards [hX.eventually_gt_atTop 0] with n hn
+  filter_upwards [hX.eventually_gt_atTop 0] with 
   grind [states_eq_fermionStates, fermionCount]
 
 def cut x (n : ℕ) := ⌊ x / countCoefficient^2 * n^2⌋₊

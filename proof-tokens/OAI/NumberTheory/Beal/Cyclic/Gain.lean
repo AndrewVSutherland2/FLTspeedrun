@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Cyclic.PrimeSum
 import OAI.NumberTheory.Beal.Spectral
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Cyclic.Shape
 open Real
@@ -156,7 +156,7 @@ theorem Credible.chosen hq {σ } (hσ : Z σ)
     (hw : F.w = chosenW q σ F.c F.d) (hd : Z F.d) {g } : g ≤ Shape.score q σ F.c F.d →
         Credible «F» σ q hq g :=
   by
-  have auxLemma («F» : Flag) hq :
+  have auxLemma  hq :
     F.psi G freq q hq = ((∫ t in -log q..0, min F.w M F.d F exp _) +
       ∫ t in -log q..0, min F.w M C M 2 F.c F.d F exp _) - log q * F.w
   have hi x : IntervalIntegrable (ν t min F.w <| x * exp (-t)) volume (-log q) 0

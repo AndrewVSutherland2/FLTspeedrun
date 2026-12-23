@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
+import OAI.M254
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLLogic
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Local certification of a mesoscopic partition

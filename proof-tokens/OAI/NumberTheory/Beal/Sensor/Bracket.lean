@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Sensor.Read
-import OAI.NumberTheory.Beal.Sensor.PowerSensors
 import OAI.NumberTheory.Beal.PowerPrice.Zoom
+import OAI.NumberTheory.Beal.Sensor.PowerSensors
+import OAI.NumberTheory.Beal.Sensor.Read
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Bracket estimate (internal interface)
@@ -26,7 +26,7 @@ def curve (h «T» : ℝ) (γ : Fin u N → ℝ) i (a : P.Piece i) : Curve N whe
   slope j := P.coeffScore h «T» i j + γ j
 
 /-- Stage baseline. Depends on seed parameter and radial measures. -/
-def baseCost h «T» b  (γ : D → Fin u N → ℝ) («μ» : Sector → Measure ℝ)  :=
+def baseCost h «T» b  (γ : D → Fin .. → ℝ) («μ» : Sector → Measure ℝ)  :=
   S s A.drift F up M F P.off s M h «T» +
   S «u» X Env.atom «u».2.2.val F Seed b drift F up W P.level h «T» «u» +
   S i S a ∫ r, (P.curve h «T» F γ i i a).resid r ∂ «μ» a.val

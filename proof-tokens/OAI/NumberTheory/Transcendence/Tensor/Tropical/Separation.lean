@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Transcendence.Tensor.Tropical
 variable {A : Type*} [CommMonoid A] [SemilatticeSup A]
@@ -80,8 +80,8 @@ end IsPrice
 
 lemma isPrice_zero : IsPrice «R» k 0 where
   mono _ := le_rfl
-  mul _ _ := by simp
-  sup _ _ := by simp
+  mul  := by simp
+  sup  := by simp
 
 /-! ### Extending to a cancellative total preorder avoiding forbidden comparisons -/
 
@@ -142,7 +142,7 @@ lemma CancelOrder.imposed (hR : CancelOrder «R») a b : CancelOrder <| impose �
 /-- A comparison implied by both choices already holds. Cancel one factor of
 the join after shortening each branch by a single power. -/
 lemma CancelOrder.of_both: CancelOrder «R» → impose «R» a b x y → impose «R» b a x y → «R» x y := by
-  have auxLemma [SupDistrib A] (a b c : A) : a * (b ⊔ c) = a * b ⊔ a * c
+  have auxLemma  (a b c : A) : a * (b ⊔ c) = a * b ⊔ a * c
   grind [mul_comm, SupDistrib.sup_mul]
   rintro hR ⟨n, hn⟩ ⟨m, hm⟩
   rw [sup_comm b] at hm
@@ -208,7 +208,7 @@ lemma Compatible.exists_total [SupDistrib A] (hR : Compatible «R»)
       rintro x y c ⟨d, hd⟩
       use c * d
       grind, ha⟩
-  have violation a b (hn : ¬ «S» a b) : ∃ x y, bad x y ∧ impose «S» a b x y
+  have violation a b (hn : ¬ «S» ..) : ∃ x y, bad .. ∧ impose «S» a b ..
   by_contra! h
   exact hn <| hmax ⟨hS.imposed .., h⟩ (by
     intro _ _ h
@@ -281,7 +281,7 @@ lemma normalize : E v IsPrice «R» v ∧ v «u» = 1 := by
   exact V le_div_iff₀' F Nat.cast_pos.mpr hpos mp <| csSup_le ⟨_, 1, Nat.one_pos, i, hlo, rfl⟩ <|
     upper hpos h
   choose v hv using auxLemma
-  have mono {x y} (h : «R» x y) : v x ≤ v y
+  have mono {x y} (h : «R» ..) : v x ≤ v y
   apply le_of_amortized 1
   intro n hpos
   obtain ⟨m, hl, hr⟩ := hR.bracket hu _
@@ -323,7 +323,7 @@ lemma Compatible.weak_separate : Compatible «R» → IsPowerUnit «R» «u» �
   intro hR hu h
   let bad a b := a = x ∧ b = y
   obtain ⟨«S», hs, hRS, hbad⟩ := hR.exists_total (by
-    rintro a b c d ⟨⟩ ⟨⟩
+    rintro a b   
     grind : BadDirected bad) <| by grind
   have hn := hbad x y <| by grind
   obtain ⟨v, hv, hvu⟩ := hs.normalize (ν x let .intro n hn := hu x
@@ -404,7 +404,7 @@ theorem Compatible.extend [SupDistrib A] : Compatible «R» → IsPowerUnit «R�
     exact hs.trans G hs.mul_left _ g <| hs.of_le le_sup_right) (by
     rintro x y ⟨p, q, hx, hy, hqp⟩ hxy
     obtain ⟨«k», hk⟩ := hR.powers_of_catalytic hu hxy
-    refine not_le_of_gt hqp <| le_of_amortized M «k» c μ n _ J
+    refine not_le_of_gt hqp <| le_of_amortized M «k» c μ n 
     exact h G hC.pow hx n G hC.mul_upper G hC.pow_upper hy n G hC.pow_upper hc «k»
         <| hk n: R x y bad x y → ¬ catalytic ..)
   use «S», hs, hRS

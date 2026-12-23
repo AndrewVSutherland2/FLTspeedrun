@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Transcendence.Tensor.Price
 import OAI.NumberTheory.Transcendence.Shared.GaussianAbsolute
+import OAI.NumberTheory.Transcendence.Tensor.Price
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Flat
 open  ProbabilityTheory
@@ -64,7 +64,7 @@ lemma width_eq s : width s = √ M 2 Real.pi * ∫ g, support s g ∂«μ» := b
       <| funext ν x real_inner_comm ..
   simp [width, support, h]
 
-lemma support_one x g : support {x} g = ⟪x, g⟫ := by simp [support]
+lemma support_one x g : support {x} g = ⟪x, g⟫ := rfl
 lemma ins (hs : s.Nonempty) x g : support G insert x s g = max ⟪x, g⟫ G support s g := by
   rw [support, dite_eq_left <| Finset.insert_nonempty .., Finset.sup'_insert hs,
     support, dite_eq_left hs]
@@ -203,7 +203,7 @@ def stage t := insert F k.x t s
 lemma step {t «u» } (ht : k.start ≤ t) (hu : t ≤ «u»)
     {b}: b ∈ s → t ∈ k.win b → «u» ∈ k.win b →
         Step F k.stage t F k.stage «u» F k.x t b F k.x «u»:= by
-  have auxLemma {t «u» } (ht : k.start ≤ t) (hu : t ≤ «u»)
+  have auxLemma  (ht : k.start ≤ t) (hu : t ≤ «u»)
     {b } (hb : b ∈ s) (htb : t ∈ k.win b) (hub : «u» ∈ k.win b) g :
     support G insert F k.x «u» s g - support G insert F k.x t s g =
       support {k.x t, b, k.x «u»} g - support {k.x t, b} g
@@ -229,7 +229,6 @@ lemma step {t «u» } (ht : k.start ≤ t) (hu : t ≤ «u»)
   rw [support, dite_eq_left hs]
   apply Finset.sup'_le
   intro c hc
-
   rcases k.above c hc |>.eq_or_lt with hz|hp
   apply le_max_of_le_left
   rw [he, hg, ← hz]
@@ -261,7 +260,7 @@ so we could already have found an earlier increase. -/
 theorem chain (q : Finset Plane → ℝ) {z } : s.Nonempty → (Local v s ‖v‖ ≤ ‖z‖) →
     (∀ ⦃s t a b c⦄, Step s t a b c → q t ≤ q s) → q G insert z s ≤ q s :=
   by
-  have auxLemma {z } : s.Nonempty → z ∉ s → (Local v s ‖v‖ ≤ ‖z‖) → ∃ «k» : Frame s, k.start < 0
+  have auxLemma  : s.Nonempty → z ∉ s → (Local v s ‖v‖ ≤ ‖z‖) → ∃ «k» : Frame s, k.start < 0
       ∧ k.x 0
     = z
   intro hs hz hm
@@ -282,7 +281,6 @@ theorem chain (q : Finset Plane → ℝ) {z } : s.Nonempty → (Local v s ‖v�
     mk «u» Finset.mem_filter.mpr mk hu sub_eq_zero.mpr X div_mul_cancel₀ _ F neg_ne_zero.mpr X hn
         «u» hu ne symm
   obtain ⟨has, hya⟩ := Finset.mem_filter.mp ha
-
   have nz : ‖z‖ ≠ 0
   apply norm_ne_zero_iff.mpr
   intro e; simpa [h, e] using hn a has

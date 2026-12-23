@@ -1,5 +1,4 @@
 import Mathlib
-
 /-!
 # Reading the source-token proof
 

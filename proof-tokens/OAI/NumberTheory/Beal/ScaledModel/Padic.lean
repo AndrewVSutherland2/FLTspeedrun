@@ -1,7 +1,7 @@
--- Revised for ShortFLT6, adapted from OpenAI.
+import OAI.NumberTheory.Beal.Gauss.PriceAt
 import OAI.NumberTheory.Beal.ScaledModel
 import OAI.NumberTheory.Transcendence.Arith.Place.FixedEmbedding
-import OAI.NumberTheory.Beal.Gauss.PriceAt
+-- Revised for ShortFLT6, adapted from OpenAI.
 noncomputable section
 open NumberField OAI.NumberTheory.Transcendence.Arith Filter
 namespace OAI.NumberTheory.Beal.ScaledModel
@@ -71,7 +71,7 @@ lemma mem_range [IsAlgClosed A] (g : A →+* «B») {x} : IsAlgebraic ℚ x → 
   assumption
 
 def map_alg (g : A →+* «B») [Algebra.IsAlgebraic ℚ A] x :=
-  Algebra.IsAlgebraic.isAlgebraic («R» := ℚ) x |>.algHom g.toRatAlgHom
+  Algebra.IsAlgebraic.isAlgebraic  x |>.algHom g.toRatAlgHom
 
 open IsUltrametricDist
 variable [NormedField «F»] [IsUltrametricDist «F»]

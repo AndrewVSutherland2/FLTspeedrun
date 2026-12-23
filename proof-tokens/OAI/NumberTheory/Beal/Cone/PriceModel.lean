@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Arch
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal.Cone
 open OAI.NumberTheory.ExtendedRiemannHypothesis
@@ -21,10 +21,10 @@ theorem ultra : IsNonarchimedean p.av := p.price.ultra
 def int : Subring K where
   carrier := {a | p.av a ≤ 1}
   one_mem' := map_one p.av |>.le
-  mul_mem' {a b} ha hb :=
+  mul_mem'  ha hb :=
     map_mul .. |>.le.trans <| mul_le_of_le_one_left F p.av.nonneg _ ha |>.trans hb
   zero_mem' := map_zero p.av |>.le.trans zero_le_one
-  add_mem' {a b} ha hb := p.ultra .. |>.trans <| max_le ha hb
+  add_mem'  ha hb := p.ultra .. |>.trans <| max_le ha hb
   neg_mem' {a} ha := p.av.map_neg a |>.le.trans ha
 
 theorem mem_int {a } : a ∈ p.int ↔ p.av a ≤ 1 := Iff.rfl

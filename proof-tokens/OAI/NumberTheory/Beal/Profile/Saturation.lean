@@ -1,8 +1,7 @@
-import OAI.NumberTheory.Primes
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Profile.ProductUnary
 import OAI.NumberTheory.ABC.Witt.Shape
 import OAI.NumberTheory.Beal.ProbeCalculus.Push
+import OAI.NumberTheory.Beal.Profile.ProductUnary
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 noncomputable section
 
@@ -54,7 +53,7 @@ lemma raster_push_trunc_succ: Radial a f → (L.raster I G W.shape «p» u n a f
   rw [raster_pull_final hf, raster_cap hf, raster_cap hf, raster_cap <| hf.dilate ht, (by
     change Measure.sum _ =
       Measure.sum _ + _
-    simp [ Fin.sum_univ_castSucc] : L.μShape I G W.shape «p» u n 1 =
+    simp [ Fin.sum_univ_castSucc] : L.μShape I .. =
       L.μShape I G W.shape «p» n 1 + L.μShape I .id cap 1 («p» ^ n : ℕ)),
     integral_add_measure G integrable_base _ hf <| integrable_base _ hf,
     Nat.cast_pow, one_div, map_add, μShape_id, μShape_id, ← one_mul _⁻¹,
@@ -160,7 +159,7 @@ lemma propagate (hq : E m q = p.val ^ m) (hk : Margin «L» q l «k»)
   let s' n := Icc A D ∩ (· / q ^ n) ⁻¹' s
   obtain ⟨c, hc, hdiv⟩ := hk.dvd
   apply approx_of_countable _ F radial hD p₀ _ (rise a b <| s' ·) _ _ hε
-  intro _ _ hf hg pf pg
+  intro _ _ hf hg 
   unfold p₀; rw [← raster_sup hf hg, World.has_sup]
   grind
   intro n

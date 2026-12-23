@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Sector decomposition of tensor powers
@@ -43,7 +43,7 @@ theorem mask_pure K [CommMonoidWithZero K] (q : Sector L n) : L.pow n |>.Pure <|
     unfold sect
     beta_reduce
     rw [funext (L.at_coord _ _ _ <| h ·)] :
-        L.pow n |>.At «k».1.1 _).local_atom) <| L.pow n |>.local_const _ q
+        L.pow n |>.At ..).local_atom) <| L.pow n |>.local_const _ q
 
 /-- Representative of a sector (if nonempty). -/
 def sample [Nonempty «X»] (q : Sector L n)  := Function.invFun F sect L q

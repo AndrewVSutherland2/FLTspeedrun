@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskEuler
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Panel checker
@@ -77,7 +77,7 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
     G.Panel t ↔
       (Q v Verify <| p c v) ∧
       S v left G p c v = S v right G p c v + 1 := by
-  have auxLemma [Fintype «V»] («P» : Dart «V» → Prop) :
+  have auxLemma  («P» : Dart «V» → Prop) :
     S v count (ν «p» «P» (v,«p»)) = Nat.card F Subtype «P»
   simp only [count, Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter,
   Fintype.sum_prod_type]
@@ -87,7 +87,7 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
     have aux (each : Q i ∃! v, t v = some i)
         (stub : Q v t v ≠ none → G.flip (v,0) = (v,0)) (f : Fin b → «V») (hf : Q i t F f i
             = some i) :
-        G.Disk (List.ofFn ν i (f i,0)) ↔ localVal
+        G.Disk (List.ofFn ..) ↔ localVal
     have inj : Injective f
     intro i j e
     apply Option.some.inj
@@ -109,7 +109,7 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
     have each  := by
       simpa [ExistsUnique, runs, mark] using ord.each <| by simpa [ExistsUnique, runs, mark]
     use conn, each, stub, μ f hf aux each stub f hf |>.mpr ⟨num,ord⟩ : G.Panel t ↔
-      (Q v t v ≠ none → G.flip (v,0) = (v,0)) ∧
+      (Q v t v ≠ none → G.flip .. = (v,0)) ∧
       localVal), (by
     constructor
     exact ν h ⟨μ v hv K |>.inj <| h v |>.1 hv, ν d h d.1 |>.2 d.2⟩

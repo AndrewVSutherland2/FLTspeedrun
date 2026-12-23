@@ -1,13 +1,13 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.SpectralBound.Markers
-import OAI.NumberTheory.Beal.Bose.Existence
-import OAI.NumberTheory.Beal.Gauss.Existence
-import OAI.NumberTheory.Beal.Degree.Penalty
-import OAI.NumberTheory.Beal.WindowPrice.Existence
-import OAI.NumberTheory.Beal.NeutralSubstitution
-import OAI.NumberTheory.Beal.PrimeEstimate.Main
-import OAI.NumberTheory.Beal.JetBounds.LocalJets
+import OAI.M119
+import OAI.M171
+import OAI.M181
+import OAI.M200
+import OAI.M222
 import OAI.NumberTheory.Beal.Calibration.Calibrate
+import OAI.NumberTheory.Beal.Degree.Penalty
+import OAI.NumberTheory.Beal.SpectralBound.Markers
+import OAI.NumberTheory.Beal.WindowPrice.Existence
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal.SpectralBound
 open Calibration Spectral ProbeCalculus WindowPrice  
@@ -82,6 +82,8 @@ theorem source «P» (s : Input K) : NeutralSubstitution.Rule «P» s → Source
 end OAI.NumberTheory.Beal.SpectralBound
 
 namespace OAI.NumberTheory.Beal.Spectral
+open OAI.NumberTheory.Beal.Calibration OAI.NumberTheory.Beal.Calibration.PolarAux ProbeCalculus
+    Cone Spectral Matrix in
 theorem inequality : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossing →
     SpectralInequality :=
   by
@@ -93,4 +95,14 @@ theorem inequality : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossing �
   obtain ⟨«P»⟩ := WindowPrice.from_inputs F Gauss.existence hc K
   have := Jets.jets K
   exact SpectralBound.bound PrimeEstimate.result W SpectralBound.source «P» s W
-      NeutralSubstitution.rule PrimeEstimate.result «P» s <| Calibration.calibrate s «P»
+      NeutralSubstitution.rule PrimeEstimate.result «P» s <| by
+        have  := Degree.segreTheory
+        exact Tree.calibration_of_selection W Tree.selection s G Width.of_saturated «P» F
+            Segre.saturated «P» Res sweepUpper
+          (by
+            intro q hq A _ _ «S» U t «T» m «M» H ht hU hH hM hm
+            apply «P».C_transfer.le G .add G .const_mul 2 G .sub G .div_const F .cost _ _ F .const
+                _ F
+                .const _ <| .add G .sub G .div_const F .cost _ _ F .const _ <| .div_const F .cost _
+                    _
+            exact (polar_lab s · «S» U t «T» m «M» H ht hU hH hM hm)) <| taper ..

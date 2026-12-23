@@ -1,7 +1,6 @@
-import OAI.NumberTheory.Primes
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Calibration.Polar
+import OAI.M126
 import OAI.NumberTheory.Beal.PrimeEstimate.ErrorTerm
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal
 open Real MeasureTheory Profile  Filter
@@ -99,7 +98,7 @@ theorem sum_amount s «B»
     _ = ∫ «u», localVal.indicator .. ∂logHaar := by
       rw [integral_indicator D.measurableSet, integral_const_mul, integral_const_mul,
         D.integral_inv]
-    _ ≤ ∫ «u», ∑ p ∈ s, f p «u» ∂logHaar := by
+    _ ≤ ∫ «u», ∑ p ∈ s, f .. ∂logHaar := by
       apply integral_mono <| integrable_indicator_iff D.measurableSet |>.mpr
         <| D.integrable_inv.const_mul _ |>.const_mul _
       fun_prop

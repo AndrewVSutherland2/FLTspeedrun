@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal
 /-- A mean on bounded functions. Only use positivity on bounded functions. -/
@@ -44,8 +44,7 @@ end Bdd
 instance : FunLike F Mean «X» («X» → ℝ) ℝ where
   coe m := m.toLinearMap
   coe_injective := by
-    rintro ⟨⟩ ⟨⟩ h
-    congr
+    rintro ⟨⟩  h
     simp_all
 
 instance : LinearMapClass F Mean «X» ℝ .. where

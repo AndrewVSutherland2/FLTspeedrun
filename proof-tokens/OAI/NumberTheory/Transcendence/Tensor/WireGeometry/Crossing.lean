@@ -1,10 +1,9 @@
-import OAI.NumberTheory.Transcendence.Tensor.Flat.Profile
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
-import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint.Split
-import OAI.NumberTheory.Transcendence.Tensor.Price.Sums
-import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Extraction
+import OAI.M138
+import OAI.M37
 import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Energy
+import OAI.NumberTheory.Transcendence.Tensor.Flat.Profile
+import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Defs
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Wire geometry from prices with the trivial absolute value
 
@@ -34,7 +33,7 @@ structure Cut (K «X» Y «R» : Type) where
 
 section
 variable [Fintype «R»]
-def Cut.eval (f : Cut K «X» Y «R») (q : Quad «X» Y)  :=
+def Cut.eval (f : Cut K «X» Y «R») (q : Quad ..)  :=
   S r f.left q.1.1 q.2.1 r * f.right q.1.2 q.2.2 r
 def Works [Fintype R'] (f : Cut K «X» Y «R») (g : Cut K «X» Y R') :=
   tmul G «W» K «X» G «W» K Y = f.eval + g.eval ∘ rev
@@ -61,7 +60,63 @@ theorem shifted K [Field K] t «u» δ: OVal t → OVal «u» → -(t^2 + «u»^
   filter_upwards [eventually_gt_atTop 0] with n hn
   obtain ⟨«B»,hB⟩ := pairing_left_inverse _
   obtain ⟨«F»,hF⟩:= exists_integral_factors w coefficientIdentity_of_truncated
-      truncatedIdentity_of_laurent laurentCrossingIdentity
+      truncatedIdentity_of_laurent (by
+        have auxLemma' i b : wordWeight G fieldWord b i = weight i
+        simp  [wordWeight, fieldWord]
+        change X Multiset.map _ (i.sort _ : Multiset ℕ) sum = _
+        simp
+        rfl
+        have auxLemma I «J»  : J.card = I.card → fullContractions
+          (μ f g kernelNumerator f.2 g.2)
+            G fieldWord false I G fieldWord true «J» = pairing I «J»
+        have auxLemma («S» : Finset ℕ) {n } (h : S.card = n) :
+          S.sort .. = List.ofFn F S.orderEmbOfFin h
+        apply List.ext_getElem <;> simp [h, Finset.orderEmbOfFin_apply]
+        intro h
+        rw [fieldWord, fieldWord, auxLemma .., auxLemma ..,
+          List.map_ofFn, List.map_ofFn, fullContractions_eq_det]
+        let A  :=
+          Matrix.of μ i j (I.orderEmbOfFin rfl i + J.orderEmbOfFin h j |>.choose
+            <| I.orderEmbOfFin rfl i : ℤ)
+        let v i  := (-1) ^ I.orderEmbOfFin rfl i
+        change _ * (Matrix.of μ i j v i * A ..).det = _
+        rw [Matrix.det_mul_column, pairing, stateMinor, dite_eq_left h, pairingSign, pow_add,
+          Finset.prod_pow_eq_pow_sum, (by
+          conv_rhs => rw [← I.map_orderEmbOfFin_univ rfl]
+          rw [Finset.sum_map]; rfl : S i I.orderEmbOfFin rfl i = fee i  I i), mul_assoc]
+        intro i j a b hi hij _ s
+        have htag x c : Local f G fieldWord c x f.1 = c
+        intro f hf
+        obtain ⟨t, _, rfl⟩ := List.mem_map.mp hf
+        rfl
+        filter_upwards [eventually_all.mpr
+          fun p : Matching .. =>
+            p.eventually_clear_term (by
+          rw [auxLemma', auxLemma']
+          exact_mod_cast two_mul_order_add hi hij) G htag i false G htag j true ..] with N hN
+        intro α β ha hb
+        rw [(by
+          let l := fieldWord false i
+          let r := fieldWord true j
+          let n := normal F LaurentPolynomial ℤ F creationField N <| annihilationField N
+          have h := congrArg (· α β) <| wickSum_reverse _ _ _
+            F annihilationField_creationField N F creationField_anticommute N l r
+          simp  [ show l.length = i.card by simp [l, fieldWord],
+            show r.length = j.card by simp [r, fieldWord]] at h
+          change (n l * n r) α β - _ * (n r * n l) α β = _
+          rw [← h, finite_normal_mul_normal ..]
+          simp  [wickSum, Matrix.sum_apply,  normal_matrix_apply, sub_mul, l, r] : (fieldMatrix N
+              false i
+                 * fieldMatrix N true j) α β -
+              (-1) ^ M i.card j.card *
+                (fieldMatrix N true j * fieldMatrix N false i) α β =
+            ∑ p : Matching G fieldWord false i <| fieldWord true j,
+              (p.weight F contractionPolynomial N - p.weight μ x y -contractionPolynomial N y x) *
+                mixedNormal p.residual α.val β.val), ← auxLemma i j hij.symm]
+        simp only [ha, hb, fullContractions, Finset.sum_mul, Finset.mul_sum, sub_mul, mul_sub,
+          AddMonoidAlgebra.coeff_sum, 
+            Finsupp.finsetSum_apply]
+        exact Finset.sum_congr rfl μ p _ hN p)
     (names i j hij by simp [pairing, stateMinor, Ne.symm hij]) F H n F «E» n F s n «B» hB
   refine ⟨_,_,_,_, inferInstance, inferInstance, inferInstance, inferInstance,
     ⟨names i a «k» F.plusLeft i a «k», names j b «k» F.plusRight j b «k»⟩,
@@ -97,7 +152,7 @@ lemma cut [Fintype «X»] [Fintype Y] [Fintype «R»] [Nonempty «R»]
   by_cases hf : f.eval = 0
   simp_all
   let localVal := wl p p' Y
-  have col : P.val (wl p p' «X» |>.prod <| localVal) f.eval ≤ P.val W wl p p' «R» G «W» K «R»
+  have col : P.val (wl .. |>.prod <| localVal) f.eval ≤ P.val W wl p p' «R» G «W» K «R»
   refine P.mono_kernel
     (f := ν t f.left t.2.1.1 t.2.2.1 t.1.1 * f.right t.2.1.2 t.2.2.2 t.1.2)
     (Layout.Pure.mul (Layout.At.pure (s := p) J) <| Layout.At.pure (s := p') J)

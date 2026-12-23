@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Arith.Place.Padic
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Approximation and fractional ideals
 
@@ -109,7 +109,7 @@ lemma exists_fracIdeal {«R» } : HasFiniteSupport «R» → (Q «w» E x w.abv 
     rw [← map_mul, ← e, aux a <| by grind, aux b <| by grind, e, ← spanSingleton_mul_spanSingleton,
       count_mul K v F spanSingleton_ne_zero_iff.mpr hx' <| spanSingleton_ne_zero_iff.mpr hb',
       neg_add, zpow_add₀ v.step_pos.ne'] : v.abv x = v.step ^ (-count K v
-          G spanSingleton _ x)),  hn] using zpow_right_mono₀ v.one_lt_step.le <| neg_le_neg h
+ ..)),  hn] using zpow_right_mono₀ v.one_lt_step.le <| neg_le_neg h
   let g : FracIdeal K →*₀ ℝ := Rat.castHom ℝ |>.toMonoidWithZeroHom.comp absNorm
   have hg v : g F f v = (exp <| «R» v)⁻¹ ^ v.deg
   change T F absNorm _ ℝ = _

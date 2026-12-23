@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Angle
 import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Segre
 section
@@ -103,12 +103,6 @@ lemma outputs_sup : outputs g n («P» ⊔ «Q») = outputs g n «P» ⊔ output
 lemma outputs_le : «P» ≤ «Q» → outputs g n «P» ≤ outputs g n «Q» := by
   intro h
   rw [← sup_eq_right, ← outputs_sup, sup_eq_right.mpr h]
-
-lemma outputs_cost_le («P» «Q» : Probe L g.all «R») :
-    (outputs g n «P»).cost ≤ (outputs g n «Q»).cost + C M 2 n  1 • P.defect «Q» := by
-  have h : outputs .. |>.UB Res outputs <| ∑ _ : Fin <| 2*n-1, P.defect «Q» :=
-    Read.ub_finset_sup μ «k» _ Probe.read_ub F typed_output «k» ..
-  simpa using h.cost
 
 lemma inputs_tap_zero g n :
     inputs g n (k Probe.tap 0 : Sides L g «R») = ⊥ := by
@@ -242,6 +236,6 @@ theorem compare : (outputs g n «P»).cost ≤ (outputs g n «Q»).cost := by
     have hLocal : localVal |>.UB ⊥ localVal.cost
     rw [inputs_cost, ← inputs_tap_zero ..]
     exact Read.ub_finset_sup μ i _ Probe.read_ub F typed_input i ..
-    simpa  [Read.comap_bot hf] using hLocal.comap hf : D.UB ..).bound Q' |>.trans J
+    simpa  [Read.comap_bot hf] using hLocal.comap hf : ).bound Q' |>.trans J
   rw [bot_sup_eq, Read.cost_right .., inputs_cost, inputs_cost]
   exact add_le_add le_rfl <| Finset.sum_le_sum μ _ _ h.match_cap _

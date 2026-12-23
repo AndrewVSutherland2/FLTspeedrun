@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Transcendence.Arith.Place.Padic
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Sets of places above finite primes

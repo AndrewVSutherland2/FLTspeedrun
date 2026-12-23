@@ -1,7 +1,7 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Soup
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Clip
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DSLArithmetic
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Soup
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Bit-complexity requirements on a Soup and Phase B specification
@@ -30,8 +30,8 @@ section
 variable {«C» : Type*}
 /-- A point mass in a charge vector. -/
 def postAt : «C» → ℤ → «C» → ℤ := names c z x if x = c then z else 0
-theorem postAt_apply {«C» } (a b : «C») z : postAt a z b = if b = a then z else 0 := rfl
-@[simp] theorem postAt_zero {«C» } (a : «C») : postAt a 0 = 0 := by
+theorem postAt_apply  (a b : «C») z : postAt a z b = if b = a then z else 0 := rfl
+@[simp] theorem postAt_zero  (a : «C») : postAt a 0 = 0 := by
   ext; simp [postAt]
 
 /-- Size of support (for sparse charge vectors). -/
@@ -122,7 +122,7 @@ theorem hit {x a } : q x a ≠ 0 → E i a = r.dst i x := by
   exact r.apply .. |>.trans <| Finset.sum_eq_zero μ i _ ite_eq_right <| not_exists.mp hn i
 
 /-- Increasing cost budget. -/
-def mono (r : c.Emissions «w» «S» «k» q I) {k'} (h : «k» ≤ k') : c.Emissions «w» «S» k' q I where
+def mono  {k'} (h : «k» ≤ k') : c.Emissions «w» «S» k' q I where
   dst := r.dst
   amount := r.amount
   dst_easy i := r.dst_easy i |>.mono h
@@ -173,7 +173,7 @@ theorem padLE {n } (hn : «k» ≤ n) :
   simp [«J», Nat.add_sub_of_le <| hI.trans hn]
   let all := r.add ({
     dst _ _ := Classical.ofNonempty
-    amount _ _ := 0
+    amount  := 0
     dst_easy _ := .const _
     amount_easy _ := .const _
     small _ _ := Nat.zero_le _

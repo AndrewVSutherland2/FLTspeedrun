@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import FLT.Terms
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 /-!
 # Layouts for finite tensors
@@ -34,7 +34,7 @@ variable {«S» S' «X» Y I K : Type}
 namespace Layout
 @[ext]
 theorem ext {L «M» : Layout «S» «X»} (h : ∀ s x y, L.rel s x y ↔ M.rel s x y) : L = «M» := by
-  have : L.rel = M.rel := by funext s x y; exact propext <| h s x y
+  have : L.rel = M.rel := by funext s x y; exact propext <| h ..
   cases L; cases «M»; cases this; rfl
 variable (L : Layout ..)
 @[simp, refl]
@@ -61,7 +61,7 @@ def subsingle «S» «X» [Subsingleton «X»] : Layout «S» «X» where
   separate _ := Subsingleton.elim ..
   glue x _ := mk x k ⟨⟩
 
-def prod (L : Layout «S» «X») («M» : Layout «S» Y) : Layout «S» <| «X» × Y where
+def prod  («M» : Layout «S» Y) : Layout «S» <| «X» × Y where
   rel s a b := L.rel s a.1 b.1 ∧ M.rel s a.2 b.2
   equivalence s :=
     ⟨ν a mk Res L.refl M.refl ..,
@@ -85,7 +85,7 @@ def pi {A : I → Type} (L : Q i Layout «S» <| A i) : Layout «S» <| Q i A i 
     use x, μ s i hx ..
 
 /-- Change tensor index presentation. -/
-def comap (L : Layout «S» «X») (e : Y ≃ «X») : Layout «S» Y where
+def comap  (e : Y ≃ «X») : Layout «S» Y where
   rel s a b := L.rel s F e a _
   equivalence s := .«mk» (ν a L.refl ..) L.symm L.trans
   separate h := e.injective <| L.separate h
@@ -95,7 +95,7 @@ def comap (L : Layout «S» «X») (e : Y ≃ «X») : Layout «S» Y where
     simpa
 
 /-- Rename or merge sites. -/
-def map (L : Layout «S» «X») (f : «S» → S') : Layout S' «X» where
+def map  (f : «S» → S') : Layout S' «X» where
   rel t x y := Q s f s = t → L.rel s x y
   equivalence t :=
     ⟨names x s _ L.refl ..,
@@ -106,7 +106,7 @@ def map (L : Layout «S» «X») (f : «S» → S') : Layout S' «X» where
     obtain ⟨y,hy⟩ := L.glue x _
     use y, names t s e e ▸ hy s
 
-abbrev pow (L : Layout «S» «X») n : Layout «S» <| Fin n → «X» := pi k L
+abbrev pow  n : Layout «S» <| Fin n → «X» := pi k L
 abbrev wire (s t : «S») «X» := atom s «X» |>.prod <| atom t «X»
 abbrev triple (s t «u» : «S») «X» := atom s «X» |>.prod <| wire t «u» «X»
 abbrev shared (f : I → «S») «X» := pi ν i atom F f i «X»
@@ -146,7 +146,7 @@ def Pure [CommMonoid K] («T» : «X» → K)  :=
 /-- Restriction in the direction `T` → `U`: apply a product of site-local
 linear maps to `T`. For finite formats (as intended) `∑ᶠ` is just `∑`.
 Using `∑ᶠ` keeps this definition independent of choices of `Fintype`s. -/
-def «Res» (L : Layout «S» «X») [CommSemiring K] («T» : «X» → K) («M» : Layout «S» Y) (U : Y → K)  :=
+def «Res»  [CommSemiring K] («T» : «X» → K) («M» : Layout ..) (U : Y → K)  :=
   E f V L.prod «M» Pure f ∧ Q y U y = ∑ᶠ x, «T» x * f (x,y)
 theorem res_iff [Fintype «X»] [CommSemiring K] «T» U :
     L.Res «T» «M» U ↔ ∃ f : «X» × Y → K, V L.prod «M» Pure f ∧ Q y U y = S x «T» x * f (x,y) := by

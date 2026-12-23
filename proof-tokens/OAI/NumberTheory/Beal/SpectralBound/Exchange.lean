@@ -1,9 +1,9 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.SpectralBound.GlobalEstimate
 import OAI.NumberTheory.Beal.JetBounds.MarkerReadings
-import OAI.NumberTheory.Beal.ProbeCalculus.TapMatrix
 import OAI.NumberTheory.Beal.Packet.Bounds
+import OAI.NumberTheory.Beal.ProbeCalculus.TapMatrix
 import OAI.NumberTheory.Beal.ProbeCalculus.Tuples
+import OAI.NumberTheory.Beal.SpectralBound.GlobalEstimate
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 /-!
 Real-valued cost increments, for ease of adding up deterministic bounds.
@@ -75,7 +75,7 @@ theorem Afford.win {K } [Field K] [NumberField K] {v κ }
     Afford (w.read L D h 0) «B» <| w.cut.J.mass * (D.len * h - ∫ r, g r ∂logHaar) := by
   rw [Win.read, Band.lid_zero]
   apply (Probe.read_ub w.glob_typed _
-      (L.view w.cut Shape.id 0 g) |>.mono le_rfl
+ .. |>.mono le_rfl
           <| Read.le_iff.mpr names «W» x hx World.sees_read w.glob_typed |>.mpr mk hx.assigns
           (names «W» x hx hs «W» x hx |>.has) «W» x
         hx).weaken _
@@ -318,7 +318,7 @@ def allowance («S» : State s q A) (m : ℕ) d H :=
 theorem peek_upgrade (hle : «Q» ≤ Probe.tap F up H) {d gain }
     (hc : Asymptotic.const L.U gain ≤ Q.cap F up d) f :
     Afford G peek T w Probe.tap up H G Middle L m f G peek «Q» f <| allowance «S» m d H - gain := by
-  have auxLemma d H :
+  have auxLemma  :
     (Probe.tap <| up H : Middle L m).«cap» F up d = Asymptotic.const L.U (allowance «S» m d H)
   rw [Probe.cap, Probe.len_tap, Probe.len_tap, Asymptotic.mk_const, Asymptotic.mk_const,
     ← map_sub, Nat.card_fun, ModO.card, Nat.cast_pow, Nat.cast_pow, log_pow, log_pow,
@@ -359,7 +359,7 @@ theorem upgrade [Nonempty A] (hr : Ready z «S» m H) :
       intro
       rw [Sum.forall]
       simp only [State.resp_idle]
-      rfl : W.Sees _ x ↔
+      rfl : W.Sees .. ↔
         Q j Tapped «W» S.P.angle.cut H m W «X» «W» j x ∧ Tapped «W» S.P.angle.cut H m
             W «Z» «W» j x).mpr ν j J
     obtain ⟨a,b⟩ := World.sees_sup.mp <| World.sees_finset_sup.mp hx |>.2 j <| Finset.mem_univ j
@@ -370,7 +370,7 @@ theorem upgrade [Nonempty A] (hr : Ready z «S» m H) :
   simp only [Act.idle, add_zero]
   exact afford_sup (by
     let d := S.d j.1
-    have hle : d ≤ H := le_add_of_nonneg_right z.U_pos.le |>.trans <| hr.ceil _
+    have hle : d ≤ H := le_add_of_nonneg_right (z.t_pos.trans z.t_lt).le |>.trans <| hr.ceil _
     rw [← sub_zero <| allowance ..]
     apply peek_upgrade w Probe.tap up d
       (Probe.tap_mono <| by simp_all) (by grind [Probe.cap]) _ |>.mono le_rfl
@@ -378,12 +378,12 @@ theorem upgrade [Nonempty A] (hr : Ready z «S» m H) :
     exact Read.le_iff.mpr names «W» x hx sees_peek_tap hx.assigns _ |>.mpr
       ν i F (sees_archive.mp hx).2.1 j i |>.dvd
           <| dvd_zero _: Afford G peek T w Probe.tap up H G Middle L m F S.X j F reserveReading «P»
-      <| allowance «S» m F S.d j.1 H) <| by
+      <| allowance «S» m ..) <| by
         refine peek_upgrade _ («P» j |>.ceil.trans
             <| Probe.tap_mono  μ _ _ by simpa using hr.ceil j.1)
           J _ |>.mono le_rfl
           <| le_sup_of_le_right <| Finset.le_sup_of_le F Finset.mem_univ j le_rfl
-        simpa  [Angle.cut_J] using! «P» j |>.le_cap
+        simpa  using! «P» j |>.le_cap
 
 end Eval
 
@@ -394,9 +394,9 @@ theorem exchange_lab [Nonempty A] [L.WindowLaws] : Prepared z → v ∈ z.small 
     S.cost L.testPrice W S.flagTest z.U z.t v +
       S.cost L.testPrice G S.archivePlus m H - S.resCost .idle m H + z.gain v ≤
     S.cost L.testPrice W S.mixTest z.U z.t v + S.cost L.testPrice S.archive := by
-  have auxLemma [NeZero m] («P» : Doors z L m) : Ready z «S» m H →
-    (S.flagTest z.U z.t v |>.read L).cost + V reserveReading «P» cost ≤
-      (S.mixTest z.U z.t v |>.read L).cost + V S.archive.read L cost
+  have auxLemma [NeZero m] («P» : Doors z L m) : Ready z .. →
+    (S.flagTest .. |>.read L).cost + V reserveReading «P» cost ≤
+      (S.mixTest z.U .. |>.read L).cost + V S.archive.read L cost
   intro hr
   conv_rhs => rw [← Read.prod_cost, ← Read.cost_comap <| .of_forall k S.swapZ_isIso]
   refine Read.cost_decouple J (Read.tap F up H k id) J

@@ -1,6 +1,6 @@
+import FLT.Terms
 import OAI.NumberTheory.Primes
 -- Revised for ShortFLT6, adapted from OpenAI.
-import FLT.Terms
 
 /-!
 # Adelic averaging by embeddings
@@ -52,7 +52,7 @@ lemma expect_comp i (f : («E» →+* A) → ℝ) :
         k rfl,
         k rfl⟩ : {τ : «F» →+* A // τ.comp _ = σ} ≃ («F» →ₐ[«E»] A)), Nat.card_eq_fintype_card,
           AlgHom.card]: Nat.card {τ: «F» →+* A // τ.comp G algebraMap «E» «F» = σ}
-              = Module.finrank «E» «F»)
+              = Module.finrank ..)
   apply mul_left_cancel₀ <| show (Fintype.card <| «F» →+* A : ℝ) ≠ 0 from by positivity
   rw [Fintype.card_mul_expect, ← Fintype.sum_fiberwise' ..]
   simp  [ fibers]

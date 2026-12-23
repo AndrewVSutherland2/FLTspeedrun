@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SeparatorTree
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SeparatorProgress
+import OAI.NumberTheory.Transcendence.Tensor.Diagonal.SeparatorTree
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # A bounded-arity decision rule
@@ -35,7 +35,7 @@ theorem below_plus x : below «w» x + «w» x = S j if j ≤ x then «w» j els
   split_ifs <;> omega
 
 theorem hit i «k» : ∃! x, Hit i «k» (S j «w» j) x G below «w» x <| «w» x := by
-  have auxLemma {x y } (h : x < y) : below «w» x + «w» x ≤ below «w» y
+  have auxLemma {x y } (h : x < y) : below .. + «w» x ≤ below «w» y
   rw [below_plus]
   apply sum_le_sum
   intro
@@ -111,7 +111,6 @@ theorem rule : ∃! f, Rule «G» p «Q» f := by
   let «P» f i «k» := Ok «G» p «Q» f i <| q i «k»
   let «F» f i := (pick i F q i <| «P» f i).exists.choose
   have hF f i : Pick i _ _ <| «F» f i := pick .. |>.exists.choose_spec
-
   obtain ⟨f, hf, uniq⟩ := by
     apply triangular (by
       let localVal := load «G» p «Q»
@@ -120,7 +119,6 @@ theorem rule : ∃! f, Rule «G» p «Q» f := by
       have : Std.Irrefl r := ⟨by omega⟩
       exact Finite.wellFounded_of_trans_of_irrefl r) «F»
     intro i f g h
-    apply pick .. |>.unique <| hF ..
     have : «P» f i = «P» g i := funext ν «k» by
       dsimp [«P», Ok]
       grind
@@ -254,14 +252,14 @@ def Solution h   :=
   Q i R.check i F h i <| tot «R» «G» p (h ∘ p) i
 end
 abbrev Label (A St : Type) := A × (St → S.alphabet)
-def Test (e : Env <| Fin «M» × Fin «M» × Label «S» A St)  :=
+def Test (e : Env <| Fin «M» × Fin «M» × Label ..)  :=
   let head := e.map ν r (r.2.1, r.2.2.1)
   (Q t (head.nbr t).1.1 = head.self.1 → head.self.2 = (head.nbr t).1.2) ∧
   (Q s S.test (mask <| e.map ν r (r.2.1, r.2.2.2 s))
     (decide <| e.self.1 = head.self.1) <| R.weight head s) ∧
   R.check head.self.1 head.self.2 (S.total <| e.self.2.2.2 ·)
 
-def Valid («G» : Map «V») (n p : «V» → Fin «M») (c : «V» → Label «S» A St)  :=
+def Valid («G» : Map «V») (n p : «V» → Fin «M») (c : «V» → Label ..)  :=
   Q v Test «S» «R» <| G.env (ν «u» (n «u», p «u», c «u»)) v
 
 variable {«S» «R» c}
@@ -273,7 +271,6 @@ variable [Fintype «V»]
 theorem Valid.solution (hc : Valid «S» «R» «G» n p c)
     (hn : Injective n) (hp : Led «G» n p) (exists_sol : E h Solution «R» «G» p h) :
     E h Solution «R» «G» p h ∧ (c · |>.1) = h ∘ p := by
-  classical
   obtain ⟨h₀, h₀ok⟩ := exists_sol
   let h i := if e : E v p v = i then (c e.choose).1 else h₀ i
   have eq v : (c v).1 = h F p v
@@ -421,7 +418,7 @@ theorem solution_iff :
   apply and_congr_right
   intro ht
   have ht i  := congrFun ht i
-  have hl i : loadOf «Q» F h i = load «G» p «Q» i
+  have hl i : loadOf «Q» F h i = load «G» p ..
   rw [loadOf, hv, hd]; rfl
   have ok i j : loadOf «Q» F h i < 1024 * «Q» *
       (if Before j i G loadOf «Q» F h j <| loadOf «Q» <| h i then
@@ -502,7 +499,7 @@ theorem certificate (hn : Injective n) «Q» b {a K } : 2*a ≤ «Q» → 4 * «
   have peq i v  :=
     congrArg Prod.fst <| congrFun V eq F p i symm v
   let s v : Label «M» <| 4096*b := (ν i p i.val |>.val v, ν i c F p i.val v)
-  have only «w» (hw : Valid «G» n «Q» «w») : «w» = s
+  have only «w» (hw : Valid ..) : «w» = s
   let correct i := ν v «w» v |>.1 i = V p i.val val
   have rd i (hi : correct i.castSucc) : ν v «w» v |>.2 i = c F p i.val
   apply uniq _

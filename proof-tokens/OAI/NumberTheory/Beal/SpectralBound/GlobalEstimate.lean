@@ -1,8 +1,8 @@
--- Revised for ShortFLT9, adapted from OpenAI.
-import OAI.NumberTheory.Beal.Calibration.PrimedEval
-import OAI.NumberTheory.Beal.NeutralSubstitution.Balance
-import OAI.NumberTheory.Beal.SpectralBound.PrimeErrors
+import OAI.M117
 import OAI.NumberTheory.Beal.Calibration.Fee
+import OAI.NumberTheory.Beal.Calibration.PrimedEval
+import OAI.NumberTheory.Beal.SpectralBound.PrimeErrors
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.Calibration.State
 open WindowPrice Spectral  OAI.NumberTheory.Transcendence.Arith
@@ -198,7 +198,6 @@ open  Spectral Calibration Weighted
 variable {K } [Field K] [NumberField K] {s : Input K}
 variable (z : Scene s)
 def Scene.t_pos := s.band.width_pos.trans z.width_lt
-theorem Scene.U_pos : OVal z.U := z.t_pos.trans z.t_lt
 
 variable {z q } {A } {«S» : State s q A} {m H }
 theorem Ready.top_pos (h : Ready z «S» m H) : OVal S.top := z.low_pos.trans_le h.low_le
@@ -250,7 +249,6 @@ structure Prepared {s : Input K} (z : Scene s)  where
   flagOverlap v : v ∈ z.small → HasOverlap s v z.t z.U F z.loss v z.M
 
 theorem exists_prepared [IsGalois ℚ K] [JetAPI K] : ∃ z : Scene s, Prepared z := by
-  classical
   obtain ⟨«S», hS⟩ : E small Covers s small
   let «P» v := V s.flag v Null ∧ s.δ v = 0 ∧ v.abv F discr K = 1
   have he : tail v cofinite «P» v :=
@@ -337,7 +335,7 @@ theorem recede v «T» (ht : T.Taps) {anchor change }
   intro hn hl shallow_bound
   rw [(by
     unfold margin capAt State.budget
-    grind : margin «S» g * l = capAt «S» l + l / S.top * C F g.r 40000 S.budget)]
+    grind : margin .. * l = capAt «S» l + l / S.top * C F g.r 40000 S.budget)]
   have r := h.record.recession v «T» ht l hn hl
   have hr0 := div_nonneg hn h.ready.top_pos.le
   have hr1 := sub_nonneg.mpr <| div_le_one h.ready.top_pos |>.mpr hl
@@ -348,7 +346,7 @@ theorem bound : targetL s ≤ targetR s + z.penalty * ε := by
   let localVal' := S.cost «C» localVal
   have auxLemma' v (hv : v ∉ z.small) :
     S.rebate v.resPrime - margin «S» g * Echo.depth s.band v.resPrime ≤
-      localVal' - S.cost F «W» v localVal
+      localVal' - S.cost ..
   simpa   using!
   h.recede v _ F S.taps_taps _ (change := 0) (by simp; rfl) h.good.pureBare
     (Echo.depth_pos ..).le (Echo.depth_le .. |>.trans h.ready.far_le) <| h.record.far v hv
@@ -383,7 +381,7 @@ theorem bound : targetL s ≤ targetR s + z.penalty * ε := by
         (total_wsum' <| z.small.finite_toSet.eventually_cofinite_notMem.mono
             <| by omega).mul _ |>.sub
           <| hLocal.mul _ : Total ..).eq_sum z.small μ v hv by simp [charge, hs v hv,
-            z.covers.disc v hv]).symm : ∑ v ∈ z.small, v.place.weight * charge s v
+            z.covers.disc v hv]).symm : ∑ v ∈ z.small, v.place.weight * charge ..
                 = targetL s), ← Finset.sum_mul] at small
   unfold Scene.penalty
   linear_combination (add_le_add small <| by
@@ -395,7 +393,7 @@ theorem bound : targetL s ≤ targetR s + z.penalty * ε := by
         have hc := h.good.pure
         unfold State.b at hc
         unfold targetR backlog
-        linear_combination hc + h.balanced.fee : S.cost «C» G S.pureTest z.U C z.t s.band.width -
+        linear_combination hc + h.balanced.fee : S.cost «C» .. -
             localVal' + S.κ * S.marks.fee / S.denom ≤
           targetR s + backlog «S» + B 2 M M 4 G Module.finrank ℚ K s.band.width * ε)
 end Settled
@@ -452,7 +450,7 @@ theorem eventually_balanced : PrimeEstimate.Result → tail g atTop ∀ {q A } [
                 tail g atTop ∀ {q A } [Fintype A] [Nonempty A]
         («S» : State s q A) {ε }, g.r (-1) ≤ ε → S.Regular g ε →
           backlog «S» - ε ≤ ∑ p ∈ rangeOf g, (S.rebate p - margin «S» g
-              * Echo.depth s.band p))] with g hold hfee hm hlow hc hd hs q A _ _ «S» ε hε hr
+              * Echo.depth ..))] with g hold hfee hm hlow hc hd hs q A _ _ «S» ε hε hr
   exact ⟨hold «S» hr hε.2 |>.trans <| by rates,
       hfee «S» hr hε.2 |>.trans <| by gcongr; rates,
       by

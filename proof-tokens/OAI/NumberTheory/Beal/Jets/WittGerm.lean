@@ -1,5 +1,5 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.Jets.LateGhost
+-- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
 # Witt vectors of germs to germs of truncated Witt vectors
@@ -46,7 +46,7 @@ lemma eq {x y : Q i «X» i} :
 lemma cast_zero {n : ℕ} (h : Q i T n F «X» i = 0) :
     T n G GermRing «u» «X» = 0 := by
   rw [← map_natCast <| «mk» «u», eq_zero]
-  simpa only [Pi.natCast_apply] using Eventually.of_forall h
+  simpa  using Eventually.of_forall h
 
 variable {Y : ι → Type} [Q i CommRing F Y i]
 variable (f : Q i «X» i →+* Y i)
@@ -65,7 +65,6 @@ def witt : WittVector p G GermRing «u» «X» →+* GermRing «u» ν i «W» p
     G WittVector.map_surjective _ F surj «u»
     ⟨«mk» «u» |>.comp (RingHom.pi ν i W.map G Pi.evalRingHom «X» i |>.comp W.ofFull), by
       intro x hx
-      rw [RingHom.mem_ker] at hx ⊢
       have h : tail i «u» ∀ j : Fin n, x.coeff j i = 0 := by
         refine eventually_all.mpr ν j eq_zero.mp J
         rw [← WittVector.map_coeff, hx, WittVector.zero_coeff]

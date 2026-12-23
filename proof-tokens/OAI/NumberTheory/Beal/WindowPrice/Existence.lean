@@ -1,6 +1,6 @@
--- Revised for ShortFLT9, adapted from OpenAI.
 import OAI.NumberTheory.Beal.WindowPrice.Grid
 import OAI.NumberTheory.Beal.WindowProtocol.Main
+-- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 namespace OAI.NumberTheory.Beal.WindowPrice
 open Cone OAI.NumberTheory.Transcendence.Arith Mean
@@ -167,8 +167,8 @@ lemma final_gap «V» (hc : t.Covered «V») (hk : OVal κ) :
       simp only [gap, mul_sub, Finset.mul_sum, Finset.sum_sub_distrib]
       congr 2
       all_goals rw [Finset.sum_comm]; simp  [mul_left_comm, thermal, TestPrice.mean] : ∑ s :
-          Mux.WindowProtocol D n, X P.factor g s val * gap «Z» v₀ t «V» hk G P.factor g s ≤
-        (∑ s : Mux.WindowProtocol D n, X P.factor g s val) * M κ F P.gridFee n)
+          Mux.WindowProtocol .., X P.factor g s val * gap «Z» v₀ t «V» hk G P.factor g s ≤
+        (∑ s : Mux.WindowProtocol .., X P.factor g s val) * M κ F P.gridFee n)
 
 /- Apply the scale-by-scale criterion to each literal test. -/
 omit m in

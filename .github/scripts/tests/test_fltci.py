@@ -1355,6 +1355,43 @@ class Records(Base):
             F.entry_for(REPO, SHA_C)
         self.assertIn("release main-0000: record.json cannot be downloaded", str(cm.exception))
 
+    def test_records_are_read_from_their_public_addresses(self):
+        # curl is a stand-in that knows some addresses; the API is asked only for what it did not deliver
+        records = [record("main", n, 100 - n, SHA_A, entry=n) for n in range(5)]
+        routes = store_routes(records)
+        address = "https://github.com/%s/releases/download/%s/record.json"
+        for rel in routes["repos/%s/releases?per_page=100&page=1" % REPO][:-1]:
+            rel["assets"][0]["browser_download_url"] = address % (REPO, rel["tag_name"])
+        routes["repos/%s/releases?per_page=100&page=1" % REPO][3]["assets"][0]["browser_download_url"] = "https://evil.example/x"
+        served = {address % (REPO, "main-0000"): json.dumps(records[0]), address % (REPO, "main-0001"): "<html>",
+                  address % (REPO, "main-0002"): " " * (F.MAX_RECORD_JSON + 1), address % (REPO, "main-0004"): json.dumps(records[4])}
+        bin_dir = os.path.join(self.tmp, "bin")
+        os.makedirs(bin_dir)
+        with open(os.path.join(self.tmp, "served.json"), "w") as f:
+            json.dump(served, f)
+        with open(os.path.join(bin_dir, "curl"), "w") as f:
+            f.write("#!%s\nimport json, sys\nserved = json.load(open(%r))\na = sys.argv\nopen(%r, 'a').write(' '.join(a[1:]) + '\\n')\n"
+                    "for i, x in enumerate(a):\n    if x == '--output' and a[i + 2] in served:\n"
+                    "        open(a[i + 1], 'w').write(served[a[i + 2]])\nsys.exit(22)\n"
+                    % (sys.executable, os.path.join(self.tmp, "served.json"), os.path.join(self.tmp, "curl.log")))
+        os.chmod(os.path.join(bin_dir, "curl"), 0o755)
+        os.environ.update(PATH=bin_dir + os.pathsep + os.environ["PATH"], RUNNER_TEMP=self.tmp)
+        saved, F._downloaded = F._downloaded, {}
+        try:
+            gh = self.fake(routes)
+            for again in range(2):
+                self.assertEqual([r["score"] for r in F.read_records(REPO, "main")], [100, 99, 98, 97, 96])
+            asked = [a[-1].rsplit("/", 1)[1] for a, _ in gh.calls if "/assets/" in a[-1]]
+            self.assertEqual(asked, ["501", "502", "503"] * 2)              # the other two were downloaded, once
+            with open(os.path.join(self.tmp, "curl.log")) as f:
+                first, second = f.read().splitlines()
+            self.assertNotIn("evil.example", first + second)
+            self.assertNotIn("main-0000", second)
+            for option in ("--proto =https", "--fail", "--max-filesize %d" % F.MAX_RECORD_JSON):
+                self.assertIn(option, first)
+        finally:
+            F._downloaded = saved
+
     def test_each_board_has_its_own_numbering(self):
         routes = store_routes([record("main", 1, 90), record("main", 0, 100), record("axioms", 0, 500)])
         routes["repos/%s/releases?per_page=100&page=1" % REPO] += [release("main", 2, draft=True),

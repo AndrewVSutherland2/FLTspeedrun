@@ -64,6 +64,7 @@ import resource
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.parse
 import zipfile
@@ -1197,17 +1198,57 @@ def record_releases(repo, board):
     return sorted(found.items())
 
 
+_downloaded = {}                 # the record.json of releases read in this process: asset id -> bytes
+
+
+def download_records(repo, releases):
+    """Fetches the record.json of these releases from their public addresses, several at a time, and
+    keeps them for read_record, which asks the API for any that are missing.  The API allows the
+    workflow token 1,000 requests an hour in the whole repository.  A record run reads the whole store
+    several times and the page once more, so with one request for each record a few runs at the
+    same time would use that up.  A published release is immutable, so both ways give the same file."""
+    wanted = {}
+    for rel in releases:
+        for x in rel.get("assets", []):
+            address = "%s%s/releases/download/%s/record.json" % (GIT_HOST, repo, rel["tag_name"])
+            if x["name"] == "record.json" and x.get("browser_download_url") == address and x["id"] not in _downloaded:
+                wanted[x["id"]] = address
+    if not wanted:
+        return
+    with tempfile.TemporaryDirectory(prefix="records-", dir=os.environ.get("RUNNER_TEMP")) as tmp:
+        args = ["curl", "--silent", "--show-error", "--fail", "--location", "--proto", "=https", "--retry", "2",
+                "--max-time", "300", "--max-filesize", str(MAX_RECORD_JSON), "--parallel", "--parallel-max", "8"]
+        for asset, address in wanted.items():
+            args += ["--output", os.path.join(tmp, str(asset)), address]
+        try:
+            subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        for asset in wanted:
+            path = os.path.join(tmp, str(asset))
+            if os.path.isfile(path) and 0 < os.path.getsize(path) <= MAX_RECORD_JSON:
+                with open(path, "rb") as f:
+                    raw = f.read()
+                try:
+                    json.loads(raw.decode("utf-8"))
+                except ValueError:
+                    continue
+                _downloaded[asset] = raw
+
+
 def read_record(repo, board, number, rel, dest=None):
     """The record.json of one record release: the fields the workflows use; the file itself to dest."""
     tag = rel["tag_name"]
     assets = [x for x in rel.get("assets", []) if x["name"] == "record.json"]
     need(len(assets) == 1, "release %s has no record.json" % tag)
     need(assets[0]["size"] <= MAX_RECORD_JSON, "record.json of %s is too large" % tag)
-    try:
-        raw = gh(["api", "-H", "Accept: application/octet-stream",
-                  "repos/%s/releases/assets/%d" % (repo, assets[0]["id"])])
-    except Fail as e:
-        raise Fail("release %s: record.json cannot be downloaded: %s" % (tag, str(e)[-200:]))
+    raw = _downloaded.get(assets[0]["id"])
+    if raw is None:
+        try:
+            raw = gh(["api", "-H", "Accept: application/octet-stream",
+                      "repos/%s/releases/assets/%d" % (repo, assets[0]["id"])])
+        except Fail as e:
+            raise Fail("release %s: record.json cannot be downloaded: %s" % (tag, str(e)[-200:]))
     need(len(raw) <= MAX_RECORD_JSON, "record.json of %s is too large" % tag)
     try:
         d = json.loads(raw.decode("utf-8"))
@@ -1294,6 +1335,7 @@ def read_records(repo, board, last=None, out_dir=None):
         rels = rels[-last:]
     if out_dir and rels:
         os.makedirs(out_dir, exist_ok=True)
+    download_records(repo, [rel for _, rel in rels])
     return [read_record(repo, board, n, rel, os.path.join(out_dir, "%04d.json" % n) if out_dir else None)
             for n, rel in rels]
 

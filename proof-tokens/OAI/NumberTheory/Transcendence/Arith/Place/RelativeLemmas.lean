@@ -36,7 +36,7 @@ open Place
 variable (v : FinPlace «K»)
 variable {v} {«w» : FinPlace L} {i : «K» →+* L}
 omit [NumberField «K»] [NumberField L] in
-lemma over' (h : w.comap i = v) : V fin «w» comap i = fin v := congrArg fin h
+lemma over'  : w.comap i = v→ V fin «w» comap i = fin v := ν h congrArg fin h
 abbrev Above (i : «K» →+* L) v := {«w» // comap i «w» = v}
 
 variable (i ) (v : FinPlace «K»)

@@ -22,7 +22,7 @@ def targets  :=
   {f | Bdd f ∧ ∃ («J» : Type) (_ : Fintype «J») (_ : Nonempty «J») («w» : «J» → Factor),
     Q g Z S j (g * «w» j).val * f M g F «w» j}
 
-lemma exists_targets : ∃ m : Mean Factor, Local f targets Z m f := by
+lemma exists_targets : ∃ m : Mean Factor, J Local f targets Z m f := by
   refine solve _ ⟨Bdd.const 0, Unit, inferInstance, inferInstance, by simp⟩
     (fun _ hf _ hh => receipt _ (by
       obtain ⟨bf, I, _, _, «u», hf⟩ := hf

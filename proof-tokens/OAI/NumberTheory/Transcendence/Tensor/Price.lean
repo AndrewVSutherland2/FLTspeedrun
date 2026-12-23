@@ -34,20 +34,20 @@ variable {«S» S' «X» Y I «K» : Type}
 namespace Layout
 @[ext]
 theorem ext {L «M» : Layout «S» «X»} (h : ∀ s x y, L.rel s x y ↔ M.rel s x y) : L = «M» := by
-  have : L.rel = M.rel := by funext s x y; exact propext <| h ..
-  cases L; cases «M»; cases this; rfl
+  have : L.rel = M.rel := by funext ; exact propext <| h ..
+  cases L; cases  this; rfl
 variable (L : Layout ..)
 @[simp, refl]
 theorem refl (s : «S») (x : «X») : L.rel s x x := L.equivalence s |>.refl x
-theorem symm {s : «S»} {x y : «X»} (h : L.rel s x y) : L.rel s y x :=
-  L.equivalence s |>.symm h
+theorem symm {s : «S»} {x y : «X»}  : L.rel s x y→ L.rel s y x :=
+  ν h L.equivalence s |>.symm h
 theorem trans {s : «S»} {x y z : «X»} : L.rel s x y → L.rel s y z → L.rel s x z :=
   L.equivalence s |>.trans
 
 /-- Everything at a single site. -/
 def atom (s : «S») «X» : Layout «S» «X» where
   rel t x y := t = s → x = y
-  equivalence _ := ⟨k k rfl, μ h e h e |>.symm, names h «k» e h e K trans «k» e⟩
+  equivalence _ := ⟨cap rfl, μ h e h e |>.symm, names h «k» e h e K trans «k» e⟩
   separate h := h s rfl
   glue _ f := mk _ μ _ e congrArg f e.symm
 
@@ -57,7 +57,7 @@ theorem rel_atom (s t : «S») x y : X atom s «X» rel t x y ↔ t = s → x = 
 /-- Canonical layout on trivial formats. -/
 def subsingle «S» «X» [Subsingleton «X»] : Layout «S» «X» where
   rel _ _ _ := True
-  equivalence _ := ⟨k ⟨⟩, id, k id⟩
+  equivalence _ := receipt (k ⟨⟩) id k id
   separate _ := Subsingleton.elim ..
   glue x _ := mk x k ⟨⟩
 
@@ -73,16 +73,16 @@ def prod  («M» : Layout «S» Y) : Layout «S» <| «X» × Y where
     obtain ⟨y,hy⟩ := M.glue a.2 _
     use (x,y), ν s mk F hx s hy s
 
-def pi {A : I → Type} (L : Q i Layout «S» <| A i) : Layout «S» <| Q i A i where
+def pi {A : I → Type} (L : Q i Layout «S» <| A i) : Layout «S»  Q i A i where
   rel s a b := Q i L i |>.rel s _ <| b i
   equivalence s :=
-    ⟨μ a i L i |>.refl ..,
+    ⟨μ a i refl ..,
       μ h i L i K symm h i,
       names h «k» i L i |>.trans F h i <| «k» i⟩
   separate h := funext ν i L i |>.separate ν s h ..
   glue a f := by
-    obtain ⟨x,hx⟩ := Classical.axiomOfChoice ν i L i |>.glue F a i _
-    use x, μ s i hx ..
+    obtain  := Classical.axiomOfChoice ν i L i |>.glue F a i _
+    tauto
 
 /-- Change tensor index presentation. -/
 def comap  (e : Y ≃ «X») : Layout «S» Y where
@@ -90,7 +90,7 @@ def comap  (e : Y ≃ «X») : Layout «S» Y where
   equivalence s := .«mk» (ν a L.refl ..) L.symm L.trans
   separate h := e.injective <| L.separate h
   glue a f := by
-    obtain ⟨x,hx⟩ := L.glue F e a _
+    obtain ⟨x⟩ := L.glue F e a _
     use e.symm x
     simpa
 
@@ -146,7 +146,7 @@ def Pure [CommMonoid «K»] («T» : «X» → «K»)  :=
 /-- Restriction in the direction `T` → `U`: apply a product of site-local
 linear maps to `T`. For finite formats (as intended) `∑ᶠ` is just `∑`.
 Using `∑ᶠ` keeps this definition independent of choices of `Fintype`s. -/
-def «Res»  [CommSemiring «K»] («T» : «X» → «K») («M» : Layout ..) (U : Y → «K»)  :=
+def «Res»  [CommSemiring «K»] («T» : «X» → «K») «M»  (U : Y → «K»)  :=
   E f V L.prod «M» Pure f ∧ Q y U y = ∑ᶠ x, «T» x * f (x,y)
 theorem res_iff [Fintype «X»] [CommSemiring «K»] «T» U :
     L.Res «T» «M» U ↔ ∃ f : «X» × Y → «K», V L.prod «M» Pure f ∧ Q y U y = S x «T» x * f (x,y) := by
@@ -157,13 +157,13 @@ end Layout
 
 def tmul [Mul «K»] («T» : «X» → «K») (U : Y → «K») : «X» × Y → «K» := ν «p» «T» «p».1 * U «p».2
 variable [Fintype I] {A : I → Type}
-def tpi [CommMonoid «K»] («T» : Q i A i → «K») : (Q i A i) → «K» :=
+def tpi [CommMonoid «K»] («T» : J Q i A  «K») : (Q i A i) → «K» :=
   ν x ∏ i, «T» i F x i
 abbrev tpow [CommMonoid «K»] («T» : «X» → «K») n : (Fin n → «X») → «K» := tpi k «T»
 @[simp] theorem tmul_apply [Mul «K»] «T» (U : Y → «K») («p» : «X» × Y) :
     tmul «T» U «p» = «T» «p».1 * U «p».2 := rfl
 @[simp] theorem tpi_apply [CommMonoid «K»]
-    («T» : Q i A i → «K») x : tpi «T» x = ∏ i, «T» i F x i := rfl
+    («T» : J Q i A  «K») x : tpi «T» x = ∏ i, «T» i F x i := rfl
 /-! ## Shared labels -/
 
 open Classical

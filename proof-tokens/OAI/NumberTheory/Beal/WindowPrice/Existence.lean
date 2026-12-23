@@ -17,7 +17,7 @@ variable (h : Q i V b i At v κ)
 include h in
 lemma cost_bdd {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Test «K» A) :
     Bdd ν i b i |>.cost t := by
-  obtain ⟨c, hc⟩ := t.exists_ub ..
+  obtain ⟨⟩ := t.exists_ub ..
   apply Bdd.of_interval  ν i h i |>.cost_nonneg t
   intro i
   simpa  [h i |>.cost_zero] using
@@ -44,8 +44,8 @@ lemma Aff.mean_info {f } : Aff f → (Q i b i |>.At v κ) → f (mean «p» b) =
 include h in
 lemma mean_transfer : mean «p» b |>.Transfer b := by
   refine ⟨names hf hg he J⟩
-  obtain _ := hf.mean_info «p» h
-  obtain _ := hg.mean_info «p» h
+  obtain  := hf.mean_info «p» h
+  obtain  := hg.mean_info «p» h
   grind [p.mono]
 
 include h in
@@ -82,7 +82,7 @@ def frame : Frame «K» := by
 variable {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Test «K» A)
 /-- product formula gap for a test, before fee. -/
 def gap s (hk : OVal κ) g   :=
-  fee v  s v.place.weight * ((frozen «Z» v₀ g).testPrice.cost t - (thermal «Z» v hk g).cost t)
+  J S v  s v.place.weight * ((frozen «Z» v₀ g).testPrice.cost t - (thermal «Z» v hk g).cost t)
     - C w (frozen «Z» v₀ g).testPrice.cost t.discount κ F (frozen «Z» v₀ g).testPrice.cost t
 
 lemma C_cost :
@@ -117,20 +117,20 @@ include m
 lemma same (ht : t.Taps) g :
     (frozen «Z» v₀ g).testPrice.cost t = (Z.coldLab v₀).testPrice.cost t := by
   apply mul_left_cancel₀ g.property.ne'
-  rw [← m.cost₀, ← m.cost₀, ← stretch .., Mux.stretch, P.solo_scale_empty <| m.win _ ht]
+  rw [← m.cost₀, ← m.cost₀, ← stretch , Mux.stretch, P.solo_scale_empty <| m.win _ ht]
   exact Z.homogeneous «P» hs v₀ g.property
 
 lemma hom {a } (ha : OVal a) g :
     (frozen «Z» v₀ g).testPrice.cost F t.scale a = a * (frozen «Z» v₀ g).testPrice.cost t := by
   apply mul_left_cancel₀ g.property.ne'
-  rw [← m.scaled, ← m.cost₀, mul_left_comm .., ← stretch .., ← stretch .., Mux.stretch,
+  rw [← m.scaled, ← m.cost₀, mul_left_comm , ← stretch , ← stretch , Mux.stretch,
     P.solo_scale_comm]
   apply Z.homogeneous <;> assumption
 
 lemma dom [UnivBose] (ht : t.Pure) v hk
     g (z : Z.Z v κ) :
     (scaledWarm «Z» v hk g z).testPrice.cost t ≤ (frozen «Z» v₀ g).testPrice.cost t := by
-  rw [← m.cost₀, ← m.cost₀, ← mul_le_mul_iff_right₀ g.property, ← stretch .., ← stretch_v ..]
+  rw [← m.cost₀, ← m.cost₀, ← mul_le_mul_iff_right₀ g.property, ← stretch , ← stretch_v ]
   exact Z.dominance F P.stretch g hs v₀ (m.win _ ht · |>.1) ..
 
 /-! ## Costs of the packed protocol
@@ -165,9 +165,9 @@ lemma final_gap «V» (hc : t.Covered «V») (hk : OVal κ) :
       refine le_trans F le_of_eq J this
       simp only [gap, mul_sub, Finset.mul_sum, Finset.sum_sub_distrib]
       congr 2
-      all_goals rw [Finset.sum_comm]; simp  [mul_left_comm, thermal, TestPrice.mean] : ∑ s :
-          Mux.WindowProtocol .., X P.factor g s val * gap «Z» v₀ t «V» hk G P.factor g s ≤
-        (∑ s : Mux.WindowProtocol .., X P.factor g s val) * M κ F P.gridFee n)
+      all_goals rw [Finset.sum_comm]; simp  [mul_left_comm, thermal, TestPrice.mean] : ∑ s , X
+          P.factor g s val * gap «Z» v₀ t «V» hk G P.factor g s ≤
+        _ * M κ F P.gridFee n)
 
 /- Apply the scale-by-scale criterion to each literal test. -/
 omit m in
@@ -183,21 +183,21 @@ theorem literal : t.Literal → X frame «Z» v₀ OK t := by
   intro v _ hk ht
   rw [P P W_cost hk]
   apply factorMean.mono G TestPrice.cost_bdd W thermal_at «Z» v hk t <| TestPrice.cost_bdd
-      (ν g frozen .. |>.testPrice_at) t
+      (ν g fee frozen testPrice_at) t
   intro g
-  exact Z.mean .. |>.le_const
-    G TestPrice.cost_bdd (ν z scaledWarm .. |>.testPrice_at) t
+  exact fee Z.mean le_const
+    G TestPrice.cost_bdd (ν z fee scaledWarm testPrice_at) t
     <| dom «Z» v₀ «P» hs m ht v hk g
   intro _ hk «V» ht
   rw [← sub_le_iff_le_add']
   have := final_gap «Z» v₀ «P» hs m «V» ht hk
   unfold gap at this
-  simpa only [C_cost, P P W_cost hk, Mean.sub, Mean.sum, Mean.mul] using this
+  simpa  [ P P W_cost hk, Mean.sub, Mean.sum, Mean.mul] 
 end Pool
 
 theorem from_inputs [Cone.Costs] [Degree.PenaltyTheory] [UnivBose] [Profiles]
     [Bose] (g : Gauss.Existence) «K» [Field «K»] [NumberField «K»] : Nonempty <| System «K» := by
-  have := Algebra.IsAlgebraic.trans ℚ «K» <| AlgebraicClosure «K»
+  have := Algebra.IsAlgebraic.trans ℚ «K» 
   obtain ⟨«S», hs⟩ := g <| algebraMap «K» <| AlgebraicClosure «K»
   obtain ⟨«Z»⟩ := Gauss.exists_zoom «S»
-  exact Pool.frame .. |>.reduce k Pool.literal «Z» (Classical.ofNonempty : PPlace «K» 2).val hs
+  exact fee Pool.frame reduce k Pool.literal «Z» (Classical.ofNonempty : PPlace «K» 2) hs

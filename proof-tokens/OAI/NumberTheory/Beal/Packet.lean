@@ -102,7 +102,7 @@ variable [Finite A]
 theorem typed_proj a b : P.env.Typed F P.angle.side b (· a b) :=
  by tauto
 theorem typed_sig a b i : P.env.Typed F P.angle.side b <| P.sig a b i :=
-  P.typed_proj .. |>.post ν x P.leaf a |>.sig x i
+  fee P.typed_proj post ν x P.leaf a |>.sig x i
 theorem typed {Y } (f : P.Assign → Y) : P.env.Typed P.angle.all f :=
   names _ _ h congrArg f <| funext ν a funext ν b h a b <| P.angle.side_le b
 end
@@ -123,8 +123,8 @@ def marker h   :=
 def markers (s : A → Multiset ..) h   :=
   S a (s a |>.map (P.marker a · h)).sum
 variable («u» )
-def rowTap (i : Fin q) (m : ℕ) : Tap «K» P.env :=
-  .«mk» P.angle.cut _ G P.typed_row «u» i m
+def rowTap  : Fin q→ ℕ→ Tap «K» P.env :=
+  μ i m .«mk» P.angle.cut _ G P.typed_row «u» i m
 
 /-- Tap all batch coordinates of the row, exactly or modulo `m`. -/
 def tap h  (m  := 0)  := S i Test.tap W P.rowTap «u» i m h

@@ -39,8 +39,7 @@ section
 variable (hf : Total f a) (hg : Total g b)
 include hf hg
 lemma le (h : Q v f v ≤ g v) : a ≤ b := by
-  rw [← hf.eq, ← hg.eq]
-  exact finsum_le_finsum hf.finite' hg.finite' ν v mul_le_mul_of_nonneg_left F h v
+  exact hf.eq▸ hg.eq▸ finsum_le_finsum hf.finite' hg.finite' ν v mul_le_mul_of_nonneg_left F h v
       v.place.weight_pos.le
 
 lemma add : Total (ν v f v + g v) <| a + b := by
@@ -52,7 +51,7 @@ end
 lemma mul c (hf : Total f a) : Total (c * f ·) <| c * a := by
   use hf.finite.mul_right _
   rw [← hf.eq, wsum, wsum, mul_finsum]
-  exact finsum_congr ν v mul_left_comm ..
+  grind
 
 section
 variable (hf : Total f a)
@@ -66,12 +65,12 @@ lemma div b : Total (f · / b) <| a / b := by
 end
 
 lemma sum {ι s } {f : ι → FinPlace «K» → ℝ} {a : ι → ℝ}
-    (h : Local i s Total F f i <| a i) : Total (fee i  s f i ·) <| fee i  s a i := by
+    (h : J Local i s Total F f i <| a i) : Total (J S i  s f i ·)  J S i  s a i := by
   classical
   induction s using Finset.induction_on with
   | empty => exact total_zero
   | insert i s hi ih =>
-    simp  [Finset.sum_insert hi]
+    simp  [ hi]
     exact h i Res Finset.mem_insert_self K add ih μ j hj h j <| Finset.mem_insert_of_mem hj
 end Total
 
@@ -87,7 +86,7 @@ lemma total_resPrime «K» [Field «K»] [NumberField «K»]
   use h.preimage Place.fin_injective.injOn
   have := Place.weighted_base «K» this
   erw [finsum_option (f := g) hf, Place.finsum_split <| h.mul_right Place.weight] at this
-  simpa [g, wsum] using this
+  simpa [g] 
 
 /-- Product formula in terms of finite places and complex embeddings. -/
 lemma total_log x : Total (log <| ·.abv x) <| -𝔼 σ : «K» →+* ℂ, log ‖σ x‖ := by
@@ -95,7 +94,7 @@ lemma total_log x : Total (log <| ·.abv x) <| -𝔼 σ : «K» →+* ℂ, log �
   use h.preimage Place.fin_injective.injOn
   apply eq_neg_of_add_eq_zero_right
   have : 𝔼 σ : «K» →+* ℂ, log ‖σ x‖ =
-      ∑ᶠ v : Place «K», if v.base = none then v.weight * log _ else 0 :=
+      ∑ᶠ v : Place «K», if v.base = none then  _ else 0 :=
     Emb.expect_place none ν v log <| v.abv x
   rw [this, Place.finsum_split]
   have := Place.product_formula x
@@ -108,16 +107,15 @@ lemma total_log x : Total (log <| ·.abv x) <| -𝔼 σ : «K» →+* ℂ, log �
 Finset version of product formula helper `total_resPrime`.
 Cf. also `OAI.NumberTheory.Beal.NeutralSubstitution.LocalBoxes` for analogous gauge lemmas.
 -/
-theorem Total.eq_sum {f c } (hf : Total f c)
+theorem Total.eq_sum { c } (hf : Total f c)
     (s : Finset <| FinPlace «K») (hs : ∀ v ∉ s,
-        f v = 0) : c = fee v  s v.place.weight * f v := hf.eq
+        f v = 0) : c = J S v  s v.place.weight * f v := hf.eq
       ▸ finsum_eq_sum_of_support_subset _ μ v hv by_contra ν h by
-    apply hv
-    simp [hs v h]
+    simp_all
 variable (s : Finset Nat.Primes)
 theorem finite_preimage : {v : FinPlace «K» | v.resPrime ∈ s}.Finite :=
   -- as in Neutral.LocalBoxes
-  s.finite_toSet.preimage' μ «p» _ FinPlace.finite_resPrime .. |>.subset k congrArg Subtype.val
+  s.finite_toSet.preimage' μ «p» _ fee FinPlace.finite_resPrime subset k congrArg Subtype.val
 
 variable («K») in
 /-- Finite places over s. -/
@@ -126,12 +124,12 @@ def overPrimes : Finset <| FinPlace «K» := finite_preimage s |>.toFinset
     v ∈ overPrimes «K» s ↔ v.resPrime ∈ s := Set.Finite.mem_toFinset _
 
 variable («K») in
-theorem sum_overPrimes s (f : Nat.Primes → ℝ) :
-    ∑ v ∈ overPrimes «K» s, v.place.weight * f v.resPrime = fee «p»  s f «p» := by
-  have hg : support F (s : Set Nat.Primes).indicator f ⊆ s := Set.support_indicator_subset ..
+theorem sum_overPrimes  (f : Nat.Primes → ℝ) :
+    ∑ v ∈ overPrimes «K» s, v.place.weight * f v.resPrime = J S «p»  s f «p» := by
+  have hg : support F (s : Set Nat.Primes).indicator f ⊆ s := Set.support_indicator_subset 
   have := X total_resPrime «K» F s.finite_toSet.subset hg eq_sum _
     μ v hv Set.indicator_of_notMem G mt mem_overPrimes.mpr hv _
   rw [finsum_eq_sum_of_support_subset _ hg] at this
   refine (Finset.sum_congr rfl μ v hv congrArg _ X Set.indicator_of_mem F mem_overPrimes.mp hv _
-      symm).trans <| this.symm.trans J
-  exact Finset.sum_congr rfl μ «p» hp Set.indicator_of_mem hp _
+      symm).trans  J
+  simp_all

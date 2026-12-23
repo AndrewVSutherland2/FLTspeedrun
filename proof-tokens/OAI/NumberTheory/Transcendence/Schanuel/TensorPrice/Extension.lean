@@ -1,4 +1,4 @@
-import OAI.M232
+import OAI.M199
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 /-!
@@ -46,7 +46,7 @@ lemma AsymptoticOrder.retract {i A «Z» }
   rintro _ ⟨«w»,hw,«k»⟩
   rw [mul_pow, Set.singleton_pow, ← pow_mul, ← Set.image_pow] at hw
   obtain ⟨_,rfl,_,⟨y,hy,rfl⟩,rfl⟩ := hw
-  obtain ⟨j,hj⟩ := P g hy
+  obtain ⟨j⟩ := P g hy
   have := k.map <| (μ j «u» «u» j) j
   rw [map_mul,map_pow,(by
     rw [Obj.map_map,Obj.map_map]
@@ -59,7 +59,7 @@ lemma AsymptoticOrder.retract {i A «Z» }
 /-- Round-robin balancing. -/
 lemma balance {«k» m} (hk: OVal «k») («w»: Fin M «k» m → ℝ) b «M»: (Q i «w» i ∈ Set.Icc 0 «M») →
     S i «w» i
-    ≤ m*b → ∃ e : Fin m × Fin «k» ≃ Fin _, Q i S j «w» F e (i,j) ≤ b + «M» :=
+    ≤ m*b → ∃ e : Fin m × Fin «k» ≃  _, Q i S j «w» F e (i,j) ≤ b + «M» :=
   by
   intro hw h
   obtain _|«k» := «k»
@@ -68,11 +68,11 @@ lemma balance {«k» m} (hk: OVal «k») («w»: Fin M «k» m → ℝ) b «M»:
   use e
   intro i
   have dif i' : S j «w» F e (i,j) ≤ S j «w» F e (i',j) + «M»
-  rw [Fin.sum_univ_castSucc, Fin.sum_univ_succ _]
+  rw [Fin.sum_univ_castSucc, Fin.sum_univ_succ ]
   apply add_le_add <| (Finset.sum_le_sum μ j _ J).trans
     <| le_add_of_nonneg_left (hw _).1
   grind
-  apply Tuple.monotone_sort ..
+  apply Tuple.monotone_sort 
   change i.val + m*j.val ≤ i'.val + m*u j.val
   rw [Nat.mul_add];omega
   rw [← mul_le_mul_iff_right₀ p Nat.cast_pos.mpr Nat.zero_lt_of_lt i.isLt]
@@ -94,11 +94,11 @@ lemma stretch_finite [Finite S'] :
       Q x q x ≤ S j t j * «p» G Obj.map F f j x := by
   let r x := S j t j * «p» G Obj.map F f j x
   let L m b := E A Menu.map i A = m ∧ p.pay A = b
-  let U (m : Menu ..) b := Local x m r x ≤ b
+  let U (m : Menu ..) b := J Local x m r x ≤ b
   have up {x} h : U G Menu.single x h <| r x
   intro
   simp_all
-  obtain ⟨v,hv,he,hb⟩:= Menu.compatible.extend coin_unit F up coin_ne T ⟨receipt 1 F map_one _
+  obtain ⟨v,hv,he,hb⟩:= Menu.compatible.extend coin_unit F up coin_ne T ⟨receipt 1 eK map_one 
       p.pay_one,
       by
         rintro _ _ ⟨A,rfl,rfl⟩ _ ⟨x,hx,rfl⟩
@@ -124,11 +124,11 @@ lemma stretch_finite [Finite S'] :
       obtain ⟨j,hj⟩ := Finite.exists_min c
       use j, calc
         c j = S l t l * c j := by rw [← Finset.sum_mul,hone,one_mul]
-        _ ≤ _ := Finset.sum_le_sum k k mul_le_mul_of_nonneg_left F hj _ <| ht _
+        _ ≤ _ := Finset.sum_le_sum cap mul_le_mul_of_nonneg_left eK hj  <| ht _
       intro hb h
       let «W» := Finset.univ.sup' Finset.univ_nonempty ν j Menu.map F f j Y
       have mem j y (hy : y ∈ Y) : Obj.map F f j y ∈ «W» :=
-        Menu.mem_sup' _ |>.mpr receipt j F Finset.mem_univ _ Menu.mem_map.mpr <| by grind
+        Menu.mem_sup' _ |>.mpr receipt j eK Finset.mem_univ  Menu.mem_map.mpr <| by grind
       let «M» := p.pay «W»
       apply Tropical.le_of_amortized «M»
       intro «k» hk
@@ -163,7 +163,7 @@ lemma stretch_finite [Finite S'] :
       use j,Set.mem_pow_iff_prod.mpr ⟨_,ν «u» mk F Set.mem_pow_iff_prod.mpr ⟨_,k hx _,rfl⟩
           p.prod_le .. K trans he «u»,J⟩
       rw [map_prod]
-      exact Fintype.prod_prod_type _ K symm.trans e.prod_comp _ : (Local y Y S j t j * «p»
+      exact Fintype.prod_prod_type _ K symm.trans e.prod_comp _ : (J Local y Y S j t j * «p»
           G Obj.map F f j y ≤ b) → Menu.R
         G Menu.map i A Y → p.pay A ≤ b)
   obtain ⟨q,rfl⟩ := Price.of_tropical hv
@@ -179,7 +179,7 @@ lemma stretch [Finite S'] «p» i (f g : S' → «S»)
     (hf : Function.LeftInverse f i) (hg : Function.LeftInverse g i)
     t : t ∈ Set.Icc 0 1 → ∃ q : Price «K» S', q.pull i = «p» ∧
       Q x q x ≤ C 1 t * «p» G Obj.map f x + t * «p» G Obj.map g x := by
-  intro ht
+  intro 
   simpa  using stretch_finite «p» i (cond · f g)
     (by grind) (cond · ..)
     (by grind) <| by simp

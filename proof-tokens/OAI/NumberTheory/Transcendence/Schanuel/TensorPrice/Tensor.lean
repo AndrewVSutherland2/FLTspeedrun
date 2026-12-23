@@ -14,11 +14,11 @@ structure Raw («K» «S» : Type) [Field «K»] where
 attribute [instance] Raw.finite
 variable {r s  : Raw «K» «S»}
 namespace Raw
-abbrev of [Finite «X»] (L : Layout «S» «X») («T» : «X» → «K») : Raw «K» «S» := .«mk» «X» L «T»
+abbrev of [Finite «X»]  : Layout «S» «X»→ ( «X» → «K») → Raw «K» «S» := μ L «T» .«mk» «X» L «T»
 def Iso (r s : Raw «K» «S»)  := ∃ e : r.X ≃ s.X, r.lay.Local s.lay e ∧ Q x r.val x = s.val F e x
 
-lemma Iso.symm (h : Iso r s) : Iso s r :=
-  let receipt e he hv := h
+lemma Iso.symm  : Iso r s→ Iso s r :=
+  ν h let receipt e he hv := h
   receipt e.symm he.symm by
     grind
 
@@ -28,10 +28,10 @@ lemma Iso.zero : Iso r s → s.val = 0 → r.val = 0 := μ h z let receipt _ _ h
 def Rel (r s : Raw «K» «S») := Iso r s ∨ r.val = 0 ∧ s.val = 0
 def Rel.zero (h : Rel r s) z  := h.elim (·.zero z) And.left
 
-lemma Rel.symm (h : Rel r s) : Rel s r := h.imp Iso.symm And.symm
+lemma Rel.symm  : Rel r s→ Rel s r := ν h h.imp Iso.symm And.symm
 
 def isoSetoid «K» «S» [Field «K»] : Setoid <| Raw «K» «S» := ⟨Rel, ν r .inl
-     receipt F Equiv.refl _ r.lay.local_id k rfl, Rel.symm, μ h g by
+     receipt eK Equiv.refl  r.lay.local_id k rfl, Rel.symm, μ h g by
   rcases g with g|⟨z,z'⟩
   exact h.imp (ν i let receipt e he hv := i
     let receipt f hf hw := g
@@ -41,7 +41,7 @@ end Raw
 
 /-- Object (modulo local permutations, or both zero). -/
 def Obj «K» «S» [Field «K»] := Quotient <| Raw.isoSetoid «K» «S»
-def Raw.obj (r : Raw «K» «S») : Obj «K» «S» := Quotient.mk _ r
+def Raw.obj  : Raw «K» «S»→ Obj «K» «S» := ν r Quotient.mk _ r
 lemma Raw.obj_eq : r.obj = s.obj ↔ Raw.Rel r s :=
   mk Quotient.exact @Quotient.sound _ Res Raw.isoSetoid r s
 
@@ -102,18 +102,18 @@ instance : CommMonoid <| Obj «K» «S» where
 namespace Raw
 variable [Fintype I] («R» : I → Raw «K» «S»)
 abbrev pi : Raw «K» «S» :=
-  .of (.pi («R» · |>.lay)) <| tpi («R» · |>.val)
+  .of (.pi J V«R» lay) <| tpi J V«R» val
 @[simp] lemma pi_obj : V pi «R» obj = ∏ i, V «R» i obj := by
   induction hn : Fintype.card I using Nat.strong_induction_on generalizing I with
   | h n ih =>
     rcases isEmpty_or_nonempty I with he | ⟨⟨i⟩⟩
     rw [Fintype.prod_empty, ← one_obj, obj_eq]
-    exact .inl receipt Res Equiv.ofUnique (k k k k trivial) ν x Fintype.prod_empty ..
+    exact .inl receipt Res Equiv.ofUnique (cap cap trivial) ν x Fintype.prod_empty ..
     let «T» (j : {j // j ≠ i}) := «R» j
     rw [Fintype.prod_eq_mul_prod_subtype_ne , ← ih _ (hn ▸ Fintype.card_subtype_lt   <|
       not_not.mpr rfl) «T» rfl, ← prod_obj, obj_eq]
     exact .inl receipt Res Equiv.piSplitAt
-        (k k k ν h mk F h i k h _) ν x Fintype.prod_eq_mul_prod_subtype_ne ..
+        (k cap ν h mk F h i k h _) ν x Fintype.prod_eq_mul_prod_subtype_ne ..
 
 variable (r )
 abbrev power n := pi fun _ : Fin n => r
@@ -122,7 +122,7 @@ abbrev power n := pi fun _ : Fin n => r
 
 /-! ### Mapping sites -/
 
-abbrev map (f : «S» → S') (r : Raw «K» «S») : Raw «K» S' := .of F r.lay.map f r.val
+abbrev map (f : «S» → S')  : Raw «K» «S»→ Raw «K» S' := ν r .of F r.lay.map f r.val
 lemma map_prod (f : «S» → S') (r s : Raw «K» «S») : map f F r.prod s = V r.map f prod F s.map f :=
  by simp
 lemma map_one f : map f G one «K» «S» = one «K» S' := by
@@ -142,7 +142,7 @@ instance : Zero <| Obj «K» «S» := ⟨Raw.zero .. |>.obj⟩
 lemma Raw.obj_zero : r.obj = 0 ↔ r.val = 0 := by
   have : X Raw.zero «K» «S» obj = 0 := rfl
   rw [← this, obj_eq]
-  use ν h h.zero rfl, (.inr ⟨·,rfl⟩)
+  use ν h h.zero rfl, (.inr mk·rfl)
 
 lemma Raw.obj_ne : r.obj ≠ 0 ↔ r.val ≠ 0 := not_congr Raw.obj_zero
 lemma Raw.exists_ne : r.obj ≠ 0 → E i r.val i ≠ 0 := by
@@ -150,8 +150,8 @@ lemma Raw.exists_ne : r.obj ≠ 0 → E i r.val i ≠ 0 := by
   by_contra! g
   exact h p obj_zero.mpr funext g
 
-lemma Raw.iso_of (h : r.obj = s.obj) (z : r.obj ≠ 0) : r.Iso s :=
-  obj_eq.mp h |>.resolve_right ν hz z <| obj_zero.mpr hz.1
+lemma Raw.iso_of  : r.obj = s.obj→ r.obj ≠ 0→ r.Iso s :=
+  μ h z obj_eq.mp h |>.resolve_right ν hz z <| obj_zero.mpr hz.1
 instance : CommMonoidWithZero <| Obj «K» «S» where
   zero_mul x := by
     obtain ⟨r,rfl⟩ := x.exists_rep
@@ -251,13 +251,12 @@ lemma Res.pure : x ≠ 0 → r.lay.Pure r.val → x.Res r.obj := by
   intro hx h
   obtain ⟨s,rfl⟩ := x.exists_rep
   obtain ⟨i,hi⟩ := Raw.exists_ne hx
-  rw [res_obj]
-  rw [(by
+  rw [res_obj,(by
     funext ; rw [mul_inv_cancel_left₀ hi] : r.val = ν j s.val i * _)]
-  exact Layout.res_pull_mul  s.val (ν «k» k k k s.lay.refl ..)
+  exact Layout.res_pull_mul  s.val (ν «k» k cap s.lay.refl ..)
     <| r.lay.pure_const _ |>.mul h
 
-lemma Res.one (hx : x ≠ 0) : x.Res 1 := Res.pure  hx <| Layout.pure_const ..
+lemma Res.one  : x ≠ 0→ x.Res 1 := ν hx Res.pure  hx <| Layout.pure_const ..
 section
 variable (h : x.Res y)
 include h
@@ -284,7 +283,7 @@ lemma supp_obj : r.obj ≠ 0 → r.obj.supp = r.lay.supp := by
 lemma finite_supp : x.supp.Finite := by
   unfold supp
   split
-  exact Set.finite_empty
+  grind
   exact Layout.finite_supp _
 end
 
@@ -303,7 +302,7 @@ lemma supp_of_dvd_map {f } {y : Obj «K» S'} : x ≠ 0 → y ∣ map f x → y.
   apply supp_of_dvd (by simpa ) h |>.trans
   obtain ⟨r,rfl⟩ := x.exists_rep
   rw [← Raw.map_obj, supp_obj <| by simpa ]
-  exact Layout.supp_map .. K subset.trans Set.image_subset_range ..
+  simp
 
 lemma map_congr {f g : «S» → S'} : Set.EqOn f g x.supp → map f x = map g x := by
   intro h
@@ -333,12 +332,12 @@ lemma map_edge (f : «S» → S') : (edge «K» a b «X»).map f = edge «K» F 
 lemma edge_equiv [Finite Y] : «X» ≃ Y → (edge «K» a b «X»).obj = (edge «K» a b Y).obj := by
   intro e
   refine obj_eq.mpr <| .inl ⟨e.prodCongr e,
-    k k k ν h ⟨(congrArg e <| h.1 ·), (congrArg e <| h.2 ·)⟩, J⟩
+    k cap ν h mk(congrArg e <| h.1 ·) (congrArg e <| h.2 ·), J⟩
   simp [wire]
 
 lemma edge_pow n : (edge «K» a b «X»).obj ^ n = (edge «K» a b <| Fin n → «X»).obj := by
   rw [← power_obj, obj_eq]
-  refine .inl receipt Res Equiv.arrowProdEquivProdArrow (k k k ν h ⟨ν g funext ν i h i |>.1 g,
+  refine .inl receipt Res Equiv.arrowProdEquivProdArrow (k cap ν h ⟨ν g funext ν i h i |>.1 g,
       ν g funext ν i h i |>.2 g⟩) J
   simp [wire, Finset.prod_boole, funext_iff]
 
@@ -356,7 +355,7 @@ lemma map_label (g : «S» → S') (f : I → «S») : (label «K» f «X»).map
 
 lemma label_pow n : (label «K» f «X»).obj ^ n = (label «K» f <| Fin n → «X»).obj := by
   rw [← power_obj, obj_eq]
-  refine .inl ⟨Equiv.piComm _, k k k names h i g funext (h · i g), J⟩
+  refine .inl ⟨Equiv.piComm _, k cap names h i g funext (h · i g), J⟩
   intro 
   simp [shared, Finset.prod_boole, funext_iff]
   grind

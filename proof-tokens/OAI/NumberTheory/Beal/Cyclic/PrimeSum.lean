@@ -43,14 +43,12 @@ variable {f g x y}
 lemma sub : HasPrimeSum f x → HasPrimeSum g y → HasPrimeSum (ν «p» f «p» - g «p») C x y := by
   intro h «k»
   use h.fin.sub k.fin
-  rw [← h.eq, ← k.eq]
-  simp  [primeSum, sub_mul]
-  exact finsum_sub_distrib F h.fin.mul_left _ <| k.fin.mul_left _
+  simp [← h.eq, ← k.eq,primeSum, sub_mul]
+  exact finsum_sub_distrib eK h.fin.mul_left  <| k.fin.mul_left _
 
 lemma const_mul r (h : HasPrimeSum f x) : HasPrimeSum (r * f ·) <| r * x := by
   use h.fin.mul_right _
-  rw [← h.eq]
-  simp  [primeSum, mul_assoc,  mul_finsum]
+  simp [← h.eq,primeSum, mul_assoc,  mul_finsum]
 
 lemma factorization (n : ℕ) : HasPrimeSum (n.factorization ·) <| log n := by
   constructor

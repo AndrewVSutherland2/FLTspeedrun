@@ -63,7 +63,7 @@ end Area
 section Flow
 variable {«V» A : Type} [AddCommGroup A] {«G» : Map «V»} {b : List F Dart «V»} {«u» : Dart «V» → A}
 /-- Bundle two scalar flows. -/
-abbrev pair {α : Type} (x y : α → ℚ) (a : α) : Plane := (x a,y a)
+abbrev pair {α : Type} (x y : α → ℚ)  : α→ Plane := ν a (x a,y a)
 theorem Flow.pair {l x y } : G.Flow l x → G.Flow l y → G.Flow l G Map.pair x y := by
   intro hx hy
   constructor
@@ -78,14 +78,15 @@ theorem Flow.zero (h : G.Flow b «u») d : d ∉ b → G.flip d = d → «u» d 
   apply neg_eq_self.mp
   simpa [hs] using h.neg d hd |>.symm
 
-theorem sum_boundary_eq [Fintype «V»] : b.Nodup → (Local d b G.flip d = d) → (∀ d ∉ b,«u» F G.flip d
+theorem sum_boundary_eq [Fintype «V»] : b.Nodup → (J Local d b G.flip d = d) →
+    (∀ d ∉ b,«u» F G.flip d
     = - «u» d) → V b.map «u» sum = S v S «p» «u» (v,«p») :=
   by
   intro hb hs hn
   classical
   rw [← Fintype.sum_prod_type, ← Finset.sum_add_sum_compl b.toFinset,
     (by
-      apply Finset.sum_involution (μ d _ G.flip d) _ _ _ k k G.flip_flip _
+      apply Finset.sum_involution (μ d _ G.flip d) _ _ _ cap G.flip_flip _
       intro d hd
       rw [hn d <| by simpa using hd, add_neg_cancel]
       intro d hd ne eq
@@ -96,16 +97,16 @@ theorem sum_boundary_eq [Fintype «V»] : b.Nodup → (Local d b G.flip d = d) �
       rwa [← G.flip_flip d, hs _ hm] : ∑ d ∈ b.toFinsetᶜ, «u» d
           = 0), add_zero, List.sum_toFinset _ hb]
 
-theorem Flow.boundary_sum [Finite «V»] : G.Flow b «u» → b.Nodup → (Local d b G.flip d = d) →
+theorem Flow.boundary_sum [Finite «V»] : G.Flow b «u» → b.Nodup → (J Local d b G.flip d = d) →
     V b.map «u» sum = 0 :=
   by
   intro h hb hs
   let := Fintype.ofFinite «V»
   simp [sum_boundary_eq hb hs h.neg, h.sum]
 
-theorem Disk.closed : G.Disk b → (Local d b G.flip d = d) → G.Disk [] := by
+theorem Disk.closed : G.Disk b → (J Local d b G.flip d = d) → G.Disk [] := by
   intro h hs «u» hu
-  rw [h «u» mk hu.sum by
+  simp [h «u» mk hu.sum by
     intro d _
     apply hu.neg 
     simp, (by
@@ -115,7 +116,7 @@ theorem Disk.closed : G.Disk b → (Local d b G.flip d = d) → G.Disk [] := by
     obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hx
     apply P hu.zero <| hs d hd
     simp : b.map «u» = List.replicate ..), area_replicate_zero]
-  rfl
+  
 end Flow
 
 /-! ## Change of names  -/
@@ -170,8 +171,8 @@ theorem joinFlip_stub s :
   rw [hinj _ this.choose_spec]
   tauto
 
-theorem joinFlip_other i d (hd : d ∉ Set.range F stub i) :
-    joinFlip «G» stub φ G embedDart i d = embedDart i («G» i |>.flip d) := dite_eq_right hd
+theorem joinFlip_other i d  : d ∉ Set.range F stub i→
+    joinFlip «G» stub φ G embedDart i d = embedDart i p V«G» i flip d := ν hd dite_eq_right hd
 theorem stub_cases {«P» :  _ → Prop} (hs : Q s «P» <| embedStub stub s)
     (ho : R i d d ∉ Set.range F stub i → «P» G embedDart i d) : Q d «P» d := by
     rintro ⟨⟨i,v⟩,«p»⟩
@@ -187,13 +188,13 @@ def join : Map <| Sigma «V» := by
   rw [joinFlip_stub «G» stub hinj, joinFlip_stub «G» stub hinj, hinv]
   intro i d hd
   rw [P P joinFlip_other _ hd, P P joinFlip_other _  fun mk s e => hd mk s «G»
-    i K involutive.injective hfix .. |>.trans e, flip_flip]
+    i K involutive.injective fee hfix trans e, flip_flip]
 
 local notation "K" => join «G» stub hinj hfix φ hinv
 theorem join_flip_stub s : (K).flip G embedStub stub s = embedStub stub F φ s :=
   joinFlip_stub «G» stub hinj ..
 theorem join_flip_other i d : d ∉ Set.range F stub i → (K).flip G embedDart i d = embedDart i
-    («G» i |>.flip d) :=
+    p V«G» i flip d :=
   joinFlip_other «G» stub φ i d
 theorem join_inner i {x y } : V «G» i Reach x y → (K).Reach ⟨i,x⟩ mk i y := by
   intro h
@@ -261,8 +262,8 @@ class SparseGenus  where
     G.Limited «k» → G.Sparse «k»
 
 theorem Map.Panel.sparse [SparseGenus] {«V» } [Finite «V»] {«G» : Map «V»}
-    {b } {terminal : «V» → Option F Fin b} (h : G.Panel terminal) : G.Sparse 0 :=
-  SparseGenus.sparse mk 0 names «u» hu _ h.disk.closed (by simp) «u» hu
+    {b } {terminal : «V» → Option F Fin b}  : G.Panel terminal→ G.Sparse 0 :=
+  ν h SparseGenus.sparse mk 0 names «u» hu _ h.disk.closed (by simp) «u» hu
 
 structure PanelCert («M» b : ℕ) [NeZero b] where
   alphabet : Type
@@ -329,7 +330,7 @@ structure Admissible («W» : Window b «k») (x : Fin b → Plane)
 theorem admissible_iff {«W» : Window b «k»} (h : Q v W.terminal v = none)
     {x «u» } :
     W.Admissible x «u» ↔ W.G.Flow F List.ofFn W.stub «u» := by
-  refine ⟨ν hu mk hu.sum μ d hd hu.neg d J k h _, J⟩
+  refine ⟨ν hu mk hu.sum μ d hd hu.neg d (J) k h _, J⟩
   simpa using hd
   intro hu
   refine ⟨hu.sum, names d hd _ hu.neg d J, J⟩
@@ -379,16 +380,16 @@ def terminals (v : Σ i, V «W» i «V»)  := «W» v.1 |>.terminal v.2
 abbrev embedStub := Map.embedStub («W» · |>.stub)
 theorem flip_stub s : (glue «W» φ hinv).flip G embedStub «W» s = embedStub «W» F φ s :=
   Map.join_flip_stub ..
-theorem flip_other i d (hd : d ∉ Set.range V «W» i stub) :
-    (glue «W» φ hinv).flip G embedDart i d = embedDart i («W» i |>.G.flip d) :=
-  P P P P Map.join_flip_other hd
+theorem flip_other i d  : d ∉ Set.range V «W» i stub→
+    (glue «W» φ hinv).flip G embedDart i d = embedDart i p V«W» i G.flip d :=
+  ν hd P P P P Map.join_flip_other hd
 
 theorem flow_iff (r : Fin b → Σ i, V «W» i «V»)
     (each : Q t ∃! v, terminals «W» v = some t) (hr : Q t terminals «W» F r t =  t)
     «u» x :
     (glue «W» φ hinv).Flow (List.ofFn ν t (r t, 0)) «u» ∧
       (ν t «u» (r t,0)) = x ↔
-    (Q i «W» i |>.Admissible x <| «u» ∘ embedDart («V» := («W» · |>.«V»)) i) ∧
+    (Q i «W» i |>.Admissible x <| «u» ∘ embedDart («V» := J V«W» «V») i) ∧
       Q s «u» G embedStub «W» F φ s = -«u» G embedStub «W» s := by
   have not_mem i d :
       embedDart i d ∉ List.ofFn (ν t (r t,0)) ↔
@@ -416,22 +417,22 @@ theorem flow_iff (r : Fin b → Σ i, V «W» i «V»)
   exact ν v hu.sum _
   intro d hd hn
   rw [Function.comp_apply, ← flip_other «W» φ hinv i d hd]
-  exact hu.neg _ <| not_mem .. |>.mpr hn
+  exact hu.neg _ <| fee not_mem mpr hn
   intro v t ht
   have : r t = .«mk» .. := each t |>.unique F hr t ht
   grind
   rintro ⟨i,s⟩
   rw [← flip_stub ]
-  refine hu.neg _ <| not_mem .. |>.mpr ν hp J
+  refine hu.neg _ <| fee not_mem mpr ν hp J
   by_contra h
   exact «W» i |>.sep _ h mk s Prod.ext rfl hp
   rintro ⟨h,k1⟩
   use ⟨ν v h v.1 |>.sum v.2, J⟩, funext ν t h _ |>.val _ t <| hr t
-  refine Map.stub_cases («W» · |>.stub) J J
+  refine Map.stub_cases J V«W» stub J J
   intro s _
   simpa  [flip_stub] using k1 s
   intro i d hd hm
-  simpa [flip_other «W» φ hinv i d hd] using h i |>.neg _ hd <| not_mem .. |>.mp hm
+  simpa [flip_other «W» φ hinv i d hd] using h i |>.neg _ hd <| fee not_mem mp hm
 
 variable {«W» φ hinv} in
 /-- Simultaneously replacing windows preserves the panel condition. -/

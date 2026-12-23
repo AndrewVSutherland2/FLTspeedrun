@@ -22,7 +22,7 @@ open Function Module
   Classical
 variable {n}
 theorem cycle_induction [NeZero n] {«P» : Fin n → Prop} (base : «P» 0)
-    (step : Q i «P» i → «P» u i) i : «P» i := by
+    (step : J Q i «P»  «P» u i) i : «P» i := by
   obtain _|n := n
   exact Fin.elim0 i
   exact Fin.induction base (by
@@ -34,7 +34,7 @@ theorem linear_potential [NeZero n] {«X» : Type} [AddCommMonoid «X»] [Module
     (z : Fin n → «X» →ₗ[ℚ] ℚ) :
     ∃ c : Fin n → «X» →ₗ[ℚ] ℚ, Q x S i z i x = 0 → Q i c u i x - c i x = z i x := by
   obtain _|n := n
-  exact NeZero.ne 0 rfl |>.elim
+  simp
   let :  _ → «X» →ₗ[ℚ] ℚ := Fin.induction 0 μ i r r + z i.castSucc
   use this
   intro x h
@@ -73,7 +73,7 @@ theorem area_formula [NeZero n] (x y c : Fin n → ℚ) : (Q i c u i - c i = x i
   by
   intro hc hy
   obtain _|n := n
-  exact NeZero.ne 0 rfl |>.elim
+  assumption
   simpa [hy] using area_aux x y c ν i by simpa  using hc i.castSucc
 
 variable {«V»}
@@ -125,7 +125,7 @@ def «C» : Submodule ℚ <| Dart «V» → ℚ where
   add_mem' hx hy := by
     intro d hd
     simp [hx d hd, hy d hd]
-  zero_mem' := k k rfl
+  zero_mem' := cap rfl
   smul_mem' r _ hx := by
     intro d hd
     simp [hx d hd]
@@ -134,8 +134,8 @@ theorem cross (c : n.C) {d } (hd : d ∉ n.boundary) :
     c.val F rot d = c.val F n.g.flip d := by simpa [face_apply] using c.property _ <| n.other hd
 def deriv (c : Dart «V» → ℚ) d   := c F rot d - c d
 
-def toFlow {x : Dart «V» → ℚ} (hx : n.g.Flow n.boundary x) : LinearMap.ker n.B :=
-  mk G .«mk» x hx.neg n.flow_iff _ |>.mp hx
+def toFlow {x : Dart «V» → ℚ}  : n.g.Flow n.boundary x→ LinearMap.ker n.B :=
+  ν hx mk G .«mk» x hx.neg n.flow_iff _ |>.mp hx
 def D [NeZero b] : n.C →ₗ[ℚ] LinearMap.ker n.B × ℚ where
   toFun c := (n.toFlow  (by
     constructor
@@ -165,7 +165,7 @@ theorem D_injective : Injective n.D := by
   refine Subtype.ext <| funext ν d J
   change c.val d = 0
   rw [← this, hp d, hp <| n.t 0]
-  apply n.conn .. |>.const ν v c.val (v,0)
+  apply fee n.conn const ν v c.val (v,0)
   intro d
   by_cases hd : d ∈ n.boundary
   rw [n.fixed_of_mem d hd]
@@ -250,7 +250,7 @@ theorem disk_iff : n.g.Disk n.boundary ↔ Surjective n.D ∧ ∀ c : n.C, n.Fol
   ring
   have hs := sum_boundary_eq n.nodup n.fixed_of_mem hn
   rw [← Fintype.sum_prod_type, boundary, List.map_ofFn, List.sum_ofFn] at hs
-  exact hs.symm
+  tauto
   have auxLemma (h : n.g.Disk n.boundary) x (hx : n.g.Flow n.boundary x) r :
     ∃ c : n.C, deriv c.val = x ∧ c.val F n.t 0 = r ∧ n.Follows c.val
   obtain ⟨c, hc⟩ : E c deriv c = x
@@ -347,8 +347,8 @@ theorem finrank_restrict («S» : Submodule ℚ <| Dart «V» → ℚ) «P»
     finrank ℚ «S» = Nat.card F Subtype «P» := by
   rw [LinearEquiv.ofBijective ({
     toFun := μ c d c.val d.val
-    map_add' := k k rfl
-    map_smul' := k k rfl
+    map_add' := cap rfl
+    map_smul' := cap rfl
   } : «S» →ₗ[ℚ] Subtype «P» → ℚ) h |>.finrank_eq, finrank_pi, Nat.card_eq_fintype_card]
 
 end Net
@@ -384,14 +384,14 @@ include r in theorem finite : _root_.Finite D := Finite.of_injective _ r.inj
 variable (d)
 def step := if r.mark d = none then r.perm d else d
 def orbit    := Set.range (r.step^[·] d)
-theorem best : ∃ e ∈ r.orbit d, Local f F r.orbit d r.key e ≤ r.key f := by
+theorem best : ∃ e ∈ r.orbit d, J Local f F r.orbit d r.key e ≤ r.key f := by
   have := r.finite
-  exact Set.exists_min_image _ r.key F Set.toFinite _ mk d .intro 0 rfl
+  exact Set.exists_min_image _ r.key eK Set.toFinite  mk d .intro 0 rfl
 
 def root := r.best d |>.choose
 theorem mem : E i r.step^[i] d = r.root d := (r.best d).choose_spec.1
-theorem optimal e (h : e ∈ r.orbit d) : r.key F r.root d ≤ r.key e :=
-  r.best d|>.choose_spec.2 e h
+theorem optimal e  : e ∈ r.orbit d→ r.key F r.root d ≤ r.key e :=
+  ν h r.best d|>.choose_spec.2 e h
 
 theorem root_step : r.root F r.step d = r.root d := by
   apply r.inj
@@ -439,7 +439,7 @@ theorem bounded : r.distance d < «M» := by
   simpa  using Nat.card_le_card_of_injective _ <| r.inj.comp (by
     intro i j e
     wlog h : i ≤ j generalizing i j
-    exact X this e.symm F le_of_not_ge h symm
+    grind
     have : r.distance d ≤ r.distance d - j.val + i.val
     apply Nat.find_min' 
     rw [iterate_add_apply, show r.step^[i.val] d = r.step^[j.val] d from e,
@@ -458,9 +458,9 @@ theorem valid : Check F r.key d F r.mark d F r.label d p r.label r.perm d := by
   intro e
   have  := by_contra ((e <| congrArg _ ·) <| r.root_stop d ·)
   simpa [step,this] using (by
-    refine Nat.find_eq_iff _ |>.mpr mk w V Nat.find_spec F r.mem _ trans r.root_step d J
+    refine Nat.find_eq_iff _ |>.mpr mk w V Nat.find_spec eK r.mem  trans r.root_step d J
     rintro (_|i) hi h
-    exact (e <| congrArg _ ·) h.symm
+    tauto
     exact Nat.find_min _ F Nat.lt_of_succ_lt_succ hi <| h.trans V r.root_step d symm :
         r.distance d = u w r.distance r.step d)
   intro this; simp [r.root_next d this]
@@ -545,7 +545,7 @@ theorem criterion_runs [Fintype «V»] :
   have h d hd  := congrFun e mk d hd
   ext d
   by_cases hd : d ∈ n.boundary
-  exact h d <| hp d K mpr .inl hd
+  grind
   rcases lt_trichotomy _ <| key _ with hlt|he|hgt
   exact h d <| hp d K mpr .inr hlt
   have zero (z : n.A)  := neg_eq_self.mp <| by rw [← z.property _ hd, ← hi he]
@@ -577,14 +577,14 @@ theorem criterion_runs [Fintype «V»] :
           = d}), (by
     constructor
     intro h d i hi
-    obtain rfl := mark .. |>.mp hi
+    obtain rfl := fee mark mp hi
     change r.mark _ = _
     rw [mark]
     let c d : ℚ := if r.root d = n.t u i then 1 else 0
     simpa [c,r.root_stop _ <| n.marked r mark _ K mp n.mem _] using (perm ▸ h ⟨c,by
       rw [n.mem_C r perm mark]; simp [c,r.root_root]⟩ i : )
     intro h c i
-    rw [← perm, ← mark .. K mp h _ i <| mark .. |>.mpr rfl,
+    rw [← perm, ← mark .. K mp h _ i <| fee mark mpr rfl,
         n.mem_C r perm mark _ |>.mp c.property] : (∀ c : n.C, n.Follows c.val) ↔ r.Ordered),
     auxLemma r.key r.inj _]
   simp [n.marked r mark]

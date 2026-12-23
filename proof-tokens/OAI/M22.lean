@@ -68,7 +68,7 @@ variable {x}
 
 theorem valid_iff {m } : U.Valid x m ↔ Bal U.sock m ∧ L.Valid x F m.map p.forget := by
   constructor
-  rintro ⟨h, hr, he⟩
+  rintro ⟨h⟩
   use h
   constructor
   obtain ⟨«W», _, f, rfl⟩ := Multiset.exists_tab m
@@ -109,7 +109,7 @@ theorem equiv_fiber [Finite «V»] c {f } (hf : Multiset.tab f = c.rows)
   intro g g' h
   apply Subtype.ext
   apply Multiset.tab_ext F c.valid.inj hf g.2.1 g'.2.1
-  exact congrArg (Subtype.val · |>.rows) h
+  grind
   rintro ⟨«u»,hu⟩
   obtain ⟨g,hg,hf'⟩ := Multiset.exists_tab_of_map_eq <| congrArg Cfg.rows hu |>.trans hf.symm
   use receipt g hf' hv _ hf' K mp hg.symm ▸ u.valid, Subtype.ext <| Cfg.ext hg
@@ -122,9 +122,9 @@ theorem bijective_cfg (h : ∀ «W» [Finite «W»] («G» : Map «W») f,
   intro c
   obtain ⟨«W», _, f, hf⟩ := Multiset.exists_tab c.rows
   obtain ⟨«G»,hm⟩ := c.valid.exists_match hf
-  obtain ⟨e,_⟩ := p.equiv_fiber c hf hm
+  obtain ⟨e⟩ := p.equiv_fiber c hf hm
   obtain ⟨g,hg,huniq⟩ := h «W» «G» f (hf.symm ▸ c.valid) hm
-  use e ⟨g,hg⟩ |>.1, e _ |>.2
+  use e ⟨g,hg⟩ , e _ |>.2
   intro «u» hu
   obtain ⟨g',hg'⟩ := e.surjective mk «u» hu
   exact congrArg Subtype.val p hg'.symm.trans congrArg e p Subtype.ext huniq _ g'.2
@@ -155,8 +155,8 @@ satisfying predicate `P` are allocated codes first. -/
 theorem Socket.recode {«X» «K» } [Finite «X»] (s : «X» → Port → Socket «K») («P» : «X» → Prop) :
     E t SameMatches s t ∧
       (R x i max (t x i).1 (t x i).2 < Nat.card «X» * 16) ∧
-      Q x «P» x → Q i max (t x i).1 (t x i).2 < Nat.card {x // «P» x} * 8 := by
-  have auxLemma {«X» Y «K» } [Finite «X»] [Finite Y] (f : «X» → «K») (g : Y → «K») :
+      J Q x «P»  Q i max (t x i).1 (t x i).2 < Nat.card {x // «P» x} * 8 := by
+  have auxLemma {«X» Y «K» } [Finite «X»] [Finite Y] f  (g : Y → «K») :
     E enc Set.InjOn enc F Set.range f ∧
       (Q x enc F f x < Nat.card Y + Nat.card «X») ∧
       Q y enc F g y < Nat.card Y
@@ -203,7 +203,7 @@ theorem SameMatches.match_iff {«X» «K» K' «V» } {s : «X» → Port → So
 /-! ## Numerical layers -/
 
 def Socket.pair {«K» L : Type} : Socket «K» → Socket L → Socket («K» × L) :=
-  μ s t ((s.1, t.1), (s.2, t.2))
+  μ s t ((s.1, t.1), s.2, t.2)
 
 theorem Socket.pair_swap {«K» L } {a c : Socket «K»} {b d : Socket L} :
     pair a b = X pair c d swap ↔ a = c.swap ∧ b = d.swap := by
@@ -228,7 +228,7 @@ def full : Kit b D where
   sound := by
     intro «V» _ hne «G» f hm hr
     let g v := f v |>.1
-    obtain ⟨hi,hp⟩ := L.sound hne «G» g (ν d (Socket.pair_swap.mp <| hm d).1) <| by simpa  using
+    obtain ⟨hi⟩ := L.sound hne «G» g (ν d (Socket.pair_swap.mp <| hm d).1) <| by simpa  using
       hr
     use names d e h hi <| congrArg (ν «p» («p».1.1,«p».2.1)) h
     assumption
@@ -282,9 +282,9 @@ theorem weight_eq [Finite «V»] (c : L.Cfg x) {f }
         ∧ G.Match G onPorts L.full.sock g}
   use ν v mk F f v s.1 v
   constructor
-  exact k rfl
+  tauto
   exact L.match_full.mpr mk hm s.2
-  let := Fintype.ofFinite «V»
+  let := Fintype.ofFinite 
   rw [weight, ← finsum_comp_equiv <| Equiv.ofBijective _ (by
     constructor
     intro s t h
@@ -295,8 +295,8 @@ theorem weight_eq [Finite «V»] (c : L.Cfg x) {f }
     exact .intro ⟨s,L.match_full.mp h |>.2⟩ rfl : Function.Bijective lift) |>.trans e]
   simp_rw [← finsum_eq_if, ← finsum_subtype_eq_finsum_cond]
   apply finsum_congr
-  intro s
-  change L.full.weight (e _).1.rows = ∏ᶠ v, _
+  intro 
+  change L.full.weight (e _).1.rows =  _
   rw [he, Kit.weight, Multiset.map_tab, finprod_eq_prod_of_fintype]
   rfl
 end Deck
@@ -309,7 +309,7 @@ variable {I : Type} [Fintype I]
   {«X» Y : I → Type} [Each Fintype «X»] [Each Fintype Y]
 
 theorem Grammar.sum_pi_fiber {«R» } [AddCommMonoid «R»]
-    (π : Q i Y i → «X» i) (g : _ → «R») :
+    (π : J Q i Y  «X» i) (g : _ → «R») :
     S y g y = ∑ x : Q i «X» i, ∑ y : Q i {y // π i y = x i}, g (y · |>.1) := by
   rw [← (Equiv.trans
       { toFun := μ «p» i ⟨_, «p».2 i⟩
@@ -327,16 +327,15 @@ theorem Deck.bundle_eq {b : I → ℕ} (L : Q i Deck ..) («C» : CostGate D)
     bundleValue (L · |>.full) «C» x j =
       ∑ c : Q i L i K Cfg x i,
         C.coeff j (S i V L i cost V c i rows) * ∏ i, V L i weight F c i := by
-  rw [bundleValue, Grammar.sum_pi_fiber (π := (L · |>.proj.cfg))]
+  rw [bundleValue, Grammar.sum_pi_fiber <| (L · |>.proj.cfg)]
   apply Finset.sum_congr rfl
   intro c _
   simp_rw [Deck.weight, finsum_eq_sum_of_fintype]
   rw [Fintype.prod_sum, Int.cast_sum, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro «u» _
-  have hc i  := by
-    simpa using congrArg (ν c L i |>.cost c.rows) («u» i).2.symm
-  simp  [hc, CostGate.coeff, ite_mul]
+  have hc i  :=  congrArg (ν c L i |>.cost c.rows) («u» i).2.symm
+  simp  [hc, CostGate.coeff]
 end
 open Function
 variable {«K» «X» «V» «W» I : Type} {b}
@@ -402,7 +401,7 @@ variable («w» : Q i Window b F «k» i)
 
 /-- Vertices of a family of windows. -/
 abbrev Vert := (i : I) × V «w» i «V»
-abbrev inc i : Dart V «w» i «V» → Dart F Vert «w» := embedDart («V» := («w» · |>.«V»)) i
+abbrev inc i : Dart V «w» i «V» → Dart F Vert «w» := embedDart («V» := J V«w» «V») i
 
 theorem embedStub_injective : Injective <| embedStub «w» := by
   rintro ⟨i⟩ ⟨j⟩ h
@@ -416,11 +415,11 @@ theorem embedStub_injective : Injective <| embedStub «w» := by
 theorem stub_bijective {«p» : Dart F Vert «w» → Prop}
     (hp : R i d «p» G embedDart i d ↔ d ∈ Set.range V «w» i stub) :
     ∃ e : Stubs «k» ≃ Subtype «p», Q s ↑ F e s = embedStub «w» s := by
-  use Equiv.ofBijective (ν s mk G embedStub «w» s hp .. |>.mpr mk _ rfl) J, k rfl
+  use Equiv.ofBijective (ν s mk G embedStub «w» s fee hp mpr mk _ rfl) J, k rfl
   use names _ _ h embedStub_injective «w» <| congrArg Subtype.val h
   rintro ⟨⟨⟨i,v⟩,p'⟩,h⟩
   obtain ⟨s,he⟩ := hp i (v,p') |>.mp h
-  use .«mk» i s, Subtype.ext <| congrArg (embedDart («V» := («w» · |>.«V»)) i) he
+  use .«mk» i s, Subtype.ext <| congrArg (embedDart («V» := J V«w» «V») i) he
 
 theorem inBal_boundary [Finite I] {s : Dart F Vert «w» → Socket «K»}
     («p» : Socket «K» → Prop) (hp : Q «k» «p» k.swap ↔ «p» «k»)
@@ -446,7 +445,7 @@ theorem match_glue_iff (φ : Stubs «k» → Stubs «k») (hinv : Involutive φ)
   intro 
   simpa  [flip_stub] using! h <| embedStub ..
   rintro ⟨hi,hf⟩
-  refine Map.stub_cases («w» · |>.stub) J J
+  refine Map.stub_cases J V«w» stub J J
   intro «p»
   simpa [flip_stub] using hf «p»
   intro i d hd
@@ -473,7 +472,7 @@ def socket t d   :=
 def sock (r : Vert «w») «p»   := socket «w» edge r.1 (r.2,«p»)
 
 theorem socket_stub t i :
-    socket «w» edge t («w» t |>.stub i) = external «w» G edge t i := by
+    socket «w» edge t F V«w» t stub i = external «w» G edge t i := by
   have : V «w» t stub i ∈ Set.range _ := .intro _ rfl
   rw [socket, dite_eq_left this, «w» t |>.inj this.choose_spec]
 
@@ -486,7 +485,7 @@ theorem socket_unique t d (hd : d ∉ Set.range V «w» t stub)
   grind [socket, sock, external]
 
 /-- Leader of a window. -/
-def leader (t : «T») : Vert «w» := .«mk» t Classical.ofNonempty
+def leader  : «T»→ Vert «w» := ν t .«mk» t Classical.ofNonempty
 
 open Classical in
 /-- Regroup whole windows. -/
@@ -534,7 +533,7 @@ theorem flat_pack {m } : Bal G sock «w» edge m → X pack «w» m bind F rows 
   have auxLemma  («w» : Window ..) {«P» : Dart w.V → Prop}
     (hs : Each «P» w.stub) (ho : ∀ d ∉ Set.range w.stub , «P» d) d : «P» d
   grind
-  apply conn .. |>.const ν v m.count _
+  apply fee conn const ν v m.count _
   refine auxLemma F «w» t ν i by rw [fixed] μ d hd  h.count_eq (socket_unique «w» edge t d hd)
     (socket_unique «w» edge t _ <| «w» t |>.flip_out hd) <| inside «w» edge t d hd
   intro 
@@ -600,7 +599,7 @@ theorem injective_sock (hf : Injective f) (hs : Injective <| stubs edge f) :
   refine Map.stub_cases _ J
     fun i d h e he => internal i d h e he.symm |>.symm
   intro
-  refine Map.stub_cases _ J names i d h internal i d h _
+  refine Map.stub_cases _ (J) names i d h internal i d h _
   intro y he
   rw [sock_stub, sock_stub] at he
   rw [hs <| external_injective «w» he]
@@ -612,13 +611,13 @@ open Classical
 
 /-- One outgoing symbol per stub suffices. The incoming symbol is read
 from the other end of the wire, even when the wire is a loop. -/
-abbrev Boundary (_φ : Stubs «k» → Stubs «k») l := Stubs «k» → Fin eK l
+abbrev Boundary (_φ : Stubs «k» → Stubs «k») l := Stubs «k» → Fin J B l
 
 def Boundary.get {φ : Stubs «k» → Stubs «k»} {l } (y : Boundary φ l)
     i (s : Fin <| «k» i) : Socket ℕ := (y mk i s, y <| φ mk i s)
 
 theorem Boundary.card [Fintype I] (φ : Stubs «k» → Stubs «k») l :
-    Fintype.card G Boundary φ l = eK (l * S i «k» i) := by
+    Fintype.card G Boundary φ l = J B (l * S i «k» i) := by
   simp [ pow_mul]
 
 /-- Open partition function on one window. -/
@@ -635,7 +634,7 @@ theorem factor (hinv : Involutive φ) {l } (r : Vert «w» → LocalRule)
       else 0)
     = ∑ y : Boundary φ l, ∏ i, V «w» i part (r ⟨i,·⟩) F y.get i := by
   have auxLemma  hinv 
-    {l } s  (hsmall : Q d (s d).1 < eK l) (r : ℤ) :
+    {l } s  (hsmall : Q d (s d).1 < J B l) (r : ℤ) :
     (if glue «w» φ hinv |>.Match s then r else 0) =
       ∑ y : Boundary ..,
         if Q i «w» i |>.G.Matched V «w» i stub F y.get i <| s ∘ inc «w» i
@@ -686,7 +685,7 @@ variable (L : Knit b D) {x}
 /-- Count terminal occurrences, regardless of their input bits. -/
 def terms (m : Multiset L.R) := S i Multiset.count F some i F m.map L.terminal
 
-theorem terms_zero m : L.terms m = 0 ↔ Local r m L.terminal r = none := by
+theorem terms_zero m : L.terms m = 0 ↔ J Local r m L.terminal r = none := by
   simp [terms]
   constructor
   intro h r hr
@@ -715,7 +714,7 @@ theorem terms_bind f :
   rw [Finset.sum_comm]
 
 theorem exposes_bind f :
-    L.Exposes x F m.bind f ↔ Local i m L.Exposes x <| f i := by grind [Exposes, Multiset.mem_bind]
+    L.Exposes x F m.bind f ↔ J Local i m L.Exposes x <| f i := by grind [Exposes, Multiset.mem_bind]
 
 theorem mass_bind q (m : Multiset «X») f :
     L.mass q F m.bind f = (m.map (L.mass q <| f ·)).sum := by
@@ -777,7 +776,7 @@ theorem card_lists [Finite «X»] {f : Y → I → List «X»} (hf : Injective f
     {n } (hn : Q y S i X f y i length ≤ n) :
     Nat.card Y ≤ B F Nat.card «X» 2^ B n F Fintype.card I := by
   let enc (is : List I) y := is.flatMap ν i X f y i map some ++ [none]
-  have read is y z (h : enc is y = enc is z) : Local i is f y i = f z i
+  have read is y z (h : enc is y = enc is z) : J Local i is f y i = f z i
   induction is with
   | nil => simp
   | cons  =>

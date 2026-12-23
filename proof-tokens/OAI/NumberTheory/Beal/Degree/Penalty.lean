@@ -19,19 +19,19 @@ theorem perm {s } (hs : Z s) b
   let «u»  := L.lab.scl s
   have hzO x : z x / «u» ∈ L.O
   apply L.mem_O_of_lt
-  rw [map_div₀, L.lab.av_scl _, div_lt_one <| exp_pos _]
+  rw [map_div₀, L.lab.av_scl , div_lt_one <| exp_pos _]
   grind
   filter_upwards [eventually_all.mpr (L.eventually_mem_S <| hzO ·),
     L.tendsto_threshold.eventually p ge_mem_nhds exp_pos _] with i hi hb
   use ν t Equiv.subRight k L.red i <| t/«u»
   intro x v
   let := L.lift i <| v ()
-  change L.av («u»*this - z x - «u»*L.lift i (v _ - L.red i _)) ≤ _
-  rw [show «u»*this - z x = «u» * C this cap F z x «u» by rw [mul_sub,mul_div_cancel₀ _
+  change L.av («u»*this - z x - «u»*L.lift i ( _ -  _)) ≤ _
+  rw [show «u»*this - z x = «u» * C this J C F z x «u» by rw [mul_sub,mul_div_cancel₀ _
       <| L.lab.scl_ne_zero s],
     ← mul_sub, map_mul]
   refine mul_le_of_le_one_left F L.av.nonneg _ F L.lab.scl_mem_int.mpr hs K trans le_trans J hb
-  rw [← L.red_eq_iff (L.S i |>.sub_mem F L.lift_mem _ <| hi x) <| L.lift_mem _,
+  rw [← L.red_eq_iff (sub_mem F L.lift_mem _ <| hi x) <| L.lift_mem _,
     L.red_sub F L.lift_mem _ <| hi x, L.red_lift, L.red_lift]
 
 variable {Ω} {«u» : Ultrafilter Ω}
@@ -52,14 +52,13 @@ theorem conclude {c d a b t }
 
 theorem env «S» Y :
     Env.pi (k Env.atom «S» Y) = Env.atom «S» (Unit → Y) :=
-  Env.ext k k k by
+  Env.ext k cap by
   constructor
   exact μ h e funext (h · e)
-  intro h i e
-  simp_all
+  tauto
 
 theorem penaltyTheory [Costs] [Bose] : PenaltyTheory where
-  bound {«B»} _ _ {«p» Ω} «u» L b rate {«X»} _ _ A c «S» «Z» d h s hd hs pen «G» ct ok := by
+  bound {«B»} _ _ {«p» Ω} «u» L b rate _ _ _ A c «S» «Z» d h s hd hs pen «G» ct ok := by
     let «T» : Trial «B» «p» Ω Unit Unit := {
       «u», L, b, rate
       «S» _ := «S»
@@ -83,7 +82,7 @@ theorem penaltyTheory [Costs] [Bose] : PenaltyTheory where
       filter_upwards [ok,this] with ω hw hb
       obtain ⟨_,_,_,h0,hm,_⟩ := hw
       refine .of_forall names i _ «k» J
-      simp  [g, neg_neg]
+      simp  [g]
       exact Leg.gen_series W model_av _ (by positivity) i h0 hm |>.mem _
       filter_upwards [ok,this] with ω hw hb
       obtain ⟨_,_,_,_,hm,hw⟩ := hw

@@ -1,4 +1,4 @@
-import OAI.M101
+import OAI.M91
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 
@@ -15,9 +15,9 @@ export Proof (ord_eq ord_mono wire leg_discount ord_pi ord_shift cost_shift drif
 
 /-- Rear formula and existence of limit, in any product presentation. -/
 theorem tendsto_cost [Costs] {L } {«X» } [Finite «X»] [Nonempty «X»] {b : Body L «X»}
-    «R» (hb : b.Sep) :
+    «R»  : b.Sep→
     Tendsto (ν r X b.backed «R» r ord - r * R.base) atTop p 𝓝 b.cost R.env :=
-  Proof.tendsto_cost «R» hb
+  ν hb Proof.tendsto_cost «R» hb
 end Costs
 
 variable {L «X» Y} {b c : Body L «X»}
@@ -42,7 +42,7 @@ theorem Costs.drift_tap L (A : Env «X») a :
     (tap L a id).cost A = A.drift a := by
   simpa [cost_tap_zero] using cost_shift A F sep_tap 0 a
 
-theorem Costs.stage_antitone «R» (hb : b.Sep) :
+theorem Costs.stage_antitone «R»  : b.Sep→
     Antitone ν r X b.backed «R» r ord - r * R.base :=
-  antitone_of_convex_bdd F b.stage_convex «R»
+  ν hb antitone_of_convex_bdd F b.stage_convex «R»
     X Costs.tendsto_cost «R» hb isBoundedUnder_le

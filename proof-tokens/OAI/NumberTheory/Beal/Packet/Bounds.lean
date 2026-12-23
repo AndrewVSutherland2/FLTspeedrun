@@ -13,8 +13,8 @@ variable {v : FinPlace «K»} {κ} {L : ScaledModel v κ} {«W» : World L.serie
 theorem sees_tap :
     W.Sees (P.tap «u» h m |>.read L) x ↔ W.Assigns (k P.env) x ∧
       Q i W.HasTapMod P.angle.cut h m μ «k» «w» P.row «u» i <| x «k» «w» := by
-  rw [tap, Test.read_sum, World.sees_finset_sup]
-  simp  [Test.read_tap, Tap.sees_read, rowTap, Finset.mem_univ]
+  simp [tap, Test.read_sum, World.sees_finset_sup,Test.read_tap, Tap.sees_read, rowTap,
+      Finset.mem_univ]
   grind
 
 theorem sees_taps {«B» h } :
@@ -29,7 +29,7 @@ theorem sees_taps {«B» h } :
 variable {slots }
 theorem sees_markers_iff :
     W.Sees (P.markers slots h |>.read L) x ↔ W.Assigns (k P.env) x ∧
-      Q a Local s F slots a W.Sees (P.marker a s h |>.read L) x := by
+      Q a J Local s F slots a W.Sees (P.marker a s h |>.read L) x := by
   rw [markers, Test.read_sum, World.sees_finset_sup]
   refine and_congr_right ν hx forall_congr' ν a J
   simp
@@ -57,7 +57,7 @@ theorem sees_marker :
 
 theorem sees_markers :
     W.Sees (P.markers slots h |>.read L) x ↔ W.Assigns (k P.env) x ∧
-      Q a Local s F slots a R b i L.RealizesProfile «W» w .full P.angle.side b
+      Q a J Local s F slots a R b i L.RealizesProfile «W» w .full P.angle.side b
           (P.angle.leaf s.band |>.up 0 h)
         μ «k» «w» s.σ⁻¹ • P.sig a b i G x «k» «w» := by
   rw [P.sees_markers_iff]
@@ -83,14 +83,14 @@ theorem read_marker_ub (hle : g ≤ h) :
   apply Read.ub_finset_sup
   intro b _
   rw [map_sum]
-  exact Read.ub_finset_sup μ i _ P.markerWin .. |>.read_ub L hle
+  exact Read.ub_finset_sup μ i _ fee P.markerWin read_ub L hle
 
 theorem read_markers_le_tap slots :
     X P.markers slots h read L ≤ Read.tap F up h k id :=
-        names _ _ hx P.sees_markers_iff.mpr mk hx.assigns k k k hx.mono <| by
+        names _ _ hx P.sees_markers_iff.mpr mk hx.assigns k cap hx.mono <| by
       rw [P.read_marker]
       refine Finset.sup_le μ b _ Finset.sup_le μ i 
-      refine P.markerWin .. |>.read_le_tap L le_rfl |>.trans  names «W» x hx J
+      refine fee P.markerWin read_le_tap L le_rfl |>.trans  names «W» x hx J
       rw [World.sees_tap] at hx ⊢
       use hx.1
       exact hx.2.map _

@@ -16,7 +16,7 @@ namespace OAI.NumberTheory.ExtendedRiemannHypothesis.View
 
 variable {«S» «X»} («V» : View «S» «X»)
 /-- Each local coordinate is indexed by what can be observed at its site. -/
-def setoid (s : «S») : Setoid «X» := mk _ V.equivalence s
+def setoid  : «S»→ Setoid «X» := ν s mk _ V.equivalence s
 
 /-- The product space of independently possible observations. -/
 def Space  := Q s Quotient <| V.setoid s
@@ -27,7 +27,7 @@ instance [Finite «X»] : Finite V.Space := by
   funext s
   by_cases hs : s ∈ V.supp
   exact congrFun h mk s hs
-  exact Quotient.inductionOn₂ F x s F y s k k Quotient.sound <| V.rel_of_notMem hs ..
+  exact Quotient.inductionOn₂ F x s F y s cap Quotient.sound <| V.rel_of_notMem hs ..
 
 /-- Sitewise observation of a label. -/
 def encode : «X» → V.Space := μ x s Quotient.mk _ x

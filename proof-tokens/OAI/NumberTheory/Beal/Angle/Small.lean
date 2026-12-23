@@ -27,7 +27,7 @@ lemma interval (he : OVal η) (hs : η ≤ 1/10)
     let : Sector
     use c-«R», c+«R»
     linarith
-    obtain ⟨«u», ⟨hl,hu⟩, hm⟩ := this.mass_mvt
+    obtain ⟨«u», ⟨hl⟩, hm⟩ := this.mass_mvt
     have : f «R» = this.mass := Sector.mass_eq this |>.symm
     rw [this,hm,lt_div_iff₀ <| by positivity]
     have : «u»^2 ≤ η^2/36
@@ -45,8 +45,8 @@ lemma interval (he : OVal η) (hs : η ≤ 1/10)
 lemma share {x y z r₁ r₂ r}: OVal η → «R» ≤ η/24 → «R» ≤ η^2/50 → -η/8-«R» ≤ x → x ≤ -η/8+«R» →
     η/8-«R»
     ≤ y → y ≤ η/8+«R» → -«R» ≤ z → z ≤ «R» → Z r → r₁+r₂=r → r₁*x+r₂*y=r*z →
-        r₁ ∈ Set.Icc M cap C 1 η 2 r
-    M cap B 1 η 2  r ∧ r₂ ∈ Set.Icc M cap C 1 η 2  r M cap B 1 η 2  r :=
+        r₁ ∈ Set.Icc M J C C 1 η 2 r
+    M J C B 1 η 2  r ∧ r₂ ∈ Set.Icc M J C C 1 η 2  r M J C B 1 η 2  r :=
   by
   intro he hR hR' x₁ x₂ y₁ y₂ z₁ z₂ hr heq hv
   have : |r₁-r₂| ≤ r*η
@@ -70,7 +70,7 @@ theorem exists_angle : OVal η → η ≤ 1/10 → ∃ g : Angle, g.η = η := b
   have : «R» ≤ η/24
   nlinarith
   obtain ⟨l, l₁, l₂, lm⟩ := interval he he' hReq this (-η/8) <| by grind
-  obtain ⟨r, r₁, r₂, rm⟩ := interval he he' hReq this cap η 8 <| by grind
+  obtain ⟨r, r₁, r₂, rm⟩ := interval he he' hReq this J C η 8 <| by grind
   obtain ⟨m, m₁, m₂, mm⟩ := interval he he' hReq this 0 <| by grind
   exact ⟨.«mk» η he he' _ rfl ⟨_,1,by norm_num⟩ l r m ⟨_,«R»,by linarith⟩ (by grind
       [Sector.le_iff]) (by

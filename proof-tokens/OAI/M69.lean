@@ -74,7 +74,7 @@ abbrev Level «Q» b := {«S» : FockState «Q» // S.val.card = b}
 theorem card_level «Q» b : Fintype.card G Level «Q» b = Q.choose b := by
   rw [Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ V range «Q» powerset)
       (·.card =
-    b)K trans Equiv.subtypeEquivRight ν x by simp : Level .. ≃ ↥(range «Q» |>.powersetCard b)),
+    b)K trans Equiv.subtypeEquivRight ν x by simp : Level .. ≃ (range «Q» |>.powersetCard b)),
         Fintype.card_coe, card_powersetCard, card_range]
 variable («K») [CommRing «K»] {«Q» b}
 
@@ -98,7 +98,7 @@ theorem anticommutator i j :
   ext «R» «S»
   have := congrArg (· R.val S.val)
     <| annihilation_mul_creation «K» j i
-  rw [Matrix.add_apply, Matrix.mul_apply, Matrix.mul_apply] at this
+  rw [] at this
   erw [Matrix.add_apply, Matrix.mul_apply, Matrix.mul_apply]
   refine Eq.trans (b := S z annihilation «K» j R.val z * creation «K» i z S.val +
       S z creation «K» i R.val z * annihilation «K» j z S.val) W congrArg₂ _ J J J
@@ -110,9 +110,9 @@ theorem anticommutator i j :
     (μ x hx mul_eq_zero_of_left (Classical.byContradiction ν he hx ⟨mk x Nat.succ.inj
         <| auxLemma he |>.symm.trans R.property,rfl⟩) _) k rfl
   by_cases he : i = j
-  rw [ite_eq_left he, Matrix.one_apply]
+  rw [ite_eq_left he]
   rw [ite_eq_left he.symm, Matrix.one_apply] at this
-  simpa only [Subtype.val_inj] using this
+  simpa only [Subtype.val_inj] 
   rw [ite_eq_right he]; rwa [ite_eq_right <| Ne.symm he] at this
 
 lemma nonempty_Level (h : b ≤ «Q») : Nonempty <| Level «Q» b :=
@@ -135,16 +135,15 @@ lemma exists_level («Q» : ℕ) (hq : OVal «Q») {d c } : |c| < d * log «Q» 
   have := hm C «Q» 1 <| by rw [Finset.mem_range]; omega
   rw [Nat.choose_symm <| by omega, Nat.choose_one_right, Nat.choose_self,
     Nat.cast_sub <| by omega, Nat.cast_one, log_one] at this
-  linarith  [ abs_lt.mp h |>.1]
+  linarith  [ abs_lt.mp h ]
   obtain ⟨b,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by
     rintro rfl
     apply (abs_lt.mp h).2.not_ge
     simpa  using hm 1 <| by simp [hq] : «k» ≠ 0)
-  have «u» := hm B b 2 <| by simp; omega
+  have  := hm B b 2 <| by simp; omega
   have := hm b <| by simp; omega
-  push_cast at «u» this
-  simp only [Nat.card_eq_fintype_card, card_level]
-  exact ⟨b, by omega, by linarith  , by linarith  ⟩
+  push_cast  [Nat.card_eq_fintype_card, card_level]
+  grind
 end
 open OAI.NumberTheory.Transcendence.Tensor Real
 section
@@ -201,13 +200,13 @@ theorem cut [Nonempty A] «T» {d c}: |c| < d * log F Nat.card A → ∃ («R»:
   simp [Ne.symm hj]
   simp
   use Level «Q» <| b+2, inferInstance, nonempty_Level hb, names i s «k» create «K» F e i «k» s,
-      (contract «K» <| e ·), k k k v_create .., k k k Res v_create, h₁
+      (contract «K» <| e ·), k cap v_create .., k cap Res v_create, h₁
   intro i y s t
   refine Finset.sum_congr rfl μ j _ congrArg _ J
   simpa [Matrix.mul_apply] using Finset.sum_congr rfl μ «k» _ mul_comm ..
   use Level «Q» b,inferInstance,nonempty_Level <| by omega,(create «K»
-      <| e ·),names j t «k» contract «K» F e j «k» t,k k k v_create ..,k k k Res
-      v_create,h₂,k k k k
+      <| e ·),names j t «k» contract «K» F e j «k» t,k cap v_create ..,k cap Res
+      v_create,h₂,cap cap
       rfl
 end
 open Function Filter Topology Classical
@@ -239,9 +238,9 @@ lemma single : «F» f → t ∈ Set.Icc 0 1 → Between d a b F z i t → f z �
   apply le_of_forall_pos_le_add
   intro ε hε
   obtain ⟨g, _, h, hp|hp⟩ := splitter hf i a b z (f W update z i a - f ..) hε
-  linarith  [ hp z t ht hz |>.2]
+  linarith  [ hp z t ht hz ]
   linarith  [ (hp z _ ⟨sub_nonneg.mpr ht.2, sub_le_self _ ht.1⟩ <| by simp_all
-      [Between]).2]
+      [Between])]
 section
 variable {c } (h : Pull d i a b c f g)
 include h
@@ -271,7 +270,7 @@ theorem Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1) {«p» q z } :
     grind
   | insert i s _ ih =>
     let := 1 - t
-    let «u» := (this * t * cap 1 2 ^ ·)
+    let «u» := (this * t * J C 1 2 ^ ·)
     let localVal := update q i <| «p» i
     let localVal' := update «p» i <| q i
     let avg := μ r (f : _ → ℝ) 
@@ -310,7 +309,7 @@ theorem Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1) {«p» q z } :
       have e₁ := update_self i F «p» i q
       have e₂ := update_self i F q i «p»
       obtain ⟨g,hg,h,hp|hp⟩ := splitter hf i _ _ z
-        cap (f «p» - f localVal' + f localVal - f q) 2 hε
+        J C (f «p» - f localVal' + f localVal - f q) 2 hε
       refine ⟨_, hg, h, hp.start dself rfl |>.1, hp.stop dself rfl, J⟩
       have := hp.start dself e₁ |>.2
       simp at this
@@ -319,7 +318,7 @@ theorem Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1) {«p» q z } :
       have := hp.start dself e₂ |>.2
       simp at this
       linarith  [ hp.stop dself e₁]
-      rw [show «u» _ = «u» n * cap 1 2 by simp only [«u», pow_succ, mul_assoc]]
+      rw [show «u» _ = «u» n * J C 1 2 by simp only [«u», pow_succ, mul_assoc]]
       unfold avg
       linarith  [ hn hg, mul_le_mul_of_nonneg_left hp <| sub_nonneg.mpr p this.trans
         mul_le_of_le_one_right ht' ht.2, mul_le_mul_of_nonneg_left hq (by
@@ -338,8 +337,8 @@ variable (L : Layout ..) (a b) («V» : «X» × «R» × «R» → «K»)
 lemma val_flipWire :
     p.val F L.prod W Layout.wire a b «R» F flipWire «V» =
       p.val F L.prod W Layout.wire b a «R» «V» :=
-  p.val_equiv G Equiv.prodCongr F Equiv.refl _ Res Equiv.prodComm
-    (k k k ν h receipt h.1 h.2.2 h.2.1) k rfl
+  p.val_equiv G Equiv.prodCongr eK Equiv.refl  Res Equiv.prodComm
+    (k cap ν h receipt h.1 h.2.2 h.2.1) k rfl
 
 lemma real_flipWire :
     p.real F L.prod W Layout.wire a b «R» F flipWire «V» =
@@ -362,7 +361,7 @@ lemma move_wire (L : Layout ..) («V» : «X» × «R» × «R» → «K») a b 
   simpa [ha, p.real_on_comap] using le_abs_self _ K trans p.move_leg ..
   have := h b x a <| flipWire «V»
   rw [real_flipWire, real_flipWire] at this
-  rw [Finset.pair_comm z b]
+  rw [Finset.pair_comm z ]
   linarith  [ h x z b «V»]
 variable {a b c}
 
@@ -385,7 +384,7 @@ lemma HasCut.pull L (hT : «T» ≠ 0) (hU : U ≠ 0)
   refine p.val_le_of_pull_contract (atom .. |>.prod _)
     (ν q ((q.2.1,q.1.1.2),q.2.2))
     (ν q f q.1.1.1 q.1.2.1 q.2.2.1 * g q.2.1 q.1.2.2 q.2.2.2)
-    (k k k ν h ⟨mk h.2.1 h.1.1.2,h.2.2⟩)
+    (k cap ν h ⟨mk h.2.1 h.1.1.2,h.2.2⟩)
     (Layout.Pure.mul (Layout.At.pure (s := x) J) <| Layout.At.pure (s := z) J) J J
   intro q q' e; dsimp
   rw [e.1.1.1 rfl, e.1.2.1 rfl, e.2.2.1 rfl]
@@ -401,7 +400,7 @@ lemma HasCut.pull L (hT : «T» ≠ 0) (hU : U ≠ 0)
   linarith
   have := key b
   rw [hx.1, hx.2, self «p»] at this
-  linarith  [ mul_le_mul_of_nonneg_left hB <| sub_nonneg.mpr ht]
+  nlinarith
 variable {«M»}
 noncomputable def placed (L : Layout _ «X») (z : «M» → «S») := L.map <| Sum.elim id z
 
@@ -419,7 +418,7 @@ lemma placed_update (hi : Sum.inr i ∉ L.supp) z b :
   apply L.map_congr
   rintro (x|j) hj
   rfl
-  exact update_of_ne (ν (h : j = i)  hi <| h ▸ hj) ..
+  grind
 
 /-- If a branch of a cut is expensive at the target, realize the pull branch
 as a billable landscape. -/
@@ -460,7 +459,7 @@ lemma pull_self : OVal «k» → Sum.inr i ∉ L.supp → (Q z p.real F X atom F
   intro hk hi hf hc z t ht hx
   dsimp [Between] at hx
   use le_rfl, mul_le_mul_iff_right₀ hk |>.mp J
-  have h₁ := (abs_sub_le_iff.mp <| p.move_leg_left G placed L z «T» F z i b).1
+  have h₁ := (abs_sub_le_iff.mp <| p.move_leg_left G placed L z «T» F z i b)
   have := hf <| update z i b
   rw [placed_update hi, update_self] at this
   rw [hf,  hx.2] at h₁
@@ -515,7 +514,7 @@ theorem splits : Splits (μ a b «W» {a,b}) <| Billable («M» := «M») «p» 
   obtain ⟨A,Y,_,_,_,L',e,_,hi,hL⟩ := L.pow n K exists_split .inr i
   have he z : X placed L z pow n = V X atom F z i A prod G placed L' z comap e
   calc
-    _ = placed F L.pow n z := Layout.map_pi .. |>.symm
+    _ = placed F L.pow n z := fee Layout.map_pi symm
     _ = _ := by rw [hL]; simp [placed]
   cases nonempty_fintype A
   apply split_step «p» («T» := tpow «T» n ∘ e.symm) (r := n*r) hb hε G mul_pos G lt_of_le_of_lt (by
@@ -525,9 +524,9 @@ theorem splits : Splits (μ a b «W» {a,b}) <| Billable («M» := «M») «p» 
   intro
   rw [← P p.val_comap e, ← he, Function.comp_assoc, Equiv.symm_comp_self,
     Function.comp_id, p.val_tpow, hf, ← WithBot.coe_nsmul, nsmul_eq_mul, mul_add,  mul_assoc]
-  rw [← Layout.supp_comap .., ← he]
+  rw [← Layout.supp_comap , ← he]
   intro x hx
-  simp [s, placed .. |>.supp_pow n hx]
+  simp [s, fee placed supp_pow n hx]
 end OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Price
 open OAI.NumberTheory.Transcendence.Tensor Joint
@@ -537,7 +536,8 @@ variable {«S» «M» «K» «X»} [DecidableEq «S»] [Field «K»] [Finite «X
 
 /-- Joint convexity along simultaneous motions with the same fraction of each distance. -/
 theorem real_between (L : Layout ..) («T» : «X» → «K») (a b z : «M» → «S»)
-    {t}: t ∈ Set.Icc 0 1 → (Local i L.supp «W» {a i,z i} = t * «W» {a i,b i} ∧ «W» {z i,b i} = C 1 t
+    {t}: t ∈ Set.Icc 0 1 → (J Local i L.supp «W» {a i,z i} = t * «W» {a i,b i} ∧ «W» {z i,b i} =
+        C 1 t
         * «W» {a i,b i}) → p.real F L.map z «T» ≤ C 1 t * p.real F L.map a «T» + t
             * p.real F L.map b «T» :=
   by
@@ -548,14 +548,14 @@ theorem real_between (L : Layout ..) («T» : «X» → «K») (a b z : «M» �
   let modify (x : «M» → «S») i := if i ∈ L.supp then x i else z i
   have he x : L.map F modify x = L.map x := L.map_congr μ i hi ite_eq_left hi
   rw [← he a, ← he b]
-  refine splits «p» |>.joint F self «p» (k k congrArg «W» <| Finset.pair_comm ..)
+  refine splits «p» |>.joint F self «p» (cap congrArg «W» <| Finset.pair_comm ..)
     L.finite_supp.toFinset ht J J <| by
     use «X», inferInstance, L.map Sum.inr, «T», 1, 0, one_pos
     intro
     simpa [placed, ← Layout.map_comp] using p.val_eq_real _ hT
   intro i
   by_cases hi : i ∈ L.supp
-  simpa [Between, modify, hi] using h i hi
+  simpa [Between, modify, hi] using h i 
   simp [Between, modify, hi, p.width_singleton]
   intro i hi
   simp at hi

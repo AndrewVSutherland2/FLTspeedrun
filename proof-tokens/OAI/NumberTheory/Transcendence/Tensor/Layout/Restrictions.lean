@@ -39,12 +39,11 @@ section
 variable (f : «S» → S')
 @[simp]
 theorem supp_map : V L.map f supp = f '' L.supp := by
-  ext
-  simp  [supp,  rel_map]
+  simp_rw  [supp,  rel_map]
   grind
 
 theorem finite_supp [Finite «X»] : L.supp.Finite :=
-  Set.finite_univ.of_injOn (k k Set.mem_univ _) (by
+  Set.finite_univ.of_injOn (cap Set.mem_univ _) (by
   classical
   rintro s ⟨x,y,h⟩ t - e
   by_contra hne
@@ -94,8 +93,8 @@ theorem map_congr {f g : «S» → S'} : Set.EqOn f g L.supp → L.map f = L.map
 
 theorem local_id : L.Local L id := by tauto
 theorem local_const y : L.Local «M» k y := by tauto
-theorem local_fst : L.prod «M» |>.«Local» L Prod.fst := k k k ν h h.1
-theorem local_snd : L.prod «M» |>.«Local» «M» Prod.snd := k k k ν h h.2
+theorem local_fst : L.prod «M» |>.«Local» L Prod.fst := k cap ν h h.1
+theorem local_snd : L.prod «M» |>.«Local» «M» Prod.snd := k cap ν h h.2
 
 theorem local_comap (e : Y ≃ «X») : L.comap e |>.«Local» L e := by tauto
 
@@ -105,10 +104,10 @@ section
 variable {L «M» N D}
 section
 variable {s f }
-theorem At.local_atom (h : L.At s f) : L.Local G atom s Y f :=
-  (by
+theorem At.local_atom  : L.At s f→ L.Local G atom s Y f :=
+  ν h (by
     constructor
-    exact fun h x y e => h s e rfl
+    grind
     rintro h _ _ _ e rfl
     exact P h e : L.Local .. ↔ L.At ..).mpr h
 theorem Local.comp {g f } : M.Local N g → L.Local «M» f → L.Local N (g <| f ·) :=
@@ -159,17 +158,17 @@ end
 
 /-! ## Decomposition into site indices -/
 
-def setoid (s : «S») : Setoid «X» := mk _ L.equivalence s
+def setoid  : «S»→ Setoid «X» := ν s mk _ L.equivalence s
 
 /-- The actual index at one site: quotient by agreement there. -/
 abbrev Leg s := Quotient <| L.setoid s
-def coord s (x : «X») : L.Leg s := Quotient.mk _ x
+def coord s  : «X»→ L.Leg s := ν x Quotient.mk _ x
 
 @[simp]
 theorem coord_eq_iff s x y : L.coord s x = L.coord s y ↔ L.rel s x y :=
   mk Quotient.exact @Quotient.sound _ F L.setoid s x y
 theorem coord_surjective s : Function.Surjective <| L.coord s := Quotient.mk_surjective
-theorem at_coord s : L.At s <| L.coord s := μ x y L.coord_eq_iff .. |>.mpr
+theorem at_coord s : L.At s <| L.coord s := μ x y fee L.coord_eq_iff mpr
 
 theorem coord_out s x : L.coord s x.out = x := Quotient.out_eq _
 instance [Nonempty «X»] s : Nonempty <| L.Leg s := ⟨L.coord s <| Classical.arbitrary «X»⟩
@@ -217,15 +216,15 @@ variable {«S» S' «X» Y «Z» X' Y' I «K» K' }
   {«T» T' : «X» → «K»} {U «V» }
 section Monoid
 variable [CommMonoid «K»]
-theorem Pure.congr (h : L.Pure «T») (e : Q x «T» x = T' x) : L.Pure T' := funext e ▸ h
+theorem Pure.congr  : L.Pure «T»→ ( Q x «T» x = T' x) → L.Pure T' := μ h e funext e ▸ h
 theorem pure_const (L : Layout «S» «X») (c : «K») : L.Pure k c :=
   by
-  use ∅, c,  1, k k k k rfl
+  use ∅, c,  1, cap cap rfl
   simp
 theorem At.pure {s } : L.At s «T» → L.Pure «T» := by
   intro 
   classical
-  refine ⟨{s}, 1, μ i x if i = s then «T» x else 1, J ⟩
+  refine receipt{s} 1mk ( μ i x if i = s then «T» x else 1) J 
   grind [At]
 
 theorem Pure.mul : L.Pure «T» → L.Pure T' → L.Pure ν x «T» x * T' x := by
@@ -244,7 +243,7 @@ theorem Pure.mul : L.Pure «T» → L.Pure T' → L.Pure ν x «T» x * T' x := 
   simp
 
 theorem pure_prod {«J» s } {«T» : «J» → «X» → «K»}
-    (h : Local i s L.Pure <| «T» i) : L.Pure (∏ i ∈ s, «T» i ·) := by
+    (h : J Local i s L.Pure <| «T» i) : L.Pure (∏ i ∈ s, «T» i ·) := by
   classical
   induction s using Finset.induction_on with
   | empty => simpa using L.pure_const 1
@@ -252,15 +251,15 @@ theorem pure_prod {«J» s } {«T» : «J» → «X» → «K»}
     simp  [ his]
     exact (h i <| by simp).mul <| ih μ j hj h j <| Finset.mem_insert_of_mem hj
 
-theorem Pure.pull {f } : L.Pure «T» → M.Local L f → M.Pure («T» <| f ·) := by
+theorem Pure.pull {f } : L.Pure «T» → M.Local L f → M.Pure J w«T»  f  := by
   rintro ⟨s,c,g,hg,e⟩ hf
   use s, c, μ i y g i <| f y, fun i _ _ e => P F hg i <| hf i e, ν y e _
 
 section
 variable (h : L.Pure «T»)
 include h
-theorem Pure.tmul («k» : M.Pure U) : L.prod «M» K Pure tmul «T» U :=
-  h.pull F L.local_fst «M» K mul k.pull <| L.local_snd «M»
+theorem Pure.tmul  : M.Pure U→ L.prod «M» K Pure tmul «T» U :=
+  ν «k» h.pull F L.local_fst «M» K mul k.pull <| L.local_snd «M»
 
 theorem Pure.map (f : «S» → S') : L.map f |>.Pure «T» := by
   obtain ⟨s,c,g,hg,e⟩ := h
@@ -344,7 +343,7 @@ theorem pure_eq [CommMonoidWithZero «K»] [Finite Y] [DecidableEq Y]
     by_cases hi : i ∈ M.supp
     exact M.coord_eq_iff .. K mp h i <| by simpa [this]
     exact M.rel_of_notMem hi ..
-    grind : (Local i this M.coord .. = M.coord ..) ↔ f x = g x)]
+    grind : (J Local i this M.coord .. = M.coord ..) ↔ f x = g x)]
 
 variable [CommSemiring «K»]
 /-- Sum over a finite tensor index factors into sums over leg indices. -/
@@ -387,8 +386,8 @@ theorem Pure.contract [Fintype Y] {«T» : «X» × Y → «K»} : V L.prod «M�
 
 /-! ## Restriction calculus -/
 
-theorem res_kernel [Fintype «X»] «T» {f : «X» × Y → «K»} (hf : L.prod «M» |>.Pure f) :
-    L.Res «T» «M» ν y S x «T» x * f (x,y) := L.res_iff .. |>.mpr receipt f hf k rfl
+theorem res_kernel [Fintype «X»] «T» {f : «X» × Y → «K»}  : L.prod «M» |>.Pure f→
+    L.Res «T» «M» ν y S x «T» x * f (x,y) := ν hf L.res_iff .. |>.mpr receipt f hf k rfl
 theorem Res.trans [Finite «X»] [Finite Y] : L.Res «T» «M» U → M.Res U N «V» → L.Res «T» N «V» := by
   intro h «k»
   let :=  «X»
@@ -399,8 +398,8 @@ theorem Res.trans [Finite «X»] [Finite Y] : L.Res «T» «M» U → M.Res U N 
   let := («X» × «Z») × Y
   let a («p» : this) := («p».1.1, «p».2)
   let b («p» : this) := («p».2, «p».1.2)
-  refine receipt _ V V hf.pull (k k k ν h ⟨h.1.1,h.2⟩ : L.prod N |>.prod «M» |>.«Local»
-      F L.prod «M» a) mul F hg.pull (k k k ν h ⟨h.2,h.1.2⟩: L.prod N |>.prod «M» |>.«Local» F
+  refine receipt _ V V hf.pull (k cap ν h ⟨h.1.1,h.2⟩ : L.prod N |>.prod «M» |>.«Local»
+      F L.prod «M» a) mul F hg.pull (k cap ν h ⟨h.2,h.1.2⟩: L.prod N |>.prod «M» |>.«Local» F
           M.prod N b) contract ν z J
   simp only [e', e,  Finset.sum_mul, Finset.mul_sum, mul_assoc]
   rw [Finset.sum_comm]
@@ -418,20 +417,20 @@ theorem res_pull_mul [Finite «X»] «T» {f} {g: Y → «K»}:
     rw [res_iff]
     let b («p» : («X» × Y) × Unit) := («p».1.2, «p».2)
     have : L.prod «M» |>.prod localVal' |>.«Local» F M.prod localVal' b :=
-        k k k ν h mk h.1.2 h.2
-    refine receipt _ (hg.pull h |>.pull this |>.mul <| pure_eq (k k k ν h h.1.1) <|
+        k cap ν h mk h.1.2 h.2
+    refine receipt _ (hg.pull h |>.pull this |>.mul <| pure_eq (k cap ν h h.1.1) <|
         hf.comp h |>.comp this).contract  J
     simp only [ b]
     simp
 
-theorem res_pull [Finite «X»] («T» : «X» → «K») {f } : M.Local L f → L.Res «T» «M» («T» <| f ·) :=
+theorem res_pull [Finite «X»] («T» : «X» → «K») {f } : M.Local L f → L.Res «T» «M» J w«T»  f  :=
     by
   intro hf
   simpa using res_pull_mul «T» hf <| M.pure_const 1
 theorem res_refl [Finite «X»] (L: Layout «S» «X») («T»: «X» →
     «K»): L.Res «T» L «T»:= res_pull «T» L.local_id
-theorem res_mul [Finite «X»] «T» (h : L.Pure T') : L.Res «T» L ν x «T» x * T' x :=
-  res_pull_mul «T» L.local_id h
+theorem res_mul [Finite «X»] «T»  : L.Pure T'→ L.Res «T» L ν x «T» x * T' x :=
+  ν h res_pull_mul «T» L.local_id h
 theorem Res.map (h : L.Res «T» «M» U) (f : «S» → S') : L.map f |>.«Res» «T» F M.map f U := by
   obtain ⟨g,hg,e⟩ := h
   use g
@@ -453,8 +452,8 @@ theorem Res.tmul [Finite «X»] [Finite X']
   let := («X» × X') × Y × Y'
   let a («p» : this) := («p».1.1, «p».2.1)
   let b («p» : this) := («p».1.2, «p».2.2)
-  refine receipt _ w V hf.pull (k k k ν h ⟨h.1.1,h.2.1⟩: D.Local F L.prod «M» a) mul hg.pull
-      (k k k ν h ⟨h.1.2,h.2.2⟩ : D.Local F L'.prod M' b) ν y J
+  refine receipt _ w V hf.pull (k cap ν h ⟨h.1.1,h.2.1⟩: D.Local F L.prod «M» a) mul hg.pull
+      (k cap ν h ⟨h.1.2,h.2.2⟩ : D.Local F L'.prod M' b) ν y J
   rw [tmul_apply, e, e', Finset.sum_mul, Fintype.sum_prod_type]
   simp only [Finset.mul_sum, tmul_apply]
   grind
@@ -467,9 +466,9 @@ theorem sum_shared_mul [Nonempty I] [Fintype «X»] [Fintype <| I → «X»] (g 
   classical
   simp  [Tensor.shared, ← Finset.sum_filter]
   refine Finset.sum_bij' (μ x _ x <| Classical.arbitrary I) (names a _ _ a)
-      (k k Finset.mem_univ _)
-    (by simp) J (k k rfl) J
-  exact μ x hx funext ν j Finset.mem_filter.mp hx |>.2 ..
+      (cap Finset.mem_univ _)
+    (by simp) J (cap rfl) J
+  grind
   exact μ x hx congrArg g <| funext ν j Finset.mem_filter.mp hx |>.2 ..
 
 variable [Finite «X»] [Fintype I]
@@ -501,7 +500,7 @@ theorem sum_shared_kernel [CommSemiring K'] (φ : K' →+* «K»)
   have  := hne.to_subtype
   obtain ⟨g,hg⟩ := Classical.axiomOfChoice ν i (hf i).1.factor_nonempty s hne hs
   let «k» a («p» : («X» × (s → I)) × Y) := g F «p».1.2 a a («p».1.1,«p».2)
-  refine ⟨(∏ a, «k» a ·), pure_prod μ a _ At.pure (s := a.val) J, J⟩
+  refine receipt(∏ a, «k» a ·)( pure_prod μ a _ At.pure (s := a.val) J) J
   intro «p» q e
   dsimp  [«k»]
   simpa  [e.1.2 ..] using hg _ |>.1 _ _ _ mk e.1.1 e.2
@@ -518,6 +517,6 @@ theorem sum_shared_kernel [CommSemiring K'] (φ : K' →+* «K»)
   rfl
 
 theorem res_sum_shared {U : I → Y → «K»} (s : Finset «S»)
-    (hL : L.supp ⊆ s) (hM : M.supp ⊆ s) (h : Q i L.Res «T» «M» <| U i) :
+     : L.supp ⊆ s→ M.supp ⊆ s→ ( Q i L.Res «T» «M» <| U i) →
     V L.prod G shared (fun a : s => T a «S») I «Res» G tmul «T» W Tensor.shared s I «K» «M»
-      (S i U i ·) := sum_shared_kernel F RingHom.id «K» s hL hM h
+      (S i U i ·) := names hL hM h sum_shared_kernel F RingHom.id «K» s hL hM h

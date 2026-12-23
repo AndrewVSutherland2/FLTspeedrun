@@ -26,8 +26,8 @@ def so j   := 2 * M.s j - M.e j
 lemma sopos j : OVal M.so j := by
   unfold so; linarith [M.spos j, M.ele j]
 
-def «G» : ℝ → ℝ := roof M.h M.s
-def «F» : ℝ → ℝ := roof M.h M.so
+def «G»  := roof M.h M.s
+def «F»  := roof M.h M.so
 def G2 r   := 2 * M.G r
 def residual («w» : ℝ → ℝ) r   := max 0 <| 2 * M.F r - «w» r
 lemma radial_G : Radial 0 M.G := radial_roof M.h M.s M.spos
@@ -36,12 +36,12 @@ lemma radial_G2 : Radial 0 M.G2 := by
   unfold G2
   simpa using M.radial_G.const_mul <| by simp
 
-lemma residual_mid «w» r : M.F r ≤ C 1 cap 1 2*«w» r + 1/2*M.residual «w» r := by
+lemma residual_mid «w» r : M.F r ≤ C 1 J C 1 2*«w» r + 1/2*M.residual «w» r := by
   linarith [show 2*M.F r - «w» r ≤ M.residual .. from le_max_right ..]
 variable (j )
 /-- Integrated exposure before multiplying by sector mass. -/
 def exposure := ∫ r, load M.h M.s j r ∂logHaar
-lemma exposure_nonneg j : Z M.exposure j :=
+lemma exposure_nonneg  : Z M.exposure j :=
   integral_nonneg_of_ae <| logHaar_ae_pos.mono k P load_nonneg _
 
 /-- Exposure-weighted gain. -/
@@ -49,7 +49,7 @@ def gain  := S j M.e j * M.exposure j
 
 /-- Energy error of one line. -/
 def gap r   := r*M.G r - (r*M.h j - M.s j)
-lemma gap_nonneg j {r } : Z r → Z M.gap j r := by
+lemma gap_nonneg  {r } : Z r → Z M.gap j r := by
   intro hr
   unfold gap
   rcases hr.eq_or_lt with rfl | hr
@@ -61,7 +61,7 @@ lemma gap_nonneg j {r } : Z r → Z M.gap j r := by
 inside the target output window (wide middle sector, band `D`, height `t`).
 There the target window's energy covers twice the discount. -/
 def Fits (g : Angle) (D : Band) t   :=
-  Local x g.left Local y g.right ∀ z r₁ r₂ r ,
+  J Local x g.left J Local y g.right ∀ z r₁ r₂ r ,
     Z r₁ → Z r₂ → OVal r → r₁ + r₂ = r → r₁*x + r₂*y = r*z →
     Q j M.gap j r₁ + M.gap j r₂ < M.e j →
       z ∈ Ioo g.wide.lo g.wide.hi ∧ r ∈ D ∧ 2 * M.e j ≤ r * t
@@ -70,8 +70,8 @@ variable {g D t}
 variable {«M»} in
 /-- Residual-output profile is supplied by inputs at twice their roof. -/
 lemma Fits.energy (h: M.Fits g D t) «K» {«w»}:
-    Radial 0 «w» → (Local z «K» z ∈ Ioo g.wide.lo g.wide.hi →
-    Local r D t ≤ «w» r) → EnergyLe g.left g.right «K» M.G2 M.G2 F M.residual «w» :=
+    Radial 0 «w» → (J Local z «K» z ∈ Ioo g.wide.lo g.wide.hi →
+    J Local r D t ≤ «w» r) → EnergyLe g.left g.right «K» M.G2 M.G2 F M.residual «w» :=
   by
   intro hw _ x hx y hy z hz r₁ r₂ r h₁ h₂ hr hadd hs
   unfold residual G2
@@ -84,7 +84,7 @@ lemma Fits.energy (h: M.Fits g D t) «K» {«w»}:
   have  := mul_nonneg hr.le <| hw.le hr
   rcases roof_choice M.h .. with he | ⟨j,he⟩
   nlinarith
-  have : 2 * M.e j ≤ 2 * _ + r * «w» r
+  have : 2 * M.e j ≤  _ + r * «w» r
   rcases lt_or_ge _ <| M.e j with ha | ha
   obtain ⟨hz',hr',he'⟩ := h x hx y hy z _ _ _ h₁ h₂ hr hadd hs j ha
   exact he'.trans <| mul_le_mul_of_nonneg_left (by grind) hr.le K trans le_add_of_nonneg_left <|
@@ -98,7 +98,7 @@ lemma Fits.energy (h: M.Fits g D t) «K» {«w»}:
 
 /-- Lower bound on gain from one paying line active at each r in a band. -/
 lemma gain_ge  (A : Band) c
-    (h : Local r A E j M.G r = M.h j - M.s j / r ∧ c * r ≤ M.e j) :
+    (h : J Local r A E j M.G r = M.h j - M.s j / r ∧ c * r ≤ M.e j) :
     A.len * c ≤ M.gain := by
   classical
   let «p» j r := M.e j * load M.h M.s j r

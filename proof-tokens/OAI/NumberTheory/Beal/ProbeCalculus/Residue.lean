@@ -25,7 +25,7 @@ namespace World
 variable {«P» : Probe «L» I (k ModO «K» N)} {x y}
 @[simp] theorem hasResidue_zero : W.HasResidue «P» 0 := by
   change W.Has «P»  0
-  exact has_const ..
+  simp
 
 theorem HasResidue.sub : W.HasResidue «P» x → W.HasResidue «P» y → W.HasResidue «P» C x y := Has.sub
 
@@ -33,7 +33,8 @@ theorem HasResidue.smul (hx : W.HasResidue «P» x) (h : P.ScalarStable) (a : �
     W.HasResidue «P» <| a • x := (has_pull.mp <| Has.mono hx p h modO N a).2
 
 theorem hasResidue_pointwise_sum {A } {x : A → L «W»} {s }
-    (h : Local a s W.HasResidue «P» <| x a) : W.HasResidue «P» μ i «w» fee a  s x a i «w» := has_sum
+    (h : J Local a s W.HasResidue «P» <|
+        x a) : W.HasResidue «P» μ i «w» J S a  s x a i «w» := has_sum
       h K congr .of_forall k funext k by simp
 
 theorem hasResidue_mulVec {A «B» } [Fintype «B»] (hp : P.ScalarStable)
@@ -55,9 +56,10 @@ theorem hasResidue_focus {«P» : ΣK «J»} (hle : «J» ≤ I) (ht : W.Typed �
 
 variable {c d }
 theorem HasTapMod.hasResidue {m } {«P» : ΣK c.J}
-    (hx : W.HasTapMod c d m x) (hd : N ∣ m) (hp : «P» ≤ Probe.tap F up d) :
-    W.HasResidue G P.focus c.I 0 x := hx.dvd hd K send_mod.mono Probe.focus_mono c.le hp
+     : W.HasTapMod c d m x→ N ∣ m→ «P» ≤ Probe.tap F up d→
+    W.HasResidue G P.focus c.I 0 x :=
+        names hx hd hp hx.dvd hd K send_mod.mono Probe.focus_mono c.le hp
 
 theorem HasTapMod.hasResidue_exact {«P» : ΣK c.J}
-    (hx : W.HasTapMod c d 0 x) (hp : «P» ≤ Probe.tap F up d) : W.HasResidue G P.focus c.I 0 x :=
-  hx.hasResidue F dvd_zero _ hp
+     : W.HasTapMod c d 0 x→ «P» ≤ Probe.tap F up d→ W.HasResidue G P.focus c.I 0 x :=
+  μ hx hp hx.hasResidue eK dvd_zero  hp

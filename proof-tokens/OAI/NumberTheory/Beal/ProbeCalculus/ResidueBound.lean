@@ -14,7 +14,7 @@ variable {«X» Y : ι → Type}
 quotient of the signal is already read by a probe `Q` in the interval,
 then the cost is reduced by the capacity of `Q`. -/
 lemma Probe.mask_upgrade (h : «J» ≤ I) (hg : tail i «u» V A i Typed I <| g i)
-    (hab : Local r «J» temp r a ≤ temp r b)
+    (hab : J Local r «J» temp r a ≤ temp r b)
     (f : Q i «X» i →+ Y i) (hf : tail i «u» Function.Surjective <| f i)
     {«Q»: Probe L «J» Y}: tap a ≤ «Q» → «Q» ≤ tap b → (mask (I := I) «J» 0 b |>.read g: Read L A).UB
       ((mask (I := I) «J» 0 a).read g ⊔
@@ -24,7 +24,7 @@ lemma Probe.mask_upgrade (h : «J» ≤ I) (hg : tail i «u» V A i Typed I <| g
   rw [← cap_pull_of_surjective f «Q» h₀ hf, «cap», «cap», sub_sub_sub_cancel_right]
   rw [mask, P defect_focus _ h, defect_of_ge <| pull_mono _ h₁ K trans sup_le_iff.mp (by rw [←
     P pull_raise hab, pull_tap]) |>.1] at this
-  refine this.mono le_rfl <| Read.le_iff.mpr μ «W» z J
+  refine this.mono le_rfl  μ «W» z J
   rw [World.sees_sup, World.sees_read hg, World.sees_read hg,
     World.sees_read <| by exact hg.mono μ i hi hi.post _]
   rintro ⟨⟨ha, hx⟩, -, hy⟩
@@ -69,7 +69,7 @@ lemma Read.tapMod_upgrade_probe (hg : A.Typed c.I g) (hab : a ≤ b)
   obtain ⟨x, rfl⟩ := modO_surjective y
   use modO «M» x, ModO.liftAdd_modO ..
   rw [Read.tapMod_ne_zero, Read.tapMod_ne_zero]
-  simpa  [cap_modO, f, Function.comp_apply] using!
+  simpa  [cap_modO, f] using!
     mask_upgrade  c.le
       (.of_forall k hg.post <| modO «M») (by simp_all)
       (k f) (by simp_all) h₀ h₁

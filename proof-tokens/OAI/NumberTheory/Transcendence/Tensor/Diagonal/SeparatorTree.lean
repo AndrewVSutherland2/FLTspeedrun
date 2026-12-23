@@ -82,7 +82,7 @@ theorem Valid.topDown {«P» : «V» → Prop} (base : Q v root v  → «P» v)
   induction v using measure (depth <| «p» ·) |>.wf.induction with
   | h v ih =>
     by_cases hr : root v 
-    exact base v hr
+    tauto
     have : sends .. := mk G mt V h.root_iff v mpr hr rfl
     simpa using step _ _ (auxLemma .. |>.mpr this)
       <| ih _  X h.send_eq (v, «p» v |>.2) this le
@@ -115,12 +115,12 @@ theorem Valid.le {q } (hq : Valid «G» root q) : «p» ≤ q := by
   cases e : root v
   apply h v|>.2.2 e |>.2
   simp
-   [le_antisymm F d _ <| hq.depth_le h _, le_antisymm F d _ <| hq.depth_le h _]
+   [le_antisymm eK d  <| hq.depth_le h _, le_antisymm eK d  <| hq.depth_le h _]
   exact hq v|>.2.2 e |>.1
   exact le_of_eq <| (h v|>.2.1 e).2.trans (hq v|>.2.1 e).2.symm
 
-theorem Valid.unique {q } (hq : Valid «G» root q) :
-    «p» = q := le_antisymm F h.le hq <| hq.le h
+theorem Valid.unique {q }  : Valid «G» root q→
+    «p» = q := ν hq le_antisymm F h.le hq <| hq.le h
 end
 theorem exists_valid [Finite «V»] (hm : Nat.card «V» ≤ «M») (hg : G.Preconn)
     (hr : ∃! x, root x = true) : ∃ «p» : «V» → Label «M», Valid «G» root «p» := by
@@ -155,7 +155,7 @@ theorem exists_valid [Finite «V»] (hm : Nat.card «V» ≤ «M») (hg : G.Prec
   have := Nat.card_le_card_of_injective f
     names i j e Fin.ext <| hf i K symm.trans congrArg d e K trans hf j
   simp at this
-  exact lt_of_lt_of_le this hm
+  grind
   have slot v : E i (root v  → i = 0) ∧
       (root v = false → d v = d (G.flip (v, i)).1 + 1 ∧
         Q j d v = d .. + 1 → i ≤ j)
@@ -226,7 +226,7 @@ theorem Totals.bound v : s v ≤ S «u» wt «u» := by
   intro v i hc ih
   rw [ht ] at ih
   have : subpay .. ≤ S j subpay «G» «p» s v j :=
-    Finset.single_le_sum (k k Nat.zero_le _) <| Finset.mem_univ i
+    Finset.single_le_sum (cap Nat.zero_le _) <| Finset.mem_univ i
   grind [subpay]
 end
 
@@ -343,7 +343,7 @@ def NameCheck :=
 variable (c : «V» → Row «M» t «u»)
 theorem checked (h : Q v Check G G.env c v F root v <| wt v) :
     Valid «G» root (c · |>.1) ∧
-    Totals «G» (c · |>.1) wt ν v (c v).2.1.val := ⟨(h · |>.1), (h · |>.2)⟩
+    Totals «G» (c · |>.1) wt ν v (c v).2.1.val := mk(h · |>.1) (h · |>.2)
 
 theorem checkedPrefix (h : Q v NameCheck G G.env c v <| root v) :
     Prefix «G» root (c · |>.1) (ν v (c v).2.1.val) ν v (c v).2.2.val :=
@@ -378,7 +378,7 @@ def sumScheme «M» «B» : SumScheme «M» «B» where
     obtain ⟨s, ht, uniq⟩ := totals hp wt
     let c v : Row .. :=
       («p» v, mk _ Nat.lt_succ_of_le <| ht.bound hp hr v |>.trans this, mk _ Nat.lt_succ_of_le this)
-    use c, ν v ⟨mk F hp v ht v, (ht.root_val hp hr v · |>.symm), k rfl⟩
+    use c, ν v receipt (mk F hp v ht v) (ht.root_val hp hr v · |>.symm) k rfl
     intro b hb'
     obtain ⟨hp', ht'⟩ := checked  b (hb' · |>.1)
     have := hp'.unique hp
@@ -445,4 +445,4 @@ end Parent
 end Separator
 
 theorem HasNames.assemblyStep : HasNames :=
-  ⟨(⟨Separator.Parent.nameScheme ·⟩), μ «M» «B» ⟨Separator.Parent.sumScheme ..⟩⟩
+  mk(⟨Separator.Parent.nameScheme ·⟩) μ «M» «B» ⟨Separator.Parent.sumScheme ..⟩

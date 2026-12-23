@@ -35,8 +35,8 @@ def sect (L : Layout «S» «X») (x : Fin n → «X») : Sector L n :=
 
 variable {L : Layout «S» «X»}
   [Finite «X»]
-def mask («K» : Type) [Zero «K»] [One «K»] (q : Sector L n) (x : Fin n → «X») : «K» :=
-  if sect L x = q then 1 else 0
+def mask («K» : Type) [Zero «K»] [One «K»]  : Sector L n→ ( Fin n → «X») → «K» :=
+  μ q x if sect L x = q then 1 else 0
 theorem mask_pure «K» [CommMonoidWithZero «K»] (q : Sector L n) : L.pow n K Pure mask «K» q :=
   Layout.pure_eq (Layout.local_pi ν «k» (by
     intro x y h

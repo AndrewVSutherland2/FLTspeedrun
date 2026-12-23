@@ -19,7 +19,7 @@ variable {«S» : System i} («Q» : Zoom «S»)
 theorem tendsto_b_real : Tendsto (ν j T F Q.b j ℝ) Q.U atTop :=
   tendsto_natCast_atTop_atTop.comp Q.tendsto_b
 theorem b_pos_real j : T 0 ℝ < Q.b j := Nat.cast_pos.mpr <| Q.b_pos j
-theorem thermal_bt (κ : ℝ) j : Q.b j * cap κ F Q.b j = κ :=
+theorem thermal_bt (κ : ℝ) j : Q.b j * J C κ F Q.b j = κ :=
   mul_div_cancel₀ _ V Q.b_pos_real j ne'
 end Zoom
 

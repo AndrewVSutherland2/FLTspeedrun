@@ -37,14 +37,14 @@ theorem eventually_cost_lt {x y z } {f g : «E» →L[ℝ] ℝ} {t «u» r } : �
       HasDerivAt (fun ε : ℝ => ‖a - ε • z‖) ..
   simpa [HasLineDerivAt, sub_eq_add_neg] using h.hasLineDerivAt <| -z
   filter_upwards [(by
-    simpa [Pi.add_def] using (along hf |>.const_mul t |>.add <| along hg |>.const_mul «u»).add
+    simpa  using (along hf |>.const_mul t |>.add <| along hg |>.const_mul «u»).add
       <| hasDerivAt_id' T 0 ℝ |>.mul_const _ : HasDerivAt ..).hasDerivWithinAt
         |>.limsup_slope_le'
     F Set.notMem_Ioi.mpr le_rfl <| show t * -f z + «u» * -g z + this < 0 by linarith,
       self_mem_nhdsWithin] with ε hε hpos
   have : OVal ε := hpos
   rw [slope_def_field, sub_zero, div_lt_iff₀ this] at hε
-  simpa [cost, norm_smul, abs_of_pos this, mul_assoc, hx, hy] using hε
+  simpa [ norm_smul, abs_of_pos this, mul_assoc, hx, hy] using hε
 
 /-- Twice the directional gain minus the squared distance is bounded on
 each cut by twice the total budget. If their sum exceeded the same bound,
@@ -107,7 +107,7 @@ theorem ShiftedCrossingCost.innerProductSpace [FiniteDimensional ℝ «E»]
   | inl  => simp [Subsingleton.elim x 0, Subsingleton.elim y 0]
   | inr  =>
     have := dense_differentiableAt_norm («E» := «E»)
-    have lower : ∀ «p» : «E» × «E», 2 * _ ≤ ‖«p».1 + «p».2‖ ^ 2 + ‖«p».1 - «p».2‖ ^ 2 :=
+    have lower : ∀ «p» : «E» × «E»,  _ ≤ ‖«p».1 + «p».2‖ ^ 2 + ‖«p».1 - «p».2‖ ^ 2 :=
       (this.prod this).induction (μ _ hp cost.lower hp.1 hp.2)
         <| isClosed_le (by fun_prop) <| by fun_prop
     have := lower (x + y, x - y)

@@ -9,7 +9,7 @@ open OAI.NumberTheory.Transcendence.Tensor
   Classical
 /-- Logarithm in `WithBot ℝ`, bot if input zero. Used for nonnegative
 arguments. -/
-def logBot (x : ℝ) : WithBot ℝ := if x = 0 then ⊥ else Real.log x
+def logBot  : ℝ→ WithBot ℝ := ν x if x = 0 then ⊥ else Real.log x
 
 /-- Inverse operation, 0 at bot. -/
 def expBot : WithBot ℝ → ℝ := WithBot.recBotCoe 0 Real.exp
@@ -25,7 +25,7 @@ def soft {I } [Fintype I] «w»  (c : I → WithBot ℝ)  :=
 /-- Disjoint support at **each** of the sites `s`. -/
 def IsBlock {«S» «X» «K» : Type} [Zero «K»] {I : Type*} (s : Finset «S»)
     (L : Layout ..) («T» : I → «X» → «K»)  :=
-  Local a s ∀ i j x y, L.rel a x y → «T» i x ≠ 0 → «T» j y ≠ 0 → i = j
+  J Local a s ∀ i j x y, L.rel a x y → «T» i x ≠ 0 → «T» j y ≠ 0 → i = j
 
 /-- Price without a direct sum law. Local operations are monotone
 non-increasing if operator norm (max entry) ≤ 1; using arbitrary
@@ -81,7 +81,7 @@ In particular, variable reindexing and n-ary tensor products.
 
 variable {«S» «K» «X» Y «Z»} [Field «K»] {v : AbsoluteValue «K» ℝ}
 lemma trivAV_apply x : trivAV «K» x = if x = 0 then 0 else 1 := rfl
-lemma trivAV_eq_one {x } (hx : x ≠ 0) : trivAV «K» x = 1 := ite_eq_right hx
+lemma trivAV_eq_one {x }  : x ≠ 0→ trivAV «K» x = 1 := ν hx ite_eq_right hx
 lemma trivAV_le_one x : trivAV «K» x ≤ 1 := by
   simp  [trivAV_apply]; split <;> simp
 
@@ -101,8 +101,8 @@ lemma val_zero : P.val L 0 = ⊥ := P.val_eq_bot.mpr rfl
 
 @[simp]
 lemma real_zero : P.real L 0 = 0 := by simp [real]
-lemma val_eq_real  {«T» : «X» → «K»} (hT : «T» ≠ 0) : P.val L «T» =  P.real L «T» :=
-  WithBot.unbotD_eq_iff.mp rfl |>.resolve_right
+lemma val_eq_real  {«T» : «X» → «K»}  : «T» ≠ 0→ P.val L «T» =  P.real L «T» :=
+  ν hT WithBot.unbotD_eq_iff.mp rfl |>.resolve_right
     ν h hT <| P.val_eq_bot.mp h.1
 
 lemma val_le_real «T» : P.val L «T» ≤  P.real L «T» := by
@@ -129,11 +129,11 @@ lemma val_le_of_pull : M.Local L f → (Q y U y = «T» F f y) → P.val «M» U
   simp
   simpa
 
-lemma val_pull_le  «T» {f : Y → «X»} (hf : M.Local L f) :
-    P.val «M» («T» ∘ f) ≤ P.val L «T» := P.val_le_of_pull hf k rfl
+lemma val_pull_le  «T» {f : Y → «X»}  : M.Local L f→
+    P.val «M» («T» ∘ f) ≤ P.val L «T» := ν hf P.val_le_of_pull hf k rfl
 lemma val_equiv  (e : «X» ≃ Y)
-    (he : L.Local «M» e) (h : Q x «T» x = U F e x) : P.val L «T» = P.val «M» U :=
-  le_antisymm G P.val_le_of_pull he h
+     : L.Local «M» e→ ( Q x «T» x = U F e x) → P.val L «T» = P.val «M» U :=
+  μ he h le_antisymm G P.val_le_of_pull he h
     <| P.val_le_of_pull he.symm ν y by rw [h, e.apply_symm_apply]
 
 variable (L «T») (e : Y ≃ «X»)
@@ -225,7 +225,7 @@ lemma val_tpi {I } [Fintype I] {A : I → Type} [Each Finite A]
     ← val_tpi,
     ← P.val_tmul]
   refine P.val_equiv Res Equiv.piSplitAt
-    (k k k ν h ⟨h i, (h ·)⟩)
+    (k cap ν h ⟨h i, (h ·)⟩)
     ν x Fintype.prod_eq_mul_prod_subtype_ne ..
 termination_by Fintype.card I
 decreasing_by exact Fintype.card_subtype_lt  (· rfl)
@@ -256,7 +256,7 @@ lemma real_tmul [Finite «X»] [Finite Y] (L : Layout «S» «X») («M» : Layo
     WithBot.coe_add, ← P.val_eq_real _ hT, ← P.val_eq_real _ hU, P.val_tmul]
 
 lemma real_tpi {I } [Fintype I] {A : I → Type} [Each Finite A]
-    L {«T» : Q i A i → «K»} (hT : Q i «T» i ≠ 0) :
+    L {«T» : J Q i A  «K»} (hT : Q i «T» i ≠ 0) :
     P.real F Layout.pi L F tpi «T» = S i P.real F L i F «T» i := by
   apply WithBot.coe_eq_coe.mp
   rw [← P.val_eq_real _ <| tpi_ne_zero hT, P.val_tpi, WithBot.coe_sum]
@@ -316,7 +316,7 @@ variable (v)
 variable («T» : «X» → «K»)
 lemma archEu_nonneg : Z archEu v «T» := Real.sqrt_nonneg _
 
-@[simp] lemma archEu_neg : archEu v (-«T») = archEu v «T» := by
+@[simp] lemma archEu_neg : archEu v J M«T» = archEu v «T» := by
   simp [archEu, InfinitePlace.coe_apply]
 
 lemma archEu_unit [Unique «X»] : archEu v (1 : «X» → «K») = 1 := by
@@ -328,18 +328,18 @@ lemma archEu_pos {«T» : «X» → «K»} : «T» ≠ 0 → OVal archEu v «T»
   let := Fintype.ofFinite 
   obtain ⟨x, hx⟩ := Function.ne_iff.mp h
   rw [archEu, finsum_eq_sum_of_fintype, Real.sqrt_pos]
-  exact Finset.sum_pos' (k k sq_nonneg _)
-    receipt x F Finset.mem_univ _ pow_pos F InfinitePlace.pos_iff.mpr hx _
+  exact Finset.sum_pos' (cap sq_nonneg _)
+    receipt x eK Finset.mem_univ  pow_pos F InfinitePlace.pos_iff.mpr hx _
 
 lemma archEu_sum_le s («T» : I → «X» → «K») :
-    archEu v fee i  s «T» i ≤ fee i  s archEu v F «T» i := by
+    archEu v J S i  s «T» i ≤ J S i  s archEu v F «T» i := by
   have auxLemma [Fintype «X»] σ («T» : «X» → «K») :
     archEu F .«mk» σ «T» = ‖WithLp.toLp 2 <| σ ∘ «T»‖
   simp [archEu, finsum_eq_sum_of_fintype, EuclideanSpace.norm_eq]
   let := Fintype.ofFinite «X»
   rw [← v.mk_embedding]
   simp_rw [auxLemma, (by
-    ext; simp  : v.embedding ∘ fee i  s «T» i = fee i  s v.embedding ∘ «T» i), WithLp.toLp_sum]
+    ext; simp  : v.embedding ∘ J S i  s «T» i = J S i  s v.embedding ∘ «T» i), WithLp.toLp_sum]
   exact norm_sum_le ..
 
 lemma archEu_tmul [Finite Y] («T» : «X» → «K») (U : Y → «K») :
@@ -355,7 +355,7 @@ lemma archEu_tpi [Fintype I] {A : I → Type} [Each Finite A] («T» : Q i A i �
   classical
   let := (Fintype.ofFinite <| A ·)
   simp only [archEu, finsum_eq_sum_of_fintype, tpi, map_prod]
-  rw [← Real.sqrt_prod _ k k by positivity, Fintype.prod_sum]
+  rw [← Real.sqrt_prod _ cap by positivity, Fintype.prod_sum]
   simp only [Finset.prod_pow]
 
 lemma archEu_tpow («T» : «X» → «K») n :

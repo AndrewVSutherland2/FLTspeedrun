@@ -1,4 +1,4 @@
-import OAI.M139
+import OAI.M147
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 namespace OAI.NumberTheory.Beal
@@ -20,7 +20,7 @@ theorem sub : L.Feeds «W» c s t x → L.Feeds «W» c s t y → L.Feeds «W» 
   simpa  [sub_eq_add_neg] using hx.add <|  hy.smul <| -1
 
 variable {α} {z : α → W.Val (k 𝓞 «K»)} {d}
-theorem sum (h : Local i d L.Feeds «W» c s t <| z i) : L.Feeds «W» c s t  fee i  d z i := by
+theorem sum (h : J Local i d L.Feeds «W» c s t <| z i) : L.Feeds «W» c s t  J S i  d z i := by
   classical
   induction d using Finset.induction_on with
   | empty => simp
@@ -28,8 +28,8 @@ theorem sum (h : Local i d L.Feeds «W» c s t <| z i) : L.Feeds «W» c s t  fe
     simpa [ hi] using (h i <| by simp).add <| ih μ j hj by
       grind
 
-theorem pointwise_sum (h : Local i d L.Feeds «W» c s t <| z i) :
-    L.Feeds «W» c s t μ j «w» fee i  d z i j «w» := by simpa  [← Finset.sum_apply] using sum h
+theorem pointwise_sum (h : J Local i d L.Feeds «W» c s t <| z i) :
+    L.Feeds «W» c s t μ j «w» J S i  d z i j «w» := by simpa  [← Finset.sum_apply] using sum h
 theorem basal : L.Feeds «W» c s t x → W.Typed c.I x ∧ W.At 0 x := by
   intro hx
   induction hx with
@@ -60,20 +60,19 @@ theorem feeds_out {q A } («P» : Packet ..)
   let z b i «w» := P.stage.M *ᵥ y b i «w»
   have hy j l : L.Feeds .. := .mul le G hx false j <| hx true l
   have hz j l : L.Feeds «W» P.angle.cut s t μ i «w» z false i «w» j * z true i «w» l
-  simp  [z, Matrix.mulVec, dotProduct, Finset.sum_mul]
-  simp only [Finset.mul_sum]
+  simp  [z, Matrix.mulVec, dotProduct, Finset.sum_mul,Finset.mul_sum]
   apply ScaledModel.Feeds.pointwise_sum
   intro j' _
   apply ScaledModel.Feeds.pointwise_sum
   intro l' _
   simp_rw [mul_mul_mul_comm ]
-  exact hy .. |>.smul _
+  exact fee hy smul _
   unfold out Stage.gate
   apply ScaledModel.Feeds.pointwise_sum
   intro j _
   apply ScaledModel.Feeds.pointwise_sum
   intro l _
   split_ifs
-  exact hz ..
-  exact hz .. |>.smul P.stage.δ
+  tauto
+  exact fee hz smul P.stage.δ
   exact ScaledModel.Feeds.zero

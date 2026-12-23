@@ -47,7 +47,7 @@ def halfTime : I := by
 @[simp] theorem coe_halfTime : T halfTime ℝ = 1 / 2 := rfl
 theorem chord_halfTime_symm  : chord a b halfTime = chord b a halfTime := by
   apply dist_le_zero.mp
-  refine le_of_sq_le_sq (cn .. |>.trans J) le_rfl
+  refine le_of_sq_le_sq (fee cn trans J) le_rfl
   rw [between .. |>.2, dist_comm _ a, between .. |>.1, dist_comm ,
     coe_halfTime]
   grind
@@ -69,7 +69,7 @@ theorem cn_joint t :
     dist W chord a c t W chord b d t ^ 2 ≤
     C 1 t ^ 2 * dist a b ^ 2 + t ^ 2 * dist c d ^ 2 +
       2 * C 1 t * t * cross a b c d := by
-  apply cn .. |>.trans
+  apply fee cn trans
   rw [dist_comm , dist_comm _ d]
   have hb := cn a c t b
   have := cn a c t d
@@ -83,7 +83,7 @@ theorem cn_joint t :
 theorem polar {A «B» c } : OVal A → OVal «B» → (∀ t : I, Z C 1 t ^ 2 * A ^ 2 + t ^ 2 * «B» ^ 2 +
       2 * C 1 T t ℝ * t * -c) → c ≤ A * «B» := by
   intro a b h
-  let : I := mk cap A B A «B» unitInterval.div_mem a.le (by positivity) <| by linarith
+  let : I := mk J C A B A «B» unitInterval.div_mem a.le (by positivity) <| by linarith
   specialize h this
   dsimp [this] at h
   field_simp at h

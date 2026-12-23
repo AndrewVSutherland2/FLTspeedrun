@@ -1,4 +1,4 @@
-import OAI.M130
+import OAI.M128
 import OAI.NumberTheory.Beal.Profile.Saturation
 import OAI.NumberTheory.Beal.ScaledModel.Val
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -51,7 +51,7 @@ lemma tendsto_ν I «S» (hf : Integrable f logHaar) :
   unfold «ν» μShape
   let := Fintype.ofFinite S.D
   simp_rw [Measure.sum_fintype, integral_finsetSum_measure
-    k k hf.mono_measure <| Z.lab _ |>.bose.μ_le_logHaar _ _]
+    cap hf.mono_measure <| Z.lab _ |>.bose.μ_le_logHaar _ _]
   rw [mul_assoc, Nat.card_eq_fintype_card, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
   apply tendsto_finsetSum
   intro d _
@@ -96,7 +96,7 @@ lemma win_shift t :
   exact Probe.pack_congr <| .of_forall ν i raster_shift W radial «Z» hf i _
 
 lemma tap_le_win : Probe.tap F up a ≤ Z.win I «S» a f := win_const («Z» := «Z») ▸
-  win_mono_ae  F .const _ hf le_rfl (logHaar_ae_pos.mono μ _ hr hf.le hr)
+  win_mono_ae  eK .const  hf le_rfl (logHaar_ae_pos.mono μ _ hr hf.le hr)
 end
 
 lemma view_shift {c } (hf : Radial a f) t :
@@ -174,7 +174,7 @@ lemma win_pull_bilin_le (hf : Radial a f) (g : Shape.Bilin ..) (c : Q j S.X _) :
 lemma win_pull_scale (hf : Radial a f) {c d} : Z.Val c d → (Z.win I «S» a f).pull F up a
     (S.scale <| c ·) =
       Z.win I «S» a ν r max a <| f r - d / r := by
-  have auxLemma _ {«k» l }
+  have auxLemma  {«k» l }
     (hk : tail i Z.u Z «k» i) (hl : tail i Z.u Z l i)
     {d } (ht : Tendsto «k» Z.u <| 𝓝 d) (ht' : Tendsto l Z.u <| 𝓝 d) :
     Probe.pack Z.u (ν i frame «Z» i I «S» a <| bend a F «k» i f) ≤
@@ -198,7 +198,7 @@ lemma win_pull_scale (hf : Radial a f) {c d} : Z.Val c d → (Z.win I «S» a f)
   apply integral_le _ W cost_int _ h₁ this <| (by
     let := Fintype.ofFinite S.D
     rw [«ν», μShape, Measure.sum_fintype]
-    exact integrable_finsetSum_measure.mpr k k hg.mono_measure
+    exact integrable_finsetSum_measure.mpr cap hg.mono_measure
         <| Z.lab i |>.bose.μ_le_logHaar _ _: Integrable g _).const_mul _
   intro r hr
   unfold g bend
@@ -211,7 +211,7 @@ lemma win_pull_scale (hf : Radial a f) {c d} : Z.Val c d → (Z.win I «S» a f)
   exact max_le this <| div_le_div_of_nonneg_right F le_abs_self _ hr.le
   rw [indicator_of_notMem h, mul_zero, hfm r hr <| not_le.mp h,
     max_eq_left <| sub_le_self _ <| div_nonneg hk hr.le]
-  exact max_le F sub_nonpos.mpr Res le_max_left le_rfl
+  grind
   intro hc
   have hd : tail _ Z.u.toFilter Z d := Eventually.of_forall k hc.nonneg
   obtain ⟨x, hx, hc, ht⟩ := hc
@@ -223,8 +223,8 @@ lemma win_pull_scale (hf : Radial a f) {c d} : Z.Val c d → (Z.win I «S» a f)
   have  := hk.mono μ i hi mul_nonneg V Z.b_pos i le hi.nonneg
   rw [pull]
   apply Eq.trans _ <| le_antisymm
-    (auxLemma hf this hd ht tendsto_const_nhds)
-    <| auxLemma hf hd this tendsto_const_nhds ht
+    (auxLemma  this hd ht tendsto_const_nhds)
+    <| auxLemma  hd this tendsto_const_nhds ht
   apply Probe.pack_congr
   filter_upwards [hk, eventually_tensor.mp hc] with i hk hi
   unfold frame
@@ -258,7 +258,7 @@ attribute [local instance] Profiles.bose
 variable [Profiles]
   {«Z»}
 /-- Joint price convexity through pointwise profile interpolation. -/
-lemma interp_view {c m t}: Radial a f → Radial b g → Radial m h → t ∈ Set.Icc 0 1 → (Q r OVal r →
+lemma interp_view {c m t}: Radial a f → Radial b g → Radial m h → t ∈ Set.Icc 0 1 → (J OVal r 
     h r ≤ C 1 t * f r + t * g r) → (tail j Z.U V A j Typed c.I <| x j) → Read.Interp t
     (Z.view c «S» a f |>.read x : Read Z.series A)
       (Z.view c «S» b g |>.read x) (Z.view c «S» m h |>.read x) := by
@@ -293,10 +293,10 @@ lemma has_bilin (ha : Z a) {x y } : W.Has (Z.win I «S» «u» f) x → W.Has (Z
   by
   intro hx hy
   let A j := Env.atom I w S.X Z.R j K prod Env.atom «J» p T.X Z.R j
-  have h₁ : tail j Z.U (A j).Typed .. := Eventually.of_forall k k k ν h h.1 le_rfl
-  have h₂ : tail j Z.U (A j).Typed .. := Eventually.of_forall k k k ν h h.2 le_rfl
+  have h₁ : tail j Z.U (A j).Typed .. := Eventually.of_forall k cap ν h h.1 le_rfl
+  have h₂ : tail j Z.U (A j).Typed .. := Eventually.of_forall k cap ν h h.2 le_rfl
   have h₃ : tail j Z.U V A j Typed D.I ν «w» β.f «w».1 «w».2 :=
-    Eventually.of_forall k k k ν h by dsimp ; rw [h.1 hI, h.2 hJ]
+    Eventually.of_forall k cap ν h by dsimp ; rw [h.1 hI, h.2 hJ]
   have ht : W.Assigns A μ j ω (x .., y ..) :=
     World.assigns_prod.mpr ⟨assign «Z» hf F ha.trans hu hx, assign «Z» hg F ha.trans hv hy⟩
   have := Read.le_iff.mp (by
@@ -320,7 +320,7 @@ lemma has_view_bilin_mixed {x y}: W.Has (Z.win I «S» «u» f) x → W.Has (Z.w
   rw [win_shift  hf] at hx
   rw [win_shift  hg] at hy
   rw [view_shift  hh]
-  apply has_bilin «Z» F hf.shift _ F hg.shift _ F hh.shift _ _ _ hI hJ w he.add .const _ β _ hx hy
+  apply has_bilin «Z» eK hf.shift eK hg.shift eK hh.shift  _ _ hI hJ w he.add .const _ β _ hx hy
   gcongr
   gcongr
   simp
@@ -352,12 +352,12 @@ theorem at_of_win (hl : tail i Z.u (Q x l i x ∈ V Z.lab i O) ∧
       obtain ⟨n, hn, rfl⟩ := hq
       exact_mod_cast one_lt_pow₀ v.resPrime.prop.one_lt hn.ne') hs
     have : Read.pack Z.u (ν i (Read.tap .. :
-      Read V Z.lab i series k Env.atom I «F»)) = Read.tap F up t _ := P Read.pack_tap k k id
+      Read V Z.lab i series k Env.atom I «F»)) = Read.tap F up t _ := P Read.pack_tap cap id
     rw [read_win «Z» <| Eventually.of_forall k Env.typed_atom, ← this, Read.le_iff_ub_zero, ← (by
       rw [Asymptotic.pack_const, Asymptotic.mk_eq_const.mpr <| by
       simpa using tendsto_const_nhds.div_atTop Z.tendsto_b (a := A).const_mul _ |>.mul_const _,
         map_zero,map_zero]: Asymptotic.pack Z.u _ (ν i Asymptotic.const _ <|
-            (ν i C F Nat.card «F» 1 * cap A F Z.b i * max 0 t) i) = 0)]
+            (ν i C F Nat.card «F» 1 * J C A F Z.b i * max 0 t) i) = 0)]
     apply Read.ub_pack
     filter_upwards [hl] with i hi
     apply bound hi (hq.imp μ _ hn hn.2) w hs.dilate Z.b_pos i <| div_pos hA <| Z.b_pos i

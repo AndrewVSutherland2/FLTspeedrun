@@ -1,8 +1,8 @@
 import OAI.M150
 import OAI.M169
-import OAI.M182
-import OAI.M257
-import OAI.M262
+import OAI.M171
+import OAI.M185
+import OAI.M224
 import OAI.NumberTheory.Beal.Calibration.Calibrate
 import OAI.NumberTheory.Beal.Degree.Penalty
 import OAI.NumberTheory.Beal.SpectralBound.Markers
@@ -25,7 +25,7 @@ theorem slot_request {L : ScaledModel v S.κ} {«W» x r } (hr0 : OVal r)
     World.sees_sup] at hx
   obtain ⟨⟨-,hn⟩,hc,-⟩ := hx
   refine receipt _ (Eval.feeds_scaled hn j J τ) J
-  simpa [mul_left_comm] using mul_le_mul_of_nonneg_left F hr.top _ hr0.le
+  simpa [mul_left_comm] using mul_le_mul_of_nonneg_left eK hr.top  hr0.le
   simp only [map_sum, State.scale_ask, Test.read_sum, World.sees_finset_sup,
     State.sees_ask, Finset.mem_univ, forall_true_left] at hc
   exact hc.2 j |>.2 _ |>.2
@@ -65,14 +65,14 @@ theorem record [Nonempty A] «P» (hz : Prepared z) (hr : Ready z «S» m H)
         div_le_one
       hr.top_pos |>.mpr hl⟩ ht.pure S.marks) hr.denom_pos.le
   near v hv := by
-    apply P.W_transfer v S.κ_pos |>.le G .div_const F .cost _ _ <| .const _
+    apply P.W_transfer v S.κ_pos |>.le G .div_const eK .cost  _ <| .const _
     exact (near_lab · hz hv hr)
   far v hv := by
-    apply P.W_transfer v S.κ_pos |>.le G .div_const F .cost _ _ <| .const _
+    apply P.W_transfer v S.κ_pos |>.le G .div_const eK .cost  _ <| .const _
     exact (far_lab · hv hr)
   exchange v hv := by
-    apply P.W_transfer v S.κ_pos |>.le G .add G .sub G .add G .div_const F .cost _ _ G .div_const
-        F .cost _ _ F .const _ F .const _ <| .add G .div_const F .cost _ _ <| .div_const F .cost _ _
+    apply P.W_transfer v S.κ_pos |>.le G .add G .sub G .add G .div_const eK .cost  _ G .div_const
+        eK .cost _ eK .const eK .const  <| .add G .div_const eK .cost  _ <| .div_const eK .cost  _
     exact (exchange_lab · hz hv hr)
 
 theorem source «P» (s : Input «K») : NeutralSubstitution.Rule «P» s → Source s P.C := by
@@ -89,11 +89,11 @@ theorem inequality : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossing �
   by
   intro hc «K» _ _ _ _ s
   have := bose
-  have : UnivBose := LocalModel.BoseImpl.universality
+  have  := LocalModel.BoseImpl.universality
   have := profiles
   have := Degree.penaltyTheory
   obtain ⟨«P»⟩ := WindowPrice.from_inputs F Gauss.existence hc «K»
-  have := Jets.jets «K»
+  have := Jets.jets 
   exact SpectralBound.bound PrimeEstimate.result W SpectralBound.source «P» s W
       NeutralSubstitution.rule PrimeEstimate.result «P» s <| by
         have  := Degree.segreTheory
@@ -101,8 +101,8 @@ theorem inequality : OAI.NumberTheory.Transcendence.Tensor.Diagonal.NoCrossing �
             Segre.saturated «P» Res sweepUpper
           (by
             intro q hq A _ _ «S» U t «T» m «M» H ht hU hH hM hm
-            apply «P».C_transfer.le G .add G .const_mul 2 G .sub G .div_const F .cost _ _ F .const
-                _ F
-                .const _ <| .add G .sub G .div_const F .cost _ _ F .const _ <| .div_const F .cost _
+            apply «P».C_transfer.le G .add G .const_mul 2 G .sub G .div_const eK .cost _ eK .const
+                eK
+                .const  <| .add G .sub G .div_const eK .cost _ eK .const  <| .div_const eK .cost 
                     _
             exact (polar_lab s · «S» U t «T» m «M» H ht hU hH hM hm)) <| taper ..

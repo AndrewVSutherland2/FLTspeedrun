@@ -1,5 +1,5 @@
-import OAI.M269
-import OAI.M275
+import OAI.M235
+import OAI.M241
 import OAI.NumberTheory.Beal.Bose.Gauss
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
@@ -38,7 +38,7 @@ include hs
 lemma ice_net v (hh : OVal h) δ :
     Tracks (ν «T» P.frozen h δ 0 true «Z» «T» - P.frozen h δ 0 false «Z» «T»)
       <| P.cost F Z.coldLab v δ := by
-  rw [P P P.frozen_eq _ hs v, P P P.frozen_eq _ hs v]
+  rw [P P P.frozen_eq _ hs , P P P.frozen_eq _ hs ]
   exact net «P» e F Z.coldLab v S.arena rfl (ν «k» S.generic_lab _)
     _ ⟨1, one_pos, k one_mul _ |>.symm⟩ hh δ
 
@@ -58,7 +58,7 @@ lemma ice v δ β :
     Tracks (ν «T» P.frozen 1 δ β true «Z» «T» - bench «Z» «P» v «T»)
       <| P.cost F Z.coldLab v δ - P.correction v 0 β := by
   intro ε hε
-  rw [P P P.frozen_eq _ hs v]
+  rw [P P P.frozen_eq _ hs ]
   filter_upwards [P.near_bid e v 0 one_pos δ β hε] with «T» ht
   exact ht true F Z.coldLab v _
     ⟨1, one_pos, k one_mul _ |>.symm⟩ S.arena rfl ν «k» S.generic_lab _
@@ -79,8 +79,8 @@ lemma melt v₀ v hk δ {ε } : OVal ε → tail «T» atTop ∀ z : Z.Z v κ,
         <| UnivBose.μ_eq hs F Z.t_pos «k» G div_pos hk F Z.b_pos_real «k»
           G Z.cold v₀ «k» G Z.pr z «k» F V Z.coldLab v₀ lab «k» F X Z.thermalLab hk z lab «k» rfl
               rfl
-  rw [← (by simp [Mux.correction, Mux.dues, Win.slope] : P.correction v κ 0 = P.dues κ v), this]
-  exact ht true G Z.thermalLab hk z (ν «k» Z.b «k»)
+  exact (by simp [Mux.correction, Mux.dues, Win.slope] : P.correction v κ 0 = P.dues κ v)▸ this▸ ht
+      true G Z.thermalLab hk z (ν «k» Z.b «k»)
     ⟨1, one_pos, k V one_mul _ symm⟩ S.arena rfl (ν «k» S.generic_lab G Z.pr z «k»)
 
 lemma dominance v₀ (hd : Q i V P.win i d = 1)
@@ -89,9 +89,9 @@ lemma dominance v₀ (hd : Q i V P.win i d = 1)
   have : Tracks .. :=
     μ _ hε melt «Z» «P» hs v₀ v hk δ hε |>.mono μ _ h h z
   rw [show P.dues .. = 0 by simp [Mux.dues, hd], sub_zero] at this
-  exact this.le (ice₀ «Z» «P» hs v₀ δ) ν «T» sub_le_sub ((monotone_mk ν j hs.dominated _ _ G div_pos
+  exact this.le (ice₀ «Z» «P» hs v₀ δ) ν «T» sub_le_sub (monotone_mk ν j hs.dominated _ _ G div_pos
       hk w
-                   Nat.cast_pos.mpr «Z».b_pos j _)) le_rfl
+                   Nat.cast_pos.mpr «Z».b_pos j _) le_rfl
 
 variable [Degree.PenaltyTheory]
 theorem sheet v₀ {«V» } (hc : P.Covered «V») hk :

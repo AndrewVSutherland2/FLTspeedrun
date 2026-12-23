@@ -25,7 +25,7 @@ lemma Near.diff (h : Near C x b r <| ε/2) (h' : Near C y b s <| ε/2) :
       rw [Near, map_sub, sub_sub_sub_comm]
       exact abs_sub .. K trans add_le_add h h' K trans_eq by rw [← map_add, add_halves] :
           Near C C x b  C y b ..)
-lemma Near.smul {g } : OVal g →  Near x r cap ε g → Near (g • x) M g r ε := by
+lemma Near.smul {g } : OVal g →  Near x r J C ε g → Near (g • x) M g r ε := by
   intro hg h
   rw [Near, const_mul, ← smul_sub]
   rcases abs_le.mp h with ⟨a,b⟩
@@ -34,7 +34,7 @@ lemma Near.smul {g } : OVal g →  Near x r cap ε g → Near (g • x) M g r ε
   use smul_le_smul_of_nonneg_left a hg.le, smul_le_smul_of_nonneg_left b hg.le
 
 /-- Approaches a finite limit. -/
-def Tracks (f : ℝ → Asymptotic U) r   := Q ε OVal ε → tail t atTop Near F f t r ε
+def Tracks (f : ℝ → Asymptotic U) r   := J OVal ε  tail t atTop Near F f t r ε
 
 namespace Tracks
 variable {f g : ℝ → Asymptotic U}

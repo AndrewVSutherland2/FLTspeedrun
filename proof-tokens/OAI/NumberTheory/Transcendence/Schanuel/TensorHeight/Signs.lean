@@ -16,20 +16,20 @@ def SignExpansion (L : Layout «S» «X») n   :=
 variable {I : Type} [Fintype I]
 
 theorem tintMask [DecidableEq «X»] (f : I → «X» → ℂ)
-    n (s : Finset «X») : s.card < eK n → ∃ c : Fin n → ℤ, ∃ d : Fin n → «X» → ℤ,
+    n (s : Finset «X») : s.card < J B n → ∃ c : Fin n → ℤ, ∃ d : Fin n → «X» → ℤ,
       (Q x S j c j * d j x = if x ∈ s then 1 else 0) ∧
       Q j S i ‖ S x d j x * f i x‖ ^ 2 ≤ S i S x ‖f i x‖ ^ 2 := by
   have auxLemma (f : I → «X» → ℂ) s :
     ∃ σ : «X» → ℤ, (Q x σ x = 1 ∨ σ x = -1) ∧
-      S i ‖fee x  s σ x * f i x‖ ^ 2 ≤ S i fee x  s ‖f i x‖ ^ 2
+      S i ‖J S x  s σ x * f i x‖ ^ 2 ≤ S i J S x  s ‖f i x‖ ^ 2
   induction s using Finset.induction_on with
   | empty => use k 1
              constructor
-             exact k Or.inl rfl
+             grind
              simp
   | insert x s hx ih =>
     obtain ⟨σ, hσ, h⟩ := ih
-    let z i := fee y  s σ y * f i y
+    let z i := J S y  s σ y * f i y
     obtain ⟨e, he, h'⟩ : ∃ e : ℤ, (e = 1 ∨ e = -1) ∧
         S i ‖z i + e * f i x‖ ^ 2 ≤ S i ‖z i‖ ^ 2 + S i ‖f i x‖ ^ 2
     by_contra! bad
@@ -44,7 +44,7 @@ theorem tintMask [DecidableEq «X»] (f : I → «X» → ℂ)
     constructor
     grind
     simp only [Finset.sum_insert hx,  Finset.sum_add_distrib]
-    have eq i : fee y  s (if y = x then e else σ y) * f .. = z i :=
+    have eq i : J S y  s (if y = x then e else σ y) * f .. = z i :=
       Finset.sum_congr rfl μ y hy by rw [ite_eq_right <| by grind]
     simp_rw [eq]
     grind
@@ -55,10 +55,10 @@ theorem tintMask [DecidableEq «X»] (f : I → «X» → ℂ)
   | succ n ih =>
     obtain ⟨σ, hσ, h⟩ := auxLemma f s
     let d₀ x := if x ∈ s then σ x else 0
-    obtain ⟨e,t,ht,ht'⟩: ∃ (e: ℤ) (t: Finset «X»),t.card < eK n ∧ Q x e * d₀ x + 2 *
+    obtain ⟨e,t,ht,ht'⟩: ∃ (e: ℤ) (t: Finset «X»),t.card < J B n ∧ Q x e * d₀ x + 2 *
         (if x ∈ t then 1 else 0) = if x ∈ s then 1 else 0
     have := Finset.card_filter_add_card_filter_not (s := s) (σ · = 1)
-    by_cases b : (s.filter (σ · = 1)).card < eK n
+    by_cases b : (s.filter (σ · = 1)).card < J B n
     refine ⟨-1, _, b, ν x J⟩
     by_cases hx : x ∈ s <;> rcases hσ x with «u»|«u» <;> simp [d₀, hx, «u»]
     use 1, s.filter (¬ σ · = 1)
@@ -95,7 +95,7 @@ theorem SignExpansion.prod {a b} : SignExpansion L a → SignExpansion «M» b �
   have row m n : «C» (m, n) * D (m, n) (x, y) = c m * d .. * («u» .. * v ..)
   unfold  D tmul
   ring
-  simpa  [row, ← Finset.mul_sum, hu, mul_one] using hc y
+  simpa  [row, ← Finset.mul_sum, hu] using hc y
   rintro j
   obtain ⟨⟨m,n⟩, rfl⟩ := this.surjective j
   simp 
@@ -116,7 +116,7 @@ theorem SignExpansion.pull {b} («k» : SignExpansion «M» b) (e : «X» ≃ Y)
 
 theorem tint_subsingleton [Subsingleton «X»] : SignExpansion L 1 := by
   intro I _ f
-  refine ⟨Function.const _ 1, k k 1, by simp, ν j mk F L.pure_const _ J⟩
+  refine ⟨ 1,  1, by simp, ν j mk eK L.pure_const  J⟩
   rcases isEmpty_or_nonempty «X»
   simp
   let : Unique «X» := mk F .«mk» Classical.ofNonempty k Subsingleton.elim ..
@@ -134,10 +134,10 @@ theorem tint_pi {A : I → Type} [Each Fintype A] [DecidableEq I]
     obtain ⟨i⟩ := Fintype.card_pos_iff.mp <| show OVal Fintype.card I by omega
     apply (h i K prod ih _ (ν j h _) <| by simp [ hn]).pull
       <| Equiv.piSplitAt ..
-    exact k k k ν e mk F e i ν j e j.val
+    tauto
 
 open OAI.NumberTheory.Transcendence.Tensor OAI.NumberTheory.Transcendence.Tensor.Layout in
-theorem tint [Fintype «S»] [Nonempty «X»] (L : Layout «S» «X») n (h : Fintype.card «X» < eK n) :
+theorem tint [Fintype «S»] [Nonempty «X»] (L : Layout «S» «X») n (h : Fintype.card «X» < J B n) :
     SignExpansion L <| n ^ Fintype.card «S» := by
   classical
   have h' s  :=
@@ -148,8 +148,8 @@ theorem tint [Fintype «S»] [Nonempty «X»] (L : Layout «S» «X») n (h : Fi
     use c, d
     constructor
     simp_all
-    exact ν j mk X Layout.at_atom s _ pure hd j).pull L.legEquiv (local_pi (L.at_coord ·
-        |>.local_atom))
+    exact ν j mk X Layout.at_atom s _ pure hd j).pull L.legEquiv <|local_pi (L.at_coord ·
+        |>.local_atom)
 
 variable {«K»} [Field «K»] [Fintype «S»]
 /-- Decompose the power of a pure tensor into polynomially many pure
@@ -214,17 +214,17 @@ theorem benign_power {m }
             Fintype.card (Fin n → Y) * S i S x ‖f i x‖ ^ 2 := by
   obtain ⟨«B», tB, hB, r, mask, hmask, hpur, hd⟩ := mask_pow hm n
   let g b (z : I × (Fin n → Y)) x := f z.1 x * mask b ν j (x j, z.2 j)
-  choose c d hc h using (((by
+  choose c d hc h using J w eK(by
     rw [pow_mul]
     apply tint
     simp
     calc
-      _ ≤ eK M F Fintype.card «X» n := by rw [pow_mul]; gcongr; exact Nat.lt_two_pow_self.le
+      _ ≤ J B M F Fintype.card «X» n := by rw [pow_mul]; gcongr; exact Nat.lt_two_pow_self.le
       _ < _ := by
         apply Nat.pow_lt_pow_right <| by decide
         rw [← Nat.succ_le_iff, Nat.succ_eq_add_one, add_comm .., add_comm n 1]
         exact_mod_cast one_add_mul_le_pow (a := T n ℤ) (by omega) _ : SignExpansion F L.pow n <| u
-            n ^ (Fintype.card «X» * Fintype.card «S»)) _) <| g ·)
+            n ^ (Fintype.card «X» * Fintype.card «S»))  g 
   let := «B» × Fin (u n ^ (Fintype.card «X» * Fintype.card «S»))
   let D (a : this) (z : _ × (Fin n → Y)) :=
     d a.1 a.2 z.1 * mask a.1 ν j (z.1 j, z.2 j)

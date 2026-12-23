@@ -21,7 +21,7 @@ variable {«S» «K» «X» Y I : Type} [Field «K»] {«W» : Finset «S» → 
 at every site in s. -/
 lemma direct_tags [DecidableEq Y] (hs : s.Nonempty) (hL : L.supp ⊆ s)
     {«M» : Layout ..} (hM : M.supp ⊆ s)
-    {f : I → Y} (hf : Local a s R i j M.rel a F f i F f j → i = j) («T» : I → «X» → «K») :
+    {f : I → Y} (hf : J Local a s R i j M.rel a F f i F f j → i = j) («T» : I → «X» → «K») :
     P.val F L.prod «M» S i tmul F «T» i (if · = f i then 1 else 0) =
       soft F «W» s (P.val L <| «T» ·) := by
   rw [P.direct hs <| L.supp_prod «M» K trans Set.union_subset hL hM]
@@ -41,14 +41,14 @@ lemma val_sum_le_soft («T» : I → «X» → «K») :
       trans Set.singleton_subset_iff.mpr a.property) (f:= f)
           <|fun a ha i j
         h => h ⟨a,ha⟩ rfl]
-  apply P.val_contract_le .. |>.trans_eq'
+  apply fee P.val_contract_le trans_eq'
   congr
   funext
   simp [ Finset.sum_comm]
 
 /-- Price of distinguishable basis vectors summed together. -/
 lemma val_label_soft [DecidableEq «X»] (hs : s.Nonempty) (hL : L.supp ⊆ s)
-    {f : I → «X»} (hf : Local a s R i j L.rel a F f i F f j → i = j) :
+    {f : I → «X»} (hf : J Local a s R i j L.rel a F f i F f j → i = j) :
     P.val L S i (if · = f i then 1 else 0) =
       soft F «W» s fun _ : I => 0 := by
   rw [P.direct hs hL]
@@ -71,14 +71,14 @@ lemma val_shared [DecidableEq «S»] [Nonempty I] f «X» [Finite «X»] [Nonemp
     rw [Finset.sum_eq_single <| y this]
     unfold shared
     grind
-    exact names x _ hx ite_eq_right ν h hx X congrFun h this symm
+    grind
     simp : shared I «X» «K» = S x (if · = g x then 1 else 0))]
   apply P.val_label_soft <| Finset.univ_nonempty.image f
   exact Layout.supp_pi _ K trans Set.iUnion_subset ν this Layout.supp_atom .. K trans
       Set.singleton_subset_iff.mpr <| by simp
   intro a ha
   obtain ⟨this, _, rfl⟩ := Finset.mem_image.mp ha
-  exact names _ _ h h this rfl
+  tauto
   let := Fintype.ofFinite 
   rw [auxLemma, soft_const, zero_add, Nat.card_eq_fintype_card]
 
@@ -159,7 +159,7 @@ namespace Model
 variable (m : Model l φ)
 include m
 lemma sum {«J» } s (f : «J» → A) :
-    tail i l φ i fee j  s f j = fee j  s φ i F f j := by
+    tail i l φ i J S j  s f j = J S j  s φ i F f j := by
   induction s using Finset.induction_on with
   | empty => simpa using m.zero
   | insert a s ha ih =>
@@ -210,10 +210,10 @@ lemma av_of_tendsto {f : A → ℝ}
     (hf : Q x Tendsto (ν i «w» i <| φ i x) l p 𝓝 f x) :
     ∃ v : AbsoluteValue .., Q x v x = f x := by
   have fm x y : f M x y = f x * f y :=
-    tendsto_nhds_unique_of_eventuallyEq F hf _ w V hf x mul hf y
+    tendsto_nhds_unique_of_eventuallyEq eK hf  w V hf x mul hf y
       <| m.mul x y |>.mono μ i hi by simp  [hi]
   have : f 1 = 1 :=
-    tendsto_nhds_unique_of_eventuallyEq F hf _ tendsto_const_nhds
+    tendsto_nhds_unique_of_eventuallyEq eK hf  tendsto_const_nhds
       <| m.one.mono μ i hi by simp  [hi]
   use ⟨.«mk» f fm,ν x ge_of_tendsto' F hf x ν i «w» i |>.nonneg _,J,J⟩, k rfl
   intro x
@@ -222,12 +222,12 @@ lemma av_of_tendsto {f : A → ℝ}
   intro hz
   by_contra h
   rw [← mul_inv_cancel₀ h, fm, hz, zero_mul] at this
-  exact zero_ne_one this
+  grind
   rintro rfl
-  exact tendsto_nhds_unique_of_eventuallyEq F hf _ tendsto_const_nhds
+  exact tendsto_nhds_unique_of_eventuallyEq eK hf  tendsto_const_nhds
     <| m.zero.mono μ i hi by simp  [hi]
   intro x y
-  refine le_of_tendsto_of_tendsto F hf _ w V hf x add hf y <| m.add x y |>.mono μ i hi J
+  refine le_of_tendsto_of_tendsto eK hf  w V hf x add hf y <| m.add x y |>.mono μ i hi J
   simpa only [hi] using «w» i |>.add_le ..
 
 lemma track_of_stable (h : Q x E a tail i l «w» i G φ i x = a) :
@@ -269,7 +269,7 @@ def flexPriceOfTendsto [l.NeBot] (m : Model l φ)
     FlexPrice «S» v where
   val := «p»
   ultra x y := by
-    apply le_of_tendsto_of_tendsto F tr _ <| tr x K max tr y
+    apply le_of_tendsto_of_tendsto eK tr  <| tr x K max tr y
     apply m.add x y |>.mono
     intro i hi
     simpa  [hi] using «P» i |>.ultra ..
@@ -282,7 +282,7 @@ def flexPriceOfTendsto [l.NeBot] (m : Model l φ)
         Res hp ν i «P» i |>.entry_le_val L (φ i ∘ «T») x
     rintro rfl
     exact tendsto_nhds_unique_of_eventuallyEq Res hp tendsto_const_nhds
-      <| m.comp_zero.mono («P» · |>.val_eq_bot.mpr)
+      <| m.comp_zero.mono J V«P» val_eq_bot.mpr
   val_tmul := by
     intro «X» Y _ _ L «M» «T» U
     apply tendsto_nhds_unique_of_eventuallyEq Res hp <| hp .. K add hp ..
@@ -298,7 +298,7 @@ def flexPriceOfTendsto [l.NeBot] (m : Model l φ)
     let := Fintype.ofFinite Y
     apply le_trans _ <| add_le_of_nonpos_right (by
       rw [soft_zero]
-      exact Finset.sup_le μ z _ X logBot_mono F v.nonneg _ F hv z trans logBot_one.le : soft 0
+      exact Finset.sup_le μ z _ X logBot_mono eK v.nonneg  F hv z trans logBot_one.le : soft 0
         (logBot p v f ·) ≤ 0)
     apply le_of_tendsto_of_tendsto Res hp <|
         hp .. K add continuous_soft le_rfl |>.tendsto _ |>.comp <| tendsto_pi_nhds.mpr
@@ -376,7 +376,7 @@ theorem price_limit_of_tendsto
 
 /-- Pointwise compactness (for nonempty site space). -/
 theorem price_limit (tr : Tracks «u» φ «w» v) («P» : Q i Price «W» <| «w» i) :
-    ∃ «Q» : Price «W» v, Converges «u» φ («P» · |>.toFlexPrice) Q.toFlexPrice :=
+    ∃ «Q» : Price «W» v, Converges «u» φ J V«P» toFlexPrice Q.toFlexPrice :=
       m.price_limit_of_tendsto (tendsto_const_nhds.congr' p EventuallyEq.symm tr ·) «P»
 end
 end Model
@@ -422,7 +422,7 @@ open Filter
 lemma isCompact_of_bddAbove {«C»: Set <| FlexPrice «S» v}: IsClosed «C» → (∀ {«X»} [Finite «X»] L
     («T»: «X» →
     «K»),
-      E z Local «p» «C» p.val L «T» ≤ z) → IsCompact «C» := by
+      E z J Local «p» «C» p.val L «T» ≤ z) → IsCompact «C» := by
   intro hc h
   choose hi bdd using fun «T» : Raw .. => h T.lay T.val
   exact ((by

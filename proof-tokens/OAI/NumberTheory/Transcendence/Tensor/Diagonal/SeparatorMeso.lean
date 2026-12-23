@@ -22,7 +22,7 @@ structure Access («S» : Source σ) n (c : Codec α) x  where
   easy : c.Easy S.scale.mesoWidth S.inputs n x
 
 structure Amount («S» : Source σ) n (x : σ → ℕ)  where
-  bound : Q s x s ≤ eK n
+  bound : Q s x s ≤ J B n
   digits : NDigits S.scale.mesoWidth S.inputs n x
 
 variable {«S» : Source σ} {n m l : ℕ} {«P» : σ → Prop}
@@ -87,9 +87,9 @@ theorem ite [DecidablePred «P»] : Query «S» n «P» → Amount «S» m x →
   apply Digits.ite h g.digits.cast f.digits.cast |>.congr
   simp
 
-theorem scale (h : Amount «S» n x) {«k» } (hk : «k» ≤ eK m) :
+theorem scale (h : Amount «S» n x) {«k» } (hk : «k» ≤ J B m) :
     Amount «S» M B B m n  2 B B 0 n   M 3 B B m n  2 («k» * x ·) := by
-  have bd s : «k» * x s ≤ eK B m n
+  have bd s : «k» * x s ≤ J B B m n
   simpa  [pow_add] using Nat.mul_le_mul hk <| h.bound s
   use ν s bd s K trans Nat.pow_le_pow_right (by decide)
     <| le_trans (by omega) <| Nat.le_mul_of_pos_right _
@@ -100,7 +100,7 @@ variable (h : Amount «S» n x) (g : Amount «S» m y)
 include h g
 theorem add :
     Amount «S» M B u B n m   2 B B n m  2 ν s x s + y s := by
-  have bd s : x s + y s ≤ eK u B n m
+  have bd s : x s + y s ≤ J B u B n m
   rw [pow_succ, mul_two]
   exact Nat.add_le_add F (h.mono <| by omega).bound s <| (g.mono <| by omega).bound s
   use ν s bd s K trans Nat.pow_le_pow_right (by decide)
@@ -183,7 +183,7 @@ theorem sumTest {e } (h : Info «S» F K 14 F sumRow «M» e)
       imp depth.eq F up i
   have chosen': Query «S» F K 18 ν s Parent.depth V e s self = Parent.depth (e s |>.nbr
       (e s).self.2).1 + 1:=  this.mono (by simp ; diag_bound S.scale)
-          |>.congr  ν s ⟨(· _ rfl), names hc i hi hi ▸ hc⟩
+          |>.congr  ν s mk(· _ rfl) names hc i hi hi ▸ hc
   have := Diagonal.Test.all ν i depth.eq F up i |>.imp <| p.val.le V port_const i val
   exact V Diagonal.Test.all (ν i depth.le F up i) and w (hr.imp <| depth.eq F .tiny 0 |>.and
       F V p.easy.eq_const 0 mono G Nat.mul_le_mul_right _ p.len).and (hr.not.mono (by diag_bound
@@ -350,7 +350,7 @@ theorem meso s : Nonempty <| MesoScheme s := by
     u M (s.B <| 10^902) 4 ≤ s.mesoSize), _, this.mono <| by diag_bound s, J, J⟩
   exact (Codec.Easy.id <| alphabet ..).fst.apply _
   let src := input «M» t |>.env.src
-  have easy : input .. |>.env.Easy s.mesoWidth src G cost s 9 id := .id _
+  have easy : fee input env.Easy s.mesoWidth src G cost s 9 id := .id _
   have := (V Codec.fast_fin «M» prod this|>.mono (k' := cost s 9) <| by diag_bound
         s [(Nat.clog_le_iff_le_pow <| by decide).mpr <| show «M» ≤ localVal by omega]).len_le
   apply (test (⟨.«mk» this easy.self,ν i mk this easy.nbr i |>.fst,ν i ⟨Codec.len_port.le.trans

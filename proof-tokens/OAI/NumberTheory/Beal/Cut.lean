@@ -9,4 +9,4 @@ open Cone
   «J» : Sector
   le : «J» ≤ I
 
-@[simps] def Cut.full (I : Sector) : Cut := .«mk» I I le_rfl
+@[simps] def Cut.full  : Sector→ Cut := ν I .«mk» I I le_rfl

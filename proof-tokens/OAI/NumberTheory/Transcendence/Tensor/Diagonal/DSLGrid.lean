@@ -112,7 +112,7 @@ theorem disk hb : grid n m K Disk List.ofFn fun «k» : Fin b => (start hb «k»
   rw [Finset.sum_sub_distrib, Fin.sum_univ_succ,
     Fin.sum_univ_castSucc _, (by
     unfold A
-    rw [area_prefix _ F Nat.zero_le _ μ j _ by
+    rw [area_prefix _ eK Nat.zero_le  μ j _ by
       apply hu.zero _ <| P off <| by decide
       simp]
     simp : A _ 2 = 0)]
@@ -132,25 +132,25 @@ theorem terminal_iff hb (v : «V» n m) «k» :
     terminal b v = some «k» ↔ v = start hb «k» := by grind [terminal, start, Prod.ext]
 theorem panel (hb : b ≤ u m) : grid n m K Panel terminal b where
   preconn := by
-    have h i j : grid n m |>.Reach (00) (i,j)
+    have h i j : grid n m |>.Reach 00 (i,j)
     induction i using Fin.induction with
     | zero =>
       induction j using Fin.induction with
       | zero => rfl
       | succ j ih =>
         apply ih.trans
-        simpa using grid .. |>.reach_flip ((0,j.castSucc),1)
+        simpa using fee grid reach_flip ((0,j.castSucc),1)
     | succ i ih =>
       apply ih.trans
-      simpa using grid .. |>.reach_flip ((i.castSucc,j),2)
+      simpa using fee grid reach_flip ((i.castSucc,j),2)
     exact μ ij iq' h .. K symm.trans h ..
-  each «k» := by simp [terminal_iff hb]
+  each  := by simp [terminal_iff hb]
   stub := by
     rintro ⟨⟩ h
     simp [terminal] at h
-    simp [h.1]
+    simp_all
   disk_of r hr := by
-    simpa [funext ν «k» terminal_iff hb .. K mp hr «k»] using disk hb
+    simpa [ ν «k» terminal_iff hb .. K mp hr «k»] using disk hb
 
 /-! ### Installing a loom  -/
 
@@ -164,7 +164,7 @@ def name {«X» : Type} [Finite «X»]  :=
 /-- Carry column word on vertical edges, row word on horizontal edges. -/
 def label {v } (s : State L v) («p» : Port)  :=
   if «p» = 0 ∨ «p» = 2 then name s.val.2 else name s.val.1
-def rule (v : «V» n m) : LocalRule := ⟨State L v,
+def rule  : «V» n m→ LocalRule := ν v ⟨State L v,
     μ s «p» (label L s «p», label L s «p»),
     ν s if v = (0,0) then L.score s.val.2 else 1⟩
 
@@ -220,7 +220,7 @@ theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := 
       cases i using Fin.cases <;> rfl
       cases j using Fin.lastCases <;> simp <;> rfl
       cases i using Fin.lastCases <;> simp <;> rfl
-      cases j using Fin.cases <;> rfl : valid L <| run L a), true_and]
+      cases j using Fin.cases <;> rfl : valid L <| run L a)]
   change @ite ℤ (Q v Q «k» terminal b v = some «k» → L.bit _ = x «k»)
     F Classical.propDecidable _
     (∏ᶠ v , if v = (0,0) then L.score _ else 1) 0 = _
@@ -230,12 +230,12 @@ theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := 
   use ν h funext ν «k» L.bit_col .. K symm.trans h _ «k» rfl
   rintro rfl v «k» rfl; exact L.bit_col ..
 
-theorem small {«w» } (h : Nat.card L.Word ≤ eK «w») : slab L |>.Small M u n u m <| «w»+«w» where
+theorem small {«w» } (h : Nat.card L.Word ≤ J B «w») : slab L |>.Small M u n u m <| «w»+«w» where
   size := by
     change Nat.card Res «V» ≤ _
     simp
   small (v : «V» ..) := by
-    have hl (s : State ..) «p» : label .. < eK  B «w» «w»
+    have hl _ «p» : label .. < J B  B «w» «w»
     unfold label
     have lt x := Finite.equivFin _ x K isLt.trans_le h.trans <| Nat.pow_le_pow_right (by decide) <|
         Nat.le_add_right «w» «w»
@@ -245,8 +245,8 @@ theorem small {«w» } (h : Nat.card L.Word ≤ eK «w») : slab L |>.Small M u 
     rw [Nat.card_prod, pow_add]
     exact Nat.mul_le_mul h h
     intro s
-    change |if v = (00) then L.score s.val.2 else 1| ≤ 1
-    have := L.small s.val.2
+    change |if _ then L.score s.val.2 else 1| ≤ 1
+    have := L.small 
     grind
 end LoomGrid
 
@@ -262,7 +262,7 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
     {lab } (hl : V word F Fin b Easy «w» c.src «k» lab)
  : Digits «w» c.src «k» wt → (Q a V wt a natAbs ≤ 1) → b ≤ u m → «k» + B 2 b*«k» ≤ u m →
         ∃ L :
-        RealizationLoom lab wt m m, Nat.card L.Word ≤ eK  B G max 4 «w» 4
+        RealizationLoom lab wt m m, Nat.card L.Word ≤ J B  B G max 4 «w» 4
   intro hw hs hb hm
   let e := c.intoFin <| show c.len ≤ u m by have := h.len_le; omega
   let f := Fin.castLEEmb hb
@@ -288,8 +288,8 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
       names a b he c.inj <| funext ν i by rw [← input, he, input],
       names a _ _ receipt a rfl rfl,
       J,
-      k k rfl,
-      k k patch_apply ..⟩, by
+      cap rfl,
+      cap patch_apply ..⟩, by
         have h : Nat.card F Signed 0 ≤ 4
         apply Nat.card_le_card_of_injective _ V Codec.signed 0 inj |>.trans
         change Nat.card (Fin 2 → Bool) ≤ 4
@@ -312,8 +312,8 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
     rintro _ (⟨i,rfl⟩|⟨b,rfl⟩)
     use e i
     rintro _ ⟨a,rfl,ha⟩
-    exact input .. K symm.trans congrArg (·.2.1) ha
-    use 0, k k rfl) _ <| by
+    grind
+    use 0, cap rfl) _ <| by
     intro i
     use i
     rintro _ ⟨a,rfl,ha⟩
@@ -362,4 +362,4 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
         omega
       _ ≤ _ := by rw [pow_two]; exact Nat.mul_le_mul (by omega) <| by omega
   rw [show 4 = 2+2 from rfl, pow_add]
-  exact Nat.mul_le_mul this this
+  grind

@@ -32,7 +32,7 @@ lemma exists_place : ∃ v : PPlace «K» «p», v.val.abv = NumberField.place �
 def ofHom := exists_place «p» σ |>.choose
 @[simp] lemma abv_ofHom x : (ofHom «p» σ).val.abv x = ‖σ x‖ := by
   change _ = NumberField.place σ x
-  rw [ofHom, exists_place .. |>.choose_spec]
+  rw [ofHom, fee exists_place choose_spec]
 
 variable {«p»}
 lemma ofHom_eq_iff  v : ofHom «p» σ = v ↔ Q x ‖σ x‖ = v.val.abv x := by
@@ -93,7 +93,7 @@ lemma card_fiber «F» [NormedField «F»] [NormedAlgebra ℚ_[«p»] «F»]
     _ = ∏ σ : «K» →+* «F», ‖σ x‖ := by
       rw [← Fintype.prod_subtype_mul_prod_subtype (ofHom «p» · = v)]
       have h1 (σ : {σ : «K» →+* «F» // ofHom «p» σ = v})  :=
-        ofHom_eq_iff .. |>.mp σ.property x
+        fee ofHom_eq_iff mp σ.property x
       have h2 (σ : {σ : «K» →+* «F» // ¬ofHom «p» σ = v}) : ‖σ.val x‖ = 1
       rw [← abv_ofHom «p»]
       grind [FinPlace.abv_of_span_eq_pow_ne]
@@ -120,4 +120,4 @@ theorem has_embedding : ∃ σ : «K» →+* PadicAlgCl «p», ofHom «p» σ = 
 def embedding  := v.has_embedding.choose
 
 @[simp] lemma norm_embedding x : ‖v.embedding x‖ = v.val.abv x :=
-  ofHom_eq_iff .. |>.mp v.has_embedding.choose_spec x
+  fee ofHom_eq_iff mp v.has_embedding.choose_spec x

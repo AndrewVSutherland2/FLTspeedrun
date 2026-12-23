@@ -1,4 +1,4 @@
-import OAI.M186
+import OAI.M226
 import OAI.NumberTheory.Beal.ScaledModel
 -- Revised for ShortFLT9, adapted from OpenAI.
 namespace OAI.NumberTheory.Beal

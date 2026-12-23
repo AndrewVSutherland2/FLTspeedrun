@@ -41,14 +41,14 @@ theorem _root_.OAI.NumberTheory.Beal.ScaledModel.testPrice_at {v : FinPlace «K�
 namespace System
 variable («P» : System «K») {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»} {t : Test «K» A}
 theorem C_transfer : P.C.At P.v₀ 0 := P.C_transfer'.reindex Subtype.val k rfl
-theorem pf_pure (h : OVal κ) s : t.Pure → fee v  s v.place.weight * (P.C.cost t -
+theorem pf_pure (h : OVal κ) s : t.Pure → J S v  s v.place.weight * (P.C.cost t -
     X P.W v κ cost t) ≤ κ * t.fee :=
   by
   intro ht
   simpa [ht.discount] using P.pf h <| ht.covered s
 
 theorem pf_single v : OVal κ → t.Pure → P.C.cost t - X P.W v κ cost t ≤ κ *
-    cap t.fee v.place.weight :=
+    J C t.fee v.place.weight :=
   by
   intro h ht
   rw [← mul_div_assoc, le_div_iff₀' v.place.weight_pos]
@@ -153,7 +153,7 @@ theorem cost_le_of_ub {c }
         L.testPrice_le_of_ub <| h L
 
 theorem cost_zero : b.cost T 0 G Test «K» A = 0 := by
-  apply hb.eq F .cost _ <| .const 0
+  apply hb.eq eK .cost  <| .const 0
   intro L
   simp [← Asymptotic.const_inj («u» := L.U), L.const_testPrice]
 
@@ -178,8 +178,8 @@ theorem cost_interp {t₀ t₁ t : Test «K» A} {s } : s ∈ Set.Icc 0 1 → (�
 theorem cost_pi {ι } [Fintype ι] {«X» : ι → Type}
     [Each Finite «X»] [Each Nonempty «X»] {A : Each Env «X»} (t : Q i Test ..) :
     b.cost S i (t i).pull (show Env.pi A |>.«Local» .. from
-        k k k ν h h i) = S i b.cost F t i := by
-  apply hb.eq F .cost _ <| .sum Finset.univ μ i _ .cost _
+        k cap ν h h i) = S i b.cost F t i := by
+  apply hb.eq eK .cost  <| .sum Finset.univ μ i _ .cost _
   intro L
   rw [← Asymptotic.const_inj («u» := L.U)]
   simp_all [ L.const_testPrice, Test.read_pull, Read.cost_pi]
@@ -187,7 +187,7 @@ theorem cost_pi {ι } [Fintype ι] {«X» : ι → Type}
 variable {Y} [Finite Y] [Nonempty Y] {«E» : Env Y}
 theorem cost_iso {f } (hf : E.IsIso A f) t :
     b.cost F t.pull hf.local = b.cost t := by
-  apply hb.eq F .cost _ <| .cost t
+  apply hb.eq eK .cost  <| .cost t
   intro L
   rw [← Asymptotic.const_inj , L.const_testPrice, L.const_testPrice, Test.read_pull]
   exact Read.cost_comap (.of_forall k hf) _
@@ -210,8 +210,8 @@ namespace Mix
 omit [NumberField «K»]
 variable {a b}
 theorem sum {ι s } {x y z : ι → Test «K» A}
-    (h : Local i s Mix a b F x i F y i <| z i) :
-    Mix a b (fee i  s x i) fee i  s y i <| fee i  s z i := by
+    (h : J Local i s Mix a b F x i F y i <| z i) :
+    Mix a b (J S i  s x i) J S i  s y i <| J S i  s z i := by
   classical
   induction s using Finset.induction_on with
   | empty => exact .zero
@@ -266,10 +266,10 @@ theorem Test.read_scale_zero_of : (x.All ν «w» w.slope v κ = 0) →
   by
   induction x using Test.induct2 <;> simp_all
 
-theorem Test.Pure.read_scale_zero (hx : x.Pure) : Test.read L F x.scale 0 = ⊥ :=
-  Test.read_scale_zero_of L k k k ν h Win.slope_one (P hx _ h).1
+theorem Test.Pure.read_scale_zero  : x.Pure→ Test.read L F x.scale 0 = ⊥ :=
+  ν hx Test.read_scale_zero_of L k cap ν h Win.slope_one (P hx _ h).1
 theorem Test.read_scale_zero (L : ScaledModel v 0) [L.WindowLaws] (x : Test «K» A) :
-    Test.read L F x.scale 0 = ⊥ := Test.read_scale_zero_of L k k k k Win.slope_zero _
+    Test.read L F x.scale 0 = ⊥ := Test.read_scale_zero_of L cap cap Win.slope_zero _
 
 namespace System
 variable [Profiles] («P» : System «K»)
@@ -291,13 +291,13 @@ theorem recession {x y z : Test «K» A} : Test.Mix 1 1 x y z → X P.W v κ cos
     + P.C.cost y :=
   by
   intro h
-  obtain ⟨m, hm⟩ : ∃ m : Test .., Local t G Set.Ioc 0 1 ∃ r : Test .., r.Pure ∧
+  obtain ⟨m, hm⟩ : ∃ m : Test .., J Local t G Set.Ioc 0 1 ∃ r : Test .., r.Pure ∧
     (∀ L : ScaledModel v κ, Read.Interp t F x.read L F r.read L <| z.read L) ∧
     ∀ L : ScaledModel P.v₀ 0,
-      Read.Interp cap 1 2 F m.read L F (y.scale <| 2 * t⁻¹).read L <| r.read L
+      Read.Interp J C 1 2 F m.read L F (y.scale <| 2 * t⁻¹).read L <| r.read L
   induction h with
   | zero =>
-    use 0, k k ⟨0, by simp, k P Read.interp_refl,
+    use 0, cap ⟨0, by simp, k P Read.interp_refl,
       k P Read.interp_refl⟩
   | @run c a b  =>
     cases c with

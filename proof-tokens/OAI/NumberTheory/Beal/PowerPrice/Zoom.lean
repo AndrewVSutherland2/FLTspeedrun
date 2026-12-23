@@ -1,5 +1,5 @@
-import OAI.M171
-import OAI.M180
+import OAI.M176
+import OAI.M177
 import OAI.NumberTheory.Beal.Asymptotic
 import OAI.NumberTheory.Beal.Degree.PowerBody
 import OAI.NumberTheory.Transcendence.Arith.Place.Value
@@ -16,17 +16,17 @@ lemma absorb_tap [Finite «X»] L :
 variable [Each Fintype ι]
 lemma av_signal_lt («p» : PriceAt «B») (e : A →+* «B») z s
     {c } (hc : OVal c) (hz : Q i p.av G z s i < c) x : p.av (R.signal e z s x) < c := by
-  apply Finset.sum_induction _ (p.av · < c) k k μ h «k» p.ultra .. K trans_lt max_lt
+  apply Finset.sum_induction _ (p.av · < c) cap μ h «k» p.ultra .. K trans_lt max_lt
     h «k»
   rwa [map_zero]
-  intro i _
+  intro i 
   simp
-  refine lt_of_le_of_lt G mul_le_of_le_one_right F p.av.nonneg _ J <| hz i
+  refine lt_of_le_of_lt G mul_le_of_le_one_right eK p.av.nonneg  J <| hz i
   exact OAI.NumberTheory.Transcendence.Arith.abv_le_one_of_isIntegral p.ultra
-    <| R.integral .. |>.map e.toIntAlgHom
+    <| fee R.integral map e.toIntAlgHom
 
 variable [Finite «X»]
-def leg («p» : PriceAt «B») (e : A →+* «B») (z : Q s ι s → «B») s f   :=
+def leg («p» : PriceAt «B») (e : A →+* «B») (z : J Q s ι  «B») s f   :=
   Leg.series p.lab W R.signal e z s f
 
 variable [Fintype «S»]
@@ -66,10 +66,10 @@ lemma price_eq {f } (hf : Q s f s 0 = 0) :
     R.trial.price a «p» W extend «X» «w» f = R.charge «p» a.emb W vars «X» a «w» f := by
   change Body.cost .. = Body.cost ..
   congr 1
-  change Body.view .. + S s _ = _
+  change Body.view .. +  _ = _
   congr 1
   exact sum_congr rfl μ s _ congrArg (Leg.atSite · _) <| by
-    apply R.trial.gen_leg .. |>.unique
+    apply fee R.trial.gen_leg unique
     erw [funext ν «k» funext ν x R.trial_eval ..]
     exact P Leg.gen_series_card F hf s |>.rescale ν «k» av_mark ha «w» f s F hf s «k» |>.trans V
         p.lab.av_scl _ symm
@@ -110,7 +110,7 @@ end Finite
 lemma estimate {ι' : Type} [Fintype ι'] [Nonempty ι']
     {b κ q d c «p» a z z' «W» } {«M» c': ι' → ℝ}: OVal b → OVal κ → 𝔼 i,«M» i ≤ b * a → z ≤ z' +
         «W» *
-        C c «p» → z' ≤ 𝔼 i, B B M cap κ b B F «M» i d C F c' i «p» M q C c «p» → z ≤ 𝔼 i,
+        C c «p» → z' ≤ 𝔼 i, B B M J C κ b B F «M» i d C F c' i «p» M q C c «p» → z ≤ 𝔼 i,
             C F c' i c + κ/b
         * d + κ*a + B B 1 q  «W» * C c «p» :=
   by
@@ -125,7 +125,7 @@ lemma estimate {ι' : Type} [Fintype ι'] [Nonempty ι']
 lemma empirical [Costs] [Fintype «X»] [Nonempty «X»] (h : P.Valid)
     «V» «Q» α
     {ρ } (hR : R.RMS e ρ)
-    {m } (hm: Q s OVal m s) {κ b q }: OVal κ → OVal b → Z q → R.debit «P» «V» cap κ b G wt «Q» b 0 ≤
+    {m } (hm: Q s OVal m s) {κ b q }: OVal κ → OVal b → Z q → R.debit «P» «V» J C κ b G wt «Q» b 0 ≤
       𝔼 σ, (R.cold «P» G wt (shift «Q» κ α <| ρ σ) b - R.cold «P» G wt «Q» b)
       + κ/b * R.trial.dim + κ * S s m s / 2
       + (1 + q + ∑ v ∈ «V», v.place.weight) *
@@ -146,10 +146,10 @@ lemma empirical [Costs] [Fintype «X»] [Nonempty «X»] (h : P.Valid)
       apply P.mean .. K le_const P h.bdd _ this K sub P h.bdd _ this
       intro s
       rw [Pi.sub_apply, System.loss, System.loss, sub_sub_sub_comm]
-      exact sub_le_self _ p sub_nonneg.mpr R.price_le F P.generic_lab s (wt «Q» b)
-          (charges_zero m α b _) <| charges_mono m α hb <| by positivity : R.debit «P» «V» _
+      exact sub_le_self _ p sub_nonneg.mpr R.price_le F P.generic_lab s _
+          (charges_zero m α b _) <| charges_mono m α hb <| by positivity : R.debit 
  .. ≤
-        R.debit .. + _ * R.drop ..)
+        R.debit .. + _ )
     <| h.pf R.trial _ «V» this «M»
       _
       _
@@ -170,7 +170,7 @@ def frozen  := «mk» Z.U ν j V «R» F Z.b j cold «P» <| wt «Q» <| Z.b j
 lemma frozen_eq (h : P.Valid) v :
     frozen «Z» «R» «Q» =
       «mk» Z.U ν j V «R» F Z.b j bid P.arena F P.lab G Z.cold v j <| wt «Q» <| Z.b j :=
-  mk_eq.mpr <| Z.loss_cold h v («R» · |>.trial) ν n extend _ G wt «Q» n 0
+  mk_eq.mpr <| Z.loss_cold h v J V«R» trial ν n extend _ G wt «Q» n 0
 
 lemma frozen_scale (h : P.Valid) {g } : OVal g → frozen «Z» (ν n «R» n |>.scale g) (g • «Q»)
     = g • frozen «Z» «R» «Q» :=
@@ -178,7 +178,7 @@ lemma frozen_scale (h : P.Valid) {g } : OVal g → frozen «Z» (ν n «R» n |>
   intro hg
   rw [frozen, frozen, ← mk_const_mul]
   apply congrArg
-  funext j
+  funext 
   rw [← «R» _ |>.cold_scale h _ hg]
   apply congrArg
   exact mul_div_assoc ..
@@ -212,27 +212,25 @@ theorem pf [Costs] (h : P.Valid) {m } (hm : Q s OVal m s) (hp : Payable «Z» «
     (hX : Tendsto (ν n Real.log w Nat.card «X» n / n) atTop <| 𝓝 0)
     {ρ } (hR : Q n «R» n |>.RMS e ρ)
     «V» {κ } (hk : OVal κ) α
-    (g : Q v Z.Z .. → ℝ) (hb : Local v «V» Mean.Bdd <| g v)
-    (hg: Local v «V» Q z const Z.U G g v z ≤ frozen «Z» «R» «Q» - warm «Z» «R» «Q» z) (H:
+    (g : Q v Z.Z .. → ℝ) (hb : J Local v «V» Mean.Bdd <| g v)
+    (hg: J Local v «V» Q z const Z.U G g v z ≤ frozen «Z» «R» «Q» - warm «Z» «R» «Q» z) (H:
         («K» →+* ℂ) → ℝ)
     (hH : Q σ frozen «Z» «R» (shift «Q» κ α <| ρ σ) - frozen «Z» «R» «Q» ≤ const Z.U F H σ) :
     ∑ v ∈ «V», v.place.weight * Z.mean v κ F g v ≤
       𝔼 σ, H σ + κ * S s m s * rate α := by
-  have auxLemma' _ κ :
+  have auxLemma'  κ :
     («mk» Z.U ν j κ/Z.b j * («R» <| Z.b j).trial.dim) = 0
   rw [mk_eq_zero]
   have h := hX.comp Z.tendsto_b K const_mul κ * B 1 F Fintype.card «S»
   rw [mul_zero] at h
-  apply h.congr
-  intro
-  rw [Rig.trial_dim]
+  simp_rw [Rig.trial_dim]
   grind
-  have auxLemma {a c κ «W» x y } (h : ∀ q : ℝ, Z q → a ≤ c + κ*x + B B 1 q  «W» * M cap κ B 1 q y) :
+  have auxLemma {a c κ «W» x y } (h : ∀ q : ℝ, Z q → a ≤ c + κ*x + B B 1 q  «W» * M J C κ B 1 q y) :
     a ≤ c + κ*B x y
   apply ge_of_tendsto (by
     simpa using V tendsto_const_nhds.div_atTop W tendsto_atTop_add_const_left atTop _ tendsto_id
         mul_const y |>.const_mul «W» |>.const_add _: Tendsto (ν q c + κ*B x y + «W» *
-        M cap κ B 1 q y) ..)
+        M J C κ B 1 q y) ..)
   filter_upwards [eventually_ge_atTop 0] with q hq
   apply h q hq |>.trans_eq
   field_simp; ring
@@ -246,7 +244,7 @@ theorem pf [Costs] (h : P.Valid) {m } (hm : Q s OVal m s) (hp : Payable «Z» «
   intro q hq
   apply const_le («u» := Z.U).mp
   have : const Z.U (∑ v ∈ «V», v.place.weight * Z.mean v κ F g v) ≤
-    «mk» Z.U ν j V «R» F Z.b j debit «P» «V» cap κ  F Z.b j G wt «Q» F Z.b j 0
+    «mk» Z.U ν j V «R» F Z.b j debit «P» «V» J C κ  F Z.b j G wt «Q» F Z.b j 0
   unfold Rig.debit
   rw [map_sum, mk_sum]
   apply sum_le_sum
@@ -262,7 +260,7 @@ theorem pf [Costs] (h : P.Valid) {m } (hm : Q s OVal m s) (hp : Payable «Z» «
   apply this.trans
   apply (monotone_mk ν j «R» _ |>.empirical h «V» «Q» α F hR _ hm hk w Nat.cast_pos.mpr Z.b_pos j
       hq).trans
-  rw [mk_add, mk_add, mk_add, auxLemma' hX, add_zero, map_add, map_add]
+  rw [mk_add, mk_add, mk_add, auxLemma' , add_zero, map_add, map_add]
   apply add_le_add
   apply add_le_add
   apply arch_expect

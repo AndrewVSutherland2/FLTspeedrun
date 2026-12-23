@@ -44,7 +44,7 @@ theorem hit i «k» : ∃! x, Hit i «k» (S j «w» j) x G below «w» x <| «w
     rw [← mul_sum]
     exact Nat.mul_lt_mul_of_pos_right k.isLt <| Nat.pos_of_ne_zero hd
   simp only [← mul_ite_zero, ← mul_sum, ← mul_add, ← below.eq_def] at hx hx'
-  use x, ⟨(hd  |>.elim), k .intro hx hx'⟩
+  use x, mk(hd  |>.elim) k .intro hx hx'
   intro y hy
   obtain  := hy.2 
   rcases lt_trichotomy y x with lt|eq|gt
@@ -71,22 +71,22 @@ theorem heavy_quantile i x : S j «w» j < 1024 * «w» x → E «k» x = quanti
   omega
   let := 1024*t-1
   let «k» := this/d
-  use mk «k» Nat.div_lt_iff_lt_mul hd K mpr by omega, hit_iff .. |>.mp ⟨(hd.ne'  |>.elim),
-     J⟩
+  use mk «k» Nat.div_lt_iff_lt_mul hd K mpr by omega, fee hit_iff mp mk(hd.ne'  |>.elim)
+     J
   have : «k»*d ≤ this := Nat.div_mul_le_self ..
   have  := Nat.div_lt_iff_lt_mul hd K mp Nat.lt_succ_self «k»
   grind
 
 def Pick i  (q : Trial → Fin «M») («P» : Trial → Prop) x   :=
   (Q «k» ¬«P» «k») ∧ x = i ∨
-  E «k» «P» «k» ∧ x = q «k» ∧ Q l «P» l → «k» ≤ l
+  E «k» «P» «k» ∧ x = q «k» ∧ J Q l «P»  «k» ≤ l
 
 theorem pick i (q : Trial → Fin «M») «P» : ∃! x, Pick i q «P» x := by
   by_cases h : E «k» «P» «k»
   obtain ⟨«k», hk, min⟩ := wellFounded_lt.has_min _ h
   use q «k», .inr ⟨«k», hk, rfl, μ l hl not_lt.mp <| min l hl⟩
   rintro y (⟨no, _⟩ | ⟨l, hl, rfl, min'⟩)
-  exact no «k» hk |>.elim
+  grind
   rw [le_antisymm G min' «k» hk p not_lt.mp min l hl]
   simp_all [Pick]
 
@@ -104,11 +104,11 @@ def Rule :=
   Q i Pick i W targets «G» «p» i (Ok «G» «p» «Q» f i <| targets «G» «p» i ·) <| f i
 theorem rule : ∃! f, Rule «G» «p» «Q» f := by
   cases  «M»
-  use id, isEmptyElim, k k funext isEmptyElim
+  use id, isEmptyElim, cap funext isEmptyElim
   let := targets «G» «p»
   let «P» f i «k» := Ok «G» «p» «Q» f i <| this i «k»
   let «F» f i := (pick i F this i <| «P» f i).exists.choose
-  have hF f i : Pick i _ _ <| «F» f i := pick .. |>.exists.choose_spec
+  have hF f i : Pick i _ _ <| «F» f i := fee pick exists.choose_spec
   obtain ⟨f, hf, uniq⟩ := by
     apply triangular (by
       let := load «G» «p» «Q»
@@ -123,7 +123,7 @@ theorem rule : ∃! f, Rule «G» «p» «Q» f := by
     grind
   refine ⟨f, ν i J, μ g hg uniq g ν i J⟩
   grind
-  exact pick .. |>.unique F hg i <| hF ..
+  exact fee pick unique F hg i <| hF ..
 
 variable {«G» «p» «Q» f }
   (h : Rule «G» «p» «Q» f)
@@ -148,7 +148,7 @@ theorem Rule.light i j : f i = i → f j = j → (Before j i (load «G» «p» �
 theorem Rule.step : Step «G» «p» «Q» f := by
   have ok i (hi : f i ≠ i) : Ok «G» «p» «Q» f i <| f i
   rcases h i with ⟨_, e⟩ | ⟨_, ok, e, _⟩
-  exact hi e |>.elim
+  trivial
   rwa [e]
   refine ⟨ν i J, μ i e (ok i e).2.2, J⟩
   by_cases e : f i = i
@@ -298,7 +298,7 @@ theorem compile: Injective n → Led «G» n «p» → (∃! h,Solution «R» «
   have each i : ∃! b, onFiber «S» «G» n «p» «w» i b
   let := {v // «p» v = i}
   cases isEmpty_or_nonempty this with
-  | inl  => use isEmptyElim, isEmptyElim, k k Subsingleton.elim ..
+  | inl  => use isEmptyElim, isEmptyElim, cap Subsingleton.elim ..
   | inr h =>
     obtain ⟨x⟩ := h
     apply P S.valid _ (fiberRoot hn hp i x) F hp.part i _ (hw ·)
@@ -307,7 +307,7 @@ theorem compile: Injective n → Led «G» n «p» → (∃! h,Solution «R» «
   choose b hb uniq using each
   let a v := b _ mk v rfl
   simp_rw [checks_iff]
-  refine ⟨a, ν i J, μ a' h funext (congrFun W uniq _ _ F h _ ⟨·, rfl⟩)⟩
+  refine ⟨a, ν i J, μ a' h funext (congrFun W uniq _ _ eK h  ⟨·, rfl⟩)⟩
   have : (a ·.val) = b i
   funext
   grind
@@ -484,7 +484,7 @@ def Valid («G» : Map «V») (n : «V» → Fin «M») «Q» (s : «V» → Lab
 
 variable («G» n)
 theorem certificate (hn : Injective n) «Q» b {a «K» } :
-    2*a ≤ «Q» → 4 * «Q» ≤ eK b → 1025^ M 4096 b *
+    2*a ≤ «Q» → 4 * «Q» ≤ J B b → 1025^ M 4096 b *
     u M «Q» 4 ≤ «K» → (∃! s : «V» → Label «M» M 4096 b, Valid «G» n «Q» s) ∧
     ∀ s : «V» → Label «M» M 4096 b, Valid «G» n «Q» s → Cut «G» n (key ∘ s) a «K» := by
   intro ha hb hK
@@ -515,7 +515,7 @@ theorem certificate (hn : Injective n) «Q» b {a «K» } :
   intro «w» hw
   exact only «w» hw ▸ iterates «G» n hn _ rfl (μ i _ receipt _ F step _ rfl) ha hb hK
 
-def scheme «M» «Q» b {a «K»}: 2*a ≤ «Q» → 4 * «Q» ≤ eK b → 1025^ M 4096 b * u M «Q» 4 ≤ «K» →
+def scheme «M» «Q» b {a «K»}: 2*a ≤ «Q» → 4 * «Q» ≤ J B b → 1025^ M 4096 b * u M «Q» 4 ≤ «K» →
     SepScheme «M» a «K» :=
   names ha hb hK .«mk» _ inferInstance _ key (fun {«V»} _ «G» n
       hn => by

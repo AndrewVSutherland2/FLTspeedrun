@@ -1,5 +1,5 @@
-import OAI.M232
-import OAI.M233
+import OAI.M199
+import OAI.M200
 -- From OAI/NumberTheory/Transcendence/Schanuel/TensorHeight/Expansion.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 -- From OAI/NumberTheory/Transcendence/Schanuel/TensorHeight/Defect.lean:
@@ -30,21 +30,21 @@ def AtMost («p» : Price «K» «S») x b   := x ≠ 0 → «p» x ≤ b
 
 variable {«p» : Price «K» «S»} {x b b'}
   {I} [Finite I] {L : Layout «S» «X»} {g : I → «S»}
-lemma AtMost.mono (h : AtMost «p» x b) (le : b ≤ b') : AtMost «p» x b' := ν hx h hx |>.trans le
+lemma AtMost.mono  : AtMost «p» x b→ b ≤ b'→ AtMost «p» x b' := μ h le ν hx h hx |>.trans le
 
 lemma AtMost.prod {x : Y → Obj ..} {b : Y → ℝ} (h : Q i AtMost «p» F x i <| b i) :
-    AtMost «p» (∏ i, x i) <| S i b i := ν hn p.prod_le .. K trans Finset.sum_le_sum μ i hi h i <|
+    AtMost «p» (∏ i, x i)  S i b i := ν hn p.prod_le .. K trans Finset.sum_le_sum μ i hi h i <|
         Finset.prod_ne_zero_iff.mp hn i hi
 
 lemma AtMost.pi {n v } {b : Fin n → ℝ}
     (h : Q i AtMost «p» X Raw.of L F v i obj <| b i) :
-    AtMost «p» X Raw.of F L.pow n F tpi v obj <| S i b i := by
+    AtMost «p» X Raw.of F L.pow n F tpi v obj  S i b i := by
   change AtMost «p» (Raw.pi ν i Raw.of ..).obj _
   simp_all [ prod]
 
 lemma AtMost.sum (hg : L.supp ⊆ Set.range g)
     {v : Y → «X» → «K»} (h : Q i AtMost «p» X Raw.of L F v i obj b) :
-    AtMost «p» (Raw.of L <| S i v i).obj <| b + p.width g * bits Y := by
+    AtMost «p» (Raw.of L  S i v i).obj <| b + p.width g * bits Y := by
   intro hn
   obtain ⟨i, hi⟩ : E i (Raw.of ..).obj ≠ 0 := by
     by_contra! he
@@ -130,7 +130,7 @@ structure PriceDefect («p» : Price «K» «S») where
       f («P» : WeightedPrices «K» «T» I) (scale err : I → ℝ) :
     (Q i Z scale i) →
     (Q i P.slope i = scale i * slope) →
-    (Q i Local x tests P.price i G Obj.map f x ≤ scale i * «p» x + err i) →
+    (Q i J Local x tests P.price i G Obj.map f x ≤ scale i * «p» x + err i) →
     PowerBound «P» G Obj.map f tile (-1)
       ν i scale i * C F «p» tile 20 + 2 * err i
 variable [Finite «S»] {«p» : Price «K» «S»} {L : Layout «S» «X»} {v : «X» → «K»}
@@ -145,7 +145,7 @@ lemma discount_binary (hn : X Raw.of L v obj ≠ 0)
     Nonempty <| PriceDefect «p» := by
   choose «w» j eq h using split
   let : Obj «K» «S» := (Raw.label «K» id <| Fin 2).obj
-  refine .intro ⟨_,hn,insert this <| Finset.univ.image fun a: LocalIndex «K» × Bool => X Raw.of L G
+  refine  ⟨_,hn,insert this <| Finset.univ.image fun a: LocalIndex «K» × Bool => X Raw.of L G
       «w» a.1 a.2 obj,_,hr,J⟩
   intro «T» I f «P» scale err nn sl low
   refine PowerBound.binary hv (by simp: V L.map f supp ⊆ Set.range f) hu ν t ⟨_,_,eq t,ν i ⟨h ..
@@ -155,7 +155,7 @@ lemma discount_binary (hn : X Raw.of L v obj ≠ 0)
   let := X Raw.of L G «w» t i obj
   change Obj.map f this ≠ 0 at live
   apply (low «k» this p Finset.mem_insert_of_mem Finset.mem_image.mpr
-    receipt (t,i) F Finset.mem_univ _ rfl).trans
+    receipt (t,i) eK Finset.mem_univ  rfl).trans
   rw [sl]
   linarith  [ mul_le_mul_of_nonneg_left (h .. |>.2 (by
     intro e
@@ -164,7 +164,7 @@ lemma discount_binary (hn : X Raw.of L v obj ≠ 0)
 
 omit [NumberField «K»] [Places «K»] in
 lemma cost_other e (h : AtMost «p» X Raw.of L C v e obj <| «p» X Raw.of L v obj) :
-    «p» X Raw.of L e obj ≤ «p» X Raw.of L v obj + p.width id := by
+    «p» X Raw.of L e obj ≤ «p» X Raw.of L v obj + p.width id := 
   calc
     _ = «p» (Raw.of L <| v + -C v e).obj := by simp
     _ ≤ _ := by
@@ -177,20 +177,20 @@ lemma cost_other e (h : AtMost «p» X Raw.of L C v e obj <| «p» X Raw.of L v 
     exact Layout.res_mul _ <| L.pure_const _ : Obj.Res this _) |>.trans J) _
       by_cases n : this = 0
       rw [n, p.zero]; exact p.nonneg _
-      exact h n
+      tauto
 open Filter
 
 /-- Height obstruction on a finite site set. -/
 def FiniteObstruction «K» «S» [Field «K»] [NumberField «K»] [Places «K»] («p» : Price «K» «S»)  :=
   ∀ {«X»} [Fintype «X»] L (v : «X» → «K»),
     v ≠ 0 → IntegralEntries v →
-    Q a tax a < 0 → Q δ OVal δ →
+    Q a tax a < 0 → J OVal δ 
       ¬ ∃ᶠ n : ℕ in atTop, Q t E e LocalBound t e M n F a t ∧
         AtMost «p» X Raw.of F L.pow n C G tpow v n e obj
           M n C F «p» X Raw.of L v obj δ
 
 lemma eventually_large {c } (hc : OVal c) (a : ℝ) : ∀ᶠ n : ℕ in atTop, a ≤ n * c := by
-  filter_upwards [w tendsto_natCast_atTop_atTop.eventually eventually_ge_atTop cap a c] with _ hn
+  filter_upwards [w tendsto_natCast_atTop_atTop.eventually eventually_ge_atTop J C a c] with _ hn
   exact div_le_iff₀ hc |>.mp hn
 
 /-- If a discount tile is impossible, the height obstruction holds. -/
@@ -200,9 +200,9 @@ theorem fence_of_no_discount (ng : PriceDefect «p» → False) : FiniteObstruct
   obtain ⟨b, hb⟩ := hv.fits
   obtain ⟨m, hm⟩ := (Set.finite_range ν t b - a t).bddAbove
   obtain ⟨«C», hc⟩ := exists_nat_gt <| max m 0
-  use «C», le_max_right .. |>.trans_lt hc, ν t by
+  use «C», fee le_max_right trans_lt hc, ν t by
     apply hb t |>.mono
-    linarith  [hm mk t rfl, le_max_left .. |>.trans hc.le]
+    linarith  [hm mk t rfl, fee le_max_left trans hc.le]
   have hr  := div_pos F half_pos hd hc
   obtain ⟨«M», hM⟩ := (eventually_large hr <| 20 + 2 * p.width id).exists
   obtain ⟨n, choose, taxroom, room⟩ := (fail.and_eventually

@@ -1,4 +1,4 @@
-import OAI.M26
+import OAI.M25
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Map
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -22,7 +22,7 @@ def env {α } (c : Codec α)  :=
 
 variable {σ α} {c : Codec α} {«w» «k»} {«S» : Signals σ} {z}
 @[simp] theorem len_port : port.len = 2 := by
-  change Nat.card F Fin _ = _
+  change Nat.card eK Fin  = _
   norm_num
 
 theorem fast_port : port.Fast «w» 3 := by

@@ -54,8 +54,7 @@ lemma expect_comp i (f : («E» →+* A) → ℝ) :
           AlgHom.card]: _
               = Module.finrank ..)
   apply mul_left_cancel₀ <| show (Fintype.card <| «F» →+* A : ℝ) ≠ 0  by positivity
-  rw [Fintype.card_mul_expect, ← Fintype.sum_fiberwise' ]
-  simp  [ fibers]
+  simp [Fintype.card_mul_expect, ← Fintype.sum_fiberwise' , fibers]
   rw [← Finset.mul_sum, ← Fintype.card_mul_expect, NumberField.Embeddings.card,
     NumberField.Embeddings.card,
     ← Module.finrank_mul_finrank ℚ «E» «F», Nat.cast_mul,

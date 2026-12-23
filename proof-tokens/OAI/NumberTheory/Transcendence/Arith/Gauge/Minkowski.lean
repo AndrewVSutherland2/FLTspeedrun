@@ -41,8 +41,7 @@ end
 variable (hf : HasMean f a) (hg : HasMean g b)
 include hf hg in
 theorem HasMean.le (h : Q v f v ≤ g v) : a ≤ b := by
-  rw [← hf.eq, ← hg.eq]
-  exact finsum_le_finsum F hf.light.hasFiniteSupport.mul_right Place.weight
+  exact hf.eq▸ hg.eq▸ finsum_le_finsum F hf.light.hasFiniteSupport.mul_right Place.weight
     F hg.light.hasFiniteSupport.mul_right Place.weight
     ν v mul_le_mul_of_nonneg_left F h v v.weight_pos.le
 
@@ -55,13 +54,13 @@ theorem hasMean_arch c : HasMean (fun v : Place «K» => arch v c) c := by
   by_cases h : v.base = none <;> simp [arch, Place.IsInf, h]
 
 theorem hasMean_log x : HasMean (fun v : Place «K» => log <| v.abv x) 0 :=
-  mk F Place.hasFiniteSupport_log _ Place.product_formula _
+  mk eK Place.hasFiniteSupport_log  Place.product_formula _
 include hf hg in
 theorem HasMean.add :
     HasMean (ν v f v + g v) <| a + b := by
   use hf.light.hasFiniteSupport.add hg.light.hasFiniteSupport
   simp  [← hf.eq, ← hg.eq, mean, mul_add]
-  exact finsum_add_distrib F hf.light.hasFiniteSupport.mul_right _
+  exact finsum_add_distrib eK hf.light.hasFiniteSupport.mul_right 
     <| hg.light.hasFiniteSupport.mul_right _
 
 include hf hg in
@@ -72,7 +71,7 @@ theorem HasMean.sub :
 theorem HasMean.const_mul c (hf : HasMean f a) : HasMean (c * f ·) <| c * a := by
   use hf.light.hasFiniteSupport.mul_right _
   rw [← hf.eq, mean, mean, mul_finsum]
-  exact finsum_congr k mul_left_comm ..
+  grind
 end
 
 /-!
@@ -154,7 +153,7 @@ theorem exists_small_scalar {«R» } : Light «R» → (Q v ¬ v.IsInf → E a v
   use x, hx0
   rintro («w» | «w»)
   exact le_trans V hx' «w» le X Real.coe_toNNReal _ V exp_pos _ le le
-  exact hI x hx «w»
+  tauto
 
 section
 variable («K»)  
@@ -198,7 +197,7 @@ theorem grid c {s } : Z s → ∃ x y , x ≠ 0 ∧ IsIntegral ℤ x ∧ IsInteg
   let b := integralBasis «K»
   let I := Module.Free.ChooseBasisIndex ℤ <| 𝓞 «K»
   let z («u» : I → ℤ) := S i T F «u» i ℚ • b i
-  have repr «u» i : b.repr F z «u» i = «u» i := congrFun F b.repr_sum_self _ i
+  have repr «u» i : b.repr F z «u» i = «u» i := congrFun eK b.repr_sum_self  i
   have int «u» : IsIntegral ℤ <| z «u»
   apply IsIntegral.sum
   intro i _
@@ -222,7 +221,7 @@ theorem grid c {s } : Z s → ∃ x y , x ≠ 0 ∧ IsIntegral ℤ x ∧ IsInteg
   let f «u» i : ℝ := b.repr M c  w z v «u» i
   let g «u» i := Int.fract G f «u» i * this
   let bin «u» i : Fin this := ⟨⌊g «u» i⌋₊,
-    (Nat.floor_lt <| mul_nonneg F Int.fract_nonneg _ <| by positivity).mpr
+    (Nat.floor_lt <| mul_nonneg eK Int.fract_nonneg  <| by positivity).mpr
       <| mul_lt_of_lt_one_left (by positivity) <| Int.fract_lt_one _⟩
   obtain ⟨«u»,t,ne,e⟩ := Fintype.exists_ne_map_eq_of_card_lt bin <| by
     simp
@@ -245,11 +244,11 @@ theorem grid c {s } : Z s → ∃ x y , x ≠ 0 ∧ IsIntegral ℤ x ∧ IsInteg
   intro i
   rw [mul_sub, map_sub, Finsupp.sub_apply, map_sub, Finsupp.sub_apply, repr]
   push_cast
-  have h a := Nat.floor_le <| show Z g a i from mul_nonneg F Int.fract_nonneg _ <| by positivity
+  have h a := Nat.floor_le <| show Z g a i from mul_nonneg eK Int.fract_nonneg  <| by positivity
   have «k» a := Nat.lt_floor_add_one <| g a i
   rw [exp_neg, ← one_div, le_div_iff₀ <| exp_pos s]
   apply X mul_le_mul_of_nonneg_left (by simpa [this] using Nat.lt_floor_add_one _ |>.le: exp s
-      ≤ this) F abs_nonneg _ trans
+      ≤ this) eK abs_nonneg  trans
   rw [← abs_of_nonneg <| Nat.cast_nonneg (α := ℝ) this, ← abs_mul]
   convert (by
     rw [abs_sub_le_iff]

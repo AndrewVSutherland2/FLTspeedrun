@@ -42,7 +42,7 @@ theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace «K») (h : P.Valid)
     {H } (hH : Q s OVal H s) (htop : Q n V «R» n top = H)
     {a m : «S» → ℝ} (ha : Q s OVal a s) (hm : Q s OVal m s) (hme : Q s H s * V I s mass / a s = m s)
     (hQ : R s i a s < «Q» s i) : Payable «Z» «R» «Q» m := by
-  have auxLemma' v (h ) (f : ℕ → «S» → ℕ → ℝ)
+  have auxLemma'  (h ) (f : ℕ → «S» → ℕ → ℝ)
     (hf : R n s f n s 0 = 0) :
     («mk» Z.U ν j P.coldPrice V «R» F Z.b j trial
       <| extend _ G wt «Q» F Z.b j p f Z.b j) =
@@ -74,8 +74,8 @@ theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace «K») (h : P.Valid)
           ν j P.coldPrice .. - P.coldPrice ..
         from rfl,
       mk_sub,
-      auxLemma' v h (k 0) k k rfl,
-      auxLemma' v h (charges m α · ε) k k charges_zero ..]
+      auxLemma'  h (k 0) k k rfl,
+      auxLemma'  h (charges m α · ε) cap charges_zero ..]
   let : Z.I → LocalModel P.B v.resPrime := Z.coldLab v |>.lab
   let z j := vars w «X» Z.b j P.arena <| wt «Q» <| Z.b j
   have hz j s i : V this j av W z j s i < exp (-_)
@@ -106,7 +106,7 @@ theorem payable [CharZero A] [IsAlgClosed A] (v : FinPlace «K») (h : P.Valid)
   apply Eq.trans_le _ p this.trans_eq congrArg (· + _) ..
   apply congrArg
   funext j
-  rw [«R» _ |>.restore _ _ _ s _ _ (k k rfl) F htop' j <| hf j]
+  rw [«R» _ |>.restore _ _ _ s _ _ (cap rfl) F htop' j <| hf j]
   rfl
   apply congrArg
   funext j

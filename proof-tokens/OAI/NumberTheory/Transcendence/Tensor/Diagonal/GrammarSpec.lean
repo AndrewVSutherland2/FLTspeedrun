@@ -50,7 +50,7 @@ def roots := m.map L.terminal K count some mk 0 L.pos
 
 /-- Multisets exposing the specified bits at terminals. -/
 def Exposes (x : Fin b → Bool) (m : Multiset L.R)  :=
-  Local r m Q i L.terminal r = some i → L.bit r = x i
+  J Local r m Q i L.terminal r = some i → L.bit r = x i
 
 /-- Validity of a configuration at inputs x. -/
 structure Valid x m  where
@@ -80,8 +80,8 @@ theorem Valid.nonempty : Multiset.tab f = m → Nonempty «V» := by
   intro hf
   have := h.roots
   rw [Knit.roots, ← hf, Multiset.map_tab, Multiset.count_tab] at this
-  obtain ⟨⟨v, _⟩⟩ := (Nat.card_pos_iff.mp <| Nat.one_pos.trans_eq this.symm).1
-  exact .intro v
+  obtain ⟨⟨⟩⟩ := (Nat.card_pos_iff.mp <| Nat.one_pos.trans_eq this.symm).1
+  tauto
 
 /-- Any configuration builds precisely one panel (given a tabulation). -/
 theorem Valid.sound {f } (hf : Multiset.tab f = m)
@@ -93,7 +93,7 @@ theorem Valid.sound {f } (hf : Multiset.tab f = m)
 theorem Valid.exists_match {f } : Multiset.tab f = m → ∃ «G» : Map «V», G.Match
     <| onPorts L.sock f :=
   by
-  intro hf
+  intro 
   subst m
   exact bal_tab.mp h.bal
 
@@ -122,7 +122,7 @@ theorem roots_eq_of_panel {f } {«G» : Map «V»} (hp : G.Panel <| L.terminal �
   rw [roots, Multiset.map_tab, Multiset.count_tab, Nat.card_eq_one_iff_unique]
   obtain ⟨v, hv, huniq⟩ := hp.each _
   use ⟨μ a b Subtype.ext <| huniq a a.2 |>.trans X huniq b b.2 symm⟩
-  exact .intro mk v hv
+  tauto
 
 theorem existsUnique_valid : Bal L.sock m → L.roots m ≤ 1 → m ≠ 0 → ∃! x, L.Valid x m := by
   intro hb hroot hne
@@ -223,8 +223,8 @@ end Slab
 namespace Grammar
 /-- Record and charge encodability. -/
 structure Tiny {b D } (L : Kit b D) width height  where
-  records : Nat.card L.R ≤ eK width
-  charge r d : |L.charge r d| ≤ eK height
+  records : Nat.card L.R ≤ J B width
+  charge r d : |L.charge r d| ≤ J B height
 
 /-- Result of compressing a library of slabs. -/
 structure Compression (s : Scale) z t {A : Type} {b : A → ℕ} («S» : Q a Slab _) where
@@ -239,7 +239,7 @@ structure Compression (s : Scale) z t {A : Type} {b : A → ℕ} («S» : Q a Sl
   near {I : Type} [Fintype I] (a : I → A)
       (h : S i b F a i ≤ s.N * s.B z) x j (hj : j ≤ 0) :
       Near (err <| s.N * s.B z * s.B 1)
-        (eK j * ∏ i, V «S» _ value F x i)
+        (J B j * ∏ i, V «S» _ value F x i)
         <| bundleValue (kit <| a ·) costGate x j
   bounds {I : Type} [Fintype I] (a : I → A)
       (h : S i b F a i ≤ s.N * s.B z) (x : Q i Fin F b _ → Bool) j (hj : j ≤ 0)

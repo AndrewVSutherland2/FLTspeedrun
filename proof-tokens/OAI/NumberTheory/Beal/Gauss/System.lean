@@ -72,7 +72,7 @@ structure Zoom («S» : System i) where
   «Z» : FinPlace «K» → ℝ → Type
   pr : ∀ {v κ}, «Z» .. → Q j S.Ω v <| κ / b j
   mean : R v κ Mean _
-  fatou {v κ} (f : Q j S.Ω v cap κ F b j → ℝ)
+  fatou {v κ} (f : Q j S.Ω v J C κ F b j → ℝ)
       (hb : Q j Mean.Bdd <| f j) (h0 : R j s Z f j s) {g : «Z» v κ → ℝ} : Mean.Bdd g →
           (Q z Q ε OVal ε → tail j U g z ≤ f j G pr z j + ε) → Q ε OVal ε →
           tail j U mean v κ g ≤ S.mean v _ F f j + ε

@@ -29,7 +29,7 @@ structure Placed («C» : Coeff Z.U P.R <| «X» «Z» b)  where
 lemma mod_eq {j «k»} (hk: «k» ∣ v.resPrime.val^b.n) {x y}:
     T v.resPrime.val F Z.R j ^b.n ∣ x-y → Red.mk «k» x
     = Red.mk «k» y:= by
-  intro h
+  intro 
   rw [← sub_eq_zero, ← map_sub, Red.mk_eq_zero]
   apply Nat.cast_dvd_cast hk |>.trans
   grind
@@ -56,8 +56,8 @@ structure PlacedGerm (φ : P.R →+* K G «X» «Z» b)  where
       <| Red.mk v.resPrime.val <| Z.sec b.n z j) ∧
       Q σ P.ev (0, σ) x = z ^ v.resPrime.val ^ M 2 b.n
 
-def evalHom (i : Slot v.resPrime «K») : P.R →+* K G «Q» «Z» b :=
-  sectionRed «Z» b dvd_rfl |>.comp <| P.ev i |>.codRestrict _ <| P.norm_ev_le_one i
+def evalHom  : Slot v.resPrime «K»→ P.R →+* K G «Q» «Z» b :=
+  ν i sectionRed «Z» b dvd_rfl |>.comp <| P.ev i |>.codRestrict _ <| P.norm_ev_le_one i
 
 lemma evalHom_def i x :
     evalHom «Z» b i x = L (Red.mk _ <| Z.sec b.n G P.ev i x ·) :=
@@ -167,7 +167,7 @@ lemma tracks_finset_sup {D } (s : Finset D) {«F» : D → Strip b → BProbe «
   classical
   induction s using Finset.induction_on with
   | empty =>
-    use ν hc BProbe.ceil_bot hc.nonneg, k sup_idem _ |>.symm, k k BProbe.cool_bot
+    use ν hc BProbe.ceil_bot hc.nonneg, k sup_idem _ |>.symm, cap BProbe.cool_bot
       _
     intro _ _ _ _ _ _ _ _ _; exact P Read.interp_refl
   | insert d s _ ih =>
@@ -202,7 +202,7 @@ lemma radial_strip (ha : OVal a) (g : Strip b) : Radial 0 (g <| ·/a) := by
   simpa  [div_eq_inv_mul] using g.win.toRadial.dilate <| inv_pos.mpr ha
 
 lemma energy_strip (ha : OVal a) {g : Strip b} {«E» E' }
-    (hg : g.Low «E») (h : a * «E» ≤ E') r : OVal r → r * C F g cap r a 0 ≤ E' := by
+    (hg : g.Low «E») (h : a * «E» ≤ E') r : OVal r → r * C F g J C r a 0 ≤ E' := by
   intro hr
   apply le_trans _ h
   simpa  [← mul_assoc, mul_div_cancel₀ _ ha.ne'] using
@@ -220,9 +220,9 @@ lemma tracks_win (ha : OVal a) {«F» : Strip b → BProbe ..}
     exact Z.win_le_tap G radial_strip ha g μ _ hr hc _ <| div_pos hr ha
   sup {f g «k»} hs := by
     apply BProbe.raw_injective
-    rw [BProbe.raw_sup, h, h, h, Z.win_sup G radial_strip ha f <| radial_strip ha g,
+    simp [BProbe.raw_sup, h, h, h, Z.win_sup G radial_strip ha f <| radial_strip ha g,
       show «k» = f ⊔ g from Strip.ext_pos hs]
-    rfl
+    
   cool {f g t} ht hc := by
     apply BProbe.raw_injective
     have ht' : 0  -t ≤ 0
@@ -258,7 +258,7 @@ lemma len_push I (g : Strip b) :
 /-- The descended height probe. -/
 def heights I (g : Strip b) : BProbe Z.series I Y := ⟨_,
     Probe.tap_le_push P.surj p Z.tap_le_win_zero radial_strip P.pos g,
-    _, P.len_push .. |>.le⟩
+    _, fee P.len_push le⟩
 
 lemma «cap» I g : X P.heights I g «cap» = Nat.card S.D * g.area := by
   apply BProbe.scale_inj 
@@ -333,7 +333,7 @@ lemma high: s ≤ b.shifts → Project «Z» b (κ * v.resPrime.val^s) .id
   by
   intro hs
   have : OVal κ * v.resPrime.val^s := mul_pos hκ <| pow_pos w one_pos.trans prime_one_lt _ _
-  use this, k Red.surj _, mk Shape.mul k k k map_mul F Red.mk _ ..
+  use this, k Red.surj _, mk Shape.mul k cap map_mul F Red.mk _ ..
   intro I g «W» x hx hk
   exact Z.view_full ▸ Z.has_view_scalar_kernel G radial_strip this g
     (energy_strip this (k g.low)
@@ -345,7 +345,7 @@ lemma deep : «k» ≤ b.n → Project «Z» b (κ / v.resPrime.val^ M 2 b.n) Re
       k V W.map F Red.mk v.resPrime.val toAddMonoidHom := by
   intro 
   have : OVal κ / v.resPrime.val^ M 2 b.n := div_pos hκ <| pow_pos w one_pos.trans prime_one_lt _ _
-  use this, k W.map_surj _ <| Red.surj _, mk Res W.mul_op k k k map_mul F W.map _ ..
+  use this, k W.map_surj _ <| Red.surj _, mk Res W.mul_op k cap map_mul F W.map _ ..
   intro I g Ω x hx hz
   exact Z.view_full ▸ Z.has_view_witt_kernel G radial_strip this g
     (energy_strip this (k g.low) <| by
@@ -384,7 +384,7 @@ lemma has_late (hs : s ≤ b.shifts) g {x} : Ω.Has (base «Z» hκ b I g).raw x
     <| show b.n ≤ u B M 2 b.n  s  by omega
   let := high «Z» hκ b hs
   refine this |>.has.mpr
-    receipt _ J funext k funext k W.late_trunc .. |>.symm
+    receipt _ J funext k funext k fee W.late_trunc symm
   rw [← Z.view_full]
   apply Z.has_view_ghost <| radial_strip this.pos g
   have := prime_pos v.resPrime
@@ -402,7 +402,7 @@ omit [Z.WindowLaws] in
 lemma small_int i (z : ℤ) : V Z.lab i av z < 1 ↔ T z F ZMod v.resPrime.val = 0 := by
   rw [← map_intCast Z.emb, Z.av_emb, ← v.norm_embedding, map_intCast,
     ← map_intCast <| algebraMap ℚ_[v.resPrime.val] <| PadicAlgCl v.resPrime.val, norm_algebraMap',
-    ← Real.one_rpow , Real.rpow_lt_rpow_iff F norm_nonneg _ zero_le_one <| Z.t_pos i,
+    ← Real.one_rpow , Real.rpow_lt_rpow_iff eK norm_nonneg  zero_le_one <| Z.t_pos i,
     Padic.norm_intCast_lt_one_iff, ZMod.intCast_zmod_eq_zero_iff_dvd]
 
 /-- Reading a period taps a literal digit. -/
@@ -485,7 +485,7 @@ lemma base_at (hg : g.Flat D t)
   have hm j z : f j z = z.val
   simpa using map_natCast F f j z.val
   simp only [hm] at hx
-  exact (deep_at «Z» hκ b hD hg _ F ht.map _ F ha.map _ le_rfl hx |>.map μ _ m T m F ZMod _).congr
+  exact (deep_at «Z» hκ b hD hg _ eK ht.map eK ha.map  le_rfl hx |>.map μ _ m T m eK ZMod ).congr
     <|  by simp
 end
 
@@ -564,7 +564,7 @@ lemma has_main_mul (hx : Ω.Has X L I g raw x) (y : Q j «X» ..) :
       * r G basis «K» «k») <| hb «k»).congr
     <| Eventually.of_forall ν j funext ν ω J
   rw [proj_mul_left, Finset.sum_apply, Finset.sum_apply]
-  exact Finset.sum_congr rfl k k mul_comm ..
+  exact Finset.sum_congr rfl cap mul_comm ..
 
 lemma stable_main (z : Q j «X» ..) : X L I g pull (.mulLeft <| z ·) ≤ L I g :=
    names _ _ hx BProbe.has_pull.mpr mk F hx.mono X L I g floor has_main_mul hx z

@@ -26,13 +26,13 @@ variable {A : Type*} [AddCommMonoid A] {«X» } («E» : ScoreSystem A «X»)
 /-- Spendable: some sum of translates, up to arbitrarily small
 error per term, dominates a score function. -/
 def ScoreApprox (f : «X» → ℝ)  :=
-  Q ε OVal ε →
+  J OVal ε 
     ∃ (I : Type) (_ : Fintype I) (_ : Nonempty I) (a : I → A), ∃ g ∈ E.score,
       Q x g x ≤ S i B F f G E.shift F a i x ε
 
 lemma score_approx {f} : f ∈ E.score → E.ScoreApprox f := by
   intro h ε he
-  use Unit, inferInstance, inferInstance, Function.const _ 0, f, h
+  use Unit, inferInstance, inferInstance,  0, f, h
   simp [E.base, he.le]
 
 lemma add {f g} : E.ScoreApprox f → E.ScoreApprox g → E.ScoreApprox B f g := by
@@ -41,26 +41,25 @@ lemma add {f g} : E.ScoreApprox f → E.ScoreApprox g → E.ScoreApprox B f g :=
   obtain ⟨«J»,_,_,b,«G»,hG,gG⟩ := hg _ <| half_pos he
   use I × «J», inferInstance, inferInstance, ν «p» a «p».1 + b «p».2,
       S j «F» ∘ E.shift F b j + S i «G» ∘
-    E.shift F a i, E.score.add_mem (E.score.sum_mem k k E.stable hF _)
-      <| E.score.sum_mem k k E.stable hG _
+    E.shift F a i, E.score.add_mem (E.score.sum_mem cap E.stable hF _)
+      <| E.score.sum_mem cap E.stable hG _
   intro
   simp
-  apply (add_le_add (Finset.sum_le_sum k k fF _) <| Finset.sum_le_sum k k gG _).trans
+  apply (add_le_add (Finset.sum_le_sum cap fF _) <| Finset.sum_le_sum cap gG _).trans
   rw [Finset.sum_comm, Fintype.sum_prod_type, ← Finset.sum_add_distrib]
   apply Finset.sum_le_sum
   intro i _
   rw [← Finset.sum_add_distrib]
   apply Finset.sum_le_sum
-  intro j _
-  rw [← E.compose, ← E.compose, add_comm _ <| a i]
-  apply le_of_eq
-  ring
+  intro 
+  rw [← E.compose, ← E.compose]
+  grind
 
 variable [TopologicalSpace «X»] [CompactSpace «X»]
   {f}
 lemma pick : Continuous f → E.ScoreApprox f → E x Z f x := by
   intro cf hf
-  obtain ⟨y,_⟩ := E.win E.score.zero_mem
+  obtain ⟨y⟩ := E.win E.score.zero_mem
   obtain ⟨x,_,hx⟩ := isCompact_univ.exists_isMaxOn ⟨y,trivial⟩ cf.continuousOn
   use x
   by_contra!
@@ -79,14 +78,14 @@ def penalties («E» : ScoreSystem A «X») : AddSubmonoid <| «X» → ℝ wher
   add_mem' hf hg:= receipt G E.add hf.1 hg.1 F hf.2.1.add hg.2.1 ν x add_nonpos F hf.2.2 x
       <| hg.2.2 x
 
-theorem saturate : Continuous f → E.ScoreApprox f → E x Z f x ∧ Local g E.penalties g x = 0 :=
+theorem saturate : Continuous f → E.ScoreApprox f → E x Z f x ∧ J Local g E.penalties g x = 0 :=
   by
   intro cf hf
   let t («p» : E.penalties)  := {x | Z f x + «p».1 x}
   have htc «p» : IsClosed <| t «p» := isClosed_le continuous_const <| cf.add p.property.2.1
   obtain ⟨x,hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed t (by
     intro «p» q
-    refine ⟨«p»+q, J, J⟩ <;> intro x h <;>
+    refine receipt («p»+q) J J <;> intro x h <;>
       change Z f x + («p».1 x + q.1 x) at h <;> change Z f x + _ <;>
       linarith [p.property.2.2 x, q.property.2.2 x])
     (ν «p» E.pick F cf.add p.property.2.1 <| E.add hf p.property.1)

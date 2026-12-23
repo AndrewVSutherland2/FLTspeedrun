@@ -57,7 +57,7 @@ lemma sh_drop : t ⊆ s → t.Nonempty → Push G sh s I W shared _ _ «K» G sh
   intro h ht
   have := ht.to_subtype
   have := ht.mono h |>.to_subtype
-  use μ x i x mk _ h i.property, k k k names r i e r _ e
+  use μ x i x mk _ h i.property, k cap names r i e r _ e
   intro 
   rw [Layout.sum_shared_mul ,
     Layout.sum_shared_mul]
@@ -68,6 +68,6 @@ lemma sh_wire : a ∈ s → b ∈ s → Push G sh s I W shared _ _ «K» W Layou
   simp [Fintype.sum_prod_type, wire]
   intro ha hb
   have : Nonempty s :=  mk a ha
-  use ν x (x mk _ ha, x mk _ hb), k k k ν r ⟨r mk _ ha, r mk _ hb⟩
+  use ν x (x mk _ ha, x mk _ hb), k cap ν r ⟨r mk _ ha, r mk _ hb⟩
   intro 
   rw [Layout.sum_shared_mul , auxLemma]

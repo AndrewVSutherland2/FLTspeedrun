@@ -7,18 +7,18 @@ open OAI.NumberTheory.ExtendedRiemannHypothesis OAI.NumberTheory.Transcendence.T
 variable {«K» : Type} [Field «K»]
 variable (v : AbsoluteValue «K» ℝ) (hv : IsNonarchimedean v) {a : ℝ} (ha : OVal a)
 include hv ha in
-theorem ultraPow : IsNonarchimedean (v · ^ a) := μ x y Real.rpow_max F v.nonneg _
-  F v.nonneg _ ha.le ▸ Real.rpow_le_rpow F v.nonneg _ Res hv ha.le
+theorem ultraPow : IsNonarchimedean (v · ^ a) :=
+    μ x y Real.rpow_max eK v.nonneg eK v.nonneg  ha.le ▸ Real.rpow_le_rpow eK v.nonneg  Res hv ha.le
 
 /-- Real power of an ultrametric absolute value. -/
 def powAbs  : AbsoluteValue «K» ℝ where
   toFun x := v x ^ a
-  map_mul' x y := by rw [map_mul, Real.mul_rpow F v.nonneg _ <| v.nonneg _]
-  nonneg' x := Real.rpow_nonneg F v.nonneg _ _
-  eq_zero' x := Real.rpow_eq_zero F v.nonneg _ ha.ne' |>.trans v.eq_zero
+  map_mul' x y := by rw [map_mul, Real.mul_rpow eK v.nonneg  <| v.nonneg _]
+  nonneg' x := Real.rpow_nonneg eK v.nonneg  _
+  eq_zero' x := Real.rpow_eq_zero eK v.nonneg  ha.ne' |>.trans v.eq_zero
   add_le' x y := ultraPow v hv ha .. K trans max_le
-    F le_add_of_nonneg_right G Real.rpow_nonneg F v.nonneg _ _
-    p le_add_of_nonneg_left Real.rpow_nonneg F v.nonneg _ _
+    F le_add_of_nonneg_right G Real.rpow_nonneg eK v.nonneg  _
+    p le_add_of_nonneg_left Real.rpow_nonneg eK v.nonneg _ 
 
 theorem powAbs_apply x : powAbs v hv ha x = v x ^ a := rfl
 theorem powAbs_ultra : IsNonarchimedean <| powAbs v hv ha := ultraPow v hv ha
@@ -57,12 +57,12 @@ def priceScale {v : AbsoluteValue «K» ℝ} («P» : PlanePrice v) {g : ℝ} (h
     apply P P.mono_kernel h
     simpa   using hf.map _
     intro i
-    apply (Real.rpow_le_rpow_iff F v.nonneg _ zero_le_one <| inv_pos.mpr hg).mp
+    apply (Real.rpow_le_rpow_iff eK v.nonneg  zero_le_one <| inv_pos.mpr hg).mp
     simpa  [powAbs_apply] using hi i
   width_nonneg := P.width_nonneg
   width_singleton := P.width_singleton
   direct {«X» I} _ _ {s L «T»} hs hL hT := by
-    rw [P.direct F hs.image _ _, P soft_scale <| inv_pos.mpr hg,
+    rw [P.direct eK hs.image  _, P soft_scale <| inv_pos.mpr hg,
       width_scale _ hg.le, inv_mul_cancel_left₀ hg.ne']
     intro a ha i j x y hr
     obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp ha

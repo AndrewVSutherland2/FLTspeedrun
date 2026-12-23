@@ -22,8 +22,8 @@ lemma le_abvMax (hx : Set.range x |>.Finite) i : v.abv F x i ≤ v.abvMax x :=
   le_ciSup (show BddAbove p Set.range v.abv ∘ x  by
     rw [Set.range_comp]; exact hx.image _ |>.bddAbove) i
 
-lemma abvMax_le {r } (hr : Z r) (h : Q i v.abv F x i ≤ r) : v.abvMax x ≤ r :=
-  Real.iSup_le h hr
+lemma abvMax_le {r }  : Z r→ ( Q i v.abv F x i ≤ r) → v.abvMax x ≤ r :=
+  μ hr h Real.iSup_le h hr
 lemma abvMax_pos : V Set.range x Finite → x ≠ 0 → OVal v.abvMax x := by
   intro hx hx0
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hx0
@@ -41,5 +41,5 @@ lemma eventually_abvMax : V Set.range x Finite → x ≠ 0 → ∀ᶠ v : Place 
           v.abv z ≤ 1)) mono μ
           v hv v.abvMax_le
         zero_le_one
-        (hv _ ⟨·,rfl⟩), eventually_one hi] with v hv hv'
+        (hv _ mk·rfl), eventually_one hi] with v hv hv'
   exact hv.antisymm p hv'.symm.le.trans v.le_abvMax hx i

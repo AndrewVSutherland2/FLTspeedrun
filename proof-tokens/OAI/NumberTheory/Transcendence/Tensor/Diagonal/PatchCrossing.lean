@@ -19,7 +19,7 @@ open Filter
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 namespace Crossing
 /-- Colors of a wire of bit width `w`. -/
-abbrev Label «w» := Fin  eK «w»
+abbrev Label «w» := Fin  J B «w»
 
 /-- A local array at one terminal, meeting internal wires of widths `u` and `v`. -/
 abbrev Table «w» «u» v := Label «w» → Label «u» → Label v → ℤ
@@ -48,9 +48,9 @@ open Crossing
 substituted inside a larger contraction by summing over all other labels. -/
 def CrossingRule  :=
   R A D OVal D → tail «w» atTop ∃ (r : ℕ) (t : Fin r → Term «w»),
-      r ≤ eK cap «w» D ∧
+      r ≤ J B J C «w» D ∧
       ∀ (U : Type) [Fintype U] (a b c d : U → Label «w») (f : U → ℤ),
-        S «u» |f «u»| ≤ eK  M A «w» →
+        S «u» |f «u»| ≤ J B  M A «w» →
         (Q i S «u» f «u» * V t i contract F a «u» F b «u» F c «u» F d «u» = 0) →
         S «u» f «u» * (if a «u» = c «u» ∧ b «u» = d «u» then 1 else 0) = 0
 

@@ -24,8 +24,8 @@ def pull : TapList «X» →+ TapList Y :=
   Multiset.mapAddMonoidHom ν t { t with f := t.f ∘ f }
 @[simp] theorem pull_ask (g : «X» → «Z») h :
     (ask g h).pull f = ask (g ∘ f) h := rfl
-def shift (a : ℝ) : TapList «X» →+ TapList «X» :=
-  Multiset.mapAddMonoidHom ν t { t with h := t.h + a }
+def shift  : ℝ→ TapList «X» →+ TapList «X» :=
+  ν a Multiset.mapAddMonoidHom ν t { t with h := t.h + a }
 @[simp] theorem shift_ask a (f : «X» → Y) h :
     (ask f h).shift a = ask f B h a := rfl
 
@@ -78,7 +78,7 @@ theorem mem_parts_iff {«S» } : «S» ∈ c.parts ↔
 
 theorem mem_parts : c.J ∈ c.parts := c.mem_parts_iff.mpr <| .inl rfl
 theorem partition_parts : c.I.Partition c.parts := by
-  obtain  := Sector.le_iff.mp c.le
+  obtain  :=  c.le
   have := c.J.lt
   constructor
   grind  [mem_parts_iff, Sector.le_iff]
@@ -140,7 +140,7 @@ def height := h*«T»^2
 def floorScore i   := height h «T» * V P.base i lo
 
 /-- Score increment in a slot before the bounded perturbations. -/
-def coeffScore i  (j : Fin <| u N)  :=
+def coeffScore i  (j : Fin  u N)  :=
   X bandAt F P.base i j.val lo / C 1 w ratio P.base i * M h «T»
 
 /-- Full scores. Shift `δ` controls window tops; `β` controls baseline correction. -/
@@ -149,7 +149,7 @@ def score (δ : D → ℝ) (β : D → Fin .. → ℝ) i (t : P.Term i)  :=
 end
 
 /-- Signal, disabled in a blank comparison. -/
-def carrier : Bool → D → F Fin u N → («J» → «X») → 𝓞 «K» :=
+def carrier : Bool → D →  Fin u N → («J» → «X») → 𝓞 «K» :=
   fun live i j x => if live then Fin.lastCases 0 (ν «k» P.win i K x x <| P.page i «k») j else 0
 
 variable {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»] (e : «K» →+* «F»)
@@ -182,17 +182,17 @@ def rig b : PowerPrice.Rig «F» F P.Assign b P.Term := ⟨P.rigEnv b,
     by
         have he (x : 𝓞 «K»)  := x.prop.map e.toIntAlgHom
         rintro i ⟨j, _|a⟩ x
-        exact he _
+        tauto
         exact he _ K mul Seed.value_integral ..⟩
 
-theorem rig_typed h «T» live b : P.rig e h «T» live b |>.Typed P.sector := by
+theorem rig_typed  b : P.rig e h «T» live b |>.Typed P.sector := by
   rintro i ⟨j, _|a⟩ x y hxy
   suffices hh : P.carrier .. = P.carrier .. from
     congrArg (fun z : 𝓞 «K» => e z) hh
   cases j using Fin.lastCases with
   | last => simp [carrier]
-  | cast «k» => simp [carrier, P.win i K typed hxy.1 _]
-  exact congrArg (e _ * Seed.value «F» ·) <| hxy.2 _ <| P.win i |>.cut.partition_parts.le
+  | cast  => simp [carrier, P.win i K typed hxy.1 _]
+  exact congrArg ( _ * Seed.value «F» ·) <| hxy.2 _ <| P.win i |>.cut.partition_parts.le
     a.property
 end Rig
 
@@ -202,14 +202,14 @@ theorem height_scale : height M g h «T» = g * height h «T» := mul_assoc ..
 theorem score_scale δ β i (t : P.Term i) :
     (P.scale g d hd).score M g h «T» (M g d • δ) (M g d • β) i t =
       g*d * P.score h «T» δ β i t := by
-  simp only [score, coeffScore, floorScore, height_scale, base_scale, bandAt_scale,
+  simp  [score, coeffScore, floorScore, height_scale, base_scale, bandAt_scale,
     Band.lo_scale, ratio_scale, Pi.smul_apply]
   split <;> ring
 
 theorem level_scale («u»: P.Noise): (P.scale g d hd).level M g h «T» «u» = g
     * P.level h «T» «u»:= by
   rcases «u» with ⟨i, j, a⟩
-  cases j using Fin.lastCases <;> simp [level] <;> split <;> ring
+  cases j using Fin.lastCases <;> simp [level] <;>  ring
 
 variable [Fintype «J»] [Fintype D] (live b)
 theorem rigTap_scale: (P.scale g d hd).rigTap M g h «T» live b =
@@ -223,7 +223,7 @@ theorem rig_scale : (P.scale g d hd).rig e M g h «T» live b = (P.rig e h «T»
   rfl
   simp_all [rig, PowerPrice.Rig.scale, rigTap_scale, TapList.view_scale]
   exact funext k height_scale ..
-  funext i t x
+  funext i t 
   rcases t with ⟨j, _|a⟩ <;> rfl
 end Scale
 
@@ -236,7 +236,7 @@ theorem tends_log_card [Finite «X»] [Nonempty «X»] [Finite «J»] [Finite D]
   simpa using tendsto_const_nhds  |>.div_atTop tendsto_id |>.add
     <| Seed.tends_log_card.const_mul _
 variable {h «T» }
-theorem height_pos (hh : OVal h) (hT : OVal «T») : OVal height h «T» := mul_pos hh <| pow_pos hT 2
+theorem height_pos  : OVal h→ OVal «T»→ OVal height h «T» := μ hh hT mul_pos hh <| pow_pos hT 2
 theorem floorScore_pos (hh : OVal h) (hT : OVal «T») i : OVal P.floorScore h «T» i :=
   mul_pos G height_pos hh hT V P.base i pos
 theorem tendsto_coeffScore  (hh : OVal h) i j :

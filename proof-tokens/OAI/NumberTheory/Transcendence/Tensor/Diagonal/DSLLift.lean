@@ -1,4 +1,4 @@
-import OAI.M26
+import OAI.M25
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 /-! # Lifting predicates
@@ -24,7 +24,7 @@ variable {σ α β «w» «k»}
 namespace Codec
 variable {c : Codec α} {d : Codec β} {f «p» q}
 theorem Easy.from_input (c : Codec α) (g : σ → α) : c.Easy «w» F c.ofFn g «k» g :=
-  (Bit.input ⟨·, rfl⟩)
+  (Bit.input mk· rfl)
 
 section
 variable (h : c.Easy «w» F d.ofFn f q _root_.id)
@@ -37,10 +37,10 @@ lemma Easy.decoder :
   use μ y i t i y, ht, ν x funext ν i he ..
 
 lemma Easy.injective : Function.Injective f := by
-  obtain ⟨g, -, hg⟩ := h.decoder
+  obtain  := h.decoder
   intro _ _ e
   apply c.inj
-  rw [← hg, ← hg, e]
+  grind
 end
 
 section
@@ -101,7 +101,7 @@ theorem patch_apply x i : c.patch e x F e i = c.val x i :=
 theorem patch_outside x {j } : j ∉ Set.range e → c.patch e x j = false :=
   P Function.extend_apply' _
 theorem patch_injective : Function.Injective <| c.patch e :=
-  names _ _ h c.inj <| funext ν i by rw [← patch_apply e, h, patch_apply]
+  names _ _ h c.inj <| funext ν i by rw [← patch_apply , h, patch_apply]
 def intoFin (c : Codec α) {n } (h : c.len ≤ n)  :=
   Finite.equivFin c.idx K toEmbedding.trans Fin.castLEEmb h
 
@@ -112,12 +112,12 @@ theorem Easy.patch (h : c.Easy «w» «S» «k» x) (e : c.idx ↪ I) :
   intro j
   by_cases hj : j ∈ Set.range e
   obtain ⟨i, rfl⟩ := hj
-  exact h i |>.congr ν s patch_apply .. |>.symm
+  exact h i |>.congr ν s fee patch_apply symm
   exact Bit.const false |>.congr ν s patch_outside e _ hj |>.symm
 
 theorem Easy.of_patch {e : c.idx ↪ I}
-    (h : word _ |>.Easy «w» «S» «k» (c.patch e <| x ·)) : c.Easy «w» «S» «k» x :=
-  ν i h _ |>.congr k patch_apply ..
+     : word _ |>.Easy «w» «S» «k» (c.patch e <| x ·)→ c.Easy «w» «S» «k» x :=
+  ν h ν i h _ |>.congr k patch_apply ..
 end Codec
 
 /-! ## Pairwise projections -/
@@ -142,15 +142,15 @@ abbrev Script «k» q := Fin «k» → Fin q → Bool
 theorem helpers (hq : max 4 «w» ≤ q) (h : Makes «w» «S» «k» D) (I : Type) :
     ∃ H : σ → Script ..,
       ∀ «E» : I → Set σ, (R i j «E» i ∩ «E» j |>.Nonempty) →
-      Q x (Local b F available «S» E i Local t F «E» i b t = b x) →
-      ∀ y : Script «k» q, (Q l E i Local t F «E» i H t l = y l) →
-        H x = y ∧ Local b D E i Local t F «E» i b t = b x := by
+      Q x (J Local b F available «S» E i J Local t F «E» i b t = b x) →
+      ∀ y : Script «k» q, (Q l E i J Local t F «E» i H t l = y l) →
+        H x = y ∧ J Local b D E i J Local t F «E» i b t = b x := by
   induction h with
   | stop h =>
-    use k k k false, fun «E» hE x hx y hy => ⟨funext ν l J, μ _ hb hx _ <| h hb⟩
-    obtain ⟨i, hi⟩ := hy l
-    obtain ⟨t, ht, _⟩ := hE i i
-    exact hi t ht
+    use k cap false, fun «E» hE x hx y hy => ⟨funext ν l J, μ _ hb hx _ <| h hb⟩
+    obtain ⟨i⟩ := hy l
+    obtain ⟨t⟩ := hE i i
+    grind
   | @step «S» «k» D n hn A hA f _ ih =>
     obtain ⟨H, hH⟩ := ih
     let := Codec.word _ K patch Fin.castLEEmb <| hn.trans hq
@@ -199,7 +199,7 @@ variable {c : Codec σ} {n}
 /-- The tests: one short-address request per pair of columns. -/
 def request (hn : width c «k» q ≤ n) x y 
     i  :=
-  queryCodec .. |>.patch (queryCodec .. K intoFin (by
+  fee queryCodec patch (queryCodec .. K intoFin (by
     have e m : V fin m len = Nat.clog .. := Nat.card_fin _
     simp [ e, width] : (queryCodec c «k» q).len = width ..).le.trans hn)
     (i, view c x y (pair c «k» i).1, view c x y (pair c «k» i).2)
@@ -209,19 +209,19 @@ theorem easy_request (hn : width .. ≤ n) {«S» r x } {y : α → Script ..}
     word _ |>.Easy «w» «S» r ν a request hn F x a F y a i := by
   have h j : word _ |>.Easy «w» «S» r ν a view c _ _ j :=
     Sum.rec (μ i _ hx i) hy.apply j
-  exact Easy.patch G Easy.prod F .const _ w V h _ prod h _ _
+  exact Easy.patch G Easy.prod eK .const  w V h _ prod h _ _
 
 theorem realize (hn : width c .. ≤ n) (hq : max 4 «w» ≤ q) (hk : OVal «k»)
     {«R» } : Test «w» c.src «k» «R» → ∃ (allow : _ → Bool) (H : σ → Script «k» q),
-      R x y (Q i allow (request hn x y i) = true) ↔ «R» x ∧ H x = y := by
+      R x y (Q i allow <|request hn x y i) ↔ «R» x ∧ H x = y := by
   intro h
   classical
   obtain ⟨H, hH⟩ := helpers hq h.bit _
-  let allow r := decide <| ∃ (x : σ) (i : Fin _), «R» x ∧ request hn x F H x i = r
+  let allow r :=  ∃ (x : σ) (i :  _), «R» x ∧ request hn x F H x i = r
   use allow, H, μ x y ⟨ν ha J, J⟩
   let «E» j := {t | «R» t ∧ view c t F H t j = view c x y j}
   have hE j l : «E» j ∩ «E» l |>.Nonempty
-  obtain ⟨i, hi⟩ := pair .. |>.surjective (j, l)
+  obtain ⟨i⟩ := fee pair surjective (j, l)
   obtain ⟨t, i', ht, he⟩ := of_decide_eq_true <| ha i
   unfold request at he
   have := patch_injective _ he
@@ -230,7 +230,7 @@ theorem realize (hn : width c .. ≤ n) (hq : max 4 «w» ≤ q) (hk : OVal «k�
   obtain ⟨he, hs⟩ := hH «E» hE x (by
     rintro _ (⟨i, rfl⟩|⟨b, rfl⟩)
     use .inl i, μ _ ht congrFun ht.2 mk 0 by omega
-    use .inr mk 0 hk, k k rfl)
+    use .inr mk 0 hk, cap rfl)
     y ν l mk F .inr l μ _ ht ht.2
   obtain ⟨i, hi⟩ := hs _ rfl
   obtain ⟨t, ht, _⟩ := hE i i

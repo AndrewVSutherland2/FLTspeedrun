@@ -18,12 +18,12 @@ lemma small (z : L.O) : modp «p» z = 0 → L.av z < 1 := by
   exact X mul_le_of_le_one_right F L.av.nonneg _ F L.av_le_one z'.prop trans_lt L.av_p_lt
 
 lemma large (z z' : L.O) : modp «p» z * modp «p» z' = 1 → L.av z = 1 := by
-  intro hz
+  intro 
   apply le_antisymm <| L.av_le_one z.prop
   exact (by
-    simpa using L.ultra.add_eq_right_of_lt F AbsoluteValue.map_neg _
+    simpa using L.ultra.add_eq_right_of_lt eK AbsoluteValue.map_neg 
       <| (small L C M z z'  1 <| by simp_all).trans_eq V map_one L.av symm : ).ge.trans <|
-        mul_le_of_le_one_right F L.av.nonneg _ <| L.av_le_one z'.prop
+        mul_le_of_le_one_right eK L.av.nonneg  <| L.av_le_one z'.prop
 
 omit [CharZero «B»] in
 lemma root {«K» : Type} [Field «K»] [CharZero «K»] [IsAlgClosed «K»]

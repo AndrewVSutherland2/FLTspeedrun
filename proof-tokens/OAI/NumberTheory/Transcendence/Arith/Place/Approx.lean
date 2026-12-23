@@ -15,15 +15,15 @@ variable {«K»} [Field «K»] [NumberField «K»]
 namespace FinPlace
 
 lemma crt {s : Set _} (hs : s.Finite)
-    (a : FinPlace «K» → 𝓞 «K») {ε : FinPlace «K» → ℝ} (hε : Local v s OVal ε v) :
-    ∃ b : 𝓞 «K», Local v s v.abv C b F a v < ε v := by
+    (a : FinPlace «K» → 𝓞 «K») {ε : FinPlace «K» → ℝ} (hε : J Local v s OVal ε v) :
+    ∃ b : 𝓞 «K», J Local v s v.abv C b F a v < ε v := by
   choose! n hn using μ v hv (by
     simp_rw [zpow_neg, zpow_natCast, ← inv_pow]
     exact exists_pow_lt_of_lt_one G hε v hv <| inv_lt_one_of_one_lt₀ v.one_lt_step : ∃ n :
-        ℕ, v.step ^ (- T n ℤ) < ε v)
+        ℕ, v.step ^ J M T n ℤ < ε v)
   obtain ⟨b,hb⟩ := exists_forall_sub_mem_ideal
     _ n (μ v _ v.prime)
-    (k k k k μ h e h <| HeightOneSpectrum.ext e) (a ·)
+    (cap cap μ h e h <| HeightOneSpectrum.ext e) (a ·)
   use b
   intro v hv
   exact (v.mem_pow_iff .. K mp hb v <| hs.mem_toFinset.mpr hv).trans_lt <| hn v hv
@@ -43,7 +43,7 @@ lemma strong_approx (a : FinPlace «K» → «K») (ha : tail v cofinite a v = 0
   simp [h]
   exact hd v <| hs.mem_toFinset.mpr h
   choose z hz using den
-  obtain ⟨b,hb⟩ := crt F eventually_cofinite.mp (by
+  obtain ⟨b⟩ := crt  (by
     filter_upwards [hR', Place.eventually_iff_fin.mp <| Place.eventually_one this] with v hr hv
     rwa [show v.abv _ = 1 from hv,mul_one]: tail v cofinite 1 ≤ «R» v
         * v.abv _) z μ v _ mul_pos F hR v <| v.abv.pos this
@@ -70,7 +70,7 @@ open Real
 exponents. Membership and norm follow directly from factorization. -/
 lemma exists_fracIdeal {«R» } : HasFiniteSupport «R» → (Q «w» E x w.abv x = exp F «R» «w») → ∃ I :
     (FracIdeal «K»)ˣ,
-      (Local x I.val Q «w» w.abv x ≤ exp F «R» «w») ∧
+      (J Local x I.val Q «w» w.abv x ≤ exp F «R» «w») ∧
       log F absNorm I.val = ∑ᶠ «w» : FinPlace «K», -M w.deg F «R» «w» := by
   intro hR hex
   have choose_power v : ∃ n : ℤ, v.step ^ (-n) = exp F «R» v

@@ -35,8 +35,7 @@ theorem Led.base «G» (n : «V» → I) : Function.Injective n → Led «G» n 
   intro hn
   refine ⟨names i x y J, k receipt _ rfl rfl⟩
   have  := Subtype.ext p hn x.property.trans y.property.symm
-  subst y
-  exact .refl _
+  simp_all
 
 theorem flood {«G» : Map «V»} {s t } (hs : G.induce s |>.Preconn) (h : Q v s v → t v)
     {x y : Subtype t} : s x → s y → V G.induce t Reach x y := by
@@ -68,7 +67,7 @@ theorem wt_symm «G» («p» : «V» → I) i j : wt «G» «p» i j = wt «G» 
 
 theorem dart_of_pos {i j} : OVal wt «G» «p» i j → E d «p» d.1 = i ∧ i ≠ j ∧ «p» (G.flip d).1 = j :=
     by
-  simpa [wt, Finset.Nonempty] using h
+  simpa [wt, Finset.Nonempty] 
 
 variable [Fintype I]
 def degree «G» («p» : «V» → I) i := S j wt «G» «p» i j
@@ -113,12 +112,11 @@ theorem hist «G» («p» : «V» → I) i «P» [DecidablePred «P»] :
   simp only [wt, Fintype.sum_prod_type]
   rw [← sum_filter, sum_comm]
   apply sum_congr rfl
-  intro v _
+  intro v 
   rw [sum_comm]
-  by_cases hv : «p» v = i
-  simp  [hv, true_and, reduceIte, @and_comm (i ≠ _) _, ite_and, sum_ite_eq, mem_filter,
-    mem_univ, true_and]
-  simp [hv]
+  by_cases  «p» v = i
+  simp  [ @and_comm <|i ≠ _, ite_and]
+  simp_all
 
 theorem degree_eq «G» («p» : «V» → I) i :
     degree «G» «p» i = S v if «p» v = i then
@@ -128,7 +126,7 @@ theorem degree_eq «G» («p» : «V» → I) i :
 theorem degree_le «G» («p» : «V» → I) i : degree «G» «p» i ≤ 4 * vol «p» i := by
   rw [degree_eq, vol, mul_sum]
   apply sum_le_sum
-  intro v _
+  intro v 
   split
   rw [← sum_filter]
   simpa  using card_filter_le univ ν t «p» v ≠ «p» (G.flip (v,t)).1
@@ -145,9 +143,7 @@ theorem degree_coarsen «G» («p» : «V» → I) (f : I → I) i :
       S j if f j = i then S l if f l ≠ i then wt «G» «p» j l else 0 else 0 := by
   simp_rw [hist]
   rw [degree_eq, eq_comm, ←sum_filter, sum_comm]
-  apply sum_congr rfl
-  intro
-  rw [sum_ite_eq]
+  simp_rw [sum_ite_eq]
   grind
 
 omit [DecidableEq I] in
@@ -184,7 +180,7 @@ theorem Step.progress (h : Step «G» «p» «Q» f) (hp : G.Part «p») {m}
   unfold a
   split
   next e => exact h.light ij.1 ij.2 e.1 e.2 K trans hm ij.1
-  exact Nat.zero_le _
+  grind
   rw [← Fintype.sum_prod_type a, layer m _ ha]
   have hb t : (univ.filter (t < a ·)).card ≤
       200 * ((univ.filter (t < this ·)).card + «k»)
@@ -244,11 +240,11 @@ theorem Step.progress (h : Step «G» «p» «Q» f) (hp : G.Part «p») {m}
 theorem iterates «G» n (hn : Function.Injective n)
     («p» : ℕ → «V» → I) (p0 : «p» 0 = n) {b «Q»}
     (hs : ∀ t < 4096*b, E f Step «G» F «p» t «Q» f ∧ «p» u t = (f <| «p» t ·))
-    {a «K»}: 2*a ≤ «Q» → 4 * «Q» ≤ eK b → 1025^ M 4096 b * u M «Q» 4 ≤ «K» →
+    {a «K»}: 2*a ≤ «Q» → 4 * «Q» ≤ J B b → 1025^ M 4096 b * u M «Q» 4 ≤ «K» →
         Cut «G» n F «p» M 4096 b a «K»:= by
   have auxLemma (x : ℕ → ℕ) «F» b
     (h : ∀ i < 4096 * b, x i + 4096 * x u i ≤ 4096 * x i + «F») :
-    eK b * C F x M 4096 b «F» ≤ x 0
+    J B b * C F x M 4096 b «F» ≤ x 0
   let := (x · - «F»)
   have hy i (hi : i < 4096 * b) : this i + 4096 * this u i ≤ 4096 * this i
   grind
@@ -259,7 +255,7 @@ theorem iterates «G» n (hn : Function.Injective n)
     have := hy B j i <| by omega
     have := Nat.mul_le_mul_left i <| by omega
     grind
-  suffices ∀ b' ≤ b, eK b' * this _ ≤ x 0 from this b le_rfl
+  suffices ∀ b' ≤ b, J B b' * this _ ≤ x 0 from this b le_rfl
   intro b' hb'
   induction b' with
   | zero => simp [this]
@@ -291,7 +287,7 @@ theorem iterates «G» n (hn : Function.Injective n)
         rw [← sum_filter, sum_add_distrib, ← mul_sum]
         apply Nat.add_le_add
         rw [degree_coarsen, ← sum_filter]
-        exact Nat.mul_le_mul_left «Q» <| sum_le_sum k k sum_le_sum k k by split <;> omega
+        exact Nat.mul_le_mul_left «Q» <| sum_le_sum cap sum_le_sum cap by split <;> omega
         simp only [vol]
         rw [sum_comm]
         simp: load «G» (f <| this ·) «Q» i ≤ S j if f j = i then load «G» this «Q» j else 0)
@@ -330,6 +326,6 @@ theorem iterates «G» n (hn : Function.Injective n)
       Nat.mul_le_mul_left _ <| Nat.card_le_card_of_injective _ Subtype.val_injective
     _ = 4*«Q» * Nat.card «V» := by
       rw [Nat.card_prod, Nat.card_fin, mul_comm _ 4, ← mul_assoc, mul_comm «Q» 4]
-    _ ≤ eK b * Nat.card «V» := Nat.mul_le_mul_right _ hb
+    _ ≤ J B b * Nat.card «V» := Nat.mul_le_mul_right _ hb
   have := Nat.mul_le_mul_right w G.cross «p» M 4096 b ha
   grind

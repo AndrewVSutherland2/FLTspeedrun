@@ -17,11 +17,11 @@ variable {ι} {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
 -- Decode in a shadowed setting: x is the signal, y the box variable.
 theorem World.decode {x y } (hdiff : W.HasTapMod c d 0 <| x - y)
     (ht : W.Typed c.J y) (hf : W.At 0 y)
-    {«G» : ι → Type} [Each Finite «G»] [Each AddCommGroup «G»]
+    {«G» } [Each Finite «G»] [Each AddCommGroup «G»]
     (φ : Q i 𝓞 «K» →+ «G» i) (hi : tail i «u» Set.InjOn F φ i p Set.range y i)
     (hx : W.Has (Probe.mask (I := c.I) c.J 0 <| up d) μ i «w» φ i <| x i «w») :
     W.HasTapMod c d 0 x := by
-  simpa using hdiff.add <| hasTapMod_of_at F ht.mono c.le hf ((at_of_mask c.le F ht.map _
+  simpa using hdiff.add <| hasTapMod_of_at F ht.mono c.le hf ((at_of_mask c.le eK ht.map 
       <| hx.sub F hdiff.send_exact φ K congr .of_forall k by ext; simp).of_factors
       <| hi.mono k names hi «w» v
       hi F Set.mem_range_self «w» <| Set.mem_range_self v) <| by simp
@@ -36,7 +36,7 @@ theorem mask_ub_any d ε : OVal ε → E s s.Finite ∧
       ∀ {ι «u» } {L : Series «u»}
         {«G» : ι → Type} [Each Finite «G»] [Each AddCommGroup «G»]
         (φ : Q i 𝓞 «K» →+ «G» i), (tail i «u» Set.InjOn F φ i s) →
-        ∀ {H : ι → Type} [Each Finite H] [Each AddCommGroup H]
+        ∀ {H } [Each Finite H] [Each AddCommGroup H]
           (ψ : Q i 𝓞 «K» →+ H i),
           ((Probe.mask (I := c.I) c.J 0 <| up d).read μ i x ψ i <| f x :
             Read L k A).UB
@@ -63,8 +63,7 @@ theorem mask_ub_any d ε : OVal ε → E s s.Finite ∧
   use ha,World.decode (hs «W» z hz _ |>.mono <| le_max_left ..) (ht.map k g)
       (hf.map k g) φ J hm |>.send_exact ψ
   refine hi.mono μ _ hi hi.mono J
-  rintro _ ⟨«w»,rfl⟩
-  exact Set.mem_range_self _
+  grind
 
 /-- A sufficiently large fixed modulus suffices, uniformly in series.
 Accuracy is measured by universal cost bound. -/
@@ -82,7 +81,7 @@ end
 
 /-- Exact sector taps supply masked taps on every finite additive image. -/
 theorem mask_le_tapMod_exact [Fact ¬ CountableInterFilter u.toFilter] (hf : A.Typed c.I f)
-    {«G» : ι → Type} [Each Finite «G»] [Each AddCommGroup «G»] (φ : Q i 𝓞 «K» →+ «G» i) :
+    {«G» } [Each Finite «G»] [Each AddCommGroup «G»] (φ : Q i 𝓞 «K» →+ «G» i) :
     ((Probe.mask (I := c.I) c.J 0 <| up d).read μ i x φ i <| f x :
       Read L k A) ≤ tapMod c d 0 f := by
   rw [le_iff_ub_zero]
@@ -131,14 +130,14 @@ theorem tapMod_le_tap :
   intro «W» x hx
   obtain ⟨ha,h⟩ := World.sees_tap.mp hx
   exact World.sees_tapMod_of hf ha <| World.hasTapMod_of_at
-    (ha.typed <| .of_forall k hf) F ha.zero.map _ h <| by simp
+    (ha.typed <| .of_forall k hf) eK ha.zero.map  h <| by simp
 
 omit [Fact _] in
 theorem tapMod_nonpos (hd : d ≤ 0) :
-    (tapMod c d m f : Read L k A) = ⊥ := by
-  refine le_bot_iff.mp <| le_iff.mpr names «W» x hx J
-  exact World.sees_tapMod_of hf hx.assigns <| World.hasTapMod_of_nonpos
-    (hx.assigns.typed <| .of_forall k hf) F hx.assigns.zero.map _ hd
+    (tapMod c d m f : Read L k A) = ⊥ :=
+        le_bot_iff.mp  names «W» x hx  World.sees_tapMod_of hf hx.assigns <|
+        World.hasTapMod_of_nonpos
+    (hx.assigns.typed <| .of_forall k hf) eK hx.assigns.zero.map  hd
 end
 
 theorem comap_tapMod {Y } [Finite Y] [Nonempty Y] {«B» }
@@ -162,7 +161,7 @@ variable {«W» : World L} {x : W.Val (k 𝓞 «K»)}
 
 theorem HasTapMod.at_exact : W.HasTapMod c d 0 x → W.Typed c.J x → W.At F up d x := by
   intro hx ht
-  have hex i : E m OVal m ∧
+  have hex i : J E m 
       (V Set.range F x i Finite → Set.InjOn ..)
   by_cases h : V Set.range F x i Finite
   obtain ⟨m,hm,hi⟩ := (eventually_gt_atTop 0 K and SectorTap.eventually_injOn_modO h).exists
@@ -170,7 +169,7 @@ theorem HasTapMod.at_exact : W.HasTapMod c d 0 x → W.Typed c.J x → W.At F up
   use 1, one_pos, (h  |>.elim)
   choose m hm hi using hex
   have (i : ι) : NeZero _ := ⟨hm i |>.ne'⟩
-  refine (at_of_mask c.le F ht.map _ <| hx.send_exact ν i modO _ |>.toAddMonoidHom).of_factors
+  refine (at_of_mask c.le eK ht.map  <| hx.send_exact ν i modO _ |>.toAddMonoidHom).of_factors
     <| ht.finite.mono fun i hf «w» v =>
     hi i hf F Set.mem_range_self «w» <| Set.mem_range_self v
 

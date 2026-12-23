@@ -1,4 +1,4 @@
-import OAI.M98
+import OAI.M88
 import OAI.NumberTheory.Beal.Cone.Environment
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
@@ -34,7 +34,7 @@ theorem Encodes.add_left (h : b.Encodes f) c : c+b |>.Encodes f := by
 
 theorem Encodes.pair : b.Encodes f → b.Encodes g → b.Encodes ν x (f x, g x) := by
   rintro ⟨«V»,hb,hV⟩ ⟨«W»,hc,hW⟩
-  refine ⟨«V» ⊔ «W», J, names x y r Prod.ext (hV x y (r · |>.1)) <| hW x y (r · |>.2)⟩
+  refine receipt («V» ⊔ «W») (J) names x y r Prod.ext (hV x y (r · |>.1)) <| hW x y (r · |>.2)
   rw [view_sup, ← add_assoc]
   exact add_le_add hb le_rfl |>.trans hc
 
@@ -48,7 +48,7 @@ theorem Encodes.map (h : b.Encodes f) «p» : b.map «p» |>.Encodes f := by
 theorem encodes_pi {I : Type} [Finite I] {Y : I → Type} {f : «X» → Q i Y i}
     (h : Q i b.Encodes (f · i)) : b.Encodes f := by
   choose «V» hb hV using h
-  refine receipt F .join «V» J names x y r funext ν i hV i x y ν a r ..
+  refine receipt F .join «V» (J) names x y r funext ν i hV i x y ν a r ..
   let := Fintype.ofFinite 
   rw [view_join]
   generalize T Finset.univ F Finset I = s
@@ -84,13 +84,13 @@ theorem sep_pi {I } [Fintype I] {Y : I → Type} [Each Finite Y]
   exact h i |>.encodes_comap _ |>.add_right _
 
 theorem sep_view (h : V.Separates) : view L «V» |>.Sep :=
-    receipt «V» (view_add_self .. |>.le) names _ _ e h e
+    receipt «V» (fee view_add_self le) names _ _ e h e
 
 @[simp] theorem sep_tap a: tap L a (id: «X» → «X») |>.Sep:= receipt _
-    (view_add_self .. |>.le) names _ _ «k» «k» a rfl
+    (fee view_add_self le) names _ _ «k» «k» a rfl
 
 theorem sep_taps {«S» } (h : S.Nonempty) : taps L «S» (id : «X» → «X») |>.Sep :=
-  receipt _ (view_add_self .. |>.le) names _ _ «k» «k» _ h.choose_spec
+  receipt _ (fee view_add_self le) names _ _ «k» «k» _ h.choose_spec
 end OAI.NumberTheory.Beal.Cone.Body
 
 namespace OAI.NumberTheory.Beal.Cone
@@ -205,8 +205,8 @@ theorem slide_tap [Finite «X»] t (f : «X» → Y) a «p» :
   simpa using (Slide.refl  <| tap L 0 f).shift ..
 
 theorem slide_sum {I t } s {b c e : I → Body L «X»}
-    (h : Local i s Slide t F b i F c i <| e i) :
-    Slide t (fee i  s b i) fee i  s c i <| fee i  s e i := by
+    (h : J Local i s Slide t F b i F c i <| e i) :
+    Slide t (J S i  s b i) J S i  s c i <| J S i  s e i := by
   induction s using Finset.induction_on with
   | empty => exact .refl _
   | insert i s hi ih =>
@@ -230,7 +230,7 @@ theorem Fam.Sim.tpi [Fintype I] [CommRing «K»] {«R» } {t «u» : I → Fam �
   let := Fam.tpi «u»
   let a i («p» : V Fam.tpi t idx × this.idx) := («p».1 i, «p».2 i)
   have ha i : Fam.tpi t |>.lay.prod this.lay |>.«Local»
-      (t i |>.lay.prod _) <| a i := k k k ν h mk F h.1 i h.2 i
+      (t i |>.lay.prod _) <| a i := k cap ν h mk F h.1 i h.2 i
   use ν «p» ∏ i, f i G a i «p», Layout.pure_prod μ i _ (hf i).1.pull <| ha i
   intro x y
   simp only [ (hf ), Fintype.prod_sum, Finset.prod_mul_distrib, a,
@@ -245,7 +245,7 @@ theorem Body.gen_sum {L } [Fintype I] {b : I → Body L «X»} {t }
       simp
       apply zero_gen.reindex ⟨μ _ i isEmptyElim i, k (), Function.const _ rfl,
           k funext isEmptyElim⟩
-      exact k k k mk G Function.const _ isEmptyElim Function.const _ trivial
+      exact k cap mk G Function.const _ isEmptyElim Function.const _ trivial
       simp_all
     | inr hn =>
       let i := Classical.choice hn
@@ -311,14 +311,14 @@ variable {K'} [CommSemiring K']
   (t) (φ : «K» →+* K')
 theorem total_view_tmul_map (j : V.Space × t.idx) :
     (view .. K tmul t.mapCoeff φ).total j =
-      φ (view .. |>.tmul t |>.total j) := by
+      φ (fee view tmul t |>.total j) := by
   let := Fintype.ofFinite «X»
   simp [total_apply,  apply_ite ]
 
 theorem total_batch_map s
     (j : Fin n → V.Space × t.idx) :
     V (view .. K tmul t.mapCoeff φ).batch s total j =
-      φ (view .. |>.tmul t |>.batch s |>.total j) := by
+      φ (fee view tmul t |>.batch s |>.total j) := by
   simp [total_apply,  apply_ite ]
 end Fam
 end OAI.NumberTheory.Beal.Cone
@@ -350,7 +350,7 @@ theorem antitone_of_convex_bdd {f : ℝ → ℝ} : ConvexOn ℝ Set.univ f → a
 
 variable {«X» Y} [Finite «X»]
 theorem Body.taps_eq_sum L s (f : «X» → Y) :
-    taps L s f = fee a  s tap L a f := by
+    taps L s f = J S a  s tap L a f := by
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s h ih =>
@@ -376,7 +376,7 @@ theorem Body.stage_convex [Costs] (b : Body L «X») «R» :
   subst s
   apply sub_le_sub_right (Costs.ord_slide (by
     simp  [backed, Rows.view_backs]
-    refine .add F .refl _ <| slide_sum _ μ i _ slide_sum _  J
+    refine .add eK .refl  <| slide_sum _ μ i _ slide_sum _  J
     simp_all [add_smul, mul_smul, slide_tap] : Slide t G b.backed «R» x G b.backed «R» y
         <| b.backed «R» <| C 1 t*x + t*y)
     mk ht by linarith) _ |>.trans

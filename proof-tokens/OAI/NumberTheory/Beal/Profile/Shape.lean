@@ -48,7 +48,7 @@ abbrev id : Shape where
   D := Unit
   «w» _ := 1
   pos _ := Nat.zero_lt_succ _
-  coord := Equiv.funUnique .. |>.symm
+  coord := fee Equiv.funUnique symm
   map f := f.toAddMonoidHom
   scale c := AddMonoidHom.mulLeft c
   coord_map _ _ _ := rfl

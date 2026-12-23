@@ -72,7 +72,7 @@ theorem unique {g } (hf : Sorted f) (hg : Sorted g)
   rw [← hf.read, ← hg.read, he, this]
 end Sorted
 
-theorem exists_sorted [Finite «C»] q : load q = n → (Q a V q a natAbs ≤ eK b) → ∃ f : Fin n →
+theorem exists_sorted [Finite «C»] q : load q = n → (Q a V q a natAbs ≤ J B b) → ∃ f : Fin n →
     «C» × Signed b, Sorted f ∧ summary f = q :=
   by
   intro hn hq
@@ -80,7 +80,7 @@ theorem exists_sorted [Finite «C»] q : load q = n → (Q a V q a natAbs ≤ eK
   let  :=
     Fintype.orderIsoFinOfCardEq _ <| Nat.card_eq_fintype_card.symm.trans hn
   let f i := (this i |>.val, T ⟨q <| this i, hq _⟩ F Signed b)
-  have hf : Sorted f := ⟨(this · |>.property), names _ _ h this.strictMono h⟩
+  have hf : Sorted f := mk(this · |>.property) names _ _ h this.strictMono h
   use f, hf
   funext a
   by_cases ha : q a ≠ 0
@@ -122,7 +122,7 @@ def extra (c e ne : ℤ) : Extra → ℤ
 
 /-- Expose a constant and a signed pair in three public coordinates. -/
 theorem emits_extra {σ «w» «k» D } {f : σ → ℤ}
-    «u»: u.natAbs ≤ eK «k» → Digits «w» D «k» f → (Q a V f a natAbs ≤ eK «k») →
+    «u»: u.natAbs ≤ J B «k» → Digits «w» D «k» f → (Q a V f a natAbs ≤ J B «k») →
         Codec.bool.option.Emits «w» D
         M B «k» 2 B «k» 3 ν a extra «u» F f a <| -f a :=
   by
@@ -138,7 +138,7 @@ theorem emits_extra {σ «w» «k» D } {f : σ → ℤ}
       <| by omega
   assumption
   rw [extra, Int.natAbs_neg]; exact hb a
-  exact hb a
+  tauto
   exact Nat.le_add_left .. K trans Nat.le_mul_of_pos_left _ <| by omega
 
 /-- Supply a fixed charge from one pid. -/
@@ -152,7 +152,7 @@ namespace Soup
 open Recut
 variable {s} (A : Soup s)
 abbrev Public := A.Coord ⊕ Extra
-def publicRow (r : A.Row) : A.Public → ℤ := Sum.elim F A.charge r <| extra 1 F A.exp r <| - A.exp r
+def publicRow  : A.Row→ A.Public → ℤ := ν r Sum.elim F A.charge r <| extra 1 F A.exp r <| - A.exp r
 def publicThreshold : A.Public → Bool := Sum.elim A.threshold k false
 abbrev publicSum := Jobs.total A.publicRow
 theorem publicSum_eq m :
@@ -171,7 +171,7 @@ set_option exponentiation.threshold 6000
 namespace Starter
 variable {s} (A : Starter s)
 open Soup
-def offsets  := extra (- A.cap) 0 <| - s.D
+def offsets  := extra J M A.cap 0 <| - s.D
 def publicExt : s.pid → Bool → A.Public → ℤ :=
   μ «p» b Sum.elim G A.extCharge «p» b <| once s A.offsets «p»
 def hot : A.Public := .inr  true
@@ -212,8 +212,8 @@ structure Allowed x («p» : A.Profile)  where
   volume : Capsule.volume «p» ≤ quota s
   admits : A.Admits x <| A.net «p»
 
-theorem temperature_le {x } {«p» } (h : A.Allowed x «p») : A.temperature «p» ≤ 0 :=
-  (A.admits_iff .. |>.mp h.admits).2.2.2
+theorem temperature_le {x } {«p» }  : A.Allowed x «p»→ A.temperature «p» ≤ 0 :=
+  ν h (fee A.admits_iff mp h.admits).2.2.2
 abbrev publicCodec : Codec A.Public := A.data.coord.sum Codec.bool.option
 abbrev packetCodec : Codec A.Packet := A.publicCodec.prod <| Codec.signed _
 
@@ -234,15 +234,15 @@ def Ordered (v : A.Vec)  :=
   letI := A.data.row.option.order
   Monotone v
 
-def Pure «k»  (v : A.Vec)  := Local r F contents v A.key r = «k»
+def Pure «k»  (v : A.Vec)  := J Local r F contents v A.key r = «k»
 def Pass v   :=
   A.Sorted j ∧ A.Ordered v ∧ A.Pure j.key v ∧
     A.publicSum F contents v = A.summary j
 
 abbrev State  := {v // A.Pass j v}
 def emit  (v : A.State j) := contents v.val
-theorem sorted_load {j } (h : A.Sorted j) : load F A.summary j = j.length :=
-  letI := A.publicCodec.order
+theorem sorted_load {j }  : A.Sorted j→ load F A.summary j = j.length :=
+  ν h letI := A.publicCodec.order
   V Nat.card_congr (Sparse.Sorted.index h _ rfl).symm.toEquiv trans <| Nat.card_fin _
 
 theorem load_emit  v : load F A.publicSum G A.emit j v = j.length := by
@@ -321,7 +321,7 @@ theorem val_eq x :
   have hread j : A.group m F e j = A.emit .. := A.faithful.read hd ..
   simpa only [hread, A.load_emit] using this
   unfold Soup.val
-  rw [A.faithful.tally A.term _ F A.Allowed x (k k True)
+  rw [A.faithful.tally A.term _ F A.Allowed x (cap True)
     (fun m h «k» hk => by
       let g := Jobs.fiber A.key m «k»
       have  := A.small.group x m h «k»
@@ -376,7 +376,7 @@ variable {s}
 variable (n : Index s)
 /-- Terminals for a job of this length. -/
 def terminals := u n.val * tape s
-theorem terminals_pos : OVal terminals n := Nat.mul_pos F Nat.succ_pos _ <| s.B_pos _
+theorem terminals_pos : OVal terminals n := Nat.mul_pos eK Nat.succ_pos  <| s.B_pos _
 abbrev Terminals := Fin <| terminals n
 def terminal : Slots n × Fin F tape s ≃ Terminals n :=
   by
@@ -397,7 +397,7 @@ theorem public_fast : A.publicCodec.Fast F width s p s.B 10^210 :=
   diag_bound s
 theorem packet_fast : A.packetCodec.Fast F width s p s.B 10^225 :=
   by
-  apply V A.public_fast.prod F Codec.fast_signed _ mono
+  apply V A.public_fast.prod eK Codec.fast_signed  mono
   diag_bound s
 
 /-- Serialize the key again for each packet, padding with zeros. -/

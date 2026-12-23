@@ -26,7 +26,7 @@ def runs («G» : Map «V») (t : «V» → Option F Fin b) (name : «V» → Fi
   mark d := mark F t d.1 d.2
   key d := key F name d.1 F t d.1 d.2
   inj := by
-    rintro ⟨⟩ ⟨⟩ e
+    rintro ⟨⟩ ⟨⟩ 
     grind [key]
   priority := by
     intro d e hd he
@@ -47,7 +47,7 @@ abbrev Tags «M» b := Port → Runs.Label M 8 «M» b
 abbrev Data «M» b := Option F Fin b × Fin «M» × Tags «M» b
 def code (d : Dart <| Data «M» b) := key d.1.2.1 d.1.1 d.2
 variable (e : Env <| Data «M» b)
-def nextLabel «p» := (e.nbr «p»).1.2.2 <| u (e.nbr «p»).2
+def nextLabel «p» := (e.nbr «p»).1.2.2  u (e.nbr «p»).2
 def Generate :=
   Q «p» Runs.Check F code (e.self,«p») G mark e.self.1 «p» F e.self.2.2 «p» <| nextLabel e «p»
 def left := count (ν «p» (e.self.2.2 «p»).1 = code (e.self,«p»)) + 1
@@ -94,12 +94,12 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
     rw [← hf i, ← hf j, e]
     apply ({
       g := «G», conn
-      t i := (f i,0)
+      t i := _
       inj := names _ _ e inj <| congrArg Prod.fst e
       fixed i := stub _ <| by simp [hf]
     } : Net ..).criterion_runs (K) rfl
-    rintro ⟨v,«p»⟩ i
-    change mark .. = some i ↔ (v,«p») = (f i,0)
+    rintro ⟨v⟩ i
+    change mark .. = some i ↔ _ = _
     simp [mark]
     use fun mk h «k» => ⟨each i |>.unique «k» <| hf i,h⟩
     rintro ⟨rfl,rfl⟩; use rfl, hf i
@@ -109,7 +109,7 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
     have  := by
       simpa [ExistsUnique, runs, mark] using ord.each <| by simpa [ExistsUnique, runs, mark]
     use conn, this, stub, μ f hf aux this stub f hf |>.mpr ⟨num,ord⟩ : G.Panel t ↔
-      (Q v t v ≠ none → G.flip .. = (v,0)) ∧
+      _ ∧
       this), (by
     constructor
     exact ν h ⟨μ v hv K K inj h v |>.1 hv, ν d h d.1 |>.2 d.2⟩
@@ -118,8 +118,7 @@ theorem verify [Fintype «V»] [NeZero b] (hr : ∃! v, t v = some 0) (conn : G.
         (Q v t v ≠ none → G.flip _ = (v,0)) ∧ (K).Ordered), (by
     rw [CountEq, ← auxLemma, ← auxLemma]
     simp_rw [← K |>.at_root]
-    simp  [left, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
-      smul_eq_mul,mul_one,Nat.card_eq_fintype_card]
+    simp  [left, Finset.sum_add_distrib]
     rfl : S v left _ = S v right _ + 1 ↔ CountEq «G» K)]
   tauto
 end Data
@@ -150,7 +149,7 @@ theorem fill_unique : Nat.card «V» ≤ «M» → G.Preconn → ∃! c, Q v Fil
   have auxLemma «P» : count «P» ≤ 4
   simpa [count] using Nat.card_le_card_of_injective _ <| Subtype.val_injective («p» := «P»)
   intro hm conn
-  have hu : ∃! v, (root ∘ t) v = true
+  have hu : ∃! v, (root ∘ t) v 
   simpa [root]
   obtain ⟨n, hn, un⟩ := N.valid «G» _ hm hu conn
   let := N.name ∘ n
@@ -160,8 +159,7 @@ theorem fill_unique : Nat.card «V» ≤ «M» → G.Preconn → ∃! c, Q v Fil
   obtain ⟨a, ha, ua⟩ := S.valid «G» _ hm hu conn (left ∘ this) k Nat.succ_le_succ <| auxLemma _
   obtain ⟨b', hb, ub⟩ := S.valid «G» _ hm hu conn (right ∘ this)
     k by
-    apply auxLemma _ |>.trans
-    decide
+    tauto
   use ν v (n v,«p» v,a v,b' v), ν v ⟨hn v,hp v,ha v,hb v⟩
   intro c hc
   have : (c · |>.1) = n := un _ (hc · |>.«names»)
@@ -173,14 +171,14 @@ theorem fill_unique : Nat.card «V» ≤ «M» → G.Preconn → ∃! c, Q v Fil
 theorem fill_sound c (hc : Q v Fill N «S» <| L c v) :
     (G.Panel t ↔ Q v Accept N «S» <| L c v) ∧
     Injective (ν v N.name (c v).1) ∧ Nat.card «V» ≤ «M» := by
-  have hu : ∃! v, (root ∘ t) v = true
+  have hu : ∃! v, (root ∘ t) v 
   simpa [root]
   obtain ⟨conn,hi,hm⟩ := N.sound «G» _ hu _ (hc · |>.«names»)
   refine receipt J hi hm
   let name v := N.name (c v).1
   let «p» v := c v|>.2.1
   rw [verify «G» t name hi hr conn «p» (hc · |>.tags)]
-  change _ ↔ Q v Verify _ ∧ S.total (c v).2.2.1 = S.total (c v).2.2.2 + 1
+  change _ ↔ Q v  _ ∧ S.total (c v).2.2.1 = S.total (c v).2.2.2 + 1
   have : Nonempty «V» := .intro hr.exists.choose
   simp  [S.sound «G» _ hu _ (ν v (c v).2.2.1) (hc · |>.lhs),S.sound «G» _ hu _ (ν v (c
     v).2.2.2) (hc · |>.rhs),forall_and]

@@ -45,7 +45,7 @@ def raw : s.OnPacket L :=
 def basal : s.OnPacket L := Read.tap F up s.base k id
 
 /-- Full tap on noise letters. -/
-def noiseTap (d : ℝ) : s.OnNoise n L := Read.tap F up d k id
+def noiseTap  : ℝ→ s.OnNoise n L := ν d Read.tap F up d k id
 
 /-- Full tap on all letters, at base depth. -/
 def jointBasal : s.OnBoth n L := Read.tap F up s.base k id

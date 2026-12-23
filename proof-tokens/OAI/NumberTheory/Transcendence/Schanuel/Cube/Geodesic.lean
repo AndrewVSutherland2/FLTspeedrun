@@ -19,9 +19,9 @@ theorem proper : IsProperMap (Price.d : Price «K» «S» → Distance «S») :=
   refine isProperMap_iff_ultrafilter_of_t2.mpr
     ⟨continuous_pi k continuous_pi k Price.continuous_d .., J⟩
   intro «F» d hd
-  obtain ⟨«p»,hp⟩:= Price.ultralimit _ id «F» μ a b tendsto_pi_nhds.mp G tendsto_pi_nhds.mp hd a b
+  obtain := Price.ultralimit _ id «F» μ a b tendsto_pi_nhds.mp G tendsto_pi_nhds.mp hd a b
       p ge_mem_nhds lt_add_one _
-  use «p», tendsto_id'.mp hp
+  tauto
 
 section
 variable [Finite «S»] [Nonempty «S»]
@@ -38,7 +38,7 @@ theorem stretch [Finite «T»] [Nonempty «T»]
   intro z
   have d x y : q.d x y ≤ C 1 t*p.d F f x .. + t*p.d F g x ..
   rw [← Price.d_pull, ← Price.d_pull]
-  exact h _
+  tauto
   let localVal := i <| f z
   have a := d localVal z
   have b := d z p i g z
@@ -82,7 +82,7 @@ inductive Term («S» : Type)
 open Term
 def Term.height : Term «S» → ℕ
   | .leaf _ => 0
-  | .join a b _ => max a.height b.height + 1
+  | .join a b _ => max a.height b.height + 1 
 
 def request «K» [Field «K»] : Term «S» → Set G Price «K» F Term «S»
   | .leaf _ => univ
@@ -110,7 +110,7 @@ def pull_eq («p» : Price «K» «T») (f g : «S» → «T») (h : Q i p.d F f
   Price.ext ν x (by
     obtain ⟨r, rfl⟩ := x.exists_rep
     simpa [h] using p.move r r.lay.finite_supp.toFinset (by simp) f g : p.pull f x
-        ≤ p.pull g x).antisymm <| (by
+        ≤ p.pull g x).antisymm  (by
     obtain ⟨r, rfl⟩ := x.exists_rep
     simpa [ν i p.wirelaws.comm .. K trans h i] using p.move r r.lay.finite_supp.toFinset
         (by simp) g f : p.pull g x ≤ p.pull f x)
@@ -132,7 +132,7 @@ lemma segments «p» :
     obtain ⟨A, _, _, q, f, hq, he, req⟩ : ∃ (A : Type) (_ : Finite A) (_ : Nonempty A) (q :
         Price ..) (f : Term «S» → A),
       (R x y q.d x y ≤ «M») ∧ q.pull (f ∘ leaf) = «p» ∧
-      Local v s q.pull f ∈ request «K» v
+      J Local v s q.pull f ∈ request «K» v
     induction s using Finset.strongInductionOn with
     | _ s ih =>
       rcases s.eq_empty_or_nonempty with rfl|hne
@@ -215,7 +215,7 @@ theorem plane («p» : Price «K» «S») : NonTree p.d → ∃ q : Price «K» 
   apply proper.isClosed_range.mem_of_tendsto (by
     refine tendsto_pi_nhds.mpr ν x tendsto_pi_nhds.mpr ν y tendsto_const_nhds.congr' J
     filter_upwards [eventually_finset_mem_atTop x, eventually_finset_mem_atTop y]
-      with s (hx : x ∈ s) (hy : y ∈ s)
+      with s hx hy 
     simp [d, f, site, hx, hy] : Tendsto d atTop _)
   apply Eventually.of_forall
   intro s
@@ -232,7 +232,7 @@ lemma space_of_segments [MetricSpace «S»] (e : p.d = dist)
     use c, hc
     intro z
     let  := ![a, b, c, z]
-    rw [dist_comm .., dist_comm z a, dist_comm z b, mul_comm _ T t ℝ]
+    rw [dist_comm , dist_comm z , dist_comm z , mul_comm _ T t ℝ]
     exact family «K» |>.cat (x := 0) (y := 1) (o := 2) (⟨_, by rw [dist_pull, e]; rfl⟩ : family
       «K» |>.good μ i j dist F this i <| this j) t.2 hc 3
 
@@ -260,6 +260,6 @@ theorem chord [MetricSpace «T»] [CAT.Space «T»] («p» : Price ..) (e : p.d 
     (a b : «S» → «T») t (x : Obj «K» «S») :
     p.pull (ν i CAT.chord F a i F b i t) x ≤
       C 1 t*p.pull a x + t*p.pull b x := by
-  apply joint «p» a b _ t.2 ..
+  apply joint «p» a b _ t.2 
   intro
   exact e ▸ CAT.between ..

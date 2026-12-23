@@ -105,7 +105,7 @@ Do not add any job of `FLTspeedrun submission` (such as "Build proof") or of
 `FLTspeedrun CI` as a required check: see section 6.
 
 Until the per-board rule was in place, **Require branches to be up to date before merging** was
-ticked. Section 8.8 gives the steps that switch it off.
+ticked. It was switched off on 2026-12-23 (section 8.8), and it stays off.
 
 ### 5.2 Tag ruleset `records`
 
@@ -243,16 +243,27 @@ its comment says "not judged yet" because it was set aside while a record was be
 its judge again first, section 8.5). Wait for that verdict, but not longer than one hour after the
 later pull request could have been merged. A pull request that is waiting for its author (not
 valid, not a record, not current, in conflict) has no claim on the order. After each merge, the
-next pull request of the same leaderboard is usually no longer current, and `stale.yml` marks it
-within a few minutes.
+next pull request of the same leaderboard is usually no longer current, and `stale.yml` marks it.
+
+**Between merges.** Two things make the next merge wait.
+
+- `stale.yml` needs about a minute to mark the pull requests that a merge has overtaken, and until
+  then they still show a green judge status. If you merge by hand, wait about two minutes after
+  any merge before you merge another submission to the same leaderboard.
+- Record runs go one at a time: `record.yml` has one concurrency group and queues its runs. So the
+  next merge waits until the running record has been published.
+
+A record on another leaderboard leaves a submission current, so it needs no update. Do not press
+**Update branch** on it for that reason: an update starts a new build and judgment, and nothing
+that concerns the submission has changed.
 
 ### 8.3 After the merge
 
 The run **FLTspeedrun record** starts on `main`, publishes a record (`main-NNNN`,
 `axioms-NNNN`, `tokens-NNNN`) for each board whose directory changed, all with the same entry
-number, and redeploys the page. The run **FLTspeedrun stale** starts as well and marks the open
-pull requests that the merge has made stale (section 8.7). If no run starts (the commit message contained a skip
-instruction), start it:
+number, and redeploys the page. The run **FLTspeedrun stale** starts as well and, within about a
+minute, marks the open pull requests that the merge has made stale (section 8.7). If no run starts
+(the commit message contained a skip instruction), start it:
 
     gh workflow run record.yml -f publish=true
 
@@ -436,6 +447,13 @@ merges pull request N with head commit H, the tool checks:
    while a record was published), unless N passed step 1 more than an hour ago.
 
 ### 8.8 Switching to the per-board rule (once)
+
+This was done on 2026-12-23. **Require branches to be up to date before merging** is off in the
+ruleset `main`: the API shows `strict_required_status_checks_policy` as false. The marker has
+been seen working on real records. After a record on Source tokens was merged, an open pull request
+to that leaderboard was marked "main changed proof-tokens/ after this branch was last updated:
+merge main and push" within about a minute, and pull requests to the other leaderboards were left
+alone. The setting stays off. The steps below are kept as a record of how the switch was made.
 
 In this order:
 

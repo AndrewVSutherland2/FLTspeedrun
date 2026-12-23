@@ -25,6 +25,9 @@ Cases:
       and file names, one listed pull request whose head is gone), and a second run that writes
       nothing;
   (7) after the author merges main, the next judgment reports success again;
+  (8) one author with two pull requests open at once: one that changes the same metadata file as
+      a merged record is in conflict with main, and one with a file of its own
+      (submissions/LOGIN.TAG.json) is not, stays current, and its record is credited from that file;
   (C) after each record: the merged directory is the tree that was judged, record.yml's plan makes
       a candidate of that board only, and the metadata is found relative to the first parent of the
       merged commit, which differs from the commit the pull request was judged against.
@@ -220,6 +223,7 @@ class Rehearsal:
                          if p.endswith(".lean") and "/Rate" not in p and "Diagonal/" not in p]
                      for d in F.BOARDS.values()}
         self.used = {d: 0 for d in F.BOARDS.values()}
+        self.meta = {}                  # pull request -> its metadata file
         self.score = {"main": 27960556, "axioms": 149524774, "tokens": 1046985}
         self.record_count = {}
         for board in F.BOARDS:
@@ -242,17 +246,19 @@ class Rehearsal:
         self.score[board] = score
 
     # --- pull requests
-    def open(self, number, login, boards, base=None, extra=None):
+    def open(self, number, login, boards, base=None, extra=None, tag=None):
         """A pull request from base (main) that changes one Lean file in the directory of each board
-        and adds the author's metadata file."""
+        and adds or changes the author's metadata file, submissions/LOGIN.json or, with a tag,
+        submissions/LOGIN.TAG.json."""
         base = base or self.origin.rev("refs/heads/main")
         changes = {}
         for b in boards:
             d = F.BOARDS[b]
             changes[self.lean[d][self.used[d]]] = None
             self.used[d] += 1
-        changes["submissions/%s.json" % login] = json.dumps({"submitter": login.title(), "models": [],
-                                                              "summary": "Rehearsal %d." % number}) + "\n"
+        self.meta[number] = "submissions/%s.json" % (login if tag is None else login + "." + tag)
+        changes[self.meta[number]] = json.dumps({"submitter": login.title(), "models": [],
+                                                 "summary": "Rehearsal %d." % number}) + "\n"
         changes.update(extra or {})
         head = self.origin.commit(base, changes, "pr %d by %s" % (number, login))
         self.origin.git("update-ref", "refs/pull/%d/head" % number, head)
@@ -369,9 +375,10 @@ def record_case(r, case, number, board, judged_head):
           == [(board, "candidate", "parent", str(number))], (code, plans, text[-400:]))
     code, text, meta = r.metadata(merged, d)
     login = r.gh.pulls[number]["user"]["login"]
-    check(case, "its metadata is found relative to the first parent: submissions/%s.json" % login,
-          code == 0 and "metadata: submissions/%s.json" % login in text and meta is not None
-          and json.loads(meta)["submitter"] == login.title(), text[-300:])
+    check(case, "its metadata is found relative to the first parent: %s" % r.meta[number],
+          code == 0 and "metadata: %s" % r.meta[number] in text and meta is not None
+          and json.loads(meta)["submitter"] == login.title()
+          and json.loads(meta)["summary"] == "Rehearsal %d." % number, text[-300:])
     r.publish(board, merged, r.score[board] - 1, entry=number)
     return merged
 
@@ -484,6 +491,27 @@ def main():
     r.mark()
     check("7", "and the marker leaves it alone", r.gh.touched(before, 3, new3) == [])
     show(r, (3,))
+
+    print("\n=== (8) ivan has three pull requests open at once (more than GitHub allows, to show both cases):")
+    print("    #9 (main) and #11 (tokens) both add submissions/ivan.json, #10 (axioms) adds submissions/ivan.axioms.json")
+    for n, boards, tag in ((9, ["main"], None), (10, ["axioms"], "axioms"), (11, ["tokens"], None)):
+        r.open(n, "ivan", boards, tag=tag)
+        gate, _ = r.judge(n)
+        check("8", "#%d: judged, success (%s)" % (n, r.meta[n]), gate["kind"] == "go" and r.gh.status(r.head(n))[0] == "success",
+              (gate["kind"], gate.get("details"), r.gh.status(r.head(n))))
+    record_case(r, "8", 9, "main", r.head(9))
+    before = len(r.gh.writes)
+    r.mark()
+    tip = r.origin.rev("refs/heads/main")
+    check("8", "#11, which changes the file that the record of #9 changed, is in conflict with main",
+          r.origin.merged_tree(tip, r.head(11)) is None)
+    check("8", "#10, with a file of its own, has no conflict, is left alone by the marker and keeps its success",
+          r.origin.merged_tree(tip, r.head(10)) is not None and r.gh.touched(before, 10, r.head(10)) == []
+          and r.gh.status(r.head(10))[0] == "success")
+    gate, _ = r.judge(10)
+    check("8", "#10 judged again against the new main: success", gate["kind"] == "go" and r.gh.status(r.head(10))[0] == "success")
+    record_case(r, "8", 10, "axioms", r.head(10))
+    show(r, (10, 11))
 
     print("\n=== (6) the marker with zero and with 150 open pull requests")
     for p in r.gh.pulls.values():

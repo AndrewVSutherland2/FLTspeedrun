@@ -963,15 +963,28 @@ class GitObjects(Base):
         for files in (dict(lean, **{"submissions/first.json": meta("Me")}), {"submissions/first.json": meta("Me")}):
             code, out, gate, _ = self.gate(*self.pull_request(files))
             self.assertEqual(gate["kind"], "paths", files)
-            self.assertIn("must be %s (the GitHub login of its author), not submissions/first.json" % ME, gate["details"])
+            self.assertIn("must be %s or submissions/me.TAG.json (named after the GitHub login of its author), "
+                          "not submissions/first.json" % ME, gate["details"])
         # ... which its owner may update
         own = self.pull_request(dict(lean, **{"submissions/first.json": meta("First")}))
         self.assertEqual(self.gate(*own, login="First")[2]["kind"], "go")
+        # a file of one's own with a tag, so that two pull requests of one author need not share a file
+        tagged = self.pull_request(dict(lean, **{"submissions/me.axioms.json": meta("Me")}))
+        for login in ("me", "ME"):
+            self.assertEqual(self.gate(*tagged, login=login)[2]["kind"], "go", login)
+        code, out, gate, _ = self.gate(*tagged, login="m")                 # a login that is only a prefix
+        self.assertEqual(gate["kind"], "paths")
+        self.assertIn("must be submissions/m.json or submissions/m.TAG.json", gate["details"])
+        for name, needle in (("submissions/me.a.b.json", "not a permitted name"), ("submissions/me.json.json", "not a permitted name"),
+                             ("submissions/me..json", "not a permitted name"), ("submissions/mee.t.json", "must be " + ME)):
+            code, out, gate, _ = self.gate(*self.pull_request(dict(lean, **{name: meta("Me")})))
+            self.assertEqual(gate["kind"], "paths", name)
+            self.assertIn(needle, gate["details"])
         # an account whose login cannot name a file cannot submit
         for login in ("dependabot[bot]", "", None):
             code, out, gate, _ = self.gate(*mine, login=login)
             self.assertEqual((code, gate["kind"]), (0, "paths"), login)
-            self.assertIn("cannot be the NAME of submissions/NAME.json", gate["details"])
+            self.assertIn("cannot be the LOGIN of submissions/LOGIN.json", gate["details"])
 
     def test_gate_ignores_a_superseded_build(self):
         number, old = self.pull_request({"proof/FLT/A.lean": "-- 1\n"})
@@ -1042,6 +1055,7 @@ class GitObjects(Base):
         again = self.merge({"proof-axioms/FLT/A.lean": "-- record 2\n", "submissions/winner.json": meta("W 2")})
         both = self.merge({"submissions/a.json": meta("A"), "submissions/b.json": meta("B")})
         gone = self.merge({}, remove=["submissions/a.json"])
+        tagged = self.merge({"proof-tokens/FLT/A.lean": "-- record 3\n", "submissions/winner.tokens.json": meta("W 3")})
 
         def metadata(sha, how=None):
             git_dir = os.path.join(self.tmp, "c%d.git" % len(os.listdir(self.tmp)))
@@ -1056,6 +1070,9 @@ class GitObjects(Base):
             self.assertEqual((code, found), (0, meta("W 1")), text)
             self.assertIn("metadata: submissions/winner.json", text)
         self.assertEqual(metadata(again)[::2], (0, meta("W 2")))                 # a file that existed, modified
+        code, text, found = metadata(tagged)                                     # a tagged file of the same author
+        self.assertEqual((code, found), (0, meta("W 3")), text)
+        self.assertIn("metadata: submissions/winner.tokens.json", text)
         code, text, found = metadata(later)                                      # a commit that is no submission
         self.assertEqual((code, found), (1, None))
         self.assertIn("no file under submissions/ is added or changed", text)
@@ -1585,8 +1602,8 @@ class Verdicts(Base):
         self.assertEqual((code, self.statuses(gh)[0][1]["state"]), (0, "failure"))
         body = gh.sent("repos/%s/issues/7" % REPO)[0][1]["body"]
         self.assertIn("    M .github/workflows/judge.yml", body)
-        self.assertIn("exactly one metadata file, %ssubmissions/YOUR-GITHUB-LOGIN.json%s, named after the GitHub login"
-                      % (F.TICK, F.TICK), body)
+        self.assertIn("exactly one metadata file, %ssubmissions/YOUR-GITHUB-LOGIN.json%s or "
+                      "%ssubmissions/YOUR-GITHUB-LOGIN.TAG.json%s, named after the GitHub login" % ((F.TICK,) * 4), body)
         self.assertNotIn("submission.json", body)
         gh, code = self.report(dict(self.GATE, kind="awaiting-approval"), self.routes())
         self.assertEqual((code, self.statuses(gh)[0][1]["state"]), (0, "pending"))

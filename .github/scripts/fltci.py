@@ -1744,8 +1744,9 @@ def verdict_outcome(gate, verdicts):
         return ("failure", "Does not follow the rules for the files of a submission (RULES.md, section 3)",
                 heading("not accepted",
                         ("A submission may change only Lean files under the proof directories (%s), and it "
-                         "must add or update exactly one metadata file, ~submissions/YOUR-GITHUB-LOGIN.json~, "
-                         "named after the GitHub login of the author of the pull request (RULES.md, section 3). "
+                         "must add or update exactly one metadata file, ~submissions/YOUR-GITHUB-LOGIN.json~ or "
+                         "~submissions/YOUR-GITHUB-LOGIN.TAG.json~, named after the GitHub login of the author of "
+                         "the pull request (RULES.md, section 3). "
                          "The check reported:\n\n" % dir_list()).replace("~", TICK)
                         + plain_block(gate.get("details", ""))))
     if kind == "no-proof":

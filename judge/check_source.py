@@ -12,20 +12,21 @@ check_source.py -- validates the source of a submission, purely as data (RULES.m
       (the board tokens) also has the rules of flttokens.py check: allowed tactics only, no
       metaprograms, frozen files, permitted options, restricted words.
       The metadata file is DIR/submission.json, which is where --extract writes it.  In a
-      working copy, name yours: --metadata submissions/NAME.json.  With --metadata none
-      only the proof directory is checked.
+      working copy, name yours: --metadata submissions/LOGIN.json (or LOGIN.TAG.json, see
+      below).  With --metadata none only the proof directory is checked.
       --local ignores NAME/.lake (Lake's build directory in a working copy).
   check_source.py --repo DIR --diff BASE HEAD [--metadata-name LOGIN]
       DIR is a git repository.  Checks that the commits BASE and HEAD differ only in
       permitted paths (Lean modules under the proof directories, and one metadata file
-      submissions/NAME.json that HEAD adds or modifies) and that the permitted paths of
-      HEAD are regular files.  If a proof directory changed, there must be such a metadata
-      file (it names who the record is credited to).  Reports which proof directories
-      changed ("boards") and the metadata file.  Reads commits and trees only.
+      submissions/LOGIN.json or submissions/LOGIN.TAG.json that HEAD adds or modifies) and
+      that the permitted paths of HEAD are regular files.  If a proof directory changed,
+      there must be such a metadata file (it names who the record is credited to).  Reports
+      which proof directories changed ("boards") and the metadata file.  Reads commits and
+      trees only.
       With --metadata-name (the gate of a pull request passes the GitHub login of its
-      author), that file must be submissions/LOGIN.json, compared without regard to the
-      case of letters, as GitHub compares logins.  A LOGIN that is not a permitted NAME is
-      refused.
+      author), the LOGIN of that file must be the login given, compared without regard to
+      the case of letters, as GitHub compares logins.  A login that cannot be the LOGIN of
+      such a file is refused.
   check_source.py --repo DIR --proof-dir NAME --extract REV DEST [--metadata BASE|parent|none]
       Writes NAME/ of commit REV into the new directory DEST from git objects (no checkout,
       no hooks or filters), refusing anything not permitted, and the metadata of the commit
@@ -49,16 +50,41 @@ from textclean import clean_text
 MAX_ERRORS = 50
 RE_COMPONENT = re.compile(r"[A-Za-z][A-Za-z0-9_]*\Z")
 # The metadata of a submission (submitter, models, summary) is one file of its own under
-# submissions/, so that two open pull requests never change the same file.  This pattern is
-# the whole rule for the name; it is matched against the full path, with fullmatch.
+# submissions/, named after the GitHub login of the author: submissions/LOGIN.json, or
+# submissions/LOGIN.TAG.json with a tag that the author chooses, so that two open pull
+# requests need never change the same file, not even two of one author.  A GitHub login has
+# no dot, so LOGIN is the part of the name before the first dot.  metadata_login is the whole
+# rule for the name.
 METADATA_DIR = "submissions"
-RE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
-RE_METADATA = re.compile(METADATA_DIR + "/" + RE_NAME.pattern + r"\.json")
+RE_LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+RE_METADATA = re.compile(METADATA_DIR + r"/(?P<login>[A-Za-z0-9][A-Za-z0-9_-]*)(?:\.(?P<tag>[A-Za-z0-9_-]{1,32}))?\.json")
+MAX_NAME_CHARS = 64                 # LOGIN or LOGIN.TAG, the name without .json
 MAX_METADATA_BYTES = 65536
 # The first records had their metadata in this one file at the top of the repository, shared
 # by all submissions.  It is also the name under which --extract writes the metadata of a
 # commit, whatever the file was called.
 SHARED_METADATA = "submission.json"
+
+
+def metadata_login(path):
+    """The LOGIN of a permitted path of a metadata file, or None if the path is not one.  path is
+    the full path, as git lists it: submissions/LOGIN.json or submissions/LOGIN.TAG.json.  LOGIN
+    is ASCII letters, digits, underscores and hyphens, the first a letter or a digit.  TAG is 1
+    to 32 ASCII letters, digits, underscores and hyphens, and not json in any letter case (so
+    that a name never ends in .json.json).  LOGIN, or LOGIN.TAG, has at most 64 characters.
+    Every check of the name of a metadata file is made here."""
+    m = RE_METADATA.fullmatch(path)
+    if m is None or len(path) - len(METADATA_DIR) - len("/.json") > MAX_NAME_CHARS:
+        return None
+    if m.group("tag") is not None and m.group("tag").lower() == "json":
+        return None
+    return m.group("login")
+
+
+def own_files(login):
+    """The names that the metadata file of a pull request by the GitHub account login may have,
+    for messages."""
+    return "%s/%s.json or %s/%s.TAG.json" % (METADATA_DIR, login, METADATA_DIR, login)
 
 
 def load_config(path=None):
@@ -493,7 +519,7 @@ class Checker:
             st = os.lstat(path)
         except OSError:
             err("%s is missing%s" % (rel, "" if rel != SHARED_METADATA else
-                                     " (in a working copy, name your file: --metadata submissions/NAME.json)"))
+                                     " (in a working copy, name your file: --metadata submissions/LOGIN.json)"))
             return None
         if not stat.S_ISREG(st.st_mode) or st.st_size > MAX_METADATA_BYTES:
             err("%s is not a regular file of at most %d bytes" % (rel, MAX_METADATA_BYTES))
@@ -583,20 +609,21 @@ def changed_paths(repo, base, head, *paths):
             for k in range(0, len(items) - 1, 2)]
 
 
-def changed_metadata(ck, repo, head, changes, required, expected=None):
-    """The metadata file of a submission: the one file submissions/NAME.json that the changes
-    [(status, path)] leading to the commit HEAD add or modify.  Every other change under
-    submissions/ is reported: a name that is not permitted, a deletion (so also a rename), a
-    second file, and, if expected is given (see own_metadata), any other name than that one.
-    Returns the path, or None if there is no such file or anything was reported.
-    File names are untrusted: they are compared with RE_METADATA and never used otherwise."""
+def changed_metadata(ck, repo, head, changes, required, login=None):
+    """The metadata file of a submission: the one file submissions/LOGIN.json or
+    submissions/LOGIN.TAG.json that the changes [(status, path)] leading to the commit HEAD add
+    or modify.  Every other change under submissions/ is reported: a name that is not permitted,
+    a deletion (so also a rename), a second file, and, if login is given (see own_metadata), a
+    file whose LOGIN is not that login in some letter case.  Returns the path, or None if there
+    is no such file or anything was reported.
+    File names are untrusted: they are checked by metadata_login and never used otherwise."""
     found = []; ok = True
     for status, path in changes:
         if not path.startswith(METADATA_DIR + "/"):
             continue
-        if not RE_METADATA.fullmatch(path):
-            ck.error("%s: not a permitted name; the metadata file of a submission is submissions/NAME.json "
-                     "(RULES.md, section 3)" % show(path)); ok = False
+        if metadata_login(path) is None:
+            ck.error("%s: not a permitted name; the metadata file of a submission is submissions/LOGIN.json or "
+                     "submissions/LOGIN.TAG.json (RULES.md, section 3)" % show(path)); ok = False
         elif status == "D":
             ck.error("%s: a submission may not delete or rename a file under submissions/" % path); ok = False
         else:
@@ -607,15 +634,15 @@ def changed_metadata(ck, repo, head, changes, required, expected=None):
     elif not found and ok and required:
         # The record is credited to whoever the metadata file names; without one there is nobody.
         ck.error("no file under submissions/ is added or changed; " +
-                 ("this pull request must add or update %s" % expected if expected else
+                 ("this pull request must add or update %s" % own_files(login) if login else
                   "a submission adds or updates submissions/YOUR-GITHUB-LOGIN.json (submitter, models, summary)"))
         ok = False
     if len(found) != 1:
         return None
     path = found[0]
-    if expected and path.lower() != expected.lower():      # both match RE_METADATA, so both are ASCII
-        ck.error("the metadata file of this pull request must be %s (the GitHub login of its author), not %s"
-                 % (expected, path)); ok = False
+    if login and metadata_login(path).lower() != login.lower():     # both are ASCII (RE_METADATA, RE_LOGIN)
+        ck.error("the metadata file of this pull request must be %s (named after the GitHub login of its author), "
+                 "not %s" % (own_files(login), path)); ok = False
     present = {p: (mode, kind) for mode, kind, oid, p in tree_entries(repo, head, [METADATA_DIR])}
     mode, kind = present.get(path, ("none", ""))
     if kind != "blob" or mode not in ("100644", "100755"):
@@ -630,19 +657,21 @@ MOVED = "%s: no longer used; do not add or change it. Put the metadata in %s (RU
 
 
 def own_metadata(ck, repo, base, login):
-    """The metadata file that a pull request by the GitHub account login has to add or modify:
-    submissions/LOGIN.json, or the file of that name in other letter case if the commit BASE has
-    one (GitHub logins are case-insensitive).  None, after reporting it, if login is not a
-    permitted NAME.  login comes from the API, not from the pull request, but is checked anyway."""
-    if not RE_NAME.fullmatch(login):
-        ck.error("the author's GitHub login %s cannot be the NAME of submissions/NAME.json, so this pull request "
+    """The LOGIN of the metadata files of a pull request by the GitHub account login: login as
+    the file submissions/LOGIN.json of the commit BASE spells it, if BASE has that file in other
+    letter case (GitHub logins are case-insensitive), and otherwise as given.  It only makes the
+    messages name the existing file; letter case is ignored when names are compared.  None, after
+    reporting it, if login cannot be a LOGIN.  login comes from the API, not from the pull
+    request, but is checked anyway."""
+    if not RE_LOGIN.fullmatch(login):
+        ck.error("the author's GitHub login %s cannot be the LOGIN of submissions/LOGIN.json, so this pull request "
                  "cannot be a submission" % show(login))
         return None
     want = "%s/%s.json" % (METADATA_DIR, login)
     for mode, kind, oid, path in tree_entries(repo, base, [METADATA_DIR]):
-        if RE_METADATA.fullmatch(path) and path.lower() == want.lower():
-            return path
-    return want
+        if metadata_login(path) is not None and path.lower() == want.lower():
+            return metadata_login(path)
+    return login
 
 
 def check_diff(ck, repo, base, head, login=None):
@@ -650,13 +679,13 @@ def check_diff(ck, repo, base, head, login=None):
     for rev in (base, head):
         if not re.fullmatch(r"[0-9a-f]{40}", rev):
             sys.stderr.write("check_source: --diff takes two full commit ids\n"); sys.exit(2)
-    expected = None if login is None else own_metadata(ck, repo, base, login)
+    own = None if login is None else own_metadata(ck, repo, base, login)
     changes = changed_paths(repo, base, head)
     changed = [path for _, path in changes]
     moved = False
     for status, path in changes:
         if path == SHARED_METADATA and status != "D":
-            ck.error(MOVED % (SHARED_METADATA, expected or "submissions/YOUR-GITHUB-LOGIN.json"))
+            ck.error(MOVED % (SHARED_METADATA, own_files(own) if own else "submissions/YOUR-GITHUB-LOGIN.json"))
             moved = True
         elif not path.startswith(METADATA_DIR + "/") and not permitted_path(path, cfg):
             ck.error("%s: a submission may not touch this path" % show(path))
@@ -665,8 +694,8 @@ def check_diff(ck, repo, base, head, login=None):
         if kind != "blob" or mode not in ("100644", "100755"):
             ck.error("%s: not a regular file (mode %s)" % (show(path), mode))
     boards = sorted(b for b, d in dirs.items() if any(p.startswith(d + "/") for p in changed))
-    metadata = changed_metadata(ck, repo, head, changes, required=bool(boards) and not moved, expected=expected)
-    if login is not None and expected is None:
+    metadata = changed_metadata(ck, repo, head, changes, required=bool(boards) and not moved, login=own)
+    if login is not None and own is None:
         metadata = None                           # the login was refused, so no file can be the right one
     return sorted(changed), boards, metadata
 
@@ -746,12 +775,14 @@ def main(argv=None):
                     "proof-tokens; needed except with --diff")
     ap.add_argument("--json")
     ap.add_argument("--metadata", metavar="WHICH",
-                    help="the metadata file of the tree (submissions/NAME.json below DIR; by default submission.json, "
+                    help="the metadata file of the tree (submissions/LOGIN.json or submissions/LOGIN.TAG.json below "
+                         "DIR; by default submission.json, "
                          "as --extract writes it), or with --extract where the metadata of the commit is found "
                          "(a full commit id, or parent, the default); none for no metadata")
     ap.add_argument("--metadata-name", metavar="LOGIN",
                     help="with --diff: the GitHub login of the author of the pull request; the metadata file "
-                         "must then be submissions/LOGIN.json, in any letter case")
+                         "must then be submissions/LOGIN.json or submissions/LOGIN.TAG.json with this LOGIN, "
+                         "in any letter case")
     ap.add_argument("--config")
     ap.add_argument("--local", action="store_true", help="ignore the .lake directory of the proof directory")
     ap.add_argument("--diff", nargs=2, metavar=("BASE", "HEAD"))
@@ -779,9 +810,9 @@ def main(argv=None):
         which = "parent" if which is None else which
         if which not in ("parent", "none") and not re.fullmatch(r"[0-9a-f]{40}", which):
             ap.error("with --extract, --metadata takes a full commit id, parent or none")
-    elif which not in (None, "none") and not RE_METADATA.fullmatch(which):
-        ap.error("--metadata takes submissions/NAME.json (NAME: at most 64 letters, digits, dots, underscores "
-                 "and dashes, the first a letter or digit) or none")
+    elif which not in (None, "none") and metadata_login(which) is None:
+        ap.error("--metadata takes submissions/LOGIN.json or submissions/LOGIN.TAG.json (RULES.md, section 3) "
+                 "or none")
     ck = Checker(cfg, a.proof_dir or "")
     report = {"ok": False, "errors": ck.errors}
     if a.diff:

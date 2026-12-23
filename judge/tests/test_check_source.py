@@ -272,7 +272,7 @@ def main():
     mine = "submissions/a-person.json"
     rc, r = run(tree({mine: META}, remove=("submission.json",)), "--metadata", mine)
     check("--metadata names the metadata file of a working copy", rc == 0 and r["submission"]["submitter"] == "A. Person", r)
-    bad("a working copy without --metadata", "name your file: --metadata submissions/NAME.json", {mine: META}, remove=("submission.json",))
+    bad("a working copy without --metadata", "name your file: --metadata submissions/LOGIN.json", {mine: META}, remove=("submission.json",))
     bad("--metadata: the file is missing", mine + " is missing", opts=("--metadata", mine))
     bad("--metadata: not JSON", mine + " is not valid JSON", {mine: "{"}, opts=("--metadata", mine))
     bad("--metadata: an extra field", mine + " must have exactly the fields", {mine: META[:-1] + ', "email": "x"}'}, opts=("--metadata", mine))
@@ -295,7 +295,15 @@ def main():
                         ("the shared file by name", "submission.json"), ("a commit id", "0" * 40), ("nothing", "")]:
         p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", tree(), "--proof-dir", "proof",
                             "--metadata", value], capture_output=True)
-        check("--metadata refuses %s" % what, p.returncode == 2 and b"submissions/NAME.json" in p.stderr, p.stderr)
+        check("--metadata refuses %s" % what, p.returncode == 2 and b"submissions/LOGIN.json or submissions/LOGIN.TAG.json" in p.stderr,
+              p.stderr)
+    tagged = "submissions/a-person.t_1.json"
+    rc, r = run(tree({tagged: META}, remove=("submission.json",)), "--metadata", tagged)
+    check("--metadata names a tagged metadata file of a working copy", rc == 0 and r["submission"]["submitter"] == "A. Person", r)
+    for value in ("submissions/a-person.a.b.json", "submissions/a-person.json.json", "submissions/a-person..json"):
+        p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", tree({value: META}),
+                            "--proof-dir", "proof", "--metadata", value], capture_output=True)
+        check("--metadata refuses the name %s" % value, p.returncode == 2 and b"submissions/LOGIN.TAG.json" in p.stderr, p.stderr)
 
     # ---- git modes: --diff and --extract
     if shutil.which("git"):
@@ -384,7 +392,7 @@ def main():
         fresh()
         h = commit(dict(LEAN, **{"submissions/A.b_c-9.json": META}))
         rc, r = diff(h)
-        check("diff: dots, underscores and dashes in NAME are accepted", rc == 0 and r["metadata"] == "submissions/A.b_c-9.json", r)
+        check("diff: a tag, and underscores and dashes in it, are accepted", rc == 0 and r["metadata"] == "submissions/A.b_c-9.json", r)
         fresh()
         for what, more, needle in [
                 ("two new metadata files", {A: META, "submissions/b.json": META}, "exactly one file under submissions/"),
@@ -491,7 +499,8 @@ def main():
         h = commit(dict(LEAN, **{"submissions/first.json": META}))
         rc, r = by("a-person", h)
         check("diff --metadata-name: modifying the file of another contestant is refused", rc == 1 and r["metadata"] is None
-              and said(r, "must be submissions/a-person.json (the GitHub login of its author), not submissions/first.json"), r)
+              and said(r, "must be submissions/a-person.json or submissions/a-person.TAG.json (named after the GitHub login of "
+                          "its author), not submissions/first.json"), r)
         rc, r = by("FIRST", h)
         check("diff --metadata-name: a contestant who submitted before updates their own file",
               rc == 0 and r["metadata"] == "submissions/first.json", r)
@@ -501,7 +510,8 @@ def main():
         h = commit(dict(LEAN, **{A: META}))
         rc, r = by("First", h)
         check("diff --metadata-name: the file required is the existing one of that login, in its own letter case",
-              rc == 1 and said(r, "must be submissions/first.json (the GitHub login of its author), not " + A), r)
+              rc == 1 and said(r, "must be submissions/first.json or submissions/first.TAG.json (named after the GitHub login "
+                               "of its author), not " + A), r)
         fresh()
         h = commit({"submissions/first.json": META})
         rc, r = by("a-person", h)
@@ -520,13 +530,127 @@ def main():
               rc == 1 and said(r, "submission.json: no longer used") and said(r, "Put the metadata in submissions/a-person.json"), r)
         fresh()
         h = commit(dict(LEAN, **{A: META}))
-        for login in ("dependabot[bot]", "", "-a", ".a", "a/b", "../a", "a person", "n" * 65, "a\nb", "a" + chr(0xe9)):
+        for login in ("dependabot[bot]", "", "-a", ".a", "a.b", "a/b", "../a", "a person", "n" * 65, "a\nb", "a" + chr(0xe9)):
             rc, r = by(login, h)
-            check("diff --metadata-name: the login %r cannot be a NAME and is refused" % login,
-                  rc == 1 and r["metadata"] is None and said(r, "cannot be the NAME of submissions/NAME.json, so this pull request "
+            check("diff --metadata-name: the login %r cannot be a LOGIN and is refused" % login,
+                  rc == 1 and r["metadata"] is None and said(r, "cannot be the LOGIN of submissions/LOGIN.json, so this pull request "
                                                                  "cannot be a submission"), r)
             check("diff --metadata-name: the login %r: every message is one line of printable ASCII" % login,
                   all(c.isascii() and c.isprintable() for e in r["errors"] for c in e), r["errors"])
+        # ---- tagged names: submissions/LOGIN.json or submissions/LOGIN.TAG.json, the author here being "bob"
+        fresh()
+        META2 = json.dumps({"submitter": "Bob", "models": [], "summary": "Another change."})
+        bob = commit({"submissions/bob.json": META, "submissions/bob.a.json": META, "submissions/bobby.json": META})
+        T32 = "t" * 32
+
+        def as_author(files, login="bob", since=None, remove=(), renames=()):
+            """A pull request from since (by default the commit bob) that changes a Lean file and the given files."""
+            fresh(since or bob)
+            for old_path, new_path in renames:
+                g("mv", old_path, new_path)
+            return by(login, commit(dict(LEAN, **files), remove=remove), since or bob)
+
+        for what, files, login, since, want in [
+                ("adding LOGIN.json", {"submissions/bob.json": META}, "bob", base, "submissions/bob.json"),
+                ("changing LOGIN.json", {"submissions/bob.json": META2}, "bob", None, "submissions/bob.json"),
+                ("adding LOGIN.TAG.json when LOGIN.json exists", {"submissions/bob.axioms.json": META}, "bob", None,
+                 "submissions/bob.axioms.json"),
+                ("adding LOGIN.TAG.json as the first file of a login", {"submissions/bob.2.json": META}, "bob", base,
+                 "submissions/bob.2.json"),
+                ("changing LOGIN.TAG.json", {"submissions/bob.a.json": META2}, "bob", None, "submissions/bob.a.json"),
+                ("a tag of 1 character", {"submissions/bob.x.json": META}, "bob", None, "submissions/bob.x.json"),
+                ("a tag of 32 characters", {"submissions/bob.%s.json" % T32: META}, "bob", None, "submissions/bob.%s.json" % T32),
+                ("a tag of a hyphen and an underscore", {"submissions/bob.-_.json": META}, "bob", None, "submissions/bob.-_.json"),
+                ("a tag that only begins with json", {"submissions/bob.jsonx.json": META}, "bob", None, "submissions/bob.jsonx.json"),
+                ("a login with a hyphen and a tag with one", {"submissions/a-person.t-1.json": META}, "a-person", base,
+                 "submissions/a-person.t-1.json"),
+                ("a login in other letter case than the file name", {"submissions/bob.b.json": META}, "BoB", None,
+                 "submissions/bob.b.json"),
+                ("a file name in other letter case than the login", {"submissions/BOB.b.json": META}, "bob", None,
+                 "submissions/BOB.b.json"),
+                ("changing LOGIN.TAG.json, the login in other letter case", {"submissions/bob.a.json": META2}, "Bob", None,
+                 "submissions/bob.a.json"),
+                ("LOGIN.TAG of exactly 64 characters", {"submissions/%s.%s.json" % ("n" * 31, T32): META}, "n" * 31, base,
+                 "submissions/%s.%s.json" % ("n" * 31, T32))]:
+            rc, r = as_author(files, login, since)
+            check("tagged names: %s is accepted" % what, rc == 0 and r["metadata"] == want and r["errors"] == [], r)
+        NOT_OWN = "must be submissions/bob.json or submissions/bob.TAG.json (named after the GitHub login of its author), not "
+        BAD = "not a permitted name; the metadata file of a submission is submissions/LOGIN.json or submissions/LOGIN.TAG.json"
+        ONE = "a submission adds or changes exactly one file under submissions/"
+        GONE = "a submission may not delete or rename a file under submissions/"
+        CASE = "differ only in letter case"
+        for what, files, needle, more in [
+                # another login that begins or ends with the author's login, or is a part of it
+                ("changing bobby.json", {"submissions/bobby.json": META2}, NOT_OWN + "submissions/bobby.json", {}),
+                ("adding bobby.t.json", {"submissions/bobby.t.json": META}, NOT_OWN + "submissions/bobby.t.json", {}),
+                ("adding bob-x.json", {"submissions/bob-x.json": META}, NOT_OWN + "submissions/bob-x.json", {}),
+                ("adding bob_x.json", {"submissions/bob_x.json": META}, NOT_OWN + "submissions/bob_x.json", {}),
+                ("adding Bob2.t.json", {"submissions/Bob2.t.json": META}, NOT_OWN + "submissions/Bob2.t.json", {}),
+                ("adding xbob.json", {"submissions/xbob.json": META}, NOT_OWN + "submissions/xbob.json", {}),
+                ("adding x-bob.t.json", {"submissions/x-bob.t.json": META}, NOT_OWN + "submissions/x-bob.t.json", {}),
+                ("adding bo.b.json (a shorter login, the rest as a tag)", {"submissions/bo.b.json": META},
+                 NOT_OWN + "submissions/bo.b.json", {}),
+                ("changing bob.json as bobby", {"submissions/bob.json": META2}, "must be submissions/bobby.json or", {"login": "bobby"}),
+                ("adding bob.t.json as bo", {"submissions/bob.t.json": META}, "must be submissions/bo.json or", {"login": "bo"}),
+                ("adding bob.t.json as ob", {"submissions/bob.t.json": META}, "must be submissions/ob.json or", {"login": "ob"}),
+                # letter case and look-alike characters
+                ("an extension in capitals", {"submissions/bob.t.JSON": META}, BAD, {}),
+                ("an extension in mixed case", {"submissions/bob.Json": META}, BAD, {}),
+                ("a Kelvin sign as the K of the login kim", {"submissions/%sim.json" % chr(0x212a): META}, BAD, {"login": "kim"}),
+                ("a Cyrillic o in the login", {"submissions/b%sb.json" % chr(0x43e): META}, BAD, {}),
+                ("a fullwidth b in the login", {"submissions/%sob.json" % chr(0xff42): META}, BAD, {}),
+                ("a dotted capital I (login bi)", {"submissions/b%s.json" % chr(0x130): META}, BAD, {"login": "bi"}),
+                # the tag
+                ("an empty tag (bob..json)", {"submissions/bob..json": META}, BAD, {}),
+                ("two tags (bob.a.b.json)", {"submissions/bob.a.b.json": META}, BAD, {}),
+                ("a tag with a dot at its end (bob.a..json)", {"submissions/bob.a..json": META}, BAD, {}),
+                ("a tag with a slash (a subdirectory bob.a)", {"submissions/bob.a/b.json": META}, BAD, {}),
+                ("a tag with a space", {"submissions/bob.a b.json": META}, BAD, {}),
+                ("a tag with a tab", {"submissions/bob.a\tb.json": META}, BAD, {}),
+                ("a tag that is not ASCII", {"submissions/bob.%s.json" % chr(0xe9): META}, BAD, {}),
+                ("a tag with a control character", {"submissions/bob.a%s.json" % chr(1): META}, BAD, {}),
+                ("a tag with DEL", {"submissions/bob.a%s.json" % chr(0x7f): META}, BAD, {}),
+                ("a tag with a line break", {"submissions/bob.a\nb.json": META}, BAD, {}),
+                ("a tag with a carriage return", {"submissions/bob.a\r.json": META}, BAD, {}),
+                ("a line break after the name", {"submissions/bob.a.json\n": META}, BAD, {}),
+                ("a tag of 33 characters", {"submissions/bob.%s.json" % ("t" * 33): META}, BAD, {}),
+                ("bob.json.json (the tag json)", {"submissions/bob.json.json": META}, BAD, {}),
+                ("bob.JSON.json (the tag json in capitals)", {"submissions/bob.JSON.json": META}, BAD, {}),
+                ("bob.a.json.json", {"submissions/bob.a.json.json": META}, BAD, {}),
+                ("a file in a subdirectory of submissions/", {"submissions/bob/bob.json": META}, BAD, {}),
+                ("a tagged file in a subdirectory of submissions/", {"submissions/x/bob.a.json": META}, BAD, {}),
+                # the length of the name: LOGIN.TAG at most 64 characters
+                ("LOGIN.TAG of 65 characters, a login of 39", {"submissions/%s.%s.json" % ("n" * 39, "t" * 25): META}, BAD,
+                 {"login": "n" * 39, "since": base}),
+                ("LOGIN.TAG of 65 characters, a tag of 32", {"submissions/%s.%s.json" % ("n" * 32, T32): META}, BAD,
+                 {"login": "n" * 32, "since": base}),
+                # one file, added or changed, and nothing else under submissions/
+                ("adding two own files", {"submissions/bob.b.json": META, "submissions/bob.c.json": META}, ONE, {}),
+                ("changing one own file and adding another", {"submissions/bob.json": META2, "submissions/bob.c.json": META}, ONE, {}),
+                ("changing two own files", {"submissions/bob.json": META2, "submissions/bob.a.json": META2}, ONE, {}),
+                ("deleting an own file", {}, GONE, {"remove": ("submissions/bob.a.json",)}),
+                ("deleting an own file and changing another", {"submissions/bob.json": META2}, GONE,
+                 {"remove": ("submissions/bob.a.json",)}),
+                ("renaming an own file", {}, GONE, {"renames": [("submissions/bob.a.json", "submissions/bob.b.json")]}),
+                ("renaming an own file to the same name in capitals", {}, GONE,
+                 {"renames": [("submissions/bob.a.json", "submissions/BOB.A.json")]}),
+                # no two files that differ only in letter case
+                ("bob.A.json next to bob.a.json", {"submissions/bob.A.json": META}, CASE, {}),
+                ("BOB.a.json next to bob.a.json", {"submissions/BOB.a.json": META}, CASE, {}),
+                ("Bob.json next to bob.json", {"submissions/Bob.json": META}, CASE, {})]:
+            rc, r = as_author(files, more.get("login", "bob"), more.get("since"), more.get("remove", ()), more.get("renames", ()))
+            check("tagged names: %s is refused" % what, rc == 1 and r["metadata"] is None and said(r, needle), r)
+            check("tagged names: %s: every message is one line of printable ASCII" % what,
+                  all(c.isascii() and c.isprintable() for e in r["errors"] for c in e), r["errors"])
+        # the record side and local use (no --metadata-name): the same rule for the name
+        fresh(bob)
+        h = commit(dict(LEAN, **{"submissions/bob.axioms.json": META}))
+        rc, r = diff(h, bob)
+        check("diff without --metadata-name: a tagged file passes", rc == 0 and r["metadata"] == "submissions/bob.axioms.json", r)
+        for name in ("submissions/bob.a.b.json", "submissions/bob.json.json", "submissions/bob..json"):
+            fresh(bob)
+            rc, r = diff(commit(dict(LEAN, **{name: META})), bob)
+            check("diff without --metadata-name: %s is refused" % name, rc == 1 and r["metadata"] is None and said(r, BAD), r)
         fresh()
         for what, opts in (("--extract", ("--extract", base, os.path.join(TMP, "never-extracted"))), ("a tree", ())):
             p = subprocess.run([sys.executable, "-I", os.path.join(JUDGE, "check_source.py"), "--repo", repo] + with_dir(opts)
@@ -611,6 +735,23 @@ def main():
         rc, r, dest = extract(h)
         check("extract: a metadata file of more than 65536 bytes is refused and not written",
               rc == 1 and said(r, A + " is not a regular file of at most 65536 bytes") and written(dest) == ["proof"], r)
+        before = g("rev-parse", "HEAD")
+        tagged = commit({"proof/OAI/A/B.lean": "def x := 6\n", "submissions/first.axioms.json": MINE.replace("Second", "Fourth")})
+        rc, r, dest = extract(tagged)
+        check("extract: the metadata of a commit of main may be a tagged file it adds (submissions/LOGIN.TAG.json)",
+              rc == 0 and r["metadata"] == "submissions/first.axioms.json" and metadata_in(dest) == "Fourth Person", r)
+        rc, r, dest = extract(tagged, "--metadata", before)
+        check("extract: a tagged file against a named commit (the merge base of a pull request)",
+              rc == 0 and r["metadata"] == "submissions/first.axioms.json" and metadata_in(dest) == "Fourth Person", r)
+        retag = commit({"submissions/first.axioms.json": MINE.replace("Second", "Fifth")})
+        rc, r, dest = extract(retag)
+        check("extract: a tagged file that a later commit changes is the metadata of that commit",
+              rc == 0 and r["metadata"] == "submissions/first.axioms.json" and metadata_in(dest) == "Fifth Person", r)
+        h = commit({"submissions/first.a.b.json": MINE})
+        rc, r, dest = extract(h)
+        check("extract: a commit of main whose file has two tags has no metadata",
+              rc == 1 and r["metadata"] is None and said(r, "submissions/first.a.b.json: not a permitted name")
+              and written(dest) == ["proof"], r)
         rc, r, dest = extract(old)
         check("extract: a commit in the old layout has its metadata in submission.json at the top",
               rc == 0 and r["metadata"] == "submission.json" and metadata_in(dest) == "First Person"

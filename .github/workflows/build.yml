@@ -56,8 +56,8 @@ on:
       author:
         description: >-
           GitHub login of the author of the pull request, or empty.  Its metadata file must be
-          submissions/LOGIN.json; with the login given, a wrong name is refused here, in the
-          first minute, and not only by the judge after the build.
+          submissions/LOGIN.json or submissions/LOGIN.TAG.json; with the login given, a wrong
+          name is refused here, in the first minute, and not only by the judge after the build.
         type: string
         default: ''
 

@@ -14,7 +14,7 @@ For changes to the judge, the site or the workflows, delete the checklist and de
 
 Each line claims that the proof in that directory is valid and that its score is strictly smaller than the current record of that leaderboard.
 
-- [ ] This pull request changes only Lean files under `proof/`, `proof-axioms/` or `proof-tokens/`, and one file `submissions/YOUR-GITHUB-LOGIN.json` named after my GitHub user name.
+- [ ] This pull request changes only Lean files under `proof/`, `proof-axioms/` or `proof-tokens/`, and one file `submissions/YOUR-GITHUB-LOGIN.json` named after my GitHub user name, or `submissions/YOUR-GITHUB-LOGIN.TAG.json` with a tag of my choice, and no other open pull request of mine changes that file.
 - [ ] Every directory I changed is meant as a new record of its leaderboard (a changed directory that is not a record fails the whole pull request).
 - [ ] I added that file, or updated it if I have submitted before, and checked the name, the AI models (or `[]`) and the one-sentence summary that will appear on the leaderboard.
 - [ ] For `proof/` and `proof-axioms/`: I built the proof locally (`lake build +FLT` in the directory) and scored it as described in `judge/README.md`.

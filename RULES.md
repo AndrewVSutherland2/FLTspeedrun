@@ -54,9 +54,9 @@ the judge and may not be changed.
 A submission is a pull request against the `main` branch of this repository. It may add, change
 or delete Lean source files in one, two or all three of the directories `proof/`, `proof-axioms/`
 and `proof-tokens/`, and it must add or change exactly one metadata file,
-`submissions/YOUR-GITHUB-LOGIN.json`. It may not touch any other file. Each directory that the
-pull request changes is a complete proof and is judged separately, against the record of its own
-leaderboard.
+`submissions/YOUR-GITHUB-LOGIN.json` or `submissions/YOUR-GITHUB-LOGIN.TAG.json` (see below). It
+may not touch any other file. Each directory that the pull request changes is a complete proof and
+is judged separately, against the record of its own leaderboard.
 
 Each directory that is changed must contain a valid proof that strictly improves the record of its
 leaderboard. If a pull request changes more than one directory, each of them must do so, or the
@@ -206,15 +206,23 @@ exempt from the limit on line length. Record 8 satisfies all of them.
 **The metadata file.** A record is credited to the submitter named in the metadata file of its
 submission.
 
-- The file is `submissions/YOUR-GITHUB-LOGIN.json`. Its name is the GitHub login (user name) of
-  the account that opens the pull request. Letter case does not matter, as GitHub ignores it in
-  logins.
-- Your first submission adds this file. If you have submitted before, change your own file
-  instead. A pull request may not touch any other file under `submissions/`, such as the file of
-  another contestant, and it may not delete or rename a file there.
-- The name must also fit the rule for these files: 1 to 64 ASCII letters, digits, dots,
-  underscores and hyphens, the first a letter or a digit. Every GitHub user name does. A pull
-  request from an account whose login does not, such as a bot, cannot be a submission.
+- The file is `submissions/YOUR-GITHUB-LOGIN.json` or `submissions/YOUR-GITHUB-LOGIN.TAG.json`.
+  `YOUR-GITHUB-LOGIN` is the GitHub login (user name) of the account that opens the pull request.
+  Letter case does not matter, as GitHub ignores it in logins.
+- `TAG` is a name of your choice: 1 to 32 ASCII letters, digits, underscores and hyphens, so it
+  has no dot. It may not be `json`. For example, the user `ldct` may name the file
+  `submissions/ldct.json` or `submissions/ldct.2.json`.
+- Your first submission adds such a file. A later one changes a file of yours or adds another with
+  a new tag. A pull request adds or changes exactly one file under `submissions/`, and that file
+  must be yours. It may not touch any other file there, such as the file of another contestant,
+  and it may not delete or rename a file there.
+- If you have two pull requests open at the same time, give each its own file. Two pull requests
+  that change the same file conflict as soon as one of them is merged. The other must then merge
+  `main`, and the judge runs again.
+- The login must consist of ASCII letters, digits, underscores and hyphens, the first a letter or a
+  digit, and the name of the file without `.json` has at most 64 characters. Every GitHub user
+  name fits, and leaves room for a tag of at least 24 characters. A pull request from an account
+  whose login does not fit, such as a bot, cannot be a submission.
 - No two files under `submissions/` may differ only in the case of letters.
 - What counts is the difference between the head of the pull request and the commit of `main`
   from which it branched, or which it merged last. Merging `main` into the branch of a pull

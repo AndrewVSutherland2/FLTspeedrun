@@ -288,7 +288,9 @@ proof needs when it uses only the tactics of the original proof.
    point `FLT.lean` must make `fermatLastTheorem` available.
 2. Add a file `submissions/YOUR-GITHUB-LOGIN.json`, named after your GitHub user name, with your
    name as you want it shown, the AI models you used (`[]` if none) and one sentence saying what
-   you changed. If you have submitted before, change your own file instead of adding another.
+   you changed. If you have submitted before, change your own file, or add one named
+   `submissions/YOUR-GITHUB-LOGIN.TAG.json` with a tag of your choice: two pull requests open at
+   the same time should each have their own file.
    [RULES.md, section 3](RULES.md#3-what-a-submission-may-contain) shows the format.
 3. Check and score your proof locally, and compare the score with the current record of each
    leaderboard you are entering. For the two leaderboards of canonical bytes, follow

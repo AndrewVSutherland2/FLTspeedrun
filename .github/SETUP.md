@@ -201,14 +201,15 @@ submission.
 
 A pull request from a contestant shows "workflows awaiting approval". Approve only if the
 pull request changes nothing but Lean files under `proof/`, `proof-axioms/` and
-`proof-tokens/`, and one file `submissions/YOUR-GITHUB-LOGIN.json`, where `YOUR-GITHUB-LOGIN`
-is the GitHub login of the author of the pull request:
+`proof-tokens/`, and one file `submissions/YOUR-GITHUB-LOGIN.json` or
+`submissions/YOUR-GITHUB-LOGIN.TAG.json`, where `YOUR-GITHUB-LOGIN` is the GitHub login of the
+author of the pull request and `TAG` is a name the author chose (RULES.md, section 3):
 
     gh pr diff NUMBER --name-only
 
-A contestant who has submitted before updates their own file. The judge checks the name
-against the login of the author, in any letter case, so it refuses a pull request that adds
-a file under another name or changes the file of somebody else.
+A contestant who has submitted before updates a file of their own or adds one with a new tag.
+The judge checks the name against the login of the author, in any letter case, so it refuses a
+pull request that adds a file under another name or changes the file of somebody else.
 
 (The judge also reports this, as the pending status "Only permitted files are changed", if
 GitHub starts it for runs that await approval; see section 9, step 3.) If the judge reports

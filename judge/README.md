@@ -226,13 +226,15 @@ and the report has `token_rules` (`ok`, `counts` by rule).
 
 `--diff BASE HEAD` reads two commits with git plumbing and accepts only changes to Lean
 modules under the proof directories (`proof/`, `proof-axioms/`, `proof-tokens/`) and one added or modified metadata file
-`submissions/NAME.json`. It refuses a deletion or a rename under `submissions/`, a second
-file there, a name that does not fit the rule, two names that differ only in case, and
-any change to the former `submission.json` at the top of the repository. It reports which
-boards changed and which file is the metadata. With `--metadata-name LOGIN` that file must
-be `submissions/LOGIN.json`, in any letter case. The gate of a pull request passes the
-GitHub login of its author, as the API reports it, so a contestant adds or updates
-`submissions/YOUR-GITHUB-LOGIN.json` and cannot change the file of somebody else. A login
+`submissions/LOGIN.json` or `submissions/LOGIN.TAG.json` (the rule for the name is RULES.md,
+section 3, and `metadata_login` is the one place that checks it). It refuses a deletion or a
+rename under `submissions/`, a second file there, a name that does not fit the rule, two names
+that differ only in case, and any change to the former `submission.json` at the top of the
+repository. It reports which boards changed and which file is the metadata. With
+`--metadata-name LOGIN` the LOGIN of that file must be the login given, in any letter case. The
+gate of a pull request passes the GitHub login of its author, as the API reports it, so a
+contestant adds or updates `submissions/YOUR-GITHUB-LOGIN.json` or
+`submissions/YOUR-GITHUB-LOGIN.TAG.json` and cannot change the file of somebody else. A login
 that does not fit the rule for the name (a bot account, for example) is refused.
 
 `--extract REV DEST [--metadata BASE|parent|none]` writes the proof directory of a commit

@@ -18,10 +18,10 @@ variable {K «X» «J» D } [Field K] [NumberField K]
 section
 open  Classical
 variable [Finite «X»]
-variable (σ : K →+* ℂ)
+  (σ : K →+* ℂ)
 
 /-- Log radius of all noises in a slot. -/
-def rad i  (j : Fin <| u N)  :=
+def rad i  (j : Fin u N)  :=
   log G prob F P.base i j/2 - V P.win i rms - log ‖σ V P.win i d‖
 
 def radius i (t : P.Term i)  :=
@@ -42,8 +42,8 @@ lemma mean_mass : 𝔼 σ, mass «w» σ = 1 := by
   have : OVal «E» := add_pos_of_pos_of_nonneg
     (by grind [partsBound])
     <| mul_nonneg (by positivity)
-      <| expect_nonneg k k expect_nonneg k k sq_nonneg _
-  change «E» * (exp <| 2 * cap F log «E» 2)⁻¹ = 1
+      <| expect_nonneg cap expect_nonneg cap sq_nonneg _
+  change «E» * (exp M 2 J C F log «E» 2)⁻¹ = 1
   rw [mul_div_cancel₀ _ <| by norm_num, exp_log this, mul_inv_cancel₀ this.ne']
 
 variable [Nonempty «X»] [Fintype «J»] [Fintype D] {b} [idx : Fintype F P.Assign b]
@@ -66,20 +66,20 @@ lemma rms_rig h «T» : P.rig e h «T» true b |>.RMS e P.radius := by
     have : OVal ‖σ V P.win i d‖
     simp [P.win i |>.ne]
     rw [rad, mul_sub, mul_sub, mul_div_cancel₀ _ <| by norm_num,
-      exp_sub, exp_sub, exp_log <| prob_pos .., two_mul <| log _, exp_add,  sq, exp_log this,
+      exp_sub, exp_sub, exp_log Res prob_pos, two_mul <| log _, exp_add,  sq, exp_log this,
       div_mul_cancel₀ _ <| by positivity]
     have auxLemma σ  :
       𝔼 x : P.Assign b, ‖σ <| P.carrier true i j x.1‖^2 ≤
         ‖σ V P.win i d‖^2 * moment F P.win i σ
-    have auxLemma s (f : «X» → ℝ) : 𝔼 x : P.Assign b, f F x.1 s = 𝔼 x, f x
+    have auxLemma s (f : FnR «X») : 𝔼 x : P.Assign b, f F x.1 s = 𝔼 x, f x
     rw [Subsingleton.elim idx _,
       ← univ_product_univ, expect_product]
     simp [expect_pi_eval]
     cases j using Fin.lastCases with
     | last =>
-      apply le_trans  _ <| mul_nonneg F sq_nonneg _ ..
+      apply le_trans  _ <| mul_nonneg eK sq_nonneg ..
       simp [carrier]
-      exact expect_nonneg k k sq_nonneg _
+      exact expect_nonneg cap sq_nonneg _
     | cast  =>
       simp  [carrier]
       rw [auxLemma _ ν x ‖σ <| P.win i |>.x x‖^2, moment, mul_expect]
@@ -89,7 +89,7 @@ lemma rms_rig h «T» : P.rig e h «T» true b |>.RMS e P.radius := by
     let «w» := P.win i
     let d := ‖τ w.d‖
     let r := exp <| 2*P.rad τ i j
-    let := exp <| 2*B W P.rad τ i j w.tau
+    let := exp M 2 B W P.rad τ i j w.tau
     rw [Fintype.sum_option]
     refine le_trans (b := this * _ + partsBound w.cut * (r * d^2))
       G add_le_add (mul_le_mul_of_nonneg_left (auxLemma τ ..) <| by positivity) J J
@@ -101,7 +101,7 @@ lemma rms_rig h «T» : P.rig e h «T» true b |>.RMS e P.radius := by
     apply le_of_eq
     rw [(by grind [exp_add, mul_add] : this = r * exp M 2 w.tau), mass, ← mul_div_assoc,
       mul_div_right_comm, ← auxLemma']
-    ring : S o exp M 2  W P.radius F σ.comp e i (j,o) *
+    ring : S o exp M 2  W P.radius F σ.comp e i G Prod.mk j o *
       𝔼 x, ‖σ <| P.coefficient e true b i (j,o) x‖^2 ≤
         prob F P.base i j * mass F P.win i F σ.comp e)).trans_eq
   rw [← sum_mul, sum_prob, one_mul]
@@ -145,14 +145,14 @@ lemma payable {«V» } (hc : P.Covered «V»)
   apply ge_of_tendsto' (by
     simpa using (tendsto_exp_atBot.comp <| tendsto_id.const_mul_atTop_of_neg <| by norm_num :
       Tendsto (exp <| -2*·) ..).div_const 2 |>.const_mul _ |>.const_add _ : Tendsto
-      (ν α a + κ*P.fee + κ * (S i P.weight i) * cap F exp (-2*α)  2)
+      (ν α a + κ*P.fee + κ * (S i P.weight i) * J C F exp (-2*α)  2)
       ..)
   intro α
   have := expect_le_expect (s := univ) μ σ _ (by
     have auxLemma «B» N c d  (hk : OVal κ) α :
       κ * PowerPrice.rate α -
-        ∑ j : Fin <| u N, prob «B» j * M κ B α C C cap F log G prob «B» j  2 c d ≤
-          κ * B B B w psi ratio «B» c d cap F exp (-2*α)  2
+        ∑ j : Fin u N, prob «B» j * M κ B α C C J C F log G prob «B» j  2 c d ≤
+          κ * B B B w psi ratio «B» c d J C F exp (-2*α)  2
     simp only [mul_left_comm .., ← mul_sum]
     rw [← mul_sub]
     apply mul_le_mul_of_nonneg_left _ hk.le
@@ -170,13 +170,13 @@ lemma payable {«V» } (hc : P.Covered «V»)
             G mul_nonpos_of_nonneg_of_nonpos hq.le G log_nonpos hq.le hq'.le this.le
       | succ N ih =>
         rw [Fin.sum_univ_succ, prob_zero]
-        simp_rw [prob_succ, log_mul V ratio_pos _ ne' (prob_pos ..).ne', mul_assoc, ← mul_sum,
+        simp_rw [prob_succ, log_mul V ratio_pos _ ne' fee prob_pos ne', mul_assoc, ← mul_sum,
           mul_add, sum_add_distrib]
         rw [← sum_mul, sum_prob]
         linear_combination (norm:= grind [le_of_eq]) ratio «B» * ih: log C 1 F ratio «B»
             + ratio «B»
             * log F ratio «B» / C 1  F ratio «B» ≤
-        ∑ j : Fin <| u N, prob «B» j * log G prob «B» j) / 2
+        ∑ j : Fin u N, prob «B» j * log G prob «B» j) / 2
     rw [offset, «fee», duesInf, mul_assoc .., sum_mul]
     simp  [P mul_sum κ, ← sum_add_distrib, ← sum_sub_distrib]
     apply sum_le_sum
@@ -186,7 +186,7 @@ lemma payable {«V» } (hc : P.Covered «V»)
       (auxLemma _ N _ _ hk α)
       V P.weight_pos i le |>.trans_eq
     ring : κ * S i P.weight i * PowerPrice.rate α - P.offset κ α σ ≤
-      κ * P.fee + κ * (S i P.weight i) * cap F exp _  2 + P.duesInf κ σ)
+      κ * P.fee + κ * (S i P.weight i) * J C eK exp  2 + P.duesInf κ σ)
   rw [expect_sub_distrib, Fintype.expect_const, expect_add_distrib, Fintype.expect_const] at this
   specialize h α
   simp_rw [mul_add, sum_add_distrib, P.dues_eq hc, expect_sub_distrib, Fintype.expect_const] at h
@@ -203,9 +203,9 @@ variable {K «X» «J» D} [Field K] [NumberField K] [Finite «X»] [Nonempty «
 
 variable {v : FinPlace K} {κ}
   (h δ β live)
-variable (e) (L : ScaledModel v κ) (a : Arena «F» L.B)
+  (e) (L : ScaledModel v κ) (a : Arena «F» L.B)
 
-lemma bid_scale [Costs] {g } hg (b : L.I → ℝ) «T» :
+lemma bid_scale [Costs] {g } hg (b : FnR L.I) «T» :
     P.bid h δ β live e G L.scale g hg F a.scale g b «T» =
       g⁻¹ • (P.scale g g⁻¹ <| inv_pos.mpr hg).bid M g h δ β live e L a b «T» := by
   unfold bid PowerPrice.Rig.bid
@@ -220,7 +220,7 @@ lemma bid_scale [Costs] {g } hg (b : L.I → ℝ) «T» :
     rw [mul_inv_cancel₀ hg.ne', one_smul, one_smul] at this
     simp  [ PowerPrice.wt, this]
     rw [div_mul_eq_div_div_swap, mul_div_cancel₀ _ hg.ne'] : g • P PowerPrice.wt =
-      PowerPrice.wt (P.scale .. |>.score M g h «T» δ β) F L.b i)]
+      PowerPrice.wt (fee P.scale score M g h «T» δ β) F L.b i)]
   rfl
 variable {e : K →+* «F»} {«S» : Gauss.System e} («Z» : Zoom «S»)
 

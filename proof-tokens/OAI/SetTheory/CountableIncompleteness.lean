@@ -9,7 +9,7 @@ open Filter Set
 /-- An ultrafilter fails to be closed under countable intersections precisely when
 some natural-valued function tends to infinity along it. -/
 theorem not_countableInterFilter_iff_exists_tendsto_atTop {ι } («u» : Ultrafilter ι) :
-    ¬ CountableInterFilter u.toFilter ↔ ∃ f : ι → ℕ, Tendsto f «u» atTop := by
+    ¬ CountableInterFilter u.toFilter ↔ ∃ f : FnN ι, Tendsto f «u» atTop := by
   classical
   constructor
   · intro hu

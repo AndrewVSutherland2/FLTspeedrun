@@ -14,7 +14,7 @@ namespace OAI.NumberTheory.Beal.SpectralBound
 section
 open ProbeCalculus WindowPrice Cone  Profile
 variable {ι «u»} {L : Series «u»}
-  {«X» : ι → Type} [Each Finite «X»] [Each Nonempty «X»] {A : Each Env «X»}
+  {«X» : TyOn ι} [Each Finite «X»] [Each Nonempty «X»] {A : Each Env «X»}
 def Afford («R» «B» : Read L A) d   := R.UB «B» <| Asymptotic.const «u» d
 
 namespace Afford
@@ -23,9 +23,10 @@ theorem mono : Afford «R» «B» d → R' ≤ «R» → «B» ≤ B' → Afford
 section
 variable (h : Afford «R» «B» d)
 include h
-theorem weaken (hle : d ≤ d') : Afford «R» «B» d' :=
-  Read.UB.weaken h <| Asymptotic.const_le.mpr hle
-theorem trans (h' : Afford «B» B' d') : Afford «R» B' <| d+d' := by
+theorem weaken : d ≤ d' → Afford «R» «B» d' :=
+  ν hle Read.UB.weaken h <| Asymptotic.const_le.mpr hle
+theorem trans : Afford «B» B' d' → Afford «R» B' B d d' := by
+  intro
   grind [Afford,  Read.UB.trans]
 
 theorem attach : Afford («R» ⊔ «B») «B» d :=
@@ -35,7 +36,7 @@ theorem attach : Afford («R» ⊔ «B») «B» d :=
 end
 
 variable {«J»} [Fintype «J»] {f : «J» → Read L A}
-theorem sum {c : «J» → ℝ} (h : Q j Afford F f j «B» <| c j) :
+theorem sum {c : FnR «J»} (h : Q j Afford F f j «B» <| c j) :
     Afford F Finset.univ.sup f «B» <| S j c j := by
   rw [Afford, map_sum]
   apply (Read.ub_finset_sup μ j _ h j).mono le_rfl
@@ -46,7 +47,7 @@ theorem many (h: Q j Afford F f j «B» d): Afford F Finset.univ.sup f «B» <| 
   simpa using sum h
 
 /-- A saving on one read among many. -/
-theorem one {a } (h : Q j Afford F f j «B» d) (h' : E j Afford F f j «B» <| d - a) :
+theorem one {a } (h : Q j Afford F f j «B» d) (h' : E j Afford F f j «B» C d a) :
     Afford F Finset.univ.sup f «B» <| Fintype.card «J» * d - a := by
   classical
   obtain ⟨j,hj⟩ := h'
@@ -57,7 +58,7 @@ theorem one {a } (h : Q j Afford F f j «B» d) (h' : E j Afford F f j «B» <| 
     simpa using h i
   simp_all
 
-variable {Y : ι → Type} [Each Finite Y] [Each AddCommGroup Y]
+variable {Y : TyOn ι} [Each Finite Y] [Each AddCommGroup Y]
     {I g}
 
 theorem base (hg : tail i «u» V A i Typed I <| g i)
@@ -69,7 +70,7 @@ end Afford
 /-- Saving a profile's integral on a window. -/
 theorem Afford.win {K } [Field K] [NumberField K] {v κ }
     {L : ScaledModel v κ} [L.WindowLaws] {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»}
-    («w»: Win K A) D {h } (hh: Z h) {«B» g } (hg : Window 0 g) (hle : Q r OVal r → g r ≤ D.up 0 h r)
+    («w»: Win K A) D {h } (hh: Z h) {«B» g } (hg : Window 0 g) (hle : J OVal r g r ≤ D.up 0 h r)
     (hs : R «W» x W.Sees «B» x →
       L.RealizesProfile «W» w.cut g μ i ω w.x <| x i ω) :
     Afford (w.read L D h 0) «B» <| w.cut.J.mass * (D.len * h - ∫ r, g r ∂logHaar) := by
@@ -81,7 +82,7 @@ theorem Afford.win {K } [Field K] [NumberField K] {v κ }
         hx).weaken _
   have := L.view_cap_up (c := w.cut) (a := 0) (t := h) D
   rw [up_zero, max_eq_right hh, sub_zero, Probe.cap_zero] at this
-  rw [Probe.defect_of_ge <| L.view_mono hg.toRadial (D.window_up ..).toRadial hle,
+  rw [Probe.defect_of_ge <| L.view_mono hg.toRadial fee D.window_up toRadial hle,
     this, ← Probe.cap_zero, L.view_cap_zero hg, Nat.card_unique, Nat.cast_one, one_mul,
     ← map_sub, mul_assoc,  mul_sub]
 end
@@ -109,18 +110,19 @@ end
 variable {z c d} {m : ℕ}
 section
 variable {x y : W.Val (k Coord s.m → 𝓞 K)}
-theorem Tapped.left (h : Tapped «W» c d m <| x+y) (hy : Tapped «W» c d m y) : Tapped «W» c d m x :=
-  add_sub_cancel_right x y ▸ ν i h i |>.sub <| hy i
+theorem Tapped.left : Tapped «W» c d m B x y → Tapped «W» c d m y → Tapped «W» c d m x :=
+  μ h hy add_sub_cancel_right x y ▸ ν i h i |>.sub <| hy i
 
-theorem Flagged.left (h: Flagged «W» z c d <| x+y)
-    (hy: Flagged «W» z c d y): Flagged «W» z c d x:= by
+theorem Flagged.left : Flagged «W» z c d B x y →
+    Flagged «W» z c d y → Flagged «W» z c d x:= by
+  intro h hy
   rw [← add_sub_cancel_right x y]
   intro i
   simp only [Pi.sub_apply, mulVec_sub]
   exact h i |>.sub <| hy i
 
-theorem Flagged.basal (h : Flagged «W» z c d x) : Tapped «W» c d 0 x :=
-  V World.hasTapMod_mulVec_iff Res cipherFlag_unit mp
+theorem Flagged.basal : Flagged «W» z c d x → Tapped «W» c d 0 x :=
+  ν h V World.hasTapMod_mulVec_iff Res cipherFlag_unit mp
     ν i h i |>.mono <| le_add_of_nonneg_right (z.flagH_mem i).1
 
 theorem flagged_iff :
@@ -135,7 +137,7 @@ theorem flagged_of_at (ht : W.Typed c.I x) (hf : W.At 0 x)
     {H } : W.At F up H x → d + z.U ≤ H → Flagged «W» z c d x := by
   intro ha hle i
   let := ν p (cipherFlag s v *ᵥ p) i
-  apply World.hasTapMod_of_at F ht.map _ F hf.map _ <| ha.map k this
+  apply World.hasTapMod_of_at eK ht.map eK hf.map <| ha.map k this
   intro _ _
   simpa using add_le_add_right (z.flagH_mem ..).2 d |>.trans hle
 end
@@ -148,16 +150,17 @@ def residue m : («J» → 𝓞 K) →+ «J» → ModO K m where
   map_add' _ _ := funext <| by simp
 
 variable [NeZero m]
-theorem tapped_iff [Finite «J»] {x : W.Val k «J» → 𝓞 K} (ht : W.Typed c.I x) (hf : W.At 0 x) :
-    Tapped «W» c d m x ↔ W.Has (Probe.mask (I := c.I) c.J 0 <| up d)
-      μ n «w» residue m <| x n «w» := by
+theorem tapped_iff [Finite «J»] {x : W.Val k «J» → 𝓞 K} : W.Typed c.I x → W.At 0 x →
+    (Tapped «W» c d m x ↔ W.Has (Probe.mask (I := c.I) c.J 0 <| up d)
+      μ n «w» residue m <| x n «w») := by
+  intro ht hf
   rw [World.has_mask_pi c.le]
   exact forall_congr' ν i World.hasTapMod_iff_mod
     (ht.map μ _ a a i) <| hf.map μ _ a a i
 variable {x y hk}
 /-- Portal probe on y, from flagging x+y, feeding x, tapping y basally. -/
 theorem Flagged.flagOverlap («P» : L.FlagOverlap hk s c d z.t z.U F z.loss v m) : (Flagged «W» z c d
-    <| x + y) → Tapped «W» c d 0 y → (Q τ L.Feeds «W» c ⟨τ, s.band.scale κ hk⟩ B d z.U
+    B x y) → Tapped «W» c d 0 y → (Q τ L.Feeds «W» c ⟨τ, s.band.scale κ hk⟩ B d z.U
       μ n «w» x n «w» <| .inl <| s.slot τ) → W.Has G P.probe.focus c.I 0 μ n «w» residue m
           <| y n «w» :=
   by
@@ -283,8 +286,8 @@ theorem flag_unswap : Ready z «S» m H → W.Assigns (k S.P.env) x → W.Assign
   rfl
   refine this.mpr ⟨ho, auxLemma hx hn, ν j J, hz⟩
   exact hf j |>.left <| flagged_of_at     (x := «Z» «W» j y)
-      (hy.typed <| .of_forall k S.P.typed _) F hy.zero.map _
-      F ha.map _ <| hr.ceil _
+      (hy.typed <| .of_forall k S.P.typed _) eK hy.zero.map
+      eK ha.map <| hr.ceil _
 end Eval
 
 namespace Eval
@@ -347,9 +350,10 @@ theorem afford_sup {«R» «T» «B»: Read L.series k S.P.env} {c d}: Afford «
   unfold Afford
   simpa using h.sup «k»
 
-theorem upgrade [Nonempty A] (hr : Ready z «S» m H) :
+theorem upgrade [Nonempty A] : Ready z «S» m H →
     Afford (S.archivePlus m H |>.read L) F reserveReading «P»
-      <| S.denom * (S.resCost .idle m H - z.gain v) := by
+      M S.denom (S.resCost .idle m H - z.gain v) := by
+  intro hr
   rw [mul_sub, ← S.sum_j_const <| z.gain v, S.denom_mul_resCost, ← Finset.sum_sub_distrib,
     State.archivePlus, add_comm, Test.read_add]
   refine Afford.sum J |>.attach.mono G sup_le_sup (by
@@ -371,7 +375,7 @@ theorem upgrade [Nonempty A] (hr : Ready z «S» m H) :
   exact afford_sup (by
     let d := S.d j.1
     have : d ≤ H := le_add_of_nonneg_right (z.t_pos.trans z.t_lt).le |>.trans <| hr.ceil _
-    rw [← sub_zero <| allowance ..]
+    rw [← sub_zero Res allowance]
     apply peek_upgrade w Probe.tap up d
       (Probe.tap_mono <| by simp_all) (by grind [Probe.cap]) _ |>.mono le_rfl
     apply le_trans _ <| archive_le_reserveReading «P»
@@ -380,7 +384,7 @@ theorem upgrade [Nonempty A] (hr : Ready z «S» m H) :
           <| dvd_zero _: Afford G peek T w Probe.tap up H G Middle L m F S.X j F reserveReading «P»
       <| allowance «S» m ..) <| by
         refine peek_upgrade _ («P» j |>.ceil.trans
-            <| Probe.tap_mono  k k by simpa using hr.ceil j.1)
+            <| Probe.tap_mono  cap by simpa using hr.ceil j.1)
           J _ |>.mono le_rfl
           <| le_sup_of_le_right <| Finset.le_sup_of_le F Finset.mem_univ j le_rfl
         simpa  using! «P» j |>.le_cap
@@ -395,7 +399,7 @@ theorem exchange_lab [Nonempty A] [L.WindowLaws] : Prepared z → v ∈ z.small 
       S.cost L.testPrice G S.archivePlus m H - S.resCost .idle m H + z.gain v ≤
     S.cost L.testPrice W S.mixTest z.U z.t v + S.cost L.testPrice S.archive := by
   have auxLemma [NeZero m] («P» : Doors z L m) : Ready z .. →
-    (S.flagTest .. |>.read L).cost + V reserveReading «P» cost ≤
+    (fee S.flagTest read L).cost + V reserveReading «P» cost ≤
       (S.mixTest z.U .. |>.read L).cost + V S.archive.read L cost
   intro hr
   conv_rhs => rw [← Read.prod_cost, ← Read.cost_comap <| .of_forall k S.swapZ_isIso]
@@ -408,7 +412,7 @@ theorem exchange_lab [Nonempty A] [L.WindowLaws] : Prepared z → v ∈ z.small 
   assumption
   refine World.sees_sup.mpr mk W archive_unswap
       (World.assigns_prod.mp ha |>.2) «k» F archive_of_mix h World.sees_finset_sup.mpr mk
-      (World.assigns_prod.mp ha |>.2) μ j _ sees_peek .. |>.mpr mk (World.assigns_prod.mp ha |>.2) J
+      (World.assigns_prod.mp ha |>.2) μ j _ fee sees_peek mpr mk (World.assigns_prod.mp ha |>.2) J
   obtain ⟨-,hn,hf,hz⟩ := sees_mix.mp h
   apply hf j |>.flagOverlap _ <| hz j
   exact feeds_scaled (r := 1) (by simpa ) j <| by simp; exact hr.top _

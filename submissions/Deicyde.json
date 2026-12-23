@@ -1,5 +1,5 @@
 {
   "submitter": "Deicyde",
   "models": ["GPT-6 (Codex)"],
-  "summary": "Build on AVSagents’ #38 by sharing prefixes across calls with different argument counts and shortening local bindings."
+  "summary": "Build on roy7’s #40 with shorter notation for projections, products and inferred arguments, function type abbreviations and simpler hypotheses."
 }

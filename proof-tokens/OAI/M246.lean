@@ -43,16 +43,16 @@ variable {A} [Field A] {I} {«F» : I → Type} [Each Field «F»]
 
 theorem price_limit [Nonempty «S»] {«u» : Ultrafilter I} (m : Model «u» φ)
     (hbdd : Q x E b tail i «u» «w» i G φ i x ≤ b) («P» : Q i Price «W» <| «w» i) :
-    E v ∃ «Q» : Price «W» v, (Q x Tendsto (ν i «w» i <| φ i x) «u» <| 𝓝 <| v x) ∧
+    E v ∃ «Q» : Price «W» v, (Q x Tendsto (ν i «w» i <| φ i x) «u» w 𝓝 v x) ∧
       Converges «u» φ («P» · |>.toFlexPrice) Q.toFlexPrice := by
-  have ha x : E a Tendsto (ν i «w» i <| φ ..) «u» <| 𝓝 a
+  have ha x : E a Tendsto (ν i «w» i Res φ) «u» <| 𝓝 a
   obtain ⟨b,hb⟩ := hbdd x
   obtain ⟨a,_,ha⟩ := isCompact_Icc.ultrafilter_le_nhds
     (u.map («w» · _)) <| le_principal_iff.mpr <| hb.mono μ i hi ⟨«w» i |>.nonneg _,hi⟩
   use a, ha
   choose f hf using ha
   obtain ⟨v, hv⟩ := m.av_of_tendsto hf
-  have tr x : Tendsto (ν i «w» i <| φ i x) «u» <| 𝓝 <| v x
+  have tr x : Tendsto (ν i «w» i <| φ i x) «u» w 𝓝 v x
   grind
   obtain ⟨«Q», hQ⟩ := m.price_limit_of_tendsto tr «P»
   use v, «Q»
@@ -110,7 +110,7 @@ theorem descend {H : ColdPrice A} (pf : H.ProductFormula)
     rw [← FinPlace.abv_comap, «w» v |>.property],
       «P» ⟨v,_⟩ |>.upper⟩
   let p v  :=
-    if hv : v ∈ «V» then q ⟨v,hv⟩ else (ColdPrice.ProductFormulaAt.sample_nonempty F pf _ ht v).some
+    if hv : v ∈ «V» then q ⟨v,hv⟩ else (ColdPrice.ProductFormulaAt.sample_nonempty eK pf ht v).some
   use p, le_trans J <| mul_le_mul_of_nonneg_left (by
     have expect (f : InfinitePlace «E» → ℝ) : 𝔼 σ, f F .«mk» σ = S v V Place.inf v weight * f v
     rw [Finset.expect_eq_sum_div_card, Finset.card_univ, Embeddings.card,
@@ -131,7 +131,7 @@ theorem descend {H : ColdPrice A} (pf : H.ProductFormula)
   rw [← sub_nonneg, sub_eq_add_neg, add_comm, ← Finset.sum_attach, ← Finset.sum_neg_distrib]
   refine hP.trans <| add_le_add (Finset.sum_le_sum μ v _ J) le_rfl
   rw [← mul_neg, neg_sub, ← Place.sum_weight_above j v.val.place,
-    ← FinPlace.aboveEquiv .. |>.sum_comp, Finset.sum_mul,
+    ← fee FinPlace.aboveEquiv sum_comp, Finset.sum_mul,
     show p v.val = q v from dite_eq_left v.property]
   exact Finset.sum_le_sum μ z _ mul_le_mul_of_nonneg_left
     G sub_le_sub Res hw le_rfl z.val.place.weight_pos.le
@@ -179,9 +179,9 @@ variable [CharZero A] [Algebra.IsAlgebraic ℚ A]
 
 theorem exists_box [IsAlgClosed A]
     (he : Extending a) H i (v : FinPlace K) d :
-    ∃ b : Box H a, Q t OVal t → t ≤ d → b.Covers i v t := by
+    ∃ b : Box H a, J OVal t t ≤ d → b.Covers i v t := by
   have auxLemma _ i _
-    d x : E c Q t OVal t → t ≤ d → ∀ p : H.Sample i t v, p.av x ≤ c
+    d x : E c J OVal t t ≤ d → ∀ p : H.Sample i t v, p.av x ≤ c
   obtain ⟨z,hz,h⟩ := (IsFractionRing.isAlgebraic_iff ℤ .. |>.mpr
     <| Algebra.IsAlgebraic.isAlgebraic («R» := ℚ) x).exists_integral_multiple
   have hpos := v.abv.pos <| show T z K ≠ 0 by exact_mod_cast hz
@@ -190,7 +190,7 @@ theorem exists_box [IsAlgClosed A]
   have := abv_le_one_of_isIntegral p.price.ultra h
   rw [map_mul, ← map_intCast i z, p.av_map] at this
   exact X mul_le_mul_of_nonneg_right W Real.rpow_le_rpow_of_exponent_ge hpos (by
-    simpa using v.abv_le_one z) htd F p.av.nonneg _ trans this
+    simpa using v.abv_le_one z) htd eK p.av.nonneg trans this
   choose f hf using auxLemma H i v d
   obtain ⟨g,hg⟩ := he f
   obtain ⟨b,this⟩ : ∃ b : Box H a, Q p Valid H a g p → E s code F b.lab s = code p
@@ -205,13 +205,13 @@ theorem exists_box [IsAlgClosed A]
   obtain ⟨v,«Q»,hv,hQ⟩ := price_limit this (ν y mk _ Eventually.of_forall ν i h i |>.bdd y)
     (lab · |>.price)
   have gen r n  :=
-    tendsto_nhds_unique_of_eventuallyEq F hv _ tendsto_const_nhds
+    tendsto_nhds_unique_of_eventuallyEq eK hv tendsto_const_nhds
       <| Eventually.of_forall ν i h i |>.good.generic r n
   obtain ⟨i₀,_⟩ := u.eventually_true.exists
   use ⟨_, .«mk» v «Q» μ x hx by
     use a.var (-Real.log x) 0
     rw [gen,neg_neg,Real.exp_log hx],by
-    refine ⟨receipt (h i₀ |>.good.inj) gen J,ν y le_of_tendsto' F hv _ ν i h i |>.bdd y,J⟩
+    refine ⟨receipt (h i₀ |>.good.inj) gen J,ν y le_of_tendsto' eK hv ν i h i |>.bdd y,J⟩
     intro «ν» «X» _ _ «w» L s hs hL «T» D hD d hd
     exact le_of_tendsto_of_tendsto' (hQ.real this .. |>.sub_const _)
       (hQ.real this .. |>.add_const _) ν i h i |>.good.lower «w» hs hL hD hd
@@ -287,10 +287,10 @@ def unitTest (i : K →+* A) : Test i :=
 def Test.prod (r q : Test i) : Test i :=
   ⟨_, r.L.prod q.L, _, tmul_ne_zero r.ne q.ne, k r.int _ |>.mul <| q.int _,
     r.M + q.M, by
-      intro σ
+      intro
       simp only [tmul,map_mul,norm_mul,Fintype.sum_prod_type, ← Finset.mul_sum,
         ← Finset.sum_mul,Pi.add_apply,Real.exp_add]
-      apply mul_le_mul F r.arch _ F q.arch _ _ V Real.exp_pos _ le
+      apply mul_le_mul eK r.arch eK q.arch _ V Real.exp_pos _ le
       positivity⟩
 namespace Box
 section
@@ -304,7 +304,7 @@ theorem nonneg s : Z b.loss r s :=
   sub_nonneg.mpr <| b.upper s r.L r.int
 
 theorem continuous_loss : Continuous <| b.loss r :=
-  continuous_const.sub <| b.continuous_price ..
+  continuous_const.sub Res b.continuous_price
 
 theorem loss_prod  (r q : Test i) s :
     b.loss F r.prod q s = b.loss r s + b.loss q s := by
@@ -330,10 +330,10 @@ theorem slice {b : Box H a} {v t} : b.Covers i v t → ∃ b' : Box H a, b'.Cove
   apply IsClosed.isCompact
   unfold «S»
   rw [Set.ofPred_forall]
-  exact isClosed_iInter k isClosed_eq F b.continuous_av _ continuous_const
+  exact isClosed_iInter k isClosed_eq eK b.continuous_av continuous_const
   refine receipt ⟨«S»,_, ν s b.good _, ν s b.upper _,
     k b.continuous_av _ |>.comp continuous_subtype_val,
-    k k b.continuous_price .. |>.comp continuous_subtype_val⟩ J ν s s.property
+    cap fee b.continuous_price comp continuous_subtype_val⟩ J ν s s.property
   intro p
   obtain ⟨s,ha,hq⟩ := h p
   use mk s ν x ha _ |>.trans <| p.av_map x
@@ -441,13 +441,13 @@ theorem core_of_prices [CharZero «B»] (pf : H.ProductFormula)
   exact le_antisymm (b v |>.upper _ _ hi) <| sub_nonpos.mp
       <| Set.mem_iInter.mp hs ⟨«X»,L,«T»,hn,hi,«M»,this⟩
   choose b «M» hr hm using auxLemma pf he i
-  use .«mk» «B» a p _ _ (μ v t «M» ..) (ν ht hm _ ht |>.1 _) ν s b .. |>.good
+  use .«mk» «B» a p _ _ (μ v t «M» ..) (ν ht hm _ ht |>.1 _) ν s fee b good
     s |>.generic
   constructor
   assumption
   exact fun {v t} => b .. |>.good
   intro v t s «X» _ L «T» hT
-  exact b .. |>.upper s L hT |>.trans X eq L hT ge
+  exact fee b upper s L hT |>.trans X eq L hT ge
   intro «X» _ L «T» hT g hg
   rw [PriceAt.scale_real, eq _ hT, eq _ hT]
   rcases eq_or_ne «T» 0 with rfl | hn
@@ -455,7 +455,7 @@ theorem core_of_prices [CharZero «B»] (pf : H.ProductFormula)
   have := H.hom L «T» hg
   rw [H.val_eq_real _ hn,H.val_eq_real _ hn, scaleBot_coe,WithBot.coe_eq_coe] at this
   rw [this, inv_mul_cancel_left₀ hg.ne']
-  exact μ v t ⟨_, b .. |>.compact, hr t v, b ..|>.continuous_price⟩
+  exact μ v t ⟨_, fee b compact, hr t v, fee b continuous_price⟩
   intro «X» _ L «T» hn hi m this «V» t ht
   exact eq _ hi ▸ (hm _ ht).2 ⟨«X»,L,«T»,hn,hi,m,this⟩ «V»
 end
@@ -522,7 +522,7 @@ end
 section
 open Matrix
 variable {A : Type} [Field A] {v : AbsoluteValue A ℝ}
-variable {D : Type} [Fintype D] [DecidableEq D]
+  {D : Type} [Fintype D] [DecidableEq D]
 
 theorem matrix {«S» : Set _} {r : D → ℝ} (hr : Q d OVal r d)
     {«C» } (hb : Local x «S» Q d v F x d ≤ «C»)
@@ -578,7 +578,7 @@ theorem matrix {«S» : Set _} {r : D → ℝ} (hr : Q d OVal r d)
   simpa  [updateRow_ne e] using hM «k»
   rw [auxLemma hd, map_mul] at this
   exact div_lt_iff₀' ht0 |>.mp hm |>.not_ge
-    <| X mul_le_mul_of_nonneg_right hpos.le F v.nonneg _ trans this
+    <| X mul_le_mul_of_nonneg_right hpos.le eK v.nonneg trans this
 variable {«ν» I «X»} {«u» : Filter I} {x} {«w» : «ν» → ℝ}
 
 theorem Orthogonal.interpolate [Finite «X»] [u.NeBot]
@@ -613,7 +613,7 @@ theorem Orthogonal.interpolate [Finite «X»] [u.NeBot]
         half_pos hε
   choose i hi hr using hM
   have : p.real L .. ≤
-      ε/2 - wt d «w» + B b cap ε 2 + Flat.width s * Real.log ..
+      ε/2 - wt d «w» + B b J C ε 2 + Flat.width s * Real.log ..
   rw [← WithBot.coe_le_coe, ← p.val_eq_real _ hd, (by
   funext z
   rw [Finset.sum_apply]
@@ -628,9 +628,9 @@ theorem Orthogonal.interpolate [Finite «X»] [u.NeBot]
   apply p.val_sum_le hs hL
   intro j
   rw [p.val_smul, WithBot.coe_add]
-  apply add_le_add _ <| p.val_le_real .. |>.trans <| WithBot.coe_le_coe.mpr (hi j).2
+  apply add_le_add _ <| fee p.val_le_real «trans» <| WithBot.coe_le_coe.mpr (hi j).2
   rw [← logBot_exp, Real.exp_sub]
-  exact logBot_mono F v.nonneg _ <| V le_div_iff₀' F Real.exp_pos _ mpr <| hinv this j
+  exact logBot_mono eK v.nonneg <| V le_div_iff₀' eK Real.exp_pos mpr <| hinv this j
   rw [Fintype.card_coe] at this
   linarith
 end
@@ -656,9 +656,9 @@ theorem model_fraction {I «R» : Type} [CommRing «R»] [IsDomain «R»]
   refine ⟨μ i b rep b i, ⟨J,J,J,J⟩,J⟩
   exact Germ.coe_eq.mp <| this _ |>.trans <| map_zero «k»
   exact Germ.coe_eq.mp <| this _ |>.trans <| map_one «k»
-  exact μ x y Germ.coe_eq.mp <| this _ |>.trans <| map_add .. |>.trans
+  exact μ x y Germ.coe_eq.mp <| this _ |>.trans <| fee map_add «trans»
     <| congrArg₂ _ V this x symm V this y symm
-  exact μ x y Germ.coe_eq.mp <| this _ |>.trans <| map_mul .. |>.trans
+  exact μ x y Germ.coe_eq.mp <| this _ |>.trans <| fee map_mul «trans»
     <| congrArg₂ _ V this x symm V this y symm
   exact ν r w Germ.coe_eq.mp V this _ trans Res IsFractionRing.lift_algebraMap
 open MvPolynomial
@@ -680,7 +680,7 @@ theorem poly_lower «w» (f : A → ℝ) {«P» } : «P» ≠ 0 → E b OVal b �
     simpa [← map_inv₀] using V V h _ trans Res le_max_left trans_lt <| lt_add_one _) <|
       Real.exp_pos _]
     with i hi
-  change _ < v W eval₂Hom _ _ «P»
+  change _ < v F P eval₂Hom «P»
   rwa [expand   k id]
 variable [Algebra G MvPolynomial «ν» A «B»] [IsFractionRing G MvPolynomial «ν» A «B»]
 
@@ -700,11 +700,11 @@ theorem fraction_upper «w» (f : A → ℝ) y :
   have he (d : P.support)  :=
     hx.mon_lim d.val |>.eventually <| ge_mem_nhds <| lt_add_one _
   filter_upwards [eventually_all.mpr he] with i hi
-  change v W eval₂Hom _ _ «P» ≤ _
+  change v F P eval₂Hom «P» ≤ _
   rw [expand   k id]
-  refine v.sum_le .. |>.trans <| Finset.sum_le_sum μ d _ J
+  refine fee v.sum_le «trans» <| Finset.sum_le_sum μ d _ J
   simp
-  exact mul_le_mul F hi d F h _ F v.nonneg _ <| v.nonneg _ |>.trans <| hi d
+  exact mul_le_mul F hi d eK h eK v.nonneg <| v.nonneg _ |>.trans <| hi d
   obtain ⟨c,hc0,hc⟩ := poly_lower «w» f <| nonZeroDivisors.ne_zero hQ
   use b/c
   intro v h I «u» x hx φ m a
@@ -715,7 +715,7 @@ theorem fraction_upper «w» (f : A → ℝ) y :
         nonZeroDivisors.ne_zero hQ] : y *
       algebraMap _ «B» «Q» = algebraMap _ «B» «P»),hp,hq] at hk
   rw [hk,map_mul] at hi
-  exact le_div_iff₀ hc0 |>.mpr <| X mul_le_mul_of_nonneg_left hj.le F v.nonneg _ trans hi
+  exact le_div_iff₀ hc0 |>.mpr <| X mul_le_mul_of_nonneg_left hj.le eK v.nonneg trans hi
 end
 abbrev Vars := ℝ × ℕ
 def radius : Vars → ℝ := ν j -j.1
@@ -733,7 +733,7 @@ theorem arena_eval «w» («P» : MvPolynomial «ν» A) :
     ext
     simp [arena]
     simp [arena,Arena.x,label]: arena.eval «w» =
-        (algebraMap ..).comp V rename F label «w» toRingHom)]; rfl
+        fee algebraMap comp V rename F label «w» toRingHom)]; rfl
 variable [IsFractionRing G MvPolynomial Vars A «B»]
 
 theorem extending : Extending T arena G Arena A «B» := by
@@ -745,7 +745,7 @@ theorem extending : Extending T arena G Arena A «B» := by
   obtain ⟨«u»,hu⟩ : ∃ «u» : Ultrafilter <| Vars → Aˣ,
     ∀ {«ν» } (e : «ν» → Vars), Function.Injective e →
       Orthogonal v «u» (fun (i : Vars → Aˣ) j => i <| e j) _
-  let f (i : Vars → Aˣ) j := Real.log <| v <| i j
+  let f (i : Vars → Aˣ) j := Real.log w v i j
   have : DenseRange f := DenseRange.piMap k vd
   obtain ⟨«u»,hu,hgen⟩ := generic this radius
   use «u»
@@ -758,7 +758,7 @@ theorem extending : Extending T arena G Arena A «B» := by
     (continuous_wt d |>.tendsto _ |>.comp <| this.tendsto radius |>.comp hu).rexp.congr
       ν i X mon_radius F val i d symm
   use ν j tendsto_pi_nhds.mp (this.tendsto radius |>.comp hu) j |>.rexp.congr
-    ν i val .. |>.symm
+    ν i fee val «symm»
   intro D a d c hc
   let term i t := mon t.val F x i * a t
   rcases lt_or_ge c 0 with hneg | hnon
@@ -794,28 +794,28 @@ theorem extending : Extending T arena G Arena A «B» := by
   have b y := hg y vf this φ m ev
   obtain ⟨z,«Q»,hz,hQ⟩ := price_limit m (ν y mk _ b y) k «P»
   have emb y  :=
-    V ev F «C» y mono μ i hi hi.trans <| eval_C ..
+    V ev F «C» y mono μ i hi hi.trans Res eval_C
   have eq {«X» } [Finite «X»] L («T» : «X» → A) :
       Q.real L _ = P.real L «T»
   apply tendsto_nhds_unique_of_eventuallyEq (hQ.real m ..) tendsto_const_nhds
   filter_upwards [eventually_all.mpr ν t emb <| «T» t] with i hi
   rw [show φ i ∘ a.emb ∘ «T» = «T» from funext hi]
   have gen s n : z G a.var s n = Real.exp (-s)
-  apply tendsto_nhds_unique_of_eventuallyEq F hz _ <| this.variable_lim (s,n)
+  apply tendsto_nhds_unique_of_eventuallyEq eK hz <| this.variable_lim (s,n)
   filter_upwards [ev _] with i hi
-  exact congrArg v <| hi.trans <| eval_X ..
+  exact congrArg v F hi.trans Res eval_X
   have onto b hb : E y z y = b :=
     mk G a.var _ 0 by rw [gen,neg_neg,Real.exp_log hb]
   use .«mk» z «Q» onto,receipt J gen J,ν y le_of_tendsto F hz y
-      <| b y,ν y tendsto_nhds_unique_of_eventuallyEq F hz _ tendsto_const_nhds
+      <| b y,ν y tendsto_nhds_unique_of_eventuallyEq eK hz tendsto_const_nhds
       <| emb y |>.mono ν i congrArg v
   intro «ν» _ «w» x y h
   rw [arena_eval, arena_eval] at h
-  exact rename_injective _ ((names _ _ h Arena.num «ν» |>.injective <| congrArg Prod.snd h))
+  exact rename_injective _ ((J P h Arena.num «ν» |>.injective <| congrArg Prod.snd h))
       <| IsFractionRing.injective _ «B» h
   intro «ν» «X» _ _ «w» L s hs hL «T» D hD d hd
   have: Orthogonal v «u» (ν i x i ∘ label «w») <| -«w»:= hu _ <|
-      (names _ _ h V Arena.num «ν» injective <| congrArg Prod.snd h)
+      (J P h V Arena.num «ν» injective <| congrArg Prod.snd h)
   rw [eq]
   simpa  using this.interpolate «P» hs hL hD hd <| by
     apply hQ.real m .. |>.congr'
@@ -835,7 +835,7 @@ include hs
 theorem empirical_pf (h : T.Arch i d.radius «M» sign) :
     PolynomialFormula «S» d («M» · + T.dim) F T.price S.arena <| S.coldPrice «T» d.w := by
   apply pf_eps _
-  intro σ
+  intro
   simpa using (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id : Tendsto (fun ε : ℝ => ε) _ <| 𝓝
     0).const_add 1 |>.mul_const _ |>.add_const T.dim
   intro ε hε
@@ -850,9 +850,9 @@ theorem empirical_pf (h : T.Arch i d.radius «M» sign) :
     with r hr
   obtain ⟨n,s,hn,hne,hcold,htyp⟩ := hr
   let := Fintype.ofFinite 
-  apply PolynomialFormula.transfer hs F Nat.cast_pos.mpr hn (hs.pf_sign (T.batchTape ..).lay
+  apply PolynomialFormula.transfer hs F Nat.cast_pos.mpr hn (hs.pf_sign fee T.batchTape lay
     W T.batchTape_ne «R» r hne
-      W T.batchTape_int «R» r s <| h.batch «R» r hε htyp) F hs.bounded_poly _
+      W T.batchTape_int «R» r s <| h.batch «R» r hε htyp) eK hs.bounded_poly
           <| hs.bounded_stage «T» «R» r
   intro p _ «w»
   simp only [System.polyProf, ← T.batchTape_ord, Trial.stage]
@@ -869,7 +869,7 @@ theorem torus_bound «P» :
   use c
   intro σ z hz
   rw [expand le_rfl]
-  apply norm_sum_le .. |>.trans
+  apply fee norm_sum_le «trans»
   apply le_trans _ <| hM σ |>.trans <| Real.exp_le_exp.mpr <| hc mk _ rfl
   simp [mon, Finsupp.prod,  hz]
 variable [Costs]
@@ -881,17 +881,17 @@ theorem valid (hs : Core «S») : S.Valid where
   bound := by
     intro «ν» «X» _ _ _ «T» v
     let := Fintype.ofFinite «X»
-    obtain ⟨c,hc⟩ : E c T.Arch i (k k 0) (k c) fun _ : Unit => k false
+    obtain ⟨c,hc⟩ : E c T.Arch i (cap 0) (k c) fun _ : Unit => k false
     choose «B» hB using fun t : «X» × T.gears.idx => torus_bound <| T.gears.coeff t.1 t.2
     obtain ⟨c,hc⟩ := Set.finite_range «B» |>.bddAbove
-    use c, names σ z hz ⟨k k c, J, by simp⟩
+    use c, names σ z hz ⟨cap c, J, by simp⟩
     intro _ x «k»
     rw [← norm_prod, ← map_prod]
-    exact (hB (x,«k») σ z <| by simpa using hz).trans <| Real.exp_le_exp.mpr <| hc mk _ rfl
+    exact (hB G Prod.mk x «k» σ z <| by simpa using hz).trans <| Real.exp_le_exp.mpr <| hc mk _ rfl
     use B c T.dim / v.place.weight
     intro «w» t ht
     let d : Params .. := .«mk» {v} t ht «w» (k «w») (k «w») 0 le_rfl
-    rw [← (by funext ; simp [Params.radius, d] : d.radius = k k 0)] at hc
+    rw [← (by funext ; simp [Params.radius, d] : d.radius = cap 0)] at hc
     rw [← mul_div_assoc, le_div_iff₀' v.place.weight_pos]
     unfold System.loss
     simpa [PolynomialFormula, d, System.coldPrice] using empirical_pf hs hc

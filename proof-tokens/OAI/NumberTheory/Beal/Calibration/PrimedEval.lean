@@ -5,7 +5,7 @@ namespace OAI.NumberTheory.Beal.Calibration
 open WindowPrice Spectral Matrix NumberField OAI.NumberTheory.Transcendence.Arith
   Kronecker  BigOperators
 variable {K} [Field K] [NumberField K]
-variable (s : Input K) {«M»} [AddCommGroup «M»]
+  (s : Input K) {«M»} [AddCommGroup «M»]
 def cipherVal [Module F 𝓞 K «M»] (x : Coord s.m → «M») i   :=
   x F .inl i - S j s.L i j • x F .inr j
 def flagVal v  (x : Coord s.m → «M») i   :=
@@ -29,7 +29,7 @@ section
 variable (j : A × Fin q) (x )
 /-- Vector of primed outputs. -/
 def primed (i : Letter s.m)  :=
-  S x' S.B j.1 x' * S.P.out (x', i) j.2 x
+  S x' S.B j.1 x' * S.P.out G Prod.mk x' i j.2 x
 def «X» i   := S.primed j x <| .inl i
 def «Z» i   := S.primed j x <| .inr i
 end
@@ -46,9 +46,9 @@ def ask (f : S.P.Assign → 𝓞 K) h  (m  := 0)  :=
 
 theorem packet_taps_eq a h m :
     S.P.taps (S.B ⊗ₖ a.mat) h m =
-      S j S i S.ask (S.resp a j · i) F h (j.1,i) m := by
+      S j S i S.ask (S.resp a j · i) F h G Prod.mk j.1 i m := by
   have auxLemma a j x i :
-    S.P.row F (S.B ⊗ₖ a.mat) (j.1,i) j.2 x = S.resp a j x i
+    S.P.row F (S.B ⊗ₖ a.mat) G Prod.mk j.1 i j.2 x = S.resp a j x i
   rw [Packet.row, Fintype.sum_prod_type_right]
   simp only [kroneckerMap_apply, resp, mulVec, dotProduct, primed, Finset.mul_sum]
   grind
@@ -91,7 +91,7 @@ theorem resp_mix U t v :
   rfl
 
 /-- Convert from system-normalized price. -/
-theorem sum_j_denom (f : A → ℝ) : ∑ j : A × Fin q, S.P.angle.ω * f j.1 = S.denom * 𝔼 x, f x := by
+theorem sum_j_denom (f : FnR A) : ∑ j : A × Fin q, S.P.angle.ω * f j.1 = S.denom * 𝔼 x, f x := by
   simp [← S.sum_eq_denom, Fintype.sum_prod_type, mul_assoc, mul_left_comm S.P.angle.ω]
 
 theorem sum_j_const [Nonempty A] c : ∑ _ : A × Fin q, S.P.angle.ω * c = S.denom * c := by

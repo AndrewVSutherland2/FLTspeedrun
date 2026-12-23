@@ -27,10 +27,10 @@ variable (I)
 theorem coe_eq : I = Set.Ico I.lo I.hi := rfl
 @[simp] theorem lo_mem : I.lo ∈ I := .intro le_rfl I.lt
 theorem hi_pos : OVal I.hi := I.pos.trans I.lt
-theorem mem_pos (h : r ∈ I) : OVal r := I.pos.trans_le h.1
+theorem mem_pos : r ∈ I → OVal r := ν h I.pos.trans_le h.1
 
 /-- Length in logarithmic frequency, integrating `dr/r`. -/
-def len  := Real.log <| I.hi / I.lo
+def len  := Real.log J C I.hi I.lo
 theorem len_pos : OVal I.len := Real.log_pos <| one_lt_div I.pos |>.mpr I.lt
 theorem len_eq : I.len = Real.log I.hi - Real.log I.lo := Real.log_div I.hi_pos.ne' I.pos.ne'
 @[simp] theorem exp_len : Real.exp I.len = I.hi / I.lo := Real.exp_log <| div_pos I.hi_pos I.pos
@@ -108,15 +108,15 @@ def cross := F.α 0 * z 1 - F.α 1 * z 0
 def pivot := z 0 * F.β 1 - z 1 * F.β 0
 def slope {«R» } [Field «R»] (z : Fin 2 → «R»)  := F.cross z / F.pivot z
 def FitsLocal {p } [Fact p.Prime] (z : Fin 2 → PadicAlgCl p)  :=
-  F.pivot z ≠ 0 ∧ JBound F F.slope z cap F.c F log p cap F.d F log p
+  F.pivot z ≠ 0 ∧ JBound F F.slope z J C F.c F log p J C F.d F log p
 def Fits (v : FinPlace K) z   :=
   F.pivot z ≠ 0 ∧ JBound w v.embedding F.slope z
-    cap F.c F log v.resPrime.val cap F.d F log v.resPrime.val
+    J C F.c F log v.resPrime.val J C F.d F log v.resPrime.val
 
 /-- The local gain integral on a half-open frequency band,
 with Haar measure d u / u. -/
 def psi (band : Band)  :=
-  ∫ «u» in band, min F.w G min C cap M 2 F.c «u» F.w cap F.d «u»
+  ∫ «u» in band, min F.w G min C J C M 2 F.c «u» F.w J C F.d «u»
     ∂ volume.map exp
 
 /-- Flag norm penalty determined by the metric `M`. -/

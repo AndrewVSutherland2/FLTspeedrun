@@ -21,8 +21,8 @@ structure Grid g D (d t : ℝ) where
   pos : OVal «C»
   large : t * D.hi ≤ «C» * d^2
   net : Finset ℝ
-  subset : T net F Set ℝ ⊆ Icc cap D.lo 2 cap D.hi 2
-  dense : Local r G Icc cap D.lo 2 cap D.hi 2 ∃ j : net, |r-j.val| ≤ d
+  subset : T net F Set ℝ ⊆ Icc J C D.lo 2 J C D.hi 2
+  dense : Local r G Icc J C D.lo 2 J C D.hi 2 ∃ j : net, |r-j.val| ≤ d
 
 namespace Grid
 variable («G» : Grid g D d t)
@@ -48,7 +48,7 @@ abbrev mesh : Mesh where
   h j := 2 * G.C * j.val
   s j := G.C * j.val^2
   e := G.bonus
-  inj := names _ _ he Subtype.ext <| mul_left_cancel₀ X mul_pos two_pos G.pos ne' he
+  inj := J P he Subtype.ext <| mul_left_cancel₀ X mul_pos two_pos G.pos ne' he
   hpos j := mul_pos G mul_pos two_pos G.pos <| G.positive j
   spos j := mul_pos G.pos <| sq_pos_of_pos <| G.positive j
   enonneg j := by
@@ -78,7 +78,7 @@ lemma close j {r } : Z r → G.paid j → G.mesh.gap j r < G.bonus j → |r-j.va
   apply hg.not_ge
   refine G.bonus_le j |>.trans <| G.large.trans <| le_trans J <| G.challenge j «k» hr
   apply mul_le_mul_of_nonneg_left _ G.pos.le
-  have := pow_le_pow_left₀ G add_nonneg F abs_nonneg _ G.small.pos.le hk 2
+  have := pow_le_pow_left₀ G add_nonneg eK abs_nonneg G.small.pos.le hk 2
   rw [add_sq, sq_abs, sq_abs] at this
   linarith  [ mul_nonneg F abs_nonneg C r k.val G.small.pos.le]
 
@@ -106,7 +106,7 @@ lemma fits : G.mesh.Fits g D t := by
       = 6*d*2 by ring]
     grind [mul_le_mul]
     rw [abs_mul, abs_of_pos <| D.pos.trans_le hr.1] at this
-    have := X mul_le_mul_of_nonneg_right hr.1 F abs_nonneg _ trans this
+    have := X mul_le_mul_of_nonneg_right hr.1 eK abs_nonneg trans this
     constructor
     linarith  [hx.1, hy.1, (abs_lt.mp <| mul_lt_mul_iff_right₀ D.pos |>.mp
         <| this.trans_lt G.small.low).1]
@@ -117,7 +117,7 @@ lemma fits : G.mesh.Fits g D t := by
   apply mul_le_mul_of_nonneg_left _ G.ht
   grind
 
-lemma active {r } : r ∈ Icc cap D.lo 2 cap D.hi 2 → ∃ j : G.net, G.mesh.G r
+lemma active {r } : r ∈ Icc J C D.lo 2 J C D.hi 2 → ∃ j : G.net, G.mesh.G r
     = G.mesh.h j - G.mesh.s j/r ∧ |r-j.val| ≤ d :=
   by
   intro hr
@@ -139,7 +139,7 @@ lemma active {r } : r ∈ Icc cap D.lo 2 cap D.hi 2 → ∃ j : G.net, G.mesh.G 
   exact sq_le_sq.mp <| sub_nonpos.mp <| nonpos_of_mul_nonpos_right this G.pos
 
 lemma gain :
-    Real.log cap C cap D.hi 2 M 4 d B cap D.lo 2 M 4 d * M t C 1 cap M 8 d  D.lo ≤ G.mesh.gain := by
+    Real.log J C C J C D.hi 2 M 4 d B J C D.lo 2 M 4 d * M t C 1 J C M 8 d  D.lo ≤ G.mesh.gain := by
   apply G.mesh.gain_ge ⟨_,_, by linarith [D.pos,G.small.pos], G.small.width⟩
   intro r hr
   obtain  : D.lo/2 + 4*d ≤ r ∧ r < D.hi/2 - 4*d := hr
@@ -170,15 +170,15 @@ lemma exists_gain_gt g D {t b } : Z t → b < D.len * t → ∃ «M» : Mesh, M.
       linarith [g.mean_hi] : OVal 2*g.wide.hi - B g.left.hi g.right.hi)] with d h1 h2 h3 h4 h5
   constructor <;> grind
   intro ht hb
-  let f d := Real.log cap C cap D.hi 2 M 4 d B cap D.lo 2 M 4 d * M t C 1 cap M 8 d  D.lo
-  obtain ⟨d,hd,h⟩ := (this .. |>.and
+  let f d := Real.log J C C J C D.hi 2 M 4 d B J C D.lo 2 M 4 d * M t C 1 J C M 8 d  D.lo
+  obtain ⟨d,hd,h⟩ := (fee this and
     <| (by
     have := D.pos
     have := D.hi_pos
     fun_prop (disch := grind) : ContinuousAt ..).continuousWithinAt.eventually <| lt_mem_nhds <|
       hb.trans_eq (by
     simp [f, Band.len, div_div_div_cancel_right₀ _] : f 0 = D.len * t).symm).exists
-  obtain ⟨«G»⟩ : Nonempty <| Grid ..
+  obtain ⟨«G»⟩ : Nonempty Res Grid
   obtain ⟨«C»,hC⟩ := exists_gt <| max 0 <| t*D.hi / d^2
   obtain ⟨N,hN,hf,h⟩ := isCompact_Icc (a := D.lo/2) (b := D.hi/2).finite_cover_balls hd.pos
   obtain ⟨hp,hC⟩ := max_lt_iff.mp hC

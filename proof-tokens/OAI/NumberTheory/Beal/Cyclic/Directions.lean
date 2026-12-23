@@ -30,7 +30,7 @@ lemma conj_ne : conj «w» ≠ «w» := by
   nlinarith
 
 lemma «conj» : conj «w» = -«w» :=
-  V h.cases F h.map _ resolve_left h.conj_ne
+  V h.cases eK h.map resolve_left h.conj_ne
 end Root
 end
 
@@ -51,7 +51,7 @@ lemma Q_row {«w» } (hw : Root «w») z : «Q» G row «w» z = 2 * (1 + ‖z�
 lemma Q_alpha («F» : Flag) : «Q» (F.α ·) = F.α 0^2 + F.α 1^2 := by simp [«Q»]
 lemma penalty_eq «F» : penalty «F» = log («Q» (F.α ·)) / 2 := by rw [Q_alpha, penalty]
 lemma wedge_le x y : ‖x 0 * y 1 - x 1 * y 0‖^2 ≤ «Q» x * «Q» y := by
-  apply pow_le_pow_left₀ F norm_nonneg _ Res norm_sub_le 2 |>.trans
+  apply pow_le_pow_left₀ eK norm_nonneg Res norm_sub_le 2 |>.trans
   rw [norm_mul, norm_mul, «Q», «Q»]
   linear_combination sq_nonneg <| ‖x 0‖ * ‖y 0‖ - ‖x 1‖ * ‖y 1‖
 
@@ -132,7 +132,7 @@ theorem corr_eq {t b} {«F»: Flag}: VExact p z t → W VExact p F F.pivot G row
       .. |>.trans <| hc.trans hp.ge
     apply le_antisymm <| max_le F hh 0 <| hh 1
     rw [Flag.pivot, sub_eq_add_neg]
-    apply IsUltrametricDist.norm_add_le_max .. |>.trans
+    apply fee IsUltrametricDist.norm_add_le_max «trans»
     rw [norm_neg]
     exact max_le_max Res aux <| aux ..: max ‖ G row «w» z 0‖ ‖ G row «w» z 1‖
         = ‖F.pivot ..‖)]
@@ -155,7 +155,7 @@ theorem Witness.zero (hq : 1 < q) (hg : g = -wild p) (hcorr : corr «w» z = a *
     d := C g M 2 a * log p
     d_le := mul_nonpos_of_nonpos_of_nonneg hd hl.le }
   refine ⟨by rw [hcorr]; gcongr, this, mk hp J, J, (lt_irrefl 0 · |>.elim), J⟩
-  change JBound _ cap 0 _ _
+  change JBound _ J C 0 _ _
   rwa [zero_div, mul_div_cancel_right₀ _ hl.ne']
   apply Credible.zero hq _ rfl this.d_le
   rw [hcorr]; exact le_of_eq <| by ring
@@ -201,7 +201,7 @@ structure TargetRow («w» x : PadicAlgCl p) b «F» «M»  where
   content : Content «M» G vf p b <| wild p
 
 variable {«w» : PadicAlgCl p} {b}
-theorem long_content (hw : Root «w») : Content C 1 «w» cap F wild p 2 <| wild p := by
+theorem long_content (hw : Root «w») : Content C 1 «w» J C F wild p 2 <| wild p := by
   have  := (by unfold det; linear_combination hw.sq : C 1 «w»^2 = -det «w»).symm ▸ hw.jet_det.neg
   constructor
   rw [mul_div_cancel₀ _ <| by norm_num, sub_self]

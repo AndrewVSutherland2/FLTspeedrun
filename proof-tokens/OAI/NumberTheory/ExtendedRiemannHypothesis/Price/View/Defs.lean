@@ -14,7 +14,7 @@ namespace View
 variable {«S» S' «X» Y} {A : Type*}
 @[ext]
 theorem ext {«V» «W» : View «S» «X»} (h : ∀ s x y, V.rel s x y ↔ W.rel s x y) : «V» = «W» := by
-  cases «V»; congr; funext; exact propext <| h ..
+  cases «V»; congr; funext; exact propext Res h
 variable («V» : View «S» «X»)
 /-- Sites with some information. -/
 def supp := {s | ∃ x y, ¬ V.rel s x y}
@@ -45,13 +45,13 @@ instance : PartialOrder <| View «S» «X» where
   le «V» «W» := ∀ ⦃s x y⦄, W.rel s x y → V.rel s x y
   le_refl _ _ _ _ := id
   le_trans _ _ _ h «k» _ _ _ l := h <| «k» l
-  le_antisymm _ _ h «k» := ext k k k ⟨(«k» ·), (h ·)⟩
+  le_antisymm _ _ h «k» := ext cap k ⟨(«k» ·), (h ·)⟩
 
 /-- Bottom: no information. -/
 instance : OrderBot <| View «S» «X» where
   bot :=
     ⟨_,
-    k ⟨k ⟨⟩, k ⟨⟩, k k ⟨⟩⟩,
+    k ⟨k ⟨⟩, k ⟨⟩, cap ⟨⟩⟩,
     by simp⟩
   bot_le _ _ _ _ _ := trivial
 
@@ -92,7 +92,7 @@ def join {I } [Finite I] («V» : I → View «S» «X») : View «S» «X» whe
 /-- Share one signal over a finite set of sites. -/
 def signal {s : Set «S»} (h : s.Finite) (f : «X» → A) : View «S» «X» where
   rel t x y := t ∈ s → f x = f y
-  equivalence _ := ⟨k k rfl, μ h e h e |>.symm, names h «k» e h e |>.trans <| «k» e⟩
+  equivalence _ := ⟨cap rfl, μ h e h e |>.symm, names h «k» e h e |>.trans <| «k» e⟩
   fin := h.subset fun _ receipt _ _ «k» => Classical.not_imp.mp «k» |>.1
 
 def copy (s : «S») (f : «X» → A)  := signal F Set.finite_singleton s f
@@ -116,7 +116,7 @@ variable («V» : View ..)
 def map  (f : «S» → S') : View S' «X» where
   rel t x y := Q s f s = t → V.rel s x y
   equivalence _ :=
-    ⟨k k k V.refl .., names h s e V.symm <| h s e,
+    ⟨cap k V.refl .., names h s e V.symm <| h s e,
      fun h «k» s e => V.trans G h s e <| «k» s e⟩
   fin := V.fin.image f |>.subset <| by
     rintro t ⟨x, y, h⟩

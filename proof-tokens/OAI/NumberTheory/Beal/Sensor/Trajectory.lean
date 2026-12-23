@@ -188,7 +188,7 @@ theorem line_gap d «T» j r :
       z.top j.castSucc + (γ j.castSucc - σ j) / r - C d z.off * M z.h «T» := by
   grind [curve_line, port_line]
 
-theorem full «T» r : X z.curve γ «T» full r = max 0 M C 1 cap z.B.lo r (z.h*«T»^2) := by
+theorem full «T» r : X z.curve γ «T» full r = max 0 M C 1 J C z.B.lo r (z.h*«T»^2) := by
   grind [curve, Curve.full]
 
 variable {r }

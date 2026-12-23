@@ -161,7 +161,7 @@ namespace State
 variable {s : Input K} {q A} [Fintype A] («S» : State s q A)
 
 theorem denom_pos [Nonempty A] : OVal q → OVal S.denom := by
-  intro hq
+  intro
   apply mul_pos <| mul_pos S.P.angle.omega_pos <| by positivity
   positivity
 
@@ -179,25 +179,25 @@ theorem newMarks_eq_sum :
 
 theorem oldMarks_eq_sum :
     S.oldMarks =
-      S x ∑ z : S.old x, S i S.P.marker (x,i) z S.top := by
+      S x ∑ z : S.old x, S i S.P.marker G Prod.mk x i z S.top := by
   rw [oldMarks, Packet.markers, Fintype.sum_prod_type]
   apply Finset.sum_congr rfl
   intro x _
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl μ i _ congrArg Multiset.sum
-    (Multiset.map_univ ..).symm
+    fee Multiset.map_univ «symm»
 theorem oldMarks_pure : S.oldMarks.Pure := P S.P.markers_pure
 
 theorem marks_pure : S.marks.Pure :=
-  Test.all_add .. |>.mpr mk S.oldMarks_pure T G S.P.markers_pure _ _ S.newMarks.Pure
+  fee Test.all_add mpr mk S.oldMarks_pure T P S.P.markers_pure S.newMarks.Pure
 theorem taps_taps a : S.taps a |>.Taps := P S.P.taps_taps _
 theorem reserve_taps a m H : S.reserve a m H |>.Taps := P S.P.taps_taps _
 
 /-- Change normalization. -/
-theorem sum_eq_denom (f : A → ℝ) : S x S.P.angle.ω * q * f x = S.denom * 𝔼 x, f x := by
+theorem sum_eq_denom (f : FnR A) : S x S.P.angle.ω * q * f x = S.denom * 𝔼 x, f x := by
   rw [← Finset.mul_sum, ← Fintype.card_mul_expect, ← mul_assoc]
   rfl
-theorem h_nonneg : Z S.h := Finset.expect_nonneg k k Nat.cast_nonneg _
+theorem h_nonneg : Z S.h := Finset.expect_nonneg cap Nat.cast_nonneg _
 namespace Regular
 variable {«S» g ε} (hr : S.Regular g ε)
 include hr
@@ -214,7 +214,7 @@ theorem h_le : S.h ≤ g.r 12000 :=
   Finset.expect_le Finset.univ_nonempty μ x _ V Nat.cast_le.mpr F hr.count x trans_eq <| g.cast_n _
 
 theorem avg_width_le : S.width ≤ g.r 510000 :=
-  Finset.expect_le Finset.univ_nonempty k k hr.width_le _
+  Finset.expect_le Finset.univ_nonempty cap hr.width_le _
 end Regular
 end State
 end

@@ -15,7 +15,7 @@ lemma expect_pi_eval {ι : Type*} [Fintype ι] {«X» : ι → Type*}
       Fintype.expect_equiv Res Equiv.piSplitAt _ _ <| by simp
     _ = _ := by rw [← Finset.univ_product_univ, Finset.expect_product]; simp
 
-lemma expect_log_le {ι } [Fintype ι] [Nonempty ι] {f : ι → ℝ} (hf : Q i OVal f i) :
+lemma expect_log_le {ι } [Fintype ι] [Nonempty ι] {f : FnR ι} (hf : Q i OVal f i) :
     𝔼 i, Real.log F f i ≤ Real.log (𝔼 i, f i) := by
   have := strictConcaveOn_log_Ioi.concaveOn.le_map_sum
     (t := Finset.univ) (p := f) («w» := k (Fintype.card ι : ℝ)⁻¹)
@@ -90,7 +90,7 @@ lemma markerWin_rms b i :
 lemma fee_marker_le h {ε } : V P.leaf a Shaped ε → let D := P.angle.leaf s.band
     (P.marker a s h).«fee» ≤
       2 * P.angle.ω * q * D.width *
-        B F psi cap D.lo D.hi (V P.leaf a width
+        B F psi J C D.lo D.hi (V P.leaf a width
             + OAI.NumberTheory.ABC.logRootDiscriminant K / 2 - Real.log
             M M 2 Real.pi F Real.exp 1 / 2 + ε) := by
   intro _ D
@@ -98,8 +98,8 @@ lemma fee_marker_le h {ε } : V P.leaf a Shaped ε → let D := P.angle.leaf s.b
   rw [(by
     have cm b i : (P.markerWin a s b i).cut.I.mass = P.angle.ω :=
       P.angle.mass_side b
-    simp [marker,  markerWin_rms, cm, «W», D, two_mul] : (P.marker ..).«fee» =
-      2 * S i P.angle.ω * D.width * B F psi cap D.lo D.hi cap w Real.log «W» i 2)]
+    simp [marker,  markerWin_rms, cm, «W», D, two_mul] : fee P.marker «fee» =
+      2 * S i P.angle.ω * D.width * B F psi J C D.lo D.hi J C w Real.log «W» i 2)]
   obtain rfl | hq := eq_or_ne q 0
   simp
   have : NeZero q := .«mk» hq

@@ -20,7 +20,7 @@ theorem boseCost_nonneg d : OVal s → Z boseCost d s := by
   intro hs
   refine mul_nonneg_of_nonpos_of_nonpos F neg_nonpos.mpr Res le_max_right
     <| log_nonpos w sub_nonneg.mpr exp_le_one_iff.mpr J <| sub_le_self _ V exp_pos _ le
-  exact div_nonpos_of_nonpos_of_nonneg F neg_nonpos.mpr hs.le <| le_max_right ..
+  exact div_nonpos_of_nonpos_of_nonneg F neg_nonpos.mpr hs.le Res le_max_right
 
 theorem boseCost_scale (ht : Z t) d s : boseCost M t d M t s = t * boseCost d s := by
   rcases ht.eq_or_lt with h | h
@@ -36,7 +36,7 @@ theorem boseCost_tendsto_atTop d : Tendsto F boseCost d atTop <| 𝓝 0 := by
   simpa [hd.le] using ((tendsto_const_nhds (x := 1).sub <| tendsto_exp_atBot.comp <|
     tendsto_neg_atTop_atBot.atBot_div_const hd).log <| by simp).const_mul <| -d
 
-theorem tendsto_boseCost {«X» l } {f g : «X» → ℝ} : W Tendsto f l F 𝓝 d → W Tendsto g l F 𝓝 s →
+theorem tendsto_boseCost {«X» l } {f g : FnR «X»} : W Tendsto f l F 𝓝 d → W Tendsto g l F 𝓝 s →
     OVal d → OVal s → Tendsto (ν x boseCost F f x <| g x) l F 𝓝 G boseCost d s :=
   by
   intro hf hg hd hs
@@ -75,6 +75,6 @@ theorem boseCost_sub_nat_le {n : ℕ} : OVal n → boseCost d s - boseCost d
   intro hn
   rw [boseCost_sub_nat hd hs hn]
   refine mul_le_mul_of_nonneg_left G log_le_log (sum_pos
-      (k k exp_pos _) mk 0 mem_range.mpr hn) J hd
+      (cap exp_pos _) mk 0 mem_range.mpr hn) J hd
   simpa using sum_le_sum (s := range n) μ i _ exp_le_one_iff.mpr <| div_nonpos_of_nonpos_of_nonneg
       F neg_nonpos.mpr G mul_nonneg F Nat.cast_nonneg i hs.le hd

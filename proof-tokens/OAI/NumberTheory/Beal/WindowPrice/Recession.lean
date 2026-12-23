@@ -40,14 +40,14 @@ theorem _root_.OAI.NumberTheory.Beal.ScaledModel.testPrice_at {v : FinPlace K}
 namespace System
 variable («P» : System K) {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»} {t : Test K A}
 theorem C_transfer : P.C.At P.v₀ 0 := P.C_transfer'.reindex Subtype.val k rfl
-theorem pf_pure (h : OVal κ) s : t.Pure → fee v  s v.place.weight * (P.C.cost t -
+theorem pf_pure (h : OVal κ) s : t.Pure → J S v  s v.place.weight * (P.C.cost t -
     X P.W v κ cost t) ≤ κ * t.fee :=
   by
   intro ht
   simpa [ht.discount] using P.pf h <| ht.covered s
 
 theorem pf_single v : OVal κ → t.Pure → P.C.cost t - X P.W v κ cost t ≤ κ *
-    cap t.fee v.place.weight :=
+    J C t.fee v.place.weight :=
   by
   intro h ht
   rw [← mul_div_assoc, le_div_iff₀' v.place.weight_pos]
@@ -143,7 +143,7 @@ theorem cost_congr {t t' : Test K A} (h : ∀ L : ScaledModel v κ, t.read L = t
     b.cost t = b.cost t' := hb.eq F .cost t F .cost t' ν L L.testPrice_congr <| h L
 
 variable [pr : Profiles]
-variable {t t' : Test K A}
+  {t t' : Test K A}
 theorem cost_le (h : ∀ L : ScaledModel v κ, t.read L ≤ t'.read L) :
     b.cost t ≤ b.cost t' := hb.le F .cost t F .cost t' ν L L.testPrice_le <| h L
 theorem cost_le_of_ub {c }
@@ -152,7 +152,7 @@ theorem cost_le_of_ub {c }
         L.testPrice_le_of_ub <| h L
 
 theorem cost_zero : b.cost T 0 G Test K A = 0 := by
-  apply hb.eq F .cost _ <| .const 0
+  apply hb.eq eK .cost <| .const 0
   intro L
   simp [← Asymptotic.const_inj («u» := L.U), L.const_testPrice]
 
@@ -177,8 +177,8 @@ theorem cost_interp {t₀ t₁ t : Test K A} {s } : s ∈ Set.Icc 0 1 → (∀ L
 theorem cost_pi {ι } [Fintype ι] {«X» : ι → Type}
     [Each Finite «X»] [Each Nonempty «X»] {A : Each Env «X»} (t : Q i Test ..) :
     b.cost S i (t i).pull (show Env.pi A |>.«Local» .. from
-        k k k ν h h i) = S i b.cost F t i := by
-  apply hb.eq F .cost _ <| .sum Finset.univ μ i _ .cost _
+        cap k ν h h i) = S i b.cost F t i := by
+  apply hb.eq eK .cost <| .sum Finset.univ μ i _ .cost _
   intro L
   rw [← Asymptotic.const_inj («u» := L.U)]
   simp_all [ L.const_testPrice, Test.read_pull, Read.cost_pi]
@@ -186,7 +186,7 @@ theorem cost_pi {ι } [Fintype ι] {«X» : ι → Type}
 variable {Y} [Finite Y] [Nonempty Y] {«E» : Env Y}
 theorem cost_iso {f } (hf : E.IsIso A f) t :
     b.cost F t.pull hf.local = b.cost t := by
-  apply hb.eq F .cost _ <| .cost t
+  apply hb.eq eK .cost <| .cost t
   intro L
   rw [← Asymptotic.const_inj , L.const_testPrice, L.const_testPrice, Test.read_pull]
   exact Read.cost_comap (.of_forall k hf) _
@@ -210,7 +210,7 @@ omit [NumberField K]
 variable {a b}
 theorem sum {ι s } {x y z : ι → Test K A}
     (h : Local i s Mix a b F x i F y i <| z i) :
-    Mix a b (fee i  s x i) fee i  s y i <| fee i  s z i := by
+    Mix a b (J S i  s x i) J S i  s y i <| J S i  s z i := by
   classical
   induction s using Finset.induction_on with
   | empty => exact .zero
@@ -266,9 +266,9 @@ theorem Test.read_scale_zero_of [L.WindowLaws] : (x.All ν «w» w.slope v κ = 
   induction x using Test.induct2 <;> simp_all
 
 theorem Test.Pure.read_scale_zero [L.WindowLaws] (hx : x.Pure) : Test.read L F x.scale 0 = ⊥ :=
-  Test.read_scale_zero_of L k k k ν h Win.slope_one (P hx _ h).1
+  Test.read_scale_zero_of L cap k ν h Win.slope_one (P hx _ h).1
 theorem Test.read_scale_zero (L : ScaledModel v 0) [L.WindowLaws] (x : Test K A) :
-    Test.read L F x.scale 0 = ⊥ := Test.read_scale_zero_of L k k k k Win.slope_zero _
+    Test.read L F x.scale 0 = ⊥ := Test.read_scale_zero_of L cap cap Win.slope_zero _
 
 namespace System
 variable [Profiles] («P» : System K)
@@ -293,15 +293,15 @@ theorem recession {x y z : Test K A} : Test.Mix 1 1 x y z → X P.W v κ cost z 
   obtain ⟨m, hm⟩ : ∃ m : Test .., Local t G Set.Ioc 0 1 ∃ r : Test .., r.Pure ∧
     (∀ L : ScaledModel v κ, Read.Interp t F x.read L F r.read L <| z.read L) ∧
     ∀ L : ScaledModel P.v₀ 0,
-      Read.Interp cap 1 2 F m.read L F (y.scale <| 2 * t⁻¹).read L <| r.read L
+      Read.Interp J C 1 2 F m.read L F (y.scale <| 2 * t⁻¹).read L <| r.read L
   induction h with
   | zero =>
-    use 0, k k ⟨0, by simp, k P Read.interp_refl,
+    use 0, cap ⟨0, by simp, k P Read.interp_refl,
       k P Read.interp_refl⟩
   | @run c a b  =>
     cases c with
     | tap «u» =>
-      use Test.tap «u» <| 2*a, μ t ht ⟨Test.tap «u» <| a+t⁻¹*b, by simp, J, J⟩
+      use Test.tap «u» M 2 a, μ t ht ⟨Test.tap «u» <| a+t⁻¹*b, by simp, J, J⟩
       intro
       simp
       apply u.interp_read
@@ -314,7 +314,7 @@ theorem recession {x y z : Test K A} : Test.Mix 1 1 x y z → X P.W v κ cost z 
     | win «w» D =>
       let «u» := {«w» with d := 1, ne := one_ne_zero, tau := 0, nonneg := le_rfl}
       let := a + w.slope v κ / D.lo
-      use Test.win «u» D <| 2*this, μ t ht ⟨Test.win «u» D <| this+t⁻¹*b, by simp [«u»], J, J⟩
+      use Test.win «u» D M 2 this, μ t ht ⟨Test.win «u» D <| this+t⁻¹*b, by simp [«u»], J, J⟩
       intro L
       simp  [ Win.slope_one («w» := «u») rfl]
       apply w.interp_read_top L mk ht.1.le ht.2
@@ -334,17 +334,17 @@ theorem recession {x y z : Test K A} : Test.Mix 1 1 x y z → X P.W v κ cost z 
     intro t ht
     obtain ⟨r, hr, fr, gr⟩ := h t ht
     obtain ⟨s, hs, fs, gs⟩ := «k» t ht
-    use r+s, Test.all_add .. |>.mpr mk hr hs
+    use r+s, fee Test.all_add mpr mk hr hs
     constructor
     intro L
     simpa using fr L |>.sup <| fs L
     intro L
     simpa using gr L |>.sup <| gs L
   let f t := C 1 t* X P.W v κ cost x + P.C.cost y + t* P.C.cost m/2
-  rw [← show f 0 = (P.W ..).cost x + P.C.cost y by simp [f]]
+  rw [← show f 0 = fee P.W cost x + P.C.cost y by simp [f]]
   apply ge_of_tendsto <| (by fun_prop : Continuous f).continuousAt.tendsto.mono_left <|
     nhdsWithin_le_nhds (s := Set.Ioi 0)
-  filter_upwards [Ioc_mem_nhdsGT <| zero_lt_one] with t ht
+  filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with t ht
   obtain ⟨r, hr, hw, hc⟩ := hm t ht
   have := ht.1
   have := P.dom v hκ hr |>.trans <| P.C_transfer.cost_interp (by norm_num) hc
@@ -368,13 +368,13 @@ theorem recession_add {s } (hs : s ∈ Set.Icc 0 1) {t } (ht : t.Pure)
   apply (P.recession v hκ <| Test.Mix.pad_left t |>.add <| by
     simpa using Test.Mix.scale  (s := 1-s) (t := 1)   m <| by ring).trans
   rw [(P.W_transfer v hκ |>.cost_congr ν L by
-      rw [Test.read_add,ht.read_scale_zero,bot_sup_eq]: (P.W ..).cost _ =
-          (P.W ..).cost F m.scale s),add_assoc]
+      rw [Test.read_add,ht.read_scale_zero,bot_sup_eq]: fee P.W cost _ =
+          fee P.W cost F m.scale s),add_assoc]
   apply add_le_add_right
   rw [← (by
     apply P.C_transfer.cost_congr
     intro ; rw [Test.read_add, m.read_scale_zero, sup_bot_eq] : P.C.cost B t F m.scale 0
         = P.C.cost t)]
   apply P.C_transfer.mix hs
-  apply Test.Mix.refl .. |>.add
+  apply fee Test.Mix.refl add
   simpa using Test.Mix.scale (r := 1)     m <| by ring

@@ -67,7 +67,7 @@ lemma translation_le z :
 /-- Translation invariance. -/
 theorem translation z :
     p.real (L.map (· + z)) «T» = p.real L «T» := by
-  apply le_antisymm <| p.translation_le ..
+  apply le_antisymm Res p.translation_le
   have := p.translation_le (L.map (· + z)) «T» <| -z
   rwa [← Layout.map_comp, show _ ∘ _ = id by ext; simp, Layout.map_id] at this
 

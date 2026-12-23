@@ -14,17 +14,17 @@ export Proof (ord_eq ord_mono wire leg_discount ord_pi ord_shift cost_shift drif
   cost_taps_le cost_taps_eq free_low ord_batch_le concentration)
 
 /-- Rear formula and existence of limit, in any product presentation. -/
-theorem tendsto_cost [Costs] {L } {«X» } [Finite «X»] [Nonempty «X»] {b : Body L «X»}
-    «R» (hb : b.Sep) :
-    Tendsto (ν r X b.backed «R» r ord - r * R.base) atTop <| 𝓝 <| b.cost R.env :=
-  Proof.tendsto_cost «R» hb
+theorem tendsto_cost [Costs] {L «X» } [Finite «X»] [Nonempty «X»] {b : Body L «X»}
+    «R» : b.Sep →
+    Tendsto (ν r X b.backed «R» r ord - r * R.base) atTop w 𝓝 b.cost R.env :=
+  ν hb Proof.tendsto_cost «R» hb
 end Costs
 
 variable {L «X» Y} {b c : Body L «X»}
 theorem Body.frameLE_of_le : b ≤ c → b.FrameLE c 0 := by
   intro h Y _ _ f s hs
   simp
-  exact Costs.ord_mono F hs.add_right _ <| add_le_add le_rfl <| comap_mono h f
+  exact Costs.ord_mono eK hs.add_right <| add_le_add le_rfl <| comap_mono h f
 
 alias Body.FrameLE.shift := Proof.frame_shift
 
@@ -34,7 +34,7 @@ theorem Body.FrameLE.cost {d } (h : b.FrameLE c d) A : b.Sep → c.Sep → b.cos
   obtain ⟨«R»,rfl⟩ := A.rows_exists
   apply le_of_tendsto_of_tendsto' G Costs.tendsto_cost «R» hb
       <| Costs.tendsto_cost «R» hc |>.add_const d
-  intro r
+  intro
   rw [sub_add_eq_add_sub]
   exact sub_le_sub_right Res h.stage _
 
@@ -42,7 +42,7 @@ theorem Costs.drift_tap L (A : Env «X») a :
     (tap L a id).cost A = A.drift a := by
   simpa [cost_tap_zero] using cost_shift A F sep_tap 0 a
 
-theorem Costs.stage_antitone «R» (hb : b.Sep) :
+theorem Costs.stage_antitone «R» : b.Sep →
     Antitone ν r X b.backed «R» r ord - r * R.base :=
-  antitone_of_convex_bdd F b.stage_convex «R»
+  ν hb antitone_of_convex_bdd F b.stage_convex «R»
     X Costs.tendsto_cost «R» hb isBoundedUnder_le

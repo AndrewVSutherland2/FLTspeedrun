@@ -14,19 +14,19 @@ Authors: Michael Stoll
 namespace OAI.NumberTheory.Beal.Segre
 open  OAI.NumberTheory.Transcendence.Arith Cone ProbeCalculus Degree WindowPrice 
 variable (K) [Field K] [NumberField K]
-variable («F») [Field «F»] [Finite «F»]
+  («F») [Field «F»] [Finite «F»]
 
 lemma standard {ι } {«u» : Ultrafilter ι} L g n t :
     Asymptotic.const «u» F Asymptotic.st (taps L g n «F» t).cost = (taps L g n «F» t).cost := by
   let «P» : Probe L g.all k «F» := Probe.mask g.mid 0 <| up t
   have := (Read.ub_finset_sup
-      μ «k» _ Probe.read_ub_bot F typed_output «k» «P» : taps .. |>.UB
+      μ «k» _ Probe.read_ub_bot F typed_output «k» «P» : fee taps UB
       _ <| ∑ _ : Fin <| 2*n-1, P.defect _).cost
   unfold «P» Probe.mask at this
   rw [Finset.sup_bot, Read.cost_bot, zero_add,
     ← Probe.focus_tap 0 g.mid_le, P Probe.defect_focus _ g.mid_le,
     Probe.defect_tap, Asymptotic.mk_const, ← map_sum] at this
-  exact Asymptotic.const_st_of_nonneg F Read.cost_nonneg _ this
+  exact Asymptotic.const_st_of_nonneg eK Read.cost_nonneg this
 
 lemma test p [Fact p.Prime] [CharP «F» p] g n t :
     ∃ τ : Test K <| env g n «F», τ.Taps ∧
@@ -46,7 +46,7 @@ lemma test p [Fact p.Prime] [CharP «F» p] g n t :
   let := ZMod.castHom F dvd_refl p «F» |>.toAlgebra
   let := Module.finBasis F ZMod p «F»
   exact ⟨_, AddMonoidHom.pi ν j i.toAddMonoidHom.comp V this.coord j toAddMonoidHom,
-    names _ _ h this.equivFun.injective <| funext (i.injective <| congrFun h ·)⟩
+    J P h this.equivFun.injective <| funext (i.injective <| congrFun h ·)⟩
   choose lift hl using modO_surjective (K := K)
   let g i a := lift <| e a i
   let τ i : Tap .. := ⟨c, g i ∘ f, hf.post _, p⟩
@@ -69,8 +69,8 @@ lemma test p [Fact p.Prime] [CharP «F» p] g n t :
   apply World.has_mask_pi c.le _ |>.symm.trans
   use World.has_mask_of_injective c.le _ <| .of_forall k he, ν h h.mask_map c.le _
   choose τ ht hr using fun «k» : Fin _ =>
-    auxLemma p ⟨_,_,g.mid_le⟩ (coeff · «k») F typed _ t
-  use S «k» τ «k», Test.all_sum .. |>.mpr <| by grind
+    auxLemma p ⟨_,_,g.mid_le⟩ (coeff · «k») eK typed t
+  use S «k» τ «k», fee Test.all_sum mpr <| by grind
   intro v κ «Z»
   unfold ScaledModel.testPrice
   simp
@@ -88,7 +88,7 @@ theorem saturated [Profiles] [Bose] [SegreTheory] («P» : WindowPrice.System K)
   obtain ⟨τ,hτ,hr⟩ := test K «F» ..
   have : CharP «F» w.resPrime.val := V mem_pPlaces.mp hw symm ▸ inferInstanceAs Res CharP
   rw [← hr «Z», Asymptotic.const_le, h hτ, ← P.taps «w» one_pos hτ]
-  apply P.W_transfer «w» one_pos |>.le F .const _ <| .cost τ
+  apply P.W_transfer «w» one_pos |>.le eK .const <| .cost τ
   intro L
   rw [← Asymptotic.const_le , hr]
   exact thermal L g n «F» one_pos ht

@@ -12,7 +12,7 @@ theorem Angle.mem_leaf_of_double (a : Angle) {D r } : 2*r ∈ D → r ∈ a.leaf
 
 namespace Echo
 /-- Common marker depth required for resonance. -/
-def depth (D : Band) (p : Nat.Primes)  := 2 / D.lo * cap F log p.val p.val
+def depth (D : Band) (p : Nat.Primes)  := 2 / D.lo * J C F log p.val p.val
 
 section
 variable (D : Band) (κ ) («E» : Band) (p : Nat.Primes)
@@ -42,7 +42,7 @@ theorem profile_nonneg r : Z profile D κ «E» p r := by
 
 theorem le_depth r : profile D κ «E» p r ≤ depth D p := by
   unfold profile
-  split <;> [rename_i h; exact depth_pos .. |>.le]
+  split <;> [rename_i h; exact fee depth_pos le]
   have := prime_pos p
   rw [depth, div_mul_div_comm, div_le_div_iff₀ G pos_of_mul_pos_right F E.mem_pos h.1 zero_lt_two.le
     <| mul_pos D.pos this]
@@ -79,7 +79,7 @@ theorem window : Window 0 <| profile D κ «E» p := by
   grind
 
 theorem rescale «u» :
-    profile D κ «E» p M cap M κ p.val  2  «u» =
+    profile D κ «E» p M J C M κ p.val  2  «u» =
       if p.val*M κ «u» ∈ «E» ∧ «u» ∈ D then log p.val / p.val * (2 * «u»⁻¹) else 0 := by
   rw [profile]
   grind
@@ -147,8 +147,8 @@ theorem Clear.sum_depth (hle : «u» ≤ «w») :
   apply mul_le_mul_of_nonneg_left _ X div_pos zero_lt_two D.pos le
   exact sub_le_iff_le_add'.mp <| le_of_abs_le <| h «u» «w» le_rfl hle
 
-theorem Clear.sum_amount {κ } (hk : OVal κ) «E» : «u» ≤ log cap E.lo κ - log D.hi → log
-    cap E.lo κ - log D.lo + E.len ≤ «w» → C E.len ε * M 2 D.width
+theorem Clear.sum_amount {κ } (hk : OVal κ) «E» : «u» ≤ log J C E.lo κ - log D.hi → log
+    J C E.lo κ - log D.lo + E.len ≤ «w» → C E.len ε * M 2 D.width
     ≤ ∑ p ∈ primes «u» «w», amount D κ «E» p :=
   by
   intro hlo hhi

@@ -5,7 +5,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Cone 
 variable {ι «u» } {L : Series «u»} {«W» : World L}
-variable {«X» Y : ι → Type}
+  {«X» Y : TyOn ι}
   {A : Each Env «X»} {«B» : Each Env Y}
   [Each Finite «X»] [Each Nonempty «X»]
   [Each Finite Y] [Each Nonempty Y]
@@ -43,10 +43,10 @@ theorem Read.prod_tap_id a :
   use mk h₁ h.2.map _
   use h₂
   exact h.2.map _
-variable {κ} [Fintype κ] {«X» : κ → ι → Type}
+variable {κ} [Fintype κ] {«X» : κ → TyOn ι}
   [R j i Finite G «X» j i] [R j i Nonempty G «X» j i]
   {A : R j i Env G «X» j i}
-variable («R» : Q j Read L <| A j)
+  («R» : Q j Read L <| A j)
 def Read.pi : Read L ν i Env.pi (A · i) :=
   Finset.univ.sup ν j «R» j |>.comap μ _ x x j
 

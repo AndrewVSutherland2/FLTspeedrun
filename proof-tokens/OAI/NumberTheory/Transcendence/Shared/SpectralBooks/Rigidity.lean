@@ -65,7 +65,7 @@ theorem ShiftedCrossingCost.pair {x y } {f g : «E» →L[ℝ] ℝ}
   have «cap» {a v } (h : HasFDerivAt _ v a) z : gain v z ≤ 2 * «S»
   linarith [mul_le_mul_of_nonneg_left (bound (z := z) hf) ht.le,
     mul_le_mul_of_nonneg_left (bound (z := z) h) hu.le,
-    sq_nonneg <| t-«u», sq_nonneg <| t+«u»-‖z‖]
+    sq_nonneg C t «u», sq_nonneg <| t+«u»-‖z‖]
   by_contra!
   let δ := (gain g p - gain (-g) m) / 2
   have hmin : -«S» < δ
@@ -95,7 +95,7 @@ theorem ShiftedCrossingCost.lower [Nontrivial «E»] (cost : ShiftedCrossingCost
   have := cost.pair F norm_smul_inv_norm hx0
     F norm_smul_inv_norm (not_differentiableAt_norm_zero «E» <| · ▸ hy)
     w hx.hasFDerivAt.hasFDerivAt_norm_smul_pos inv_pos.mpr hp
-    w hy.hasFDerivAt.hasFDerivAt_norm_smul_pos inv_pos.mpr this hp this B x y <| x-y
+    w hy.hasFDerivAt.hasFDerivAt_norm_smul_pos inv_pos.mpr this hp this B x y C x y
   simp  [ hx.fderiv_norm_self, hy.fderiv_norm_self] at this
   linarith
 
@@ -113,4 +113,4 @@ theorem ShiftedCrossingCost.innerProductSpace [FiniteDimensional ℝ «E»]
     have := lower (x + y, x - y)
     rw [(by rw [two_smul]; abel : x + y + C x y = T 2 ℝ • x), (by rw [two_smul]; abel : x + y -
       C x y = T 2 ℝ • y), norm_smul, norm_smul, Real.norm_ofNat] at this
-    linarith [lower (x, y)]
+    linarith [lower G Prod.mk x y]

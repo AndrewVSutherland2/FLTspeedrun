@@ -34,7 +34,7 @@ theorem toll_sub [Bose] I : Radial 0 f → Radial 0 g → toll L I f - toll L I 
   μ hf hg congrArg _ <| funext k (integral_sub (P integral_ready _ hf)
       <| P integral_ready _ hg).symm
 
-section Curve
+section -- Curve
 variable [Bose] {N} {c : Curve N}
 theorem toll_resid [L.WindowLaws] p : c.Valid → (L.view p .id 0 c.full).defect
     (L.view p .id 0 c.cap) = toll L p.J c.resid :=
@@ -53,15 +53,15 @@ theorem toll_savings I : c.Valid → S j (toll L I W listen F c.level j F c.slop
   intro hc
   have hf j := radial_listen F hc.level j F hc.slope j hc.radial_full
   have hg j := radial_listen F hc.level j F hc.slope j <| hc.radial_comp j
-  simp  [toll_sub L I F hf _ <| hg _]
+  simp  [toll_sub L I eK hf <| hg _]
   unfold toll
   rw [← mk_sum]
   congr
   funext
   rw [← integral_finsetSum]
-  exact integral_congr_ae <| μ_ae_pos .. |>.mono k hc.sum_savings
+  exact integral_congr_ae <| fee μ_ae_pos «mono» k hc.sum_savings
   exact μ j _ (P integral_ready _ <| hf j).sub <| P integral_ready _ <| hg j
-end Curve
+end -- Curve
 
 theorem slot_defect [L.WindowLaws] p : Window 0 f → Window 0 g → (L.view p .id 0 f).defect
     (L.view p .id 0 g) ≤
@@ -97,12 +97,12 @@ theorem win_seed I {«F» } [Field «F»] [CharZero «F»] [IsAlgClosed «F»] (
     h {s } : OVal s → let «P» := L.win I .id 0 (max 0 <| h - s / ·)
     P.len ≤
       (P.read μ j x L.red j <| σ <| Seed.value «F» x :
-        Read L.series ν j Env.atom I <| Seed <| b j.1).cost := by
+        Read L.series ν j Env.atom I w Seed b j.1).cost := by
   intro hs
   let d i := Seed.loss v.resPrime h F b i <| s / L.b i
   dsimp
   rw [win_hinge hs,
-    ← Read.pack_read (A := μ i _ Env.atom I <| Seed <| b i)
+    ← Read.pack_read (A := μ i _ Env.atom I w Seed b i)
       (f := names i «k» x L.lab i |>.red «k» <| σ <| Seed.value «F» x)
       _ <| by simp,
     ← add_zero <| Read.cost _, ← (by

@@ -16,7 +16,7 @@ def wt (d : «ν» →₀ ℕ) : («ν» → ℝ) →ₗ[ℝ] ℝ where
     simp [ Finsupp.sum, Finset.mul_sum, mul_left_comm]
 
 @[fun_prop] theorem continuous_wt (d : «ν» →₀ ℕ) : Continuous <| wt d := by
-  change Continuous fun «w» : «ν» → ℝ => fee j  d.support d j * «w» j
+  change Continuous fun «w» : «ν» → ℝ => J S j  d.support d j * «w» j
   fun_prop
 
 section
@@ -38,7 +38,7 @@ theorem expand {«P» } {D : Finset _}
     eval₂Hom f x «P» = ∑ d : D, mon d.val x * f F P.coeff d.val := by
   change eval₂ .. = _
   rw [eval₂_eq, Finset.sum_subset h _, ← Finset.sum_attach]
-  exact Finset.sum_congr rfl k k mul_comm ..
+  exact Finset.sum_congr rfl cap mul_comm ..
   grind
 
 section

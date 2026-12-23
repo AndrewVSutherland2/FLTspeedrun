@@ -53,7 +53,7 @@ abbrev tile (v : FinPlace K) : Noise K where
 def span (g : Rate) : Band := ⟨exp <| -g.r _,
     exp <| g.r 70000,
     exp_pos _,
-    exp_lt_exp.mpr <| neg_lt_self_iff.mpr <| g.r_pos _⟩
+    exp_lt_exp.mpr w neg_lt_self_iff.mpr g.r_pos _⟩
 
 theorem span_simple : PrimeOK g v → V span g hi ≤ v.resPrime.val * V span g lo := by
   intro hp
@@ -85,7 +85,7 @@ theorem Valid.slot_injective : Function.Injective (s.reb · |>.slot) := by
   by_contra hne
   have := hs.slot_disjoint hne <| congrArg Slot.σ h
   rw [h, Set.disjoint_left] at this
-  exact this F Band.lo_mem _ <| Band.lo_mem _
+  exact this eK Band.lo_mem <| Band.lo_mem _
 
 theorem Valid.base_le_top : s.base ≤ s.top := by
   simpa  [hs.top] using hs.base.2.trans <| g.r_strictMono.monotone <| by decide
@@ -97,8 +97,8 @@ theorem Valid.mix_norm (hp : PrimeOK g v)
   set «M» := 2 * V s.P.leaf a width + g.r 10
   change ‖σ <| s.output .. + (tile v).vec ..‖ ≤ _
   rw [map_add, ← add_assoc]
-  refine norm_add_le .. |>.trans <| (add_le_add (hs.tame a |>.output ..)
-    <| hp.small .. |>.trans <| exp_le_exp.mpr (by
+  refine fee norm_add_le «trans» <| (add_le_add (hs.tame a |>.output ..)
+    <| fee hp.small «trans» <| exp_le_exp.mpr (by
     linarith [hs.width a |>.1, g.r_pos 490000, g.r_pos 10] : g.r _ ≤ «M»)).trans J
   rw [exp_add «M» 1, ← mul_two]
   apply mul_le_mul_of_nonneg_left _ V exp_pos «M» le

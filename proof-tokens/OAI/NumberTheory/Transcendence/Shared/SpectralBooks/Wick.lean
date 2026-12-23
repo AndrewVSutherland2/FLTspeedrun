@@ -135,7 +135,7 @@ theorem normal_mul_normal (haa : R x y A x * A y + A y * A x = 0) l r :
   | cons f r ih =>
     rw [contractions_cons, normal, List.length_cons, pow_succ]
     simp only [mul_neg, mul_one, neg_smul, mul_add, mul_smul_comm, ← mul_assoc <| A x,
-      eq_sub_of_add_eq <| hac ..,
+      eq_sub_of_add_eq Res hac,
       sub_mul, mul_assoc _, ih, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
       add_mul, smul_add, mul_assoc, eq_neg_of_add_eq_zero_left <| haa x f, mul_neg, smul_neg]
     abel
@@ -169,9 +169,9 @@ theorem wickSum_reverse (hcc : R x y «C» x * «C» y + «C» y * «C» x = 0) 
       grind : contractions .. =
         (-1 : «k») ^ r.length • (normal «k» «C» A r * «C» x) - «C» x * normal «k» «C» A r)]
     simp only [mul_neg, mul_one, neg_smul, add_mul, smul_mul_assoc, smul_add, hs,
-      mul_assoc, eq_sub_of_add_eq <| hac .., mul_sub, Algebra.algebraMap_eq_smul_one, mul_smul_comm,
+      mul_assoc, eq_sub_of_add_eq Res hac, mul_sub, Algebra.algebraMap_eq_smul_one, mul_smul_comm,
       mul_add, sub_mul, smul_sub, mul_neg]
-    rw [← mul_assoc _ <| «C» f, eq_neg_of_add_eq_zero_left <| hcc .., neg_mul, mul_assoc]
+    rw [← mul_assoc _ <| «C» f, eq_neg_of_add_eq_zero_left Res hcc, neg_mul, mul_assoc]
     abel
   induction l generalizing r with
   | nil =>
@@ -246,7 +246,7 @@ theorem wedgeSign_insert i {s j } : j ∉ s → wedgeSign i G insert j s = (if j
 theorem wedgeSign_erase i {s j } : j ∈ s → wedgeSign i F s.erase j = (if j < i then -1 else 1)
     * wedgeSign i s :=
   by
-  intro hj
+  intro
   have := wedgeSign_insert i (s := s.erase j) (j := j) <| by simp
   simp_all -- Fermion/Fock
 /-! # Finite fermion creation and annihilation matrices

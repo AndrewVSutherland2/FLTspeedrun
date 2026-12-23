@@ -39,7 +39,7 @@ inductive ScaledModel.Feeds (L : ScaledModel v κ) («W» : World L.series)
       (le : 4*t ≤ h) (hx : L.RealizesProfile «W» F .full a.left (a.leaf s.band |>.up 0 h)
           <| s.σ⁻¹ • x)
       (hy : L.RealizesProfile «W» F .full a.right (a.leaf s.band |>.up 0 h) <| s.σ⁻¹ • y) :
-      L.Feeds «W» a.cut s t <| x * y
+      L.Feeds «W» a.cut s t M x y
 /-! ### Unramified taper -/
 namespace ScaledModel
 /-- One low-energy band, a one-layer and two-layer jet at given
@@ -119,7 +119,7 @@ structure LeafPack (L : ScaledModel v κ) (hk : OVal κ) (s : Spectral.Input K)
   supply {«W» } (x : s.Rows → W.Val _)
       (htyped : Q i W.Typed I <| x i) (hfloor : Q i W.At 0 <| x i)
       (hp : W.Has probe names i «w» j modO N <| x j i «w») τ :
-    L.RealizesProfile «W» F .full I G (s.band.scale cap κ 2 <| by positivity).up 0 t
+    L.RealizesProfile «W» F .full I G (s.band.scale J C κ 2 <| by positivity).up 0 t
         <| τ⁻¹ • x F s.slot τ
 attribute [instance] LeafPack.ne
 
@@ -139,8 +139,8 @@ structure FlagOverlap (L : ScaledModel v κ) hk (s : Spectral.Input K)
           <| .inl <| s.slot τ) → W.Has G probe.focus c.I 0 names i «w» j modO N <| x j i «w»
   by_taps {«W» : World L.series} (x : overlapCoords s → W.Val _)
       : (Q i W.HasTapMod c d 0 <| x i) → (Q i W.HasTapMod c B d U 0 <| x
-          F .inl i - S j s.L i j • x F .inr j) → (W.HasTapMod c B d B U₀ cap V s.flag v «w»  2 0
-        <| S j V s.flag v α j • x F .inr j) → (W.HasTapMod c B d C U₀ cap V s.flag v «w»  2 0
+          F .inl i - S j s.L i j • x F .inr j) → (W.HasTapMod c B d B U₀ J C V s.flag v «w»  2 0
+        <| S j V s.flag v α j • x F .inr j) → (W.HasTapMod c B d C U₀ J C V s.flag v «w»  2 0
         <| S j V s.flag v β j • x F .inr j) → W.Has G probe.focus c.I 0 names i «w» j modO N
             <| x j i «w»
 end ScaledModel
@@ -166,7 +166,7 @@ class JetAPI K [Field K] [NumberField K] [IsGalois ℚ K]  where
   /-- Frobenius shift of ordinary windows at low energy. -/
   realizesProfile_frob {v : FinPlace K} {κ } {L : ScaledModel v κ} (hk : OVal κ)
       (hu : v.abv F discr K = 1) {g } (hg : Window 0 g)
-      (low : Q r OVal r → r * g r ≤ κ * Real.log v.resPrime.val)
+      (low : J OVal r r * g r ≤ κ * Real.log v.resPrime.val)
       {«W» c x } :
     L.RealizesProfile «W» c (g <| v.resPrime.val * ·) x →
     L.RealizesProfile «W» c g (frob v • x)
@@ -174,15 +174,15 @@ class JetAPI K [Field K] [NumberField K] [IsGalois ℚ K]  where
   feeds_frob {v : FinPlace K} {κ } {L : ScaledModel v κ} (hk : OVal κ)
       (hu : v.abv F discr K = 1) {g } (hg : Window 0 g)
       {s a t } (ha : Z a) (ht : a ≤ t)
-      (low : Q r OVal r → r * C F g r a ≤ κ * M 2 F Real.log v.resPrime.val)
-      (le : Q r OVal r → g M v.resPrime.val r ≤ s.band.up a t r)
+      (low : J OVal r r * C F g r a ≤ κ * M 2 F Real.log v.resPrime.val)
+      (le : J OVal r g M v.resPrime.val r ≤ s.band.up a t r)
       {«W» c x } :
     L.Feeds «W» c s t x → W.HasTapMod c a 0 x →
     L.RealizesProfile «W» c g (frob v • s.σ⁻¹ • x)
   /-- Saturation of ordinary windows on conjugates. -/
   covers {v : FinPlace K} {κ } {L : ScaledModel v κ} (hk : OVal κ)
       (hu : v.abv F discr K = 1) {ι : Type} [Finite ι] {D : ι → Band} {t } (ht : Z t)
-      (cover : Q r OVal r → ∃ (i : ι) (n : ℤ), T v.resPrime.val ℝ ^n * r ∈ D i)
+      (cover : J OVal r ∃ (i : ι) (n : ℤ), T v.resPrime.val ℝ ^n * r ∈ D i)
       (low : Q i t * V D i hi ≤ κ * Real.log v.resPrime.val)
       {«W» I x } :
     (∀ (σ : Gal(K/ℚ)) i, L.RealizesProfile «W» F .full I (D i |>.up 0 t) <| σ • x) →

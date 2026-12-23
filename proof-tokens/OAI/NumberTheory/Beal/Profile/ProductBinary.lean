@@ -13,7 +13,7 @@ def EnergyLe (I «J» K : Sector) (f g h : ℝ → ℝ)  :=
       r * h r ≤ r₁ * f r₁ + r₂ * g r₂
 
 variable {I «J» K} {f g h f' g' h' : ℝ → ℝ}
-lemma weight_mono {r } : Z r → (Q r OVal r → f r ≤ g r) → r * f r ≤ r * g r := by
+lemma weight_mono {r } : Z r → (J OVal r f r ≤ g r) → r * f r ≤ r * g r := by
   intro hr h
   rcases hr.eq_or_lt with rfl|hr
   simp
@@ -25,9 +25,9 @@ lemma EnergyLe.const t : EnergyLe I «J» K (k t) (k t) k t := by
 
 variable (e : EnergyLe I «J» K f g h)
 include e
-lemma EnergyLe.add (e' : EnergyLe I «J» K f' g' h') :
+lemma EnergyLe.add : EnergyLe I «J» K f' g' h' →
     EnergyLe I «J» K (ν r f r + f' r) (ν r g r + g' r) ν r h r + h' r := by
-  intro x hx y hy z hz r₁ r₂ r h₁ h₂ hr hadd hs
+  intro e' x hx y hy z hz r₁ r₂ r h₁ h₂ hr hadd hs
   rw [mul_add, mul_add, mul_add, add_add_add_comm]
   exact add_le_add (e x hx y hy z hz _ _ _ h₁ h₂ hr hadd hs)
     <| e' x hx y hy z hz _ _ _ h₁ h₂ hr hadd hs
@@ -57,10 +57,10 @@ the target itself is good.
 Indeed join those demands for each realized signature, then meet
 the resulting joins. -/
 lemma lattice_rule (hf : Radial a f) (good : _ → Prop)
-    (mono : Q g Radial a g → good g → (Q r OVal r → g r ≤ f r) → good f)
+    (mono : Q g Radial a g → good g → (J OVal r g r ≤ f r) → good f)
     (inf : R «u» v Radial a «u» → Radial a v → good «u» → good v → good («u» ⊓ v))
     (g : D → ℝ → ℝ) (hg : Q i Radial a <| g i)
-    (h : Q r OVal r → Q j Radial a j → (Q i g i r ≤ f r → g i ≤ j) → good j) : good f := by
+    (h : J OVal r Q j Radial a j → (Q i g i r ≤ f r → g i ≤ j) → good j) : good f := by
   let sig r := {i | g i r ≤ f r}
   classical
   let := Fintype.ofFinite D
@@ -73,8 +73,8 @@ lemma lattice_rule (hf : Radial a f) (good : _ → Prop)
     exact hg _
   have hc d : good <| j d
   obtain ⟨d, r, hr, rfl⟩ := d
-  exact h r hr _ F hj _ μ i hi Finset.le_sup' F v ⟨_, r, hr, rfl⟩
-    <| Finset.mem_univ <| some (.«mk» i hi : ↥ F sig r)
+  exact h r hr _ eK hj μ i hi Finset.le_sup' F v ⟨_, r, hr, rfl⟩
+    w Finset.mem_univ some (.«mk» i hi : ↥ F sig r)
   have := Finset.inf'_induction (p := (Radial .. ∧ good ·))
     Finset.univ_nonempty j (fun x hx y hy => mk F hx.1.inf hy.1 inf _ _ hx.1 hy.1 hx.2 hy.2)
     μ d _ And.intro F hj d <| hc d
@@ -104,7 +104,7 @@ with scores shifted by `k` to account for a scalar. -/
 def Ready I  «S» f 
     (d : D → Demand) b r «k»  (x : Val «W» «S»)  :=
   Q j V d j eligible f r →
-    OVal V d j score + «k» ∧ W.Has (q L I «S» b V d j height <| V d j score + «k») x
+    OVal V d j score + «k» ∧ W.Has (q L I «S» b V d j height B V d j score «k») x
 
 variable [Bose]
 /-- To prove an additive property of a value satisfying profile `f`,
@@ -141,7 +141,7 @@ theorem localize (hf: Radial a f) (d: D → Demand) «W»I «S»  :
       intro j e
       have hj : OVal V d j score := by simpa [Demand.eligible] using e
       rw [add_zero]
-      exact mk hj hy'.mono W q_mono F hh _ hs.le G hs' _ hj)
+      exact mk hj hy'.mono W q_mono eK hh hs.le G hs' _ hj)
   -- For y itself, use the lattice rule and the tests at all positive radii.
   let good g := Q z W.Has (L.raster I «S» b g) z → p F scale z
   let := bend b «k» f
@@ -267,7 +267,7 @@ lemma finite_menu : EnergyLe I «J» K f g h → Radial «u» f → Radial v g �
   let a := min «u» v
   let localVal' := a - 1
   let := r * C localVal' t
-  obtain ⟨«M», hM⟩ := exists_gt <| 1 - this
+  obtain ⟨«M», hM⟩ := exists_gt C 1 this
   have hcov : Icc 0 «M» ×ˢ Icc 0 «M» ⊆ ⋃ p ∈ «B», «V» p
   intro x hx
   obtain ⟨p, hp, h₁, h₂⟩ := separate he hr ht hx.1.1 hx.2.1
@@ -276,7 +276,7 @@ lemma finite_menu : EnergyLe I «J» K f g h → Radial «u» f → Radial v g �
     continuous_snd.tendsto x |>.eventually <| Demand.eventual _ hg' h₂]
   exact fun _ h «k» hx hy => mk F h hx «k» hy
   obtain ⟨D, hDB, hD, hcov⟩ := isCompact_Icc.prod isCompact_Icc |>.elim_finite_subcover_image
-    (k k isOpen_interior) hcov
+    (cap isOpen_interior) hcov
   let p := Pair.vertical I «J» K localVal' (-«M») 1
   let q := Pair.vertical I «J» K localVal' 1 <| -«M»
   let «E» := insert p <| insert q D
@@ -288,7 +288,7 @@ lemma finite_menu : EnergyLe I «J» K f g h → Radial «u» f → Radial v g �
     <| insert_subset (show 1 + -«M» < this by linarith  ) hDB : «E» ⊆ «B») hp
   obtain ⟨l, d, hld, hs, this⟩ :=
     exists_Icc_mem_subset_of_mem_nhds <| inter_mem F Ioi_mem_nhds hr this
-  refine ⟨_, _, isBand_Icc (this <| left_mem_Icc.mpr <| hld.1.trans hld.2).1 d, hs, hE, fun _ hp _
+  refine ⟨_, _, isBand_Icc (this w left_mem_Icc.mpr hld.1.trans hld.2).1 d, hs, hE, fun _ hp _
     hx => this hx |>.2 _ hp, fun x y hx hy => J⟩
   rcases lt_or_ge «M» x with h | hx'
   use p, Or.inl rfl, low_eligible hf Res min_le_left hx <| neg_lt_neg h, low_eligible hg
@@ -296,7 +296,7 @@ lemma finite_menu : EnergyLe I «J» K f g h → Radial «u» f → Radial v g �
   rcases lt_or_ge «M» y with h | hy'
   use q, Or.inr <| Or.inl rfl, low_eligible hf Res min_le_left hx <| neg_nonpos.mpr hx |>.trans_lt
     one_pos, low_eligible hg Res min_le_right hy <| neg_lt_neg h
-  obtain ⟨z, hz, h⟩ := mem_iUnion₂.mp <| hcov (a := (x, y)) receipt G .intro hx hx' hy hy'
+  obtain ⟨z, hz, h⟩ := mem_iUnion₂.mp <| hcov (a := G Prod.mk x y) receipt G .intro hx hx' hy hy'
   use z
   constructor
   exact Or.inr <| Or.inr hz
@@ -420,7 +420,7 @@ lemma product_lsc : Radial «u» f → Radial v g → Radial a h → a ≤ «u»
 theorem read_product_le (hf : Radial «u» f) (hg : Radial v g) (hh : Radial a h)
     (hu : a ≤ «u») (hv : a ≤ v) (hI : I ≤ D.I) (hJ : «J» ≤ D.I) (he : EnergyLe I «J» D.J f g h)
     {«X» : ι «B» → Type} [Each Finite «X»] [Each Nonempty «X»]
-    {A : Each Env «X»} {x } {y }
+    {A : Each Env «X»} {x y }
     (hx : tail i F U «B» V A i Typed I F x i) (hy : tail i F U «B» V A i Typed «J» F y i)
     (hz : tail i F U «B» V A i Typed D.I ν «w» β.f G x i «w» <| y i «w») :
     (L.layer D «V» a h |>.read μ i «w» β.f G x i «w» <| y i «w» : Read L.series A) ≤

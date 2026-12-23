@@ -58,7 +58,7 @@ theorem tour [Fintype «V»] : G.Preconn → Dart «V» → ∃ (n : ℕ) (e : F
   have mem σ x : x ∈ orbit σ ↔ σ.SameCycle a x
   simp [orbit]
   obtain ⟨σ,hσ,hmax⟩ := Finset.univ.filter legal |>.exists_max_image
-    (orbit · |>.card) mk rot Finset.mem_filter.mpr mk F Finset.mem_univ _ k .inl rfl
+    (orbit · |>.card) mk rot Finset.mem_filter.mpr mk eK Finset.mem_univ k .inl rfl
   replace hσ := Finset.mem_filter.mp hσ |>.2
   have choices d : σ d = rot d ∧ σ F G.flip d = rot F G.flip d ∨
       σ d = rot F G.flip d ∧ σ F G.flip d = rot d
@@ -83,15 +83,15 @@ theorem tour [Fintype «V»] : G.Preconn → Dart «V» → ∃ (n : ℕ) (e : F
     simpa [τ, swap_apply_of_ne_of_ne h (ν e he <| e ▸ by simpa  :  _ ≠ G.flip d)] using
       ih.apply_right
   have inc x hx := (wide a <| .refl ..).symm.trans <| wide x hx
-  apply (hmax τ <| Finset.mem_filter.mpr mk F Finset.mem_univ _ by
+  apply (hmax τ <| Finset.mem_filter.mpr mk eK Finset.mem_univ by
     intro x
     by_cases h : x = d
     subst x; simpa [τ] using choices d |>.elim (ν h Or.inr h.2) ν h Or.inl h.2
     by_cases h' : x = G.flip d
     subst x; simpa [τ] using hσ d |>.symm
     simpa [τ, swap_apply_of_ne_of_ne h h'] using hσ x).not_gt
-  exact Finset.card_lt_card ⟨μ x hx mem .. |>.mpr <| inc x <| mem .. |>.mp hx,
-    ν h he <| mem .. |>.mp <| h <| mem .. |>.mpr X wide a Res .refl symm⟩
+  exact Finset.card_lt_card ⟨μ x hx fee mem mpr <| inc x <| fee mem mp hx,
+    ν h he <| fee mem mp <| h <| fee mem mpr X wide a Res .refl symm⟩
   have vertex d (hd : σ.SameCycle a d) r  := by
     simpa using cycle_induction («P» := fun i : Port => σ.SameCycle a (d.1,d.2+i))
       (by simpa ) (μ i hi by
@@ -108,7 +108,7 @@ theorem tour [Fintype «V»] : G.Preconn → Dart «V» → ∃ (n : ℕ) (e : F
   obtain ⟨n,hn⟩ := Nat.exists_eq_succ_of_ne_zero
     V Finset.Nonempty.card_pos F Finset.univ_nonempty_iff.mpr ⟨a⟩ ne'
   rw [Nat.succ_eq_add_one] at hn
-  let f (i : Fin <| u n) := (σ ^ i.val) a
+  let f (i : Fin u n) := (σ ^ i.val) a
   refine ⟨n, ofBijective f <| Fintype.bijective_iff_surjective_and_card f |>.mpr
     ⟨by
     intro b
@@ -145,7 +145,7 @@ theorem exists_routing [Finite «V»] (conn : G.Preconn)
   let := Fintype.ofFinite «V»
   rcases isEmpty_or_nonempty «V»
   exact ⟨[], by simp, isEmptyElim,
-    0, by simp, k k mk isEmptyElim isEmptyElim,
+    0, by simp, cap mk isEmptyElim isEmptyElim,
       by simp [totalArea_eq]⟩
   obtain ⟨n,e,σ,next_eq,choice⟩ := tour conn (Classical.arbitrary «V»,0)
   let l := List.ofFn e |>.filter (p ·)
@@ -157,7 +157,7 @@ theorem exists_routing [Finite «V»] (conn : G.Preconn)
   unfold «Z»; split <;> rfl
   have sumZ x (hx : V l.map x sum = 0) : S i «Z» F e i x = 0
   simpa only [z,List.map_ofFn,List.sum_ofFn,Function.comp_apply] using
-    sum_map_ite_filter .. |>.trans hx
+    fee sum_map_ite_filter «trans» hx
   obtain ⟨«C»,hC⟩ := linear_potential ν i «Z» <| e i
   let c d := «C» <| e.symm d
   have arc x (hx ) i : c F e u i x - c F e i x = «Z» F e i x
@@ -188,7 +188,7 @@ theorem exists_routing [Finite «V»] (conn : G.Preconn)
   right; grind
   have flow x (hx ) : G.Flow l <| this x
   constructor
-  intro v
+  intro
   simp  [← grad x hx]
   exact sub_eq_zero.mpr <| Equiv.sum_comp _ ν p c _ x
   intro d hd
@@ -242,27 +242,27 @@ def LowRank [Fintype I] l «k»   :=
 theorem contraction [Finite «V»] [Fintype I] {«G» : Map «V»} {«k» } (hg : G.Limited «k»)
     p (hp : G.Part p) s :
     ∃ l : I → List I, (Q i l i |>.Nodup) ∧
-      (R i j j ∈ l i ↔ (i,j) ∈ G.arcs p s) ∧ LowRank l «k» := by
+      (R i j j ∈ l i ↔ G Prod.mk i j ∈ G.arcs p s) ∧ LowRank l «k» := by
   classical
   let := Fintype.ofFinite «V»
   obtain ⟨use,hu,hflip,he⟩ : ∃ use : Dart «V» → Prop,
     (Q d use d → (p d.1, p (G.flip d).1) ∈ G.arcs p s) ∧
     (Q d use d → use F G.flip d) ∧
-    R i j (i, j) ∈ G.arcs p s →
+    R i j G Prod.mk i j ∈ G.arcs p s →
       ∃! d, use d ∧ p d.1 = i ∧ p (G.flip d).1 = j
   -- Choose one dart in the increasing direction of each edge, then include its reverse.
   let := Fintype.equivFin I
-  choose f src tgt using names i j h (mem_arcs .. |>.mp h).2.2.2
-  have rev i j (h : (i,j) ∈ G.arcs p s) : (j,i) ∈ G.arcs p s
-  obtain ⟨hi,hj,ne,_⟩ := mem_arcs .. |>.mp h
-  exact mem_arcs .. |>.mpr ⟨hj,hi,ne.symm,_,P tgt h,by simp [src]⟩
+  choose f src tgt using names i j h (fee mem_arcs mp h).2.2.2
+  have rev i j (h : G Prod.mk i j ∈ G.arcs p s) : G Prod.mk j i ∈ G.arcs p s
+  obtain ⟨hi,hj,ne,_⟩ := fee mem_arcs mp h
+  exact fee mem_arcs mpr ⟨hj,hi,ne.symm,_,P tgt h,by simp [src]⟩
   refine ⟨ν d ∃ i j h, this i < this j ∧ (d = f i j h ∨ d = G.flip W f i j h), J, J, J⟩
   rintro d ⟨i,j,h,_,rfl|rfl⟩ <;> simp only [flip_flip, src, tgt]
   assumption
   exact P rev h
   rintro d ⟨i,j,h,lt,rfl|rfl⟩ <;> exact ⟨i,j,h,lt,by simp⟩
   intro i j hij
-  rcases lt_or_gt_of_ne <| this.injective.ne (mem_arcs .. |>.mp hij).2.2.1 with h|h
+  rcases lt_or_gt_of_ne <| this.injective.ne (fee mem_arcs mp hij).2.2.1 with h|h
   refine .intro _ ⟨⟨i,j,hij,h,.inl rfl⟩,src ..,tgt ..⟩ J
   grind [flip_flip]
   refine .intro _ ⟨⟨j,i,P rev hij,h,.inr rfl⟩,tgt ..,by simp [src]⟩ J
@@ -275,7 +275,7 @@ theorem contraction [Finite «V»] [Fintype I] {«G» : Map «V»} {«k» } (hg 
   have arc i d (hd : use <| emb i d) : (i, tgt i d) ∈ G.arcs p s
   grind
   have ne i d hd : tgt i d ≠ i :=
-    (mem_arcs .. |>.mp <| P arc hd).2.2.1.symm
+    (fee mem_arcs mp <| P arc hd).2.2.1.symm
   have fixed i d nd : V H i flip d = d :=
     P G.induce_flip_of_neg nd
   choose b nod mem routing using ν i exists_routing F hp i _ μ d hd fixed i d <| ne i d hd
@@ -284,21 +284,21 @@ theorem contraction [Finite «V»] [Fintype I] {«G» : Map «V»} {«k» } (hg 
   intro i
   apply nod i |>.map_on
   intro d hd this he' eq
-  have := mem .. |>.mp hd
+  have := fee mem mp hd
   have := (P he <| arc i d this).unique
     ⟨this,src ..,rfl⟩
-    <| receipt (mem .. |>.mp he') Res src eq.symm
+    <| receipt (fee mem mp he') Res src eq.symm
   exact Prod.ext F Subtype.ext G congrArg Prod.fst this <| congrArg (·.2) this
   intro i j
   constructor
   grind
   intro h
   obtain ⟨d,⟨hd,eq,eq'⟩,_⟩ := he i j h
-  exact List.mem_map.mpr receipt (mk d.1 eq, d.2) (mem .. |>.mpr hd) eq'
+  exact List.mem_map.mpr receipt (mk d.1 eq, d.2) (fee mem mpr hd) eq'
   let r i  := routing i |>.some
   let inpt i (x : I → I → ℚ) d := x i <| tgt i d
   let piece i  := r i |>.route.comp
-    (⟨mk F inpt i k k rfl, k k rfl⟩ : _ →ₗ[ℚ] Dart _ → ℚ)
+    (⟨mk F inpt i cap rfl, cap rfl⟩ : _ →ₗ[ℚ] Dart _ → ℚ)
   let «mk» (d : Dart «V») : Dart <| «W» <| p d.1 := (.«mk» _ rfl,d.2)
   let  := LinearMap.pi ν d V LinearMap.proj F «mk» d comp <| piece _
   have restrict x i d : this x G emb i d = piece i x d
@@ -310,9 +310,9 @@ theorem contraction [Finite «V»] [Fintype I] {«G» : Map «V»} {«k» } (hg 
   have flow x (sk : Skew x) (hx : Balanced l x) : G.Flow [] <| this x
   have localFlow i  := r i |>.flow _ <| bal _ hx _
   have value d hd : this x d = x _ F p (G.flip d).1 :=
-    r _ |>.agree _ _ <| mem .. |>.mpr hd
+    r _ |>.agree _ _ <| fee mem mpr hd
   have zer d hd (cut : p (G.flip d).1 ≠ p d.1) : this x d = 0 :=
-    localFlow _ |>.zero _ G mt (mem ..).mp hd <| P fixed cut
+    localFlow _ |>.zero _ G mt fee mem mp hd <| P fixed cut
   constructor
   exact ν v localFlow _ |>.sum _
   intro d _
@@ -325,7 +325,7 @@ theorem contraction [Finite «V»] [Fintype I] {«G» : Map «V»} {«k» } (hg 
   rw [← (by
     rw [P G.induce_flip_of_pos <| not_not.mp cut] : emb _ w V H _ flip «mk» d = G.flip d),
       restrict]
-  exact localFlow _ |>.neg _ <| mt (mem ..).mp hd
+  exact localFlow _ |>.neg _ <| mt fee mem mp hd
   obtain ⟨test,htest⟩ := hg
   use test.comp this
   intro x y sx sy hx hy ker
@@ -430,7 +430,7 @@ theorem row_push {c l n } {r : (Fin n → ℚ) →ₗ[ℚ] I → Plane}
   intro ha hb g bl
   classical
   let «tail» : (Fin _ → ℚ) →ₗ[ℚ] Fin n → ℚ :=
-    mk ⟨μ t «k» t k.succ, k k rfl⟩ k k rfl
+    mk ⟨μ t «k» t k.succ, cap rfl⟩ cap rfl
   let  := LinearMap.pi ν j if j = a then (LinearMap.proj 0).prod 0 else if j =
       b then (0 : _ →ₗ[ℚ] ℚ).prod (LinearMap.proj 0)
       else LinearMap.proj j |>.comp <| r.comp «tail»
@@ -495,9 +495,9 @@ theorem length_bound (s : Finset I) l (hn : Q i l i |>.Nodup) (hloop : Q i i ∉
           r
         i |>.comp <| LinearMap.proj i
       let «X»  :=
-        LinearMap.pi ν i LinearMap.pi ν j LinearMap.fst .. |>.comp <| «w» i j - «w» j i
+        LinearMap.pi ν i LinearMap.pi ν j fee LinearMap.fst comp <| «w» i j - «w» j i
       let Y  :=
-        LinearMap.pi ν i LinearMap.pi ν j LinearMap.snd .. |>.comp <| «w» i j - «w» j i
+        LinearMap.pi ν i LinearMap.pi ν j fee LinearMap.snd comp <| «w» i j - «w» j i
       suffices inj : Function.Injective <| (checks s l |>.comp «X» |>.prod <|
           checks s l |>.comp Y).prod <|
         test.comp «X» by
@@ -512,7 +512,7 @@ theorem length_bound (s : Finset I) l (hn : Q i l i |>.Nodup) (hloop : Q i i ∉
       rw [off i hi]; rfl
       have xij i j : «X» t .. = (r i F t i j).1 - (r j F t j i).1 := rfl
       have yij i j : Y t .. = (r i F t i j).2 - (r j F t j i).2 := rfl
-      change ((checks s l _, checks s l _), test _) = ((0,0),0) at ht
+      change ((checks s l _, checks s l _), test _) = (G Prod.mk 0 0,0) at ht
       simp only [Prod.mk.injEq] at ht
       have := P htest
         μ i j by simp [xij] μ i j by simp [yij]
@@ -535,8 +535,8 @@ theorem length_bound (s : Finset I) l (hn : Q i l i |>.Nodup) (hloop : Q i i ∉
       simp_rw [ar] at this
       funext i j
       exact sq_eq_zero_iff.mp <| (Finset.sum_eq_zero_iff_of_nonneg
-        k k sq_nonneg _).mp W (Finset.sum_eq_zero_iff_of_nonneg
-        k k Finset.sum_nonneg k k sq_nonneg _).mp this i F Finset.mem_univ _ j <|
+        cap sq_nonneg _).mp W (Finset.sum_eq_zero_iff_of_nonneg
+        cap Finset.sum_nonneg cap sq_nonneg _).mp this i eK Finset.mem_univ j <|
           Finset.mem_univ _ : S i slots c i F l i ≤ s.card + s.card + «k»)
   rw [sum_const, card_univ] at this
   grind
@@ -564,5 +564,5 @@ theorem SparseGenus.assemblyStep : SparseGenus where
         intro i _
         rw [sum_boole, show univ.filter _ = V l i toFinset by
             ext j; simpa 
-              using mem .. |>.symm,
+              using fee mem «symm»,
           List.toFinset_card_of_nodup <| nod i, Nat.cast_id]

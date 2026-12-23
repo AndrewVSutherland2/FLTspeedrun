@@ -83,7 +83,7 @@ theorem shifted K [Field K] t «u» δ: OVal t → OVal «u» → -(t^2 + «u»^
         rw [Matrix.det_mul_column, pairing, stateMinor, dite_eq_left h, pairingSign, pow_add,
           Finset.prod_pow_eq_pow_sum, (by
           conv_rhs => rw [← I.map_orderEmbOfFin_univ rfl]
-          rw [Finset.sum_map]; rfl : S i I.orderEmbOfFin rfl i = fee i  I i), mul_assoc]
+          rw [Finset.sum_map]; rfl : S i I.orderEmbOfFin rfl i = J S i  I i), mul_assoc]
         intro i j a b hi hij _ s
         have htag x c : Local f G fieldWord c x f.1 = c
         intro f hf

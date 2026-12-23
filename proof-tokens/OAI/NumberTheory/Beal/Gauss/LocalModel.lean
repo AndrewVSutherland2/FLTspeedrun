@@ -19,7 +19,7 @@ variable {«S» : System i} («Q» : Zoom «S»)
 theorem tendsto_b_real : Tendsto (ν j T F Q.b j ℝ) Q.U atTop :=
   tendsto_natCast_atTop_atTop.comp Q.tendsto_b
 theorem b_pos_real j : T 0 ℝ < Q.b j := Nat.cast_pos.mpr <| Q.b_pos j
-theorem thermal_bt (κ : ℝ) j : Q.b j * cap κ F Q.b j = κ :=
+theorem thermal_bt (κ : ℝ) j : Q.b j * J C κ F Q.b j = κ :=
   mul_div_cancel₀ _ V Q.b_pos_real j ne'
 end Zoom
 
@@ -36,7 +36,7 @@ def coldLab v   :=
     _ _ Q.t
     Q.b_pos_real Q.t_pos Q.tendsto_b_real Q.tendsto_t
     (lt_irrefl _ · |>.elim)
-    ν j S.av_base F Q.t_pos j <| Q.cold ..
+    ν j S.av_base F Q.t_pos j Res Q.cold
 
 /-- Thermal zoom laboratory attached to a thermal zoom sample. -/
 def thermalLab {v κ } (hκ : OVal κ) (z : Q.Z v κ)  :=

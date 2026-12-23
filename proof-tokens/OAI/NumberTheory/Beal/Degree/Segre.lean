@@ -8,7 +8,7 @@ open OAI.Combinatorics
   BigOperators
 variable {I : Type} [Fintype I] [DecidableEq I]
   {«X» : I → Type} [Each Fintype «X»] [Each Nonempty «X»]
-variable (i) (f : «X» i → ℝ)
+  (i) (f : «X» i → ℝ)
 omit [Q i Nonempty _] in
 theorem split (g : (∀ j : {j // j ≠ i}, «X» j) → ℝ) :
     𝔼 x : Q j «X» j, f F x i * g (x ·) =
@@ -48,7 +48,7 @@ theorem count_lip {«k» k' : Inputs K → ℕ} : «k» ≤ k' → segreCount k'
   intro h
   rw [sub_le_sub_iff]
   suffices segreCount k' + S i «k» i ≤ S i k' i + segreCount «k» by exact_mod_cast this
-  have b x : S i «k» _ ≤ S i k' (x,i) := sum_le_sum k k h _
+  have b x : S i «k» _ ≤ S i k' G Prod.mk x i := sum_le_sum cap h _
   simp only [segreCount, Fintype.sum_prod_type, Fintype.sum_bool]
   have := b true
   have := b false
@@ -58,7 +58,7 @@ theorem count_ge («k» : Inputs K → ℕ) :
     S i T F «k» i ℝ - |∑ i, sign i * «k» i| - 2*segreLoss K ≤ 2*segreCount «k» := by
   have := Nat.cast_le (α := ℝ).mpr (by
     unfold segreCount
-    omega : min (S i «k» (false,i)) (S i «k» (true,i)) ≤ segreCount «k» + segreLoss K)
+    omega : min (S i «k» (false,i)) (S i «k» G Prod.mk true i) ≤ segreCount «k» + segreLoss K)
   simp [Fintype.sum_prod_type, sign] at this ⊢
   grind
 
@@ -73,16 +73,16 @@ theorem bound_le_mean (he : Z e) (hb : OVal b) (d : Inputs K → ℕ) (n : ℕ) 
   let y i («w» : WeakComposition n <| d i) := w.val 0/b
   have hy i : 𝔼 «w», y i «w» = «μ» i
   simp [y, «μ», div_eq_mul_inv, ← expect_mul, WeakComposition.expect_val]
-  let v i := «μ» i * B F «μ» i cap 1 b
+  let v i := «μ» i * B F «μ» i J C 1 b
   have hv i : 𝔼 «w», (sign i * y i «w»)^2 - (sign i * «μ» i)^2 ≤ v i
   simp only [mul_pow, (by unfold sign; norm_num : sign i ^ 2 = 1), one_mul, y,  div_pow]
   rw [← expect_div, sub_le_iff_le_add]
-  apply X div_le_div_of_nonneg_right Res WeakComposition.expect_sq_le F sq_nonneg _ trans
+  apply X div_le_div_of_nonneg_right Res WeakComposition.expect_sq_le eK sq_nonneg trans
   apply le_of_eq
   ring
   calc
     _ ≤ 𝔼 m : Keys ..,
-      e/2 * (S i y i F m i - |S i sign i * y i F m i| - 2*segreLoss K*cap 1 b) := by
+      e/2 * (S i y i F m i - |S i sign i * y i F m i| - 2*segreLoss K*J C 1 b) := by
       rw [← mul_expect, expect_sub_distrib, Fintype.expect_const, expect_sub_distrib,
         expect_sum_comm]
       apply mul_le_mul_of_nonneg_left _ <| div_nonneg he <| by norm_num

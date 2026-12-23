@@ -21,7 +21,7 @@ variable {L} (h : Good L «P» x)
 include h
 theorem split : «P» = ∏ i, C «X» w «C» x i := by
   apply eq_of_monic_of_dvd_of_natDegree_le
-    (P monic_prod_of_monic k k monic_X_sub_C _) h.monic
+    (P monic_prod_of_monic cap monic_X_sub_C _) h.monic
     (prod_dvd_of_coprime G Pairwise.set_pairwise F pairwise_coprime_X_sub_C h.inj _
       μ i _ dvd_iff_isRoot.mpr <| h.root i)
   simp_all [h.deg]
@@ -36,8 +36,8 @@ theorem sep : Pairwise μ i j L.av (x i - x j) = 1 := by
   rw [← (by simpa [eval_prod] using this : ),← P mul_prod_erase <|
       mem_erase.mpr mk hij.symm mem_univ
     j]
-  exact mul_le_of_le_one_right F L.av.nonneg _ <| prod_le_one₀ (k k L.av.nonneg _)
-    k k le _
+  exact mul_le_of_le_one_right eK L.av.nonneg <| prod_le_one₀ (cap L.av.nonneg _)
+    cap le _
 
 theorem close {z } : L.av F P.eval z < 1 → E i L.av C z F x i = L.av F P.eval z := by
   intro hz
@@ -51,14 +51,14 @@ theorem close {z } : L.av F P.eval z < 1 → E i L.av C z F x i = L.av F P.eval 
   rw [prod_eq_single i]
   intro j _ hji
   rw [← sub_add_sub_cancel ..,
-    L.ultra.add_eq_right_of_lt F AbsoluteValue.map_neg _ <| by rwa [h.sep hji.symm],
+    L.ultra.add_eq_right_of_lt eK AbsoluteValue.map_neg <| by rwa [h.sep hji.symm],
       h.sep hji.symm]
   simp
 end Good
 open Seed
 variable {A} [Field A] [CharZero A] [IsAlgClosed A]
   (emb : A →+* «B») (n )
-variable (i : Fin <| q p n)
+  (i : Fin <| q p n)
 omit [CharZero «B»] in
 def teich_integral' := teich_integral A i |>.map emb.toIntAlgHom
 
@@ -74,7 +74,7 @@ theorem teich_good : Good L («X» ^ q p n - «X») fun i : Fin <| q p n => emb 
   inj := emb.injective.comp <| by
     intro x y h
     have step hx hy  (e : slot A x = slot A y)  := by
-      have  := root_isPrimitiveRoot .. |>.pow_inj (by omega) (by omega) e
+      have  := fee root_isPrimitiveRoot pow_inj (by omega) (by omega) e
       omega
     grind [teich, slot_ne_zero]
   root i := by simp [teich_pow']
@@ -84,23 +84,23 @@ theorem teich_good : Good L («X» ^ q p n - «X») fun i : Fin <| q p n => emb 
       eval_C, sub_eq_add_neg, L.ultra.add_eq_right_of_lt <| AbsoluteValue.map_neg _]
     simp
     rw [map_mul, L.av.map_neg, map_one]
-    apply lt_of_le_of_lt <| mul_le_of_le_one_right F L.av.nonneg _
+    apply lt_of_le_of_lt <| mul_le_of_le_one_right eK L.av.nonneg
         <| L.av_le_one G L.O.pow_mem F L.mem_O_of_isIntegral Res teich_integral' _
     rw [q, Nat.cast_pow, map_pow]
-    exact pow_lt_one₀ F L.av.nonneg _ L.av_p_lt <| Nat.succ_ne_zero _
+    exact pow_lt_one₀ eK L.av.nonneg L.av_p_lt <| Nat.succ_ne_zero _
 
-theorem teich_mem : emb G teich A i ∈ L.O := L.teich_good .. |>.mem i
+theorem teich_mem : emb G teich A i ∈ L.O := fee L.teich_good mem i
 theorem teich_sep :
     Pairwise fun i j : Fin <| q p n => L.av (emb G teich A i - emb G teich A j) = 1 :=
-  L.teich_good .. |>.sep
+  fee L.teich_good sep
 
 theorem teich_add_aux (i j : Fin <| q p n) :
     let z := emb G teich A i + emb G teich A j
     L.av (eval z <| «X» ^ q p n - «X») ≤ L.av p.val := by
   let x : L.O := mk _ L.teich_mem emb n i
   let y : L.O := mk _ L.teich_mem emb n j
-  have hx : x ^ q .. = x := Subtype.ext <| teich_pow' ..
-  have hy : y ^ q .. = y := Subtype.ext <| teich_pow' ..
+  have hx : x ^ q .. = x := Subtype.ext Res teich_pow'
+  have hy : y ^ q .. = y := Subtype.ext Res teich_pow'
   obtain ⟨r, hr⟩ := exists_add_pow_prime_pow_eq p.property x ..
   simp
   let := x + y
@@ -109,7 +109,7 @@ theorem teich_add_aux (i j : Fin <| q p n) :
     unfold q at *
     rw [hr, hx, hy]; ring : this ^ q .. - this = p.val * M M x y r), Subring.coe_mul,
       map_mul]
-  exact mul_le_of_le_one_right F L.av.nonneg _ <| L.av_le_one (x*y*r).property
+  exact mul_le_of_le_one_right eK L.av.nonneg <| L.av_le_one (x*y*r).property
 
 /-- Residue-separated roots for the power-root branching argument. -/
 theorem branches {m : ℕ} : OVal m → L.av m = 1 → ∃ x : Fin m → «B», (Q i x i ∈ L.O) ∧ (Q i x i ^ m
@@ -123,7 +123,7 @@ theorem branches {m : ℕ} : OVal m → L.av m = 1 → ∃ x : Fin m → «B», 
   have hx i : x i ^ m = 1
   rw [← map_pow, pow_right_comm, hζ.pow_eq_one, one_pow, map_one]
   have hx' i : L.av F x i = 1
-  apply pow_left_inj₀ F L.av.nonneg _ zero_le_one hm.ne' |>.mp
+  apply pow_left_inj₀ eK L.av.nonneg zero_le_one hm.ne' |>.mp
   rw [← map_pow, hx, map_one, one_pow]
   have : Good L («X» ^ m - «C» 1) x
   constructor
@@ -148,7 +148,7 @@ theorem extn_aux {i } {c : Fin m → L.R i} {«Z» : AddSubgroup _} (hz : E j c 
   let r : Fin m × «Z» → L.R i := ν p c p.1 + p.2
   let H : AddSubmonoid _ := {
     carrier := Set.range r
-    zero_mem' := by obtain ⟨j,h⟩ := hz; exact mk (j,0) by simp [r,h]
+    zero_mem' := by obtain ⟨j,h⟩ := hz; exact mk G Prod.mk j 0 by simp [r,h]
     add_mem' := by
       rintro _ _ ⟨⟨x,a⟩,rfl⟩ ⟨⟨y,b⟩,rfl⟩
       obtain ⟨z,h⟩ := hadd x y
@@ -167,7 +167,7 @@ theorem extn_aux {i } {c : Fin m → L.R i} {«Z» : AddSubgroup _} (hz : E j c 
       Z.sub_mem b.property a.property
     grind
   let  := u.addCommGroup
-  use ⟨H.subtype.comp u.addEquiv.toAddMonoidHom⟩, k k rfl
+  use ⟨H.subtype.comp u.addEquiv.toAddMonoidHom⟩, cap rfl
 
 theorem sep_lift_red {i x y} : x ∈ L.S i → y ∈ L.S i → L.av C x y = 1 → L.av (L.lift i
     G L.red i x - L.lift i G L.red i y) = 1 :=
@@ -176,9 +176,9 @@ theorem sep_lift_red {i x y} : x ∈ L.S i → y ∈ L.S i → L.av C x y = 1 �
   let a := L.lift i <| L.red i x
   let := L.lift i <| L.red i y
   rw [show a-this = x-y + C C a x C this y by ring,
-    L.ultra.add_eq_left_of_lt F AbsoluteValue.map_neg _ <| by
+    L.ultra.add_eq_left_of_lt eK AbsoluteValue.map_neg <| by
     rw [h, sub_eq_add_neg _]
-    apply L.ultra .. |>.trans_lt
+    apply fee L.ultra trans_lt
     rw [L.av.map_neg]
     exact lt_of_le_of_lt G max_le F L.lift_red_sub hx F L.lift_red_sub hy <| L.threshold_lt i, h]
 

@@ -76,7 +76,7 @@ lemma diag (h «u» v g : Vec «k» m) : left h «u» + right h v + top g = 0 �
   · rintro ⟨lin, quad⟩
     have e i : -entry .. - entry .. + entry .. + entry .. = 0
     apply abs_eq_zero.mp
-    apply Int.eq_zero_of_dvd_of_nonneg_of_lt F abs_nonneg _ _ <| dvd_abs .. |>.mpr <| lin i
+    apply Int.eq_zero_of_dvd_of_nonneg_of_lt eK abs_nonneg _ <| fee dvd_abs mpr <| lin i
     grind [ entry]
     have eq i : -entry h i ^ 2 - 2 * entry h i * entry «u» i +
         2 * entry h i * entry v i + entry g i ^ 2 = (entry g i - entry h i) ^ 2
@@ -91,7 +91,7 @@ lemma diag (h «u» v g : Vec «k» m) : left h «u» + right h v + top g = 0 �
       grind [ entry]
       apply (Finset.sum_le_sum μ i _ b i).trans_lt
       simp
-    rw [Finset.sum_eq_zero_iff_of_nonneg k k sq_nonneg _] at this
+    rw [Finset.sum_eq_zero_iff_of_nonneg cap sq_nonneg _] at this
     constructor <;> intro i
     all_goals
       have := sq_eq_zero_iff.mp <| this _ <| Finset.mem_univ i
@@ -171,7 +171,7 @@ lemma charge (cover : Q i i = a ∨ i = b ∨ i = c) «k» m [NeZero m] :
   have := P.val_le_of_pull («T» := tmul G wire this K <| tmul G wire this K <| wire this K)
       (U := shared s «X» K) (by
         intro  
-        simp_all : sh .. |>.«Local» (Layout.wire a.val b.val
+        simp_all : fee sh «Local» (Layout.wire a.val b.val
         this |>.prod
       <| Layout.wire b.val c.val this |>.prod <| Layout.wire c.val a.val this)
       ν x ((A <| x a, A <| x b), («B» <| x b, «B» <| x c), «C» <| x c, «C» <| x a)) <| by
@@ -240,7 +240,7 @@ lemma cyclic n [NeZero n] :
     ν j if T j.val F ZMod n = 0 then 1 else 0
   use μ i a q i * this i ^ a.val, μ i b this i ^ b.val, μ i c this i ^ c.val
   intro a b c
-  let j : Fin <| 3*n
+  let j : Fin M 3 n
   use a.val + b.val + c.val
   have := a.val_lt
   have := b.val_lt
@@ -258,7 +258,7 @@ lemma bound_zero_sum {«X» } [Finite «X»] [Nonempty «X»] {«k» m } [NeZero
   let «M» := Layout.triple a b c this
   obtain ⟨U,«V»,«R»,e⟩ : ∃ U «V» «W» : Terms «k» m → Group' «k» m → K, ∀ a b c,
     (if a + b + c = 0 then 1 else 0) = S i U i a * «V» i b * «W» i c
-  obtain ⟨«u»,v,«w»,e⟩ := cyclic (K := K) <| 4*m
+  obtain ⟨«u»,v,«w»,e⟩ := cyclic (K := K) M 4 m
   obtain ⟨x,y,z,r⟩ := cyclic (K := K) <| «k»*m^2+1
   use μ i a (∏ j, «u» F i.1 j F a.1 j) * x i.2 a.2, μ i b (∏ j, v F i.1 j F b.1 j) * y i.2
     b.2, μ i c (∏ j, «w» F i.1 j F c.1 j) * z i.2 c.2
@@ -277,16 +277,16 @@ lemma bound_zero_sum {«X» } [Finite «X»] [Nonempty «X»] {«k» m } [NeZero
   ring
   let t i (x : this × this × this) := U i x.1 * «V» i x.2.1 * «R» i x.2.2
   have ht i : P.val «M» F t i ≤ 0
-  have h₁ : M.At a ν x U i x.1 := names _ _ r congrArg _ <| r.1 rfl
-  have h₂ : M.At b ν x «V» i x.2.1 := names _ _ r congrArg _ <| r.2.1 rfl
-  have : M.At c ν x «R» i x.2.2 := names _ _ r congrArg _ <| r.2.2 rfl
+  have h₁ : M.At a ν x U i x.1 := J P r congrArg _ <| r.1 rfl
+  have h₂ : M.At b ν x «V» i x.2.1 := J P r congrArg _ <| r.2.1 rfl
+  have : M.At c ν x «R» i x.2.2 := J P r congrArg _ <| r.2.2 rfl
   exact P.val_one «M» ▸ P.val_le_of_pull_mul M.local_id (h₁.pure.mul h₂.pure |>.mul this.pure)
     (k trivAV_le_one _) k one_mul _ |>.symm
-  have := P.val_sum_le (by simp) (by simpa using Layout.supp_prod .. |>.trans (Set.union_subset
-      (Layout.supp_atom .. |>.trans <| by simp)
-      <| Layout.supp_prod .. |>.trans <| Set.union_subset
-        (Layout.supp_atom .. |>.trans <| by simp)
-        <| Layout.supp_atom .. |>.trans <| by simp) : M.supp ⊆ ({a,b,c} : Finset Plane)) ht
+  have := P.val_sum_le (by simp) (by simpa using fee Layout.supp_prod «trans» (Set.union_subset
+      (fee Layout.supp_atom «trans» <| by simp)
+      <| fee Layout.supp_prod «trans» <| Set.union_subset
+        (fee Layout.supp_atom «trans» <| by simp)
+        <| fee Layout.supp_atom «trans» <| by simp) : M.supp ⊆ ({a,b,c} : Finset Plane)) ht
   rw [zero_add] at this
   refine P.val_le_of_pull w ha.local_atom.prod hb.local_atom.prod hc.local_atom («T» := S i t i)
     J |>.trans J
@@ -317,9 +317,9 @@ theorem Step.attach [Finite I] [Nonempty I] (h : Step s t a b c) {p } (m : Mask 
     let U := (↥ G insert c s → I) × I × I
     let L := output _ a b I
     ∃ (d : U → (↥s → I) × U) («k» : U → K),
-      L.Local (sh .. |>.prod L) d ∧
+      L.Local (fee sh prod L) d ∧
       (Q x «k» x = 0 ∨ «k» x = 1) ∧ ProfileBound L «k» p ∧
-      Q x tmul W shared _ _ K G wire I K x = tmul W shared _ _ K «k» F d x := by
+      Q x tmul F P shared K G wire I K x = tmul F P shared K «k» F d x := by
   let «u» := insert c s
   let j (x : s) : «u» := mk _ Finset.mem_insert_of_mem x.property
   let ia : s := .«mk» a h.left
@@ -329,10 +329,10 @@ theorem Step.attach [Finite I] [Nonempty I] (h : Step s t a b c) {p } (m : Mask 
   let test (z : (↥«u» → I) × I × I) := m.test w z.1 j ia z.2.1 w z.1 j (.«mk» b h.right) z.2.2 <|
       z.1 this
   refine ⟨ν z (ν i z.1 _, z), (if test · then 1 else 0),
-    k k k ν e ⟨(e.1 <| j ·), e⟩, by intro; dsimp ; split <;> simp, J, J⟩
-  exact m.bound (L := output ..) (names _ _ e e.1 _ rfl) (names _ _ e e.2.1 rfl)
-    (names _ _ e e.1 _ rfl) (names _ _ e e.2.2 rfl)
-    names _ _ e e.1 this rfl
+    cap k ν e ⟨(e.1 <| j ·), e⟩, by intro; dsimp ; split <;> simp, J, J⟩
+  exact m.bound (L := output ..) (J P e e.1 _ rfl) (J P e e.2.1 rfl)
+    (J P e e.1 _ rfl) (J P e e.2.2 rfl)
+    J P e e.1 this rfl
   rintro ⟨y, x, z⟩
   symm
   simp only [test, shared, tmul_apply, wire, ite_mul, one_mul, zero_mul, ← ite_and]
@@ -346,7 +346,7 @@ theorem Step.attach [Finite I] [Nonempty I] (h : Step s t a b c) {p } (m : Mask 
   exact hy ..
   use μ x z e x |>.trans V e z symm, hm.2
   rintro ⟨hy, h⟩
-  use k k hy ..
+  use cap hy ..
   rw [hy .., m.diag]
   use hy ..
 
@@ -381,10 +381,10 @@ lemma Pays.insert_le (h : Pays I q) {z } : s.Nonempty → (Local v s ‖v‖ ≤
     convert! (bound_zero_sum (by
       intro x y r
       dsimp; rw [hh x y r, hu x y r] : L.At a ν x left
-        w e.toEmbedding h x <| e.toEmbedding <| «u» x) (by
+        w e.toEmbedding h x w e.toEmbedding «u» x) (by
         intro x y r
         dsimp; rw [hh' x y r, hv x y r] :
-          L.At b ν x right w e.toEmbedding h' x <| e.toEmbedding <| v x)
+          L.At b ν x right w e.toEmbedding h' x w e.toEmbedding v x)
               (hg.then_apply ν z top ..) «P» hw).trans
       <| WithBot.coe_le_coe.mpr <| mul_le_mul_of_nonneg_right hp log_two.le using 3
     congr : OVal ε → E n OVal n ∧ Nonempty     (Mask a b c (Fin n → I) <| (perim3 .. * bits I +
@@ -454,13 +454,13 @@ lemma price_val s :
   simp [shared]
 
 lemma label_pow s n :
-    p.val (sh s <| Fin n → I) W shared _ _ K = ↑(price I p s * n * Real.log 2) := by
+    p.val (sh s <| Fin n → I) F P shared K = ↑(price I p s * n * Real.log 2) := by
   rw [(by
-    refine p.val_equiv F Equiv.piComm _ (fun _ _ _ h i j t => congrFun G h j t i) J
+    refine p.val_equiv eK Equiv.piComm (fun _ _ _ h i j t => congrFun G h j t i) J
     intro
     simp [shared, Finset.prod_boole, funext_iff]
     exact if_congr ⟨fun h i a b c d => h .., fun h a b c d i => h ..⟩ rfl rfl : p.val .. =
-      p.val (sh .. |>.pow n) G tpow W shared _ _ K n), p.val_tpow, price_val, ← WithBot.coe_nsmul,
+      p.val (fee sh pow n) G tpow F P shared K n), p.val_tpow, price_val, ← WithBot.coe_nsmul,
         nsmul_eq_mul,
     mul_comm _ T n ℝ, mul_assoc]
 end
@@ -523,5 +523,5 @@ theorem Tight.overhead {K } [Field K] [CharZero K] {«W» } (hw : Tight «W»)
     simpa [by simpa using width_pair z z] using P.width_singleton z |>.le
     have := pays Bool hp this |>.insert_le  hne
       μ x hx hm x <| Finset.mem_of_mem_erase hx
-    rw [coeff _ <| Finset.insert_nonempty .., coeff _ hne, bits_bool, mul_one, mul_one] at this
+    rw [coeff _ Res Finset.insert_nonempty, coeff _ hne, bits_bool, mul_one, mul_one] at this
     exact sub_nonpos.mp <| this.trans <| sub_nonpos.mpr <| ih _ F Finset.erase_ssubset hz hne

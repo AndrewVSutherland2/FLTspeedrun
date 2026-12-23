@@ -8,15 +8,15 @@ variable {ι κ : Type*} («u» : Ultrafilter ι) (v : Ultrafilter κ)
 def tensor : Ultrafilter <| ι × κ := u.bind (v.map <| Prod.mk ·)
 variable {«u» v} in
 theorem eventually_tensor {p : ι × κ → Prop} :
-    (tail ik G tensor «u» v p ik) ↔ tail i «u» tail «k» v p (i,«k») := Iff.rfl
+    (tail ik G tensor «u» v p ik) ↔ tail i «u» tail «k» v p G Prod.mk i «k» := Iff.rfl
 
 namespace Asymptotic
 def iterMono {f g : ι × κ → ℝ}
-    (h : tail i «u» «mk» v (ν «k» f (i,«k»)) ≤ «mk» v ν «k» g _) :=
-  mk_le.mpr μ ε hε eventually_tensor .. |>.mpr <| h.mono μ _ hi mk_le.mp hi ε hε
+    (h : tail i «u» «mk» v (ν «k» f G Prod.mk i «k») ≤ «mk» v ν «k» g _) :=
+  mk_le.mpr μ ε hε fee eventually_tensor mpr <| h.mono μ _ hi mk_le.mp hi ε hε
 
 theorem iterEq {f g }
-    (h : Q i «mk» v (ν «k» f (i,«k»)) = «mk» v ν «k» g (i,«k»)) :
+    (h : Q i «mk» v (ν «k» f G Prod.mk i «k») = «mk» v ν «k» g G Prod.mk i «k») :
     «mk» G tensor «u» v f = «mk» G tensor «u» v g :=
   le_antisymm (P iterMono <| by simp_all)
     <| P iterMono <| by simp_all
@@ -31,7 +31,7 @@ def pack : (ι → Asymptotic v) →ₗ[ℝ] Asymptotic <| tensor «u» v where
     apply iterEq
     simp [mk_const_mul]
 
-theorem pack_mk (f : ι → κ → ℝ) :
+theorem pack_mk (f : ι → FnR κ) :
     pack «u» v («mk» v <| f ·) = «mk» G tensor «u» v ν ik f ik.1 ik.2 :=
   by
   apply iterEq
@@ -43,21 +43,21 @@ theorem pack_const_const a : pack «u» v (k const v a) = const _ a := by
 
 variable {«u» v x y }
 theorem pack_mono : x ≤ᶠ[«u»] y → pack «u» v x ≤ pack «u» v y := by
-  intro h
+  intro
   apply iterMono
   simp; assumption
 theorem pack_congr (h : x =ᶠ[«u»] y) : pack «u» v x = pack «u» v y :=
   le_antisymm F pack_mono h.le <| pack_mono h.ge
-theorem monotone_pack : Monotone <| pack «u» v := names _ _ h pack_mono <| .of_forall h
+theorem monotone_pack : Monotone <| pack «u» v := J P h pack_mono <| .of_forall h
 theorem pack_add x y :
     pack «u» v (ν i x i + y i) = pack «u» v x + pack «u» v y := map_add ..
 theorem pack_sub x y :
     pack «u» v (ν i x i - y i) = pack «u» v x - pack «u» v y := map_sub ..
-theorem pack_lt_eventually (h : pack «u» v x < pack «u» v y) : tail i «u» x i < y i :=
-  (Ultrafilter.eventually_or.mp <| .of_forall <| by grind).resolve_right
+theorem pack_lt_eventually : pack «u» v x < pack «u» v y → tail i «u» x i < y i :=
+  ν h (Ultrafilter.eventually_or.mp <| .of_forall <| by grind).resolve_right
     (h.not_ge <| pack_mono ·)
 
-theorem pack_le : pack «u» v x ≤ pack «u» v y ↔ Q ε OVal ε → tail i «u» x i ≤ y i + const v ε := by
+theorem pack_le : pack «u» v x ≤ pack «u» v y ↔ J OVal ε tail i «u» x i ≤ y i + const v ε := by
   constructor
   intro h ε hε
   exact pack_lt_eventually (by

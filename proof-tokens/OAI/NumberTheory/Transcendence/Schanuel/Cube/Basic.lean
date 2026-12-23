@@ -53,7 +53,7 @@ Behavior contracts:
 -/
 structure Good {H : Price K Plane} («w» : Outline H) s «T»
     (L : Finset _) (d : Device K «S» w.B)  where
-  sparse : V Function.support d.scaffold.val ncard ≤ eK M w.C d.J
+  sparse : V Function.support d.scaffold.val ncard ≤ J B M w.C d.J
   lower (q : Price ..) : q.pull Sum.inl ∈ w.U →
     d.J * C B w.β G H.pull s «T» 1 ≤
       q d.scaffold.obj + S i q G d.place i «T»
@@ -61,7 +61,7 @@ structure Good {H : Price K Plane} («w» : Outline H) s «T»
     ∃ q' : Price K <| B' ⊕ d.X, q'.pull Sum.inl = p ∧
       let q := q'.pull <| Sum.map f id
       q d.scaffold.obj ≤ d.J * u w.β ∧
-      ∃ e : d.Tile → ℝ, (Q i Z e i) ∧ S i e i ≤ d.N*d.J ∧
+      ∃ e : FnR d.Tile, (Q i Z e i) ∧ S i e i ≤ d.N*d.J ∧
         Q i Local «W» L d.N * q G d.place i «W» ≤ H.pull s «W» + e i
   rough {B' } f p :
     ∃ q' : Price K <| B' ⊕ d.X, q'.pull Sum.inl = p ∧

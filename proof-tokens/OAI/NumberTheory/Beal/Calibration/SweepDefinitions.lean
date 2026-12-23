@@ -24,7 +24,7 @@ structure Rebate K [Field K] [CharZero K] (A : Type) where
 variable {K} [Field K] [NumberField K]
   {q A «J»} [Fintype A] [DecidableEq A] [Fintype «J»]
 /-- Certificate requirements for a rebate. -/
-structure Rebate.Valid (r : Rebate K A) («B» : Matrix A A <| 𝓞 K) (h : A → ℝ)  where
+structure Rebate.Valid (r : Rebate K A) («B» : Matrix A A <| 𝓞 K) (h : FnR A)  where
   factor : r.F * «B» = r.C
   inv : r.D * r.C = 1
   active_C : Local a r.active Q b r.C a b ≠ 0 → b ∈ r.active

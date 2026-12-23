@@ -366,7 +366,7 @@ lemma D_mul x y : ‖F.D M x y - x * F.D y - y * F.D x‖ ≤ ‖x‖ * ‖y‖ 
 end Fontaine
 open Filter MeasureTheory Spectral Profile
 section
-def density (f : Flag) «u»   := min f.w <| min C cap M 2 f.c «u» f.w <| f.d / «u»
+def density (f : Flag) «u»   := min f.w <| min C J C M 2 f.c «u» f.w <| f.d / «u»
 variable {p D }
 
 structure Design (b : Budget p) D (f : Flag) A U «Z» H «B» where
@@ -427,7 +427,7 @@ theorem exists_band φ : Measurable φ → (Local r D Z φ r) → (Local r D r *
   have outD {r} hr : this r = 0 := Set.indicator_of_notMem hr _
   use ⟨this, J, J, ν hr outD ν hd D.mem_pos hd |>.not_ge hr⟩, k outD, k inD
   refine D.isBand.window F hm.indicator D.measurableSet (k k outD)
-    (μ r hr hn r hr |>.trans_eq V inD hr symm) cap b.energy D.lo J
+    (μ r hr hn r hr |>.trans_eq V inD hr symm) J C b.energy D.lo J
   intro r hr
   rw [inD hr, le_div_iff₀' D.pos]
   exact X mul_le_mul_of_nonneg_right hr.1 G hn r hr trans <| he r hr
@@ -902,8 +902,8 @@ def extra (β : Q i Y i →+ T.X i)  := T.block I 0 1 R.extra |>.pull β
 /-- Two shorter profiles. -/
 def shorter  := T.block I 0 1 R.h₁ ⊔ T.block I 0 2 R.h₂
 
-theorem savings: W T.Covers α «G» B A cap V s.flag v «w» 2 →
-    W T.Covers β «G» C A cap V s.flag v «w» 2 →
+theorem savings: W T.Covers α «G» B A J C V s.flag v «w» 2 →
+    W T.Covers β «G» C A J C V s.flag v «w» 2 →
     T.block I 0 2 F R.g.tilt «B» ≤ T.envelope c I R.g → (T.requests α β I s D U).defect «G» ≤
       (T.envelope c I R.g).«cap» - Module.finrank ℚ K * B R.h₁.area R.h₂.area
        + Module.finrank ℚ K * C R.extra.area R.free.area := by
@@ -992,8 +992,8 @@ def Priced («P» : Prism v.resPrime K)
   ∀ {ι «u» } {L : Series «u»} («T» : Frame L «P» b)
     {I } {Y : ι → Type} [Each AddCommGroup Y] [Each Finite Y]
     {α β } {«G» : BProbe L I Y},
-    T.Covers α «G» B A  cap  V s.flag v «w»  2 →
-    T.Covers β «G» C A  cap  V s.flag v «w»  2 →
+    T.Covers α «G» B A  J C  V s.flag v «w»  2 →
+    T.Covers β «G» C A  J C  V s.flag v «w»  2 →
     (T.requests α β I s D U).defect «G» ≤ remainder s v A U D
 end
 namespace FlagOverlap
@@ -1026,7 +1026,7 @@ def listen (t : ℝ) (f : Coord s b →+ b.alphabet K) : BProbe L I k Coord s b 
 
 def taps (A U : ℝ) : BProbe L I k Coord s b :=
   Finset.univ.sup (listen U <| cipher ·) ⊔
-  (listen B A cap V s.flag v «w»  2 Res alpha ⊔ listen C A cap V s.flag v «w»  2 Res beta)
+  (listen B A J C V s.flag v «w»  2 Res alpha ⊔ listen C A J C V s.flag v «w»  2 Res beta)
 
 /-! ## Markers -/
 
@@ -1124,7 +1124,7 @@ theorem eventually_gain [IsGalois ℚ K] «P» : V s.flag v «w» /2 ≤ A →
         Module.finrank ℚ K * C M 2 g.area M M 2 B c.Z F s.δ v D.width
           + 2 * Real.log w v.abv discr K * D.width
   let : LinearOrder <| K →+* ℂ_[v.resPrime] := IsWellOrder.linearOrder WellOrderingRel
-  use eK 2 * P.contacts Finset.univ (ν σ (0,σ)) +
+  use J B 2 * P.contacts Finset.univ (ν σ (0,σ)) +
     P.charge 2 Finset.univ (ν σ (0,σ)) c.a
   intro b ι «u» L «T» I g D hg
   rw [Frame.envelope, T.cap_star_joint I (by simp)
@@ -1626,8 +1626,8 @@ variable {K} [Field K] [NumberField K]
 
 theorem by_taps : Z d → Z U → V s.flag v «w» /2 ≤ A → (Q i W.HasTapMod c d 0 <| x i) →
     (Q i W.HasTapMod c B d U 0 <| x F .inl i - S j s.L i j • x F .inr j) →
-        (W.HasTapMod c B d B A cap V s.flag v «w» 2 0 <| S j V s.flag v α j • x F .inr j) →
-        (W.HasTapMod c B d C A cap V s.flag v «w» 2 0 <| S j V s.flag v β j • x F .inr j) →
+        (W.HasTapMod c B d B A J C V s.flag v «w» 2 0 <| S j V s.flag v α j • x F .inr j) →
+        (W.HasTapMod c B d C A J C V s.flag v «w» 2 0 <| S j V s.flag v β j • x F .inr j) →
         Gets «W» c d (meet «T» s c.J A U)
     W reduceTuple _ «W» x :=
   by
@@ -1680,22 +1680,22 @@ variable [Profiles] {s}
 
 set_option maxHeartbeats 800000 in
 theorem Ready.leafPack [IsGalois ℚ K] {g : Strip b} {t }
-    (h : Ready «T») (a : Marker.Active s «P» 1 g t cap 1 2 <| by norm_num) I :
+    (h : Ready «T») (a : Marker.Active s «P» 1 g t J C 1 2 <| by norm_num) I :
     Nonempty <| L.LeafPack h.pos s I t <| Marker.loss s «P» := by
   let «M» := T.mark s I 1 g
   refine .intro ⟨_, M.raw, M.floor, J, J⟩
   rw [Probe.cap_zero, M.len_raw, T.cap_mark a I le_rfl <| by decide]
   norm_num
   intro «W» x ht hf hp τ
-  let D := s.band.scale cap κ 2 <| div_pos h.pos <| by norm_num
+  let D := s.band.scale J C κ 2 <| div_pos h.pos <| by norm_num
   refine h.realizesProfile_iff (g := g)  F Nat.zero_le _ τ
     Res D.window_up J |>.mpr receipt F ht _ F hf _ World.supplies_full.mpr J
   intro r hr
   rw [a.flat.2 r hr, freq_zero]
-  have : r ∈ s.band.scale cap 1 2 (by norm_num) ↔ κ*r ∈ D
+  have : r ∈ s.band.scale J C 1 2 (by norm_num) ↔ κ*r ∈ D
   rw [Band.mem_scale, Band.mem_scale]
   have := h.pos
-  rw [show κ*r / cap κ 2 = r / cap 1 2 by field_simp]
+  rw [show κ*r / J C κ 2 = r / J C 1 2 by field_simp]
   by_cases hm : κ*r ∈ D
   rw [P D.up_of_mem hm, P Band.up_of_mem _ <| this.mpr hm]
   rw [P D.up_of_notMem hm, P Band.up_of_notMem _ <| mt this.mp hm]

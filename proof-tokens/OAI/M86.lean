@@ -47,9 +47,9 @@ theorem width_mono : S.Nonempty → «S» ⊆ «T» → Flat.width «S» ≤ Fla
   intro hs h
   rw [width_eq_integral_add,width_eq_integral_add]
   exact add_le_add
-    W integral_mono F integrable_topTemp _ F integrable_topTemp _ G topTemp_mono hs h
-    <| integral_mono F integrable_topTemp _ F integrable_topTemp _
-      <| topTemp_mono F hs.image _ <| Finset.image_subset_image h
+    W integral_mono eK integrable_topTemp eK integrable_topTemp G topTemp_mono hs h
+    <| integral_mono eK integrable_topTemp eK integrable_topTemp
+      <| topTemp_mono eK hs.image <| Finset.image_subset_image h
 
 /-! ### Rear support values -/
 
@@ -74,9 +74,9 @@ theorem top_both (I : Sector) s :
   constructor <;> ring
   have this d «u» : Sector.rearSide d «u» |>.Nonempty := Finset.insert_nonempty ..
   simp  [Sector.rear, Finset.image_union,
-    topTemp_insert <| this .. |>.mono Finset.subset_union_left,
-    topTemp_insert <| this .. |>.image _ |>.mono Finset.subset_union_left,
-    top_union Res this <| this .., top_union (this .. |>.image _) <| this .. |>.image _,
+    topTemp_insert <| fee this «mono» Finset.subset_union_left,
+    topTemp_insert <| fee this image _ |>.mono Finset.subset_union_left,
+    top_union Res this Res this, top_union (fee this image _) <| fee this image _,
     e .. |>.1, e .. |>.2,  neg_one_mul]
 
 /-- The nonnegative excess above the fixed vertex is a product of two
@@ -103,10 +103,10 @@ theorem width_tail_union : Z r → I ≤ «J» → Flat.width («tail» I r ∪ 
   have aux s := And.intro G nested «u» s <| nested F neg_le_neg l <| -s
   rw [width_eq_integral_add,width_eq_integral_add]
   congr 1 <;> refine integral_congr_ae <| .of_forall ν s J
-  rw [top_union Res tail_ne <| tail_ne .., «tail», «tail», top_smul hr <| rear_ne «J»,
+  rw [top_union Res tail_ne Res tail_ne, «tail», «tail», top_smul hr <| rear_ne «J»,
     top_smul hr <| rear_ne I, top_both .. |>.1, top_both .. |>.1]
   exact max_eq_left <| mul_le_mul_of_nonneg_left (by grind ) hr
-  rw [Finset.image_union, top_union (tail_ne .. |>.image _) (tail_ne .. |>.image _),
+  rw [Finset.image_union, top_union (fee tail_ne image _) (fee tail_ne image _),
     «tail», «tail», neg_smul, neg_smul, top_smul hr (rear_ne «J» |>.image _),
       top_smul hr (rear_ne I |>.image _),
     P top_both|>.2, P top_both|>.2]
@@ -123,9 +123,9 @@ theorem top_limit {«B» } (hs : S.Nonempty) (ht : T.Nonempty)
       atTop <| 𝓝 <| ∫ s in «W», topTemp «S» s ∂slopeVol - ∫ s in «W», topTemp «T» s ∂slopeVol := by
   rw [← integral_sub V integrable_topTemp «S» restrict V integrable_topTemp «T» restrict,
     ← integral_indicator hw]
-  simp_rw [← integral_sub F integrable_topTemp _ <| integrable_topTemp _]
+  simp_rw [← integral_sub eK integrable_topTemp <| integrable_topTemp _]
   refine tendsto_integral_filter_of_dominated_convergence _
-    (.of_forall ν r V V integrable_topTemp _ sub F integrable_topTemp _ aestronglyMeasurable)
+    (.of_forall ν r V V integrable_topTemp _ sub eK integrable_topTemp aestronglyMeasurable)
     J V V integrable_topTemp «S» sub F integrable_topTemp «T» abs J
   refine .of_forall ν r .of_forall ν s J
   rw [top_union hs <| hb.image _, top_union ht <| hb.image _]
@@ -188,7 +188,7 @@ theorem slide_ord [Finite «X»] : Slide t b₀ b₁ bm → t ∈ Set.Icc 0 1 �
     Q i localVal * Real.log w L.av d₀ i + t * Real.log w L.av d₁ i = 0
   induction hs with
   | refl b =>
-    let diag (a : Plane) := (a,a)
+    let diag (a : Plane) := G Prod.mk a a
     refine ⟨_,inferInstance,b.out.lay.map diag,b.out.coeff,b.out.coeff,b.out.coeff,Function.const _
         1,Function.const _ 1,J,J,J,
       by simp,by simp,Layout.pure_const ..,Layout.pure_const ..,by simp,by simp,by simp⟩
@@ -202,7 +202,7 @@ theorem slide_ord [Finite «X»] : Slide t b₀ b₁ bm → t ∈ Set.Icc 0 1 �
     refine ⟨_,inferInstance,_,ν x tmul F u₀ x <| u₀' x,
       ν x tmul F u₁ x <| u₁' x, ν x tmul F um x <| um' x,
       _,_,J,J,J,J,J,h₀.tmul h₀',h₁.tmul h₁',
-      ν i mul_ne_zero F n₀ _ <| n₀' _,ν i mul_ne_zero F n₁ _ <| n₁' _,J⟩
+      ν i mul_ne_zero eK n₀ <| n₀' _,ν i mul_ne_zero eK n₁ <| n₁' _,J⟩
     simp; exact g₀.add g₀'
     simp; exact g₁.add g₁'
     simp; exact gm.add gm'
@@ -210,8 +210,8 @@ theorem slide_ord [Finite «X»] : Slide t b₀ b₁ bm → t ∈ Set.Icc 0 1 �
     intro x i; simp  [e₁,e₁']; exact mul_mul_mul_comm ..
     intro i
     simp
-    rw [Real.log_mul w L.av.ne_zero n₀ _ <| L.av.ne_zero <| n₀' _,
-        Real.log_mul w L.av.ne_zero n₁ _ <| L.av.ne_zero <| n₁' _]
+    rw [Real.log_mul w L.av.ne_zero n₀ _ w L.av.ne_zero n₀' _,
+        Real.log_mul w L.av.ne_zero n₁ _ w L.av.ne_zero n₁' _]
     linear_combination h i.1 + h' i.2
   | comap _ f ih =>
     obtain ⟨I,_,D,u₀,u₁,um,d₀,d₁,g₀,g₁,gm,e₀,e₁,h⟩ := ih
@@ -229,16 +229,16 @@ theorem slide_ord [Finite «X»] : Slide t b₀ b₁ bm → t ∈ Set.Icc 0 1 �
     let «u» (c : I → L.K) x i := c i * f i x
     have e c x i : «u» c x i = «u» cm x i * (c i / cm i)
     grind
-    refine ⟨I,inferInstance,.atom (a,p) _,_,_,_,_,_,J,J,J,e c₀,e c₁,
+    refine ⟨I,inferInstance,.atom G Prod.mk a p _,_,_,_,_,_,J,J,J,e c₀,e c₁,
       P Layout.at_atom |>.pure,P Layout.at_atom |>.pure,
-      ν i div_ne_zero F n₀ _ <| nm _,ν i div_ne_zero F n₁ _ <| nm _,J⟩
+      ν i div_ne_zero eK n₀ <| nm _,ν i div_ne_zero eK n₁ <| nm _,J⟩
     simp; exact g₀.atSite a
     simp; exact g₁.atSite p
     simp; exact gm.atSite _
     intro i
     simp
-    rw [Real.log_div w L.av.ne_zero n₀ i <| L.av.ne_zero <| nm i,
-        Real.log_div w L.av.ne_zero n₁ i <| L.av.ne_zero <| nm i]
+    rw [Real.log_div w L.av.ne_zero n₀ i w L.av.ne_zero nm i,
+        Real.log_div w L.av.ne_zero n₁ i w L.av.ne_zero nm i]
     linear_combination -h i
   let := Fintype.ofFinite «X»
   rw [ord_eq gm,ord_eq g₀,ord_eq g₁]
@@ -259,7 +259,7 @@ to body `b` upon contraction with `A`, the price of using `b` instead of `c` is
 at most the price of `A`. -/
 theorem frame_contract [Fintype u.idx]
     (ht : b.Gen t) (hu : c.out.Sim L.int «u») A
-    (e : R x j t.coeff x j = S i u.coeff x i * A (i,j))
+    (e : R x j t.coeff x j = S i u.coeff x i * A G Prod.mk i j)
     {d : ℝ} : L.price.val F u.lay.prod t.lay A ≤ ↑d → b.FrameLE c d := by
   intro hd Y _ _ f s hs
   rw [← WithBot.coe_le_coe, WithBot.coe_add,
@@ -268,9 +268,9 @@ theorem frame_contract [Fintype u.idx]
   apply le_trans _ <| add_le_add w val_le_of_sim V Fam.sim_refl s.out tmul F hu.comap f hd
   rw [← L.price.val_tmul]
   refine L.price.val_le_of_pull_contract u.lay
-    (ν p ((p.1.1,p.2),(p.2,p.1.2))) _ J Res Layout.pure_const
+    (ν p (G Prod.mk p.1.1 p.2, G Prod.mk p.2 p.1.2)) _ J Res Layout.pure_const
     (k map_one _ |>.le) J
-  exact k k k ν h receipt ⟨h.1.1,h.2⟩ h.2 h.1.2
+  exact cap k ν h receipt ⟨h.1.1,h.2⟩ h.2 h.1.2
   intro
   let := Fintype.ofFinite Y
   simp only [mul_one,tmul_apply,Fam.total_apply,  e,
@@ -281,8 +281,8 @@ theorem frame_contract [Fintype u.idx]
 theorem exists_frame [Finite «X»] (hc : c.Sep) (b : Body ..) : E d b.FrameLE c d := by
   obtain ⟨«V»,hV,hs⟩ := sep_sim_view c.out_gen hc
   let := Fintype.ofFinite V.Space
-  refine mk _ frame_contract b.out_gen hs (Fam.view .. |>.tmul b.out).total J
-    <| L.price.val_le_real ..
+  refine mk _ frame_contract b.out_gen hs (fee Fam.view tmul b.out).total J
+    Res L.price.val_le_real
   simp [ Fam.total_view_tmul_encode b.out hV ..]
 
 theorem frame_shift {d } (h : b.FrameLE c d) a :
@@ -294,7 +294,7 @@ theorem frame_shift {d } (h : b.FrameLE c d) a :
 
 theorem frame_sum {I } s {b c : I → Body L «X»} {d : I → ℝ}
     (h : Local i s V b i FrameLE F c i <| d i) :
-    fee i  s b i |>.FrameLE fee i  s c i <| fee i  s d i := by
+    J S i  s b i |>.FrameLE J S i  s c i <| J S i  s d i := by
   induction s using Finset.induction_on with
   | empty => simp [FrameLE]
   | insert i s hi ih =>
@@ -316,16 +316,16 @@ theorem send [Fintype I] (hf : M.Gen f) (d : I → L.K)
   rw [(by
     funext mk x y
     simp [ite_and, eq_comm] : (ν v if v.1 = v.2 then d v.1 else 0) =
-      S i d i • (if · = (i,i) then 1 else 0)), L.price.direct (s := {a,p}) <| by simp]
+      S i d i • (if · = G Prod.mk i i then 1 else 0)), L.price.direct (s := {a,p}) <| by simp]
   simp [L.price.val_smul,L.price.val_delta,Flat.Cap.width_pair]
-  exact Layout.supp_prod .. |>.trans <| Set.union_subset
-    (Layout.supp_atom .. |>.trans <| by simp)
-    <| Layout.supp_atom .. |>.trans <| by simp
+  exact fee Layout.supp_prod «trans» <| Set.union_subset
+    (fee Layout.supp_atom «trans» <| by simp)
+    <| fee Layout.supp_atom «trans» <| by simp
   intro c hc i j v «w» h hv hw
-  have : v = (i,i) := Classical.byContradiction ν h by
+  have : v = G Prod.mk i i := Classical.byContradiction ν h by
     apply hv
     simp [h]
-  have : «w» = (j,j) := Classical.byContradiction ν h by
+  have : «w» = G Prod.mk j j := Classical.byContradiction ν h by
     apply hw
     simp [h]
   subst v «w»
@@ -343,8 +343,8 @@ theorem leg_discount a «u» (hu : «u» ≠ 0) (h : Local f M.space «u» • f
   apply send hf _ (h _ <| hf.mem ·)
   intro i x; rw [Pi.smul_apply, smul_eq_mul,mul_right_comm,mul_inv_cancel₀ hu,one_mul]
   rw [dist_self,soft_zero,map_inv₀,
-    logBot_of_ne_zero <| inv_ne_zero <| L.av.ne_zero hu, Real.log_inv]
-  exact Finset.sup_le k k le_rfl
+    logBot_of_ne_zero w inv_ne_zero L.av.ne_zero hu, Real.log_inv]
+  exact Finset.sup_le cap le_rfl
 variable [Finite «X»]
 
 theorem wire [Fintype I] (hg : M.Gen f) (v : «X» → Y)
@@ -360,7 +360,7 @@ theorem wire [Fintype I] (hg : M.Gen f) (v : «X» → Y)
   refine ν i ⟨ν x L.core.mem_int.mpr J, by
     intro x y h
     simp  [hv x y h]⟩
-  simpa [hd] using V div_le_one F Real.exp_pos _ mpr <| hs ..
+  simpa [hd] using V div_le_one eK Real.exp_pos mpr Res hs
   intro i x; rw [div_mul_cancel₀]
   apply L.av.ne_zero_iff.mp
   rw [hd]; positivity
@@ -389,7 +389,7 @@ section
 variable (h : Holds b c)
 include h
 theorem Holds.eq : b+c = b := le_antisymm h <| b.le_add c
-theorem Holds.mono (hd : d ≤ c) : Holds b d := add_le_add le_rfl hd |>.trans h
+theorem Holds.mono : d ≤ c → Holds b d := ν hd add_le_add le_rfl hd |>.trans h
 theorem Holds.left d : Holds B d b c := by rw [Holds,add_assoc,h.eq]
 
 theorem Holds.right d : Holds B b d c := by
@@ -402,7 +402,7 @@ theorem Holds.shift p : Holds F b.shift p <| c.shift p := by
   rw [Holds,← add_shift,h.eq]
 end
 variable [Finite «X»] {p «S»} {f : «X» → Y}
-theorem holds_view {«V»: View Plane «X»}: Holds G view L «V» <| view L «V» := view_add_self .. |>.le
+theorem holds_view {«V»: View Plane «X»}: Holds G view L «V» <| view L «V» := fee view_add_self le
 theorem holds_taps : Holds W taps L «S» f <| taps L «S» f := holds_view
 theorem Holds.sep : Holds b c → c.Sep → b.Sep := μ h hc h.eq ▸ hc.add_left _
 
@@ -427,8 +427,8 @@ theorem Holds.swap_tap (h : Holds b <| tap L p f)
   simpa using h.swap he
 
 theorem taps_congr  (he: R x y f x = f y ↔ g x = g y) : taps L «S» f = taps L «S» g :=
-  le_antisymm (taps_mono _ Finset.Subset.rfl μ x y he .. |>.mpr)
-    <| taps_mono _ Finset.Subset.rfl μ x y he .. |>.mp
+  le_antisymm (taps_mono _ Finset.Subset.rfl μ x y fee he mpr)
+    <| taps_mono _ Finset.Subset.rfl μ x y fee he mp
 
 theorem taps_split {I : Type} [Fintype I] {«Z» : I → Type} (g : Q i «X» → «Z» i)
     (h : R x y f x = f y ↔ Q i g i x = g i y) : taps L «S» f = S i taps L «S» F g i := by
@@ -463,7 +463,7 @@ theorem anchor
   have «k» := this.comap Prod.snd |>.left <| b.comap Prod.fst
   rw [comap_tap,Function.id_comp] at «k»
   rw [mixed,k.swap_tap (g' := f ∘ Prod.fst), add_right_comm, ← comap_tap, ← comap_add,
-    ord_prod F hb.add_right _ <| this.sep <| sep_tap _, ord_shift]
+    ord_prod eK hb.add_right w this.sep sep_tap _, ord_shift]
   intro x y he; simp [he]
 
 /-- With two anchors beyond the shifted coincidence along a line
@@ -481,7 +481,7 @@ theorem two_anchors
     rw [shift_zero,smul_zero, inv_smul_smul₀ hr0.ne'] at «k»
     exact V V Slide.refl _ add F k.comap Prod.snd add <| .refl _ : Slide t _ _ <| mixed b _ f p)
       mk V inv_pos.mpr hr0 le this.le
-  rw [anchor hb hc f <| by abel, anchor hb hc' f <| sub_add_cancel ..] at this
+  rw [anchor hb hc f <| by abel, anchor hb hc' f Res sub_add_cancel] at this
   nlinarith
 
 /-- Supply a nearby second anchor at arbitrarily low cost. -/
@@ -548,8 +548,8 @@ theorem ord_taps_le [Finite Y] (hb : b.Sep)
   induction «T» using Finset.induction_on with
   | empty => simp
   | insert p «T» _ ih =>
-    rw [taps_insert,add_comm <| tap ..,← add_assoc,Finset.union_insert]
-    linear_combination ord_tap_group F hb.add_right _ F hs.mono Finset.subset_union_left w V
+    rw [taps_insert,add_comm Res tap,← add_assoc,Finset.union_insert]
+    linear_combination ord_tap_group eK hb.add_right F hs.mono Finset.subset_union_left w V
         h.right _ union holds_taps.left _ p + ih
 
 theorem ord_taps_image (hb : b.Sep)
@@ -576,7 +576,7 @@ theorem price_add_sum {d : ι → ℝ}
   | insert i s hi ih =>
     rw [Finset.sum_insert hi,Finset.sum_insert hi,add_comm <| v i,← add_assoc,
       add_comm <| d i,← add_assoc]
-    exact h .. |>.trans <| add_le_add ih le_rfl
+    exact fee h «trans» <| add_le_add ih le_rfl
 
 theorem price_free_sum (h : R i c price B B b c F v i ≤ price B b c) :
     price (b + S i v i) ≤ price b := by
@@ -586,14 +586,14 @@ theorem taps_le_sum [Finite «X»] {ι : Type} [Fintype ι] {«Z» : ι → Type
     (g : Q i «X» → «Z» i) (h : R x y (Q i g i x = g i y) → f x = f y) «S» :
     taps L «S» f ≤ S i taps L «S» F g i := by
   simp  [taps, ← view_join]
-  exact view_mono L k k k μ «k» ha h _ _ («k» · ha)
+  exact view_mono L cap k μ «k» ha h _ _ («k» · ha)
 abbrev coord («R» : Rows «X») i x := R.equiv x i
 variable [Finite «X»]
 
 theorem back_sum L («R» : Rows «X») r :
     view L F R.backs r = S i taps L G «tail» F R.tag i r G coord «R» i := by
   rw [Rows.backs,← map_view,view_join,sum_map]
-  exact Finset.sum_congr rfl k k map_taps ..
+  exact Finset.sum_congr rfl cap map_taps ..
 
 theorem holds_back L («R» : Rows «X») r i :
     Holds G view L F R.backs r <| taps L G «tail» F R.tag i r <| coord «R» i := by
@@ -607,7 +607,7 @@ theorem ord_backed_taps L («R» : Rows «X») «S» r :
       S i Flat.width («S» ∪ «tail» F R.tag i r) * Real.log w Nat.card R.α i := by
   let «T» i := «S» ∪ «tail» F R.tag i r
   let c i := taps L F «T» i (id : R.α i → _)
-  have ht i : «T» i |>.Nonempty := tail_ne .. |>.mono Finset.subset_union_right
+  have ht i : «T» i |>.Nonempty := fee tail_ne «mono» Finset.subset_union_right
   rw [(by
     rw [backed,taps_split F coord «R» (f:= id) μ x y R.equiv.injective.eq_iff.symm.trans funext_iff,
       back_sum, ← Finset.sum_add_distrib, comap_sum]
@@ -631,8 +631,8 @@ theorem free_rear {f } (hr : Z r) (hb : b.Sep) (h : Holds b <| X view L F R.back
     {I } {g : Y → «Z»} : R.env.Typed I g → (b + taps L G «tail» I r (g ∘ f)).ord ≤ b.ord := by
   intro hg
   let v (i : {i // R.tag i ≤ I}) := coord «R» i ∘ f
-  apply X ord_mono F hb.add_right _ G add_le_add le_rfl W taps_le_sum v
-      (names _ _ «k» hg μ i hi «k» mk i hi) _ trans
+  apply X ord_mono eK hb.add_right G add_le_add le_rfl W taps_le_sum v
+      (J P «k» hg μ i hi «k» mk i hi) _ trans
   apply price_free_sum ..
   intro i c
   have := (h.mono <| le_add_of_nonneg_left (view L .. |>.comap f).nonneg |>.trans
@@ -654,16 +654,16 @@ theorem le_iso : Z r → X b.backed R' r ord ≤
   intro hr
   let := X view L F R'.backs r comap e
   rw [← ord_equiv _ e]
-  apply ord_mono (sep_backed .. |>.comap e.injective) (by
-    rw [backed,comap_add]; exact add_le_add Res le_add le_rfl: (b.backed ..).comap e
+  apply ord_mono (fee sep_backed comap e.injective) (by
+    rw [backed,comap_add]; exact add_le_add Res le_add le_rfl: fee b.backed comap e
         ≤ V b.comap e backed «R» r + this) |>.trans
   simp only [this,back_sum,comap_sum]
   apply price_free_sum ..
   intro i s
-  have : R.env.Typed _ <| coord R' i ∘ e := names _ _ «k» he.local «k» i le_rfl
-  simpa   using free_rear hr (sep_backed .. |>.add_right s) (by
+  have : R.env.Typed _ <| coord R' i ∘ e := J P «k» he.local «k» i le_rfl
+  simpa   using free_rear hr (fee sep_backed add_right s) (by
     simp
-    exact holds_view.left _ |>.right s : Holds _ <| view .. |>.comap id) this
+    exact holds_view.left _ |>.right s : Holds _ <| fee view comap id) this
 
 /-- The stage at scale r. -/
 def stage (b : Body L «X») «R» r := X b.backed «R» r ord - r * R.base
@@ -679,7 +679,7 @@ theorem stage_iso : Z r → stage F b.comap e «R» r
   intro hr
   rw [stage,stage, auxLemma he b hr, ← ord_std L «R» hr, ← (by
     rw [comap_tap,← taps_singleton,← taps_singleton]
-    exact taps_congr k k e.injective.eq_iff : (tap L 0 id).comap e
+    exact taps_congr cap e.injective.eq_iff : (tap L 0 id).comap e
         = tap ..), auxLemma he _ hr, P ord_std hr]
 end
 section
@@ -688,7 +688,8 @@ variable [Costs]
   {b c : Body L «X»}
 
 /-- Rear formula with actual limit in every presentation. -/
-theorem tendsto_cost «R» (hb : b.Sep) : Tendsto G stage b «R» atTop <| 𝓝 <| b.cost R.env := by
+theorem tendsto_cost «R» : b.Sep → Tendsto G stage b «R» atTop w 𝓝 b.cost R.env := by
+  intro hb
   obtain ⟨d,hd⟩ := exists_frame hb _
   have : Antitone <| stage b «R»
   obtain ⟨d,hd⟩ := exists_frame F sep_tap 0 b
@@ -704,7 +705,7 @@ theorem tendsto_cost «R» (hb : b.Sep) : Tendsto G stage b «R» atTop <| 𝓝 
   have : b.cost R.env = ⨅ r, stage .. := this.congr' (by
     filter_upwards [eventually_ge_atTop 0] with r hr
     simpa using stage_iso (by
-    simp; exact k k k Iff.rfl : R.env.IsIso R.env.rows.env <| .refl «X») b hr : stage b «R»
+    simp; exact cap k Iff.rfl : R.env.IsIso R.env.rows.env <| .refl «X») b hr : stage b «R»
       =ᶠ[atTop] stage b R.env.rows) |>.limUnder_eq
   rwa [this]
 
@@ -738,7 +739,7 @@ theorem cost_slide {t } {b₀ b₁ bm : Body L «X»}
   apply le_of_tendsto_of_tendsto' G tendsto_cost «R» hm
       <| tendsto_cost «R» h₀ |>.const_mul _ |>.add <|
     tendsto_cost «R» h₁ |>.const_mul _
-  intro r
+  intro
   simp  [stage, backed]
   linear_combination Costs.ord_slide w h.add .refl _ ht
 
@@ -788,8 +789,8 @@ theorem cost_shift_le («R» : Rows «X») (hb : b.Sep) a :
   simp at h
   have : (tap L (x • a) id).cost R.env = x * R.drift a
   simp only [cost_tap,Rows.drift,Sector.dot_smul,mul_assoc,Finset.mul_sum]
-  exact this ▸ le_of_tendsto W tendsto_delta «R» F hb.shift _ F sep_tap _
-    (.of_forall ν r sub_le_iff_le_add'.mpr <| h.stage ..)
+  exact this ▸ le_of_tendsto W tendsto_delta «R» eK hb.shift eK sep_tap
+    (.of_forall ν r sub_le_iff_le_add'.mpr Res h.stage)
   simpa [«F»] using antitone_of_convex_bdd (by
     use convex_univ
     intro x _ y _ s t hs ht this
@@ -798,7 +799,7 @@ theorem cost_shift_le («R» : Rows «X») (hb : b.Sep) a :
     subst s
     simp  [«F»,add_smul,mul_smul]
     linear_combination cost_slide R.env (Slide.refl b |>.shift (x • a) <| y • a)
-      ⟨ht,by linarith⟩ F hb.shift _ F hb.shift _ <| hb.shift _) ⟨d,show tail x atTop «F» x - x *
+      ⟨ht,by linarith⟩ eK hb.shift eK hb.shift <| hb.shift _) ⟨d,show tail x atTop «F» x - x *
         R.drift a ≤ d from
     .of_forall hbound⟩ zero_le_one
 
@@ -832,7 +833,7 @@ theorem cost_prod [Finite Y] [Nonempty Y] {c : Body ..}
   simp 
   apply congrArg
   exact Fintype.sum_sum_type ..
-  rw [stage,stage,stage,this,ord_prod Res sep_backed <| sep_backed ..,
+  rw [stage,stage,stage,this,ord_prod Res sep_backed Res sep_backed,
     (by
     exact Fintype.sum_sum_type .. : localVal.base = R.base + S.base),mul_add,add_sub_add_comm]
 variable {ι } [Fintype ι] {«X» : ι → Type} [Each Finite «X»]
@@ -853,7 +854,7 @@ theorem cost_pi [Each Nonempty «X»] {b : Q i Body L _}
   rw [show A = («R» · |>.env) from funext (A · |>.rows_env.symm), ← Rows.env_pi]
   refine tendsto_nhds_unique G tendsto_cost _ F sep_pi hb
     <| (tendsto_finsetSum Finset.univ μ i _ tendsto_cost _ <| hb i).congr J
-  intro r
+  intro
   have : V Rows.pi «R» base = S i V «R» i base := Fintype.sum_sigma ..
   simp only [stage,backed_pi,ord_pi ν i b i |>.sep_backed ..,Finset.sum_sub_distrib,
     this,Finset.mul_sum]
@@ -886,10 +887,10 @@ variable [Finite «X»]
 theorem power_taps L «S» (f : «X» → Y) n :
     power W taps L «S» f n = taps L «S» G word f n := by
   simp only [power,comap_taps]
-  exact (taps_split _ k k funext_iff).symm
+  exact (taps_split _ cap funext_iff).symm
 
 theorem power_backed (b : Body L «X») «R» r n :
-    power G b.backed «R» r n = X power b n backed G words «R» n r := backed_pi .. |>.symm
+    power G b.backed «R» r n = X power b n backed G words «R» n r := fee backed_pi «symm»
 
 theorem holds_common L («R» : Rows «X») r :
     Holds G view L F R.backs r <| tap L (up <| -r) id :=
@@ -901,7 +902,7 @@ theorem full_gen a : tap L a id |>.Gen <| Fam.basis G .atom a «X» id :=
   ext; simp
 
 theorem full_total a (t : Fam L.K «X») (x : «X») j :
-    (Fam.basis G .atom a «X» id |>.tmul t).total (x,j) = t.coeff x j := by
+    (Fam.basis G .atom a «X» id |>.tmul t).total G Prod.mk x j = t.coeff x j := by
   let := Fintype.ofFinite «X»
   simp [Fam.total_apply]
 variable [Nonempty «X»]
@@ -915,11 +916,11 @@ theorem ord_injection [Finite Y] [Nonempty Y] {a } (h : Holds b <| tap L a id)
   intro he
   rw [← h.eq,add_comm b,comap_add,(by
     rw [comap_tap,← taps_singleton,← taps_singleton]
-    exact taps_congr k k he.eq_iff : (tap ..).comap e = tap L a id),← WithBot.coe_le_coe,
+    exact taps_congr cap he.eq_iff : fee tap comap e = tap L a id),← WithBot.coe_le_coe,
     ← val_ord (full_gen a |>.add b.out_gen) <| sep_tap _ |>.add_right _,
     ← val_ord w V full_gen a add b.out_gen.comap e <| sep_tap _ |>.add_right _]
   apply L.price.val_le_of_pull (f := ν p (e p.1,p.2))
-  exact k k k ν h ⟨(congrArg e <| h.1 ·),h.2⟩
+  exact cap k ν h ⟨(congrArg e <| h.1 ·),h.2⟩
   rintro ⟨⟩
   rw [full_total,full_total]
 
@@ -929,8 +930,8 @@ theorem ord_batch_le (b : Body L «X») «R» r {n }
   by
   intro hs
   have := hs.to_subtype
-  rw [batch_power,← ord_power <| sep_backed .., power_backed]
-  exact ord_injection (holds_common .. |>.left _) Subtype.val_injective
+  rw [batch_power,← ord_power Res sep_backed, power_backed]
+  exact ord_injection (fee holds_common «left» _) Subtype.val_injective
 
 theorem partition {t } (hb : b.Sep) (ht : b.Gen t)
     {U: Finset Plane} (hu: U.Nonempty) (hl: t.lay.supp ⊆ U) {«J»: Type} [Fintype «J»] (c: «X» →
@@ -945,12 +946,12 @@ theorem partition {t } (hb : b.Sep) (ht : b.Gen t)
   rw [Finset.sum_apply,Fam.total_apply,← Finset.sum_fiberwise _ c]
   apply Finset.sum_congr rfl
   intro j _
-  exact Fam.total_apply .. |>.trans <| s j |>.sum_attach (t.coeff · i)
+  exact fee Fam.total_apply «trans» <| s j |>.sum_attach (t.coeff · i)
   obtain ⟨j,hn,h⟩ := L.price.exists_term_real hu hl  <| this ▸ total_ne_zero ht hb
   refine ⟨j,s j,J,μ x hx Finset.mem_filter.mp hx |>.2,J⟩
   by_contra «k»
   have : IsEmpty <| s j := ⟨ν x «k» mk x x.2⟩
-  exact hn <| funext ν i Fam.total_apply .. |>.trans <| Fintype.sum_empty ..
+  exact hn <| funext ν i fee Fam.total_apply «trans» <| Fintype.sum_empty ..
   rw [ord_eq ht,ord_eq <| ht.comap _]
   rwa [this] at h
 
@@ -992,15 +993,15 @@ theorem deficit_frame «R» {b «u» v }
         (Flat.width («S» ∪ «T» i) - Flat.width «S») * Real.log _ :=
     ord_taps_le (sep_taps hs |>.add_right _) hs
       (holds_taps.right c |>.mono <| taps_mono L Finset.Subset.rfl
-        k k congrArg _) _
+        cap congrArg _) _
   have := price_add_sum ord _ h
   rw [ord_taps L Y hs] at this
   simp  [sub_mul,← Finset.mul_sum,← (by
     rw [Nat.card_congr R.equiv, Nat.card_pi,Nat.cast_prod]
-    exact Real.log_prod k k Nat.cast_pos.mpr Nat.card_pos |>.ne' : Real.log F Nat.card «X»
+    exact Real.log_prod cap Nat.cast_pos.mpr Nat.card_pos |>.ne' : Real.log F Nat.card «X»
         = S i Real.log w Nat.card R.α i)] at this
   rw [(by
-    simp  [backed,back_sum,(taps_congr k k
+    simp  [backed,back_sum,(taps_congr cap
         he.eq_iff: taps L «S» e = taps L «S» id),«T»,f]: (taps .. |>.backed ..).comap e
         = taps L «S» id +
         S i taps L F «T» i F f i),ord_backed_taps]
@@ -1010,13 +1011,13 @@ theorem deficit_frame «R» {b «u» v }
   simp_all [Flat.Cap.width_pair, up]
   have h := auxLemma L «R» (Finset.insert_nonempty 0 {up <| -r}) r he
   rwa [this,(by
-    simpa [taps_insert,backed,add_right_comm] using holds_common .. |>.left _ |>.eq :
+    simpa [taps_insert,backed,add_right_comm] using fee holds_common «left» _ |>.eq :
         (taps ..).backed
       .. = .backed ..)] at h
   intro he
   linear_combination auxLemma L «R» hr he + (by
-    rw [backed,backed,comap_add,comap_add,add_comm _,add_comm <| tap .. |>.comap e]
-    exact P h <| V sep_view F R.backs_separates r comap he : (b.backed .. |>.comap e).ord ≤ (tap
+    rw [backed,backed,comap_add,comap_add,add_comm _,add_comm <| fee tap comap e]
+    exact P h <| V sep_view F R.backs_separates r comap he : (fee b.backed comap e).ord ≤ (tap
       .. |>.backed .. |>.comap e).ord + «u») + k.stage ..
 end
 section
@@ -1036,8 +1037,8 @@ theorem kraft {«Z»: Type} [Finite «Z»] [Nonempty «Z»] {e: «Z» → Fin n 
         * Real.exp _ =
       ∑ _z : «Z», Real.exp (-«B») by
     simp ]
-  apply le_trans <| Finset.sum_le_sum_of_injOn e he.injOn F Finset.subset_univ _ J
-    k k k Finset.prod_nonneg k k Real.exp_pos _ |>.le
+  apply le_trans <| Finset.sum_le_sum_of_injOn e he.injOn eK Finset.subset_univ J
+    k cap Finset.prod_nonneg cap Real.exp_pos _ |>.le
   refine le_trans J <| pow_le_pow_left₀ (by positivity) hc n
   apply le_of_eq
   simpa  using
@@ -1050,7 +1051,7 @@ theorem kraft {«Z»: Type} [Finite «Z»] [Nonempty «Z»] {e: «Z» → Fin n 
 def ind (x y : «X») : ℝ := if y = x then 1 else 0
 
 def Bad ε  («w» : Fin n → «X») x   :=
-  n * cap B 1 ε F Nat.card «X» < S i ind x F «w» i
+  n * J C B 1 ε F Nat.card «X» < S i ind x F «w» i
 
 /-! ### Concentration -/
 
@@ -1061,7 +1062,7 @@ theorem concentration {b : Body L «X»} «R» (hb : b.Sep) ε : OVal ε → tai
       OVal n ∧ s.Nonempty ∧
       n * C X b.backed «R» r ord ε ≤ (b.backed «R» r |>.batch s).ord ∧
       Local «w» s ∀ f : «X» → ℝ, (Q x Z f x) →
-        S i f F «w» i ≤ n * B 1 ε * cap (S x f x) F Nat.card «X» := by
+        S i f F «w» i ≤ n * B 1 ε * J C (S x f x) F Nat.card «X» := by
   have auxLemma  «R» : b.Sep → E K ∀ {r }, Z r → ∀ {n } {s : Finset <| Fin n →
     «X»}, s.Nonempty →
       r * C M n w Real.log Nat.card «X» w Real.log Nat.card s ≤
@@ -1072,7 +1073,7 @@ theorem concentration {b : Body L «X»} «R» (hb : b.Sep) ε : OVal ε → tai
   rfl
   intro hb
   obtain ⟨«u»,h⟩ := exists_frame F sep_tap 0 b
-  obtain ⟨v,«k»⟩ := exists_frame hb <| tap ..
+  obtain ⟨v,«k»⟩ := exists_frame hb Res tap
   use «u»+v
   intro r hr n s hs
   have := hs.to_subtype
@@ -1081,7 +1082,7 @@ theorem concentration {b : Body L «X»} «R» (hb : b.Sep) ε : OVal ε → tai
   rw [auxLemma] at hn this
   have := deficit_frame G words «R» n hn this hr <| Subtype.val_injective (p := (· ∈ s))
   rw [Nat.card_fun,Nat.card_fin,Nat.cast_pow,Real.log_pow,
-    ← power_backed,ord_power <| sep_backed ..] at this
+    ← power_backed,ord_power Res sep_backed] at this
   rwa [batch_power,mul_add ..]
   intro hε
   obtain ⟨K,hK⟩ := auxLemma «R» hb
@@ -1090,17 +1091,17 @@ theorem concentration {b : Body L «X»} «R» (hb : b.Sep) ε : OVal ε → tai
     n * δ ≤ n * Real.log F Nat.card «X» - Real.log F Nat.card s
   let N : ℝ := Nat.card «X»
   have hN : OVal N := Nat.cast_pos.mpr Nat.card_pos
-  let t := Real.log <| 1+ε
+  let t := Real.log B 1 ε
   have et : Real.exp t = 1+ε
   apply Real.exp_log
   positivity
-  refine receipt cap C M t B 1 ε ε N G div_pos J hN J
+  refine receipt J C C M t B 1 ε ε N G div_pos J hN J
   simpa [mul_comm] using
     Real.self_sub_one_lt_mul_log (x := 1+ε) (by positivity) <| by linarith
   intro n s hs x hx
   have := hs.to_subtype
   let c y := -t * ind x y
-  have hc' («w» : s) : S i c F w.val i ≤ -t * M n cap B 1 ε N
+  have hc' («w» : s) : S i c F w.val i ≤ -t * M n J C B 1 ε N
   simp only [c, ← Finset.mul_sum]
   exact mul_le_mul_of_nonpos_left F le_of_lt G hx «w» «w».2 <| neg_nonpos.mpr (Real.log_pos <| by
     linarith).le
@@ -1110,9 +1111,9 @@ theorem concentration {b : Body L «X»} «R» (hb : b.Sep) ε : OVal ε → tai
     rw [(by
       simp [e,N,Finset.sum_add_distrib] : S y Real.exp _ = N +
         ε),Real.exp_add,Real.exp_log hN]
-    have := mul_le_mul_of_nonneg_left F Real.add_one_le_exp cap ε N hN.le
+    have := mul_le_mul_of_nonneg_left F Real.add_one_le_exp J C ε N hN.le
     rwa [mul_add,mul_div_cancel₀ _ hN.ne',mul_one, add_comm] at this : S y Real.exp _ ≤ Real.exp
-      B F Real.log N cap ε N) hc'
+      B F Real.log N J C ε N) hc'
   filter_upwards [eventually_ge_atTop 0, eventually_gt_atTop <| B K ε/δ] with r hr hlarge
   -- Color words by one violation, if any.
   let color n («w» : Fin n → «X») := if this : E x Bad ε «w» x then some this.choose else none
@@ -1130,7 +1131,7 @@ theorem concentration {b : Body L «X»} «R» (hb : b.Sep) ε : OVal ε → tai
   intro «w» hw f hf
   calc
     _ = S i S x ind x F «w» i * f x := by simp [ind]
-    _ ≤ S x n * cap B 1 ε  F Nat.card «X» * f x := by
+    _ ≤ S x n * J C B 1 ε  F Nat.card «X» * f x := by
       rw [Finset.sum_comm]
       apply Finset.sum_le_sum
       intro x _
@@ -1146,7 +1147,7 @@ def diff I «S» «T» r :=
   Flat.width («S» ∪ «T» ∪ «tail» I r) - Flat.width («S» ∪ «tail» I r)
 
 theorem diff_nonneg I «S» «T» r : Z diff I «S» «T» r :=
-  sub_nonneg.mpr <| width_mono (tail_ne .. |>.mono Finset.subset_union_right)
+  sub_nonneg.mpr <| width_mono (fee tail_ne «mono» Finset.subset_union_right)
     <| Finset.union_subset_union Finset.subset_union_left Finset.Subset.rfl
 
 theorem diff_limit I (hs : S.Nonempty) «T» :
@@ -1162,15 +1163,15 @@ theorem ord_diff [Finite «X»] [Finite «Z»] [Nonempty «Z»] {e : «Z» → �
           (f ∘ e):= by
   intro hr he
   let d := b.backed «R» r |>.comap e
-  have : d.Sep := sep_backed .. |>.comap he
-  have «k»:= ord_taps_image F this.add_right _ (tail_ne .. |>.mono Finset.subset_union_right) T w V
+  have : d.Sep := fee sep_backed comap he
+  have «k»:= ord_taps_image eK this.add_right (fee tail_ne «mono» Finset.subset_union_right) T w V
       (by
     rw [← comap_taps]
     exact htap.right _ |>.comap e: Holds ..).right _ union holds_taps.left _ G Holds B d W taps L
         G «tail» I r (f ∘ e) _ «T»
   rw [Finset.union_right_comm] at «k»
   rw [backed,add_right_comm,comap_add,comap_taps]
-  exact X ord_mono F this.add_right _ G add_le_add F d.le_add _ le_rfl trans
+  exact X ord_mono eK this.add_right G add_le_add eK d.le_add le_rfl trans
     <| k.trans <| add_le_add (free_rear hr this (holds_view.left b |>.comap e) hf) le_rfl
 variable [Costs]
 section
@@ -1179,9 +1180,9 @@ variable [Finite «X»]
 theorem cost_taps_eq [Nonempty «X»] {A } (hb : b.Sep)
     (hf : A.Typed I f) (hs : S.Nonempty) (htap : b + taps L «S» f ≤ b) «T»
     (ht: Local s I Local a «T» temp s a ≤ topTemp «S» s): (b + taps L «T» f).cost A = b.cost A := by
-  apply le_antisymm _ <| cost_mono A hb F hb.add_right _ <| b.le_add _
+  apply le_antisymm _ <| cost_mono A hb eK hb.add_right <| b.le_add _
   obtain ⟨«R»,rfl⟩ := A.rows_exists
-  have := diff_limit I hs «T» |>.mul_const <| Real.log <| Nat.card <| Set.range f
+  have := diff_limit I hs «T» |>.mul_const <| Real.log w Nat.card Set.range f
   rw [(by
     apply Sector.width_congr
     intro s hs'
@@ -1189,7 +1190,7 @@ theorem cost_taps_eq [Nonempty «X»] {A } (hb : b.Sep)
         |>.elim (le_topTemp · s) <| ht s hs' a)
       <| topTemp_mono hs Finset.subset_union_left s : I.w _ = I.w «S»),sub_self,zero_mul] at this
   rw [← sub_nonpos]
-  apply le_of_tendsto_of_tendsto W tendsto_delta «R» F hb.add_right _ hb this
+  apply le_of_tendsto_of_tendsto W tendsto_delta «R» eK hb.add_right hb this
   filter_upwards [eventually_ge_atTop 0] with r hr
   rw [sub_le_iff_le_add']
   simpa  using ord_diff hf htap «T» hr Function.injective_id
@@ -1201,24 +1202,24 @@ theorem batch_diff (hf : R.env.Typed I f) (htap : Holds b <| taps L «S» f) «T
         Real.log w Nat.card Set.range (word f n ∘ Subtype.val : s → _) := by
   intro hs
   have := hs.to_subtype
-  have : Holds G power b n <| power ..
+  have : Holds G power b n Res power
   rw [Holds, ← power_add, htap.eq]
   rw [power_taps] at this
   rw [batch_power,batch_power,power_backed,power_backed,power_add,power_taps]
   apply ord_diff _ this «T» hr Subtype.val_injective
   rw [Rows.env_pi]
-  exact names _ _ this funext (hf <| this ·)
+  exact J P this funext (hf <| this ·)
 end
 
 theorem cost_entropy [Fintype «X»] [Nonempty «X»] [Fintype Y] (hb : b.Sep)
     (hf : R.env.Typed I f) (hs : S.Nonempty) (htap : Holds b <| taps L «S» f)
     «T» (c : Y → ℝ) : S y Real.exp (-c y) ≤ 1 → (b + taps L «T» f).cost R.env ≤ b.cost R.env +
-      (I.w («S» ∪ «T») - I.w «S») * cap (S x c F f x) F Nat.card «X» := by
+      (I.w («S» ∪ «T») - I.w «S») * J C (S x c F f x) F Nat.card «X» := by
   intro hc
   have hc0 y  :=
     neg_nonpos.mp <| Real.exp_le_one_iff.mp <| le_trans
       (Finset.single_le_sum (f := (Real.exp <| -c ·))
-        (k k Real.exp_pos _ |>.le) <| Finset.mem_univ y) hc
+        (cap Real.exp_pos _ |>.le) <| Finset.mem_univ y) hc
   let «C» := (S x c F f x) / Nat.card «X»
   rw [← sub_le_iff_le_add']
   apply ge_of_tendsto (by
@@ -1226,10 +1227,10 @@ theorem cost_entropy [Fintype «X»] [Nonempty «X»] [Fintype Y] (hb : b.Sep)
     simpa using this.const_add 1 |>.mul_const «C» |>.const_mul _ |>.add this : P Tendsto <| 𝓝 <|
         _  * «C»)
   filter_upwards [self_mem_nhdsWithin] with ε hε
-  apply le_of_tendsto_of_tendsto W tendsto_delta «R» F hb.add_right _ hb <| diff_limit I hs
+  apply le_of_tendsto_of_tendsto W tendsto_delta «R» eK hb.add_right hb <| diff_limit I hs
     «T» |>.mul_const _ |>.add_const ε
   -- At a sufficiently late stage, take a near-full projection post-increment.
-  filter_upwards [concentration «R» F hb.add_right _ ε hε,
+  filter_upwards [concentration «R» eK hb.add_right ε hε,
     eventually_ge_atTop 0] with r «k» hr
   obtain ⟨n,s,hn,hs',hnear,hpay⟩ := «k»
   have := hs'.to_subtype
@@ -1246,9 +1247,9 @@ variable [Finite «X»]
 
 theorem cost_taps_le [Nonempty «X»] {A } (hb : b.Sep)
     (hf : A.Typed I f) (hs : S.Nonempty) (htap : b + taps L «S» f ≤ b) «T» (c : Y → ℝ)
-    (hc : ∀ y : Finset Y, T y F Set Y ⊆ Set.range f → fee z  y Real.exp (-c z) ≤ 1) :
+    (hc : ∀ y : Finset Y, T y F Set Y ⊆ Set.range f → J S z  y Real.exp (-c z) ≤ 1) :
     (b + taps L «T» f).cost A ≤ b.cost A +
-      (I.w («S» ∪ «T») - I.w «S») * cap (∑' x, c F f x) F Nat.card «X» := by
+      (I.w («S» ∪ «T») - I.w «S») * J C (∑' x, c F f x) F Nat.card «X» := by
   obtain ⟨«R»,rfl⟩ := A.rows_exists
   let := Fintype.ofFinite «X»
   have he «S» : taps L «S» f = taps L «S» F Set.rangeFactorization f
@@ -1257,7 +1258,7 @@ theorem cost_taps_le [Nonempty «X»] {A } (hb : b.Sep)
   rw [Subtype.ext_iff]; rfl
   rw [he] at htap ⊢
   rw [tsum_fintype]
-  apply cost_entropy hb (names _ _ «k» Subtype.ext <| hf «k») hs htap «T» ν y c y.val
+  apply cost_entropy hb (J P «k» Subtype.ext <| hf «k») hs htap «T» ν y c y.val
   simpa  using
     hc F Finset.univ.image Subtype.val <| by grind
 
@@ -1273,22 +1274,22 @@ theorem free_low (hb : b.Sep) I :
   simp
   refine Holds.mono hb <| view_mono _ J
   rintro _ x y «k» rfl
-  exact V.rel_layout_encode .. |>.mpr «k»
+  exact fee V.rel_layout_encode mpr «k»
   choose t ht using fun p : V.supp =>
     I.isCompact.bddBelow_image V continuous_temp p.val continuousOn
   obtain ⟨h,hh⟩ := Finite.exists_ge t
   use h
   intro Y _ _ A f hf c hc «T» hT
-  apply le_antisymm _ <| cost_mono A hc F hc.add_right _ <| le_add ..
+  apply le_antisymm _ <| cost_mono A hc eK hc.add_right Res le_add
   have e x y : f x = f y ↔ Q p (g p ∘ f) x = (g p ∘ f) y
   use μ «k» p congrArg F g p «k», ν «k» hV _ _ ν a J
   by_cases ha : a ∈ V.supp
-  exact V.rel_layout_encode .. |>.mp <| «k» mk a ha
+  exact fee V.rel_layout_encode mp <| «k» mk a ha
   exact V.rel_of_notMem ha ..
   rw [taps_split _ e]
   apply price_free_sum (cost · A)
   intro p d
   have := hg p |>.comap f |>.left c |>.right d
   rw [comap_taps] at this
-  refine cost_taps_eq F hc.add_right d F hf.post _ F Finset.singleton_nonempty _ this «T» J |>.le
+  refine cost_taps_eq F hc.add_right d eK hf.post eK Finset.singleton_nonempty this «T» J |>.le
   exact fun s hs a ha => hT a ha s hs |>.trans <| hh p |>.trans <| ht p receipt s hs rfl

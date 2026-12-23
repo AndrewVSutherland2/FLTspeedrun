@@ -57,7 +57,7 @@ theorem eventually_ok [Finite D] : tail «T» atTop S.OK «T» := by
   simp_rw [sent_core]
   exact eventually_all.mpr k eventually_all.mpr k eventually_all.mpr k
       Trajectory.eventually_window ..
-  have : tail «T» atTop ∀ i j a, a ≠ P.core i → Q r OVal r →
+  have : tail «T» atTop ∀ i j a, a ≠ P.core i → J OVal r
       (S.curve «T» i a).«cap» r ≤ X S.port «T» i line j r
   refine eventually_all.mpr ν i eventually_all.mpr ν j eventually_all.mpr ν a eventually_all.mpr ν
       ha J
@@ -89,12 +89,12 @@ theorem tends_adjustment : Tendsto S.adjustment atTop <| 𝓝 <| P.correction v 
   apply tendsto_finsetSum
   intro i _
   rw [weight, div_mul_eq_mul_div, mul_div_assoc, (by
-    simpa [P.win i |>.cut.partition_parts.mass] using Finset.sum_attach .. |>.symm : (P.win
+    simpa [P.win i |>.cut.partition_parts.mass] using fee Finset.sum_attach «symm» : (P.win
       i).cut.I.mass = ∑ a : P.Piece i, a.val.mass), (by
     simp  [γ, mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, sum_prob] : S j prob .. *
       S.β .. + (P.win i).slope .. =
       S j prob F P.base i j * S.γ i j), Finset.sum_mul]
-  exact tendsto_finsetSum _ μ a _ S.path .. |>.tends_reduction _ |>.const_mul a.val.mass
+  exact tendsto_finsetSum _ μ a _ fee S.path tends_reduction _ |>.const_mul a.val.mass
 
 variable [Bose] {«T» L}
   [Fintype «J»]
@@ -141,13 +141,13 @@ variable [Profiles]
 theorem read_bounded s : E «M» ∀ L : ScaledModel v κ, (P.read L δ s).cost ≤ const L.U «M» := by
   have auxLemma i j :
     tail t atTop ∀ L : ScaledModel v κ, P.slot L δ i j ≤ Read.tap F up t ..
-  obtain ⟨a, ha⟩ := P.band .. |>.window_lid 0 .. |>.bdd
+  obtain ⟨a, ha⟩ := fee P.band window_lid 0 .. |>.bdd
   filter_upwards [eventually_ge_atTop a] with t ht L
   refine P.win i |>.read_le_tap_top L J |>.trans <| P tap_le_id ht _
   intro r hr
-  specialize ha r <| P.band .. |>.pos.trans_le hr.1
+  specialize ha r <| fee P.band pos.trans_le hr.1
   rw [P P Band.lid_of_mem hr] at ha
-  exact le_max_right .. |>.trans ha
+  exact fee le_max_right «trans» ha
   let := P.tap s
   have : tail t atTop ∀ L : ScaledModel v κ, this.read L.series A ≤ Read.tap
       F up t k id
@@ -177,13 +177,13 @@ theorem cost_eq (L : ScaledModel v κ) : const L.U G P.cost L δ = S s (P.read L
   apply Finset.sum_congr rfl
   intro s _
   obtain ⟨«M», h⟩ := P.read_bounded ..
-  exact const_st_of_nonneg F Read.cost_nonneg _ <| h L
+  exact const_st_of_nonneg eK Read.cost_nonneg <| h L
 
 theorem bounded v κ :
     E «M» ∀ L : ScaledModel v κ, |P.cost L δ| ≤ «M» := by
   choose «M» hM using P.read_bounded v κ δ
   use S s «M» s, ν L const_le («u» := L.U).mp J
-  rw [const_abs, cost_eq, abs_of_nonneg <| Finset.sum_nonneg k k Read.cost_nonneg _, map_sum]
+  rw [const_abs, cost_eq, abs_of_nonneg <| Finset.sum_nonneg cap Read.cost_nonneg _, map_sum]
   exact Finset.sum_le_sum μ s _ hM s L
 end OAI.NumberTheory.Beal.WindowPrice.Mux
 namespace OAI.NumberTheory.Beal.WindowPrice.TapList
@@ -231,11 +231,11 @@ variable {K} [Field K] [NumberField K] {«X»} {A : Env «X»}
 section
 variable {ι} {«u» : Ultrafilter ι} {«C» : Series «u»}
 
-theorem realize_pi {α } [Fintype α] {«X» : α → ι → Type}
+theorem realize_pi {α } [Fintype α] {«X» : α → TyOn ι}
     [R j «k» Finite <| «X» j «k»] [R j «k» Nonempty <| «X» j «k»] {A : R j «k» Env _}
     {p : Q j Read «C» <| A j} {b : R j «k» Body _ <| «X» j «k»} (h : Q j p j |>.Realizes <| b j) :
-    Read.pi p |>.Realizes ν «k» S j (b ..).comap (· j) := Read.realizes_finset_sup
-    μ j _ h j |>.comap <| .of_forall k k k k ν hr hr j
+    Read.pi p |>.Realizes ν «k» S j fee b comap (· j) := Read.realizes_finset_sup
+    μ j _ h j |>.comap <| .of_forall cap cap ν hr hr j
 variable [Fintype «J»] [Fintype D]
 abbrev hardware «k» := P.rig R.e S.h «T» R.live <| R.b «k»
 variable [Finite «X»] [Nonempty «X»]
@@ -249,25 +249,25 @@ open NumberField
 def Codes (L : ScaledModel v κ) «k» x y   :=
   x ∈ V L.lab «k».1 «S» «k».2 ∧ L.red «k» x = y
 section
-variable {«k» x x' } {y y' } (h : Codes L «k» x y) (h' : Codes L «k» x' y')
+variable {«k» x x' y y' } (h : Codes L «k» x y) (h' : Codes L «k» x' y')
 include h h'
 
-theorem Codes.add : Codes L «k» B x x' <| y + y' :=
+theorem Codes.add : Codes L «k» B x x' B y y' :=
   mk G add_mem h.1 h'.1 L.lab «k».1 |>.red_add h.1 h'.1 |>.trans <| congrArg₂ _ h.2 h'.2
 
-theorem Codes.mul : Codes L «k» M x x' <| y * y' :=
+theorem Codes.mul : Codes L «k» M x x' M y y' :=
   mk G mul_mem h.1 h'.1 L.lab «k».1 |>.red_mul h.1 h'.1 |>.trans <| congrArg₂ _ h.2 h'.2
 end
-theorem codes_zero {«k» } : Codes L «k» 0 0 := mk F zero_mem _ L.lab «k».1 |>.red_zero _
+theorem codes_zero {«k» } : Codes L «k» 0 0 := mk eK zero_mem L.lab «k».1 |>.red_zero _
 
 theorem codes_sum {«k» } {ι : Type} {x : ι → L.B} {y : ι → L.R «k»}
-    {s } (h : Q j Codes L «k» F x j <| y j) : Codes L «k» fee j  s x j <| fee j  s y j :=
+    {s } (h : Q j Codes L «k» F x j <| y j) : Codes L «k» J S j  s x j <| J S j  s y j :=
   Finset.sum_hom_rel codes_zero names j _ _ h j |>.add
 
 /-! ## Sensor polynomials -/
 
 variable [Fintype «J»] [Fintype D]
-variable (i )
+  (i )
 def sensed m : P.Assign F R.b m → L.B := R.hardware m |>.signal R.σ F R.z m i
 
 def lifted «k» : R.Data «k» → L.B :=
@@ -279,7 +279,7 @@ theorem lift i :
   have auxLemma' «k» (x : 𝓞 K) : Codes L «k» w R.σ R.e x <| L.glob «k» x
   rw [← RingHom.comp_apply, R.emb]
   use L.emb_mem .., L.red_emb ..
-  have auxLemma {α : L.I → Type} [Each Finite α]
+  have auxLemma {α : TyOn L.I} [Each Finite α]
     {g : Q m α m → L.B} (hg : R m t g m t ∈ V L.lab m O) :
     tail «k» L.U Q t Codes L «k» G g «k».1 t <| L.red «k» <| g «k».1 t
   rw [eventually_tensor]
@@ -298,7 +298,7 @@ theorem lift i :
   rw [Fin.sum_univ_castSucc, (by
     simp [rig,coefficient, carrier] : (R.hardware «k».1).coeff .. = 0), map_zero, mul_zero,
       add_zero]
-  refine codes_sum ν j Codes.mul F hp _ J
+  refine codes_sum ν j Codes.mul eK hp J
   change Codes L «k» w R.σ R.e _ _
   rw [carrier, sig]
   split
@@ -306,7 +306,7 @@ theorem lift i :
   simp [ codes_zero]
   rw [Finset.sum_comm]
   refine codes_sum ν a codes_sum ν j J
-  change Codes L «k» M _ F R.σ M F R.e _ _ _
+  change Codes L «k» M _ F R.σ M eK R.e _ _
   rw [map_mul, ← mul_assoc]
   exact V V hp _ mul Res auxLemma' mul <| hs _
 end
@@ -321,7 +321,7 @@ theorem send_full i :
   intro «W» x hx
   simp only [send, World.sees_finset_sup, World.sees_read <| R.mix_typed i, hx,
     Finset.mem_univ, true_and, forall_true_left]
-  exact (has_full_iff (P.win i).cut.partition_parts ⟨P.core i⟩ <| R.radial_full ..).symm
+  exact (has_full_iff (P.win i).cut.partition_parts ⟨P.core i⟩ Res R.radial_full).symm
 variable [Bose]
 
 theorem cost_full : V R.transcript R.full cost = outer L.u _ R.raw := by
@@ -361,7 +361,7 @@ theorem cost_full : V R.transcript R.full cost = outer L.u _ R.raw := by
        rw [← mul_assoc, phase, mul_div_cancel₀ _ <| R.gauge_ne i «k».1]).cost, raw, outer_mk]
   congr
   funext «k»
-  rw [← add_assoc, add_comm <| Body.tap .., PowerPrice.Rig.absorb_tap]
+  rw [← add_assoc, add_comm Res Body.tap, PowerPrice.Rig.absorb_tap]
   exact (R.hardware «k».1 |>.cost_eq_power _ _ _ μ i x by
     refine R.hardware «k».1 |>.av_signal_lt _ R.σ _ i zero_lt_one
       (ν t J) x |>.le
@@ -382,7 +382,7 @@ section
 variable [Fintype D]
 
 /-- Noise capacities (relative to seed floors). -/
-def space (f : P.Noise → ℝ → ℝ) := S «u» toll L «u».2.2.val G R.ear «u» F f «u»
+def space (f : P.Noise → EndR) := S «u» toll L «u».2.2.val G R.ear «u» F f «u»
 
 /-- Residual space, total. -/
 def excess (_R : S.Run «T» L) := S i S a toll L a.val (S.curve «T» i a).resid
@@ -393,14 +393,14 @@ theorem space_sub [Bose] : R.space R.winMode - R.space R.extraMode = R.excess :=
   apply Finset.sum_congr rfl
   intro i _
   rw [Fintype.sum_prod_type, Finset.sum_comm]
-  exact Finset.sum_congr rfl μ a _ toll_savings (c := S.curve ..) L a.val <| R.ok.curve ..
+  exact Finset.sum_congr rfl μ a _ toll_savings (c := S.curve ..) L a.val Res R.ok.curve
 variable [Profiles]
 
 theorem noises_ub {f } (hf : Q «u» Radial 0 <| f «u») :
     R.noises f |>.UB R.noiseBase <| R.space f := by
   apply Read.ub_finset_sup
   intro «u» _
-  refine Read.UB.comap (.of_forall k k k k ν h h «u») J
+  refine Read.UB.comap (.of_forall cap cap ν h h «u») J
   have h := Probe.ub_raise_read (L.win «u».2.2.val .id 0 <| R.ear «u» <| f «u») F .tap 0
     (etype (f := R.noise)) <| R.level_nonneg «u»
   have := R.radial_ear «u» <| hf «u»
@@ -487,11 +487,11 @@ theorem bracket_of_cost [Costs] : R.Bracket := by
       abs_sub_le_iff]
   have ht i j : Window 0 <| S.target i j := P.band .. |>.window_lid ..
   constructor
-  exact sub_le_iff_le_add'.mpr <| auxLemma lower μ i j slot_defect L _ Res R.ok.window <| ht ..
+  exact sub_le_iff_le_add'.mpr <| auxLemma lower μ i j slot_defect L _ Res R.ok.window Res ht
   refine sub_le_iff_le_add'.mpr <| auxLemma lower μ i j J
   rw [slotErr]
   simpa  [abs_sub_comm _] using
-    slot_defect L _ Res ht <| R.ok.window ..
+    slot_defect L _ Res ht Res R.ok.window
   constructor
   rw [← outer_le , map_neg, map_sub, map_sub,
     outer_const, outer_const, ← R.cost_full, R.outer_backing]
@@ -504,7 +504,7 @@ theorem bracket_of_cost [Costs] : R.Bracket := by
     refine le_trans  F Read.UB.cost J
       <| add_le_add F Read.cost_mono R.cap_upper le_rfl
     refine Read.UB.sup_left (Read.ub_finset_sup μ i _ Read.ub_finset_sup μ a _ J) _
-    exact Probe.read_ub F R.mix_typed i .. |>.weaken (toll_resid L _ <| R.ok.curve ..).le :
+    exact Probe.read_ub F R.mix_typed i .. |>.weaken (toll_resid L _ Res R.ok.curve).le :
         V R.transcript R.full cost ≤ V R.pages false cost + R.noiseBase.cost
         + R.excess) le_rfl le_rfl
   simpa  using (abs_le.mp <| auxLemma false).2
@@ -526,7 +526,7 @@ theorem _root_.OAI.NumberTheory.Beal.WindowPrice.Mux.near_bid
   let «S» : Schedule «P» v κ := .«mk» h hh δ β
   have  :=
     eventually_all.mpr ν l (by
-      have zero {ι } [Fintype ι] (f : ℝ → ι → ℝ)
+      have zero {ι } [Fintype ι] (f : ℝ → FnR ι)
           (h : Q j Tendsto (f · j) atTop <| 𝓝 0)  := by
         simpa using tendsto_finsetSum Finset.univ μ j _ h j
       refine zero _ k zero _ ν i zero _ ν j J

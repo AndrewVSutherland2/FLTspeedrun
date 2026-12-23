@@ -84,7 +84,7 @@ structure Soup (s : Scale) where
 namespace Soup
 attribute [instance] row_fin coord_fin coord_ne key_fin
 variable {s} («S» : Soup s)
-variable (m : Multiset S.Row)
+  (m : Multiset S.Row)
 def charges := m.map S.charge |>.sum
 def exponent := m.map S.exp |>.sum
 def weights := m.map S.weight |>.prod
@@ -123,9 +123,9 @@ structure SmallA  where
   group : R x m S.Valid x m → Q «k» X S.group m «k» card ≤ s.B (10^950)
 
 /-- Final size budget is below host bandwidth even allowing large overheads. -/
-def SmallB  := S.cap ≤ s.N * s.B C peak cap gap 10
+def SmallB  := S.cap ≤ s.N * s.B C peak J C gap 10
 theorem val_by_pin x :
-    S.val x = ∑ i : Fin <| u s.D, T 2 ℝ ^ (- T i.val ℤ) * S.pinCounts x i.val := by
+    S.val x = ∑ i : Fin u s.D, T 2 ℝ ^ (- T i.val ℤ) * S.pinCounts x i.val := by
   let := Fintype.ofFinite <| S.Config x
   simp only [val, pinCounts, finsum_eq_sum_of_fintype, Int.cast_sum, Finset.mul_sum]
   rw [Finset.sum_comm]
@@ -135,7 +135,7 @@ theorem val_by_pin x :
     have := m.property.hi
     have := m.property.lo
     use ⟨- S.exponent m.val |>.toNat, by omega⟩
-    simp ; omega : ∃ i : Fin <| u s.D, S.exponent m.val = -i.val)
+    simp ; omega : ∃ i : Fin u s.D, S.exponent m.val = -i.val)
   rw [Finset.sum_eq_single_of_mem i <| Finset.mem_univ i]
   simp_all [ term]
   intro j _ hj
@@ -164,14 +164,14 @@ abbrev Host (s : Scale) := s.pid → Bool → s.Pin → s.Cables → ℤ
 
 namespace Host
 variable {s} («F» : Host s)
-variable (x : s.Input)
+  (x : s.Input)
 def pinCounts (i : s.Pin)  := ∑ᶠ c : s.Wiring, ∏ p, «F» p F x p i F c.val p
 def val := S i T 2 ℝ ^ (- T i.1.val ℤ) * F.pinCounts x i
 
 /-- To show `F.val x = 1 + S.val x` (for diagonalization), it suffices to check
 integer pin counts. -/
 theorem val_eq_one_add («S» : Soup s) x
-    (h : Q i F.pinCounts x (i, true) + F.pinCounts x (i, false) =
+    (h : Q i F.pinCounts x G Prod.mk i true + F.pinCounts x G Prod.mk i false =
       (if i.val = 0 then 1 else 0) + S.pinCounts x i.val) :
     F.val x = 1 + S.val x := by
   rw [val, S.val_by_pin]

@@ -20,7 +20,7 @@ end Seed
 
 namespace BoseDist
 open  Classical
-variable («F» : ℝ → ℝ)
+variable («F» : EndR)
 /-- For a convex C¹ function, the Stieltjes function given by its derivative.
 We will use this in the height coordinate at score 1. -/
 def cdf :=
@@ -54,12 +54,12 @@ structure QueryLaws (L : LocalModel «B» p)  where
   pull_query_scale {I «S» a c s «k» «u»} : Z s → «u» ∈ L.O → L.av «u» = Real.exp (-«k») →
       (L.query I «S» a c s).pull a (ν i S.scale <| L.red i «u») = L.query I «S» a c B s «k»
   pull_query_unary_le {I «S» «T» a c s m n } (g : Shape.Unary m n ..) : Z s → (L.query I «T» a c
-      <| n*s).pull a (k g.f) ≤ L.query I «S» a c M m s
+      M n s).pull a (k g.f) ≤ L.query I «S» a c M m s
   pull_query_unary {I «S» «T» a c s m n } {g : Shape.Unary m n ..}
-      : g.Reflects → Z s → (L.query I «T» a c <| n*s).pull a (k g.f) = L.query I «S» a c M m s
+      : g.Reflects → Z s → (L.query I «T» a c M n s).pull a (k g.f) = L.query I «S» a c M m s
   has_query_bilin {«W» : World L.series} {I «S» «T» «V» a c s t x y} (g : Shape.Bilin ..)
       : Z s → Z t → W.Has (L.query I «S» a c s) x → W.Has (L.query I «T» a c t) y → W.Has
-          (L.query I «V» a c <| s+t) μ i z g.f G x i z <| y i z
+          (L.query I «V» a c B s t) μ i z g.f G x i z <| y i z
   cap_query {I a c s} «S» [Fintype S.D] : Z s → (L.query I «S» a c s).«cap» a = S d (L.ask I a c
       <| S.w d * s).«cap» a
   /-- Raw realization using any lifts in the stage subring (floor 0). -/
@@ -76,7 +76,7 @@ structure QueryLaws (L : LocalModel «B» p)  where
       (hs : Z s) :
     (Read.tap c f : Read L.series A).UB
       (L.ask I a c s |>.read μ i z x i <| f i z)
-      <| Asymptotic.const _ <| C F Nat.card Y 1 * s
+      <| Asymptotic.const _ M C F Nat.card Y 1 s
 
 /-- Single-lab laws. -/
 structure BoseLaws (L : LocalModel «B» p)  extends QueryLaws L where
@@ -86,9 +86,9 @@ structure BoseLaws (L : LocalModel «B» p)  extends QueryLaws L where
   μ_mul I b {t} : OVal t → L.μ I M b t = Measure.map (t * ·) G L.μ I b
   μ_split {I «J» K } (h : I.Split «J» K) b :
     L.μ I b = L.μ «J» b + L.μ K b
-  integrable_hinge I b h {s} : OVal s → Integrable (ν r max C h cap s r 0) G L.μ I b
+  integrable_hinge I b h {s} : OVal s → Integrable (ν r max C h J C s r 0) G L.μ I b
   cap_ask I a h {s b} : OVal b → OVal s → (L.ask I a B a F up h <| s/b).«cap» a =
-      Asymptotic.const _ (∫ r, max C h cap s r 0 ∂L.μ I b)
+      Asymptotic.const _ (∫ r, max C h J C s r 0 ∂L.μ I b)
   ask_seed I h b {s A } [Field A] [CharZero A] [IsAlgClosed A]
       (emb : A →+* «B») (hs : OVal s) :
     (L.ask I 0 F up h s).«cap» 0 ≤
@@ -104,7 +104,7 @@ class Bose  where
       (L : «Z» → LocalModel «B» p) I (hb : Tendsto b z atTop)
       {f } : Integrable f logHaar → Tendsto (ν i ∫ r, f r ∂ V L i «μ» I F b i) z (𝓝 <| I.mass
           * ∫ r, f r ∂logHaar)
-  tends_seed_loss {«Z» : Type} {z } p h {b s : «Z» → ℝ} (hb : Tendsto b z atTop)
+  tends_seed_loss {«Z» : Type} {z } p h {b s : FnR «Z»} (hb : Tendsto b z atTop)
       {c} : OVal c → (tail i z c ≤ b i * s i) → Tendsto (ν i Seed.loss p h F b i <| s i) z
           F 𝓝 0
 

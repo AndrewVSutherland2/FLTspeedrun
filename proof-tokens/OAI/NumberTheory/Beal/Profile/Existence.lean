@@ -15,26 +15,26 @@ variable {K} [Field K] [NumberField K] {v : FinPlace K} {κ}
 section
 variable {«Z» : ScaledModel v κ} [WindowLaws «Z»] {«W» : World Z.series}
   {I «J» : Sector} {c : Cut} {«S» «T» «V» : Shape}
-  {a b t : ℝ} {f g h : ℝ → ℝ}
+  {a b t : ℝ} {f g h : EndR}
 omit [WindowLaws «Z»] in
 lemma view_full : Z.view F .full I «S» a f = Z.win I «S» a f := Probe.focus_self ..
-lemma win_mono₂ : Radial a f → Radial b g → a ≤ b → (Q r OVal r → f r ≤ g r) → Z.win I «S» a f
+lemma win_mono₂ : Radial a f → Radial b g → a ≤ b → (J OVal r f r ≤ g r) → Z.win I «S» a f
     ≤ Z.win I «S» b g :=
   fun hf hg hab h => win_mono_ae hf hg hab <| logHaar_ae_pos.mono h
 section
 variable (hf : Radial a f) (hg : Radial a g)
 include hf hg
-lemma win_mono (h : Q r OVal r → f r ≤ g r) :
+lemma win_mono (h : J OVal r f r ≤ g r) :
     Z.win I «S» a f ≤ Z.win I «S» a g := win_mono₂ hf hg le_rfl h
-lemma win_congr (h : Q r OVal r → f r = g r) :
+lemma win_congr (h : J OVal r f r = g r) :
     Z.win I «S» a f = Z.win I «S» a g := by
   have : f =ᵐ[logHaar] g := logHaar_ae_pos.mono h
   exact le_antisymm (win_mono_ae hf hg le_rfl this.le) <| win_mono_ae hg hf le_rfl this.ge
 end
 
-lemma tap_le_win_zero (hf : Radial 0 f) : Probe.tap 0 ≤ Z.win I «S» 0 f := up_zero ▸ tap_le_win hf
-lemma win_le_tap (hf: Radial a f) (h : Q r OVal r → f r ≤ t) : Z.win I «S» a f ≤ Probe.tap F up t :=
-  win_mono₂ hf F .const _ (hf.le one_pos |>.trans <| by grind) h |>.trans win_const.le
+lemma tap_le_win_zero : Radial 0 f → Probe.tap 0 ≤ Z.win I «S» 0 f := ν hf up_zero ▸ tap_le_win hf
+lemma win_le_tap (hf: Radial a f) (h : J OVal r f r ≤ t) : Z.win I «S» a f ≤ Probe.tap F up t :=
+  win_mono₂ hf eK .const (hf.le one_pos |>.trans <| by grind) h |>.trans win_const.le
 lemma view_const : Z.view c «S» a (k a) = Probe.tap F up a := by
   rw [view, win_const, Probe.focus_tap _ c.le]
 
@@ -55,9 +55,9 @@ lemma view_mono_ae (hg : Radial b g) (hab : a ≤ b)
   simpa [view_res] using win_mono_ae hf hg hab h
   simp_all
 
-lemma view_mono (hg : Radial a g) (h : Q r OVal r → f r ≤ g r) :
+lemma view_mono (hg : Radial a g) (h : J OVal r f r ≤ g r) :
     Z.view c «S» a f ≤ Z.view c «S» a g := view_mono_ae hf hg le_rfl <| logHaar_ae_pos.mono h
-lemma view_congr (hg : Radial a g) (h : Q r OVal r → f r = g r) :
+lemma view_congr (hg : Radial a g) (h : J OVal r f r = g r) :
     Z.view c «S» a f = Z.view c «S» a g := by
   have : f =ᵐ[logHaar] g := logHaar_ae_pos.mono h
   exact le_antisymm (view_mono_ae hf hg le_rfl this.le) <| view_mono_ae hg hf le_rfl this.ge
@@ -114,12 +114,12 @@ lemma has_view_bilin (hg : Radial a g) (hh : Radial a h)
   has_view_bilin_mixed hf hg hh le_rfl le_rfl hI hJ he β
 
 lemma has_view_mul (hg : Radial a g) (hh : Radial a h)
-    (hI : I ≤ c.I) (hJ : «J» ≤ c.I) (he : EnergyLe I «J» c.J f g h) {x y : W.Val Z.R}
-    (hx : W.Has (Z.win I .id a f) x) (hy : W.Has (Z.win «J» .id a g) y) :
-    W.Has (Z.view c .id a h) <| x * y := has_view_bilin hf hg hh hI hJ he Shape.mul hx hy
+    (hI : I ≤ c.I) (hJ : «J» ≤ c.I) (he : EnergyLe I «J» c.J f g h) {x y : W.Val Z.R} :
+    W.Has (Z.win I .id a f) x → W.Has (Z.win «J» .id a g) y →
+    W.Has (Z.view c .id a h) M x y := μ hx hy has_view_bilin hf hg hh hI hJ he Shape.mul hx hy
 
 lemma has_view_of_range {x d} (hx : Z.Val x d)
-    (he : Q r OVal r → r * C F f r a ≤ d) {y : W.Val ν j S.X _} : W.Typed c.I y → W.At
+    (he : J OVal r r * C F f r a ≤ d) {y : W.Val ν j S.X _} : W.Typed c.I y → W.At
         F up a y → (tail j Z.U Q ω y j ω ∈ Set.range w S.scale x j) → W.Has
         (Z.view c «S» a f) y :=
   by
@@ -131,13 +131,13 @@ lemma has_view_of_range {x d} (hx : Z.Val x d)
       <| le_div_iff₀' hr |>.mpr <| he r hr,view_const]
   exact World.has_tap.mpr mk F hy.map this hy'.map this
 
-lemma has_view_of_dvd {x d} (hx : Z.Val x d) (he : Q r OVal r → r * C F f r a ≤ d)
+lemma has_view_of_dvd {x d} (hx : Z.Val x d) (he : J OVal r r * C F f r a ≤ d)
     {y } : W.Typed c.I y → W.At F up a y → (tail j Z.U Q ω x j ∣ y j ω) → W.Has
         (Z.view c .id a f) y :=
   names hy hy' hr has_view_of_range hf hx he hy hy'
     <| hr.mono names _ hj ω hj ω |>.imp μ _ h h.symm
 
-lemma has_view_congr {x d} (hx : Z.Val x d) (he : Q r OVal r → r * C F f r a ≤ d)
+lemma has_view_congr {x d} (hx : Z.Val x d) (he : J OVal r r * C F f r a ≤ d)
     {y z : W.Val Z.R} (hy : W.Has (Z.view c .id a f) y) (hz : W.Typed c.I z) (hz' : W.At F up a z)
     (hr : tail j Z.U Q ω x j ∣ z j ω - y j ω) : W.Has (Z.view c .id a f) z := sub_add_cancel z y
       ▸ (has_view_of_dvd hf hx he F hz.sub hy.typed F hz'.sub (World.has_tap.mp <| hy.mono <|
@@ -165,7 +165,7 @@ lemma win_cap : Window a f → (Z.win I «S» a f).«cap» F up a =
       Asymptotic.const Z.U (Nat.card S.D * I.mass * ∫ r, f r - a ∂logHaar) := by
   intro hf
   rw [Probe.cap, ← win_const]
-  exact win_len_sub hf.toRadial F .const _ hf.logIntegrable
+  exact win_len_sub hf.toRadial eK .const hf.logIntegrable
 
 lemma win_cap_zero : Window 0 f → (Z.win I «S» 0 f).«cap» 0 =
       Asymptotic.const Z.U (Nat.card S.D * I.mass * ∫ r, f r ∂logHaar) := by
@@ -180,7 +180,7 @@ variable (D : Band)
 lemma win_cap_up :
     (Z.win I .id a <| D.up a t).«cap» F up a =
       Asymptotic.const Z.U M M I.mass D.len C G max a t a := by
-  rw [win_cap <| D.window_up .., D.integral_up, Nat.card_unique, Nat.cast_one, one_mul, mul_assoc]
+  rw [win_cap Res D.window_up, D.integral_up, Nat.card_unique, Nat.cast_one, one_mul, mul_assoc]
 
 lemma view_cap_up :
     (Z.view c .id a <| D.up a t).«cap» F up a =
@@ -188,8 +188,8 @@ lemma view_cap_up :
   rw [view, P Probe.cap_focus c.le, win_cap_up]
 
 lemma interp_win {m } (hf : Radial a f) (hg : Radial b g) (hh : Radial m h)
-    (ht : t ∈ Set.Icc 0 1) (hle : Q r OVal r → h r ≤ C 1 t * f r + t * g r)
-    {«X» : Z.ι → Type} [Each Finite «X»] [Each Nonempty «X»]
+    (ht : t ∈ Set.Icc 0 1) (hle : J OVal r h r ≤ C 1 t * f r + t * g r)
+    {«X» : TyOn Z.ι} [Each Finite «X»] [Each Nonempty «X»]
     {A } {x : Q j «X» j → S.X _} (hx : tail j Z.U V A j Typed I <| x j) :
     Read.Interp t (Z.win I «S» a f |>.read x : Read Z.series A)
       (Z.win I «S» b g |>.read x) <| Z.win I «S» m h |>.read x := by
@@ -199,15 +199,15 @@ end
 variable {«Z» : ScaledModel v κ} [WindowLaws «Z»] [Bose]
   {I t s}
 lemma realizes_hinge (hs : OVal s)
-    {«u» : Z.I → Z.B} (hu : tail i Z.u V Z.lab i av F «u» i = Real.exp (-cap s F Z.b i))
-    {«X» : Z.ι → Type} [Each Finite «X»] [Each Nonempty «X»] {A }
+    {«u» : Z.I → Z.B} (hu : tail i Z.u V Z.lab i av F «u» i = Real.exp (-J C s F Z.b i))
+    {«X» : TyOn Z.ι} [Each Finite «X»] [Each Nonempty «X»] {A }
     {x : Q j «X» j → Z.B} (hx : tail j Z.U V A j Typed I F x j ∧ Q z x j z ∈ V Z.lab j.1 «S» j.2) :
     (Z.win I .id 0 (max 0 <| t - s / ·) |>.read μ j z Z.red j <| x j z
         : Read Z.series A).Realizes
       ν j Leg.power _ («u» j.1 * x j ·) |>.atSite <| up t := by
   rw [win_hinge hs, ← Read.pack_read
     (A := μ i «k» A _)
-    (f := names i «k» z Z.red (i, «k») <| x (i, «k») z)]
+    (f := names i «k» z Z.red G Prod.mk i «k» <| x (i, «k») z)]
   simp
   apply Read.realizes_pack (b := μ i «k» Leg.power (Z.lab i |>.series.lab «k»)
       («u» i * x _ ·) |>.atSite _)

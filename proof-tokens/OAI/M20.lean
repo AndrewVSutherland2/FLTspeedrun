@@ -135,7 +135,7 @@ structure Kit.Refines (U L : Kit b D) extends U.toKnit.Proj L.toKnit where
   wt r : L.wt F forget r = U.wt r
   bijective x : Function.Bijective <| toProj.cfg (x := x)
 namespace Kit.Refines
-variable {I} [Fintype I] {b : I → ℕ} {U L : Q i Kit F b i D}
+variable {I} [Fintype I] {b : FnN I} {U L : Q i Kit F b i D}
 
 theorem value (p : Q i U i |>.Refines <| L i) «C» x j :
     bundleValue U «C» x j = bundleValue L «C» x j := by
@@ -178,7 +178,7 @@ theorem Socket.recode {«X» K } [Finite «X»] (s : «X» → Port → Socket K
   exact hi.symm.trans hj
   let f (z : «X» × Port × Bool) :=
     if z.2.2 then s z.1 z.2.1 |>.1 else s z.1 z.2.1 |>.2
-  obtain ⟨enc, hi, ha, he⟩ := auxLemma f fun z : Subtype «P» × Port × Bool => f (z.1,z.2)
+  obtain ⟨enc, hi, ha, he⟩ := auxLemma f fun z : Subtype «P» × Port × Bool => f G Prod.mk z.1 z.2
   simp only [Nat.card_prod, Nat.card_fin, show Nat.card Bool = 2 by simp] at ha he
   refine ⟨μ x i (enc (s x i).1, enc (s x i).2), J, J, J⟩
   intro x i y j
@@ -203,7 +203,7 @@ theorem SameMatches.match_iff {«X» K K' «V» } {s : «X» → Port → Socket
 /-! ## Numerical layers -/
 
 def Socket.pair {K L : Type} : Socket K → Socket L → Socket (K × L) :=
-  μ s t ((s.1, t.1), (s.2, t.2))
+  μ s t (G Prod.mk s.1 t.1, G Prod.mk s.2 t.2)
 
 theorem Socket.pair_swap {K L } {a c : Socket K} {b d : Socket L} :
     pair a b = X pair c d swap ↔ a = c.swap ∧ b = d.swap := by
@@ -264,7 +264,7 @@ theorem lift_weight {c : L.Cfg x} : L.weight c ≠ 0 → E «u» L.proj.cfg «u�
   have : IsEmpty {«u» // L.proj.cfg «u» = c} := ⟨ν «u» hnone «u».1 «u».2⟩
   exact h <| finsum_of_isEmpty _
 
-theorem sigma_decompose {«X» : Type} {Y : «X» → Type}
+theorem sigma_decompose {«X» : Type} {Y : TyOn «X»}
     (g : «V» → Sigma Y) {f : «V» → «X»} (hf : Q v (g v).1 = f v) :
     ∃ s : Q v Y <| f v, g = (⟨_, s ·⟩) := funext hf ▸ .intro _ rfl
 
@@ -295,7 +295,7 @@ theorem weight_eq [Finite «V»] (c : L.Cfg x) {f }
     exact .intro ⟨s,L.match_full.mp h |>.2⟩ rfl : Function.Bijective lift) |>.trans e]
   simp_rw [← finsum_eq_if, ← finsum_subtype_eq_finsum_cond]
   apply finsum_congr
-  intro s
+  intro
   change L.full.weight (e _).1.rows = ∏ᶠ v, _
   rw [he, Kit.weight, Multiset.map_tab, finprod_eq_prod_of_fintype]
   rfl
@@ -306,7 +306,7 @@ end Deck
 open Classical
 
 variable {I : Type} [Fintype I]
-  {«X» Y : I → Type} [Each Fintype «X»] [Each Fintype Y]
+  {«X» Y : TyOn I} [Each Fintype «X»] [Each Fintype Y]
 
 theorem Grammar.sum_pi_fiber {«R» } [AddCommMonoid «R»]
     (π : Q i Y i → «X» i) (g : _ → «R») :
@@ -318,11 +318,11 @@ theorem Grammar.sum_pi_fiber {«R» } [AddCommMonoid «R»]
         x i}) ≃ Q i Y i).sum_comp, Fintype.sum_sigma]
   rfl
 
-def CostGate.coeff : CostGate D → ℤ → (D → ℤ) → ℝ :=
+def CostGate.coeff : CostGate D → ℤ → FnZ D → ℝ :=
   names «C» j q if C.Accept j q then 2 ^ C.exponent j q else 0
 
 /-- Regroup the bundle value by structural configurations. -/
-theorem Deck.bundle_eq {b : I → ℕ} (L : Q i Deck ..) («C» : CostGate D)
+theorem Deck.bundle_eq {b : FnN I} (L : Q i Deck ..) («C» : CostGate D)
     (x : Q i Fin F b i → Bool) j :
     bundleValue (L · |>.full) «C» x j =
       ∑ c : Q i L i |>.Cfg <| x i,
@@ -367,7 +367,7 @@ theorem sockets_count [DecidableEq K] [DecidableEq «X»] m
   rw [sockets_tab, Multiset.count_tab, Multiset.count_tab]
   exact Nat.card_congr {
     toFun d := mk d.1.1 hx _ _ d.2 |>.1
-    invFun i := mk (i.1,p) by simp [onPorts, i.2]
+    invFun i := mk G Prod.mk i.1 p by simp [onPorts, i.2]
     left_inv d := Subtype.ext <| Prod.ext rfl (P hx d.2).2.symm
   }
 
@@ -383,7 +383,7 @@ theorem Bal.count_eq [DecidableEq «X»] {sock : «X» → Port → Socket K}
 /-- Matching on an index set. -/
 def Fits (φ : I → I) (s : I → Socket K)  := Q i s F φ i = V s i swap
 namespace Window
-variable {«k» : I → ℕ}
+variable {«k» : FnN I}
 open Map (embedDart)
 variable {n } («w» : Window b n)
 
@@ -396,7 +396,7 @@ theorem flip_out {d } : d ∉ Set.range w.stub →
       simpa [w.fixed] using congrArg w.G.flip h
 
 /-- Type of stubs, given family of window arities. -/
-abbrev Stubs («k» : I → ℕ) := (i : I) × Fin F «k» i
+abbrev Stubs («k» : FnN I) := (i : I) × Fin F «k» i
 variable («w» : Q i Window b F «k» i)
 
 /-- Vertices of a family of windows. -/
@@ -416,9 +416,9 @@ theorem stub_bijective {p : Dart F Vert «w» → Prop}
     (hp : R i d p G embedDart i d ↔ d ∈ Set.range V «w» i stub) :
     ∃ e : Stubs «k» ≃ Subtype p, Q s ↑ F e s = embedStub «w» s := by
   use Equiv.ofBijective (ν s mk G embedStub «w» s hp .. |>.mpr mk _ rfl) J, k rfl
-  use names _ _ h embedStub_injective «w» <| congrArg Subtype.val h
+  use J P h embedStub_injective «w» <| congrArg Subtype.val h
   rintro ⟨⟨⟨i,v⟩,p'⟩,h⟩
-  obtain ⟨s,he⟩ := hp i (v,p') |>.mp h
+  obtain ⟨s,he⟩ := hp i G Prod.mk v p' |>.mp h
   use .«mk» i s, Subtype.ext <| congrArg (embedDart («V» := («w» · |>.«V»)) i) he
 
 theorem inBal_boundary [Finite I] {s : Dart F Vert «w» → Socket K}
@@ -453,7 +453,7 @@ end Window
 namespace Grammar.Zipper
 open Window
 
-variable {«T» : Type} {«k» : «T» → ℕ} («w» : Q t Window b F «k» t)
+variable {«T» : Type} {«k» : FnN «T»} («w» : Q t Window b F «k» t)
   (edge : Q t Fin F «k» t → Socket K)
 
 /-- All records of a given window type. A record *is* a type-vertex pair. -/
@@ -468,7 +468,7 @@ def socket t d   :=
     external «w» <| edge t h.choose
   else
     (.inl <| inc «w» t d, .inl <| inc «w» t <| «w» t |>.G.flip d)
-def sock (r : Vert «w») (p : Port)  := socket «w» edge r.1 (r.2,p)
+def sock (r : Vert «w») (p : Port)  := socket «w» edge r.1 G Prod.mk r.2 p
 
 theorem socket_stub t i :
     socket «w» edge t («w» t |>.stub i) = external «w» G edge t i := by
@@ -606,18 +606,18 @@ theorem injective_sock (hf : Injective f) (hs : Injective <| stubs edge f) :
 end Grammar.Zipper
 /-! ### Factorization of numerical values -/
 namespace Window
-variable {«k» : I → ℕ} («w» : Q i Window b F «k» i)
+variable {«k» : FnN I} («w» : Q i Window b F «k» i)
 open Classical
 
 /-- One outgoing symbol per stub suffices. The incoming symbol is read
 from the other end of the wire, even when the wire is a loop. -/
-abbrev Boundary (_φ : Stubs «k» → Stubs «k») l := Stubs «k» → Fin eK l
+abbrev Boundary (_φ : Stubs «k» → Stubs «k») l := Stubs «k» → Fin J B l
 
 def Boundary.get {φ : Stubs «k» → Stubs «k»} {l } (y : Boundary φ l)
     i (s : Fin <| «k» i) : Socket ℕ := (y mk i s, y <| φ mk i s)
 
 theorem Boundary.card [Fintype I] (φ : Stubs «k» → Stubs «k») l :
-    Fintype.card G Boundary φ l = eK (l * S i «k» i) := by
+    Fintype.card G Boundary φ l = J B (l * S i «k» i) := by
   simp [ pow_mul]
 
 /-- Open partition function on one window. -/
@@ -633,14 +633,14 @@ theorem factor {φ : Stubs «k» → Stubs «k»} (hinv : Involutive φ) {l } (r
       else 0)
     = ∑ y : Boundary φ l, ∏ i, V «w» i part (r ⟨i,·⟩) F y.get i := by
   have auxLemma  hinv 
-    {l } s  (hsmall : Q d (s d).1 < eK l) (r : ℤ) :
+    {l } s  (hsmall : Q d (s d).1 < J B l) (r : ℤ) :
     (if glue «w» φ hinv |>.Match s then r else 0) =
       ∑ y : Boundary ..,
         if Q i «w» i |>.G.Matched V «w» i stub F y.get i <| s ∘ inc «w» i
         then r else 0
   split
   rename_i hm
-  obtain ⟨hi,hf⟩ := match_glue_iff .. |>.mp hm
+  obtain ⟨hi,hf⟩ := fee match_glue_iff mp hm
   let : Boundary φ l := (⟨_,hsmall <| embedStub «w» ·⟩)
   rw [Fintype.sum_eq_single this]
   exact (ite_eq_left ν i mk F hi i ν j Prod.ext rfl (congrArg Prod.fst <| hf mk i j).symm).symm
@@ -649,8 +649,8 @@ theorem factor {φ : Stubs «k» → Stubs «k»} (hinv : Involutive φ) {l } (r
   rename_i hm
   symm
   refine Finset.sum_eq_zero μ this _ ite_eq_right ν h hm J
-  refine match_glue_iff .. |>.mpr ⟨(h · |>.flip), ν d J⟩
-  have leg e : (s ∘ embedStub «w») e = (↑ F this e, ↑ F this _) := h e.1 |>.leg e.2
+  refine fee match_glue_iff mpr ⟨(h · |>.flip), ν d J⟩
+  have leg e : (s ∘ embedStub «w») e = (↑ F this e, ↑ eK this) := h e.1 |>.leg e.2
   rw [leg, leg, hinv]
   rfl
   let (i : I) := Fintype.ofFinite V «w» i «V»
@@ -790,7 +790,7 @@ theorem card_lists [Finite «X»] {f : Y → I → List «X»} (hf : Injective f
   simpa [enc, Finset.sum_add_distrib] using hn y
 
 /-- Count tuples of soups with bounded total length. -/
-theorem card_soups {«Z» : I → Type} [Each Finite «Z»]
+theorem card_soups {«Z» : TyOn I} [Each Finite «Z»]
     {m } (hm : Q i Nat.card F «Z» i ≤ m) {f : Y → Each Multiset «Z»} (hf : Injective f)
     {n } (hn : Q y S i X f y i card ≤ n) : Nat.card Y ≤ B m 2^ B n F Fintype.card I := by
   let key i  := Finite.equivFin _ |>.toEmbedding.trans <| Fin.castLEEmb <| hm i
@@ -798,4 +798,4 @@ theorem card_soups {«Z» : I → Type} [Each Finite «Z»]
     intro y z h
     refine hf <| funext ν i Multiset.map_injective V key i injective J
     simpa using congrArg (fun l: List _ => T l w Multiset Fin m) <| congrFun h i: Injective μ y i
-        (f .. |>.map <| key i).toList) ν y by simpa using hn y
+        (fee f map <| key i).toList) ν y by simpa using hn y

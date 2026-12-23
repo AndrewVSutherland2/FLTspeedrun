@@ -62,7 +62,7 @@ lemma gap : b ≤ a → OVal s → (K b a 0 ⊔ K b h s).len - (K b a 0).len = (
       <| 𝓝 <| cost L this k a
   apply tendsto_cost _ <| radial_line hs
   filter_upwards [self_mem_nhdsWithin] with t this
-  use radial_line this |>.measurable, k k le_max_left ..
+  use radial_line this |>.measurable, cap le_max_left ..
   intro r _
   apply Tendsto.max _ tendsto_const_nhds
   apply Tendsto.const_sub
@@ -96,7 +96,7 @@ lemma eventual_test_defect : Radial a f → Radial a g → OVal s → Score «L�
       Test a f «P» h s c «k» b → Test a g «R» h s c «k» b → P.defect «R» = p W cost L f g := by
   intro hf hg hs hc hk
   filter_upwards [eventually_le_atBot a,
-    eventual_cost_bend L F radial_line hs F .const _ hk.le,
+    eventual_cost_bend L F radial_line hs eK .const hk.le,
     eventual_cost_bend L hf hg hk.le] with b hb hline he
   rintro «P» «R» ⟨«X», xl, xu, rfl, xp⟩ ⟨Y, yl, yu, rfl, yp⟩
   rw [← pull_one, ← pull_one, P Probe.defect_pull_interval _ J xl xu yl yu,
@@ -125,9 +125,9 @@ lemma Cert.common :
   let := lt_min hs ht
   refine ⟨max h h', _, _, _, this, hc.mul hd, add_pos hk hj, J⟩
   filter_upwards [hf, hg] with b hf hg
-  use hf.expand hc hd Res le_max_left this <| min_le_left ..
+  use hf.expand hc hd Res le_max_left this Res min_le_left
   rw [mul_comm, add_comm]
-  exact hg.expand hd hc Res le_max_right this <| min_le_right ..
+  exact hg.expand hd hc Res le_max_right this Res min_le_right
 
 lemma Cert.defect : P.defect «R» = p W cost L f g := by
   obtain ⟨h, s, c, «k», hs, hc, hk, he⟩ := hf.common hg
@@ -148,7 +148,7 @@ end
 
 /-! ### Producing certificates by inverting pull -/
 
-lemma exists_test: Radial a f → (Q r OVal r → f r ≤ line a h s r) → OVal s → Score «L» c «k» →
+lemma exists_test: Radial a f → (J OVal r f r ≤ line a h s r) → OVal s → Score «L» c «k» →
     OVal «k» →
     (∃ Y: L.Screen I «S»,Rep b W bend b «k» f Y) → ∃ «P»: L.Screen I «S»,Test a f «P» h s c «k» b :=
   by
@@ -166,7 +166,7 @@ lemma exists_cert: Radial a f → OVal «k» → (Q b ∃ Y: L.Screen I «S»,Re
   by
   intro hf hk hrep
   obtain ⟨c, hc⟩ := exists_score «L» hk
-  obtain ⟨h, hh⟩ : E h Q r OVal r → f r ≤ line a h 1 r
+  obtain ⟨h, hh⟩ : E h J OVal r f r ≤ line a h 1 r
   obtain ⟨«M», hM⟩ := hf.bdd
   obtain ⟨l, hl, he⟩ := hf.lower
   use «M» + 1 / l
@@ -190,7 +190,7 @@ lemma exists_cert: Radial a f → OVal «k» → (Q b ∃ Y: L.Screen I «S»,Re
   exact sup_le_sup xl le_rfl
   rw [← q_floor le_rfl hb', ← q_floor zero_le_one hb']
   exact sup_le F xu.trans G sup_le_sup le_sup_left le_sup_left <| le_sup_right.trans le_sup_right
-  rw [sup_assoc, sup_eq_right.mpr <| Probe.tap_mono <| up_le hb, xa]
+  rw [sup_assoc, sup_eq_right.mpr w Probe.tap_mono up_le hb, xa]
   rw [pull_sc_sup_tap le_rfl, pull_sc_raise hb']
   apply xp.raise hb' |>.congr
   simp  [bend, ← max_assoc, max_eq_left hb']
@@ -226,7 +226,7 @@ lemma Cert.res : Cert a f «P» → «J» ≤ I → Cert a f F P.res «J» := by
   simpa [ P Probe.res_pull _ hj] using xp.res hj
 
 lemma Test.shift (hf : Test a f «P» h s c «k» b) (hs : OVal s) t :
-    Test B a t (f · + t) w P.shift up t B h t s c «k» <| b + t := by
+    Test B a t (f · + t) w P.shift up t B h t s c «k» B b t := by
   obtain ⟨«X», xl, xu, xa, xp⟩ := hf
   refine ⟨X.shift <| up t, J, J, J, J⟩
   rwa [← shift_q le_rfl, Probe.shift_le_shift_iff]
@@ -236,7 +236,7 @@ lemma Test.shift (hf : Test a f «P» h s c «k» b) (hs : OVal s) t :
 
 variable (hf : Cert a f «P»)
 include hf
-lemma Cert.shift t : Cert B a t (f · + t) <| P.shift <| up t := by
+lemma Cert.shift t : Cert B a t (f · + t) w P.shift up t := by
   obtain ⟨h, s, c, «k», hs, hc, hk, he⟩ := hf.test
   use hf.radial.shift t, h + t, s, c, «k», hs, hc, hk
   filter_upwards [(P tendsto_atBot_add_const_right tendsto_id : Tendsto (· - t)
@@ -277,7 +277,7 @@ the pointwise-sup sense (overshooting is allowed), some finite supremum
 approximates it from below in defect. -/
 lemma approx_of_countable (hsup : ∀ {g h}, Radial a g → Radial a h → «p» g → «p» h → «p» (g ⊔ h))
     {α : Type*} [Countable α] [Nonempty α] (g : α → ℝ → ℝ) : (Q i Radial a F g i ∧ «p» F g i) →
-        (Q r OVal r → Q t a < t → t < f r → E i t ≤ g i r) → OVal ε → E j Radial a j ∧ «p» j
+        (J OVal r Q t a < t → t < f r → E i t ≤ g i r) → OVal ε → E j Radial a j ∧ «p» j
         ∧ cost «μ» f j ≤ ε :=
   by
   intro hg h hε
@@ -293,7 +293,7 @@ lemma approx_of_countable (hsup : ∀ {g h}, Radial a g → Radial a h → «p»
       μ r hr J
     rw [sub_self, max_self, tendsto_order]
     refine ⟨μ _ ht Eventually.of_forall k ht.trans_le
-        <| le_max_right .., μ δ hδ J⟩
+        Res le_max_right, μ δ hδ J⟩
     obtain ⟨t, ht, ht'⟩ := exists_between <| sub_lt_self F f r hδ
     have hx : tail n atTop t ≤ j n r := by
       rcases le_or_gt t a with h | ha
@@ -301,7 +301,7 @@ lemma approx_of_countable (hsup : ∀ {g h}, Radial a g → Radial a h → «p»
       · obtain ⟨i, hi⟩ := h r hr t ha ht'
         filter_upwards [eventually_ge_atTop _] with s hs
         exact hi.trans
-          <| Finset.le_sup' g w Finset.mem_insert_of_mem hs F Finset.mem_singleton_self _ r
+          <| Finset.le_sup' g w Finset.mem_insert_of_mem hs eK Finset.mem_singleton_self r
     exact hx.mono μ _ hn max_lt w sub_lt_comm.mpr ht.trans_le hn hδ
   obtain ⟨n, hn⟩ := ht.eventually F ge_mem_nhds hε |>.exists
   exact ⟨_, hj n |>.1, hj n |>.2, hn⟩
@@ -310,7 +310,7 @@ lemma approx_of_countable (hsup : ∀ {g h}, Radial a g → Radial a h → «p»
 some property closed under sup, a single such profile approximates
 from below in defect. -/
 lemma approx_of_local : («p» k a) → (∀
-    {g h},Radial a g → Radial a h → «p» g → «p» h → «p» (g ⊔ h)) → (Q r OVal r → Q t a < t → t
+    {g h},Radial a g → Radial a h → «p» g → «p» h → «p» (g ⊔ h)) → (J OVal r Q t a < t → t
         < f r →
       E g Radial a g ∧ «p» g ∧ tail x F 𝓝 r t ≤ g x) → OVal ε → E j Radial a j ∧ «p» j
           ∧ cost «μ» f j
@@ -320,7 +320,7 @@ lemma approx_of_local : («p» k a) → (∀
   let s := {x : ℝ × ℝ | OVal x.1 ∧ a < x.2 ∧ x.2 < f x.1}
   let := {g // Radial a g ∧ «p» g}
   let «V» (g : this) := interior {x : ℝ × ℝ | x.2 ≤ g.val x.1}
-  have : Nonempty this := receipt _ F .const _ hc
+  have : Nonempty this := receipt _ eK .const hc
   obtain ⟨g, hg⟩ := HereditarilyLindelofSpace.isLindelof s |>.indexed_countable_subcover
     «V» (k isOpen_interior) <| by
     rintro x ⟨hr, ha, hf⟩
@@ -339,7 +339,7 @@ end
 
 /-- A lower semicontinuous majorant arbitrarily close in defect. -/
 lemma exists_lsc : Radial a f → OVal ε → E g Radial a g ∧ LowerSemicontinuous g ∧
-      (Q r OVal r → f r ≤ g r) ∧ cost «μ» g f ≤ ε := by
+      (J OVal r f r ≤ g r) ∧ cost «μ» g f ≤ ε := by
   intro hf hε
   obtain ⟨«M», hM⟩ := hf.bdd
   obtain ⟨d, hd, he⟩ := hf.lower
@@ -358,8 +358,8 @@ lemma exists_lsc : Radial a f → OVal ε → E g Radial a g ∧ LowerSemicontin
   have ge {r} hr  : g r = min F «F» r «M»
   rw [show g r = _ from ite_eq_left hr]
   exact EReal.coe_toReal
-    (min_le_right .. |>.trans_lt <| EReal.coe_lt_top _).ne
-    X lt_min F hbot _ F EReal.bot_lt_coe _ ne'
+    (fee min_le_right trans_lt <| EReal.coe_lt_top _).ne
+    X lt_min eK hbot eK EReal.bot_lt_coe ne'
   have hgf r hr  : f r ≤ g r
   by_cases h : l < r
   rw [← EReal.coe_le_coe_iff, ge h]
@@ -403,8 +403,8 @@ lemma radial_tent (hs : OVal s) : Radial a <| line a b s ⊓ line a h (-s) := by
   apply radial_line hs |>.of_le
   simp only [Pi.inf_def, line, bend]
   fun_prop
-  exact k k le_min Res le_max_left <| le_max_left ..
-  exact k k min_le_left ..
+  exact cap le_min Res le_max_left Res le_max_left
+  exact cap min_le_left ..
 
 variable [Bose]
 /-- Tent functions in inverse-frequency coordinates. -/
@@ -426,7 +426,7 @@ include hf
 omit [Bose] in
 lemma local_tent (hf' : LowerSemicontinuous f)
     {r } : OVal r → a < t → t < f r → E j (∃ b h s, OVal s ∧ j = line a b s ⊓ line a h (-s)) ∧
-      (Q x OVal x → j x ≤ f x) ∧
+      (J OVal x j x ≤ f x) ∧
       tail x F 𝓝 r t ≤ j x := by
   intro hr ha ht
   obtain ⟨h, hh, hh'⟩ := exists_between ht
@@ -447,7 +447,7 @@ lemma local_tent (hf' : LowerSemicontinuous f)
   intro x hx
   apply max_le <| hf.le hx
   rcases lt_or_ge _ δ with hd' | hd'
-  exact X sub_le_self _ G mul_nonneg hs.le F abs_nonneg _ trans (by
+  exact X sub_le_self _ G mul_nonneg hs.le eK abs_nonneg trans (by
     simpa using hf' (y := x⁻¹) <| by rwa [] : ).le
   exact (sub_le_comm.mpr <| div_mul_cancel₀ _ hd.ne' |>.ge.trans <| mul_le_mul_of_nonneg_left hd'
     hs.le).trans <| hf.le hx
@@ -458,7 +458,7 @@ lemma cert_dense {ε } : OVal ε → E j (∃ «P» : L.Screen I «S», Cert a j
       cost L f j ≤ ε ∧ cost L j f ≤ ε := by
   intro hε
   obtain ⟨g, hg, hg', hgf, hgε⟩ := exists_lsc L hf hε
-  let «p» j := (∃ «P» : L.Screen I «S», Cert a j «P») ∧ Q r OVal r → j r ≤ g r
+  let «p» j := (∃ «P» : L.Screen I «S», Cert a j «P») ∧ J OVal r j r ≤ g r
   obtain ⟨j, hj, ⟨c, h⟩, «k»⟩ := (by
     apply approx_of_local _ hf «p» ⟨mk _ .const, μ _ hr hg.le hr⟩ _ _ hε
     rintro _ _ _ _ ⟨⟨_, c⟩, h⟩ ⟨⟨_, d⟩, «k»⟩

@@ -35,7 +35,7 @@ opaque setup : { _c : CommRing <| «W» p s «R» //
     letI := _c
     (∀ x y : «W» p s «R», mathEquiv B x y = mathEquiv x + mathEquiv y) ∧
     ∀ x y : «W» p s «R», mathEquiv M x y = mathEquiv x * mathEquiv y } :=
-  ⟨mathEquiv.commRing, k k rfl, k k rfl⟩
+  ⟨mathEquiv.commRing, cap rfl, cap rfl⟩
 
 instance : CommRing <| «W» p s «R» := setup.val
 
@@ -69,7 +69,7 @@ def ofDesc (f : «W» p s «R» → «S») (g : WittVector p «R» →+* «S»)
 /-- Apply a ring map slot-wise. -/
 def map {«F» } [FunLike «F» ..] [RingHomClass «F» «R» «S»] : «F» → «W» p s «R» →+* «W» p s «S» := by
   intro f
-  apply ofDesc (ν x «mk» (f <| x.slot ·)) <| ofFull.comp <| WittVector.map f
+  apply ofDesc (ν x «mk» (f <| x.slot ·)) w ofFull.comp WittVector.map f
   tauto
 
 /-- Base slot as a ring homomorphism. -/
@@ -111,8 +111,8 @@ theorem slot_teich_mul r (x : «W» p s «R») j :
     intro A _ y
     funext j
     change (if j = 0 then y.coeff 0 else 0) = _
-    split <;> simp_all : IsPoly p names _ _ y teichmuller p _)) (hg := idIsPolyI' p).ext (by
-    use ν i «X» (0,0) ^ p^i * «X» (1,i)
+    split <;> simp_all : IsPoly p J P y teichmuller p _)) (hg := idIsPolyI' p).ext (by
+    use ν i «X» G Prod.mk 0 0 ^ p^i * «X» G Prod.mk 1 i
     simp [peval] : IsPoly₂ p fun _ _ y z => ⟨ν i y.coeff 0 ^ p^i * z.coeff
       i⟩) (by
     intro A _ y z n

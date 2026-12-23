@@ -4,7 +4,7 @@ import OAI.NumberTheory.Beal.ProbeCalculus.ReadingLaws
 
 namespace OAI.NumberTheory.Beal.ProbeCalculus.Read
 open Cone
-variable {ι «u»} {L : Series «u»} {«X» : ι → Type}
+variable {ι «u»} {L : Series «u»} {«X» : TyOn ι}
   [Each Finite «X»] [Each Nonempty «X»] {A : Each Env «X»} {t}
 theorem raise_bot : Z t → (⊥ : Read L A).raise t = tap F up t k id := by
   intro ht
@@ -20,7 +20,7 @@ theorem raise_sup («R» «S» : Read L A) : Z t → («R» ⊔ «S»).raise t =
   intro «W» x _
   rw [World.sees_raise ht, World.sees_sup, World.sees_sup, World.sees_raise ht, World.sees_raise ht]
 
-theorem raise_tap {Y : ι → Type} a (f : Q i «X» i → Y i) : Z t → (tap a f : Read L A).raise t
+theorem raise_tap {Y : TyOn ι} a (f : Q i «X» i → Y i) : Z t → (tap a f : Read L A).raise t
     = raise ⊥ t ⊔ tap B a  F up t f :=
   by
   intro ht

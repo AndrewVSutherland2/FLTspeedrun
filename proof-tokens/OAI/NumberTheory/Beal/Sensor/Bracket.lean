@@ -33,7 +33,7 @@ def baseCost h «T» b  (γ : D → Fin .. → ℝ) («μ» : Sector → Measure
 
 variable {v : FinPlace K} {κ}
 /-- Baseline, possibly unbounded through zoom. -/
-def baseline h «T»  (L : ScaledModel v κ) (b : L.I → ℝ)  :=
+def baseline h «T»  (L : ScaledModel v κ) (b : FnR L.I)  :=
   Asymptotic.mk L.u ν «k» P.baseCost h «T» F b «k» 0 ν I L.lab «k» |>.«μ» I <| L.b «k»
 
 /-- The amount subtracted from (baseline plus protocol price). Per
@@ -45,7 +45,7 @@ def correction v κ  (β : D → Fin u N → ℝ)  :=
 def bid {«F» } [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
     h δ β live 
     (e : K →+* «F») (L : ScaledModel v κ) a 
-    (b : L.I → ℝ) «T»   :=
+    (b : FnR L.I) «T»   :=
   Asymptotic.mk L.u ν i (P.rig e h «T» live <| b i).bid a V L.lab i toPriceAt
     <| PowerPrice.wt (P.score h «T» δ β) <| L.b i
 end
@@ -80,7 +80,7 @@ structure OK  where
   nominal i a : P.curve S.h «T» 0 i a |>.Valid
   port i : S.port «T» i |>.Valid
   window lower i j : Window 0 <| S.depth «T» lower i j
-  exterior i j {a} : a ≠ P.core i → Q r OVal r →
+  exterior i j {a} : a ≠ P.core i → J OVal r
     (S.curve «T» i a).«cap» r ≤ X S.port «T» i line j r
 
 def slotErr lower i j   :=

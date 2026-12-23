@@ -6,7 +6,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Cone Filter
 variable {ι «u»} {L : Series «u»} {«W» : World L}
-  {«X» Y «Z» : ι → Type} [Each Finite «X»] [Each AddCommGroup «X»]
+  {«X» Y «Z» : TyOn ι} [Each Finite «X»] [Each AddCommGroup «X»]
   [Each Finite Y] [Each AddCommGroup Y]
   [Each Finite «Z»] [Each AddCommGroup «Z»]
   {I a}
@@ -70,13 +70,13 @@ lemma cap_push : (Q i Function.Surjective <| f i) → (Q i Function.Exact
       apply funext
       simp
       funext 
-      rw [map_sub, h .. |>.mpr mk _ rfl, sub_zero]
+      rw [map_sub, fee h mpr mk _ rfl, sub_zero]
       rintro ⟨hx,b,hb,hbe⟩
       refine ⟨_, V hx.sub F hb.mono hp post_tapSeq (Function.invFun <| g ·), J⟩
       apply hb.congr
       refine Eventually.of_forall ν i funext ν ω J
       have : x .. - b .. ∈ Set.range _ :=
-        h .. |>.mp <| by rw [map_sub, sub_eq_zero]; exact congrFun G congrFun hbe.symm i ω
+        fee h mp <| by rw [map_sub, sub_eq_zero]; exact congrFun G congrFun hbe.symm i ω
       simp_all [ Function.invFun_eq] : V P.push f pull a f
           = P.transfer g F tap a),
     «cap», P len_transfer le_rfl, defect_tap_right <| P tap_le_pull _, sub_right_comm]

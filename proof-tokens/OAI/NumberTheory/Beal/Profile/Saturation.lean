@@ -11,7 +11,7 @@ variable {«B»} [Field «B»] [CharZero «B»] {«p» }
   {«L» : LocalModel «B» «p»} {I a d f} [Bose]
   {Ω : World L.series}
 omit [Bose] in
-def Low a d  (f : ℝ → ℝ)  := Q r OVal r → r * C F f r a ≤ d
+def Low a d  (f : ℝ → ℝ)  := J OVal r r * C F f r a ≤ d
 local notation "p" => (Probe.tap <| up a : L.Screen I Shape.id)
 local notation "ΣK" "P" => L.raster I Shape.id a f
 lemma has_low_congr (hf : Radial a f) {c} (hc : Score «L» c d) (he : Low a d f)
@@ -46,7 +46,7 @@ lemma raster_push_trunc_succ: Radial a f → (L.raster I G W.shape «p» u n a f
   apply Probe.push_eq_of_exact _
     (k W.trunc_surjective _) (k W.exact_final) F tap_le_raster hf
   simpa   using
-    raster_pull_unary_le   one_pos one_pos hf <| W.trunc_op ..
+    raster_pull_unary_le   one_pos one_pos hf Res W.trunc_op
   have  := p.prop.pos
   have : OVal (T «p» ℝ ^ n)⁻¹
   positivity
@@ -54,7 +54,7 @@ lemma raster_push_trunc_succ: Radial a f → (L.raster I G W.shape «p» u n a f
     change Measure.sum _ =
       Measure.sum _ + _
     simp [ Fin.sum_univ_castSucc] : L.μShape I .. =
-      L.μShape I G W.shape «p» n 1 + L.μShape I .id cap 1 («p» ^ n : ℕ)),
+      L.μShape I G W.shape «p» n 1 + L.μShape I .id J C 1 («p» ^ n : ℕ)),
     integral_add_measure G integrable_base _ hf <| integrable_base _ hf,
     Nat.cast_pow, one_div, map_add, μShape_id, μShape_id, ← one_mul _⁻¹,
     L.bose.μ_mul I 1 this, one_mul, integral_map <| by fun_prop]
@@ -63,11 +63,11 @@ lemma raster_push_trunc_succ: Radial a f → (L.raster I G W.shape «p» u n a f
 lemma has_base_lift n (hf : Radial a f) {x} : Ω.Has (L.raster I .id a f) x → E y Ω.Has
     (L.raster I G W.shape «p» u n a f) y ∧ (μ j ω W.base <| y j ω) = x :=
   by
-  intro hx
+  intro
   induction n with
   | zero =>
     exact receipt _ (World.has_pull.mp (by
-      simp_all [raster_pull_final] : Ω.Has (L.raster .. |>.pull F up a
+      simp_all [raster_pull_final] : Ω.Has (fee L.raster «pull» F up a
         k W.final) x) |>.2) rfl
   | succ n ih =>
     obtain ⟨z, hz, rfl⟩ := ih
@@ -84,7 +84,7 @@ theorem has_raster_frob (hf : Radial a f) (he : Low a (-Real.log F L.av p.val) f
   exact_mod_cast pow_pos p.prop.pos n
   obtain ⟨y, hy, rfl⟩ := has_base_lift n F hf.dilate ht hx
   have := raster_pull_unary_le («L» := «L») (I := I) one_pos
-    G pow_pos p.prop.pos n hf <| W.ghost_op ..
+    G pow_pos p.prop.pos n hf Res W.ghost_op
   simp only [Nat.cast_one, div_one] at this
   apply has_low_congr hf ⟨natCast_mem .., by rw [neg_neg, Real.exp_log L.av_p_pos]⟩ he
     (World.has_pull.mp <| hy.mono this).2
@@ -114,9 +114,9 @@ lemma Labels.sep_code :
   let := l x - l y
   have hu : L.av (L.lift i G K i x - L.lift i G K i y - this) < 1
   apply lt_of_le_of_lt _ <| L.threshold_lt i
-  apply (L.red_eq_iff (L.S i |>.sub_mem F L.lift_mem _ <| L.lift_mem _)
+  apply (L.red_eq_iff (L.S i |>.sub_mem eK L.lift_mem <| L.lift_mem _)
     <| L.S i |>.sub_mem F hi x <| hi y).mp
-  rw [L.red_sub F L.lift_mem _ <| L.lift_mem _, L.red_sub F hi x <| hi y, red_lift, red_lift]
+  rw [L.red_sub eK L.lift_mem <| L.lift_mem _, L.red_sub F hi x <| hi y, red_lift, red_lift]
   rfl
   have : L.av this = 1 := hl.sep x y hxy
   simpa only [sub_add_cancel, max_eq_right hu.le, this]
@@ -301,7 +301,7 @@ theorem bound: Labels «L» q l → (E m q = p.val ^ m) → IsBand s → OVal A 
   have hy : y ∈ L.O
   apply L.mem_O_of_lt
   rw [map_div₀, hc.av]
-  exact V div_lt_one F Real.exp_pos _ mpr <| this x
+  exact V div_lt_one eK Real.exp_pos mpr <| this x
   have : c ≠ 0
   intro h
   apply Real.exp_pos _ |>.ne
@@ -312,7 +312,7 @@ theorem bound: Labels «L» q l → (E m q = p.val ^ m) → IsBand s → OVal A 
   | zero => simp
   | succ n ih =>
     rw [pow_succ, pow_mul, ← sub_add_sub_cancel ..]
-    apply dvd_add _ <| dvd_trans ih <| sub_dvd_pow_sub_pow ..
+    apply dvd_add _ <| dvd_trans ih Res sub_dvd_pow_sub_pow
     rw [← dvd_neg, neg_sub]
     use L.red i y
     rw [code, ← L.red_pow hx, ← L.red_sub (L.S i |>.pow_mem hx _) hx,
@@ -322,7 +322,7 @@ theorem bound: Labels «L» q l → (E m q = p.val ^ m) → IsBand s → OVal A 
   obtain ⟨D, hD, hD'⟩ := (eventually_gt_atTop 0 |>.and
     <| (by
     have := tendsto_measure_iInter_atTop (by simp)
-      (k k Ici_subset_Ici.mpr)
+      (cap Ici_subset_Ici.mpr)
       mk 1 Spectrum.tail («μ» := L) _ one_pos |>.ne
     rw [(by ext; simp [exists_gt] : ⋂ x , Ici x = ∅)] at this
     simpa   using!

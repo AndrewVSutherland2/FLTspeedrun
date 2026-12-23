@@ -12,7 +12,7 @@ the two copies, and each other cell tests a two-column projection.
 noncomputable section
 namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 open  Classical
-structure RealizationLoom {α : Type} {b } (lab : α → Fin b → Bool) (wt : α → ℤ) n m where
+structure RealizationLoom {α : Type} {b } (lab : α → Fin b → Bool) (wt : FnZ α) n m where
   le : b ≤ u m
   Word : Type
   [finite : Finite Word]
@@ -37,10 +37,10 @@ abbrev «V» n m := Fin u n × Fin u m
 
 /-- Horizontal and vertical edges. -/
 def turn : Dart G «V» n m → Dart G «V» n m
-  | ((i,j),0) => Fin.cases ((0,j),0) (ν i ((i.castSucc,j),2)) i
-  | ((i,j),1) => Fin.lastCases ((i,Fin.last m),1) (ν j ((i,j.succ),3)) j
-  | ((i,j),2) => Fin.lastCases ((Fin.last n,j),2) (ν i ((i.succ,j),0)) i
-  | ((i,j),3) => Fin.cases ((i,0),3) (ν j ((i,j.castSucc),1)) j
+  | ((i,j),0) => Fin.cases (G Prod.mk 0 j,0) (ν i (G Prod.mk i.castSucc j,2)) i
+  | ((i,j),1) => Fin.lastCases ((i,Fin.last m),1) (ν j (G Prod.mk i j.succ,3)) j
+  | ((i,j),2) => Fin.lastCases ((Fin.last n,j),2) (ν i (G Prod.mk i.succ j,0)) i
+  | ((i,j),3) => Fin.cases (G Prod.mk i 0,3) (ν j (G Prod.mk i j.castSucc,1)) j
 attribute [local simp] turn
 def grid n m : Map <| «V» n m := by
   use turn
@@ -90,14 +90,14 @@ theorem disk hb : grid n m |>.Disk <| List.ofFn fun «k» : Fin b => (start hb �
   intro «u» hu
   let A i p := area <| List.ofFn ν j «u» ((i,j),p)
   have off i j {p : Port} (hp : p ≠ 0) :
-      ((i,j),p) ∉ List.ofFn ((start  hb ·,0))
+      (G Prod.mk i j,p) ∉ List.ofFn ((start  hb ·,0))
   simp [Ne.symm hp]
-  have hrow i : S j vertexArea «u» (i,j) = A .. - A ..
+  have hrow i : S j vertexArea «u» G Prod.mk i j = A .. - A ..
   obtain ⟨hs,ha⟩ := P P row_sweep
-    ν j by simpa [Fin.sum_univ_four] using hu.sum (i,j)
+    ν j by simpa [Fin.sum_univ_four] using hu.sum G Prod.mk i j
     (by
       intro j
-      simpa using hu.neg ((i,j.castSucc),1) <| P off <| by decide) <| hu.zero
+      simpa using hu.neg (G Prod.mk i j.castSucc,1) <| P off <| by decide) <| hu.zero
       ((i,Fin.last m),1) (P off <| by decide) <| by simp
   rw [hu.zero _ (P off <| by decide) <| by simp, add_zero, List.sum_append] at hs
   rw [P area_append_closed hs, area_reverse] at ha
@@ -106,13 +106,13 @@ theorem disk hb : grid n m |>.Disk <| List.ofFn fun «k» : Fin b => (start hb �
   unfold A
   rw [← area_map_neg <| List.ofFn ν j «u» ((i.castSucc,j),2), List.map_ofFn]
   exact congrArg (area ∘ List.ofFn) <| funext ν j by
-    simpa using hu.neg ((i.castSucc,j),2) <| P off <| by decide
+    simpa using hu.neg (G Prod.mk i.castSucc j,2) <| P off <| by decide
   rw [totalArea_eq, Fintype.sum_prod_type]
   simp_rw [hrow]
   rw [Finset.sum_sub_distrib, Fin.sum_univ_succ,
     Fin.sum_univ_castSucc _, (by
     unfold A
-    rw [area_prefix _ F Nat.zero_le _ μ j _ by
+    rw [area_prefix _ eK Nat.zero_le μ j _ by
       apply hu.zero _ <| P off <| by decide
       simp]
     simp : A _ 2 = 0)]
@@ -132,18 +132,18 @@ theorem terminal_iff hb (v : «V» n m) «k» :
     terminal b v = some «k» ↔ v = start hb «k» := by grind [terminal, start, Prod.ext]
 theorem panel (hb : b ≤ u m) : grid n m |>.Panel <| terminal b where
   preconn := by
-    have h i j : grid n m |>.Reach (00) (i,j)
+    have h i j : grid n m |>.Reach (00) G Prod.mk i j
     induction i using Fin.induction with
     | zero =>
       induction j using Fin.induction with
       | zero => rfl
       | succ j ih =>
         apply ih.trans
-        simpa using grid .. |>.reach_flip ((0,j.castSucc),1)
+        simpa using fee grid reach_flip (G Prod.mk 0 j.castSucc,1)
     | succ i ih =>
       apply ih.trans
-      simpa using grid .. |>.reach_flip ((i.castSucc,j),2)
-    exact μ ij iq' h .. |>.symm.trans <| h ..
+      simpa using fee grid reach_flip (G Prod.mk i.castSucc j,2)
+    exact μ ij iq' fee h symm.trans <| h ..
   each «k» := by simp [terminal_iff hb]
   stub := by
     rintro ⟨⟩ h
@@ -166,7 +166,7 @@ def label {v } (s : State L v) (p : Port)  :=
   if p = 0 ∨ p = 2 then name s.val.2 else name s.val.1
 def rule (v : «V» n m) : LocalRule := ⟨State L v,
     μ s p (label L s p, label L s p),
-    ν s if v = (0,0) then L.score s.val.2 else 1⟩
+    ν s if v = G Prod.mk 0 0 then L.score s.val.2 else 1⟩
 
 def slab : Slab b := ⟨_,
     _,
@@ -176,42 +176,42 @@ def slab : Slab b := ⟨_,
     μ _ s L.bit s.val.2⟩
 
 def run : α → Q v State L v := μ a v mk (L.row .., L.col ..) L.valid a ..
-def valid («u» : Q v State ..)  := grid .. |>.Match <| LocalRule.messages F rule L «u»
+def valid («u» : Q v State ..)  := fee grid Match <| LocalRule.messages F rule L «u»
 
 theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := by
-  have auxLemma' {«X» Y } {f : «X» → ℤ} {g : Y → ℤ} {e } (he : Function.Injective e)
+  have auxLemma' {«X» Y } {f : FnZ «X»} {g : FnZ Y} {e } (he : Function.Injective e)
     (hz : ∀ x ∉ Set.range e , f x = 0) (hv : Q y f .. = g y) : ∑ᶠ x, f x = ∑ᶠ y, g y
   rw [← funext hv, ← finsum_mem_range he]
   apply finsum_congr
   intro x
   by_cases h : x ∈ Set.range e <;> simp [h, hz]
   have auxLemma {«u» } (h : valid ..) : «u» ∈ Set.range F run L
-  let x i := («u» (i,0)).val.1
-  let y j := («u» (0,j)).val.2
+  let x i := («u» G Prod.mk i 0).val.1
+  let y j := («u» G Prod.mk 0 j).val.2
   have flat {«k»} (f : Fin _ → L.Word)
       (step : ∀ i : Fin «k», name _ = name _) i : f i = f 0 :=
     Fin.induction rfl (ν i V name.injective F step i trans) i
   have hx i j : («u» _).val.1 = x i :=
     flat (ν t («u» _).val.1) (by
       intro t
-      have := h ((i,t.castSucc),1)
+      have := h (G Prod.mk i t.castSucc,1)
       simp at this
       exact congrArg Prod.fst this) j
   have hy i j : («u» _).val.2 = y j :=
-    flat (ν t («u» (t,j)).val.2) (by
+    flat (ν t («u» G Prod.mk t j).val.2) (by
       intro t
-      have := h ((t.castSucc,j),2)
+      have := h (G Prod.mk t.castSucc j,2)
       simp at this
       exact congrArg Prod.fst this) i
   obtain ⟨a,hx',hy'⟩ := L.onto x y <| by
     intro i j
     rw [← hx .., ← hy ..]
-    exact «u» (i,j) |>.property
+    exact «u» G Prod.mk i j |>.property
   use a, funext fun (i,j) => Subtype.ext <| Prod.ext
-    (congrFun hx' i |>.trans (hx ..).symm)
-    <| congrFun hy' j |>.trans (hy ..).symm
+    (congrFun hx' i |>.trans fee hx «symm»)
+    <| congrFun hy' j |>.trans fee hy «symm»
   apply auxLemma' (names a b h L.inj <| funext ν i congrArg (·.val.1) <| congrFun h
-      (i,0)) μ «u» hu ite_eq_right ν h hu <|
+      G Prod.mk i 0) μ «u» hu ite_eq_right ν h hu <|
       auxLemma h.1
   intro a
   simp  [show slab L |>.G.Match
@@ -223,20 +223,20 @@ theorem value x : V slab L value x = ∑ᶠ a, if lab a = x then wt a else 0 := 
       cases i using Fin.lastCases <;> simp <;> rfl
       cases j using Fin.cases <;> rfl : valid L <| run L a), true_and]
   change @ite ℤ (Q v Q «k» terminal b v = some «k» → L.bit _ = x «k»)
-    F Classical.propDecidable _
-    (∏ᶠ v , if v = (0,0) then L.score _ else 1) 0 = _
+    eK Classical.propDecidable
+    (∏ᶠ v , if v = G Prod.mk 0 0 then L.score _ else 1) 0 = _
   rw [P finprod_eq_single μ _ hv ite_eq_right hv]
   simp_rw [terminal_iff L.le]
   apply if_congr _ Res L.score_col rfl
-  use ν h funext ν «k» L.bit_col .. |>.symm.trans <| h _ «k» rfl
+  use ν h funext ν «k» fee L.bit_col symm.trans <| h _ «k» rfl
   rintro rfl v «k» rfl; exact L.bit_col ..
 
-theorem small {«w» } (h : Nat.card L.Word ≤ eK «w») : slab L |>.Small M u n u m <| «w»+«w» where
+theorem small {«w» } (h : Nat.card L.Word ≤ J B «w») : slab L |>.Small M u n u m <| «w»+«w» where
   size := by
     change Nat.card Res «V» ≤ _
     simp
   small (v : «V» ..) := by
-    have hl (s : State ..) p : label .. < eK  B «w» «w»
+    have hl (s : State ..) p : label .. < J B  B «w» «w»
     unfold label
     have lt x := Finite.equivFin _ x |>.isLt.trans_le
       <| h.trans <| Nat.pow_le_pow_right (by decide) <| Nat.le_add_right «w» «w»
@@ -263,7 +263,7 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
     {lab } (hl : V word F Fin b Easy «w» c.src «k» lab)
  : Digits «w» c.src «k» wt → (Q a V wt a natAbs ≤ 1) → b ≤ u m → «k» + B 2 b*«k» ≤ u m →
         ∃ L :
-        RealizationLoom lab wt m m, Nat.card L.Word ≤ eK  B G max 4 «w» 4
+        RealizationLoom lab wt m m, Nat.card L.Word ≤ J B  B G max 4 «w» 4
   intro hw hs hb hm
   let e := c.intoFin <| show c.len ≤ u m by have := h.len_le; omega
   let f := Fin.castLEEmb hb
@@ -289,8 +289,8 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
       names a b he c.inj <| funext ν i by rw [← input, he, input],
       names a _ _ receipt a rfl rfl,
       J,
-      k k rfl,
-      k k patch_apply ..⟩, by
+      cap rfl,
+      cap patch_apply ..⟩, by
         have h : Nat.card F Signed 0 ≤ 4
         apply Nat.card_le_card_of_injective _ V Codec.signed 0 inj |>.trans
         change Nat.card (Fin 2 → Bool) ≤ 4
@@ -313,8 +313,8 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
     rintro _ (⟨i,rfl⟩|⟨b,rfl⟩)
     use e i
     rintro _ ⟨a,rfl,ha⟩
-    exact input .. |>.symm.trans <| congrArg (·.2.1) ha
-    use 0, k k rfl) _ <| by
+    exact fee input symm.trans <| congrArg (·.2.1) ha
+    use 0, cap rfl) _ <| by
     intro i
     use i
     rintro _ ⟨a,rfl,ha⟩
@@ -331,7 +331,7 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
     <| hl _ ht |>.trans <| congrArg d ha.symm |>.trans <| congrFun he a
   suffices r a = «u» from receipt a this this
   funext j
-  apply Prod.ext _ <| Prod.ext J <| Prod.ext ..
+  apply Prod.ext _ <| Prod.ext J Res Prod.ext
   change H _ j = _; exact ha ▸ congrFun trace j
   by_cases hj : j ∈ Set.range e
   obtain ⟨i,rfl⟩ := hj
@@ -341,7 +341,7 @@ theorem Codec.Fast.slab {α } {c : Codec α} {«w» «k» b } (h : c.Fast «w» 
   by_cases hj : j ∈ Set.range f
   obtain ⟨i,rfl⟩ := hj
   obtain ⟨t,ht,hout⟩ := agrees _ <| .inr i
-  exact ht ▸ (patch_apply ..).trans
+  exact ht ▸ fee patch_apply «trans»
     F hout.symm.trans (patch_apply (c := word _) ..).symm
   obtain ⟨t,ht,_⟩ := huv j j
   exact ht ▸ (patch_outside (c := word _) f _ hj).trans

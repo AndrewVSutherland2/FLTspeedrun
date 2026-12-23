@@ -4,7 +4,7 @@ import OAI.NumberTheory.ExtendedRiemannHypothesis.Price.View.Defs
 
 open OAI.NumberTheory.Beal.Cone OAI.NumberTheory.ExtendedRiemannHypothesis
 namespace OAI.NumberTheory.Beal.PowerPrice
-@[ext] structure Rig (A «X» : Type) [Field A] {«S» : Type} (ι : «S» → Type) where
+@[ext] structure Rig (A «X» : Type) [Field A] {«S» : Type} (ι : TyOn «S») where
   env : Env «X»
   tap : View Plane «X»
   top : «S» → ℝ
@@ -13,14 +13,14 @@ namespace OAI.NumberTheory.Beal.PowerPrice
   integral : ∀ s i x, IsIntegral ℤ <| coeff s i x
 
 namespace Rig
-variable {A «X» «S»} [Field A] {ι : «S» → Type} («R» : Rig A «X» ι)
-lemma separates : R.tap.Separates := names _ _ h R.tap_zero <| h 0
+variable {A «X» «S»} [Field A] {ι : TyOn «S»} («R» : Rig A «X» ι)
+lemma separates : R.tap.Separates := J P h R.tap_zero <| h 0
 def Typed (I : «S» → Sector)  := R s i R.env.Typed F I s <| R.coeff s i
 def scale g   :=
   { «R» with
     tap := R.tap.map (g • ·)
     top := (g * R.top ·)
-    tap_zero := names _ _ h R.tap_zero <| h 0 <| smul_zero g }
+    tap_zero := J P h R.tap_zero <| h 0 <| smul_zero g }
 
 variable [Each Fintype ι] {«B»  : Type} [CommRing «B»] 
 /-- The input to the power leg of sensor `s`, evaluated in a field (or

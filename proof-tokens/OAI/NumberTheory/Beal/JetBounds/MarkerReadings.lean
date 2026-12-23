@@ -21,7 +21,7 @@ theorem sub : L.Feeds «W» c s t x → L.Feeds «W» c s t y → L.Feeds «W» 
     simpa   using hy.smul <| -1
 
 variable {α} {z : α → W.Val (k 𝓞 K)} {d}
-theorem sum (h : Local i d L.Feeds «W» c s t <| z i) : L.Feeds «W» c s t <| fee i  d z i := by
+theorem sum (h : Local i d L.Feeds «W» c s t <| z i) : L.Feeds «W» c s t <| J S i  d z i := by
   classical
   induction d using Finset.induction_on with
   | empty => simp
@@ -31,7 +31,7 @@ theorem sum (h : Local i d L.Feeds «W» c s t <| z i) : L.Feeds «W» c s t <| 
       simp [hj]
 
 theorem pointwise_sum (h : Local i d L.Feeds «W» c s t <| z i) :
-    L.Feeds «W» c s t μ j «w» fee i  d z i j «w» := by simpa  [← Finset.sum_apply] using sum h
+    L.Feeds «W» c s t μ j «w» J S i  d z i j «w» := by simpa  [← Finset.sum_apply] using sum h
 theorem basal : L.Feeds «W» c s t x → W.Typed c.I x ∧ W.At 0 x := by
   intro hx
   induction hx with
@@ -69,7 +69,7 @@ theorem feeds_out {q A } («P» : Packet ..)
   apply ScaledModel.Feeds.pointwise_sum
   intro l' _
   simp_rw [mul_mul_mul_comm ..]
-  exact hy .. |>.smul _
+  exact fee hy smul _
   unfold out Stage.gate
   apply ScaledModel.Feeds.pointwise_sum
   intro j _
@@ -77,5 +77,5 @@ theorem feeds_out {q A } («P» : Packet ..)
   intro l _
   split_ifs
   exact hz ..
-  exact hz .. |>.smul P.stage.δ
+  exact fee hz smul P.stage.δ
   exact ScaledModel.Feeds.zero

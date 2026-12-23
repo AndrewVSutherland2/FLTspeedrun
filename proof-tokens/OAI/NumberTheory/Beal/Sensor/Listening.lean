@@ -15,7 +15,7 @@ listening through a different profile on the input (and conversely).
 namespace OAI.NumberTheory.Beal.ProbeCalculus
 open Cone 
 variable {ι «u»} {L : Series «u»}
-  {«X» Y : ι → Type} {I} {A : Each Env «X»}
+  {«X» Y : TyOn ι} {I} {A : Each Env «X»}
 
 section
 variable [Each Finite Y] [Each AddCommGroup Y]
@@ -43,12 +43,12 @@ end
 variable [Each Finite «X»] [Each Nonempty «X»] {t}
 theorem Read.cost_tap_drift [Costs] : Z t → (tap F up t k id : Read L A).cost =
       Asymptotic.mk «u» ν i A i |>.drift <| up t := by
-  intro ht
-  rw [← zero_add <| P Asymptotic.mk, ← cost_bot  (A := A), ← (by
+  intro
+  rw [← zero_add P Asymptotic.mk, ← cost_bot  (A := A), ← (by
     refine le_bot_iff.mp <| le_iff.mpr names «W» x hx J
     exact W.sees_tap.mpr ⟨hx.assigns,hx.assigns.zero.cool <| by simp_all⟩: (tap
         (-up t) k id: Read L A) = ⊥),
-    realizes_tap .. |>.cost, realizes_tap .. |>.cost, ← Asymptotic.mk_add]
+    fee realizes_tap cost, fee realizes_tap cost, ← Asymptotic.mk_add]
   simp [← Costs.cost_shift _ <| Body.sep_tap _ |>.add_right _, add_comm]
 end OAI.NumberTheory.Beal.ProbeCalculus
 
@@ -68,10 +68,11 @@ theorem has_auto_apart : W.Typed I x → W.At F up a x → I ≤ c.I → c.J.Apa
   rw [ScaledModel.view, P Probe.res_focus_apart c.le hi ha]
   apply World.has_tap.mpr <;> simp_all
 
-theorem has_full_iff [L.WindowLaws] {p : Finset Sector} (hp : I.Partition p)
-    (hne : Nonempty ↥p) (hf : Radial a f) :
-    W.Has (L.win I .id a f) x ↔
-    ∀ «J» : p, W.Has (L.view ⟨I,«J»,hp.le J.property⟩ .id a f) x := by
+theorem has_full_iff [L.WindowLaws] {p : Finset Sector} (hp : I.Partition p) :
+    Nonempty ↥p → Radial a f →
+    (W.Has (L.win I .id a f) x ↔
+    ∀ «J» : p, W.Has (L.view ⟨I,«J»,hp.le J.property⟩ .id a f) x) := by
+  intro hne hf
   refine ⟨μ h «J» h.mono <| L.view_le_win hf, ν h J⟩
   let «P» («J» : p) : Probe L.series I L.R := L.view ⟨I,«J»,hp.le J.property⟩ .id a f
   have hu : W.Has G Finset.univ.sup' Finset.univ_nonempty «P» x := World.has_sup'.mpr μ «J» _ h «J»
@@ -83,10 +84,11 @@ theorem has_full_iff [L.WindowLaws] {p : Finset Sector} (hp : I.Partition p)
 variable [L.WindowLaws] {«u» d}
 /-- Assuming the floor, listening on the input is equivalent to hearing
 on the output. -/
-theorem has_mul_iff (hf : Radial 0 f)
-    (ha : Z a) (hu : L.Val «u» d) (hx : W.Typed c.I x) (ht : W.At F up a x) :
-    W.Has (L.view c .id 0 f) (μ «k» «w» «u» «k» * x «k» «w») ↔
-      (W.shift <| -up a).Has (L.view c .id 0 <| listen a d f) x := by
+theorem has_mul_iff : Radial 0 f →
+    Z a → L.Val «u» d → W.Typed c.I x → W.At F up a x →
+    (W.Has (L.view c .id 0 f) (μ «k» «w» «u» «k» * x «k» «w») ↔
+      (W.shift <| -up a).Has (L.view c .id 0 <| listen a d f) x) := by
+  intro hf ha hu hx ht
   have : W.At F up 0 x
   apply ht.cool
   simp_all
@@ -100,11 +102,11 @@ theorem has_mul_iff (hf : Radial 0 f)
 
 /-- Automatic listening when no positive depths are requested. -/
 theorem has_mul_auto: Radial 0 f → Z a → L.Val «u» d → W.Typed c.I x → W.At F up a x →
-    (Q r OVal r → listen a d f r = 0) → W.Has (L.view c .id 0 f) μ «k» «w» «u» «k» * x «k» «w» :=
+    (J OVal r listen a d f r = 0) → W.Has (L.view c .id 0 f) μ «k» «w» «u» «k» * x «k» «w» :=
   by
   intro hf ha hu hx ht h
   rw [has_mul_iff hf ha hu hx ht,
-    L.view_congr W radial_listen ha hu.nonneg hf F .const _ h,
+    L.view_congr W radial_listen ha hu.nonneg hf eK .const h,
     L.view_const, World.has_tap, World.shift_typed, World.shift_at,
     sub_neg_eq_add, up_zero, zero_add]
   grind

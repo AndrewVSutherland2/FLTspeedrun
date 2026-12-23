@@ -28,7 +28,7 @@ lemma sum_val_add_one : S j u T F k.val j ℝ = d + n := by
 lemma sum_more («F» : WeakComposition .. → ℝ) :
     ∑ «k» : WeakComposition n d, S j u F k.val j * «F» G more j «k»
     = u d * S «k» «F» «k» := by
-  have auxLemma j («k» : WeakComposition n <| u d) (h : k.val j ≠ 0) :
+  have auxLemma j («k» : WeakComposition n u d) (h : k.val j ≠ 0) :
     «k» ∈ Set.range F more j
   obtain ⟨f, hf⟩ := exists_add_of_le (by
     intro
@@ -50,9 +50,9 @@ lemma sum_more («F» : WeakComposition .. → ℝ) :
   simp only [h, sum_comm, ← sum_mul, sum_val, mul_sum, Nat.cast_add, Nat.cast_one]
 
 variable (d i)
-lemma expect_step («F» «G» : ℕ → ℝ)
+lemma expect_step («F» «G» : FnR ℕ)
     (h : ∀ «k» : ℕ, u «k» * («F» u «k» - «F» «k») = «G» «k») :
-    𝔼 «k» : WeakComposition n <| u d, «F» F k.val i =
+    𝔼 «k» : WeakComposition n u d, «F» F k.val i =
       𝔼 «k» : WeakComposition n d, «F» F k.val i +
         (𝔼 «k» : WeakComposition n d, «G» F k.val i) / B d n := by
   have auxLemma [NeZero n] («F» : WeakComposition .. → ℝ) :
@@ -75,7 +75,7 @@ lemma expect_step («F» «G» : ℕ → ℝ)
   intro j _ hji
   simp [more, hji]
 
-lemma expect_zero i («F» : ℕ → ℝ) : 𝔼 «k» : WeakComposition n 0, «F» F k.val i = «F» 0 := by
+lemma expect_zero i («F» : FnR ℕ) : 𝔼 «k» : WeakComposition n 0, «F» F k.val i = «F» 0 := by
   have : NeZero n := .«mk» i.pos.ne'
   have z («k»: WeakComposition ..):= Nat.eq_zero_of_le_zero <| X single_le_sum
       (by omega) F mem_univ i trans_eq k.property
@@ -96,7 +96,7 @@ lemma expect_val : 𝔼 «k» : WeakComposition n d, T F k.val i ℝ = d / n := 
 
 /-- The second moment is at most `μ + 2 μ²`, where `μ = d / n`. -/
 lemma expect_sq_le :
-    𝔼 «k» : WeakComposition n d, T F k.val i ℝ ^2 ≤ d / n + 2 * cap d n^2 := by
+    𝔼 «k» : WeakComposition n d, T F k.val i ℝ ^2 ≤ d / n + 2 * J C d n^2 := by
   have auxLemma  :
     𝔼 «k» : WeakComposition n d, T F k.val i ℝ ^2 = d / n + 2*d*C d 1/M n u n
   have : OVal n := Nat.cast_pos.mpr i.pos
@@ -121,7 +121,7 @@ def «fee» (x : ℕ) : ℝ := u x * harmonic x - x
 /-- Bound the expectation of `k log k` for one part of a uniform weak composition. -/
 lemma expect_mul_log_le :
     𝔼 «k» : WeakComposition n d, k.val i * log F k.val i ≤
-      d / n * C u F log u cap d n eulerMascheroniConstant := by
+      d / n * C u F log u J C d n eulerMascheroniConstant := by
   calc
     _ ≤ 𝔼 «k» : WeakComposition .., (k.val i * harmonic F k.val i -
         k.val i * eulerMascheroniConstant) := by
@@ -138,7 +138,7 @@ lemma expect_mul_log_le :
       exact sub_le_sub_right (by
         have auxLemma d i :
           𝔼 «k» : WeakComposition n d, «fee» F k.val i =
-            u cap d n * (harmonic B d n - harmonic n)
+            u J C d n * (harmonic B d n - harmonic n)
         have hn : OVal n := Nat.cast_pos.mpr i.pos
         have : NeZero n := .«mk» i.pos.ne'
         induction d with
@@ -184,4 +184,4 @@ lemma expect_mul_log_le :
             d i.pos, ite_eq_right i.pos.ne'] at this
           push_cast at this
           rw [div_add_one hn.ne', log_div (by positivity) hn.ne']
-          linear_combination this : harmonic B d n - harmonic n ≤ log u cap d n)) _
+          linear_combination this : harmonic B d n - harmonic n ≤ log u J C d n)) _

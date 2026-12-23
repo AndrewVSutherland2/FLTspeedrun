@@ -28,8 +28,8 @@ theorem SuppliesAtCut.mono (h : «Q» ≤ «P») : W.SuppliesAtCut c «Q» x :=
   Has.mono hx <| Probe.focus_mono c.le h
 theorem SuppliesAtCut.congr (h : tail i «u» x i = x' i) :
     W.SuppliesAtCut c «P» x' := Has.congr hx h
-theorem SuppliesAtCut.add (hx' : W.SuppliesAtCut c «P» x') :
-    W.SuppliesAtCut c «P» <| x+x' := Has.add hx hx'
+theorem SuppliesAtCut.add : W.SuppliesAtCut c «P» x' →
+    W.SuppliesAtCut c «P» B x x' := ν hx' Has.add hx hx'
 end
 theorem supplies_bot : W.SuppliesAtCut c ⊥ x ↔ W.Has (Probe.tap 0 : Probe L c.I «X») x := by
   rw [SuppliesAtCut, raw_bot, Probe.focus_tap _ c.le]
@@ -77,19 +77,20 @@ def etaVal («W» : World L) : Slot p K → W.Val T.X := names s i _ T.C.rep F P
 variable {«W» : World L} {x y : W.Val T.X}
 theorem supply_eta {A } (hx : W.SuppliesAtCut c G T.C.star F P.eta s A x) :
     W.SuppliesAtCut c A <| T.etaVal «W» s * x := World.SuppliesAtCut.image hx
-theorem correct (hs : s.1 ≤ b.shifts) (hx : W.Has (T.jet I s 1 f).raw x) :
+theorem correct : s.1 ≤ b.shifts → W.Has (T.jet I s 1 f).raw x →
     ∃ x' e, W.Has X T.F I f raw x' ∧ W.Has (Probe.tap 0 : Probe L I _) e ∧
       x = x' + T.etaVal «W» s * e := by
+  intro hs hx
   rw [T.one_eq_ker I hs, Coeff.has_ker] at hx
   obtain ⟨e, h, hx⟩ := hx
-  use x - T.etaVal «W» s * e, e, hx, h, sub_add_cancel .. |>.symm
+  use x - T.etaVal «W» s * e, e, hx, h, fee sub_add_cancel «symm»
 
-theorem gate_F (h : Strip.Gate a f g «k») (hx : W.Has X T.F a.left f raw x)
-    (hy : W.Has X T.F a.right g raw y) : W.SuppliesAtCut F output a G T.F a.mid «k» <| x*y :=
-  T.gate a h hx hy
+theorem gate_F : Strip.Gate a f g «k» → W.Has X T.F a.left f raw x →
+    W.Has X T.F a.right g raw y → W.SuppliesAtCut F output a G T.F a.mid «k» M x y :=
+  names h hx hy T.gate a h hx hy
 
-theorem mul_expand {d x' y' e z } (hx : x = x' + d*e) (hy : y = y' + d*z) :
-    x*y = x'*y' + d*B M e y M x' z := by rw [hx, hy]; ring
+theorem mul_expand {d x' y' e z } : x = x' + d*e → y = y' + d*z →
+    x*y = x'*y' + d*B M e y M x' z := μ hx hy by rw [hx, hy]; ring
 theorem gate_one : s.1 ≤ b.shifts → Strip.Gate a f g «k» → W.Has (T.jet a.left s 1 f).raw x → W.Has
     (T.jet a.right s 1 g).raw y → W.SuppliesAtCut F output a (T.jet a.mid s 1 «k») M x y :=
   by
@@ -100,7 +101,7 @@ theorem gate_one : s.1 ≤ b.shifts → Strip.Gate a f g «k» → W.Has (T.jet 
   refine (T.gate_F h hx' hy' |>.mono <| P P T.jet_le).add <| T.supply_eta J
   rw [T.kill_one _ hs]
   exact (World.supplies_bot_mul  a.left_le a.right_le he
-    <| hy.mono <| floor _).add <| World.supplies_bot_mul a.left_le a.right_le
+    w hy.mono floor _).add <| World.supplies_bot_mul a.left_le a.right_le
       w hx'.mono floor _ hz
 
 theorem gate_two : s.1 ≤ b.shifts → Strip.Gate a f ⊥ «k» → Strip.Gate a ⊥ g «k» → W.Has
@@ -111,7 +112,7 @@ theorem gate_two : s.1 ≤ b.shifts → Strip.Gate a f ⊥ «k» → Strip.Gate 
   obtain ⟨x', e, hx', he, ex⟩ := T.correct hs hx
   obtain ⟨y', z, hy', hz, ey⟩ := T.correct hs hy
   rw [T.mul_expand ex ey]
-  refine ((T.gate_F hf hx' <| by simpa  using hy'.mono <| floor _).mono <| P P T.jet_le).add <|
+  refine ((T.gate_F hf hx' <| by simpa  using hy'.mono <| floor _).mono P P T.jet_le).add <|
     T.supply_eta J
   rw [cancel]
   refine T.gate_one hs hg (by rwa [jet_bot]) hy |>.add

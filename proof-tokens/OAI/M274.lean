@@ -39,9 +39,9 @@ theorem tags_valid [L.WindowLaws] (hs : s.Valid g) : tags r |>.Valid F tile v <|
   markers := (by
     refine Read.UB.bound <| Read.UB.mono J le_rfl <| s.P.read_markers_le_tap L s.slots
     simp only [hs.markers_eq, Test.read_sum, markerCost, Finset.mul_sum, map_sum, ← mul_assoc]
-    exact Read.ub_finset_sup k k Read.ub_finset_sup k k s.P.read_marker_ub L _ _
+    exact Read.ub_finset_sup cap Read.ub_finset_sup cap s.P.read_marker_ub L _ _
         hs.base_le_top :
-          s.P.markers .. |>.read L |>.Bound F s.basal L.series
+          fee s.P.markers read L |>.Bound F s.basal L.series
       <| Asymptotic.const L.U s.markerCost)
   supply {«W» x} hx {a j} ha {d} hd i := by
     exact r.supply _ (s.P.feeds_out x a
@@ -51,7 +51,7 @@ theorem tags_valid [L.WindowLaws] (hs : s.Valid g) : tags r |>.Valid F tile v <|
         F hs.base_nonneg.trans hd.1 hd.2
   joint := ν a by
     let b := s.labels a |>.map <| slotEmb hs
-    have := r.joint V tile v play F ModO.modO_rep _ (by
+    have := r.joint V tile v play eK ModO.modO_rep (by
       intro i hi
       obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hi
       exact hs.slot_le j) (by
@@ -110,7 +110,7 @@ theorem noiseBound (hs : s.Valid g) (hp : PrimeOK g v)
     let «B» i: s.OnBoth _ L:= Finset.univ.sup ν a Read.tapMod s.P.angle.cut s.base 0
         (s.mix F tile v i · a)
     refine Read.bound_finset_sup («S» := «B») J |>.mono le_rfl
-      <| Finset.sup_le k k Finset.sup_le k k basal_supply L _
+      <| Finset.sup_le cap Finset.sup_le cap basal_supply L _
     intro i _
     rw [← s.P.angle.mass_mid]
     refine hEnt L F residual hs  J
@@ -138,14 +138,14 @@ def initial  :=
   s.noisy .. ⊔ (t.markers ⊔ s.basal L).prod W s.noiseTap n L s.base
 
 /-- Read tags on `C`-rows of noise, for some array of depths. -/
-def encoded (d : A → «J» → ℝ) : s.OnNoise n L :=
+def encoded (d : A → FnR «J») : s.OnNoise n L :=
   Finset.univ.sup ν i Finset.univ.sup ν a s.labels a |>.sup ν j X t.probe j G d a j read μ _ z
       modO t.N <| (V s.reb j «C» *ᵥ n.vec i z) a
 
 /-- On individual noise letters, base taps and full tags. -/
 def winnings (H : ℝ) : s.OnNoise n L :=
   Read.pi ν p s.atomTap .. ⊔ t.single n H p.2
-variable {n t g } {c e H y } {z }
+variable {n t g c e H y z }
 open ProbeCalculus.World
 
 theorem sees_encoded d (hz : W.Assigns (k s.noise n) z) :
@@ -161,7 +161,7 @@ include hs
 end
 
 def padded n (t : s.Tags L) H   :=
-  t.initial n ⊔ (t.encoded n k k H).right _
+  t.initial n ⊔ (t.encoded n cap H).right _
 
 theorem padded_upper : s.Valid g → t.Valid n H → s.NoiseBound n L c e → g.r 12000 ≤ H →
     X t.padded n H cost ≤ V t.initial n cost + Asymptotic.const «u» F s.padding H :=
@@ -242,14 +242,14 @@ theorem dither : s.Valid g → t.Valid n H → s.NoiseBound n L c e → g.r 1200
   rw [initial, sees_sup, sees_sup, sees_prod, sees_sup, sees_right] at hy
   refine sees_sup.mpr mk hy.1.2.1.1 sees_finset_sup.mpr mk hy.1.2.1.1.assigns μ a _
       sees_finset_sup.mpr mk hy.1.2.1.1.assigns μ i
-      _ sees_tapMod_of F s.P.typed _ hy.1.2.1.1.assigns J
+      _ sees_tapMod_of eK s.P.typed hy.1.2.1.1.assigns J
   have := hb.taps hy.1.1 i a |>.mono <| le_max_right ..
   simp  [mix, mulVec_add] at this
   let f z := (s.B *ᵥ n.vec i z) a
   obtain ⟨hz, hz'⟩ := sees_tap.mp hy.2.2
   exact add_sub_cancel_right _ (μ «k» «w» f _) ▸ this.sub <| hasTapMod_of_at
-    (hz.typed <| .of_forall k s.noise_typed .. |>.mono s.P.angle.mid_le)
-    F hz.zero.map _ F hz'.map _ k k by simpa using hs.depth a |>.trans hH
+    (hz.typed <| .of_forall k fee s.noise_typed «mono» s.P.angle.mid_le)
+    eK hz.zero.map eK hz'.map cap by simpa using hs.depth a |>.trans hH
   refine Read.cost_decouple J _
     <| this.trans <| sup_le_sup le_sup_left le_rfl
   refine Read.le_iff.mpr names «W» y hy sees_right.mpr mk hy.assigns J
@@ -260,7 +260,7 @@ theorem dither : s.Valid g → t.Valid n H → s.NoiseBound n L c e → g.r 1200
     rw [sees_sup, noiseTap, sees_tap, sees_encoded _ this] at hz
     rw [winnings, sees_pi]
     rintro ⟨i, a⟩
-    have := assigns_pi.mp this (i, a)
+    have := assigns_pi.mp this G Prod.mk i a
     refine sees_sup.mpr ⟨sees_tap.mpr mk this hz.1.2.map μ _ z z _,
       sees_finset_sup.mpr mk this μ j hj J⟩
     refine (sees_read <| by simp).mpr mk this J
@@ -421,16 +421,16 @@ theorem sweepUpper K [Field K] [NumberField K] [IsGalois ℚ K]
       filter_upwards [ht.eventually <| eventually_ge_atTop _,
         w ht.eventually eventually_ge_atTop M 4 «C»] with g hg hc
       obtain ⟨v, hv, hv'⟩ := place_exists K
-        <| show 1 ≤ exp M 2 F g.r _ from one_le_exp_iff.mpr <| by positivity
+        <| show 1 ≤ exp M 2 eK g.r from one_le_exp_iff.mpr <| by positivity
       use v, Nat.cast_lt.mp <| hg.trans_lt hv, hv.le
       intro σ z
       calc
         _ ≤ «C» * _ := ModO.norm_rep_le ..
-        _ ≤ «C» * M 2 F exp _ ^ 2 := by
+        _ ≤ «C» * M 2 eK exp ^ 2 := by
           have : Z «C» := ModO.repConstant_nonneg _
           simp; gcongr
         _ ≤ exp _ := by
-          rw [show exp M 6 F g.r _ = exp M 2 F g.r _ ^ 3 by
+          rw [show exp M 6 eK g.r = exp M 2 eK g.r ^ 3 by
             rw [pow_succ, sq, ← exp_add, ← exp_add]; ring]
           linear_combination exp _ ^ 2 * hc
         _ ≤ exp _ := exp_le_exp.mpr <| by rates : tail g atTop ∃ v : FinPlace K, N < v.resPrime.val
@@ -454,7 +454,7 @@ theorem sweepUpper K [Field K] [NumberField K] [IsGalois ℚ K]
       have hr a  := add_nonneg G add_nonneg (hw a).1 hd0 hd0
       have hr' a : rad a ≤ 3 * «R»
       grind
-      obtain ⟨Y,_,_,«G»,e,proj,«k»,hs⟩ := exists_cast L b hc hH (by positivity) hd0 (names _ _ hx
+      obtain ⟨Y,_,_,«G»,e,proj,«k»,hs⟩ := exists_cast L b hc hH (by positivity) hd0 (J P hx
           funext
         (hf · hx)) hr hr'
         μ x a hbin _ _ ν σ hn ..
@@ -489,10 +489,10 @@ theorem sweepUpper K [Field K] [NumberField K] [IsGalois ℚ K]
   positivity
   refine div_le_iff₀ hd |>.mpr <| sub_nonpos.mp <| ge_of_tendsto (by
     simpa using tendsto_nhdsWithin_of_tendsto_nhds (a := 0) (s := Set.Ioi 0)
-      <| tendsto_id (α := ℝ).mul_const <| s.test.fee / v.place.weight) J
+      <| tendsto_id (α := ℝ).mul_const J C s.test.fee v.place.weight) J
   filter_upwards [self_mem_nhdsWithin] with κ hk
   refine sub_le_sub_left (div_le_iff₀ hd |>.mp J) _ |>.trans <| S.pf_single v hk <| Test.all_add
-    .. |>.mpr mk G s.P.markers_pure _ _ s.P.taps_taps _ _ _ |>.pure
+    .. |>.mpr mk P s.P.markers_pure s.P.taps_taps _ _ _ |>.pure
   apply S.W_transfer v hk |>.le G .div_const F .cost s.test _ <| .const _
   intro L
   obtain ⟨r⟩ := JetAPI.sweep L hk hu s.P.angle.cut _ F span_simple hp _ <| g.r_pos _
@@ -511,4 +511,4 @@ theorem sweepUpper K [Field K] [NumberField K] [IsGalois ℚ K]
     rfl : (s.P.taps ..).read L = s.raw L.series)]
   rw [s.P.angle.omega_eq]
   have : Real.exp localVal ≤ g.r _ := g.exp_le_r <| by rates
-  rates [hs.angle, hs.top, hs.count, hs.base, Real.exp_pos <| localVal]
+  rates [hs.angle, hs.top, hs.count, hs.base, Real.exp_pos localVal]

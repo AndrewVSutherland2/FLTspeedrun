@@ -49,7 +49,7 @@ lemma Val.mul : Z.Val x d → Z.Val y e → Z.Val (ν j x j * y j) B d e := by
   rw [map_mul, Real.log_mul (Z.lab i |>.av.pos ha.2).ne' (Z.lab i |>.av.pos hb.2).ne',
     neg_add, mul_add]
 
-lemma Val.pow (hx : Z.Val x d) (n : ℕ) : Z.Val (x · ^ n) <| n * d := by
+lemma Val.pow (hx : Z.Val x d) (n : ℕ) : Z.Val (x · ^ n) M n d := by
   induction n with
   | zero => simpa using Z.val_glob one_ne_zero
   | succ n ih => simpa [pow_succ, add_mul] using ih.mul hx

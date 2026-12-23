@@ -19,7 +19,7 @@ product over modes gives the sum of Boltzmann weights over finite states.
 open Finset Filter Real
   Topology
 /-- Energy of a state with occupied modes `s`. -/
-def fermionEnergy (s : Finset ℕ)  := fee i  s T u M 2 i ℝ
+def fermionEnergy (s : Finset ℕ)  := J S i  s T u M 2 i ℝ
 variable (H : ℝ)
 /-- All the states of energy at most the real threshold `H`. -/
 def fermionStates : Finset <| Finset ℕ := Fermion.states ⌊H⌋
@@ -32,8 +32,8 @@ theorem Fermion.states_eq_fermionStates «B» : states «B» = fermionStates «B
 
 /-- The cumulative state count `D(H)` of the crossing construction. -/
 def fermionCount := fermionStates H |>.card
-theorem fermionCount_pos {H } (hH : Z H) : OVal fermionCount H :=
-  Finset.card_pos.mpr ⟨∅, mem_fermionStates.mpr <| by simpa  ⟩
+theorem fermionCount_pos {H } : Z H → OVal fermionCount H :=
+  ν hH Finset.card_pos.mpr ⟨∅, mem_fermionStates.mpr <| by simpa  ⟩
 
 /-! ## Interleaving independent states
 
@@ -69,7 +69,7 @@ theorem count_pow_le {H «T»} {«k»: ℕ}: T «k» ℝ ^2 * H ≤ «T» → fe
   refine sum_congr rfl μ j _ sum_congr rfl μ a _ J
   simp [stride]
   linarith
-  intro h
+  intro
   have fits (x : Fin «k» → ↥ F fermionStates H) :
       E b weave b _ ∈ fermionStates «T»
   have e := auxLemma (x · |>.val)
@@ -112,7 +112,7 @@ theorem rates_bdd : BddAbove rates := by
     let := ⌊x^2⌋.toNat
     have hp : OVal (fermionCount <| x^2 : ℝ)
     exact_mod_cast fermionCount_pos <| sq_nonneg x
-    have := log_le_log G mul_pos hp F exp_pos _ (by
+    have := log_le_log G mul_pos hp eK exp_pos (by
       calc
         _ = ∑ _ ∈ fermionStates <| x^2, exp (-x) := by simp [fermionCount]
         _ ≤ ∑ s ∈ fermionStates _, ∏ i ∈ s, f i := by
@@ -125,12 +125,12 @@ theorem rates_bdd : BddAbove rates := by
           unfold «u»; field_simp
         _ ≤ ∑ s ∈ V range this powerset, ∏ i ∈ s, f i :=
           sum_le_sum_of_subset_of_nonneg Res filter_subset
-            k k k prod_nonneg k k exp_pos _ |>.le
+            cap k prod_nonneg cap exp_pos _ |>.le
         _ = ∏ i ∈ range this, u F f i := V prod_add_one _ symm
         _ ≤ exp _ := by
           rw [exp_sum]
-          exact prod_le_prod₀ (k k add_nonneg V exp_pos _ le zero_le_one)
-            k k add_one_le_exp _
+          exact prod_le_prod₀ (cap add_nonneg V exp_pos _ le zero_le_one)
+            cap add_one_le_exp _
         _ ≤ _ := exp_le_exp.mpr <| bound this : fermionCount _ * exp (-x) ≤ exp x)
     rw [log_mul hp.ne' V exp_pos _ ne', log_exp, log_exp] at this
     apply div_le_iff₀ hx |>.mpr
@@ -144,7 +144,7 @@ Removing the empty state changes the logarithm of a count of at least two by
 at most one bit. The logarithm of the cubic overhead in a quadratic energy
 cutoff is sublinear in the scaling parameter.
 -/
-variable {H : ℕ → ℕ}
+variable {H : FnN ℕ}
 /-- Removing the empty state preserves the positive exponential growth rate. -/
 theorem tendsto_label_log_of_states {t } (ht : OVal t)
     (h : Tendsto (ν n logb 2 V states F H n card / n) atTop <| 𝓝 t) :
@@ -214,7 +214,7 @@ theorem tendsto_natCast_sq : Tendsto (fun n : ℕ ↦ T n ℝ ^ 2) atTop atTop :
 
 /-- A positive quadratic energy rate determines the normalized logarithmic
 state count, including for signed integer cutoffs which are eventually positive. -/
-theorem tendsto_states_log {«B» : ℕ → ℤ} {«w» } (hw : OVal «w»)
+theorem tendsto_states_log {«B» : FnZ ℕ} {«w» } (hw : OVal «w»)
     (hB : Tendsto (ν n «B» n / T n ℝ ^2) atTop
       <| 𝓝 <| «w» / countCoefficient ^ 2) :
     Tendsto (ν n logb 2 V states F «B» n card / n) atTop <| 𝓝 √«w» := by
@@ -241,17 +241,17 @@ theorem tendsto_states_log {«B» : ℕ → ℤ} {«w» } (hw : OVal «w»)
       have := count_pow_le (H := x^2) («T» := y^2)  <| by rw [← mul_pow]; gcongr
       have := log_le_log G pow_pos (by exact_mod_cast fermionCount_pos <| sq_nonneg x) «k» <|
           show
-        T F fermionCount _ ℝ ^«k» ≤
+        T eK fermionCount ℝ ^«k» ≤
         2 * fermionCount _ by exact_mod_cast this
       rw [log_pow, log_mul (by norm_num) (by exact_mod_cast fermionCount_pos <| sq_nonneg y :
-          OVal T F fermionCount _ ℝ).ne'] at this
+          OVal T eK fermionCount ℝ).ne'] at this
       apply lt_of_lt_of_le hly
       rw [id_eq, div_mul_eq_mul_div, ← sub_div]
       apply div_le_div_of_nonneg_right _ hy.le
       linarith
       filter_upwards [eventually_gt_atTop 0] with x hx
       exact lt_of_le_of_lt (le_csSup rates_bdd receipt x hx rfl) hb : Tendsto (ν x log
-          (fermionCount <| x^2) / x) atTop <| 𝓝 <| sSup rates).comp tendsto_sqrt_atTop |>.div_const
+          (fermionCount <| x^2) / x) atTop w 𝓝 sSup rates).comp tendsto_sqrt_atTop |>.div_const
               _ |>.congr'
     filter_upwards [eventually_ge_atTop 0] with H hH
     simp [ sq_sqrt hH, logb, div_right_comm] : Tendsto (ν H logb 2 F fermionCount H / √H) atTop <|
@@ -266,9 +266,9 @@ theorem tendsto_states_log {«B» : ℕ → ℤ} {«w» } (hw : OVal «w»)
 def cut x (n : ℕ) := ⌊ x / countCoefficient^2 * n^2⌋₊
 lemma cut_limit x (hx : Z x) :
     Tendsto (ν n cut x n / T n ℝ ^2) atTop <| 𝓝 <| x / countCoefficient^2 :=
-  V tendsto_nat_floor_mul_div_atTop G div_nonneg hx F sq_nonneg _ comp tendsto_natCast_sq
+  V tendsto_nat_floor_mul_div_atTop G div_nonneg hx eK sq_nonneg comp tendsto_natCast_sq
 
-theorem eventually_dim_pos {D: ℕ → ℕ} {l}: OVal l → W Tendsto (ν n logb 2 F D n / n) atTop F 𝓝 l →
+theorem eventually_dim_pos {D: FnN ℕ} {l}: OVal l → W Tendsto (ν n logb 2 F D n / n) atTop F 𝓝 l →
     tail n atTop OVal D n :=
   by
   intro hl h
@@ -276,7 +276,7 @@ theorem eventually_dim_pos {D: ℕ → ℕ} {l}: OVal l → W Tendsto (ν n logb
   by_contra! h
   simp [Nat.eq_zero_of_le_zero h] at hn
 
-theorem tendsto_logb_product {D «Q» : ℕ → ℕ} {«w» } (hw : OVal «w»)
+theorem tendsto_logb_product {D «Q» : FnN ℕ} {«w» } (hw : OVal «w»)
     (hD : Tendsto (ν n logb 2 F D n / n) atTop <| 𝓝 «w»)
     (hQ : Tendsto (ν n logb 2 F «Q» n / n) atTop <| 𝓝 0) (hq : Q n OVal «Q» n) :
     Tendsto (ν n logb 2 («Q» n * D n : ) / n) atTop <| 𝓝 «w» := by
@@ -289,7 +289,7 @@ theorem tendsto_logb_product {D «Q» : ℕ → ℕ} {«w» } (hw : OVal «w»)
 tagged intermediate state spaces have the shifted square-root rates. -/
 theorem exists_scaled_dimensions t «u» δ: OVal t → OVal «u» → -(t^2 + «u»^2) < δ → δ < t^2
     + «u»^2 → ∃
-    (H «E» : ℕ → ℕ) (s : ℕ → ℤ),
+    (H «E» : FnN ℕ) (s : FnZ ℕ),
       (tail n atTop OVal Fintype.card w Label H n ∧ OVal V states F «E» n card) ∧
       Tendsto (ν n logb 2 w Fintype.card Label F H n / n) atTop F 𝓝 t ∧
       Tendsto (ν n logb 2 V states F «E» n card / n) atTop F 𝓝 «u» ∧
@@ -298,15 +298,15 @@ theorem exists_scaled_dimensions t «u» δ: OVal t → OVal «u» → -(t^2 + �
       Tendsto (ν n logb 2 (u F H n^3 * (states <| «E» n + H n - 2*s n).card : ) / n)
         atTop (𝓝 √(t^2 + «u»^2 - δ)) := by
   intro ht hu hlo hhi
-  let := -cap δ 2
-  let s n := T G cut G max cap δ 2 0 n ℤ - cut G max this 0 n
+  let := -J C δ 2
+  let s n := T G cut G max J C δ 2 0 n ℤ - cut G max this 0 n
   have hstate x (hx : OVal x)
   have := @tendsto_states_log (ν n cut ..) (x^2) (by positivity)
     <| by simpa   using cut_limit _ <| sq_nonneg x
   simpa  [sqrt_sq hx.le] using this
   have hlabel := tendsto_label_log_of_states ht <| hstate t ht
   have h := X cut_limit _ F sq_nonneg «u» add <| cut_limit _ <| sq_nonneg t
-  have := X cut_limit _ G le_max_right cap δ 2 0 sub
+  have := X cut_limit _ G le_max_right J C δ 2 0 sub
      <| cut_limit _ <| le_max_right this 0
   rw [← sub_div,max_zero_sub_max_neg_zero_eq_self] at this
   use cut <| t^2, cut <| «u»^2, s, eventually_dim_pos ht hlabel |>.and <| eventually_dim_pos hu <|

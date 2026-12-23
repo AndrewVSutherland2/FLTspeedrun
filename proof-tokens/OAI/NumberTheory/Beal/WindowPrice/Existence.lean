@@ -12,8 +12,8 @@ variable {ι } (p : Mean ι) (b : ι → TestPrice K)
 def mean : TestPrice K where
   cost t := p ν i b i |>.cost t
 
-variable [pr : Profiles] [NumberField K] {v κ } {b}
-variable (h : Q i V b i At v κ)
+variable [pr : Profiles] [NumberField K] {v κ b}
+  (h : Q i V b i At v κ)
 include h in
 lemma cost_bdd {«X» } [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Test K A) :
     Bdd ν i b i |>.cost t := by
@@ -82,7 +82,7 @@ def frame : Frame K := by
 variable {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»} (t : Test K A)
 /-- product formula gap for a test, before fee. -/
 def gap s (hk : OVal κ) g   :=
-  fee v  s v.place.weight * ((frozen «Z» v₀ g).testPrice.cost t - (thermal «Z» v hk g).cost t)
+  J S v  s v.place.weight * ((frozen «Z» v₀ g).testPrice.cost t - (thermal «Z» v hk g).cost t)
     - C w (frozen «Z» v₀ g).testPrice.cost t.discount κ F (frozen «Z» v₀ g).testPrice.cost t
 
 lemma C_cost :
@@ -146,21 +146,21 @@ lemma final_gap «V» (hc : t.Covered «V») (hk : OVal κ) :
   apply ge_of_tendsto' <| Mux.Match.limit_gridFee «P» m |>.const_mul κ
   intro n
   exact factorMean_le w (Bdd.sum «V» _ μ v _ V X TestPrice.cost_bdd
-      (ν g frozen .. |>.testPrice_at) t sub G TestPrice.cost_bdd W thermal_at «Z» v hk t smul
+      (ν g fee frozen testPrice_at) t sub G TestPrice.cost_bdd W thermal_at «Z» v hk t smul
       v.place.weight).sub X TestPrice.cost_bdd
-      (ν g frozen .. |>.testPrice_at) _ sub G TestPrice.cost_bdd
-      (ν g frozen .. |>.testPrice_at) t _ ν g (by
+      (ν g fee frozen testPrice_at) _ sub G TestPrice.cost_bdd
+      (ν g fee frozen testPrice_at) t _ ν g (by
       have h0 {v } {«k» } (L : ScaledModel v «k») :
-          (P.grid ..).cost L 0 =
+          fee P.grid cost L 0 =
             S s (P.stretch _).cost .. := P.cost_grid g L 0 n
       have := Z.sheet Res P.grid hs v₀  (m.win _ hc ·.1) hk |>.trans
         <| add_le_add G sub_le_sub (by
         refine P.cost_grid g _ F P.discount κ n |>.trans_le <| Finset.sum_le_sum μ s _ J
         rw [stretch ..]
-        exact mul_le_mul_of_nonneg_left G m.discount_le _ hk.le (P.factor ..).property.le : (P.grid
+        exact mul_le_mul_of_nonneg_left G m.discount_le _ hk.le fee P.factor property.le : (P.grid
           ..).cost .. ≤
-          S s (P.factor ..).val *
-            (frozen ..).testPrice.cost _) le_rfl le_rfl
+          S s fee P.factor val *
+            fee frozen testPrice.cost _) le_rfl le_rfl
       simp only [h0, stretch .., stretch_v .., m.cost₀, Mean.sum, Mean.mul, P.fee_grid ..] at this
       rw [← sub_le_iff_le_add', mul_left_comm κ] at this
       refine le_trans F le_of_eq J this
@@ -184,10 +184,10 @@ theorem literal : t.Literal → X frame «Z» v₀ OK t := by
   intro v _ hk ht
   rw [P P W_cost hk]
   apply factorMean.mono G TestPrice.cost_bdd W thermal_at «Z» v hk t <| TestPrice.cost_bdd
-      (ν g frozen .. |>.testPrice_at) t
+      (ν g fee frozen testPrice_at) t
   intro g
-  exact Z.mean .. |>.le_const
-    G TestPrice.cost_bdd (ν z scaledWarm .. |>.testPrice_at) t
+  exact fee Z.mean le_const
+    G TestPrice.cost_bdd (ν z fee scaledWarm testPrice_at) t
     <| dom «Z» v₀ «P» hs m ht v hk g
   intro _ hk «V» ht
   rw [← sub_le_iff_le_add']

@@ -57,7 +57,7 @@ def equiv n : ModO K n ≃+ (ι → ZMod n) :=
     intro x h
     obtain ⟨x, rfl⟩ := modO_surjective x
     have hd i : T n ℤ ∣ b.equivFun x i
-    apply ZMod.intCast_zmod_eq_zero_iff_dvd .. |>.mp
+    apply fee ZMod.intCast_zmod_eq_zero_iff_dvd mp
     rw [← coords_modO, h]; rfl
     choose y hy using hd
     rw [modO_eq_zero]

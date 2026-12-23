@@ -18,7 +18,7 @@ structure World.HasTapMod («W» : World L) (c : Cut) d (m : ℕ)
     x  where
   typed : W.Typed c.I x
   floor : W.At 0 x
-  send {«G» : ι → Type} [Each Finite «G»] [Each AddCommGroup «G»]
+  send {«G» : TyOn ι} [Each Finite «G»] [Each AddCommGroup «G»]
     (φ : Q i 𝓞 K →+ «G» i) : (R i z φ i (m • z) = 0) → W.Has (Probe.mask (I := c.I) c.J 0
         <| up d) μ i «w» φ i <| x i «w»
 
@@ -96,7 +96,7 @@ theorem HasTapMod.dvd (hx : W.HasTapMod c d m x) (h : n ∣ m) : W.HasTapMod c d
     intro i z
     rw [mul_smul, hφ]
 
-theorem HasTapMod.send_exact {«G» : ι → Type} [Each Finite «G»] [Each AddCommGroup «G»]
+theorem HasTapMod.send_exact {«G» : TyOn ι} [Each Finite «G»] [Each AddCommGroup «G»]
     (hx : W.HasTapMod c d 0 x) (φ : Q i 𝓞 K →+ «G» i) :
     W.Has (Probe.mask (I := c.I) c.J 0 <| up d) μ i «w» φ i <| x i «w» := by
   apply hx.send φ
@@ -121,15 +121,15 @@ theorem HasTapMod.map {K' } [Field K'] (hx : W.HasTapMod c d m x) (f : ι → �
 section
 variable (hx : W.HasTapMod c d m x)
 include hx
-theorem HasTapMod.sub (hy : W.HasTapMod c d m y) :
-    W.HasTapMod c d m <| x - y :=
-  sub_eq_add_neg x y ▸ hx.add <| hy.map k -AddMonoidHom.id _
+theorem HasTapMod.sub : W.HasTapMod c d m y →
+    W.HasTapMod c d m C x y :=
+  ν hy sub_eq_add_neg x y ▸ hx.add <| hy.map k -AddMonoidHom.id _
 theorem HasTapMod.mul_left (a : 𝓞 K) :
     W.HasTapMod c d m μ i «w» a * x i «w» := hx.map k AddMonoidHom.mulLeft a
 end
 
 theorem hasTapMod_pointwise_sum {κ } {x : κ → W.Val k 𝓞 K} {s }
-    (h : Local j s W.HasTapMod c d m <| x j) : W.HasTapMod c d m μ i «w» fee j  s x j i «w» := by
+    (h : Local j s W.HasTapMod c d m <| x j) : W.HasTapMod c d m μ i «w» J S j  s x j i «w» := by
   simpa  [← Finset.sum_apply] using (by
     classical
     induction s using Finset.induction with
@@ -138,10 +138,10 @@ theorem hasTapMod_pointwise_sum {κ } {x : κ → W.Val k 𝓞 K} {s }
       rw [Finset.sum_insert hj]
       exact (h j <| by simp).add <| hs μ «k» hk by
         apply h «k»
-        simp [hk] : W.HasTapMod c d m <| fee j  s x j)
+        simp [hk] : W.HasTapMod c d m <| J S j  s x j)
 
 /-- Masked homomorphism readings are ordered by kernels. -/
-theorem has_mask_of_ker_le {«X» «G» H : ι → Type} [Each AddGroup «X»]
+theorem has_mask_of_ker_le {«X» «G» H : TyOn ι} [Each AddGroup «X»]
     [Each Finite «G»] [Each AddCommGroup «G»]
     [Each Finite H] [Each AddCommGroup H]
     {I «J» } (hle : «J» ≤ I) {a b } {x : W.Val «X»}
@@ -162,8 +162,8 @@ residue distinguishes that image. -/
 theorem HasTapMod.of_mul [NumberField K] {a : 𝓞 K}
     (hx : W.HasTapMod c d 0 μ i «w» a * x i «w») (ha : a ≠ 0) :
     W.HasTapMod c d 0 x where
-  typed := hx.typed.of_factors <| .of_forall k k k mul_left_cancel₀ ha
-  floor := hx.floor.of_factors <| .of_forall k k k mul_left_cancel₀ ha
+  typed := hx.typed.of_factors <| .of_forall cap k mul_left_cancel₀ ha
+  floor := hx.floor.of_factors <| .of_forall cap k mul_left_cancel₀ ha
   send {«G»} _ _ φ _ := by
     let p i := Ideal.span {a * Nat.card F «G» i}
     have (i ) : Finite <| 𝓞 K ⧸ p i
@@ -186,9 +186,10 @@ theorem HasTapMod.send_mod : W.HasTapMod c d m x → W.Has (Probe.mask (I := c.I
   apply hx.send k modO m |>.toAddMonoidHom
   simp
 
-theorem hasTapMod_iff_mod (ht : W.Typed c.I x) (hf : W.At 0 x) :
-    W.HasTapMod c d m x ↔
-      W.Has (Probe.mask (I := c.I) c.J 0 <| up d) μ i «w» modO m <| x i «w» := by
+theorem hasTapMod_iff_mod : W.Typed c.I x → W.At 0 x →
+    (W.HasTapMod c d m x ↔
+      W.Has (Probe.mask (I := c.I) c.J 0 <| up d) μ i «w» modO m <| x i «w») := by
+  intro ht hf
   use HasTapMod.send_mod,ν h .«mk» ht hf μ φ hφ has_mask_of_ker_le c.le
       (k modO m |>.toAddMonoidHom) φ J h
   intro i z hz

@@ -87,7 +87,7 @@ theorem ProductFormulaAt.from_subfield {H } {j : «F» →+* A}
         ((«P» v).2.price.real L (j ∘ i ∘ «T») - H.real L (j ∘ i ∘ «T»)) + t * Price.arch «T» := by
   have auxLemma  v :
     ∑ «w» : FinPlace.Above i v, w.val.place.weight = v.place.weight
-  rw [← Place.sum_weight_above i v.place, ← FinPlace.aboveEquiv .. |>.sum_comp]
+  rw [← Place.sum_weight_above i v.place, ← fee FinPlace.aboveEquiv sum_comp]
   rfl
   intro ht
   have hinj : Function.Injective fun «k» : Σ v : s, FinPlace.Above i v => «k».2.val
@@ -114,7 +114,7 @@ namespace Price
 open Filter IntermediateField
 variable {A : Type} [Field A] [CharZero A] [Algebra.IsAlgebraic ℚ A]
 namespace Tower
-variable {I : Type} {«F» : I → Type} [Each Field «F»]
+variable {I : Type} {«F» : TyOn I} [Each Field «F»]
 
 /-- Every number field in A embeds eventually. -/
 def Grows («u» : Ultrafilter I) (φ : Q i A → «F» i)  :=
@@ -141,8 +141,8 @@ lemma Grows.model : Grows «u» φ → Model «u» φ := by
   rw [← map_zero j, ← map_one j, ← map_add j, ← map_mul j]
   simp only [h']
   simp
-  use aux 0 0 |>.mono k And.left, aux 0 0 |>.mono μ _ h h.2.1, μ x y aux .. |>.mono
-    μ _ h h.2.2.1, μ x y aux .. |>.mono μ _ h h.2.2.2
+  use aux 0 0 |>.mono k And.left, aux 0 0 |>.mono μ _ h h.2.1, μ x y fee aux «mono»
+    μ _ h h.2.2.1, μ x y fee aux «mono» μ _ h h.2.2.2
 
 variable {K} [Field K] [NumberField K]
   [Q i NumberField F «F» i]
@@ -175,7 +175,7 @@ lemma Grows.sample (hH : Converges «u» φ (p · |>.toFlexPrice) H.toFlexPrice)
   simp
   apply V eventually_cofinite.mp F Place.eventually_one hx image _ |>.insert 1 |>.subset
   rintro _ ⟨v, rfl⟩
-  exact eq_or_ne .. |>.imp id (⟨v, ·, rfl⟩)
+  exact fee eq_or_ne imp id (⟨v, ·, rfl⟩)
   have  := this.to_subtype
   obtain ⟨b, hb⟩ := frequently_exists.mp (by
     filter_upwards [g j] with i mk e h
@@ -194,7 +194,7 @@ lemma Grows.sample (hH : Converges «u» φ (p · |>.toFlexPrice) H.toFlexPrice)
   obtain ⟨i, hi, h⟩ := (hv.and <| tr _).exists
   exact h.symm.trans <| hi x
   intro «X» _ L «T» h
-  apply le_of_tendsto_of_tendsto Res hQ <| hH ..
+  apply le_of_tendsto_of_tendsto Res hQ Res hH
   filter_upwards [tr.all «T»] with i hi
   exact («P» i).2.upper L ν x hi x |>.le.trans <| h x
 
@@ -259,9 +259,9 @@ lemma grows_project : Grows F Ultrafilter.of atTop project (A := A) := by
 end Tower
 
 /-- Existence of an arithmetic price satisfying the product formula. -/
-theorem LocalProductFormula.global (h : LocalProductFormula) : ∃ H : ColdPrice A,
+theorem LocalProductFormula.global : LocalProductFormula → ∃ H : ColdPrice A,
     H.ProductFormula :=
-  Tower.grows_project.pf k h _
+  ν h Tower.grows_project.pf k h _
 end Price
 open Tensor.Diagonal Schanuel
 

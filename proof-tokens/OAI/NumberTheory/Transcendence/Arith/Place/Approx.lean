@@ -23,10 +23,10 @@ lemma crt {s : Set _} (hs : s.Finite)
         ℕ, v.step ^ (- T n ℤ) < ε v)
   obtain ⟨b,hb⟩ := exists_forall_sub_mem_ideal
     _ n (μ v _ v.prime)
-    (k k k k μ h e h <| HeightOneSpectrum.ext e) (a ·)
+    (cap cap μ h e h <| HeightOneSpectrum.ext e) (a ·)
   use b
   intro v hv
-  exact (v.mem_pow_iff .. |>.mp <| hb v <| hs.mem_toFinset.mpr hv).trans_lt <| hn v hv
+  exact (fee v.mem_pow_iff mp <| hb v <| hs.mem_toFinset.mpr hv).trans_lt <| hn v hv
 
 /-- Approximate a finitely supported family at every finite place. Clear a
 common denominator and apply the Chinese remainder theorem once. -/
@@ -112,7 +112,7 @@ lemma exists_fracIdeal {«R» } : HasFiniteSupport «R» → (Q «w» E x w.abv 
  ..)),  hn] using zpow_right_mono₀ v.one_lt_step.le <| neg_le_neg this
   let : FracIdeal K →*₀ ℝ := Rat.castHom ℝ |>.toMonoidWithZeroHom.comp absNorm
   have hg v : this F f v = (exp <| «R» v)⁻¹ ^ v.deg
-  change T F absNorm _ ℝ = _
+  change T eK absNorm ℝ = _
   rw [map_zpow₀, coeIdeal_absNorm, Rat.cast_zpow, Rat.cast_natCast, ← v.step_pow_deg,
     ← hn, zpow_neg, inv_inv, ← zpow_natCast, ← zpow_mul, mul_comm ..,
     zpow_mul, zpow_natCast]

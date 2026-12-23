@@ -67,7 +67,7 @@ lemma ker_late :
 /-- m-th ghost, from length n over R/p into R/p^n. -/
 def late : «W» p n G Red p «R» →+* Red (p^n) «R» :=
   RingHom.liftOfSurjective (map _ |>.comp _)
-    w X map_surj _ F Red.surj _ comp trunc_surjective h
+    w X map_surj _ eK Red.surj comp trunc_surjective h
     mk _ ker_late h
 
 lemma late_trunc h (x : «W» p u m «R») :

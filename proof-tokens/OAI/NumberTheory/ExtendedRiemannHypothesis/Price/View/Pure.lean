@@ -23,25 +23,25 @@ theorem Has.exists_extend {A } [Nonempty A] {s f } {g : «X» → A} : V W.comap
   intro h
   let e y := W.encode y s
   have hg : Function.FactorsThrough g _ :=
-    names _ _ h' h <| W.rel_layout_encode .. |>.mp h'
+    J P h' h <| fee W.rel_layout_encode mp h'
   let := Function.extend (e ∘ f) g k Classical.ofNonempty
-  use this ∘ e,names _ _ h congrArg this
-      <| W.rel_layout_encode .. |>.mpr h,hg.extend_apply k Classical.ofNonempty
+  use this ∘ e,J P h congrArg this
+      <| fee W.rel_layout_encode mpr h,hg.extend_apply k Classical.ofNonempty
 
 /-! ## Closure operations -/
 
-section Monoid
+section -- Monoid
 variable [CommMonoid K] {«T» : «X» → K}
 theorem pure_const («V» : View «S» «X») (c : K) : V.Pure k c :=
   by
-  use ∅, c, k k 1
+  use ∅, c, cap 1
   simp
 theorem Pure.exists_extend {f } : V W.comap f Pure «T» → E T' W.Pure T' ∧ Q x T' F f x = «T» x := by
   rintro ⟨s, c, g, hg, e⟩
   obtain ⟨g', hg'⟩ := Classical.axiomOfChoice (hg · |>.exists_extend)
   use (c * ∏ i ∈ s, g' i ·), ⟨s, c, g', (hg' · |>.1), k rfl⟩
   grind
-end Monoid
+end -- Monoid
 
 /-- Equality between quantities computable locally in each component. -/
 theorem pure_eq [CommMonoidWithZero K] [DecidableEq Y] (hs : W.Separates)
@@ -53,7 +53,7 @@ theorem pure_eq [CommMonoidWithZero K] [DecidableEq Y] (hs : W.Separates)
   constructor
   intro i x y e
   simp  [(⟨(W.trans w W.symm hf e <| W.trans · <| hg e),
-     (W.trans F hf e <| W.trans · <| W.symm <| hg e)⟩ : W.rel .. ↔ W.rel ..)]
+     (W.trans F hf e <| W.trans · w W.symm hg e)⟩ : W.rel .. ↔ W.rel ..)]
   intro x
   simp  [ Finset.prod_boole, (by
     use ν h hs ν i J

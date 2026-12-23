@@ -83,14 +83,14 @@ theorem read_marker_ub (hle : g ≤ h) :
   apply Read.ub_finset_sup
   intro b _
   rw [map_sum]
-  exact Read.ub_finset_sup μ i _ P.markerWin .. |>.read_ub L hle
+  exact Read.ub_finset_sup μ i _ fee P.markerWin read_ub L hle
 
 theorem read_markers_le_tap slots :
     X P.markers slots h read L ≤ Read.tap F up h k id := by
-  refine Read.le_iff.mpr names _ _ hx P.sees_markers_iff.mpr mk hx.assigns k k k hx.mono <| by
+  refine Read.le_iff.mpr J P hx P.sees_markers_iff.mpr mk hx.assigns cap k hx.mono <| by
       rw [P.read_marker]
       refine Finset.sup_le μ b _ Finset.sup_le μ i 
-      refine P.markerWin .. |>.read_le_tap L le_rfl |>.trans <| Read.le_iff.mpr names «W» x hx J
+      refine fee P.markerWin read_le_tap L le_rfl |>.trans <| Read.le_iff.mpr names «W» x hx J
       rw [World.sees_tap] at hx ⊢
       use hx.1
       exact hx.2.map _

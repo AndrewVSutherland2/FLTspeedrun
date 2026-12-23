@@ -17,7 +17,7 @@ namespace OAI.NumberTheory.Beal.Calibration.Tree
 open Real NumberField BigOperators Kronecker
 section
 variable {K } [Field K] [NumberField K]
-variable {A A' «J» J' }
+  {A A' «J» J' }
 
 /-- A matrix, increments in depth and log-scale, residual length
 certificates, and marker rebates. -/
@@ -70,7 +70,7 @@ variable {x y}
 
 theorem valid_passive (hx : x.Sound) z : x.passive z |>.Valid x.mat x.h := by
   use one_mul _, Matrix.nonsing_inv_mul _ <| Matrix.isUnit_iff_isUnit_det _ |>.mp hx.unit,
-      k k k k Finset.mem_univ _, k k k k Finset.mem_univ _
+      cap cap Finset.mem_univ _, cap cap Finset.mem_univ _
   simp [passive, Matrix.one_apply]
 
 theorem valid_tensorReb {l r } : l.Valid x.mat x.h → r.Valid y.mat y.h → X tensorReb l r Valid
@@ -122,7 +122,7 @@ theorem sound_tensor (hx : x.Sound) (hy : y.Sound) : x.tensor y |>.Sound where
     refine le_trans F le_of_eq J <| mul_le_mul Res hx.norm_sq Res hy.norm_sq
       (by positivity) V exp_pos _ le
     rw [Finset.sum_mul_sum]
-    exact Finset.sum_congr rfl k k Finset.sum_congr rfl k k mul_mul_mul_comm ..
+    exact Finset.sum_congr rfl cap Finset.sum_congr rfl cap mul_mul_mul_comm ..
 variable (x y) [Fintype «J»] [Fintype J']
 
 /-- Marker slots on a packet. -/
@@ -355,7 +355,7 @@ theorem sum_slope :
       Module.finrank ℚ K * ∑ i : Letter s.m, shift D i
         - if a.mark then 2 * b.len * Module.finrank ℚ K else 0 := by
   rw [← Fintype.card_mul_expect, Frame.mean_slope _ F a.sound b b.len k rfl,
-    mul_sub, mul_left_comm .., mul_left_comm _ <| 2 * b.len]
+    mul_sub, mul_left_comm .., mul_left_comm _ M 2 b.len]
   simp only [Fintype.card_mul_expect, ← Nat.cast_sum, a.count]
   simp [frame]
 end
@@ -401,7 +401,7 @@ def pure {U t } (htu : t ≤ U) (v : Act.pure s U t |>.Vol <| -2 * log D) : Move
 /-- Mixed move. Uses the coarse rebate floor 0. -/
 def mix {U t v } : Z t - V s.flag v «w» / 2 → t + V s.flag v «w» / 2 ≤ U →
     (Act.mix s U t v |>.Vol <| -2 * log D) → Move s D :=
-  names ht htu «V» .«mk» _ «V» true 0 Res Act.mix_unit k k ν j k Act.mix_h_mem s v ht htu j |>.1
+  names ht htu «V» .«mk» _ «V» true 0 Res Act.mix_unit cap ν j k Act.mix_h_mem s v ht htu j |>.1
 end Move
 open WindowPrice
 
@@ -438,7 +438,7 @@ variable (g : Rate)
 /-- Band multiplier at a level. -/
 def freq (l : ℕ)  := exp <| C F g.r 10000 l * g.r 50000
 def band (s : Input K) g l   := s.band.scale G freq g l <| exp_pos _
-def mgf [Fintype A] (h : A → ℝ)  := 𝔼 i, exp M F g.r (-5200) (𝔼 j, h j - h i)
+def mgf [Fintype A] (h : FnR A)  := 𝔼 i, exp M F g.r (-5200) (𝔼 j, h j - h i)
 end
 namespace Run
 variable (r : Run s «C» D g ε)
@@ -465,7 +465,7 @@ structure Valid  where
   sound : x.f.Sound
   ix a : x.ix a ∈ Set.Icc F g.n 500000 B F g.n 500000 M 2 l
   scale a : x.f.scale a = 2 * V r.fam.leaf F x.ix a width
-  tags : ∃ tag : «J» → ℕ, (Q j tag j < l ∧ (x.f.reb j).slot.band = band s g F tag j) ∧
+  tags : ∃ tag : FnN «J», (Q j tag j < l ∧ (x.f.reb j).slot.band = band s g F tag j) ∧
     Function.Injective ν j (tag j, x.f.reb j |>.slot.σ)
   len σ a : |x.f.len σ a - 2 * V r.fam.leaf F g.n 500000 width| ≤ l * g.r 1
   h a : |x.f.h a - g.r 11000| ≤ l * g.r 1
@@ -506,7 +506,7 @@ end Run
 /-! Selection target, without parent-node data. -/
 
 variable [Fintype A] {q} («S» : State s q A)
-variable (a : Move s D)
+  (a : Move s D)
 
 def Move.test :=
   (if a.mark then S.marks else S.oldMarks) + S.taps a.act
@@ -533,7 +533,7 @@ variable {K } [Field K] [NumberField K]
   {s } {«C» : TestPrice K} {D g ε A «J» } {l : ℕ}
 namespace Run
 variable (r : Run s «C» D g ε)
-lemma q_pos : OVal r.fam.q := lt_of_lt_of_le F g.n_pos _ r.good.q_lo
+lemma q_pos : OVal r.fam.q := lt_of_lt_of_le eK g.n_pos r.good.q_lo
 
 lemma denom_pos A [Fintype A] [Nonempty A] : OVal r.denom A :=
   by
@@ -546,7 +546,7 @@ variable [Fintype A] [DecidableEq A] [Fintype «J»]
 /-! ### Across one width step -/
 section
 variable (x : Node K A «J»)
-variable («w» )
+  («w» )
 
 def basic :=
   let «P» := r.fam.packet «w»
@@ -653,13 +653,13 @@ variable (r l x)
 
 omit [Nonempty A] [DecidableEq A] in
 lemma price_scale_aux z :
-    z / r.denom A = Fintype.card F Letter s.m * cap z F r.denom (A × Letter s.m) := by
+    z / r.denom A = Fintype.card F Letter s.m * J C z F r.denom (A × Letter s.m) := by
   rw [denom, denom, Fintype.card_prod, Nat.cast_mul, ← mul_assoc,
     ← P div_div T w Fintype.card Letter s.m ℝ, mul_div_cancel₀ _ <| by positivity]
 
 omit [Nonempty A] in
 lemma price_child :
-    (r.snap ..).cost «C» F a.test G r.snap l x =
+    fee r.snap cost «C» F a.test G r.snap l x =
       Fintype.card F Letter s.m * r.price W r.child l x a := by
   let «S» := r.snap l x
   rw [price, (by
@@ -678,7 +678,7 @@ lemma price_child :
 
 omit [Nonempty A] in
 lemma price_child_erase :
-    (r.snap ..).cost «C» (r.snap l x |>.taps a.act) =
+    fee r.snap cost «C» (r.snap l x |>.taps a.act) =
       Fintype.card F Letter s.m * r.price (r.child l x a).erase := by
   rw [price, SweepData.test, (by
     rfl : V r.data _ slots = 0), Packet.markers_zero, zero_add]
@@ -687,7 +687,7 @@ variable {r l x} [IsGalois ℚ K]
 
 theorem bare_exact : r.Chosen l x → a.mark = true → G r.Valid u l W r.child l x a → r.Valid
     u l (r.child l x a).erase → (R j i (r.child l x a |>.f.reb j).f i ≤ g.r 12000) →
-    (r.snap ..).cost «C» (r.snap l x |>.taps a.act) ≤
+    fee r.snap cost «C» (r.snap l x |>.taps a.act) ≤
       r.refPrice x + a.charge G r.snap l x - X r.snap l x budget +
         (Fintype.card F Letter s.m * g.r (-2000) +
          2 * s.band.len * g.r 12000 *
@@ -711,7 +711,7 @@ theorem bare_exact : r.Chosen l x → a.mark = true → G r.Valid u l W r.child 
   apply le_trans <| mul_le_mul_of_nonneg_left F h.trans G add_le_add (P this.f.pred_erase _
     s.band.len_pos.le hy.band_len hreb) le_rfl <| by positivity
   apply le_of_eq
-  rw [show (r.snap ..).top = g.r _ from rfl]
+  rw [show fee r.snap top = g.r _ from rfl]
   ring
 end Run
 end
@@ -738,7 +738,7 @@ theorem mgf_point {x y } : |x| ≤ g.r 1 → |y| ≤ g.r 1 → exp M F g.r (-520
   rates
 
 omit [Nonempty A] in
-theorem mgf_tail {f : A → ℝ} : l ≤ g.r 10000 → mgf g f ≤ exp M l F g.r (-10100) → 𝔼 i, max
+theorem mgf_tail {f : FnR A} : l ≤ g.r 10000 → mgf g f ≤ exp M l F g.r (-10100) → 𝔼 i, max
     (𝔼 j, f j - g.r 6000 - f i) 0 ≤ g.r (-9000000) :=
   by
   intro hl h
@@ -747,7 +747,7 @@ theorem mgf_tail {f : A → ℝ} : l ≤ g.r 10000 → mgf g f ≤ exp M l F g.r
       exp _ * exp ..
   rw [← exp_add, P mul_max_of_nonneg V g.r_pos _ le, mul_zero, sub_right_comm,
     mul_sub, ← g.r_add, neg_add_eq_sub (a := g.r 800)]
-  exact max_le G le_trans F le_add_of_nonneg_right zero_le_one F add_one_le_exp _ V exp_pos _ le
+  exact max_le G le_trans F le_add_of_nonneg_right zero_le_one eK add_one_le_exp V exp_pos _ le
   rw [Finset.mul_expect]
   apply le_trans <| Finset.expect_le_expect μ i _ hpt ..
   rw [← Finset.mul_expect]
@@ -778,7 +778,7 @@ lemma ix_step {n } (hn : n ∈ Set.Icc F g.n 500000 B F g.n 500000 M 2 l) {m } (
   grind
 variable {r : Run s «C» D g ε} {x : Node K A «J»} [Fintype A] [DecidableEq A]
 
-theorem Valid.erase (hx : r.Valid l x) : r.Valid l x.erase := {
+theorem Valid.erase : r.Valid l x → r.Valid l x.erase := ν hx {
   hx with
   sound := x.f.sound_erase hx.sound
   tags := ⟨Empty.elim, (Empty.elim ·), fun {j} => Empty.elim j⟩
@@ -805,12 +805,12 @@ theorem Valid.child [Fintype «J»] [Nonempty A] (hx : r.Valid l x)
     rw [mgf_product, Nat.cast_add_one, add_mul, one_mul, exp_add]
     exact mul_le_mul hx.moment (by
       apply le_trans <| Finset.expect_le_expect μ i _ mgf_point
-          (Finset.abs_expect_le .. |>.trans
+          (fee Finset.abs_expect_le «trans»
         <| Finset.expect_le Finset.univ_nonempty μ i _ ha.h i) <| ha.h i
       rw [Finset.expect_add_distrib, ← Finset.mul_expect, Finset.expect_sub_distrib,
         Fintype.expect_const, Fintype.expect_const, sub_self, mul_zero, add_zero]
       exact add_one_le_exp _)
-      (Finset.expect_nonneg k k exp_pos _ |>.le) V exp_pos _ le
+      (Finset.expect_nonneg cap exp_pos _ |>.le) V exp_pos _ le
   tags := by
     obtain ⟨tag,hb,hi⟩ := hx.tags
     use Sum.elim tag k l

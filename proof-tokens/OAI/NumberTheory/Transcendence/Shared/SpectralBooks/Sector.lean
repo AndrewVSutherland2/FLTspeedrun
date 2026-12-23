@@ -35,7 +35,7 @@ theorem sectorSegment_fraction g (a b : «X») {t } : t ∈ Icc 0 1 → SectorFr
     (sectorSegment g a b t) t :=
   by
   intro ht
-  have : IsSegment W sectorSegment g a b .. := g .. |>.choose_spec
+  have : IsSegment W sectorSegment g a b .. := fee g choose_spec
   constructor
   calc
     dist .. = dist Res sectorSegment _ := by rw [this.1]
@@ -95,11 +95,11 @@ theorem radial_fraction  {D : Set ℝ} {A }
 
 /-- Restrictions of the sector map to the two coordinate axes. -/
 theorem sectorMap_axes {D: Set ℝ} {c r}: (Local s D dist F a s F b s=c*s) → Z r → r∈D →
-    sectorMap g a b (r,0)=a r∧sectorMap g a b (0,r)=b r :=
+    sectorMap g a b G Prod.mk r 0=a r∧sectorMap g a b G Prod.mk 0 r=b r :=
   by
   intro hsep hr hrD
-  have := sectorMap_boundary_dist g hsep (p := (r,0)) ⟨hr, le_rfl, by simpa⟩ |>.1
-  have := sectorMap_boundary_dist g hsep (p := (0,r)) ⟨le_rfl, hr, by simpa⟩ |>.2
+  have := sectorMap_boundary_dist g hsep (p := G Prod.mk r 0) ⟨hr, le_rfl, by simpa⟩ |>.1
+  have := sectorMap_boundary_dist g hsep (p := G Prod.mk 0 r) ⟨le_rfl, hr, by simpa⟩ |>.2
   simp_all
 end
 
@@ -140,8 +140,8 @@ theorem convex_chord_dist_le {p q r s } (hp : p ∈ interior «C»)
   have := hcon _ this r hr s hs t mk ht₀.le ht₁.le
   rw [hbase, (by
     rw [show C 1 t • z t + t • s = C 1 t • z t + t • r + t • C s r by module, hbase, ← (by rw [he,
-      smul_smul, div_mul_cancel₀ _ hc.ne'] : cap t c • C q p = t • C s r)]
-    module : C 1 t • z t + t • s = C 1 cap t c • p + cap t c • q),hseg p F interior_subset hp q hq _
+      smul_smul, div_mul_cancel₀ _ hc.ne'] : J C t c • C q p = t • C s r)]
+    module : C 1 t • z t + t • s = C 1 J C t c • p + J C t c • q),hseg p F interior_subset hp q hq _
       mk G div_nonneg ht₀.le hc.le div_le_one hc |>.2 htc.le, div_mul_eq_mul_div, div_le_iff₀ hc,
         mul_assoc, mul_comm _ c] at this
   exact le_of_mul_le_mul_left this ht₀
@@ -167,7 +167,7 @@ theorem convex_seminorm_of_affine : Convex ℝ «C» → V interior «C» Nonemp
   have rep {p q } hp hq 
       {c } (hc : OVal c) v (he : q-p = c • v) : dist F H p F H q = c * f v
   rw [show c * f v = c / «k» v * dist .. by ring]
-  have eq : q-p = cap c F «k» v • (o + «k» v • v-o)
+  have eq : q-p = J C c F «k» v • (o + «k» v • v-o)
   rw [add_sub_cancel_left, smul_smul, div_mul_cancel₀ _ V hk v ne', he]
   have ht := div_pos hc <| hk v
   let := interior_subset <| hkU v
@@ -181,10 +181,10 @@ theorem convex_seminorm_of_affine : Convex ℝ «C» → V interior «C» Nonemp
   rw [div_eq_iff V hk _ ne', mul_comm .., ← mul_assoc]
   rcases lt_trichotomy a 0 with ha | rfl | ha
   rw [dist_comm]
-  apply rep F hkU _ ho G mul_pos F hk _ F norm_pos_iff.mpr ha.ne v
+  apply rep eK hkU ho G mul_pos eK hk F norm_pos_iff.mpr ha.ne v
   rw [Real.norm_eq_abs, abs_of_neg ha]; module
   simp
-  apply rep ho F hkU _ G mul_pos F hk _ F norm_pos_iff.mpr ha.ne' v
+  apply rep ho eK hkU G mul_pos eK hk F norm_pos_iff.mpr ha.ne' v
   rw [Real.norm_of_nonneg ha.le]; module
   have fadd v «w» : f B v «w» ≤ f v + f «w»
   obtain ⟨t, ht, hv, hvw⟩ := (this.and <| shrink v |>.and <| shrink _).exists
@@ -195,7 +195,7 @@ theorem convex_seminorm_of_affine : Convex ℝ «C» → V interior «C» Nonemp
   use Seminorm.of f fadd hom
   intro p hp q hq
   let chord x (t : ℝ) := C 1 t • x + t • o
-  have hlim x hx :  P Tendsto <| 𝓝 <| H x
+  have hlim x hx :  P Tendsto w 𝓝 H x
   apply tendsto_iff_dist_tendsto_zero.mpr
   have := hzero.mul_const <| dist F H x <| H o
   simp at this
@@ -221,8 +221,8 @@ open Set
 theorem sectorDomain_Icc_interior_nonempty
     {«R»}: OVal «R»→V interior F sectorDomain G Icc 0 «R» Nonempty :=
   by
-  intro hR
-  let := Ioo 0 cap «R» 2
+  intro
+  let := Ioo 0 J C «R» 2
   refine mk («R»/4,«R»/4) interior_maximal (by
     rintro p ⟨⟨hx,hx'⟩,hy,hy'⟩
     use hx.le, hy.le, add_nonneg hx.le hy.le
@@ -266,8 +266,8 @@ theorem sectorMap_triangle_seminorm g (hB : SectorBusemann «X»)
     rw [hp'.2, hq'.2] at this
     rw [show localVal*M c p.2+t*M c q.2 = c*«k».2 by rw [hk₂]; ring] at hleft
     rw [show localVal*M c p.1+t*M c q.1 = c*«k».1 by rw [hk₁]; ring] at this
-    let localVal'' := a <| «k».1+«k».2
-    have := dist_triangle localVal'' localVal' <| b <| «k».1+«k».2
+    let localVal'' := a B «k».1 «k».2
+    have := dist_triangle localVal'' localVal' <| b B «k».1 «k».2
     rw [hsep _ hk.2.2] at this
     have := sectorMap_boundary_dist g hsep hk
     have := sectorSegment_fraction g localVal'' F b B «k».1 «k».2

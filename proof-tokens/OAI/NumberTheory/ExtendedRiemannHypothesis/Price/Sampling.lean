@@ -29,7 +29,7 @@ lemma ProductFormulaAt.query {H } {i : K →+* A}
   let : I ≃ this := .ofBijective ν j by
     use v j
     simp [this] ⟨
-    names _ _ h hv <| congrArg Subtype.val h,
+    J P h hv <| congrArg Subtype.val h,
     by
       rintro ⟨_, hx⟩
       obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx

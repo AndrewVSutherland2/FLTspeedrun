@@ -125,7 +125,7 @@ section
 open Cone ProbeCalculus
 
 variable {ι «u»} {«L» : Series «u»} {I p} {b : Budget p}
-  { «X» Y : ι → Type}  
+  { «X» Y : ι → Type}
   [Each Finite «X»] [Each AddCommGroup «X»]
   [Each Finite Y] [Each AddCommGroup Y]
 
@@ -200,7 +200,7 @@ lemma radial_strip (ha : OVal a) (g : Strip b) : Radial 0 (g <| ·/a) := by
   simpa  [div_eq_inv_mul] using g.win.toRadial.dilate <| inv_pos.mpr ha
 
 lemma energy_strip (ha : OVal a) {g : Strip b} {«E» E' }
-    (hg : g.Low «E») (h : a * «E» ≤ E') r : OVal r → r * C F g cap r a 0 ≤ E' := by
+    (hg : g.Low «E») (h : a * «E» ≤ E') r : OVal r → r * C F g J C r a 0 ≤ E' := by
   intro hr
   apply le_trans _ h
   simpa  [← mul_assoc, mul_div_cancel₀ _ ha.ne'] using

@@ -27,7 +27,7 @@ open Cone  OAI.NumberTheory.Transcendence.Arith
   Classical
 variable {K} [Field K] [NumberField K] {«X»} [Finite «X»] [Nonempty «X»] {A : Env «X»}
   {«J» D N} («P» : Mux K A «J» D N)
-  {v : FinPlace K} {κ} (L : ScaledModel v κ) (δ : D → ℝ)
+  {v : FinPlace K} {κ} (L : ScaledModel v κ) (δ : FnR D)
 
 /-- One requested window within the protocol. The shift `δ` is added to
 the slope (determined by denominator, place and temperature). -/

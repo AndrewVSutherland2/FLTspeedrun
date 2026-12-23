@@ -114,7 +114,7 @@ def A : Submodule ℚ <| Dart «V» → ℚ where
     simp [hx d hd]
 
 def «B» : n.A →ₗ[ℚ] «V» → ℚ where
-  toFun x v := S p x.val (v,p)
+  toFun x v := S p x.val G Prod.mk v p
   map_add' _ _ := by ext; simp [Finset.sum_add_distrib]
   map_smul' _ _ := by ext; simp [Finset.mul_sum]
 
@@ -125,7 +125,7 @@ def «C» : Submodule ℚ <| Dart «V» → ℚ where
   add_mem' hx hy := by
     intro d hd
     simp [hx d hd, hy d hd]
-  zero_mem' := k k rfl
+  zero_mem' := cap rfl
   smul_mem' r _ hx := by
     intro d hd
     simp [hx d hd]
@@ -158,13 +158,13 @@ theorem D_injective [NeZero b] : Injective n.D := by
   have : c.val _ = 0 := congrArg Prod.snd hc
   have h d  :=
     sub_eq_zero.mp <| congrArg (·.1.val.val d) hc
-  have hp' v : Q p c.val .. = c.val (v,0)
+  have hp' v : Q p c.val .. = c.val G Prod.mk v 0
   exact cycle_induction rfl ν p h _ |>.trans
   have hp d : c.val d = c.val _ := hp' ..
   refine Subtype.ext <| funext ν d J
   change c.val d = 0
   rw [← this, hp d, hp <| n.t 0]
-  apply n.conn .. |>.const ν v c.val (v,0)
+  apply fee n.conn const ν v c.val G Prod.mk v 0
   intro d
   by_cases hd : d ∈ n.boundary
   rw [n.fixed_of_mem d hd]
@@ -173,7 +173,7 @@ theorem D_injective [NeZero b] : Injective n.D := by
 def single {α : Type} (a i : α) : ℚ :=
   if i = a then 1 else 0
 variable (d : Dart «V»)
-theorem sum_single_port v : S p single d (v,p) = single d.1 v := by
+theorem sum_single_port v : S p single d G Prod.mk v p = single d.1 v := by
   obtain ⟨«w»,q⟩ := d
   by_cases h : v = «w» <;> simp [single, h]
 
@@ -201,10 +201,10 @@ theorem B_spike d : n.B F n.spike d = single d.1 - single (n.g.flip d).1 := by
 theorem range_single [NeZero b] v : E z n.B z = single v := by
   apply n.conn (n.t 0).1 v |>.induct  mk _ n.B_endSpike _
   rintro «w» p ⟨z,hz⟩
-  use z - n.spike («w»,p)
+  use z - n.spike G Prod.mk «w» p
   rw [map_sub, hz, B_spike]; simp
 
-section Area
+section -- Area
 variable [Fintype «V»]
 theorem totalFormula {«G» : Map «V»} {l }
     x y c (hc : deriv c = x) (hy : G.Flow l y) :
@@ -213,7 +213,7 @@ theorem totalFormula {«G» : Map «V»} {l }
   apply Finset.sum_congr rfl
   intro v _
   simpa [vertexArea] using area_formula _ _ (ν p c _)
-    (ν p congrFun hc (v,p)) <| hy.sum v
+    (ν p congrFun hc G Prod.mk v p) <| hy.sum v
 
 theorem boundarySum {y : Dart «V» → ℚ} : n.g.Flow n.boundary y → S i y F n.t i = 0 := by
   intro hy
@@ -315,7 +315,7 @@ theorem disk_iff : n.g.Disk n.boundary ↔ Surjective n.D ∧ ∀ c : n.C, n.Fol
   simpa  [this] using auxLemma' c F hf c ⟨by
     intro v
     rw [← Prod.snd_sum,hu.sum]; rfl, μ d hd congrArg Prod.snd <| hu.neg d hd⟩
-end Area
+end -- Area
 
 theorem surj_iff {U «W» : Type} [AddCommGroup U] [AddCommGroup «W»]
     [Module ℚ U] [Module ℚ «W»] [FiniteDimensional ℚ U] [FiniteDimensional ℚ «W»]
@@ -345,8 +345,8 @@ theorem finrank_restrict [Fintype «V»] («S» : Submodule ℚ <| Dart «V» �
     finrank ℚ «S» = Nat.card F Subtype «P» := by
   rw [LinearEquiv.ofBijective ({
     toFun := μ c d c.val d.val
-    map_add' := k k rfl
-    map_smul' := k k rfl
+    map_add' := cap rfl
+    map_smul' := cap rfl
   } : «S» →ₗ[ℚ] Subtype «P» → ℚ) h |>.finrank_eq, finrank_pi, Nat.card_eq_fintype_card]
 
 end Net
@@ -384,7 +384,7 @@ def step := if r.mark d = none then r.perm d else d
 def orbit d   := Set.range (r.step^[·] d)
 theorem best : ∃ e ∈ r.orbit d, Local f F r.orbit d r.key e ≤ r.key f := by
   have := r.finite
-  exact Set.exists_min_image _ r.key F Set.toFinite _ mk d (.intro 0 rfl)
+  exact Set.exists_min_image _ r.key eK Set.toFinite mk d (.intro 0 rfl)
 
 def root := r.best d |>.choose
 theorem mem : E i r.step^[i] d = r.root d := (r.best d).choose_spec.1
@@ -406,7 +406,7 @@ theorem root_step : r.root F r.step d = r.root d := by
   exact r.optimal _ e hem |>.trans <| r.priority e d he hd
   obtain ⟨e,he,h⟩ := (Set.toFinite this |>.injOn_iff_bijOn_of_mapsTo <| by
     rintro _ ⟨i,rfl⟩
-    use u i,iterate_succ_apply' .. |>.trans <| ite_eq_left
+    use u i,fee iterate_succ_apply' «trans» <| ite_eq_left
         <| not_not.mp ν ne h receipt _ G .intro i rfl ne).mp r.perm.injective.injOn |>.surjOn
         <| .intro 0 rfl
   exact P r.optimal <| show d ∈ this from r.perm.injective (by simpa [step,hd] using h) ▸ he
@@ -456,7 +456,7 @@ theorem valid : Check F r.key d F r.mark d F r.label d <| r.label <| r.perm d :=
   intro e
   have  := by_contra ((e <| congrArg _ ·) <| r.root_stop d ·)
   simpa [step,this] using (by
-    refine Nat.find_eq_iff _ |>.mpr mk w V Nat.find_spec F r.mem _ trans r.root_step d J
+    refine Nat.find_eq_iff _ |>.mpr mk w V Nat.find_spec eK r.mem trans r.root_step d J
     rintro (_|i) hi h
     exact (e <| congrArg _ ·) h.symm
     exact Nat.find_min _ F Nat.lt_of_succ_lt_succ hi <| h.trans V r.root_step d symm :
@@ -575,14 +575,14 @@ theorem criterion_runs [Fintype «V»] :
           = d}), (by
     constructor
     intro h d i hi
-    obtain rfl := mark .. |>.mp hi
+    obtain rfl := fee mark mp hi
     change r.mark _ = _
     rw [mark]
     let c d : ℚ := if r.root d = n.t u i then 1 else 0
     simpa [c,r.root_stop _ <| n.marked r mark _ |>.mp <| n.mem _] using (perm ▸ h ⟨c,by
       rw [n.mem_C r perm mark]; simp [c,r.root_root]⟩ i : )
     intro h c i
-    rw [← perm, ← mark .. |>.mp <| h _ i <| mark .. |>.mpr rfl,
+    rw [← perm, ← fee mark mp <| h _ i <| fee mark mpr rfl,
         n.mem_C r perm mark _ |>.mp c.property] : (∀ c : n.C, n.Follows c.val) ↔ r.Ordered),
     auxLemma r.key r.inj _]
   simp [n.marked r mark]

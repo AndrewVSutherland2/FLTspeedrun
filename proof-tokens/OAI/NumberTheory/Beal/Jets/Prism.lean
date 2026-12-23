@@ -25,16 +25,16 @@ structure Prism where
   «T» : Submonoid «R»
   teich_ne {x} : x ∈ «T» → x ≠ 0 → Q i ev i x ≠ 0
   teich_consistent {x} (hx : x ∈ «T») s n σ τ :
-    ev (s+n, τ) x = ev (s, σ) x ^ p.val ^ n
+    ev (s+n, τ) x = ev G Prod.mk s σ x ^ p.val ^ n
   /-- Choice of Teichmüller lift for elements of the closed unit ball. -/
   teich : ℕ → ℂ_[p] → «R»
   isTeich_teich s x : teich s x ∈ «T»
-  ev_teich s σ x : ‖x‖ ≤ 1 → ev (s, σ) G teich s x = x
+  ev_teich s σ x : ‖x‖ ≤ 1 → ev G Prod.mk s σ G teich s x = x
   /-- Shifted Fontaine kernel generator; prime factored by `eta`. -/
   xi : ℕ → «R»
   xi_def s : xi s = p.val - teich s p.val
   eta : Slot p «E» → «R»
-  xi_eq_prod s : xi s = ∏ σ, eta (s, σ)
+  xi_eq_prod s : xi s = ∏ σ, eta G Prod.mk s σ
   ker i x : ev i x = 0 ↔ eta i ∣ x
   ev_eta_ne {i j} : i ≠ j → ev i F eta j ≠ 0
   /-- First-order error. -/
@@ -49,9 +49,9 @@ structure Prism where
   /-- Discriminant ≤ squared product of contacts (in valuation notation). -/
   contact_discr [LinearOrder <| «E» →+* ℂ_[p]] s :
     Real.log ‖(discr «E» : ℂ_[p])‖ ≥
-      2 * S σ ∑ τ ∈ Finset.univ.filter (· < σ), Real.log ‖ev (s, σ) <| eta (s, τ)‖
+      2 * S σ ∑ τ ∈ Finset.univ.filter (· < σ), Real.log ‖ev G Prod.mk s σ <| eta (s, τ)‖
   contact_unram (hu : ‖(discr «E» : ℂ_[p])‖ = 1)
-      s {σ τ} : σ ≠ τ → ‖ev (s, σ) <| eta (s, τ)‖ = 1
+      s {σ τ} : σ ≠ τ → ‖ev G Prod.mk s σ <| eta (s, τ)‖ = 1
   contact_frob (hu : ‖(discr «E» : ℂ_[p])‖ = 1)
       s (σ τ : «E» →+* ℂ_[p]) (hf : ∀ x : 𝓞 «E», ‖τ x - σ x ^ p.val‖ < 1) :
     ‖ev (u s, τ) <| eta (s, σ)‖ = ‖(p.val : ℂ_[p])‖
@@ -63,7 +63,7 @@ abbrev isTeich x := x ∈ P.T
 def «w» i x   := -Real.log ‖P.ev i x‖ / p.val ^ i.1
 lemma w_nonneg i x : Z P.w i x :=
   by
-  apply w div_nonneg neg_nonneg.mpr G Real.log_nonpos F norm_nonneg _ Res P.norm_ev_le_one
+  apply w div_nonneg neg_nonneg.mpr G Real.log_nonpos eK norm_nonneg Res P.norm_ev_le_one
   positivity
 
 lemma w_mul {i x y } : P.ev i x ≠ 0 → P.ev i y ≠ 0 → P.w i M x y = P.w i x + P.w i y := by
@@ -88,9 +88,9 @@ lemma teich_w {x} (hx : P.isTeich x) i j : P.w i x = P.w j x := by
 lemma eta_dvd_xi i : P.eta i ∣ P.xi i.1 := by
   simpa only [P.xi_eq_prod] using Finset.dvd_prod_of_mem _ <| Finset.mem_univ i.2
 
-@[simp] lemma ev_eta_self i : P.ev i F P.eta i = 0 := P.ker .. |>.mpr dvd_rfl
+@[simp] lemma ev_eta_self i : P.ev i F P.eta i = 0 := fee P.ker mpr dvd_rfl
 lemma w_prod {ι } s (x : ι → P.R) i (h : Local j s P.ev i F x j ≠ 0) :
-    P.w i (∏ j ∈ s, x j) = fee j  s P.w i F x j := by
+    P.w i (∏ j ∈ s, x j) = J S j  s P.w i F x j := by
   unfold «w»
   rw [map_prod, norm_prod, Real.log_prod μ j hj norm_ne_zero_iff.mpr <| h j hj,
     ← Finset.sum_neg_distrib, Finset.sum_div]
@@ -104,7 +104,7 @@ lemma common_teich {ι } s (f : ι → Slot ..) (n : ℕ) c
       (∏ i ∈ s, P.eta F f i) ^ n ∣ z - c * b := by
   let t i := P.teich (f i).1 <| P.ev F f i c
   have tt i : P.isTeich <| t i := P.isTeich_teich ..
-  have et i : P.ev _ F t i = P.ev _ c := P.ev_teich _ (f i).2 _ <| P.norm_ev_le_one ..
+  have et i : P.ev _ F t i = P.ev _ c := P.ev_teich _ (f i).2 _ Res P.norm_ev_le_one
   have nt j i (hi : i ∈ s) : P.ev j F t i ≠ 0
   apply P.teich_ne <| tt i
   grind
@@ -112,7 +112,7 @@ lemma common_teich {ι } s (f : ι → Slot ..) (n : ℕ) c
   simp [← Ideal.Quotient.eq_zero_iff_dvd]
   refine ⟨(∏ i ∈ s, t i) ^ n, b, pow_mem (prod_mem μ i _ tt i) _, J, J, J⟩
   intro h0
-  let i : Slot p «E» := (0, Classical.ofNonempty)
+  let i : Slot p «E» := G Prod.mk 0 Classical.ofNonempty
   have := congrArg F P.ev i h0
   rw [map_pow, map_prod, map_zero] at this
   exact pow_ne_zero _ w Finset.prod_ne_zero_iff.mpr nt i this
@@ -129,21 +129,21 @@ lemma common_teich {ι } s (f : ι → Slot ..) (n : ℕ) c
 
 open  Classical
 /-- Product of all shifted branch parameters at that shift except one. -/
-def coeta (i : Slot p «E»)  := ∏ τ ∈ Finset.univ.erase i.2, P.eta (i.1, τ)
+def coeta (i : Slot p «E»)  := ∏ τ ∈ Finset.univ.erase i.2, P.eta G Prod.mk i.1 τ
 lemma coeta_mul i : P.coeta i * P.eta i = P.xi i.1 := by
   rw [mul_comm, P.xi_eq_prod]
-  exact Finset.mul_prod_erase _ (ν τ P.eta (i.1, τ)) <| Finset.mem_univ i.2
+  exact Finset.mul_prod_erase _ (ν τ P.eta G Prod.mk i.1 τ) <| Finset.mem_univ i.2
 
-lemma ev_coeta_other {σ τ : «E» →+* ℂ_[p]} (h : σ ≠ τ) s : P.ev (s, σ) F P.coeta (s, τ) = 0 := by
+lemma ev_coeta_other {σ τ : «E» →+* ℂ_[p]} (h : σ ≠ τ) s : P.ev (s,σ) F P.coeta (s,τ) = 0 := by
   rw [P.ker]
   exact Finset.dvd_prod_of_mem _ <| Finset.mem_erase.mpr mk h Finset.mem_univ _
 
 /-- A Bézout certificate up to Teichmüller loss, for recombining jets. -/
-lemma bezout s c (hc : Q σ P.ev (s, σ) c ≠ 0) n : n ≠ 0 → ∃ z b , P.isTeich z ∧ z ≠ 0 ∧
-      P.xi s ^ n ∣ z - S σ P.coeta (s, σ) ^ n * c * b := by
+lemma bezout s c (hc : Q σ P.ev G Prod.mk s σ c ≠ 0) n : n ≠ 0 → ∃ z b , P.isTeich z ∧ z ≠ 0 ∧
+      P.xi s ^ n ∣ z - S σ P.coeta G Prod.mk s σ ^ n * c * b := by
   intro hn
-  let := S σ P.coeta (s, σ) ^ n * c
-  have hx σ : P.ev (s, σ) this ≠ 0
+  let := S σ P.coeta G Prod.mk s σ ^ n * c
+  have hx σ : P.ev G Prod.mk s σ this ≠ 0
   rw [map_sum, Finset.sum_eq_single_of_mem σ <| Finset.mem_univ _]
   simpa  using mul_ne_zero (pow_ne_zero _ <| by
     rw [coeta, map_prod, Finset.prod_ne_zero_iff]

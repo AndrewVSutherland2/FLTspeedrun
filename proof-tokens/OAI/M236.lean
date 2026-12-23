@@ -28,12 +28,11 @@ variable {K «S» «X» Y : Type} [Field K] [Fintype «X»] [Fintype Y]
 /-- Price bound, required only on nonzero tensors. -/
 def AtMost (p : Price K «S») x b   := x ≠ 0 → p x ≤ b
 
-variable {p : Price K «S»} {x b b'}
-  {I} [Finite I] {L : Layout «S» «X»} {g : I → «S»}
-lemma AtMost.mono (h : AtMost p x b) (le : b ≤ b') : AtMost p x b' := ν hx h hx |>.trans le
+variable {p : Price K «S»} {x b b' I} [Finite I] {L : Layout «S» «X»} {g : I → «S»}
+lemma AtMost.mono (h : AtMost p x b) : b ≤ b' → AtMost p x b' := ν le ν hx h hx |>.trans le
 
-lemma AtMost.prod {x : Y → Obj ..} {b : Y → ℝ} (h : Q i AtMost p F x i <| b i) :
-    AtMost p (∏ i, x i) <| S i b i := ν hn p.prod_le .. |>.trans
+lemma AtMost.prod {x : Y → Obj ..} {b : FnR Y} (h : Q i AtMost p F x i <| b i) :
+    AtMost p (∏ i, x i) <| S i b i := ν hn fee p.prod_le «trans»
     <| Finset.sum_le_sum μ i hi h i <| Finset.prod_ne_zero_iff.mp hn i hi
 
 lemma AtMost.pi {n v } {b : Fin n → ℝ}
@@ -46,7 +45,7 @@ lemma AtMost.sum (hg : L.supp ⊆ Set.range g)
     {v : Y → «X» → K} (h : Q i AtMost p X Raw.of L F v i obj b) :
     AtMost p (Raw.of L <| S i v i).obj <| b + p.width g * bits Y := by
   intro hn
-  obtain ⟨i, hi⟩ : E i (Raw.of ..).obj ≠ 0 := by
+  obtain ⟨i, hi⟩ : E i fee Raw.of obj ≠ 0 := by
     by_contra! he
     exact hn <| Raw.obj_zero.mpr <| Finset.sum_eq_zero μ i _ Raw.obj_zero.mp <| he i
   have : Nonempty Y := .intro i
@@ -56,7 +55,7 @@ lemma AtMost.sum (hg : L.supp ⊆ Set.range g)
   simpa [e] using p.nonneg _ |>.trans <| h i hi
   tauto
 
-lemma tally [DecidableEq Y] {n } (f : Fin n → Y) (j : Y → ℤ) :
+lemma tally [DecidableEq Y] {n } (f : Fin n → Y) (j : FnZ Y) :
     S i j F f i = S y X wordType f y val * j y := by
   rw [← Fintype.sum_fiberwise f]
   apply Finset.sum_congr rfl
@@ -69,9 +68,9 @@ lemma tally [DecidableEq Y] {n } (f : Fin n → Y) (j : Y → ℤ) :
 budgets for one bit of summation (width on the pricing side, one on the
 size side) per copy. -/
 theorem PowerBound.binary [NumberField K] [Places K]
-    {D «P» v «u» a} {b: D → ℝ}: IntegralEntries v → L.supp ⊆ Set.range g → tax «u» ≤ a → (Q t ∃
+    {D «P» v «u» a} {b: FnR D}: IntegralEntries v → L.supp ⊆ Set.range g → tax «u» ≤ a → (Q t ∃
         («w» :
-        Bool → «X» → K) (j : Bool → ℤ),
+        Bool → «X» → K) (j : FnZ Bool),
       v = S i «w» i ∧
       Q i LocalBound t F «w» i («u» t - 1 + j i) ∧
         Q «k» AtMost F P.price «k» X Raw.of L F «w» i obj
@@ -89,7 +88,7 @@ theorem PowerBound.binary [NumberField K] [Places K]
     (∑ f : {f // wordType f = ·}, word f.val), wt, ν x J, ν r J⟩
   simp only [tpi_apply, eq, Finset.sum_apply]
   exact Fintype.prod_sum _ |>.trans
-    (Fintype.sum_fiberwise ..).symm
+    fee Fintype.sum_fiberwise «symm»
   let localVal := {f // wordType f = r}
   have wt_eq (f : localVal) : S i T w j f.val i ℝ = wt r
   rw [← Int.cast_sum, tally, f.property]
@@ -127,7 +126,7 @@ structure PriceDefect (p : Price K «S») where
   slope : ℝ
   nonneg : Z slope
   bond {«T» } {I : Type 1}
-      f («P» : WeightedPrices K «T» I) (scale err : I → ℝ) :
+      f («P» : WeightedPrices K «T» I) (scale err : FnR I) :
     (Q i Z scale i) →
     (Q i P.slope i = scale i * slope) →
     (Q i Local x tests P.price i G Obj.map f x ≤ scale i * p x + err i) →
@@ -137,7 +136,7 @@ variable [Finite «S»] {p : Price K «S»} {L : Layout «S» «X»} {v : «X» 
 
 lemma discount_binary (hn : X Raw.of L v obj ≠ 0)
     (hv : IntegralEntries v) {«u» } (hu : tax «u» ≤ -1) {r } (hr : Z r)
-    (split : Q t ∃ («w» : Bool → «X» → K) (j : Bool → ℤ),
+    (split : Q t ∃ («w» : Bool → «X» → K) (j : FnZ Bool),
       v = S i «w» i ∧
       Q i LocalBound t F «w» i («u» t - 1 + j i) ∧
         AtMost p X Raw.of L F «w» i obj
@@ -151,11 +150,11 @@ lemma discount_binary (hn : X Raw.of L v obj ≠ 0)
   refine PowerBound.binary hv (by simp: V L.map f supp ⊆ Set.range f) hu ν t ⟨_,_,eq t,ν i ⟨h ..
       |>.1,μ «k» live J⟩⟩
   have : V P.price «k» width f ≤ scale «k» * p.width id + err «k»
-  exact P.price «k» |>.width_pull .. |>.symm.le.trans <| low «k» this <| Finset.mem_insert_self ..
+  exact P.price «k» |>.width_pull .. |>.symm.le.trans <| low «k» this Res Finset.mem_insert_self
   let := X Raw.of L G «w» t i obj
   change Obj.map f this ≠ 0 at live
   apply (low «k» this <| Finset.mem_insert_of_mem <| Finset.mem_image.mpr
-    receipt (t,i) F Finset.mem_univ _ rfl).trans
+    receipt G Prod.mk t i eK Finset.mem_univ rfl).trans
   rw [sl]
   linarith  [ mul_le_mul_of_nonneg_left (h .. |>.2 (by
     intro e
@@ -184,13 +183,13 @@ open Filter
 def FiniteObstruction K «S» [Field K] [NumberField K] [Places K] (p : Price K «S»)  :=
   ∀ {«X»} [Fintype «X»] L (v : «X» → K),
     v ≠ 0 → IntegralEntries v →
-    Q a tax a < 0 → Q δ OVal δ →
+    Q a tax a < 0 → J OVal δ
       ¬ ∃ᶠ n : ℕ in atTop, Q t E e LocalBound t e M n F a t ∧
         AtMost p X Raw.of F L.pow n C G tpow v n e obj
           M n C F p X Raw.of L v obj δ
 
 lemma eventually_large {c } (hc : OVal c) (a : ℝ) : ∀ᶠ n : ℕ in atTop, a ≤ n * c := by
-  filter_upwards [w tendsto_natCast_atTop_atTop.eventually eventually_ge_atTop cap a c] with _ hn
+  filter_upwards [w tendsto_natCast_atTop_atTop.eventually eventually_ge_atTop J C a c] with _ hn
   exact div_le_iff₀ hc |>.mp hn
 
 /-- If a discount tile is impossible, the height obstruction holds. -/
@@ -200,9 +199,9 @@ theorem fence_of_no_discount (ng : PriceDefect p → False) : FiniteObstruction 
   obtain ⟨b, hb⟩ := hv.fits
   obtain ⟨m, hm⟩ := (Set.finite_range ν t b - a t).bddAbove
   obtain ⟨«C», hc⟩ := exists_nat_gt <| max m 0
-  use «C», le_max_right .. |>.trans_lt hc, ν t by
+  use «C», fee le_max_right trans_lt hc, ν t by
     apply hb t |>.mono
-    linarith  [hm mk t rfl, le_max_left .. |>.trans hc.le]
+    linarith  [hm mk t rfl, fee le_max_left «trans» hc.le]
   have hr  := div_pos F half_pos hd hc
   obtain ⟨«M», hM⟩ := (eventually_large hr <| 20 + 2 * p.width id).exists
   obtain ⟨n, choose, taxroom, room⟩ := (fail.and_eventually

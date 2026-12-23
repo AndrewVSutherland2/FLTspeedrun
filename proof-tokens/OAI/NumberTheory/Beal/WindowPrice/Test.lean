@@ -61,14 +61,14 @@ def Win.rms [Finite «X»] («w» : Win K A)  :=
 
 @[simp] def Cmd.fee [Finite «X»] : Cmd K A → ℝ
   | .tap _ => 0
-  | .win «w» D => w.cut.I.mass * D.width * B F psi cap D.lo D.hi w.rms
+  | .win «w» D => w.cut.I.mass * D.width * B F psi J C D.lo D.hi w.rms
 
 @[simp] def Cmd.discount : Cmd K A → ℝ
   | .tap _ => 0
   | .win «w» D => w.tau / D.hi
 
 namespace Test
-def run : Cmd K A → ℝ → Test K A := μ c h {(c, h)}
+def run : Cmd K A → ℝ → Test K A := μ c h {G Prod.mk c h}
 abbrev tap (t : Tap K A) : ℝ → Test K A := run <| .tap t
 abbrev win : Win K A → Band → ℝ → Test K A := μ «w» D run <| .win «w» D
 def pull  : Test K A →+ Test K «E» :=
@@ -135,7 +135,7 @@ variable (p : Win K A → Prop)
   rintro a _ _ _ rfl _ _; assumption
 @[simp] theorem all_add : (t + t').All p ↔ t.All p ∧ t'.All p := by simp [All, or_imp, forall_and]
 @[simp] theorem all_sum {ι } s (f : ι → Test ..) :
-    (fee i  s f i).All p ↔ Local i s V f i All p := by
+    (J S i  s f i).All p ↔ Local i s V f i All p := by
   induction s using Finset.induction_on <;> simp_all
 
 @[simp] theorem all_scale g : V t.scale g All p ↔ t.All p := by

@@ -33,7 +33,7 @@ def final : «R» →+ «W» p u n «R» where
     rw [iterate_map_add, map_add, final_shift, final_shift, add_coeff_zero] at this
     simp_all
 
-@[simp] lemma slot_final (x : «R») (j : Fin <| u n) :
+@[simp] lemma slot_final (x : «R») (j : Fin u n) :
     (final (p := p) x).slot j = if j.val = n then x else 0 := rfl
 @[simp] lemma map_final (f : «R» →+* «T») x :
     map (p := p) (s := u n) f F final x = final F f x := by
@@ -53,7 +53,7 @@ lemma exact_final : Function.Exact final <| trunc (p := p) («R» := «R») n.le
   rw [slot_trunc, slot_final, Fin.val_castLE, ite_eq_right <| by omega, slot_zero]
 
 def ghostFun (x : «W» p ..) :=
-  ∑ j : Fin <| u n, T p «R» ^ j.val * x.slot j ^ p ^ C n j.val
+  ∑ j : Fin u n, T p «R» ^ j.val * x.slot j ^ p ^ C n j.val
 variable (x : WittVector p «R»)
 lemma ghostFun_ofFull :
     ghostFun (n := n) F ofFull x = WittVector.ghostComponent n x := by
@@ -67,15 +67,15 @@ lemma ghost_ofFull :
     ghost (n := n) F ofFull x = WittVector.ghostComponent n x := ghostFun_ofFull _
 
 lemma ghost_def (x : «W» p ..) :
-    ghost x = ∑ j : Fin <| u n, T p «R» ^ j.val * x.slot j ^ p ^ C n j.val := rfl
+    ghost x = ∑ j : Fin u n, T p «R» ^ j.val * x.slot j ^ p ^ C n j.val := rfl
 @[simp] lemma ghost_teich (x : «R») : ghost (n := n) (p := p) F teich x = x ^ p ^ n := by
-  change ghost  F ofFull _ = _
+  change ghost  eK ofFull = _
   rw [ghost_ofFull, WittVector.ghostComponent_teichmuller]
 
 lemma ghost_dvd (x : «W» p u n «R») : T p «R» ∣ base x ^ p ^ n - ghost x := by
   rw [ghost_def, Fin.sum_univ_succ, base_apply, Fin.val_zero, pow_zero,
     Nat.sub_zero, one_mul, sub_add_cancel_left, dvd_neg]
-  exact Finset.dvd_sum μ i _ dvd_mul_of_dvd_left G dvd_pow_self _ F Nat.succ_ne_zero _ _
+  exact Finset.dvd_sum μ i _ dvd_mul_of_dvd_left G dvd_pow_self _ eK Nat.succ_ne_zero _
 
 instance [Finite «R»] : Finite <| «W» p n «R» := Finite.of_equiv _ slotEquiv.symm
 

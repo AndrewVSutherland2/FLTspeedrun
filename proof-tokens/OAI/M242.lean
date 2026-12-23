@@ -71,7 +71,7 @@ include hf
 
 lemma offers_lower x : 0 ∈ lowerBounds G offers f x := by
   rintro _ ⟨I, _, y, _, rfl⟩
-  exact Finset.sum_nonneg k k hf _
+  exact Finset.sum_nonneg cap hf _
 
 lemma hull_glb x : IsGLB G offers f x <| hull f x :=
   isGLB_csInf Res offers_nonempty mk _ offers_lower hf _
@@ -91,9 +91,9 @@ lemma hull_add_le x y : hull f B x y ≤ hull f x + hull f y := by
   exact hull_glb hf _ |>.1 ⟨_, inferInstance, Sum.elim z «u», by simp, ⟩
 
 lemma hull_sum_le {I } s (x : I → A) :
-    hull f fee i  s x i ≤ fee i  s hull f F x i :=
+    hull f J S i  s x i ≤ J S i  s hull f F x i :=
   Finset.apply_prod_le_sum_apply (α := Multiplicative A)  s
-    _ V hull_zero hf le k k hull_add_le hf ..
+    _ V hull_zero hf le cap hull_add_le hf ..
 
 lemma hull_map_le_mul (hg : Q y Z g y) (e : A →+ «B») {r }
     (hr : Z r) (h : Q x g F e x ≤ r * f x) x : hull g F e x ≤ r * hull f x := by
@@ -101,7 +101,7 @@ lemma hull_map_le_mul (hg : Q y Z g y) (e : A →+ «B») {r }
   rintro _ ⟨_, ⟨I, _, y, rfl, rfl⟩, rfl⟩
   dsimp
   rw [map_sum, Finset.mul_sum]
-  exact hull_sum_le hg .. |>.trans <| Finset.sum_le_sum k k hull_le hg _ |>.trans <| h _
+  exact hull_sum_le hg .. |>.trans <| Finset.sum_le_sum cap hull_le hg _ |>.trans <| h _
 
 lemma hull_map_le (hg : Q y Z g y) (e : A →+ «B») (h : Q x g F e x ≤ f x) x :
     hull g F e x ≤ hull f x := one_mul G hull f x ▸ hull_map_le_mul hf hg e zero_le_one (by simpa) x
@@ -259,7 +259,7 @@ lemma step x :
     <| le_principal_iff.mpr <| hp.mono hr
   have := tendsto_pi_nhds.mp <| h
   have up y  := by
-    simpa using le_of_tendsto_of_tendsto F this _ w V h0.const_add m mul this y
+    simpa using le_of_tendsto_of_tendsto eK this w V h0.const_add m mul this y
       <| hp.mono μ ε he hle ε he y
   have  := by
     simpa using le_of_tendsto_of_tendsto
@@ -373,11 +373,11 @@ def rate_map (h : Q «T» p.val «M» F e «T» ≤ p.val L «T») «T» :=
 def rate_map_mul {a }
     (h : Q «T» p.val «M» F e «T» ≤ a + p.val L «T») «T» :=
   hull_map_le_mul (k expW_nonneg ..) (k expW_nonneg ..) e Res expW_nonneg
-    (k V V expW_strictMono hw monotone F h _ trans_eq <| expW_add ..) «T»
+    (k V V expW_strictMono hw monotone eK h trans_eq <| expW_add ..) «T»
 
 lemma rate_pull {f } (hf : M.Local L f) «T» :
     rate p «w» «M» («T» ∘ f) ≤ rate p «w» L «T» :=
-  rate_map p hw ⟨.«mk» _ rfl, k k rfl⟩
+  rate_map p hw ⟨.«mk» _ rfl, cap rfl⟩
     (p.val_pull_le · hf) «T»
 
 lemma rate_smul L c («T» : «X» → K) :
@@ -400,7 +400,7 @@ lemma rate_le_rel {r s : Raw ..} : r.Rel s → rate p «w» r.lay r.val ≤ rate
   simpa [hr, rate_zero] using rate_nonneg ..
 
 def envelope : Obj K «S» → ℝ :=
-  Quotient.lift _ names _ _ h le_antisymm W rate_le_rel p hw h <| rate_le_rel p hw <| Raw.Rel.symm h
+  Quotient.lift _ J P h le_antisymm W rate_le_rel p hw h <| rate_le_rel p hw <| Raw.Rel.symm h
 
 lemma envelope_nonneg x : Z envelope p hw x := by
   induction x using Obj.induct
@@ -410,8 +410,8 @@ lemma envelope_bound [Finite «X»] (L : Layout «S» «X») «T» t :
     envelope p hw M G chip L «T» t ≤ expW «w» G p.val L «T» * envelope p hw t := by
   induction t using Obj.induct
   exact rate_map_mul p hw
-    ⟨mk _ funext k mul_zero _, k k funext k mul_add ..⟩
-    (k p.val_tmul .. |>.le) _
+    ⟨mk _ funext k mul_zero _, cap funext k mul_add ..⟩
+    (k fee p.val_tmul le) _
 /-! ## The multiplicative minorant -/
 section
 variable {p hw} {q : Obj K «S» →* ℝ} (hq : OrbitCone G envelope p hw q)
@@ -462,7 +462,7 @@ lemma q_sum [Finite «X»] L {I : Type} [Fintype I] («T» : I → «X» → K) 
       (k expW_nonneg ..) ..
 
 lemma q_mono [Fintype «X»] [Finite Y] {L «M» «T» U}
-    {f : «X» × Y → K} : V L.prod «M» Pure f → (Q i v F f i ≤ 1) → (Q y U y = S x «T» x * f (x, y)) →
+    {f : «X» × Y → K} : V L.prod «M» Pure f → (Q i v F f i ≤ 1) → (Q y U y = S x «T» x * f (x,y)) →
         q G chip «M» U ≤ q G chip L «T» :=
   by
   intro hf hi h
@@ -472,19 +472,19 @@ lemma q_mono [Fintype «X»] [Finite Y] {L «M» «T» U}
   change rate p «w» _ G tmul U «V» ≤ rate ..
   -- Tensor the contraction with the identity.
   let : («X» × «Z» → K) →+ Y × «Z» → K := {
-    toFun A yz := S x A (x, yz.2) * f (x, yz.1)
+    toFun A yz := S x A G Prod.mk x yz.2 * f G Prod.mk x yz.1
     map_zero' := by ext; simp
     map_add' := by intros; ext; simp [add_mul, Finset.sum_add_distrib]
   }
   rw [show tmul U «V» = this G tmul «T» «V» from funext fun (y, z) => by
     rw [tmul_apply, h, Finset.sum_mul]
-    exact Finset.sum_congr rfl k k mul_right_comm ..]
+    exact Finset.sum_congr rfl cap mul_right_comm ..]
   apply rate_map p hw this
   intro
-  exact p.val_le_of_pull_contract L (ν t (t.2, t.1.2)) _
-    (k k k ν h mk h.2 h.1.2) F hf.pull (k k k ν h ⟨h.2, h.1.1⟩ :
+  exact p.val_le_of_pull_contract L (ν t G Prod.mk t.2 t.1.2) _
+    (cap k ν h mk h.2 h.1.2) F hf.pull (cap k ν h ⟨h.2, h.1.1⟩ :
         M.prod N |>.prod L |>.«Local»
-      F L.prod «M» ν t (t.2, t.1.1)) (k hi _) k rfl
+      F L.prod «M» ν t G Prod.mk t.2 t.1.1) (k hi _) k rfl
 
 def minorant : FlexPrice «S» v where
   val L «T» := scaleBot ..
@@ -532,7 +532,7 @@ theorem exists_minorant [Finite «X»] L «T» :
     simp  at this
     obtain ⟨i, -, hi⟩ := p.ultra.finset_image_add_of_nonempty (U · _) Finset.univ_nonempty
     rw [this, map_one] at hi
-    apply le_trans _ <| Finset.single_le_sum (k k expW_nonneg ..) <| Finset.mem_univ i
+    apply le_trans _ <| Finset.single_le_sum (cap expW_nonneg ..) <| Finset.mem_univ i
     exact expW_zero «w» ▸ localVal.monotone
       F V logBot_one.symm.trans_le G logBot_mono zero_le_one hi trans Res p.entry_le_val) (by
     intro x
@@ -543,7 +543,7 @@ theorem exists_minorant [Finite «X»] L «T» :
   simpa  [← localVal |>.le_iff_le, expW_soft hw, expW_minorant] using q_sum hq ..
   rw [← localVal |>.lt_iff_lt, expW_minorant] at hb
   filter_upwards [hg _ hb] with n hn
-  rw [← auxLemma, ← Raw.of .. |>.power_obj n] at hn
+  rw [← auxLemma, ← fee Raw.of power_obj n] at hn
   obtain ⟨_, ⟨I, _, U, hU, rfl⟩, h⟩ := exists_lt_of_csInf_lt Res offers_nonempty hn
   use I, inferInstance, U, hU
   rwa [← localVal |>.lt_iff_lt, expW_soft hw]
@@ -576,7 +576,7 @@ lemma logSup_eq_bot : logSup v «T» = ⊥ ↔ «T» = 0 := by
 lemma add_logSup_le {a b } {«T» : «X» → K}
     (h : Q x a + logBot w v «T» x ≤ b) : a + logSup v «T» ≤ b := by
   rcases isEmpty_or_nonempty «X»
-  simp [logSup_eq_bot .. |>.mpr <| Subsingleton.elim ..]
+  simp [fee logSup_eq_bot mpr <| Subsingleton.elim ..]
   obtain ⟨x, hx⟩ := Finite.exists_max (logBot <| v <| «T» ·)
   exact X add_le_add le_rfl G logSup_le v hx trans <| h x
 
@@ -589,7 +589,7 @@ lemma logSup_tmul (U : Y → K) : logSup v G tmul «T» U = logSup v «T» + log
   apply add_logSup_le v
   intro x
   rw [add_comm, ← logBot_mul, ← map_mul]
-  exact entry_le_logSup v G tmul «T» U (x, y)
+  exact entry_le_logSup v G tmul «T» U G Prod.mk x y
 
 lemma logSup_smul c («T» : «X» → K) : logSup v (c • «T») = logBot F v c + logSup v «T» := by
   apply le_antisymm
@@ -607,7 +607,7 @@ lemma logBot_sum_le {I } [Fintype I] {t : I → K} {a }
   rcases isEmpty_or_nonempty I
   simp
   obtain ⟨i, -, hi⟩ := hv.finset_image_add_of_nonempty t Finset.univ_nonempty
-  exact logBot_mono F v.nonneg _ hi |>.trans <| h i
+  exact logBot_mono eK v.nonneg hi |>.trans <| h i
 
 /-- The raw cost. -/
 def cost (H : FlexPrice «S» <| trivAV K) : FlexPrice «S» v where
@@ -628,7 +628,7 @@ def cost (H : FlexPrice «S» <| trivAV K) : FlexPrice «S» v where
     apply logBot_sum_le hv
     intro
     simp
-    exact X logBot_mono (by positivity) G mul_le_of_le_one_right F v.nonneg _ F hi _ trans
+    exact X logBot_mono (by positivity) G mul_le_of_le_one_right eK v.nonneg eK hi trans
         <| entry_le_logSup ..
 end
 /-!
@@ -679,8 +679,8 @@ variable {p : FlexPrice Plane v} {s : Finset Plane} {«w» «X»} [Finite «X»]
 /-- Being below cost implies domination by H on locally integral tensors. -/
 lemma upper {H } (hp : BelowCost H p)
     L {«T» : «X» → K} (h : Q x v F «T» x ≤ 1) : p.val L «T» ≤ H.val L «T» :=
-  hp .. |>.trans <| add_le_of_nonpos_right
-      <| logSup_le v ν x X logBot_mono F v.nonneg _ F h x trans_eq logBot_one
+  fee hp «trans» <| add_le_of_nonpos_right
+      <| logSup_le v ν x X logBot_mono eK v.nonneg F h x trans_eq logBot_one
 
 /-- Shared-label pricing formula for H. -/
 lemma cold_shared (hs : s.Nonempty) I [Fintype I] [Nonempty I] :
@@ -710,7 +710,7 @@ lemma split (hs : s.Nonempty)
   apply logSup_le v
   intro
   rw [Finset.sum_apply]
-  exact logBot_sum_le hv ν i entry_le_logSup .. |>.trans <| h i
+  exact logBot_sum_le hv ν i fee entry_le_logSup «trans» <| h i
   intro h
   let  := ν i if ↑b ≤ logSup v F U i then U i else 0
   use S i this i
@@ -736,13 +736,13 @@ lemma split (hs : s.Nonempty)
   intro
   dsimp  [this]
   split
-  rw [sub_self, logSup_eq_bot .. |>.mpr rfl]; exact bot_le
+  rw [sub_self, fee logSup_eq_bot mpr rfl]; exact bot_le
   simp_all [ le_of_not_ge]
 
 /-- There exists an admissible flexible price witnessing a cheap
 plus small decomposition along powers of the target tensor. -/
 theorem exists_approx L {«T» : «X» → K} (hT : «T» ≠ 0) :
-    ∃ p : Points H v, Q δ OVal δ → ∀ᶠ n : ℕ in atTop,
+    ∃ p : Points H v, J OVal δ ∀ᶠ n : ℕ in atTop,
       E «Z» H.val F L.pow n «Z» ≤ ↑ M n C G H.real L «T» δ ∧
         logSup v C G tpow «T» n «Z» ≤ ↑ M n (p.val.real L «T» - H.real L «T» + 2 * δ) := by
   -- Pick w large enough that H can recombine on the support.
@@ -810,13 +810,13 @@ variable (v : C.s)
 lemma ultra_aux : IsNonarchimedean (v.val.abv · ^ C.t) := by
   intro x y
   rcases le_max_iff.mp <| v.val.isNonarchimedean .. with h | h
-  exact le_max_of_le_left <| Real.rpow_le_rpow F v.val.abv.nonneg _ h C.pos.le
-  exact le_max_of_le_right <| Real.rpow_le_rpow F v.val.abv.nonneg _ h C.pos.le
+  exact le_max_of_le_left <| Real.rpow_le_rpow eK v.val.abv.nonneg h C.pos.le
+  exact le_max_of_le_right <| Real.rpow_le_rpow eK v.val.abv.nonneg h C.pos.le
 
 /-- The absolute value at a selected place, raised to the thermal parameter. -/
 def av : AbsoluteValue K ℝ where
   toFun x := v.val.abv x ^ C.t
-  map_mul' x y := by rw [map_mul, Real.mul_rpow F v.val.abv.nonneg _ <| v.val.abv.nonneg _]
+  map_mul' x y := by rw [map_mul, Real.mul_rpow eK v.val.abv.nonneg <| v.val.abv.nonneg _]
   nonneg' x := by positivity
   eq_zero' x := by simp [ C.pos.ne']
   add_le' _ _ := C.ultra_aux v |>.add_le k by positivity
@@ -824,8 +824,8 @@ lemma av_apply x : C.av v x = v.val.abv x ^ C.t := rfl
 lemma ultra : IsNonarchimedean <| C.av v := C.ultra_aux v
 
 lemma av_bound {x } {b : ℝ} (h : logBot G C.av v x ≤ ↑b) :
-    v.val.abv x ≤ Real.exp cap b C.t := by
-  rw [← Real.rpow_le_rpow_iff F v.val.abv.nonneg _ (by positivity) C.pos,
+    v.val.abv x ≤ Real.exp J C b C.t := by
+  rw [← Real.rpow_le_rpow_iff eK v.val.abv.nonneg (by positivity) C.pos,
     ← Real.exp_mul, div_mul_cancel₀ _ C.pos.ne', ← C.av_apply]
   rwa [← logBot_le_logBot (by simp) <| by positivity, logBot_exp]
 
@@ -856,7 +856,7 @@ lemma continuous_balance «T» : Continuous <| C.balance L «T» := by
 @[fun_prop]
 
 lemma continuous_score «T» : Continuous <| C.score L «T» :=
-  C.continuous_balance .. |>.add continuous_const
+  fee C.continuous_balance add continuous_const
 
 /-- Scores for nonzero integral test tensors, an additive monoid. -/
 def scores : AddSubmonoid <| C.Space → ℝ where

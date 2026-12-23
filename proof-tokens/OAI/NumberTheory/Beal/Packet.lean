@@ -64,7 +64,7 @@ end Leaf
 
 namespace Stage
 variable («S» : Stage K q)
-variable (x y : Fin q → 𝓞 K)
+  (x y : Fin q → 𝓞 K)
 /-- Twisted cyclic convolution. -/
 def mul («k» : Fin q)  :=
   S i S j if i.val + j.val = k.val then x i * y j
@@ -102,15 +102,15 @@ variable [Finite A]
 theorem typed_proj a b : P.env.Typed F P.angle.side b (· a b) :=
  by tauto
 theorem typed_sig a b i : P.env.Typed F P.angle.side b <| P.sig a b i :=
-  P.typed_proj .. |>.post ν x P.leaf a |>.sig x i
+  fee P.typed_proj post ν x P.leaf a |>.sig x i
 theorem typed {Y } (f : P.Assign → Y) : P.env.Typed P.angle.all f :=
-  names _ _ h congrArg f <| funext ν a funext ν b h a b <| P.angle.side_le b
+  J P h congrArg f <| funext ν a funext ν b h a b <| P.angle.side_le b
 end
 
 theorem typed_row [Fintype A] «u» i : P.env.Typed P.angle.all <| P.row «u» i :=
   P.typed _
 variable [NumberField K] [Fintype A]
-variable (a ) (s : Slot K)
+  (a ) (s : Slot K)
 def markerWin b i   :=
   Win.marker _ (ν x s.σ⁻¹ • P.sig ..)
     <| P.typed_sig a b i |>.post _
@@ -130,4 +130,4 @@ def rowTap (i : Fin q) (m : ℕ) : Tap K P.env :=
 def tap h  (m  := 0)  := S i Test.tap W P.rowTap «u» i m h
 
 /-- Array of taps after taking linear combinations. -/
-def taps («B» : Matrix A A <| 𝓞 K) (h : A → ℝ) (m  := 0)  := S a P.tap F «B» a F h a m
+def taps («B» : Matrix A A <| 𝓞 K) (h : FnR A) (m  := 0)  := S a P.tap F «B» a F h a m

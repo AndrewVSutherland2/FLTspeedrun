@@ -27,21 +27,21 @@ attribute [instance] LocalRule.finite
 /-- States encodable in `w` bits, payloads of at most `w` bits in each
 direction, weights in {-1,0,1}. -/
 structure LocalRule.Small (r : LocalRule) «w»  where
-  card : Nat.card r.state ≤ eK «w»
-  fst s p : (r.msg s p).1 < eK «w»
-  snd s p : (r.msg s p).2 < eK «w»
+  card : Nat.card r.state ≤ J B «w»
+  fst s p : (r.msg s p).1 < J B «w»
+  snd s p : (r.msg s p).2 < J B «w»
   wt s : |r.wt s| ≤ 1
 
 theorem LocalRule.Small.mono {r : LocalRule} {«w» w' } : r.Small «w» → «w» ≤ w' → r.Small w' :=
   μ h hw let := Nat.pow_le_pow_right (by decide) hw
   ⟨h.card.trans this,
-   μ s p h.fst .. |>.trans_le this, μ s p h.snd .. |>.trans_le this, h.wt⟩
+   μ s p fee h.fst trans_le this, μ s p fee h.snd trans_le this, h.wt⟩
 
 variable {«V» I : Type}
 def LocalRule.messages (r : «V» → LocalRule) (s : Q v r v |>.state) (d : Dart «V»)  :=
   r d.1 |>.msg F s d.1 d.2
 theorem LocalRule.card_states [Finite «V»] {r: «V» → LocalRule} {«w» } (hr : Q v r v |>.Small «w») :
-    Nat.card Q v r v |>.state ≤ eK  M «w» F Nat.card «V» := by
+    Nat.card Q v r v |>.state ≤ J B  M «w» F Nat.card «V» := by
   let := Fintype.ofFinite «V»
   rw [Nat.card_pi, pow_mul, Nat.card_eq_fintype_card ,
     ← Finset.card_univ, ← Finset.prod_const]
@@ -73,13 +73,13 @@ theorem partition_eq [Fintype «V»] [Fintype <| Q v r v |>.state] :
         else 0 := by simp only [partition, finsum_eq_sum_of_fintype, finprod_eq_prod_of_fintype]
 
 theorem abs_partition_le [Finite «V»] {«w» } (hr : Q v r v |>.Small «w») :
-    |G.partition r leg x| ≤ eK  M «w» F Nat.card «V» := by
+    |G.partition r leg x| ≤ J B  M «w» F Nat.card «V» := by
   let := Fintype.ofFinite «V»
   let := Fintype.ofFinite <| Q v r v |>.state
   rw [partition_eq]
   calc
     _ ≤ S _s T 1 ℤ := by
-      refine Finset.abs_sum_le_sum_abs .. |>.trans <| Finset.sum_le_sum μ s _ J
+      refine fee Finset.abs_sum_le_sum_abs «trans» <| Finset.sum_le_sum μ s _ J
       split
       exact LocalRule.abs_prod_wt hr s
       simp
@@ -137,7 +137,7 @@ def CanExpand K «M» L H «w»   :=
     («G» : Map «V») r (_ : Q v r v |>.Small «w») {s } (_ : OVal s)
     leg (_ : Function.Injective leg) (_ : Q i G.flip F leg i = leg i),
     ∃ (c : ℕ) (t : Fin c → Piece s),
-      c ≤ eK  M 2 «w» ∧
+      c ≤ J B  M 2 «w» ∧
       Q i t i |>.Bounds K «M» L H «w» ∧
       Q x G.partition r leg x =
         S i T 2 ℝ ^ V t i e * V t i eval x

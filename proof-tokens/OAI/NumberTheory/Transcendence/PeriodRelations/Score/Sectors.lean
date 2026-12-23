@@ -18,7 +18,7 @@ namespace OAI.NumberTheory.Transcendence.PeriodRelations.Score
 open Tensor
   Classical
 variable {«S» «X»}
-variable (L : Layout «S» «X»)
+  (L : Layout «S» «X»)
 /-- Alphabet on which we count occurrences: site and local leg index. -/
 abbrev Keys := Σ a : L.supp, L.Leg a.1
 noncomputable instance [Finite «X»] (L : Layout «S» «X») : Fintype <| Keys L := by

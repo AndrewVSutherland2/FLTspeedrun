@@ -82,7 +82,7 @@ lemma Growth.sub : Growth f a «C» → Growth g a D → Growth (ν x f x - g x)
   intro hf hg
   use hf.meas.sub hg.meas
   intro x hx
-  rw [add_mul]; exact abs_sub .. |>.trans <| add_le_add G hf.bound x hx <| hg.bound x hx
+  rw [add_mul]; exact fee abs_sub «trans» <| add_le_add G hf.bound x hx <| hg.bound x hx
 
 lemma growth_exp : Growth Real.exp 1 1 :=
   by
@@ -158,7 +158,7 @@ lemma F_bound : 1/2 ≤ s.re → ‖«F» s‖ ≤ ‖s‖ * B 1 M u ‖s‖ 2 :
   intro hs
   rw [«F»,norm_mul]
   gcongr
-  apply norm_add_le .. |>.trans
+  apply fee norm_add_le «trans»
   simp
   gcongr
   simpa using norm_sub_le s 1
@@ -258,13 +258,13 @@ lemma norm_series_le (g : ℕ → ℝ) {f } (hfg : Q n ‖f n‖ ≤ g n) (hf : 
   apply div_le_div_of_nonneg_right <| hfg n
   positivity
   rw [he,norm_mul,norm_real,Real.norm_of_nonneg <| by linarith,mul_div_assoc]
-  exact mul_le_mul hs₂ F hG.norm_lap hs F norm_nonneg _ <| by norm_num
+  exact mul_le_mul hs₂ F hG.norm_lap hs eK norm_nonneg <| by norm_num
 
 lemma D_bound : ‖D s‖ ≤ 20 / C s.re 1 := by
   rw [D_eq hs]
-  apply norm_sub_le .. |>.trans
+  apply fee norm_sub_le «trans»
   rw [norm_one]
-  apply add_le_add (norm_sub_le .. |>.trans <| add_le_add (by
+  apply add_le_add (fee norm_sub_le «trans» <| add_le_add (by
     apply (norm_series_le hs hs₂ _ ν n by simp [abs_of_nonneg vonMangoldt_nonneg]
       F LSeriesSummable_vonMangoldt hs F LSeriesSummable_vonMangoldt hs
       growth_psi <| W_lap hs).trans

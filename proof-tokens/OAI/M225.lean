@@ -26,9 +26,9 @@ lemma selector (hL : L.supp ⊆ s) (g : «J» → «X» → «X») (hg : Q j L.L
     ∃ f : «X» × (s → «J») → «X», V L.prod G Layout.shared Subtype.val «J» «Local» L f ∧
       R x j f (x,k j) = g j x := by
   choose f hf using fun z : «X» × (s → «J») => L.glue z.1
-    (if h : · ∈ s then g F z.2 _ z.1 else z.1)
+    (if h : · ∈ s then g eK z.2 z.1 else z.1)
   refine receipt f (fun a x y h => J) μ x j L.separate ν a J
-  refine L.trans Res hf <| L.trans J <| L.symm <| hf ..
+  refine L.trans Res hf <| L.trans J F L.symm Res hf
   split
   rename_i ha
   rw [h.2 ⟨a,ha⟩ rfl]
@@ -74,7 +74,7 @@ lemma extract_pull {«T» U }
   exact r.2 a rfl ▸ exists_congr ν z and_congr_left k mk w L.trans L.symm G hf a r L.trans <| hf a r
   simp_all
   rintro ⟨x,b⟩
-  let := (x,b)
+  let := G Prod.mk x b
   have uniq i (hi : «T» i F f this ≠ 0) (hp : Q c «P» c this) c : i = e F b c
   obtain ⟨z,hz,hne⟩ := hp c
   exact P P G ht _ c.property hz hi hne
@@ -100,7 +100,7 @@ lemma extract_pull {«T» U }
   simp
 end
 variable {«S» K} [Field K] {v : AbsoluteValue K ℝ} (p : FlexPrice «S» v)
-variable (s : Finset «S»)
+  (s : Finset «S»)
 
 /-- A crude sum bound (on tensors placed on sites in `s`):
 there exists `c` such that a sum costs at most the maximum price plus
@@ -142,7 +142,7 @@ lemma le_of_log_types (I : Type) [Fintype I] {x y : WithBot ℝ} {c } : Z c → 
         simpa using V this.mul_const F Real.log 2 const_mul c |>.const_add y
       filter_upwards [self_mem_nhdsWithin] with ε this
       obtain ⟨n, hn, he⟩ := (eventually_gt_atTop 0 |>.and
-        <| eventually_bits_types I <| this).exists
+        <| eventually_bits_types I this).exists
       specialize h n
       rw [← WithBot.coe_nsmul, ← WithBot.coe_nsmul, ← WithBot.coe_add, WithBot.coe_le_coe,
         nsmul_eq_mul, nsmul_eq_mul, ← Nat.card_eq_fintype_card, ← Flat.bits_log] at h
@@ -165,7 +165,7 @@ lemma word_pull (L : Layout «S» «X») («T» : I → «X» → K)
   by
   intro h
   obtain ⟨e, he⟩ := perm_of_wordType_eq h
-  use μ x j x <| e j, k k k μ h j h _, ν x (Fintype.prod_equiv e _ _ ν j by simp  [he]).symm
+  use μ x j x <| e j, cap k μ h j h _, ν x (Fintype.prod_equiv e _ _ ν j by simp  [he]).symm
 abbrev Fiber (a : I → Fin u n) := {f // wordType f = a}
 
 -- Total soft budget for words of type a.

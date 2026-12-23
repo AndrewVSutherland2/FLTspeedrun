@@ -27,7 +27,7 @@ instance [Finite «X»] : Finite V.Space := by
   funext s
   by_cases hs : s ∈ V.supp
   exact congrFun h mk s hs
-  exact Quotient.inductionOn₂ F x s F y s k k Quotient.sound <| V.rel_of_notMem hs ..
+  exact Quotient.inductionOn₂ F x s F y s cap Quotient.sound <| V.rel_of_notMem hs ..
 
 /-- Sitewise observation of a label. -/
 def encode : «X» → V.Space := μ x s Quotient.mk _ x

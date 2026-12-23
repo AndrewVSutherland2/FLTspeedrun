@@ -85,7 +85,7 @@ lemma has_trans i {t m } (hy : W.HasTapMod r.c t m
     W.HasTapMod r.c t M m r.T.N μ «k» «w» r.ans r.bwd G x «k» «w» <| .inl <| .inr i := by
   simp only [r.trans_eq]
   exact hy.natCast_mul _ |>.add
-    <| hasTapMod_pointwise_sum μ j _ V V hc j dvd F dvd_zero _ mul_left _
+    <| hasTapMod_pointwise_sum μ j _ V V hc j dvd eK dvd_zero mul_left _
 
 lemma basis_change {a } (ha : IsUnit a.mat) {t m }
     (h : Q i W.HasTapMod r.c t m μ «k» «w» r.ans a G x «k» «w» i) b i :
@@ -102,7 +102,7 @@ lemma recover {t } (h : Q i W.HasTapMod r.c t 0 μ «k» «w» r.hybrid G x «k�
   simp only [hybrid, r.trans_eq] at this
   apply HasTapMod.of_mul (a := r.T.N) _ <| by exact_mod_cast r.T.pos.ne'
   exact (this.sub <| hasTapMod_pointwise_sum 
-    μ «k» _ V h w .inl .inl «k» mul_left <| r.T.A ..).congr
+    μ «k» _ V h w .inl .inl «k» mul_left Res r.T.A).congr
         <| .of_forall k funext k add_sub_cancel_right ..
   exact h <| .inr j
 end
@@ -124,13 +124,13 @@ lemma sees_bundle {i d y z } :
       W.HasTapMod r.c d 0 (μ «k» «w» r.hybrid G x «k» «w» i) ∧
       W.HasTapMod r.c y r.m (μ «k» «w» r.ans r.bwd G x «k» «w» i) ∧
       W.HasTapMod r.c z M r.m F r.mult i μ «k» «w» r.ans r.bwd G x «k» «w» i := by
-  simp  [bundle,  sees_tapMod <| r.typed_hybrid _, sees_tapMod <| r.typed_ans ..,
+  simp  [bundle,  sees_tapMod <| r.typed_hybrid _, sees_tapMod Res r.typed_ans,
     ha,  and_assoc]
 
 lemma sees_taps {a t m } :
     W.Sees W r.taps a t m x ↔
       Q i W.HasTapMod r.c F t i m μ «k» «w» r.ans a G x «k» «w» i := by
-  simp [taps, sees_finset_sup, sees_tapMod <| r.typed_ans .., ha]
+  simp [taps, sees_finset_sup, sees_tapMod Res r.typed_ans, ha]
 end
 variable (i )
 /-- Midpoint heights for m. -/
@@ -158,9 +158,9 @@ def testPrice :=
 permit summing over the rows. -/
 theorem polar :
     ∃ «S» : Read L _,
-      Read.Interp cap 1 2 G r.endpt r.fwd r.m F r.path r.bwd «S» ∧
+      Read.Interp J C 1 2 G r.endpt r.fwd r.m F r.path r.bwd «S» ∧
       X r.endpt .idle r.M UB «S»
-        G Asymptotic.const «u» C G r.price .idle r.M cap B G r.price r.fwd r.m M r.c.J.mass
+        G Asymptotic.const «u» C G r.price .idle r.M J C B G r.price r.fwd r.m M r.c.J.mass
             (C r.U r.t * 2 * finrank ℚ K * log r.T.N) 2 :=
             (by
               simp only [testPrice, Finset.sum_sub_distrib, ← Finset.sum_div,
@@ -185,7 +185,7 @@ theorem polar :
                   rcases i with ((i | i) | i)
                   exact hp _
                   simpa  [hybrid] using
-                    r.has_trans i F hp _ ν j hc j |>.mono <| add_le_add le_rfl r.hU
+                    r.has_trans i eK hp ν j hc j |>.mono <| add_le_add le_rfl r.hU
                   exact hp _
                   rcases i with ((i | i) | i)
                   simpa [mult] using hz.mono r.hH
@@ -207,10 +207,10 @@ theorem polar :
                   simp [hybrid,r.z_eq,hx]: r.bundle  i B r.d F r.bwd.h i B r.d F r.bwd.h i
                       B r.d F r.bwd.h i ≤ r.path r.bwd)) le_rfl
               intro i _
-              exact ((Read.interp_tapMod F r.typed_hybrid _ <| by rw [r.bwd_h]; ring).sup
+              exact ((Read.interp_tapMod eK r.typed_hybrid <| by rw [r.bwd_h]; ring).sup
                 <| Read.interp_tapMod Res r.typed_ans <| by rw [r.bwd_h, hi]; ring).sup
                 <| Read.interp_tapMod Res r.typed_ans <| by rw [r.bwd_h, lo]; ring : Read.Interp
-                    cap 1 2 G r.endpt r.fwd r.m F r.path r.bwd r.mid ), by
+                    J C 1 2 G r.endpt r.fwd r.m F r.path r.bwd r.mid ), by
               refine (by
                 rw [map_sum]
                 exact (Read.ub_finset_sup fun i _ => by
@@ -220,7 +220,7 @@ theorem polar :
                     grind [hi, lo]
                   have hd : r.m * r.mult i ∣ r.M := mul_dvd_mul_left _ (by
                     rcases i with ((i | i) | i) <;> simp [mult]) |>.trans r.hm
-                  have hd' : r.m ∣ r.M := dvd_mul_right .. |>.trans hd
+                  have hd' : r.m ∣ r.M := fee dvd_mul_right «trans» hd
                   have t := r.typed_ans r.bwd i
                   -- Raise from the recovered baseline in three intervals, using
                   -- precision m*mult, m, and finally no side precision.
@@ -230,7 +230,7 @@ theorem polar :
                   refine raise.mono le_rfl J |>.weaken J
                   · have hmid := r.bundle_le_mid (L := L) i
                     rw [bundle, sup_le_iff, sup_le_iff] at hmid
-                    exact sup_le G sup_le W r.base_le_mid _ _ _ hmid.2 hmid.1.2
+                    exact sup_le G sup_le F P r.base_le_mid _ hmid.2 hmid.1.2
                   have hn : T r.m ℝ * r.mult i ≠ 0 :=
                       by exact_mod_cast ne_zero_of_dvd_ne_zero r.hM hd
                   rw [← map_add, ← map_add, 
@@ -238,7 +238,7 @@ theorem polar :
                   apply le_of_eq
                   unfold lo hi testPrice
                   ring).mono le_rfl
-                  <| Finset.sup_le k k le_rfl : r.taps .. |>.UB
+                  <| Finset.sup_le cap le_rfl : r.taps .. |>.UB
                   ..).sup_left _|>.mono G sup_le_sup le_rfl J <| sup_le J le_rfl
               intro «W» x hx
               have ha := hx.assigns
@@ -256,12 +256,12 @@ variable {K} [Field K] [NumberField K]
   {v : FinPlace K} {κ}
 /-- Aggregating interpolations with upgrade allowances. -/
 lemma aggregate {ι } {«u» : Ultrafilter ι} {L «X» } [Finite «X»] [Nonempty «X»] {A : Env «X»}
-    {«J» : Type} [Fintype «J»] {«P» «Q» «R» : «J» → Read ..} {f : «J» → ℝ}
-    (h : Q j E «S» Read.Interp cap 1 2 F «P» j F «Q» j «S» ∧
+    {«J» : Type} [Fintype «J»] {«P» «Q» «R» : «J» → Read ..} {f : FnR «J»}
+    (h : Q j E «S» Read.Interp J C 1 2 F «P» j F «Q» j «S» ∧
       V «R» j UB «S» G Asymptotic.const «u» F f j)
     («B» : Read L k A) :
     («B» ⊔ Finset.univ.sup «R»).cost ≤
-      T cap 1 2 ℝ • («B» ⊔ Finset.univ.sup «P»).cost + T cap 1 2 ℝ •
+      T J C 1 2 ℝ • («B» ⊔ Finset.univ.sup «P»).cost + T J C 1 2 ℝ •
           («B» ⊔ Finset.univ.sup «Q»).cost +
       Asymptotic.const «u» S j f j := by
   choose «S» hI hU using h
@@ -274,7 +274,7 @@ lemma aggregate {ι } {«u» : Ultrafilter ι} {L «X» } [Finite «X»] [Nonemp
 
 /-- Renormalizing the aggregate inequality. -/
 lemma normalize {x y z p q d b: ℝ}: OVal d → x ≤ 1 / 2 * y + 1 / 2 * z
-    + C M d p cap B M d q M d b 2 → 2 * C cap x d p + b ≤ y / d - q + z / d :=
+    + C M d p J C B M d q M d b 2 → 2 * C J C x d p + b ≤ y / d - q + z / d :=
   by
   intro hd h
   field_simp
@@ -300,7 +300,7 @@ lemma polar_lab s (L : ScaledModel v κ) [L.WindowLaws] : Polar s L.testPrice :=
   rfl
   have price a n : S.denom * S.resCost a n H = S j V r j price a n
   simp only [S.denom_mul_resCost, Row.price, r, Angle.cut_J, Angle.mass_mid]
-  apply normalize <| S.denom_pos <| NeZero.pos _
+  apply normalize w S.denom_pos NeZero.pos _
   rw [price, price, ← S.sum_j_const, ← Finset.sum_add_distrib, Finset.sum_div,
     ← Finset.sum_sub_distrib, ← S.P.angle.mass_mid]
   apply Asymptotic.const_le («u» := L.U).mp

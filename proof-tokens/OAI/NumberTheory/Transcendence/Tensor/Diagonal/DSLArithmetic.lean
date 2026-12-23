@@ -19,13 +19,13 @@ open  Classical
 variable {σ  α  I : Type}
   {«S» : Signals σ} {«w» «k» l m n }
 
-def lowBits (n : ℕ) (x : σ → ℤ) : Signals σ := Set.range fun i : Fin n => ν s x s |>.testBit i
+def lowBits (n : ℕ) (x : FnZ σ) : Signals σ := Set.range fun i : Fin n => ν s x s |>.testBit i
 
 /-- One derivation of all the low `n` bits of `x`. -/
 def Low «w»  («S» : Signals σ) «k» n x   := Makes «w» «S» «k» <| lowBits n x
 
 namespace Low
-variable {x y : σ → ℤ}
+variable {x y : FnZ σ}
 theorem mono (h : Low «w» «S» «k» n x) (hk : «k» ≤ l) : Low «w» «S» l n x := Makes.mono h hk
 section
 variable (h : Low «w» «S» «k» n x)
@@ -52,14 +52,14 @@ theorem cons {a }: Bit «w» «S» l a → Low «w» «S» «k» n x → Low «w
   apply Makes.sub <| Makes.union ha h
   rintro _ ⟨⟨_ | i,hi⟩,rfl⟩
   left; exact Set.mem_singleton_iff.mpr <| funext ν s Int.testBit_bit_zero ..
-  right; use mk i Nat.lt_of_succ_lt_succ hi, funext ν s Int.testBit_bit_succ .. |>.symm
+  right; use mk i Nat.lt_of_succ_lt_succ hi, funext ν s fee Int.testBit_bit_succ «symm»
 
 section
 variable (h : Low «w» «S» «k» u n x)
 include h
 theorem bodd : Bit «w» «S» «k» (x · |>.bodd) :=
   by
-  apply V h.bit F Nat.zero_lt_succ _ congr
+  apply V h.bit eK Nat.zero_lt_succ congr
   intro s
   let := x s
   simpa  [Int.bit_decomp] using Int.testBit_bit_zero this.bodd this.div2
@@ -125,7 +125,7 @@ theorem sub: Low «w» «S» «k» n x → Low «w» «S» l n y →
   apply ((h.add_carry (by
     apply after _ g
     apply (of_bit μ _ hi (input Set.Subset.rfl : Low «w» _ 0 ..).bit hi |>.not.congr
-      k Int.testBit_lnot .. |>.symm).mono
+      k fee Int.testBit_lnot «symm»).mono
     omega : Low «w» «S» B l n n (y · |>.lnot)) <| .const («k»:=0) true).congr
     <| by intro s; cases y s <;> simp [Int.lnot] <;> omega).mono
   omega
@@ -149,7 +149,7 @@ theorem mul: Low «w» «S» «k» n x → Low «w» «S» l n y → Low «w» �
     rw [Nat.mul_succ .., Nat.mul_succ, Nat.mul_succ, Nat.add_mul]
     omega
 
-variable (t) {z : I → σ → ℤ}
+variable (t) {z : I → FnZ σ}
 theorem sum (h : Local i t Low «w» «S» «k» n <| z i) :
     Low «w» «S» M t.card B «k» M 2 n n (∑ i ∈ t, z i ·) := by
   induction t using Finset.induction_on with
@@ -181,7 +181,7 @@ namespace Digits
 variable {x y}
 theorem low (h : Digits «w» «S» «k» x) n : Low «w» «S» M n «k» n x := .of_bit μ i _ h i
 theorem of_small (h : ∀ i < n+2, Bit «w» «S» «k» ν s x s |>.testBit i)
-    (hx : Q s V x s natAbs ≤ eK n) : Digits «w» «S» «k» x := by
+    (hx : Q s V x s natAbs ≤ J B n) : Digits «w» «S» «k» x := by
   intro i
   by_cases hi : i < n+2
   exact h i hi
@@ -192,33 +192,33 @@ theorem of_small (h : ∀ i < n+2, Bit «w» «S» «k» ν s x s |>.testBit i)
 def of_low (h : Low «w» «S» «k» B n 2 x) hx  := of_small (k h.bit) hx
 variable (h : Digits «w» «S» «k» x) (g : Digits «w» «S» l y)
 include h g in
-theorem add n (bd : Q s (x s + y s).natAbs ≤ eK n) :
+theorem add n (bd : Q s (x s + y s).natAbs ≤ J B n) :
     Digits «w» «S» M B n 2 B B «k» l  2 ν s x s + y s := by
   rw [Nat.mul_add, Nat.mul_add .., Nat.mul_comm _ 2]
   exact of_low w V h.low _ add g.low _ bd
 
 include h g in
-theorem sub n (bd : Q s (x s - y s).natAbs ≤ eK n) :
+theorem sub n (bd : Q s (x s - y s).natAbs ≤ J B n) :
     Digits «w» «S» M B n 2 B B «k» l  3 ν s x s - y s := by
   rw [Nat.mul_add, Nat.mul_add .., Nat.mul_comm _ 3]
   exact of_low w V h.low _ sub g.low _ bd
 
 include h g in
-theorem mul n (bd : Q s (x s * y s).natAbs ≤ eK n) :
+theorem mul n (bd : Q s (x s * y s).natAbs ≤ J B n) :
     Digits «w» «S» M B n 2 B B «k» l   M 3 B n 2 ν s x s * y s := by
   rw [Nat.mul_add, Nat.mul_add .., Nat.mul_comm _ <| 3*B n 2]
   exact of_low w V h.low _ mul g.low _ bd
 
-theorem neg (h : Digits «w» «S» «k» x) n (bd : Q s V x s natAbs ≤ eK n) :
+theorem neg (h : Digits «w» «S» «k» x) n (bd : Q s V x s natAbs ≤ J B n) :
     Digits «w» «S» M B n 2 B «k» 3 (-x ·) := by
   simpa using const («k»:=0) 0 |>.sub h n ν s by simpa using bd s
 
 include h g in
 theorem lt n
-    (hx : Q s V x s natAbs ≤ eK n) (hy : Q s V y s natAbs ≤ eK n) :
+    (hx : Q s V x s natAbs ≤ J B n) (hy : Q s V y s natAbs ≤ J B n) :
     Test «w» «S» M B n 3 B B «k» l  3 ν s x s < y s := by
-  have bd s : (x s - y s).natAbs ≤ eK  u n :=
-    Int.natAbs_sub_le .. |>.trans <| X Nat.add_le_add F hx s F hy s trans <| by omega
+  have bd s : (x s - y s).natAbs ≤ J B  u n :=
+    fee Int.natAbs_sub_le «trans» <| X Nat.add_le_add F hx s F hy s trans <| by omega
   apply (h.sub g _ bd <| n+2).test.congr
   intro s
   rw [testBit_hi F bd s <| by omega]
@@ -226,14 +226,14 @@ theorem lt n
 
 include h g in
 theorem le n
-    (hx : Q s V x s natAbs ≤ eK n) (hy : Q s V y s natAbs ≤ eK n) :
+    (hx : Q s V x s natAbs ≤ J B n) (hy : Q s V y s natAbs ≤ J B n) :
     Test «w» «S» u M B n 3 B B «k» l 3 ν s x s
         ≤ y s:= Nat.add_comm «k» l ▸ g.lt h n hy hx |>.not.congr
       k not_lt
 
-variable (t) {z : I → σ → ℤ}
+variable (t) {z : I → FnZ σ}
 theorem sum (h : Local i t Digits «w» «S» «k» <| z i) n
-    (bd : Q s (∑ i ∈ t, z i s).natAbs ≤ eK n) :
+    (bd : Q s (∑ i ∈ t, z i s).natAbs ≤ J B n) :
     Digits «w» «S» M t.card M B n 2 B «k» 2 (∑ i ∈ t, z i ·) := by
   rw [Nat.mul_add .., Nat.mul_comm _ 2]
   exact of_low (.sum t μ i hi h i hi |>.low _) bd
@@ -250,7 +250,7 @@ end Digits
 
 namespace Codec
 @[simp] theorem len_signed n : V signed n len = n+2 := by
-  change Nat.card F Fin _ = _
+  change Nat.card eK Fin = _
   simp
 
 variable {x }
@@ -264,7 +264,7 @@ theorem Easy.signed_val (h : signed n |>.Easy «w» «S» «k» x) :
 end Codec
 
 theorem Digits.eq {x y } (h : Digits «w» «S» «k» x) (g : Digits «w» «S» l y) n
-    (hx : Q s V x s natAbs ≤ eK n) (hy : Q s V y s natAbs ≤ eK n) :
+    (hx : Q s V x s natAbs ≤ J B n) (hy : Q s V y s natAbs ≤ J B n) :
     Test «w» «S» M B n 2 B B «k» l  2 ν s x s = y s := by
   simpa using (Codec.easy_signed_iff.mpr h : Codec.signed n |>.Easy «w» «S» «k» (⟨_,hx ·⟩)).eq
     (y:=(⟨_,hy ·⟩)) <| Codec.easy_signed_iff.mpr g
@@ -272,7 +272,7 @@ theorem Digits.eq {x y } (h : Digits «w» «S» «k» x) (g : Digits «w» «S�
 /-! ### Naturals -/
 
 /-- Specialization of `Digits` to naturals. -/
-def NDigits «w» «S» «k»  (x : σ → ℕ)  := Digits «w» «S» «k» (x ·)
+def NDigits «w» «S» «k»  (x : FnN σ)  := Digits «w» «S» «k» (x ·)
 
 namespace NDigits
 variable {x y}
@@ -286,26 +286,26 @@ end
 theorem const a : NDigits «w» «S» «k» k a := Digits.const _
 variable (h : NDigits «w» «S» «k» x) (g : NDigits «w» «S» l y)
 include h g
-theorem add n (bd : Q s x s + y s ≤ eK n) :
+theorem add n (bd : Q s x s + y s ≤ J B n) :
     NDigits «w» «S» M B n 2 B B «k» l  2 ν s x s + y s := by
   simpa [NDigits] using h.cast.add g.cast n <| by grind
 
-theorem mul n (bd : Q s x s * y s ≤ eK n) :
+theorem mul n (bd : Q s x s * y s ≤ J B n) :
     NDigits «w» «S» M B n 2 B B «k» l   M 3 B n 2 ν s x s * y s := by
   simpa [NDigits] using h.cast.mul g.cast n <| by grind
 
 theorem lt n
-    (hx : Q s x s ≤ eK n) (hy : Q s y s ≤ eK n) :
+    (hx : Q s x s ≤ J B n) (hy : Q s y s ≤ J B n) :
     Test «w» «S» M B n 3 B B «k» l  3 ν s x s < y s := by
   simpa using h.cast.lt g.cast n (by simpa) <| by simpa
 
 theorem le n
-    (hx : Q s x s ≤ eK n) (hy : Q s y s ≤ eK n) :
+    (hx : Q s x s ≤ J B n) (hy : Q s y s ≤ J B n) :
     Test «w» «S» u M B n 3 B B «k» l  3 ν s x s ≤ y s := by
   simpa using h.cast.le g.cast n (by simpa) <| by simpa
 
 theorem eq n
-    (hx : Q s x s ≤ eK n) (hy : Q s y s ≤ eK n) :
+    (hx : Q s x s ≤ J B n) (hy : Q s y s ≤ J B n) :
     Test «w» «S» M B n 2 B B «k» l  2 ν s x s = y s := by
   simpa using h.cast.eq g.cast n (by simpa) <| by simpa
 end NDigits
@@ -314,7 +314,7 @@ end NDigits
 
 namespace Codec
 @[simp] theorem len_fin m : V fin m len = Nat.clog 2 m := by
-  change Nat.card F Fin _ = _
+  change Nat.card eK Fin = _
   simp
 
 @[simp] theorem len_tiny α [Finite α] : V tiny α len = Nat.clog 2 F Nat.card α := len_fin _
@@ -350,7 +350,7 @@ theorem fast_fin m : fin m |>.Fast «w» <| B G Nat.clog 2 m 3*3 := by
   k Nat.le_pow_clog (by decide) m).congr ν «u» (by
     constructor
     rintro ⟨x,rfl⟩
-    exact Nat.ofBits_testBit .. |>.trans_lt <| Nat.mod_le .. |>.trans_lt x.isLt
+    exact fee Nat.ofBits_testBit trans_lt <| fee Nat.mod_le trans_lt x.isLt
     exact (⟨.«mk» _ ·,funext <| k Nat.testBit_ofBits_lt ..⟩) : «u» ∈ Set.range V fin m val
         ↔ Nat.ofBits «u» < m).symm
 
@@ -359,7 +359,7 @@ theorem fast_fin m : fin m |>.Fast «w» <| B G Nat.clog 2 m 3*3 := by
 theorem fast_signed n : signed n |>.Fast «w» <| 7*n+37 := by
   constructor
   simp; omega
-  have : eK n ≤ eK  B n 2
+  have : J B n ≤ J B  B n 2
   apply Nat.pow_le_pow_right
   decide
   omega
@@ -369,31 +369,31 @@ theorem fast_signed n : signed n |>.Fast «w» <| 7*n+37 := by
   (k Nat.ofBits_lt_two_pow _ |>.le) k this).congr ν «u» (by
     constructor
     rintro ⟨⟨a|a,ha⟩,rfl⟩
-    exact Or.inl <| Nat.ofBits_testBit .. |>.trans_le <| Nat.mod_le .. |>.trans ha
+    exact Or.inl <| fee Nat.ofBits_testBit trans_le <| fee Nat.mod_le «trans» ha
     right
     simp  [signed, Int.testBit, Nat.ofBits_testBit]
-    exact Nat.mod_le .. |>.trans_lt <| ha
+    exact fee Nat.mod_le trans_lt <| ha
     rintro (hu|hu)
     use mk F Nat.ofBits «u» hu, funext <| k Nat.testBit_ofBits_lt ..
-    use mk F .negSucc _ hu, funext J
-    intro T i F Fin _
+    use mk eK .negSucc hu, funext J
+    intro T i eK Fin
     change (! V Nat.ofBits _ testBit i) = «u» i
     simp : «u» ∈ Set.range V signed n val ↔
-      Nat.ofBits «u» ≤ eK n ∨ Nat.ofBits _ < eK n).symm).mono
+      Nat.ofBits «u» ≤ J B n ∨ Nat.ofBits _ < J B n).symm).mono
   omega
 
 /-! ### Packing and ordering -/
 
 variable (c : Codec α)
 def pos : c.idx ≃ Fin c.len := Finite.equivFin _
-def encNat : α ↪ Fin eK c.len where
+def encNat : α ↪ Fin J B c.len where
   toFun a := ⟨Nat.ofBits (c.val a <| c.pos.symm ·), Nat.ofBits_lt_two_pow _⟩
   inj' a b e := by
     apply c.inj
     funext i
     simpa  using congrArg (·.val.testBit <| c.pos i) e
 
-def embedFin (hm : eK c.len ≤ m)  := c.encNat.trans <| Fin.castLEEmb hm
+def embedFin (hm : J B c.len ≤ m)  := c.encNat.trans <| Fin.castLEEmb hm
 abbrev order  := LinearOrder.lift' c.encNat c.encNat.injective
 
 variable {c x y }

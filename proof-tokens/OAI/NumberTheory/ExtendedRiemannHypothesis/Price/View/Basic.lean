@@ -31,7 +31,7 @@ variable {«V»  : View «S» «X»} {s : «S»} {f : «X» → A}
 theorem has_copies {t } (hs : s ∈ t) (f : «X» → A) : copies t f |>.Has s f :=
  by tauto
 @[simp] theorem has_const («V» : View «S» «X») s (a : A) : V.Has s k a := by tauto
-theorem Has.copy_le (h : V.Has s f) : copy s f ≤ «V» := k k k μ a e h <| e ▸ a
+theorem Has.copy_le : V.Has s f → copy s f ≤ «V» := ν h cap k μ a e h <| e ▸ a
 theorem copies_eq_sup (t : Finset «S») (f : «X» → A) : copies t f = t.sup (copy · f) := by
   ext ; grind [rel_copies, rel_finset_sup, rel_copy]
 
@@ -55,7 +55,7 @@ theorem map_sup («V» «W»: View «S» «X») (p : «S» → S') : («V» ⊔ 
 
 theorem map_join [Finite I] («V» : I → View «S» «X») (p : «S» → S') :
     V join «V» map p = join ν i «V» i |>.map p :=
-  ext k k k ⟨fun h i s e => h s e i, fun h s e i => h i s e⟩
+  ext cap k ⟨fun h i s e => h s e i, fun h s e i => h i s e⟩
 
 theorem map_finset_sup {«J» } (t : Finset «J») («V» : «J» → View «S» «X») (p : «S» → S') :
     V t.sup «V» map p = t.sup ν j «V» j |>.map p := by

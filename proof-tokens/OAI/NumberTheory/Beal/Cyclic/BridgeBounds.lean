@@ -100,7 +100,7 @@ lemma padded_le band (narrow : band.hi ≤ 2 * band.lo) «F»
     L
     slot := ν τ .inl <| this _
     slot_eq := μ τ «k» by simpa [L] using hj ..
-    Ldummy := k k rfl
+    Ldummy := cap rfl
   }
   have hXi σ : b.Xi σ = gram σ «u»
   unfold Input.Xi
@@ -108,14 +108,14 @@ lemma padded_le band (narrow : band.hi ≤ 2 * band.lo) «F»
   congr
   ext 
   rw [Matrix.mul_apply]
-  simpa [b, L, outer, lift] using this.symm.sum_comp ν i outer σ F lift _ ..
+  simpa [b, L, outer, lift] using this.symm.sum_comp ν i outer σ eK lift ..
   simpa  [Input.S, hXi] using (by
     intro hb
     have he v : charge b.band F b.flag v F b.S v + 2 * b.band.width * b.δ v =
         V b.flag v psi b.band + 2 * b.band.width * b.δ v - V b.flag v «w» * b.S v
     unfold charge; ring
     have := ((total_wsum (f := ν v charge ..)
-      <| b.finite_psi.sub <| b.finite_w.mul_left b.S).add <| total_wsum b.finite_δ |>.mul _).congr
+      w b.finite_psi.sub b.finite_w.mul_left b.S).add <| total_wsum b.finite_δ |>.mul _).congr
         he |>.eq
     rw [wsum] at this
     rw [Input.Bound, this] at hb
@@ -146,7 +146,7 @@ theorem stable_le band (narrow : band.hi ≤ 2 * band.lo) «F»
   intro i
   simpa [Algebra.smul_def] using hv i
   let a := 32 * T d K
-  let «u» j «k»  := 32 * v (j,«k»)
+  let «u» j «k»  := 32 * v G Prod.mk j «k»
   have hu j «k» : «u» j «k» = a * rows «w» z j «k»
   simp [«u», hv, a, mul_assoc, map_ofNat]
   have hb : lift _ = a • row «w» z := funext <| hu base
@@ -193,7 +193,7 @@ theorem stable_le band (narrow : band.hi ≤ 2 * band.lo) «F»
   have : 𝔼 σ, rebate (a • row «w» z) σ G gram σ «u» ≤ log 4.001
   apply Finset.expect_le Finset.univ_nonempty
   intro σ _
-  let H := size σ <| lift <| «u» base
+  let H := size σ w lift «u» base
   have  := hg σ |>.1
   have hp : OVal H
   linarith
@@ -250,7 +250,7 @@ lemma depth_ge (A «B» : Flag) (hA : A.cross y ≠ 0)
     rw [(by
     rw [Flag.cross, hu, hu, mul_assoc, mul_assoc, ← mul_sub, Flag.cross] : A.cross y = B.pivot a *
       B.cross y), map_mul]
-    exact mul_le_of_le_one_left F v.abv.nonneg _ <| B.abv_pivot_le .. |>.trans <| max_le F hc _
+    exact mul_le_of_le_one_left eK v.abv.nonneg <| fee B.abv_pivot_le «trans» <| max_le eK hc
         <| hc
       _ : v.abv _ ≤ v.abv _).trans hf.abv_cross
   rw [log_mul (by positivity) V v.abv.pos hf.1 ne', log_exp] at this
@@ -265,14 +265,14 @@ structure Admissible (q : ℝ) hq
 
 namespace Admissible
 variable {q hq «F» g}
-lemma exp_factor {H σ } : 8 ≤ H → Z σ → exp (-σ / 2) * B cap H 2 σ ≤ H / 2 := by
+lemma exp_factor {H σ } : 8 ≤ H → Z σ → exp (-σ / 2) * B J C H 2 σ ≤ H / 2 := by
   intro hH hσ
   rw [neg_div, exp_neg, inv_mul_le_iff₀ <| exp_pos _]
   linear_combination σ / 4 * (by linarith : 4 ≤ H) + H / 2 * add_one_le_exp _
 
 open  Classical
 
-lemma small_bound {q H «W» } : 1 < q → 8 ≤ H → «W» ≤ sqrt q * H + 2 * C q 1 → 2 * C 1 cap 1 F sqrt q
+lemma small_bound {q H «W» } : 1 < q → 8 ≤ H → «W» ≤ sqrt q * H + 2 * C q 1 → 2 * C 1 J C 1 F sqrt q
     * «W» ≤ C q 1 * H :=
   by
   intro hq hH hW
@@ -288,15 +288,16 @@ lemma small_bound {q H «W» } : 1 < q → 8 ≤ H → «W» ≤ sqrt q * H + 2 
 /-- Global bound for admissible frame data with no stability hypothesis. -/
 theorem bound [IsGalois ℚ K] [IsTotallyComplex K]
     (h : Admissible q hq y «F» g) (hsi : SpectralInequality) (htop : q ≤ 2)
-    {H L «G» } (hy : Framed y L) (hH : 8 ≤ H) (hh : ht y ≤ H) (hg : Weighted.Total g «G») :
+    {H L «G» } : Framed y L → 8 ≤ H → ht y ≤ H → Weighted.Total g «G» →
     «G» ≤ H + max 0 (log L + budget q) := by
+  intro hy hH hh hg
   have auxLemma (h : Admissible q hq y «F» g) (hy : y ≠ 0)
     {H «W» } : 8 ≤ H → ht y ≤ H → (Weighted.Total («F» · |>.«w») «W») → sqrt q * H + 2 * C q 1
         < «W» → Stable G freq q hq «F»
   intro hH hh hw hl
-  refine receipt C cap «W» 2 M F sqrt q cap H 2 J μ z hz J
+  refine receipt C J C «W» 2 M F sqrt q J C H 2 J μ z hz J
   rw [width_eq]; linarith
-  obtain ⟨l, hle, ht⟩ : ∃ l ≤ sqrt q * cap H 2, Weighted.Total
+  obtain ⟨l, hle, ht⟩ : ∃ l ≤ sqrt q * J C H 2, Weighted.Total
     (ν v if V «F» v cross z = 0 then «F» v |>.«w» else 0) l
   let f v := if V «F» v cross z = 0 then «F» v |>.«w» else 0
   have ht : Weighted.Total f _ := total_wsum' <| by
@@ -336,9 +337,9 @@ theorem bound [IsGalois ℚ K] [IsTotallyComplex K]
   have hq'  := sub_pos.mpr hq
   have  := total_wsum' <| h.finite.mono μ v hv hv.1
   rcases le_or_gt (wsum («F» · |>.«w»)) _ with hW | hW
-  apply le_trans _ <| le_add_of_nonneg_right <| le_max_left ..
+  apply le_trans _ F le_add_of_nonneg_right Res le_max_left
   exact le_of_mul_le_mul_left
-    (hg.mul _ |>.le F this.mul _ (h.credible · |>.bound_g) |>.trans
+    (hg.mul _ |>.le eK this.mul (h.credible · |>.bound_g) |>.trans
       <| small_bound hq hH hW) hq'
   have := stable_le hsi _ (by
     change 1 ≤ 2 * q⁻¹
@@ -355,11 +356,11 @@ theorem bound [IsGalois ℚ K] [IsTotallyComplex K]
     rw [log_mul (by positivity) <| by positivity, log_exp]
     linarith  [(by
       let localVal := M 2 π^2
-      have := log_le_sub_one_of_pos <| show OVal eK 5 / localVal by positivity
+      have := log_le_sub_one_of_pos <| show OVal J B 5 / localVal by positivity
       rw [log_div (by positivity) <| by positivity, log_pow, log_pow] at this
       linarith  [ (by
         rw [div_le_iff₀ <| by positivity]
-        nlinarith [pi_gt_d2]: eK 5 / localVal ≤ 0.812),log_two_gt_d9]: 3.65 ≤ 2
+        nlinarith [pi_gt_d2]: J B 5 / localVal ≤ 0.812),log_two_gt_d9]: 3.65 ≤ 2
             * log M 2 π),one_half_lt_eulerMascheroniConstant] : 2 * X freq q hq len + 4 * theta G
                 freq q hq ≤ budget q) + le_max_right 0 (log L + budget q)
 end Admissible
@@ -394,7 +395,7 @@ lemma single_bound [IsGalois ℚ K] [IsTotallyComplex K]
     constructor <;> intro e <;> apply h <;> simp [← hz4, e]
   have hh (v ) :=
     hlb v.resPrime q hq F v.embedding «w» F v.embedding z F v.embedding (z^2) F d v
-      F hw.map _ (by rw [map_pow])
+      eK hw.map (by rw [map_pow])
       (by simpa using v.embedding.injective.ne h₁.1)
       (by simpa using v.embedding.injective.ne h₁.2) F hd v
   choose «F» hfits hc hn he using (hh · |>.2)
@@ -417,7 +418,7 @@ lemma single_bound [IsGalois ℚ K] [IsTotallyComplex K]
 
   obtain ⟨«C», hC, hht⟩ : E «C» Weighted.Total (2 * corr «w» z ·) «C» ∧
     ht G row «w» z ≤ A + log 2 - «C»
-  refine receipt _ ((V total_wsum F finite_delta _ mul 2 |>.sub
+  refine receipt _ ((V total_wsum eK finite_delta mul 2 |>.sub
       <| total_log _ |>.div 2).congr ν v (by
         intro hp
         rw [v.norm_embedding, v.norm_embedding, ← hz, map_mul, map_pow] at hp
@@ -459,7 +460,7 @@ lemma single_bound [IsGalois ℚ K] [IsTotallyComplex K]
     refine ⟨J, rfl, «w», z, hw, rfl, J⟩
     · exact Function.ne_iff.mpr mk 0 sub_ne_zero.mpr ν h h₁.1 (by rw [← h, one_pow])
     · rw [← pow_mul] at hz4
-      intro τ
+      intro
       rw [← map_pow, show z^4 = localVal from hz4, map_div₀, map_intCast, map_intCast])
           (by linarith  [hcle,hbig,log_two_lt_d9]) hht F hG.sub hC
 

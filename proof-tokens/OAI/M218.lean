@@ -338,7 +338,7 @@ theorem normal_matrix_apply N l α β :
       F creationField N F annihilationField N
       l α β = mixedNormal l α.val β.val := by
   have auxLemma  («S» : FockState N) (g : ℕ → LaurentPolynomial ℤ) :
-    (∑ r : Fin N, if r.val ∈ S.val then g r.val else 0) = fee r  S.val g r
+    (∑ r : Fin N, if r.val ∈ S.val then g r.val else 0) = J S r  S.val g r
   rw [Fin.sum_univ_eq_sum_range ν r if r ∈ S.val then g r else 0, ← Finset.sum_filter]
   congr
   exact Finset.filter_mem_eq_inter.trans <| inter_eq_right.mpr <| mem_powerset.mp S.property

@@ -9,7 +9,7 @@ open Real  OAI.NumberTheory.Transcendence.Arith Filter Function
 variable {K : Type} [Field K] [NumberField K]
 namespace Flag
 variable («F» : Flag)
-section Map
+section -- Map
 variable {«R» «S»}
 theorem map_pivot [Ring «R»] [Ring «S»] (f : «R» →+* «S») z :
     f F F.pivot z = F.pivot (f <| z ·) := by simp [pivot]
@@ -18,7 +18,7 @@ theorem map_cross [Ring «R»] [Ring «S»] (f : «R» →+* «S») z :
 theorem map_slope [Field «R»] [Field «S»] (f : «R» →+* «S») z :
     f F F.slope z = F.slope (f <| z ·) := by
   rw [slope, map_div₀, map_cross, map_pivot, slope]
-end Map
+end -- Map
 variable {«R»} [CommRing «R»] (a : «R»)
 theorem det_cast : T F F.α 0 «R» * F.β 1 - F.α 1 * F.β 0 = 1 := by
   have := F.det
@@ -84,26 +84,26 @@ theorem finite_delta (z : Fin 2 → K) : HasFiniteSupport (delta · z) :=
 namespace Flag
 theorem abv_int_mul_le (v : FinPlace K) x (i : ℤ) : v.abv M x i ≤ v.abv x := by
   simp
-  exact mul_le_of_le_one_right F v.abv.nonneg _
+  exact mul_le_of_le_one_right eK v.abv.nonneg
     <| v.isNonarchimedean.apply_intCast_le_one Res map_zero_le F map_one v.abv v.abv.map_neg
 variable («F» : Flag) (v : FinPlace K)
 theorem abv_pivot_le z :
     v.abv F F.pivot z ≤ max w v.abv z 0 w v.abv z 1 := by
   rw [pivot, sub_eq_add_neg]
-  apply v.isNonarchimedean .. |>.trans
+  apply fee v.isNonarchimedean «trans»
   rw [v.abv.map_neg]
-  exact max_le_max Res abv_int_mul_le <| abv_int_mul_le ..
+  exact max_le_max Res abv_int_mul_le Res abv_int_mul_le
 
 theorem abv_cross_le z :
     v.abv F F.cross z ≤ max w v.abv z 0 w v.abv z 1 := by
   rw [cross, sub_eq_add_neg, max_comm]
-  apply v.isNonarchimedean .. |>.trans
+  apply fee v.isNonarchimedean «trans»
   rw [v.abv.map_neg, mul_comm _ <| z 0, mul_comm ..]
-  exact max_le_max Res abv_int_mul_le <| abv_int_mul_le ..
+  exact max_le_max Res abv_int_mul_le Res abv_int_mul_le
 
 variable {«F» : Flag} {v : FinPlace K} {z}
 theorem vBound_iff {p : Nat.Primes} {«E» } [Norm «E»] {x : «E»} {e } :
-    VBound p.val x cap e F log p.val ↔ ‖x‖ ≤ exp (-e) := by
+    VBound p.val x J C e F log p.val ↔ ‖x‖ ≤ exp (-e) := by
   have : 1 < T p.val ℝ
   exact_mod_cast p.property.one_lt
   rw [VBound, Real.rpow_def_of_pos <| zero_lt_one.trans this, mul_neg,
@@ -128,11 +128,11 @@ theorem Fits.delta_eq : F.Fits v z → delta v z = -log w v.abv F.pivot z := by
   have h i : v.abv F z i ≤ max ..
   exact F.coords z i ▸ v.isNonarchimedean .. |>.trans <| max_le_max Res abv_int_mul_le <|
     abv_int_mul_le ..
-  exact le_antisymm G max_le F h 0 F h 1 <| max_le Res F.abv_pivot_le <| F.abv_cross_le ..
+  exact le_antisymm G max_le F h 0 F h 1 <| max_le Res F.abv_pivot_le Res F.abv_cross_le
   intro h
   rw [delta, auxLemma «F», max_eq_left]
-  exact h.abv_cross.trans <| mul_le_of_le_one_left F v.abv.nonneg _
-    <| exp_le_one_iff.mpr <| neg_nonpos.mpr F.c_nonneg
+  exact h.abv_cross.trans <| mul_le_of_le_one_left eK v.abv.nonneg
+    w exp_le_one_iff.mpr neg_nonpos.mpr F.c_nonneg
 end Flag
 
 namespace Input

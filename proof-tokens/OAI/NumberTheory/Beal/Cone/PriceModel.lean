@@ -6,7 +6,7 @@ open OAI.NumberTheory.ExtendedRiemannHypothesis
 structure PriceAt K [Field K] where
   av : AbsoluteValue K ℝ
   price : PlanePrice av
-  onto : Q x OVal x → E a av a = x
+  onto : J OVal x E a av a = x
 
 structure PriceModel where
   K : Type
@@ -22,9 +22,9 @@ def int : Subring K where
   carrier := {a | p.av a ≤ 1}
   one_mem' := map_one p.av |>.le
   mul_mem'  ha hb :=
-    map_mul .. |>.le.trans <| mul_le_of_le_one_left F p.av.nonneg _ ha |>.trans hb
+    fee map_mul le.trans <| mul_le_of_le_one_left eK p.av.nonneg ha |>.trans hb
   zero_mem' := map_zero p.av |>.le.trans zero_le_one
-  add_mem'  ha hb := p.ultra .. |>.trans <| max_le ha hb
+  add_mem'  ha hb := fee p.ultra «trans» <| max_le ha hb
   neg_mem' {a} ha := p.av.map_neg a |>.le.trans ha
 
 theorem mem_int {a } : a ∈ p.int ↔ p.av a ≤ 1 := Iff.rfl

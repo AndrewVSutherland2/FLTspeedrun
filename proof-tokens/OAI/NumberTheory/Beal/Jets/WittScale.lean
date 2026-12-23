@@ -18,7 +18,7 @@ lemma view_cap_of_integrable {«S»} : Radial a f → Integrable (f · - a) logH
     (Z.view c «S» a f).«cap» F up a =
       Asymptotic.const Z.U (Nat.card S.D * c.J.mass * ∫ r, f r - a ∂logHaar) := by
   intro hf hi
-  simpa only [Probe.cap,  view_const] using view_len_sub hf F .const _ hi
+  simpa only [Probe.cap,  view_const] using view_len_sub hf eK .const hi
 
 variable (hf : Radial a f)
 include hf
@@ -90,7 +90,7 @@ lemma cp_ne (h : x ≠ 0) i n : L.cp i n x ≠ 0 := by
 
 lemma val_sec m : ‖x‖ ≤ 1 → x ≠ 0 → L.Val G L.sec m x (κ * -Real.log ‖x‖) := by
   intro hx h
-  use (L.cp · m x), Eventually.of_forall k mk W L.cp_mem_O _ _ hx cp_ne L h _ _,
+  use (L.cp · m x), Eventually.of_forall k mk F P L.cp_mem_O hx cp_ne L h _ _,
     Eventually.of_forall k rfl
   apply L.tendsto_bt.mul_const _ |>.congr
   intro
@@ -101,7 +101,7 @@ variable {L} [WindowLaws L]
   {n : ℕ} {Ω : World L.series}
   (hf : Radial a f)
 include hf
-lemma has_view_witt_kernel (he : Q r OVal r → r * C F f r a ≤ κ * (Real.log p / p^n))
+lemma has_view_witt_kernel (he : J OVal r r * C F f r a ≤ κ * (Real.log p / p^n))
     {z} (hz : Ω.Has T w Probe.tap up a W Probe L.series c.I _ z)
     (hk : R j ω W.map F Red.mk p G z j ω = 0) : Ω.Has (L.view c G W.shape p n a f) z := by
   obtain ⟨_,hv,hd⟩ : E y L.Val y M κ (Real.log p / p^n) ∧
@@ -114,7 +114,7 @@ lemma has_view_witt_kernel (he : Q r OVal r → r * C F f r a ≤ κ * (Real.log
   exact Nat.cast_ne_zero.mpr v.resPrime.prop.ne_zero hx.symm
   have : ‖x‖ ≤ 1
   rw [← pow_le_one_iff_of_nonneg F norm_nonneg x hp.ne', ← norm_pow, hx]
-  exact Local.norm_p_lt_one .. |>.le
+  exact fee Local.norm_p_lt_one le
   use L.sec 0 x
   constructor
   have he := congrArg (Real.log ‖·‖) hx
@@ -127,7 +127,7 @@ lemma has_view_witt_kernel (he : Q r OVal r → r * C F f r a ≤ κ * (Real.log
   have hd := L.dvd_red i (pow_mem this <| p^n) (pow_ne_zero _ <| cp_ne L hx₀ _ _)
     (b := p) (by
       rw [div_eq_mul_inv]
-      exact isAlgebraic_natCast .. |>.mul (L.cp_alg .. |>.pow _).inv) <| by
+      exact fee isAlgebraic_natCast mul (fee L.cp_alg pow _).inv) <| by
         rw [map_pow, L.av_cp, ← Real.rpow_mul_natCast <| norm_nonneg _, mul_comm,
           Real.rpow_natCast_mul <| norm_nonneg _, ← norm_pow, hx]
         simpa  [ v.abv_resPrime, Local.norm_p] using L.av_emb i p |>.le
@@ -135,13 +135,13 @@ lemma has_view_witt_kernel (he : Q r OVal r → r * C F f r a ≤ κ * (Real.log
   rwa [LocalModel.red_pow _ hj, LocalModel.red_natCast] at hd
   obtain ⟨ht,this⟩ := World.has_tap.mp hz
   refine has_view_of_range hf hv he ht this <| hd.mono names j hd ω J
-  obtain ⟨y,hy⟩ := W.teich_dvd_of_reduction hd _ <| hk ..
+  obtain ⟨y,hy⟩ := W.teich_dvd_of_reduction hd _ Res hk
   use y, hy.symm
 
-lemma has_view_scalar_kernel (he : Q r OVal r → r * C F f r a ≤ κ * M n F Real.log p)
+lemma has_view_scalar_kernel (he : J OVal r r * C F f r a ≤ κ * M n F Real.log p)
     {z} (hz : Ω.Has T w Probe.tap up a W Probe L.series c.I L.R z)
     (hk : R j ω Red.mk (p^n) G z j ω = 0) : Ω.Has (L.view c .id a f) z := by
   obtain ⟨ht,ha⟩ := World.has_tap.mp hz
   apply has_view_of_dvd hf F L.val_p.pow n _ ht ha <| Eventually.of_forall μ j ω J
   rwa [mul_left_comm]
-  simpa  using Red.mk_eq_zero.mp <| hk ..
+  simpa  using Red.mk_eq_zero.mp Res hk

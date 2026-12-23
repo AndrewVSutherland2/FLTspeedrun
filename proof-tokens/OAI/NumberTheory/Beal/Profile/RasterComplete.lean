@@ -5,7 +5,7 @@ namespace OAI.NumberTheory.Beal.LocalModel.G
 open Cone Profile ProbeCalculus  Filter 
 variable {«B»} [Field «B»] [CharZero «B»] {«p»}
   {L : LocalModel «B» «p»} {I «J» «S»}
-  {a h «k»  : ℝ} {f g : ℝ → ℝ} {c}
+  {a h «k»  : ℝ} {f g : EndR} {c}
   {«P» «R» : L.Screen I «S»}
 local notation "p" => Asymptotic.const (U «B»)
 local notation "K" => L.μShape I «S» 1
@@ -45,7 +45,8 @@ lemma ex : Radial a f → ∃ «P» : L.Screen I «S», Completion a f «P» := 
 
 variable (hf : Completion a f «P»)
 include hf
-lemma defect (hg : Completion a g «R») : P.defect «R» = p W cost K f g := by
+lemma defect : Completion a g «R» → P.defect «R» = p W cost K f g := by
+  intro hg
   apply Asymptotic.eq_of_forall_abs_sub_le_const
   intro ε hε
   let d := ε / 4
@@ -70,8 +71,9 @@ lemma defect (hg : Completion a g «R») : P.defect «R» = p W cost K f g := by
   have := pc P' «P» 
   grind
 
-lemma uniq (hg : Completion a f «R») : «P» = «R» :=
+lemma uniq : Completion a f «R» → «P» = «R» :=
   by
+  intro hg
   apply le_antisymm
   simpa using hf.defect hg
   simpa using hg.defect hf
@@ -88,8 +90,9 @@ lemma res (h : «J» ≤ I) : Completion a f <| P.res «J» := by
     P Probe.defect_res_le h |>.trans h₃,
     P Probe.defect_res_le h |>.trans h₄⟩
 
-lemma pull (hh : a ≤ h) (hc : Score L c «k») :
-    Completion h W bend h «k» f <| P.pull F up h <| sc L «S» c := by
+lemma pull : a ≤ h → Score L c «k» →
+    (Completion h W bend h «k» f <| P.pull F up h <| sc L «S» c) := by
+  intro hh hc
   use radial_bend hf.radial hh hc.nonneg
   intro ε hε
   obtain ⟨g, «R», cg, h₁, h₂, h₃, h₄⟩ := hf.step ε hε
@@ -100,7 +103,7 @@ lemma pull (hh : a ≤ h) (hc : Score L c «k») :
     P P Probe.defect_pull_le |>.trans h₄⟩
 
 lemma shift t :
-    Completion B a t (f · + t) <| P.shift <| up t := by
+    Completion B a t (f · + t) w P.shift up t := by
   use hf.radial.shift _
   intro ε hε
   obtain ⟨g, «R», cg, h₁, h₂, h₃⟩ := hf.step ε hε
@@ -115,7 +118,7 @@ namespace OAI.NumberTheory.Beal.LocalModel
 open Cone Profile ProbeCalculus «G»
 variable {«B»} [Field «B»] [CharZero «B»] {«p»}
 /-- Interpret a physical profile directly by completion, arbitrary off the radial domain. -/
-def raster (L : LocalModel «B» «p») I «S» (a : ℝ) (f : ℝ → ℝ) : L.Screen I «S» :=
+def raster (L : LocalModel «B» «p») I «S» (a : ℝ) (f : EndR) : L.Screen I «S» :=
   haveI : Nonempty <| L.Screen I «S» := ⟨Probe.tap <| up a⟩
   Classical.epsilon <| Completion a f
 

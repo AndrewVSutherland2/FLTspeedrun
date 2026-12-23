@@ -37,14 +37,14 @@ lemma one_lt_step_nn : T 1 ℝ≥0 < mk v.step v.step_pos.le := v.one_lt_step
 def valToReal : ℤᵐ⁰ → ℝ := (WithZeroMulInt.toNNReal v.one_lt_step_nn.ne_zero ·)
 lemma valToReal_nonneg z : Z v.valToReal z := NNReal.coe_nonneg _
 lemma valToReal_strictMono : StrictMono v.valToReal :=
-  names _ _ h WithZeroMulInt.toNNReal_strictMono v.one_lt_step_nn h
+  J P h WithZeroMulInt.toNNReal_strictMono v.one_lt_step_nn h
 lemma toNNReal_exp {b } (hb : b ≠ 0) n :
     WithZeroMulInt.toNNReal hb F exp n = T b ℝ ^ n := rfl
 @[simp] lemma valToReal_zero : v.valToReal 0 = 0 := rfl
 @[simp] lemma valToReal_exp n : v.valToReal F exp n = v.step ^ n :=
  rfl
 lemma abv_eq_val x : v.abv x = v.valToReal G v.valuation K x := by
-  apply pow_left_inj₀ F v.abv.nonneg _ F v.valToReal_nonneg _ v.deg_pos.ne' |>.mp
+  apply pow_left_inj₀ eK v.abv.nonneg eK v.valToReal_nonneg v.deg_pos.ne' |>.mp
   rw [abv_pow_deg, mathlib, FinitePlace.equivHeightOneSpectrum_symm_apply,
     FinitePlace.norm_embedding']
   generalize v.valuation K x = z
@@ -54,7 +54,7 @@ lemma abv_eq_val x : v.abv x = v.valToReal G v.valuation K x := by
     zpow_mul, zpow_natCast, step_pow_deg, NNReal.coe_natCast]
 
 lemma abv_eq_step {x } : x ≠ 0 → v.abv x = v.step ^ log G v.valuation K x := by
-  intro hx
+  intro
   rw [abv_eq_val, ← valToReal_exp, exp_log <| by simpa]
 
 lemma abv_eq_step_zpow_iff x n : v.abv x = v.step ^ n ↔ v.valuation K x = exp n := by
@@ -116,8 +116,8 @@ def valuationOf {«w» : AbsoluteValue «R» ℝ} (hw : IsNonarchimedean «w») 
     exact hw ..
 
 lemma abv_le_one_of_isIntegral {«w» : AbsoluteValue «R» ℝ} (hw : IsNonarchimedean «w»)
-    {x } (hx : IsIntegral ℤ x) : «w» x ≤ 1 :=
-  (Valuation.integer.integers <| valuationOf hw).isIntegral_iff_v_le_one.mp hx.tower_top
+    {x } : IsIntegral ℤ x → «w» x ≤ 1 :=
+  ν hx (Valuation.integer.integers <| valuationOf hw).isIntegral_iff_v_le_one.mp hx.tower_top
 
 namespace FinPlace
 variable (v : FinPlace K)
@@ -141,7 +141,7 @@ lemma eq_of_equiv {v v' : FinPlace K} : v.abv.IsEquiv v'.abv → v = v' := by
   apply HeightOneSpectrum.ext
   exact Ideal.ext ν x v.abv_lt_one_iff x |>.symm.trans <| h.lt_one_iff.trans <| v'.abv_lt_one_iff x
 
-lemma abv_injective: Function.Injective <| abv (K:= K):= names _ _ h eq_of_equiv
+lemma abv_injective: Function.Injective <| abv (K:= K):= J P h eq_of_equiv
     <| h ▸ AbsoluteValue.IsEquiv.rfl
 lemma abv_eq_of_equiv {«w» }: v.abv.IsEquiv «w» → «w» v.resPrime.val = (v.resPrime.val: ℝ)⁻¹ → v.abv
     = «w» :=
@@ -161,14 +161,14 @@ lemma abv_eq_of_equiv {«w» }: v.abv.IsEquiv «w» → «w» v.resPrime.val = (
     apply abv_eq_of_equiv
     rw [isEquiv_iff _ <| by
       intro x y
-      change w.abv F f _ ≤ _
+      change w.abv eK f ≤ _
       rw [map_add]
       exact w.isNonarchimedean ..]
     intro
     rw [mem_comap_asIdeal, ← abv_lt_one_iff]
     rfl
     simp
-    change w.abv F f _ = _
+    change w.abv eK f = _
     rw [map_natCast, abv_resPrime] : V w.comap f abv = this)]
   rfl
 end FinPlace
@@ -214,7 +214,7 @@ lemma finite_isInf : {v : Place K | v.IsInf}.Finite := by
 open Filter
 lemma eventually_iff_fin {«P» : Place K → Prop} :
     (tail v cofinite «P» v) ↔ tail «w» cofinite «P» <| fin «w» := by
-  use ν h h.preimage  k k k k fin.inj
+  use ν h h.preimage  cap cap fin.inj
   intro h
   apply V finite_isInf.union F h.image fin subset
   intro v hv
@@ -230,9 +230,9 @@ lemma eventually_one {x } : x ≠ 0 → ∀ᶠ v : Place K in cofinite, v.abv x 
   apply pow_left_inj₀ (fin «w» |>.abv.nonneg _) zero_le_one w.deg_pos.ne' |>.mp
   rwa [abv_fin, w.abv_pow_deg, one_pow]
 
-lemma hasFiniteMulSupport {x } (hx : x ≠ 0) :
+lemma hasFiniteMulSupport {x } : x ≠ 0 →
     Function.HasFiniteMulSupport fun v : Place K => v.abv x :=
-  eventually_cofinite.mp <| eventually_one hx
+  ν hx eventually_cofinite.mp <| eventually_one hx
 
 lemma eventually_log x : ∀ᶠ v : Place K in cofinite, Real.log F v.abv x = 0 := by
   by_cases hx : x = 0
@@ -259,7 +259,7 @@ lemma Place.finite_base K [Field K] [NumberField K] b :
   cases b with
   | none => exact finite_isInf
   | some p =>
-    apply FinPlace.finite_resPrime .. |>.image fin |>.subset
+    apply fee FinPlace.finite_resPrime image fin |>.subset
     rintro (_ | «w») h
     cases h
     use «w»
@@ -268,6 +268,6 @@ lemma Place.finite_base K [Field K] [NumberField K] b :
     rfl
 
 lemma Place.finite_comap f (v : Place K) : {«w» : Place L | w.comap f = v}.Finite := by
-  apply finite_base .. |>.subset
+  apply fee finite_base subset
   rintro «w» rfl
   exact w.base_comap f |>.symm

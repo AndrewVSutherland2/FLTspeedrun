@@ -109,8 +109,8 @@ lemma wire_nonpos a b p v :
 
 abbrev wireBal a b := C.balance W Layout.wire a b «X» <| wire «X» K
 lemma wireBal_nonpos a b p : C.wireBal «X» a b p ≤ 0 :=
-  Finset.sum_nonpos k k mul_nonpos_of_nonneg_of_nonpos
-    V Arith.Place.weight_pos _ le <| C.wire_nonpos ..
+  Finset.sum_nonpos cap mul_nonpos_of_nonneg_of_nonpos
+    V Arith.Place.weight_pos _ le Res C.wire_nonpos
 
 lemma wire_chain a d p n :
     C.wireBal «X» a (a + n • d) p ≤
@@ -134,8 +134,8 @@ lemma wire_chain a d p n :
     rw [← WithBot.coe_le_coe]
     simp  [← p v |>.val |>.val_eq_real _ <| wire_ne_zero «X», ← p v |>.val |>.val_tmul]
     exact (p v |>.val).val_le_of_pull_contract _
-      (fun ((x, z), y) => ((x, y), (y, z))) G Function.const _ 1
-      (k k k ν h receipt ⟨h.1.1, h.2⟩ h.2 h.1.2) Res Layout.pure_const
+      (fun ((x, z), y) => (G Prod.mk x y, G Prod.mk y z)) G Function.const _ 1
+      (cap k ν h receipt ⟨h.1.1, h.2⟩ h.2 h.1.2) Res Layout.pure_const
       (by simp) <| by simp [wire]) le_rfl
   induction n with
   | zero => exact C.wireBal_nonpos ..
@@ -168,7 +168,7 @@ theorem exists_wire_tight {Y } [Finite Y] L
     refine receipt J Res C.continuous_balance C.wireBal_nonpos «J» a b
     obtain ⟨d, rfl⟩ : E d b = a + d := mk _ add_sub_cancel .. |>.symm
     intro ε hε
-    obtain ⟨n, hn, h⟩ := exists_nat_gt G max 0 cap M C.t F Price.arch G wire «J» K ε
+    obtain ⟨n, hn, h⟩ := exists_nat_gt G max 0 J C M C.t F Price.arch G wire «J» K ε
       |>.imp k max_lt_iff.mp
     have : NeZero n := ⟨(show OVal n from by exact_mod_cast hn).ne'⟩
     refine ⟨Fin n, inferInstance, inferInstance, ν i i.val • d, _,
@@ -178,6 +178,6 @@ theorem exists_wire_tight {Y } [Finite Y] L
     exact add_le_add Res C.wire_chain (div_lt_iff₀ hε |>.mp h).le
   unfold wireBal balance at this
   rw [Finset.sum_eq_zero_iff_of_nonpos μ «w» _ mul_nonpos_of_nonneg_of_nonpos
-      w.val.place.weight_pos.le <| C.wire_nonpos ..] at this
+      w.val.place.weight_pos.le Res C.wire_nonpos] at this
   exact sub_eq_zero.mp <| V mul_eq_zero.mp G this v F Finset.mem_univ _ resolve_left
     v.val.place.weight_pos.ne'

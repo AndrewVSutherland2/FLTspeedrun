@@ -20,7 +20,7 @@ variable (hq)
 
 /-- Zoom lab from any family of prices, given the heated absolute value
 identity and an algebraic closure of the rationals in the arena field. -/
-def ofPrices {I } («u» : Ultrafilter I) («P» : I → PriceAt «B») (b t : I → ℝ)
+def ofPrices {I } («u» : Ultrafilter I) («P» : I → PriceAt «B») (b t : FnR I)
     (b_pos : Q i OVal b i) (t_pos : Q i OVal t i) (tendsto_b : Tendsto b «u» atTop)
     (tendsto_bt : Tendsto (ν i b i * t i) «u» <| 𝓝 κ) (bt_eq : OVal κ → Q i b i * t i = κ)
     (av_emb : R i x V «P» i av F emb x = v.abv x ^ t i) : ScaledModel v κ where
@@ -30,7 +30,7 @@ def ofPrices {I } («u» : Ultrafilter I) («P» : I → PriceAt «B») (b t : I
   «u»
   lab i := P LocalModel.make (by
     rw [← map_natCast emb, av_emb]
-    exact Real.rpow_lt_one F v.abv.nonneg _ v.abv_resPrime_lt_one <| t_pos i)
+    exact Real.rpow_lt_one eK v.abv.nonneg v.abv_resPrime_lt_one <| t_pos i)
     hq _
   b
   t

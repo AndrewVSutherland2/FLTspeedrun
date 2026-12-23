@@ -33,11 +33,11 @@ def dim  := Real.log F Nat.card «X» + S s Real.log w Nat.card T.idx s
 
 /-- An archimedean bound on geometric mean over assignments and sign copies,
 uniform on a torus; can vary with embedding of the base field. -/
-def Arch [Fintype «X»] i  (radius : (K →+* ℂ) → «ν» → ℝ) («M» : _ → ℝ)
-    {«J» : Type} [Fintype «J»] (sign : «J» → «ν» → Bool)  :=
+def Arch [Fintype «X»] i  (radius : (K →+* ℂ) → FnR «ν») («M» : _ → ℝ)
+    {«J» : Type} [Fintype «J»] (sign : «J» → FnB «ν»)  :=
   ∀ (σ : A →+* ℂ) (z : «ν» → ℂ),
     (Q v ‖z v‖ = Real.exp G radius F σ.comp i v) →
-    ∃ b : «J» → «X» → ℝ,
+    ∃ b : «J» → FnR «X»,
       (∀ j x («k» : Q s T.idx s),
         ∏ s, ‖MvPolynomial.eval₂Hom σ
           (ν v if sign j v then -z v else z v) <| T.coeff s F «k» s x‖ ≤ Real.exp G b j x) ∧

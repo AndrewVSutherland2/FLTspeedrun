@@ -23,7 +23,7 @@ theorem pure_same {d : «X» → K} (hd : L.Pure d) {x y } : sect L x = sect L y
   intro a ha
   obtain ⟨σ,hσ⟩ := perm_of_wordType_eq (funext ν «k» congrFun h ⟨mk a by simp_all, «k»⟩ : wordType
     (ν i L.coord ..) = wordType ν i L.coord ..)
-  exact Fintype.prod_equiv σ _ _ ν i hf a _ _ <| L.coord_eq_iff .. |>.mp <| by grind
+  exact Fintype.prod_equiv σ _ _ ν i hf a _ _ <| fee L.coord_eq_iff mp <| by grind
 
 variable {v : AbsoluteValue K ℝ} (p : PlanePrice v) [Nonempty «X»]
 theorem piece_bound {«T» d } (hT : «T» ≠ 0) (hd : L.Pure d) (hn : Q x d x ≠ 0)
@@ -32,7 +32,7 @@ theorem piece_bound {«T» d } (hT : «T» ≠ 0) (hd : L.Pure d) (hn : Q x d x 
     n * p.real F L.map f M «T» d := by
   intro hq
   let z := tpow d n <| sample q
-  have hz : z ≠ 0 := Finset.prod_ne_zero_iff.mpr k k hn _
+  have hz : z ≠ 0 := Finset.prod_ne_zero_iff.mpr cap hn _
   have : «T»*d ≠ 0
   obtain ⟨x,hx⟩ := Function.ne_iff.mp hT
   exact Function.ne_iff.mpr mk x mul_ne_zero hx <| hn x
@@ -42,7 +42,7 @@ theorem piece_bound {«T» d } (hT : «T» ≠ 0) (hd : L.Pure d) (hn : Q x d x 
       hz hq, ← P real_tpow this, (by simp : V L.map f pow n = V L.pow n map f),
     ← WithBot.coe_le_coe, ← p.val_eq_real _ <| smul_ne_zero hz hq,
     ← p.val_eq_real _ <| tpow_ne_zero this n]
-  apply p.val_le_of_pull_mul F Layout.local_id _ <| mask_pure .. |>.map f
+  apply p.val_le_of_pull_mul eK Layout.local_id <| fee mask_pure map f
   intro
   unfold mask
   split <;> simp
@@ -74,7 +74,7 @@ theorem bound (L : Layout ..) (f g : «S» → Plane) («T» d₀ d₁ : «X» �
   rw [sum_piece, P real_tpow hT] at h
   refine h.trans <| add_le_add J J
   have ht'  := sub_nonneg.mpr ht.2
-  have : M.pow n = V L.pow n map _ := Layout.map_pi .. |>.symm
+  have : M.pow n = V L.pow n map _ := fee Layout.map_pi «symm»
   rw [this]
   apply le_trans <| p.convexOn_real .. |>.2
     F Set.mem_univ f F Set.mem_univ g ht' ht.1 <| sub_add_cancel ..

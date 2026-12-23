@@ -16,7 +16,7 @@ structure Prism.Lifts («P» : Prism p K)  where
     (hp : T p.val «B» = 0) (c : OC p →+* «B») (o : 𝓞 K →+* A) (f : WittVector .. →+* A) :
     ∃ φ : P.R →+* A, (Q x φ F P.of x = o x) ∧
       Q x P.isTeich x → E z φ x = f G WittVector.teichmuller p F c z ∧
-        Q σ P.ev (0, σ) x = z ^ p.val ^ m
+        Q σ P.ev G Prod.mk 0 σ x = z ^ p.val ^ m
 
   hom_ext {A : Type} [CommRing A] (hp : IsNilpotent T p.val A) (f g : P.R →+* A)
     : (Q x f F P.of x = g F P.of x) → (Q x P.isTeich x → f x = g x) → f = g
@@ -55,7 +55,7 @@ def T_zero_of {x} h  (hx : F.θ x = 0) :=
   zero_dvd_iff.mp <| F.T_dvd F.T_zero h <| by simp_all
 
 @[simp] lemma bracket_zero : F.bracket 0 = 0 :=
-  F.T_zero_of F F.bracket_mem _ <| F.bracket_spec <| by simp
+  F.T_zero_of eK F.bracket_mem <| F.bracket_spec <| by simp
 def atShift s := F.θ.comp V F.frob s toRingHom
 lemma atShift_apply s x : F.atShift s x = F.θ G F.frob s x := rfl
 lemma norm_atShift_le s x : ‖F.atShift s x‖ ≤ 1 := F.norm_le _
@@ -86,11 +86,11 @@ lemma br_spec : ‖x‖ ≤ 1 → F.atShift s G F.br s x = x := by
 
 lemma br_succ : ‖x‖ ≤ 1 → F.atShift u s G F.br s x = x ^ p.val := by
   intro hx
-  rw [P F.atShift_add_T <| F.br_mem .., F.br_spec _ hx, pow_one]
+  rw [P F.atShift_add_T Res F.br_mem, F.br_spec _ hx, pow_one]
 def param := p.val - F.bracket p.val
 
 @[simp] lemma θ_param : F.θ F.param = 0 := by
-  rw [param, map_sub, map_natCast, F.bracket_spec (norm_p_lt_one ..).le, sub_self]
+  rw [param, map_sub, map_natCast, F.bracket_spec fee norm_p_lt_one le, sub_self]
 def ξ s := p.val - F.br s p.val
 @[simp] lemma frob_ξ s : F.frob s F F.ξ s = F.param := by simp [ξ, param]
 
@@ -101,7 +101,7 @@ lemma dvd_of_atShift {s x} : F.atShift s x = 0 → F.ξ s ∣ x := by
   simpa only [RingEquiv.symm_apply_apply] using map_dvd V F.frob s symm this
 
 lemma norm_sub_of_lt {x y : ℂ_[p]} : ‖y‖ < ‖x‖ → ‖x-y‖ = ‖x‖ := by
-  intro h
+  intro
   have : ‖-y‖ < ‖x‖
   simpa
   rw [sub_eq_add_neg, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm this.ne',
@@ -117,7 +117,7 @@ lemma normP_pow_lt {«k»} : 1 < «k» → ‖(p.val : ℂ_[p]) ^ «k»‖ < ‖
     pow_lt_pow_right_of_lt_one₀ F normP_pos p Res norm_p_lt_one hk
 
 lemma norm_succ_ξ s : ‖F.atShift u s <| F.ξ s‖ = ‖(p.val : ℂ_[p])‖ := by
-  rw [ξ, map_sub, map_natCast, F.br_succ _ (norm_p_lt_one ..).le]
+  rw [ξ, map_sub, map_natCast, F.br_succ _ fee norm_p_lt_one le]
   exact norm_sub_of_lt <| normP_pow_lt p.prop.one_lt
 
 lemma atShift_ξ_ne {s t} : t ≠ s → F.atShift t F F.ξ s ≠ 0 := by

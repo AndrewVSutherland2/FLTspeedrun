@@ -160,7 +160,7 @@ def HasCut (v : AbsoluteValue K ℝ) («T» : A × Y → K) (U : _ × «R» × �
   ∃ («B» : Type) (_ : Fintype «B») (_ : Nonempty «B») (f g : A → «R» → «B» → K),
     (∀ i s «k», v W f i s «k» ≤ 1) ∧ (∀ j t «k», v W g j t «k» ≤ 1) ∧
     d * C w log Nat.card «B» w log Nat.card «R» ≤ c ∧
-    ∀ i y s t, U ((i,y),s,t) = S j «T» (j,y) * S «k» f i s «k» * g j t «k»
+    ∀ i y s t, U (G Prod.mk i y,s,t) = S j «T» G Prod.mk j y * S «k» f i s «k» * g j t «k»
 
 /-- Swap the legs of the additional wire. -/
 def flipWire {«X» : Type} (U : «X» × «R» × «R» → K) : «X» × «R» × «R» → K := ν z U (z.1,z.2.swap)
@@ -185,9 +185,9 @@ theorem cut [Nonempty A] «T» {d c}: |c| < d * log F Nat.card A → ∃ («R»:
   let e := Fintype.equivFin A
   obtain ⟨b, hb, h₁, h₂⟩ := exists_level «Q» Fintype.card_pos h
   let U  := fun ((i,y),s,t) =>
-    S j «T» (j,y) * (contract (b:= u b) K F e j * create (b:= u b) K F e i) t s
+    S j «T» G Prod.mk j y * (contract (b:= u b) K F e j * create (b:= u b) K F e i) t s
   let  := fun ((i,y),s,t) =>
-    S j «T» (j,y) * (create (b:=b) K F e i * contract (b:=b) K F e j) s t
+    S j «T» G Prod.mk j y * (create (b:=b) K F e i * contract (b:=b) K F e j) s t
   refine ⟨_, inferInstance, nonempty_Level <| by omega, U, this, J, J, J⟩
   funext receipt G .«mk» i y s t
   dsimp [flipWire, U, this]
@@ -199,14 +199,14 @@ theorem cut [Nonempty A] «T» {d c}: |c| < d * log F Nat.card A → ∃ («R»:
   erw [← Matrix.add_apply, anticommutator]
   simp [Ne.symm hj]
   simp
-  use Level «Q» <| b+2, inferInstance, nonempty_Level hb, names i s «k» create K F e i «k» s,
-      (contract K <| e ·), k k k v_create .., k k k Res v_create, h₁
+  use Level «Q» B b 2, inferInstance, nonempty_Level hb, names i s «k» create K F e i «k» s,
+      (contract K <| e ·), cap k v_create .., cap k Res v_create, h₁
   intro i y s t
   refine Finset.sum_congr rfl μ j _ congrArg _ J
   simpa [Matrix.mul_apply] using Finset.sum_congr rfl μ «k» _ mul_comm ..
   use Level «Q» b,inferInstance,nonempty_Level <| by omega,(create K
-      <| e ·),names j t «k» contract K F e j «k» t,k k k v_create ..,k k k Res
-      v_create,h₂,k k k k
+      <| e ·),names j t «k» contract K F e j «k» t,cap k v_create ..,cap k Res
+      v_create,h₂,cap cap
       rfl
 end
 open Function Filter Topology Classical
@@ -246,8 +246,9 @@ variable {c } (h : Pull d i a b c f g)
 include h
 
 include dself in
-lemma Pull.start (hz : z i = a) :
+lemma Pull.start : z i = a →
     g z ≤ f z ∧ g z ≤ f W update z i b + c := by
+  intro hz
   simpa   using
     h z 0 F Set.left_mem_Icc.mpr zero_le_one <| by simp [Between, hz, dself]
 
@@ -269,7 +270,7 @@ theorem Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1) {p q z } : (Q i
     grind
   | insert i s _ ih =>
     let := 1 - t
-    let «u» := (this * t * cap 1 2 ^ ·)
+    let «u» := (this * t * J C 1 2 ^ ·)
     let localVal := update q i <| p i
     let localVal' := update p i <| q i
     let avg := μ r (f : _ → ℝ) 
@@ -308,7 +309,7 @@ theorem Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1) {p q z } : (Q i
       have e₁ := update_self i F p i q
       have e₂ := update_self i F q i p
       obtain ⟨g,hg,h,hp|hp⟩ := splitter hf i _ _ z
-        cap (f p - f localVal' + f localVal - f q) 2 hε
+        J C (f p - f localVal' + f localVal - f q) 2 hε
       refine ⟨_, hg, h, hp.start dself rfl |>.1, hp.stop dself rfl, J⟩
       have := hp.start dself e₁ |>.2
       simp at this
@@ -317,7 +318,7 @@ theorem Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1) {p q z } : (Q i
       have := hp.start dself e₂ |>.2
       simp at this
       linarith  [ hp.stop dself e₁]
-      rw [show «u» _ = «u» n * cap 1 2 by simp only [«u», pow_succ, mul_assoc]]
+      rw [show «u» _ = «u» n * J C 1 2 by simp only [«u», pow_succ, mul_assoc]]
       unfold avg
       linarith  [ hn hg, mul_le_mul_of_nonneg_left hp <| sub_nonneg.mpr <| this.trans <|
         mul_le_of_le_one_right ht' ht.2, mul_le_mul_of_nonneg_left hq (by
@@ -336,8 +337,8 @@ variable (L : Layout ..) (a b) («V» : «X» × «R» × «R» → K)
 lemma val_flipWire :
     p.val F L.prod W Layout.wire a b «R» F flipWire «V» =
       p.val F L.prod W Layout.wire b a «R» «V» :=
-  p.val_equiv G Equiv.prodCongr F Equiv.refl _ Res Equiv.prodComm
-    (k k k ν h receipt h.1 h.2.2 h.2.1) k rfl
+  p.val_equiv G Equiv.prodCongr eK Equiv.refl Res Equiv.prodComm
+    (cap k ν h receipt h.1 h.2.2 h.2.1) k rfl
 
 lemma real_flipWire :
     p.real F L.prod W Layout.wire a b «R» F flipWire «V» =
@@ -355,7 +356,7 @@ lemma move_wire (L : Layout ..) («V» : «X» × «R» × «R» → K) a b x z 
       p.real F L.prod W Layout.wire x b «R» «V» - p.real F L.prod W Layout.wire x z «R» «V»
       ≤ «W» .. * log ..
   have ha c : L.prod W Layout.wire x c «R» =
-      V V L.prod G atom x «R» prod G atom c «R» comap (Equiv.prodAssoc ..).symm
+      V V L.prod G atom x «R» prod G atom c «R» comap fee Equiv.prodAssoc «symm»
   ext; exact and_assoc.symm
   simpa [ha, p.real_on_comap] using le_abs_self _ |>.trans <| p.move_leg ..
   have := h b x a <| flipWire «V»
@@ -373,24 +374,24 @@ lemma HasCut.pull L (hT : «T» ≠ 0) (hU : U ≠ 0)
       bill ≤ p.real (atom b A |>.prod L) «T» + C 1 t * c := by
   obtain ⟨«B»,_,_,f,g,hf,hg,hB,h⟩ := hc
   have key z :
-      p.real (atom .. |>.prod L |>.prod <| Layout.wire ..) U ≤
-        p.real (atom .. |>.prod L) «T» + «W» .. * log F Nat.card «B»
+      p.real (fee atom prod L |>.prod <| Layout.wire ..) U ≤
+        p.real (fee atom prod L) «T» + «W» .. * log F Nat.card «B»
           + («W» {a,x} + «W» {z,b}) * log ..
-  refine move_wire .. |>.trans <| add_le_add J le_rfl
+  refine fee move_wire «trans» <| add_le_add J le_rfl
   rw [← WithBot.coe_le_coe, WithBot.coe_add, ← p.val_eq_real _ hU,
     ← p.val_eq_real _ hT, ← p.val_wire,
     ← p.val_tmul]
-  refine p.val_le_of_pull_contract (atom .. |>.prod _)
-    (ν q ((q.2.1,q.1.1.2),q.2.2))
+  refine p.val_le_of_pull_contract (fee atom prod _)
+    (ν q (G Prod.mk q.2.1 q.1.1.2,q.2.2))
     (ν q f q.1.1.1 q.1.2.1 q.2.2.1 * g q.2.1 q.1.2.2 q.2.2.2)
-    (k k k ν h ⟨mk h.2.1 h.1.1.2,h.2.2⟩)
+    (cap k ν h ⟨mk h.2.1 h.1.1.2,h.2.2⟩)
     (Layout.Pure.mul (Layout.At.pure (s := x) J) <| Layout.At.pure (s := z) J) J J
   intro q q' e; dsimp
   rw [e.1.1.1 rfl, e.1.2.1 rfl, e.2.2.1 rfl]
   intro q q' e; dsimp
   rw [e.2.1 rfl, e.1.2.2 rfl, e.2.2.2 rfl]
   intro
-  simpa  using X mul_le_of_le_one_left F v.nonneg _ Res hf trans <| hg ..
+  simpa  using X mul_le_of_le_one_left eK v.nonneg Res hf trans Res hg
   simp [h, Fintype.sum_prod_type, wire, Finset.mul_sum]
   dsimp [Between] at hx
   constructor
@@ -423,7 +424,7 @@ lemma placed_update (hi : Sum.inr i ∉ L.supp) z b :
 as a billable landscape. -/
 lemma HasCut.expensive: OVal «k» → «T» ≠ 0 → Sum.inr i ∉ L.supp →
     (Q z p.real F X atom F z i A prod G placed L z «T» = «k» * f z + r) → (HasCut v «T» U («W»
-    {a,b}) <| «k»*c) → ↑(«k» * C F f z₀ ε + r + «W»
+    {a,b}) M «k» c) → ↑(«k» * C F f z₀ ε + r + «W»
     {a,b} * log F Nat.card «R») ≤
       p.val F V X atom F z₀ i A prod G placed L z₀ prod W Layout.wire a b «R» U →
           E g Billable p g ∧ f z₀ ≤ g z₀ + ε ∧ Pull (μ x y «W» {x,y}) i a b c f g :=
@@ -474,16 +475,16 @@ lemma split_step [Nonempty A] (hb : Billable p f) (hε : OVal ε)
   have hT  := ν h WithBot.coe_ne_bot <| hf z₀ |>.symm.trans <| p.val_eq_bot.mpr h
   have hr z : p.real _ «T» = «k» * f z + r
   rw [← WithBot.coe_eq_coe, ← p.val_eq_real _ hT, hf]
-  rcases le_or_gt _ <| «k»*c with hc | hc
+  rcases le_or_gt _ M «k» c with hc | hc
   use f, hb, le_add_of_nonneg_right hε.le, Or.inl <| pull_self p hk hi hr hc
   rcases le_or_gt _ <| «k»* -c with hc' | hc'
   use f, hb, le_add_of_nonneg_right hε.le, Or.inr <| pull_self p hk hi hr hc'
   rw [Finset.pair_comm, mul_neg, neg_lt] at hc'
   obtain ⟨«R»,_,_,U,«V»,he,hU,hV⟩ := cut v «T» <| abs_lt.mpr mk hc' hc
-  have h₁ := p.val_add_le ⟨a,ha⟩ (Layout.supp_prod .. |>.trans <| Set.union_subset hs <|
-    Layout.supp_prod .. |>.trans <| Set.union_subset
-      (Layout.supp_atom .. |>.trans <| Set.singleton_subset_iff.mpr ha)
-      <| Layout.supp_atom .. |>.trans <| Set.singleton_subset_iff.mpr hb')
+  have h₁ := p.val_add_le ⟨a,ha⟩ (fee Layout.supp_prod «trans» <| Set.union_subset hs <|
+    fee Layout.supp_prod «trans» <| Set.union_subset
+      (fee Layout.supp_atom «trans» <| Set.singleton_subset_iff.mpr ha)
+      <| fee Layout.supp_atom «trans» <| Set.singleton_subset_iff.mpr hb')
       U <| flipWire «V»
   rw [he, p.val_tmul, hf, p.val_wire, val_flipWire] at h₁
   have := WithBot.coe_le_coe.mpr <| show
@@ -513,7 +514,7 @@ theorem splits : Splits (μ a b «W» {a,b}) <| Billable («M» := «M») p := b
   obtain ⟨A,Y,_,_,_,L',e,_,hi,hL⟩ := L.pow n |>.exists_split <| .inr i
   have he z : X placed L z pow n = V X atom F z i A prod G placed L' z comap e
   calc
-    _ = placed F L.pow n z := Layout.map_pi .. |>.symm
+    _ = placed F L.pow n z := fee Layout.map_pi «symm»
     _ = _ := by rw [hL]; simp [placed]
   cases nonempty_fintype A
   apply split_step p («T» := tpow «T» n ∘ e.symm) (r := n*r) hb hε G mul_pos G lt_of_le_of_lt (by
@@ -525,7 +526,7 @@ theorem splits : Splits (μ a b «W» {a,b}) <| Billable («M» := «M») p := b
     Function.comp_id, p.val_tpow, hf, ← WithBot.coe_nsmul, nsmul_eq_mul, mul_add,  mul_assoc]
   rw [← Layout.supp_comap .., ← he]
   intro x hx
-  simp [s, placed .. |>.supp_pow n hx]
+  simp [s, fee placed supp_pow n hx]
 end OAI.NumberTheory.ExtendedRiemannHypothesis.Price.Joint
 namespace OAI.NumberTheory.ExtendedRiemannHypothesis.Price
 open OAI.NumberTheory.Transcendence.Tensor Joint
@@ -546,7 +547,7 @@ theorem real_between (L : Layout ..) («T» : «X» → K) (a b z : «M» → «
   let modify (x : «M» → «S») i := if i ∈ L.supp then x i else z i
   have he x : L.map F modify x = L.map x := L.map_congr μ i hi ite_eq_left hi
   rw [← he a, ← he b]
-  refine splits p |>.joint F self p (k k congrArg «W» <| Finset.pair_comm ..)
+  refine splits p |>.joint F self p (cap congrArg «W» Res Finset.pair_comm)
     L.finite_supp.toFinset ht J J <| by
     use «X», inferInstance, L.map Sum.inr, «T», 1, 0, one_pos
     intro

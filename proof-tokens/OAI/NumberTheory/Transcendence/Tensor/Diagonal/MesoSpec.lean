@@ -22,7 +22,7 @@ def env {α } (c : Codec α)  :=
 
 variable {σ α} {c : Codec α} {«w» «k»} {«S» : Signals σ} {z}
 @[simp] theorem len_port : port.len = 2 := by
-  change Nat.card F Fin _ = _
+  change Nat.card eK Fin = _
   simp
   decide
 
@@ -56,7 +56,7 @@ variable (s : Scale)
 /-- Name space. -/
 abbrev mesoNames := 2 ^ s.B (10^20)
 /-- Shrink goal. -/
-abbrev mesoShrink := s.B <| 2*gap
+abbrev mesoShrink := s.B M 2 gap
 /-- Block size cap. -/
 abbrev mesoSize := s.B <| 10^950
 /-- Bit budget for the scheme. -/

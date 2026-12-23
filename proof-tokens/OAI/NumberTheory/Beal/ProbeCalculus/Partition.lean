@@ -16,11 +16,11 @@ structure Partition I (p : Finset Sector)  where
 
 variable {I «J» K : Sector}
 theorem Apart.symm : I.Apart «J» → J.Apart I := or_comm.mp
-theorem Split.left_le (h : I.Split «J» K) : «J» ≤ I :=
-  le_iff.mpr mk h.1.le h.2.1.le.trans <| K.lt.le.trans h.2.2.le
-theorem Split.right_le (h : I.Split «J» K) : K ≤ I :=
-  le_iff.mpr mk w h.1.le.trans J.lt.le.trans h.2.1.le h.2.2.le
-theorem Split.apart (h : I.Split «J» K) : J.Apart K := .inl h.2.1.le
+theorem Split.left_le : I.Split «J» K → «J» ≤ I :=
+  ν h le_iff.mpr mk h.1.le h.2.1.le.trans <| K.lt.le.trans h.2.2.le
+theorem Split.right_le : I.Split «J» K → K ≤ I :=
+  ν h le_iff.mpr mk w h.1.le.trans J.lt.le.trans h.2.1.le h.2.2.le
+theorem Split.apart : I.Split «J» K → J.Apart K := ν h .inl h.2.1.le
 end OAI.NumberTheory.Beal.Cone.Sector
 
 /-!
@@ -47,7 +47,7 @@ theorem Split.mem (h : I.Split «J» K) r : r ∈ I ↔ r ∈ «J» ∨ r ∈ K 
   grind  [Split, mem_iff, J.lt, K.lt]
 
 theorem Split.eq_sup : I.Split «J» K → I = «J» ⊔ K := by
-  intro h
+  intro
   ext <;> simp   <;> grind [Split, J.lt, K.lt]
 
 theorem split_of_left : I.lo = J.lo → J.hi < I.hi → E K I.Split «J» K :=
@@ -59,9 +59,9 @@ theorem split_of_right : I.lo < K.lo → K.hi = I.hi → E «J» I.Split «J» K
 def Bisect (I «J» K : Sector)  := I.Split «J» K ∨ I.Split K «J»
 theorem Split.bisect : I.Split «J» K → I.Bisect «J» K := .inl
 theorem Bisect.symm : I.Bisect «J» K → I.Bisect K «J» := or_comm.mp
-theorem Bisect.left_le (h : I.Bisect «J» K) : «J» ≤ I := h.elim Split.left_le Split.right_le
-theorem Bisect.right_le (h : I.Bisect «J» K) : K ≤ I := h.symm.left_le
-theorem Bisect.apart (h : I.Bisect «J» K) : J.Apart K := h.elim Split.apart ν e e.apart.symm
+theorem Bisect.left_le : I.Bisect «J» K → «J» ≤ I := ν h h.elim Split.left_le Split.right_le
+theorem Bisect.right_le : I.Bisect «J» K → K ≤ I := ν h h.symm.left_le
+theorem Bisect.apart : I.Bisect «J» K → J.Apart K := ν h h.elim Split.apart ν e e.apart.symm
 def Bisect.mem (h : I.Bisect «J» K) r := h.elim (ν e e.mem r) ν e V e.mem r trans or_comm
 
 /-- Induction on sectors containing `J`.
@@ -147,5 +147,5 @@ theorem Split.width (h : I.Split «J» K) f (hf : Continuous f := by fun_prop) :
 theorem Split.dot (h : I.Split «J» K) a : I.dot a = J.dot a + K.dot a :=
   h.width ..
 theorem Partition.mass (h : I.Partition p) : I.mass = ∑ «J» ∈ p, J.mass :=
-  h.sum _ k k k ν s s.mass
+  h.sum _ cap k ν s s.mass
 end OAI.NumberTheory.Beal.Cone.Sector

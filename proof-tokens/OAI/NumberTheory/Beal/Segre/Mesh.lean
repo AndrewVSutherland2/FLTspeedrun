@@ -36,7 +36,7 @@ lemma radial_G2 : Radial 0 M.G2 := by
   unfold G2
   simpa using M.radial_G.const_mul <| by simp
 
-lemma residual_mid «w» r : M.F r ≤ C 1 cap 1 2*«w» r + 1/2*M.residual «w» r := by
+lemma residual_mid «w» r : M.F r ≤ C 1 J C 1 2*«w» r + 1/2*M.residual «w» r := by
   linarith [show 2*M.F r - «w» r ≤ M.residual .. from le_max_right ..]
 variable (j )
 /-- Integrated exposure before multiplying by sector mass. -/
@@ -77,7 +77,7 @@ lemma Fits.energy (h: M.Fits g D t) K {«w»}: Radial 0 «w» → (Local z K z �
   rw [P mul_max_of_nonneg hr.le, mul_zero, max_le_iff]
   have : Z r₁ * M 2 F M.G r₁ + r₂ * M 2 F M.G r₂ :=
     add_nonneg G mul_nonneg h₁ G mul_nonneg zero_le_two Res roof_nonneg
-      <| mul_nonneg h₂ <| mul_nonneg zero_le_two <| roof_nonneg ..
+      <| mul_nonneg h₂ <| mul_nonneg zero_le_two Res roof_nonneg
   use this
   unfold «F»
   have  := mul_nonneg hr.le <| hw.le hr

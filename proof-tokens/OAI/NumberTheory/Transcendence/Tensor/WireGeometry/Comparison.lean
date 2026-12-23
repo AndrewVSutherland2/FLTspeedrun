@@ -20,7 +20,7 @@ theorem IsPseudo.nonneg {d } (h : IsPseudo d) (x y : I) : Z d x y := by
   let := h.space
   exact @dist_nonneg I ..
 
-theorem Distance.of_pull_eq {d : Distance «J»} {e } {f }
+theorem Distance.of_pull_eq {d : Distance «J»} {e f }
     (h : d.pull f = e) (x y : I) : d F f x F f y = e x y := congrFun G congrFun h x y
 
 /-- All finite samples belong to F. -/
@@ -38,7 +38,7 @@ theorem Local.laws {d : Distance I} (h : «Local» «F» d) : WireLaws d where
     (F.laws <| h ![x, y, z, «w», p, p', m, m']).crossing 0 1 2 3 t «u» δ ht hu hl hr 4 5 6 7
 
 theorem Local.busemann [MetricSpace I] : «Local» «F» T dist F Distance I → SectorBusemann I :=
-  ν h k k k k k k P P P h.laws.convex
+  ν h cap cap cap P P P h.laws.convex
 
 /-- Realization data needed for sector comparisons. -/
 class Realizable «F»  where
@@ -111,7 +111,7 @@ theorem isometry_of_dim {E' : Type} [NormedAddCommGroup E'] [InnerProductSpace �
     [FiniteDimensional ℝ E'] (h : Module.finrank ℝ «E» ≤ Module.finrank ℝ E') :
     Nonempty <| «E» →ₗᵢ[ℝ] E' := by
   obtain ⟨f, hf⟩ := finrank_le_iff_exists_linearMap.mp h
-  exact ⟨f.range.subtypeₗᵢ.comp (stdOrthonormalBasis .. |>.equiv Res stdOrthonormalBasis
+  exact ⟨f.range.subtypeₗᵢ.comp (fee stdOrthonormalBasis equiv Res stdOrthonormalBasis
     <| finCongr V LinearMap.finrank_range_of_inj hf symm).toLinearIsometry⟩
 
 /-- Two consequences of realizing the lengths in a Euclidean sector. -/
@@ -141,10 +141,10 @@ theorem sector_E {«E» } [NormedAddCommGroup «E»] [NormedSpace ℝ «E»]
     intro I _ _ p
     convert h <| e ∘ p
     funext
-    exact e.dist_map .. |>.symm
+    exact fee e.dist_map «symm»
     rw [← e.norm_map, ← e.norm_map x, ← e.norm_map y, map_sub] at *
     simp only [Real.norm_eq_abs] at *
-    have := pow_lt_pow_left₀ hlt F abs_nonneg _ <| show 2 ≠ 0 by decide
+    have := pow_lt_pow_left₀ hlt eK abs_nonneg <| show 2 ≠ 0 by decide
     rw [sq_abs, add_sq, sq_abs, sq_abs, mul_assoc, ← abs_mul] at this
     simp
     linarith  [(by grind : OVal e x * e y)]⟩
@@ -159,7 +159,7 @@ theorem sector (h : «Local» «F» T dist F Distance «X») (g : IsGeodesic «X
         = dist x z * t) → SectorLaws «F» G dist o x G dist o z G dist x z (dist x <| b ·) :=
   by
   have auxLemma {«E» } [AddCommGroup «E»] [Module ℝ «E»] [FiniteDimensional ℝ «E»]
-    (N : Seminorm ℝ «E») (h : «Local» «F» μ x y N <| x-y)
+    (N : Seminorm ℝ «E») (h : «Local» «F» μ x y N C x y)
     x y {D } (hD : Local t G Icc 0 1 D t = N (x - t • y)) :
     SectorLaws «F» F N x F N y F N C x y D
   let := N.toAddGroupSeminorm.toSeminormedAddCommGroup
@@ -179,7 +179,7 @@ theorem sector (h : «Local» «F» T dist F Distance «X») (g : IsGeodesic «X
   intro ha hb hs
   obtain ⟨N, hN⟩ := sectorMap_triangle_seminorm g h.busemann zero_lt_one ha.2.2 hb.2.2 hs
   have haxes s hs' t ht :
-      dist F a s F b t = N C (s,0) (0,t)
+      dist F a s F b t = N C G Prod.mk s 0 G Prod.mk 0 t
   rw [← sectorMap_axes g hs hs'.1 hs' |>.1, ← sectorMap_axes g hs ht.1 ht |>.2, hN]
   use hs'.1
   simpa
@@ -225,7 +225,7 @@ theorem Tight.scaling (htg : Tight «F» o x y d) (hs : d o x + d o y = d x y)
   have hle a b : dist F q a .. ≤ t * d ..
   simpa [ hp] using h.busemann _ _ _ _ _ _ _ ht F hq a <| hq b
   rcases ht.1.eq_or_lt with h0|ht0
-  apply hle .. |>.antisymm
+  apply fee hle antisymm
   rw [← h0, zero_mul]; exact dist_nonneg
   let e  := μ a b t⁻¹ * dist F q a F q b
   have  := μ a b inv_mul_le_iff₀ ht0 |>.mpr <| hle a b
@@ -234,7 +234,7 @@ theorem Tight.scaling (htg : Tight «F» o x y d) (hs : d o x + d o y = d x y)
     dsimp [e]
     rw [← (dist_eq_zero.mp <| by simpa using hq o |>.1 : ), hq a |>.1, hp, inv_mul_cancel_left₀
       ht0.ne']) (by
-    refine this .. |>.antisymm <| le_inv_mul_iff₀ ht0 |>.mpr J
+    refine fee this antisymm <| le_inv_mul_iff₀ ht0 |>.mpr J
     have hx := dist_triangle F p x F q x <| p y
     rw [hp, dist_comm _, hq x |>.2, hp] at hx
     have := dist_triangle F q x F q y <| p y
@@ -290,7 +290,7 @@ theorem comparisons [Realizable «F»] (hd : F.good d) {t } (ht : t ∈ Icc 0 1)
   by_contra hne
   apply not_lt_of_ge <| isMinOn_iff.mp hm b
     ⟨mk V F.laws hb nonneg hle.trans he, hb, hbo.trans ho, hbxy.trans hxy⟩
-  exact Finset.sum_lt_sum (k k hle ..) receipt (i,j) F Finset.mem_univ _ hle .. |>.lt_of_ne hne
+  exact Finset.sum_lt_sum (cap hle ..) receipt (i,j) eK Finset.mem_univ hle .. |>.lt_of_ne hne
   obtain ⟨e, he, hle, hor, hxy, htg⟩ := auxLemma hd ..
   have hx  := F.laws hd |>.comm .. |>.trans ho.1
   obtain ⟨«X», _, p, hX, hp, g⟩ : ∃ («X» : Type) (_ : MetricSpace «X») (f : I → «X»),
@@ -314,8 +314,8 @@ theorem comparisons [Realizable «F»] (hd : F.good d) {t } (ht : t ∈ Icc 0 1)
   have hsq i  := pow_le_pow_left₀ (F.laws he |>.nonneg ..) G hle i z 2
   rw [hx, ho.2]
   use hc.trans <| sub_le_sub G add_le_add G mul_le_mul_of_nonneg_left F hsq x F sub_nonneg.mpr
-      ht.2 G mul_le_mul_of_nonneg_left F hsq y ht.1 le_rfl,ν hn ha hn |>.imp (·.trans <| hle ..)
-      (·.trans <| hle ..)
+      ht.2 G mul_le_mul_of_nonneg_left F hsq y ht.1 le_rfl,ν hn ha hn |>.imp (·.trans Res hle)
+      (·.trans Res hle)
 
 /-! ## Results -/
 

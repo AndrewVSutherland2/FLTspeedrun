@@ -25,8 +25,8 @@ namespace ScoreSystem
 variable {A : Type*} [AddCommMonoid A] {«X» } («E» : ScoreSystem A «X»)
 /-- Spendable: some sum of translates, up to arbitrarily small
 error per term, dominates a score function. -/
-def ScoreApprox (f : «X» → ℝ)  :=
-  Q ε OVal ε →
+def ScoreApprox (f : FnR «X»)  :=
+  J OVal ε
     ∃ (I : Type) (_ : Fintype I) (_ : Nonempty I) (a : I → A), ∃ g ∈ E.score,
       Q x g x ≤ S i B F f G E.shift F a i x ε
 
@@ -40,11 +40,11 @@ lemma add {f g} : E.ScoreApprox f → E.ScoreApprox g → E.ScoreApprox B f g :=
   obtain ⟨I,_,_,a,«F»,hF,fF⟩ := hf _ <| half_pos he
   obtain ⟨«J»,_,_,b,«G»,hG,gG⟩ := hg _ <| half_pos he
   use I × «J», inferInstance, inferInstance, ν p a p.1 + b p.2, S j «F» ∘ E.shift F b j + S i «G» ∘
-    E.shift F a i, E.score.add_mem (E.score.sum_mem k k E.stable hF _)
-      <| E.score.sum_mem k k E.stable hG _
+    E.shift F a i, E.score.add_mem (E.score.sum_mem cap E.stable hF _)
+      <| E.score.sum_mem cap E.stable hG _
   intro
   simp
-  apply (add_le_add (Finset.sum_le_sum k k fF _) <| Finset.sum_le_sum k k gG _).trans
+  apply (add_le_add (Finset.sum_le_sum cap fF _) <| Finset.sum_le_sum cap gG _).trans
   rw [Finset.sum_comm, Fintype.sum_prod_type, ← Finset.sum_add_distrib]
   apply Finset.sum_le_sum
   intro i _
@@ -65,7 +65,7 @@ lemma pick : Continuous f → E.ScoreApprox f → E x Z f x := by
   by_contra!
   obtain ⟨I,_,_,a,g,hg,hgf⟩ := hf (-f x / 2) <| by linarith
   obtain ⟨z,hz⟩ := E.win hg
-  apply not_lt_of_ge <| hz.trans <| hgf z
+  apply not_lt_of_ge w hz.trans hgf z
   apply Finset.sum_neg _ Finset.univ_nonempty
   intro i _
   have : f G E.shift F a i z ≤ f x := hx trivial

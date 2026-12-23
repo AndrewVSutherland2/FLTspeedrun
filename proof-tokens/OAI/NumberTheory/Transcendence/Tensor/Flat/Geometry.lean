@@ -281,7 +281,7 @@ theorem chain (q : Finset Plane → ℝ) {z } : s.Nonempty → (Local v s ‖v�
   have : ‖z‖ ≠ 0
   apply norm_ne_zero_iff.mpr
   intro e; simpa [h, e] using hn a has
-  let x t := cap t F h a • C a z + z
+  let x t := J C t F h a • C a z + z
   have hx t : h F x t = t
   unfold h
   rw [add_sub_cancel_right, real_inner_smul_left]

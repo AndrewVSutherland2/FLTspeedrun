@@ -34,7 +34,7 @@ structure Led («G» : Map «V») (n p : «V» → I)  where
 theorem Led.base «G» (n : «V» → I) : Function.Injective n → Led «G» n n := by
   intro hn
   refine ⟨names i x y J, k receipt _ rfl rfl⟩
-  have  := Subtype.ext <| hn <| x.property.trans y.property.symm
+  have  := Subtype.ext w hn x.property.trans y.property.symm
   subst y
   exact .refl _
 
@@ -44,7 +44,7 @@ theorem flood {«G» : Map «V»} {s t } (hs : G.induce s |>.Preconn) (h : Q v s
   let : Subtype s → Subtype t := ν v mk v h _ v.property
   apply hs ⟨x, hx⟩ ⟨y, hy⟩ |>.map this
   intro d
-  by_cases ha : s (G.flip (d.1.val, d.2)).1
+  by_cases ha : s (G.flip G Prod.mk d.1.val d.2).1
   rw [G.induce_flip_of_pos s d ha]
   simpa  [G.induce_flip_of_pos t (this d.1, d.2) <|
       h _ ha] using G.induce t |>.reach_flip (this d.1, d.2)
@@ -90,8 +90,8 @@ theorem Step.led : Step «G» p «Q» f → Led «G» n p → Led «G» n (f <| 
   have := G.induce _ |>.reach_flip ((⟨d.1, congrArg f hd |>.trans x.property⟩ : {v // f _ = i}),
     d.2)
   rw [P G.induce_flip_of_pos
-    <| V X congrArg f hd' trans F h.idem _ trans x.property] at this
-  exact receipt _ (flood F hp.part _ (μ _ e congrArg f e |>.trans x.property)
+    <| V X congrArg f hd' trans eK h.idem trans x.property] at this
+  exact receipt _ (flood eK hp.part (μ _ e congrArg f e |>.trans x.property)
       rfl hd |>.trans this) hd'.trans x.property
   constructor
   intro i x y
@@ -107,7 +107,7 @@ theorem Step.led : Step «G» p «Q» f → Led «G» n p → Led «G» n (f <| 
 theorem hist «G» (p : «V» → I) i «P» [DecidablePred «P»] :
     S j (if «P» j then wt «G» p i j else 0) =
       S v if p v = i then
-        S t if i ≠ p (G.flip (v, t)).1 ∧ «P» F p (G.flip (v, t)).1 then 1 else 0
+        S t if i ≠ p (G.flip G Prod.mk v t).1 ∧ «P» F p (G.flip G Prod.mk v t).1 then 1 else 0
       else 0 := by
   simp only [wt, Fintype.sum_prod_type]
   rw [← sum_filter, sum_comm]
@@ -121,7 +121,7 @@ theorem hist «G» (p : «V» → I) i «P» [DecidablePred «P»] :
 
 theorem degree_eq «G» (p : «V» → I) i :
     degree «G» p i = S v if p v = i then
-        S t if p v ≠ p (G.flip (v, t)).1 then 1 else 0
+        S t if p v ≠ p (G.flip G Prod.mk v t).1 then 1 else 0
       else 0 := by simpa +contextual [degree] using hist «G» p i k True
 
 theorem degree_le «G» (p : «V» → I) i : degree «G» p i ≤ 4 * vol p i := by
@@ -130,7 +130,7 @@ theorem degree_le «G» (p : «V» → I) i : degree «G» p i ≤ 4 * vol p i :
   intro v _
   split
   rw [← sum_filter]
-  simpa  using card_filter_le univ ν t p v ≠ p (G.flip (v,t)).1
+  simpa  using card_filter_le univ ν t p v ≠ p (G.flip G Prod.mk v t).1
   simp
 
 theorem sum_degree «G» (p : «V» → I) : S i degree «G» p i = G.cross p := by
@@ -150,7 +150,7 @@ theorem degree_coarsen «G» (p : «V» → I) (f : I → I) i :
   grind
 
 omit [DecidableEq I] in
-theorem layer m (a : I → ℕ) (ha : Q i a i ≤ m) :
+theorem layer m (a : FnN I) (ha : Q i a i ≤ m) :
     S i a i = ∑ t ∈ range m, (univ.filter (t < a ·)).card := by
   simp_rw [card_filter]
   rw [sum_comm]
@@ -242,11 +242,11 @@ theorem Step.progress (h : Step «G» p «Q» f) (hp : G.Part p) {m}
 theorem iterates «G» n (hn : Function.Injective n)
     (p : ℕ → «V» → I) (p0 : p 0 = n) {b «Q»}
     (hs : ∀ t < 4096*b, E f Step «G» F p t «Q» f ∧ p u t = (f <| p t ·))
-    {a K}: 2*a ≤ «Q» → 4 * «Q» ≤ eK b → 1025^ M 4096 b * u M «Q» 4 ≤ K →
+    {a K}: 2*a ≤ «Q» → 4 * «Q» ≤ J B b → 1025^ M 4096 b * u M «Q» 4 ≤ K →
         Cut «G» n F p M 4096 b a K:= by
-  have auxLemma (x : ℕ → ℕ) «F» b
+  have auxLemma (x : FnN ℕ) «F» b
     (h : ∀ i < 4096 * b, x i + 4096 * x u i ≤ 4096 * x i + «F») :
-    eK b * C F x M 4096 b «F» ≤ x 0
+    J B b * C F x M 4096 b «F» ≤ x 0
   let := (x · - «F»)
   have hy i (hi : i < 4096 * b) : this i + 4096 * this u i ≤ 4096 * this i
   grind
@@ -257,7 +257,7 @@ theorem iterates «G» n (hn : Function.Injective n)
     have := hy B j i <| by omega
     have := Nat.mul_le_mul_left i <| by omega
     grind
-  suffices ∀ b' ≤ b, eK b' * this _ ≤ x 0 from this b le_rfl
+  suffices ∀ b' ≤ b, J B b' * this _ ≤ x 0 from this b le_rfl
   intro b' hb'
   induction b' with
   | zero => simp [this]
@@ -276,7 +276,7 @@ theorem iterates «G» n (hn : Function.Injective n)
     have : vol n i ≤ 1
     simp  [vol,   card_le_one_iff]
     grind
-    exact Nat.add_le_add (Nat.mul_le_mul_left «Q» <| degree_le .. |>.trans <| by omega) this
+    exact Nat.add_le_add (Nat.mul_le_mul_left «Q» <| fee degree_le «trans» <| by omega) this
   | succ t ih =>
     obtain ⟨ihg, ih⟩ := ih <| by omega
     obtain ⟨f, hf, e⟩ := hs t <| by omega
@@ -288,7 +288,7 @@ theorem iterates «G» n (hn : Function.Injective n)
         rw [← sum_filter, sum_add_distrib, ← mul_sum]
         apply Nat.add_le_add
         rw [degree_coarsen, ← sum_filter]
-        exact Nat.mul_le_mul_left «Q» <| sum_le_sum k k sum_le_sum k k by split <;> omega
+        exact Nat.mul_le_mul_left «Q» <| sum_le_sum cap sum_le_sum cap by split <;> omega
         simp only [vol]
         rw [sum_comm]
         simp: load «G» (f <| this ·) «Q» i ≤ S j if f j = i then load «G» this «Q» j else 0)
@@ -327,6 +327,6 @@ theorem iterates «G» n (hn : Function.Injective n)
       Nat.mul_le_mul_left _ <| Nat.card_le_card_of_injective _ Subtype.val_injective
     _ = 4*«Q» * Nat.card «V» := by
       rw [Nat.card_prod, Nat.card_fin, mul_comm _ 4, ← mul_assoc, mul_comm «Q» 4]
-    _ ≤ eK b * Nat.card «V» := Nat.mul_le_mul_right _ hb
+    _ ≤ J B b * Nat.card «V» := Nat.mul_le_mul_right _ hb
   have := Nat.mul_le_mul_right w G.cross p M 4096 b ha
   grind

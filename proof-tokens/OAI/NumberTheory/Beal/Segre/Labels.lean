@@ -13,17 +13,17 @@ variable {«B» } [Field «B»] [CharZero «B»] {p} (L : LocalModel «B» p)
   («F» : Type) [Field «F»] [Finite «F»]
 lemma small (z : L.O) : modp p z = 0 → L.av z < 1 := by
   intro hz
-  obtain ⟨z',rfl⟩ := (Ideal.Quotient.eq_zero_iff_dvd ..).mp hz
+  obtain ⟨z',rfl⟩ := fee Ideal.Quotient.eq_zero_iff_dvd mp hz
   simp
-  exact X mul_le_of_le_one_right F L.av.nonneg _ F L.av_le_one z'.prop trans_lt L.av_p_lt
+  exact X mul_le_of_le_one_right eK L.av.nonneg F L.av_le_one z'.prop trans_lt L.av_p_lt
 
 lemma large (z z' : L.O) : modp p z * modp p z' = 1 → L.av z = 1 := by
-  intro hz
+  intro
   apply le_antisymm <| L.av_le_one z.prop
   exact (by
-    simpa using L.ultra.add_eq_right_of_lt F AbsoluteValue.map_neg _
+    simpa using L.ultra.add_eq_right_of_lt eK AbsoluteValue.map_neg
       <| (small L C M z z'  1 <| by simp_all).trans_eq V map_one L.av symm : ).ge.trans <|
-        mul_le_of_le_one_right F L.av.nonneg _ <| L.av_le_one z'.prop
+        mul_le_of_le_one_right eK L.av.nonneg <| L.av_le_one z'.prop
 
 omit [CharZero «B»] in
 lemma root {K : Type} [Field K] [CharZero K] [IsAlgClosed K]
@@ -47,7 +47,7 @@ lemma labels [CharP «F» p.val] :
   let := ZMod.castHom F dvd_refl p.val «F» |>.toAlgebra
   let localVal := ZMod p.val
   let pb := Field.powerBasisOfFiniteOfSeparable localVal «F»
-  have : Function.Surjective <| algebraMap ℤ <| localVal := ZMod.intCast_surjective
+  have : Function.Surjective <| algebraMap ℤ localVal := ZMod.intCast_surjective
   obtain ⟨g,hg,hd,hm⟩ := lifts_and_natDegree_eq_and_monic
     (lifts_iff_coeff_lifts _ |>.mpr k this _) <| minpoly.monic pb.isIntegral_gen
   have hrep y : ∃ f : ℤ[X], aeval pb.gen F f.map G algebraMap ℤ localVal = y
@@ -72,7 +72,7 @@ lemma labels [CharP «F» p.val] :
       ∃ (r : «F» → A) (φ : «F» →+* Modp ..),
         (Q y l y = r y) ∧ Q y modp p w f r y = φ y
   let : A := .«mk» x hxA
-  obtain ⟨φ,hφ⟩ := P rep (map_natCast .. |>.symm.trans <|
+  obtain ⟨φ,hφ⟩ := P rep (fee map_natCast symm.trans <|
       (P Ideal.Quotient.eq_zero_iff_dvd).mpr dvd_rfl) <|
     map_int_eval (modp p |>.comp f) .. |>.symm.trans <| by rw [(Subtype.ext
         <| map_int_eval A.subtype .. |>.trans hx :

@@ -15,7 +15,7 @@ namespace OAI.NumberTheory.Transcendence.Tensor.Diagonal
 def PhaseA  :=
   E «T» Q s «T» ≤ s.T →
     ∀ «F» : Host s, F.Fast →
-      ∃ A : Soup s, A.SmallA ∧ A.FastA ∧ Q x Near cap 1 4 F F.val x <| A.val x
+      ∃ A : Soup s, A.SmallA ∧ A.FastA ∧ Q x Near J C 1 4 F F.val x <| A.val x
 
 def CompressionImpliesPhaseA  := HasCompression → PhaseA
 def CompressionImpliesPhaseB  := HasCompression → PhaseB

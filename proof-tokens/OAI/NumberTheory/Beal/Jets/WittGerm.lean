@@ -12,7 +12,7 @@ noncomputable section
 namespace OAI.NumberTheory.Beal.Jets
 open OAI.NumberTheory.ABC.Witt Filter
 variable {ι : Type}
-  («u») («X» : ι → Type) [Each CommRing «X»]
+  («u») («X» : TyOn ι) [Each CommRing «X»]
 def germIdeal : Ideal <| Q i «X» i where
   carrier := {x | tail i «u» x i = 0}
   zero_mem' := Eventually.of_forall k rfl
@@ -48,8 +48,8 @@ lemma cast_zero {n : ℕ} (h : Q i T n F «X» i = 0) :
   rw [← map_natCast <| «mk» «u», eq_zero]
   simpa  using Eventually.of_forall h
 
-variable {Y : ι → Type} [Each CommRing Y]
-variable (f : Q i «X» i →+* Y i)
+variable {Y : TyOn ι} [Each CommRing Y]
+  (f : Q i «X» i →+* Y i)
 def map : GermRing «u» «X» →+* GermRing «u» Y :=
   Ideal.Quotient.lift _ («mk» «u» |>.comp <| RingHom.pi ν i f i |>.comp <| Pi.evalRingHom ..)
     μ _ hx eq_zero.mpr <| hx.mono μ i hi congrArg F f i hi |>.trans <| map_zero _

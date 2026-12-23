@@ -13,7 +13,7 @@ theorem auxiliary {x y z p } (eq : x^p + y^p = z^p) n : (u M p n ).Prime → (�
   apply div_ne_zero hx hy
   apply V ZMod.val_eq_zero _ mp
   let := ZMod <| u M p n
-  apply test mk _ ZMod.val_lt <| T x this / T y this
+  apply test mk _ ZMod.val_lt J C T x this T y this
   rw [← ZMod.val_natCast, Nat.cast_pow, Nat.cast_add, Nat.cast_pow,
     Nat.cast_one, ZMod.natCast_zmod_val]
   refine X congrArg ZMod.val J trans <| ZMod.val_one _
@@ -37,7 +37,7 @@ theorem table : ∀ i : Fin 75, 11 ≤ i.val → i.val.Prime →
     let := index p
     (u M p this ).Prime ∧ (∀ a : Fin <| u M p this ,
         u (a.val^p)^this % u M p this = 1 → a.val = 0) ∧
-      eK 75 ≤ u M p this^p := by decide +kernel
+      J B 75 ≤ u M p this^p := by decide +kernel
 
 /- Any two of the four auxiliary primes have product greater than 1680. -/
 set_option maxRecDepth 5000 in
@@ -119,7 +119,7 @@ theorem fifth {a b z } : b < a → -32768 < b → a < 32768 → a^5-b^5=z^5 → 
   omega
 
 theorem no_small_fermat {x y z p } : OVal x → OVal y → p.Prime → 5 ≤ p → x^p + y^p = z^p → z^p
-    < eK 75 → (x^p|>.Coprime <| y^p) → False :=
+    < J B 75 → (x^p|>.Coprime <| y^p) → False :=
   by
   intro hx hy hp h5 eq small cop
   have xz : x < z := by

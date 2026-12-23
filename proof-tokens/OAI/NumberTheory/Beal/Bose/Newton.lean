@@ -8,7 +8,7 @@ namespace OAI.NumberTheory.Beal.BoseSlice
 open Real  
 variable {m n : ℕ}
 /-- Total degree of a word. -/
-def degree («w» : Fin n → Fin m) : Fin <| u M n m  :=
+def degree («w» : Fin n → Fin m) : Fin u M n m  :=
   mk _ Nat.lt_add_one_of_le <| by
     simpa using Finset.sum_le_sum (s := Finset.univ) μ i _ «w» i |>.isLt.le
 
@@ -44,13 +44,13 @@ theorem lower {d s t } : OVal d → OVal s → OVal m → (∀ n D [Nonempty <| 
   have := NeZero.mk hm.ne'
   rw [boseCost_sub_nat hd.le hs hm, ← Fin.sum_univ_eq_sum_range, mul_comm d,
     ← le_div_iff₀ hd,
-      log_le_iff_le_exp <| Finset.sum_pos (k k exp_pos _) Finset.univ_nonempty,
+      log_le_iff_le_exp <| Finset.sum_pos (cap exp_pos _) Finset.univ_nonempty,
     ← div_le_one <| exp_pos _]
   apply slow (m := m)
   intro n
   rw [div_pow, auxLemma, div_le_iff₀ <| by positivity, ← exp_nat_mul]
   calc
-    _ ≤ S _ exp M n cap t d := by
+    _ ≤ S _ exp M n J C t d := by
       apply Finset.sum_le_sum
       intro D _
       rcases isEmpty_or_nonempty <| Slice m n D
@@ -73,7 +73,7 @@ theorem rescue_of_spikes [Costs] [Finite «X»] c
   have hne «w» : g «w» «w» ≠ 0
   apply L.av.pos_iff.mp
   rw [hnorm]; positivity
-  suffices hp : Local f (Leg.tap ..).space L.scl s • f ∈ M.space by
+  suffices hp : Local f fee Leg.tap space L.scl s • f ∈ M.space by
     simpa using Costs.leg_discount c _ F L.scl_ne_zero s hp
   intro f hf
   let a «w» := L.scl s / g «w» «w» * f «w»
@@ -111,7 +111,7 @@ theorem int_mul (hs : Z s) (hu : L.av «u» = exp (-s))
     {z } : L.av z ≤ 1 → L.av M «u» z ≤ 1 := by
   intro hz
   simp
-  exact (mul_le_of_le_one_left F L.av.nonneg _ <| by simp_all).trans hz
+  exact (mul_le_of_le_one_left eK L.av.nonneg <| by simp_all).trans hz
 
 variable [Costs]
 
@@ -121,7 +121,7 @@ theorem rescue_label [Finite «X»] {Y } [Finite Y] c (f : «X» → Y)
     (hx : Q i L.av F x i ≤ 1) (hsep : Pairwise μ i j L.av (x i - x j) = 1) :
     Body.tap L c f |>.FrameLE F (Leg.power L ν z «u» * x F f z).atSite c
       <| C F Nat.card Y 1 * s := by
-  have : Body.tap .. |>.FrameLE F (Leg.power L <| «u» • x).atSite c
+  have : fee Body.tap FrameLE F (Leg.power L <| «u» • x).atSite c
     <| C F Nat.card Y 1 * s
   apply rescue_of_spikes
   intro «w»

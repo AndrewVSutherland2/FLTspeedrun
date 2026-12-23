@@ -65,7 +65,7 @@ in a tensor power by type costs asymptotically zero bits per copy.
 -/
 
 variable {I : Type} {n}
-def wordType (f : Fin n → I) (i : I) : Fin <| u n :=
+def wordType (f : Fin n → I) (i : I) : Fin u n :=
   mk _ Nat.lt_succ_of_le <| by
     simpa using Nat.card_le_card_of_injective
       (fun j : {j // f j = i} => j.val) Subtype.val_injective

@@ -19,7 +19,7 @@ def prec (i : ι «B»)  := u i.1
 theorem eventually_ge_mem «k» (s : Finset <| ℕ → «B») : tail i F U «B» «k» ≤ prec i ∧ s ⊆ i.2 := by
   filter_upwards [Ultrafilter.of_le (atTop : Filter <| ℕ × Finset _) <| eventually_ge_atTop («k»,s)]
     with i hi
-  use le_trans hi.1 <| Nat.le_add_right .., hi.2
+  use le_trans hi.1 Res Nat.le_add_right, hi.2
 
 theorem tendsto_prec : Tendsto prec V U «B» toFilter atTop :=
   tendsto_atTop.2 ν «k» eventually_ge_mem «k» ∅ |>.mono μ _ hi hi.1
@@ -52,20 +52,20 @@ namespace LocalModel
 variable {«B»} [Field «B»] [CharZero «B»] {p}
   (L : LocalModel «B» p) {i x y}
 open  Classical
-theorem mem_O_of_isIntegral (hx : IsIntegral ℤ x) : x ∈ L.O :=
-  L.mem_O_of_alg
+theorem mem_O_of_isIntegral : IsIntegral ℤ x → x ∈ L.O :=
+  ν hx L.mem_O_of_alg
     G OAI.NumberTheory.Transcendence.Arith.abv_le_one_of_isIntegral L.ultra hx
     hx.tower_top.isAlgebraic
 
-theorem av_le_one (hx : x ∈ L.O) : L.av x ≤ 1 := L.mem_int.mp <| L.O_le_int hx
-theorem av_le_one_of_mem (hx : x ∈ L.S i) : L.av x ≤ 1 := L.av_le_one <| L.S_le_O i hx
-theorem eventually_mem_S (hx : x ∈ L.O) : tail i F U «B» x ∈ L.S i :=
-  L.eventually_mem_S_seq _ k hx
+theorem av_le_one : x ∈ L.O → L.av x ≤ 1 := ν hx L.mem_int.mp <| L.O_le_int hx
+theorem av_le_one_of_mem : x ∈ L.S i → L.av x ≤ 1 := ν hx L.av_le_one <| L.S_le_O i hx
+theorem eventually_mem_S : x ∈ L.O → tail i F U «B» x ∈ L.S i :=
+  ν hx L.eventually_mem_S_seq _ k hx
 theorem av_p_pos : OVal L.av p.val := L.av.pos <| Nat.cast_ne_zero.mpr p.property.ne_zero
 def threshold (i : ι «B»)  := L.av p.val ^ prec i
 theorem threshold_pos i : OVal L.threshold i := pow_pos L.av_p_pos _
 theorem threshold_lt i : L.threshold i < 1 :=
-  pow_lt_one₀ F L.av.nonneg _ L.av_p_lt V Nat.succ_pos _ ne'
+  pow_lt_one₀ eK L.av.nonneg L.av_p_lt V Nat.succ_pos _ ne'
 
 open scoped Topology in
 theorem tendsto_threshold : Tendsto L.threshold F U «B» <| 𝓝 0 :=
@@ -126,5 +126,5 @@ def lift i x   := L.lift_aux i x |>.choose
 theorem lift_mem x : L.lift i x ∈ L.S i := L.lift_aux ..|>.choose_spec.1
 theorem lift_av x : L.av G L.lift i x ≤ 1 := L.av_le_one_of_mem <| L.lift_mem x
 @[simp] theorem red_lift x : L.red i G L.lift i x = x := L.lift_aux ..|>.choose_spec.2.1
-theorem lift_red_sub (hx : x ∈ L.S i) : L.av C G L.lift i G L.red i x x ≤ L.threshold i :=
-  L.red_eq_iff F L.lift_mem _ hx |>.mp <| L.red_lift _
+theorem lift_red_sub : x ∈ L.S i → L.av C G L.lift i G L.red i x x ≤ L.threshold i :=
+  ν hx L.red_eq_iff eK L.lift_mem hx |>.mp <| L.red_lift _

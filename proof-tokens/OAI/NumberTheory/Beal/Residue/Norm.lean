@@ -5,7 +5,7 @@ open NumberField Module
 namespace OAI.NumberTheory.Beal.ModO
 variable {K : Type*} [Field K] [NumberField K]
   {ι} [Fintype ι]
-variable (b : Basis ι ℤ <| 𝓞 K)
+  (b : Basis ι ℤ <| 𝓞 K)
 /-- Norm loss bound for an integral basis. -/
 def repConstant := ∑ σ : K →+* ℂ, S i ‖σ <| b i‖
 theorem repConstant_nonneg : Z repConstant b := by

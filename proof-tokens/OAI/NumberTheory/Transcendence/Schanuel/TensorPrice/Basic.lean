@@ -10,13 +10,13 @@ open Filter Topology
   Pointwise
 /-- Entry test for an obstruction vector to be short. Precision in bits. -/
 def ShortEntry (c : ℝ) x   :=
-  NumberField K → IsIntegral ℤ x ∧ ∀ σ : K →+* ℂ, ‖σ x‖ ≤ eK c
+  NumberField K → IsIntegral ℤ x ∧ ∀ σ : K →+* ℂ, ‖σ x‖ ≤ J B c
 
 /-- A dual ticketing of `t` by objects in `A`: choose at most
 `2^b` terms, realized in the same layout, such that any short dual
 vector annihilating them annihilates the target. -/
 def Tests (A : Set <| Obj K «S») (c b : ℝ) [Fintype «X»] L  (t : «X» → K)  :=
-  ∃ «W» : Finset _, T W.card ℝ ≤ eK b ∧
+  ∃ «W» : Finset _, T W.card ℝ ≤ J B b ∧
     (Local «w» «W» X Raw.of L «w» obj ∈ A) ∧
     ∀ f : «X» → K, (Q x ShortEntry c <| f x) →
       (Local «w» «W» S x f x * «w» x = 0) → S x f x * t x = 0
@@ -41,7 +41,7 @@ def Packets : Alpha K «S» := {p | ∃ y ∈ U ^ p.1, y.Res p.2}
 
 /-- Purchase of singular `x` from a menu `U`. -/
 def AsymptoticSpan (x : Obj K «S») U  :=
-  Q c Q ε OVal ε →
+  Q c J OVal ε
     E A A.Finite ∧ A ⊆ Packets U ∧
       tail n atTop DualBound G Words A n M c n M ε n <| x^n
 
@@ -100,7 +100,7 @@ lemma mul_le x y : p M x y ≤ p x + p y := by
     rw [pow_succ, p.mul G pow_ne_zero _ h h, ih, Nat.cast_succ, add_mul, one_mul]
 
 lemma prod {«J» } s (f : «J» → Obj ..) (h : Local i s f i ≠ 0) :
-    p (∏ i ∈ s, f i) = fee i  s p F f i := by
+    p (∏ i ∈ s, f i) = J S i  s p F f i := by
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih =>
@@ -109,9 +109,9 @@ lemma prod {«J» } s (f : «J» → Obj ..) (h : Local i s f i ≠ 0) :
       p.mul h.1 <| Finset.prod_ne_zero_iff.mpr h.2, ih h.2]
 
 lemma prod_le {«J» } s (f : «J» → Obj ..) :
-    p (∏ i ∈ s, f i) ≤ fee i  s p F f i := by
+    p (∏ i ∈ s, f i) ≤ J S i  s p F f i := by
   by_cases h : ∏ i ∈ s, f i = 0
-  simpa [h] using Finset.sum_nonneg k k p.nonneg _
+  simpa [h] using Finset.sum_nonneg cap p.nonneg _
   exact (P p.prod <| Finset.prod_ne_zero_iff.mp h).le
 
 /-- Wire distance. -/
@@ -142,7 +142,7 @@ def Price.pull : Price K «S» :=
     ν h p.res <| h.map _,
     by
         intro x «V» hf hl h
-        obtain ⟨_, ⟨y,hy,rfl⟩,g⟩ := p.tx F hf.image _ F hl.map f
+        obtain ⟨_, ⟨y,hy,rfl⟩,g⟩ := p.tx eK hf.image F hl.map f
         <| by simpa using h.map f
         exact receipt _ hy g⟩
 
@@ -205,14 +205,14 @@ lemma closed : IsClosed {p : Obj K «S» → ℝ | IsPrice p} := by
   intro q h
   have aux «E» hc hs : q ∈ «E» := closure_minimal hs hc h
   have e x : Continuous fun p : Obj K «S» → ℝ => p x := continuous_apply x
-  use aux _ G isClosed_eq F continuous_apply _ continuous_const
-        μ _ g g.zero, ν x aux _ G isClosed_le continuous_const F continuous_apply _
+  use aux _ G isClosed_eq eK continuous_apply continuous_const
+        μ _ g g.zero, ν x aux _ G isClosed_le continuous_const eK continuous_apply
         μ _ g g.nonneg _, fun {x y} hx hy =>
         aux _
-        G isClosed_eq F continuous_apply _ w V e x add e y
+        G isClosed_eq eK continuous_apply w V e x add e y
         μ _ g g.mul hx hy, ν hxy
         aux _
-        G isClosed_le F continuous_apply _ F continuous_apply _ μ _ g g.res hxy, fun {x «V»} hf
+        G isClosed_le eK continuous_apply eK continuous_apply μ _ g g.res hxy, fun {x «V»} hf
           hl t =>
         aux {p | ∃ y ∈ «V»,p x ≤ p y} ((by ext; simp: {p : Obj .. → ℝ | ∃ y ∈ «V»,p x ≤ p y} = ⋃ y ∈
           «V», {p | p x ≤ p y}) ▸ hf.isClosed_biUnion μ y _ isClosed_le F e x <| e y)

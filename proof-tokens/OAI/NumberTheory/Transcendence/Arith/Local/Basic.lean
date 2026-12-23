@@ -32,7 +32,7 @@ theorem norm_p_lt_one : ‖ T p K‖ < 1 := by
   exact Padic.norm_p_lt_one
 
 theorem p_mem_maximalIdeal : T p F integers K ∈ maximalIdeal _ :=
-  mem_maximalIdeal_iff_norm.mpr <| norm_p_lt_one ..
+  mem_maximalIdeal_iff_norm.mpr Res norm_p_lt_one
 
 /-! # Adic completeness of the integer ring for the Fontaine map -/
 

@@ -18,7 +18,7 @@ tensors, with a saving `δ` per factor in price. -/
 def ColdPrice.height {K } [Field K] [NumberField K] (H : ColdPrice K)  :=
   ∀ {«X» } [Finite «X»] L {«T» : «X» → K},
     «T» ≠ 0 → (Q x IsIntegral ℤ <| «T» x) →
-    ∀ (s : Finset <| FinPlace K) (a : s → ℝ) {δ }, OVal δ →
+    ∀ (s : Finset <| FinPlace K) (a : FnR s) {δ }, OVal δ →
     (∃ᶠ n : ℕ in atTop,
       Q v E «Z» H.val F L.pow n «Z» ≤ ↑ M n C G H.real L «T» δ ∧
         Q x v.val.abv F C G tpow «T» n «Z» x ≤ Real.exp M n F a v) →

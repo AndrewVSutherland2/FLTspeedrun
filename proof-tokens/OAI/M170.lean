@@ -58,7 +58,7 @@ def trial : Trial A G Var «X» ι «X» where
     exact one_mem _
     exact intPoly_X _
     apply pow_mem
-    exact sum_mem μ i _ mul_mem F intPoly_X _ <| intPoly_C <| R.integral s i x
+    exact sum_mem μ i _ mul_mem eK intPoly_X <| intPoly_C <| R.integral s i x
 
 lemma trial_dim : R.trial.dim = B 1 F Fintype.card «S» * Real.log F Nat.card «X» := by
   change Real.log _ + ∑ _s : «S», Real.log w Nat.card Fin _ = _
@@ -124,20 +124,20 @@ lemma pow_le (hr : OVal r) (hb : OVal b) «k» {z } : Z z → exp (-b * pen r b 
   rw [log_mul (by positivity) <| by positivity, log_pow] at this
   linear_combination this / 2 + (by
     rw [pen, div_mul_cancel₀ _ <| by positivity]
-    apply mul_le_mul_of_nonneg_left <| le_max_right ..
+    apply mul_le_mul_of_nonneg_left Res le_max_right
     positivity : «k» * (log «k» - log _ - 1) ≤ pen r .. * M 2 b) / 2
 
 /-- Expectation envelope. -/
 def «G» r  (p : ℝ × ℝ)  :=
   p.2 / 2 * (log B p.2 p.1 - log r - eulerMascheroniConstant) + r / 2
 
-lemma G_continuousAt r {m } : OVal m → ContinuousAt F «G» r (0,m) := by
+lemma G_continuousAt r {m } : OVal m → ContinuousAt F «G» r G Prod.mk 0 m := by
   unfold «G»
   fun_prop (disch := positivity)
 
 lemma G_limit {m } (hm : OVal m) α :
-    «G» M m F exp (-2*α) (0,m) =
-      m * B C α cap eulerMascheroniConstant 2 cap F exp (-2*α)  2 := by
+    «G» M m F exp (-2*α) G Prod.mk 0 m =
+      m * B C α J C eulerMascheroniConstant 2 J C F exp (-2*α)  2 := by
   simp  [«G»]
   rw [log_mul hm.ne' <| by positivity, log_exp]
   ring
@@ -208,7 +208,7 @@ variable [Fintype (Var «X» ι → Bool)]
 lemma average [Fintype «X»] s {«B» } : OVal b → OVal m s → S i exp M 2 G ρ s i * 𝔼 x, ‖σ
     <| R.coeff s i x‖ ^ 2 ≤ «B» → 𝔼 d,𝔼 x,b * (m s * exp (-2*α)) / 2
         * ‖R.signal σ F sig G signed z d s x‖ ^ 2
-      ≤ b * M cap F m s 2 «B» := by
+      ≤ b * M J C F m s 2 «B» := by
   have auxLemma x s :
     𝔼 d, ‖R.signal σ F sig G signed z d s x‖ ^ 2 =
       exp M 2 α * S i exp M 2 G ρ s i * ‖σ <| R.coeff ..‖ ^ 2
@@ -269,7 +269,7 @@ lemma arch_exists [NumberField K] [Fintype «S»] [Fintype «X»] [Nonempty «X�
     {κ b q } : OVal κ → OVal b → Z q → ∃ «M» : (K →+* ℂ) → ℝ, 𝔼 σ, «M» σ ≤ b * S s m s / 2 ∧
       R.trial.Arch e (μ σ j let «w» := extend «X» G wt «Q» b (charges m α b <| κ/B 1 q) j
         (extend «X» G wt (shift «Q» κ α <| ρ σ) b 0 j - «w» +
-          q * (extend «X» G wt «Q» b 0 j - «w»)) / cap κ b) «M» id := by
+          q * (extend «X» G wt «Q» b 0 j - «w»)) / J C κ b) «M» id := by
   intro hk hb hq
   obtain ⟨«B»,hB,hmean⟩ := hR
   use ν σ S s b * (m s / 2 * «B» σ s)
@@ -292,5 +292,5 @@ lemma arch_exists [NumberField K] [Fintype «S»] [Fintype «X»] [Nonempty «X�
   constructor
   intro d x «k»
   rw [exp_sum]
-  exact prod_le_prod₀ (k k norm_nonneg _) μ s _ entry «R» σ hz d x s _ hb <| hm s
-  simpa only [expect_sum_comm] using sum_le_sum μ s _ average «R» σ hz s hb F hm s <| hB ..
+  exact prod_le_prod₀ (cap norm_nonneg _) μ s _ entry «R» σ hz d x s _ hb <| hm s
+  simpa only [expect_sum_comm] using sum_le_sum μ s _ average «R» σ hz s hb F hm s Res hB

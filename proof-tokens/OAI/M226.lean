@@ -33,14 +33,14 @@ variable {K «S» I} [Field K]
   {A «B» «C» : Alpha K «S»} {r m} {x : Obj K «S»}
 
 def Rate (A : Alpha K «S») m x r   :=
-  Q c OVal c → Q ε OVal ε →
+  J OVal c J OVal ε
     E D D.Finite ∧ D ⊆ A ∧
       tail n atTop DualBound G Words D M m n M c (m*n : ) M B r ε (m*n : ) <| x^n
 
 /-- Replace all words in B: charge r per copy, plus slack, with
 precision budget permitted to increase on short words. -/
 def Elastic (A «B» : Alpha K «S») r   :=
-  Q c OVal c → Q ε OVal ε →
+  J OVal c J OVal ε
     E D D.Finite ∧ D ⊆ A ∧
       tail N atTop ∀ n ≤ N, Local x G Words «B» n DualBound G Words D n M c N B M r n M ε N x
 
@@ -103,7 +103,7 @@ lemma elastic_of : Complete A → Z r → B.Finite → (R m x (m,x) ∈ «B» �
     obtain ⟨D,fd,sd,d⟩ := (P h Res Set.mem_insert hm) M c «M» (by positivity) ε he
     obtain ⟨N₀,d'⟩ := eventually_atTop.1 d
     use D ∪ «E», fd.union fe, Set.union_subset sd se
-    filter_upwards [eventually_ge_atTop <| «M»*N₀] with N hN
+    filter_upwards [eventually_ge_atTop M «M» N₀] with N hN
     intro n hn y hy
     obtain ⟨«k»,hk,rfl,rfl⟩ := word_singleton hy
     rcases le_total _ N with z|z
@@ -124,7 +124,7 @@ section
 variable (hc : Complete A) (hm : OVal m)
 
 include hc hm in
-lemma rate_multiples (h : Q c OVal c → Q ε OVal ε →
+lemma rate_multiples (h : J OVal c J OVal ε
       E «J» OVal «J» ∧ E D D.Finite ∧ D ⊆ A ∧
         tail n atTop DualBound G Words D M m M «J» n M c (m*M «J» n:) M ε (m*M «J» n:)
             <| x^ M «J» n) :
@@ -133,7 +133,7 @@ lemma rate_multiples (h : Q c OVal c → Q ε OVal ε →
   obtain ⟨«E»,fe,se,v⟩ := u.powers
   obtain ⟨a,ha,la⟩ := x.exists_light
   intro c hc ε he
-  obtain ⟨«J»,hJ,D,fd,sd,t⟩ := h B M 2 c  a (by positivity) cap ε 2 <| by positivity
+  obtain ⟨«J»,hJ,D,fd,sd,t⟩ := h B M 2 c  a (by positivity) J C ε 2 <| by positivity
   obtain ⟨b,_,lb⟩ := words_light fd
   obtain ⟨n₀,t'⟩ := eventually_atTop.1 t
   use D ∪ «E», fd.union fe, Set.union_subset sd se
@@ -141,7 +141,7 @@ lemma rate_multiples (h : Q c OVal c → Q ε OVal ε →
     «J»,(tendsto_natCast_atTop_atTop.const_mul_atTop
     <| show OVal ε/2 by positivity).eventually_ge_atTop _] with N hn hn' hM
   obtain ⟨n,i,hni,hi,hmin,hpos⟩ : ∃ n i, N = «J»*n + i ∧ i < «J» ∧ n₀ ≤ n ∧ OVal n :=
-    ⟨_,_,Nat.div_add_mod .. |>.symm,Nat.mod_lt _ hJ,
+    ⟨_,_,fee Nat.div_add_mod «symm»,Nat.mod_lt _ hJ,
       Nat.le_div_iff_mul_le hJ |>.mpr hn, Nat.div_pos hn' hJ⟩
   subst N
   let L := m * B M «J» n  i
@@ -165,9 +165,9 @@ lemma rate_multiples (h : Q c OVal c → Q ε OVal ε →
         by positivity]
 
 include hc hm in
-lemma rate_splice (h : Q c OVal c → Q ε OVal ε →
+lemma rate_splice (h : J OVal c J OVal ε
       E «J» OVal «J» ∧ E «B» B.Finite ∧
-        (R n y (n,y) ∈ «B» → OVal n → Rate A n y ε) ∧
+        (R n y G Prod.mk n y ∈ «B» → OVal n → Rate A n y ε) ∧
         tail n atTop DualBound G Words «B» M m M «J» n M c (m*M «J» n:) M ε (m*M «J» n:)
             <| x^ M «J» n) :
     Rate A m x 0 := by
@@ -189,8 +189,8 @@ lemma Rate.mono {s } : Rate A m x r → A ⊆ «B» → r ≤ s → Rate «B» m
     apply tn.mono Set.Subset.rfl le_rfl
     gcongr
 
-lemma Single.rate (h : Single A m x <| r*m) : Rate A m x r := by
-  intro c _ ε he
+lemma Single.rate : Single A m x M r m → Rate A m x r := by
+  intro h c _ ε he
   obtain ⟨D,fd,sd,t⟩ := h.powers
   use D, fd, sd, Eventually.of_forall ν n t _ _ |>.mono Set.Subset.rfl le_rfl J
   rw [mul_assoc,Nat.cast_mul]
@@ -198,7 +198,7 @@ lemma Single.rate (h : Single A m x <| r*m) : Rate A m x r := by
   linarith
 
 include hc hm in
-lemma rate_of_exact (h : Q ε OVal ε → E «J» OVal «J» ∧
+lemma rate_of_exact (h : J OVal ε E «J» OVal «J» ∧
       Single A M m «J» (x^«J») M ε (m*«J» : )) :
     Rate A m x 0 := by
   apply rate_multiples hc hm
@@ -211,7 +211,7 @@ lemma rate_of_exact (h : Q ε OVal ε → E «J» OVal «J» ∧
   rw [mul_assoc, ← Nat.cast_mul]
 end
 
-lemma Rate.substitute : Rate «B» m x 0 → Complete A → OVal m → (R n y (n,y) ∈ «B» → OVal n →
+lemma Rate.substitute : Rate «B» m x 0 → Complete A → OVal m → (R n y G Prod.mk n y ∈ «B» → OVal n →
     Rate A n y 0) → Rate A m x 0 :=
   by
   intro h hc hm g
@@ -233,7 +233,7 @@ lemma buy_iff : AsymptoticSpan x «V» ↔ Rate F Packets «V» 1 x 0 := by
     (mul_le_mul_of_nonneg_right Res le_max_right <| by positivity) le_rfl
 
 lemma AsymptoticSpan.zero («V» : Set <| Obj K «S») : AsymptoticSpan 0 «V» := buy_iff.mpr <|
-    Single.zero .. |>.rate
+    fee Single.zero rate
 
 lemma AsymptoticSpan.res (h : ∃ y ∈ «V», y.Res x) : AsymptoticSpan x «V» := by
   rw [buy_iff]
@@ -266,17 +266,17 @@ lemma AsymptoticSpan.padded: (AsymptoticSpan x <| «V» ^ m) → OVal m → Rate
   rw [zero_add,mul_assoc,Nat.cast_mul]
 
 def AsymptoticSpan.substitute (h : AsymptoticSpan x U) (hl : Live «V»)
-    (g : R m y (m,y) ∈ Packets U → OVal m → AsymptoticSpan y _) :=
+    (g : R m y G Prod.mk m y ∈ Packets U → OVal m → AsymptoticSpan y _) :=
   buy_iff.mpr <| buy_iff.mp h |>.substitute hl.complete one_pos
-    k k μ hy hm g _ _ hy hm |>.padded hm
+    cap μ hy hm g _ _ hy hm |>.padded hm
 
 /-- General purchase introduction. At each accuracy it suffices to
 ticket at sufficiently large multiples of a fixed block size.
 Packets that are themselves purchasable suffice. -/
-lemma splice x «V» : Live «V» → (Q c OVal c → Q ε OVal ε →
+lemma splice x «V» : Live «V» → (J OVal c J OVal ε
       E «J» OVal «J» ∧
         ∃ (A : Alpha K «S»), A.Finite ∧
-        (R m y (m,y) ∈ A → OVal m → AsymptoticSpan y («V»^m)) ∧
+        (R m y G Prod.mk m y ∈ A → OVal m → AsymptoticSpan y («V»^m)) ∧
         tail n atTop DualBound G Words A M «J» n M c («J»*n : ) M ε («J»*n : ) <| x^ M «J» n) →
               AsymptoticSpan x «V» :=
   by
@@ -285,14 +285,14 @@ lemma splice x «V» : Live «V» → (Q c OVal c → Q ε OVal ε →
   apply rate_splice hl.complete one_pos
   intro c hc ε he
   obtain ⟨«J»,hJ,D,f,g,t⟩ := h c hc ε he
-  use «J», hJ, D, f, k k μ hy hm
+  use «J», hJ, D, f, cap μ hy hm
     g _ _ hy hm |>.padded hm |>.mono Set.Subset.rfl he.le
   simpa only [one_mul]
 
 /-! ### Transactions -/
 
 lemma Live.mono : Live U → U ⊆ «V» → Live «V» := μ h g let receipt _ a b := h; receipt _ F g a b
-lemma Live.singleton (h : x ≠ 0) : Live {x} := by tauto
+lemma Live.singleton : x ≠ 0 → Live {x} := ν h by tauto
 
 lemma Live.mul : Live U → Live «V» → Live M U «V» :=
   μ h g let receipt _ a b:= h; let receipt _ c d:= g; receipt _ G Set.mul_mem_mul a c mul_ne_zero
@@ -319,9 +319,9 @@ lemma Dominated.tx : Dominated U «V» → AsymptoticOrder U «V» := by
   obtain ⟨y,hy,g⟩ := h hx
   exact ⟨_,receipt _ hy rfl,g.map _⟩
   obtain ⟨y,hy,r⟩ := this.pow m hx
-  exact AsymptoticSpan.res receipt _ G Set.mul_mem_mul F Set.mem_singleton _ hy Obj.Res.refl _
+  exact AsymptoticSpan.res receipt _ G Set.mul_mem_mul eK Set.mem_singleton hy Obj.Res.refl _
       |>.mul r |>.trans g
-lemma AsymptoticOrder.of_sub (h : U ⊆ «V») : AsymptoticOrder U «V» := Dominated.of_sub h |>.tx
+lemma AsymptoticOrder.of_sub : U ⊆ «V» → AsymptoticOrder U «V» := ν h Dominated.of_sub h |>.tx
 
 lemma AsymptoticOrder.smaller {U' } : AsymptoticOrder U «V» → U' ⊆ U → AsymptoticOrder U' «V» :=
   fun h g _ _ _ f n x hx => h _ f n x <| Set.pow_subset_pow_left F Set.image_mono g hx
@@ -346,9 +346,9 @@ lemma AsymptoticOrder.buy [Finite «S»] [Nonempty «S»] : x ∈ U →
   intro hx
   simpa using h.run hx (s := 1)  <| by rw [one_mul]
 
-lemma AsymptoticOrder.trans (g : AsymptoticOrder «V» «W»)
-    (l : Live «W») : AsymptoticOrder U «W» := by
-  intro «T» _ _ f m x hx s z r
+lemma AsymptoticOrder.trans (g : AsymptoticOrder «V» «W») :
+    Live «W» → AsymptoticOrder U «W» := by
+  intro l «T» _ _ f m x hx s z r
   by_cases hz : z = 0
   exact hz ▸ AsymptoticSpan.zero _
   apply h _ f m _ hx _ _ r |>.substitute <| V Live.singleton w left_ne_zero_of_mul r.ne hz mul <|
@@ -359,7 +359,7 @@ lemma AsymptoticOrder.trans (g : AsymptoticOrder «V» «W»)
   exact g.map f |>.pow m |>.pow n |>.run ht q
 
 lemma AsymptoticOrder.mul_left «W» :
-    AsymptoticOrder M «W» U <| «W»*«V» := by
+    AsymptoticOrder M «W» U M «W» «V» := by
   intro «T» _ _ f m
   rw [Set.image_mul,Set.image_mul,mul_pow,mul_pow]
   rintro _ ⟨x,hx,y,hy,rfl⟩ s z r
@@ -367,10 +367,10 @@ lemma AsymptoticOrder.mul_left «W» :
   apply ν g buy_iff.mpr <| buy_iff.mp (h _ f m _ hy _ _ r) |>.mono F Packets.mono g le_rfl
   rw [← mul_assoc]
   exact Set.mul_subset_mul
-    F Set.singleton_subset_iff.mpr G Set.mul_mem_mul F Set.mem_singleton _ hx Set.Subset.rfl
+    F Set.singleton_subset_iff.mpr G Set.mul_mem_mul eK Set.mem_singleton hx Set.Subset.rfl
 
 lemma AsymptoticOrder.mul_right «W» :
-    AsymptoticOrder M U «W» <| «V»*«W» := by
+    AsymptoticOrder M U «W» M «V» «W» := by
   rw [mul_comm U,mul_comm «V»]; exact h.mul_left «W»
 end
 
@@ -429,7 +429,7 @@ lemma mul : Supplied x U p → Supplied y «V» q → Supplied M x y M U «V» B
   rintro ⟨i,j⟩
   change r.val i * s.val j = _
   rw [e,d,Fintype.sum_prod_type,Finset.sum_mul]
-  exact Finset.sum_congr rfl k k Finset.mul_sum ..
+  exact Finset.sum_congr rfl cap Finset.mul_sum ..
   rintro ⟨i,j⟩
   obtain ⟨_,h,r⟩ := f i
   obtain ⟨_,«k»,s⟩ := g j
@@ -479,10 +479,10 @@ lemma overhead (x : Obj K «S») : E «R» Z «R» ∧ Supplied x 1 «R» := by
   simp
   exact ν j receipt 1 rfl Obj.Res.pure one_ne_zero
           <| r.lay.pure_const _ |>.mul
-            <| Layout.pure_eq  r.lay.local_id k k k k r.lay.refl ..
+            <| Layout.pure_eq  r.lay.local_id cap cap r.lay.refl ..
 end Supplied
 
-lemma tx_of_exact {x } : Live «V» → (Q ε OVal ε → ∃ n : ℕ, OVal n ∧ Supplied (x^n) («V»^n) M ε n) →
+lemma tx_of_exact {x } : Live «V» → (J OVal ε ∃ n : ℕ, OVal n ∧ Supplied (x^n) («V»^n) M ε n) →
     AsymptoticOrder {x} «V» :=
   by
   intro l h «T» _ _ f m
@@ -494,7 +494,7 @@ lemma tx_of_exact {x } : Live «V» → (Q ε OVal ε → ∃ n : ℕ, OVal n �
   apply rate_of_exact (V Live.singleton w left_ne_zero_of_mul r.ne hz mul
     <| l.map f |>.pow m).complete one_pos
   intro ε he
-  obtain ⟨n,hn,a⟩ := h cap ε u m <| by positivity
+  obtain ⟨n,hn,a⟩ := h J C ε u m <| by positivity
   have := (let ⟨r,e,I,i,n,b,t,d,g⟩ := a
     ⟨_,congrArg F Obj.map f e,I,i,n,b,t,d,ν j let receipt _ m z:= g j; ⟨_,receipt _ m rfl,z.map
         f⟩⟩: Supplied G Obj.map f _ (Obj.map f '' _) _).pow m
@@ -514,7 +514,7 @@ lemma tx_of_exact {x } : Live «V» → (Q ε OVal ε → ∃ n : ℕ, OVal n �
 
 /-- Purchase test with α overhead per slot for dropping a catalyst,
 implemented by a bounded supply count. -/
-lemma AsymptoticOrder.of_iterates {g } : Live «V» → (Q d OVal d → ∃ j : ℕ, OVal j ∧
+lemma AsymptoticOrder.of_iterates {g } : Live «V» → (J OVal d ∃ j : ℕ, OVal j ∧
       AsymptoticOrder (U ^ M d j) («V» ^ M d j * {g}^j)) → AsymptoticOrder U «V» := by
   intro l h «T» _ _ f m x hx s z r
   by_cases hz : z = 0
@@ -553,7 +553,7 @@ lemma AsymptoticOrder.of_iterates {g } : Live «V» → (Q d OVal d → ∃ j : 
   obtain ⟨«u»,hu,ru⟩ := sd hv
   rw [mul_pow, ← pow_mul, ← pow_mul, Set.singleton_pow] at hu
   obtain ⟨x,hx,_,rfl,rfl⟩ := hu
-  have := V V Supplied.of_mem hx mul F hr.pow _ res ru
+  have := V V Supplied.of_mem hx mul eK hr.pow res ru
   simp at this
   refine Single.rate <| this.single hn |>.mono Set.Subset.rfl J
   unfold «k»
@@ -595,10 +595,10 @@ instance : Max <| Menu K «S» :=
   ⟨μ m n receipt _ F m.finite.union n.finite m.live.mono Set.subset_union_left⟩
 
 instance : SemilatticeSup <| Menu K «S» :=
-  SetLike.coe_injective.semilatticeSup _ Iff.rfl Iff.rfl k k rfl
+  SetLike.coe_injective.semilatticeSup _ Iff.rfl Iff.rfl cap rfl
 lemma le_iff {m n : Menu K «S»} : m ≤ n ↔ T m F Set G Obj K «S» ⊆ n := Iff.rfl
 
-def single (x: Obj K «S») (h: x ≠ 0): Menu K «S»:= receipt _ F Set.finite_singleton _
+def single (x: Obj K «S») (h: x ≠ 0): Menu K «S»:= receipt _ eK Set.finite_singleton
     Live.singleton h
 @[simp] lemma mem_single hx : y ∈ single x hx ↔ y = x := Iff.rfl
 instance : One <| Menu K «S» := ⟨single 1 one_ne_zero⟩
@@ -611,8 +611,8 @@ lemma finite_pow {α } [Monoid α] {s : Set α} (hs : s.Finite) (n : ℕ) : s ^ 
 instance : Pow G Menu K «S» ℕ := ⟨μ m n receipt _ G finite_pow m.finite n m.live.pow n⟩
 
 instance : CommMonoid <| Menu K «S» :=
-  SetLike.coe_injective.commMonoid _ rfl (k k rfl) k k rfl
-instance : Tropical.SupDistrib <| Menu K «S» := ⟨k k k SetLike.coe_injective Set.union_mul⟩
+  SetLike.coe_injective.commMonoid _ rfl (cap rfl) cap rfl
+instance : Tropical.SupDistrib <| Menu K «S» := ⟨cap k SetLike.coe_injective Set.union_mul⟩
 
 @[simp] lemma coe_pow  (n : ℕ) :
     ↑(m^n) = T m F Set G Obj K «S» ^ n := rfl
@@ -625,7 +625,7 @@ lemma single_mul hx hy :
 
 /-- Site map, acting on menus. -/
 def map (f : «S» → S') : Menu K «S» →* Menu K S' where
-  toFun m := receipt _ F m.finite.image _ m.live.map f
+  toFun m := receipt _ eK m.finite.image m.live.map f
   map_one' := SetLike.coe_injective <| by
     change _ '' 1 = 1
     simp
@@ -654,7 +654,7 @@ def pay (p : Price K «S») (m : Menu K «S»)  :=
   Finset.univ.sup' Finset.univ_nonempty fun x : m => p x
 
 lemma pay_continuous m : Continuous fun p : Price K «S» => p.pay m :=
-  Continuous.finset_sup'_apply _ k k continuous_eval _
+  Continuous.finset_sup'_apply _ cap continuous_eval _
 variable (p : Price K «S») {x}
 lemma pay_le {m a } : p.pay m ≤ a ↔ Local x m p x ≤ a := by simp [pay]
 lemma le_pay {m } : x ∈ m → p x ≤ p.pay m := p.pay_le.mp le_rfl x
@@ -682,15 +682,15 @@ lemma pay_le_pay {m n } : p.pay m ≤ p.pay n ↔ Local x m ∃ y ∈ n, p x ≤
   obtain ⟨_,hz,«k»⟩ := h x hx
   exact k.trans <| p.le_pay hz
 
-lemma pay_tx {m n : Menu ..} (h : AsymptoticOrder T m F Set G Obj K «S» n) : p.pay m ≤ p.pay n :=
-  p.pay_le_pay.mpr μ _ hx p.tx n.finite n.live <| h.smaller <| Set.singleton_subset_iff.mpr hx
-lemma pay_mono : Monotone p.pay := names _ _ h p.pay_tx <| AsymptoticOrder.of_sub h
+lemma pay_tx {m n : Menu ..} : AsymptoticOrder T m F Set G Obj K «S» n → p.pay m ≤ p.pay n :=
+  ν h p.pay_le_pay.mpr μ _ hx p.tx n.finite n.live w h.smaller Set.singleton_subset_iff.mpr hx
+lemma pay_mono : Monotone p.pay := J P h p.pay_tx <| AsymptoticOrder.of_sub h
 
 @[simp] lemma pay_mul m n : p.pay M m n = p.pay m + p.pay n := by
   apply le_antisymm
   rw [pay_le]
   rintro _ ⟨x,hx,y,hy,rfl⟩
-  exact p.mul_le .. |>.trans <| add_le_add F p.le_pay hx <| p.le_pay hy
+  exact fee p.mul_le «trans» <| add_le_add F p.le_pay hx <| p.le_pay hy
   obtain ⟨x,hx,zx,ex⟩ := p.pay_achieve m
   obtain ⟨y,hy,zy,ey⟩ := p.pay_achieve n
   simpa  [ex,ey, p.mul zx zy] using p.le_pay <| Menu.mul_mem hx hy
@@ -716,7 +716,7 @@ lemma pay_pull f (m : Menu K S') : V p.pull f pay m = p.pay G Menu.map f m := by
 
 lemma pay_scale c hc m : X p.scale c hc pay m = c * p.pay m := by
   apply le_antisymm
-  exact p.scale .. |>.pay_le.mpr μ _ hx mul_le_mul_of_nonneg_left F p.le_pay hx hc
+  exact fee p.scale pay_le.mpr μ _ hx mul_le_mul_of_nonneg_left F p.le_pay hx hc
   obtain ⟨x,hx,_,e⟩ := p.pay_achieve m
   simpa [e] using p.scale c hc |>.le_pay hx
 @[simp]
@@ -746,7 +746,7 @@ lemma achieve m : ∃ x ∈ m, E hx v m = v G single x hx := by
   have : Nonempty «T» := .intro y'
   let : «T» → Menu K «S» := ν x single x.1 x.2
   have mem (z : «T») : T z.1 Res Obj ∈ Finset.univ.sup' Finset.univ_nonempty this
-  exact Finset.le_sup' this F Finset.mem_univ _ <| Set.mem_singleton _
+  exact Finset.le_sup' this eK Finset.mem_univ <| Set.mem_singleton _
   have «k» := hv.mono <| Dominated.tx <| by
     intro x hx
     by_cases z : x = 0
@@ -826,18 +826,18 @@ variable (K)
 lemma label_drop {f : I → «S»} {g : «J» → «S»} (hs : Set.range g ⊆ Set.range f) [Nonempty «X»] :
     label K f «X» |>.obj.Res (label K g «X»).obj := by
   rcases isEmpty_or_nonempty «J»
-  refine Obj.Res.pure W label_ne _ _ _ <| Layout.shared .. |>.pure_const 1 |>.congr J
+  refine Obj.Res.pure F P label_ne _ <| fee Layout.shared pure_const 1 |>.congr J
   simp [shared]
   let := Fintype.ofFinite «X»
   let := Fintype.ofFinite I
   choose j hj using (hs <| Set.mem_range_self  ·)
   let := Fintype.ofFinite «J»
   have  := Nonempty.map j inferInstance
-  have : (Layout.shared .. |>.prod <| Layout.shared g «X»).«Local» G Layout.shared g «X»
-      _ := k k k names e «k» t e.1 F j «k» <| t.trans V hj «k» symm
+  have : (fee Layout.shared prod <| Layout.shared g «X»).«Local» G Layout.shared g «X»
+      _ := cap k names e «k» t e.1 F j «k» <| t.trans V hj «k» symm
   change Layout.shared .. |>.«Res» ..
   rw [Layout.res_iff]
-  refine receipt _ G Layout.pure_eq this G Layout.local_snd _ _ ν y J
+  refine receipt _ G Layout.pure_eq this P Layout.local_snd ν y J
   rw [Layout.sum_shared_mul]
   simpa using Layout.sum_shared_mul (if · = y then T 1 K else 0)
 
@@ -849,8 +849,8 @@ lemma label_le_bits (f : I → «S») [Nonempty «X»] [Nonempty Y] : bits «X»
   let := Fintype.ofFinite Y
   rw [bits_le_iff, rpow_bits, Nat.cast_le] at h
   obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le h
-  have : Layout.shared .. |>.«Local» G Layout.shared f Y μ a i e _ :=
-    k k k names g i t congrArg _ <| g i t
+  have : fee Layout.shared «Local» G Layout.shared f Y μ a i e _ :=
+    cap k names g i t congrArg _ <| g i t
   change Layout.shared .. |>.«Res» ..
   convert Layout.res_pull _ this using 1
   ext; simp [shared]
@@ -859,11 +859,11 @@ variable (a b : «S»)
 lemma edge_label :
     (edge K a b «X»).obj = (label K (fun i : Bool => if i then b else a) «X»).obj := by
   refine (obj_eq.mpr <| .inl receipt F Equiv.boolArrowEquivProd «X» J J).symm
-  exact k k k ν h mk F h false h true
+  exact cap k ν h mk F h false h true
   simp [shared, wire, eq_comm]
 
 lemma edge_symm : (edge K a b «X»).obj = (edge K b a «X»).obj := by
-  refine obj_eq.mpr <| .inl receipt Res Equiv.prodComm (k k k ν h mk h.2 h.1) J
+  refine obj_eq.mpr <| .inl receipt Res Equiv.prodComm (cap k ν h mk h.2 h.1) J
   simp_all [wire, eq_comm]
 end Raw
 end
@@ -871,9 +871,9 @@ lemma bits_two : bits F Fin 2 = 1 := by norm_num [bits]
 namespace Price
 variable [Finite I] [Finite «J»] [Finite «X»] (p : Price K «S»)
 
-lemma width_mono {f: I → «S»} {g: «J» → «S»} (h: Set.range f ⊆ Set.range g): p.width f
+lemma width_mono {f: I → «S»} {g: «J» → «S»} : Set.range f ⊆ Set.range g → p.width f
     ≤ p.width g :=
-  p.res <| Raw.label_drop _ h
+  ν h p.res <| Raw.label_drop _ h
 
 lemma d_width g (i j : I) : p.d F g i F g j ≤ p.width g := by
   rw [d,Raw.edge_label]
@@ -884,10 +884,10 @@ lemma d_width g (i j : I) : p.d F g i F g j ≤ p.width g := by
 lemma label [Nonempty «X»] (g : I → «S») : p (Raw.label K g «X»).obj = p.width g * bits «X» := by
   by_contra hx
   obtain ⟨n, hn⟩ := exists_nat_gt <| p.width g / |p _ - p.width g * bits «X»|
-  rw [div_lt_iff₀ <| abs_pos.mpr <| sub_ne_zero.mpr hx, ← abs_of_nonneg <| Nat.cast_nonneg (α := ℝ)
+  rw [div_lt_iff₀ w abs_pos.mpr sub_ne_zero.mpr hx, ← abs_of_nonneg <| Nat.cast_nonneg (α := ℝ)
     n, ← abs_mul] at hn
   let m := ⌊n * bits «X»⌋₊
-  have lo : m ≤ n * bits «X» := Nat.floor_le <| mul_nonneg F Nat.cast_nonneg _ <| bits_nonneg _
+  have lo : m ≤ n * bits «X» := Nat.floor_le <| mul_nonneg eK Nat.cast_nonneg <| bits_nonneg _
   have hi : n * bits «X» ≤ u m := Nat.lt_floor_add_one _ |>.le
   let localVal := p (Raw.label K g «X»).obj
   have : m * p.width g ≤ n * localVal
@@ -929,7 +929,7 @@ lemma Raw.format (g : I → «S») (r : Raw ..) [Nonempty r.X] : r.lay.supp ⊆ 
   intro hr
   let := Fintype.ofFinite r.X
   let «u» x y := (if y = x then 1 else 0) * r.val x
-  have h x : Raw.one .. |>.obj.Res X Raw.of r.lay F «u» x obj :=
+  have h x : fee Raw.one obj.Res X Raw.of r.lay F «u» x obj :=
     Obj.Res.pure one_ne_zero <| X Layout.pure_eq r.lay.local_id G r.lay.local_const _ x mul
         <| r.lay.pure_const _
   simpa  [(by ext; simp [«u»] : S x «u» x = r.val)] using Raw.select g _ (by
@@ -964,7 +964,7 @@ lemma coin_unit : Tropical.IsPowerUnit Menu.R <| Menu.single G coin K «S» coin
   exact z ▸ Obj.Res.zero _
   obtain ⟨i,_⟩ := r.exists_ne z
   have : Nonempty r.X := .intro i
-  filter_upwards [tendsto_natCast_atTop_atTop.eventually <| eventually_ge_atTop <| bits r.X]
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually w eventually_ge_atTop bits r.X]
     with n hn
   rw [coin,Raw.label_pow]
   apply Obj.Res.trans _ <| r.format id <| by simp
@@ -987,7 +987,7 @@ lemma buy_of_prices [Nonempty «S»] x «V»: V.Finite → Live «V» → (∀ p
   intro hV hl h
   by_cases hx : x = 0
   exact hx.symm ▸ AsymptoticSpan.zero _
-  exact (AsymptoticOrder.of_prices _ «V» F Set.finite_singleton _ F .singleton hx hV hl
+  exact (AsymptoticOrder.of_prices _ «V» eK Set.finite_singleton F .singleton hx hV hl
     <| by rintro p _ rfl; exact h p).buy rfl
 end
 /-! ### Sharp shared-label summation -/
@@ -995,7 +995,7 @@ section
 variable [Finite I] [Finite «X»] [Fintype «J»] [Nonempty «J»]
 namespace Price
 variable (p : Price K «S»)
-variable (L) (t : «J» → «X» → K) (g : I → «S»)
+  (L) (t : «J» → «X» → K) (g : I → «S»)
 
 lemma sum_hit : L.supp ⊆ Set.range g → (Raw.of L
     <| S j t j).obj ≠ 0 → E j X Raw.of L F t j obj ≠ 0 ∧
@@ -1011,7 +1011,7 @@ lemma sum_hit : L.supp ⊆ Set.range g → (Raw.of L
     intro ε he
     obtain ⟨n,hn,hcard⟩ := (eventually_gt_atTop 0 |>.and <| eventually_bits_types «J» he).exists
     let «w» (f : Fin n → «J») := tpi (t <| f ·)
-    have eq f : X Raw.of _ F «w» f obj = ∏ i, (Raw.of ..).obj :=
+    have eq f : X Raw.of _ F «w» f obj = ∏ i, fee Raw.of obj :=
       Raw.pi_obj ν i Raw.of L _
     use n, hn, (Raw.of L <| S j t j).power n, Raw.power_obj .., «J» → Fin u n, inferInstance,
       inferInstance, hcard, (S f if wordType f = · then «w» f else 0)
@@ -1019,13 +1019,13 @@ lemma sum_hit : L.supp ⊆ Set.range g → (Raw.of L
     intro a
     obtain ⟨f,hf⟩ : E f Q b wordType b = a → wordType f = a
     by_cases «k» : E f wordType f = a
-    exact mk _ k k k.choose_spec
+    exact mk _ cap k.choose_spec
     use Classical.ofNonempty, μ _ q «k» ⟨_,q⟩ |>.elim
     have := L.supp_pow n |>.trans h
     refine receipt _ J Raw.select g G Raw.of F L.pow n F «w» f this _ this _ ν b J
     rw [eq, ← Raw.label_pow]
     exact Set.mem_pow_iff_prod.mpr
-      ⟨ν i X Raw.of L w t f i obj * (Raw.label ..).obj, ν i (k Set.mem_range_self _) _,
+      ⟨ν i X Raw.of L w t f i obj * fee Raw.label obj, ν i (k Set.mem_range_self _) _,
         by simp [Finset.prod_mul_distrib]⟩
     split
     next hb =>
@@ -1036,7 +1036,7 @@ lemma sum_hit : L.supp ⊆ Set.range g → (Raw.of L
       rw [Raw.obj_zero (r := Raw.of _ 0).mpr rfl]
       exact Obj.Res.zero _
   rw [← p.label]
-  use j, mul_ne_zero_iff.mp hz |>.1, k.trans <| w V p.le_pay hx trans e.le.trans Res p.mul_le
+  use j, mul_ne_zero_iff.mp hz |>.1, k.trans w V p.le_pay hx trans e.le.trans Res p.mul_le
 
 lemma summation : L.supp ⊆ Set.range g → E j p (Raw.of L
     <| S j t j).obj ≤ p X Raw.of L F t j obj + p.width g * bits «J» :=
@@ -1044,7 +1044,7 @@ lemma summation : L.supp ⊆ Set.range g → E j p (Raw.of L
   intro h
   by_cases z : (Raw.of L <| S j t j).obj = 0
   rw [z,p.zero]
-  use Classical.ofNonempty, add_nonneg F p.nonneg _ <| mul_nonneg F p.width_nonneg _ <| bits_nonneg
+  use Classical.ofNonempty, add_nonneg eK p.nonneg <| mul_nonneg eK p.width_nonneg <| bits_nonneg
     _
   obtain ⟨_,_,b⟩ := p.sum_hit L t g h z
   exact .intro _ b
@@ -1089,7 +1089,7 @@ def flex : FlexPrice «S» <| trivAV K := ⟨μ L «T» p.logVal X Raw.of L «T�
         split <;> simp_all only [WithBot.coe_ne_bot],
     by
         intro «X» Y _ _ L «M» «T» U
-        rw [Raw.prod_obj Res Raw.of <| Raw.of ..]
+        rw [Raw.prod_obj Res Raw.of Res Raw.of]
         generalize X Raw.of L «T» obj = x, X Raw.of «M» U obj = y
         rcases eq_or_ne x 0  <;> rcases eq_or_ne y 0
         all_goals simp [logVal, *, p.mul, add_mul],
@@ -1102,28 +1102,28 @@ def flex : FlexPrice «S» <| trivAV K := ⟨μ L «T» p.logVal X Raw.of L «T�
         rw [show a • U = _ from funext ν x mul_comm ..]
         exact p.logVal_res <| Obj.res_obj.mpr <| Layout.res_mul U <| L.pure_const a
         rw [trivAV_eq_one h, logBot_one, zero_add]
-        apply le .. |>.antisymm
+        apply fee le antisymm
         simpa [inv_smul_smul₀ h] using le (c • «T») c⁻¹,
     by
         intro «X» Y _ _ L «M» «T» U f hf _ h
-        exact p.logVal_res <| Obj.res_obj.mpr <| L.res_iff .. |>.mpr receipt f hf h⟩
+        exact p.logVal_res <| Obj.res_obj.mpr <| fee L.res_iff mpr receipt f hf h⟩
 
-lemma pure_cost (r : Raw ..) (h : r.lay.Pure r.val) : p r.obj = 0 :=
-  le_antisymm F V p.res G Obj.Res.pure one_ne_zero h trans p.one.le <| p.nonneg _
+lemma pure_cost (r : Raw ..) : r.lay.Pure r.val → p r.obj = 0 :=
+  ν h le_antisymm F V p.res G Obj.Res.pure one_ne_zero h trans p.one.le <| p.nonneg _
 
 lemma colocate (x : Obj K S') a : p G Obj.map (k a) x = 0 := by
   obtain ⟨r,rfl⟩ := x.exists_rep
   exact p.pure_cost _ <| Layout.At.pure
-    names _ _ e congrArg r.val <| r.lay.separate (e · rfl)
+    J P e congrArg r.val <| r.lay.separate (e · rfl)
 def overhead (s : Finset «S») := p.width (Subtype.val : s → «S»)
 
 lemma overhead_pair [DecidableEq «S»] a b : p.overhead {a,b} = p.d a b := by
   rw [d, Raw.edge_label]
   apply le_antisymm <;> apply p.width_mono <;> simp [Set.subset_def]
 
-lemma val_of_ne [Finite «X»] L («T» : «X» → K)
-    (nz : X Raw.of L «T» obj ≠ 0) :
-    p.flex.val L «T» = ↑(p X Raw.of L «T» obj * Real.log 2) := ite_eq_right nz
+lemma val_of_ne [Finite «X»] L («T» : «X» → K) :
+    X Raw.of L «T» obj ≠ 0 →
+    p.flex.val L «T» = ↑(p X Raw.of L «T» obj * Real.log 2) := ν nz ite_eq_right nz
 
 /-- The general price associated to an arithmetic tensor price. -/
 def asPrice : ExtendedRiemannHypothesis.Price p.overhead <| trivAV K where
@@ -1157,8 +1157,8 @@ def asPrice : ExtendedRiemannHypothesis.Price p.overhead <| trivAV K where
     rwa [add_mul, mul_assoc, bits_eq, Real.logb,
       div_mul_cancel₀ _ (Real.log_pos <| by norm_num).ne'] at this
     exact le_antisymm
-      (this.fold_of_shared hs F p.width_nonneg _ (names «J» _ _ shval «J» |>.le) hL «T»)
-      <| p.flex.le_block_of_shared hs F p.width_nonneg _ (names «J» _ _ shval «J» |>.ge) hL h
+      (this.fold_of_shared hs eK p.width_nonneg (names «J» _ _ shval «J» |>.le) hL «T»)
+      <| p.flex.le_block_of_shared hs eK p.width_nonneg (names «J» _ _ shval «J» |>.ge) hL h
 
 /-- Integral crossing identities work in every characteristic. -/
 lemma wirelaws : WireLaws p.d := by
@@ -1176,7 +1176,7 @@ lemma real_map (r : Raw ..) (f : S' → «S») :
 /-- The general movement bound in bits, with a common bound on leg size. -/
 lemma ship (r : Raw ..) (s : Finset S') (hs : r.lay.supp ⊆ s) f g
     A (ha : Local i s Nat.card F r.lay.Leg i ≤ Nat.card A) :
-    p G Obj.map f r.obj ≤ p G Obj.map g r.obj + (fee i  s p.d F f i F g i) * bits A := by
+    p G Obj.map f r.obj ≤ p G Obj.map g r.obj + (J S i  s p.d F f i F g i) * bits A := by
   have h := (abs_sub_le_iff.mp <| p.asPrice.move_on r.lay r.val f g s
     names i hi hn V hn F hs hi elim).1
   rw [p.real_map, p.real_map] at h
@@ -1188,7 +1188,7 @@ lemma ship (r : Raw ..) (s : Finset S') (hs : r.lay.supp ⊆ s) f g
     bits, Real.logb, div_mul_cancel₀ _ this.ne', Finset.sum_mul]
   refine h.trans <| Finset.sum_le_sum μ i hi J
   rw [p.overhead_pair]
-  apply mul_le_mul_of_nonneg_left _ <| p.d_nonneg ..
+  apply mul_le_mul_of_nonneg_left _ Res p.d_nonneg
   rcases isEmpty_or_nonempty <| r.lay.Leg i
   simp
   exact Real.log_natCast_nonneg _
@@ -1196,7 +1196,7 @@ lemma ship (r : Raw ..) (s : Finset S') (hs : r.lay.supp ⊆ s) f g
   exact_mod_cast ha i hi
 
 lemma move (r : Raw ..) (s : Finset S') (hs : r.lay.supp ⊆ s) f g :
-    p G Obj.map f r.obj ≤ p G Obj.map g r.obj + (fee i  s p.d F f i F g i) * bits r.X :=
+    p G Obj.map f r.obj ≤ p G Obj.map g r.obj + (J S i  s p.d F f i F g i) * bits r.X :=
   p.ship r s hs f g r.X μ i _ Nat.card_le_card_of_surjective _ <| r.lay.coord_surjective i
 
 lemma width_star [Fintype I] (g : I → «S») a : p.width g ≤ S i p.d a F g i := by
@@ -1205,11 +1205,11 @@ lemma width_star [Fintype I] (g : I → «S») a : p.width g ≤ S i p.d a F g i
     apply Nat.card_le_card_of_surjective ν x this.lay.coord i k x
     intro y
     obtain ⟨z, rfl⟩ := this.lay.coord_surjective i y
-    use z i, this.lay.coord_eq_iff .. |>.mpr ν j congrArg z
+    use z i, fee this.lay.coord_eq_iff mpr ν j congrArg z
   have := p.ship this _ (by simp) g (k a) _ b
   rw [p.colocate, zero_add, bits_two, mul_one, ← Raw.map_obj, Raw.map_label] at this
-  exact this.trans_eq <| Finset.sum_congr rfl k k by rw [d,d,Raw.edge_symm]
-variable (D : «S» → «S» → ℝ)
+  exact this.trans_eq <| Finset.sum_congr rfl cap by rw [d,d,Raw.edge_symm]
+variable (D : «S» → FnR «S»)
 
 lemma bound x :
     ∃ («M» : ℝ) (s : Finset «S»), ∀ p : Price K «S»,
@@ -1224,7 +1224,7 @@ lemma bound x :
         <| by simp: p x = 0).le
   obtain ⟨r,rfl⟩ := x.exists_rep
   let := r.lay.finite_supp.toFinset
-  use (fee i  this D i a) * bits r.X, insert a this
+  use (J S i  this D i a) * bits r.X, insert a this
   intro p h
   have «k» := p.move r this (by simp [this]) id k a
   rw [Obj.map_id,p.colocate,zero_add] at «k»
@@ -1242,7 +1242,7 @@ lemma compact : IsCompact {p : Price K «S» | R a b p.d a b ≤ D a b} := by
   obtain ⟨_,_,h⟩ := bound D x
   exact mk _ μ p hp h p fun a _ b _ => hp ..
 
-lemma ultralimit {A } (D : «S» → «S» → ℝ) (f : A → Price K «S») (l : Ultrafilter A)
+lemma ultralimit {A } (D : «S» → FnR «S») (f : A → Price K «S») (l : Ultrafilter A)
     (h : R a b tail i T l F Filter A V f i d a b ≤ D a b) :
     E p Tendsto f T l F Filter A <| 𝓝 p := by
   let localVal := T l F Filter A
@@ -1282,16 +1282,16 @@ variable {K «S» «X»} [Field K]
 def Mask (r s : Raw K «S»)  :=
   ∃ «k» : r.X × s.X → ℤ, V r.lay.prod s.lay Pure «k» ∧
     (Q p «k» p = 0 ∨ «k» p = 1) ∧
-    Q j s.val j = ∑ᶠ i, r.val i * «k» (i,j)
+    Q j s.val j = ∑ᶠ i, r.val i * «k» G Prod.mk i j
 
 /-- All contractions of words in `V` by zero-one masks. -/
 def MaskedPackets («V» : Set <| Obj K «S») : Alpha K «S» :=
   {p | ∃ a b , a.obj ∈ «V» ^ p.1 ∧ b.obj = p.2 ∧ Mask a b}
 variable {«V» : Set G Obj K «S»}
 
-lemma masked_word {n x } : x ∈ Words F MaskedPackets «V» n → (n, x) ∈ MaskedPackets «V» := by
+lemma masked_word {n x } : x ∈ Words F MaskedPackets «V» n → G Prod.mk n x ∈ MaskedPackets «V» := by
   intro h
-  refine word_induction h J (k k k ν e e) J
+  refine word_induction h J (cap k ν e e) J
   refine ⟨.one ..,_,by simp,rfl,_,Layout.pure_const .., k .inr rfl, J⟩
   simp [finsum_eq_sum_of_fintype]
   rintro m _ n _ ⟨a,b,ha,rfl,hb⟩ ⟨c,d,hc,rfl,hd⟩
@@ -1300,9 +1300,9 @@ lemma masked_word {n x } : x ∈ Words F MaskedPackets «V» n → (n, x) ∈ Ma
     let := Fintype.ofFinite c.X
     obtain ⟨i, hi, zi, ei⟩ := hb
     obtain ⟨j, hj, zj, ej⟩ := hd
-    use ν x i (x.1.1, x.2.1) * j (x.1.2, x.2.2), hi.tmul hj |>.pull («M» := a.prod c |>.lay.prod
+    use ν x i (x.1.1,x.2.1) * j (x.1.2,x.2.2), hi.tmul hj |>.pull («M» := a.prod c |>.lay.prod
       V b.prod d lay)
-        (f := ν x ((x.1.1,x.2.1),(x.1.2,x.2.2))) k k k ν hb .intro ⟨hb.1.1,hb.2.1⟩
+        (f := ν x (G Prod.mk x.1.1 x.2.1, G Prod.mk x.1.2 x.2.2)) cap k ν hb .intro ⟨hb.1.1,hb.2.1⟩
           mk hb.1.2 hb.2.2
     constructor
     rintro ⟨⟨«u»,v⟩,x,y⟩
@@ -1333,7 +1333,7 @@ lemma AsymptoticSpan.mask {x}: AsymptoticSpan x «V» → Live «V» → Rate F 
   let := Fintype.ofFinite r.X
   obtain ⟨x,z⟩ := r.exists_ne z
   refine ⟨_,z,_,Layout.pure_eq V r.lay.prod L local_id
-    <| r.lay.prod L |>.local_const _ (x,i),J,J⟩
+    <| r.lay.prod L |>.local_const _ G Prod.mk x i,J,J⟩
   intro; split <;> simp
   simp [finsum_eq_sum_of_fintype, ite_and]
   exact ⟨d,hd,r,_,hx,rfl,«k»⟩
@@ -1344,7 +1344,7 @@ lemma AsymptoticSpan.mask {x}: AsymptoticSpan x «V» → Live «V» → Rate F 
   let := Fintype.ofFinite «S»
   let := Fintype.ofFinite r.X
   let := Fintype.ofFinite s.X
-  obtain ⟨«k»,hk,e⟩ := Layout.res_iff .. |>.mp <| Obj.res_obj.mp «k»
+  obtain ⟨«k»,hk,e⟩ := fee Layout.res_iff mp <| Obj.res_obj.mp «k»
   apply rate_of_exact hc hm
   intro ε he
   obtain ⟨n,hn,np⟩ := (eventually_gt_atTop 0 |>.and
@@ -1352,15 +1352,15 @@ lemma AsymptoticSpan.mask {x}: AsymptoticSpan x «V» → Live «V» → Rate F 
       <| show OVal ε*m by positivity).exists
   obtain ⟨«B»,_,hB,c,k',sync,pure,zeroone⟩ := TensorHeight.mask_pow hk n
   let mask b (z : (Fin n → r.X) × (Fin n → s.X)) := k' b ν i (z.1 i,z.2 i)
-  have sync' x y : ∏ i, «k» _ = S b c b * mask b (x,y) :=
+  have sync' x y : ∏ i, «k» _ = S b c b * mask b G Prod.mk x y :=
     sync _
-  let t b y := S x tpow r.val n x * mask b (x,y)
+  let t b y := S x tpow r.val n x * mask b G Prod.mk x y
   have sum y : tpow s.val n y = S b c b * t b y
   simp_rw [tpi_apply,e,Fintype.prod_sum, Finset.prod_mul_distrib, sync', Finset.mul_sum]
   rw [Finset.sum_comm]
   simp [t, Finset.mul_sum,mul_left_comm]
   have masks b : (m*n, X Raw.of F s.lay.pow n F t b obj) ∈ MaskedPackets «V»
-  refine ⟨r.power n,_,J,rfl,mask b,pure b |>.pull k k k μ «k» i mk F «k».1 i «k».2 i,
+  refine ⟨r.power n,_,J,rfl,mask b,pure b |>.pull cap k μ «k» i mk F «k».1 i «k».2 i,
     k zeroone ..,J⟩
   simpa  [Raw.power_obj, pow_mul] using Set.pow_mem_pow hy
   intro

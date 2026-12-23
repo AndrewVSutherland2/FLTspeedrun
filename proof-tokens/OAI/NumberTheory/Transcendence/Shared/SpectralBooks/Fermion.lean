@@ -32,7 +32,7 @@ theorem label_weight_le {H } (i : Label H) : weight i.val ≤ H := by
   exact_mod_cast mem_states.mp <| Finset.mem_of_mem_erase i.property
 
 theorem card_label H : Fintype.card F Label H = V states H card - 1 := by
-  simp [Label, Finset.card_erase_of_mem <| (by simp [weight] : ∅ ∈ states H)]
+  simp [Label, Finset.card_erase_of_mem (by simp [weight] : ∅ ∈ states H)]
 
 -- Fermion/FermionFactor
 /-!
@@ -54,12 +54,12 @@ abbrev MinusStates s := ↥ F states C B «E» H   M 2 s
 
 /-- The integral coefficient of the field supercommutator, with both sums
 over their allowed intermediate energies. The multiplier vanishes for `a>L`. -/
-def CoefficientIdentity («C» : State → State → ℤ) (Y : ModeMatrix)  :=
+def CoefficientIdentity («C» : State → FnZ State) (Y : ModeMatrix)  :=
   ∀ (H «E» : ℕ) s (i j : Label H) (_ : i.val.card = j.val.card)
     (α β : ↥ F states «E»),
     let := order F weight i.val <| weight j.val
     «C» i.val j.val * (if α = β then 1 else 0) =
-      ∑ a : Fin <| u H, multiplier this a *
+      ∑ a : Fin u H, multiplier this a *
         (∑ «k» : PlusStates H «E» s,
             Y i.val (-s-1-this+a) α.val k.val * Y j.val C s a k.val β.val -
           (-1)^ M i.val.card j.val.card * ∑ «k» : MinusStates H «E» s,
@@ -164,7 +164,7 @@ end
 /-! # Pascal minors in the integral fermion pairing -/
 /-- Minor on increasing lists of occupied modes, extended by zero when the
 lists have different cardinalities. -/
-noncomputable def stateMinor (f : ℕ → ℕ → ℤ) (I «J» : Finset ℕ)  :=
+noncomputable def stateMinor (f : ℕ → FnZ ℕ) (I «J» : Finset ℕ)  :=
   if h : J.card = I.card then
     (Matrix.of μ i j f G I.orderEmbOfFin rfl i <| J.orderEmbOfFin h j).det
   else 0
@@ -185,7 +185,7 @@ binomial coefficient of their indices. -/
 theorem pascal_gram_entry {N i j } : i < N → ∑ «k» ∈ range N, i.choose «k» * T F j.choose «k» ℤ = (i
     + j).choose i :=
   by
-  intro hi
+  intro
   exact_mod_cast (by grind [sum_subset_zero_on_sdiff]: ∑ «k» ∈ range N,i.choose «k» * j.choose «k» =
       ∑ «k» ∈ range <| u i, i.choose «k» * j.choose «k»).trans <| by
     rw [Nat.add_comm i j, Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
@@ -211,7 +211,7 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
     S.orderEmbOfFin hS i =
       V S.map Fin.valEmbedding orderEmbOfFin (card_map _ |>.trans hS) i
   apply congrFun
-    <| P orderEmbOfFin_unique <| Fin.val_strictMono.comp V S.orderEmbOfFin hS strictMono
+    w P orderEmbOfFin_unique Fin.val_strictMono.comp V S.orderEmbOfFin hS strictMono
   exact ν j mem_map.mpr receipt _ Res S.orderEmbOfFin_mem rfl
   intro hI
   by_cases hJ : J.card = I.card
@@ -223,7 +223,7 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
     rw [stateMinor_of_card ..]
     congr
     ext 
-    exact (Fin.sum_univ_eq_sum_range .. |>.trans <|
+    exact (fee Fin.sum_univ_eq_sum_range «trans» <|
       pascal_gram_entry
         <| mem_range.mp <| hI <| by simp).symm : stateMinor .. = (A * B.transpose).det),
           CauchyBinet.det_mul_eq_sum_principal_minors, Fintype.card_fin]
@@ -236,7 +236,7 @@ theorem pascal_gram_minor {N I «J» } : I ⊆ range N → stateMinor (μ i j i 
       let := S.orderEmbOfFin hc
       rw [← Matrix.det_submatrix_equiv_self V S.orderIsoOfFin hc toEquiv]
       change X (B.transpose * A).submatrix this this det = _
-      rw [← Matrix.submatrix_mul_equiv B.transpose A this F Equiv.refl _ this, Matrix.det_mul]
+      rw [← Matrix.submatrix_mul_equiv B.transpose A this eK Equiv.refl this, Matrix.det_mul]
       change (B.submatrix id this).transpose.det * X A.submatrix id this det = _
       rw [Matrix.det_transpose, mul_comm]
       unfold «F» pascalMinor
@@ -326,7 +326,7 @@ theorem pairing_left_inverse H :
       A * Matrix.of (fun i j : Label H ↦ pairing i.val j.val) = 1 := by
   have auxLemma' H : V pascalMatrix H det = 1
   let rank i := toLex (weight i.val, Fintype.equivFin F Label H i)
-  let:= LinearOrder.lift' rank names _ _ e Fintype.equivFin _ |>.injective (Prod.mk.inj
+  let:= LinearOrder.lift' rank J P e Fintype.equivFin _ |>.injective (Prod.mk.inj
       <| toLex.injective e).2
   rw [Matrix.det_of_isLowerTriangular]
   simp [pascalMatrix]
@@ -518,7 +518,7 @@ theorem mixedNormal_coeff side l α β b :
     have cond «P» [Decidable «P»] (x y : ℤ) :
         (if «P» then x+y else 0) = (if «P» then x else 0) + if «P» then y else 0
     grind
-    have dist «P» [Decidable «P»] s (f : ℕ → ℤ) :
+    have dist «P» [Decidable «P»] s (f : FnZ ℕ) :
         (if «P» then ∑ r ∈ s, f r else 0) = ∑ r ∈ s, if «P» then f r else 0
     simp
     simp only [creationCoeff, annihilationCoeff, ← single_eq_C_mul_T]

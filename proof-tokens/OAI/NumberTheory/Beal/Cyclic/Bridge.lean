@@ -22,9 +22,9 @@ theorem global_of_spectral : SpectralInequality → LocalBridge → Global Shape
   obtain ⟨«w», hw⟩ := (by
     apply IsAlgClosed.exists_pow_nat_eq
     decide : ∃ «w» : Qbar, Root «w»)
-  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq cap T «X» Qbar Y (by decide : OVal 4)
+  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq J C T «X» Qbar Y (by decide : OVal 4)
   obtain ⟨K, _, _, _, f, hf⟩ := exists_field <| Set.finite_singleton z |>.insert «w»
-  obtain ⟨w', rfl⟩ := hf <| Set.mem_insert ..
+  obtain ⟨w', rfl⟩ := hf Res Set.mem_insert
   obtain ⟨z', rfl⟩ := hf <| Set.mem_insert_of_mem _ <| Set.mem_singleton _
   have hw' : Root w'
   apply f.injective

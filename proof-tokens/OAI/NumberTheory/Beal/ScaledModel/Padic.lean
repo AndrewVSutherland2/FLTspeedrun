@@ -208,7 +208,7 @@ variable {x y} (n)
 @[simp] theorem sec_one j : L.sec n 1 j = 1 := by simp [sec]
 @[simp] theorem sec_embedding (x : 𝓞 K) j :
     L.sec n F v.embedding x j = L.glob j x := by simp [sec]
-theorem dvd_red i {a b } : a ∈ V L.lab i O → a ≠ 0 → G IsAlgebraic ℚ cap b a → V L.lab i av b ≤
+theorem dvd_red i {a b } : a ∈ V L.lab i O → a ≠ 0 → G IsAlgebraic ℚ J C b a → V L.lab i av b ≤
     V L.lab i av a → tail j F LocalModel.U L.B V L.lab i red j a ∣ V L.lab i red j b :=
   by
   intro ha hn alg h

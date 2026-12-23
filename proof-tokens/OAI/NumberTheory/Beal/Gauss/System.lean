@@ -20,7 +20,7 @@ theorem scale_var g r n : V a.scale g var r n = a.var M g r n := rfl
 def num («ν»: Type) [Finite «ν»] : «ν» ↪ ℕ := mk _ Countable.exists_injective_nat «ν» |>.choose_spec
 
 variable {«ν»} [Finite «ν»]
-variable («w» : «ν» → ℝ)
+  («w» : FnR «ν»)
 def x j := a.var F «w» j <| num «ν» j
 def eval := MvPolynomial.eval₂Hom a.emb <| a.x «w»
 
@@ -65,14 +65,14 @@ structure Zoom («S» : System i) where
   tendsto_t : Tendsto (ν j b j * t j) U <| 𝓝 0
   cold : R v j S.Ω ..
   calm_cold {v } (f : ℕ → Q r S.Ω .. → ℝ)
-     : (Q n OVal n → Q r OVal r → Mean.Bdd G f n r) → (Q n OVal n → Q r OVal r → Q s Z f n r s) →
-         (Q n OVal n → Tendsto (ν r S.mean v r <| f n r) (𝓝[>] 0) F 𝓝 0) →
+     : (J OVal n J OVal r Mean.Bdd G f n r) → (J OVal n J OVal r Q s Z f n r s) →
+         (J OVal n Tendsto (ν r S.mean v r <| f n r) (𝓝[>] 0) F 𝓝 0) →
           Tendsto (ν j f F b j F t j <| cold v j) U F 𝓝 0
   /-- Thermal zoom at parameter κ. -/
   «Z» : FinPlace K → ℝ → Type
   pr : ∀ {v κ}, «Z» .. → Q j S.Ω v <| κ / b j
   mean : R v κ Mean _
-  fatou {v κ} (f : Q j S.Ω v cap κ F b j → ℝ)
+  fatou {v κ} (f : Q j S.Ω v J C κ F b j → ℝ)
       (hb : Q j Mean.Bdd <| f j) (h0 : R j s Z f j s) {g : «Z» v κ → ℝ} : Mean.Bdd g →
-          (Q z Q ε OVal ε → tail j U g z ≤ f j G pr z j + ε) → Q ε OVal ε →
+          (Q z J OVal ε tail j U g z ≤ f j G pr z j + ε) → J OVal ε
           tail j U mean v κ g ≤ S.mean v _ F f j + ε

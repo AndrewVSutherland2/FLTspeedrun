@@ -7,7 +7,7 @@ open NumberField Filter
 namespace OAI.NumberTheory.Beal
 open Cone WindowPrice
 def Packet.slice {K } [Field K] {q A L } («P» : Packet K q <| A × L)
-    (l : L) : Packet K q A := .«mk» P.angle P.stage ν a P.leaf (a,l)
+    (l : L) : Packet K q A := .«mk» P.angle P.stage ν a P.leaf G Prod.mk a l
 
 namespace Width
 /-- Prices on tests over `K`. -/
@@ -24,7 +24,7 @@ structure Family K [Field K] where
 variable {K} [Field K]
 namespace Family
 variable («F» : Family K) {A}
-def packet (n : A → ℕ) : Packet K F.q A := .«mk» F.angle F.stage (F.leaf <| n ·)
+def packet (n : FnN A) : Packet K F.q A := .«mk» F.angle F.stage (F.leaf <| n ·)
 
 @[simp] theorem packet_leaf n (a : A) : V F.packet n leaf a = F.leaf F n a := rfl
 variable [NumberField K]
@@ -51,7 +51,7 @@ structure Good (c : Cost K) (g : Rate) (D : ℕ) ε  where
   `D²` are in the same output basis. -/
   step {A : Type} [Fintype A] [DecidableEq A] n «B» (hB : IsUnit «B»)
       s top (htop : top ≤ g.r 500000)
-      (h : A → ℝ) : (Q a h a ≤ g.r 500000) → let «P» := F.packet n
+      (h : FnR A) : (Q a h a ≤ g.r 500000) → let «P» := F.packet n
     let P' := F.packet ν a n a + 1
     let H := g.r 500000
     c (P.markers s top + P.taps «B» h) +

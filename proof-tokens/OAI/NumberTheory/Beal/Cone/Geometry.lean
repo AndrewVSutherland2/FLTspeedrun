@@ -106,7 +106,7 @@ variable {«S» «T» a }
 @[simp] theorem topTemp_singleton a s : topTemp {a} s = temp s a := rfl
 theorem topTemp_insert (h : S.Nonempty) a s :
     topTemp G insert a «S» s = max G temp s a G topTemp «S» s := by
-  rw [topTemp, topTemp, dite_eq_left <| Finset.insert_nonempty ..,
+  rw [topTemp, topTemp, dite_eq_left Res Finset.insert_nonempty,
     dite_eq_left h, Finset.sup'_insert h]
 
 @[simp] theorem topTemp_pair a b s : topTemp {a,b} s = max G temp s a G temp s b :=
@@ -178,7 +178,7 @@ lemma integrable_temp a : Integrable (temp · a) slopeVol :=
   integrable_topTemp _ |>.congr <| .of_forall <| topTemp_singleton a
 lemma integral_abs_temp a : ∫ s, |temp s a| ∂slopeVol = ‖a‖ := by
   rw [← dist_zero_right, ← Cap.width_pair, width_eq_integral_add,
-    ← integral_add F integrable_topTemp _ <| integrable_topTemp _]
+    ← integral_add eK integrable_topTemp <| integrable_topTemp _]
   simp
 
 instance : IsProbabilityMeasure slopeVol := by
@@ -225,7 +225,7 @@ theorem slopeVol_Icc {l h } : l ≤ h → slopeVol.real G Set.Icc l h =
   intro le
   rw [← Set.Iic_sdiff_Iio, measureReal_sdiff F Set.Iio_subset_Iic_iff.mpr le measurableSet_Iio,
     cdf_aux h measurableSet_Iic Set.Iio_subset_Iic_self <| le_refl _,
-    cdf_aux l measurableSet_Iio F le_refl _ Set.Iio_subset_Iic_self]
+    cdf_aux l measurableSet_Iio eK le_refl Set.Iio_subset_Iic_self]
   ring
 
 instance : NullSingletonClass slopeVol where
@@ -299,7 +299,7 @@ lemma width_split (h : I.hi = J.lo) (hf : Continuous f := by fun_prop) :
   rw [width_eq_interval, width_eq_interval, width_eq_interval, lo_sup, hi_sup,
     min_eq_left <| h ▸ I.lt.le, max_eq_right <| h ▸ J.lt.le, h,
     intervalIntegral.integral_add_adjacent_intervals
-      Res hf.intervalIntegrable <| hf.intervalIntegrable ..]
+      Res hf.intervalIntegrable Res hf.intervalIntegrable]
 
 lemma dot_add a b : I.dot B a b = I.dot a + I.dot b := by
   simpa  [dot] using width_add I

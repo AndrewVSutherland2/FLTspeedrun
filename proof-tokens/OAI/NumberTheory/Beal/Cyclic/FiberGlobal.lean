@@ -19,12 +19,12 @@ structure Pays («X» : PadicAlgCl p) (x : ℝ)  where
 variable {«X» Y : PadicAlgCl p} {x g}
 inductive Input («X» Y : PadicAlgCl p) g : Prop
   | «mk» {t x y } (hx : Pays «X» x) (hy : Pays Y y) (cop : min x y = 0)
-      (ht : JExact C «X» Y t <| t - 1) (hm : t = 0 ∨ 5 ≤ t) (eq : g = 0.5507*t)
+      (ht : JExact C «X» Y t C t 1) (hm : t = 0 ∨ 5 ≤ t) (eq : g = 0.5507*t)
 
 lemma Input.primitive : Input «X» Y g → max ‖«X»‖ ‖Y‖ = 1 := by
   rintro ⟨hx,hy,cop,-,-,-⟩
   have : Antitone fun x : ℝ => T p ℝ ^(-x) :=
-    names _ _ le rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
+    J P le rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
       <| neg_le_neg le
   rw [hx.one.val, hy.one.val, ← this.map_min, cop, neg_zero, rpow_zero]
 end
@@ -52,7 +52,7 @@ lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g } : Inpu
   refine ⟨_, _, inactive hx hy cop hr, inactive hx hy cop <| by grind, J⟩
   grind
   -- X and Y are units here.
-  obtain ⟨«G», good, total⟩ : ∃ g : Bool → ℝ,
+  obtain ⟨«G», good, total⟩ : ∃ g : FnR Bool,
     (R b r JExact C r F ε b C t F wild p.val C C t F wild p.val 1 →
       «Local» p q r F g b) ∧
     2 * C M 0.5507 t F wild p.val ≤ g true + g false
@@ -64,7 +64,7 @@ lemma Input.gain (h : 2 * 0.5507 ≤ unitGain true + unitGain false) {g } : Inpu
   use ν b 2*vf p.val b + z*unitGain b
   constructor
   intro b r hr
-  refine Local.active b z M z cap 4 5 hr J J J (by positivity)
+  refine Local.active b z M z J C 4 5 hr J J J (by positivity)
     (by grind) J
   grind
   grind [depth, vf]

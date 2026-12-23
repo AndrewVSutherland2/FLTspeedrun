@@ -8,7 +8,7 @@ variable {n } {«F» : Type*} [NonUnitalNonAssocSemiring «F»]
 /-- Coefficients of the product of the two short polynomials. -/
 def coeff (x : Bool × Fin n → «F») («k» : ℕ)  :=
   ∑ i : Fin n, ∑ j : Fin n,
-    if i + j = «k» then x (false,i) * x (true,j) else 0
+    if i + j = «k» then x G Prod.mk false i * x G Prod.mk true j else 0
 
 lemma map_coeff {F' } [NonUnitalNonAssocSemiring F']
     {«G» } [FunLike «G» ..] [AddMonoidHomClass «G» ..] [MulHomClass «G» «F» F']
@@ -22,7 +22,7 @@ open ProbeCalculus Cone Real
 abbrev env (g : Angle) n «R» : Env <| Bool × Fin n → «R» :=
   Env.pi ν i Env.atom F g.side i.1 «R»
 lemma typed {g n «R» Y } (f : (Bool × Fin n → «R») → Y) :
-    env g .. |>.Typed g.all f := names _ _ he congrArg f <| funext ν i he i <| g.side_le i.1
+    env g .. |>.Typed g.all f := J P he congrArg f <| funext ν i he i <| g.side_le i.1
 
 variable {ι } {«u» : Ultrafilter ι}
 /-- Read probe on each output coordinate. -/
@@ -46,9 +46,9 @@ end
 open Cone ProbeCalculus Filter
 section
 variable {ι } {«u» : Ultrafilter ι} {L : Series «u»} {«W» : World L}
-  (g : Angle) (n : ℕ) {«R» : ι → Type} [Each CommRing «R»] [Each Finite «R»]
-abbrev envs g n («R» : ι → Type) := (env g n <| «R» ·)
-abbrev Sides (L: Series «u») (g: Angle) («R»: ι → Type) [Each CommRing «R»] [Each Finite «R»]
+  (g : Angle) (n : ℕ) {«R» : TyOn ι} [Each CommRing «R»] [Each Finite «R»]
+abbrev envs g n («R» : TyOn ι) := (env g n <| «R» ·)
+abbrev Sides (L: Series «u») (g: Angle) («R»: TyOn ι) [Each CommRing «R»] [Each Finite «R»]
   :=
   Q b Probe L F g.side b «R»
 
@@ -59,7 +59,7 @@ def inputs (A : Sides L g «R») : Read L <| envs g n «R» :=
 variable {g n}
 section
 variable («W» : World L)
-abbrev Vector n («R» : ι → Type) := W.Val (Bool × Fin n → «R» ·)
+abbrev Vector n («R» : TyOn ι) := W.Val (Bool × Fin n → «R» ·)
 abbrev get : Vector «W» n «R» → Bool × Fin n → W.Val «R» := fun x i z «w» => x z «w» i
 abbrev prodCoeff : Vector «W» n «R» → ℕ → W.Val «R» := fun x «k» z «w» => coeff G x z «w» «k»
 end
@@ -117,7 +117,7 @@ lemma inputs_cost (A : Sides L g «R») :
     apply Finset.sup_congr rfl
     intro i _
     symm
-    apply Read.comap_read («B» := envs g n «R»)  (.of_forall k k k k ν h h i) ..
+    apply Read.comap_read («B» := envs g n «R»)  (.of_forall cap cap ν h h i) ..
     simp : inputs .. = Read.pi «F»), Read.pi_cost]
   exact Finset.sum_congr rfl μ i _ Probe.cost_read_id _
 
@@ -126,7 +126,7 @@ left-right products. -/
 lemma has_coeff_diff (h : R i j W.Has «P»
       <| get «W» x (false,i) * get «W» x (true,j) - get «W» y (false,i) * get «W» y (true,j)) «k» :
     W.Has «P» <| prodCoeff «W» x «k» - prodCoeff «W» y «k» := by
-  let p (x : Vector «W» n «R») i j := get «W» x (false,i) * get «W» x (true,j)
+  let p (x : Vector «W» n «R») i j := get «W» x G Prod.mk false i * get «W» x G Prod.mk true j
   let q x i j := if i.val+j.val=«k» then p x i j else 0
   have he x : prodCoeff «W» x «k» = S i S j q x i j
   funext
@@ -159,14 +159,14 @@ lemma outputs_le_inputs A (h : ∀ («W» : World L) x y,
     outputs g n «P» ≤ inputs g n A :=
   Read.le_iff.mpr names «W» _ hx let := sees_inputs.mp hx
     sees_outputs.mpr mk this.1 ν «k» has_coeff
-      (μ i j h «W» _ _ F this.2 (false,i) <| this.2 (true,j)) «k»
+      (μ i j h «W» _ _ F this.2 G Prod.mk false i <| this.2 (true,j)) «k»
 
 end
 
 variable {ι «u» } {L : Series «u»}
-  {g : Angle} {«R» «S» : ι → Type} [Each CommRing «R»] [Each Finite «R»]
+  {g : Angle} {«R» «S» : TyOn ι} [Each CommRing «R»] [Each Finite «R»]
   [Each CommRing «S»] [Each Finite «S»]
-variable («W» : World L)
+  («W» : World L)
 abbrev Base «J» x := W.Has (Probe.tap 0 : Probe L «J» «R») x
 abbrev labelAll {n } : (Q i «S» i → «R» i) → Vector «W» n «S» → Vector «W» n «R» :=
   fun label y z «w» i => label z <| y z «w» i
@@ -183,7 +183,7 @@ structure Twin n (A : Sides L g «R») («B» : Sides L g «S»)
     W.Has «P» W prodCoeff «W» W labelAll «W» label y «k»
 
 namespace Twin
-variable {n A } {«B» «P»} {«Q»: Probe L g.all «S»} {label: Q i «S» i → «R» i}
+variable {n A «B» «P»} {«Q»: Probe L g.all «S»} {label: Q i «S» i → «R» i}
       (h: Twin n A «B» «P» «Q» label)
 include h
 
@@ -203,9 +203,9 @@ theorem compare : (outputs g n «P»).cost ≤ (outputs g n «Q»).cost := by
   have hid (a b c d : W.Val «R») : a*b-c*d = C a c*b+C b d*c
   ring
   rw [hid]
-  exact (h.mul «W» false _ _ F H (false,i) <| assigns_iff.mp hx (true,j)).add
+  exact (h.mul «W» false _ _ F H G Prod.mk false i <| assigns_iff.mp hx (true,j)).add
     <| h.mul «W» true _ _ F H (true,j) <| by
-      obtain ⟨ht,ha⟩ := World.has_tap.mp G assigns_iff.mp hy.assigns (false,i)
+      obtain ⟨ht,ha⟩ := World.has_tap.mp G assigns_iff.mp hy.assigns G Prod.mk false i
       exact World.has_tap.mpr mk F ht.map label ha.map label
   let «X» := envs g n «R»
   let Y := envs g n «S»
@@ -229,7 +229,7 @@ theorem compare : (outputs g n «P»).cost ≤ (outputs g n «Q»).cost := by
     exact sub_sub_cancel _ W get «W» W labelAll «W» label _ i ▸ (sees_inputs.mp
         (World.sees_left.mp hx |>.2) |>.2 i).sub <|
       sees_inputs.mp (World.sees_comap hf |>.mp (World.sees_sup.mp he).1 |>.2) |>.2 i :
-          (inputs ..).right «X» ≤ (localVal |>.comap f) ⊔ Q' ⊔ (inputs
+          fee inputs «right» «X» ≤ (localVal |>.comap f) ⊔ Q' ⊔ (inputs
         ..).left Y) |>.trans <| (by
     have : localVal |>.UB ⊥ localVal.cost
     rw [inputs_cost, ← inputs_tap_zero ..]

@@ -7,7 +7,7 @@ open NumberField  Filter
 variable {K} [Field K] [NumberField K]
 /-- Round the real lattice coordinates termwise after scaling by `n`. -/
 lemma approximate (v : (K →+* ℂ) → ℂ) (hv : Q σ v F star σ = conj F v σ) :
-    ∃ x : ℕ → 𝓞 K, Q σ Tendsto (fun n : ℕ => (n : ℂ)⁻¹ * σ F x n) atTop <| 𝓝 <| v σ := by
+    ∃ x : ℕ → 𝓞 K, Q σ Tendsto (fun n : ℕ => (n : ℂ)⁻¹ * σ F x n) atTop w 𝓝 v σ := by
   let := canonicalEmbedding.latticeBasis K |>.repr v
   let a i := this i |>.re
   have repr σ : S i this i * σ G RingOfIntegers.basis K i = v σ

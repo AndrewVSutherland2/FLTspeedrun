@@ -234,6 +234,40 @@ def replay (p : Program) (g : Graph) (src : Name) : CoreM (Array Nat × Graph) :
 
 end Astra
 
+/-- After learning, shorten `fun x₁ … xₙ => f x₁ … xₙ` to `f`.
+Children come first. Look through their replacements to see shorter bodies.
+Try a whole telescope even if contracting its inner part alone did not pay. -/
+def finishBinders (g : Graph) (skip : Std.HashSet Nat) : Graph := Id.run do
+  let mut g := g
+  for e in [1:g.key.size] do
+    let k := g.key[e]!
+    if kind k != 4 || g.rc[e]! == 0 || g.rep[e]! != 0 || g.delicate[e]! || skip.contains e then
+      continue
+    let mut n := 1
+    let mut b := g.view (snd k)
+    while kind b == 4 && n < 20 do
+      b := g.view (snd b)
+      n := n + 1
+    let mut f := 0
+    for i in [0:n] do
+      if kind b != 3 || g.key[snd b]! != pack 0 i 0 then
+        f := 0
+        break
+      f := fst b
+      b := g.view f
+    if f == 0 then continue
+    let mut s := f
+    if g.range[f]! != 0 then
+      if (List.range n).any (g.expr[f]!.hasLooseBVar ·) then continue
+      let (ids, g1) := g.load #[g.expr[f]!.lowerLooseBVars n n]
+      g := g1
+      s := ids[0]!
+    let before := g.cost
+    g := g.replace e s
+    if g.cost ≥ before then g := g.replace e 0
+  return g
+
+
 def runSearchPlan (src dest : Name) (passes : List (List Pass)) : MetaM Unit := do
   let (p, g) ← readProgram src
   let env ← getEnv
@@ -268,7 +302,13 @@ def runSearchPlan (src dest : Name) (passes : List (List Pass)) : MetaM Unit := 
     g := h
     sizes := sizes.push (g.cost + p.base)
   let (rs, finalGraph) ← Astra.replay { p with roots } g src
-  writeProgram { p with roots := rs } finalGraph src dest
+  -- Apply these only after replay so the numbered sites stay valid.
+  let keep := nodesOf finalGraph (fixedRoots p rs)
+  let frozen := outlines p finalGraph rs
+  let s ← round (← IO.mkRef {}) rs 3 9 { g := finalGraph, frozen } (some keep)
+  let (rs, compact) := s.g.rebuild rs
+  let done := finishBinders compact (outlines p compact rs)
+  writeProgram { p with roots := rs } done src dest
   logInfo m!"{p.names.size} declarations, bytes {sizes}"
 
 open Lean.Elab.Command in

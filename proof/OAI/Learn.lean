@@ -657,18 +657,27 @@ structure State where
   /-- Pairs that were not worth it, with the number of places and what they would save. -/
   failed : Std.HashMap Nat (Nat × Int) := {}
 
-/-- All pairs of a head and a head in one of its arguments with at least `least` places. -/
-def pairs (g : Graph) (roots : Array Nat) (least : Nat) : Array (Nat × Array Nat) := Id.run do
+/-- All pairs of a head and a head in one of its arguments with at least `least` places.
+In the final search we also consider partial applications, keeping only the calls that
+can free their immediate prefix. The mask `fixed` then protects types and definitions. -/
+def pairs (g : Graph) (roots : Array Nat) (least : Nat) (fixed : Option (Array Bool)) :
+    Array (Nat × Array Nat) := Id.run do
   let size := g.key.size
   let mut inArg := Array.replicate size false
-  for e in roots do inArg := inArg.set! e true
-  for e in [1:size] do
-    if g.rc[e]! != 0 && g.rep[e]! == 0 then
+  if let some keep := fixed then
+    for e in [1:size] do
       let k := g.key[e]!
-      match kind k with
-      | 3 | 7 => inArg := inArg.set! (snd k) true
-      | 4 | 5 | 6 | 9 => inArg := (inArg.set! (fst k) true).set! (snd k) true
-      | _ => pure ()
+      if kind k == 3 && g.rc[fst k]! == 1 && !keep[e]! && !g.delicate[e]! then
+        inArg := inArg.set! e true
+  else
+    for e in roots do inArg := inArg.set! e true
+    for e in [1:size] do
+      if g.rc[e]! != 0 && g.rep[e]! == 0 then
+        let k := g.key[e]!
+        match kind k with
+        | 3 | 7 => inArg := inArg.set! (snd k) true
+        | 4 | 5 | 6 | 9 => inArg := (inArg.set! (fst k) true).set! (snd k) true
+        | _ => pure ()
   let mut places : Array Nat := #[]
   let mut codes : Array Nat := #[]
   let mut count : Std.HashMap Nat Nat := {}
@@ -677,6 +686,7 @@ def pairs (g : Graph) (roots : Array Nat) (least : Nat) : Array (Nat × Array Na
       let (h, as) := g.spine e
       if g.isHead h then
         let n := as.length
+        if fixed.isSome && (n < 2 || n > 8) then continue
         let mut i := 0
         let mut later := as
         for a in as do
@@ -709,9 +719,10 @@ def pairs (g : Graph) (roots : Array Nat) (least : Nat) : Array (Nat × Array Na
   return groups.toArray
 
 /-- One round of the search. An abbreviation must save at least `profit` bytes. -/
-def round (types : Types) (roots : Array Nat) (least profit : Nat) (s : State) : MetaM State := do
+def round (types : Types) (roots : Array Nat) (least profit : Nat) (s : State)
+    (fixed : Option (Array Bool) := none) : MetaM State := do
   let mut { g, frozen, failed } := s
-  let ps := (pairs g roots least).qsort fun a b =>
+  let ps := (pairs g roots least fixed).qsort fun a b =>
     a.2.size > b.2.size || a.2.size == b.2.size && a.1 < b.1
   let mut good : Array (Int × Nat × Nat × Array Nat × Array (Array Nat)) := #[]
   for (code, places) in ps do

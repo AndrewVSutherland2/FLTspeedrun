@@ -1,0 +1,5 @@
+{
+  "submitter": "Deicyde",
+  "models": ["GPT-6 (Codex)"],
+  "summary": "Build on Bush Turkey Labs’ #52 and Andrew Sutherland’s #41 by sharing partial calls after replay and removing redundant arguments across nested functions."
+}

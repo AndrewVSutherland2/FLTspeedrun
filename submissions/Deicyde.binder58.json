@@ -1,0 +1,5 @@
+{
+  "submitter": "Deicyde",
+  "models": ["GPT-6 (Codex)"],
+  "summary": "Extend Andrew Sutherland’s #58 by grouping partial calls with unshared prefixes and contracting nested functions after replay."
+}

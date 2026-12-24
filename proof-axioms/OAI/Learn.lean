@@ -23,6 +23,7 @@ references to it, so the price of a change in the whole proof is known exactly. 
 * `shareAll`: local names for terms that recur under different numbers of binders.
 * `align`: unused local names around a term, which make it equal to a copy further inside.
 * `mergeLemmas`: one proof for each lemma that is written out.
+* `finishBinders`: eta contraction across whole argument lists after replay.
 
 The results are ordinary declarations, so every kernel can check them.
 -/
@@ -39,7 +40,7 @@ unsafe def addrImpl (e : Expr) : Nat := (ptrAddrUnsafe e).toNat
 /-! ### Recorded decisions
 
 Most of the time goes into attempts that do not pay. A search therefore writes down what it did,
-and the build does only that. `OAI.Found` has one string for each pass of this kind, with six
+and the build replays the expensive searches. `OAI.Found` has one string per such pass, with six
 bits in a letter. A term is given by the last bits of a hash. A wrong record gives a longer
 proof, never a wrong one. -/
 
@@ -855,19 +856,26 @@ structure Places where
     count := p.count.insert c (p.count.getD c 0 + 1) }
 
 /-- All pairs of a head and a head in one of its arguments with at least `least` places, and the
-other patterns of a `Link`. If the keys are known, only those. -/
-def pairs (g : Graph) (roots : Array Nat) (least : Nat) (known : Option (Std.HashSet Nat)) :
-    Array (Nat × Array Nat) := Id.run do
+other patterns of a `Link`. If the keys are known, only those. With `fixed`, look for
+partial applications that can free their immediate prefix, outside statements and definitions. -/
+def pairs (g : Graph) (roots : Array Nat) (least : Nat) (known : Option (Std.HashSet Nat))
+    (fixed : Option (Array Bool)) : Array (Nat × Array Nat) := Id.run do
   let size := g.key.size
   let mut inArg := Array.replicate size false
-  for e in roots do inArg := inArg.set! e true
-  for e in [1:size] do
-    if g.rc[e]! != 0 && g.rep[e]! == 0 then
+  if let some keep := fixed then
+    for e in [1:size] do
       let k := g.key[e]!
-      match kind k with
-      | 3 | 7 => inArg := inArg.set! (snd k) true
-      | 4 | 5 | 6 | 9 => inArg := (inArg.set! (fst k) true).set! (snd k) true
-      | _ => pure ()
+      if kind k == 3 && g.rc[fst k]! == 1 && !keep[e]! && !g.delicate[e]! then
+        inArg := inArg.set! e true
+  else
+    for e in roots do inArg := inArg.set! e true
+    for e in [1:size] do
+      if g.rc[e]! != 0 && g.rep[e]! == 0 then
+        let k := g.key[e]!
+        match kind k with
+        | 3 | 7 => inArg := inArg.set! (snd k) true
+        | 4 | 5 | 6 | 9 => inArg := (inArg.set! (fst k) true).set! (snd k) true
+        | _ => pure ()
   let mut p : Places := {}
   for e in [1:size] do
     if !inArg[e]! || g.rc[e]! == 0 || g.range[e]! == 0 then continue
@@ -878,8 +886,9 @@ def pairs (g : Graph) (roots : Array Nat) (least : Nat) (known : Option (Std.Has
     let { head, form, args } := g.spine e
     let n := args.length
     unless g.isHead head && n < 60 do continue
+    if fixed.isSome && (n < 2 || n > 8) then continue
     let h := mixHash (mixHash form (g.codeOf head)) (hash n)
-    if form != 0 then p := p.add (mixHash h 5) e 0 61
+    if form != 0 || fixed.isSome then p := p.add (mixHash h 5) e 0 61
     let mut i := 0
     let mut later := args
     for a in args do
@@ -907,9 +916,10 @@ def pairs (g : Graph) (roots : Array Nat) (least : Nat) (known : Option (Std.Has
 /-- One round of the search. An abbreviation must save at least `profit` bytes. If the keys of the
 good ones are known, no others are tried. Returns the keys of those that were used. -/
 def round (types : Types) (roots : Array Nat) (least profit : Nat)
-    (known : Option (Std.HashSet Nat)) (s : State) : MetaM (State × Array Nat) := do
+    (known : Option (Std.HashSet Nat)) (s : State) (fixed : Option (Array Bool) := none) :
+    MetaM (State × Array Nat) := do
   let mut { g, frozen, failed } := s
-  let ps := (pairs g roots least known).qsort fun a b =>
+  let ps := (pairs g roots least known fixed).qsort fun a b =>
     a.2.size > b.2.size || a.2.size == b.2.size && a.1 < b.1
   let mut good : Array (Int × Nat × Nat × Nat × Array Nat × Array (Array Nat)) := #[]
   for (code, places) in ps do
@@ -2522,6 +2532,40 @@ def align (g : Graph) (fixed : Array Nat) : Graph := Id.run do
   g := g.dec #[type, value]
   return g
 
+/-- After learning, shorten `fun x₁ … xₙ => f x₁ … xₙ` to `f`.
+Children come first. Look through their replacements to see shorter bodies.
+Try a whole telescope even if contracting its inner part alone did not pay. -/
+def finishBinders (g : Graph) (skip : Std.HashSet Nat) : Graph := Id.run do
+  let mut g := g
+  for e in [1:g.key.size] do
+    let k := g.key[e]!
+    if kind k != 4 || g.rc[e]! == 0 || g.rep[e]! != 0 || g.delicate[e]! || skip.contains e then
+      continue
+    let mut n := 1
+    let mut b := g.view (snd k)
+    while kind b == 4 && n < 20 do
+      b := g.view (snd b)
+      n := n + 1
+    let mut f := 0
+    for i in [0:n] do
+      if kind b != 3 || g.key[snd b]! != pack 0 i 0 then
+        f := 0
+        break
+      f := fst b
+      b := g.view f
+    if f == 0 then continue
+    let mut s := f
+    if g.range[f]! != 0 then
+      if g.size[f]! > 500 && isLarge g f 300 then continue
+      if (List.range n).any (g.expr[f]!.hasLooseBVar ·) then continue
+      let (ids, g1) := g.load #[g.expr[f]!.lowerLooseBVars n n]
+      g := g1
+      s := ids[0]!
+    let before := g.cost
+    g := g.replace e s
+    if g.cost ≥ before then g := g.replace e 0
+  return g
+
 /-! ### Writing the result -/
 
 /-- The nodes that give the type of an inductive type or a constructor its form: the
@@ -2571,7 +2615,7 @@ def keptTerms (p : Program) (g : Graph) (roots : Array Nat) (src : Name) :
   return kept
 
 /-- Add the declarations with the terms of the graph, under new names. -/
-def writeProgram (p : Program) (g : Graph) (src dest : Name) : CoreM Unit := do
+def writeProgram (p : Program) (g : Graph) (src dest : Name) : CoreM Nat := do
   let mut rename : Std.HashMap Name Name := {}
   for n in p.names do
     let c := p.store[n]!
@@ -2620,6 +2664,7 @@ def writeProgram (p : Program) (g : Graph) (src dest : Name) : CoreM Unit := do
       addDecl <| .inductDecl levelParams a.numParams [{ name, type, ctors := ctors.reverse }] false
       at_ := at_ + 1 + a.ctors.length
     | _ => pure ()
+  return g.cost + p.base
 
 /-- The nodes that keep their form in the types of inductive types and constructors, and the
 closed terms that are such types. -/
@@ -2655,11 +2700,12 @@ def fixedRoots (p : Program) (roots : Array Nat) : Array Nat := Id.run do
 
 inductive Pass
   | merge | binders | calls | abbreviations | functions | projections | names | align | lemmas
+  | prefixes
 
 /-- State the proof `src` and everything that it needs again under the name `dest`, with the
 shorter terms that the passes find. The passes of one group do not look at each other's
 results, and after each group equal terms become one node again. With the records of an earlier
-search in `known`, there is no search. Returns the records. -/
+search in `known`, only the final prefix search runs from scratch. Returns the records. -/
 def learnProof (src dest : Name) (passes : List (List Pass)) (known : Option (Array String)) :
     MetaM (Array String) := do
   let (p, g) ← readProgram src
@@ -2697,6 +2743,11 @@ def learnProof (src dest : Name) (passes : List (List Pass)) (known : Option (Ar
             s := s'
             found := found.push (writeKeys won)
         g := s.g
+      | .prefixes =>
+        -- This last search is independent of the recorded decisions.
+        let keep := nodesOf g (fixedRoots p roots)
+        let (s, _) ← round (← IO.mkRef {}) roots 6 18 none { g, frozen := skip } (some keep)
+        g := s.g
       | .functions => g := reuse g roots (fixedRoots p roots) skip
       | .projections => g := project g p.store env (fixedRoots p roots)
       | .names =>
@@ -2710,14 +2761,17 @@ def learnProof (src dest : Name) (passes : List (List Pass)) (known : Option (Ar
     g := h
     sizes := sizes.push (g.cost + p.base)
     if sizes.size == 3 then p := { p with kept := keptTerms p g roots src }
-  writeProgram { p with roots } g src dest
-  logInfo m!"{p.names.size} declarations, bytes {sizes}"
+  -- The recorded choices are complete. Use the rebuild in writeProgram to
+  -- apply the final contractions without a separate copy of the graph.
+  g := finishBinders g (outlines p g roots)
+  let bytes ← writeProgram { p with roots } g src dest
+  logInfo m!"{p.names.size} declarations, bytes {sizes.push bytes}"
   return found
 
 /-- The passes in their order. After each group, equal terms become one node again. -/
 def passList : List (List Pass) := [[.merge, .binders], [.calls], [.abbreviations],
   [.calls, .functions, .projections], [.names], [.abbreviations], [.calls], [.names], [.align],
-  [.calls, .functions, .projections], [.align], [.lemmas]]
+  [.calls, .functions, .projections], [.align], [.lemmas], [.prefixes]]
 
 open Lean.Elab.Command in
 /-- State a finished proof again with shorter terms. With `searching` at the end, the command looks

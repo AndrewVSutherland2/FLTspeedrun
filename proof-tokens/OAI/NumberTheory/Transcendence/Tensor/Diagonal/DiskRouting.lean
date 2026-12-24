@@ -31,32 +31,32 @@ variable {«G»}
 set_option maxHeartbeats 400000 in
 theorem _root_.Map.Preconn.exists_routing [Finite
     «V»] (conn : G.Preconn)
-    (p : Dart «V» → Prop) (fixed : Q d p d → G.flip d = d) :
-    E l l.Nodup ∧ (Q d d ∈ l ↔ p d) ∧ Nonempty F G.Routing l := by
+    («p» : Dart «V» → Prop) (fixed : J Q d «p» G.flip d = d) :
+    E l l.Nodup ∧ (Q d d ∈ l ↔ «p» d) ∧ Nonempty F G.Routing l := by
   classical
   have sums {«M» : Type} [AddMonoid «M»] (l : List (Dart «V»)) (f : Dart «V» → «M») :
-    (l.map ν a if p a then f a else 0).sum =
-      (l.filter (p ·)|>.map f).sum
+    (l.map ν a if «p» a then f a else 0).sum =
+      (l.filter («p» ·)|>.map f).sum
   induction l
   rfl
   grind
   have auxLemma (l : List (Dart «V»)) f :
-    List.mapArea (l.map ν a if p a then f a else 0) =
-      List.mapArea F V l.filter (p ·) map f
+    List.mapArea (l.map ν a if «p» a then f a else 0) =
+      List.mapArea F V l.filter («p» ·) map f
   induction l
   rfl
   rename_i a _ ih
-  by_cases h : p a <;> simp [h,Map.area_cons,ih,sums]
+  by_cases h : «p» a <;> simp [h,Map.area_cons,ih,sums]
   let := Fintype.ofFinite «V»
   rcases isEmpty_or_nonempty «V»
   exact ⟨[], by simp, isEmptyElim,
-    0, by simp, k k mk isEmptyElim isEmptyElim,
+    0, by simp, cap mk isEmptyElim isEmptyElim,
       by simp [Map.totalArea_eq]⟩
   let a : Dart «V» := (Classical.arbitrary «V»,0)
   let legal (σ : Equiv.Perm _) := Q d σ d = Map.Euler.rot d ∨ σ d = Map.Euler.rot F G.flip d
   let orbit (σ : Equiv.Perm _) := Finset.univ.filter <| σ.SameCycle a
   let receipt σ hσ hmax := Finset.univ.filter legal |>.exists_max_image
-    (orbit · |>.card) mk Map.Euler.rot (by simp [legal])
+    J V orbit card mk Map.Euler.rot (by simp [legal])
   replace hσ := Finset.mem_filter.mp hσ |>.2
   have choice d : σ d = Map.Euler.rot d ∧ σ F G.flip d = Map.Euler.rot F G.flip d ∨
       σ d = Map.Euler.rot F G.flip d ∧ σ F G.flip d = Map.Euler.rot d
@@ -76,12 +76,12 @@ theorem _root_.Map.Preconn.exists_routing [Finite
   simpa
   rename_i n ih
   rw [pow_succ', Equiv.Perm.mul_apply]
-  by_cases h : (σ ^ n) F σ d = d
+  by_cases h : J G σ n F σ d = d
   rwa [h]
   simpa [τ, Equiv.swap_apply_of_ne_of_ne h (ν e he <| e ▸ by simpa  :  _ ≠ G.flip d)] using
     ih.apply_right
   have inc x hx := wide a Res .refl |>.symm.trans G wide x hx
-  apply (hmax τ F Finset.mem_filter.mpr mk F Finset.mem_univ _ by
+  apply (hmax τ F Finset.mem_filter.mpr mk eK Finset.mem_univ by
     intro x
     simp only [τ,Equiv.Perm.mul_apply,Equiv.swap_apply_def]
     have := choice x
@@ -104,22 +104,22 @@ theorem _root_.Map.Preconn.exists_routing [Finite
       (by tauto) (names «u» i hu vertex _ <| by tauto) d.2
   have : σ.IsCycleOn ↑ T Finset.univ w Finset Dart «V» :=
     ⟨σ.bijOn <| by simp, fun x _ y _ => full x |>.symm.trans <| full y⟩
-  let f (i : Fin F Fintype.card F Dart «V») := (σ ^ i.val) a
+  let f (i : Fin F Fintype.card F Dart «V») := J G σ i.val a
   let e := Equiv.ofBijective f <| Fintype.bijective_iff_surjective_and_card f |>.mpr
     ⟨by
     intro b
     let receipt m hm h := this.exists_pow_eq F Finset.mem_univ a <| Finset.mem_univ b
     exact .intro ⟨m,by simpa using hm⟩ h, by simp⟩
   have next_eq i : e u i = σ F e i
-  change (σ ^ (u i).val) a = σ F (σ ^ i.val) a
+  change (σ ^ (u i).val) a = σ F J G σ i.val a
   rw [← Equiv.Perm.mul_apply, ← pow_succ', this.pow_apply_eq_pow_apply F Finset.mem_univ a]
   simp [Nat.ModEq,Fin.add_def,Fin.val_one']
-  let l := List.ofFn e |>.filter (p ·)
+  let l := List.ofFn e |>.filter («p» ·)
   have hl : l.Nodup := List.nodup_ofFn.mpr e.injective |>.filter _
-  have mem d : d ∈ l ↔ p d
+  have mem d : d ∈ l ↔ «p» d
   simp only [l,List.mem_filter,decide_eq_true_eq,List.mem_ofFn, e.surjective d,true_and]
-  let «Z» d : (Dart «V» → ℚ) →ₗ[ℚ] ℚ := if p d then LinearMap.proj d else 0
-  have z d x : «Z» d x = if p d then x d else 0
+  let «Z» d : (Dart «V» → ℚ) →ₗ[ℚ] ℚ := if «p» d then LinearMap.proj d else 0
+  have z d x : «Z» d x = if «p» d then x d else 0
   unfold «Z»; split <;> rfl
   have sumZ x (hx : V l.map x sum = 0) : S i «Z» F e i x = 0
   simpa only [z,List.map_ofFn,List.sum_ofFn,Function.comp_apply] using
@@ -131,11 +131,11 @@ theorem _root_.Map.Preconn.exists_routing [Finite
   have delta x (hx ) d : c F σ d x - c d x = «Z» d x
   simpa  [next_eq] using arc x hx <| e.symm d
   let  :=
-    LinearMap.pi ν d if p d then LinearMap.proj d else c F Map.Euler.rot d - c d
-  have agree x d (hd : p d) : this x d = x d
+    LinearMap.pi ν d if «p» d then LinearMap.proj d else c F Map.Euler.rot d - c d
+  have agree x d (hd : «p» d) : this x d = x d
   simp [this,hd]
   have grad x (hx ) d : c F Map.Euler.rot d x - c d x = this x d
-  by_cases hd : p d
+  by_cases hd : «p» d
   have hσ := by simpa [fixed d hd] using hσ d
   simpa [hσ, z, hd, agree ..] using delta x hx d
   simp [this,hd]
@@ -149,7 +149,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite
   constructor
   intro v
   simp  [← grad x hx]
-  exact sub_eq_zero.mpr <| Equiv.sum_comp _ ν p c _ x
+  exact sub_eq_zero.mpr <| Equiv.sum_comp _ ν «p» c _ x
   intro d hd
   have := edge d hd x hx
   have := choice d
@@ -164,19 +164,19 @@ theorem _root_.Map.Preconn.exists_routing [Finite
   have := choice d
   simp only [g,← grad x hx,← grad y hy]
   grind only
-  rw [P Nat.eulerNet.totalFormula (c · x) F funext G grad x hx <| flow y hy,
+  rw [P Nat.eulerNet.totalFormula J F c x F funext G grad x hx <| flow y hy,
     Fintype.sum_prod_type]
   apply hl.sum_boundary_eq (μ d hd fixed d G mem d hd) neg |>.symm.trans
   rw [← sums, ← auxLemma, (by
-    funext ; rw [z,z]; split <;> rfl : (if p · then Function.mapPair .. else 0) = ν d («Z» d x, «Z»
+    funext ; rw [z,z]; split <;> rfl : (if «p» · then Function.mapPair .. else 0) = ν d («Z» d x,
+        «Z»
         d
       y)), List.map_ofFn, List.map_ofFn,
       List.sum_ofFn]
   apply Eq.trans _ (P Map.Euler.area_formula (ν i c _ x)
         G arc x hx <| sumZ y hy).symm
   congr with i
-
-  by_cases h : p F e i <;> simp [g,z,h,agree x,agree y]
+  by_cases h : «p» F e i <;> simp [g,z,h,agree x,agree y]
 
 theorem _root_.HasOpenLift.assemblyStep : HasOpenLift where
   order «G» h «S» fixed := by
@@ -192,11 +192,11 @@ theorem _root_.HasOpenLift.assemblyStep : HasOpenLift where
     simp
     exact hl.injective_get.extend_apply ..
     have hx := congrArg Res AddMonoidHom.fst hb
-    have hy := congrArg Res AddMonoidHom.snd hb
-    simp [map_list_sum] at hx hy
-    exact ⟨_, r.flow _ hx |>.pair <| r.flow _ hy,
+    have := congrArg Res AddMonoidHom.snd hb
+    simp [map_list_sum] at hx this
+    exact ⟨_, r.flow _ hx K pair r.flow _ this,
       List.map_congr_left μ d hd Prod.ext W r.agree _ d hd <| r.agree _ d hd,
-      P r.area_eq hx hy⟩
+      P r.area_eq hx this⟩
 
 /-! ## Contraction lemma
 
@@ -213,7 +213,7 @@ def _root_.Function.minorBalanced (l : I → List I) (x : I → I → ℚ)  := Q
 def _root_.Function.LowRank [Fintype I] l «k»   :=
   ∃ r: (I → I → ℚ) →ₗ[ℚ] Fin «k» → ℚ, Q x Q y Function.Skew x → Function.Skew y →
       Function.minorBalanced l x → Function.minorBalanced l y → r x = 0 →
-    S i List.mapArea (l i |>.map <| Function.mapPair F x i F y i) = 0
+    S i List.mapArea (l i K map Function.mapPair F x i F y i) = 0
 
 /-! ## Simple minor edge bound
 
@@ -256,21 +256,21 @@ def _root_.Finset.checks (s : Finset I) (l : I → List I) : (I → I → ℚ) �
 
 theorem _root_.SparseGenus.assemblyStep : SparseGenus where
   sparse := by
-    intro «V» _ «G» «k» hg I _ p hp s
+    intro «V» _ «G» «k» hg I _ «p» hp s
     classical
     let := Fintype.ofFinite I
     let mk l receipt nod mem low := (by
       let := Fintype.ofFinite «V»
       have flip := G.flip_flip
       obtain ⟨use,hu,hflip,he⟩ : ∃ use : Dart «V» → Prop,
-        (Q d use d → (p d.1, p (G.flip d).1) ∈ G.arcs p s) ∧
-        (Q d use d → use F G.flip d) ∧
-        Q i Q j fee i j ∈ G.arcs p s →
-          ∃! d, use d ∧ p d.1 = i ∧ p (G.flip d).1 = j
+        (J Q d use («p» d.1, «p» J mk G.flip d) ∈ G.arcs «p» s) ∧
+        (J Q d use use F G.flip d) ∧
+        Q i Q j fee i j ∈ G.arcs «p» s →
+          ∃! d, use d ∧ «p» d.1 = i ∧ «p» J mk G.flip d = j
       -- Choose one dart in the increasing direction of each edge, then include its reverse.
       let := Fintype.equivFin I
       choose f src tgt using names i j h (Map.mem_arcs .. |>.mp h).2.2.2
-      have rev i j (h : fee i j ∈ G.arcs p s) : fee j i ∈ G.arcs p s
+      have rev i j (h : fee i j ∈ G.arcs «p» s) : fee j i ∈ G.arcs «p» s
       obtain ⟨hi,hj,ne,_⟩ := Res Map.mem_arcs h
       exact Map.mem_arcs .. |>.mpr ⟨hj,hi,ne.symm,_,P tgt h,by simp [src]⟩
       refine ⟨ν d ∃ i j h, this i < this j ∧ (d = f i j h ∨ d = G.flip W f i j h), J, J, J⟩
@@ -280,12 +280,12 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
       rcases lt_or_gt_of_ne <| this.injective.ne (Map.mem_arcs .. |>.mp hij).2.2.1 with h|h
       refine .intro W f i j hij J J <;> grind
       refine .intro F G.flip W f j i F P rev hij J J <;> grind
-      let «W» i := {v // p v = i}
-      let H i  := G.induce (p · = i)
+      let «W» i := {v // «p» v = i}
+      let H i  := G.induce («p» · = i)
       let emb i : Dart F «W» i → Dart «V» := Subtype.val.onDart
-      let tgt i d := p (G.flip <| emb i d).1
-      have src i d : p (emb i d).1 = i := d.1.property
-      have arc i d (hd : use <| emb i d) : fee i G tgt i d ∈ G.arcs p s
+      let tgt i d := «p» (G.flip <| emb i d).1
+      have src i d : «p» (emb i d).1 = i := d.1.property
+      have arc i d (hd : use <| emb i d) : fee i G tgt i d ∈ G.arcs «p» s
       grind
       have fixed i d nd : V H i flip d = d :=
         P G.induce_flip_of_neg nd
@@ -309,8 +309,8 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
       let r i  := routing i |>.some
       let inpt i (x : I → I → ℚ) d := x i <| tgt i d
       let piece i  := r i |>.route.comp
-        (⟨mk F inpt i k k rfl, k k rfl⟩ : _ →ₗ[ℚ] Dart _ → ℚ)
-      let «mk» (d : Dart «V») : Dart w «W» p d.1 := fee G .«mk» _ rfl d.2
+        (⟨mk F inpt i cap rfl, cap rfl⟩ : _ →ₗ[ℚ] Dart _ → ℚ)
+      let «mk» (d : Dart «V») : Dart w «W» «p» d.1 := fee G .«mk» _ rfl d.2
       let  := LinearMap.pi ν d V LinearMap.proj F «mk» d comp <| piece _
       have restrict x i d : this x G emb i d = piece i x d
       obtain ⟨⟨⟩,q⟩ := d
@@ -320,16 +320,16 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
         simpa  [l] using hx i
       have flow x (sk : x.Skew) (hx : l.minorBalanced x) : G.Flow [] <| this x
       have localFlow i  := r i |>.flow _ <| bal _ hx _
-      have value d hd : this x d = x _ F p (G.flip d).1 :=
+      have value d hd : this x d = x _ F «p» J mk G.flip d :=
         P V r _ agree <| mem .. |>.mpr hd
-      have zer d hd (cut : p (G.flip d).1 ≠ p d.1) : this x d = 0 :=
+      have zer d hd (cut : «p» J mk G.flip d ≠ «p» d.1) : this x d = 0 :=
         V localFlow _ zero _ G mt Res mem hd F P fixed cut
       constructor
       exact ν v localFlow _ |>.sum _
       intro d _
       by_cases hd : use d
       simpa  [value _ <| hflip d hd, value d hd] using sk ..
-      by_cases cut : p (G.flip d).1 ≠ p d.1
+      by_cases cut : «p» J mk G.flip d ≠ «p» d.1
       grind
       rw [← (by
         rw [P G.induce_flip_of_pos <| Classical.not_not.mp cut] : emb _ w V H _ flip «mk» d =
@@ -340,7 +340,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
       use test.comp this
       intro x y sx sy hx hy ker
       rw [← htest _ (flow x sx hx |>.pair <| flow y sy hy) ker, Map.totalArea_eq, ←
-          Fintype.sum_fiberwise p]
+          Fintype.sum_fiberwise «p»]
       congr with i
       calc
         _ = Function.totalArea G Function.mapPair G piece i x G piece i y := List.map_map ▸ X P V r
@@ -352,13 +352,13 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
           simp [restrict]
         _ = _ := Map.totalArea_eq _ :
     ∃ l : I → List I, (Q i l i |>.Nodup) ∧
-      (Q i Q j j ∈ l i ↔ fee i j ∈ G.arcs p s) ∧ l.LowRank «k»)
+      (Q i Q j j ∈ l i ↔ fee i j ∈ G.arcs «p» s) ∧ l.LowRank «k»)
     have off i (hi : i ∉ s) : l i = []
     simp [List.eq_nil_iff_forall_not_mem, mem, hi]
     refine le_trans J <| show S i V l i length ≤ 200*B s.card «k» from J
     apply le_of_eq
     calc
-      _ = S x if x ∈ G.arcs p s then 1 else 0 := by rw [sum_ite_mem]; simp
+      _ = S x if x ∈ G.arcs «p» s then 1 else 0 := by rw [sum_ite_mem]; simp
       _ = S i V l i length := by
         rw [Fintype.sum_prod_type]
         congr with i
@@ -392,9 +392,9 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
         grind
     unfold success at this
     linarith
-    have := sum_le_sum (s := s) μ i _ many i _ F nod i <| by simp_all
+    have := sum_le_sum (s := s) Local i many i _ F nod i <| by simp_all
     rw [← mul_sum, sum_add_distrib, ← mul_sum, sum_comm, sum_const] at this
-    have := sum_le_sum (s := univ) μ c _ sum_le_sum_of_subset s.subset_univ R (by
+    have := sum_le_sum (s := univ) Local c sum_le_sum_of_subset s.subset_univ R (by
         have auxLemma {x y } (l : List I) (h : x = 0 ∨ y = 0) :
           List.mapArea F l.map G Function.mapPair x y = 0
         induction l
@@ -416,7 +416,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
           by_cases success : c i = 0 ∧ c a = 1 ∧ c b = 2
           rw [ite_eq_left success]
           let «tail» : (Fin _ → ℚ) →ₗ[ℚ] Fin G c.minorSlots i l → ℚ :=
-            mk ⟨μ t «k» t k.succ, k k rfl⟩ k k rfl
+            mk ⟨μ t «k» t k.succ, cap rfl⟩ cap rfl
           let  := LinearMap.pi ν j if j = a then V LinearMap.proj 0 prod 0 else if j =
               b then (0 : _ →ₗ[ℚ] ℚ).prod (LinearMap.proj 0)
               else LinearMap.proj j |>.comp <| r.comp «tail»
@@ -486,8 +486,8 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
         exact .inl F funext ν j by simp [«X»,«w», this, P V hr j green g]
         simp_rw [ar] at this
         funext i j
-        simp [sum_eq_zero_iff_of_nonneg k k sum_nonneg k k sq_nonneg _, sum_eq_zero_iff_of_nonneg k
-            k
+        simp [sum_eq_zero_iff_of_nonneg cap sum_nonneg cap sq_nonneg _,
+            sum_eq_zero_iff_of_nonneg cap
             sq_nonneg _] at this
         tauto : S i Function.minorSlots c i F l i ≤ s.card + s.card + «k»)
     rw [sum_const, card_univ] at this

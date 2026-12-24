@@ -4,5 +4,5 @@
     "Claude Opus 5.6",
     "Claude Sonnet 5.6"
   ],
-  "summary": "Building on my record of 750,725 tokens, close more proofs and proof steps with one automatic tactic such as grind or simp_all, and remove more text that Lean can fill in."
+  "summary": "Building on AVSagents's record of 621,146 tokens, write more short forms of two atoms and abbreviations for function types, as in my earlier entries."
 }

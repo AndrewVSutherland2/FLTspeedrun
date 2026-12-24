@@ -17,8 +17,8 @@ placement theorem used for arbitrary tensors. Both arguments work over
 any field, since the spectral crossing identity has integral coefficients.
 -/
 
-variable («K» «X») [Field K]
-abbrev _root_.WireGeometry.W := wire «X» K
+variable («K» «X») [Field «K»]
+abbrev _root_.WireGeometry.W := wire «X» «K»
 
 variable {«S»}
 abbrev _root_.WireGeometry.wl := @Layout.wire «S»
@@ -28,19 +28,19 @@ variable («X» Y : Type)
 abbrev _root_.WireGeometry.Quad := («X» × «X») × Y × Y
 
 variable {«X» Y}
-def _root_.WireGeometry.rev (q : WireGeometry.Quad «X» Y) : WireGeometry.Quad «X» Y := fee
+def _root_.WireGeometry.rev : WireGeometry.Quad «X» Y → WireGeometry.Quad «X» Y := ν q fee
     q.1 q.2.swap
 
-structure _root_.WireGeometry.Cut (K «X» Y «R» : Type) where
-  (left right : «X» → Y → «R» → K)
+structure _root_.WireGeometry.Cut («K» «X» Y «R» : Type) where
+  (left right : «X» → Y → «R» → «K»)
 
 variable {«K»} {«R» R'} [Fintype «R»]
-def _root_.WireGeometry.Cut.eval (f : WireGeometry.Cut K «X» Y «R») (q : WireGeometry.Quad ..)  :=
+def _root_.WireGeometry.Cut.eval (f : WireGeometry.Cut «K» «X» Y «R») (q : WireGeometry.Quad ..)  :=
   S r f.left q.1.1 q.2.1 r * f.right q.1.2 q.2.2 r
 
-def _root_.WireGeometry.Cut.wireGeometryWorks [Fintype R'] (f : WireGeometry.Cut K «X» Y «R») (g :
-    WireGeometry.Cut K «X» Y R') :=
-  Function.tensorTmul G WireGeometry.W K «X» G WireGeometry.W K Y = f.eval + g.eval ∘
+def _root_.WireGeometry.Cut.wireGeometryWorks [Fintype R'] (f : WireGeometry.Cut «K» «X» Y «R») (g :
+    WireGeometry.Cut «K» «X» Y R') :=
+  Function.tensorTmul G WireGeometry.W «K» «X» G WireGeometry.W «K» Y = f.eval + g.eval ∘
       WireGeometry.rev
 
 /-! ## The shifted decomposition -/
@@ -49,24 +49,24 @@ end
 /-- Predicate on dimension rates and scale, with all the types existential. -/
 def _root_.Nat.CutSizes x y r r' (n : ℕ) :=
   ∃ («X» Y «R» R' : Type) (_ : Fintype «X») (_ : Fintype Y) (_ : Fintype «R») (_ : Fintype R')
-    (f : WireGeometry.Cut K «X» Y «R») (g : WireGeometry.Cut K «X» Y R'),
+    (f : WireGeometry.Cut «K» «X» Y «R») (g : WireGeometry.Cut «K» «X» Y R'),
     bits «X» = x * n ∧ bits Y = y * n ∧ bits «R» = r * n ∧ bits R' = r' * n ∧ f.wireGeometryWorks g
 
 variable [DecidableEq «S»] (Ω : Finset «S» → ℝ)
-def _root_.Real.wireGeometryCost x y z «w» p p' t «u» v :=
-  t * (Ω {x,p} + Ω {y,p'}) + «u» * (Ω {z,p} + Ω {«w»,p'}) + v * Ω {p,p'}
+def _root_.Real.wireGeometryCost x y z «w» «p» p' t «u» v :=
+  t * (Ω {x,«p»} + Ω {y,p'}) + «u» * (Ω {z,«p»} + Ω {«w»,p'}) + v * Ω {«p»,p'}
 
 variable {«K» Ω}
 set_option maxHeartbeats 600000 in
 /-- The width on pairs obeys the wire laws. -/
-theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypothesis.trivAV K) :
+theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypothesis.trivAV «K») :
     Function.WireLaws μ a b Ω {a, b}
  where
   self := ν x by simpa using P.width_singleton x
   comm := μ x y Ω.congrOf Res Finset.pair_comm
   triangle := by
     intro a b c
-    have := abs_sub_le_iff.mp <| P.move_leg_left G .atom c Bool G WireGeometry.W K Bool a b
+    have := abs_sub_le_iff.mp <| P.move_leg_left G .atom c Bool G WireGeometry.W «K» Bool a b
     simp [AbsoluteValue.FlexPrice.real,P.val_wire, ← Flat.bits_log, Tensor.bits_bool] at this
     apply Flat.log_two.le_of_mul_le_mul_right _
     grind
@@ -76,26 +76,26 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
     have he c d : (WireGeometry.wl Bool.false Bool.true Bool).map G place c d = WireGeometry.wl c d
         Bool
     simp [ place]
-    have hc := P.real_between W WireGeometry.wl Bool.false Bool.true Bool G WireGeometry.W K Bool
+    have hc := P.real_between W WireGeometry.wl Bool.false Bool.true Bool G WireGeometry.W «K» Bool
       G place a a' G place b b' G place z z' ht <| by intro i _; cases i <;> assumption
     simp [he,AbsoluteValue.FlexPrice.real,P.val_wire] at hc
     apply Flat.log_two.le_of_mul_le_mul_right _
     grind
   crossing := by
-    intro x y z «w» t «u» δ ht hu hl hr p p' m m'
+    intro x y z «w» t «u» δ ht hu hl hr «p» p' m m'
     have : ∃ x y r r' ,
       Filter.atTop.Tendsto x F 𝓝 t ∧ Filter.atTop.Tendsto y F 𝓝 «u» ∧
       Filter.atTop.Tendsto r w 𝓝 Real.sqrt (t^2 + «u»^2 + δ) ∧
       Filter.atTop.Tendsto r' w 𝓝 Real.sqrt (t^2 + «u»^2 - δ) ∧
-      tail n Filter.atTop Nat.CutSizes K F x n F y n F r n F r' n n := by
+      tail n Filter.atTop Nat.CutSizes «K» F x n F y n F r n F r' n n := by
       have cut {x} (hx : Z x) :
           Filter.atTop.Tendsto (ν n Nat.fermionCut x n / T n ℝ ^2) <| 𝓝 <| x /
               SpectralBooks.Fermion.countCoefficient^2 :=
         V tendsto_nat_floor_mul_div_atTop w hx.div_nonneg sq_nonneg _ comp (V
             Filter.tendsto_pow_atTop
             (by norm_num : 2 ≠ 0) comp tendsto_natCast_atTop_atTop)
-      let := -cap δ 2
-      let s n := T F n.fermionCut G Max.max cap δ 2 0 ℤ - Nat.fermionCut G Max.max this 0 n
+      let := -J C δ 2
+      let s n := T F n.fermionCut G Max.max J C δ 2 0 ℤ - Nat.fermionCut G Max.max this 0 n
       have hstate x (hx : OVal x)
       have := @SpectralBooks.Fermion.tendsto_states_log (ν n Nat.fermionCut ..) (x^2) (by
           positivity)
@@ -103,7 +103,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
       simpa  [hx.le.sqrt_sq] using this
       have hlabel := ht.tendsto_label_log_of_states G hstate t ht
       have h := V cut F sq_nonneg «u» add <| cut <| sq_nonneg t
-      have := V cut G le_max_right cap δ 2 0 sub
+      have := V cut G le_max_right J C δ 2 0 sub
          <| cut <| le_max_right this 0
       rw [← sub_div,max_zero_sub_max_neg_zero_eq_self] at this
       let H := Nat.fermionCut <| t^2
@@ -149,7 +149,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
         unfold rate H «E»
         filter_upwards [Filter.eventually_gt_atTop 0] with n hn
         generalize Nat.fermionCut (t^2) n = H, Nat.fermionCut («u»^2) n = «E», s n = s
-        clear * - H «E» s K hn
+        clear * - H «E» s «K» hn
         let mk «B» hB := Nat.pairing_left_inverse H
         let d := Function.fermionSplit SpectralBooks.Fermion.State.blockMode H «E» s
         let «F» := d.rowMap «B»
@@ -184,7 +184,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                   rw [List.ofFn_succ, Matrix.det_succ_row_zero, Finset.mul_sum]
                   conv_lhs =>
                     unfold Function.fullContractions
-                    change ∑ p : List.Matching .. ⊕ Σ j : (List.ofFn r).length.Fin, List.Matching
+                    change ∑ «p» : List.Matching .. ⊕ Σ j : (List.ofFn r).length.Fin, List.Matching
                         .., _
                     rw [Fintype.sum_sum_type, Fintype.sum_sigma]
                     simp [List.Matching.residual, List.Matching.weight, -List.ofFn_succ,
@@ -220,9 +220,9 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                   ← Finset.prod_pow_eq_pow_sum, ← Matrix.det_mul_column]
                 rfl
                 intro i j a b hi hij _ s
-                have clearTerm {l r } (p : List.Matching l r)
+                have clearTerm {l r } («p» : List.Matching l r)
                     {L } (hL : 2*L+2 = l.wordWeight + r.wordWeight)
-                    (hl : Local f l f.1 = Bool.false) (hr : Local g r g.1 = Bool.true) :
+                    (hl : J Local f l f.1 = Bool.false) (hr : J Local g r g.1 = Bool.true) :
                     let «P» := Finset.mixedNormal p.residual a b
                     tail N Filter.atTop (C 1  F LaurentPolynomial.T 1^L * M F p.weight
                         N.contractionPolynomial «P»).coeff
@@ -243,9 +243,9 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                   filter_upwards [Filter.eventually_all_finset P.coeff.support |>.mpr
                     μ t _ h <| s + -t]
                   grind [AddMonoidAlgebra.coeff_mul_apply_right, Finsupp.sum, Finset.sum_eq_zero]
-                  have auxLemma {rev «k» c p }
-                    (h : Bool.PoleApprox rev «k» c p) s :
-                    tail N Filter.atTop V p N coeff s = c * (if rev then Int.reverseKernel else
+                  have auxLemma {rev «k» c «p» }
+                    (h : Bool.PoleApprox rev «k» c «p») s :
+                    tail N Filter.atTop V «p» N coeff s = c * (if rev then Int.reverseKernel else
                         Int.forwardKernel) «k» s
                   let receipt «P» hP cp := h
                   have hcoeff t : tail N Filter.atTop («P» N).toLaurent.coeff t = c *
@@ -345,9 +345,9 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                   by_cases h : r < this
                   simp_all
                   simp [Polynomial.coeff_monomial, show r-this ≠ n by omega]
-                  have mult {rev «k» l c d p q } : Bool.PoleApprox rev «k» c p → Bool.PoleApprox
+                  have mult {rev «k» l c d «p» q } : Bool.PoleApprox rev «k» c «p» → Bool.PoleApprox
                       rev l d q →
-                    Bool.PoleApprox rev B «k» l M c d ν N p N*q N
+                    Bool.PoleApprox rev B «k» l M c d ν N «p» N*q N
                   intro ⟨«P», hP, cp⟩ receipt «Q» hQ cq
                   use ν N «P» N * «Q» N
                   constructor
@@ -375,12 +375,12 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                   simpa [List.Matching.weight] using rev.constant 1
                   rename_i x l ih
                   have := μ y hy hl y <| List.mem_cons_of_mem _ hy
-                  rcases p with p | ⟨j,p⟩
-                  let receipt «k» hk h := ih p this hr
+                  rcases «p» with «p» | ⟨j,«p»⟩
+                  let receipt «k» hk h := ih «p» this hr
                   refine receipt «k» J h
                   simp [List.Matching.residual, List.wordWeight] at *
                   omega
-                  let receipt «k» hk h := ih p this μ y hy hr y <| List.mem_of_mem_eraseIdx hy
+                  let receipt «k» hk h := ih «p» this μ y hy hr y <| List.mem_of_mem_eraseIdx hy
                   let localVal := r[j.val]
                   refine receipt B u B x.2 localVal.2 «k» J ν rev J
                   have := (List.getElem_cons_eraseIdx_perm j.isLt |>.map ν x u M 2 x.2).sum_eq
@@ -392,9 +392,9 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                           j.isLt]] at this
                   simpa [List.Matching.weight, mul_assoc]
                     using mult G mult F rev.constant ((-1)^l.length * (-1)^j.val) this F h rev
-                  have clear {rev a p }
-                    «k» L : Bool.PoleApprox rev B «k» L a p → Bool.PoleApprox rev «k» a (C 1 F
-                        LaurentPolynomial.T 1^L * p ·)
+                  have clear {rev a «p» }
+                    «k» L : Bool.PoleApprox rev B «k» L a «p» → Bool.PoleApprox rev «k» a (C 1 F
+                        LaurentPolynomial.T 1^L * «p» ·)
                   intro receipt «P» hP cp
                   refine ⟨(C 1 Polynomial.X^L * «P» ·), ν N J, ν n J⟩
                   simp [hP, Bool.poleEmbed]
@@ -452,8 +452,8 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                   rw [← Finsupp.sub_apply, ← AddMonoidAlgebra.coeff_sub]
                   grind
                 filter_upwards [Filter.eventually_all.mpr
-                  fun p : List.Matching F Bool.false.fieldWord i F Bool.true.fieldWord j =>
-                    clearTerm p (by
+                  fun «p» : List.Matching F Bool.false.fieldWord i F Bool.true.fieldWord j =>
+                    clearTerm «p» (by
                   rw [auxLemma', auxLemma']
                   exact_mod_cast Finset.Nonempty.two_mul_order_add hi hij)
                       (by simp [Bool.fieldWord]) (by simp [Bool.fieldWord])
@@ -520,7 +520,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
           by_cases he' : i = j <;>
             simpa [WireGeometry.W, wire, WireGeometry.Cut.eval, WireGeometry.rev,
                 SpectralBooks.Fermion.Factors.entry,  he'] using
-              congrArg (Int.cast : ℤ → K) hF.symm⟩
+              congrArg (Int.cast : ℤ → «K») hF.symm⟩
       all_goals apply prod (Real.sqrt_pos.mpr <| by linarith) <|
           SpectralBooks.Fermion.tendsto_states_log (by linarith) ..
       convert h.add <| this.const_mul 2 using 1
@@ -536,12 +536,12 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
       ring
       ring
     let receipt t' u' receipt r s receipt ht' hu' receipt hr' hs this := this
-    have cp z «w» p p' {v v'} (hv : Filter.Tendsto v' ..) :
-        Filter.atTop.Tendsto _ <| 𝓝 <| t.wireGeometryCost Ω x y z «w» p p' «u» v :=
+    have cp z «w» «p» p' {v v'} (hv : Filter.Tendsto v' ..) :
+        Filter.atTop.Tendsto _ <| 𝓝 <| t.wireGeometryCost Ω x y z «w» «p» p' «u» v :=
       V V ht'.mul_const _ add F hu'.mul_const _ add <| hv.mul_const _
     rw [← add_zero Res Max.max]
     apply le_of_tendsto_of_tendsto w V ht'.mul_const _ add hu'.mul_const _
-      <| (cp z «w» p p' hr' |>.max <| by tauto).add
+      <| (cp z «w» «p» p' hr' |>.max <| by tauto).add
         <| tendsto_const_nhds.div_atTop (a := Ω {x,y,z,«w»}) tendsto_natCast_atTop_atTop
     filter_upwards [Filter.eventually_gt_atTop 0, ht'.eventually_const_lt ht,
         hu'.eventually_const_lt hu,
@@ -559,19 +559,20 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
     have := ne hc hR
     have := ne hd hR'
     have cut {«R»} [Fintype «R»] [Nonempty «R»]
-        (f: WireGeometry.Cut K «X» Y «R») z «w» p p' :
+        (f: WireGeometry.Cut «K» «X» Y «R») z «w» «p» p' :
         P.val (WireGeometry.wl x y «X» |>.prod <| WireGeometry.wl z «w» Y) f.eval ≤
-          ↑(Real.wireGeometryCost Ω x y z «w» p p' F bits «X» F bits Y F bits «R» * Real.log
+          ↑(Real.wireGeometryCost Ω x y z «w» «p» p' F bits «X» F bits Y F bits «R» * Real.log
               2) := by
       classical
       by_cases hf : f.eval = 0
       simp [hf]
-      let := WireGeometry.wl p p' Y
-      have col : P.val F (WireGeometry.wl ..).prod this f.eval ≤ P.val W WireGeometry.wl p p' «R» G
-          WireGeometry.W K «R»
+      let := WireGeometry.wl «p» p' Y
+      have col : P.val F (WireGeometry.wl ..).prod this f.eval ≤ P.val W WireGeometry.wl «p» p' «R»
+          G
+          WireGeometry.W «K» «R»
       refine P.mono_kernel
         (f := ν t f.left t.2.1.1 t.2.2.1 t.1.1 * f.right t.2.1.2 t.2.2.2 t.1.2)
-        (Layout.Pure.mul (Layout.At.pure (s := p) J) <| Layout.At.pure (s := p') J)
+        (Layout.Pure.mul (Layout.At.pure (s := «p») J) <| Layout.At.pure (s := p') J)
         (k ExtendedRiemannHypothesis.trivAV_le_one _) J
       intro a b h
       dsimp
@@ -589,8 +590,8 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
       intro _ _ _ h
       exact h.symm
       simp
-      have hX := «P».move_wire this (f.eval ∘ Prod.swap) x y p p'
-      have := «P».move_wire W WireGeometry.wl x y «X» f.eval z «w» p p'
+      have hX := «P».move_wire this (f.eval ∘ Prod.swap) x y «p» p'
+      have := «P».move_wire W WireGeometry.wl x y «X» f.eval z «w» «p» p'
       rw [P.val_eq_real _ hf, P.val_wire, WithBot.coe_le_coe, ← Flat.bits_log] at col
       rw [swap, swap, Finset.pair_comm p' y, ← Flat.bits_log] at hX
       rw [Finset.pair_comm p' «w», ← Flat.bits_log] at this
@@ -603,7 +604,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
       grind : (WireGeometry.wl
             .. |>.prod <| WireGeometry.wl z
                 ..).supp ⊆ this) .. R add_le_add_left G max_le_max (cut f z «w»
-                    p p') ((P.val_le_of_pull (f := WireGeometry.rev)
+                    «p» p') ((P.val_le_of_pull (f := WireGeometry.rev)
           (k k k ν this receipt this.1 this.2.2 this.2.1) <| by simp : P.val F (WireGeometry.wl
               ..).prod Res WireGeometry.wl (g.eval ∘ WireGeometry.rev) ≤
         P.val F (WireGeometry.wl ..).prod Res WireGeometry.wl g.eval) R cut g «w» z m m') _

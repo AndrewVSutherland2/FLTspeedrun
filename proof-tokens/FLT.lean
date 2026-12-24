@@ -9,7 +9,7 @@ section
 /-! An elementary sieve for the remaining small solutions of Fermat's equation. -/
 
 /-- For prime exponents at least 11, a single auxiliary prime suffices. -/
-def _root_.Nat.index' : ℕ → ℕ
+def _root_.Nat.index' : FnN ℕ
   | 11 => 86
   | 13 | 19 | 31 => 10
   | 17 | 71 => 8
@@ -33,10 +33,10 @@ set_option maxHeartbeats 1600000 in
 /-- Fermat's Last Theorem for all natural exponents greater than two. -/
 theorem _root_.fermatLastTheorem : FermatLastTheorem := by
   apply FermatLastTheorem.of_odd_primes
-  intro p hp ho
+  intro «p» hp ho
   rcases (by
     have := hp.two_le
-    grind : p = 3 ∨ 5 ≤ p) with rfl | h
+    grind : «p» = 3 ∨ 5 ≤ «p») with rfl | h
   exact fermatLastTheoremThree
   apply fermatLastTheoremWith_of_fermatLastTheoremWith_coprime
   intro x y z hx hy _ hg eq
@@ -72,18 +72,18 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     have hi : |1 - 2*(i : ℝ)| < 1 := by linarith
     norm_cast at hi
     grind)
-  have small : z^p < eK 75 := by
+  have small : z^«p» < J B 75 := by
     let expense := Real.log 2 + Max.max 0 (Real.log 4.001 + Real.cyclicBudget 2) + Real.log 2
     have auxLemma l U :
-      l.fiber_ν (U^p) = 0 ∨ 5 ≤ Nat.Primes.fiber_ν l (U^p)
+      l.fiber_ν J G U «p» = 0 ∨ 5 ≤ Nat.Primes.fiber_ν l J G U «p»
     simp [Nat.Primes.fiber_ν, Nat.factorization_pow,hp.ne_zero]
     norm_cast
     exact Classical.or_iff_not_imp_left.mpr ν hn h.trans F hn.pos_of_ne_zero.le_mul_of_pos_right _
     symm at eq
     by_contra! ge
-    let U := x^p
-    let «V» := y^p
-    let «T» := z^p
+    let U := x^«p»
+    let «V» := y^«p»
+    let «T» := z^«p»
     have hu : OVal U := hx.pow_pos _
     have hv : OVal «V» := hy.pow_pos _
     change «T» = U + «V» at eq
@@ -128,13 +128,13 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     have := this.pow_loss m |>.bound.mul_loss <| (Real.JBound.natCast «k»).mono le_rfl <| by
       norm_num
     simpa using this.der
-    have pay U (hu : OVal (U^p)) :=
-      let r := l.fiber_ν (U^p)
+    have pay U (hu : OVal J G U «p») :=
+      let r := l.fiber_ν J G U «p»
       let this := nc hu.ne'
       And.intro this (by
         rcases auxLemma l U with e | large
         simpa [r,e] using (Real.JBound.natCast _).exact this.val
-        grind [this.mono] : Real.JExact T ↑(U^p) l.val.PadicAlgCl r C r cap r 4)
+        grind [this.mono] : Real.JExact T ↑J G U «p» l.val.PadicAlgCl r C r J C r 4)
     have hx := pay x hu
     have hy := And.intro (pay y hv).1.neg (pay y hv).2.neg
     have hm := auxLemma l z
@@ -148,11 +148,11 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     rw [Nat.cast_add, ← sub_neg_eq_add] at ht
     let gain b := Real.shapeScore 2 F Bool.weightLog b 1 <| 4/5
     have hgain : 2 * 0.5507 ≤ gain Bool.true + gain Bool.false := by
-      have := Real.le_sqrt_of_sq_le <| show 1.38563^2 ≤ 2 * M cap 4 5  C 2  cap 4 5 by norm_num
+      have := Real.le_sqrt_of_sq_le <| show 1.38563^2 ≤ 2 * M J C 4 5  C 2  J C 4 5 by norm_num
       simp at this
       have := mul_le_mul (by
         apply pow_le_pow_iff_left₀ (by norm_num) (by positivity) (by decide : 4 ≠ 0) |>.mp
-        rw [← Real.exp_nat_mul, show (4:) * (-cap F Real.log 2  2/2) = -Real.log 2 by ring,
+        rw [← Real.exp_nat_mul, show (4:) * (-J C F Real.log 2  2/2) = -Real.log 2 by ring,
             Real.exp_neg, Real.exp_log <| by norm_num]
         norm_num : 0.84089 ≤ Real.exp _) this (by norm_num) <| by positivity
       simp [gain, Real.shapeScore, Bool.weightLog]
@@ -163,7 +163,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
         l.fiber_ν U = x, l.fiber_ν «V» = y at *
     constructor
     have : Antitone fun x : ℝ => T l.val ℝ ^(-x) :=
-      names _ _ le Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast l.property.one_le)
+      J P le Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast l.property.one_le)
           le.neg_le_neg
     rw [hx.1.val, hy.1.val, ← this.map_min, cop]
     simp
@@ -173,7 +173,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     have := (by
       rw [hr]
       exact Real.JExact.mul_loss (hx.2.mono <| by grind) <| hy.2.inv.mono <| by
-        grind : Real.JExact (r ^ 2) _ <| x-y - B x y/4).of_sq (b := Nat.wild l.val) Nat.VExact.two
+        grind : Real.JExact J G r 2 _ <| x-y - B x y/4).of_sq (b := Nat.wild l.val) Nat.VExact.two
     rw [sub_sub ..] at this
     refine .inactive this rfl J
     grind
@@ -185,7 +185,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     grind [Nat.wild]
     have good b r (hr : Real.JExact C r b.ε C t l.val.wild C C t l.val.wild 1) :
         Nat.Primes.shapeLocal l 2 r (2*l.val.vf b + z*gain b)
-    · refine Nat.Primes.shapeLocal.active b z M z cap 4 5 hr J J J (by positivity) (by grind) J
+    · refine Nat.Primes.shapeLocal.active b z M z J C 4 5 hr J J J (by positivity) (by grind) J
       all_goals try solve | grind [Nat.wild,Nat.shapeDepth,Nat.vf]
       nth_rw 2 [← mul_one z]
       rw [LE.le.shapeScore_scale 2 _ _ _ this]
@@ -209,7 +209,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
         simp [Nat.vf]
         grind [Nat.wild]
     grind [(by
-      have := Real.log_le_sub_one_of_pos <| show OVal 4.001 / eK 2 by norm_num
+      have := Real.log_le_sub_one_of_pos <| show OVal 4.001 / J B 2 by norm_num
       rw [Real.log_div (by positivity) <| by positivity, Real.log_pow] at this
       norm_num [expense, Real.cyclicBudget]
       grind [Real.log_two_lt_d9] : expense ≤ 2.283), Real.log_two_gt_d9]
@@ -219,9 +219,9 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
   have yz : y < z
   apply p.lt_of_pow_lt_pow_left'
   grind
-  let test p n := let q := u M p n
-                  q.Prime ∧ (∀ a : Fin q, u (a.val^p)^n % q = 1 → a.val = 0)
-  have aux n : test p n → let q := u M p n; q ∣ x ∨ q ∣ y ∨ q ∣ z := by
+  let test «p» n := let q := u M «p» n
+                  q.Prime ∧ (∀ a : Fin q, u J G a.val «p»^n % q = 1 → a.val = 0)
+  have aux n : test «p» n → let q := u M «p» n; q ∣ x ∨ q ∣ y ∨ q ∣ z := by
     intro ⟨hq,test⟩ q
     let : Fact _ := .«mk» hq
     by_contra! h
@@ -234,15 +234,15 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     rw [← ZMod.val_natCast]
     push_cast
     rw [ZMod.natCast_zmod_val]
-    refine congrArg ZMod.val J R ZMod.val_one _
-    rw [div_pow, div_add_one F hy.pow_ne_zero p]
+    refine congrArg ZMod.val (J) R ZMod.val_one _
+    rw [div_pow, div_add_one F hy.pow_ne_zero «p»]
     norm_cast
     rw [eq]
     push_cast
     rw [← div_pow, ← pow_mul]
     exact ZMod.pow_card_sub_one_eq_one F hz.div_ne_zero hy
-  by_cases p = 5
-  · subst p
+  by_cases «p» = 5
+  · subst «p»
     have : z < 32768 := lt_of_pow_lt_pow_left' 5 <| small.trans_le <| by decide
     have : ¬(101 ∣ x ∧ 101 ∣ y) := by
       rintro ⟨a,b⟩
@@ -257,7 +257,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
         have h : 101^5 ∣ a^5-b^5 := eq.symm ▸ hz.pow_dvd_pow_of_dvd _
         have hp : Prime T 101 ℤ
         decide
-        have : 101^5 ∣ B M 1 a M (-1) b * B M 7111 a M (-24504) b * B M 24504 a M (-7111) b *
+        have : 101^5 ∣ B M 1 a M J M 1 b * B M 7111 a M J M 24504 b * B M 24504 a M J M 7111 b *
             B M 6657 a   M 64081 b * B M 64081 a   M 6657 b
         convert dvd_add F h.dvd_mul_of_dvd_right 74331945498931848 G dvd_mul_right _ (a * b * (a -
             b) * (35318763 * (a - b)^2 - 179390396 * a * b)) using 1
@@ -300,9 +300,9 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     rcases aux 20 <| by decide +kernel with h|h|h
     · apply @ff z y x <;> omega
     · apply @ff z x y <;> omega
-    · apply @ff x (- T y ℤ) z <;> first | omega | grind
-  by_cases p = 7
-  · subst p
+    · apply @ff x J M T y ℤ z <;> first | omega | grind
+  by_cases «p» = 7
+  · subst «p»
     have : z < 1681 := lt_of_pow_lt_pow_left' 7 <| small.trans_le <| by decide
     have := aux 4 <| by decide
     have := aux 10 <| by decide
@@ -310,13 +310,13 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     have := aux 70 <| by decide +kernel
     omega
   have tab : ∀ i : Fin 75, 8 ≤ i.val → i.val.Prime →
-      let p := i.val
-      test p p.index' ∧ eK 75 ≤ (u M p p.index')^p := by decide +kernel
-  let mk hq hb := tab ⟨p,by
+      let «p» := i.val
+      test «p» p.index' ∧ J B 75 ≤ (u M «p» p.index')^«p» := by decide +kernel
+  let mk hq hb := tab ⟨«p»,by
     by_contra! h'
     exact small.not_ge F V h'.pow_le_pow_right (by decide) trans G Nat.pow_le_pow_left (by omega)
-        p⟩ (by
+        «p»⟩ (by
     grind) hp
-  have : z < u M p p.index' := p.lt_of_pow_lt_pow_left' F small.trans_le hb
+  have : z < u M «p» p.index' := p.lt_of_pow_lt_pow_left' F small.trans_le hb
   rcases aux p.index' hq with h|h|h <;>
     have := Nat.le_of_dvd (by omega) h <;> omega

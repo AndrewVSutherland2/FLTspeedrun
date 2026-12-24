@@ -15,20 +15,20 @@ abbrev _root_.Nat.calibrationCoord m := Nat.XCoord m ⊕ Fin 2
 
 abbrev _root_.Nat.calibrationLetter m := m.calibrationCoord ⊕ Nat.calibrationCoord m
 
-variable («K» : Type) [Field K]
+variable («K» : Type) [Field «K»]
 /-- An action on a single factor. -/
 structure _root_.Nat.Act m where
-  mat : Matrix m.calibrationLetter F Nat.calibrationLetter m F 𝓞 K
+  mat : Matrix m.calibrationLetter F Nat.calibrationLetter m F 𝓞 «K»
   h : m.calibrationLetter → ℝ
 
 /-- Z letters are shorter than X letters (w = −2 log D). -/
-def _root_.Real.logScale {m} («w» : ℝ) : Nat.calibrationLetter m → ℝ := Sum.elim (k 0) «w»
+def _root_.Real.logScale {m} : ℝ → Nat.calibrationLetter m → ℝ := ν «w» Sum.elim J k 0 «w»
 
-variable {«K»} [NumberField K] {m}
+variable {«K»} [NumberField «K»] {m}
 /-- Certificate for GS lengths of the rows after column scaling. -/
-structure _root_.Nat.Act.Vol (a : Nat.Act K m) «w» where
-  len : (K →+* ℂ) → m.calibrationLetter → ℝ
-  lo : (K →+* ℂ) → P Matrix ℂ
+structure _root_.Nat.Act.Vol (a : Nat.Act «K» m) «w» where
+  len : («K» →+* ℂ) → m.calibrationLetter → ℝ
+  lo : («K» →+* ℂ) → P Matrix ℂ
   rank : m.calibrationLetter → ℕ
   diag : Q σ Q i lo σ i i = 1
   tri : ∀ σ i j, lo σ i j ≠ 0 → i = j ∨ rank j < rank i ∧ a.h i ≤ a.h j
@@ -36,52 +36,51 @@ structure _root_.Nat.Act.Vol (a : Nat.Act K m) «w» where
       ≤ Real.exp M 2 G len σ i
   total : Q σ S i len σ i = ∑ j : m.calibrationLetter, «w».logScale j
 
-def _root_.Nat.Act.Vol.pred {a : Nat.Act K m} {«w» } (v : a.Vol «w»)  := S i a.h i * S σ v.len σ i
+def _root_.Nat.Act.Vol.pred {a : Nat.Act «K» m} {«w» } (v : a.Vol «w»)  := S i a.h i * S σ v.len σ i
 
-def _root_.Nat.Act.idle : Nat.Act K m := mk 1 k 0
+def _root_.Nat.Act.idle : Nat.Act «K» m := mk 1 k 0
 
-def _root_.Matrix.xOnly («M»: Matrix m.calibrationCoord m.calibrationCoord F 𝓞 K) (h:
-    m.calibrationCoord → ℝ): Nat.Act K m :=
-    ⟨.fromBlocks «M» 0 0
+def _root_.Matrix.xOnly : Matrix m.calibrationCoord m.calibrationCoord F 𝓞 «K» → FnR
+    m.calibrationCoord → Nat.Act «K» m := μ «M» h ⟨.fromBlocks «M» 0 0
   1,
     Sum.elim h k 0⟩
 
-variable (s : Spectral.Input K)
+variable (s : Spectral.Input «K»)
 /-- Cipher change of basis; last two rows are y. -/
 def _root_.Spectral.Input.calibrationCipher : Matrix s.m.calibrationCoord
-    s.m.calibrationCoord F 𝓞 K := .fromBlocks 1 (-s.L) 0 1
+    s.m.calibrationCoord F 𝓞 «K» := .fromBlocks 1 J M s.L 0 1
 
 /-- As cipher, incorporating the flag basis. -/
-def _root_.Spectral.Input.cipherFlag (v : FinPlace K) : Matrix
-    s.m.calibrationCoord s.m.calibrationCoord F 𝓞 K :=
-  .fromBlocks 1 (-s.L) 0 <| s.flag v |>.mat.map (·)
+def _root_.Spectral.Input.cipherFlag : FinPlace «K» → Matrix
+    s.m.calibrationCoord s.m.calibrationCoord F 𝓞 «K» := ν v .fromBlocks 1 J M s.L 0 <|
+        s.flag v |>.mat.map (·)
 
 variable (U t)
 /-- Depth increments at a uniform flag depth. -/
-def _root_.Spectral.Input.pureH : s.m.calibrationCoord → ℝ := Sum.elim (k U)
+def _root_.Spectral.Input.pureH : FnR s.m.calibrationCoord := Sum.elim J k U
     k t
 
 /-- Depth increments with flag variation. -/
-def _root_.Spectral.Input.flagH (v : FinPlace K) : s.m.calibrationCoord → ℝ :=
-  Sum.elim (k U) ![t + V s.flag v «w» / 2, t - V s.flag v «w» / 2]
+def _root_.Spectral.Input.flagH : FinPlace «K» → FnR s.m.calibrationCoord :=
+    ν v Sum.elim J k U ![t + V s.flag v «w» / 2, t - V s.flag v «w» / 2]
 
-def _root_.Spectral.Input.actPure : s.m.Act K := s.calibrationCipher.xOnly G
+def _root_.Spectral.Input.actPure : s.m.Act «K» := s.calibrationCipher.xOnly G
     s.pureH U t
 
-def _root_.Spectral.Input.actMix (v : FinPlace K) : s.m.Act K := ⟨.fromBlocks
+def _root_.Spectral.Input.actMix : FinPlace «K» → s.m.Act «K» := ν v ⟨.fromBlocks
     F s.cipherFlag v F s.cipherFlag v 0 1,
     Sum.elim W s.flagH U t v k 0⟩
 
 /-- A calibration snapshot with past data and a current band. The index
 `A` carries the other tensor factors (outside the current level). -/
 structure _root_.Spectral.Input.State q A where
-  «P» : Nat.Packet K q <| A × s.m.calibrationLetter
+  «P» : Nat.Packet «K» q <| A × s.m.calibrationLetter
   /-- Priming basis on the A-index. -/
-  «B» : Matrix A A <| 𝓞 K
+  «B» : Matrix A A <| 𝓞 «K»
   /-- Basal tap depths. -/
   d : A → ℝ
   /-- Priming marker slots, the same for all letters in the current factor. -/
-  old : A → Multiset F Slot K
+  old : A → Multiset F Slot «K»
   /-- Frequency scale for current level: markers generating jets on κ times
   the spectral band. This will be the thermal coefficient in synthesis. -/
   κ : ℝ
@@ -92,8 +91,8 @@ structure _root_.Spectral.Input.State q A where
 /-- Current slots assign marker τ to the `slot τ` row in the first block
 of packets ("X"). -/
 def _root_.Spectral.Input.currentSlots : Band →
-    s.m.calibrationLetter → Multiset F Slot K :=
-  μ D i (Finset.univ.filter ν τ i = .inl w .inl s.slot τ).val.map (.«mk» · D)
+    s.m.calibrationLetter → Multiset F Slot «K» :=
+  μ D i (Finset.univ.filter ν τ i = .inl w .inl s.slot τ).val.map J F .«mk» D
 
 variable {s} {q A} («S» : s.State q A)
 /-- Current band (target, actual frequencies). -/
@@ -109,26 +108,26 @@ variable [Fintype A]
 times #A. Costs for different letters are summed, not averaged. -/
 def _root_.Spectral.Input.State.denom  := S.P.angle.ω * q * Fintype.card A
 
-def _root_.Spectral.Input.State.oldMarks : S.P.env.Test K := S.P.markers S.oldSlots S.top
+def _root_.Spectral.Input.State.oldMarks : S.P.env.Test «K» := S.P.markers S.oldSlots S.top
 
-def _root_.Spectral.Input.State.newMarks : S.P.env.Test K := S.P.markers S.newSlots S.top
+def _root_.Spectral.Input.State.newMarks : S.P.env.Test «K» := S.P.markers S.newSlots S.top
 
 def _root_.Spectral.Input.State.marks  := S.oldMarks + S.newMarks
 
-variable (a : s.m.Act K)
+variable (a : s.m.Act «K»)
 /-- Exact taps after priming basis and current move. -/
-def _root_.Spectral.Input.State.taps : S.P.env.Test K := S.P.taps (S.B ⊗ₖ a.mat) ν
+def _root_.Spectral.Input.State.taps : S.P.env.Test «K» := S.P.taps (S.B ⊗ₖ a.mat) ν
     j S.d j.1 + a.h j.2
 
 variable (m : ℕ) (H)
 /-- Reserve after priming basis and current move. -/
-def _root_.Spectral.Input.State.reserve : S.P.env.Test K :=
-  S.P.taps (S.B ⊗ₖ a.mat) (k H) m
+def _root_.Spectral.Input.State.reserve : S.P.env.Test «K» :=
+  S.P.taps (S.B ⊗ₖ a.mat) J k H m
 
 /-- Capacity increment from the exact taps to the reserve, in system
 normalization (assuming H above all depths). -/
 def _root_.Spectral.Input.State.resCost :=
-  𝔼 x , S i C H (S.d x + a.h i) * (Module.finrank ℚ K * Real.log m)
+  𝔼 x , S i C H (S.d x + a.h i) * (Module.finrank ℚ «K» * Real.log m)
 
 /-- Mean number of old markers per packet per leaf. -/
 def _root_.Spectral.Input.State.h  := 𝔼 x , T w Multiset.card S.old x ℝ
@@ -139,10 +138,10 @@ def _root_.Spectral.Input.State.width  := 𝔼 x , V S.P.leaf fee x F .inl F .in
 /-- Budget for all markers, ignoring leaf band enlargement, normalized. -/
 def _root_.Spectral.Input.State.budget  :=
   2 * s.band.len * S.top *
-    B M F Fintype.card s.m.calibrationLetter S.h G Module.finrank ℚ K
+    B M F Fintype.card s.m.calibrationLetter S.h G Module.finrank ℚ «K»
 
 /-- Effective coefficient per depth, after old-slot corrections. -/
-def _root_.Spectral.Input.State.b  := 2 * Module.finrank ℚ K * S.width - 2 * s.band.len * S.h
+def _root_.Spectral.Input.State.b  := 2 * Module.finrank ℚ «K» * S.width - 2 * s.band.len * S.h
 
 /-- Scale conditions also useful in calibration itself. -/
 structure _root_.Spectral.Input.State.Regular (g : OAI.NumberTheory.Beal.Rate) ε  where
@@ -163,7 +162,7 @@ structure _root_.Spectral.Input.State.Regular (g : OAI.NumberTheory.Beal.Rate) �
 variable («S» : s.State q A)
 theorem _root_.Spectral.Input.State.denom_pos [Nonempty A] : OVal q → OVal S.denom := by
   intro hq
-  apply mul_pos <| S.P.angle.omega_pos.mul_pos <| by positivity
+  apply mul_pos p S.P.angle.omega_pos.mul_pos by positivity
   positivity
 
 theorem _root_.Spectral.Input.State.newMarks_eq_sum :
@@ -182,7 +181,7 @@ theorem _root_.Spectral.Input.State.oldMarks_eq_sum :
   apply rfl.sum_congr
   intro x _
   rw [Finset.sum_comm]
-  exact rfl.sum_congr μ i _ congrArg Multiset.sum
+  exact rfl.sum_congr Local i congrArg Multiset.sum
     (Multiset.map_univ ..).symm
 
 theorem _root_.Spectral.Input.State.oldMarks_pure : S.oldMarks.Pure := P S.P.markers_pure
@@ -196,12 +195,12 @@ theorem _root_.Spectral.Input.State.reserve_taps a m H : S.reserve a m H |>.Taps
     _
 
 /-- Change normalization. -/
-theorem _root_.Spectral.Input.State.sum_eq_denom (f : A → ℝ) : S x S.P.angle.ω * q * f x = S.denom
+theorem _root_.Spectral.Input.State.sum_eq_denom (f : FnR A) : S x S.P.angle.ω * q * f x = S.denom
     * 𝔼 x, f x := by
   rw [← Finset.mul_sum, ← Fintype.card_mul_expect, ← mul_assoc]
   rfl
 
-theorem _root_.Spectral.Input.State.h_nonneg : Z S.h := Finset.expect_nonneg k k Nat.cast_nonneg _
+theorem _root_.Spectral.Input.State.h_nonneg : Z S.h := Finset.expect_nonneg cap Nat.cast_nonneg _
 
 section
 variable {«S»} {g ε} (hr : S.Regular g ε)
@@ -214,14 +213,14 @@ def _root_.Spectral.Input.State.Regular.denom_pos := S.denom_pos hr.q_pos
 
 include hr
 theorem _root_.Spectral.Input.State.Regular.h_le : S.h ≤ g.r 12000 :=
-  Finset.univ_nonempty.expect_le μ x _ Nat.cast_le.mpr F hr.count x R g.cast_n _
+  Finset.univ_nonempty.expect_le Local x Nat.cast_le.mpr F hr.count x R g.cast_n _
 
 theorem _root_.Spectral.Input.State.Regular.avg_width_le : S.width ≤ g.r 510000 :=
-  Finset.univ_nonempty.expect_le k k hr.width_le _
+  Finset.univ_nonempty.expect_le cap hr.width_le _
 
 end
 /-- System-normalized cost. -/
-def _root_.Spectral.Input.State.cost («C» : WindowPrice.TestPrice K) («T» : S.P.env.Test K)  :=
+def _root_.Spectral.Input.State.cost («C» : WindowPrice.TestPrice «K») («T» : S.P.env.Test «K»)  :=
     C.cost «T» / S.denom
 
 /-- Pure move on X only, with both sets of markers. -/
@@ -242,11 +241,11 @@ structure _root_.Spectral.Input.State.Good «C» U t (small : Finset _)
   pure :
     S.cost «C» G S.pureTest U C t s.band.width ≤
       S.cost «C» G S.pureTest U t -
-        s.band.width * C M 2 S.b M G Module.finrank ℚ K B s.j M 2 s.band.len + ε
+        s.band.width * C M 2 S.b M G Module.finrank ℚ «K» B s.j M 2 s.band.len + ε
   mixed v : v ∈ small →
     S.cost «C» W S.mixTest U t v ≤
       S.cost «C» G S.pureTest U t +
-        Module.finrank ℚ K * B M M 2 s.band.len t M V s.flag v «w» F s.S v + ε
+        Module.finrank ℚ «K» * B M M 2 s.band.len t M V s.flag v «w» F s.S v + ε
   pureBare :
     S.cost «C» F S.taps G s.actPure U t ≤
       S.cost «C» G S.pureTest U t - S.budget + g.r 40000
@@ -267,26 +266,25 @@ def _root_.Spectral.Input.Calibrated «C»   :=
   Q U Q t s.band.width < t → t < U →
   (Q v V s.flag v «w» / 2 < t) →
   (Q v t + V s.flag v «w» / 2 < U) →
-  Q small Q «M» OVal «M» →
+  Q small J OVal «M»
   ∀ᶠ r : OAI.NumberTheory.Beal.Rate in Filter.atTop, tail g Filter.atTop E q E A ∃ (_ : Fintype A)
       (_ : Nonempty A)
-      («S» : s.State q A) , E m
-      OVal m ∧ «M» ∣ m ∧ S.Good «C» U t small g (r.r <| -500) m
+      («S» : s.State q A) , J E m «M» ∣ m ∧ S.Good «C» U t small g (r.r <| -500) m
 
 /-- The last two rows transmit a multiple of y plus a linear combination of the ciphers.
 The other rows allow completion to a unimodular matrix. -/
 structure _root_.Spectral.Input.Trans where
   N : ℕ
   pos : OVal N
-  A : P Matrix F 𝓞 K
-  mat : Matrix s.m.calibrationCoord s.m.calibrationCoord F 𝓞 K
+  A : P Matrix F 𝓞 «K»
+  mat : Matrix s.m.calibrationCoord s.m.calibrationCoord F 𝓞 «K»
   unit : IsUnit mat
-  row : Q i mat F .inr i = T N F 𝓞 K • s.calibrationCipher F .inr i
+  row : Q i mat F .inr i = T N F 𝓞 «K» • s.calibrationCipher F .inr i
       + S j A i j • s.calibrationCipher F .inl j
 
 variable (U t : ℝ) («T» : s.Trans)
-def _root_.Spectral.Input.actNeg : s.m.Act K :=
-    T.mat.xOnly <| s.pureH (-U) <| -t
+def _root_.Spectral.Input.actNeg : s.m.Act «K» :=
+    T.mat.xOnly <| s.pureH J M U <| -t
 
 lemma _root_.Spectral.Input.cipher_det : s.calibrationCipher.det = 1 := by
   rw [Spectral.Input.calibrationCipher, Matrix.det_fromBlocks_zero₂₁, Matrix.det_one,
@@ -302,10 +300,10 @@ lemma _root_.Spectral.Input.cipherFlag_unit : IsUnit F s.cipherFlag v := by
     simp [Matrix.isUnit_iff_isUnit_det, Calibration.cipherFlag_det]
 
 variable {m}
-def _root_.Nat.Act.idle_unit : IsUnit (Nat.Act.idle : Nat.Act K m).mat := isUnit_one
+def _root_.Nat.Act.idle_unit : IsUnit (Nat.Act.idle : Nat.Act «K» m).mat := isUnit_one
 
-def _root_.IsUnit.xOnly_unit {«M» : P Matrix <| 𝓞 K} (hM : IsUnit «M») (h : m.calibrationCoord →
-    ℝ) :
+def _root_.IsUnit.xOnly_unit {«M» : P Matrix <| 𝓞 «K»} (hM : IsUnit «M»)
+    (h : FnR m.calibrationCoord) :
     IsUnit V «M».xOnly h mat := by
   simpa [Matrix.xOnly]
 
@@ -333,8 +331,8 @@ lemma _root_.Spectral.Input.mix_h_mem {t U } (ht : Z t - V s.flag v «w» /2)
   rcases i with (i|i)|i <;> (try fin_cases i) <;> simp [Spectral.Input.actMix,
       Spectral.Input.flagH] <;> grind
 
-def _root_.Real.idleVol «w» : (Nat.Act.idle : Nat.Act K m).Vol «w» := ⟨k «w».logScale, k 1, k 0, k
-    k Matrix.one_apply_eq _, by
+def _root_.Real.idleVol «w» : (Nat.Act.idle : Nat.Act «K» m).Vol «w» :=
+    ⟨k «w».logScale, k 1, k 0, cap Matrix.one_apply_eq _, by
       intro _ i j h; simpa [Matrix.one_apply] using h, by
           intro σ i; simp [Nat.Act.idle, Matrix.one_apply, apply_ite, -Fintype.sum_sum_type], k rfl⟩
 
@@ -350,7 +348,7 @@ def _root_.Spectral.Input.Polar «C»   :=
   ∀ {q } [NeZero q] {A } [Fintype A] [Nonempty A]
     («S» : s.State q A) U t «T» m «M» H,
     Z t → t ≤ U → (Q x S.d x + U ≤ H) → «M» ≠ 0 → m * T.N ∣ «M» →
-    2 * S.resNet «C» .idle «M» H + C U t * 2 * Module.finrank ℚ K * Real.log T.N ≤
+    2 * S.resNet «C» .idle «M» H + C U t * 2 * Module.finrank ℚ «K» * Real.log T.N ≤
       S.resNet «C» G s.actPure U t m H + S.cost «C» B S.oldMarks F S.taps W s.actNeg U t «T»
 end
 
@@ -359,8 +357,8 @@ open Matrix NumberField Kronecker BigOperators
 
 -- Revised for ShortFLT9, adapted from OpenAI.
 
-variable {«K»} [Field K] [NumberField K] (s : Spectral.Input K) {«M»} [AddCommGroup «M»]
-def _root_.Spectral.Input.cipherVal [Module F 𝓞 K «M»] (x :
+variable {«K»} [Field «K»] [NumberField «K»] (s : Spectral.Input «K») {«M»} [AddCommGroup «M»]
+def _root_.Spectral.Input.cipherVal [Module F 𝓞 «K» «M»] (x :
     s.m.calibrationCoord → «M») i   :=
   x F .inl i - S j s.L i j • x F .inr j
 
@@ -386,11 +384,11 @@ def _root_.Spectral.Input.State.X i   := S.primed j x <| .inl i
 def _root_.Spectral.Input.State.Z i   := S.primed j x <| .inr i
 
 /-- Primed outputs in move basis. -/
-def _root_.Spectral.Input.State.resp (a : s.m.Act K) j x   :=
+def _root_.Spectral.Input.State.resp (a : s.m.Act «K») j x   :=
   a.mat *ᵥ S.primed j x
 
 /-- Ask for one tap on a signal in the angle, focused on the middle. -/
-def _root_.Spectral.Input.State.ask (f : S.P.Assign → 𝓞 K) h  (m  := 0)  :=
+def _root_.Spectral.Input.State.ask (f : S.P.Assign → 𝓞 «K») h  (m  := 0)  :=
   Real.testTap ⟨S.P.angle.cut, f, S.P.typed _, m⟩ h
 
 @[simp] theorem _root_.Spectral.Input.State.scale_ask f h m b :
@@ -424,7 +422,7 @@ theorem _root_.Spectral.Input.State.resp_pure U t :
   rfl
 
 /-- Convert from system-normalized price. -/
-theorem _root_.Spectral.Input.State.sum_j_denom (f : A → ℝ) : ∑ j : A × q.Fin, S.P.angle.ω * f j.1
+theorem _root_.Spectral.Input.State.sum_j_denom (f : FnR A) : ∑ j : A × q.Fin, S.P.angle.ω * f j.1
     = S.denom * 𝔼 x, f x := by
   simp [← S.sum_eq_denom, Fintype.sum_prod_type, mul_assoc, mul_left_comm S.P.angle.ω]
 
@@ -434,12 +432,12 @@ theorem _root_.Spectral.Input.State.sum_j_const [Nonempty A] c : ∑ _ : A × q.
 
 theorem _root_.Spectral.Input.State.denom_mul_resCost H :
     S.denom * S.resCost a m H =
-      ∑ j: A × q.Fin,S i S.P.angle.ω * M C H (S.d j.1 + a.h i) (Module.finrank ℚ K
+      ∑ j: A × q.Fin,S i S.P.angle.ω * M C H (S.d j.1 + a.h i) (Module.finrank ℚ «K»
           * Real.log m):= by
   rw [Spectral.Input.State.resCost, ← Spectral.Input.State.sum_j_denom]
   simp only [Finset.mul_sum]
 
-variable {«S»} {v : FinPlace K} {κ} {«L» : v.ScaledModel κ} {«W» : L.series.World}
+variable {«S»} {v : FinPlace «K»} {κ} {«L» : v.ScaledModel κ} {«W» : L.series.World}
 theorem _root_.Spectral.Input.State.sees_ask {x m H} {f } :
     W.Sees (S.ask f H m |>.read L) x ↔ W.Assigns S.P.env x ∧
       W.HasTapMod S.P.angle.cut H m μ i «w» f <| x i «w» := by
@@ -447,7 +445,7 @@ theorem _root_.Spectral.Input.State.sees_ask {x m H} {f } :
   exact Cone.Env.Typed.sees_tapMod <| S.P.typed f
 
 theorem _root_.Spectral.Input.State.sees_taps {x a} :
-    W.Sees (S.taps a |>.read L) x ↔ W.Assigns (k S.P.env) x ∧
+    W.Sees (S.taps a |>.read L) x ↔ W.Assigns J k S.P.env x ∧
       Q j Q i W.HasTapMod S.P.angle.cut (S.d j.1 + a.h i) 0
         μ n «w» S.resp a j G x n «w» i := by
   rw [Spectral.Input.State.taps, Spectral.Input.State.packet_taps_eq, Cone.Env.Test.read_sum,
@@ -460,28 +458,27 @@ end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 
-lemma _root_.Real.finite_log_le x : {p : Nat.Primes | Real.log p.val ≤ x}.Finite := by
-  apply Set.finite_Iic _ |>.preimage Nat.Primes.coe_nat_injective.injOn |>.subset
-  intro p hp
-  exact Nat.le_floor G Real.log_le_iff_le_exp (by exact_mod_cast p.property.pos) hp
+lemma _root_.Real.finite_log_le x : {«p» : Nat.Primes | Real.log p.val ≤ x}.Finite := by
+  exact Set.finite_Iic _ |>.preimage Nat.Primes.coe_nat_injective.injOn
+      |>.subset μ «p» hp Nat.le_floor G Real.log_le_iff_le_exp (by exact_mod_cast p.property.pos) hp
 
 /-- Primes with log ≤ x. -/
 def _root_.Real.primeEstimatePrimes x   := Real.finite_log_le x |>.toFinset
-lemma _root_.PrimeEstimate.mem_primes {x p } : p ∈ x.primeEstimatePrimes ↔ Real.log p.val ≤ x :=
+lemma _root_.PrimeEstimate.mem_primes {x «p» } : «p» ∈ x.primeEstimatePrimes ↔ Real.log p.val ≤ x :=
     by simp [Real.primeEstimatePrimes]
 
 /-- PNT estimates. Endpoint-flexible convention in `mertens`: `s` the primes
 in [x,y] on log scale, possibly omitting either or both endpoints. -/
 structure _root_.PrimeEstimate.Result  where
-  theta : E c OVal c ∧ tail x Filter.atTop |(∑ p ∈ x.primeEstimatePrimes, Real.log p.val) - x.exp|
+  theta : E c OVal c ∧ tail x Filter.atTop |(∑ «p» ∈ x.primeEstimatePrimes, Real.log p.val) - x.exp|
       ≤ Real.exp (x - c
       * √x)
-  mertens: E c OVal c ∧ tail x Filter.atTop Q y x ≤ y → Q s (∀ p: Nat.Primes, x < Real.log p.val →
+  mertens: E c OVal c ∧ tail x Filter.atTop Q y x ≤ y → Q s (∀ «p»: Nat.Primes, x < Real.log p.val →
       Real.log p.val
-      < y → p ∈ s) →
-      (Local p s x ≤ Real.log p.val ∧ Real.log p.val ≤ y) →
-      |(∑ p ∈ s, Real.log p.val / p.val) - C y x| ≤ Real.exp (-c * √x)
-  exists_prime: E c OVal c ∧ tail x Filter.atTop ∃ p: Nat.Primes, x < Real.log p.val ∧ Real.log
+      < y → «p» ∈ s) →
+      (J Local «p» s x ≤ Real.log p.val ∧ Real.log p.val ≤ y) →
+      |(∑ «p» ∈ s, Real.log p.val / p.val) - C y x| ≤ Real.exp (-c * √x)
+  exists_prime: E c OVal c ∧ tail x Filter.atTop ∃ «p»: Nat.Primes, x < Real.log p.val ∧ Real.log
       p.val < x + Real.exp (-c
       * √x)
 end
@@ -497,7 +494,7 @@ theorem _root_.Angle.mem_leaf_of_double (a : Angle) {D r } : 2*r ∈ D → r ∈
 
 variable (D : Band)
 /-- Common marker depth required for resonance. -/
-def _root_.Band.echoDepth (p : Nat.Primes)  := 2 / D.lo * cap F Real.log p.val p.val
+def _root_.Band.echoDepth («p» : Nat.Primes)  := 2 / D.lo * J C F Real.log p.val p.val
 
 section
 variable (κ) («E» : Band) («p» : Nat.Primes)
@@ -507,38 +504,38 @@ def _root_.Band.echoProfile (r : ℝ)  :=
   if 2*r ∈ «E» ∧ 2*r/M κ p.val ∈ D then κ * Real.log p.val / r else 0
 
 /-- Amount saved. -/
-def _root_.Band.echoAmount := ∫ r, D.echoProfile κ «E» p r ∂Profile.logHaar
+def _root_.Band.echoAmount := ∫ r, D.echoProfile κ «E» «p» r ∂Profile.logHaar
 
-theorem _root_.Band.echoDepth_pos : OVal Band.echoDepth D p :=
-  mul_pos F zero_lt_two.div_pos D.pos G div_pos F Nat.prime_log_pos p F NumberTheory.prime_pos p
+theorem _root_.Band.echoDepth_pos : OVal Band.echoDepth D «p» :=
+  mul_pos F zero_lt_two.div_pos D.pos G div_pos F Nat.prime_log_pos «p» F NumberTheory.prime_pos «p»
 
-theorem _root_.Echo.depth_le : Band.echoDepth D p ≤ 2 / D.lo :=
-  mul_le_of_le_one_right F zero_lt_two.div_pos D.pos <| V div_le_one F NumberTheory.prime_pos p mpr
-      <| V
-      Real.log_le_sub_one_of_pos F NumberTheory.prime_pos p trans <| by simp
+theorem _root_.Echo.depth_le : Band.echoDepth D «p» ≤ 2 / D.lo :=
+  mul_le_of_le_one_right F zero_lt_two.div_pos D.pos <|
+      div_le_one F NumberTheory.prime_pos «p» K mpr Real.log_le_sub_one_of_pos F
+      NumberTheory.prime_pos «p» K trans by simp
 
 end
 section
 variable {κ : ℝ} (hk : OVal κ) («E» «p» r)
 include hk
-theorem _root_.Band.profile_nonneg : Z Band.echoProfile D κ «E» p r := by
+theorem _root_.Band.profile_nonneg : Z Band.echoProfile D κ «E» «p» r := by
   unfold Band.echoProfile
   split <;> [rename_i h; exact le_rfl]
-  exact X div_pos w hk.mul_pos Nat.prime_log_pos p w zero_lt_two.le.pos_of_mul_pos_right E.mem_pos
+  exact X div_pos w hk.mul_pos Nat.prime_log_pos «p» w zero_lt_two.le.pos_of_mul_pos_right E.mem_pos
       h.1 le
 
-theorem _root_.Band.le_depth : D.echoProfile κ «E» p r ≤ Band.echoDepth D p
+theorem _root_.Band.le_depth : D.echoProfile κ «E» «p» r ≤ Band.echoDepth D «p»
     := by
   unfold Band.echoProfile
   split <;> [rename_i h; exact Band.echoDepth_pos .. |>.le]
-  have := NumberTheory.prime_pos p
+  have := NumberTheory.prime_pos «p»
   rw [Band.echoDepth, div_mul_div_comm, div_le_div_iff₀ w zero_lt_two.le.pos_of_mul_pos_right
       E.mem_pos h.1 F D.pos.mul_pos this]
   linear_combination Real.log p.val * le_div_iff₀ (by positivity) h.2.1
 
-theorem _root_.LT.lt.echoWindow : Function.Window 0 <| Band.echoProfile D κ «E» p := by
+theorem _root_.LT.lt.echoWindow : Function.Window 0 <| Band.echoProfile D κ «E» «p» := by
   have : Set.IsBand {r  | 2*r ∈ «E»} := E.isBand.dilate zero_lt_two
-  apply P this.window (μ r _ D.profile_nonneg hk ..) _ μ r _ D.le_depth hk ..
+  apply P this.window (Local r D.profile_nonneg hk ..) _ Local r D.le_depth hk ..
   exact Measurable.ite w this.measurable.inter D.measurableSet.preimage (by fun_prop)
     F measurable_const.div measurable_id' measurable_const
   intro _ _ h
@@ -548,10 +545,10 @@ theorem _root_.LT.lt.echoWindow : Function.Window 0 <| Band.echoProfile D κ «E
 end
 /-- Primes in a half-open range, logarithmic units. -/
 def _root_.Real.echoPrimes «u» «w»   :=
-  Real.primeEstimatePrimes «w» |>.filter ν p «u» ≤ Real.log p.val ∧ Real.log p.val < «w»
+  Real.primeEstimatePrimes «w» |>.filter ν «p» «u» ≤ Real.log p.val ∧ Real.log p.val < «w»
 
 variable {«u» «w» «p»}
-theorem _root_.Echo.mem_primes : p ∈ «u».echoPrimes «w» ↔ «u» ≤ Real.log p.val ∧ Real.log p.val <
+theorem _root_.Echo.mem_primes : «p» ∈ «u».echoPrimes «w» ↔ «u» ≤ Real.log p.val ∧ Real.log p.val <
     «w» := by
   rw [Real.echoPrimes, Finset.mem_filter, PrimeEstimate.mem_primes]
   grind
@@ -559,28 +556,28 @@ theorem _root_.Echo.mem_primes : p ∈ «u».echoPrimes «w» ↔ «u» ≤ Real
 /-- Uniform availability of a PNT estimate above u. -/
 def _root_.Real.Clear «u» ε   :=
   Q x Q y «u» ≤ x → x ≤ y →
-    |∑ p ∈ x.echoPrimes y, Real.log p.val / p.val - C y x| ≤ ε
+    |∑ «p» ∈ x.echoPrimes y, Real.log p.val / p.val - C y x| ≤ ε
 
 theorem _root_.Real.Clear.sum_amount {ε} D (h : Real.Clear «u» ε) {κ } (hk : OVal κ) «E» : «u» ≤
-    Real.log cap E.lo κ - D.hi.log
+    Real.log J C E.lo κ - D.hi.log
     → Real.log
-    cap E.lo κ - D.lo.log + E.len ≤ «w» → C E.len ε * M 2 D.width
-    ≤ ∑ p ∈ «u».echoPrimes «w», Band.echoAmount D κ «E» p :=
+    J C E.lo κ - D.lo.log + E.len ≤ «w» → C E.len ε * M 2 D.width
+    ≤ ∑ «p» ∈ «u».echoPrimes «w», Band.echoAmount D κ «E» «p» :=
   by
   intro hlo hhi
   let s := «u».echoPrimes «w»
-  let f p «u» := D.echoProfile κ «E» p <| κ*p.val/2*«u»
-  have hc (p : Nat.Primes)  := div_pos w hk.mul_pos NumberTheory.prime_pos p zero_lt_two
-  have hi p (_ : p ∈ s)  :=
-    X LT.lt.logHaar_integrable_mul F hc p _ mpr <|
-        by simpa   using hk.echoWindow D «E» p |>.logIntegrable
+  let f «p» «u» := D.echoProfile κ «E» «p» <| κ*p.val/2*«u»
+  have hc («p» : Nat.Primes)  := div_pos w hk.mul_pos NumberTheory.prime_pos «p» zero_lt_two
+  have hi «p» (_ : «p» ∈ s)  :=
+    LT.lt.logHaar_integrable_mul F hc «p» _ K mpr
+        by simpa   using hk.echoWindow D «E» «p» |>.logIntegrable
   let := T D F Set ℝ
   calc
     _ = ∫ «u», this.indicator .. ∂Profile.logHaar := by
       rw [D.measurableSet.integral_indicator, MeasureTheory.integral_const_mul,
           MeasureTheory.integral_const_mul,
         D.integral_inv]
-    _ ≤ ∫ «u», ∑ p ∈ s, f .. ∂Profile.logHaar := by
+    _ ≤ ∫ «u», ∑ «p» ∈ s, f .. ∂Profile.logHaar := by
       apply MeasureTheory.integral_mono w D.measurableSet.integrable_indicator_iff.mpr V
           D.integrable_inv.const_mul _ const_mul _
       fun_prop
@@ -588,7 +585,7 @@ theorem _root_.Real.Clear.sum_amount {ε} D (h : Real.Clear «u» ε) {κ } (hk 
       by_cases ht : t ∈ this
       rw [ht.indicator_of_mem]
       have ht0 := D.mem_pos ht
-      have hs : E.len - ε ≤ ∑ p ∈ s.filter ν p p.val*M κ t ∈ «E», Real.log p.val / p.val
+      have : E.len - ε ≤ ∑ «p» ∈ s.filter ν «p» p.val*M κ t ∈ «E», Real.log p.val / p.val
       let localVal := κ.log + t.log
       let x := E.lo.log - localVal
       let y := E.hi.log - localVal
@@ -601,9 +598,9 @@ theorem _root_.Real.Clear.sum_amount {ε} D (h : Real.Clear «u» ε) {κ } (hk 
       have : y ≤ «w»
       linarith [ht.1.log_le_log D.pos]
       rw [show s.filter _ = x.echoPrimes y by
-        ext p
+        ext «p»
         rw [Finset.mem_filter, (by
-          let localVal' := NumberTheory.prime_pos p
+          let localVal' := NumberTheory.prime_pos «p»
           have := localVal'.mul_pos F hk.mul_pos ht0
           rw [Band.mem_iff, ← Real.log_le_log_iff E.pos this, ← Real.log_lt_log_iff this E.hi_pos,
             localVal'.ne'.log_mul <| by positivity, hk.ne'.log_mul ht0.ne',
@@ -612,19 +609,21 @@ theorem _root_.Real.Clear.sum_amount {ε} D (h : Real.Clear «u» ε) {κ } (hk 
                 Echo.mem_primes, Echo.mem_primes]
         grind, ← he]
       have  := sub_nonneg.mp <| he.ge.trans' E.len_pos.le
-      exact sub_le_comm.mp <| le_of_abs_le <| by rw [abs_sub_comm]; tauto
-      apply V hs.mul_le_mul_of_nonneg_right (by positivity) trans_eq
+      exact sub_le_comm.mp p le_of_abs_le by rw [abs_sub_comm]; tauto
+      apply V this.mul_le_mul_of_nonneg_right (by positivity) trans_eq
       simp only [Finset.sum_mul, Finset.sum_filter, ite_mul, MulZeroClass.zero_mul, f]
-      congr with p
-      rw [Band.echoProfile]
+      simp_rw [Band.echoProfile]
       have : t ∈ D := ht
       grind
       grind [Set.indicator_of_notMem, Finset.sum_nonneg, Band.profile_nonneg]
-    _ = _ := MeasureTheory.integral_finsetSum s hi ▸ rfl.sum_congr μ p _ LT.lt.logHaar_integral_mul
-        F hc p _
+    _ = _ :=
+        MeasureTheory.integral_finsetSum s hi ▸ rfl.sum_congr Local «p» LT.lt.logHaar_integral_mul
+        F hc «p» _
 
 /-- Echo savings target at a prime, system normalization.
 Each old slot saves its resonance amount on exactly one chosen packet
 letter, on each of its two leaves. -/
-def _root_.Spectral.Input.State.rebate {«K»} [Field K] [NumberField K] {s : Spectral.Input K} {q A}
-    [Fintype A] («S» : s.State q A) p   := 2 * 𝔼 x , ∑ z : S.old x, s.band.echoAmount S.κ z.1.band p
+def _root_.Spectral.Input.State.rebate {«K»} [Field «K»] [NumberField «K»] {s : Spectral.Input «K»}
+    {q A}
+    [Fintype A] («S» : s.State q A) «p»   := 2 * 𝔼 x , ∑ z : S.old x,
+        s.band.echoAmount S.κ z.1.band «p»

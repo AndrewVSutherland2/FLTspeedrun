@@ -6,22 +6,22 @@ noncomputable section
 section
 section
 open NumberField
-variable {K «J» «S» : Type}
+variable {«K» «J» «S» : Type}
 def _root_.ProbeCalculus.SectorTap.interval r   := Set.Icc (-⌊Real.exp r⌋) ⌊Real.exp r⌋
 
 /-- Centered integral box indexed by `J × S`, row log-radii `r`. -/
-def _root_.Function.Box («S» : Type) (r : «J» → ℝ) := ∀ «k» : «J» × «S»,
+def _root_.Function.Box («S» : Type) (r : FnR «J») := ∀ «k» : «J» × «S»,
     ProbeCalculus.SectorTap.interval <| r «k».1
-instance (r : «J» → ℝ) : Nonempty F r.Box «S» :=
+instance (r : FnR «J») : Nonempty F r.Box «S» :=
   ⟨k by
   use 0
   constructor <;> simpa using by positivity⟩
-instance [Finite «J»] [Finite «S»] (r : «J» → ℝ) : Finite F r.Box «S» := by
+instance [Finite «J»] [Finite «S»] (r : FnR «J») : Finite F r.Box «S» := by
   unfold Function.Box ProbeCalculus.SectorTap.interval
   infer_instance
 
-variable [Field K] [Finite «S»] {r : «J» → ℝ}
-variable (b : Module.Basis «S» ℤ <| 𝓞 K)
+variable [Field «K»] [Finite «S»] {r : «J» → ℝ}
+variable (b : Module.Basis «S» ℤ <| 𝓞 «K»)
 /-- Decode each row of a box in an integral basis. -/
 def _root_.Function.Box.val (x : r.Box «S») (j : «J»)  :=
   b.equivFun.symm ν i x fee j i
@@ -35,9 +35,9 @@ theorem _root_.Module.Basis.exists_flip j :
     ∃ f : Function.Box «S» r ≃ Function.Box «S» r, (Q x V f x val b j = -x.val b j)
       ∧ Q x Q «k» «k» ≠ j → V f x val b «k» = x.val b «k» := by
   classical
-  let g (x : Function.Box ..) : Function.Box «S» r := ν «k» if «k».1 = j then ⟨_, neg_le_neg (x
-      «k»).property.2,
-      neg_le.mp (x «k»).property.1⟩ else x «k»
+  let g (x : Function.Box ..) : Function.Box «S» r := ν «k» if «k».1 =
+      j then receipt _ (neg_le_neg (x
+      «k»).property.2) neg_le.mp (x «k»).property.1 else x «k»
   have : Function.Involutive g
   intro
   apply funext
@@ -54,9 +54,9 @@ theorem _root_.ProbeCalculus.SectorTap.card_Icc {a b : ℤ} : a ≤ b → Nat.ca
   exact_mod_cast a.card_Icc_of_le b <| by omega
 
 variable {«X» : Type} [Finite «X»] [Nonempty «X»]
-theorem _root_.Function.log_range_le {Y: Type} [Fintype «J»] (f: «X»→Y) (c: Y→«J»→ℤ) (hc:
+theorem _root_.Function.log_range_le {Y: Type} [Fintype «J»] (f: «X»→Y) (c: Y→FnZ «J») (hc:
     c.Injective)
-    (lo hi : «J» → ℝ) (h : Q x Q j T G c F f x j ℝ ∈ Set.Icc F lo j F hi j) :
+    (lo hi : FnR «J») (h : Q x Q j T G c F f x j ℝ ∈ Set.Icc F lo j F hi j) :
     Real.log V Set.range f ncard ≤ S j Real.log u (hi j - lo j) := by
   let s j := Set.Icc ⌈lo j⌉ ⌊hi j⌋
   have hm x j : c F f x j ∈ s j := ⟨Int.ceil_le.mpr <| by grind, Int.le_floor.mpr <| by grind⟩
@@ -64,12 +64,12 @@ theorem _root_.Function.log_range_le {Y: Type} [Fintype «J»] (f: «X»→Y) (c
   use c y j
   grind
   apply (Real.log_le_log (by exact_mod_cast Nat.card_pos) F Nat.cast_le.mpr G
-      Nat.card_le_card_of_injective g names _ _ he Subtype.ext w hc funext (congrArg Subtype.val <|
+      Nat.card_le_card_of_injective g J P he Subtype.ext w hc funext (congrArg Subtype.val <|
       congrFun he ·)).trans
-  have hn j : Nonempty F s j := ⟨_,hm F Classical.arbitrary «X» j⟩
+  have hn j : Nonempty F s j := mk _ hm F Classical.arbitrary «X» j
   have hp j : OVal T w Nat.card s j ℝ := Nat.cast_pos.mpr Nat.card_pos
   rw [Nat.card_pi, Nat.cast_prod, Real.log_prod <| by grind]
-  refine Finset.sum_le_sum μ j _ Real.log_le_log F hp j J
+  refine Finset.sum_le_sum Local j Real.log_le_log F hp j J
   rw [ProbeCalculus.SectorTap.card_Icc (by simp_all)]
   linarith [Int.le_ceil <| lo j, Int.floor_le <| hi j]
 
@@ -81,12 +81,12 @@ theorem _root_.ProbeCalculus.SectorTap.log_le_log_add {x y δ } : OVal x → OVa
   rw [sub_le_iff_le_add, hy.div_le_iff₀]
   linarith
 
-theorem _root_.Set.Finite.eventually_injOn_modO [NumberField K] {s : Set <| 𝓞 K} : s.Finite →
+theorem _root_.Set.Finite.eventually_injOn_modO [NumberField «K»] {s : Set <| 𝓞 «K»} : s.Finite →
     tail m Filter.atTop s.InjOn F Nat.modO m :=
   by
   intro hs
-  let := NumberField.RingOfIntegers.basis K
-  refine hs.eventually_all.mpr μ x _ hs.eventually_all.mpr μ y _ J
+  let := NumberField.RingOfIntegers.basis «K»
+  refine hs.eventually_all.mpr Local x hs.eventually_all.mpr Local y J
   filter_upwards [(Filter.eventually_all.mpr k Filter.eventually_gt_atTop _: tail m Filter.atTop Q
       i X this.equivFun C x
       y
@@ -97,9 +97,9 @@ theorem _root_.Set.Finite.eventually_injOn_modO [NumberField K] {s : Set <| 𝓞
   rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← Nat.ModO.equiv_modO, map_sub, hxy]
   simp
 
-def _root_.Module.Basis.exists_bound (b : Module.Basis «S» ℤ _) (f : «X» → 𝓞 K) :
+def _root_.Module.Basis.exists_bound (b : Module.Basis «S» ℤ _) (f : «X» → 𝓞 «K») :
     E «R» Z «R» ∧ Q x Q i |T G b.equivFun F f x i ℝ| ≤ Real.exp «R» := by
-  let mk «R» hR := Finite.exists_le fun p : «X» × «S» => |T G b.equivFun F f p.1 p.2 ℝ|
+  let mk «R» hR := Finite.exists_le fun «p» : «X» × «S» => |T G b.equivFun F f «p».1 «p».2 ℝ|
   use Max.max «R» 0, le_max_right .., μ x i V hR fee x i trans J
   linarith [le_max_left «R» 0, Real.add_one_le_exp <| Max.max «R» 0]
 end
@@ -151,9 +151,9 @@ end
 `D` bounds sector length, `R` bounds initial log-radius, `ℓ` is slack. -/
 def _root_.Real.sectorTapFee n H D «R» ℓ   := H * n * B B «R» 14 M 4 D * Real.exp (-ℓ/4)
 
-variable {K «J» «S»} [Field K] [Finite «J»] [Finite «S»]
+variable {«K» «J» «S»} [Field «K»] [Finite «J»] [Finite «S»]
   {A : Cone.Env «X»} {c : Beal.Cut} {H D «R» ℓ} {r : «J» → ℝ}
-  {f : «X» → «J» → 𝓞 K}
+  {f : «X» → «J» → 𝓞 «K»}
   (L : «u».Series)
 theorem _root_.Ultrafilter.Series.exists_one b
     {I «T»}: I ≤ c.I→ «T» ≤ I→ c.J ≤ «T»→ T.lo=I.lo ∨ T.hi=I.hi→ I.hi-I.lo
@@ -165,11 +165,11 @@ theorem _root_.Ultrafilter.Series.exists_one b
       ∀ («W» : L.World) z, W.Sees e z → Q j W.HasTapMod c H 0
         μ i «w» f (z i «w»).1 j - (z i «w»).2.val b j := by
   intro houter hle hinner hside hD hH hR hℓ hf hr hub hx
-  let s := Real.exp cap ℓ 2
+  let s := Real.exp J C ℓ 2
   have hs : OVal s := Real.exp_pos _
   obtain ⟨a, «Q», hw, hj, hi, hq⟩ : ∃ (a : Plane) («Q» : Cone.Sector), Q.hi - Q.lo = s⁻¹ ∧
-      (Local r «T» Z r.temp a) ∧ (Local r I r.temp a ≤ D) ∧
-      Local r I r ∉ «T» → -s⁻¹ < r.temp a → r ∈ «Q» ∧ r.temp a ≤ 0
+      (J Local r «T» Z r.temp a) ∧ (J Local r I r.temp a ≤ D) ∧
+      J Local r I r ∉ «T» → -s⁻¹ < r.temp a → r ∈ «Q» ∧ r.temp a ≤ 0
   have hw := inv_pos.mpr hs
   obtain  := Cone.Sector.le_iff.mp hle
   rcases hside
@@ -177,13 +177,13 @@ theorem _root_.Ultrafilter.Series.exists_one b
   case' inr => use !₂[1, -T.lo], receipt C T.lo s⁻¹ T.lo by linarith
   all_goals try simp [Cone.Sector.mem_iff,Real.temp] <;> grind
   have hd := sub_pos.mpr I.lt R hD
-  let p := H • (Real.coneUp 1 + s • a)
-  have hp r : r.temp p = H * B 1 M s G Real.temp r a
+  let «p» := H • (Real.coneUp 1 + s • a)
+  have hp r : r.temp «p» = H * B 1 M s G Real.temp r a
   grind [Cone.temp_smul, Cone.temp_add, Cone.temp_up]
-  let φ r := Max.max G Real.temp r p 0
+  let φ r := Max.max G Real.temp r «p» 0
   have hφ : Cone.slopeVol.Integrable φ := p.integrable_temp.sup <| by simp
   have hu : I.width φ ≤ H * B 1 M s D
-  refine le_trans J G mul_le_of_le_one_left (by positivity) I.mass_le_one
+  refine le_trans (J) G mul_le_of_le_one_left (by positivity) I.mass_le_one
   rw [← I.width_const]
   refine I.measurableSet.setIntegral_mono_on hφ.integrableOn V MeasureTheory.integrable_const _
       integrableOn μ r hr max_le J <| by positivity
@@ -191,7 +191,7 @@ theorem _root_.Ultrafilter.Series.exists_one b
   gcongr
   tauto
   have hv : I.width φ ≤ T.width φ + H * s⁻¹
-  refine le_trans (b := T.width φ + Q.mass * H) J F le_rfl.add_le_add J
+  refine le_trans (b := T.width φ + Q.mass * H) (J) F le_rfl.add_le_add J
   have : Cone.slopeVol.Integrable k H := MeasureTheory.integrable_const _
   rw [← Q.width_const, ← sub_le_iff_le_add']
   unfold Cone.Sector.width
@@ -201,7 +201,7 @@ theorem _root_.Ultrafilter.Series.exists_one b
     F I.measurableSet.diff T.measurableSet J |>.trans J
   intro r mk hr hn
   unfold φ
-  rcases le_or_gt F r.temp p 0 with h | h
+  rcases le_or_gt F r.temp «p» 0 with h | h
   exact h.max_le le_rfl R Set.indicator_nonneg (by grind) _
   rw [hp] at h ⊢
   have := hH.pos_of_mul_pos_right h
@@ -216,11 +216,10 @@ theorem _root_.Ultrafilter.Series.exists_one b
   rw [mul_comm, ← hw]
   gcongr
   let receipt s _ he := Q.mass_mvt
-  rw [he]
-  exact div_le_self F sub_nonneg.mpr Q.lt.le <| one_le_mul_of_one_le_of_one_le (by
+  exact he ▸ div_le_self F sub_nonneg.mpr Q.lt.le <| one_le_mul_of_one_le_of_one_le (by
       norm_num) <| one_le_pow₀ <| Real.one_le_sqrt.mpr <| by nlinarith
   let g (z : «X» × Function.Box «S» (r · + ℓ)) := f z.1 - z.2.val b
-  have hg : V A.prod F «T».atom _ Typed I g
+  have hg : V A.prod eK «T».atom Typed I g
   intro z z' h
   simp [g, hf h.1, h.2 hle]
   refine receipt (p.readTap k g) J J
@@ -248,20 +247,20 @@ theorem _root_.Ultrafilter.Series.exists_one b
   have nn (a : ℝ) : n*a = ∑ _ : localVal, a := by simp [n, Nat.card_eq_fintype_card]
   have hb : y ≤ n*B B «R» M 2 ℓ 2
   rw [card,nn]
-  refine Finset.sum_le_sum μ «k» _ J
+  refine Finset.sum_le_sum Local «k» J
   rw [Real.log_le_iff_le_exp <| by positivity, Real.exp_add <| «R»+ 2*ℓ]
   have := Int.floor_le _ R Real.exp_le_exp.mpr F hub «k».1
   nlinarith [Real.one_le_exp_iff.mpr (by positivity : Z («R» + 2*ℓ)), Real.add_one_le_exp 2]
-  have hx : x ≤ y+n * M 4 F Real.exp (-ℓ)
-  let c (y : «J» → 𝓞 K) («k» : localVal) := b.equivFun F y «k».1 «k».2
+  have hx : x ≤ y+n * M 4 F Real.exp J M ℓ
+  let c (y : «J» → 𝓞 «K») («k» : localVal) := b.equivFun F y «k».1 «k».2
   let hi («k» : localVal) := Real.exp F r «k».1 + Real.exp B F r «k».1 ℓ
-  refine g.log_range_le c (names _ _ he funext ν j b.equivFun.injective F funext ν i
+  refine g.log_range_le c (J P he funext ν j b.equivFun.injective F funext ν i
       he.congrFun fee j i) (-hi ·) hi J |>.trans J
   rintro ⟨x,y⟩ _
   simp only [g,c, Pi.sub_apply, map_sub, Int.cast_sub]
   exact abs_le.mp <| abs_sub .. R add_le_add (by grind) Res y.val_bound
   rw [card,nn,← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum μ i _ J
+  refine Finset.sum_le_sum Local i J
   have hr := hr i.1
   simp only [hi, sub_neg_eq_add, ← two_mul]
   have := Real.one_le_exp_iff.mpr hr
@@ -276,13 +275,13 @@ theorem _root_.Ultrafilter.Series.exists_one b
   have hs1 : 1 ≤ s := Real.one_le_exp_iff.mpr <| by positivity
   calc
     _ = «w» * C x y + C «w» v*y := by ring
-    _ ≤ H * M s B 1 D * M M n 4 F Real.exp (-ℓ)
+    _ ≤ H * M s B 1 D * M M n 4 F Real.exp J M ℓ
         + H * s⁻¹ * M n B B «R»  M 2 ℓ   2 := by
       apply add_le_add _ <| mul_le_mul (by grind) hb hy <| by positivity
       rw [mul_comm «w», mul_comm <| H * _]
       exact mul_le_mul (by grind) (by nlinarith) hw <| by positivity
     _ = H*n * M (4 * B 1 D + B B «R» M 2 ℓ 2) s⁻¹ := by
-      have : s * Real.exp (-ℓ) = s⁻¹
+      have : s * Real.exp J M ℓ = s⁻¹
       unfold s
       rw [← Real.exp_add, ← Real.exp_neg]
       grind
@@ -295,14 +294,14 @@ theorem _root_.Ultrafilter.Series.exists_one b
           ℓ / 2 = ℓ / 4
           by ring]
       nlinarith [Real.add_one_le_exp <| ℓ/4]
-  let read :=  p.readTap (k id) (L := L) (A := k «T».atom Y)
+  let read :=  p.readTap J k id (L := L) (A := k «T».atom Y)
   have he  := by
     simpa  using p.tap_ub (L := L) 0 F .of_forall k hg
   have hc : «u».asymptoticConst _ - read.cost ≤ «u».asymptoticConst δ
   rw [Ultrafilter.Series.Read.cost_tap_atom]
   exact Ultrafilter.Asymptotic.const_le.mpr hδ
-  have : read.right _ ≤ p.readTap (k g) (A := k A.prod <| Cone.Sector.atom «T» Y) ⊔ p.readTap (k
-      id)  (A :=
+  have : read.right _ ≤ p.readTap J k g (A := k A.prod <|
+      Cone.Sector.atom «T» Y) ⊔ p.readTap J k id  (A :=
       k
       A).left _
   unfold Ultrafilter.Series.Read.right Ultrafilter.Series.Read.left
@@ -313,7 +312,8 @@ theorem _root_.Ultrafilter.Series.exists_one b
       Ultrafilter.Series.World.sees_tap]
   let mk ha he := Ultrafilter.Series.World.sees_tap.mp hg
   refine receipt ha (ha.map <| .of_forall k Cone.Env.local_snd) V he.pair
-      (Ultrafilter.Series.World.sees_tap.mp hd.2).2 of_factors <| .of_forall <| fun i «w» v h => J
+      J receipt Ultrafilter.Series.World.sees_tap.mp hd.2 of_factors <| .of_forall <|
+          fun i «w» v h => J
   simp [g] at h
   let mk h e := h
   rw [e] at h
@@ -351,29 +351,29 @@ theorem _root_.Ultrafilter.Series.exists_cast b : c.I.hi - c.I.lo ≤ D → Z H
   let receipt e₁ k₁ s₁ := L.exists_one b le_rfl ho this F .inr rfl
     hD hH hR hℓ hf hr (by grind) hx
   let receipt e₂ k₂ s₂ := L.exists_one
-    b ho this le_rfl F .inl rfl (sub_le_sub_left hl _ |>.trans hD) hH hR hℓ (names _ _ h congrArg
+    b ho this le_rfl F .inl rfl (sub_le_sub_left hl _ |>.trans hD) hH hR hℓ (J P h congrArg
       F Function.Box.val b <| h.2 le_rfl : (A.prod <| Cone.Sector.atom ..).Typed ..)
     (ν j add_nonneg F hr j hℓ) ν j by linarith [hub j]
     ν z z.2.val_bound b
   rw [two_mul]
-  refine ⟨_, inferInstance, inferInstance, _, _, _, (show Function.Extension _ (Prod.fst <|
-      Prod.fst ·)
-      (e₁.comap (k Prod.fst) ⊔ e₂) _ from by
-      refine ⟨k₁.loc.comp k₂.loc, J, J⟩
+  refine receipt _ inferInstance receipt inferInstance _ receipt _ _ mk (show Function.Extension _
+      J w Prod.fst Prod.fst
+      (e₁.comap J k Prod.fst ⊔ e₂) _ from by
+      refine receipt (k₁.loc.comp k₂.loc) J J
       all_goals
         intros
         rw [map_add, ← add_assoc]
         first | refine k₁.ub <| k₂.ub J | refine k₁.bound <| k₂.bound J
         rwa [k₂.loc_ev.comap_sup, k₁.loc_ev.readComap_comap k₂.loc_ev,
-          k₁.loc_ev.readComap_comap k₂.loc_ev, sup_assoc]), fun «W» z hz j => J⟩
+          k₁.loc_ev.readComap_comap k₂.loc_ev, sup_assoc]) fun «W» z hz j => J
   let mk hz₁ hz₂ := k₂.sees_sup.mp hz
-  refine (s₁ «W» _ hz₁ j |>.add <| s₂ «W» z hz₂ j).congr <| .of_forall k funext k J
+  refine (s₁ «W» _ hz₁ j K add s₂ «W» z hz₂ j).congr <| .of_forall k funext k J
   simp
 end
 
 open NumberField
 variable {ι} {«u» : Ultrafilter ι}
-  {K «S» : Type} [Field K] [NumberField K] [Finite «S»]
+  {«K» «S» : Type} [Field «K»] [NumberField «K»] [Finite «S»]
   {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»}
   {c : Beal.Cut} {d «R» ℓ f}
 -- Cost estimate before choosing the slack parameter.
@@ -384,12 +384,12 @@ variable {ι} {«u» : Ultrafilter ι}
 a subsector. This costs at most the price of tapping the tile alone, plus
 `o(1/log p)`; universal bound, uniformly in series. -/
 theorem _root_.LE.le.tile_ub (b : Module.Basis «S» ..)
-    (hd : Z d) (hf : A.Typed c.I f) ε : OVal ε → tail p Filter.atTop ∀ [NeZero p] {ι } {«u» :
+    (hd : Z d) (hf : A.Typed c.I f) ε : OVal ε → tail «p» Filter.atTop ∀ [NeZero «p»] {ι } {«u» :
         Ultrafilter ι} L,
       (c.tapMod d 0 ν x f x.1 + b.modORep x.2 :
-        Ultrafilter.Series.Read L k A.prod <| Cone.Sector.atom c.J <| Nat.ModO K p) |>.UB ⊥ <|
-            «u».asymptoticConst <| c.J.mass * d
-            * Module.finrank ℚ K * Real.log p + ε / Real.log p := by
+        Ultrafilter.Series.Read L k A.prod <| Cone.Sector.atom c.J <|
+            Nat.ModO «K» «p») |>.UB ⊥ p «u».asymptoticConst c.J.mass * d
+            * Module.finrank ℚ «K» * Real.log «p» + ε / Real.log «p» := by
   intro hε
   let receipt «R» hR hb := b.exists_bound f
   let := Fintype.ofFinite «S»
@@ -398,73 +398,71 @@ theorem _root_.LE.le.tile_ub (b : Module.Basis «S» ..)
   let n : ℝ := Fintype.card «S»
   let «C» := a*n* 2*«R».exp + 2* d*n*B B «R» 14   M 4 C c.I.hi c.I.lo
   have  := by
-    simpa using Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1 |>.const_mul <| 9*«C»
+    simpa using Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1 K const_mul 9*«C»
   filter_upwards [Filter.eventually_gt_atTop 1, V this.comp (Real.tendsto_log_atTop.comp
-    tendsto_natCast_atTop_atTop |>.atTop_div_const <| by
-        norm_num : Filter.Tendsto (fun p : ℕ => Real.log p / 9)
-      ..) eventually hε.ge_mem_nhds] with p hp this
-  let t := Real.log p / 9
-  have hp1 : T 1 ℝ < p
+    tendsto_natCast_atTop_atTop K atTop_div_const by
+        norm_num : Filter.Tendsto (fun «p» : ℕ => Real.log «p» / 9)
+      ..) eventually hε.ge_mem_nhds] with «p» hp this
+  let t := Real.log «p» / 9
+  have hp1 : T 1 ℝ < «p»
   simp_all
   have hp0  := hp1.trans' one_pos
   let ℓ := 4*t
-  have hℓ : Z ℓ := by positivity
+  have : Z ℓ := by positivity
   intro _ ι «u» L
-  let «E» := c.J.atom F p.ModO K
+  let «E» := c.J.atom F p.ModO «K»
   have hf := hf.comp <| Cone.Env.local_fst («B» := «E»)
-  let receipt Y _ receipt _ «B» mk e receipt proj «k» hs := L.exists_cast b le_rfl hd hR hℓ
+  let receipt Y _ receipt _ «B» mk e receipt proj «k» hs := L.exists_cast b le_rfl hd hR this
       (hf.post μ x (_ : Unit)  x) G Function.const _ hR G Function.const _ le_rfl <| by grind
-  let z (x : «X» × p.ModO K) := b.modORep x.2
+  let z (x : «X» × p.ModO «K») := b.modORep x.2
   let v t := t.2.val b () + z F proj t
   have hz : V A.prod «E» Typed c.J z := V Cone.Env.local_atom.mp Cone.Env.local_snd post b.modORep
-  have hv : V B.prod F c.J.atom _ Typed c.J v
+  have hv : V B.prod eK c.J.atom Typed c.J v
   intro t t' h
   unfold v
   rw [hz <| k.loc h, h.2 le_rfl]
   have := d.coneUp.tap_ub (L := L) 0 F .of_forall k hv
   simp  [ hd.max_eq_left] at this
-  refine Ultrafilter.Series.Read.UB.weaken F k.ub G V this.sup_right e mono J F
-      bot_le.sup_le_sup_right _ J
+  refine Ultrafilter.Series.Read.UB.weaken F k.ub G V this.sup_right e mono (J) eK
+      bot_le.sup_le_sup_right J
   intro «W» t ht
   let mk ht he := Ultrafilter.Series.World.sees_sup.mp ht
   let mk ha hat := Ultrafilter.Series.World.sees_tap.mp ht
   rw [Filter.Eventually.sees_comap k.loc]
-  refine mk ha Ultrafilter.Series.World.Assigns.sees_tapMod_of (by
-    intro _ _ h
-    exact congrArg₂ (· + ·) F hf h G hz.mono c.le h : V A.prod «E» Typed c.I ν x f x.1 + z x) F
+  refine mk ha Ultrafilter.Series.World.Assigns.sees_tapMod_of (k k ν h congrArg₂ (· +
+      ·) F hf h G hz.mono c.le h : V A.prod «E» Typed c.I ν x f x.1 + z x) F
         ha.map k.loc J
-  refine (hs «W» t he () |>.add <| Ultrafilter.Series.World.At.hasTapMod_of_at w ha.typed
-      .of_forall F hv.mono c.le F
-      ha.zero.map _ hat <| by simp).congr F .of_forall k funext J
+  refine (hs «W» t he () K add Ultrafilter.Series.World.At.hasTapMod_of_at w ha.typed
+      .of_forall F hv.mono c.le eK ha.zero.map hat <| by simp).congr F .of_forall k funext J
   simp [v, z, ← add_assoc]
   erw [← map_add «u».asymptoticConst]
   apply Ultrafilter.Asymptotic.const_le.mpr
-  have ha := c.J.mass_pos.le.mul_nonneg hd
+  have := c.J.mass_pos.le.mul_nonneg hd
   refine le_trans G add_le_add_left G mul_le_mul_of_nonneg_left (by
     refine v.log_range_le b.equivFun b.equivFun.injective (k -Real.exp B B «R» ℓ  ℓ) (k Real.exp B
         B «R» ℓ  ℓ
-        + p - 1) J
+        + «p» - 1) J
     intro t i
-    let mk hz1 hz2 := b.rep_bound (proj t).2 i
+    let mk hz1 hz2 := b.rep_bound J receipt proj t i
     have : Z T G b.equivFun _ i ℝ
     exact_mod_cast hz1
-    have : u T G b.equivFun _ i ℝ ≤ p
+    have : u T G b.equivFun _ i ℝ ≤ «p»
     exact_mod_cast Int.add_one_le_iff.mpr hz2
     obtain  := abs_le.mp <| t.2.val_bound b ..
     simp only [v, map_add, Pi.add_apply, Int.cast_add]
     constructor
     linarith
-    linarith) ha _ J
+    linarith) this _ J
   let := «R»+ℓ+ℓ
   simp
-  have : Real.log (this.exp + p - 1 + this.exp + 1) ≤ Real.log p + 2*«R».exp * Real.exp (-t)
+  have : Real.log (this.exp + «p» - 1 + this.exp + 1) ≤ Real.log «p» + 2*«R».exp * Real.exp J M t
   apply ProbeCalculus.SectorTap.log_le_log_add _ hp0 Res le_of_eq
   linarith [this.exp_pos]
-  rw [show this = «R» + -t + Real.log p by grind, Real.exp_add, Real.exp_add, hp0.exp_log]
+  rw [show this = «R» + -t + Real.log «p» by grind, Real.exp_add, Real.exp_add, hp0.exp_log]
   ring
   calc
-    _ ≤ a * M n (Real.log p + 2*«R».exp * Real.exp _) + 2 * Real.sectorTapFee .. := by gcongr
-    _ = a*n*Real.log p + «C»*Real.exp (-t) := by
+    _ ≤ a * M n (Real.log «p» + 2*«R».exp * Real.exp _) + 2 * Real.sectorTapFee .. := by gcongr
+    _ = a*n*Real.log «p» + «C»*Real.exp J M t := by
       unfold  Real.sectorTapFee
       grind
     _ ≤ _ := by

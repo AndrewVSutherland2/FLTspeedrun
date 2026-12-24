@@ -1,127 +1,88 @@
 import FLT.Terms
 open Topology
-
 -- Revised for ShortFLT9, adapted from OpenAI.
-
-/-- A mean on bounded functions. Only use positivity on bounded functions. -/
 structure _root_.Mean «X» where
   toLinearMap : («X» → ℝ) →ₗ[ℝ] ℝ
   const' c : toLinearMap (k c) = c
-  nonneg' {f } (h : Q x Z f x) {c } : (Q x f x ≤ c) → Z toLinearMap f
-
+  nonneg' {f} (h : Q x Z f x) {c} : (Q x f x ≤ c) → Z toLinearMap f
 variable {«X» Y : Type*}
 local notation "L" => «X» → ℝ
-/-- Bounded function. -/
-def _root_.Function.Bdd (f : L)  := E c Q x |f x| ≤ c
-
+def _root_.Function.Bdd (f : L) := E c Q x |f x| ≤ c
 lemma _root_.Real.bddConst c : Function.Bdd fun _ : «X» => c := by
   use |c|
   simp
-
-lemma _root_.Function.Bdd.of_interval {f : L} {a b } : (Q x a ≤ f x) → (Q x f x ≤ b) → f.Bdd
-    := by
+lemma _root_.Function.Bdd.of_interval {f : L} {a b} : (Q x a ≤ f x) → (Q x f x ≤ b) → f.Bdd := by
   intros
   use Max.max b <| -a
   grind
-
 variable {f g : «X» → ℝ}
 lemma _root_.Function.Bdd.add : f.Bdd → g.Bdd → Function.Bdd B f g := by
   intro ⟨a, ha⟩ mk b hb
   use a+b, ν x by
     apply abs_add_le .. |>.trans
     grind
-
 lemma _root_.Function.Bdd.sub : f.Bdd → g.Bdd → Function.Bdd C f g := by
   intro ⟨a,ha⟩ mk b hb
   use a+b
   grind [Pi.sub_apply]
-
 lemma _root_.Function.Bdd.smul (hf : f.Bdd) (c : ℝ) : Function.Bdd <| c • f := by
   let mk a ha := hf
   use |c| * a
-  simp 
-  intro 
+  simp
+  intro
   gcongr
   tauto
-
 instance : FunLike F Mean «X» («X» → ℝ) ℝ where
   coe m := m.toLinearMap
   coe_injective := by
-    rintro ⟨⟩ 
+    rintro ⟨⟩
     simp_all
-
 instance : LinearMapClass F Mean «X» ℝ .. where
   map_add m := m.toLinearMap.map_add'
   map_smulₛₗ m := m.toLinearMap.map_smul'
-
 variable (m : Mean «X»)
 @[simp] lemma _root_.Mean.const c : m (k c) = c := m.const' c
-
-lemma _root_.Mean.nonneg {f } : f.Bdd → (Q x Z f x) → Z m f := by
+lemma _root_.Mean.nonneg {f} : f.Bdd → (Q x Z f x) → Z m f := by
   rintro ⟨a, ha⟩ h
   exact m.nonneg' h ν x le_abs_self _ R ha x
-
-lemma _root_.Mean.mono {f g } : f.Bdd → g.Bdd → (Q x f x ≤ g x) → m f ≤ m g := by
+lemma _root_.Mean.mono {f g} : f.Bdd → g.Bdd → (Q x f x ≤ g x) → m f ≤ m g := by
   intro hf hg h
   simpa using m.nonneg F hg.sub hf <| by simp_all
-
-lemma _root_.Mean.le_const {f c} (hf : Function.Bdd f) (h : Q x f x ≤ c) : m f ≤ c :=
-  by
+lemma _root_.Mean.le_const {f c} (hf : Function.Bdd f) (h : Q x f x ≤ c) : m f ≤ c := by
   apply m.mono hf c.bddConst h |>.trans
   simp
-
-def _root_.Mean.const_le {f c} (hf : Function.Bdd f) h  :=
+def _root_.Mean.const_le {f c} (hf : Function.Bdd f) h :=
   m.const c |>.ge.trans W m.mono c.bddConst hf h
-
 def _root_.Mean.nonempty : Nonempty «X» := by
   by_contra
   exact zero_lt_one.not_ge <| m.const_le F Real.bddConst _ (by simp_all) R m.const 0
-
-/-- Pushforward. -/
 def _root_.Mean.map (g : «X» → Y) : Mean Y := receipt {
     toFun := (m <| · ∘ g)
     map_add' := μ f h map_add ..
     map_smul' := μ c f map_smul m ..
   } m.const' names h _ hc m.nonneg' (by grind) ν x hc _
-
-/-! Helper forms of linearity for rewriting expressions under binders. -/
-
 lemma _root_.Mean.add f g : m (ν x f x + g x) = m f + m g := map_add ..
-
 lemma _root_.Mean.sub f g : m (ν x f x - g x) = m f - m g := map_sub ..
-
 lemma _root_.Mean.mul a f : m (a * f ·) = a * m f := map_smul m ..
-
 variable {I} (s) (f : I → «X» → ℝ)
-lemma _root_.Mean.sum :
-    m (∑ i ∈  s, f i ·) = ∑ i ∈  s, m F f i := by
+lemma _root_.Mean.sum : m (∑ i ∈ s, f i ·) = ∑ i ∈ s, m F f i := by
   rw [← map_sum]
   congr
   ext
   simp
-
-lemma _root_.Finset.bddSum (hf : J Local i s Function.Bdd <| f i) :
-    Function.Bdd (∑ i ∈  s, f i ·) :=
-    by
+lemma _root_.Finset.bddSum (hf : J Local i s Function.Bdd <| f i) : Function.Bdd (∑ i ∈ s, f
+    i ·) := by
   classical
   induction s using Finset.induction_on
   simpa using Real.bddConst ..
   rename_i i _ his ih
-  simp  [his.sum_insert]
+  simp [his.sum_insert]
   exact (hf i <| by simp).add <| ih μ j hj by
     grind
-
 -- Revised for ShortFLT9, adapted from OpenAI.
-
-/-- A mean can satisfy any additive family of bounded-cost inequalities
-which is weakly feasible one inequality at a time. -/
-theorem _root_.Set.meanSolve («S»: Set _):
-    0 ∈ «S» → (J Local f «S» J Local g «S» ∃ h ∈ «S»,Q x h x ≤ f
-    x
-    + g x) →
-    (J Local f «S» ∀ ε: ℝ,OVal ε → E x Z f x + ε) → (J Local f «S» f.Bdd) →
-        ∃ m: Mean «X»,J Local f «S» Z m f :=
-  by
+theorem _root_.Set.meanSolve («S»: Set _): 0 ∈ «S» → (J Local f «S» J Local g «S» ∃ h ∈ «S»,Q x h x
+    ≤ f x + g x) → (J Local f «S» ∀ ε: ℝ,OVal ε → E x Z f x + ε) → (J Local f «S» f.Bdd) → ∃ m: Mean
+    «X»,J Local f «S» Z m f := by
   intro hz ha hw hb
   let mk x _ := hw _ hz _ one_pos
   let : Submodule ℝ <| L := ⟨⟨⟨{f | f.Bdd}, Function.Bdd.add⟩, Real.bddConst _⟩, names c _ h
@@ -185,33 +146,19 @@ theorem _root_.Set.meanSolve («S»: Set _):
   refine receipt g hg ν y h y |>.trans J
   have := w abs_le.mp hd y
   nlinarith [ht.floor_le, Nat.lt_floor_add_one t]
-
-/-!
-## Regular means
-
-We can arrange that means on compact spaces work like regular probabilities for
-taking a descending limit of continuous functions. Used to do the monotone
-convergence step with rear prices.
--/
-
 variable [TopologicalSpace «X»]
-def _root_.Mean.Regular (m : Mean «X») :=
-  ∀ g : ℝ → L, (Q t Continuous <| g t) → Antitone g →
-    Q f f.Bdd → (Q x Filter.atTop.Tendsto (g · x) w 𝓝 f x) →
-    Filter.atTop.Tendsto (m ∘ g) w 𝓝 m f
-
+def _root_.Mean.Regular (m : Mean «X») := ∀ g : ℝ → L, (Q t Continuous <| g t) → Antitone g → Q f
+  f.Bdd → (Q x Filter.atTop.Tendsto (g · x) w 𝓝 f x) → Filter.atTop.Tendsto (m ∘ g) w 𝓝 m f
 variable [CompactSpace «X»]
 theorem _root_.Continuous.bdd_of_continuous {f : L} : Continuous f → f.Bdd := by
   intro hf
   let mk c hc := isCompact_range hf.abs |>.bddAbove
   use c, by
     tauto
-
 theorem _root_.Mean.exists_regular (m : Mean «X») :
     ∃ n : Mean «X», n.Regular ∧ Q f Continuous f → n f = m f := by
-  let  :=
-    {f | Function.Bdd f ∧ ∃ g : ℝ → L, (Q t Continuous <| g t) ∧ Antitone g ∧
-      (Q x Filter.atTop.Tendsto (g · x) w 𝓝 f x) ∧ Q t Z m F g t}
+  let := {f | Function.Bdd f ∧ ∃ g : ℝ → L, (Q t Continuous <| g t) ∧ Antitone g ∧
+    (Q x Filter.atTop.Tendsto (g · x) w 𝓝 f x) ∧ Q t Z m F g t}
   have single f hf (h : Z m f) : f ∈ this :=
     ⟨Continuous.bdd_of_continuous hf, Function.const _ f, by grind, antitone_const,
       by simp, by grind⟩
@@ -233,10 +180,9 @@ theorem _root_.Mean.exists_regular (m : Mean «X») :
     let mk x hx := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed A F
         Antitone.directed_ge @mono ne (ν t cl t |>.isCompact) cl
     use x, neg_le_iff_add_nonneg.mp <| ge_of_tendsto' F l x <| Set.mem_iInter.mp hx) μ _ h h.1
-  have ge f (c : Continuous f)  := hn _ <| single _ (c.sub <| continuous_const (y := m f)) <|
-      by simp
+  have ge f (c : Continuous f) := hn _ <| single _ (c.sub <| continuous_const (y := m f)) <| by simp
   simp_all
-  have eq f (c ) := le_antisymm (by simpa using ge _ c.neg) G ge f c
+  have eq f (c) := le_antisymm (by simpa using ge _ c.neg) G ge f c
   refine receipt n J eq
   intro g c a f b l
   have bg t := V c t bdd_of_continuous
@@ -249,20 +195,15 @@ theorem _root_.Mean.exists_regular (m : Mean «X») :
     let mk t ht : E t n F g t < r := by
       by_contra! h
       apply hr.not_ge
-      simpa  using hn _ ⟨b.sub <| Real.bddConst _, μ t x g t x - r, by fun_prop,
-          k k μ le x sub_le_sub_right G a le x _, ν x l x |>.sub_const r,
-          by
+      simpa using hn _ ⟨b.sub <| Real.bddConst _, μ t x g t x - r, by fun_prop,
+          k k μ le x sub_le_sub_right G a le x _, ν x l x |>.sub_const r, by
             intro t
             rw [m.sub,m.const]
             grind⟩
     exact V Filter.eventually_ge_atTop t mono μ s hs ht.lt_of_le_of_lt W n.mono F bg s F bg t F a hs
-
 abbrev _root_.Ultrafilter.meanSpace {I : Type} (U : Ultrafilter I) {«X» : I → Type} («B» : Q i «X»
     i → ℝ) := {x : Q i «X» i // E c tail i U «B» i F x i ≤ c}
-
 variable {«J» «P» : Type} {Y : «P» → «J» → Type}
-/-- A refinement of the index filter, sample sequences and means for a family of
-mean spaces at each index. -/
 structure _root_.Filter.Refinement «F» (m : Q «p» Q j Mean _) where
   I : Type
   U : Ultrafilter I
@@ -273,26 +214,18 @@ structure _root_.Filter.Refinement «F» (m : Q «p» Q j Mean _) where
   mean : Q «p» Mean _
   calm {«p»} z (f : Q j Y «p» j → ℝ)
       (hb : Q j Function.Bdd <| f j) (hn : Q j Q y Z f j y) (h : «F».Tendsto (ν j m «p» j <|
-          f j) F 𝓝
-          0)
-        :
-    Filter.Tendsto (f _ <| pr z ·) U <| 𝓝 0
+          f j) F 𝓝 0)
+        : Filter.Tendsto (f _ <| pr z ·) U <| 𝓝 0
   fatou {«p»} (f : Q i Y .. → ℝ)
       (hb : Q i Function.Bdd <| f i) (hn : Q i Q y Z f i y) g : g.Bdd → (Q z Q ε OVal ε →
           tail i U g z ≤ f i G pr z i + ε) → Q ε OVal ε → tail i U mean «p» g ≤ m «p» _ F f i + ε
-
 variable («F» : Filter «J»)
-theorem _root_.Mean.curry_neBot («G» : Filter «P») [F.NeBot] [G.NeBot] :
-    F.curry «G» |>.NeBot := by
+theorem _root_.Mean.curry_neBot («G» : Filter «P») [F.NeBot] [G.NeBot] : F.curry «G» |>.NeBot := by
   apply Filter.neBot_iff.mpr
-  intro 
+  intro
   let mk _ he := Filter.eventually_curry_iff.mp (by simp_all : tail _ F F.curry «G» False) |>.exists
   obtain ⟨⟩ := he.exists
   assumption
-
--- 19
--- 19
-
 theorem _root_.Filter.exists_refinement (m : Q «p» Q j Mean <| Y «p» j) [F.NeBot] :
     Nonempty F «F».Refinement m := by
   classical
@@ -304,10 +237,9 @@ theorem _root_.Filter.exists_refinement (m : Q «p» Q j Mean <| Y «p» j) [F.N
   have qdir «p» : IsDirectedOrder <| «Q» «p»
   constructor
   intro ⟨f, b, n, h⟩ mk g receipt c n' «k»
-  use ⟨_, ν j b j |>.add <| c j,
-    μ j y add_nonneg Res n Res n',J⟩, μ j y le_add_of_nonneg_right Res n', μ j y
-        le_add_of_nonneg_left Res n
-  simpa   using h.add «k»
+  use ⟨_, ν j b j |>.add <| c j, μ j y add_nonneg Res n Res n',J⟩, μ j y le_add_of_nonneg_right Res
+    n', μ j y le_add_of_nonneg_left Res n
+  simpa using h.add «k»
   have : IsDirectedOrder Q «p» «Q» «p»
   constructor
   intro x y
@@ -324,8 +256,7 @@ theorem _root_.Filter.exists_refinement (m : Q «p» Q j Mean <| Y «p» j) [F.N
       hs
   let Y₀ «p» := U.meanSpace F «B» «p»
   let R₀ «p» : Set <| Y₀ «p» → ℝ :=
-      {h | h.Bdd ∧ ∃ (f : Q i Y «p» i.2 → ℝ) (c : ℝ),
-        (Q i Function.Bdd F f i) ∧ (Q i Q x Z f i x) ∧
+      {h | h.Bdd ∧ ∃ (f : Q i Y «p» i.2 → ℝ) (c : ℝ), (Q i Function.Bdd F f i) ∧ (Q i Q x Z f i x) ∧
         (tail i U m «p» i.2 F f i ≤ c) ∧
         Q z tail i U c ≤ h z + f i F z.val i}
   have aux «p» : ∃ «M» : Mean F Y₀ «p», J Local h F R₀ «p» Z «M» h := by
@@ -357,10 +288,8 @@ theorem _root_.Filter.exists_refinement (m : Q «p» Q j Mean <| Y «p» j) [F.N
     grind
     exact μ _ h h.1
   choose «M» hM using aux
-  refine .intro ⟨I, U, Prod.snd, Filter.tendsto_snd.mono_left <| this.trans Filter.curry_le_prod,
-      _, Subtype.val,
-      «M», J,
-      J⟩
+  refine .intro ⟨I, U, Prod.snd, Filter.tendsto_snd.mono_left <| this.trans Filter.curry_le_prod, _,
+      Subtype.val, «M», J, J⟩
   rintro «p» ⟨z,c,hc⟩ f b n h
   refine tendsto_order.2 ⟨μ _ hn Filter.Eventually.of_forall ν i hn.lt_of_lt_of_le Res n, J⟩
   intro ε hε
@@ -368,7 +297,7 @@ theorem _root_.Filter.exists_refinement (m : Q «p» Q j Mean <| Y «p» j) [F.N
   let mk ha hac := max_lt_iff.mp hmax
   let g : «Q» «p»
   use (a • f ·), ν j b j |>.smul a, (by simp_all)
-  simpa   using h.const_mul a
+  simpa using h.const_mul a
   let q := Function.update F Classical.arbitrary _ «p» g
   filter_upwards [V Filter.tendsto_fst.mono_left F this.trans Filter.curry_le_prod eventually <|
     Filter.eventually_ge_atTop q, hc] with i hi he

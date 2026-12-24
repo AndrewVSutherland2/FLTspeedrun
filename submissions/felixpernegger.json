@@ -1,5 +1,5 @@
 {
   "submitter": "Felix Pernegger",
   "models": ["Opus 5.6"],
-  "summary": "Minor optimizations, tighten up the import graph, remove unused declarations."
+  "summary": "Remove unused variables, sections, open and export commands."
 }

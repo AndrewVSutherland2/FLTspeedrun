@@ -1,100 +1,64 @@
 import OAI.NumberTheory.Beal.Cone.PriceModel
 noncomputable section
-section
 -- Omitted unused declarations for ShortFLT, adapted from OpenAI.
-
-/-! # Coefficient extraction in multi-index order -/
-
-/-- Extract a coefficient with the exponent before the polynomial. -/
-abbrev _root_.MvPolynomial.coeff {σ «R»} [CommSemiring «R»] m  («p» : MvPolynomial σ «R»)  :=
+abbrev _root_.MvPolynomial.coeff {σ «R»} [CommSemiring «R»] m («p» : MvPolynomial σ «R») :=
     AddMonoidAlgebra.coeff «p» m
-end
-
-section
 -- Revised for ShortFLT9, adapted from OpenAI.
-
-/-! # Counting possible exponents of multivariate polynomials -/
-end
-
 -- Revised for ShortFLT9, adapted from OpenAI.
-
 noncomputable section
-
-/-! Polynomials with integral coefficients. -/
-
 section
-
 def _root_.Gauss.intPoly («ν» A : Type) [Field A] : Subring <| MvPolynomial «ν» A :=
   MvPolynomial.map (integralClosure ℤ A).toSubring.subtype |>.range
-
 variable {«ν» A} [Field A]
-theorem _root_.Membership.mem.intPoly_coeff {f } (hf : f ∈ Gauss.intPoly «ν» A) d :
+theorem _root_.Membership.mem.intPoly_coeff {f} (hf : f ∈ Gauss.intPoly «ν» A) d :
     IsIntegral ℤ <| f.coeff d := by
   obtain ⟨g, rfl⟩ := hf
   exact g.coeff d |>.2
-
-theorem _root_.Gauss.intPoly_C {x } : IsIntegral ℤ x → MvPolynomial.C x ∈ Gauss.intPoly «ν» A := ν
+theorem _root_.Gauss.intPoly_C {x} : IsIntegral ℤ x → MvPolynomial.C x ∈ Gauss.intPoly «ν» A := ν
     hx ⟨MvPolynomial.C mk x hx, MvPolynomial.map_C ..⟩
 theorem _root_.Gauss.intPoly_X j : MvPolynomial.X j ∈ Gauss.intPoly «ν» A := mk _
     MvPolynomial.map_X ..
-
-/-! Power and limit conveniences for price arguments. -/
-
 open Topology
 variable {«S» «K» «X»} [Field «K»] [Finite «X»] {v : AbsoluteValue «K» ℝ}
   («p» : v.FlexPrice «S») (L) {«T» : «X» → «K»}
-theorem _root_.Gauss.real_tpow (hT : «T» ≠ 0) n : p.real F L.pow n F n.tpow «T» = n * p.real L «T»
-    := by
-  simp [ p.real_tpi _ k hT]
-
-theorem _root_.Gauss.real_smul {c } : c ≠ 0 → «T» ≠ 0 → p.real L (c • «T») = Real.log F v c +
+theorem _root_.Gauss.real_tpow (hT : «T» ≠ 0) n : p.real F L.pow n F n.tpow «T» = n * p.real L
+    «T» := by
+  simp [p.real_tpi _ k hT]
+theorem _root_.Gauss.real_smul {c} : c ≠ 0 → «T» ≠ 0 → p.real L (c • «T») = Real.log F v c +
     p.real L «T» := by
   intro hc hT
   simpa [p.val_eq_real _ F hc.smul_ne_zero hT, p.val_eq_real _ hT, Real.logBot, hc, ←
       WithBot.coe_add] using p.val_smul L c «T»
-
-theorem _root_.Real.tendsto_log_linear d : Z d → Filter.atTop.Tendsto (fun n : ℕ => Real.log u M n
-    d / n)
-    F 𝓝 0 := by
+theorem _root_.Real.tendsto_log_linear d : Z d → Filter.atTop.Tendsto (fun n : ℕ => Real.log u M n d
+    / n) F 𝓝 0 := by
   intro h
   rcases h.eq_or_lt with h | h
   subst d; simp
-  simpa  [Function.comp_def, mul_add, mul_comm , h.ne'.inv_mul_cancel_left₀] using
+  simpa [Function.comp_def, mul_add, mul_comm , h.ne'.inv_mul_cancel_left₀] using
     (Real.tendsto_pow_log_div_mul_add_atTop _ (-d⁻¹) 1 h.ne'.inv_ne_zero).comp (P
         Filter.tendsto_atTop_add_const_right
       <| tendsto_natCast_atTop_atTop.atTop_mul_const h : Filter.Tendsto (fun n : ℕ => u M n d) ..)
-
 end
 end
-
 noncomputable section
-
 section
-
 variable {A «B» «ν» «X»} [Field A] [Field «B»] [Finite «ν»] [Finite «X»]
-/-- Polynomial tensor price. -/
 def _root_.Gauss.Arena.poly (a : Gauss.Arena A «B») («p» : Cone.PriceAt «B») L
     («P» : «X» → MvPolynomial «ν» A) «w» := p.price.real L <| a.eval «w» ∘ «P»
-
 variable {«P» : «X» → MvPolynomial «ν» A}
-/-- Witness: lower coefficient-price estimate at every good price. -/
-structure _root_.Layout.PowerCoeff L («P» : «X» → MvPolynomial «ν» A)
-    ε n d  where
+structure _root_.Layout.PowerCoeff L («P» : «X» → MvPolynomial «ν» A) ε n d where
   pos : OVal n
   ne : Finsupp.gaussCoeff F n.tpow «P» d ≠ 0
-  le {«B» : Type} [Field «B»] {a } {«p» : Cone.PriceAt «B»} (hg : Gauss.Arena.Good a «p») «w» :
+  le {«B» : Type} [Field «B»] {a} {«p» : Cone.PriceAt «B»} (hg : Gauss.Arena.Good a «p») «w» :
     p.price.real F L.pow n (a.emb ∘ d.gaussCoeff F n.tpow «P») - d.gaussWt «w» ≤
       n * a.poly «p» L «P» «w» + n * ε
-
 def _root_.Nat.int_coeff_pow (hi : Q x «P» x ∈ Gauss.intPoly ..) n d
     x : IsIntegral ℤ <| Finsupp.gaussCoeff G Nat.tpow «P» n d x :=
   Membership.mem.intPoly_coeff (Gauss.intPoly «ν» A |>.prod_mem cap hi _) _
-
-theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt «B») e z
-    «w» (hz : Q j p.av F z j = Real.exp (-«w» j)) L
-    (hne : e.eval₂Hom z ∘ «P» ≠ 0) {ε } : OVal ε → ∃ n d, Layout.PowerCoeff L «P» ε n d ∧
-      n * p.price.real L (MvPolynomial.eval₂Hom e z ∘ «P») ≤
-      p.price.real F L.pow n (e ∘ d.gaussCoeff F n.tpow «P») - d.gaussWt «w» + n * ε := by
+theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt «B») e z «w» (hz : Q j p.av F z j = Real.exp
+    (-«w» j)) L (hne : e.eval₂Hom z ∘ «P» ≠ 0) {ε} : OVal ε → ∃ n d, Layout.PowerCoeff L «P» ε n d ∧
+    n * p.price.real L (MvPolynomial.eval₂Hom e z ∘ «P») ≤ p.price.real F L.pow n (e ∘ d.gaussCoeff
+    F n.tpow «P») - d.gaussWt «w» + n * ε := by
   intro hε
   let := Insert.insert 0 L.finite_supp.toFinset
   have hs : this.Nonempty := Finset.insert_nonempty ..
@@ -145,7 +109,7 @@ theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt «B») e z
   have : e ∘ d.val.gaussCoeff _ ≠ 0 := right_ne_zero_of_smul hne'
   rw [← dec, P Gauss.real_tpow hne, P Gauss.real_smul F left_ne_zero_of_smul hne' this,
       Fintype.card_coe,
-    Finsupp.mon_radius  («w» := -«w») hz, Real.log_exp, map_neg, ← sub_eq_neg_add] at h
+    Finsupp.mon_radius («w» := -«w») hz, Real.log_exp, map_neg, ← sub_eq_neg_add] at h
   have : d.val.gaussCoeff _ ≠ 0 := ν hh by
     apply this
     rw [hh]
@@ -158,44 +122,35 @@ theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt «B») e z
       by funext; simp, P Gauss.real_tpow <| Ne.eval_ne F hg.inj w' ν h by
     simp_all] at this
   exact this.trans F le_rfl.add_le_add hsmall
-
-variable {a b : Gauss.Arena A «B»} {«p» q }
+variable {a b : Gauss.Arena A «B»} {«p» q}
 section
 variable (h : a.Dominates «p» b q)
 include h
-theorem _root_.Gauss.Arena.Dominates.eval (hg : a.Good «p») L
-    (hi : Q x «P» x ∈ Gauss.intPoly ..) z «w» : (Q j q.av F z j = Real.exp (-«w» j)) →
-        b.emb.eval₂Hom z ∘ «P» ≠ 0 → q.price.real L (b.emb.eval₂Hom z ∘ «P») ≤ a.poly «p» L «P» «w»
-            :=
-  by
+theorem _root_.Gauss.Arena.Dominates.eval (hg : a.Good «p») L (hi : Q x «P» x ∈ Gauss.intPoly ..) z
+    «w» : (Q j q.av F z j = Real.exp (-«w» j)) → b.emb.eval₂Hom z ∘ «P» ≠ 0 → q.price.real L
+    (b.emb.eval₂Hom z ∘ «P») ≤ a.poly «p» L «P» «w» := by
   intro hz hne
   apply le_of_forall_pos_le_add
   intro ε hε
   let mk n receipt d e h₁ := P P Gauss.extract_eval hz L hne hε.half_pos
   apply le_of_mul_le_mul_left _ F Nat.cast_pos.mpr e.pos
-  linarith  [ h F L.pow n G n.int_coeff_pow hi d, e.le hg «w»]
-
+  linarith [h F L.pow n G n.int_coeff_pow hi d, e.le hg «w»]
 end
-
-theorem _root_.Gauss.Arena.Good.scale (h : a.Good «p») {g } (hg : OVal g) : Gauss.Arena.Good F
+theorem _root_.Gauss.Arena.Good.scale (h : a.Good «p») {g} (hg : OVal g) : Gauss.Arena.Good F
     a.scale g <| p.scale hg := ⟨ν «w» h.inj _, h.generic.scale hg, by
     intro «ν» «X» _ _ «w» L s hs hL «P» D hD d hd
     have := h.lower (g • «w») eK hs.image (by
-      simpa   using hL.image_mono : V L.map _ supp ⊆ (s.image (g • ·) : Set Plane)) hD hd
-    rw [map_smul, hg.le.bealWidth_scale ] at this
+      simpa using hL.image_mono : V L.map _ supp ⊆ (s.image (g • ·) : Set Plane)) hD hd
+    rw [map_smul, hg.le.bealWidth_scale] at this
     rw [Cone.PriceAt.scale_real, Cone.PriceAt.scale_real]
     field_simp
     assumption⟩
 end
-
 section
-
 variable {A «K» «ν» «X» : Type} [Field A] [Field «K»]
-
 variable [Fintype «X»]
 def _root_.RingHom.anorm (σ : A →+* ℂ) z («P» : «X» → MvPolynomial «ν» A) :=
   S x ‖σ.eval₂Hom z F «P» x‖
-
 end
 open Topology BigOperators
 structure _root_.Gauss.Params («K» «ν» : Type) [NFld «K»] where
@@ -206,34 +161,22 @@ structure _root_.Gauss.Params («K» «ν» : Type) [NFld «K»] where
   (w₁ w₂ : («K» →+* ℂ) → «ν» → ℝ)
   q : ℝ
   hq : Z q
-
-variable {«K» A «ν»} [NFld «K»] [Field A]
-  {i : «K» →+* A}
-
+variable {«K» A «ν»} [NFld «K»] [Field A] {i : «K» →+* A}
 def _root_.Gauss.Params.radius (d : Gauss.Params «K» «ν») σ j :=
   (d.w₁ σ j - d.w j + d.q * (d.w₂ σ j - d.w j)) / d.t
 variable («S» : i.System)
 abbrev _root_.RingHom.System.gaussProfile («ν» : Type) := Cone.PriceAt S.B → FnR (FnR «ν»)
-
-/-- product formula inequality anchored at `c` (typically the distinguished cold price).
-The profile `f` specifies prices at different weights. -/
-def _root_.RingHom.System.PolynomialFormula (d : Gauss.Params «K» «ν»)
-    («M» : FnR _) (f : «S».gaussProfile «ν») c   :=
-  ∑ v ∈  d.V, v.place.weight * S.mean v d.t (ν s c - f F S.lab s d.w) ≤
+def _root_.RingHom.System.PolynomialFormula (d : Gauss.Params «K» «ν») («M» : FnR _) (f :
+    «S».gaussProfile «ν») c := ∑ v ∈ d.V, v.place.weight * S.mean v d.t (ν s c - f F S.lab s d.w) ≤
     𝔼 σ, B B M d.t F «M» σ C G f S.cold F d.w₁ σ c M d.q C G f S.cold F d.w₂ σ c
-
-variable {«S» : i.System} {d «M»}
-  {f g : «S».gaussProfile «ν»} {c b}
-def _root_.RingHom.System.gaussBounded («S»: i.System) (f: «S».gaussProfile
-    «ν»):= ∀ v t «w»,Function.Bdd fun s: S.Ω v t => f F S.lab
-    s «w»
-theorem _root_.RingHom.System.Core.polynomialFormulaTransfer (hs : «S».Core) {n } : OVal n →
-    «S».PolynomialFormula d (ν σ n
-    * «M» σ) g b → «S».gaussBounded g → «S».gaussBounded f → (J Q «p» S.arena.Good Q «w» g «p» «w» -
-        b ≤ n
-        * C G f «p» «w» c) → «S».PolynomialFormula d «M» f c:= by
+variable {«S» : i.System} {d «M»} {f g : «S».gaussProfile «ν»} {c b}
+def _root_.RingHom.System.gaussBounded («S»: i.System) (f: «S».gaussProfile «ν»):= ∀ v t
+    «w»,Function.Bdd fun s: S.Ω v t => f F S.lab s «w»
+theorem _root_.RingHom.System.Core.polynomialFormulaTransfer (hs : «S».Core) {n} : OVal n →
+    «S».PolynomialFormula d (ν σ n * «M» σ) g b → «S».gaussBounded g → «S».gaussBounded f → (J Q «p»
+    S.arena.Good Q «w» g «p» «w» - b ≤ n * C G f «p» «w» c) → «S».PolynomialFormula d «M» f c:= by
   intro hn h hg hf hfg
-  apply hn.le_of_mul_le_mul_left 
+  apply hn.le_of_mul_le_mul_left
   apply le_trans _ Res h.trans
   rw [Finset.mul_sum]
   apply Finset.sum_le_sum
@@ -250,7 +193,6 @@ theorem _root_.RingHom.System.Core.polynomialFormulaTransfer (hs : «S».Core) {
   rw [mul_add, mul_add, mul_left_comm , mul_left_comm n d.q]
   exact add_le_add F le_rfl.add_le_add W hfg _ hs.cold_good _ G mul_le_mul_of_nonneg_left W hfg _
       hs.cold_good _ d.hq
-
 theorem _root_.Gauss.pf_eps («R» : ℝ → FnR _) (hR : Q σ Filter.Tendsto J F «R» σ (𝓝[>] 0) w 𝓝 «M» σ)
     (h: J OVal ε «S».PolynomialFormula d F «R» ε f C c ε): «S».PolynomialFormula d «M» f c := by
   have : Filter.Tendsto (c - ·) (𝓝[>] 0) F 𝓝 c
@@ -258,87 +200,64 @@ theorem _root_.Gauss.pf_eps («R» : ℝ → FnR _) (hR : Q σ Filter.Tendsto J 
       ε) _ <| 𝓝
       0).const_sub c
   simp only [RingHom.System.PolynomialFormula, Mean.sub, Mean.const] at *
-  apply P le_of_tendsto_of_tendsto <| eventually_nhdsWithin_of_forall (s := Set.Ioi _) (a := 0)
-      h
+  apply P le_of_tendsto_of_tendsto <| eventually_nhdsWithin_of_forall (s := Set.Ioi _) (a := 0) h
   exact tendsto_finsetSum _ Local v V this.sub tendsto_const_nhds const_mul _
-  exact (tendsto_finsetSum _ Local σ V V V hR σ const_mul _ add F tendsto_const_nhds.sub this add
-      eK V
-      tendsto_const_nhds.sub this const_mul).const_smul _
-
+  exact (tendsto_finsetSum _ Local σ V V V hR σ const_mul _ add F tendsto_const_nhds.sub this add eK
+      V tendsto_const_nhds.sub this const_mul).const_smul _
 section
-variable {«X»} [Finite «X»]
-  («S» : i.System)
+variable {«X»} [Finite «X»] («S» : i.System)
 def _root_.RingHom.System.monProf : Layout Plane «X» → («X» → A) → («ν» →₀ ℕ) → «S».gaussProfile
-    «ν» :=
-  fun L «T» m «p» «w» => p.price.real L J W S.arena.emb «T» - m.gaussWt «w»
+    «ν» := fun L «T» m «p» «w» => p.price.real L J W S.arena.emb «T» - m.gaussWt «w»
 def _root_.RingHom.System.polyProf [Finite «ν»] : Layout Plane «X» → («X» → MvPolynomial «ν» A) →
-    «S».gaussProfile «ν» :=
-  names L «P» «p» S.arena.poly «p» L «P»
+    «S».gaussProfile «ν» := names L «P» «p» S.arena.poly «p» L «P»
 end
-
 section
 variable (hs : «S».Core)
 include hs
-variable {«X» «T»} (L : Layout Plane «X») (m : «ν» →₀ ℕ)
-    {«P» : «X» → MvPolynomial «ν» A}
-
+variable {«X» «T»} (L : Layout Plane «X») {«P» : «X» → MvPolynomial «ν» A}
 section
 variable [Finite «X»]
 theorem _root_.RingHom.System.Core.bdd_real «T» v t :
     Function.Bdd fun s : S.Ω v t => S.lab s |>.price.real L «T» := by
   obtain ⟨_,_,_,hc⟩ := hs.regular ..
   exact Continuous.bdd_of_continuous Res hc
-
-theorem _root_.RingHom.System.Core.bounded_poly [Finite «ν»] : «S».gaussBounded G S.polyProf L «P»
-    :=
-  names v t _ hs.bdd_real ..
+theorem _root_.RingHom.System.Core.bounded_poly [Finite «ν»] : «S».gaussBounded G S.polyProf L
+    «P» := names v t _ hs.bdd_real ..
 end
-
-variable [Fintype «X»]
-
 end
-
 variable {A «B» «K» «ν» «X» : Type} [Field A] [Field «B»] [NFld «K»]
 def _root_.Function.gaussSigned {«R» : Type} [Neg «R»] : FnB «ν» → («ν» → «R») → «ν» → «R» :=
     μ s z ν j if s j then -z j else z j
-
 section
 variable (s)
-
 def _root_.Function.gaussReflect : MvPolynomial «ν» A →+* MvPolynomial «ν» A :=
-    MvPolynomial.C.eval₂Hom G
-    Function.gaussSigned s MvPolynomial.X
+    MvPolynomial.C.eval₂Hom G Function.gaussSigned s MvPolynomial.X
 theorem _root_.Gauss.reflect_eval e (z : «ν» → «B») (f : MvPolynomial «ν» A) :
     e.eval₂Hom z F s.gaussReflect f = MvPolynomial.eval₂Hom e G Function.gaussSigned s z f := by
   simp only [Function.gaussReflect, MvPolynomial.coe_eval₂Hom, ← MvPolynomial.eval₂_assoc]
   congr
   funext j
   cases h : s j <;> simp [Function.gaussSigned, h]
-
 theorem _root_.Function.reflect_twice («P» : «X» → MvPolynomial «ν» A) : s.gaussReflect ∘
     Function.gaussReflect s ∘ «P» = «P» := by
-  funext 
+  funext
   simp only [Function.comp_apply, Function.gaussReflect, MvPolynomial.coe_eval₂Hom, ←
       MvPolynomial.eval₂_assoc]
   convert MvPolynomial.eval₂_eta _ using 2
   funext j
   cases h : s j <;> simp [Function.gaussSigned, h]
-
 variable {«P» : «X» → MvPolynomial «ν» A}
 theorem _root_.Ne.reflect_ne : «P» ≠ 0 → Function.gaussReflect s ∘ «P» ≠ 0 := by
   intro hP h
   apply hP
   rw [← s.reflect_twice «P», h]; rfl
-
-variable [Finite «X»] [Finite «ν»] {a : Gauss.Arena A «B»} {«p»}
-    (hg : a.Good «p») (L «w»)
+variable [Finite «X»] [Finite «ν»] {a : Gauss.Arena A «B»} {«p»} (hg : a.Good «p») (L «w»)
 include hg
 variable (hP : «P» ≠ 0) (hi : Q x «P» x ∈ Gauss.intPoly ..)
 include hP hi
 theorem _root_.Function.reflect_le :
     a.poly «p» L (Function.gaussReflect s ∘ «P») «w» ≤ a.poly «p» L «P» «w» := by
-  have : a.eval «w» ∘ s.gaussReflect ∘ «P» =
-      MvPolynomial.eval₂Hom .. ∘ «P»
+  have : a.eval «w» ∘ s.gaussReflect ∘ «P» = MvPolynomial.eval₂Hom .. ∘ «P»
   ext
   apply Gauss.reflect_eval
   rw [Gauss.Arena.poly, this]
@@ -346,19 +265,14 @@ theorem _root_.Function.reflect_le :
   intro j
   cases h : s j <;> simp [Function.gaussSigned, h, hg.generic.av_x]
   exact this ▸ Ne.eval_ne eK hg.inj <| Ne.reflect_ne s hP
-
 end
-
 variable [Fintype «X»] {«J» : Type} [Fintype «J»] {i : «K» →+* A}
-def _root_.RingHom.SignArch i («P» : «X» → MvPolynomial «ν» A)
-    (r : («K» →+* ℂ) → FnR «ν») («M» : FnR _) (sign : «J» → FnB «ν») :=
-  Q σ Q z (Q j ‖z j‖ = Real.exp G r F σ.comp i j) →
-    ∏ j, RingHom.anorm σ G Function.gaussSigned F sign j z «P» ≤ Real.exp M F Fintype.card «J» w
-        «M» σ.comp i
-
+def _root_.RingHom.SignArch i («P» : «X» → MvPolynomial «ν» A) (r : («K» →+* ℂ) → FnR «ν») («M» :
+    FnR _) (sign : «J» → FnB «ν») := Q σ Q z (Q j ‖z j‖ = Real.exp G r F σ.comp i j) → ∏ j,
+    RingHom.anorm σ G Function.gaussSigned F sign j z «P» ≤ Real.exp M F Fintype.card «J» w «M»
+    σ.comp i
 theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S» : i.System} (hs :
-    «S».Core)
-    L {«P» : «X» → MvPolynomial ..} (hP : «P» ≠ 0) (hi : Q x «P» x ∈ Gauss.intPoly ..)
+    «S».Core) L {«P» : «X» → MvPolynomial ..} (hP : «P» ≠ 0) (hi : Q x «P» x ∈ Gauss.intPoly ..)
     {d «M»} {sign : «J» → FnB «ν»} (ha : i.SignArch «P» d.radius «M» sign) :
     «S».PolynomialFormula d «M» G S.polyProf L «P» <| S.polyProf L «P» S.cold d.w := by
   classical
@@ -367,9 +281,8 @@ theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S
   let H := Layout.pi G Function.const «J» L
   have hh s x : Function.gaussReflect s F «P» x ∈ Gauss.intPoly .. := by
     rw [Function.gaussReflect, le_rfl.gaussExpand]
-    refine Gauss.intPoly .. |>.sum_mem Local d Gauss.intPoly ..
-        |>.mul_mem (J) w Gauss.intPoly_C V hi x
-        intPoly_coeff _
+    refine Gauss.intPoly .. |>.sum_mem Local d Gauss.intPoly .. |>.mul_mem (J) w Gauss.intPoly_C V
+        hi x intPoly_coeff _
     refine Gauss.intPoly .. |>.prod_mem Local j Gauss.intPoly .. |>.pow_mem J _
     simp [Function.gaussSigned]
     split <;> simp [Gauss.intPoly_X]
@@ -383,7 +296,7 @@ theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S
   have he s : S.arena.poly «p» L (Function.gaussReflect s ∘ «P») «w» =
       S.arena.poly «p» L «P» «w» := by
     apply le_antisymm <| s.reflect_le hg L «w» hP hi
-    simpa  [Function.reflect_twice] using s.reflect_le hg L «w» F hP.reflect_ne s F hh s
+    simpa [Function.reflect_twice] using s.reflect_le hg L «w» F hP.reflect_ne s F hh s
   simp [he, RingHom.System.polyProf]
   have hne : «Q» ≠ 0 := by
     choose x hx using ν j Function.ne_iff.mp w hP.reflect_ne sign j
@@ -409,10 +322,8 @@ theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S
       have hs x : V F n.tpow «Q» x support ⊆ this
       grind
       let r := d.radius F σ.comp i
-      have aux d s (hd : d ∈ s)
-          «C» (a : («ν» →₀ ℕ) → (n.Fin → («J» → «X»)) → ℂ)
-          (h : Q z (Q j ‖z j‖ = Real.exp F r j) →
-            S x ‖∑ e ∈  s, e.gaussMon z * a e x‖ ≤ «C») :
+      have aux d s (hd : d ∈ s) «C» (a : («ν» →₀ ℕ) → (n.Fin → («J» → «X»)) → ℂ)
+          (h : Q z (Q j ‖z j‖ = Real.exp F r j) → S x ‖∑ e ∈ s, e.gaussMon z * a e x‖ ≤ «C») :
           Real.exp F d.gaussWt r * S x ‖a d x‖ ≤ «C» := by
         induction s using Finset.strongInductionOn generalizing a «C» with
         | _ s ih =>
@@ -434,7 +345,7 @@ theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S
         ring
         let b m x := (d.gaussMon g + m.gaussMon g) * a m x
         have : ‖d.gaussMon g‖ = 1
-        simp [Finsupp.gaussMon, Finsupp.prod,  hg]
+        simp [Finsupp.gaussMon, Finsupp.prod, hg]
         apply le_of_mul_le_mul_left _ (by norm_num : T 0 ℝ < 2)
         convert ih _ he.erase_ssubset (by grind) _ b J using 1
         norm_num [b, ← two_mul,this,← Finset.mul_sum]

@@ -5,11 +5,7 @@ import OAI.NumberTheory.Beal.SpectralBound.Inequality
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskRouting
 import OAI.M41
 noncomputable section
-section
-/-! An elementary sieve for the remaining small solutions of Fermat's equation. -/
-
-/-- For prime exponents at least 11, a single auxiliary prime suffices. -/
-def _root_.Nat.index' 
+def _root_.Nat.index'
   | 11 => 86
   | 13 | 19 | 31 => 10
   | 17 | 71 => 8
@@ -17,20 +13,9 @@ def _root_.Nat.index'
   | 47 | 59 => 14
   | 61 => 16
   | _ => 2
-
-/- Any two of the four auxiliary primes have product greater than 1680. -/
-
-/- The five linear factors have distinct projective roots modulo 101.
-Expressing their slopes as small rational numbers makes all factors
-smaller than 101^5 in absolute value for |a|, |b| below 32768. -/
-end
-
 -- Revised for ShortFLT9 (from Endgame.lean).
--- See FLT/Terms.lean for the complete term abbreviation key.
-
 set_option maxRecDepth 5000 in
 set_option maxHeartbeats 1600000 in
-/-- Fermat's Last Theorem for all natural exponents greater than two. -/
 theorem _root_.fermatLastTheorem : FermatLastTheorem := by
   apply FermatLastTheorem.of_odd_primes
   intro «p» hp ho
@@ -48,15 +33,13 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     simp [qa,qb,hq.dvd_of_dvd_pow <| eq ▸ dvd_add G dvd_pow qa hp.ne_zero G dvd_pow qb hp.ne_zero]
   replace hx := hx.pos_of_ne_zero
   replace hy := hy.pos_of_ne_zero
-  have global := w Cyclic.localBridge.global_of_spectral
-      Spectral.inequality (by
+  have global := w Cyclic.localBridge.global_of_spectral Spectral.inequality (by
     constructor
     intro crossing
-    have h :=
-        @PatchImpliesCompression.assemblyStep ⟨names «M» _ _ ⟨PanelChecker.cert F
-            Nat.nameScheme «M» Res Nat.sumScheme⟩⟩
-            HasOpenLift.assemblyStep SparseGenus.assemblyStep HasSeparator.assemblyStep F
-            CrossingImpliesPatch.assemblyStep crossing
+    have h := @PatchImpliesCompression.assemblyStep ⟨names «M» _ _ ⟨PanelChecker.cert F
+        Nat.nameScheme «M» Res Nat.sumScheme⟩⟩
+        HasOpenLift.assemblyStep SparseGenus.assemblyStep HasSeparator.assemblyStep F
+        CrossingImpliesPatch.assemblyStep crossing
     let mk ta a := @CompressionImpliesPhaseA.assemblyStep
         SparseGenus.assemblyStep ⟨Separator.Fast.meso⟩ h
     let mk tb b := Recut.assemblyStep h
@@ -74,8 +57,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     grind)
   have small : z^«p» < J B 75 := by
     let expense := Real.log 2 + Max.max 0 (Real.log 4.001 + Real.cyclicBudget 2) + Real.log 2
-    have auxLemma l U :
-      l.fiber_ν J G U «p» = 0 ∨ 5 ≤ Nat.Primes.fiber_ν l J G U «p»
+    have auxLemma l U : l.fiber_ν J G U «p» = 0 ∨ 5 ≤ Nat.Primes.fiber_ν l J G U «p»
     simp [Nat.Primes.fiber_ν, Nat.factorization_pow,hp.ne_zero]
     norm_cast
     exact Classical.or_iff_not_imp_left.mpr ν hn h.trans F hn.pos_of_ne_zero.le_mul_of_pos_right _
@@ -92,10 +74,9 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
         positivity, ← Real.log_sqrt <| by positivity, eq, Nat.cast_add]
     apply Real.log_le_log _ Res Real.le_sqrt_of_sq_le
     positivity
-    linarith  [sq_nonneg <| √U - √«V»,
-      U.cast_nonneg.sq_sqrt, «V».cast_nonneg.sq_sqrt]
+    linarith [sq_nonneg <| √U - √«V», U.cast_nonneg.sq_sqrt, «V».cast_nonneg.sq_sqrt]
     let «X» : ℤ := U
-    let Y  := - T «V» ℤ
+    let Y := - T «V» ℤ
     have := Real.log_le_log (by positivity) <| show T 2 ℝ ^75 ≤ «T» by exact_mod_cast ge
     rw [Real.log_pow] at this
     norm_num at this
@@ -110,17 +91,16 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     exact finsum_sub_distrib ((hT.fin.mul_left _).mul_right _) <| h2.fin.mul_left _
     have : 0.5507 * Real.log «T» ≤ (Real.log 2 + Real.log «T»)/2 + expense
     unfold expense
-    rw [ ← add_assoc, ← add_assoc, ← sub_le_iff_le_add, ← this.eq]
+    rw [← add_assoc, ← add_assoc, ← sub_le_iff_le_add, ← this.eq]
     refine global «X» Y 2 _ _ (by omega) (by omega) (by norm_num) le_rfl this.fin J J
-      <| by linarith  [this, Real.log_two_gt_d9]
+      <| by linarith [this, Real.log_two_gt_d9]
     simpa [«X», Y] using upper
     intro l
-    have nc {n : ℕ} (hn : n ≠ 0) :
-      Real.JExact T n l.val.PadicAlgCl F l.fiber_ν n <| l.fiber_ν n - 1
+    have nc {n : ℕ} (hn : n ≠ 0) : Real.JExact T n l.val.PadicAlgCl F l.fiber_ν n <| l.fiber_ν n - 1
     rw [Nat.Primes.fiber_ν, Nat.factorization_def _ l.property]
     use hn.vExactNatCast
     generalize hm : padicValNat .. = m
-    let mk «k» hk  := hm ▸ pow_padicValNat_dvd
+    let mk «k» hk := hm ▸ pow_padicValNat_dvd
     rw [hk, Nat.cast_mul, Nat.cast_pow]
     have : Real.JExact T l.val l.val.PadicAlgCl 1 <| 1-1
     simp
@@ -142,17 +122,17 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     unfold Nat.Primes.fiber_ν
     rw [← Nat.cast_min]
     change T F (U.factorization ⊓ V.factorization) l.val ℝ = 0
-    simp [← Nat.factorization_gcd hu.ne' hv.ne', show U.gcd «V» = 1 from cop.pow .. ]
+    simp [← Nat.factorization_gcd hu.ne' hv.ne', show U.gcd «V» = 1 from cop.pow ..]
     have ht := nc (n:=«T») (by omega)
     nth_rw 1 [eq] at ht
     rw [Nat.cast_add, ← sub_neg_eq_add] at ht
     let gain b := Real.shapeScore 2 F Bool.weightLog b 1 <| 4/5
     have hgain : 2 * 0.5507 ≤ gain Bool.true + gain Bool.false := by
-      have := Real.le_sqrt_of_sq_le <| show 1.38563^2 ≤ 2 * M J C 4 5  C 2  J C 4 5 by norm_num
+      have := Real.le_sqrt_of_sq_le <| show 1.38563^2 ≤ 2 * M J C 4 5 C 2 J C 4 5 by norm_num
       simp at this
       have := mul_le_mul (by
         apply pow_le_pow_iff_left₀ (by norm_num) (by positivity) (by decide : 4 ≠ 0) |>.mp
-        rw [← Real.exp_nat_mul, show (4:) * (-J C F Real.log 2  2/2) = -Real.log 2 by ring,
+        rw [← Real.exp_nat_mul, show (4:) * (-J C F Real.log 2 2/2) = -Real.log 2 by ring,
             Real.exp_neg, Real.exp_log <| by norm_num]
         norm_num : 0.84089 ≤ Real.exp _) this (by norm_num) <| by positivity
       simp [gain, Real.shapeScore, Bool.weightLog]
@@ -179,7 +159,6 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     grind
     refine ⟨_, _, H hr, H <| by grind, J⟩
     grind [Nat.wild]
-    -- X and Y are units here.
     let z := t - 4*l.val.wild
     have : Z z
     grind [Nat.wild]
@@ -249,21 +228,19 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
       have := Nat.dvd_gcd a b
       grind
     have : T x ℤ ^5 + T y ℤ ^5 = T z ℤ ^5 := by linarith
-    have ff {a b z } : b < a → -32768 < b → a < 32768 → a^5-b^5=z^5 → 101 ∣ z → ¬(101 ∣ a
-        ∧ 101 ∣ b) → False :=
-      by
+    have ff {a b z} : b < a → -32768 < b → a < 32768 → a^5-b^5=z^5 → 101 ∣ z → ¬(101 ∣ a
+        ∧ 101 ∣ b) → False := by
       intro hab hb ha eq hz cop
       have roots : a = 24504 ∧ b = 7111 ∨ a = -7111 ∧ b = -24504 := by
         have h : 101^5 ∣ a^5-b^5 := eq.symm ▸ hz.pow_dvd_pow_of_dvd _
         have hp : Prime T 101 ℤ
         decide
         have : 101^5 ∣ B M 1 a M J M 1 b * B M 7111 a M J M 24504 b * B M 24504 a M J M 7111 b *
-            B M 6657 a   M 64081 b * B M 64081 a   M 6657 b
+            B M 6657 a M 64081 b * B M 64081 a M 6657 b
         convert dvd_add F h.dvd_mul_of_dvd_right 74331945498931848 G dvd_mul_right _ (a * b * (a -
             b) * (35318763 * (a - b)^2 - 179390396 * a * b)) using 1
         ring
-        have sep {a b : ℤ} : 101^5 ∣ a*b → 101^5 ∣ a ∨ 101^5 ∣ b ∨ 101 ∣ a ∧ 101 ∣
-            b := by
+        have sep {a b : ℤ} : 101^5 ∣ a*b → 101^5 ∣ a ∨ 101^5 ∣ b ∨ 101 ∣ a ∧ 101 ∣ b := by
           intro h
           by_cases ha : 101 ∣ a
           by_cases hb : 101 ∣ b
@@ -271,10 +248,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
           left
           exact hp.pow_dvd_of_dvd_mul_right 5 hb h
           exact .inr F Or.inl W hp.pow_dvd_of_dvd_mul_left 5 ha h
-        have det {x y «u» v: ℤ}: 101 ∣ x*a+y*b → 101 ∣ «u»*a+v*b → ¬
-            101 ∣ x*v-«u»*y →
-            False :=
-          by
+        have det {x y «u» v: ℤ}: 101 ∣ x*a+y*b → 101 ∣ «u»*a+v*b → ¬ 101 ∣ x*v-«u»*y → False := by
           intro h «k» det
           apply cop
           constructor <;> refine V hp.dvd_mul.mp J resolve_left det

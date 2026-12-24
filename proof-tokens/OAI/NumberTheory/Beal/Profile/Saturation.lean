@@ -1,44 +1,31 @@
 import OAI.NumberTheory.Beal.Profile.ProductBinary
 -- Revised for ShortFLT9, adapted from OpenAI.
-
 noncomputable section
-
 section
-
-variable {«B»} [Field «B»] [CharZero «B»] {«p» }
-  {«L» : Nat.Primes.LocalModel «B» «p»} {I a d f} [Bose]
-  {Ω : L.series.World}
+variable {«B»} [Field «B»] [CharZero «B»] {«p»} {«L» : Nat.Primes.LocalModel «B» «p»} {I a d f}
+  [Bose] {Ω : L.series.World}
 omit [Bose] in
-def _root_.Real.hLow a d  (f : FnR ℝ)  := J OVal r r * C F f r a ≤ d
+def _root_.Real.hLow a d (f : FnR ℝ) := J OVal r r * C F f r a ≤ d
 local notation "ΣK" "k" => (Plane.probeTap <| Real.coneUp a : L.Screen I Profile.Shape.id)
 local notation "ΣK" "P" => L.raster I Profile.Shape.id a f
 lemma _root_.Real.Radial.has_low_congr (hf : a.Radial f) {c} (hc : «L».Score c d) (he : a.hLow d f)
     {x y}: Ω.Has ΣK P x → Ω.Has ΣK k y → (tail i F Nat.Primes.LocalModel.U «B» Q «w» L.red i c ∣ y i
-        «w» - x i «w») →
-        Ω.Has ΣK P y:= by
+    «w» - x i «w») → Ω.Has ΣK P y:= by
   intro hx hy hd
-  rw [← sub_add_cancel y ]
+  rw [← sub_add_cancel y]
   apply Ultrafilter.Series.World.Has.add _ hx
-  apply (Ultrafilter.Series.World.has_pull.mp <|
-      V hy.sub F hx.mono hf.tap_le_raster post_tapSeq _ K mono le_rfl.raster_pull hf hc ▸
-      X hf.radial_bend le_rfl hc.nonneg raster_mono a.radialConst (μ _ hr le_rfl.max_le w
-          sub_le_comm.mpr
-          hr.le_div_iff₀'.mpr G he _ hr) R Nat.Primes.LocalModel.raster_const ).2 |>.congr
+  apply (Ultrafilter.Series.World.has_pull.mp <| V hy.sub F hx.mono hf.tap_le_raster post_tapSeq _ K
+      mono le_rfl.raster_pull hf hc ▸ X hf.radial_bend le_rfl hc.nonneg raster_mono a.radialConst (μ
+      _ hr le_rfl.max_le w sub_le_comm.mpr hr.le_div_iff₀'.mpr G he _ hr) R
+      Nat.Primes.LocalModel.raster_const).2 |>.congr
   exact hd.mono μ _ hi funext ν «w» Function.invFun_eq <| hi «w» |>.imp μ _ h h.symm
-
-/-! ### Truncation lifts -/
-
-variable {n}
-
 end
-
 variable {«B»} [Field «B»] [CharZero «B»] {«p»}
   {«L» : Nat.Primes.LocalModel «B» «p»} {«F» : Type} [Finite «F»] {q : ℕ}
-structure _root_.Nat.Labels («L» : «p».LocalModel «B») q (l : «F» → «B»)  where
+structure _root_.Nat.Labels («L» : «p».LocalModel «B») q (l : «F» → «B») where
   mem : Q x l x ∈ L.O
   fixed : Q x L.av (l x ^ q - l x) < 1
   sep : Q x Q y x ≠ y → L.av (l x - l y) = 1
-
 variable {l : «F» → «B»}
 def _root_.Nat.Primes.LocalModel.saturationCode («L» : «p».LocalModel «B») (l : «F» → «B») i x :=
     L.red i <| l x
@@ -46,39 +33,31 @@ local notation "K" => Nat.Primes.LocalModel.saturationCode «L» l
 section
 variable (hl : q.Labels «L» l)
 include hl
-lemma _root_.Nat.Labels.sep_code :
-    tail i F Nat.Primes.LocalModel.U «B» Pairwise μ x y L.av (L.lift i G K i x - L.lift i G K i y)
-        = 1 := by
+lemma _root_.Nat.Labels.sep_code : tail i F Nat.Primes.LocalModel.U «B» Pairwise μ x y L.av (L.lift
+    i G K i x - L.lift i G K i y) = 1 := by
   filter_upwards [Filter.eventually_all.mpr J w L.eventually_mem_S hl.mem] with i hi x y hxy
   let := l x - l y
   have hu : L.av (L.lift i G K i x - L.lift i G K i y - this) < 1
   apply lt_of_le_of_lt _ <| L.threshold_lt i
-  apply X L.red_eq_iff G  sub_mem eK L.lift_mem eK L.lift_mem G  sub_mem F hi x F
-      hi y mp
+  apply X L.red_eq_iff G sub_mem eK L.lift_mem eK L.lift_mem G sub_mem F hi x F hi y mp
   rw [L.red_sub eK L.lift_mem <| L.lift_mem _, L.red_sub F hi x <| hi y,
       Nat.Primes.LocalModel.red_lift, Nat.Primes.LocalModel.red_lift]
   rfl
   have : L.av this = 1 := hl.sep x y hxy
   simpa only [sub_add_cancel, hu.le.max_eq_right, this]
     using L.ultra.add_eq_max_of_ne L.av.map_neg V hu.trans_eq this.symm ne
-
 end
-
-/-- Positive score sufficient for label errors as well as Witt ghost errors. -/
 structure _root_.Nat.Primes.LocalModel.Margin («L» : «p».LocalModel «B») q (l : «F» → «B») («k» :
-    ℝ)  where
+    ℝ) where
   pos : OVal «k»
   low : «k» ≤ -Real.log F L.av p.val
-  dvd : E c «L».Score c «k» ∧
-    tail i F Nat.Primes.LocalModel.U «B» Q x Q n L.red i c ∣ «L».saturationCode l i x -
-        «L».saturationCode l i x ^ q ^ n
-
+  dvd : E c «L».Score c «k» ∧ tail i F Nat.Primes.LocalModel.U «B» Q x Q n L.red i c ∣
+    «L».saturationCode l i x - «L».saturationCode l i x ^ q ^ n
 variable [Bose] {I : Cone.Sector} {«k» A D a b t : ℝ} {s : Set ℝ}
-def _root_.Nat.Cover (q : ℕ) (s : Set ℝ) (A : ℝ)  := Q r A ≤ r → E n r / q ^ n ∈ s
+def _root_.Nat.Cover (q : ℕ) (s : Set ℝ) (A : ℝ) := Q r A ≤ r → E n r / q ^ n ∈ s
 local notation "ΣK" "P" => L.raster I Profile.Shape.id
 omit [Bose] in
 def _root_.Set.IsBand.saturationRadial (hs : s.IsBand) := hs.window_rise a b |>.toRadial
-
 variable [Nonempty «F»]
 local notation "ΣK" "R" => Ultrafilter.Series.Read L.series (fun _ => Cone.Sector.atom I «F»)
 local notation "T(" a ")" => (Plane.readTap (Real.coneUp a) fun _ => id : ΣK R)
@@ -87,11 +66,8 @@ local notation "L" => L.μShape I Profile.Shape.id 1
 local notation "ΣK" "tail" => G MeasureTheory.Measure.real L F Set.Ici D
 local notation "ΣK" "fee" => (((Nat.card «F» : ℝ) - 1) * A)
 local notation "ΣK" "C" => Ultrafilter.asymptoticConst F Nat.Primes.LocalModel.U «B»
-
-theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l →
-    (E m q = p.val ^ m) → Set.IsBand s → OVal A → Nat.Cover q s A → T(t).UB ΣK S
-    F ΣK C M ΣK fee G Max.max 0 t :=
-  by
+theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.val ^ m) → Set.IsBand s →
+    OVal A → Nat.Cover q s A → T(t).UB ΣK S F ΣK C M ΣK fee G Max.max 0 t := by
   intro hl hq hs hA h
   rcases le_or_gt t 0 with ht | ht
   simp [max_eq_left ht, ← Ultrafilter.Series.Read.le_iff_ub_zero]
@@ -99,10 +75,9 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l →
       by simpa
   rw [max_eq_right ht.le]
   let mk «k» receipt hk hlow this := ((eventually_mem_nhdsWithin (a := T 0 ℝ) (s := Set.Ioi 0)).and
-      <|
-    (V eventually_le_nhds F neg_pos.mpr G Real.log_neg L.av_p_pos L.av_p_lt and <|
+      <| (V eventually_le_nhds F neg_pos.mpr G Real.log_neg L.av_p_pos L.av_p_lt and <|
       Filter.eventually_all.mpr ν x V ContinuousNeg.continuous_neg.rexp.tendsto 0 eventually <|
-          lt_mem_nhds <| V hl.fixed x trans_eq (by simp)).filter_mono nhdsWithin_le_nhds).exists
+      lt_mem_nhds <| V hl.fixed x trans_eq (by simp)).filter_mono nhdsWithin_le_nhds).exists
   change OVal «k» at hk
   let mk c hc := Nat.Primes.LocalModel.exists_score «L» hk
   have hdiv : tail i F Nat.Primes.LocalModel.U «B» Q x Q n L.red i c ∣ K i x - K i x ^ q ^ n
@@ -130,7 +105,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l →
       (cap Set.Ici_subset_Ici.mpr)
       mk 1 MeasureTheory.Measure.Spectrum.tail («μ» := L) _ one_pos |>.ne
     rw [(by ext; simp [NoMaxOrder.exists_gt] : ⋂ x , Set.Ici x = ∅)] at this
-    simpa   using!
+    simpa using!
       (ENNReal.tendsto_toReal <| by simp).comp this : Filter.Tendsto (MeasureTheory.Measure.real L
           <| Set.Ici ·)
         ..).eventually <| ge_mem_nhds <| div_pos hε ht).exists
@@ -141,19 +116,19 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l →
     exact add_le_add le_rfl <| le_div_iff₀ ht |>.mp hD'
   let mk n hn := exists_lt_nsmul hk M D t
   simp at hn
-  have hn0  := pos_of_mul_pos_left F V hD.mul_pos ht trans hn hk.le
+  have hn0 := pos_of_mul_pos_left F V hD.mul_pos ht trans hn hk.le
   let z := t / n
   have : OVal z := ht.div_pos hn0
   have e : n * z = t := hn0.ne'.mul_div_cancel₀ _
   suffices ∀ m : ℕ, m * z ≤ t → T(m * z).UB ΣK S F ΣK C M C₀ M m z by
-    simpa  [e] using this n e.le
+    simpa [e] using this n e.le
   intro m
   induction m
   simp [← Ultrafilter.Series.Read.le_iff_ub_zero]
   rename_i m ih
   intro hb
   let a := m * z
-  let b := (u m : ) * z
+  let b := (u m :) * z
   have hab : a < b
   simp_all [a,b]
   have := V ih F hab.le.trans hb sup_right ΣK S
@@ -182,8 +157,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l →
     use hy
     let p₀ j := W.Has G ΣK P a j μ i «w» K i <| x i «w»
     have hx : p₀ G a.rise b s := V Ultrafilter.Series.World.has_sup.mpr ⟨hx,
-        Ultrafilter.Series.World.has_tap.mpr mk
-        hx.typed ht.map K⟩ mono <| by
+        Ultrafilter.Series.World.has_tap.mpr mk hx.typed ht.map K⟩ mono <| by
       rw [ha.raster_raise hs.saturationRadial]
       apply hs.saturationRadial.raster_mono F hs.saturationRadial.raise ha
       unfold Real.rise
@@ -204,8 +178,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l →
     grind
     intro n
     have hf : Real.Radial a G a.rise b F s' n := Set.IsBand.saturationRadial <| this.subset
-        Set.inter_subset_left <|
-      this.measurable.inter <| hs.measurable.preimage <| by fun_prop
+        Set.inter_subset_left <| this.measurable.inter <| hs.measurable.preimage <| by fun_prop
     have : a.hLow «k» G a.rise b F s' n
     intro r hr
     simp [Real.rise, hab.le]
@@ -214,8 +187,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l →
     exact h.1.2.mul_le_mul_of_nonneg_right F sub_nonneg.mpr hab.le R hd
     linarith
     have aux {f x} (hf : Real.Radial a f) (he : a.hLow (-Real.log F L.av p.val) f) : W.Has (ΣK P a
-        (f <|
-        (q ^ n : ℕ) * ·)) x → W.Has G ΣK P a f μ i «w» x i «w» ^ (q ^ n : ℕ) := by
+        (f <| (q ^ n : ℕ) * ·)) x → W.Has G ΣK P a f μ i «w» x i «w» ^ (q ^ n : ℕ) := by
       have aux n {f} (hf : Real.Radial a f) : W.Has (ΣK P a f) x → E y W.Has (L.raster I G
           Nat.wShape «p» u n a f) y ∧ (μ j ω Nat.wittW.base <| y j ω) = x
       intro hx
@@ -234,8 +206,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l →
       let n := n.succ
       apply LE.le.push_eq_of_exact _
         (k Nat.wittW.trunc_surjective _) J k Nat.wittW.exact_final hf.tap_le_raster
-      simpa   using
-        LT.lt.raster_pull_unary_le   one_pos one_pos hf <| Nat.wittW.trunc_op ..
+      simpa using LT.lt.raster_pull_unary_le one_pos one_pos hf <| Nat.wittW.trunc_op ..
       have : OVal (T «p» ℝ ^ n)⁻¹
       positivity
       erw [eq]
@@ -266,8 +237,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l →
           post_tapSeq μ _ x x ^ _
       simp
       refine Filter.Eventually.of_forall μ i ω J
-      simp [Nat.wittW.ghost, RingHom.ofDesc,
-          Nat.wittW.ghostFun, Fin.sum_univ_succ, Nat.wittW.base]
+      simp [Nat.wittW.ghost, RingHom.ofDesc, Nat.wittW.ghostFun, Fin.sum_univ_succ, Nat.wittW.base]
       exact Finset.dvd_sum Local i dvd_mul_of_dvd_left (by simp) _
     use hf, hf.has_low_congr hc this (aux hf (μ r hr this r hr R hlow) F hx.mono
         J) F hx.mono hs.saturationRadial.tap_le_raster <| hdiv.mono <| by simp_all
@@ -298,5 +268,5 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l →
   have h₂ (h : r ≤ A) : b - a ≤ C b a * A / r
   apply h₁.le_div_iff₀.mpr
   simp_all
-  simp  [Real.gLine, Real.bend, Real.rise]
+  simp [Real.gLine, Real.bend, Real.rise]
   grind

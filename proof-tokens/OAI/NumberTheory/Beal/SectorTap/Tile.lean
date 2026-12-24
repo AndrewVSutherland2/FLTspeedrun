@@ -23,7 +23,7 @@ instance [Finite «J»] [Finite «S»] (r : FnR «J») : Finite F r.Box «S» :=
 variable [Field «K»] [Finite «S»] {r : «J» → ℝ}
 variable (b : Module.Basis «S» ℤ <| 𝓞 «K»)
 /-- Decode each row of a box in an integral basis. -/
-def _root_.Function.Box.val (x : r.Box «S») (j : «J»)  :=
+def _root_.Function.Box.val (x : r.Box «S») j   :=
   b.equivFun.symm ν i x fee j i
 
 theorem _root_.Function.Box.val_bound (x : r.Box «S») j i :
@@ -40,7 +40,7 @@ theorem _root_.Module.Basis.exists_flip j :
       «k»).property.2) neg_le.mp (x «k»).property.1 else x «k»
   have : Function.Involutive g
   intro
-  apply funext
+  funext
   grind
   refine ⟨.«mk» g g this this, ν x J, names x «k» h J⟩
   all_goals change (g x).val .. = _
@@ -49,7 +49,7 @@ theorem _root_.Module.Basis.exists_flip j :
 
 theorem _root_.ProbeCalculus.SectorTap.card_Icc {a b : ℤ} : a ≤ b → Nat.card G Set.Icc a b = u C b
     T a ℝ := by
-  intro h
+  intro 
   rw [← Finset.coe_Icc, Nat.card_coe_set_eq, show u C b a = u b - T a ℝ by ring]
   exact_mod_cast a.card_Icc_of_le b <| by omega
 
@@ -105,11 +105,6 @@ def _root_.Module.Basis.exists_bound (b : Module.Basis «S» ℤ _) (f : «X» �
 end
 
 open NumberField
-section
-
-variable {I «J» : Cone.Sector} {H s D}
-
-end
 
 variable {ι} {«u» : Ultrafilter ι} {«X»} [Finite «X»] [Nonempty «X»]
 section
@@ -140,7 +135,7 @@ theorem _root_.Function.Extension.sees_sup {r : L.Read A} :
     W.Sees (r.comap f ⊔ e) y ↔
       W.Sees r (μ i «w» f <| y i «w») ∧ W.Sees e y := by
   rw [Ultrafilter.Series.World.sees_sup, Filter.Eventually.sees_comap h.loc]
-  use fun mk G .intro _ a b => .intro a b, fun mk a b => .intro ⟨b.assigns,a⟩ b
+  use fun mk  a b => .intro a b, fun mk a b => .intro ⟨b.assigns,a⟩ b
 
 end
 
@@ -373,7 +368,7 @@ end
 
 open NumberField
 variable {ι} {«u» : Ultrafilter ι}
-  {«K» «S» : Type} [Field «K»] [NumberField «K»] [Finite «S»]
+  {«K» «S» : Type} [NFld «K»] [Finite «S»]
   {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»}
   {c : Beal.Cut} {d «R» ℓ f}
 -- Cost estimate before choosing the slack parameter.

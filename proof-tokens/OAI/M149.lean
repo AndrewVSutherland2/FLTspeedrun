@@ -7,7 +7,7 @@ open NumberField
 -- From OAI/NumberTheory/Beal/NeutralSubstitution.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 
-variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ} {«L» : v.ScaledModel κ} {«W» :
+variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ} {«L» : v.ScaledModel κ} {«W» :
     L.series.World} {c}
 def _root_.AlgEquiv.tapped_conj (σ : Gal(«K»/ℚ)) {y : W.Val k 𝓞 «K»} {t }
     (hy : W.HasTapMod c t 0 y) := hy.map k ⟨mk (σ • ·) smul_zero _, smul_add _⟩
@@ -22,7 +22,7 @@ def _root_.Ultrafilter.Series.World.RealizesRow («W» : L.series.World) c  (D :
 
 variable {y D t} {χ : NeutralSubstitution.Row «K»} [L.WindowLaws]
 lemma _root_.Ultrafilter.Series.World.RealizesRow.of_linearCombination {ι : Type} [Fintype ι] (x :
-    ι → W.Val _)
+    ι →  _)
     (a : ι → «K») (f : ι → FnR ℝ) (hf : Q i Function.Window 0 <| f i)
     (hx : Q i L.RealizesProfile «W» c F f i <| x i)
     (hy : Q j Q ω S «k» χ «k» * y «k» j ω = S i a i * x i j ω)
@@ -31,9 +31,8 @@ lemma _root_.Ultrafilter.Series.World.RealizesRow.of_linearCombination {ι : Typ
   let := χ.clearRow.d
   refine Finset.univ.linearCombination (this * a ·) (by tauto) J (Local i hf i |>.toRadial)
       (D.window_lid ..).toRadial J
-  intro j ω
   push_cast
-  simp only [NeutralSubstitution.Cleared.eqn, mul_assoc, ← Finset.mul_sum, hy, this]
+  simp  [NeutralSubstitution.Cleared.eqn, mul_assoc, ← Finset.mul_sum, hy, this]
   intro i _ hai r hr h
   let mk hd ha := mul_ne_zero_iff.mp hai
   by_cases hD : r ∈ D
@@ -50,7 +49,7 @@ lemma _root_.AlgEquiv.of_taps (σ : Gal(«K»/ℚ)) (hy : Q «k» W.HasTapMod c 
       FinPlace.ScaledModel.RealizesProfile.up_of_exact w σ.tapped_conj hy i _) cap rfl
   intro i _ r hr
   rw [P D.up_of_mem hr]
-  refine add_le_of_nonpos_right (J) R mul_le_mul_of_nonneg_right Res le_max_right F D.pos.le.trans
+  refine add_le_of_nonpos_right J R mul_le_mul_of_nonneg_right Res le_max_right F D.pos.le.trans
       hr.1
   apply h.elim _ (L.nonneg.mul_nonpos_of_nonneg_of_nonpos <| Real.log_nonpos eK v.abv.nonneg <|
       · i)
@@ -237,7 +236,7 @@ lemma _root_.Cone.Env.Signals.neutralSubstitutionGap «T» (ht : Q j
   let «T» := «T» + Y.star a hd hk
   · let tile := ∑ σ : Gal(«K» / ℚ), S i t.testWin W .marker c.J (σ •
       @Nat.ModO.neutralSubstitutionPlay «K» _
-      _ v.resPrime.val ·) Cone.Env.typed_atom F D i
+      v.resPrime.val ·) Cone.Env.typed_atom F D i
     let «cap» := c.J.mass * t * Real.log F Nat.card G Nat.ModO «K» v.resPrime.val
     have : «cap» ≤ P.C.cost tile
     let mk κ h := Filter.eventually_atTop.mp <| Filter.eventually_gt_atTop 0 K and

@@ -18,7 +18,7 @@ open BigOperators
 
 variable {I : Type} [Fintype I] [DecidableEq I] {«X» : I → Type} [Fintype.Each «X»] [Nonempty.Each
     «X»] (i) (f : «X» i → ℝ)
-def _root_.Degree.Segre.split (g : FnR (∀ j : {j // j ≠ i}, «X» j)) :
+def _root_.Degree.Segre.split (g : FnR <| ∀ j : {j // j ≠ i}, «X» j) :
     𝔼 x : Q j «X» j, f F x i * g (x ·) =
       (𝔼 y, f y) * 𝔼 z, g z := by
   apply (Fintype.expect_equiv Res Equiv.piSplitAt _ (ν «p» f «p».1 * g «p».2)
@@ -172,7 +172,7 @@ open Matrix NumberField Module
 
 -- Revised for ShortFLT9, adapted from OpenAI.
 
-variable {«K»} [Field «K»] [NumberField «K»] {s : Spectral.Input «K»} {ι} {«u» : Ultrafilter ι}
+variable {«K»} [NFld «K»] {s : Spectral.Input «K»} {ι} {«u» : Ultrafilter ι}
     {«L» :
     «u».Series} {«X»} {A : Cone.Env «X»}
 structure _root_.Spectral.Input.Row (s : Spectral.Input «K») (A : Cone.Env «X») where
@@ -389,13 +389,8 @@ end
 
 section
 
-variable {«K»} [Field «K»] [NumberField «K»] {s : Spectral.Input «K»} {q A} [Fintype A]
+variable {«K»} [NFld «K»] {s : Spectral.Input «K»} {q A} [Fintype A]
   {«S» : s.State q A} {v z m H}
-section
-variable (hr : Spectral.Input.Scene.Ready z «S» m H)
-include hr
-
-end
 
 variable [IsGalois ℚ «K»] [JetAPI «K»] [Profiles]
 set_option maxHeartbeats 500000 in
@@ -707,7 +702,7 @@ open Classical in
 theorem _root_.Spectral.inequality : NoCrossing →
     Spectral.SpectralInequality :=
   by
-  intro hc «K» _ _ _ _ s
+  intro hc «K» _ _ _ s
   have := bose
   have := Nat.Primes.LocalModel.BoseImpl.universality
   have := Beal.profiles

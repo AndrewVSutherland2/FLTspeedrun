@@ -42,7 +42,7 @@ def _root_.Width.Rmat : Matrix ΣK ΣK ℝ := of μ σ i Width.fold p σ Width.b
 /-- Turn integer coordinates into a vector of algebraic integers. -/
 def _root_.Width.pack n : (n.Fin × ΣK → ℤ) ↪ Fin n → 𝓞 «K» where
   toFun a i := Width.base «K» |>.equivFun.symm _
-  inj' _ _ h := funext <| fun (i,j) =>
+  inj' _ _ h := funext  fun (i,j) =>
     Width.base «K» |>.equivFun.symm.injective F h.congrFun i j
 def _root_.Width.block n : Matrix (n.Fin × ΣK) (Fin n × ΣK) ℝ := 1 ⊗ₖ Width.Rmat «K»
 
@@ -64,7 +64,7 @@ def _root_.Real.widthRadius ε  (n : ℕ)  := exp B F Width.sphereTerm «K» ε 
 open  BigOperators
 
 /-- Mean square size, over coordinate and embedding. -/
-def _root_.Function.ms {«K» : Type} [Field «K»] [NumberField «K»] {n } (x : Fin n → 𝓞 «K»)  :=
+def _root_.Function.ms {«K» : Type} [NFld «K»] {n } (x : Fin n → 𝓞 «K»)  :=
   𝔼 i, 𝔼 σ : «K» →+* ℂ, ‖σ <| x i‖ ^ 2
 
 /-- With a fixed positive shaping slack, some fixed even block length gives
@@ -441,7 +441,7 @@ theorem _root_.FinPlace.Shape.width : OVal q → S.leaf.width = v.widthStart := 
   intro hq
   have  := Nat.pos_of_mul_pos_left <| S.len ▸ hq
   change log F Fintype.card (S.d.Fin → FinPlace.widthRes v) / M q L = _
-  simp [S.len, FinPlace.widthStart, log_pow]
+  simp [S.len, FinPlace.widthStart]
   field_simp
 
 structure _root_.FinPlace.Shape.Bounds «B» ε «C»  where
@@ -483,9 +483,9 @@ theorem _root_.Nat.widthLow.dvd_iff x : T D F 𝓞 «K» ∣ x ↔ Q i x ∈ L.p
 theorem _root_.Nat.widthLow.prod_card : ∏ i, Fintype.card F L.k i ^ L.m i = D ^ Module.finrank ℚ «K»
     := by
   have := congrArg Ideal.absNorm L.factor
-  rw [Ideal.absNorm_span_singleton, Algebra.norm_natCast, RingOfIntegers.rank, Int.natAbs_pow,
-    Int.natAbs_natCast, map_prod] at this
-  simpa only [FinPlace.widthRes.card, map_pow] using this.symm
+  rw [Ideal.absNorm_span_singleton, Algebra.norm_natCast, RingOfIntegers.rank 
+  ] at this
+  simpa  [FinPlace.widthRes.card, map_pow] using this.symm
 
 theorem _root_.Nat.widthLow.crt (n : FnN L.ι) (x : L.ι → 𝓞 «K») : E y Q i y - x i ∈ L.prime i ^ n i
     := by
@@ -501,7 +501,7 @@ theorem _root_.Nat.widthLow.exists_uniformizer : E x Q i V L.v i intValuation x 
   obtain ⟨y, hy⟩ := L.crt ..
   use y
   intro i
-  rw [← hx i]
+  rw [← hx ]
   apply Valuation.map_eq_of_sub_lt
   exact hx i ▸ (X V L.v i intValuation_le_pow_iff_mem _ 2 mpr F hy i R WithZero.exp_lt_exp.mpr <|
       by decide)
@@ -512,8 +512,8 @@ section
 variable (i) (b : ℕ)
 
 theorem _root_.Nat.widthLow.delta_pow_mem : L.δ ^ b ∈ L.prime i ^ b :=
-  L.v i |>.intValuation_le_pow_iff_mem .. |>.mp (by
-      simp [Nat.widthLow.δ, L.exists_uniformizer.choose_spec])
+  L.v i |>.intValuation_le_pow_iff_mem .. |>.mp <| by
+      simp [Nat.widthLow.δ, L.exists_uniformizer.choose_spec]
 
 /-! ### Reading leading terms -/
 
@@ -530,8 +530,8 @@ def _root_.Nat.widthLow.clip : 𝓞 «K» →+* L.Prefix i b := Ideal.Quotient.m
 theorem _root_.Nat.widthLow.clip_shift_zero x :
     L.clip i b (L.δ ^ b * x) = 0 ↔ L.red i x = 0 := by
   erw [Ideal.Quotient.eq_zero_iff_mem, ←
-      IsDedekindDomain.HeightOneSpectrum.intValuation_le_pow_iff_mem, map_mul]
-  conv_lhs => lhs; lhs; simp [Nat.widthLow.δ, L.exists_uniformizer.choose_spec]
+      IsDedekindDomain.HeightOneSpectrum.intValuation_le_pow_iff_mem]
+  conv_lhs => lhs;  simp [Nat.widthLow.δ, L.exists_uniformizer.choose_spec]
   erw [ Nat.cast_add, neg_add, WithZero.exp_add,
     WithZero.exp_pos.mul_le_mul_iff_right₀,
         IsDedekindDomain.HeightOneSpectrum.intValuation_le_pow_iff_mem,
@@ -546,13 +546,13 @@ def _root_.Nat.widthLow.insertLast : L.k i →+ L.Prefix i b :=
 theorem _root_.Nat.widthLow.insertLast_inj : Function.Injective <| L.insertLast i b := by
   rw [injective_iff_map_eq_zero]
   intro y
-  obtain ⟨x, rfl⟩ := y.red_surjective _
-  erw [Nat.widthLow.insertLast, AddMonoidHom.liftOfRightInverse_comp_apply]
+  obtain ⟨x, rfl⟩ := y.red_surjective 
+  erw [ AddMonoidHom.liftOfRightInverse_comp_apply]
   exact L.clip_shift_zero .. |>.mp
 
 /-! ### Low signal -/
 
-def _root_.Nat.widthLow.rep i (y : L.k i)  := V y.red_surjective _ choose
+def _root_.Nat.widthLow.rep  (y : L.k i)  := V y.red_surjective _ choose
 
 def _root_.Nat.widthLow.table (z : Q i Fin F L.m i → L.k i)  :=
   (L.crt L.m ν i S «k» L.δ ^ k.val * L.rep i G z i «k»).choose
@@ -603,11 +603,10 @@ theorem _root_.Nat.Setup.width_expand l : V P.expand l width = l.width + log D :
     rw [← Nat.card_eq_fintype_card]
     change Nat.card (l.α × P.L.Digits P.q) = _
     rw [Nat.card_prod, (by
-      classical
-      rw [Nat.card_eq_fintype_card, Fintype.card_pi, ← P.L.prod_card, ← Finset.prod_pow]
+      rw [  ← P.L.prod_card, ← Finset.prod_pow]
       simp [pow_mul] : Nat.card F P.L.Digits P.q =
           (D ^ Module.finrank ..) ^ P.q), Nat.card_eq_fintype_card] : Fintype.card _ = Fintype.card
-      l.α * _ ^ P.q), Nat.cast_mul, Nat.cast_pow, Nat.cast_pow,
+      l.α * _ ), Nat.cast_mul, Nat.cast_pow, Nat.cast_pow,
     log_mul (by positivity) <| by positivity, log_pow, log_pow, add_div, ← mul_assoc,
     mul_div_cancel_left₀ _ <| mul_ne_zero F Nat.cast_ne_zero.mpr P.pos.ne'
       <| Nat.cast_ne_zero.mpr Module.finrank_pos.ne']
@@ -624,7 +623,7 @@ structure _root_.Nat.Setup.Static (g : OAI.NumberTheory.Beal.Rate) ε  where
   tame n : P.stage.Tame F P.leaf n <| g.r 10
 end
 end
-variable {«K»} [Field «K»] [NumberField «K»] {D}
+variable {«K»} [NFld «K»] {D}
 section
 variable («P» : Nat.Setup «K» D)
 /-! ### Preserving margins -/
@@ -637,7 +636,7 @@ theorem _root_.Nat.Setup.margin_mix x z j σ : ‖σ.embO W P.mix x z j‖ + «B
     by
   rw [Nat.Setup.mix, map_add, map_mul, map_natCast]
   apply add_le_add_left Res norm_add_le _ |>.trans
-  rw [norm_mul, Complex.norm_natCast, mul_add, add_assoc]
+  rw [norm_mul, Complex.norm_natCast]
   nlinarith [P.D_two, hlo z j σ]
 
 variable {«C» ε} (hs : P.S.Bounds «B» ε «C»)
@@ -662,7 +661,7 @@ theorem _root_.Nat.Setup.shaped n : P.leaf n |>.Shaped ε := by
     rw [mul_add, mul_one, ← mul_pow]
     exact add_le_add w one_le_pow₀ one_le_two.trans P.D_two
       <| pow_le_pow_left₀ (by positivity) (P.margin_mix hB hlo ..) _
-    simp [exp_add, P.D_pos.exp_log, mul_pow, mul_assoc, mul_comm, mul_left_comm]: 𝔼
+    simp [exp_add, P.D_pos.exp_log, mul_pow, mul_assoc,  mul_left_comm]: 𝔼
         x,Real.widthPower «B» F V P.leaf n sig x
             ≤ exp .. ^ 2)
   calc
@@ -960,10 +959,6 @@ def _root_.Nat.wi n a := 2 * n - 1 - 2 * a
 
 /-- Gradient weights for outputs. -/
 def _root_.Nat.wo n r := 2 * n - 1 - r
-section
-variable («P» : Nat.Setup «K» D) (i)
-
-end
 def _root_.Nat.ig n (s : ℝ) a := 2 * s * Nat.wi n a
 def _root_.Nat.og n (s H : ℝ) r := 2 * s * Nat.wo n r + H
 def _root_.Angle.widthWiden (g : _root_.Angle) x := B 1 M 2 g.η * x
@@ -1020,20 +1015,18 @@ theorem _root_.Width.gain_eq n H h :
     g.widthGain n H h =
       g.ω * h * C M M 2 n H M H F g.widthLoss M 2 n := by
   have : g.spent n H h = 2 * n * H * u M 4 n * B 1 M 2 g.η * g.ω * h
-  have auxLemma n s : ∑ a : n.Fin, Nat.ig n s a = n * Nat.center ..
+  have auxLemma  s : ∑ a : n.Fin, Nat.ig n s a = n * Nat.center ..
   apply two_ne_zero.mul_left_cancel₀
   calc
-    _ = ∑ a : n.Fin, n.ig s a + ∑ a : n.Fin, Nat.ig .. := by
+    _ = ∑ a : n.Fin, n.ig s a + ∑ a , Nat.ig .. := by
       rw [two_mul, Fin.revPerm.sum_equiv (Nat.ig n s ·.rev) (ν a Nat.ig ..) k rfl]
     _ = _ := by
       simp only [← Finset.sum_add_distrib, Width.ig_rev]
       simp
       ring
   rw [Angle.spent, Fintype.sum_prod_type]
-  dsimp only
-  simp [Finset.sum_const, ← Finset.sum_mul, ← Finset.sum_mul, Angle.widthCap, Angle.widthWiden,
-      ← Finset.mul_sum, Finset.sum_add_distrib, auxLemma,
-      Fintype.card_fin]
+  simp [ ← Finset.sum_mul,  Angle.widthCap, Angle.widthWiden,
+      ← Finset.mul_sum, Finset.sum_add_distrib, auxLemma]
   grind [Nat.center]
   rw [Angle.widthGain, Angle.widthVal, Angle.widthSeg, Nat.center, this, Angle.widthLoss]
   ring
@@ -1186,7 +1179,7 @@ theorem _root_.Ultrafilter.Series.World.Assigns.sees_pair :
       (Q i W.At w Real.coneUp h i.2 μ j «w» x j «w» i) ∧
       Q r W.Has (Plane.probeMask (I := g.all) g.mid 0 w Real.coneUp «k» r) μ j
           «w» Function.segreCoeff G x j «w» r := by
-  simp [Ultrafilter.Series.purePair, Ultrafilter.Series.World.sees_sup, hx.sees_digits,
+  simp [Ultrafilter.Series.purePair,  hx.sees_digits,
       Ultrafilter.Series.World.sees_finset_sup,
       Filter.Eventually.worldSees_read <| Segre.typed_output _, hx]
 end
@@ -1199,7 +1192,7 @@ def _root_.Ultrafilter.Series.purePlus H   := L.purePair g n «F» (Nat.ig n
 end
 end
 section
-variable {«K»} [Field «K»] [NumberField «K»] {D}
+variable {«K»} [NFld «K»] {D}
   {«P» : Nat.Setup «K» D} {A} [Fintype A] [DecidableEq A] (r : Nat.Setup.Run «P» A)
 section
 variable («P»)
@@ -1212,7 +1205,7 @@ section
 def _root_.Nat.Setup.Run.ori : r.large.Assign → r.old.Assign := names z a b z a b |>.1
 
 /-- New digits at one prime. -/
-def _root_.Nat.Setup.Run.digits (a : A) i (z : r.large.Assign) (j : Bool × Fin F P.N i)  :=
+def _root_.Nat.Setup.Run.digits a  i (z : r.large.Assign) (j : Bool × Fin F P.N i)  :=
   z a j.1 |>.2 i j.2
 
 /-- Actual prefix on one packet. -/
@@ -1403,7 +1396,7 @@ end
 end
 end
 section
-variable {«K»} [Field «K»] [NumberField «K»] {D}
+variable {«K»} [NFld «K»] {D}
   {«P» : Nat.Setup «K» D} {A} [Fintype A] [DecidableEq A] (r : Nat.Setup.Run «P» A)
   {v : FinPlace «K»} (L : FinPlace.ScaledModel v 0) {«W» : Ultrafilter.Series.World L.series}
   {x}
@@ -1563,7 +1556,7 @@ def _root_.Nat.Setup.Run.sees_independent «T» :
     W.Sees G r.independent L «T» x ↔
       W.Sees F r.base.read L (μ z «w» r.ori <| x z «w») ∧
       Q a Q i W.Sees F «T» i μ z «w» r.digits a i <| x z «w» := by
-  rw [Nat.Setup.Run.independent, Filter.Eventually.sees_comap F .of_forall r.iso.local,
+  rw [Nat.Setup.Run.independent, Filter.Eventually.sees_comap  r.iso.local,
     and_iff_right hx, Ultrafilter.Series.World.sees_prod]
   simp only [Ultrafilter.Series.World.sees_pi]
   rfl
@@ -1602,7 +1595,7 @@ theorem _root_.WindowPrice.System.widthReserve [Profiles] («C» :
   let c a := P.angle.cut.J.mass * C H F h a * (Module.finrank ℚ «K» * Real.log m)
   rw [Cone.Env.Test.read_add, Cone.Env.Test.read_add, (by
     simp  [
-      c, Angle.cut_J, Finset.mul_sum]
+      c,  Finset.mul_sum]
     grind : P.angle.ω * q * S a C H F h a * M Res Module.finrank F Real.log m
       = S a ∑ _i : Fin q, c a)]
   refine (by
@@ -1663,14 +1656,6 @@ def _root_.OAI.NumberTheory.Beal.Rate.ρ (g : OAI.NumberTheory.Beal.Rate) := g.r
 
 variable {D}
 local notation "ΣK" "k" => Module.finrank ℚ «K»
-section
-variable («P» : Nat.Setup «K» D) {ε} (hs : P.Static g ε)
-include hs
-
-variable (ha : P.angle.η = g.r (-1000000000))
-include ha
-
-end
 section
 variable [Profiles] («C» : WindowPrice.System «K»)
   (sat : ∀ L : FinPlace.ScaledModel C.v₀ 0, L.testPrice.SameTaps C.C → L.series.Saturated)

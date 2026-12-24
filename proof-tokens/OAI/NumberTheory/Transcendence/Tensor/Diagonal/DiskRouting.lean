@@ -236,7 +236,7 @@ length after averaging over colors.
 -/
 
 def _root_.Function.minorSlots (c : I → Fin 3) (i : I) : List I → ℕ
-  | [] => 0
+  | [] 
   | [_] => 0
   | a :: b :: l =>
     Function.minorSlots c i l + if c i = 0 ∧ c a = 1 ∧ c b = 2 then 1 else 0
@@ -249,7 +249,7 @@ structure _root_.Function.RowOk (c : I → Fin 3) (l : List I) {n }
   diagonal t : (l.map <| r t).sum.1 = (l.map <| r t).sum.2
   area_sq t : List.mapArea w l.map r t = S «k» t «k» ^ 2
 
-def _root_.Finset.checks (s : Finset I) (l : I → List I) : (I → I → ℚ) →ₗ[ℚ] ↥s → ℚ where
+def _root_.Finset.checks (s : Finset I) (l : I → List I) : (I → I → ℚ) →ₗ[ℚ] s → ℚ where
   toFun x i := V V l i map F x i sum
   map_add' _ _ := funext k List.sum_map_add
   map_smul' _ _ := funext k List.sum_map_mul_left ..

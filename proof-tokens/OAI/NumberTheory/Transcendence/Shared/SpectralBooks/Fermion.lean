@@ -40,7 +40,7 @@ def _root_.Int.states' («B» : ℤ)  := B.toNat.range.powerset.filter (Finset.f
 
 @[simp] theorem _root_.SpectralBooks.Fermion.mem_states {«B» } : «S» ∈ Int.states' «B» ↔
     «S».fermionWeight ≤ «B» := by
-  simp  [Int.states', mem_filter, mem_powerset, and_iff_right_iff_imp]
+  simp  [Int.states']
   exact names h i hi mem_range.mpr p hi.mode_lt_weight.trans_le by omega
 
 abbrev _root_.Nat.fermionLabel (H : ℕ) := ↥F V Int.states' H erase ∅
@@ -74,7 +74,7 @@ variable («C» : SpectralBooks.Fermion.State → SpectralBooks.Fermion.State �
 over their allowed intermediate energies. The multiplier vanishes for `a>L`. -/
 def _root_.Function.CoefficientIdentity :=
   ∀ (H «E» : ℕ) s (i j : H.fermionLabel) (_ : i.val.card = j.val.card)
-    (α β : ↥ F Int.states' «E»),
+    (α β :  Int.states' «E»),
     let := i.val.fermionWeight.fermionOrder j.val.fermionWeight
     «C» i.val j.val * (if α = β then 1 else 0) =
       ∑ a : Fin u H, this.multiplier a *
@@ -91,11 +91,11 @@ structure _root_.SpectralBooks.Fermion.Factors (I A «P» «M» : Type*) where
 variable {I A «P» «M»}
 def _root_.SpectralBooks.Fermion.Factors.entry [Fintype «P»] [Fintype «M»] («F» :
     SpectralBooks.Fermion.Factors I A «P» «M»)
-    (i j : I) (α β : A)  :=
+    i j  α β   :=
   S «k» F.plusLeft i α «k» * F.plusRight j β «k» +
     S «k» F.minusLeft i β «k» * F.minusRight j α «k»
 
-abbrev _root_.Nat.BlockTag H := Fin u H × Fin u H
+abbrev _root_.Nat.BlockTag  := Fin u H × Fin u H
 
 -- 24
 
@@ -106,13 +106,13 @@ def _root_.Nat.fermionLabel.fermionTag {H } (j : H.fermionLabel) : Nat.BlockTag 
     (mk j.val.card Nat.lt_succ_of_le <| (by
     simpa  [Finset.fermionWeight] using
       Finset.sum_le_sum  (f := fun _ : ℕ ↦ 1) (g := (2*·+1))
-        <| by simp : j.val.card ≤ Finset.fermionWeight j.val) R this,
+  ) R this,
    mk _ this.lt_succ_of_le)
 
-abbrev _root_.Nat.Channel H («K» : Type*) := Nat.BlockTag H × Fin u H × «K»
+abbrev _root_.Nat.Channel  «K»  := Nat.BlockTag H × Fin u H × «K»
 
 def _root_.Function.fermionSplit (H «E» : ℕ) s :
-    SpectralBooks.Fermion.Factors H.fermionLabel (↥ F Int.states' «E») F H.Channel G H.PlusStates
+    SpectralBooks.Fermion.Factors H.fermionLabel  F Int.states' «E» F H.Channel G H.PlusStates
         «E» s F H.Channel G
         H.MinusStates «E» s where
   plusLeft i α «k» :=
@@ -338,11 +338,11 @@ This recurrence computes every coefficient using only finite sums of integers.
 -/
 
 /-- Sign for creation or deletion in the ordered basis of finite mode sets. -/
-def _root_.Finset.wedgeSign (r : ℕ) («S» : SpectralBooks.Fermion.State)  := J M 1 ^ V S.filter (· <
+def _root_.Finset.wedgeSign r  («S» : SpectralBooks.Fermion.State)  := J M 1 ^ V S.filter (· <
     r) card
 
 /-- Hasse coefficient of the negative Laurent monomial with exponent `-r-1`. -/
-def _root_.Nat.negativeChoose (r j : ℕ)  := J M 1 ^ j * (r+j |>.choose j : ℤ)
+def _root_.Nat.negativeChoose r j   := J M 1 ^ j * (r+j |>.choose j : ℤ)
 
 /-- Evaluate the field at one. A fixed matrix entry has just one possible degree. -/
 def _root_.SpectralBooks.Fermion.State.amplitude : List ℕ →
@@ -356,7 +356,7 @@ def _root_.SpectralBooks.Fermion.State.amplitude : List ℕ →
 /-- Doubled degrees avoid a division and exclude the wrong parity automatically. -/
 def _root_.SpectralBooks.Fermion.State.blockMode (I : SpectralBooks.Fermion.State)
     (b : ℤ) (α β : SpectralBooks.Fermion.State)  :=
-  if α.fermionWeight - β.fermionWeight - I.fermionWeight = 2*b then α.amplitude Res I.sort β else 0
+  if α.fermionWeight - β.fermionWeight - I.fermionWeight = 2*b then α.amplitude  I.sort β else 0
 
 -- Fermion/FermionCutoff
 
@@ -372,7 +372,7 @@ coefficients, including cutoffs below zero.
 /-- The finite supercommutator entry, including its binomial multiplier. -/
 noncomputable def
     _root_.SpectralBooks.Fermion.State.truncatedRhs (i j α β
-    : SpectralBooks.Fermion.State) (s : ℤ) (N : ℕ)  :=
+    : SpectralBooks.Fermion.State) s  (N : ℕ)  :=
   let := i.fermionWeight.fermionOrder j.fermionWeight
   ∑ a ∈ range u this, this.multiplier a *
     (∑ «k» ∈ N.range.powerset, i.blockMode (-s-1-this+a) α «k» * j.blockMode C s a «k» β -
@@ -478,9 +478,9 @@ def _root_.Finset.mixedNormal : List SpectralBooks.Fermion.FieldLabel → Spectr
 
 def _root_.List.listWeight (l : List ℕ) := l.map (2*·+1) |>.sum
 
-theorem _root_.SpectralBooks.Fermion.listWeight_sort I : I.sort.listWeight .. =
+theorem _root_.SpectralBooks.Fermion.listWeight_sort I : I.sort.listWeight  =
     Finset.fermionWeight I := by
-  change X Multiset.map _ (I.sort _ : Multiset ℕ) sum = _
+  change X Multiset.map _ (I.sort  : Multiset ℕ) sum = _
   simp
   rfl
 
@@ -498,7 +498,7 @@ theorem _root_.SpectralBooks.Fermion.mixedNormal_coeff side l α β b :
       List.listWeight,
       -LaurentPolynomial.single_eq_C_mul_T,
     AddMonoidAlgebra.one_def,
-    AddMonoidAlgebra.coeff_single, Finsupp.single_apply, eq_comm]
+  Finsupp.single_apply, eq_comm]
   simp_all [Finset.mixedNormal, SpectralBooks.Fermion.State.amplitude]
   rename_i j l ih
   rw [List.map_cons, Finset.mixedNormal, SpectralBooks.Fermion.State.amplitude, List.length_map,
@@ -509,7 +509,7 @@ theorem _root_.SpectralBooks.Fermion.mixedNormal_coeff side l α β b :
   simp only [Nat.creationCoeff, Nat.annihilationCoeff, ← LaurentPolynomial.single_eq_C_mul_T]
   simp only [← LaurentPolynomial.single_eq_C, mul_assoc,
     AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_single_mul_apply,
-    neg_zero, zero_add, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, ih,
+   AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, ih,
     cond, ite_sum_zero, ← mul_ite_zero]
   rw [show List.listWeight (j :: l) = u M 2 j  + l.listWeight from rfl]
   congr 1
@@ -530,7 +530,7 @@ theorem _root_.Finset.Nonempty.two_mul_order_add {j } : i.Nonempty → i.card = 
   by
   have hw «S» : «S».fermionWeight = 2 * ∑ «k» ∈ «S», «k» + S.card
   simp [Finset.fermionWeight, sum_add_distrib, mul_sum]
-  grind [card_pos, Nat.fermionOrder]
+  grind [ Nat.fermionOrder]
 end
 
 section
@@ -569,7 +569,7 @@ theorem _root_.SpectralBooks.Fermion.contractions_cons f r :
     «C».contractions A κ x (f :: r) = κ x f • «C».fermionNormal «k» A r -
       «C» f * «C».contractions A κ x r +
       (-1 : «k») ^ r.length • («C».contractions A κ x r * A f) := by
-  simp only [Function.contractions, List.length_cons]
+  simp only [Function.contractions]
   simp [Fin.sum_univ_succ, Function.fermionNormal, Finset.mul_sum,
     Finset.sum_mul, Finset.smul_sum, ← Finset.sum_neg_distrib, sub_eq_add_neg, add_assoc,
     ← Finset.sum_add_distrib]
@@ -579,7 +579,7 @@ theorem _root_.SpectralBooks.Fermion.contractions_cons f r :
   grind
   have : J M 1 ^ r.length = -(-1 : «k») ^ V r.eraseIdx j.val length
   grind
-  simp_all [pow_succ, smul_add, smul_smul, mul_comm, mul_left_comm]
+  simp_all [pow_succ,  smul_smul, mul_comm]
 
 -- Fermion/WickOrder
 
@@ -601,7 +601,7 @@ instance _root_.SpectralBooks.Fermion.matchingFintype : (l r : List α) → Fint
   | _ :: l, r => by
     letI := SpectralBooks.Fermion.matchingFintype l r
     letI (j : r.length.Fin) := SpectralBooks.Fermion.matchingFintype l <| r.eraseIdx j.val
-    exact inferInstanceAs p Fintype _ ⊕ Σ _ , _
+    exact inferInstanceAs p Fintype _ ⊕  _
 
 /-- All unmatched fields, in their original order across both blocks. -/
 def _root_.List.Matching.residual : {l r : List α} → l.Matching r → List α
@@ -611,7 +611,7 @@ def _root_.List.Matching.residual : {l r : List α} → l.Matching r → List α
 
 /-- The product of all scalar kernels, with the sign from bringing each matched
 pair together in the order first-field then second-field. -/
-def _root_.List.Matching.weight {«k» } [CommRing «k»] (κ : α → α → «k») :
+def _root_.List.Matching.weight  [CommRing «k»] (κ : α → α → «k») :
     {l r : List α} → l.Matching r → «k»
   | [], _, _ => 1
   | _ :: _, _, .inl m => List.Matching.weight κ m
@@ -625,7 +625,7 @@ def _root_.Function.wickSum :=
 
 theorem _root_.SpectralBooks.Fermion.wickSum_cons x l r :
     κ.wickSum H (x :: l) r = κ.wickSum (H <| x :: ·) l r +
-      ∑ j : r.length.Fin, (J M 1 ^ l.length * ((-1 : «k») ^ j.val * κ x r[j.val])) •
+      ∑ j : r.length.Fin, (J M 1 ^ l.length * ((-1 ) ^ j.val * κ x r[j.val])) •
         Function.wickSum κ H l F r.eraseIdx j.val := by
   unfold Function.wickSum
   change ∑ «p» : List.Matching .. ⊕ Σ j : r.length.Fin, List.Matching .., _ = _
@@ -649,7 +649,7 @@ theorem _root_.SpectralBooks.Fermion.wickSum_normal_cons :
   grind
   simp only [Function.wickSum, Function.fermionNormal, Finset.mul_sum, Finset.sum_mul,
       Finset.smul_sum,
-    ← Finset.sum_add_distrib, hs, smul_add, mul_smul_comm, smul_mul_assoc,
+  Finset.sum_add_distrib, hs, smul_add, mul_smul_comm, smul_mul_assoc,
       smul_smul, mul_comm]
 
 section
@@ -672,8 +672,8 @@ theorem _root_.SpectralBooks.Fermion.normal_mul_normal (haa : Q x Q y A x * A y 
   rw [SpectralBooks.Fermion.contractions_cons, Function.fermionNormal, List.length_cons, pow_succ]
   simp only [mul_neg, mul_one, neg_smul, mul_add, mul_smul_comm, ← mul_assoc <| A x,
     eq_sub_of_add_eq Res hac,
-    sub_mul, mul_assoc _, ih, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
-    add_mul, smul_add, mul_assoc, eq_neg_of_add_eq_zero_left <| haa x f, mul_neg, smul_neg]
+    sub_mul,  ih, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
+    add_mul, smul_add, mul_assoc, eq_neg_of_add_eq_zero_left <| haa x f,  smul_neg]
   abel
   change _ = Function.wickSum ..
   induction l generalizing r
@@ -684,7 +684,7 @@ theorem _root_.SpectralBooks.Fermion.normal_mul_normal (haa : Q x Q y A x * A y 
       SpectralBooks.Fermion.wickSum_normal_cons]
   simp_rw [← ih]
   rw [add_mul, smul_mul_assoc, mul_assoc, mul_assoc, auxLemma, mul_add,
-    smul_add, Finset.mul_sum, Finset.smul_sum, mul_smul_comm, mul_assoc, add_assoc]
+    smul_add, Finset.mul_sum, Finset.smul_sum,  mul_assoc, add_assoc]
   simp only [mul_smul_comm, smul_smul]
 
 -- 26
@@ -747,11 +747,11 @@ dot product of the two coefficient families.
 
 end
 /-- Bilinearity of the anticommutator over a finite set of modes. -/
-theorem _root_.SpectralBooks.Fermion.weighted_anticommutator {«k» «E» ι : Type*} [CommRing «k»]
+theorem _root_.SpectralBooks.Fermion.weighted_anticommutator {«k» «E» ι } [CommRing «k»]
     [Ring «E»] [Algebra «k» «E»] [Fintype ι] (a c : ι → «E») (v «w» : ι → «k») :
     (S i v i • a i) * S j «w» j • c j + (S j «w» j • c j) * S i v i • a i =
       S i S j (v i * «w» j) • (a i * c j + c j * a i) := by
-  simp only [sum_mul, mul_sum, smul_mul_assoc, mul_smul_comm, Finset.smul_sum, smul_smul, smul_add]
+  simp only [sum_mul, mul_sum, smul_mul_assoc, mul_smul_comm, Finset.smul_sum, smul_smul]
   rw [Finset.sum_comm]
   simp [Finset.sum_add_distrib, mul_comm]
 
@@ -770,15 +770,15 @@ theorem _root_.Nat.wedgeSign_insert : j ∉ s → Finset.wedgeSign i G Insert.in
   by
   intro hj
   by_cases hji : j < i
-  simp [Finset.wedgeSign, filter_insert, hji, Finset.notMem_mono _ hj, pow_succ]
+  simp [Finset.wedgeSign, filter_insert, hji,  hj, pow_succ]
   grind [Finset.wedgeSign, filter_insert]
 
 theorem _root_.Membership.mem.wedgeSign_erase : j ∈ s → Finset.wedgeSign i F s.erase j =
     (if j < i then -1 else 1)
     * Finset.wedgeSign i s :=
   by
-  intro hj
-  have := i.wedgeSign_insert (s := s.erase j) (j := j) <| by simp
+  intro 
+  have := i.wedgeSign_insert (s := s.erase j) (j := j) 
   simp_all
 
 -- Fermion/Fock
@@ -813,14 +813,14 @@ def _root_.Fin.creation: Matrix F Nat.FockState N F Nat.FockState N «K»:= Matr
 /-- Contraction against the basis vector at mode `r`. -/
 def _root_.Fin.annihilation := V r.creation «K» transpose
 
-theorem _root_.SpectralBooks.Fermion.creation_apply (α β : Nat.FockState N) :
+theorem _root_.SpectralBooks.Fermion.creation_apply α β  :
     Fin.creation «K» r α β =
       if r.val ∈ α.val then if α.erase r = β then T F α.val.wedgeSign r «K» else 0 else 0 := rfl
 
 theorem _root_.SpectralBooks.Fermion.creation_mul_apply («B» : Matrix ..) (α β : N.FockState) :
     M F r.creation «K» «B» α β =
       if r.val ∈ α.val then T F α.val.wedgeSign r «K» * «B» F α.erase r β else 0 := by
-  simp [Matrix.mul_apply, SpectralBooks.Fermion.creation_apply, ite_mul]
+  simp [Matrix.mul_apply, SpectralBooks.Fermion.creation_apply]
 
 /-- Two creations anticommute, including the repeated-mode case. -/
 theorem _root_.SpectralBooks.Fermion.creation_mul_creation (i j : N.Fin) :
@@ -832,15 +832,15 @@ theorem _root_.SpectralBooks.Fermion.creation_mul_creation (i j : N.Fin) :
   by_cases hij : i.val = j.val
   grind
   by_cases hi : i.val ∈ α.val <;> by_cases hj : j.val ∈ α.val <;>
-    simp [hi, hj, hval, hij, Ne.symm hij, herase ..]
+    simp [hi, hj, hval,  Ne.symm hij, herase ]
   split
-  rw [hi.wedgeSign_erase _, hj.wedgeSign_erase _]
+  rw [hi.wedgeSign_erase , hj.wedgeSign_erase ]
   rcases hij.lt_or_gt_of_ne with h | h <;> simp [h, h.not_lt_of_gt, mul_comm]
   simp
 
 /-- Creating a mode and contracting a mode have anticommutator equal to the
 identity for coincident modes and zero for distinct modes. -/
-theorem _root_.Fin.annihilation_mul_creation (s : N.Fin) :
+theorem _root_.Fin.annihilation_mul_creation (s ) :
     r.annihilation «K» * s.creation «K» + s.creation «K» * r.annihilation «K» =
       if r = s then 1 else 0 := by
   have auxLemma i s : s.wedgeSign i * Finset.wedgeSign i s = 1
@@ -888,7 +888,7 @@ theorem _root_.Fin.annihilation_mul_creation (s : N.Fin) :
 variable (N : ℕ)
 /-- The scalar obtained when the annihilation part of one field crosses the
 creation part of the other, with the modes truncated at `N`. -/
-noncomputable def _root_.Nat.contractionPolynomial (f g : SpectralBooks.Fermion.FieldLabel)  :=
+noncomputable def _root_.Nat.contractionPolynomial f g   :=
   ∑ r : N.Fin, r.val.annihilationCoeff f * r.val.creationCoeff g
 
 -- Fermion/WickFinite
@@ -971,7 +971,7 @@ def _root_.Bool.PoleApprox c  («p» : ℕ → LaurentPolynomial ℤ)  :=
     Q n tail N Filter.atTop V «P» N coeff n = c * Int.forwardKernel «k» n
 
 theorem _root_.Bool.constant c : Bool.PoleApprox rev 0 c k LaurentPolynomial.C c := by
-  refine ⟨k Polynomial.C c, ν N J, ν n Filter.Eventually.of_forall ν N J⟩
+  refine ⟨ Polynomial.C c,  J, ν n Filter.Eventually.of_forall ν N J⟩
   simp [Bool.poleEmbed]
   rw [Polynomial.coeff_C]
   simp [Int.forwardKernel, PowerSeries.invOneSubPow_zero]
@@ -1019,16 +1019,15 @@ theorem _root_.SpectralBooks.Fermion.normal_matrix_apply N l α β :
   simp only [Function.fermionNormal, Finset.mixedNormal, Matrix.one_apply, Subtype.ext_iff]
   rename_i ih
   simp  [Function.fermionNormal, Finset.mixedNormal, Finset.sum_mul, Finset.mul_sum,
-     Matrix.sum_apply,
-    SpectralBooks.Fermion.creation_mul_apply, ih, Nat.FockState.erase]
+     Matrix.sum_apply]
   simp only [Fin.annihilation] at ih
-  simp [Matrix.mul_apply, Fin.annihilation, SpectralBooks.Fermion.creation_apply, mul_ite, ih]
+  simp [Matrix.mul_apply, Fin.annihilation, SpectralBooks.Fermion.creation_apply,  ih]
   simp [Nat.FockState.erase]
-  simp [← auxLemma α, ← auxLemma β, mul_left_comm, mul_comm, mul_assoc]
+  grind
 
 /-- The increasing word of divided derivatives for a single block at one variable. -/
 def _root_.Bool.fieldWord : Bool → SpectralBooks.Fermion.State → List
-    SpectralBooks.Fermion.FieldLabel := μ side I I.sort .. K map Prod.mk side
+    SpectralBooks.Fermion.FieldLabel := μ side I I.sort  K map Prod.mk side
 
 /-- The matrix of a normal block in the cutoff Fock space. -/
 def _root_.Nat.fieldMatrix N side I   :=
@@ -1054,7 +1053,7 @@ The signs from moving past fields of the left block total a triangular number.
 -/
 
 /-- Scalar contribution of the Wick matchings with no unmatched fields. -/
-def _root_.Function.fullContractions {α «k» : Type*} [CommRing «k»] (κ : α → α → «k») l r   :=
+def _root_.Function.fullContractions {α «k» } [CommRing «k»] (κ : α → α → «k») l r   :=
   ∑ «p» : List.Matching l r, if p.residual.isEmpty then p.weight κ else 0
 
 -- Fermion/WickSum
@@ -1206,12 +1205,12 @@ the choice can be recorded using just one bit. -/
 def _root_.Nat.stride «k» (b : Bool) : (Σ _ : Fin «k», ℕ) ↪ ℕ where
   toFun t := (if b then t.1.rev else t.1) + «k» * t.2
   inj' := by
-    rintro ⟨j,x⟩ _ he
+    rintro ⟨j⟩ _ he
     have hm := congrArg (· % «k») he
     have := congrArg (· / «k») he
-    simp  [ Nat.mod_eq_of_lt _] at hm
+    simp  [ Nat.mod_eq_of_lt ] at hm
     simp  [P Nat.add_mul_div_left j.pos] at this
-    have  := by cases b <;> simpa using Fin.ext hm
+    have  := by  simpa using Fin.ext hm
     grind
 
 def _root_.Bool.weave {«k» } b x := univ.sigma x K map Nat.stride «k» b
@@ -1239,7 +1238,7 @@ theorem _root_.SpectralBooks.rates_bdd : SpectralBooks.rates.BddAbove := by
   rw [← this.mul_le_mul_iff_of_pos_left, mul_sum]
   apply (sum_le_sum Local i step i).trans
   rw [sum_range_sub']
-  simpa [g, «u», hx.ne'] using sub_le_self 1 V Real.exp_pos _ le
+  simpa [g, «u», hx.ne'] using  V Real.exp_pos _ le
   let := ⌊x^2⌋.toNat
   have hp : OVal (Real.fermionCount <| x^2 : ℝ)
   simp [Real.fermionCount]
@@ -1262,7 +1261,7 @@ theorem _root_.SpectralBooks.rates_bdd : SpectralBooks.rates.BddAbove := by
       _ = ∏ i ∈ this.range, u F f i := V prod_add_one _ symm
       _ ≤ Real.exp _ := by
         rw [Real.exp_sum]
-        exact prod_le_prod₀ (cap by positivity)
+        exact prod_le_prod₀ cap by positivity
           cap Real.add_one_le_exp _
       _ ≤ _ := Real.exp_le_exp.mpr <|
           bound this : Real.fermionCount _ * Real.exp J M x ≤ Real.exp x)
@@ -1329,11 +1328,11 @@ theorem _root_.SpectralBooks.Fermion.countCoefficient_pos : OVal
   div_pos (by
     apply lt_of_lt_of_le _ <| le_csSup SpectralBooks.rates_bdd receipt 1 zero_lt_one rfl
     exact div_pos (Real.log_pos <| by
-     exact_mod_cast (by
+     exact_mod_cast by
       apply Finset.one_lt_card.mpr
       exact receipt ∅ (by norm_num [Finset.fermionEnergy]) mk {0} by
          norm_num
-          [Finset.fermionEnergy])) zero_lt_one) p Real.log_pos by norm_num
+          [Finset.fermionEnergy]) zero_lt_one) p Real.log_pos by norm_num
 
 /-- A positive quadratic energy rate determines the normalized logarithmic
 state count, including for signed integer cutoffs which are eventually positive. -/

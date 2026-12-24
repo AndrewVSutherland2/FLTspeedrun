@@ -106,12 +106,12 @@ theorem _root_.Set.Elem.between t : Dist.dist.wireGeometryBetween a b W Set.Elem
 @[simp] theorem _root_.CAT.chord_same  t : Set.Elem.cATChord a a t = a := by
   simpa using t.between a a |>.2
 
-theorem _root_.Set.Elem.dist_chord_le (a b c d : «X») t :
+theorem _root_.Set.Elem.dist_chord_le ( c d : «X») t :
     Dist.dist G t.cATChord a b W Set.Elem.cATChord c d t ≤ C 1 t * Dist.dist a c + t * Dist.dist b
         d :=
   CAT.Space.wires («X» := «X»).convex _ _ _ _ _ _ _ t.2 Res Set.Elem.between <| Set.Elem.between ..
 
-theorem _root_.CAT.dist_chord_tip (a b c : «X») t : Dist.dist G t.cATChord a b W Set.Elem.cATChord
+theorem _root_.CAT.dist_chord_tip ( c : «X») t : Dist.dist G t.cATChord a b W Set.Elem.cATChord
     a c t ≤ t * Dist.dist
     b c := by
   simpa using Set.Elem.dist_chord_le a b a ..
@@ -124,7 +124,7 @@ theorem _root_.CAT.chord_halfTime_symm  : CAT.halfTime.cATChord a b = CAT.halfTi
     by
   apply dist_le_zero.mp
   refine le_of_sq_le_sq (CAT.Space.segment ..|>.choose_spec.2 _ |>.trans J) le_rfl
-  rw [Set.Elem.between .. |>.2, dist_comm _ a, Set.Elem.between .. |>.1, dist_comm ..,
+  rw [Set.Elem.between .. |>.2, dist_comm _ a, Set.Elem.between .. |>.1, dist_comm ,
     CAT.coe_halfTime]
   grind
 
@@ -147,13 +147,13 @@ theorem _root_.CAT.cross_le : CAT.cross a b c d ≤ Dist.dist a b * Dist.dist c 
       <| by linarith
   have : Z C 1 t.val ^ 2 * Dist.dist a b ^ 2 + t.val ^ 2 * Dist.dist c d ^ 2 + 2 * C 1 t.val *
       t.val * -CAT.cross a b c d
-  rw [dist_comm c d, ← this]
+  rw [ ← this]
   apply le_trans <| sq_nonneg _ R CAT.Space.segment b c t |>.choose_spec |>.2 (CAT.Space.segment a
       d t).choose
   rw [dist_comm _ b, dist_comm _ c]
   have := (CAT.Space.segment a d t).choose_spec.2 b
   have := (CAT.Space.segment a d t).choose_spec.2 c
-  simp only [CAT.cross, dist_comm b a, dist_comm c a, dist_comm c d] at *
+  simp only [CAT.cross, dist_comm b a, dist_comm c a] at *
   nlinarith [unitInterval.nonneg t, unitInterval.one_minus_nonneg t]
   dsimp [t] at this
   field_simp at this
@@ -305,7 +305,7 @@ will be fixed before `b` gets large. -/
 
 abbrev _root_.Nat.BP ι [Fintype ι] n := ↥ G Nat.cubeBox ι n
 def _root_.Schanuel.Cube.boxZero : n.BP ι := mk 0 Schanuel.Cube.zero_box _
-instance _root_.Schanuel.Cube.boxPointNonempty : Nonempty ↥ G Nat.cubeBox ι n := .intro
+instance _root_.Schanuel.Cube.boxPointNonempty : Nonempty  G Nat.cubeBox ι n := .intro
     Schanuel.Cube.boxZero
 def _root_.Function.cubeClip n x   :=
   if h : x ∈ Nat.cubeBox ι n then .«mk» x h else Schanuel.Cube.boxZero
@@ -321,7 +321,7 @@ abbrev _root_.Schanuel.Cube.Batch.Sites  := r.cubeBoundary ι ⊕
     r.Hidden ι b
 variable {ι}
 def _root_.Schanuel.Cube.Batch.cubeAnchor : FnN ι → r.cubeBoundary ι := ν x .inl eK x.cubeClip
-def _root_.Schanuel.Cube.Batch.cubeFar : ι → r.cubeBoundary ι := ν i .inr <| Option.some i
+def _root_.Schanuel.Cube.Batch.cubeFar : ι → r.cubeBoundary ι := ν i .inr  i
 
 /-- Reference placement. -/
 def _root_.Schanuel.Cube.Batch.refPos (v : ι → Schanuel.Cube.Vec) : r.cubeBoundary
@@ -390,14 +390,14 @@ variable (v ) (i : ι) (t : ℝ)
 def _root_.Function.frameReach := ‖v i‖ + t * v.extent + t*t
 def _root_.Function.frameErr := t * (v.frameReach i t + v.frameReach i t) + t * v.extent^2
 end
-def _root_.Function.Frame.pot i x   := r.h * Dist.dist F D.g x F D.F i ^ 2
+def _root_.Function.Frame.pot  x   := r.h * Dist.dist F D.g x F D.F i ^ 2
 
 -- Include a constant to absorb the large offset.
 def _root_.Function.trend (v : ι → Schanuel.Cube.Vec) r b i x   :=
   r.h * ‖ T r.n ℝ • v i‖^2 - 2*⟪v.cubePos G Schanuel.Cube.Batch.cubeN r b x, v i⟫
 
 /-- Scaled progress towards `F j` in step `i`. -/
-def _root_.Function.Frame.progress i j x   := r.cubeN b * (D.pot j x - D.pot j B x G Nat.cubeStep i
+def _root_.Function.Frame.progress  x   := r.cubeN b * (D.pot j x - D.pot j B x G Nat.cubeStep i
     1)
 
 def _root_.Schanuel.Cube.Batch.time (r b : Schanuel.Cube.Batch) : I :=
@@ -427,7 +427,7 @@ end
 def _root_.Function.lossBound (v : ι → Schanuel.Cube.Vec) i t   :=
   Real.sqrt <| (‖v i‖ + t)^2 + v.frameReach i t^2 - 2*‖v i‖^2 + 4*v.frameErr i t
 
-def _root_.Function.Frame.skew i j x   :=
+def _root_.Function.Frame.skew  x   :=
   D.progress i i x + D.progress j j x - D.progress i j x - D.progress j i x
 
 def _root_.Function.pairBound (v : ι → Schanuel.Cube.Vec) i j t   :=
@@ -616,7 +616,7 @@ translations, the means can be taken recursively by averaging the two
 submeans for offsets even and odd on one axis.
 -/
 variable {«X»} [MetricSpace «X»] [CAT.Space «X»]
-abbrev _root_.Schanuel.Cube.Mesh (ι «X» : Type) := (FnN ι) → «X»
+abbrev _root_.Schanuel.Cube.Mesh (ι «X» : Type) := FnN ι → «X»
 def _root_.Schanuel.Cube.Mesh.cubeMid (f g : Schanuel.Cube.Mesh ι «X») : Schanuel.Cube.Mesh ι
     «X» := ν x CAT.halfTime.cATChord F f x F g x
 

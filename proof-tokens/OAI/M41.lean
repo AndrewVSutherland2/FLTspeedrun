@@ -105,24 +105,24 @@ def _root_.Patch.Network.Joint.graft : Patch.Network <| «V» ⊕ «W» := ⟨mk
     constructor
     intro d
     by_cases h : d = «p» <;> simp [h, Patch.Network.Joint.swap,
-      A.graph.involutive.eq_iff, J.first.stub ..]
+      A.graph.involutive.eq_iff, J.first.stub ]
     intro d
     by_cases h : d = q <;> simp [h, Patch.Network.Joint.swap,
-      B.graph.involutive.eq_iff, J.second.stub ..], Sum.elim A.rule B.rule⟩
+      B.graph.involutive.eq_iff, J.second.stub ], Sum.elim A.rule B.rule⟩
 
 theorem _root_.Patch.Network.Joint.left_mem d : d.left ∈ J.legs ↔ d ∈ l ++ «p»::r ∧ d ≠ «p» := by
-  have := List.nodup_cons.mp F List.nodup_middle.mp J.first.nodup
+  have :=  J.first.nodup
   simp [Patch.Network.Joint.legs]
   grind
 
 theorem _root_.Patch.Network.Joint.right_mem d : d.right ∈ J.legs ↔ d ∈ q::t ∧ d ≠ q := by
-  have := List.nodup_cons.mp J.second.nodup
+  have :=  J.second.nodup
   simp [Patch.Network.Joint.legs]
   grind
 
 /-- Only the two grafted darts acquire a new matching condition.
 The conditions in opposite directions coincide since `op` is involutive. -/
-theorem _root_.Patch.Network.Joint.matches_iff {α : Type} (m : Dart _ → α) {op } (hi :
+theorem _root_.Patch.Network.Joint.matches_iff {α : Type} (m :  _ → α) {op } (hi :
     Function.Involutive op) :
     (∀ d ∉ J.legs , m F J.graft.graph.flip d = op F m d) ↔
       (∀ d ∉ l ++ «p»::r , m w Dart.left A.graph.flip d = op F m d.left) ∧
@@ -155,12 +155,12 @@ theorem _root_.Patch.Network.Joint.good [Finite «V»] [Finite «W»] : J.graft.
       rfl: Function.totalArea «u» = Function.totalArea J W «u» Dart.left + Function.totalArea
           J W «u» Dart.right), J.first.disk _
         ⟨ν v hu.sum _, hL⟩, J.second.disk _ this]
-    simp only [List.map_append, List.map_cons, List.map_map, Patch.Network.Joint.legs]
+    simp only [List.map_append, List.map_cons,  Patch.Network.Joint.legs]
     have := this.boundary_sum J.second.nodup J.second.stub
     rw [Map.area_cons, Map.area_append, Map.area_cons, List.append_assoc,
-      Map.area_append, Map.area_append, List.sum_append]
+      Map.area_append, Map.area_append]
     have : V t.map J W «u» Dart.right sum = _ := this.eq_neg_of_add_eq_zero_right.trans h.symm
-    simp [this, Function.comp_apply, h]
+    simp [this,  h]
     ac_rfl, by
     have h x : J.graft.graph.Reach F .inl «p».1 x
     cases x
@@ -263,7 +263,7 @@ theorem _root_.Patch.fits_diag : «w».Fits i.patchDiag := .intro i.isLt i.isLt
 theorem _root_.Patch.fits_send (a : «w».Msg) : «w».Fits a.patchSend := mk a.1.isLt a.2.isLt
 section
 def _root_.Port.nodePort : Port → Dart Unit := ν «p» fee () «p»
-def _root_.Nat.nodeLegs («k» : ℕ)  := List.ofFn Port.nodePort |>.take «k»
+def _root_.Nat.nodeLegs «k»   := List.ofFn Port.nodePort |>.take «k»
 
 @[simp] theorem _root_.Patch.Node.mem_legs {«k» } «p» :
     Port.nodePort «p» ∈ «k».nodeLegs ↔ p.val < «k»
@@ -275,7 +275,7 @@ def _root_.Nat.nodeLegs («k» : ℕ)  := List.ofFn Port.nodePort |>.take «k»
 variable {α} [Finite α] (f : α → List Patch.Signal) (g)
 
 /-- A one-vertex network. Assign each state the signal list `f`. -/
-def _root_.Function.nodeBox : Patch.Network Unit := ⟨mk id k rfl, k .«mk» α (μ a «p» (f
+def _root_.Function.nodeBox : Patch.Network Unit := ⟨mk id k rfl,  .«mk» α (μ a «p» (f
     a)[p.val]?.getD (0, 0)) g⟩
 
 theorem _root_.Patch.Node.good «k» : Function.nodeBox f g K Good Nat.nodeLegs «k» :=
@@ -296,8 +296,8 @@ theorem _root_.Patch.Node.good «k» : Function.nodeBox f g K Good Nat.nodeLegs 
 theorem _root_.Patch.Node.small {b } (hc : Nat.card α ≤ J B b)
     (hf : Q a J Local x F f a Nat.Fits b x)
     (hg : Q a |g a| ≤ 1) v : V V f.nodeBox g rule v Small b := by
-  have fit a («p» : Port) : Nat.Fits b <| (f a)[p.val]?.getD (0,0)
-  by_cases h : p.val < V f a length
+  have fit a («p» : Port) : Nat.Fits b <| (f a)[p.val]?.getD <| 0
+  by_cases  p.val < V f a length
   grind
   rw [List.getElem?_eq_none <| by omega]
   use b.two_pow_pos, b.two_pow_pos
@@ -309,29 +309,29 @@ theorem _root_.Patch.Node.eval {«k» } (hk : «k» ≤ 4) (hl : Q a V f a lengt
   let := f.nodeBox g
   have eq s : «k».nodeLegs.map F this.msg s = f F s ()
   apply List.ext_getElem
-  simp [Nat.nodeLegs,hk.min_eq_left]
+  simp [Nat.nodeLegs]
   grind
   intro i h h'
   simp only [List.getElem_map, Nat.nodeLegs, List.getElem_take, List.getElem_ofFn]
-  change (f _)[i]?.getD _ = _
+  change _[i]?.getD _ = _
   grind
   let : this.States := k a
-  rw [Patch.Network.eval, finsum_eq_single .., ite_eq_left <| by
+  rw [Patch.Network.eval, finsum_eq_single , ite_eq_left <| by
   refine mk J eq this
-  rintro ⟨⟨⟩,«p»⟩ hp
+  rintro ⟨_,«p»⟩ hp
   change (f a)[p.val]?.getD _ = V (f a)[p.val]?.getD _ swap
-  simp [List.getElem?_eq_none (by
+  simp [ (by
       simpa [hl] using show p.nodePort ∉ «k».nodeLegs from hp : V f a length ≤
     p.val)], Patch.Network.weight, finprod_unique]
   rfl
   intro t ht
-  exact ite_eq_right ν h ht <| funext fun | () => hf <| eq t |>.symm.trans h.boundary
+  exact ite_eq_right ν h ht <| funext fun  _ => hf <| eq t |>.symm.trans h.boundary
 end
 variable {d}
 
 /-- A table with output index of bit width `d`, realized on a list of inputs. -/
 def _root_.List.Decoder (l : List s.Fin) («M» : «w».Bdy s → Nat.crossingLabel d → ℤ)  :=
-  ∃ («V» : Type) (_ : Finite «V») (A : Patch.Network «V») («p» : Dart «V») (t : List _),
+  ∃ («V» : Type) (_ : Finite «V») (A : Patch.Network «V») («p» : Dart «V») (t :  _),
     A.Good («p»::t) ∧
     (Q v A.rule v K Small 3*d + 2*«w») ∧
     (Q a A.msg a «p» ∈ w Set.range @Nat.crossingLabel.patchDiag d) ∧
@@ -339,22 +339,12 @@ def _root_.List.Decoder (l : List s.Fin) («M» : «w».Bdy s → Nat.crossingLa
     t.length = l.length ∧
     Nat.card «V» + 1 ≤ 2*l.length ∧
     Q x Q i A.eval («p»::t) (i.patchDiag :: l.map x.patchEncode) = «M» x i
-section
-
-variable {l r} {L «R» : «w».Bdy s → Nat.crossingLabel d → ℤ}
-
-end
 variable (t : Nat.Piece s)
 
 /-- All boundary values of a decoder are bounded, even when its internal width is larger. -/
 def _root_.Nat.Piece.supported «w»   := Q x (¬ Q i Nat.Fits «w» <| x i) → t.eval x = 0
 def _root_.Nat.Piece.small «w» b   := Q v t.rule v |>.Small b ∧ t.supported «w»
 
-section
-
-variable {L : «w».Bdy s → Nat.crossingLabel d → ℤ}
-
-end
 
 /-! ## Cut compression  -/
 
@@ -476,7 +466,7 @@ theorem _root_.LE.le.spanned_of_small_family {l} {I : Type} [Fintype I] (a : I �
   rw [ec]
   refine f.injective.sum_of_injective f _ _ (by simp_all) ν i J
   simp_all
-  rw [f.injective.extend_apply, f.injective.extend_apply]
+  [f.injective.extend_apply, f.injective.extend_apply]
 
 theorem _root_.Patch.card_bdy : Fintype.card F «w».Bdy s = J B  M M 2 «w»  s := by
   simp only [ Fintype.card_fun, Fintype.card_prod, Fintype.card_fin,
@@ -506,8 +496,8 @@ variable {chord a b }
 def _root_.Nat.patchInterval (s a b : ℕ) : List s.Fin := List.ofFn id |>.take b |>.drop a
 
 theorem _root_.Patch.mem_interval i : i ∈ Nat.patchInterval s a b ↔ a ≤ i.val ∧ i.val < b := by
-  simp only [Nat.patchInterval, List.mem_drop_iff_getElem, List.getElem_take, List.getElem_ofFn,
-    id_eq, Fin.ext_iff, List.length_take, List.length_ofFn]
+  simp  [Nat.patchInterval, List.mem_drop_iff_getElem, List.getElem_take, List.getElem_ofFn,
+    id_eq, Fin.ext_iff, List.length_take]
   constructor
   intro receipt j h e; omega
   intro
@@ -684,18 +674,18 @@ attribute [instance] Patch.Space.finite
 def _root_.Patch.Space.prod («X» Y : Patch.Space) : Patch.Space where
   el := X.el × Y.el
   mix «S» x y := (X.mix «S» x.1 y.1, Y.mix «S» x.2 y.2)
-  mix_mix _  := by simp [Patch.Space.mix_mix]
+  mix_mix   := by simp [Patch.Space.mix_mix]
 
 def _root_.Nat.atom α [Fintype α] (i : ℕ) : Patch.Space where
   el := α
   mix «S» x y := if «S» i then x else y
-  mix_mix _ _ _ := by simp_all
+  mix_mix  := by simp_all
 
 def _root_.Function.spaceFamily {«V» : Type} (pos : FnN «V») (α : TyOn «V») [Fintype Q v α v] :
     Patch.Space where
   el := Q v α v
   mix «S» x y v := if «S» <| pos v then x v else y v
-  mix_mix _ _ _ := by simp_all
+  mix_mix  := by simp_all
 variable {«X» : Patch.Space} {α β : Type}
 def _root_.Nat.patchLocal i  (f : X.el → α)  := ∀ «S» x y, f W X.mix «S» x y = if «S» i then f x
     else f y
@@ -783,7 +773,7 @@ theorem _root_.Nat.Web.change_effect {«V» : Nat.Web ..}
   constructor
   intro x
   have eq «p» : V V.strand «p» Ok x ↔ V W.strand «p» Ok x ∧ («p» = e → «P» x)
-  by_cases hp : «p» = e
+  by_cases  «p» = e
   grind
   simp_all
   simp  [Nat.Web.Ok, eq, forall_and]
@@ -817,7 +807,7 @@ end
 /-- Incidence weight for load (loops count twice). -/
 def _root_.Nat.Edge.inc i  (e : N.Edge)  := (if i = e.src then 1 else 0) + if i = e.tgt then 1 else
     0
-def _root_.Nat.patchBand (a b : ℕ) : Patch.Slice := ν i Decidable.decide <| a ≤ i ∧ i < b
+def _root_.Nat.patchBand (a b : ℕ) : Patch.Slice := ν i  a ≤ i ∧ i < b
 
 /-- Energy per bit on a strand. -/
 def _root_.Nat.Edge.potential (e : N.Edge)  := C e.tgt e.src * C N C e.tgt e.src
@@ -1062,7 +1052,7 @@ def _root_.Nat.tendsto_div_const D (hD: OVal D):= Filter.tendsto_atTop.2 ν n V
 
 theorem _root_.LT.lt.eventually_exp a b D : OVal D → tail «w» Filter.atTop a * «w» + b ≤ J B  J C
     «w» D := by
-  intro hD
+  intro 
   let d := D*2
   have hd : OVal d
   omega
@@ -1406,7 +1396,7 @@ section
 
 open ComplexConjugate Real Classical
 
-def _root_.Real.patchPhase (t : ℝ) := Complex.exp <| t * (2 * ↑π * Complex.I)
+def _root_.Real.patchPhase (t : ℝ) := Complex.exp <| t * (2 * π * Complex.I)
 
 /-- Unnormalized Fejér kernel for a phase measured in turns. -/
 def _root_.Nat.patchKer «T» t   := ‖∑ i ∈ range «T», Real.patchPhase t ^ i‖^2

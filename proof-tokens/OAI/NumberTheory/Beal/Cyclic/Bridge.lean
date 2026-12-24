@@ -8,7 +8,7 @@ open Real BigOperators ComplexConjugate Classical in
 theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequality →
     Cyclic.LocalBridge → Nat.Primes.shapeLocal.Global := by
   intro hsi hlb «X» Y q A g hy hne hq htop hg hA hl hbig
-  have aux {«K» : Type} [Field «K»] [NumberField «K»] [IsGalois ℚ «K»] [IsTotallyComplex «K»]
+  have aux {«K» : Type} [NFld «K»] [IsGalois ℚ «K»] [IsTotallyComplex «K»]
       {«w» z : «K»} (hw : Cyclic.Shape.Root «w») (hz : z^4 * Y = T «X» «K»)
       {d : FinPlace «K» → ℝ}
       (hd : ∀ v : FinPlace «K», Nat.Primes.shapeLocal v.resPrime q F v.embedding J G z 2 F d v) :

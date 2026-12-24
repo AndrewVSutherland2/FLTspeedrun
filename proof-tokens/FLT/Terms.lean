@@ -290,3 +290,6 @@ abbrev FnZ α := α → ℤ
 abbrev TyOn α := α → Type
 abbrev FnB α := α → Bool
 abbrev FnP α := α → Prop
+
+-- A number field: one class for the pair of a field and `NumberField`.
+class abbrev NFld («K») := Field «K», NumberField «K», CharZero «K»

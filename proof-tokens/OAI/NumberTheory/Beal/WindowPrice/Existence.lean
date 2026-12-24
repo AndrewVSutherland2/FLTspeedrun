@@ -15,7 +15,7 @@ variable (h : Q i V b i At v κ)
 def _root_.Cone.Env.Test.cost_bdd {«X» } [Finite «X»] [Nonempty «X»] {A :
     Cone.Env «X»} (t : A.Test «K») :
     Function.Bdd ν i b i |>.cost t := by
-  obtain ⟨c, hc⟩ := t.exists_ub ..
+  obtain ⟨⟩ := t.exists_ub ..
   apply Function.Bdd.of_interval  ν i h i |>.cost_nonneg t
   intro i
   simpa  [h i |>.cost_zero] using
@@ -31,8 +31,8 @@ def _root_.Mean.mean_transfer : V p.testPriceMean b Transfer b := by
   rename_i a
   exact a.2.smul _
   refine ⟨names hf hg he J⟩
-  obtain _ := aux hf
-  obtain _ := aux hg
+  obtain  := aux hf
+  obtain  := aux hg
   grind [p.mono]
 
 include h in
@@ -72,9 +72,9 @@ def _root_.RingHom.System.Zoom.poolFrame : WindowPrice.Frame «K» := by
 variable {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»} (t : A.Test «K»)
 /-- product formula gap for a test, before fee. -/
 def _root_.RingHom.System.Zoom.poolGap s (hk : OVal κ) g   :=
-  (∑ v ∈  s, v.place.weight * ((«Z».poolFrozen v₀ g).testPrice.cost t - («Z».poolThermal v hk
+  ∑ v ∈  s, v.place.weight * ((«Z».poolFrozen v₀ g).testPrice.cost t - («Z».poolThermal v hk
       g).cost
-      t))
+      t)
     - C w («Z».poolFrozen v₀ g).testPrice.cost t.discount κ F («Z».poolFrozen v₀ g).testPrice.cost t
 
 end
@@ -115,7 +115,7 @@ end
 
 set_option maxHeartbeats 400000 in
 theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [UnivBose] [Profiles]
-    [Bose] (g : Gauss.Existence) «K» [Field «K»] [NumberField «K»] : Nonempty <|
+    [Bose] (g : Gauss.Existence) «K» [NFld «K»] : Nonempty <|
         WindowPrice.System «K» :=
         by
   have := Algebra.IsAlgebraic.trans ℚ «K» <| AlgebraicClosure «K»

@@ -11,7 +11,7 @@ lemma _root_.Function.Rig.av_signal_lt («p» : Cone.PriceAt «B») (e : A →+*
     {c } (hc : OVal c) (hz : Q i p.av G z s i < c) x : p.av (R.signal e z s x) < c := by
   apply Finset.sum_induction _ (p.av · < c) cap μ h «k» p.ultra .. R h.max_lt «k»
   simp_all
-  intro i _
+  intro i 
   simp
   refine lt_of_le_of_lt G mul_le_of_le_one_right eK p.av.nonneg J <| hz i
   exact p.ultra.abv_le_one_of_isIntegral <| R.integral .. |>.map e.toIntAlgHom
@@ -92,7 +92,7 @@ lemma _root_.Gauss.Arena.Generic.bid_eq : R.bid a «p» «w» = R.cost «p» a.e
     R.price_eq ha «w» k rfl
 end Finite
 
-variable [Field «K»] [NumberField «K»] {e : «K» →+* A} {«P» : e.System}
+variable [NFld «K»] {e : «K» →+* A} {«P» : e.System}
 section Finite
 variable [Finite «X»] [Nonempty «X»]
 def _root_.Function.Rig.cold («P» : e.System) «w» := R.bid P.arena P.cold «w»
@@ -111,7 +111,7 @@ end
 end
 
 open Topology BigOperators
-variable {«K» A «S»} [Field «K»] [NumberField «K»] [Field A]
+variable {«K» A «S»} [NFld «K»] [Field A]
   {e : «K» →+* A} {«P» : e.System} («Z» : «P».Zoom)
   {ι : «S» → Type} [Fintype «S»] [Fintype.Each ι]
   {«X» : ℕ → Type} («R» : Q n ι.Rig A F «X» n) [Nonempty.Each «X»]

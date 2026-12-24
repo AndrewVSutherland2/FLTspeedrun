@@ -35,7 +35,7 @@ theorem _root_.Separator.below_plus x : «w».separatorBelow x + «w» x = S j i
 
 theorem _root_.Function.separatorHit i «k» : ∃! x, Fin.Hit i «k» (S j «w» j) x F «w».separatorBelow
     x F «w» x := by
-  have auxLemma {x y } (h : x < y) : Function.separatorBelow .. + «w» x ≤ «w».separatorBelow y
+  have  {x y } (h : x < y) : Function.separatorBelow .. + «w» x ≤ «w».separatorBelow y
   rw [Separator.below_plus]
   apply sum_le_sum
   grind
@@ -45,9 +45,9 @@ theorem _root_.Function.separatorHit i «k» : ∃! x, Fin.Hit i «k» (S j «w�
     rw [← mul_sum]
     exact Nat.mul_lt_mul_of_pos_right k.isLt hd.pos_of_ne_zero
   simp only [← mul_ite_zero, ← mul_sum, ← mul_add, ← Function.separatorBelow.eq_def] at hx hx'
-  use x, ⟨by tauto, k .intro hx hx'⟩
+  use x, ⟨by tauto,  .intro hx hx'⟩
   intro y hy
-  obtain  := hy.2 hd
+  obtain  := hy.2 
   rcases lt_trichotomy y x with lt|eq|gt
   grind
   assumption
@@ -86,7 +86,7 @@ include h
 
 theorem _root_.Map.Rule.step : «G».Step «p» «Q» f := by
   have ok i (hi : f i ≠ i) : «G».separatorOk «p» «Q» f i F f i
-  rcases h i with ⟨_, e⟩ | ⟨_, ok, e, _⟩
+  rcases h i with _ | ⟨_, ok⟩
   tauto
   simp_all
   refine ⟨ν i J, μ i e ok i e |>.2, J⟩
@@ -121,7 +121,7 @@ theorem _root_.Map.Rule.step : «G».Step «p» «Q» f := by
   have : «k»*d ≤ this := Nat.div_mul_le_self ..
   have  := hd.div_lt_iff_lt_mul.mp «k».lt_succ_self
   grind
-  rcases h i with ⟨no, _⟩ | ⟨l, ok, e, _⟩
+  rcases h i with ⟨no, _⟩ | ⟨l, ok, e⟩
   exact no «k» receipt first hj gt
   have := ok.1
   grind
@@ -131,8 +131,7 @@ theorem _root_.Map.Rule.step : «G».Step «p» «Q» f := by
   by_cases first : j.Before i W «G».separatorLoad «p» «Q» j W «G».separatorLoad «p» «Q» i
   simp_all
   rw [Separator.wt_symm]
-  apply (light j i hj hi <| by omega).trans
-  omega
+  grind
 end
 
 /-!
@@ -163,7 +162,7 @@ theorem _root_.Function.Injective.fiberRoot (hn : n.Injective) (hp : Map.Led «G
     {v // «p» v
     =
     i} → ∃! y : {v // «p» v
-    = i}, Decidable.decide (n y = «p» y) = Bool.true :=
+    = i}, Decidable.decide (n y = «p» y)  :=
   by
   intro x
   simp  [ show ∀ y : {v // «p» v = i}, «p» y = i from Subtype.property]
@@ -175,22 +174,22 @@ variable {«B»} («S» : «M».SumScheme «B»)
 section
 variable («G» : Map «V») (n «p» : «V» → «M».Fin) («w» : «V» → ℕ)
 def _root_.Nat.SumScheme.Checks (a : «V» → S.alphabet)  :=
-  Q v S.test F Separator.Block.mask G G.env (ν v («p» v, a v)) v (Decidable.decide <|
+  Q v S.test F Separator.Block.mask G G.env (ν v («p» v, a v)) v (
       n v = «p» v) <|
       «w» v
 def _root_.Nat.SumScheme.onFiber i (b : {v // «p» v = i} → S.alphabet)  :=
-  Q x S.test G V G.induce _ env b x F Decidable.decide (n x = «p» x) F «w» x
+  Q x S.test G V G.induce _ env b x  (n x = «p» x) F «w» x
 end
 
 theorem _root_.Separator.Block.checks_iff «G» n «p» («w» : FnN «V») a :
     «S».Checks «G» n «p» «w» a ↔ Q i «S».onFiber «G» n «p» «w» i ν v a v.val := by
   have auxLemma i (x : {v // «p» v = i}) :
     Separator.Block.mask G G.env (ν v («p» v, a v)) x =
-      V G.induce _ env (a ·.val) x
+      V G.induce _ env (a ·) x
   refine Env.ext rfl J
-  funext t
-  simp  [Separator.Block.mask,  x.property]
-  split <;> grind [Map.induce_flip_of_pos, Map.induce_flip_of_neg]
+  funext 
+  simp  [Separator.Block.mask ]
+  grind [Map.induce_flip_of_pos, Map.induce_flip_of_neg]
   simp_rw [Nat.SumScheme.onFiber, ← auxLemma]
   use by tauto, μ h v h _ mk v rfl
 
@@ -227,7 +226,7 @@ def _root_.Nat.SumScheme.blockTest (e : Env <| «M».Fin ×
     «M».Fin × Nat.SumScheme.Label ..)  :=
   let := e.map ν r fee r.2.1 r.2.2.1
   (Q t (this.nbr t).1.1 = this.self.1 → this.self.2 = (this.nbr t).1.2) ∧
-  (Q s S.test F Separator.Block.mask (e.map ν r fee r.2.1 F r.2.2.2 s) F Decidable.decide (e.self.1
+  (Q s S.test F Separator.Block.mask (e.map ν r fee r.2.1 F r.2.2.2 s)  (e.self.1
       = this.self.1) G R.weight this s) ∧
   R.check this.self.1 this.self.2 J w S.total e.self.2.2.2
 
@@ -258,8 +257,8 @@ theorem _root_.Nat.SumScheme.Valid.solution :
   refine receipt h (ν i J) this
   by_cases e : E v «p» v = i
   obtain ⟨v, rfl⟩ := e
-  rw [← eq v, ← this]
-  have : (ν s S.total _) = «G».tot «R» «p» _ _ :=
+  rw [← eq , ← this]
+  have : _ = «G».tot «R» «p» _ _ :=
     funext ν s «S».blockTotal hn hp _ (ν v (hc v).2.1 s) v
   exact this ▸ (hc v).2.2
   have : «G».tot «R» «p» J W h «p» i = «G».tot «R» «p» J W h₀ «p» i
@@ -356,7 +355,7 @@ end
 abbrev _root_.Nat.separatorLabel «M» t := (Fin u t → «M».Fin) × (t.Fin → Nat.roundLabel «M»)
 
 variable {«M» t}
-def _root_.Separator.Test («Q» : ℕ) (e : Env <| «M».Fin × Nat.separatorLabel «M» t)  :=
+def _root_.Separator.Test «Q»  (e : Env <| «M».Fin × Nat.separatorLabel «M» t)  :=
   e.self.2.1 0 = e.self.1 ∧
   Q i Separator.Round.Test «Q» (e.map ν r (r.1, r.2.1 i.castSucc, r.2.2 i)) ∧
     e.self.2.1 i.succ = Separator.Round.merge F e.self.2.2 i
@@ -741,9 +740,9 @@ def _root_.LE.le.separatorScheme «M» «Q» b {a «K»}:
     Nat.SepScheme «M» a «K» :=
   names ha hb hK .«mk» _ inferInstance _ Separator.key (fun {«V»} _ «G» n
       hn => by
-        let := Fintype.ofFinite «V»
-        exact «G».certificate n hn «Q» b ha hb hK |>.1) <| fun {«V»} _ «G» n hn => by
-        let := Fintype.ofFinite «V»
+        let := Fintype.ofFinite 
+        exact «G».certificate n hn «Q» b ha hb hK |>.1)  fun {«V»} _ «G» n hn => by
+        let := Fintype.ofFinite 
         exact «G».certificate n hn «Q» b ha hb hK |>.2
 
 end

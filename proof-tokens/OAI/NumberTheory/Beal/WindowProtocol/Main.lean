@@ -58,9 +58,9 @@ end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 
-theorem _root_.FinPlace.ScaledModel.rate {«K» } [Field «K»] [NumberField «K»]
+theorem _root_.FinPlace.ScaledModel.rate {«K» } [NFld «K»]
     {v : FinPlace «K»} {κ } (L : v.ScaledModel κ) : L.u.degreeRate L.lab L.b := by
-  obtain ⟨«C»,hC⟩ := NoMaxOrder.exists_gt <| κ * -Real.log _
+  obtain ⟨«C»,hC⟩ := NoMaxOrder.exists_gt <| κ *  _
   use L.tendsto_b, «C»
   filter_upwards [V L.tendsto_bt.mul_const _ eventually hC.ge_mem_nhds] with i hi
   rwa [← map_natCast L.emb, L.av_emb, Real.log_rpow w v.abv.pos Nat.cast_ne_zero.mpr
@@ -86,7 +86,7 @@ section
 open Finset BigOperators
 section
 
-variable {«K» «X» «J» D } [Field «K»] [NumberField «K»]
+variable {«K» «X» «J» D } [NFld «K»]
   {A : Cone.Env «X»} {N} («P» : A.Mux «K» «J» D N)
 /-! ## Bounding the root mean square of the slot noise -/
 section
@@ -196,7 +196,7 @@ def _root_.Cone.Env.Mux.offset κ α σ :=
 
 end
 
-variable {«K» «X» «J» D} [Field «K»] [NumberField «K»] [Finite «X»] [Nonempty «X»]
+variable {«K» «X» «J» D} [NFld «K»] [Finite «X»] [Nonempty «X»]
   [Fintype «J»] [Fintype D] {A : Cone.Env «X»} {N} («P» : A.Mux «K» «J» D N)
   {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
 
@@ -219,7 +219,7 @@ lemma _root_.Cone.Env.Mux.frozen_eq (hs : S.Valid) v :
       P.bid h δ β live e F Z.coldLab v S.arena (Z.b ·) :=
   funext ν «T» Ultrafilter.Asymptotic.mk_eq.mpr <| Z.loss_cold hs v (P.rig e h «T» live · |>.trial)
       ν n
-      Function.Var.powerPriceExtend _ G Real.powerPriceWt (P.score h «T» δ β) n 0
+      Function.Var.powerPriceExtend _ G Real.powerPriceWt _ n 0
 
 /-! ## Passing to the limiting prices in the product formula -/
 
@@ -322,7 +322,7 @@ end
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 open BigOperators
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
   {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
   {e : «K» →+* «F»} {«S» : e.System} («Z» : «S».Zoom)
   {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»}
@@ -361,10 +361,10 @@ lemma _root_.Cone.Env.Mux.covary e (L : FinPlace.ScaledModel v κ) (a : Gauss.Ar
   rw [Gauss.Trial.price_scale, Cone.Env.Mux.rig_scale, Function.Rig.trial_scale]
   congr 2
   ext («p»|«p»)
-  let mk s t := «p»
+  let  := «p»
   simp [Function.Var.powerPriceExtend, Real.powerPriceWt, Cone.Env.Mux.score,
       Cone.Env.Mux.coeffScore, Cone.Env.Mux.floorScore,
-      Real.muxHeight, Cone.Env.Mux.base, Cone.Env.Mux.scale, Nat.bandAt, Band.lo_scale]
+      Real.muxHeight,  Cone.Env.Mux.scale, Nat.bandAt]
   grind
   simp [Function.Var.powerPriceExtend]
 
@@ -377,7 +377,7 @@ lemma _root_.RingHom.System.Zoom.homogeneous v {g } : OVal g → (P.scale g 1 on
     F Z.coldLab v 0 :=
   by
   intro hg
-  have aux («P» : A.Mux «K» «J» D N) {h} (hh : OVal h) : Function.Tracks (ν «T» P.frozen h 0 0
+  have aux («P» : A.Mux «K» «J» D N) {h} hh  : Function.Tracks (ν «T» P.frozen h 0 0
       Bool.true «Z» «T» -
       P.frozen h 0 0 Bool.false «Z» «T») _
   simp only [P P P.frozen_eq _ hs v]
@@ -391,8 +391,7 @@ lemma _root_.RingHom.System.Zoom.homogeneous v {g } : OVal g → (P.scale g 1 on
   intro live
   simp only [Cone.Env.Mux.frozen, Cone.Env.Mux.rig_scale, (by
     funext
-    simp [Cone.Env.Mux.score, Cone.Env.Mux.coeffScore, Cone.Env.Mux.floorScore, Real.muxHeight,
-        Cone.Env.Mux.base, Cone.Env.Mux.scale, Nat.bandAt, Band.lo_scale];
+    simp [Cone.Env.Mux.score, Cone.Env.Mux.coeffScore, Cone.Env.Mux.floorScore, Real.muxHeight];
         ring: (P.scale g 1 one_pos).score M g 1 «T» 0 0
         = g • P.score 1 «T» 0 0)]
   rw [RingHom.System.Zoom.powerPriceFrozen, RingHom.System.Zoom.powerPriceFrozen, ←
@@ -413,7 +412,7 @@ lemma _root_.RingHom.System.Zoom.ice v δ β :
         Z.coldLab v δ -
         P.correction v 0 β := by
   intro ε hε
-  rw [P P P.frozen_eq _ hs v]
+  rw [P P P.frozen_eq _ hs ]
   filter_upwards [P.near_bid e v 0 one_pos δ β hε] with «T» ht
   exact ht Bool.true F Z.coldLab v _
     (receipt 1 one_pos k V one_mul _ symm) S.arena rfl ν «k» S.generic_lab _

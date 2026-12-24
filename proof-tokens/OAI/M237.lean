@@ -33,7 +33,7 @@ def _root_.TensorPrice.Price.AtMost [Field «K»] («p» : TensorPrice.Price «K
 def _root_.TensorPrice.Price.AtMost.mono [Field «K»] {«p» : TensorPrice.Price «K» «S»} {x b b'} (h :
     p.AtMost x b) (le : b ≤ b') := ν hx h hx R le
 
-variable {«X»} [Field «K»] [NumberField «K»] [TensorHeight.Places «K»] [Fintype «X»]
+variable {«X»} [NFld «K»] [TensorHeight.Places «K»] [Fintype «X»]
 /-- One tile paying a discounted bill. -/
 structure _root_.TensorPrice.Price.PriceDefect («p» : TensorPrice.Price «K» «S») where
   tile : TensorPrice.Obj «K» «S»
@@ -49,10 +49,10 @@ structure _root_.TensorPrice.Price.PriceDefect («p» : TensorPrice.Price «K» 
     «P».PowerBound G Function.objMap f tile (-1) ν i scale i * C F «p» tile 20 + 2 * err i
 
 variable [Finite «S»] {«p» : TensorPrice.Price «K» «S»}
-def _root_.TensorHeight.cost_other {«L» : Layout «S» «X»} {v : «X» → «K»} e
+def _root_.TensorHeight.cost_other {«L» : Layout «S» «X»} {v } e
     (h : p.AtMost V L.rawOf C
     v e obj F «p» V L.rawOf v obj) :
-    «p» V L.rawOf e obj ≤ «p» V L.rawOf v obj + p.width id := by
+    «p» V L.rawOf e obj ≤ «p» V L.rawOf v obj + p.width id := 
   calc
     _ = «p» V L.rawOf (v + -C v e) obj := by simp
     _ ≤ _ := by
@@ -270,7 +270,7 @@ variable {«M» : Type*} [CommMonoid «M»] («w» : «M» →* Multiplicative �
 def _root_.MonoidHom.tensorHeightCut :
     Submonoid «M» where
   carrier := {x ∈ «P» | Z Multiplicative.toAdd F «w» x}
-  one_mem' := mk P.one_mem by simp
+  one_mem' :=  by simp
   mul_mem' := by
     intro x y ⟨hx, h⟩ mk hy «k»
     use P.mul_mem hx hy
@@ -351,7 +351,7 @@ def _root_.TensorHeight.WeightedPrices.bank : Submonoid
     simp_all
 
 /-- Payouts from an inventory, at a given length. -/
-def _root_.Nat.issues: F Submonoid G TensorHeight.GradedTensor «K» «S» → ℕ → TensorHeight.WeightTest
+def _root_.Nat.issues:  Submonoid G TensorHeight.GradedTensor «K» «S» → ℕ → TensorHeight.WeightTest
     «K» «S»:= fun «M» n x j =>
     n.issue x j ∈
   «M»
@@ -681,7 +681,7 @@ lemma _root_.TensorPrice.Menu.Finance.credit s
     (h : TensorHeight.PriceComparison (ν «p» p.pay D - p.pay s) ν «p» p.pay Y - p.pay s) :
     D.Finance Y := by
   have g x :
-    E a ∀ {«T» } {«J» : Type 1} («P» : TensorHeight.WeightedPrices «K» «T» «J») (f : «S» → «T»),
+    E a ∀ {«T» } {«J» } («P» : TensorHeight.WeightedPrices «K» «T» «J») (f : «S» → «T»),
       «P».PowerBound F f.objMap x a (P.price · <| f.objMap x)
   obtain ⟨r, rfl⟩ := x.exists_rep
   let := Fintype.ofFinite r.X
@@ -714,7 +714,7 @@ lemma _root_.TensorPrice.Menu.Finance.credit s
         (by linarith ) J) ν q J
   grind
   rw [q.pay_mul, q.pay_pow, ← q.pay_pull]
-  linarith  [low q]
+  grind
 
 lemma _root_.TensorPrice.Menu.Finance.tx (h : ∀ {«T»} [Finite «T»] [Nonempty «T»] (f : «S» → «T»),
     TensorPrice.Menu.Finance F f.menuMap D F f.menuMap Y) :
@@ -919,7 +919,7 @@ lemma _root_.LT.lt.boundaryBoundAll {U γ «R»} {D «C» Y : TensorPrice.Menu �
     obtain ⟨r, rfl⟩ := x.exists_rep
     by_cases z : r.obj = 0
     rw [z,p.zero]
-    obtain ⟨x,_⟩ := r.exists_ne z
+    obtain ⟨x⟩ := r.exists_ne z
     have : Nonempty r.X := .intro x
     apply (p.res <| r.format id <| by simp).trans
     rw [p.label, ← he, MulZeroClass.zero_mul] : «p» = 0)]
@@ -948,9 +948,9 @@ def _root_.Schanuel.Cube.Device.tensorHeightGrid {«B»} [Field «K»] (d : Scha
 /-- A homogeneous arithmetic price realizing the plane metric
 and the finite-place height obstruction. -/
 def _root_.TensorHeight.HeightObstruction  :=
-  ∀ «K» [Field «K»] [NumberField «K»],
+  ∀ «K» [NFld «K»],
     E H H.d = Dist.dist ∧ TensorPrice.Price.Homog H ∧
-      ∀ [TensorHeight.Places «K»], H.FiniteObstruction «K» Plane
+      ∀ [TensorHeight.Places «K»], H.FiniteObstruction «K» 
 
 /-!
 # Existence of a price with a height obstruction
@@ -963,7 +963,7 @@ plane metric. The cube amplifier gives the obstruction on every finite set of pl
 
 theorem _root_.TensorHeight.HeightObstruction.of_estimates : Schanuel.Cube.Amplification →
     TensorHeight.HeightObstruction := by
-  intro cube «K» _ _
+  intro cube «K» _
   let mk H receipt metric hom square := cube «K»
   use H, metric, hom
   intro _

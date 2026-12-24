@@ -28,7 +28,7 @@ def _root_.Cone.PriceAt.int : Subring «K» where
     map_mul .. K le.trans mul_le_of_le_one_left eK p.av.nonneg ha R hb
   zero_mem' := by simp
   add_mem'  ha hb := p.ultra .. |>.trans F ha.max_le hb
-  neg_mem' {a} ha := by simp_all
+  neg_mem'  := by simp_all
 
 theorem _root_.Cone.PriceAt.mem_int {a } : a ∈ p.int ↔ p.av a ≤ 1 := Iff.rfl
 
@@ -136,7 +136,7 @@ def _root_.LE.le.logBot_mono (hab : a ≤ b) :=
 end
 lemma _root_.ExtendedRiemannHypothesis.logBot_mul a b : Real.logBot M a b = a.logBot + b.logBot :=
     by
-  simp [Real.logBot,mul_eq_zero]
+  simp [Real.logBot]
   split_ifs <;> simp_all [Real.log_mul]
 
 /-! ## Scaling -/
@@ -196,7 +196,7 @@ lemma _root_.Not.expBot_soft (hw : «w» ≠ 0) (c : I → WithBot ℝ) :
     i c i = ⊥ := by
   by_cases h : «w» = 0
   simp [h,ExtendedRiemannHypothesis.soft_zero]
-  simp [Real.soft,h,Finset.sum_eq_zero_iff_of_nonneg cap WithBot.expBot_nonneg _]
+  simp [Real.soft,h,Finset.sum_eq_zero_iff_of_nonneg ]
 
 @[simp] lemma _root_.ExtendedRiemannHypothesis.soft_empty [IsEmpty I] «w» (c : I → WithBot ℝ) :
     Real.soft «w» c = ⊥ := by simp
@@ -205,7 +205,7 @@ lemma _root_.Not.expBot_soft (hw : «w» ≠ 0) (c : I → WithBot ℝ) :
 lemma _root_.ExtendedRiemannHypothesis.soft_const [Nonempty I] «w» x :
     Real.soft «w» (fun _ : I => x) = x + ↑ M «w» w Real.log Fintype.card I := by
   by_cases h : «w» = 0
-  simp [h,ExtendedRiemannHypothesis.soft_zero, Finset.sup_const Finset.univ_nonempty]
+  simp [h,ExtendedRiemannHypothesis.soft_zero, Finset.sup_const ]
   refine h.inv_ne_zero.scaleBot_injective F ExtendedRiemannHypothesis.expBot_injective J
   rw [h.expBot_soft, Finset.sum_const, Finset.card_univ, ExtendedRiemannHypothesis.scaleBot_add,
       ExtendedRiemannHypothesis.expBot_add,
@@ -324,8 +324,8 @@ theorem _root_.Beal.powAbs_ultra : IsNonarchimedean G hv.powAbs v ha := v.ultraP
 theorem _root_.LE.le.bealWidth_scale [DecidableEq Plane] s {g } (hg : Z g) :
     Finset.flatWidth F s.image (g • ·) = g * Finset.flatWidth s := by
   by_cases hs : s.Nonempty
-  simp [Finset.flatWidth, hs, hs.image, mul_left_comm g, ←
-      MeasureTheory.integral_const_mul, Finset.sup'_image, Function.comp_def,
+  simp [Finset.flatWidth,   mul_left_comm g, ←
+      MeasureTheory.integral_const_mul,  
           real_inner_smul_right, hg.mul₀_sup']
   simp [Finset.flatWidth, hs]
 
@@ -359,7 +359,7 @@ def _root_.AbsoluteValue.PlanePrice.priceScale («P» : v.PlanePrice) {g : ℝ}
     rw [hw, MulZeroClass.mul_zero, ExtendedRiemannHypothesis.soft_zero,
         ExtendedRiemannHypothesis.soft_zero]
     exact Finset.apply_sup_eq_sup_comp_of_linearOrder _ V inv_nonneg.mpr hg.le scaleBot_mono rfl
-    simp [Real.soft, hw, hg.ne', ExtendedRiemannHypothesis.scaleBot_scaleBot, mul_inv_rev, mul_comm]
+    simp [Real.soft, hw, hg.ne', ExtendedRiemannHypothesis.scaleBot_scaleBot]
     intro a ha i j x y hr
     obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp ha
     exact hT b hb i j x y <| hr b rfl
@@ -373,7 +373,7 @@ def _root_.Cone.PriceAt.scale  : Cone.PriceAt «K» :=
     let mk «u» hu := p.onto _ F hx.rpow_pos_of_pos g
     use «u»
     change p.av «u» ^ g⁻¹ = _
-    simp [hu, ← Real.rpow_mul hx.le, hg.ne']⟩
+    simp [hu,  hx.le, hg.ne']⟩
 
 theorem _root_.Cone.PriceAt.scale_real {«X»} [Finite «X»] «L» («T» : «X» → «K») :
     V p.scale hg price.real L «T» = g⁻¹ * p.price.real F L.map (g • ·) «T» := by
@@ -475,7 +475,7 @@ section
 
 variable {«ν» A «B» : Type}
 /-- Pairing of an exponent vector with weights or log radii. -/
-def _root_.Finsupp.gaussWt (d : «ν» →₀ ℕ) : (FnR «ν») →ₗ[ℝ] ℝ where
+def _root_.Finsupp.gaussWt (d : «ν» →₀ ℕ) : FnR «ν» →ₗ[ℝ] ℝ where
   toFun «w» := d.sum μ j n n * «w» j
   map_add'  := by simp [ mul_add]
   map_smul'  := by
@@ -497,7 +497,7 @@ theorem _root_.LE.le.gaussExpand {«P» } {D : Finset _}
     (h : P.support ⊆ D) (f : A →+* «B») (x : «ν» → «B») :
     f.eval₂Hom x «P» = ∑ d : D, d.val.gaussMon x * f F P.coeff d.val := by
   change MvPolynomial.eval₂ .. = _
-  rw [MvPolynomial.eval₂_eq, h.sum_subset _, ← Finset.sum_attach]
+  rw [MvPolynomial.eval₂_eq, h.sum_subset , ← Finset.sum_attach]
   exact rfl.sum_congr cap mul_comm ..
   grind
 
@@ -505,7 +505,7 @@ section
 
 variable {A «B» : Type} [Field A] [Field «B»]
   {«ν» «X» : Type}
-def _root_.Finsupp.gaussCoeff («P» : «X» → MvPolynomial «ν» A) (d : «ν» →₀ ℕ) : «X» → A := ν x «P»
+def _root_.Finsupp.gaussCoeff («P» : «X» → MvPolynomial «ν» A) d   := ν x «P»
     x |>.coeff d
 
 /-- A price on the arena is good if variables have the desired valuations
@@ -525,7 +525,7 @@ theorem _root_.Ne.eval_ne {a : Gauss.Arena A «B»} [Finite «ν»] {«w» } (h 
     «w»)
     {«P» : «X» → MvPolynomial «ν» A} : «P» ≠ 0 → a.eval «w» ∘ «P» ≠ 0 := by
   intro hP
-  let mk x hx := Function.ne_iff.mp hP
+  let  := Function.ne_iff.mp hP
   exact Function.ne_iff.mpr <| by tauto
 
 /-- Ability to extend prices while preserving boundedness of sets of absolute values. -/
@@ -547,9 +547,10 @@ end
 A Gauss system satisfying the product formula inequality for constant tensors.
 -/
 
-variable {A «B» «K» : Type} [Field A] [Field «B»] [Field «K»] [NumberField «K»]
+variable {A «B» «K» : Type} [Field A] [Field «B»] [NFld «K»]
 /-- ℓ¹ archimedean bound for an ordinary tensor. -/
-def _root_.RingHom.gaussArch {«X» : Type} [Fintype «X»] i («T» : «X» → A) («M» : FnR («K» →+* ℂ)) :=
+def _root_.RingHom.gaussArch {«X» : Type} [Fintype «X»] i («T» : «X» → A)
+    («M» : FnR <| «K» →+* ℂ) :=
   ∀ σ : A →+* ℂ, S x ‖σ <| «T» x‖ ≤ Real.exp w «M» σ.comp i
 
 /-- Comparison on integral constant tensors. -/
@@ -599,7 +600,7 @@ def _root_.Nat.Primes.LocalModel.ι.prec (i : Nat.Primes.LocalModel.ι «B»)  :
 theorem _root_.Nat.eventually_ge_mem «k» (s : Finset <| ℕ → «B») : tail i F Nat.Primes.LocalModel.U
     «B» «k» ≤ Nat.Primes.LocalModel.ι.prec i ∧
     s ⊆ i.2 := by
-  filter_upwards [Ultrafilter.of_le (Filter.atTop : Filter <| ℕ × Finset _) F
+  filter_upwards [Ultrafilter.of_le (Filter.atTop : Filter <| ℕ ×  _) F
       Filter.eventually_ge_atTop fee «k» s]
     with i hi
   use hi.1.le_trans Res Nat.le_add_right, hi.2
@@ -667,7 +668,7 @@ instance (i ) : Nontrivial <| L.R i :=
   simpa [Nat.Primes.LocalModel.threshold] using L.π_eq_zero _ h
 
 /-- Reduction of general elements, outside `S` dummy. -/
-def _root_.Nat.Primes.LocalModel.red i (x : «B»)  :=
+def _root_.Nat.Primes.LocalModel.red i x   :=
   if h : x ∈ L.S i then L.π i mk x h else 0
 
 theorem _root_.Nat.Primes.LocalModel.red_of_mem : L.red i x = L.π i mk x hx := dite_eq_left hx
@@ -689,15 +690,15 @@ def _root_.Nat.Primes.LocalModel.red_eq_iff :
   L.red_of_mem _ R map_one _
 
 def _root_.Nat.Primes.LocalModel.red_add : L.red i B x y = L.red i x + L.red i y := by
-  rw [L.red_of_mem _, L.red_of_mem hx, L.red_of_mem hy]
+  rw [L.red_of_mem , L.red_of_mem , L.red_of_mem ]
   exact map_add F L.π i ⟨x, hx⟩ mk y hy
 
 def _root_.Nat.Primes.LocalModel.red_mul : L.red i M x y = L.red i x * L.red i y := by
-  rw [L.red_of_mem _, L.red_of_mem hx, L.red_of_mem hy]
+  rw [L.red_of_mem , L.red_of_mem , L.red_of_mem ]
   exact map_mul F L.π i ⟨x, hx⟩ mk y hy
 
 def _root_.Nat.Primes.LocalModel.red_sub : L.red i C x y = L.red i x - L.red i y := by
-  rw [L.red_of_mem _, L.red_of_mem hx, L.red_of_mem hy]
+  rw [L.red_of_mem , L.red_of_mem , L.red_of_mem ]
   exact map_sub F L.π i ⟨x, hx⟩ mk y hy
 
 section
@@ -707,12 +708,12 @@ theorem _root_.Nat.Primes.LocalModel.red_pow n : L.red i J G x n = L.red i x ^ n
   exact L.red_of_mem _
 
 end
-@[simp] theorem _root_.Nat.Primes.LocalModel.red_natCast i (n : ℕ) : L.red i n = n := by
-  simpa using V L.red_coe _ trans Res map_natCast
+@[simp] theorem _root_.Nat.Primes.LocalModel.red_natCast i (n : ℕ) : L.red i n = n :=
+    V L.red_coe _ trans Res map_natCast
 
 theorem _root_.Nat.Primes.LocalModel.lift_aux i x : ∃ y ∈ L.S i, L.red i y = x ∧ (x = 0 → y = 0) :=
     by
-  by_cases hx : x = 0
+  by_cases  x = 0
   simp_all
   let mk y hy := L.π_surj i x
   use y, y.property, L.red_coe y R hy, by tauto
@@ -845,7 +846,7 @@ def _root_.Function.Price.val_sum_le_soft («T» : I → «X» → «K») :
   let f i : s → I := k i
   let := Layout.pi fun a : s => Layout.atom a.val I
   rw [← show P.val F L.prod this S i Function.tensorTmul F «T» i (if · = f i then 1 else 0) =
-      Real.soft F «W» s (P.val L <| «T» ·) from by
+      Real.soft F «W» s _ from by
     rw [P.direct hs <| L.supp_prod this R hL.union_subset (Layout.supp_pi _ R Set.iUnion_subset ν a
         Layout.supp_atom .. R Set.singleton_subset_iff.mpr a.property)]
     simp [P.val_tmul, P.val_delta]
@@ -874,11 +875,11 @@ lemma _root_.Function.Price.val_shared [DecidableEq «S»] [Nonempty I] f «X» 
     grind
     simp : Function.tensorShared I «X» «K» = S x (if · = g x then 1 else 0)),
         P.direct F Finset.univ_nonempty.image f]
-  simp [P.val_delta, ExtendedRiemannHypothesis.soft_const, Nat.card_eq_fintype_card]
+  simp [P.val_delta, ExtendedRiemannHypothesis.soft_const]
   exact Layout.supp_pi _ R Set.iUnion_subset ν this Layout.supp_atom .. R
       Set.singleton_subset_iff.mpr <| by simp
   intro a ha
-  obtain ⟨this, _, rfl⟩ := Finset.mem_image.mp ha
+  obtain  :=  ha
   intro i j x y hr hx hy
   simp_all
   tauto
@@ -886,12 +887,12 @@ lemma _root_.Function.Price.val_shared [DecidableEq «S»] [Nonempty I] f «X» 
 lemma _root_.Function.Price.val_wire [DecidableEq «S»] a b «X» [Finite «X»] [Nonempty «X»] :
     P.val W Layout.wire a b «X» G wire «X» «K» =
       ↑(«W» {a,b} * Real.log F Nat.card «X») := by
-  let := Fintype.ofFinite «X»
+  let := Fintype.ofFinite 
   rw [(by
     funext mk y z
     simp [wire, ite_and, eq_comm] : wire «X» «K» = S x (if · = fee x x then 1 else 0)),
         P.direct (s := {a,b}) <| by simp]
-  simp [P.val_delta, ExtendedRiemannHypothesis.soft_const, Nat.card_eq_fintype_card]
+  simp [P.val_delta, ExtendedRiemannHypothesis.soft_const]
   exact Layout.supp_prod .. R Set.union_subset (Layout.supp_atom .. K trans
       by simp) <| Layout.supp_atom .. K trans by simp
   intro c hc i j x y hr hx hy
@@ -918,7 +919,7 @@ def _root_.Function.Price.exists_term_real {«T» : I → «X» → «K»} : S i
   let mk i hi := P.exists_term hs hL «T»
   rw [P.val_eq_real _ hT] at hi
   have : «T» i ≠ 0
-  intro h
+  intro 
   simp_all
   use i, this
   rwa [P.val_eq_real _ this, ← WithBot.coe_add, WithBot.coe_le_coe] at hi
@@ -1092,7 +1093,7 @@ lemma _root_.AbsoluteValue.FlexPrice.Converges.real {«P» : Q i AbsoluteValue.F
     (h : «Q».Converges l φ «P») (m : l.Model φ) [Finite «X»] L («T» : «X» → A) :
     l.Tendsto (ν i «P» i |>.real L <| φ i ∘ «T») F 𝓝 G Q.real L «T» := by
   rcases eq_or_ne «T» 0 with rfl | hn
-  exact tendsto_const_nhds.congr' <| m.comp_zero («X» := «X»).mono (by simp_all)
+  exact tendsto_const_nhds.congr' <| m.comp_zero («X» := «X»).mono <| by simp_all
   rw [WithBot.isEmbedding_coe.tendsto_nhds_iff, ← Q.val_eq_real _ hn]
   let mk x hx := Function.ne_iff.mp hn
   refine h .. K congr' V m.eq_zero F «T» x mono μ i hi «P» i |>.val_eq_real _ J
@@ -1117,8 +1118,8 @@ theorem _root_.Filter.Model.price_limit_of_tendsto
   let mk b hb := (Set.finite_range ν x Real.logBot u w v «T» x).bddAbove
   let g i := «P» i |>.val L <| φ i ∘ «T»
   have : tail i «u» g i ∈ Set.Icc ⊥ (b + ↑ M F «W» s w Real.log Fintype.card «X»)
-  filter_upwards [Filter.eventually_all.mpr (ν x V tr F «T» x eventually w ge_mem_nhds lt_add_one
-      _)] with
+  filter_upwards [Filter.eventually_all.mpr ν x V tr F «T» x eventually w ge_mem_nhds lt_add_one
+      _] with
       i hi
   refine mk bot_le J
   let q := «P» i
@@ -1129,7 +1130,7 @@ theorem _root_.Filter.Model.price_limit_of_tendsto
   apply q.val_sum_le Res Finset.insert_nonempty this
   intro x
   simpa [«E», q.val_smul, q.val_delta, r] using LE.le.logBot_mono (by simp) F hi x R hb mk x rfl
-  let receipt a _ ha := CompactIccSpace.isCompact_Icc.ultrafilter_le_nhds F u.map g <|
+  let  ha := CompactIccSpace.isCompact_Icc.ultrafilter_le_nhds F u.map g <|
       Filter.le_principal_iff.mpr this
   tauto
   let mk i₀ _ := u.eventually_true.exists
@@ -1174,7 +1175,7 @@ lemma _root_.AbsoluteValue.FlexPrice.isEmbedding_pointwise : IsEmbedding <|
     AbsoluteValue.FlexPrice.pointwise («S» := «S») (v := v) :=
   by
   use .«mk» rfl
-  rintro ⟨f, _⟩ ⟨g, _⟩ h
+  rintro ⟨f⟩ ⟨g⟩ h
   suffices @f = @g by simp_all
   funext
   exact h.congrFun Res Layout.rawOf
@@ -1203,7 +1204,7 @@ lemma _root_.Layout.exists_split {«S» «X» } [Finite «X»] [Nonempty «X»] 
       L = V X Layout.atom i A prod «R» comap e := by
   classical
   let := L.legEquiv.trans <| Equiv.piSplitAt i _
-  refine ⟨_, _, inferInstance, J, inferInstance, Layout.pi fun j : {j // j ≠ i} => Layout.atom
+  refine ⟨_, _, inferInstance, J, inferInstance, Layout.pi fun j  => Layout.atom
       j.val _, this, rfl,
     J, J⟩
   exact Finite.of_surjective _ <| Prod.snd_surjective.comp this.surjective
@@ -1262,4 +1263,4 @@ lemma _root_.Function.Price.move_on («L» : Layout ..) («T» : «X» → «K»
       exact p.move_leg_left .. : |p.real .. - p.real ..| ≤
       «W» {f i,«k» i} * Real.log ..)
   exact ih «k» (by grind) R rfl.sum_congr μ j hj by
-     rw [ this _ F hj.ne_of_mem_of_not_mem hi]
+     grind

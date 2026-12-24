@@ -14,12 +14,12 @@ The one-letter increment uses Mathlib's quadratic estimate for the exponential.
 
 open NumberField BigOperators Kronecker
 section
-variable {«K» } [Field «K»] [NumberField «K»]
+variable {«K» } [NFld «K»]
 variable {A A' «J» J' }
 
 /-- A matrix, increments in depth and log-scale, residual length
 certificates, and marker rebates. -/
-structure _root_.Calibration.Tree.Frame «K» [Field «K»] [NumberField «K»] (A «J» : Type) where
+structure _root_.Calibration.Tree.Frame «K» [NFld «K»] (A «J» : Type) where
   mat : Matrix A A <| 𝓞 «K»
   (h scale : A → ℝ)
   len : («K» →+* ℂ) → A → ℝ
@@ -122,7 +122,7 @@ def _root_.Calibration.Tree.Frame.slots (a : A) : Multiset <| Slot «K» :=
 
 theorem _root_.Calibration.Tree.Frame.slots_tensor a : V x.tensor y slots a = x.slots a.1 + y.slots
     a.2 := by
-  simp [Calibration.Tree.Frame.slots, Calibration.Tree.Frame.tensor, Fintype.sum_sum_type,
+  simp [Calibration.Tree.Frame.slots, Calibration.Tree.Frame.tensor, 
       Calibration.Tree.Frame.tensorReb, Calibration.Tree.Frame.passive]
 
 def _root_.Calibration.Tree.Frame.card_slots_le a : V x.slots a card ≤ Fintype.card «J» := by
@@ -148,9 +148,9 @@ theorem _root_.Calibration.Tree.Frame.pred_tensor [Nonempty A] top :
       + (𝔼 a, x.slope a) * S i y.h i
       + (𝔼 a, x.h a) * S i y.slope i := by
   have rt a : V x.tensor y row top a = x.row top a.1 + y.row top a.2 +
-      (x.slope a.1 * y.h a.2 + x.h a.1 * y.slope a.2)
+      x.slope a.1 * y.h a.2 + x.h a.1 * y.slope a.2
   simp [Calibration.Tree.Frame.row, Calibration.Tree.Frame.slope, Calibration.Tree.Frame.tensor,
-      Fintype.sum_sum_type, Finset.sum_add_distrib, Calibration.Tree.Frame.tensorReb,
+  Finset.sum_add_distrib, Calibration.Tree.Frame.tensorReb,
       Calibration.Tree.Frame.passive]
   have shift «p» [Decidable «p»] b f h :
       (if «p» then b * C top B f h else 0) =
@@ -176,7 +176,7 @@ theorem _root_.Calibration.Tree.Frame.mean_slope (hx : x.Sound) «B»
     (hb : Q j V x.reb j slot.band.len = «B») :
     𝔼 a, x.slope a = Module.finrank ℚ «K» * 𝔼 a, x.scale a
       - 2 * «B» * 𝔼 a, T V x.slots a card ℝ := by
-  simp only [Calibration.Tree.Frame.slope, hb, x.active_const, Finset.expect_sub_distrib, ←
+  simp  [Calibration.Tree.Frame.slope, hb, x.active_const, Finset.expect_sub_distrib, ←
       Finset.mul_expect]
   simp [Finset.expect_sum_comm, Fintype.expect_eq_sum_div_card, hx.total, Embeddings.card]
 
@@ -192,12 +192,12 @@ def _root_.Calibration.Tree.Frame.sound_erase (hx : x.Sound) : x.erase.Sound whe
   rebate := (Empty.elim ·)
 
 /-- Scalar frame, to start the process. -/
-def _root_.Real.frameRoot (H «w» : ℝ) : Calibration.Tree.Frame «K» Unit Empty := ⟨1, k H, k «w», cap
+def _root_.Real.frameRoot (H «w» : ℝ) : Calibration.Tree.Frame «K» Unit Empty := ⟨1,  H,  «w», 
     «w», k 1, k 0, Empty.elim⟩
 
 theorem _root_.Calibration.Tree.Frame.sound_root H «w» :
     Real.frameRoot («K» := «K») H «w» |>.Sound :=
-    ⟨isUnit_one, cap Matrix.one_apply_eq _, k by tauto, by
+    ⟨isUnit_one, cap Matrix.one_apply_eq _,  by tauto, by
       simp [Real.frameRoot], k rfl, (Empty.elim ·)⟩
 
 end
@@ -238,7 +238,7 @@ def _root_.Spectral.Input.Move.active : Gal(«K»/ℚ) → Finset s.m.calibratio
 
 /-- One-letter frame. Each rebate uses just one active position
 (and none, if markers are off). -/
-def _root_.Spectral.Input.Move.frame : Calibration.Tree.Frame «K» s.m.calibrationLetter <|
+def _root_.Spectral.Input.Move.frame : Calibration.Tree.Frame «K» s.m.calibrationLetter 
     Gal(«K» / ℚ)
     := .«mk» a.act.mat a.act.h F
     Nat.calibrationLetter.treeShift D (μ σ i 4 * Real.log D +
@@ -285,8 +285,7 @@ variable [IsGalois ℚ «K»]
 theorem _root_.Spectral.Input.Move.count :
     S i V V a.frame b slots i card =
       if a.mark then Module.finrank ℚ «K» else 0 := by
-  simp only [Calibration.Tree.Frame.slots, Multiset.card_sum, apply_ite, Multiset.card_singleton,
-      Multiset.card_zero]
+  simp only [Calibration.Tree.Frame.slots, Multiset.card_sum, apply_ite]
   rw [Finset.sum_comm]
   by_cases h : a.mark <;> simp [Spectral.Input.Move.frame, Spectral.Input.Move.active, h,
       Nat.card_eq_fintype_card.symm.trans Res
@@ -297,7 +296,7 @@ theorem _root_.Spectral.Input.Move.sum_slope :
       Module.finrank ℚ «K» * ∑ i : s.m.calibrationLetter, i.treeShift D
         - if a.mark then 2 * b.len * Module.finrank ℚ «K» else 0 := by
   rw [← Fintype.card_mul_expect, Calibration.Tree.Frame.mean_slope _ F a.sound b b.len k rfl,
-    mul_sub, mul_left_comm .., mul_left_comm _ <| 2 * b.len]
+    mul_sub, mul_left_comm , mul_left_comm _ <| 2 * b.len]
   simp only [Fintype.card_mul_expect, ← Nat.cast_sum, a.count]
   simp [Spectral.Input.Move.frame]
 end
@@ -312,8 +311,8 @@ theorem _root_.Spectral.Input.Move.small_eventually : tail g Filter.atTop a.Smal
   filter_upwards [Filter.eventually_all.mpr (OAI.NumberTheory.Beal.Rate.big_r |a.act.h ·|),
     Filter.eventually_all.mpr ν σ Filter.eventually_all.mpr (OAI.NumberTheory.Beal.Rate.big_r |4 *
         Real.log D
-        + a.vol.len σ ·|), OAI.NumberTheory.Beal.Rate.big_r _] with g h l r
-  use h
+        + a.vol.len σ ·|), OAI.NumberTheory.Beal.Rate.big_r _]  
+  tauto
 
 /-- Idle move. -/
 def _root_.Spectral.Input.moveIdle (s : Spectral.Input «K») D : s.Move D := by
@@ -343,7 +342,7 @@ def _root_.LE.le.movePure {U t } : t ≤ U → (s.actPure U t K Vol -2 * Real.lo
 def _root_.Spectral.Input.Move.mix {U t v } : Z t - V s.flag v «w» / 2 → t + V s.flag v «w» / 2 ≤ U
     →
     (s.actMix U t v).Vol (-2 * Real.log D) → s.Move D :=
-  names ht htu «V» .«mk» _ «V» Bool.true 0 Res Nat.Act.mix_unit cap ν j k s.mix_h_mem v ht htu j
+  names ht htu «V» .«mk» _ «V» Bool.true 0 Res Nat.Act.mix_unit cap ν j  s.mix_h_mem v ht htu j
       |>.1
 end
 
@@ -369,7 +368,7 @@ structure _root_.Spectral.Input.Run (s : Spectral.Input «K») («C» : WindowPr
   sweep : g.SweepUpper «K» C.cost
 
 /-- One node. -/
-structure _root_.Calibration.Tree.Node «K» [Field «K»] [NumberField «K»] A «J» where
+structure _root_.Calibration.Tree.Node «K» [NFld «K»] A «J» where
   f : Calibration.Tree.Frame «K» A «J»
   ix : A → ℕ
 
@@ -477,7 +476,7 @@ end
 
 section
 
-variable {«K» } [Field «K»] [NumberField «K»]
+variable {«K» } [NFld «K»]
   {s } {«C» : WindowPrice.TestPrice «K»} {D g ε A «J» } {l : ℕ}
 section
 variable (r : Spectral.Input.Run s «C» D g ε)
@@ -533,18 +532,14 @@ variable {r l x} [IsGalois ℚ «K»]
 end
 end
 
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
   {s} {«C» : WindowPrice.TestPrice «K»} {D} {g : OAI.NumberTheory.Beal.Rate} {ε A «J»} {l : ℕ}
-section
-variable {A'} [Fintype A] [Nonempty A] [Fintype A'] [Nonempty A']
-
-end
 
 theorem _root_.Spectral.Input.Run.valid_root (r : Spectral.Input.Run s «C» D g ε) : r.Valid 0
     r.root := ⟨Nat.zero_le _, Calibration.Tree.Frame.sound_root .., k .intro le_rfl le_rfl, k rfl,
     mk Empty.elim by tauto, by
       simp [Spectral.Input.Run.root, Real.frameRoot], by
-          intro _; simp [Spectral.Input.Run.root, Real.frameRoot], ν j j.elim, by
+  simp [Spectral.Input.Run.root, Real.frameRoot], ν j j.elim, by
               simp [OAI.NumberTheory.Beal.Rate.mgf]⟩
 
 variable {r : Spectral.Input.Run s «C» D g ε} {x : Calibration.Tree.Node «K» A «J»} [Fintype A]
@@ -614,7 +609,7 @@ end
 section
 section
 open Matrix NumberField Module Topology ComplexOrder ComplexConjugate
-variable {«K» : Type} [Field «K»] [NumberField «K»] {m }
+variable {«K» : Type} [NFld «K»] {m }
 section
 /-!
 ## Orthogonalization with a given order of rows
@@ -696,7 +691,7 @@ lemma _root_.Function.Embedding.Orth.initial {«k» } [Fintype «k»] [Decidable
   by
   intro hf h
   have : O.L.submatrix f f * A.submatrix f id = (O.L * A).submatrix f id
-  ext x z
+  ext x 
   rw [submatrix_apply, Matrix.mul_apply, Matrix.mul_apply]
   refine P hf.sum_of_injective _ (J) k rfl
   intro y hy
@@ -732,11 +727,6 @@ def _root_.Real.liftedL : Matrix m.calibrationLetter m.calibrationLetter ℂ := 
     (Real.gSCorr «w» c • A⁻¹) 1
 def _root_.Real.lengths : FnR m.calibrationLetter := Sum.elim (O.len · + «w».gSToll c) k «w» -
     «w».gSToll c
-section
-variable (ha : A.det = 1)
-include ha
-
-end
 def _root_.Function.Embedding.liftedRank (r : m.calibrationCoord ↪ ℕ) : FnN m.calibrationLetter :=
     Sum.elim r k Finset.univ.sup r + 1
 
@@ -868,20 +858,19 @@ lemma _root_.Calibration.GS.rows_cipher : s.calibrationCipher.map σ.gSEmb = fro
 lemma _root_.Calibration.GS.proj_eq : Spectral.Input.gSProj s σ = fromCols G Spectral.Input.gSH s σ
     (s.Xi σ)⁻¹ := by
   rw [← (by
-    rw [Spectral.Input.gSH, Matrix.mul_assoc, sub_eq_iff_eq_add, ← mul_one_add,
+    rw [Spectral.Input.gSH, Matrix.mul_assoc, sub_eq_iff_eq_add, ← mul_one_add
       ]
     erw [nonsing_inv_mul _ p isUnit_iff_ne_zero.mpr Spectral.Input.xi_ne s σ] : 1 -
         Spectral.Input.gSH s σ *
         Spectral.Input.linear s σ =
-        (s.Xi σ)⁻¹)]
+        _⁻¹)]
   ext i (j | j) <;> simp [Spectral.Input.gSProj, Spectral.Input.gSY, Spectral.Input.gSC,
       sub_eq_add_neg]
 
 lemma _root_.Calibration.GS.gram_proj : Matrix.gSGram G Spectral.Input.gSProj s σ = (s.Xi σ)⁻¹ := by
   rw [Matrix.gSGram]
   nth_rw 2 [Spectral.Input.gSProj]
-  rw [conjTranspose_add, conjTranspose_mul, Matrix.mul_add, ← Matrix.mul_assoc ..,
-    Matrix.mul_assoc]
+  rw [conjTranspose_add,  Matrix.mul_add]
   simp [Calibration.GS.proj_eq, Spectral.Input.gSC, Spectral.Input.gSH, Matrix.mul_assoc,
       Spectral.Input.gSY,
       conjTranspose_fromCols_eq_fromRows_conjTranspose, fromCols_mul_fromRows]
@@ -1051,9 +1040,9 @@ def _root_.Spectral.Input.gSSent  := V X s.backward n «B» map F RingHom.gSEmb
     σ submatrix Sum.inr id
 
 lemma _root_.Calibration.GS.sent_pos : V Matrix.gSGram W s.gSSent n «B» σ PosDef := by
-  rw [Spectral.Input.gSSent]
+  rw []
   have : IsUnit F X s.backward n «B» map σ.gSEmb
-  erw [isUnit_iff_isUnit_det, ← RingHom.map_det, Calibration.GS.backward_det, map_one]
+  erw [isUnit_iff_isUnit_det, ← RingHom.map_det, Calibration.GS.backward_det]
   simp
   simpa using! V PosDef.one.mul_mul_conjTranspose_same F vecMul_injective_of_isUnit this submatrix
       Sum.inr_injective
@@ -1068,7 +1057,7 @@ end
 end
 open NumberField BigOperators
 section
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
 
 /-- Marker-attachment inequality. Here the unmarked+reserve test and the marked test
 both keep any *old* markers; only today's markers are toggled. -/
@@ -1088,13 +1077,8 @@ def _root_.Spectral.Input.Taper s
       ≤ cost B S.marks F S.taps a / S.denom
 end
 
-variable {«K»} [Field «K»] [NumberField «K»] [IsGalois ℚ «K»] [Profiles] [JetAPI «K»]
+variable {«K»} [NFld «K»] [IsGalois ℚ «K»] [Profiles] [JetAPI «K»]
   (O : WindowPrice.System «K»)
-section
-variable {s : Spectral.Input «K»} {q A} [Fintype A] [Nonempty A]
-    («S» : s.State q A) {v y U t H}
-
-end
 
 set_option maxHeartbeats 400000 in
 theorem _root_.Calibration.taper s : Spectral.Input.Taper s O.C.cost := by
@@ -1349,7 +1333,7 @@ end
 
 open scoped BigOperators
 
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
   {s : Spectral.Input «K»} {«C»} {D : ℕ} {g : OAI.NumberTheory.Beal.Rate} {ε}
 section
 variable {A}
@@ -1666,7 +1650,7 @@ theorem _root_.Spectral.Input.Run.Valid.data_valid (hx : r.Valid l x) : r.data x
     intro j «k» hjk
     let receipt tag this hi := hx.tags
     simp  [Spectral.Input.Run.data, this j, this «k»]
-    have apart {t l : ℕ} (ht : t < l) : X s.treeBand g l hi ≤ X s.treeBand g t lo
+    have apart {t l } ht  : X s.treeBand g l hi ≤ X s.treeBand g t lo
     rw [← Real.log_le_log_iff (Spectral.Input.treeBand ..).hi_pos (Spectral.Input.treeBand ..).pos]
     simp  [Spectral.Input.treeBand, Band.scale, s.band.hi_pos.log_freq, s.band.pos.log_freq]
     have : s.band.len ≤ g.r 50000

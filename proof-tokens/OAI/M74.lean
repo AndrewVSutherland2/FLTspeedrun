@@ -74,7 +74,7 @@ abbrev _root_.Nat.Level «Q» b := {«S» : Nat.FockState «Q» // S.val.card = 
 theorem _root_.Function.Price.Joint.card_level «Q» b : Fintype.card G Nat.Level «Q» b = Q.choose b
     := by
   rw [Fintype.card_congr (X Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ «Q».range.powerset) (·.card =
-    b) trans F Equiv.subtypeEquivRight ν x by simp : Nat.Level .. ≃ ↥F «Q».range.powersetCard b),
+    b) trans F Equiv.subtypeEquivRight ν x by simp : Nat.Level .. ≃  «Q».range.powersetCard b),
         Fintype.card_coe, card_powersetCard, card_range]
 variable («K») [CommRing «K»] {«Q» b}
 
@@ -98,11 +98,10 @@ variable {A Y «R» «K» : Type} [Field «K»] [Fintype A]
 Its legs `i` and `s` attach to one vertex, and leg `t` to another. Also at
 this second vertex: the `j` leg of tensor `T`. The wire connecting the two
 vertices has alphabet `B`; the vertices apply integral maps.
-
 Additionally we have the size bound `d * log (#B / #R) ≤ c` (the shift). -/
 def _root_.AbsoluteValue.HasCut (v : AbsoluteValue «K» ℝ) («T» : A × Y → «K»)
     (U : _ × «R» × «R» → «K»)
-    (d c : ℝ)  :=
+    d c   :=
   ∃ («B» : Type) (_ : Fintype «B») (_ : Nonempty «B») (f g : A → «R» → «B» → «K»),
     (∀ i s «k», v W f i s «k» ≤ 1) ∧ (∀ j t «k», v W g j t «k» ≤ 1) ∧
     d * C w Real.log Nat.card «B» w Real.log Nat.card «R» ≤ c ∧
@@ -124,13 +123,13 @@ def _root_.Real.jointBetween (d : «S» → FnR «S») a b x t := d a x = t * d 
     b
 
 /-- Upper bounds on the branch pulling leg `i` to `b` with shift `c`. -/
-def _root_.Real.Pull d i a b c (f g : FnR («M» → «S»)) :=
+def _root_.Real.Pull d i a b c (f g : FnR <| «M» → «S») :=
   Q z Q t t ∈ Set.Icc 0 1 → t.jointBetween d a b F z i →
     g z ≤ f z ∧ g z ≤ f W Function.update z i b + C 1 t * c
 
 /-- Can split any leg, prescribing the shift and (up to ε) preserving the
 price at the target placement. -/
-def _root_.Function.Splits d («F» : FnP (FnR («M» → «S»))) :=
+def _root_.Function.Splits d («F» : FnP <| FnR <| «M» → «S») :=
   ∀ ⦃f⦄, «F» f → ∀ i a b z c ⦃ε ⦄, OVal ε →
     E g «F» g ∧ f z ≤ g z + ε ∧ (c.Pull d i a b f g ∨ Real.Pull d i b a J M c f g)
 
@@ -213,7 +212,7 @@ variable (L : Layout ..) (a b) («V» : «X» × «R» × «R» → «K»)
 lemma _root_.Function.Price.Joint.val_flipWire :
     p.val F L.prod W Layout.wire a b «R» «V».flipWire =
       p.val F L.prod W Layout.wire b a «R» «V» :=
-  p.val_equiv G Equiv.prodCongr eK Equiv.refl Res Equiv.prodComm (k by simp_all) k rfl
+  p.val_equiv G Equiv.prodCongr eK Equiv.refl Res Equiv.prodComm k by simp_all k rfl
 
 end
 variable [DecidableEq «S»]
@@ -234,7 +233,7 @@ lemma _root_.Function.Price.move_wire (L : Layout ..) («V» : «X»
   have := h b x a «V».flipWire
   have h := h x z b «V»
   simp only [AbsoluteValue.FlexPrice.real,Function.Price.Joint.val_flipWire] at this h ⊢
-  rw [Finset.pair_comm z b]
+  rw [Finset.pair_comm z ]
   linarith
 variable {a b c}
 
@@ -277,7 +276,7 @@ noncomputable def _root_.Layout.jointPlaced (L : Layout _ «X») (z : «M» → 
     id z
 
 /-- A landscape realizable up to shift and scale; these are closed under splitting. -/
-def _root_.Function.Price.Billable (f : FnR («M» → «S»))  :=
+def _root_.Function.Price.Billable (f : FnR <| «M» → «S»)  :=
   ∃ («X» : Type) (_ : Finite «X») (L : Layout ..) («T» : «X» → «K») («k» r : ℝ),
     OVal «k» ∧ Q z p.val F L.jointPlaced z «T» = ↑ B M «k» F f z r
 
@@ -479,6 +478,6 @@ theorem _root_.Function.Price.real_between (L : Layout ..) («T» : «X» → «
     intro
     simpa [Layout.jointPlaced, ← Layout.map_comp] using p.val_eq_real _ hT
   intro i
-  by_cases hi : i ∈ L.supp <;> simp_all [modify,Real.jointBetween,p.width_singleton]
-  simp [modify]
+  by_cases  i ∈ L.supp <;> simp_all [modify,Real.jointBetween,p.width_singleton]
+  simp 
   grind

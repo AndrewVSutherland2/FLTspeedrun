@@ -263,7 +263,7 @@ lemma _root_.Angle.periods (g : Angle) {q «k» t} : 2 ≤ q → OVal «k» → 
 
 /-! ## Discounted monomials in the convolution legs -/
 
-variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ} («Z» : v.ScaledModel κ)
+variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ} («Z» : v.ScaledModel κ)
 /-- Exact convolution lift for the multi-input space. -/
 def _root_.FinPlace.ScaledModel.convLift n z : ℕ → (Bool × Fin n → Z.R z) → Z.B :=
   Function.segreCoeff μ i x Z.lab z.1 |>.lift z.2 <| x i
@@ -286,7 +286,7 @@ def _root_.FinPlace.ScaledModel.segreFresh : FnR ℝ → Z.series.Read G g.envs 
 def _root_.Segre.Mesh.trial :=
   «Z».segreFresh g n M.G ⊔ g.outputs n (Z.win g.all .id 0 M.F)
 
-lemma _root_.FinPlace.ScaledModel.realizes_roof [Z.WindowLaws] {I} {«X» : TyOn Z.ι} [Finite.Each
+lemma _root_.FinPlace.ScaledModel.realizes_roof [Z.WindowLaws] {I} {«X» } [Finite.Each
     «X»] [Nonempty.Each «X»] {A} [Bose] {s } (hs : Q j OVal s j)
     (x : J Q z «X» Z.B) (y : J Q z «X» Z.R z) (hx : Q z A z |>.Typed I <| x z)
     (hy : Q z Q «w» x z «w» ∈ V Z.lab z.1 «S» z.2 ∧ Z.red z G x z «w» = y z «w») :

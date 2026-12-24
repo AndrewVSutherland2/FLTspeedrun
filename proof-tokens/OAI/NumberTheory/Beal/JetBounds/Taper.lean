@@ -27,9 +27,8 @@ theorem _root_.Ultrafilter.Series.BProbe.exists_descend {«P» } (hp : P.Ceil t)
   rw [Cone.Sector.Probe.cap_zero, Cone.Sector.Probe.cap_zero, he] at this
   let mk r hr := P.bd
   use receipt _ hF mk r this.symm.trans_le hr, he.raw_injective,
-      Cone.Sector.Probe.le_iff.mpr names «W» y
-      hy J
-  exact Ultrafilter.Series.World.has_push hf
+  names «W» y
+      hy  Ultrafilter.Series.World.has_push hf
       |>.mpr receipt _ (hy.post_tapSeq J w Function.surjInv hf
       |>.mono hp) funext k funext k Function.surjInv_eq ..
 end
@@ -37,7 +36,7 @@ end
 section
 /-- Multiplication by a global integer on residue alphabets. -/
 def _root_.NumberField.RingOfIntegers.mulBy (a : 𝓞 «K») {n } : ι → n.ModO «K» →+ Nat.ModO «K» n :=
-    k .mulLeft F n.modO a
+  .mulLeft F n.modO a
 
 variable [NumberField «K»]
 section
@@ -50,7 +49,7 @@ theorem _root_.Jets.down_mulBy {m n } [NeZero m] [NeZero n] (hd : m ∣ n)
     («Q» : L.BProbe I _) (a : 𝓞 «K») :
     V Q.pull hd.jetsDown pull a.mulBy = V Q.pull a.mulBy pull hd.jetsDown := by
   rw [Ultrafilter.Series.BProbe.pull_pull, Ultrafilter.Series.BProbe.pull_pull]
-  refine Ultrafilter.Series.BProbe.pull_congr _ <| Filter.Eventually.of_forall μ i x J
+  refine Ultrafilter.Series.BProbe.pull_congr _   J
   simp [NumberField.RingOfIntegers.mulBy, Dvd.dvd.jetsDown]
 end
 
@@ -72,7 +71,7 @@ theorem _root_.Ultrafilter.Series.BProbe.raise_cool («P» : L.BProbe I «X») :
       Beal.etype.worldSees_read,
     ht.sees_raise, Beal.etype.worldSees_read, Ultrafilter.Series.World.assigns_atom,
         Ultrafilter.Series.World.shift_typed,
-     Ultrafilter.Series.World.shift_at,  ht.raw_cool «P», Ultrafilter.Series.World.has_sup,
+     Ultrafilter.Series.World.shift_at,  ht.raw_cool , Ultrafilter.Series.World.has_sup,
     Ultrafilter.Series.World.has_shift, Ultrafilter.Series.World.has_tap,
         Ultrafilter.Series.World.shift_at, zero_sub, neg_neg]
   use by tauto, ν h ⟨mk this h.1.2, h.2.2, this.map g, h.1.2.map g⟩
@@ -114,7 +113,7 @@ def _root_.Nat.Primes.Budget.Chart.flat : C.rect D t |>.Flat F C.rel D t :=
 
 theorem _root_.Nat.Primes.Budget.Chart.full : C.rect «B» H |>.Simple := by
   apply C.flat le_rfl C.height le_rfl |>.onBand |>.simple
-  rw [Nat.Primes.Budget.Chart.rel, Band.lo_scale, mul_left_comm _]
+  rw [Nat.Primes.Budget.Chart.rel, Band.lo_scale, mul_left_comm ]
   exact C.short.mul_le_mul_of_nonneg_left F inv_pos.mpr C.pos
 theorem _root_.Nat.Primes.Budget.Chart.mono {D' } : D ≤ D' → Z t → t ≤ «u» → C.rect
     D t ≤ C.rect D' «u» := names h ht hle let .intro ho hc := ht.le_rect.mp eK le_refl
@@ -143,7 +142,7 @@ end
 /-! ## Sweep pack -/
 
 section
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
   {v : FinPlace «K»} {κ} {L : v.ScaledModel κ}
   {«P» : v.resPrime.Prism «K»} {b}
   («T» : L.series.Frame «P» b)
@@ -225,9 +224,9 @@ def _root_.Ultrafilter.Series.Frame.sweepPack [Profiles] («C» : b.Chart κ «B
     use hx.untwist.1.mono a.left_le K mul hy.untwist.1.mono a.right_le
     exact hx.untwist.2.mul hy.untwist.2
     exact this.1.supply_lit this.2 <| h.feeds eK Nat.zero_le hx <|
-        by simpa [Jets.freq_zero] using C.wants ht
+        by simpa  using C.wants ht
   defect i _ _ hi hd ht ht' := by
-    have sc {t} (ht : Z t) (ht' : t ≤ H) : («T».sweepProbe «C» c i t).«cap» = 2 * M i.band.len t
+    have sc {t} ht  ht'  : («T».sweepProbe «C» c i t).«cap» = 2 * M i.band.len t
     rw [Ultrafilter.Series.Frame.sweepProbe, T.cap_lit C.full, Ultrafilter.Series.Frame.sweepJet,
         T.cap_two _ <| Nat.zero_le _,
       C.flat hi ht ht' |>.area, C.len]
@@ -240,13 +239,13 @@ def _root_.Ultrafilter.Series.Frame.sweepPack [Profiles] («C» : b.Chart κ «B
   joint y hy inB apart hd hd' := «T».sweepJoint «C» c hu inB apart hd hd' y hy
 end
 
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
   {v : FinPlace «K»} {κ}
 end
 
 -- Kept abstract to help kernel replay performance.
 
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
   {v : FinPlace «K»} {κ} {L : v.ScaledModel κ} {«W»}
   {«P» : v.resPrime.Prism «K»} {b}
   {«T» : L.series.Frame «P» b} {x y}
@@ -279,8 +278,8 @@ theorem _root_.Ultrafilter.Series.Frame.Taper.unit c  (hc : v.abv (τ⁻¹ c) = 
     T.C.star F P.of c W S.mixed τ t «u» = S.mixed τ t «u» := by
   have : ‖P.ev fee 0 Res FinPlace.jetsEmb F P.of c‖ = 1
   simpa  [P.ev_of] using FinPlace.emb_norm .. R hc
-  have aux j (hj : j ≤ 2) g : T.C.star F P.of c (T.jet a.mid fee 0 F v.jetsEmb τ j g) = T.jet ..
-  apply LE.le.eq_of_cap_le <| T.C.star_le P P T.stable_jet _
+  have aux j hj  g : T.C.star F P.of c (T.jet a.mid fee 0 F v.jetsEmb τ j g) = T.jet ..
+  apply LE.le.eq_of_cap_le <|  P P T.stable_jet _
   apply le_trans _ <| T.le_cap_star_jet _ eK Nat.zero_le hj p norm_ne_zero_iff.mp
       by positivity g
   simp [T.cap_jet (s := fee 0 F v.jetsEmb τ) _ eK Nat.zero_le hj, Nat.Primes.Prism.w, this]
@@ -309,11 +308,11 @@ theorem _root_.Ultrafilter.Series.Frame.Taper.supply [Profiles] {l r } c
         this.map _⟩ J
   simp
   refine Ultrafilter.Series.World.Known.supply_lit  ht this J
-  have hw s (hs ) :
+  have hw s hs  :
       X S.C.rect D s Wants G v.jetsFreq κ 0 D s
   rw [Jets.freq_zero]
   exact S.C.wants hs
-  have one s (hs : Z s) (ht : s ≤ C 1 a.η / 2 * B l r) : W.SuppliesAtCut a.cut W S.layer τ 1 s <|
+  have one s hs  ht  : W.SuppliesAtCut a.cut W S.layer τ 1 s <|
       T.push «W» <| x * y
   simp [Ultrafilter.Series.Frame.Taper.layer]
   have := b.shifts.zero_le
@@ -334,12 +333,12 @@ theorem _root_.Ultrafilter.Series.Frame.Taper.supply [Profiles] {l r } c
         exact μ _ hr S.C.rect .. |>.low hr |>.trans S.low]
       apply X T.C.star_anti W S.stable τ _ _ F P.eta_dvd_xi fee 0 Res FinPlace.jetsEmb trans
       rw [Ultrafilter.Series.Frame.Taper.mixed, Ultrafilter.Series.Frame.Taper.layer,
-          Ultrafilter.Series.Frame.Taper.layer, Ultrafilter.Coeff.star_sup,
+  Ultrafilter.Coeff.star_sup,
               T.kill_one _ eK Nat.zero_le, bot_sup_eq]
       exact le_of_eq Res T.cancel
   erw [Ultrafilter.Series.Frame.push_smul]
   exact this.image.congr F V T.compatible c mono μ i hi funext ν «w» congrArg (· * T.push
-      «W» (x*y)
+      «W» _
       ..) hi
 
 /-! ## Joint capacities -/

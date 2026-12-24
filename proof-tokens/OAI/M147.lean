@@ -49,7 +49,7 @@ lemma _root_.PrimeEstimate.Result.theta_limit :
     Real.tendsto_exp_neg_atTop_nhds_zero.comp <|
       Filter.Tendsto.const_mul_atTop hc <| Real.tendsto_sqrt_atTop.comp Real.tendsto_log_atTop
   rw [tendsto_iff_norm_sub_tendsto_zero]
-  apply this.squeeze_zero' (by simp) _
+  apply this.squeeze_zero' <| by simp 
   filter_upwards [Filter.eventually_gt_atTop 0, Real.tendsto_log_atTop.eventually hc'] with x hx h'
   rw [Real.exp_sub, hx.exp_log] at h'
   rwa [Real.norm_eq_abs, div_sub_one hx.ne', abs_div, hx.abs_of_pos, Real.exp_neg, hx.div_le_iff₀,
@@ -82,7 +82,7 @@ def _root_.Nat.Primes.Covers («p» : Nat.Primes) {ι : Type} (D : ι → Band) 
 
 open NumberField Classical
 section
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
 
 /-- A (two-entry) row. -/
 abbrev _root_.NeutralSubstitution.Row («R» : Type*) := Fin 2 → «R»
@@ -92,15 +92,13 @@ structure _root_.NeutralSubstitution.Box («K» : Type) where
   b : Fin 2 → NeutralSubstitution.Row «K»
   «w» : Fin 2 → ℝ
 section
-omit [NumberField «K»] in
 /-- Standard box. -/
 def _root_.NeutralSubstitution.Box.std : NeutralSubstitution.Box «K» := mk Res Pi.basisFun 0
 variable («B» : NeutralSubstitution.Box «K») (v : FinPlace «K»)
 
-omit [NumberField «K»] in
 def _root_.NeutralSubstitution.Box.det  := B.b 0 0 * B.b 1 1 - B.b 0 1 * B.b 1 0
 
-omit [Field «K»] [NumberField «K»] in
+omit [NFld «K»] in
 def _root_.NeutralSubstitution.Box.vol  := S i B.w i
 def _root_.NeutralSubstitution.Box.UnitDet  := v.abv B.det = 1
 def _root_.NeutralSubstitution.Box.Exact  := Q i E a v.abv a = Real.exp F B.w i
@@ -112,7 +110,6 @@ def _root_.NeutralSubstitution.Box.Contains x   :=
       simp [NeutralSubstitution.Box.UnitDet, NeutralSubstitution.Box.det,
           NeutralSubstitution.Box.std]
 
-omit [NumberField «K»] in
 @[simp] lemma _root_.NeutralSubstitution.Box.vol_std : (NeutralSubstitution.Box.std :
     NeutralSubstitution.Box «K»).vol = 0 := by
       simp [NeutralSubstitution.Box.std, NeutralSubstitution.Box.vol]
@@ -210,7 +207,7 @@ basis grid trades excess accuracy on the first coordinate for accuracy on the se
 end
 end
 section
-variable {«K» : Type} [Field «K»] [NumberField «K»]
+variable {«K» : Type} [NFld «K»]
 section
 /-! ### Local conditions on rows -/
 
@@ -228,7 +225,7 @@ lemma _root_.NeutralSubstitution.finitePart_mean «S» (f : FinPlace «K» → �
     this.hasFiniteSupport.mul_right _
   rw [Function.gaugeMean, Place.finsum_split this]
   simp  [Finset.finitePart]
-  rw [finsum_eq_sum_of_support_subset ..]
+  rw [finsum_eq_sum_of_support_subset ]
   apply rfl.sum_congr
   simp_all
   simp_all
@@ -241,7 +238,7 @@ def _root_.Finset.primePart («P» : Finset Nat.Primes) (f : FnR Nat.Primes) : P
 variable («K») in
 lemma _root_.NeutralSubstitution.primePart_mean «P» f :
     Real.HasMean («P».primePart («K» := «K») f) <| ∑ «p» ∈ «P», f «p» := by
-  rw [← Weighted.sum_overPrimes «K» ..]
+  rw [← Weighted.sum_overPrimes «K» ]
   convert NeutralSubstitution.finitePart_mean ..
   ext
   simp [Finset.finitePart, Finset.primePart]
@@ -250,10 +247,10 @@ lemma _root_.NeutralSubstitution.primePart_mean «P» f :
 lemma _root_.Band.denominators_eventually I {«Q» : FinPlace «K» → Prop} (h :
     tail v Filter.cofinite «Q» v) :
     E «B» Q D «B» ≤ D.lo → Q v v.resPrime ∈ Band.denominators I D → «Q» v := by
-  let mk a ha := (Filter.eventually_cofinite.mp h |>.image ν v T v.resPrime.val ℝ).bddAbove
+  let mk a ha := ( h |>.image ν v T v.resPrime.val ℝ).bddAbove
   use (a+1)*I.hi
   intro D hD v hv
-  by_contra hq
+  by_contra 
   exact I.hi_pos.le_of_mul_le_mul_right F hD.trans V D.lt.trans F
       NeutralSubstitution.mem_denominators.mp hv le
       K not_gt ha (by tauto) R lt_add_one _
@@ -266,11 +263,6 @@ def _root_.Spectral.Flag.flagRate (i : Fin 2)  :=
 def _root_.Band.flagBox : NeutralSubstitution.Box «K» := ⟨μ i j F.mat i j, «F».flagRate D⟩
 end
 
-section
-variable {«F» D } {v } {x : NeutralSubstitution.Row «K»} (hx : X Band.flagBox «F» D Contains v x)
-include hx
-
-end
 variable (s : Spectral.Input «K») (φ : FinPlace «K» → Gal(«K»/ℚ))
 
 /-- Local permitted row at a denominator place. -/
@@ -336,7 +328,7 @@ lemma _root_.Ne.rowMean {x : NeutralSubstitution.Row «K»} : x ≠ 0 → x.rowH
         hi.eventually_one] with v hv hv'
   have : v.abvMax x = 1 := v.abvMax_le zero_le_one hv K antisymm hv'.symm.le.trans <|
       v.le_abvMax eK Set.finite_range i
-  change Real.log _ = 0
+  change  _ = 0
   simp_all
 
 variable {s φ } {«S» : Finset F FinPlace «K»}
@@ -358,18 +350,17 @@ lemma _root_.Spectral.Input.Admits.height_estimate (f : FinPlace «K» → ℝ)
       add_zero]
   exact Real.log_le_iff_le_exp W Place.abvMax_pos _ eK Set.finite_range hx.ne K mpr Place.abvMax_le
       _ V Real.exp_pos _ le <| hx.small v
-  rw [Real.arch_eq_zero <| by simp, zero_add, Finset.finitePart]
+  rw [Real.arch_eq_zero <| by simp,  Finset.finitePart]
   split
   exact hf _ ‹_› K trans le_add_of_nonneg_left <| by
     rw [Finset.primePart]
     positivity
-  simp
   exact V Real.log_le_iff_le_exp W Place.abvMax_pos _ eK Set.finite_range hx.ne mpr W
       Place.abvMax_le _ V Real.exp_pos _ le ν i by
       rw [Finset.primePart]
       split
       · let receipt a b receipt ha hb h := hx.fin v |>.loose ‹_›
-        rw [h i]
+        rw [h ]
         refine v.isNonarchimedean .. R max_le (J) F V hb i trans J
         simp
         exact mul_le_of_le_one_right eK v.abv.nonneg eK v.abv_le_one R ha
@@ -1008,14 +999,14 @@ theorem _root_.Spectral.Input.neutralSubstitutionAuxiliary :
 end
 
 /-- A family of signal pairs with depths, for neutral substitution. -/
-structure _root_.Cone.Env.Signals «K» [Field «K»] [NumberField «K»] {«X» } (A : Cone.Env «X») («J» :
+structure _root_.Cone.Env.Signals «K» [NFld «K»] {«X» } (A : Cone.Env «X») («J» :
     Type) where
   cut : Beal.Cut
   y : «J» → «X» → Fin 2 → 𝓞 «K»
   typed : Q j A.Typed cut.I <| y j
   t : «J» → ℝ
 section
-variable {«K»} [Field «K»] [NumberField «K»] {«X»} {A : Cone.Env «X»}
+variable {«K»} [NFld «K»] {«X»} {A : Cone.Env «X»}
   {«J»} (Y : A.Signals «K» «J») (s : Spectral.Input «K»)
 def _root_.Cone.Env.Signals.Large  := (Q j s.band.width ≤ Y.t j) ∧ Q j Q v V s.flag v «w» / 2 ≤ Y.t
     j
@@ -1041,7 +1032,7 @@ def _root_.Cone.Env.Signals.flagTaps «F»   :=
   S j S i Real.testTap W Y.flagArg «F» j i
     (Y.t j + if i = 0 then F.w / 2 else -J C F.w 2)
 end
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
 
 def _root_.Spectral.Input.Supply (s : Spectral.Input «K») {«X» «J» } [Finite «X»] [Nonempty «X»]
     [Fintype «J»]
@@ -1064,10 +1055,10 @@ def _root_.WindowPrice.System.neutralSubstitutionRule («P» : WindowPrice.Syste
   Q «S» Q H (Q v V s.flag v «w» ≠ 0 → v ∈ «S») → Disjoint «S» H →
     ∑ v ∈ «S», v.place.weight *
       (P.C.cost B «T» F Y.taps 0 - X P.W v κ cost B «T» w Y.flagTaps s.flag v) +
-    (∑ v ∈  H, v.place.weight *
-      (P.C.cost B «T» F Y.taps 0 - X P.W v κ cost B «T» F Y.taps 0)) ≤
+    ∑ v ∈  H, v.place.weight *
+      (P.C.cost B «T» F Y.taps 0 - X P.W v κ cost B «T» F Y.taps 0) ≤
     P.C.cost B «T» F Y.taps s.band.width - P.C.cost B «T» F Y.taps 0 + κ * T.fee
-variable {«K» : Type} [Field «K»] [NumberField «K»]
+variable {«K» : Type} [NFld «K»]
 section
 /-- Scale if the prime occurs as denominator. -/
 def _root_.Band.cooling (I : Band) δ  («p» : Nat.Primes)  :=
@@ -1173,7 +1164,7 @@ def _root_.NeutralSubstitution.Row.clearRow (x : NeutralSubstitution.Row «K») 
     (by
   let mk d hd := IsLocalization.exist_integer_multiples_of_finite w nonZeroDivisors 𝓞 «K» x
   choose n hn using hd
-  exact .intro ⟨d, nonZeroDivisors.coe_ne_zero _, n, hn⟩ : Nonempty <| NeutralSubstitution.Cleared
+  exact  ⟨d, nonZeroDivisors.coe_ne_zero _, n, hn⟩ : Nonempty <| NeutralSubstitution.Cleared
       x)
 section
 variable {«X»} {A : Cone.Env «X»} {«J»} (Y : A.Signals «K» «J»)
@@ -1208,7 +1199,7 @@ variable {«X» } [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»}
 variable {ι : Type} (n : ι → ℝ)
 
 /-- Error factor including the cooling expense coefficient `C`. -/
-def _root_.Function.neutralSubstitutionCharge «S» H «C»   := 2 + ∑ v ∈ «S», n v + (∑ v ∈  H, n v) +
+def _root_.Function.neutralSubstitutionCharge «S» H «C»   := 2 + ∑ v ∈ «S», n v + ∑ v ∈  H, n v +
     «C»
 variable (hn : Q v Z n v)
 include hn
@@ -1217,23 +1208,22 @@ end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 
-variable {«K»} [Field «K»] [NumberField «K»] {q A} [Fintype A] {v : FinPlace «K»} {κ} {«L» :
+variable {«K»} [NFld «K»] {q A} [Fintype A] {v : FinPlace «K»} {κ} {«L» :
     v.ScaledModel κ} {«W» : L.series.World} («P» : Nat.Packet «K» q A)
 theorem _root_.Nat.Packet.sees_taps {x m} {«B» h } :
     W.Sees (P.taps «B» h m |>.read L) x ↔ W.Assigns P.env x ∧
       Q a Q i W.HasTapMod P.angle.cut F h a m μ «k» «w» P.row F «B» a i <| x «k» «w» := by
-  simp +contextual [Nat.Packet.taps, Cone.Env.Test.read_sum,
-      Ultrafilter.Series.World.sees_finset_sup, Nat.Packet.tap, Cone.Env.Test.read_tap,
+  simp +contextual [Nat.Packet.taps, 
+      Ultrafilter.Series.World.sees_finset_sup, Nat.Packet.tap, 
       Cone.Env.Tap.sees_read,
       Nat.Packet.rowTap]
 
 variable {x a s h slots}
 theorem _root_.Nat.Packet.sees_markers_iff :
-    W.Sees (P.markers slots h |>.read L) x ↔ W.Assigns J k P.env x ∧
+    W.Sees (P.markers slots h |>.read L) x ↔ W.Assigns  P.env x ∧
       Q a J Local s F slots a W.Sees (P.marker a s h |>.read L) x := by
   rw [Nat.Packet.markers, Cone.Env.Test.read_sum, Ultrafilter.Series.World.sees_finset_sup]
   refine and_congr_right ν hx forall_congr' ν a J
-  simp
   induction slots a using Multiset.induction_on <;> simp_all
 
 /-- Recognizing the marker reading with zero lid slope. -/
@@ -1256,7 +1246,7 @@ theorem _root_.Nat.Packet.sees_marker :
   rfl
 
 theorem _root_.Nat.Packet.sees_markers :
-    W.Sees (P.markers slots h |>.read L) x ↔ W.Assigns J k P.env x ∧
+    W.Sees (P.markers slots h |>.read L) x ↔ W.Assigns  P.env x ∧
       Q a J Local s F slots a Q b Q i L.RealizesProfile «W» w Cone.Sector.cutFull P.angle.side b
           (P.angle.leaf s.band |>.up 0 h)
         μ «k» «w» s.σ⁻¹ • P.sig a b i G x «k» «w» := by
@@ -1303,7 +1293,7 @@ theorem _root_.LT.lt.ramp_le (h : OVal H) (i : q.Fin) : Real.ramp H i ≤ H := b
   apply sub_le_self
   positivity
 
-theorem _root_.Angle.tops a (h : OVal H) (i : q.Fin) :
+theorem _root_.Angle.tops  (h : OVal H) (i : q.Fin) :
     Z a.top₂ H i ∧ a.top₂ H i ≤ a.top₁ H i ∧ Angle.top₁ a H i ≤ H := by
   have : Z H.ramp i
   rw [Real.ramp, sub_nonneg]
@@ -1349,7 +1339,7 @@ theorem _root_.Spectral.Input.Taper.last_rebate {b } j (h : Q i V «R» i UB «T
   simpa  using (Spectral.Input.Taper.collect'  Local i h i).sup_left «T»
 end
 open NumberField
-variable {«K» : Type} [Field «K»] [NumberField «K»]
+variable {«K» : Type} [NFld «K»]
 
 structure _root_.Spectral.Input.taperAux (s : Spectral.Input «K») (v : FinPlace «K») y  where
   unram : v.abv F discr «K» = 1
@@ -1542,7 +1532,7 @@ theorem _root_.WindowPrice.psi_mono_Ioo : MonotoneOn Real.windowPricePsi <| Set.
   positivity
 
 variable (a : _root_.Angle) (D)
-theorem _root_.Angle.leaf_width_crude : V a.leaf D width ≤ 3 / D.lo := by
+theorem _root_.Angle.leaf_width_crude : V a.leaf D width ≤ 3 / D.lo := 
   let := a.leaf D
   calc
     _ ≤ 1 / this.lo := sub_le_self _ <| one_div_nonneg.mpr this.hi_pos.le
@@ -1568,7 +1558,7 @@ theorem _root_.Angle.leaf_width_sub : V a.leaf D width - 2 * D.width ∈ Set.Icc
       all_goals first | exact D.lt.le | field_simp; linarith [a.small]
     _ = _ := by ring
 
-variable {«K»} [Field «K»] [NumberField «K»] {s : Spectral.Input «K»}
+variable {«K»} [NFld «K»] {s : Spectral.Input «K»}
 theorem _root_.Spectral.Input.State.Regular.fee_marker {q A} [Fintype A] {«S» : s.State q A} {g ε}
     (hr : S.Regular g ε) i z : z.band.len = s.band.len → S.κ * (S.P.marker i z S.top).«fee» ≤
       S.P.angle.ω * q *
@@ -1655,7 +1645,7 @@ lemma _root_.Ultrafilter.Series.World.HasTapMod.natCast_mul {x : W.Val k 𝓞 «
         h.send (ν i φ i K comp AddMonoidHom.mulLeft n) <| by
     intro i z
     change φ i M n _ = 0
-    rw [← nsmul_eq_mul, ← SemigroupAction.mul_smul, mul_comm n, hφ]⟩
+    rw [← nsmul_eq_mul, ← SemigroupAction.mul_smul, mul_comm , hφ]⟩
 
 variable {A «B» : Type} [Fintype «B»] {x : W.Val («B» → 𝓞 «K»)}
 lemma _root_.Matrix.hasTapMod_mulVec «M»
@@ -1670,13 +1660,13 @@ lemma _root_.IsUnit.hasTapMod_mulVec_iff [DecidableEq «B»] {«M» : Matrix «B
   refine mk J «M».hasTapMod_mulVec
   obtain ⟨«M», rfl⟩ := hM
   intro h
-  simpa  using Matrix.hasTapMod_mulVec (A := «B») ↑«M»⁻¹ h
+  simpa  using Matrix.hasTapMod_mulVec (A := «B») «M»⁻¹ h
 end
 
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 
-variable {«K»} [Field «K»] [NumberField «K»] {s : Spectral.Input «K»} {q A} [Fintype A]
+variable {«K»} [NFld «K»] {s : Spectral.Input «K»} {q A} [Fintype A]
     («S» : s.State q
     A)
 /-- Neutral signals with common increment t. -/
@@ -1693,7 +1683,7 @@ def _root_.Spectral.Input.State.lockTest :=
 def _root_.Spectral.Input.State.neutralTest := S.marks + S.lockTest U
 
 /-- With exact flag taps on X. -/
-def _root_.Spectral.Input.State.flagTest U t v   :=
+def _root_.Spectral.Input.State.flagTest  t v   :=
   S.neutralTest U + V S.signals t flagTaps F s.flag v
 
 /-- Archive: only old markers and basal taps. -/
@@ -1882,7 +1872,7 @@ def _root_.Spectral.Input.State.margin :=
 /-- Final fixed cost of errors, in units of ε. -/
 def _root_.Spectral.Input.Scene.penalty  :=
   2 + 4 * Module.finrank ℚ «K» * s.band.width + 1 +
-    (∑ v ∈  z.small, u M 3 v.place.weight)
+    ∑ v ∈  z.small, u M 3 v.place.weight
 
 /-- Bounds on error terms and net ability to pay backlog. -/
 structure _root_.Spectral.Input.Scene.Balanced g ε  where
@@ -2162,7 +2152,7 @@ end
 end
 
 open NumberField
-variable {«K»} [Field «K»] [NumberField «K»] {s : Spectral.Input «K»} {q A} [Fintype A]
+variable {«K»} [NFld «K»] {s : Spectral.Input «K»} {q A} [Fintype A]
   {«S» : s.State q A} {v : FinPlace «K»}
 section
 
@@ -2184,7 +2174,7 @@ variable {x y : W.Val (s.m.calibrationCoord → 𝓞 «K»)}
 theorem _root_.Ultrafilter.Series.World.Flagged.left : «W».Flagged z c d (x + y) → «W».Flagged z c
     d y → «W».Flagged z c d x := by
   intro h hy
-  rw [← add_sub_cancel_right x y]
+  rw [← add_sub_cancel_right x ]
   intro i
   simp only [Pi.sub_apply, mulVec_sub]
   exact h i K sub hy i
@@ -2234,7 +2224,7 @@ theorem _root_.SpectralBound.Eval.sees_archive :
   rw [and_iff_right hx.assigns, ← forall_and]
   refine forall_congr' ν j Sum.forall.trans J
   simp only [Spectral.Input.State.resp, Nat.Act.idle, Matrix.one_mulVec]
-  simp only [Nat.Act.idle, add_zero]
+  simp only [ add_zero]
   rfl
 
 /-- Current markers give feeds on primed X packets. Works also at any
@@ -2268,7 +2258,7 @@ theorem _root_.Ultrafilter.Series.World.Assigns.sees_peek_tap (hx : W.Assigns
     W.Sees G Function.peek T H.coneUp.probeTap F L.Middle m f x ↔
       «W».Tapped S.P.angle.cut H m μ n «w» f <| x n «w» := by
   rw [Function.peek, Filter.Eventually.worldSees_read F .of_forall k S.P.typed _, and_iff_right hx]
-  erw [S.P.angle.cut.le.has_mask_pi (b := H.coneUp) (a := 0)]
+  erw [S.P.angle.cut.le.has_mask_pi (b := H.coneUp) ]
   symm
   exact forall_congr' ν i Ultrafilter.Series.World.hasTapMod_iff_mod
     (hx.typed (.of_forall k S.P.typed f) |>.map μ _ a a i) <| hx.zero.map μ _ a f a i
@@ -2283,7 +2273,7 @@ theorem _root_.SpectralBound.Eval.peek_upgrade (hle : «Q» ≤ H.coneUp.probeTa
         <| «S».evalAllowance m d
         H - gain := by
   have  :
-    ((H.coneUp.probeTap : L.Middle m)).«cap» d.coneUp = L.U.asymptoticConst W «S».evalAllowance m d
+    (H.coneUp.probeTap : L.Middle m).«cap» d.coneUp = L.U.asymptoticConst W «S».evalAllowance m d
         H
   simp only [Cone.Sector.Probe.cap, Cone.Sector.Probe.len_tap, Ultrafilter.Asymptotic.mk_const, ←
       map_sub, Nat.card_fun, Nat.ModO.card,
@@ -2315,7 +2305,7 @@ open Classical BigOperators
 
 -- Revised for ShortFLT9, adapted from OpenAI.
 
-variable {«K»} [Field «K»] [NumberField «K»] {s : Spectral.Input «K»} {q A} [Fintype A]
+variable {«K»} [NFld «K»] {s : Spectral.Input «K»} {q A} [Fintype A]
     {«S» : s.State q
     A} {v : FinPlace «K»} («L» : v.ScaledModel S.κ) (l : ℝ) (j : A × q.Fin) (b)
 /-- One leaf window. -/
@@ -2333,7 +2323,7 @@ def _root_.SpectralBound.Cell.full  :=
 section
 variable («S»)
 /-- Allowed capacity of each window after dividing by side mass. -/
-def _root_.Spectral.Input.State.cellLimit l := B s.band.len M 3 S.P.angle.η * l
+def _root_.Spectral.Input.State.cellLimit  := B s.band.len M 3 S.P.angle.η * l
 
 end
 structure _root_.FinPlace.ScaledModel.Plan d (coupon : Slot «K» → ℝ)  where
@@ -2367,11 +2357,10 @@ theorem _root_.FinPlace.ScaledModel.win_save (o : Slot «K»)
     ← Cone.Sector.Probe.cap_zero, ← Cone.Sector.Probe.cap_zero, FinPlace.ScaledModel.view,
         FinPlace.ScaledModel.view, ← Cone.up_zero,
     P w.cut.le.cap_focus, P w.cut.le.cap_focus, FinPlace.ScaledModel.win_cap_up,
-    FinPlace.ScaledModel.win_cap hg,  hl.max_eq_right, sub_zero, Nat.card_unique, Nat.cast_one,
-        one_mul,
-    ← map_sub, mul_assoc, mul_sub, Ultrafilter.Asymptotic.const_le]
+    FinPlace.ScaledModel.win_cap hg,  hl.max_eq_right, sub_zero,  
+  mul_assoc, mul_sub]
   simp_rw [sub_zero]
-  simp [«w», Nat.Packet.markerWin, Cone.Env.Win.marker, Cone.Sector.cutFull, Angle.mass_side]
+  simp [«w», Nat.Packet.markerWin, Cone.Env.Win.marker, Cone.Sector.cutFull]
   gcongr
   exact S.P.angle.omega_pos.le
   apply mul_le_mul_of_nonneg_right _ hl
@@ -2381,7 +2370,7 @@ theorem _root_.FinPlace.ScaledModel.win_full o (hlen : o.band.len =
     s.band.len) :
     Ultrafilter.Series.Read.Afford (L.cellWin l j b i o) ⊥ <| S.P.angle.ω * «S».cellLimit l := by
   apply Ultrafilter.Series.Read.Afford.weaken <| Cone.Env.Win.read_ub_bot L _ hl le_rfl
-  simp [Nat.Packet.markerWin, Cone.Env.Win.marker, Cone.Sector.cutFull, Angle.mass_side]
+  simp [Nat.Packet.markerWin]
   gcongr
   exact S.P.angle.omega_pos.le
   apply mul_le_mul_of_nonneg_right _ hl

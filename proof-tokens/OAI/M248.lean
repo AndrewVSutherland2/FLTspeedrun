@@ -111,7 +111,7 @@ lemma _root_.PrimeEstimate.growth_A : Real.primeEstimateA.Growth 1 1 := by
 lemma _root_.PrimeEstimate.growth_floorErr : Function.Growth (ν x x.primeEstimateA - x.exp) 0 1 :=
     by
   use PrimeEstimate.growth_A.meas.sub Real.measurable_exp
-  intro x _
+  intro x 
   rw [MulZeroClass.zero_mul,Real.exp_zero,Real.primeEstimateA]
   have := Nat.lt_floor_add_one x.exp
   have := x.exp_pos.le.floor_le
@@ -221,7 +221,6 @@ lemma _root_.PrimeEstimate.term_re (g : FnR ℕ) s n :
   rw [LSeries.term_def]
   split
   rfl
-  rename_i hn
   have : T 0 ℝ < n
   positivity
   rw [Complex.cpow_def_of_ne_zero <| by
@@ -245,7 +244,7 @@ lemma _root_.LT.lt.norm_series_le (g : FnR ℕ) {f } (hfg : Q n ‖f n‖ ≤ g 
   intro hG he
   apply le_trans (b := ‖LSeries ..‖)
   unfold LSeries
-  refine V norm_tsum_le_tsum_norm hf.norm trans (J) R Complex.re_le_norm _
+  refine V norm_tsum_le_tsum_norm hf.norm trans J R Complex.re_le_norm _
   rw [Complex.re_tsum hg]
   refine hf.norm.tsum_le_tsum (ν n J) <| Complex.reCLM.summable hg
   simp [PrimeEstimate.term_re, LSeries.norm_term_eq]
@@ -695,7 +694,7 @@ lemma _root_.LT.lt.weight_int_error : MeasureTheory.Integrable F σ.primeEstimat
   use PrimeEstimate.growth_psi.meas.sub Real.measurable_exp
   intro x hx
   rw [add_mul]
-  exact abs_sub .. R add_le_add G PrimeEstimate.growth_psi.bound x hx (by simp)
+  exact abs_sub .. R add_le_add G PrimeEstimate.growth_psi.bound x hx <| by simp
 
 lemma _root_.LT.lt.weight_int_one: MeasureTheory.Integrable F σ.primeEstimateWeight k 1:=
     measurableSet_Ioi.integrable_indicator_iff.mpr <| (mk measurable_const by simp: Function.Growth
@@ -970,7 +969,7 @@ lemma _root_.PrimeEstimate.theta_estimate : |θ x.exp - x.exp| ≤ exp C x L := 
         have : exp (-3*L) ≤ 1
         apply exp_le_one_iff.mpr
         linarith
-        apply PrimeEstimate.desmooth F Real.exp_pos (-3*L) («B» := localVal.exp) J |>.trans
+        apply PrimeEstimate.desmooth F Real.exp_pos _ («B» := localVal.exp) J |>.trans
         rw [← exp_add]
         linarith [exp_le_exp.mpr <| show -3*L + B x eK exp ≤ x - 2*L by linarith]
         rintro t ⟨⟩
@@ -1003,9 +1002,9 @@ open Real
 abbrev _root_.PrimeEstimate.P := Nat.Primes
 variable («p» : PrimeEstimate.P)
 def _root_.Nat.Primes.primeEstimateLp := log p.val
-def _root_.Nat.Primes.primeEstimateWt «p» := Nat.Primes.primeEstimateLp «p» / p.val
+def _root_.Nat.Primes.primeEstimateWt  := Nat.Primes.primeEstimateLp «p» / p.val
 
-def _root_.Nat.Primes.wt_nonneg «p» := div_nonneg (show Z Nat.Primes.primeEstimateLp «p» from
+def _root_.Nat.Primes.wt_nonneg  := div_nonneg (show Z Nat.Primes.primeEstimateLp «p» from
     log_nonneg <| by exact_mod_cast p.property.one_le) V NumberTheory.prime_pos «p» le
 def _root_.Real.primeEstimateE t := t.th * exp J M t - 1
 

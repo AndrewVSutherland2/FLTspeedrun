@@ -61,7 +61,7 @@ theorem _root_.FinPlace.ScaledModel.RealizesProfile.up_of_exact (hx : W.HasTapMo
     Band) :
     L.RealizesProfile «W» c G D.up 0 d x := by
   apply hx.of_exact (D.window_up ..).toRadial
-  intro r hr
+  intro r 
   by_cases h : r ∈ D <;> simp [h, Band.up_of_mem, Band.up_of_notMem]
 
 def _root_.FinPlace.ScaledModel.RealizesProfile.smul (a : 𝓞 «K») :
@@ -180,11 +180,11 @@ theorem _root_.FinPlace.ScaledModel.RealizesProfile.of_cover {s : Finset ι} {f 
   rename_i i
   exact receipt _ p F hf i by simp by grind
   rename_i ih
-  simp at hf hx ⊢
+  simp at hf hx 
   let mk f' receipt hf' hx' h' := ih hx.2 hf.2
   exact ⟨_, hf.1.sup hf', .«mk» hx.1.typed hx.1.floor
       <| FinPlace.ScaledModel.view_sup hf.1 hf' ▸ Ultrafilter.Series.World.has_sup.mpr mk hx.1.has
-          hx'.has, by simp,
+          hx'.has, 
     by grind⟩
 end
 
@@ -196,7 +196,7 @@ section
 
 open NumberField
 section
-variable {«K»} [Field «K»] [NumberField «K»] (v : FinPlace «K»)
+variable {«K»} [NFld «K»] (v : FinPlace «K»)
 
 /-- Choice of arithmetic Frobenius (arbitrary if there is none). -/
 def _root_.FinPlace.bealFrob : Gal(«K» / ℚ) := Classical.epsilon ν σ ∀ x : 𝓞 «K», v.abv (σ x - x ^
@@ -204,7 +204,7 @@ def _root_.FinPlace.bealFrob : Gal(«K» / ℚ) := Classical.epsilon ν σ ∀ x
 
 end
 
-variable {«K» : Type} [Field «K»] [NumberField «K»]
+variable {«K» : Type} [NFld «K»]
   {v : FinPlace «K»} {κ}
 
 /-! ### Marker propagation -/
@@ -331,7 +331,7 @@ end
 
 /-! ### Interface -/
 
-class _root_.JetAPI «K» [Field «K»] [NumberField «K»] [IsGalois ℚ «K»]  where
+class _root_.JetAPI «K» [NFld «K»] [IsGalois ℚ «K»]  where
   taper {v : FinPlace «K»} {κ } (L : v.ScaledModel κ) (hk : OVal κ)
       (hu : v.abv F discr «K» = 1) a (D : Band) (simple : D.hi ≤ v.resPrime.val * D.lo)
       H (pos : OVal H) (low : H * D.hi ≤ κ * Real.log v.resPrime.val)
@@ -376,7 +376,7 @@ end
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 open NumberField
-variable {«K»} [Field «K»] [NumberField «K»]
+variable {«K»} [NFld «K»]
   {v : FinPlace «K»} {κ} {L : v.ScaledModel κ} {«W» : L.series.World}
   {s t}
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.untwist {c f }
@@ -414,7 +414,7 @@ theorem _root_.Nat.Packet.feeds_out {q A } («P» : Nat.Packet ..)
   have hz j l : L.Feeds «W» P.angle.cut s t μ i «w» z Bool.false i «w» j * z Bool.true i «w» l
   simp [z, Matrix.mulVec, dotProduct, Finset.sum_mul, Finset.mul_sum]
   refine FinPlace.ScaledModel.Feeds.pointwise_sum cap FinPlace.ScaledModel.Feeds.pointwise_sum cap J
-  simp_rw [mul_mul_mul_comm ..]
+  simp_rw [mul_mul_mul_comm ]
   exact hy .. |>.smul _
   unfold Nat.Packet.out Nat.Stage.gate
   refine FinPlace.ScaledModel.Feeds.pointwise_sum cap FinPlace.ScaledModel.Feeds.pointwise_sum cap J

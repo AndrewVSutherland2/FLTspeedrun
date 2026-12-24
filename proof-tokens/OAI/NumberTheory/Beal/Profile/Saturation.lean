@@ -17,13 +17,13 @@ lemma _root_.Real.Radial.has_low_congr (hf : a.Radial f) {c} (hc : «L».Score c
         «w» - x i «w») →
         Ω.Has ΣK P y:= by
   intro hx hy hd
-  rw [← sub_add_cancel y x]
+  rw [← sub_add_cancel y ]
   apply Ultrafilter.Series.World.Has.add _ hx
   apply (Ultrafilter.Series.World.has_pull.mp <|
       V hy.sub F hx.mono hf.tap_le_raster post_tapSeq _ K mono le_rfl.raster_pull hf hc ▸
       X hf.radial_bend le_rfl hc.nonneg raster_mono a.radialConst (μ _ hr le_rfl.max_le w
           sub_le_comm.mpr
-          hr.le_div_iff₀'.mpr G he _ hr) R Nat.Primes.LocalModel.raster_const ..).2 |>.congr
+          hr.le_div_iff₀'.mpr G he _ hr) R Nat.Primes.LocalModel.raster_const ).2 |>.congr
   exact hd.mono μ _ hi funext ν «w» Function.invFun_eq <| hi «w» |>.imp μ _ h h.symm
 
 /-! ### Truncation lifts -/
@@ -53,7 +53,7 @@ lemma _root_.Nat.Labels.sep_code :
   let := l x - l y
   have hu : L.av (L.lift i G K i x - L.lift i G K i y - this) < 1
   apply lt_of_le_of_lt _ <| L.threshold_lt i
-  apply X L.red_eq_iff G V L.S i sub_mem eK L.lift_mem eK L.lift_mem G V L.S i sub_mem F hi x F
+  apply X L.red_eq_iff G  sub_mem eK L.lift_mem eK L.lift_mem G  sub_mem F hi x F
       hi y mp
   rw [L.red_sub eK L.lift_mem <| L.lift_mem _, L.red_sub F hi x <| hi y,
       Nat.Primes.LocalModel.red_lift, Nat.Primes.LocalModel.red_lift]
@@ -87,12 +87,6 @@ local notation "L" => L.μShape I Profile.Shape.id 1
 local notation "ΣK" "tail" => G MeasureTheory.Measure.real L F Set.Ici D
 local notation "ΣK" "fee" => (((Nat.card «F» : ℝ) - 1) * A)
 local notation "ΣK" "C" => Ultrafilter.asymptoticConst F Nat.Primes.LocalModel.U «B»
-section
-variable (hl: q.Labels «L» l) (hq: E m q = p.val ^ m) (hk: «L».Margin q l «k») (hs : s.IsBand) (hA :
-    OVal A) (h : q.Cover s A) (hD : OVal D)
-include hl hq hk hs hA h hD
-
-end
 
 theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l →
     (E m q = p.val ^ m) → Set.IsBand s → OVal A → Nat.Cover q s A → T(t).UB ΣK S

@@ -30,7 +30,7 @@ theorem _root_.Ultrafilter.not_countableInterFilter_iff_exists_tendsto_atTop {ι
     have : tail x «u» ∀ s : «S», Encodable.encode s < n → x ∈ s.val :=
       Filter.eventually_all_finite F V Set.finite_lt_nat n preimage
           Encodable.encode_injective.injOn K mpr by simp_all
-    filter_upwards [this, (Ultrafilter.eventually_not.mpr h : tail x «u» x ∉ ⋂₀ «S»)] with x
+    filter_upwards [this, (Ultrafilter.eventually_not.mpr h : tail x «u» x ∉ ⋂₀ «S»)] 
     grind
   · rintro ⟨f, hf⟩ h
     let mk x hx := w eventually_countable_forall.mpr Filter.tendsto_atTop.mp hf|>.exists
@@ -79,7 +79,7 @@ abbrev _root_.FinPlace.ScaledModel.U : Ultrafilter L.ι := L.u.bealTensor F Nat.
 theorem _root_.FinPlace.ScaledModel.tendsto_fst : L.U.toFilter.Tendsto Prod.fst L.u.toFilter := by
   intro s hs
   change tail j L.U.toFilter j.1 ∈ s
-  simpa [Beal.eventually_tensor] using hs
+  simpa [Beal.eventually_tensor] 
 
 /-- The integer part of the scale tends to infinity along the total ultrafilter. -/
 instance _root_.FinPlace.ScaledModel.countablyIncomplete : Fact ¬ CountableInterFilter L.U.toFilter
@@ -138,14 +138,14 @@ def _root_.Nat.Primes.constructionBall : Ideal «S» where
   smul_mem' r x hx := map_mul .. K le.trans mul_le_of_le_one_left eK P.av.nonneg F hS
       r.property R hx
 
-abbrev _root_.Nat.Primes.RingAt n := «S» ⧸ p.constructionBall «P» hS n
+abbrev _root_.Nat.Primes.RingAt  := «S» ⧸ p.constructionBall «P» hS n
 
 abbrev _root_.Nat.Primes.construction_π : «S» →+* p.RingAt «P» hS n :=
   Ideal.Quotient.mk _
 
 theorem _root_.Nat.Primes.cast_pow : ((p.val ^ n : ) : p.RingAt «P» hS n) = 0 := by
   apply Ideal.Quotient.eq_zero_iff_mem.mpr
-  change P.av _ ≤ P.av p.val ^ n
+  change  _ ≤ P.av p.val ^ n
   simp
 
 def _root_.Nat.Primes.scalars  :=
@@ -254,7 +254,7 @@ section
 
 open NumberField Topology Classical
 
-variable {«K» : Type} [Field «K»] [NumberField «K»]
+variable {«K» : Type} [NFld «K»]
   (v κ)
   {«B» : Type} [Field «B»] [CharZero «B»]
   (emb : «K» →+* «B»)
@@ -302,7 +302,7 @@ open NumberField
 
 -- Revised for ShortFLT6, adapted from OpenAI.
 
-variable {«K» : Type} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ} («L» : v.ScaledModel κ)
+variable {«K» : Type} [NFld «K»] {v : FinPlace «K»} {κ} («L» : v.ScaledModel κ)
 structure _root_.FinPlace.ScaledModel.Spec i n (c : ℂ_[v.resPrime] → L.B)
     where
   alg x : IsAlgebraic ℚ <| c x
@@ -447,10 +447,10 @@ theorem _root_.FinPlace.ScaledModel.cp_mem_O {x} : ‖x‖ ≤ 1 → L.cp i n x 
 
 /-- p-adic shadows in the stage rings. Used within the closed unit ball.
 At fixed precision n, ring operations are respected modulo p^n. -/
-def _root_.FinPlace.ScaledModel.sec n x  j  := L.red j <| L.cp j.1 n x
+def _root_.FinPlace.ScaledModel.sec  x  j  := L.red j <| L.cp j.1 n x
 
 @[simp] theorem _root_.FinPlace.ScaledModel.sec_zero j : L.sec n 0 j = 0 := by
-  simpa only [FinPlace.ScaledModel.sec, map_zero, Nat.Primes.LocalModel.red_zero,
+  simpa  [FinPlace.ScaledModel.sec, map_zero, Nat.Primes.LocalModel.red_zero,
       PadicComplex.coe_eq] using congrArg F L.red j W L.cp_embedding j.1 n 0
 
 section
@@ -467,10 +467,10 @@ theorem _root_.FinPlace.ScaledModel.dvd_error i {b } : IsAlgebraic ℚ b → V L
     apply div_le_one_of_le₀ <;> simp_all) (by
       rw [div_eq_mul_inv]
       exact hb.mul (isAlgebraic_natCast ..
-          |>.pow n).inv : IsAlgebraic ℚ (b / v.resPrime.val^n))] with j hj
+          |>.pow n).inv : IsAlgebraic ℚ <| b / v.resPrime.val^n)] with j hj
   exact mk _ by
       rw [← Nat.Primes.LocalModel.red_natCast, ← Nat.Primes.LocalModel.red_pow _ Res natCast_mem, ←
-      Nat.Primes.LocalModel.red_mul _ G pow_mem Res natCast_mem _ hj, this.mul_div_cancel₀ _]
+      Nat.Primes.LocalModel.red_mul _ G pow_mem Res natCast_mem _ hj, this.mul_div_cancel₀ ]
 
 end
 end
@@ -478,7 +478,7 @@ end
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 open Topology
-variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ}
+variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ}
   («Z» : v.ScaledModel κ)
 /-- Zoomed valuation of a sequence lifted from the labs (depending on outer index). -/
 def _root_.FinPlace.ScaledModel.Val (x : Q j Z.R j) d   :=
@@ -492,7 +492,7 @@ lemma _root_.FinPlace.ScaledModel.val_glob {a } : a ≠ 0 → Z.Val J F Z.glob a
   intros
   have : T a «K» ≠ 0
   simpa
-  refine ⟨k Z.emb a, Filter.Eventually.of_forall ν i J,
+  refine ⟨ Z.emb a, Filter.Eventually.of_forall ν i J,
     by simp, J⟩
   let mk «k» _ := Nat.Primes.LocalModel.U Z.B |>.toFilter.nonempty_of_mem Filter.univ_mem
   use V Z.lab i S_le_O «k» Res Z.emb_mem, map_ne_zero _ |>.mpr this

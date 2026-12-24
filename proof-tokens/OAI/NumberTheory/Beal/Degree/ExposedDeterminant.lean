@@ -20,7 +20,7 @@ structure _root_.Nat.Primes.Trial «p»
   a : I → «J» → ℝ
   ex : Q i «u».Exposed L b F «S» i d h F s i F a i
 
-abbrev _root_.Nat.Primes.Trial.Sample («B» Ω : Type) := (Ω × Nat.Primes.LocalModel.ι «B») × ℝ
+abbrev _root_.Nat.Primes.Trial.Sample ( Ω : Type) := (Ω × Nat.Primes.LocalModel.ι «B») × ℝ
 
 abbrev _root_.Nat.Primes.Trial.rear : Ultrafilter ℝ := Ultrafilter.of Filter.atTop
 
@@ -38,7 +38,7 @@ theorem _root_.Nat.Primes.Trial.large : Filter.Tendsto T.zoom T.full Filter.atTo
 
 def _root_.Nat.Primes.Trial.pos := T.large.eventually <| Filter.eventually_gt_atTop 0
 
-abbrev _root_.Nat.Primes.Trial.scores : Ω → I → FnR «J» := names ω i j T.s i j / T.b ω
+abbrev _root_.Nat.Primes.Trial.scores  := names ω i j T.s i j / T.b ω
 
 abbrev _root_.Nat.Primes.Trial.scene (z : Nat.Primes.Trial.Sample ..) := z.1.2.rearScene F T.L
     z.1.1 T.S T.d T.h z.2
@@ -57,7 +57,7 @@ structure _root_.Nat.Primes.Trial.Report (I «J» : Type) where
 
 attribute [instance] Nat.Primes.Trial.Report.nz
 
-instance : Nonempty <| Nat.Primes.Trial.Report I «J» := .intro mk 1 0
+instance : Nonempty <| Nat.Primes.Trial.Report I «J» :=  mk 1 0
 
 def _root_.Nat.Primes.Trial.Valid (r : Nat.Primes.Trial.Sample .. → Nat.Primes.Trial.Report ..)  :=
   tail z T.full V T.scene z Good F T.scores z.1.1 J C 1  F T.zoom z V r z n V r z D

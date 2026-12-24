@@ -9,7 +9,7 @@ section
 /-! An elementary sieve for the remaining small solutions of Fermat's equation. -/
 
 /-- For prime exponents at least 11, a single auxiliary prime suffices. -/
-def _root_.Nat.index' : FnN ℕ
+def _root_.Nat.index' 
   | 11 => 86
   | 13 | 19 | 31 => 10
   | 17 | 71 => 8

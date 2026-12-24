@@ -13,7 +13,7 @@ open NumberField Matrix BigOperators
 -- From OAI/NumberTheory/Beal/Calibration/Sweep.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 
-variable {«K»} [Field «K»] [NumberField «K»] {q A «J»} [Fintype A] [DecidableEq A] [Fintype «J»]
+variable {«K»} [NFld «K»] {q A «J»} [Fintype A] [DecidableEq A] [Fintype «J»]
     {s :
     Nat.SweepData «K» q A «J»} {g} {v : FinPlace «K»} {κ} {«L» : v.ScaledModel κ} (r : L.SweepPack
     s.P.angle.cut F OAI.NumberTheory.Beal.Rate.sweepDataSpan g F g.r 12000)
@@ -182,6 +182,7 @@ def _root_.Nat.SweepData.rewardTerm H a   :=
 
 end
 variable («K»)
+set_option maxHeartbeats 400000 in
 /-- Price the noisy test in a warm lab at an auxiliary prime. This bound
 is uniform in the temperature, so the single-place fee vanishes at zero. -/
 theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»]

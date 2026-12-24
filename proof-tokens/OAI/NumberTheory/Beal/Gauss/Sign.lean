@@ -59,7 +59,7 @@ theorem _root_.Real.tendsto_log_linear d : Z d → Filter.atTop.Tendsto (fun n :
   intro h
   rcases h.eq_or_lt with h | h
   subst d; simp
-  simpa  [Function.comp_def, mul_add, mul_comm .., h.ne'.inv_mul_cancel_left₀] using
+  simpa  [Function.comp_def, mul_add, mul_comm , h.ne'.inv_mul_cancel_left₀] using
     (Real.tendsto_pow_log_div_mul_add_atTop _ (-d⁻¹) 1 h.ne'.inv_ne_zero).comp (P
         Filter.tendsto_atTop_add_const_right
       <| tendsto_natCast_atTop_atTop.atTop_mul_const h : Filter.Tendsto (fun n : ℕ => u M n d) ..)
@@ -182,9 +182,8 @@ theorem _root_.Gauss.Arena.Good.scale (h : a.Good «p») {g } (hg : OVal g) : Ga
     intro «ν» «X» _ _ «w» L s hs hL «P» D hD d hd
     have := h.lower (g • «w») eK hs.image (by
       simpa   using hL.image_mono : V L.map _ supp ⊆ (s.image (g • ·) : Set Plane)) hD hd
-    rw [map_smul, hg.le.bealWidth_scale _] at this
+    rw [map_smul, hg.le.bealWidth_scale ] at this
     rw [Cone.PriceAt.scale_real, Cone.PriceAt.scale_real]
-    apply hg.le_of_mul_le_mul_left _
     field_simp
     assumption⟩
 end
@@ -199,7 +198,7 @@ def _root_.RingHom.anorm (σ : A →+* ℂ) z («P» : «X» → MvPolynomial «
 
 end
 open Topology BigOperators
-structure _root_.Gauss.Params («K» «ν» : Type) [Field «K»] [NumberField «K»] where
+structure _root_.Gauss.Params («K» «ν» : Type) [NFld «K»] where
   «V» : Finset <| FinPlace «K»
   t : ℝ
   ht : OVal t
@@ -208,7 +207,7 @@ structure _root_.Gauss.Params («K» «ν» : Type) [Field «K»] [NumberField �
   q : ℝ
   hq : Z q
 
-variable {«K» A «ν»} [Field «K»] [NumberField «K»] [Field A]
+variable {«K» A «ν»} [NFld «K»] [Field A]
   {i : «K» →+* A}
 
 def _root_.Gauss.Params.radius (d : Gauss.Params «K» «ν») σ j :=
@@ -234,12 +233,12 @@ theorem _root_.RingHom.System.Core.polynomialFormulaTransfer (hs : «S».Core) {
         b ≤ n
         * C G f «p» «w» c) → «S».PolynomialFormula d «M» f c:= by
   intro hn h hg hf hfg
-  apply hn.le_of_mul_le_mul_left _
+  apply hn.le_of_mul_le_mul_left 
   apply le_trans _ Res h.trans
   rw [Finset.mul_sum]
   apply Finset.sum_le_sum
   intro v _
-  rw [mul_left_comm n, ← Mean.mul]
+  rw [mul_left_comm , ← Mean.mul]
   apply mul_le_mul_of_nonneg_left _ v.place.weight_pos.le
   apply Mean.mono _ F V V Real.bddConst _ sub Res hf smul n F V Real.bddConst _ sub Res hg
   intro s
@@ -248,7 +247,7 @@ theorem _root_.RingHom.System.Core.polynomialFormulaTransfer (hs : «S».Core) {
   rw [Finset.mul_expect]
   apply Finset.expect_le_expect
   intro σ _
-  rw [mul_add, mul_add, mul_left_comm .., mul_left_comm n d.q]
+  rw [mul_add, mul_add, mul_left_comm , mul_left_comm n d.q]
   exact add_le_add F le_rfl.add_le_add W hfg _ hs.cold_good _ G mul_le_mul_of_nonneg_left W hfg _
       hs.cold_good _ d.hq
 
@@ -259,7 +258,7 @@ theorem _root_.Gauss.pf_eps («R» : ℝ → FnR _) (hR : Q σ Filter.Tendsto J 
       ε) _ <| 𝓝
       0).const_sub c
   simp only [RingHom.System.PolynomialFormula, Mean.sub, Mean.const] at *
-  apply P le_of_tendsto_of_tendsto <| eventually_nhdsWithin_of_forall (s := Set.Ioi (0:ℝ)) (a := 0)
+  apply P le_of_tendsto_of_tendsto <| eventually_nhdsWithin_of_forall (s := Set.Ioi _) (a := 0)
       h
   exact tendsto_finsetSum _ Local v V this.sub tendsto_const_nhds const_mul _
   exact (tendsto_finsetSum _ Local σ V V V hR σ const_mul _ add F tendsto_const_nhds.sub this add
@@ -299,7 +298,7 @@ variable [Fintype «X»]
 
 end
 
-variable {A «B» «K» «ν» «X» : Type} [Field A] [Field «B»] [Field «K»] [NumberField «K»]
+variable {A «B» «K» «ν» «X» : Type} [Field A] [Field «B»] [NFld «K»]
 def _root_.Function.gaussSigned {«R» : Type} [Neg «R»] : FnB «ν» → («ν» → «R») → «ν» → «R» :=
     μ s z ν j if s j then -z j else z j
 
@@ -318,7 +317,7 @@ theorem _root_.Gauss.reflect_eval e (z : «ν» → «B») (f : MvPolynomial «�
 
 theorem _root_.Function.reflect_twice («P» : «X» → MvPolynomial «ν» A) : s.gaussReflect ∘
     Function.gaussReflect s ∘ «P» = «P» := by
-  funext x
+  funext 
   simp only [Function.comp_apply, Function.gaussReflect, MvPolynomial.coe_eval₂Hom, ←
       MvPolynomial.eval₂_assoc]
   convert MvPolynomial.eval₂_eta _ using 2

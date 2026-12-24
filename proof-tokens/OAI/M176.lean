@@ -19,7 +19,7 @@ individual inputs through other profiles, for comparison.
 
 /-! ## Conventions -/
 
-variable {«K»} [Field «K»] [NumberField «K»] {«X»} {A : Cone.Env «X»} {«J» D N}
+variable {«K»} [NFld «K»] {«X»} {A : Cone.Env «X»} {«J» D N}
     {«P» : A.Mux «K» «J» D N}
     {v κ «L»} {«S» : «P».Schedule v κ} {«T»} («R» : S.Run «T» L)
 /-- Assignments of all noise variables. -/
@@ -139,10 +139,10 @@ def _root_.Cone.Env.Mux.Schedule.Run.send i (f : P.Piece i → FnR ℝ) : L.seri
 def _root_.Cone.Env.Mux.Schedule.Run.transcript (f : J Q i P.Piece FnR ℝ)  :=
   R.base ⊔ Finset.univ.sup ν i R.send i <| f i
 
-def _root_.Cone.Env.Mux.Schedule.Run.full (_R : S.Run «T» L) i : P.Piece i → FnR ℝ := ν a S.curve
+def _root_.Cone.Env.Mux.Schedule.Run.full (_R : S.Run «T» L) i  := ν a S.curve
     «T» i a |>.full
 
-def _root_.Cone.Env.Mux.Schedule.Run.cap (_R : S.Run «T» L) i : P.Piece i → FnR ℝ := ν a S.curve
+def _root_.Cone.Env.Mux.Schedule.Run.cap (_R : S.Run «T» L) i  := ν a S.curve
     «T» i a |>.«cap»
 
 /-- Full transcript plus complementary readings (excluding the paying pieces). -/
@@ -191,7 +191,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.val_sigCoeff j : L.Val G R.sigCoeff i j
 
 def _root_.Cone.Env.Mux.Schedule.Run.val_noiseCoeff j a := (by
     simp [ Cone.Env.Mux.curve, Cone.Env.Mux.Schedule.γ, Cone.Env.Mux.Schedule.Run.gap,
-        Cone.Env.Mux.score, add_assoc] : (S.curve «T» i a).slope j = R.gap i (j, some
+        Cone.Env.Mux.score, add_assoc] : (S.curve «T» i a).slope j = R.gap i (j, 
       a) + V P.win i slope v κ) ▸ (R.val_phase ..).mul <| L.val_glob V P.win i ne
 
 theorem _root_.Cone.Env.Mux.Schedule.Run.sig_typed : tail j L.U A.Typed V P.win i cut.I <| R.sig i
@@ -211,8 +211,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.mix_typed [Fintype D] :
   filter_upwards [R.sigMix_typed i] with j h
   intro x y e
   rw [Cone.Env.Mux.Schedule.Run.mix, h e.1]
-  congr 1
-  congr with a
+  congr  with 
   apply rfl.sum_congr
   intro n _
   rw [e.2 _ (Cone.Env.Mux.runFocus ..).le]
@@ -251,7 +250,7 @@ theorem _root_.Ultrafilter.Series.World.Has.has_of_sum {I} {«p» : Cone.Sector.
     «p» <| f i) → W.Has «p» F f j := by
   intro hs hf
   rw [← P Finset.add_sum_erase <| Finset.mem_univ j] at hs
-  have : W.Has «p» <| ∑ i ∈ F Finset.univ.erase j, f i := Ultrafilter.Series.World.has_sum <| by
+  have : W.Has «p» <| ∑ i ∈  Finset.univ.erase j, f i := Ultrafilter.Series.World.has_sum <| by
       simp_all
   simpa using hs.sub this
 
@@ -307,7 +306,6 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.sees_pages [Profiles] [Fintype D] lower
       Res R.val_sigCoeff (R.sIn_tap hx ..).1 (R.sIn_tap hx ..).2
   simp [Cone.Env.Mux.Schedule.Run.pages, Ultrafilter.Series.World.sees_pi, LE.le.sees_raise <|
       R.raise_nonneg _, Cone.Env.Mux.Schedule.Run.pageRead,
-      Ultrafilter.Series.World.sees_sup,
     Ultrafilter.Series.World.sees_finset_sup]
   constructor
   intro h
@@ -401,8 +399,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.sees_transcript {«W» : L.series.World
       Filter.Eventually.worldSees_read <| R.mix_typed _,
       h.assigns,
     Finset.mem_univ, forall_true_left, true_and]
-  congr! 3
-  funext
+  congr! 
   simp [Cone.Env.Mux.Schedule.Run.mix, Cone.Env.Mux.Schedule.Run.nMix,
       Cone.Env.Mux.Schedule.Run.nBlock, Cone.Env.Mux.Schedule.Run.sMix,
       Cone.Env.Mux.Schedule.Run.nIn, Cone.Env.Mux.Schedule.Run.nOut,
@@ -525,7 +522,7 @@ section
 open Topology Classical
 section
 
-variable {«K»} [Field «K»] [NumberField «K»] {«X»} {A : Cone.Env «X»}
+variable {«K»} [NFld «K»] {«X»} {A : Cone.Env «X»}
   {«J» D N} {«P» : A.Mux «K» «J» D N}
 section
 variable {v κ} («S» : «P».Schedule v κ)
@@ -551,7 +548,7 @@ variable [Bose] {«T» L}
 end
 end
 
-variable {«K»} [Field «K»] [NumberField «K»] {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»}
+variable {«K»} [NFld «K»] {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»}
   {«J» D N} («P» : A.Mux «K» «J» D N) (v : FinPlace «K») (κ δ)
 
 variable [Profiles]
@@ -601,7 +598,7 @@ theorem _root_.Cone.Env.Mux.cost_eq (L : v.ScaledModel κ) : L.U.asymptoticConst
     (P.read L δ s).cost
     := by
   rw [Cone.Env.Mux.cost, map_sum]
-  congr with s
+  congr with 
   obtain ⟨«M», h⟩ := P.read_bounded ..
   exact LE.le.const_st_of_nonneg eK Ultrafilter.Series.Read.cost_nonneg <| h L
 
@@ -629,14 +626,14 @@ variable [Nonempty «X»] {ι} {«u» : Ultrafilter ι} (L : «u».Series) (A)
 theorem _root_.WindowPrice.TapList.realizes : b.read L A |>.Realizes ν «k»
     Cone.PriceModel.tapListBody _ b := by
   induction b using WindowPrice.TapList.induct
-  simpa   using Ultrafilter.Series.Read.realizes_bot ..
+  simpa   using Ultrafilter.Series.Read.realizes_bot 
   simp  [ WindowPrice.TapList.body_ask]; exact Plane.realizes_tap ..
   rename_i ih kh
   simp; exact ih.sup kh
 
 end
 
-variable {«K»} [Field «K»] [NumberField «K»] {«X»} {A : Cone.Env «X»}
+variable {«K»} [NFld «K»] {«X»} {A : Cone.Env «X»}
   {«J» D N} {«P» : A.Mux «K» «J» D N} {v κ L}
   {«S» : «P».Schedule v κ} {«T»} («R» : S.Run «T» L)
 /-! ## Realizing the base reading by the taps in the rig. -/
@@ -672,7 +669,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.codes_zero {«k» } : L.Codes «k» 0 0
 
 variable [Fintype «J»] [Fintype D]
 variable (i )
-def _root_.Cone.Env.Mux.Schedule.Run.sensed m : P.Assign F R.b m → L.B := R.hardware m |>.signal
+def _root_.Cone.Env.Mux.Schedule.Run.sensed m  := R.hardware m |>.signal
     R.σ F R.z m i
 
 def _root_.Cone.Env.Mux.Schedule.Run.lifted «k» : R.Data «k» → L.B :=
@@ -841,10 +838,9 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.space_sub [Bose] : R.space R.winMode - 
   have hc := R.ok.curve i a
   have hf j := hc.radial_full.radial_listen F hc.level j F hc.slope j
   have hg j := Real.Radial.radial_listen F hc.level j F hc.slope j <| hc.radial_comp j
-  erw [show (ν j _ - _) = _ from funext ν j congrArg L.U.asymptoticMk F funext ν b X
+  erw [show _  from funext ν j congrArg L.U.asymptoticMk F funext ν b X
       MeasureTheory.integral_sub W a.val.integral_ready F L.lab b.1 F L.b b.1 F hf j G P
       Cone.Sector.integral_ready _ F hg j symm]
-  unfold FinPlace.ScaledModel.sensorToll
   rw [← Ultrafilter.Asymptotic.mk_sum]
   congr
   funext
@@ -853,7 +849,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.space_sub [Bose] : R.space R.winMode - 
   dsimp
   let := S.curve «T» i a
   rw [Finset.sum_eq_single_of_mem F this.pivot r <| Finset.mem_univ _]
-  have := hc.line_nonneg hr <| this.pivot r
+  have := hc.line_nonneg hr 
   rw [Nat.Curve.resid, Nat.Curve.cap, Nat.Curve.lid_eq]
   grind [Function.sensorListen, Nat.Curve.comp, Nat.Curve.line]
   grind [Function.sensorListen, Nat.Curve.comp]

@@ -221,7 +221,8 @@ def _root_.AbsoluteValue.PlanePrice.priceScale («P» : v.PlanePrice) {g : ℝ} 
     AbsoluteValue.PlanePrice G P.ultra.powAbs v F inv_pos.mpr hg where
   val L «T» := Real.scaleBot g⁻¹ <| P.val (L.map (g • ·)) «T»
   ultra := P Beal.powAbs_ultra _
-  val_eq_bot := by intros; rw [ExtendedRiemannHypothesis.scaleBot_eq_bot, P.val_eq_bot]
+  val_eq_bot := by intros
+                   rw [ExtendedRiemannHypothesis.scaleBot_eq_bot, P.val_eq_bot]
   val_tmul L «M» «T» U := by
       rw [Layout.map_prod, P.val_tmul, ExtendedRiemannHypothesis.scaleBot_add]
   val_smul L c  := by
@@ -277,7 +278,7 @@ def _root_.Gauss.Arena.num : «ν» ↪ ℕ := mk _ Countable.exists_injective_n
 variable {«ν»} («w» : «ν» → ℝ)
 def _root_.Gauss.Arena.x j := a.var F «w» j <| Gauss.Arena.num «ν» j
 def _root_.Gauss.Arena.eval := a.emb.eval₂Hom F a.x «w»
-def _root_.Gauss.Arena.Generic («p» : Cone.PriceAt «B») := Q r Q n p.av G a.var r n = Real.exp J M r
+def _root_.Gauss.Arena.Generic («p» : Cone.PriceAt «B») := R r n p.av G a.var r n = Real.exp J M r
 section
 variable {a : Gauss.Arena A «B»} {«p»} (h : a.Generic «p»)
 include h
@@ -297,7 +298,7 @@ structure _root_.RingHom.System where
   cold : Cone.PriceAt «B»
   Ω : FinPlace «K» → ℝ → Type
   lab : ∀ {v t}, Ω v t → Cone.PriceAt «B»
-  mean : Q v Q t Mean <| Ω v t
+  mean : R v t Mean <| Ω v t
   av_base {v t} (ht : OVal t) (s : Ω v t) x : V lab s av w arena.emb i x = v.abv x ^ t
   generic_lab {v t} (s : Ω v t) : arena.Generic <| lab s
 attribute [instance] RingHom.System.field RingHom.System.charZero
@@ -311,7 +312,7 @@ structure _root_.RingHom.System.Zoom («S» : i.System) where
   t : I → ℝ
   t_pos j : OVal t j
   tendsto_t : Filter.Tendsto (ν j b j * t j) U <| 𝓝 0
-  cold : Q v Q j S.Ω ..
+  cold : R v j S.Ω ..
   calm_cold {v} (f : _ → Q r _ → _)
      : (Q n OVal n → Q r OVal r → Function.Bdd G f n r) → (Q n OVal n → Q r OVal r → Q s Z f n r s)
          →
@@ -319,9 +320,9 @@ structure _root_.RingHom.System.Zoom («S» : i.System) where
           Filter.Tendsto (ν j f F b j F t j <| cold v j) U F 𝓝 0
   «Z» : FinPlace «K» → ℝ → Type
   pr : ∀ {v κ}, «Z» .. → Q j S.Ω v <| κ / b j
-  mean : Q v Q κ Mean _
-  fatou {v κ} (f : Q j S.Ω v J C κ F b j → ℝ) (hb : Q j Function.Bdd <| f j) (h0 : Q j Q s Z f j s)
-      {g : «Z» v κ → ℝ} : g.Bdd → (Q z Q ε OVal ε → tail j U g z ≤ f j G pr z j + ε) → Q ε OVal ε →
+  mean : R v κ Mean _
+  fatou {v κ} (f : Q j S.Ω v J C κ F b j → ℝ) (hb : Q j Function.Bdd <| f j) (h0 : R j s Z f j s)
+      {g : «Z» v κ → ℝ} : g.Bdd → (R z ε OVal ε → tail j U g z ≤ f j G pr z j + ε) → Q ε OVal ε →
       tail j U mean v κ g ≤ S.mean v _ F f j + ε
 end
 section
@@ -500,7 +501,7 @@ lemma _root_.Segre.labels {«B»} [Field «B»] [CharZero «B»] {«p»} («L» 
     «p») («F» : Type) [Field «F»] [Finite «F»] [p.val.CharP «F»] : ∃ l : «F» → «B»,
       ((Q x l x ∈ L.O) ∧
        (Q x L.av (l x ^ Nat.card «F» - l x) < 1) ∧
-       Q x Q y x ≠ y → L.av (l x - l y) = 1) ∧
+       R x y x ≠ y → L.av (l x - l y) = 1) ∧
       tail i F Nat.Primes.LocalModel.U «B» ∃ φ : «F» →+* Nat.Primes.Modp .., Q x p.modp G L.red i F
           l x = φ x := by
   let := ZMod.castHom F dvd_refl p.val «F» |>.toAlgebra
@@ -892,7 +893,9 @@ lemma _root_.Function.Price.move_leg_left L («T» : «X» × Y → «K») a b :
   rw [← p.val_tmul]
   exact p.val_le_of_pull_contract _ (ν q fee fee q.2 q.1.2 fee q.2 q.1.1) 1 (k cap ν h receipt
       ⟨h.2, h.1.2⟩ h.2 h.1.1) Res Layout.pure_const (by simp) k by simp [wire]
-  exact abs_sub_le_iff.mpr ⟨by rw [Finset.pair_comm]; tauto, h ..⟩
+  exact abs_sub_le_iff.mpr ⟨by
+    rw [Finset.pair_comm]
+    tauto, h ..⟩
 lemma _root_.Function.Price.move_on («L» : Layout ..) («T» : «X» → «K») f g (s : Finset I)
     (h : J Local i L.supp i ∉ s → f i = g i) :
     |p.real F L.map f «T» - p.real F L.map g «T»| ≤

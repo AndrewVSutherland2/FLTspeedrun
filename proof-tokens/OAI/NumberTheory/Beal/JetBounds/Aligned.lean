@@ -1,4 +1,5 @@
 import OAI.NumberTheory.Beal.ScaledModel.ProfileClosure
+open scoped BoundedQuantifier
 noncomputable section
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -8,10 +9,11 @@ section
 variable {I}
 section
 variable {m n : ℕ}
-variable (h : m ∣ n)
+  (h : m ∣ n)
 def _root_.Dvd.dvd.jetsReduce : n.ModO «K» →+* m.ModO «K» := by
   apply m.modO.modOLift
-  obtain ⟨_, rfl⟩ := h; simp
+  obtain ⟨_, rfl⟩ := h
+  simp
 @[simp] theorem _root_.Jets.reduce_modO (x : 𝓞 «K») :
     Dvd.dvd.jetsReduce h F n.modO x = m.modO x := rfl
 theorem _root_.Dvd.dvd.surj_reduce : Function.Surjective <| h.jetsReduce («K» := «K») := by
@@ -34,14 +36,15 @@ theorem _root_.Nat.Primes.jetsThreshold_pos «p» m : OVal Nat.Primes.jetsThresh
 variable [NumberField «K»] {b} {«P» : p.Prism «K»} {g : Nat.Primes.Budget.Strip b}
 section
 variable («T» : L.Frame «P» b) (I)
-variable (m d : ℕ)
+  (m d : ℕ)
 local notation "L" => G T.F I g
 theorem _root_.Ultrafilter.Series.Frame.kill_teich_p_pow (hl : g.Low <| d * p.jetsThreshold m) :
     T.C.star (P.teich m p.val^d) L = ⊥ := by
   rw [← T.F_bot , ← hl.tilt_eq_bot]
   let : p.jetsSlot «K» := fee m Classical.ofNonempty
   have he := P.ev_teich m this.2 _ <|
-    by rw [«Local».norm_p  «p»]; exact inv_le_one_of_one_le₀ V Nat.prime_one_lt «p» le
+    by rw [«Local».norm_p  «p»]
+       exact inv_le_one_of_one_le₀ V Nat.prime_one_lt «p» le
   rw [Ultrafilter.Coeff.star, T.teich I this G pow_mem Res P.isTeich_teich _ _ k g.tilt_apply Res
       P.w_nonneg, P.w_pow, (by
     rw [Nat.Primes.Prism.w, he, «Local».norm_p, Real.log_inv,
@@ -341,7 +344,7 @@ theorem _root_.Ultrafilter.Series.Frame.le_cap_star_jet (hs : s.1 ≤ b.shifts) 
 end
 variable [NumberField «K»] {b} {«P» : p.Prism «K»} («T» : L.Frame «P» b) (I) {j : ℕ} {f g : b.Strip}
   {t D α}
-def _root_.Nat.Primes.Budget.Strip.High (g : b.Strip) D t := g.On D ∧ J Local r D t ≤ r * g r
+def _root_.Nat.Primes.Budget.Strip.High (g : b.Strip) D t := g.On D ∧ K r D t ≤ r * g r
 theorem _root_.Nat.Primes.Budget.Strip.High.mono (h : g.High D t) {v} : v ≤ t → g.High D v := ν hle
     mk h.1 μ r hr hle.trans <| h.2 r hr
 section
@@ -370,9 +373,9 @@ def _root_.Ultrafilter.Series.Frame.joint j («S» : Finset α) (σ : α → p.j
 theorem _root_.Ultrafilter.Series.Frame.joint_le j «S» (σ : α → Nat.Primes.jetsSlot ..) g :
     T.joint I j «S» σ g ≤ T.F I g := Finset.sup_le cap P P T.jet_le
 local notation "L" => P.charge j «S» σ
-theorem _root_.Ultrafilter.Series.Frame.loss_joint_of : (J Local i «S» J mk σ i ≤ b.shifts) → 1 ≤ j
+theorem _root_.Ultrafilter.Series.Frame.loss_joint_of : (K i «S» J mk σ i ≤ b.shifts) → 1 ≤ j
     → j ≤ 2 → Z t → (Q g g.High D t → (T.joint I j «S» σ g).«cap» = j * M S.card g.area - D.width *
-    t) → (J Local i «S» P.ev F σ i a ≠ 0) → g.High D (t + L a) → T.C.loss a (T.joint I j «S» σ g) =
+    t) → (K i «S» P.ev F σ i a ≠ 0) → g.High D (t + L a) → T.C.loss a (T.joint I j «S» σ g) =
     D.width * L a := by
   intro hs hj₀ hj ht «cap» ha hg
   let receipt z c mk hz receipt hn hw hd := P.common_teich «S» σ j a ha
@@ -441,7 +444,7 @@ theorem _root_.Ultrafilter.Series.Frame.loss_joint_of : (J Local i «S» J mk σ
     rw [Pi.sub_apply, g.tilt_apply Res P.w_nonneg F D.mem_pos hr]
     grind
 variable [LinearOrder α]
-theorem _root_.Ultrafilter.Series.Frame.cap_joint : (J Local i «S» J mk σ i ≤ b.shifts) → Set.InjOn
+theorem _root_.Ultrafilter.Series.Frame.cap_joint : (K i «S» J mk σ i ≤ b.shifts) → Set.InjOn
     σ «S» → 1 ≤ j → j ≤ 2 → g.High D (j^2 * P.contacts «S» σ) → (T.joint I j «S» σ g).«cap» = j * M
     S.card g.area - D.width * (j^2 * P.contacts «S» σ) := by
   intro hs inj hj₀ hj hg
@@ -516,7 +519,7 @@ theorem _root_.Ultrafilter.Series.World.SuppliesAtCut.image {f} : L F F.pull f x
 theorem _root_.Ultrafilter.Series.World.supplies_sup : L («P» ⊔ «Q») x ↔ L «P» x ∧ L «Q» x := by
   simp [Ultrafilter.Series.World.SuppliesAtCut, P Cone.Sector.Probe.focus_sup _ c.le]
 theorem _root_.Ultrafilter.Series.World.SuppliesAtCut.supplies_finset_sup {α} {«S» : Finset α} {«p»}
-    (hx : L ⊥ x) : L F S.sup «p» x ↔ J Local i «S» L F «p» i x := by
+    (hx : L ⊥ x) : L F S.sup «p» x ↔ K i «S» L F «p» i x := by
   classical
   induction «S» using Finset.induction_on
   all_goals simp_all [Ultrafilter.Series.World.supplies_sup]
@@ -595,7 +598,7 @@ theorem _root_.Ultrafilter.Series.Frame.joint_unram I g :
   simp [T.additive_unram hu hm hj₀ hj, T.cap_block I hm <| hj.trans b.big,
       T.cap_jet I (s := fee m _) hm hj, NumberField.Embeddings.card, mul_left_comm]
 theorem _root_.Ultrafilter.Series.Frame.additive_slots (σ : α → «K» →+* ℂ_[«p»]) (g : α → b.Strip)
-    (A : α → Ultrafilter.Series.BProbe ..) (hle : J Local i «S» A i ≤ T.jet I fee m F σ i j F g i)
+    (A : α → Ultrafilter.Series.BProbe ..) (hle : K i «S» A i ≤ T.jet I fee m F σ i j F g i)
     (hd : («S» : Set α).Pairwise μ i «k» σ i = σ «k» → Disjoint F g i F g «k») : V S.sup A «cap» = ∑
     i ∈ «S», V A i «cap» := by
   classical
@@ -625,7 +628,7 @@ theorem _root_.Ultrafilter.Series.Frame.additive_slots (σ : α → «K» →+* 
   congr with z
   have hd : («F» z : Set α).Pairwise μ i «k» Disjoint F g i F g «k»
   grind [Set.Pairwise]
-  have : J Local i F «F» z A i ≤ T.F I F g i := μ i hi hle i F Finset.mem_filter.mp hi R P P
+  have : K i F «F» z A i ≤ T.F I F g i := μ i hi hle i F Finset.mem_filter.mp hi R P P
       T.jet_le
   unfold «F» at *
   generalize «S».filter (σ · = z) = s at *
@@ -691,7 +694,7 @@ theorem _root_.FinPlace.emb_surj [IsGalois ℚ «K»] : v.jetsEmb.Surjective := 
   rw [Embeddings.card, ← Nat.card_eq_fintype_card, IsGalois.card_aut_eq_finrank]
 end
 variable {c}
-variable {A}
+  {A}
 section
 variable («T»)
 def _root_.Ultrafilter.Series.Frame.global i := T.literal i K comp Nat.modO _
@@ -808,7 +811,8 @@ theorem _root_.Ultrafilter.Series.Frame.Ready.mul_two (ht : t ≤ C 1 a.η/2 * M
   simp
   rw [P mul_min_of_nonneg a.stripRatio_pos.le, le_min_iff] at ht
   have : a.Lit ⊥ G v.jetsFreq κ m D 0
-  intro _ ; simp
+  intro _
+  simp
   let hx := h.leaf hm hx
   let hy := h.leaf hm hy
   let receipt x' e receipt hx' he ex := T.correct hm hx
@@ -965,7 +969,7 @@ lemma _root_.Jets.Over.pair_r x : f.overPair g F Algebra.TensorProduct.includeRi
   simp
 end
 variable {n : ℕ}
-variable (hn : T n A = 0)
+  (hn : T n A = 0)
 def _root_.Eq.overLiteral : n.ModO «K» →+* L := by
   apply Jets.Over.r.modOLift
   rw [← map_natCast Jets.Over.l, hn, map_zero]
@@ -977,7 +981,7 @@ section
 open NumberField
 abbrev _root_.Nat.Primes.Branch («p» : Nat.Primes) («K» : Type) [Field «K»] := «K» →+* ℂ_[«p»]
 variable {«p» «K»} [NFld «K»]
-variable (σ : Nat.Primes.Branch «p» «K»)
+  (σ : Nat.Primes.Branch «p» «K»)
 lemma _root_.Nat.Primes.Branch.branch_norm (x : 𝓞 «K») : ‖σ x‖ ≤ 1 := by
   rw [← Nat.abv_ofHom «p»]
   exact RingHom.ofHom .. |>.val.abv_le_one x
@@ -1102,7 +1106,8 @@ lemma _root_.Nat.Primes.Fontaine.xi_dvd (h : Q σ F.ev s σ x = 0) : F.xi «K» 
   apply map_dvd
   exact F.dvd_of_atShift F (Matrix.mulVec_injective_of_det_ne_zero
       (Nat.Primes.Fontaine.branch_det_ne («p» := «p»)) <|
-      by rw [F.ev_repr, Matrix.mulVec_zero]; exact funext h : (ν j F.atShift s _) = 0) τ
+      by rw [F.ev_repr, Matrix.mulVec_zero]
+         exact funext h : (ν j F.atShift s _) = 0) τ
 lemma _root_.Nat.Primes.Fontaine.kernel_prod_bound {s} {σ : p.Branch «K»} {x} : F.ev s σ x = 0 → ∏
     τ, ‖F.ev u s τ x‖ ≤ ‖(p.val : L)‖ := by
   intro h
@@ -1154,7 +1159,7 @@ lemma _root_.Nat.Primes.Fontaine.factor s : ∃ e : Nat.Primes.Branch .. → F.R
   exact (sub_add_cancel F τ x _ ▸ IsUltrametricDist.norm_add_le_max ..) R max_lt F h x <| by
     simpa using hx.pow_lt_one₀ eK norm_nonneg p.prop.ne_zero
   have sep («T» : Finset {τ // ¬ Nat.Primes.Branch.Match σ τ}) :
-    E x F.ev s σ x = 0 ∧ (J Local τ «T» F.ev u s τ x = 1) ∧
+    E x F.ev s σ x = 0 ∧ (K τ «T» F.ev u s τ x = 1) ∧
        Q υ Nat.Primes.Branch.Match σ υ → ‖F.ev u s υ x‖ = σ.fontaineRadius
   induction «T» using Finset.induction_on
   let mk y hy := σ.fontaineV.valuation_exists_uniformizer' «K»
@@ -1181,7 +1186,8 @@ lemma _root_.Nat.Primes.Fontaine.factor s : ∃ e : Nat.Primes.Branch .. → F.R
         σ.fontaineRadius) |>.exists
   have hyt : F.ev u s τ J G this n = 1
   rw [map_pow, map_mul, Nat.Primes.Fontaine.ev_incl, F.br_spec _ <| by
-      rw [norm_inv]; exact inv_le_one_of_one_le₀ hy,
+      rw [norm_inv]
+      exact inv_le_one_of_one_le₀ hy,
     mul_inv_cancel₀ p norm_pos_iff.mp zero_lt_one.trans_le hy, one_pow]
   refine ⟨x - C x 1*this^n, by simp [hx,this,Nat.Primes.Fontaine.ev_test,hn.ne'], J, J⟩
   simp_all

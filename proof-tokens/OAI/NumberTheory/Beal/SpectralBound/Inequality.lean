@@ -315,7 +315,7 @@ end
 -- Revised for ShortFLT9, adapted from OpenAI.
 section
 variable {«K»} [NFld «K»] {s : Spectral.Input «K»} {q A} [Fintype A] {«S» : s.State q A} {v z m H}
-variable [IsGalois ℚ «K»] [JetAPI «K»] [Profiles]
+  [IsGalois ℚ «K»] [JetAPI «K»] [Profiles]
 set_option maxHeartbeats 500000 in
 theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty A] «P» (hz :
     Spectral.Input.Scene.Prepared z) (hr : Spectral.Input.Scene.Ready z «S» m H)

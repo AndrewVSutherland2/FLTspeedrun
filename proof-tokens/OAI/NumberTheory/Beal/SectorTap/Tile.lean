@@ -15,14 +15,14 @@ instance [Finite «J»] [Finite «S»] (r : FnR «J») : Finite F r.Box «S» :=
   unfold Function.Box ProbeCalculus.SectorTap.interval
   infer_instance
 variable [Field «K»] [Finite «S»] {r : «J» → ℝ}
-variable (b : Module.Basis «S» ℤ <| 𝓞 «K»)
+  (b : Module.Basis «S» ℤ <| 𝓞 «K»)
 def _root_.Function.Box.val (x : r.Box «S») j := b.equivFun.symm ν i x fee j i
 theorem _root_.Function.Box.val_bound (x : r.Box «S») j i :
     |T G b.equivFun G x.val b j i ℝ| ≤ Real.exp F r j := by
   rw [Function.Box.val, b.equivFun.apply_symm_apply, ← Int.cast_abs]
   exact Int.le_floor.mp <| abs_le.mpr V x _ property
 theorem _root_.Module.Basis.exists_flip j : ∃ f : Function.Box «S» r ≃ Function.Box «S» r, (Q x V f
-    x val b j = -x.val b j) ∧ Q x Q «k» «k» ≠ j → V f x val b «k» = x.val b «k» := by
+    x val b j = -x.val b j) ∧ R x «k» «k» ≠ j → V f x val b «k» = x.val b «k» := by
   classical
   let g (x : Function.Box ..) : Function.Box «S» r := ν «k» if «k».1 =
       j then receipt _ (neg_le_neg (x
@@ -42,7 +42,7 @@ theorem _root_.ProbeCalculus.SectorTap.card_Icc {a b : ℤ} : a ≤ b → Nat.ca
   exact_mod_cast a.card_Icc_of_le b <| by omega
 variable {«X» : Type} [Finite «X»] [Nonempty «X»]
 theorem _root_.Function.log_range_le {Y: Type} [Fintype «J»] (f: «X»→Y) (c: Y→FnZ «J») (hc:
-    c.Injective) (lo hi : FnR «J») (h : Q x Q j T G c F f x j ℝ ∈ Set.Icc F lo j F hi j) : Real.log
+    c.Injective) (lo hi : FnR «J») (h : R x j T G c F f x j ℝ ∈ Set.Icc F lo j F hi j) : Real.log
     V Set.range f ncard ≤ S j Real.log u (hi j - lo j) := by
   let s j := Set.Icc ⌈lo j⌉ ⌊hi j⌋
   have hm x j : c F f x j ∈ s j := ⟨Int.ceil_le.mpr <| by grind, Int.le_floor.mpr <| by grind⟩
@@ -78,7 +78,7 @@ theorem _root_.Set.Finite.eventually_injOn_modO [NumberField «K»] {s : Set <| 
   rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← Nat.ModO.equiv_modO, map_sub, hxy]
   simp
 def _root_.Module.Basis.exists_bound (b : Module.Basis «S» ℤ _) (f : «X» → 𝓞 «K») :
-    E «R» Z «R» ∧ Q x Q i |T G b.equivFun F f x i ℝ| ≤ Real.exp «R» := by
+    E «R» Z «R» ∧ R x i |T G b.equivFun F f x i ℝ| ≤ Real.exp «R» := by
   let mk «R» hR := Finite.exists_le fun «p» : «X» × «S» => |T G b.equivFun F f «p».1 «p».2 ℝ|
   use Max.max «R» 0, le_max_right .., μ x i V hR fee x i trans J
   linarith [le_max_left «R» 0, Real.add_one_le_exp <| Max.max «R» 0]
@@ -189,7 +189,8 @@ theorem _root_.Ultrafilter.Series.exists_one b
   let := Fintype.ofFinite «S»
   have : y = ∑ «k» : localVal, Real.log u (2 * ⌊Real.exp <| r «k».1 + ℓ⌋)
   have hh (a : ℝ) := ProbeCalculus.SectorTap.card_Icc <| show -⌊ a.exp⌋ ≤ ⌊ a.exp⌋ by
-      simp; positivity
+      simp
+      positivity
   simp only [y, Y, Function.Box, Nat.card_pi, Nat.cast_prod, ProbeCalculus.SectorTap.interval, hh,
       Int.cast_neg, sub_neg_eq_add, ← two_mul]
   apply Real.log_prod

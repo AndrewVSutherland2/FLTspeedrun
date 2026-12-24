@@ -1,4 +1,5 @@
 import OAI.M151
+open scoped BoundedQuantifier
 noncomputable section
 section
 -- From OAI/NumberTheory/Beal/PrimeEstimate/Laplace.lean:
@@ -118,7 +119,9 @@ lemma _root_.PrimeEstimate.F_diff : OVal s.re → DifferentiableAt ℂ Complex.p
       mul_le_mul W h.bound_mul z x hx.le F this.le_inv_mul_iff₀.mpr (by
        linarith [Real.add_one_le_exp <| b*x]) hx.le <| by positivity
     _ = 1/b * Real.exp M B J M z.re b x := by grind [add_mul, Real.exp_add]
-    _ ≤ 1/b * Real.exp _ := by gcongr; linarith
+    _ ≤ 1/b * Real.exp _ := by
+      gcongr
+      linarith
   apply Filter.Eventually.of_forall
   intro x z _
   simpa [mul_assoc] using (Complex.hasDerivAt_exp _).comp z (V hasDerivAt_id' z neg.mul_const
@@ -205,7 +208,8 @@ lemma _root_.LT.lt.norm_series_le (g : FnR ℕ) {f} (hfg : Q n ‖f n‖ ≤ g n
   exact hs₂.mul_le_mul F hG.norm_lap hs eK norm_nonneg zero_le_two
 lemma _root_.LT.lt.D_bound : ‖s.primeEstimateD‖ ≤ 20 / C s.re 1 := by
   rw [show s.primeEstimateD = s.primeEstimateW - 1/ L - 1
-      by rw [hs.W_eq,Complex.primeEstimateD]; ring]
+      by rw [hs.W_eq,Complex.primeEstimateD]
+         ring]
   apply norm_sub_le .. |>.trans
   rw [NormOneClass.norm_one]
   apply X add_le_add (norm_sub_le .. R add_le_add (by
@@ -271,7 +275,7 @@ section
 variable {f : ℂ → ℂ} {c «R» L}
 local notation "L" => «R».ball c
 theorem _root_.PrimeEstimate.disk_free (hR : OVal «R») (hL : OVal «L») (hf : DifferentiableOn ℂ f L)
-    (hn : J Local z L f z ≠ 0) (hb: J Local z L ‖f z‖ ≤ L.exp * ‖f c‖) {z}: Dist.dist z c ≤ «R»/4 →
+    (hn : K z L f z ≠ 0) (hb: K z L ‖f z‖ ≤ L.exp * ‖f c‖) {z}: Dist.dist z c ≤ «R»/4 →
     ‖logDeriv f z‖ ≤ 16 * «L» / «R» := by
   intro hz
   have : DifferentiableOn ℂ F logDeriv f _ := hf.deriv Metric.isOpen_ball |>.div hf hn
@@ -348,7 +352,7 @@ variable (h : Real.Large L) (hc : 1 + L.primeEstimateWidth ≤ c.re) (hc₂ : c.
     4 *
     L.primeEstimateHeight)
 include h hc hc₂ hi
-lemma _root_.Real.Large.primeEstimateRatio_bound : J Local z G Metric.ball c
+lemma _root_.Real.Large.primeEstimateRatio_bound : K z G Metric.ball c
     J C 1 2 ‖z.primeEstimateF‖ ≤ Real.exp M 21 L * ‖c.primeEstimateF‖ := by
   intro z hz
   have hs : 1 < c.re
@@ -451,9 +455,9 @@ theorem _root_.Real.Large.D_strip {z} : 1 - L.primeEstimateWidth ≤ z.re → z.
       have hc' : 1 < c.re := by grind
       have auxLemma {f : ℂ → ℂ} {«R»
           L} : OVal «R» → OVal L → W DifferentiableOn ℂ f F «R».ball c → f c ≠ 0 →
-          (J Local z F «R».ball c f z = 0 → z.re ≤ c.re) → (J Local z F «R».ball c ‖f z‖ ≤ L.exp
+          (K z F «R».ball c f z = 0 → z.re ≤ c.re) → (K z F «R».ball c ‖f z‖ ≤ L.exp
           * ‖f c‖) → -J C M 64 L «R» ≤ X logDeriv f c re ∧
-          J Local ρ G Metric.ball c J C «R» 4 f ρ = 0 →
+          K ρ G Metric.ball c J C «R» 4 f ρ = 0 →
           (1 / C c ρ).re - 64 * L / «R» ≤ X logDeriv f c re := by
         intro hR hL hf hc hl hb
         let mk n hn := pow_unbounded_of_one_lt L.exp (by norm_num : T 1 ℝ < 2)
@@ -496,7 +500,7 @@ theorem _root_.Real.Large.D_strip {z} : 1 - L.primeEstimateWidth ≤ z.re → z.
         field_simp
         nlinarith [norm_nonneg (dslope f ρ c)]
         refine mk J bonus
-        by_cases hnz : J Local z G Metric.ball c J C «R» 4 f z ≠ 0
+        by_cases hnz : K z G Metric.ball c J C «R» 4 f z ≠ 0
         exact show 64 * L / «R» = 16 * L / J C «R» 4 by
             ring ▸ (abs_le.mp <| Complex.abs_re_le_norm _ R PrimeEstimate.disk_free
             (by
@@ -634,7 +638,9 @@ theorem _root_.Real.Large.smooth_bound : L.Large → 10^11 * L^2 ≤ x →
     C x M 6 L := by
   intro h hx hx'
   let b := 1 + L.exp⁻¹
-  have hb : 1 < b := by simp [b]; positivity
+  have hb : 1 < b := by
+    simp [b]
+    positivity
   have := h.one
   have := h.big
   have : OVal L := by linarith
@@ -797,7 +803,7 @@ section
 open Real Chebyshev
 variable {L x}
 lemma _root_.PrimeEstimate.desmooth {d «B»}:
-    OVal d → (J Local t G Set.Icc C x d B x d |t.smooth| ≤ d
+    OVal d → (K t G Set.Icc C x d B x d |t.smooth| ≤ d
     * «B») →
     |x.primeEstimateError|
     ≤ 2*«B»
@@ -862,7 +868,8 @@ lemma _root_.PrimeEstimate.theta_estimate : |θ x.exp - x.exp| ≤ exp C x L := 
         rw [← exp_add,exp_le_exp]
         linarith
     _ ≤ L.exp * localVal.exp := by nlinarith [h.exp, localVal.exp_pos]
-    _ = _ := by rw [← exp_add]; grind
+    _ = _ := by rw [← exp_add]
+                grind
 end
 noncomputable def _root_.Real.th x := ∑ «p» ∈ Real.primeEstimatePrimes x, log p.val
 lemma _root_.PrimeEstimate.th_eq x : x.th = θ F exp x := by
@@ -876,7 +883,8 @@ lemma _root_.PrimeEstimate.th_eq x : x.th = θ F exp x := by
       simp_all) mpr G Nat.le_floor_iff (by positivity) (by grind) rfl
 lemma _root_.PrimeEstimate.th_mono : Monotone Real.th := by
   intro _ _ h
-  rw [PrimeEstimate.th_eq, PrimeEstimate.th_eq]; gcongr
+  rw [PrimeEstimate.th_eq, PrimeEstimate.th_eq]
+  gcongr
 end
 open Real
 abbrev _root_.PrimeEstimate.P := Nat.Primes
@@ -1002,7 +1010,8 @@ theorem _root_.PrimeEstimate.result : PrimeEstimate.Result := by
           grind [Real.primeEstimateInterval, PrimeEstimate.mem_primes])
           names «p» _ _ p.wt_nonneg) le_rfl
   have : Continuous d.primeEstimate_δ
-  unfold Real.primeEstimate_δ; fun_prop
+  unfold Real.primeEstimate_δ
+  fun_prop
   apply le_of_tendsto_of_tendsto ((by fun_prop : Continuous _).continuousWithinAt (s := Set.Iio x)
       (x := x))
     this.continuousWithinAt

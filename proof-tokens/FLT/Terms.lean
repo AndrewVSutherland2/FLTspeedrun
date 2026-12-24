@@ -185,6 +185,12 @@ export _root_.Metric (ball closedBall)
 end Real
 alias Function.congrOf := congrArg
 notation:10 xa:11 "R" xb:10 => Trans.trans xa xb
+-- At the start of a proposition these forms abbreviate two quantifiers and bounded
+-- quantification. Their precedence keeps the existing infix R and K available.
+notation:100 "R" xa:arg xb:arg xc:0 => Q xa Q xb xc
+namespace BoundedQuantifier
+scoped notation:100 "K" xa:arg xb:arg xc:0 => J Local xa xb xc
+end BoundedQuantifier
 section
 variable {α β : Sort*} {a b : α} {«p» q : Prop} {f g : α → β}
 instance : Coe (a = b) <| b = a := ⟨Eq.symm⟩

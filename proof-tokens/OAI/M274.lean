@@ -217,7 +217,8 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»]
               rw [norm_mul, mul_pow]
               gcongr
               rw [show «w» a + q = rad a + d + d + d by
-                  unfold rad q; ring, add_comm _ d, Real.exp_add]
+                  unfold rad q
+                  ring, add_comm _ d, Real.exp_add]
               exact b.modONorm_le _ σ V Real.exp_pos _ le G x.2.val_bound b a R
                   h₂.mul_le_mul_of_nonneg_right V Real.exp_pos _ le
               intro j

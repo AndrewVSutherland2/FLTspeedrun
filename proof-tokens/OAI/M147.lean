@@ -108,7 +108,8 @@ lemma _root_.FinPlace.boxTriangle (hd: B.UnitDet v) {«E»}: «E»
   let := a 0 0 * a 1 1 - a 0 1 * a 1 0
   have hD : Real.exp C B.vol M 2 «E» ≤ v.abv this
   rw [show this = «u» 0 * «u» 1 * B.det by
-          simp [this, a, NeutralSubstitution.Box.det]; ring, map_mul, map_mul, hd, mul_one,
+          simp [this, a, NeutralSubstitution.Box.det]
+          ring, map_mul, map_mul, hd, mul_one,
               NeutralSubstitution.Box.vol, Fin.sum_univ_two]
   convert mul_le_mul F hl 0 F hl 1 V Real.exp_pos _ le <| v.abv.nonneg _
   rw [← Real.exp_add]
@@ -315,7 +316,7 @@ structure _root_.Spectral.Input.Aux d «p» m where
   D : Fin m → Band
   cover : Nat.Primes.Covers «p» D
   χ : m.Fin → Module.Basis F Fin 2 «K» F NeutralSubstitution.Row «K»
-  admits : Q i Q j L d F D i <| χ i j
+  admits : R i j L d F D i <| χ i j
 set_option maxHeartbeats 400000 in
 theorem _root_.Spectral.Input.neutralSubstitutionAuxiliary :
     PrimeEstimate.Result → (∀ v ∉ «S», V s.flag v «w» = 0) →
@@ -638,7 +639,8 @@ theorem _root_.Spectral.Input.neutralSubstitutionAuxiliary :
   exact mul_le_of_le_one_right F v.abv.nonneg _ hx R ha v
   let := b*this - z v*M a x
   change v.abv this ≤ _
-  rw [show this = b*C M C c J C M F z v a b x y by field_simp; ring, map_mul]
+  rw [show this = b*C M C c J C M F z v a b x y by field_simp
+                                                   ring, map_mul]
   refine mul_le_of_le_one_right F v.abv.nonneg _ (J) R hb v
   rw [sub_eq_add_neg]
   refine v.isNonarchimedean .. R max_le J J
@@ -745,7 +747,7 @@ theorem _root_.Spectral.Input.neutralSubstitutionAuxiliary :
     linarith [w hd.div_lt_iff₀.mp Nat.lt_floor_add_one J C x d]
     linarith [hd.le_div_iff₀.mp this]
   have auxLemma «R» {ε} : OVal ε → ∃ «p» : Nat.Primes, «R» ≤ Real.log p.val ∧
-        Q «B» Q y ∃ t ≥ «B», A t ∧ Real.neutralSubstitutionClose ε F Real.log p.val t y
+        R «B» y ∃ t ≥ «B», A t ∧ Real.neutralSubstitutionClose ε F Real.log p.val t y
   have auxLemma N {ε} : OVal ε → ∃ «P» : Fin N → Nat.Primes, (Q i «R» ≤ Real.log V «P» i val) ∧
     ∃ «T» ≥ 0, ∀ y : Fin N → ℝ, ∃ x ∈ Set.Icc 0 «T»,
     Q i Real.neutralSubstitutionClose ε F Real.log V «P» i val x <| y i
@@ -875,7 +877,7 @@ structure _root_.Cone.Env.Signals «K» [NFld «K»] {«X»} (A : Cone.Env «X»
 section
 variable {«K»} [NFld «K»] {«X»} {A : Cone.Env «X»}
   {«J»} (Y : A.Signals «K» «J») (s : Spectral.Input «K»)
-def _root_.Cone.Env.Signals.Large := (Q j s.band.width ≤ Y.t j) ∧ Q j Q v V s.flag v «w» / 2 ≤ Y.t j
+def _root_.Cone.Env.Signals.Large := (Q j s.band.width ≤ Y.t j) ∧ R j v V s.flag v «w» / 2 ≤ Y.t j
 @[simps] def _root_.Cone.Env.Signals.arg : «J» → Fin 2 → A.Tap «K» := μ j i ⟨Y.cut, ν a Y.y ..,
     Y.typed j |>.post (· i), 0⟩
 @[simps] def _root_.Cone.Env.Signals.flagArg : Spectral.Flag → «J» → Fin 2 → A.Tap «K» := names «F»
@@ -889,12 +891,12 @@ variable {«K»} [NFld «K»]
 def _root_.Spectral.Input.Supply (s : Spectral.Input «K») {«X» «J»} [Finite «X»] [Nonempty «X»]
     [Fintype «J»] {A : Cone.Env «X»} (Y : A.Signals «K» «J») «T» {κ : ℝ} (hk : OVal κ) δ v := J OVal
     a a ≤ 1 → ∀ (L : FinPlace.ScaledModel v κ) «W» x, W.Sees («T» + Y.taps 0 |>.scale a |>.read L) x
-    → Q j Q τ L.Feeds «W» Y.cut ⟨τ, s.band.scale κ hk⟩ M a B F Y.t j δ μ i «w» S «k» s.L F s.slot τ
+    → R j τ L.Feeds «W» Y.cut ⟨τ, s.band.scale κ hk⟩ M a B F Y.t j δ μ i «w» S «k» s.L F s.slot τ
     «k» * Y.y j G x i «w» «k»
 def _root_.WindowPrice.System.neutralSubstitutionRule («P» : WindowPrice.System «K») s := ∀ {«X»
   «J»} [Finite «X»] [Nonempty «X»] [Fintype «J»] {A : Cone.Env «X»} (Y : A.Signals «K» «J») «T»,
   Y.Large s → T.Pure → ∀ {κ} (hk : OVal κ) {δ}, OVal δ → (tail v Filter.cofinite s.Supply Y «T» hk δ
-  v) → Q «S» Q H (Q v V s.flag v «w» ≠ 0 → v ∈ «S») → Disjoint «S» H → ∑ v ∈ «S», v.place.weight *
+  v) → R «S» H (Q v V s.flag v «w» ≠ 0 → v ∈ «S») → Disjoint «S» H → ∑ v ∈ «S», v.place.weight *
   (P.C.cost B «T» F Y.taps 0 - X P.W v κ cost B «T» w Y.flagTaps s.flag v) + ∑ v ∈ H, v.place.weight
   * (P.C.cost B «T» F Y.taps 0 - X P.W v κ cost B «T» F Y.taps 0) ≤ P.C.cost B «T» F Y.taps
   s.band.width - P.C.cost B «T» F Y.taps 0 + κ * T.fee
@@ -1001,7 +1003,7 @@ def _root_.Cone.Env.Signals.star hd (hκ : OVal κ) :=
   S i S «k» S j S σ Real.testWin (Y.auxWin a hd i «k» j σ) G V a.D i scale κ hκ F Y.t j
 end
 variable («S»)
-variable {ι : Type} (n : ι → ℝ)
+  {ι : Type} (n : ι → ℝ)
 def _root_.Function.neutralSubstitutionCharge «S» H «C» := 2 + ∑ v ∈ «S», n v + ∑ v ∈ H, n v + «C»
 variable (hn : Q v Z n v)
 include hn
@@ -1011,7 +1013,7 @@ section
 variable {«K»} [NFld «K»] {q A} [Fintype A] {v : FinPlace «K»} {κ} {«L» :
     v.ScaledModel κ} {«W» : L.series.World} («P» : Nat.Packet «K» q A)
 theorem _root_.Nat.Packet.sees_taps {x m} {«B» h} : W.Sees (P.taps «B» h m |>.read L) x ↔ W.Assigns
-    P.env x ∧ Q a Q i W.HasTapMod P.angle.cut F h a m μ «k» «w» P.row F «B» a i <| x «k» «w» := by
+    P.env x ∧ R a i W.HasTapMod P.angle.cut F h a m μ «k» «w» P.row F «B» a i <| x «k» «w» := by
   simp +contextual [Nat.Packet.taps, Ultrafilter.Series.World.sees_finset_sup, Nat.Packet.tap,
       Cone.Env.Tap.sees_read, Nat.Packet.rowTap]
 variable {x a s h slots}
@@ -1255,7 +1257,8 @@ theorem _root_.Angle.leaf_width_sub : V a.leaf D width - 2 * D.width ∈ Set.Icc
   linarith [a.small]
   rw [show V a.leaf D width - 2 * D.width =
       2/C 1 a.η * a.η / D.lo + 2/B 1 a.η * a.η / D.hi by
-        rw [Band.width, Band.width, Angle.leaf_lo, Angle.leaf_hi]; grind]
+        rw [Band.width, Band.width, Angle.leaf_lo, Angle.leaf_hi]
+        grind]
   constructor
   positivity
   calc
@@ -1839,7 +1842,7 @@ structure _root_.FinPlace.ScaledModel.Plan d (coupon : Slot «K» → ℝ) where
 variable [L.WindowLaws] (hl : Z l) (i)
 include hl
 theorem _root_.FinPlace.ScaledModel.win_save (o : Slot «K») (hlen : o.band.len = s.band.len) {«B» g}
-    (hg : g.Window 0) (hle : J OVal r g r ≤ V S.P.angle.leaf o.band up 0 l r) (hs : Q «W» Q x W.Sees
+    (hg : g.Window 0) (hle : J OVal r g r ≤ V S.P.angle.leaf o.band up 0 l r) (hs : R «W» x W.Sees
     «B» x → L.RealizesProfile «W» w Cone.Sector.cutFull S.P.angle.side b g (o.σ⁻¹ • μ n «w» S.P.sig
     fee j.1 i b j.2 G x n «w»)) : Ultrafilter.Series.Read.Afford (L.cellWin l j b i o) «B» <|
     S.P.angle.ω * («S».cellLimit l - ∫ r, g r ∂Profile.logHaar) := by

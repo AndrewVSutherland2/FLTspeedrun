@@ -73,7 +73,8 @@ variable {«F»} [FunLike «F» ..] [RingHomClass «F» «R» «S»] (f : «F»)
     V h.wTrunc x slot j = x.slot F j.castLE h := rfl
 @[simp] theorem _root_.Nat.wittW.map_teich x :
     Nat.wittW.map («p» := «p») (s := s) f F Nat.wittW.teich x = Nat.wittW.teich F f x := by
-  ext; simp_all [apply_ite]
+  ext
+  simp_all [apply_ite]
 theorem _root_.Nat.wittW.slot_teich_mul r (x : L) j :
     (Nat.wittW.teich r * x).slot j = r^ «p»^j.val * x.slot j := by
   obtain ⟨x,rfl⟩ := x.ofFull_surjective
@@ -177,7 +178,8 @@ lemma _root_.Nat.wittW.final_shift (x : p.WittVector «R») : Nat.wittW.ofFull (
   simpa [h] using x.iterate_verschiebung_coeff_eq_zero <| by omega
 def _root_.Nat.wittW.final : «R» →+ p.wittW L «R» where
   toFun x := Nat.wittW.mk ν j if j.val = n then x else 0
-  map_zero' := by ext; simp
+  map_zero' := by ext
+                  simp
   map_add' x y := by
     have := Nat.wittW.final_shift (n := n) <| p.teichmuller x + p.teichmuller y
     rw [iterate_map_add, map_add, Nat.wittW.final_shift, Nat.wittW.final_shift,
@@ -346,7 +348,7 @@ instance : Finite <| Real.Seed b := by unfold Real.Seed; infer_instance
 instance : Nonempty <| Real.Seed b := by unfold Real.Seed; infer_instance
 local instance (b) : Fintype <| Real.seedIndex b := Fintype.ofFinite _
 variable (A) [Field A] [CharZero A] [IsAlgClosed A]
-variable (x : Real.Seed b)
+  (x : Real.Seed b)
 def _root_.Real.Seed.value := ∏ «p», Fin.seedSlot A F x «p»
 theorem _root_.Real.Seed.value_finOrder : IsOfFinOrder F x.value A := Finset.prod_induction _
   IsOfFinOrder (cap IsOfFinOrder.mul) (by simp) cap Fin.slot_finOrder ..
@@ -372,7 +374,8 @@ theorem _root_.Real.Seed.tends_log_card : Filter.atTop.Tendsto (ν b Real.log F 
   linear_combination (b.cutoff :) * (by
     let : ℝ := b.cutoff
     have hd : 1 ≤ this
-    unfold this; simp_all
+    unfold this
+    simp_all
     unfold Real.Seed
     rw [Nat.card_pi, Nat.cast_prod, Real.log_prod cap Nat.cast_ne_zero.mpr Nat.card_pos.ne']
     refine le_trans (b := S _ 2 * this * this) (Finset.sum_le_sum Local i J) J
@@ -509,7 +512,7 @@ theorem _root_.Nat.Primes.LocalModel.BoseImpl.tends_fee «S» a c :
       .of_forall L.threshold_pos) const_mul _
 end
 theorem _root_.LE.le.change_lift [Cone.Costs] (hu : L.av «u» ≤ 1) {x y} (h : Q e S.map F L.π i F x e
-    = S.map F L.π i F y e) {v : «E» → «F»} (hx : Q e Q e' v e = v e' → x e = x e') (hy : Q e Q e' v
+    = S.map F L.π i F y e) {v : «E» → «F»} (hx : R e e' v e = v e' → x e = x e') (hy : R e e' v
     e = v e' → y e = y e') a c : (L.lab.bodyTap a v + X «S».weighted «u» x atSite c).FrameLE
     (L.lab.bodyTap a v + X «S».weighted «u» y atSite c) <| L.boseImplFee «S» a c i := by
   let := Fintype.ofFinite
@@ -856,8 +859,8 @@ structure _root_.Nat.Primes.LocalModel.Extn [AddCommGroup «R»] where
 instance [AddCommGroup «R»] [AddCommGroup «X»] : Nonempty <| Nat.Primes.LocalModel.Extn «R» «X» :=
     ⟨.«mk» 0⟩
 theorem _root_.Nat.Primes.LocalModel.extn_aux {m} {i} {c : m.Fin → L.R i} {«Z» : AddSubgroup _} (hz
-    : E j c j = 0) (hadd : Q x Q y E z c x + c y - c z ∈ «Z») (hinj : Pairwise μ x y c x - c y ∉
-    «Z») : ∃ e : Nat.Primes.LocalModel.Extn _ <| Fin m × «Z», Q j Q y e.f fee j y = c j +
+    : E j c j = 0) (hadd : R x y E z c x + c y - c z ∈ «Z») (hinj : Pairwise μ x y c x - c y ∉
+    «Z») : ∃ e : Nat.Primes.LocalModel.Extn _ <| Fin m × «Z», R j y e.f fee j y = c j +
     y.val := by
   let r : m.Fin × «Z» → L.R i := ν «p» c «p».1 + «p».2
   let H : AddSubmonoid _ := {
@@ -867,7 +870,8 @@ theorem _root_.Nat.Primes.LocalModel.extn_aux {m} {i} {c : m.Fin → L.R i} {«Z
       rintro _ _ ⟨⟨x,a⟩,rfl⟩ ⟨⟨y,b⟩,rfl⟩
       let mk z h := hadd x y
       use (z,.«mk» _ h + a + b)
-      simp [r]; abel
+      simp [r]
+      abel
   }
   let : AddLeftCancelMonoid H := .«mk»
   let : AddCommGroup H := {AddLeftCancelMonoid.addGroupOfFinite with add_comm }
@@ -929,7 +933,7 @@ def _root_.Nat.Leaf.Shaped ε := Real.log (1 + 𝔼 i, 𝔼 σ : «K» →+* ℂ
 end
 section
 variable («S» : Nat.Stage «K» q)
-variable (x y : q.Fin → 𝓞 «K»)
+  (x y : q.Fin → 𝓞 «K»)
 def _root_.Nat.Stage.mul («k» : q.Fin) := S i S j if i.val + j.val = k.val then x i * y j
     else if i.val + j.val = k.val + q then S.δ * (x i * y j) else 0
 def _root_.Nat.Stage.gate := S.mul (S.M *ᵥ x) <| S.M *ᵥ y
@@ -958,7 +962,7 @@ end
 theorem _root_.Nat.Packet.typed_row [Fintype A] «u» i : P.env.Typed P.angle.all <| P.row «u» i :=
   P.typed _
 variable [NumberField «K»] [Fintype A]
-variable (a) (s : Slot «K»)
+  (a) (s : Slot «K»)
 def _root_.Nat.Packet.markerWin b i := Cone.Env.Win.marker _ (ν x s.σ⁻¹ • P.sig ..) <| P.typed_sig a
   b i |>.post _
 def _root_.Nat.Packet.marker h := S b S i Real.testWin (P.markerWin a s b i) F P.angle.leaf s.band h
@@ -996,8 +1000,8 @@ theorem _root_.Ultrafilter.Series.World.sees_prod :
 variable («R» «S»)
 theorem _root_.Ultrafilter.Series.Read.prod_cost : V R.prod «S» cost = R.cost + S.cost :=
   Ultrafilter.Series.Read.cost_prod ..
-variable {κ} [Fintype κ] {«X» : κ → ι → Type} [Q j Q i Finite G «X» j i] [Q j Q i Nonempty G «X» j
-    i] {A : Q j Q i Cone.Env G «X» j i} («R» : Q j L.Read F A j)
+variable {κ} [Fintype κ] {«X» : κ → ι → Type} [R j i Finite G «X» j i] [R j i Nonempty G «X» j
+    i] {A : R j i Cone.Env G «X» j i} («R» : Q j L.Read F A j)
 def _root_.Ultrafilter.Series.Read.pi : L.Read ν i Function.Each.envPi J F A i :=
   Finset.univ.sup ν j «R» j |>.comap μ _ x x j
 section
@@ -1058,7 +1062,7 @@ lemma _root_.Angle.leaf_len_le : V g.leaf D len ≤ D.len + 3 * g.η := by
   nlinarith [g.small]
 end
 variable {«K»} [NFld «K»] {q A}
-variable («P» : Nat.Packet «K» q A) [Fintype A]
+  («P» : Nat.Packet «K» q A) [Fintype A]
 lemma _root_.Nat.Packet.markers_pure s h : P.markers s h |>.Pure := by
   simp only [Nat.Packet.markers, Cone.Env.Test.all_sum]
   intro a _
@@ -1420,7 +1424,9 @@ inductive _root_.Real.Span a : (ℝ → ℝ) → L.Screen .. → Prop
   | lo {f g «P» «R» : _} : Span a f «P» → Span a g «R» → Span a (f ⊓ g) («P» ⊓ «R»)
 def _root_.Real.gClip : ℝ → FnR ℝ → FnR ℝ := names a f r Max.max a <| f r⁻¹
 lemma _root_.Nat.Primes.LocalModel.G.clip_hi : a.gClip (f ⊔ g) = a.gClip f ⊔ a.gClip g := by
-  funext ; simp [ Real.gClip]; ac_rfl
+  funext
+  simp [ Real.gClip]
+  ac_rfl
 section
 section
 variable (hf : a.Span f «P»)
@@ -1454,7 +1460,7 @@ lemma _root_.Real.Span.cross h : E «u» f «u» = h := by
     rcases le_total y x with e|e <;> have := hf.anti e <;> have := hg.anti e <;> simp <;> grind
 end
 variable [Bose]
-variable (hf : a.Span f «P»)
+  (hf : a.Span f «P»)
 set_option maxHeartbeats 400000 in
 include hf in
 lemma _root_.Real.Span.cap : P.cap a.coneUp = L W Function.gCost K F a.gClip f a := by
@@ -1509,7 +1515,8 @@ lemma _root_.Real.Span.cap : P.cap a.coneUp = L W Function.gCost K F a.gClip f a
         simp [← Cone.up_mul, ← Cone.up_add,Nat.Primes.LocalModel.gQ, hs.ne']
         congr 2
         grind
-      _ ≤ _ := by rw [le_rfl.q_eq_tap le_rfl]; exact hs.le.tap_le_q.sup_le le_rfl
+      _ ≤ _ := by rw [le_rfl.q_eq_tap le_rfl]
+                  exact hs.le.tap_le_q.sup_le le_rfl
   intro h hh
   let mk n hn := Archimedean.arch C F f 0 h hd
   induction n generalizing h
@@ -1602,7 +1609,8 @@ variable (hf : a.Rep f «P»)
 include hf
 lemma _root_.Real.Rep.shift t : Real.Rep B a t (f · + t) F P.shift t.coneUp := by
   let receipt g he he' := hf
-  refine receipt (g · + t) J μ r hr by dsimp; exact he' r hr ▸ max_add_add_right ..
+  refine receipt (g · + t) J μ r hr by dsimp
+                                       exact he' r hr ▸ max_add_add_right ..
   clear hf he'
   induction he
   rename_i hs
@@ -1758,7 +1766,9 @@ lemma _root_.Real.Radial.eventual_test_defect : Real.Radial a f → Real.Radial 
   apply Filter.Tendsto.max _ tendsto_const_nhds
   apply Filter.Tendsto.const_sub
   apply tendsto_nhdsWithin_of_tendsto_nhds
-  have := show Continuous (Real.gLine b a · r) by unfold Real.gLine Real.bend; fun_prop
+  have := show Continuous (Real.gLine b a · r) by
+    unfold Real.gLine Real.bend
+    fun_prop
   simpa [Real.gLine, Real.bend, hb] using this.tendsto 0
   apply Ultrafilter.Asymptotic.le_of_forall_le_add_const
   intro ε hε
@@ -2123,7 +2133,7 @@ lemma _root_.Segre.inputs_cost (A : L.Sides g «R») : X g.segreInputs n A cost 
     apply Ultrafilter.Series.Read.comap_read («B» := L) <| .of_forall k by tauto
     simp : Angle.segreInputs .. = Ultrafilter.Series.Read.pi «F»), Ultrafilter.Series.Read.pi_cost]
   exact rfl.sum_congr Local i Cone.Sector.Probe.cost_read_id _
-lemma _root_.Segre.has_coeff_diff (h : Q i Q j W.Has «P» <| «W».segreGet x fee Bool.false i *
+lemma _root_.Segre.has_coeff_diff (h : R i j W.Has «P» <| «W».segreGet x fee Bool.false i *
     «W».segreGet x fee Bool.true j - «W».segreGet y fee Bool.false i * «W».segreGet y fee Bool.true
     j) «k» : W.Has «P» <| «W».prodCoeff x «k» - «W».prodCoeff y «k» := by
   let «p» (x : «W».Vector n «R») i j := «W».segreGet x fee Bool.false i * «W».segreGet x fee
@@ -2224,7 +2234,7 @@ section
 -- Revised for ShortFLT9, adapted from OpenAI.
 section
 variable {«X» Y «Z»}
-variable (f : Y → «X»)
+  (f : Y → «X»)
 def _root_.WindowPrice.TapList.pull : WindowPrice.TapList «X» →+ WindowPrice.TapList Y :=
   Multiset.mapAddMonoidHom ν t {t with f := t.f ∘ f}
 @[simp] theorem _root_.WindowPrice.TapList.pull_ask (g : «X» → «Z») h :
@@ -2275,7 +2285,7 @@ theorem _root_.Beal.Cut.card_parts_le_three : c.parts.card ≤ 3 := by
 end
 open NumberField Classical
 variable {«K»} [Field «K»] {«X»} {A : Cone.Env «X»} {«J» D N} («P» : A.Mux «K» «J» D N)
-variable (i)
+  (i)
 def _root_.Cone.Env.Mux.sector := P.win i |>.cut.I
 abbrev _root_.Cone.Env.Mux.Piece := ↥V P.win i cut.parts
 abbrev _root_.Cone.Env.Mux.Term := Fin u N × Option F P.Piece i
@@ -2332,7 +2342,7 @@ theorem _root_.Cone.Env.Mux.rig_typed b : P.rig e h «T» live b |>.Typed P.sect
 end
 section
 variable (g d hd h «T»)
-variable [Fintype «J»] [Fintype D] (live b)
+  [Fintype «J»] [Fintype D] (live b)
 theorem _root_.Cone.Env.Mux.rig_scale : (P.scale g d hd).rig e M g h «T» live b = (P.rig e h «T»
     live b).scale g := by
   apply Function.Rig.ext

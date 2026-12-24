@@ -143,18 +143,18 @@ theorem _root_.ExtendedRiemannHypothesis.ColdPrice.Box.loss_prod q  s :
   ring
 end
 def _root_.ExtendedRiemannHypothesis.ColdPrice.Box.Base (b : H.Box a) (i : «K» →+* A) (v : FinPlace
-    «K») (t : ℝ) := Q s Q x V b.lab s av w a.emb i x = v.abv x ^ t
+    «K») (t : ℝ) := R s x V b.lab s av w a.emb i x = v.abv x ^ t
 def _root_.Real.gaussCharge t (b : FinPlace «K» → H.Box a) (r : i.Test) «V» (s : Q v b v |>.Ω) := t
     * 𝔼 σ, r.M σ - ∑ v ∈ «V», v.place.weight * V b v loss r F s v
 variable [CharZero A] [Algebra.IsAlgebraic ℚ A]
-variable [IsAlgClosed A]
+  [IsAlgClosed A]
 def _root_.ExtendedRiemannHypothesis.ColdPrice.gaussExact (H : ExtendedRiemannHypothesis.ColdPrice
     A) (a : Gauss.Arena A «B») («p» : Cone.PriceAt «B») := ∀ {«X»} [Finite «X»] L {«T» : «X» → A},
     (Q x IsIntegral ℤ <| «T» x) → p.price.real L J W a.emb «T» = H.real L «T»
 end
 section
 variable {«ν» ι : Type}
-variable {A} [Field A] {I : Type}
+  {A} [Field A] {I : Type}
 structure _root_.AbsoluteValue.Orthogonal (v : AbsoluteValue A ℝ) «u»
     (x : I → «ν» → A) («w» : «ν» → ℝ) where
   variable_lim j : Filter.Tendsto (v <| x · j) «u» F 𝓝 w Real.exp «w» j
@@ -389,7 +389,8 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   intro «k» hk
   by_cases e : «k» = j <;> simp_all
   let «R» := (fun «M» : Matrix .. => v M.det) '' {«M» | Q j «M» j ∈ «S»}
-  have bdR : «R».BddAbove := ⟨_, by rintro _ ⟨«M»,hM,rfl⟩; exact Matrix.det_le (by tauto)⟩
+  have bdR : «R».BddAbove := ⟨_, by rintro _ ⟨«M»,hM,rfl⟩
+                                    exact Matrix.det_le (by tauto)⟩
   let receipt N hn hN := seed Finset.univ
   have ha : v N.det ∈ «R» := ⟨N, ν j hN j F Finset.mem_univ _,rfl⟩
   have := V v.pos hn.ne_zero trans_le <| le_csSup bdR ha
@@ -485,7 +486,9 @@ theorem _root_.RingHom.System.Core.empirical_pf : T.Arch i d.radius «M» sign �
       refine le_trans (b := ∏ j, Real.exp (n * T.dim + n * B 1 ε * 𝔼 x, b j x))
           (Finset.prod_le_prod₀ (cap Finset.sum_nonneg cap norm_nonneg _) Local j J) J
       have hb x «k» : ‖σ.eval₂Hom G Function.gaussSigned F sign j z G T.gears.coeff x «k»‖ ≤
-          Real.exp G b j x := by simp; tauto
+          Real.exp G b j x := by
+            simp
+            tauto
       classical
       let (i : _) := Fintype.ofFinite <| T.idx i
       have hb0 x := by
@@ -537,7 +540,7 @@ theorem _root_.RingHom.System.Core.empirical_pf : T.Arch i d.radius «M» sign �
 end
 section
 variable [CharZero A] [Algebra.IsAlgebraic ℚ A]
-variable [Cone.Costs]
+  [Cone.Costs]
 theorem _root_.RingHom.System.Core.gaussValid (hs : «S».Core) : S.Valid where
   hom := by
     intro «ν» «X» _ _ _ «T» «w» g hg
@@ -573,7 +576,8 @@ theorem _root_.RingHom.System.Core.gaussValid (hs : «S».Core) : S.Valid where
     use B c T.dim / v.place.weight
     intro «w» t ht
     let d : Gauss.Params .. := .«mk» {v} t ht «w»  «w»  «w» 0 le_rfl
-    rw [← (by funext ; simp [Gauss.Params.radius, d] : d.radius = cap 0)] at hc
+    rw [← (by funext
+              simp [Gauss.Params.radius, d] : d.radius = cap 0)] at hc
     rw [← mul_div_assoc, v.place.weight_pos.le_div_iff₀']
     unfold RingHom.System.loss
     simpa [RingHom.System.PolynomialFormula, d, RingHom.System.coldPrice] using hs.empirical_pf hc
@@ -652,7 +656,8 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
     let mk y hy := v.place.isNontrivial.exists_abv_gt_one
     let a := i y
     have ha : 1 < p.av a
-    rw [p.av_map]; exact Real.one_lt_rpow hy ht
+    rw [p.av_map]
+    exact Real.one_lt_rpow hy ht
     let m := Homeomorph.mulRight₀ _ ha.log_pos.ne'
     apply X m.surjective.denseRange.comp Rat.denseRange_cast m.continuous mono
     rintro _ ⟨q,rfl⟩

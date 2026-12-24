@@ -11,7 +11,7 @@ section
 open NumberField BigOperators Kronecker
 section
 variable {«K»} [NFld «K»]
-variable {A A' «J» J'}
+  {A A' «J» J'}
 structure _root_.Calibration.Tree.Frame «K» [NFld «K»] (A «J» : Type) where
   mat : Matrix A A <| 𝓞 «K»
   (h scale : A → ℝ)
@@ -25,9 +25,9 @@ variable [Fintype A] [Fintype A'] [DecidableEq A] [DecidableEq A']
   (x : Calibration.Tree.Frame «K» A «J») (y : Calibration.Tree.Frame «K» A' J')
 structure _root_.Calibration.Tree.Frame.Sound where
   unit : IsUnit x.mat
-  diag : Q σ Q a x.lo σ a a = 1
+  diag : R σ a x.lo σ a a = 1
   tri : ∀ σ a b, x.lo σ a b ≠ 0 → a = b ∨ x.rank b < x.rank a ∧ x.h a ≤ x.h b
-  norm_sq : Q σ Q a S b ‖(x.lo σ * x.mat.map (σ ·)) a b‖ ^ 2 * Real.exp M 2 F x.scale b ≤
+  norm_sq : R σ a S b ‖(x.lo σ * x.mat.map (σ ·)) a b‖ ^ 2 * Real.exp M 2 F x.scale b ≤
       Real.exp M 2 G x.len σ a
   total : Q σ S a x.len σ a = S a x.scale a
   rebate : Q j x.reb j |>.Valid x.mat x.h
@@ -160,7 +160,7 @@ structure _root_.Spectral.Input.Move (s : Spectral.Input «K») (D : ℕ) where
   mark : Bool
   t : ℝ
   unit : IsUnit act.mat
-  cover : mark → Q i Q j act.mat⁻¹ F .inl i j ≠ 0 → t ≤ act.h j
+  cover : mark → R i j act.mat⁻¹ F .inl i j ≠ 0 → t ≤ act.h j
 section
 variable {s : Spectral.Input «K»} {D} (a : s.Move D) (b)
 def _root_.Spectral.Input.Move.active : Gal(«K»/ℚ) → Finset s.m.calibrationLetter :=
@@ -233,7 +233,8 @@ def _root_.LE.le.movePure {U t} : t ≤ U → (s.actPure U t K Vol L) → s.Move
     rintro _ i ((j|j)|j) h
     assumption
     rfl
-    exfalso; apply h
+    exfalso
+    apply h
     simpa [Matrix.mul_apply, Spectral.Input.actPure, Matrix.xOnly, Matrix.one_apply] using congrArg
         (ν «M» «M» F Sum.inl i <| Sum.inr j) G Matrix.nonsing_inv_mul _ G
         Matrix.isUnit_iff_isUnit_det _ G s.pure_unit U t⟩
@@ -311,7 +312,7 @@ structure _root_.Spectral.Input.Run.Chosen extends r.Valid l x where
   next y : y ∈ r.heights u l → y ≤ r.gap x + g.r (-2000)
 end
 variable [Fintype A] {q} («S» : s.State q A)
-variable (a : s.Move D)
+  (a : s.Move D)
 def _root_.Spectral.Input.Move.test := (if a.mark then S.marks else S.oldMarks) + S.taps a.act
 def _root_.Spectral.Input.Move.charge := S.b * S i a.act.h i + a.vol.pred +
   if a.mark then 2 * Local * s.band.len * (S.top - 𝔼 x, S.d x - a.t)
@@ -333,11 +334,12 @@ lemma _root_.Spectral.Input.Run.denom_pos A [Fintype A] [Nonempty A] : OVal r.de
   positivity
 lemma _root_.Spectral.Input.Run.width_add n «k» : V r.fam.leaf B n «k» width = V r.fam.leaf n width
     + «k» * Real.log D := by
-  rw [r.good.width_eq, r.good.width_eq n, Nat.cast_add]; ring
+  rw [r.good.width_eq, r.good.width_eq n, Nat.cast_add]
+  ring
 variable [Fintype A] [DecidableEq A] [Fintype «J»]
 section
 variable (x : Calibration.Tree.Node «K» A «J»)
-variable («w»)
+  («w»)
 def _root_.Spectral.Input.Run.basic :=
   let «P» := r.fam.packet «w»
   C.cost (P.markers x.f.slots F g.r 200000 + P.taps x.f.mat x.f.h) / r.denom A
@@ -429,7 +431,7 @@ variable {«K» : Type} [NFld «K»] {m}
 section
 section
 variable {i j : Type*} [Fintype i] [Fintype j]
-variable (A : Matrix i j ℂ)
+  (A : Matrix i j ℂ)
 def _root_.Matrix.gSGram := A * Aᴴ
 local notation "L" => Matrix i j ℂ
 def _root_.Matrix.gSVol [DecidableEq i] (A : L) := Real.log ‖ A.gSGram.det‖ / 2
@@ -482,7 +484,7 @@ lemma _root_.Function.Embedding.Orth.total [DecidableEq i] : S x O.len x = A.gSV
   rw [det_of_isLowerTriangular eK Matrix.gSGram J P h O.off <| ne_of_lt h, norm_prod,
     Real.log_prod Local x O.nz x]
 lemma _root_.Function.Embedding.Orth.initial {«k»} [Fintype «k»] [DecidableEq «k»] (f : «k» → i) :
-    f.Injective → (Q x Q y y ∉ Set.range f → r F f x < r y) → S x O.len F f x = Matrix.gSVol G
+    f.Injective → (R x y y ∉ Set.range f → r F f x < r y) → S x O.len F f x = Matrix.gSVol G
     A.submatrix f id := by
   intro hf h
   have : O.L.submatrix f f * A.submatrix f id = (O.L * A).submatrix f id
@@ -500,7 +502,7 @@ end
 end
 section
 variable {r} {A : Matrix m.calibrationCoord F Nat.calibrationCoord m ℂ}
-variable («w» c)
+  («w» c)
 local notation "L" => 1 + c ^ 2 * Real.exp M 2 «w»
 def _root_.Real.gSToll := Real.log L / 2
 @[simp] lemma _root_.Calibration.GS.toll_zero : Real.gSToll «w» 0 = 0 := by simp [Real.gSToll]
@@ -516,7 +518,7 @@ lemma _root_.Real.exists_lift (a : Nat.Act «K» m) «w» c h r
     («M» : («K» →+* ℂ) → Matrix ..) («P» : FnR _) (hmat : Q σ a.mat.map (σ ·) =
     fromBlocks F «M» σ (c • «M» σ) 0 1)
     (hdet : Q σ V «M» σ det = 1) (hh : a.h = Sum.elim h k 0) (hc : c ≠ 0 → Q j Z h j)
-    (hr : Q i Q j r j < r i → h i ≤ h j) (hpred : ∀ σ (O : Function.Embedding.Orth r <| «M» σ), S i
+    (hr : R i j r j < r i → h i ≤ h j) (hpred : ∀ σ (O : Function.Embedding.Orth r <| «M» σ), S i
     h i * O.len i = «P» σ) :
     ∃ «V» : a.Vol «w», V.pred = S σ «P» σ + Module.finrank ℚ «K» * (S i h i) * «w».gSToll c := by
   let O σ : Function.Embedding.Orth r <| «M» σ := (Calibration.GS.orth_exists <| by
@@ -589,7 +591,8 @@ variable (s : Spectral.Input «K») (σ)
 def _root_.Spectral.Input.linear : Matrix s.m.XCoord L ℂ := s.L.map <| RingHom.gSEmb σ
 def _root_.Spectral.Input.localJ := Real.log ‖ V s.Xi σ det‖ / 2
 lemma _root_.Calibration.GS.sum_localJ : S σ s.localJ σ = Module.finrank ℚ «K» * s.j := by
-  rw [← Fintype.card_mul_expect, Embeddings.card]; rfl
+  rw [← Fintype.card_mul_expect, Embeddings.card]
+  rfl
 lemma _root_.Spectral.Input.xi_pos : s.Xi σ |>.PosDef :=
   .add_posSemidef .one <| posSemidef_conjTranspose_mul_self _
 def _root_.Spectral.Input.xi_ne := s.xi_pos σ |>.det_pos.ne'
@@ -603,7 +606,8 @@ lemma _root_.Calibration.GS.det_gram_C : V Matrix.gSGram F s.gSC σ det = V s.Xi
       fromCols_mul_fromRows]
   exact det_one_add_mul_comm ..
 lemma _root_.Calibration.GS.vol_C : Matrix.gSVol F s.gSC σ = s.localJ σ := by
-    rw [Matrix.gSVol, Calibration.GS.det_gram_C]; rfl
+    rw [Matrix.gSVol, Calibration.GS.det_gram_C]
+    rfl
 lemma _root_.Calibration.GS.rows_cipher : s.calibrationCipher.map σ.gSEmb = fromRows F s.gSC σ
     s.gSY := by
   ext (i | i) (j | j) <;> simp [Spectral.Input.calibrationCipher, Spectral.Input.gSC,
@@ -662,7 +666,8 @@ lemma _root_.Spectral.Input.eventually_mix ε : Z t - V s.flag v «w» / 2 → t
   refine Exists.imp (μ _ h Eq.trans_le h <| add_le_add le_rfl hD) J
   let := s.flag v
   rw [mul_assoc _, mul_comm _ this.w, mul_assoc _, ← (by
-    rw [← Fintype.card_mul_expect, Embeddings.card]; rfl : S σ this.fee F s.Xi σ = Module.finrank ..
+    rw [← Fintype.card_mul_expect, Embeddings.card]
+    rfl : S σ this.fee F s.Xi σ = Module.finrank ..
       * s.S v),
     ← Calibration.GS.sum_localJ, Finset.mul_sum, Finset.mul_sum ,
     ← Finset.sum_add_distrib]
@@ -740,7 +745,8 @@ lemma _root_.Calibration.GS.backward_det : X s.backward n «B» det = 1 := by
       Spectral.Input.cipher_det]
 def _root_.Spectral.Input.negativeMove : OVal n → s.Trans := ν hn ⟨n,
     hn, «B».fromCols 1, s.backward n «B»,
-    by rw [isUnit_iff_isUnit_det, Calibration.GS.backward_det]; simp, ν i by
+    by rw [isUnit_iff_isUnit_det, Calibration.GS.backward_det]
+       simp, ν i by
         funext
         simp [Spectral.Input.backward, Matrix.mul_apply, add_comm, Matrix.one_apply]⟩
 variable (σ)
@@ -1035,7 +1041,10 @@ theorem _root_.Calibration.Tree.calibration_of_selection: s.Selection «C» → 
   choose x hx using μ i j by
     let v σ := s.gSH σ i <| .inl j
     have hv σ : v F Star.star σ = conj F v σ
-    suffices s.gSH F Star.star σ = V s.gSH σ map conj by unfold v; rw [this]; rfl
+    suffices s.gSH F Star.star σ = V s.gSH σ map conj by
+      unfold v
+      rw [this]
+      rfl
     have : s.linear F Star.star σ = V s.linear σ map conj := rfl
     let A := s.Xi σ
     have hI : A⁻¹.map conj = (A.map conj)⁻¹
@@ -1297,7 +1306,8 @@ theorem _root_.Spectral.Input.Run.Valid.data_valid (hx : r.Valid l x) : r.data x
     simp_all, hx.count, hx.sound.diag, hx.sound.tri, by
    intro σ i
    simpa [Spectral.Input.Run.data, hx.scale] using hx.sound.norm_sq .., by
-        intro σ; simpa [Spectral.Input.Run.data, hx.scale] using hx.sound.total σ, by
+        intro σ
+        simpa [Spectral.Input.Run.data, hx.scale] using hx.sound.total σ, by
     intro σ i
     have := hx.len σ i
     have := r.width_bounds hx.level mk le_rfl Nat.le_add_right ..

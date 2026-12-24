@@ -168,9 +168,9 @@ theorem _root_.HasOpenLift.assemblyStep : HasOpenLift where
     exact ⟨_, r.flow _ hx K pair r.flow _ this, List.map_congr_left μ d hd Prod.ext W r.agree _ d hd
       <| r.agree _ d hd, P r.area_eq hx this⟩
 variable {I : Type}
-def _root_.Function.Skew (x : I → I → ℚ) := Q i Q j x j i = -x i j
+def _root_.Function.Skew (x : I → I → ℚ) := R i j x j i = -x i j
 def _root_.Function.minorBalanced (l : I → List I) (x : I → I → ℚ) := Q i V V l i map F x i sum = 0
-def _root_.Function.LowRank [Fintype I] l «k» := ∃ r: (I → I → ℚ) →ₗ[ℚ] Fin «k» → ℚ, Q x Q y
+def _root_.Function.LowRank [Fintype I] l «k» := ∃ r: (I → I → ℚ) →ₗ[ℚ] Fin «k» → ℚ, R x y
   Function.Skew x → Function.Skew y → Function.minorBalanced l x → Function.minorBalanced l y → r x
   = 0 → S i List.mapArea (l i K map Function.mapPair F x i F y i) = 0
 def _root_.Function.minorSlots (c : I → Fin 3) (i : I) : List I → ℕ
@@ -199,7 +199,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
       have flip := G.flip_flip
       obtain ⟨use,hu,hflip,he⟩ : ∃ use : Dart «V» → Prop,
         (J Q d use («p» d.1, «p» J mk G.flip d) ∈ G.arcs «p» s) ∧ (J Q d use use F G.flip d) ∧
-        Q i Q j fee i j ∈ G.arcs «p» s → ∃! d, use d ∧ «p» d.1 = i ∧ «p» J mk G.flip d = j
+        R i j fee i j ∈ G.arcs «p» s → ∃! d, use d ∧ «p» d.1 = i ∧ «p» J mk G.flip d = j
       let := Fintype.equivFin I
       choose f src tgt using names i j h (Map.mem_arcs .. |>.mp h).2.2.2
       have rev i j (h : fee i j ∈ G.arcs «p» s) : fee j i ∈ G.arcs «p» s
@@ -280,7 +280,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
           simp [restrict]
         _ = _ := Map.totalArea_eq _ :
     ∃ l : I → List I, (Q i l i |>.Nodup) ∧
-      (Q i Q j j ∈ l i ↔ fee i j ∈ G.arcs «p» s) ∧ l.LowRank «k»)
+      (R i j j ∈ l i ↔ fee i j ∈ G.arcs «p» s) ∧ l.LowRank «k»)
     have off i (hi : i ∉ s) : l i = []
     simp [List.eq_nil_iff_forall_not_mem, mem, hi]
     refine le_trans J <| show S i V l i length ≤ 200*B s.card «k» from J
@@ -291,7 +291,8 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
         rw [Fintype.sum_prod_type]
         congr with i
         rw [sum_boole, show univ.filter _ = V l i toFinset by
-            ext j; simp_all,
+            ext j
+            simp_all,
           List.toFinset_card_of_nodup <| nod i, Nat.cast_id]
     rw [← s.subset_univ.sum_subset <| by simp_all]
     apply Nat.le_of_mul_le_mul_left _ <| Fintype.card_pos (α := I → Fin 3)
@@ -384,7 +385,8 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
         intro i
         by_cases hi : i ∈ s
         exact h.congrFun mk i hi
-        rw [off i hi]; rfl
+        rw [off i hi]
+        rfl
         simp at ht
         have := P htest μ i j by simp [«X»,«w»] μ i j by simp [Y,«w»]
           G bal _ ht.1.1 G bal _ ht.1.2 ht.2

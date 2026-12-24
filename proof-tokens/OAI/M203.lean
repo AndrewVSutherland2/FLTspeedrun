@@ -63,8 +63,10 @@ structure _root_.FinPlace.ScaledModel.Placed («C» : Z.U.Coeff P.R F «Z».buil
 def _root_.FinPlace.ScaledModel.sectionRed {«k»} (hk : «k» ∣ v.resPrime.val^b.n) : v.resPrime.OC
     →+* K J w «k».Red Z.R where
   toFun x := L («k».redMk <| Z.sec b.n x ·)
-  map_one' := by simp [FinPlace.ScaledModel.sec]; rfl
-  map_zero' := by simp; rfl
+  map_one' := by simp [FinPlace.ScaledModel.sec]
+                 rfl
+  map_zero' := by simp
+                  rfl
   map_add' x y := by
     rw [← map_add, Filter.GermRing.eq]
     refine Beal.eventually_tensor.mpr F Filter.Eventually.of_forall ν i J
@@ -106,7 +108,8 @@ theorem _root_.FinPlace.ScaledModel.buildPlace : P.Lifts → E «C» «Z».Place
     (Filter.GermRing.map k Jets.Over.l).comp Filter.GermRing.witt
   obtain ⟨φ, ho, ht⟩ := h.lift _ F Filter.GermRing.cast_zero (by simp) G «Z».sectionRed b G
       dvd_pow_self _
-      (by have:= b.big; omega) (L |>.comp F RingHom.pi k Jets.Over.r) this
+      (by have:= b.big
+          omega) (L |>.comp F RingHom.pi k Jets.Over.r) this
   use φ, ho, fun {x} hx => J
   obtain ⟨z,hz,he⟩ := ht x hx
   refine receipt z J he
@@ -198,7 +201,8 @@ lemma _root_.Jets.Build.tracks_finset_sup {D} (s : Finset D) {«F» : D → b.St
   classical
   induction s using Finset.induction_on
   use ν hc hc.nonneg.ceil_bot, k sup_idem _ |>.symm, cap Ultrafilter.Series.BProbe.cool_bot _
-  intro _ _ _ _ _ _ _ _ _; exact P Real.interp_refl
+  intro _ _ _ _ _ _ _ _ _
+  exact P Real.interp_refl
   rename_i d _ _ ih
   simp
   constructor
@@ -220,7 +224,7 @@ structure _root_.FinPlace.ScaledModel.Project («Z» : v.ScaledModel κ) (b : v.
   surj j : Function.Surjective <| q j
   mul : ∃ β : Profile.Shape.Bilin .., ∀ j x y, q j G β.f x y = q j x * q j y
   kills I (g : b.Strip) («W» : Z.series.World) x : W.Has (Plane.probeTap 0 : I.Probe Z.series _) x →
-    (Q j Q ω q j G x j ω = 0) → W.Has (Z.win I «S» 0 (g <| ·/a)) x
+    (R j ω q j G x j ω = 0) → W.Has (Z.win I «S» 0 (g <| ·/a)) x
 lemma _root_.LT.lt.radial_strip (ha : OVal a) (g : b.Strip) : Real.Radial 0 (g <| ·/a) := by
   simpa [div_eq_inv_mul] using g.win.toRadial.dilate <| inv_pos.mpr ha
 section
@@ -298,7 +302,9 @@ include hκ
 lemma _root_.FinPlace.ScaledModel.buildHigh: s ≤ b.shifts → «Z».Project b (κ * Local) .id (Y:=
     «Z».buildQ b) k Nat.redMk _ |>.toAddMonoidHom := by
   intro hs
-  have : OVal κ * Local := by have := NumberTheory.prime_pos v.resPrime; positivity
+  have : OVal κ * Local := by
+    have := NumberTheory.prime_pos v.resPrime
+    positivity
   use this, k Nat.redSurj _, mk Profile.Shape.mul by tauto
   intro I g «W» x hx hk
   rw [← Z.view_full]
@@ -323,7 +329,8 @@ lemma _root_.FinPlace.ScaledModel.deep : «k» ≤ b.n → «Z».Project b (κ /
     «Z».buildT «k») k V Nat.wittW.map F Nat.redMk v.resPrime.val toAddMonoidHom := by
   intro hk
   have : OVal κ / L := by
-    have := NumberTheory.prime_pos v.resPrime; positivity
+    have := NumberTheory.prime_pos v.resPrime
+    positivity
   use this, k Nat.wittW.map_surj _ <| Nat.redSurj _, mk Res Nat.wittW.mul_op by simp
   intro I g Ω x hx hz
   rw [← Z.view_full]
@@ -420,7 +427,8 @@ lemma _root_.FinPlace.ScaledModel.has_late (hs : s ≤ b.shifts) g {x} : Ω.Has 
   rw [← Z.view_full]
   have := Z.view_pull_unary_le (c :=
       I.cutFull) F this.pos.radial_strip g G Nat.ghost_op v.resPrime.val B M 2 b.n s one_pos <| by
-      have := v.resPrime.prop.pos; positivity
+      have := v.resPrime.prop.pos
+      positivity
   rw [] at this
   refine Ultrafilter.Series.World.has_pull.mp G Ultrafilter.Series.World.Has.mono J this |>.2
   have := NumberTheory.prime_pos v.resPrime

@@ -220,7 +220,7 @@ lemma _root_.WindowPrice.Frame.ok_limit (t' : ℕ → Cone.Env.Test «K» «E»)
 end
 end
 variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ} (L : v.ScaledModel κ)
-variable {«X»} {A : Cone.Env «X»}
+  {«X»} {A : Cone.Env «X»}
 local notation "L" => A.Test «K»
 section
 variable [Finite «X»] [Nonempty «X»] {b : WindowPrice.TestPrice «K»} (hb : b.At v κ)
@@ -228,7 +228,7 @@ include hb
 def _root_.WindowPrice.TestPrice.At.cost_congr {t t' : L} (h : ∀ «L» , t.read «L» = t'.read «L») :=
     hb.eq F .cost t F .cost t' ν «L» congrArg (ν r Ultrafilter.Asymptotic.st _) <| h «L»
 variable [pr : Profiles]
-variable {t t' : A.Test «K»}
+  {t t' : A.Test «K»}
 def _root_.WindowPrice.TestPrice.At.cost_le (h : ∀ «L» , t.read «L» ≤ t'.read «L») := hb.le F .cost
     t F .cost t' ν «L» L.testPrice_le <| h «L»
 def _root_.WindowPrice.TestPrice.At.cost_le_of_ub {c} (h : ∀ «L» , V t.read «L» UB F t'.read «L» F
@@ -258,7 +258,7 @@ inductive _root_.Cone.Env.Test.Mix a b : L → L → L → Prop
 section
 omit [NumberField «K»]
 variable {a b}
-variable (x : A.Test «K»)
+  (x : A.Test «K»)
 theorem _root_.Cone.Env.Test.mixScale {r s t} : t = a*r + b*s → Cone.Env.Test.Mix a b F
     x.scale r F x.scale s F x.scale t := by
   intro h
@@ -397,7 +397,8 @@ lemma _root_.LE.le.windowPriceFresh (h: «T» ≤ I) {«P» «Q»: Cone.Sector.P
           Ultrafilter.Series.World.assigns_prod.mp hz).2
   use fun receipt _ _ hx => mk hz hx.add hy,fun mk _ hx => receipt hz
       J mk Ultrafilter.Series.World.assigns_prod.mp hz hx.sub hy K congr .of_forall k by
-          ext; simp [g]
+          ext
+          simp [g]
   unfold Ultrafilter.Series.Read.left at this
   apply le_antisymm
   rw [← Ultrafilter.Series.Read.cost_left J k «B» <| «R» ⊔ _]
@@ -417,12 +418,13 @@ lemma _root_.LE.le.windowPriceFresh (h: «T» ≤ I) {«P» «Q»: Cone.Sector.P
       (Filter.Eventually.worldSees_read hg  J receipt Ultrafilter.Series.World.sees_sup.mp
       this.1).2.sub (Filter.Eventually.worldSees_read (by simp_all) 
       (Filter.Eventually.sees_comap hfst  this.2).2).2 K congr .of_forall k by
-      ext; simp [g]
+      ext
+      simp [g]
 end
 open Classical
 variable {«K»} [NFld «K»] {«X»} {A : Cone.Env «X»}
 def _root_.Cone.Env.Tap.Literal (a : A.Tap «K») := a.m ≠ 0 ∧ a.cut.J = a.cut.I
-def _root_.Cone.Env.Test.Literal (t : A.Test «K») := Q a Q h fee F .tap a h ∈ t → a.Literal
+def _root_.Cone.Env.Test.Literal (t : A.Test «K») := R a h fee F .tap a h ∈ t → a.Literal
 variable {J' «T» : Cone.Sector} (a : A.Tap «K») (s : J'.Bisect a.cut.J «T») (hi)
 def _root_.Cone.Env.Tap.grow : Cone.Env.Tap «K» F A.prod w «T».atom a.m.ModO «K» := ⟨.«mk» a.cut.I
   J' hi, ν z V Nat.ModO.modO_surjective B w a.m.modO a.x z.1 z.2 choose, by
@@ -432,7 +434,7 @@ def _root_.Cone.Env.Tap.grow : Cone.Env.Tap «K» F A.prod w «T».atom a.m.ModO
     a.m⟩
 section
 variable {Y} {«E» : Cone.Env Y} (t : A.Test «K»)
-variable {f} (hf : E.Local A f)
+  {f} (hf : E.Local A f)
 def _root_.WindowPrice.all_pull «p» : V t.pull hf All «p» ↔ t.All ν «w» «p» <| w.pull hf := by
   induction t using Cone.Env.Test.induct2 <;> simp_all
 def _root_.WindowPrice.discount_pull d : (t.pull hf).discount d = (t.discount d).pull hf := by
@@ -524,17 +526,17 @@ variable {n}
 abbrev _root_.Nat.WindowProtocol (D : Type) n := D → Fin u n
 abbrev _root_.Nat.muxFiber n i := Nat.WindowProtocol {i' : D // i' ≠ i} n
 variable [DecidableEq D]
-variable (i : D)
+  (i : D)
 def _root_.Cone.Env.Mux.line : Fin u n × n.muxFiber i ≃ n.WindowProtocol D :=
   X Equiv.piSplitAt i eK Fin symm
 variable [Fintype D]
-variable (s : Nat.WindowProtocol D n)
+  (s : Nat.WindowProtocol D n)
 local notation "L" => (u n :)
 def _root_.Nat.WindowProtocol.gridOffset := u L + S i C T L ℝ F s i
 def _root_.Nat.WindowProtocol.lt_gridOffset : L < s.gridOffset := lt_add_of_lt_of_nonneg eK
   lt_add_one F Finset.sum_nonneg Local i sub_nonneg.mpr p Nat.cast_le.mpr by omega
 variable (g : WindowPrice.Factor)
-variable (s : n.WindowProtocol D)
+  (s : n.WindowProtocol D)
 def _root_.Cone.Env.Mux.ratioProd : WindowPrice.Factor :=
   ⟨∏ i, Band.ratio F P.base i ^ V s i val, Finset.prod_pos cap pow_pos eK Band.sensorRatio_pos _⟩
 def _root_.Cone.Env.Mux.factor := g * P.ratioProd s

@@ -183,11 +183,11 @@ section
 -- Revised for ShortFLT9, adapted from OpenAI.
 open NumberField Topology Classical
 variable {«K» : Type} [NFld «K»] (v κ) {«B» : Type} [Field «B»] [CharZero «B»] (emb : «K» →+* «B»)
-variable (hq)
+  (hq)
 def _root_.FinPlace.ofPrices {I} («u» : Ultrafilter I) («P» : I → Cone.PriceAt «B») (b t : FnR I)
     (b_pos : Q i OVal b i) (t_pos : Q i OVal t i) (tendsto_b : Filter.Tendsto b «u» Filter.atTop)
     (tendsto_bt : Filter.Tendsto (ν i b i * t i) «u» <| 𝓝 κ) (bt_eq : OVal κ → Q i b i * t i = κ)
-    (av_emb : Q i Q x V «P» i av F emb x = v.abv x ^ t i) : FinPlace.ScaledModel v κ := by
+    (av_emb : R i x V «P» i av F emb x = v.abv x ^ t i) : FinPlace.ScaledModel v κ := by
   have hp z : V «P» z av v.resPrime.val < 1
   rw [← map_natCast emb, av_emb]
   exact Real.rpow_lt_one eK v.abv.nonneg v.abv_resPrime_lt_one <| t_pos z
@@ -307,7 +307,8 @@ lemma _root_.FinPlace.ScaledModel.exists_spec (L : FinPlace.ScaledModel v κ) i 
     use y
     simp [hr.le, g'.injective.eq_iff]
     let mk y hy := dense.exists_dist_lt x F hr.lt_min (norm_pos_iff.mpr <| by
-      rintro rfl; simp_all : OVal ‖x‖)
+      rintro rfl
+      simp_all : OVal ‖x‖)
     simp only [dist_eq_norm, lt_min_iff, sub_eq_add_neg] at hy ⊢
     refine receipt y hy.1.le J
     constructor
@@ -327,7 +328,8 @@ lemma _root_.FinPlace.ScaledModel.exists_spec (L : FinPlace.ScaledModel v κ) i 
     simp only [Function.comp_apply, ← map_add, ← map_sub, ← map_mul]
     erw [← gn, ← norm, map_sub, ← dist_eq_norm]
     refine IsUltrametricDist.dist_triangle_max _ eK ι _ R max_le (by
-        rw [dist_comm, dist_eq_norm]; apply err) J
+        rw [dist_comm, dist_eq_norm]
+        apply err) J
   rw [map_add,map_add,dist_eq_norm,add_sub_add_comm]
   exact IsUltrametricDist.norm_add_le_max .. R max_le F err x <| err y
   rw [map_mul,map_mul]

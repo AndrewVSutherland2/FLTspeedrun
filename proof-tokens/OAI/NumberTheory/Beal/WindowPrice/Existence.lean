@@ -7,7 +7,7 @@ variable {ι} («p» : Mean ι) (b : ι → WindowPrice.TestPrice «K»)
 def _root_.Mean.testPriceMean : WindowPrice.TestPrice «K» where
   cost t := «p» ν i b i |>.cost t
 variable [pr : Profiles] [NumberField «K»] {v κ} {b}
-variable (h : Q i V b i At v κ)
+  (h : Q i V b i At v κ)
 def _root_.Cone.Env.Test.cost_bdd {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»} (t : A.Test
     «K») : Function.Bdd ν i b i |>.cost t := by
   obtain ⟨⟩ := t.exists_ub ..
@@ -240,7 +240,9 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       congr with f
       erw [rfl.sum_congr Local j hline i f j]
       rw [← Finset.mul_sum, mul_assoc,
-        mul_div_cancel₀ _ (by have := Band.sensorRatio_pos F P.base i; positivity)]
+        mul_div_cancel₀ _ (by
+          have := Band.sensorRatio_pos F P.base i
+          positivity)]
       simp [Cone.Env.Mux.grid, Cone.Env.Mux.stretch, Cone.Env.Mux.weight, div_eq_mul_inv]
       ring
     unfold RingHom.System.Zoom.poolGap at this

@@ -332,7 +332,8 @@ lemma _root_.Nat.Primes.LocalModel.Score.eventual_transfer_lines (hc : «L».Sco
         K a (a.gLine h s ⊓ a.gLine j t) := by
   let f := (j - t / ·)
   have : Q b b.bend «k» f = Real.gLine b j B t «k»
-  intro ; funext
+  intro
+  funext
   dsimp [Real.bend, Real.gLine]
   grind
   simpa only [this] using!
@@ -369,7 +370,8 @@ lemma _root_.Cone.Sector.Law.le : X L a f pull a.coneUp φ ≤ K a F d.hRe f := 
   rwa [hg.raster_defect this, zero_add, Ultrafilter.Asymptotic.const_le]
   have hd := inv_pos.mpr law.pos
   rw [← (funext k by
-      unfold Real.hRe; rw [law.pos.ne'.inv_mul_cancel_left₀] : d.hRe G Real.hRe _ g = g)]
+      unfold Real.hRe
+      rw [law.pos.ne'.inv_mul_cancel_left₀] : d.hRe G Real.hRe _ g = g)]
   have := hg.dilate hd
   refine LE.le.probePull_mono φ G hf.raster_mono this J |>.trans J
   intro r hr
@@ -701,7 +703,7 @@ lemma _root_.Profile.Shape.Bilin.product_lsc {I «J» «S»} [Bose] {«T» «V»
     exists_Icc_mem_subset_of_mem_nhds G Filter.inter_mem hr.Ioi_mem_nhds this
   let s := Set.Icc l d
   have hs := LT.lt.isBand_Icc J mk near w Set.left_mem_Icc.mpr hld.1.trans hld.2 d
-  have hcov : Q x Q y Z x → Z y → ∃ «p» ∈ «E», p.left.eligible f x ∧ p.right.eligible g y
+  have hcov : R x y Z x → Z y → ∃ «p» ∈ «E», p.left.eligible f x ∧ p.right.eligible g y
   intro x y hx hy
   rcases lt_or_ge «M» x with h | hx'
   use leftPair, Or.inl rfl, hf.low_eligible Res min_le_left hx h.neg_lt_neg, hg.low_eligible Res
@@ -718,8 +720,8 @@ lemma _root_.Profile.Shape.Bilin.product_lsc {I «J» «S»} [Bose] {«T» «V»
   let := hE.fintype
   have loc {a f} (hf : Real.Radial a f) (d : ↥«E» → Nat.Primes.LocalModel.H.Demand) I «S» :
     tail b Filter.atBot ∀ «p» : Ultrafilter.Series.World.hVal .. → Prop,
-    (Q x Q y «p» x → «p» y → «p» B x y) →
-    (Q r Z r → Q c Q «k» Nat.Primes.LocalModel.Score L c «k» → Q x
+    (R x y «p» x → «p» y → «p» B x y) →
+    (Q r Z r → R c «k» Nat.Primes.LocalModel.Score L c «k» → Q x
     Ultrafilter.Series.World.hReady «W» I «S» f d b r «k» x → «p» μ i «w» L.sc «S» c i G x i «w») →
     Q x W.Has (L.raster I «S» a f) x → «p» x
   let mk n hn := _root_.Finite.exists_le ν j - V d j score
@@ -802,7 +804,8 @@ lemma _root_.Profile.Shape.Bilin.product_lsc {I «J» «S»} [Bose] {«T» «V»
   all_goals try
     intro i j hi hj
     exact hi.add hj |>.congr <| Filter.Eventually.of_forall ν i by
-        ext; simp [Profile.Shape.Bilin.product]
+        ext
+        simp [Profile.Shape.Bilin.product]
   intro s₁ hs' d l hd y hy
   let receipt z hz mk h₁ h₂ := hcov r s₁ hr hs'
   specialize hx ⟨z, hz⟩ h₁
@@ -865,7 +868,9 @@ lemma _root_.Function.roof_choice r : L r = 0 ∨ E j L r = h j - s j / r := by
   obtain := Finset.univ_nonempty.exists_mem_eq_sup' ν j Max.max 0 <| h j - s j / r
   grind
 lemma _root_.Segre.roof_as_sup : L = Finset.univ.sup' Finset.univ_nonempty μ j r Max.max 0 <| h j -
-    s j / r := funext k by rw [Finset.sup'_apply]; rfl
+    s j / r := funext k by
+      rw [Finset.sup'_apply]
+      rfl
 lemma _root_.Function.radial_roof (hs : Q j OVal s j) : Real.Radial 0 L := by
   rw [Segre.roof_as_sup]
   exact P Finset.sup'_induction (names _ hx _ hx.sup) Local j P LT.lt.hinge F hs j
@@ -907,7 +912,8 @@ lemma _root_.Function.segreExposure (hh: h.Injective) j: OVal h j → OVal s j �
   have : ∀ᵐ r ∂Profile.logHaar, h j - s j / r ≠ h.segreRest s j r
   have this a b c d (h : a ≠ c) : ∀ᵐ r ∂Profile.logHaar, a - b/r ≠ c - d/r
   filter_upwards [(by
-    rw [MeasureTheory.ae_iff]; simp : ∀ᵐ r ∂Profile.logHaar, r ≠ C b d / C a c)]
+    rw [MeasureTheory.ae_iff]
+    simp : ∀ᵐ r ∂Profile.logHaar, r ≠ C b d / C a c)]
   grind
   filter_upwards [(MeasureTheory.ae_all_iff.mpr ν i by
     apply this
@@ -969,7 +975,8 @@ variable («M» : Segre.Mesh)
 def _root_.Segre.Mesh.so j := 2 * M.s j - M.e j
 variable (j)
 lemma _root_.Segre.Mesh.sopos : OVal M.so j := by
-  unfold Segre.Mesh.so; linarith [M.spos j, M.ele j]
+  unfold Segre.Mesh.so
+  linarith [M.spos j, M.ele j]
 def _root_.Segre.Mesh.G := M.h.roof M.s
 def _root_.Segre.Mesh.F := M.h.roof M.so
 def _root_.Segre.Mesh.G2 r := 2 * M.G r
@@ -981,7 +988,9 @@ lemma _root_.Segre.Mesh.radial_G2 : Real.Radial 0 M.G2 := by
   simpa using M.radial_G.const_mul <| by simp
 def _root_.Segre.Mesh.exposure := ∫ r, M.h.segreLoad M.s j r ∂Profile.logHaar
 lemma _root_.Segre.Mesh.exposure_nonneg : Z M.exposure j := MeasureTheory.integral_nonneg_of_ae <|
-  Profile.logHaar_ae_pos.mono μ r hr by unfold Function.segreLoad; positivity
+  Profile.logHaar_ae_pos.mono μ r hr by
+    unfold Function.segreLoad
+    positivity
 def _root_.Segre.Mesh.gain := S j M.e j * M.exposure j
 def _root_.Segre.Mesh.gap r := r*M.G r - (r*M.h j - M.s j)
 lemma _root_.Segre.Mesh.gap_nonneg {r} : Z r → Z M.gap j r := by

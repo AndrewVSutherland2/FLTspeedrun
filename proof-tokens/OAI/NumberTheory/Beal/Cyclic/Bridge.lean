@@ -21,7 +21,8 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
       simp [Real.cyclicFreq, Band.width]
       have hq' := sub_pos.mpr hq
       have := Weighted.total_wsum' <| (show tail v Filter.cofinite V «F» v «w» = 0
-          by filter_upwards [h.finite] with v hv; exact hv.1)
+          by filter_upwards [h.finite] with v hv
+             exact hv.1)
       rcases le_or_gt (Function.wsum («F» · |>.«w»)) (Real.sqrt q * H + 2 * C q 1) with hW | hW
       apply le_trans _ <| le_add_of_nonneg_right <| le_max_left ..
       refine le_of_mul_le_mul_left (hg.mul _ |>.le F this.mul _ (h.credible · |>.bound_g) |>.trans
@@ -184,7 +185,8 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
         let «L» := Matrix.of <| Sum.elim («u» ∘ ⇑this.symm) fun _ : Fin 2 ↦ 0
         let b : Spectral.Input «K» := ⟨band, «u» Cyclic.Bridge.base, ν h (hu ▸ ha.smul_ne_zero hne :
             Function.bridgeLift («u» Cyclic.Bridge.base) ≠ 0) <|
-              by rw [h]; rfl, «F», (hu ▸ ν v by
+              by rw [h]
+                 rfl, «F», (hu ▸ ν v by
               simpa [Spectral.Flag.Fits, Spectral.Flag.slope, Spectral.Flag.cross_smul,
                   Spectral.Flag.pivot, mul_assoc, ← mul_sub, ha,
                   P mul_div_mul_left (v.embedding.injective.ne ha |>.trans_eq (map_zero _))] using
@@ -323,7 +325,9 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
       exact he v hv (by simpa using ha) <| by simpa using hb
     have hF : Real.Admissible q hq G Fin.shapeRow «w» z «F» ν v d v * v.bridgeLp - 2 * v.bridgeCorr
         «w» z := by
-      refine ⟨J, J, hc, by filter_upwards [hf] with v hv; tauto⟩
+      refine ⟨J, J, hc, by
+        filter_upwards [hf] with v hv
+        tauto⟩
       intro v
       rw [Spectral.Flag.Fits, ← map_ne_zero_iff _ v.embedding.injective]
       simpa [Spectral.Flag.FitsLocal, Spectral.Flag.slope, Spectral.Flag.pivot,
@@ -370,7 +374,9 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
     have hcle:= hC.le F V Cyclic.HasPrimeSum.two.fin.total_primes «K» mul 2 ν v
         mul_le_mul_of_nonneg_left (hh v).1 <| by norm_num
     rw [Cyclic.HasPrimeSum.two.eq] at hcle
-    have hG := Weighted.total_wsum' (f := ν v d v * v.bridgeLp) (by filter_upwards [hf]; grind)
+    have hG := Weighted.total_wsum' (f := ν v d v * v.bridgeLp) (by
+      filter_upwards [hf]
+      grind)
     refine receipt _ hG J
     linear_combination bound hF (by
       refine ⟨J, rfl, «w», z, hw, rfl, J⟩
@@ -406,8 +412,11 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
     let receipt _ h₁ ha := aux hw' hz' ha
     obtain ⟨_, h₂, hb⟩ := aux hw' (by
       rw [mul_pow,show w'^4 = 1 by rw [show L by decide,pow_mul,hw'];simp, one_mul, hz'] :
-        M w' z'^4 * Y = «X») ν v by rw [mul_pow, hw', neg_one_mul, map_neg]; exact hb v
+        M w' z'^4 * Y = «X») ν v by
+          rw [mul_pow, hw', neg_one_mul, map_neg]
+          exact hb v
     linarith [V V hg.total_primes «K» mul 2 le F h₁.add h₂ ν v by
-       rw [← add_mul, ← mul_assoc]; exact mul_le_mul_of_nonneg_right F hs v (by
+       rw [← add_mul, ← mul_assoc]
+       exact mul_le_mul_of_nonneg_right F hs v (by
         apply Real.log_pos
         exact_mod_cast v.resPrime.property.one_lt : OVal FinPlace.bridgeLp v)]

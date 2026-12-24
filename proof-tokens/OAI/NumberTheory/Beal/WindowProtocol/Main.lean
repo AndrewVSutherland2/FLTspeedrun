@@ -20,7 +20,8 @@ def _root_.RingHom.System.Zoom.coldLab v :=
       Q.tendsto_b_real Q.tendsto_t (by simp) ν j S.av_base F Q.t_pos j Res Q.cold
 def _root_.RingHom.System.Zoom.thermalLab {v κ} (hκ : OVal κ) (z : Q.Z v κ) := v.ofPrices κ F
   S.arena.emb.comp i S.hasQbar Q.U (ν j S.lab _) _ (κ / Q.b ·) Q.b_pos_real J w hκ.div_pos
-  Q.b_pos_real Q.tendsto_b_real (by simp only [Q.thermal_bt]; simp) F Q.thermal_bt κ ν j S.av_base w
+  Q.b_pos_real Q.tendsto_b_real (by simp only [Q.thermal_bt]
+                                    simp) F Q.thermal_bt κ ν j S.av_base w
   hκ.div_pos Q.b_pos_real j G Q.pr z j
 def _root_.FinPlace.ScaledModel.scale {v : FinPlace «K»} {κ} (L : v.ScaledModel κ) g hg := by
   apply v.ofPrices κ L.emb F L.u.toFilter.nonempty_of_neBot.elim J V L.lab hasQbar L.u (ν i
@@ -56,7 +57,7 @@ variable {«K» «X» «J» D} [NFld «K»] {A : Cone.Env «X»} {N} («P» : A.
 section
 open Classical
 variable [Finite «X»]
-variable (σ : «K» →+* ℂ)
+  (σ : «K» →+* ℂ)
 def _root_.Cone.Env.Mux.rad i (j : Fin u N) :=
   Real.log w j.prob P.base i/2 - V P.win i rms - Real.log ‖σ V P.win i d‖
 def _root_.Cone.Env.Mux.radius i (t : P.Term i) :=
@@ -144,7 +145,7 @@ end
 variable {«K» «X» «J» D} [NFld «K»] [Finite «X»] [Nonempty «X»] [Fintype «J»] [Fintype D] {A :
   Cone.Env «X»} {N} («P» : A.Mux «K» «J» D N) {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
 variable {v : FinPlace «K»} {κ} (h δ β live)
-variable (e)
+  (e)
 variable {e : «K» →+* «F»} {«S» : e.System} («Z» : «S».Zoom)
 def _root_.Cone.Env.Mux.frozen «T» :=
   «Z».powerPriceFrozen (P.rig e h «T» live ·) <| P.score h «T» δ β
@@ -166,7 +167,7 @@ lemma _root_.Cone.Env.Mux.eventually_payable: FinPlace «K» → S.Valid → tai
       mul_div_mul_left ht
   have auxLemma («P» : (Z.I → D → FnR ℕ) → Z.U.Asymptotic) f (g : D → Z.U.Asymptotic)
     (h : ∀ s a b, (Q j a j s = 0) → (Q j b j s = f j s) →
-    (Q j Q t t ≠ s → b j t = a j t) → «P» a ≤ «P» b + g s) : «P» 0 - «P» f ≤ S s g s
+    (R j t t ≠ s → b j t = a j t) → «P» a ≤ «P» b + g s) : «P» 0 - «P» f ≤ S s g s
   classical
   suffices ∀ «T» : Finset D, «P» 0 ≤ «P» ((«T» : Set D).indicator <| f ·) + ∑ s ∈ «T», g s by
     rw [sub_le_iff_le_add']

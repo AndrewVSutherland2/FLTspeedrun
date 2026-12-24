@@ -1,4 +1,5 @@
 import OAI.NumberTheory.Beal.Jets.WittScale
+open scoped BoundedQuantifier
 noncomputable section
 section
 open NumberField
@@ -68,9 +69,9 @@ theorem _root_.Real.Radial.smul_iff {a : 𝓞 «K»} (ha : a ≠ 0) : L f (a •
       FinPlace.ScaledModel.view_pull_scale hf F L.val_glob ha le
 end
 variable {ι}
-theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → W.Val _} {f : ι → FnR ℝ} : (J Local
-    i s L F f i <| x i) → (Q j Q ω y j ω = ∑ i ∈ s, a i * x i j ω) → (J Local i s Real.Radial 0 <| f
-    i) → Real.Radial 0 g → (J Local i s a i ≠ 0 → J OVal r OVal g r → g r ≤ f i r + κ * -Real.log w
+theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → W.Val _} {f : ι → FnR ℝ} : (K
+    i s L F f i <| x i) → (R j ω y j ω = ∑ i ∈ s, a i * x i j ω) → (K i s Real.Radial 0 <| f
+    i) → Real.Radial 0 g → (K i s a i ≠ 0 → J OVal r OVal g r → g r ≤ f i r + κ * -Real.log w
     v.abv a i / r) → L g y := by
   intro hx hy hf hg h
   let mk ⟨b, hb⟩ hb' := IsLocalization.exist_integer_multiples w nonZeroDivisors 𝓞 «K» s a
@@ -130,10 +131,10 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → W.Val _
     linear_combination h i hi this r hr pos
   exact add_nonneg F hh.le hr <| by positivity
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.of_cover {s : Finset ι} {f : ι → FnR ℝ} : (J
-    Local i s L F f i x) → (J Local i s Real.Radial 0 <| f i) → Real.Radial 0 g → (J OVal r ∃ i ∈ s,
+    Local i s L F f i x) → (K i s Real.Radial 0 <| f i) → Real.Radial 0 g → (J OVal r ∃ i ∈ s,
     g r ≤ f i r) → L g x := by
   intro hx hf hg h
-  suffices E f' Real.Radial 0 f' ∧ L f' x ∧ J Local i s Q r f i r ≤ f' r by
+  suffices E f' Real.Radial 0 f' ∧ L f' x ∧ K i s Q r f i r ≤ f' r by
     let mk f' receipt hf' hx' h' := this
     grind [hx'.mono]
   have : s.Nonempty
@@ -184,7 +185,7 @@ structure _root_.FinPlace.ScaledModel.TaperPack (L : v.ScaledModel κ) (a : Angl
       t ≤ H → Z l → Z r → t ≤ C 1 a.η/2 * B l r ∧ «u» ≤ C 1 a.η/2 * Min.min l r ∨ T v.resPrime.val F
       𝓞 «K» ∣ c ∧ «u» ≤ C 1 a.η/2 * B l r → W.Has G (jet τ t «u»).focus a.all 0 μ i «w» N.modO <| c
       * (x i «w» * y i «w»)
-  joint {s} hne (t «u» : Gal(«K»/ℚ) → ℝ) {d} : (J Local τ s Z «u» τ ∧ «u» τ ≤ t τ ∧ t τ ≤ H) → Z d →
+  joint {s} hne (t «u» : Gal(«K»/ℚ) → ℝ) {d} : (K τ s Z «u» τ ∧ «u» τ ≤ t τ ∧ t τ ≤ H) → Z d →
       (s.sup' hne ν τ jet τ F t τ <| «u» τ).defect d.coneUp.probeTap = L.U.asymptoticConst (a.ω *
       D.len * ∑ τ ∈ s, (Max.max C F t τ d 0 + Max.max C F «u» τ d 0))
 abbrev _root_.FinPlace.sweepTile (v : FinPlace «K») := Nat.ModO «K» <| v.resPrime.val ^ 2
@@ -200,7 +201,7 @@ structure _root_.FinPlace.ScaledModel.SweepPack (L : v.ScaledModel κ) (c : Beal
   defect s {t «u»} : s.band ≤ «P» → Z «u» → «u» ≤ t → t ≤ H →
     X jet s t defect G jet s «u» = L.U.asymptoticConst M M M c.J.mass 2 s.band.len C t «u»
   joint {s : Finset _} {h} (y : v.sweepTile → _) (lift : Q x Nat.modO _ F y x = x) :
-    (J Local i s i.band ≤ «P») → (s : Set <| Slot «K»).Pairwise (μ i j i.σ = j.σ →
+    (K i s i.band ≤ «P») → (s : Set <| Slot «K»).Pairwise (μ i j i.σ = j.σ →
       Disjoint T i.band F Set ℝ j.band) → Z h → h ≤ H →
     let tap : Ultrafilter.Series.Read L.series k Cone.Sector.atom c.J _ := h.coneUp.readTap k id
     (tap ⊔ s.sup ν i X jet i H read μ _ x N.modO F y x).cost =
@@ -276,7 +277,7 @@ local notation "L" => L.Feeds «W» c s t
 @[simp] theorem _root_.FinPlace.ScaledModel.Feeds.zero : L 0 := .exact
     Ultrafilter.Series.World.hasTapMod_zero
 variable {α} {z : α → W.Val F 𝓞 «K»} {d}
-theorem _root_.FinPlace.ScaledModel.Feeds.pointwise_sum (h : J Local i d L <| z i) :
+theorem _root_.FinPlace.ScaledModel.Feeds.pointwise_sum (h : K i d L <| z i) :
     L μ j «w» ∑ i ∈ d, z i j «w» := by
   suffices L (∑ i ∈ d, z i) by simpa [← Finset.sum_apply]
   classical
@@ -287,7 +288,7 @@ theorem _root_.FinPlace.ScaledModel.Feeds.pointwise_sum (h : J Local i d L <| z 
 end
 open Matrix
 theorem _root_.Nat.Packet.feeds_out {q A} («P» : Nat.Packet ..) (x : W.Val _) (a : A) {h} (le : 4*t
-    ≤ h) (hx : Q b Q «k» L.RealizesProfile «W» w Cone.Sector.cutFull P.angle.side b G V P.angle.leaf
+    ≤ h) (hx : R b «k» L.RealizesProfile «W» w Cone.Sector.cutFull P.angle.side b G V P.angle.leaf
     s.band up 0 h μ i «w» s.σ⁻¹ • P.sig a b «k» G x i «w») («k» : Fin q) : L.Feeds «W» P.angle.cut s
     t μ i «w» P.out a «k» <| x i «w» := by
   let y b i «w» := P.leaf a K sig x i «w» a b

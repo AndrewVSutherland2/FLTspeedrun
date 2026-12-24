@@ -176,7 +176,8 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                 rw [Finset.pairing, Finset.stateMinor, dite_eq_left h, Finset.pairingSign, pow_add,
                     mul_assoc, ← (by
                     conv_rhs => rw [← I.map_orderEmbOfFin_univ rfl]
-                    rw [Finset.sum_map]; rfl : S i I.orderEmbOfFin rfl i = ∑ i ∈ I, i),
+                    rw [Finset.sum_map]
+                    rfl : S i I.orderEmbOfFin rfl i = ∑ i ∈ I, i),
                   ← Finset.prod_pow_eq_pow_sum, ← Matrix.det_mul_column]
                 rfl
                 intro i j a b hi hij _ s
@@ -240,7 +241,9 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                   unfold Nat.kernelNumerator
                   rw [add_comm .., ← Nat.choose_symm_add ..]
                   rw [pow_succ,pow_add]
-                  grind [show (-1:ℤ)^i * (-1)^i = 1 by rw [← mul_pow];simp]
+                  grind [show (-1:ℤ)^i * (-1)^i = 1 by
+                    rw [← mul_pow]
+                    simp]
                   have auxLemma r i j : Nat.negativeChoose r i * r.choose j =
                     i.kernelNumerator j * Int.forwardKernel u B i j C r j
                   by_cases h : j ≤ r
@@ -384,7 +387,8 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                   simp [mul_sub, h₁, h₂, (by
                       have h s : Int.forwardKernel 0 s = if s = 0 then 1 else 0
                       cases s <;> simp [Int.forwardKernel, PowerSeries.invOneSubPow_zero]
-                      funext ; simp [Int.reverseKernel, h] : Int.forwardKernel 0 =
+                      funext
+                      simp [Int.reverseKernel, h] : Int.forwardKernel 0 =
                           Int.reverseKernel 0)]
                   filter_upwards [auxLemma' _ hc (C 1 L^n * a.mixedNormal p.residual b) s] with
                   rw [← Finsupp.sub_apply, ← AddMonoidAlgebra.coeff_sub]

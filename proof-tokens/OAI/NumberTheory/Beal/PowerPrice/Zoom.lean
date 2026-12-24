@@ -3,7 +3,7 @@ import OAI.M93
 noncomputable section
 section
 variable {A «X» «S» «B»} [Field A] [Field «B»] {ι : «S» → Type} («R» : ι.Rig A «X»)
-variable [Fintype.Each ι]
+  [Fintype.Each ι]
 lemma _root_.Function.Rig.av_signal_lt («p» : Cone.PriceAt «B») (e : A →+* «B») z s
     {c} (hc : OVal c) (hz : Q i p.av G z s i < c) x : p.av (R.signal e z s x) < c := by
   apply Finset.sum_induction _ (p.av · < c) cap μ h «k» p.ultra .. R h.max_lt «k»
@@ -20,7 +20,7 @@ def _root_.Function.Rig.body := p.lab.bodyView R.tap + S s (R.leg «p» e z s <|
     Real.coneUp R.top s
 def _root_.Function.Rig.charge := R.body «p» e z f |>.cost R.env
 def _root_.Function.Rig.cost := R.charge «p» e z 0
-lemma _root_.Function.Rig.cost_eq_power (h : Q s Q x p.av (R.signal e z s x) ≤ 1) : R.cost «p» e z =
+lemma _root_.Function.Rig.cost_eq_power (h : R s x p.av (R.signal e z s x) ≤ 1) : R.cost «p» e z =
     (p.lab.bodyView R.tap + S s V p.lab.legPower W R.signal e z s atSite w Real.coneUp R.top s).cost
     R.env := by
   simp [Function.Rig.cost, Function.Rig.charge, Function.Rig.body, Function.Rig.leg,
@@ -129,7 +129,8 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
   field_simp
   ring
   rw [show α.powerPriceRate = 1/2 + α.lossRate
-      by unfold Real.powerPriceRate Real.lossRate; ring]
+      by unfold Real.powerPriceRate Real.lossRate
+         ring]
   simp_rw [mul_add, ← div_eq_mul_one_div,Finset.sum_add_distrib]
   apply auxLemma
   intro q hq
@@ -199,7 +200,8 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
         split
         simp_all
         split
-        rw [norm_neg]; tauto
+        rw [norm_neg]
+        tauto
         tauto : ‖_‖ = Real.exp (-b * Real.pen (m s * Real.exp (-2*α)) b V «k» s val))]
       · generalize hr : m s * Real.exp (-2*α) = r
         generalize hz : ‖T _ ℂ‖ = z

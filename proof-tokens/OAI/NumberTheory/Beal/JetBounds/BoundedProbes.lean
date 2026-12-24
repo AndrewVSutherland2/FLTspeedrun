@@ -5,7 +5,7 @@ variable {ι «u»} {«L» : Ultrafilter.Series «u»} {I} {«X» Y : ι → Typ
     [AddCommGroup.Each «X»] [Finite.Each Y] [AddCommGroup.Each Y] {a} {«P» : Cone.Sector.Probe L I
     «X»} (f : Q i «X» i →+ Y i)
 theorem _root_.LE.le.pull_push_of_kernel : (Q i Function.Surjective <| f i) → a.probeTap ≤ «P» →
-    (∀ («W» : L.World) x, W.Has (a.probeTap : Cone.Sector.Probe L I «X») x → (Q i Q «w» f i G x i
+    (∀ («W» : L.World) x, W.Has (a.probeTap : Cone.Sector.Probe L I «X») x → (R i «w» f i G x i
     «w» = 0) → W.Has «P» x) → V P.push f pull a f = «P» := by
   intro hf hp hk
   refine le_antisymm F V hp.pull_le_iff_le_push hf mpr le_rfl names «W» x hx J
@@ -300,7 +300,8 @@ theorem _root_.Ultrafilter.Series.BProbe.len_up t : (t.coneUp.probeTap : Cone.Se
 def _root_.Real.bProbeTap : ℝ → L.BProbe I A := by
   intro t
   use Plane.probeTap p Real.coneUp Max.max t 0, Cone.Sector.Probe.tap_mono <| by simp
-  rw [Ultrafilter.Series.BProbe.len_up, Ultrafilter.Series.BProbe.scale_apply]; grind
+  rw [Ultrafilter.Series.BProbe.len_up, Ultrafilter.Series.BProbe.scale_apply]
+  grind
 theorem _root_.LE.le.raw_tap : names → (Real.bProbeTap t : Ultrafilter.Series.BProbe «L» I A).raw =
     t.coneUp.probeTap := ν h congrArg J W Plane.probeTap Real.coneUp h.max_eq_left
 theorem _root_.LE.le.le_tap {«P» : L.BProbe I A} : names → («P» ≤ t.bProbeTap ↔ P.Ceil t) :=

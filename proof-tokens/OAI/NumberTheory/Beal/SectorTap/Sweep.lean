@@ -1,5 +1,6 @@
 import OAI.NumberTheory.Beal.SectorTap.Tile
 import OAI.NumberTheory.Beal.ScaledModel.ProfileClosure
+open scoped BoundedQuantifier
 noncomputable section
 section
 open NumberField
@@ -59,7 +60,8 @@ theorem _root_.Cone.Env.Typed.mask_ub_any d ε : OVal ε → E s s.Finite ∧
   have ht : W.Typed c.J _ := ht.map k g
   have : W.At 0 _ := hf.map k g
   simpa using h.add <| this.hasTapMod_of_at F ht.mono c.le F (c.le.at_of_mask F ht.map _ w V
-      hm.sub F h.send_exact φ congr .of_forall k by ext; simp).of_factors (hi.mono k names hi
+      hm.sub F h.send_exact φ congr .of_forall k by ext
+                                                    simp).of_factors (hi.mono k names hi
       «w» v hi Res Set.mem_range_self Res Set.mem_range_self) <| by simp
 section
 omit hf
@@ -116,10 +118,10 @@ structure _root_.Matrix.Residual {«K» : Type} [NFld «K»] {A : Type} [Fintype
     («B» : Matrix A A <| 𝓞 «K») (h «w» : A → ℝ) (len : («K» →+* ℂ) → A → ℝ) where
   rank : A → ℕ
   lo : («K» →+* ℂ) → Matrix A A ℂ
-  diag : Q σ Q a lo σ a a = 1
+  diag : R σ a lo σ a a = 1
   tri : ∀ σ a b, lo σ a b ≠ 0 → a = b ∨ rank b < rank a ∧ h a ≤ h b
-  nonneg : Q σ Q a Z len σ a
-  norm_sq : Q σ Q a S b ‖(lo σ * B.map (σ ·)) a b‖ ^ 2 * Real.exp M 2 F «w» b ≤ Real.exp M 2 G len
+  nonneg : R σ a Z len σ a
+  norm_sq : R σ a S b ‖(lo σ * B.map (σ ·)) a b‖ ^ 2 * Real.exp M 2 F «w» b ≤ Real.exp M 2 G len
       σ a
 def _root_.Real.SweepEntropy «K» [NFld «K»] d := ∀ {ι} {«u» : Ultrafilter ι} [Fact ¬
   CountableInterFilter u.toFilter] L {A} [Fintype A] {«B» h «w» len}, Matrix.Residual «B» h «w» len
@@ -170,7 +172,8 @@ theorem _root_.Ultrafilter.Series.tap_floor_bound {ι «u»} L
         convert hs.int_rec hs using 1
         funext n
         rw [show -Real.sectorTapCharge .. = n.bin * -«E» + (-«E» + -s - Real.log 2)
-            by unfold Real.sectorTapCharge ; ring,
+            by unfold Real.sectorTapCharge
+               ring,
           Real.exp_add, Real.exp_nat_mul, Real.exp_sub, two_pos.exp_log, Real.exp_add]
         cases n <;> rfl).trans
       rw [← mul_add, add_halves, inv_mul_le_iff₀ <| sub_pos.mpr this, mul_one,
@@ -188,7 +191,7 @@ theorem _root_.Ultrafilter.Series.tap_floor_bound {ι «u»} L
   linarith
 variable {«X» A : Type}
 theorem _root_.Matrix.Residual.flip_sum [Fintype «X»] (f : «X» → A → ℂ) (hf : Q a ∃ e : «X» ≃ «X»,
-    (Q x f F e x a = -f x a) ∧ Q x Q b b ≠ a → f F e x b = f x b) s : 𝔼 x, ‖∑ a ∈ s, f x a‖^2 = ∑ a
+    (Q x f F e x a = -f x a) ∧ R x b b ≠ a → f F e x b = f x b) s : 𝔼 x, ‖∑ a ∈ s, f x a‖^2 = ∑ a
     ∈ s, 𝔼 x, ‖f x a‖^2 := by
   simp_rw [← real_inner_self_eq_norm_sq, sum_inner, inner_sum, Finset.expect_sum_comm]
   refine rfl.sum_congr μ a ha ha.sum_eq_single_of_mem a names b _ hba J
@@ -229,7 +232,7 @@ theorem _root_.Function.Aff.sub : f.Aff → g.Aff → Function.Aff ν b f b - g 
 theorem _root_.Function.Aff.div_const (hf : f.Aff) c : Function.Aff (f · / c) := by
   simpa [div_eq_inv_mul] using hf.const_mul _
 theorem _root_.Function.Aff.sum {ι} s {f : WindowPrice.TestPrice «K» → ι → ℝ}
-    (hf : J Local i s Function.Aff (f · i)) : Function.Aff (∑ i ∈ s, f · i) := by
+    (hf : K i s Function.Aff (f · i)) : Function.Aff (∑ i ∈ s, f · i) := by
   classical
   induction s using Finset.induction_on
   tauto
@@ -248,7 +251,7 @@ end
 variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ} (L : v.ScaledModel κ)
 section
 variable {«X»} {A : Cone.Env «X»}
-variable («w» : A.Win «K»)
+  («w» : A.Win «K»)
 def _root_.Cone.Env.Win.slope (v : FinPlace «K») κ := κ * - Real.log F v.abv w.d
 @[simp] theorem _root_.Cone.Env.Win.slope_zero : w.slope v 0 = 0 := by simp [Cone.Env.Win.slope]
 @[simp] theorem _root_.Eq.slope_one {«w» : A.Win «K»} : w.d = 1 → w.slope v κ = 0 := by
@@ -294,7 +297,7 @@ theorem _root_.Cone.Env.Win.sees_read {«w» : A.Win «K»} {D h s} : W.Sees (w.
 section
 variable (L) [L.WindowLaws] («w» : A.Win «K») {D «E» : Band} {h s h' s' : ℝ}
 local notation "L" => w.read «L» D
-theorem _root_.Cone.Env.Win.read_mono_top (ht : J Local r D h + s / r ≤ h' + s' / r) : L h s ≤ L h'
+theorem _root_.Cone.Env.Win.read_mono_top (ht : K r D h + s / r ≤ h' + s' / r) : L h s ≤ L h'
     s' := by
   refine w.glob_typed.read_mono W L.view_mono (D.window_lid ..).toRadial (D.window_lid
       ..).toRadial μ r hr J
@@ -302,7 +305,7 @@ theorem _root_.Cone.Env.Win.read_mono_top (ht : J Local r D h + s / r ≤ h' + s
   simp [P D.lid_of_mem _ hd]
   grind
   simp [P D.lid_of_notMem _ hd]
-theorem _root_.Cone.Env.Win.read_le_tap_top {d} (ht : J Local r D h + s/r ≤ d) : L h s ≤
+theorem _root_.Cone.Env.Win.read_le_tap_top {d} (ht : K r D h + s/r ≤ d) : L h s ≤
     d.coneUp.readTap k w.x := (by
     intro «W» x h
     obtain ⟨ha, he⟩ := w.typed.sees_tapMod.mp h
@@ -313,7 +316,7 @@ theorem _root_.Cone.Env.Win.read_le_tap_top {d} (ht : J Local r D h + s/r ≤ d)
         ≤ Beal.Cut.tapMod ..) R w.typed.tapMod_le_tap
 @[simp] theorem _root_.Cone.Env.Win.read_zero : L 0 0 = ⊥ :=
     by simpa using w.read_le_tap_top «L» (D := D) (s := 0) (h := 0) (d := 0) 
-theorem _root_.Cone.Env.Win.read_ub_excess {a b} (h₀ : J Local r D Z a + b/r) (ht : J Local r D h +
+theorem _root_.Cone.Env.Win.read_ub_excess {a b} (h₀ : K r D Z a + b/r) (ht : K r D h +
     s/r ≤ h' + s'/r + B a J C b r) : L h s |>.UB (w.read «L» D h' s') p L.U.asymptoticConst
     w.cut.J.mass * B M D.len a M b D.width := by
   apply w.glob_typed.probeRead_ub .. |>.weaken
@@ -336,7 +339,7 @@ theorem _root_.Cone.Env.Win.read_ub_excess {a b} (h₀ : J Local r D Z a + b/r) 
   simp [f, g, D.lid_of_notMem , hr]
   simp [D.measurableSet.integral_indicator,  ha.integral_add hb,
     D.logHaar_real, MeasureTheory.integral_const_mul, D.integral_inv]
-theorem _root_.Cone.Env.Win.read_ub_top {a} : Z a → (J Local r D h + s / r ≤ h' + s' / r + a) →
+theorem _root_.Cone.Env.Win.read_ub_top {a} : Z a → (K r D h + s / r ≤ h' + s' / r + a) →
     (w.read «L» D h s).UB (w.read
     «L» D h' s') F L.U.asymptoticConst (w.cut.J.mass * D.len * a) := by
   intros
@@ -348,7 +351,7 @@ theorem _root_.Cone.Env.Win.read_ub_bot: Z h → Z s → (w.read «L» D h s).UB
     w.cut.J.mass B M D.len h M s D.width := μ hh hs w.read_zero .. ▸ w.read_ub_excess «L» (μ _ hr
     hh.add_nonneg w hs.div_nonneg D.mem_pos hr) (by simp)
 theorem _root_.Cone.Env.Win.interp_read_top {t H «S»} (ht : t ∈ Set.Icc 0 1)
-    (hle : J Local r D H + «S»/r ≤ C 1 t * B h J C s r + t * B h' J C s' r) :
+    (hle : K r D H + «S»/r ≤ C 1 t * B h J C s r + t * B h' J C s' r) :
     Ultrafilter.Series.Read.Interp t (w.read «L» D h s) (w.read «L» D h' s') <| L H «S» := by
   refine L.interp_view (D.window_lid ..).toRadial (D.window_lid ..).toRadial
     (D.window_lid ..).toRadial ht J w.glob_typed
@@ -357,13 +360,14 @@ theorem _root_.Cone.Env.Win.interp_read_top {t H «S»} (ht : t ∈ Set.Icc 0 1)
   simp only [P D.lid_of_mem _ hr]
   have := ht.2
   apply max_le _ <| hle r hr |>.trans ..
-  have := ht.1; positivity
+  have := ht.1
+  positivity
   have := ht.1
   gcongr <;> exact le_max_right ..
   simp [P D.lid_of_notMem _ hr]
 end
 variable (L)
-variable (t : A.Tap «K»)
+  (t : A.Tap «K»)
 theorem _root_.Cone.Env.Tap.read_bot {h} : h ≤ 0 → t.read L h = ⊥ := by
   intro hd
   refine le_bot_iff.mp names «W» x hx hx.assigns.sees_tapMod_of t.typed G hd.hasTapMod_of_nonpos F

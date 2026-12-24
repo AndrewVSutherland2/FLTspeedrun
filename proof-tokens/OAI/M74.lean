@@ -26,7 +26,8 @@ def _root_.Fin.jointContract : «Q».Fin → Matrix F «Q».Level b G Nat.Level 
 lemma _root_.LE.le.nonempty_Level : b ≤ «Q» → Nonempty G Nat.Level «Q» b := by
   intro h
   apply Fintype.card_pos_iff.mp
-  rw [Function.Price.Joint.card_level]; exact Nat.choose_pos h
+  rw [Function.Price.Joint.card_level]
+  exact Nat.choose_pos h
 end
 section
 variable {A Y «R» «K» : Type} [Field «K»] [Fintype A]
@@ -43,12 +44,12 @@ section
 variable {«S» «M» : Type} {d : «S» → «S» → ℝ} {a b x t}
 def _root_.Real.jointBetween (d : «S» → FnR «S») a b x t := d a x = t * d a b ∧ d x b = C 1 t * d a
     b
-def _root_.Real.Pull d i a b c (f g : FnR <| «M» → «S») := Q z Q t t ∈ Set.Icc 0 1 → t.jointBetween
+def _root_.Real.Pull d i a b c (f g : FnR <| «M» → «S») := R z t t ∈ Set.Icc 0 1 → t.jointBetween
   d a b F z i → g z ≤ f z ∧ g z ≤ f W Function.update z i b + C 1 t * c
 def _root_.Function.Splits d («F» : FnP p FnR «M» → «S») := ∀ ⦃f⦄, «F» f → ∀ i a b z c ⦃ε⦄, OVal
   ε → E g «F» g ∧ f z ≤ g z + ε ∧ (c.Pull d i a b f g ∨ Real.Pull d i b a J M c f g)
 variable {«F» f g i} {z : «M» → «S»}
-  (splitter : d.Splits «F») (dself : Q x d x x = 0) (dsymm : Q x Q y d x y = d y x)
+  (splitter : d.Splits «F») (dself : Q x d x x = 0) (dsymm : R x y d x y = d y x)
 section
 variable {c} (h : Real.Pull d i a b c f g)
 include h

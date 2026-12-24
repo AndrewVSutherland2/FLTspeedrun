@@ -8,7 +8,7 @@ section
 variable {«X» Y : ι → Type} [AddCommGroup.Each «X»] [Finite.Each «X»]
   [AddCommGroup.Each Y] [Finite.Each Y]
 theorem _root_.Ultrafilter.Series.BProbe.exists_descend {«P»} (hp : P.Ceil t) f (hf : Q i
-    Function.Surjective <| f i) (d : Q i «X» i →+ «X» i) : P.pull d = ⊥ → (Q i Q x f i x = 0 → E z d
+    Function.Surjective <| f i) (d : Q i «X» i →+ «X» i) : P.pull d = ⊥ → (R i x f i x = 0 → E z d
     i z = x) → ∃ «Q» : L.BProbe I Y, Q.pull f = «P» ∧ Q.Ceil t := by
   intro kill hk
   have hF := P.floor.tap_le_push hf
@@ -64,7 +64,7 @@ end
 open NumberField
 section
 variable {«p»}
-variable {κ D «B» t «u» H} {b : Nat.Primes.Budget «p»}
+  {κ D «B» t «u» H} {b : Nat.Primes.Budget «p»}
 def _root_.Real.need κ («B» : Band) H := κ⁻¹ * B.hi * H
 structure _root_.Nat.Primes.Budget.Chart (b : p.Budget) (κ : ℝ) («B» : Band) (H : ℝ) where
   pos : OVal κ
@@ -89,7 +89,8 @@ theorem _root_.Nat.Primes.Budget.Chart.full : C.rect «B» H |>.Simple := by
   exact C.short.mul_le_mul_of_nonneg_left F inv_pos.mpr C.pos
 theorem _root_.Nat.Primes.Budget.Chart.mono {D'} : D ≤ D' → Z t → t ≤ «u» → C.rect
     D t ≤ C.rect D' «u» := names h ht hle let .intro ho hc := ht.le_rect.mp eK le_refl
-  V LE.le.le_rect F ht.trans hle mpr mk (by have := C.rel_mono h; tauto) μ r hr hc r hr R hle
+  V LE.le.le_rect F ht.trans hle mpr mk (by have := C.rel_mono h
+                                            tauto) μ r hr hc r hr R hle
 theorem _root_.Nat.Primes.Budget.Chart.wants : Z t → X C.rect D t Wants κ D t := ν ht
     let .intro ho hc := ht.le_rect.mp eK le_refl
   mk hc J P hn ho F hn.mt C.mem.mp

@@ -174,7 +174,7 @@ def _root_.Cone.Env.Mux.Schedule.Run.channel : L → Bool → D → N.Fin → Fn
   names _R lower i S.port «T» i |>.channel W S.curve «T» i F P.core i lower
 theorem _root_.Cone.Env.Mux.Schedule.Run.sees_pages [Profiles] [Fintype D] lower :
     W.Sees F R.pages lower x ↔ W.Sees R.pageBase x ∧
-      Q i Q j W.Has (L.view V P.win i cut .id 0 <| R.channel lower i j) <| R.sOut «W» x i j := by
+      R i j W.Has (L.view V P.win i cut .id 0 <| R.channel lower i j) <| R.sOut «W» x i j := by
   have auxLemma hx i j : W.Has _ (R.sOut «W» x i j) ↔
     (W.shift <| -Real.coneUp G S.raiseBy «T» G P.page i j).Has
     (L.view V P.win i cut .id 0 <| S.depth «T» lower i j) _
@@ -245,7 +245,7 @@ end
 variable [Fintype «J»] [Fintype D] [Finite «X»] [Nonempty «X»]
 theorem _root_.Cone.Env.Mux.Schedule.Run.sees_transcript {«W» : L.series.World} {z} f : W.Sees F
     R.transcript f z ↔ W.Sees R.pageBase μ «k» «w» z «k» «w» |>.1 ∧ W.Sees R.noiseBase μ «k» «w» z
-    «k» «w» |>.2 ∧ Q i Q a W.Has (L.view G «P».runFocus i a .id 0 G f i a) <| R.sMix «W» (μ «k» «w»
+    «k» «w» |>.2 ∧ R i a W.Has (L.view G «P».runFocus i a .id 0 G f i a) <| R.sMix «W» (μ «k» «w»
     z «k» «w» |>.1) i + R.nMix «W» (μ «k» «w» z «k» «w» |>.2) i := by
   rw [Cone.Env.Mux.Schedule.Run.transcript, Ultrafilter.Series.World.sees_sup, ← and_assoc, ←
       Ultrafilter.Series.World.sees_prod]
@@ -321,7 +321,8 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.padded_lower : V R.pages Bool.true cost
   let c := S.curve «T» i a
   have H := hc.radial_pay j
   rw [(funext ν r by
-      unfold Cone.Env.Mux.Schedule.Run.winMode; grind [Nat.Curve.pay, Nat.Curve.comp,
+      unfold Cone.Env.Mux.Schedule.Run.winMode
+      grind [Nat.Curve.pay, Nat.Curve.comp,
           Nat.Curve.full_nonneg] : R.winMode _ = ν r Max.max
       G c.pay j r G c.comp j r),
       ← L.view_sup H <| hc.radial_comp j, Ultrafilter.Series.World.has_sup]
@@ -420,9 +421,11 @@ theorem _root_.WindowPrice.TapList.realizes : b.read L A |>.Realizes ν «k»
     Cone.PriceModel.tapListBody _ b := by
   induction b using WindowPrice.TapList.induct
   simpa using Ultrafilter.Series.Read.realizes_bot
-  simp [WindowPrice.TapList.body_ask]; exact Plane.realizes_tap ..
+  simp [WindowPrice.TapList.body_ask]
+  exact Plane.realizes_tap ..
   rename_i ih kh
-  simp; exact ih.sup kh
+  simp
+  exact ih.sup kh
 end
 variable {«K»} [NFld «K»] {«X»} {A : Cone.Env «X»} {«J» D N} {«P» : A.Mux «K» «J» D N} {v κ L} {«S»
   : «P».Schedule v κ} {«T»} («R» : S.Run «T» L)
@@ -444,14 +447,14 @@ end
 theorem _root_.Cone.Env.Mux.Schedule.Run.codes_zero {«k»} : L.Codes «k» 0 0 :=
     mk eK ZeroMemClass.zero_mem by simp
 variable [Fintype «J»] [Fintype D]
-variable (i)
+  (i)
 def _root_.Cone.Env.Mux.Schedule.Run.sensed m := R.hardware m |>.signal R.σ F R.z m i
 def _root_.Cone.Env.Mux.Schedule.Run.lifted «k» : R.Data «k» → L.B :=
   R.hardware «k».1 |>.signal R.σ (μ j t R.phase j t «k».1) i
 end
 section
 variable [Fintype «J»] [Fintype D] [Finite «X»] [Nonempty «X»] [Profiles]
-variable [Bose]
+  [Bose]
 open NumberField in
 theorem _root_.Cone.Env.Mux.Schedule.Run.cost_full : V R.transcript R.full cost =
     L.u.asymptoticOuter _ R.raw := by
@@ -603,7 +606,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.space_sub [Bose] : R.space R.winMode - 
   exact Local j V L F hf j sub F L F hg j
 end
 variable [Fintype «J»] [Fintype D] [Finite «X»] [Nonempty «X»]
-variable [Profiles]
+  [Profiles]
 theorem _root_.Cone.Env.Mux.Schedule.Run.cost_lower [Bose] :
     V R.pages Bool.true cost + R.noiseBase.cost + R.excess ≤ V R.transcript R.full cost := by
   have ear «u» {f} : Real.Radial 0 f → Real.Radial 0 G R.ear «u» f := Real.Radial.radial_listen F
@@ -693,7 +696,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.bracket_of_cost [Cone.Costs] : R.Bracke
       R.sig_typed i mpr mk hx.assigns J
   simp_all [Cone.Env.Mux.Schedule.Run.sig, W.has_const]
   rfl
-  have auxLemma {f g} (h: Q i Q j (L.view _ .id 0 <| f i j).defect
+  have auxLemma {f g} (h: R i j (L.view _ .id 0 <| f i j).defect
       (L.view V P.win i cut .id 0 <| g i j) ≤ L.U.asymptoticConst (S.slotErr «T» lower i j)) :
     S s X R.pageRead f s cost ≤ S s X R.pageRead g s cost + L.U.asymptoticConst G S.error «T» lower
   rw [Cone.Env.Mux.Schedule.error, map_sum, ← Finset.sum_add_distrib]
@@ -778,7 +781,8 @@ theorem _root_.Cone.Env.Mux.near_bid {«F»} [Field «F»] [CharZero «F»] [IsA
       refine zero _ k zero _ ν i zero _ ν j J
       simp_rw [Cone.Env.Mux.Schedule.slotErr, sent]
       simpa [Nat.Trajectory.target, (by
-        unfold Cone.Env.Mux.Schedule.γ Cone.Env.Mux.Schedule.η; ring : S.γ .. - S.η .. = S.δ i +
+        unfold Cone.Env.Mux.Schedule.γ Cone.Env.Mux.Schedule.η
+        ring : S.γ .. - S.η .. = S.δ i +
             (P.win i).slope ..), Cone.Env.Mux.Schedule.target, Cone.Env.Mux.Schedule.path,
             Cone.Env.Mux.band, Cone.Env.Mux.core]
           using

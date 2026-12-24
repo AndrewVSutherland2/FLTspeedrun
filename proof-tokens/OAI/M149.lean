@@ -1,4 +1,5 @@
 import OAI.M147
+open scoped BoundedQuantifier
 noncomputable section
 open NumberField
 -- From OAI/NumberTheory/Beal/NeutralSubstitution/Gap.lean:
@@ -15,8 +16,8 @@ def _root_.Ultrafilter.Series.World.RealizesRow («W» : L.series.World) c (D : 
 variable {y D t} {χ : NeutralSubstitution.Row «K»} [L.WindowLaws]
 lemma _root_.Ultrafilter.Series.World.RealizesRow.of_linearCombination {ι : Type} [Fintype ι] (x : ι
     → _) (a : ι → «K») (f : ι → FnR ℝ) (hf : Q i Function.Window 0 <| f i) (hx : Q i
-    L.RealizesProfile «W» c F f i <| x i) (hy : Q j Q ω S «k» χ «k» * y «k» j ω = S i a i * x i j ω)
-    (hle : Q i a i ≠ 0 → J Local r D t * r + κ * Real.log w v.abv a i ≤ f i r * r) : «W».RealizesRow
+    L.RealizesProfile «W» c F f i <| x i) (hy : R j ω S «k» χ «k» * y «k» j ω = S i a i * x i j ω)
+    (hle : Q i a i ≠ 0 → K r D t * r + κ * Real.log w v.abv a i ≤ f i r * r) : «W».RealizesRow
     c D t χ y := by
   let := χ.clearRow.d
   refine Finset.univ.linearCombination (this * a ·) (by tauto) J (Local i hf i |>.toRadial)
@@ -162,7 +163,7 @@ lemma _root_.Cone.Env.Signals.neutralSubstitutionGap «T» (ht : Q j
       ∀ {m} (a : Spectral.Input.Aux s FinPlace.bealFrob «S» d «p» m) «T»,
       P.C.cost («T» + Y.star a hd hk + t) ≤ P.C.cost («T» + Y.star a hd hk) + ε / Real.log p.val
   have : this F Y.taps 0
-  have add : Q x Q y this x → this y → this B x y
+  have add : R x y this x → this y → this B x y
   intro x y hx hy ε hε
   let mk «R» hx := hx _ hε.half_pos
   let mk R' hy := hy _ hε.half_pos
@@ -304,7 +305,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   suffices h : ConvexOn .. from continuousOn_univ.mp <| h.continuousOn isOpen_univ
   use convex_univ
   intro x _ y _ a t ha ht h
-  have sum {ι s} {x y z : ι → Cone.Env.Test «K» A} (h : J Local i s Cone.Env.Test.Mix a t F x i F y
+  have sum {ι s} {x y z : ι → Cone.Env.Test «K» A} (h : K i s Cone.Env.Test.Mix a t F x i F y
       i <| z i) : Cone.Env.Test.Mix a t (∑ i ∈ s, x i) (∑ i ∈ s, y i) <| ∑ i ∈ s, z i
   classical
   induction s using Finset.induction_on
@@ -413,7 +414,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   classical
   have balance {c c0 cdisc this} {«w» wf w0 : FinPlace «K» → ℝ} :
         C c0 c * F Real.log p.val ≤ ε → ∑ v ∈ «V», n v * C c F «w» v ≤ cdisc - c + this + ε →
-        (J Local v «S» «w» v ≤ wf v) → (J Local v H «w» v ≤ w0 v) → (∀ v ∉ «S»,
+        (K v «S» «w» v ≤ wf v) → (K v H «w» v ≤ w0 v) → (∀ v ∉ «S»,
         v ∉ H → «w» v ≤ r.scale v * c0 + C 1 F r.scale v * c) → ∑ v ∈ «S», n v *
         C c0 F wf v + (∑ v ∈ H, n v * C c0 F w0 v) ≤
         cdisc - c0 + this + ε * n.neutralSubstitutionCharge «S» H «C»
@@ -421,7 +422,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   have hδ := V le_div_iff₀ F zero_lt_one.trans_le hp1 mpr hgap
   have := hδ.trans F hε.le.div_le_self hp1
   let g v := n v * C c F «w» v
-  have inside A (f : FinPlace «K» → ℝ) (hf : J Local v A «w» v ≤ f v) :
+  have inside A (f : FinPlace «K» → ℝ) (hf : K v A «w» v ≤ f v) :
       ∑ v ∈ A, n v * C c0 F f v ≤ (∑ v ∈ A, g v) + (∑ v ∈ A, n v) * ε
   rw [Finset.sum_mul, ← Finset.sum_add_distrib]
   gcongr with v hv
@@ -430,7 +431,9 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   have : -∑ v ∈ this, g v ≤ «C» * ε
   refine le_trans J <| (mul_le_mul_of_nonneg_right (r.cost this R hm.mul_le_mul_of_nonneg_right
       hc.le) (show Z J C ε F Real.log p.val
-      by positivity)).trans p le_of_eq by unfold «C»; field_simp
+      by positivity)).trans p le_of_eq by
+        unfold «C»
+        field_simp
   rw [← Finset.sum_neg_distrib, Finset.sum_mul]
   gcongr with v hv
   have := hout v (by grind) <| by grind

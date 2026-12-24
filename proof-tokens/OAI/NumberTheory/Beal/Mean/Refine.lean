@@ -1,4 +1,5 @@
 import FLT.Terms
+open scoped BoundedQuantifier
 open Topology
 -- Revised for ShortFLT9, adapted from OpenAI.
 structure _root_.Mean «X» where
@@ -70,7 +71,7 @@ lemma _root_.Mean.sum : m (∑ i ∈ s, f i ·) = ∑ i ∈ s, m F f i := by
   congr
   ext
   simp
-lemma _root_.Finset.bddSum (hf : J Local i s Function.Bdd <| f i) : Function.Bdd (∑ i ∈ s, f
+lemma _root_.Finset.bddSum (hf : K i s Function.Bdd <| f i) : Function.Bdd (∑ i ∈ s, f
     i ·) := by
   classical
   induction s using Finset.induction_on
@@ -80,9 +81,9 @@ lemma _root_.Finset.bddSum (hf : J Local i s Function.Bdd <| f i) : Function.Bdd
   exact (hf i <| by simp).add <| ih μ j hj by
     grind
 -- Revised for ShortFLT9, adapted from OpenAI.
-theorem _root_.Set.meanSolve («S»: Set _): 0 ∈ «S» → (J Local f «S» J Local g «S» ∃ h ∈ «S»,Q x h x
-    ≤ f x + g x) → (J Local f «S» ∀ ε: ℝ,OVal ε → E x Z f x + ε) → (J Local f «S» f.Bdd) → ∃ m: Mean
-    «X»,J Local f «S» Z m f := by
+theorem _root_.Set.meanSolve («S»: Set _): 0 ∈ «S» → (K f «S» J Local g «S» ∃ h ∈ «S»,Q x h x
+    ≤ f x + g x) → (K f «S» ∀ ε: ℝ,OVal ε → E x Z f x + ε) → (K f «S» f.Bdd) → ∃ m: Mean
+    «X»,K f «S» Z m f := by
   intro hz ha hw hb
   let mk x _ := hw _ hz _ one_pos
   let : Submodule ℝ <| L := mk ⟨mk {f | f.Bdd} Function.Bdd.add, Real.bddConst _⟩ names c _ h
@@ -109,8 +110,12 @@ theorem _root_.Set.meanSolve («S»: Set _): 0 ∈ «S» → (J Local f «S» J 
   let receipt «L» hL hC := riesz_extension «C» ⟨{
         carrier := {g | Q y g.val y = g.val x}
         zero_mem' := k rfl
-        add_mem' := by simp; grind only
-        smul_mem' := by simp; grind only
+        add_mem' := by
+          simp
+          grind only
+        smul_mem' := by
+          simp
+          grind only
       },
     mk ⟨ν g g.val.val x, k k rfl⟩ k k rfl⟩ (by
     rintro ⟨g,hg⟩ ⟨d,hd⟩
@@ -168,7 +173,7 @@ theorem _root_.Mean.exists_regular (m : Mean «X») :
     use b.add b', g + g', ν t c t K add c' t, k k μ le x add_le_add G a le x <| a' le
       x, ν x l x K add l' x
     simp
-    grind : J Local f this J Local g this f + g ∈ this) _ h _ h') by simp) (by
+    grind : K f this J Local g this f + g ∈ this) _ h _ h') by simp) (by
     rintro f ⟨-,g,c,a,l,h⟩ ε hε
     let A t := {x | -ε ≤ g t x}
     have cl t : IsClosed <| A t := isClosed_le continuous_const <| c t
@@ -204,7 +209,7 @@ theorem _root_.Mean.exists_regular (m : Mean «X») :
 abbrev _root_.Ultrafilter.meanSpace {I : Type} (U : Ultrafilter I) {«X» : I → Type} («B» : Q i «X»
     i → ℝ) := {x : Q i «X» i // E c tail i U «B» i F x i ≤ c}
 variable {«J» «P» : Type} {Y : «P» → «J» → Type}
-structure _root_.Filter.Refinement «F» (m : Q «p» Q j Mean _) where
+structure _root_.Filter.Refinement «F» (m : R «p» j Mean _) where
   I : Type
   U : Ultrafilter I
   index : I → «J»
@@ -213,11 +218,11 @@ structure _root_.Filter.Refinement «F» (m : Q «p» Q j Mean _) where
   pr : ∀ {«p»}, «Z» «p» → Q i Y «p» <| index i
   mean : Q «p» Mean _
   calm {«p»} z (f : Q j Y «p» j → ℝ)
-      (hb : Q j Function.Bdd <| f j) (hn : Q j Q y Z f j y) (h : «F».Tendsto (ν j m «p» j <|
+      (hb : Q j Function.Bdd <| f j) (hn : R j y Z f j y) (h : «F».Tendsto (ν j m «p» j <|
           f j) F 𝓝 0)
         : Filter.Tendsto (f _ <| pr z ·) U <| 𝓝 0
   fatou {«p»} (f : Q i Y .. → ℝ)
-      (hb : Q i Function.Bdd <| f i) (hn : Q i Q y Z f i y) g : g.Bdd → (Q z Q ε OVal ε →
+      (hb : Q i Function.Bdd <| f i) (hn : R i y Z f i y) g : g.Bdd → (R z ε OVal ε →
           tail i U g z ≤ f i G pr z i + ε) → Q ε OVal ε → tail i U mean «p» g ≤ m «p» _ F f i + ε
 variable («F» : Filter «J»)
 theorem _root_.Mean.curry_neBot («G» : Filter «P») [F.NeBot] [G.NeBot] : F.curry «G» |>.NeBot := by
@@ -226,11 +231,11 @@ theorem _root_.Mean.curry_neBot («G» : Filter «P») [F.NeBot] [G.NeBot] : F.c
   let mk _ he := Filter.eventually_curry_iff.mp (by simp_all : tail _ F F.curry «G» False) |>.exists
   obtain ⟨⟩ := he.exists
   assumption
-theorem _root_.Filter.exists_refinement (m : Q «p» Q j Mean <| Y «p» j) [F.NeBot] :
+theorem _root_.Filter.exists_refinement (m : R «p» j Mean <| Y «p» j) [F.NeBot] :
     Nonempty F «F».Refinement m := by
   classical
   let «Q» «p» := {f : Q j Y .. → ℝ //
-    (Q j Function.Bdd <| f j) ∧ (Q j Q y Z f j y) ∧ «F».Tendsto (ν j m «p» j <| f j) F 𝓝 0}
+    (Q j Function.Bdd <| f j) ∧ (R j y Z f j y) ∧ «F».Tendsto (ν j m «p» j <| f j) F 𝓝 0}
   have qne «p» : Nonempty <| «Q» «p»
   use ν j 0, ν j Real.bddConst _
   simp
@@ -256,7 +261,7 @@ theorem _root_.Filter.exists_refinement (m : Q «p» Q j Mean <| Y «p» j) [F.N
       hs
   let Y₀ «p» := U.meanSpace F «B» «p»
   let R₀ «p» : Set <| Y₀ «p» → ℝ :=
-      {h | h.Bdd ∧ ∃ (f : Q i Y «p» i.2 → ℝ) (c : ℝ), (Q i Function.Bdd F f i) ∧ (Q i Q x Z f i x) ∧
+      {h | h.Bdd ∧ ∃ (f : Q i Y «p» i.2 → ℝ) (c : ℝ), (Q i Function.Bdd F f i) ∧ (R i x Z f i x) ∧
         (tail i U m «p» i.2 F f i ≤ c) ∧
         Q z tail i U c ≤ h z + f i F z.val i}
   have aux «p»  := by

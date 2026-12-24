@@ -85,8 +85,8 @@ theorem _root_.Set.meanSolve («S»: Set _): 0 ∈ «S» → (J Local f «S» J 
     «X»,J Local f «S» Z m f := by
   intro hz ha hw hb
   let mk x _ := hw _ hz _ one_pos
-  let : Submodule ℝ <| L := ⟨⟨⟨{f | f.Bdd}, Function.Bdd.add⟩, Real.bddConst _⟩, names c _ h
-      h.smul c⟩
+  let : Submodule ℝ <| L := mk ⟨mk {f | f.Bdd} Function.Bdd.add, Real.bddConst _⟩ names c _ h
+      h.smul c
   let «C» : PointedCone ℝ this := {
     carrier := {g | ∃ d : ℝ, ∀ t : ℝ, Z t → ∃ f ∈ «S», Q y f y ≤ t * g.val y + d}
     zero_mem' := mk 0 k k receipt 0 hz by simp
@@ -112,7 +112,7 @@ theorem _root_.Set.meanSolve («S»: Set _): 0 ∈ «S» → (J Local f «S» J 
         add_mem' := by simp; grind only
         smul_mem' := by simp; grind only
       },
-    ⟨⟨ν g g.val.val x, k k rfl⟩, k k rfl⟩⟩ (by
+    mk ⟨ν g g.val.val x, k k rfl⟩ k k rfl⟩ (by
     rintro ⟨g,hg⟩ ⟨d,hd⟩
     change Z g.val x
     by_contra! h
@@ -165,8 +165,8 @@ theorem _root_.Mean.exists_regular (m : Mean «X») :
   let mk n hn := this.meanSolve W single 0 continuous_const (by simp) (fun _ h _ h' => receipt _
       ((by
     intro f ⟨b, g, c, a, l, h⟩ f' receipt b' g' mk c' receipt a' l' h'
-    use b.add b', g + g', ν t c t |>.add <| c' t, k k μ le x add_le_add G a le x <| a' le
-      x, ν x l x |>.add <| l' x
+    use b.add b', g + g', ν t c t K add c' t, k k μ le x add_le_add G a le x <| a' le
+      x, ν x l x K add l' x
     simp
     grind : J Local f this J Local g this f + g ∈ this) _ h _ h') by simp) (by
     rintro f ⟨-,g,c,a,l,h⟩ ε hε
@@ -182,7 +182,7 @@ theorem _root_.Mean.exists_regular (m : Mean «X») :
     use x, neg_le_iff_add_nonneg.mp <| ge_of_tendsto' F l x <| Set.mem_iInter.mp hx) μ _ h h.1
   have ge f (c : Continuous f) := hn _ <| single _ (c.sub <| continuous_const (y := m f)) <| by simp
   simp_all
-  have eq f (c) := le_antisymm (by simpa using ge _ c.neg) G ge f c
+  have eq f c := le_antisymm (by simpa using ge _ c.neg) G ge f c
   refine receipt n J eq
   intro g c a f b l
   have bg t := V c t bdd_of_continuous
@@ -190,7 +190,7 @@ theorem _root_.Mean.exists_regular (m : Mean «X») :
   constructor
   intro _ h
   refine Filter.Eventually.of_forall ν t h.trans_le <| n.mono b F bg t ν x J
-  exact le_of_tendsto F l x <| V Filter.eventually_ge_atTop t mono <| by tauto
+  exact le_of_tendsto F l x <| Filter.eventually_ge_atTop t K mono by tauto
   · intro r hr
     let mk t ht : E t n F g t < r := by
       by_contra! h
@@ -237,7 +237,7 @@ theorem _root_.Filter.exists_refinement (m : Q «p» Q j Mean <| Y «p» j) [F.N
   have qdir «p» : IsDirectedOrder <| «Q» «p»
   constructor
   intro ⟨f, b, n, h⟩ mk g receipt c n' «k»
-  use ⟨_, ν j b j |>.add <| c j, μ j y add_nonneg Res n Res n',J⟩, μ j y le_add_of_nonneg_right Res
+  use ⟨_, ν j b j K add c j, μ j y add_nonneg Res n Res n',J⟩, μ j y le_add_of_nonneg_right Res
     n', μ j y le_add_of_nonneg_left Res n
   simpa using h.add «k»
   have : IsDirectedOrder Q «p» «Q» «p»
@@ -259,13 +259,13 @@ theorem _root_.Filter.exists_refinement (m : Q «p» Q j Mean <| Y «p» j) [F.N
       {h | h.Bdd ∧ ∃ (f : Q i Y «p» i.2 → ℝ) (c : ℝ), (Q i Function.Bdd F f i) ∧ (Q i Q x Z f i x) ∧
         (tail i U m «p» i.2 F f i ≤ c) ∧
         Q z tail i U c ≤ h z + f i F z.val i}
-  have aux «p» : ∃ «M» : Mean F Y₀ «p», J Local h F R₀ «p» Z «M» h := by
+  have aux «p»  := by
     apply V R₀ «p» meanSolve
-    refine ⟨Real.bddConst _, ν i 0, 0, ν i Real.bddConst _, μ i x le_rfl, J, J⟩
+    refine ⟨Real.bddConst _, ν i 0, 0, ν i Real.bddConst _,  J, J⟩
     simp
     simp
     intro h ⟨bh, f, c, b, n, l, r⟩ h' receipt bh' f' receipt c' b' receipt n' l' r'
-    refine receipt (h+h') (J) k le_rfl
+    refine receipt _ (J) k le_rfl
     refine ⟨bh.add bh', ν i f i + f' i, c+c', ν i V b i add F b' i,
       μ i x add_nonneg G n i x G n' i x, J, J⟩
     filter_upwards [l,l'] with i hi hi'
@@ -296,10 +296,10 @@ theorem _root_.Filter.exists_refinement (m : Q «p» Q j Mean <| Y «p» j) [F.N
   let mk a hmax := NoMaxOrder.exists_gt <| Max.max 0 <| c/ε
   let mk ha hac := max_lt_iff.mp hmax
   let g : «Q» «p»
-  use (a • f ·), ν j b j |>.smul a, (by simp_all)
+  use (a • f ·), ν j b j |>.smul a, by simp_all
   simpa using h.const_mul a
   let q := Function.update F Classical.arbitrary _ «p» g
-  filter_upwards [V Filter.tendsto_fst.mono_left F this.trans Filter.curry_le_prod eventually <|
+  filter_upwards [Filter.tendsto_fst.mono_left F this.trans Filter.curry_le_prod K eventually
     Filter.eventually_ge_atTop q, hc] with i hi he
   have := hi «p»
   rw [show q «p» = g from Function.update_self ..] at this

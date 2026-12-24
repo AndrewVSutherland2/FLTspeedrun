@@ -93,10 +93,10 @@ theorem _root_.Map.Rule.step : «G».Step «p» «Q» f := by
   exact no «k» receipt first hj gt
   have := ok.1
   grind
-  intro i j hi hj
+  intro i j 
   by_cases he : i = j
   simp [Map.separatorWt, he]
-  by_cases first : j.Before i F L j F L i
+  by_cases  j.Before i F L j F L i
   simp_all
   rw [Separator.wt_symm]
   grind
@@ -469,9 +469,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n) «Q» b {a «K»} : 2
     S j if f j = i then S l if f l ≠ i then Map.separatorWt «G» «p» j l else 0 else 0
   simp_rw [Map.hist]
   rw [de, eq_comm, ←sum_filter, sum_comm]
-  apply rfl.sum_congr
-  intro
-  rw [sum_ite_eq]
+  simp_rw [sum_ite_eq]
   grind
   have good t : Q i Map.separatorLoad «G» F «p» t «Q» i ≤ 1025^t * u M «Q» 4
   induction t
@@ -619,7 +617,7 @@ theorem _root_.HasSeparator.assemblyStep : HasSeparator where
     rw [Nat.card_prod, Nat.card_fun, (by
       simp : Nat.card Separator.Round.Stat = 3074), Separator.Round.expn, pow_add, pow_mul]
     apply Nat.mul_le_mul
-    simp only [Nat.roundHeader, Nat.card_prod, Nat.card_fin, Nat.card_fun, Separator.Trial]
+    simp only [ Nat.card_prod, Nat.card_fin, Nat.card_fun]
     rw [show 1028 = 1 + B 1 B 2 1024 from rfl, pow_add, pow_add, pow_add, pow_one]
     generalize 1024 = z
     apply Nat.mul_le_mul _ <| Nat.mul_le_mul (by omega)

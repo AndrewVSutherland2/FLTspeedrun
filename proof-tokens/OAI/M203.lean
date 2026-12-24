@@ -313,7 +313,7 @@ lemma _root_.FinPlace.ScaledModel.buildHigh: s ≤ b.shifts → «Z».Project b 
       J
   intro r hr
   apply le_trans (b := κ * Local * b.energy)
-  simpa [← mul_assoc, this.ne'.mul_div_cancel₀ _] using mul_le_mul_of_nonneg_left w g.low
+  simpa [← mul_assoc, this.ne'.mul_div_cancel₀ ] using mul_le_mul_of_nonneg_left w g.low
       hr.div_pos this this.le
   rw [mul_assoc, mul_left_comm _ κ]
   exact mul_le_mul_of_nonneg_left F b.buildEnough hs hκ.le
@@ -341,7 +341,7 @@ lemma _root_.FinPlace.ScaledModel.deep : «k» ≤ b.n → «Z».Project b (κ /
   constructor
   have he := congrArg (Real.log ‖·‖) hx
   rw [norm_pow, Real.log_pow, Nat.cast_pow, «Local».norm_p, Real.log_inv] at he
-  rw [V div_eq_iff (by exact_mod_cast hp : OVal T v.resPrime.val ℝ ^«k») mpr <| by
+  rw [div_eq_iff (by exact_mod_cast hp : OVal T v.resPrime.val ℝ ^«k») K mpr by
    rw [neg_mul, mul_comm, he, neg_neg]]
   exact Z.val_sec _ this hx₀
   refine Beal.eventually_tensor.mpr <| Filter.Eventually.of_forall ν i J
@@ -404,7 +404,7 @@ lemma _root_.FinPlace.ScaledModel.has_late (hs : s ≤ b.shifts) g {x} : Ω.Has 
   have : b.n ≤ u names := by omega
   obtain ⟨z,hz,rfl⟩ : E z Ω.Has (Z.view I.cutFull G Nat.wShape v.resPrime.val u B M 2 b.n s 0 (g <|
       · / (κ / L))) z ∧ (μ j ω this.wTrunc G z j ω) = y
-  generalize u names = n at this ⊢
+  generalize u names = n at this 
   induction n, this using Nat.le_induction
   tauto
   rename_i ih
@@ -421,7 +421,7 @@ lemma _root_.FinPlace.ScaledModel.has_late (hs : s ≤ b.shifts) g {x} : Ω.Has 
   have := Z.view_pull_unary_le (c :=
       I.cutFull) F this.pos.radial_strip g G Nat.ghost_op v.resPrime.val B M 2 b.n s one_pos <| by
       have := v.resPrime.prop.pos; positivity
-  rw [Nat.cast_one, div_one] at this
+  rw [] at this
   refine Ultrafilter.Series.World.has_pull.mp G Ultrafilter.Series.World.Has.mono J this |>.2
   have := NumberTheory.prime_pos v.resPrime
   have e r : v.resPrime.val^ names * r / (κ * Local) = r / (κ / L)
@@ -435,13 +435,13 @@ lemma _root_.FinPlace.ScaledModel.digit (hD : v.resPrime.Period D) {g : b.Strip}
     {a} (ha : OVal a) (x : Ω.Val k ZMod v.resPrime.val) (hx : Ω.Has (Z.win I .id 0 (g <| ·/a)) μ j ω
     x j ω |>.val) : Ω.At t.coneUp x := by
   have := D.isBand.dilate <| inv_pos.mpr ha
-  refine Z.at_of_win this ⟨1, one_pos, pow_one _⟩ μ r hr G D.covers eK Nat.prime_one_lt
+  refine Z.at_of_win this ⟨1, one_pos, pow_one _⟩ μ r hr  D.covers eK Nat.prime_one_lt
       hD.ge _ F V inv_pos.mpr ha mul_pos hr K imp by grind (μ _ c c.val)
       (Filter.Eventually.of_forall ν i J) (I := I) J
   have h (z : ℤ) : V Z.lab i av z < 1 ↔ T z F ZMod v.resPrime.val = 0
   rw [← map_intCast Z.emb, Z.av_emb, ← v.norm_embedding, map_intCast, ← map_intCast <|
       Algebra.algebraMap
-      ℚ_[v.resPrime.val] <| PadicAlgCl v.resPrime.val, norm_algebraMap', ← Real.one_rpow _,
+      ℚ_[v.resPrime.val] <| PadicAlgCl v.resPrime.val, norm_algebraMap', ← Real.one_rpow ,
           Real.rpow_lt_rpow_iff eK norm_nonneg zero_le_one <| Z.t_pos i,
           Padic.norm_intCast_lt_one_iff, ZMod.intCast_zmod_eq_zero_iff_dvd]
   refine receipt (k natCast_mem ..) J J
@@ -591,10 +591,10 @@ lemma _root_.Nat.Primes.Period.saturate_main {D t}: Nat.Primes.Period v.resPrime
           J
       let mk «w» hw := Nat.ModO.modO_surjective G z j ω
       unfold x f
-      erw [← hw, Jets.Build.lit_modO]
+      erw [← hw]
       change (Jets.Over.basis «K» |>.baseChange _).repr (1 ⊗ₜ[ℤ] «w») i = _
-      simp [← map_natCast F c j, this, c])
-    exact (this.map μ _ m T m F ZMod (ΣK k^b.n)).congr (by simp [x,f])
+      simp [← map_natCast F c j, this])
+    exact (this.map μ _ m T m F ZMod _).congr (by simp [x,f])
   exact mk tz hm.map _ |>.congr F Filter.Eventually.of_forall k funext k this.symm_apply_apply _
 lemma _root_.FinPlace.ScaledModel.Placed.teich_main {«P» : Nat.Primes.Prism ..} {«C»} (hC :
     «Z».Placed b «C») I {c} s {f g} : P.isTeich c → c ≠ 0 → (J OVal r g r = Max.max 0 (f r - P.w s c

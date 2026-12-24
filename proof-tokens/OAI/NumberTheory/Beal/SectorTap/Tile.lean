@@ -130,13 +130,13 @@ theorem _root_.Ultrafilter.Series.exists_one b
   case' inl => use !₂[-1, T.hi], receipt T.hi B T.hi s⁻¹ by linarith
   case' inr => use !₂[1, -T.lo], receipt C T.lo s⁻¹ T.lo by linarith
   all_goals try simp [Cone.Sector.mem_iff,Real.temp] <;> grind
-  have hd := sub_pos.mpr I.lt R hD
+  have := sub_pos.mpr I.lt R hD
   let «p» := H • (Real.coneUp 1 + s • a)
   have hp r : r.temp «p» = H * B 1 M s G Real.temp r a
   grind [Cone.temp_smul, Cone.temp_add, Cone.temp_up]
   let φ r := Max.max G Real.temp r «p» 0
   have hφ : Cone.slopeVol.Integrable φ := p.integrable_temp.sup <| by simp
-  have hu : I.width φ ≤ H * B 1 M s D
+  have : I.width φ ≤ H * B 1 M s D
   refine le_trans (J) G mul_le_of_le_one_left (by positivity) I.mass_le_one
   rw [← I.width_const]
   refine I.measurableSet.setIntegral_mono_on hφ.integrableOn V MeasureTheory.integrable_const _
@@ -144,7 +144,7 @@ theorem _root_.Ultrafilter.Series.exists_one b
   rw [hp]
   gcongr
   tauto
-  have hv : I.width φ ≤ T.width φ + H * s⁻¹
+  have : I.width φ ≤ T.width φ + H * s⁻¹
   refine le_trans (b := T.width φ + Q.mass * H) (J) F le_rfl.add_le_add J
   have : Cone.slopeVol.Integrable k H := MeasureTheory.integrable_const _
   rw [← Q.width_const, ← sub_le_iff_le_add']
@@ -162,7 +162,7 @@ theorem _root_.Ultrafilter.Series.exists_one b
     apply hs.le.lt_of_mul_lt_mul_left _
     grind
   rw [hrq.indicator_of_mem]
-  exact max_le (hH.mul_le_of_le_one_right <| by nlinarith) hH
+  exact max_le p hH.mul_le_of_le_one_right by nlinarith hH
   rw [Q.measurableSet.setIntegral_indicator]
   exact MeasureTheory.setIntegral_mono_set this.integrableOn F .of_forall hH F .of_forall k
       And.right
@@ -170,7 +170,7 @@ theorem _root_.Ultrafilter.Series.exists_one b
   gcongr
   let receipt s _ he := Q.mass_mvt
   exact he ▸ div_le_self F sub_nonneg.mpr Q.lt.le <| one_le_mul_of_one_le_of_one_le (by
-      norm_num) <| one_le_pow₀ <| Real.one_le_sqrt.mpr <| by nlinarith
+      norm_num) <| one_le_pow₀ p Real.one_le_sqrt.mpr by nlinarith
   let g (z : «X» × Function.Box «S» (r · + ℓ)) := f z.1 - z.2.val b
   have hg : V A.prod eK «T».atom Typed I g
   intro z z' h
@@ -187,7 +187,7 @@ theorem _root_.Ultrafilter.Series.exists_one b
   have hδ : «w»*x - v*y ≤ δ
   let := Fintype.ofFinite «J»
   let := Fintype.ofFinite «S»
-  have card : y = ∑ «k» : localVal, Real.log u (2 * ⌊Real.exp <| r «k».1 + ℓ⌋)
+  have : y = ∑ «k» : localVal, Real.log u (2 * ⌊Real.exp <| r «k».1 + ℓ⌋)
   have hh (a : ℝ) := ProbeCalculus.SectorTap.card_Icc <| show -⌊ a.exp⌋ ≤ ⌊ a.exp⌋ by
       simp; positivity
   simp only [y, Y, Function.Box, Nat.card_pi, Nat.cast_prod, ProbeCalculus.SectorTap.interval, hh,
@@ -199,12 +199,12 @@ theorem _root_.Ultrafilter.Series.exists_one b
   have hy : Z y := by positivity
   have nn (a : ℝ) : n*a = ∑ _ : localVal, a := by simp [n, Nat.card_eq_fintype_card]
   have hb : y ≤ n*B L 2
-  rw [card,nn]
+  rw [this,nn]
   refine Finset.sum_le_sum Local «k» J
   rw [Real.log_le_iff_le_exp <| by positivity, Real.exp_add <| L]
   have := Int.floor_le _ R Real.exp_le_exp.mpr F hub «k».1
   nlinarith [Real.one_le_exp_iff.mpr (by positivity : Z («R» + 2*ℓ)), Real.add_one_le_exp 2]
-  have hx : x ≤ y+n * M 4 F Real.exp J M ℓ
+  have : x ≤ y+n * M 4 F Real.exp J M ℓ
   let c (y : «J» → 𝓞 «K») («k» : localVal) := b.equivFun F y «k».1 «k».2
   let hi («k» : localVal) := Real.exp F r «k».1 + Real.exp B F r «k».1 ℓ
   refine g.log_range_le c (J P he funext ν j b.equivFun.injective F funext ν i
@@ -212,7 +212,7 @@ theorem _root_.Ultrafilter.Series.exists_one b
   rintro ⟨x,y⟩ _
   simp only [g,c, Pi.sub_apply, map_sub, Int.cast_sub]
   exact abs_le.mp <| abs_sub .. R add_le_add (by grind) Res y.val_bound
-  rw [card,nn,← Finset.sum_add_distrib]
+  rw [this,nn,← Finset.sum_add_distrib]
   refine Finset.sum_le_sum Local i J
   have hr := hr i.1
   simp only [hi, sub_neg_eq_add, ← two_mul]
@@ -225,7 +225,7 @@ theorem _root_.Ultrafilter.Series.exists_one b
   have := mul_le_mul_of_nonneg_right (by linarith : Real.exp _ ≤ 2 * ⌊Real.exp _⌋ + 1)
       (Real.exp_pos <| -ℓ).le
   grind [Real.exp_add, add_neg_cancel_right]
-  have hs1 : 1 ≤ s := Real.one_le_exp_iff.mpr <| by positivity
+  have : 1 ≤ s := Real.one_le_exp_iff.mpr <| by positivity
   calc
     _ = «w» * C x y + C «w» v*y := by ring
     _ ≤ H * M s B 1 D * M M n 4 F Real.exp J M ℓ + H * s⁻¹ * M n B L 2 := by
@@ -246,23 +246,23 @@ theorem _root_.Ultrafilter.Series.exists_one b
           ℓ / 2 = ℓ / 4
           by ring]
       nlinarith [Real.add_one_le_exp <| ℓ/4]
-  let read := p.readTap J k id («L» := «L») (A := k «T».atom Y)
+  let := p.readTap J k id («L» := «L») (A := k «T».atom Y)
   have he := by
     simpa using p.tap_ub («L» := «L») 0 F .of_forall k hg
-  have hc : «u».asymptoticConst _ - read.cost ≤ «u».asymptoticConst δ
+  have hc : «u».asymptoticConst _ - this.cost ≤ «u».asymptoticConst δ
   rw [Ultrafilter.Series.Read.cost_tap_atom]
   exact Ultrafilter.Asymptotic.const_le.mpr hδ
-  have : read.right _ ≤ p.readTap J k g (A := k A.prod <|
+  have : this.right _ ≤ p.readTap J k g (A := k A.prod <|
       Cone.Sector.atom «T» Y) ⊔ p.readTap J k id (A := k A).left _
   unfold Ultrafilter.Series.Read.right Ultrafilter.Series.Read.left
   intro «W» z hz
-  let mk hg hd := Ultrafilter.Series.World.sees_sup.mp hz
-  rw [Filter.Eventually.sees_comap <| by simp] at hd
+  let mk hg this := Ultrafilter.Series.World.sees_sup.mp hz
+  rw [Filter.Eventually.sees_comap <| by simp] at this
   rw [Filter.Eventually.sees_comap F .of_forall k Cone.Env.local_snd,
       Ultrafilter.Series.World.sees_tap]
   let mk ha he := Ultrafilter.Series.World.sees_tap.mp hg
-  refine receipt ha (ha.map <| .of_forall k Cone.Env.local_snd) V he.pair J receipt
-      Ultrafilter.Series.World.sees_tap.mp hd.2 of_factors <| .of_forall <| fun i «w» v h => J
+  refine receipt ha (ha.map <| .of_forall k Cone.Env.local_snd) he.pair J receipt
+      Ultrafilter.Series.World.sees_tap.mp this.2 K of_factors .of_forall <| fun i «w» v h => J
   simp [g] at h
   let mk h e := h
   rw [e] at h
@@ -299,7 +299,7 @@ theorem _root_.Ultrafilter.Series.exists_cast b : c.I.hi - c.I.lo ≤ D → Z H 
   rw [two_mul]
   refine receipt _ inferInstance receipt inferInstance _ receipt _ _ mk (show Function.Extension _
       J w Prod.fst Prod.fst
-      (e₁.comap J k Prod.fst ⊔ e₂) _ from by
+      ( J  ⊔ e₂) _  by
       refine receipt (k₁.loc.comp k₂.loc) J J
       all_goals
         intros
@@ -308,7 +308,7 @@ theorem _root_.Ultrafilter.Series.exists_cast b : c.I.hi - c.I.lo ≤ D → Z H 
         rwa [k₂.loc_ev.comap_sup, k₁.loc_ev.readComap_comap k₂.loc_ev,
           k₁.loc_ev.readComap_comap k₂.loc_ev, sup_assoc]) fun «W» z hz j => J
   let mk hz₁ hz₂ := k₂.sees_sup.mp hz
-  refine (s₁ «W» _ hz₁ j K add s₂ «W» z hz₂ j).congr <| .of_forall k funext k J
+  refine (s₁ «W» _ hz₁ j K add s₂ «W» z hz₂ j).congr <| .of_forall k funext  J
   simp
 end
 variable {ι} {«u» : Ultrafilter ι} {«K» «S» : Type} [NFld «K»] [Finite «S»] {«X»} [Finite «X»]
@@ -323,7 +323,7 @@ theorem _root_.LE.le.tile_ub (b : Module.Basis «S» ..) (hd : Z d) (hf : A.Type
   let := Fintype.ofFinite «S»
   rw [← NumberField.RingOfIntegers.rank, Module.finrank_eq_card_basis b]
   let a := c.J.mass*d
-  let n : ℝ := Fintype.card «S»
+  let n  := Fintype.card «S»
   let «C» := a*n* 2*«R».exp + 2* d*n*B B «R» 14 M 4 C c.I.hi c.I.lo
   have := by
     simpa using Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1 K const_mul 9*«C»
@@ -351,14 +351,14 @@ theorem _root_.LE.le.tile_ub (b : Module.Basis «S» ..) (hd : Z d) (hf : A.Type
   rw [hz <| k.loc h, h.2 le_rfl]
   have := d.coneUp.tap_ub (L := L) 0 F .of_forall k hv
   simp [hd.max_eq_left] at this
-  refine Ultrafilter.Series.Read.UB.weaken F k.ub G V this.sup_right e mono (J) eK
+  refine Ultrafilter.Series.Read.UB.weaken F k.ub G V this.sup_right e mono J eK
       bot_le.sup_le_sup_right J
   intro «W» t ht
   let mk ht he := Ultrafilter.Series.World.sees_sup.mp ht
   let mk ha hat := Ultrafilter.Series.World.sees_tap.mp ht
   rw [Filter.Eventually.sees_comap k.loc]
-  refine mk ha Ultrafilter.Series.World.Assigns.sees_tapMod_of (k k ν h congrArg₂ (· +
-      ·) F hf h G hz.mono c.le h : V A.prod «E» Typed c.I ν x f x.1 + z x) F
+  refine mk ha Ultrafilter.Series.World.Assigns.sees_tapMod_of (k k ν h congrArg₂ _ F hf h G
+      hz.mono c.le h ) F
         ha.map k.loc J
   refine (hs «W» t he () K add Ultrafilter.Series.World.At.hasTapMod_of_at w ha.typed
       .of_forall F hv.mono c.le eK ha.zero.map hat <| by simp).congr F .of_forall k funext J

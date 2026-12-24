@@ -113,8 +113,8 @@ structure _root_.RingHom.Test i where
   arch : RingHom.gaussArch i «T» «M»
 attribute [instance] RingHom.Test.fin
 def _root_.RingHom.unitTest (i : «K» →+* A) : i.Test := by
-  use Unit, Layout.atom 0 _, Function.const _ 1, (one_ne_zero <| ·
-      ()), Function.const _ isIntegral_one, Function.const _ 0
+  use Unit, Layout.atom 0 _, Function.const _ 1, (one_ne_zero 
+ ), Function.const _ isIntegral_one, Function.const _ 0
   intro
   simp
 def _root_.RingHom.Test.prod (r q : i.Test) : i.Test := ⟨_, r.L.prod q.L, _, r.ne.tmul_ne_zero q.ne,
@@ -133,7 +133,7 @@ theorem _root_.ExtendedRiemannHypothesis.ColdPrice.Box.nonneg s : Z b.loss r s :
   sub_nonneg.mpr <| b.upper s r.L r.int
 theorem _root_.ExtendedRiemannHypothesis.ColdPrice.Box.continuous_loss : Continuous <| b.loss r :=
   continuous_const.sub Res b.continuous_price
-theorem _root_.ExtendedRiemannHypothesis.ColdPrice.Box.loss_prod (q : i.Test) s :
+theorem _root_.ExtendedRiemannHypothesis.ColdPrice.Box.loss_prod q  s :
     b.loss F r.prod q s = b.loss r s + b.loss q s := by
   simp [ExtendedRiemannHypothesis.ColdPrice.Box.loss, RingHom.Test.prod]
   rw [show a.emb ∘ r.T.tensorTmul q.T = Function.tensorTmul J W a.emb r.T J W a.emb q.T
@@ -264,7 +264,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   have hh t : g t (x + b • y) = g t x + b * t.val j
   simp [g,show r (x + b • y) = r x + b • y ∘ e from rfl,hy,add_right_comm]
   simp [hh,h,(show OVal b from hn).ne',hj]
-  exact ⟨x,hx,h⟩
+  exact receipt x hx h
   filter_upwards [hgen _ G isOpen_ne_fun F cg t F cg s dense] with i hi _ hp eq
   apply hi
   rw [← P log hp, eq, P log <| eq ▸ hp]
@@ -528,7 +528,7 @@ theorem _root_.RingHom.System.Core.empirical_pf : T.Arch i d.radius «M» sign �
   intro «p» _ «w»
   have ord «p» «w» : (T.body S.arena «p» «w» |>.backed «R» r |>.batch s).ord =
       S.polyProf (T.batchTape ..).lay (T.batchTape «R» r s).total «p» «w»
-  erw [Cone.Costs.ord_eq <| Cone.PriceModel.Body.gen_sum fun i : Fin n => (T.tape_gen «R» r S.arena
+  erw [Cone.Costs.ord_eq <| Cone.PriceModel.Body.gen_sum fun i  => (T.tape_gen «R» r S.arena
       «p» «w»).comap fun x : s => x.val i]
   exact congrArg _
     <| funext k by simp [Gauss.Trial.batchTape,Gauss.Trial.tape,Cone.Fam.total_apply,apply_ite]
@@ -568,11 +568,11 @@ theorem _root_.RingHom.System.Core.gaussValid (hs : «S».Core) : S.Valid where
     intro _ x «k»
     rw [← norm_prod, ← map_prod, le_rfl.gaussExpand]
     apply norm_sum_le .. |>.trans
-    apply le_trans _ <| (by tauto) R Real.exp_le_exp.mpr (hB _ (mk _ rfl) R hc mk _ rfl)
-    simp [Finsupp.gaussMon,Finsupp.prod,hz,«p»,Gauss.Trial.gears]
+    apply le_trans _ <| by tauto R Real.exp_le_exp.mpr (hB _ (mk _ rfl) R hc mk _ rfl)
+    simp [Finsupp.gaussMon,Finsupp.prod,hz,«p»]
     use B c T.dim / v.place.weight
     intro «w» t ht
-    let d : Gauss.Params .. := .«mk» {v} t ht «w» J k «w» J k «w» 0 le_rfl
+    let d : Gauss.Params .. := .«mk» {v} t ht «w»  «w»  «w» 0 le_rfl
     rw [← (by funext ; simp [Gauss.Params.radius, d] : d.radius = cap 0)] at hc
     rw [← mul_div_assoc, v.place.weight_pos.le_div_iff₀']
     unfold RingHom.System.loss
@@ -591,7 +591,7 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
       obtain ⟨H,h,m⟩ := Schanuel.Cube.minimal F
           Schanuel.Cube.Geodesic.proper.isCompact_preimage isCompact_singleton <|
           @TensorPrice.plane hc «K» _ _
-      have h : TensorPrice.Price.Base H := ⟨h,m⟩
+      have h : TensorPrice.Price.Base H := mk h m
       use H, h.dist, h.homog, Function.cubeReduction
           Schanuel.Cube.Challenge.wins h) _ : ∃ H : ExtendedRiemannHypothesis.ColdPrice A,
           H.ProductFormula)

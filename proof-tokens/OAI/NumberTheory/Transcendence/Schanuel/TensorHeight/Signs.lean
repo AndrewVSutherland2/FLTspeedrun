@@ -116,7 +116,7 @@ def _root_.Option.embPlace : (b : Option Nat.Primes) → («K» →+* b.closureA
 lemma _root_.Option.expect_place b (f : L → ℝ) : 𝔼 σ , f F b.embPlace σ = ∑ᶠ
     v , if v.base = b then v.weight * f v else 0 := by
   rw [Finset.expect_eq_sum_div_card, Finset.card_univ, NumberField.Embeddings.card,
-    div_eq_mul_inv, ← finsum_sum_filter (Option.embPlace b ·), finsum_mul]
+    div_eq_mul_inv, ← finsum_sum_filter <| Option.embPlace b , finsum_mul]
   apply finsum_congr
   intro v
   split
@@ -134,7 +134,7 @@ lemma _root_.Option.expect_place b (f : L → ℝ) : 𝔼 σ , f F b.embPlace σ
   rw [Subtype.ext_iff]
   exact Place.fin.injEq .. |>.to_iff
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at this
-  rw [rfl.sum_congr (g := k f v), Finset.sum_const, this, Place.weight]
+  rw [rfl.sum_congr (g :=  f v), Finset.sum_const, this, Place.weight]
   ring
   grind
   rename_i this
@@ -159,7 +159,7 @@ lemma _root_.RingHom.weighted_comap i {f : L → ℝ} : f.HasFiniteSupport → �
   refine congrArg Place.fin w FinPlace.abv_injective AbsoluteValue.ext J
   simp_all
   simp_all
-lemma _root_.RingHom.sum_weight_comap [DecidableEq <| L] i (v : L) :
+lemma _root_.RingHom.sum_weight_comap [DecidableEq  L] i (v : L) :
     (∑ᶠ «w» : Place «L», if w.comap i = v then w.weight else 0) = v.weight := by
   have:= i.weighted_comap (Set.finite_singleton v K subset by
       simp: Function.HasFiniteSupport ν «u» if
@@ -195,7 +195,7 @@ theorem _root_.Nat.tintMask [DecidableEq «X»] (f : I → «X» → ℂ) n (s :
   rename_i x s hx ih
   obtain ⟨σ, hσ, h⟩ := ih
   let z i := ∑ y ∈ s, σ y * f i y
-  obtain ⟨e, he, h'⟩ : ∃ e : ℤ, (e = 1 ∨ e = -1) ∧
+  obtain ⟨e⟩ : ∃ e : ℤ, (e = 1 ∨ e = -1) ∧
       S i ‖z i + e * f i x‖ ^ 2 ≤ S i ‖z i‖ ^ 2 + S i ‖f i x‖ ^ 2
   by_contra! bad
   have «p» := by tauto
@@ -294,7 +294,7 @@ theorem _root_.Layout.Pure.mask_pow {«K»} [Field «K»] [Fintype «S»] {m} (h
   let mk r receipt f hf h := hm.factor Finset.univ <| by simp
   let g (z : n.Fin → «X») s := ∏ j, f s F z j
   have hpow z : n.tpow m z = r ^ n * ∏ s, g z s
-  simp [h, Finset.prod_mul_distrib, g]
+  simp [h, Finset.prod_mul_distrib]
   exact .inl Res Finset.prod_comm
   let hit z : Set.range g := receipt _ z rfl
   let mask i z : ℤ := if i = hit z then 1 else 0
@@ -315,7 +315,7 @@ theorem _root_.Layout.Pure.mask_pow {«K»} [Field «K»] [Fintype «S»] {m} (h
   intro s x y e
   have : g .. = g .. := rfl.prod_congr Local j hf s _ _ <| e j
   grind
-  simp [gate, Fintype.prod_boole, one_mul]
+  simp [gate, Fintype.prod_boole]
   exact rfl.if_congr F Subtype.ext_iff.trans funext_iff rfl
 end
 section
@@ -348,7 +348,7 @@ theorem _root_.Function.tax_neg_iff : «u».tensorHeightTax < 0 ↔ S t t.tensor
     «u» t < 0 := by
   rw [Function.tensorHeightTax, div_lt_iff₀ F Finset.univ_nonempty.sum_pos Local t
       t.tensorHeightPlace.weight_pos, MulZeroClass.zero_mul]
-theorem _root_.TensorHeight.exit_zero (x : «K») : IsIntegral ℤ x → Function.tensorHeightTax «u» < 0
+theorem _root_.TensorHeight.exit_zero x  : IsIntegral ℤ x → Function.tensorHeightTax «u» < 0
     → (Q t t.tensorHeightPlace.abv x ≤ 2 ^ «u» t) → x = 0 := by
   intro hi hu h
   by_contra hx
@@ -506,7 +506,7 @@ theorem _root_.TensorHeight.WeightTest.LocalExpansion.prod : L → W'.LocalExpan
   simp [Finset.mul_sum]
   have h := g «p».1 |>.1
   have := g' «p».2 |>.1
-  simp only [Int.cast_add]
+  simp  [Int.cast_add]
   rw [add_add_add_comm]
   cases t
   rename_i q
@@ -572,7 +572,7 @@ theorem _root_.TensorHeight.WeightTest.LocalExpansion.exit : L → Z b → Z c �
       t).trans J
   exact_mod_cast Finset.card_biUnion_le
   exact_mod_cast Finset.card_image_le.trans V U t card_le_univ
-  rw [Finset.sum_const,nsmul_eq_mul,Finset.card_univ]
+  rw [Finset.sum_const,nsmul_eq_mul]
   apply mul_le_mul_of_nonneg_right eK Tensor.card_le_rpow_bits
   positivity
   grind
@@ -676,7 +676,7 @@ lemma _root_.TensorHeight.WeightedPrices.PowerBound.mul : «P».PowerBound x a b
   let receipt Y tY receipt «M» z receipt s d h := hy hn.right_ne_zero_of_mul
   use «X» × Y, inferInstance, L.prod «M», v.tensorTmul z, r.mul s, c+d
   intro n
-  simp only [Nat.tensorHeightCharge,Nat.cast_add,add_mul,mul_add]
+  simp  [Nat.tensorHeightCharge,Nat.cast_add,add_mul,mul_add]
   let l := L.rawOf v
   let := «M».rawOf z
   have ne : V V l.prod this power n obj ≠ 0
@@ -880,7 +880,7 @@ def _root_.Real.Total.congr (he : Q v f v = g v) := funext he ▸ h
 section
 variable (hf : Real.Total f a)
 include hf
-lemma _root_.Real.Total.le (hg : Real.Total g b) (h : Q v f v ≤ g v) : a ≤ b := hf.eq ▸ hg.eq ▸
+lemma _root_.Real.Total.le : Real.Total g b → (Q v f v ≤ g v) → a ≤ b := μ hg h hf.eq ▸ hg.eq ▸
     finsum_le_finsum hf.finite' hg.finite' ν v mul_le_mul_of_nonneg_left F h v v.place.weight_pos.le
 lemma _root_.Real.Total.add (hg : Real.Total g b) : Real.Total (ν v f v + g v) <| a + b := by
   use hf.finite.add hg.finite
@@ -1104,8 +1104,9 @@ theorem _root_.Cyclic.localBridge : Cyclic.LocalBridge := by
   rw [intervalIntegral.integral_symm .., intervalIntegral.integral_symm b, neg_le_neg_iff]
   apply h.integral_mono_on Res hf.intervalIntegrable Res hg.intervalIntegrable
   grind
-  have h₁ := cross J M q.log F f x _ hf continuous_const (μ _ ht le_rfl.le_min <| hcross.ge.trans
-      <| by gcongr) <| by grind
+  have h₁ :=
+      cross J M q.log F f x _ hf continuous_const (μ _ ht le_rfl.le_min p hcross.ge.trans
+      by gcongr) <| by grind
   have := cross 0 _ F f x (by fun_prop) hf
     (by grind)
     μ _ ht le_min F (by gcongr : _ ≤ x * Real.exp _).trans hcross.le le_rfl
@@ -1148,8 +1149,8 @@ theorem _root_.Cyclic.localBridge : Cyclic.LocalBridge := by
     simp at h
     rw [sub_le_iff_le_add, add_min, add_zero, le_min_iff, ← hw.jet_det.val.bound_iff,
       ← V hw.jet_det.val.mul hz.val bound_iff]
-    use hy.add h |>.congr <| by
-        unfold Cyclic.Shape.det; ring, hy.sub h |>.congr <| by unfold Cyclic.Shape.det; ring
+    use hy.add h K congr by
+        unfold Cyclic.Shape.det; ring, hy.sub h K congr by unfold Cyclic.Shape.det; ring
     let d := C g M 2 C b G Min.min 0 t
     have hd : d ≤ 0
     grind
@@ -1163,7 +1164,7 @@ theorem _root_.Cyclic.localBridge : Cyclic.LocalBridge := by
     have hx := Nat.Jet.Proxy.one.mono hmin |>.add V hz'.mono hmin' neg
     simp only [← sub_eq_add_neg] at hx
     have hy := V hwlock.mono (by simp) add w hwlock.mul hz'.mono hmin'
-    have herr := V hx.val.coe.mul hy.err mono Res min_le_left |>.sub <| V hy.val.coe.mul hx.err
+    have herr := V hx.val.coe.mul hy.err mono Res min_le_left K sub V hy.val.coe.mul hx.err
         mono Res min_le_right
     have hmain := hw.jet_det.val.coe.bound.mul F hz.der j
     apply V V herr.mono (show 2*b+d ≤ _ by grind) add F hmain.mono J congr
@@ -1196,10 +1197,10 @@ theorem _root_.Cyclic.localBridge : Cyclic.LocalBridge := by
     constructor
     simpa using hy.mul hx.inv.bound
     intro j
-    have := j.proxy hy |>.mul <| j.proxy hx.bound |>.inv hx
+    have := j.proxy hy K mul j.proxy hx.bound |>.inv hx
     rw [add_neg_cancel] at this
     rw [this.der_iff hd]
-    have := hx.coe.inv.pow 2 |>.bound.mul <| hh j
+    have := hx.coe.inv.pow 2 K bound.mul hh j
     clear * - this
     grind [PadicComplex.coe_eq, map_inv₀]
     rcases he with he | he
@@ -1267,11 +1268,12 @@ theorem _root_.Cyclic.localBridge : Cyclic.LocalBridge := by
     have := p.val.vf_le b
     have a := h.content.sq
     have c := h.content.jet.bound.mul he
-    have hy := V X a.bound.mono le_rfl Res min_le_left add G c.mono (by
-        linarith) Res min_le_right exact <| a.val.add_of_lt c.val (by linarith)
+    have hy := X a.bound.mono le_rfl Res min_le_left add G c.mono (by
+        linarith) Res min_le_right K exact a.val.add_of_lt c.val (by linarith)
     rw [show ∀ a b : p.val.PadicAlgCl, a^2 + a*(b-a) = a*b by intros; ring] at hy
-    simpa [Nat.shapeDepth, div_eq_mul_inv, sub_eq_add_neg] using V hx.mul_loss hw.jet_det.bound
-        mul_loss <| hy.inv.bound.mono le_rfl <| by grind
+    simpa [Nat.shapeDepth, div_eq_mul_inv,
+        sub_eq_add_neg] using hx.mul_loss hw.jet_det.bound K mul_loss hy.inv.bound.mono le_rfl <|
+        by grind
     have hp := h.content.jet.val.add_of_lt he.val <| Nat.vf_le .. R ht
     have hu := h.unit.add_of_lt hx.val F p.val.wild_nonneg.trans_lt ht
     simp at hp hu
@@ -1436,7 +1438,7 @@ theorem _root_.Filter.Eventually.gaugeScaled {l} (hl : tail v Filter.cofinite l 
       simp only [Place.deg] at h
       have := Gauge.finrank_pos («K» := «K»)
       linear_combination ↑localVal * hm + h - this.ne'.mul_div_cancel₀ |Real.log _|
-      simp [NumberField.mixedEmbedding.convexBodyLT_volume, NNReal.coe_prod, Real.coe_toNNReal _ V
+      simp [NumberField.mixedEmbedding.convexBodyLT_volume,  Real.coe_toNNReal _ V
           Real.exp_pos _ le, Real.exp_sum, Real.exp_nat_mul]
       exact le_mul_of_one_le_left (by positivity) <|
           NumberField.mixedEmbedding.one_le_convexBodyLTFactor _ :

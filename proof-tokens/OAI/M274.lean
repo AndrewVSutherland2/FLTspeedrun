@@ -24,7 +24,7 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L.WindowLaws] (hs : s.
     have he t : s.P.markers s.slots t = S a ∑ j ∈ s.labels a, s.P.marker a V s.reb j slot t
     apply rfl.sum_congr
     intro a _
-    rw [show s.slots a = ∑ j ∈ s.labels a, {s.reb j |>.slot} by rw [hs.slots, Nat.SweepData.labels,
+    rw [show s.slots a = ∑ j ∈ s.labels a, _ by rw [hs.slots, Nat.SweepData.labels,
         Finset.sum_filter]]
     classical
     induction s.labels a using Finset.induction_on
@@ -38,7 +38,7 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L.WindowLaws] (hs : s.
         Local j J
     let := s.top - s.base
     rw [s.P.read_marker, s.P.read_marker, (by
-      simp [Angle.mass_side, mul_assoc] : 2 * q * s.P.angle.ω * V s.P.angle.leaf F s.band j len *
+      simp [ mul_assoc] : 2 * q * s.P.angle.ω * V s.P.angle.leaf F s.band j len *
           this = S b ∑ _i : Fin q, V s.P.angle.side b mass * V s.P.angle.leaf F s.band j len *
           this), map_sum]
     apply Ultrafilter.Series.Read.ub_finset_sup
@@ -58,7 +58,7 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L.WindowLaws] (hs : s.
         use hx.1
         exact hx.2.map _ : s.P.markers .. |>.read L |>.Bound F s.basal L.series
       <| Ultrafilter.asymptoticConst L.U s.markerCost)
-  supply {«W» x} hx {a j} ha {d} hd i := r.supply _ (s.P.feeds_out x a G le_trans (by simp_all) (by
+  supply {«W» x} hx {a j} ha _ hd i := r.supply _ (s.P.feeds_out x a G le_trans (by simp_all) (by
         rates [hs.top] : 4 * g.r 12000 ≤ s.top) (s.P.sees_markers.mp hx |>.2 a _ <| by
       rw [hs.slots, ← Finset.sum_filter]
       exact Multiset.mem_sum.mpr <| by tauto) i) F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
@@ -121,7 +121,7 @@ theorem _root_.Ultrafilter.Series.noiseBound {v} (hs : s.Valid g) (hp :
     change s.P.angle.all.hi - s.P.angle.all.lo ≤ 2
     linarith [s.P.angle.all_hi, s.P.angle.all_lo]
     intro a
-    let mk ha hb := hs.width a
+    let  := hs.width a
     grind [OAI.NumberTheory.Beal.Rate.r_pos]
     intro σ a x
     refine le_trans J (Real.exp_le_exp.mpr F le_rfl.add_le_add hd)
@@ -444,8 +444,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»]
   intro i a j ha
   have hd := hl a j ha
   have := (by
-    rw [← hs.rebate j |>.factor]
-    simp [← Matrix.mulVec_mulVec]
+    simp [← hs.rebate j |>.factor, ← Matrix.mulVec_mulVec]
     apply Ultrafilter.Series.World.hasTapMod_pointwise_sum
     intro b _
     by_cases h : (s.reb j).F a b = 0
@@ -495,8 +494,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»]
       (s.markerTerm a + s.padTerm H a - s.rewardTerm H a) + e / s.P.angle.ω) F le_of_eq J J
   rw [(by
     unfold Nat.SweepData.leafCost Nat.SweepData.leafTerm Nat.SweepData.vol
-    rw [← Finset.mul_sum, Finset.sum_comm]
-    simp [hs.total, nsmul_eq_mul, Embeddings.card]
+    simp [← Finset.mul_sum, Finset.sum_comm, hs.total, nsmul_eq_mul, Embeddings.card]
     have : OVal Module.finrank ℚ «K» := Nat.cast_pos.mpr Module.finrank_pos
     simp only [Finset.mul_sum, Nat.Leaf.width, Finset.sum_div]
     field_simp : s.leafCost = q * s.P.angle.ω * S a s.leafTerm a)]

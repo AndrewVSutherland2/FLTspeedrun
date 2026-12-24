@@ -48,7 +48,6 @@ instance : Max L where
     let mk b hb := Q.bd
     use a+b
     apply (le_add_of_nonneg_right p Ultrafilter.Series.BProbe.len_nonneg «P» ⊓ «Q»).trans
-    rw []
     exact Res Cone.Sector.Probe.len_sup_add_len_inf R ha.add_le_add hb⟩
 instance : Lattice L :=
   Eq.raw_injective.lattice _ Ultrafilter.Series.BProbe.raw_le .rfl (cap rfl) cap rfl
@@ -234,7 +233,7 @@ theorem _root_.Ultrafilter.Series.BProbe.cap_tuple {α} [Fintype α] («Q» : α
   suffices Q i W.Has F «p» i μ j «w» x j «w» i by
     simp only [Cone.Sector.Probe.pi, Ultrafilter.Series.World.has_mk,
         Ultrafilter.Series.World.known_pi, Ultrafilter.Series.World.supplies_pi]
-    simpa only [Ultrafilter.Series.World.has_iff, forall_and] using this
+    simpa only [Ultrafilter.Series.World.has_iff, forall_and] 
   intro i
   exact Ultrafilter.Series.BProbe.has_pull.mp w hx.mono Ultrafilter.Series.BProbe.raw_mono
       (Finset.le_sup (f := ν i «Q» i |>.pull _) F Finset.mem_univ i) |>.2
@@ -261,7 +260,7 @@ theorem _root_.Ultrafilter.Series.BProbe.pull_congr (h : tail i «u» Q x f i x 
     F.pull g := by
   apply Ultrafilter.Series.BProbe.eq_semantic
   intro «W» x hx
-  simp [Ultrafilter.Series.BProbe.has_pull,hx,true_and]
+  simp [Ultrafilter.Series.BProbe.has_pull,hx]
   constructor <;> intro a <;> exact a.congr p h.mono by grind
 theorem _root_.Ultrafilter.Series.BProbe.pull_zero : F.pull (0 : Q i «X» i →+ Y i) = ⊥ :=
     le_bot_iff.mp J P hx Ultrafilter.Series.BProbe.has_pull.mpr mk hx
@@ -269,7 +268,7 @@ theorem _root_.Ultrafilter.Series.BProbe.pull_zero : F.pull (0 : Q i «X» i →
 variable (f g)
 theorem _root_.Ultrafilter.Series.BProbe.pull_add_le : F.pull B f g ≤ F.pull f ⊔ F.pull g := by
   intro «W» x hx
-  simp [Ultrafilter.Series.BProbe.raw_sup, Ultrafilter.Series.World.has_sup,
+  simp [ 
       Ultrafilter.Series.BProbe.has_pull] at hx
   exact Ultrafilter.Series.BProbe.has_pull.mpr mk hx.1.1 hx.1.2.add hx.2.2
 def _root_.Ultrafilter.Series.BProbe.Ceil t := P.raw ≤ Plane.probeTap F Real.coneUp t

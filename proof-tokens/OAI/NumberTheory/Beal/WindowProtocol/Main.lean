@@ -159,7 +159,7 @@ lemma _root_.Cone.Env.Mux.eventually_payable: FinPlace «K» → S.Valid → tai
   intro v hs
   filter_upwards [Filter.eventually_gt_atTop 0, P.eventually_floorScore_lt one_pos ..] with «T» hT
       he
-  let «R» (n : ℕ) := P.rig e 1 «T» Bool.true n
+  let «R» (n ) := P.rig e 1 «T» Bool.true n
   have ht : OVal Real.muxHeight 1 «T» := one_pos.mul_pos F hT.pow_pos 2
   let «Q» := P.score 1 «T» 0 0
   have hme s : Real.muxHeight 1 «T» * V P.sector s mass / P.floorScore 1 «T» s = P.weight s := P
@@ -186,7 +186,7 @@ lemma _root_.Cone.Env.Mux.eventually_payable: FinPlace «K» → S.Valid → tai
   have h (f : ℕ → D → FnR ℕ) := Ultrafilter.Asymptotic.mk_eq.mpr <|
       Z.loss_cold hs v J V «R» trial ν n Function.Var.powerPriceExtend _ G Real.powerPriceWt «Q» n
       F f n
-  refine Eq.trans_le (Ultrafilter.Asymptotic.mk_sub .. R congrArg₂ (· - ·) (h k 0) F h
+  refine Eq.trans_le (Ultrafilter.Asymptotic.mk_sub .. R congrArg₂ _ (h k 0) F h
       (Function.powerPriceCharges P.weight α · ε)) J
   simp_rw [Function.Rig.price_eq (f := 0) _ eK S.generic_lab _ k rfl,
       Function.Rig.price_eq _ eK S.generic_lab _ k Function.charges_zero ..]
@@ -220,7 +220,7 @@ lemma _root_.Cone.Env.Mux.eventually_payable: FinPlace «K» → S.Valid → tai
   rw [sub_zero, hme, (by
     simp [Real.powerPriceG, Real.lossRate]
     rw [P.weight_pos s K ne'.log_mul by positivity, Real.log_exp]
-    ring : Real.powerPriceG (P.weight s * Real.exp (-2 * α)) fee 0 F P.weight s = P.weight s *
+    ring : Real.powerPriceG _ fee 0 F P.weight s = P.weight s *
         α.lossRate)] at this
   apply Eq.trans_le _ p this.trans_eq congrArg (· + _) ..
   all_goals
@@ -232,7 +232,7 @@ lemma _root_.Cone.Env.Mux.eventually_payable: FinPlace «K» → S.Valid → tai
   dsimp at hg
   erw [← hg j,add_right_comm]
   congr 1
-  erw [add_right_comm, Cone.up_zero, Cone.PriceModel.bodyTap, ← Cone.PriceModel.Body.view_sup,
+  erw [add_right_comm, Cone.up_zero,  ← Cone.PriceModel.Body.view_sup,
       sup_eq_left.mpr]
   congr 1
   grind [Finset.sum_congr]
@@ -259,8 +259,8 @@ lemma _root_.Cone.Env.Mux.covary e (L : FinPlace.ScaledModel v κ) (a : Gauss.Ar
   intro «T»
   rw [smul_sub]
   suffices aux : Q live P.bid 1 δ 0 live e G L.scale g hg F a.scale g L.b «T» = g⁻¹ • (P.scale g
-      g⁻¹ <| inv_pos.mpr hg).bid M g 1 δ 0 live e L a L.b «T» by simp only [aux]; rfl
-  intro live
+      g⁻¹ <| inv_pos.mpr hg).bid M g 1 δ 0 live e L a L.b «T» by simp  [aux]; rfl
+  intro 
   unfold Cone.Env.Mux.bid Function.Rig.bid
   rw [← Ultrafilter.Asymptotic.mk_const_mul]
   apply congrArg
@@ -268,9 +268,8 @@ lemma _root_.Cone.Env.Mux.covary e (L : FinPlace.ScaledModel v κ) (a : Gauss.Ar
   change P Gauss.Trial.price F V L.lab i toPriceAt.scale hg
     W Function.Var.powerPriceExtend _ G Real.powerPriceWt _ M g F L.b i 0 = _
   rw [Gauss.Trial.price_scale, Cone.Env.Mux.rig_scale, Function.Rig.trial_scale]
-  congr 2
+  congr 
   ext («p»|«p»)
-  let := «p»
   simp [Function.Var.powerPriceExtend, Real.powerPriceWt, Cone.Env.Mux.score,
       Cone.Env.Mux.coeffScore, Cone.Env.Mux.floorScore,
       Real.muxHeight, Cone.Env.Mux.scale, Nat.bandAt]
@@ -283,7 +282,7 @@ lemma _root_.RingHom.System.Zoom.homogeneous v {g} : OVal g → (P.scale g 1 one
   intro hg
   have aux («P» : A.Mux «K» «J» D N) {h} hh : Function.Tracks (ν «T» P.frozen h 0 0
       Bool.true «Z» «T» - P.frozen h 0 0 Bool.false «Z» «T») _
-  simp only [P P P.frozen_eq _ hs v]
+  simp  [P P P.frozen_eq _ hs v]
   exact e.zoomNet «P» F Z.coldLab v S.arena rfl (ν «k» S.generic_lab _) _ ⟨1, one_pos, k one_mul _
       |>.symm⟩ hh 0
   apply aux _ F hg.mul_pos one_pos K eq aux «P» one_pos |>.smul hg
@@ -291,7 +290,7 @@ lemma _root_.RingHom.System.Zoom.homogeneous v {g} : OVal g → (P.scale g 1 one
   rw [smul_sub]
   suffices Q live (P.scale g 1
       one_pos).frozen M g 1 0 0 live «Z» «T» = g • P.frozen 1 0 0 live «Z» «T» by simp_all
-  intro live
+  intro 
   simp only [Cone.Env.Mux.frozen, Cone.Env.Mux.rig_scale, (by
     funext
     simp [Cone.Env.Mux.score, Cone.Env.Mux.coeffScore, Cone.Env.Mux.floorScore, Real.muxHeight];
@@ -300,9 +299,9 @@ lemma _root_.RingHom.System.Zoom.homogeneous v {g} : OVal g → (P.scale g 1 one
   rw [RingHom.System.Zoom.powerPriceFrozen, RingHom.System.Zoom.powerPriceFrozen, ←
       Ultrafilter.Asymptotic.mk_const_mul]
   apply congrArg
-  funext j
+  funext 
   erw [Function.Rig.cold, Function.Rig.bid, Function.Rig.trial_scale, ← P hs.hom hg]
-  congr 1
+  congr 
   ext («p»|«p»)
   simp [Function.Var.powerPriceExtend, Real.powerPriceWt, mul_div_assoc]
   simp [Function.Var.powerPriceExtend]
@@ -327,7 +326,7 @@ lemma _root_.RingHom.System.Zoom.melt v₀ v hk δ {ε} : OVal ε → tail «T»
             G Z.pr z «k» F V Z.coldLab v₀ lab «k» F X Z.thermalLab hk z lab «k» rfl rfl
   exact (by
       simp [Cone.Env.Mux.correction, Cone.Env.Mux.dues, Cone.Env.Win.slope] : P.correction v κ 0 =
-          P.dues κ v) ▸ this ▸ ht Bool.true G Z.thermalLab hk z (ν «k» Z.b «k») ⟨1, one_pos,
+          P.dues κ v) ▸ this ▸ ht Bool.true G Z.thermalLab hk z _ ⟨1, one_pos,
               k V one_mul _ symm⟩ S.arena
       rfl ν
       «k» S.generic_lab G Z.pr z «k»
@@ -354,7 +353,7 @@ theorem _root_.RingHom.System.Zoom.sheet v₀ {«V»} (hc : P.Covered «V») hk 
     unfold Cone.Env.Mux.beta Cone.Env.Mux.rad
     simp only [mul_left_comm .., ← Finset.mul_sum]
     have := P.weight_pos i
-    have h («B» : Band) N : Real.log C 1 «B».ratio
+    have h («B» ) N : Real.log C 1 «B».ratio
             + «B».ratio
             * «B».ratio.log / C 1 «B».ratio ≤
         ∑ j : Fin u N, j.prob «B» * Real.log F j.prob «B» := by

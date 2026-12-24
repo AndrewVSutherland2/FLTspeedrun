@@ -50,7 +50,7 @@ theorem _root_.Calibration.Tree.Frame.Sound.sound_tensor (hx : x.Sound) (hy :
   exact Matrix.isUnit_iff_isUnit_det _ hx.unit |>.pow _ |>.mul <| Matrix.isUnit_iff_isUnit_det _
       hy.unit |>.pow _
   simp [Calibration.Tree.Frame.tensor,hx.diag,hy.diag]
-  rintro σ ⟨⟩ ⟨⟩ h
+  rintro σ _ _ h
   simp [Calibration.Tree.Frame.tensor] at h ⊢
   have := hx.tri
   have := hy.tri
@@ -60,7 +60,7 @@ theorem _root_.Calibration.Tree.Frame.Sound.sound_tensor (hx : x.Sound) (hy :
     ext
     simp : (x.mat ⊗ₖ y.mat).map (σ ·) = x.mat.map (σ ·) ⊗ₖ y.mat.map (σ ·)), ←
       Matrix.mul_kronecker_mul, Fintype.sum_prod_type,
-    Matrix.kronecker_apply, norm_mul, mul_pow, mul_add, Real.exp_add]
+    Matrix.kronecker_apply, norm_mul,  mul_add, Real.exp_add]
   refine le_trans F le_of_eq J <| mul_le_mul Res hx.norm_sq Res hy.norm_sq
     (by positivity) V Real.exp_pos _ le
   rw [Finset.sum_mul_sum]
@@ -76,7 +76,7 @@ theorem _root_.Calibration.Tree.Frame.Sound.sound_tensor (hx : x.Sound) (hy :
         Matrix.mul_kronecker_mul, hl.factor, hr.factor]
     simp [Calibration.Tree.Frame.tensorReb, ← Matrix.mul_kronecker_mul, hl.inv, hr.inv]
     all_goals
-      rintro ⟨⟩ ha ⟨⟩ hab
+      rintro _ ha _ hab
       simp [Calibration.Tree.Frame.tensorReb] at hab ⊢
       let mk ha₁ ha₂ := Finset.mem_product.mp ha
     exact ⟨hl.active_C _ ha₁ _ hab.1, hr.active_C _ ha₂ _ hab.2⟩
@@ -382,7 +382,7 @@ theorem _root_.Spectral.Input.Run.Valid.child [Fintype «J»] [Nonempty A] (hx :
     grind [Spectral.Input.Run.child],J,J,μ σ i dv Res hx.len
       Res ha.len,ν i dv F hx.h i.1 F ha.h i.2,J,J⟩
   intro i
-  simp [Spectral.Input.Run.child, Calibration.Tree.Frame.tensor, Spectral.Input.Move.frame,
+  simp [Spectral.Input.Run.child, Calibration.Tree.Frame.tensor, 
       hx.scale, r.width_add, mul_add]
   rfl
   ·
@@ -403,7 +403,7 @@ theorem _root_.Spectral.Input.Run.Valid.child [Fintype «J»] [Nonempty A] (hx :
     unfold OAI.NumberTheory.Beal.Rate.mgf
     simp [← Finset.univ_product_univ, Finset.expect_product, Finset.expect_add_distrib,
       add_sub_add_comm _, mul_add, Real.exp_add, ← Finset.mul_expect, Finset.expect_mul] : g.mgf _ =
-          g.mgf x.f.h * g.mgf a.act.h), Nat.cast_add_one, add_mul, one_mul, Real.exp_add]
+          g.mgf x.f.h * g.mgf a.act.h), Nat.cast_add_one, add_mul,  Real.exp_add]
   exact hx.moment.mul_le_mul (by
     have pt {x y} : |x| ≤ g.r 1 → |y| ≤ g.r 1 → Real.exp M F g.r J M 5200 C x y ≤ g.r J M 10100 +
         1 +
@@ -544,7 +544,7 @@ lemma _root_.Real.exists_lift (a : Nat.Act «K» m) «w» c h r
       positivity
       simp only [Real.liftedL, fromBlocks_multiply, nonsing_inv_mul _ <| ha.symm ▸ isUnit_one,
         Matrix.smul_mul, Matrix.mul_smul, Matrix.zero_mul, Matrix.mul_zero, Matrix.one_mul,
-            add_zero, SemigroupAction.mul_smul]
+            add_zero]
       rw [Fintype.sum_sum_type]
       cases i
       simp [Real.logScale, Real.lengths, mul_pow, -Fintype.sum_sum_type]
@@ -620,8 +620,8 @@ lemma _root_.Calibration.GS.proj_eq : Spectral.Input.gSProj s σ = fromCols G Sp
 lemma _root_.Calibration.GS.gram_proj : Matrix.gSGram G Spectral.Input.gSProj s σ = (s.Xi σ)⁻¹ := by
   rw [Matrix.gSGram]
   nth_rw 2 [Spectral.Input.gSProj]
-  rw [conjTranspose_add, Matrix.mul_add]
-  simp [Calibration.GS.proj_eq, Spectral.Input.gSC, Spectral.Input.gSH, Matrix.mul_assoc,
+  simp [ Matrix.mul_add, Calibration.GS.proj_eq, Spectral.Input.gSC, Spectral.Input.gSH,
+      Matrix.mul_assoc,
       Spectral.Input.gSY, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromCols_mul_fromRows]
 lemma _root_.Calibration.GS.vol_proj : Matrix.gSVol F s.gSProj σ = -s.localJ σ := by
     simp [Matrix.gSVol, Calibration.GS.gram_proj,
@@ -657,7 +657,7 @@ lemma _root_.Spectral.Input.eventually_mix ε : Z t - V s.flag v «w» / 2 → t
         norm_num).const_mul_atBot <| by norm_num).const_add 1 K log by simp).div_const 2 :
             Filter.Tendsto (fun D : ℕ => Real.gSToll (-2 * Real.log D) 1) Filter.atTop <| 𝓝
                 0).const_mul
-      (Module.finrank ℚ «K» * (S i s.flagH U t v i)) K eventually ge_mem_nhds <| by simpa] with D hD
+      _ K eventually ge_mem_nhds <| by simpa] with D hD
   let «w» := -2 * Real.log D
   refine Exists.imp (μ _ h Eq.trans_le h <| add_le_add le_rfl hD) J
   let := s.flag v
@@ -705,7 +705,7 @@ lemma _root_.Spectral.Input.eventually_mix ε : Z t - V s.flag v «w» / 2 → t
             conjTranspose_fromCols_eq_fromRows_conjTranspose,
             fromCols_mul_fromRows, Spectral.Input.gSH],
       det_fromBlocks_zero₂₁, ← Matrix.gSGram, Calibration.GS.det_gram_C, ← Matrix.gSGram,
-          Matrix.gram_mul, Calibration.GS.gram_proj, det_unique (n := Unit)]
+          Matrix.gram_mul, Calibration.GS.gram_proj]
   simp [Spectral.Input.flg, Spectral.Input.gS_α, Matrix.mul_apply, vecMul, dotProduct]
   have hlen := O.initial Calibration.GS.seg Calibration.GS.seg_injective μ i j by
     intro h
@@ -746,7 +746,6 @@ def _root_.Spectral.Input.negativeMove : OVal n → s.Trans := ν hn ⟨n,
 variable (σ)
 def _root_.Spectral.Input.gSSent := V X s.backward n «B» map F RingHom.gSEmb σ submatrix Sum.inr id
 lemma _root_.Calibration.GS.sent_pos : V Matrix.gSGram W s.gSSent n «B» σ PosDef := by
-  rw []
   have : IsUnit F X s.backward n «B» map σ.gSEmb
   erw [isUnit_iff_isUnit_det, ← RingHom.map_det, Calibration.GS.backward_det]
   simp
@@ -788,7 +787,7 @@ theorem _root_.Calibration.taper s : Spectral.Input.Taper s O.C.cost := by
     let mk v hv := T Classical.ofNonempty G Nat.PPlace «K» «p»
     have h := hN.trans_le <| show T N ℝ ≤ v.resPrime.val by simp_all
     rw [max_lt_iff, max_lt_iff] at h
-    have := of_not_not (h.1.not_ge <| hb ⟨v,·,rfl⟩)
+    have := of_not_not (h.1.not_ge <| hb receipt v · rfl)
     use v,y,this.1,s.band.pos.div_le_iff₀.mp h.2.1.le,V Real.le_log_iff_exp_le G lt_trans eK
         Real.exp_pos h.2.2 mpr h.2.2.le,this.2 : ∃ v y, Spectral.Input.taperAux ..)
   use v.resPrime.val, v.resPrime.property.ne_zero
@@ -823,7 +822,7 @@ theorem _root_.Calibration.taper s : Spectral.Input.Taper s O.C.cost := by
   rw [w.abv_resPrime]
   simpa [by simpa [he] using w.step_pow_e] using w.mem_pow_iff S.P.stage.δ 1 <| by simpa
   simpa [by
-    simpa using w.abv_eq_one_iff «p» |>.mpr <| by rwa [w.prime_mem_iff «p»
+    simpa using w.abv_eq_one_iff «p» K mpr by rwa [w.prime_mem_iff «p»
         hp]] using w.abv_le_one S.P.stage.δ
   have hk := h.mul_pos S.κ_pos
   let «R» := S.oldMarks + S.taps a + S.reserve a N H
@@ -957,7 +956,7 @@ theorem _root_.Calibration.taper s : Spectral.Input.Taper s O.C.cost := by
           have := S.band.len_pos
           gcongr
           grind : S.reserve a N H |>.read L |>.UB (V S.taps a read L ⊔ «S».taperTint L H)
-              <| L.U.asymptoticConst <| S.denom * S.resCost a N H - rebate) F (by
+              p L.U.asymptoticConst S.denom * S.resCost a N H - rebate) F (by
             unfold charge e
             apply Spectral.Input.Taper.collect'
             intro j _
@@ -1086,7 +1085,7 @@ theorem _root_.Calibration.Tree.calibration_of_selection: s.Selection «C» → 
   simp [add_comm]
   exact Matrix.smul_mul ..
   have hts σ : Filter.Tendsto (ν n Matrix.gSVol W s.gSSent n F b n σ - 2 * Real.log n)
-      Filter.atTop <| 𝓝 <| -Spectral.Input.localJ s σ
+      Filter.atTop p 𝓝 -Spectral.Input.localJ s σ
   rw [← Calibration.GS.vol_proj]
   apply V (Calibration.GS.continuousAt_vol <| by
       simp [Calibration.GS.gram_proj, Spectral.Input.xi_ne]).tendsto.comp F hb σ congr'
@@ -1098,8 +1097,10 @@ theorem _root_.Calibration.Tree.calibration_of_selection: s.Selection «C» → 
         ..).det_pos.ne', Real.log_pow, Real.log_pow, Matrix.gSVol]
   simp
   ring
-  obtain ⟨n, hn, hk⟩ := (Filter.eventually_gt_atTop 0 |>.and
-    <| (tendsto_finsetSum Finset.univ Local σ hts σ).const_mul C U t |>.eventually <| ge_mem_nhds <|
+  obtain ⟨n, hn,
+      hk⟩ :=
+      (Filter.eventually_gt_atTop 0 K and (tendsto_finsetSum Finset.univ Local σ hts σ).const_mul C
+      U t K eventually ge_mem_nhds <|
       lt_add_of_pos_right _ this).exists
   simp [Finset.sum_sub_distrib, Calibration.GS.sum_localJ, NumberField.Embeddings.card] at hk
   let «T» := s.negativeMove n F b n hn
@@ -1113,8 +1114,8 @@ theorem _root_.Calibration.Tree.calibration_of_selection: s.Selection «C» → 
   positivity
   let mk d hd := Filter.eventually_atTop.mp w V Filter.eventually_gt_atTop 1 and V V
       Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop eventually F
-      Filter.eventually_ge_atTop 1 and (Filter.eventually_all.mpr <| fun v : ↥small =>
-      s.eventually_mix v U t _ F h₁ v F h₂ v this)
+      Filter.eventually_ge_atTop 1 and p Filter.eventually_all.mpr fun v : ↥small =>
+      s.eventually_mix v U t _ F h₁ v F h₂ v this
   let D := m*d
   have hD : m ∣ D := dvd_mul_right ..
   let receipt hD1 hDl hMix := hd D eK hm.le_mul_of_pos_left
@@ -1160,7 +1161,7 @@ theorem _root_.Calibration.Tree.calibration_of_selection: s.Selection «C» → 
       small_eventually, OAI.NumberTheory.Beal.Rate.big_r <| 5 * J C ε 7, Filter.eventually_all.mpr
       fun v : ↥small =>
       (Spectral.Input.Move.mix F h₁ v F h₂ v <| «V» v).small_eventually.and
-       <| OAI.NumberTheory.Beal.Rate.big_r <| Spectral.Input.treeGap s t v + localVal']
+       p OAI.NumberTheory.Beal.Rate.big_r Spectral.Input.treeGap s t v + localVal']
     with g hs htap' he' hU i n p' b hb m
   have herr : g.r J M 1500 ≤ ε / 7
   rates
@@ -1173,16 +1174,16 @@ theorem _root_.Calibration.Tree.calibration_of_selection: s.Selection «C» → 
   have : NeZero q := ⟨h.q_pos.ne'⟩
   have htaper : S.resNet «C» Res Spectral.Input.actPure _ _ + «S».treeMarkers t - _ ≤
       S.cost «C» Res S.pureTest := htap' «p» hp dvd_rfl «S» (by rates) h.toRegular (h.dvd_pow.imp
-      k V Nat.cast_dvd_cast G dvd_trans G dvd_mul_of_dvd_left (dvd_pow_self _
-      <| by decide) _ hdvd trans) ht htu.le (by rates)
-  have hu := h.upper _ n
+      k V Nat.cast_dvd_cast G dvd_trans G dvd_mul_of_dvd_left p F dvd_pow_self _
+          by decide _ hdvd trans) ht htu.le (by rates)
+  have := h.upper _ n
   simp only [Spectral.Input.Move.test, Spectral.Input.Move.charge, Nat.Act.Vol.moveNeg,
-      Bool.false_eq_true, ite_false, Nat.Act.neg_h, Finset.sum_neg_distrib, ph] at hu
+      Bool.false_eq_true, ite_false, Nat.Act.neg_h, Finset.sum_neg_distrib, ph] at this
   unfold Spectral.Input.State.treeTarget
   linear_combination (norm := (dsimp [«T», Spectral.Input.negativeMove]; ring_nf)) 2 * h.lower +
       pol «S» U t «T» _ _ _ ht htu.le (ν a add_le_add_left J receipt h.d_bounds a
       U R (by rates : g.r 12000 + U ≤ g.r 500000)) (by positivity : D^2 ≠ 0) G dvd_pow hdvd (by
-          decide) + hu + hN + hk + htaper + 4*herr +
+          decide) + this + hN + hk + htaper + 4*herr +
       (by rates : g.r J M 10000 ≤ g.r J M 1500)
   exact sub_nonpos.mpr le_rfl
   have hv (v : ↥small) : (Spectral.Input.Move.mix F h₁ v F h₂ v <| «V» v).charge «S» ≤
@@ -1203,10 +1204,10 @@ theorem _root_.Calibration.Tree.calibration_of_selection: s.Selection «C» → 
       apply le_trans W h.bare _ p' rfl
       simp only [Spectral.Input.Move.charge, LE.le.movePure, ite_true, ph, hP]
       linarith [show g.r 30000 + 5 * J C ε 7 ≤ g.r 40000 by rates], μ v h' by
-      let v : ↥small := mk v h'
-      apply le_trans W h.bare _ J mk m v rfl
-      linear_combination F hv v + hl + (by
-          rates [m v] : g.r 30000 + B G s.treeGap t v localVal' ≤ g.r 40000), by
+      let : ↥small := mk v h'
+      apply le_trans W h.bare _ J mk m this rfl
+      linear_combination F hv this + hl + (by
+          rates [m this] : g.r 30000 + B G s.treeGap t this localVal' ≤ g.r 40000), by
       have hl := h.lower
       have := h.upper _ i
       simp [Spectral.Input.Move.charge, Spectral.Input.moveIdle, Nat.Act.Vol.pred, Nat.Act.idle]
@@ -1365,7 +1366,7 @@ theorem _root_.Spectral.Input.Run.Chosen.sharp (hx : r.Chosen l x) : «C».Sharp
   change z / r.denom A = _
   simp [Spectral.Input.Run.denom]
   field_simp
-  have bridge (a : s.Move D) : Fintype.card s.m.calibrationLetter *
+  have bridge (a ) : Fintype.card s.m.calibrationLetter *
       B w (r.child l x a).f.pred g.r 200000 F r.gap x = r.refPrice x + a.charge G r.snap l x
   rw [Spectral.Input.Run.gap, ← add_sub_assoc, add_sub_right_comm, mul_add]
   change _ * (V x.f.tensor _ pred _ - x.f.pred _) + _ = _
@@ -1516,7 +1517,7 @@ theorem _root_.Spectral.Input.treeSelection [IsGalois ℚ «K»] s : Function.AP
   by_contra!
   have go l (hl : l ≤ n) : ∃ x ∈ s l, b + l * τ ≤ x
   induction l <;> grind
-  let receipt x hx hx' := go n le_rfl
+  let  hx' := go n le_rfl
   grind
   let receipt l hl receipt _ ⟨A, «J», f, d, ne, fj, x, hx, rfl⟩ h :=
       P P auxLemma (receipt _ (receipt _ _ receipt inferInstance inferInstance receipt

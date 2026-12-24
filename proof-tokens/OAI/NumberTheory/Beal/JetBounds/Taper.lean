@@ -146,7 +146,7 @@ theorem _root_.Ultrafilter.Series.Frame.sweepJoint (y : v.sweepTile → 𝓞 «K
       exact C.flat G inB i hi C.height le_rfl |>.onBand.disjoint (C.flat G inB j hj C.height
           le_rfl).onBand F Set.disjoint_left.mpr names _ h₁ h₂ Set.disjoint_left.mp (apart hi hj h
           F v.emb_inj eq) F C.mem.mp h₁ F C.mem.mp h₂: (Jets.Sweep.cooled ..).«cap» = 2 * M
-                (∑ i ∈ s,i.band.len) C H d),add_comm,Ultrafilter.Series.BProbe.scale_apply]
+                _ C H d),add_comm,Ultrafilter.Series.BProbe.scale_apply]
   grind
   exact Finset.sup_le μ i hi P Ultrafilter.Series.BProbe.cool_le R P P T.jet_le_block R P
       T.block_mono _ W C.mono G inB i hi C.height le_rfl
@@ -235,7 +235,7 @@ theorem _root_.Ultrafilter.Series.Frame.Taper.supply [Profiles] {l r} c
   rw [Jets.freq_zero]
   exact S.C.wants hs
   have one s hs ht : W.SuppliesAtCut a.cut W S.layer τ 1 s <| T.push «W» <| x * y
-  simp [Ultrafilter.Series.Frame.Taper.layer]
+  simp 
   have := b.shifts.zero_le
   apply T.gate_one this _ G S.ready.leaf this hx <| S.ready.leaf this hy
   exact X hw s hs gate ht eK hl.lit_leaf eK hr.lit_leaf

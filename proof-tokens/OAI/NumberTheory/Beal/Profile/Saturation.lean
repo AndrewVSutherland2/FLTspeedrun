@@ -76,8 +76,8 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.v
   rw [max_eq_right ht.le]
   let mk «k» receipt hk hlow this := ((eventually_mem_nhdsWithin (a := T 0 ℝ) (s := Set.Ioi 0)).and
       <| (V eventually_le_nhds F neg_pos.mpr G Real.log_neg L.av_p_pos L.av_p_lt and <|
-      Filter.eventually_all.mpr ν x V ContinuousNeg.continuous_neg.rexp.tendsto 0 eventually <|
-      lt_mem_nhds <| V hl.fixed x trans_eq (by simp)).filter_mono nhdsWithin_le_nhds).exists
+      Filter.eventually_all.mpr ν x V ContinuousNeg.continuous_neg.rexp.tendsto 0 eventually p
+          lt_mem_nhds V hl.fixed x trans_eq (by simp)).filter_mono nhdsWithin_le_nhds).exists
   change OVal «k» at hk
   let mk c hc := Nat.Primes.LocalModel.exists_score «L» hk
   have hdiv : tail i F Nat.Primes.LocalModel.U «B» Q x Q n L.red i c ∣ K i x - K i x ^ q ^ n
@@ -108,7 +108,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.v
     simpa using!
       (ENNReal.tendsto_toReal <| by simp).comp this : Filter.Tendsto (MeasureTheory.Measure.real L
           <| Set.Ici ·)
-        ..).eventually <| ge_mem_nhds <| div_pos hε ht).exists
+        ..).eventually p ge_mem_nhds div_pos hε ht).exists
   let C₀ := B ΣK fee G MeasureTheory.Measure.real L F Set.Ici D
   apply Ultrafilter.Series.Read.UB.weaken (d := ΣK C M C₀ t)
   swap
@@ -149,7 +149,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.v
   refine (by
     rw [mul_right_comm .., mul_assoc, hr.raster_line]
     apply L.bose.ub_tap_read_ask _ hl.sep_code hr.le
-    simp : T(b).UB (ΣK P a _ |>.read K) _) |>.trans <| this.probeRead_ub .. |>.mono le_rfl (by
+    simp : T(b).UB (ΣK P a _ |>.read K) _) K trans this.probeRead_ub .. |>.mono le_rfl (by
     intro «W» x
     rw [Ultrafilter.Series.World.sees_sup, Ultrafilter.Series.World.sees_tap, this.worldSees_read,
         this.worldSees_read]
@@ -178,7 +178,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.v
     grind
     intro n
     have hf : Real.Radial a G a.rise b F s' n := Set.IsBand.saturationRadial <| this.subset
-        Set.inter_subset_left <| this.measurable.inter <| hs.measurable.preimage <| by fun_prop
+        Set.inter_subset_left <| this.measurable.inter p hs.measurable.preimage by fun_prop
     have : a.hLow «k» G a.rise b F s' n
     intro r hr
     simp [Real.rise, hab.le]
@@ -240,7 +240,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.v
       simp [Nat.wittW.ghost, RingHom.ofDesc, Nat.wittW.ghostFun, Fin.sum_univ_succ, Nat.wittW.base]
       exact Finset.dvd_sum Local i dvd_mul_of_dvd_left (by simp) _
     use hf, hf.has_low_congr hc this (aux hf (μ r hr this r hr R hlow) F hx.mono
-        J) F hx.mono hs.saturationRadial.tap_le_raster <| hdiv.mono <| by simp_all
+        J) F hx.mono hs.saturationRadial.tap_le_raster p hdiv.mono by simp_all
     simp
     have := p.prop.pos
     have : OVal T q ℝ ^ n

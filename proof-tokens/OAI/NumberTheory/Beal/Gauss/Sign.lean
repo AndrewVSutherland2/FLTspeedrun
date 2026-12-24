@@ -84,7 +84,7 @@ theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt «B») e z «w» (hz : Q
     exact_mod_cast by
       suffices h : J Local d D d.degree ≤ n*m by
         classical
-        let f (d : D) i : Fin (n*m+1) := mk (d.val
+        let f (d : D) i : Fin _ := mk (d.val
             i) Nat.lt_succ_iff.mpr <| Finsupp.le_degree .. R h d d.property
         simpa using Fintype.card_le_of_injective f <| by
           intro d e hde
@@ -106,14 +106,13 @@ theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt «B») e z «w» (hz : Q
   have := hne.tpow_ne_zero n
   rw [dec] at this
   let receipt d hne' h := p.price.exists_term_real hs hL' this
-  have : e ∘ d.val.gaussCoeff _ ≠ 0 := right_ne_zero_of_smul hne'
+  have  := right_ne_zero_of_smul hne'
   rw [← dec, P Gauss.real_tpow hne, P Gauss.real_smul F left_ne_zero_of_smul hne' this,
       Fintype.card_coe,
     Finsupp.mon_radius («w» := -«w») hz, Real.log_exp, map_neg, ← sub_eq_neg_add] at h
   have : d.val.gaussCoeff _ ≠ 0 := ν hh by
     apply this
     rw [hh]
-    funext
     simp
   use n, d, .«mk» hn this J, h.trans <| by gcongr
   intro B' _ a q hg w'
@@ -312,7 +311,7 @@ theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S
       hs.cold_good.inj d.w hε.half_pos
   let r := S.monProf F H.pow n w m.gaussCoeff n.tpow «Q» m
   refine hs.polynomialFormulaTransfer (g := r) (b := r S.cold d.w) F Nat.cast_pos.mpr e.pos J
-      (names v t _ hs.bdd_real .. |>.sub <| Real.bddConst _) eK hs.bounded_poly J
+      (names v t _ hs.bdd_real .. K sub Real.bddConst _) eK hs.bounded_poly J
   simp [RingHom.System.PolynomialFormula, r, RingHom.System.monProf]
   apply hs.pf («M» := ν σ n * (Fintype.card «J» * «M» σ) - m.gaussWt F d.radius σ) _ e.ne G
       n.int_coeff_pow (k Gauss.intPoly .. |>.prod_mem cap hh ..) m (by
@@ -330,7 +329,7 @@ theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S
         by_cases hs : ∃ e ∈ s, e ≠ d
         let receipt e he hed := hs
         let mk j hj := (by grind : E j e j ≠ d j)
-        have hn : (e j : ℂ) - d j ≠ 0 := by simp [sub_ne_zero,hj]
+        have : (e j : ℂ) - d j ≠ 0 := by simp [sub_ne_zero,hj]
         let z := Complex.exp <| Real.pi * Complex.I / (e j - (d j : ℂ))
         let g x := if x = j then z else 1
         have hg j : ‖g j‖ = 1
@@ -360,8 +359,7 @@ theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S
         conv_rhs => lhs; rw [← one_mul ‖_‖, ← this, ← norm_mul]
         apply le_trans _ Res norm_add_le
         apply le_of_eq
-        congr 1
-        rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+        simp_rw [Finset.mul_sum, ← Finset.sum_add_distrib]
         congr with m
         simp [Finsupp.gaussMon, mul_pow, b]
         ring

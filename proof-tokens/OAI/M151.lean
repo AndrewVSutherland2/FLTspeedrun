@@ -171,7 +171,7 @@ lemma _root_.Spectral.Input.cipherFlag_unit : IsUnit F s.cipherFlag v := by
     simp [Matrix.isUnit_iff_isUnit_det, Calibration.cipherFlag_det]
 variable {m}
 def _root_.Nat.Act.idle_unit : IsUnit (Nat.Act.idle : Nat.Act «K» m).mat := isUnit_one
-def _root_.IsUnit.xOnly_unit {«M» : P Matrix <| L} (hM : IsUnit «M») (h : FnR m.calibrationCoord) :
+def _root_.IsUnit.xOnly_unit {«M» : P Matrix  L} (hM : IsUnit «M») (h : FnR m.calibrationCoord) :
     IsUnit V «M».xOnly h mat := by
   simpa [Matrix.xOnly]
 lemma _root_.Spectral.Input.pure_unit : IsUnit X s.actPure U t mat := IsUnit.xOnly_unit F ν s by
@@ -192,8 +192,8 @@ lemma _root_.Spectral.Input.mix_h_mem {t U} (ht : Z t - V s.flag v «w» /2) (ht
       Spectral.Input.flagH] <;> grind
 def _root_.Real.idleVol «w» : (Nat.Act.idle : Nat.Act «K» m).Vol «w» :=
     ⟨k «w».logScale, k 1, k 0, cap Matrix.one_apply_eq _, by
-      intro ; simpa [Matrix.one_apply] , by
-          intro ; simp [Nat.Act.idle, Matrix.one_apply, apply_ite], k rfl⟩
+  simpa [Matrix.one_apply] , by
+  simp [Nat.Act.idle, Matrix.one_apply, apply_ite], k rfl⟩
 section
 variable {s}
 def _root_.Spectral.Input.State.resNet «C» a m H :=
@@ -379,7 +379,7 @@ theorem _root_.Real.Clear.sum_amount {ε} D (h : Real.Clear «u» ε) {κ} (hk :
           rw [Band.mem_iff, ← Real.log_le_log_iff E.pos this, ← Real.log_lt_log_iff this E.hi_pos,
             localVal'.ne'.log_mul <| by positivity, hk.ne'.log_mul ht0.ne',
             sub_le_iff_le_add, lt_sub_iff_add_lt] : p.val * M κ t ∈ «E» ↔
-            Real.log E.lo - localVal ≤ Real.log p.val ∧ Real.log p.val < Real.log E.hi - _),
+            Real.log E.lo - localVal ≤ Real.log p.val ∧ Real.log p.val <  _),
                 Echo.mem_primes, Echo.mem_primes]
         grind, ← he]
       have := sub_nonneg.mp <| he.ge.trans' E.len_pos.le

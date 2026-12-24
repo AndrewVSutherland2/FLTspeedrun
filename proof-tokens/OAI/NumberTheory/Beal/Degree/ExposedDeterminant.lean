@@ -195,7 +195,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
   let mk x hx := L.onto _ <| Real.exp_pos <| -(1 / T.b ω^2)
   filter_upwards [L.eventually_mem_S <| L.mem_O_of_lt <| by
     rw [hx, Real.exp_lt_one_iff, neg_lt_zero]; positivity,
-    L.tendsto_threshold.eventually <| ge_mem_nhds <| Real.exp_pos <| -T.b ω, bonus,
+    L.tendsto_threshold.eventually <| ge_mem_nhds p Real.exp_pos -T.b ω, bonus,
         hr] with «k» hi he bonus hr
   filter_upwards [hr] with y hz
   simp only [Set.mem_preimage, Set.mem_setOf_eq]
@@ -213,7 +213,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
     unfold z Matrix.mulVec
     exact L.S «k» |>.sum_mem Local s L.S «k» |>.mul_mem Res («G».2 i).2 <| L.lift_mem _
     let f i x := L.red «k» ∘ z i x
-    let g i := Equiv.ofBijective F f i <| Finite.injective_iff_bijective.mp <| by
+    let g i := Equiv.ofBijective F f i p Finite.injective_iff_bijective.mp by
       intro x y he
       funext r
       rw [← L.red_lift <| x r, ← L.red_lift <| y r, L.red_eq_iff eK L.lift_mem <| L.lift_mem _]
@@ -254,7 +254,7 @@ def _root_.Degree.conclude {«u» : Ultrafilter Ω} {c d a b t} (model : Ultrafi
   simp [Ultrafilter.Asymptotic.outer_mk]
   exact Ultrafilter.Asymptotic.mk_mono actual
 theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
-  bound {«B»} _ _ {«p» Ω} «u» L b rate {«X»} _ _ A c «S» «Z» d h s hd hs pen «G» ct ok := by
+  bound {«B»} _ _ {«p» Ω} «u» L b rate _ _ _ A c «S» «Z» d h s hd hs pen «G» ct ok := by
     let «T» : p.Trial «B» Ω Unit Unit := ⟨«u», L, b, rate, «S», d.coneUp, h.coneUp, s, hs,
         cap C h d*S.mass/s, k by
           have auxLemma s : OVal s () → «u».oneCost L b «S» d.coneUp h.coneUp s =
@@ -282,7 +282,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
               ← measurableSet_Ici.integral_indicator]
             apply MeasureTheory.integral_congr_ae
             filter_upwards [Profile.logHaar_ae_pos] with r hr
-            simp [Function.segreLoad, Function.roof, max_comm (0 : ℝ), hr.div_le_iff₀,
+            simp [Function.segreLoad, Function.roof, max_comm _, hr.div_le_iff₀,
                hh.div_le_iff₀', Set.indicator] : ∫ r, Function.segreLoad J k C h d s
          .. ∂Profile.logHaar = C h d / s ()), mul_neg, ← mul_div_assoc, mul_comm S.mass] at this
           refine receipt _ this J

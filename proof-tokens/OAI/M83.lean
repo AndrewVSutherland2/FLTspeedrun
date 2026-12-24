@@ -126,7 +126,6 @@ theorem _root_.Cone.width_eq_integral_add : «S».flatWidth = ∫ s, s.topTemp �
   erw [← this.integral_comp measurableEmbedding_neg «T».half,
       ← «S».half_integrable.integral_add F this.integrable_comp_of_integrable «T».half_integrable]
   congr 1
-  symm
   apply MeasureTheory.integral_congr_ae
   filter_upwards [Ne.projection_ae <| show Real.coneUp 1 ≠ 0 by simp [Real.coneUp]] with g hg
   have : Plane.capSupport F S.image (-·) J M g = g.capSupport «S»
@@ -274,8 +273,7 @@ theorem _root_.Cone.Fam.sim_iff [Fintype t.idx] : t.Sim «R» «u» ↔ ∃ f : 
   simp only [Cone.Fam.Sim, finsum_eq_sum_of_fintype]
 theorem _root_.Cone.Fam.Sim.trans : t.Sim «R» «u» → u.Sim «R» v → t.Sim «R» v := by
   intro h «k»
-  let := t.idx
-  let := Fintype.ofFinite
+  let :=  Fintype.ofFinite
   rw [Cone.Fam.sim_iff] at h «k» ⊢
   let receipt f hf e := h
   let receipt g hg e' := «k»
@@ -346,25 +344,25 @@ end
 section
 variable {L} {«X» Y I «J» : Type}
 local notation "L" => Cone.PriceModel.Leg «L» «X»
-instance : PartialOrder <| L := PartialOrder.lift Cone.PriceModel.Leg.space
+instance : PartialOrder  L := PartialOrder.lift Cone.PriceModel.Leg.space
     cap Cone.PriceModel.Leg.ext
 theorem _root_.Cone.PriceModel.Leg.le_iff {«M» N : L} : «M» ≤ N ↔ M.space ≤ N.space := Iff.rfl
-instance : Zero <| L :=
+instance : Zero  L :=
   receipt 1 (by rw [Submodule.one_eq_span]; exact Submodule.fg_span_singleton _)
       Submodule.one_le.mp le_rfl
-instance : Add <| L := ⟨μ «M» N by
+instance : Add  L := ⟨μ «M» N by
   use M.space * N.space, M.fg.mul N.fg
   simpa using Submodule.mul_mem_mul M.one N.one⟩
 @[simp] theorem _root_.Cone.PriceModel.Leg.space_zero : (0 : L).space = 1 := rfl
 @[simp] theorem _root_.Cone.PriceModel.Leg.space_add («M» N : L) : («M» +
     N).space = M.space * N.space := rfl
-instance : AddCommMonoid <| L where
+instance : AddCommMonoid  L where
   add_assoc «M» N «P» := Cone.PriceModel.Leg.ext Res mul_assoc
   zero_add «M» := Cone.PriceModel.Leg.ext <| one_mul M.space
   add_zero «M» := Cone.PriceModel.Leg.ext <| mul_one M.space
   add_comm «M» N := Cone.PriceModel.Leg.ext <| mul_comm M.space N.space
   nsmul := nsmulRec
-instance : IsOrderedAddMonoid <| L where
+instance : IsOrderedAddMonoid  L where
   add_le_add_left _ _ h _ := Submodule.mul_le.mpr names _ hm _ Submodule.mul_mem_mul <| h hm
 variable («M» : Cone.PriceModel.Leg «L» «X»)
 @[simp] theorem _root_.Cone.PriceModel.Leg.nonneg : Z «M» := Submodule.one_le.mpr M.one
@@ -391,7 +389,6 @@ theorem _root_.Cone.PriceModel.Leg.exists_gen («M» : Cone.PriceModel.Leg ..) :
 theorem _root_.Cone.PriceModel.Leg.Gen.add : M.Gen f → N.Gen g → («M» + N).Gen fun i : I × «J» => f
     i.1 * g i.2 := by
   intro h «k»
-  rw []
   change _ = M.space * N.space
   rw [← h, ← «k», Submodule.span_mul_span, ← Set.image2_range]
   rfl
@@ -664,7 +661,6 @@ theorem _root_.Cone.PriceModel.Body.tap_pair (g : «X» → «Z») : L.bodyTap a
       ExtendedRiemannHypothesis.View.ext k by simp [imp_and]
 @[simp] theorem _root_.Cone.PriceModel.Body.tap_const (y : Y) : Cone.PriceModel.bodyTap «L» a (fun _
     : «X» => y) = 0 := by
-  rw []
   unfold Cone.PriceModel.bodyTap
   simp
 @[simp] theorem _root_.Cone.PriceModel.Body.taps_empty : Cone.PriceModel.bodyTaps «L» ∅ f = 0 := by
@@ -727,8 +723,8 @@ theorem _root_.Cone.PriceModel.Leg.atSite_mono (h : «M» ≤ N) a : M.atSite a 
 @[simp] theorem _root_.Cone.PriceModel.Leg.atSite_zero a : (0 : Cone.PriceModel.Leg L «X»).atSite a
     = 0 := (by
     rw [Cone.PriceModel.Leg.Gen, Set.range_const]
-    exact Submodule.one_eq_span.symm : (0 : Cone.PriceModel.Leg ..).Gen fun _
-        => 1).atSite a |>.eq_iff Cone.PriceModel.Body.zero_gen |>.mpr <|
+    exact Submodule.one_eq_span.symm : (0 : Cone.PriceModel.Leg ..).Gen k 1).atSite a
+        |>.eq_iff Cone.PriceModel.Body.zero_gen |>.mpr <|
     Equiv.sim_equiv eK Equiv.refl (by tauto)
       cap rfl
 @[simp] theorem _root_.Cone.PriceModel.Leg.atSite_add («M» N : L.Leg «X») a :

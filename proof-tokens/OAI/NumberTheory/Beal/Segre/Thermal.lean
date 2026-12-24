@@ -111,35 +111,37 @@ lemma _root_.Angle.exists_gain_gt g D {t b} : Z t → b < D.len * t → ∃ «M�
   grind
   grind
   use by
-    have hxy : |x-y| ≤ 2
+    have : |x-y| ≤ 2
     obtain ⟨⟩ := g.left_le hx
     obtain ⟨⟩ := g.right_le hy
     grind [g.all_lo, g.all_hi]
     subst r
     constructor <;> nlinarith [abs_le.mp
-        hxy,hx.1,hx.2,hy.1,hy.2,G.small.low,G.small.high,hr.1,g.mean_lo,g.mean_hi], hr
+        this,hx.1,hx.2,hy.1,hy.2,G.small.low,G.small.high,hr.1,g.mean_lo,g.mean_hi], hr
   simp only [Angle.Grid.mesh, Angle.Grid.bonus, ite_eq_left hp]
   nlinarith
   let «M» := G.mesh
   let := M.ne
-  let A : Band := ⟨D.lo/2+4*d,D.hi/2-4*d,by linarith [D.pos,G.small.pos], G.small.width⟩
+  let : Band := ⟨D.lo/2+4*d,D.hi/2-4*d,by linarith [D.pos,G.small.pos], G.small.width⟩
   let c := t * (1-8*d/D.lo)
-  change A.len * c ≤ M.gain
+  change this.len * c ≤ M.gain
   let «p» j r := M.e j * M.h.segreLoad M.s j r
   have hp j : Profile.logHaar.Integrable F «p» j :=
     (P Function.segreExposure M.inj j F M.hpos j <| M.spos j).1.const_mul _
   have hn j {r} (hr : OVal r) : Z «p» j r := mul_nonneg F M.enonneg j <| by
       unfold Function.segreLoad; positivity
   calc
-    _ = ∫ r, (A : Set ℝ).indicator .. ∂Profile.logHaar := by
-        rw [A.measurableSet.integral_indicator, MeasureTheory.setIntegral_const, A.logHaar_real,
+    _ = ∫ r, (this : Set ℝ).indicator .. ∂Profile.logHaar := by
+        rw [this.measurableSet.integral_indicator, MeasureTheory.setIntegral_const,
+            this.logHaar_real,
             smul_eq_mul]
     _ ≤ ∫ r, S j «p» j r ∂Profile.logHaar := by
         apply MeasureTheory.integral_mono_ae
-        exact A.measurableSet.integrable_indicator_iff.mpr A.logHaar_lt_top.ne.integrableOn_const
+        exact this.measurableSet.integrable_indicator_iff.mpr
+            this.logHaar_lt_top.ne.integrableOn_const
         fun_prop
         filter_upwards [Profile.logHaar_ae_pos] with r hr
-        by_cases hx : r ∈ A
+        by_cases hx : r ∈ this
         rw [hx.indicator_of_mem]
         change D.lo/2 + 4*d ≤ r ∧ r < D.hi/2 - 4*d at hx
         have := G.small.pos
@@ -262,7 +264,7 @@ lemma _root_.FinPlace.ScaledModel.realizes_roof [Z.WindowLaws] {I} {«X»} [Fini
   rename_i j _ _ hs ih
   rw [hs.sup'_cons, Finset.sup_cons, ← ih, ← Filter.Eventually.read_sup hx,
       FinPlace.ScaledModel.win_sup F hf j <|
-    P Finset.sup'_induction (names _ hx _ hx.sup) (by tauto)]
+    P Finset.sup'_induction (names _ hx _ hx.sup) <| by tauto]
   rfl
   rw [← funext ν z funext (hy z · |>.2), Segre.roof_as_sup, auxLemma F .of_forall (by tauto) _ J w P
       LT.lt.hinge hs]
@@ -417,7 +419,7 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
   refine V Ultrafilter.Series.Read.realizes_finset_sup (by tauto) congr F .of_forall ν z J
   rw [Finset.sum_comm]
   congr with j
-  exact map_sum (⟨⟨(·.atSite _), Cone.PriceModel.Leg.atSite_zero _⟩, by simp⟩ : Cone.PriceModel.Leg
+  exact map_sum (⟨mk (·.atSite _) Cone.PriceModel.Leg.atSite_zero _, by simp⟩ : Cone.PriceModel.Leg
       .. →+ Cone.PriceModel.Body
     ..) .. |>.symm
   have hr : «Z».segreFresh g n M.G |>.Realizes ν z S j (Z.lab.degreePlain Z.b M.s z j).atSite w

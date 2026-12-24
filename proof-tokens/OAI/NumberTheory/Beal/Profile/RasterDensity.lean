@@ -457,7 +457,6 @@ theorem _root_.Profile.Shape.weighted_mono (hv : L.av v ≤ 1) (huv : L.av «u»
   simp_all [pow_le_pow_left₀]
 theorem _root_.Profile.Shape.component_le («u» : «B») (x : L) d : L.lab.legPower (ν e «S».obs «u» F
     x e d) ≤ «S».weighted «u» x:= by
-  rw []
   apply Finset.single_le_sum _ F Finset.mem_univ d
   simp
 variable {«M» : L.lab.Leg «E»} (hM : M.Closed)
@@ -557,8 +556,8 @@ theorem _root_.LE.le.valid_query : Z s → L.series.probeCalculusValid (L.queryB
   use {a} ∪ {c}
   grind [Cone.PriceModel.Body.taps_union, Cone.PriceModel.Body.taps_singleton,
       Nat.Primes.LocalModel.BoseImpl.queryBody_le_taps]
-  simp only [hs.comap_queryBody]
-  have h : ∀ e : S.X _ × S.X _, S.map F L.π i F «S».select C e.1 e.2 =
+  simp  [hs.comap_queryBody]
+  have h : ∀ e :  _ ×  _, S.map F L.π i F «S».select C e.1 e.2 =
       S.map F L.π i («S».select e.1 - «S».select e.2)
   simp
   let := L.int_scl hs
@@ -568,10 +567,10 @@ theorem _root_.LE.le.valid_query : Z s → L.series.probeCalculusValid (L.queryB
   rw [add_add_add_comm, ← Cone.PriceModel.Body.tap_pair, add_left_comm F X «S».weighted _
       J W «S».select Prod.fst atSite c]
   exact add_le_add F P Cone.PriceModel.Body.tap_mono (by simp) le_rfl
-  rw [add_add_add_comm _, Cone.PriceModel.Body.tap_pair,
-    add_left_comm _, ← Cone.PriceModel.Leg.atSite_add, ← Cone.PriceModel.Leg.atSite_add]
+  rw [add_add_add_comm , Cone.PriceModel.Body.tap_pair,
+    add_left_comm , ← Cone.PriceModel.Leg.atSite_add, ← Cone.PriceModel.Leg.atSite_add]
   refine le_rfl.add_le_add G Cone.PriceModel.Leg.atSite_mono J _
-  exact add_le_add Res Cone.PriceModel.Leg.le_add_left («S».weighted_sub_le this ..) R F
+  exact add_le_add Res Cone.PriceModel.Leg.le_add_left («S».weighted_sub_le this ..) R 
       (Profile.Shape.closed_weighted ..).add Res Profile.Shape.closed_weighted
 theorem _root_.LE.le.boseImplShift_query (hs : Z s) d :
     (L.query I «S» a c s).shift d = L.query I «S» B a d B c d s := by
@@ -582,8 +581,7 @@ theorem _root_.LE.le.boseImplShift_query (hs : Z s) d :
             Ultrafilter.Series.probeCalculusValid.rawOfBody]]
   congr
   funext
-  simp [Nat.Primes.LocalModel.queryBody, Cone.PriceModel.Body.add_shift,
-      Cone.PriceModel.Body.shift_tap]
+  simp [Nat.Primes.LocalModel.queryBody]
   congr
   exact Cone.PriceModel.Leg.map_atSite ..
 theorem _root_.LE.le.boseImplRes_query {«J»} : Z s → «J» ≤ I → (L.query I «S» a c s).res «J» =
@@ -606,8 +604,8 @@ theorem _root_.Filter.Eventually.realizes_weighted : Z s → L.av «u» = Real.e
     S.map F L.π i G x i z = f i z) → (L.query I «S» 0 c s |>.read f : Ultrafilter.Series.Read
     L.series A).Realizes ν i (Profile.Shape.weighted «S» «u» <| x i).atSite c := by
   intro hs hu hf hx
-  rw [← Ultrafilter.Series.Read.realizes_add_tap_zero_iff x, ← bot_sup_eq <| L.query .. |>.read f,
-    ← Ultrafilter.Series.Read.tap_zero x]
+  rw [← Ultrafilter.Series.Read.realizes_add_tap_zero_iff , ← bot_sup_eq <| L.query .. |>.read f,
+    ← Ultrafilter.Series.Read.tap_zero ]
   apply Plane.realizes_tap .. |>.sup F hs.realizes_query_body hf |>.of_frame
   intro ε he
   filter_upwards [hx, Nat.Primes.LocalModel.BoseImpl.tends_fee .. |>.eventually he.gt_mem_nhds]
@@ -872,7 +870,7 @@ theorem _root_.Nat.Primes.LocalModel.extn_aux {m} {i} {c : m.Fin → L.R i} {«Z
       simp [r]; abel
   }
   let : AddLeftCancelMonoid H := .«mk»
-  let : AddCommGroup H := {AddLeftCancelMonoid.addGroupOfFinite with add_comm := add_comm}
+  let : AddCommGroup H := {AddLeftCancelMonoid.addGroupOfFinite with add_comm }
   let «u» := Equiv.ofInjective r <| by
     rintro ⟨x,a⟩ ⟨y,b⟩ h
     dsimp [r] at h
@@ -1018,14 +1016,14 @@ theorem _root_.Ultrafilter.Series.Read.pi_cost : V Ultrafilter.Series.Read.pi «
 theorem _root_.Ultrafilter.Series.Read.cost_tap_id_pi a :
     (Plane.readTap a k id : Ultrafilter.Series.Read «L» ν i Function.Each.envPi J F A i).cost =
       S j (Plane.readTap a k id : Ultrafilter.Series.Read «L» <| A j).cost := by
-  have auxLemma :
+  have :
     Ultrafilter.Series.Read.pi (ν j (a.readTap k id : Ultrafilter.Series.Read «L» <| A j)) =
         Plane.readTap a k id
   apply Ultrafilter.Series.Read.ext
   intro «W» x hx
   simp [Ultrafilter.Series.World.sees_pi, Ultrafilter.Series.World.sees_tap, hx,
       Ultrafilter.Series.World.assigns_pi.mp , Ultrafilter.Series.World.known_pi]
-  rw [← auxLemma, Ultrafilter.Series.Read.pi_cost]
+  rw [← this, Ultrafilter.Series.Read.pi_cost]
 theorem _root_.LE.le.cost_tap_id_atom_up {I «X»} [Finite «X»] [Nonempty «X»] {h} : Z h →
     (h.coneUp.readTap k id : Ultrafilter.Series.Read «L» k Cone.Sector.atom I «X»).cost =
     «u».asymptoticConst M M I.mass h w Real.log Nat.card «X» := by
@@ -1382,7 +1380,7 @@ lemma _root_.Nat.Primes.LocalModel.Score.pull_sc_mul (hc : L.Score c «k») (hd 
     Real.coneUp a G L.sc «S» M c d := by
   apply Cone.Sector.Probe.ext
   intro «W» x
-  simp [Ultrafilter.Series.World.has_pull, and_congr_right_iff]
+  simp [Ultrafilter.Series.World.has_pull]
   intro hx
   rw [and_iff_right]
   refine mk (ν h h.congr J) ν h h.congr J <;> (
@@ -1422,7 +1420,7 @@ inductive _root_.Real.Span a : (ℝ → ℝ) → L.Screen .. → Prop
   | lo {f g «P» «R» : _} : Span a f «P» → Span a g «R» → Span a (f ⊓ g) («P» ⊓ «R»)
 def _root_.Real.gClip : ℝ → FnR ℝ → FnR ℝ := names a f r Max.max a <| f r⁻¹
 lemma _root_.Nat.Primes.LocalModel.G.clip_hi : a.gClip (f ⊔ g) = a.gClip f ⊔ a.gClip g := by
-  funext ; simp [Pi.sup_apply, Real.gClip]; ac_rfl
+  funext ; simp [ Real.gClip]; ac_rfl
 section
 section
 variable (hf : a.Span f «P»)
@@ -1519,7 +1517,7 @@ lemma _root_.Real.Span.cap : P.cap a.coneUp = L W Function.gCost K F a.gClip f a
   rw [Cone.Sector.Probe.defect_eq_zero.mpr (by
     let receipt s hs hs' := (Filter.eventually_ge_atTop 0 |>.and <| major hh hn).exists
     rwa [MulZeroClass.mul_zero, add_zero, hs.q_eq_tap le_rfl] at hs')]
-  exact Ultrafilter.Asymptotic.const_nonneg.mpr <| Nat.Primes.LocalModel.G.cost_nonneg (K)
+  exact Ultrafilter.Asymptotic.const_nonneg.mpr <| Nat.Primes.LocalModel.G.cost_nonneg _
   rename_i ih
   have hh' : h ≤ h + δ := by grind
   specialize ih _ F hh.trans hh' <| by grind
@@ -1548,7 +1546,7 @@ lemma _root_.Real.Span.cap : P.cap a.coneUp = L W Function.gCost K F a.gClip f a
   have := hf.radial.cost_int_of_le (K) eK Real.radialConst p hb'.trans sub_le_self _ hd.le
   unfold Function.gCost
   rw [← MeasureTheory.integral_sub h₁ h₂, ← MeasureTheory.integral_sub h₃ this]
-  refine MeasureTheory.Measure.integral_le (K) F h₁.sub h₂ F h₃.sub this μ r hr J
+  refine MeasureTheory.Measure.integral_le _ F h₁.sub h₂ F h₃.sub this μ r hr J
   rcases le_total r⁻¹ «u» with hl | hr
   have : h ≤ b.gClip f r := hu.ge.trans F hf.anti hl R le_max_right ..
   grind
@@ -1929,7 +1927,7 @@ lemma _root_.Real.Radial.exists_lsc : a.Radial f → OVal ε → E g a.Radial g 
   rw [← EReal.coe_lt_coe_iff, ge h, lt_min_iff] at ht
   filter_upwards [hFl r _ ht.1, h.lt_mem_nhds] with x hx kx
   simpa [← EReal.coe_lt_coe_iff, ge kx] using hx.lt_min ht.2
-  simp [g, h] at ht
+  simp [g] at ht
   exact Filter.Eventually.of_forall <| by grind
   have : Real.Radial ..
   refine ⟨hgl.measurable, by tauto, mk «M» J, J⟩
@@ -2181,7 +2179,7 @@ theorem _root_.Nat.Twin.compare : X g.outputs n «P» cost ≤ X g.outputs n «Q
     have := hf.sees_comap.mp he |>.2
     have H i := Segre.sees_inputs.mp this |>.2 i
     refine Segre.sees_outputs.mpr mk hx ν «k» J
-    rw [← sub_add_cancel G «W».prodCoeff (μ i j «p» i j |>.1) «k» _]
+    rw [← sub_add_cancel G «W».prodCoeff _ «k» _]
     apply Ultrafilter.Series.World.Has.add _ <| h.descend «W» _ «k» hy.assigns <|
         Segre.sees_outputs.mp hy |>.2 «k»
     apply Segre.has_coeff_diff ..
@@ -2204,8 +2202,8 @@ theorem _root_.Nat.Twin.compare : X g.outputs n «P» cost ≤ X g.outputs n «Q
         h.recover «W» i.1 _ w Ultrafilter.Series.World.has_tap.mpr
         Ultrafilter.Series.World.assigns_atom.mp G Ultrafilter.Series.World.assigns_pi.mp
         J receipt Ultrafilter.Series.World.assigns_prod.mp this.assigns i J
-    exact (sub_sub_cancel _ G «W».segreGet G «W».labelAll label _ i ▸ V J receipt
-        Segre.sees_inputs.mp J receipt Ultrafilter.Series.World.sees_left.mp hx i sub) <|
+    exact sub_sub_cancel _ G «W».segreGet G «W».labelAll label _ i ▸ V J receipt
+        Segre.sees_inputs.mp J receipt Ultrafilter.Series.World.sees_left.mp hx i sub <|
         Segre.sees_inputs.mp J receipt hf.sees_comap.mp F Ultrafilter.Series.World.sees_sup.mp this
         |>.2 i : (Angle.segreInputs ..).right «X» ≤ localVal.comap f ⊔ Q' ⊔ (Angle.segreInputs
         ..).left Y) R (by
@@ -2254,9 +2252,9 @@ def _root_.Beal.Cut.parts (c : Beal.Cut) := Insert.insert c.J <| c.I.lo.cutCell 
 variable (c : Beal.Cut)
 def _root_.Beal.Cut.mem_parts := show c.J ∈ c.parts by simp [Beal.Cut.parts]
 theorem _root_.Beal.Cut.partition_parts : c.I.Partition c.parts := by
-  obtain := Cone.Sector.le_iff.mp c.le
+  obtain :=  c.le
   have := c.J.lt
-  have aux {«S»} : «S» ∈ c.parts ↔ «S» = c.J ∨ S.lo = c.I.lo ∧ S.hi = c.J.lo ∨ S.lo = c.J.hi ∧
+  have  {«S»} : «S» ∈ c.parts ↔ «S» = c.J ∨ S.lo = c.I.lo ∧ S.hi = c.J.lo ∨ S.lo = c.J.hi ∧
       S.hi = c.I.hi
   have := S.lt
   simp [Beal.Cut.parts, Real.cutCell]
@@ -2325,7 +2323,7 @@ def _root_.Cone.Env.Mux.rig b : P.Term.Rig «F» F P.Assign b := ⟨P.rigEnv b, 
         exact V he _ mul Res Real.Seed.value_integral⟩
 theorem _root_.Cone.Env.Mux.rig_typed b : P.rig e h «T» live b |>.Typed P.sector := by
   rintro i ⟨j, _|a⟩ x y hxy
-  apply congrArg fun z => e z
+  apply congrArg ν z e z
   cases j using Fin.lastCases
   simp [Cone.Env.Mux.carrier]
   simp [Cone.Env.Mux.carrier, P.win i K typed hxy.1 _]
@@ -2340,7 +2338,7 @@ theorem _root_.Cone.Env.Mux.rig_scale : (P.scale g d hd).rig e M g h «T» live 
   apply Function.Rig.ext
   rfl
   have : (P.scale g d hd).rigTap M g h «T» live b = (P.rigTap h «T» live b).scale g
-  have lev («u»: P.Noise): (P.scale g d hd).level M g h «T» «u» = g * P.level h «T» «u»
+  have lev «u»: (P.scale g d hd).level M g h «T» «u» = g * P.level h «T» «u»
   let receipt i j a := «u»
   cases j using Fin.lastCases <;> simp [Cone.Env.Mux.level] <;> split <;> ring
   have aux {«X» Y} (t : WindowPrice.TapList «X») (f : Y → «X») a : ((t.raise a).pull f).scale g =

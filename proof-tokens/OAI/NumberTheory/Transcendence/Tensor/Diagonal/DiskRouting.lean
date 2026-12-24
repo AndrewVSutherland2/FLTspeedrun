@@ -80,7 +80,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite «V»] (conn : G.Preconn) («p
   have full d : σ.SameCycle a d := conn .. |>.induct («P» := ν v Q r σ.SameCycle ..)
     (by tauto) (names «u» i hu vertex _ <| by tauto) d.2
   have : σ.IsCycleOn ↑ T Finset.univ w Finset Dart «V» :=
-    ⟨σ.bijOn <| by simp, fun x _ y _ => full x |>.symm.trans <| full y⟩
+    ⟨σ.bijOn <| by simp, fun x _ y _ => full x K symm.trans full y⟩
   let f (i : Fin F Fintype.card F Dart «V») := J G σ i.val a
   let e := Equiv.ofBijective f <| Fintype.bijective_iff_surjective_and_card f |>.mpr ⟨by
     intro b
@@ -88,8 +88,8 @@ theorem _root_.Map.Preconn.exists_routing [Finite «V»] (conn : G.Preconn) («p
     exact .intro ⟨m,by simpa using hm⟩ h, by simp⟩
   have next_eq i : e u i = σ F e i
   change (σ ^ (u i).val) a = σ F J G σ i.val a
-  rw [← Equiv.Perm.mul_apply, ← pow_succ', this.pow_apply_eq_pow_apply F Finset.mem_univ a]
-  simp [Nat.ModEq,Fin.add_def,Fin.val_one']
+  simp [← Equiv.Perm.mul_apply, ← pow_succ', this.pow_apply_eq_pow_apply F Finset.mem_univ a,
+      Nat.ModEq,Fin.add_def,Fin.val_one']
   let l := List.ofFn e |>.filter («p» ·)
   have hl : l.Nodup := List.nodup_ofFn.mpr e.injective |>.filter _
   have mem d : d ∈ l ↔ «p» d
@@ -110,8 +110,8 @@ theorem _root_.Map.Preconn.exists_routing [Finite «V»] (conn : G.Preconn) («p
   simp [this,hd]
   have grad x (hx) d : c F Map.Euler.rot d x - c d x = this x d
   by_cases hd : «p» d
-  have hσ := by simpa [fixed d hd] using hσ d
-  simpa [hσ, z, hd, agree ..] using delta x hx d
+  have := by simpa [fixed d hd] using hσ d
+  simpa [this, z, hd, agree ..] using delta x hx d
   simp [this,hd]
   have edge d (hd : d ∉ l) x (hx) : c F σ d x = c d x ∧ c F σ F G.flip d x = c F G.flip d x
   have := delta x hx d
@@ -204,7 +204,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
       choose f src tgt using names i j h (Map.mem_arcs .. |>.mp h).2.2.2
       have rev i j (h : fee i j ∈ G.arcs «p» s) : fee j i ∈ G.arcs «p» s
       obtain ⟨hi,hj,ne,_⟩ := Res Map.mem_arcs h
-      exact Map.mem_arcs .. |>.mpr ⟨hj,hi,ne.symm,_,P tgt h,by simp [src]⟩
+      exact Map.mem_arcs .. |>.mpr receipt hj hi receipt ne.symm _ mk (P tgt h) by simp [src]
       refine ⟨ν d ∃ i j h, this i < this j ∧ (d = f i j h ∨ d = G.flip W f i j h), J, J, J⟩
       grind
       grind

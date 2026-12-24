@@ -216,7 +216,7 @@ lemma _root_.WindowPrice.Frame.ok_limit (t' : ℕ → Cone.Env.Test «K» «E»)
   simpa using le_of_tendsto_of_tendsto' (tendsto_finsetSum s Local v V V price F.cold sub F price G
       F.warm v hk const_mul v.place.weight) F (lim F.cold κ one_pos K sub price F.cold).add_const _
       ν n by
-      simpa [hfee n] using h n |>.pf hk <| hcov n s ht
+      simpa [hfee ] using h n |>.pf hk <| hcov n s ht
 end
 end
 variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ} (L : v.ScaledModel κ)
@@ -414,9 +414,9 @@ lemma _root_.LE.le.windowPriceFresh (h: «T» ≤ I) {«P» «Q»: Cone.Sector.P
   have hy := Ultrafilter.Series.World.assigns_prod.mp hz.assigns |>.2
   let := Ultrafilter.Series.World.sees_sup.mp hz
   use hz.assigns, hy, Ultrafilter.Series.World.assigns_atom.mp hy |>.1,
-      (Filter.Eventually.worldSees_read hg |>.mp J receipt Ultrafilter.Series.World.sees_sup.mp
-      this.1).2.sub (Filter.Eventually.worldSees_read (by simp_all) |>.mp
-      (Filter.Eventually.sees_comap hfst |>.mp this.2).2).2 K congr .of_forall k by
+      (Filter.Eventually.worldSees_read hg  J receipt Ultrafilter.Series.World.sees_sup.mp
+      this.1).2.sub (Filter.Eventually.worldSees_read (by simp_all) 
+      (Filter.Eventually.sees_comap hfst  this.2).2).2 K congr .of_forall k by
       ext; simp [g]
 end
 open Classical

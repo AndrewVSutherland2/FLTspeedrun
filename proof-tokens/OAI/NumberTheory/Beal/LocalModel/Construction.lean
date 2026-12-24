@@ -107,7 +107,7 @@ variable [CharZero «B»]
 theorem _root_.Nat.Primes.exists_of_price «p» «P» (hp : P.av p.val < 1) (halg : Nonempty <|
     AlgebraicClosure ℚ →+* «B») (base : Finset «B») : ∃ L : Nat.Primes.LocalModel «B» «p»,
     L.toPriceAt = «P» ∧ J Local x base x ∈ L.O → Q i x ∈ L.S i := by
-  have az {«S»} (hS : «S» ≤ P.int) n (x : «S») (f : ℤ[X]) :
+  have az {«S»} (hS : «S» ≤ P.int) n (x ) (f : ℤ[X]) :
       aeval (p.construction_π «P» hS n x) f = 0 ↔ P.av G aeval T x «B» f ≤ P.av p.val ^ n := by
     erw [aeval_algHom_apply (f := (Nat.Primes.construction_π ..).toIntAlgHom), aeval_algHom_apply
         (f := S.subtype.toIntAlgHom)]
@@ -153,7 +153,7 @@ theorem _root_.Nat.Primes.exists_of_price «p» «P» (hp : P.av p.val < 1) (hal
   rw [f.eq_C_content_mul_primPart, map_mul, aeval_C] at he
   have := V mul_eq_zero.mp he resolve_left w Int.cast_ne_zero.mpr hn.mt content_eq_zero_iff.mp
   refine receipt (.«mk» x hx) J rfl
-  have hr : T p.val W p.RingAt «P» le_rfl 1 = 0 := by simpa using p.cast_pow «P» le_rfl 1
+  have hr  := by simpa using p.cast_pow «P» le_rfl 1
   let := Fact.mk p.property
   let := X ZMod.castHom F ringChar.dvd hr W p.RingAt «P» le_rfl 1 toAlgebra
   exact isIntegral_trans _ (by
@@ -271,9 +271,9 @@ lemma _root_.FinPlace.ScaledModel.exists_spec (L : FinPlace.ScaledModel v κ) i 
     F S.isClosed_topologicalClosure.preimage Res continuous_algebraMap J
   simp
   let «E» := S.topologicalClosure.toIntermediateField mem
-  let d := V WithAbs.equiv w.place.abv toRingHom
-  let ii := (w.embedding.codRestrict «E» ν x S.le_topologicalClosure mk x rfl).comp d
-  let j := V g'.comp e comp d
+  let := V WithAbs.equiv w.place.abv toRingHom
+  let ii := (w.embedding.codRestrict «E» ν x S.le_topologicalClosure mk x rfl).comp this
+  let j := V g'.comp e comp this
   have hi := AddMonoidHomClass.isometry_of_norm ii ν x w.norm_embedding x.ofAbs
   have hj := AddMonoidHomClass.isometry_of_norm j ν x (norm _ R he' x.ofAbs)
   have hd : DenseRange ii
@@ -311,12 +311,12 @@ lemma _root_.FinPlace.ScaledModel.exists_spec (L : FinPlace.ScaledModel v κ) i 
     simp only [dist_eq_norm, lt_min_iff, sub_eq_add_neg] at hy ⊢
     refine receipt y hy.1.le J
     constructor
-    simpa [norm] using (IsUltrametricDist.norm_eq_of_add_norm_lt_max <| hy.2.trans_le <|
+    simpa [norm] using (IsUltrametricDist.norm_eq_of_add_norm_lt_max p hy.2.trans_le
         le_max_left ..).symm
     tauto
   choose f err val exact_ using ν x aux (ι x)
   have hf x := V norm _ symm.trans (val x) R hi x
-  refine ⟨g ∘ f, ν x V Algebra.IsAlgebraic.isAlgebraic (f x) algHom g.toRatAlgHom, ν x J, ν x J, μ
+  refine ⟨g ∘ f, ν x V Algebra.IsAlgebraic.isAlgebraic _ algHom g.toRatAlgHom, ν x J, ν x J, μ
       x y J, fun {x y} hx hy => J⟩
   exact congrArg g (exact_ _ _ (UniformSpace.Completion.extensionHom_coe .. R this.commutes F ii G
       WithAbs.toAbs _ x R hgi _)) R he _
@@ -351,8 +351,7 @@ theorem _root_.FinPlace.ScaledModel.cp_mem_O {x} : ‖x‖ ≤ 1 → L.cp i n x 
       this.alg
 def _root_.FinPlace.ScaledModel.sec x j := L.red j <| L.cp j.1 n x
 @[simp] theorem _root_.FinPlace.ScaledModel.sec_zero j : L.sec n 0 j = 0 := by
-  simpa [FinPlace.ScaledModel.sec, map_zero, Nat.Primes.LocalModel.red_zero,
-      PadicComplex.coe_eq] using congrArg F L.red j W L.cp_embedding j.1 n 0
+  simpa [FinPlace.ScaledModel.sec] using congrArg F L.red j W L.cp_embedding j.1 n 0
 theorem _root_.FinPlace.ScaledModel.dvd_error i {b} : IsAlgebraic ℚ b → V L.lab i av b ≤ V L.lab i
     av v.resPrime.val ^ n → tail j F Nat.Primes.LocalModel.U L.B (v.resPrime.val : L.lab i |>.«R»
     j)^n ∣ V L.lab i red j b := by

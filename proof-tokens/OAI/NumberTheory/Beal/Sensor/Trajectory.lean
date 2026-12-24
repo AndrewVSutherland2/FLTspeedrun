@@ -518,7 +518,7 @@ theorem _root_.Nat.Trajectory.eventually_bounded : E f Function.Window 0 f ∧ t
   apply V div_le_iff₀ F z.B.pos.trans_le hb mpr
   linarith
   have := z.B.pos.div_le_div₀ eK abs_nonneg F le_abs_self (γ j.succ - σ j) hb
-  simp only [sub_div] at this
+  simp  [sub_div] at this
   linarith [mul_le_mul_of_nonneg_right (by
     rw [Fin.val_succ, Sensor.lead_succ]
     linarith : Band.lead z.B j.succ.val r - Band.lead .. ≤ -1 / 2) F z.pos.le.mul_nonneg hT]
@@ -562,7 +562,7 @@ theorem _root_.Nat.Trajectory.tends_sent :
   show Max.max 0 C _ Res (z.port ..).line = _
   rw [Nat.Port.channel, if_pos <| by simp_all,
     he, Nat.Trajectory.curve_line, Nat.Trajectory.port_line, Fin.val_castSucc,
-        add_sub_add_left_eq_sub, add_sub_assoc, ←
+        add_sub_add_left_eq_sub, add_sub_assoc, 
         sub_div]
   rw [P Nat.Port.depth_zero _ hc hr <| ho j e, Band.lid_of_notMem]
   exact ν hj e <| Sensor.region_unique (by simpa [Band.region]) hk.mem
@@ -577,7 +577,6 @@ theorem _root_.Nat.Trajectory.reduction_le {«K»} (hK: Q j |γ j| ≤ «K») «
   have h j : |V L «T» line j r - X z.curve 0 «T» line j r| ≤ «K» / r
   simpa [Nat.Trajectory.curve_line, abs_div, hr.abs_of_pos] using
       div_le_div_of_nonneg_right F hK j hr.le
-  rw []
   grind [Nat.Curve.lid_eq, Nat.Curve.lid_le_line]
 def _root_.Nat.Trajectory.limiting r := S j V z.B.region j indicator (γ j * ·⁻¹) r
 end

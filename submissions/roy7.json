@@ -4,5 +4,5 @@
     "Claude Opus 5.6",
     "Claude Sonnet 5.6"
   ],
-  "summary": "Building on my record of 611,281 tokens, declare file-local notations for expressions that a file repeats often."
+  "summary": "Building on PR 61, run my line-by-line shortening script again over the refilled lines."
 }

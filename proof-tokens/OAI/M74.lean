@@ -45,7 +45,7 @@ def _root_.Real.jointBetween (d : «S» → FnR «S») a b x t := d a x = t * d 
     b
 def _root_.Real.Pull d i a b c (f g : FnR <| «M» → «S») := Q z Q t t ∈ Set.Icc 0 1 → t.jointBetween
   d a b F z i → g z ≤ f z ∧ g z ≤ f W Function.update z i b + C 1 t * c
-def _root_.Function.Splits d («F» : FnP <| FnR <| «M» → «S») := ∀ ⦃f⦄, «F» f → ∀ i a b z c ⦃ε⦄, OVal
+def _root_.Function.Splits d («F» : FnP p FnR «M» → «S») := ∀ ⦃f⦄, «F» f → ∀ i a b z c ⦃ε⦄, OVal
   ε → E g «F» g ∧ f z ≤ g z + ε ∧ (c.Pull d i a b f g ∨ Real.Pull d i b a J M c f g)
 variable {«F» f g i} {z : «M» → «S»}
   (splitter : d.Splits «F») (dself : Q x d x x = 0) (dsymm : Q x Q y d x y = d y x)
@@ -99,7 +99,7 @@ theorem _root_.Function.Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1)
     suffices hh : g «p» ≤ f «p» ∧ g q ≤ f q ∧ g localVal + g localVal' ≤
         (f «p» + f q + f localVal + f localVal') / 2 by
       let receipt hp hq hc := hh
-      simp only [avg,«u»,pow_succ]
+      simp only [avg,pow_succ]
       linarith [hn hg, hp.mul_le_mul_of_nonneg_left F sub_nonneg.mpr w this.trans
           ht'.mul_le_of_le_one_right ht.2, hq.mul_le_mul_of_nonneg_left (by
           linarith [sq_nonneg t] : Z t - «u» n),
@@ -107,7 +107,7 @@ theorem _root_.Function.Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1)
     have start {a b c} (h : Real.Pull d i a b c f g) z (hz : z i =
         a) := h z 0 (by simp) <| by simp [Real.jointBetween,hz,dself]
     rcases hp with hp|hp <;> have := start hp <;> have h₁ z := hp.stop (z :=
-        z) dself <;> grind [Function.update_idem,Function.update_eq_self,Function.update_self]
+        z) dself <;> grind [Function.update_idem,Function.update_eq_self]
 end
 variable {«S» «K» A «B» «R» Y} [Field «K»] {«W» : Finset «S» → ℝ} {v : AbsoluteValue «K» ℝ} («p» :
   «W».Price v) [Fintype A] [Finite «R»] [Finite Y] {«T» : A × Y → «K»} {U «X»} [Finite «X»]
@@ -178,15 +178,15 @@ theorem _root_.Function.Price.splits : Function.Splits (μ a b «W» {a,b})
   intro f hb i a b z₀ c ε hε
   let receipt «X» _ receipt L «T» mk «k» receipt r hk hf := hb
   have : Nonempty «X»
-  exact ⟨(Function.ne_iff.mp ν h WithBot.coe_ne_bot <| hf z₀ |>.symm.trans <| p.val_eq_bot.mpr
+  exact ⟨(Function.ne_iff.mp ν h WithBot.coe_ne_bot <| hf z₀ K symm.trans p.val_eq_bot.mpr
     h).choose⟩
   let s := Insert.insert a G Insert.insert b V L.jointPlaced z₀ finite_supp.toFinset
   have ha : a ∈ s
   grind
   have := p.width_nonneg s mk a ha
   let mk n hn := exists_nat_gt <| «W» s * Real.log 2 / M «k» ε
-  let receipt A Y receipt _ _ receipt _ L' mk e receipt _ hi hL := L.pow n |>.exists_split <| .inr i
-  let BB z := X Layout.atom F z i A prod <| L'.jointPlaced z
+  let receipt A Y receipt _ _ receipt _ L' mk e receipt _ hi hL := L.pow n K exists_split .inr i
+  let BB z := Layout.atom F z i A K prod L'.jointPlaced z
   have he z : V L.jointPlaced z pow n = V BB z comap e
   simp [BB, Layout.jointPlaced, ← Layout.map_pi, hL]
   cases nonempty_fintype A
@@ -205,7 +205,7 @@ theorem _root_.Function.Price.splits : Function.Splits (μ a b «W» {a,b})
   intro x hx
   simp [s, Layout.jointPlaced .. |>.supp_pow n hx]
   unfold BB at hf hs
-  have hT := ν h WithBot.coe_ne_bot <| hf z₀ |>.symm.trans <| p.val_eq_bot.mpr h
+  have hT := ν h WithBot.coe_ne_bot <| hf z₀ K symm.trans p.val_eq_bot.mpr h
   have hr z : p.real _ «T» = «k» * f z + r
   rw [← WithBot.coe_eq_coe, ← p.val_eq_real _ hT, hf]
   have heq z b : L'.jointPlaced W Function.update z i b = L'.jointPlaced z
@@ -246,9 +246,9 @@ theorem _root_.Function.Price.splits : Function.Splits (μ a b «W» {a,b})
     apply hc.not_ge
     simpa using hm 1 <| by simp_all
   rename_i d
-  have «u» := hm B d 2 <| by grind
-  have hlower := hm d <| by grind
-  push_cast at «u» hlower
+  have := hm B d 2 <| by grind
+  have := hm d <| by grind
+  push_cast at this this
   have hb : d + 2 ≤ «Q»
   omega
   let U := fun (fee i y,s,t) =>
@@ -284,7 +284,7 @@ theorem _root_.Function.Price.splits : Function.Splits (μ a b «W» {a,b})
     erw [← Matrix.add_apply, aux]
     simp [hj.symm]
     simp
-  have hv {d} i «u» (s : «Q».Level d) : v (Fin.create «K» F e i «u» s) ≤ 1
+  have hv {d} i this (s : «Q».Level d) : v (Fin.create «K» F e i this s) ≤ 1
   simp [Fin.create, SpectralBooks.Fermion.creation_apply]
   split_ifs <;> simp [Finset.wedgeSign]
   have hU : AbsoluteValue.HasCut v «T» U («W» {a,b}) («k»*c) := by
@@ -312,7 +312,7 @@ theorem _root_.Function.Price.splits : Function.Splits (μ a b «W» {a,b})
   rw [he, p.val_tmul, hf, p.val_wire, Function.Price.Joint.val_flipWire] at h₁
   let D a b z := V BB z prod W Layout.wire a b «R»
   let l a b := «k» * C F f z₀ ε + r + «W» {a,b} * Real.log F Nat.card «R»
-  have hmax := WithBot.le_of_add_le_add_right WithBot.coe_ne_bot <| LE.le.trans (a := (l a b :
+  have := WithBot.le_of_add_le_add_right WithBot.coe_ne_bot <| LE.le.trans (a := (l a b :
       WithBot ℝ) + ↑(«W» s * Real.log 2)) (by
     simp only [← WithBot.coe_add, WithBot.coe_le_coe, l]
     linarith) h₁
@@ -336,7 +336,7 @@ theorem _root_.Function.Price.splits : Function.Splits (μ a b «W» {a,b})
     have := hu z b
     rw [hr] at h₁
     constructor <;> apply hk.mul_le_mul_iff_right₀.mp <;> linarith [hg z,h₁.1,h₁.2]
-  have := le_max_iff.mp hmax
+  have := le_max_iff.mp this
   rw [Finset.pair_comm, ← mul_neg] at hV
   grind [Finset.pair_comm]
 end

@@ -65,8 +65,8 @@ lemma _root_.Real.Radial.raster_completion {L : Nat.Primes.LocalModel «B» «p�
   let «K» := L.μShape I «S» 1
   let receipt δ hδ hδt := exists_seq_strictAnti_tendsto T 0 ℝ
   have hex n : E g ∃ «R» : L.Screen I «S», a.Cert g «R» ∧ f.gCost «K» g ≤ δ n ∧ g.gCost «K» f ≤ δ n
-  have hε := hδt.1 n
-  let receipt g hg receipt hg' hgf hgε := hf.exists_lsc «K» hε
+  have := hδt.1 n
+  let receipt g hg receipt hg' hgf hgε := hf.exists_lsc «K» this
   let «p» j := (∃ «P» : L.Screen I «S», a.Cert j «P») ∧ J OVal r j r ≤ g r
   let receipt j hj mk ⟨mk _ c, h⟩ «k» := hf.approx_of_local «K» «p» ⟨mk _ .const,
       μ _ hr hg.le hr⟩ (by
@@ -84,7 +84,7 @@ lemma _root_.Real.Radial.raster_completion {L : Nat.Primes.LocalModel «B» «p�
     grind [Real.bend, Pi.sup_apply]) (by
     intro r hr t ha ht
     let mk _ receipt ⟨_, _, _, hs, rfl⟩ h «k» := hg.local_tent hg' hr ha (by grind)
-    exact receipt _ hs.radial_tent mk (mk hs.cert_tent h) «k») hε
+    exact receipt _ hs.radial_tent mk (mk hs.cert_tent h) «k») this
   refine receipt _ _ receipt c «k» hj.cost_triangle «K» hg hf |>.trans J
   rwa [Nat.Primes.LocalModel.G.cost_of_le _ h, zero_add]
   choose g «R» hc hfε hgε using hex
@@ -96,7 +96,7 @@ lemma _root_.Real.Radial.raster_completion {L : Nat.Primes.LocalModel «B» «p�
   have hh n : tail i F Nat.Primes.LocalModel.U «B» q i n
   simp only [q, Filter.eventually_all, «p», Filter.eventually_and]
   intro j
-  have h := hδ.antitone j.isLt.le
+  have := hδ.antitone j.isLt.le
   have pair a b (ha : δ a ≤ δ j) (hb : δ b ≤ δ j) := by
     have : V «R» a defect F «R» b ≤ Ultrafilter.asymptoticConst _ B F δ j F δ j
     rw [hc a K defect hc b, Ultrafilter.Asymptotic.const_le]
@@ -106,19 +106,19 @@ lemma _root_.Real.Radial.raster_completion {L : Nat.Primes.LocalModel «B» «p�
     rw [← Cone.Sector.Probe.mk_rep F «R» a, ← Cone.Sector.Probe.mk_rep F «R» b,
         Cone.Sector.Probe.defect_eq_mk] at this
     exact Ultrafilter.Asymptotic.mk_le.mp this _ F hδt.1 j
-  exact receipt G («G» n).7 _ F hδt.1 j G P pair le_rfl h P pair h le_rfl
+  exact receipt G («G» n).7 _ F hδt.1 j G P pair le_rfl this P pair this le_rfl
   let m i := Nat.findGreatest F q i i.prec
   have hk j : tail i F Nat.Primes.LocalModel.U «B» «p» j F m i i
   filter_upwards [hh _, Nat.Primes.LocalModel.tendsto_prec.eventually <| Filter.eventually_ge_atTop
       _] with i hi hni
   exact (show q .. from Nat.findGreatest_spec hni hi) mk j Nat.le_findGreatest hni hi
   use I.probeMk ⟨ν i «G» _ |>.Y i, ν i «G» _ |>.«B» i, ν i «G» _ |>.addB i, ν i «G» _ |>.b i, by
-    intro ε hε
-    let mk j hj := V hδt.2.eventually hε.ge_mem_nhds «exists»
-    filter_upwards [hk j] with i h
-    exact receipt h.1.sep h.1.taps h.1.shear.mono hj⟩, hf
-  intro ε hε
-  let mk j hj := V hδt.2.eventually w ge_mem_nhds hε.div_pos (by norm_num : OVal (3:ℝ)) «exists»
+    intro ε this
+    let mk j hj := V hδt.2.eventually this.ge_mem_nhds «exists»
+    filter_upwards [hk j] with i this
+    exact receipt this.1.sep this.1.taps this.1.shear.mono hj⟩, hf
+  intro ε this
+  let mk j hj := V hδt.2.eventually w ge_mem_nhds this.div_pos (by norm_num : OVal (3:ℝ)) «exists»
   have : t j ≤ ε := by linarith
   refine ⟨_,_,hc j,by grind,by grind,J⟩
   rw [← (Cone.Sector.Probe.mk_rep _ : Cone.Sector.probeMk .. = «R» j), Cone.Sector.Probe.Close,
@@ -204,7 +204,7 @@ lemma _root_.Real.Radial.raster_shift t : (L).shift t.coneUp = K B a t (f · + t
   use this.radial.shift _
   intro ε hε
   let receipt g «R» receipt cg h₁ h₃ := this.step ε hε
-  refine ⟨(g · + t), R.shift t.coneUp, J, J⟩
+  refine receipt (g · + t) (R.shift t.coneUp) mk J J
   let receipt h s receipt c «k» receipt hs hc mk hk he := cg.test
   use cg.radial.shift t, h + t, s, c, «k», hs, hc, hk
   filter_upwards [(P Filter.tendsto_atBot_add_const_right Filter.tendsto_id : Filter.Tendsto (· - t)
@@ -311,7 +311,7 @@ lemma _root_.Nat.Primes.LocalModel.Score.eventual_transfer : «L».Score c «k»
     rw [P localVal.tap_le_raster.len_transfer, eq_sub_iff_add_eq, ← eq_sub_iff_add_eq',
       ← hl.probeDefect_of_ge, le_rfl.raster_pull he' hc, he'.raster_defect this,
         Real.Radial.raster_defect G he'.radial_bend le_rfl hc.nonneg localVal]
-    refine congrArg _ <| Nat.Primes.LocalModel.G.cost_congr _ μ r hr J
+    refine congrArg _ <| Nat.Primes.LocalModel.G.cost_congr _  J
     unfold Real.bend Real.transferred
     grind : X K _ _ transfer W Nat.Primes.LocalModel.sc «L» «S» c .. = K _ ..), ha.raster_raise
         this]
@@ -501,12 +501,12 @@ def _root_.Real.Radial.raster_pull_unary : g.Reflects → X L a f pull a.coneUp 
     have : T 0 ℝ < n
     positivity
     symm
-    simpa [this.ne', div_eq_mul_inv, d] using L.bose.pull_query_unary reflg V one_div_pos.mpr this
+    simpa [this.ne', div_eq_mul_inv] using L.bose.pull_query_unary reflg V one_div_pos.mpr this
         le, ← (by
     rw [hg.raster_sup hh]
     apply Nat.Primes.LocalModel.raster_congr F hg.sup hh hf
     intro x hx
-    by_cases h : x ∈ s <;> simp [gg, h, hf.le hx] : L a _ ⊔ L a _ = L a f),
+    by_cases h : x ∈ s <;> simp [ h, hf.le hx] : L a _ ⊔ L a _ = L a f),
       Cone.Sector.Probe.pull_sup] at hl
   refine mk localVal le_trans (J) G LE.le.probePull_mono _ G hg.raster_mono hf' J
   intro «W» x hx
@@ -515,7 +515,7 @@ def _root_.Real.Radial.raster_pull_unary : g.Reflects → X L a f pull a.coneUp 
     rw [inf_comm, localVal.raster_inf F hh.dilate law.pos, ← Nat.Primes.LocalModel.raster_const]
     apply Nat.Primes.LocalModel.raster_congr w localVal.inf hh.dilate law.pos eK Real.radialConst
     intro x hx
-    by_cases h : T n ℝ / m*x ∈ s <;> simp [gg, h, hf.le F law.pos.mul_pos hx, Real.hRe] : _ ⊓ _
+    by_cases h : T n ℝ / m*x ∈ s <;> simp [ h, hf.le F law.pos.mul_pos hx] : _ ⊓ _
         = Plane.probeTap _)] at this
   let receipt y hy hz := Ultrafilter.Series.World.has_inf.mp this
   refine Ultrafilter.Series.World.Has.mono (Ultrafilter.Series.World.has_inf.mpr receipt y F
@@ -523,7 +523,7 @@ def _root_.Real.Radial.raster_pull_unary : g.Reflects → X L a f pull a.coneUp 
       law.le hh le_rfl
   simpa using hx.sub w hz.mono law.le hg
   intro r hr
-  simp [gg, Set.piecewise, s, f]
+  simp [ Set.piecewise, s, f]
   grind [Real.Radial.le]
   intro r hr t _ this
   obtain ⟨b, hb, hb'⟩ := exists_rat_btwn <| add_lt_add_left this _
@@ -907,8 +907,7 @@ lemma _root_.Function.segreExposure (hh: h.Injective) j: OVal h j → OVal s j �
   have : ∀ᵐ r ∂Profile.logHaar, h j - s j / r ≠ h.segreRest s j r
   have this a b c d (h : a ≠ c) : ∀ᵐ r ∂Profile.logHaar, a - b/r ≠ c - d/r
   filter_upwards [(by
-    rw [MeasureTheory.ae_iff]; simp : ∀ᵐ r ∂Profile.logHaar, r ≠ C b d / C a c),
-        Profile.logHaar_ae_pos]
+    rw [MeasureTheory.ae_iff]; simp : ∀ᵐ r ∂Profile.logHaar, r ≠ C b d / C a c)]
   grind
   filter_upwards [(MeasureTheory.ae_all_iff.mpr ν i by
     apply this
@@ -948,7 +947,7 @@ lemma _root_.Function.segreExposure (hh: h.Injective) j: OVal h j → OVal s j �
   rw [Function.roof_single, max_eq_left]
   refine le_trans w sub_nonpos.mpr hr.le_div_iff₀.mpr J Res Segre.roof_nonneg
   linarith [lt_div_iff₀ hp hr']
-  simp [he _ ht, he _ hu, mul_nonneg, dist_nonneg]
+  simp [he _ ht, he _ hu, mul_nonneg]
   rw [Set.indicator_of_mem <| Set.mem_Ici.mpr hr', abs_of_pos <| inv_pos.mpr hr, mul_comm]
   exact P P Function.roof_lip _ hr
   exact measurableSet_Ici.integrable_indicator_iff.mpr w LT.lt.logHaar_integrableOn_Ici_inv

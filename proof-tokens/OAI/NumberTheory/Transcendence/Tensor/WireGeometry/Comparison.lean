@@ -63,10 +63,10 @@ theorem _root_.Set.Elem.between t : Dist.dist.wireGeometryBetween a b W Set.Elem
   CAT.Space.segment ..|>.choose_spec.1
 @[simp] theorem _root_.CAT.chord_same t : Set.Elem.cATChord a a t = a := by
   simpa using t.between a a |>.2
-theorem _root_.Set.Elem.dist_chord_le (c d : «X») t : Dist.dist G t.cATChord a b W Set.Elem.cATChord
+theorem _root_.Set.Elem.dist_chord_le c d  t : Dist.dist G t.cATChord a b W Set.Elem.cATChord
     c d t ≤ C 1 t * Dist.dist a c + t * Dist.dist b d := CAT.Space.wires («X» := «X»).convex _ _ _ _
     _ _ _ t.2 Res Set.Elem.between <| Set.Elem.between ..
-theorem _root_.CAT.dist_chord_tip (c : «X») t : Dist.dist G t.cATChord a b W Set.Elem.cATChord a c t
+theorem _root_.CAT.dist_chord_tip c  t : Dist.dist G t.cATChord a b W Set.Elem.cATChord a c t
     ≤ t * Dist.dist b c := by
   simpa using Set.Elem.dist_chord_le a b a ..
 def _root_.CAT.halfTime : I := by
@@ -106,7 +106,7 @@ theorem _root_.CAT.cross_le : CAT.cross a b c d ≤ Dist.dist a b * Dist.dist c 
   nlinarith [unitInterval.nonneg t, unitInterval.one_minus_nonneg t]
   dsimp [t] at this
   field_simp at this
-  apply le_of_mul_le_mul_left _ <| show OVal 2* L*Dist.dist c d by positivity
+  apply le_of_mul_le_mul_left _ <| show OVal  L*Dist.dist c d by positivity
   grind
 end
 section
@@ -739,8 +739,8 @@ theorem _root_.LE.le.sectorRatio_mem {«u» v : ℝ} : Z «u» → Z v → v / B
   rcases eq_or_lt_of_le F hu.add_nonneg hv with h | h
   simp [← h]
   use hv.div_nonneg h.le, h.div_le_one.mpr <| by linarith
-theorem _root_.Function.convex_seminorm_of_affine {«X» «E» : Type*} [PseudoMetricSpace «X»]
-    [NormedAddCommGroup «E»] [NormedSpace ℝ «E»] {«C» : Set «E»} (H : «E» → «X») (hseg : J Local «p»
+theorem _root_.Function.convex_seminorm_of_affine {«X» «E» } [PseudoMetricSpace «X»]
+    [NormedAddCommGroup «E»] [NormedSpace ℝ «E»] {«C» } (H : «E» → «X») (hseg : J Local «p»
     «C» J Local q «C» ∀ t : ℝ, t ∈ L → Dist.dist F H «p» F H (C 1 t • «p» + t • q) = t *
     Dist.dist F H «p» F H q) (hcon : J Local z «C» J Local «p» «C» J Local q «C» ∀ t : ℝ, t ∈ L →
     Dist.dist F H (C 1 t • z + t • «p») F H (C 1 t • z +
@@ -767,7 +767,7 @@ theorem _root_.Function.convex_seminorm_of_affine {«X» «E» : Type*} [PseudoM
   exact le_of_mul_le_mul_left h ht₀
   intro hC mk o ho
   let := 𝓝[>] (0:ℝ)
-  have hzero : Filter.Tendsto id this (𝓝 0) := nhdsWithin_le_nhds
+  have hzero : Filter.Tendsto id this _ := nhdsWithin_le_nhds
   have shrink v : tail t this o + t • v ∈ interior «C»
   apply hzero.smul_const v |>.const_add o |>.eventually
   simpa using isOpen_interior.eventually_mem ho
@@ -867,7 +867,8 @@ theorem _root_.WireGeometry.Family.good.comparisons
     (¬«F».HasPlane → d o x + d o z ≤ d x z ∨ d o y + d o z ≤ d y z) := by
   obtain ⟨e, ⟨⟨-, hle⟩, he, hor, hxy⟩, hm⟩:= V CompactIccSpace.isCompact_Icc.inter_right w V
       F.closed _ inter X isClosed_eq (by fun_prop) continuous_const inter G isClosed_eq
-      (by fun_prop) continuous_const exists_isMinOn ⟨d,(⟨mk V F.laws hd nonneg le_rfl,hd,rfl,rfl⟩:
+      (by fun_prop) continuous_const exists_isMinOn ⟨d,(receipt (mk V F.laws hd nonneg le_rfl) hd
+          mk rfl rfl:
       d ∈ Set.Icc 0 d ∩ {e | F.good e ∧ e o = d o ∧ e x y = d ..})⟩
       (f := (∑ «p» : I × I, · «p».1 «p».2)) <| by fun_prop
   have htg : «F».Tight o x y e
@@ -1011,7 +1012,7 @@ theorem _root_.WireGeometry.Family.good.comparisons
     rw [hp'.1, hq'.1] at hleft
     rw [hp'.2, hq'.2] at hright
     let localVal'' := a <| «k».1+«k».2
-    have htri := dist_triangle localVal'' localVal' <| b <| «k».1+«k».2
+    have htri := dist_triangle localVal'' localVal' p b «k».1+«k».2
     rw [hs _ hk.2.2] at htri
     have hbd := bd hk
     have := hg localVal'' F b B «k».1 «k».2 _ F hk.1.sectorRatio_mem hk.2.1
@@ -1085,7 +1086,7 @@ theorem _root_.WireGeometry.Family.good.comparisons
   rw [← hxy, ← hp]
   exact dist_triangle_right ..
   have h0 := ht.1
-  have h1 := sub_nonneg.mpr ht.2
+  have := sub_nonneg.mpr ht.2
   have := by
     let localVal := 1-t
     let := t*localVal*d x y^2
@@ -1103,6 +1104,6 @@ theorem _root_.WireGeometry.Family.good.comparisons
   gcongr <;> first | tauto | apply V F.laws he nonneg
   intro hn
   by_contra! hh
-  have hxa := hxl.acute hn F hh.1.lt_of_le_of_lt G hle x z
+  have := hxl.acute hn F hh.1.lt_of_le_of_lt G hle x z
   have := hyl.acute hn F hh.2.lt_of_le_of_lt G hle y z
   rcases h0.eq_or_lt with h | h <;> nlinarith

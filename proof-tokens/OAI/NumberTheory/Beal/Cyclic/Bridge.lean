@@ -169,8 +169,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
         ext r t
         have this j : σ.bridgeOuter w Function.bridgeLift «u» j r t = ‖σ a‖^2 * σ.bridgeOuter G
             j.bridgeRows «w» z r t
-        rw [← Complex.conj_mul']
-        simp [RingHom.bridgeOuter, Function.bridgeLift, hu]
+        simp [← Complex.conj_mul', RingHom.bridgeOuter, Function.bridgeLift, hu]
         ring
         simp [RingHom.bridgeGram, this, ← Finset.mul_sum, Matrix.smul_apply, RingHom.bridgeSize,
             RingHom.map_row, Cyclic.Shape.Q_row <| hw.map σ, ← Complex.conj_mul',
@@ -346,8 +345,8 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
               P max_mul_of_nonneg F v.abv.nonneg _, one_mul] : max 1 _^4 * v.abv Y = 1)
           rw [Real.log_mul (by positivity) (v.abv.pos <| by positivity).ne', Real.log_pow,
             Real.log_one] at hl
-          rw [FinPlace.bridgeCorr, PadicAlgCl.shapeCorr, ← RingHom.map_row, ← RingHom.map_row]
-          simp [Function.spectralDelta]
+          simp [FinPlace.bridgeCorr, PadicAlgCl.shapeCorr, ← RingHom.map_row, ← RingHom.map_row,
+              Function.spectralDelta]
           linear_combination -hl / 2) J
     have he σ : Real.log G RingHom.bridgeSize σ G Fin.shapeRow «w» z + Real.log ‖σ Y‖ / 2 ≤
         Real.log 2 + A

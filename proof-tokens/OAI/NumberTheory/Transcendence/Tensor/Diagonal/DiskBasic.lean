@@ -343,29 +343,30 @@ variable {a b c}
   (h : Nat.Bit «w» «S» «k» a)
 include h
 
-theorem _root_.Nat.Bit.map (f : FnB Bool) : «w».Bit «S» u «k» J w f a :=
+local notation "L" => «w».Bit «S»
+theorem _root_.Nat.Bit.map (f : FnB Bool) : L u «k» J w f a :=
   by
   apply h.gateFin (n:=1) _  a _ (f <| · 0)
   omega
   simp
 
-theorem _root_.Nat.Bit.map₂ (g : «w».Bit «S» l b) (f : Bool → FnB Bool) :
-    «w».Bit «S» u B «k» l ν s f F a s <| b s :=
+theorem _root_.Nat.Bit.map₂ (g : L l b) (f : Bool → FnB Bool) :
+    L u B «k» l ν s f F a s <| b s :=
   by
   apply Nat.Makes.union h g |>.gateFin  _ ![a, b] _ ν x f F x 0 <| x 1
   omega
   simp
 
-theorem _root_.Nat.Bit.map₃ (g : «w».Bit «S» l b) (i : «w».Bit «S» m c)
+theorem _root_.Nat.Bit.map₃ (g : L l b) (i : L m c)
     (f : Bool → Bool → FnB Bool) :
-    «w».Bit «S» u B B «k» l  m ν s f F a s F b s <| c s :=
+    L u B B «k» l  m ν s f F a s F b s <| c s :=
   by
   apply Nat.Makes.union h g |>.union i |>.gateFin  _ ![a, b, c] _ ν x f F x 0 F x 1 <| x 2
   omega
   simp [Fin.forall_fin_succ]
-theorem _root_.Nat.Bit.not : «w».Bit «S» u «k» (! a ·) := h.map _
+theorem _root_.Nat.Bit.not : L u «k» (! a ·) := h.map _
 
-theorem _root_.Nat.Bit.eq : «w».Bit «S» l b → «w».Test «S» u B «k» l ν s a s = b s := by
+theorem _root_.Nat.Bit.eq : L l b → «w».Test «S» u B «k» l ν s a s = b s := by
   intro g
   apply h.map₂ g (· == ·)|>.test.congr
   simp
@@ -375,8 +376,9 @@ variable {«P» «Q»}
 section
 variable (h : «w».Test «S» «k» «P») (g : Nat.Test «w» «S» l «Q»)
 
+local notation "L" => «w».Test «S» u B «k» l
 def _root_.Nat.Test.map₂ (f : Prop → FnP Prop) :
-    «w».Test «S» u B «k» l ν s f F «P» s <| «Q» s :=
+    L ν s f F «P» s <| «Q» s :=
   by
   apply (h.bit.map₂ g.bit μ b c  f (b ) c = Bool.true).test.congr
   simp
@@ -387,10 +389,10 @@ theorem _root_.Nat.Test.not : «w».Test «S» «k» «P» → «w».Test «S» 
   simp
 
 def _root_.Nat.Test.and :
-    «w».Test «S» u B «k» l ν s «P» s ∧ «Q» s := h.map₂ g _
+    L ν s «P» s ∧ «Q» s := h.map₂ g _
 
 def _root_.Nat.Test.or :
-    «w».Test «S» u B «k» l ν s «P» s ∨ «Q» s := h.map₂ g _
+    L ν s «P» s ∨ «Q» s := h.map₂ g _
 
 include h g in
 def _root_.Nat.Test.imp := h.map₂ g (· → ·)
@@ -399,8 +401,9 @@ end
 variable [Finite I] {«R» : I → σ → Prop} (h : Q i Nat.Test «w» «S» «k» <| «R» i)
 include h
 
+local notation "L" => «w».Test «S» M F Nat.card I u «k»
 theorem _root_.Nat.Test.all :
-    «w».Test «S» M F Nat.card I u «k» ν s Q i «R» i s := by
+    L ν s Q i «R» i s := by
   let := Fintype.ofFinite I
   suffices ∀ t : Finset I, «w».Test «S» M t.card u «k» ν s J Local i t «R» i s by
     simpa  using this Finset.univ
@@ -411,7 +414,7 @@ theorem _root_.Nat.Test.all :
   have := h i |>.and ih; grind
 
 theorem _root_.Nat.Test.ex :
-    «w».Test «S» M F Nat.card I u «k» ν s E i «R» i s := by
+    L ν s E i «R» i s := by
   let := Fintype.ofFinite I
   suffices ∀ t : Finset I, «w».Test «S» M t.card u «k» ν s ∃ i ∈ t, «R» i s by
     simpa  using this Finset.univ
@@ -427,14 +430,15 @@ end
 /-- Regulations for situations in `σ` reindexed along `f : τ → σ`. -/
 def _root_.Signals.pull : Signals σ → (τ → σ) → Signals τ := μ «S» f (· ∘ f) '' «S»
 
-theorem _root_.Signals.available_pull «S» (f : τ → σ) :
+local notation "tail" => τ → σ
+theorem _root_.Signals.available_pull «S» (f : tail) :
     Signals.diagonalAvailable F S.pull f = V Signals.diagonalAvailable «S» pull f := by
         simp [Signals.pull, Signals.diagonalAvailable]
 
-theorem _root_.Codec.pull_src (c : Codec σ) (f : τ → σ) : c.src.pull f = c.ofFn f :=
+theorem _root_.Codec.pull_src (c : Codec σ) (f : tail) : c.src.pull f = c.ofFn f :=
     by simp  [Signals.pull, Codec.src, Codec.ofFn,  ← Set.range_comp]; rfl
 
-theorem _root_.Nat.Makes.pull {D } (h : «w».Makes «S» «k» D) (f : τ → σ) :
+theorem _root_.Nat.Makes.pull {D } (h : «w».Makes «S» «k» D) (f : tail) :
     Nat.Makes «w» F S.pull f «k» <| D.pull f := by
   induction h
   rename_i hd
@@ -449,30 +453,31 @@ theorem _root_.Nat.Makes.pull {D } (h : «w».Makes «S» «k» D) (f : τ → �
   exact .inl receipt _ h rfl
   rw [← h]
   tauto
-def _root_.Nat.Bit.pull {b } (h : Nat.Bit «w» «S» «k» b) (f : τ → σ) := Nat.Makes.pull h f |>.bit
+def _root_.Nat.Bit.pull {b } (h : Nat.Bit «w» «S» «k» b) (f : tail) := Nat.Makes.pull h f |>.bit
     receipt b rfl rfl
 
-theorem _root_.Codec.Easy.pull {c : Codec α} {x } (h : c.Easy «w» «S» «k» x) (f : τ → σ) :
+theorem _root_.Codec.Easy.pull {c : Codec α} {x } (h : c.Easy «w» «S» «k» x) (f : tail) :
     c.Easy «w» F S.pull f «k» J w x f := ν i h i |>.pull f
 section
 variable {c : Codec τ} {y}
 
+local notation "L" => c.Easy «w» «S» l y
+local notation "L" "B" => B M c.len l «k»
 /-- Composition. -/
-theorem _root_.Nat.Bit.comp {b } : «w».Bit c.src «k» b → c.Easy «w» «S» l y → «w».Bit «S» B M c.len
-    l «k» J w b y := by
+theorem _root_.Nat.Bit.comp {b } : «w».Bit c.src «k» b → L → «w».Bit «S» L B J w b y := by
   intro h g
   have := h.pull y
   rw [c.pull_src] at this
   exact V Nat.Makes.range g trans this
 
-theorem _root_.Nat.Test.comp {«P» } : «w».Test c.src «k» «P» → c.Easy «w» «S» l y → «w».Test «S» B
-    M c.len l «k» J w «P» y := μ h g Nat.Bit.comp h g
+theorem _root_.Nat.Test.comp {«P» } : «w».Test c.src «k» «P» → L → «w».Test «S» L B J w «P» y := μ h
+    g Nat.Bit.comp h g
 
-theorem _root_.Signals.Digits.comp {z } : c.src.Digits «w» «k» z → c.Easy «w» «S» l y → «S».Digits
-    «w» B M c.len l «k» J w z y := μ h g ν i h i |>.comp g
+theorem _root_.Signals.Digits.comp {z } : c.src.Digits «w» «k» z → L → «S».Digits
+    «w» L B J w z y := μ h g ν i h i |>.comp g
 
-theorem _root_.Codec.Easy.comp {d : Codec α} {x } : d.Easy «w» c.src «k» x → c.Easy «w» «S»
-    l y → d.Easy «w» «S» B M c.len l «k» J w x y := μ h g ν i h i |>.comp g
+theorem _root_.Codec.Easy.comp {d : Codec α} {x } : d.Easy «w» c.src «k» x → L → d.Easy «w» «S» L B
+    J w x y := μ h g ν i h i |>.comp g
 end
 section
 variable [Finite I] {«u» : σ → I → Bool}
@@ -524,10 +529,11 @@ theorem _root_.Nat.Bit.extend_src {b } : «w».Bit c.src «k» b → E a Nat.Bit
 
 /-! ### Decisions -/
 
+local notation "L" => B «k» l
 theorem _root_.Nat.Test.bitIte {«P»} [DecidablePred «P»]
     {a b}: «w».Test «S» «k» «P» → «w».Bit «S» l a →
     «w».Bit «S» m b → Nat.Bit «w» «S»
-    u B B «k» l  m ν s if «P» s then a s else b s :=
+    u B L  m ν s if «P» s then a s else b s :=
   by
   intro h g i
   apply h.bit.map₃ g i cond |>.congr
@@ -536,7 +542,7 @@ theorem _root_.Nat.Test.bitIte {«P»} [DecidablePred «P»]
 theorem _root_.Nat.Test.digitsIte {«P»} [DecidablePred
     «P»] {x y}: «w».Test «S» «k» «P» → «S».Digits «w» l x →
     «S».Digits «w» m y →
-    «S».Digits «w» u B B «k» l  m ν s if «P» s then x s else y s :=
+    «S».Digits «w» u B L  m ν s if «P» s then x s else y s :=
   by
   intro h g i j
   apply X h.bitIte F g j F i j congr
@@ -544,7 +550,7 @@ theorem _root_.Nat.Test.digitsIte {«P»} [DecidablePred
 
 theorem _root_.Codec.Easy.ite {«P» } [DecidablePred «P»] {x y } : «w».Test «S» «k» «P» →
     c.Easy «w» «S» l x → c.Easy «w» «S» m y →
-        c.Easy «w» «S» u B B «k» l m ν s if «P» s then x s else y s :=
+        c.Easy «w» «S» u B L m ν s if «P» s then x s else y s :=
   by
   intro h g i j
   apply X h.bitIte F g j F i j congr
@@ -554,7 +560,7 @@ theorem _root_.Codec.Easy.ite {«P» } [DecidablePred «P»] {x y } : «w».Test
 theorem _root_.Nat.Test.bitBy_cases {«P» a } : «w».Test «S» «k» «P» → «w».Bit F S.pull Subtype.val
     l (fun s :
     {s // «P» s} => a s.val) → «w».Bit F S.pull Subtype.val m (fun s : {s // ¬ «P» s} => a s.val) →
-    Nat.Bit «w» «S» u B B «k» l  m a :=
+    Nat.Bit «w» «S» u B L  m a :=
   by
   intro h yes no
   let receipt _ hy hy' := yes.extend
@@ -569,7 +575,7 @@ section
 variable (h : c.Easy «w» «S» «k» x)
 include h
 
-theorem _root_.Codec.Easy.eq : c.Easy «w» «S» l y → «w».Test «S» M c.len B B «k» l  2 ν s x s = y
+theorem _root_.Codec.Easy.eq : c.Easy «w» «S» l y → «w».Test «S» M c.len B L  2 ν s x s = y
     s := ν g (Nat.Test.all ν i h i K eq g i).congr
     k by
   use J w c.inj funext
@@ -611,8 +617,8 @@ variable (h : c.Fast «w» «k»)
 include h
 
 /-- Partial-domain test `R` over a fast codec can be enforced on arbitrary strings. -/
-theorem _root_.Codec.Fast.test_exists {«R» } : «w».Test c.src l «R» → «w».Test F coords c.idx u B
-    «k» l ν «u» E a c.val a = «u» ∧ «R» a :=
+theorem _root_.Codec.Fast.test_exists {«R» } : «w».Test c.src l «R» → «w».Test F coords c.idx u L ν
+    «u» E a c.val a = «u» ∧ «R» a :=
   by
   intro g
   let receipt _ hQ he := g.bit.extend_src
@@ -650,7 +656,7 @@ include h
 
 theorem _root_.Codec.Fast.restrict {f : β → α} {hf } : «w».Test c.src l (· ∈ Set.range f) → X
     c.restrict f hf
-    Fast «w» u B «k» l := ν g ⟨h.len_le.trans <| by omega,
+    Fast «w» u L := ν g ⟨h.len_le.trans <| by omega,
     h.test_exists g |>.congr k by
   constructor
   rintro ⟨_,ha,⟨b,rfl⟩⟩; tauto
@@ -663,7 +669,7 @@ theorem _root_.Codec.Fast.equiv (e : β ≃ α) : c.equiv e |>.Fast «w» «k» 
         simp
 
 theorem _root_.Codec.Fast.subtype {«p» } :
-    «w».Test c.src l «p» → V c.subtype «p» Fast «w» u B «k» l := k
+    «w».Test c.src l «p» → V c.subtype «p» Fast «w» u L := k
     h.restrict
     <| by simp_all
 end
@@ -694,7 +700,7 @@ theorem _root_.Codec.Easy.prod {z } : c.Easy «w» «S» «k» x → d.Easy «w�
     «w» «S» «k»
     ν s (x s, z s) := μ h g Codec.easy_prod_iff.mpr mk h g
 
-theorem _root_.Codec.Fast.prod : c.Fast «w» «k» → d.Fast «w» l → V c.prod d Fast «w» u B «k» l := by
+theorem _root_.Codec.Fast.prod : c.Fast «w» «k» → d.Fast «w» l → V c.prod d Fast «w» u L := by
   intro h g
   constructor
   simp; exact Nat.add_le_add h.len_le g.len_le K trans by omega
@@ -810,7 +816,7 @@ theorem _root_.Codec.Easy.isLeft : «w».Bit «S» «k» J V z isLeft :=
 
 end
 
-theorem _root_.Codec.Fast.sum : c.Fast «w» «k» → d.Fast «w» l → V c.sum d Fast «w» B M 3 B «k» l  5
+theorem _root_.Codec.Fast.sum : c.Fast «w» «k» → d.Fast «w» l → V c.sum d Fast «w» B M 3 L  5
     := by
   intro h g
   apply h.option.prod g.option |>.restrict (l:=1) .. |>.mono
@@ -1078,12 +1084,13 @@ inductive _root_.Schanuel.Cube.Geodesic.Term («S» : Type)
 | leaf (s : «S»)
 | join (a b : Term «S») (t : I)
 
-def _root_.Schanuel.Cube.Geodesic.Term.height : Schanuel.Cube.Geodesic.Term «S» → ℕ
+local notation "L" => Schanuel.Cube.Geodesic.Term «S»
+def _root_.Schanuel.Cube.Geodesic.Term.height : L → ℕ
   | .leaf _ => 0
   | .join a b _ => Max.max a.height b.height + 1
 
 def _root_.Schanuel.Cube.Geodesic.Term.geodesicRequest «K» [Field «K»] :
-    Schanuel.Cube.Geodesic.Term «S» → Set G TensorPrice.Price «K» F Schanuel.Cube.Geodesic.Term «S»
+    L → Set G TensorPrice.Price «K» L
   | .leaf _ => Set.univ
   | .join a b t => {q | q.d.wireGeometryBetween a b G a.join b t t}
 
@@ -1092,7 +1099,7 @@ lemma _root_.TensorPrice.Price.segments «p» :
       q.d = Dist.dist ∧ q.pull f = «p» ∧ ∀ (a b : «X») (t : I),
           E z Dist.dist.wireGeometryBetween a b
           z t := by
-  have auxLemma (v : Schanuel.Cube.Geodesic.Term «S») : IsClosed F v.geodesicRequest «K»
+  have auxLemma (v : L) : IsClosed F v.geodesicRequest «K»
   cases v
   exact isClosed_univ
   apply IsClosed.inter <;> exact isClosed_eq eK TensorPrice.Obj.continuous_eval w
@@ -1102,13 +1109,13 @@ lemma _root_.TensorPrice.Price.segments «p» :
       Schanuel.Cube.Geodesic.Term.leaf.continuous_pull continuous_const inter_iInter_nonempty _
       auxLemma ν s by
     obtain ⟨A, _, _, q, f, hq, he, req⟩ : ∃ (A : Type) (_ : Finite A) (_ : Nonempty A) (q :
-        TensorPrice.Price ..) (f : Schanuel.Cube.Geodesic.Term «S» → A),
+        TensorPrice.Price ..) (f : L → A),
       (Q x Q y q.d x y ≤ «M») ∧ q.pull J W f Schanuel.Cube.Geodesic.Term.leaf = «p» ∧
       J Local v s q.pull f ∈ v.geodesicRequest «K»
     induction s using Finset.strongInductionOn
     rename_i s ih
     rcases s.eq_empty_or_nonempty with rfl|hne
-    let : Schanuel.Cube.Geodesic.Term «S» → «S»
+    let : L → «S»
       | .leaf i => i
       | _ => Classical.arbitrary «S»
     use «S», inferInstance, inferInstance, «p», this, μ x y hM <| by tauto,
@@ -1146,7 +1153,7 @@ lemma _root_.TensorPrice.Price.segments «p» :
     rw [TensorPrice.Price.pull_comp] at he
     exact receipt _ ⟨μ x y q.d_pull .. |>.le.trans Res hq, he⟩ Set.mem_iInter₂.mpr req
   let := q.wirelaws.space
-  let := @SeparationQuotient.mk F Schanuel.Cube.Geodesic.Term «S» _
+  let := @SeparationQuotient.mk L _
   choose g hg using show this.Surjective from SeparationQuotient.surjective_mk
   have iso x y : q.d .. = Dist.dist F this x F this y := rfl
   refine ⟨_, inferInstance, q.pull g, this ∘ Schanuel.Cube.Geodesic.Term.leaf, by
@@ -1218,17 +1225,18 @@ open Topology Classical Finset
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 variable {«K» «S»} [Field «K»]
+local notation "L" => TensorPrice.Price «K»
 /-- Planar and minimal among such. -/
-structure _root_.TensorPrice.Price.Base (H : TensorPrice.Price «K» Plane)  where
+structure _root_.TensorPrice.Price.Base (H : L Plane)  where
   dist : H.d = Dist.dist
   minimal «p» : p.d = Dist.dist → (Q x «p» x ≤ H x) → «p» = H
 
-lemma _root_.Schanuel.Cube.minimal {D : Set <| TensorPrice.Price «K» «S»} : D.IsCompact → D.Nonempty
+lemma _root_.Schanuel.Cube.minimal {D : Set <| L «S»} : D.IsCompact → D.Nonempty
     → ∃ «p» ∈ D, J Local q D (Q x q x
     ≤ «p» x) → q = «p» :=
   by
   intro h hne
-  let : PartialOrder <| TensorPrice.Price «K» «S» :=
+  let : PartialOrder <| L «S» :=
     PartialOrder.lift (OrderDual.toDual ·.1) Subtype.val_injective
   obtain ⟨p₀, hp₀⟩ := hne
   refine zorn_le_nonempty₀ D J p₀ hp₀ K elim fun «p» mk _ m =>
@@ -1285,11 +1293,11 @@ def _root_.TensorPrice.Price.Base.homog (h : TensorPrice.Price.Base «p») :=
 
 /-- Placement already large enough to certify the needed lower bound,
 using a finite test list. -/
-def _root_.TensorPrice.Price.cubeCertified (H : TensorPrice.Price «K» Plane) v «T»
-    (L : Finset <| TensorPrice.Obj «K» «S») η   :=
+def _root_.TensorPrice.Price.cubeCertified (H : L Plane) v «T»
+    («L» : Finset <| TensorPrice.Obj «K» «S») η   :=
   ∀ q : TensorPrice.Price ..,
     (Q i Q j |q.d i j - Dist.dist F v i F v j| ≤ η) →
-    (J Local x L q x ≤ H.pull v x + η) →
+    (J Local x «L» q x ≤ H.pull v x + η) →
     H.pull v «T» - 1/8 ≤ q «T»
 
 /-! ### Reduction to certified placement -/
@@ -1304,12 +1312,12 @@ structure _root_.Schanuel.Cube.Challenge «K» ι [Field «K»] where
   base : H.Base
   v : ι → Plane
   «T» : TensorPrice.Obj «K» ι
-  L : Finset _
-  target : «T» ∈ L
+  «L» : Finset _
+  target : «T» ∈ «L»
   η : ℝ
   pos : OVal η
   le : η ≤ 1/4
-  cert : H.cubeCertified v «T» L η
+  cert : H.cubeCertified v «T» «L» η
 
 def _root_.Schanuel.Cube.Challenge.Won {ι} (c : Schanuel.Cube.Challenge «K» ι)  :=
   ∃ «w» : c.H.Outline, Q t E d t ≤ d.N ∧ «w».Good c.v c.T c.L d
@@ -1317,10 +1325,10 @@ def _root_.Schanuel.Cube.Challenge.Won {ι} (c : Schanuel.Cube.Challenge «K» �
 lemma _root_.Function.cubeReduction (win : ∀ {ι } [Fintype ι] [Nonempty ι] (c :
     Schanuel.Cube.Challenge «K» ι),
     c.Won)
-    {H : TensorPrice.Price «K» Plane} : H.Base → H.Square := by
-  intro h «S» _ _ s «T» L
+    {H : L Plane} : H.Base → H.Square := by
+  intro h «S» _ _ s «T» «L»
   obtain ⟨A, «B», η, hη, le, g⟩ : ∃ (A : Finset Plane) («B» : Finset _) (η : ℝ), OVal η ∧ η ≤ 1/4 ∧
-      ∀ «p» : TensorPrice.Price «K» Plane,
+      ∀ «p» : L Plane,
         (J Local a A J Local b A |p.d a b - Dist.dist a b| ≤ η) →
         (J Local x «B» «p» x ≤ H x + η) → H F s.objMap «T» - 1/8 ≤ «p» F s.objMap «T»
   by_contra! bad
@@ -1475,7 +1483,7 @@ abbrev _root_.Schanuel.Cube.Batch.device [Nonempty ι] : Schanuel.Cube.Device «
 
 variable {«K» ι r}
 /-- Baseline expense from corners (divided by J). -/
-def _root_.TensorPrice.Price.cubeBaseline («p» : TensorPrice.Price «K» <|
+def _root_.TensorPrice.Price.cubeBaseline («p» : L <|
     Schanuel.Cube.Batch.cubeBoundary ι r)  := r.side * S c p.width F Schanuel.Cube.Batch.Cell.pins c
 
 variable (c : Schanuel.Cube.Challenge «K» ι)
@@ -1484,7 +1492,7 @@ def _root_.Schanuel.Cube.Challenge.price  := c.H.pull c.v
 def _root_.Schanuel.Cube.Challenge.ref r := c.H.pull <| Schanuel.Cube.Batch.refPos r c.v
 
 /-- Boundary price close to reference tests. -/
-structure _root_.Schanuel.Cube.Challenge.Near («p» : TensorPrice.Price «K» _)  where
+structure _root_.Schanuel.Cube.Challenge.Near («p» : L _)  where
   pairs i j : |p.d i j - Dist.dist G r.refPos c.v i W Schanuel.Cube.Batch.refPos r c.v j| ≤ r.h ^ 3
   estimate : |p.cubeBaseline - TensorPrice.Price.cubeBaseline F c.ref r| ≤ 1/8
   remote «W» : «W» ∈ c.L → r.h * p.pull r.cubeFar «W» ≤ c.price «W» + c.η
@@ -1504,7 +1512,7 @@ abbrev _root_.Schanuel.Cube.Challenge.outline : Schanuel.Cube.Batch → c.H.Outl
           TensorPrice.Price.pull_apply,
           c.base.homog _ r.pos_real.le, ← mul_assoc, mul_comm r.h, r.n_mul_h, one_mul,
           Schanuel.Cube.Challenge.price, TensorPrice.Price.pull_apply]
-      have close {f : TensorPrice.Price «K» F r.cubeBoundary ι → ℝ} (hf : Continuous f) {ε} : OVal ε
+      have close {f : L F r.cubeBoundary ι → ℝ} (hf : Continuous f) {ε} : OVal ε
           → tail
           y w 𝓝 c.ref r |f y - f F c.ref r| ≤ ε := ν e hf.tendsto _ K eventually
           Metric.closedBall_mem_nhds _ e
@@ -2728,7 +2736,8 @@ theorem _root_.Nat.eulerNet.other {d } : d ∉ n.boundary → n.g.flip d ∉ n.b
   apply hd
   rwa [← n.g.flip_flip d, n.fixed_of_mem _ he]
 
-def _root_.Nat.eulerNet.A : Submodule ℚ <| Dart «V» → ℚ where
+local notation "L" => Dart «V» → ℚ
+def _root_.Nat.eulerNet.A : Submodule ℚ <| L where
   carrier := {x | ∀ d ∉ n.boundary, x F n.g.flip d = -x d}
   add_mem' hx hy := by
     intro d hd
@@ -2746,7 +2755,7 @@ def _root_.Nat.eulerNet.B : n.A →ₗ[ℚ] «V» → ℚ where
 theorem _root_.Nat.eulerNet.flow_iff x : n.g.Flow n.boundary x.val ↔ n.B x = 0 :=
   ⟨ν h funext h.sum, (⟨ ·, x.property⟩)⟩
 
-def _root_.Nat.eulerNet.C : Submodule ℚ <| Dart «V» → ℚ where
+def _root_.Nat.eulerNet.C : Submodule ℚ <| L where
   carrier := {c | ∀ d ∉ n.boundary, c F n.g.face d = c d}
   add_mem'  := by
     simp_all
@@ -2758,9 +2767,9 @@ theorem _root_.Nat.eulerNet.cross (c : n.C) {d } (hd : d ∉ n.boundary) :
     c.val F Map.Euler.rot d = c.val F n.g.flip d := by
         simpa [Map.face] using c.property _ <| n.other hd
 
-def _root_.Function.netDeriv (c : Dart «V» → ℚ) d   := c F Map.Euler.rot d - c d
+def _root_.Function.netDeriv (c : L) d   := c F Map.Euler.rot d - c d
 
-def _root_.Nat.eulerNet.toFlow {x : Dart «V» → ℚ} : n.g.Flow n.boundary x → n.B.ker :=
+def _root_.Nat.eulerNet.toFlow {x : L} : n.g.Flow n.boundary x → n.B.ker :=
     ν hx mk G .«mk» x hx.neg n.flow_iff _ hx
 
 variable [NeZero b]
@@ -2827,12 +2836,12 @@ theorem _root_.Nat.eulerNet.totalFormula {«G» : Map «V»} {l }
       «p») F
       hy.sum v
 
-def _root_.Nat.eulerNet.discrepancy (a : Dart «V» → ℚ) («w» : b.Fin → ℚ) : n.A →ₗ[ℚ] ℚ where
+def _root_.Nat.eulerNet.discrepancy (a : L) («w» : b.Fin → ℚ) : n.A →ₗ[ℚ] ℚ where
   toFun y := S d a d * y.val d - S i «w» i * y.val F n.t i
   map_add' _ _ := by simp [mul_add, Finset.sum_add_distrib]; ring
   map_smul'  := by simp [mul_left_comm , mul_sub, Finset.mul_sum]
 
-def _root_.Nat.eulerNet.Follows (c : Dart «V» → ℚ) := Q i c w n.g.face n.t i = c F n.t u i
+def _root_.Nat.eulerNet.Follows (c : L) := Q i c w n.g.face n.t i = c F n.t u i
 
 /-! ## Certifying cut-face roots
 
@@ -3640,12 +3649,13 @@ integral the `load` definition is scaled by Q throughout.
 -/
 
 variable {«V» I : Type}
-structure _root_.Map.Led («G» : Map «V») (n «p» : «V» → I)  where
+local notation "L" => «V» → I
+structure _root_.Map.Led («G» : Map «V») (n «p» : L)  where
   part : G.Part «p»
   leader : Q v E «w» «p» «w» = «p» v ∧ n «w» = «p» v
 
 variable [DecidableEq I] [Fintype «V»]
-def _root_.Separator.vol («p» : «V» → I) i   := S v if «p» v = i then 1 else 0
+def _root_.Separator.vol («p» : L) i   := S v if «p» v = i then 1 else 0
 
 variable («G» : Map «V») («p» : «V» → I)
 def _root_.Map.separatorWt i j   :=
@@ -3659,19 +3669,19 @@ theorem _root_.Separator.wt_symm i j : «G».separatorWt «p» i j = Map.separat
   grind [G.flip_flip]
 
 variable [Fintype I]
-def _root_.Map.separatorDegree «G» («p» : «V» → I) i := S j Map.separatorWt «G» «p» i j
+def _root_.Map.separatorDegree «G» («p» : L) i := S j Map.separatorWt «G» «p» i j
 
-def _root_.Map.separatorLoad «G» («p» : «V» → I) «Q» i := «Q» * Map.separatorDegree «G» «p» i +
+def _root_.Map.separatorLoad «G» («p» : L) «Q» i := «Q» * Map.separatorDegree «G» «p» i +
     Separator.vol «p» i
 
 /-- Predicate isolating the sufficient properties of a round. -/
-structure _root_.Map.Step «G» («p» : «V» → I) «Q» (f : I → I)  where
+structure _root_.Map.Step «G» («p» : L) «Q» (f : I → I)  where
   idem : Q i f F f i = f i
   heavy : Q i f i ≠ i → «G».separatorLoad «p» «Q» i < 1024 * «Q» * Map.separatorWt «G» «p» i F f i
   light : Q i Q j f i = i → f j =
       j → 1024 * «Q» * «G».separatorWt «p» i j ≤ «G».separatorLoad «p» «Q» i
 
-theorem _root_.Map.hist «G» («p» : «V» → I) i «P»
+theorem _root_.Map.hist «G» («p» : L) i «P»
     [DecidablePred «P»] :
     S j (if «P» j then Map.separatorWt «G» «p» i j else 0) =
       S v if «p» v = i then
@@ -3749,8 +3759,8 @@ theorem _root_.Map.Valid.root_iff (h : Map.Valid «G» root «p») v : root v  �
 /-- Uphill along port `i`. -/
 abbrev _root_.Port.sends («p» : «M».parentLabel) i :=
     p.parentDepth ≠ 0 ∧ i = «p».2
-def _root_.Map.parentChild («G» : Map «V») («p» : «V»
-    → «M».parentLabel) v i :=
+local notation "L" => «V» → «M».parentLabel
+def _root_.Map.parentChild («G» : Map «V») («p» : L) v i :=
   Port.sends F «p» J mk G.flip fee v i J receipt G.flip fee v i
 instance {v i } : Decidable <| Map.parentChild «G» «p» v i := by
     unfold Map.parentChild; infer_instance
@@ -3793,7 +3803,7 @@ theorem _root_.Map.Valid.preconn (hr : ∃! x, root x ) : G.Preconn := by
 
 theorem _root_.Map.Valid.le {q } : «G».Valid root q → «p» ≤ q := by
   intro hq
-  have dep {«p» q : «V» → «M».parentLabel} (h : «G».Valid root «p») (hq : «G».Valid root q) v :
+  have dep {«p» q : L} (h : «G».Valid root «p») (hq : «G».Valid root q) v :
     V «p» v parentDepth ≤ V q v parentDepth
   apply P hq.topDown v
   intro x e
@@ -3814,7 +3824,7 @@ theorem _root_.Map.Valid.le {q } : «G».Valid root q → «p» ≤ q := by
 
 end
 theorem _root_.LE.le.exists_valid [Finite «V»] (hm : Nat.card «V» ≤ «M») (hg : G.Preconn)
-    (hr : ∃! x, root x = Bool.true) : ∃ «p» : «V» → «M».parentLabel, Map.Valid «G» root «p» := by
+    (hr : ∃! x, root x = Bool.true) : ∃ «p» : L, Map.Valid «G» root «p» := by
   classical
   obtain ⟨r⟩ := hr
   have hex v  := by
@@ -3920,10 +3930,9 @@ end
 
 section
 variable («G» )
-def _root_.Map.parentStart («p» : «V» →
-    «M».parentLabel) s v i   :=
+def _root_.Map.parentStart («p» : L) s v i   :=
   1 + S j if j < i then Map.subpay «G» «p» s v j else 0
-def _root_.Map.Prefix (root : FnB «V») («p» : «V» → «M».parentLabel) (s n : FnN «V»)  :=
+def _root_.Map.Prefix (root : FnB «V») («p» : L) (s n : FnN «V»)  :=
   Q v (root v  → n v = 0) ∧
     Q i «G».parentChild «p» v i → n J mk G.flip fee v i = n v + Map.parentStart «G» «p» s v i
 end

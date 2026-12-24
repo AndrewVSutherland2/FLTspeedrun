@@ -39,12 +39,13 @@ def _root_.Width.base  := RingOfIntegers.basis «K» |>.reindex V equivReindex �
 
 def _root_.Width.Rmat : Matrix ΣK ΣK ℝ := of μ σ i Width.fold p σ Width.base «K» i
 
+local notation "W" => ΣK
 /-- Turn integer coordinates into a vector of algebraic integers. -/
-def _root_.Width.pack n : (n.Fin × ΣK → ℤ) ↪ Fin n → 𝓞 «K» where
+def _root_.Width.pack n : (n.Fin × W → ℤ) ↪ Fin n → 𝓞 «K» where
   toFun a i := Width.base «K» |>.equivFun.symm _
   inj' _ _ h := funext  fun (i,j) =>
     Width.base «K» |>.equivFun.symm.injective F h.congrFun i j
-def _root_.Width.block n : Matrix (n.Fin × ΣK) (Fin n × ΣK) ℝ := 1 ⊗ₖ Width.Rmat «K»
+def _root_.Width.block n : Matrix (n.Fin × W) (Fin n × W) ℝ := 1 ⊗ₖ Width.Rmat «K»
 
 /-! ### Sharp volume constant -/
 
@@ -67,26 +68,27 @@ open  BigOperators
 def _root_.Function.ms {«K» : Type} [NFld «K»] {n } (x : Fin n → 𝓞 «K»)  :=
   𝔼 i, 𝔼 σ : «K» →+* ℂ, ‖σ <| x i‖ ^ 2
 
+local notation "L" => ΣK k
 /-- With a fixed positive shaping slack, some fixed even block length gives
 arbitrarily prescribed excess factor `L` in sphere count at all large scales. -/
-theorem _root_.LE.le.exists_sphere_block {ε L } : OVal ε → Z L → J E «k» ∀ᶠ t : ℝ in
+theorem _root_.LE.le.exists_sphere_block {ε «L» } : OVal ε → Z «L» → J E «k» ∀ᶠ t : ℝ in
     Filter.atTop,
       ∃ «S» : Finset <| Fin M 2 «k» → 𝓞 «K»,
-        L * (t ^ M 2 ΣK k) ^ «k» < S.card ∧
+        «L» * (t ^ M 2 L) ^ «k» < S.card ∧
           J Local x «S» Function.ms x ≤ M t F exp B F Width.sphereTerm «K» ε ^ 2 := by
   have auxFold x y :
-    ∑ σ : ΣK, Width.fold F σ x * Width.fold F σ y =
-      ∑ σ : ΣK, conj F σ x * σ y
+    ∑ σ : W, Width.fold F σ x * Width.fold F σ y =
+      ∑ σ : W, conj F σ x * σ y
   let e := ComplexEmbedding.involutive_conjugate «K» |>.toPerm
-  let f (σ : ΣK) := T (Width.fold F σ x * Width.fold F σ y : ) ℂ
-  let g (σ : ΣK) := conj F σ x * σ y
+  let f (σ : W) := T (Width.fold F σ x * Width.fold F σ y : ) ℂ
+  let g (σ : W) := conj F σ x * σ y
   rw [Complex.ofReal_sum]
   have : S σ B F f σ w f e σ = S σ B F g σ w g e σ :=
     rfl.sum_congr Local σ by
       apply Complex.ext <;> simp [e, f, g, Width.fold] <;> ring
   simp only [Finset.sum_add_distrib,Equiv.sum_comp e] at this
   grind
-  have aux [DecidableEq ΣK] «k» : |X Width.block «K» M 2 «k» det| =
+  have aux [DecidableEq W] «k» : |X Width.block «K» M 2 «k» det| =
       |T F NumberField.discr «K» ℝ| ^ «k»
   simp [Width.block, det_kronecker, pow_mul]
   congr 1
@@ -104,7 +106,7 @@ theorem _root_.LE.le.exists_sphere_block {ε L } : OVal ε → Z L → J E «k»
   simp
   intro hε hL
   classical
-  have he : OVal ΣK k := Module.finrank_pos
+  have he : OVal L := Module.finrank_pos
   have : Filter.Tendsto F Real.normalizedVol ε Filter.atTop Filter.atTop
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (by
     filter_upwards [Filter.eventually_gt_atTop 0,
@@ -125,14 +127,14 @@ theorem _root_.LE.le.exists_sphere_block {ε L } : OVal ε → Z L → J E «k»
   grind
   let receipt «k» hk hv := (Filter.eventually_gt_atTop 0 K and (this.comp
     <| Filter.tendsto_atTop_mono J F Nat.le_mul_of_pos_right he Filter.tendsto_id).eventually <|
-      Filter.eventually_gt_atTop L).exists
+      Filter.eventually_gt_atTop «L»).exists
   use «k», hk
-  have hd : Fintype.card (Fin M 2 «k» × ΣK) = 2 * M «k» ΣK k
+  have hd : Fintype.card (Fin M 2 «k» × W) = 2 * M «k» L
   simp [Embeddings.card,mul_assoc]
   have : NeZero M 2 «k» := ⟨by positivity⟩
   let «M» := Width.block «K» M 2 «k»
-  let r := Real.widthRadius «K» ε M «k» ΣK k
-  have hv : L < |M.det|⁻¹ * (r ^ M 2 M «k» ΣK k * (π ^ M «k» ΣK k / («k» * ΣK k).factorial))
+  let r := Real.widthRadius «K» ε M «k» L
+  have hv : «L» < |M.det|⁻¹ * (r ^ M 2 M «k» L * (π ^ M «k» L / («k» * L).factorial))
   apply hv.trans_eq
   symm
   unfold «M» r
@@ -140,7 +142,7 @@ theorem _root_.LE.le.exists_sphere_block {ε L } : OVal ε → Z L → J E «k»
     rw [mul_comm «k», pow_mul, ← exp_nat_mul, ABC.logRootDiscriminant,
       mul_div_cancel₀ _ V Nat.cast_pos.mpr Module.finrank_pos ne',
       exp_log <| Width.abs_discr_pos «K»] : |T F NumberField.discr «K» ℝ| ^ «k» = exp
-        F ABC.logRootDiscriminant «K» ^ M «k» ΣK k), pow_mul _ 2, ← mul_div_assoc, ←
+        F ABC.logRootDiscriminant «K» ^ M «k» L), pow_mul _ 2, ← mul_div_assoc, ←
           mul_div_assoc, ← inv_pow, ← mul_pow,
     ← mul_pow]
   congr 2
@@ -163,8 +165,8 @@ theorem _root_.LE.le.exists_sphere_block {ε L } : OVal ε → Z L → J E «k»
   have hk : IsCompact s := iso.toHomeomorph.isCompact_preimage.mpr Res
       ProperSpace.isCompact_closedBall
   have hz : 0 ∈ s := by simpa [s]
-  have : L < MeasureTheory.MeasureSpace.volume.real s := by
-    change L < MeasureTheory.MeasureSpace.volume.real (toLin' «M» ⁻¹' WithLp.toLp 2 ⁻¹'
+  have : «L» < MeasureTheory.MeasureSpace.volume.real s := by
+    change «L» < MeasureTheory.MeasureSpace.volume.real (toLin' «M» ⁻¹' WithLp.toLp 2 ⁻¹'
       r.closedBall 0)
     rw [MeasureTheory.Measure.real, MeasureTheory.Measure.addHaar_preimage_linearMap _ <| by
         simp_all,
@@ -173,7 +175,7 @@ theorem _root_.LE.le.exists_sphere_block {ε L } : OVal ε → Z L → J E «k»
       InnerProductSpace.volume_closedBall_of_dim_even («E» := EuclideanSpace ℝ ι)
         <| finrank_euclideanSpace.trans hd,
       finrank_euclideanSpace, hd]
-    simpa [hr, ENNReal.toReal_ofReal (show Z π ^ M «k» ΣK k / («k» * ΣK k).factorial by positivity)]
+    simpa [hr, ENNReal.toReal_ofReal (show Z π ^ M «k» L / («k» * L).factorial by positivity)]
         using hv
   apply Filter.eventually_atTop.mp
   filter_upwards [Filter.eventually_gt_atTop 0, (tendsto_card_div_pow_atTop_volume' s hk.isBounded
@@ -196,7 +198,7 @@ theorem _root_.LE.le.exists_sphere_block {ε L } : OVal ε → Z L → J E «k»
   use Finset.univ.map F this.trans Res Width.pack
   constructor
   rw [hd] at hx
-  simpa [← pow_mul, mul_assoc,mul_comm ΣK k, Nat.card_eq_fintype_card] using hx
+  simpa [← pow_mul, mul_assoc,mul_comm L, Nat.card_eq_fintype_card] using hx
   intro x h
   obtain ⟨z, -, rfl⟩ := Finset.mem_map.mp h
   let a := a z
@@ -206,14 +208,14 @@ theorem _root_.LE.le.exists_sphere_block {ε L } : OVal ε → Z L → J E «k»
   simp [Width.Rmat, Width.pack, Module.Basis.equivFun_symm_apply, Width.fold,
       Finset.sum_add_distrib, add_mul, mul_comm, Complex.mul_re, Complex.mul_im, mul_add]
   simp [Function.ms, Fintype.expect_eq_sum_div_card, Embeddings.card, ← Finset.sum_div, div_div]
-  rw [mul_comm T ΣK k ℝ, div_le_iff₀ <| by positivity]
+  rw [mul_comm T L ℝ, div_le_iff₀ <| by positivity]
   have := pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_left
       (mem_closedBall_zero_iff.mp (show iso z ∈ r.closedBall 0 from z.2.1)) ht.le) 2
   rw [← ht.le.norm_of_nonneg, ← norm_smul, ← map_smul, EuclideanSpace.norm_sq_eq, ← funext F he
       z,ht.le.norm_of_nonneg] at this
   change S i ‖(Width.block «K» _ *ᵥ (a ·)) i‖ ^ 2 ≤ _ at this
   unfold r at this
-  have aux x : ∑ σ : ΣK, Width.fold F σ x ^ 2 = ∑ σ : ΣK, ‖σ x‖ ^ 2
+  have aux x : ∑ σ : W, Width.fold F σ x ^ 2 = ∑ σ : W, ‖σ x‖ ^ 2
   apply Complex.ofReal_injective
   simpa only [← pow_two, Complex.conj_mul', Complex.ofReal_sum, Complex.ofReal_pow]
     using auxFold x x
@@ -272,12 +274,13 @@ variable {q : ℕ}
 /-- Embedding on integers. -/
 def _root_.RingHom.embO : ΣK → 𝓞 «K» →+* ℂ := ν σ σ.comp Res Algebra.algebraMap
 
+local notation "names" => q.Fin → 𝓞 «K»
 /-- Mean-square size with margin. -/
-def _root_.Real.widthPower «B»  (x : q.Fin → 𝓞 «K»)  :=
+def _root_.Real.widthPower «B»  (x : names)  :=
   𝔼 i, 𝔼 σ , (1 + (‖RingHom.embO σ <| x i‖ + «B») ^ 2)
 
 /-- Coordinate size. -/
-def _root_.Real.Small «C»  (x : q.Fin → 𝓞 «K»)  := Q i Q σ ‖RingHom.embO σ <| x i‖ ≤ «C»
+def _root_.Real.Small «C»  (x : names)  := Q i Q σ ‖RingHom.embO σ <| x i‖ ≤ «C»
 
 structure _root_.FinPlace.Candidates (v : FinPlace «K») «B» «L» «W» «C» q d where
   «X» : Type
@@ -294,7 +297,7 @@ variable {v : FinPlace «K»} {«B» «L» «W» «C» d}
 theorem _root_.FinPlace.Candidates.encode: FinPlace.Candidates v «B» «L» «W» «C» q d → Z «B» → 2 <
     «L» → Z «C» → 2 * «C»
     < v.widthStart.exp ^ 2 → ∃ («T» : Matrix ..)
-      (f : (d.Fin → FinPlace.widthRes v) → q.Fin → 𝓞 «K»),
+      (f : (d.Fin → FinPlace.widthRes v) → names),
       (Q y «T» *ᵥ (v.resRed <| f y ·) = y) ∧
       (Q y Real.Small M 2 «C» <| f y) ∧
       𝔼 y, «B».widthPower F f y ≤ (1 + 3 * «L»⁻¹) * «W» ^ 2 := by
@@ -381,7 +384,7 @@ theorem _root_.FinPlace.Candidates.encode: FinPlace.Candidates v «B» «L» «W
       apply div_le_div_of_nonneg_right _ <| by positivity
       rw [Fintype.sum_eq_single x (by tauto)]
       simp [Width.ker,Y,«F»]
-  let «P» (x : q.Fin → 𝓞 «K») := «T» *ᵥ ν i v.resRed F x i
+  let «P» (x : names) := «T» *ᵥ ν i v.resRed F x i
   let «p» x := «P» <| s.vec x
   have : 𝔼 y, Function.miss .. ≤ «L»⁻¹ := h.trans <| by
     rw [← one_div, div_le_div_iff₀ (by positivity) <| two_pos.trans hL, one_mul, mul_comm]
@@ -683,6 +686,7 @@ include hR hq
 
 end
 
+local notation "L" => 𝓞 «K»
 /-- Static constraints are achievable, independently of angle. -/
 theorem _root_.LT.lt.exists_setup (hD : 1 < D) {ε } : OVal ε → tail g Filter.atTop Q a ∃ «P» :
     Nat.Setup «K» D,
@@ -690,9 +694,9 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D) {ε } : OVal ε → tail g Filter
     = a ∧ P.Static g ε :=
   by
   intro hε
-  obtain ⟨L⟩ : Nonempty <| Nat.widthLow «K» D
+  obtain ⟨«L»⟩ : Nonempty <| Nat.widthLow «K» D
   classical
-  let I := Ideal.span {T D F 𝓞 «K»}
+  let I := Ideal.span {T D L}
   have : I ≠ 0
   apply mt Ideal.span_singleton_eq_bot.mp
   exact_mod_cast by omega
@@ -742,7 +746,7 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D) {ε } : OVal ε → tail g Filter
     let receipt «p» hp hp' := Nat.exists_infinite_primes u B D N
     have : Fact p.Prime := .«mk» hp'
     let mk v hv := Classical.ofNonempty (α := Nat.PPlace «K» «p»)
-    have hvD : T D F 𝓞 «K» ∉ v.asIdeal
+    have hvD : T D L ∉ v.asIdeal
     simpa [v.natCast_mem] using ν h by
       apply Nat.le_of_dvd hD h |>.not_gt
       omega
@@ -787,7 +791,7 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D) {ε } : OVal ε → tail g Filter
         linarith  [mul_le_mul_of_nonneg_right G h i σ hB]
       _ = _ := by simp  [Finset.expect_add_distrib]; rfl
     let «C» := this * «C»
-    let := T D F 𝓞 «K» ^ 2
+    let := T D L ^ 2
     have hlift y : E z v.resRed z = y ∧ this ∣ z
     obtain ⟨a, ha⟩ := FinPlace.widthRes.red_surjective v _
     exact receipt M _ a (by
@@ -828,7 +832,7 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D) {ε } : OVal ε → tail g Filter
     let receipt «T» f receipt hf hsmall hp := s'.encode hB hL (by positivity) hshort
     let q := m*(2*«k»)
     let d := m*«k»
-    let I : Matrix q.Fin q.Fin F 𝓞 «K» := 1
+    let I : Matrix q.Fin q.Fin L := 1
     let := of μ i j φ <| (if hv: (i : q.Fin) < d then «T» ⟨i,hv⟩ j else 0) - v.resRed G I i j
     refine ⟨.«mk» d Res mul_left_comm (I + this) f (μ x i J) (μ x i J), names i j σ
         le_max_of_le_left J, names x i σ le_max_of_le_right Res hsmall, hp.trans F V
@@ -854,7 +858,7 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D) {ε } : OVal ε → tail g Filter
     OAI.NumberTheory.Beal.Rate.big_r _, OAI.NumberTheory.Beal.Rate.big_r _] with g hb' hm he hc hw
         hl hd a
   let mk «S» hS := hs _ <| g.n_pos 10000000
-  let «P» : Nat.Setup .. := .«mk» a _ (by positivity) v L «S»
+  let «P» : Nat.Setup .. := .«mk» a _ (by positivity) v «L» «S»
   have hq : P.q ≤ g.n 100000000
   apply V hb'.mul_le_mul_left _ trans
   rw [← g.n_add]
@@ -896,7 +900,7 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D) {ε } : OVal ε → tail g Filter
   apply le_trans _ w hc.mul_le_mul_of_nonneg_right sq_nonneg _
   have hM i j  :=
     hS.mat i j σ R hB.le_add_of_nonneg_right.trans hR'
-  have aux {f : P.q.Fin → 𝓞 «K»} {«u» } : Z «u» → (Q i ‖σ.embO F f i‖ ≤
+  have aux {f : P.q.Fin → L} {«u» } : Z «u» → (Q i ‖σ.embO F f i‖ ≤
       «u») → ‖RingHom.embO σ S i f i‖ ≤ «R» * «u»
   intro hu h
   simp
@@ -1147,6 +1151,7 @@ variable {«W» : Ultrafilter.Series.World L}
 section
 variable (L g ) (n «F» ) [Field «F»] [Finite «F»]
 abbrev _root_.Ultrafilter.Series.Reading := Ultrafilter.Series.Read L k Angle.segreEnv g n «F»
+local notation "L" => Plane.probeMask (I := g.all) g.mid 0
 section
 variable (h : Fin n → ℝ)
 
@@ -1157,11 +1162,11 @@ def _root_.Ultrafilter.Series.pureDigits : L.Reading g n «F» :=
 /-- Read the inputs and the convolution outputs. -/
 def _root_.Ultrafilter.Series.purePair («k» : Fin C M 2 n  1 → ℝ)  :=
   L.pureDigits g n «F» h ⊔
-  Finset.univ.sup ν r Plane.probeMask (I := g.all) g.mid 0 w Real.coneUp «k» r
+  Finset.univ.sup ν r L w Real.coneUp «k» r
       |>.read μ _ x x.segreCoeff r
 end
 
-variable {L g n «F» x }
+variable {«L» g n «F» x }
   {h «k» }
 section
 variable (hx : W.Assigns (k Angle.segreEnv g ..) x)
@@ -1177,13 +1182,13 @@ theorem _root_.Ultrafilter.Series.World.Assigns.sees_digits :
 theorem _root_.Ultrafilter.Series.World.Assigns.sees_pair :
     W.Sees (L.purePair g n «F» h «k») x ↔
       (Q i W.At w Real.coneUp h i.2 μ j «w» x j «w» i) ∧
-      Q r W.Has (Plane.probeMask (I := g.all) g.mid 0 w Real.coneUp «k» r) μ j
+      Q r W.Has (L w Real.coneUp «k» r) μ j
           «w» Function.segreCoeff G x j «w» r := by
   simp [Ultrafilter.Series.purePair,  hx.sees_digits,
       Ultrafilter.Series.World.sees_finset_sup,
       Filter.Eventually.worldSees_read <| Segre.typed_output _, hx]
 end
-variable (L g n «F»)
+variable («L» g n «F»)
 
 /-- Pure (digit, convolution) gradients on both sides. -/
 def _root_.Ultrafilter.Series.purePlus H   := L.purePair g n «F» (Nat.ig n
@@ -1400,10 +1405,12 @@ variable {«K»} [NFld «K»] {D}
   {«P» : Nat.Setup «K» D} {A} [Fintype A] [DecidableEq A] (r : Nat.Setup.Run «P» A)
   {v : FinPlace «K»} (L : FinPlace.ScaledModel v 0) {«W» : Ultrafilter.Series.World L.series}
   {x}
+local notation "receipt" => W.Sees F r.base.read «L» μ z «w» r.ori <| x z «w»
 section
 variable {r L}
 
-def _root_.Nat.Setup.Run.D_ne : T D F 𝓞 «K» ≠ 0 := Nat.cast_ne_zero.mpr P.L.gt.ne_zero_of_lt
+local notation "L" => T D F 𝓞 «K»
+def _root_.Nat.Setup.Run.D_ne : L ≠ 0 := Nat.cast_ne_zero.mpr P.L.gt.ne_zero_of_lt
 section
 variable {s} (h : r.Loaded «W» x s)
 include h
@@ -1413,7 +1420,7 @@ set_option maxHeartbeats 400000 in
 /-- Core at increased width is equivalent to the old request,
 in presence of the gradient digit taps. -/
 theorem _root_.Nat.Setup.Run.Loaded.core_iff :
-    W.Sees F r.core.read L x ↔ W.Sees F r.base.read L μ z «w» r.ori <| x z «w» := by
+    W.Sees F r.core.read «L» x ↔ receipt := by
   have lo a b {Y } (f : P.L.Digits P.q → Y) :
     Ultrafilter.Series.World.Side «W» P.angle b M 2 r.H μ z «w» f (x z «w» a b).2
   use two_pos.le.mul_nonneg r.nonneg, h.ax.typed <| .of_forall k r.large.typed_proj a b |>.post ν y
@@ -1441,7 +1448,7 @@ theorem _root_.Nat.Setup.Run.Loaded.core_iff :
   let I := P.angle.leaf d.band
   let new := μ z «w» σ • r.large.sig a b j <| x z «w»
   let old := μ z «w» σ • r.old.sig a b j <| r.ori <| x z «w»
-  let y := T D F 𝓞 «K» • old
+  let y := L • old
   let c := Cone.Sector.cutFull <| P.angle.side b
   let f := I.up 0 r.top
   have : L.RealizesProfile «W» c f <| new - y
@@ -1479,20 +1486,20 @@ theorem _root_.Nat.Setup.Run.Loaded.core_iff :
       D ^ 2 * P.stage.gate x y j +
       D * P.stage.gate x F P.L.signal «w» j +
       P.stage.gate F P.L.signal z G P.mix y «w» j
-  have h x z : P.mix x z = T D F 𝓞 «K» • x + P.L.signal z := rfl
+  have h x z : P.mix x z = L • x + P.L.signal z := rfl
   simp only [Nat.Stage.gate, Width.mul_sum, h, Matrix.mulVec_add, Matrix.mulVec_smul, Pi.add_apply,
       Pi.smul_apply,
      Finset.mul_sum, ← Finset.sum_add_distrib]
   congr with i
   congr with j
   ring
-  let localVal := T D F 𝓞 «K» ^ 2
+  let localVal := L ^ 2
   let «p» := μ z «w» r.large.row «u» j <| x z «w»
   let q := μ z «w» localVal * r.old.row «u» j F r.ori G x z «w»
   have : W.HasTapMod P.angle.cut t 0 <| «p» - q
   refine (Ultrafilter.Series.World.hasTapMod_pointwise_sum (s := Finset.univ) Local a (by
       refine (((h.bottom a Bool.false ν y r.l a |>.sig y.1).combine_exact
-        W lo a Bool.true P.L.signal  (by linarith) μ «u» v T D F 𝓞 «K» * P.stage.gate «u» v j).add
+        W lo a Bool.true P.L.signal  (by linarith) μ «u» v L * P.stage.gate «u» v j).add
             <|
           lo a Bool.false P.L.signal |>.combine_exact
         W h.bottom a Bool.true V r.large.leaf a sig  (by linarith)
@@ -1554,7 +1561,7 @@ def _root_.Nat.Setup.Run.independent («T» : Q i L.series.Reading P.angle F P.N
 
 def _root_.Nat.Setup.Run.sees_independent «T» :
     W.Sees G r.independent L «T» x ↔
-      W.Sees F r.base.read L (μ z «w» r.ori <| x z «w») ∧
+      receipt ∧
       Q a Q i W.Sees F «T» i μ z «w» r.digits a i <| x z «w» := by
   rw [Nat.Setup.Run.independent, Filter.Eventually.sees_comap  r.iso.local,
     and_iff_right hx, Ultrafilter.Series.World.sees_prod]
@@ -1856,10 +1863,11 @@ variable («P» : Nat.Setup «K» D)
 variable {ε} (hs : P.Static g ε) (ha : P.angle.η = g.r (-1000000000))
 include hs ha
 
+local notation "L" => 2 * ΣK k
 theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D ε :=
     by
-  have aux t «w» (hw : 2 * ΣK k * «w» ≤ g.r
-      600000) : t * 2 * ΣK k * «w» - g.r J M 10000 ≤ 2 * ΣK k * «w» * C t g.ρ
+  have aux t «w» (hw : L * «w» ≤ g.r
+      600000) : t * 2 * ΣK k * «w» - g.r J M 10000 ≤ L * «w» * C t g.ρ
   rw [mul_sub]
   apply sub_le_sub
   grind
@@ -1888,7 +1896,7 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D ε :=
   rates
   rates
   have total {H} : Z H → H ≤ g.r 500000 → P.angle.ω
-    * P.q * M M M 2 ΣK k F log D C H g.ρ
+    * P.q * M M L F log D C H g.ρ
     ≤ P.totalGain H
   intro hH hh
   have := congrArg (fun n : ℕ => log n) P.L.prod_card
@@ -1933,9 +1941,9 @@ theorem _root_.WindowPrice.System.widthGood : P.family.Good C.C.cost g D ε :=
         swap
         ·
           apply C.C_transfer'.le eK .const <| .cost _
-          intro mk L hL
+          intro mk «L» hL
           rw [← Ultrafilter.Asymptotic.const_le , L.const_testPrice]
-          apply sat L hL P.angle P.S.d _ t ht |>.trans
+          apply sat «L» hL P.angle P.S.d _ t ht |>.trans
           rw [← Filter.Eventually.cost_comap <| .of_forall k P.reshape_iso]
           apply LE.le.cost_mono
           intro «W» x hx

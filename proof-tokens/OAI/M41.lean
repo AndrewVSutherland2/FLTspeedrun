@@ -329,11 +329,12 @@ theorem _root_.Patch.Node.eval {«k» } (hk : «k» ≤ 4) (hl : Q a V f a lengt
 end
 variable {d}
 
+local notation "L" => 3*d + 2*«w»
 /-- A table with output index of bit width `d`, realized on a list of inputs. -/
 def _root_.List.Decoder (l : List s.Fin) («M» : «w».Bdy s → Nat.crossingLabel d → ℤ)  :=
   ∃ («V» : Type) (_ : Finite «V») (A : Patch.Network «V») («p» : Dart «V») (t :  _),
     A.Good («p»::t) ∧
-    (Q v A.rule v K Small 3*d + 2*«w») ∧
+    (Q v A.rule v K Small L) ∧
     (Q a A.msg a «p» ∈ w Set.range @Nat.crossingLabel.patchDiag d) ∧
     (Q a J Local d t «w».Fits G A.msg a d) ∧
     t.length = l.length ∧
@@ -368,7 +369,7 @@ variable {τ : «w».Bdy s → ℤ}
 def _root_.Nat.Piece.term  (x : «w».Bdy s)  := J B t.e * T F t.eval x.patchEncode ℝ
 
 theorem _root_.Function.Thin.expand (h : τ.Thin d F List.ofFn id) e n (hb : Q x |τ x| ≤ J B n) :
-    ∃ t : Fin u n → s.Piece, (Q «k» t «k» |>.small «w» <| 3*d + 2*«w») ∧
+    ∃ t : Fin u n → s.Piece, (Q «k» t «k» |>.small «w» <| L) ∧
       (Q «k» V t «k» e = e + k.val) ∧
       Q x J B e * τ x = S «k» V t «k» term x := by
   let mk a receipt «M» hM eq := h
@@ -392,7 +393,7 @@ theorem _root_.Function.Thin.expand (h : τ.Thin d F List.ofFn id) e n (hb : Q x
   omega
   choose g hg eg using ν i dig w τ a i eK hb
   have fin («k» : Fin u n) :
-    ∃ t : s.Piece, t.e = e + k.val ∧ t.small «w» B M 3 d M 2 «w» ∧
+    ∃ t : s.Piece, t.e = e + k.val ∧ t.small «w» L ∧
       Q x t.eval x.patchEncode = S i g i «k» * «M» x i
   let g := J F g «k»
   let := e + k.val

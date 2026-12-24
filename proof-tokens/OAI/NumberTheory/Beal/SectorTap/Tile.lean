@@ -150,10 +150,11 @@ variable {«K» «J» «S»} [Field «K»] [Finite «J»] [Finite «S»]
   {A : Cone.Env «X»} {c : Beal.Cut} {H D «R» ℓ} {r : «J» → ℝ}
   {f : «X» → «J» → 𝓞 «K»}
   (L : «u».Series)
+local notation "L" => «R»+2*ℓ
 theorem _root_.Ultrafilter.Series.exists_one b
     {I «T»}: I ≤ c.I→ «T» ≤ I→ c.J ≤ «T»→ T.lo=I.lo ∨ T.hi=I.hi→ I.hi-I.lo
-        ≤ D→ Z H→ Z «R»→ Z ℓ→ A.Typed I f→(Q j Z r j)→(Q j r j+ℓ ≤ «R»+2*ℓ) →
-        (∀ x j i, |b.equivFun G f x j i| ≤ Real.exp F r j) → ∃ e : Ultrafilter.Series.Read L k
+        ≤ D→ Z H→ Z «R»→ Z ℓ→ A.Typed I f→(Q j Z r j)→(Q j r j+ℓ ≤ L) →
+        (∀ x j i, |b.equivFun G f x j i| ≤ Real.exp F r j) → ∃ e : Ultrafilter.Series.Read «L» k
             A.prod
         <| Cone.Sector.atom «T» <| Function.Box «S» (r · + ℓ),
       Prod.fst.Extension A e (Real.sectorTapFee F Nat.card («J» × «S») H D «R» ℓ) ∧
@@ -240,10 +241,10 @@ theorem _root_.Ultrafilter.Series.exists_one b
   have hw : Z «w» := MeasureTheory.setIntegral_nonneg I.measurableSet <| by simp [φ]
   have hy : Z y := by positivity
   have nn (a : ℝ) : n*a = ∑ _ : localVal, a := by simp [n, Nat.card_eq_fintype_card]
-  have hb : y ≤ n*B B «R» M 2 ℓ 2
+  have hb : y ≤ n*B L 2
   rw [card,nn]
   refine Finset.sum_le_sum Local «k» J
-  rw [Real.log_le_iff_le_exp <| by positivity, Real.exp_add <| «R»+ 2*ℓ]
+  rw [Real.log_le_iff_le_exp <| by positivity, Real.exp_add <| L]
   have := Int.floor_le _ R Real.exp_le_exp.mpr F hub «k».1
   nlinarith [Real.one_le_exp_iff.mpr (by positivity : Z («R» + 2*ℓ)), Real.add_one_le_exp 2]
   have hx : x ≤ y+n * M 4 F Real.exp J M ℓ
@@ -271,11 +272,11 @@ theorem _root_.Ultrafilter.Series.exists_one b
   calc
     _ = «w» * C x y + C «w» v*y := by ring
     _ ≤ H * M s B 1 D * M M n 4 F Real.exp J M ℓ
-        + H * s⁻¹ * M n B B «R»  M 2 ℓ   2 := by
+        + H * s⁻¹ * M n B L   2 := by
       apply add_le_add _ <| mul_le_mul (by grind) hb hy <| by positivity
       rw [mul_comm «w», mul_comm <| H * _]
       exact mul_le_mul (by grind) (by nlinarith) hw <| by positivity
-    _ = H*n * M (4 * B 1 D + B B «R» M 2 ℓ 2) s⁻¹ := by
+    _ = H*n * M (4 * B 1 D + B L 2) s⁻¹ := by
       have : s * Real.exp J M ℓ = s⁻¹
       unfold s
       rw [← Real.exp_add, ← Real.exp_neg]
@@ -289,9 +290,9 @@ theorem _root_.Ultrafilter.Series.exists_one b
           ℓ / 2 = ℓ / 4
           by ring]
       nlinarith [Real.add_one_le_exp <| ℓ/4]
-  let read :=  p.readTap J k id (L := L) (A := k «T».atom Y)
+  let read :=  p.readTap J k id («L» := «L») (A := k «T».atom Y)
   have he  := by
-    simpa  using p.tap_ub (L := L) 0 F .of_forall k hg
+    simpa  using p.tap_ub («L» := «L») 0 F .of_forall k hg
   have hc : «u».asymptoticConst _ - read.cost ≤ «u».asymptoticConst δ
   rw [Ultrafilter.Series.Read.cost_tap_atom]
   exact Ultrafilter.Asymptotic.const_le.mpr hδ
@@ -333,10 +334,10 @@ theorem _root_.Ultrafilter.Series.exists_cast b : c.I.hi - c.I.lo ≤ D → Z H
     → Z «R» → Z ℓ →
     A.Typed c.I f → (Q j Z r j) → (Q j r j ≤ «R») → (∀ x j i, |b.equivFun G f x j i| ≤ Real.exp
     F r j) → ∃ (Y : Type) (_ : Finite Y) (_ : Nonempty Y) («B» : Cone.Env Y)
-      (e : Ultrafilter.Series.Read L k B.prod <| Cone.Sector.atom c.J _)
+      (e : Ultrafilter.Series.Read «L» k B.prod <| Cone.Sector.atom c.J _)
       (proj : Y × Function.Box «S» (r · + ℓ + ℓ) → «X»),
       Function.Extension A proj e (2 * Real.sectorTapFee (Nat.card <| «J» × «S») H D «R» ℓ) ∧
-      ∀ («W» : Ultrafilter.Series.World L) z, W.Sees e z → Q j W.HasTapMod c H 0
+      ∀ («W» : Ultrafilter.Series.World «L») z, W.Sees e z → Q j W.HasTapMod c H 0
         μ i «w» f F proj G z i «w» j - (z i «w»).2.val b j := by
   intro hD hH hR hℓ hf hr hub hx
   let mk hl hh := Cone.Sector.le_iff.mp c.le

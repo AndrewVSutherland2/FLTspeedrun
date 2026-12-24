@@ -71,9 +71,10 @@ variable {«V» } [Fintype «V»] («G» ) («p» : «V» → «M».Fin) («Q»)
 def _root_.Map.separatorTargets : «M».Fin → Separator.Trial → «M».Fin :=
     ν i i.quantile W Map.separatorWt «G» «p» i
 variable (f : «M».Fin → «M».Fin)
+local notation "L" => «G».separatorLoad «p» «Q»
 def _root_.Map.separatorOk i j   :=
-  j.Before i W «G».separatorLoad «p» «Q» j W «G».separatorLoad «p» «Q» i ∧ f j = j ∧
-  «G».separatorLoad «p» «Q» i < 1024 * «Q» * Map.separatorWt «G» «p» i j
+  j.Before i F L j F L i ∧ f j = j ∧
+  L i < 1024 * «Q» * Map.separatorWt «G» «p» i j
 
 def _root_.Map.Rule :=
   Q i Fin.Pick i G «G».separatorTargets «p» i (Map.separatorOk «G» «p» «Q» f i <|
@@ -93,8 +94,8 @@ theorem _root_.Map.Rule.step : «G».Step «p» «Q» f := by
   by_cases e : f i = i
   tauto
   exact ok i e|>.2.1
-  have light i j : f i = i → f j = j → j.Before i W «G».separatorLoad «p» «Q» j W
-    «G».separatorLoad «p» «Q» i → 1024 * «Q» * «G».separatorWt «p» i j ≤ «G».separatorLoad «p» «Q» i
+  have light i j : f i = i → f j = j → j.Before i F L j F
+    L i → 1024 * «Q» * «G».separatorWt «p» i j ≤ L i
   intro hi hj first
   by_contra! gt
   obtain ⟨«k», rfl⟩ : E «k» j = «G».separatorTargets «p» i «k»
@@ -128,7 +129,7 @@ theorem _root_.Map.Rule.step : «G».Step «p» «Q» f := by
   intro i j hi hj
   by_cases he : i = j
   simp [Map.separatorWt, he]
-  by_cases first : j.Before i W «G».separatorLoad «p» «Q» j W «G».separatorLoad «p» «Q» i
+  by_cases first : j.Before i F L j F L i
   simp_all
   rw [Separator.wt_symm]
   grind

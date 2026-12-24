@@ -89,8 +89,9 @@ structure _root_.SpectralBooks.Fermion.Factors (I A «P» «M» : Type*) where
   (minusLeft minusRight : I → A → «M» → ℤ)
 
 variable {I A «P» «M»}
+local notation "L" => SpectralBooks.Fermion.Factors I A «P» «M»
 def _root_.SpectralBooks.Fermion.Factors.entry [Fintype «P»] [Fintype «M»] («F» :
-    SpectralBooks.Fermion.Factors I A «P» «M»)
+    L)
     i j  α β   :=
   S «k» F.plusLeft i α «k» * F.plusRight j β «k» +
     S «k» F.minusLeft i β «k» * F.minusRight j α «k»
@@ -131,8 +132,7 @@ def _root_.Function.fermionSplit (H «E» : ℕ) s :
 
 /-- Multiplying in the first label removes the unimodular pairing without
 altering the size of either channel. -/
-def _root_.SpectralBooks.Fermion.Factors.rowMap [Fintype I] : SpectralBooks.Fermion.Factors I A «P»
-    «M» → Matrix I I ℤ → SpectralBooks.Fermion.Factors I A «P» «M» :=
+def _root_.SpectralBooks.Fermion.Factors.rowMap [Fintype I] : L → Matrix I I ℤ → L :=
     μ «F» «B» ⟨names i α «k» S l «B» i l * F.plusLeft l α «k»,
         F.plusRight, names i β «k» S l «B» i l * F.minusLeft l β «k», F.minusRight⟩
 
@@ -553,20 +553,22 @@ for each removed field, with a sign determined by its position.
 -/
 
 variable {α «k» «E» : Type*} [CommRing «k»] [Ring «E»] [Algebra «k» «E»]
+local notation "names" => List α
 /-- Normal ordering puts the creator part of the first field on the left and
 its annihilator part on the right, crossing every remaining field. -/
-def _root_.Function.fermionNormal «k» [CommRing «k»] [Algebra «k» «E»] («C» A : α → «E») : List α →
+def _root_.Function.fermionNormal «k» [CommRing «k»] [Algebra «k» «E»] («C» A : α → «E») : names →
     «E»
   | [] => 1
   | f :: r => «C» f * Function.fermionNormal «k» «C» A r + (-1 : «k») ^ r.length •
       (Function.fermionNormal «k» «C» A r * A f)
 
 variable («C» A : α → «E») (κ : α → α → «k») (x : α)
-def _root_.Function.contractions (r : List α)  :=
-  ∑ j : r.length.Fin, (J M 1 ^ j.val * κ x r[j.val]) • «C».fermionNormal «k» A F r.eraseIdx j.val
+local notation "L" "B" => «C».fermionNormal «k» A
+def _root_.Function.contractions (r : names)  :=
+  ∑ j : r.length.Fin, (J M 1 ^ j.val * κ x r[j.val]) • L B F r.eraseIdx j.val
 
 theorem _root_.SpectralBooks.Fermion.contractions_cons f r :
-    «C».contractions A κ x (f :: r) = κ x f • «C».fermionNormal «k» A r -
+    «C».contractions A κ x (f :: r) = κ x f • L B r -
       «C» f * «C».contractions A κ x r +
       (-1 : «k») ^ r.length • («C».contractions A κ x r * A f) := by
   simp only [Function.contractions]
@@ -591,11 +593,11 @@ scalar is central, and its sign counts the intervening fields.
 -/
 
 /-- Partial bipartite matchings of the positions of two words. -/
-def _root_.List.Matching : List α → List α → Type
+def _root_.List.Matching : names → names → Type
   | [], _ => Unit
   | _ :: l, r => List.Matching l r ⊕ Σ j : r.length.Fin, List.Matching l <| r.eraseIdx j.val
 
-instance _root_.SpectralBooks.Fermion.matchingFintype : (l r : List α) → Fintype <| List.Matching l
+instance _root_.SpectralBooks.Fermion.matchingFintype : (l r : names) → Fintype <| List.Matching l
     r
   | [], _ => inferInstanceAs F Fintype Unit
   | _ :: l, r => by
@@ -604,7 +606,7 @@ instance _root_.SpectralBooks.Fermion.matchingFintype : (l r : List α) → Fint
     exact inferInstanceAs p Fintype _ ⊕  _
 
 /-- All unmatched fields, in their original order across both blocks. -/
-def _root_.List.Matching.residual : {l r : List α} → l.Matching r → List α
+def _root_.List.Matching.residual : {l r : names} → l.Matching r → names
   | [], r, _ => r
   | x :: _, _, .inl m => x :: List.Matching.residual m
   | _ :: _, _, .inr mk _ m => List.Matching.residual m
@@ -612,7 +614,7 @@ def _root_.List.Matching.residual : {l r : List α} → l.Matching r → List α
 /-- The product of all scalar kernels, with the sign from bringing each matched
 pair together in the order first-field then second-field. -/
 def _root_.List.Matching.weight  [CommRing «k»] (κ : α → α → «k») :
-    {l r : List α} → l.Matching r → «k»
+    {l r : names} → l.Matching r → «k»
   | [], _, _ => 1
   | _ :: _, _, .inl m => List.Matching.weight κ m
   | x :: l, r, .inr mk j m =>
@@ -632,12 +634,13 @@ theorem _root_.SpectralBooks.Fermion.wickSum_cons x l r :
   rw [Fintype.sum_sum_type, Fintype.sum_sigma]
   simp only [List.Matching.residual, List.Matching.weight, Finset.smul_sum, smul_smul]
 
+local notation "L" => (-1 : «k»)
 theorem _root_.SpectralBooks.Fermion.wickSum_normal_cons :
     κ.wickSum («C».fermionNormal «k» A <| x :: ·) l r =
-      «C» x * κ.wickSum G «C».fermionNormal «k» A l r + (J M 1^l.length * (-1 : «k»)^r.length) •
-        (κ.wickSum G «C».fermionNormal «k» A l r * A x) := by
-  have hs (l r : List α) («p» : l.Matching r) :
-    J M 1 ^ p.residual.length = J M 1 ^ l.length * (-1 : «k») ^ r.length
+      «C» x * κ.wickSum L B l r + (J M 1^l.length * L^r.length) •
+        (κ.wickSum L B l r * A x) := by
+  have hs (l r : names) («p» : l.Matching r) :
+    J M 1 ^ p.residual.length = J M 1 ^ l.length * L ^ r.length
   induction l generalizing r
   simp [List.Matching.residual]
   rcases «p» with «p» | ⟨j,«p»⟩
@@ -660,10 +663,10 @@ contracts only pairs between the two blocks, and the remaining fields stay
 inside a single normal product in their original order. -/
 theorem _root_.SpectralBooks.Fermion.normal_mul_normal (haa : Q x Q y A x * A y + A y * A x = 0) l
     r :
-    «C».fermionNormal «k» A l * «C».fermionNormal «k» A r =
-      ∑ «p» : l.Matching r, p.weight κ • «C».fermionNormal «k» A p.residual := by
+    L B                     l * L B                     r =
+      ∑ «p» : l.Matching r, p.weight κ • L B                     p.residual := by
   have auxLemma x r :
-    A x * «C».fermionNormal «k» A r = (-1 : «k») ^ r.length • («C».fermionNormal «k» A r * A x) +
+    A x * L B                     r = L ^ r.length • («C».fermionNormal «k» A r * A x) +
       ∑ j : r.length.Fin, (J M 1 ^ j.val * κ x ..) • «C».fermionNormal «k» A ..
   change _ = _ + Function.contractions ..
   induction r
@@ -677,7 +680,7 @@ theorem _root_.SpectralBooks.Fermion.normal_mul_normal (haa : Q x Q y A x * A y 
   abel
   change _ = Function.wickSum ..
   induction l generalizing r
-  change 1 * Function.fermionNormal .. = ∑ _ : Unit, 1 • «C».fermionNormal «k» A r
+  change 1 * Function.fermionNormal .. = ∑ _ : Unit, 1 • L B                     r
   simp
   rename_i ih
   rw [Function.fermionNormal, SpectralBooks.Fermion.wickSum_cons,
@@ -693,17 +696,17 @@ theorem _root_.SpectralBooks.Fermion.normal_mul_normal (haa : Q x Q y A x * A y 
 the same list as in the forward expansion, commuting creators instead of annihilators. -/
 theorem _root_.SpectralBooks.Fermion.wickSum_reverse (hcc : Q x Q y «C» x * «C» y + «C» y * «C» x =
     0) l r :
-    Function.wickSum (μ x y -κ y x) G «C».fermionNormal «k» A l r =
-      (-1 : «k»)^ M l.length r.length • («C».fermionNormal «k» A r * «C».fermionNormal «k» A l) :=
+    Function.wickSum (μ x y -κ y x) L B l r =
+      L^ M l.length r.length • («C».fermionNormal «k» A r * L B l) :=
           by
   have auxLemma x r :
-    (-1 : «k») ^ r.length • («C».fermionNormal «k» A r * «C»
-        x) = «C» x * «C».fermionNormal «k» A r +
+    L ^ r.length • («C».fermionNormal «k» A r * «C»
+        x) = «C» x * L B r +
       «C».contractions A (μ «u» v -κ v «u») x r
   induction r
   simp [Function.fermionNormal, Function.contractions]
   rename_i f r _
-  have hs («B» : «E») : (-1 : «k»)^r.length • (-1 : «k»)^r.length • «B» = «B»
+  have hs («B» : «E») : L^r.length • L^r.length • «B» = «B»
   rw [smul_smul, ← mul_pow]; simp
   rw [SpectralBooks.Fermion.contractions_cons, Function.fermionNormal, List.length_cons, pow_succ,
       (by
@@ -716,7 +719,7 @@ theorem _root_.SpectralBooks.Fermion.wickSum_reverse (hcc : Q x Q y «C» x * «
   rw [← mul_assoc _ <| «C» f, eq_neg_of_add_eq_zero_left Res hcc, neg_mul, mul_assoc]
   abel
   induction l generalizing r
-  change ∑ _ : Unit, 1 • «C».fermionNormal «k» A r = _
+  change ∑ _ : Unit, 1 • L B r = _
   simp [Function.fermionNormal]
   rename_i x l ih
   rw [SpectralBooks.Fermion.wickSum_cons, SpectralBooks.Fermion.wickSum_normal_cons]
@@ -964,9 +967,10 @@ def _root_.Bool.poleEmbed («P» : Polynomial ℤ)  :=
       LaurentPolynomial.invert P.toLaurent)
   else P.toLaurent
 
+local notation "L" => LaurentPolynomial ℤ
 /-- Coefficientwise approximation of the order-`k` pole with numerator `c`.
 The polynomial witnesses use the ordinary variable even in the reverse chart. -/
-def _root_.Bool.PoleApprox c  («p» : ℕ → LaurentPolynomial ℤ)  :=
+def _root_.Bool.PoleApprox c  («p» : ℕ → L)  :=
   ∃ «P» : ℕ → Polynomial ℤ, (Q N «p» N = rev.poleEmbed «k» F «P» N) ∧
     Q n tail N Filter.atTop V «P» N coeff n = c * Int.forwardKernel «k» n
 
@@ -1007,9 +1011,9 @@ finite-difference stencil for multiplication by a power of `1 - T 1`.
 This holds for every cutoff containing its input and output, including residual words in
 the two expansion orders. -/
 theorem _root_.SpectralBooks.Fermion.normal_matrix_apply N l α β :
-    Function.fermionNormal F LaurentPolynomial ℤ N.creationField F Nat.annihilationField N l α β =
+    Function.fermionNormal L N.creationField F Nat.annihilationField N l α β =
         α.val.mixedNormal l β.val := by
-  have auxLemma  («S» : N.FockState) (g : ℕ → LaurentPolynomial ℤ) :
+  have auxLemma  («S» : N.FockState) (g : ℕ → L) :
     (∑ r : N.Fin, if r.val ∈ S.val then g r.val else 0) = ∑ r ∈  S.val, g r
   rw [Fin.sum_univ_eq_sum_range ν r if r ∈ S.val then g r else 0, ← Finset.sum_filter]
   congr
@@ -1031,7 +1035,7 @@ def _root_.Bool.fieldWord : Bool → SpectralBooks.Fermion.State → List
 
 /-- The matrix of a normal block in the cutoff Fock space. -/
 def _root_.Nat.fieldMatrix N side I   :=
-  Function.fermionNormal F LaurentPolynomial ℤ N.creationField F Nat.annihilationField N G
+  Function.fermionNormal L N.creationField F Nat.annihilationField N G
       Bool.fieldWord side I
 
 -- Fermion/WickCommutator
@@ -1097,27 +1101,27 @@ theorem _root_.SpectralBooks.Fermion.truncatedIdentity_of_laurent :
             (N.fieldMatrix Bool.true j * N.fieldMatrix Bool.false i) α β)).coeff s =
       SpectralBooks.Fermion.State.truncatedRhs i j α.val β.val s N
   have auxLemma n «p» «w» :
-    ((-1 : LaurentPolynomial ℤ)^n * «p»).coeff «w» = J M 1^n * p.coeff «w»
+    ((-1 : L)^n * «p»).coeff «w» = J M 1^n * p.coeff «w»
   rw [show _^n = LaurentPolynomial.C J G J M 1 n by simp,
     ← LaurentPolynomial.single_eq_C, AddMonoidAlgebra.coeff_single_mul_apply]
   simp
-  let L := i.fermionWeight.fermionOrder j.fermionWeight
+  let «L» := i.fermionWeight.fermionOrder j.fermionWeight
   rw [sub_eq_add_neg, add_comm, add_pow, sum_mul, AddMonoidAlgebra.coeff_sum,
     Finsupp.finsetSum_apply]
   congr with a
   rw [(by
     rw [← neg_one_mul _, mul_pow]
     simp  [Nat.multiplier, LaurentPolynomial.T_pow]
-    ring : _^a * 1^ C L a * _ =
+    ring : _^a * 1^ C «L» a * _ =
       LaurentPolynomial.C Res Nat.multiplier * LaurentPolynomial.T a), mul_assoc]
-  change (AddMonoidAlgebra.single .. * M Res AddMonoidAlgebra.single _ : LaurentPolynomial ℤ).coeff
+  change (AddMonoidAlgebra.single .. * M Res AddMonoidAlgebra.single _ : L).coeff
       s = _
   simp only [AddMonoidAlgebra.coeff_single_mul_apply, one_mul, neg_zero, zero_add, ← sub_eq_neg_add]
   congr 1
   simp  [ auxLemma, Matrix.mul_apply,
     AddMonoidAlgebra.coeff_sum]
   have := Finset.Nonempty.two_mul_order_add hi hij
-  let localVal := -s-1-L+a
+  let localVal := -s-1-«L»+a
   let := s-a
   have pair (x y z t : N.FockState) (hw : T x.val.fermionWeight ℤ - y.val.fermionWeight +
       (z.val.fermionWeight - t.val.fermionWeight) = 0) :

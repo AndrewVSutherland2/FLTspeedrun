@@ -461,6 +461,7 @@ def _root_.Flat.Cap.bits_mul : bits I * Real.log 2 = Real.log F Fintype.card I :
 
 variable {«p»} [CharZero «K»] (hp : p.Masks) (hw : p.capWires)
 include hp hw
+local notation "L" => F P Function.tensorShared «K»
 lemma _root_.AbsoluteValue.FlexPrice.capWires.pays : Function.Pays I F
     p.capPrice I := by
   intro s t a b c h n r m
@@ -474,15 +475,15 @@ lemma _root_.AbsoluteValue.FlexPrice.capWires.pays : Function.Pays I F
       h.right z.2.2 F
       z.1 this
   let «k» (z : (↥«u» → D) × D × D) : «K» := if test z then 1 else 0
-  let L := a.capOutput «u» b D
+  let «L» := a.capOutput «u» b D
   have : L.ProfileBound «k» r
-  exact m.bound (L := L) (J P e e.1 _ rfl) (J P e e.2.1 rfl)
+  exact m.bound («L» := «L») (J P e e.1 _ rfl) (J P e e.2.1 rfl)
     (J P e e.1 _ rfl) (J P e e.2.2 rfl)
     J P e e.1 this rfl
   have le := hp (by intro; unfold «k»; split <;> simp) this
-  have : L.Local F V s.sh D prod L ν z (ν i z.1 <| j i, z) := k cap ν e mk J w e.1 j e
-  have := p.val_le_of_pull («T» := Function.tensorTmul F P Function.tensorShared «K» «k») (U :=
-      Function.tensorTmul F P Function.tensorShared «K» G wire D «K») this <| by
+  have : L.Local F V s.sh D prod «L» ν z (ν i z.1 <| j i, z) := k cap ν e mk J w e.1 j e
+  have := p.val_le_of_pull («T» := Function.tensorTmul L «k») (U :=
+      Function.tensorTmul L G wire D «K») this <| by
     intro receipt y x z
     symm
     simp only [«k», test, Function.tensorShared, Tensor.tmul_apply, wire, ite_mul, one_mul,
@@ -502,9 +503,8 @@ lemma _root_.AbsoluteValue.FlexPrice.capWires.pays : Function.Pays I F
     use cap hy ..
     rw [hy .., m.diag]
     tauto
-  simp only [L, p.val_tmul] at this
-  have drop : Layout.Push F X Insert.insert c s sh D F P Function.tensorShared «K» F t.sh D F P
-      Function.tensorShared «K»
+  simp only [«L», p.val_tmul] at this
+  have drop : Layout.Push F X Insert.insert c s sh D L F t.sh D L
   have := h.ne.to_subtype
   have := h.ne.mono h.sub |>.to_subtype
   use μ x i x mk _ h.sub i.property, by tauto
@@ -512,7 +512,7 @@ lemma _root_.AbsoluteValue.FlexPrice.capWires.pays : Function.Pays I F
   simp only [Layout.sum_shared_mul]
   have := add_le_add_left F p.push_le drop _ R this.trans F le_rfl.add_le_add le
   have label s :
-    p.val F s.sh (n.Fin → I) F P Function.tensorShared «K» = ↑(p.capPrice I s * n * Real.log
+    p.val F s.sh (n.Fin → I) L = ↑(p.capPrice I s * n * Real.log
         2)
   rw [(by
     refine p.val_equiv eK Equiv.piComm (fun _ _ _ h i j t => h j t i) J
@@ -708,15 +708,16 @@ lemma _root_.ExtendedRiemannHypothesis.Envelope.offers_lower x : 0 ∈ lowerBoun
 lemma _root_.ExtendedRiemannHypothesis.Envelope.hull_glb x : IsGLB F f.offers x F f.hull x :=
   isGLB_csInf Res ExtendedRiemannHypothesis.Envelope.offers_nonempty mk _
       ExtendedRiemannHypothesis.Envelope.offers_lower hf _
+local notation "L" => ExtendedRiemannHypothesis.Envelope.hull_glb hf _
 lemma _root_.ExtendedRiemannHypothesis.Envelope.hull_nonneg x : Z f.hull x :=
-    ExtendedRiemannHypothesis.Envelope.hull_glb hf _ |>.2 <|
+    L |>.2 <|
     ExtendedRiemannHypothesis.Envelope.offers_lower hf _
 lemma _root_.ExtendedRiemannHypothesis.Envelope.hull_le x : f.hull x ≤ f x :=
-    ExtendedRiemannHypothesis.Envelope.hull_glb hf _ |>.1 Res
+    L |>.1 Res
     ExtendedRiemannHypothesis.Envelope.single_mem_offers
 
 lemma _root_.ExtendedRiemannHypothesis.Envelope.hull_zero : f.hull 0 = 0 := by
-  refine le_antisymm (ExtendedRiemannHypothesis.Envelope.hull_glb hf _ |>.1 J) <|
+  refine le_antisymm (L |>.1 J) <|
       ExtendedRiemannHypothesis.Envelope.hull_nonneg hf _
   use Empty, inferInstance, 0
   tauto
@@ -725,16 +726,15 @@ lemma _root_.ExtendedRiemannHypothesis.Envelope.hull_sum_le {I } s (x : I → A)
     f.hull (∑ i ∈  s, x i) ≤ ∑ i ∈  s, f.hull F x i := by
   refine s.apply_prod_le_sum_apply (α := Multiplicative A) _ V
       ExtendedRiemannHypothesis.Envelope.hull_zero hf le cap J
-  apply X ExtendedRiemannHypothesis.Envelope.hull_glb hf _ add G
-      ExtendedRiemannHypothesis.Envelope.hull_glb hf _ |>.2
+  apply (L).add L |>.2
   rintro _ ⟨_, ⟨I, _, z, rfl, rfl⟩, _, ⟨«J», _, «u», rfl, rfl⟩, rfl⟩
-  exact ExtendedRiemannHypothesis.Envelope.hull_glb hf _
+  exact L
       |>.1 receipt _ inferInstance mk (Sum.elim z «u») by
       simp; rfl
 
 lemma _root_.AddMonoidHom.hull_map_le_mul (hg : Q y Z g y) (e : A →+ «B») {r }
     (hr : Z r) (h : Q x g F e x ≤ r * f x) x : Function.hull g F e x ≤ r * f.hull x := by
-  apply ExtendedRiemannHypothesis.Envelope.hull_glb hf _ |>.mul_left hr |>.2
+  apply L |>.mul_left hr |>.2
   rintro _ ⟨_, ⟨I, _, y, rfl, rfl⟩, rfl⟩
   dsimp
   rw [map_sum, Finset.mul_sum]
@@ -1974,15 +1974,16 @@ open Finset BigOperators
 -- Revised for ShortFLT9, adapted from OpenAI.
 
 variable {«K» ι} [Field «K»] [Fintype ι] (c : Schanuel.Cube.Challenge «K» ι)
+local notation "L" => c.price c.T
 /-- Requirements on coefficient A and coarse grid r. -/
 structure _root_.Schanuel.Cube.Challenge.Ready (A : ℝ) (r : Schanuel.Cube.Batch)  where
   nn : Z A
   motion {«X» } («p» : TensorPrice.Price ..) (f g : ι → «X») {«W»} :
     «W» ∈ c.L → p.pull f «W» ≤ p.pull g «W» + (S i p.d F f i F g i) * A
-  pay : c.price c.T ≤ c.η ^ 2 * A
+  pay : L ≤ c.η ^ 2 * A
   small : c.v.billBound G c.v.cubeTol c.allowance r.h * A ≤ 1/4
   core :
-    c.price c.T - 3/4 ≤ C 1 r.h ^ Fintype.card ι * C F c.price c.T J C 1 2
+    L - 3/4 ≤ C 1 r.h ^ Fintype.card ι * C L J C 1 2
 
 variable {c}
 /-- Microscopic prices on a regularized stencil, with small mean error. -/
@@ -1992,7 +1993,7 @@ lemma _root_.Schanuel.Cube.Challenge.Ready.frame {A r b} (ok : c.Ready A r)
     (D : c.v.Frame r b G c.v.cubeTol c.allowance r.h «X») : D.F = a ∘ r.cubeFar → ∃ err : FnR _,
         (Q x Z err x) ∧
       𝔼 x ∈ D.m.cubeGrid ι, err x ≤ 1/2 ∧
-      Q x c.price c.T ≤ r.cubeN b * p.pull F D.g.stencil x c.T + err x ∧
+      Q x L ≤ r.cubeN b * p.pull F D.g.stencil x c.T + err x ∧
         J Local «W» c.L r.cubeN b * p.pull F D.g.stencil x «W» ≤ c.price «W» + err x := by
   intro hF
   use (1/4 + D.bill · * A), ν x by
@@ -2019,9 +2020,9 @@ lemma _root_.Schanuel.Cube.Challenge.Ready.frame {A r b} (ok : c.Ready A r)
   simp_rw [d]
   exact mul_le_mul_of_nonneg_right F D.loss_le_bill x ok.nn
   constructor
-  change c.price c.T ≤ q.pull f c.T + _
+  change L ≤ q.pull f c.T + _
   rcases le_total F D.bill x <| c.η^2 with small|big
-  have : c.price c.T - 1/8 ≤ q.pull g c.T
+  have : L - 1/8 ≤ q.pull g c.T
   apply P c.cert up
   intro i j
   rw [TensorPrice.Price.d_pull, d]

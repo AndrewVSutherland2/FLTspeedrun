@@ -405,9 +405,10 @@ variable (L) [L.WindowLaws]
   («w» : A.Win «K») {D «E» : Band} {h s h' s' : ℝ}
 
 -- 54
+local notation "L" => w.read «L» D
 theorem _root_.Cone.Env.Win.read_mono_top (ht : J Local r D h + s / r ≤ h' + s' / r) :
-    w.read L D h s
-    ≤ w.read L D h' s' := by
+    L h s
+    ≤ L h' s' := by
   refine w.glob_typed.read_mono W L.view_mono (D.window_lid ..).toRadial (D.window_lid
       ..).toRadial μ r hr J
   by_cases hd : r ∈ D
@@ -416,7 +417,7 @@ theorem _root_.Cone.Env.Win.read_mono_top (ht : J Local r D h + s / r ≤ h' + s
   simp [P D.lid_of_notMem _ hd]
 
 theorem _root_.Cone.Env.Win.read_le_tap_top {d} (ht : J Local r D h + s/r ≤ d) :
-    w.read L D h s ≤ d.coneUp.readTap k w.x :=
+    L h s ≤ d.coneUp.readTap k w.x :=
   (by
     intro «W» x h
     obtain ⟨ha, he⟩ := w.typed.sees_tapMod.mp h
@@ -427,13 +428,13 @@ theorem _root_.Cone.Env.Win.read_le_tap_top {d} (ht : J Local r D h + s/r ≤ d)
         ≤ Beal.Cut.tapMod ..) R w.typed.tapMod_le_tap
 
 -- 58
-@[simp] theorem _root_.Cone.Env.Win.read_zero : w.read L D 0 0 = ⊥ := 
-    by simpa using w.read_le_tap_top L (D := D) (s := 0) (h := 0) (d := 0) <| by simp
+@[simp] theorem _root_.Cone.Env.Win.read_zero : L 0 0 = ⊥ := 
+    by simpa using w.read_le_tap_top «L» (D := D) (s := 0) (h := 0) (d := 0) <| by simp
 
 /-- Capacity bound. Excess height is bounded by `a + b/r` over this band. -/
 theorem _root_.Cone.Env.Win.read_ub_excess {a b } (h₀ : J Local r D Z a + b/r)
     (ht : J Local r D h + s/r ≤ h' + s'/r + B a J C b r) :
-    w.read L D h s |>.UB (w.read L D h' s') <| L.U.asymptoticConst <| w.cut.J.mass * B M D.len a M
+    L h s |>.UB (w.read «L» D h' s') <| L.U.asymptoticConst <| w.cut.J.mass * B M D.len a M
         b D.width := by
   apply w.glob_typed.probeRead_ub .. |>.weaken
   let f := D.lid 0 h s
@@ -458,23 +459,23 @@ theorem _root_.Cone.Env.Win.read_ub_excess {a b } (h₀ : J Local r D Z a + b/r)
     D.logHaar_real, MeasureTheory.integral_const_mul, D.integral_inv]
 
 theorem _root_.Cone.Env.Win.read_ub_top {a } : Z a → (J Local r D h + s / r ≤ h' + s' / r + a) →
-    (w.read L D h s).UB (w.read
-    L D h' s') F L.U.asymptoticConst (w.cut.J.mass * D.len * a) := by
+    (w.read «L» D h s).UB (w.read
+    «L» D h' s') F L.U.asymptoticConst (w.cut.J.mass * D.len * a) := by
   intros
   rw [mul_assoc, ← add_zero <| D.len * a, ← MulZeroClass.zero_mul ]
   apply w.read_ub_excess 
   simp_all
   simpa
 
-theorem _root_.Cone.Env.Win.read_ub_bot: Z h → Z s → (w.read L D h s).UB ⊥ F L.U.asymptoticConst M
+theorem _root_.Cone.Env.Win.read_ub_bot: Z h → Z s → (w.read «L» D h s).UB ⊥ F L.U.asymptoticConst M
     w.cut.J.mass B M
     D.len h M s D.width :=
   μ hh hs w.read_zero .. ▸
-        w.read_ub_excess L (μ _ hr hh.add_nonneg w hs.div_nonneg D.mem_pos hr) (by simp)
+        w.read_ub_excess «L» (μ _ hr hh.add_nonneg w hs.div_nonneg D.mem_pos hr) (by simp)
 
 theorem _root_.Cone.Env.Win.interp_read_top {t H «S» } (ht : t ∈ Set.Icc 0 1)
     (hle : J Local r D H + «S»/r ≤ C 1 t * B h J C s r + t * B h' J C s' r) :
-    Ultrafilter.Series.Read.Interp t (w.read L D h s) (w.read L D h' s') <| w.read L D H «S» := by
+    Ultrafilter.Series.Read.Interp t (w.read «L» D h s) (w.read «L» D h' s') <| L H «S» := by
   refine L.interp_view (D.window_lid ..).toRadial (D.window_lid ..).toRadial
     (D.window_lid ..).toRadial ht J w.glob_typed
   intro r _

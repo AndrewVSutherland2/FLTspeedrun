@@ -61,9 +61,10 @@ lemma _root_.LE.le.dvd_of_untilt {x y : p.wittBuildB} : ‖y.untilt‖ ≤ ‖x.
   rw [← hz, ← Perfection.coeffMonoidHom_pow_p' .., ← mul_pow, ← hz,
       Perfection.coeffMonoidHom_pow_p']
 
+local notation "L" => ℂ_[«p»]
 lemma _root_.Jets.WittBuild.surj_untilt z : ∃ x : p.wittBuildB, x.untilt = z := by
   have H (x : p.OC) : E y y ^ p.val = x
-  let mk a ha := IsAlgClosed.exists_pow_nat_eq (x : ℂ_[«p»]) p.prop.pos
+  let mk a ha := IsAlgClosed.exists_pow_nat_eq (x : L) p.prop.pos
   use mk a show ‖a‖ ≤ 1 from p.prop.ne_zero.le_of_pow_le_pow_left₀ zero_le_one <| by
       rw [one_pow, ← norm_pow, ha]; exact x.property, Subtype.ext ha
   choose f hf using H
@@ -85,13 +86,13 @@ lemma _root_.Nat.Primes.wittBuildB.θ_t x :
 
 lemma _root_.Nat.Primes.wittBuildW.wittBuildDiff x : ‖p.wittBuild_θ x - V WittVector.constantCoeff
     x untilt‖ ≤
-    ‖(p.val : ℂ_[«p»])‖ := «Local».dvd_iff_norm_le.mp (by
+    ‖(p.val : L)‖ := «Local».dvd_iff_norm_le.mp (by
     simp [← Ideal.Quotient.eq_zero_iff_dvd,
         WittVector.mk_fontaineTheta] : T p.val F Nat.Primes.OC «p»
         ∣
         WittVector.fontaineTheta _ «p» x - V WittVector.constantCoeff x untilt)
 
-lemma _root_.Jets.WittBuild.ker {«u» : p.wittBuildB} (hu : (u.untilt : ℂ_[«p»]) = p.val) x :
+lemma _root_.Jets.WittBuild.ker {«u» : p.wittBuildB} (hu : (u.untilt : L) = p.val) x :
     p.wittBuild_θ x = 0 → p.val -
     WittVector.teichmuller «p» «u» ∣ x := by
   intro hx
@@ -141,7 +142,7 @@ def _root_.Nat.Primes.Φ : ℕ → p.wittBuildW ≃+* p.wittBuildW :=
       p.wittBuild_φ s injective WittVector.map_surjective _ V p.wittBuild_φ s surjective
 abbrev _root_.Nat.Primes.wittBuildT : p.wittBuildB →* p.wittBuildW := WittVector.teichmuller «p»
 
-def _root_.Jets.WittBuild.flat (x : ℂ_[«p»])  :=
+def _root_.Jets.WittBuild.flat (x : L)  :=
   if h : ‖x‖ ≤ 1 then (Jets.WittBuild.surj_untilt  mk x h).choose else 0
 
 lemma _root_.Nat.Primes.untilt_flat x : ‖x‖ ≤ 1 → X Jets.WittBuild.flat «p» x untilt = x := by
@@ -585,8 +586,9 @@ def _root_.Spectral.Input.jetsHot := V s.flag v pivot w s.L s.slot τ
 def _root_.Spectral.Input.jetsCold := V s.flag v cross w s.L s.slot τ
 end
 
+local notation "L" => Gal(«K»/ℚ)
 /-- Slot in prism for frequency shift m. -/
-def _root_.FinPlace.jetsBranch (v : FinPlace «K») : ℕ → Gal(«K»/ℚ)
+def _root_.FinPlace.jetsBranch (v : FinPlace «K») : ℕ → L
     → v.resPrime.jetsSlot «K» := μ m τ fee m F v.jetsEmb τ
 
 def _root_.Nat.Primes.Prism.AtLeast {«p» } («P» : Nat.Primes.Prism «p» «K») x c   :=
@@ -735,12 +737,12 @@ def _root_.Spectral.Input.markerGroup (s : Spectral.Input «K») (i : s.Rows)  :
 variable (s ) («P» : v.resPrime.Prism «K»)
 
 def _root_.Spectral.Input.collisions i   :=
-  letI : LinearOrder Gal(«K»/ℚ) := IsWellOrder.linearOrder WellOrderingRel
+  letI : LinearOrder L := IsWellOrder.linearOrder WellOrderingRel
   P.contacts F s.markerGroup i F v.jetsBranch 0
 def _root_.Spectral.Input.markerLoss := s.band.width * S i s.collisions «P» i
 
 theorem _root_.Jets.Marker.loss_nonneg  : Z s.markerLoss «P» := by
-  let : LinearOrder Gal(«K»/ℚ) := IsWellOrder.linearOrder WellOrderingRel
+  let : LinearOrder L := IsWellOrder.linearOrder WellOrderingRel
   exact s.band.width_pos.le.mul_nonneg F Finset.sum_nonneg Local i P.contacts_nonneg ..
 
 structure _root_.Spectral.Input.Active (s : Spectral.Input «K») («P» : v.resPrime.Prism «K»)
@@ -777,7 +779,7 @@ theorem _root_.Ultrafilter.Series.Frame.cap_mark [IsGalois ℚ «K»] {j g t x h
     (a : s.Active «P» j g t x hx) I : 1 ≤ j → j ≤ 2 → (T.mark s I j g).«cap» =
       j * Module.finrank ℚ «K» * s.band.len * t - j^2 / x * s.markerLoss «P» := by
   intro hj₀ hj
-  let : LinearOrder Gal(«K»/ℚ) := IsWellOrder.linearOrder WellOrderingRel
+  let : LinearOrder L := IsWellOrder.linearOrder WellOrderingRel
   have : Function.Injective F v.jetsBranch 0 := J P h v.emb_inj G congrArg Prod.snd h
   have «cap» i := T.cap_joint I
     (cap Nat.zero_le _) this.injOn hj₀ hj <| a.high i
@@ -935,20 +937,21 @@ variable {I A U}
 
 abbrev _root_.Spectral.Input.flagOverlapCoord (s : Spectral.Input «K») (b : v.resPrime.Budget) :=
     s.overlapCoords → b.alphabet «K»
-def _root_.Jets.FlagOverlap.entry : s.Rows → s.flagOverlapCoord b →+ b.alphabet «K» :=
+local notation "L" => s.flagOverlapCoord b →+ b.alphabet «K»
+def _root_.Jets.FlagOverlap.entry : s.Rows → L :=
     ν r Pi.evalAddMonoidHom _ <| .inl r
 def _root_.Jets.FlagOverlap.rows : s.flagOverlapCoord b →+ s.Rows → b.alphabet «K» :=
     AddMonoidHom.pi
     Jets.FlagOverlap.entry
 
-def _root_.Sum.flagOverlapCipher (r : s.Rows) : s.flagOverlapCoord b →+ b.alphabet «K» where
+def _root_.Sum.flagOverlapCipher (r : s.Rows) : L where
   toFun x := x F .inl r - S i Nat.modO _ G s.L r i * x F .inr i
   map_zero' := by simp
   map_add' x y := by
     simp [mul_add]
     abel
 
-def _root_.Jets.FlagOverlap.flag (f : Fin 2 → ℤ) : s.flagOverlapCoord b →+ b.alphabet «K» where
+def _root_.Jets.FlagOverlap.flag (f : Fin 2 → ℤ) : L where
   toFun x := S i f i * x F .inr i
   map_zero' := by simp
   map_add' x y := by
@@ -956,18 +959,16 @@ def _root_.Jets.FlagOverlap.flag (f : Fin 2 → ℤ) : s.flagOverlapCoord b →+
     abel
 section
 variable (s b )
-abbrev _root_.Spectral.Input.flagOverlapAlpha : s.flagOverlapCoord b →+
-    b.alphabet «K» := Jets.FlagOverlap.flag V s.flag v α
-abbrev _root_.Spectral.Input.flagOverlapBeta : s.flagOverlapCoord b →+
-    b.alphabet «K» := Jets.FlagOverlap.flag V s.flag v β
+abbrev _root_.Spectral.Input.flagOverlapAlpha : L := Jets.FlagOverlap.flag V s.flag v α
+abbrev _root_.Spectral.Input.flagOverlapBeta : L := Jets.FlagOverlap.flag V s.flag v β
 end
 
-def _root_.Real.flagOverlapListen (t : ℝ) (f : s.flagOverlapCoord b →+ b.alphabet «K») :
-    L.BProbe I F
-    s.flagOverlapCoord b :=
+local notation "names" => L.BProbe I F s.flagOverlapCoord b
+def _root_.Real.flagOverlapListen (t : ℝ) (f : L) :
+    names :=
   t.bProbeTap.pull k f
 
-def _root_.Real.flagOverlapTaps (A U : ℝ) : L.BProbe I F s.flagOverlapCoord b :=
+def _root_.Real.flagOverlapTaps (A U : ℝ) : names :=
   Finset.univ.sup J w U.flagOverlapListen Sum.flagOverlapCipher ⊔
   (Real.flagOverlapListen B A J C V s.flag v «w»  2 Res Spectral.Input.flagOverlapAlpha ⊔
       Real.flagOverlapListen C A J C V s.flag v «w»  2 Res Spectral.Input.flagOverlapBeta)
@@ -975,10 +976,9 @@ def _root_.Real.flagOverlapTaps (A U : ℝ) : L.BProbe I F s.flagOverlapCoord b 
 /-! ## Markers -/
 
 variable («T» : L.Frame «P» b)
-def _root_.Ultrafilter.Series.Frame.flagOverlapLit (f : s.flagOverlapCoord b →+ b.alphabet
-    «K») i  := T.lit i |>.comp f
+def _root_.Ultrafilter.Series.Frame.flagOverlapLit (f : L) i  := T.lit i |>.comp f
 
-theorem _root_.Ultrafilter.Series.Frame.flagOverlapCovers {«Q» : L.BProbe I F s.flagOverlapCoord b}
+theorem _root_.Ultrafilter.Series.Frame.flagOverlapCovers {«Q» : names}
     f {t } : Z t → t.flagOverlapListen f ≤ «Q» → T.Covers F
     «T».flagOverlapLit f «Q» t :=
   by
@@ -1356,24 +1356,25 @@ def _root_.Ultrafilter.Series.World.Gets («W» : L.World) (c : Beal.Cut) d  («
     x   :=
   W.Has G V P.raw.shift F Real.coneUp d focus c.I 0 x
 
-def _root_.Ultrafilter.Series.World.Gets.mono (hx : «W».Gets c d «P» x) (h : «Q» ≤ «P») :=
+local notation "L" => «W».Gets c d
+def _root_.Ultrafilter.Series.World.Gets.mono (hx : L «P» x) (h : «Q» ≤ «P») :=
   Ultrafilter.Series.World.Has.mono hx w c.le.focus_mono Cone.Sector.Probe.shift_le_shift_iff.mpr h
 
-theorem _root_.Jets.FlagOverlap.gets_sup : «W».Gets c d («P» ⊔ «Q») x ↔ «W».Gets c d «P» x ∧
-    «W».Gets c d «Q» x := by
+theorem _root_.Jets.FlagOverlap.gets_sup : L («P» ⊔ «Q») x ↔ L «P» x ∧
+    L «Q» x := by
   unfold Ultrafilter.Series.World.Gets
   rw [Ultrafilter.Series.BProbe.raw_sup, Cone.Sector.Probe.shift_sup, P Cone.Sector.Probe.focus_sup
       _ c.le, Ultrafilter.Series.World.has_sup]
 
-theorem _root_.Jets.FlagOverlap.gets_bot : «W».Gets c d ⊥ x ↔ W.Has (Plane.probeMask c.J 0 d.coneUp
+theorem _root_.Jets.FlagOverlap.gets_bot : L ⊥ x ↔ W.Has (Plane.probeMask c.J 0 d.coneUp
     :
-    c.I.Probe L «X») x := by
+    c.I.Probe «L» «X») x := by
   rw [Ultrafilter.Series.World.Gets, Ultrafilter.Series.BProbe.raw_bot,
       Cone.Sector.Probe.shift_tap, zero_add]; rfl
 
-theorem _root_.Jets.FlagOverlap.gets_all {α } {«S»: Finset α} {f } : «W».Gets c d ⊥ x → (J Local i
-    «S» «W».Gets c d F f i x) →
-    «W».Gets c d F S.sup f x :=
+theorem _root_.Jets.FlagOverlap.gets_all {α } {«S»: Finset α} {f } : L ⊥ x → (J Local i
+    «S» L F f i x) →
+    L F S.sup f x :=
   by
   classical
   induction «S» using Finset.induction_on
@@ -1382,8 +1383,8 @@ theorem _root_.Jets.FlagOverlap.gets_all {α } {«S»: Finset α} {f } : «W».G
   grind
 
 -- 262
-theorem _root_.LE.le.gets_pull (hd : Z d) {f } (hx : «W».Gets c d ⊥ x) :
-    «W».Gets c d F G.pull f x ↔ «W».Gets c d «G» μ i «w» f i <| x i «w» := by
+theorem _root_.LE.le.gets_pull (hd : Z d) {f } (hx : L ⊥ x) :
+    L F G.pull f x ↔ L «G» μ i «w» f i <| x i «w» := by
   have : J Local r c.J r.temp 0 ≤ r.temp d.coneUp
   simp_all
   rw [Jets.FlagOverlap.gets_bot] at hx
@@ -1395,7 +1396,7 @@ theorem _root_.LE.le.gets_pull (hd : Z d) {f } (hx : «W».Gets c d ⊥ x) :
   have := hx.mono <| c.le.focus_tap _ |>.ge.trans w c.le.focus_mono Cone.Sector.Probe.tap_mono this
   tauto
 
-theorem _root_.LE.le.gets_cool: Z d → «W».Gets c d ⊥ x → W.SuppliesAtCut c «P» x → «W».Gets c d F
+theorem _root_.LE.le.gets_cool: Z d → L ⊥ x → W.SuppliesAtCut c «P» x → L F
     P.cool d x:= by
   intro hd hx hp
   rw [Ultrafilter.Series.World.Gets, «P».shift_cool hd, P Cone.Sector.Probe.focus_sup _ c.le,
@@ -1411,7 +1412,7 @@ def _root_.Ultrafilter.Series.World.reduceTuple n («W» : L.World) (x : α → 
 variable [Finite α]
 
 theorem _root_.Nat.flagOverlapBasal (hx : Q i W.HasTapMod c d 0 <| x i) n [NeZero n] :
-    «W».Gets c d ⊥ G «W».reduceTuple n x :=
+    L ⊥ G «W».reduceTuple n x :=
   Jets.FlagOverlap.gets_bot.mpr F V c.le.has_mask_pi _ mpr ν i V hx i send_exact k
       n.modO.toAddMonoidHom
 

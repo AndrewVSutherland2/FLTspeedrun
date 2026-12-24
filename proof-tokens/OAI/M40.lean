@@ -224,8 +224,9 @@ section
 variable {n m b}
 abbrev _root_.Nat.loomGridV n m := Fin u n × Fin u m
 
+local notation "L" => Nat.loomGridV n m
 /-- Horizontal and vertical edges. -/
-def _root_.LoomGrid.turn : Dart F n.loomGridV m → Dart G Nat.loomGridV n m
+def _root_.LoomGrid.turn : Dart F n.loomGridV m → Dart L
   | fee fee i j 0 => i.cases fee fee 0 j 0 ν i fee fee i.castSucc j 2
   | fee fee i j 1 => j.lastCases fee fee i m.last 1 ν j fee fee i j.succ 3
   | fee fee i j 2 => i.lastCases fee fee n.last j 2 ν i fee fee i.succ j 0
@@ -244,12 +245,12 @@ def _root_.Nat.loomGridGrid n m : Map <| Nat.loomGridV n m := by
 
 /-! ### Disk calculation by sweeping rows  -/
 
-def _root_.LE.le.loomGridStart : b ≤ u m → b.Fin → Nat.loomGridV n m := μ hb «k» fee 0 F hb.castLE
+def _root_.LE.le.loomGridStart : b ≤ u m → b.Fin → L := μ hb «k» fee 0 F hb.castLE
     «k»
 
-def _root_.Nat.loomGridV.loomGridTerminal b (v : Nat.loomGridV n m) : Option <| Fin b :=
+def _root_.Nat.loomGridV.loomGridTerminal b (v : L) : Option <| Fin b :=
   if h : v.1 = 0 ∧ v.2.val < b then Option.some mk v.2 h.2 else Option.none
-theorem _root_.LE.le.terminal_iff hb (v : Nat.loomGridV n m) «k» :
+theorem _root_.LE.le.terminal_iff hb (v : L) «k» :
     v.loomGridTerminal b = Option.some «k» ↔ v = LE.le.loomGridStart hb «k» :=
         by grind [Nat.loomGridV.loomGridTerminal, LE.le.loomGridStart, Prod.ext]
 theorem _root_.LE.le.loomGridPanel (hb : b ≤ u m) : Nat.loomGridGrid n m K Panel
@@ -330,7 +331,7 @@ theorem _root_.LE.le.loomGridPanel (hb : b ≤ u m) : Nat.loomGridGrid n m K Pan
 /-! ### Installing a loom  -/
 
 variable {α} {lab : α → Fin b → Bool} {wt}
-  (L : lab.RealizationLoom wt n m)
+  («L» : lab.RealizationLoom wt n m)
 
 abbrev _root_.Function.RealizationLoom.loomGridState (v : Nat.loomGridV ..) := {q : L.Word × L.Word
     // L.ok v.1 v.2 q.1 q.2}
@@ -789,14 +790,14 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Loom.CutParams.C
   Q v P.sep.test G G.env (ν «u» fee w P.name f «u» F c «u») v
 variable {«P» r} {«G» : Map «V»} {f}
 
+local notation "L" => G.env (ν «u» fee F f «u» w P.label r «u»)
 theorem _root_.Map.Match.of_match : G.Match F
-    P.sock.onPorts r → (Q v P.base F r v = f v) → (Q v V r v val = G.env (ν «u» fee F f «u» w
-        P.label r «u») v) ∧
+    P.sock.onPorts r → (Q v P.base F r v = f v) → (Q v V r v val = L v) ∧
       L.Woven «G» f ∧ P.Certified «G» f J W P.label r := by
   intro hg hf
-  have he v :  r v = G.env (ν «u» fee F f «u» w P.label r «u») v
+  have he v :  r v = L v
   simpa  [← hf] using! Map.match_env (e := J V r val) hg v
-  have hb v : P.good G G.env (ν «u» fee F f «u» w P.label r «u») v
+  have hb v : P.good F L v
   grind
   use he, J T hb, J X hb
 variable {x}
@@ -849,6 +850,7 @@ variable {L} («P» : L.CutParams) [Finite «V»] {x}
 
 set_option exponentiation.threshold 6000
 
+local notation "L" => 1 + Nat.card L.D
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Loom.CutParams.smallA (hL :
     L.Regular) (hd : Nat.card L.D ≤ s.B 1) : P.soup.SmallA := by
   have aux {x} {m : Multiset P.Row} : P.soup.Valid x m → P.soup.sparsity m ≤ s.N * s.B C
@@ -862,7 +864,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Loom.CutPara
   let receipt r _ mk _ receipt hg cut hu := P.lift_neat h this.toChecks
   cases hu m hv he.symm
   constructor
-  refine le_trans J (b := u F G.cross J W P.key r * B 1 F Nat.card L.D + B M s.N 2 M F G.cross
+  refine le_trans J (b := u F G.cross J W P.key r * L + B M s.N 2 M F G.cross
       J W P.key r 2) J
   let m := r.multisetTab
   let g := P.soup.group m
@@ -884,9 +886,9 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Loom.CutPara
     rfl
   let money «k» := Function.diagonalLoad (g «k» K map L.money ∘ P.base).sum
   let socket «k» := Function.diagonalLoad V V g «k» map P.sock.socketCharge sum
-  let active «k» := if «k» ∈ Set.range q then 1 + Nat.card L.D else 0
+  let active «k» := if «k» ∈ Set.range q then L else 0
   have : S «k» socket «k» ≤ _ := hg.socketCharge_sparse P.key
-  have act : S «k» active «k» ≤ u F G.cross q * B 1 F Nat.card L.D
+  have act : S «k» active «k» ≤ u F G.cross q * L
   simpa [active, ← Finset.sum_filter] using cr
   have mon : S «k» money «k» ≤ s.N * 2
   have : ((m.map P.base).map <| Function.diagonalLoad ∘ L.money).sum ≤ s.N * 2
@@ -926,7 +928,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Loom.CutPara
     simp [g, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.group] at hz
     let mk hz hk := hz
     obtain ⟨v,rfl⟩ := Multiset.mem_tab.mp hz
-    have : active «k» = 1 + Nat.card L.D := ite_eq_left mk v hk
+    have : active «k» = L := ite_eq_left mk v hk
     rw [this, P.soup_charges, Diagonal.load_sum_elim, Diagonal.load_sum_elim, Multiset.map_map,
         add_add_add_comm 1,
         add_assoc]
@@ -968,8 +970,8 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.cableTerm a (i :
     s.n.Fin)  :=
   Fin.natAdd a F finProdFinEquiv fee i j
 
-def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.cableFlip (x : Σ _p : s.pid,
-    s.L.Fin × s.n.Fin) : Σ _p : s.pid, s.L.Fin × s.n.Fin :=
+local notation "L" => Σ _p : s.pid, s.L.Fin × s.n.Fin
+def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.cableFlip (x : L) : L :=
   receipt G s.neighbor x.1 x.2.1 x.2.1 x.2.2.rev
 
 variable {a} {«V» : s.pid → Type}
@@ -1263,14 +1265,14 @@ abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.tile := S.f v |>.2
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.inner : Map <| S.Local
     «p» := S.G.induce _
+local notation "L" => S.tile «p»
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.terminal  :=
-    B.kit.terminal <| S.tile «p» v
+    B.kit.terminal <| L v
 
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.inner_flip d :
     let d' := S.inner «p» |>.flip d
     S.head «p» d'.1 = S.head «p» d.1 ∧
-        B.Fits G Function.onDart F S.tile «p» d G Function.onDart F S.tile
-        «p» d' := by
+        B.Fits G Function.onDart L d G Function.onDart L d' := by
   unfold OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.inner
   have := S.woven d.1 |>.2 d.2
   dsimp  at this
@@ -1283,7 +1285,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot
   use rfl, hbridge.2.2
 
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.inner_match : V
-    S.inner «p» Match w B.kit.sock.onPorts S.tile «p» :=
+    S.inner «p» Match F B.kit.sock.onPorts L :=
   ν d S.inner_flip .. |>.2
 abbrev _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.Rooted  :=
     S.terminal «p» v =  B.root
@@ -1308,7 +1310,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot
       decide_eq_true hw).symm.trans w.property trans hu.symm
 
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.roots :
-    B.kit.roots w Function.multisetTab S.tile «p» = 1 := by
+    B.kit.roots F Function.multisetTab L = 1 := by
   rw [Nat.Knit.roots, Multiset.map_tab, Multiset.count_tab, Nat.card_eq_one_iff_unique]
   let mk v receipt hv _ h := S.rooted «p»
   use ⟨μ a b Subtype.ext <| h _ a.2 R h _ b.2⟩
@@ -1330,7 +1332,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot
     (by grind)
     <| congrArg (·.2.2) <| hc _
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.line : s.Cables := μ i
-    j B.kit.bit <| S.tile «p» <| S.panel «p» K root s.cable i j
+    j B.kit.bit <| L <| S.panel «p» K root s.cable i j
 
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Snapshot.pair i j :
     S.line «p» i j = S.line G s.neighbor «p» i i j.rev ∧ S.pin G s.neighbor «p» i = S.pin «p» := by
@@ -1658,6 +1660,7 @@ variable {σ} {«S» : Signals σ}
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Pin.pin_bound (i : s.Pin) :=
     i.1.isLt.le_of_lt_succ
 
+local notation "L" => ΣK Q
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Small.fast : B.Small →
     B.loom.Fast B.recordCodec := by
   intro h
@@ -1685,27 +1688,27 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Small.fa
   have mark  :=
     r.snd.gate nar B.marked K mono by rw [Nat.mul_zero]
   have anchor := mark.test.and F r.fst.fst.eq_const s.origin
-  have shift := V Codec.easy_fin_iff.mp r.fst.snd.snd.fst cast.neg ΣK Q k by
+  have shift := V Codec.easy_fin_iff.mp r.fst.snd.snd.fst cast.neg L k by
     apply OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Pin.pin_bound _ |>.trans
     diag_bound s
   have c z : Signals.Digits s.mesoWidth this 0 k z := Int.digitsConst _
   have offset d : Signals.Digits s.mesoWidth this ΣK Z ν t B.offset t.1.2.2 d
-  apply ((V c _ mul shift ΣK Q k by
+  apply ((V c _ mul shift L k by
     apply st .. |>.trans
-    diag_bound s).sub eK c ΣK Q k by
+    diag_bound s).sub eK c L k by
     apply off .. |>.trans
     diag_bound s).mono
   diag_bound s
   have tile d  :=
     r.snd.gate_digits nar ν v B.kit.charge v d
-  have : J B ΣK Q ≤ J B s.loomBudget
+  have : J B L ≤ J B s.loomBudget
   diag_bound s
-  have he r : V B.loom.exp r natAbs ≤ J B ΣK Q := Int.natAbs_add_le .. R Nat.add_le_add (by
+  have he r : V B.loom.exp r natAbs ≤ J B L := Int.natAbs_add_le .. R Nat.add_le_add (by
     grind [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.bonus,
         OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.shift] : X B.bonus s.shift r natAbs ≤
         s.D) Res ch K trans by
       diag_bound s
-  have hc r d : X B.loom.charge r d natAbs ≤ J B ΣK Q :=
+  have hc r d : X B.loom.charge r d natAbs ≤ J B L :=
   Int.natAbs_add_le .. R Nat.add_le_add Res ch (by
     rw [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.bonus]
     split
@@ -1749,7 +1752,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Small.fa
       r.snd.gate_digits nar B.kit.wt K mono by
         simp
         diag_bound s,
-      Nat.Test.digitsIte anchor shift F c 0 |>.add F tile B.gate.τ ΣK Q he |>.mono
+      Nat.Test.digitsIte anchor shift F c 0 |>.add F tile B.gate.τ L he |>.mono
           <| by simp; diag_bound s,
       (by grind),
       ν d J,
@@ -1758,7 +1761,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.Small.fa
    intro
    simp [OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Bus.bonus]
    split
-    <;> rfl) ΣK Q (by tauto)).mono
+    <;> rfl) L (by tauto)).mono
   simp
   diag_bound s
 end
@@ -2172,13 +2175,14 @@ including padding so, e.g., client code can compare encoded symbols.
 -/
 
 variable {I α : Type*} [Fintype I] {A}
-theorem _root_.Recut.total_contents [AddCommMonoid A] (f : α → A) (v : I → Option α) :
+local notation "L" => I → Option α
+theorem _root_.Recut.total_contents [AddCommMonoid A] (f : α → A) (v : L) :
     f.jobsTotal v.contents = S i V v i elim 0 f := by
   rw [Function.contents, map_sum]
   congr with i
   cases v i <;> simp [Jobs.total_apply]
 
-theorem _root_.Recut.prod_contents [CommMonoid A] (f : α → A) (v : I → Option α) :
+theorem _root_.Recut.prod_contents [CommMonoid A] (f : α → A) (v : L) :
     V v.contents.map f prod = ∏ i, V v i elim 1 f := Recut.total_contents (A := Additive A) ..
 
 variable [LinearOrder I] [LinearOrder F Option α] {v «w» : I → Option α} (hv : Monotone v) (hw :
@@ -2187,7 +2191,7 @@ include hv hw he
 theorem _root_.Monotone.contents_inj_aux i : «w» i ≤ v i := by
   have auxLemma {A } [AddCommGroup A] (f : Option α → A) : S i f F v i = S i f F «w» i
   let g x := f F Option.some x - f Option.none
-  have  («u» : I → Option α) : S i f F «u» i - ∑ _ : I, f Option.none = g.jobsTotal «u».contents
+  have  («u» : L) : S i f F «u» i - ∑ _ : I, f Option.none = g.jobsTotal «u».contents
   rw [Recut.total_contents, ← Finset.sum_sub_distrib]
   congr with i
   cases «u» i <;> simp [g]
@@ -2206,7 +2210,7 @@ def _root_.Monotone.contents_inj :=
   funext ν i le_antisymm W hw.contents_inj_aux hv he.symm i W hv.contents_inj_aux hw he i
 
 omit hv hw he in
-theorem _root_.Multiset.exists_contents_eq m : m.card ≤ Fintype.card I → ∃ v : I → Option α,
+theorem _root_.Multiset.exists_contents_eq m : m.card ≤ Fintype.card I → ∃ v : L,
     Monotone v
     ∧ Function.contents v = m :=
   by

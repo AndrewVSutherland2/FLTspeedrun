@@ -1,5 +1,6 @@
 import OAI.M86
 import OAI.NumberTheory.Transcendence.Tensor.WireGeometry.Comparison
+local notation "L" => LaurentPolynomial.T 1
 noncomputable section
 open Topology Finset
 
@@ -221,13 +222,13 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                 rfl
                 intro i j a b hi hij _ s
                 have clearTerm {l r } («p» : List.Matching l r)
-                    {L } (hL : 2*L+2 = l.wordWeight + r.wordWeight)
+                    {«L» } (hL : 2*«L»+2 = l.wordWeight + r.wordWeight)
                     (hl : J Local f l f.1 = Bool.false) (hr : J Local g r g.1 = Bool.true) :
                     let «P» := Finset.mixedNormal p.residual a b
-                    tail N Filter.atTop (C 1  F LaurentPolynomial.T 1^L * M F p.weight
+                    tail N Filter.atTop (C 1  L^«L» * M F p.weight
                         N.contractionPolynomial «P»).coeff
                         s -
-                      (C 1  F LaurentPolynomial.T 1^L * M (p.weight μ x y
+                      (C 1  L^«L» * M (p.weight μ x y
                           -Nat.contractionPolynomial N y x)
                           «P»).coeff s =
                       (if p.residual.isEmpty then p.weight μ x y x.2.kernelNumerator y.2 else 0) *
@@ -393,18 +394,18 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                   simpa [List.Matching.weight, mul_assoc]
                     using mult G mult F rev.constant ((-1)^l.length * (-1)^j.val) this F h rev
                   have clear {rev a «p» }
-                    «k» L : Bool.PoleApprox rev B «k» L a «p» → Bool.PoleApprox rev «k» a (C 1 F
-                        LaurentPolynomial.T 1^L * «p» ·)
+                    «k» «L» : Bool.PoleApprox rev B «k» «L» a «p» → Bool.PoleApprox rev «k» a (C 1
+                        L^«L» * «p» ·)
                   intro receipt «P» hP cp
-                  refine ⟨(C 1 Polynomial.X^L * «P» ·), ν N J, ν n J⟩
+                  refine ⟨(C 1 Polynomial.X^«L» * «P» ·), ν N J, ν n J⟩
                   simp [hP, Bool.poleEmbed]
-                  have : (LaurentPolynomial.T <| -L : LaurentPolynomial ℤ) = LaurentPolynomial.T
-                      (-1)^L
+                  have : (LaurentPolynomial.T <| -«L» : LaurentPolynomial ℤ) = LaurentPolynomial.T
+                      (-1)^«L»
                   simp
                   simp only [Nat.cast_add, neg_add, LaurentPolynomial.T_add, this, pow_add,
                     ← (by
-                    rw [sub_mul, mul_left_comm F LaurentPolynomial.T 1 _, ← LaurentPolynomial.T_add]
-                    simp [sub_eq_add_neg, add_comm]: (1 - LaurentPolynomial.T 1: LaurentPolynomial
+                    rw [sub_mul, mul_left_comm L _, ← LaurentPolynomial.T_add]
+                    simp [sub_eq_add_neg, add_comm]: (1 - L: LaurentPolynomial
                         ℤ) * (-1 * LaurentPolynomial.T
                         (-1)) = 1 - LaurentPolynomial.T
                         (-1)),
@@ -427,16 +428,16 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                   simp at hf this
                   by_cases hp : p.residual = []
                   rw [hp, show List.wordWeight _ = 0 from rfl] at hk
-                  rw [show «k» = 1+L by omega] at hf this
-                  filter_upwards [auxLemma W clear 1 L hf s, auxLemma W clear 1 L this
+                  rw [show «k» = 1+«L» by omega] at hf this
+                  filter_upwards [auxLemma W clear 1 «L» hf s, auxLemma W clear 1 «L» this
                       s] with N h₁ h₂
                   split_ifs <;> simp_all [Finset.mixedNormal, ← mul_sub]
                   have : OVal p.residual.wordWeight
                   cases he : p.residual
                   tauto
                   simp [List.wordWeight]
-                  let mk n hn := Nat.exists_eq_add_of_le <| show «k» ≤ L by omega
-                  have hc t : tail N Filter.atTop (C 1  F LaurentPolynomial.T 1^«k» * (p.weight F
+                  let mk n hn := Nat.exists_eq_add_of_le <| show «k» ≤ «L» by omega
+                  have hc t : tail N Filter.atTop (C 1  L^«k» * (p.weight F
                       Nat.contractionPolynomial N -
                       p.weight μ x y -N.contractionPolynomial y x)).coeff t = 0
                   filter_upwards [auxLemma (clear 0 «k» <| by simp; exact hf) t,
@@ -446,7 +447,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                       cases s <;> simp [Int.forwardKernel, PowerSeries.invOneSubPow_zero]
                       funext ; simp [Int.reverseKernel, h] : Int.forwardKernel 0 =
                           Int.reverseKernel 0)]
-                  filter_upwards [auxLemma' _ hc (C 1  F LaurentPolynomial.T 1^n * a.mixedNormal
+                  filter_upwards [auxLemma' _ hc (C 1  L^n * a.mixedNormal
                       p.residual b)
                       s] with
                   rw [← Finsupp.sub_apply, ← AddMonoidAlgebra.coeff_sub]

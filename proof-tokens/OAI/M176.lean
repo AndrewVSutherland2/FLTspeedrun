@@ -28,7 +28,8 @@ abbrev _root_.Cone.Env.Mux.Schedule.Run.Random («k» : L.ι) := P.Noise → Rea
 /-- Assignments of all variables. -/
 abbrev _root_.Cone.Env.Mux.Schedule.Run.Data «k» := («J» → «X») × R.Random «k»
 
-abbrev _root_.Cone.Env.Mux.Schedule.Run.onPage (_R : S.Run «T» L) (_ : L.ι) := A
+local notation "L" => S.Run «T» «L»
+abbrev _root_.Cone.Env.Mux.Schedule.Run.onPage (_R : L) (_ : L.ι) := A
 
 abbrev _root_.Cone.Env.Mux.Schedule.Run.atom («u» : P.Noise) («k» : L.ι) : Cone.Env w Real.Seed R.b
     «k».1 := «u».2.2.val.atom _
@@ -53,9 +54,10 @@ abbrev _root_.Cone.Env.Mux.runFocus i : P.Piece i → Beal.Cut :=
 
 end
 /-- Factor divided out of each sensor polynomial. -/
-def _root_.Cone.Env.Mux.Schedule.Run.gauge : S.Run «T» L → D → L.I → L.B :=
+def _root_.Cone.Env.Mux.Schedule.Run.gauge : L → D → L.I → L.B :=
   names _R i «k» L.lab «k» K lab.scl P.floorScore S.h «T» i / L.b «k»
 
+local notation "cap" => P.Noise → FnR ℝ
 section
 variable (i)
 def _root_.Cone.Env.Mux.Schedule.Run.phase t «k»   := R.z «k» i t / R.gauge i «k»
@@ -110,7 +112,7 @@ def _root_.Cone.Env.Mux.Schedule.Run.pages : Bool → L.series.Read R.pageEnv :=
 /-! ## Noise readings -/
 
 /-- Profile heard on a particular noise input when requesting a given output profile. -/
-def _root_.Cone.Env.Mux.Schedule.Run.ear (_R : S.Run «T» L) «u» f :=
+def _root_.Cone.Env.Mux.Schedule.Run.ear (_R : L) «u» f :=
   Function.sensorListen W P.level S.h «T» «u» (S.curve «T» «u».1 «u».2.2 |>.slope «u».2.1) f
 
 def _root_.Cone.Env.Mux.Schedule.Run.noiseRead «u» : FnR ℝ → L.series.Read F R.atom «u» :=
@@ -119,13 +121,13 @@ def _root_.Cone.Env.Mux.Schedule.Run.noiseRead «u» : FnR ℝ → L.series.Read
 def _root_.Cone.Env.Mux.Schedule.Run.noiseBase : L.series.Read R.seedEnv :=
   Ultrafilter.Series.Read.pi (Ultrafilter.Series.Read.raise ⊥ <| P.level S.h «T» ·)
 
-def _root_.Cone.Env.Mux.Schedule.Run.noises (f : P.Noise → FnR ℝ) : L.series.Read R.seedEnv :=
+def _root_.Cone.Env.Mux.Schedule.Run.noises (f : cap) : L.series.Read R.seedEnv :=
   Ultrafilter.Series.Read.pi ν «u» R.noiseRead «u» F f «u» K raise P.level S.h «T» «u»
 
-def _root_.Cone.Env.Mux.Schedule.Run.extraMode : S.Run «T» L → P.Noise → FnR ℝ := μ _R «u» S.curve
+def _root_.Cone.Env.Mux.Schedule.Run.extraMode : L → cap := μ _R «u» S.curve
     «T» «u».1 «u».2.2 |>.comp «u».2.1
 
-def _root_.Cone.Env.Mux.Schedule.Run.winMode : S.Run «T» L → P.Noise → FnR ℝ := μ _R «u» S.curve
+def _root_.Cone.Env.Mux.Schedule.Run.winMode : L → cap := μ _R «u» S.curve
     «T» «u».1 «u».2.2 |>.full
 
 /-! ## Combined readings -/
@@ -139,10 +141,10 @@ def _root_.Cone.Env.Mux.Schedule.Run.send i (f : P.Piece i → FnR ℝ) : L.seri
 def _root_.Cone.Env.Mux.Schedule.Run.transcript (f : J Q i P.Piece FnR ℝ)  :=
   R.base ⊔ Finset.univ.sup ν i R.send i <| f i
 
-def _root_.Cone.Env.Mux.Schedule.Run.full (_R : S.Run «T» L) i  := ν a S.curve
+def _root_.Cone.Env.Mux.Schedule.Run.full (_R : L) i  := ν a S.curve
     «T» i a |>.full
 
-def _root_.Cone.Env.Mux.Schedule.Run.cap (_R : S.Run «T» L) i  := ν a S.curve
+def _root_.Cone.Env.Mux.Schedule.Run.cap (_R : L) i  := ν a S.curve
     «T» i a |>.«cap»
 
 /-- Full transcript plus complementary readings (excluding the paying pieces). -/
@@ -156,7 +158,7 @@ def _root_.Cone.Env.Mux.Schedule.Run.side : L.series.Read R.pageEnv :=
 
 /-! ## Valuations, typing, level bounds. -/
 
-def _root_.Cone.Env.Mux.Schedule.Run.gap (_R : S.Run «T» L) i t := P.score S.h «T» S.δ S.β i t -
+def _root_.Cone.Env.Mux.Schedule.Run.gap (_R : L) i t := P.score S.h «T» S.δ S.β i t -
     P.floorScore S.h «T» i
 
 -- 60
@@ -286,7 +288,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.sIn_tap (hx : W.Sees R.pageBase x) i j 
   rwa [Ultrafilter.Series.World.shift_at, sub_neg_eq_add, zero_add, Cone.Env.Mux.Schedule.raiseBy,
       P.page_off] at this
 
-def _root_.Cone.Env.Mux.Schedule.Run.channel : S.Run «T» L → Bool → D → N.Fin → FnR ℝ :=
+def _root_.Cone.Env.Mux.Schedule.Run.channel : L → Bool → D → N.Fin → FnR ℝ :=
   names _R lower i S.port «T» i |>.channel W S.curve «T» i F P.core i lower
 
 -- 101
@@ -471,7 +473,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.padded_lower : V R.pages Bool.true cost
   simp only [Cone.Env.Mux.Schedule.Run.noises, Ultrafilter.Series.World.sees_pi, LE.le.sees_raise
       <| R.level_nonneg _, Cone.Env.Mux.Schedule.Run.noiseRead,
       Beal.etype.worldSees_read] at hn ⊢
-  let ear {f : «P».Noise → FnR ℝ} (hf : Q «u» Real.Radial 0 <| f «u») i a j := (hf receipt i j
+  let ear {f : cap} (hf : Q «u» Real.Radial 0 <| f «u») i a j := (hf receipt i j
       a).has_mul_iff Res R.level_nonneg W R.val_noiseCoeff i j a F ((R.nIn_tap hb receipt i j
     a).1).mono X «P».runFocus i a le (R.nIn_tap hb ..).2 R Sensor.has_piece_iff F
         Ultrafilter.Series.World.shift_typed.mpr (R.nIn_tap hb ..).1
@@ -816,6 +818,7 @@ def _root_.Cone.Env.Mux.Schedule.Run.pageBill (_R : S.Run «T» L) := S s L.U.as
     A.drift Real.coneUp G S.raiseBy «T» s
 end
 /-! ## Accounting for noise and residual costs. -/
+local notation "L" => P Cone.Sector.integral_ready _
 section
 variable [Fintype D]
 
@@ -824,7 +827,7 @@ def _root_.Cone.Env.Mux.Schedule.Run.space (f : P.Noise → FnR ℝ) := S «u» 
     G R.ear «u» F f «u»
 
 /-- Residual space, total. -/
-def _root_.Cone.Env.Mux.Schedule.Run.excess (_R : S.Run «T» L) := S i S a L.sensorToll a.val
+def _root_.Cone.Env.Mux.Schedule.Run.excess (_R : S.Run «T» «L») := S i S a L.sensorToll a.val
     (S.curve «T» i a).resid
 
 /-- Net noise capacity: full less extra. -/
@@ -839,8 +842,8 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.space_sub [Bose] : R.space R.winMode - 
   have hf j := hc.radial_full.radial_listen F hc.level j F hc.slope j
   have hg j := Real.Radial.radial_listen F hc.level j F hc.slope j <| hc.radial_comp j
   erw [show _  from funext ν j congrArg L.U.asymptoticMk F funext ν b X
-      MeasureTheory.integral_sub W a.val.integral_ready F L.lab b.1 F L.b b.1 F hf j G P
-      Cone.Sector.integral_ready _ F hg j symm]
+      MeasureTheory.integral_sub W a.val.integral_ready F L.lab b.1 F L.b b.1 F hf j F L F hg j
+          symm]
   rw [← Ultrafilter.Asymptotic.mk_sum]
   congr
   funext
@@ -853,7 +856,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.space_sub [Bose] : R.space R.winMode - 
   rw [Nat.Curve.resid, Nat.Curve.cap, Nat.Curve.lid_eq]
   grind [Function.sensorListen, Nat.Curve.comp, Nat.Curve.line]
   grind [Function.sensorListen, Nat.Curve.comp]
-  exact Local j X P Cone.Sector.integral_ready _ F hf j sub G P Cone.Sector.integral_ready _ F hg j
+  exact Local j V L F hf j sub F L F hg j
 variable [Profiles]
 
 end
@@ -949,7 +952,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.bracket_of_cost [Cone.Costs] : R.Bracke
     |V R.pages lower cost - R.pageBill - L.U.asymptoticConst R.protocol| ≤
       L.U.asymptoticConst G S.error «T» lower
   have auxLemma' s :
-    R.pageRead S.target s = if R.live then P.read L S.δ s else ⊥
+    R.pageRead S.target s = if R.live then P.read «L» S.δ s else ⊥
   by_cases h : R.live
   unfold Cone.Env.Mux.Schedule.Run.pageRead Cone.Env.Mux.Schedule.Run.bare
       Cone.Env.Mux.Schedule.Run.sig
@@ -1021,9 +1024,9 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.bracket_of_cost [Cone.Costs] : R.Bracke
         Sensor.len_win
         this.radial_full, P Sensor.len_win this.radial_cap]
     apply le_of_eq
-    exact congrArg _ F funext k X MeasureTheory.integral_sub G P Cone.Sector.integral_ready _
-        this.radial_full G
-        P Cone.Sector.integral_ready _ this.radial_cap symm :
+    exact congrArg _ F funext k X MeasureTheory.integral_sub F L
+        this.radial_full F
+        L this.radial_cap symm :
         V R.transcript R.full cost ≤ V R.pages false cost + R.noiseBase.cost
         + R.excess) le_rfl le_rfl
   simpa [add_sub_add_right_eq_sub] using (abs_le.mp <| auxLemma Bool.false).2
@@ -1035,13 +1038,13 @@ the live protocol price less the correction. -/
 theorem _root_.Cone.Env.Mux.near_bid
     {«F» } [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
     [Cone.Costs] («P» : Cone.Env.Mux «K» A «J» ..) e v κ
-    {h } (hh : OVal h) δ (β : D → Fin u N → ℝ) {ε } : OVal ε → tail «T» Filter.atTop ∀ live (L :
+    {h } (hh : OVal h) δ (β : D → Fin u N → ℝ) {ε } : OVal ε → tail «T» Filter.atTop ∀ live («L» :
         FinPlace.ScaledModel v κ) b,
       (∃ g > 0, Q «k» L.b «k» = g * b «k») →
       ∀ a : Gauss.Arena «F» L.B, a.emb.comp e = L.emb →
         (Q «k» a.Generic V L.lab «k» toPriceAt) →
-        Ultrafilter.Asymptotic.Near (P.bid h δ β live e L a b «T» - P.baseline h «T» L b)
-          C (if live then P.cost L δ else 0) W P.correction v κ β ε := by
+        Ultrafilter.Asymptotic.Near (P.bid h δ β live e «L» a b «T» - P.baseline h «T» «L» b)
+          C (if live then P.cost «L» δ else 0) W P.correction v κ β ε := by
   intro hε
   let «S» : Cone.Env.Mux.Schedule «P» v κ := .«mk» h hh δ β
   have pc «T» g i a : P.curve S.h «T» g i a = X S.path i a curve g «T»
@@ -1168,7 +1171,7 @@ theorem _root_.Cone.Env.Mux.near_bid
       _ h Sensor.lo_base .. |>.trans J mk Sensor.mem_region.mp h) const_mul
   filter_upwards [aux, this,
     Metric.tendsto_nhds.mp adj _ <| hε.half_pos]
-    with «T» hok this ha live L b hb a h₁ h₂
+    with «T» hok this ha live «L» b hb a h₁ h₂
   let «R» : S.Run .. :=
     ⟨hok, live, b, hb, «F», e, a.emb, h₁, ν «k» Gauss.Arena.vars w P.Assign b «k» a G
         Real.powerPriceWt (P.score h «T» δ β) F L.b «k», (by tauto)⟩
@@ -1191,9 +1194,8 @@ theorem _root_.Cone.Env.Mux.near_bid
         _ k X S.path i a reduction_le _ hj «T») |>.congr
     intro
     simp_rw [pc]
-    exact MeasureTheory.integral_sub G P Cone.Sector.integral_ready _ h₀.radial_resid G P
-        Cone.Sector.integral_ready _ this.radial_resid
-        : P.baseline S.h «T» L R.b - R.backing = L.u.asymptoticConst
+    exact MeasureTheory.integral_sub F L h₀.radial_resid F L this.radial_resid
+        : P.baseline S.h «T» «L» R.b - R.backing = L.u.asymptoticConst
         F S.adjustment «T»), ← map_sub, ← Ultrafilter.Asymptotic.const_abs,
             Ultrafilter.Asymptotic.const_le]
   exact ha.le

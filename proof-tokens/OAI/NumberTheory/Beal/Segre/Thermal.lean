@@ -318,8 +318,9 @@ lemma _root_.FinPlace.ScaledModel.realizes_roof [Z.WindowLaws] {I} {«X» } [Fin
 def _root_.FinPlace.ScaledModel.segreWindow : g.all.Probe Z.series Z.R := Z.view ⟨_, _, g.wide_le⟩
     .id 0 <| D.up 0 t
 
+local notation "L" => 2*n
 /-- Square-root degree loss applied. -/
-def _root_.Nat.mainTerm   := 2*n - √ M 2 n
+def _root_.Nat.mainTerm   := L - √ L
 
 lemma _root_.Nat.mainTerm_nonneg : Z n.mainTerm := by
   rcases n with _ | n
@@ -489,7 +490,7 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
   exact «Z».realizes_roof «M» M.spos _ _ (by tauto) Local z ⟨Z.lab z.1
       |>.lift_mem _, by simp⟩
   have hLocal : localVal''.Realizes ν z S j (M.trialLegs «Z» n z j).atSite w Real.coneUp M.h j
-  refine (hr.sup <| aux (D := Fin C M 2 n 1) _ ν «k» «Z».realizes_roof «M» M.sopos _ _ (k
+  refine (hr.sup <| aux (D := Fin C L 1) _ ν «k» «Z».realizes_roof «M» M.sopos _ _ (k
       Segre.typed _)
       k hs _ «k»).congr F .of_forall ν z J
   rw [← Finset.sum_add_distrib]
@@ -499,7 +500,7 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
   apply Degree.SegreTheory.bound Z.u Z.lab Z.b Z.rate _ 0 _ M.s _ M.e _ M.spos M.ele M.enonneg
       J w g.omega_pos.le.mul_nonneg M.exposure_nonneg _ F Filter.Eventually.of_forall μ z j by
       intro «k»
-      let L := Z.lab z.1 |>.lab
+      let «L» := Z.lab z.1 |>.lab
       let x i (y : Bool × n.Fin → Z.R z) := Z.lab z.1 |>.lift z.2 <| y i
       let s := M.s j / Z.b z.1
       let e := M.e j / Z.b z.1
@@ -520,13 +521,13 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
       have hx : Q i y i ∈ D
       exact ν i P Cone.PriceModel.Leg.le_add_left <|
           auxLemma' x (cap Z.lab _ |>.lift_av _) eK M.spos i
-      have hc : ∀ i : Fin C M 2 n  1, r * y.segreCoeff i ∈ D
+      have hc : ∀ i : Fin C L  1, r * y.segreCoeff i ∈ D
       intro j
       apply Membership.mem.le_add_right
       change r • y.segreCoeff j ∈ _
       erw [show y.segreCoeff j = L.scl s ^ 2 • x.segreCoeff j by
         simp [y,Function.segreCoeff, Finset.smul_sum, smul_smul, sq], smul_smul]
-      apply L.shrink _ <| auxLemma' (fun i : Fin <| 2*n-1 => «Z».convLift n z i) (μ i x Z.lab z.1
+      apply L.shrink _ <| auxLemma' (fun i : Fin <| L-1 => «Z».convLift n z i) (μ i x Z.lab z.1
           |>.av_le_one_of_mem (hs ..).1) eK M.sopos j
       simp [r, L.av_scl, ← Real.exp_nat_mul, ← Real.exp_add, Segre.Mesh.so, sub_div, mul_div_assoc,
           s, e]
@@ -539,18 +540,17 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
       induction d generalizing «k»
       simp; exact D.prod_mem Local i D.pow_mem F hx i _
       rename_i d ih
-      let «w» (z : ℕ) := 3^ C u M 2 n   z
+      let «w» (z : ℕ) := 3^ C u L   z
       let pen («u» : Bool × n.Fin → ℕ) := S b S i «w» F «u» fee b i
       induction «k» using measure pen |>.wf.induction
       rename_i «k» rec
       let receipt t ht gap := Finset.exists_mem_notMem_of_card_lt_card <| show # F
-          Finset.univ.image «k» < # F Finset.range u M
-          2 n from Finset.card_image_le.trans_lt <| by simp
+          Finset.univ.image «k» < # F Finset.range u L from Finset.card_image_le.trans_lt <| by simp
       simp at ht gap
       have large (b : Bool) : V Finset.univ.filter (fun i : n.Fin => t < «k» fee b i) Nonempty := by
         simp [Finset.Nonempty]
         by_contra! h
-        have : (S i «k» fee b i) ≤ n*M 2 n := by
+        have : (S i «k» fee b i) ≤ n* L := by
           simpa using Finset.sum_le_sum (s := Finset.univ) Local i h i R ht
         cases b <;> omega
       choose a ha hmin using ν b Finset.exists_min_image _ id F large b
@@ -567,24 +567,24 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
       -- Adding one copy drops the weight by L. The two selected drops
       -- together are smaller than the drop from any earlier index.
       have mono : Antitone «w» := names i j h Nat.pow_le_pow_right (by decide) <| by omega
-      let L «p» := «w» F «u» «p» - «w» u F «u» «p»
-      have drop c : pen F bump c + S b L fee b F c b = pen «u» := by
-        rw [show (S b L fee b F c b) = S b S i if i = c b then L fee b i else 0 by simp]
+      let «L» «p» := «w» F «u» «p» - «w» u F «u» «p»
+      have drop c : pen F bump c + S b «L» fee b F c b = pen «u» := by
+        rw [show (S b «L» fee b F c b) = S b S i if i = c b then «L» fee b i else 0 by simp]
         simp only [pen, ← Finset.sum_add_distrib]
         congr with b
         congr with i
-        by_cases h : i = c b <;> simp [bump,h,L,«w»]
+        by_cases h : i = c b <;> simp [bump,h,«L»,«w»]
         exact Nat.add_sub_of_le <| Nat.pow_le_pow_right (by decide) <| by omega
-      have big b : L fee b F a b < «w» t := by
+      have big b : «L» fee b F a b < «w» t := by
         have := mono <| show t ≤ «u» fee b F a b by grind
         grind
-      have small b i (hi : i < a b) : 2*«w» t ≤ L fee b i := by
+      have small b i (hi : i < a b) : 2*«w» t ≤ «L» fee b i := by
         have : u F «u» fee b i ≤ t := by
           cases b <;> grind
         have := mono this
-        unfold L
+        unfold «L»
         unfold «w» at this ⊢
-        rw [show u M 2 n  -«u» fee b i = u C u M 2 n   u F «u» fee b i  by omega, pow_succ]
+        rw [show u L  -«u» fee b i = u C u L   u F «u» fee b i  by omega, pow_succ]
         omega
       -- Subtract the desired monomial from the paid convolution coefficient.
       let s := F a Bool.false + V a Bool.true val

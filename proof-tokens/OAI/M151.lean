@@ -16,9 +16,10 @@ abbrev _root_.Nat.calibrationCoord m := Nat.XCoord m ⊕ Fin 2
 abbrev _root_.Nat.calibrationLetter m := m.calibrationCoord ⊕ Nat.calibrationCoord m
 
 variable («K» : Type) [Field «K»]
+local notation "L" => 𝓞 «K»
 /-- An action on a single factor. -/
 structure _root_.Nat.Act m where
-  mat : Matrix m.calibrationLetter F Nat.calibrationLetter m F 𝓞 «K»
+  mat : Matrix m.calibrationLetter F Nat.calibrationLetter m L
   h : m.calibrationLetter → ℝ
 
 /-- Z letters are shorter than X letters (w = −2 log D). -/
@@ -40,7 +41,7 @@ def _root_.Nat.Act.Vol.pred {a : Nat.Act «K» m} {«w» } (v : a.Vol «w»)  :=
 
 def _root_.Nat.Act.idle : Nat.Act «K» m := mk 1 k 0
 
-def _root_.Matrix.xOnly : Matrix m.calibrationCoord m.calibrationCoord F 𝓞 «K» → FnR
+def _root_.Matrix.xOnly : Matrix m.calibrationCoord m.calibrationCoord L → FnR
     m.calibrationCoord → Nat.Act «K» m := μ «M» h ⟨.fromBlocks «M» 0 0
   1,
     Sum.elim h k 0⟩
@@ -48,11 +49,11 @@ def _root_.Matrix.xOnly : Matrix m.calibrationCoord m.calibrationCoord F 𝓞 «
 variable (s : Spectral.Input «K»)
 /-- Cipher change of basis; last two rows are y. -/
 def _root_.Spectral.Input.calibrationCipher : Matrix s.m.calibrationCoord
-    s.m.calibrationCoord F 𝓞 «K» := .fromBlocks 1 J M s.L 0 1
+    s.m.calibrationCoord L := .fromBlocks 1 J M s.L 0 1
 
 /-- As cipher, incorporating the flag basis. -/
 def _root_.Spectral.Input.cipherFlag : FinPlace «K» → Matrix
-    s.m.calibrationCoord s.m.calibrationCoord F 𝓞 «K» := ν v .fromBlocks 1 J M s.L 0 <|
+    s.m.calibrationCoord s.m.calibrationCoord L := ν v .fromBlocks 1 J M s.L 0 <|
         s.flag v |>.mat.map (·)
 
 variable (U t)
@@ -76,7 +77,7 @@ def _root_.Spectral.Input.actMix : FinPlace «K» → s.m.Act «K» := ν v ⟨.
 structure _root_.Spectral.Input.State q A where
   «P» : Nat.Packet «K» q <| A × s.m.calibrationLetter
   /-- Priming basis on the A-index. -/
-  «B» : Matrix A A <| 𝓞 «K»
+  «B» : Matrix A A <| L
   /-- Basal tap depths. -/
   d : A → ℝ
   /-- Priming marker slots, the same for all letters in the current factor. -/
@@ -124,10 +125,11 @@ variable (m : ℕ) (H)
 def _root_.Spectral.Input.State.reserve : S.P.env.Test «K» :=
   S.P.taps (S.B ⊗ₖ a.mat) J k H m
 
+local notation "names" => Module.finrank ℚ «K»
 /-- Capacity increment from the exact taps to the reserve, in system
 normalization (assuming H above all depths). -/
 def _root_.Spectral.Input.State.resCost :=
-  𝔼 x , S i C H (S.d x + a.h i) * (Module.finrank ℚ «K» * Real.log m)
+  𝔼 x , S i C H (S.d x + a.h i) * (names * Real.log m)
 
 /-- Mean number of old markers per packet per leaf. -/
 def _root_.Spectral.Input.State.h  := 𝔼 x , T w Multiset.card S.old x ℝ
@@ -138,10 +140,10 @@ def _root_.Spectral.Input.State.width  := 𝔼 x , V S.P.leaf fee x F .inl F .in
 /-- Budget for all markers, ignoring leaf band enlargement, normalized. -/
 def _root_.Spectral.Input.State.budget  :=
   2 * s.band.len * S.top *
-    B M F Fintype.card s.m.calibrationLetter S.h G Module.finrank ℚ «K»
+    B M F Fintype.card s.m.calibrationLetter S.h names
 
 /-- Effective coefficient per depth, after old-slot corrections. -/
-def _root_.Spectral.Input.State.b  := 2 * Module.finrank ℚ «K» * S.width - 2 * s.band.len * S.h
+def _root_.Spectral.Input.State.b  := 2 * names * S.width - 2 * s.band.len * S.h
 
 /-- Scale conditions also useful in calibration itself. -/
 structure _root_.Spectral.Input.State.Regular (g : OAI.NumberTheory.Beal.Rate) ε  where
@@ -245,7 +247,7 @@ structure _root_.Spectral.Input.State.Good «C» U t (small : Finset _)
   mixed v : v ∈ small →
     S.cost «C» W S.mixTest U t v ≤
       S.cost «C» G S.pureTest U t +
-        Module.finrank ℚ «K» * B M M 2 s.band.len t M V s.flag v «w» F s.S v + ε
+        names * B M M 2 s.band.len t M V s.flag v «w» F s.S v + ε
   pureBare :
     S.cost «C» F S.taps G s.actPure U t ≤
       S.cost «C» G S.pureTest U t - S.budget + g.r 40000
@@ -276,10 +278,10 @@ The other rows allow completion to a unimodular matrix. -/
 structure _root_.Spectral.Input.Trans where
   N : ℕ
   pos : OVal N
-  A : P Matrix F 𝓞 «K»
-  mat : Matrix s.m.calibrationCoord s.m.calibrationCoord F 𝓞 «K»
+  A : P Matrix L
+  mat : Matrix s.m.calibrationCoord s.m.calibrationCoord L
   unit : IsUnit mat
-  row : Q i mat F .inr i = T N F 𝓞 «K» • s.calibrationCipher F .inr i
+  row : Q i mat F .inr i = T N L • s.calibrationCipher F .inr i
       + S j A i j • s.calibrationCipher F .inl j
 
 variable (U t : ℝ) («T» : s.Trans)
@@ -302,7 +304,7 @@ lemma _root_.Spectral.Input.cipherFlag_unit : IsUnit F s.cipherFlag v := by
 variable {m}
 def _root_.Nat.Act.idle_unit : IsUnit (Nat.Act.idle : Nat.Act «K» m).mat := isUnit_one
 
-def _root_.IsUnit.xOnly_unit {«M» : P Matrix <| 𝓞 «K»} (hM : IsUnit «M»)
+def _root_.IsUnit.xOnly_unit {«M» : P Matrix <| L} (hM : IsUnit «M»)
     (h : FnR m.calibrationCoord) :
     IsUnit V «M».xOnly h mat := by
   simpa [Matrix.xOnly]
@@ -348,7 +350,7 @@ def _root_.Spectral.Input.Polar «C»   :=
   ∀ {q } [NeZero q] {A } [Fintype A] [Nonempty A]
     («S» : s.State q A) U t «T» m «M» H,
     Z t → t ≤ U → (Q x S.d x + U ≤ H) → «M» ≠ 0 → m * T.N ∣ «M» →
-    2 * S.resNet «C» .idle «M» H + C U t * 2 * Module.finrank ℚ «K» * Real.log T.N ≤
+    2 * S.resNet «C» .idle «M» H + C U t * 2 * names * Real.log T.N ≤
       S.resNet «C» G s.actPure U t m H + S.cost «C» B S.oldMarks F S.taps W s.actNeg U t «T»
 end
 

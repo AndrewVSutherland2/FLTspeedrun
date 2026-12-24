@@ -196,17 +196,19 @@ def _root_.Spectral.Input.Row.fwd := s.actPure r.U r.t
 
 def _root_.Spectral.Input.Row.bwd := s.actNeg r.U r.t r.T
 
+local notation "L" => Module.finrank ℚ «K»
+local notation "names" => L.Read k A
 section
 variable [Finite «X»] [Nonempty «X»] (a) (h : s.m.calibrationLetter → ℝ) (m : ℕ)
-def _root_.Spectral.Input.Row.taps : L.Read k A :=
+def _root_.Spectral.Input.Row.taps : names :=
   Finset.univ.sup ν i r.c.tapMod F h i m (r.ans a · i)
 
-def _root_.Spectral.Input.Row.path : L.Read k A := r.taps a (r.d + a.h ·) 0
+def _root_.Spectral.Input.Row.path : names := r.taps a (r.d + a.h ·) 0
 
-def _root_.Spectral.Input.Row.endpt : L.Read k A := r.path a ⊔ r.taps a r.H m
+def _root_.Spectral.Input.Row.endpt : names := r.path a ⊔ r.taps a r.H m
 
 def _root_.Spectral.Input.Row.price (a : s.m.Act «K») (m : ℕ)  :=
-  S i r.c.J.mass * M C r.H B r.d F a.h i (Module.finrank ℚ «K» * Real.log m)
+  S i r.c.J.mass * M C r.H B r.d F a.h i (L * Real.log m)
 
 /-- Cipher rows forward, transverse rows backward. -/
 def _root_.Spectral.Input.Row.hybrid x  (i : s.m.calibrationLetter)  :=
@@ -230,7 +232,7 @@ lemma _root_.Spectral.Input.Row.fwd_h : r.fwd.h i ∈ Set.Icc 0 r.U := r.ht.pure
 
 variable [Finite «X»] [Nonempty «X»]
 /-- The three interpolated supplies for one letter. -/
-def _root_.Spectral.Input.Row.bundle (i : s.m.calibrationLetter) (d y z : ℝ) : L.Read k A :=
+def _root_.Spectral.Input.Row.bundle (i : s.m.calibrationLetter) (d y z : ℝ) : names :=
   r.c.tapMod d 0 J F r.hybrid i ⊔
     r.c.tapMod y r.m (r.ans r.bwd · i) ⊔
     r.c.tapMod z M r.m F r.mult i (r.ans r.bwd · i)
@@ -241,13 +243,13 @@ def _root_.Spectral.Input.Row.hi := r.d + C r.H B r.d F r.fwd.h i / 2
 /-- Midpoint heights for m * mult. -/
 def _root_.Spectral.Input.Row.lo := r.d + C r.U F r.fwd.h i / 2
 
-def _root_.Spectral.Input.Row.mid : L.Read k A := Finset.univ.sup ν i r.bundle i r.d F r.hi i <|
+def _root_.Spectral.Input.Row.mid : names := Finset.univ.sup ν i r.bundle i r.d F r.hi i <|
     r.lo i
 
 def _root_.Spectral.Input.Row.testPrice :=
-  r.c.J.mass * M C r.H r.d (Module.finrank ℚ «K» * Real.log r.M) -
-  B M r.c.J.mass M C r.H B r.d F r.fwd.h i (Module.finrank ℚ «K»
-      * Real.log r.m) M r.c.J.mass M C r.U F r.fwd.h i M G Module.finrank ℚ «K» w Real.log r.mult i
+  r.c.J.mass * M C r.H r.d (L * Real.log r.M) -
+  B M r.c.J.mass M C r.H B r.d F r.fwd.h i (L
+      * Real.log r.m) M r.c.J.mass M C r.U F r.fwd.h i M L w Real.log r.mult i
           /
           2
 
@@ -259,7 +261,7 @@ theorem _root_.Spectral.Input.Row.polar [Fact (¬ u.toFilter.CountableInterFilte
       X r.endpt .idle r.M UB «S» F «u».asymptoticConst C G r.price .idle r.M J C B G r.price r.fwd
           r.m M
             r.c.J.mass
-            (C r.U r.t * 2 * Module.finrank ℚ «K» * Real.log r.T.N) 2 :=
+            (C r.U r.t * 2 * L * Real.log r.T.N) 2 :=
             by
   have hf := s.pure_unit r.U r.t
   have hb := s.neg_unit r.U r.t r.T
@@ -310,9 +312,9 @@ theorem _root_.Spectral.Input.Row.polar [Fact (¬ u.toFilter.CountableInterFilte
     exact r.fwd_h j |>.2
     tauto
     tauto
-  have hle i := Finset.le_sup (f := ν i r.bundle (L := L) i r.d F r.hi i F r.lo
+  have hle i := Finset.le_sup (f := ν i r.bundle («L» := «L») i r.d F r.hi i F r.lo
       i) F Finset.mem_univ i
-  have he a m i : r.c.tapMod r.d m (r.ans a · i) ≤ r.mid (L := L)
+  have he a m i : r.c.tapMod r.d m (r.ans a · i) ≤ r.mid («L» := «L»)
   intro «W» x hx
   refine hx.assigns.sees_tapMod_of Res r.typed_ans J
   have h j :=
@@ -343,10 +345,10 @@ theorem _root_.Spectral.Input.Row.polar [Fact (¬ u.toFilter.CountableInterFilte
       -- Raise from the recovered baseline in three intervals, using
       -- precision m*mult, m, and finally no side precision.
       let g x := r.ans r.bwd x i
-      have hu {a b m} : a ≤ b → m ∣ r.M → (Beal.Cut.tapMod r.c b r.M g : Ultrafilter.Series.Read L
+      have hu {a b m} : a ≤ b → m ∣ r.M → (Beal.Cut.tapMod r.c b r.M g : Ultrafilter.Series.Read «L»
           k A).UB
           (Beal.Cut.tapMod r.c a r.M g ⊔ Beal.Cut.tapMod r.c b m g) G
-              Ultrafilter.asymptoticConst «u» M M r.c.J.mass C b a M G Module.finrank ℚ «K»
+              Ultrafilter.asymptoticConst «u» M M r.c.J.mass C b a M L
                   (Real.log
               r.M - Real.log m)
       intro hab hm
@@ -354,7 +356,7 @@ theorem _root_.Spectral.Input.Row.polar [Fact (¬ u.toFilter.CountableInterFilte
       rw [mul_sub _ <| Real.log r.M, mul_sub, map_sub, r.c.tapMod_ne_zero b m, ←
           r.c.J.cap_modO m]
       exact hm.tapMod_upgrade_probe t hab r.hM F Cone.Sector.Probe.tap_mono (by simp [hab]) le_rfl
-      have := r.hM.tapMod_grow (L := L) t hhi |>.trans w X hu hmid (dvd_mul_right .. R hd)
+      have := r.hM.tapMod_grow («L» := «L») t hhi |>.trans w X hu hmid (dvd_mul_right .. R hd)
           trans X hu hlo hd sup_right _
       refine this.mono le_rfl J |>.weaken J
       · have := hle i

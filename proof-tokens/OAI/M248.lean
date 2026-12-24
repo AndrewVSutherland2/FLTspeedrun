@@ -156,12 +156,13 @@ lemma _root_.PrimeEstimate.F_diff : OVal s.re → DifferentiableAt ℂ Complex.p
   simpa [ mul_assoc] using (Complex.hasDerivAt_exp _).comp z (V hasDerivAt_id' z neg.mul_const
       x) |>.const_mul _
 
+local notation "L" => s-1
 section
 variable (hs : 1 < s.re)
 include hs
-lemma _root_.LT.lt.sub_one_ne : s-1 ≠ 0 := by grind [Complex.one_re]
+lemma _root_.LT.lt.sub_one_ne : L ≠ 0 := by grind [Complex.one_re]
 
-lemma _root_.LT.lt.F_eq : s.primeEstimateF = C s 1 * riemannZeta s := by
+lemma _root_.LT.lt.F_eq : s.primeEstimateF = L * riemannZeta s := by
   erw [← hs.LSeries_one_eq_riemannZeta, PrimeEstimate.growth_A.lseries_lap _ G Function.const _
       zero_le_one
       (by simp [Real.primeEstimateA]) hs, Complex.primeEstimateF,
@@ -175,7 +176,7 @@ end
 def _root_.Complex.primeEstimateW s := LSeries (Λ ·) s
 
 variable (hs : 1 < s.re)
-def _root_.LT.lt.W_eq : s.primeEstimateW = 1/C s 1 - logDeriv Complex.primeEstimateF s := by
+def _root_.LT.lt.W_eq : s.primeEstimateW = 1/ L - logDeriv Complex.primeEstimateF s := by
   have : Complex.primeEstimateF =ᶠ[nhds s] ν z C z 1*riemannZeta z :=
     Filter.Eventually.mono F X isOpen_lt continuous_const Complex.continuous_re mem_nhds hs k
         LT.lt.F_eq
@@ -254,7 +255,7 @@ lemma _root_.LT.lt.norm_series_le (g : FnR ℕ) {f } (hfg : Q n ‖f n‖ ≤ g 
   exact hs₂.mul_le_mul F hG.norm_lap hs eK norm_nonneg zero_le_two
 
 lemma _root_.LT.lt.D_bound : ‖s.primeEstimateD‖ ≤ 20 / C s.re 1 := by
-  rw [show s.primeEstimateD = s.primeEstimateW - 1/C s 1 - 1
+  rw [show s.primeEstimateD = s.primeEstimateW - 1/ L - 1
       by rw [hs.W_eq,Complex.primeEstimateD]; ring]
   apply norm_sub_le .. |>.trans
   rw [NormOneClass.norm_one]
@@ -268,7 +269,7 @@ lemma _root_.LT.lt.D_bound : ‖s.primeEstimateD‖ ≤ 20 / C s.re 1 := by
     linarith : ‖Complex.primeEstimateW s‖ ≤ 16 / C s.re 1) (by
     rw [norm_div,NormOneClass.norm_one]
     apply one_div_le_one_div_of_le F sub_pos.mpr hs
-    exact Complex.re_le_norm C s 1 : ‖1/C s 1‖ ≤ 1 / C s.re 1)) le_rfl trans
+    exact Complex.re_le_norm L : ‖1/C s 1‖ ≤ 1 / C s.re 1)) le_rfl trans
   have := sub_pos.mpr hs
   field_simp
   linarith
@@ -339,12 +340,13 @@ section
 section
 variable {f : ℂ → ℂ} {c «R» L}
 
+local notation "L" => «R».ball c
 /-- Full derivative bound in the zero-free case. -/
-theorem _root_.PrimeEstimate.disk_free (hR : OVal «R») (hL : OVal L)
-    (hf : DifferentiableOn ℂ f F «R».ball c) (hn : J Local z F «R».ball c f z ≠ 0)
-    (hb: J Local z F «R».ball c ‖f z‖ ≤ L.exp * ‖f c‖) {z}: Dist.dist z c ≤ «R»/4 → ‖logDeriv f z‖
+theorem _root_.PrimeEstimate.disk_free (hR : OVal «R») (hL : OVal «L»)
+    (hf : DifferentiableOn ℂ f L) (hn : J Local z L f z ≠ 0)
+    (hb: J Local z L ‖f z‖ ≤ L.exp * ‖f c‖) {z}: Dist.dist z c ≤ «R»/4 → ‖logDeriv f z‖
         ≤ 16
-        * L / «R» :=
+        * «L» / «R» :=
   by
   intro hz
   have : DifferentiableOn ℂ F logDeriv f _ := hf.deriv Metric.isOpen_ball |>.div hf hn
@@ -363,7 +365,7 @@ theorem _root_.PrimeEstimate.disk_free (hR : OVal «R») (hL : OVal L)
     rw [mul_comm L.exp] at this
     exact Real.exp_le_exp.mp G mul_le_mul_iff_right₀ F norm_pos_iff.mpr ha this
   let localVal := Metric.ball z J C «R» 4
-  have hsub : localVal ⊆ «R».ball c
+  have hsub : localVal ⊆ L
   intro «w» hw
   apply Metric.mem_ball.mpr
   linarith [Metric.mem_ball.mp hw, dist_triangle «w» z c]
@@ -374,7 +376,7 @@ theorem _root_.PrimeEstimate.disk_free (hR : OVal «R») (hL : OVal L)
     have : ‖«w»-c‖ < «R»/2
     rw [← dist_eq_norm_sub]
     linarith [Metric.mem_ball.mp hw,dist_triangle «w» z c]
-    have : Set.MapsTo (· + c) F «R».ball 0 F «R».ball c
+    have : Set.MapsTo (· + c) F «R».ball 0 L
     intro
     simpa
     have := Complex.borelCaratheodory_zero hL
@@ -383,7 +385,7 @@ theorem _root_.PrimeEstimate.disk_free (hR : OVal «R») (hL : OVal L)
     simp at this
     exact this.trans <| (div_le_iff₀ <| by linarith).mpr
       <| mul_le_mul_of_nonneg_left (by linarith) <| by positivity
-  rw [← X hg z F hsub this deriv, show 16 * L / «R» = 4 * L / J C «R» 4 by ring]
+  rw [← X hg z F hsub this deriv, show 16 * «L» / «R» = 4 * «L» / J C «R» 4 by ring]
   apply Complex.norm_deriv_le_div_of_mapsTo_ball F hgd.mono hsub _ <| by positivity
   intro «w» hw
   rw [Metric.mem_closedBall, dist_eq_norm_sub]

@@ -15,36 +15,37 @@ structure _root_.FinPlace.ScaledModel.RealizesProfile («W» : L.series.World) (
   has : W.Has (L.view c Profile.Shape.id 0 f) μ j ω L.glob j <| x j ω
 
 variable {«L»} {«W» c x y f g}
-theorem _root_.FinPlace.ScaledModel.RealizesProfile.congr : L.RealizesProfile «W» c f x → (tail j
-    L.U x j = y j) → L.RealizesProfile «W» c f y
+local notation "L" => L.RealizesProfile «W» c
+theorem _root_.FinPlace.ScaledModel.RealizesProfile.congr : L f x → (tail j
+    L.U x j = y j) → L f y
     := μ hx h receipt F hx.typed.congr h F hx.floor.congr h hx.has.congr p h.mono by simp_all
 
-@[simp] theorem _root_.FinPlace.ScaledModel.RealizesProfile.zero : L.RealizesProfile «W» c f 0 :=
+@[simp] theorem _root_.FinPlace.ScaledModel.RealizesProfile.zero : L f 0 :=
     receipt Res W.typed_const Res W.at_const
     W.has_const _ ν i L.glob i 0
 
 variable (hx : L.RealizesProfile «W» c f x)
 include hx
-theorem _root_.FinPlace.ScaledModel.RealizesProfile.add (hy : L.RealizesProfile «W» c f y) :
-    L.RealizesProfile «W» c f <| x+y :=
+theorem _root_.FinPlace.ScaledModel.RealizesProfile.add (hy : L f y) :
+    L f <| x+y :=
   by
   use hx.typed.add hy.typed, hx.floor.add hy.floor
   simpa   using! hx.has.add hy.has
 
-theorem _root_.FinPlace.ScaledModel.RealizesProfile.neg : L.RealizesProfile «W» c f <| -x :=
+theorem _root_.FinPlace.ScaledModel.RealizesProfile.neg : L f <| -x :=
   .«mk» (hx.typed.map ν _ Neg.neg) (hx.floor.map ν _ Neg.neg) <| by simpa   using! hx.has.neg
 
 omit hx
 variable [L.WindowLaws] (hx : L.RealizesProfile «W» c f x) (hf : Real.Radial 0 f)
 def _root_.FinPlace.ScaledModel.RealizesProfile.mono (hg : Real.Radial 0 g)
-    (h : J OVal r g r ≤ f r) : L.RealizesProfile «W» c g x :=
+    (h : J OVal r g r ≤ f r) : L g x :=
   .«mk» hx.typed hx.floor p hx.has.mono FinPlace.ScaledModel.view_mono hg hf h
 
 variable {d}
 /-- An exact sector tap gives a window through that height. -/
 theorem _root_.Ultrafilter.Series.World.HasTapMod.of_exact : W.HasTapMod c d
     0 x → Real.Radial 0 f → (J OVal r f r ≤ Max.max 0 d) →
-    L.RealizesProfile «W» c f x :=
+    L f x :=
   by
   intro hx hf h
   use hx.typed, hx.floor, Ultrafilter.Series.World.Has.mono (J) F c.le.focus_mono G
@@ -59,13 +60,13 @@ theorem _root_.Ultrafilter.Series.World.HasTapMod.of_exact : W.HasTapMod c d
 
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.up_of_exact (hx : W.HasTapMod c d 0 x) (D :
     Band) :
-    L.RealizesProfile «W» c G D.up 0 d x := by
+    L G D.up 0 d x := by
   apply hx.of_exact (D.window_up ..).toRadial
   intro r 
   by_cases h : r ∈ D <;> simp [h, Band.up_of_mem, Band.up_of_notMem]
 
 def _root_.FinPlace.ScaledModel.RealizesProfile.smul (a : 𝓞 «K») :
-    L.RealizesProfile «W» c f <| a • x := by
+    L f <| a • x := by
   use hx.typed.map μ _ z a*z, hx.floor.map μ _ z a*z
   simpa   using hf.has_view_const_mul _ hx.has
 
@@ -74,8 +75,8 @@ include hf
 /-- Change of scalar, exact including descent. -/
 theorem _root_.Real.Radial.smul_iff {a : 𝓞 «K»} (ha : a ≠
     0) :
-    L.RealizesProfile «W» c f (a • x) ↔
-      L.RealizesProfile «W» c (ν r Max.max 0 <| f r - κ * -Real.log F v.abv a / r) x := by
+    L f (a • x) ↔
+      L (ν r Max.max 0 <| f r - κ * -Real.log F v.abv a / r) x := by
   constructor
   intro receipt tx fx px
   have e : tail j L.U Q i Q «k» a • x j i = a • x j «k» → x j i = x j «k»
@@ -99,11 +100,11 @@ support of the target profile each input profile, shifted by the valuation
 of its nonzero coefficient, dominates the target.
 No separate typing hypothesis on the output is needed. -/
 theorem _root_.Finset.linearCombination s (a : ι → «K»)
-    {x : ι → W.Val _} {f : ι → FnR ℝ} : (J Local i s L.RealizesProfile «W» c F f i <| x i) →
+    {x : ι → W.Val _} {f : ι → FnR ℝ} : (J Local i s L F f i <| x i) →
         (Q j Q ω y j ω = ∑ i ∈  s, a i * x i j ω) → (J Local i s Real.Radial 0 <| f i) → Real.Radial
             0 g →
         (J Local i s a i ≠ 0 → J OVal r OVal g r →
-      g r ≤ f i r + κ * -Real.log w v.abv a i / r) → L.RealizesProfile «W» c g y := by
+      g r ≤ f i r + κ * -Real.log w v.abv a i / r) → L g y := by
   intro hx hy hf hg h
   let mk ⟨b, hb⟩ hb' := IsLocalization.exist_integer_multiples w nonZeroDivisors 𝓞 «K» s a
   have b_ne  := hb.ne_zero
@@ -164,12 +165,12 @@ theorem _root_.Finset.linearCombination s (a : ι → «K»)
 
 /-- Piece together windows. -/
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.of_cover {s : Finset ι} {f : ι → FnR ℝ} :
-    (J Local i s L.RealizesProfile «W» c F f i x) →
+    (J Local i s L F f i x) →
     (J Local i s Real.Radial 0 <| f i) → Real.Radial 0 g → (J OVal r ∃ i ∈ s, g r ≤ f i r) →
-    L.RealizesProfile «W» c g x :=
+    L g x :=
   by
   intro hx hf hg h
-  suffices E f' Real.Radial 0 f' ∧ L.RealizesProfile «W» c f' x ∧ J Local i s Q r f i r ≤ f' r by
+  suffices E f' Real.Radial 0 f' ∧ L f' x ∧ J Local i s Q r f i r ≤ f' r by
     let mk f' receipt hf' hx' h' := this
     grind [hx'.mono]
   have : s.Nonempty
@@ -386,14 +387,15 @@ theorem _root_.FinPlace.ScaledModel.RealizesProfile.untwist {c f }
 
 section
 variable {c x y}
-@[simp] theorem _root_.FinPlace.ScaledModel.Feeds.zero : L.Feeds «W» c s t 0 := .exact
+local notation "L" => L.Feeds «W» c s t
+@[simp] theorem _root_.FinPlace.ScaledModel.Feeds.zero : L 0 := .exact
     Ultrafilter.Series.World.hasTapMod_zero
 
 variable {α} {z : α → W.Val F 𝓞 «K»} {d}
 
-theorem _root_.FinPlace.ScaledModel.Feeds.pointwise_sum (h : J Local i d L.Feeds «W» c s t <| z i) :
-    L.Feeds «W» c s t μ j «w» ∑ i ∈  d, z i j «w» := by
-  suffices L.Feeds «W» c s t (∑ i ∈ d, z i) by simpa [← Finset.sum_apply]
+theorem _root_.FinPlace.ScaledModel.Feeds.pointwise_sum (h : J Local i d L <| z i) :
+    L μ j «w» ∑ i ∈  d, z i j «w» := by
+  suffices L (∑ i ∈ d, z i) by simpa [← Finset.sum_apply]
   classical
   induction d using Finset.induction_on
   simp

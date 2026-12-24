@@ -9,7 +9,8 @@ open NumberField
 
 variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ} {«L» : v.ScaledModel κ} {«W» :
     L.series.World} {c}
-def _root_.AlgEquiv.tapped_conj (σ : Gal(«K»/ℚ)) {y : W.Val k 𝓞 «K»} {t }
+local notation "L" => Gal(«K»/ℚ)
+def _root_.AlgEquiv.tapped_conj (σ : L) {y : W.Val k 𝓞 «K»} {t }
     (hy : W.HasTapMod c t 0 y) := hy.map k ⟨mk (σ • ·) smul_zero _, smul_add _⟩
 
 /-- The row `χ` applied to `y` realizes the specified profile after clearing denominators. -/
@@ -43,7 +44,7 @@ lemma _root_.Ultrafilter.Series.World.RealizesRow.of_linearCombination {ι : Typ
   linarith [hle i ha r hD]
   simp [P D.lid_of_notMem _ hD] at h
 
-lemma _root_.AlgEquiv.of_taps (σ : Gal(«K»/ℚ)) (hy : Q «k» W.HasTapMod c t 0 <| y «k»)
+lemma _root_.AlgEquiv.of_taps (σ : L) (hy : Q «k» W.HasTapMod c t 0 <| y «k»)
     (h : κ = 0 ∨ Q i v.abv F χ i ≤ 1) : «W».RealizesRow c D t χ <| σ • y := by
   apply Ultrafilter.Series.World.RealizesRow.of_linearCombination _ χ _ (k D.window_up ..) (ν i
       FinPlace.ScaledModel.RealizesProfile.up_of_exact w σ.tapped_conj hy i _) cap rfl
@@ -96,7 +97,7 @@ lemma _root_.Cone.Env.Signals.neutralSubstitutionCooled (hv : v ∉ «S») (ht :
   apply le_trans _ <| P.dom v hk <| by
     simp
     use hT, (by simp [ Cone.Env.Signals.taps] : Y.taps 0 |>.Taps) |>.pure
-  refine P.W_transfer v hk |>.cost_le ν L names «W» x hx J
+  refine P.W_transfer v hk |>.cost_le ν «L» names «W» x hx J
   have := hx
   simp at this
   let mk h₁ h₂ := this
@@ -135,7 +136,8 @@ lemma _root_.Cone.Env.Signals.neutralSubstitutionCooled (hv : v ∉ «S») (ht :
   have := hk.mul_pos w zero_lt_two.mul_pos Nat.prime_log_pos v.resPrime
   refine FinPlace.ScaledModel.RealizesProfile.congr (JetAPI.feeds_frob hk haux.1 Res Band.window_lid
       ht0 F hδ.le.le_add_of_nonneg_right.mul_le_mul_of_nonneg_left ha0.le J J (haux.2
-          r ha0 hr.2 L «W» x hx j τ) F Ultrafilter.Series.World.hasTapMod_pointwise_sum Local i hy i
+          r ha0 hr.2 «L» «W» x hx j τ) F Ultrafilter.Series.World.hasTapMod_pointwise_sum Local i hy
+              i
               |>.mul_left _) J
   intro q hq
   by_cases h : q ∈ D.scale κ hk
@@ -234,7 +236,7 @@ lemma _root_.Cone.Env.Signals.neutralSubstitutionGap «T» (ht : Q j
   use i, n
   simpa [D, Band.mem_scale, mul_div_assoc]
   let «T» := «T» + Y.star a hd hk
-  · let tile := ∑ σ : Gal(«K» / ℚ), S i t.testWin W .marker c.J (σ •
+  · let tile := ∑ σ : L, S i t.testWin W .marker c.J (σ •
       @Nat.ModO.neutralSubstitutionPlay «K» _
       v.resPrime.val ·) Cone.Env.typed_atom F D i
     let «cap» := c.J.mass * t * Real.log F Nat.card G Nat.ModO «K» v.resPrime.val
@@ -246,7 +248,7 @@ lemma _root_.Cone.Env.Signals.neutralSubstitutionGap «T» (ht : Q j
     simp only [div_le_iff₀ eK Nat.prime_log_pos] at low
     apply le_trans _ <| P.dom v hk <| by simp [tile,  Cone.Env.Win.marker]
     apply P.W_transfer v hk |>.le eK .const <| .cost _
-    intro L
+    intro «L»
     rw [← Ultrafilter.Asymptotic.const_le, L.const_testPrice, ← V ht j cost_tap_id_atom_up]
     refine LE.le.cost_mono <| Ultrafilter.Series.Read.le_iff.mpr names «W» x hx J
     rw [Ultrafilter.Series.World.sees_tap]
@@ -258,14 +260,14 @@ lemma _root_.Cone.Env.Signals.neutralSubstitutionGap «T» (ht : Q j
     suffices P.C.cost B «T» Res Real.testTap + P.C.cost tile
         ≤ P.C.cost «T» + B «cap» J C ε F Real.log v.resPrime.val by linarith
     apply P.C_transfer.le G .add eK .cost eK .cost <| .add F .cost «T» <| .const _
-    intro L
+    intro «L»
     simp only [← Ultrafilter.Asymptotic.const_le («u» := L.U), map_add, L.const_testPrice]
     refine le_trans J (by
       simpa [«cap», Nat.ModO.card, Real.log_pow, mul_assoc, Ultrafilter.Series.Read.cost_left]
           using (hN _
           (by exact_mod_cast hv.trans <| Real.log_le_self V NumberTheory.prime_pos _ le : )
               L.series K sup_left
-          T.read L |>.left _).cost)
+          T.read «L» |>.left _).cost)
     refine LE.le.cost_decouple J (Beal.Cut.tapMod c t 0 Nat.ModO.neutralSubstitutionPlay) J
     all_goals
       intro «W» x
@@ -382,7 +384,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   -- Choose a covering family with period large enough for the gap estimate.
   let mk «R» hR := Cone.Env.Signals.neutralSubstitutionGap Y s «S» hd'.le hk «P» «T» ht hε
   let receipt «p» hp receipt m hm ha := h G Max.max «R» 1
-  let f («p» : «J» × «X» × Gal(«K»/ℚ) × («K» →+* ℂ))  :=
+  let f («p» : «J» × «X» × L × («K» →+* ℂ))  :=
     S i ‖«p».2.2.2 <| «p».2.2.1 • Y.y «p».1 «p».2.1 i‖
   let mk C₁ hC₁ := Set.finite_range f |>.bddAbove
   let C₂ := (3 + C₁^2) / 2

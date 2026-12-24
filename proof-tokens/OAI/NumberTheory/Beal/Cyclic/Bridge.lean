@@ -3,6 +3,7 @@ import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Signs
 
 open NumberField
 
+local notation "L" => 4 = 2*2
 set_option maxHeartbeats 400000 in
 open Real BigOperators ComplexConjugate Classical in
 theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequality →
@@ -15,10 +16,10 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
       E D Real.Total (ν v d v * v.bridgeLp) D ∧
         D ≤ A + Real.log 2 + Max.max 0 (Real.log 4.001 + q.cyclicBudget) := by
     have bound {y : Fin 2 → «K»} {«F» g}
-        (h : Real.Admissible q hq y «F» g) {H L «G»} : Function.Framed y L → 8 ≤ H →
+        (h : Real.Admissible q hq y «F» g) {H «L» «G»} : Function.Framed y «L» → 8 ≤ H →
             Function.bridgeHt y ≤ H →
             Real.Total g
-          «G» → «G» ≤ H + Max.max 0 (Real.log L + Real.cyclicBudget q) := by
+          «G» → «G» ≤ H + Max.max 0 (Real.log «L» + Real.cyclicBudget q) := by
       intro hy hH hh hg
       have ew : X Real.cyclicFreq q hq width = q-1
       simp [Real.cyclicFreq, Band.width]
@@ -152,7 +153,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
         have hw' : «w»^2 = -1 := hw
         let mk b hb := sign «w» F τ «w» <| by rw [← map_pow, hw', map_neg, map_one]
         have := hz τ
-        rw [show 4 = 2*2 by decide, pow_mul, pow_mul, sq_eq_sq_iff_eq_or_eq_neg] at this
+        rw [show L by decide, pow_mul, pow_mul, sq_eq_sq_iff_eq_or_eq_neg] at this
         let mk c hc : E c (bif c then «w»*z else z)^2 = τ z^2 :=
           Bool.exists_bool.mpr <| this.imp Eq.symm ν he by simp [mul_pow, hw', he]
         let mk d hd := P sign hc
@@ -191,7 +192,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
         have hu := hb
         choose j hj using ho
         let := Fintype.equivFin Cyclic.Bridge.J
-        let L := Matrix.of <| Sum.elim («u» ∘ ⇑this.symm) fun _ : Fin 2 ↦ 0
+        let «L» := Matrix.of <| Sum.elim («u» ∘ ⇑this.symm) fun _ : Fin 2 ↦ 0
         let b : Spectral.Input «K» := ⟨band, «u» Cyclic.Bridge.base, ν h (hu ▸ ha.smul_ne_zero hne :
             Function.bridgeLift («u» Cyclic.Bridge.base) ≠ 0) <|
               by rw [h]; rfl, «F», (hu ▸ ν v by
@@ -200,15 +201,15 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
                   P mul_div_mul_left (v.embedding.injective.ne ha |>.trans_eq (map_zero _))] using
                   h.fits v : Q v V «F» v Fits v w Function.bridgeLift «u» Cyclic.Bridge.base),
                       hstable, Filter.eventually_cofinite.mp h.finite, Fintype.card
-                      Cyclic.Bridge.J, L, ν τ .inl <| this _, μ τ «k» by
-                        simpa [L] using hj .., k k rfl, narrow⟩
+                      Cyclic.Bridge.J, «L», ν τ .inl <| this _, μ τ «k» by
+                        simpa [«L»] using hj .., k k rfl, narrow⟩
         have hXi σ : b.Xi σ = σ.bridgeGram «u»
         unfold Spectral.Input.Xi
         dsimp
         congr
         ext
         rw [Matrix.mul_apply]
-        simpa [b, L, RingHom.bridgeOuter,
+        simpa [b, «L», RingHom.bridgeOuter,
             Function.bridgeLift] using this.symm.sum_comp ν i σ.bridgeOuter
             F Function.bridgeLift _ ..
         have hp := (by
@@ -317,7 +318,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
                       Real.cyclicFreq q hq
                       len + 4
                       * Band.spectralTheta G
-                      Real.cyclicFreq q hq ≤ Real.cyclicBudget q) + le_max_right 0 (Real.log L +
+                      Real.cyclicFreq q hq ≤ Real.cyclicBudget q) + le_max_right 0 (Real.log «L» +
                           Real.cyclicBudget q)
     have auxLemma x (hx : x ≠ 0) :
       ∀ᶠ v : FinPlace «K» in Filter.cofinite, ‖v.embedding x‖ = 1
@@ -381,7 +382,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
     positivity
     simp only [RingHom.bridgeSize, RingHom.map_row]
     rw [h, Real.sqrt_mul <| by
-        positivity, show 4 = 2 * 2 by decide, pow_mul, Real.sqrt_sq <| by positivity,
+        positivity, show L by decide, pow_mul, Real.sqrt_sq <| by positivity,
       ← add_one_mul, Cyclic.Shape.Q_row <| hw.map σ,
       map_intCast, Real.log_mul two_ne_zero <| by
           positivity, Real.log_mul (by positivity) <| by positivity,
@@ -429,7 +430,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
     choose a b ha hb hs using fun v : FinPlace «K» ↦ hl v.resPrime |>.2 _ <| hr v
     let receipt _ h₁ ha := aux hw' hz' ha
     obtain ⟨_, h₂, hb⟩ := aux hw' (by
-      rw [mul_pow,show w'^4 = 1 by rw [show 4 = 2*2 by decide,pow_mul,hw'];simp, one_mul, hz'] :
+      rw [mul_pow,show w'^4 = 1 by rw [show L by decide,pow_mul,hw'];simp, one_mul, hz'] :
         M w' z'^4 * Y = «X») ν v by rw [mul_pow, hw', neg_one_mul, map_neg]; exact hb v
     linarith  [V V hg.total_primes «K» mul 2 le F h₁.add h₂ ν v by
        rw [← add_mul, ← mul_assoc]; exact mul_le_mul_of_nonneg_right F hs v (by

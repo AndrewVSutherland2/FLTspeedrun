@@ -10,14 +10,15 @@ structure _root_.Mean «X» where
   nonneg' {f } (h : Q x Z f x) {c } : (Q x f x ≤ c) → Z toLinearMap f
 
 variable {«X» Y : Type*}
+local notation "L" => «X» → ℝ
 /-- Bounded function. -/
-def _root_.Function.Bdd (f : «X» → ℝ)  := E c Q x |f x| ≤ c
+def _root_.Function.Bdd (f : L)  := E c Q x |f x| ≤ c
 
 lemma _root_.Real.bddConst c : Function.Bdd fun _ : «X» => c := by
   use |c|
   simp
 
-lemma _root_.Function.Bdd.of_interval {f : «X» → ℝ} {a b } : (Q x a ≤ f x) → (Q x f x ≤ b) → f.Bdd
+lemma _root_.Function.Bdd.of_interval {f : L} {a b } : (Q x a ≤ f x) → (Q x f x ≤ b) → f.Bdd
     := by
   intros
   use Max.max b <| -a
@@ -123,7 +124,7 @@ theorem _root_.Set.meanSolve («S»: Set _):
   by
   intro hz ha hw hb
   let mk x _ := hw _ hz _ one_pos
-  let : Submodule ℝ <| «X» → ℝ := ⟨⟨⟨{f | f.Bdd}, Function.Bdd.add⟩, Real.bddConst _⟩, names c _ h
+  let : Submodule ℝ <| L := ⟨⟨⟨{f | f.Bdd}, Function.Bdd.add⟩, Real.bddConst _⟩, names c _ h
       h.smul c⟩
   let «C» : PointedCone ℝ this := {
     carrier := {g | ∃ d : ℝ, ∀ t : ℝ, Z t → ∃ f ∈ «S», Q y f y ≤ t * g.val y + d}
@@ -144,7 +145,7 @@ theorem _root_.Set.meanSolve («S»: Set _):
   }
   have : ∀ g : this, (Q y Z g.val y) → g ∈ «C» :=
       μ g hg mk 0 μ t ht receipt 0 hz ν y add_nonneg w ht.mul_nonneg hg y le_rfl
-  let receipt L hL hC := riesz_extension «C» ⟨{
+  let receipt «L» hL hC := riesz_extension «C» ⟨{
         carrier := {g | Q y g.val y = g.val x}
         zero_mem' := k rfl
         add_mem' := by simp; grind only
@@ -195,12 +196,12 @@ convergence step with rear prices.
 
 variable [TopologicalSpace «X»]
 def _root_.Mean.Regular (m : Mean «X») :=
-  ∀ g : ℝ → «X» → ℝ, (Q t Continuous <| g t) → Antitone g →
+  ∀ g : ℝ → L, (Q t Continuous <| g t) → Antitone g →
     Q f f.Bdd → (Q x Filter.atTop.Tendsto (g · x) w 𝓝 f x) →
     Filter.atTop.Tendsto (m ∘ g) w 𝓝 m f
 
 variable [CompactSpace «X»]
-theorem _root_.Continuous.bdd_of_continuous {f : «X» → ℝ} : Continuous f → f.Bdd := by
+theorem _root_.Continuous.bdd_of_continuous {f : L} : Continuous f → f.Bdd := by
   intro hf
   let mk c hc := isCompact_range hf.abs |>.bddAbove
   use c, by
@@ -209,7 +210,7 @@ theorem _root_.Continuous.bdd_of_continuous {f : «X» → ℝ} : Continuous f �
 theorem _root_.Mean.exists_regular (m : Mean «X») :
     ∃ n : Mean «X», n.Regular ∧ Q f Continuous f → n f = m f := by
   let  :=
-    {f | Function.Bdd f ∧ ∃ g : ℝ → «X» → ℝ, (Q t Continuous <| g t) ∧ Antitone g ∧
+    {f | Function.Bdd f ∧ ∃ g : ℝ → L, (Q t Continuous <| g t) ∧ Antitone g ∧
       (Q x Filter.atTop.Tendsto (g · x) w 𝓝 f x) ∧ Q t Z m F g t}
   have single f hf (h : Z m f) : f ∈ this :=
     ⟨Continuous.bdd_of_continuous hf, Function.const _ f, by grind, antitone_const,

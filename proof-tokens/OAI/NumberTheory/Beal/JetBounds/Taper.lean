@@ -262,7 +262,8 @@ variable {a D H N}
   («S» : «T».Taper a D H N)
   (τ) {t «u»}
 abbrev _root_.Real.taperFits (H t «u» : ℝ) := Z «u» ∧ «u» ≤ t ∧ t ≤ H
-def _root_.Ultrafilter.Series.Frame.Taper.layer j t := T.jet a.mid fee 0 F v.jetsEmb τ j G S.C.rect
+local notation "L" => fee 0 F v.jetsEmb τ
+def _root_.Ultrafilter.Series.Frame.Taper.layer j t := T.jet a.mid L j G S.C.rect
     D t
 
 /-- Request height t in the first jet, u in both. -/
@@ -278,11 +279,11 @@ theorem _root_.Ultrafilter.Series.Frame.Taper.unit c  (hc : v.abv (τ⁻¹ c) = 
     T.C.star F P.of c W S.mixed τ t «u» = S.mixed τ t «u» := by
   have : ‖P.ev fee 0 Res FinPlace.jetsEmb F P.of c‖ = 1
   simpa  [P.ev_of] using FinPlace.emb_norm .. R hc
-  have aux j hj  g : T.C.star F P.of c (T.jet a.mid fee 0 F v.jetsEmb τ j g) = T.jet ..
+  have aux j hj  g : T.C.star F P.of c (T.jet a.mid L j g) = T.jet ..
   apply LE.le.eq_of_cap_le <|  P P T.stable_jet _
   apply le_trans _ <| T.le_cap_star_jet _ eK Nat.zero_le hj p norm_ne_zero_iff.mp
       by positivity g
-  simp [T.cap_jet (s := fee 0 F v.jetsEmb τ) _ eK Nat.zero_le hj, Nat.Primes.Prism.w, this]
+  simp [T.cap_jet (s := L) _ eK Nat.zero_le hj, Nat.Primes.Prism.w, this]
   simp [Ultrafilter.Series.Frame.Taper.mixed, Ultrafilter.Series.Frame.Taper.layer,
       Ultrafilter.Coeff.star_sup, aux]
 
@@ -294,12 +295,13 @@ def _root_.Ultrafilter.Series.Frame.Taper.probe t «u» := S.mixed τ t «u» |>
 
 /-! ## Gate supply -/
 
+local notation "names" => C 1 a.η/2
 theorem _root_.Ultrafilter.Series.Frame.Taper.supply [Profiles] {l r } c
     (hx : L.RealizesProfile «W» a.left.cutFull G V a.leaf D up 0 l <| τ⁻¹ • x)
     (hy : L.RealizesProfile «W» a.right.cutFull G V a.leaf D up 0 r <| τ⁻¹ • y)
     (fit : H.taperFits t «u») (hl : Z l) (hr : Z r)
-    (gate : t ≤ C 1 a.η/2 * B l r ∧ «u» ≤ C 1 a.η/2 * Min.min l r ∨
-      T v.resPrime.val F 𝓞 «K» ∣ c ∧ «u» ≤ C 1 a.η/2 * B l r) :
+    (gate : t ≤ names * B l r ∧ «u» ≤ names * Min.min l r ∨
+      T v.resPrime.val F 𝓞 «K» ∣ c ∧ «u» ≤ names * B l r) :
     W.SuppliesAtCut a.cut W S.probe τ t «u» μ i «w» N.modO G (c • M x y) i «w» := by
   have ht := V V hx.untwist.1.mono a.left_le mul F hy.untwist.1.mono a.right_le map μ _ z c*z
   have := hx.untwist.2.mul hy.untwist.2 |>.map μ _ z c*z

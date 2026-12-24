@@ -230,9 +230,10 @@ abbrev _root_.Gauss.Vars := ℝ × ℕ
 def _root_.Gauss.radius : FnR Gauss.Vars := ν j -j.1
 variable [Algebra G MvPolynomial Gauss.Vars A «B»]
 
+local notation "L" => MvPolynomial Gauss.Vars A
 def _root_.Gauss.arena : Gauss.Arena A «B» :=
-  ⟨Algebra.algebraMap G MvPolynomial Gauss.Vars A «B» |>.comp MvPolynomial.C,
-   μ s n Algebra.algebraMap G MvPolynomial Gauss.Vars A «B» F MvPolynomial.X fee s n⟩
+  ⟨Algebra.algebraMap L «B» |>.comp MvPolynomial.C,
+   μ s n Algebra.algebraMap L «B» F MvPolynomial.X fee s n⟩
 variable [Finite «ν»]
 def _root_.Function.gaussLabel : FnR «ν» → «ν» → Gauss.Vars := μ «w» j («w» j, Gauss.Arena.num
     «ν» j)
@@ -243,7 +244,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   let a : Gauss.Arena A «B» := Gauss.arena
   intro f
   let x (i : Gauss.Vars → Aˣ) j : A := i j
-  have lower {«P» : MvPolynomial Gauss.Vars A} : «P» ≠ 0 → J E b ∀ {v } (_h : Q c v c ≤ f c)
+  have lower {«P» : L} : «P» ≠ 0 → J E b ∀ {v } (_h : Q c v c ≤ f c)
       {«u»
       : Ultrafilter <| Gauss.Vars → Aˣ} , AbsoluteValue.Orthogonal v «u» x Gauss.radius → tail i
       «u» b < v G MvPolynomial.eval F x i «P»
@@ -260,7 +261,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
     with i hi
   change _ < v F P MvPolynomial.eval₂Hom «P»
   rwa [LE.le.gaussExpand   k id]
-  choose «p» q hq eq using IsFractionRing.div_surjective G MvPolynomial Gauss.Vars A («K» := «B»)
+  choose «p» q hq eq using IsFractionRing.div_surjective L («K» := «B»)
   choose c hc0 hc using ν y lower V hq y ne_zero
   let r d := Real.exp G Finsupp.gaussWt d Gauss.radius + 1
   let g y := (∑ d : («p» y).support, r d.val * f F V «p» y coeff d.val)/c y
@@ -358,7 +359,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   choose rep hr using ν b Quotient.exists_rep _
   have inj : Q b _ = «k» b := hr
   let φ i b := rep b i
-  have ev (r : MvPolynomial Gauss.Vars A) : tail i «u» φ i W Algebra.algebraMap _ «B» r =
+  have ev (r : L) : tail i «u» φ i W Algebra.algebraMap _ «B» r =
       MvPolynomial.eval F x i r :=
     Filter.Germ.coe_eq.mp <| inj _ |>.trans Res IsFractionRing.lift_algebraMap
   have m : Filter.Model «u» φ := by
@@ -381,8 +382,8 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   let mk z receipt «Q» hz hQ := m.gaussPrice_limit (by tauto) k «P»
   have emb y  :=
     V ev F MvPolynomial.C y mono μ i hi hi.trans Res MvPolynomial.eval_C
-  have eq {«X» } [Finite «X»] L («T» : «X» → A) :
-      Q.real L _ = P.real L «T»
+  have eq {«X» } [Finite «X»] «L» («T» : «X» → A) :
+      Q.real «L» _ = P.real «L» «T»
   apply tendsto_nhds_unique_of_eventuallyEq (hQ.real m ..) tendsto_const_nhds
   filter_upwards [Filter.eventually_all.mpr ν t emb <| «T» t] with i hi
   rw [show φ i ∘ a.emb ∘ «T» = «T» from _root_.funext hi]
@@ -402,12 +403,12 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   exact MvPolynomial.rename_injective _ (J P h Gauss.Arena.num «ν» |>.injective <| congrArg
       Prod.snd
       h) W IsFractionRing.injective _ «B» h
-  intro «ν» «X» _ _ «w» L s hs hL «T» D hD d hd
+  intro «ν» «X» _ _ «w» «L» s hs hL «T» D hD d hd
   have h := hu «w».gaussLabel J P h V Gauss.Arena.num «ν» injective <| congrArg Prod.snd h
   rw [eq]
   let x i := x i ∘ «w».gaussLabel
-  let b := Q.real L (a.eval «w» ∘ «T»)
-  have hb : Filter.Tendsto (ν i P.real L <| MvPolynomial.eval F x i ∘ «T») «u» F 𝓝 b := by
+  let b := Q.real «L» (a.eval «w» ∘ «T»)
+  have hb : Filter.Tendsto (ν i P.real «L» <| MvPolynomial.eval F x i ∘ «T») «u» F 𝓝 b := by
     apply hQ.real m .. |>.congr'
     filter_upwards [Filter.eventually_all.mpr ν t ev G MvPolynomial.rename «w».gaussLabel F «T» t]
         with i hi
@@ -424,7 +425,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   let mk «C» hC := Set.finite_range r |>.bddAbove
   apply le_of_forall_pos_le_add
   intro ε hε
-  let «S» := row '' {i | (Q «k» v G row i «k» ≤ u «C») ∧ P.real L F arb i ≤ b + ε/2}
+  let «S» := row '' {i | (Q «k» v G row i «k» ≤ u «C») ∧ P.real «L» F arb i ≤ b + ε/2}
   have hsrow : tail i «u» row i ∈ «S»
   apply Filter.Eventually.mono _ (ν i Set.mem_image_of_mem row)
   refine Filter.Eventually.and (Filter.eventually_all.mpr ν «k»
@@ -480,7 +481,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   rw [auxLemma hdet, map_mul] at this
   exact V ht0.div_lt_iff₀'.mp hm not_ge <| hpos.le.mul_le_mul_of_nonneg_right F v.nonneg _ R this
   choose i hi hr using hM
-  have : P.real L .. ≤
+  have : P.real «L» .. ≤
       ε/2 - d.gaussWt J M «w» + B b J C ε 2 + s.flatWidth * Real.log ..
   rw [← WithBot.coe_le_coe, ← P.val_eq_real _ hd, (by
   funext z

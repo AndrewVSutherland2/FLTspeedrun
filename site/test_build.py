@@ -1313,7 +1313,8 @@ class Corrections(Case):
         main = [main_record(0, 1000, "2026-12-14"), main_record(1, 900, "2026-12-15"),
                 main_record(2, 800, "2026-12-16")]
         main[0]["submitter"] = "team-bot 2"                      # another name: left alone
-        main[1]["summary"] = main[2]["summary"] = "Uses team-bot's lemma."
+        main[1]["summary"] = "Uses team-bot's lemma."            # the phrase is corrected first
+        main[2]["summary"] = "Team-bot, team-bot's #3, team-bots, @team-bot, x.org/team-bot/a, team-bot."
         main[2]["submitter"] = "team-bot"
         with tempfile.TemporaryDirectory() as tmp:
             records, out = Path(tmp) / "records", Path(tmp) / "out"
@@ -1323,7 +1324,8 @@ class Corrections(Case):
         self.assertEqual(diag.warnings, [])
         self.assertEqual([r["submitter"] for r in shown], ["team-bot 2", "A. Tester", "Ada <L>"])
         self.assertEqual([r["summary"] for r in shown],
-                         ["Record 0.", "Uses Ada's lemma.", "Uses team-bot's lemma."])
+                         ["Record 0.", "Uses Ada's lemma.",
+                          "Team-bot, Ada <L>'s #3, team-bots, @team-bot, x.org/team-bot/a, Ada <L>."])
         self.assertIn("&lt;L&gt;", page)                       # escaped like any other name
         self.assertNotIn("<L>", page)
 
@@ -1731,7 +1733,7 @@ class PendingEntries(Case):
         self.assertIn("New entry", texts_in(page, "tile")[0])
 
     def test_a_corrected_name_is_shown(self):
-        # [corrections.submitters] of the real content.toml, as on a record; its summaries go by release tag
+        # [corrections.submitters] of the real content.toml, as on a record; its phrases go by release tag
         page = self.build(pending("main", submitter="AVSagents", summary="After AVSagents's record."),
                           pending("tokens", score=1000000, submitter="AVSagents 2"), strict=True)
         tiles = texts_in(page, "tile")
@@ -1739,7 +1741,8 @@ class PendingEntries(Case):
         self.assertNotIn("AVSagents", tiles[0])
         row = self.row(page, "main-5")
         self.assertEqual(texts_in(row, "c-who"), ["Andrew Sutherland"])
-        self.assertIn("After AVSagents", row)
+        self.assertIn("After Andrew Sutherland", row)
+        self.assertNotIn("AVSagents", row)
         self.assertIn("AVSagents 2", tiles[2])                            # another name is left alone
         # a submitter that is not known stays unknown
         self.assertNotIn("Andrew Sutherland", self.build(pending("main", submitter=None)).split('id="glance"')[1]

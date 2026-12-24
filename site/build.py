@@ -718,14 +718,19 @@ def load_pending(root: Path, site: dict, diag: Diagnostics) -> dict:
 
 def corrected(r: Record | Pending, content: dict) -> Record | Pending:
     """The record with the corrections of content.toml: a submitter is shown under another name,
-    or a phrase of the summary is replaced. The release of a record cannot be edited, so what it
-    says stays as it was. A correction that finds nothing to correct does nothing.
-    A submission without a record has no release tag, so only the name applies to it."""
+    also where a summary mentions that submitter, or a phrase of the summary is replaced. The
+    release of a record cannot be edited, so what it says stays as it was. A correction that finds
+    nothing to correct does nothing. A submission without a record has no release tag, so only the
+    names apply to it."""
     fix = content.get("corrections", {})
-    submitter = fix.get("submitters", {}).get(r.submitter, r.submitter)
+    names = fix.get("submitters", {})
+    submitter = names.get(r.submitter, r.submitter)
     summary = r.summary
     if isinstance(r, Record) and r.tag in fix.get("summaries", {}):
         summary = clean_text(summary.replace(*fix["summaries"][r.tag]), TEXT_LIMITS["summary"])
+    for old, new in names.items():
+        # a whole word, and not a part of a link, a handle or a longer name
+        summary = summary and re.sub(r"(?<![\w@/.-])%s(?![\w/-])" % re.escape(old), lambda _: new, summary)
     return dataclasses.replace(r, submitter=submitter, summary=summary)
 
 

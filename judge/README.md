@@ -361,7 +361,9 @@ own Lake files, and runs `lake build +FLT` and then lean4export inside the sandb
 - an empty environment;
 - a time limit for build and export together: 90 minutes (`limits.build_export_seconds`), or
   the board's own with `--board NAME` (`build_export_seconds` of the board: 30 minutes for
-  `tokens`); 14,000 MB of anonymous memory summed over the process tree (sampled once a
+  `tokens`). With `--record`, which only the record run uses to rebuild a merged submission, it is
+  `record_build_export_seconds` in the same places: 150 minutes, or 50 for `tokens`;
+- 14,000 MB of anonymous memory summed over the process tree (sampled once a
   second), 4 GiB per written file.
 
 The export is made for the theorem and the list of built-in constants that Comparator

@@ -129,7 +129,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.builds != '' && needs.plan.outputs.builds != '[]'
     runs-on: ubuntu-24.04
-    timeout-minutes: 130
+    # A record run (no pull request) has more time for the build, see the step "Build and export".
+    timeout-minutes: ${{ inputs.pull-request == 0 && 190 || 130 }}
     permissions:
       contents: read
     strategy:
@@ -173,10 +174,14 @@ jobs:
           .github/scripts/retry.sh 3 judge/setup_base.sh "$RUNNER_TEMP/base"
           .github/scripts/retry.sh 3 judge/build_lean4export.sh
 
+      # The limit is that of RULES.md, section 6.  A record run builds a submission that was already
+      # accepted, perhaps on a slower machine, and has the longer limit of judge/config.json.
       - name: Build and export in the sandbox
+        env:
+          RECORD: ${{ inputs.pull-request == 0 && '1' || '' }}
         run: >-
           judge/build_export.sh --proof "$RUNNER_TEMP/submission/$PROOF_DIR" --base "$RUNNER_TEMP/base"
-          --out "$RUNNER_TEMP/out" ${BOARD:+--board "$BOARD"}
+          --out "$RUNNER_TEMP/out" ${BOARD:+--board "$BOARD"} ${RECORD:+--record}
 
       # The log is the submission's own output.  It is shown between stop-commands markers
       # so that nothing in it is read as a workflow command, and kept as an artifact.

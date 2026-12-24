@@ -417,6 +417,11 @@ memory), and each must finish within its limit:
 | Lean kernel (Lean `v4.36.0`), statement and axiom check by `lake comparator` | 90 minutes | 90 minutes |
 | con-ron (as bundled with Lean `v4.36.0`) | 90 minutes | 90 minutes |
 
+The limits for the build hold for the build of your pull request. After the merge the proof is
+built once more, to publish the record. That build may take 150 minutes, or 50 minutes on Source
+tokens, because hosted runners differ in speed and an accepted proof should not fail on a slower
+one. A submission does not get more time from this.
+
 On Source tokens the limits also take the place of a ban on strong tactics. Tactics that record
 8 uses, such as `grind`, are not banned by name. Their effort is limited instead: the
 build and export must finish within 30 minutes, and the options that bound the effort of a single

@@ -3120,6 +3120,17 @@ class Workflows(unittest.TestCase):
         # each build has the time limit of its board
         self.assertEqual(flows["build.yml"].count("BOARD: " + EXPRESSION + " matrix.board }}"), 1)
         self.assertIn('${BOARD:+--board "$BOARD"}', flows["build.yml"])
+        # only a build that is not for a pull request has the longer limit, in the script and for the job
+        self.assertIn('${RECORD:+--record}', flows["build.yml"])
+        self.assertEqual(flows["build.yml"].count("--record"), 1)
+        self.assertEqual(flows["build.yml"].count("RECORD: " + EXPRESSION + " inputs.pull-request == 0 && '1' || '' }}"), 1)
+        minutes = re.search(r"timeout-minutes: \$\{\{ inputs\.pull-request == 0 && (\d+) \|\| (\d+) \}\}",
+                            job(flows["build.yml"], "build"))
+        with open(os.path.join(JUDGE, "config.json"), encoding="utf-8") as f:
+            limits = json.load(f)["limits"]
+        for m, key in zip(minutes.groups(), ("record_build_export_seconds", "build_export_seconds")):
+            self.assertGreaterEqual(int(m) * 60, limits[key] + 1800)       # the other steps of the job need time too
+        self.assertRegex(flows["submission.yml"], r"pull-request: \$\{\{ github\.event\.pull_request\.number \}\}")
         # the first job of a pull request's build refuses a token directory before anything is built
         plan = job(flows["build.yml"], "plan")
         self.assertIn("fltci.py token-check", plan)

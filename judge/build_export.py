@@ -2,7 +2,7 @@
 """
 build_export.py -- build a proof tree from source and export the theorem, in a sandbox.
 
-  build_export.sh --proof DIR --base DIR --out DIR [--board NAME] [--exporter FILE]
+  build_export.sh --proof DIR --base DIR --out DIR [--board NAME] [--record] [--exporter FILE]
                   [--work DIR] [--keep-work] [--jobs N] [--config FILE]
 
   --proof DIR     directory holding FLT.lean and the other Lean files (a proof directory)
@@ -11,6 +11,9 @@ build_export.py -- build a proof tree from source and export the theorem, in a s
                   export together (the board tokens: 30 minutes).  Without it, or for a
                   board without its own limit, the limit is limits.build_export_seconds
                   (90 minutes).
+  --record        this is the rebuild of a submission that was accepted and merged: the limit
+                  is record_build_export_seconds in the same place (150 minutes; the board
+                  tokens: 50), so that a slower machine does not fail it.
   --base DIR      base directory prepared by setup_base.sh
   --out DIR       receives export.ndjson, build.json, build.log, export.log
   --exporter FILE the pinned lean4export binary
@@ -89,10 +92,12 @@ def stage(proof, ws, cfg):
     return {"files": files, "bytes": nbytes}
 
 
-def build_seconds(cfg, board):
-    """The time limit of build and export together: the board's own, or the general one."""
-    own = cfg["boards"].get(board, {}).get("build_export_seconds") if board else None
-    return own if own else cfg["limits"]["build_export_seconds"]
+def build_seconds(cfg, board, record=False):
+    """The time limit of build and export together: the board's own, or the general one.
+    record: for the rebuild of a merged submission, which has more time."""
+    key = "record_build_export_seconds" if record else "build_export_seconds"
+    own = cfg["boards"].get(board, {}).get(key) if board else None
+    return own if own else cfg["limits"][key]
 
 
 def main():
@@ -101,7 +106,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--exporter"); ap.add_argument("--work"); ap.add_argument("--keep-work", action="store_true")
     ap.add_argument("--jobs", type=int, default=0)
-    ap.add_argument("--board")
+    ap.add_argument("--board"); ap.add_argument("--record", action="store_true")
     ap.add_argument("--config", default=os.environ.get("FLT_JUDGE_CONFIG") or os.path.join(HERE, "config.json"))
     a = ap.parse_args()
     with open(a.config, "rb") as f:
@@ -169,8 +174,8 @@ def main():
         return finish(1, "stage", str(e))
 
     # ---- 2. build, in the sandbox
-    limits = cfg["limits"]; budget = build_seconds(cfg, a.board)
-    result["board"] = a.board
+    limits = cfg["limits"]; budget = build_seconds(cfg, a.board, a.record)
+    result["board"] = a.board; result["seconds_allowed"] = budget
     env = [("PATH", "/judge/toolchain/bin:/usr/bin"), ("HOME", "/tmp"), ("LANG", "C.UTF-8")]
     if a.jobs:
         env.append(("LEAN_NUM_THREADS", str(a.jobs)))

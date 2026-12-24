@@ -27,7 +27,8 @@
       "unit": "tokens",
       "description": "tokens of the Lean files of the proof directory, counted by judge/flttokens.py from the source; the export must pass the same checks as on the other boards",
       "source_rules": "flttokens",
-      "build_export_seconds": 1800
+      "build_export_seconds": 1800,
+      "record_build_export_seconds": 3000
     }
   },
   "entry_module": "FLT",
@@ -208,6 +209,7 @@
   },
   "limits": {
     "build_export_seconds": 5400,
+    "record_build_export_seconds": 9000,
     "score_seconds": 1200,
     "kernel_seconds": 5400,
     "memory_mb": 14000,

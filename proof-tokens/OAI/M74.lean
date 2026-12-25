@@ -73,7 +73,7 @@ theorem _root_.Function.Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1)
   let avg := μ r (f : FnR _) C this r * f «p» + C t r * f q + r * (f localVal + f localVal')
   suffices h : Q n f z ≤ avg .. by
     simpa [avg] using ge_of_tendsto F (by fun_prop : Continuous ν r avg (this * t *
-        r) f).continuousAt.tendsto.comp (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num)
+        r) f).continuousAt.tendsto.comp (tendsto_pow_atTop_nhds_zero_of_lt_one By.norm_num
         (by norm_num : T J C 1 2 ℝ < 1)) <| Filter.Eventually.of_forall h
   have ht' := sub_nonneg.mpr ht.2
   have ht₀ := ht.1
@@ -93,8 +93,8 @@ theorem _root_.Function.Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1)
     linarith [hp z t ht F hz i]
     linarith [(hp z _ ⟨ht', ht.1.sub_le_self _⟩ <| by simp_all [Real.jointBetween])]
   · rename_i n hn
-    have : «u» n ≤ this * t := mul_le_of_le_one_right (by positivity) <| pow_le_one₀ (by
-        norm_num) <| by norm_num
+    have : «u» n ≤ this * t := mul_le_of_le_one_right By.positivity <| pow_le_one₀ (by
+        norm_num) <| By.norm_num
     obtain ⟨g,hg,h,hp⟩ := splitter hf i F «p» i F q i z
       J C (f «p» - f localVal' + f localVal - f q) 2 hε
     suffices hh : g «p» ≤ f «p» ∧ g q ≤ f q ∧ g localVal + g localVal' ≤
@@ -106,7 +106,7 @@ theorem _root_.Function.Splits.joint (s : Finset «M») (ht : t ∈ Set.Icc 0 1)
           linarith [sq_nonneg t] : Z t - «u» n),
         hc.mul_le_mul_of_nonneg_left (by positivity : Z «u» n)]
     have start {a b c} (h : Real.Pull d i a b c f g) z (hz : z i =
-        a) := h z 0 (by simp) <| by simp [Real.jointBetween,hz,dself]
+        a) := h z 0 By.simp <| by simp [Real.jointBetween,hz,dself]
     rcases hp with hp|hp <;> have := start hp <;> have h₁ z := hp.stop (z :=
         z) dself <;> grind [Function.update_idem,Function.update_eq_self]
 end
@@ -193,8 +193,8 @@ theorem _root_.Function.Price.splits : Function.Splits (μ a b «W» {a,b})
   cases nonempty_fintype A
   have hb' : b ∈ s
   grind
-  have hk := mul_pos F hn.lt_of_le_of_lt (by positivity) hk
-  rw [div_lt_iff₀ <| by positivity, ← mul_assoc] at hn
+  have hk := mul_pos F hn.lt_of_le_of_lt By.positivity hk
+  rw [div_lt_iff₀ By.positivity, ← mul_assoc] at hn
   let «T» := n.tpow «T» ∘ e.symm
   let «k» := n*«k»
   let r := n*r
@@ -235,20 +235,20 @@ theorem _root_.Function.Price.splits : Function.Splits (μ a b «W» {a,b})
   let e := Fintype.equivFin A
   have hq : OVal «Q» := Fintype.card_pos
   let receipt j hj hm := Finset.exists_max_image F Finset.range u «Q»
-    (ν j «W» {a,b} * Real.log F Q.choose j - («k»*c) * j) <| by simp
+    (ν j «W» {a,b} * Real.log F Q.choose j - («k»*c) * j) <| By.simp
   simp at hj
   have : j ≠ «Q»
   rintro rfl
-  have := hm C «Q» 1 <| by simp
+  have := hm C «Q» 1 <| By.simp
   simp [Nat.choose_symm hq, Nat.cast_sub hq] at this
   grind
   cases j
   · exfalso
     apply hc.not_ge
-    simpa using hm 1 <| by simp_all
+    simpa using hm 1 By.simp_all
   rename_i d
-  have := hm B d 2 <| by grind
-  have := hm d <| by grind
+  have := hm B d 2 <| By.grind
+  have := hm d By.grind
   push_cast at this this
   have hb : d + 2 ≤ «Q»
   omega
@@ -257,7 +257,7 @@ theorem _root_.Function.Price.splits : Function.Splits (μ a b «W» {a,b})
   let «V» := fun (fee i y,s,t) =>
     S j «T» fee j y * (Fin.create (b:=d) «K» F e i * Fin.jointContract (b:=d) «K» F e j) s t
   let «R» := «Q».Level u d
-  have : Nonempty «R» := LE.le.nonempty_Level <| by omega
+  have : Nonempty «R» := LE.le.nonempty_Level By.omega
   have he : U + «V».flipWire = «T».tensorTmul G wire «R» «K» := by
     funext receipt G .«mk» i y s t
     simp [Function.flipWire, U, «V», ← Finset.sum_add_distrib, ← mul_add]
@@ -290,7 +290,7 @@ theorem _root_.Function.Price.splits : Function.Splits (μ a b «W» {a,b})
   split_ifs <;> simp [Finset.wedgeSign]
   have hU : AbsoluteValue.HasCut v «T» U («W» {a,b}) («k»*c) := by
     use «Q».Level <| d+2, inferInstance, hb.nonempty_Level, Fin.jointContract «K» ∘
-        e, Fin.jointContract «K» ∘ e, (by tauto), (by tauto)
+        e, Fin.jointContract «K» ∘ e, By.tauto, By.tauto
     constructor
     simp [Function.Price.Joint.card_level]
     grind
@@ -300,14 +300,14 @@ theorem _root_.Function.Price.splits : Function.Splits (μ a b «W» {a,b})
     exact rfl.sum_congr Local «k» mul_comm ..
   have hV : AbsoluteValue.HasCut v «T» «V» («W» {a,b}) J M («k»*c) := by
     use «Q».Level d,inferInstance, LE.le.nonempty_Level <|
-        by omega, Fin.create «K» ∘ e, Fin.create «K»
+        By.omega, Fin.create «K» ∘ e, Fin.create «K»
         ∘ e,hv,hv
     constructor
     simp [Function.Price.Joint.card_level]
     grind
     intros
     rfl
-  have h₁ := p.val_add_le (by tauto) (Layout.supp_prod .. R hs.union_subset <| Layout.supp_prod .. R
+  have h₁ := p.val_add_le By.tauto (Layout.supp_prod .. R hs.union_subset <| Layout.supp_prod .. R
       Set.union_subset (Layout.supp_atom .. R Set.singleton_subset_iff.mpr ha) <| Layout.supp_atom
       .. R Set.singleton_subset_iff.mpr hb') U «V».flipWire
   rw [he, p.val_tmul, hf, p.val_wire, Function.Price.Joint.val_flipWire] at h₁

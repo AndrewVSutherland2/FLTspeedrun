@@ -23,10 +23,10 @@ variable (I)
 @[simp] theorem _root_.Cone.Sector.lo_mem : I.lo ∈ I := .intro le_rfl I.lt.le
 @[simp] theorem _root_.Cone.Sector.hi_mem : I.hi ∈ I := .intro I.lt.le le_rfl
 instance : SemilatticeSup Cone.Sector where
-  sup I «J»:= receipt G Min.min I.lo J.lo G Max.max I.hi J.hi lt_of_le_of_lt (by simp) p
+  sup I «J»:= receipt G Min.min I.lo J.lo G Max.max I.hi J.hi lt_of_le_of_lt By.simp p
       I.lt.lt_of_lt_of_le by simp
-  le_sup_left _ _ := Cone.Sector.le_iff.mpr <| by simp
-  le_sup_right _ _ := Cone.Sector.le_iff.mpr <| by simp
+  le_sup_left _ _ := Cone.Sector.le_iff.mpr By.simp
+  le_sup_right _ _ := Cone.Sector.le_iff.mpr By.simp
   sup_le := by simp_all [Cone.Sector.le_iff]
 end
 @[simp] theorem _root_.Cone.Sector.lo_sup : (I ⊔ «J»).lo = Min.min I.lo J.lo := rfl
@@ -111,13 +111,13 @@ lemma _root_.Cone.wt_top (g : Plane) : (ENNReal.ofReal <| √ M 2 Real.pi * g 1)
   field_simp
   simp
   rename_i hg
-  rw [ENNReal.ofReal_of_nonpos <| mul_nonpos_of_nonneg_of_nonpos (by positivity) <| not_lt.mp hg]
+  rw [ENNReal.ofReal_of_nonpos <| mul_nonpos_of_nonneg_of_nonpos By.positivity <| not_lt.mp hg]
   simp
 lemma _root_.Finset.half_integrable : Flat.Cap.μ.Integrable F Finset.half «S» :=
-  «S».capIntegrable.indicator <| measurableSet_lt measurable_const <| by fun_prop
+  «S».capIntegrable.indicator <| measurableSet_lt measurable_const By.fun_prop
 theorem _root_.Finset.integrable_topTemp : Cone.slopeVol.Integrable F Real.topTemp «S» := by
-  rw [Cone.slopeVol, MeasureTheory.integrable_map_measure (by fun_prop) <| by fun_prop,
-    MeasureTheory.integrable_withDensity_iff_integrable_smul' (by fun_prop)
+  rw [Cone.slopeVol, MeasureTheory.integrable_map_measure By.fun_prop By.fun_prop,
+    MeasureTheory.integrable_withDensity_iff_integrable_smul' By.fun_prop
       <| .of_forall k ENNReal.ofReal_lt_top]
   simp_rw [Function.comp_apply, smul_eq_mul, Cone.wt_top]
   exact «S».half_integrable.const_mul _
@@ -125,8 +125,8 @@ theorem _root_.Cone.width_eq_integral_add : «S».flatWidth = ∫ s, s.topTemp �
     s.topTemp F S.image (-·) ∂Cone.slopeVol := by
   have auxLemma «S» :
     ∫ s, s.topTemp «S» ∂Cone.slopeVol = √ M 2 Real.pi * ∫ g, «S».half g ∂Flat.Cap.μ
-  rw [Cone.slopeVol, MeasureTheory.integral_map (by fun_prop) <| by fun_prop,
-    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+  rw [Cone.slopeVol, MeasureTheory.integral_map By.fun_prop By.fun_prop,
+    integral_withDensity_eq_integral_toReal_smul By.fun_prop
       <| .of_forall k ENNReal.ofReal_lt_top]
   simp_rw [smul_eq_mul, Cone.wt_top, MeasureTheory.integral_const_mul]
   rw [Flat.Cap.width_eq, auxLemma, auxLemma, ← mul_add]
@@ -175,12 +175,12 @@ theorem _root_.LE.le.slopeVol_Icc {l h} : l ≤ h → Cone.slopeVol.real G Set.I
     have : Cone.slopeVol.Integrable (f · - C x «u»)
     fun_prop
     rw [(by
-      rw [MeasureTheory.integral_sub (by fun_prop) <| MeasureTheory.integrable_const _,
+      rw [MeasureTheory.integral_sub By.fun_prop <| MeasureTheory.integrable_const _,
           m.integral_indicator]
       simp
       ring : «k»*C x «u» = ∫ s, f s - C x «u» ∂Cone.slopeVol), ← auxLemma, ← auxLemma, ←
         MeasureTheory.integral_add V auxLemma' «u» abs this]
-    apply MeasureTheory.integral_mono (by fun_prop) V auxLemma' x abs
+    apply MeasureTheory.integral_mono By.fun_prop V auxLemma' x abs
     intro s
     change |«u»-s| + C F f s C x «u» ≤ |x-s|
     grind [Set.indicator]
@@ -225,8 +225,8 @@ end
 lemma _root_.Cone.Sector.dot_add : I.dot B a b = I.dot a + I.dot b := by
   simp [Cone.Sector.dot]
   exact MeasureTheory.integral_add G ContinuousOn.integrableOn_compact
-      CompactIccSpace.isCompact_Icc (by fun_prop) <| ContinuousOn.integrableOn_compact
-      CompactIccSpace.isCompact_Icc <| by fun_prop
+      CompactIccSpace.isCompact_Icc By.fun_prop <| ContinuousOn.integrableOn_compact
+      CompactIccSpace.isCompact_Icc <| By.fun_prop
 @[simp] lemma _root_.Cone.Sector.dot_zero : I.dot 0 = 0 := by simp [Cone.Sector.dot]
 lemma _root_.Cone.Sector.dot_smul : I.dot (c • a) = c * I.dot a := by
   simp [Cone.Sector.dot, Cone.Sector.width, MeasureTheory.integral_const_mul]
@@ -235,8 +235,8 @@ lemma _root_.Cone.Sector.dot_smul : I.dot (c • a) = c * I.dot a := by
 lemma _root_.Cone.Sector.w_pair_sub : I.w {a,b} - I.dot b = I.w {a-b, 0} := by
   simp [Cone.Sector.w,Cone.Sector.width]
   erw [← MeasureTheory.integral_sub G ContinuousOn.integrableOn_compact
-      CompactIccSpace.isCompact_Icc (by fun_prop) <| ContinuousOn.integrableOn_compact
-      CompactIccSpace.isCompact_Icc <| by fun_prop]
+      CompactIccSpace.isCompact_Icc By.fun_prop <| ContinuousOn.integrableOn_compact
+      CompactIccSpace.isCompact_Icc <| By.fun_prop]
   simp [← max_sub_sub_right]
   rfl
 end
@@ -303,7 +303,7 @@ theorem _root_.Function.sim_pull e: u.lay.Local t.lay e → (R x j u.coeff x j =
   refine Cone.Fam.sim_iff.mpr receipt _ G Layout.Local.layoutPure_eq F t.lay.local_fst u.lay w
       hl.comp t.lay.local_snd u.lay J
   simp [hc, apply_ite]
-@[refl] theorem _root_.Cone.Fam.sim_refl (t : L) : t.Sim «R» t := id.sim_pull (by tauto) cap rfl
+@[refl] theorem _root_.Cone.Fam.sim_refl (t : L) : t.Sim «R» t := id.sim_pull By.tauto cap rfl
 section
 variable (h : t.Sim «R» «u»)
 include h
@@ -332,7 +332,7 @@ theorem _root_.Cone.Fam.Sim.tmul {«w»} : t.Sim «R» «u» → v.Sim «R» «w
   grind
 def _root_.Cone.Fam.Init «R» (t : L) := t.Sim «R» Res Cone.Fam.unit
 theorem _root_.Cone.Fam.init_coord i (h : Q x t.coeff x i = 1) : t.Init «R» :=
-  Function.sim_pull _ (by tauto) Local x h x |>.symm
+  Function.sim_pull _ By.tauto Local x h x |>.symm
 section
 variable (h : t.Init «R»)
 include h
@@ -415,7 +415,7 @@ theorem _root_.Cone.PriceModel.Leg.Gen.comap (h : M.Gen f) (g : Y → «X») : M
 def _root_.Cone.PriceModel.tapSpace («L» : Cone.PriceModel) (v : «X» → Y) :
     Submodule L.int <| «X» → L.K where
   carrier := {f | (Q x f x ∈ L.int) ∧ R x x' v x = v x' → f x = f x'}
-  zero_mem' := by simp
+  zero_mem' := By.simp
   add_mem' hf hg := mk (ν x L.int.add_mem F hf.1 x <| hg.1 x)
     names x x' h congrArg₂ (· + ·) W hf.2 x x' h <| hg.2 x x' h
   smul_mem' a _ hf := mk (L.int.mul_mem a.2 <| hf.1 ·) names x x' h congrArg (a • ·) <| hf.2 x x' h
@@ -487,7 +487,7 @@ def _root_.Cone.PriceModel.Body.Gen.reindex (e : t.idx ≃ u.idx) hl hc := h.cha
     hc).1 (e.sim_equiv hl hc).2
 end
 def _root_.Cone.PriceModel.ofFam «L» (t : Cone.Fam L.K «X») :
-    t.Init L.int → Cone.PriceModel.Body «L» «X» := ν h .«mk» _ (by tauto) h
+    t.Init L.int → Cone.PriceModel.Body «L» «X» := ν h .«mk» _ By.tauto h
 instance : Zero L := ⟨L.ofFam _ eK Cone.Fam.sim_refl⟩
 theorem _root_.Cone.PriceModel.Body.zero_gen : (0 : L) |>.Gen Res Cone.Fam.unit := rfl
 @[simp] theorem _root_.Cone.PriceModel.Body.nonneg (b : L) : Z b :=
@@ -568,7 +568,7 @@ variable {I} (s) (b : I → L.Body «X»)
 @[simp] theorem _root_.Cone.PriceModel.Body.sum_map f : (∑ i ∈ s, b i).map f = ∑ i ∈ s, V b i map
     f := map_sum (⟨mk (·.map f) by
     apply Cone.PriceModel.Body.zero_gen.map f |>.eq_iff Cone.PriceModel.Body.zero_gen |>.mpr
-    exact Equiv.sim_equiv eK Equiv.refl (by tauto)
+    exact Equiv.sim_equiv eK Equiv.refl By.tauto
         cap rfl, cap Cone.PriceModel.Body.add_map ..⟩ : Cone.PriceModel.Body .. →+
           Cone.PriceModel.Body ..) ..
 end
@@ -638,7 +638,7 @@ theorem _root_.Cone.PriceModel.view_gen_basis [Finite I] D (e : «X» → I) :
     ExtendedRiemannHypothesis.View Plane «X») = 0 := by
   apply V (L.view_gen_basis _ Res Layout.subsingle J k () rfl).eq_iff
       Cone.PriceModel.Body.zero_gen mpr
-  refine Equiv.sim_equiv eK Equiv.refl (by tauto) J
+  refine Equiv.sim_equiv eK Equiv.refl By.tauto J
   simp
 theorem _root_.Cone.PriceModel.Body.view_sup : L.bodyView («V» ⊔ «W») = L.bodyView «V» + L «W» := by
   let D := V.layout.prod W.layout
@@ -646,7 +646,7 @@ theorem _root_.Cone.PriceModel.Body.view_sup : L.bodyView («V» ⊔ «W») = L.
   apply V (L.view_gen_basis _ D this <| by ext; simp [D, this]).eq_iff F
       (Cone.PriceModel.Body.view_gen ..).add Res
       Cone.PriceModel.Body.view_gen mpr
-  refine Equiv.sim_equiv eK Equiv.refl (by tauto) J
+  refine Equiv.sim_equiv eK Equiv.refl By.tauto J
   grind
 @[simp] theorem _root_.Cone.PriceModel.Body.view_add_self : L.bodyView «V» + L.bodyView «V» = L
     «V» := by rw [← Cone.PriceModel.Body.view_sup,sup_idem]
@@ -674,7 +674,7 @@ local notation "names" => L.bodyTap a f
 @[simp] theorem _root_.Cone.PriceModel.Body.tap_add_self : names + names = Cone.PriceModel.bodyTap
     «L» a f := Cone.PriceModel.Body.view_add_self ..
 theorem _root_.Cone.PriceModel.Body.tap_mono {f : «X» → Y} {g : «X» → «Z»} (h : R x x' g x = g x'
-    → f x = f x') : L.bodyTap a f ≤ Cone.PriceModel.bodyTap «L» a g := L.bodyView_mono k by tauto
+    → f x = f x') : L.bodyTap a f ≤ Cone.PriceModel.bodyTap «L» a g := L.bodyView_mono k By.tauto
 theorem _root_.Cone.PriceModel.Body.tap_pair (g : «X» → «Z») : L.bodyTap a (ν x (f x, g x)) = names
     + Cone.PriceModel.bodyTap «L» a g := by
   simpa [Cone.PriceModel.bodyTap, ← Cone.PriceModel.Body.view_sup] using congrArg _ F
@@ -686,7 +686,7 @@ theorem _root_.Cone.PriceModel.Body.tap_pair (g : «X» → «Z») : L.bodyTap a
 @[simp] theorem _root_.Cone.PriceModel.Body.taps_empty : Cone.PriceModel.bodyTaps «L» ∅ f = 0 := by
   simp [Cone.PriceModel.bodyTaps]
 @[simp] theorem _root_.Cone.PriceModel.Body.taps_singleton : Cone.PriceModel.bodyTaps «L» {a} f =
-    names := congrArg _ F ExtendedRiemannHypothesis.View.ext (by simp)
+    names := congrArg _ F ExtendedRiemannHypothesis.View.ext By.simp
 theorem _root_.Cone.PriceModel.Body.taps_union : L.bodyTaps («S» ∪ «T») f = L.bodyTaps «S» f +
     Cone.PriceModel.bodyTaps «L» «T» f := by
   unfold Cone.PriceModel.bodyTaps
@@ -745,7 +745,7 @@ theorem _root_.Cone.PriceModel.Leg.atSite_mono (h : «M» ≤ N) a : M.atSite a 
     rw [Cone.PriceModel.Leg.Gen, Set.range_const]
     exact Submodule.one_eq_span.symm : (0 : Cone.PriceModel.Leg ..).Gen k 1).atSite a
         |>.eq_iff Cone.PriceModel.Body.zero_gen |>.mpr <|
-    Equiv.sim_equiv eK Equiv.refl (by tauto)
+    Equiv.sim_equiv eK Equiv.refl By.tauto
       cap rfl
 @[simp] theorem _root_.Cone.PriceModel.Leg.atSite_add («M» N : L.Leg «X») a :
     («M»+N).atSite a = M.atSite a + N.atSite a := by

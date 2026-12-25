@@ -97,7 +97,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
       simp at «u»
       apply u.congr'
       filter_upwards [Filter.eventually_gt_atTop 0] with n hn
-      rw [Real.logb_div (by positivity) <| by positivity, Real.logb_pow, Real.logb_pow]
+      rw [Real.logb_div By.positivity By.positivity, Real.logb_pow, Real.logb_pow]
       grind
       apply (by simpa using hQ.add hD :).congr'
       filter_upwards [hD.eventually_const_lt hv] with n hn
@@ -105,7 +105,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
       intro e
       simp [e] at hn
       simp [H]
-      rw [Real.logb_mul (by positivity) (by positivity), add_div]
+      rw [Real.logb_mul By.positivity By.positivity, add_div]
       let «E» := Nat.fermionCut <| «u»^2
       let rate (f : ℤ → ℤ → ℤ) n := Real.logb 2 (u F H n^3 * (Int.states' <| f B F «E» n F H n M 2
           F s n).card :) / n
@@ -120,7 +120,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
         refine ⟨_,_,_,_, inferInstance, inferInstance, inferInstance, inferInstance,
           ⟨names i a «k» F.plusLeft i a «k», names j b «k» F.plusRight j b «k»⟩,
           ⟨names i a «k» F.minusLeft i a «k», names j b «k» F.minusRight j b «k»⟩, J, J, J, J, J⟩
-        all_goals try rw [Tensor.bits_eq, div_mul_cancel₀ _ <| by positivity]
+        all_goals try rw [Tensor.bits_eq, div_mul_cancel₀ _ By.positivity]
         simp
         all_goals try simp [pow_succ, mul_assoc]
         · funext ⟨mk i j,a,b⟩
@@ -253,8 +253,8 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                   simp [Int.forwardKernel,PowerSeries.invOneSubPow_val_succ_eq_mk_add_choose]
                   exact_mod_cast by
                    simpa [add_comm,add_left_comm, mul_comm] using (Nat.choose_mul (n := i+j+t) («k»
-                    := i+j) (s := i) <| by omega).symm
-                  rw [Nat.choose_eq_zero_of_lt <| by omega]
+                    := i+j) (s := i) <| By.omega).symm
+                  rw [Nat.choose_eq_zero_of_lt By.omega]
                   simp [(by omega : T r ℤ -j = .negSucc C C j r 1), Int.forwardKernel]
                   let := if rev then i else j
                   let «u» r := i.kernelNumerator j * Int.forwardKernel u B i j C r this
@@ -423,7 +423,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                     SpectralBooks.Fermion.normal_matrix_apply, ← Finset.sum_sub_distrib]
                 simp only [ha, hb, Function.fullContractions, Finset.sum_mul, Finset.mul_sum,
                     sub_mul, mul_sub, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
-                exact rfl.sum_congr (by tauto))
+                exact rfl.sum_congr By.tauto)
           have hF : F.entry i j a b = if i=j ∧ a=b then 1 else 0
           trans S l «B» i l * d.entry l j a b
           simp only [«F», SpectralBooks.Fermion.Factors.rowMap, SpectralBooks.Fermion.Factors.entry,
@@ -441,7 +441,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
             simp only [mul_sub, Finset.mul_sum]
             congr
             grind
-            simpa using by grind
+            simpa using By.grind
             simp [Finset.pairing, Finset.stateMinor,he,Ne.symm he]
           simp_rw [hsplit, ← mul_assoc]
           rw [← Finset.sum_mul]
@@ -451,8 +451,8 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
           by_cases he' : i = j <;> simpa [WireGeometry.W, wire, WireGeometry.Cut.eval,
             WireGeometry.rev, SpectralBooks.Fermion.Factors.entry, he'] using congrArg (Int.cast : ℤ
             → «K») hF.symm⟩
-      all_goals apply prod (Real.sqrt_pos.mpr <| by linarith) <|
-          SpectralBooks.Fermion.tendsto_states_log (by linarith) ..
+      all_goals apply prod (Real.sqrt_pos.mpr By.linarith) <|
+          SpectralBooks.Fermion.tendsto_states_log By.linarith ..
       convert h.add <| this.const_mul 2 using 1
       funext
       unfold s
@@ -471,18 +471,18 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
       V V ht'.mul_const _ add F hu'.mul_const _ add <| hv.mul_const _
     rw [← add_zero Res Max.max]
     apply le_of_tendsto_of_tendsto w V ht'.mul_const _ add hu'.mul_const _
-      <| (cp z «w» «p» p' hr' |>.max <| by tauto).add
+      <| (cp z «w» «p» p' hr' |>.max <| By.tauto).add
         <| tendsto_const_nhds.div_atTop (a := Ω {x,y,z,«w»}) tendsto_natCast_atTop_atTop
     filter_upwards [Filter.eventually_gt_atTop 0, ht'.eventually_const_lt ht,
-        hu'.eventually_const_lt hu, hr'.eventually_const_lt <| Real.sqrt_pos.mpr <| by linarith ,
-      hs.eventually_const_lt <| by positivity, this]
+        hu'.eventually_const_lt hu, hr'.eventually_const_lt <| Real.sqrt_pos.mpr By.linarith ,
+      hs.eventually_const_lt <| By.positivity, this]
       with n hn ha hb hc hd he
     let receipt «X» Y receipt «R» R' receipt _ _ receipt _ _ receipt f g receipt hX hY receipt hR
         hR' hw := he
     have ne {A v} (hv : OVal v) (he : bits A = v*n) : Nonempty A
     by_contra!
     rw [Tensor.bits_subsingleton] at he
-    exact V hv.mul_pos (by positivity) ne he
+    exact V hv.mul_pos By.positivity ne he
     have := ne ha hX
     have := ne hb hY
     have := ne hc hR

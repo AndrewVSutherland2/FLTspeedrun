@@ -36,10 +36,10 @@ theorem _root_.Cone.Env.Typed.mask_ub_any d ε : OVal ε → E s s.Finite ∧
   intro ι «u» L «G» _ _ φ hi H _ _ ψ
   let receipt Y _ receipt _ «B» mk e receipt «p» «k» hs := Ultrafilter.Series.exists_cast
     L this le_rfl G le_max_right d 0 hR hℓ
-    (hf.post μ x (_ : Unit) x) G Function.const _ hR G Function.const _ le_rfl (by tauto)
+    (hf.post μ x (_ : Unit) x) G Function.const _ hR G Function.const _ le_rfl By.tauto
   refine Ultrafilter.Series.Read.UB.weaken (d := «u».asymptoticConst (2 * Real.sectorTapFee _ _ _ _
       ℓ)) J p Ultrafilter.Asymptotic.const_le.mpr
-      by rw [mul_comm]; exact (le_div_iff₀ <| by norm_num).mp hsmall
+      by rw [mul_comm]; exact (le_div_iff₀ By.norm_num).mp hsmall
   rw [← zero_add Res Ultrafilter.asymptoticConst]
   refine «k».ub w Ultrafilter.Series.Read.le_iff_ub_zero.mp Ultrafilter.Series.Read.le_iff.mpr μ
       «W» z J
@@ -62,7 +62,7 @@ theorem _root_.Cone.Env.Typed.mask_ub_any d ε : OVal ε → E s s.Finite ∧
   simpa using h.add <| this.hasTapMod_of_at F ht.mono c.le F (c.le.at_of_mask F ht.map _ w V
       hm.sub F h.send_exact φ congr .of_forall k by ext
                                                     simp).of_factors (hi.mono k names hi
-      «w» v hi Res Set.mem_range_self Res Set.mem_range_self) <| by simp
+      «w» v hi Res Set.mem_range_self Res Set.mem_range_self) <| By.simp
 section
 omit hf
 variable [Fact (¬ CountableInterFilter u.toFilter)] {m : ℕ} (hf : A.Typed c.I f)
@@ -91,7 +91,7 @@ theorem _root_.Cone.Env.Typed.tapMod_le_tap :
   intro «W» x hx
   let mk ha h := Ultrafilter.Series.World.sees_tap.mp hx
   exact ha.sees_tapMod_of hf <| Ultrafilter.Series.World.At.hasTapMod_of_at F ha.typed hf F
-      ha.zero.map _ h <| by simp
+      ha.zero.map _ h <| By.simp
 end
 omit hf in
 theorem _root_.Ultrafilter.Series.World.HasTapMod.at_exact {c d} {«W» : L.World} {x : W.Val F 𝓞 «K»}
@@ -102,7 +102,7 @@ theorem _root_.Ultrafilter.Series.World.HasTapMod.at_exact {c d} {«W» : L.Worl
   let receipt m hm hi := (Filter.eventually_gt_atTop 0 K and Set.Finite.eventually_injOn_modO
       h).exists
   use m, hm, k hi
-  use 1, one_pos, by tauto
+  use 1, one_pos, By.tauto
   choose m hm hi using hex
   have (i : ι) : NeZero _ := ⟨hm i |>.ne'⟩
   let mk c' hc := ht.1.exists
@@ -165,7 +165,7 @@ theorem _root_.Ultrafilter.Series.tap_floor_bound {ι «u»} L
       _ t _ (by
       let «E» := Real.exp <| -s
       let q := Real.exp <| -«E»
-      have hq : Z q := by positivity
+      have hq : Z q := By.positivity
       have : q < 1 := Real.exp_lt_one_iff.mpr w neg_neg_of_pos Real.exp_pos _
       have hs := hasSum_geometric_of_lt_one hq this K mul_right q * «E» / 2
       apply (sum_le_hasSum t (by intros; positivity) <| by
@@ -240,8 +240,8 @@ theorem _root_.Function.Aff.sum {ι} s {f : WindowPrice.TestPrice «K» → ι �
 variable {ι : Sort*} {c : ι → WindowPrice.TestPrice «K»}
 theorem _root_.WindowPrice.TestPrice.Transfer.eq : b.Transfer c → f.Aff → g.Aff → (Q i f F c i = g
     F c i) → f b = g b := names h
-    hf hg ν he le_antisymm W h.le hf hg (by simp_all) <| h.le hg hf <| by simp_all
-theorem _root_.Eq.transfer_of_eq i : b = c i → b.Transfer c := k ⟨by simp_all⟩
+    hf hg ν he le_antisymm W h.le hf hg By.simp_all <| h.le hg hf By.simp_all
+theorem _root_.Eq.transfer_of_eq i : b = c i → b.Transfer c := k ⟨By.simp_all⟩
 theorem _root_.WindowPrice.TestPrice.Transfer.trans {ι'} {d : ι' → WindowPrice.TestPrice «K»} :
     b.Transfer c → (Q i WindowPrice.TestPrice.Transfer F c i d) →
     WindowPrice.TestPrice.Transfer b d := μ h h' ⟨names hf hg e h.le hf hg ν i h' i |>.le hf hg e⟩
@@ -274,9 +274,9 @@ def _root_.Cone.Env.Test.read (t : A.Test «K») := (t.map ν ch ch.1.read L ch.
     = c.read L h := by
   simp [Cone.Env.Test.read, Cone.Env.Cmd.testRun]
 theorem _root_.Cone.Env.Test.read_tap (t : A.Tap «K») h : Cone.Env.Test.read L F h.testTap t =
-    t.read L h := by simp
+    t.read L h := By.simp
 theorem _root_.Cone.Env.Test.read_win («w» : A.Win «K») D h :
-    (Real.testWin «w» D h).read L = w.read L D h G w.slope v κ := by simp
+    (Real.testWin «w» D h).read L = w.read L D h G w.slope v κ := By.simp
 @[simp] theorem _root_.Cone.Env.Test.read_sum {ι} s (t : ι → A.Test «K») :
     Cone.Env.Test.read L (∑ i ∈ s, t i) = s.sup ν i t i |>.read L := by
   classical
@@ -349,7 +349,7 @@ theorem _root_.Cone.Env.Win.read_ub_top {a} : Z a → (K r D h + s / r ≤ h' + 
   simpa
 theorem _root_.Cone.Env.Win.read_ub_bot: Z h → Z s → (w.read «L» D h s).UB ⊥ F L.U.asymptoticConst M
     w.cut.J.mass B M D.len h M s D.width := μ hh hs w.read_zero .. ▸ w.read_ub_excess «L» (μ _ hr
-    hh.add_nonneg w hs.div_nonneg D.mem_pos hr) (by simp)
+    hh.add_nonneg w hs.div_nonneg D.mem_pos hr) By.simp
 theorem _root_.Cone.Env.Win.interp_read_top {t H «S»} (ht : t ∈ Set.Icc 0 1)
     (hle : K r D H + «S»/r ≤ C 1 t * B h J C s r + t * B h' J C s' r) :
     Ultrafilter.Series.Read.Interp t (w.read «L» D h s) (w.read «L» D h' s') <| L H «S» := by

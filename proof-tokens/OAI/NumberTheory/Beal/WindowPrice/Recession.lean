@@ -106,7 +106,7 @@ def _root_.WindowPrice.targets :=
       WindowPrice.Factor), Q g Z S j (g * «w» j).val * f M g F «w» j}
 lemma _root_.WindowPrice.exists_targets : ∃ m : Mean WindowPrice.Factor, J Local f
     WindowPrice.targets Z m f := by
-  refine Set.meanSolve _ ⟨Real.bddConst 0, Unit, inferInstance, inferInstance, by simp⟩
+  refine Set.meanSolve _ ⟨Real.bddConst 0, Unit, inferInstance, inferInstance, By.simp⟩
       (fun _ hf _ hh => receipt _ (by
       let receipt bf I mk _ receipt _ «u» hf := hf
       let receipt bh «J» mk _ receipt _ v hh := hh
@@ -124,8 +124,8 @@ lemma _root_.WindowPrice.exists_targets : ∃ m : Mean WindowPrice.Factor, J Loc
       simpa [mul_assoc] using hh <| g * «u» i) k le_rfl) J μ _ h h.1
   rintro f ⟨-, «J», _, _, «w», hf⟩
   by_contra!
-  refine V hf 1 not_gt F Finset.univ_nonempty.sum_neg Local j mul_neg_of_pos_of_neg (by grind) <|
-      by grind
+  refine V hf 1 not_gt F Finset.univ_nonempty.sum_neg Local j mul_neg_of_pos_of_neg By.grind <|
+      By.grind
 def _root_.WindowPrice.factorMean := WindowPrice.exists_targets.choose
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -239,7 +239,7 @@ theorem _root_.WindowPrice.TestPrice.At.cost_zero : b.cost T 0 L = 0 := by
   intro «L»
   simp [← Ultrafilter.Asymptotic.const_inj («u» := L.U), L.const_testPrice]
 theorem _root_.WindowPrice.TestPrice.At.cost_nonneg (t : L) : Z b.cost t := hb.cost_zero (A
-    := A) ▸ hb.cost_le (by simp)
+    := A) ▸ hb.cost_le By.simp
 theorem _root_.WindowPrice.TestPrice.At.cost_interp {t₀ t₁ t : L} {s} : s ∈ Set.Icc 0 1 → (∀ «L» :
     v.ScaledModel κ, Ultrafilter.Series.Read.Interp s F t₀.read «L» F t₁.read «L» <| t.read «L») →
     b.cost t ≤ C 1 s*b.cost t₀ + s*b.cost t₁ := by
@@ -283,7 +283,7 @@ def _root_.WindowPrice.TestPrice.At.mix hs (h : x.Mix C 1 s s y z) := hb.cost_in
     rename_i c _ _ _ h
     cases c
     simpa using Cone.Env.Tap.interp_read «L» _ h
-    simpa using Cone.Env.Win.interp_read_top «L» _ hs k by grind
+    simpa using Cone.Env.Win.interp_read_top «L» _ hs k By.grind
     rename_i hx hy
     simpa using hx.sup hy : Ultrafilter.Series.Read.Interp s F x.read «L» F y.read «L» <| z.read
         «L»)
@@ -301,7 +301,7 @@ theorem _root_.WindowPrice.System.C_scale_nonneg (ha : Z a) (x : L) : P.C.cost F
   apply Eq.trans _ <| P.C_transfer.cost_zero (A := A)
   apply P.C_transfer.cost_congr
   intro «L»
-  rw [L.read_scale_zero_of (x := x) k by simp, Cone.Env.Test.read_zero]
+  rw [L.read_scale_zero_of (x := x) k By.simp, Cone.Env.Test.read_zero]
   exact P.C_scale h x
 variable (v) (hκ : OVal κ)
 include hκ
@@ -315,11 +315,11 @@ theorem _root_.WindowPrice.System.recession {x y z : L} : x.Mix 1 1 y z → X P.
       Ultrafilter.Series.Read.Interp J C 1 2 F m.read «L» F (y.scale <| 2 * t⁻¹).read «L» <| r.read
           «L»
   induction h
-  use 0, cap ⟨0, by simp, k P Real.interp_refl, k P Real.interp_refl⟩
+  use 0, cap ⟨0, By.simp, k P Real.interp_refl, k P Real.interp_refl⟩
   rename_i c a b _ _
   cases c
   rename_i «u»
-  use Real.testTap «u» <| 2*a, μ t ht ⟨Real.testTap «u» <| a+t⁻¹*b, by simp, J, J⟩
+  use Real.testTap «u» <| 2*a, μ t ht ⟨Real.testTap «u» <| a+t⁻¹*b, By.simp, J, J⟩
   intro
   simp
   apply u.interp_read
@@ -363,8 +363,8 @@ theorem _root_.WindowPrice.System.recession {x y z : L} : x.Mix 1 1 y z → X P.
   filter_upwards [zero_lt_one.Ioc_mem_nhdsGT] with t ht
   let mk r receipt hr hw hc := hm t ht
   have := ht.1
-  have := P.dom v hκ hr R P.C_transfer.cost_interp (by norm_num) hc
-  rw [P.C_scale <| by positivity] at this
+  have := P.dom v hκ hr R P.C_transfer.cost_interp By.norm_num hc
+  rw [P.C_scale By.positivity] at this
   apply P.W_transfer v hκ |>.cost_interp ⟨ht.1.le, ht.2⟩ hw |>.trans
   apply X add_le_add_right F this.mul_le_mul_of_nonneg_left ht.1.le _ trans_eq
   grind
@@ -416,7 +416,7 @@ lemma _root_.LE.le.windowPriceFresh (h: «T» ≤ I) {«P» «Q»: Cone.Sector.P
   let := Ultrafilter.Series.World.sees_sup.mp hz
   use hz.assigns, hy, Ultrafilter.Series.World.assigns_atom.mp hy |>.1,
       (Filter.Eventually.worldSees_read hg  J receipt Ultrafilter.Series.World.sees_sup.mp
-      this.1).2.sub (Filter.Eventually.worldSees_read (by simp_all) 
+      this.1).2.sub (Filter.Eventually.worldSees_read By.simp_all
       (Filter.Eventually.sees_comap hfst  this.2).2).2 K congr .of_forall k by
       ext
       simp [g]
@@ -481,14 +481,14 @@ end
 def _root_.Function.muxSolo (tap : WindowPrice.TapList «X») (win : D → A.Win «K») (base : D → Band)
     (top : FnR D) : A.Mux «K» Unit D 1 where
   off _ := 2
-  off_pos := by norm_num
+  off_pos := By.norm_num
   tap
   win
   base
   start _ := 2
-  start_gt := by norm_num
+  start_gt := By.norm_num
   page := ()
-  page_off := by simp
+  page_off := By.simp
   top i := top i
 variable [Finite «X»] [Nonempty «X»]
 def _root_.Cone.Env.Mux.solo_scale_one : P.scale 1 1 one_pos = «P» := by
@@ -543,7 +543,7 @@ def _root_.Cone.Env.Mux.factor := g * P.ratioProd s
 def _root_.Cone.Env.Mux.stretch := P.scale g.val g.val⁻¹ <| inv_pos.mpr g.property
 def _root_.Cone.Env.Mux.grid n : A.Mux «K» F n.WindowProtocol D (Σ i : D, n.muxFiber i) u n where
   off := Nat.WindowProtocol.gridOffset
-  off_pos s := lt_trans (by positivity) s.lt_gridOffset
+  off_pos s := lt_trans By.positivity s.lt_gridOffset
   tap s := V P.stretch G P.factor g s tap ()
   win «F» := P.win «F».1
   base «F» := V P.stretch G P.factor g G Cone.Env.Mux.line «F».1 fee 0 «F».2 base «F».1

@@ -27,7 +27,7 @@ theorem _root_.Function.separatorHit i «k» : ∃! x, Fin.Hit i «k» (S j «w�
     rw [← mul_sum]
     exact Nat.mul_lt_mul_of_pos_right k.isLt hd.pos_of_ne_zero
   simp only [← mul_ite_zero, ← mul_sum, ← mul_add, ← Function.separatorBelow.eq_def] at hx hx'
-  use x, ⟨by tauto, .intro hx hx'⟩
+  use x, ⟨By.tauto, .intro hx hx'⟩
   intro y hy
   obtain := hy.2
   rcases lt_trichotomy y x with lt|eq|gt
@@ -85,7 +85,7 @@ theorem _root_.Map.Rule.step : «G».Step «p» «Q» f := by
   omega
   let := 1024*t-1
   let «k» := this/d
-  use mk «k» hd.div_lt_iff_lt_mul.mpr <| by omega, Res Separator.hit_iff ⟨by omega, J⟩
+  use mk «k» hd.div_lt_iff_lt_mul.mpr <| By.omega, Res Separator.hit_iff ⟨By.omega, J⟩
   have : «k»*d ≤ this := Nat.div_mul_le_self ..
   have := hd.div_lt_iff_lt_mul.mp «k».lt_succ_self
   grind
@@ -112,7 +112,7 @@ theorem _root_.Function.Injective.fiberRoot (hn : n.Injective) (hp : Map.Led «G
   intro x
   simp [show ∀ y : {v // «p» v = i}, «p» y = i from Subtype.property]
   let receipt y hy hy' := hp.leader x
-  use mk y hy.trans x.property, hy'.trans x.property, by grind
+  use mk y hy.trans x.property, hy'.trans x.property, By.grind
 section
 variable {«B»} («S» : «M».SumScheme «B»)
 section
@@ -133,7 +133,7 @@ theorem _root_.Separator.Block.checks_iff «G» n «p» («w» : FnN «V») a :
   simp [Separator.Block.mask]
   grind [Map.induce_flip_of_pos, Map.induce_flip_of_neg]
   simp_rw [Nat.SumScheme.onFiber, ← auxLemma]
-  use by tauto, μ h v h _ mk v rfl
+  use By.tauto, μ h v h _ mk v rfl
 variable [Fintype «V»]
 theorem _root_.Nat.SumScheme.blockTotal (hn :
     n.Injective) (hp : «G».Led n «p») «w» {a} (ha : «S».Checks «G» n «p» «w» a) v :
@@ -141,7 +141,7 @@ theorem _root_.Nat.SumScheme.blockTotal (hn :
   apply P S.sound W hn.fiberRoot hp _ G .«mk» v rfl _ _ G Res Separator.Block.checks_iff ha _ G
       .«mk» v rfl |>.trans
   rw [← sum_filter]
-  exact sum_subtype _ (by simp) «w» |>.symm
+  exact sum_subtype _ By.simp «w» |>.symm
 end
 structure _root_.Nat.System «M» «B» (A St : Type) where
   weight : Env (Fin «M» × A) → St → ℕ
@@ -273,7 +273,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n) «Q» b {a «K»} : 2
   split
   rw [← sum_filter]
   simp
-  exact (card_filter_le ..).trans (by simp)
+  exact (card_filter_le ..).trans By.simp
   simp
   have sol «p» h : «G».Solution F «M».system «Q» «p» h ↔
     (Q i Nat.roundHeader.volOf F h i = Separator.vol «p» i) ∧
@@ -325,8 +325,8 @@ theorem _root_.Map.certificate (hn : Function.Injective n) «Q» b {a «K»} : 2
     apply Separator.triangular (by
       let := «G».separatorLoad «p» «Q»
       let r i j := Fin.Before i j F this i <| this j
-      have : IsTrans _ r := ⟨by omega⟩
-      have : Std.Irrefl r := ⟨by omega⟩
+      have : IsTrans _ r := ⟨By.omega⟩
+      have : Std.Irrefl r := ⟨By.omega⟩
       exact Finite.wellFounded_of_trans_of_irrefl r) «F»
     intro i f g h
     have : «P» f i = «P» g i := funext ν «k» by
@@ -341,9 +341,9 @@ theorem _root_.Map.certificate (hn : Function.Injective n) «Q» b {a «K»} : 2
     ⟨«G».separatorDegree .., Nat.lt_succ_of_le <| dl .. R Nat.mul_le_mul_left _ G small «p» i⟩,
     «G».separatorTargets «p» i)
   simp_rw [sol]
-  use a, (by tauto)
+  use a, By.tauto
   intro b mk v receipt d t r
-  exact funext ν i Prod.ext (by grind) G Prod.ext w Fin.ext v i G Prod.ext w Fin.ext d i F t i
+  exact funext ν i Prod.ext By.grind G Prod.ext w Fin.ext v i G Prod.ext w Fin.ext d i F t i
   let «S» := «M».roundSums
   let «R» := «M».system «Q»
   have comp («p» : this) : ∃! c, Nat.SumScheme.Valid «S» «R» «G» n p.val c
@@ -384,7 +384,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n) «Q» b {a «K»} : 2
       «p»).exists
   have step «p» := (sol .. |>.mp <| valid «p»).2.2.2.step
   have base : Map.Led «G» n n
-  refine ⟨names i x y J, (by tauto)⟩
+  refine ⟨names i x y J, By.tauto⟩
   have := Subtype.ext w hn x.property.trans y.property.symm
   simp_all
   have led {«p» f} (h : Map.Step «G» «p» «Q» f) (hp : Map.Led «G» n «p») : Map.Led «G» n (f <|
@@ -414,7 +414,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n) «Q» b {a «K»} : 2
   intro i x y
   let receipt _ r he := toCenter i x
   let receipt _ r' he' := toCenter i y
-  exact r.trans <| auxLemma F hp.part i (by grind) he he'
+  exact r.trans <| auxLemma F hp.part i By.grind he he'
       |>.trans r'.symm
   intro v
   let receipt x _ hx := toCenter _ mk v rfl
@@ -453,8 +453,8 @@ theorem _root_.Map.certificate (hn : Function.Injective n) «Q» b {a «K»} : 2
   induction i
   simp
   rename_i i _
-  have := hy B j i <| by omega
-  have := Nat.mul_le_mul_left i <| by omega
+  have := hy B j i <| By.omega
+  have := Nat.mul_le_mul_left i By.omega
   grind
   suffices ∀ b' ≤ b, J B b' * this _ ≤ x 0 from this b le_rfl
   intro b' hb'
@@ -462,8 +462,8 @@ theorem _root_.Map.certificate (hn : Function.Injective n) «Q» b {a «K»} : 2
   simp [this]
   rename_i b' ih
   rw [pow_succ, mul_assoc, Nat.mul_succ]
-  refine le_trans G Nat.mul_le_mul_left _ J <| ih <| by omega
-  have := iter M 4096 b' 4096 <| by omega
+  refine le_trans G Nat.mul_le_mul_left _ J <| ih By.omega
+  have := iter M 4096 b' 4096 <| By.omega
   omega
   have dc («p» : U) (f : «M».Fin → «M».Fin) i : «G».separatorDegree (f <| «p» ·) i =
     S j if f j = i then S l if f l ≠ i then Map.separatorWt «G» «p» j l else 0 else 0
@@ -478,7 +478,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n) «Q» b {a «K»} : 2
   have : Separator.vol n i ≤ 1
   simp [Separator.vol, card_le_one_iff]
   grind
-  exact Nat.add_le_add (Nat.mul_le_mul_left «Q» <| dl .. |>.trans <| by omega) this
+  exact Nat.add_le_add (Nat.mul_le_mul_left «Q» <| dl .. |>.trans <| By.omega) this
   rename_i t ih
   have hf := step F z t
   let f := (h F z t · |>.1)
@@ -505,7 +505,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n) «Q» b {a «K»} : 2
   rw [sum_add_distrib, ←mul_sum, sum_ite_eq' univ, ←Map.separatorDegree]
   grind [Map.separatorLoad]
   have reach t ht i := good t i |>.trans <| X Nat.mul_le_mul_right _ G Nat.pow_le_pow_right
-    (by decide) ht trans hK
+    By.decide ht trans hK
   have := (z (4096*b)).property
   constructor
   exact this.part
@@ -551,7 +551,7 @@ theorem _root_.Map.certificate (hn : Function.Injective n) «Q» b {a «K»} : 2
   simp only [a,c,mul_ite,MulZeroClass.mul_zero,←mul_assoc] at this
   split at this
   next e =>
-    have pos : OVal «G».separatorWt «p» i j := by grind
+    have pos : OVal «G».separatorWt «p» i j := By.grind
     simp [Map.separatorWt, Finset.Nonempty,-Prod.exists] at pos
     let mk d receipt hi ne hj := pos
     simp only [Map.mem_arcs, mem_filter, mem_univ, true_and]
@@ -620,9 +620,9 @@ theorem _root_.HasSeparator.assemblyStep : HasSeparator where
     simp only [ Nat.card_prod, Nat.card_fin, Nat.card_fun]
     rw [show 1028 = 1 + B 1 B 2 1024 from rfl, pow_add, pow_add, pow_add, pow_one]
     generalize 1024 = z
-    apply Nat.mul_le_mul _ <| Nat.mul_le_mul (by omega)
-      <| Nat.mul_le_mul (by grind)
-        <| Nat.pow_le_pow_left (by omega) z
+    apply Nat.mul_le_mul _ <| Nat.mul_le_mul By.omega
+      <| Nat.mul_le_mul By.grind
+        <| Nat.pow_le_pow_left By.omega z
     omega
     refine Nat.pow_le_pow_left F «M».roundSums.card.trans J _
     grind

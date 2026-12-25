@@ -26,7 +26,7 @@ instance : PartialOrder L := PartialOrder.lift _ Eq.raw_injective
 variable {«P» «Q» : L.BProbe I «X»}
 theorem _root_.Ultrafilter.Series.BProbe.raw_le : P.raw ≤ Q.raw ↔ «P» ≤ «Q» := .rfl
 theorem _root_.Ultrafilter.Series.BProbe.raw_mono : Monotone (Ultrafilter.Series.BProbe.raw :
-    L → _) := by tauto
+    L → _) := By.tauto
 theorem _root_.Ultrafilter.Series.BProbe.le_iff :
     «P» ≤ «Q» ↔ ∀ («W» : L.World) x, W.Has Q.raw x → W.Has P.raw x := Cone.Sector.Probe.le_iff
 instance : OrderBot L where
@@ -98,7 +98,7 @@ theorem _root_.LE.le.eq_of_cap_le : «P» ≤ «Q» → Q.cap ≤ P.cap → «P�
   exact Eq.raw_injective F h.eq_of_len_le hc
 @[simp] theorem _root_.Ultrafilter.Series.BProbe.cap_le_zero : P.cap ≤ 0 ↔ «P» = ⊥ := by
   constructor
-  exact ν h V bot_le.eq_of_cap_le (by simpa) symm
+  exact ν h V bot_le.eq_of_cap_le By.simpa symm
   simp_all
 @[simp] theorem _root_.Ultrafilter.Series.BProbe.cap_eq_zero : P.cap = 0 ↔ «P» = ⊥ := by
   rw [← Ultrafilter.Series.BProbe.cap_le_zero, le_antisymm_iff, and_iff_left P.cap_nonneg]
@@ -274,7 +274,7 @@ theorem _root_.Ultrafilter.Series.BProbe.pull_add_le : F.pull B f g ≤ F.pull f
 def _root_.Ultrafilter.Series.BProbe.Ceil t := P.raw ≤ Plane.probeTap F Real.coneUp t
 end
 variable {t}
-theorem _root_.Ultrafilter.Series.BProbe.Ceil.of_le : Q.Ceil t → «P» ≤ «Q» → P.Ceil t := by tauto
+theorem _root_.Ultrafilter.Series.BProbe.Ceil.of_le : Q.Ceil t → «P» ≤ «Q» → P.Ceil t := By.tauto
 local notation "names" => Z t
 theorem _root_.LE.le.ceil_bot : names → (⊥ : u).Ceil t := by
   intro
@@ -291,7 +291,7 @@ theorem _root_.LE.le.ceil_finset_sup {«p» : κ → L} : names → (J Local i s
   exact Finset.sup'_le_iff .. |>.mpr h
 theorem _root_.Ultrafilter.Series.BProbe.Ceil.pull (h : F.Ceil t) (ht : names) (f : Q i «X» i →+ Y
     i) : F.pull f |>.Ceil t := J P hx Ultrafilter.Series.BProbe.has_pull.mpr mk w hx.mono
-    Cone.Sector.Probe.tap_mono (by simp_all) V hx.tap_map _ mono h
+    Cone.Sector.Probe.tap_mono By.simp_all V hx.tap_map _ mono h
 variable {A} [Finite A] [AddCommGroup A]
 theorem _root_.Ultrafilter.Series.BProbe.len_up t : (t.coneUp.probeTap : Cone.Sector.Probe «L» I
     A).len = «u».bProbeScale I M t w Real.log Nat.card A := by
@@ -299,7 +299,7 @@ theorem _root_.Ultrafilter.Series.BProbe.len_up t : (t.coneUp.probeTap : Cone.Se
       Ultrafilter.Series.BProbe.scale_apply]
 def _root_.Real.bProbeTap : ℝ → L.BProbe I A := by
   intro t
-  use Plane.probeTap p Real.coneUp Max.max t 0, Cone.Sector.Probe.tap_mono <| by simp
+  use Plane.probeTap p Real.coneUp Max.max t 0, Cone.Sector.Probe.tap_mono By.simp
   rw [Ultrafilter.Series.BProbe.len_up, Ultrafilter.Series.BProbe.scale_apply]
   grind
 theorem _root_.LE.le.raw_tap : names → (Real.bProbeTap t : Ultrafilter.Series.BProbe «L» I A).raw =

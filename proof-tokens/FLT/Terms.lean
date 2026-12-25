@@ -1,4 +1,22 @@
 import Mathlib
+
+-- Default arguments let callers supply routine proof terms such as By.positivity.
+-- The original tactic runs at the call site with that goal and its local hypotheses.
+section
+variable {goal : Prop}
+theorem By.tauto (h : goal := by tauto) : goal := h
+theorem By.positivity (h : goal := by positivity) : goal := h
+theorem By.simp (h : goal := by simp) : goal := h
+theorem By.grind (h : goal := by grind) : goal := h
+theorem By.omega (h : goal := by omega) : goal := h
+theorem By.simp_all (h : goal := by simp_all) : goal := h
+theorem By.decide (h : goal := by decide) : goal := h
+theorem By.fun_prop (h : goal := by fun_prop) : goal := h
+theorem By.norm_num (h : goal := by norm_num) : goal := h
+theorem By.linarith (h : goal := by linarith) : goal := h
+theorem By.simpa (h : goal := by simpa) : goal := h
+end
+
 -- Functions of one, two and three arguments, and constant functions. Writing constant functions of
 -- several arguments as `k k x`, and leaving short-lived `have` and `let`
 -- unnamed, follow Deicyde's PR 36.

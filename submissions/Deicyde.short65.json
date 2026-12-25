@@ -1,0 +1,5 @@
+{
+  "submitter": "Deicyde",
+  "models": ["GPT-6 (Codex)"],
+  "summary": "Build on #65 by reusing theorem parameters with default proofs to shorten routine goals while keeping the existing tactics and notation."
+}

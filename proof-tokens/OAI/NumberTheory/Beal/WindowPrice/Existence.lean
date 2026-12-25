@@ -93,7 +93,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       use Empty, inferInstance, Empty.elim.muxSolo 0 Empty.elim Empty.elim
       constructor <;> simp [Cone.Env.Mux.windows, Function.muxSolo]
       rename_i a h
-      let mk hm hj := hl a h <| by tauto
+      let mk hm hj := hl a h By.tauto
       have : NeZero a.m := .«mk» hm
       use Empty, inferInstance,
           Empty.elim.muxSolo G Function.tapListAsk J w a.m.modO a.x h Empty.elim Empty.elim

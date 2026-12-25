@@ -9,7 +9,7 @@ def _root_.Finset.fermionWeight («S» : SpectralBooks.Fermion.State) := ∑ i �
 variable {«S» i}
 theorem _root_.Membership.mem.mode_lt_weight : i ∈ «S» → i < Finset.fermionWeight «S» := by
   intro hi
-  have := hi.single_le_sum (f := (2*·+1)) <| by simp
+  have := hi.single_le_sum (f := (2*·+1)) By.simp
   grind [Finset.fermionWeight]
 def _root_.Int.states' («B» : ℤ) := B.toNat.range.powerset.filter (Finset.fermionWeight · ≤ «B»)
 @[simp] theorem _root_.SpectralBooks.Fermion.mem_states {«B»} : «S» ∈ Int.states' «B» ↔
@@ -111,7 +111,7 @@ theorem _root_.Nat.pairing_left_inverse : ∃ A : Matrix H.fermionLabel H.fermio
   rw [gram <| hset i.property, Finset.sum_coe_sort _ ν «S» i.val.pascalMinor «S» *
       j.val.pascalMinor «S»]
   symm
-  apply sum_subset <| by grind
+  apply sum_subset By.grind
   intro «S» _ hS
   by_contra hn
   have := mul_ne_zero_iff.mp hn |>.1
@@ -146,7 +146,7 @@ theorem _root_.Nat.pairing_left_inverse : ∃ A : Matrix H.fermionLabel H.fermio
     «S».fermionWeight = ∑ i : Fin «k», u M 2 G S.orderEmbOfFin h i
   simpa [Finset.fermionWeight] using univ.sum_map V S.orderEmbOfFin h toEmbedding (ν j u M 2 j)
   rw [enum «J» hc, enum I rfl, ← Equiv.sum_comp σ (2 * I.orderEmbOfFin rfl · + 1)]
-  apply sum_lt_sum <| by grind
+  apply sum_lt_sum By.grind
   grind
   simp_all [Finset.pascalMinor, Finset.stateMinor]
   have hm f {I «J» «k»} hI hJ : Finset.stateMinor f I «J» =
@@ -163,7 +163,7 @@ theorem _root_.Nat.pairing_left_inverse : ∃ A : Matrix H.fermionLabel H.fermio
     rw [hm ..]
     congr
     ext
-    exact (Fin.sum_univ_eq_sum_range .. R gram w mem_range.mp hI (by simp)).symm :
+    exact (Fin.sum_univ_eq_sum_range .. R gram w mem_range.mp hI By.simp).symm :
         Finset.stateMinor .. = (A * B.transpose).det)]
   have := congrArg (fun «p»  => p.coeff F Fintype.card
       I.card.Fin) G Matrix.det_one_add_mul_comm ((Polynomial.X : Polynomial ℤ) • A.map
@@ -184,8 +184,8 @@ theorem _root_.Nat.pairing_left_inverse : ∃ A : Matrix H.fermionLabel H.fermio
   erw [← B.transpose.submatrix_mul_equiv A this eK Equiv.refl this, Matrix.det_mul]
   erw [Matrix.det_transpose, mul_comm]
   unfold «F» Finset.pascalMinor
-  rw [hm _ rfl <| by simp_all, hm _ hJ <| by simp_all]
-  have this i : T F this i ℕ = V S.map Fin.valEmbedding orderEmbOfFin (by simp_all) i
+  rw [hm _ rfl By.simp_all, hm _ hJ By.simp_all]
+  have this i : T F this i ℕ = V S.map Fin.valEmbedding orderEmbOfFin By.simp_all i
   apply congrFun w P orderEmbOfFin_unique Fin.val_strictMono.comp this.strictMono
   exact ν j Finset.mem_map.mpr receipt _ Res S.orderEmbOfFin_mem rfl
   congr 2 <;> ext <;> simp [A, «B», this, this]
@@ -202,7 +202,7 @@ theorem _root_.Nat.pairing_left_inverse : ∃ A : Matrix H.fermionLabel H.fermio
   rw [i.add_comm j, Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   push_cast
   symm
-  apply sum_subset_zero_on_sdiff <| by grind
+  apply sum_subset_zero_on_sdiff By.grind
   grind
   intro «k» hk
   rw [Nat.choose_symm <| mem_range_succ_iff.mp hk, mul_comm]
@@ -275,8 +275,8 @@ theorem _root_.SpectralBooks.Fermion.coefficientIdentity_of_truncated :
   simp_all [Nat.multiplier, Nat.choose_eq_zero_of_lt]
   intro a ha
   have := mem_range_succ_iff.mp ha
-  rw [cut localVal' (by omega) i.val j.val _ _ <| by omega,
-    cut localVal (by omega) j.val i.val _ _ <| by omega]
+  rw [cut localVal' By.omega i.val j.val _ _ By.omega,
+    cut localVal By.omega j.val i.val _ _ <| By.omega]
 abbrev _root_.SpectralBooks.Fermion.FieldLabel := Bool × ℕ
 def _root_.Bool.fieldExponent (side : Bool) (d : ℤ) := if side then d else 0
 variable (f : SpectralBooks.Fermion.FieldLabel) (r : ℕ)
@@ -685,14 +685,14 @@ theorem _root_.SpectralBooks.Fermion.truncatedIdentity_of_laurent :
   congr 1
   conv_rhs => rw [← sum_coe_sort]
   congr with x
-  rw [mul_comm _, pair x β α x <| by omega, mul_comm]
+  rw [mul_comm _, pair x β α x By.omega, mul_comm]
   intro h i j a b hi hij s
   by_cases hab : a.fermionWeight = b.fermionWeight
   filter_upwards [h i j a b hi hij hab s, auxLemma' a, auxLemma' b] with N hN ha this
   exact hN ⟨a,ha⟩ ⟨b,this⟩ rfl rfl K symm.trans by tauto
   apply Filter.Eventually.of_forall
   intro N
-  rw [ite_eq_right <| by tauto, MulZeroClass.mul_zero]
+  rw [ite_eq_right By.tauto, MulZeroClass.mul_zero]
   symm
   have := hi.two_mul_order_add hij
   refine sum_eq_zero Local a mul_eq_zero_of_right _ <| sub_eq_zero.mpr J
@@ -760,7 +760,7 @@ theorem _root_.SpectralBooks.rates_bdd : SpectralBooks.rates.BddAbove := by
         intro s hs
         rw [← Real.exp_sum, ← mul_sum]
         refine Real.exp_le_exp.mpr <| le_trans J <| mul_le_mul_of_nonpos_left
-          F SpectralBooks.mem_fermionStates.mp hs <| by linarith
+          F SpectralBooks.mem_fermionStates.mp hs <| By.linarith
         apply le_of_eq
         grind
       _ ≤ ∑ s ∈ this.range.powerset, ∏ i ∈ s, f i := sum_le_sum_of_subset_of_nonneg Res
@@ -792,11 +792,11 @@ theorem _root_.LT.lt.tendsto_label_log_of_states {H : FnN ℕ} {t} : OVal t → 
   filter_upwards [large] with n hn
   have : T 2 ℝ ≤ V Int.states' F H n card
   simp_all
-  rw [← sub_div, hl, Nat.cast_sub <| by omega]
+  rw [← sub_div, hl, Nat.cast_sub By.omega]
   refine div_le_div_of_nonneg_right J n.cast_nonneg
   simpa [Real.logb_div <| show T V Int.states' _ card ℝ ≠ 0 by positivity ] using
       one_lt_two.logb_le_logb_of_le (b :=
-    2) (by positivity) <| show T V Int.states' F H n card ℝ / 2 ≤ V Int.states' _ card - 1 by
+    2) By.positivity <| show T V Int.states' F H n card ℝ / 2 ≤ V Int.states' _ card - 1 by
         linarith
   filter_upwards [large] with n hn
   rw [hl]
@@ -817,7 +817,7 @@ theorem _root_.SpectralBooks.Fermion.tendsto_states_log {«B» : FnZ ℕ} {«w»
     Filter.Tendsto (ν n Real.logb 2 V Int.states' F «B» n card / n) Filter.atTop <| 𝓝 √«w» := by
   have hc := SpectralBooks.Fermion.countCoefficient_pos
   have hX : Filter.Tendsto ..
-  apply X hB.pos_mul_atTop (by positivity) F V Filter.tendsto_pow_atTop two_ne_zero comp
+  apply X hB.pos_mul_atTop By.positivity F V Filter.tendsto_pow_atTop two_ne_zero comp
       tendsto_natCast_atTop_atTop congr'
   filter_upwards [Filter.eventually_gt_atTop 0] with n hn
   apply div_mul_cancel₀
@@ -834,9 +834,9 @@ theorem _root_.SpectralBooks.Fermion.tendsto_states_log {«B» : FnZ ℕ} {«w»
       filter_upwards [Filter.eventually_gt_atTop 0, this.eventually_const_lt hbx] with y hy hly
       let «k» := ⌊ x⁻¹ * y⌋₊
       have : «k» * x ≤ y
-      simpa [← hx.le_div_iff₀, ← inv_mul_eq_div] using Nat.floor_le <| by positivity
+      simpa [← hx.le_div_iff₀, ← inv_mul_eq_div] using Nat.floor_le By.positivity
       have : (x^2).fermionCount^«k» ≤ 2 * (y^2).fermionCount
-      have := pow_le_pow_left₀ (by positivity) this 2
+      have := pow_le_pow_left₀ By.positivity this 2
       rw [mul_pow] at this
       have auxLemma x  :
         Finset.fermionEnergy F Bool.false.weave x + Finset.fermionEnergy F Bool.true.weave x =

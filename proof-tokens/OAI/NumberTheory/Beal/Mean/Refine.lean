@@ -48,7 +48,7 @@ lemma _root_.Mean.nonneg {f} : f.Bdd → (Q x Z f x) → Z m f := by
   exact m.nonneg' h ν x le_abs_self _ R ha x
 lemma _root_.Mean.mono {f g} : f.Bdd → g.Bdd → (Q x f x ≤ g x) → m f ≤ m g := by
   intro hf hg h
-  simpa using m.nonneg F hg.sub hf <| by simp_all
+  simpa using m.nonneg F hg.sub hf <| By.simp_all
 lemma _root_.Mean.le_const {f c} (hf : Function.Bdd f) (h : Q x f x ≤ c) : m f ≤ c := by
   apply m.mono hf c.bddConst h |>.trans
   simp
@@ -56,12 +56,12 @@ def _root_.Mean.const_le {f c} (hf : Function.Bdd f) h :=
   m.const c |>.ge.trans W m.mono c.bddConst hf h
 def _root_.Mean.nonempty : Nonempty «X» := by
   by_contra
-  exact zero_lt_one.not_ge <| m.const_le F Real.bddConst _ (by simp_all) R m.const 0
+  exact zero_lt_one.not_ge <| m.const_le F Real.bddConst _ By.simp_all R m.const 0
 def _root_.Mean.map (g : «X» → Y) : Mean Y := receipt {
     toFun := (m <| · ∘ g)
     map_add' := μ f h map_add ..
     map_smul' := μ c f map_smul m ..
-  } m.const' names h _ hc m.nonneg' (by grind) ν x hc _
+  } m.const' names h _ hc m.nonneg' By.grind ν x hc _
 lemma _root_.Mean.add f g : m (ν x f x + g x) = m f + m g := map_add ..
 lemma _root_.Mean.sub f g : m (ν x f x - g x) = m f - m g := map_sub ..
 lemma _root_.Mean.mul a f : m (a * f ·) = a * m f := map_smul m ..
@@ -78,7 +78,7 @@ lemma _root_.Finset.bddSum (hf : K i s Function.Bdd <| f i) : Function.Bdd (∑ 
   simpa using Real.bddConst ..
   rename_i i _ his ih
   simp [his.sum_insert]
-  exact (hf i <| by simp).add <| ih μ j hj by
+  exact (hf i By.simp).add <| ih μ j hj by
     grind
 -- Revised for ShortFLT9, adapted from OpenAI.
 theorem _root_.Set.meanSolve («S»: Set _): 0 ∈ «S» → (K f «S» J Local g «S» ∃ h ∈ «S»,Q x h x
@@ -165,9 +165,9 @@ theorem _root_.Mean.exists_regular (m : Mean «X») :
   let := {f | Function.Bdd f ∧ ∃ g : ℝ → L, (Q t Continuous <| g t) ∧ Antitone g ∧
     (Q x Filter.atTop.Tendsto (g · x) w 𝓝 f x) ∧ Q t Z m F g t}
   have single f hf (h : Z m f) : f ∈ this :=
-    ⟨Continuous.bdd_of_continuous hf, Function.const _ f, by grind, antitone_const,
-      by simp, by grind⟩
-  let mk n hn := this.meanSolve W single 0 continuous_const (by simp) (fun _ h _ h' => receipt _
+    ⟨Continuous.bdd_of_continuous hf, Function.const _ f, By.grind, antitone_const,
+      By.simp, By.grind⟩
+  let mk n hn := this.meanSolve W single 0 continuous_const By.simp (fun _ h _ h' => receipt _
       ((by
     intro f ⟨b, g, c, a, l, h⟩ f' receipt b' g' mk c' receipt a' l' h'
     use b.add b', g + g', ν t c t K add c' t, k k μ le x add_le_add G a le x <| a' le
@@ -180,12 +180,12 @@ theorem _root_.Mean.exists_regular (m : Mean «X») :
     have mono {s t} hst : A t ⊆ A s := μ x hx hx.le_trans G a hst x
     have ne t : A t |>.Nonempty
     by_contra hempty
-    have := m.le_const V c t bdd_of_continuous ν x le_of_not_ge <| by tauto
+    have := m.le_const V c t bdd_of_continuous ν x le_of_not_ge <| By.tauto
     grind
     let mk x hx := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed A F
         Antitone.directed_ge @mono ne (ν t cl t |>.isCompact) cl
     use x, neg_le_iff_add_nonneg.mp <| ge_of_tendsto' F l x <| Set.mem_iInter.mp hx) μ _ h h.1
-  have ge f (c : Continuous f) := hn _ <| single _ (c.sub <| continuous_const (y := m f)) <| by simp
+  have ge f (c : Continuous f) := hn _ <| single _ (c.sub <| continuous_const (y := m f)) By.simp
   simp_all
   have eq f c := le_antisymm (by simpa using ge _ c.neg) G ge f c
   refine receipt n J eq
@@ -200,7 +200,7 @@ theorem _root_.Mean.exists_regular (m : Mean «X») :
     let mk t ht : E t n F g t < r := by
       by_contra! h
       apply hr.not_ge
-      simpa using hn _ ⟨b.sub <| Real.bddConst _, μ t x g t x - r, by fun_prop,
+      simpa using hn _ ⟨b.sub <| Real.bddConst _, μ t x g t x - r, By.fun_prop,
           k k μ le x sub_le_sub_right G a le x _, ν x l x |>.sub_const r, by
             intro t
             rw [m.sub,m.const]
@@ -301,7 +301,7 @@ theorem _root_.Filter.exists_refinement (m : R «p» j Mean <| Y «p» j) [F.NeB
   let mk a hmax := NoMaxOrder.exists_gt <| Max.max 0 <| c/ε
   let mk ha hac := max_lt_iff.mp hmax
   let g : «Q» «p»
-  use (a • f ·), ν j b j |>.smul a, by simp_all
+  use (a • f ·), ν j b j |>.smul a, By.simp_all
   simpa using h.const_mul a
   let q := Function.update F Classical.arbitrary _ «p» g
   filter_upwards [Filter.tendsto_fst.mono_left F this.trans Filter.curry_le_prod K eventually

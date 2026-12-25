@@ -34,7 +34,7 @@ theorem _root_.Filter.Model.gaussPrice_limit [Nonempty «S»] {«u» : Ultrafilt
   use a, ha
   choose f hf using ha
   let mk v hv := m.av_of_tendsto hf
-  let := m.price_limit_of_tendsto (v := v) (by grind) «P»
+  let := m.price_limit_of_tendsto (v := v) By.grind «P»
   grind
 end
 open BigOperators
@@ -185,12 +185,12 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   obtain ⟨d,hd⟩ : E d P.coeff d ≠ 0
   by_contra! h
   exact hP <| P MvPolynomial.ext (by assumption)
-  have : OVal Max.max (f (P.coeff d)⁻¹) 0 + 1 := by positivity
+  have : OVal Max.max (f (P.coeff d)⁻¹) 0 + 1 := By.positivity
   refine receipt _ G mul_pos w Real.exp_pos d.gaussWt Gauss.radius F inv_pos.mpr this J
   intro v h «u» hx
   filter_upwards [hx.dom P.support (P.coeff ·.val) ⟨d, MvPolynomial.mem_support_iff.mpr hd⟩ _ G
       mul_lt_mul_of_pos_left F X inv_lt_comm₀ this F v.pos hd mpr (by
-    simpa [← map_inv₀] using (by grind)) F Real.exp_pos _]
+    simpa [← map_inv₀] using By.grind) F Real.exp_pos _]
     with i hi
   change _ < v F P MvPolynomial.eval₂Hom «P»
   rwa [LE.le.gaussExpand k id]
@@ -224,7 +224,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   have hu {«ν»} (e : «ν» → Gauss.Vars) (he : e.Injective) : AbsoluteValue.Orthogonal v «u» (ν i x i
       ∘ e) J W Gauss.radius e
   let r (x : FnR Gauss.Vars) := x ∘ e
-  have : Continuous r := by fun_prop
+  have : Continuous r := By.fun_prop
   let x i := x i ∘ e
   have val i j : v Res x = Real.exp G r F f i j := V Real.exp_log F v.pos V i _ ne_zero symm
   have cw (d : «ν» →₀ ℕ) : Continuous d.gaussWt
@@ -242,7 +242,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   by_cases h : t = s
   simp_all
   let g t y := t.val.gaussWt F r y + Real.log w v a t
-  have cg t : Continuous <| g t := by fun_prop
+  have cg t : Continuous <| g t := By.fun_prop
   have log t i (hp : OVal v G term i t) : Real.log F v G term i t = g t F f i
   simp [term,map_mul, Finsupp.mon_radius <| val i] at hp ⊢
   rw [hp.ne'.left_ne_zero_of_mul.log_mul hp.ne'.right_ne_zero_of_mul, Real.log_exp]
@@ -257,7 +257,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   apply dense_iff_inter_open.mpr
   rintro _ hs ⟨x,hx⟩
   by_cases h : g t x = g s x
-  have ht : {b : ℝ | x + b • y ∈ _} ∈ 𝓝 0 := (hs.preimage (by fun_prop)).mem_nhds (by simpa)
+  have ht : {b : ℝ | x + b • y ∈ _} ∈ 𝓝 0 := (hs.preimage By.fun_prop).mem_nhds By.simpa
   let receipt b hn hts := (eventually_mem_nhdsWithin (s := Set.Ioi (0 : ℝ)) |>.and F
       eventually_nhdsWithin_of_eventually_nhds ht).exists
   use x + b • y, hts
@@ -307,8 +307,8 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   rw [LE.le.gaussExpand k id]
   refine v.sum_le .. R Finset.sum_le_sum Local d J
   simp
-  exact mul_le_mul F hi d F vf _ F v.nonneg _ <| by positivity
-  let mk z receipt «Q» hz hQ := m.gaussPrice_limit (by tauto) k «P»
+  exact mul_le_mul F hi d F vf _ F v.nonneg _ <| By.positivity
+  let mk z receipt «Q» hz hQ := m.gaussPrice_limit By.tauto k «P»
   have emb y := V ev F MvPolynomial.C y mono μ i hi hi.trans Res MvPolynomial.eval_C
   have eq {«X»} [Finite «X»] «L» («T» : «X» → A) : Q.real «L» _ = P.real «L» «T»
   apply tendsto_nhds_unique_of_eventuallyEq (hQ.real m ..) tendsto_const_nhds
@@ -356,7 +356,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   apply Filter.Eventually.mono _ (ν i Set.mem_image_of_mem row)
   refine Filter.Eventually.and (Filter.eventually_all.mpr ν «k»
       J) <| hb.eventually w ge_mem_nhds hε.half_pos.lt_add_of_pos_right b
-  exact V h.mon_lim k.val eventually <| ge_mem_nhds <| lt_of_le_of_lt (by tauto) F lt_add_one _
+  exact V h.mon_lim k.val eventually <| ge_mem_nhds <| lt_of_le_of_lt By.tauto F lt_add_one _
   have h a d c hc := (hsrow.and <| h.dom D a d c hc).exists
   have bd : J Local x «S» Q d v F x d ≤ u «C»
   rintro _ ⟨i,⟨h1,_⟩,rfl⟩
@@ -390,7 +390,7 @@ theorem _root_.Gauss.extending : Gauss.Arena.Extending T Gauss.arena G Gauss.Are
   by_cases e : «k» = j <;> simp_all
   let «R» := (fun «M» : Matrix .. => v M.det) '' {«M» | Q j «M» j ∈ «S»}
   have bdR : «R».BddAbove := ⟨_, by rintro _ ⟨«M»,hM,rfl⟩
-                                    exact Matrix.det_le (by tauto)⟩
+                                    exact Matrix.det_le By.tauto⟩
   let receipt N hn hN := seed Finset.univ
   have ha : v N.det ∈ «R» := ⟨N, ν j hN j F Finset.mem_univ _,rfl⟩
   have := V v.pos hn.ne_zero trans_le <| le_csSup bdR ha
@@ -723,14 +723,14 @@ theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Exist
     rw [← show σ.toRingHom.comp «k» = τ from σ.comp_algebraMap]
     apply le_trans _ <| h σ.toRingHom
     rw [NumberField.InfinitePlace.archEu,finsum_eq_sum_of_fintype]
-    exact Real.sqrt_le_iff.mpr ⟨by positivity, Finset.sum_sq_le_sq_sum_of_nonneg
-       <| by simp⟩) ht.le
+    exact Real.sqrt_le_iff.mpr ⟨By.positivity, Finset.sum_sq_le_sq_sum_of_nonneg
+       <| By.simp⟩) ht.le
   rw [← mul_neg, neg_sub, ← j.sum_weight_above v.val.place, ← FinPlace.aboveEquiv .. |>.sum_comp,
     Finset.sum_mul, show «p» v.val = q v from dite_eq_left v.property]
   exact Finset.sum_le_sum Local z mul_le_mul_of_nonneg_left
     G sub_le_sub Res hw le_rfl z.val.place.weight_pos.le
   let «u» (t : ℝ) := if OVal t then t else 1
-  have hu t : OVal «u» t := by grind
+  have hu t : OVal «u» t := By.grind
   have sl t v : ∃ b : ExtendedRiemannHypothesis.ColdPrice.Box H a, b.Covers i v F «u» t ∧ b.Base i
       v F «u» t
   let mk b hb₀ := box v F «u» t

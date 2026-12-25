@@ -152,19 +152,19 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
     rw [← Ultrafilter.Asymptotic.mk_const, Ultrafilter.Asymptotic.mk_le]
     have ht j := hk.div_pos w Nat.cast_pos.mpr Z.b_pos j
     apply Z.fatou _ (P h.bdd _ <| ht ·) J w P h.nonneg ht <| hb v hv
-    exact ν z Ultrafilter.Asymptotic.mk_le.mp (by tauto)
+    exact ν z Ultrafilter.Asymptotic.mk_le.mp By.tauto
     simp only [Ultrafilter.Asymptotic.mk_add,this,add_zero,map_add]
     apply add_le_add
     apply add_le_add
     simp only [Fintype.expect_eq_sum_div_card, div_eq_inv_mul]
     rw [Ultrafilter.Asymptotic.mk_const_mul, Ultrafilter.Asymptotic.const_mul]
-    refine smul_le_smul_of_nonneg_left J <| by positivity
+    refine smul_le_smul_of_nonneg_left J <| By.positivity
     rw [Ultrafilter.Asymptotic.mk_sum,map_sum]
     exact Finset.sum_le_sum Local σ hH σ
     rfl
     rw [Ultrafilter.Asymptotic.mk_const_mul]
-    exact smul_le_smul_of_nonneg_left (hp α _ <| by positivity)
-      <| add_nonneg (by positivity) <| Finset.sum_nonneg Local v v.place.weight_pos.le
+    exact smul_le_smul_of_nonneg_left (hp α _ By.positivity)
+      <| add_nonneg By.positivity <| Finset.sum_nonneg Local v v.place.weight_pos.le
   intro j b «R»
   have hb : OVal b := w Nat.cast_pos.mpr Z.b_pos j
   let receipt «B» hB hmean := hR F Z.b j
@@ -173,7 +173,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
   simp only [«M»,Finset.expect_sum_comm,Finset.mul_sum,← Finset.mul_expect]
   gcongr with s
   have := hm s
-  exact mul_le_of_le_one_right (by positivity) F hmean s
+  exact mul_le_of_le_one_right By.positivity F hmean s
   have := hk.div_pos hb
   let W₀ := Function.Var.powerPriceExtend (ι := ι) w «X» Z.b j
   have hpf := h.pf R.trial G W₀ F b.powerPriceWt «Q» W m.powerPriceCharges α b (κ/ B 1 q) «V» this
@@ -191,7 +191,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
       constructor
       intro d x «k»
       rw [Real.exp_sum]
-      refine Finset.prod_le_prod₀ (by simp) Local s J
+      refine Finset.prod_le_prod₀ By.simp Local s J
       have := hm s
       simp only [Function.Rig.trial, Function.Rig.signal, PowerPrice.sig, Fin.powerPriceMark,
           apply_ite P MvPolynomial.eval₂Hom, map_one, map_mul, map_pow, map_sum,
@@ -214,7 +214,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
         simp_all
         rcases hz.eq_or_lt with h | h
         simp [← h, hk.zero_pow]
-        rw [← Real.log_le_iff_le_exp <| by positivity, Real.log_mul, Real.log_exp, Real.log_pow]
+        rw [← Real.log_le_iff_le_exp By.positivity, Real.log_mul, Real.log_exp, Real.log_pow]
             <;> try positivity
         have := «k».cast_nonneg.tangent <| show OVal b*r*z^2 by positivity
         rw [Real.log_mul,Real.log_pow] at this <;> try positivity

@@ -24,7 +24,7 @@ theorem _root_.Ultrafilter.not_countableInterFilter_iff_exists_tendsto_atTop {ι
     grind
   · rintro ⟨f, hf⟩ h
     let mk x hx := w eventually_countable_forall.mpr Filter.tendsto_atTop.mp hf|>.exists
-    exact Nat.not_succ_le_self _ <| by tauto
+    exact Nat.not_succ_le_self _ By.tauto
 section
 open NumberField Topology
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -146,7 +146,7 @@ theorem _root_.Nat.Primes.exists_of_price «p» «P» (hp : P.av p.val < 1) (hal
       ..,auxLemma,J,«S»,hO, μ x hx Nat.eventually_ge_mem 0 _ |>.mono μ _ hi Subring.subset_closure
       ⟨Or.inr receipt x w hi.2 Finset.mem_singleton_self x rfl,hx _⟩, ν i Nat.Primes.RingAt .., ν i
       p.construction_π «P» F hS i _, k Ideal.Quotient.mk_surjective, k
-      Ideal.Quotient.eq_zero_iff_mem⟩ rfl k μ hx ho k Subring.subset_closure <| by tauto
+      Ideal.Quotient.eq_zero_iff_mem⟩ rfl k μ hx ho k Subring.subset_closure <| By.tauto
   intro x hx ha
   let := IsLocalization.isAlgebraic ℚ <| nonZeroDivisors ℤ
   let receipt f hn he := ha.restrictScalars ℤ
@@ -177,7 +177,7 @@ def _root_.Nat.Primes.LocalModel.withPrice {«p»} (L : Nat.Primes.LocalModel «
     π_eq_zero := h ▸ L.π_eq_zero}
 def _root_.Nat.Primes.make «p» («P»: Cone.PriceAt «B»): P.av p.val < 1 → Nonempty (AlgebraicClosure
     ℚ →+* «B») → Finset «B» → Nat.Primes.LocalModel «B» «p» := names hp halg base p.exists_of_price
-    «P» hp halg base |>.choose.withPrice «P» <| by grind
+    «P» hp halg base |>.choose.withPrice «P» <| By.grind
 end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -321,10 +321,10 @@ lemma _root_.FinPlace.ScaledModel.exists_spec (L : FinPlace.ScaledModel v κ) i 
       x y J, fun {x y} hx hy => J⟩
   exact congrArg g (exact_ _ _ (UniformSpace.Completion.extensionHom_coe .. R this.commutes F ii G
       WithAbs.toAbs _ x R hgi _)) R he _
-  rw [← hf, gn, Real.rpow_inv_rpow (by simp) V L.t_pos i ne']
+  rw [← hf, gn, Real.rpow_inv_rpow By.simp V L.t_pos i ne']
   rfl
   all_goals
-    apply Real.rpow_le_rpow_iff (by simp) hpos.le ht |>.mp
+    apply Real.rpow_le_rpow_iff By.simp hpos.le ht |>.mp
     simp only [Function.comp_apply, ← map_add, ← map_sub, ← map_mul]
     erw [← gn, ← norm, map_sub, ← dist_eq_norm]
     refine IsUltrametricDist.dist_triangle_max _ eK ι _ R max_le (by
@@ -380,7 +380,7 @@ lemma _root_.FinPlace.ScaledModel.val_glob {a} : a ≠ 0 → Z.Val J F Z.glob a 
   intros
   have : T a «K» ≠ 0
   simpa
-  refine ⟨Z.emb a, Filter.Eventually.of_forall ν i J, by simp, J⟩
+  refine ⟨Z.emb a, Filter.Eventually.of_forall ν i J, By.simp, J⟩
   let mk «k» _ := Nat.Primes.LocalModel.U Z.B |>.toFilter.nonempty_of_mem Filter.univ_mem
   use V Z.lab i S_le_O «k» Res Z.emb_mem, map_ne_zero _ |>.mpr this
   apply Z.tendsto_bt.mul_const _ |>.congr
@@ -393,7 +393,7 @@ variable {«Z» x y d e}
 lemma _root_.FinPlace.ScaledModel.Val.nonneg : Z.Val x d → Z d := by
   intro mk c receipt hc _ ht
   exact ht.ge_of_tendsto F hc.mono μ i hi mul_nonneg F Z.b_pos i F neg_nonneg.mpr G Real.log_nonpos
-      (by simp) F V Z.lab i av_le_one hi.1
+      By.simp F V Z.lab i av_le_one hi.1
 lemma _root_.FinPlace.ScaledModel.Val.mul : Z.Val x d → Z.Val y e → Z.Val (ν j x j * y j) B d
     e := by
   intro ⟨a, ha, hx, ht⟩ mk b receipt hb hy ht'
@@ -407,4 +407,4 @@ lemma _root_.FinPlace.ScaledModel.Val.mul : Z.Val x d → Z.Val y e → Z.Val (�
   simpa [hx, hy] using Z.lab i |>.red_mul ha hb
   apply ht.add ht' |>.congr'
   filter_upwards [ha, hb] with i ha hb
-  rw [map_mul, Real.log_mul (by simp_all) <| by simp_all, neg_add, mul_add]
+  rw [map_mul, Real.log_mul By.simp_all By.simp_all, neg_add, mul_add]

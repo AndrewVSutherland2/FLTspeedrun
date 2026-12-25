@@ -10,7 +10,7 @@ def _root_.Filter.germIdeal : Ideal Q i «X» i where
     intro x y hx hy
     apply hx.and hy |>.mono
     simp_all
-  smul_mem' := names c x hx hx.mono <| by simp_all
+  smul_mem' := names c x hx hx.mono <| By.simp_all
 def _root_.Filter.GermRing :=
   _ ⧸ Filter.germIdeal «u» «X»
 deriving CommRing
@@ -43,7 +43,7 @@ def _root_.Filter.GermRing.witt {«p» : ℕ} [Fact p.Prime] {n} : p.WittVector 
       have : tail i «u» ∀ j : n.Fin, x.coeff j i = 0 := by
         refine Filter.eventually_all.mpr ν j Filter.GermRing.eq_zero.mp J
         rw [← WittVector.map_coeff, hx, WittVector.zero_coeff]
-      exact Filter.GermRing.eq_zero.mpr F this.mono μ i hi Nat.wittW.ext <| by simp_all⟩
+      exact Filter.GermRing.eq_zero.mpr F this.mono μ i hi Nat.wittW.ext <| By.simp_all⟩
 end
 -- From OAI/NumberTheory/Beal/Jets/Place.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -106,7 +106,7 @@ theorem _root_.FinPlace.ScaledModel.buildPlace : P.Lifts → E «C» «Z».Place
   obtain ⟨φ,hφ⟩ : E φ «Z».PlacedGerm b φ
   let : WittVector .. →+* K F «Z».buildX b :=
     (Filter.GermRing.map k Jets.Over.l).comp Filter.GermRing.witt
-  obtain ⟨φ, ho, ht⟩ := h.lift _ F Filter.GermRing.cast_zero (by simp) G «Z».sectionRed b G
+  obtain ⟨φ, ho, ht⟩ := h.lift _ F Filter.GermRing.cast_zero By.simp G «Z».sectionRed b G
       dvd_pow_self _
       (by have:= b.big
           omega) (L |>.comp F RingHom.pi k Jets.Over.r) this
@@ -117,7 +117,7 @@ theorem _root_.FinPlace.ScaledModel.buildPlace : P.Lifts → E «C» «Z».Place
       Filter.GermRing.witt, RingHom.liftOfSurjective_comp_apply]
   exact congrArg _ F funext ν i congrArg Jets.Over.l Res Nat.wittW.map_teich
   choose this hf using (Filter.germRingSurj _ <| φ ·)
-  refine .intro ⟨this, Filter.GermRing.eq (y := 1) <| by simp_all, μ x y by
+  refine .intro ⟨this, Filter.GermRing.eq (y := 1) By.simp_all, μ x y by
     apply Filter.GermRing.eq (y := this x + this y).mp
     simp_all, μ x y by
     apply Filter.GermRing.eq (y := this x * this y).mp
@@ -297,7 +297,7 @@ lemma _root_.Nat.Primes.Budget.buildEnough : s ≤ b.shifts → Local * b.energy
   intro hs
   let mk d receipt hd h _ := b.enough
   exact mul_le_mul_of_nonneg_right G pow_le_pow_right₀ V Nat.prime_one_lt _ le hs b.pos.le R
-      h.trans G mul_le_mul_of_nonneg_right (by simp_all) V Nat.prime_log_pos _ le
+      h.trans G mul_le_mul_of_nonneg_right By.simp_all V Nat.prime_log_pos _ le
 include hκ
 lemma _root_.FinPlace.ScaledModel.buildHigh: s ≤ b.shifts → «Z».Project b (κ * Local) .id (Y:=
     «Z».buildQ b) k Nat.redMk _ |>.toAddMonoidHom := by
@@ -358,7 +358,7 @@ lemma _root_.FinPlace.ScaledModel.deep : «k» ≤ b.n → «Z».Project b (κ /
   filter_upwards [Z.lab i |>.eventually_mem_S this, V Z.lab i eventually_mem_S G V Z.lab i
       mem_O_of_alg (by
     rw [map_div₀]
-    apply div_le_one_of_le₀ _ <| by simp
+    apply div_le_one_of_le₀ _ By.simp
     unfold a
     rw [map_pow, Z.av_cp, ← Real.rpow_mul_natCast <| norm_nonneg _, mul_comm,
       Real.rpow_natCast_mul <| norm_nonneg _, ← norm_pow, hx]
@@ -408,7 +408,7 @@ lemma _root_.FinPlace.ScaledModel.has_late (hs : s ≤ b.shifts) g {x} : Ω.Has 
   have : Function.Window 0 (g <| · / (κ / L))
   simpa [div_eq_inv_mul] using g.win.dilate <| inv_pos.mpr this.pos
   rw [← Z.view_full] at hy
-  have : b.n ≤ u names := by omega
+  have : b.n ≤ u names := By.omega
   obtain ⟨z,hz,rfl⟩ : E z Ω.Has (Z.view I.cutFull G Nat.wShape v.resPrime.val u B M 2 b.n s 0 (g <|
       · / (κ / L))) z ∧ (μ j ω this.wTrunc G z j ω) = y
   generalize u names = n at this 
@@ -561,14 +561,14 @@ lemma _root_.Nat.Primes.Period.saturate_main {D t}: Nat.Primes.Period v.resPrime
     simpa [Nat.mod_one] using «W».at_const ..
     rename_i «k» ih
     let «M» := «Z».deep hκ b hk
-    have hy := ih (by omega) <| by
+    have hy := ih By.omega <| by
       let receipt y hy he := Ultrafilter.Series.World.has_push M.surj hx
       rw [← Z.view_full] at hy
       have := hy.mono G Z.view_pull_trunc_le F «M».pos.radial_strip g k.le_succ
       have := Ultrafilter.Series.World.has_pull.mp this |>.2
       rw [Z.view_full] at this
       refine Ultrafilter.Series.World.has_push («Z».deep hκ b
-          (by omega)).surj |>.mpr receipt _ this funext ν j funext ν ω J
+          By.omega).surj |>.mpr receipt _ this funext ν j funext ν ω J
       exact congrArg k.le_succ.wTrunc G he.congrFun j ω R map_natCast ..
     let d m := T (m / tail^«k» :) F ZMod ΣK k
     have he m : m % tail^ u «k» = m % tail^«k» + tail^«k» * V d m val

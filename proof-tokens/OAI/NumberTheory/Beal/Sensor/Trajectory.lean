@@ -91,8 +91,8 @@ omit [NumberField «K»]
 @[simp] theorem _root_.Cone.Env.Test.scale_one : t.scale 1 = t := by
   induction t using Cone.Env.Test.induct <;> simp_all
 variable («p» : A.Win «K» → Prop)
-@[simp] theorem _root_.Cone.Env.Test.all_zero : Cone.Env.Test.All «p» 0 := by tauto
-@[simp] theorem _root_.Cone.Env.Test.all_tap c h : Real.testTap c h |>.All «p» := by tauto
+@[simp] theorem _root_.Cone.Env.Test.all_zero : Cone.Env.Test.All «p» 0 := By.tauto
+@[simp] theorem _root_.Cone.Env.Test.all_tap c h : Real.testTap c h |>.All «p» := By.tauto
 @[simp] theorem _root_.Cone.Env.Test.all_win «w» D h : (Real.testWin «w» D h).All «p» ↔ «p»
     «w» := by
   simp [Cone.Env.Test.All, Cone.Env.Cmd.testRun]
@@ -105,7 +105,7 @@ variable («p» : A.Win «K» → Prop)
 @[simp] theorem _root_.Cone.Env.Test.all_scale g : V t.scale g All «p» ↔ t.All «p» := by
   induction t using Cone.Env.Test.induct2 <;> simp_all
 variable {t} in
-theorem _root_.Cone.Env.Test.Taps.pure : t.Taps → t.Pure := by tauto
+theorem _root_.Cone.Env.Test.Taps.pure : t.Taps → t.Pure := By.tauto
 variable {t} in
 theorem _root_.Cone.Env.Test.Pure.discount (ht : t.Pure) κ : t.discount κ = t := by
   induction t using Cone.Env.Test.induct2 <;> simp_all
@@ -203,7 +203,7 @@ def _root_.Nat.Curve.measurable_cap := c.measurable_full.min c.measurable_lid
 def _root_.Nat.Curve.measurable_resid := c.measurable_full.sub c.measurable_cap
 end
 theorem _root_.Nat.Curve.le_lid {r y} (h : Q j y ≤ c.line j r) : y ≤ c.lid r :=
-  P Finset.le_inf' <| by tauto
+  P Finset.le_inf' <| By.tauto
 theorem _root_.Nat.Curve.pivot_aux r : E n c.lid r = c.line G Fin.ofNat _ n r := by
   let receipt j _ hj := Finset.exists_mem_eq_inf' Finset.univ_nonempty J F c.line r
   use j.val
@@ -368,7 +368,7 @@ theorem _root_.Sensor.region_unique {j «k»: Fin u N} {r}: r ∈ «B».region j
   grind
   by_contra hne
   have hlt := h.lt_of_le_of_ne hne
-  have := Sensor.mem_region.mp hj |>.2 <| by grind
+  have := Sensor.mem_region.mp hj |>.2 <| By.grind
   rw [← Sensor.lo_succ] at this
   exact not_lt_of_ge w V «B».lo_mono hlt trans Sensor.mem_region.mp hk this
 variable («B»)
@@ -403,7 +403,7 @@ theorem _root_.Sensor.ae_winner N : ∀ᵐ r ∂Profile.logHaar, r < B.lo ∨ �
   obtain ⟨j,hj⟩ := Finite.exists_min fun j : this => Band.lead ..
   have := auxLemma hr he hj
   refine .inr ⟨j, hr, this, ν hk J⟩
-  exact lt_of_not_ge ν h hk <| Sensor.region_unique (by grind) this
+  exact lt_of_not_ge ν h hk <| Sensor.region_unique By.grind this
 end
 structure _root_.Nat.Trajectory (N : ℕ) where
   «B» : Band
@@ -544,7 +544,7 @@ theorem _root_.Nat.Trajectory.tends_sent :
   filter_upwards [Profile.logHaar_ae_pos, Sensor.ae_winner ..] with r hr he
   apply tendsto_const_nhds.congr'
   suffices tail «T» Filter.atTop z.sent γ σ lower j «T» r = z.target γ σ j r
-      by exact this.mono <| by simp_all
+      by exact this.mono By.simp_all
   unfold Nat.Trajectory.sent Nat.Trajectory.target
   rcases he with he|⟨«k»,hk⟩
   filter_upwards [z.eventually_curve γ, z.eventually_port le_rfl σ] with «T» hc hp
@@ -565,7 +565,7 @@ theorem _root_.Nat.Trajectory.tends_sent :
   subst «k»
   rw [P P Band.lid_of_mem <| by simpa [Band.region] using hk.mem]
   show Max.max 0 C _ Res (z.port ..).line = _
-  rw [Nat.Port.channel, if_pos <| by simp_all,
+  rw [Nat.Port.channel, if_pos By.simp_all,
     he, Nat.Trajectory.curve_line, Nat.Trajectory.port_line, Fin.val_castSucc,
         add_sub_add_left_eq_sub, add_sub_assoc, 
         sub_div]

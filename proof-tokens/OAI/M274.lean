@@ -45,7 +45,7 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L.WindowLaws] (hs : s.
     intro b _
     rw [map_sum]
     exact Ultrafilter.Series.Read.ub_finset_sup Local i s.P.markerWin .. |>.read_ub_top L F
-        sub_nonneg.mpr hs.base_le_top k by grind
+        sub_nonneg.mpr hs.base_le_top k By.grind
     refine Ultrafilter.Series.Read.le_iff.mpr J P hx s.P.sees_markers_iff.mpr mk hx.assigns k
         cap hx.mono <| by
         rw [s.P.read_marker]
@@ -58,10 +58,10 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L.WindowLaws] (hs : s.
         use hx.1
         exact hx.2.map _ : s.P.markers .. |>.read L |>.Bound F s.basal L.series
       <| Ultrafilter.asymptoticConst L.U s.markerCost)
-  supply {«W» x} hx {a j} ha _ hd i := r.supply _ (s.P.feeds_out x a G le_trans (by simp_all) (by
+  supply {«W» x} hx {a j} ha _ hd i := r.supply _ (s.P.feeds_out x a G le_trans By.simp_all (by
         rates [hs.top] : 4 * g.r 12000 ≤ s.top) (s.P.sees_markers.mp hx |>.2 a _ <| by
       rw [hs.slots, ← Finset.sum_filter]
-      exact Multiset.mem_sum.mpr <| by tauto) i) F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
+      exact Multiset.mem_sum.mpr By.tauto) i) F hs.slot_le j F hs.base_nonneg.trans hd.1 hd.2
   joint := ν a by
     let b := V s.labels a map hs.slotEmb
     have := r.joint v.sweepDataTile.play eK Nat.ModO.modO_rep (by
@@ -74,7 +74,7 @@ theorem _root_.FinPlace.ScaledModel.SweepPack.tags_valid [L.WindowLaws] (hs : s.
       intro hσ
       rw [Set.disjoint_left]
       intro x hj hk
-      have := hs.apart i j <| by tauto
+      have := hs.apart i j By.tauto
       simp [Nat.SweepData.Valid.slotEmb] at *
       cases hj
       cases hk
@@ -162,7 +162,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»]
   let «C» := Module.Basis.repConstant <| RingOfIntegers.basis «K»
   have ht : Filter.Tendsto (fun g : OAI.NumberTheory.Beal.Rate => Real.exp <| 2 * g.r 70000) .. :=
     Real.tendsto_exp_atTop.comp <| (OAI.NumberTheory.Beal.Rate.tendsto_atTop <| by
-        norm_num).const_mul_atTop <| by norm_num
+        norm_num).const_mul_atTop <| By.norm_num
   filter_upwards [ht.eventually <| Filter.eventually_ge_atTop (N : ℝ), w ht.eventually
     Filter.eventually_ge_atTop M 4 «C», OAI.NumberTheory.Beal.Rate.big_r G Module.finrank ℚ «K», V
     OAI.NumberTheory.Beal.Rate.tendsto_atTop (by decide : T 0 ℤ < 11) eventually (by
@@ -174,16 +174,16 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»]
         Real.tendsto_exp_atTop.eventually <| Filter.eventually_ge_atTop _,
             Filter.eventually_ge_atTop 50,
         Filter.eventually_ge_atTop M 8 T G Module.finrank ℚ «K» ℝ] with d h₁ h₂ hd hm
-      have hd0 : Z d := by positivity
+      have hd0 : Z d := By.positivity
       intro ι «u» _ L A _ «B» h «w» len r c t H «R» hc ht htH hh hR hw «X» _ _ «E» f hf hn
       have hH := ht.trans htH
       have hR0 := hd0.trans hR
       let rad a := «w» a + d + d
-      have hr a : Z rad a := by grind
+      have hr a : Z rad a := By.grind
       have hr' a : rad a ≤ 3 * «R»
       grind
       let receipt Y _ receipt _ «G» mk e receipt proj «k» hs := L.exists_cast b hc hH
-          (by positivity) hd0 (J P hx
+          By.positivity hd0 (J P hx
           funext
         J F hf hx) hr hr' <| by
           intro x a i
@@ -275,12 +275,12 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»]
       have := hz.map k.loc_ev
       use hz, this
       intro a ha
-      apply this.sees_tapMod_of J P hx rfl.sum_congr (by tauto)
+      apply this.sees_tapMod_of J P hx rfl.sum_congr By.tauto
       refine V (Ultrafilter.Series.World.hasTapMod_pointwise_sum (s:= Finset.univ) Local b hs «W» z
           he b |>.mono (hh a).2 |>.mul_left G «B» a b).add
           (Ultrafilter.Series.World.At.hasTapMod_of_at (hz.typed (.of_forall k hy.post ν v («B» *ᵥ
           v) a) |>.mono c.le) F hz.zero.map _ (Ultrafilter.Series.World.sees_tap.mp G hr a ha).2
-          (by simp)) congr F .of_forall k funext J
+          By.simp) congr F .of_forall k funext J
       simp [y, Matrix.mulVec, dotProduct, mul_sub]
       rw [k.sees_sup, Ultrafilter.Series.World.sees_sup, Ultrafilter.Series.World.sees_tap,
           Ultrafilter.Series.World.sees_finset_sup]
@@ -303,7 +303,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»]
       linear_combination (Fintype.card A :
           ℝ) * H * «R» * Real.exp _ * hm : tail d Filter.atTop Real.SweepEntropy «K» d)]
     with g hg hc hK hent
-  have hx : 1 ≤ Real.exp M 2 F g.r 70000 := Real.one_le_exp_iff.mpr <| by positivity
+  have hx : 1 ≤ Real.exp M 2 F g.r 70000 := Real.one_le_exp_iff.mpr By.positivity
   let mk «p» receipt hp p₁ p₂ := Nat.exists_prime_lt_and_le_two_mul _ V Nat.floor_pos.mpr hx ne'
   have : Fact p.Prime := .«mk» hp
   let mk v hv : Nat.PPlace «K» «p» := Classical.ofNonempty
@@ -338,7 +338,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»]
       simp [Nat.SweepData.depth, add_max]
   have := hs.q_pos
   have := s.P.angle.omega_pos
-  have hd : OVal q * s.P.angle.ω * Fintype.card A := by positivity
+  have hd : OVal q * s.P.angle.ω * Fintype.card A := By.positivity
   refine hd.div_le_iff₀.mpr F sub_nonpos.mp G ge_of_tendsto (by
     simpa using tendsto_nhdsWithin_of_tendsto_nhds (a := 0) (s := Set.Ioi 0)
       <| Filter.tendsto_id (α := ℝ).mul_const <| s.test.fee / v.place.weight) J
@@ -406,7 +406,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»]
     have := Ultrafilter.Series.World.assigns_pi.mp this (i, a)
     refine Ultrafilter.Series.World.sees_sup.mpr ⟨Ultrafilter.Series.World.sees_tap.mpr mk this
         hz.1.2.map μ _ z z _, Ultrafilter.Series.World.sees_finset_sup.mpr mk this μ j hj J⟩
-    refine (Filter.Eventually.worldSees_read <| by simp).mpr mk this J
+    refine (Filter.Eventually.worldSees_read By.simp).mpr mk this J
     have := Ultrafilter.Series.World.hasResidue_mulVec (ht.stable j mk hs.base.2 le_rfl) _
       _ a μ b hb hz2 i b j <| Finset.mem_filter.mpr <| And.intro Res Finset.mem_univ
           <| hs.rebate j |>.active_D a (Finset.mem_filter.mp hj).2 b hb
@@ -468,7 +468,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»]
       refine hb.bound _ R add_le_add J le_rfl
       rw [sup_eq_right.mpr <| by
         refine le_trans (b := V s.basal L.series prod W s.noiseTap n L.series s.base) J (sup_le_sup
-            F le_sup_right.readComap_mono (by simp) le_rfl)
+            F le_sup_right.readComap_mono By.simp le_rfl)
         refine names «W» z hz J
         rw [Ultrafilter.Series.World.sees_prod, Nat.SweepData.basal, Nat.SweepData.noiseTap,
             Ultrafilter.Series.World.sees_tap, Ultrafilter.Series.World.sees_tap] at hz
@@ -526,7 +526,7 @@ theorem _root_.Calibration.sweepUpper [IsGalois ℚ «K»]
   have := s.P.angle.pos
   have := sub_nonneg.mpr ht
   apply le_trans _ F le_rfl.add_le_add G mul_le_mul_of_nonneg_right F Nat.cast_le.mpr V s.labels a
-      card_le_univ (by positivity)
+      card_le_univ By.positivity
   rw [← nsmul_eq_mul, ← Finset.sum_const, ← Finset.sum_add_distrib]
   apply Finset.sum_le_sum
   intro j _

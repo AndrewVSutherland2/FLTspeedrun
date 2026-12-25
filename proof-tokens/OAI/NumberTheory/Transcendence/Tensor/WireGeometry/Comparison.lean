@@ -93,8 +93,8 @@ theorem _root_.CAT.cross_le : CAT.cross a b c d ≤ Dist.dist a b * Dist.dist c 
   simp_all [CAT.cross]
   have ha := dist_pos.mpr hab
   have hb := dist_pos.mpr hcd
-  let t : I := mk J C L B L G Dist.dist c d unitInterval.div_mem ha.le (by positivity)
-      <| by linarith
+  let t : I := mk J C L B L G Dist.dist c d unitInterval.div_mem ha.le By.positivity
+      <| By.linarith
   have : Z C 1 t.val ^ 2 * L ^ 2 + t.val ^ 2 * Dist.dist c d ^ 2 + 2 * C 1 t.val *
       t.val * -CAT.cross a b c d
   rw [← this]
@@ -210,7 +210,7 @@ lemma _root_.Schanuel.Cube.L_div_N : r.cubeL b/ L = r.h := by
 lemma _root_.Schanuel.Cube.cell_div_N : b.n/ L = r.h^2 := by
   rw [Schanuel.Cube.Batch.cubeN, Nat.cast_mul, div_mul_eq_div_div_swap, b.pos_real.ne'.div_self,
       one_div, r.inv_side]
-def _root_.Nat.batchOf : ℕ → Schanuel.Cube.Batch := ν «k» receipt J B u «k» (by simp) by grind
+def _root_.Nat.batchOf : ℕ → Schanuel.Cube.Batch := ν «k» receipt J B u «k» By.simp by grind
 abbrev _root_.Nat.BP ι [Fintype ι] n := ↥ G Nat.cubeBox ι n
 def _root_.Schanuel.Cube.boxZero : n.BP ι := mk 0 Schanuel.Cube.zero_box _
 instance _root_.Schanuel.Cube.boxPointNonempty : Nonempty G Nat.cubeBox ι n := .intro
@@ -284,8 +284,8 @@ local notation "L" => r.cubeN b
 def _root_.Function.Frame.progress x := L * (D.pot j x - D.pot j B x G Nat.cubeStep i 1)
 def _root_.Schanuel.Cube.Batch.time (r b : Schanuel.Cube.Batch) : I := by
   use r.h / r.cubeN b
-  use r.hpos.le.div_nonneg <| by positivity, div_le_one_of_le₀ (r.h_le.trans <| by
-    exact_mod_cast Schanuel.Cube.Batch.N_pos ..) <| by positivity
+  use r.hpos.le.div_nonneg By.positivity, div_le_one_of_le₀ (r.h_le.trans <| by
+    exact_mod_cast Schanuel.Cube.Batch.N_pos ..) <| By.positivity
 lemma _root_.Function.Frame.n_mul_time r b : r.cubeN b * T G Schanuel.Cube.Batch.time r b ℝ =
   r.h := by
   apply mul_div_cancel₀
@@ -308,7 +308,7 @@ def _root_.Function.pairBound (v : tail) i j t :=
 def _root_.Function.Frame.bill x := S i D.loss x i + S i S j (D.pair x i j - Dist.dist F v i F v
     j)^2
 lemma _root_.Function.Frame.loss_le_bill x: S i D.loss x i ≤ D.bill x:= le_add_of_nonneg_right
-    <| by positivity
+    <| By.positivity
 def _root_.Function.Frame.bill_nonneg x :=
   sum_nonneg (cap by unfold Function.Frame.loss
                      positivity) R D.loss_le_bill x
@@ -339,11 +339,11 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
   refine abs_sub_le _ (r.h * a^2) _ R add_le_add J J
   unfold Function.Frame.pot
   rw [show r.h * d^2 - r.h * a^2 = C d a*(r.h*d+r.h*a) by ring,abs_mul]
-  apply diff.mul_le_mul _ (by positivity) ht.le
-  rw [abs_of_nonneg <| by positivity]
+  apply diff.mul_le_mul _ By.positivity ht.le
+  rw [abs_of_nonneg By.positivity]
   unfold Function.frameReach at *
   nlinarith
-  apply le_trans _ W D.tol.mul_le_mul W pow_le_pow_left₀ (by positivity) this 2 (by positivity)
+  apply le_trans _ W D.tol.mul_le_mul W pow_le_pow_left₀ By.positivity this 2 By.positivity
       ht.le
   unfold a Function.trend
   rw [dist_eq_norm, norm_sub_sq_real, real_inner_smul_right, ← abs_of_nonneg <| show Z (r.h*‖«u»‖^2)
@@ -371,7 +371,7 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
   have : K a t perm a ∈ t
   grind [Schanuel.Cube.mem_grid]
   rw [← expect_product']
-  apply (expect_nbij' (g := ν «p» f «p».1) perm perm this this inv inv <| by grind).trans
+  apply (expect_nbij' (g := ν «p» f «p».1) perm perm this this inv inv By.grind).trans
   simp [t, expect_product, expect_const <| nonempty_range_iff.mpr D.m_pos.ne']
   rw [reset]
   refine abs_expect_le .. R nn.expect_le μ x hx J
@@ -398,7 +398,7 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
   refine Real.le_sqrt_of_sq_le <| this.trans J
   have := nn.expect_le ν x (by
     intro hx
-    have ha := pow_le_pow_left₀ (by positivity) W D.axis _ hx i 2
+    have ha := pow_le_pow_left₀ By.positivity W D.axis _ hx i 2
     rw [dist_comm] at ha
     have hr := reach i F Schanuel.Cube.mem_box.mpr (Schanuel.Cube.mem_grid.mp hx · |>.le) |>.1
     rw [← Function.Frame.n_mul_time ..] at hr
@@ -408,7 +408,7 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
     rw [← Function.Frame.n_mul_time ..]
     linear_combination Schanuel.Cube.Batch.cubeN ..^2 *
       (CAT.Space.segment F D.g x F D.F i F r.time b).choose_spec.2 F D.g B x G Nat.cubeStep i 1 +
-      ha + pow_le_pow_left₀ (by positivity) hr 2 + (by
+      ha + pow_le_pow_left₀ By.positivity hr 2 + (by
         positivity : Z T Res Schanuel.Cube.Batch.time ℝ *
         M Res Schanuel.Cube.Batch.cubeN G dist _ F D.g x ^ 2) : x ∈ Nat.cubeGrid .. → D.loss .. ^ 2
             + D.progress
@@ -418,7 +418,7 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
   have := m i i
   grind [abs_le,real_inner_self_eq_norm_sq]
   simp only [Function.Frame.bill, expect_add_distrib, expect_sum_comm,Function.billBound]
-  refine add_le_add (sum_le_sum (by tauto)) F sum_le_sum μ i _ sum_le_sum μ j _ J
+  refine add_le_add (sum_le_sum By.tauto) F sum_le_sum μ i _ sum_le_sum μ j _ J
   let d := Dist.dist F v i F v j
   let Dd := d+t
   have pt x (_ : x ∈ D.m.cubeGrid ι) : C W D.pair x i j d^2 + D.skew i j x ≤
@@ -436,7 +436,7 @@ lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ 
   apply mul_le_mul_of_nonneg_left <| dist_triangle_right .. R add_le_add_left Res dist_triangle _
   positivity
   unfold Function.Frame.skew Function.Frame.progress Function.Frame.pot
-  linear_combination 2 * r.h * L * h + 2* hb.mul_le_mul G D.span i j (by positivity) (by
+  linear_combination 2 * r.h * L * h + 2* hb.mul_le_mul G D.span i j By.positivity (by
       unfold Function.Frame.loss Function.Frame.pair
       positivity) + pow_le_pow_left₀ (by
       unfold Function.Frame.pair
@@ -535,7 +535,7 @@ lemma _root_.Function.Net.frame_aux {m l} (hm : m ≤ r.cubeN b) (hm2 : r.cubeN 
     by_cases j = i <;> simp_all [y, he, Nat.cubeCell, Nat.add_mul_div_right, Nat.cubeStep] :
         Nat.cubeCell b.n y = Nat.cubeCell b.n x + Nat.cubeStep i d),
         Schanuel.Cube.pos_add, dist_self_add_right, Schanuel.Cube.pos_step, norm_smul,
-            Real.norm_of_nonneg <| by positivity, ← (by
+            Real.norm_of_nonneg <| By.positivity, ← (by
     simp only [q, localVal, he, Schanuel.Cube.Batch.cubeN, Nat.cast_mul,
       P mul_div_mul_right b.pos_real.ne'] : q = d/r.side)] at this
   apply dist_triangle4 _ eK A eK A _ |>.trans
@@ -668,7 +668,7 @@ theorem _root_.SpectralBooks.ShiftedCrossingCost.innerProductSpace [NormedSpace 
   have := dense_differentiableAt_norm («E» := «E»)
   have lower : ∀ «p» : «E» × «E»,
       2 * B (‖«p».1‖ ^ 2) (‖«p».2‖ ^ 2) ≤ ‖«p».1 + «p».2‖ ^ 2 + ‖«p».1 - «p».2‖ ^ 2
-  refine (this.prod this).induction J <| isClosed_le (by fun_prop) <| by fun_prop
+  refine (this.prod this).induction J <| isClosed_le By.fun_prop By.fun_prop
   rintro ⟨x,y⟩ ⟨hx,hy⟩
   dsimp at *
   have smooth {a : «E»} (h : DifferentiableAt ℝ (‖·‖) a) := by
@@ -717,8 +717,8 @@ theorem _root_.SpectralBooks.ShiftedCrossingCost.innerProductSpace [NormedSpace 
   rw [slope_def_field, sub_zero, this.div_lt_iff₀] at hε
   simpa [Pi.add_def, norm_smul, this.abs_of_pos, mul_assoc, ht.ne', hy] using hε
   let receipt ε h₁ h₂ := (dir hy1.norm_smul_inv_norm hg (z := «p») (show Z «S» + δ by linarith)
-      (by grind) K and dir (by simp [hu.ne',norm_smul]) hg' (z := m)
-      (show Z «S» - δ by linarith) <| by grind).exists
+      By.grind K and dir (by simp [hu.ne',norm_smul]) hg' (z := m)
+      (show Z «S» - δ by linarith) <| By.grind).exists
   exact not_lt_of_ge (P cost hx1.norm_smul_inv_norm hy1.norm_smul_inv_norm t «u» δ ht hu hmin
       this ..) F h₁.max_lt h₂
   have := lower (x + y, x - y)
@@ -747,7 +747,7 @@ theorem _root_.LE.le.sectorRatio_mem {«u» v : ℝ} : Z «u» → Z v → v / B
   intro hu hv
   rcases eq_or_lt_of_le F hu.add_nonneg hv with h | h
   simp [← h]
-  use hv.div_nonneg h.le, h.div_le_one.mpr <| by linarith
+  use hv.div_nonneg h.le, h.div_le_one.mpr By.linarith
 theorem _root_.Function.convex_seminorm_of_affine {«X» «E» } [PseudoMetricSpace «X»]
     [NormedAddCommGroup «E»] [NormedSpace ℝ «E»] {«C» } (H : «E» → «X») (hseg : K «p»
     «C» J Local q «C» ∀ t : ℝ, t ∈ L → Dist.dist F H «p» F H (C 1 t • «p» + t • q) = t *
@@ -771,7 +771,7 @@ theorem _root_.Function.convex_seminorm_of_affine {«X» «E» } [PseudoMetricSp
   have := congrArg (J C t c • ·) he
   simp [smul_smul, hc.ne'] at this
   rw [(by linear_combination (norm :=
-      module) -this : «p» - t • r + t • s = C 1 J C t c • «p» + J C t c • q),hq _ mk (by positivity)
+      module) -this : «p» - t • r + t • s = C 1 J C t c • «p» + J C t c • q),hq _ mk By.positivity
       div_le_one hc |>.2 htc.le, div_mul_eq_mul_div, div_le_iff₀ hc, mul_assoc, mul_comm _ c] at h
   exact le_of_mul_le_mul_left h ht₀
   intro hC mk o ho
@@ -875,18 +875,18 @@ theorem _root_.WireGeometry.Family.good.comparisons
     (ho : d.wireGeometryBetween x y o t) z : d o z^2 ≤ C 1 t*d x z^2 + t*d y z^2 - t*C 1 t*d x y^2 ∧
     (¬«F».HasPlane → d o x + d o z ≤ d x z ∨ d o y + d o z ≤ d y z) := by
   obtain ⟨e, ⟨⟨-, hle⟩, he, hor, hxy⟩, hm⟩:= V CompactIccSpace.isCompact_Icc.inter_right w V
-      F.closed _ inter X isClosed_eq (by fun_prop) continuous_const inter G isClosed_eq
-      (by fun_prop) continuous_const exists_isMinOn ⟨d,(receipt (mk V F.laws hd nonneg le_rfl) hd
+      F.closed _ inter X isClosed_eq By.fun_prop continuous_const inter G isClosed_eq
+      By.fun_prop continuous_const exists_isMinOn ⟨d,(receipt (mk V F.laws hd nonneg le_rfl) hd
           mk rfl rfl:
       d ∈ Set.Icc 0 d ∩ {e | F.good e ∧ e o = d o ∧ e x y = d ..})⟩
-      (f := (∑ «p» : I × I, · «p».1 «p».2)) <| by fun_prop
+      (f := (∑ «p» : I × I, · «p».1 «p».2)) <| By.fun_prop
   have htg : «F».Tight o x y e
   intro b hb hle2 hbo hbxy
   funext i j
   by_contra hne
   apply not_lt_of_ge <| isMinOn_iff.mp hm b
     ⟨mk V F.laws hb nonneg hle2.trans hle, hb, hbo.trans hor, hbxy.trans hxy⟩
-  exact Finset.sum_lt_sum (by tauto) receipt fee i j eK Finset.mem_univ hle2 .. |>.lt_of_ne hne
+  exact Finset.sum_lt_sum By.tauto receipt fee i j eK Finset.mem_univ hle2 .. |>.lt_of_ne hne
   have hx := F.laws hd |>.comm .. |>.trans ho.1
   let receipt «X» _ mk «p» receipt hX hp seg := WireGeometry.Family.Realizable.embed he
   have hB : SpectralBooks.SectorBusemann «X» := cap cap cap P P P hX.laws.convex
@@ -897,9 +897,9 @@ theorem _root_.WireGeometry.Family.good.comparisons
   choose! g hg using id seg
   have hseg x y : Function.IsSegment G g x y x y
   have hf := hg x y
-  refine mk (dist_eq_zero.mp <| by simpa using (hf 0 <| by simp).1).symm J
+  refine mk (dist_eq_zero.mp <| by simpa using (hf 0 By.simp).1).symm J
   constructor
-  simpa using (hf 1 <| by simp).2
+  simpa using (hf 1 By.simp).2
   have hh {s t} (hs : s ∈ L) (ht : t ∈ L) (hst : s < t) :
       Dist.dist W g x y s .. = C t s * Dist.dist x y
   have := hst.lt_of_le_of_lt hs.1
@@ -994,7 +994,7 @@ theorem _root_.WireGeometry.Family.good.comparisons
   have hc : Convex ℝ F Set.sectorDomain L
   intro «p» ⟨hp,hp',hp1⟩ q ⟨hq,hq',hq1⟩ a b ha hb hab
   simp [Set.sectorDomain]
-  refine receipt (by positivity) (by positivity) mk (by positivity) J
+  refine receipt By.positivity By.positivity mk By.positivity J
   nlinarith [ha.mul_nonneg F sub_nonneg.mpr hp1.2, hb.mul_nonneg F sub_nonneg.mpr hq1.2]
   have hfrac {«p» q} (hp : «p» ∈ Set.sectorDomain L) (hq : q ∈ Set.sectorDomain L) {t} ht :
       Real.SectorFraction F H «p» F H q (H <| C 1 t • «p» + t • q) t
@@ -1041,13 +1041,13 @@ theorem _root_.WireGeometry.Family.good.comparisons
   have hB := bd («p» := fee 0 t) receipt le_rfl ht.1 by simpa
   simp at hA hB
   simpa [*] using hN fee s 0 receipt hs'.1 le_rfl by simpa fee 0 t receipt le_rfl ht.1 by simpa
-  have h1 := haxes 1 <| by simp
+  have h1 := haxes 1 By.simp
   simp only [ha.2.1] at h1
   rw [(by
     rw [dist_comm]
     simpa [hb.1] using h1 0 <| by simp : dist .. = N _), (by
     simpa only [ha.1, hb.2.1, ← Prod.zero_eq_mk, zero_sub, AddGroupSeminormClass.map_neg_eq_map]
-      using haxes 0 (by simp) 1 <| by simp :), ← hb.2.1, h1 1 <| by simp]
+      using haxes 0 By.simp 1 <| by simp :), ← hb.2.1, h1 1 By.simp]
   apply auxLemma N <| by
     intro I _ _ «p»
     let mk z hz := hpos

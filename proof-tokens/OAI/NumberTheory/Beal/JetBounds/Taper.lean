@@ -58,7 +58,7 @@ theorem _root_.Ultrafilter.Series.BProbe.raise_cool («P» : L.BProbe I «X») :
      Ultrafilter.Series.World.shift_at, ht.raw_cool , Ultrafilter.Series.World.has_sup,
     Ultrafilter.Series.World.has_shift, Ultrafilter.Series.World.has_tap,
         Ultrafilter.Series.World.shift_at, zero_sub, neg_neg]
-  use by tauto, ν h ⟨mk this h.1.2, h.2.2, this.map g, h.1.2.map g⟩
+  use By.tauto, ν h ⟨mk this h.1.2, h.2.2, this.map g, h.1.2.map g⟩
 end
 end
 open NumberField
@@ -136,7 +136,7 @@ theorem _root_.Ultrafilter.Series.Frame.sweepJoint (y : v.sweepTile → 𝓞 «K
         ..).cool d = (Jets.Sweep.cooled «T» «C» c s d).pull T.lit),
     T.cost_tile eK Nat.zero_le b.big y hy C.full,
     (by
-      rw [Jets.Sweep.cooled, T.additive_slots F v.discr_norm.trans hu eK Nat.zero_le (by decide)
+      rw [Jets.Sweep.cooled, T.additive_slots F v.discr_norm.trans hu eK Nat.zero_le By.decide
           le_rfl _ _, Finset.sum_mul, Finset.mul_sum]
       apply rfl.sum_congr
       intro i hi
@@ -272,7 +272,7 @@ def _root_.Ultrafilter.Series.Frame.Taper.pack [Profiles] («S» : «T».Taper a
         from J
     rw [Ultrafilter.Series.Frame.Taper.probe, Jets.down_mulBy, Ultrafilter.Series.Frame.lit_mulBy,
         S.unit τ c hc]
-  supply τ _ _ _ _ c _ _ hx hy hu h ht hl hr gate := S.supply τ c hx hy (by tauto) hl hr gate
+  supply τ _ _ _ _ c _ _ hx hy hu h ht hl hr gate := S.supply τ c hx hy By.tauto hl hr gate
   joint hne t «u» _ fit hd := by
     rw [← hne.raw_finset_sup, Cone.Sector.Probe.defect, ← Ultrafilter.Series.BProbe.shift_cool,
         Cone.Sector.Probe.len_shift, add_sub_cancel_right, ←
@@ -285,7 +285,7 @@ def _root_.Ultrafilter.Series.Frame.Taper.pack [Profiles] («S» : «T».Taper a
         Filter.Eventually.of_forall k S.dvd.surj_reduce,
       Ultrafilter.Series.BProbe.cool_pull, Ultrafilter.Series.BProbe.cool_finset_sup, T.cap_lit
           S.C.full,
-      T.additive_slots F v.discr_norm.trans S.good eK Nat.zero_le (by decide) le_rfl _ _,
+      T.additive_slots F v.discr_norm.trans S.good eK Nat.zero_le By.decide le_rfl _ _,
       Finset.mul_sum]
     exact rfl.sum_congr μ τ h by
       let := fit τ h

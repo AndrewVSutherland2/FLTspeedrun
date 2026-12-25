@@ -68,16 +68,16 @@ theorem _root_.Gauss.extract_eval («p» : Cone.PriceAt «B») e z «w» (hz : Q
   let _ := Fintype.ofFinite «X»
   let _ := Fintype.ofFinite «ν»
   let m := Finset.univ.sup J V «P» totalDegree
-  have hl := (Real.tendsto_log_linear m <| by positivity).const_mul <| c*Fintype.card «ν»
+  have hl := (Real.tendsto_log_linear m By.positivity).const_mul <| c*Fintype.card «ν»
   simp at hl
   let receipt n hn hl := (Filter.eventually_gt_atTop 0 K and hl.eventually_le_const hε).exists
   let D := Finset.univ.biUnion (Nat.tpow «P» n · |>.support)
-  have hD : Q x (Nat.tpow «P» n x).support ⊆ D := by grind
+  have hD : Q x (Nat.tpow «P» n x).support ⊆ D := By.grind
   have hsmall : c * Real.log D.card ≤ n * ε := by
     rcases D.eq_empty_or_nonempty with hd | hd
     simp [hd]
     positivity
-    rw [← mul_div_assoc, mul_assoc, div_le_iff₀' <| by positivity] at hl
+    rw [← mul_div_assoc, mul_assoc, div_le_iff₀' By.positivity] at hl
     apply le_trans _ hl
     apply mul_le_mul_of_nonneg_left _ hc
     rw [← Real.log_pow]
@@ -302,7 +302,7 @@ theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S
   simp [he, RingHom.System.polyProf]
   have hne : «Q» ≠ 0 := by
     choose x hx using ν j Function.ne_iff.mp w hP.reflect_ne sign j
-    exact Function.ne_iff.mpr mk x Finset.prod_ne_zero_iff.mpr <| by tauto
+    exact Function.ne_iff.mpr mk x Finset.prod_ne_zero_iff.mpr <| By.tauto
   refine hs.polynomialFormulaTransfer (b := S.polyProf H «Q» S.cold d.w) (by
       positivity : OVal T F Fintype.card «J» ℝ) J (hs.bounded_poly H («P» :=
           «Q»)) eK hs.bounded_poly names «p» hg «w» J
@@ -349,7 +349,7 @@ theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S
         have : ‖d.gaussMon g‖ = 1
         simp [Finsupp.gaussMon, Finsupp.prod, hg]
         apply le_of_mul_le_mul_left _ (by norm_num : T 0 ℝ < 2)
-        convert ih _ he.erase_ssubset (by grind) _ b J using 1
+        convert ih _ he.erase_ssubset By.grind _ b J using 1
         norm_num [b, ← two_mul,this,← Finset.mul_sum]
         ring
         intro z hz
@@ -366,7 +366,7 @@ theorem _root_.RingHom.System.Core.pf_sign [Finite «ν»] [Nonempty «J»] {«S
         congr with m
         simp [Finsupp.gaussMon, mul_pow, b]
         ring
-        have : s = {d} := by grind
+        have : s = {d} := By.grind
         subst s
         let z : «ν» → ℂ := J w Real.exp r
         have hz j : ‖z j‖ = Real.exp F r j

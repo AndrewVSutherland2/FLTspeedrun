@@ -84,7 +84,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
     ← mul_assoc, Real.mul_self_sqrt hz.le, neg_le]
   simpa using h
   exact Filter.Eventually.of_forall ν z mul_nonpos_of_nonneg_of_nonpos
-    eK Real.sqrt_nonneg <| Real.log_nonpos (by simp) V T.L _ av_p_lt.le
+    eK Real.sqrt_nonneg <| Real.log_nonpos By.simp V T.L _ av_p_lt.le
   obtain ⟨r,hr⟩ : E r T.Valid r
   have e : tail z T.full ∃ r : Nat.Primes.Trial.Report I «J»,
       V T.scene z Good F T.scores z.1.1 J C 1 F T.zoom z r.n r.D := by
@@ -204,7 +204,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
     sub_add_eq_add_sub, add_comm _, ← sub_add_eq_add_sub]
   refine le_trans F le_rfl.add_le_add (Finset.sum_le_sum Local j sub_le_sub Res (ok j).2
     le_rfl) <| hz.gain hp F V L.S_le_O «k» trans L.O_le_int J (by
-        positivity) (by tauto) p.property L.av_p_lt F Real.sqrt_pos.mpr hp _ _ (ν j
+        positivity) By.tauto p.property L.av_p_lt F Real.sqrt_pos.mpr hp _ _ (ν j
             Degree.load_net .. |>.mpr
         F bonus j) ν j ok j
   exact by
@@ -218,7 +218,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
       intro x y he
       funext r
       rw [← L.red_lift <| x r, ← L.red_lift <| y r, L.red_eq_iff eK L.lift_mem <| L.lift_mem _]
-      have b s := L.red_eq_iff (by tauto) (by tauto) F he.congrFun s
+      have b s := L.red_eq_iff By.tauto By.tauto F he.congrFun s
       have : L.av F ((G.val i)⁻¹.val *ᵥ (z i x - z i y)) r ≤ L.threshold «k»
       unfold Matrix.mulVec
       apply L.ultra.av_sum_le F L.threshold_pos «k»
@@ -231,7 +231,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
         W hz i _ s eK L.lift_mem V L.red_lift _ symm R he
     rw [Cone.PriceModel.Scene.copies_base, Cone.PriceModel.Body.comap_add,
         Cone.PriceModel.Body.comap_tap]
-    apply add_le_add _ <| P Cone.PriceModel.Body.tap_mono <| by simp
+    apply add_le_add _ <| P Cone.PriceModel.Body.tap_mono <| By.simp
     simp [Cone.PriceModel.Body.degreeCopies, Nat.Primes.LocalModel.ι.rearScene, ←
         Cone.PriceModel.Body.view_join]
     apply Cone.PriceModel.bodyView_mono
@@ -275,7 +275,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
           let s : FnR Unit := s
           have hh := sub_pos.mpr hd
           let H : FnR Unit := k h-d
-          have := (Function.segreExposure H s (by tauto) () hh hs).2.const_mul S.mass
+          have := (Function.segreExposure H s By.tauto () hh hs).2.const_mul S.mass
           rw [(by
             rw [← inv_div, ← LT.lt.logHaar_integral_Ioi_inv <| by
                   positivity, ← MeasureTheory.Measure.restrict_congr_set
@@ -296,7 +296,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
           apply Eq.trans _ Res Ultrafilter.Asymptotic.outer_const
           rw [← Ultrafilter.Asymptotic.mk_eq_const.mpr <| Bose.tends_μ L «S» rate.1 W X
               H.radial_roof t' (by
-            grind) logIntegrable_sub G H.radial_roof s (by grind) _ μ _ hr by
+            grind) logIntegrable_sub G H.radial_roof s By.grind _ μ _ hr by
               simpa using H.roof_lip s _ t 0 hr, ← Ultrafilter.Asymptotic.pack_const]
           apply Ultrafilter.Asymptotic.pack_congr
           filter_upwards [rate.1.eventually <| Filter.eventually_gt_atTop 0] with ω hω
@@ -325,7 +325,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
       constructor
       intro «k» k' h
       simp only [Function.degreeNet, Fintype.sum_unique]
-      exact sub_le_sub G mul_le_mul_of_nonneg_right w Nat.cast_le.mpr h _ (by positivity) F
+      exact sub_le_sub G mul_le_mul_of_nonneg_right w Nat.cast_le.mpr h _ By.positivity F
           neg_le_neg w hw.2.2.2.2.1 h _
       intro d n _
       apply w le_trans neg_le_neg Res hw.2.2.2.2.2
@@ -346,7 +346,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
     let σ : «B» → Equiv.Perm (Unit → M'.R i) := ν t Equiv.subRight k M'.red i <| t/«u»
     have eY Y : Function.Each.envPi F «S».atom Y = «S».atom (Unit → Y) := Cone.Env.ext k cap by
       constructor
-      exact μ h e funext <| by tauto
+      exact μ h e funext <| By.tauto
       tauto
     simp [Function.degreePlain, «T», eY]
     apply «S».penaltyTransfer _ hw.1 _ hw.2.1 (ν x M'.lab.int.mul_mem F M'.lab.scl_mem_int.mpr this

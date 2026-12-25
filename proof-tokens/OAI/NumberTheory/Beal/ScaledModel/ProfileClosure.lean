@@ -95,7 +95,7 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → W.Val _
     unfold f'
     split
     next =>
-             apply add_le_add _ <| hl.div_le_div_of_nonneg_left this <| by grind
+             apply add_le_add _ <| hl.div_le_div_of_nonneg_left this By.grind
              grind
     apply add_nonneg <| hg.le hr K trans by grind
     positivity
@@ -126,10 +126,10 @@ theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → W.Val _
   unfold f'
   split
   next pos =>
-    rw [hn _ hi, map_mul, Real.log_mul V v.abv.pos (by simpa) ne' F v.abv.pos this]
+    rw [hn _ hi, map_mul, Real.log_mul V v.abv.pos By.simpa ne' F v.abv.pos this]
     unfold d
     linear_combination h i hi this r hr pos
-  exact add_nonneg F hh.le hr <| by positivity
+  exact add_nonneg F hh.le hr <| By.positivity
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.of_cover {s : Finset ι} {f : ι → FnR ℝ} : (J
     Local i s L F f i x) → (K i s Real.Radial 0 <| f i) → Real.Radial 0 g → (J OVal r ∃ i ∈ s,
     g r ≤ f i r) → L g x := by
@@ -148,7 +148,7 @@ theorem _root_.FinPlace.ScaledModel.RealizesProfile.of_cover {s : Finset ι} {f 
   simp at hf hx
   let mk f' receipt hf' hx' h' := ih hx.2 hf.2
   exact ⟨_, hf.1.sup hf', .«mk» hx.1.typed hx.1.floor <| FinPlace.ScaledModel.view_sup hf.1 hf' ▸
-      Ultrafilter.Series.World.has_sup.mpr mk hx.1.has hx'.has, by grind⟩
+      Ultrafilter.Series.World.has_sup.mpr mk hx.1.has hx'.has, By.grind⟩
 end
 section
 -- From OAI/NumberTheory/Beal/Frobenius.lean:
@@ -218,7 +218,7 @@ structure _root_.FinPlace.ScaledModel.LeafPack (L : v.ScaledModel κ) (hk : OVal
       loss
   supply {«W»} (x : s.Rows → W.Val _) (htyped : Q i W.Typed I <| x i) (hfloor : Q i W.At 0 <| x i)
       (hp : W.Has probe names i «w» j N.modO W x j i «w») τ :
-      L.RealizesProfile «W» I.cutFull G X s.band.scale J C κ 2 (by positivity) up 0 t <| τ⁻¹ • x F
+      L.RealizesProfile «W» I.cutFull G X s.band.scale J C κ 2 By.positivity up 0 t <| τ⁻¹ • x F
       s.slot τ
 attribute [instance] FinPlace.ScaledModel.LeafPack.ne
 structure _root_.FinPlace.ScaledModel.FlagOverlap (L : v.ScaledModel κ) hk (s : Spectral.Input «K»)
@@ -284,7 +284,7 @@ theorem _root_.FinPlace.ScaledModel.Feeds.pointwise_sum (h : K i d L <| z i) :
   induction d using Finset.induction_on
   simp
   rename_i i _ hi _
-  simpa [hi.sum_insert] using (h i <| by simp).add <| by simp_all
+  simpa [hi.sum_insert] using (h i By.simp).add <| By.simp_all
 end
 open Matrix
 theorem _root_.Nat.Packet.feeds_out {q A} («P» : Nat.Packet ..) (x : W.Val _) (a : A) {h} (le : 4*t

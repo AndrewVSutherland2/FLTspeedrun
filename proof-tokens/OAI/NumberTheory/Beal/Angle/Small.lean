@@ -19,20 +19,20 @@ theorem _root_.Angle.exists_angle {η } : OVal η → η ≤ 1/10 → ∃ g : An
    fun_prop (disch := intro; positivity) : Continuous f)).continuousOn ⟨by simp [f]; positivity, (by
     let : Cone.Sector := receipt C c «R» B c «R» by linarith
     let receipt «u» ⟨hl, hu⟩ hm := this.mass_mvt
-    rw [show f «R» = this.mass from this.lt.le.slopeVol_Icc.symm,hm,lt_div_iff₀ <| by positivity]
+    rw [show f «R» = this.mass from this.lt.le.slopeVol_Icc.symm,hm,lt_div_iff₀ By.positivity]
     have : «u»^2 ≤ η^2/36
     nlinarith [abs_le.mp hc]
-    have : Real.sqrt _^3 < 1+η := pow_le_pow_left₀ (by positivity) (Real.sqrt_le_iff.mpr
-      ⟨by positivity, by nlinarith⟩ : Real.sqrt (1+«u»^2) ≤ 1+η/36) 3 K trans_lt by
+    have : Real.sqrt _^3 < 1+η := pow_le_pow_left₀ By.positivity (Real.sqrt_le_iff.mpr
+      ⟨By.positivity, by nlinarith⟩ : Real.sqrt (1+«u»^2) ≤ 1+η/36) 3 K trans_lt by
         nlinarith
     nlinarith : η^2/100 < f «R»)⟩
   use receipt C c r B c r by linarith, sub_lt_sub_left hr' c
   constructor
   grind
   exact (show C c r ≤ B c r by linarith).slopeVol_Icc R hm
-  let mk l receipt l₁ l₂ lm := aux (-η/8) <| by grind
-  let mk r receipt r₁ r₂ rm := aux J C η 8 <| by grind
-  let mk m receipt m₁ m₂ mm := aux 0 <| by grind
+  let mk l receipt l₁ l₂ lm := aux (-η/8) By.grind
+  let mk r receipt r₁ r₂ rm := aux J C η 8 <| By.grind
+  let mk m receipt m₁ m₂ mm := aux 0 By.grind
   refine ⟨.«mk» η he he' _ rfl receipt _ 1
       by norm_num l r m receipt (-«R») «R» by linarith J J J J le_rfl
       le_rfl J J lm rm mm (by

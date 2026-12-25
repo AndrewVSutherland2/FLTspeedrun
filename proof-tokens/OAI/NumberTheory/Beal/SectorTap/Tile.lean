@@ -39,7 +39,7 @@ theorem _root_.ProbeCalculus.SectorTap.card_Icc {a b : ℤ} : a ≤ b → Nat.ca
   intro
   rw [← Finset.coe_Icc, Nat.card_coe_set_eq, show u C b a = u b - T a ℝ by ring]
   exact_mod_cast a.card_Icc_of_le b By.omega
-variable {«X» : Type} [Finite «X»] [Nonempty «X»]
+variable {«X» : Type} [FiniteNE «X»]
 theorem _root_.Function.log_range_le {Y: Type} [Fintype «J»] (f: «X»→Y) (c: Y→FnZ «J») (hc:
     c.Injective) (lo hi : FnR «J») (h : R x j T G c F f x j ℝ ∈ Set.Icc F lo j F hi j) : Real.log
     V Set.range f ncard ≤ S j Real.log u (hi j - lo j) := by
@@ -83,9 +83,9 @@ def _root_.Module.Basis.exists_bound (b : Module.Basis «S» ℤ _) (f : «X» �
   linarith [le_max_left «R» 0, Real.add_one_le_exp <| Max.max «R» 0]
 end
 open NumberField
-variable {ι} {«u» : Ultrafilter ι} {«X»} [Finite «X»] [Nonempty «X»]
+variable {ι} {«u» : Ultrafilter ι} {«X»} [FiniteNE «X»]
 section
-variable {«L» : «u».Series} {Y «Z»} [Finite Y] [Nonempty Y] {A : Cone.Env «X»} {«B» : Cone.Env Y}
+variable {«L» : «u».Series} {Y «Z»} [FiniteNE Y] {A : Cone.Env «X»} {«B» : Cone.Env Y}
 structure _root_.Function.Extension A (f : Y → «X») (e : «L».Read k «B») δ where
   loc : B.Local A f
   ub {r s : «L».Read k A} {d} : V r.comap f UB (s.comap f ⊔ e) d → r.UB s B d F «u».asymptoticConst
@@ -112,7 +112,7 @@ variable {«K» «J» «S»} [Field «K»] [Finite «J»] [Finite «S»] {A : Co
 local notation "μ" => «R» + ν ℓ
 theorem _root_.Ultrafilter.Series.exists_one b
     {I «T»}: I ≤ c.I→ «T» ≤ I→ c.J ≤ «T»→ T.lo=I.lo ∨ T.hi=I.hi→ I.hi-I.lo
-        ≤ D→ Z H→ Z «R»→ Z ℓ→ A.Typed I f→(Q j Z r j)→(Q j r j+ℓ ≤ (μ)) →
+        ≤ D→ Z H→ Z «R»→ Z ℓ→ A.Typed I f→(Q j Z r j)→(Q j r j+ℓ ≤ μ) →
         (∀ x j i, |b.equivFun G f x j i| ≤ Real.exp F r j) → ∃ e : Ultrafilter.Series.Read «L» k
             A.prod
         <| Cone.Sector.atom «T» <| Function.Box «S» (r · + ℓ),
@@ -313,8 +313,8 @@ theorem _root_.Ultrafilter.Series.exists_cast b : c.I.hi - c.I.lo ≤ D → Z H 
   refine (s₁ «W» _ hz₁ j K add s₂ «W» z hz₂ j).congr <| .of_forall k funext  J
   simp
 end
-variable {ι} {«u» : Ultrafilter ι} {«K» «S» : Type} [NFld «K»] [Finite «S»] {«X»} [Finite «X»]
-  [Nonempty «X»] {A : Cone.Env «X»} {c : Beal.Cut} {d «R» ℓ f}
+variable {ι} {«u» : Ultrafilter ι} {«K» «S» : Type} [NFld «K»] [Finite «S»] {«X»} [FiniteNE «X»]
+  {A : Cone.Env «X»} {c : Beal.Cut} {d «R» ℓ f}
 theorem _root_.LE.le.tile_ub (b : Module.Basis «S» ..) (hd : Z d) (hf : A.Typed c.I f) ε : OVal ε →
     tail «p» Filter.atTop ∀ [NeZero «p»] {ι} {«u» : Ultrafilter ι} «L», (c.tapMod d 0 ν x f x.1 +
         b.modORep x.2 : Ultrafilter.Series.Read «L» k A.prod G Cone.Sector.atom c.J G Nat.ModO «K»

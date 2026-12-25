@@ -269,7 +269,7 @@ lemma _root_.Spectral.Input.Admits.height_estimate (f : μ → ℝ) (hf : J Loca
   exact hf _ ‹_› K trans le_add_of_nonneg_left <| by
     rw [Finset.primePart]
     positivity
-  exact ((names)).mpr W Place.abvMax_le _ V Real.exp_pos _ le ν i by
+  exact (names).mpr W Place.abvMax_le _ V Real.exp_pos _ le ν i by
       rw [Finset.primePart]
       split
       · let receipt a b receipt ha hb h := hx.fin v |>.loose ‹_›
@@ -281,7 +281,7 @@ lemma _root_.Spectral.Input.Admits.height_estimate (f : μ → ℝ) (hf : J Loca
       simpa using hx.fin v |>.integral ‹_› ‹_› _
 lemma _root_.Spectral.Input.Admits.flag_sup v : v ∈ «S» → Real.log F v.place.abvMax x ≤ D.lo * names
     V
-    s.flag v «w» := ν hv ((names)).mpr W Place.abvMax_le _ V Real.exp_pos _ le ν i by
+    s.flag v «w» := ν hv (names).mpr W Place.abvMax_le _ V Real.exp_pos _ le ν i by
   let «F» := s.flag v
   obtain ⟨c, hc, rfl⟩ := hx.fin v |>.flag hv
   have hb j : v.abv (c j * F.mat j i) ≤ Real.exp ..
@@ -542,7 +542,7 @@ theorem _root_.Spectral.Input.neutralSubstitutionAuxiliary :
     have hs := Filter.eventually_cofinite.mp (by
       filter_upwards [Place.eventually_iff_fin.mp this.eventually_one] with v hv
       exact hv.ge : ∀ᶠ v : FinPlace «K» in Filter.cofinite, 1 ≤ v.abv d.val)
-    choose n hn using fun v : (μ) => exists_pow_lt_of_lt_one F v.abv.pos this
+    choose n hn using fun v : μ => exists_pow_lt_of_lt_one F v.abv.pos this
         v.one_lt_step.inv_lt_one_of_one_lt₀
     simp_rw [inv_pow, ← zpow_natCast, ← zpow_neg] at hn
     obtain ⟨b,hb⟩ := IsDedekindDomain.exists_forall_sub_mem_ideal _ n (Local v v.prime) (k cap W h
@@ -885,7 +885,7 @@ def _root_.Cone.Env.Signals.flagTaps «F» := S j S i Real.testTap W Y.flagArg �
     then names F.w else -names F.w)
 end
 variable {«K»} [NFld «K»]
-def _root_.Spectral.Input.Supply (s : Spectral.Input «K») {«X» «J»} [Finite «X»] [Nonempty «X»]
+def _root_.Spectral.Input.Supply (s : Spectral.Input «K») {«X» «J»} [FiniteNE «X»]
     [Fintype «J»] {A : Cone.Env «X»} (Y : A.Signals «K» «J») «T» {κ : ℝ} (hk : OVal κ) δ v := J OVal
     a a ≤ 1 → ∀ («L» : FinPlace.ScaledModel v κ) «W» x, W.Sees («T» + Y.taps 0 |>.scale a |>.read
         «L») x
@@ -1791,7 +1791,7 @@ variable {«L» : v.ScaledModel S.κ} {«W» : «L».series.World} {x z} {m : �
 abbrev _root_.FinPlace.ScaledModel.Middle («L» : v.ScaledModel S.κ) (m : ℕ) [NeZero m] :=
   S.P.angle.mid.Probe «L».series k s.m.calibrationCoord → m.ModO «K»
 variable («Q» : «L».Middle m)
-def _root_.Function.peek (f : S.P.Assign → (F)) : «L».series.Read k S.P.env := X Q.focus
+def _root_.Function.peek (f : S.P.Assign → F) : «L».series.Read k S.P.env := X Q.focus
     S.P.angle.all 0 read k names x m.spectralBoundResidue f
 theorem _root_.Ultrafilter.Series.World.Assigns.sees_peek_tap (hx : W.Assigns S.P.env x) f : W.Sees
     G Function.peek T H.coneUp.probeTap F «L».Middle m f x ↔ «W».Tapped S.P.angle.cut H m μ n «w» f

@@ -1411,7 +1411,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.Ses
   exact names a b e Subtype.ext G a.property.1.contents_inj b.property.1 G congrArg Subtype.val e
   exact ν a ite_eq_left a.property.2.2
   rintro ⟨m, hm⟩ hn
-  let receipt a ha he := m.exists_contents_eq (I := Nat.Pos (names)) <| by
+  let receipt a ha he := m.exists_contents_eq (I := Nat.Pos names) <| by
     rw [Fintype.card_fin, pow_add, OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Host.pow_qh]
     exact hm.size.trans S.small
   subst m

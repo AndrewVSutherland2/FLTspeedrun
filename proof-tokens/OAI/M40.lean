@@ -716,7 +716,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.neighbor_ind
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.cableTerm a (i : s.L.Fin) (j :
     s.n.Fin) := Fin.natAdd a F finProdFinEquiv fee i j
 local notation "Q" => Σ _p : s.pid, s.L.Fin × s.n.Fin
-def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.cableFlip : (Q) → (Q) :=
+def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.cableFlip : Q → Q :=
     ν x receipt G s.neighbor x.1 x.2.1 x.2.1 x.2.2.rev
 variable {a} {«V» : s.pid → Type} {«G» : («p» : s.pid) → Map F «V» «p»} {terminal : («p» : s.pid) →
     «V» «p» → Option F Fin B a M s.L s.n} (hp : Q «p» V «G» «p» Panel F terminal «p»)

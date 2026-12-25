@@ -9,7 +9,7 @@ open NumberField
 -- Revised for ShortFLT9, adapted from OpenAI.
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {ι} {«u» : Ultrafilter ι} {«L» : «u».Series} {«W» : «L».World} {«K»} [Field «K»] {c :
-    Beal.Cut} {d : ℝ} [NumberField «K»] {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»} {f :
+    Beal.Cut} {d : ℝ} [NumberField «K»] {«X»} [FiniteNE «X»] {A : Cone.Env «X»} {f :
     «X» → 𝓞 «K»} (hf : A.Typed c.I f)
 include hf
 theorem _root_.Cone.Env.Typed.mask_ub_any d ε : OVal ε → E s s.Finite ∧
@@ -255,7 +255,7 @@ def _root_.Cone.Env.Win.slope (v : FinPlace «K») κ := κ * - Real.log F v.abv
 @[simp] theorem _root_.Eq.slope_one {«w» : A.Win «K»} : G w.d → K w.slope v κ := by
   intro h
   simp [Cone.Env.Win.slope, h]
-variable [Finite «X»] [Nonempty «X»]
+variable [FiniteNE «X»]
 def _root_.Cone.Env.Tap.read : A.Tap «K» → ℝ → «L».series.Read k A := μ t h t.cut.tapMod h t.m t.x
 def _root_.Cone.Env.Win.read («w» : A.Win «K») (D : Band) h s :=
   «L».view w.cut Profile.Shape.id 0 W D.lid 0 h s |>.read (A := A) μ j x «L».glob j <| w.x x
@@ -284,7 +284,7 @@ end
 def _root_.FinPlace.ScaledModel.testPrice : WindowPrice.TestPrice «K» where
   cost t := Ultrafilter.Asymptotic.st V t.read «L» cost
 section
-variable {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»} {«L»} {«W» : «L».series.World} {x}
+variable {«X»} [FiniteNE «X»] {A : Cone.Env «X»} {«L»} {«W» : «L».series.World} {x}
 theorem _root_.Cone.Env.Tap.sees_read {t : A.Tap «K»} {h} : W.Sees G t.read «L» h x ↔ W.Assigns A x
     ∧
     W.HasTapMod t.cut h t.m μ j ω t.x <| x j ω := t.typed.sees_tapMod
@@ -375,7 +375,7 @@ theorem _root_.Cone.Env.Tap.read_bot {h} : h ≤ 0 → t.read «L» h = ⊥ := b
   refine le_bot_iff.mp names «W» x hx hx.assigns.sees_tapMod_of t.typed G hd.hasTapMod_of_nonpos F
       hx.assigns.typed t.typed F hx.assigns.zero.map _
 @[simp] theorem _root_.Cone.Env.Tap.read_zero : t.read «L» 0 = ⊥ := t.read_bot «L» le_rfl
-variable {Y} [Finite Y] [Nonempty Y] {«E» : Cone.Env Y} {f} (hf : E.Local A f)
+variable {Y} [FiniteNE Y] {«E» : Cone.Env Y} {f} (hf : E.Local A f)
 theorem _root_.Cone.Env.Test.read_pull (t : Cone.Env.Test ..) : (t.pull hf).read «L» = V t.read «L»
     comap  f := by
   induction t using Cone.Env.Test.induct
@@ -431,7 +431,7 @@ theorem _root_.Cone.Env.Test.exists_ub (t : A.Test «K») v κ : E c ∀ («L» 
   intro «L» _
   simpa using hc «L» K sup hd «L»
 end
-variable [«L».WindowLaws] {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»}
+variable [«L».WindowLaws] {«X»} [FiniteNE «X»] {A : Cone.Env «X»}
 theorem _root_.FinPlace.ScaledModel.const_testPrice (t : A.Test «K») :
     «L».U.asymptoticConst F «L».testPrice.cost t = V t.read «L» cost := by
   obtain ⟨c, hc⟩ := t.exists_ub ..

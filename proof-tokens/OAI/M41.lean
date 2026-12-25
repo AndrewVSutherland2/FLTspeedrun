@@ -233,7 +233,7 @@ variable {d}
 local notation "μ" => 3*d + 2*«w»
 def _root_.List.Decoder (l : List s.Fin) («M» : «w».Bdy s → Nat.crossingLabel d → ℤ) := ∃ («V» :
   Type) (_ : Finite «V») (A : Patch.Network «V») («p» : Dart «V») (t : _), A.Good («p»::t) ∧ (Q v
-  A.rule v K Small (μ)) ∧ (Q a A.msg a «p» ∈ w Set.range @Nat.crossingLabel.patchDiag d) ∧ (Q a J
+  A.rule v K Small μ) ∧ (Q a A.msg a «p» ∈ w Set.range @Nat.crossingLabel.patchDiag d) ∧ (Q a J
   Local d t «w».Fits G A.msg a d) ∧ t.length = l.length ∧ Nat.card «V» + 1 ≤ 2*l.length ∧ R x i
   A.eval («p»::t) (i.patchDiag :: l.map x.patchEncode) = «M» x i
 variable (t : Nat.Piece s)
@@ -253,7 +253,7 @@ end
 variable {τ : «w».Bdy s → ℤ}
 def _root_.Nat.Piece.term (x : «w».Bdy s) := J B t.e * T F t.eval x.patchEncode ℝ
 theorem _root_.Function.Thin.expand (h : τ.Thin d F List.ofFn id) e n (hb : Q x |τ x| ≤ J B n) :
-    ∃ t : Fin u n → s.Piece, (Q «k» t «k» |>.small «w» <| (μ)) ∧
+    ∃ t : Fin u n → s.Piece, (Q «k» t «k» |>.small «w» <| μ) ∧
       (Q «k» V t «k» e = e + k.val) ∧
       Q x J B e * τ x = S «k» V t «k» term x := by
   let mk a receipt «M» hM eq := h
@@ -276,7 +276,7 @@ theorem _root_.Function.Thin.expand (h : τ.Thin d F List.ofFn id) e n (hb : Q x
   simp [pow_succ', mul_assoc, ← Finset.mul_sum]
   omega
   choose g hg eg using ν i dig w τ a i eK hb
-  have fin («k» : Fin u n) : ∃ t : s.Piece, t.e = e + k.val ∧ t.small «w» (μ) ∧
+  have fin («k» : Fin u n) : ∃ t : s.Piece, t.e = e + k.val ∧ t.small «w» μ ∧
     Q x t.eval x.patchEncode = S i g i «k» * «M» x i
   let g := J F g «k»
   let := e + k.val

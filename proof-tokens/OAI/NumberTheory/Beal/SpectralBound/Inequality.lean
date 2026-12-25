@@ -166,10 +166,10 @@ def _root_.Spectral.Input.Row.bwd := s.actNeg r.U r.t r.T
 local notation "μ" => Module.finrank ℚ «K»
 local notation "k" => «L».Read k A
 section
-variable [Finite «X»] [Nonempty «X»] (a) (h : s.m.calibrationLetter → ℝ) (m : ℕ)
-def _root_.Spectral.Input.Row.taps : (k) := Finset.univ.sup ν i r.c.tapMod F h i m (r.ans a · i)
-def _root_.Spectral.Input.Row.path : (k) := r.taps a (r.d + a.h ·) 0
-def _root_.Spectral.Input.Row.endpt : (k) := r.path a ⊔ r.taps a r.H m
+variable [FiniteNE «X»] (a) (h : s.m.calibrationLetter → ℝ) (m : ℕ)
+def _root_.Spectral.Input.Row.taps : k := Finset.univ.sup ν i r.c.tapMod F h i m (r.ans a · i)
+def _root_.Spectral.Input.Row.path : k := r.taps a (r.d + a.h ·) 0
+def _root_.Spectral.Input.Row.endpt : k := r.path a ⊔ r.taps a r.H m
 def _root_.Spectral.Input.Row.price (a : s.m.Act «K») (m : ℕ) :=
   S i r.c.J.mass * M C r.H B r.d F a.h i (μ * Real.log m)
 def _root_.Spectral.Input.Row.hybrid x (i : s.m.calibrationLetter) :=
@@ -186,13 +186,13 @@ def _root_.Spectral.Input.Row.mult : FnN s.m.calibrationLetter
   | .inl eK .inr => r.T.N
   | _ => 1
 lemma _root_.Spectral.Input.Row.fwd_h : r.fwd.h i ∈ Set.Icc 0 r.U := r.ht.pure_h_mem _ r.hU _
-variable [Finite «X»] [Nonempty «X»]
-def _root_.Spectral.Input.Row.bundle (i : s.m.calibrationLetter) (d y z : ℝ) : (k) := r.c.tapMod d
+variable [FiniteNE «X»]
+def _root_.Spectral.Input.Row.bundle (i : s.m.calibrationLetter) (d y z : ℝ) : k := r.c.tapMod d
   0 J F r.hybrid i ⊔ r.c.tapMod y r.m (r.ans r.bwd · i) ⊔ r.c.tapMod z M r.m F r.mult i (r.ans
   r.bwd · i)
 def _root_.Spectral.Input.Row.hi := r.d + names C r.H B r.d F r.fwd.h i
 def _root_.Spectral.Input.Row.lo := r.d + names C r.U F r.fwd.h i
-def _root_.Spectral.Input.Row.mid : (k) := Finset.univ.sup names i W r.bundle i r.d F r.hi i r.lo
+def _root_.Spectral.Input.Row.mid : k := Finset.univ.sup names i W r.bundle i r.d F r.hi i r.lo
 def _root_.Spectral.Input.Row.testPrice := r.c.J.mass * M C r.H r.d (μ * Real.log r.M) - names B M
     r.c.J.mass M C r.H B r.d F r.fwd.h i (μ * Real.log r.m) M r.c.J.mass M C r.U F r.fwd.h i M (μ) w
         Real.log r.mult i

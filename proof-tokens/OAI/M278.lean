@@ -223,10 +223,10 @@ theorem _root_.Spectral.Input.Move.small_eventually : tail g Filter.atTop a.Smal
 def _root_.Spectral.Input.moveIdle (s : Spectral.Input «K») D : s.Move D := by
   use .idle, Real.idleVol _, Bool.false, 0, Nat.Act.idle_unit
   simp
-def _root_.Nat.Act.Vol.moveNeg {U t «T»} (v : s.actNeg U t «T» K Vol (names)) : s.Move D := by
+def _root_.Nat.Act.Vol.moveNeg {U t «T»} (v : s.actNeg U t «T» K Vol names) : s.Move D := by
   refine .«mk» _ v Bool.false 0 Res Spectral.Input.neg_unit J
   simp
-def _root_.LE.le.movePure {U t} : t ≤ U → (s.actPure U t K Vol (names)) → s.Move D :=
+def _root_.LE.le.movePure {U t} : t ≤ U → (s.actPure U t K Vol names) → s.Move D :=
     μ htu v ⟨Spectral.Input.actPure .., v, Bool.true, t, Spectral.Input.pure_unit .., by
     rintro _ i ((j|j)|j) h
     assumption
@@ -244,7 +244,7 @@ end
 structure _root_.Spectral.Input.Bounds (s : Spectral.Input «K») (D : ℕ) (g :
     OAI.NumberTheory.Beal.Rate) where
   letters : Fintype.card s.m.calibrationLetter ≤ g.r 1
-  degree : (μ) ≤ g.r 1
+  degree : μ ≤ g.r 1
   band_lo : |s.band.lo.log| ≤ g.r 1
   band_hi : |s.band.hi.log| ≤ g.r 1
   band_len : s.band.len ≤ g.r 1

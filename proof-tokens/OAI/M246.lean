@@ -40,7 +40,7 @@ end
 open BigOperators
 section
 variable {A «K» «E» «X» : Type} [NFld «K»] [Field «E»]
-  [Field A] [CharZero A] [Algebra.IsAlgebraic ℚ A]
+  [FieldZero A] [Algebra.IsAlgebraic ℚ A]
 theorem _root_.RingHom.gaussDown [Finite «X»] i «T» :
     ∃ («E» : Type) (_ : Field «E») (_ : NumberField «E»)
       (j : «K» →+* «E») («k» : «E» →+* A) (U : «X» → «E»), i = k.comp j ∧ «T» = «k» ∘ U := by
@@ -606,7 +606,7 @@ theorem _root_.NoCrossing.existence (hc :
       intro «K» _
       obtain ⟨H,h,m⟩ := Schanuel.Cube.minimal F
           Schanuel.Cube.Geodesic.proper.isCompact_preimage isCompact_singleton <|
-          @TensorPrice.plane hc «K» _ _
+          @TensorPrice.plane hc «K» _
       have h : TensorPrice.Price.Base H := J L h m
       use H, h.dist, h.homog, Function.cubeReduction
           Schanuel.Cube.Challenge.wins h) _ : ∃ H : ExtendedRiemannHypothesis.ColdPrice A,

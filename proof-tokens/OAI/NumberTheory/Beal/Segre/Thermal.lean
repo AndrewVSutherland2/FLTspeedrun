@@ -480,7 +480,7 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
       have large (b : Bool) : (Finset.univ.filter fun i : n.Fin => t < «k» fee b i).Nonempty := by
         simp [Finset.Nonempty]
         by_contra! h
-        have : S i «k» fee b i ≤ n * (μ) := by
+        have : S i «k» fee b i ≤ n * μ := by
           simpa using Finset.sum_le_sum (s := Finset.univ) Local i h i R ht
         cases b <;> omega
       choose a ha hmin using ν b Finset.exists_min_image _ id F large b

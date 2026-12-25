@@ -53,7 +53,7 @@ lemma _root_.Nat.codeVec.codeDiag (h «u» v g : Nat.codeVec «k» m) : h.left �
       grind [Nat.codeVec.codeEntry]
   intro mk h1 h2
   simp [funext h1, funext h2]
-lemma _root_.LT.lt.efficient I [Finite I] [Nonempty I] {«w» ε} : Z «w» → OVal ε → ∃ n «k» m , OVal
+lemma _root_.LT.lt.efficient I [FiniteNE I] {«w» ε} : Z «w» → OVal ε → ∃ n «k» m , OVal
     n ∧ OVal m ∧ Nonempty ((Fin n → I) ≃ «k».codeVec m) ∧ «w» * bits G Nat.Terms «k» m ≤ B M «w» F
     bits I ε * n := by
   intro hw he
@@ -100,7 +100,7 @@ def _root_.Function.Pays I (q : Finset Plane → ℝ) := ∀ ⦃s t a b c⦄, s.
   Plane.Mask a b c (Fin n → I) r → (q t + Dist.dist a b * bits I) * n ≤ q s * n + r
 variable {s : Finset Plane}
 set_option maxHeartbeats 400000 in
-lemma _root_.Function.Pays.insert_le {I} [Finite I] [Nonempty I] {q} (h : Function.Pays I q) {z} :
+lemma _root_.Function.Pays.insert_le {I} [FiniteNE I] {q} (h : Function.Pays I q) {z} :
     s.Nonempty → (J Local v s S v ≤ S z) → q G Insert.insert z s - Finset.flatWidth G Insert.insert
     z s * bits I ≤ q s - s.flatWidth * bits I :=
   by
@@ -421,7 +421,7 @@ lemma _root_.AbsoluteValue.FlexPrice.capWires.pays : Function.Pays I F p.capPric
   intro g
   simp only [Layout.sum_shared_mul]
   have := add_le_add_left F p.push_le drop _ R this.trans F le_rfl.add_le_add le
-  have label s : p.val F s.sh (n.Fin → I) (μ) = ↑(p.capPrice I s * n * Real.log 2)
+  have label s : p.val F s.sh (n.Fin → I) μ = ↑(p.capPrice I s * n * Real.log 2)
   rw [(by
     refine p.val_equiv eK Equiv.piComm (cap W h names i j t h j t i) ?_
     intro
@@ -554,7 +554,7 @@ lemma _root_.ExtendedRiemannHypothesis.Envelope.hull_sum_le {I} s (x : I → A) 
       ExtendedRiemannHypothesis.Envelope.hull_zero hf le cap J
   apply (names |>.add names).2
   rintro _ ⟨_, ⟨I, _, z, rfl, rfl⟩, _, ⟨«J», _, «u», rfl, rfl⟩, rfl⟩
-  exact (names) |>.1 receipt _ inferInstance mk (Sum.elim z «u») by
+  exact names |>.1 receipt _ inferInstance mk (Sum.elim z «u») by
       simp
       rfl
 lemma _root_.AddMonoidHom.hull_map_le_mul (hg : Q y Z g y) (e : A →+ «B») {r}
@@ -1864,7 +1864,7 @@ lemma _root_.Function.finite_arch («T» : «X» → «K») : «T».logArch.HasF
   tauto
   tauto
 open IntermediateField
-variable {A : Type} [Field A] [CharZero A] [Algebra.IsAlgebraic ℚ A] {I : Type} {«F» : I → Type}
+variable {A : Type} [FieldZero A] [Algebra.IsAlgebraic ℚ A] {I : Type} {«F» : I → Type}
     [Field.Each «F»]
 def _root_.Ultrafilter.Grows («u» : Ultrafilter I) (φ : Q i A → «F» i) := ∀ {«K» : Type} [NFld «K»]
   (j : «K» →+* A), tail i «u» ∃ e : «K» →+* «F» i, φ i ∘ j = e

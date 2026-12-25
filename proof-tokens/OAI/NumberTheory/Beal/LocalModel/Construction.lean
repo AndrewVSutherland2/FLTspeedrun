@@ -186,7 +186,7 @@ end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 open NumberField Topology Classical
-variable {«K» : Type} [NFld «K»] (v κ) {«B» : Type} [Field «B»] [CharZero «B»] (emb : «K» →+* «B»)
+variable {«K» : Type} [NFld «K»] (v κ) {«B» : Type} [FieldZero «B»] (emb : «K» →+* «B»)
   (hq)
 def _root_.FinPlace.ofPrices {I} («u» : Ultrafilter I) («P» : I → Cone.PriceAt «B») (b t : FnR I)
     (b_pos : Q i OVal b i) (t_pos : Q i OVal t i) (tendsto_b : Filter.Tendsto b «u» Filter.atTop)

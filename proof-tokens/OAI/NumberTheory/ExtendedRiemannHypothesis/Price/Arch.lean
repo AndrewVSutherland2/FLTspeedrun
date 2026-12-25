@@ -171,7 +171,7 @@ lemma _root_.FinPlace.abv_eq_val : v.abv x = v.valToReal names := by
   apply X v.deg_pos.ne'.pow_left_inj₀ eK v.abv.nonneg eK v.valToReal_nonneg mp
   rw [FinPlace.abv_pow_deg, FinPlace.mathlib, FinitePlace.equivHeightOneSpectrum_symm_apply,
     FinitePlace.norm_embedding']
-  generalize (names) = z
+  generalize names = z
   by_cases hz : z = 0
   simp [hz, v.deg_pos.ne'.zero_pow]
   rw [← exp_log hz, FinPlace.valToReal_exp, ← zpow_natCast, ← zpow_mul, mul_comm,
@@ -525,7 +525,7 @@ section
 variable («K»)
 structure _root_.Spectral.Input where
   band : Band
-  x : (Q) → 𝓞 «K»
+  x : Q → 𝓞 «K»
   x_ne_zero : x ≠ 0
   flag : FinPlace «K» → Spectral.Flag
   fits : Q v flag v |>.Fits v (x ·)
@@ -1014,7 +1014,7 @@ def _root_.Real.Radial.dilate (ht : OVal t) : a.Radial (f M t ·) := by
     filter_upwards [self_mem_nhdsWithin] with r hr using _root_.mul_pos ht hr : Filter.Tendsto
         ..).eventually
       hf.near
-lemma _root_.Function.Window.dilate : (fee) → OVal t → Function.Window a (f M t ·) :=
+lemma _root_.Function.Window.dilate : fee → OVal t → Function.Window a (f M t ·) :=
   μ hf ht mk F hf.toRadial.dilate ht Filter.tendsto_id.const_mul_atTop ht hf.far
 lemma _root_.LT.lt.hinge a b : OVal t → Real.Radial a (Max.max a C b X t ·) := by
   intro ht
@@ -2553,7 +2553,7 @@ lemma _root_.Set.EqOn.objMap_congr {f g : «S» → S'} : x.supp.EqOn f g → f.
 variable («K») (a b : «S»)
 abbrev _root_.TensorPrice.Raw.edge «X» [Finite «X»] := Layout.rawOf W .wire a b «X» <| wire «X» «K»
 @[simp]
-lemma _root_.TensorPrice.Raw.edge_ne «X» [Finite «X»] [Nonempty «X»] : tail (TensorPrice.Raw.edge
+lemma _root_.TensorPrice.Raw.edge_ne «X» [FiniteNE «X»] : tail (TensorPrice.Raw.edge
     «K» a b
     «X»).obj := by
   rw [TensorPrice.Raw.obj_ne]
@@ -2564,7 +2564,7 @@ section
 variable [Finite I] (f : I → «S»)
 abbrev _root_.Function.rawLabel «X» [Finite «X»] := Layout.rawOf F f.layoutShared «X» W
     Function.tensorShared I «X» «K»
-@[simp] lemma _root_.TensorPrice.Raw.label_ne «X» [Finite «X»] [Nonempty «X»] : tail X f.rawLabel
+@[simp] lemma _root_.TensorPrice.Raw.label_ne «X» [FiniteNE «X»] : tail X f.rawLabel
     «K» «X»
     obj := by
   rw [TensorPrice.Raw.obj_ne]

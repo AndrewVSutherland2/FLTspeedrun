@@ -81,7 +81,7 @@ lemma _root_.Place.finprod_split {«M»} [CommMonoid «M»] {f : μ → «M»} :
             finprod_mem_range
         Place.fin_injective,
     finprod_eq_prod_of_fintype]
-lemma _root_.Place.product_formula x : K ∑ᶠ v : (μ), v.weight * Real.log F v.abv x := by
+lemma _root_.Place.product_formula x : K ∑ᶠ v : μ, v.weight * Real.log F v.abv x := by
   by_cases hx : x = 0
   simp_all
   have := congrArg Real.log (by
@@ -94,7 +94,7 @@ lemma _root_.Place.product_formula x : K ∑ᶠ v : (μ), v.weight * Real.log F 
       NumberField.prod_abs_eq_one hx : ∏ᶠ v : Place «K», v.abv x ^ v.deg = 1)
   rw [Real.log_finprod By.simp_all] at this
   calc
-    _ = (∑ᶠ v : (μ), Real.log (v.abv x ^ v.deg)) * (Module.finrank ℚ «K» : ℝ)⁻¹ := by
+    _ = (∑ᶠ v : μ, Real.log (v.abv x ^ v.deg)) * (Module.finrank ℚ «K» : ℝ)⁻¹ := by
           rw [finsum_mul]
           grind [Place.weight, Real.log_pow]
     _ = 0 := By.simp_all
@@ -169,7 +169,7 @@ lemma _root_.RingHom.sum_weight_comap [DecidableEq μ] i (v : μ) :
   simp_all
 section
 variable («K»)
-lemma _root_.Option.sum_weight_base b : G (∑ᶠ v : (μ), W v.base b v.weight) := by
+lemma _root_.Option.sum_weight_base b : G (∑ᶠ v : μ, W v.base b v.weight) := by
   simpa using (Option.expect_place b fun _ : μ => 1).symm
 end
 lemma _root_.Place.base_surjective : Function.Surjective <| Place.base («K» := «K») := by
@@ -983,7 +983,7 @@ structure _root_.Function.Framed («L» : ℝ) where
   data : ∃ «w» z , Cyclic.Shape.Root «w» ∧ y = Fin.shapeRow «w» z ∧ ∀ τ : Gal(«K»/ℚ), τ z^4 = z^4
 def _root_.Function.bridgeLift (x : S → 𝓞 «K») : S → «K» := (x ·)
 variable {ι : Type}
-def _root_.Function.bridgeOrbit (v : ι → (S) → 𝓞 «K») i :=
+def _root_.Function.bridgeOrbit (v : ι → S → 𝓞 «K») i :=
   ∀ τ : Gal(«K»/ℚ), E j Q «k» v j «k» = τ G v i «k»
 def _root_.RingHom.bridgeOuter r t := conj w σ y r * σ F y t
 def _root_.RingHom.bridgeGram [Fintype ι] (σ : «K» →+* ℂ) (v : ι → S → 𝓞 «K») :=

@@ -141,7 +141,7 @@ section
 variable (hv : IsNonarchimedean v)
 include hv
 theorem _root_.IsNonarchimedean.iso_rank_one x y : (Q i v F x i ≤ 1) → (Q i v F y i ≤ 1) → v (1 + y
-    ⬝ᵥ x) = 1 → ∃ U : (μ), v.Iso U ∧ U.val = 1 + vecMulVec x y := by
+    ⬝ᵥ x) = 1 → ∃ U : μ, v.Iso U ∧ U.val = 1 + vecMulVec x y := by
   intro hx hy hd
   have : v (1 + vecMulVec x y).det = 1
   rw [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow, hd]
@@ -952,7 +952,7 @@ variable [Fintype I] [DecidableEq I] [NeZero n]
 def _root_.Nat.degreeMean d (n : ℕ) [NeZero n] (g : FnR <| FnN I) := 𝔼 m : n.degreeKeys d, g mk
     m.degreeParts
 section
-variable [Finite «X»] [Nonempty «X»] [Fintype «J»] [Cone.Costs] [CharZero «L».K]
+variable [FiniteNE «X»] [Fintype «J»] [Cone.Costs] [CharZero «L».K]
   {«C» : Cone.PriceModel.Scene «L» «X» I «J»} {s d}
 def _root_.Nat.sceneLoss (n : ℕ) (d : FnN I) (a t «w» : ℝ) := (S i C M M 3 a F d i M B M n t J C
     F d i t «w») / n
@@ -1450,7 +1450,7 @@ theorem _root_.Cone.Sector.penaltyTransfer [Cone.Costs] [Nonempty «X»] [Nonemp
   simpa using hb.le
 end
 open Topology BigOperators
-variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+variable {«B»} [FieldZero «B»] {«p»}
 def _root_.Ultrafilter.degreeRate {Ω : Type} («u» : Ultrafilter Ω) («L» : Ω → Nat.Primes.LocalModel
     «B» «p») b := Filter.Tendsto b «u» Filter.atTop ∧ E «C» tail ω «u» b ω * -Real.log F V «L» ω av
     p.val ≤ «C»

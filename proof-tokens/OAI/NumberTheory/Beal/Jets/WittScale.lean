@@ -8,7 +8,7 @@ open NumberField Classical
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable («p» : Nat.Primes) («E» : Type) [Field «E»] [NumberField «E»]
 local notation "μ" => ℂ_[«p»]
-abbrev _root_.Nat.Primes.jetsSlot := ℕ × («E» →+* (μ))
+abbrev _root_.Nat.Primes.jetsSlot := ℕ × («E» →+* μ)
 structure _root_.Nat.Primes.Prism where
   «R» : Type
   [ring : CommRing «R»]
@@ -19,7 +19,7 @@ structure _root_.Nat.Primes.Prism where
   «T» : Submonoid «R»
   teich_ne {x} : x ∈ «T» → x ≠ 0 → Q i ev i x ≠ 0
   teich_consistent {x} (hx : x ∈ «T») s n σ τ : ev (s+n, τ) x = ev fee s σ x ^ p.val ^ n
-  teich : ℕ → (μ) → «R»
+  teich : ℕ → μ → «R»
   isTeich_teich s x : teich s x ∈ «T»
   ev_teich s σ x : ‖x‖ ≤ 1 → ev fee s σ G teich s x = x
   xi : ℕ → «R»
@@ -33,11 +33,11 @@ structure _root_.Nat.Primes.Prism where
   D_mul x y : ‖D M x y - x * D y - y * D x‖ ≤ ‖x‖ * ‖y‖
   clear i (a b : 𝓞 «E») x z : ‖x‖ ≤ 1 → ‖z‖ ≤ 1 → ‖z * D x‖ ≤ 1 → i.2 b = i.2 a * x → eta i ^ 2 ∣
       teich i.1 z * of b - of a * (teich i.1 z * teich i.1 x + xi i.1 * teich i.1 M z F D x)
-  contact_discr [LinearOrder <| «E» →+* (μ)] s : Real.log ‖(discr «E» : (μ))‖ ≥ 2 * S σ ∑ τ ∈
+  contact_discr [LinearOrder <| «E» →+* μ] s : Real.log ‖(discr «E» : μ)‖ ≥ 2 * S σ ∑ τ ∈
     Finset.univ.filter (· < σ), Real.log ‖ev fee s σ F eta fee s τ‖
-  contact_unram (hu : ‖(discr «E» : (μ))‖ = 1) s {σ τ} : σ ≠ τ → ‖ev fee s σ F eta fee s τ‖ = 1
-  contact_frob (hu : ‖(discr «E» : (μ))‖ = 1) s (σ τ : «E» →+* (μ)) (hf : ∀ x : 𝓞 «E», ‖τ x - σ x ^
-      p.val‖ < 1) : ‖ev fee u s τ F eta fee s σ‖ = ‖(p.val : (μ))‖
+  contact_unram (hu : ‖(discr «E» : μ)‖ = 1) s {σ τ} : σ ≠ τ → ‖ev fee s σ F eta fee s τ‖ = 1
+  contact_frob (hu : ‖(discr «E» : μ)‖ = 1) s (σ τ : «E» →+* μ) (hf : ∀ x : 𝓞 «E», ‖τ x - σ x ^
+      p.val‖ < 1) : ‖ev fee u s τ F eta fee s σ‖ = ‖(p.val : μ)‖
 attribute [instance] Nat.Primes.Prism.ring
 variable {«p» «E»} («P» : p.Prism «E»)
 abbrev _root_.Nat.Primes.Prism.isTeich x := x ∈ P.T
@@ -115,13 +115,13 @@ def _root_.Nat.norm_p_lt_one : S T «p» «K» < 1 := by
   exact Padic.norm_p_lt_one
 theorem _root_.Local.p_mem_maximalIdeal : T «p» names ∈ IsLocalRing.maximalIdeal _ :=
     «Local».mem_maximalIdeal_iff_norm.mpr Res Nat.norm_p_lt_one
-instance [CompleteSpace «K»] : IsAdicComplete F Ideal.span {T «p» (names)} names := by
+instance [CompleteSpace «K»] : IsAdicComplete F Ideal.span {T «p» names} names := by
   have := (show («Local».integers «K» : Set «K») = Metric.closedBall 0 1 by
       ext
       rw [Metric.mem_closedBall, dist_zero_right]
       rfl ▸ Metric.isClosed_closedBall :
         ).completeSpace_coe
-  let := Ideal.span {T «p» (names)}
+  let := Ideal.span {T «p» names}
   have ball n : (T ↑J G this n F Set names = Metric.closedBall 0 J G ‖T «p» «K»‖ n)
   rw [Ideal.span_singleton_pow]
   ext
@@ -726,7 +726,7 @@ instance (i) : NeZero F «u».sectorTapSeq i := by
   unfold Ultrafilter.sectorTapSeq
   grind
 section
-variable [NumberField «K»] {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»}
+variable [NumberField «K»] {«X»} [FiniteNE «X»] {A : Cone.Env «X»}
 def _root_.Beal.Cut.tapMod : Beal.Cut → ℝ → ℕ → («X» → 𝓞 «K») → «L».Read k A :=
     fun c d m x => if h : K m then
     Plane.probeMask (I := c.I) c.J 0 d.coneUp |>.read ν i names y w Nat.modO «u».sectorTapSeq i x
@@ -828,12 +828,12 @@ theorem _root_.Ultrafilter.Series.World.HasTapMod.of_mul [NumberField «K»] {a 
 section
 variable [NumberField «K»] [NeZero m]
 local notation "E" => W.Has (Plane.probeMask (I := c.I) c.J 0 d.coneUp) μ i «w» m.modO G x i «w»
-theorem _root_.Ultrafilter.Series.World.HasTapMod.send_mod : W.HasTapMod c d m x → (E) := by
+theorem _root_.Ultrafilter.Series.World.HasTapMod.send_mod : W.HasTapMod c d m x → E := by
   intro hx
   apply hx.send k m.modO.toAddMonoidHom
   simp
 theorem _root_.Ultrafilter.Series.World.hasTapMod_iff_mod : W.Typed c.I x → W.At 0 x → (W.HasTapMod
-    c d m x ↔ (E)) := by
+    c d m x ↔ E) := by
   intro ht hf
   use Ultrafilter.Series.World.HasTapMod.send_mod, ν h .«mk» ht hf μ φ hφ c.le.has_mask_of_ker_le (k
       m.modO.toAddMonoidHom) φ J h
@@ -871,18 +871,18 @@ theorem _root_.Ultrafilter.Series.World.Has.change_focus {«G»} [Finite.Each «
   apply (Ultrafilter.Series.World.has_sup.mpr mk hx Ultrafilter.Series.World.has_tap.mpr mk hx.typed
       hb).mono
   simp [h.focus_le_iff , P Cone.Sector.Probe.res_sup h, h.res_focus]
-variable [NumberField «K»] {«X»} [Finite «X»] [Nonempty «X»] {A z} {f : «X» → 𝓞 «K»}
+variable [NumberField «K»] {«X»} [FiniteNE «X»] {A z} {f : «X» → 𝓞 «K»}
 local notation "tail" => μ i «w» f <| z i «w»
 theorem _root_.Cone.Env.Typed.sees_tapMod_ne_zero [NeZero m] (hf : A.Typed c.I f) : W.Sees
     (Beal.Cut.tapMod (A := A) c d m f) z ↔
-      W.Assigns A z ∧ W.HasTapMod c d m (tail) := by
+      W.Assigns A z ∧ W.HasTapMod c d m tail := by
   rw [Beal.Cut.tapMod_ne_zero, Filter.Eventually.worldSees_read <| by exact .of_forall receipt
       hf.post]
   apply and_congr_right
   intro hz
   rw [Ultrafilter.Series.World.hasTapMod_iff_mod F hz.typed hf eK hz.zero.map]
 theorem _root_.Ultrafilter.Series.World.Assigns.sees_tapMod_of : A.Typed c.I f → W.Assigns (k A) z →
-    W.HasTapMod c d m (tail) → W.Sees (c.tapMod (A := A) d m f) z := by
+    W.HasTapMod c d m tail → W.Sees (c.tapMod (A := A) d m f) z := by
   intro hf hz h
   rcases eq_or_ne m 0 with rfl | hm
   rw [Ultrafilter.Series.Read.tapMod_exact, Filter.Eventually.worldSees_read <| by
@@ -1241,10 +1241,10 @@ section
 variable {«X» Y «Z» : ι → Type} [Finite.Each «X»] [AddCommGroup.Each «X»] [Finite.Each Y]
   [AddCommGroup.Each Y] [Finite.Each «Z»] [Nonempty.Each «Z»]
 local notation "fee" => «L».BProbe I «X»
-def _root_.Ultrafilter.Series.BProbe.read : (fee) → (J Q i «Z» «X» i) → «L».Read (I.atom <| «Z» ·)
+def _root_.Ultrafilter.Series.BProbe.read : fee → (J Q i «Z» «X» i) → «L».Read (I.atom <| «Z» ·)
     :=
     ν «P» P.raw.read
-theorem _root_.Ultrafilter.Series.BProbe.cost_read_id («P» : (fee)) : (P.read k id).cost =
+theorem _root_.Ultrafilter.Series.BProbe.cost_read_id («P» : fee) : (P.read k id).cost =
     «u».bProbeScale I P.cap := by
   simpa [Ultrafilter.Series.BProbe.read, Cone.Sector.Probe.cost_read_id] using V «P».scale_defect
       ⊥ symm
@@ -1856,7 +1856,7 @@ lemma _root_.FinPlace.ScaledModel.has_view_bilin_mixed {x y} : W.Has (Z.win I «
       Filter.Eventually.worldSees_read h₃] at this
   tauto
 end
-variable {«F»} [Finite «F»] [Nonempty «F»] {s q t}
+variable {«F»} [FiniteNE «F»] {s q t}
 variable [Profiles] (hs : s.IsBand) (hq : ∃ n : ℕ, OVal n ∧ q = v.resPrime.val ^ n) (hc :
   Real.Covers q s) (l : Z.I → «F» → Z.B)
 include hs hq hc
@@ -2164,7 +2164,7 @@ open NumberField
 variable {ι} {«u» : Ultrafilter ι} {«L» : «u».Series}
 section
 variable {«K»} [NFld «K»] {c «Z»}
-    [Finite «Z»] [Nonempty «Z»] {A} {g : «Z» → 𝓞 «K»} {a b «M» m}
+    [FiniteNE «Z»] {A} {g : «Z» → 𝓞 «K»} {a b «M» m}
 lemma _root_.Cone.Sector.cap_modO I «M» [NeZero «M»] a b :
     (b.coneUp.probeTap : Cone.Sector.Probe «L» I k Nat.ModO «K» «M»).«cap» a.coneUp =
       «u».asymptoticConst M M I.mass C b a (Module.finrank ℚ «K» * Real.log «M») := by
@@ -2244,7 +2244,7 @@ theorem _root_.LE.le.interp_read_mask {«X» Y } [Finite.Each «X»] [Nonempty.E
   rw [aux] at this
   all_goals
     simp_all [«P»,Plane.probeMask, Cone.Sector.Probe.shift_tap]
-theorem _root_.Cone.Env.Typed.interp_tapMod {«K» «X»} [NFld «K»] [Finite «X»] [Nonempty «X»] {A c}
+theorem _root_.Cone.Env.Typed.interp_tapMod {«K» «X»} [NFld «K»] [FiniteNE «X»] {A c}
     {f : «X» → 𝓞 «K»} (hf : A.Typed c.I f) {d₀ d₁ d m} (h : d = C 1 t * d₀ + t * d₁) :
     Ultrafilter.Series.Read.Interp t (c.tapMod d₀ m f : «L».Read k A) W c.tapMod d₁ m f <|
     Beal.Cut.tapMod c d m f := by
@@ -2278,7 +2278,7 @@ theorem _root_.Sensor.has_piece_iff (hx : W.Typed c.J x) :
 variable [«L».WindowLaws] {«u» d}
 local notation "X" => μ «k» «w» «u» «k» * x «k» «w»
 theorem _root_.Real.Radial.has_mul_iff : Real.Radial 0 f → Z a → «L».Val «u» d →
-    W.Typed c.I x → W.At a.coneUp x → (W.Has («L».view c .id 0 f) (X) ↔
+    W.Typed c.I x → W.At a.coneUp x → (W.Has («L».view c .id 0 f) X ↔
       V W.shift (-a.coneUp) Has («L».view c .id 0 G f.sensorListen a d) x) := by
   intro hf ha hu hx ht
   have : W.At 0 x
@@ -2298,7 +2298,7 @@ theorem _root_.Real.Radial.has_mul_iff : Real.Radial 0 f → Z a → «L».Val �
   simp_all [Ultrafilter.Series.World.has_tap]
 theorem _root_.Real.Radial.has_mul_auto: Real.Radial 0 f → Z a → «L».Val «u» d → W.Typed c.I x →
     W.At
-    a.coneUp x → (Q r OVal r → f.sensorListen a d r = 0) → W.Has («L».view c .id 0 f) (X) :=
+    a.coneUp x → (Q r OVal r → f.sensorListen a d r = 0) → W.Has («L».view c .id 0 f) X :=
   by
   intro hf ha hu hx ht h
   rw [hf.has_mul_iff ha hu hx ht,
@@ -2310,7 +2310,7 @@ theorem _root_.Real.Radial.has_mul_auto: Real.Radial 0 f → Z a → «L».Val �
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 section
-variable [Bose] {«B»} [Field «B»] [CharZero «B»] {«p»} («L» : Nat.Primes.LocalModel «B» «p») (I b)
+variable [Bose] {«B»} [FieldZero «B»] {«p»} («L» : Nat.Primes.LocalModel «B» «p») (I b)
 def _root_.Sensor.μ_ae_pos := Profile.logHaar_ae_pos.filter_mono p MeasureTheory.ae_mono
     «L».bose.μ_le_logHaar I b
 theorem _root_.Cone.Sector.integral_ready {f} : Real.Radial 0 f → MeasureTheory.Integrable f G «L».μ

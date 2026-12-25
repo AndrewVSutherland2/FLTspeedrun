@@ -2,7 +2,7 @@ import OAI.NumberTheory.Beal.Profile.ProductBinary
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
 def _root_.Real.hLow a d (f : FnR ℝ) := J OVal r r * C F f r a ≤ d
-variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+variable {«B»} [FieldZero «B»] {«p»}
   {«L» : Nat.Primes.LocalModel «B» «p»} {«F» : Type} [Finite «F»] {q : ℕ}
 structure _root_.Nat.Labels («L» : «p».LocalModel «B») q (l : «F» → «B») where
   mem : Q x l x ∈ «L».O
@@ -84,12 +84,12 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.v
     <| (by
     have := MeasureTheory.tendsto_measure_iInter_atTop By.simp
       (cap Set.Ici_subset_Ici.mpr)
-      mk 1 MeasureTheory.Measure.Spectrum.tail («μ» := (names)) _ one_pos |>.ne
+      mk 1 MeasureTheory.Measure.Spectrum.tail («μ» := names) _ one_pos |>.ne
     rw [(by ext
             simp [NoMaxOrder.exists_gt] : ⋂ x , Set.Ici x = ∅)] at this
     simpa using!
       (ENNReal.tendsto_toReal By.simp).comp this : Filter.Tendsto (MeasureTheory.Measure.real
-          (names)
+          names
           <| Set.Ici ·)
         ..).eventually p ge_mem_nhds div_pos hε ht).exists
   let C₀ := B ΣK fee G MeasureTheory.Measure.real (names) F Set.Ici D
@@ -132,7 +132,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.v
   refine (by
     rw [mul_right_comm .., mul_assoc, hr.raster_line]
     apply «L».bose.ub_tap_read_ask _ hl.sep_code hr.le
-    simp : T(b).UB (ΣK P a _ |>.read (μ)) _) K trans this.probeRead_ub .. |>.mono le_rfl (by
+    simp : T(b).UB (ΣK P a _ |>.read μ) _) K trans this.probeRead_ub .. |>.mono le_rfl (by
     intro «W» x
     rw [Ultrafilter.Series.World.sees_sup, Ultrafilter.Series.World.sees_tap, this.worldSees_read,
         this.worldSees_read]
@@ -140,7 +140,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.v
     use hy
     let p₀ j := W.Has G ΣK P a j μ i «w» (μ) i <| x i «w»
     have hx : p₀ G a.rise b s := V Ultrafilter.Series.World.has_sup.mpr ⟨hx,
-        Ultrafilter.Series.World.has_tap.mpr mk hx.typed ht.map (μ)⟩ mono <| by
+        Ultrafilter.Series.World.has_tap.mpr mk hx.typed ht.map μ⟩ mono <| by
       rw [ha.raster_raise hs.saturationRadial]
       apply hs.saturationRadial.raster_mono F hs.saturationRadial.raise ha
       unfold Real.rise
@@ -253,12 +253,12 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q l → (E m q = p.v
     grind [Real.rise_of_notMem]
     let mk n hn := h r this.1
     use n
-    grind [Real.rise] : X ΣK P a W Real.rise a b G Set.Icc A D read (μ) ≤ T(a) ⊔ ΣK S) |>.weaken J
+    grind [Real.rise] : X ΣK P a W Real.rise a b G Set.Icc A D read μ ≤ T(a) ⊔ ΣK S) |>.weaken J
   rw [hr.radial_line.raster_defect w Set.IsBand.saturationRadial hA.isBand_Icc _,
       Ultrafilter.Asymptotic.const_le, ← hab.le.max_eq_right, ← measurableSet_Ici.integral_rise,
           hab.le.max_eq_right]
   apply MeasureTheory.Measure.integral_le (names) G hr.radial_line.cost_int (names) w
-      Set.IsBand.saturationRadial hA.isBand_Icc _ <| Real.Radial.integrable_base (names) <| P
+      Set.IsBand.saturationRadial hA.isBand_Icc _ <| Real.Radial.integrable_base names <| P
       Real.radial_rise measurableSet_Ici <| V hD.gt_mem_nhds.filter_mono nhdsWithin_le_nhds mono <|
       By.simp
   intro r h₁

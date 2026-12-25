@@ -950,8 +950,8 @@ deriving CommRing
 section
 variable {«K» A}
 local notation "S" => Jets.Over «K» A
-def _root_.Jets.Over.l : A →+* (S) := Algebra.algebraMap A <| A ⊗[ℤ] 𝓞 «K»
-def _root_.Jets.Over.r : 𝓞 «K» →+* (S) := Algebra.TensorProduct.includeRight.toRingHom
+def _root_.Jets.Over.l : A →+* S := Algebra.algebraMap A <| A ⊗[ℤ] 𝓞 «K»
+def _root_.Jets.Over.r : 𝓞 «K» →+* S := Algebra.TensorProduct.includeRight.toRingHom
 abbrev _root_.Jets.Over.Ix («K» : Type) [NFld «K»] := Fin <| Module.finrank ℚ «K»
 def _root_.Jets.Over.basis «K» [NFld «K»] : Module.Basis F Jets.Over.Ix «K» ℤ <| 𝓞 «K» :=
     Module.finBasis .. |>.reindex w finCongr RingOfIntegers.rank «K»
@@ -989,7 +989,7 @@ lemma _root_.Jets.Over.pair_r x : f.overPair g F Algebra.TensorProduct.includeRi
 end
 variable {n : ℕ}
   (hn : K T n A)
-def _root_.Eq.overLiteral : n.ModO «K» →+* (S) := by
+def _root_.Eq.overLiteral : n.ModO «K» →+* S := by
   apply Jets.Over.r.modOLift
   rw [← map_natCast Jets.Over.l, hn, map_zero]
 end
@@ -1005,7 +1005,7 @@ lemma _root_.Nat.Primes.Branch.branch_norm (x : 𝓞 «K») : F ‖σ x‖ := by
   rw [← Nat.abv_ofHom «p»]
   exact RingHom.ofHom .. |>.val.abv_le_one x
 local notation "fee" => ℂ_[«p»]
-def _root_.Nat.Primes.Branch.restriction : 𝓞 «K» →+* (fee) := σ.comp Res Algebra.algebraMap
+def _root_.Nat.Primes.Branch.restriction : 𝓞 «K» →+* fee := σ.comp Res Algebra.algebraMap
 variable («p» «K») in
 def _root_.Nat.Primes.arithBasis : Module.Basis F p.Branch «K» ℤ F 𝓞 «K» :=
   Module.finBasis .. |>.reindex (Fintype.equivFinOfCardEq
@@ -1057,7 +1057,7 @@ def _root_.Nat.Primes.Fontaine.incl := Algebra.algebraMap F.A <| F.R «K»
 variable («K») in
 def _root_.Nat.Primes.Fontaine.const : 𝓞 «K» →+* F.R «K» :=
     Algebra.TensorProduct.includeRight.toRingHom
-def _root_.Nat.Primes.Fontaine.ev : ℕ → p.Branch «K» → F.R «K» →+* (fee) := μ s σ RingHom.overPair F
+def _root_.Nat.Primes.Fontaine.ev : ℕ → p.Branch «K» → F.R «K» →+* fee := μ s σ RingHom.overPair F
     F.atShift s σ.restriction
 @[simp] lemma _root_.Nat.Primes.Fontaine.ev_incl s σ x :
     F.ev s σ G F.incl «K» x = F.atShift s x := Jets.Over.pair_l ..

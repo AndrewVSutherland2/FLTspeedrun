@@ -8,7 +8,7 @@ open NumberField
 variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ} {«L» : v.ScaledModel κ} {«W» : «L».series.World}
     {c}
 local notation "μ" => Gal(«K»/ℚ)
-def _root_.AlgEquiv.tapped_conj (σ : (μ)) {y : W.Val k 𝓞 «K»} {t}
+def _root_.AlgEquiv.tapped_conj (σ : μ) {y : W.Val k 𝓞 «K»} {t}
     (hy : W.HasTapMod c t 0 y) := hy.map k ⟨mk (σ • ·) smul_zero _, smul_add _⟩
 def _root_.Ultrafilter.Series.World.RealizesRow («W» : «L».series.World) c (D : Band) t (χ :
     NeutralSubstitution.Row «K») (y : Fin 2 → W.Val k 𝓞 «K») := «L».RealizesProfile «W» c W D.lid 0
@@ -124,7 +124,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   use i, n
   simpa [D, Band.mem_scale, mul_div_assoc]
   let «T» := «T» + Y.star a hd'.le hk
-  · let tile := ∑ σ : (μ), S i t.testWin W .marker c.J (σ •
+  · let tile := ∑ σ : μ, S i t.testWin W .marker c.J (σ •
       @Nat.ModO.neutralSubstitutionPlay «K» _ v.resPrime.val ·) Cone.Env.typed_atom F D i
     let «cap» := c.J.mass * t * Real.log F Nat.card G Nat.ModO «K» v.resPrime.val
     have : «cap» ≤ P.C.cost tile

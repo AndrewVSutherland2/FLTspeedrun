@@ -8,7 +8,7 @@ variable {«K»} [NFld «K»] {«X»} {A : Cone.Env «X»} {«J» D N} {«P» : 
 abbrev _root_.Cone.Env.Mux.Schedule.Run.Random («k» : «L».ι) := P.Noise → Real.Seed F R.b «k».1
 abbrev _root_.Cone.Env.Mux.Schedule.Run.Data «k» := R «J» «X» × R.Random «k»
 local notation "μ" => S.Run «T» «L»
-abbrev _root_.Cone.Env.Mux.Schedule.Run.onPage (_R : (μ)) (_ : «L».ι) := A
+abbrev _root_.Cone.Env.Mux.Schedule.Run.onPage (_R : μ) (_ : «L».ι) := A
 abbrev _root_.Cone.Env.Mux.Schedule.Run.atom («u» : P.Noise) («k» : «L».ι) : Cone.Env w Real.Seed
     R.b
     «k».1 := «u».2.2.val.atom _
@@ -44,7 +44,7 @@ def _root_.Cone.Env.Mux.Schedule.Run.noiseMix a «k» (x : R.Random «k») :=
   S j R.noiseCoeff i j a «k» * R.noise «k» F x receipt i j a
 def _root_.Cone.Env.Mux.Schedule.Run.mix (x : R.Data «k») := R.sigMix i «k» x.1 + S a R.noiseMix i
     a «k» x.2
-variable [Finite «X»] [Nonempty «X»]
+variable [FiniteNE «X»]
 def _root_.Cone.Env.Mux.Schedule.Run.bare : «J» → «L».series.Read R.onPage := ν s μ R.live F P.tap s
     |>.read ..
 variable [Fintype D]
@@ -57,7 +57,7 @@ def _root_.Cone.Env.Mux.Schedule.Run.pageBase : «L».series.Read R.pageEnv :=
     Ultrafilter.Series.Read.pi ν s R.bare s K raise S.raiseBy «T» s
 def _root_.Cone.Env.Mux.Schedule.Run.pages : Bool → «L».series.Read R.pageEnv :=
     ν lower Ultrafilter.Series.Read.pi ν s R.pageRead G S.depth «T» lower s K raise S.raiseBy «T» s
-def _root_.Cone.Env.Mux.Schedule.Run.ear (_R : (μ)) «u» f :=
+def _root_.Cone.Env.Mux.Schedule.Run.ear (_R : μ) «u» f :=
   Function.sensorListen W P.level S.h «T» «u» (S.curve «T» «u».1 «u».2.2 |>.slope «u».2.1) f
 def _root_.Cone.Env.Mux.Schedule.Run.noiseRead «u» : FnR ℝ → «L».series.Read F R.atom «u» :=
     ν f «L».win «u».2.2.val .id 0 G R.ear «u» f |>.read R.noise
@@ -73,13 +73,13 @@ def _root_.Cone.Env.Mux.Schedule.Run.send i (f : P.Piece i → FnR ℝ) : «L».
   Finset.univ.sup ν a «L».view G «P».runFocus i a .id 0 F f a |>.read F R.mix i
 def _root_.Cone.Env.Mux.Schedule.Run.transcript (f : J Q i P.Piece FnR ℝ) :=
   R.base ⊔ Finset.univ.sup names i F R.send i f
-def _root_.Cone.Env.Mux.Schedule.Run.full (_R : (μ)) i := ν a S.curve «T» i a |>.full
-def _root_.Cone.Env.Mux.Schedule.Run.cap (_R : (μ)) i := ν a S.curve «T» i a |>.«cap»
+def _root_.Cone.Env.Mux.Schedule.Run.full (_R : μ) i := ν a S.curve «T» i a |>.full
+def _root_.Cone.Env.Mux.Schedule.Run.cap (_R : μ) i := ν a S.curve «T» i a |>.«cap»
 def _root_.Cone.Env.Mux.Schedule.Run.padded := R.transcript R.full ⊔ V R.noises R.extraMode right
     R.pageEnv
 def _root_.Cone.Env.Mux.Schedule.Run.side : «L».series.Read R.pageEnv := Finset.univ.sup ν i
   Finset.univ.sup ν a «L».view G «P».runFocus i a .id 0 G R.full i a |>.read F R.sigMix i
-def _root_.Cone.Env.Mux.Schedule.Run.gap (_R : (μ)) i t := P.score S.h «T» S.δ S.β i t -
+def _root_.Cone.Env.Mux.Schedule.Run.gap (_R : μ) i t := P.score S.h «T» S.δ S.β i t -
     P.floorScore S.h «T» i
 end
 section
@@ -164,7 +164,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.sMix_eq : R.sMix «W» x i = S j R.sOut
   funext
   simp [Cone.Env.Mux.Schedule.Run.sMix, Cone.Env.Mux.Schedule.Run.sOut,
       Cone.Env.Mux.Schedule.Run.sIn, Cone.Env.Mux.Schedule.Run.sigMix]
-variable [Finite «X»] [Nonempty «X»] [Fintype «J»]
+variable [FiniteNE «X»] [Fintype «J»]
 theorem _root_.Cone.Env.Mux.Schedule.Run.sIn_tap (hx : W.Sees R.pageBase x) i j : W.Typed V P.win i
     cut.I (R.sIn «W» x i j) ∧ W.At w Real.coneUp X S.port «T» i level j (R.sIn «W» x i j) := by
   use Ultrafilter.Series.World.assigns_pi.mp hx.assigns _ K typed R.sig_typed i
@@ -248,7 +248,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.auto_cap [Profiles] (hx : W.Sees R.nois
       (R.nIn_tap hx _).2 Local r Sensor.listen_eq_zero.mpr Res Nat.Curve.cap_le_line
   exact eK V F R.apart_block hx h
 end
-variable [Fintype «J»] [Fintype D] [Finite «X»] [Nonempty «X»]
+variable [Fintype «J»] [Fintype D] [FiniteNE «X»]
 theorem _root_.Cone.Env.Mux.Schedule.Run.sees_transcript {«W» : «L».series.World} {z} f : W.Sees F
     R.transcript f z ↔ W.Sees R.pageBase μ «k» «w» z «k» «w» |>.1 ∧ W.Sees R.noiseBase μ «k» «w» z
     «k» «w» |>.2 ∧ R i a W.Has («L».view G «P».runFocus i a .id 0 G f i a) <| R.sMix «W» (μ «k» «w»
@@ -364,7 +364,7 @@ def _root_.Cone.Env.Mux.Schedule.adjustment «T» := S i S a a.val.mass * ∫ r,
   F S.γ i «T» r ∂Profile.logHaar
 end
 end
-variable {«K»} [NFld «K»] {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»}
+variable {«K»} [NFld «K»] {«X»} [FiniteNE «X»] {A : Cone.Env «X»}
   {«J» D N} («P» : A.Mux «K» «J» D N) (v : FinPlace «K») (κ δ)
 variable [Profiles] [Fintype D] [Cone.Costs]
 theorem _root_.Cone.Env.Mux.read_bounded s : E «M» ∀ «L» : FinPlace.ScaledModel v κ, (P.read «L» δ
@@ -464,7 +464,7 @@ def _root_.Cone.Env.Mux.Schedule.Run.lifted «k» : R.Data «k» → «L».B :=
   R.hardware «k».1 |>.signal R.σ (μ j t R.phase j t «k».1) i
 end
 section
-variable [Fintype «J»] [Fintype D] [Finite «X»] [Nonempty «X»] [Profiles]
+variable [Fintype «J»] [Fintype D] [FiniteNE «X»] [Profiles]
   [Bose]
 open NumberField in
 theorem _root_.Cone.Env.Mux.Schedule.Run.cost_full : V R.transcript R.full cost =
@@ -616,7 +616,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.space_sub [Bose] : R.space R.winMode - 
   grind [Function.sensorListen, Nat.Curve.comp]
   exact Local j V Cone.Sector.integral_ready F hf j |>.sub V Cone.Sector.integral_ready F hg j
 end
-variable [Fintype «J»] [Fintype D] [Finite «X»] [Nonempty «X»]
+variable [Fintype «J»] [Fintype D] [FiniteNE «X»]
   [Profiles]
 theorem _root_.Cone.Env.Mux.Schedule.Run.cost_lower [Bose] :
     V R.pages Bool.true cost + R.noiseBase.cost + R.excess ≤ V R.transcript R.full cost := by
@@ -774,7 +774,7 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.bracket_of_cost [Cone.Costs] : R.Bracke
         + R.excess) le_rfl le_rfl
   simpa [add_sub_add_right_eq_sub] using abs_le.mp F auxLemma Bool.false |>.2
 open Topology Classical in
-theorem _root_.Cone.Env.Mux.near_bid {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»]
+theorem _root_.Cone.Env.Mux.near_bid {«F»} [FieldZero «F»] [IsAlgClosed «F»]
     [Cone.Costs] («P» : Cone.Env.Mux «K» A «J» ..) e v κ
     {h } (hh : OVal h) δ (β : D → Fin u N → ℝ) {ε } : OVal ε → tail «T» Filter.atTop ∀ live («L» :
         FinPlace.ScaledModel v κ) b, (∃ g > 0, Q «k» «L».b «k» = g * b «k») →

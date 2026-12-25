@@ -110,7 +110,7 @@ theorem _root_.FinPlace.ScaledModel.buildPlace : P.Lifts → E «C» «Z».Place
   obtain ⟨φ, ho, ht⟩ := h.lift _ F Filter.GermRing.cast_zero By.simp G «Z».sectionRed b G
       dvd_pow_self _
       (by have:= b.big
-          omega) ((k) |>.comp F RingHom.pi k Jets.Over.r) this
+          omega) (k |>.comp F RingHom.pi k Jets.Over.r) this
   use φ, ho, fun {x} hx => J
   obtain ⟨z,hz,he⟩ := ht x hx
   refine receipt z J he
@@ -300,10 +300,10 @@ lemma _root_.Nat.Primes.Budget.buildEnough : s ≤ b.shifts → (Q) * b.energy �
   exact mul_le_mul_of_nonneg_right G pow_le_pow_right₀ V Nat.prime_one_lt _ le hs b.pos.le R
       h.trans G mul_le_mul_of_nonneg_right By.simp_all V Nat.prime_log_pos _ le
 include hκ
-lemma _root_.FinPlace.ScaledModel.buildHigh: s ≤ b.shifts → «Z».Project b (κ * (Q)) .id (Y:=
+lemma _root_.FinPlace.ScaledModel.buildHigh: s ≤ b.shifts → «Z».Project b (κ * Q) .id (Y:=
     «Z».buildQ b) k Nat.redMk _ |>.toAddMonoidHom := by
   intro hs
-  have : OVal κ * (Q) := by
+  have : OVal κ * Q := by
     have := NumberTheory.prime_pos v.resPrime
     positivity
   use this, k Nat.redSurj _, mk Profile.Shape.mul by tauto
@@ -329,7 +329,7 @@ local notation "E" => v.resPrime.val^ ν b.n
 lemma _root_.FinPlace.ScaledModel.deep : «k» ≤ b.n → «Z».Project b J C κ (E) Res Nat.wShape
     (Y := «Z».buildT «k») k Nat.wittW.map F Nat.redMk v.resPrime.val |>.toAddMonoidHom := by
   intro hk
-  have : OVal κ / (E) := by
+  have : OVal κ / E := by
     have := NumberTheory.prime_pos v.resPrime; positivity
   use this, k Nat.wittW.map_surj _ eK Nat.redSurj, mk Res Nat.wittW.mul_op by simp
   intro I g Ω x hx hz
@@ -406,13 +406,13 @@ lemma _root_.FinPlace.ScaledModel.has_late (hs : s ≤ b.shifts) g {x} : Ω.Has 
   intro hx
   let := «Z».deep hκ b le_rfl
   obtain ⟨y,hy,rfl⟩ := Ultrafilter.Series.World.has_push this.surj hx
-  have : Function.Window 0 (g J C · J C κ (E))
+  have : Function.Window 0 (g J C · J C κ E)
   simpa [div_eq_inv_mul] using g.win.dilate <| inv_pos.mpr this.pos
   rw [← Z.view_full] at hy
-  have : b.n ≤ u (tail) := By.omega
+  have : b.n ≤ u tail := By.omega
   obtain ⟨z,hz,rfl⟩ : E z Ω.Has (Z.view I.cutFull G Nat.wShape v.resPrime.val u B M 2 b.n s 0 (g J C
-      · J C κ (E))) z ∧ (μ j ω this.wTrunc G z j ω) = y
-  generalize u (tail) = n at this 
+      · J C κ E)) z ∧ (μ j ω this.wTrunc G z j ω) = y
+  generalize u tail = n at this
   induction n, this using Nat.le_induction
   tauto
   rename_i ih
@@ -433,7 +433,7 @@ lemma _root_.FinPlace.ScaledModel.has_late (hs : s ≤ b.shifts) g {x} : Ω.Has 
   rw [] at this
   refine Ultrafilter.Series.World.has_pull.mp G Ultrafilter.Series.World.Has.mono J this |>.2
   have := NumberTheory.prime_pos v.resPrime
-  have e r : (v.resPrime.val^ (tail) * r / M κ (Q) = r / J C κ (E))
+  have e r : (v.resPrime.val^ (tail) * r / M κ Q = r / J C κ E)
   rw [pow_add]
   field_simp
   simp_all
@@ -469,9 +469,9 @@ variable {«Z» b hκ I «J»} {Ω : Z.series.World} {g} {x y}
 local notation "S" => FinPlace.ScaledModel.mainProbe «Z» hκ b
 local notation "F" => FinPlace.ScaledModel.deep «Z» hκ b le_rfl
 lemma _root_.Jets.Build.tracks_main : Jets.Build.Tracks <| (S) I := Jets.Build.tracks_finset_sup _ k
-    (F) |>.tracks I |>.pull _
+    F |>.tracks I |>.pull _
 local notation "G" => Ω.Has (Plane.probeTap 0 : I.Probe Z.series _) x
-lemma _root_.LE.le.has_focus_main (h : «J» ≤ I) : Ω.Has G ((S) «J» g).raw.focus I 0 x ↔ (G) ∧ Q i
+lemma _root_.LE.le.has_focus_main (h : «J» ≤ I) : Ω.Has G ((S) «J» g).raw.focus I 0 x ↔ G ∧ Q i
     Ω.Has G (W FinPlace.ScaledModel.buildBase «Z» hκ b «J» g).raw.focus I 0 μ j ω
         Jets.Over.Ix.overProj i G x j ω := by
   let c : Beal.Cut := .«mk» I «J» h
@@ -483,11 +483,11 @@ lemma _root_.LE.le.has_focus_main (h : «J» ≤ I) : Ω.Has G ((S) «J» g).raw
   rfl
   exact iff_of_false (ν a hx <| a.mono bot_le) ν b hx b.1
 local notation "W" => (S) I g
-lemma _root_.Jets.Build.has_main : Ω.Has ((W)).raw x ↔ (G) ∧ Q i Ω.Has X W
+lemma _root_.Jets.Build.has_main : Ω.Has (W).raw x ↔ G ∧ Q i Ω.Has X W
     FinPlace.ScaledModel.buildBase «Z» hκ b I g raw μ j ω
     Jets.Over.Ix.overProj i G x j ω := by
   simpa using le_rfl.has_focus_main
-lemma _root_.Jets.Build.cap_main : ((W)).«cap» = b.n * M G Module.finrank ℚ «K» g.area := by
+lemma _root_.Jets.Build.cap_main : (W).«cap» = b.n * M G Module.finrank ℚ «K» g.area := by
   let «Q» := Finset.univ.sup (fun i : Jets.Over.Ix «K» => X W FinPlace.ScaledModel.buildBase «Z» hκ
       b I g pull ν j Pi.evalAddMonoidHom _ i)
   rw [(by
@@ -496,18 +496,18 @@ lemma _root_.Jets.Build.cap_main : ((W)).«cap» = b.n * M G Module.finrank ℚ 
     rfl : (S) I g = Q.pull _), P Ultrafilter.Series.BProbe.cap_pull <| Filter.Eventually.of_forall k
         Jets.Over.equiv.surjective]
   simp [«Q», Ultrafilter.Series.BProbe.cap_tuple, FinPlace.ScaledModel.Project.cap, mul_left_comm]
-lemma _root_.Ultrafilter.Series.World.Has.has_main_mul (hx : Ω.Has ((W)).raw x) (y : Q j
-    FinPlace.ScaledModel.buildX ..) : Ω.Has ((W)).raw μ j ω y j * x j ω := by
+lemma _root_.Ultrafilter.Series.World.Has.has_main_mul (hx : Ω.Has (W).raw x) (y : Q j
+    FinPlace.ScaledModel.buildX ..) : Ω.Has (W).raw μ j ω y j * x j ω := by
   let mk ht hb := Jets.Build.has_main.mp hx
   refine Jets.Build.has_main.mpr mk eK ht.tap_map ν i (Ultrafilter.Series.World.has_sum (d:=
-      Finset.univ) Local «k» (F) |>.has_mul (i.overProj <| y ·
+      Finset.univ) Local «k» F |>.has_mul (i.overProj <| y ·
       * Jets.Over.r G Jets.Over.basis «K» «k») F hb «k»).congr F Filter.Eventually.of_forall ν j
           funext ν ω J
   rw [Jets.Over.proj_mul_left, Finset.sum_apply, Finset.sum_apply]
   exact rfl.sum_congr cap mul_comm ..
-lemma _root_.Jets.Build.stable_main (z : Q j FinPlace.ScaledModel.buildX ..) : ((W)).pull J w
+lemma _root_.Jets.Build.stable_main (z : Q j FinPlace.ScaledModel.buildX ..) : (W).pull J w
     .mulLeft
-    z ≤ (W) := J P hx Ultrafilter.Series.BProbe.has_pull.mpr mk F hx.mono ((W)).floor
+    z ≤ W := J P hx Ultrafilter.Series.BProbe.has_pull.mpr mk F hx.mono (W).floor
         hx.has_main_mul z
 set_option maxHeartbeats 400000 in
 lemma _root_.Angle.gate_main a {f g h} : Angle.Gate a f g h → Ω.Has X (S) a.left f raw x → Ω.Has X
@@ -544,7 +544,7 @@ lemma _root_.Angle.gate_main a {f g h} : Angle.Gate a f g h → Ω.Has X (S) a.l
   simp only [Pi.mul_apply]
   ring
 lemma _root_.Nat.Primes.Period.saturate_main {D t}: Nat.Primes.Period v.resPrime D → g.Flat D t →
-    ((W)).pull ν j FinPlace.ScaledModel.buildLit .. |>.toAddMonoidHom = t.bProbeTap := by
+    (W).pull ν j FinPlace.ScaledModel.buildLit .. |>.toAddMonoidHom = t.bProbeTap := by
   intro hD hg
   refine le_antisymm F hg.1.le_tap.mpr G V Jets.Build.tracks_main.ceil hg.ceil pull hg.1 _ F
       Ultrafilter.Series.BProbe.le_iff.mpr names «W» z hz J

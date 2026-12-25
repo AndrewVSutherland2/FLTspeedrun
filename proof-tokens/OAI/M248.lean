@@ -120,7 +120,7 @@ lemma _root_.PrimeEstimate.F_diff : OVal s.re → DifferentiableAt ℂ Complex.p
 local notation "μ" => s-1
 variable (hs : 1 < s.re)
 include hs
-lemma _root_.LT.lt.sub_one_ne : (μ) ≠ 0 := by grind [Complex.one_re]
+lemma _root_.LT.lt.sub_one_ne : μ ≠ 0 := by grind [Complex.one_re]
 lemma _root_.LT.lt.F_eq : s.primeEstimateF = (μ) * riemannZeta s := by
   erw [← hs.LSeries_one_eq_riemannZeta, PrimeEstimate.growth_A.lseries_lap _ G Function.const _
       zero_le_one
@@ -192,7 +192,7 @@ lemma _root_.LT.lt.D_bound : ‖s.primeEstimateD‖ ≤ 20 / C s.re 1 := by
     simp [ArithmeticFunction.vonMangoldt_nonneg.abs_of_nonneg]) F
     ArithmeticFunction.LSeriesSummable_vonMangoldt hs PrimeEstimate.growth_psi
     (PrimeEstimate.growth_psi.lseries_lap _ J k ArithmeticFunction.vonMangoldt_nonneg J k rfl
-    hs)) <| V norm_inv (μ) trans_le <| inv_anti₀ F sub_pos.mpr hs <| Complex.re_le_norm (μ))
+    hs)) <| V norm_inv (μ) trans_le <| inv_anti₀ F sub_pos.mpr hs <| Complex.re_le_norm μ)
     NormOneClass.norm_one.le trans J
   have := sub_pos.mpr hs
   field_simp
@@ -243,7 +243,7 @@ section
 variable {f : ℂ → ℂ} {c «R» «L»}
 local notation "names" => «R».ball c
 theorem _root_.PrimeEstimate.disk_free (hR : OVal «R») (hL : OVal «L») (hf : DifferentiableOn ℂ f
-    (names))
+    names)
     (hn : J Local z (names) f z ≠ 0) (hb: J Local z (names) ‖f z‖ ≤ «L».exp * ‖f c‖) {z}: Dist.dist
         z c ≤ «R»/4 →
     ‖logDeriv f z‖ ≤ 16 * «L» / «R» := by
@@ -263,7 +263,7 @@ theorem _root_.PrimeEstimate.disk_free (hR : OVal «R») (hL : OVal «L») (hf :
     rw [mul_comm «L».exp] at this
     exact Real.exp_le_exp.mp G mul_le_mul_iff_right₀ F norm_pos_iff.mpr ha this
   let localVal := Metric.ball z J C «R» 4
-  have hsub : localVal ⊆ (names) := Metric.ball_subset_ball' By.linarith
+  have hsub : localVal ⊆ names := Metric.ball_subset_ball' By.linarith
   have : z ∈ localVal
   apply Metric.mem_ball_self
   positivity

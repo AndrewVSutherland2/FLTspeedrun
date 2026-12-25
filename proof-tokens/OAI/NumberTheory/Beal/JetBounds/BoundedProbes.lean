@@ -55,7 +55,7 @@ variable («Q»)
 @[simp] theorem _root_.Ultrafilter.Series.BProbe.raw_sup : («P» ⊔ «Q»).raw = P.raw ⊔ Q.raw := rfl
 @[simp] theorem _root_.Ultrafilter.Series.BProbe.raw_inf : («P» ⊓ «Q»).raw = P.raw ⊓ Q.raw := rfl
 variable {κ : Type*} {s : Finset κ}
-theorem _root_.Finset.Nonempty.raw_finset_sup hne («p» : κ → (μ)) :
+theorem _root_.Finset.Nonempty.raw_finset_sup hne («p» : κ → μ) :
     V s.sup «p» raw = s.sup' hne J V «p» raw := by
   rw [← Finset.sup'_eq_sup]
   exact map_finset_sup' G SupHom.mk Ultrafilter.Series.BProbe.raw Ultrafilter.Series.BProbe.raw_sup

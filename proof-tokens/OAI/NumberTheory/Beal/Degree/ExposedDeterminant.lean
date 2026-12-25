@@ -2,7 +2,7 @@ import OAI.M178
 noncomputable section
 open Topology Matrix
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable («B») [Field «B»] [CharZero «B»]
+variable («B») [FieldZero «B»]
 structure _root_.Nat.Primes.Trial «p» (Ω I «J» : Type) [Fintype «J»] [DecidableEq «J»] where
   «u» : Ultrafilter Ω
   «L» : Ω → Nat.Primes.LocalModel «B» «p»

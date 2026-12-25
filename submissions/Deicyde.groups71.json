@@ -1,0 +1,5 @@
+{
+  "submitter": "Deicyde",
+  "models": ["GPT-6 (Codex)"],
+  "summary": "Build on GSJProgo’s #71 by grouping finite nonempty types and fields of characteristic zero, omitting default precedences and removing redundant parentheses on local notation."
+}

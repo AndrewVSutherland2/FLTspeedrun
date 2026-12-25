@@ -56,13 +56,13 @@ local notation "μ" => A.Test «K»
 def _root_.Cone.Env.Cmd.testRun : A.Cmd «K» → ℝ → μ := μ c h {fee c h}
 abbrev _root_.Real.testTap : A.Tap «K» → ℝ → μ := names t Cone.Env.Cmd.testRun .tap
 abbrev _root_.Real.testWin : A.Win «K» → Band → ℝ → μ := μ «w» D Cone.Env.Cmd.testRun <| .win «w» D
-def _root_.Cone.Env.Test.pull : (μ) →+ «E».Test «K» :=
+def _root_.Cone.Env.Test.pull : μ →+ «E».Test «K» :=
   Multiset.mapAddMonoidHom ν ch fee F ch.1.pull hf ch.2
-def _root_.Cone.Env.Test.scale : ℝ → (μ) →+ (μ) := ν g Multiset.mapAddMonoidHom ν ch fee ch.1 M g
+def _root_.Cone.Env.Test.scale : ℝ → μ →+ μ := ν g Multiset.mapAddMonoidHom ν ch fee ch.1 M g
     ch.2
-def _root_.Cone.Env.Test.discount : ℝ → (μ) →+ (μ) :=
+def _root_.Cone.Env.Test.discount : ℝ → μ →+ μ :=
     ν κ Multiset.mapAddMonoidHom ν ch fee ch.1 C ch.2 M κ ch.1.discount
-def _root_.Cone.Env.Test.fee [Finite «X»] : (μ) →+ ℝ :=
+def _root_.Cone.Env.Test.fee [Finite «X»] : μ →+ ℝ :=
   Multiset.sumAddMonoidHom.comp <| Multiset.mapAddMonoidHom ν ch ch.1.«fee»
 def _root_.Cone.Env.Test.All («p» : A.Win «K» → Prop) (t : μ) := ∀ «w» D h, fee G .win «w» D h ∈ t →
     «p» «w»

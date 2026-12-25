@@ -567,7 +567,7 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D) {ε} : OVal ε → tail g Filter.
   intro hε
   obtain ⟨«L»⟩ : Nonempty <| Nat.widthLow «K» D
   classical
-  let I := Ideal.span {T D (tail)}
+  let I := Ideal.span {T D tail}
   have : I ≠ 0
   apply mt Ideal.span_singleton_eq_bot.mp
   exact_mod_cast by omega
@@ -703,7 +703,7 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D) {ε} : OVal ε → tail g Filter.
     let receipt «T» f receipt hf hsmall hp := this.encode hB hL By.positivity hshort
     let := m * M 2 «k»
     let d := m*«k»
-    let I : Matrix this.Fin this.Fin (tail) := 1
+    let I : Matrix this.Fin this.Fin tail := 1
     let := of μ i j φ <| (if hv: T i this.Fin < d then «T» ⟨i,hv⟩ j else 0) - v.resRed G I i j
     refine ⟨.«mk» d Res mul_left_comm B I this f (μ x i J) μ x i J, names i j σ le_max_of_le_left J,
         names x i σ le_max_of_le_right Res hsmall, hp.trans F V hLe.mul_le_mul_of_nonneg_right eK
@@ -765,7 +765,7 @@ theorem _root_.LT.lt.exists_setup (hD : 1 < D) {ε} : OVal ε → tail g Filter.
   rw [exp_add, two_mul, exp_add, ← pow_two, mul_comm]
   apply le_trans _ w hc.mul_le_mul_of_nonneg_right sq_nonneg _
   have hM i j := hS.mat i j σ R hB.le_add_of_nonneg_right.trans hR'
-  have aux {f : P.q.Fin → (tail)} {«u»} : Z «u» → (Q i ‖σ.embO F f i‖ ≤
+  have aux {f : P.q.Fin → tail} {«u»} : Z «u» → (Q i ‖σ.embO F f i‖ ≤
       «u») → ‖RingHom.embO σ S i f i‖ ≤ «R» * «u»
   intro hu h
   simp
@@ -1179,7 +1179,7 @@ variable {s} (h : r.Loaded «W» x s)
 include h
 variable [«L».WindowLaws]
 set_option maxHeartbeats 400000 in
-theorem _root_.Nat.Setup.Run.Loaded.core_iff : W.Sees F r.core.read «L» x ↔ (fee) := by
+theorem _root_.Nat.Setup.Run.Loaded.core_iff : W.Sees F r.core.read «L» x ↔ fee := by
   have lo a b {Y} (f : P.L.Digits P.q → Y) :
     Ultrafilter.Series.World.Side «W» P.angle b M 2 r.H μ z «w» f (x z «w» a b).2
   use two_pos.le.mul_nonneg r.nonneg, h.ax.typed <| .of_forall k r.large.typed_proj a b |>.post ν y
@@ -1299,7 +1299,7 @@ def _root_.Nat.Setup.Run.assigns_digits a i :=
 def _root_.Nat.Setup.Run.independent («T» : X i G «L».series.Reading P.angle F P.N i P.L.k) :
     r.Request «L» := (r.base.read «L» K prod Ultrafilter.Series.Read.pi k Ultrafilter.Series.Read.pi
     «T»).comap k r.separate
-def _root_.Nat.Setup.Run.sees_independent «T» : W.Sees G r.independent «L» «T» x ↔ (fee) ∧ R a i
+def _root_.Nat.Setup.Run.sees_independent «T» : W.Sees G r.independent «L» «T» x ↔ fee ∧ R a i
     W.Sees F «T» i μ z «w» r.digits a i <| x z «w» := by
   rw [Nat.Setup.Run.independent, Filter.Eventually.sees_comap r.iso.local,
     and_iff_right hx, Ultrafilter.Series.World.sees_prod]

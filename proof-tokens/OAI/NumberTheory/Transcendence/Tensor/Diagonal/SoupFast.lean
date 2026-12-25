@@ -46,7 +46,7 @@ local notation "μ" => -«L»*«w»
 def _root_.Nat.Clip := (μ)*N ≤ d ∧ «B» * #{i | 2*e i ≤ μ} ≤ N ∧ d + S i e i ≤ 0
 instance : Decidable <| Nat.Clip «B» «L» «w» N d e := inferInstanceAs p Decidable _ ∧ _
 variable {«B» «L» «w» N d e}
-theorem _root_.Nat.Clip.high_bound : Nat.Clip «B» «L» «w» N d e → (Q i (μ) ≤ e i) →
+theorem _root_.Nat.Clip.high_bound : Nat.Clip «B» «L» «w» N d e → (Q i μ ≤ e i) →
     Fintype.card I ≤ N → OVal «L» → OVal «w» → -2*«L»*«w»*N ≤ d + S i e i ∧ «B» * #{i |
         ν «B»*«L»*«w»
         ≤ e i} ≤ N := by
@@ -1421,7 +1421,7 @@ def _root_.Nat.CutDeck.Catalog.output : b.Deck «E» where
   cheap r := C.alt .. |>.cheap r.2
 theorem _root_.Nat.CutDeck.Catalog.valid_after : C.output.Valid x F ↔ «L».Valid x F C.before «p» :=
     by
-  have : C.output.Exposes x (F) ↔ «L».Exposes x F C.before «p»
+  have : C.output.Exposes x F ↔ «L».Exposes x F C.before «p»
   erw [Nat.CutDeck.Catalog.before, Multiset.cutDeckFlat, Multiset.bind_map, Nat.Knit.exposes_bind,
       Nat.Knit.exposes_bind]
   refine forall_congr' ν t forall_congr' k J
@@ -1849,12 +1849,12 @@ theorem _root_.Grammar.Params.gate_ok {«w» N «S»} {«G»: CostGate D}: «S»
 section
 variable {I : Type} [Fintype I] («w» N «G» j) (old : I → D → ℤ) (m : I → ℕ) (e : I → ℤ)
 local notation "G" => S i p.tariff «w» «G» F old i F m i F e i
-theorem _root_.Grammar.Params.exponent_sum : (p.gate «w» N «G»).exponent j (G) = G.exponent j S i
+theorem _root_.Grammar.Params.exponent_sum : (p.gate «w» N «G»).exponent j G = G.exponent j S i
     old
     i + S i e i := by
   simp [CostGate.exponent, Grammar.Params.gate, Grammar.Params.tariff, Function.four,
       Finset.sum_add_distrib, add_assoc]
-theorem _root_.Grammar.Params.accept_sum : (p.gate «w» N «G»).Accept j (G) ↔ G.Accept j S i old i ∧
+theorem _root_.Grammar.Params.accept_sum : (p.gate «w» N «G»).Accept j G ↔ G.Accept j S i old i ∧
     S
     i m i ≤ N ∧ Nat.Clip p.B p.L F Nat.patchBits «w» N (G.exponent j S i old i) e := by
   rw [CostGate.Accept, Sum.forall]
@@ -1894,11 +1894,11 @@ theorem _root_.Grammar.Params.cooled_bounds (h : U.Ready «w» «Z» n) d (hf : 
     simp
     exact neg_nonpos.mpr <| by
         positivity, by
-            positivity, d.card.trans_le <| (fee) <| by
+            positivity, d.card.trans_le <| fee <| by
                 decide, ν v Nat.sub_le .. R h.heat _, ν v p.wide h _, by
     intro
     refine h.states _ R Nat.pow_le_pow_right (by
-        decide) <| Nat.mul_le_mul J <| (fee) <| By.decide
+        decide) <| Nat.mul_le_mul J <| fee <| By.decide
     change _  ≤ 1000 * u C eK U.heat 1
     omega, (by
     let := Fintype.ofFinite
@@ -2396,7 +2396,7 @@ theorem _root_.PatchImpliesCompression.assemblyStep
   intro r hr
   rw [Grammar.Params.buffer, Nat.patchBits, ← mul_assoc]
   exact P slack By.omega hr R s.B_mono (by
-      omega) R (fee) <| Nat.pow_pos <| by
+      omega) R fee <| Nat.pow_pos <| by
       omega
   intro r hr
   rw [Grammar.Params.depth, Nat.paramsWidth, Grammar.Params.quota, Nat.paramsTerminals,
@@ -2447,7 +2447,7 @@ theorem _root_.PatchImpliesCompression.assemblyStep
   intro i _
   have := P Nat.Slab.initSize _ <| c i
   simp [Nat.Knit.mass, Nat.Slab.initKit]
-  exact this R (fee) <| hb _
+  exact this R fee <| hb _
   rw [Grammar.Params.quota, Nat.sub_zero, π.shrink, ← pow_mul, ← s.B_eq, mul_left_comm]
   apply Nat.mul_le_mul_left
   rw [← s.B_add]
@@ -2503,7 +2503,7 @@ theorem _root_.PatchImpliesCompression.assemblyStep
       omega, pow_succ', mul_assoc]
   have ht : 4*p.a*p.K * S i b F a i ≤ p.quota z s r
   rw [mul_comm]
-  exact Nat.mul_le_mul ha π.reserve R (fee) <| Nat.pow_pos p.apos
+  exact Nat.mul_le_mul ha π.reserve R fee <| Nat.pow_pos p.apos
   constructor
   rw [← show u.G.bundleValue _ x j = u.G.bundleValue _ x j by
     apply Fintype.sum_equiv F Equiv.piCongrRight ν i Equiv.ofBijective _ eK V refines F a i

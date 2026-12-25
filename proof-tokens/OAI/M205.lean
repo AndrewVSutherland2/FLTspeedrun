@@ -173,7 +173,7 @@ def _root_.Nat.Primes.wittBuildModel : p.Fontaine := ⟨_, _,
 end
 section
 open DualNumber
-variable {«K» : Type} [Field «K»] [CharZero «K»] {«S» : Type} [CommRing «S»]
+variable {«K» : Type} [FieldZero «K»] {«S» : Type} [CommRing «S»]
 open TensorProduct
 lemma _root_.RingHom.dual_surj [IsDomain «S»] (f: «S» →+* «K») «u»: Function.Surjective f → (Q x f x
     = 0 ↔ «u» ∣ x) → tail «u» → ∃ g : «S» →+* «K»[ε], (Q x TrivSqZeroExt.fst F g x = f x) ∧
@@ -673,7 +673,7 @@ theorem _root_.Ultrafilter.Series.Frame.cap_mark [IsGalois ℚ «K»] {j g t x h
     (a : s.Active «P» j g t x hx) I : 1 ≤ j → j ≤ 2 → (T.mark s I j g).«cap» =
       j * Module.finrank ℚ «K» * s.band.len * t - j^2 / x * s.markerLoss «P» := by
   intro hj₀ hj
-  let : LinearOrder (k) := IsWellOrder.linearOrder WellOrderingRel
+  let : LinearOrder k := IsWellOrder.linearOrder WellOrderingRel
   have : Function.Injective F v.jetsBranch 0 := J P h v.emb_inj G congrArg Prod.snd h
   have «cap» i := T.cap_joint I (cap Nat.zero_le _) this.injOn hj₀ hj <| a.high i
   have : T.mark s I j g =
@@ -801,16 +801,16 @@ abbrev _root_.Spectral.Input.flagOverlapBeta : s.flagOverlapCoord b →+ b.alpha
     Jets.FlagOverlap.flag V s.flag v β
 end
 local notation "Q" => «L».BProbe I F s.flagOverlapCoord b
-def _root_.Real.flagOverlapListen : ℝ → (s.flagOverlapCoord b →+ b.alphabet «K») → (Q) := μ t f
+def _root_.Real.flagOverlapListen : ℝ → (s.flagOverlapCoord b →+ b.alphabet «K») → Q := μ t f
     t.bProbeTap.pull k f
-def _root_.Real.flagOverlapTaps (A U : ℝ) : (Q) :=
+def _root_.Real.flagOverlapTaps (A U : ℝ) : Q :=
   Finset.univ.sup J w U.flagOverlapListen Sum.flagOverlapCipher ⊔
   (Real.flagOverlapListen B A J C V s.flag v «w» 2 Res Spectral.Input.flagOverlapAlpha ⊔
       Real.flagOverlapListen C A J C V s.flag v «w» 2 Res Spectral.Input.flagOverlapBeta)
 variable («T» : «L».Frame «P» b)
 def _root_.Ultrafilter.Series.Frame.flagOverlapLit (f : s.flagOverlapCoord b →+ b.alphabet «K») i :=
     T.lit i |>.comp f
-theorem _root_.Ultrafilter.Series.Frame.flagOverlapCovers {«Q» : (Q)} f {t} : Z t →
+theorem _root_.Ultrafilter.Series.Frame.flagOverlapCovers {«Q» : Q} f {t} : Z t →
     t.flagOverlapListen f ≤ «Q» → T.Covers F «T».flagOverlapLit f «Q» t := by
   intro ht h «R» hr
   unfold Ultrafilter.Series.Frame.flagOverlapLit

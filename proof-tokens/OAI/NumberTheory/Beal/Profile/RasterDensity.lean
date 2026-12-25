@@ -28,7 +28,7 @@ def _root_.Nat.wittW.mathRingEquiv : (μ) ≃+* p.TruncatedWittVector s «R» wh
   toEquiv := Nat.wittW.mathEquiv
   map_add' := Nat.wittW.setup.property.1
   map_mul' := Nat.wittW.setup.property.2
-def _root_.Nat.wittW.ofFull: p.WittVector «R» →+* (μ):= Nat.wittW.mathRingEquiv.symm.toRingHom.comp
+def _root_.Nat.wittW.ofFull: p.WittVector «R» →+* μ:= Nat.wittW.mathRingEquiv.symm.toRingHom.comp
     <|
     WittVector.truncate s
 @[simp] theorem _root_.Nat.wittW.slot_ofFull (x: p.WittVector «R») (j : s.Fin) : V Nat.wittW.ofFull
@@ -37,7 +37,7 @@ theorem _root_.Nat.wittW.ofFull_surjective : Function.Surjective <| Nat.wittW.of
     («R» := «R») (s := s) := Nat.wittW.mathRingEquiv.symm.surjective.comp P eK
         WittVector.truncate_surjective
 def _root_.RingHom.ofDesc (f : μ → «S») (g : p.WittVector «R» →+* «S»)
-    (h : Q x f F Nat.wittW.ofFull x = g x) : (μ) →+* «S» where
+    (h : Q x f F Nat.wittW.ofFull x = g x) : μ →+* «S» where
   toFun := f
   map_one' := by rw [← map_one Nat.wittW.ofFull, h, map_one]
   map_zero' := by rw [← map_zero Nat.wittW.ofFull, h, map_zero]
@@ -49,18 +49,18 @@ def _root_.RingHom.ofDesc (f : μ → «S») (g : p.WittVector «R» →+* «S»
     obtain ⟨x,rfl⟩ := a.ofFull_surjective
     obtain ⟨y,rfl⟩ := b.ofFull_surjective
     simp [← map_mul,h]
-def _root_.Nat.wittW.map {«F»} [FunLike «F» ..] [RingHomClass «F» «R» «S»] : «F» → (μ)
+def _root_.Nat.wittW.map {«F»} [FunLike «F» ..] [RingHomClass «F» «R» «S»] : «F» → μ
     →+* p.wittW s «S» := by
   intro f
   apply RingHom.ofDesc J Z x Nat.wittW.mk J w f x.slot w Nat.wittW.ofFull.comp WittVector.map f
   tauto
-def _root_.Nat.wittW.base [NeZero s] : (μ) →+* «R» := by
+def _root_.Nat.wittW.base [NeZero s] : μ →+* «R» := by
   apply WittVector.constantCoeff.ofDesc (·.slot 0)
   simp
-def _root_.Nat.wittW.teich : «R» →*₀ (μ) := {
+def _root_.Nat.wittW.teich : «R» →*₀ μ := {
   Nat.wittW.ofFull.toMonoidHom.comp p.teichmuller with
   map_zero' := By.simp}
-def _root_.LE.le.wTrunc {t} : t ≤ s → (μ) →+* p.wittW t «R» :=
+def _root_.LE.le.wTrunc {t} : t ≤ s → μ →+* p.wittW t «R» :=
     ν h Nat.wittW.ofFull.ofDesc J Z x Nat.wittW.mk (x.slot <| Fin.castLE h ·) k rfl
 @[simp] theorem _root_.Nat.wittW.slot_zero j : K (0 : Nat.wittW «p» s «R»).slot j := by
   rw [← map_zero Nat.wittW.ofFull]
@@ -309,7 +309,7 @@ theorem _root_.Nat.Primes.seedOne_lt_q : 1 < Nat.Primes.seedQ «p» n := p.prope
     eK Nat.succ_ne_zero
 instance : NeZero <| Nat.Primes.seedQ «p» n := ⟨X lt_trans zero_lt_one Res Nat.Primes.seedOne_lt_q
     ne'⟩
-variable (A : Type) [Field A] [CharZero A] [IsAlgClosed A] {«p» n}
+variable (A : Type) [FieldZero A] [IsAlgClosed A] {«p» n}
 def _root_.Nat.Primes.seedRoot «p» n :=
   haveI : NeZero _ := ⟨V Nat.sub_pos_of_lt F p.seedOne_lt_q n ne'⟩
   X HasEnoughRootsOfUnity.exists_primitiveRoot A C G Nat.Primes.seedQ «p» n 1 choose
@@ -348,7 +348,7 @@ variable {b}
 instance : Finite <| Real.Seed b := by unfold Real.Seed; infer_instance
 instance : Nonempty <| Real.Seed b := by unfold Real.Seed; infer_instance
 local instance (b) : Fintype <| Real.seedIndex b := Fintype.ofFinite _
-variable (A) [Field A] [CharZero A] [IsAlgClosed A]
+variable (A) [FieldZero A] [IsAlgClosed A]
   (x : Real.Seed b)
 def _root_.Real.Seed.value := ∏ «p», Fin.seedSlot A F x «p»
 theorem _root_.Real.Seed.value_finOrder : IsOfFinOrder F x.value A := Finset.prod_induction _
@@ -404,7 +404,7 @@ theorem _root_.Cone.PriceModel.Leg.place_sum {«L» «X» ι} s («M» : ι → 
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 section
-variable {«B»} [Field «B»] [CharZero «B»] {«p»} («L» : Nat.Primes.LocalModel «B» «p»)
+variable {«B»} [FieldZero «B»] {«p»} («L» : Nat.Primes.LocalModel «B» «p»)
 abbrev _root_.Nat.Primes.LocalModel.series : Ultrafilter.Series <| Nat.Primes.LocalModel.U «B» :=
     ⟨«L».lab⟩
 variable («S» : Profile.Shape)
@@ -426,7 +426,7 @@ abbrev _root_.Nat.Primes.LocalModel.ask I : Plane → Plane → ℝ → Cone.Sec
 def _root_.Nat.Primes.LocalModel.pot I h s := Ultrafilter.Asymptotic.st <| «L».ask I 0 F
     Real.coneUp h s |>.«cap» 0
 end
-variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+variable {«B»} [FieldZero «B»] {«p»}
 section
 variable {«L» : Nat.Primes.LocalModel «B» «p»} {i «u» v «E» «F»} [Finite «E»]
   («S» «T» : Profile.Shape)
@@ -673,7 +673,7 @@ variable («F» : ℝ → ℝ)
 def _root_.Function.cdf := if h : Monotone <| deriv «F» then h.stieltjesFunction else .const ℝ 0
 def _root_.Function.boseDistZoom b := if OVal b then «F».cdf.measure.map (b / ·) else 0
 end
-variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+variable {«B»} [FieldZero «B»] {«p»}
 section
 variable («L» : Nat.Primes.LocalModel «B» «p»)
 def _root_.Nat.Primes.LocalModel.μ := ν I Function.boseDistZoom («L».pot I · 1)
@@ -795,7 +795,7 @@ theorem _root_.LE.le.int_mul (hs : Z s) (hu : «L».av «u» = Real.exp L s)
 end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«B»} [Field «B»] [CharZero «B»] {«p»} («L» : Nat.Primes.LocalModel «B» «p») {D : Type}
+variable {«B»} [FieldZero «B»] {«p»} («L» : Nat.Primes.LocalModel «B» «p») {D : Type}
     [Fintype D]
 structure _root_.Nat.Primes.LocalModel.Good («P» : Polynomial «B») (x : D → «B») where
   monic : P.Monic
@@ -839,7 +839,7 @@ theorem _root_.Nat.Primes.LocalModel.Good.close {z} : «L».av F P.eval z < 1 �
     by rwa [h.sep hji.symm], h.sep hji.symm]
   simp
 end
-variable {A} [Field A] [CharZero A] [IsAlgClosed A] (emb : A →+* «B») (n) (i : Fin F p.seedQ n)
+variable {A} [FieldZero A] [IsAlgClosed A] (emb : A →+* «B») (n) (i : Fin F p.seedQ n)
 def _root_.Nat.Primes.LocalModel.teich_integral' := Fin.teich_integral A i |>.map emb.toIntAlgHom
 def _root_.Nat.Primes.LocalModel.teich_pow' : emb F i.seedTeich A ^ p.seedQ n = emb F i.seedTeich
     A := by
@@ -1049,7 +1049,7 @@ theorem _root_.Ultrafilter.Series.Read.cost_tap_id_pi a :
   simp [Ultrafilter.Series.World.sees_pi, Ultrafilter.Series.World.sees_tap, hx,
       Ultrafilter.Series.World.assigns_pi.mp , Ultrafilter.Series.World.known_pi]
   rw [← this, Ultrafilter.Series.Read.pi_cost]
-theorem _root_.LE.le.cost_tap_id_atom_up {I «X»} [Finite «X»] [Nonempty «X»] {h} : Z h →
+theorem _root_.LE.le.cost_tap_id_atom_up {I «X»} [FiniteNE «X»] {h} : Z h →
     (h.coneUp.readTap k id : Ultrafilter.Series.Read «L» k Cone.Sector.atom I «X»).cost =
     «u».asymptoticConst M M I.mass h w Real.log Nat.card «X» := by
   intro hh
@@ -1220,7 +1220,7 @@ theorem _root_.LE.le.raise_bot {ι «u»} {«L» : Ultrafilter.Series «u»} {«
   Ultrafilter.Series.World.sees_tap, ha]
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«B»} [Field «B»] [CharZero «B»] {«p»} («L» : Nat.Primes.LocalModel «B» «p») (I) («S» :
+variable {«B»} [FieldZero «B»] {«p»} («L» : Nat.Primes.LocalModel «B» «p») (I) («S» :
     Profile.Shape)
 def _root_.Nat.Primes.LocalModel.μShape b := MeasureTheory.Measure.sum («L».μ I <| b / S.w ·)
 @[simp] lemma _root_.Nat.Primes.LocalModel.μShape_id b : «L».μShape I .id b = «L».μ I b := by
@@ -1238,7 +1238,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Zhouhang Zhou, Yury Kudryashov, Sébastien Gouëzel, Rémy Degenne
 -/
 open ENNReal
-variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+variable {«B»} [FieldZero «B»] {«p»}
   {«L» : Nat.Primes.LocalModel «B» «p»} {I «J» : Cone.Sector} {«S» a b h s t «k»} {f g j : ℝ → ℝ}
 def _root_.Real.bend (h «k» : ℝ) : W F FnR ℝ := μ f r Max.max h <| f r - «k» / r
 def _root_.Real.gLine a b s := Real.bend a s k b
@@ -1279,7 +1279,7 @@ lemma _root_.Nat.Primes.LocalModel.G.cost_of_le (h : J OVal r f r ≤ g r) : K E
 def _root_.MeasureTheory.Measure.integral_le (hf : «μ».Integrable f) (hg : «μ».Integrable g)
     (h : J OVal r f r ≤ g r) :=
   MeasureTheory.integral_mono_ae hf hg <| MeasureTheory.Measure.Spectrum.positive.mono h
-lemma _root_.MeasureTheory.Measure.cost_of_ge (h : J OVal r g r ≤ f r) : (E) = ∫ r, f r - g r
+lemma _root_.MeasureTheory.Measure.cost_of_ge (h : J OVal r g r ≤ f r) : E = ∫ r, f r - g r
     ∂«μ» := by
   refine MeasureTheory.integral_congr_ae F MeasureTheory.Measure.Spectrum.positive.mono J
   grind
@@ -1428,7 +1428,7 @@ end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 open scoped Topology
-variable {«B»} [Field «B»] [CharZero «B»] {«p»} {«L» : Nat.Primes.LocalModel «B» «p»} {I «J» «S»} {a
+variable {«B»} [FieldZero «B»] {«p»} {«L» : Nat.Primes.LocalModel «B» «p»} {I «J» «S»} {a
   b h «k» s : ℝ} {f g : ℝ → ℝ} {c} {«P» «R» : «L».Screen I «S»}
 local notation "ΣK" => Nat.Primes.LocalModel.gQ «L» I «S»
 local notation "G" => «L».μShape I «S» 1
@@ -1495,7 +1495,7 @@ lemma _root_.Real.Span.cap : P.cap a.coneUp = w Ultrafilter.asymptoticConst Nat.
   let mk b hb := NoMinOrder.exists_lt a
   rw [(by
     apply Nat.Primes.LocalModel.G.cost_congr
-    grind [Real.gClip] : Function.gCost .. = Function.gCost ((G)) G Real.gClip b f a), ←
+    grind [Real.gClip] : Function.gCost .. = Function.gCost (G) G Real.gClip b f a), ←
         LE.le.defect_tap_right <| by
       induction hf
       rename_i hs
@@ -1508,7 +1508,7 @@ lemma _root_.Real.Span.cap : P.cap a.coneUp = w Ultrafilter.asymptoticConst Nat.
   apply tendsto_nhdsWithin_of_tendsto_nhds
   simpa using @Filter.tendsto_id ℝ mk 𝓝 |>.const_sub a
   have := hl.eventually hb.le_mem_nhds
-  have ht : Filter.Tendsto (ν δ Function.gCost ((G)) G Real.gClip b f k a - δ) .. :=
+  have ht : Filter.Tendsto (ν δ Function.gCost (G) G Real.gClip b f k a - δ) .. :=
       hf.radial.gTendsto_cost _ (this.mono μ δ hd mk
       measurable_const k hd) cap hl.const_sub _ |>.max tendsto_const_nhds
   apply Ultrafilter.Asymptotic.le_of_forall_le_add_const
@@ -1734,7 +1734,7 @@ end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 open scoped Topology
-variable {«B»} [Field «B»] [CharZero «B»] {«p»} {«L» : Nat.Primes.LocalModel «B» «p»} {I «J» «S»} {a
+variable {«B»} [FieldZero «B»] {«p»} {«L» : Nat.Primes.LocalModel «B» «p»} {I «J» «S»} {a
   b h «k» s t : ℝ} {f g c} {«P» «R» : «L».Screen I «S»}
 section
 local notation "W" => Nat.Primes.LocalModel.gQ «L» I «S»
@@ -2341,7 +2341,7 @@ def _root_.Cone.Env.Mux.score (δ : FnR D) (β : D → Fin .. → ℝ) i (t : P.
 end
 def _root_.Cone.Env.Mux.carrier : Bool → D → Fin u N → R «J» «X» → 𝓞 «K» :=
   fun live i j x => μ live G j.lastCases 0 ν «k» P.win i K x x <| P.page i «k»
-variable {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»] (e : «K» →+* «F»)
+variable {«F»} [FieldZero «F»] [IsAlgClosed «F»] (e : «K» →+* «F»)
 def _root_.Cone.Env.Mux.coefficient live b i (t : P.Term i) (x : P.Assign b) :=
   match t.2 with
   | Option.none => e <| P.carrier live i t.1 x.1

@@ -70,7 +70,7 @@ abbrev _root_.Function.flexPriceFiber (a : I → Fin u n) := {f // Function.word
 variable («p») [Finite «X»] [Fintype I] {n : ℕ}
 def _root_.AbsoluteValue.FlexPrice.pot «w» («L» : Layout ..) («T» : μ) a := Real.soft «w» fun f :
   Function.flexPriceFiber a => p.val F «L».pow n <| Function.flexPriceWord «T» f.val
-lemma _root_.AbsoluteValue.FlexPrice.soft_expand «w» «L» («T» : (μ)) n :
+lemma _root_.AbsoluteValue.FlexPrice.soft_expand «w» «L» («T» : μ) n :
     n • «w».soft (p.val «L» <| «T» ·) =
       Real.soft «w» fun a : I → Fin u n => AbsoluteValue.FlexPrice.pot «p» «w» «L» «T» a := by
   let f := Function.wordType (I := I) (n := n)
@@ -151,7 +151,7 @@ lemma _root_.AbsoluteValue.FlexPrice.le_block_of_shared (hs : s.Nonempty) (hw : 
     [Fintype «J»] [Nonempty «J»], ↑ M «w» w Real.log Fintype.card «J» ≤ p.val F
     Subtype.val.layoutShared «J» W Function.tensorShared s «J» «K») {«L» : Layout ..} (hL : «L».supp
         ⊆
-    s) {«T» : (μ)} : s.IsBlock «L» «T» → «w».soft names i F p.val «L» «T» ≤ p.val «L» S i «T» i :=
+    s) {«T» : μ} : s.IsBlock «L» «T» → «w».soft names i F p.val «L» «T» ≤ p.val «L» S i «T» i :=
         by
   intro hb
   classical
@@ -1023,7 +1023,7 @@ lemma _root_.Set.AsymptoticOrder.pow (n : ℕ) : Set.AsymptoticOrder J G U n <| 
   intro _ _ _ f m
   rw [Set.image_pow,Set.image_pow,← pow_mul,← pow_mul]
   tauto
-lemma _root_.Set.AsymptoticOrder.buy [Finite «S»] [Nonempty «S»] : x ∈ U → x.AsymptoticSpan
+lemma _root_.Set.AsymptoticOrder.buy [FiniteNE «S»] : x ∈ U → x.AsymptoticSpan
     «V» := by
   intro
   specialize h «S» id 1 x _ 1
@@ -1495,7 +1495,7 @@ lemma _root_.Set.AsymptoticOrder.of_prices U «V» : U.Finite → U.Live → V.F
   let mk d g := exists_nat_gt <| Max.max 0 <| «R»*m/ε
   rw [max_lt_iff,he.div_lt_iff₀, mul_comm _ ε] at g
   have := Nat.cast_pos.mp g.1
-  obtain ⟨j, hj, t⟩ : ∃ j : ℕ, OVal j ∧ Set.AsymptoticOrder J G U M d j («V» ^ M d j * {(fee)}^j)
+  obtain ⟨j, hj, t⟩ : ∃ j : ℕ, OVal j ∧ Set.AsymptoticOrder J G U M d j («V» ^ M d j * {fee}^j)
   have hR := TensorPrice.Menu.compatible («K»:=«K») («S»:=«S»)
   let m := TensorPrice.Menu.mk U hu hu'
   let n := TensorPrice.Menu.mk «V» hv hv'
@@ -1567,9 +1567,9 @@ section
 variable («p» : TensorPrice.Price «K» «S»)
   («L») (t : «J» → «X» → «K») (g : I → «S»)
 local notation "F" => S j t j
-lemma _root_.TensorPrice.Price.sum_hit : «L».supp ⊆ Set.range g → (Layout.rawOf «L» <| (F)).obj ≠ 0
+lemma _root_.TensorPrice.Price.sum_hit : «L».supp ⊆ Set.range g → (Layout.rawOf «L» <| F).obj ≠ 0
     → E
-    j X Layout.rawOf «L» F t j obj ≠ 0 ∧ «p» (Layout.rawOf «L» <| (F)).obj ≤ «p» X Layout.rawOf «L»
+    j X Layout.rawOf «L» F t j obj ≠ 0 ∧ «p» (Layout.rawOf «L» <| F).obj ≤ «p» X Layout.rawOf «L»
         F
     t j obj + p.width g * bits «J» := by
   intro h z
@@ -1593,7 +1593,7 @@ lemma _root_.TensorPrice.Price.sum_hit : «L».supp ⊆ Set.range g → (Layout.
     let «w» (f : Fin n → «J») := tpi J w t f
     have eq f : X Layout.rawOf _ F «w» f obj = ∏ i, (Layout.rawOf ..).obj :=
       TensorPrice.Raw.pi_obj ν i Layout.rawOf «L» _
-    have : TensorPrice.Obj.Supplied F φ.objMap ((Layout.rawOf «L» <| (F)).obj^n) (φ.objMap ''
+    have : TensorPrice.Obj.Supplied F φ.objMap ((Layout.rawOf «L» <| F).obj^n) (φ.objMap ''
         J G F Set.range y n) M J C ε u m n
     refine ⟨Layout.rawOf «L» F |>.power n |>.map φ, By.simp, _, inferInstance, inferInstance, hcard,
         (S
@@ -1629,7 +1629,7 @@ lemma _root_.TensorPrice.Price.sum_hit : «L».supp ⊆ Set.range g → (Layout.
     nlinarith
   rw [← p.label]
   use j, w mul_ne_zero_iff.mp hz, k.trans w V p.le_pay hx trans e.le.trans Res p.mul_le
-lemma _root_.TensorPrice.Price.summation : «L».supp ⊆ Set.range g → E j «p» («L».rawOf (F)).obj ≤
+lemma _root_.TensorPrice.Price.summation : «L».supp ⊆ Set.range g → E j «p» («L».rawOf F).obj ≤
     «p» X
     Layout.rawOf «L» F t j obj + p.width g * bits «J» := by
   intro

@@ -39,7 +39,7 @@ lemma _root_.Function.charges_mono m α {b ε} (hb : OVal b) (hε : Z ε) (s : �
 section
 variable [Fintype «S»] [Fintype.Each ι] («R» : ι.Rig A «X»)
 section
-variable [Finite «X»] [Nonempty «X»] {a : Gauss.Arena A «B»} {«p»} (ha : a.Generic «p») («w»)
+variable [FiniteNE «X»] {a : Gauss.Arena A «B»} {«p»} (ha : a.Generic «p») («w»)
 def _root_.Function.Rig.bid (a: Gauss.Arena A «B») «p»«w»:= R.trial.price a «p» <|
     Function.Var.powerPriceExtend «X» «w» 0
 include ha
@@ -71,7 +71,7 @@ lemma _root_.Gauss.Arena.Generic.bid_eq : R.bid a «p» «w» = R.cost «p» a.e
 end
 variable [NFld «K»] {e : «K» →+* A} {«P» : e.System}
 section
-variable [Finite «X»] [Nonempty «X»]
+variable [FiniteNE «X»]
 def _root_.Function.Rig.cold («P» : e.System) «w» := R.bid P.arena P.cold «w»
 variable («P» : e.System)
 def _root_.Function.Rig.drop «w» f :=

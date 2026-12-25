@@ -274,7 +274,7 @@ abbrev _root_.Function.famTpi [Fintype I] [CommMonoid «K»] (t : I → μ) : μ
     lay, μ x «p» ∏ i, V t i coeff x F «p» i⟩
 section
 variable [AddCommMonoid «K»]
-def _root_.Cone.Fam.total (t : (μ)) := (∑ᶠ x, t.coeff x ·)
+def _root_.Cone.Fam.total (t : μ) := (∑ᶠ x, t.coeff x ·)
 theorem _root_.Cone.Fam.total_apply [Fintype «X»] (t : μ) i :
     t.total i = S x t.coeff x i := finsum_eq_sum_of_fintype _
 end

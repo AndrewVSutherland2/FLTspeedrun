@@ -413,7 +413,7 @@ theorem _root_.Nat.Primes.LocalModel.tendsto_prec : Filter.Tendsto Nat.Primes.Lo
     Nat.Primes.LocalModel.U «B» toFilter Filter.atTop :=
   Filter.tendsto_atTop.2 ν «k» V «k».eventually_ge_mem ∅ mono W hi hi.1
 end
-variable [Field «B»] [CharZero «B»] («p» : Nat.Primes)
+variable [FieldZero «B»] («p» : Nat.Primes)
 structure _root_.Nat.Primes.LocalModel extends Cone.PriceAt «B» where
   av_p_lt : av p.val < 1
   hasQbar : Nonempty <| AlgebraicClosure ℚ →+* «B»
@@ -423,7 +423,7 @@ structure _root_.Nat.Primes.LocalModel extends Cone.PriceAt «B» where
   mem_O_of_alg : ∀ {x}, av x ≤ 1 → IsAlgebraic ℚ x → x ∈ O
   «S» : Nat.Primes.LocalModel.ι «B» → Subring «B»
   S_le_O : Q i «S» i ≤ O
-  eventually_mem_S_seq : ∀ (x : (k)), (Q n x n ∈ O) →
+  eventually_mem_S_seq : ∀ (x : k), (Q n x n ∈ O) →
     tail i F Nat.Primes.LocalModel.U «B» x i.prec ∈ «S» i
   «R» : Nat.Primes.LocalModel.ι «B» → Type
   [commRing : CommRing.Each «R»] [finite : Finite.Each «R»]
@@ -504,7 +504,7 @@ abbrev _root_.Nat.Primes.Modp («p» : Nat.Primes) («R» : Type) [CommRing «R�
     p.val «R»}
 abbrev _root_.Nat.Primes.modp «p» {«R»} [CommRing «R»] : «R» →+* Nat.Primes.Modp «p» «R» :=
     Ideal.Quotient.mk _
-lemma _root_.Segre.labels {«B»} [Field «B»] [CharZero «B»] {«p»} («L» : Nat.Primes.LocalModel «B»
+lemma _root_.Segre.labels {«B»} [FieldZero «B»] {«p»} («L» : Nat.Primes.LocalModel «B»
     «p») («F» : Type) [Field «F»] [Finite «F»] [p.val.CharP «F»] : ∃ l : «F» → «B», ((Q x l x ∈
         «L».O) ∧ (Q x «L».av (l x ^ Nat.card «F» - l x) < 1) ∧ R x y x ≠ y → G p «L».av l x - l y) ∧
             tail i F Nat.Primes.LocalModel.U «B» ∃ φ : «F» →+* Nat.Primes.Modp .., Q x p.modp G
@@ -579,7 +579,7 @@ variable {«S» «K» «X» Y I : Type} [Field «K»] {«W» : Finset «S» → 
     [Finite «X»] [Finite Y] [Fintype I] («P» : «W».Price v) {«L» : Layout «S» «X»} {s : Finset «S»}
 variable (hs : s.Nonempty) (hL : «L».supp ⊆ s)
 local notation "E" => I → «X» → «K»
-def _root_.Function.Price.val_sum_le_soft («T» : (E)) :
+def _root_.Function.Price.val_sum_le_soft («T» : E) :
     P.val «L» S i «T» i ≤ Real.soft F «W» s (P.val «L» <| «T» ·) := by
   let f i : s → I := k i
   let := Layout.pi fun a : s => Layout.atom a.val I
@@ -596,8 +596,8 @@ def _root_.Function.Price.val_sum_le_soft («T» : (E)) :
   congr
   funext
   simp [Finset.sum_comm]
-lemma _root_.Function.Price.val_shared [DecidableEq «S»] [Nonempty I] f «X» [Finite «X»] [Nonempty
-    «X»] : P.val F f.layoutShared «X» W Function.tensorShared I «X» «K» = ↑ M w «W»
+lemma _root_.Function.Price.val_shared [DecidableEq «S»] [Nonempty I] f «X» [FiniteNE «X»]
+    : P.val F f.layoutShared «X» W Function.tensorShared I «X» «K» = ↑ M w «W»
     Finset.univ.image f w Real.log Nat.card «X» := by
   let := Fintype.ofFinite «X»
   let g x : I → «X» := k x
@@ -618,7 +618,7 @@ lemma _root_.Function.Price.val_shared [DecidableEq «S»] [Nonempty I] f «X» 
   intro i j x y hr hx hy
   simp_all
   tauto
-lemma _root_.Function.Price.val_wire [DecidableEq «S»] a b «X» [Finite «X»] [Nonempty «X»] :
+lemma _root_.Function.Price.val_wire [DecidableEq «S»] a b «X» [FiniteNE «X»] :
     P.val W Layout.wire a b «X» G wire «X» «K» =
       ↑M F «W» {a,b} w Real.log Nat.card «X» := by
   let := Fintype.ofFinite
@@ -865,7 +865,7 @@ lemma _root_.AbsoluteValue.FlexPrice.continuous_real :
       ν «P» h.mt P.val_eq_bot.1
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
-lemma _root_.Layout.exists_split {«S» «X»} [Finite «X»] [Nonempty «X»] «L» i : ∃ (A Y : Type) (_ :
+lemma _root_.Layout.exists_split {«S» «X»} [FiniteNE «X»] «L» i : ∃ (A Y : Type) (_ :
     Finite A) (_ : Finite Y) (_ : Nonempty A) («R» : Layout «S» Y) (e : «X» ≃ A × Y), Nat.card F
     «L».Leg i = Nat.card A ∧ i ∉ R.supp ∧ «L» = V X Layout.atom i A prod «R» comap e := by
   classical

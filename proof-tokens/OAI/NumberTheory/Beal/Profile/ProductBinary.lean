@@ -3,7 +3,7 @@ noncomputable section
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 section
-variable {«B»} [Field «B»] [CharZero «B»] {«p»} {«L» : Nat.Primes.LocalModel «B» «p»} {I «J» «S»}
+variable {«B»} [FieldZero «B»] {«p»} {«L» : Nat.Primes.LocalModel «B» «p»} {I «J» «S»}
     {a h «k» : ℝ} {f g : W ℝ} {«P» «R» : «L».Screen I «S»}
 local notation "ΣK" "k" => Ultrafilter.asymptoticConst F Nat.Primes.LocalModel.U «B»
 local notation "μ" => «L».μShape I «S» 1
@@ -53,7 +53,7 @@ lemma _root_.Real.Completion.uniq : a.Completion f «R» → «P» = «R» := by
   simpa using hg.defect hf
 end
 end
-variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+variable {«B»} [FieldZero «B»] {«p»}
 def _root_.Nat.Primes.LocalModel.raster («L» : Nat.Primes.LocalModel «B» «p») I «S» :
     ℝ → FnR ℝ → «L».Screen I «S» := μ a f haveI : Nonempty <| «L».Screen I «S» :=
         ⟨a.coneUp.probeTap⟩
@@ -133,7 +133,7 @@ section
 -- Revised for ShortFLT9, adapted from OpenAI.
 section
 section
-variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+variable {«B»} [FieldZero «B»] {«p»}
   {«L» : Nat.Primes.LocalModel «B» «p»} {I «J»} {«S» : Profile.Shape}
 section
 abbrev _root_.Nat.Primes.LocalModel.layer («L» : «p».LocalModel «B») (D : Beal.Cut) «S» :
@@ -158,7 +158,7 @@ section
 variable (hf : a.Radial f)
 include hf
 local notation "Q" => (k) a f
-lemma _root_.Real.Radial.raster_defect : a.Radial g → ((Q)).defect G (k) a
+lemma _root_.Real.Radial.raster_defect : a.Radial g → (Q).defect G (k) a
     g = Ultrafilter.asymptoticConst _ W Function.gCost ΣK ν f g := ν hg hf.raster_completion.defect
     hg.raster_completion
 lemma _root_.LE.le.raster_pull : a ≤ b → «L».Score c «k» → (Q).pull b.coneUp G «L».sc «S» c = (k)
@@ -200,7 +200,7 @@ lemma _root_.LE.le.raster_pull : a ≤ b → «L».Score c «k» → (Q).pull b.
     apply Real.Radial.cost_int <;> exact Real.Radial.radial_bend By.tauto hh hc.nonneg
     exact Real.Radial.cost_int _ By.tauto By.tauto
     grind [Real.bend]
-lemma _root_.Real.Radial.raster_shift t : ((Q)).shift t.coneUp = (k) B a t (f · + t) := by
+lemma _root_.Real.Radial.raster_shift t : (Q).shift t.coneUp = (k) B a t (f · + t) := by
   refine Real.Completion.uniq ?_ w Real.Radial.raster_completion hf.shift t
   have : a.Completion f Q := hf.raster_completion
   use this.radial.shift _
@@ -249,7 +249,7 @@ lemma _root_.Real.Radial.tap_le_raster : a.coneUp.probeTap ≤ Q :=
   Nat.Primes.LocalModel.raster_const.ge.trans <| Real.Radial.raster_mono eK Real.radialConst hf
     μ _ hr hf.le hr
 lemma _root_.Real.Radial.raster_cap' :
-    ((Q)).«cap» a.coneUp = Ultrafilter.asymptoticConst _ G f.gCost ΣK ν a := by
+    (Q).«cap» a.coneUp = Ultrafilter.asymptoticConst _ G f.gCost ΣK ν a := by
   rw [← hf.tap_le_raster.defect_tap_right, ← Nat.Primes.LocalModel.raster_const,
       hf.raster_defect eK Real.radialConst]
 lemma _root_.Real.Radial.raster_sup : a.Radial g → Q ⊔ (k) a g = (k) a (f ⊔ g) := by
@@ -286,7 +286,7 @@ lemma _root_.Real.Radial.layer_raise : a ≤ b → (E) a f ⊔ b.coneUp.probeTap
   rw [D.le.focus_raise _ hab.up_le, hab.raster_raise hf]
 end
 end
-variable {«B»} [Field «B»] [CharZero «B»] {«p»} {«L» : Nat.Primes.LocalModel «B» «p»} {I «J» «S»} {a
+variable {«B»} [FieldZero «B»] {«p»} {«L» : Nat.Primes.LocalModel «B» «p»} {I «J» «S»} {a
   h «k» s t : ℝ} {c} {f g : W ℝ} [Bose]
 
 local notation "tail" => «L».raster I «S»
@@ -345,7 +345,7 @@ lemma _root_.Nat.Primes.LocalModel.Score.eventual_transfer_lines (hc : «L».Sco
   simpa only [this] using!
     hc.eventual_transfer (f := f) hs By.fun_prop ν b this b ▸ ht.radial_line
 end
-variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+variable {«B»} [FieldZero «B»] {«p»}
   {«L» : Nat.Primes.LocalModel «B» «p»} {I «J»} {«S» «T» : Profile.Shape} {a d f}
 def _root_.Real.hRe d (f : FnR ℝ) r := f M d r
 lemma _root_.Nat.Primes.LocalModel.H.re_line a b s d : d.hRe G a.gLine b s = Real.gLine a b X s
@@ -561,7 +561,7 @@ structure _root_.Nat.Primes.LocalModel.H.Demand where
 def _root_.Nat.Primes.LocalModel.H.Demand.eligible (d : Nat.Primes.LocalModel.H.Demand) (f : FnR ℝ)
     r := r * C d.height F f r < d.score
 end
-variable {«B»} [Field «B»] [CharZero «B»] {«p»} {«L» : Nat.Primes.LocalModel «B» «p»} («W» :
+variable {«B»} [FieldZero «B»] {«p»} {«L» : Nat.Primes.LocalModel «B» «p»} («W» :
     «L».series.World) («S» : Profile.Shape)
 abbrev _root_.Ultrafilter.Series.World.hVal := W.Val J w S.X «L».R
 variable {D : Type} («W» : «L».series.World)
@@ -879,7 +879,7 @@ lemma _root_.Function.roof_choice r : (F) r = 0 ∨ E j (F) r = h j - s j / r :=
   unfold Function.roof
   obtain := Finset.univ_nonempty.exists_mem_eq_sup' ν j Max.max 0 <| h j - s j / r
   grind
-lemma _root_.Segre.roof_as_sup : (F) = Finset.univ.sup' Finset.univ_nonempty μ j r Max.max 0 <| h j
+lemma _root_.Segre.roof_as_sup : F = Finset.univ.sup' Finset.univ_nonempty μ j r Max.max 0 <| h j
     -
     s j / r := funext k
       Eq.symm Res Finset.sup'_apply

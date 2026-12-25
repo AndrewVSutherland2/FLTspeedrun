@@ -251,7 +251,7 @@ section
 open Finset Classical BigOperators RealInnerProductSpace unitInterval
 variable {ι} [Fintype ι]
 local notation "k" => ι → Schanuel.Cube.Vec
-structure _root_.Function.Frame (v : (k)) r b t («X» : Type) [MetricSpace «X»]
+structure _root_.Function.Frame (v : k) r b t («X» : Type) [MetricSpace «X»]
     where
   m : ℕ
   m_le : m ≤ Schanuel.Cube.Batch.cubeN r b
@@ -275,7 +275,7 @@ def _root_.Function.frameReach := ‖v i‖ + t * v.extent + t*t
 def _root_.Function.frameErr := t * C G v.frameReach i t + t * μ v.extent
 end
 def _root_.Function.Frame.pot x := r.h * μ w w Dist.dist D.g x D.F i
-def _root_.Function.trend (v : (k)) r b i x :=
+def _root_.Function.trend (v : k) r b i x :=
   r.h * μ ‖T r.n ℝ • v i‖ - ν ⟪v.cubePos G Schanuel.Cube.Batch.cubeN r b x, v i⟫
 local notation "Q" => r.cubeN b
 def _root_.Function.Frame.progress x := Q * C G D.pot j x G D.pot j B x G Nat.cubeStep i 1
@@ -294,11 +294,11 @@ def _root_.Function.Frame.y i := Set.Elem.cATChord F D.g x F D.F i F r.time b
 def _root_.Function.Frame.loss i := Q * Dist.dist F D.g B x G Nat.cubeStep i 1 G D.y x i
 def _root_.Function.Frame.pair i j := Q * Dist.dist G D.y x i G D.y x j
 end
-def _root_.Function.lossBound (v : (k)) i t :=
+def _root_.Function.lossBound (v : k) i t :=
   Real.sqrt <| μ B ‖v i‖ t + v.frameReach i t ^ 2 - ν μ ‖v i‖ + 4 * v.frameErr i t
 def _root_.Function.Frame.skew x :=
   D.progress i i x + D.progress j j x - D.progress i j x - D.progress j i x
-def _root_.Function.pairBound (v : (k)) i j t :=
+def _root_.Function.pairBound (v : k) i j t :=
   let := Dist.dist F v i <| v j
   μ B this t - μ this + ν t * B this t + ν B this t * B G v.lossBound i t G v.lossBound j t + 8 * B
       G v.frameErr i t G v.frameErr j t
@@ -309,7 +309,7 @@ lemma _root_.Function.Frame.loss_le_bill x: S i D.loss x i ≤ D.bill x:= le_add
 def _root_.Function.Frame.bill_nonneg x :=
   sum_nonneg (cap by unfold Function.Frame.loss
                      positivity) R D.loss_le_bill x
-def _root_.Function.billBound (v : (k)) t := S i v.lossBound i t + S i S j v.pairBound i j t
+def _root_.Function.billBound (v : k) t := S i v.lossBound i t + S i S j v.pairBound i j t
 lemma _root_.Function.Frame.bill_avg : 𝔼 x ∈ D.m.cubeGrid ι, D.bill x ≤ v.billBound t := by
   have hr := r.hpos
   have ht := hr.trans_le D.tol
@@ -975,7 +975,7 @@ theorem _root_.WireGeometry.Family.good.comparisons
     grind : this ×ˢ this ⊆ Set.sectorDomain _) F isOpen_Ioo.prod isOpen_Ioo J
   grind
   let H («p» : ℝ × ℝ) := g F a B «p».1 «p».2 F b B «p».1 «p».2 X «p».2 B «p».1 «p».2
-  have bd {«p»} : «p» ∈ Set.sectorDomain (fee) → Dist.dist F a B «p».1 «p».2 F H «p» =
+  have bd {«p»} : «p» ∈ Set.sectorDomain fee → Dist.dist F a B «p».1 «p».2 F H «p» =
       Dist.dist x z*«p».2 ∧ Dist.dist F H «p» F b B «p».1 «p».2 = Dist.dist x z*«p».1
   intro receipt hu hv hD
   obtain ⟨ha, hb⟩ := P hg _ F hu.sectorRatio_mem hv

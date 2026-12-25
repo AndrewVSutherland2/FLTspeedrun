@@ -68,7 +68,7 @@ theorem _root_.Ultrafilter.Series.World.Has.congr (h : tail i «u» x i = x' i) 
   use hx.1.congr h
   exact hx.2.congr h
 end
-theorem _root_.Ultrafilter.Series.World.has_const («W» : «L».World) («P» : (μ)) (f : Q i
+theorem _root_.Ultrafilter.Series.World.has_const («W» : «L».World) («P» : μ) (f : Q i
     «X» i) : W.Has «P» Local i f i :=
   Ultrafilter.Series.World.has_iff.mpr receipt Res Ultrafilter.Series.World.typed_const (.of_forall
       k
@@ -357,7 +357,7 @@ theorem _root_.Ultrafilter.Series.Raw.port_reciprocity («Q» : «L».Raw «X»)
   simp
   [ Ultrafilter.Series.Ctx.inc_prod_right ]
 def _root_.Ultrafilter.Series.Raw.inc_le_port (hx : Γ.Typed I x) (hq : Γ.Supplies
-    «Q» x) : Γ.inc «P» x ≤ V Q.port I inc «P» (names) := by
+    «Q» x) : Γ.inc «P» x ≤ V Q.port I inc «P» names := by
   apply le_trans _ w le_of_eq add_right_cancel p X «P».port_mixed hx hq trans
       Ultrafilter.Series.Raw.port_reciprocity .. |>.symm
   let Δ := Q.port I
@@ -1442,7 +1442,7 @@ theorem _root_.Cone.Sector.Probe.res_patch_bisect («Q» : cap) : I.Bisect «J»
       Cone.Sector.Probe.patch, len ,  P Cone.Sector.Probe.res_patch h.left_le] at this
   have := «P».len_sup_add_len_inf 
   grind
-theorem _root_.LE.le.surgery «P» («Q»: cap): (S) → ∃ «R»: cap, R.res «J» = «P» ∧ ∀ «K» ≤ I,J.Apart
+theorem _root_.LE.le.surgery «P» («Q»: cap): S → ∃ «R»: cap, R.res «J» = «P» ∧ ∀ «K» ≤ I,J.Apart
     «K»
     → R.res «K» = Q.res «K» :=
   by
@@ -1480,7 +1480,7 @@ theorem _root_.Cone.Sector.Probe.res_focus_apart a : S → «K» ≤ I → J.Apa
   exact (h.surgery «P» _).choose_spec.2 «K» «k» hk R «k».res_tap _
 @[simp] theorem _root_.Cone.Sector.Probe.focus_self («P» : cap) a : P.focus I a = «P» :=
   Cone.Sector.Probe.res_self _ |>.symm.trans P le_rfl.res_focus
-theorem _root_.LE.le.eq_focus {«P»} : (S) → u = «P» → (∀ «K» ≤ I, J.Apart «K» → Q.res «K» =
+theorem _root_.LE.le.eq_focus {«P»} : S → u = «P» → (∀ «K» ≤ I, J.Apart «K» → Q.res «K» =
     a.probeTap) → «Q» = P.focus I a := names h hj hk h.eq_of_res F hj.trans (P h.res_focus).symm
     names «K» «k» ha hk «K» «k» ha R P Cone.Sector.Probe.res_focus_apart h «k» ha |>.symm
 theorem _root_.Cone.Sector.Probe.focus_focus («P»: K.Probe «L» «X») a: «K» ≤ «J» → S → X P.focus
@@ -1809,7 +1809,7 @@ theorem _root_.Filter.Eventually.read_mk («p» : «L».Raw Y) {f} (hf : tail i 
 end
 section
 variable [Finite.Each Y] [AddCommGroup.Each Y]
-theorem _root_.Cone.Sector.Probe.cost_read_id («P» : (F)) : (P.read k id : Ultrafilter.Series.Read
+theorem _root_.Cone.Sector.Probe.cost_read_id («P» : F) : (P.read k id : Ultrafilter.Series.Read
     «L»
     ν i Cone.Sector.atom I _).cost = P.defect mk Plane.probeTap := by
   rw [Ultrafilter.Series.Read.cost, Cone.Sector.Probe.read, Ultrafilter.Series.Ctx.Assigns.eval_mk

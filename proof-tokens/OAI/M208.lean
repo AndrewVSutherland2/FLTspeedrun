@@ -102,7 +102,7 @@ def _root_.Nat.Primes.LocalModel.BoseImpl.eq_of_realizes {«R» «S» : «L».Re
     (hr : R.Realizes b) (hs : S.Realizes c) (h : tail i U b i = c i) :=
   le_antisymm G hr.le hs F h.mono W hi hi.le <| hs.le hr F h.mono W hi hi.ge
 end
-variable {«B»} [Field «B»] [CharZero «B»] {«p»} [Cone.Costs]
+variable {«B»} [FieldZero «B»] {«p»} [Cone.Costs]
   {«L» : Nat.Primes.LocalModel «B» «p»} {s I «S» a b c d}
 local notation "μ" => «L».query I «S»
 theorem _root_.LE.le.realizes_test_leg : Z s → V Cone.Sector.Probe.boseImplTest W (μ) 0 c
@@ -172,7 +172,7 @@ theorem _root_.LE.le.boseImplQuery_mono {s'} : Z s' → s' ≤ s → (J Local r 
   rw [← hs'.boseImplQuery_floor (a := B a C c d) By.simp_all]
   exact hh.sup_le hs'.boseImplTap_le_query
 end
-variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+variable {«B»} [FieldZero «B»] {«p»}
 section
 local notation "names" => Nat.Primes.LocalModel.U «B»
 section
@@ -570,7 +570,7 @@ theorem _root_.Nat.Primes.LocalModel.pot_convex h «k»: k → t ∈ Set.Icc 0 1
   have eq x : («L».ask .. |>.read _).cost = Ultrafilter.asymptoticConst _ W «L».pot I x s :=
       hs.le.tap_le_ask.cost_test R P Nat.Primes.LocalModel.BoseImpl.len_radial _ hs
   simpa only [eq, ← Ultrafilter.Asymptotic.const_mul, ← map_add, Ultrafilter.Asymptotic.const_le]
-theorem _root_.Nat.Primes.LocalModel.angular_pot h : (k) → Function.Angular («L».pot · h s) := by
+theorem _root_.Nat.Primes.LocalModel.angular_pot h : k → Function.Angular («L».pot · h s) := by
   intro hs I «J» «K» hI
   have := «L».boseImplRadial I h s |>.len_split hI
   apply Ultrafilter.Asymptotic.const_inj.mp
@@ -578,7 +578,7 @@ theorem _root_.Nat.Primes.LocalModel.angular_pot h : (k) → Function.Angular (�
       Nat.Primes.LocalModel.BoseImpl.len_radial hs]
 end
 section
-variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+variable {«B»} [FieldZero «B»] {«p»}
 local notation "Q" => P P Nat.Primes.LocalModel.BoseImpl.cost_request
 section
 variable {«L» : Nat.Primes.LocalModel «B» «p»} {I : Cone.Sector} {h s t} {«X» Y :
@@ -833,8 +833,8 @@ theorem _root_.Nat.Primes.LocalModel.testPrice_gap I (f : Q i «G» i →+ «L»
         Nat.Primes.LocalModel.testPrice_lower «L» · f hx hsep hm hh hs) this I
 end
 open Real
-variable («L» : Nat.Primes.LocalModel «B» «p») (I : Cone.Sector) {h s : ℝ} {A : Type} [Field A]
-  [CharZero A] [IsAlgClosed A] (emb : A →+* «B»)
+variable («L» : Nat.Primes.LocalModel «B» «p») (I : Cone.Sector) {h s : ℝ} {A : Type} [FieldZero A]
+  [IsAlgClosed A] (emb : A →+* «B»)
 section
 variable [Cone.Costs] (n)
   (i) (z : Fin F p.seedQ n)
@@ -1081,7 +1081,7 @@ theorem _root_.Nat.Primes.LocalModel.BoseImpl.tends_seed_loss {«Z» : Type} {z}
   rw [Nat.Primes.seedLoss, ite_eq_left <| by assumption]
 end
 section
-variable {«p» A} [Field A] [CharZero A] [IsAlgClosed A]
+variable {«p» A} [FieldZero A] [IsAlgClosed A]
 variable (A) in
 def _root_.Cone.Sector.sensor (I : Cone.Sector) (b h : ℝ) : Function.Rig A b.Seed fun _ : Unit
     => Unit := ⟨I.atom _, ExtendedRiemannHypothesis.View.copy .., h, cap Real.Seed.value A,
@@ -1337,7 +1337,7 @@ theorem _root_.Function.Radial.negExp_eq : Profile.logHaar = MeasureTheory.Measu
 end
 end
 section
-variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+variable {«B»} [FieldZero «B»] {«p»}
   [Cone.Costs] («L» : Nat.Primes.LocalModel «B» «p») (I) {m : ℕ} {h s}
 theorem _root_.Nat.Primes.LocalModel.testPrice_vandermonde [NeZero m] (hh : OVal h) (hs
     : OVal s) {f : Q i m.Fin → «L».R i}
@@ -1563,7 +1563,7 @@ theorem _root_.MeasureTheory.Integrable.weak_of_Ioc :
   rw [dist_comm _ <| ∫ x, f x ∂ρ]
   grind
 end
-variable {«B»} [Field «B»] [CharZero «B»] {«p»}
+variable {«B»} [FieldZero «B»] {«p»}
   [Cone.Costs] («L» : Nat.Primes.LocalModel «B» «p») (I : Cone.Sector)
 def _root_.Cone.Sector.boseImplF x := «L».pot I x 1
 theorem _root_.Cone.Sector.convex_pot {s} : OVal s → Set.univ.ConvexOn ℝ («L».pot I · s) := by

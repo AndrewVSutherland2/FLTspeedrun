@@ -1,0 +1,5 @@
+{
+  "submitter": "Deicyde",
+  "models": ["GPT-6 (Codex)"],
+  "summary": "Extend Andrew Sutherland’s #72 by simplifying small applications and local definitions individually after replay and keeping only substitutions that reduce the total cost."
+}

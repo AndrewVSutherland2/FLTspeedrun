@@ -3687,6 +3687,33 @@ def skipDelicate (g : Graph) (roots : Array Nat) (skip : Std.HashSet Nat) : Std.
       todo := Graph.pushKids todo g.key[e]!
   return skip
 
+/-- Contract individual applications, including partial calls of a frequently used
+abbreviation. Look only at small open bodies and keep a change only when it lowers
+the cost of the whole graph. Discard the nodes of unsuccessful substitutions. -/
+def trimCalls (g : Graph) (skip : Std.HashSet Nat) (limit : Nat) : IO Graph := do
+  let mut g := g
+  let mark ← IO.mkRef 0
+  for e in [1:g.key.size] do
+    let k := g.key[e]!
+    let t := kind k
+    if t != 6 && (t != 3 || kind g.key[fst k]! != 4) then continue
+    if g.rc[e]! == 0 || g.rep[e]! != 0 || g.delicate[e]! || skip.contains e then continue
+    let p := g.key[if t == 6 then snd k else fst k]!
+    let v := if t == 6 then fst p else snd k
+    let b := snd p
+    if g.size[b]! > limit && isLarge g b limit then continue
+    mark.set g.key.size
+    let (ids, g1) := g.load #[g.expr[b]!.instantiate1 g.expr[v]!]
+    g := g1
+    let s := ids[0]!
+    if s != e then
+      let before := g.cost
+      g := g.replace e s
+      if g.cost < before then continue
+      g := g.replace e 0
+    g := g.rewind (← mark.get)
+  return g
+
 /-- State the finished proof `src` again under the name `dest`, with the names in front of terms
 that `names` has. Some functions have fewer calls after that. Those in `calls` give way to their
 values. -/
@@ -3699,6 +3726,8 @@ def nameTerms (src dest : Name) (names calls : String) : MetaM Unit := do
   let skip := skipDelicate g roots (outlines p g roots)
   let (g, _, _) := contract g roots skip 4 true {} (some (readKeys calls))
   let (roots, g) := g.rebuild roots
+  let skip := skipDelicate g roots (outlines p g roots)
+  let g ← trimCalls g skip 60
   writeProgram { p with roots } g src dest
   logInfo m!"{p.names.size} declarations, bytes {sizes.push (g.cost + p.base)}"
 

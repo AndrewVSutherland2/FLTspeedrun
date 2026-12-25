@@ -354,6 +354,9 @@ def replay (src dest : Name) (text : ByteArray) (table : String) (header : List 
   let mut dropped : Std.HashSet Nat := {}
   let mut order := #[]
   let mut new : Std.HashMap Nat New := {}
+  -- The additional declarations and references in the table use the original root.
+  -- Give them the same prefix as the other declarations when replaying under a new name.
+  let parseName := fun s => (parseName s).replacePrefix `fermatLastTheorem dest
   for l in (table.replace "\n" "").splitOn ";" do
     let ws := l.splitOn ","
     match ws with

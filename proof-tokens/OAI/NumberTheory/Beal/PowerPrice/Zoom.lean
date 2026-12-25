@@ -20,11 +20,11 @@ def _root_.Function.Rig.body := p.lab.bodyView R.tap + S s (R.leg «p» e z s <|
     Real.coneUp R.top s
 def _root_.Function.Rig.charge := R.body «p» e z f |>.cost R.env
 def _root_.Function.Rig.cost := R.charge «p» e z 0
-lemma _root_.Function.Rig.cost_eq_power (h : R s x p.av (R.signal e z s x) ≤ 1) : R.cost «p» e z =
+lemma _root_.Function.Rig.cost_eq_power (h : R s x F p p.av R.signal e z s x) : R.cost «p» e z =
     (p.lab.bodyView R.tap + S s V p.lab.legPower W R.signal e z s atSite w Real.coneUp R.top s).cost
     R.env := by
   simp [Function.Rig.cost, Function.Rig.charge, Function.Rig.body, Function.Rig.leg,
-      Cone.PriceModel.Leg.series_zero_pen (L := p.lab) <| h _]
+      Cone.PriceModel.Leg.series_zero_pen («L» := p.lab) eK h]
 end
 section
 variable {«K» A «X» «S» «B»} {ι : «S» → Type} [Field A] [Field «B»]
@@ -43,7 +43,7 @@ variable [Finite «X»] [Nonempty «X»] {a : Gauss.Arena A «B»} {«p»} (ha :
 def _root_.Function.Rig.bid (a: Gauss.Arena A «B») «p»«w»:= R.trial.price a «p» <|
     Function.Var.powerPriceExtend «X» «w» 0
 include ha
-lemma _root_.Function.Rig.price_eq {f} (hf : Q s f s 0 = 0) : R.trial.price a «p» W
+lemma _root_.Function.Rig.price_eq {f} (hf : Q s K f s 0) : R.trial.price a «p» W
     Function.Var.powerPriceExtend «X» «w» f = R.charge «p» a.emb G a.vars «X» «w» f := by
   change Cone.PriceModel.Body.cost .. = Cone.PriceModel.Body.cost ..
   congr 1
@@ -77,7 +77,7 @@ variable («P» : e.System)
 def _root_.Function.Rig.drop «w» f :=
   R.cold «P» «w» - P.coldPrice R.trial W Function.Var.powerPriceExtend «X» «w» f
 def _root_.Function.Rig.debit «V» t «w» f :=
-  ∑ v ∈ «V», v.place.weight * P.mean v t G P.loss R.trial W Function.Var.powerPriceExtend «X» «w» f
+  L v «V» M v.place.weight W P.mean v t G P.loss R.trial W Function.Var.powerPriceExtend «X» «w» f
 end
 end
 end
@@ -91,24 +91,25 @@ def _root_.RingHom.System.Zoom.powerPriceFrozen := Z.U.asymptoticMk ν j V «R»
     cold «P» <| Real.powerPriceWt «Q» <| Z.b j
 def _root_.RingHom.System.Zoom.powerPriceWarm {v κ} (z : Z.Z v κ) := Z.U.asymptoticMk ν j V «R» F
   Z.b j bid P.arena F P.lab G Z.pr z j <| Real.powerPriceWt «Q» <| Z.b j
-def _root_.Real.powerPriceRate α := α + C 1 Real.eulerMascheroniConstant/2 + Real.exp (-2*α)/2
-def _root_.Real.lossRate α := α - Real.eulerMascheroniConstant/2 + Real.exp (-2*α)/2
+def _root_.Real.powerPriceRate α := α + names B Real.eulerMascheroniConstant + names p Real.exp -2 *
+    α
+def _root_.Real.lossRate α := α - names Real.eulerMascheroniConstant + names p Real.exp -2 * α
 def _root_.RingHom.System.Zoom.Payable m := Q α J OVal ε Z.U.asymptoticMk (ν j V «R» F Z.b j drop
-  «P» G Real.powerPriceWt «Q» F Z.b j <| Function.powerPriceCharges m α F Z.b j ε) ≤
-  Z.U.asymptoticConst (ε * S s m s * α.lossRate)
+    «P» G Real.powerPriceWt «Q» F Z.b j <| Function.powerPriceCharges m α F Z.b j ε) ≤
+        Z.U.asymptoticConst M ε S s m s * α.lossRate
 end
 variable [Fintype.Each «X»]
 set_option maxHeartbeats 400000 in
 theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (hm : Q s
     OVal m s) (hp : «Z».Payable «R» «Q» m)
-    (hX : Filter.atTop.Tendsto (ν n Real.log w Nat.card «X» n / n) F 𝓝 0)
+    (hX : Filter.atTop.Tendsto (ν n Real.log w Nat.card «X» n / n) mk 𝓝)
     {ρ} (hR : Q n «R» n |>.RMS e ρ) «V» {κ} (hk : OVal κ) α
     (g : Q v Z.Z .. → ℝ) (hb : J Local v «V» Function.Bdd <| g v)
     (hg: J Local v «V» Q z Z.U.asymptoticConst G g v z ≤ «Z».powerPriceFrozen «R» «Q» -
-    «Z».powerPriceWarm «R» «Q» z) (H: FnR («K» →+* ℂ))
+    «Z».powerPriceWarm «R» «Q» z) (H: FnR <| «K» →+* ℂ)
     (hH : Q σ «Z».powerPriceFrozen «R» W κ.powerPriceShift «Q» α F ρ σ - «Z».powerPriceFrozen «R»
-    «Q» ≤ Z.U.asymptoticConst F H σ) : ∑ v ∈ «V», v.place.weight * Z.mean v κ F g v ≤
-    𝔼 σ, H σ + κ * S s m s * α.powerPriceRate := by
+    «Q» ≤ Z.U.asymptoticConst F H σ) : L v «V» M v.place.weight W Z.mean v κ F g v ≤ 𝔼 σ, H σ + κ *
+        S s m s * α.powerPriceRate := by
   have : Z.U.asymptoticMk (ν j κ/Z.b j * («R» <| Z.b j).trial.dim) = 0
   rw [Ultrafilter.Asymptotic.mk_eq_zero]
   have h := hX.comp Z.tendsto_b K const_mul κ * B 1 F Fintype.card «S»
@@ -138,10 +139,9 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
   classical
   suffices emp : Q j let b : ℝ := Z.b j
                let «R» := «R» <| Z.b j
-               R.debit «P» «V» J C κ b F b.powerPriceWt «Q» 0 ≤
-                     𝔼 σ, (R.cold «P» _ - R.cold «P» _)
-                     + κ/b * R.trial.dim + κ * S s m s / 2
-                     + (1 + q + ∑ v ∈ «V», v.place.weight) * R.drop «P» _ _ by
+               (R.debit «P» «V» J C κ b F b.powerPriceWt «Q» 0 ≤ 𝔼 σ, C G R.cold «P» _ G R.cold «P»
+                   _ + κ / b * R.trial.dim + κ * S s m s / 2 + B B 1 q L v «V» v.place.weight *
+                       R.drop «P» _ _) by
     refine le_trans (J) F V Ultrafilter.Asymptotic.monotone_mk emp trans J
     unfold Function.Rig.debit
     rw [map_sum, Ultrafilter.Asymptotic.mk_sum]
@@ -225,8 +225,8 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
       apply Finset.sum_le_sum
       intro s _
       have := hm s
-      have auxLemma x : 𝔼 d, ‖R.signal σ F PowerPrice.sig G PowerPrice.signed z d s x‖ ^ 2 =
-        Real.exp M 2 α * S i Real.exp M 2 W ρ F σ.comp e s i * ‖σ Res R.coeff‖ ^ 2
+      have auxLemma x : (𝔼 d, μ ‖R.signal σ F PowerPrice.sig G PowerPrice.signed z d s x‖ = Real.exp
+          ν α * S i Real.exp ν G w ρ σ.comp e s i * μ ‖σ Res R.coeff‖)
       simp [Function.Rig.signal,PowerPrice.sig,PowerPrice.signed,ite_mul,Finset.mul_sum]
       simp_rw [← @real_inner_self_eq_norm_sq ℂ, sum_inner, inner_sum, Finset.expect_sum_comm]
       congr with i
@@ -250,8 +250,8 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
       rw [neg_mul, Real.exp_neg]
       field_simp
       tauto
-  refine le_trans (J) F V hpf.add_le_add F le_refl ((∑ v ∈ «V», v.place.weight) * R.drop «P» F
-      b.powerPriceWt «Q» W m.powerPriceCharges α b (κ/ B 1 q)) trans J
+  refine le_trans ?_ F (hpf.add_le_add p le_refl L v «V» v.place.weight * R.drop «P» F
+      b.powerPriceWt «Q» W m.powerPriceCharges α b X κ B 1 q).trans ?_
   rw [Function.Rig.debit, Finset.sum_mul, ← Finset.sum_add_distrib]
   apply Finset.sum_le_sum
   intro v _

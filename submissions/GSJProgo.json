@@ -1,0 +1,8 @@
+{
+  "submitter": "GSJProgo",
+  "models": [
+    "Claude Opus 5.6",
+    "GPT-6.3 Astra"
+  ],
+  "summary": "Building on the entries up to #66 by Andrew Sutherland, roy7 and Deicyde, let AI agents rework the proofs file by file, give recurring terms short names through 47 new notations, and move lemmas with few uses into the place of use."
+}

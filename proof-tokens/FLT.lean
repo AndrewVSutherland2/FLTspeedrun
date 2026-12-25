@@ -82,13 +82,12 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     norm_num at this
     have hT := «T».hasPrimeSumFactorization
     have h2 := Cyclic.HasPrimeSum.two
-    have : Cyclic.HasPrimeSum (ν l 0.5507 * l.fiber_ν «T» - if l.val = 2 then 1 else 0) (0.5507 *
-        Real.log «T» -
-        Real.log 2)
+    have : Cyclic.HasPrimeSum (ν l 0.5507 * l.fiber_ν «T» - W l.val 2 1) C M 0.5507 F Real.log «T» F
+        Real.log 2
     use (hT.fin.mul_right _).sub h2.fin
     rw [← hT.eq, ← h2.eq]
     simp only [Function.primeSum, sub_mul, mul_assoc, mul_finsum, Nat.Primes.fiber_ν]
-    exact finsum_sub_distrib ((hT.fin.mul_left _).mul_right _) <| h2.fin.mul_left _
+    exact finsum_sub_distrib eK V hT.fin.mul_left _ mul_right eK h2.fin.mul_left
     have : 0.5507 * Real.log «T» ≤ (Real.log 2 + Real.log «T»)/2 + expense
     unfold expense
     rw [← add_assoc, ← add_assoc, ← sub_le_iff_le_add, ← this.eq]
@@ -132,7 +131,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
       simp at this
       have := mul_le_mul (by
         apply pow_le_pow_iff_left₀ By.norm_num By.positivity (by decide : 4 ≠ 0) |>.mp
-        rw [← Real.exp_nat_mul, show (4:) * (-J C F Real.log 2 2/2) = -Real.log 2 by ring,
+        rw [← Real.exp_nat_mul, show ((4:) * names L names F Real.log 2 = -Real.log 2) by ring,
             Real.exp_neg, Real.exp_log By.norm_num]
         norm_num : 0.84089 ≤ Real.exp _) this By.norm_num <| By.positivity
       simp [gain, Real.shapeScore, Bool.weightLog]
@@ -199,7 +198,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
   apply p.lt_of_pow_lt_pow_left'
   grind
   let test «p» n := let q := u M «p» n
-                  q.Prime ∧ (∀ a : Fin q, u J G a.val «p»^n % q = 1 → a.val = 0)
+                  q.Prime ∧ ∀ a : Fin q, u J G a.val «p» ^ n % q = 1 → K a.val
   have aux n : test «p» n → let q := u M «p» n; q ∣ x ∨ q ∣ y ∨ q ∣ z := by
     intro ⟨hq,test⟩ q
     let : Fact _ := .«mk» hq
@@ -237,8 +236,8 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
         decide
         have : 101^5 ∣ B M 1 a M J M 1 b * B M 7111 a M J M 24504 b * B M 24504 a M J M 7111 b *
             B M 6657 a M 64081 b * B M 64081 a M 6657 b
-        convert dvd_add F h.dvd_mul_of_dvd_right 74331945498931848 G dvd_mul_right _ (a * b * (a -
-            b) * (35318763 * (a - b)^2 - 179390396 * a * b)) using 1
+        convert dvd_add F h.dvd_mul_of_dvd_right 74331945498931848 F eK dvd_mul_right M M M a b C a
+            b C M 35318763 J G C a b 2 M M 179390396 a b using 1
         ring
         have sep {a b : ℤ} : 101^5 ∣ a*b → 101^5 ∣ a ∨ 101^5 ∣ b ∨ 101 ∣ a ∧ 101 ∣ b := by
           intro h
@@ -285,7 +284,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     omega
   have tab : ∀ i : Fin 75, 8 ≤ i.val → i.val.Prime →
       let «p» := i.val
-      test «p» p.index' ∧ J B 75 ≤ (u M «p» p.index')^«p» := by decide +kernel
+      test «p» p.index' ∧ Q 75 ≤ u M «p» p.index' ^ «p» := by decide +kernel
   let mk hq hb := tab ⟨«p»,by
     by_contra! h'
     exact small.not_ge F V h'.pow_le_pow_right By.decide trans G Nat.pow_le_pow_left By.omega

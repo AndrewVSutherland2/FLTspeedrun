@@ -206,9 +206,6 @@ notation:10 xa:11 "R" xb:10 => Trans.trans xa xb
 -- At the start of a proposition these forms abbreviate two quantifiers and bounded
 -- quantification. Their precedence keeps the existing infix R and K available.
 notation:100 "R" xa:arg xb:arg xc:0 => Q xa Q xb xc
-namespace BoundedQuantifier
-scoped notation:100 "K" xa:arg xb:arg xc:0 => J Local xa xb xc
-end BoundedQuantifier
 section
 variable {α β : Sort*} {a b : α} {«p» q : Prop} {f g : α → β}
 instance : Coe (a = b) <| b = a := ⟨Eq.symm⟩
@@ -262,3 +259,53 @@ abbrev TyOn α := α → Type
 abbrev FnB α := α → Bool
 abbrev FnP α := α → Prop
 class abbrev NFld («K») := Field «K», NumberField «K», CharZero «K»
+
+-- Further meanings. A sign that stands here a second time has two of them: Lean takes the one with
+-- more operands wherever so many follow, and the shorter one elsewhere.
+notation:max "L" xa:arg xb:arg xc:arg xd:arg => ⟨xa, xb, xc, xd⟩
+notation:max "names" xa:arg xb:arg xc:arg => fun xa => xb <| xc xa
+notation:100 "K" xa:0 => xa = 0
+notation:max "W" xa:arg xb:arg xc:arg => if xa = xb then xc else 0
+notation:max "X" xa:arg xb:arg xc:arg => ∀ xa, xb <| xc xa
+notation:max "ν" xa:arg => 2 * xa
+notation:max "μ" xa:arg => xa ^ 2
+notation:max "names" xa:arg => xa / 2
+notation:max "Q" xa:arg => 2 ^ xa
+notation:max "E" xa:arg => fun xa => ?_
+notation:max "μ" xa:arg xb:arg => if xa then xb else 0
+notation:max "tail" xa:arg => xa ≠ 0
+notation:max "names" xa:arg xb:arg => xa xb xb
+notation:max "tail" xa:arg xb:arg => xa <| -xb
+notation:max "S" xa:arg => ‖xa‖
+notation:max "G" xa:arg xb:arg => ⟨_, xa, xb⟩
+notation:max "W" xa:arg xb:arg => fun _ xa => xb
+notation:max "V" xa:arg xb:arg => xa _ _ _ xb
+notation:max "fee" xa:arg => xa - 1
+notation:max "X" xa:arg xb:arg => xa / xb
+notation:max "w" xa:arg xb:arg => xa xb |>.1
+notation:max "F" xa:arg => xa ≤ 1
+notation:max "G" xa:arg => xa = 1
+notation:max "receipt" xa:arg xb:arg => fun xa => xb _
+notation:max "ν" => -1
+notation:max "W" xa:arg => xa → xa
+notation:100 "R" xa:arg xb:arg => xa → xb
+notation:max "V" xa:arg => ⟨_, xa⟩
+notation:max "X" xa:arg => xa («k» := 0)
+notation:max "w" xa:arg => xa ?_
+notation:max "p" xa:arg => xa = _
+notation:max "mk" xa:arg => xa 0
+notation:max "receipt" xa:arg => fun _ => xa _
+notation:max "B" xa:arg => 1 - xa
+notation:max "M" xa:arg => ⟨xa, ?_⟩
+notation:max "C" xa:arg => xa + xa
+notation:max "T" xa:arg => fun _ => xa ..
+notation:100 "R" xa:arg => xa ?_ ?_
+notation:max "Local" xa:arg => 1 / xa
+notation:max "L" xa:arg xb:arg xc:arg => ∑ xa ∈ xb, xc
+notation:max "L" xa:arg xb:arg => xa fun _ => xb
+notation:max "J" "L" xa:arg xb:arg => ⟨xa, xb⟩
+notation:max "J" "S" xa:arg xb:arg xc:arg => fun xa : xb => xc
+notation:max "J" "Z" xa:arg xb:arg xc:arg => fun xa => xb xc
+notation:max "J" "tail" xa:arg xb:arg xc:0 => fun xa => (xb xa, xc)
+notation:max "J" "u" xa:arg xb:arg => fun xa xb => ?_
+notation:max "L" xa:arg => -xa

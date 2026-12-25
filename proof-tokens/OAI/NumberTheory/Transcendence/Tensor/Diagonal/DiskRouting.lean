@@ -165,19 +165,19 @@ theorem _root_.HasOpenLift.assemblyStep : HasOpenLift where
     have hx := congrArg Res AddMonoidHom.fst hb
     have := congrArg Res AddMonoidHom.snd hb
     simp [map_list_sum] at hx this
-    exact ⟨_, r.flow _ hx K pair r.flow _ this, List.map_congr_left μ d hd Prod.ext W r.agree _ d hd
-      <| r.agree _ d hd, P r.area_eq hx this⟩
+    exact ⟨_, r.flow _ hx K pair r.flow _ this, List.map_congr_left μ d hd names Prod.ext G eK
+        r.agree d hd, P r.area_eq hx this⟩
 variable {I : Type}
 def _root_.Function.Skew (x : I → I → ℚ) := R i j x j i = -x i j
-def _root_.Function.minorBalanced (l : I → List I) (x : I → I → ℚ) := Q i V V l i map F x i sum = 0
-def _root_.Function.LowRank [Fintype I] l «k» := ∃ r: (I → I → ℚ) →ₗ[ℚ] Fin «k» → ℚ, R x y
-  Function.Skew x → Function.Skew y → Function.minorBalanced l x → Function.minorBalanced l y → r x
-  = 0 → S i List.mapArea (l i K map Function.mapPair F x i F y i) = 0
+def _root_.Function.minorBalanced (l : I → List I) (x : I → I → ℚ) := Q i K V l i map F x i |>.sum
+def _root_.Function.LowRank [Fintype I] l «k» := ∃ r : (I → I → ℚ) →ₗ[ℚ] Fin «k» → ℚ, R x y
+    Function.Skew x → Function.Skew y → Function.minorBalanced l x → Function.minorBalanced l y → r
+        x = 0 → K S i p List.mapArea l i K map Function.mapPair F x i F y i
 def _root_.Function.minorSlots (c : I → Fin 3) (i : I) : List I → ℕ
   | []
   | [_] => 0
   | a :: b :: l =>
-    Function.minorSlots c i l + if c i = 0 ∧ c a = 1 ∧ c b = 2 then 1 else 0
+    Function.minorSlots c i l + μ (c i = 0 ∧ c a = 1 ∧ c b = 2) 1
 structure _root_.Function.RowOk (c : I → Fin 3) (l : List I) {n}
     (r : (Fin n → ℚ) →ₗ[ℚ] I → Map.Plane) where
   green t j : c j ≠ 1 → (r t j).1 = 0
@@ -188,20 +188,20 @@ structure _root_.Function.RowOk (c : I → Fin 3) (l : List I) {n}
 def _root_.Finset.checks (s : Finset I) (l : I → List I) : (I → I → ℚ) →ₗ[ℚ] s → ℚ where
   toFun x i := V V l i map F x i sum
   map_add' _ _ := funext k List.sum_map_add
-  map_smul' _ _ := funext k List.sum_map_mul_left ..
+  map_smul' _ _ := funext T List.sum_map_mul_left
 theorem _root_.SparseGenus.assemblyStep : SparseGenus where
   sparse := by
     intro «V» _ «G» «k» hg I _ «p» hp s
     classical
     let := Fintype.ofFinite I
-    let mk l receipt nod mem low := (by
+    let L l nod mem low := (by
       let := Fintype.ofFinite «V»
       have flip := G.flip_flip
-      obtain ⟨use,hu,hflip,he⟩ : ∃ use : Dart «V» → Prop,
-        (J Q d use («p» d.1, «p» J mk G.flip d) ∈ G.arcs «p» s) ∧ (J Q d use use F G.flip d) ∧
-        R i j fee i j ∈ G.arcs «p» s → ∃! d, use d ∧ «p» d.1 = i ∧ «p» J mk G.flip d = j
+      obtain ⟨use,hu,hflip,he⟩ : ∃ use : Dart «V» → Prop, (J Q d use («p» d.1, «p» w G.flip d) ∈
+          G.arcs «p» s) ∧ (J Q d use use F G.flip d) ∧ R i j fee i j ∈ G.arcs «p» s → ∃! d, use d ∧
+              «p» d.1 = i ∧ «p» w G.flip d = j
       let := Fintype.equivFin I
-      choose f src tgt using names i j h (Map.mem_arcs .. |>.mp h).2.2.2
+      choose f src tgt using names i j h Map.mem_arcs .. |>.mp h |>.2.2.2
       have rev i j (h : fee i j ∈ G.arcs «p» s) : fee j i ∈ G.arcs «p» s
       obtain ⟨hi,hj,ne,_⟩ := Res Map.mem_arcs h
       exact Map.mem_arcs .. |>.mpr receipt hj hi receipt ne.symm _ mk (P tgt h) by simp [src]
@@ -215,7 +215,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
       let «W» i := {v // «p» v = i}
       let H i := G.induce («p» · = i)
       let emb i : Dart F «W» i → Dart «V» := Subtype.val.onDart
-      let tgt i d := «p» (G.flip <| emb i d).1
+      let tgt i d := «p» w G.flip G emb i d
       have src i d : «p» (emb i d).1 = i := d.1.property
       have arc i d (hd : use <| emb i d) : fee i G tgt i d ∈ G.arcs «p» s
       grind
@@ -307,7 +307,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
     have := ih nod.2.2 hi.2.2
     simp only [List.length_cons, Function.minorSlots, sum_add_distrib]
     let success (c : I → Fin 3) := c i = 0 ∧ c a = 1 ∧ c b = 2
-    have : Fintype.card (I → Fin 3) ≤ 27 * ∑ c, if success c then 1 else 0 := by
+    have : Fintype.card (I → Fin 3) ≤ 27 * S c μ F success c 1 := by
       let force (c : I → Fin 3) j :=
         if j = i then 0 else if j = a then 1 else if j = b then 2 else c j
       let f c : _ × Subtype success := ((c i,c a,c b),mk _ (by grind : success F force c))
@@ -344,9 +344,8 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
           rw [ite_eq_left success]
           let «tail» : (Fin _ → ℚ) →ₗ[ℚ] Fin G c.minorSlots i l → ℚ :=
             mk ⟨μ t «k» t k.succ, cap rfl⟩ cap rfl
-          let := LinearMap.pi ν j if j = a then V LinearMap.proj 0 prod 0 else if j =
-              b then (0 : _ →ₗ[ℚ] ℚ).prod (LinearMap.proj 0)
-              else LinearMap.proj j |>.comp <| r.comp «tail»
+          let := LinearMap.pi ν j if j = a then V LinearMap.proj 0 prod 0 else if j = b then (0 : _
+              →ₗ[ℚ] ℚ).prod mk LinearMap.proj else V LinearMap.proj j comp F r.comp «tail»
           have at_j t j : this t j =
               if j = a then fee F t 0 0 else if j = b then fee 0 F t 0 else r F «tail» t j
           simp [this]

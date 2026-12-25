@@ -13,7 +13,7 @@ def _root_.Cone.Env.Test.cost_bdd {«X»} [Finite «X»] [Nonempty «X»] {A : C
   obtain ⟨⟩ := t.exists_ub ..
   apply Function.Bdd.of_interval ν i h i |>.cost_nonneg t
   intro i
-  simpa [h i |>.cost_zero] using h i |>.cost_le_of_ub (t := t) (t' := 0) ν L by tauto
+  simpa [h i |>.cost_zero] using h i |>.cost_le_of_ub (t := t) (t' := 0) ν «L» by tauto
 def _root_.Mean.mean_transfer : V p.testPriceMean b Transfer b := by
   have aux {f} (hf : Function.Aff f) : f F p.testPriceMean b = «p» J w f b ∧ Function.Bdd J w f b
   induction hf <;> simp_all [Mean.add, Mean.mul, Real.bddConst]
@@ -29,7 +29,7 @@ def _root_.Mean.mean_transfer : V p.testPriceMean b Transfer b := by
 include h in
 def _root_.WindowPrice.TestPrice.mean_at := V p.mean_transfer h trans h
 end
-local notation "tail" => WindowPrice.TestPrice.mean_at _ k FinPlace.ScaledModel.testPrice_at _
+local notation "μ" => WindowPrice.TestPrice.mean_at _ receipt FinPlace.ScaledModel.testPrice_at
 section
 variable [NumberField «K»] {«F»} [Field «F»] [CharZero «F»] [IsAlgClosed «F»] {e : «K» →+* «F»} {«S»
   : e.System} («Z» : «S».Zoom) (v₀) {κ : ℝ}
@@ -49,22 +49,22 @@ def _root_.RingHom.System.Zoom.poolFrame : WindowPrice.Frame «K» := by
         WindowPrice.Factor, «Z».poolFrozen v₀,
         Mean.mean_transfer _ k FinPlace.ScaledModel.testPrice_at _
   intro v «k» hk
-  exact dite_eq_left hk ▸ WindowPrice.TestPrice.mean_at _ k tail
+  exact dite_eq_left hk ▸ WindowPrice.TestPrice.mean_at _ k μ
 variable {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»} (t : A.Test «K»)
-def _root_.RingHom.System.Zoom.poolGap s (hk : OVal κ) g := ∑ v ∈ s, v.place.weight *
-  ((«Z».poolFrozen v₀ g).testPrice.cost t - («Z».poolThermal v hk g).cost t) - C w («Z».poolFrozen
-  v₀ g).testPrice.cost t.discount κ F («Z».poolFrozen v₀ g).testPrice.cost t
+def _root_.RingHom.System.Zoom.poolGap s (hk : OVal κ) g := L v s M v.place.weight C F
+    («Z».poolFrozen v₀ g).testPrice.cost t F («Z».poolThermal v hk g).cost t - C w («Z».poolFrozen
+        v₀ g).testPrice.cost t.discount κ F («Z».poolFrozen v₀ g).testPrice.cost t
 end
 variable {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»} {D} [Fintype D] («P» : A.Mux «K» Unit
   D 1) [Cone.Costs] [Bose] [Profiles] (hs : S.Valid)
-local notation "L" => «P».covary e _ S.arena rfl ν «k» S.generic_lab _
+local notation "names" => «P».covary e _ S.arena rfl receipt «k» S.generic_lab
 lemma _root_.WindowPrice.Pool.stretch g δ : V P.stretch g cost F Z.coldLab v₀ δ = g.val * P.cost G
     «Z».poolFrozen v₀ g δ := by
-  rw [RingHom.System.Zoom.poolFrozen, L, g.property.ne'.mul_inv_cancel_left₀]
+  rw [RingHom.System.Zoom.poolFrozen, names, g.property.ne'.mul_inv_cancel_left₀]
   rfl
 lemma _root_.WindowPrice.Pool.stretch_v g v hk (z : Z.Z v κ) : V P.stretch g cost G Z.thermalLab hk
-    z 0 = g.val * P.cost («Z».scaledWarm v hk g z) 0 := by
-  rw [RingHom.System.Zoom.scaledWarm, L, g.property.ne'.mul_inv_cancel_left₀]
+    z 0 = g.val * mk p P.cost «Z».scaledWarm v hk g z := by
+  rw [RingHom.System.Zoom.scaledWarm, names, g.property.ne'.mul_inv_cancel_left₀]
   rfl
 include hs
 variable {t} (m : P.Match t)
@@ -72,16 +72,18 @@ include m
 end
 set_option maxHeartbeats 400000 in
 theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [UnivBose] [Profiles]
-    [Bose] (g : Gauss.Existence) «K» [NFld «K»] : Nonempty <| WindowPrice.System «K» := by
+    [Bose] (g : Gauss.Existence) «K» [NFld «K»] : Nonempty <| WindowPrice.System «K» :=
+        by
   have := Algebra.IsAlgebraic.trans ℚ «K» <| AlgebraicClosure «K»
   let mk «S» hs := g <| Algebra.algebraMap «K» <| AlgebraicClosure «K»
   obtain ⟨«Z»⟩ := «S».exists_zoom
   let v₀ : Nat.PPlace «K» 2 := Classical.ofNonempty
   let «F» := «Z».poolFrame v₀
-  suffices h : ∀ {«X»} [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»} (t : Cone.Env.Test «K» A),
+  suffices h : ∀ {«X» } [Finite «X»] [Nonempty «X»] {A : Cone.Env «X»} (t : Cone.Env.Test «K» A),
       F.OK t by
     exact ⟨F.C, F.W, F.v₀, F.ice.trans (ν i Eq.transfer_of_eq (mk _ h _ |>.same i) rfl), F.warm, μ
-        hg t h t |>.hom hg, fun v _ hk _ => h _ |>.dom v hk, names hk _ _ h _ |>.pf hk⟩
+        hg t h t |>.hom
+        hg, fun v _ hk _ => h _ |>.dom v hk, names hk _ _ h _ |>.pf hk⟩
   intro «X» _ _ A t
   induction he : WindowPrice.fuel t using Nat.strong_induction_on generalizing «X» with
   | _ n ih =>
@@ -93,19 +95,19 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       use Empty, inferInstance, Empty.elim.muxSolo 0 Empty.elim Empty.elim
       constructor <;> simp [Cone.Env.Mux.windows, Function.muxSolo]
       rename_i a h
-      let mk hm hj := hl a h By.tauto
+      let mk hm hj := hl a h <| by tauto
       have : NeZero a.m := .«mk» hm
       use Empty, inferInstance,
           Empty.elim.muxSolo G Function.tapListAsk J w a.m.modO a.x h Empty.elim Empty.elim
       constructor <;> simp [Cone.Env.Mux.windows, Function.muxSolo, Cone.Env.Tap.read,
           Beal.Cut.tapMod_ne_zero, hj]
-      exact k k Filter.Eventually.probeRead_tap (.of_forall k a.typed.post _) _
+      exact (k receipt w Filter.Eventually.probeRead_tap .of_forall receipt a.typed.post)
       rename_i «w» «B» h
       use Unit, inferInstance, Function.muxSolo 0 «w» «B» h
       constructor <;> simp [Cone.Env.Mux.windows, Function.muxSolo]
       rename_i ih ih'
-      let mk D receipt _ «P» hP := ih <| by grind [Cone.Env.Test.Literal]
-      let mk D' receipt _ «Q» hQ := ih' <| by grind [Cone.Env.Test.Literal]
+      let L D _ «P» hP := ih <| by grind [Cone.Env.Test.Literal]
+      let L D' _ «Q» hQ := ih' <| by grind [Cone.Env.Test.Literal]
       let «R» := Function.muxSolo (P.tap () + Q.tap ()) G Sum.elim P.win Q.win
         G Sum.elim P.base Q.base
         <| Sum.elim J F P.top 0 J F Q.top 0
@@ -119,7 +121,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       intros
       simp [Cone.Env.Mux.windows, Function.muxSolo, «R»,hP.read,hQ.read]
       exact sup_sup_sup_comm ..
-    let mk D receipt _ «P» m := hmatch
+    let L D _ «P» m := hmatch
     let hb := ν g RingHom.System.Zoom.poolFrozen «Z» v₀ g |>.testPrice_at
     constructor
     intro g ht
@@ -136,16 +138,18 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
     congr with g
     apply g.property.ne'.mul_left_cancel₀
     rw [← m.scaled, ← m.cost₀, mul_left_comm .., ← WindowPrice.Pool.stretch .., ←
-        WindowPrice.Pool.stretch .., Cone.Env.Mux.stretch, P.solo_scale_comm]
+        WindowPrice.Pool.stretch .., Cone.Env.Mux.stretch,
+      P.solo_scale_comm]
     apply Z.homogeneous <;> assumption
     intro v _ hk ht
     simp [RingHom.System.Zoom.poolFrame, hk, Mean.testPriceMean]
-    apply WindowPrice.factorMean.mono F t.cost_bdd (k tail) F t.cost_bdd hb
+    apply WindowPrice.factorMean.mono (t.cost_bdd k μ) F t.cost_bdd hb
     intro g
     refine Z.mean .. |>.le_const (t.cost_bdd k FinPlace.ScaledModel.testPrice_at _) ν z J
     rw [← m.cost₀, ← m.cost₀, ← g.property.mul_le_mul_iff_right₀, ← WindowPrice.Pool.stretch .., ←
         WindowPrice.Pool.stretch_v ..]
-    have : Function.Tracks .. := μ _ hε Filter.Eventually.mono («Z».melt F P.stretch g hs v₀ v hk 0
+    have : Function.Tracks .. := μ _ hε Filter.Eventually.mono («Z».melt F P.stretch g hs v₀ v hk
+        0
         hε) μ _ h h z
     simp [Cone.Env.Mux.dues, Cone.Env.Mux.stretch, (m.win _ ht · |>.1)] at this
     exact this.le (by
@@ -160,20 +164,26 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
     apply ge_of_tendsto' <| Cone.Env.Mux.limit_gridFee «P» m |>.const_mul κ
     intro n
     rw [← sub_nonneg, ← WindowPrice.factorMean.const M κ F P.gridFee n, ← Mean.sub]
-    refine WindowPrice.exists_targets.choose_spec _ ⟨(Real.bddConst _).sub ((Finset.bddSum «V» _
-        Local v V V t.cost_bdd hb sub F t.cost_bdd (k tail) smul v.place.weight).sub
-        ((Cone.Env.Test.cost_bdd hb _).sub (t.cost_bdd hb))), n.WindowProtocol D, inferInstance,
-        inferInstance, «P».ratioProd, ν g J⟩
+    refine WindowPrice.exists_targets.choose_spec _ ⟨V Real.bddConst _ sub F (Finset.bddSum «V» _
+        Local v (V
+        t.cost_bdd hb sub F t.cost_bdd k (μ)).smul v.place.weight).sub w X
+            Cone.Env.Test.cost_bdd hb _ sub t.cost_bdd hb, n.WindowProtocol
+            D,
+            inferInstance, inferInstance, «P».ratioProd, ν g J⟩
     · simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, sub_nonneg]
-      have hline i f (j : Fin u n) : G P.factor g G Cone.Env.Mux.line i (j, f) =
-          G P.factor g G Cone.Env.Mux.line i (0, f) * Band.ratio F P.base i ^ j.val
+      have hline i f (j : Fin u n) :
+        (P.factor g G Cone.Env.Mux.line i fee j f = P.factor g G Cone.Env.Mux.line i fee 0 f *
+            Band.ratio F P.base i ^ j.val)
       simp [Cone.Env.Mux.factor, Cone.Env.Mux.ratioProd, Fintype.prod_eq_mul_prod_subtype_ne _ i,
           Cone.Env.Mux.line]
       grind
-      have hgrid {v κ} (L : FinPlace.ScaledModel v κ) δ :
-        X P.grid g n cost L (δ ·.1) = S s V P.stretch G P.factor g s cost L δ
+      have hgrid {v κ} («L» : FinPlace.ScaledModel v κ) δ :
+        X P.grid g n cost «L» (δ ·.1) =
+          S s V P.stretch G P.factor g s cost «L» δ
       have auxLemma «F» j : X P.grid g n band «F» j = V P.stretch G P.factor g G Cone.Env.Mux.line
-          «F».1 (j, «F».2) base «F».1
+          «F».1 (j,
+          «F».2)
+          base «F».1
       ext <;> simp [Cone.Env.Mux.band, Nat.bandAt, Cone.Env.Mux.grid, Cone.Env.Mux.stretch, P hline
           j, mul_assoc]
       apply rfl.sum_congr
@@ -193,26 +203,29 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
         <| Finset.le_sup_of_le F Finset.mem_univ j J
       rw [ite_eq_left <| by rfl, Cone.Env.Mux.slot, auxLemma]
       rfl
-      have h0 {v κ} (L : FinPlace.ScaledModel v κ) := hgrid L 0
+      have h0 {v κ} («L» : FinPlace.ScaledModel v κ) := hgrid «L» 0
       simp only [Pi.zero_apply, ← Pi.zero_def] at h0
-      have := Z.sheet Res P.grid hs v₀ (m.win _ hc ·.1) hk |>.trans
+      have := Z.sheet Res P.grid hs v₀  (m.win _ hc ·.1) hk |>.trans
         <| add_le_add G sub_le_sub (by
         refine hgrid _ F P.discount κ |>.trans_le <| Finset.sum_le_sum Local s J
         rw [WindowPrice.Pool.stretch ..]
-        let L := «Z».poolFrozen v₀ G P.factor g s
+        let «L» := «Z».poolFrozen v₀ G P.factor g s
         refine mul_le_mul_of_nonneg_left J (P.factor g s).property.le
         simp [Cone.Env.Mux.cost]
-        suffices le : (P.read ..).cost ≤ L.U.asymptoticConst _ by
+        suffices le : (P.read ..).cost ≤
+              «L».U.asymptoticConst _ by
           rwa [← Ultrafilter.Asymptotic.const_le , LE.le.const_st_of_nonneg F
-              Ultrafilter.Series.Read.cost_nonneg _ le]
-        rw [L.const_testPrice]
+              Ultrafilter.Series.Read.cost_nonneg _
+              le]
+        rw [«L».const_testPrice]
         apply LE.le.cost_mono
         rw [← Cone.Env.Test.scale_one <| t.discount κ, m.read]
         conv_lhs => arg 1; rw [← «P».solo_scale_one]
         conv_lhs => simp [Cone.Env.Mux.read, Cone.Env.Mux.slot, Cone.Env.Mux.band]
-        simp only [Cone.Env.Mux.windows, Cone.Env.Test.read_sum, Cone.Env.Test.read_win, one_mul,
-            Cone.Env.Mux.base_scale, Band.scale_one, Cone.Env.Mux.scale]
-        refine le_rfl.sup_le_sup F Finset.sup_mono_fun Local i Cone.Env.Win.read_mono_top L _ μ r
+        simp only [  Cone.Env.Mux.windows, Cone.Env.Test.read_sum, Cone.Env.Test.read_win, one_mul,
+            Cone.Env.Mux.base_scale,
+            Band.scale_one, Cone.Env.Mux.scale]
+        refine le_rfl.sup_le_sup F Finset.sup_mono_fun Local i Cone.Env.Win.read_mono_top «L» _ μ r
             hr J
         rw [Cone.Env.Win.slope_zero, zero_div, add_zero, Cone.Env.Mux.discount, neg_mul, neg_div,
             mul_div_assoc]
@@ -220,8 +233,9 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
         gcongr
         exact P.win i |>.nonneg
         exact V P.base i mem_pos hr
-        exact hr.2.le : _ ≤ S s (P.factor ..).val * (RingHom.System.Zoom.poolFrozen «Z» v₀ G
-          P.factor g s).testPrice.cost F t.discount κ)
+        exact hr.2.le : _ ≤
+          S s (P.factor ..).val *
+            (RingHom.System.Zoom.poolFrozen «Z» v₀ G P.factor g s).testPrice.cost F t.discount κ)
                 le_rfl
                 le_rfl
       simp only [h0, WindowPrice.Pool.stretch .., WindowPrice.Pool.stretch_v .., m.cost₀, Mean.sum,
@@ -230,19 +244,18 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       convert this using 1
       · simp only [RingHom.System.Zoom.poolGap, mul_sub, Finset.mul_sum, Finset.sum_sub_distrib]
         congr 2
-        all_goals rw [Finset.sum_comm]; simp [mul_left_comm, RingHom.System.Zoom.poolThermal,
+        all_goals rw [Finset.sum_comm]; simp  [mul_left_comm, RingHom.System.Zoom.poolThermal,
             Mean.testPriceMean, Cone.Env.Mux.factor]
       rw [mul_left_comm]
       congr 1
       rw [Cone.Env.Mux.fee, Fintype.sum_sigma, Cone.Env.Mux.gridFee, Finset.mul_sum]
       congr with i
-      rw [← Cone.Env.Mux.line i |>.sum_comp _, Fintype.sum_prod_type_right, Finset.sum_mul]
+      rw [← Cone.Env.Mux.line i |>.sum_comp _, Fintype.sum_prod_type_right,
+        Finset.sum_mul]
       congr with f
       erw [rfl.sum_congr Local j hline i f j]
-      rw [← Finset.mul_sum, mul_assoc,
-        mul_div_cancel₀ _ (by
-          have := Band.sensorRatio_pos F P.base i
-          positivity)]
+      rw [ ← Finset.mul_sum, mul_assoc,
+        mul_div_cancel₀ _ (by have := Band.sensorRatio_pos F P.base i; positivity)]
       simp [Cone.Env.Mux.grid, Cone.Env.Mux.stretch, Cone.Env.Mux.weight, div_eq_mul_inv]
       ring
     unfold RingHom.System.Zoom.poolGap at this
@@ -269,12 +282,12 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       refine hxy.trans_le G sub_le_sub_iff_left F b.cost B w F Cone.Env.Test.scale g F
           Cone.Env.Test.discount δ t' F
           this.testTap a J
-      refine sub_le_iff_le_add'.mpr <| hb.le F .cost _ G .add F .cost _ F .const _
-        ν L L.testPrice_le_of_ub J
+      refine sub_le_iff_le_add'.mpr (hb.le eK .cost G .add eK .cost eK .const ν «L»
+          «L».testPrice_le_of_ub J)
       simp [Cone.Env.Tap.read, ha, Ultrafilter.Series.Read.tapMod_exact, Beal.Cut.tapMod_ne_zero]
-      exact hu (k (u n).modO.toAddMonoidHom) F .of_forall hn (k Nat.modO _ |>.toAddMonoidHom)
-          |>.sup_left _
-      refine .of_forall ν n hx.lt_of_le_of_lt W hb.le F .cost _ F .cost _ ν L L.testPrice_le J
+      exact (hu J k (u n).modO.toAddMonoidHom F .of_forall hn k Nat.modO _
+          |>.toAddMonoidHom).sup_left _
+      refine .of_forall ν n hx.lt_of_le_of_lt W hb.le F .cost _ F .cost _ ν «L» «L».testPrice_le J
       simp only [Cone.Env.Test.read_add, Cone.Env.Test.read_tap, Cone.Env.Tap.read, ha]
       apply sup_le_sup_left
       intro «W» x
@@ -285,18 +298,18 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
         a.cut.J
     let mk hl hu := Cone.Sector.le_iff.mp a.cut.le
     rcases hl.eq_or_lt with he | hlt
-    have hlt := hu.lt_of_ne (ν h hbad mk ha G Cone.Sector.ext he.symm h)
+    have hlt := hu.lt_of_ne ν h hbad mk ha Cone.Sector.ext he.symm h
     let mk «T» ht := he.split_of_left hlt
     use a.cut.I, «T», .inl ht
-    simp [Cone.Sector.gaps, hlt.ne]
+    simp [Cone.Sector.gaps,  hlt.ne]
     let : Cone.Sector := .«mk» a.cut.I.lo a.cut.J.hi <| hlt.trans a.cut.J.lt
     let mk «T» ht := hlt.split_of_right (I := this) rfl
     use this, «T», .inr ht, Cone.Sector.le_iff.mpr mk le_rfl hu
     simp [this, Cone.Sector.gaps, hlt.ne']
     let receipt J' «T» receipt s hi hg := aux
     open Classical in
-    · refine F.ok_limit _ (k (Cone.Env.Test.pull Cone.Env.local_fst t' + d.testTap G a.grow s hi))
-        (k ih _ J _ rfl) (T.mass * Max.max d 0 * Real.log F Nat.card G Nat.ModO «K» a.m) J J J J J
+    · refine (R w w w p (F.ok_limit _ (k Cone.Env.Test.pull Cone.Env.local_fst t' + d.testTap G
+        a.grow s hi) k ih _ ?_ _ rfl) T.mass * Max.max d 0 * Real.log p Nat.card Nat.ModO «K» a.m)
       simpa [← he, WindowPrice.fuel_run, Cone.Env.Cmd.windowPriceWeight, WindowPrice.fuel_pull,
           Cone.Env.Tap.grow]
       all_goals try simp [WindowPrice.all_pull, WindowPrice.fee_left]
@@ -308,9 +321,9 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       simp [Cone.Env.Cmd.discount, WindowPrice.discount_pull, ← hp]
       rw [← mul_assoc g, mul_left_comm g, P mul_max_of_nonneg hg.le, MulZeroClass.mul_zero]
       generalize g*d = h
-      apply hb.eq F .cost _ <| .add F .cost _ <| .const _
-      intro L
-      rw [← Ultrafilter.Asymptotic.const_inj , map_add, L.const_testPrice, L.const_testPrice]
+      apply hb.eq eK .cost G .add eK .cost eK .const
+      intro «L»
+      rw [← Ultrafilter.Asymptotic.const_inj , map_add, «L».const_testPrice, «L».const_testPrice]
       simp [Cone.Env.Test.read_pull]
       rcases le_total h 0 with hh|hh
       rw [P Cone.Env.Tap.read_bot hh, P Cone.Env.Tap.read_bot hh]
@@ -318,23 +331,23 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       simp [hh.max_eq_left, Cone.Env.Tap.read, Cone.Env.Tap.grow, Beal.Cut.tapMod_ne_zero,
           Nat.ModO.modO_surjective _
           |>.choose_spec]
-      let m U : Cone.Sector.Probe L.series a.cut.I k (Nat.ModO «K»
-          a.m) := Plane.probeMask U 0 <| Real.coneUp h
+      let m U : Cone.Sector.Probe «L».series a.cut.I k Nat.ModO «K»
+          a.m := Plane.probeMask U 0 <| Real.coneUp h
       have hl := s.left_le.trans hi
       have hr := s.right_le.trans hi
       let := m J'
-      have hon {U} hu : this.res U = Plane.probeTap ..
+      have hon {U } hu  : this.res U = Plane.probeTap ..
       erw [← LE.le.res_res _ hi hu, P hi.res_focus, LE.le.res_tap _ hu]
       have hle : m a.cut.J ≤ this :=
         (LE.le.focus_le_iff hl <| (hi.focus_tap _).ge.trans w hi.focus_mono
             Cone.Sector.Probe.tap_mono k
             by simp [hh]).mpr
           V hon s.left_le ge
-      have len {U} (hu : U ≤ a.cut.I) := LE.le.cap_focus (Plane.probeTap <|
-          Real.coneUp h : Cone.Sector.Probe L.series U k (Nat.ModO «K» a.m)) 0 hu
+      have len {U} (hu : U ≤ a.cut.I) := LE.le.cap_focus (Plane.probeTap F Real.coneUp h :
+          Cone.Sector.Probe «L».series U k Nat.ModO «K» a.m) 0 hu
       simp [Cone.Sector.Probe.len_tap, Ultrafilter.Asymptotic.mk_const] at len
       have : this.defect .. =
-          L.U.asymptoticConst M M T.mass h w Real.log Nat.card (Nat.ModO «K» a.m)
+          «L».U.asymptoticConst M M T.mass h w Real.log Nat.card (Nat.ModO «K» a.m)
       erw [LE.le.probeDefect_of_ge hle, len hi, len hl, s.elim (·.mass) ν h h.mass.trans <|
         add_comm .., ← map_sub]
       ring

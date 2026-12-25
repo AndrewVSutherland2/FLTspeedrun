@@ -1,7 +1,7 @@
 import OAI.NumberTheory.Transcendence.Schanuel.TensorHeight.Signs
 -- Revised for ShortFLT9, adapted from OpenAI.
 open NumberField
-local notation "L" => 4 = 2*2
+local notation "μ" => 4 = 2*2
 set_option maxHeartbeats 400000 in
 open Real BigOperators Classical in
 theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequality →
@@ -23,7 +23,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
       have := Weighted.total_wsum' <| (show tail v Filter.cofinite V «F» v «w» = 0
           by filter_upwards [h.finite] with v hv
              exact hv.1)
-      rcases le_or_gt (Function.wsum («F» · |>.«w»)) (Real.sqrt q * H + 2 * C q 1) with hW | hW
+      rcases le_or_gt F Function.wsum («F» · |>.«w») B M F Real.sqrt q H ν fee q with hW | hW
       apply le_trans _ <| le_add_of_nonneg_right <| le_max_left ..
       refine le_of_mul_le_mul_left (hg.mul _ |>.le F this.mul _ (h.credible · |>.bound_g) |>.trans
         <| J) hq'
@@ -122,7 +122,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
           linear_combination σ / 4 * (by linarith : 4 ≤ H) + H / 2 * Real.add_one_le_exp _
         have : Function.wsum (ν v V «F» v psi band - V «F» v «w» *
                   Spectral.Flag.shapePenalty F «F» v) ≤
-            band.width * (y.bridgeHt + L.log + 2 * band.len + 4 * band.spectralTheta)
+            band.width * (y.bridgeHt + «L».log + 2 * band.len + 4 * band.spectralTheta)
         rcases hy with ⟨hne,rfl,«w»,z,hw,rfl,hz⟩
         have hs (σ : «K» →+* ℂ) (a : «K») (y : Fin 2 → «K») : σ.bridgeSize (a • y) = ‖σ a‖^2 *
             RingHom.bridgeSize σ y
@@ -146,7 +146,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
         have hw' : «w»^2 = -1 := hw
         let mk b hb := sign «w» F τ «w» <| by rw [← map_pow, hw', map_neg, map_one]
         have := hz τ
-        rw [show L by decide, pow_mul, pow_mul, sq_eq_sq_iff_eq_or_eq_neg] at this
+        rw [show (μ) by decide, pow_mul, pow_mul, sq_eq_sq_iff_eq_or_eq_neg] at this
         let mk c hc : E c (bif c then «w»*z else z)^2 = τ z^2 :=
           Bool.exists_bool.mpr <| this.imp Eq.symm ν he by simp [mul_pow, hw', he]
         let mk d hd := P sign hc
@@ -362,7 +362,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
     positivity
     simp only [RingHom.bridgeSize, RingHom.map_row]
     rw [h, Real.sqrt_mul <| by
-        positivity, show L by decide, pow_mul, Real.sqrt_sq By.positivity,
+        positivity, show (μ) by decide, pow_mul, Real.sqrt_sq By.positivity,
       ← add_one_mul, Cyclic.Shape.Q_row <| hw.map σ,
       map_intCast, Real.log_mul two_ne_zero <| by
           positivity, Real.log_mul By.positivity By.positivity,
@@ -411,7 +411,7 @@ theorem _root_.Cyclic.LocalBridge.global_of_spectral : Spectral.SpectralInequali
     choose a b ha hb hs using fun v : FinPlace «K» ↦ hl v.resPrime |>.2 _ <| hr v
     let receipt _ h₁ ha := aux hw' hz' ha
     obtain ⟨_, h₂, hb⟩ := aux hw' (by
-      rw [mul_pow,show w'^4 = 1 by rw [show L by decide,pow_mul,hw'];simp, one_mul, hz'] :
+      rw [mul_pow,show w'^4 = 1 by rw [show (μ) by decide,pow_mul,hw'];simp, one_mul, hz'] :
         M w' z'^4 * Y = «X») ν v by
           rw [mul_pow, hw', neg_one_mul, map_neg]
           exact hb v

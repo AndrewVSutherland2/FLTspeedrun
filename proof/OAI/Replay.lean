@@ -253,7 +253,11 @@ partial def read (t : Tables) (pos : Nat) (last : Nat) (st tab out : Array Expr)
   let c := c - 11
   if c < n[0]! then read t (pos + 1) last (st.push (.bvar c)) tab out memo else
   let c := c - n[0]!
-  if c == 0 then read t (pos + 2) last (st.push (.bvar (n[0]! + at_ 1))) tab out memo else
+  if c == 0 then
+    -- one more character for variables that are very far away
+    if at_ 1 == 91 then read t (pos + 3) last (st.push (.bvar (n[0]! + 91 + at_ 2))) tab out memo
+    else read t (pos + 2) last (st.push (.bvar (n[0]! + at_ 1))) tab out memo
+  else
   let c := c - 1
   if c < n[1]! then again 1 c else
   let c := c - n[1]!

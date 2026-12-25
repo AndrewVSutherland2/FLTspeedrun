@@ -4,5 +4,5 @@
     "Claude Opus 5.6",
     "GPT-6.3 Astra"
   ],
-  "summary": "Replace certificates and tactic scaffolding by a small verified calculator and single lemmas, choose the form of each proof for the whole closure at once, and compress the term by an offline search with exact prices, whose result the build only reads (OAI/Replay.lean)."
+  "summary": "Replace the proofs of about 1,470 lemmas by shorter ones, chosen among 3,300 rewritten versions by their price after compression, then compress the whole term again by the offline search of #69. The build reads the recorded result (OAI/Replay.lean) and ends with the sharing pass of #70."
 }

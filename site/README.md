@@ -10,7 +10,7 @@ machine-readable `records.json`. GitHub Pages serves the output directory.
     python3 site/test_build.py                    # tests
 
 Python 3.11 or later, standard library only. The output is a pure function of the records and
-of the four files below (no clock, locale, environment or network), so the same input gives
+of the first five files below (no clock, locale, environment or network), so the same input gives
 byte-identical output.
 
 | File | Role |
@@ -18,11 +18,14 @@ byte-identical output.
 | `build.py` | validation, charts, tables, page assembly |
 | `content.toml` | every piece of fixed prose, every label, the leaderboards and their wording, the repository URL, the frozen base |
 | `style.css`, `site.js` | inlined into the page; the script adds the leaderboard toggle and the chart tooltips |
+| `instructions.json` | the checking cost of the published exports, see below |
+| `measure.py` | completes `instructions.json`; run by hand, not by a workflow |
 | `test_build.py`, `tests/hostile/` | tests, and the hostile records they build from |
 
 Options: `--chart-x record|date` overrides `chart.x` in `content.toml`; `--notice TEXT` puts a
 plain-text banner at the top of the page (used for sample builds); `--content FILE` selects
-another content file (`style.css` and `site.js` are read from beside it).
+another content file (`style.css` and `site.js` are read from beside it); `--instructions FILE`
+selects another file of counts.
 
 ## Leaderboards
 
@@ -101,6 +104,45 @@ mentions it as a whole word, but not in a link or a handle. `summaries` maps a r
 phrase as published and the phrase to show. The release keeps the original text. A correction that
 matches nothing does nothing.
 
+## The checking cost
+
+The column "Checking cost" of each table is the number of instructions executed when Lean's kernel
+checks the export of the record. It is for information: no board can be ranked by it, and no rule
+refers to it. The table shows it in trillions with three significant digits. The exact number is in
+the tooltip of the cell, in the tooltip of the board's chart and in `records.json`
+(`kernel_instructions`, absent if there is no count).
+
+What is counted: the user-space instructions of the whole command `lake comparator` with which the
+judge runs the Lean kernel (`run_lean` in `judge/run_kernels.py`), all its processes included. So
+reading the export and comparing the statement count too. Repeated runs on one machine agreed
+within about 0.05 %. Another processor or another version of Lean gives slightly different numbers,
+so all counts come from one machine and one version. The kernel con-ron is not measured.
+
+The counts are not in the records, which are published before anybody measures them. They are in
+`site/instructions.json`, by the SHA-256 of the export, so records of several boards that share an
+export share its count:
+
+    {"lean": "4.36.0", "machine": "...", "unit": "user-space instructions",
+     "exports": {"SHA-256 of an export": 3511182520650, ...}}
+
+No other key is allowed. A count is an integer from 1 to 2^53 - 1. `html.checking` in
+`content.toml`, shown under each table with the column, names the version and the machine. A record
+without a count shows `labels.not_measured`, a board without any count has no column, and a count
+for an export of no record is ignored.
+
+After new records, a maintainer runs this on the machine that the file names, and commits the file:
+
+    python3 site/measure.py --lean ~/.elan/toolchains/leanprover--lean4---v4.36.0 --jobs 4
+
+It reads `records.json` of the public page (or `--records URL|FILE`), downloads each export that has
+no count from its release into a temporary directory (`--scratch DIR` says where), checks its
+SHA-256, runs the kernel on it under the instruction counter of the processor (`perf_event_open`),
+and writes the file after each one. It refuses a run in which the kernel did not accept the proof or
+the counter did not run all the time, and a machine or a version of Lean other than those of the
+file. An export takes from five minutes to more than an hour. To change the machine or the version,
+delete the file and measure every export again. Linux only; it needs `zstd`, `bubblewrap` and
+`kernel.perf_event_paranoid` at most 2.
+
 ## The page
 
 From the top: the masthead (the challenge, how to take part, the theorem), one tile per board
@@ -164,7 +206,7 @@ used by the page: the records of one submission are grouped by `entry`.
 fragment, `..`, `%` escapes or unusual characters).
 
 `records.json` repeats the validated records (text already sanitized, a rejected
-`export.url` replaced by `null`) as
+`export.url` replaced by `null`, `kernel_instructions` added where it has been counted) as
 `{"schema": 2, "repository": ..., "boards": {"main": [...], "axioms": [...], ...}}`, one list per
 board shown. Every record there has `entry`, with the fallback applied.
 
@@ -180,18 +222,21 @@ an oversized file, and a kernel result other than `pass`. A malformed `[boards]`
 `content.toml` (unknown measure, repeated colour slot, a board missing from `order`, an
 unknown key) is fatal too.
 
-Two things are warnings, because they concern only how contestant text is displayed and the
-page must stay buildable whatever a contestant typed:
+Three things are warnings. The first two concern only how contestant text is displayed, and the
+page must stay buildable whatever a contestant typed. The third concerns no record:
 
 * a text field that had to be sanitized or shortened (control and format characters such as
   bidirectional overrides are removed, whitespace is collapsed, long runs of combining marks
   and over-long strings are cut);
-* an `export.url` that is not a link into this repository (the link is left out).
+* an `export.url` that is not a link into this repository (the link is left out);
+* an `instructions.json` that is missing or malformed (the page is built without the checking
+  cost).
 
-With `--strict` both are fatal as well. The intended use: the workflow that *writes* a record
-runs `build.py --check --strict` on it (or imports `clean_text` and `repo_link` from
-`build.py` to normalize the fields first), so nothing that warns is ever merged; the workflow
-that *publishes* the page runs without `--strict`.
+With `--strict` the first two are fatal as well. The third is not, so that a mistake in
+`instructions.json` cannot stop a new record; the tests check the file of the repository. The
+intended use: the workflow that *writes* a record runs `build.py --check --strict` on it (or
+imports `clean_text` and `repo_link` from `build.py` to normalize the fields first), so no record
+that warns is ever published; the workflow that *publishes* the page runs without `--strict`.
 
 ## How untrusted text is handled
 
@@ -230,10 +275,11 @@ hostile strings present as text.
 
 All wording is in `content.toml`. The values under `[html]` are HTML fragments, one per
 section, emitted in the order of `page.sections` (`masthead` first and `footer` last are
-outside `<main>`). The `html` table of each board holds that board's fragments. Everything
-else is plain text and is escaped. Fragments may use these placeholders, where `BOARD` is the
-id of a board that is shown (a placeholder of a board that has no records stops the build, so
-the page-wide fragments should not name a board's placeholders):
+outside `<main>`), and `checking`, which goes under the tables. The `html` table of each board
+holds that board's fragments. Everything else is plain text and is escaped. Fragments may use
+these placeholders, where `BOARD` is the id of a board that is shown (a placeholder of a board
+that has no records stops the build, so the page-wide fragments should not name a board's
+placeholders):
 
 | Placeholder | Value |
 | --- | --- |
@@ -249,6 +295,7 @@ the page-wide fragments should not name a board's placeholders):
 | `{{BOARD_reduction_pct}}`, `{{BOARD_record_count}}` | percent below the board's baseline; number of records |
 | `{{repo_url}}`, `{{rules_url}}`, `{{readme_url}}`, `{{records_json}}` | links |
 | `{{lean_version}}`, `{{lean_url}}`, `{{mathlib_rev}}`, `{{mathlib_url}}` | the frozen base, from `[base]` |
+| `{{checking_lean}}`, `{{checking_machine}}` | in `checking` only: from `instructions.json` |
 
 The ids `BOARD`, `BOARD-h`, `BOARD-N` (the row of entry N), `tab-BOARD` and `chart-...` are generated; a
 fragment must not use them. An unknown placeholder, an unclosed tag or a repeated id stops the

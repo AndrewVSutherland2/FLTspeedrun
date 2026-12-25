@@ -352,7 +352,9 @@ as text that is never run.
    tokens they are reported for information.
 6. **Kernels.** The export is checked by the Lean kernel, through
    [`lake comparator`](https://github.com/leanprover/comparator), and by the independent kernel
-   con-ron. Results of further kernels are reported where they could be run.
+   con-ron. Results of further kernels are reported where they could be run. The leaderboard page
+   also shows, for information, how many instructions the Lean kernel executes to check each
+   record. This is measured after publication and does not affect the ranking.
 7. **Record.** After the merge the judge builds and checks the proof once more. Until that is done
    the leaderboard page lists the submission as being verified. The record's
    [release](https://github.com/AndrewVSutherland2/FLTspeedrun/releases) then carries its

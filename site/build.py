@@ -12,8 +12,9 @@ self-contained index.html (plus records.json) to the output directory.
     python3 site/build.py --check --strict   # validate only, warnings are errors
 
 Standard library only; needs Python 3.11 or later (for tomllib). The output is
-a pure function of the records, site/content.toml, site/style.css and
-site/site.js: no clock, no environment, no network. See site/README.md.
+a pure function of the records, site/content.toml, site/style.css, site/site.js
+and site/instructions.json: no clock, no environment, no network. See
+site/README.md.
 """
 
 from __future__ import annotations
@@ -74,6 +75,8 @@ RE_PLACEHOLDER = re.compile(r"\{\{\s*([a-z0-9_]+)\s*\}\}")
 RE_PLAIN_NAME = re.compile(r"[A-Za-z0-9._-]{1,60}")
 RE_BOARD_ID = re.compile(r"[a-z][a-z0-9]{0,19}")    # reaches ids, URLs and file names
 RE_TAG = re.compile(r"[a-z][a-z0-9]{0,19}-\d{4}")   # the release of a record
+RE_VERSION = re.compile(r"\d{1,3}\.\d{1,3}\.\d{1,3}(?:-rc\d{1,2})?")
+RE_MACHINE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ()/+@.,_-]{0,79}")
 
 
 class BuildError(Exception):
@@ -81,7 +84,7 @@ class BuildError(Exception):
 
 
 class Diagnostics:
-    """Collects warnings; with strict=True every warning is fatal."""
+    """Collects warnings; with strict=True every warning is fatal, but not a remark."""
 
     def __init__(self, strict: bool = False):
         self.strict = strict
@@ -90,6 +93,10 @@ class Diagnostics:
     def warn(self, message: str) -> None:
         if self.strict:
             raise BuildError(message + " (a warning, fatal under --strict)")
+        self.warnings.append(message)
+
+    def remark(self, message: str) -> None:
+        """A warning that concerns no record, so that it must not stop the check of one."""
         self.warnings.append(message)
 
 
@@ -269,6 +276,7 @@ class Record:
     export: dict
     verification: dict
     pr: int | None
+    instructions: int | None = None     # not in the record: see read_instructions
 
     def measure(self, path: str) -> int | None:
         """One of the MEASURES of this record, or None if the record lacks it."""
@@ -294,16 +302,21 @@ class Record:
         }
         if self.label is not None:
             out["label"] = self.label
+        if self.instructions is not None:
+            out[CHECKING] = self.instructions
         return out
 
 
 # The numbers a leaderboard can be ranked by, or show for information, by their
 # path in the record. content.toml chooses among them ("ranked", "also"); this
-# table, like the rest of the record schema, lives here.
+# table, like the rest of the record schema, lives here. The checking cost is not
+# in the record: it is counted after publication, so no board can be ranked by it.
+CHECKING = "kernel_instructions"
 MEASURES = {
     "score": lambda r: r.score,                      # canonical bytes above the frozen base
     "total.score": lambda r: r.total["score"],       # canonical bytes from the axioms
     "source.tokens": lambda r: r.source.get("tokens"),   # tokens of the source
+    CHECKING: lambda r: r.instructions,              # what Lean's kernel executes to check it
 }
 
 
@@ -716,6 +729,57 @@ def load_pending(root: Path, site: dict, diag: Diagnostics) -> dict:
     return out
 
 
+INSTRUCTIONS_KEYS = ("lean", "machine", "unit", "exports")
+INSTRUCTIONS_UNIT = "user-space instructions"
+MAX_INSTRUCTIONS_BYTES = 128 * MAX_RECORDS
+
+
+@dataclasses.dataclass(frozen=True)
+class Instructions:
+    """What Lean's kernel executed to check each export that has been measured."""
+    lean: str           # the version of Lean whose kernel it was
+    machine: str        # the processor it ran on
+    exports: dict       # {SHA-256 of an export: number of instructions}
+
+
+def read_instructions(path: Path) -> Instructions:
+    """The counts of site/instructions.json, which a maintainer fills with site/measure.py."""
+    name = path.name
+    if not path.exists():
+        raise BuildError("%s: no such file" % name)
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_INSTRUCTIONS_BYTES:
+        raise BuildError("%s: not a regular file of at most %d bytes"
+                         % (name, MAX_INSTRUCTIONS_BYTES))
+    try:
+        data = json.loads(path.read_bytes().decode("utf-8"), object_pairs_hook=_no_duplicate_keys,
+                          parse_constant=_no_constants)
+    except (OSError, UnicodeDecodeError, ValueError, RecursionError) as err:
+        raise BuildError("%s: not valid JSON: %s" % (name, err)) from None
+    c = _Checker(name, Diagnostics())
+    top = c.obj(data, INSTRUCTIONS_KEYS, "file")
+    c.choice(top["unit"], (INSTRUCTIONS_UNIT,), "unit")
+    if not isinstance(top["exports"], dict):
+        c.fail("exports", "expected an object, got %s" % short(top["exports"]))
+    for sha, count in top["exports"].items():
+        c.pattern(sha, RE_SHA256, "exports", "the SHA-256 of an export")
+        c.integer(count, "exports.%s" % sha, 1)
+    return Instructions(lean=c.pattern(top["lean"], RE_VERSION, "lean", "a version of Lean"),
+                        machine=c.pattern(top["machine"], RE_MACHINE, "machine",
+                                          "the plain name of a processor"),
+                        exports=dict(top["exports"]))
+
+
+def load_instructions(path: Path, diag: Diagnostics) -> Instructions | None:
+    """read_instructions, or None with a warning: the counts are for information, so the page
+    is built without them if the file is missing or malformed. That is not fatal under --strict
+    either: a new record is checked that way before it is published, and must not wait for this."""
+    try:
+        return read_instructions(path)
+    except BuildError as err:
+        diag.remark("%s; the page is built without the checking cost" % err)
+        return None
+
+
 def corrected(r: Record | Pending, content: dict) -> Record | Pending:
     """The record with the corrections of content.toml: a submitter is shown under another name,
     also where a summary mentions that submitter, or a phrase of the summary is replaced. The
@@ -734,8 +798,11 @@ def corrected(r: Record | Pending, content: dict) -> Record | Pending:
     return dataclasses.replace(r, submitter=submitter, summary=summary)
 
 
-def load_records(root: Path, content: dict, diag: Diagnostics) -> list[Board]:
-    """The leaderboards that have a directory under root, in the order of boards.order."""
+def load_records(root: Path, content: dict, diag: Diagnostics,
+                 measured: Instructions | None = None) -> list[Board]:
+    """The leaderboards that have a directory under root, in the order of boards.order, each
+    record with the instruction count of its export if that has been measured."""
+    counts = measured.exports if measured else {}
     order = content["boards"]["order"]
     listed = ", ".join(b + "/" for b in order)
     if not root.is_dir():
@@ -765,6 +832,8 @@ def load_records(root: Path, content: dict, diag: Diagnostics) -> list[Board]:
         records = [r if r.entry is not None else dataclasses.replace(r, entry=derived[(b, r.n)])
                    for r in records]
         records = [corrected(r, content) for r in records]
+        records = [dataclasses.replace(r, instructions=counts.get(r.export["sha256"]))
+                   for r in records]
         # An entry is one submission, and a submission sets at most one record on a board. The
         # entry also names the record's row on the page (#main-17), so it must be unique there.
         holder: dict = {}
@@ -814,6 +883,15 @@ def fmt_change_pct(delta: int, base: int, places: int = 2) -> str:
         smallest = "1" if places == 0 else "0." + "0" * (places - 1) + "1"
         return sign + "<" + smallest + "%"
     return sign + text + "%"
+
+
+def fmt_trillions(n: int, trillion: str = "T") -> str:
+    """n in trillions with three significant digits: 0.951 T, 3.51 T, 13.7 T, 144 T."""
+    for places in (3, 2, 1):
+        q = (2 * n * 10 ** places + 10 ** 12) // (2 * 10 ** 12)
+        if q < 1000:
+            return "%d.%0*d %s" % (q // 10 ** places, places, q % 10 ** places, trillion)
+    return "%s %s" % (fmt_int((2 * n + 10 ** 12) // (2 * 10 ** 12)), trillion)
 
 
 def fmt_duration(seconds) -> str:
@@ -1439,6 +1517,21 @@ def render_checks(r: Record, content: dict) -> Markup:
         fmt_duration(r.verification["build_seconds"])))
 
 
+def render_also(board: Board, r: Record, a: dict, content: dict) -> Markup:
+    """One informational measure of a record. The checking cost is short, with the exact number
+    in its title, and says so if it is still to be measured."""
+    L = content["labels"]
+    v = r.measure(a["measure"])
+    if v is None and a["measure"] == CHECKING:
+        return el("span", {"class": "unmeasured"}, L["not_measured"])
+    if v is None:
+        return el("span", {"class": "muted"}, L["missing"])
+    exact = fmt_int(v, board.conf["format"]["group"])
+    if a["measure"] != CHECKING:
+        return esc(exact)
+    return el("span", {"title": "%s %s" % (exact, a["tip"])}, fmt_trillions(v, L["trillion"]))
+
+
 def render_table(board: Board, content: dict) -> Markup:
     """The table of one leaderboard, newest record first.
 
@@ -1534,10 +1627,8 @@ def render_table(board: Board, content: dict) -> Markup:
         a = 0
         for key, header, is_num in columns:
             if key == "also":
-                v = r.measure(also[a]["measure"])
+                body = render_also(board, r, also[a], content)
                 a += 1
-                body = fmt_int(v, C["format"]["group"]) if v is not None else el(
-                    "span", {"class": "muted"}, L["missing"])
             else:
                 body = content_of[key]
             cells.append(cell(key, header, is_num, body, tag="th" if key == "entry" else "td"))
@@ -1661,7 +1752,18 @@ def latest_board(boards: list[Board]) -> Board:
     return max(boards, key=lambda b: (b.last.date, b.last.pr or 0))
 
 
-def render_boards(boards: list[Board], content: dict, chart_mode: str, values: dict) -> Markup:
+def checking_note(board: Board, content: dict, values: dict,
+                  measured: Instructions | None) -> Markup:
+    """What the checking cost is, under the table of a board that shows it."""
+    if measured is None or not any(a["measure"] == CHECKING for a in board.also()):
+        return Markup("")
+    return fill(content["html"]["checking"],
+                {**values, "checking_lean": measured.lean, "checking_machine": measured.machine},
+                "html.checking")
+
+
+def render_boards(boards: list[Board], content: dict, chart_mode: str, values: dict,
+                  measured: Instructions | None = None) -> Markup:
     """The toggle and one panel per leaderboard.
 
     Without JavaScript the toggle stays hidden and every panel is shown, one after
@@ -1681,7 +1783,8 @@ def render_boards(boards: list[Board], content: dict, chart_mode: str, values: d
             el("figure", {"class": "figure"}, render_board_chart(b, chart_mode, content),
                el("figcaption", None, caption)),
             render_table(b, content),
-            fill(C["html"]["notes"], values, "boards.%s.html.notes" % b.id)))
+            fill(C["html"]["notes"], values, "boards.%s.html.notes" % b.id),
+            checking_note(b, content, values, measured)))
     if len(boards) < 2:
         return el("div", {"class": "boards"}, *panels)
     tabs = []
@@ -1720,8 +1823,8 @@ CONTENT_SHAPE = {
         "overview_help", "toggle_label", "fact_reduction", "fact_record", "fact_by",
         "tile_reduction", "tile_record", "entry_pending", "pending_verifying", "pending_failed",
         "pending_merged", "pending_verifying_note", "pending_failed_note", "pending_merged_note",
-        "pending_no_score", "months_short", "months_long"),
-    "html": (),
+        "pending_no_score", "not_measured", "trillion", "months_short", "months_long"),
+    "html": ("checking",),
 }
 BOARD_TEXT_KEYS = ("name", "description", "unit", "unit_short", "chart_title",
                    "chart_y_title", "col_score")
@@ -1763,8 +1866,9 @@ def check_boards(boards: dict, name: str) -> None:
         for key in BOARD_TEXT_KEYS:
             if not isinstance(t[key], str) or not t[key]:
                 raise BuildError("%s.%s must be a non-empty string" % (where, key))
-        if t["ranked"] not in MEASURES:
-            raise BuildError("%s.ranked must be one of %s" % (where, ", ".join(MEASURES)))
+        rankable = [m for m in MEASURES if m != CHECKING]
+        if t["ranked"] not in rankable:
+            raise BuildError("%s.ranked must be one of %s" % (where, ", ".join(rankable)))
         if type(t["slot"]) is not int or not 1 <= t["slot"] <= MAX_BOARDS or t["slot"] in slots:
             raise BuildError("%s.slot must be a colour slot from 1 to %d that no other board "
                              "uses" % (where, MAX_BOARDS))
@@ -1859,6 +1963,8 @@ def load_content(path: Path) -> dict:
                 raise BuildError("%s: labels.%s must list twelve names" % (name, key))
         elif not isinstance(value, str) or not value:
             raise BuildError("%s: labels.%s must be a non-empty string" % (name, key))
+    if not isinstance(content["html"]["checking"], str):
+        raise BuildError("%s: html.checking must be a string (an HTML fragment)" % name)
     sections = content["page"]["sections"]
     if not isinstance(sections, list) or not sections:
         raise BuildError("%s: page.sections must be a non-empty list" % name)
@@ -1961,7 +2067,7 @@ def board_values(board: Board, content: dict) -> dict:
 
 
 def build_page(boards: list[Board], content: dict, chart_mode: str, notice: str | None,
-               css: str, js: str) -> str:
+               css: str, js: str, measured: Instructions | None = None) -> str:
     site, base, L = content["site"], content["base"], content["labels"]
     repo = site["repo_url"]
     for name, text in (("style.css", css), ("site.js", js)):
@@ -1987,7 +2093,7 @@ def build_page(boards: list[Board], content: dict, chart_mode: str, notice: str 
     values["tiles"] = render_tiles(boards, content)
     values["overview"] = render_overview(boards, content)
     values["recent"] = render_recent(boards, content)
-    values["boards"] = render_boards(boards, content, chart_mode, dict(values))
+    values["boards"] = render_boards(boards, content, chart_mode, dict(values), measured)
 
     names = content["page"]["sections"]
     inner = [name for name in names if name not in ("masthead", "footer")]
@@ -2094,11 +2200,12 @@ def check_page(page: str) -> None:
 
 def build(records_dir: Path, out_dir: Path | None, content_path: Path,
           chart_mode: str | None = None, notice: str | None = None,
-          strict: bool = False) -> Diagnostics:
+          strict: bool = False, instructions: Path = SITE_DIR / "instructions.json") -> Diagnostics:
     """Validate the records and render the site; write it unless out_dir is None."""
     diag = Diagnostics(strict)
     content = load_content(content_path)
-    boards = load_records(records_dir, content, diag)
+    measured = load_instructions(instructions, diag)
+    boards = load_records(records_dir, content, diag, measured)
     try:
         css = (content_path.parent / "style.css").read_text(encoding="utf-8")
         js = (content_path.parent / "site.js").read_text(encoding="utf-8")
@@ -2107,7 +2214,8 @@ def build(records_dir: Path, out_dir: Path | None, content_path: Path,
     # a notice given on the command line wins; otherwise the optional [site] notice of content.toml
     if notice is None:
         notice = content["site"].get("notice") or None
-    page = build_page(boards, content, chart_mode or content["chart"]["x"], notice, css, js)
+    page = build_page(boards, content, chart_mode or content["chart"]["x"], notice, css, js,
+                      measured)
     payload = {"schema": SCHEMA_VERSION, "repository": content["site"]["repo_url"],
                "boards": {b.id: [r.as_json() for r in b.records] for b in boards}}
     records_json = json.dumps(payload, ensure_ascii=True, sort_keys=True, indent=1) + "\n"
@@ -2127,6 +2235,8 @@ def main(argv=None) -> int:
                         help="output directory (default: _site/)")
     parser.add_argument("--content", type=Path, default=SITE_DIR / "content.toml",
                         help="content file; style.css and site.js are read from beside it")
+    parser.add_argument("--instructions", type=Path, default=SITE_DIR / "instructions.json",
+                        help="instruction counts of the exports (default: site/instructions.json)")
     parser.add_argument("--chart-x", choices=CHART_MODES, default=None,
                         help="override chart.x from the content file")
     parser.add_argument("--notice", default=None,
@@ -2138,7 +2248,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         diag = build(args.records, None if args.check else args.out, args.content,
-                     args.chart_x, args.notice, args.strict)
+                     args.chart_x, args.notice, args.strict, args.instructions)
     except BuildError as err:
         print("error: %s" % err, file=sys.stderr)
         return 1

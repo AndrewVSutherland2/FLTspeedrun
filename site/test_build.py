@@ -9,8 +9,10 @@ record contains may reach the page as markup, as a link, or as script.
 """
 
 import base64
+import contextlib
 import datetime as dt
 import hashlib
+import io
 import json
 import os
 import shutil
@@ -24,6 +26,7 @@ from pathlib import Path
 SITE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SITE))
 import build  # noqa: E402
+import measure  # noqa: E402
 
 HOSTILE = SITE / "tests" / "hostile"
 CONTENT = SITE / "content.toml"
@@ -41,7 +44,7 @@ ALLOWED_ATTRS = set("""
     aria-controls aria-hidden aria-label aria-labelledby aria-live aria-selected charset class
     colspan content cx cy d data-board data-chart data-help data-i data-label data-s
     data-snaps data-tabs datetime focusable height hidden href http-equiv id lang name r rel
-    role rx scope stroke-width tabindex text-anchor type viewbox visibility width x x1 x2 y
+    role rx scope stroke-width tabindex text-anchor title type viewbox visibility width x x1 x2 y
     y1 y2
 """.split())
 
@@ -1266,6 +1269,8 @@ class ContentFile(unittest.TestCase):
 
     def test_board_definitions(self):
         self.assertRejects('ranked = "source.tokens"', 'ranked = "source.bytes"', "ranked must be")
+        self.assertRejects('ranked = "source.tokens"', 'ranked = "kernel_instructions"',
+                           "ranked must be one of score, total.score, source.tokens")
         self.assertRejects("slot = 3", "slot = 1", "slot must be")
         self.assertRejects("slot = 3", "slot = 9", "slot must be")
         self.assertRejects("slot = 3", 'slot = "3"', "slot must be")
@@ -1790,6 +1795,210 @@ class PendingEntries(Case):
         order = [page.index('id="main-%d"' % n) for n in (6, 5, 2)]
         self.assertEqual(order, sorted(order))
         self.assertEqual(len(texts_in(page, "tile-pending")), 2)
+
+
+class CheckingCost(Case):
+    """site/instructions.json: the column "Checking cost", for information."""
+
+    COUNTS = {("main", 0): 1809156712345, ("main", 2): 13749890201476, ("tokens", 1): 950999999}
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.boards = dict(zip(BOARDS, three_boards()))
+        # one submission, one export, records on two boards
+        self.boards["axioms"][1]["export"] = dict(self.boards["main"][2]["export"])
+        write_records(self.tmp / "records", *self.boards.values())
+        self.good = {"lean": "4.36.0", "machine": "Some CPU 9", "unit": "user-space instructions",
+                     "exports": {self.boards[b][n]["export"]["sha256"]: count
+                                 for (b, n), count in self.COUNTS.items()}}
+        self.good["exports"]["f" * 64] = 5                       # an export of no record here
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def build(self, data=None, text=None, **kwargs):
+        path = self.tmp / "instructions.json"
+        path.write_text(json.dumps(data) if text is None else text, encoding="utf-8")
+        return build_to(self.tmp / "records", self.tmp / "out", instructions=path, **kwargs)
+
+    def cells(self, page, board):
+        """The checking cost column of a board, newest record first: (text, title)."""
+        table = page[page.index('aria-labelledby="%s-h"><thead' % board):]
+        table = table[:table.index("</table>")]
+        out = []
+        for part in table.split('data-label="Checking cost" role="cell">')[1:]:
+            cell = part[:part.index("</td>")]
+            title = [a.get("title") for _, a in attrs_of(cell)]
+            out.append((cell.split(">")[1].split("<")[0], title[0]))
+        return out
+
+    def test_the_column_and_the_exact_numbers(self):
+        page, diag = self.build(self.good, strict=True)
+        self.assertEqual(diag.warnings, [])
+        exact = ("13.7 T", "13,749,890,201,476 instructions to check")
+        self.assertEqual(self.cells(page, "main"),
+                         [exact, ("not yet measured", None),
+                          ("1.81 T", "1,809,156,712,345 instructions to check")])
+        # the same export on another board has the same count
+        self.assertEqual(self.cells(page, "axioms"), [exact, ("not yet measured", None)])
+        self.assertEqual(self.cells(page, "tokens"),
+                         [("0.001 T", "950,999,999 instructions to check"),
+                          ("not yet measured", None)])
+        # explained once under each table, with the machine; the ranking is as before
+        self.assertEqual(page.count("<strong>Checking cost</strong>"), 3)
+        self.present("Lean&#160;4.36.0 on one machine (Some CPU 9)", page)
+        self.present('<span class="rankno">1</span>', page)
+        # exact in the chart's tooltip and in records.json, and left out where not measured
+        audit = Audit()
+        audit.feed(page)
+        charts = json.loads(audit.raw["script"][0])["charts"]["board-main"]
+        shown = [[row["t"] for row in entry if "to check" in row.get("t", "")] for entry in charts]
+        self.assertEqual(shown, [["1,809,156,712,345 instructions to check"], [],
+                                 ["13,749,890,201,476 instructions to check"]])
+        data = json.loads((self.tmp / "out" / "records.json").read_text())["boards"]
+        self.assertEqual([r.get("kernel_instructions") for r in data["main"]],
+                         [1809156712345, None, 13749890201476])
+        self.assertNotIn("kernel_instructions", data["main"][1])
+        self.assertEqual(set(audit.tags) - ALLOWED_TAGS, set())
+        self.assertEqual({name for _, name, _ in audit.attrs} - ALLOWED_ATTRS, set())
+
+    def test_a_board_without_a_count_has_no_column(self):
+        del self.good["exports"][self.boards["tokens"][1]["export"]["sha256"]]
+        page, _ = self.build(self.good, strict=True)
+        self.assertEqual(self.cells(page, "tokens"), [])
+        self.assertEqual(page.count("<strong>Checking cost</strong>"), 2)
+        self.good["exports"] = {}
+        page, _ = self.build(self.good, strict=True)
+        self.absent("Checking cost", page)
+
+    def test_a_submission_that_is_being_verified_has_no_cost(self):
+        (self.tmp / "records" / "pending.json").write_text(
+            json.dumps({"pending": [pending("main")]}))
+        page, _ = self.build(self.good, strict=True)
+        self.assertEqual([text for text, _ in self.cells(page, "main")],
+                         [build.load_content(CONTENT)["labels"]["missing"], "13.7 T",
+                          "not yet measured", "1.81 T"])
+
+    def test_a_bad_file_leaves_the_column_out(self):
+        self.good["exports"], exports = {}, self.good["exports"]
+        without, _ = self.build(self.good, strict=True)
+        self.good["exports"] = exports
+        text = json.dumps(self.good)
+        sha = self.boards["main"][0]["export"]["sha256"]
+        evil = "<script>alert(1)</script>"
+        cases = [(dict(self.good, exports={**exports, sha: value}), "exports.%s" % sha)
+                 for value in (0, -1, 2 ** 53, 1.5, 1e12, True, None, "1809156712345", evil, [1],
+                               {"instr": 1})]
+        cases += [(dict(self.good, exports={**exports, key: 1}), "the SHA-256 of an export")
+                  for key in (evil, "", sha.upper(), sha[:-1], sha + "\n", "../" + sha)]
+        cases += [(dict(self.good, **{key: value}), key) for key, value in (
+            ("machine", evil), ("machine", ""), ("machine", "x" * 81), ("machine", "CPU\n"),
+            ("machine", 9), ("machine", "{{boards}}"), ("lean", evil), ("lean", "v4.36.0"),
+            ("lean", 4.36), ("unit", "cycles"), ("unit", ["user-space instructions"]),
+            ("exports", []), ("exports", None))]
+        cases += [(dict(self.good, date="2026-12-25"), "unknown key"),
+                  ({k: v for k, v in self.good.items() if k != "lean"}, "missing key"),
+                  ([self.good], "expected an object")]
+        cases = [(json.dumps(data), fragment) for data, fragment in cases]
+        cases += [(text[:-1], "not valid JSON"), ("", "not valid JSON"),
+                  (text.replace("1809156712345", "NaN"), "not valid JSON"),
+                  (text.replace('"lean"', '"lean": "4.36.0", "lean"'), "duplicate key"),
+                  ("[" * 100000, "not valid JSON"),
+                  (text + " " * build.MAX_INSTRUCTIONS_BYTES, "not a regular file of at most")]
+        for bad, fragment in cases:
+            with self.subTest(fragment=fragment, bad=bad[-120:]):
+                page, diag = self.build(text=bad)
+                self.assertEqual(len(diag.warnings), 1)
+                self.assertIn("instructions.json: ", diag.warnings[0])
+                self.assertIn(fragment, diag.warnings[0])
+                self.assertTrue(diag.warnings[0].isascii() and len(diag.warnings[0]) < 400)
+                self.assertTrue(page == without, "the page is not the one without counts")
+                # not fatal under --strict, or the file could stop the publication of a record
+                page, diag = self.build(text=bad, strict=True)
+                self.assertEqual((page == without, len(diag.warnings)), (True, 1))
+
+    def test_command_line(self):
+        def run(*args):
+            return subprocess.run(
+                [sys.executable, "-I", str(SITE / "build.py"), "--records",
+                 str(self.tmp / "records"), "--out", str(self.tmp / "out"), *args],
+                capture_output=True, text=True)
+        self.assertEqual((run().returncode, run().stderr), (0, ""))      # with the file beside it
+        missing = ("--instructions", str(self.tmp / "none.json"))
+        done = run(*missing)
+        self.assertEqual(done.returncode, 0)
+        self.assertIn("warning: none.json: no such file; the page is built without", done.stderr)
+        self.assertEqual(run("--strict", *missing).returncode, 0)
+
+    def test_short_numbers(self):
+        for n, text in ((1, "0.000 T"), (499999999, "0.000 T"), (500000000, "0.001 T"),
+                        (950999999999, "0.951 T"), (999499999999, "0.999 T"),
+                        (999500000000, "1.00 T"), (3511182520650, "3.51 T"),
+                        (9994999999999, "9.99 T"), (9995000000000, "10.0 T"),
+                        (13749890201476, "13.7 T"), (99950000000000, "100 T"),
+                        (1234567890123456, "1,235 T")):
+            self.assertEqual(build.fmt_trillions(n), text)
+
+    def test_the_file_of_the_repository(self):
+        path = SITE / "instructions.json"
+        data = build.read_instructions(path)
+        self.assertGreater(len(data.exports), 0)
+        self.assertEqual(list(data.exports), sorted(data.exports))
+        copy = self.tmp / "copy.json"
+        measure.write_file(copy, data)                           # as measure.py writes it
+        self.assertEqual(copy.read_text(encoding="utf-8"), path.read_text(encoding="utf-8"))
+
+
+class Measure(Case):
+    """site/measure.py, without Lean and without downloading anything."""
+
+    def test_only_exports_in_a_release_are_measured(self):
+        good = REPO + "/releases/download/main-0001/export.ndjson.zst"
+        self.assertTrue(good.startswith(measure.RELEASES))
+        bad = ["https://evil.example/export.ndjson.zst", "file:///etc/passwd", None,
+               "http" + good[5:], good + "?x=1", good + "\n",
+               good.replace("github.com", "github.com.evil"),
+               REPO + "/releases/download/../../../x/y", REPO + "/releases/download/main-0001/../x",
+               REPO + "/archive/main.zip", good.replace("FLTspeedrun", "other")]
+        records = [{"export": {"sha256": "%064x" % i, "url": url}}
+                   for i, url in enumerate([good] + bad)]
+        records.append({"export": {"sha256": "%064x" % 0, "url": good}})     # a second record of it
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            found = measure.exports_of({"boards": {"main": records[:2], "axioms": records[2:]}})
+        self.assertEqual(found, {"%064x" % 0: good})
+        self.assertEqual(len(err.getvalue().splitlines()), len(bad))
+        with self.assertRaises(build.BuildError):
+            measure.exports_of({"boards": {"main": [{"export": {"sha256": "x", "url": good}}]}})
+
+    def test_a_count_needs_an_accepted_proof_and_a_counter_that_ran_all_the_time(self):
+        log = "Running Lean default kernel on solution.\n%s\n" % measure.OK_LINE
+        self.assertEqual(measure.checked_count(0, log, 7, 100, 100), 7)
+        for status, text, count, enabled, running in (
+                (1, log, 7, 100, 100), (0, "rejected\n", 7, 100, 100), (0, "", 7, 100, 100),
+                (0, log + "but\n", 7, 100, 100), (0, log, 7, 100, 99), (0, log, 0, 0, 0)):
+            with self.assertRaises(RuntimeError):
+                measure.checked_count(status, text, count, enabled, running)
+
+    def test_the_counter_with_a_stand_in_for_lake(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lake = Path(tmp) / "lean" / "bin" / "lake"
+            lake.parent.mkdir(parents=True)
+            counts = []
+            for loops in (1000, 200000):
+                # the work is done by a child, as with lake comparator
+                lake.write_text("#!/bin/sh\nsh -c 'i=0; while [ $i -lt %d ]; do i=$((i+1)); done'\n"
+                                "echo '%s'\n" % (loops, measure.OK_LINE))
+                lake.chmod(0o755)
+                work = Path(tmp) / str(loops)
+                work.mkdir()
+                try:
+                    counts.append(measure.measure(work / "export", Path(tmp) / "lean", work))
+                except RuntimeError as err:                      # a virtual machine may have none
+                    if "perf_event_open" in str(err) or "the counter ran for" in str(err):
+                        self.skipTest(str(err))
+                    raise
+        self.assertGreater(counts[1], 10 * counts[0])
 
 
 if __name__ == "__main__":

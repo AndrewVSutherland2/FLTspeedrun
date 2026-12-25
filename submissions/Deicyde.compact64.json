@@ -1,5 +1,5 @@
 {
   "submitter": "Deicyde",
   "models": ["GPT-6 (Codex)"],
-  "summary": "Build on #64 by discarding trial terms for rejected patterns, sharing repeated partial applications in pairs and searching again after eta contraction."
+  "summary": "Broaden the last search in #64 to patterns used at least three times, keeping changes that save nine or more bytes and discarding temporary nodes for rejected candidates."
 }

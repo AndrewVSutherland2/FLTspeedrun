@@ -2721,12 +2721,12 @@ def fixedRoots (p : Program) (roots : Array Nat) : Array Nat := Id.run do
 
 inductive Pass
   | merge | binders | calls | abbreviations | functions | projections | names | align | lemmas
-  | prefixes | finish
+  | prefixes
 
 /-- State the proof `src` and everything that it needs again under the name `dest`, with the
 shorter terms that the passes find. The passes of one group do not look at each other's
 results, and after each group equal terms become one node again. With the records of an earlier
-search in `known`, only the prefix searches run from scratch. Returns the records. -/
+search in `known`, only the final prefix search runs from scratch. Returns the records. -/
 def learnProof (src dest : Name) (passes : List (List Pass)) (known : Option (Array String)) :
     MetaM (Array String) := do
   let (p, g) ← readProgram src
@@ -2764,11 +2764,10 @@ def learnProof (src dest : Name) (passes : List (List Pass)) (known : Option (Ar
             s := s'
             found := found.push (writeKeys won)
         g := s.g
-      | .finish => g := finishBinders g skip
       | .prefixes =>
-        -- These final searches are independent of the recorded decisions.
+        -- This last search is independent of the recorded decisions.
         let keep := nodesOf g (fixedRoots p roots)
-        let (s, _) ← round (← IO.mkRef {}) roots 2 9 none { g, frozen := skip } (some keep)
+        let (s, _) ← round (← IO.mkRef {}) roots 3 9 none { g, frozen := skip } (some keep)
         g := s.g
       | .functions => g := reuse g roots (fixedRoots p roots) skip
       | .projections => g := project g p.store env (fixedRoots p roots)
@@ -2793,9 +2792,7 @@ def learnProof (src dest : Name) (passes : List (List Pass)) (known : Option (Ar
 /-- The passes in their order. After each group, equal terms become one node again. -/
 def passList : List (List Pass) := [[.merge, .binders], [.calls], [.abbreviations],
   [.calls, .functions, .projections], [.names], [.abbreviations], [.calls], [.names], [.align],
-  [.calls, .functions, .projections], [.align], [.lemmas],
-  -- Eta contraction brings more applications into the same shape for the second search.
-  [.prefixes], [.finish], [.prefixes]]
+  [.calls, .functions, .projections], [.align], [.lemmas], [.prefixes]]
 
 open Lean.Elab.Command in
 /-- State a finished proof again with shorter terms. With `searching` at the end, the command looks

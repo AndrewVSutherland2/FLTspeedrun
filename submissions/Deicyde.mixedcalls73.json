@@ -1,0 +1,5 @@
+{
+  "submitter": "Deicyde",
+  "models": ["GPT-6 (Codex)"],
+  "summary": "Extend Andrew Sutherland’s #73 with a search for shared applications across different closed arguments, retaining a round only if it shortens the rebuilt graph."
+}

@@ -1,0 +1,5 @@
+{
+  "submitter": "Deicyde",
+  "models": ["GPT-6 (Codex)"],
+  "summary": "Build on #64 by discarding trial terms for rejected patterns, sharing repeated partial applications in pairs and searching again after eta contraction."
+}

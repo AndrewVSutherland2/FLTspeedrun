@@ -913,6 +913,21 @@ def pairs (g : Graph) (roots : Array Nat) (least : Nat) (known : Option (Std.Has
         | none => some #[p.place[j]!]
   return groups.toArray
 
+/-- Remove the nodes just loaded for a rejected pattern. None has acquired a reference.
+Keep the table of leaves, which is shared with all later patterns. -/
+def Graph.rewind (g : Graph) (start : Nat) : Graph := Id.run do
+  if start == g.key.size then return g
+  let mut tab := g.tab
+  let mut ids := g.ids
+  let g := { g with tab := {}, ids := {} }
+  for i in [start:g.key.size] do
+    tab := tab.erase g.key[i]!
+    ids := ids.erase (addr g.expr[i]!)
+  return { g with
+    tab, ids, key := g.key.shrink start, range := g.range.shrink start
+    expr := g.expr.shrink start, size := g.size.shrink start, delicate := g.delicate.shrink start
+    rc := g.rc.shrink start, rep := g.rep.shrink start }
+
 /-- One round of the search. An abbreviation must save at least `profit` bytes. If the keys of the
 good ones are known, no others are tried. Returns the keys of those that were used. -/
 def round (types : Types) (roots : Array Nat) (least profit : Nat)
@@ -945,12 +960,16 @@ def round (types : Types) (roots : Array Nat) (least profit : Nat)
         lowered := lowered.push as.reverse
     let r ← findPattern? g types i link occ lowered
     let some p := r | failed := failed.insert code (places.size, 0); continue
+    let mark := g.key.size
     let (ids, g') := g.load #[p.fn]
     g := g'
     let fn := ids[0]!
     let k := p.args.size
     let body := g.bodyOf k fn
-    if g.delicate[fn]! then failed := failed.insert code (places.size, 0); continue
+    if g.delicate[fn]! then
+      if fixed.isSome then g := g.rewind mark
+      failed := failed.insert code (places.size, 0)
+      continue
     -- Keep the places where the pattern gives the very same term. Where a term has fewer arguments
     -- than the first one there is no entry, and node 0 does not fit.
     let mut occ' := #[]
@@ -964,7 +983,9 @@ def round (types : Types) (roots : Array Nat) (least profit : Nat)
         for l in [0:k] do args := args.modify l (·.push as[l]!)
     let v := g.gain fn occ' args
     if v ≥ profit then good := good.push (v, code, fn, k, occ', args)
-    else failed := failed.insert code (places.size, v)
+    else
+      if fixed.isSome then g := g.rewind mark
+      failed := failed.insert code (places.size, v)
   let mut won := #[]
   for (_, code, fn, k, occ, args) in good.qsort fun a b =>
       a.1 > b.1 || a.1 == b.1 && a.2.1 < b.2.1 do
@@ -2700,12 +2721,12 @@ def fixedRoots (p : Program) (roots : Array Nat) : Array Nat := Id.run do
 
 inductive Pass
   | merge | binders | calls | abbreviations | functions | projections | names | align | lemmas
-  | prefixes
+  | prefixes | finish
 
 /-- State the proof `src` and everything that it needs again under the name `dest`, with the
 shorter terms that the passes find. The passes of one group do not look at each other's
 results, and after each group equal terms become one node again. With the records of an earlier
-search in `known`, only the final prefix search runs from scratch. Returns the records. -/
+search in `known`, only the prefix searches run from scratch. Returns the records. -/
 def learnProof (src dest : Name) (passes : List (List Pass)) (known : Option (Array String)) :
     MetaM (Array String) := do
   let (p, g) ← readProgram src
@@ -2743,10 +2764,11 @@ def learnProof (src dest : Name) (passes : List (List Pass)) (known : Option (Ar
             s := s'
             found := found.push (writeKeys won)
         g := s.g
+      | .finish => g := finishBinders g skip
       | .prefixes =>
-        -- This last search is independent of the recorded decisions.
+        -- These final searches are independent of the recorded decisions.
         let keep := nodesOf g (fixedRoots p roots)
-        let (s, _) ← round (← IO.mkRef {}) roots 6 18 none { g, frozen := skip } (some keep)
+        let (s, _) ← round (← IO.mkRef {}) roots 2 9 none { g, frozen := skip } (some keep)
         g := s.g
       | .functions => g := reuse g roots (fixedRoots p roots) skip
       | .projections => g := project g p.store env (fixedRoots p roots)
@@ -2771,7 +2793,9 @@ def learnProof (src dest : Name) (passes : List (List Pass)) (known : Option (Ar
 /-- The passes in their order. After each group, equal terms become one node again. -/
 def passList : List (List Pass) := [[.merge, .binders], [.calls], [.abbreviations],
   [.calls, .functions, .projections], [.names], [.abbreviations], [.calls], [.names], [.align],
-  [.calls, .functions, .projections], [.align], [.lemmas], [.prefixes]]
+  [.calls, .functions, .projections], [.align], [.lemmas],
+  -- Eta contraction brings more applications into the same shape for the second search.
+  [.prefixes], [.finish], [.prefixes]]
 
 open Lean.Elab.Command in
 /-- State a finished proof again with shorter terms. With `searching` at the end, the command looks

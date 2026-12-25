@@ -350,6 +350,7 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
 .board .entryno { font-weight: 700; font-size: 1rem; }
 .board .reclabel { font-weight: 650; color: var(--text); margin-right: 0.2rem; }
 .board .c-also { color: var(--text-2); }
+.board .unmeasured { font-size: 0.8125rem; color: var(--text-2); }
 .board .c-date { white-space: nowrap; }
 .board .c-score strong { font-weight: 700; }
 .board .c-change { white-space: nowrap; }
@@ -389,8 +390,9 @@ caption { text-align: left; font-size: 0.875rem; color: var(--text-2); padding-b
   .board tbody.rec:target .c-rank, .board tbody.rec:target .c-entry,
   .board .pending .c-rank, .board .pending .c-entry { background: var(--plane); }
   .board .note-inner { position: sticky; left: 0.25rem; max-width: min(calc(100vw - 3rem), 73rem); }
-  /* A name takes the width of its longest word. */
+  /* A name takes the width of its longest word, and the heading of a number that of its longest. */
   .board .w { white-space: nowrap; }
+  .board thead th.num { white-space: normal; }
 }
 
 /* ---- narrower screens: each record becomes a card ---- */

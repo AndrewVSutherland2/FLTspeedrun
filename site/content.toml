@@ -77,6 +77,8 @@ recent = 4
 #   also                the same proof on other measures, shown for information:
 #                       one column each (col) and a line in the chart tooltip
 #                       (tip). A column is shown once some record has the number.
+#                       "kernel_instructions" is not in the records: it comes from
+#                       site/instructions.json, and html.checking explains it.
 #   html                fragments: intro (above the board's chart), notes (below
 #                       its table), method (added to "How the scores work")
 [boards]
@@ -96,6 +98,7 @@ col_score = "Canonical bytes"
 also = [
   { measure = "total.score", col = "From the axioms", tip = "bytes from the axioms" },
   { measure = "source.tokens", col = "Source tokens", tip = "source tokens" },
+  { measure = "kernel_instructions", col = "Checking cost", tip = "instructions to check" },
 ]
 
 [boards.main.html]
@@ -105,7 +108,7 @@ intro = '''
   <a href="{{repo_url}}/blob/main/proof/FLT.lean"><code>proof/</code></a>.</p>
 '''
 notes = '''
-<p class="prose small">The columns after the percentage of the baseline measure the same proof
+<p class="prose small">The two columns after the percentage of the baseline measure the same proof
   in the other ways, for information. <strong>Lines</strong> counts every line of the Lean files
   that make up the proof, <strong>code lines</strong> leaves out blank lines and lines that
   contain only comments, and <strong>modules</strong> is the number of those files. The ranking
@@ -127,6 +130,7 @@ col_score = "Canonical bytes"
 also = [
   { measure = "score", col = "Above Mathlib", tip = "bytes above Mathlib" },
   { measure = "source.tokens", col = "Source tokens", tip = "source tokens" },
+  { measure = "kernel_instructions", col = "Checking cost", tip = "instructions to check" },
 ]
 
 [boards.axioms.html]
@@ -138,7 +142,7 @@ intro = '''
   proof is in <a href="{{repo_url}}/blob/main/proof-axioms/FLT.lean"><code>proof-axioms/</code></a>.</p>
 '''
 notes = '''
-<p class="prose small">The columns after the percentage of the baseline measure the same proof
+<p class="prose small">The two columns after the percentage of the baseline measure the same proof
   in the other ways, and lines, code lines and modules count its Lean files. All of them are
   shown for information: the ranking is by canonical bytes from the axioms alone.</p>
 '''
@@ -158,6 +162,7 @@ col_score = "Tokens"
 also = [
   { measure = "score", col = "Above Mathlib", tip = "bytes above Mathlib" },
   { measure = "total.score", col = "From the axioms", tip = "bytes from the axioms" },
+  { measure = "kernel_instructions", col = "Checking cost", tip = "instructions to check" },
 ]
 
 [boards.tokens.html]
@@ -173,9 +178,9 @@ intro = '''
 '''
 notes = '''
 <p class="prose small">Entries 0 to 8 are the first nine records of Bytes above Mathlib, set
-  before this leaderboard existed. The columns after the percentage of the baseline give the size of
-  the same proof in canonical bytes, and lines, code lines and modules count its Lean files. All
-  of them are shown for information: the ranking is by source tokens alone.</p>
+  before this leaderboard existed. The two columns after the percentage of the baseline give the
+  size of the same proof in canonical bytes, and lines, code lines and modules count its Lean
+  files. All of them are shown for information: the ranking is by source tokens alone.</p>
 '''
 method = '''
 <h3>Source tokens</h3>
@@ -244,6 +249,11 @@ pending_verifying_note = "Merged. The judge is building and checking the merged 
 pending_failed_note = "Merged, but the check of the merged proof did not end with a record. A maintainer is looking at it."
 pending_merged_note = "Merged. This entry becomes a record when the judge has checked the merged proof once more and the record is published."
 pending_no_score = "The score is not shown here because the judge’s report on it could not be read."
+
+# The checking cost of a record: the unit of the short number, and what stands there until the
+# export has been measured (site/measure.py).
+trillion = "T"
+not_measured = "not yet measured"
 
 chart_desc = "Chart of {{unit}} for the {{count}} records of this leaderboard, from {{baseline}} at entry {{first}}, the baseline, down to {{current}} at entry {{last}}, a reduction of {{reduction}}%. Every value is listed in the table that follows."
 chart_help = "Progress chart. Use the left and right arrow keys to step through the records."
@@ -344,6 +354,17 @@ boards = '''
     {{boards}}
   </div>
 </section>
+'''
+
+# Under the table of every leaderboard that shows the checking cost. Here only, {{checking_lean}}
+# and {{checking_machine}} say with which Lean and on which processor it was counted.
+checking = '''
+<p class="prose small"><strong>Checking cost</strong> is the number of instructions, in trillions
+  (1&#160;T = 10<sup>12</sup>), that are executed when Lean’s kernel checks the proof export,
+  reading the file included. It is measured after a record is published, with
+  Lean&#160;{{checking_lean}} on one machine ({{checking_machine}}), and may differ slightly on
+  another. It is for information only and does not affect the ranking. The exact numbers are in the
+  tooltips of the chart and in <a href="{{records_json}}">records.json</a>.</p>
 '''
 
 score = '''

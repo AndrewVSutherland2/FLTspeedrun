@@ -658,8 +658,10 @@ structure State where
   failed : Std.HashMap Nat (Nat × Int) := {}
 
 /-- All pairs of a head and a head in one of its arguments with at least `least` places.
-In the final search we also consider partial applications, keeping only the calls that
-can free their immediate prefix. The mask `fixed` then protects types and definitions. -/
+In the final search we also consider partial applications. A call can pay for its
+abbreviation by freeing either its prefix or its last argument. The latter also
+covers compositions `f (g x)` with a shared prefix `f`. The mask `fixed` protects
+types and definitions. -/
 def pairs (g : Graph) (roots : Array Nat) (least : Nat) (fixed : Option (Array Bool)) :
     Array (Nat × Array Nat) := Id.run do
   let size := g.key.size
@@ -667,8 +669,10 @@ def pairs (g : Graph) (roots : Array Nat) (least : Nat) (fixed : Option (Array B
   if let some keep := fixed then
     for e in [1:size] do
       let k := g.key[e]!
-      if kind k == 3 && g.rc[fst k]! == 1 && !keep[e]! && !g.delicate[e]! then
-        inArg := inArg.set! e true
+      if kind k == 3 && !keep[e]! && !g.delicate[e]! then
+        let a := snd k
+        if g.rc[fst k]! == 1 || (g.rc[a]! == 1 && kind g.key[a]! == 3 && g.range[a]! != 0) then
+          inArg := inArg.set! e true
   else
     for e in roots do inArg := inArg.set! e true
     for e in [1:size] do
@@ -686,7 +690,7 @@ def pairs (g : Graph) (roots : Array Nat) (least : Nat) (fixed : Option (Array B
       let (h, as) := g.spine e
       if g.isHead h then
         let n := as.length
-        if fixed.isSome && (n < 2 || n > 8) then continue
+        if fixed.isSome && (n < 1 || n > 8) then continue
         let mut i := 0
         let mut later := as
         for a in as do

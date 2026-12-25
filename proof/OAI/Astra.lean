@@ -305,7 +305,7 @@ def runSearchPlan (src dest : Name) (passes : List (List Pass)) : MetaM Unit := 
   -- Apply these only after replay so the numbered sites stay valid.
   let keep := nodesOf finalGraph (fixedRoots p rs)
   let frozen := outlines p finalGraph rs
-  let s ← round (← IO.mkRef {}) rs 3 9 { g := finalGraph, frozen } (some keep)
+  let s ← round (← IO.mkRef {}) rs 2 9 { g := finalGraph, frozen } (some keep)
   let (rs, compact) := s.g.rebuild rs
   let done := finishBinders compact (outlines p compact rs)
   writeProgram { p with roots := rs } done src dest

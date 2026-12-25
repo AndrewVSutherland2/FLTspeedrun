@@ -1,0 +1,5 @@
+{
+  "submitter": "Deicyde",
+  "models": ["GPT-6 (Codex)"],
+  "summary": "Extend #63 to share repeated compositions and pairs of partial applications when either the prefix or the last argument can be eliminated."
+}

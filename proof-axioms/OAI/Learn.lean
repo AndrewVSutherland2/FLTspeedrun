@@ -1006,7 +1006,8 @@ structure Places where
 
 /-- All pairs of a head and a head in one of its arguments with at least `least` places, and the
 other patterns of a `Link`. If the keys are known, only those. With `fixed`, look for
-partial applications that can free their immediate prefix, outside statements and definitions. -/
+partial applications that can free their immediate prefix or last argument. Keep the terms
+of statements and definitions fixed during this search. -/
 def pairs (g : Graph) (roots : Array Nat) (least : Nat) (fixed : Option (Array Bool)) :
     Array (Nat × Array Nat) := Id.run do
   let size := g.key.size
@@ -1014,8 +1015,10 @@ def pairs (g : Graph) (roots : Array Nat) (least : Nat) (fixed : Option (Array B
   if let some keep := fixed then
     for e in [1:size] do
       let k := g.key[e]!
-      if kind k == 3 && g.rc[fst k]! == 1 && !keep[e]! && !g.delicate[e]! then
-        inArg := inArg.set! e true
+      if kind k == 3 && !keep[e]! && !g.delicate[e]! then
+        let a := snd k
+        if g.rc[fst k]! == 1 || (g.rc[a]! == 1 && kind g.key[a]! == 3 && g.range[a]! != 0) then
+          inArg := inArg.set! e true
   else
     for e in roots do inArg := inArg.set! e true
     for e in [1:size] do
@@ -1035,7 +1038,7 @@ def pairs (g : Graph) (roots : Array Nat) (least : Nat) (fixed : Option (Array B
     let { head, form, args } := g.spine e
     let n := args.length
     unless g.isHead head && n < 60 do continue
-    if fixed.isSome && (n < 2 || n > 8) then continue
+    if fixed.isSome && (n < 1 || n > 8) then continue
     let h := mixHash (mixHash form (g.codeOf head)) (hash n)
     if form != 0 || fixed.isSome then p := p.add (mixHash h 5) e 0 61
     let mut i := 0
@@ -3698,6 +3701,15 @@ def nameTerms (src dest : Name) (names calls : String) : MetaM Unit := do
   let sizes := sizes.push (g.cost + p.base)
   let skip := skipDelicate g roots (outlines p g roots)
   let (g, _, _) := contract g roots skip 4 true {} (some (readKeys calls))
+  let (roots, g) := g.rebuild roots
+  let sizes := sizes.push (g.cost + p.base)
+  -- Naming and contracting calls can leave a partial application with just one use.
+  -- Look for pairs of such calls after replaying the recorded choices.
+  let keep := nodesOf g (fixedRoots p roots)
+  let frozen := skipDelicate g roots (fixedNodes p g roots)
+  let (s, _) ← round (← IO.mkRef {}) roots 2 9 none { g, frozen } (some keep)
+  let (roots, g) := s.g.rebuild roots
+  let g := finishBinders g (skipDelicate g roots (fixedNodes p g roots))
   let (roots, g) := g.rebuild roots
   writeProgram { p with roots } g src dest
   logInfo m!"{p.names.size} declarations, bytes {sizes.push (g.cost + p.base)}"

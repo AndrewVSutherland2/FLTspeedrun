@@ -1,0 +1,5 @@
+{
+  "submitter": "Deicyde",
+  "models": ["GPT-6 (Codex)"],
+  "summary": "Adapt the search from #70 to Andrew Sutherland’s #72 by sharing pairs of calls after introducing local names and contracting redundant functions."
+}

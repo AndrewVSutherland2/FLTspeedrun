@@ -1,0 +1,177 @@
+# Counts the checking cost of the published records: the instructions that Lean's kernel executes to
+# check the export of each.  The page shows it, for information (site/README.md).
+#
+# Runs after every run of "FLTspeedrun record", whatever its outcome, and by hand.  It takes nothing
+# from that run: it looks for published records whose export has no count.  So the next run makes
+# up for a count that failed, and nothing here can delay or stop a record.
+#
+#   plan     lists these exports, each once, even if it is on several leaderboards.
+#   measure  one job for each export, on a runner of its own: downloads it from its release, checks
+#            its SHA-256 and runs Lean's kernel on it under the counter of site/cost/.  This is a
+#            program, so no hardware counter is needed, and the count does not depend on the
+#            processor of the runner.  The export was written by a stranger.  So the job has no
+#            token beyond the checkout, and hands over one number.
+#   store    reads these numbers as untrusted data and adds them to instructions.json on the
+#            branch checking-cost.  It never changes a count that is there (SETUP.md, section 8.9).
+#   page     builds the page again if a count was added.
+#
+# One run at a time, so that no export is counted twice (group cost; with queue: max a waiting run
+# is not replaced by a later one).  No workflow pushes to main, and this one runs nothing that
+# comes from the branch checking-cost.
+name: FLTspeedrun cost
+
+on:
+  workflow_run:
+    workflows: [FLTspeedrun record]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      only:
+        description: SHA-256 of one export, also if it has a count (empty for all without one)
+        type: string
+        default: ''
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: cost
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      exports: ${{ steps.plan.outputs.exports }}
+    steps:
+      - name: Check out the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the exports without a count
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ONLY: ${{ inputs.only }}
+        run: python3 -I .github/scripts/fltci.py cost-plan
+
+  measure:
+    name: Count ${{ matrix.tag }}
+    needs: plan
+    if: needs.plan.outputs.exports != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350   # more than the limit of the step that counts, so that its log is shown
+    permissions:
+      contents: read
+    # One export on each runner: it needs up to 10 GB of memory, and a runner has 16.
+    strategy:
+      fail-fast: false     # an export that fails or takes too long does not stop the others
+      max-parallel: 4      # leaves runners for the submissions
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.exports) }}
+    steps:
+      - name: Check out the counter
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # lake runs the kernel in a sandbox where /home, /root, /run, /tmp and /var are empty.  It
+      # makes the Lean toolchain and the export visible there, but not the counter.  So the counter
+      # is in /opt.
+      - name: Prepare the runner
+        run: |
+          .github/scripts/prepare_host.sh --free-disk 12 --sandbox \
+            --toolchain "$(python3 -I judge/cfg.py judging.toolchain)"
+          sudo install -d -o "$USER" /opt/softcount
+          site/cost/setup.sh /opt/softcount/tools
+
+      - name: Download the export (as data, under size limits)
+        env:
+          TAG: ${{ matrix.tag }}
+          SHA: ${{ matrix.sha }}
+        run: >-
+          python3 -I .github/scripts/fltci.py cost-export --tag "$TAG" --sha "$SHA"
+          --out "$RUNNER_TEMP/cost"
+
+      # toolchain_dir checks the commit of the toolchain, as for the judge.  The output goes to a
+      # file, because it can repeat what is in the export.  The time: the judge gives this kernel
+      # 1.5 hours (kernel_seconds in judge/config.json), and with the counter it took 2.5 to 2.7
+      # times as long on a hosted runner.  So every published export should need little more than 4
+      # hours at most.
+      - name: Count the instructions
+        timeout-minutes: 330
+        run: |
+          lean=$(sh -c 'HERE=judge; . judge/lib.sh; toolchain_dir judging')
+          python3 -I site/cost/count.py --tools /opt/softcount/tools --lean "$lean" \
+            --challenge "$PWD/judge/challenge" --export "$RUNNER_TEMP/cost/export.ndjson" \
+            --out "$RUNNER_TEMP/cost/result.json" > "$RUNNER_TEMP/cost/count.log" 2>&1
+
+      # Between stop-commands markers, so that nothing in it is read as a workflow command.
+      - name: Show the end of the log
+        if: ${{ !cancelled() }}
+        run: |
+          token=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
+          echo "::stop-commands::$token"
+          tail -n 100 "$RUNNER_TEMP/cost/count.log" 2> /dev/null || true
+          echo "::$token::"
+
+      - name: Hand over the count
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cost-${{ matrix.sha }}
+          path: ${{ runner.temp }}/cost/result.json
+          if-no-files-found: error
+          overwrite: true      # that of an earlier attempt of this run
+          retention-days: 14
+
+  # Runs when all the counts have ended, also if some of them failed: the others are stored.
+  store:
+    name: Store the counts
+    needs: [plan, measure]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.exports != '[]'
+      && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write   # one file on the branch checking-cost; nothing is pushed to main
+      actions: read     # the artifacts of the jobs that count
+    outputs:
+      stored: ${{ steps.store.outputs.stored }}
+    steps:
+      - name: Check out the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the counts and add them to the file
+        id: store
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPORTS: ${{ needs.plan.outputs.exports }}
+        run: python3 -I .github/scripts/fltci.py cost-store --work "$RUNNER_TEMP/cost"
+
+  page:
+    name: Leaderboard
+    needs: store
+    if: ${{ !cancelled() && needs.store.outputs.stored == 'true' }}
+    # one page at a time, over all workflows (see page.yml)
+    concurrency:
+      group: page
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/page.yml
+    with:
+      key: cost

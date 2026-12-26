@@ -3,7 +3,8 @@
 # The page is worked out from site/ on main, the record.json of every record release of every board
 # (main-NNNN, axioms-NNNN, tokens-NNNN), and the submissions on main that have no record yet.  Those are
 # listed as being verified, or as not verified if the run that should have published them ended
-# without a record (fltci.py, pending_entries).  Nothing is stored between two builds.
+# without a record (fltci.py, pending_entries).  The checking costs come from the branch
+# checking-cost (cost.yml).  Nothing is stored between two builds.
 #
 # The generator, its texts and fltci.py are those of main at the time when the page is built, not
 # those of the commit of the run.  A record run can take two hours, and site/ may have changed
@@ -54,10 +55,10 @@ jobs:
           ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
           persist-credentials: false
 
-      # records/BOARD/NNNN.json, for each board that has a record, and records/pending.json with the
-      # merged submissions that have none yet.  The pull request, the status and the runs that
-      # this looks up are public, so the job has no permission for them.  What cannot be read is
-      # left out of the page.
+      # records/BOARD/NNNN.json, for each board that has a record, records/instructions.json with
+      # the checking costs, and records/pending.json with the merged submissions that have no
+      # record yet.  The pull request, the status and the runs that this looks up are public, so the
+      # job has no permission for them.  What cannot be read is left out of the page.
       - name: Read the record store
         id: records
         env:

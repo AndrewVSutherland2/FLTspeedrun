@@ -9,8 +9,8 @@ machine-readable `records.json`. GitHub Pages serves the output directory.
     python3 site/build.py --check --strict        # validate only; warnings are errors
     python3 site/test_build.py                    # tests
 
-Python 3.11 or later, standard library only. The output is a pure function of the records, of
-the first five files below and of the minimum improvement of a record in `judge/config.json` (no
+Python 3.11 or later, standard library only. The output is a pure function of the records directory,
+of the first four files below and of the minimum improvement of a record in `judge/config.json` (no
 clock, locale, environment or network), so the same input gives byte-identical output.
 
 | File | Role |
@@ -18,14 +18,13 @@ clock, locale, environment or network), so the same input gives byte-identical o
 | `build.py` | validation, charts, tables, page assembly |
 | `content.toml` | every piece of fixed prose, every label, the leaderboards and their wording, the repository URL, the frozen base |
 | `style.css`, `site.js` | inlined into the page; the script adds the leaderboard toggle and the chart tooltips |
-| `instructions.json` | the checking cost of the published exports, see below |
-| `measure.py` | completes `instructions.json`; run by hand, not by a workflow |
+| `cost/` | the counter of the checking cost, run by `.github/workflows/cost.yml`, see below |
 | `test_build.py`, `tests/hostile/` | tests, and the hostile records they build from |
 
 Options: `--chart-x record|date` overrides `chart.x` in `content.toml`; `--notice TEXT` puts a
 plain-text banner at the top of the page (used for sample builds); `--content FILE` selects
 another content file (`style.css` and `site.js` are read from beside it); `--instructions FILE`
-selects another file of counts.
+selects another file of checking costs than `instructions.json` in the records directory.
 
 ## Leaderboards
 
@@ -39,14 +38,16 @@ records directory has one subdirectory per leaderboard, named by its id:
 The page shows every board of `boards.order` that has a directory, in that order, and leaves
 out the others: two boards today, three once `records/tokens/` exists. A directory that is not
 a board of `boards.order`, an empty board directory, or no board at all is an error, and so is
-a `.json` file directly in `records/` other than `pending.json`. (`page.yml` builds once any board has a record, and
+a `.json` file directly in `records/` other than `pending.json` and `instructions.json`.
+(`page.yml` builds once any board has a record, and
 writes no directory for a board that has none.) `records/published.txt`, if present, gives the
 time at which the release of each record was created, one line `BOARD-NNNN TIME` each
 (`fltci.py records` writes it from the release listing); it is used only to number the records
-published without an entry number (below). `records/pending.json` is described below as well. Each board numbers its records from `0000` (its baseline) without gaps, and
-each is checked for strict improvement on its own ranked number. A record on one board need
-not be a record on another, but every record carries every measurement it has: the page ranks
-a board by its own number and shows the others as informational columns.
+published without an entry number (below). `records/pending.json` and
+`records/instructions.json` are described below as well. Each board numbers its records from `0000`
+(its baseline) without gaps, and each is checked for strict improvement on its own ranked number. A
+record on one board need not be a record on another, but every record carries every measurement it
+has: the page ranks a board by its own number and shows the others as informational columns.
 
 **Entries.** The record number counts the records of one board, so the same submission can
 have different numbers on different boards (record 19 of Bytes above Mathlib and record 9 of
@@ -116,36 +117,72 @@ refers to it. The table shows it in trillions with three significant digits. The
 the tooltip of the cell, in the tooltip of the board's chart and in `records.json`
 (`kernel_instructions`, absent if there is no count).
 
-What is counted: the user-space instructions of the whole command `lake comparator` with which the
-judge runs the Lean kernel (`run_lean` in `judge/run_kernels.py`), all its processes included. So
-reading the export and comparing the statement count too. Repeated runs on one machine agreed
-within about 0.05 %. Another processor or another version of Lean gives slightly different numbers,
-so all counts come from one machine and one version. The kernel con-ron is not measured.
+What is counted: the user-space instructions executed by `lake comparator` of Lean v4.36.0, the
+command with which the judge runs the Lean kernel (`run_lean` in `judge/run_kernels.py`), with all
+the processes that it starts. So reading the proof export and comparing the statement count too. The
+work of the operating system does not count, and the kernel con-ron is not measured.
 
-The counts are not in the records, which are published before anybody measures them. They are in
-`site/instructions.json`, by the SHA-256 of the export, so records of several boards that share an
-export share its count:
+How it is counted: by a program, not by the processor. The program is
+[DynamoRIO](https://dynamorio.org) with the small client `cost/icount_client.c`. It always shows the
+kernel the same processor type, whatever the real one is, so the count does not depend on the
+machine. (Without this, the C library and the library for large numbers would choose other routines
+on another processor.) Repeated counts of the same proof differ by up to 0.1%, because Lean itself
+does not always do exactly the same. The counts are for information and do not decide records.
 
-    {"lean": "4.36.0", "machine": "...", "unit": "user-space instructions",
+The 72 exports published until 26 December 2026 were also counted with the instruction counter of a
+processor (AMD Ryzen AI Max+ 395). For 71 of them the two numbers differ by less than 0.3%. The
+original proof, record 0, has 3.5% fewer instructions here. It makes the kernel copy and shift large
+numbers, and the library for them (GMP) has shorter routines for the processor type that the program
+shows than for that processor.
+
+The counts are not in the records, which are published before anything is counted. They are in the
+file `instructions.json` on the branch `checking-cost`, by the SHA-256 of the export, so records of
+several boards that share an export share its count:
+
+    {"lean": "4.36.0", "counter": "DynamoRIO 11.3.0", "unit": "user-space instructions",
      "exports": {"SHA-256 of an export": 3511182520650, ...}}
 
-No other key is allowed. A count is an integer from 1 to 2^53 - 1. `html.checking` in
-`content.toml`, shown under each table with the column, names the version and the machine. A record
-without a count shows `labels.not_measured`, a board without any count has no column, and a count
-for an export of no record is ignored.
+No other key is allowed. `counter` names the program that counted, with its version. A count is an
+integer from 1 to 2^53 - 1. `html.checking` in `content.toml`, shown under each table with the
+column, names the version of Lean and the counter. A record without a count shows
+`labels.not_measured`, a board without any count has no column, and a count for an export of no
+record is ignored.
 
-After new records, a maintainer runs this on the machine that the file names, and commits the file:
+Nobody has to do anything for a new record. `.github/workflows/cost.yml` runs after each record run,
+counts every published export that has no count, adds the numbers to the file and has the page built
+again. `fltci.py records` puts a copy of the file next to the records for `build.py`. If there is
+none, the page has no such column. Section 8.9 of `.github/SETUP.md` says how to remove a wrong
+count.
 
-    python3 site/measure.py --lean ~/.elan/toolchains/leanprover--lean4---v4.36.0 --jobs 4
+**Counting an export yourself.** Anybody can do this on an x86-64 Linux machine. It takes 1.5 to
+2.7 times as long as `lake comparator` itself, so between some minutes and two hours or so for the
+records so far, and up to 10 GB of memory. The commands are for Ubuntu 24.04, in a clone of this
+repository, with [elan](https://github.com/leanprover/elan) installed. First the preparation:
 
-It reads `records.json` of the public page (or `--records URL|FILE`), downloads each export that has
-no count from its release into a temporary directory (`--scratch DIR` says where), checks its
-SHA-256, runs the kernel on it under the instruction counter of the processor (`perf_event_open`),
-and writes the file after each one. It refuses a run in which the kernel did not accept the proof or
-the counter did not run all the time, and a machine or a version of Lean other than those of the
-file. An export takes from five minutes to more than an hour. To change the machine or the version,
-delete the file and measure every export again. Linux only; it needs `zstd`, `bubblewrap` and
-`kernel.perf_event_paranoid` at most 2.
+    sudo apt-get install bubblewrap curl gcc libc6-dev zstd
+    sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+    sudo install -d -o "$USER" /opt/softcount
+    site/cost/setup.sh /opt/softcount/tools
+
+The second command lets bubblewrap, the sandbox in which lake runs the kernel, work without root. It
+holds for the whole machine until the next start, so see what `judge/README.md` says about it
+("Scoring a proof on your own machine"). `setup.sh DEST` downloads DynamoRIO, checks its SHA-256 and
+compiles the client. `DEST` must be a new directory, and not in `/home`, `/root`, `/run`, `/tmp` or
+`/var`: the sandbox hides these from the kernel, and the counter has to run there.
+
+Then, for one export (`DIR` is a directory for the files, `SHA256` is `export.sha256` of the record
+in `records.json`, and `main-0035` is its release):
+
+    export GITHUB_REPOSITORY=AndrewVSutherland2/FLTspeedrun
+    python3 -I .github/scripts/fltci.py cost-export --tag main-0035 --sha SHA256 --out DIR
+    lean=$(elan run --install leanprover/lean4:v4.36.0 lean --print-prefix)
+    python3 -I site/cost/count.py --tools /opt/softcount/tools --lean "$lean" \
+        --challenge judge/challenge --export DIR/export.ndjson --out DIR/result.json
+
+The first two commands get the export from its release and check it; `count.py` takes any other
+export of a proof as well. It prints the count and writes it to `DIR/result.json`. If the kernel
+does not accept the proof, or if the count is not complete, it says so and there is no such file.
+Nothing is sent to GitHub.
 
 ## The page
 
@@ -233,14 +270,14 @@ page must stay buildable whatever a contestant typed. The third concerns no reco
   bidirectional overrides are removed, whitespace is collapsed, long runs of combining marks
   and over-long strings are cut);
 * an `export.url` that is not a link into this repository (the link is left out);
-* an `instructions.json` that is missing or malformed (the page is built without the checking
-  cost).
+* an `instructions.json` that is malformed (the page is built without the checking cost, as it is if
+  there is no such file).
 
 With `--strict` the first two are fatal as well. The third is not, so that a mistake in
-`instructions.json` cannot stop a new record; the tests check the file of the repository. The
-intended use: the workflow that *writes* a record runs `build.py --check --strict` on it (or
-imports `clean_text` and `repo_link` from `build.py` to normalize the fields first), so no record
-that warns is ever published; the workflow that *publishes* the page runs without `--strict`.
+`instructions.json` cannot stop a new record. `cost.yml` stores nothing that `build.py` would
+refuse. The intended use: the workflow that *writes* a record runs `build.py --check --strict` on
+it (or imports `clean_text` and `repo_link` from `build.py` to normalize the fields first), so no
+record that warns is ever published; the workflow that *publishes* the page runs without `--strict`.
 
 ## How untrusted text is handled
 
@@ -300,7 +337,7 @@ placeholders):
 | `{{repo_url}}`, `{{rules_url}}`, `{{readme_url}}`, `{{records_json}}` | links |
 | `{{minimum_pct}}`, `{{minimum_from}}` | the minimum improvement of a record and the time from which on it holds, from `judge/config.json` |
 | `{{lean_version}}`, `{{lean_url}}`, `{{mathlib_rev}}`, `{{mathlib_url}}` | the frozen base, from `[base]` |
-| `{{checking_lean}}`, `{{checking_machine}}` | in `checking` only: from `instructions.json` |
+| `{{checking_lean}}`, `{{checking_counter}}` | in `checking` only: from `instructions.json` |
 
 The ids `BOARD`, `BOARD-h`, `BOARD-N` (the row of entry N), `tab-BOARD` and `chart-...` are generated; a
 fragment must not use them. An unknown placeholder, an unclosed tag or a repeated id stops the

@@ -9,10 +9,8 @@ record contains may reach the page as markup, as a link, or as script.
 """
 
 import base64
-import contextlib
 import datetime as dt
 import hashlib
-import io
 import json
 import os
 import shutil
@@ -27,7 +25,8 @@ from unittest import mock
 SITE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SITE))
 import build  # noqa: E402
-import measure  # noqa: E402
+sys.path.insert(0, str(SITE / "cost"))
+import count as counter  # noqa: E402
 
 HOSTILE = SITE / "tests" / "hostile"
 CONTENT = SITE / "content.toml"
@@ -1821,7 +1820,7 @@ class PendingEntries(Case):
 
 
 class CheckingCost(Case):
-    """site/instructions.json: the column "Checking cost", for information."""
+    """instructions.json: the column "Checking cost", for information."""
 
     COUNTS = {("main", 0): 1809156712345, ("main", 2): 13749890201476, ("tokens", 1): 950999999}
 
@@ -1832,7 +1831,8 @@ class CheckingCost(Case):
         # one submission, one export, records on two boards
         self.boards["axioms"][1]["export"] = dict(self.boards["main"][2]["export"])
         write_records(self.tmp / "records", *self.boards.values())
-        self.good = {"lean": "4.36.0", "machine": "Some CPU 9", "unit": "user-space instructions",
+        self.good = {"lean": "4.36.0", "counter": "Some Program 9",
+                     "unit": "user-space instructions",
                      "exports": {self.boards[b][n]["export"]["sha256"]: count
                                  for (b, n), count in self.COUNTS.items()}}
         self.good["exports"]["f" * 64] = 5                       # an export of no record here
@@ -1841,9 +1841,10 @@ class CheckingCost(Case):
         self._tmp.cleanup()
 
     def build(self, data=None, text=None, **kwargs):
-        path = self.tmp / "instructions.json"
+        """The page with this file of counts next to the records, where fltci.py puts it."""
+        path = self.tmp / "records" / "instructions.json"
         path.write_text(json.dumps(data) if text is None else text, encoding="utf-8")
-        return build_to(self.tmp / "records", self.tmp / "out", instructions=path, **kwargs)
+        return build_to(self.tmp / "records", self.tmp / "out", **kwargs)
 
     def cells(self, page, board):
         """The checking cost column of a board, newest record first: (text, title)."""
@@ -1868,9 +1869,11 @@ class CheckingCost(Case):
         self.assertEqual(self.cells(page, "tokens"),
                          [("0.001 T", "950,999,999 instructions to check"),
                           ("not yet measured", None)])
-        # explained once under each table, with the machine; the ranking is as before
+        # explained once under each table, with Lean and the counter; the ranking is as before
         self.assertEqual(page.count("<strong>Checking cost</strong>"), 3)
-        self.present("Lean&#160;4.36.0 on one machine (Some CPU 9)", page)
+        text = " ".join(page.split())
+        self.assertEqual(text.count("</code> of Lean&#160;v4.36.0 with all the processes"), 3)
+        self.assertEqual(text.count("by a program (Some Program 9 with the small client in"), 3)
         self.present('<span class="rankno">1</span>', page)
         # exact in the chart's tooltip and in records.json, and left out where not measured
         audit = Audit()
@@ -1916,8 +1919,8 @@ class CheckingCost(Case):
         cases += [(dict(self.good, exports={**exports, key: 1}), "the SHA-256 of an export")
                   for key in (evil, "", sha.upper(), sha[:-1], sha + "\n", "../" + sha)]
         cases += [(dict(self.good, **{key: value}), key) for key, value in (
-            ("machine", evil), ("machine", ""), ("machine", "x" * 81), ("machine", "CPU\n"),
-            ("machine", 9), ("machine", "{{boards}}"), ("lean", evil), ("lean", "v4.36.0"),
+            ("counter", evil), ("counter", ""), ("counter", "x" * 81), ("counter", "Program\n"),
+            ("counter", 9), ("counter", "{{boards}}"), ("lean", evil), ("lean", "v4.36.0"),
             ("lean", 4.36), ("unit", "cycles"), ("unit", ["user-space instructions"]),
             ("exports", []), ("exports", None))]
         cases += [(dict(self.good, date="2026-12-25"), "unknown key"),
@@ -1947,12 +1950,22 @@ class CheckingCost(Case):
                 [sys.executable, "-I", str(SITE / "build.py"), "--records",
                  str(self.tmp / "records"), "--out", str(self.tmp / "out"), *args],
                 capture_output=True, text=True)
-        self.assertEqual((run().returncode, run().stderr), (0, ""))      # with the file beside it
-        missing = ("--instructions", str(self.tmp / "none.json"))
-        done = run(*missing)
+        page = self.tmp / "out" / "index.html"
+        # without the file: record-board.yml checks a new record like this, and the page if
+        # fltci.py could not read the counts (it says so)
+        for args in (("--check", "--strict"), ()):
+            done = run(*args)
+            self.assertEqual((done.returncode, done.stderr), (0, ""))
+        self.absent("Checking cost", page.read_text(encoding="utf-8"))
+        # page.yml: the file is next to the records, and no option names it
+        self.build(self.good)
+        done = run()
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        self.present("Checking cost", page.read_text(encoding="utf-8"))
+        # another file
+        done = run("--strict", "--instructions", str(self.tmp / "none.json"))
         self.assertEqual(done.returncode, 0)
         self.assertIn("warning: none.json: no such file; the page is built without", done.stderr)
-        self.assertEqual(run("--strict", *missing).returncode, 0)
 
     def test_short_numbers(self):
         for n, text in ((1, "0.000 T"), (499999999, "0.000 T"), (500000000, "0.001 T"),
@@ -1963,65 +1976,62 @@ class CheckingCost(Case):
                         (1234567890123456, "1,235 T")):
             self.assertEqual(build.fmt_trillions(n), text)
 
-    def test_the_file_of_the_repository(self):
-        path = SITE / "instructions.json"
-        data = build.read_instructions(path)
-        self.assertGreater(len(data.exports), 0)
-        self.assertEqual(list(data.exports), sorted(data.exports))
-        copy = self.tmp / "copy.json"
-        measure.write_file(copy, data)                           # as measure.py writes it
-        self.assertEqual(copy.read_text(encoding="utf-8"), path.read_text(encoding="utf-8"))
 
+class Counter(unittest.TestCase):
+    """site/cost/count.py: when the lines of the counter make a count (icount_client.c says what
+    they mean). The counter itself is not tested here: it needs DynamoRIO, and setup.sh tries it."""
 
-class Measure(Case):
-    """site/measure.py, without Lean and without downloading anything."""
+    # lake is process 100. It starts 101, which becomes bwrap; 1 and 2 are in the sandbox.
+    GOOD = ("start 100", "wait 100 10", "start 101", "exec 101 1", "start 101", "start 1",
+            "wait 101 20", "start 2", "wait 1 300", "end 2 5000", "end 1 4", "end 101 2",
+            "wait 100 30", "end 100 7")
 
-    def test_only_exports_in_a_release_are_measured(self):
-        good = REPO + "/releases/download/main-0001/export.ndjson.zst"
-        self.assertTrue(good.startswith(measure.RELEASES))
-        bad = ["https://evil.example/export.ndjson.zst", "file:///etc/passwd", None,
-               "http" + good[5:], good + "?x=1", good + "\n",
-               good.replace("github.com", "github.com.evil"),
-               REPO + "/releases/download/../../../x/y", REPO + "/releases/download/main-0001/../x",
-               REPO + "/archive/main.zip", good.replace("FLTspeedrun", "other")]
-        records = [{"export": {"sha256": "%064x" % i, "url": url}}
-                   for i, url in enumerate([good] + bad)]
-        records.append({"export": {"sha256": "%064x" % 0, "url": good}})     # a second record of it
-        with contextlib.redirect_stderr(io.StringIO()) as err:
-            found = measure.exports_of({"boards": {"main": records[:2], "axioms": records[2:]}})
-        self.assertEqual(found, {"%064x" % 0: good})
-        self.assertEqual(len(err.getvalue().splitlines()), len(bad))
-        with self.assertRaises(build.BuildError):
-            measure.exports_of({"boards": {"main": [{"export": {"sha256": "x", "url": good}}]}})
+    def refused(self, lines, why):
+        with self.assertRaises(counter.Refused, msg=lines) as caught:
+            counter.total(list(lines), 100)
+        self.assertIn(why, str(caught.exception))
 
-    def test_a_count_needs_an_accepted_proof_and_a_counter_that_ran_all_the_time(self):
-        log = "Running Lean default kernel on solution.\n%s\n" % measure.OK_LINE
-        self.assertEqual(measure.checked_count(0, log, 7, 100, 100), 7)
-        for status, text, count, enabled, running in (
-                (1, log, 7, 100, 100), (0, "rejected\n", 7, 100, 100), (0, "", 7, 100, 100),
-                (0, log + "but\n", 7, 100, 100), (0, log, 7, 100, 99), (0, log, 0, 0, 0)):
-            with self.assertRaises(RuntimeError):
-                measure.checked_count(status, text, count, enabled, running)
+    def without(self, line):
+        self.assertIn(line, self.GOOD)
+        return tuple(s for s in self.GOOD if s != line)
 
-    def test_the_counter_with_a_stand_in_for_lake(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            lake = Path(tmp) / "lean" / "bin" / "lake"
-            lake.parent.mkdir(parents=True)
-            counts = []
-            for loops in (1000, 200000):
-                # the work is done by a child, as with lake comparator
-                lake.write_text("#!/bin/sh\nsh -c 'i=0; while [ $i -lt %d ]; do i=$((i+1)); done'\n"
-                                "echo '%s'\n" % (loops, measure.OK_LINE))
-                lake.chmod(0o755)
-                work = Path(tmp) / str(loops)
-                work.mkdir()
-                try:
-                    counts.append(measure.measure(work / "export", Path(tmp) / "lean", work))
-                except RuntimeError as err:                      # a virtual machine may have none
-                    if "perf_event_open" in str(err) or "the counter ran for" in str(err):
-                        self.skipTest(str(err))
-                    raise
-        self.assertGreater(counts[1], 10 * counts[0])
+    def test_every_process_from_its_start_to_its_end(self):
+        self.assertEqual(counter.total(["start 100", "end 100 7"], 100), 7)
+        self.assertEqual(counter.total(list(self.GOOD), 100), 5374)
+        # an execve that failed: the process goes on
+        failed = ["start 100", "exec 100 1", "exec 100 2", "end 100 3"]
+        self.assertEqual(counter.total(failed, 100), 6)
+        # the number of a process that has ended is used again
+        again = list(self.GOOD) + ["start 101", "end 101 1000"]
+        self.assertEqual(counter.total(again, 100), 6374)
+
+    def test_process_1_of_the_sandbox_may_be_killed_while_it_waits(self):
+        killed = self.without("end 1 4")
+        self.assertEqual(counter.total(list(killed), 100), 5370)
+        # not while it does something else, and no other process
+        self.refused([s for s in killed if s != "wait 1 300"],
+                     "the count of process 1 was lost (its last line is 'start')")
+        self.refused(self.without("end 101 2"),
+                     "the count of process 101 was lost (its last line is 'wait')")
+
+    def test_a_count_that_is_not_complete(self):
+        self.refused(self.without("end 2 5000"), "the count of process 2 was lost")
+        self.refused(self.without("end 100 7"), "the count of process 100 was lost")
+        self.refused(self.GOOD[:5] + ("lost 101",) + self.GOOD[5:], "reports a problem: lost 101")
+        self.refused([], "the counter did not start")
+        self.refused(["start 101", "end 101 7"], "the counter did not start")
+        self.refused(self.without("start 2"), "process 2: 'end' after 'None'")
+        self.refused(self.GOOD + ("end 100 7",), "process 100: 'end' after 'end'")
+        self.refused(("start 100",) + self.GOOD, "process 100: 'start' after 'start'")
+
+    def test_a_line_that_the_counter_does_not_write(self):
+        for bad in ("", " ", "end 2", "start 2 5", "end 2 -5", "end 2 5.0", "end 2 5 6", "end  2 5",
+                    " end 2 5", "end 2 5 ", "end 2 5\n", "END 2 5", "end two 5", "end 2 0x5",
+                    "end 2 " + chr(0x665), "stop 2 5", "::error::x"):
+            for k in (0, 9, len(self.GOOD)):
+                self.refused(self.GOOD[:k] + (bad,) + self.GOOD[k:], "counter reports a problem")
+        # what is shown of it is harmless
+        self.refused([chr(27) + "[31m" + chr(0x202e) + "x" * 200], "problem: ?[31m?" + "x" * 74)
 
 
 if __name__ == "__main__":

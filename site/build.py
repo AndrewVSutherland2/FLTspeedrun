@@ -3,18 +3,19 @@
 
 Reads the records in records/BOARD/NNNN.json (one directory per leaderboard;
 which leaderboards exist, their order and all their wording are defined in
-site/content.toml) and, if there is one, records/pending.json with the merged
-submissions that have no record yet. Validates them, and writes a single
-self-contained index.html (plus records.json) to the output directory.
+site/content.toml) and, if there are such files, records/pending.json with the
+merged submissions that have no record yet and records/instructions.json with
+the checking costs. Validates them, and writes a single self-contained
+index.html (plus records.json) to the output directory.
 
     python3 site/build.py                    # records/ -> _site/
     python3 site/build.py --records DIR --out DIR
     python3 site/build.py --check --strict   # validate only, warnings are errors
 
 Standard library only; needs Python 3.11 or later (for tomllib). The output is
-a pure function of the records, site/content.toml, site/style.css, site/site.js,
-site/instructions.json and the minimum improvement of a record in
-judge/config.json: no clock, no environment, no network. See site/README.md.
+a pure function of the records directory, site/content.toml, site/style.css,
+site/site.js and the minimum improvement of a record in judge/config.json: no
+clock, no environment, no network. See site/README.md.
 """
 
 from __future__ import annotations
@@ -83,7 +84,7 @@ RE_PLAIN_NAME = re.compile(r"[A-Za-z0-9._-]{1,60}")
 RE_BOARD_ID = re.compile(r"[a-z][a-z0-9]{0,19}")    # reaches ids, URLs and file names
 RE_TAG = re.compile(r"[a-z][a-z0-9]{0,19}-\d{4}")   # the release of a record
 RE_VERSION = re.compile(r"\d{1,3}\.\d{1,3}\.\d{1,3}(?:-rc\d{1,2})?")
-RE_MACHINE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ()/+@.,_-]{0,79}")
+RE_COUNTER = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ()/+@.,_-]{0,79}")
 
 
 class BuildError(Exception):
@@ -736,7 +737,8 @@ def load_pending(root: Path, site: dict, diag: Diagnostics) -> dict:
     return out
 
 
-INSTRUCTIONS_KEYS = ("lean", "machine", "unit", "exports")
+INSTRUCTIONS_FILE = "instructions.json"
+INSTRUCTIONS_KEYS = ("lean", "counter", "unit", "exports")
 INSTRUCTIONS_UNIT = "user-space instructions"
 MAX_INSTRUCTIONS_BYTES = 128 * MAX_RECORDS
 
@@ -745,12 +747,13 @@ MAX_INSTRUCTIONS_BYTES = 128 * MAX_RECORDS
 class Instructions:
     """What Lean's kernel executed to check each export that has been measured."""
     lean: str           # the version of Lean whose kernel it was
-    machine: str        # the processor it ran on
+    counter: str        # the program that counted (site/cost/)
     exports: dict       # {SHA-256 of an export: number of instructions}
 
 
 def read_instructions(path: Path) -> Instructions:
-    """The counts of site/instructions.json, which a maintainer fills with site/measure.py."""
+    """The checking costs. The file is kept on the branch checking-cost, where cost.yml adds to it.
+    .github/scripts/fltci.py puts a copy next to the records, and uses this function too."""
     name = path.name
     if not path.exists():
         raise BuildError("%s: no such file" % name)
@@ -771,8 +774,8 @@ def read_instructions(path: Path) -> Instructions:
         c.pattern(sha, RE_SHA256, "exports", "the SHA-256 of an export")
         c.integer(count, "exports.%s" % sha, 1)
     return Instructions(lean=c.pattern(top["lean"], RE_VERSION, "lean", "a version of Lean"),
-                        machine=c.pattern(top["machine"], RE_MACHINE, "machine",
-                                          "the plain name of a processor"),
+                        counter=c.pattern(top["counter"], RE_COUNTER, "counter",
+                                          "the plain name of a program"),
                         exports=dict(top["exports"]))
 
 
@@ -814,13 +817,14 @@ def load_records(root: Path, content: dict, diag: Diagnostics,
     listed = ", ".join(b + "/" for b in order)
     if not root.is_dir():
         raise BuildError("%s: no such directory" % root)
-    stray = sorted(p.name for p in root.iterdir() if p.name.endswith(".json") and p.name != PENDING_FILE)
+    stray = sorted(p.name for p in root.iterdir()
+                   if p.name.endswith(".json") and p.name not in (PENDING_FILE, INSTRUCTIONS_FILE))
     if stray:
         raise BuildError("%s: records belong in the subdirectories of the leaderboards (%s), "
                          "but %s is here" % (root, listed, short(stray[0])))
     unknown = sorted(p.name for p in root.iterdir()
-                     if p.name not in order and p.name not in (PUBLISHED_FILE, PENDING_FILE)
-                     and not p.name.startswith("."))
+                     if p.name not in order and not p.name.startswith(".")
+                     and p.name not in (PUBLISHED_FILE, PENDING_FILE, INSTRUCTIONS_FILE))
     if unknown:
         raise BuildError("%s: %s is not a leaderboard of content.toml (boards.order lists %s)"
                          % (root, short(unknown[0]), listed))
@@ -1770,7 +1774,7 @@ def checking_note(board: Board, content: dict, values: dict,
     if measured is None or not any(a["measure"] == CHECKING for a in board.also()):
         return Markup("")
     return fill(content["html"]["checking"],
-                {**values, "checking_lean": measured.lean, "checking_machine": measured.machine},
+                {**values, "checking_lean": measured.lean, "checking_counter": measured.counter},
                 "html.checking")
 
 
@@ -2225,11 +2229,14 @@ def check_page(page: str) -> None:
 
 def build(records_dir: Path, out_dir: Path | None, content_path: Path,
           chart_mode: str | None = None, notice: str | None = None,
-          strict: bool = False, instructions: Path = SITE_DIR / "instructions.json") -> Diagnostics:
+          strict: bool = False, instructions: Path | None = None) -> Diagnostics:
     """Validate the records and render the site; write it unless out_dir is None."""
     diag = Diagnostics(strict)
     content = load_content(content_path)
-    measured = load_instructions(instructions, diag)
+    beside = records_dir / INSTRUCTIONS_FILE          # not there if the counts could not be read
+    if instructions is None and beside.exists():
+        instructions = beside
+    measured = load_instructions(instructions, diag) if instructions else None
     boards = load_records(records_dir, content, diag, measured)
     try:
         css = (content_path.parent / "style.css").read_text(encoding="utf-8")
@@ -2260,8 +2267,8 @@ def main(argv=None) -> int:
                         help="output directory (default: _site/)")
     parser.add_argument("--content", type=Path, default=SITE_DIR / "content.toml",
                         help="content file; style.css and site.js are read from beside it")
-    parser.add_argument("--instructions", type=Path, default=SITE_DIR / "instructions.json",
-                        help="instruction counts of the exports (default: site/instructions.json)")
+    parser.add_argument("--instructions", type=Path, default=None,
+                        help="the checking costs (default: instructions.json beside the records)")
     parser.add_argument("--chart-x", choices=CHART_MODES, default=None,
                         help="override chart.x from the content file")
     parser.add_argument("--notice", default=None,

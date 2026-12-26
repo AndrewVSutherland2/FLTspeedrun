@@ -124,8 +124,9 @@ into one field, separated by commas, they become a single pattern that matches n
 `github-pages` environment must allow `main` and no other branch.
 
 Tags can still be created only by someone with write access or by a workflow job that was
-granted `contents: write`; the only such jobs are the publish jobs of `record-board.yml`, which
-`record.yml` calls once for each leaderboard.
+granted `contents: write`. The only such jobs are the publish jobs of `record-board.yml`, which
+`record.yml` calls once for each leaderboard, and the job of `cost.yml` that stores the checking
+costs on the branch `checking-cost` (section 8.9). That job runs nothing from a submission.
 
 ## 6. What the required status proves, and what it does not
 
@@ -392,6 +393,7 @@ The record file already carries its entry number; do not change it.
 | Judge a pull request again (after a failure of the infrastructure) | re-run the failed **FLTspeedrun judge** run from the Actions tab |
 | Judge a pull request again after the judge or the workflows have changed | `gh run list -w submission.yml -c HEAD_SHA`, then `gh run rerun RUN_ID` for its newest run (section 8.7, point 5) |
 | Mark the stale pull requests again (after a run of **FLTspeedrun stale** that failed) | `gh workflow run stale.yml` |
+| Count the checking costs that are missing (section 8.9) | `gh workflow run cost.yml` |
 
 Never delete a record release. The records of a leaderboard are numbered without gaps and
 the workflows stop if a number is missing; a deleted immutable release also leaves its tag
@@ -542,13 +544,49 @@ In this order:
 4. **Tell the contestants** in Discussions that a record on one leaderboard no longer holds up
    submissions to the others, and that the order of RULES.md, section 7 applies.
 
+### 8.9 The checking cost
+
+The page shows for each record how many instructions Lean's kernel executes to check it, for
+information (`site/README.md`). There is nothing to do for a new record. When a run of **FLTspeedrun
+record** ends, whatever its outcome, **FLTspeedrun cost** starts. It counts every published export
+that has no count, adds the numbers to `instructions.json` on the branch `checking-cost` and builds
+the page again. If it fails, the record is not affected: the table says "not yet measured", and the
+next run, or `gh workflow run cost.yml`, tries again.
+
+**The counter.** The number is that of the user-space instructions executed by `lake comparator`
+with all the processes it starts. It is counted by a program, DynamoRIO with the small client in
+`site/cost/`, and not by the processor. The program always shows the kernel the same processor type,
+so it does not matter which processor the runner has. Repeated counts of the same proof differ by
+up to 0.1%. On a hosted runner an export takes 2.5 to 2.7 times as long as the judge needs with the
+same kernel; the slowest one so far took 2 hours and 9 minutes. The limit is 5.5 hours. The counts
+of a run are stored together, when the last of them has ended. One that fails does not affect the
+others.
+
+**The branch.** `checking-cost` holds that file and a README, and shares no history with `main`. It
+was created by hand, with the counts made until then, and the workflow never creates it. Without the
+branch or the file nothing is counted, and the page is built without the column.
+
+**A wrong count.** The workflow never changes a count that is there. To check one, run
+`gh workflow run cost.yml -f only=SHA256` with the SHA-256 of the export (`export.sha256` in
+`record.json`): the job **Store the counts** logs the stored number and the new one, and leaves the
+file alone. To replace one, delete its line from the file, on GitHub
+(`https://github.com/AndrewVSutherland2/FLTspeedrun/edit/checking-cost/instructions.json`; the last
+line of the list has no comma) or in a clone, and commit to the branch `checking-cost`. Then run
+`gh workflow run cost.yml`, which counts the export again. This is safe while the workflow runs.
+
+**Another version of Lean, or another counter.** All counts must be made in the same way. The
+workflow stops if the file names another version of Lean than `judge/config.json`. It does not
+notice a change of the counter (another version of DynamoRIO in `setup.sh`, or another client). In
+both cases change `lean` or `counter` in the file, empty `exports` (`{}`), and run the workflow
+until every export has a count (at most 40 in one run).
+
 ## 9. Checks after setup
 
 Run these once, in order, before announcing the contest. Each names what must be seen.
 
-1. Push `main`. *Expected:* the Actions tab lists nine workflows and shows no "invalid
-   workflow file" (in particular `record.yml`, `record-board.yml`, `page.yml` and `pages.yml`,
-   which use `queue: max`).
+1. Push `main`. *Expected:* the Actions tab lists ten workflows and shows no "invalid
+   workflow file" (in particular `record.yml`, `record-board.yml`, `page.yml`, `pages.yml` and
+   `cost.yml`, which use `queue: max`).
 2. Publish the seeds (section 7). *Expected:* releases `main-0000`, ... and `axioms-0000`,
    ..., each marked Immutable, each tag on its commit; the page shows every leaderboard that has
    records (the board `tokens` was added later, section 8.6).

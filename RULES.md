@@ -608,20 +608,20 @@ the directory `proof-axioms/` of their commits.
 
 | Record | Instructions | The same proof as | Entry | Submitter |
 |---:|---:|---|---:|---|
-| 0 | 4,533,800,815,706 | `axioms-0000` | 0 | OpenAI |
-| 1 | 1,997,408,191,183 | `axioms-0001` | 1 | Andrew Sutherland |
-| 2 | 1,971,098,812,933 | `axioms-0002` | 2 | Andrew Sutherland |
-| 3 | 1,956,363,652,335 | `axioms-0003` | 3 | Andrew Sutherland |
-| 4 | 1,924,354,417,112 | `axioms-0006` | 6 | Andrew Sutherland |
-| 5 | 1,903,362,205,165 | `axioms-0007` | 7 | Andrew Sutherland |
-| 6 | 1,882,926,976,625 | `axioms-0011` | 11 | Andrew Sutherland |
-| 7 | 1,853,640,140,951 | `axioms-0013` | 13 | Andrew Sutherland |
-| 8 | 1,812,611,927,947 | `axioms-0014` | 14 | Andrew Sutherland |
-| 9 | 1,774,141,595,271 | `axioms-0016` | 16 | Andrew Sutherland |
-| 10 | 1,749,022,019,260 | `axioms-0019` | 19 | weiwensangsang |
-| 11 | 1,685,533,786,568 | `axioms-0020` | 21 | xuanji |
-| 12 | 1,602,451,006,588 | `axioms-0022` | 25 | xuanji |
-| 13 | 1,311,256,721,542 | `axioms-0023` | 26 | xuanji |
+| 0 | 4,530,685,414,044 | `axioms-0000` | 0 | OpenAI |
+| 1 | 1,997,665,819,672 | `axioms-0001` | 1 | Andrew Sutherland |
+| 2 | 1,971,484,082,267 | `axioms-0002` | 2 | Andrew Sutherland |
+| 3 | 1,956,856,122,838 | `axioms-0003` | 3 | Andrew Sutherland |
+| 4 | 1,924,718,842,518 | `axioms-0006` | 6 | Andrew Sutherland |
+| 5 | 1,903,539,987,762 | `axioms-0007` | 7 | Andrew Sutherland |
+| 6 | 1,882,810,248,548 | `axioms-0011` | 11 | Andrew Sutherland |
+| 7 | 1,853,697,707,984 | `axioms-0013` | 13 | Andrew Sutherland |
+| 8 | 1,812,925,063,243 | `axioms-0014` | 14 | Andrew Sutherland |
+| 9 | 1,774,273,426,785 | `axioms-0016` | 16 | Andrew Sutherland |
+| 10 | 1,749,005,330,768 | `axioms-0019` | 19 | weiwensangsang |
+| 11 | 1,685,051,413,286 | `axioms-0020` | 21 | xuanji |
+| 12 | 1,602,721,236,548 | `axioms-0022` | 25 | xuanji |
+| 13 | 1,311,508,951,585 | `axioms-0023` | 26 | xuanji |
 
 ## 8. Methods
 

@@ -103,7 +103,7 @@ On a board that has had the rule from its start (`cost`), the page says that it 
 request.
 
 **Numbers in trillions.** The scores of `cost` have 13 digits or more. The page shows them in
-trillions with four digits (1.311 trillion, or 1.311 T where space is short), so that a step of 0.5%
+trillions with four digits (1.312 trillion, or 1.312 T where space is short), so that a step of 0.5%
 can be seen. The exact number is under it in the tile and the table, and in the tooltips. The score
 to beat is given exactly, and in trillions it is rounded down, so that it never promises too much.
 

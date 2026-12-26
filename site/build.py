@@ -386,15 +386,15 @@ class Board:
         return self.conf["format"].get("trillions")
 
     def exact(self, n: int) -> str:
-        """A ranked number, all its digits: 1,311,256,721,542."""
+        """A ranked number, all its digits: 1,311,508,951,585."""
         return fmt_int(n, self.conf["format"]["group"])
 
     def number(self, n: int) -> str:
-        """A ranked number as the page shows it, without its unit: 33,920,067 or 1.311."""
+        """A ranked number as the page shows it, without its unit: 33,920,067 or 1.312."""
         return in_trillions(n, trillion_places(n)) if self.trillions else self.exact(n)
 
     def fmt(self, n: int) -> str:
-        """The same where the unit does not follow: 33,920,067 or 1.311 T."""
+        """The same where the unit does not follow: 33,920,067 or 1.312 T."""
         return "%s %s" % (self.number(n), self.trillions["short"]) if self.trillions else self.exact(n)
 
     def fmt_change(self, delta: int, new: int) -> str:

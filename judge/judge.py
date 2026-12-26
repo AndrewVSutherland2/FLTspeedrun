@@ -3,8 +3,8 @@
 judge.py -- the judge: from an export to a verdict.
 
   judge.py verify --board NAME --export FILE --base-table TABLE --current-record N --out DIR
-                  [--opened TIME] [--tokens T | --token-report FILE] [--build-json FILE]
-                  [--keep-going] [--reuse-kernels VERDICT] [--optional-kernels IDS] [--config FILE]
+                  [--opened TIME] [--tokens T | --token-report FILE] [--counter TOOLS]
+                  [--build-json FILE] [--keep-going] [--reuse-kernels VERDICT] [--optional-kernels IDS] [--config FILE]
 
   --export FILE         the export, as NDJSON or zstd-compressed (name ending in .zst)
   --base-table TABLE    the published base table (uncompressed; see fetch_base_table.sh)
@@ -12,9 +12,11 @@ judge.py -- the judge: from an export to a verdict.
                         main ("result"): canonical bytes of the declarations that are not
                         in the frozen base; axioms ("total"): canonical bytes of every
                         declaration the theorem depends on; tokens ("tokens"): the source
-                        tokens of the proof directory, given by --tokens.  Both numbers of
-                        canonical bytes are always computed and reported, and the checks
-                        of the export are the same on every board.
+                        tokens of the proof directory, given by --tokens; cost
+                        ("instructions"): the instructions that Lean's kernel executes to
+                        check the export, counted here.  Both numbers of canonical bytes
+                        are always computed and reported, and the checks of the export
+                        are the same on every board.
   --tokens T            the number of source tokens of the proof (judge/flttokens.py count),
                         computed by the caller from the source, from git objects, never by
                         the build.  Needed on a board ranked by tokens (or --token-report);
@@ -23,12 +25,15 @@ judge.py -- the judge: from an export to a verdict.
                         .github/scripts/fltci.py source-tokens (the count and the result of
                         flttokens.py check).  If the files could not be counted or break the
                         rules of the board, the verdict is "invalid" at once.
+  --counter TOOLS       the instruction counter, a directory made by cost/setup.sh.  Needed on a
+                        board ranked by instructions; not used on the others.
   --current-record N    the score to beat on that board, or "none" when there is no record yet
   --opened TIME         when the pull request was opened: created_at from the GitHub API, such as
                         2026-12-21T10:00:05Z.  From the time in config.json on
-                        ("minimum_improvement") a record must be smaller than N by the minimum
-                        improvement (RULES.md, section 7).  Without this option, as for a
-                        submission that is merged already, it must be strictly below N.
+                        ("minimum_improvement", for some boards their own) a record must be
+                        smaller than N by the minimum improvement (RULES.md, section 7).
+                        Without this option, as for a submission that is merged already,
+                        it must be strictly below N.
   --out DIR             receives verdict.json, verdict.md, score.json, kernels/
   --build-json FILE     build.json of the build that made the export (informational:
                         its timings are copied into the verdict, nothing is trusted)
@@ -37,7 +42,8 @@ judge.py -- the judge: from an export to a verdict.
                         other board).  If it was made with the same config.json, for an
                         export with the same SHA-256, and every required kernel reached a
                         result in it, those results are taken over and the kernels are not
-                        run again.  Otherwise the option is ignored and they run.
+                        run again.  Otherwise the option is ignored and they run.  A count
+                        of instructions is never taken over.
   --optional-kernels IDS  also run the optional kernels named (config.json,
                         judging.optional_kernels: con-leche, nanoda).  Their results are
                         reported under "optional_kernels" and never affect the verdict.
@@ -48,14 +54,20 @@ Steps, cheapest first; the first that fails ends the run:
      the minimum improvement, it is "not-a-record".  The export is not read in either case.
   1. fltscore.py: strict parse of the export, statement, base identity, axioms,
      forbidden constants, both scores (RULES.md 4.1 to 4.3 and 5).
+  1b. On a board ranked by instructions: Lean's kernel (lake comparator) once under the counter
+     (run_kernels.py --counter).  It runs to its end even if it passes N, so that the number is
+     always known.  If it reaches its time limit (judging.count_seconds) or the memory limit,
+     the verdict is "invalid".  If there is no number for another reason (the kernel does not
+     accept the export, or the counter failed), step 2 is left out and step 3 tells the two
+     apart: "invalid" if a kernel does not pass, otherwise "error", and never "record".
   2. If the board's score is not strictly below N, or not by the minimum improvement, the
      verdict is "not-a-record": no kernel runs.
   3. run_kernels.py: Lean's kernel with statement comparison and axiom walk
-     (lake comparator) and con-ron (RULES.md 4.4 and 6).
+     (lake comparator) and con-ron (RULES.md 4.4 and 6), without the counter.
 
 The export is data.  Nothing in it is executed, and no file produced by a build other
-than the export is read (build.json only for display).  The scorer and the kernels are
-given the same file; its SHA-256 is taken by both and must agree.
+than the export is read (build.json only for display).  The scorer, the counter and the
+kernels are given the same file; its SHA-256 is taken by each and must agree.
 
 verdict.json (schema in judge/README.md) has "verdict": "record", "not-a-record",
 "invalid" or "error".  Exit status: 0 record; 1 not-a-record or invalid; 2 error (the
@@ -151,7 +163,7 @@ def render(v, cfg):
                        "minimum improvement is %s (RULES.md, section 7), so the largest score that would have been a "
                        "record is %s. Small gains are not lost: they can be collected and submitted together."
                        % (fmt(v["current_record"]), fmt(gain), improvement.percent(gain, v["current_record"]),
-                          improvement.minimum(cfg["minimum_improvement"]), fmt(v["largest_record"])))
+                          improvement.minimum(improvement.rule_for(cfg, v["board"])), fmt(v["largest_record"])))
         elif v["current_record"] is not None:
             d = v["score"] - v["current_record"]
             out.append("Current record: %s (%s%s, %s)." % (fmt(v["current_record"]), "+" if d >= 0 else "-",
@@ -169,8 +181,8 @@ def render(v, cfg):
             if f and names:
                 out.append("| %s%s | %s | %s |" % (names[0], " (ranked here)" if names[0] == v["board"] else "", fmt(f["score"]),
                                                   " | ".join(fmt(f[k]) for k in FIELDS[:-1])))
-        if board["ranked"] == "tokens":
-            out += ["", "Canonical bytes are shown for information: this board ranks source tokens."]
+        if board["ranked"] not in dict(MEASURED):
+            out += ["", "Canonical bytes are shown for information: this board ranks %s." % board["unit"]]
     if v["reasons"]:
         out += ["", "**Why:**", ""]
         out += ["- `%s`" % md_safe(r, 300) for r in v["reasons"][:20]]
@@ -180,7 +192,7 @@ def render(v, cfg):
                % (s, "%.0f s" % v["seconds"]["score"] if v["seconds"].get("score") is not None else "",
                   "%s MB" % fmt(v["score_peak_memory_mb"]) if v.get("score_peak_memory_mb") else ""))
     optional = v.get("optional_kernels") or []
-    for k in v["kernels"] + optional:
+    for k in ([v["count"]] if v.get("count") else []) + v["kernels"] + optional:
         res = k["result"] if k["result"] in ("pass", "not-run") else "%s: `%s`" % (k["result"], md_safe(k["detail"], 200))
         name = md_safe(k["name"], 40) + (" (optional, not binding)" if any(k is o for o in optional) else "")
         out.append("| %s | %s | %s | %s |" % (name, res,
@@ -203,6 +215,15 @@ def render(v, cfg):
     return "\n".join(out) + "\n"
 
 
+def run_kernels(a, export, out, *options):
+    """run_kernels.py on the export.  Returns its exit status and its report, or None if it left none."""
+    report = os.path.join(out, "kernels.json")
+    if os.path.exists(report):
+        os.remove(report)
+    cmd = [sys.executable, "-I", os.path.join(HERE, "run_kernels.py"), "--config", a.config, "--export", export, "--out", out]
+    return subprocess.run(cmd + list(options), stdin=subprocess.DEVNULL).returncode, read_json(report)
+
+
 def verify(a):
     with open(a.config, "rb") as f:
         raw = f.read()
@@ -211,15 +232,16 @@ def verify(a):
     current = None if a.current_record.lower() == "none" else int(a.current_record)
     if current is not None and current <= 0:
         raise JudgeError("--current-record must be a positive integer or 'none'")
+    if a.board not in cfg["boards"]:
+        raise JudgeError("--board must be one of: %s" % ", ".join(cfg["boards"]))
     # The largest score that would be a record.  An opening time that cannot be read is an error
     # (a ValueError, see main): neither the old rule nor the new one is assumed.
     largest = None
     if current is not None:
         largest = (current - 1 if a.opened is None else
-                   improvement.largest_record(cfg["minimum_improvement"], current, a.opened))
-    if a.board not in cfg["boards"]:
-        raise JudgeError("--board must be one of: %s" % ", ".join(cfg["boards"]))
-    # "result" or "total": the field of the scorer's report that is ranked; "tokens": the number given by --tokens
+                   improvement.largest_record(improvement.rule_for(cfg, a.board), current, a.opened))
+    # "result" or "total": the field of the scorer's report that is ranked; "tokens": the number given by --tokens;
+    # "instructions": the number that is counted in step 1b
     ranked = cfg["boards"][a.board]["ranked"]
     tokens = None
     if a.tokens is not None:
@@ -228,7 +250,7 @@ def verify(a):
         tokens = int(a.tokens)
     t0 = time.time()
     v = {"schema": 2, "board": a.board, "verdict": "error", "valid": False, "record": False, "current_record": current,
-         "largest_record": largest, "score": None, "main": None, "total": None, "reasons": [],
+         "largest_record": largest, "score": None, "main": None, "total": None, "instructions": None, "reasons": [],
          "checks": {"export": "not-run", "kernels": "not-run"}, "kernels": [],
          "export": {}, "base_table": {}, "build": None, "seconds": {},
          "tools": {"config_sha256": hashlib.sha256(raw).hexdigest(), "python": platform.python_version(),
@@ -304,6 +326,11 @@ def verify(a):
             return finish("not-a-record", ["the source has %d tokens, more than %d, the largest number that would be a "
                                            "record of board %s; the export was not checked" % (tokens, largest, a.board)])
 
+    if ranked == "instructions":
+        v["checks"]["count"] = "not-run"
+        if not a.counter:
+            return finish("error", ["board %s is ranked by instructions: give --counter" % a.board])
+
     # ---- the export file
     export = os.path.abspath(a.export)
     if not os.path.isfile(export):
@@ -348,7 +375,7 @@ def verify(a):
     for key, src in (("main", "result"), ("total", "total")):
         if r.get(src):
             v[key] = {k: r[src][k] for k in FIELDS}
-    if ranked != "tokens" and r.get(ranked):
+    if ranked in dict(MEASURED) and r.get(ranked):
         v["score"] = r[ranked]["score"]
     if rc != 0:
         v["checks"]["export"] = "fail"
@@ -359,19 +386,46 @@ def verify(a):
     v["checks"]["export"] = "pass"
     if not a.unpinned_table and not v["base_table"].get("pinned"):
         return finish("error", ["the base table is not the pinned one"])
-    if v["score"] is None or v["main"] is None or v["total"] is None:
+    if v["main"] is None or v["total"] is None:
         return finish("error", ["fltscore accepted the export without reporting both scores"])
 
+    # ---- 1b. a board ranked by instructions: Lean's kernel, under the counter
+    KEYS = ("id", "name", "threads", "result", "detail", "seconds", "cpu_seconds", "peak_memory_mb", "max_process_rss_mb")
+    no_count = None                               # why there is no number, for the end of step 3
+    if ranked == "instructions":
+        rc, k = run_kernels(a, export, os.path.join(out, "count"), "--counter", os.path.abspath(a.counter))
+        no_count = k.get("error") if isinstance(k, dict) else "exit status %s" % rc
+        if not no_count and k["export"]["sha256"] != v["export"]["sha256"]:
+            no_count = "the counter and the scorer did not read the same file"
+        if no_count:
+            v["checks"]["count"] = "error"
+        else:
+            c = v["count"] = {f: k["count"][f] for f in KEYS}
+            v["seconds"]["count"] = c["seconds"]
+            v["checks"]["count"] = c["result"] if c["result"] in ("pass", "error") else "fail"
+            if c["result"] in ("timeout", "memory"):
+                return finish("invalid", ["the instructions were not counted to the end: the count reached its %s. A proof "
+                                          "with a smaller cost than the record finishes well within this limit"
+                                          % ("time limit of %d s" % cfg["judging"]["count_seconds"] if c["result"] == "timeout"
+                                             else "memory limit of %d MB" % cfg["limits"]["memory_mb"])])
+            if c["result"] == "pass":
+                v["instructions"] = v["score"] = k["instructions"]
+                v["tools"]["counter"] = cfg["judging"]["counter"]
+            else:
+                no_count = c["detail"]
+    elif v["score"] is None:
+        return finish("error", ["there is no score for board %s" % a.board])
+
     # ---- 2. is it a record?  (On a board ranked by tokens this was decided in step 0.)
-    if current is not None and v["score"] >= current:
-        return finish("not-a-record", ["the score %d is not strictly below the current record %d of board %s; the kernels "
-                                       "were not run" % (v["score"], current, a.board)])
-    if largest is not None and v["score"] > largest:
-        return finish("not-a-record", ["the score %d is above %d, the largest score that would be a record of board %s; "
-                                       "the kernels were not run" % (v["score"], largest, a.board)])
+    if current is not None and v["score"] is not None:
+        if v["score"] >= current:
+            return finish("not-a-record", ["the score %d is not strictly below the current record %d of board %s; the "
+                                           "kernels were not run" % (v["score"], current, a.board)])
+        if v["score"] > largest:
+            return finish("not-a-record", ["the score %d is above %d, the largest score that would be a record of board "
+                                           "%s; the kernels were not run" % (v["score"], largest, a.board)])
 
     # ---- 3. the kernels
-    KEYS = ("id", "name", "threads", "result", "detail", "seconds", "cpu_seconds", "peak_memory_mb", "max_process_rss_mb")
     required = [x["id"] for x in cfg["judging"]["kernels"]]
     prev = read_json(a.reuse_kernels) if a.reuse_kernels else None
     if (isinstance(prev, dict) and isinstance(prev.get("kernels"), list) and isinstance(prev.get("export"), dict)
@@ -394,16 +448,10 @@ def verify(a):
         v["seconds"]["kernels"] = 0
         all_pass = all(e["result"] == "pass" for e in v["kernels"])
     else:
-        kdir = os.path.join(out, "kernels")
-        cmd = [sys.executable, "-I", os.path.join(HERE, "run_kernels.py"), "--config", a.config, "--export", export, "--out", kdir]
-        if a.keep_going:
-            cmd.append("--keep-going")
-        if a.optional_kernels:
-            cmd += ["--also", a.optional_kernels]
         t2 = time.time()
-        rc = subprocess.run(cmd, stdin=subprocess.DEVNULL).returncode
+        rc, k = run_kernels(a, export, os.path.join(out, "kernels"), *["--keep-going"] * a.keep_going,
+                            *["--also", a.optional_kernels] * bool(a.optional_kernels))
         v["seconds"]["kernels"] = round(time.time() - t2, 1)
-        k = read_json(os.path.join(kdir, "kernels.json"))
         if rc not in (0, 1) or not isinstance(k, dict) or k.get("error"):
             v["checks"]["kernels"] = "error"
             return finish("error", ["the kernels could not be run: %s" % ((k or {}).get("error") or "exit status %s" % rc)])
@@ -417,13 +465,15 @@ def verify(a):
         all_pass = rc == 0 and k["all_pass"]
     if all_pass and [e["id"] for e in v["kernels"]] == required:
         v["checks"]["kernels"] = "pass"
+        if v["score"] is None:                    # a board ranked by instructions: never a record without a count
+            return finish("error", ["every kernel accepts the export, but its instructions could not be counted: %s" % no_count])
         return finish("record")
     v["checks"]["kernels"] = "fail"
     return finish("invalid", ["%s: %s (%s)" % (e["name"], e["result"], e["detail"]) for e in v["kernels"]
                               if e["result"] not in ("pass", "not-run")])
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("verify")
@@ -433,11 +483,12 @@ def main():
     s.add_argument("--opened", metavar="TIME")
     s.add_argument("--tokens", metavar="T")
     s.add_argument("--token-report", metavar="FILE")
+    s.add_argument("--counter", metavar="TOOLS")
     s.add_argument("--build-json"); s.add_argument("--keep-going", action="store_true")
     s.add_argument("--reuse-kernels", metavar="VERDICT"); s.add_argument("--optional-kernels", metavar="IDS")
     s.add_argument("--unpinned-table", action="store_true", help="TESTING: accept another base table")
     s.add_argument("--config", default=os.environ.get("FLT_JUDGE_CONFIG") or os.path.join(HERE, "config.json"))
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     try:
         return verify(a)
     except (JudgeError, ValueError, OSError) as e:

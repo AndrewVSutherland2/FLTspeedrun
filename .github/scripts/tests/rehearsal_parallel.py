@@ -30,6 +30,7 @@ Cases, each on the state that the one before left:
   (6) a run fails for good and the directory is restored: its entry number stays unused, and the
       next submission to the board is published
   (7) one board of a submission is published and the other fails and is run again
+  (8) a submission to axioms and cost, and one to cost while the first is at work
 After each step the page is built, and the script checks for every board which submission it lists,
 with which mark, entry and score, and that the current record is still the published one.  At the
 end it checks the whole store.  Exit status 0 if every check passes.
@@ -49,6 +50,11 @@ FIELDS = {"closure": 10, "expressions": 100, "levels": 2, "declBytes": 500, "lev
 
 def measured(score):
     return dict(FIELDS, exprBytes=score - 509, score=score)
+
+
+def shown(board, score):
+    """A score as the page shows it: the checking cost in trillions, the others with all digits."""
+    return "%.3f" % (score / 10 ** 12) if board in F.COST_BOARDS else format(score, ",")
 
 
 class GitHub(C.MiniGitHub):
@@ -188,12 +194,12 @@ class Actions:
         sha = hashlib.sha256(b"export %d" % self.exports).hexdigest()
         F.write_json(os.path.join(work, "artifact", "artifact.json"), {"export_sha256": sha, "export_bytes": 5000})
         cur = r.score[board]
-        ranked = int(plan["tokens"]) if board == "tokens" else cur - 1000
+        ranked = int(plan["tokens"]) if board == "tokens" else cur - (10 ** 10 if board == "cost" else 1000)
         main = ranked if board == "main" else 400000
         total = ranked if board == "axioms" else main + 90000000
         F.write_json(os.path.join(work, "verdict", "verdict.json"), {
             "schema": 2, "board": board, "verdict": "record" if ok else "invalid", "valid": ok, "record": ok,
-            "score": ranked, "main": measured(main), "total": measured(total), "base_table": {"pinned": True},
+            "score": ranked, "instructions": ranked if board == "cost" else None, "main": measured(main), "total": measured(total), "base_table": {"pinned": True},
             "export": {"sha256": sha, "bytes": 5000}, "build": {"seconds": 60},
             "kernels": [{"name": "Lean kernel", "result": "pass", "seconds": 1.0}] if ok else []})
         with open(os.path.join(work, "export.ndjson.zst"), "wb") as f:
@@ -240,10 +246,11 @@ class Parallel(C.Rehearsal):
         F.token_report = once
         # the store again, with records that the page accepts
         self.gh = F.gh = GitHub(self.origin)
-        self.score = {"main": 50000000, "axioms": 100000000, "tokens": self.tokens(self.m0)}
+        self.score = {"main": 50000000, "axioms": 100000000, "tokens": self.tokens(self.m0), "cost": 1602451006588}
         for board, score in self.score.items():
             rec = T.sample_record(board, 0, score if board == "main" else 400000, score if board == "axioms" else 90400000,
-                                  "2026-12-14", tokens=score if board == "tokens" else 9000000, entry=0, commit=self.m0)
+                                  "2026-12-14", tokens=score if board == "tokens" else 9000000, entry=0, commit=self.m0,
+                                  instructions=score if board == "cost" else None)
             self.gh.next_id += 1
             self.gh.assets[self.gh.next_id] = rec
             self.gh.releases.append({"id": 100 + self.gh.next_id, "tag_name": F.record_tag(board, 0), "draft": False, "prerelease": False,
@@ -288,14 +295,15 @@ class Parallel(C.Rehearsal):
         return merged
 
     def shorter(self, base):
-        """(path, text) of a file of proof-tokens/ with three tokens less: "rfl" for one "(by omega)" (nothing
+        """(path, text) of a file of proof-tokens/ with one token less: "rfl" for one "by simp" (nothing
         is compiled here).  Each file is taken once, so that no two pull requests are in conflict."""
         for path in self.lean["proof-tokens"]:
             if path not in self.used_tokens:
                 text = self.origin.git("cat-file", "blob", "%s:%s" % (base, path)) + "\n"
-                if "(by omega)" in text:
+                text, found = re.subn(r"\bby simp\b", "rfl", text, count=1)
+                if found:
                     self.used_tokens.add(path)
-                    return path, text.replace("(by omega)", "rfl", 1)
+                    return path, text
         raise SystemExit("no file of proof-tokens/ that can be made shorter is left")
 
     def page(self, case, when, **want):
@@ -315,7 +323,7 @@ class Parallel(C.Rehearsal):
         for board in F.BOARDS:
             records = [a for a in self.gh.assets.values() if a["board"] == board]
             now = F.ranked_score(records[-1], board)
-            if not tiles[board].split(NAMES[board])[1].lstrip().split("  ")[0] or format(now, ",") not in tiles[board]:
+            if not tiles[board].split(NAMES[board])[1].lstrip().split("  ")[0] or shown(board, now) not in tiles[board]:
                 problems.append("%s: the tile does not show the record %d" % (board, now))
             section = page[page.index('<section class="panel slot-%d" id="%s"' % (list(F.BOARDS).index(board) + 1, board)):]
             section = section[:section.index("</section>")]
@@ -326,7 +334,7 @@ class Parallel(C.Rehearsal):
                 problems.append("%s: the rows are %s, not %s" % (board, rows[:4], expected[:4]))
             for c, mark in want.get(board, []):
                 login, entry, scores = self.expect[c]
-                score = "could not be read" if scores[board] is None else format(scores[board], ",")
+                score = "could not be read" if scores[board] is None else shown(board, scores[board])
                 words = (mark, "Entry %d" % entry, login.title()) + (() if scores[board] is None else (score,))
                 if any(w not in tiles[board] for w in words):
                     problems.append("%s: the tile lacks one of %s" % (board, words))
@@ -501,6 +509,21 @@ def main():
     go.start(again, "main")
     r.published("7", again, "main", 6)
     r.page("7", "at the end")
+
+    print("\n=== (8) a submission to axioms and cost, and one to cost while the first is at work")
+    both = r.merge("8", 16, "peggy", ["axioms", "cost"])
+    run_1 = go.begin(both)
+    check("8", "only the board ranked by the checking cost gets the counter",
+          [go.start(run_1, b)["counter"] for b in ("axioms", "cost")] == ["false", "true"])
+    r.page("8", "while both boards are at work", axioms=[(both, VERIFYING)], cost=[(both, VERIFYING)])
+    r.published("8", run_1, "cost", 1)
+    r.page("8", "after cost", axioms=[(both, VERIFYING)])
+    one = r.merge("8", 17, "quentin", ["cost"])
+    run_2 = go.begin(one)
+    check("8", "the next one to cost does not wait for axioms", go.start(run_2, "cost")["mode"] == "candidate")
+    r.published("8", run_2, "cost", 2)
+    r.published("8", run_1, "axioms", 7)
+    r.page("8", "at the end")
 
     print("\n=== The whole store")
     entries = {}

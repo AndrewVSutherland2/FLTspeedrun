@@ -11,4 +11,5 @@
 /proof/**/*.lean
 /proof-axioms/**/*.lean
 /proof-tokens/**/*.lean
+/proof-cost/**/*.lean
 /submissions/*.json

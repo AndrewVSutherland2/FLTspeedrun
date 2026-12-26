@@ -69,4 +69,4 @@ jobs:
           # actionlint 1.7.12 predates the "queue" key of concurrency (used by the
           # record and page workflows).
           "$RUNNER_TEMP/actionlint" -color -ignore 'unexpected key "queue" for "concurrency" section'
-          shellcheck .github/scripts/*.sh site/cost/*.sh
+          shellcheck .github/scripts/*.sh judge/cost/*.sh

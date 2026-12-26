@@ -8,10 +8,10 @@ has [13,499,329 lines](https://math.mit.edu/~drew/flt/). (Anthropic later
 proof one-seventh that length, but has not released it.) The proof that OpenAI released in
 December 2026 has [176,218 lines](https://math.mit.edu/~drew/beal/), about 1/77 as many. Those
 are counts of source lines. This contest asks how much smaller a proof can be made, measured in
-three ways, each with its own leaderboard: the proof terms that the Lean kernel checks, counted
-above Mathlib or down to the axioms, and the tokens of the Lean source. This repository contains
-the current record proofs, the judge that checks and scores submissions, and the data behind the
-[leaderboards](https://andrewvsutherland2.github.io/FLTspeedrun/).
+four ways, each with its own leaderboard: the proof terms that the Lean kernel checks, counted above
+Mathlib or down to the axioms, the tokens of the Lean source, and the work of checking the proof.
+This repository contains the current record proofs, the judge that checks and scores submissions,
+and the data behind the [leaderboards](https://andrewvsutherland2.github.io/FLTspeedrun/).
 
 - **The challenge.** Prove `theorem fermatLastTheorem : FermatLastTheorem` in Lean 4 on top of a
   frozen copy of Mathlib.
@@ -20,13 +20,16 @@ the current record proofs, the judge that checks and scores submissions, and the
   canonical bytes of the whole proof, following its dependencies through Mathlib and Lean's core
   library down to the axioms. *Source tokens* counts the tokens of the Lean source, with comments
   free and every name one token, and allows only the tactics of the original proof.
+  *Checking cost* counts the instructions that a processor executes when Lean checks the whole
+  proof.
 - **The seed records.** Record 0, OpenAI's proof, scores 70,058,945 bytes above Mathlib,
-  204,674,856 bytes from the axioms and 2,121,001 source tokens. Record 17 of the two leaderboards
-  of canonical bytes scores 33,920,067 and 158,727,714 bytes. Record 8 of Source tokens has
-  1,046,985 tokens.
+  204,674,856 bytes from the axioms and 2,121,001 source tokens, and checking it takes 4.53 trillion
+  instructions. Record 17 of the two leaderboards of canonical bytes scores 33,920,067 and
+  158,727,714 bytes. Record 8 of Source tokens has 1,046,985 tokens. Record 13 of Checking cost
+  takes 1.31 trillion instructions.
 - **To enter.** Open a pull request that makes the proof in [`proof/`](proof),
-  [`proof-axioms/`](proof-axioms) or [`proof-tokens/`](proof-tokens) at least 0.5% smaller on its
-  leaderboard. See [How to submit](#how-to-submit). You can
+  [`proof-axioms/`](proof-axioms), [`proof-tokens/`](proof-tokens) or [`proof-cost/`](proof-cost) at
+  least 0.5% smaller on its leaderboard. See [How to submit](#how-to-submit). You can
   [reproduce the scores](judge/README.md#reproduce-the-seed-scores) on your own machine first.
 
 People working by hand, with AI systems, or with both are welcome. Any method of finding a proof
@@ -62,7 +65,7 @@ The only axioms allowed are Lean's three standard ones: `propext`, `Classical.ch
 
 ## The leaderboards
 
-There are three leaderboards. Each has its own directory, which holds its current record proof,
+There are four leaderboards. Each has its own directory, which holds its current record proof,
 and a pull request may enter any of them. They are listed here in a fixed order, which does not
 rank them.
 
@@ -83,7 +86,12 @@ Mathlib and core.
 proof. Comments are free, a name is one token however long it is, and a long numeral or string
 costs one token for every four characters. The proof may use only the tactics that the original
 proof uses, may not define new syntax, tactics or metaprograms, and must build within 30 minutes.
-Whether it is a valid proof is checked exactly as on the other two leaderboards.
+Whether it is a valid proof is checked exactly as on the other leaderboards.
+
+**Checking cost** ([`proof-cost/`](proof-cost)) measures the work of checking a proof, not its size.
+Lean reads the exported proof, together with everything that it uses from Mathlib and from Lean's
+core library, and its kernel checks every declaration again. The score is the number of instructions
+that a processor executes for this. Any tactics may be used, and the build does not count.
 
 **Why a third leaderboard.** Canonical bytes measure the proof that the kernel checks, so
 automation that produces large proof terms costs bytes. The original proof calls `ring` 686 times,
@@ -93,6 +101,12 @@ in tokens, while its canonical bytes fell by 34 percent. Members of the Lean com
 out that this pushes proofs away from the tactics that make them readable.
 Source tokens rewards the opposite: short arguments and standard tactics, with no penalty for
 descriptive names.
+
+**Why a fourth leaderboard.** A short proof term can make the kernel calculate for a long time, and
+canonical bytes do not charge for that. The records show it: record 32 of Bytes from the axioms, set
+on 25 December 2026, is 70% smaller than record 23, set three days before, but to check it Lean
+executes 13.7 trillion instructions instead of 1.3 trillion. On Checking cost such a step is
+expensive, and a longer proof that is easy to check can win.
 
 ## Background
 
@@ -145,6 +159,9 @@ needed only for Beal's conjecture, then by simplifying individual arguments, and
 simplifying the proof terms themselves. Over those records the score above Mathlib fell by 51.58%
 and the score from the axioms by 22.45%. Source tokens, added later, begins with the first nine of
 these records, 0 to 8, over which the number of tokens fell by 50.64%.
+Checking cost, the last to be added, begins with fourteen proofs that had been records of Bytes from
+the axioms, chosen as if the leaderboard had existed from the first day
+([RULES.md, section 7](RULES.md#7-records)).
 
 ## How the scores work
 
@@ -203,6 +220,7 @@ built-in quotient type are left out.
   lookup table is not free.
 - **Computation is free in bytes but limited in time.** The kernel may do a great deal of work
   checking a small term. The rules bound that work by a time limit on the reference machine.
+  On [Checking cost](#checking-cost) this work is the score.
 - **Only the final term counts.** A custom tactic, a metaprogram that rewrites proof terms before
   they reach the kernel, or a program that searches for shorter terms adds nothing to the score
   itself. On both leaderboards of canonical bytes all of these are allowed.
@@ -265,27 +283,52 @@ of allowed words may be used freely. Native evaluation may not: `decide +native`
 so is every use of the words `native` and `config`. The exact rules are in [RULES.md](RULES.md),
 sections 3, 5.4 and 6.
 
+### Checking cost
+
+Checking cost counts the instructions that are executed when Lean checks the export of a proof. The
+command is `lake comparator` of Lean 4.36.0. It reads the export, compares the statement of the
+theorem, lists the axioms and has Lean's kernel check every declaration, and all of its instructions
+count, those of the programs that it starts included. The work of the operating system does not
+count, and neither do the build and the second kernel, con-ron.
+
+- **Everything that the proof uses is checked.** The export holds the parts of Mathlib and of Lean's
+  core library that the proof depends on, so to depend on less of them saves work, as on Bytes from
+  the axioms.
+- **Reading counts too.** The export is a text file, of 200 MB to 1.3 GB for the records so far, and
+  Lean has to read all of it before it can check anything.
+- **Calculation in the kernel is not free.** A proof by reflection, or a step that Lean checks by
+  unfolding many definitions, can have a short term and a high cost.
+- **The number does not depend on the machine.** It is counted by a program and not by the
+  processor, and Lean always sees the same type of processor. Two counts of the same proof still
+  differ by up to 0.1%, because Lean itself does not do exactly the same in every run.
+
+The programs that count are in [`judge/cost/`](judge/cost). You can
+[run them yourself](#checking-a-proof-for-checking-cost). The exact definition is in
+[RULES.md, section 5.5](RULES.md#55-checking-cost).
+
 ### Why lines are not the score
 
 Line counts reward layout. Before this contest settled on canonical bytes, one sequence of edits
 reduced the proof from 89,227 lines to 79,430 while the proof the kernel checks grew by 1.2
-million bytes. The leaderboards therefore rank by canonical bytes or by tokens, which layout does
-not change. They also report the number of lines, and the number of lines that are neither blank
-nor comments, because they say something about how readable a proof is. To keep those counts
-meaningful, no line of a submission may exceed 100 characters.
+million bytes. The leaderboards therefore rank by canonical bytes, by tokens or by instructions,
+which layout does not change. They also report the number of lines, and the number of lines that are
+neither blank nor comments, because they say something about how readable a proof is. To keep those
+counts meaningful, no line of a submission may exceed 100 characters.
 
 None of the scores measures mathematical insight, and a shorter proof is not necessarily a better
 one. Each leaderboard measures one precise thing. Bytes above Mathlib measures how much must be
 added to Mathlib for the Lean kernel to accept Fermat's Last Theorem. Bytes from the axioms
 measures the whole proof, starting from the axioms. Source tokens measures how much Lean source a
 proof needs when it uses only the tactics of the original proof.
+Checking cost measures how much work it takes to check the whole proof.
 
 ## How to submit
 
 1. Fork this repository. Change the directory of each leaderboard you enter: [`proof/`](proof)
-   for Bytes above Mathlib, [`proof-axioms/`](proof-axioms) for Bytes from the axioms and
-   [`proof-tokens/`](proof-tokens) for Source tokens. Each of them is a complete proof whose entry
-   point `FLT.lean` must make `fermatLastTheorem` available.
+   for Bytes above Mathlib, [`proof-axioms/`](proof-axioms) for Bytes from the axioms,
+   [`proof-tokens/`](proof-tokens) for Source tokens and [`proof-cost/`](proof-cost) for Checking
+   cost. Each of them is a complete proof whose entry point `FLT.lean` must make `fermatLastTheorem`
+   available.
 2. Add a file `submissions/YOUR-GITHUB-LOGIN.json`, named after your GitHub user name, with your
    name as you want it shown, the AI models you used (`[]` if none) and one sentence saying what
    you changed. If you have submitted before, change your own file, or add one named
@@ -297,8 +340,10 @@ proof needs when it uses only the tactics of the original proof.
    [Scoring a proof on your own machine](judge/README.md#scoring-a-proof-on-your-own-machine).
    For Source tokens, run the two commands of
    [Checking a proof for Source tokens](#checking-a-proof-for-source-tokens).
+   For Checking cost, follow
+   [Checking a proof for Checking cost](#checking-a-proof-for-checking-cost).
 4. Open a pull request against `main`. It may change only Lean files under `proof/`,
-   `proof-axioms/` and `proof-tokens/`, and your own file under `submissions/`.
+   `proof-axioms/`, `proof-tokens/` and `proof-cost/`, and your own file under `submissions/`.
 
 **Every directory you change must beat the record of its own leaderboard by at least 0.5%.** For
 example, if your proof is 1% smaller above Mathlib but only 0.1% smaller from the axioms, change
@@ -352,14 +397,14 @@ as text that is never run.
 4. **Statement, base and axioms.** From the export alone the judge checks that the theorem has
    exactly the type `FermatLastTheorem`, that every declaration with the name of a base
    declaration is identical to it, and that no axioms other than the three standard ones occur.
-5. **Score.** The canonical bytes are computed from the same export. On the two leaderboards of
-   canonical bytes a submission that does not beat the current record by enough stops here. For
-   Source tokens they are reported for information.
+5. **Score.** The canonical bytes are computed from the same export. For Checking cost the judge
+   then counts the instructions of the check by the Lean kernel, which takes about eight minutes for
+   every trillion. On every leaderboard but Source tokens a submission that does not beat the
+   current record by enough stops here. For Source tokens the canonical bytes are reported for
+   information.
 6. **Kernels.** The export is checked by the Lean kernel, through
    [`lake comparator`](https://github.com/leanprover/comparator), and by the independent kernel
-   con-ron. Results of further kernels are reported where they could be run. The leaderboard page
-   also shows, for information, how many instructions the Lean kernel executes to check each
-   record. This is measured after publication and does not affect the ranking.
+   con-ron. Results of further kernels are reported where they could be run.
 7. **Record.** After the merge the judge builds and checks the proof once more. Until that is done
    the leaderboard page lists the submission as being verified. The record's
    [release](https://github.com/AndrewVSutherland2/FLTspeedrun/releases) then carries its
@@ -368,8 +413,9 @@ as text that is never run.
    carry no export of their own: they point to the export of the record of Bytes above Mathlib
    with the same number.) Every record has an entry number, shared by the records that one
    submission sets on different leaderboards, and the leaderboard page identifies records by it.
-   The logs of the workflow runs are kept for a limited time: 14 days for builds and 90 days for
-   verdicts.
+   The page also shows the checking cost of the records of the other leaderboards, for information.
+   It is counted after they are published. The logs of the workflow runs are kept for a limited
+   time: 14 days for builds and 90 days for verdicts.
 
 ## Working on the proof
 
@@ -379,7 +425,7 @@ at someone else's submission, use the
 judge that you trust.
 
 ```bash
-cd proof               # or proof-axioms, or proof-tokens
+cd proof               # or proof-axioms, proof-tokens or proof-cost
 lake exe cache get     # download the Mathlib build for the pinned commit
 lake build             # build the proof
 ```
@@ -415,12 +461,56 @@ The proof must also build in `proof-tokens/` with the commands above, and the ju
 export must finish within 30 minutes on its runner. On four processor cores, record 8 builds and
 exports in about 7 minutes.
 
+### Checking a proof for Checking cost
+
+You can count the instructions with the programs that the judge uses. You need Linux on an x86-64
+processor, [elan](https://github.com/leanprover/elan), git, Python 3.11 or later, 16 GB of memory
+and a few more packages. On Ubuntu:
+
+```bash
+sudo apt-get install bubblewrap curl gcc libc6-dev
+```
+
+Lean checks an export inside a sandbox made by bubblewrap. Some systems, Ubuntu 24.04 among them, do
+not let bubblewrap do that at first.
+[judge/README.md](judge/README.md#scoring-a-proof-on-your-own-machine) says how to test it and what
+to do. Then, from the top of your clone of the repository:
+
+```bash
+# once: the version of Lean that the judge uses, the counter and the exporter
+lean=$(elan run --install leanprover/lean4:v4.36.0 lean --print-prefix)
+judge/cost/setup.sh "$lean/counter"
+judge/build_lean4export.sh
+
+# for each version of your proof: build it, export it and count
+(cd proof-cost && lake exe cache get && lake build)
+judge/export_local.sh proof-cost ../cost.ndjson
+python3 -I judge/cost/count.py --tools "$lean/counter" --lean "$lean" \
+  --challenge judge/challenge --export ../cost.ndjson --out ../cost.json
+```
+
+The last command prints the number of instructions and writes it to `../cost.json`, next to your
+clone, where a large file cannot get into a commit by mistake. If Lean does not accept the proof, it
+prints the reason and there is no number. In a new terminal, set `lean` again with the first of
+these commands. The counter is put into the directory of that version of Lean because the sandbox
+hides most other places. `rm -r "$lean/counter"` removes it.
+
+For record 13 the number is about 1.311 trillion. On a desktop computer with 16 cores the build took
+10 minutes, the export half a minute and the count 6 minutes. The number must be at least 0.5%
+smaller than the current record of Checking cost ([RULES.md, section 7](RULES.md#7-records)). Two
+counts of the same proof differ by up to 0.1%, also between your machine and the judge, and the
+judge's count decides. So leave a small margin.
+
+This checks the proof with one of the two kernels of the judge. To run all the checks, follow
+[Scoring a proof on your own machine](judge/README.md#scoring-a-proof-on-your-own-machine) with
+`board=cost`.
+
 ## Credits
 
 The contest is run by [Andrew Sutherland](https://math.mit.edu/~drew) (MIT). The judge and the website were built with Claude
-Code. The proofs in `proof/`, `proof-axioms/` and `proof-tokens/` derive from OpenAI's
-[`openai/math`](https://github.com/openai/math) repository; the leaderboard names the submitter
-and the models behind each record.
+Code. The proofs in `proof/`, `proof-axioms/`, `proof-tokens/` and `proof-cost/` derive from
+OpenAI's [`openai/math`](https://github.com/openai/math) repository; the leaderboard names the
+submitter and the models behind each record.
 
 ## License
 

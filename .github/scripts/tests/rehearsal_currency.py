@@ -231,7 +231,7 @@ class Rehearsal:
                      for d in F.BOARDS.values()}
         self.used = {d: 0 for d in F.BOARDS.values()}
         self.meta = {}                  # pull request -> its metadata file
-        self.score = {"main": 27960556, "axioms": 149524774, "tokens": 1046985}
+        self.score = {"main": 27960556, "axioms": 149524774, "tokens": 1046985, "cost": 1602451006588}
         self.record_count = {}
         for board in F.BOARDS:
             self.publish(board, self.m0, self.score[board], entry=0)
@@ -244,7 +244,7 @@ class Rehearsal:
         n = self.record_count.get(board, 0)
         self.record_count[board] = n + 1
         rec = {"board": board, "record": n, "entry": entry, "date": "2026-12-21", "score": score,
-               "total": {"score": score}, "source": {"commit": commit, "tokens": score},
+               "total": {"score": score}, "source": {"commit": commit, "tokens": score}, "cost": {"instructions": score},
                "export": {"sha256": HEX, "bytes": 1, "zst_bytes": 1}}
         aid = len(self.gh.assets) + 1
         self.gh.assets[aid] = rec
@@ -319,7 +319,7 @@ class Rehearsal:
             board = name[len("verdict-"):]
             score = gate["boards"][board]["current_score"] - 1
             v = {"schema": 2, "board": board, "verdict": "record", "valid": True, "record": True, "score": score,
-                 "export": {"sha256": HEX}, "kernels": [{"name": "Lean kernel", "result": "pass"}]}
+                 "instructions": score, "export": {"sha256": HEX}, "kernels": [{"name": "Lean kernel", "result": "pass"}]}
             return {"verdict.json": json.dumps(v).encode(), "verdict.md": ("Score %d." % score).encode()}
 
         saved, F.read_artifact_members = F.read_artifact_members, members
@@ -463,8 +463,8 @@ def main():
           r.gh.writes[before:])
     with open(os.path.join(TOP, ".github", "workflows", "stale.yml"), encoding="utf-8") as f:
         stale = f.read()
-    check("5", "and stale.yml would not even start for it: it runs for the three proof directories only",
-          re.findall(r"^      - '([^']+)'$", stale, re.M) == ["proof/**", "proof-axioms/**", "proof-tokens/**"])
+    check("5", "and stale.yml would not even start for it: it runs for the four proof directories only",
+          re.findall(r"^      - '([^']+)'$", stale, re.M) == ["proof/**", "proof-axioms/**", "proof-tokens/**", "proof-cost/**"])
 
     print("\n=== (2) the record of #1 (main) is merged, and the marker runs once")
     record_case(r, "2", 1, "main", judged1)

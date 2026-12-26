@@ -29,6 +29,17 @@
       "source_rules": "flttokens",
       "build_export_seconds": 1800,
       "record_build_export_seconds": 3000
+    },
+    "cost": {
+      "name": "Checking cost",
+      "proof_dir": "proof-cost",
+      "release_tag_prefix": "cost-",
+      "ranked": "instructions",
+      "unit": "instructions",
+      "description": "user-space instructions that lake comparator of the judging toolchain executes, with all its processes, to read and check the export, counted by the programs in judge/cost",
+      "minimum_improvement": {
+        "from": "2026-12-01T00:00:00Z"
+      }
     }
   },
   "minimum_improvement": {
@@ -167,6 +178,8 @@
     "toolchain": "leanprover/lean4:v4.36.0",
     "lean_version": "4.36.0",
     "lean_githash": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "counter": "DynamoRIO 11.3.0",
+    "count_seconds": 3600,
     "kernels": [
       {
         "id": "lean",

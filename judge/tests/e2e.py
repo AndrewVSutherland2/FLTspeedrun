@@ -6,7 +6,7 @@ End-to-end tests of the judge.  They need Lean and the base (unlike the unit tes
   judge/build_lean4export.sh         (once)
   judge/fetch_base_table.sh TABLE    (once; or regenerate with judge/base/make_base_table.sh)
   python3 -I judge/tests/e2e.py --base BASE --table TABLE --work WORK [--only NAME,...]
-                                [--proof DIR --board NAME [--expect N] [--slow]]
+                                [--proof DIR --board NAME [--counter TOOLS] [--expect N] [--slow]]
 
 Part 1 (about ten minutes) builds the small trees of judge/tests/trees/ in the sandbox and
 judges them.  Each must be stopped at the stage named below:
@@ -32,11 +32,13 @@ Part 2 (with --proof DIR and --board NAME, a complete proof tree such as proof/ 
 repository; 30 to 60 minutes) runs the whole pipeline on it and expects a valid result (with
 --expect N: exactly that score on the chosen board).  On a board ranked by source tokens the
 build has that board's time limit, and the count of the source check is the score given to
-the judge.  It then changes the export after
-the build in two ways (a literal of a base declaration: refused by the export checks; one
-line of the theorem's own proof: refused by the kernels) and changes the source in three
-ways that the source check must refuse (a line of 101 characters, an unused file, a file
-that is not Lean).  With --slow it also rebuilds the proof twice with a changed entry
+the judge.  A board ranked by instructions needs --counter TOOLS, a directory made by
+judge/cost/setup.sh outside /home, /root, /run, /tmp and /var; two counts of one export differ
+by up to 0.1%, so there N is met by a score that differs from it by at most 0.5%.
+It then changes the export after the build in two ways (a literal of a base declaration:
+refused by the export checks; one line of the theorem's own proof: refused by the kernels)
+and changes the source in three ways that the source check must refuse (a line of 101
+characters, an unused file, a file that is not Lean).  With --slow it also rebuilds the proof twice with a changed entry
 module: once depending on native_decide (refused by the export checks: Lean 4.34 turns
 each native_decide into an axiom of its own) and once declaring a constant under the
 name of a base declaration (refused by the export checks: differs from the base).
@@ -102,13 +104,17 @@ class Env:
         p = run(cmd)
         return p.returncode, load(os.path.join(out, "build.json")), out
 
-    def judge(self, case, export, config=None, board="main", current="none", keep_going=False, tokens=None):
+    def judge(self, case, export, config=None, board="main", current="none", keep_going=False, tokens=None, counter=None, opened=None):
         out = os.path.join(self.work, case, "judge")
         shutil.rmtree(out, ignore_errors=True)
         cmd = [sys.executable, "-I", os.path.join(JUDGE, "judge.py"), "verify", "--export", export, "--base-table", self.table,
                "--current-record", current, "--board", board, "--out", out]
         if tokens is not None:
             cmd += ["--tokens", str(tokens)]
+        if counter:
+            cmd += ["--counter", counter]
+        if opened:
+            cmd += ["--opened", opened]
         if config:
             cmd += ["--config", config]
         if keep_going:
@@ -229,6 +235,8 @@ def part2(env, a):
     check("proof: the source check passes %s" % (r.get("stats"),), rc == 0 and r.get("ok"), r.get("errors"))
     # the score of a board ranked by source tokens is the count of the source check
     tokens = (r.get("stats") or {}).get("tokens") if cfg["boards"][a.board]["ranked"] == "tokens" else None
+    counted = cfg["boards"][a.board]["ranked"] == "instructions"
+    counter = a.counter if counted else None
     # three changes of the source that the source check must refuse
     for what, change, needle in [
             ("a line of 101 characters", lambda d: open(os.path.join(d, "FLT.lean"), "a").write("-- " + "x" * 98 + "\n"), "line of 101 characters"),
@@ -247,13 +255,14 @@ def part2(env, a):
              (b.get("build", {}).get("limits") or {}).get("seconds")),
           rc == 0 and b.get("ok"), b.get("reason"))
     export = os.path.join(out, "export.ndjson")
-    rc, v = env.judge("proof", export, board=a.board, tokens=tokens)
+    rc, v = env.judge("proof", export, board=a.board, tokens=tokens, counter=counter)
     check("proof: valid on board %s with score %s (main %s, total %s)"
           % (a.board, v.get("score"), (v.get("main") or {}).get("score"), (v.get("total") or {}).get("score")),
           rc == 0 and v.get("verdict") == "record" and v.get("valid") and all(k["result"] == "pass" for k in v["kernels"])
-          and (a.expect is None or v.get("score") == a.expect), (rc, v.get("verdict"), reasons(v)))
+          and (a.expect is None or 1000 * abs(v.get("score") - a.expect) <= (5 * a.expect if counted else 0)), (rc, v.get("verdict"), reasons(v)))
     if rc == 0:
-        rc, v2 = env.judge("proof_not_better", export, board=a.board, current=str(v["score"]), tokens=tokens)
+        rc, v2 = env.judge("proof_not_better", export, board=a.board, current=str(v["score"]), tokens=tokens, counter=counter,
+                           opened="2027-01-01T00:00:00Z")      # a second count may be smaller, but not by 0.5%
         check("proof: not a record against its own score; no kernel is run",
               rc == 1 and v2.get("verdict") == "not-a-record" and v2.get("kernels") == [], (rc, v2.get("verdict")))
     # the export changed after the build
@@ -325,10 +334,12 @@ def main():
     ap.add_argument("--only", help="comma-separated names of part 1 (default: all)")
     ap.add_argument("--jobs", help="LEAN_NUM_THREADS for the builds")
     ap.add_argument("--proof"); ap.add_argument("--board"); ap.add_argument("--expect", type=int)
-    ap.add_argument("--slow", action="store_true"); ap.add_argument("--skip-part1", action="store_true")
+    ap.add_argument("--counter", metavar="TOOLS"); ap.add_argument("--slow", action="store_true"); ap.add_argument("--skip-part1", action="store_true")
     a = ap.parse_args()
     if a.proof and not a.board:
-        ap.error("--proof needs --board (main, axioms or tokens)")
+        ap.error("--proof needs --board (main, axioms, tokens or cost)")
+    if a.board == "cost" and not a.counter:
+        ap.error("--board cost needs --counter")
     env = Env(a)
     if not a.skip_part1:
         part1(env, set(a.only.split(",")) if a.only else None)

@@ -1,5 +1,7 @@
 # Counts the checking cost of the published records: the instructions that Lean's kernel executes to
-# check the export of each.  The page shows it, for information (site/README.md).
+# check the export of each.  The page shows it, for information (site/README.md).  An export that is
+# a record of the leaderboard "Checking cost" (board cost) is left out: the judge counted it, and its
+# count is in its record.
 #
 # Runs after every run of "FLTspeedrun record", whatever its outcome, and by hand.  It takes nothing
 # from that run: it looks for published records whose export has no count.  So the next run makes
@@ -7,7 +9,7 @@
 #
 #   plan     lists these exports, each once, even if it is on several leaderboards.
 #   measure  one job for each export, on a runner of its own: downloads it from its release, checks
-#            its SHA-256 and runs Lean's kernel on it under the counter of site/cost/.  This is a
+#            its SHA-256 and runs Lean's kernel on it under the counter of judge/cost/.  This is a
 #            program, so no hardware counter is needed, and the count does not depend on the
 #            processor of the runner.  The export was written by a stranger.  So the job has no
 #            token beyond the checkout, and hands over one number.
@@ -15,9 +17,9 @@
 #            branch checking-cost.  It never changes a count that is there (SETUP.md, section 8.9).
 #   page     builds the page again if a count was added.
 #
-# One run at a time, so that no export is counted twice (group cost; with queue: max a waiting run
-# is not replaced by a later one).  No workflow pushes to main, and this one runs nothing that
-# comes from the branch checking-cost.
+# One run at a time, so that no export is counted twice (group checking-cost; with queue: max a
+# waiting run is not replaced by a later one).  No workflow pushes to main, and this one runs nothing
+# that comes from the branch checking-cost.
 name: FLTspeedrun cost
 
 on:
@@ -39,7 +41,7 @@ defaults:
     shell: bash
 
 concurrency:
-  group: cost
+  group: checking-cost
   cancel-in-progress: false
   queue: max
 
@@ -92,7 +94,7 @@ jobs:
           .github/scripts/prepare_host.sh --free-disk 12 --sandbox \
             --toolchain "$(python3 -I judge/cfg.py judging.toolchain)"
           sudo install -d -o "$USER" /opt/softcount
-          site/cost/setup.sh /opt/softcount/tools
+          judge/cost/setup.sh /opt/softcount/tools
 
       - name: Download the export (as data, under size limits)
         env:
@@ -111,7 +113,7 @@ jobs:
         timeout-minutes: 330
         run: |
           lean=$(sh -c 'HERE=judge; . judge/lib.sh; toolchain_dir judging')
-          python3 -I site/cost/count.py --tools /opt/softcount/tools --lean "$lean" \
+          python3 -I judge/cost/count.py --tools /opt/softcount/tools --lean "$lean" \
             --challenge "$PWD/judge/challenge" --export "$RUNNER_TEMP/cost/export.ndjson" \
             --out "$RUNNER_TEMP/cost/result.json" > "$RUNNER_TEMP/cost/count.log" 2>&1
 
@@ -127,7 +129,7 @@ jobs:
       - name: Hand over the count
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cost-${{ matrix.sha }}
+          name: count-${{ matrix.sha }}
           path: ${{ runner.temp }}/cost/result.json
           if-no-files-found: error
           overwrite: true      # that of an earlier attempt of this run
@@ -174,4 +176,4 @@ jobs:
       id-token: write
     uses: ./.github/workflows/page.yml
     with:
-      key: cost
+      key: counts

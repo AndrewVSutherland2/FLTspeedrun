@@ -4,7 +4,7 @@
     python3 site/test_build.py
 
 The main test builds the site from the deliberately hostile records in
-site/tests/hostile/ (three leaderboards) and audits the result: nothing a
+site/tests/hostile/ (four leaderboards) and audits the result: nothing a
 record contains may reach the page as markup, as a link, or as script.
 """
 
@@ -25,14 +25,16 @@ from unittest import mock
 SITE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SITE))
 import build  # noqa: E402
-sys.path.insert(0, str(SITE / "cost"))
+JUDGE = SITE.parent / "judge"
+sys.path.insert(0, str(JUDGE / "cost"))
 import count as counter  # noqa: E402
 
 HOSTILE = SITE / "tests" / "hostile"
 CONTENT = SITE / "content.toml"
 REPO = "https://github.com/AndrewVSutherland2/FLTspeedrun"
-BOARDS = ("main", "axioms", "tokens")       # boards.order in content.toml
-PROOF_DIR = {"main": "proof", "axioms": "proof-axioms", "tokens": "proof"}
+BOARDS = ("main", "axioms", "tokens", "cost")       # boards.order in content.toml
+PROOF_DIR = {"main": "proof", "axioms": "proof-axioms", "tokens": "proof", "cost": "proof-cost"}
+COUNTED = {"lean": "4.36.0", "counter": "DynamoRIO 11.3.0"}
 
 ALLOWED_TAGS = set("""
     html head meta title link style body script
@@ -177,9 +179,9 @@ def build_to(records: Path, out: Path, content: Path = CONTENT, **kwargs):
 
 def sample_record(board: str, n: int, score: int, total: int, date: str,
                   tokens: int | None = None, entry: int | None = None,
-                  commit: str | None = None) -> dict:
+                  commit: str | None = None, instructions: int | None = None) -> dict:
     """A valid record: score bytes above the base, total bytes from the axioms, and
-    tokens of the source and the entry number if given.  Without a commit, the records
+    tokens of the source, the entry number and the checking cost if given.  Without a commit, the records
     numbered n of all boards share one (as the seeds of main and axioms do); without an
     entry number, the page derives one from the commits (derive_entries)."""
     decl, level = 500, 9
@@ -206,6 +208,8 @@ def sample_record(board: str, n: int, score: int, total: int, date: str,
         record["source"]["tokens"] = tokens
     if entry is not None:
         record["entry"] = entry
+    if instructions is not None:
+        record["cost"] = {"instructions": instructions, **COUNTED}
     return record
 
 
@@ -221,6 +225,10 @@ def tokens_record(n: int, tokens: int, date: str, entry: int | None = None) -> d
     return sample_record("tokens", n, 600000, 7000000, date, tokens=tokens, entry=entry)
 
 
+def cost_record(n: int, instructions: int, date: str, entry: int | None = None) -> dict:
+    return sample_record("cost", n, 700000, 8000000, date, entry=entry, instructions=instructions)
+
+
 def write_board(root: Path, board: str, records: list) -> None:
     """Write records as board/0000.json, 0001.json, ... (by position), replacing the board."""
     directory = root / board
@@ -232,13 +240,15 @@ def write_board(root: Path, board: str, records: list) -> None:
 
 
 def write_records(root: Path, main: list, axioms: list | None = None,
-                  tokens: list | None = None) -> None:
-    """main/ and axioms/ (one default record unless given); tokens/ only if given."""
+                  tokens: list | None = None, cost: list | None = None) -> None:
+    """main/ and axioms/ (one default record unless given); tokens/ and cost/ only if given."""
     write_board(root, "main", main)
     write_board(root, "axioms",
                 [axioms_record(0, 9000000, "2026-12-14")] if axioms is None else axioms)
     if tokens is not None:
         write_board(root, "tokens", tokens)
+    if cost is not None:
+        write_board(root, "cost", cost)
 
 
 def three_boards() -> tuple:
@@ -250,6 +260,12 @@ def three_boards() -> tuple:
     tokens = [tokens_record(0, 1711387, "2026-12-14"),
               tokens_record(1, 1065643, "2026-12-18", entry=3)]
     return main, axioms, tokens
+
+
+def four_boards() -> tuple:
+    """The same and the board cost, with record 0 of entry 0 and a record of entry 5."""
+    return three_boards() + ([cost_record(0, 4533800815706, "2026-12-14"),
+                              cost_record(1, 1311256721542, "2026-12-21", entry=5)],)
 
 
 class Case(unittest.TestCase):
@@ -282,13 +298,13 @@ class HostileRecords(Case):
         cls.tmp.cleanup()
 
     def test_the_fixtures_are_hostile(self):
-        self.assertEqual([len(self.raw_records[b]) for b in BOARDS], [3, 2, 2])
+        self.assertEqual([len(self.raw_records[b]) for b in BOARDS], [3, 2, 2, 2])
         for board in BOARDS:
             blob = json.dumps(self.raw_records[board])
             for needle in ("<script>", "onerror=", "</script>", "}}"):
                 self.present(needle, blob)
             self.assertTrue(any(len(r["submitter"]) >= 20000 for r in self.raw_records[board])
-                            or board == "tokens")
+                            or board in ("tokens", "cost"))
         for board in ("main", "axioms"):
             self.present("javascript:", json.dumps(self.raw_records[board]))
             self.present("_chart}}", json.dumps(self.raw_records[board]))
@@ -298,6 +314,11 @@ class HostileRecords(Case):
         blob = json.dumps(self.raw_records["tokens"])
         for needle in ("</li></ul>", "<button", "aria-selected", "</ol>", "{{tiles}}",
                        "{{recent}}", "{{overview}}", "{{boards}}", "data-chart="):
+            self.present(needle, blob)
+        # and the cost fixtures at that of the exact numbers, the directories and the minimum
+        blob = json.dumps(self.raw_records["cost"])
+        for needle in ("</dd></dl>", "<span class=", "<sup onclick", "{{board_directories}}",
+                       "{{board_submits}}", "{{minimum_boards}}", "{{checking_ranks}}"):
             self.present(needle, blob)
 
     def test_builds_with_warnings_and_strict_refuses(self):
@@ -318,8 +339,8 @@ class HostileRecords(Case):
         self.assertNotIn("style", names)
         self.assertNotIn("src", names)
         self.assertEqual(self.audit.tags.count("h1"), 1)
-        self.assertEqual(self.audit.tags.count("table"), 4)      # three leaderboards, the costs
-        self.assertEqual(self.audit.tags.count("button"), 3)     # the three tabs, nothing else
+        self.assertEqual(self.audit.tags.count("table"), 5)      # four leaderboards, the costs
+        self.assertEqual(self.audit.tags.count("button"), 4)     # the four tabs, nothing else
 
     def test_no_unsafe_links(self):
         FIXED_LINK_PREFIXES = (
@@ -340,9 +361,9 @@ class HostileRecords(Case):
             self.absent("evil", lowered)
         # Links derived from records point into this repository, nowhere else, and are
         # built from the release tag and the proof directory. Main: source x3, diff x2,
-        # PR x2; axioms: source x2, diff x1, PR x1; tokens: source x2, diff x1, PR x1.
+        # PR x2; axioms, tokens and cost: source x2, diff x1, PR x1 each.
         # Every export link was refused.
-        self.assertEqual(len(self.audit.board_hrefs), 7 + 4 + 4)
+        self.assertEqual(len(self.audit.board_hrefs), 7 + 4 + 4 + 4)
         for href in self.audit.board_hrefs:
             self.assertTrue(href.startswith(REPO + "/"), href)
         for href in (REPO + "/pull/123", REPO + "/tree/main-0002/proof",
@@ -350,7 +371,8 @@ class HostileRecords(Case):
                      REPO + "/tree/axioms-0001/proof-axioms",
                      REPO + "/compare/axioms-0000...axioms-0001", REPO + "/pull/55",
                      REPO + "/tree/tokens-0001/proof", REPO + "/compare/tokens-0000...tokens-0001",
-                     REPO + "/pull/77"):
+                     REPO + "/pull/77", REPO + "/tree/cost-0000/proof-axioms",
+                     REPO + "/tree/cost-0001/proof-cost", REPO + "/pull/88"):
             self.assertIn(href, self.audit.board_hrefs)
         # In-page links outside the tables go to a board or to a record row, by id.
         ids = {v for _, n, v in self.audit.attrs if n == "id"}
@@ -368,15 +390,15 @@ class HostileRecords(Case):
             self.absent(ch, island)
         self.assertTrue(island.isascii())
         charts = json.loads(island)["charts"]
-        self.assertEqual(sorted(charts), ["board-axioms", "board-main", "board-tokens",
-                                          "overview"])
+        self.assertEqual(sorted(charts), ["board-axioms", "board-cost", "board-main",
+                                          "board-tokens", "overview"])
         for board in BOARDS:
             self.assertEqual(len(charts["board-" + board]), len(self.raw_records[board]))
 
         def lines(entry):
             return [row.get("b", "") + row.get("t", "") for row in entry]
 
-        main, axioms, tokens = (charts["board-" + b] for b in BOARDS)
+        main, axioms, tokens, cost = (charts["board-" + b] for b in BOARDS)
         self.present("<script>alert(1)</script>", main[0][1]["t"])
         # records are named by their entry, the same on every board, never by record number
         self.assertEqual(axioms[0][1]["t"], "Entry 0 %s 2026-12-14" % build.MIDDOT)
@@ -390,11 +412,13 @@ class HostileRecords(Case):
         self.assertEqual(tokens[1][0]["b"], "1,000 tokens")
         self.assertIn("850,000 bytes above Mathlib", lines(tokens[1]))
         self.assertIn("</svg><svg onload=alert(24)>", " ".join(lines(tokens[1])))
-        # the overview: one entry per distinct date position (five here), every board's
+        self.assertEqual(cost[1][0]["b"], "3,456,789,012,345 instructions")
+        self.assertIn("850,000 bytes above Mathlib", lines(cost[1]))
+        # the overview: one entry per distinct date position (six here), every board's
         # standing record in it, keyed by the board's colour slot
         overview = charts["overview"]
-        self.assertEqual(len(overview), 5)
-        self.assertEqual([row.get("s") for row in overview[-1][1:]], [1, 2, 3])
+        self.assertEqual(len(overview), 6)
+        self.assertEqual([row.get("s") for row in overview[-1][1:]], [1, 2, 3, 4])
         self.assertEqual(overview[-1][3]["b"], "83.33%")       # 1,000 of 1,200 tokens
         for entry in overview:
             self.assertNotIn("s", entry[0])
@@ -426,14 +450,17 @@ class HostileRecords(Case):
                        "</li></ul><script>alert(21)</script>",
                        "</button><button onclick=alert(22)>tab</button>",
                        "{{recent}}{{overview}}", "</h3><h3>pwned tile {{tiles}}",
-                       '<button role="tab" aria-selected="true">'):
+                       '<button role="tab" aria-selected="true">',
+                       "</dd></dl><script>alert(31)</script>", "{{board_submits}}{{checking_lean}}",
+                       '<span class="exact">0</span>', "</text></svg><svg onload=alert(34)>"):
             self.present(needle, text)
         for needle in ("<script>alert", "<img", "<iframe", "<base", "<h1>pwned", "<svg/onload",
                        "<math", "<style>*", "<meta http-equiv=\"refresh\"", "<b onmouseover",
                        "<details", "<form", "<input", "<svg><script", "<button onclick",
-                       "<svg onload", "<rect width=100%", "<h3>pwned", "<g onload"):
+                       "<svg onload", "<rect width=100%", "<h3>pwned", "<g onload",
+                       "<strong>pwned", "<sup onclick", "<li onmouseover", '"exact">0<'):
             self.absent(needle, self.page)
-        self.assertEqual(roles(self.page).count("tab"), 3)
+        self.assertEqual(roles(self.page).count("tab"), 4)
         self.assertEqual([a.get("aria-selected") for _, a in attrs_of(self.page)
                           if "aria-selected" in a].count("true"), 1)
 
@@ -441,7 +468,8 @@ class HostileRecords(Case):
         """The new places that show contestant text: the tiles (latest record of each
         board) and the list of recent records (submitter, models, summary, label)."""
         tiles = texts_in(self.page, "tile")
-        self.assertEqual(len(tiles), 3)
+        self.assertEqual(len(tiles), 4)
+        self.present('Entry 5 (<span class="exact">0</span>), set on', tiles[3])
         tokens_tile = tiles[2]
         self.present("Zo" + chr(0xEB) + ' <b>bold</b> & "quotes" and a line separator',
                      tokens_tile)
@@ -489,8 +517,11 @@ class HostileRecords(Case):
         self.assertEqual([r["source"]["tokens"] for r in data["boards"]["tokens"]], [1200, 1000])
         # every record has its entry: given in the file, or else its record number
         self.assertEqual({b: [r["entry"] for r in data["boards"][b]] for b in BOARDS},
-                         {"main": [0, 1, 2], "axioms": [0, 4], "tokens": [0, 3]})
+                         {"main": [0, 1, 2], "axioms": [0, 4], "tokens": [0, 3], "cost": [0, 5]})
         self.assertNotIn("tokens", data["boards"]["main"][0]["source"])
+        self.assertEqual([r["cost"] for r in data["boards"]["cost"]],
+                         [r["cost"] for r in self.raw_records["cost"]])
+        self.assertNotIn("cost", data["boards"]["main"][0])
 
     def test_date_axis_variant_passes_the_same_audit(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -514,7 +545,7 @@ class Determinism(unittest.TestCase):
                                      for name in ("index.html", "records.json")))
         self.assertEqual(outputs[0], outputs[1])
         self.assertEqual(outputs[0], outputs[2])
-        self.assertEqual(sorted(os.listdir(HOSTILE)), ["axioms", "main", "tokens"])
+        self.assertEqual(sorted(os.listdir(HOSTILE)), ["axioms", "cost", "main", "tokens"])
 
 
 class SelfContained(Case):
@@ -550,6 +581,8 @@ class MalformedRecords(unittest.TestCase):
                             axioms_record(1, 8000000, "2026-12-15")]
         self.good_tokens = [tokens_record(0, 20000, "2026-12-14"),
                             tokens_record(1, 15000, "2026-12-15")]
+        self.good_cost = [cost_record(0, 3 * 10 ** 12, "2026-12-14"),
+                          cost_record(1, 2 * 10 ** 12, "2026-12-15")]
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -640,13 +673,34 @@ class MalformedRecords(unittest.TestCase):
             (mutate(["source", "tokens"], 1.5), "expected an integer"),
             (mutate(["source", "lines_of_tokens"], 1), "unknown key"),
         ]
-        boards = (("main", self.good), ("axioms", self.good_axioms), ("tokens", self.good_tokens))
+        boards = (("main", self.good), ("axioms", self.good_axioms), ("tokens", self.good_tokens),
+                  ("cost", self.good_cost))
+        cost_cases = [
+            (mutate(["cost"], KeyError), "cost.instructions: missing, and the cost leaderboard is ranked by it"),
+            (mutate(["cost"], None), "expected an object"),
+            (mutate(["cost"], 5), "expected an object"),
+            (mutate(["cost", "instructions"], KeyError), "missing key"),
+            (mutate(["cost", "lean"], KeyError), "missing key"),
+            (mutate(["cost", "seconds"], 1), "unknown key"),
+            (mutate(["cost", "instructions"], 0), "outside the range"),
+            (mutate(["cost", "instructions"], 2 ** 53), "outside the range"),
+            (mutate(["cost", "instructions"], "2000000000000"), "expected an integer"),
+            (mutate(["cost", "instructions"], 2e12), "expected an integer"),
+            (mutate(["cost", "instructions"], 3 * 10 ** 12), "3000000000000 does not improve"),
+            (mutate(["cost", "lean"], "v4.36.0"), "a version of Lean"),
+            (mutate(["cost", "counter"], "<script>"), "the plain name of a program"),
+            # numbers that were not counted in the same way cannot be compared
+            (mutate(["cost", "lean"], "4.37.0"), "cost.lean is '4.37.0', but '4.36.0' in record 0"),
+            (mutate(["cost", "counter"], "DynamoRIO 12"), "but 'DynamoRIO 11.3.0' in record 0"),
+        ]
+        # only a leaderboard that is ranked by the checking cost has it in its records
+        more = {"cost": cost_cases, "main": [(mutate(["cost"], self.good_cost[1]["cost"]), "cost: only for a leaderboard")]}
         for board, good in boards:
-            for apply, fragment in cases:
+            for apply, fragment in cases + more.get(board, []):
                 with self.subTest(board=board, fragment=fragment):
                     records = json.loads(json.dumps(good))
                     apply(records[1])
-                    write_records(self.dir, self.good, self.good_axioms, self.good_tokens)
+                    write_records(self.dir, self.good, self.good_axioms, self.good_tokens, self.good_cost)
                     write_board(self.dir, board, records)
                     fragment = fragment.replace("main/", board + "/")
                     if fragment == "not an https link":      # a warning unless strict
@@ -750,7 +804,7 @@ class MalformedRecords(unittest.TestCase):
         write_records(self.dir, self.good, self.good_axioms)
         (self.dir / "0000.json").write_text(json.dumps(self.good[0]))    # the old flat layout
         self.assertFails("records belong in the subdirectories of the leaderboards "
-                         "(main/, axioms/, tokens/)")
+                         "(main/, axioms/, tokens/, cost/)")
         os.remove(self.dir / "0000.json")
         os.rename(self.dir / "axioms", self.dir / "second")
         self.assertFails("'second' is not a leaderboard of content.toml")
@@ -791,11 +845,11 @@ class MalformedRecords(unittest.TestCase):
 
 
 class Boards(Case):
-    """What the page shows of each leaderboard: two today, three once tokens/ exists."""
+    """What the page shows of each leaderboard, with two, three and four of them."""
 
-    def build(self, main, axioms=None, tokens=None, **kwargs):
+    def build(self, main, axioms=None, tokens=None, cost=None, **kwargs):
         with tempfile.TemporaryDirectory() as tmp:
-            write_records(Path(tmp), main, axioms, tokens)
+            write_records(Path(tmp), main, axioms, tokens, cost)
             page, diag = build_to(Path(tmp), Path(tmp) / "out", strict=True, **kwargs)
             data = json.loads((Path(tmp) / "out" / "records.json").read_text())
         self.assertEqual(diag.warnings, [])
@@ -840,12 +894,11 @@ class Boards(Case):
         self.assertEqual(roles(page).count("tab"), 2)
         self.assertEqual(page.count('<section class="panel'), 2)
         self.assertEqual(page.count('<g class="series slot-'), 2 * 2 + 2 * 2)
-        # "How to take part" names every leaderboard of the contest, as the README does.
-        # Nothing else on the page may name a board that has no records.
-        start = page.index('<section id="submit"')
-        outside = page[:start] + page[page.index("</section>", start):]
-        self.present("Source tokens", page[start:])
-        self.absent("Source tokens", outside)
+        # nothing on the page names a board that has no records, or its directory
+        self.present("<li><code>proof-axioms/</code> for Bytes from the axioms</li>", page)
+        for word in ("Source tokens", "proof-tokens", "Checking cost", "checking cost", "proof-cost",
+                     "trillion", "instructions of the check"):
+            self.absent(word, page.split("</style>")[1])
         for word in ("Main leaderboard", "main leaderboard", "Main proof"):
             self.absent(word, page)
 
@@ -882,15 +935,19 @@ class Boards(Case):
     def test_the_score_that_would_be_the_next_record(self):
         """The minimum improvement (RULES.md, section 7): the tiles give the largest score that
         would be a record, the text under them the percentage and the time from which on it holds."""
-        rule = build.load_minimum()
+        judge = build.load_judge()
+        rule = judge["minimum_improvement"]
         for thousandths, start, percent, since, scores in (
-                (rule["thousandths"], rule["from"], "0.5%", None, ("796,000", "7,616,049", "1,060,314")),
+                (rule["thousandths"], rule["from"], "0.5%", None,
+                 ("796,000", "7,616,049", "1,060,314", "1,304,700,437,934")),
                 (10, "2027-01-02T18:30:00Z", "1.0%", "2 January 2027, 18:30 UTC",
-                 ("792,000", "7,577,777", "1,054,986"))):
-            rule = {"thousandths": thousandths, "from": start}
-            with mock.patch.object(build, "load_minimum", lambda: rule):
-                page, _ = self.build(*three_boards())
-            for facts, score, unit in zip(texts_in(page, "tile-facts"), scores, ("bytes", "bytes", "tokens")):
+                 ("792,000", "7,577,777", "1,054,986", "1,298,144,154,326"))):
+            judge["minimum_improvement"] = {"thousandths": thousandths, "from": start}
+            with mock.patch.object(build, "load_judge", lambda: judge):
+                page, _ = self.build(*four_boards())
+            tiles = texts_in(page, "tile-facts")
+            self.assertEqual(len(tiles), 4)
+            for facts, score, unit in zip(tiles, scores, ("bytes", "bytes", "tokens", "instructions")):
                 self.present("To beat it%s %s or less" % (score, unit), facts.replace("\n", ""))
             text = " ".join(texts_in(page, "cta")[0].split())
             self.present("if it is at least %s smaller than the current one" % percent, text)
@@ -898,8 +955,69 @@ class Boards(Case):
                 moment = dt.datetime.strptime(start, "%Y-%m-%dT%H:%M:%SZ")
                 since = "%d %s" % (moment.day, moment.strftime("%B %Y, %H:%M UTC"))
             self.present("pull requests opened from %s on" % since, text)
+            self.assertEqual(text.count("On Checking cost it is the rule for every pull request."), 1)
             self.present("only if its score is at least %s smaller" % percent, " ".join(page.split()))
             self.absent("{{", page.split("<script>")[0])
+        # without a rule of its own, a board is not named there
+        del judge["boards"]["cost"]["minimum_improvement"]
+        with mock.patch.object(build, "load_judge", lambda: judge):
+            page, _ = self.build(*four_boards())
+        self.assertNotIn("Checking cost", texts_in(page, "cta")[0])
+        # a rule for which the page has no words, and a board that the judge does not know
+        for own, fragment in (({"thousandths": 20}, "no words for the minimum improvement of cost"),
+                              ({"from": "2027-03-01T00:00:00Z"}, "no words for the minimum improvement of cost"),
+                              (None, "has no leaderboard cost")):
+            if own is None:
+                del judge["boards"]["cost"]
+            else:
+                judge["boards"]["cost"]["minimum_improvement"] = own
+            with mock.patch.object(build, "load_judge", lambda: judge):
+                with self.assertRaises(build.BuildError) as caught:
+                    self.build(*four_boards())
+            self.assertIn(fragment, str(caught.exception))
+
+    def test_four_boards(self):
+        """The board cost: its numbers are in trillions, and the exact ones are never far."""
+        page, data = self.build(*four_boards())
+        self.assertEqual(sorted(data["boards"]), ["axioms", "cost", "main", "tokens"])
+        self.assertEqual(data["boards"]["cost"][1]["cost"], {"instructions": 1311256721542, **COUNTED})
+        self.present('<ul class="tiles tiles-4" role="list">', page)
+        tile = " ".join(texts_in(page, "tile")[3].split())
+        self.present("1.311 trillion instructions", tile)
+        self.present("71.08% below the baseline of 4.534 trillion instructions", tile)
+        self.present("1,304,700,437,934 instructions or less (1.304 T)", tile)
+        self.present('data-label="Instructions" role="cell"><strong>1.311 T</strong> '
+                     '<span class="exact">1,311,256,721,542</span></td>', page)
+        self.present('<span class="d-abs">%s3.223 T</span> <span class="d-rel">%s71.08%%</span>'
+                     % (build.MINUS, build.MINUS), page)
+        for column in ("Above Mathlib", "From the axioms"):
+            self.present('data-label="%s" role="cell">' % column, page[page.index('id="cost"'):])
+        # the chart: ticks, labels, description; the tooltip and the native titles are exact
+        for text in (">2T</text>", ">1.311 T</text>", ">Baseline 4.534 T</text>", ">Instructions</text>",
+                     "from 4.534 trillion instructions at entry 0, the baseline, down to 1.311 trillion "
+                     "instructions at entry 5", "1,311,256,721,542 instructions, 2026-12-21"):
+            self.present(text, page)
+        audit = Audit()
+        audit.feed(page)
+        rows = json.loads(audit.raw["script"][0])["charts"]["board-cost"][1]
+        self.assertEqual(rows[0]["b"], "1,311,256,721,542 instructions")
+        self.assertEqual(rows[2]["t"], "%s3,222,544,094,164 (%s71.08%%) vs entry 0" % (build.MINUS, build.MINUS))
+        # what the page says about the board only when it is there
+        for word in ("<li><code>proof-cost/</code> for Checking cost</li>", "<h3>Checking cost</h3>",
+                     "lake comparator</code> of\n  Lean&#160;v4.36.0", "DynamoRIO 11.3.0 with the small client",
+                     "/README.md#checking-a-proof-for-checking-cost", 'class="panel slot-4" id="cost"'):
+            self.present(word, page)
+
+    def test_numbers_in_trillions(self):
+        for n, digits, text in (
+                (1311256721542, 4, "1.311"), (4533800815706, 4, "4.534"), (999949999999, 4, "0.9999"),
+                (999950000000, 4, "1.000"), (9999499999999, 4, "9.999"), (9999500000000, 4, "10.00"),
+                (13749890201476, 4, "13.75"), (144200000000000, 4, "144.2"), (1, 4, "0.0000"),
+                (1234567890123456, 4, "1,235"), (12345678901234567, 4, "12,346"), (-83082219980, 4, "%s0.0831" % build.MINUS)):
+            self.assertEqual(build.in_trillions(n, build.trillion_places(n, digits)), text)
+        self.assertEqual(build.in_trillions(1304700437934, 3), "1.305")
+        self.assertEqual(build.in_trillions(1304700437934, 3, down=True), "1.304")
+        self.assertEqual(build.in_trillions(-291194285046, 3), build.MINUS + "0.291")
 
     def test_overview_puts_boards_of_different_units_on_one_axis(self):
         main, axioms, tokens = three_boards()
@@ -919,7 +1037,7 @@ class Boards(Case):
                      "its baseline at entry 3", page)
         # the legend names every board, in boards.order
         legend = texts_in(page, "legend")
-        self.assertEqual(legend, ["Bytes above MathlibBytes from the axiomsSource tokens"])
+        self.assertEqual(legend, ["Bytes above Mathlib 80.00%Bytes from the axioms 85.05%Source tokens 62.27%"])
         # every line starts at 100% (the top of the plot) and only goes down
         points = overview_points(page)
         self.assertEqual(sorted(points), ["compact", "wide"])
@@ -1064,6 +1182,7 @@ class Entries(Case):
     @classmethod
     def setUpClass(cls):
         main, axioms, tokens = entry_boards()
+        cls.boards = BOARDS[:3]
         with tempfile.TemporaryDirectory() as tmp:
             write_records(Path(tmp), main, axioms, tokens)
             cls.page, cls.diag = build_to(Path(tmp), Path(tmp) / "out", strict=True)
@@ -1077,7 +1196,7 @@ class Entries(Case):
     def test_rank_and_entry_are_the_first_two_columns(self):
         heads = [t for t in texts_in(self.page, "board")]
         self.assertEqual(len(heads), 3)
-        for board in BOARDS:
+        for board in self.boards:
             table = self.page[self.page.index('aria-labelledby="%s-h">' % board):]
             head = table[:table.index("</thead>")]
             self.assertLess(head.index(">Rank<"), head.index(">Entry<"))
@@ -1197,9 +1316,8 @@ class Toggle(Case):
 
     @classmethod
     def setUpClass(cls):
-        main, axioms, tokens = three_boards()
         with tempfile.TemporaryDirectory() as tmp:
-            write_records(Path(tmp), main, axioms, tokens)
+            write_records(Path(tmp), *four_boards())
             cls.page, _ = build_to(Path(tmp), Path(tmp) / "out", strict=True)
         cls.tags = attrs_of(cls.page)
 
@@ -1208,7 +1326,7 @@ class Toggle(Case):
         self.assertEqual(len(lists), 1)
         self.assertEqual(lists[0]["aria-label"], "Leaderboards")
         tabs = [(t, a) for t, a in self.tags if a.get("role") == "tab"]
-        self.assertEqual([t for t, _ in tabs], ["button"] * 3)
+        self.assertEqual([t for t, _ in tabs], ["button"] * 4)
         ids = {a.get("id"): (t, a) for t, a in self.tags if "id" in a}
         for board, (tag, a) in zip(BOARDS, tabs):
             self.assertEqual(a["type"], "button")
@@ -1223,9 +1341,9 @@ class Toggle(Case):
                          ["0" if a["aria-controls"] in selected else "-1" for _, a in tabs])
 
     def test_first_visit_selects_the_board_changed_most_recently(self):
-        # three_boards(): axioms has the latest record (20 December)
+        # four_boards(): cost has the latest record (21 December)
         tab = [a for t, a in self.tags if a.get("role") == "tab" and a["aria-selected"] == "true"]
-        self.assertEqual(tab[0]["aria-controls"], "axioms")
+        self.assertEqual(tab[0]["aria-controls"], "cost")
 
     def test_without_javascript_every_board_is_shown(self):
         lists = [a for t, a in self.tags if a.get("role") == "tablist"]
@@ -1292,18 +1410,27 @@ class ContentFile(unittest.TestCase):
     def test_board_definitions(self):
         self.assertRejects('ranked = "source.tokens"', 'ranked = "source.bytes"', "ranked must be")
         self.assertRejects('ranked = "source.tokens"', 'ranked = "kernel_instructions"',
-                           "ranked must be one of score, total.score, source.tokens")
+                           "ranked must be one of score, total.score, source.tokens, cost.instructions")
+        self.assertRejects('trillions = { short = "T", long = "trillion" }', 'trillions = true',
+                           "format.trillions")
+        self.assertRejects('trillions = { short = "T", long = "trillion" }',
+                           'trillions = { short = "T", long = "" }', "format.trillions")
+        # the board that is ranked by the checking cost does not show it a second time
+        self.assertRejects('{ measure = "source.tokens", col = "Source tokens", tip = "source tokens" },\n]\n\n'
+                           '[boards.cost.html]',
+                           '{ measure = "kernel_instructions", col = "x", tip = "y" },\n]\n\n[boards.cost.html]',
+                           "also[2].measure")
         self.assertRejects("slot = 3", "slot = 1", "slot must be")
         self.assertRejects("slot = 3", "slot = 9", "slot must be")
         self.assertRejects("slot = 3", 'slot = "3"', "slot must be")
-        self.assertRejects('order = ["main", "axioms", "tokens"]', 'order = ["main", "axioms"]',
+        self.assertRejects('order = ["main", "axioms", "tokens", "cost"]', 'order = ["main", "axioms", "cost"]',
                            "[boards.tokens] is not listed")
-        self.assertRejects('order = ["main", "axioms", "tokens"]',
-                           'order = ["main", "axioms", "tokens", "lines"]', "boards.lines")
-        self.assertRejects('order = ["main", "axioms", "tokens"]',
-                           'order = ["main", "axioms", "Tokens"]', "boards.order must")
-        self.assertRejects('order = ["main", "axioms", "tokens"]',
-                           'order = ["main", "axioms", "tokens", "main"]', "boards.order must")
+        self.assertRejects('order = ["main", "axioms", "tokens", "cost"]',
+                           'order = ["main", "axioms", "tokens", "cost", "lines"]', "boards.lines")
+        self.assertRejects('order = ["main", "axioms", "tokens", "cost"]',
+                           'order = ["main", "axioms", "tokens", "Cost"]', "boards.order must")
+        self.assertRejects('order = ["main", "axioms", "tokens", "cost"]',
+                           'order = ["main", "axioms", "tokens", "cost", "main"]', "boards.order must")
         self.assertRejects('name = "Source tokens"', 'name = ""', "name must be")
         self.assertRejects('name = "Source tokens"', 'title = "Source tokens"', "missing name")
         self.assertRejects('unit = "tokens"', 'unit = "tokens"\ncolor = "red"', "unknown key")
@@ -1637,7 +1764,7 @@ def pending(board: str, entry: int | None = 5, score: int | None = 700000, state
             **more) -> dict:
     """A submission without a record, as .github/scripts/fltci.py (pending_entries) lists it."""
     out = {"board": board, "commit": "c" * 40, "dir": {"main": "proof", "axioms": "proof-axioms",
-                                                       "tokens": "proof-tokens"}[board],
+                                                       "tokens": "proof-tokens", "cost": "proof-cost"}[board],
            "date": "2026-12-21", "state": state, "entry": entry, "submitter": "B. Waiting", "models": ["Model Y"],
            "summary": "Not a record yet.", "pr": 77, "score": score}
     out.update(more)
@@ -1731,14 +1858,17 @@ class PendingEntries(Case):
         self.assertEqual(chosen(page), chosen(self.before))      # nor does it decide which board is shown first
 
     def test_every_board_shows_it_in_the_same_way(self):
-        page = self.build(pending("main"), pending("axioms", score=7000000), pending("tokens", score=1000000))
+        write_board(self.root, "cost", four_boards()[3][:1])
+        page = self.build(pending("main"), pending("axioms", score=7000000), pending("tokens", score=1000000),
+                          pending("cost", score=1204700437934))
+        self.present("<strong>1.205 T</strong>", page)
+        self.present('<span class="d-abs">%s3.329 T</span>' % build.MINUS, self.row(page, "cost-5"))
         shapes = []
-        for tile in page[page.index('<ul class="tiles"'):page.index('<p class="cta"')].split('<li class="tile ')[1:]:
+        for tile in page[page.index('<ul class="tiles tiles-4 tiles-waiting"'):page.index('<p class="cta"')].split('<li class="tile ')[1:]:
             block = tile[tile.index('<p class="tile-pending">'):]
             shapes.append([(tag, a.get("class")) for tag, a in attrs_of(block)])
-        self.assertEqual(len(shapes), 3)
-        self.assertEqual(shapes[0], shapes[1])
-        self.assertEqual(shapes[1], shapes[2])
+        self.assertEqual(len(shapes), 4)
+        self.assertEqual(shapes, [shapes[0]] * 4)
         for b in BOARDS:
             self.assertIn("being verified", self.row(page, b + "-5"))
 
@@ -1820,7 +1950,7 @@ class PendingEntries(Case):
 
 
 class CheckingCost(Case):
-    """instructions.json: the column "Checking cost", for information."""
+    """instructions.json: the column "Checking cost" of the other leaderboards, for information."""
 
     COUNTS = {("main", 0): 1809156712345, ("main", 2): 13749890201476, ("tokens", 1): 950999999}
 
@@ -1974,11 +2104,44 @@ class CheckingCost(Case):
                         (9994999999999, "9.99 T"), (9995000000000, "10.0 T"),
                         (13749890201476, "13.7 T"), (99950000000000, "100 T"),
                         (1234567890123456, "1,235 T")):
-            self.assertEqual(build.fmt_trillions(n), text)
+            self.assertEqual(build.in_trillions(n, build.trillion_places(n, 3)) + " T", text)
+
+    def test_the_count_in_a_record_is_the_one_that_all_boards_show(self):
+        """A record of the board cost carries its own count. Every record with that export shows
+        it, whatever instructions.json says, and without that file too."""
+        cost = four_boards()[3]
+        cost[1]["export"] = dict(self.boards["main"][2]["export"])       # one export on three boards
+        write_board(self.tmp / "records", "cost", cost)
+        self.good["counter"] = COUNTED["counter"]
+        shown = ("1.31 T", "1,311,256,721,542 instructions to check")
+        page, diag = self.build(self.good, strict=True)
+        self.assertEqual(diag.warnings, [])
+        self.assertEqual(self.cells(page, "main"), [shown, ("not yet measured", None),
+                                                    ("1.81 T", "1,809,156,712,345 instructions to check")])
+        self.assertEqual(self.cells(page, "axioms")[0], shown)
+        self.assertEqual(self.cells(page, "cost"), [])                  # it is the ranked column there
+        self.assertEqual(" ".join(page.split()).count('The leaderboard <a href="#cost">Checking cost</a> ranks by it.'), 3)
+        data = json.loads((self.tmp / "out" / "records.json").read_text())["boards"]
+        self.assertEqual([data[b][-1]["kernel_instructions"] for b in ("main", "axioms", "cost")], [1311256721542] * 3)
+        self.assertEqual(data["cost"][0]["kernel_instructions"], 4533800815706)
+        # counted with another Lean or another counter: such numbers cannot be compared
+        for key, value in (("lean", "4.37.0"), ("counter", "DynamoRIO 12.0")):
+            page, diag = self.build(dict(self.good, **{key: value}), strict=True)
+            self.assertEqual(len(diag.warnings), 1)
+            self.assertIn("instructions.json: not counted with the Lean and the counter of the records "
+                          "(4.36.0, DynamoRIO 11.3.0)", diag.warnings[0])
+            self.assertEqual(self.cells(page, "main")[2], ("not yet measured", None))
+            self.assertEqual(self.cells(page, "main")[0], shown)
+        (self.tmp / "records" / "instructions.json").unlink()
+        page, diag = build_to(self.tmp / "records", self.tmp / "out", strict=True)
+        self.assertEqual(diag.warnings, [])
+        self.assertEqual(self.cells(page, "main")[0], shown)
+        self.assertEqual(self.cells(page, "tokens"), [])                # no record of it has a count
+        self.present("by a program (DynamoRIO 11.3.0 with the small client in", " ".join(page.split()))
 
 
 class Counter(unittest.TestCase):
-    """site/cost/count.py: when the lines of the counter make a count (icount_client.c says what
+    """judge/cost/count.py: when the lines of the counter make a count (icount_client.c says what
     they mean). The counter itself is not tested here: it needs DynamoRIO, and setup.sh tries it."""
 
     # lake is process 100. It starts 101, which becomes bwrap; 1 and 2 are in the sandbox.
@@ -2032,6 +2195,172 @@ class Counter(unittest.TestCase):
                 self.refused(self.GOOD[:k] + (bad,) + self.GOOD[k:], "counter reports a problem")
         # what is shown of it is harmless
         self.refused([chr(27) + "[31m" + chr(0x202e) + "x" * 200], "problem: ?[31m?" + "x" * 74)
+
+
+class DocumentTests(unittest.TestCase):
+    """What the documents say about the leaderboards is what judge/config.json says."""
+
+    ROOT = SITE.parent
+    DOCUMENTS = ("RULES.md", "README.md", "judge/README.md", "site/README.md", ".github/SETUP.md")
+    CONFIG = json.loads((JUDGE / "config.json").read_text(encoding="utf-8"))
+
+    def setUp(self):
+        self.text = {d: (self.ROOT / d).read_text(encoding="utf-8") for d in self.DOCUMENTS}
+        self.flat = {d: " ".join(t.split()) for d, t in self.text.items()}
+        self.config = self.CONFIG["boards"]
+        self.site = build.load_content(CONTENT)["boards"]
+
+    def section(self, document, heading):
+        """The text from a heading to the next one of the same or a higher level."""
+        lines, headings = self.text[document].split("\n"), self.headings(document)
+        self.assertEqual(list(headings.values()).count(heading), 1, "%s: %s" % (document, heading))
+        start = next(i for i, h in headings.items() if h == heading)
+        level = len(heading.split(" ")[0])
+        end = next((i for i, h in headings.items() if i > start and len(h.split(" ")[0]) <= level), len(lines))
+        return "\n".join(lines[start + 1:end])
+
+    def headings(self, document):
+        """{number of the line: heading}. A line in a block of code is no heading."""
+        out, code = {}, False
+        for i, line in enumerate(self.text[document].split("\n")):
+            code ^= line.lstrip().startswith("```")
+            if line.startswith("#") and not code:
+                out[i] = line
+        return out
+
+    @staticmethod
+    def rows(text):
+        """The cells of the rows of the tables in the text, without the rules under the headings."""
+        rows = [[c.strip() for c in line.strip("|").split("|")]
+                for line in text.split("\n") if line.startswith("|")]
+        return [r for r in rows if set("".join(r)) - set(":- ")]
+
+    def test_the_boards(self):
+        self.assertEqual(tuple(self.config), BOARDS)
+        self.assertEqual(tuple(self.site["order"]), BOARDS)
+        names = [b["name"] for b in self.config.values()]
+        for board, conf in self.config.items():
+            self.assertEqual(self.site[board]["name"], conf["name"])
+            self.assertTrue((self.ROOT / conf["proof_dir"] / "FLT.lean").is_file(), board)
+        tables = {
+            "RULES.md": ("## 1. The task", ["**%s**", "[`%s/`](%s)", "`%sNNNN`"]),
+            "judge/README.md": ("## The four boards", ["%s", "`%s/`", None]),
+            ".github/SETUP.md": ("# Repository setup (for the owner)", ["%s", "`%s/`", None])}
+        for document, (heading, (name, directory, tag)) in tables.items():
+            cells = [c for r in self.rows(self.section(document, heading)) for c in r]
+            found = [n for n in names if name % n in cells]
+            self.assertEqual(sorted(found, key=lambda n: cells.index(name % n)), names, document)
+            for board, conf in self.config.items():
+                d = conf["proof_dir"]
+                self.assertIn(directory % ((d,) * directory.count("%s")), cells, document)
+                if tag:
+                    self.assertIn(tag % conf["release_tag_prefix"], cells, document)
+        for document in ("RULES.md", "README.md", "judge/README.md", ".github/SETUP.md"):
+            self.assertIn("There are four leaderboards", self.text[document])
+        for document, text in self.flat.items():
+            for conf in self.config.values():
+                self.assertIn("`%s/`" % conf["proof_dir"] if document != "site/README.md" else
+                              '`"%s"`' % conf["proof_dir"], text, document)
+            for old in ("three leaderboards.", "three boards,", "all three leaderboards", "all three boards",
+                        "three directories", "site/cost"):
+                self.assertNotIn(old, text, document)
+
+    def test_the_tag_patterns(self):
+        setup = self.section(".github/SETUP.md", "### 5.2 Tag ruleset `records`")
+        for conf in self.config.values():
+            self.assertEqual(setup.count("`%s*`" % conf["release_tag_prefix"]), 2)
+            self.assertIn("`%sNNNN`" % conf["release_tag_prefix"], setup)
+
+    def test_the_limits(self):
+        """The table in section 6 of RULES.md, and the memory."""
+        limits, judging = self.CONFIG["limits"], self.CONFIG["judging"]
+        head, *rows = self.rows(self.section("RULES.md", "## 6. Limits on checking"))
+        self.assertEqual([n.strip() for c in head[1:] for n in c.split(",")],
+                         [c["name"] for c in self.config.values()])
+        column = {b: next(i for i, c in enumerate(head) if conf["name"] in c)
+                  for b, conf in self.config.items()}
+        steps = {"Build from source": lambda b: b.get("build_export_seconds", limits["build_export_seconds"]),
+                 "Checks of sections": lambda b: limits["score_seconds"],
+                 "Count of the instructions": lambda b: (
+                     judging["count_seconds"] if b["ranked"] == "instructions" else None),
+                 "Lean kernel": lambda b: limits["kernel_seconds"],
+                 "con-ron": lambda b: limits["kernel_seconds"]}
+        self.assertEqual(len(rows), len(steps))
+        for row, (start, seconds) in zip(rows, steps.items()):
+            self.assertTrue(row[0].startswith(start), row[0])
+            for board, conf in self.config.items():
+                s = seconds(conf)
+                self.assertEqual(row[column[board]], "%d minutes" % (s // 60) if s else "none", row[0])
+        self.assertIn("The build, the export, the count of the instructions and each kernel may use at most "
+                      "{:,} MiB".format(limits["memory_mb"]), self.flat["RULES.md"])
+        self.assertIn("a limit of %d minutes (`judging.count_seconds`) and {:,} MB".format(limits["memory_mb"])
+                      % (judging["count_seconds"] // 60), self.flat["judge/README.md"])
+
+    def test_the_checking_cost(self):
+        """The version of Lean, the counter and the minimum improvement."""
+        judging, setup = self.CONFIG["judging"], (JUDGE / "cost" / "setup.sh").read_text(encoding="utf-8")
+        metric = " ".join(self.section("RULES.md", "### 5.5 Checking cost").split())
+        self.assertIn("Lean `v%s`" % judging["lean_version"], metric)
+        for text in (metric, self.flat["judge/README.md"]):
+            self.assertIn(judging["counter"], text)
+        self.assertIn(judging["counter"].split()[1], setup)
+        self.assertEqual(COUNTED, {"lean": judging["lean_version"], "counter": judging["counter"]})
+        rule = build.improvement.rule_for(self.CONFIG, "cost")
+        minimum = build.improvement.minimum(rule)
+        self.assertIn("there the minimum of %s applies to every pull request" % minimum, self.flat["RULES.md"])
+        # so its time is before the day on which the leaderboard was made
+        self.assertLess(build.improvement.read_time(rule["from"]), dt.datetime(2026, 12, 26))
+        for board in ("main", "axioms", "tokens"):
+            self.assertEqual(build.improvement.rule_for(self.CONFIG, board), self.CONFIG["minimum_improvement"])
+
+    def test_the_first_records_of_checking_cost(self):
+        """The table in section 7 of RULES.md follows the rule that it states."""
+        rows = [r for r in self.rows(self.section("RULES.md", "## 7. Records")) if len(r) == 5][1:]
+        self.assertEqual([r[0] for r in rows], [str(n) for n in range(14)])
+        counts, entries = [int(r[1].replace(",", "")) for r in rows], [int(r[3]) for r in rows]
+        self.assertEqual([r[1] for r in rows], ["{:,}".format(n) for n in counts])
+        self.assertEqual(entries, sorted(set(entries)))
+        self.assertEqual(len({r[2] for r in rows}), 14)
+        rule = build.improvement.rule_for(self.CONFIG, "cost")
+        for old, new in zip(counts, counts[1:]):
+            self.assertLessEqual(new, build.improvement.largest_record(rule, old, "2026-12-26T00:00:00Z"))
+        for document in ("judge/README.md", ".github/SETUP.md"):
+            self.assertRegex(self.text[document], "%d|%s" % (counts[-1], rows[-1][1]))
+
+    def test_the_links_between_the_documents(self):
+        """Every link to a heading of one of the documents, also from the page, finds it."""
+        def anchor(heading):
+            return "".join(c for c in heading.lower() if c.isalnum() or c in " -_").replace(" ", "-")
+        anchors = {d: {anchor(h.lstrip("#").strip()) for h in self.headings(d).values()} for d in self.text}
+        seen = 0
+        for document, text in self.text.items():
+            for path, name in build.re.findall(r"\]\(([A-Za-z./]*)#([^)]+)\)", text):
+                target = os.path.normpath(os.path.join(os.path.dirname(document), path)) if path else document
+                self.assertIn(name, anchors[target], "%s: %s#%s" % (document, path, name))
+                seen += 1
+        content = CONTENT.read_text(encoding="utf-8").replace("{{readme_url}}", "{{repo_url}}/blob/main/README.md")
+        content = content.replace("{{rules_url}}", "{{repo_url}}/blob/main/RULES.md")
+        for path, name in build.re.findall(r"\{\{repo_url\}\}/blob/main/([A-Za-z./]+)#([a-z0-9-]+)", content):
+            self.assertIn(name, anchors[path], "content.toml: %s#%s" % (path, name))
+            seen += 1
+        self.assertGreater(seen, 20)               # they were read at all
+
+    def test_the_commands_for_checking_cost(self):
+        """The programs and options that the main README tells a contestant to use exist."""
+        commands = self.section("README.md", "### Checking a proof for Checking cost")
+        for path in ("judge/cost/setup.sh", "judge/build_lean4export.sh", "judge/export_local.sh",
+                     "judge/cost/count.py"):
+            self.assertIn(path + " ", commands.replace("\n", " "))
+            self.assertTrue((self.ROOT / path).is_file(), path)
+        self.assertIn("elan run --install %s lean --print-prefix" % self.CONFIG["judging"]["toolchain"], commands)
+        known = subprocess.run([sys.executable, "-I", str(JUDGE / "cost" / "count.py"), "--help"],
+                               capture_output=True, text=True, check=True).stdout
+        for option in ("--tools", "--lean", "--challenge", "--export", "--out"):
+            self.assertIn(option + " ", commands)
+            self.assertIn(option + " ", known)
+        for name in ("the main README", "judge/README.md"):
+            text = commands if name == "the main README" else self.text[name]
+            self.assertIn('judge/cost/setup.sh "$lean/counter"', text, name)
 
 
 if __name__ == "__main__":

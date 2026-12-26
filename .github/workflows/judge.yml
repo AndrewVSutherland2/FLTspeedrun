@@ -7,9 +7,9 @@
 #           computes what it changes with git plumbing on fetched commits and trees (no
 #           file contents), and whether it is current: main must not have changed any of the
 #           directories it changes since its merge base (RULES.md, section 7).  A pull request
-#           that is not current is not judged.  A pull request that touches anything but Lean files under
-#           proof/, proof-axioms/ and proof-tokens/ and one metadata file under
-#           submissions/, the one named after the GitHub login of its author (from the
+#           that is not current is not judged.  A pull request that touches anything but Lean
+#           files under proof/, proof-axioms/, proof-tokens/ and proof-cost/ and one metadata
+#           file under submissions/, the one named after the GitHub login of its author (from the
 #           API), is refused here, which also means that the build ran the workflow and the
 #           judge code of the default branch.  The time at which the pull request was opened
 #           is read from the API too: it decides whether the minimum improvement holds
@@ -26,7 +26,9 @@
 #           and memory.  A directory that breaks the rules or does not have fewer tokens
 #           than its record gets its verdict at once, without an export.  After a failed
 #           build (the build workflow refuses such a directory before building) this job
-#           runs for proof-tokens/ alone, so that the comment gives the count.
+#           runs for proof-tokens/ alone, so that the comment gives the count.  For
+#           proof-cost/ it installs the instruction counter of judge/cost/, before anything
+#           of the pull request is on the runner, and judge.py counts with it.
 #   report  one comment on the pull request, with a section per judged board, and the
 #           commit status "FLTspeedrun judge" on the exact commit that was judged: green
 #           only if every changed directory is a new record of its board and the pull request
@@ -130,6 +132,14 @@ jobs:
             --toolchain "$(python3 -I judge/cfg.py judging.toolchain)"
           python3 -I judge/sandbox.py --self-test
 
+      # A board ranked by the instructions of Lean's kernel.  In /opt, because lake runs the kernel
+      # in a sandbox where /home, /root, /run, /tmp and /var are empty.
+      - name: Install the instruction counter
+        if: matrix.built == 'true' && matrix.counter == 'true'
+        run: |
+          sudo install -d -o "$USER" /opt/softcount
+          judge/cost/setup.sh /opt/softcount/tools
+
       - name: Download the export (as data, under size limits)
         if: matrix.built == 'true' && steps.count.outputs.judge != 'false'
         env:
@@ -149,19 +159,23 @@ jobs:
       # environment of the programs that read the export.  On a board ranked by source
       # tokens the report of the step above gives the count and the result of the rules.
       # OPENED, the time at which the pull request was opened, is the API's (the gate took it).
+      # Time limits in judge/config.json: score 20 minutes, count of the instructions 60
+      # (proof-cost/ only), two kernels 90 each.  The limit of the job covers their sum.
       - name: Score and verify
         continue-on-error: true
         env:
           CURRENT_RECORD: ${{ matrix.current_score }}
           OPENED: ${{ matrix.opened }}
           COUNT: ${{ matrix.count }}
+          COUNTER: ${{ matrix.counter }}
         run: |
-          report=()
-          if [ "$COUNT" = true ]; then report=(--token-report "$RUNNER_TEMP/judge/tokens/report.json"); fi
+          more=()
+          if [ "$COUNT" = true ]; then more=(--token-report "$RUNNER_TEMP/judge/tokens/report.json"); fi
+          if [ "$COUNTER" = true ]; then more=(--counter /opt/softcount/tools); fi
           python3 -I judge/judge.py verify --board "$BOARD" \
             --export "$RUNNER_TEMP/judge/artifact/export.ndjson" \
             --base-table "$RUNNER_TEMP/judge/base.table" \
-            --current-record "$CURRENT_RECORD" --opened "$OPENED" "${report[@]}" \
+            --current-record "$CURRENT_RECORD" --opened "$OPENED" "${more[@]}" \
             --build-json "$RUNNER_TEMP/judge/artifact/build.json" \
             --out "$RUNNER_TEMP/judge/verdict"
 

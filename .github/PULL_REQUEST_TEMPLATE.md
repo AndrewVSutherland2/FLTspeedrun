@@ -11,12 +11,14 @@ For changes to the judge, the site or the workflows, delete the checklist and de
 - Bytes above Mathlib (`proof/`): canonical bytes above the frozen base =
 - Bytes from the axioms (`proof-axioms/`): canonical bytes from the axioms =
 - Source tokens (`proof-tokens/`): tokens =
+- Checking cost (`proof-cost/`): instructions =
 
 Each line claims that the proof in that directory is valid and that its score is small enough for a new record of that leaderboard: at least 0.5% smaller than the current record (RULES.md, section 7).
 
-- [ ] This pull request changes only Lean files under `proof/`, `proof-axioms/` or `proof-tokens/`, and one file `submissions/YOUR-GITHUB-LOGIN.json` named after my GitHub user name, or `submissions/YOUR-GITHUB-LOGIN.TAG.json` with a tag of my choice, and no other open pull request of mine changes that file.
+- [ ] This pull request changes only Lean files under `proof/`, `proof-axioms/`, `proof-tokens/` or `proof-cost/`, and one file `submissions/YOUR-GITHUB-LOGIN.json` named after my GitHub user name, or `submissions/YOUR-GITHUB-LOGIN.TAG.json` with a tag of my choice, and no other open pull request of mine changes that file.
 - [ ] Every directory I changed is meant as a new record of its leaderboard (a changed directory that is not a record fails the whole pull request).
 - [ ] I added that file, or updated it if I have submitted before, and checked the name, the AI models (or `[]`) and the one-sentence summary that will appear on the leaderboard.
 - [ ] For `proof/` and `proof-axioms/`: I built the proof locally (`lake build +FLT` in the directory) and scored it as described in `judge/README.md`.
 - [ ] For `proof-tokens/`: `python3 judge/flttokens.py check --dir proof-tokens` prints `flttokens check: ok`, `python3 judge/flttokens.py count --dir proof-tokens` gives the number of tokens above, and the proof builds with `lake build +FLT` in `proof-tokens/`.
+- [ ] For `proof-cost/`: I built and exported the proof locally and counted its instructions as described in `judge/README.md`. Counts of the same proof differ by up to 0.1%, and the judge's count decides.
 - [ ] I have the right to release this work under the Apache License 2.0, as the rest of this repository is, and I do so.

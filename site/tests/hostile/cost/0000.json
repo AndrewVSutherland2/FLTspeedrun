@@ -1,0 +1,61 @@
+{
+  "board": "cost",
+  "record": 0,
+  "label": "</strong><strong>pwned score {{board_directories}}",
+  "date": "2026-12-14",
+  "submitter": "</dd></dl><script>alert(31)</script>",
+  "models": [
+    "<sup onclick=alert(32)>12</sup>",
+    "{{board_submits}}{{checking_lean}}"
+  ],
+  "summary": "</code></li><img src=x onerror=alert(33)> {{minimum_boards}} </span><span class=\"exact\">1</span>",
+  "score": 900000,
+  "fields": {
+    "closure": 50,
+    "expressions": 5000,
+    "levels": 3,
+    "declBytes": 1000,
+    "exprBytes": 898990,
+    "levelBytes": 10
+  },
+  "total": {
+    "closure": 900,
+    "expressions": 90000,
+    "levels": 40,
+    "declBytes": 20000,
+    "exprBytes": 1979700,
+    "levelBytes": 300,
+    "score": 2000000
+  },
+  "source": {
+    "commit": "4a337013d5ec931429617893009504c679a88166",
+    "dir": "proof-axioms",
+    "modules": 3,
+    "lines": 120,
+    "code_lines": 100,
+    "bytes": 4000,
+    "tokens": 1200
+  },
+  "export": {
+    "sha256": "c5e3f2a4b6d8f0c2e4a6b8d0f2c4e6a8b0d2f4c6e8a0b2d4f6c8e0a2b4d6f8c0",
+    "bytes": 90000,
+    "zst_bytes": 9000,
+    "url": "https://github.com/AndrewVSutherland2/FLTspeedrun/releases/download/cost-0000/x?y=<script>"
+  },
+  "verification": {
+    "build_seconds": 12.5,
+    "kernels": [
+      {
+        "name": "lean4 kernel",
+        "result": "pass",
+        "seconds": 3
+      }
+    ]
+  },
+  "pr": null,
+  "cost": {
+    "instructions": 4000000000000,
+    "lean": "4.36.0",
+    "counter": "DynamoRIO 11.3.0"
+  }
+}

@@ -1,10 +1,10 @@
 # Builds the leaderboards from the record store and deploys them to GitHub Pages.
 #
 # The page is worked out from site/ on main, the record.json of every record release of every board
-# (main-NNNN, axioms-NNNN, tokens-NNNN), and the submissions on main that have no record yet.  Those are
-# listed as being verified, or as not verified if the run that should have published them ended
-# without a record (fltci.py, pending_entries).  The checking costs come from the branch
-# checking-cost (cost.yml).  Nothing is stored between two builds.
+# (main-NNNN, axioms-NNNN, tokens-NNNN, cost-NNNN), and the submissions on main that have no record
+# yet.  Those are listed as being verified, or as not verified if the run that should have published
+# them ended without a record (fltci.py, pending_entries).  The checking costs of the records of the
+# other boards come from the branch checking-cost (cost.yml).  Nothing is stored between two builds.
 #
 # The generator, its texts and fltci.py are those of main at the time when the page is built, not
 # those of the commit of the run.  A record run can take two hours, and site/ may have changed

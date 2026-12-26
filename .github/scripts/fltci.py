@@ -41,14 +41,17 @@ started with an argument list.
   cost-export     cost.yml, a job that counts: download one export from its release, as data
   cost-store      cost.yml: check the counts and add them to the file on the branch checking-cost
 
-There are three leaderboards ("boards"), read from judge/config.json.  Each has its own
+There are four leaderboards ("boards"), read from judge/config.json.  Each has its own
 directory, its own record store and its own numbering:
                         main   proof/          releases main-0000, main-0001, ...
                         axioms proof-axioms/   releases axioms-0000, axioms-0001, ...
                         tokens proof-tokens/   releases tokens-0000, tokens-0001, ...
-main and axioms rank numbers of the export (canonical bytes); tokens ranks the source tokens
-of its directory, counted by judge/flttokens.py from git objects by this file (never by the
-build), and has source rules of its own.  For a pull request the judge job of that board makes
+                        cost   proof-cost/     releases cost-0000, cost-0001, ...
+main and axioms rank numbers of the export (canonical bytes).  cost ranks the instructions that
+Lean's kernel executes to check the export, counted by the judge under the counter of judge/cost/
+(the workflows install it for that board only).  tokens ranks the source tokens of its directory,
+counted by judge/flttokens.py from git objects by this file (never by the build), and has source
+rules of its own.  For a pull request the judge job of that board makes
 the count and the check, with a read-only token; the gate, which holds the token that writes
 statuses, reads commits and trees only.
 
@@ -87,6 +90,7 @@ import urllib.parse
 import zipfile
 
 STATUS_CONTEXT = "FLTspeedrun judge"
+MAX_STATUS = 140                 # characters of a status description that GitHub allows
 COMMENT_MARKER = "<!-- fltspeedrun-judge -->"
 # The note on a pull request that is not current, at the top of the judge's comment.
 STALE_START, STALE_END = "<!-- fltspeedrun-stale -->", "<!-- /fltspeedrun-stale -->"
@@ -117,6 +121,10 @@ BOARDS = {b: c["proof_dir"] for b, c in BOARD_CONFIG.items()}        # board -> 
 BOARD_NAMES = {b: c["name"] for b, c in BOARD_CONFIG.items()}        # board -> its display name
 # The boards ranked by the source tokens of their directory, with the rules of flttokens.py check.
 TOKEN_BOARDS = [b for b, c in BOARD_CONFIG.items() if c["ranked"] == "tokens"]
+# The boards ranked by the checking cost, which the judge counts.  Two counts of one export differ by
+# up to 0.1%, so the current record is confirmed by a count that differs from its own by at most this:
+COST_BOARDS = [b for b, c in BOARD_CONFIG.items() if c["ranked"] == "instructions"]
+COUNT_TOLERANCE = 5                            # thousandths
 SUBMISSION_ARTIFACT = "submission-export"      # submission.yml uploads NAME-BOARD
 
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -641,9 +649,9 @@ def dir_names(boards, tick=False):
 
 
 def stale_description(boards, branch):
-    """The status description of a pull request that is not current (at most 140 characters)."""
+    """The status description of a pull request that is not current (at most MAX_STATUS characters)."""
     return ("%s changed %s after this branch was last updated: merge %s and push"
-            % (branch, dir_names(boards), branch))[:140]
+            % (branch, dir_names(boards), branch))[:MAX_STATUS]
 
 
 def stale_block(boards, branch, head_sha):
@@ -991,7 +999,7 @@ def set_status(repo, sha, state, description):
     run = "%s/%s/actions/runs/%s" % (os.environ.get("GITHUB_SERVER_URL", "https://github.com"), repo,
                                      env("GITHUB_RUN_ID"))
     api("repos/%s/statuses/%s" % (repo, sha), method="POST",
-        body={"state": state, "context": STATUS_CONTEXT, "description": description[:140], "target_url": run})
+        body={"state": state, "context": STATUS_CONTEXT, "description": description[:MAX_STATUS], "target_url": run})
     log("status on %s: %s (%s)" % (sha[:12], state, description))
 
 
@@ -1022,7 +1030,9 @@ def cmd_gate(a):
             # strings only: a matrix value goes through GitHub's expression engine
             out["matrix"] = compact([{"board": b, "dir": v["dir"], "artifact": v["artifact"],
                                       "current_score": str(v["current_score"]), "opened": gate["opened"],
-                                      "count": str(b in TOKEN_BOARDS).lower(), "built": str(kind == "go").lower()}
+                                      "count": str(b in TOKEN_BOARDS).lower(),
+                                      "counter": str(b in COST_BOARDS).lower(),     # judge.yml installs it
+                                      "built": str(kind == "go").lower()}
                                      for b, v in gate["boards"].items()])
         set_outputs(**out)
         log("gate: " + kind)
@@ -1345,12 +1355,15 @@ def cmd_base_table(a):
 def ranked_score(record, board):
     """The number a record is ranked by on its board ("ranked" in judge/config.json).  In
     record.json (judge/make_record.py) "score" is always the canonical bytes above the base,
-    "total" holds the numbers from the axioms, and "source"."tokens" the source tokens."""
+    "total" holds the numbers from the axioms, "source"."tokens" the source tokens, and
+    "cost"."instructions", on the board ranked by it, the checking cost."""
     ranked = BOARD_CONFIG[board]["ranked"]
     if ranked == "result":
         return record.get("score")
     if ranked == "total":
         return (record.get("total") or {}).get("score")
+    if ranked == "instructions":
+        return (record.get("cost") or {}).get("instructions")
     need(ranked == "tokens", "unknown ranking of board %s" % board)
     return (record.get("source") or {}).get("tokens")
 
@@ -1433,7 +1446,8 @@ def read_record(repo, board, number, rel, dest=None):
     except ValueError as e:                  # UnicodeDecodeError and JSONDecodeError are ValueErrors
         raise Fail("release %s: record.json cannot be read: %s" % (tag, e))
     need(isinstance(d, dict) and isinstance(d.get("source", {}), dict) and isinstance(d.get("export", {}), dict)
-         and isinstance(d.get("total") or {}, dict), "release %s: record.json does not have the form of a record" % tag)
+         and all(isinstance(d.get(k) or {}, dict) for k in ("total", "cost")),
+         "release %s: record.json does not have the form of a record" % tag)
     need(d.get("record") == number and d.get("board", board) == board, "record.json of %s names another record" % tag)
     score, commit, sha = ranked_score(d, board), d.get("source", {}).get("commit"), d.get("export", {}).get("sha256")
     need(isinstance(score, int) and not isinstance(score, bool) and score > 0, "bad score in %s" % tag)
@@ -1659,6 +1673,8 @@ def summarize_verdict(v, board=None):
         need(isinstance(kernels, list) and kernels and all(isinstance(k, dict) and k.get("result") == "pass"
                                                            for k in kernels),
              "verdict.json claims a record without every kernel passing")
+        need(v["board"] not in COST_BOARDS or v.get("instructions") == score,
+             "verdict.json claims a record without a count of the instructions")
     largest = v.get("largest_record")
     need(largest is None or (type(largest) is int and largest >= 0), "verdict.json has a bad largest_record")
     return {"status": status, "score": score, "sha256": sha, "largest": largest}
@@ -1881,7 +1897,8 @@ def cmd_plan_board(a):
     log("%s: %s (record %d, threshold %s)" % (board, mode, nxt, threshold))
     builds = build_matrix({board: board}, "record-export", {board: metadata})
     set_outputs(mode=mode, publish=publish, next=nxt, threshold=threshold, date=date, metadata=metadata, tokens=tokens,
-                entry=entry, pull_request=merged_pull_request(repo, commit), dir=BOARDS[board],
+                counter=board in COST_BOARDS, entry=entry,
+                pull_request=merged_pull_request(repo, commit), dir=BOARDS[board],
                 artifact=builds[0]["artifact"], builds=compact(builds))
 
 
@@ -1906,18 +1923,26 @@ def cmd_decide(a):
 
     if mode == "verify":
         need(v["status"] == "record", "RE-VERIFICATION FAILED: the judge no longer accepts the current record")
-        need(art["export_sha256"] == cur["export_sha256"] and v["score"] == cur["score"],
-             "RE-VERIFICATION FAILED: the build no longer reproduces the export of %s"
-             % record_tag(board, cur["record"]))
-        log("::notice::%s verified again: same export, score %d." % (record_tag(board, cur["record"]), cur["score"]))
+        tag, same = record_tag(board, cur["record"]), art["export_sha256"] == cur["export_sha256"]
+        if board in COST_BOARDS:                 # two counts of one export are not equal
+            need(same, "RE-VERIFICATION FAILED: the build no longer reproduces the export of %s" % tag)
+            need(1000 * abs(v["score"] - cur["score"]) <= COUNT_TOLERANCE * cur["score"],
+                 "RE-VERIFICATION FAILED: same export, but this run counted %d instructions, and %s has %d: they differ "
+                 "by more than %s" % (v["score"], tag, cur["score"], improvement.minimum({"thousandths": COUNT_TOLERANCE})))
+            log("::notice::%s verified again: same export, score %d (counted now: %d)." % (tag, cur["score"], v["score"]))
+            return set_outputs(action="none")
+        need(same and v["score"] == cur["score"],
+             "RE-VERIFICATION FAILED: the build no longer reproduces the export of %s" % tag)
+        log("::notice::%s verified again: same export, score %d." % (tag, cur["score"]))
         return set_outputs(action="none")
     # Here the directory differs from the tree of the current record (otherwise the mode would be
     # "verify" or the run would have had nothing to do).  If it nevertheless gives the same number
     # (a change of comments, say), nothing can be published, and the directory on the default
     # branch is no longer the record: the judge refuses every submission to this board until it
     # is restored.  That must not look like a success.  On a board ranked by numbers of the export
-    # the same export means the same number.  On a board ranked by source tokens a smaller source
-    # may well give the same export (a pair of parentheses less), so there the count decides.
+    # the same export means the same number, and on a board ranked by the checking cost the same proof,
+    # whatever this count of it says.  On a board ranked by source tokens a smaller source may well
+    # give the same export (a pair of parentheses less), so there the count decides.
     restore = ("Restore the directory to the tree of that record (SETUP.md, section 8.3); until then submissions "
                "to this leaderboard are refused")
     if board in TOKEN_BOARDS:
@@ -2054,9 +2079,10 @@ BOARD_PUBLISH_JOB = "Record (%s) / Verify and publish"
 # The title of a run by hand (run-name in record.yml): board, commit or "head", publish or not.
 BY_HAND_RE = re.compile(r"Record run by hand: board (all|both|%s), commit (head|[0-9a-f]{40}), publish (true|false)"
                         % "|".join(re.escape(b) for b in BOARDS))
-# The description of a status that says success (verdict_outcome): "Valid: main 90 (record 100); ..."
+# The description of a status that says success (verdict_outcome): "Valid: main 90 (record 100); ...",
+# or, if that is too long for GitHub, "Valid: main 90 < 100; ..."
 _NUMBER = r"[1-9][0-9]{0,2}(?:,[0-9]{3})*"
-_JUDGED = r"(%s) (%s) \(record (%s)\)" % ("|".join(re.escape(b) for b in BOARDS), _NUMBER, _NUMBER)
+_JUDGED = r"(%s) (%s) (?:\(record (%s)\)|< (%s))" % ("|".join(re.escape(b) for b in BOARDS), _NUMBER, _NUMBER, _NUMBER)
 JUDGED_PART_RE = re.compile(_JUDGED)
 
 
@@ -2070,7 +2096,7 @@ def judged_scores(description):
         m = JUDGED_PART_RE.fullmatch(part)
         if m is None or m.group(1) in out:
             return {}
-        out[m.group(1)] = tuple(int(m.group(k).replace(",", "")) for k in (2, 3))
+        out[m.group(1)] = tuple(int(n.replace(",", "")) for n in (m.group(2), m.group(3) or m.group(4)))
     return out
 
 
@@ -2232,17 +2258,18 @@ def pending_entries(repo, branch, stores, work):
 # cost.yml and page.yml: the checking cost of an export, which is the number of instructions that
 # Lean's kernel executes to check it
 #
-# It is for information, and is counted after a record is published.  So it is not in the release:
-# the counts are in one file on a branch of its own, by the SHA-256 of the export.  site/build.py
-# defines the form of the file.  The jobs that count run a kernel on files that strangers wrote, so
-# what they hand over is read as data: it is one number, or nothing.
+# On the boards ranked by it (COST_BOARDS) the judge counts it, and it is in the record.  For the
+# records of the other boards it is for information, and is counted after a record is published.  So
+# it is not in the release: these counts are in one file on a branch of its own, by the SHA-256 of
+# the export.  site/build.py defines the form of the file.  The jobs that count run a kernel on files
+# that strangers wrote, so what they hand over is read as data: it is one number, or nothing.
 
 COUNTS_BRANCH = "checking-cost"
 COUNTS_FILE = "instructions.json"
 COUNT_RANGE = (10 ** 9, 10 ** 15)   # what is plausible; records so far: 10^12 to 2 * 10^13
 MAX_COUNT_JSON = 1024               # what one job hands over
 MAX_COUNTED = 40                    # exports in one run (GitHub allows 256 jobs in a matrix)
-COUNT_ARTIFACT = "cost-%s"          # cost.yml uploads one for each export, named by its SHA-256
+COUNT_ARTIFACT = "count-%s"         # cost.yml uploads one for each export, named by its SHA-256
 
 
 def fetch_counts(repo, retries=len(RETRY_DELAYS)):
@@ -2292,15 +2319,21 @@ def parse_counts(raw):
     return json.loads(raw.decode("utf-8"))
 
 
+def recorded_counts(repo):
+    """{SHA-256 of an export: its count} from the record.json of the boards ranked by the count.  The
+    page takes them from there, so they are not in the file as well."""
+    return {r["export_sha256"]: r["score"] for board in COST_BOARDS for r in read_records(repo, board)}
+
+
 def cmd_cost_plan(a):
-    """cost.yml, first job: the exports of published records that have no count, each with a release
-    that has the file.  (Records 0 to 8 of tokens have none, but main has the same exports.)  ONLY,
-    from a run by hand, names one export.  It is counted even if it has a count, as a check:
-    cost-store does not change a count that exists."""
+    """cost.yml, first job: the exports of published records that have no count, neither in the file
+    nor in a record, each with a release that has the file of the export.  (Records 0 to 8 of tokens
+    have none, but main has the same exports.)  ONLY, from a run by hand, names one export.  It is
+    counted even if it has a count, as a check: cost-store does not change a count that exists."""
     repo, only = repo_name(), os.environ.get("ONLY", "").strip()
     need(only == "" or HEX64_RE.match(only),
          "only must be the SHA-256 of an export, 64 lowercase hexadecimal digits")
-    counted = parse_counts(fetch_counts(repo)[0])["exports"]
+    counted = {**parse_counts(fetch_counts(repo)[0])["exports"], **recorded_counts(repo)}
     exports = {}
     for board in BOARDS:
         for r in read_records(repo, board):
@@ -2397,11 +2430,13 @@ def cmd_cost_store(a):
             continue
         tags.append(tag)
         log("%s: %s instructions (%s)" % (tag, number(counts[sha]), sha))
-    before = parse_counts(fetch_counts(repo)[0])["exports"]
+    recorded = recorded_counts(repo)
+    before = {**parse_counts(fetch_counts(repo)[0])["exports"], **recorded}
     for sha, n in counts.items():
         if sha in before:
             log("::notice::%s has the count %s already, which stays. This run counted %s."
                 % (sha, number(before[sha]), number(n)))
+    counts = {sha: n for sha, n in counts.items() if sha not in recorded}
     set_outputs(stored=store_counts(repo, counts, "Checking cost of " + ", ".join(tags)))
     need(not bad, "unusable counts: " + "; ".join(bad))
 
@@ -2454,6 +2489,16 @@ def gain_too_small(board, info, verdict):
         return None
     return ("%s only %s (%s) smaller, needs %s or less"
             % (board, number(cur - score), improvement.percent(cur - score, cur), number(largest)))
+
+
+def in_short(board, info, verdict):
+    """The words of board_outcome for the status line in fewer characters, for a line that is too long:
+    without "record", and without the record where the score is not below it."""
+    if verdict and verdict["status"] == "record":
+        return "%s %s < %s" % (board, number(verdict["score"]), number(info["current_score"]))
+    if verdict and verdict["status"] == "not-a-record":
+        return "%s not a record" % board
+    return board_outcome(board, info, verdict, "")[1]
 
 
 def board_outcome(board, info, verdict, verdict_md):
@@ -2551,11 +2596,14 @@ def verdict_outcome(gate, verdicts):
         state = "failure" if "failure" in states else "error" if "error" in states else "success"
         lead = {"success": "Valid", "failure": "Not accepted", "error": "No verdict"}[state]
         line = "%s: %s" % (lead, "; ".join(r[1] for r in results))
+        # The longest line that fits: four boards with long numbers need the short one.  The comment says all of it.
+        lines = [line, "%s: %s" % (lead, "; ".join(in_short(b, gate["boards"][b], verdicts.get(b, (None, ""))[0])
+                                                   for b in judged))]
         small = [b in verdicts and gain_too_small(b, gate["boards"][b], verdicts[b][0]) for b in judged]
         if any(small):
-            # A longer line, if it fits into the 140 characters that GitHub allows.  The comment says all of it.
             more = "%s: %s" % (lead, "; ".join(s or r[1] for s, r in zip(small, results)))
-            line = next((x for x in (more + "; small gains can be collected", more) if len(x) <= 140), line)
+            lines = [more + "; small gains can be collected", more] + lines
+        line = next((x for x in lines if len(x) <= MAX_STATUS), lines[-1])
         return state, line, "\n\n---\n\n".join(r[2] for r in results)
     return ("error", "The judge could not finish; a maintainer will look at it",
             heading("no verdict", "The judge could not finish. This says nothing about the submission; "

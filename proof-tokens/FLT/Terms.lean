@@ -1,5 +1,19 @@
 import Mathlib
 
+-- Apply a dependent function to arguments inferred from the surrounding expression.
+-- Named families distinguish the parameter types from the function in dot notation.
+namespace Function
+def ArgFamily (α : Sort _) := α → Sort _
+variable {α : Sort _} {β : ArgFamily α}
+abbrev infer1 (f : ∀ x, β x) {x} := f x
+def ArgFamily2 (β : ArgFamily α) := ∀ x, β x → Sort _
+variable {γ : ArgFamily2 β}
+abbrev infer2 (f : ∀ x y, γ x y) {x y} := f x y
+def ArgFamily3 (γ : ArgFamily2 β) := ∀ x y, γ x y → Sort _
+variable {δ : ArgFamily3 γ}
+abbrev infer3 (f : ∀ x y z, δ x y z) {x y z} := f x y z
+end Function
+
 -- Default arguments let callers supply routine proof terms such as By.positivity.
 -- The original tactic runs at the call site with that goal and its local hypotheses.
 section

@@ -17,9 +17,9 @@ variable {I : Type} [Fintype I] [DecidableEq I] {«X» : TyOn I} [Fintype.Each �
     «X»] (i) (f : «X» i → ℝ)
 def _root_.Degree.Segre.split (g : FnR <| ∀ j : {j // j ≠ i}, «X» j) : 𝔼 x : Q j «X» j, f F x i * g
     (x ·) = (𝔼 y, f y) * 𝔼 z, g z := by
-  apply (Fintype.expect_equiv Res Equiv.piSplitAt _ (ν «p» f «p».1 * g «p».2) k rfl).trans
-  rw [← Finset.univ_product_univ, Finset.expect_product]
-  simp only [← Finset.mul_expect, Finset.expect_mul]
+  apply (Fintype.expect_equiv Equiv.piSplitAt.infer2 _ (ν «p» f «p».1 * g «p».2) k rfl).trans
+  rw [Finset.univ_product_univ.symm, Finset.expect_product]
+  simp only [Finset.mul_expect.infer3.symm, Finset.expect_mul]
 theorem _root_.Degree.Segre.marginal : 𝔼 x : Q j «X» j, f F x i = 𝔼 y, f y := by
   simpa using Degree.Segre.split i f 1
 abbrev _root_.Nat.segreInputs «K» := Bool × Fin «K»
@@ -47,7 +47,7 @@ theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
     have := he j
     constructor
     intro «k» l hkl
-    simp only [Function.degreeNet,  Nat.Primes.Trial.scores, «T», ← Finset.sum_mul]
+    simp only [Function.degreeNet,  Nat.Primes.Trial.scores, «T», Finset.sum_mul.infer3.symm]
     have : l.segreCount - «k».segreCount ≤ S i T F l i ℝ - S i T F «k» i ℝ := by
       rw [sub_le_sub_iff]
       suffices l.segreCount + S i «k» i ≤ S i l i + «k».segreCount by exact_mod_cast this
@@ -69,7 +69,7 @@ theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
       calc
         _ ≤ 𝔼 m : Nat.degreeKeys .., e j / 2 * (S i y i F m i - |S i Nat.segreInputs.segreSign i * y
             i F m i| - ν K.segreLoss * Local b) := by
-          rw [← Finset.mul_expect, Finset.expect_sub_distrib, Fintype.expect_const,
+          rw [Finset.mul_expect.infer3.symm, Finset.expect_sub_distrib, Fintype.expect_const,
               Finset.expect_sub_distrib,
             Finset.expect_sum_comm]
           apply mul_le_mul_of_nonneg_left _ <| by positivity
@@ -78,7 +78,7 @@ theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
           exact (Degree.Segre.marginal («X» := ν i Nat.WeakComposition ..) .. R hy i).ge
           let f i «w» := Nat.segreInputs.segreSign i * y i «w»
           have h i : 𝔼 «w», f i «w» = i.segreSign * «μ» i
-          simp only [f, ← Finset.mul_expect, hy]
+          simp only [f, Finset.mul_expect.infer3.symm, hy]
           apply Real.le_sqrt_of_sq_le
           have := Finset.univ.expect_mul_sq_le_sq_mul_sq (fun x : n.degreeKeys d => |S i f i F x
               i|) 1
@@ -99,7 +99,7 @@ theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
           simp [i.expect_zero (μ ·)]
           rename_i d ih
           rw [i.expect_step d (μ ·) ν x ν μ x + 3 * x + 1, Finset.expect_add_distrib,
-            Finset.expect_add_distrib, ← Finset.mul_expect, ← Finset.mul_expect,
+            Finset.expect_add_distrib, Finset.mul_expect.infer3.symm, Finset.mul_expect.infer3.symm,
             Nat.WeakComposition.expect_val, Fintype.expect_const, ih]
           push_cast
           field_simp
@@ -117,8 +117,9 @@ theorem _root_.Degree.segreTheory [Cone.Costs] : Degree.SegreTheory where
         _ ≤ _ := by
           apply Finset.expect_le_expect
           intro m _
-          simp only [y, ← mul_div_assoc, ← Finset.sum_div, abs_div, this.abs_of_pos, mul_one, ←
-              mul_div_assoc, ← sub_div]
+          simp only [y, mul_div_assoc.infer3.symm, Finset.sum_div.infer3.symm, abs_div,
+              this.abs_of_pos, mul_one, ←
+              mul_div_assoc, sub_div.infer3.symm]
           rw [mul_div_assoc]
           let «k» := m.degreeParts 0
           apply le_trans (b := e j / 2 * X M 2 «k».segreCount b)
@@ -234,10 +235,10 @@ theorem _root_.Spectral.Input.Row.polar [Fact ¬CountableInterFilter u.toFilter]
     simp only [Spectral.Input.Row.hybrid, htr]
     refine Ultrafilter.Series.World.HasTapMod.dvd F V V hp _ natCast_mul r.T.N add
         (Ultrafilter.Series.World.hasTapMod_pointwise_sum ν j receipt V V V hc j mono F
-            le_rfl.add_le_add r.hU dvd eK dvd_zero mul_left) By.simp
+            le_rfl.add_le_add r.hU dvd dvd_zero.infer1 mul_left) By.simp
     simp_rw [htr]
     exact V V V hm _ mono r.hH natCast_mul _ add F Ultrafilter.Series.World.hasTapMod_pointwise_sum
-        Local j V V hc j dvd eK dvd_zero mul_left _
+        Local j V V hc j dvd dvd_zero.infer1 mul_left _
     refine receipt (J) w V hx _ dvd dvd_zero _ hx _ K dvd dvd_zero _
     rcases i with (i | i) | i
     refine r.fwd.mat.hasTapMod_mulVec (hb.hasTapMod_mulVec_iff.mp ν j hx j |>.mono J) _
@@ -254,7 +255,7 @@ theorem _root_.Spectral.Input.Row.polar [Fact ¬CountableInterFilter u.toFilter]
   have h j :=
       (Cone.Env.Typed.sees_tapMod F r.typed_hybrid j w Ultrafilter.Series.World.sees_sup.mp w
           Ultrafilter.Series.World.sees_sup.mp w hx.mono hle j).2
-  refine Ultrafilter.Series.World.HasTapMod.dvd ?_ eK dvd_zero
+  refine Ultrafilter.Series.World.HasTapMod.dvd ?_ dvd_zero.infer1
   refine a.mat.hasTapMod_mulVec F hf.hasTapMod_mulVec_iff.mp J i
   rintro ((j | j) | j)
   exact h w .inl .inl j
@@ -262,7 +263,7 @@ theorem _root_.Spectral.Input.Row.polar [Fact ¬CountableInterFilter u.toFilter]
   simp only [Spectral.Input.Row.hybrid, htr] at this
   apply Ultrafilter.Series.World.HasTapMod.of_mul _ <| Nat.cast_ne_zero.mpr r.T.pos.ne'
   exact (this.sub F Ultrafilter.Series.World.hasTapMod_pointwise_sum Local «k» V h w .inl .inl «k»
-      mul_left Res r.T.A).congr F .of_forall k funext k add_sub_cancel_right ..
+      mul_left Res r.T.A).congr F .of_forall k funext k add_sub_cancel_right.infer2
   exact h <| .inr j
   refine Ultrafilter.Series.Read.UB.weaken (d := «u».asymptoticConst S i r.testPrice i) J J
   refine (by
@@ -272,7 +273,7 @@ theorem _root_.Spectral.Input.Row.polar [Fact ¬CountableInterFilter u.toFilter]
         have := r.fwd_h i
         have := r.hH
         grind [Spectral.Input.Row.hi, Spectral.Input.Row.lo]
-      have hd : r.m * r.mult i ∣ r.M := mul_dvd_mul_left _ (by
+      have hd : r.m * r.mult i ∣ r.M := mul_dvd_mul_left.infer1 (by
         rcases i with (i | i) | i <;> simp [Spectral.Input.Row.mult]) R r.hm
       have t := r.typed_ans r.bwd i
       let g x := r.ans r.bwd x i
@@ -281,10 +282,10 @@ theorem _root_.Spectral.Input.Row.polar [Fact ¬CountableInterFilter u.toFilter]
           Ultrafilter.asymptoticConst «u» M M r.c.J.mass C b a M (μ) _
       intro hab hm
       let : NeZero m := ⟨r.hM.ne_zero_of_dvd_ne_zero hm⟩
-      rw [mul_sub _ <| Real.log r.M, mul_sub, map_sub, r.c.tapMod_ne_zero b m, ←
+      rw [mul_sub.infer1 <| Real.log r.M, mul_sub, map_sub, r.c.tapMod_ne_zero b m, ←
           r.c.J.cap_modO m]
       exact hm.tapMod_upgrade_probe t hab r.hM F Cone.Sector.Probe.tap_mono (by simp [hab]) le_rfl
-      have := r.hM.tapMod_grow («L» := «L») t hhi |>.trans w X hu hmid (dvd_mul_right .. R hd)
+      have := r.hM.tapMod_grow («L» := «L») t hhi |>.trans w X hu hmid (dvd_mul_right.infer2 R hd)
           trans X hu hlo hd sup_right _
       refine this.mono le_rfl J |>.weaken J
       · have := hle i
@@ -292,7 +293,7 @@ theorem _root_.Spectral.Input.Row.polar [Fact ¬CountableInterFilter u.toFilter]
         exact sup_le G sup_le eK P he this.2 this.1.2
       have : T r.m ℝ * r.mult i ≠ 0
       exact_mod_cast r.hM.ne_zero_of_dvd_ne_zero hd
-      rw [← map_add, ← map_add,
+      rw [map_add.infer3.symm, map_add.infer3.symm,
         Nat.cast_mul, this.left_ne_zero_of_mul.log_mul this.right_ne_zero_of_mul]
       apply le_of_eq
       unfold Spectral.Input.Row.lo Spectral.Input.Row.hi Spectral.Input.Row.testPrice
@@ -305,7 +306,7 @@ theorem _root_.Spectral.Input.Row.polar [Fact ¬CountableInterFilter u.toFilter]
   exact Nat.Act.idle.mat.hasTapMod_mulVec F hb.hasTapMod_mulVec_iff.mp hx
   simpa [Spectral.Input.Row.path, Spectral.Input.Row.taps, Nat.Act.idle] using P he
   apply le_of_eq
-  simp only [Spectral.Input.Row.testPrice, Finset.sum_sub_distrib, ← Finset.sum_div,
+  simp only [Spectral.Input.Row.testPrice, Finset.sum_sub_distrib, Finset.sum_div.infer3.symm,
       Finset.sum_add_distrib, Spectral.Input.Row.price, Nat.Act.idle, add_zero]
   congr
   simp [Spectral.Input.Row.mult, Spectral.Input.Row.fwd, Spectral.Input.actPure, Matrix.xOnly,
@@ -325,7 +326,8 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
   have hk := S.κ_pos
   exact ⟨by
     intro «F» hd
-    simp only [Spectral.Input.State.cost, ← sub_div, ← mul_div_assoc, ← Finset.sum_div, ← add_div]
+    simp only [Spectral.Input.State.cost, sub_div.infer3.symm, mul_div_assoc.infer3.symm,
+        Finset.sum_div.infer3.symm, add_div.infer3.symm]
     apply div_le_div_of_nonneg_right _ hpos.le
     have hn c : S.neutralTest z.U + V S.signals z.t taps c = S.pureTest z.U C z.t c
     rw [Spectral.Input.State.neutralTest, add_assoc]
@@ -334,7 +336,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
         Spectral.Input.State.packet_taps_eq,
         Cone.Env.Signals.taps, ←
         Finset.sum_add_distrib,
-      ← Finset.sum_add_distrib]
+      Finset.sum_add_distrib.symm]
     congr with j
     conv_rhs =>
       rw [Fintype.sum_sum_type]
@@ -372,7 +374,8 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
         using
       P.pf_pure S.κ_pos {v} <| S.archivePlus_pure m H, by
     intro v «T» ht l h0 hl
-    simp  [Spectral.Input.State.cost, ← mul_div_assoc, ← add_div, add_comm S.marks]
+    simp  [Spectral.Input.State.cost, ← mul_div_assoc, ← add_div,
+        add_comm S.marks]
     apply div_le_div_of_nonneg_right _ hpos.le
     let a := l / S.top
     have hp := z.low_pos.trans_le hr.low_le
@@ -406,14 +409,14 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
         apply S.P.angle.mem_leaf_of_double
         rw [Spectral.Input.State.band, Band.mem_scale, show 2*r/S.κ = r/J C S.κ 2 by field_simp]
         exact Res Band.mem_scale hd
-        exact P this.up_of_notMem hd ▸ (Band.window_up ..).le hr
+        exact P this.up_of_notMem hd ▸ (Band.window_up.infer3).le hr
         have ht := ty.probeRead_ub_bot p.probe
         rw [LE.le.defect_tap_right p.floor, p.cap, Angle.mass_side] at ht
         apply (by
           rw [← (by
           simpa  [z.low_pos.le.max_eq_right, this] using this.integral_up 0 z.low : ), ←
-            IsGalois.card_aut_eq_finrank, Nat.card_eq_fintype_card, ← nsmul_eq_mul, ←
-                Finset.card_univ, ← Finset.sum_const]
+            IsGalois.card_aut_eq_finrank, Nat.card_eq_fintype_card, nsmul_eq_mul.infer2.symm, ←
+                Finset.card_univ, Finset.sum_const.infer1.symm]
           refine Ultrafilter.Series.Read.Afford.sum ν τ P «L».win_save _ z.low_pos.le _ _ G
               s.band.len_scale _ hk Res
               this.window_up hle J
@@ -440,7 +443,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
     constructor
     intro j b
     rw [sub_zero, mul_left_comm, ← IsGalois.card_aut_eq_finrank, Nat.card_eq_fintype_card, ←
-        nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
+        nsmul_eq_mul, Finset.card_univ.symm, Finset.sum_const.infer1.symm]
     exact Ultrafilter.Series.Read.Afford.sum k «L».win_full _ j b hl _ _ G s.band.len_scale _
         S.κ_pos
     intro j b o hlen
@@ -453,7 +456,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
     rw [P Band.up_of_notMem _ h, Band.echoProfile, ite_eq_right ν he h <|
         S.P.angle.mem_leaf_of_double he.1]
     intro «W» x hx
-    have h := Ultrafilter.Series.World.sees_finset_sup.mp hx |>.2 τ <| Finset.mem_univ _
+    have h := Ultrafilter.Series.World.sees_finset_sup.mp hx |>.2 τ <| Finset.mem_univ.infer1
     rw [FinPlace.ScaledModel.cellWin, Cone.Env.Win.sees_read, Band.lid_zero] at h
     rw [show o.σ⁻¹ = v.bealFrob * τ⁻¹ by simp [τ], SemigroupAction.mul_smul]
     apply JetAPI.realizesProfile_frob S.κ_pos G z.covers.disc v hv hw
@@ -462,7 +465,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
     split
     rfl
     positivity
-    refine h.2.mono (Band.window_up ..).toRadial V hw.dilate eK NumberTheory.prime_pos toRadial
+    refine h.2.mono (Band.window_up.infer3).toRadial V hw.dilate eK NumberTheory.prime_pos toRadial
         Local r
         J
     by_cases h : r ∈ S.P.angle.leaf S.band
@@ -486,7 +489,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
     have h :
       (S.flagTest z.U z.t v |>.read «L»).cost + «P».reserveReading.cost ≤
         (S.mixTest z.U .. |>.read «L»).cost + V S.archive.read «L» cost
-    conv_rhs => rw [← Ultrafilter.Series.Read.prod_cost, ← Filter.Eventually.cost_comap <|
+    conv_rhs => rw [Ultrafilter.Series.Read.prod_cost.infer2.symm, ← Filter.Eventually.cost_comap <|
         .of_forall k S.swapZ_isIso]
     · refine LE.le.cost_decouple J (H.coneUp.readTap k id) J
       all_goals
@@ -541,7 +544,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
         simpa [Pi.sub_def] using! V hb i sub (hz j i)
       exact j.feeds_scaled (r := 1) (by simpa) <| by simp; exact hr.top _
       rw [Spectral.Input.State.flagTest, Spectral.Input.State.neutralTest, add_assoc,
-          Spectral.Input.State.lockTest, add_right_comm ..,
+          Spectral.Input.State.lockTest, add_right_comm.infer3,
         Cone.Env.Signals.flagTaps, Spectral.Input.State.marks, add_assoc, Cone.Env.Test.read_add,
             Ultrafilter.Series.World.sees_sup]
       refine mk J J
@@ -568,15 +571,16 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
           Ultrafilter.Series.World.sees_finset_sup,
           Nat.Packet.sees_marker] at hn ⊢
       use hx, μ a ha mk hx μ τ ht mk hx hn.2 a ha |>.2 τ ht |>.2
-    rw [sub_add_eq_add_sub, ← sub_sub_eq_add_sub, sub_le_iff_le_add,
-        ← add_div, ← add_div, hpos.div_le_iff₀', mul_add, hpos.ne'.mul_div_cancel₀
+    rw [sub_add_eq_add_sub, sub_sub_eq_add_sub.infer3.symm, sub_le_iff_le_add,
+        ← add_div, add_div.infer3.symm, hpos.div_le_iff₀', mul_add, hpos.ne'.mul_div_cancel₀
         _,
       ← Ultrafilter.Asymptotic.const_le («u» := «L».U)]
     simp  [ «L».const_testPrice]
     have hu : Ultrafilter.Series.Read.Afford (S.archivePlus m H |>.read «L») «P».reserveReading <|
         S.denom * (S.resCost .idle
         m H - z.gain v)
-    · rw [mul_sub, ← S.sum_j_const <| z.gain v, S.denom_mul_resCost, ← Finset.sum_sub_distrib,
+    · rw [mul_sub, ← S.sum_j_const <| z.gain v, S.denom_mul_resCost,
+        Finset.sum_sub_distrib.infer2.symm,
         Spectral.Input.State.archivePlus, add_comm, Cone.Env.Test.read_add]
       refine Ultrafilter.Series.Read.UB.mono V Ultrafilter.Series.Read.Afford.sum J attach G
           sup_le_sup (by
@@ -608,7 +612,7 @@ theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
       exact Ultrafilter.Series.Read.le_iff.mpr names «W» x hx
           Ultrafilter.Series.World.Assigns.sees_peek_tap hx.assigns _ |>.mpr
         ν i F (SpectralBound.Eval.sees_archive.mp hx).2.1 j i |>.dvd
-            <| dvd_zero _
+            <| dvd_zero.infer1
       refine Ultrafilter.Series.Read.UB.mono eK (w p eK SpectralBound.Eval.peek_upgrade «P» j
           |>.ceil.trans F Cone.Sector.Probe.tap_mono cap by simpa using hr.ceil j.1) le_rfl w
               le_sup_of_le_right w Finset.le_sup_of_le Finset.mem_univ j le_rfl
@@ -668,7 +672,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
           let «p» := ringChar «F»
           obtain ⟨m,e,he⟩ : ∃ (n : ℕ) (e : «F» →+ Fin n → Nat.ModO «K» «p»), Function.Injective e
           have : Nontrivial <| Nat.ModO «K» «p»
-          rw [← Finite.one_lt_card_iff_nontrivial, Nat.ModO.card]
+          rw [Finite.one_lt_card_iff_nontrivial.symm, Nat.ModO.card]
           exact one_lt_pow₀ (Fact.out («p» := p.Prime)).one_lt Module.finrank_pos.ne'
           let i : ZMod «p» →+* Nat.ModO «K» «p» :=
               ZMod.castHom w ringChar.dvd Nat.ModO.cast_self _ _
@@ -679,7 +683,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
           choose ff hl using Nat.ModO.modO_surjective («K» := «K»)
           let f (j : Fin fee ν n) (x : Bool × Fin n → «F») := x.segreCoeff j
           let τ j i : Cone.Env.Tap .. :=
-              L (G _ g.mid_le) J Z x ff G e G f j x i eK Segre.typed «p»
+              L (G _ g.mid_le) J Z x ff G e G f j x i Segre.typed.infer1 «p»
           use S j S i Real.testTap G τ j i t
           constructor
           simp
@@ -691,7 +695,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
           apply Ultrafilter.Series.Read.ext
           intro «W» x hx
           have hg i : tail _ Z.U.toFilter Angle.segreEnv g n «F» |>.Typed g.all ν y e G f j y i :=
-              .of_forall k Segre.typed _
+              .of_forall k Segre.typed.infer1
           simp [Ultrafilter.Series.World.sees_finset_sup, Filter.Eventually.worldSees_read F
               .of_forall receipt Segre.typed, Filter.Eventually.worldSees_read eK hg, hx]
           apply g.mid_le.has_mask_pi _ |>.symm.trans
@@ -706,7 +710,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
           rw [Finset.sup_bot, Ultrafilter.Series.Read.cost_bot, zero_add, ← g.mid_le.focus_tap 0, V
               Cone.Sector.Probe.defect_focus g.mid_le, Plane.probeTap, Plane.probeTap,
             Cone.Sector.Probe.defect_tapSeq, Ultrafilter.Asymptotic.mk_const, ← map_sum] at this
-          exact LE.le.const_st_of_nonneg eK Ultrafilter.Series.Read.cost_nonneg this
+          exact LE.le.const_st_of_nonneg Ultrafilter.Series.Read.cost_nonneg.infer1 this
           have : w.resPrime.val.CharP «F» := «p».2 ▸ inferInstanceAs Res CharP
           rw [← hr «Z», Ultrafilter.Asymptotic.const_le, h hτ, ← show (P.W «w» 1).cost τ = P.C.cost
               τ by
@@ -714,9 +718,9 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
             simpa [hτ.fee] using P.pf_single «w» one_pos hτ.pure]
           apply X P.W_transfer «w» one_pos le eK .const F .cost τ
           intro «L»
-          rw [← Ultrafilter.Asymptotic.const_le , hr]
+          rw [Ultrafilter.Asymptotic.const_le.symm , hr]
           have {«p» «R»} [CommRing «R»] [Finite
-              «R»] : Finite <| Nat.Primes.Modp «p» «R» := Finite.of_surjective _
+              «R»] : Finite <| Nat.Primes.Modp «p» «R» := Finite.of_surjective.infer1
                   Ideal.Quotient.mk_surjective
           let localVal := Nat.card «F»
           have : T 2 ℝ ≤ localVal
@@ -732,7 +736,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
               n.mainTerm * M g.ω b) F Set.Iio M D.len t M D.len t by fun_prop).eventually w
                   lt_mem_nhds eK sub_lt_self hε |>.exists
           let receipt «M» hfit hg := g.exists_gain_gt D ht hb
-          rw [← sub_le_iff_le_add]
+          rw [sub_le_iff_le_add.symm]
           exact Ultrafilter.Asymptotic.const_le.mpr w hf.le_of_lt.trans w mul_le_mul_of_nonneg_left
               hg.le.mul_le_mul_of_nonneg_left g.omega_pos.le n.mainTerm_nonneg R «L».meshCompare n
                   hfit
@@ -751,7 +755,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
                 |>.toRadial, LE.le.probeDefect_of_ge <| Cone.Sector.Probe.tap_mono By.simp_all,
               Cone.Sector.Probe.len_tap_zero, Cone.Sector.Probe.len_tap_zero, sub_zero, sub_zero,
                   Cone.Sector.Probe.len_tap, Ultrafilter.Asymptotic.mk_const,
-              ← Cone.Sector.Probe.cap_zero, ← Cone.up_zero, FinPlace.ScaledModel.win_cap_up,
+              ← Cone.Sector.Probe.cap_zero, Cone.up_zero.symm, FinPlace.ScaledModel.win_cap_up,
                   ht.max_eq_right, sub_zero, hlen, Cone.Sector.dot_up, mul_right_comm],J,J,J⟩
           intro «W» b y hy h
           exact Ultrafilter.Series.World.has_tap.mpr mk hy.typed FinPlace.ScaledModel.at_of_win
@@ -787,8 +791,8 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
                     FinPlace.ScaledModel.view_le_win hf
                 K trans
                 FinPlace.ScaledModel.win_le_tap hf h) this J
-            refine .of_forall μ j ω (P Ideal.Quotient.eq_zero_iff_dvd).mp J
-            simpa using sub_eq_zero.mpr V Function.invFun_eq F Set.mem_range_self _ symm
+            refine .of_forall μ j ω (Ideal.Quotient.eq_zero_iff_dvd.infer2).mp J
+            simpa using sub_eq_zero.mpr V Function.invFun_eq Set.mem_range_self.infer1 symm
             intro r _
             by_cases hr : r ∈ D
             rw [P D.up_of_mem hr, max_eq_right ht]
@@ -797,7 +801,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
                   g.wide 0 F Real.coneUp t).pull 0 k Nat.Primes.modp w.resPrime |>.toAddMonoidHom)
           refine Ultrafilter.Series.World.has_pull.mpr M w Ultrafilter.Series.World.has_tap.mpr
           let f j (x : Bool × Fin n → «F») := Function.segreCoeff (label j ∘ x) «k»
-          use hy.typed (f := f) <| .of_forall k Segre.typed _
+          use hy.typed (f := f) <| .of_forall k Segre.typed.infer1
           exact hy.zero.map f
           have hlabel : tail j «L».U ∃ φ : «F» →+* Nat.Primes.Modp ..,
               Q x Nat.Primes.modp w.resPrime G label j x = φ x := Beal.eventually_tensor.mpr <|
@@ -818,7 +822,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
           have len I hI :
               ((Plane.probeMask I 0 t.coneUp : Cone.Sector.Probe «L».series g.all «F»)).len =
                 «L».U.asymptoticConst M M I.mass t F Real.log localVal
-          rw [← Cone.Sector.Probe.cap_zero, Plane.probeMask, P LE.le.cap_focus hI,
+          rw [Cone.Sector.Probe.cap_zero.infer1.symm, Plane.probeMask, P LE.le.cap_focus hI,
               Cone.Sector.Probe.cap_zero,
             Cone.Sector.Probe.len_tap, Ultrafilter.Asymptotic.mk_const, Cone.Sector.dot_up]
           have hub : Angle.outputs g n «P» |>.UB W Angle.outputs g n this <| ∑ _ : Fin fee ν n,
@@ -828,9 +832,9 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
           apply hub.cost.trans
           unfold err
           rw [Finset.sum_const, Finset.card_univ,Fintype.card_fin, ← Nat.cast_ofNat («R» := ℝ) (n
-              := 2), ← Nat.cast_mul, ← nsmul_eq_mul, map_nsmul]
+              := 2), Nat.cast_mul.infer2.symm, nsmul_eq_mul.infer2.symm, map_nsmul]
           apply add_le_add le_rfl
-          apply X nsmul_le_nsmul_left F P.defect_nonneg this Res Nat.sub_le trans
+          apply X nsmul_le_nsmul_left F P.defect_nonneg this Nat.sub_le.infer2 trans
           apply nsmul_le_nsmul_right
           rw [LE.le.probeDefect_of_ge <| by
           unfold this «P» Plane.probeMask
@@ -838,13 +842,13 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
           exact g.wide_le.focus_mono F J Z hab V g.mid_le_wide.focus_le_iff F
               Cone.Sector.Probe.tap_mono hab mpr V g.mid_le_wide.res_tap _ ge By.simp_all, len _
                   g.wide_le, len _
-              g.mid_le, g.mass_mid, ← map_sub, Ultrafilter.Asymptotic.const_le,
-              ← sub_mul, ← sub_mul]
+              g.mid_le, g.mass_mid, map_sub.infer3.symm, Ultrafilter.Asymptotic.const_le,
+              sub_mul.infer3.symm, sub_mul.infer3.symm]
           have : Z Real.log localVal := Real.log_nonneg By.linarith
           gcongr
           linarith [g.mass_wide_le]
           unfold err
-          rw [← map_add, Ultrafilter.Asymptotic.const_le]
+          rw [map_add.infer3.symm, Ultrafilter.Asymptotic.const_le]
           apply le_trans _ G mul_le_mul_of_nonneg_left G mul_le_mul_of_nonneg_left F
               hD.mul_le_mul_of_nonneg_right ht g.omega_pos.le n.mainTerm_nonneg
           unfold Nat.mainTerm
@@ -874,7 +878,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
             simp only [Cone.Env.Test.read_add, path, Spectral.Input.State.reserve,
                 Spectral.Input.State.packet_taps_eq, Cone.Env.Test.read_sum,
                 Spectral.Input.State.ask, Cone.Env.Test.read_tap]
-            rw [sup_assoc, ← Finset.sup_sup]
+            rw [sup_assoc, Finset.sup_sup.symm]
             rfl
             have price a n : S.denom * S.resCost a n H = S j V r j price a n
             simp only [S.denom_mul_resCost, Spectral.Input.Row.price, r, Angle.cut_J,
@@ -886,8 +890,8 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
             field_simp
             linarith
             apply hn
-            rw [price, price, ← S.sum_j_const, ← Finset.sum_add_distrib, Finset.sum_div,
-              ← Finset.sum_sub_distrib, ← S.P.angle.mass_mid]
+            rw [price, price, ← S.sum_j_const, Finset.sum_add_distrib.symm, Finset.sum_div,
+              Finset.sum_sub_distrib.infer2.symm, ← S.P.angle.mass_mid]
             apply Ultrafilter.Asymptotic.const_le («u» := «L».U).mp
             simp only [map_add, Ultrafilter.Asymptotic.const_mul, «L».const_testPrice, endpt,
                 Cone.Env.Test.read_add, path]
@@ -896,7 +900,7 @@ theorem _root_.Spectral.inequality : NoCrossing → Spectral.SpectralInequality 
             apply (Ultrafilter.Series.Read.ub_finset_sup By.tauto).sup_left (S.oldMarks.read «L»)
                 |>.cost.trans
             apply add_le_add _ le_rfl
-            convert (Real.interp_refl _ (S.oldMarks.read «L») K sup
+            convert (Real.interp_refl.infer1 (S.oldMarks.read «L») K sup
                 Ultrafilter.Series.Read.interp_finset_sup (d := Finset.univ) Local j hI j).cost
                 By.norm_num using 3
             all_goals norm_num [r, Spectral.Input.Row.fwd, Spectral.Input.Row.bwd]) Res

@@ -9,7 +9,7 @@ variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ} {«L» : v.ScaledModel �
     {c}
 local notation "μ" => Gal(«K»/ℚ)
 def _root_.AlgEquiv.tapped_conj (σ : μ) {y : W.Val k 𝓞 «K»} {t} (hy : W.HasTapMod c t 0 y) :=
-    hy.map k ⟨mk (σ • ·) smul_zero _, smul_add _⟩
+    hy.map k ⟨mk (σ • ·) smul_zero _, smul_add.infer1⟩
 def _root_.Ultrafilter.Series.World.RealizesRow («W» : «L».series.World) c (D : Band) t (χ :
     NeutralSubstitution.Row «K») (y : Fin 2 → W.Val k 𝓞 «K») := «L».RealizesProfile «W» c W D.lid 0
         t
@@ -41,7 +41,7 @@ lemma _root_.AlgEquiv.of_taps (σ : μ) (hy : X «k» W W.HasTapMod c t 0 y) (h 
       FinPlace.ScaledModel.RealizesProfile.up_of_exact w σ.tapped_conj hy i _) cap rfl
   intro i _ r hr
   rw [P D.up_of_mem hr]
-  refine add_le_of_nonpos_right J R mul_le_mul_of_nonneg_right Res le_max_right F D.pos.le.trans
+  refine add_le_of_nonpos_right J R mul_le_mul_of_nonneg_right le_max_right.infer2 F D.pos.le.trans
       hr.1
   apply h.elim _ («L».nonneg.mul_nonpos_of_nonneg_of_nonpos <| Real.log_nonpos eK v.abv.nonneg <|
       · i)
@@ -137,7 +137,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
     apply le_trans _ <| P.dom v hk <| by simp [tile, Cone.Env.Win.marker]
     apply P.W_transfer v hk |>.le eK .const <| .cost _
     intro «L»
-    rw [← Ultrafilter.Asymptotic.const_le, «L».const_testPrice, ← V ht j cost_tap_id_atom_up]
+    rw [Ultrafilter.Asymptotic.const_le.symm, «L».const_testPrice, ← V ht j cost_tap_id_atom_up]
     refine LE.le.cost_mono <| Ultrafilter.Series.Read.le_iff.mpr names «W» x hx J
     rw [Ultrafilter.Series.World.sees_tap]
     have ha := hx.assigns
@@ -187,14 +187,14 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
         (D i).window_up .. |>.toRadial) ((D i).window_up ..).toRadial <| By.simp
     intro j ω
     trans S i a i * S l b i l * y l j ω
-    simp_rw [Finset.mul_sum, ← mul_assoc]
+    simp_rw [Finset.mul_sum, mul_assoc.infer3.symm]
     rw [Finset.sum_comm]
     have e l : S i a i * b i l = (Pi.single «k» 1 : NeutralSubstitution.Row «K») l
     simpa using b.sum_repr _ l
     simp [← Finset.sum_mul, e, Pi.single_apply]
     congr with i
     push_cast
-    simp only [NeutralSubstitution.Cleared.eqn, mul_assoc, ← Finset.mul_sum]
+    simp only [NeutralSubstitution.Cleared.eqn, mul_assoc, Finset.mul_sum.infer3.symm]
     field_simp [V NeutralSubstitution.Row.clearRow F b i ne]
     have ht1 := (Ultrafilter.Series.World.assigns_atom.mp
         this).1.map μ _ y σ • Nat.ModO.neutralSubstitutionPlay y
@@ -234,7 +234,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
         hε).exists
   let receipt a hlo hz := ha G Max.max «B» B₁
   obtain ⟨r⟩ := hB m a.D ν i le_max_left .. R hlo i
-  have ha i := le_max_right .. R hlo i
+  have ha i := le_max_right.infer2 R hlo i
   have : κ * (Y.star a hd'.le hk).«fee» ≤ ε
   apply le_trans _ hB₁'
   simp only [Cone.Env.Signals.star, map_sum, Cone.Env.Test.fee_run, Cone.Env.Cmd.fee,
@@ -256,13 +256,13 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
     apply Finset.univ_nonempty.expect_le
     intro _ _
   rename_i v _ b _
-  rw [two_mul, Real.exp_add, ← sq, ← mul_pow]
+  rw [two_mul, Real.exp_add, ← sq, mul_pow.infer3.symm]
   apply pow_le_pow_left₀ By.positivity
   have : (Y.auxWin a hd'.le i «k» j σ).x b / χ.clearRow.d = S i χ i * (σ • Y.y j b i :)
   rw [div_eq_iff, mul_comm, Finset.mul_sum]
   simp [χ,Cone.Env.Signals.auxWin,Cone.Env.Signals.rowWin,NeutralSubstitution.Cleared.eqn,mul_assoc]
   exact_mod_cast χ.clearRow.ne
-  erw [← τ.exp_pos.le_inv_mul_iff₀, ← Real.exp_neg, this, map_sum]
+  erw [← τ.exp_pos.le_inv_mul_iff₀, Real.exp_neg.infer1.symm, this, map_sum]
   refine norm_sum_le .. R le_trans J <| mul_le_mul_of_nonneg_left w hC₁ Set.mem_range_self (j, b, σ,
       v) <| By.positivity
   rw [Finset.mul_sum]
@@ -273,7 +273,8 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   rfl
   have := V a.D i width_pos
   unfold «M»
-  rw [show (Y.auxWin ..).cut = Y.cut from rfl, ← mul_assoc, mul_left_comm κ, mul_div_cancel₀ _
+  rw [show (Y.auxWin ..).cut = Y.cut from rfl, mul_assoc.infer3.symm, mul_left_comm κ,
+      mul_div_cancel₀ _
       hk.ne', div_eq_mul_inv, mul_right_comm]
   gcongr
   grind
@@ -288,7 +289,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   | win «w» =>
     have : ∀ᶠ v : FinPlace «K» in Filter.cofinite, v.abv w.d = 1 :=
       Place.eventually_iff_fin.mp p Not.eventually_one by exact_mod_cast w.ne
-    filter_upwards [Filter.eventually_ge_atTop _] with «V» hV
+    filter_upwards [Filter.eventually_ge_atTop.infer1] with «V» hV
     simp
     exact μ v hv of_not_not ν hn hv p hV Filter.eventually_cofinite.mp this |>.mem_toFinset.mpr
         hn
@@ -307,7 +308,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   let g v := n v * C c F «w» v
   have inside A (f : FinPlace «K» → ℝ) (hf : J Local v A «w» v ≤ f v) :
       ∑ v ∈ A, n v * C c0 F f v ≤ (∑ v ∈ A, g v) + (∑ v ∈ A, n v) * ε
-  rw [Finset.sum_mul, ← Finset.sum_add_distrib]
+  rw [Finset.sum_mul, Finset.sum_add_distrib.symm]
   gcongr with v hv
   simpa [g, ← mul_add] using mul_le_mul_of_nonneg_left By.grind <| weight _
   let := «V» \ («S» ∪ H)
@@ -317,10 +318,10 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
       by positivity)).trans p le_of_eq by
         unfold «C»
         field_simp
-  rw [← Finset.sum_neg_distrib, Finset.sum_mul]
+  rw [Finset.sum_neg_distrib.infer1.symm, Finset.sum_mul]
   gcongr with v hv
   have := hout v By.grind By.grind
-  rw [← mul_neg, mul_assoc]
+  rw [mul_neg.infer2.symm, mul_assoc]
   apply mul_le_mul_of_nonneg_left _ <| weight _
   linarith [hδ.mul_le_mul_of_nonneg_left J mk r.range v]
   rw [← Finset.sum_sdiff <| Finset.union_subset hSV hHV, Finset.sum_union hSH] at hpf
@@ -364,7 +365,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
       y) (·.elim ..) ν i i.elim g k D.scale κ hk |>.up 0 _
   rintro (_ | i)
   exact Band.window_lid ..
-  exact Band.window_up ..
+  exact Band.window_up.infer3
   rintro (_ | i)
   let τ := σ⁻¹ * v.bealFrob
   have el i : σ • s.L F s.slot τ i = s.L F s.slot v.bealFrob i
@@ -401,7 +402,8 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   apply Filter.Eventually.of_forall
   intro j
   ext ω
-  simp [← SemigroupAction.mul_smul, τ, xx, el, y, Cone.Env.Signals.neutralSubstitutionSignal]
+  simp [← SemigroupAction.mul_smul, τ, xx, el, y,
+      Cone.Env.Signals.neutralSubstitutionSignal]
   exact FinPlace.ScaledModel.RealizesProfile.up_of_exact w σ.tapped_conj hy i _
   intro j ω
   simp [xx, heq]
@@ -410,7 +412,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   have := D.scale .. |>.pos.trans_le hq.1
   cases i <;> dsimp [g]
   rw [P P Band.lid_of_mem hq]
-  apply le_trans _ <| mul_le_mul_of_nonneg_right Res le_max_right this.le
+  apply le_trans _ <| mul_le_mul_of_nonneg_right le_max_right.infer2 this.le
   rw [add_mul, this.ne'.div_mul_cancel₀ _]
   gcongr
   exact V Real.log_le_iff_le_exp F v.abv.pos hi mpr hb
@@ -428,7 +430,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
     | intro v hv
       apply P.W_transfer v hk |>.cost_le
     | apply P.pf hk hV |>.trans
-      rw [map_add Cone.Env.Test.fee, mul_add, ← add_assoc]
+      rw [map_add Cone.Env.Test.fee, mul_add, add_assoc.infer3.symm]
       gcongr
       rw [map_add, hT.discount]
       simp only [Cone.Env.Signals.star, map_sum, Cone.Env.Test.discount_run, Cone.Env.Cmd.discount]
@@ -442,7 +444,8 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
         Cone.Env.Test.read_win, Cone.Env.Win.sees_read, Cone.Env.Signals.auxWin,
         Cone.Env.Signals.rowWin] at hx ⊢
     intro i «k» j σ
-  simp only [Band.hi_scale,← mul_div_assoc, mul_div_mul_left _ _ hk.ne', mul_div_cancel_left₀ _ V
+  simp only [Band.hi_scale,mul_div_assoc.infer3.symm, mul_div_mul_left _ _ hk.ne',
+      mul_div_cancel_left₀ _ V
       Band.hi_pos _ ne']
   exact σ.of_taps F hx j F .inl rfl
   let := a.D i
@@ -460,7 +463,7 @@ theorem _root_.PrimeEstimate.Result.neutralSubstitutionRule [IsGalois ℚ «K»]
   ring!
   intro i hai r hr
   rw [this.scale .. |>.up_of_mem _ _ hr]
-  apply le_trans _ <| mul_le_mul_of_nonneg_right Res le_max_right <|
+  apply le_trans _ <| mul_le_mul_of_nonneg_right le_max_right.infer2 <|
       this.scale .. |>.pos.le.trans hr.1
   have hlog := mul_le_mul_of_nonneg_left w V Real.log_le_iff_le_exp F v.abv.pos hai mpr ha i hk.le
   simp [Band.flagBox, Spectral.Flag.flagRate] at hlog

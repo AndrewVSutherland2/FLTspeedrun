@@ -64,13 +64,13 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
   have hy : y ∈ «L».O
   apply «L».mem_O_of_lt
   rw [map_div₀, hc.av]
-  exact V div_lt_one eK Real.exp_pos mpr <| this x
+  exact V div_lt_one Real.exp_pos.infer1 mpr <| this x
   have : c ≠ 0
-  simpa using hc.av.trans_ne eK Real.exp_ne_zero
+  simpa using hc.av.trans_ne Real.exp_ne_zero.infer1
   filter_upwards [«L».eventually_mem_S hy, «L».eventually_mem_S hc.mem, «L».eventually_mem_S <|
       hl.mem x]
     with i hy hc hx n
-  rw [← dvd_neg, neg_sub]
+  rw [dvd_neg.symm, neg_sub]
   apply dvd_trans _ <| dvd_pow_pow_sub_self_of_dvd F one_dvd n
   rw [pow_one]
   use «L».red i y
@@ -94,7 +94,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
   let C₀ := B ΣK fee G MeasureTheory.Measure.real (names) F Set.Ici D
   apply Ultrafilter.Series.Read.UB.weaken (d := ΣK C M C₀ t)
   swap
-  · rw [← map_add, Ultrafilter.Asymptotic.const_le, add_mul]
+  · rw [map_add.infer3.symm, Ultrafilter.Asymptotic.const_le, add_mul]
     exact add_le_add le_rfl <| le_div_iff₀ ht |>.mp hD'
   let mk n hn := exists_lt_nsmul hk M D t
   simp at hn
@@ -117,7 +117,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
   rw [sup_idem] at this
   refine Ultrafilter.Series.Read.UB.trans (d := ΣK C (C₀ * C b a)) J this |>.weaken J
   swap
-  rw [← map_add, ← mul_add, sub_add_cancel]
+  rw [map_add.infer3.symm, mul_add.infer3.symm, sub_add_cancel]
   unfold C₀
   have ha : Z a
   positivity
@@ -129,7 +129,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
   simp
   rw [add_mul, map_add]
   refine (by
-    rw [mul_right_comm .., mul_assoc, hr.raster_line]
+    rw [mul_right_comm.infer3, mul_assoc, hr.raster_line]
     apply «L».bose.ub_tap_read_ask _ hl.sep_code hr.le
     simp : T(b).UB (ΣK P a _ |>.read μ) _) K trans this.probeRead_ub .. |>.mono le_rfl (by
     intro «W» x
@@ -200,7 +200,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
       have eq : («L».raster I G Nat.wShape «p» u (u n) a
           f).push k LE.le.wTrunc n.succ.le_succ |>.toAddMonoidHom = «L».raster I Res Nat.wShape a f
       let n := n.succ
-      apply LE.le.push_eq_of_exact _
+      apply LE.le.push_eq_of_exact.infer1
         (k Nat.wittW.trunc_surjective _) J k Nat.wittW.exact_final hf.tap_le_raster
       simpa using LT.lt.raster_pull_unary_le one_pos one_pos hf <| Nat.wittW.trunc_op ..
       have : OVal (T «p» ℝ ^ n)⁻¹
@@ -220,7 +220,7 @@ theorem _root_.Nat.Labels.saturationBound: Nat.Labels «L» q₁ l₁ → (E m q
       obtain ⟨y, hy, rfl⟩ := hz
       tauto
       intro hx
-      rw [hm, ← pow_mul] at hx ⊢
+      rw [hm, pow_mul.infer3.symm] at hx ⊢
       generalize m * n = n at hx ⊢
       have ht := Nat.cast_pos (α := ℝ) |>.mpr F p.prop.pos.pow_pos n
       obtain ⟨y, hy, rfl⟩ := aux n F hf.dilate ht hx

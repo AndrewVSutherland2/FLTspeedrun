@@ -31,11 +31,12 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
     Function.WireLaws μ a b Ω {a, b}
  where
   self := ν x by simpa using P.width_singleton x
-  comm := μ x y Ω.congrOf Res Finset.pair_comm
+  comm := μ x y Ω.congrOf Finset.pair_comm.infer2
   triangle := by
     intro a b c
     have := abs_sub_le_iff.mp <| P.move_leg_left G .atom c Bool G WireGeometry.W K₁ Bool a b
-    simp [AbsoluteValue.FlexPrice.real,P.val_wire, ← Flat.bits_log, Tensor.bits_bool] at this
+    simp [AbsoluteValue.FlexPrice.real,P.val_wire, ← Flat.bits_log,
+        Tensor.bits_bool] at this
     apply Flat.log_two.le_of_mul_le_mul_right _
     grind
   convex := by
@@ -57,7 +58,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                 r' n n := by
       have cut {x} (hx : Z x) : Filter.atTop.Tendsto (ν n Nat.fermionCut x n / μ T n ℝ) F 𝓝 X x μ
           SpectralBooks.Fermion.countCoefficient :=
-          V tendsto_nat_floor_mul_div_atTop F hx.div_nonneg eK sq_nonneg comp F V
+          V tendsto_nat_floor_mul_div_atTop F hx.div_nonneg sq_nonneg.infer1 comp F V
               Filter.tendsto_pow_atTop (by norm_num : tail 2) comp tendsto_natCast_atTop_atTop
       let := -names δ
       let s n := (n.fermionCut mk F Max.max names δ : ℤ) - Nat.fermionCut G Max.max this 0 n
@@ -69,7 +70,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
       have hlabel := ht.tendsto_label_log_of_states G hstate t ht
       have h := V cut F sq_nonneg «u» add w cut sq_nonneg t
       have := (cut mk F le_max_right names δ).sub F cut G le_max_right this 0
-      rw [← sub_div,max_zero_sub_max_neg_zero_eq_self] at this
+      rw [sub_div.infer3.symm,max_zero_sub_max_neg_zero_eq_self] at this
       let H := Nat.fermionCut μ t
       have prod {D : W ℕ} {v} (hv : OVal v) (hD : Filter.atTop.Tendsto (ν n Real.logb 2 F D n /
           n) F 𝓝 v) : Filter.atTop.Tendsto (ν n Real.logb 2 (u F H n^3 * D n :) / n) F 𝓝 v
@@ -156,7 +157,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                     simp only [List.getElem_eraseIdx, List.getElem_ofFn, Fin.succAbove, Fin.lt_def,
                         Fin.coe_castSucc]
                     split <;> rfl : V List.ofFn r eraseIdx s.val = List.ofFn (r <| s.succAbove ·))]
-                  simp only [← mul_ite_zero, ← Finset.mul_sum]
+                  simp only [← mul_ite_zero, Finset.mul_sum.infer3.symm]
                   unfold Function.fullContractions at ih
                   rw [ih, Nat.choose_succ_succ]
                   simp
@@ -171,7 +172,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                     conv_rhs => rw [← I.map_orderEmbOfFin_univ rfl]
                     rw [Finset.sum_map]
                     rfl : S i I.orderEmbOfFin rfl i = ∑ i ∈ I, i),
-                  ← Finset.prod_pow_eq_pow_sum, ← Matrix.det_mul_column]
+                  Finset.prod_pow_eq_pow_sum.infer3.symm, Matrix.det_mul_column.infer2.symm]
                 rfl
                 intro i j a b hi hij _ s
                 have clearTerm {l r} («p» : List.Matching l r)
@@ -230,10 +231,10 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                             N.contractionPolynomial fee Bool.false i fee Bool.true j
                   have auxLemma' i j : (-j.kernelNumerator i = ν ^ u B i j * i.kernelNumerator j)
                   unfold Nat.kernelNumerator
-                  rw [add_comm .., ← Nat.choose_symm_add ..]
+                  rw [add_comm.infer2, ← Nat.choose_symm_add ..]
                   rw [pow_succ,pow_add]
                   grind [show ((ν : ℤ) ^ i * ν ^ i = 1) by
-                    rw [← mul_pow]
+                    rw [mul_pow.infer3.symm]
                     simp]
                   have auxLemma r i j : Nat.negativeChoose r i * r.choose j =
                     i.kernelNumerator j * Int.forwardKernel u B i j C r j
@@ -257,7 +258,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                       rw [Nat.contractionPolynomial, Fin.sum_univ_eq_sum_range ν r
                           r.annihilationCoeff _ *
                           r.creationCoeff _] <;>
-                      simp only [← Finset.sum_neg_distrib, Bool.poleEmbed, ite_true,
+                      simp only [Finset.sum_neg_distrib.infer1.symm, Bool.poleEmbed, ite_true,
                           Bool.false_eq_true, ite_false, map_sum,
                       Polynomial.toLaurent_C_mul_T, map_mul, LaurentPolynomial.invert_C,
                           LaurentPolynomial.invert_T, Finset.mul_sum] <;>
@@ -270,13 +271,15 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                       simp only [Nat.annihilationCoeff, Nat.creationCoeff, Bool.fieldExponent,
                           ite_true, Bool.false_eq_true, ite_false, LaurentPolynomial.T_zero,
                           mul_one, this, reduceIte, Nat.cast_sub hr, Nat.cast_add, Nat.cast_one]
-                    simp only [← mul_assoc, ← map_mul, auxLemma, «u», this, Bool.false_eq_true,
+                    simp only [mul_assoc.infer3.symm, map_mul.infer3.symm, auxLemma, «u», this,
+                        Bool.false_eq_true,
                         reduceIte]
-                    rw [mul_right_comm .., ← map_mul, ← neg_mul, ← map_neg, auxLemma, ← neg_mul,
-                      auxLemma', P mul_left_comm eK LaurentPolynomial.T, ←
-                      LaurentPolynomial.T_add, ← mul_assoc, ← map_mul, mul_assoc]
+                    rw [mul_right_comm.infer3, map_mul.infer3.symm, neg_mul.infer2.symm,
+                        map_neg.infer2.symm, auxLemma, neg_mul.infer2.symm,
+                      auxLemma', mul_left_comm.infer2 eK LaurentPolynomial.T, ←
+                      LaurentPolynomial.T_add, ← mul_assoc, map_mul.infer3.symm, mul_assoc]
                     grind
-                  filter_upwards [Filter.eventually_gt_atTop _] with N hN
+                  filter_upwards [Filter.eventually_gt_atTop.infer1] with N hN
                   rw [Polynomial.finsetSum_coeff, Finset.sum_eq_single_of_mem B this n <|
                       Finset.mem_range.mpr hN]
                   simp [«u»]
@@ -339,7 +342,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                       ^ «L»)
                   simp
                   simp only [Nat.cast_add, neg_add, LaurentPolynomial.T_add, this, pow_add, ← (by
-                    rw [sub_mul, mul_left_comm (μ) _, ← LaurentPolynomial.T_add]
+                    rw [sub_mul, mul_left_comm (μ) _, LaurentPolynomial.T_add.infer2.symm]
                     simp [sub_eq_add_neg, add_comm]: (1 - (μ): LaurentPolynomial ℤ) * (-1 *
                         LaurentPolynomial.T (-1)) = 1 - LaurentPolynomial.T (-1)),
                       mul_pow]
@@ -352,7 +355,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                       PowerSeries.coeff_mul, Finset.mul_sum]
                   apply rfl.sum_congr
                   intro t this
-                  rw [hN t this, ← Polynomial.coeff_coe]
+                  rw [hN t this, Polynomial.coeff_coe.infer2.symm]
                   simp [Int.forwardKernel]
                   ring
                   have hf := h Bool.false
@@ -381,7 +384,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                       simp [Int.reverseKernel, h] : Int.forwardKernel 0 =
                           Int.reverseKernel 0)]
                   filter_upwards [auxLemma' _ hc (B μ ^ n * a.mixedNormal p.residual b) s] with
-                  rw [← Finsupp.sub_apply, ← AddMonoidAlgebra.coeff_sub]
+                  rw [Finsupp.sub_apply.infer3.symm, AddMonoidAlgebra.coeff_sub.infer2.symm]
                   grind
                 filter_upwards [Filter.eventually_all.mpr
                   fun «p» : List.Matching F Bool.false.fieldWord i F Bool.true.fieldWord j =>
@@ -404,13 +407,13 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                         F Bool.false.fieldWord i F Bool.true.fieldWord j
                 simp [Bool.fieldWord] at this
                 unfold Nat.fieldMatrix Bool.fieldWord
-                rw [← this, P SpectralBooks.Fermion.normal_mul_normal _ hac (μ f g
+                rw [← this, SpectralBooks.Fermion.normal_mul_normal.infer2 _ hac (μ f g
                     by simp [Nat.annihilationField, SpectralBooks.Fermion.weighted_anticommutator,
                         Fin.annihilation, ← Matrix.transpose_mul, ← Matrix.transpose_add,
                             SpectralBooks.Fermion.creation_mul_creation]) .., ← auxLemma i j
                                 hij.symm]
                 simp only [Function.wickSum, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
-                    SpectralBooks.Fermion.normal_matrix_apply, ← Finset.sum_sub_distrib]
+                    SpectralBooks.Fermion.normal_matrix_apply, Finset.sum_sub_distrib.infer2.symm]
                 simp only [ha, hb, Function.fullContractions, Finset.sum_mul, Finset.mul_sum,
                     sub_mul, mul_sub, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
                 exact rfl.sum_congr By.tauto)
@@ -426,15 +429,15 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
                 Finset.sum_const_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
                 Nat.fermionLabel.fermionTag]
             by_cases he : i.val.card = j.val.card
-            rw [hh _ _ _ i j he .., ← Finset.sum_add_distrib]
+            rw [hh _ _ _ i j he .., Finset.sum_add_distrib.symm]
             congr with a
             simp only [mul_sub, Finset.mul_sum]
             congr
             grind
             simpa using By.grind
             simp [Finset.pairing, Finset.stateMinor,he,Ne.symm he]
-          simp_rw [hsplit, ← mul_assoc]
-          rw [← Finset.sum_mul]
+          simp_rw [hsplit, mul_assoc.infer3.symm]
+          rw [Finset.sum_mul.infer3.symm]
           change («B» * Matrix.of fun i j : H.fermionLabel ↦ i.val.pairing j.val) i j * _ = _
           rw [hB, Matrix.one_apply]
           grind
@@ -489,7 +492,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
           G WireGeometry.W K₁ «R»
       refine P.mono_kernel (f := ν t f.left t.2.1.1 t.2.2.1 t.1.1 * f.right t.2.1.2 t.2.2.2 t.1.2)
         (Layout.Pure.mul (Layout.At.pure (s := «p») J) <| Layout.At.pure (s := p') J) (k
-        ExtendedRiemannHypothesis.trivAV_le_one _) J
+        ExtendedRiemannHypothesis.trivAV_le_one.infer1) J
       intro a b h
       dsimp
       rw [h.2.1.1 rfl, h.2.2.1 rfl, h.1.1 rfl]
@@ -501,15 +504,15 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
           P.real F (WireGeometry.wl a b «X»).prod this f.eval
       unfold AbsoluteValue.FlexPrice.real
       congr 1
-      apply P.val_equiv Res Equiv.prodComm
+      apply P.val_equiv Equiv.prodComm.infer2
       intro _ _ _ h
       exact h.symm
       simp
       have hX := «P».move_wire this (f.eval ∘ Prod.swap) x y «p» p'
       have := «P».move_wire W WireGeometry.wl x y «X» f.eval z «w» «p» p'
-      rw [P.val_eq_real _ hf, P.val_wire, WithBot.coe_le_coe, ← Flat.bits_log] at col
-      rw [swap, swap, Finset.pair_comm p' y, ← Flat.bits_log] at hX
-      rw [Finset.pair_comm p' «w», ← Flat.bits_log] at this
+      rw [P.val_eq_real _ hf, P.val_wire, WithBot.coe_le_coe, Flat.bits_log.infer1.symm] at col
+      rw [swap, swap, Finset.pair_comm p' y, Flat.bits_log.infer1.symm] at hX
+      rw [Finset.pair_comm p' «w», Flat.bits_log.infer1.symm] at this
       rw [P.val_eq_real _ hf, WithBot.coe_le_coe, Real.wireGeometryCost]
       linarith
     let : Finset «S» := {x,y,z,«w»}
@@ -521,8 +524,9 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
           (k k k ν this receipt this.1 this.2.2 this.2.1) <| by simp : P.val F (WireGeometry.wl
               ..).prod Res WireGeometry.wl (g.eval ∘ WireGeometry.rev) ≤
         P.val F (WireGeometry.wl ..).prod Res WireGeometry.wl g.eval) R cut g «w» z m m') _
-    rw [← hw, P.val_tmul, P.val_wire, P.val_wire, ← WithBot.coe_max, ← WithBot.coe_add,
-      ← WithBot.coe_add, WithBot.coe_le_coe, ← P max_mul_of_nonneg Flat.log_two.le,
+    rw [← hw, P.val_tmul, P.val_wire, P.val_wire, WithBot.coe_max.infer2.symm,
+        WithBot.coe_add.infer2.symm,
+      WithBot.coe_add.infer2.symm, WithBot.coe_le_coe, ← P max_mul_of_nonneg Flat.log_two.le,
       ← Flat.bits_log, ← Flat.bits_log, ← mul_assoc, ← mul_assoc, ← add_mul, ← add_mul] at this
     have := Flat.log_two.le_of_mul_le_mul_right this
     rw [hX,hY] at this

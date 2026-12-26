@@ -26,7 +26,7 @@ variable [Field «K»] {«W» : Finset «S» → ℝ} {v : AbsoluteValue «K» �
     R₁] {«X»} [Finite «X»]
 lemma _root_.Function.Price.Joint.val_flipWire («L» : Layout ..) a b («V» : «X» × R₁ × R₁ → «K») :
     p.val F «L».prod W Layout.wire a b R₁ «V».flipWire =
-    p.val F «L».prod W Layout.wire b a R₁ «V» := p.val_equiv G Equiv.prodCongr eK Equiv.refl Res
+    p.val F «L».prod W Layout.wire b a R₁ «V» := p.val_equiv G Equiv.prodCongr Equiv.refl.infer1 Res
     Equiv.prodComm k by simp_all k rfl
 variable [DecidableEq «S»]
 lemma _root_.Function.Price.move_wire («L» : Layout ..) («V» : «X» × R₁ × R₁ → «K») a b x z :
@@ -38,7 +38,7 @@ lemma _root_.Function.Price.move_wire («L» : Layout ..) («V» : «X» × R₁
       p.real F «L».prod W Layout.wire x b R₁ «V» - p.real F «L».prod W Layout.wire x z R₁ «V»
       ≤ «W» .. * Real.log ..
   have hc c : «L».prod W Layout.wire x c R₁ = V X Layout.atom c R₁ prod F «L».prod G Layout.atom x
-      R₁ comap F (Equiv.prodAssoc ..).symm.trans Res Equiv.prodComm
+      R₁ comap F (Equiv.prodAssoc.infer3).symm.trans Equiv.prodComm.infer2
   ext
   exact and_assoc.symm.trans and_comm
   simpa [hc, p.real_on_comap] using V le_abs_self _ trans Res p.move_leg_left
@@ -73,7 +73,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
   intro Slopes
   let receipt R₁ _ receipt «L» «T» mk «k» receipt r hk hf := hb
   cases isEmpty_or_nonempty R₁
-  cases WithBot.coe_ne_bot <| hf z₀ K symm.trans p.val_eq_bot.mpr <| Subsingleton.elim ..
+  cases WithBot.coe_ne_bot <| hf z₀ K symm.trans p.val_eq_bot.mpr <| Subsingleton.elim.infer2
   let s := Insert.insert a G Insert.insert b V «L».jointPlaced z₀ finite_supp.toFinset
   have ha : a ∈ s ∧ b ∈ s
   grind
@@ -85,7 +85,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
   simp [BB, Layout.jointPlaced, ← Layout.map_pi, hL]
   cases nonempty_fintype A
   have hk := mul_pos F hn.lt_of_le_of_lt By.positivity hk
-  rw [div_lt_iff₀ By.positivity, ← mul_assoc] at hn
+  rw [div_lt_iff₀ By.positivity, mul_assoc.infer3.symm] at hn
   let «T» := n.tpow «T» ∘ e.symm
   let «k» := n*«k»
   let r := n*r
@@ -93,13 +93,13 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
   rw [← P p.val_comap e, ← he, Function.comp_assoc, Equiv.symm_comp_self,
     Function.comp_id, p.val_tpow, hf, ← WithBot.coe_nsmul, nsmul_eq_mul, mul_add, mul_assoc]
   have hs : V BB z₀ supp ⊆ s
-  rw [← Layout.supp_comap .., ← he]
+  rw [Layout.supp_comap.infer2.symm, ← he]
   intro x hx
   simp [s, Layout.jointPlaced .. |>.supp_pow n hx]
   unfold BB at hf hs
   have hT := ν h WithBot.coe_ne_bot <| hf z₀ K symm.trans p.val_eq_bot.mpr h
   have hr z : p.real _ «T» = «k» * f z + r
-  rw [← WithBot.coe_eq_coe, ← p.val_eq_real _ hT, hf]
+  rw [WithBot.coe_eq_coe.symm, ← p.val_eq_real _ hT, hf]
   have heq z b : L'.jointPlaced W Function.update z i b = L'.jointPlaced z
   apply L'.map_congr
   rintro (x|j) hj
@@ -127,22 +127,23 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
       erw [Matrix.add_apply, Matrix.mul_apply, Matrix.mul_apply] at this
       refine Eq.trans W congrArg₂ _ J (J) F this.trans J
       iterate 2
-        refine Fintype.sum_of_injective _ Subtype.val_injective _ _ (μ x hx J) k J
+        refine Fintype.sum_of_injective.infer1 Subtype.val_injective _ _ (μ x hx J) k J
         · simp at hx
           grind [SpectralBooks.Fermion.creation_apply, Finset.card_erase_add_one,
             Nat.FockState.erase]
         · first | rfl | apply mul_comm
       by_cases he : i = j <;> simp [he, Matrix.one_apply, Subtype.val_inj, eq_comm]
-    simp [Function.flipWire, U, ← Finset.sum_add_distrib, ← mul_add, aux, wire, ite_and]
+    simp [Function.flipWire, U, ← Finset.sum_add_distrib, ← mul_add, aux, wire,
+        ite_and]
   have hv i x (y : «Q».FockState) : v (Fin.creation «K» i x y) ≤ 1
   simp [SpectralBooks.Fermion.creation_apply]
   split_ifs <;> simp [Finset.wedgeSign]
   have h₁ := p.val_add_le By.tauto (Layout.supp_prod .. R hs.union_subset <| Layout.supp_prod .. R
-      Set.union_subset (Layout.supp_atom .. R
-      Set.singleton_subset_iff.mpr ha.1) <| Layout.supp_atom ..
+      Set.union_subset (Layout.supp_atom.infer2 R
+      Set.singleton_subset_iff.mpr ha.1) <| Layout.supp_atom.infer2
       R Set.singleton_subset_iff.mpr ha.2) F U c₂ V U c₁ flipWire
   rw [he, p.val_tmul, hf, p.val_wire, Function.Price.Joint.val_flipWire,
-    ← WithBot.coe_add, ← max_add_add_right, le_max_iff] at h₁
+    WithBot.coe_add.infer2.symm, max_add_add_right.infer3.symm, le_max_iff] at h₁
   have aux a b c {«B» : Type} [Fintype «B»]
       (f₁ : A → «R» → «B» → «K») (hf₁ : ∀ i s «k», v W f₁ i s «k» ≤ 1)
       (hB : «B» →
@@ -162,7 +163,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
         Layout.wire F .inl a F .inl b «R») F U f₁ receipt «k» this mk hk ν z J
     simp only [Layout.jointPlaced, Layout.map_prod, Layout.map_atom]
     exact p.val_eq_real _ hU ▸ congrArg _ F hg z
-    simp only [p.val_eq_real _ hU, ← WithBot.coe_add, WithBot.coe_le_coe] at he
+    simp only [p.val_eq_real _ hU, WithBot.coe_add.infer2.symm, WithBot.coe_le_coe] at he
     apply hk.mul_le_mul_iff_right₀.mp
     linarith [hg z₀]
     intro z t ht hbt
@@ -171,7 +172,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ →
         p.real (Layout.atom .. |>.prod F L'.jointPlaced z) «T» + «W» .. * Real.log F Nat.card «B»
         + («W» {a,z i} + «W» {y,b}) * Real.log ..
     refine Function.Price.move_wire .. R add_le_add J le_rfl
-    rw [← WithBot.coe_le_coe, WithBot.coe_add, ← p.val_eq_real _ hU, ← p.val_eq_real _ hT, ←
+    rw [WithBot.coe_le_coe.symm, WithBot.coe_add, ← p.val_eq_real _ hU, ← p.val_eq_real _ hT, ←
       p.val_wire, ← p.val_tmul]
     refine p.val_le_of_pull_contract F (Layout.atom ..).prod _ (ν q fee fee q.2.1 q.1.1.2 q.2.2)
         (ν q f₁ q.1.1.1 q.1.2.1 q.2.2.1 * f₁ q.2.1 q.1.2.2 q.2.2.2) (k cap ν h ⟨mk h.2.1 h.1.1.2,

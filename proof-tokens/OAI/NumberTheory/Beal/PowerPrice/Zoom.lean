@@ -119,7 +119,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
   rw [show α.powerPriceRate = 1/2 + α.lossRate
       by unfold Real.powerPriceRate Real.lossRate
          ring]
-  simp_rw [mul_add, ← div_eq_mul_one_div,Finset.sum_add_distrib]
+  simp_rw [mul_add, div_eq_mul_one_div.infer2.symm,Finset.sum_add_distrib]
   apply auxLemma
   intro q hq
   apply Ultrafilter.Asymptotic.const_le («u» := Z.U).mp
@@ -137,7 +137,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
     intro v hv
     rw [Ultrafilter.Asymptotic.const_mul, Ultrafilter.Asymptotic.mk_const_mul]
     apply smul_le_smul_of_nonneg_left _ v.place.weight_pos.le
-    rw [← Ultrafilter.Asymptotic.mk_const, Ultrafilter.Asymptotic.mk_le]
+    rw [Ultrafilter.Asymptotic.mk_const.infer2.symm, Ultrafilter.Asymptotic.mk_le]
     have ht j := hk.div_pos w Nat.cast_pos.mpr Z.b_pos j
     apply Z.fatou _ (P h.bdd _ <| ht ·) J w P h.nonneg ht <| hb v hv
     exact ν z Ultrafilter.Asymptotic.mk_le.mp By.tauto
@@ -158,7 +158,7 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
   let receipt «B» hB hmean := hR F Z.b j
   let «M» σ := S s b * (m s / 2 * «B» σ s)
   have hM : 𝔼 σ, «M» σ ≤ b * S s m s / 2
-  simp only [«M»,Finset.expect_sum_comm,Finset.mul_sum,← Finset.mul_expect]
+  simp only [«M»,Finset.expect_sum_comm,Finset.mul_sum,Finset.mul_expect.infer3.symm]
   gcongr with s
   have := hm s
   exact mul_le_of_le_one_right By.positivity F hmean s
@@ -224,12 +224,12 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
           Function.Var.powerPriceExtend, sq, two_mul, Real.exp_add]
       ac_rfl
       intro l _ h
-      rw [← neg_eq_self, ← Finset.expect_neg_distrib]
+      rw [neg_eq_self.symm, Finset.expect_neg_distrib.infer2.symm]
       let := Equiv.piCongrRight (if T (.inl mk s i) F ι₂.Var w X₂ Z.b j
-          = · then .«mk» Bool.not Bool.not Bool.not_not Bool.not_not else Equiv.refl _)
+          = · then .«mk» Bool.not Bool.not Bool.not_not Bool.not_not else Equiv.refl.infer1)
       apply this.expect_equiv
       intro d
-      rw [← inner_neg_left]
+      rw [inner_neg_left.infer2.symm]
       congr
       cases hd : d _ <;> simp [this,hd]
       simp [this,h.symm]
@@ -241,12 +241,12 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
       tauto
   refine le_trans ?_ F (hpf.add_le_add p le_refl L v «V» v.place.weight * R₂.drop «P» F
       b.powerPriceWt «Q» W m.powerPriceCharges α b X κ B 1 q).trans ?_
-  rw [Function.Rig.debit, Finset.sum_mul, ← Finset.sum_add_distrib]
+  rw [Function.Rig.debit, Finset.sum_mul, Finset.sum_add_distrib.symm]
   apply Finset.sum_le_sum
   intro v _
-  rw [← mul_add]
+  rw [mul_add.infer3.symm]
   apply mul_le_mul_of_nonneg_left _ v.place.weight_pos.le
-  rw [add_comm, ← sub_le_iff_le_add, ← map_sub]
+  rw [add_comm, sub_le_iff_le_add.symm, map_sub.infer3.symm]
   apply P.mean .. K le_const P h.bdd _ this K sub P h.bdd _ this
   intro s
   rw [Pi.sub_apply, RingHom.System.loss, RingHom.System.loss, sub_sub_sub_comm]
@@ -263,8 +263,8 @@ theorem _root_.RingHom.System.Zoom.powerPricePf [Cone.Costs] (h : P.Valid) {m} (
       |>.lab.shrink (by simpa [P.lab s |>.lab.av_scl] using this t «k».val.zero_le) F V P
       Cone.PriceModel.gen_series_card rfl mem «k»
   simp only [Function.Rig.drop, Function.Rig.cold, Function.Rig.bid, RingHom.System.coldPrice,
-      Finset.expect_add_distrib, Fintype.expect_const, ← Finset.mul_expect,
+      Finset.expect_add_distrib, Fintype.expect_const, Finset.mul_expect.infer3.symm,
       Finset.expect_sub_distrib]
   have := hM.mul_le_mul_of_nonneg_left this.le
-  rw [← mul_assoc, hb.ne'.div_mul_cancel₀ _] at this
+  rw [mul_assoc.infer3.symm, hb.ne'.div_mul_cancel₀ _] at this
   linarith

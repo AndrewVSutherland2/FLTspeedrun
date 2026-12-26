@@ -59,7 +59,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   simpa [τ, Equiv.swap_apply_of_ne_of_ne h (ν e he <| e ▸ by simpa : _ ≠ G.flip d)] using
     ih.apply_right
   have inc x hx := wide a Res .refl |>.symm.trans G wide x hx
-  apply (hmax τ F Finset.mem_filter.mpr mk eK Finset.mem_univ by
+  apply (hmax τ F Finset.mem_filter.mpr mk Finset.mem_univ.infer1 by
     intro x
     simp only [τ,Equiv.Perm.mul_apply,Equiv.swap_apply_def]
     have := choice x
@@ -72,7 +72,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   have vertex d (hd : σ.SameCycle a d) r := by
     simpa using Fin.cycle_induction («P» := fun i : Port => σ.SameCycle a (d.1,d.2+i))
       By.simpa (μ i hi by
-        rw [← add_assoc]
+        rw [add_assoc.infer3.symm]
         change σ.SameCycle a <| Map.Euler.rot (d.1,d.2+i)
         rcases choice _ with h|h
         exact h.1 ▸ hi.apply_right
@@ -88,7 +88,8 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
     exact .intro ⟨m,by simpa using hm⟩ h, By.simp⟩
   have next_eq i : e u i = σ F e i
   change (σ ^ (u i).val) a = σ F J G σ i.val a
-  simp [← Equiv.Perm.mul_apply, ← pow_succ', this.pow_apply_eq_pow_apply F Finset.mem_univ a,
+  simp [← Equiv.Perm.mul_apply, ← pow_succ',
+      this.pow_apply_eq_pow_apply F Finset.mem_univ a,
       Nat.ModEq,Fin.add_def,Fin.val_one']
   let l := List.ofFn e |>.filter («p» ·)
   have hl : l.Nodup := List.nodup_ofFn.mpr e.injective |>.filter _
@@ -123,7 +124,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   constructor
   intro v
   simp [← grad x hx]
-  exact sub_eq_zero.mpr <| Equiv.sum_comp _ ν «p» c _ x
+  exact sub_eq_zero.mpr <| Equiv.sum_comp.infer1 ν «p» c _ x
   intro d hd
   have := edge d hd x hx
   have := choice d
@@ -138,7 +139,8 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
   have := choice d
   simp only [g,← grad x hx,← grad y hy]
   grind only
-  rw [P Nat.eulerNet.totalFormula J F c x F funext G grad x hx <| flow y hy, Fintype.sum_prod_type]
+  rw [Nat.eulerNet.totalFormula.infer2 J F c x F funext G grad x hx <| flow y hy,
+      Fintype.sum_prod_type]
   apply hl.sum_boundary_eq (μ d hd fixed d G mem d hd) neg |>.symm.trans
   rw [← sums, ← auxLemma, (by
     funext ; rw [z,z]; split <;> rfl : (if «p» · then Function.mapPair .. else 0) = ν d («Z» d x,
@@ -146,7 +148,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» :
         d
       y)), List.map_ofFn, List.map_ofFn,
       List.sum_ofFn]
-  apply Eq.trans _ (P Map.Euler.area_formula (ν i c _ x) G arc x hx <| sumZ y hy).symm
+  apply Eq.trans _ (Map.Euler.area_formula.infer2 (ν i c _ x) G arc x hx <| sumZ y hy).symm
   congr with i
   by_cases h : «p» F e i <;> simp [g,z,h,agree x,agree y]
 theorem _root_.HasOpenLift.assemblyStep : HasOpenLift where
@@ -277,7 +279,7 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
           congr 1
           funext
           simp [restrict]
-        _ = _ := Map.totalArea_eq _ :
+        _ = _ := Map.totalArea_eq.infer1 :
     ∃ l : I → List I, (Q i l i |>.Nodup) ∧
       (R i j j ∈ l i ↔ fee i j ∈ G.arcs «p» s) ∧ l.LowRank «k»)
     have off i (hi : i ∉ s) : l i = []
@@ -407,8 +409,9 @@ theorem _root_.SparseGenus.assemblyStep : SparseGenus where
         exact .inl F funext ν j by simp [«X»,«w», this, P V hr j green g]
         simp_rw [ar] at this
         funext i j
-        simp [sum_eq_zero_iff_of_nonneg cap sum_nonneg cap sq_nonneg _, sum_eq_zero_iff_of_nonneg
-            cap sq_nonneg _] at this
+        simp [sum_eq_zero_iff_of_nonneg cap sum_nonneg cap sq_nonneg.infer1,
+            sum_eq_zero_iff_of_nonneg
+            cap sq_nonneg.infer1] at this
         tauto : S i Function.minorSlots c i F l i ≤ s.card + s.card + «k»)
     rw [sum_const, card_univ] at this
     grind

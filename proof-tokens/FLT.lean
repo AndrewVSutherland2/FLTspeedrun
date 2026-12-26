@@ -37,7 +37,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     constructor
     intro crossing
     have h := @PatchImpliesCompression.assemblyStep ⟨names «M» _ _ ⟨PanelChecker.cert F
-        Nat.nameScheme «M» Res Nat.sumScheme⟩⟩
+        Nat.nameScheme «M» Nat.sumScheme.infer2⟩⟩
         HasOpenLift.assemblyStep SparseGenus.assemblyStep HasSeparator.assemblyStep F
         CrossingImpliesPatch.assemblyStep crossing
     let mk ta a := @CompressionImpliesPhaseA.assemblyStep
@@ -90,7 +90,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     exact finsum_sub_distrib eK V hT.fin.mul_left _ mul_right eK h2.fin.mul_left
     have : 0.5507 * Real.log «T» ≤ (Real.log 2 + Real.log «T»)/2 + expense
     unfold expense
-    rw [← add_assoc, ← add_assoc, ← sub_le_iff_le_add, ← this.eq]
+    rw [add_assoc.infer3.symm, add_assoc.infer3.symm, sub_le_iff_le_add.symm, ← this.eq]
     refine global «X» Y 2 _ _ By.omega By.omega By.norm_num le_rfl this.fin J J
       <| by linarith [this, Real.log_two_gt_d9]
     simpa [«X», Y] using upper
@@ -112,19 +112,19 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
       let this := nc hu.ne'
       And.intro this (by
         rcases auxLemma l U with e | large
-        simpa [r,e] using (Real.JBound.natCast _).exact this.val
+        simpa [r,e] using (Real.JBound.natCast.infer1).exact this.val
         grind [this.mono] : Real.JExact T ↑J G U «p» l.val.PadicAlgCl r C r J C r 4)
     have hx := pay x hu
     have hy := And.intro (pay y hv).1.neg (pay y hv).2.neg
     have hm := auxLemma l z
     have cop : Min.min (l.fiber_ν U) (l.fiber_ν «V») = 0
     unfold Nat.Primes.fiber_ν
-    rw [← Nat.cast_min]
+    rw [Nat.cast_min.infer2.symm]
     change T F (U.factorization ⊓ V.factorization) l.val ℝ = 0
     simp [← Nat.factorization_gcd hu.ne' hv.ne', show U.gcd «V» = 1 from cop.pow ..]
     have ht := nc (n:=«T») By.omega
     nth_rw 1 [eq] at ht
-    rw [Nat.cast_add, ← sub_neg_eq_add] at ht
+    rw [Nat.cast_add, sub_neg_eq_add.infer2.symm] at ht
     let gain b := Real.shapeScore 2 F Bool.weightLog b 1 <| 4/5
     have hgain : 2 * 0.5507 ≤ gain Bool.true + gain Bool.false := by
       have := Real.le_sqrt_of_sq_le <| show 1.38563^2 ≤ 2 * M J C 4 5 C 2 J C 4 5 by norm_num
@@ -153,7 +153,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
       rw [hr]
       exact Real.JExact.mul_loss (hx.2.mono By.grind) <| hy.2.inv.mono <| by
         grind : Real.JExact J G r 2 _ <| x-y - B x y/4).of_sq (b := Nat.wild l.val) Nat.VExact.two
-    rw [sub_sub ..] at this
+    rw [sub_sub.infer3] at this
     refine .inactive this rfl J
     grind
     refine ⟨_, _, H hr, H By.grind, J⟩
@@ -170,10 +170,10 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     have : Nat.VExact l.val _ l.val.wild := Nat.VExact.two
     · rcases (by
         have := ht.mul_loss <| hy.1.inv.mono By.linarith
-        rw [← div_eq_mul_inv, sub_div, div_self hy.1.val.ne, (by
+        rw [div_eq_mul_inv.infer2.symm, sub_div, div_self hy.1.val.ne, (by
         by_contra h
         have := hx.1.val.add_of_lt hy.1.val.neg.bound (by grind : x < y)
-        rw [← sub_eq_add_neg] at this
+        rw [sub_eq_add_neg.infer2.symm] at this
         grind [ht.val.unique this] : y = 0)] at this
         grind : Real.JExact (r ^ 2 - 1) t _).peel_sq_one this (by grind [Nat.wild]) (by
             grind [Nat.wild]) with this | this
@@ -203,13 +203,13 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     intro ⟨hq,test⟩ q
     let : Fact _ := .«mk» hq
     by_contra! h
-    simp only [← ZMod.natCast_eq_zero_iff] at h
+    simp only [ZMod.natCast_eq_zero_iff.infer2.symm] at h
     let receipt hx hy hz := h
     apply hx.div_ne_zero hy
     apply V ZMod.val_eq_zero _ mp
     let := ZMod q
     apply test mk _ ZMod.val_lt <| T x this / T y this
-    rw [← ZMod.val_natCast]
+    rw [ZMod.val_natCast.infer2.symm]
     push_cast
     rw [ZMod.natCast_zmod_val]
     refine congrArg ZMod.val (J) R ZMod.val_one _
@@ -217,7 +217,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
     norm_cast
     rw [eq]
     push_cast
-    rw [← div_pow, ← pow_mul]
+    rw [div_pow.infer3.symm, pow_mul.infer3.symm]
     exact ZMod.pow_card_sub_one_eq_one F hz.div_ne_zero hy
   by_cases «p» = 5
   · subst «p»
@@ -268,7 +268,7 @@ theorem _root_.fermatLastTheorem : FermatLastTheorem := by
           all_goals exact (det left right By.decide).elim
       have : ∀ i : ZMod 11, i^5 ≠ 24504^5 - 7111^5 := By.decide
       apply this z
-      rw [← Int.cast_pow, ← eq]
+      rw [Int.cast_pow.infer2.symm, ← eq]
       rcases roots with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> norm_num
     rcases aux 20 <| by decide +kernel with h|h|h
     · apply @ff z y x <;> omega

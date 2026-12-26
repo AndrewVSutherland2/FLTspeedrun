@@ -112,7 +112,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       use D ⊕ D', inferInstance, «R»
       constructor
       intro «p» hp
-      let mk hp hq := Res Cone.Env.Test.all_add hp
+      let mk hp hq := Cone.Env.Test.all_add.infer3 hp
       exact Sum.rec G hP.win «p» hp <| hQ.win «p» hq
       rw [Fintype.sum_sum_type, map_add, ← hP.fee, ← hQ.fee]
       rfl
@@ -135,7 +135,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
     simp [RingHom.System.Zoom.poolFrame, Mean.testPriceMean, ← Mean.mul]
     congr with g
     apply g.property.ne'.mul_left_cancel₀
-    rw [← m.scaled, ← m.cost₀, mul_left_comm .., ← WindowPrice.Pool.stretch .., ←
+    rw [← m.scaled, ← m.cost₀, mul_left_comm.infer3, ← WindowPrice.Pool.stretch .., ←
         WindowPrice.Pool.stretch .., Cone.Env.Mux.stretch,
       P.solo_scale_comm]
     apply Z.homogeneous <;> assumption
@@ -156,23 +156,24 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
         ν j sub_nonneg.mp <| P hs.nonneg F
         hk.div_pos w Nat.cast_pos.mpr «Z».b_pos j _) le_rfl
     intro κ hk «V» hc
-    rw [← sub_le_iff_le_add']
+    rw [sub_le_iff_le_add'.symm]
     have : WindowPrice.factorMean (RingHom.System.Zoom.poolGap «Z» v₀ t «V» hk) ≤ κ * t.fee
     classical
     apply ge_of_tendsto' <| Cone.Env.Mux.limit_gridFee «P» m |>.const_mul κ
     intro n
-    rw [← sub_nonneg, ← WindowPrice.factorMean.const M κ F P.gridFee n, ← Mean.sub]
+    rw [sub_nonneg.symm, ← WindowPrice.factorMean.const M κ F P.gridFee n, Mean.sub.infer3.symm]
     refine WindowPrice.exists_targets.choose_spec _ ⟨V Real.bddConst _ sub F (Finset.bddSum «V» _
         Local v (V
         t.cost_bdd hb sub F t.cost_bdd k μ).smul v.place.weight).sub w X
             Cone.Env.Test.cost_bdd hb _ sub t.cost_bdd hb, n.WindowProtocol
             D,
             inferInstance, inferInstance, «P».ratioProd, ν g J⟩
-    · simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, sub_nonneg]
+    · simp only [mul_sub, Finset.sum_sub_distrib, Finset.sum_mul.infer3.symm, sub_nonneg]
       have hline i f (j : Fin u n) :
         (P.factor g G Cone.Env.Mux.line i fee j f = P.factor g G Cone.Env.Mux.line i fee 0 f *
             Band.ratio F P.base i ^ j.val)
-      simp [Cone.Env.Mux.factor, Cone.Env.Mux.ratioProd, Fintype.prod_eq_mul_prod_subtype_ne _ i,
+      simp [Cone.Env.Mux.factor, Cone.Env.Mux.ratioProd,
+          Fintype.prod_eq_mul_prod_subtype_ne.infer1 i,
           Cone.Env.Mux.line]
       grind
       have hgrid {v κ} («L» : FinPlace.ScaledModel v κ) δ :
@@ -202,7 +203,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       rw [ite_eq_left <| by rfl, Cone.Env.Mux.slot, auxLemma]
       rfl
       have h0 {v κ} («L» : FinPlace.ScaledModel v κ) := hgrid «L» 0
-      simp only [Pi.zero_apply, ← Pi.zero_def] at h0
+      simp only [Pi.zero_apply, Pi.zero_def.symm] at h0
       have := Z.sheet Res P.grid hs v₀  (m.win _ hc ·.1) hk |>.trans
         <| add_le_add G sub_le_sub (by
         refine hgrid _ F P.discount κ |>.trans_le <| Finset.sum_le_sum Local s J
@@ -212,7 +213,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
         simp [Cone.Env.Mux.cost]
         suffices le : (P.read ..).cost ≤
               «L».U.asymptoticConst _ by
-          rwa [← Ultrafilter.Asymptotic.const_le , LE.le.const_st_of_nonneg F
+          rwa [Ultrafilter.Asymptotic.const_le.symm , LE.le.const_st_of_nonneg F
               Ultrafilter.Series.Read.cost_nonneg _
               le]
         rw [«L».const_testPrice]
@@ -238,7 +239,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
                 le_rfl
       simp only [h0, WindowPrice.Pool.stretch .., WindowPrice.Pool.stretch_v .., m.cost₀, Mean.sum,
           Mean.mul] at this
-      rw [← sub_le_iff_le_add'] at this
+      rw [sub_le_iff_le_add'.symm] at this
       convert this using 1
       · simp only [RingHom.System.Zoom.poolGap, mul_sub, Finset.mul_sum, Finset.sum_sub_distrib]
         congr 2
@@ -252,7 +253,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
         Finset.sum_mul]
       congr with f
       erw [rfl.sum_congr Local j hline i f j]
-      rw [ ← Finset.mul_sum, mul_assoc,
+      rw [ Finset.mul_sum.infer3.symm, mul_assoc,
         mul_div_cancel₀ _ (by have := Band.sensorRatio_pos F P.base i; positivity)]
       simp [Cone.Env.Mux.grid, Cone.Env.Mux.stretch, Cone.Env.Mux.weight, div_eq_mul_inv]
       ring
@@ -263,7 +264,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
     push Not at hl
     let mk a receipt d hm hbad := hl
     let mk t' ht' := Multiset.exists_cons_of_mem hm
-    rw [← Multiset.singleton_add, add_comm] at ht'
+    rw [Multiset.singleton_add.infer2.symm, add_comm] at ht'
     change t = t' + Real.testTap .. at ht'
     subst t
     by_cases ha : a.m = 0
@@ -290,7 +291,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       apply sup_le_sup_left
       intro «W» x
       simp [a.typed.sees_tapMod]
-      exact μ a h mk a h.dvd F dvd_zero _
+      exact μ a h mk a h.dvd dvd_zero.infer1
     have : NeZero a.m := .«mk» ha
     have aux : ∃ J' «T», J'.Bisect a.cut.J «T» ∧ J' ≤ a.cut.I ∧ a.cut.I.gaps J' < a.cut.I.gaps
         a.cut.J
@@ -321,11 +322,11 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       generalize g*d = h
       apply hb.eq eK .cost G .add eK .cost eK .const
       intro «L»
-      rw [← Ultrafilter.Asymptotic.const_inj , map_add, «L».const_testPrice, «L».const_testPrice]
+      rw [Ultrafilter.Asymptotic.const_inj.symm , map_add, «L».const_testPrice, «L».const_testPrice]
       simp [Cone.Env.Test.read_pull]
       rcases le_total h 0 with hh|hh
       rw [P Cone.Env.Tap.read_bot hh, P Cone.Env.Tap.read_bot hh]
-      simpa [hh] using Ultrafilter.Series.Read.cost_left ..
+      simpa [hh] using Ultrafilter.Series.Read.cost_left.infer2
       simp [hh.max_eq_left, Cone.Env.Tap.read, Cone.Env.Tap.grow, Beal.Cut.tapMod_ne_zero,
           Nat.ModO.modO_surjective _
           |>.choose_spec]
@@ -347,7 +348,7 @@ theorem _root_.WindowPrice.from_inputs [Cone.Costs] [Degree.PenaltyTheory] [Univ
       have : this.defect .. =
           «L».U.asymptoticConst M M T.mass h w Real.log Nat.card (Nat.ModO «K» a.m)
       erw [LE.le.probeDefect_of_ge hle, len hi, len hl, s.elim (·.mass) ν h h.mass.trans <|
-        add_comm .., ← map_sub]
+        add_comm.infer2, map_sub.infer3.symm]
       ring
       rw [← this]
       apply LE.le.windowPriceFresh _ F a.typed.post _ hr hle <| P Cone.Sector.Probe.res_focus_apart

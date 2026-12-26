@@ -100,10 +100,10 @@ theorem _root_.Spectral.Input.State.oldMarks_eq_sum : S₁.oldMarks = S x ∑ z 
   apply rfl.sum_congr
   intro x _
   rw [Finset.sum_comm]
-  exact rfl.sum_congr Local i congrArg Multiset.sum (Multiset.map_univ ..).symm
+  exact rfl.sum_congr Local i congrArg Multiset.sum (Multiset.map_univ.infer2).symm
 theorem _root_.Spectral.Input.State.oldMarks_pure : S₁.oldMarks.Pure := P S₁.P.markers_pure
 theorem _root_.Spectral.Input.State.marks_pure : S₁.marks.Pure :=
-  Cone.Env.Test.all_add .. |>.mpr mk S₁.oldMarks_pure T P S₁.P.markers_pure S₁.newMarks.Pure
+  Cone.Env.Test.all_add.infer3 |>.mpr mk S₁.oldMarks_pure T P S₁.P.markers_pure S₁.newMarks.Pure
 theorem _root_.Spectral.Input.State.taps_taps a : S₁.taps a |>.Taps := P S₁.P.taps_taps _
 theorem _root_.Spectral.Input.State.reserve_taps a q H : S₁.reserve a q H |>.Taps := P
     S₁.P.taps_taps
@@ -111,7 +111,7 @@ theorem _root_.Spectral.Input.State.reserve_taps a q H : S₁.reserve a q H |>.T
 theorem _root_.Spectral.Input.State.sum_eq_denom (f : FnR A₁) : S x S₁.P.angle.ω * m * f x =
     S₁.denom
     * 𝔼 x, f x := by
-  rw [← Finset.mul_sum, ← Fintype.card_mul_expect, ← mul_assoc]
+  rw [Finset.mul_sum.infer3.symm, Fintype.card_mul_expect.infer1.symm, mul_assoc.infer3.symm]
   rfl
 theorem _root_.Spectral.Input.State.h_nonneg : Z S₁.h := Finset.expect_nonneg cap Nat.cast_nonneg _
 section
@@ -166,7 +166,7 @@ variable (v) {m₁}
 lemma _root_.Calibration.cipherFlag_det : G V s.cipherFlag v det := by
   simp [Spectral.Input.cipherFlag]
   change V V Int.castRingHom _ mapMatrix _ det = 1
-  rw [← RingHom.map_det, s.flag v |>.det, _root_.map_one]
+  rw [RingHom.map_det.infer2.symm, s.flag v |>.det, _root_.map_one]
 lemma _root_.Spectral.Input.cipherFlag_unit : IsUnit F s.cipherFlag v := by
     simp [Matrix.isUnit_iff_isUnit_det, Calibration.cipherFlag_det]
 def _root_.Nat.Act.idle_unit : IsUnit (Nat.Act.idle : Nat.Act «K» m₁).mat := isUnit_one
@@ -191,7 +191,7 @@ lemma _root_.Spectral.Input.mix_h_mem {t U} (ht : Z t - names V s.flag v «w») 
   rcases i with (i|i)|i <;> (try fin_cases i) <;> simp [Spectral.Input.actMix,
       Spectral.Input.flagH] <;> grind
 def _root_.Real.idleVol : (Nat.Act.idle : Nat.Act «K» m₁).Vol H :=
-    ⟨k H.logScale, k 1, k 0, cap Matrix.one_apply_eq _, by
+    ⟨k H.logScale, k 1, k 0, cap Matrix.one_apply_eq.infer1, by
   simpa [Matrix.one_apply] , by
   simp [Nat.Act.idle, Matrix.one_apply, apply_ite], k rfl⟩
 variable {s}
@@ -214,7 +214,7 @@ def _root_.Spectral.Input.flagVal v (x : s.m.calibrationCoord → «M») i :=
 theorem _root_.Calibration.cipherFlag_mulVec v x :
     s.cipherFlag v *ᵥ x = Sum.elim F s.cipherVal x G s.flagVal v x := by
   simp only [Spectral.Input.cipherFlag, fromBlocks_mulVec, one_mulVec, zero_mulVec, zero_add,
-      neg_mulVec, ← sub_eq_add_neg]
+      neg_mulVec, sub_eq_add_neg.infer2.symm]
   congr 1
   ext
   simp [mulVec, Spectral.Input.flagVal]

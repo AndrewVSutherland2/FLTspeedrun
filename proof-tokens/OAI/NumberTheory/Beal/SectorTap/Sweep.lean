@@ -60,7 +60,7 @@ theorem _root_.Cone.Env.Typed.mask_ub_any d ε : OVal ε → E s s.Finite ∧
   simpa using h.add <| this.hasTapMod_of_at F ht.mono c.le F (c.le.at_of_mask F ht.map _ w V
       hm.sub F h.send_exact φ congr .of_forall k by ext
                                                     simp).of_factors (hi.mono k names hi
-      «w» v hi Res Set.mem_range_self Res Set.mem_range_self) <| By.simp
+      «w» v hi Set.mem_range_self.infer1 Set.mem_range_self.infer1) <| By.simp
 section
 omit hf
 variable [Fact (¬ CountableInterFilter «u».toFilter)] {m : ℕ} (hf₁ : A.Typed c.I f)
@@ -107,7 +107,7 @@ theorem _root_.Ultrafilter.Series.World.HasTapMod.at_exact {c d} {«W» : «L».
   let mk c' hc := ht.1.exists
   refine (c.le.at_of_mask eK ht.map F hx.send_exact ν i Nat.modO _ |>.toAddMonoidHom).of_factors F
       hc.mono fun i hf «w» v => hi i (Set.finite_range G c'.eval x i K subset by grind) Res
-          Set.mem_range_self Res Set.mem_range_self
+          Set.mem_range_self Set.mem_range_self.infer1
 end
 section
 open NumberField BigOperators Matrix RealInnerProductSpace
@@ -176,28 +176,29 @@ theorem _root_.Ultrafilter.Series.tap_floor_bound {«u»} «L» {«X»} [Fintype
                ring,
           Real.exp_add, Real.exp_nat_mul, Real.exp_sub, two_pos.exp_log, Real.exp_add]
         cases n <;> rfl).trans
-      rw [← mul_add, add_halves, inv_mul_le_iff₀ <| sub_pos.mpr this, mul_one,
-        le_sub_iff_add_le, ← mul_add_one]
+      rw [mul_add.infer3.symm, add_halves, inv_mul_le_iff₀ <| sub_pos.mpr this, mul_one,
+        le_sub_iff_add_le, mul_add_one.infer2.symm]
       apply V «E».add_one_le_exp.mul_le_mul_of_nonneg_left hq trans_eq
-      simp [q, ← Real.exp_add] : ∑ n ∈ t, Real.exp (-Real.sectorTapCharge s n) ≤ 1)).weaken
+      simp [q,
+          ← Real.exp_add] : ∑ n ∈ t, Real.exp (-Real.sectorTapCharge s n) ≤ 1)).weaken
   simp [max_eq_left <| sub_nonneg.mpr hab, 
   Ultrafilter.Asymptotic.mk_const]
   apply mul_le_mul_of_nonneg_left _ w J.mass_pos.le.mul_nonneg sub_nonneg.mpr hab
-  rw [← Finset.card_univ, ← Finset.expect_eq_sum_div_card]
+  rw [Finset.card_univ.symm, Finset.expect_eq_sum_div_card.infer2.symm]
   apply (Finset.expect_le_expect ν x receipt auxLemma).trans
-  rw [Finset.expect_add_distrib, Finset.univ_nonempty.expect_const, ← Finset.expect_mul]
+  rw [Finset.expect_add_distrib, Finset.univ_nonempty.expect_const, Finset.expect_mul.infer3.symm]
   grw [hm]
-  rw [mul_left_comm, ← mul_pow, ← Real.exp_add, add_neg_cancel, Real.exp_zero]
+  rw [mul_left_comm, mul_pow.infer3.symm, Real.exp_add.infer2.symm, add_neg_cancel, Real.exp_zero]
   linarith
 variable {«X» A : Type}
 theorem _root_.Matrix.Residual.flip_sum [Fintype «X»] (f : «X» → A → ℂ) (hf : Q a ∃ e : «X» ≃ «X»,
     (Q x f F e x a = -f x a) ∧ R x b b ≠ a → f F e x b = f x b) s : 𝔼 x, μ S L a s G f x a = ∑ a ∈
         s, 𝔼 x, μ ‖f x a‖ := by
-  simp_rw [← real_inner_self_eq_norm_sq, sum_inner, inner_sum, Finset.expect_sum_comm]
+  simp_rw [real_inner_self_eq_norm_sq.infer1.symm, sum_inner, inner_sum, Finset.expect_sum_comm]
   refine Finset.sum_congr rfl μ a ha Finset.sum_eq_single_of_mem a ha names b _ hba J
   obtain ⟨e, he, h⟩ := hf a
   apply eq_zero_of_neg_eq
-  rw [← Finset.expect_neg_distrib]
+  rw [Finset.expect_neg_distrib.infer2.symm]
   apply Fintype.expect_equiv e
   intro x
   simp only [he, h x b hba, inner_neg_left]
@@ -363,7 +364,7 @@ theorem _root_.Cone.Env.Win.interp_read_top {t H «S»} (ht : t ∈ Set.Icc 0 1)
   have := ht.1
   positivity
   have := ht.1
-  gcongr <;> exact le_max_right ..
+  gcongr <;> exact le_max_right.infer2
   simp [V D₁.lid_of_notMem hr]
 end
 variable (t₁ : A.Tap K₁) {Y} [FiniteNE Y] {«E» : Cone.Env Y} {f} (hf : «E».Local A f) («L»)
@@ -414,7 +415,7 @@ theorem _root_.Cone.Env.Test.exists_ub v κ : E c ∀ («L» : FinPlace.ScaledMo
   use w.cut.J.mass * (D.len * Max.max h 0 + Max.max G w.slope v κ 0 * D.width)
   intro «L» _
   rw [Cone.Env.Test.read_win]
-  apply Ultrafilter.Series.Read.UB.mono W w.read_ub_bot «L» Res le_max_right Res le_max_right _
+  apply Ultrafilter.Series.Read.UB.mono W w.read_ub_bot «L» Res le_max_right le_max_right.infer2 _
       le_rfl
   apply w.read_mono_top
   intro r hr
@@ -436,12 +437,12 @@ variable {t' t}
 theorem _root_.FinPlace.ScaledModel.testPrice_le : t.read «L» ≤ t'.read «L» → «L».testPrice.cost t ≤
     «L».testPrice.cost t' := by
   intro h
-  rw [← Ultrafilter.Asymptotic.const_le , FinPlace.ScaledModel.const_testPrice,
+  rw [Ultrafilter.Asymptotic.const_le.symm , FinPlace.ScaledModel.const_testPrice,
       FinPlace.ScaledModel.const_testPrice]
   exact h.cost_mono
 theorem _root_.FinPlace.ScaledModel.testPrice_le_of_ub : V t.read «L» UB F t'.read «L» F
     «L».U.asymptoticConst a → «L».testPrice.cost t ≤ «L».testPrice.cost t' + a := by
   intro h
-  rw [← Ultrafilter.Asymptotic.const_le , map_add, FinPlace.ScaledModel.const_testPrice,
+  rw [Ultrafilter.Asymptotic.const_le.symm , map_add, FinPlace.ScaledModel.const_testPrice,
       FinPlace.ScaledModel.const_testPrice]
   exact h.cost

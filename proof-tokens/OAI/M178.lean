@@ -46,10 +46,10 @@ theorem _root_.Degree.sp_mul x y : v.sp M x y = v.sp x + v.sp y := by
   rw [Real.exp_add, Degree.exp_sp, Degree.exp_sp, Degree.exp_sp, Units.val_mul, map_mul]
 theorem _root_.Degree.sp_inv x : AbsoluteValue.sp v x⁻¹ = -v.sp x := by
   apply eq_neg_of_add_eq_zero_left
-  rw [← Degree.sp_mul, inv_mul_cancel, Degree.sp_one]
+  rw [Degree.sp_mul.infer3.symm, inv_mul_cancel, Degree.sp_one]
 variable [DecidableEq n] [Fintype n] (A₁ : GL n «K») (d : n → «K»ˣ)
 def _root_.AbsoluteValue.lcd := v.sp F GeneralLinearGroup.det A₁
-theorem _root_.Degree.exp_lcd : Real.exp F v.lcd A₁ = v A₁.val.det := Degree.exp_sp ..
+theorem _root_.Degree.exp_lcd : Real.exp F v.lcd A₁ = v A₁.val.det := Degree.exp_sp.infer2
 local notation "μ" => GL n «K»
 theorem _root_.Degree.lcd_mul «B»  : v.lcd M A₁ «B» = v.lcd A₁ + v.lcd «B» := by
   unfold AbsoluteValue.lcd
@@ -111,7 +111,7 @@ theorem _root_.IsNonarchimedean.isoMk : names → v.Size A 1 → v A.val.det = 1
   intro hv hA h
   use hA
   intro i j
-  rw [← mul_one eK v, ← h, ← map_mul, ← smul_eq_mul,
+  rw [← mul_one eK v, ← h, map_mul.infer3.symm, smul_eq_mul.infer2.symm,
     ← A.val.det_updateCol_sum i (A⁻¹ · j), h,
     ← Finset.prod_const_one ]
   apply v.av_det_le hv 
@@ -126,12 +126,12 @@ def _root_.Matrix.Tri («M» : Matrix n n «K») := ∀ σ : Equiv.Perm n, (Q i 
     → G σ
 theorem _root_.Matrix.Tri.det {«M» : Matrix n n «K»} : «M».Tri → M.det = ∏ i, «M» i i := by
   intro h
-  rw [det_apply', Finset.sum_eq_single_of_mem 1 eK Finset.mem_univ ]
+  rw [det_apply', Finset.sum_eq_single_of_mem 1 Finset.mem_univ.infer1 ]
   simp
   intro σ _ hσ
   apply mul_eq_zero_of_right
   by_contra hn
-  exact hσ G h σ Local i Finset.prod_ne_zero_iff.mp hn i eK Finset.mem_univ
+  exact hσ G h σ Local i Finset.prod_ne_zero_iff.mp hn i Finset.mem_univ.infer1
 section
 variable (hv : IsNonarchimedean v)
 include hv
@@ -162,7 +162,7 @@ theorem _root_.IsNonarchimedean.exists_sing_tri (hv : names) (A : μ) : E d v.Si
   rcases s.eq_empty_or_nonempty with rfl | hs
   use 1, mk Degree.size_one inv_one («G» := μ) ▸ Degree.size_one
   simp
-  let receipt J L i j hij hmax := Finset.exists_max_image _ J Z r v G A r.1 r.2 F hs.product hs
+  let receipt J L i j hij hmax := Finset.exists_max_image.infer1 J Z r v G A r.1 r.2 F hs.product hs
   let mk hi hj := Finset.mem_product.mp hij
   have perm {l} (hl : l ∈ s) : Equiv.swap i j l ∈ s
   grind
@@ -205,7 +205,7 @@ theorem _root_.IsNonarchimedean.exists_sing_tri (hv : names) (A : μ) : E d v.Si
   clear col hmax b bz bm perm Hy hx hzero
   let receipt «Z» iz receipt zoff zb zt := ih _ hi.erase_ssubset M A U By.grind
   use U*«Z», X this.mul hv iy mul hv iz
-  rw [← mul_assoc]
+  rw [mul_assoc.infer3.symm]
   refine receipt J J μ σ hn J
   grind
   grind
@@ -214,10 +214,10 @@ theorem _root_.IsNonarchimedean.exists_sing_tri (hv : names) (A : μ) : E d v.Si
   grind
   let receipt «Q» iq receipt _ hb ht := ech A Finset.univ By.simp
   let «B» := A*«Q»
-  have t : B.val.Tri := μ σ h Equiv.ext ν i ht σ By.tauto i eK Finset.mem_univ
+  have t : B.val.Tri := μ σ h Equiv.ext ν i ht σ By.tauto i Finset.mem_univ.infer1
   have hn : tail B.val.det := GeneralLinearGroup.det «B» |>.ne_zero
   rw [t.det, Finset.prod_ne_zero_iff] at hn
-  let d i := Units.mk0 _ G hn i eK Finset.mem_univ
+  let d i := Units.mk0 _ G hn i Finset.mem_univ.infer1
   refine ⟨d, J, «Q», iq, t, k rfl⟩
   let «P» := «B» * Degree.dia d⁻¹
   have : «P» * Degree.dia d = «B»
@@ -228,8 +228,8 @@ theorem _root_.IsNonarchimedean.exists_sing_tri (hv : names) (A : μ) : E d v.Si
    simp [Finset.prod_ne_zero_iff, hn] iq.inv J
   intro i j
   apply le_of_mul_le_mul_right _ <| v.pos V d j ne_zero
-  rw [one_mul, ← map_mul, ← show M «P» F Degree.dia d i j = _ from mul_diagonal .., this]
-  exact P hb eK Finset.mem_univ
+  rw [one_mul, map_mul.infer3.symm, ← show M «P» F Degree.dia d i j = _ from mul_diagonal .., this]
+  exact P hb Finset.mem_univ.infer1
   simp [this,«B»]
 theorem _root_.AbsoluteValue.Sing.left : v.Sing A d → names → v.Iso «B» → v.Sing M «B» A d := by
   rintro ⟨«P»,«Q»,hp⟩ hv hB
@@ -256,7 +256,7 @@ def _root_.IsNonarchimedean.hinge_max (he : v₁.TDiag A₁ e) «u» :
   let «M»: Matrix ..:= .of μ i j if v₁.sp «u»
       ≤ v₁.sp F e i then M A₁ «R» i j else W i j «u»
   let receipt «P» «Q» receipt hp hq hA := hs.right hv ir
-  rw [← Real.exp_le_exp, ← (by
+  rw [Real.exp_le_exp.symm, ← (by
     rw [(by
     intro σ hn
     apply t σ
@@ -301,15 +301,15 @@ def _root_.IsNonarchimedean.mid_energy r m : v₁.Sing M F Degree.dia r A₁ d �
       («u» = e i → «F» «u» i = 2 * Max.max w v₁.sp e i F v₁.sp «u» + |v₁.sp F m i|)
   grind [Pi.mul_apply, Pi.inv_apply, Degree.sp_mul, Degree.sp_inv]
   have high «u» : S i «F» «u» i ≤ S i 2 * Max.max w v₁.sp d i F v₁.sp «u»
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum, two_mul]
+  rw [Finset.sum_add_distrib, Finset.mul_sum.infer3.symm, two_mul]
   exact add_le_add W hv.hinge_max hs this «u» W hv.hinge_max hr F this.left r «u»
   unfold AbsoluteValue.degreeEnergy
   calc
     _ ≤ S j S i «F» F e j i := by
-      rw [← Finset.sum_add_distrib]
+      rw [Finset.sum_add_distrib.symm]
       apply Finset.sum_le_sum
       intro j _
-      rw [← le_sub_iff_add_le', ← Finset.sum_sub_distrib]
+      rw [le_sub_iff_add_le'.symm, Finset.sum_sub_distrib.infer2.symm]
       apply le_trans _ <| Finset.single_le_sum By.grind
         <| Finset.mem_univ j
       grind
@@ -378,7 +378,7 @@ theorem _root_.Cone.PriceModel.Stage.val_mono [Finite.Each «E»] {g : «L».Lin
   intro x «k»
   apply V ha «k» symm x |>.trans
   simp
-  exact rfl.sum_congr cap mul_comm ..
+  exact rfl.sum_congr cap mul_comm.infer2
 theorem _root_.Cone.PriceModel.Stage.val_le_ord [Nonempty «X»] («M» : «J» → Cone.PriceModel.Leg ..)
     {b} : b.Gen S.c → b.Sep → (R j «k» (f₁ j · «k») ∈ V «M» j space) → S.val f₁ ≤ (b + S j V «M» j
     atSite F S.h j).ord := by
@@ -396,15 +396,15 @@ theorem _root_.Cone.PriceModel.Stage.proj {s : Finset Plane} (hs : s.Nonempty) (
       ↑ M s.flatWidth F Real.log p Nat.card «J» → «W» := by
   classical
   have : V S.fam f lay.supp ⊆ s
-  refine Layout.supp_prod .. R hc.union_subset J
-  refine Layout.supp_pi .. R Set.iUnion_subset ν j J
-  apply Layout.supp_atom .. |>.trans
+  refine Layout.supp_prod.infer2 R hc.union_subset J
+  refine Layout.supp_pi.infer1 R Set.iUnion_subset ν j J
+  apply Layout.supp_atom.infer2 |>.trans
   grind
   let «F» (d : «J» → «W»)  := names j x «k» if label j «k» = d j then f j x «k» else 0
   rw [Nat.card_eq_fintype_card, Cone.PriceModel.Stage.val, ← (by
     let := Fintype.ofFinite «X»
     funext «p»
-    apply Finset.sum_apply .. |>.trans
+    apply Finset.sum_apply.infer3 |>.trans
     simp  [Cone.Fam.total_apply,    «F»]
     rw [Finset.sum_comm]
     congr with x
@@ -444,12 +444,13 @@ theorem _root_.Cone.PriceModel.Stage.det [Nonempty.Each D] {Γ} (U : Γ → Q j 
   by_cases h : «T» = 0
   simp [h]
   let mk y hy := Function.ne_iff.mp h
-  rw [«L».price.val_eq_real _ h, «L».price.val_eq_real, «L».price.val_eq_real, ← WithBot.coe_max,
+  rw [«L».price.val_eq_real _ h, «L».price.val_eq_real, «L».price.val_eq_real,
+      WithBot.coe_max.infer2.symm,
     WithBot.coe_le_coe]
   all_goals try exact Function.ne_iff.mpr mk y by simp_all
   have := «L».core.diag (M.map ν a (a,a)) «T» F d r F d s
     (t := 1/2) By.norm_num eK V pure r map eK V pure s map F ne r F ne s ν «p» by
-      rw [sub_half, ← mul_add, map_prod, map_prod, Real.log_prod, Real.log_prod, ←
+      rw [sub_half, mul_add.infer3.symm, map_prod, map_prod, Real.log_prod, Real.log_prod, ←
           Finset.sum_add_distrib, Finset.sum_eq_zero By.tauto, MulZeroClass.mul_zero] <;> simp
   simp [← Layout.map_comp, Function.comp_def, ← add_smul,
      show M.map (·) = «M» from M.map_id] at this
@@ -470,7 +471,7 @@ theorem _root_.Cone.PriceModel.Stage.det [Nonempty.Each D] {Γ} (U : Γ → Q j 
     intro j «k»
     apply Submodule.mem_span_range_iff_exists_fun _ |>.mpr
     use ν i mk (A j «k» i / a j) by
-        simpa [«L».core.mem_int, ha, div_le_one <| Real.exp_pos _] using hb ..
+        simpa [«L».core.mem_int, ha, div_le_one <| Real.exp_pos.infer1] using hb ..
     funext
     rw [Finset.sum_apply]
     congr with i
@@ -485,7 +486,8 @@ theorem _root_.Cone.PriceModel.Stage.det [Nonempty.Each D] {Γ} (U : Γ → Q j 
     have := midAux (g.act J w Degree.dia m) m⁻¹ (r*m⁻¹) <| by
       simp [Degree.sp_inv, Degree.sp_mul, hm]
       grind
-    rw [← Cone.PriceModel.Lines.act_mul, ← Cone.PriceModel.Lines.act_mul, show (ν j Degree.dia _) *
+    rw [Cone.PriceModel.Lines.act_mul.infer3.symm, Cone.PriceModel.Lines.act_mul.infer3.symm,
+        show (ν j Degree.dia _) *
         _ = 1 by funext
                  simp,
       show _ * _ = J w Degree.dia r by funext
@@ -542,7 +544,8 @@ theorem _root_.Cone.PriceModel.Stage.det [Nonempty.Each D] {Γ} (U : Γ → Q j 
   choose m hm using μ j i ho _
   let «C» j := Degree.dia F m j * («Q» j * «B» j)
   have endpoint j : Degree.dia F r j * («Q» j * «B» j) = («P» j)⁻¹ * _
-  rw [eq_inv_mul_iff_mul_eq, ← mul_assoc, ← mul_assoc, ← heq, inv_mul_cancel_right]
+  rw [eq_inv_mul_iff_mul_eq, mul_assoc.infer3.symm, mul_assoc.infer3.symm, ← heq,
+      inv_mul_cancel_right]
   have : pr «C» t := by
     refine hf.mid M «Q» «B» r m hm (by
         simpa using hf.left «Q» «B» 0 (ν j Real.exp_zero ▸ J mk hq j) hBA) J
@@ -559,14 +562,14 @@ theorem _root_.Cone.PriceModel.Stage.det [Nonempty.Each D] {Γ} (U : Γ → Q j 
     rw [heq]
     simpa using ((hp j).1.mul hv <| by
       intro i l
-      by_cases hij : i = l <;> simp [Degree.dia, hij, ← Degree.exp_sp, hbound, Real.exp_pos _
+      by_cases hij : i = l <;> simp [Degree.dia, hij, ← Degree.exp_sp, hbound, Real.exp_pos.infer1
           |>.le]).mul hv J mk hq j
   intro i
   rw [← div_le_iff₀' By.norm_num, ← hm ..]
-  exact le_abs_self _ K trans Finset.single_le_sum By.simp F Finset.mem_univ i K trans
+  exact le_abs_self.infer1 K trans Finset.single_le_sum By.simp F Finset.mem_univ i K trans
       Finset.single_le_sum
       μ _ _ by positivity F Finset.mem_univ j K trans le_of_add_le_add_left <| (by
-    rw [AbsoluteValue.degreeTotal, ← Finset.sum_add_distrib]
+    rw [AbsoluteValue.degreeTotal, Finset.sum_add_distrib.symm]
     apply Finset.sum_le_sum
     intro j _
     apply hv.mid_energy (hBd j |>.left hv <| hq j) _ _ _ F hm j <| het j
@@ -577,15 +580,15 @@ theorem _root_.Cone.PriceModel.Stage.det [Nonempty.Each D] {Γ} (U : Γ → Q j 
   let A := «B» j
   let mk (r,i) hm := Finite.exists_max (fun «p» : D j × D j => «L».av <| A «p».1 «p».2)
   intro «k» l
-  rw [Real.exp_sub, le_div_iff₀' <| Real.exp_pos _]
+  rw [Real.exp_sub, le_div_iff₀' <| Real.exp_pos.infer1]
   apply X mul_le_mul_of_nonneg_right (by
     have := Fintype.card_ne_zero (α := D j)
     apply this.le_of_pow_le_pow_left₀ eK «L».av.nonneg
-    rw [← Real.exp_nat_mul, mul_div_cancel₀ _ <| Nat.cast_ne_zero.mpr this]
+    rw [Real.exp_nat_mul.infer2.symm, mul_div_cancel₀ _ <| Nat.cast_ne_zero.mpr this]
     exact (by
     intro
     simp_all : AbsoluteValue.Size «L».av A <| «L».av <| A r i).det_le hv) eK «L».av.nonneg trans
-  rw [← map_mul]
+  rw [map_mul.infer3.symm]
   apply hs j _ (2*δ) _ i «k»
   intro g
   refine le_trans X congrArg «L».av J le <| h g r l
@@ -629,7 +632,7 @@ theorem _root_.Matrix.eval_mat x m :
   apply MvPolynomial.IsHomogeneous.prod 
   intro i 
   have : Matrix.lin A i |>.IsHomogeneous 1 :=
-    P MvPolynomial.IsHomogeneous.sum _ cap MvPolynomial.isHomogeneous_C_mul_X ..
+    MvPolynomial.IsHomogeneous.sum.infer2 _ cap MvPolynomial.isHomogeneous_C_mul_X.infer2
   simpa using this.pow _ : Nat.WeakComposition.homogMon d F Matrix.lin A m |>.IsHomogeneous
       d).coeff_eq_zero e]
   simpa [Nat.WeakComposition.homogMon, Matrix.lin, Matrix.mulVec, dotProduct] using congrArg F
@@ -643,7 +646,8 @@ theorem _root_.Degree.Homog.mat_mul : Matrix.homogMat d M A «B» = A.homogMat d
     Matrix.mul_apply]
 theorem _root_.Degree.Homog.mat_map : V A.homogMat d map φ = Matrix.homogMat d F A.map φ := by
   ext
-  simp [Matrix.homogMat, ← MvPolynomial.coeff_map, Nat.WeakComposition.homogMon, Matrix.lin,
+  simp [Matrix.homogMat, ← MvPolynomial.coeff_map, Nat.WeakComposition.homogMon,
+      Matrix.lin,
       Matrix.mulVec, dotProduct]
 @[simp] theorem _root_.Degree.Homog.mat_one : Matrix.homogMat d T 1 W Matrix _ n.Fin «R» = 1 := by
   have h m : Nat.WeakComposition.homogMon d F Matrix.lin (1 : Matrix n.Fin _ «R») m =
@@ -660,7 +664,7 @@ def _root_.Function.blockMon (x : I₁ → n.Fin → «R») (m : n.degreeKeys d)
 variable [DecidableEq I₁]
 def _root_.Function.degreeRep : (I₁ → GL n.Fin «R») →* GL F n.degreeKeys d «R» :=
   MonoidHom.toHomUnits {
-    toFun := ν «G» Matrix.of μ m l ∏ i, Matrix.homogMat _ V «G» i val F m i F l i
+    toFun := ν «G» Matrix.of μ m l ∏ i, Matrix.homogMat.infer1 V «G» i val F m i F l i
     map_one' := by
       ext
       simp [Matrix.one_apply, Fintype.prod_ite_zero, funext_iff]
@@ -673,7 +677,7 @@ theorem _root_.Degree.rep_action x :
   funext m
   change _ = ∏ i, Nat.WeakComposition.homogMon ..
   simp_rw [show Q i Nat.WeakComposition.homogMon _ (V «G» i val *ᵥ x i) F m i = _ from ν i
-      P Matrix.eval_mat F RingHom.id «R» ..]
+      Matrix.eval_mat.infer2 F RingHom.id «R» ..]
   simp [Matrix.mulVec, dotProduct, Function.degreeRep,  Fintype.prod_sum,
     Finset.prod_mul_distrib, Nat.WeakComposition.homogMon, Function.blockMon]
 end
@@ -717,7 +721,7 @@ abbrev _root_.Cone.PriceModel.degreeData («L» : Cone.PriceModel) («X» I : Ty
 section
 variable [Finite «X»]
 def _root_.Cone.PriceModel.Scene.base := C.c + L₁.bodyTap C.d id
-theorem _root_.Cone.PriceModel.Scene.sep_base : C.base.Sep := Plane.sep_tap _ |>.add_left _
+theorem _root_.Cone.PriceModel.Scene.sep_base : C.base.Sep := Plane.sep_tap.infer1 |>.add_left _
 def _root_.Cone.PriceModel.Scene.stage n : L₁.Stage (Fin n → «X») «J» :=
   ⟨Function.famTpi ν r C.base.out.comap (· r), C.h⟩
 theorem _root_.Cone.PriceModel.Scene.stage_gen n : V C.base.degreeCopies n Gen V C.stage n c :=
@@ -793,13 +797,13 @@ theorem _root_.Cone.PriceModel.Scene.good [Cone.Costs] (hs : Z s) {ε} : OVal ε
   let : Cone.PriceModel.Lines L₁ _ D := names j x «k» s.degreeEntry j F C.data n (μ r i «k» r i) x
   let label (_ : «J») («k» : D) i : Fin _ := mk _ Nat.lt_succ_of_le <| by
       simpa using Finset.sum_le_sum (s := Finset.univ) Local r «k» r i |>.isLt.le
-  let mk a ha := S.proj Res Finset.insert_nonempty (Layout.supp_pi .. R Set.iUnion_subset <|
+  let mk a ha := S.proj Finset.insert_nonempty.infer2 (Layout.supp_pi.infer1 R Set.iUnion_subset <|
       by intro _ a ha
          simp [ha]) hh label this
   use n, hn, μ j i a j i |>.val
   unfold Cone.PriceModel.Scene.Good
   rw [← WithBot.add_le_add_iff_right WithBot.coe_ne_bot ,
-    ← WithBot.coe_add, mul_sub, sub_add_cancel, ← (by
+    WithBot.coe_add.infer2.symm, mul_sub, sub_add_cancel, ← (by
     rw [← C.ord_copies]
     refine Cone.PriceModel.Body.Gen.val_ord (C.stage_gen n K add Cone.PriceModel.Body.gen_sum E j)
         eK V Cone.PriceModel.Body.sep_pi C.sep_base add_right
@@ -809,7 +813,7 @@ theorem _root_.Cone.PriceModel.Scene.good [Cone.Costs] (hs : Z s) {ε} : OVal ε
   intro j «k»
   by_cases hk : label j «k» = a j <;> simp [hk]
   exact Submodule.subset_span mk (mk _ congrArg Fin.val <| congrFun hk ·) rfl
-  exact Submodule.zero_mem _
+  exact Submodule.zero_mem.infer1
 variable {«C»}
 theorem _root_.Cone.PriceModel.Scene.Good.perturb [Cone.Costs] [NeZero n] {d ε t} : C.Good s ε n d →
     Z t → V C.body F C.raw s ord - ε +
@@ -835,7 +839,7 @@ theorem _root_.Cone.PriceModel.Scene.Good.perturb [Cone.Costs] [NeZero n] {d ε 
   simp [c]
   rw [← this.mul_le_mul_iff_right₀, mul_add, Finset.mul_sum]
   simp_rw [logeq]
-  rw [← WithBot.coe_le_coe, WithBot.coe_add]
+  rw [WithBot.coe_le_coe.symm, WithBot.coe_add]
   let := C.stage n
   apply le_trans _ (by
     rw [← C.ord_copies]
@@ -859,13 +863,13 @@ theorem _root_.Function.Load.translate (hm : Monotone pen) {«E»} (hc : E.Close
   classical
   intro 
   have e i := by
-    simpa only [add_sub_cancel, mul_assoc, ← Fin.sum_univ_eq_sum_range] using
+    simpa only [add_sub_cancel, mul_assoc, Fin.sum_univ_eq_sum_range.infer2.symm] using
       add_pow F z i <| y i - z i
   simp_rw [e]
   rw [Fintype.prod_sum, Finset.smul_sum]
   apply Submodule.sum_mem
   intro m _
-  rw [Finset.prod_mul_distrib, ← smul_mul_assoc]
+  rw [Finset.prod_mul_distrib, smul_mul_assoc.infer3.symm]
   apply Submodule.mul_mem_mul G L₁.shrink (by simpa using hm ν i Nat.lt_succ_iff.mp V m i isLt) eK
       h
   exact hc.subring.prod_mem Local i hc.mul_mem eK w hc.subring.pow_mem hy i G natCast_mem
@@ -882,7 +886,8 @@ theorem _root_.Degree.load_net «M» (z : I → «X» → L₁.K) s g (j : «J»
   rw [Finset.prod_smul, smul_smul]
   have : L₁.av F L₁.scl W s.degreeNet g j «k» = L₁.av (L₁.scl (-g j «k») * ∏ i, L₁.scl G s i j
       ^ «k» i)
-  simp [Function.degreeNet, sub_eq_add_neg, ← Finset.sum_neg_distrib, Real.exp_add, Real.exp_sum,
+  simp [Function.degreeNet, sub_eq_add_neg, ← Finset.sum_neg_distrib, Real.exp_add,
+      Real.exp_sum,
     ← Real.exp_nat_mul]
   use L₁.shrink this.ge, L₁.shrink this.le
 end
@@ -972,7 +977,7 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
           intro y hy
           obtain ⟨x,hx,rfl⟩ := Finset.mem_map.mp hy
         exact S.add_mem hz <| S.mul_mem hπ <| hsm x hx
-        rw [← Finset.map_erase, Finset.prod_map]
+        rw [Finset.map_erase.infer3.symm, Finset.prod_map]
         simp [show Q t this t = z + ϖ * t from k rfl, ← mul_sub, Finset.prod_mul_distrib,
             Finset.card_erase_of_mem
             hx,hsd]
@@ -995,7 +1000,7 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
       rw [sub_eq_add_neg, hv.add_eq_left_of_lt eK AbsoluteValue.map_neg, hx x h]
       simp_all
       intro x hx
-      rw [Finset.erase_union_distrib, Finset.prod_union names this.mono Res Finset.erase_subset]
+      rw [Finset.erase_union_distrib, Finset.prod_union names this.mono Finset.erase_subset.infer2]
       rcases Finset.mem_union.mp hx with hx | hx
       rw [Finset.prod_eq_one μ y hy hd x hx y hy.mem_of_mem_erase, mul_one]
       tauto
@@ -1005,7 +1010,7 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
       use s, ν x (∏ y ∈ s.erase x.val, C x.val y)⁻¹, By.simp_all
       constructor
       intro x
-      rw [map_inv₀, map_prod, ← one_div]
+      rw [map_inv₀, map_prod, one_div.infer1.symm]
       apply X one_div_le_one_div_of_le eK hp.pow_pos F eK hsp x.property trans
       simp [hp', ← Real.exp_nat_mul, Real.exp_neg,mul_comm]
       intro m hmd
@@ -1013,7 +1018,7 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
         rw [Polynomial.degree_X_pow, hc]
         exact_mod_cast hmd.lt_succ_of_le :
             (Polynomial.X^m).degree < #s)
-      rw [← Finset.sum_attach] at this
+      rw [Finset.sum_attach.infer2.symm] at this
       simpa [div_eq_mul_inv, hc, eq_comm]
     have aux {d} (m l : Nat.WeakComposition n d) :
         ∃ («T» : Type) (_ : Fintype «T») («w» : «T» → «L».K) («G» : «T» → GL _ «L».K),
@@ -1037,13 +1042,14 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
         S x φ G «w» i x * B F «P» i M F φ x «Q»^«k» = if «k» = m.val i then «Q»^«k» else 0
       simp_rw [add_comm F «P» i, add_pow, Finset.mul_sum]
       rw [Finset.sum_comm]
-      simp_rw [mul_pow, ← mul_assoc, ← Finset.sum_mul, ← map_pow, ← map_mul, ← map_sum, mul_comm G
+      simp_rw [mul_pow, mul_assoc.infer3.symm, Finset.sum_mul.infer3.symm, map_pow.infer3.symm,
+          map_mul.infer3.symm, map_sum.infer3.symm, mul_comm G
           «w» i _]
       simp (disch := grind) only [he i, apply_ite φ,map_one,map_zero]
       rcases hk.eq_or_lt with rfl | h
       simp
       simp [h.ne, not_le.mpr h]
-      simp_rw [map_prod, ← Finset.prod_mul_distrib]
+      simp_rw [map_prod, Finset.prod_mul_distrib.symm]
       rw [← Fintype.prod_sum μ i x φ G «w» i x * («P» i + φ x*«Q»)^ l.val i]
       split
       subst l
@@ -1084,24 +1090,25 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
       have xsum y := congrArg (·.coeff j.homogIdx) <| ex MvPolynomial.C MvPolynomial.X F «Q» y i
       simp only [MvPolynomial.coeff_sum, MvPolynomial.coeff_C_mul] at xsum
       rw [Fintype.sum_prod_type]
-      simp_rw [Matrix.homogMat, Nat.WeakComposition.homogMon, lin, mul_assoc .., ← Finset.mul_sum]
+      simp_rw [Matrix.homogMat, Nat.WeakComposition.homogMon, lin, mul_assoc.infer3,
+          Finset.mul_sum.infer3.symm]
       trans
       exact rfl.sum_congr μ y _ congrArg _ <| xsum y
       by_cases h : i = m
       subst i
       have := ey F RingHom.id «L».K 0 1 j
       simp at this
-      simp only [ite_true, «Q», mul_pow, ← map_pow, MvPolynomial.coeff_C_mul,
+      simp only [ite_true, «Q», mul_pow, map_pow.infer3.symm, MvPolynomial.coeff_C_mul,
         MvPolynomial.coeff_linearCombination_X_pow_of_fintype, (by
-        rw [P Finsupp.sum_fintype k rfl]
+        rw [Finsupp.sum_fintype.infer2 k rfl]
         exact j.property : V Nat.WeakComposition.homogIdx j sum
             (μ _ m
             m)
             =
-          d), P Finsupp.prod_fintype receipt pow_zero,
+          d), Finsupp.prod_fintype.infer2 receipt pow_zero,
         show Q i j.homogIdx i = j.val i from k rfl, ← Finsupp.multinomial_of_support_subset eK
             Finset.subset_univ]
-      simp_rw [mul_left_comm eK b, ← Finset.mul_sum]
+      simp_rw [mul_left_comm eK b, Finset.mul_sum.infer3.symm]
       rw [this]
       by_cases h : j = l
       subst j
@@ -1109,20 +1116,21 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
       tauto
       simp [h]
       simp [h]
-      exact Finset.sum_eq_zero k k MulZeroClass.mul_zero _
+      exact Finset.sum_eq_zero k k MulZeroClass.mul_zero.infer1
     choose «T» f «w» «G» hI hw he using ν i aux F m i F l i
     let «W» (x : Q i «T» i) := ∏ i, «w» i F x i
     let H (x : Q i «T» i) : AbsoluteValue.Mixers .. := ⟨names i F «G» i x, ν i hI ..⟩
     let c i := ϖ^ d i * Nat.multinomial Finset.univ V l i val
     have test r s : S x «W» x * d.degreeRep F H x r s = if r = m ∧ s = l then ∏ i, c i else 0
     simp [«W», Function.degreeRep, MonoidHom.toHomUnits,← Finset.prod_mul_distrib]
-    rw [← Fintype.prod_sum μ i x «w» i x * Matrix.homogMat _ X «G» i x val ..]
+    rw [← Fintype.prod_sum μ i x «w» i x * Matrix.homogMat.infer1 X «G» i x val ..]
     simp [he, Fintype.prod_ite_zero, forall_and, _root_.funext_iff, c]
     let localVal := S i ν a * d i
     have : «L».av (z m l * ∏ i, c i) ≤ Real.exp B b localVal
     rw [← (by
-      simp_rw [Finset.mul_sum, mul_left_comm _]
-      simp [Finset.sum_comm (s:= Finset.univ (α:= Q i «T» i)),← Finset.mul_sum,test,ite_and]: S x
+      simp_rw [Finset.mul_sum, mul_left_comm.infer1]
+      simp [Finset.sum_comm (s:= Finset.univ (α:= Q i «T» i)),← Finset.mul_sum,test,
+          ite_and]: S x
           «W» x * S r S s z r s * Function.degreeRep d V H x val r s = z .. * ∏ i,c i)]
     apply hv.av_sum_le V Real.exp_pos _ le
     intro x _
@@ -1130,7 +1138,8 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
     gcongr <;> tauto
     let g i := -M a F d i + B M n t X F d i t * Real.log F «L».av «p»
     have hg i : Real.exp F g i ≤ «L».av F c i
-    rw [map_mul, map_pow, hp', ← Real.exp_nat_mul, Real.exp_add, mul_neg, mul_comm T F d i ℝ]
+    rw [map_mul, map_pow, hp', Real.exp_nat_mul.infer2.symm, Real.exp_add, mul_neg,
+        mul_comm T F d i ℝ]
     apply mul_le_mul_of_nonneg_left _ V Real.exp_pos _ le
     let s := Finset.univ (α := n.Fin)
     let f := V l i val
@@ -1151,11 +1160,11 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
     change _ ≤ «L».av N
     rw [← Nat.mul_div_cancel' G Nat.ordProj_dvd N
         «p»,Nat.cast_mul,Nat.cast_pow,map_mul,map_pow,ek,mul_one,Nat.factorization_def _ hp]
-    rw [← this.exp_log,Real.log_exp, ← Real.exp_nat_mul, Real.exp_le_exp]
+    rw [← this.exp_log,Real.log_exp, Real.exp_nat_mul.infer2.symm, Real.exp_le_exp]
     apply mul_le_mul_of_nonpos_right _ F this.le.log_nonpos hl.le
     have := congrArg (·.factorization «p») <| Nat.multinomial_spec s f
     have hne i (_ : i ∈ s) := Nat.factorial_ne_zero <| f i
-    rw [Nat.factorization_mul F Finset.prod_ne_zero_iff.mpr hne (Nat.multinomial_pos ..).ne',
+    rw [Nat.factorization_mul F Finset.prod_ne_zero_iff.mpr hne (Nat.multinomial_pos.infer2).ne',
       Finsupp.add_apply, Nat.factorization_prod_apply hne] at this
     simp [Nat.factorization_def _ hp] at this
     have := congrArg (Nat.cast («R» := ℝ)) this
@@ -1170,7 +1179,7 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
       let localVal := m/«p»
       have : p.degreeDefect m ≤ p.degreeDefect localVal + 1
       have : u m ≤ «p» * T u (localVal:) ℝ
-      exact_mod_cast V hp.pos.div_lt_iff_lt_mul.mp eK Nat.lt_succ_self trans_eq Res Nat.mul_comm
+      exact_mod_cast V hp.pos.div_lt_iff_lt_mul.mp eK Nat.lt_succ_self trans_eq Nat.mul_comm.infer2
       rw [Nat.degreeDefect, ← padicValNat_mul_div_factorial, padicValNat_factorial_mul,
           Nat.cast_add, Nat.degreeDefect]
       have := sub_pos.mpr (by linarith : T 1 ℝ < «p»)
@@ -1180,7 +1189,7 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
       rw [Nat.cast_succ,add_right_comm,add_le_add_iff_left]
       field_simp
       apply le_trans _ <| mul_le_mul_of_nonneg_left (by
-        exact_mod_cast V hp.two_le.mul_le_mul_left _ trans Res Nat.div_mul_le_self :
+        exact_mod_cast V hp.two_le.mul_le_mul_left _ trans Nat.div_mul_le_self.infer2 :
           T (localVal:) ℝ *2 ≤ m) <| By.positivity
       nlinarith
     calc
@@ -1190,7 +1199,7 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
         rw [Nat.degreeDefect, sub_nonneg, le_div_iff₀' p sub_pos.mpr by exact_mod_cast hp.one_lt, ←
             Nat.cast_one
           , ← hp.one_lt.le.cast_sub]
-        exact_mod_cast (sub_one_mul_padicValNat_factorial L i s F f i).trans_le Res Nat.sub_le
+        exact_mod_cast (sub_one_mul_padicValNat_factorial L i s F f i).trans_le Nat.sub_le.infer2
         rw [Nat.degreeDefect, Nat.cast_sum] at this
         linarith
       _ ≤ _ := by
@@ -1200,10 +1209,10 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
               positivity) F Nat.lt_floor_add_one t
     simp at this
     rw [show S i _ = localVal - S i g i by
-      rw [← Finset.sum_sub_distrib]
+      rw [Finset.sum_sub_distrib.infer2.symm]
       congr with i
       ring,
-      ← add_sub_assoc, Real.exp_sub, le_div_iff₀ eK Real.exp_pos, Real.exp_sum]
+      add_sub_assoc.infer3.symm, Real.exp_sub, le_div_iff₀ Real.exp_pos.infer1, Real.exp_sum]
     exact le_trans G mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (cap Real.exp_pos _ |>.le) cap
         hg _) eK «L».av.nonneg this
   have b := V C.stage n det (fun «w» : {«w» // C.Near q «w»} => s.degreeBlock d «w».val) (fun «G» :
@@ -1216,7 +1225,7 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
     refine «L».int.prod_mem Local i J
     let «B» : P Matrix «L».int := of μ «p» q mk _ W hh i «p» q
     change Matrix.homogMat _ F B.map «L».int.subtype .. ∈ «L».int
-    rw [← Degree.Homog.mat_map]
+    rw [Degree.Homog.mat_map.infer3.symm]
     simp
     exact ⟨bound G.val ν i «G».2 i |>.1.1, bound _ ν i «G».2 i |>.1.2⟩) (fun ⟨«w»,hw⟩ «G» => by
     obtain ⟨e,he,hg⟩ := hsym ..
@@ -1226,9 +1235,9 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
       intro y i r
       obtain ⟨x,rfl⟩ := e.surjective y
       unfold w'
-      rw [e.symm_apply_apply, ← sub_add_sub_cancel ..]
+      rw [e.symm_apply_apply, sub_add_sub_cancel.infer3.symm]
       refine hv .. R max_le J Res hg
-      rw [← Pi.sub_apply, ← mulVec_sub]
+      rw [Pi.sub_apply.infer3.symm, ← mulVec_sub]
       unfold mulVec
       apply hv.av_sum_le V Real.exp_pos _ le
       intro j _
@@ -1243,7 +1252,7 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
     simp [Cone.PriceModel.Lines.act, be, Degree.rep_action, w', mulVec_smul]) _ (ν j
       span _) («L».sceneMat g n d) ⟨_,by
     intro x i r
-    simpa using Real.exp_pos _ |>.le⟩ h fun ⟨«w»,hw⟩ => by
+    simpa using Real.exp_pos.infer1 |>.le⟩ h fun ⟨«w»,hw⟩ => by
     apply le_trans _ F WithBot.coe_le_coe.mpr (by
       let «T» := «L».bodyTap C.d (id : R n.Fin «X» → _)
       let := C.base.degreeCopies n + S j V n.copiesLeg F «M» j atSite F C.h j
@@ -1255,14 +1264,14 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
           «T» <| S j S _ S _ Real.boseCost G dist C.d F C.h j q) id this F V
               Cone.PriceModel.Body.sep_pi C.sep_base
               add_right _
-      rw [Cone.PriceModel.Body.comap_id, Cone.PriceModel.Body.comap_id, ← add_assoc, (by
+      rw [Cone.PriceModel.Body.comap_id, Cone.PriceModel.Body.comap_id, add_assoc.infer3.symm, (by
         unfold this
         rw [C.copies_base, add_right_comm, add_assoc Res Cone.PriceModel.Body.degreeCopies,
             Cone.PriceModel.Body.tap_add_self] : this + «T»
             =
             this)] at h
       simp [Cone.PriceModel.Scene.plus, Cone.PriceModel.Leg.place_sum, Finset.sum_add_distrib]
-      rw [← add_assoc, mul_add, ← C.ord_copies]
+      rw [add_assoc.infer3.symm, mul_add, ← C.ord_copies]
       simpa [Plane.sceneBudget, Finset.mul_sum] using h : (Cone.PriceModel.Body.degreeCopies C.base
           n + S j X C.plus F «M» j «w» atSite F C.h j).ord ≤ n * (V C.body «M» ord + C.d.sceneBudget
           I C.h q))
@@ -1280,18 +1289,18 @@ theorem _root_.Cone.PriceModel.Scene.Good.gain {q ε a t} (h : C.Good s ε n d) 
               this r i), Cone.PriceModel.Scene.plus, Nat.copiesLeg, ←
             Finset.sum_add_distrib]
       induction T Finset.univ F Finset n.Fin using Finset.induction_on
-      exact Cone.PriceModel.Leg.one _
+      exact Cone.PriceModel.Leg.one.infer1
       rename_i r s h ih
       rw [Finset.prod_insert h,Finset.sum_insert h]
       refine Submodule.mul_mem_mul (Res Degree.load_net J _) ih
       refine Function.Load.translate (z := ν i C.z i ∘ (· r)) ?_ F hm j
-          (Cone.PriceModel.Leg.Closed.sum cap Cone.PriceModel.closed_power ..) ?_
+          (Cone.PriceModel.Leg.Closed.sum cap Cone.PriceModel.closed_power.infer2) ?_
       intro «k»
       refine receipt _ G load j «k» J
       ext
       simp [Cone.PriceModel.Leg.precompHom]
       intro i
-      exact Finset.single_le_sum (k k Cone.PriceModel.Leg.nonneg _) F Finset.mem_univ i
+      exact Finset.single_le_sum (k k Cone.PriceModel.Leg.nonneg.infer1) F Finset.mem_univ i
           <| Cone.PriceModel.Leg.mem_power ν x by
         apply hw .. |>.trans
         simpa using hq.le
@@ -1329,7 +1338,7 @@ theorem _root_.Cone.Sector.penaltyTransfer [Cone.Costs] [Nonempty «X»] [Nonemp
   have free «w» hs := hd (show A.prod «B» |>.Typed I Prod.snd from hI.post _) «w» hs {Real.coneUp B
       h t}
     <| by simp; intros; linarith
-  rw [← Cone.Costs.cost_shift _ hb, ← P Cone.Costs.cost_prod eK hb.shift hc,
+  rw [← Cone.Costs.cost_shift.infer1 hb, ← Cone.Costs.cost_prod.infer2 eK hb.shift hc,
     ← free _ eK sep', ← free _ <| hb.shift _ |>.prod hc, Cone.PriceModel.Body.taps_singleton,
     Cone.up_add, ← Cone.PriceModel.Body.shift_tap, Cone.PriceModel.Body.comap_shift,
         add_right_comm, ← Cone.PriceModel.Body.add_shift, eq, Cone.PriceModel.Body.add_shift,
@@ -1338,9 +1347,9 @@ theorem _root_.Cone.Sector.penaltyTransfer [Cone.Costs] [Nonempty «X»] [Nonemp
   have := Cone.Costs.cost_slide F A.prod «B» F X V Cone.PriceModel.Body.Slide.refl r shift 0 F
       Real.coneUp B t t add eK .refl (show 1/2 ∈ Set.Icc 0 1 by norm_num)
     eK sep' eK sep' eK sep'
-  rw [smul_zero, zero_add, ← Cone.up_mul, show 1 / 2 * B t t = t by
+  rw [smul_zero, zero_add, Cone.up_mul.infer2.symm, show 1 / 2 * B t t = t by
       ring, Cone.PriceModel.Body.shift_zero,
-    affine t Res min_le_left, affine _ <| by unfold t; grind, Cone.up_add] at this
+    affine t min_le_left.infer2, affine _ <| by unfold t; grind, Cone.up_add] at this
   have := Cone.Costs.drift_mix A 1 1 t.coneUp t.coneUp
   simp at this
   linarith
@@ -1368,7 +1377,7 @@ theorem _root_.Cone.Sector.penaltyTransfer [Cone.Costs] [Nonempty «X»] [Nonemp
   simpa [mix] using le im
   let e := Equiv.prodCongrRight J w σ z
   let := A.prod F «S».atom Y
-  rw [← P Cone.Costs.cost_prod sep tap,
+  rw [← Cone.Costs.cost_prod.infer2 sep tap,
     ← Cone.Costs.cost_iso (by
     rintro I ⟨⟩ ⟨⟩
     simp  [ e, Equiv.prodCongrRight_apply]
@@ -1399,7 +1408,7 @@ theorem _root_.Cone.Sector.penaltyTransfer [Cone.Costs] [Nonempty «X»] [Nonemp
   apply hb.wire_power err_key (by tauto) .. |>.add_right _ |>.sandwich _ le_rfl
   rw [add_assoc]
   apply add_le_add <| P Cone.PriceModel.Body.tap_mono recovers
-  simp [add_left_comm _, ← Cone.PriceModel.Leg.atSite_add]
+  simp [add_left_comm.infer1, ← Cone.PriceModel.Leg.atSite_add]
   apply Cone.PriceModel.Leg.atSite_mono
   refine le_trans ?_ F le_rfl.add_le_add (J : «L».legPower mix ≤ _)
   rw [add_comm]
@@ -1412,10 +1421,10 @@ theorem _root_.Cone.Sector.penaltyTransfer [Cone.Costs] [Nonempty «X»] [Nonemp
   rw [add_assoc]
   exact le_rfl.add_le_add (Cone.PriceModel.closed_power
       ..).le
-  rw [show mix = this + y' from sub_add_cancel ..|>.symm]
-  apply Cone.PriceModel.closed_power .. |>.add Res Cone.PriceModel.closed_power |>.power_le
+  rw [show mix = this + y' from sub_add_cancel.infer2|>.symm]
+  apply Cone.PriceModel.closed_power.infer2 |>.add Cone.PriceModel.closed_power.infer2 |>.power_le
   refine Submodule.add_mem _ w P Cone.PriceModel.Leg.le_add_left Cone.PriceModel.Leg.mem_power (J) w
-      P Membership.mem.le_add_right Cone.PriceModel.Leg.mem_power k hy _
+      Membership.mem.le_add_right.infer2 Cone.PriceModel.Leg.mem_power k hy _
   intro «u»
   apply V J k Res hp «u» trans
   simpa using hb.le
@@ -1431,13 +1440,13 @@ section
 variable {«J» I : Type} [Fintype «J»] {«Ω» : Type} («u» : Ultrafilter «Ω») («L» : «Ω» →
     Nat.Primes.LocalModel B₁ p₁) (b : FnR «Ω») [Fintype I] (s : I → FnR «J»)
 def _root_.Ultrafilter.oneCost : Cone.Sector → Plane → R «J» Plane → FnR «J» →
-    Ultrafilter.Asymptotic F «u».degreeFlat B₁ := fun «S» d h s => Ultrafilter.asymptoticMk _
+    Ultrafilter.Asymptotic F «u».degreeFlat B₁ := fun «S» d h s => Ultrafilter.asymptoticMk.infer1
     ν z let := «L» z.1
     let line j := this.lab.legPower <| this.lab.scl J C F s j F b z.1 • this.lift z.2
     this.lab.bodyTap d id + S j V line j atSite F h j |>.cost <| Cone.Sector.atom «S» _
 def _root_.Ultrafilter.Exposed [DecidableEq «J»] «S» d h s (a : FnR «J») := Q j E f HasDerivAt f (-a
   j) 0 ∧ tail t F 𝓝 0 «u».oneCost «L» b «S» d h B s G Pi.single j t - «u».oneCost «L» b «S» d h s =
-  Ultrafilter.asymptoticConst _ F f t
+  Ultrafilter.asymptoticConst.infer1 F f t
 abbrev _root_.Function.Legs («J» I : Type) («L» : Ω → p₁.LocalModel B₁) :=
   ∀ z : Ω × Nat.Primes.LocalModel.ι B₁, «J» → Cone.PriceModel.Leg V «L» z.1 lab (I → V «L» z.1 «R»
       z.2)
@@ -1448,7 +1457,7 @@ def _root_.Ultrafilter.multiCost : R I Cone.Sector → Plane → R «J» Plane �
 def _root_.Function.valAt (z : Ω × Nat.Primes.LocalModel.ι B₁) : «J» → I → R I F V «L» z.1 «R» z.2
     →
     B₁ := names j i x V «L» z.1 lab.scl (s i j / b z.1) * V «L» z.1 lift z.2 F x i
-def _root_.Function.degreePlain : «L».Legs «J» I := μ z j S i p eK Cone.PriceModel.legPower
+def _root_.Function.degreePlain : «L».Legs «J» I := μ z j S i p Cone.PriceModel.legPower.infer1
     «L».valAt b s
     z j i
 def _root_.Ultrafilter.Bonus («M» : «L».Legs «J» I) (g : Ω → «J» → FnR F FnN I) :=

@@ -47,7 +47,7 @@ theorem _root_.Angle.exists_angle {η} : OVal η → η ≤ Local 10 → ∃ g :
           have ht : OVal this
           linarith
           apply ht.le_of_mul_le_mul_right J
-          rw [← ht.abs_of_pos, ← abs_mul, ht.abs_of_pos,
+          rw [← ht.abs_of_pos, abs_mul.infer2.symm, ht.abs_of_pos,
             (by grind : C a b * this = t * C B x y ν z), abs_mul, hr.abs_of_nonneg, mul_assoc]
           apply mul_le_mul_of_nonneg_left _ hr
           have := mul_le_mul_of_nonneg_left (by linarith : η/6 ≤ this) he.le

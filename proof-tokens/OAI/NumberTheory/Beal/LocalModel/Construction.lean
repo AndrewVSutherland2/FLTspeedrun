@@ -24,7 +24,7 @@ theorem _root_.Ultrafilter.not_countableInterFilter_iff_exists_tendsto_atTop {ι
     grind
   · rintro ⟨f, hf⟩ h
     let mk x hx := w eventually_countable_forall.mpr Filter.tendsto_atTop.mp hf|>.exists
-    exact Nat.not_succ_le_self _ By.tauto
+    exact Nat.not_succ_le_self.infer1 By.tauto
 variable {«K» : Type}
 section
 open NumberField Topology
@@ -95,7 +95,7 @@ def _root_.Nat.Primes.constructionBall : Ideal «S» where
   carrier := {x | P.av x ≤ P.av p.val ^ n}
   add_mem' hx hy := P.ultra .. |>.trans F hx.max_le hy
   zero_mem' := map_zero P.av K le.trans by simp
-  smul_mem' r x hx := map_mul .. K le.trans mul_le_of_le_one_left eK P.av.nonneg F hS
+  smul_mem' r x hx := map_mul.infer3 K le.trans mul_le_of_le_one_left eK P.av.nonneg F hS
       r.property R hx
 abbrev _root_.Nat.Primes.RingAt := «S» ⧸ p.constructionBall «P» hS n
 abbrev _root_.Nat.Primes.construction_π : «S» →+* p.RingAt «P» hS n := Ideal.Quotient.mk _
@@ -128,9 +128,9 @@ theorem _root_.Nat.Primes.exists_of_price «P» (hp : P.av p.val < 1) (halg : No
   have hs i : s i |>.Finite := V base.finite_toSet.union eK i.2.finite_toSet.image inter_of_left _
   let «S» i := Subring.closure <| s i
   have hO i : «S» i ≤ this := Subring.closure_le.mpr W h h.2
-  have hS i := hO i R Nat.Primes.LocalModel.Construction.scalars_le_int ..
-  have hft i : Algebra.FiniteType ℤ <| «S» i := Subalgebra.fg_iff_finiteType _ F
-      Subalgebra.fg_def.mpr G F hs i eK Algebra.adjoin_int
+  have hS i := hO i R Nat.Primes.LocalModel.Construction.scalars_le_int.infer2
+  have hft i : Algebra.FiniteType ℤ <| «S» i := Subalgebra.fg_iff_finiteType.infer1 F
+      Subalgebra.fg_def.mpr G F hs i Algebra.adjoin_int.infer1
   have fin i : Finite W p.RingAt «P» F hS i i.prec := by
     let n := i.prec
     have auxLemma x : IsIntegral ℤ <| p.construction_π «P» F hS i n x
@@ -161,7 +161,7 @@ theorem _root_.Nat.Primes.exists_of_price «P» (hp : P.av p.val < 1) (halg : No
   have hr  := by simpa using p.cast_pow «P» le_rfl 1
   let := Fact.mk p.property
   let := X ZMod.castHom F ringChar.dvd hr W p.RingAt «P» le_rfl 1 toAlgebra
-  exact isIntegral_trans _ (by
+  exact isIntegral_trans.infer1 (by
     refine receipt eK f.primPart.map J by
       rw [aeval_map_algebraMap]
       apply az .. |>.mpr
@@ -169,7 +169,7 @@ theorem _root_.Nat.Primes.exists_of_price «P» (hp : P.av p.val < 1) (halg : No
     intro h
     refine Nat.prime_iff_prime_int.mp p.property K not_isUnit f.isPrimitive_primPart _ <|
         C_dvd_iff_dvd_coeff .. |>.mpr ν i J
-    apply ZMod.intCast_zmod_eq_zero_iff_dvd .. |>.mp
+    apply ZMod.intCast_zmod_eq_zero_iff_dvd.infer2 |>.mp
     simpa using congrArg (·.coeff i) h : IsAlgebraic F ZMod p.val _).isIntegral
 def _root_.Nat.Primes.LocalModel.withPrice {«p»} («L» : Nat.Primes.LocalModel «B» «p») «P» (h :
     «L».toPriceAt = «P») :=
@@ -268,7 +268,7 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
   have : IsUltrametricDist <| UniformSpace.Completion A := IsUltrametricDist.of_normedAlgebra A
   have dense : DenseRange g' := UniformSpace.Completion.denseRange_coe
   have := IsAlgClosed.of_denseRange dense
-  have norm x : ‖g' x‖ = S x := UniformSpace.Completion.norm_coe _
+  have norm x : ‖g' x‖ = S x := UniformSpace.Completion.norm_coe.infer1
   let «S» := w.embedding.fieldRange
   have mem x : Algebra.algebraMap ℚ_[v.resPrime] _ x ∈ S.topologicalClosure
   refine Padic.denseRange_ratCast v.resPrime |>.induction_on x
@@ -285,7 +285,7 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
   rw [Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image]
   apply closure_mono _ x.prop
   rintro _ ⟨a, rfl⟩
-  use ii <| WithAbs.toAbs _ a
+  use ii <| WithAbs.toAbs.infer1 a
   tauto
   let := IsDenseInducing.extendRingHom hi.isUniformInducing hd hj.uniformContinuous
   have hgi x : this _ = j x := hi.isUniformInducing.isDenseInducing hd |>.extend_eq hj.continuous x
@@ -325,24 +325,24 @@ lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
   refine ⟨g ∘ f, ν x V Algebra.IsAlgebraic.isAlgebraic _ algHom g.toRatAlgHom, E x, E x, ν x E y,
       fun {x y} hx hy => J⟩
   exact Trans.trans (congrArg g p P exact_ UniformSpace.Completion.extensionHom_coe .. R
-      this.commutes w ii eK WithAbs.toAbs x R hgi _) eK he
+      this.commutes w ii WithAbs.toAbs.infer1 x R hgi _) eK he
   rw [← hf, gn, Real.rpow_inv_rpow By.simp V «L».t_pos i ne']
   rfl
   all_goals
     apply Real.rpow_le_rpow_iff By.simp hpos.le ht |>.mp
-    simp only [Function.comp_apply, ← map_add, ← map_sub, ← map_mul]
-    erw [← gn, ← norm, map_sub, ← dist_eq_norm]
-    refine IsUltrametricDist.dist_triangle_max _ eK ι _ R max_le (by
+    simp only [Function.comp_apply, map_add.infer3.symm, map_sub.infer3.symm, map_mul.infer3.symm]
+    erw [← gn, ← norm, map_sub, dist_eq_norm.infer2.symm]
+    refine IsUltrametricDist.dist_triangle_max.infer1 eK ι _ R max_le (by
         rw [dist_comm, dist_eq_norm]
         apply err) J
   rw [map_add,map_add,dist_eq_norm,add_sub_add_comm]
-  exact IsUltrametricDist.norm_add_le_max .. R max_le F err x <| err y
+  exact IsUltrametricDist.norm_add_le_max.infer2 R max_le F err x <| err y
   rw [map_mul,map_mul]
-  refine IsUltrametricDist.dist_triangle_max _ M F g' F f x F ι y _ R max_le J J
-  rw [dist_eq_norm, ← sub_mul, norm_mul]
-  exact mul_le_of_le_one_right eK norm_nonneg (hi y R hy) R err x
-  rw [dist_eq_norm, ← mul_sub, norm_mul]
-  exact mul_le_of_le_one_left eK norm_nonneg (val x R hi x R hx) R err y
+  refine IsUltrametricDist.dist_triangle_max.infer1 M F g' F f x F ι y _ R max_le J J
+  rw [dist_eq_norm, sub_mul.infer3.symm, norm_mul]
+  exact mul_le_of_le_one_right norm_nonneg.infer1 (hi y R hy) R err x
+  rw [dist_eq_norm, mul_sub.infer3.symm, norm_mul]
+  exact mul_le_of_le_one_left norm_nonneg.infer1 (val x R hi x R hx) R err y
 def _root_.FinPlace.ScaledModel.cp := X «L».exists_spec i₁ n₁ choose
 @[simp] theorem _root_.FinPlace.ScaledModel.cp_embedding x :
     «L».cp i₁ n₁ F v.embedding x = «L».emb x := «L».exists_spec .. |>.choose_spec.emb x
@@ -378,7 +378,8 @@ theorem _root_.FinPlace.ScaledModel.dvd_error i {b} : IsAlgebraic ℚ b → V «
       exact hb.mul (isAlgebraic_natCast ..
           |>.pow n₁).inv : IsAlgebraic ℚ <| b / v.resPrime.val^n₁)] with j hj
   exact mk _ by
-      rw [← Nat.Primes.LocalModel.red_natCast, ← Nat.Primes.LocalModel.red_pow _ Res natCast_mem, ←
+      rw [Nat.Primes.LocalModel.red_natCast.infer3.symm,
+          ← Nat.Primes.LocalModel.red_pow _ Res natCast_mem, ←
       Nat.Primes.LocalModel.red_mul _ G pow_mem Res natCast_mem _ hj, this.mul_div_cancel₀ ]
 -- Revised for ShortFLT9, adapted from OpenAI.
 open Topology

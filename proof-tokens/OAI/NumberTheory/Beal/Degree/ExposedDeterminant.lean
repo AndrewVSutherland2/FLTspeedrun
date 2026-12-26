@@ -46,8 +46,8 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
   have o «M» : Ultrafilter.asymptoticOuter _ Nat.Primes.Trial.rear (T.cost «M» - T.cost T.raw) =
     T.full.asymptoticMk F T.diff «M»
   unfold Nat.Primes.Trial.cost Ultrafilter.multiCost
-  rw [← Ultrafilter.Asymptotic.mk_sub, ← Ultrafilter.Asymptotic.pack_const]
-  apply Eq.trans _ F P Ultrafilter.pack_mk μ i r T.diff «M» fee i r
+  rw [Ultrafilter.Asymptotic.mk_sub.infer2.symm, Ultrafilter.Asymptotic.pack_const.infer3.symm]
+  apply Eq.trans _ F Ultrafilter.pack_mk.infer2 μ i r T.diff «M» fee i r
   congr
   funext i
   symm
@@ -68,10 +68,10 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
   filter_upwards [T.pos, V V Filter.tendsto_fst.mono_left Filter.curry_le_prod comp F
       Filter.tendsto_fst.mono_left Filter.curry_le_prod eventually hC] with z hz h
   rw [Function.comp_apply, div_le_iff₀' <| Real.sqrt_pos.mpr hz,
-    ← mul_assoc, Real.mul_self_sqrt hz.le, neg_le]
+    mul_assoc.infer3.symm, Real.mul_self_sqrt hz.le, neg_le]
   simpa using h
   exact Filter.Eventually.of_forall ν z mul_nonpos_of_nonneg_of_nonpos
-    eK Real.sqrt_nonneg <| Real.log_nonpos By.simp V T.L _ av_p_lt.le
+    Real.sqrt_nonneg.infer1 <| Real.log_nonpos By.simp V T.L _ av_p_lt.le
   let good z (r : PNat × («J» → FnN I)) :=
     V T.scene z Good F T.scores z.1.1 J C 1 F T.zoom z r.1.val r.2
   let r z := Classical.epsilon F good z
@@ -86,7 +86,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
   have auxLemma s (hs : Z s) :
     T.cost G T.L.degreePlain T.b s = S i T.u.oneCost T.L T.b F T.S i T.d T.h F s i
   unfold Ultrafilter.oneCost
-  rw [← Ultrafilter.Asymptotic.mk_sum]
+  rw [Ultrafilter.Asymptotic.mk_sum.infer2.symm]
   apply Ultrafilter.Asymptotic.mk_congr
   apply Beal.eventually_tensor .. |>.mpr
   filter_upwards [T.rate.1.eventually <| Filter.eventually_ge_atTop 0] with ω hb
@@ -94,7 +94,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
   let «L» := T.L ω
   exact by
     have hb1 i : («L».oneBody «k» T.d T.h ν j s i j / T.b ω).Sep := Plane.sep_tap _ |>.add_right _
-    erw [← Cone.Costs.cost_pi _ hb1]
+    erw [← Cone.Costs.cost_pi.infer1 hb1]
     congr
     simp only [Function.degreePlain, Cone.PriceModel.Leg.place_sum, Nat.Primes.LocalModel.oneBody,
         Cone.PriceModel.Body.comap_add,
@@ -120,8 +120,8 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
   simp [s, Pi.single_apply, ite_apply]
   grind
   refine receipt _ (add_zero F f t ▸ (by
-    rw [← Ultrafilter.Asymptotic.mk_eq_const, ← o, (by
-    rw [auxLemma _ this, auxLemma _ μ «u» v T.hs .. |>.le, ← Finset.sum_sub_distrib,
+    rw [Ultrafilter.Asymptotic.mk_eq_const.symm, ← o, (by
+    rw [auxLemma _ this, auxLemma _ μ «u» v T.hs .. |>.le, Finset.sum_sub_distrib.infer2.symm,
       Finset.sum_eq_single_of_mem i <| Finset.mem_univ i]
     simpa [s]
     intro «u» _ hu
@@ -173,7 +173,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
           Finset.univ.tendsto_finsetSum cap V Real.boseCost_tendsto_atTop G Dist.dist T.d F T.h j
           comp T.large: Filter.Tendsto (ν z Plane.sceneBudget I T.d T.h <| T.zoom z) T.full <| 𝓝 0)
   simp only [sub_zero] at t
-  rw [← Ultrafilter.Asymptotic.outer_le , Ultrafilter.Asymptotic.outer_const, o,
+  rw [Ultrafilter.Asymptotic.outer_le.symm , Ultrafilter.Asymptotic.outer_const, o,
     ← Ultrafilter.Asymptotic.mk_eq_const.mpr t]
   apply Ultrafilter.Asymptotic.mk_mono
   refine Res Beal.eventually_tensor <| Beal.eventually_tensor .. |>.mpr J
@@ -190,7 +190,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
   filter_upwards [hr] with y hz
   simp only [Set.mem_preimage, Set.mem_setOf_eq]
   rw [Nat.Primes.Trial.diff, sub_le_iff_le_add, sub_add_eq_add_sub, le_sub_iff_add_le,
-    sub_add_eq_add_sub, add_comm _, ← sub_add_eq_add_sub]
+    sub_add_eq_add_sub, add_comm.infer1, sub_add_eq_add_sub.infer3.symm]
   refine le_trans F le_rfl.add_le_add (Finset.sum_le_sum Local j sub_le_sub Res (ok j).2
     le_rfl) <| hz.gain hp F V «L».S_le_O «k» trans «L».O_le_int J (by
         positivity) By.tauto p.property «L».av_p_lt F Real.sqrt_pos.mpr hp _ _ (ν j
@@ -243,7 +243,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
           apply Ultrafilter.Asymptotic.pack_congr
           filter_upwards [rate.1.eventually <| Filter.eventually_ge_atTop 0] with ω hω
           rw [Nat.Primes.LocalModel.ask, Nat.Primes.LocalModel.query_def,
-            Ultrafilter.Series.probeCalculusValid.len_ofBody _ p LE.le.valid_query by
+            Ultrafilter.Series.probeCalculusValid.len_ofBody.infer1 p LE.le.valid_query by
                 positivity]
           rintro ⟨⟩
           let s : FnR Unit := s
@@ -251,13 +251,13 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
           let H : FnR Unit := k h-d
           have := (Function.segreExposure H s By.tauto () hh hs).2.const_mul S.mass
           rw [(by
-            rw [← inv_div, ← LT.lt.logHaar_integral_Ioi_inv <| by
+            rw [inv_div.infer2.symm, ← LT.lt.logHaar_integral_Ioi_inv <| by
                   positivity, ← MeasureTheory.Measure.restrict_congr_set
                       MeasureTheory.Ioi_ae_eq_Ici.symm,
               ← measurableSet_Ici.integral_indicator]
             apply MeasureTheory.integral_congr_ae
             filter_upwards [Profile.logHaar_ae_pos] with r hr
-            simp [Function.segreLoad, Function.roof, max_comm _, hr.div_le_iff₀,
+            simp [Function.segreLoad, Function.roof, max_comm.infer1, hr.div_le_iff₀,
                hh.div_le_iff₀', Set.indicator] : ∫ r, Function.segreLoad J k C h d s
          .. ∂Profile.logHaar = C h d / s ()), mul_neg, ← mul_div_assoc, mul_comm S.mass] at this
           refine receipt _ this J
@@ -271,7 +271,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
           rw [← Ultrafilter.Asymptotic.mk_eq_const.mpr <| Bose.tends_μ «L» «S» rate.1 W X
               H.radial_roof t' (by
             grind) logIntegrable_sub G H.radial_roof s By.grind _ μ _ hr by
-              simpa using H.roof_lip s _ t 0 hr, ← Ultrafilter.Asymptotic.pack_const]
+              simpa using H.roof_lip s _ t 0 hr, Ultrafilter.Asymptotic.pack_const.infer3.symm]
           apply Ultrafilter.Asymptotic.pack_congr
           filter_upwards [rate.1.eventually <| Filter.eventually_gt_atTop 0] with ω hω
           have «cap» := «L» ω |>.bose
@@ -302,14 +302,14 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
           neg_le_neg w hw.2.2.2.2.1 h _
       intro d n _
       apply w le_trans neg_le_neg Res hw.2.2.2.2.2
-      rw [← Finset.expect_neg_distrib]
-      exact (Fintype.expect_equiv eK Equiv.piUnique
+      rw [Finset.expect_neg_distrib.infer2.symm]
+      exact (Fintype.expect_equiv Equiv.piUnique.infer1
         (g ω j <| Nat.degreeKeys.degreeParts · 0) _ k rfl).ge)
     rw [Fintype.sum_unique, map_neg, neg_le, neg_sub] at model
-    rw [← Ultrafilter.Asymptotic.outer_le , map_add, Ultrafilter.Asymptotic.outer_const]
+    rw [Ultrafilter.Asymptotic.outer_le.symm , map_add, Ultrafilter.Asymptotic.outer_const]
     apply le_trans _ F le_rfl.add_le_add model
-    erw [← add_sub_assoc, le_sub_iff_add_le]
-    apply le_of_le_of_eq _ (add_zero _)
+    erw [add_sub_assoc.infer3.symm, le_sub_iff_add_le]
+    apply le_of_le_of_eq _ (add_zero.infer1)
     rw [← Ultrafilter.Asymptotic.mk_eq_zero.mpr <| (V Real.boseCost_tendsto_atTop G
             Dist.dist d.coneUp h.coneUp comp rate.1).comp F Filter.tendsto_fst.mono_left
                 Filter.curry_le_prod]
@@ -321,7 +321,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
     let «u» := M'.lab.scl <| s / b ω
     have hzO x : «Z» ω x / «u» ∈ M'.O
     apply M'.mem_O_of_lt
-    rw [map_div₀, M'.lab.av_scl _, div_lt_one <| Real.exp_pos _]
+    rw [map_div₀, M'.lab.av_scl _, div_lt_one <| Real.exp_pos.infer1]
     grind
     filter_upwards [Filter.eventually_all.mpr J w M'.eventually_mem_S hzO,
       M'.tendsto_threshold.eventually w ge_mem_nhds Real.exp_pos (-b ω)] with i hi hb'
@@ -338,7 +338,7 @@ theorem _root_.Degree.penaltyTheory [Bose] : Degree.PenaltyTheory where
     simpa
     intro x v
     nth_rw 1 [← mul_div_cancel₀ G «Z» ω x eK M'.lab.scl_ne_zero]
-    rw [← mul_sub, ← mul_sub, map_mul]
+    rw [mul_sub.infer3.symm, mul_sub.infer3.symm, map_mul]
     refine mul_le_of_le_one_left eK M'.av.nonneg F M'.lab.scl_mem_int.mpr this R le_trans J hb'
     rw [← M'.red_eq_iff G V M'.S i sub_mem eK M'.lift_mem F hi x eK M'.lift_mem,
       M'.red_sub eK M'.lift_mem <| hi x, M'.red_lift, M'.red_lift]

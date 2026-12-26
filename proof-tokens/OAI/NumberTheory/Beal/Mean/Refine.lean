@@ -48,14 +48,14 @@ def _root_.Mean.const_le {f c} (hf : Function.Bdd f) h :=
   m₁.const c |>.ge.trans W m₁.mono c.bddConst hf h
 def _root_.Mean.nonempty : Nonempty «X» := by
   by_contra
-  exact zero_lt_one.not_ge <| m₁.const_le eK Real.bddConst By.simp_all R m₁.const 0
+  exact zero_lt_one.not_ge <| m₁.const_le Real.bddConst.infer1 By.simp_all R m₁.const 0
 def _root_.Mean.map (g : «X» → Y₁) : Mean Y₁ := receipt {
     toFun := (m₁ <| · ∘ g)
     map_add' := μ f h map_add ..
     map_smul' := μ c f map_smul m₁ ..
   } m₁.const' names h _ hc m₁.nonneg' By.grind ν x hc _
-lemma _root_.Mean.add f g : m₁ (ν x f x + g x) = m₁ f + m₁ g := map_add ..
-lemma _root_.Mean.sub f g : m₁ (ν x f x - g x) = m₁ f - m₁ g := map_sub ..
+lemma _root_.Mean.add f g : m₁ (ν x f x + g x) = m₁ f + m₁ g := map_add.infer3
+lemma _root_.Mean.sub f g : m₁ (ν x f x - g x) = m₁ f - m₁ g := map_sub.infer3
 lemma _root_.Mean.mul a f : m₁ (a * f ·) = a * m₁ f := map_smul m₁ ..
 variable {I₁} (s) (f₁ : I₁ → FnR «X»)
 lemma _root_.Mean.sum :
@@ -74,7 +74,7 @@ theorem _root_.Set.meanSolve («S» : Set _) :
   by
   intro hz ha hw hb
   let mk x _ := hw _ hz _ one_pos
-  let : Submodule ℝ μ := mk ⟨mk {f | f.Bdd} Function.Bdd.add, Real.bddConst _⟩ names c _ h
+  let : Submodule ℝ μ := mk ⟨mk {f | f.Bdd} Function.Bdd.add, Real.bddConst.infer1⟩ names c _ h
       h.smul c
   let «C» : PointedCone ℝ this := {
     carrier := {g | ∃ d : ℝ, ∀ t : ℝ, Z t → ∃ f ∈ «S», Q y f y ≤ t * g.val y + d}
@@ -183,7 +183,7 @@ theorem _root_.Mean.exists_regular :
   let mk t ht : E t n F g t < r := by
     by_contra! h
     apply hr.not_ge
-    simpa  using hn _ ⟨b.sub <| Real.bddConst _, μ t x g t x - r, by fun_prop,
+    simpa  using hn _ ⟨b.sub <| Real.bddConst.infer1, μ t x g t x - r, by fun_prop,
         k k μ le x sub_le_sub_right G a le x _, ν x l x |>.sub_const r,
         by
           simp [m₁.sub]
@@ -228,7 +228,7 @@ theorem _root_.Filter.exists_refinement (m : R «p» j Mean <| Y «p» j) [F₁.
   have : IsDirectedOrder Q «p» «Q» «p»
   constructor
   intro x y
-  choose z hx hy using (exists_ge_ge _ <| y ·)
+  choose z hx hy using (exists_ge_ge.infer1 <| y ·)
   use z, hx, hy
   let I := (Q «p» «Q» «p») × «J»
   let «G» : Filter I := Filter.atTop.curry F₁
@@ -245,7 +245,7 @@ theorem _root_.Filter.exists_refinement (m : R «p» j Mean <| Y «p» j) [F₁.
           U m «p» i.2 F f i ≤ c) ∧ Q z tail i U c ≤ h z + f i F z.val i}
   have aux «p»  := by
     apply V R₀ «p» meanSolve
-    refine ⟨Real.bddConst _, ν i 0, 0, receipt i Real.bddConst, J, J⟩
+    refine ⟨Real.bddConst.infer1, ν i 0, 0, receipt i Real.bddConst, J, J⟩
     simp
     simp
     intro h ⟨bh, f, c, b, n, l, r⟩ h' receipt bh' f' receipt c' b' receipt n' l' r'
@@ -286,7 +286,7 @@ theorem _root_.Filter.exists_refinement (m : R «p» j Mean <| Y «p» j) [F₁.
   filter_upwards [Filter.tendsto_fst.mono_left F this.trans Filter.curry_le_prod K eventually
     Filter.eventually_ge_atTop q, hc] with i hi he
   have := hi «p»
-  rw [show q «p» = g from Function.update_self ..] at this
+  rw [show q «p» = g from Function.update_self.infer3] at this
   exact ha.le.lt_of_mul_lt_mul_left <| (this ..).trans he R hε.div_lt_iff₀.mp hac
   intro «p» f b n g bg r ε hε
   by_contra h

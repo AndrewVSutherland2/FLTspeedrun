@@ -1006,7 +1006,8 @@ structure Places where
 
 /-- All pairs of a head and a head in one of its arguments with at least `least` places, and the
 other patterns of a `Link`. If the keys are known, only those. With `fixed`, look for
-partial applications that can free their immediate prefix, outside statements and definitions. -/
+partial applications that can free their immediate prefix or last argument. Keep the terms
+of statements and definitions fixed during this search. -/
 def pairs (g : Graph) (roots : Array Nat) (least : Nat) (fixed : Option (Array Bool)) :
     Array (Nat × Array Nat) := Id.run do
   let size := g.key.size
@@ -1014,8 +1015,10 @@ def pairs (g : Graph) (roots : Array Nat) (least : Nat) (fixed : Option (Array B
   if let some keep := fixed then
     for e in [1:size] do
       let k := g.key[e]!
-      if kind k == 3 && g.rc[fst k]! == 1 && !keep[e]! && !g.delicate[e]! then
-        inArg := inArg.set! e true
+      if kind k == 3 && !keep[e]! && !g.delicate[e]! then
+        let a := snd k
+        if g.rc[fst k]! == 1 || (g.rc[a]! == 1 && kind g.key[a]! == 3 && g.range[a]! != 0) then
+          inArg := inArg.set! e true
   else
     for e in roots do inArg := inArg.set! e true
     for e in [1:size] do
@@ -1035,7 +1038,7 @@ def pairs (g : Graph) (roots : Array Nat) (least : Nat) (fixed : Option (Array B
     let { head, form, args } := g.spine e
     let n := args.length
     unless g.isHead head && n < 60 do continue
-    if fixed.isSome && (n < 2 || n > 8) then continue
+    if fixed.isSome && (n < 1 || n > 8) then continue
     let h := mixHash (mixHash form (g.codeOf head)) (hash n)
     if form != 0 || fixed.isSome then p := p.add (mixHash h 5) e 0 61
     let mut i := 0
@@ -3687,33 +3690,6 @@ def skipDelicate (g : Graph) (roots : Array Nat) (skip : Std.HashSet Nat) : Std.
       todo := Graph.pushKids todo g.key[e]!
   return skip
 
-/-- Contract individual applications, including partial calls of a frequently used
-abbreviation. Look only at small open bodies and keep a change only when it lowers
-the cost of the whole graph. Discard the nodes of unsuccessful substitutions. -/
-def trimCalls (g : Graph) (skip : Std.HashSet Nat) (limit : Nat) : IO Graph := do
-  let mut g := g
-  let mark ← IO.mkRef 0
-  for e in [1:g.key.size] do
-    let k := g.key[e]!
-    let t := kind k
-    if t != 6 && (t != 3 || kind g.key[fst k]! != 4) then continue
-    if g.rc[e]! == 0 || g.rep[e]! != 0 || g.delicate[e]! || skip.contains e then continue
-    let p := g.key[if t == 6 then snd k else fst k]!
-    let v := if t == 6 then fst p else snd k
-    let b := snd p
-    if g.size[b]! > limit && isLarge g b limit then continue
-    mark.set g.key.size
-    let (ids, g1) := g.load #[g.expr[b]!.instantiate1 g.expr[v]!]
-    g := g1
-    let s := ids[0]!
-    if s != e then
-      let before := g.cost
-      g := g.replace e s
-      if g.cost < before then continue
-      g := g.replace e 0
-    g := g.rewind (← mark.get)
-  return g
-
 /-- State the finished proof `src` again under the name `dest`, with the names in front of terms
 that `names` has. Some functions have fewer calls after that. Those in `calls` give way to their
 values. -/
@@ -3726,8 +3702,15 @@ def nameTerms (src dest : Name) (names calls : String) : MetaM Unit := do
   let skip := skipDelicate g roots (outlines p g roots)
   let (g, _, _) := contract g roots skip 4 true {} (some (readKeys calls))
   let (roots, g) := g.rebuild roots
-  let skip := skipDelicate g roots (outlines p g roots)
-  let g ← trimCalls g skip 60
+  let sizes := sizes.push (g.cost + p.base)
+  -- Naming and contracting calls can leave a partial application with just one use.
+  -- Look for pairs of such calls after replaying the recorded choices.
+  let keep := nodesOf g (fixedRoots p roots)
+  let frozen := skipDelicate g roots (fixedNodes p g roots)
+  let (s, _) ← round (← IO.mkRef {}) roots 2 9 none { g, frozen } (some keep)
+  let (roots, g) := s.g.rebuild roots
+  let g := finishBinders g (skipDelicate g roots (fixedNodes p g roots))
+  let (roots, g) := g.rebuild roots
   writeProgram { p with roots } g src dest
   logInfo m!"{p.names.size} declarations, bytes {sizes.push (g.cost + p.base)}"
 

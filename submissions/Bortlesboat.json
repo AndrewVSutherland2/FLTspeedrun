@@ -1,0 +1,5 @@
+{
+  "submitter": "Bortlesboat",
+  "models": ["Claude Opus 5.6"],
+  "summary": "Building on Deicyde's #74, neighbouring declarations now share more of their headers: a search picks the variable names, the argument orders and where sections begin and end."
+}

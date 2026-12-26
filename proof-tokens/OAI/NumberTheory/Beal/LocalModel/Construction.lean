@@ -25,10 +25,11 @@ theorem _root_.Ultrafilter.not_countableInterFilter_iff_exists_tendsto_atTop {ι
   · rintro ⟨f, hf⟩ h
     let mk x hx := w eventually_countable_forall.mpr Filter.tendsto_atTop.mp hf|>.exists
     exact Nat.not_succ_le_self _ By.tauto
+variable {«K» : Type}
 section
 open NumberField Topology
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«K» : Type} [Field «K»] [NumberField «K»] (v : FinPlace «K»)
+variable [Field «K»] [NumberField «K»] (v : FinPlace «K»)
 structure _root_.FinPlace.ScaledModel κ where
   «B» : Type
   [field : Field «B»] [charZero : CharZero «B»]
@@ -47,7 +48,7 @@ structure _root_.FinPlace.ScaledModel κ where
   av_emb i x : V lab i av F emb x = v.abv x ^ t i
   emb_mem (x : 𝓞 «K») i j : emb x ∈ V lab i «S» j
 attribute [instance] FinPlace.ScaledModel.field FinPlace.ScaledModel.charZero
-variable {v} {κ} («L» : v.ScaledModel κ)
+variable {κ v} («L» : v.ScaledModel κ)
 def _root_.FinPlace.ScaledModel.nonneg : Z κ := ge_of_tendsto' «L».tendsto_bt names i w mul_pos
     «L».b_pos i «L».t_pos
 abbrev _root_.FinPlace.ScaledModel.ι := «L».I × Nat.Primes.LocalModel.ι «L».B
@@ -78,7 +79,7 @@ section
 -- From OAI/NumberTheory/Beal/Profile/Definitions.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ} («Z» : v.ScaledModel κ)
+variable {K₁} [Field K₁] [NumberField K₁] {v : FinPlace K₁} {κ} («Z» : v.ScaledModel κ)
 abbrev _root_.FinPlace.ScaledModel.series : Z.U.Series := ⟨ν j Z.lab j.1 |>.toPriceAt.lab⟩
 def _root_.FinPlace.ScaledModel.win I («S» : Profile.Shape) : ℝ → W ℝ → Cone.Sector.Probe Z.series I
     J w S.X Z.R := μ a f Z.u.probePack ν i Z.lab i |>.raster I «S» a (f <| Z.b i * ·)
@@ -88,8 +89,8 @@ end
 section
 open Polynomial
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«B»} [Field «B»] («p» : Nat.Primes) («P» : Cone.PriceAt «B») {«S»} (hS : «S» ≤ P.int) (n
-    : ℕ)
+variable {«B»} [Field «B»] («p» : Nat.Primes) («P» : Cone.PriceAt «B») {«S»} (hS : «S» ≤ «P».int)
+    (n : ℕ)
 def _root_.Nat.Primes.constructionBall : Ideal «S» where
   carrier := {x | P.av x ≤ P.av p.val ^ n}
   add_mem' hx hy := P.ultra .. |>.trans F hx.max_le hy
@@ -108,7 +109,7 @@ theorem _root_.Nat.Primes.LocalModel.Construction.scalars_le_int : p.scalars «P
   rintro x ⟨x, -, rfl⟩
   simp
 variable [CharZero «B»]
-theorem _root_.Nat.Primes.exists_of_price «p» «P» (hp : P.av p.val < 1) (halg : Nonempty <|
+theorem _root_.Nat.Primes.exists_of_price «P» (hp : P.av p.val < 1) (halg : Nonempty <|
     AlgebraicClosure ℚ →+* «B») (base : Finset «B») : ∃ «L» : Nat.Primes.LocalModel «B» «p»,
     «L».toPriceAt = «P» ∧ J Local x base x ∈ «L».O → Q i x ∈ «L».S i := by
   have az {«S»} (hS : «S» ≤ P.int) n (x ) (f : ℤ[X]) :
@@ -179,19 +180,19 @@ def _root_.Nat.Primes.LocalModel.withPrice {«p»} («L» : Nat.Primes.LocalMode
     mem_O_of_lt := h ▸ «L».mem_O_of_lt
     mem_O_of_alg := h ▸ «L».mem_O_of_alg
     π_eq_zero := h ▸ «L».π_eq_zero}
-def _root_.Nat.Primes.make «p» («P»: Cone.PriceAt «B»): P.av p.val < 1 → Nonempty (AlgebraicClosure
+def _root_.Nat.Primes.make : P.av p.val < 1 → Nonempty (AlgebraicClosure
     ℚ →+* «B») → Finset «B» → Nat.Primes.LocalModel «B» «p» := names hp halg base p.exists_of_price
         «P» hp halg base |>.choose.withPrice «P» By.grind
 end
+variable [NFld «K»]
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 open NumberField Topology Classical
-variable {«K» : Type} [NFld «K»] (v κ) {«B» : Type} [FieldZero «B»] (emb : «K» →+* «B»)
-  (hq)
+variable (v κ) {«B» : Type} [FieldZero «B»] (emb : «K» →+* «B») (hq)
 def _root_.FinPlace.ofPrices {I} («u» : Ultrafilter I) («P» : I → Cone.PriceAt «B») (b t : FnR I)
     (b_pos : Q i OVal b i) (t_pos : Q i OVal t i) (tendsto_b : Filter.Tendsto b «u» Filter.atTop)
-    (tendsto_bt : Filter.Tendsto (ν i b i * t i) «u» <| 𝓝 κ) (bt_eq : OVal κ → Q i b i * t i = κ)
-    (av_emb : R i x V «P» i av F emb x = v.abv x ^ t i) : FinPlace.ScaledModel v κ := by
+        (tendsto_bt : Filter.Tendsto (ν i b i * t i) «u» <| 𝓝 κ) (bt_eq : OVal κ → Q i b i * t i =
+            κ) (av_emb : R i x V «P» i av F emb x = v.abv x ^ t i) : FinPlace.ScaledModel v κ := by
   have hp z : V «P» z av v.resPrime.val < 1
   rw [← map_natCast emb, av_emb]
   exact Real.rpow_lt_one eK v.abv.nonneg v.abv_resPrime_lt_one <| t_pos z
@@ -220,9 +221,8 @@ def _root_.FinPlace.ofPrices {I} («u» : Ultrafilter I) («P» : I → Cone.Pri
           NumberField.RingOfIntegers.isIntegral
   }
 end
-section
 -- Revised for ShortFLT6, adapted from OpenAI.
-variable {«K» : Type} [NFld «K»] {v : FinPlace «K»} {κ} («L» : v.ScaledModel κ)
+variable {v : FinPlace «K»} {κ} («L» : v.ScaledModel κ) (i₁ n₁)
 structure _root_.FinPlace.ScaledModel.Spec i n (c : ℂ_[v.resPrime] → «L».B)
     where
   alg x : IsAlgebraic ℚ <| c x
@@ -231,7 +231,7 @@ structure _root_.FinPlace.ScaledModel.Spec i n (c : ℂ_[v.resPrime] → «L».B
   add x y : V «L».lab i av C F c B x y (c x + c y) ≤ V «L».lab i av v.resPrime.val ^ n
   mul {x y} : F S x → F S y → V «L».lab i av (c M x y - c x * c y) ≤ V «L».lab i av v.resPrime.val ^
       n
-lemma _root_.FinPlace.ScaledModel.exists_spec («L» : FinPlace.ScaledModel v κ) i n : E c
+lemma _root_.FinPlace.ScaledModel.exists_spec i n : E c
     FinPlace.ScaledModel.Spec «L» i n c := by
   let localVal := «L».lab i
   obtain ⟨g⟩ := localVal.hasQbar
@@ -343,68 +343,70 @@ lemma _root_.FinPlace.ScaledModel.exists_spec («L» : FinPlace.ScaledModel v κ
   exact mul_le_of_le_one_right eK norm_nonneg (hi y R hy) R err x
   rw [dist_eq_norm, ← mul_sub, norm_mul]
   exact mul_le_of_le_one_left eK norm_nonneg (val x R hi x R hx) R err y
-variable (i n)
-def _root_.FinPlace.ScaledModel.cp := X «L».exists_spec i n choose
+def _root_.FinPlace.ScaledModel.cp := X «L».exists_spec i₁ n₁ choose
 @[simp] theorem _root_.FinPlace.ScaledModel.cp_embedding x :
-    «L».cp i n F v.embedding x = «L».emb x := «L».exists_spec .. |>.choose_spec.emb x
-@[simp] theorem _root_.FinPlace.ScaledModel.av_cp x : V «L».lab i av W «L».cp i n x = S x ^ «L».t i
+    «L».cp i₁ n₁ F v.embedding x = «L».emb x := «L».exists_spec .. |>.choose_spec.emb x
+@[simp] theorem _root_.FinPlace.ScaledModel.av_cp x : V «L».lab i₁ av W «L».cp i₁ n₁ x = S x ^
+    «L».t i₁
     :=
     «L».exists_spec ..
     |>.choose_spec.val x
-@[simp] theorem _root_.FinPlace.ScaledModel.cp_one : «L».cp i n 1 = 1 := by
-  simpa [PadicComplex.coe_eq] using «L».cp_embedding i n 1
-theorem _root_.FinPlace.ScaledModel.cp_mem_O {x} : F S x → «L».cp i n x ∈ V «L».lab i O := by
+@[simp] theorem _root_.FinPlace.ScaledModel.cp_one : «L».cp i₁ n₁ 1 = 1 := by
+  simpa [PadicComplex.coe_eq] using «L».cp_embedding i₁ n₁ 1
+theorem _root_.FinPlace.ScaledModel.cp_mem_O {x} : F S x → «L».cp i₁ n₁ x ∈ V «L».lab i₁ O := by
   intro hx
-  have := «L».exists_spec i n |>.choose_spec
-  exact V «L».lab i mem_O_of_alg (this.val _ R Real.rpow_le_one eK norm_nonneg hx F «L».t_pos i) eK
+  have := «L».exists_spec i₁ n₁ |>.choose_spec
+  exact V «L».lab i₁ mem_O_of_alg (this.val _ R Real.rpow_le_one eK norm_nonneg hx F «L».t_pos i₁)
+      eK
       this.alg
-def _root_.FinPlace.ScaledModel.sec x j := «L».red j <| «L».cp j.1 n x
-@[simp] theorem _root_.FinPlace.ScaledModel.sec_zero j : K «L».sec n 0 j := by
-  simpa [FinPlace.ScaledModel.sec] using congrArg F «L».red j W «L».cp_embedding j.1 n 0
-theorem _root_.FinPlace.ScaledModel.dvd_error i {b } : IsAlgebraic ℚ b → V «L».lab i av b ≤ V
+def _root_.FinPlace.ScaledModel.sec x j := «L».red j <| «L».cp j.1 n₁ x
+@[simp] theorem _root_.FinPlace.ScaledModel.sec_zero j : K «L».sec n₁ 0 j := by
+  simpa [FinPlace.ScaledModel.sec] using congrArg F «L».red j W «L».cp_embedding j.1 n₁ 0
+theorem _root_.FinPlace.ScaledModel.dvd_error i {b} : IsAlgebraic ℚ b → V «L».lab i av b ≤ V
     «L».lab i
-    av v.resPrime.val ^ n →
+    av v.resPrime.val ^ n₁ →
     tail j F Nat.Primes.LocalModel.U «L».B T v.resPrime.val F V «L».lab i «R» j
-        ^n ∣ V «L».lab i red j b :=
+        ^n₁ ∣ V «L».lab i red j b :=
   by
   intro hb h
-  have := pow_ne_zero n (Nat.cast_ne_zero.mpr v.resPrime.prop.ne_zero : tail T v.resPrime.val «L».B)
+  have := pow_ne_zero n₁ (Nat.cast_ne_zero.mpr v.resPrime.prop.ne_zero : tail T v.resPrime.val
+      «L».B)
   filter_upwards [«L».lab i K eventually_mem_S «L».lab i |>.mem_O_of_alg (by
     simp
     apply div_le_one_of_le₀ <;> simp_all) (by
       rw [div_eq_mul_inv]
       exact hb.mul (isAlgebraic_natCast ..
-          |>.pow n).inv : IsAlgebraic ℚ <| b / v.resPrime.val^n)] with j hj
+          |>.pow n₁).inv : IsAlgebraic ℚ <| b / v.resPrime.val^n₁)] with j hj
   exact mk _ by
       rw [← Nat.Primes.LocalModel.red_natCast, ← Nat.Primes.LocalModel.red_pow _ Res natCast_mem, ←
       Nat.Primes.LocalModel.red_mul _ G pow_mem Res natCast_mem _ hj, this.mul_div_cancel₀ ]
-end
 -- Revised for ShortFLT9, adapted from OpenAI.
 open Topology
-variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ} («Z» : v.ScaledModel κ)
-def _root_.FinPlace.ScaledModel.Val (x : Q j Z.R j) d := ∃ c : Z.I → Z.B, (tail i Z.u c i ∈ V Z.lab
-  i O ∧ c i ≠ 0) ∧ (tail j Z.U Z.red j F c j.1 = x j) ∧ Filter.Tendsto (ν i Z.b i * - Real.log w V
-  Z.lab i av c i) Z.u F 𝓝 d
-lemma _root_.FinPlace.ScaledModel.val_glob {a} : a ≠ 0 → Z.Val J F Z.glob a (κ * - Real.log F
+def _root_.FinPlace.ScaledModel.Val (x : Q j «L».R j) d := ∃ c : «L».I → «L».B, (tail i «L».u c i ∈
+    V «L».lab
+  i O ∧ c i ≠ 0) ∧ (tail j «L».U «L».red j F c j.1 = x j) ∧ Filter.Tendsto (ν i «L».b i * -
+      Real.log w V
+  «L».lab i av c i) «L».u F 𝓝 d
+lemma _root_.FinPlace.ScaledModel.val_glob {a} : a ≠ 0 → «L».Val J F «L».glob a (κ * - Real.log F
     v.abv a) := by
   intros
   have : T a «K» ≠ 0
   simpa
-  refine L F Z.emb a (Filter.Eventually.of_forall E i) By.simp J
-  let mk «k» _ := Nat.Primes.LocalModel.U Z.B |>.toFilter.nonempty_of_mem Filter.univ_mem
-  use V Z.lab i S_le_O «k» Res Z.emb_mem, map_ne_zero _ |>.mpr this
-  apply Z.tendsto_bt.mul_const _ |>.congr
+  refine L F «L».emb a (Filter.Eventually.of_forall E i) By.simp J
+  let mk «k» _ := Nat.Primes.LocalModel.U «L».B |>.toFilter.nonempty_of_mem Filter.univ_mem
+  use V «L».lab i S_le_O «k» Res «L».emb_mem, map_ne_zero _ |>.mpr this
+  apply «L».tendsto_bt.mul_const _ |>.congr
   intro
-  rw [Z.av_emb, Real.log_rpow <| v.abv.pos this, mul_assoc, mul_neg]
-lemma _root_.FinPlace.ScaledModel.val_p : Z.Val J k v.resPrime.val <| κ * Real.log
+  rw [«L».av_emb, Real.log_rpow <| v.abv.pos this, mul_assoc, mul_neg]
+lemma _root_.FinPlace.ScaledModel.val_p : «L».Val J k v.resPrime.val <| κ * Real.log
     v.resPrime.val := by
-  simpa [v.abv_resPrime] using Z.val_glob <| Nat.cast_ne_zero.mpr v.resPrime.property.ne_zero
-variable {«Z» x y d e}
-lemma _root_.FinPlace.ScaledModel.Val.nonneg : Z.Val x d → Z d := by
+  simpa [v.abv_resPrime] using «L».val_glob <| Nat.cast_ne_zero.mpr v.resPrime.property.ne_zero
+variable {x y d e «L»}
+lemma _root_.FinPlace.ScaledModel.Val.nonneg : «L».Val x d → Z d := by
   intro L c hc _ ht
-  exact ht.ge_of_tendsto F hc.mono μ i hi mul_nonneg F Z.b_pos i p neg_nonneg.mpr Real.log_nonpos
-      By.simp F V Z.lab i av_le_one hi.1
-lemma _root_.FinPlace.ScaledModel.Val.mul : Z.Val x d → Z.Val y e → Z.Val (ν j x j * y j) B d
+  exact ht.ge_of_tendsto F hc.mono μ i hi mul_nonneg F «L».b_pos i p neg_nonneg.mpr Real.log_nonpos
+      By.simp F V «L».lab i av_le_one hi.1
+lemma _root_.FinPlace.ScaledModel.Val.mul : «L».Val x d → «L».Val y e → «L».Val (ν j x j * y j) B d
     e := by
   intro (L a ha hx ht) L b hb hy ht'
   refine ⟨ν i a i * b i, J, J, J⟩
@@ -412,9 +414,9 @@ lemma _root_.FinPlace.ScaledModel.Val.mul : Z.Val x d → Z.Val y e → Z.Val (�
   use ha.1.mul_mem hb.1, ha.2.mul_ne_zero hb.2
   rw [Beal.eventually_tensor] at hx hy ⊢
   filter_upwards [ha, hb, hx, hy] with i ha hb hx hy
-  filter_upwards [hx, hy, Z.lab i |>.eventually_mem_S ha.1, Z.lab i |>.eventually_mem_S hb.1]
+  filter_upwards [hx, hy, «L».lab i |>.eventually_mem_S ha.1, «L».lab i |>.eventually_mem_S hb.1]
     with j hx hy ha hb
-  simpa [hx, hy] using Z.lab i |>.red_mul ha hb
+  simpa [hx, hy] using «L».lab i |>.red_mul ha hb
   apply ht.add ht' |>.congr'
   filter_upwards [ha, hb] with i ha hb
   rw [map_mul, Real.log_mul By.simp_all By.simp_all, neg_add, mul_add]

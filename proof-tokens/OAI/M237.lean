@@ -10,8 +10,8 @@ open Classical
 variable {«K» «S» : Type}
 def _root_.TensorPrice.Price.AtMost [Field «K»] («p» : TensorPrice.Price «K» «S») x b :=
     tail x → «p» x ≤ b
-def _root_.TensorPrice.Price.AtMost.mono [Field «K»] {«p» : TensorPrice.Price «K» «S»} {x b b'} (h :
-    p.AtMost x b) (le : b ≤ b') := ν hx h hx R le
+def _root_.TensorPrice.Price.AtMost.mono [Field «K»] {«p» : TensorPrice.Price «K» «S»} {x b b'} (h
+    : p.AtMost x b) (le : b ≤ b') := ν hx h hx R le
 variable {«X»} [NFld «K»] [TensorHeight.Places «K»] [Fintype «X»]
 structure _root_.TensorPrice.Price.PriceDefect («p» : TensorPrice.Price «K» «S») where
   tile : TensorPrice.Obj «K» «S»
@@ -40,13 +40,12 @@ def _root_.TensorHeight.cost_other {«L» : Layout «S» «X»} {v} e : p.AtMost
       rw [n, p.zero]
       exact p.nonneg _
       tauto
-section
 variable («K» «S» «p»)
 def _root_.TensorPrice.Price.FiniteObstruction := ∀ {«X»} [Fintype «X»] «L» (v : «X» → «K»), v ≠ 0 →
   v.IntegralEntries → Q a Function.tensorHeightTax a < 0 → J OVal δ ¬ ∃ᶠ n : ℕ in Filter.atTop, Q t
   E e TensorHeight.LocalIndex.LocalBound t e M n F a t ∧ p.AtMost X Layout.rawOf F «L».pow n C F
   n.tpow v e obj M n C F «p» X Layout.rawOf «L» v obj δ
-end
+variable {«K» «S» «p»}
 theorem _root_.TensorHeight.fence_of_no_discount (ng : TensorPrice.Price.PriceDefect «p» → False) :
     p.FiniteObstruction «K» «S» := by
   intro «X» tX «L» v hn hv a ha δ hd fail
@@ -182,16 +181,16 @@ open Classical Pointwise
 -- From OAI/NumberTheory/Transcendence/Schanuel/TensorHeight/Existence.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«M» : Type*} [CommMonoid «M»] («w» : «M» →* Multiplicative ℤ) («P» : Submonoid «M»)
+variable {«M» : Type*} [CommMonoid «M»] («w» : «M» →* Multiplicative ℤ) (P₁ : Submonoid «M»)
 def _root_.MonoidHom.tensorHeightCut : Submonoid «M» where
-  carrier := {x ∈ «P» | Z Multiplicative.toAdd F «w» x}
+  carrier := {x ∈ P₁ | Z Multiplicative.toAdd F «w» x}
   one_mem' := By.simp
   mul_mem' := by
     intro x y ⟨hx, h⟩ mk hy «k»
-    use P.mul_mem hx hy
+    use P₁.mul_mem hx hy
     simpa using h.add_nonneg «k»
-variable {«P»}
-theorem _root_.MonoidHom.fg_cut : P.FG → X MonoidHom.tensorHeightCut «w» «P» FG := by
+variable {a₁ «K» «S» P₁} [Field «K»] {I}
+theorem _root_.MonoidHom.fg_cut : P₁.FG → X MonoidHom.tensorHeightCut «w» P₁ FG := by
   rintro ⟨s, rfl⟩
   let «G» := Multiplicative <| Option s → ℕ
   have : WellQuasiOrderedLE «G» := inferInstanceAs p WellQuasiOrderedLE Option s → ℕ
@@ -222,18 +221,16 @@ theorem _root_.MonoidHom.fg_cut : P.FG → X MonoidHom.tensorHeightCut «w» «P
   rintro ⟨v, hv, rfl⟩
   use Submonoid.prod_mem _ Local a a.property.subset_closure.pow_mem _
   exact hv ▸ Int.natCast_nonneg _
-variable {A}
-structure _root_.Function.Batch («P» : «M» → Set A → ℝ → Prop) where
+structure _root_.Function.Batch («P» : «M» → Set a₁ → ℝ → Prop) where
   mono {x s t b c} : «P» x s b → s ⊆ t → b ≤ c → «P» x t c
   one : «P» 1 ∅ 0
   mul {s x y b c} : «P» x s b → «P» y s c → «P» M x y s B b c
 abbrev _root_.TensorHeight.GradedTensor «K» «S» [Field «K»] := (Multiplicative ℕ × TensorPrice.Obj
     «K» «S») × Multiplicative ℤ
-variable {«K» «S»} [Field «K»]
 abbrev _root_.Nat.issue : ℕ → TensorPrice.Obj «K» «S» → ℤ → TensorHeight.GradedTensor «K» «S» :=
     names n x j fee fee F Multiplicative.ofAdd n x F Multiplicative.ofAdd j
 section
-variable {I} («P» : TensorHeight.WeightedPrices «K» «S» I) (b : I → ℝ)
+variable («P» : TensorHeight.WeightedPrices «K» «S» I) (b : I → ℝ)
 local notation "μ" => TensorHeight.GradedTensor «K» «S»
 def _root_.TensorHeight.WeightedPrices.bank : Submonoid μ where
   carrier := {t | P.within (Multiplicative.toAdd t.1.1 * b ·) t.1.2 F Multiplicative.toAdd t.2 ∧ R
@@ -248,17 +245,17 @@ def _root_.TensorHeight.WeightedPrices.bank : Submonoid μ where
     simp
     linarith [h i, g i, P.price i |>.mul_le x y]
     simp_all
-def _root_.Nat.issues: Submonoid μ → ℕ → TensorHeight.WeightTest «K» «S»:= fun «M» n x j =>
+def _root_.Nat.issues : Submonoid μ → ℕ → TensorHeight.WeightTest «K» «S»:= fun «M» n x j =>
     n.issue x j ∈
   «M»
 def _root_.TensorHeight.WeightedPrices.tensorHeightReserve (s : Set μ) := Submonoid.closure <| s
     ∩ P.bank b
-variable [NumberField «K»] [TensorHeight.Places «K»] («P» : TensorHeight.WeightedPrices «K» «S» I)
-def _root_.TensorHeight.WeightedPrices.Cashable b a δ
-    (t : Multiplicative ℕ × TensorPrice.Obj «K» «S») s c :=
+variable [NumberField «K»] [TensorHeight.Places «K»]
+def _root_.TensorHeight.WeightedPrices.Cashable a δ (t : Multiplicative ℕ × TensorPrice.Obj «K»
+    «S») s c :=
   let := Multiplicative.toAdd t.1
   t.2.HasSpanBound B M this a B M this δ c B M this δ c p this.issues «P».tensorHeightReserve b s
-lemma _root_.TensorHeight.WeightedPrices.tensorHeightBatch b a δ : Function.Batch W «P».Cashable b a
+lemma _root_.TensorHeight.WeightedPrices.tensorHeightBatch a δ : Function.Batch W «P».Cashable b a
     δ where
   mono h hs le := by
     apply P h.mono J P hx hx.closure_mono eK hs.inter_subset_inter_left
@@ -296,16 +293,17 @@ lemma _root_.TensorHeight.WeightedPrices.tensorHeightBatch b a δ : Function.Bat
     simpa [Tensor.bits_prod, add_add_add_comm] using g _ |>.prod eK g' cap cap μ hr hs k
         Submonoid.mul_mem _ hr hs
 variable {«P»}
-theorem _root_.Set.Finite.tensorHeightStock {b : FnR I} {a δ} [Finite «S»] {A : TensorPrice.Alpha
-    ..} (hf : A.Finite) (hb : R n x fee n x ∈ A → «P».PowerBound x M n a ν i n * b i) : OVal δ → E
-    «M» M.FG ∧ «M» ≤ P.bank b ∧ E c Q n J Local x F A.Words n x.HasSpanBound B M n a B M n δ c B M n
+theorem _root_.Set.Finite.tensorHeightStock {b : FnR I} {δ} [Finite «S»] {A : TensorPrice.Alpha
+    ..} (hf : A.Finite) (hb : R n x fee n x ∈ A → «P».PowerBound x M n a₁ ν i n * b i) : OVal δ → E
+    «M» M.FG ∧ «M» ≤ P.bank b ∧ E c Q n J Local x F A.Words n x.HasSpanBound B M n a₁ B M n δ c B M
+        n
     δ c F n.issues «M» := by
   intros
-  have cash {n : ℕ} {x e c} : OVal n → x.HasSpanBound B M n a e e F P.within (n * b ·) → e ≤ n*δ +
-      c → E s s.Finite ∧ «P».Cashable b a δ fee F Multiplicative.ofAdd n x s c
+  have cash {n : ℕ} {x e c} : OVal n → x.HasSpanBound B M n a₁ e e F P.within (n * b ·) → e ≤ n*δ +
+      c → E s s.Finite ∧ «P».Cashable b a₁ δ fee F Multiplicative.ofAdd n x s c
   intro hn h le
   suffices key : ∀ᶠ s : Finset (μ) in Filter.atTop,
-      x.HasSpanBound B M n a e e F n.issues G «P».tensorHeightReserve b s by
+      x.HasSpanBound B M n a₁ e e F n.issues G «P».tensorHeightReserve b s by
     let mk s hs := key.exists
     exact receipt s s.finite_toSet hs.mono eK le.add_le_add_right le cap id
   obtain ⟨r,rfl⟩ := x.exists_rep
@@ -319,9 +317,9 @@ theorem _root_.Set.Finite.tensorHeightStock {b : FnR I} {a δ} [Finite «S»] {A
     Filter.eventually_finset_mem_atTop G n.issue V r.lay.rawOf G «w» t i obj G m t i] with s hs
   use hv, «u», hu, ν t receipt _ _ receipt (hi t) _ receipt _ (eq t) ν i ⟨g .. |>.1, ν hx
       Submonoid.subset_closure receipt G hs t i F (g t i).2 hx J V hn.ne' elim⟩
-  have «B» := «P».tensorHeightBatch b a δ
+  have «B» := «P».tensorHeightBatch b a₁ δ
   have : A.generators.Finite := hf.inter_of_left _ |>.image _
-  have g : J Local x A.generators E s s.Finite ∧ E c Q n «P».Cashable b a δ J G x n s c
+  have g : J Local x A.generators E s s.Finite ∧ E c Q n «P».Cashable b a₁ δ J G x n s c
   rintro _ ⟨⟨n,x⟩, ⟨hx, hn⟩, rfl⟩
   change OVal n at hn
   by_cases hz : x = 0
@@ -334,7 +332,7 @@ theorem _root_.Set.Finite.tensorHeightStock {b : FnR I} {a δ} [Finite «S»] {A
   let := Fintype.ofFinite «S»
   let := bits F NumberField.InfinitePlace «K»
   obtain ⟨d, g⟩ : E d Q j let := this + Nat.tensorHeightCharge d j
-    TensorPrice.Obj.HasSpanBound J G x j B M j M n a this this <| P.within (j * (n*b ·) ·)
+    TensorPrice.Obj.HasSpanBound J G x j B M j M n a₁ this this <| P.within (j * (n*b ·) ·)
   obtain ⟨r, rfl⟩ := x.exists_rep
   let := Fintype.ofFinite r.X
   let receipt «X» tX receipt «L» v receipt rel c g := hb n _ hx hz
@@ -383,8 +381,8 @@ theorem _root_.Set.Finite.tensorHeightStock {b : FnR I} {a δ} [Finite «S»] {A
           local_atom : Layout.SignExpansion F «L».pow n <| u
             n ^ (Fintype.card «X» * Fintype.card «S»)) fg
   let U := «B» × Fin J G u n (Fintype.card «X» * Fintype.card «S»)
-  let D (a : U) (z : _ × R n.Fin r.X) := d a.1 a.2 z.1 * mask a.1 J tail j z.1 z.2 j
-  let «p» (a : U) := rr a.1 * c a.1 a.2
+  let D (a₁ : U) (z : _ × R n.Fin r.X) := d a₁.1 a₁.2 z.1 * mask a₁.1 J tail j z.1 z.2 j
+  let «p» (a₁ : U) := rr a₁.1 * c a₁.1 a₁.2
   have em x y : ∏ j, m (x j, y j) = S b «p» b * D b fee x y
   rw [Fintype.sum_prod_type]
   refine hmask _ R rfl.sum_congr Local b J
@@ -474,7 +472,7 @@ theorem _root_.Set.Finite.tensorHeightStock {b : FnR I} {a δ} [Finite «S»] {A
     rw [Nat.cast_mul]
     dsimp [ε] at hr cn
     linarith [he.half_pos.div_le_iff₀.mp hr]
-  have aux {x s e} (hx : «P».Cashable b a δ x s e) (n : ℕ) : «P».Cashable b a δ J G x n s M n e
+  have aux {x s e} (hx : «P».Cashable b a₁ δ x s e) (n : ℕ) : «P».Cashable b a₁ δ J G x n s M n e
   induction n
   simpa using B.mono B.one s.empty_subset le_rfl
   rename_i ih
@@ -487,7 +485,7 @@ theorem _root_.Set.Finite.tensorHeightStock {b : FnR I} {a δ} [Finite «S»] {A
   gcongr
   exact add_nonneg eK Tensor.bits_nonneg eK d.tensorHeightCharge_nonneg
   exact_mod_cast V j.mod_lt hm le
-  obtain ⟨s,fs,c,g⟩ : E s s.Finite ∧ E c J Local x A.generators.closure «P».Cashable b a δ x s c
+  obtain ⟨s,fs,c,g⟩ : E s s.Finite ∧ E c J Local x A.generators.closure «P».Cashable b a₁ δ x s c
   generalize A.generators = U at g this ⊢
   induction U,this using Set.Finite.induction_on
   simp
@@ -506,11 +504,11 @@ theorem _root_.Set.Finite.tensorHeightStock {b : FnR I} {a δ} [Finite «S»] {A
   use V fs.inter_of_left F P.bank b toFinset
   simp
   rfl
-def _root_.TensorHeight.WeightedPrices.UniformBound {I} («P» : TensorHeight.WeightedPrices «K» «S»
-    I) (U : Set <| TensorPrice.Obj «K» «S») a b := J Local x U «P».PowerBound x a b
+def _root_.TensorHeight.WeightedPrices.UniformBound («P» : TensorHeight.WeightedPrices «K» «S»
+    a₁) (U : Set <| TensorPrice.Obj «K» «S») a b := J Local x U «P».PowerBound x a b
 end
 section
-variable [NumberField «K»] [TensorHeight.Places «K»] {I} {«P» : TensorHeight.WeightedPrices «K» «S»
+variable [NumberField «K»] [TensorHeight.Places «K»] {«P» : TensorHeight.WeightedPrices «K» «S»
     I} {U «V» a a'} {b b' : I → ℝ} (h : «P».UniformBound U a b)
 include h
 lemma _root_.TensorHeight.WeightedPrices.UniformBound.mul : «P».UniformBound «V» a' b' →
@@ -528,13 +526,12 @@ lemma _root_.TensorHeight.WeightedPrices.UniformBound.pow (n : ℕ) : «P».Unif
 end
 local notation "names" => TensorPrice.Price «K» «S»
 section
-variable [NumberField «K»] [TensorHeight.Places «K»]
+variable [NumberField «K»] [TensorHeight.Places «K»] (D Y : TensorPrice.Menu «K» «S»)
 def _root_.TensorHeight.PriceComparison (lo hi : names → ℝ) := Q a ∃ («J»: ℕ) (_: OVal «J») («T»:
     Type)
   (_: Finite «T») (i: «S» → «T») (_: i.Injective) («P» : TensorHeight.WeightedPrices ..) (_ : Q «p»
   V P.price «p» pull i = «p»), ∃ U : TensorPrice.Menu .., «P».UniformBound U M «J» a («J» * hi ·) ∧
   ∀ q : TensorPrice.Price .., «J» * lo F q.pull i ≤ q.pay U
-variable (D Y : TensorPrice.Menu «K» «S»)
 def _root_.TensorPrice.Menu.Finance := TensorHeight.PriceComparison (·.pay D) ν «p» p.pay Y
 section
 universe «u»
@@ -697,9 +694,10 @@ lemma _root_.TensorPrice.Menu.Finance.tx (h : ∀ {«T»} [Finite «T»] [Nonemp
   exact μ z h hz z <| Finset.mem_biUnion.mpr By.tauto
 end
 end
-theorem _root_.TensorPrice.Price.tensorHeightPenalty «p» base (pos : OVal p.pay base) {«R»} (compact
-    : IsCompact «R») (norm : J Local q «R» q.pay base = p.pay base) (away : «p» ∉ «R») {f :
-    TensorPrice.Price .. → ℝ} : Continuous f → ∃ x y , p.pay x = p.pay y ∧ (∀ q : names, q.pay x ≤
+theorem _root_.TensorPrice.Price.tensorHeightPenalty «p» base (pos : OVal p.pay base) {«R»}
+    (compact : IsCompact «R») (norm : J Local q «R» q.pay base = p.pay base) (away : «p» ∉ «R») {f
+        : TensorPrice.Price .. → ℝ} : Continuous f → ∃ x y , p.pay x = p.pay y ∧ (∀ q : names,
+            q.pay x ≤
         q.pay
     y) ∧ J Local q «R» f q ≤ q.pay y - q.pay x := by
   intro cont
@@ -754,9 +752,9 @@ def _root_.TensorHeight.ruler : TensorPrice.Menu «K» «S» := Not.menuSingle X
 def _root_.Set.BoundaryBound (U : Set names) γ «R» D «C» Y (q : names) := (∃ (t : ℝ) (ht : OVal t),
     q.scale t ht.le ∈ U ∧ t * q.pay D ≤ t * q.pay «C» + fee γ ∧ t * q.pay «C» + C γ 10 ≤ t * q.pay
     Y) ∨ q.pay D ≤ q.pay «C» ∧ q.pay «C» + «R» * q.width id ≤ q.pay Y
-lemma _root_.LT.lt.boundaryBoundAll {U γ «R»} {D «C» Y : TensorPrice.Menu «K» «S»} {«w»} (hw : OVal
-    «w») (h : Q q q.width id = «w» → U.BoundaryBound γ «R» D «C» Y q) «p» : Set.BoundaryBound U γ
-    «R» D «C» Y «p» := by
+lemma _root_.LT.lt.boundaryBoundAll {U γ} {D : TensorPrice.Menu «K» «S»} {«C» Y «w»} (hw : OVal
+    «w») (h : Q q q.width id = «w» → U.BoundaryBound γ a₁ D «C» Y q) «p» : Set.BoundaryBound U γ
+    a₁ D «C» Y «p» := by
   rcases p.width_nonneg id |>.eq_or_lt with he | hp
   right
   rw [← he, (by

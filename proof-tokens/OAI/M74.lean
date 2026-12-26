@@ -8,6 +8,7 @@ import OAI.NumberTheory.Transcendence.Shared.SpectralBooks.Fermion
 -- Revised for ShortFLT9, adapted from OpenAI.
 -- From OAI/NumberTheory/ExtendedRiemannHypothesis/Price/Joint/Split.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
+variable {«S» «K» R₁ «M»}
 noncomputable section
 -- Revised for ShortFLT9, adapted from OpenAI.
 abbrev _root_.Nat.Level «Q» b := {«S» : Nat.FockState «Q» // S.val.card = b}
@@ -21,23 +22,23 @@ open Classical
 
 
 
-variable {«S» «K» A «B» «R» Y} [Field «K»] {«W» : Finset «S» → ℝ} {v : AbsoluteValue «K» ℝ} («p» :
-  «W».Price v) [Fintype A] [Finite «R»] [Finite Y] {«T» : A × Y → «K»} {U «X»} [Finite «X»]
-lemma _root_.Function.Price.Joint.val_flipWire («L» : Layout ..) a b
-    («V» : «X» × «R» × «R» → «K») : p.val F «L».prod W Layout.wire a b «R» «V».flipWire =
-    p.val F «L».prod W Layout.wire b a «R» «V» := p.val_equiv G Equiv.prodCongr eK Equiv.refl Res
+variable [Field «K»] {«W» : Finset «S» → ℝ} {v : AbsoluteValue «K» ℝ} («p» : «W».Price v) [Finite
+    R₁] {«X»} [Finite «X»]
+lemma _root_.Function.Price.Joint.val_flipWire («L» : Layout ..) a b («V» : «X» × R₁ × R₁ → «K») :
+    p.val F «L».prod W Layout.wire a b R₁ «V».flipWire =
+    p.val F «L».prod W Layout.wire b a R₁ «V» := p.val_equiv G Equiv.prodCongr eK Equiv.refl Res
     Equiv.prodComm k by simp_all k rfl
 variable [DecidableEq «S»]
-lemma _root_.Function.Price.move_wire («L» : Layout ..) («V» : «X» × «R» × «R» → «K») a b x z :
+lemma _root_.Function.Price.move_wire («L» : Layout ..) («V» : «X» × R₁ × R₁ → «K») a b x z :
     p.real
-    F «L».prod W Layout.wire a b «R» «V» ≤ p.real F «L».prod W Layout.wire x z «R» «V» + («W» {a, x}
+    F «L».prod W Layout.wire a b R₁ «V» ≤ p.real F «L».prod W Layout.wire x z R₁ «V» + («W» {a, x}
         +
-    «W» {z, b}) * Real.log F Nat.card «R» := by
+    «W» {z, b}) * Real.log F Nat.card R₁ := by
   have h x z b «V» :
-      p.real F «L».prod W Layout.wire x b «R» «V» - p.real F «L».prod W Layout.wire x z «R» «V»
+      p.real F «L».prod W Layout.wire x b R₁ «V» - p.real F «L».prod W Layout.wire x z R₁ «V»
       ≤ «W» .. * Real.log ..
-  have hc c : «L».prod W Layout.wire x c «R» = V X Layout.atom c «R» prod F «L».prod G Layout.atom x
-      «R» comap F (Equiv.prodAssoc ..).symm.trans Res Equiv.prodComm
+  have hc c : «L».prod W Layout.wire x c R₁ = V X Layout.atom c R₁ prod F «L».prod G Layout.atom x
+      R₁ comap F (Equiv.prodAssoc ..).symm.trans Res Equiv.prodComm
   ext
   exact and_assoc.symm.trans and_comm
   simpa [hc, p.real_on_comap] using V le_abs_self _ trans Res p.move_leg_left
@@ -47,22 +48,22 @@ lemma _root_.Function.Price.move_wire («L» : Layout ..) («V» : «X» × «R�
   rw [Finset.pair_comm z]
   linarith
 
-variable {«M»}
 def _root_.Layout.jointPlaced («L» : Layout _ «X») (z : «M» → «S») := «L».map <| Sum.elim
     id z
 end
-variable {«S» «M» «K» «X»} [DecidableEq «S»] [Field «K»] [Finite «X»] {«W»}
-  {v : AbsoluteValue «K» ℝ} («p» : Function.Price «W» v)
+variable [DecidableEq «M»] [Field «K»] [Finite R₁] {«W»} {v : AbsoluteValue «K» ℝ} («p» :
+    Function.Price «W» v)
 set_option maxHeartbeats 800000 in
-theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : «X» → «K») (a b z : «M» → «S»)
-    {t}: t ∈ Set.Icc 0 1 → (J Local i «L».supp «W» {a i,z i} = t * «W» {a i,b i} ∧ «W» {z i,b i} = C
+theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : R₁ → «K») (a b z : «S» → «M»)
+    {t} : t ∈ Set.Icc 0 1 → (J Local i «L».supp «W» {a i,z i} = t * «W» {a i,b i} ∧ «W» {z i,b i} =
+        C
         1
     t * «W» {a i,b i}) → p.real F «L».map z «T» ≤ C 1 t * p.real F «L».map a «T» + t * p.real F
         «L».map b
     «T» := by
   classical
-  let Billable (f : FnR <| «M» → «S») :=
-    ∃ («X» : Type) (_ : Finite «X») («L» : Layout ..) («T» : «X» → «K») («k» r : ℝ),
+  let Billable (f : FnR <| «S» → «M») :=
+    ∃ (R₁ : Type) (_ : Finite R₁) («L» : Layout ..) («T» : R₁ → «K») («k» r : ℝ),
       OVal «k» ∧ Q z p.val F «L».jointPlaced z «T» = ↑ B M «k» F f z r
   have splits {f} (hb : Billable f) i a b z₀ c {ε} (hε : OVal ε) :
       let Slopes a b c := E g Billable g ∧ f z₀ ≤ g z₀ + ε ∧ R z t t ≤ 1 →
@@ -70,8 +71,8 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : «X» �
         g z ≤ f z ∧ g z ≤ f W Function.update z i b + C 1 t * c
       Slopes a b c ∨ Slopes b a J M c
   intro Slopes
-  let receipt «X» _ receipt «L» «T» mk «k» receipt r hk hf := hb
-  cases isEmpty_or_nonempty «X»
+  let receipt R₁ _ receipt «L» «T» mk «k» receipt r hk hf := hb
+  cases isEmpty_or_nonempty R₁
   cases WithBot.coe_ne_bot <| hf z₀ K symm.trans p.val_eq_bot.mpr <| Subsingleton.elim ..
   let s := Insert.insert a G Insert.insert b V «L».jointPlaced z₀ finite_supp.toFinset
   have ha : a ∈ s ∧ b ∈ s
@@ -211,7 +212,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : «X» �
   have he x : «L».map F modify x = «L».map x := «L».map_congr G «L».supp.piecewise_eqOn x z
   rw [← he a, ← he b]
 
-  have joint (s : Finset «M») {x y z f} : (Q i «W» {x i,z i} = t * «W» {x i,y i} ∧
+  have joint (s : Finset «S») {x y z f} : (Q i «W» {x i,z i} = t * «W» {x i,y i} ∧
       «W» {z i,y i} = C 1 t * «W» {x i,y i}) → (∀ i ∉ s, x i = z i ∧ y i = z i) → Billable f →
       f z ≤ C 1 t * f x + t * f y := by
     intro hz hstatic hf
@@ -260,7 +261,7 @@ theorem _root_.Function.Price.real_between («L» : Layout ..) («T» : «X» �
             linarith [sq_nonneg t] : Z t - «u» n),
           hc.mul_le_mul_of_nonneg_left (by positivity : Z «u» n)]
   refine joint «L».finite_supp.toFinset J J <| by
-    use «X», inferInstance, «L».map Sum.inr, «T», 1, 0, one_pos
+    use R₁, inferInstance, «L».map Sum.inr, «T», 1, 0, one_pos
     intro
     simpa [Layout.jointPlaced, ← Layout.map_comp] using p.val_eq_real _ hT
   grind [Set.piecewise,Finset.pair_eq_singleton,p.width_singleton]

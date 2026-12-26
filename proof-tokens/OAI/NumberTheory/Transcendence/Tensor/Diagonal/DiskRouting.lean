@@ -1,36 +1,36 @@
 import OAI.NumberTheory.Transcendence.Tensor.Diagonal.DiskBasic
 open Finset
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«V»} («G» : Map «V»)
+variable {I : Type} («G» : Map I)
 structure _root_.Map.Routing (l : List _) where
-  route : (Dart «V» → ℚ) →ₗ[ℚ] Dart «V» → ℚ
+  route : (Dart I → ℚ) →ₗ[ℚ] Dart I → ℚ
   agree x d : d ∈ l → route x d = x d
   flow x : V l.map x sum = 0 → G.Flow l F route x
   area_eq x y : V l.map x sum = 0 → V l.map y sum = 0 → Function.totalArea G Function.mapPair F
       route x F route y = List.mapArea w l.map x.mapPair y
 variable {«G»}
 set_option maxHeartbeats 400000 in
-theorem _root_.Map.Preconn.exists_routing [Finite «V»] (conn : G.Preconn) («p» : Dart «V» → Prop)
+theorem _root_.Map.Preconn.exists_routing [Finite I] (conn : G.Preconn) («p» : Dart I → Prop)
     (fixed : J Q d «p» G.flip d = d) : E l l.Nodup ∧ (Q d d ∈ l ↔ «p» d) ∧ Nonempty F G.Routing
     l := by
   classical
-  have sums {«M» : Type} [AddMonoid «M»] (l : List (Dart «V»)) (f : Dart «V» → «M») :
+  have sums {«M» : Type} [AddMonoid «M»] (l : List (Dart I)) (f : Dart I → «M») :
     (l.map ν a if «p» a then f a else 0).sum =
       (l.filter («p» ·)|>.map f).sum
   induction l
   rfl
   grind
-  have auxLemma (l : List (Dart «V»)) f : List.mapArea (l.map ν a if «p» a then f a else 0) =
+  have auxLemma (l : List (Dart I)) f : List.mapArea (l.map ν a if «p» a then f a else 0) =
     List.mapArea F V l.filter («p» ·) map f
   induction l
   rfl
   rename_i a _ ih
   by_cases h : «p» a <;> simp [h,Map.area_cons,ih,sums]
-  let := Fintype.ofFinite «V»
-  rcases isEmpty_or_nonempty «V»
+  let := Fintype.ofFinite I
+  rcases isEmpty_or_nonempty I
   exact ⟨[], By.simp, isEmptyElim, 0, By.simp, cap mk isEmptyElim isEmptyElim,
     by simp [Map.totalArea_eq]⟩
-  let a : Dart «V» := (Classical.arbitrary «V»,0)
+  let a : Dart I := (Classical.arbitrary I,0)
   let legal (σ : Equiv.Perm _) := Q d σ d = Map.Euler.rot d ∨ σ d = Map.Euler.rot F G.flip d
   let orbit (σ : Equiv.Perm _) := Finset.univ.filter <| σ.SameCycle a
   let receipt σ hσ hmax := Finset.univ.filter legal |>.exists_max_image
@@ -79,9 +79,9 @@ theorem _root_.Map.Preconn.exists_routing [Finite «V»] (conn : G.Preconn) («p
         exact h.2 ▸ X closed _ hi apply_right) <| r - d.2
   have full d : σ.SameCycle a d := conn .. |>.induct («P» := ν v Q r σ.SameCycle ..)
     By.tauto (names «u» i hu vertex _ <| By.tauto) d.2
-  have : σ.IsCycleOn ↑ T Finset.univ w Finset Dart «V» :=
+  have : σ.IsCycleOn ↑ T Finset.univ w Finset Dart I :=
     ⟨σ.bijOn By.simp, fun x _ y _ => full x K symm.trans full y⟩
-  let f (i : Fin F Fintype.card F Dart «V») := J G σ i.val a
+  let f (i : Fin F Fintype.card F Dart I) := J G σ i.val a
   let e := Equiv.ofBijective f <| Fintype.bijective_iff_surjective_and_card f |>.mpr ⟨by
     intro b
     let receipt m hm h := this.exists_pow_eq F Finset.mem_univ a <| Finset.mem_univ b
@@ -94,7 +94,7 @@ theorem _root_.Map.Preconn.exists_routing [Finite «V»] (conn : G.Preconn) («p
   have hl : l.Nodup := List.nodup_ofFn.mpr e.injective |>.filter _
   have mem d : d ∈ l ↔ «p» d
   simp only [l,List.mem_filter,decide_eq_true_eq,List.mem_ofFn, e.surjective d,true_and]
-  let «Z» d : (Dart «V» → ℚ) →ₗ[ℚ] ℚ := if «p» d then LinearMap.proj d else 0
+  let «Z» d : (Dart I → ℚ) →ₗ[ℚ] ℚ := if «p» d then LinearMap.proj d else 0
   have z d x : «Z» d x = if «p» d then x d else 0
   unfold «Z»; split <;> rfl
   have sumZ x (hx : V l.map x sum = 0) : S i «Z» F e i x = 0
@@ -167,7 +167,6 @@ theorem _root_.HasOpenLift.assemblyStep : HasOpenLift where
     simp [map_list_sum] at hx this
     exact ⟨_, r.flow _ hx K pair r.flow _ this, List.map_congr_left μ d hd names Prod.ext G eK
         r.agree d hd, P r.area_eq hx this⟩
-variable {I : Type}
 def _root_.Function.Skew (x : I → I → ℚ) := R i j x j i = -x i j
 def _root_.Function.minorBalanced (l : I → List I) (x : I → I → ℚ) := Q i K V l i map F x i |>.sum
 def _root_.Function.LowRank [Fintype I] l «k» := ∃ r : (I → I → ℚ) →ₗ[ℚ] Fin «k» → ℚ, R x y

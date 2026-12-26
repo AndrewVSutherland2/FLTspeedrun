@@ -141,11 +141,12 @@ Copyright (c) 2022 Michael Stoll. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael Stoll
 -/
+variable {«K» ι}
 section
 open Matrix NumberField
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«K»} [NFld «K»] {s : Spectral.Input «K»} {ι} {«u» : Ultrafilter ι} {«L» : «u».Series}
-    {«X»} {A : Cone.Env «X»}
+variable [NFld «K»] {s : Spectral.Input «K»} {«u» : Ultrafilter ι} {«L» : «u».Series} {«X»} {A :
+    Cone.Env «X»}
 structure _root_.Spectral.Input.Row (s : Spectral.Input «K») (A : Cone.Env «X») where
   c : Beal.Cut
   sig : «X» → s.m.calibrationLetter → 𝓞 «K»
@@ -313,12 +314,12 @@ theorem _root_.Spectral.Input.Row.polar [Fact ¬CountableInterFilter u.toFilter]
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 section
-variable {«K»} [NFld «K»] {s : Spectral.Input «K»} {q A} [Fintype A] {«S» : s.State q A} {v z m H}
-  [IsGalois ℚ «K»] [JetAPI «K»] [Profiles]
+variable [NFld «K»] {s : Spectral.Input «K»} {q} [Fintype ι] {«S» : s.State q ι} {z m H} [IsGalois
+    ℚ «K»] [JetAPI «K»] [Profiles]
 set_option maxHeartbeats 500000 in
-theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty A] «P» (hz :
-    Spectral.Input.Scene.Prepared z) (hr : Spectral.Input.Scene.Ready z «S» m H)
-    (rule : WindowPrice.System.neutralSubstitutionRule «P» s) :
+theorem _root_.WindowPrice.System.spectralBoundRecord [Nonempty ι] «P» (hz :
+    Spectral.Input.Scene.Prepared z) (hr : Spectral.Input.Scene.Ready z «S» m H) (rule :
+        WindowPrice.System.neutralSubstitutionRule «P» s) :
     Spectral.Input.Scene.Record z «S» m H P.C J F P.W S.κ := by
   have hpos := S.denom_pos hr.q_pos
   have hk := S.κ_pos

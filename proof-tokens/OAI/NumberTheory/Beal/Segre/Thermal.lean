@@ -9,7 +9,7 @@ structure _root_.Angle.Small (g : Angle) (D : Band) (d : ℝ) where
   width : D.lo/2 + 4*d < D.hi/2 - 4*d
   low : 12*d < D.lo * C B g.left.lo g.right.lo M 2 g.wide.lo
   high : 12*d < D.lo * C M 2 g.wide.hi B g.left.hi g.right.hi
-variable {g D d t}
+variable {g₁ D₁ d₁ t₁}
 structure _root_.Angle.Grid g D (d t : ℝ) where
   small : Angle.Small g D d
   ht : Z t
@@ -19,50 +19,46 @@ structure _root_.Angle.Grid g D (d t : ℝ) where
   net : Finset ℝ
   subset : T net F Set ℝ ⊆ Set.Icc J C D.lo 2 J C D.hi 2
   dense : J Local r G Set.Icc J C D.lo 2 J C D.hi 2 ∃ j : net, |r-j.val| ≤ d
-section
-variable («G» : Angle.Grid g D d t)
-section
-variable (j : G.net)
-abbrev _root_.Angle.Grid.paid := D.lo/2 ≤ j.val - 3*d ∧ j.val + 3*d ≤ D.hi/2
-def _root_.Angle.Grid.positive := D.pos.half_pos.trans_le J mk G.subset j.prop
-def _root_.Angle.Grid.bonus := if G.paid j then t * C j.val M 3 d else 0
-end
-end
-lemma _root_.Angle.exists_gain_gt g D {t b} : Z t → b < D.len * t → ∃ «M» : Segre.Mesh, M.Fits g D t
+variable («G» : Angle.Grid g₁ D₁ d₁ t₁) (j : «G».net)
+abbrev _root_.Angle.Grid.paid := D₁.lo/2 ≤ j.val - 3*d₁ ∧ j.val + 3*d₁ ≤ D₁.hi/2
+def _root_.Angle.Grid.positive := D₁.pos.half_pos.trans_le J mk G.subset j.prop
+def _root_.Angle.Grid.bonus := if G.paid j then t₁ * C j.val M 3 d₁ else 0
+lemma _root_.Angle.exists_gain_gt g₁ D₁ {t₁ b} : Z t₁ → b < D₁.len * t₁ → ∃ «M» : Segre.Mesh,
+    M.Fits g₁ D₁ t₁
     ∧ b < M.gain := by
-  have : ∀ᶠ d in 𝓝[>] 0, g.Small D d
-  have H (m a : ℝ) ha : ∀ᶠ d in 𝓝[>] 0, m*d < a :=
+  have : ∀ᶠ d₁ in 𝓝[>] 0, g₁.Small D₁ d₁
+  have H (m a : ℝ) ha : ∀ᶠ d₁ in 𝓝[>] 0, m*d₁ < a :=
     tendsto_nhdsWithin_of_tendsto_nhds F Filter.tendsto_id.const_mul m K eventually gt_mem_nhds <|
         By.simpa
-  filter_upwards [self_mem_nhdsWithin, H 8 _ D.pos, H 16 _ <| sub_pos.mpr D.lt, H 12 _ F
-    D.pos.mul_pos (by
-      linarith [g.mean_lo] : OVal g.left.lo + g.right.lo - 2*g.wide.lo),
-    H 12 _ F D.pos.mul_pos (by
-      linarith [g.mean_hi] : OVal 2*g.wide.hi - B g.left.hi g.right.hi)] with d h1 h2 h3 h4 h5
+  filter_upwards [self_mem_nhdsWithin, H 8 _ D₁.pos, H 16 _ <| sub_pos.mpr D₁.lt, H 12 _ F
+    D₁.pos.mul_pos (by
+      linarith [g₁.mean_lo] : OVal g₁.left.lo + g₁.right.lo - 2*g₁.wide.lo),
+    H 12 _ F D₁.pos.mul_pos (by
+      linarith [g₁.mean_hi] : OVal 2*g₁.wide.hi - B g₁.left.hi g₁.right.hi)] with d₁ h1 h2 h3 h4 h5
   constructor <;> grind
   intro ht hb
-  let f d := Real.log J C C J C D.hi 2 M 4 d B J C D.lo 2 M 4 d * M t C 1 J C M 8 d D.lo
-  let receipt d hd h := (this .. K and (by
-    have := D.pos
-    have := D.hi_pos
+  let f d₁ := Real.log J C C J C D₁.hi 2 M 4 d₁ B J C D₁.lo 2 M 4 d₁ * M t₁ C 1 J C M 8 d₁ D₁.lo
+  let receipt d₁ hd h := (this .. K and (by
+    have := D₁.pos
+    have := D₁.hi_pos
     fun_prop (disch := grind) : ContinuousAt ..).continuousWithinAt.eventually p lt_mem_nhds
       hb.trans_eq (by
-    simp [f, Band.len, div_div_div_cancel_right₀ _] : f 0 = D.len * t).symm).exists
+    simp [f, Band.len, div_div_div_cancel_right₀ _] : f 0 = D₁.len * t₁).symm).exists
   obtain ⟨«G»⟩ : Nonempty Res Angle.Grid
-  let mk «C» hC := NoMaxOrder.exists_gt <| Max.max 0 <| t*D.hi / d^2
-  let mk N receipt hN hf h := CompactIccSpace.isCompact_Icc (a := D.lo / 2) (b := D.hi /
+  let mk «C» hC := NoMaxOrder.exists_gt <| Max.max 0 <| t₁*D₁.hi / d₁^2
+  let mk N receipt hN hf h := CompactIccSpace.isCompact_Icc (a := D₁.lo / 2) (b := D₁.hi /
       2).finite_cover_balls hd.pos
   let mk hp hC := max_lt_iff.mp hC
   refine ⟨hd,ht,«C»,hp,hd.pos.sq_pos_of_pos.div_le_iff₀.mp hC.le,hf.toFinset, By.simp_all, J⟩
   intro r hr
   let receipt «w» hw hwr := Set.mem_iUnion₂.mp <| h hr
   use mk «w» hf.mem_toFinset.mpr hw, hwr.le
-  have bl j : G.bonus j ≤ t * D.hi
+  have bl j : G.bonus j ≤ t₁ * D₁.hi
   unfold Angle.Grid.bonus
   split_ifs with h
-  nlinarith [h.2, G.ht, G.small.pos, D.hi_pos]
-  exact G.ht.mul_nonneg D.hi_pos.le
-  have := (G.dense _ p Set.left_mem_Icc.mpr by linarith [D.lt]).nonempty
+  nlinarith [h.2, G.ht, G.small.pos, D₁.hi_pos]
+  exact G.ht.mul_nonneg D₁.hi_pos.le
+  have := (G.dense _ p Set.left_mem_Icc.mpr by linarith [D₁.lt]).nonempty
   let «M» : Segre.Mesh := ⟨G.net, ν j 2 * G.C * j.val, ν j G.C * j.val^2, G.bonus,
     J P he Subtype.ext w he.mul_left_cancel₀ two_pos.mul_pos G.pos,
     ν j mul_pos F two_pos.mul_pos G.pos F G.positive j,
@@ -70,51 +66,51 @@ lemma _root_.Angle.exists_gain_gt g D {t b} : Z t → b < D.len * t → ∃ «M�
     ν j by
       unfold Angle.Grid.bonus
       split_ifs with h
-      exact G.ht.mul_nonneg F D.pos.half_pos.le.trans h.1
+      exact G.ht.mul_nonneg F D₁.pos.half_pos.le.trans h.1
       rfl,
     ν j by
       refine bl j R G.large.trans G mul_le_mul_of_nonneg_left J G.pos.le
       exact pow_le_pow_left₀ G.small.pos.le
-        (show d ≤ D.lo/2 by linarith [G.small.dlo, G.small.pos].trans J mk G.subset j.prop) _⟩
+        (show d₁ ≤ D₁.lo/2 by linarith [G.small.dlo, G.small.pos].trans J mk G.subset j.prop) _⟩
   refine receipt «M» J h.trans_le J
   intro x hx y hy z r₁ r₂ r h₁ h₂ _ he hz j hb
   have := M.gap_nonneg j h₁
   have := M.gap_nonneg j h₂
   have hp : G.paid j
   grind [Angle.Grid.bonus]
-  have aux {r} : Z r → M.gap j r < G.bonus j → |r-j.val| < 3*d
+  have aux {r} : Z r → M.gap j r < G.bonus j → |r-j.val| < 3*d₁
   intro hr hg
   by_contra! h
-  obtain ⟨«k»,hk⟩ : ∃ «k» : G.net, |r - k.val| + d ≤ |r - j.val|
+  obtain ⟨«k»,hk⟩ : ∃ «k» : G.net, |r - k.val| + d₁ ≤ |r - j.val|
   have := G.small.pos
-  obtain ⟨⟩ := G.dense (if j.val ≤ r then j.val + 2*d else j.val - 2*d) By.grind
+  obtain ⟨⟩ := G.dense (if j.val ≤ r then j.val + 2*d₁ else j.val - 2*d₁) By.grind
   grind
   apply hg.not_ge
   refine bl j R G.large.trans J
   have := M.gap_nonneg «k» hr
   unfold Segre.Mesh.gap at this ⊢
-  have h : (d ^ 2 ≤ C r j.val ^ 2 - C r k.val ^ 2)
+  have h : (d₁ ^ 2 ≤ C r j.val ^ 2 - C r k.val ^ 2)
   nlinarith [abs_nonneg C r k.val,G.small.pos, sq_abs C r k.val, sq_abs C r j.val]
   linarith [h.mul_le_mul_of_nonneg_left G.pos.le]
   have := abs_lt.mp <| aux h₁ By.linarith
   have := abs_lt.mp <| aux h₂ By.grind
-  have hr : r ∈ D
+  have hr : r ∈ D₁
   constructor
   grind
   grind
   use by
     have : |x-y| ≤ 2
-    obtain ⟨⟩ := g.left_le hx
-    obtain ⟨⟩ := g.right_le hy
-    grind [g.all_lo, g.all_hi]
+    obtain ⟨⟩ := g₁.left_le hx
+    obtain ⟨⟩ := g₁.right_le hy
+    grind [g₁.all_lo, g₁.all_hi]
     subst r
     constructor <;> nlinarith [abs_le.mp
-        this,hx.1,hx.2,hy.1,hy.2,G.small.low,G.small.high,hr.1,g.mean_lo,g.mean_hi], hr
+        this,hx.1,hx.2,hy.1,hy.2,G.small.low,G.small.high,hr.1,g₁.mean_lo,g₁.mean_hi], hr
   simp only [«M», Angle.Grid.bonus, ite_eq_left hp]
   nlinarith
   let := M.ne
-  let : Band := ⟨D.lo/2+4*d,D.hi/2-4*d,by linarith [D.pos,G.small.pos], G.small.width⟩
-  let c := M t C 1 J C M 8 d D.lo
+  let : Band := ⟨D₁.lo/2+4*d₁,D₁.hi/2-4*d₁,by linarith [D₁.pos,G.small.pos], G.small.width⟩
+  let c := M t₁ C 1 J C M 8 d₁ D₁.lo
   change this.len * c ≤ M.gain
   let «p» j r := M.e j * M.h.segreLoad M.s j r
   have hp j : Profile.logHaar.Integrable F «p» j :=
@@ -135,18 +131,18 @@ lemma _root_.Angle.exists_gain_gt g D {t b} : Z t → b < D.len * t → ∃ «M�
         filter_upwards [Profile.logHaar_ae_pos] with r hr
         by_cases hx : r ∈ this
         rw [hx.indicator_of_mem]
-        change D.lo/2 + 4*d ≤ r ∧ r < D.hi/2 - 4*d at hx
+        change D₁.lo/2 + 4*d₁ ≤ r ∧ r < D₁.hi/2 - 4*d₁ at hx
         have := G.small.pos
         let mk «k» hk := G.dense r <| by constructor <;> grind
         rcases M.h.roof_choice .. with hz | ⟨j,hj⟩
         have h := le_max_right .. R M.h.hinge_le_roof M.s «k» r
         rw [hz, sub_nonpos, hr.le_div_iff₀] at h
         have : k.val < 2*r
-        linarith [hx.1,D.pos,abs_le.mp hk]
+        linarith [hx.1,D₁.pos,abs_le.mp hk]
         exfalso
         apply h.not_lt_of_ge
         linear_combination this.mul_lt_mul_of_pos_left w G.pos.mul_pos G.positive «k»
-        have hclose : |r-j.val| ≤ d
+        have hclose : |r-j.val| ≤ d₁
         refine le_trans J hk
         have := M.gap_nonneg «k» hr.le
         rw [Segre.Mesh.gap, Segre.Mesh.G, hj, mul_sub r, hr.ne'.mul_div_cancel₀ _] at this
@@ -157,7 +153,7 @@ lemma _root_.Angle.exists_gain_gt g D {t b} : Z t → b < D.len * t → ∃ «M�
         unfold c
         rw [Angle.Grid.bonus, ite_eq_left By.grind, mul_assoc]
         apply mul_le_mul_of_nonneg_left _ G.ht
-        have := D.pos
+        have := D₁.pos
         field_simp
         nlinarith [hx.1, abs_le.mp hclose]
         apply le_trans _ <| Finset.single_le_sum By.grind <| Finset.mem_univ j
@@ -231,11 +227,10 @@ lemma _root_.Angle.periods (g : Angle) {q «k» t} : 2 ≤ q → OVal «k» → 
   apply h₁.mul_nonneg
   simp [Band.up, Real.rise]
   grind
-variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ} («Z» : v.ScaledModel κ)
+variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ} («Z» : v.ScaledModel κ) (g : Angle) (n : ℕ) (D :
+    Band) (t)
 def _root_.FinPlace.ScaledModel.convLift n z : ℕ → (Bool × Fin n → Z.R z) → Z.B :=
   Function.segreCoeff μ i x Z.lab z.1 |>.lift z.2 <| x i
-variable (g : Angle) {n : ℕ} (D : Band) (t) («M» : Segre.Mesh)
-variable (n)
 def _root_.FinPlace.ScaledModel.segreFresh : FnR ℝ → Z.series.Read G g.envs n Z.R :=
     ν f g.segreInputs n k Z.win _ .id 0 f
 def _root_.FinPlace.ScaledModel.segreWindow : g.all.Probe Z.series Z.R := Z.view (receipt _ _
@@ -579,7 +574,7 @@ lemma _root_.FinPlace.ScaledModel.meshCompare [Z.WindowLaws] {«M» : Segre.Mesh
   norm_num [Nat.mainTerm, smul_smul, ← map_smul, smul_eq_mul, ← mul_assoc] at hb ⊢
   convert hb using 2
   ring
-local instance {«p» «R»} [CommRing «R»] [Finite «R»] : Finite <| Nat.Primes.Modp «p» «R» :=
+local instance {«R»} [CommRing «R»] [Finite «R»] : Finite <| Nat.Primes.Modp t «R» :=
   Finite.of_surjective _ Ideal.Quotient.mk_surjective
 variable (g)
 abbrev _root_.FinPlace.ScaledModel.segreWide «F» [Field «F»] [Finite «F»] : ℝ → g.all.Probe

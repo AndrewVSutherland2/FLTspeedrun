@@ -4,42 +4,37 @@ local notation "μ" => LaurentPolynomial.T 1
 noncomputable section
 open Topology
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable («K» «X») [Field «K»]
-abbrev _root_.WireGeometry.W := wire «X» «K»
-variable {«S»}
+variable (K₁ x) [Field K₁] {«S»} (X₁ Y₁ : Type)
+abbrev _root_.WireGeometry.W := wire x K₁
 abbrev _root_.WireGeometry.wl := @Layout.wire «S»
-section
-variable («X» Y : Type)
-abbrev _root_.WireGeometry.Quad := («X» × «X») × Y × Y
-variable {«X» Y}
-def _root_.WireGeometry.rev : W G WireGeometry.Quad «X» Y := ν q fee
+abbrev _root_.WireGeometry.Quad := (X₁ × X₁) × Y₁ × Y₁
+variable {R₁ K₁ X₁ Y₁} [Fintype R₁]
+def _root_.WireGeometry.rev : W G WireGeometry.Quad X₁ Y₁ := ν q fee
     q.1 q.2.swap
 structure _root_.WireGeometry.Cut («K» «X» Y «R» : Type) where
   (left right : «X» → Y → «R» → «K»)
-variable {«K»} {«R» R'} [Fintype «R»]
-def _root_.WireGeometry.Cut.eval (f : WireGeometry.Cut «K» «X» Y «R») (q : WireGeometry.Quad ..) :=
+def _root_.WireGeometry.Cut.eval (f : WireGeometry.Cut K₁ X₁ Y₁ R₁) (q : WireGeometry.Quad ..) :=
   S r f.left q.1.1 q.2.1 r * f.right q.1.2 q.2.2 r
-def _root_.WireGeometry.Cut.wireGeometryWorks [Fintype R'] (f : WireGeometry.Cut «K» «X» Y «R») (g :
-    WireGeometry.Cut «K» «X» Y R') := Function.tensorTmul G WireGeometry.W «K» «X» G WireGeometry.W
-    «K» Y = f.eval + g.eval ∘ WireGeometry.rev
-end
-def _root_.Nat.CutSizes x y r r' (n : ℕ) :=
+def _root_.WireGeometry.Cut.wireGeometryWorks [Fintype «S»] (f : WireGeometry.Cut K₁ X₁ Y₁ R₁) (g :
+    WireGeometry.Cut K₁ X₁ Y₁ «S») := Function.tensorTmul G WireGeometry.W K₁ X₁ G WireGeometry.W
+    K₁ Y₁ = f.eval + g.eval ∘ WireGeometry.rev
+variable [DecidableEq «S»] («Ω» : Finset «S» → ℝ) (K₁)
+def _root_.Nat.CutSizes y r r' (n : ℕ) :=
   ∃ («X» Y «R» R' : Type) (_ : Fintype «X») (_ : Fintype Y) (_ : Fintype «R») (_ : Fintype R')
-    (f : WireGeometry.Cut «K» «X» Y «R») (g : WireGeometry.Cut «K» «X» Y R'),
+    (f : WireGeometry.Cut K₁ «X» Y «R») (g : WireGeometry.Cut K₁ «X» Y R'),
     bits «X» = x * n ∧ bits Y = y * n ∧ bits «R» = r * n ∧ bits R' = r' * n ∧ f.wireGeometryWorks g
-variable [DecidableEq «S»] (Ω : Finset «S» → ℝ)
 def _root_.Real.wireGeometryCost x y z «w» «p» p' t «u» v :=
   t * (Ω {x,«p»} + Ω {y,p'}) + «u» * (Ω {z,«p»} + Ω {«w»,p'}) + v * Ω {«p»,p'}
-variable {«K» Ω}
+variable {K₁ «Ω»}
 set_option maxHeartbeats 600000 in
-theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypothesis.trivAV «K») :
+theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypothesis.trivAV K₁) :
     Function.WireLaws μ a b Ω {a, b}
  where
   self := ν x by simpa using P.width_singleton x
   comm := μ x y Ω.congrOf Res Finset.pair_comm
   triangle := by
     intro a b c
-    have := abs_sub_le_iff.mp <| P.move_leg_left G .atom c Bool G WireGeometry.W «K» Bool a b
+    have := abs_sub_le_iff.mp <| P.move_leg_left G .atom c Bool G WireGeometry.W K₁ Bool a b
     simp [AbsoluteValue.FlexPrice.real,P.val_wire, ← Flat.bits_log, Tensor.bits_bool] at this
     apply Flat.log_two.le_of_mul_le_mul_right _
     grind
@@ -49,7 +44,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
     have he c d : (WireGeometry.wl Bool.false Bool.true Bool).map G place c d = WireGeometry.wl c d
         Bool
     simp [place]
-    have hc := P.real_between W WireGeometry.wl Bool.false Bool.true Bool G WireGeometry.W «K» Bool
+    have hc := P.real_between W WireGeometry.wl Bool.false Bool.true Bool G WireGeometry.W K₁ Bool
       G place a a' G place b b' G place z z' ht <| by intro i _; cases i <;> assumption
     simp [he,AbsoluteValue.FlexPrice.real,P.val_wire] at hc
     apply Flat.log_two.le_of_mul_le_mul_right _
@@ -58,7 +53,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
     intro x y z «w» t «u» δ ht hu hl hr «p» p' m m'
     have : ∃ x y r r', Filter.atTop.Tendsto x F 𝓝 t ∧ Filter.atTop.Tendsto y F 𝓝 «u» ∧
         Filter.atTop.Tendsto r w 𝓝 Real.sqrt B (μ t + μ «u») δ ∧ Filter.atTop.Tendsto r' w 𝓝
-            Real.sqrt C (μ t + μ «u») δ ∧ tail n Filter.atTop Nat.CutSizes «K» F x n F y n F r n F
+            Real.sqrt C (μ t + μ «u») δ ∧ tail n Filter.atTop Nat.CutSizes K₁ F x n F y n F r n F
                 r' n n := by
       have cut {x} (hx : Z x) : Filter.atTop.Tendsto (ν n Nat.fermionCut x n / μ T n ℝ) F 𝓝 X x μ
           SpectralBooks.Fermion.countCoefficient :=
@@ -111,7 +106,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
         unfold rate H «E»
         filter_upwards [Filter.eventually_gt_atTop 0] with n hn
         generalize Nat.fermionCut J G t 2 n = H, Nat.fermionCut J G «u» 2 n = «E», s n = s
-        clear * - H «E» s «K» hn
+        clear * - H «E» s K₁ hn
         let mk «B» hB := Nat.pairing_left_inverse H
         let d := Function.fermionSplit SpectralBooks.Fermion.State.blockMode H «E» s
         let «F» := d.rowMap «B»
@@ -445,7 +440,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
           grind
           by_cases he' : i = j <;> simpa [WireGeometry.W, wire, WireGeometry.Cut.eval,
             WireGeometry.rev, SpectralBooks.Fermion.Factors.entry, he'] using congrArg (Int.cast : ℤ
-            → «K») hF.symm⟩
+            → K₁) hF.symm⟩
       all_goals apply prod (Real.sqrt_pos.mpr By.linarith) <|
           SpectralBooks.Fermion.tendsto_states_log By.linarith ..
       convert h.add <| this.const_mul 2 using 1
@@ -482,7 +477,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
     have := ne hb hY
     have := ne hc hR
     have := ne hd hR'
-    have cut {«R»} [Fintype «R»] [Nonempty «R»] (f: WireGeometry.Cut «K» «X» Y «R») z «w» «p» p' :
+    have cut {«R»} [Fintype «R»] [Nonempty «R»] (f: WireGeometry.Cut K₁ «X» Y «R») z «w» «p» p' :
         P.val (WireGeometry.wl x y «X» |>.prod <| WireGeometry.wl z «w» Y) f.eval ≤
           ↑(Real.wireGeometryCost Ω x y z «w» «p» p' F bits «X» F bits Y F bits «R» * Real.log
               2) := by
@@ -491,7 +486,7 @@ theorem _root_.Function.Price.price_laws («P» : Ω.Price F ExtendedRiemannHypo
       simp [hf]
       let := WireGeometry.wl «p» p' Y
       have col : P.val F (WireGeometry.wl ..).prod this f.eval ≤ P.val W WireGeometry.wl «p» p' «R»
-          G WireGeometry.W «K» «R»
+          G WireGeometry.W K₁ «R»
       refine P.mono_kernel (f := ν t f.left t.2.1.1 t.2.2.1 t.1.1 * f.right t.2.1.2 t.2.2.2 t.1.2)
         (Layout.Pure.mul (Layout.At.pure (s := «p») J) <| Layout.At.pure (s := p') J) (k
         ExtendedRiemannHypothesis.trivAV_le_one _) J

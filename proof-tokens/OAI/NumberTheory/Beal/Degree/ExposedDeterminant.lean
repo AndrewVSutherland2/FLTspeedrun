@@ -17,11 +17,11 @@ structure _root_.Nat.Primes.Trial «p» (Ω I «J» : Type) [Fintype «J»] [Dec
   ex : Q i «u».Exposed «L» b F «S» i d h F s i F a i
 abbrev _root_.Nat.Primes.Trial.Sample (Ω : Type) := (Ω × Nat.Primes.LocalModel.ι «B») × ℝ
 abbrev _root_.Nat.Primes.Trial.rear : Ultrafilter ℝ := Ultrafilter.of Filter.atTop
-variable {«B»} {«p» Ω I «J»} [Fintype I] [Fintype «J»] [DecidableEq «J»] («T» : Nat.Primes.Trial
-    «B» «p» Ω I «J»)
+variable {«p» «Ω» I «J» «B»} [Fintype I] [Fintype «J»] [DecidableEq «J»] («T» : Nat.Primes.Trial
+    «B» «p» «Ω» I «J») (z : Nat.Primes.Trial.Sample «B» «Ω»)
 abbrev _root_.Nat.Primes.Trial.full : Ultrafilter <| Nat.Primes.Trial.Sample «B» Ω :=
     Ultrafilter.bealTensor F T.u.degreeFlat «B» Nat.Primes.Trial.rear
-abbrev _root_.Nat.Primes.Trial.zoom (z : Nat.Primes.Trial.Sample «B» Ω) := T.b z.1.1
+abbrev _root_.Nat.Primes.Trial.zoom := T.b z.1.1
 omit [Fintype I] in
 theorem _root_.Nat.Primes.Trial.large : Filter.Tendsto T.zoom T.full Filter.atTop := T.rate.1.comp
     w V Filter.tendsto_fst.mono_left
@@ -34,7 +34,7 @@ abbrev _root_.Nat.Primes.Trial.raw := T.L.degreePlain T.b T.s
 abbrev _root_.Nat.Primes.Trial.cost «M» := T.u.multiCost T.L T.S T.d T.h «M»
 def _root_.Nat.Primes.Trial.diff («M» : T.L.Legs «J» I) z :=
   V V T.scene z body F «M» z.1 ord - V V T.scene z body F T.raw z.1 ord
-abbrev _root_.Nat.Primes.Trial.logp (z : Nat.Primes.Trial.Sample «B» Ω) := Real.log <| T.L z.1.1
+abbrev _root_.Nat.Primes.Trial.logp := Real.log <| T.L z.1.1
     |>.av p.val
 variable [Cone.Costs]
 theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → ℝ × _ → ℝ) : (Q j

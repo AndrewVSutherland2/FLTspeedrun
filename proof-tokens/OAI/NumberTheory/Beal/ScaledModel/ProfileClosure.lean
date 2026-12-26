@@ -1,22 +1,22 @@
 import OAI.NumberTheory.Beal.Jets.WittScale
 noncomputable section
+variable {«K» : Type}
 section
 open NumberField
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«K»} [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ} («L» : v.ScaledModel κ)
+variable [Field «K»] [NumberField «K»] {v : FinPlace «K»} {κ} («L» : v.ScaledModel κ)
 structure _root_.FinPlace.ScaledModel.RealizesProfile («W» : «L».series.World) (c : Beal.Cut) f
     x where
   typed : W.Typed c.I x
   floor : W.At 0 x
   has : W.Has («L».view c Profile.Shape.id 0 f) μ j ω «L».glob j <| x j ω
-variable {«L»} {«W» c x y f g}
+variable {«W» c x y f g «L»} (hx : «L».RealizesProfile «W» c f x)
 local notation "μ" => «L».RealizesProfile «W» c
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.congr : (μ) f x → (tail j «L».U x j = y j) → (μ)
     f
     y := μ hx h receipt F hx.typed.congr h F hx.floor.congr h hx.has.congr p h.mono by simp_all
 @[simp] theorem _root_.FinPlace.ScaledModel.RealizesProfile.zero : (μ) f 0 := receipt Res
     W.typed_const Res W.at_const W.has_const _ ν i «L».glob i 0
-variable (hx : «L».RealizesProfile «W» c f x)
 include hx
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.add (hy : (μ) f y) :
     (μ) f B x y :=
@@ -26,25 +26,24 @@ theorem _root_.FinPlace.ScaledModel.RealizesProfile.add (hy : (μ) f y) :
 theorem _root_.FinPlace.ScaledModel.RealizesProfile.neg : (μ) f L x :=
   .«mk» F hx.typed.map J k Neg.neg L hx.floor.map Neg.neg <| by simpa   using! hx.has.neg
 omit hx
-variable [«L».WindowLaws] (hx : «L».RealizesProfile «W» c f x) (hf : Real.Radial 0 f)
+variable [«L».WindowLaws] (hf : Real.Radial 0 f)
 def _root_.FinPlace.ScaledModel.RealizesProfile.mono (hg : Real.Radial 0 g) (h : J OVal r g r ≤ f r)
     : (μ) g x := .«mk» hx.typed hx.floor p hx.has.mono FinPlace.ScaledModel.view_mono hg hf h
-variable {d}
-theorem _root_.Ultrafilter.Series.World.HasTapMod.of_exact : W.HasTapMod c d 0 x → Real.Radial 0 f →
-    (J OVal r f r ≤ Max.max 0 d) → (μ) f x :=
+theorem _root_.Ultrafilter.Series.World.HasTapMod.of_exact : W.HasTapMod c y 0 x → Real.Radial 0 f →
+    (J OVal r f r ≤ Max.max 0 y) → (μ) f x :=
   by
   intro hx hf h
   use hx.typed, hx.floor, Ultrafilter.Series.World.Has.mono ?_ F c.le.focus_mono G
       FinPlace.ScaledModel.win_le_tap hf h
   simp
   apply (by
-    rcases le_total 0 d
+    rcases le_total 0 y
     grind
     apply LE.le.hasTapMod_of_nonpos hx.typed hx.floor
     grind : W.HasTapMod c _ 0 x).send J V «L».glob toAddMonoidHom
   simp
-theorem _root_.FinPlace.ScaledModel.RealizesProfile.up_of_exact (hx : W.HasTapMod c d 0 x) (D :
-    Band) : (μ) G D.up 0 d x := by
+theorem _root_.FinPlace.ScaledModel.RealizesProfile.up_of_exact (hx : W.HasTapMod c y 0 x) (D :
+    Band) : (μ) G D.up 0 y x := by
   apply hx.of_exact (D.window_up ..).toRadial
   intro r
   by_cases h : r ∈ D <;> simp [h, Band.up_of_mem, Band.up_of_notMem]
@@ -154,6 +153,7 @@ theorem _root_.FinPlace.ScaledModel.RealizesProfile.of_cover {s : Finset ι} {f 
   exact ⟨_, hf.1.sup hf', .«mk» hx.1.typed hx.1.floor <| FinPlace.ScaledModel.view_sup hf.1 hf' ▸
       Ultrafilter.Series.World.has_sup.mpr mk hx.1.has hx'.has, By.grind⟩
 end
+variable [NFld «K»]
 section
 -- From OAI/NumberTheory/Beal/Frobenius.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -161,11 +161,11 @@ section
 -- Revised for ShortFLT9, adapted from OpenAI.
 open NumberField
 section
-variable {«K»} [NFld «K»] (v : FinPlace «K»)
-def _root_.FinPlace.bealFrob : Gal(«K» / ℚ) := Classical.epsilon ν σ ∀ x : 𝓞 «K», v.abv (σ x - x ^
+variable {K₁} [NFld K₁] (v : FinPlace K₁)
+def _root_.FinPlace.bealFrob : Gal(K₁ / ℚ) := Classical.epsilon ν σ ∀ x : 𝓞 K₁, v.abv (σ x - x ^
     v.resPrime.val) < 1
 end
-variable {«K» : Type} [NFld «K»] {v : FinPlace «K»} {κ}
+variable {v : FinPlace «K»} {κ}
 inductive _root_.FinPlace.ScaledModel.Feeds («L» : v.ScaledModel κ) («W» : «L».series.World)
     : Beal.Cut → Slot «K» → ℝ → W.Val F 𝓞 «K» → Prop
   | exact {c s t x} : W.HasTapMod c t 0 x → «L».Feeds «W» c s t x
@@ -176,7 +176,6 @@ inductive _root_.FinPlace.ScaledModel.Feeds («L» : v.ScaledModel κ) («W» : 
           •
       x) (hy : «L».RealizesProfile «W» a.right.cutFull G V a.leaf s.band up 0 h <| s.σ⁻¹ • y) :
       «L».Feeds «W» a.cut s t M x y
-section
 structure _root_.FinPlace.ScaledModel.TaperPack («L» : v.ScaledModel κ) (a : Angle) D H (N : ℕ)
     [NeZero N] where
   jet : Gal(«K»/ℚ) → ℝ → ℝ → a.mid.Probe «L».series F N.ModO «K»
@@ -247,7 +246,6 @@ structure _root_.FinPlace.ScaledModel.FlagOverlap («L» : v.ScaledModel κ) hk 
       J C V s.flag v «w» 2 0 (S j V s.flag v α j • x F .inr j) → W.HasTapMod c B d C U₀ J C V s.flag
       v «w» 2 0 (S j V s.flag v β j • x F .inr j) → W.Has G probe.focus c.I 0 names i «w» j N.modO W
       x j i «w»
-end
 class _root_.JetAPI «K» [NFld «K»] [IsGalois ℚ «K»] where
   taper {v : FinPlace «K»} {κ} («L» : v.ScaledModel κ) (hk : OVal κ)
       (hu : v.abv F discr «K» = 1) a (D : Band) (simple : D.hi ≤ v.resPrime.val * D.lo)
@@ -282,17 +280,14 @@ class _root_.JetAPI «K» [NFld «K»] [IsGalois ℚ «K»] where
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 open NumberField
-variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ} {«L» : v.ScaledModel κ} {«W» : «L».series.World} {s
-    t}
-theorem _root_.FinPlace.ScaledModel.RealizesProfile.untwist {c f} {τ : Gal(«K»/ℚ)} {x} (hx :
-    «L».RealizesProfile «W» c f <| τ⁻¹ • x) : W.Typed c.I x ∧ W.At 0 x := smul_inv_smul τ x ▸
+variable {v : FinPlace «K»} {κ} {«L» : v.ScaledModel κ} {«W» : «L».series.World} {s t c α} {z : α →
+    «W».Val F 𝓞 «K»} {d}
+theorem _root_.FinPlace.ScaledModel.RealizesProfile.untwist {τ : Gal(«K»/ℚ)} {x} (hx :
+    «L».RealizesProfile «W» s t <| τ⁻¹ • x) : W.Typed s.I x ∧ W.At 0 x := smul_inv_smul τ x ▸
     ⟨hx.typed.map μ _ z τ • z, hx.floor.map μ _ z τ • z⟩
-section
-variable {c x y}
 local notation "names" => «L».Feeds «W» c s t
 @[simp] theorem _root_.FinPlace.ScaledModel.Feeds.zero : mk names := .exact
     Ultrafilter.Series.World.hasTapMod_zero
-variable {α} {z : α → W.Val F 𝓞 «K»} {d}
 theorem _root_.FinPlace.ScaledModel.Feeds.pointwise_sum (h : J Local i d names <| z i) :
     names <| μ j «w» L i d W z i j «w» := by
   suffices (names <| L i d F z i) by simpa [← Finset.sum_apply]
@@ -301,11 +296,10 @@ theorem _root_.FinPlace.ScaledModel.Feeds.pointwise_sum (h : J Local i d names <
   simp
   rename_i i _ hi _
   simpa [hi.sum_insert] using X h i By.simp add By.simp_all
-end
 open Matrix
-theorem _root_.Nat.Packet.feeds_out {q A} («P» : Nat.Packet ..) (x : W.Val _) (a : A) {h} (le : 4*t
+theorem _root_.Nat.Packet.feeds_out («P» : Nat.Packet ..) (x : W.Val _) (a : d) {h} (le : 4*t
     ≤ h) (hx : R b «k» «L».RealizesProfile «W» w Cone.Sector.cutFull P.angle.side b G V P.angle.leaf
-    s.band up 0 h μ i «w» s.σ⁻¹ • P.sig a b «k» G x i «w») («k» : Fin q) : «L».Feeds «W» P.angle.cut
+    s.band up 0 h μ i «w» s.σ⁻¹ • P.sig a b «k» G x i «w») («k» : Fin c) : «L».Feeds «W» P.angle.cut
         s
     t μ i «w» P.out a «k» <| x i «w» := by
   let y b i «w» := P.leaf a K sig x i «w» a b

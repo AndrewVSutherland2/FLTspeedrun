@@ -29,7 +29,6 @@ theorem _root_.Nat.Primes.jetsThreshold_pos : OVal Nat.Primes.jetsThreshold «p�
     p.val := by
   simp [Nat.Primes.jetsThreshold]
 variable [NumberField «K»] {b} {«P» : «p».Prism «K»} {g : Nat.Primes.Budget.Strip b}
-section
 variable («T» : «L».Frame «P» b) (m d : ℕ) {«p»}
 local notation "μ" => T.F I g
 theorem _root_.Ultrafilter.Series.Frame.kill_teich_p_pow (hl : g.Low <| d * p.jetsThreshold m) :
@@ -147,7 +146,6 @@ theorem _root_.Ultrafilter.Series.Frame.loss_xi g :
 theorem _root_.Ultrafilter.Series.Frame.full g : T.C.Full F P.xi m b.n <| T.F I g := by
   use T.stable_F I g, T.nilp I hm g
   rw [T.loss_xi I hm, Ultrafilter.Series.Frame.cap_F]
-end
 end
 variable [NumberField «K»] {b} {«P» : «p».Prism «K»}
 section
@@ -480,8 +478,10 @@ theorem _root_.Ultrafilter.Series.Frame.cap_joint : (J Local i «S» w σ i ≤ 
   ring
 end
 section
+variable {ι} {«u» : Ultrafilter ι} {«L» : «u».Series} {«p» «K»} [Field «K»]
+section
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {ι} {«u» : Ultrafilter ι} {«L» : «u».Series} {«p» «K»} [Field «K»] {c : Beal.Cut} {«W» :
+variable {c : Beal.Cut} {«W» :
     «L».World} {«X» Y} [Finite.Each «X»] [AddCommGroup.Each «X»] [Finite.Each Y] [AddCommGroup.Each
         Y] {P₁ «Q»} {«F» : «L».BProbe c.J Y} {x : «W».Val «X»} {x'}
 def _root_.Ultrafilter.Series.World.SuppliesAtCut («W» : «L».World) (c : Beal.Cut) («P» : «L».BProbe
@@ -565,9 +565,8 @@ theorem _root_.Ultrafilter.Series.Frame.gate_one : s.1 ≤ b.shifts → a.Gate f
                       hz.typed.mono a.right_le Ultrafilter.Series.World.has_tap.mp this |>.2.mul F
                           Ultrafilter.Series.World.has_tap.mp hz
 end
-section
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {ι} {«u» : Ultrafilter ι} {«L» : «u».Series} {«p» «K»} [Field «K»] {α : Type*} {«S» :
+variable {α : Type*} {«S» :
     Finset α} {I} {b : Nat.Primes.Budget «p»} [NumberField «K»] {«P» : «p».Prism «K»} («T» :
         «L».Frame «P» b) {m j} (hu : G S T F
     NumberField.discr «K» ℂ_[«p»]) (hm : m ≤ b.shifts) (hj₀ : 1 ≤ j) (hj : j ≤ 2)
@@ -917,12 +916,10 @@ include lower hk hu
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
-section
 open NumberField TensorProduct
 variable («K» : Type) [NFld «K»] (A : Type) [CommRing A]
 def _root_.Jets.Over := A ⊗[ℤ] 𝓞 «K»
 deriving CommRing
-section
 local notation "S" => Jets.Over «K» A
 variable {«B» : Type} [CommRing «B»] (f : A →+* «B») (g : 𝓞 «K» →+* «B») {n : ℕ} (hn : K T n A)
     {«K» A}
@@ -963,8 +960,6 @@ lemma _root_.Jets.Over.pair_r x : f.overPair g F Algebra.TensorProduct.includeRi
 def _root_.Eq.overLiteral : n.ModO «K» →+* S := by
   apply Jets.Over.r.modOLift
   rw [← map_natCast Jets.Over.l, hn, map_zero]
-end
-end
 end
 noncomputable section
 section
@@ -1109,7 +1104,6 @@ lemma _root_.Nat.Primes.Fontaine.kernel_prod_bound {s} {σ : p.Branch «K»} {x}
   rw [← norm_prod, ← F.shift_norm, hz, map_mul, norm_mul, Nat.Primes.Fontaine.norm_succ_ξ]
   exact mul_le_of_le_one_right eK norm_nonneg Res F.norm_atShift_le
 end
-section
 open NumberField
 variable {«p» «K»} [NFld «K»]
 def _root_.Nat.Primes.Branch.Match (σ τ : Nat.Primes.Branch «p» «K») := ∀ x : 𝓞 «K», ‖τ x - σ x ^
@@ -1227,7 +1221,6 @@ lemma _root_.Nat.Primes.Fontaine.factor s : ∃ e : Nat.Primes.Branch .. → F.R
   refine receipt (ν σ₁ e σ₁ * if σ₁ = Classical.ofNonempty then z else 1) J ν σ₁ by
    rw [map_mul, he, MulZeroClass.zero_mul]
   rw [Finset.prod_mul_distrib, hu, mul_assoc, Fintype.prod_ite_eq', hz, mul_one]
-end
 end
 noncomputable section
 open NumberField

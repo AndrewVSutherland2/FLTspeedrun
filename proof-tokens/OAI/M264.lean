@@ -935,7 +935,6 @@ theorem _root_.Ultrafilter.Series.World.Side.combine_exact (hx : Ultrafilter.Ser
         hx.floor.map₂
         hy.floor _ Local φ hx.combine hy hh names i a b φ i _
 variable {«W» : Ultrafilter.Series.World «L»}
-section
 variable (g n «F» «L») [Field «F»] [Finite «F»] (h₁ : Fin n → ℝ) {x h₂ «k»}
 abbrev _root_.Ultrafilter.Series.Reading := Ultrafilter.Series.Read «L» k Angle.segreEnv g n «F»
 local notation "S" => Plane.probeMask (I := g.all) g.mid 0
@@ -961,7 +960,6 @@ theorem _root_.Ultrafilter.Series.World.Assigns.sees_pair :
 end
 def _root_.Ultrafilter.Series.purePlus H := «L».purePair g n «F» (Nat.ig n H ·) (Nat.og n H H ·)
 end
-end
 section
 variable {«K»} [NFld «K»] («P» : Nat.Setup «K» D₁) [Fintype ι] [DecidableEq ι] (r : Nat.Setup.Run
     «P» ι)
@@ -986,7 +984,6 @@ structure _root_.Nat.Setup.Run.Loaded s where
   ax : W.Assigns r.large.env x
   high : r.H ≤ s
   given : r.Given «W» x <| P.inp s
-section
 variable (h : r.Loaded «W» x s₁) {r «W» x}
 include h
 def _root_.Nat.Setup.Run.Loaded.nonneg := r.nonneg.trans h.high
@@ -1137,7 +1134,6 @@ theorem _root_.Nat.Setup.Run.Loaded.prefix_iff a i «k» :
   linarith [h.high]
   exact Ultrafilter.Series.World.has_zero
 end
-end
 section
 variable [NFld ι] {«P» : Nat.Setup ι D₁} {A} [Fintype A] [DecidableEq A] {r : Nat.Setup.Run «P» A}
     {v : FinPlace ι} {«L» : FinPlace.ScaledModel v 0} {«W» : Ultrafilter.Series.World «L».series}
@@ -1146,7 +1142,6 @@ local notation "fee" => W.Sees F r.base.read «L» μ z «w» r.ori <| x z «w»
 section
 local notation "F" => T D₁ F 𝓞 ι
 def _root_.Nat.Setup.Run.D_ne : tail F := Nat.cast_ne_zero.mpr P.L.gt.ne_zero_of_lt
-section
 variable {s} (h : r.Loaded «W» x s) [«L».WindowLaws]
 include h
 set_option maxHeartbeats 400000 in
@@ -1244,7 +1239,6 @@ theorem _root_.Nat.Setup.Run.Loaded.core_iff : W.Sees F r.core.read «L» x ↔ 
   simpa using hp.sub this
   intro hq
   simpa using this.add hq
-end
 end
 variable (hx : «W».Assigns J k r.large.env x) (r «L»)
 abbrev _root_.Nat.Setup.Run.Request := Ultrafilter.Series.Read «L».series k r.large.env

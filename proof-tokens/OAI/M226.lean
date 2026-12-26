@@ -353,7 +353,7 @@ lemma _root_.TensorPrice.Obj.exists_light (x : names) : E a Z a ∧ x.Light a :=
   rw [Algebra.smul_def] at hz
   exact hz ▸ z.prop
   simpa using hC F Set.mem_range_self fee i σ R hn.le
-lemma _root_.Real.DualBound.mul {A «B»} {«p» q} : Real.DualBound A B c a «p» x₁ → Real.DualBound «B»
+lemma _root_.Real.DualBound.mul {A «B» «p» q} : Real.DualBound A B c a «p» x₁ → Real.DualBound «B»
     B c b q y → y.Light a → (J Local z A z.Light b) → c.DualBound M A «B» B «p» q M x₁ y := by
   have go {«X» a} [Fintype «X»] (t : «X» → «K») («W» : Finset <| «X» → «K»)
       (h : ∀ f : «X» → «K», X x₁ F Real.ShortEntry B c a f →
@@ -1315,7 +1315,6 @@ section
 variable («K») {«S» S' I «X»} [Field «K»] {«J»}
 section
 variable [Finite I] [Finite «J»] [Finite «X»] [Finite S']
-section
 lemma _root_.LE.le.label_drop {f : I → «S»} {g : «J» → «S»} (hs : Set.range g ⊆ Set.range f)
     [Nonempty «X»] : f.rawLabel «K» «X» |>.obj.Res X g.rawLabel «K» «X» obj := by
   rcases isEmpty_or_nonempty «J»
@@ -1350,12 +1349,13 @@ lemma _root_.TensorPrice.Raw.edge_label :
   exact k cap ν h mk F h Bool.false h Bool.true
   simp [Function.tensorShared, wire, eq_comm]
 end
-end
 lemma _root_.TensorPrice.bits_two : G w bits Fin 2 := by norm_num [bits]
 local notation "cap" => I → «S»
 variable («p» : TensorPrice.Price «K» «S»)
 section
-variable [Finite I] [Finite «X»] {«K»}
+variable [Finite I]
+section
+variable [Finite «X»] {«K»}
 lemma _root_.TensorPrice.Price.d_width g (i : I) j : p.d F g i F g j ≤ p.width g := by
   rw [TensorPrice.Price.d,TensorPrice.Raw.edge_label]
   apply p.res
@@ -1381,8 +1381,7 @@ lemma _root_.TensorPrice.Price.label [Nonempty «X»] (g : cap) : «p» X g.rawL
   constructor <;> linarith [lo.mul_le_mul_of_nonneg_right F p.width_nonneg g,
     hi.mul_le_mul_of_nonneg_right F p.width_nonneg g]
 end
-section
-variable [Finite I] {«K»}
+variable {«K»}
 lemma _root_.Function.rawSelect [Finite «X»] [Fintype «J»] [Nonempty «J»] (g : cap) (r :
     TensorPrice.Raw ..) (hr : r.lay.supp ⊆ Set.range g) «L» (hL : «L».supp ⊆ Set.range g) («u» : «J»
         →
@@ -1555,7 +1554,6 @@ lemma _root_.TensorPrice.buy_of_prices [Nonempty «S»] x «V» : V.Finite → �
 end
 section
 variable [Finite I] [Finite «X»] [Fintype «J»] [Nonempty «J»]
-section
 variable («L») (t : «J» → «X» → «K») (g : I → «S»)
 local notation "F" => S j t j
 lemma _root_.TensorPrice.Price.sum_hit : «L».supp ⊆ Set.range g → (Layout.rawOf «L» <| F).obj ≠ 0
@@ -1637,7 +1635,6 @@ lemma _root_.TensorPrice.Price.add_le (t : «X» → «K») «u» (g : cap) : «
   let := p.summation «L» J S b Bool (if b then t else «u») g
   simp at this
   grind
-end
 end
 def _root_.TensorPrice.Price.logVal : TensorPrice.Obj «K» «S» → WithBot ℝ :=
     ν x if K x then ⊥ else ↑M F «p» x F Real.log 2
@@ -1756,7 +1753,7 @@ lemma _root_.TensorPrice.Price.width_star [Fintype I] (g : cap) a : p.width g �
   rw [p.colocate, ← TensorPrice.Raw.map_obj,show this.map g = g.rawLabel «K» F Fin 2
       by simp [this]] at h
   simpa [TensorPrice.Price.width,TensorPrice.bits_two, p.wirelaws.comm] using h
-variable (D : «S» → «S» → ℝ)
+variable (D : «S» → FnR «S»)
 lemma _root_.Function.priceBound x : ∃ («M» : ℝ) (s : Finset «S»), ∀ «p» : TensorPrice.Price «K»
     «S», (J Local a s J Local b s p.d a b ≤ D a b) → «p» x ≤ «M» := by
   obtain ⟨r,rfl⟩ := x.exists_rep

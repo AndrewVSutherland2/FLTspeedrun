@@ -72,7 +72,7 @@ theorem _root_.Nat.Primes.Trial.gain [DecidableEq I] «M» g («G» : «J» → 
   simpa using h
   exact Filter.Eventually.of_forall ν z mul_nonpos_of_nonneg_of_nonpos
     eK Real.sqrt_nonneg <| Real.log_nonpos By.simp V T.L _ av_p_lt.le
-  let good z (r : PNat × («J» → I → ℕ)) :=
+  let good z (r : PNat × («J» → FnN I)) :=
     V T.scene z Good F T.scores z.1.1 J C 1 F T.zoom z r.1.val r.2
   let r z := Classical.epsilon F good z
   have hr : tail z T.full good z F r z := by

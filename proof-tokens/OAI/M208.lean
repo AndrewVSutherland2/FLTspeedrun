@@ -71,11 +71,11 @@ end
 section
 variable {I «p» «k» «S» a c}
 section
-variable {ι U} («L» : Ultrafilter.Series U) {«X» Y : ι → Type}
+variable {ι U} («L» : Ultrafilter.Series U) {«X» Y : TyOn ι}
 abbrev _root_.Ultrafilter.Series.boseImplTest I («X» : TyOn ι) [Finite.Each «X»] [Nonempty.Each
     «X»] := «L».Read (Cone.Sector.atom I <| «X» ·)
 variable [Finite.Each «X»] [AddCommGroup.Each «X»] {«P» «Q» : Cone.Sector.Probe «L» I «X»}
-    [Finite.Each Y] [AddCommGroup.Each Y] {«Z» : ι → Type} [Finite.Each «Z»] [Nonempty.Each «Z»] {A
+    [Finite.Each Y] [AddCommGroup.Each Y] {«Z» : TyOn ι} [Finite.Each «Z»] [Nonempty.Each «Z»] {A
         : Cone.Env.Each «Z»} (P₁ : I.Probe «L» «X») {«L»}
 abbrev _root_.Cone.Sector.Probe.boseImplTest : I.Probe «L» «X» → «L».boseImplTest I «X» :=
     ν «P» P.read k id
@@ -221,7 +221,6 @@ theorem _root_.LE.le.cap_eq_len_query : Z «k» → («L».query I «S» a c «k
   intro hs
   rw [← auxLemma hs , add_neg_cancel, Cone.Sector.Probe.cap_zero, sub_eq_add_neg]
 end
-section
 variable [Cone.Costs] {«T» «V»} {s s' t : ℝ} {m n}
 theorem _root_.LE.le.boseImplPull_query_scale : Z s → «T» ∈ «L».O → «L».av «T» = Real.exp
     L «k» → («L».query I «S» a c s).pull a (S.scale <| «L».red · «T») = «L».query I «S» a c B s «k»
@@ -455,7 +454,6 @@ theorem _root_.Nat.Primes.LocalModel.queryLaws : «L».QueryLaws := by
     rw [Nat.Primes.LocalModel.BoseImpl.weighted_id]
     simp_rw [Membership.mem.approxStage_val eK hi.2]
 end
-end
 variable {«X»} [Finite.Each «X»] [Nonempty.Each «X»] («L»)
 abbrev _root_.Nat.Primes.LocalModel.boseImplRadial I h s := «L».ask I 0 F Real.coneUp h s
 abbrev _root_.Nat.Primes.LocalModel.boseImplRequest I (f : J Q i «X» «L».R i) (h s : ℝ) :
@@ -585,13 +583,11 @@ theorem _root_.LE.le.request_mul (f : J Q i «X» «L».R i) g : Z s → Z t →
   intro hs ht «W» x
   simp only [Ultrafilter.Series.World.sees_sup, Beal.etype.worldSees_read]
   exact ν hx mk hx.1.1 Profile.Shape.mul.boseImplHas_query_bilin hs ht hx.1.2 hx.2.2
-section
-omit [Cone.Costs]
+omit [Cone.Costs] in
 def _root_.Nat.Primes.LocalModel.BoseImpl.atom_prod : receipt i I.atom = ν i V I.atom F «X» i prod w
     I.atom Y i := by
   ext
   simp [Prod.ext_iff, imp_and]
-end
 theorem _root_.LT.lt.testPrice_joint (hs : OVal s) (ht : OVal t) (hr : «L».boseImplRequest I (μ i z
     r i z.2) h t ≤ «L».boseImplRequest I q h s) (d : J Q i Y
         «L».R i) (hd : tail i F Nat.Primes.LocalModel.U «B» Q z q i z * d i z.2 = f i z.1) :

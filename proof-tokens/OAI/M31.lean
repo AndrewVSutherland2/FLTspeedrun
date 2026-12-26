@@ -1163,7 +1163,7 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.pub
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.box : A.Public →
     s.hostBox := J tail c A.publicThreshold S.publicCodec.patch F S.publicCodec.intoFin S.public_len
         c
-variable {«σ» D} {q : «σ» → A.Public → ℤ} (r : «S».publicCodec.Emissions s.arityGate D s.noteSlots
+variable {«σ» D} {q : «σ» → FnZ A.Public} (r : «S».publicCodec.Emissions s.arityGate D s.noteSlots
     q s.noteSlots.Fin)
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup.Sim.notes : σ → s.Notes := μ a
     j fee F S.box G r.dst j a mk _ r.small j a R Nat.pow_le_pow_right By.decide <| by diag_bound s

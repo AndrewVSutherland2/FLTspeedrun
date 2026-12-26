@@ -520,7 +520,7 @@ section
 -- From OAI/NumberTheory/ExtendedRiemannHypothesis/Price/Envelope/Score.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 section
-variable {A «B» : Type*} [AddCommMonoid A] [AddCommMonoid «B»] (f₁) (x : A) {f : A → ℝ} {g} (hf : Q
+variable {A «B» : Type*} [AddCommMonoid A] [AddCommMonoid «B»] (f₁) (x : A) {f : FnR A} {g} (hf : Q
     x Z f x)
 def _root_.Function.offers (f : FnR A) x :=
   {r | ∃ (I : Type) (_ : Fintype I) (y : I → A), S i y i = x ∧
@@ -572,7 +572,7 @@ lemma _root_.AddMonoidHom.hull_map_le (hg : Q y Z g y) (e : A →+ «B») (h : Q
 end
 open Topology
 section
-variable {«M»} [CommMonoid «M»] {«p» q : «M» → ℝ}
+variable {«M»} [CommMonoid «M»] {«p» q : FnR «M»}
 def _root_.Function.OrbitCone («p» q : FnR «M») := ∀ {I : Type} [Fintype I] a (b : FnR I) x (y : I →
   «M»), (Q t a * «p» M x t ≤ S i b i * «p» M F y i t) → a * q x ≤ S i b i * q F y i
 section
@@ -750,10 +750,8 @@ lemma _root_.Real.expW_nonneg «w» x : Z Real.expW «w» x := WithBot.expBot_no
 lemma _root_.LT.lt.expW_strictMono {«w»} : OVal «w» → StrictMono F Real.expW «w» := ν hw
     ExtendedRiemannHypothesis.expBot_strictMono.comp w LT.lt.scaleBot_strictMono inv_pos.mpr hw
 variable {«K»} [Field «K»] {v : AbsoluteValue «K» ℝ} («p» : v.FlexPrice «S»)
-section
-variable [Finite X₁]
+variable [Finite X₁] in
 abbrev _root_.Layout.chip («L» : Layout «S» X₁) («T» : X₁ → «K») := V «L».rawOf «T» obj
-end
 def _root_.AbsoluteValue.FlexPrice.envelopeRate («w» : ℝ) [Finite X₁]
     : Layout «S» X₁ → p FnR X₁ → «K» := ν «L» Function.hull («w».expW <| p.val «L» ·)
 section
@@ -806,7 +804,6 @@ lemma _root_.AbsoluteValue.FlexPrice.envelope_bound [Finite X₁] («L» : Layou
   exact eK W p.rate_map_mul hw ⟨mk _ funext receipt MulZeroClass.mul_zero, cap funext T mul_add⟩ k
       p.val_tmul ..
       |>.le
-section
 variable {q : TensorPrice.Obj «K» «S» →* ℝ} (hq : Function.OrbitCone F «p».envelope hw q) [Finite
     X₁] («L» : Layout «S» X₁) {«p» hw}
 include hq
@@ -875,7 +872,6 @@ def _root_.ExtendedRiemannHypothesis.Envelope.minorant : v.FlexPrice «S» where
     intro
     exact p.val_le_of_pull_contract «L» (ν t fee t.2 t.1.2) _ (k By.simp_all) F hf.pull (k by
         simp_all : V V M.prod N prod «L» «Local» F «L».prod «M» ν t fee t.2 t.1.1) By.tauto k rfl
-end
 end
 variable [Field «R»] (v₁ : AbsoluteValue «R» ℝ)
 def _root_.AbsoluteValue.logSup («T» : «S» → «R») := ⨆ x, Real.logBot w v₁ «T» x
@@ -1858,7 +1854,7 @@ lemma _root_.Function.finite_arch : «T».logArch.HasFiniteSupport := by
   tauto
   tauto
 open IntermediateField
-variable [FieldZero «S»] [Algebra.IsAlgebraic ℚ «S»] {«F» : X₁ → Type} [Field.Each «F»] {«u»} {«φ»
+variable [FieldZero «S»] [Algebra.IsAlgebraic ℚ «S»] {«F» : TyOn X₁} [Field.Each «F»] {«u»} {«φ»
     : Q i «S» → «F» i} (s : Finset «S»)
 def _root_.Ultrafilter.Grows («u» : Ultrafilter X₁) (φ : Q i «S» → «F» i) := ∀ {«K» : Type} [NFld
     «K»]

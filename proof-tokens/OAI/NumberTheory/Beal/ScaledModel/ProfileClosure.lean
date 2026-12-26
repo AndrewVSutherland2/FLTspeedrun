@@ -50,8 +50,7 @@ theorem _root_.FinPlace.ScaledModel.RealizesProfile.up_of_exact (hx : W.HasTapMo
 def _root_.FinPlace.ScaledModel.RealizesProfile.smul (a : 𝓞 «K») : (μ) f <| a • x := by
   use hx.typed.map W z M a z, hx.floor.map μ _ z a*z
   simpa using hf.has_view_const_mul _ hx.has
-section
-include hf
+include hf in
 theorem _root_.Real.Radial.smul_iff {a : 𝓞 «K»} (ha : tail a) : (μ) f (a • x) ↔ (μ <| ν r Max.max 0
     <| f r - κ * -Real.log F v.abv a / r) x := by
   constructor
@@ -69,7 +68,6 @@ theorem _root_.Real.Radial.smul_iff {a : 𝓞 «K»} (ha : tail a) : (μ) f (a �
   use tx.map W z M a z, fx.map μ _ z a*z
   simpa using J receipt Ultrafilter.Series.World.has_pull.mp F px.mono X
       FinPlace.ScaledModel.view_pull_scale hf F «L».val_glob ha le
-end
 variable {ι}
 theorem _root_.Finset.linearCombination s (a : ι → «K») {x : ι → W.Val _} {f : ι → FnR ℝ} : (J Local
     i s (μ) F f i <| x i) → (R j ω y j ω = ∑ i ∈ s, a i * x i j ω) → (J Local i s Real.Radial 0 <| f
@@ -160,11 +158,9 @@ section
 -- From OAI/NumberTheory/Beal/JetBounds/JetLaws.lean:
 -- Revised for ShortFLT9, adapted from OpenAI.
 open NumberField
-section
-variable {K₁} [NFld K₁] (v : FinPlace K₁)
+variable {K₁} [NFld K₁] (v : FinPlace K₁) in
 def _root_.FinPlace.bealFrob : Gal(K₁ / ℚ) := Classical.epsilon ν σ ∀ x : 𝓞 K₁, v.abv (σ x - x ^
     v.resPrime.val) < 1
-end
 variable {v : FinPlace «K»} {κ}
 inductive _root_.FinPlace.ScaledModel.Feeds («L» : v.ScaledModel κ) («W» : «L».series.World)
     : Beal.Cut → Slot «K» → ℝ → W.Val F 𝓞 «K» → Prop

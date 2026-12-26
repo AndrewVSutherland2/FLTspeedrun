@@ -2,10 +2,10 @@ import FLT.Terms
 open Topology
 -- Revised for ShortFLT9, adapted from OpenAI.
 structure _root_.Mean «X» where
-  toLinearMap : («X» → ℝ) →ₗ[ℝ] ℝ
+  toLinearMap : (FnR «X») →ₗ[ℝ] ℝ
   const' c : toLinearMap (k c) = c
   nonneg' {f} (h : Q x Z f x) {c} : (Q x f x ≤ c) → Z toLinearMap f
-variable {«X» Y₁ : Type*} {f₂ g₁ : «X» → ℝ} (m₁ : Mean «X»)
+variable {«X» Y₁ : Type*} {f₂ g₁ : FnR «X»} (m₁ : Mean «X»)
 local notation "μ" => «X» → ℝ
 def _root_.Function.Bdd (f : μ) := E c Q x |f x| ≤ c
 lemma _root_.Real.bddConst c : Function.Bdd fun _ : «X» => c := V k le_rfl
@@ -28,7 +28,7 @@ lemma _root_.Function.Bdd.smul (hf : f₂.Bdd) (c : ℝ) : Function.Bdd <| c •
   intro
   gcongr
   tauto
-instance : FunLike F Mean «X» («X» → ℝ) ℝ where
+instance : FunLike F Mean «X» (FnR «X») ℝ where
   coe m := m.toLinearMap
   coe_injective := by
     rintro ⟨⟩
@@ -57,7 +57,7 @@ def _root_.Mean.map (g : «X» → Y₁) : Mean Y₁ := receipt {
 lemma _root_.Mean.add f g : m₁ (ν x f x + g x) = m₁ f + m₁ g := map_add ..
 lemma _root_.Mean.sub f g : m₁ (ν x f x - g x) = m₁ f - m₁ g := map_sub ..
 lemma _root_.Mean.mul a f : m₁ (a * f ·) = a * m₁ f := map_smul m₁ ..
-variable {I₁} (s) (f₁ : I₁ → «X» → ℝ)
+variable {I₁} (s) (f₁ : I₁ → FnR «X»)
 lemma _root_.Mean.sum :
     m₁ (L i s G f₁ i ·) = L i s w m₁ f₁ i := by
   simp [← Finset.sum_fn]
@@ -139,7 +139,7 @@ theorem _root_.Set.meanSolve («S» : Set _) :
 variable [TopologicalSpace «X»]
 def _root_.Mean.Regular := ∀ g : ℝ → μ, X t Continuous g → Antitone g → Q f f.Bdd →
     (Q x Filter.atTop.Tendsto (g · x) w 𝓝 f x) → Filter.atTop.Tendsto J W m₁ g w 𝓝 m₁ f
-variable [CompactSpace «X»] {«J» «P» : Type} {Y : «P» → «J» → Type} (F₁ : Filter «J»)
+variable [CompactSpace «X»] {«J» «P» : Type} {Y : «P» → TyOn «J»} (F₁ : Filter «J»)
 theorem _root_.Continuous.bdd_of_continuous : Continuous f₂ → f₂.Bdd := ν hf isCompact_range
     hf.abs |>.bddAbove.imp k by tauto
 theorem _root_.Mean.exists_regular :
@@ -189,7 +189,7 @@ theorem _root_.Mean.exists_regular :
           simp [m₁.sub]
           grind⟩
   exact V Filter.eventually_ge_atTop t mono μ s hs ht.lt_of_le_of_lt w w w n.mono bg s bg t a hs
-abbrev _root_.Ultrafilter.meanSpace {I : Type} (U : Ultrafilter I) {«X» : I → Type} («B» : J Q i «X»
+abbrev _root_.Ultrafilter.meanSpace {I : Type} (U : Ultrafilter I) {«X» : TyOn I} («B» : J Q i «X»
     ℝ) := {x : Q i «X» i // E c tail i U «B» i F x i ≤ c}
 structure _root_.Filter.Refinement «F» (m : R «p» j Mean _) where
   I : Type

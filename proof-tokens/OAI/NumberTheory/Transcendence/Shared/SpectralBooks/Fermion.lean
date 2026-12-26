@@ -24,8 +24,8 @@ def _root_.Nat.fermionOrder v := fee names B H v
 def _root_.Nat.multiplier a := ν ^ a * T F H.choose a ℤ
 abbrev _root_.Nat.PlusStates s := ↥ F Int.states' B B «E» H M 2 s
 abbrev _root_.Nat.MinusStates s := ↥ F Int.states' C B «E» H M 2 s
-variable («C» : SpectralBooks.Fermion.State → SpectralBooks.Fermion.State → ℤ) (Y :
-    SpectralBooks.Fermion.ModeMatrix) {I₁ A₁ P₁ M₁} (f₁ : ℕ → ℕ → ℤ) (I₂ «J» : Finset ℕ)
+variable («C» : SpectralBooks.Fermion.State → FnZ SpectralBooks.Fermion.State) (Y :
+    SpectralBooks.Fermion.ModeMatrix) {I₁ A₁ P₁ M₁} (f₁ : ℕ → FnZ ℕ) (I₂ «J» : Finset ℕ)
 def _root_.Function.CoefficientIdentity :=
   ∀ (H «E» : ℕ) s (i j : H.fermionLabel) (_ : i.val.card = j.val.card) (α β : Int.states' «E»),
     let := i.val.fermionWeight.fermionOrder j.val.fermionWeight
@@ -34,8 +34,8 @@ def _root_.Function.CoefficientIdentity :=
             j.val.card * ∑ «k» : H.MinusStates «E» s, Y j.val C s a α.val k.val * Y i.val B C C J M
                 s 1 this a k.val β.val)
 structure _root_.SpectralBooks.Fermion.Factors (I A «P» «M» : Type*) where
-  (plusLeft plusRight : I → A → «P» → ℤ)
-  (minusLeft minusRight : I → A → «M» → ℤ)
+  (plusLeft plusRight : I → A → FnZ «P»)
+  (minusLeft minusRight : I → A → FnZ «M»)
 local notation "μ" => SpectralBooks.Fermion.Factors I₁ A₁ P₁ M₁
 def _root_.SpectralBooks.Fermion.Factors.entry [Fintype P₁] [Fintype M₁] («F» : μ) i j α β := S
     «k» F.plusLeft i α «k» * F.plusRight j β «k» + S «k» F.minusLeft i β «k» * F.minusRight j α «k»

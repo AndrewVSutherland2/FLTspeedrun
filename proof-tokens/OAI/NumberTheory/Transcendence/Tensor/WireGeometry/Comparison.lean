@@ -258,7 +258,7 @@ structure _root_.Function.Frame (v : k) r b t («X» : Type) [MetricSpace «X»]
   m : ℕ
   m_le : m ≤ Schanuel.Cube.Batch.cubeN r b
   twice : r.cubeN b ≤ 2*m
-  g : (ι → ℕ) → «X»
+  g : (FnN ι) → «X»
   «F» : ι → «X»
   tol : r.h ≤ t
   axis : J Local x F m.cubeGrid ι Q i r.cubeN b * Dist.dist F g x F g B x G Nat.cubeStep i 1 ≤ ‖v i‖

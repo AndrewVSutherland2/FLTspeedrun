@@ -24,7 +24,7 @@ def _root_.Function.Global («Local» : Cyclic.LocalPred) := ∀ («X» Y : ℤ)
             «X» / Y → ∃ a b, «Local» «p» q r a ∧ «Local» «p» q J M r b ∧ 2 * g «p» ≤ a + b) → 9 ≤
                 A → Function.primeSum g ≤ A + Real.log 2 + Max.max 0 B F Real.log 4.001
                     q.cyclicBudget
-structure _root_.Cyclic.HasPrimeSum (f : Nat.Primes → ℝ) x where
+structure _root_.Cyclic.HasPrimeSum (f : FnR Nat.Primes) x where
   fin : f.HasFiniteSupport
   eq : f.primeSum = x
 lemma _root_.Nat.hasPrimeSumFactorization (n : ℕ) : Cyclic.HasPrimeSum (n.factorization ·) <|
@@ -323,7 +323,6 @@ end
 section
 open NumberField
 -- Revised for ShortFLT9, adapted from OpenAI.
-section
 open Classical
 variable {«K» : Type*} [NFld «K»] («p») [Fact «p».Prime] {«F»} [NormedField «F»] [NormedAlgebra
     ℚ_[«p»] «F»] [IsUltrametricDist «F»] («σ» : «K» →+* «F»)
@@ -409,7 +408,6 @@ def _root_.Nat.PPlace.embedding := v.has_embedding.choose
 @[simp] lemma _root_.Nat.PPlace.norm_embedding x : ‖v.embedding x‖ = v.val.abv x := by
     conv_rhs => rw [← v.has_embedding.choose_spec]; simp
     rfl
-end
 end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -1227,7 +1225,7 @@ def _root_.Layout.prod («M» : Layout «S» Y) : Layout «S» <| «X» × Y whe
     obtain ⟨x⟩ := L₁.glue a.1 _
     obtain ⟨y⟩ := M.glue a.2 _
     use fee x y, By.tauto
-variable {A : I → Type}
+variable {A : TyOn I}
 def _root_.Layout.pi («L» : X i F Layout «S» A) : Layout «S» Q i A i where
   rel s a b := Q i «L» i |>.rel s _ <| b i
   equivalence s := ⟨By.tauto, μ h i «L» i K symm h i, μ h «k» names i w V «L» i trans h i «k»⟩
@@ -1280,7 +1278,7 @@ theorem _root_.Layout.res_iff [Fintype «X»] [CommSemiring «K»] «T» U : «L
   simp only [Layout.Res, finsum_eq_sum_of_fintype]
 def _root_.Function.tensorTmul [Mul «K»] : G → R Y «K» → «X» × Y → «K» := names «T» U «p» «T»
     «p».1 * U «p».2
-variable [Fintype I] {A₁ : I → Type} [CommMonoid «K»] («T» : J Q i A₁ «K»)
+variable [Fintype I] {A₁ : TyOn I} [CommMonoid «K»] («T» : J Q i A₁ «K»)
 def _root_.tpi : (Q i A₁ i) → «K» := ν x ∏ i, «T» i F x i
 abbrev _root_.Nat.tpow («T» : G) n : R F Fin n «X» → «K» := tpi «T»
 @[simp] theorem _root_.Tensor.tmul_apply [Mul «S»] «T» (U : Y → «S») («p» : «X» × Y) :
@@ -1399,7 +1397,7 @@ lemma _root_.Plane.width_triangle c : Finset.flatWidth {a₁, b₁, c} = perim3 
 lemma _root_.Plane.width_pair : Finset.flatWidth {a₁, b₁} = Dist.dist a₁ b₁ := by
   simpa [perim3, dist_comm] using a₁.width_triangle b₁ b₁
 structure _root_.Finset.Frame where
-  (h y : Plane → ℝ)
+  (h y : FnR Plane)
   repr g : ∃ r q «k» , Q v ⟪v, g⟫ = r * h v + q * y v + «k»
   x : ℝ → Plane
   hx t : h F x t = t
@@ -1436,7 +1434,7 @@ def _root_.Finset.Frame.stage t := Insert.insert F k.x t s
 end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«S» S' «X» X₁} {A : «X» → Type} («L» : Layout «S» X₁) («M» : Layout «S» «X») {N : Layout
+variable {«S» S' «X» X₁} {A : TyOn «X»} («L» : Layout «S» X₁) («M» : Layout «S» «X») {N : Layout
     «S» S'} (D : X i F Layout «S» A) (f₁ : «S» → S') (s₁ : «S»)
 theorem _root_.Layout.supp_atom «X» : X Layout.atom s₁ «X» supp ⊆ {s₁} := by
   rintro t ⟨⟩
@@ -1627,7 +1625,6 @@ theorem _root_.Layout.Pure.hom [CommMonoid S'] [FunLike f ..] [MonoidHomClass f 
   let receipt s c receipt g hg e := h
   use s, «L» c, μ i x «L» <| g i x, By.tauto
   simp_all
-section
 variable (h : L₁.Pure «T») (s : Finset «S»)
 include h
 theorem _root_.Layout.Pure.factor : L₁.supp ⊆ s → ∃ (c : «K») (f : «S» → «X» → «K»),
@@ -1656,7 +1653,6 @@ theorem _root_.Layout.Pure.factor_nonempty : s.Nonempty → L₁.supp ⊆ s → 
   tauto
   simp only [Finset.prod_mul_distrib]
   simp_all
-end
 end
 theorem _root_.Layout.Local.layoutPure_eq [CommMonoidWithZero «K»] [Finite S'] [DecidableEq S']
     : L₁.Local N f → L₁.Local N «V» → L₁.Pure ν x W F f x F «V» x T 1 «K» := by
@@ -1803,7 +1799,9 @@ lemma _root_.ExtendedRiemannHypothesis.trivAV_ultra «K» [Field «K»] : IsNona
 section
 variable («P» : v.FlexPrice «S»)
 section
-variable [Finite «X»] [Finite Y] («L» : Layout «S» «X»)
+variable [Finite «X»]
+section
+variable [Finite Y] («L» : Layout «S» «X»)
 @[simp]
 lemma _root_.AbsoluteValue.FlexPrice.val_zero : P.val «L» 0 = ⊥ := P.val_eq_bot.mpr rfl
 @[simp]
@@ -1838,8 +1836,6 @@ variable (e : Y ≃ «X») («L» «T»)
 lemma _root_.AbsoluteValue.FlexPrice.val_comap : P.val F «L».comap e J W «T» e = P.val «L» «T» :=
   P.val_equiv e By.tauto k rfl
 end
-section
-variable [Finite «X»]
 lemma _root_.AbsoluteValue.FlexPrice.val_contract_le [Fintype Y] «L» «M» («T» : «X» × Y → «K») :
     P.val «L» (ν x S y «T» fee x y) ≤ P.val F «L».prod «M» «T» := by
   let := Fintype.ofFinite «X»
@@ -1854,9 +1850,7 @@ lemma _root_.AbsoluteValue.FlexPrice.val_le_of_pull_contract [Finite Y] [Fintype
     U y = S z «T» F f fee y z * g fee y z) → P.val «M» U ≤ P.val «L» «T» := fun hf hg hi h => funext
         h
     ▸ (P.val_contract_le .. R P.val_le_of_pull_mul hf hg hi k rfl)
-end
-section
-variable [Finite «X»] («L» : Layout «S» «X»)
+variable («L» : Layout «S» «X»)
 lemma _root_.AbsoluteValue.FlexPrice.val_one [Nonempty «X»] : P.val «L» J k 1 = 0 := by
   let : «X» → «K» := 1
   have hT : tail this := one_ne_zero
@@ -2156,8 +2150,10 @@ theorem _root_.ExtendedRiemannHypothesis.View.map_copy («p» : «S» → S') : 
     := cap «L».separate
 end
 section
+variable {«S» «X»}
+section
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«S» «X»} («V» : ExtendedRiemannHypothesis.View «S» «X»)
+variable («V» : ExtendedRiemannHypothesis.View «S» «X»)
 def _root_.ExtendedRiemannHypothesis.View.setoid : «S» → Setoid «X» := ν s mk _ V.equivalence s
 def _root_.ExtendedRiemannHypothesis.View.Space := X s Quotient V.setoid
 instance [Finite «X»] : Finite V.Space := by
@@ -2189,9 +2185,8 @@ Warning: a pure factor with integral values need not be pure over
 the subring; the view may not have all combinations. Use purity over
 the intended scalar type.
 -/
-section
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {«S» «X»} {«V» : ExtendedRiemannHypothesis.View «S» «X»}
+variable {«V» : ExtendedRiemannHypothesis.View «S» «X»}
 theorem _root_.ExtendedRiemannHypothesis.View.Separates.injective : V.Separates →
     V.encode.Injective := fun h x y he => h names s Res V.rel_layout_encode he.congrFun
 variable («V»)

@@ -1,7 +1,7 @@
 import OAI.M93
 -- Revised for ShortFLT9, adapted from OpenAI.
 noncomputable section
-variable {A «X» «S» «B»} [Field A] [Field «B»] {ι : «S» → Type} («R» : ι.Rig A «X») [Fintype.Each ι]
+variable {A «X» «S» «B»} [Field A] [Field «B»] {ι : TyOn «S»} («R» : ι.Rig A «X») [Fintype.Each ι]
 lemma _root_.Function.Rig.av_signal_lt («p» : Cone.PriceAt «B») (e : A →+* «B») z s {c} (hc : OVal
     c) (hz : Q i p.av G z s i < c) x : p.av (R.signal e z s x) < c := by
   apply Finset.sum_induction _ (p.av · < c) cap μ h «k» p.ultra .. R h.max_lt «k»
@@ -13,7 +13,7 @@ lemma _root_.Function.Rig.av_signal_lt («p» : Cone.PriceAt «B») (e : A →+*
 variable [Finite «X»]
 def _root_.Function.Rig.leg («p» : Cone.PriceAt «B») (e : A →+* «B») (z : J Q s ι «B») s f :=
   p.lab.legSeries W R.signal e z s f
-variable [Fintype «S»] («p» : Cone.PriceAt «B») (α z) (f : «S» → ℕ → ℝ) {«K» X₁ S₁} {ι₁ : S₁ → Type}
+variable [Fintype «S»] («p» : Cone.PriceAt «B») (α z) (f : «S» → FnR ℕ) {«K» X₁ S₁} {ι₁ : TyOn S₁}
 def _root_.Function.Rig.body := p.lab.bodyView R.tap + S s (R.leg «p» α z s <| f s).atSite w
     Real.coneUp R.top s
 def _root_.Function.Rig.charge := R.body «p» α z f |>.cost R.env
@@ -65,7 +65,7 @@ lemma _root_.Gauss.Arena.Generic.bid_eq : R₁.bid a p₁ w₁ = R₁.cost p₁ 
     R₁.price_eq ha w₁ k rfl
 end
 variable [NFld «K»] {e : «K» →+* A} (P₁ : e.System) {«P» : e.System} («Z» : «P».Zoom) {ι₂ : «S»
-  → Type} [Fintype.Each ι₂] {X₂ : ℕ → Type} (R₂ : Q n ι₂.Rig A F X₂ n) [Nonempty.Each
+  → Type} [Fintype.Each ι₂] {X₂ : TyOn ℕ} (R₂ : Q n ι₂.Rig A F X₂ n) [Nonempty.Each
   X₂] («Q»)
 def _root_.Function.Rig.cold («P» : e.System) «w» := R₁.bid P.arena P.cold «w»
 def _root_.Function.Rig.drop «w» f :=

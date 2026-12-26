@@ -14,7 +14,7 @@ section
 variable {«K»} [NFld «K»] {A A' J₁ J'}
 structure _root_.Calibration.Tree.Frame «K» [NFld «K»] (A J₁ : Type) where
   mat : Matrix A A <| 𝓞 «K»
-  (h scale : A → ℝ)
+  (h scale : FnR A)
   len : («K» →+* ℂ) → A → ℝ
   lo : («K» →+* ℂ) → Matrix A A ℂ
   rank : A → ℕ
@@ -289,7 +289,7 @@ structure _root_.Spectral.Input.Run.Valid where
   sound : x.f.Sound
   ix a : x.ix a ∈ Set.Icc (k) B (k) M 2 l
   scale a : x.f.scale a = 2 * V r.fam.leaf F x.ix a width
-  tags : (∃ tag : K₂ → ℕ, (Q j tag j < l ∧ (x.f.reb j).slot.band = s₁.treeBand g₁ F tag j) ∧
+  tags : (∃ tag : FnN K₂, (Q j tag j < l ∧ (x.f.reb j).slot.band = s₁.treeBand g₁ F tag j) ∧
       Function.Injective J tail j tag x.f.reb j |>.slot.σ)
   len σ a : |x.f.len σ a - ν (r.fam.leaf k).width| ≤ l * g₁.r 1
   h a : |x.f.h a - g₁.r 11000| ≤ l * g₁.r 1

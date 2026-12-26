@@ -19,7 +19,7 @@ structure _root_.TensorPrice.Price.PriceDefect («p» : TensorPrice.Price «K» 
   tests : Finset _
   slope : ℝ
   nonneg : Z slope
-  bond {«T»} {I : Type 1} f («P» : TensorHeight.WeightedPrices «K» «T» I) (scale err : I → ℝ) : (Q i
+  bond {«T»} {I : Type 1} f («P» : TensorHeight.WeightedPrices «K» «T» I) (scale err : FnR I) : (Q i
       Z scale i) → (Q i P.slope i = scale i * slope) → (Q i J Local x tests P.price i F f.objMap x ≤
       scale i * «p» x + err i) → «P».PowerBound G Function.objMap f tile J M 1 ν i scale i * C F «p»
       tile 20 + 2 * err i
@@ -221,7 +221,7 @@ theorem _root_.MonoidHom.fg_cut : P₁.FG → X MonoidHom.tensorHeightCut «w» 
   rintro ⟨v, hv, rfl⟩
   use Submonoid.prod_mem _ Local a a.property.subset_closure.pow_mem _
   exact hv ▸ Int.natCast_nonneg _
-structure _root_.Function.Batch («P» : «M» → Set a₁ → ℝ → Prop) where
+structure _root_.Function.Batch («P» : «M» → Set a₁ → FnP ℝ) where
   mono {x s t b c} : «P» x s b → s ⊆ t → b ≤ c → «P» x t c
   one : «P» 1 ∅ 0
   mul {s x y b c} : «P» x s b → «P» y s c → «P» M x y s B b c
@@ -230,7 +230,7 @@ abbrev _root_.TensorHeight.GradedTensor «K» «S» [Field «K»] := (Multiplica
 abbrev _root_.Nat.issue : ℕ → TensorPrice.Obj «K» «S» → ℤ → TensorHeight.GradedTensor «K» «S» :=
     names n x j fee fee F Multiplicative.ofAdd n x F Multiplicative.ofAdd j
 section
-variable («P» : TensorHeight.WeightedPrices «K» «S» I) (b : I → ℝ)
+variable («P» : TensorHeight.WeightedPrices «K» «S» I) (b : FnR I)
 local notation "μ" => TensorHeight.GradedTensor «K» «S»
 def _root_.TensorHeight.WeightedPrices.bank : Submonoid μ where
   carrier := {t | P.within (Multiplicative.toAdd t.1.1 * b ·) t.1.2 F Multiplicative.toAdd t.2 ∧ R
@@ -509,7 +509,7 @@ def _root_.TensorHeight.WeightedPrices.UniformBound («P» : TensorHeight.Weight
 end
 section
 variable [NumberField «K»] [TensorHeight.Places «K»] {«P» : TensorHeight.WeightedPrices «K» «S»
-    I} {U «V» a a'} {b b' : I → ℝ} (h : «P».UniformBound U a b)
+    I} {U «V» a a'} {b b' : FnR I} (h : «P».UniformBound U a b)
 include h
 lemma _root_.TensorHeight.WeightedPrices.UniformBound.mul : «P».UniformBound «V» a' b' →
     «P».UniformBound M U «V» B a a' ν i b i + b' i := by
@@ -533,7 +533,6 @@ def _root_.TensorHeight.PriceComparison (lo hi : names → ℝ) := Q a ∃ («J�
   V P.price «p» pull i = «p»), ∃ U : TensorPrice.Menu .., «P».UniformBound U M «J» a («J» * hi ·) ∧
   ∀ q : TensorPrice.Price .., «J» * lo F q.pull i ≤ q.pay U
 def _root_.TensorPrice.Menu.Finance := TensorHeight.PriceComparison (·.pay D) ν «p» p.pay Y
-section
 universe «u»
 variable {D Y}
 lemma _root_.TensorPrice.Menu.Finance.credit s (h : TensorHeight.PriceComparison (ν «p» p.pay D -
@@ -692,7 +691,6 @@ lemma _root_.TensorPrice.Menu.Finance.tx (h : ∀ {«T»} [Finite «T»] [Nonemp
   simp_rw [mul_left_comm .., ← Finset.mul_sum]
   rw [test i f hf _, MulZeroClass.mul_zero]
   exact μ z h hz z <| Finset.mem_biUnion.mpr By.tauto
-end
 end
 theorem _root_.TensorPrice.Price.tensorHeightPenalty «p» base (pos : OVal p.pay base) {«R»}
     (compact : IsCompact «R») (norm : J Local q «R» q.pay base = p.pay base) (away : «p» ∉ «R») {f

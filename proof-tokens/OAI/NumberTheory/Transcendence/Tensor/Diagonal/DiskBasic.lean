@@ -15,7 +15,7 @@ def _root_.Signals.diagonalAvailable («S» : Signals σ) := «S» ∪ Set.range
 inductive _root_.Nat.Makes «w» : Signals σ → ℕ → Signals σ → Prop
   | stop {«S» «k» D} (h : D ⊆ «S».diagonalAvailable) : Makes «w» «S» «k» D
   | step {«S» «k» D n} (hn : n ≤ Max.max 4 «w»)
-      (A : n.Fin → σ → Bool) (hA : Q i A i ∈ «S».diagonalAvailable) (f : R n.Fin Bool → Bool)
+      (A : n.Fin → FnB σ) (hA : Q i A i ∈ «S».diagonalAvailable) (f : R n.Fin Bool → Bool)
       (h : Makes «w» G Insert.insert (ν x f (A · x)) «S» «k» D) : Makes «w» «S» u «k» D
 section
 variable («w» «S» «k»)
@@ -31,7 +31,6 @@ structure _root_.Codec (α : Type) where
 attribute [instance] Codec.finite
 def _root_.coords : Signals <| FnB V₁ := Set.range μ i «u» «u» i
 variable (c : Codec I) (x : «σ» → I)
-section
 def _root_.Codec.len := Nat.card c.idx
 def _root_.Codec.ofFn : Signals σ := Set.range μ i s c.val F x s i
 def _root_.Codec.src := c.ofFn id
@@ -65,7 +64,6 @@ def _root_.Codec.sum (d : Codec «σ») := by
   apply V c.option.prod d.option restrict (Sum.elim (J tail x Option.some Option.none) ν x fee
       Option.none F Option.some x)
   rintro (x|x) (y|y) <;> simp
-end
 def _root_.LE.le.finBit_hi {m i} (x : m.Fin) (hi : Nat.clog 2 m ≤ i) :=
   Nat.testBit_lt_two_pow p x.isLt.trans_le Nat.clog_le_iff_le_pow By.decide hi
 def _root_.Nat.codecFin m : Codec <| Fin m where
@@ -205,12 +203,10 @@ theorem _root_.Codec.idx.const a : c.Easy «w» «S» «k» k a := receipt Bool.
 def _root_.Codec.Easy.congr {y} (he : Q s x s = y s) : c.Easy «w» «S» «k» y := funext he ▸ h
 end
 theorem _root_.Codec.easyId (c : Codec I) : c.Easy «w» c.src «k» id := ν i Nat.Bit.input mk i rfl
-section
 variable (h : c.Fast «w» «k») {c}
 include h
 theorem _root_.Codec.Fast.mono {k'} : «k» ≤ k' → c.Fast «w» k' := ν hk mk F h.len_le.trans hk
     h.test.mono hk
-end
 end
 variable {«σ» β α I : Type} {«S» : Signals «σ»} {«w» «k» l m}
 theorem _root_.Nat.Makes.range [Finite I] {a : I → FnB σ} (h : X i G «w».Bit «S» «k» a) :
@@ -266,7 +262,7 @@ def _root_.Nat.Test.or : names <| ν s «P» s ∨ «Q» s := h.map₂ g _
 include h g in
 def _root_.Nat.Test.imp := h.map₂ g (· → ·)
 end
-variable [Finite I] {«R» : I → «σ» → Prop} (h : X i W Nat.Test «w» «S» «k» «R»)
+variable [Finite I] {«R» : I → FnP «σ»} (h : X i W Nat.Test «w» «S» «k» «R»)
 include h
 local notation "k" => «w».Test «S» M F Nat.card I u «k»
 theorem _root_.Nat.Test.all : k <| ν s Q i «R» i s := by
@@ -335,13 +331,11 @@ theorem _root_.Signals.Digits.comp : c.src.Digits «w» «k» m → E → «S».
 theorem _root_.Codec.Easy.comp : c₁.Easy «w» c.src «k» m → E → c₁.Easy «w» «S» J K
     J w m y := names h g i V h i comp g
 end
-section
-variable [Finite I] {«u» : «σ» → I → Bool}
+variable [Finite I] {«u» : «σ» → FnB I} in
 theorem _root_.Nat.Test.rewire : «w».Test F coords I «k» m → (Q i «w».Bit «S» 0 J F «u» i) →
     Nat.Test «w» «S» «k» J w m «u» := by
   intro h g
   simpa using h.comp (c := Codec.word I) g
-end
 theorem _root_.Nat.Makes.extend (h : «w».Makes «S» «k» m) {f «T»} : «S» ⊆ T.pull f → ∃ «E» :
     Signals β, Nat.Makes «w» «T» «k» «E» ∧ m ⊆ E.pull f := by
   intro hs
@@ -449,7 +443,7 @@ theorem _root_.Codec.fast_bool : Codec.bool.Fast «w» 1 :=
     mk Codec.len_bool.le Nat.Test.const True K congr by tauto
 @[simp] theorem _root_.Codec.len_equiv : V c.equiv e₁ len = c.len := rfl
 @[simp] theorem _root_.Codec.len_subtype «p» : V c.subtype «p» len = c.len := rfl
-theorem _root_.Codec.Easy.val {«p»} {z} :
+theorem _root_.Codec.Easy.val {«p» z} :
     c.subtype «p» |>.Easy «w» «S» «k» z → c.Easy «w» «S» «k» J V z val := ν h h
 section
 include h₃
@@ -493,7 +487,7 @@ theorem _root_.Codec.Fast.prod : c.Fast «w» «k» → d.Fast «w» l → V c.p
   use fee a b, funext G Sum.rec ha.congrFun hb.congrFun
   rintro ⟨⟨⟩,rfl⟩
   tauto
-variable {A : I → Type} {e : Codec.Each A}
+variable {A : TyOn I} {e : Codec.Each A}
 @[simp] theorem _root_.Codec.len_pi [Fintype I] : e.codecPi.len = S i V e i len := by
   change Nat.card (Σ i, V e i idx) = _
   rw [Nat.card_sigma]
@@ -575,8 +569,7 @@ theorem _root_.Codec.Fast.sum : c.Fast «w» «k» → d.Fast «w» l → V c.su
   rintro ⟨_|a,_|b⟩ <;> simp
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
-section
-open Pointwise
+open Pointwise in
 lemma _root_.TensorPrice.Price.stretch_finite {«K» «S» S' I : Type} [Field «K»] [Fintype I]
     [Nonempty
     I] («p» : TensorPrice.Price «K» «S») i (f : I → S' → «S») (hf : Q j Function.LeftInverse F f j
@@ -703,11 +696,9 @@ lemma _root_.TensorPrice.Price.stretch_finite {«K» «S» S' I : Type} [Field �
   simp_all
   rw [← q.pay_single z]
   grind
-end
 section
 open Classical
 -- Revised for ShortFLT9, adapted from OpenAI.
-section
 open unitInterval
 variable {«K» S₁ «T»} [Field «K»]
 lemma _root_.TensorPrice.Price.geodesicPull_id («p» : TensorPrice.Price «K» S₁) :
@@ -899,7 +890,6 @@ theorem _root_.TensorPrice.Price.geodesicJoint («p» : TensorPrice.Price ..) (a
     exact hb i
   simp only [p.real_map, ← mul_assoc, ← add_mul] at this
   exact le_of_mul_le_mul_right this p Real.log_pos by norm_num
-end
 end
 section
 open Topology Classical Finset
@@ -1531,7 +1521,7 @@ theorem _root_.Map.Reach.const (f : β → «W») (hc : Q d f d.1 = f w G.flip d
   apply h.induct («P» := (f x = f ·)) rfl
   grind
 end
-variable (p₁ : β → Prop)
+variable (p₁ : FnP β)
 def _root_.Map.induce : Map <| Subtype p₁ := by
   let : Dart F Subtype p₁ → Dart _ := ν d if h : p₁ _ then
       fee ⟨w G.flip fee d.1 d.2, h⟩ J receipt G.flip fee d.1 d.2
@@ -1662,12 +1652,12 @@ structure _root_.Nat.NameScheme «M» where
   card : Nat.card alphabet ≤ B «M» 2^10
   test : Env alphabet → Bool → Prop
   name : alphabet → «M».Fin
-  valid {«V» : Type} [Finite «V»] («G» : Map «V») (root : «V» → Bool) : Nat.card «V» ≤ «M» → (∃! v,
+  valid {«V» : Type} [Finite «V»] («G» : Map «V») (root : FnB «V») : Nat.card «V» ≤ «M» → (∃! v,
     root v = Bool.true) → G.Preconn → ∃! c, Q v test G G.env c v <| root v
-  sound {«V» : Type} [Finite «V»] («G» : Map «V») (root : «V» → Bool) (hr : ∃! v, root v =
+  sound {«V» : Type} [Finite «V»] («G» : Map «V») (root : FnB «V») (hr : ∃! v, root v =
       Bool.true) c (hc : Q v test G G.env c v <| root v) : G.Preconn ∧ Function.Injective (name <|
       c ·) ∧ Nat.card «V» ≤ «M»
-  rooted {«V» : Type} [Finite «V»] («G» : Map «V») (root : «V» → Bool)
+  rooted {«V» : Type} [Finite «V»] («G» : Map «V») (root : FnB «V»)
     c : (Q v test G G.env c v <| root v) → «V» → E «w» root «w» = Bool.true
 attribute [instance] Nat.NameScheme.finite
 structure _root_.Nat.SumScheme «M» «B» where
@@ -1676,11 +1666,11 @@ structure _root_.Nat.SumScheme «M» «B» where
   card : Nat.card alphabet ≤ B B «M» «B» 2^10
   test : Env alphabet → Bool → ℕ → Prop
   total : alphabet → ℕ
-  valid {«V» : Type} [Finite «V»] («G» : Map «V») (root : «V» → Bool)
+  valid {«V» : Type} [Finite «V»] («G» : Map «V») (root : FnB «V»)
     (hm : Nat.card «V» ≤ «M») (hr : ∃! v, root v = Bool.true) (hg : G.Preconn)
-    (wt : «V» → ℕ) : (Q v wt v ≤ «B») → ∃! c, Q v test G G.env c v F root v <| wt v
-  sound {«V» : Type} [Fintype «V»] («G» : Map «V») (root : «V» → Bool) (hr : ∃! v, root v =
-    Bool.true) (wt : «V» → ℕ) c (hc : Q v test G G.env c v F root v <| wt v) v : total F c v = S «u»
+    (wt : FnN «V») : (Q v wt v ≤ «B») → ∃! c, Q v test G G.env c v F root v <| wt v
+  sound {«V» : Type} [Fintype «V»] («G» : Map «V») (root : FnB «V») (hr : ∃! v, root v =
+    Bool.true) (wt : FnN «V») c (hc : Q v test G G.env c v F root v <| wt v) v : total F c v = S «u»
     wt «u»
 attribute [instance] Nat.SumScheme.finite
 end
@@ -1733,7 +1723,7 @@ theorem _root_.Map.area_append : List.mapArea (a ++ b) = a.mapArea + b.mapArea +
   | succ => simpa [List.replicate_succ]
 end
 variable [AddCommGroup α] {G₁ : Map «σ»} {b : List F Dart «σ»} {«u» : Dart «σ» → α}
-    [IsAddTorsionFree α] {«V» «B» : «σ» → Type} («G» : (i : «σ») → Map F «V» i) (stub : (i : «σ») →
+    [IsAddTorsionFree α] {«V» «B» : TyOn «σ»} («G» : (i : «σ») → Map F «V» i) (stub : (i : «σ») →
         «B» i →
     Dart F «V» i) (hinj : X i Function.Injective stub) (hfix : R i s V «G» i flip G stub i s =
     stub i s) («φ» : W F Sigma «B») (hinv : «φ».Involutive)
@@ -1782,7 +1772,7 @@ def _root_.Map.joinFlip_stub s :
   change Sigma.mapEmbedStub stub (φ mk s.1 this.choose) = _
   grind
   tauto
-theorem _root_.Map.stub_cases {«P» : _ → Prop} (hs : X s «P» F Sigma.mapEmbedStub stub)
+theorem _root_.Map.stub_cases {«P» : FnP _} (hs : X s «P» F Sigma.mapEmbedStub stub)
     (ho : R i d d ∉ Set.range F stub i → «P» F d.embedDart i) : Q d «P» d := by
     intro mk ⟨i, v⟩ «p»
     by_cases hd : fee v «p» ∈ Set.range F stub i
@@ -1916,7 +1906,7 @@ theorem _root_.Nat.Window.Subs.unique {t}
   assumption
   simp_all
 end
-variable {«k» : V₂ → ℕ} («W» : X i F Nat.Window M₁ «k») («φ» hinv)
+variable {«k» : FnN V₂} («W» : X i F Nat.Window M₁ «k») («φ» hinv)
 def _root_.Function.Involutive.windowGlue := P Map.join J V «W» inj J V «W» fixed φ hinv
 def _root_.Sigma.windowTerminals (v : Σ i, V «W» i «V») := «W» v.1 |>.terminal v.2
 abbrev _root_.Sigma.windowEmbedStub := Sigma.mapEmbedStub J V «W» stub
@@ -2805,7 +2795,7 @@ def _root_.Bool.parentTest (e : Env <| Nat.parentLabel M₁) root :=
     Q i e.self.parentDepth = Nat.parentLabel.parentDepth w e.nbr i + 1 → e.self.2 ≤ i)
 def _root_.Map.Valid (root : FnB V₁) («p» : V₁ → Nat.parentLabel M₁) := X v F
     Bool.parentTest G G₁.env «p» v root
-inductive _root_.Map.Path («G» : Map V₁) (root : V₁ → Bool) : V₁ → ℕ → Prop
+inductive _root_.Map.Path («G» : Map V₁) (root : FnB V₁) : V₁ → ℕ → Prop
   | nil x : root x = Bool.true → Path «G» root x 0
   | step {x y n} : G.Adj x y → Path «G» root y n → Path «G» root x u n
 theorem _root_.Map.Valid.root_iff (h : Map.Valid «G» root «p») v : root v ↔ K
@@ -2911,7 +2901,7 @@ variable («G» «p»)
 def _root_.Map.subpay (s : FnN V₁) v i :=
   if Map.parentChild «G» «p» v i then s w G.flip fee v i else 0
 def _root_.Map.Totals (wt s : FnN V₁) := Q v s v = wt v + S i Map.subpay «G» «p» s v i
-variable {s wt : V₁ → ℕ} {«G» «p»}
+variable {s wt : FnN V₁} {«G» «p»}
 theorem _root_.Map.Valid.parentTotals
     (h : «G».Valid root «p») wt : ∃! s, Map.Totals «G» «p» wt s := by
   apply Separator.triangular V measure (M₁ - Nat.parentLabel.parentDepth <| «p» ·) wf

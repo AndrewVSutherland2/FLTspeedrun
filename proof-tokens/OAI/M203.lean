@@ -3,7 +3,7 @@ noncomputable section
 variable {ι : Type}
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable («u») («X» : ι → Type) [CommRing.Each «X»]
+variable («u») («X» : TyOn ι) [CommRing.Each «X»]
 def _root_.Filter.germIdeal : Ideal Q i «X» i where
   carrier := {x | tail i «u» x i = 0}
   zero_mem' := Filter.Eventually.of_forall k rfl
@@ -220,7 +220,7 @@ end
 variable {«K»} [NFld «K»] {v : FinPlace «K»} {κ a₁} {«Z» : v.ScaledModel κ} {b₁ :
     v.resPrime.Budget} [«Z».WindowLaws] {«J»}
 structure _root_.FinPlace.ScaledModel.Project («Z» : v.ScaledModel κ) (b : v.resPrime.Budget) (a :
-    ℝ) («S» : Profile.Shape) {Y : Z.ι → Type} [CommRing.Each Y] (q : Q j S.X F Z.R j →+ Y j) where
+    ℝ) («S» : Profile.Shape) {Y : TyOn Z.ι} [CommRing.Each Y] (q : Q j S.X F Z.R j →+ Y j) where
   pos : OVal a
   surj j : Function.Surjective <| q j
   mul : ∃ β : Profile.Shape.Bilin .., ∀ j x y, q j G β.f x y = q j x * q j y
@@ -229,7 +229,7 @@ structure _root_.FinPlace.ScaledModel.Project («Z» : v.ScaledModel κ) (b : v.
 lemma _root_.LT.lt.radial_strip (ha : OVal a₁) (g : b₁.Strip) : Real.Radial 0 (g <| ·/a₁) := by
   simpa [div_eq_inv_mul] using g.win.toRadial.dilate <| inv_pos.mpr ha
 section
-variable {«S»} {Y : «Z».ι → Type} [CommRing.Each Y] [Finite.Each Y] {q : Q j «S».X F
+variable {«S»} {Y : TyOn «Z».ι} [CommRing.Each Y] [Finite.Each Y] {q : Q j «S».X F
   «Z».R j →+ Y j} («P» : «Z».Project b₁ a₁ «S» q)
 lemma _root_.LT.lt.tracks_win (ha : OVal a₁) {«F» : b₁.Strip → Ultrafilter.Series.BProbe ..} (h : Q
     g V «F» g raw = Z.win «J» «S» 0 (g <| ·/a₁)) : Jets.Build.Tracks «F» where

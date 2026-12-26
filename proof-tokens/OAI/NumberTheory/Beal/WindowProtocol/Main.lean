@@ -127,10 +127,8 @@ lemma _root_.Cone.Env.Mux.rms_rig h «T» : P.rig e h «T» Bool.true b |>.RMS e
   change (G M «E» (Real.exp ν names F Real.log «E»)⁻¹)
   rw [mul_div_cancel₀ _ By.norm_num, this.exp_log, this.ne'.mul_inv_cancel₀]
 end
-section
-variable [Finite «X»]
+variable [Finite «X»] in
 def _root_.Cone.Env.Mux.beta κ α σ i j := κ * B α W P.rad σ i j
-end
 variable [Fintype D]
 def _root_.Cone.Env.Mux.dues κ (v : FinPlace «K») :=
   S i P.weight i * M κ L w Real.log v.abv V P.win i d

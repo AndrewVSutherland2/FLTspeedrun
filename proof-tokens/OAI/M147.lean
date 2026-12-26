@@ -61,7 +61,6 @@ abbrev _root_.NeutralSubstitution.Row («R» : Type*) := Fin 2 → «R»
 structure _root_.NeutralSubstitution.Box («K» : Type) where
   b : Fin 2 → NeutralSubstitution.Row «K»
   «w» : Fin 2 → ℝ
-section
 def _root_.NeutralSubstitution.Box.std : NeutralSubstitution.Box ι := mk Res Pi.basisFun 0
 variable («B» : NeutralSubstitution.Box ι) (v : FinPlace ι)
 def _root_.NeutralSubstitution.Box.det := B.b 0 0 * B.b 1 1 - B.b 0 1 * B.b 1 0
@@ -151,7 +150,6 @@ lemma _root_.FinPlace.boxTriangle (hd: B.UnitDet v) {«E»}: «E» = v.step.log 
     simpa using mul_le_of_le_one_left eK v.abv.nonneg hd' R hp) hd'
   funext i
   fin_cases i <;> simp <;> grind
-end
 end
 section
 variable [NFld K₁] («F» : Spectral.Flag) (D₃ : Band) (s : Spectral.Input K₁) («φ» : FinPlace K₁ →
@@ -988,7 +986,7 @@ def _root_.Cone.Env.Signals.rowWin (j: K₂) (σ: Gal(«K» / ℚ)) (χ: Neutral
     S i χ.clearRow.num i * σ • v i) _ χ.clearRow.ne τ
 def _root_.Cone.Env.Signals.auxWin (hd : Z d) i «k» j σ :=
   Y.rowWin j σ G a.χ i «k» M V a.D i hi d <| mul_nonneg V a.D i hi_pos.le hd
-variable [Fintype K₂] (n : ι → ℝ) (hn : Q v Z n v)
+variable [Fintype K₂] (n : FnR ι) (hn : Q v Z n v)
 def _root_.Cone.Env.Signals.star hd (hκ : OVal κ) :=
   S i S «k» S j S σ Real.testWin (Y.auxWin a hd i «k» j σ) G V a.D i scale κ hκ F Y.t j
 def _root_.Function.neutralSubstitutionCharge «S» H «C» := 2 + L v «S» F n v + L v H F n v + «C»
@@ -1043,8 +1041,8 @@ def _root_.Real.ramp (H : ℝ) (i : Fin q) := H - H / q * i.val
 variable (a₂ : Angle) (H) (i : Fin q)
 def _root_.Angle.top₁ := names B a₂.η * B H F H.ramp i
 def _root_.Angle.top₂ := names B a₂.η * Real.ramp H i
-variable (a : Angle) (D : Band) {«X» : ι → Type} [Finite.Each «X»] [Nonempty.Each «X»] {A :
-    Cone.Env.Each «X»} {J₁ H} {«R» : J₁ → Ultrafilter.Series.Read L₁ A} {e : J₁ → ℝ} {«T»}
+variable (a : Angle) (D : Band) {«X» : TyOn ι} [Finite.Each «X»] [Nonempty.Each «X»] {A :
+    Cone.Env.Each «X»} {J₁ H} {«R» : J₁ → Ultrafilter.Series.Read L₁ A} {e : FnR J₁} {«T»}
 def _root_.Angle.taperCharge e H «M» (i : q.Fin) :=
   e * 2 * V a.leaf D len * Max.max C G Real.ramp H i «M» 0
 def _root_.Angle.taperRebate e H d (i : q.Fin) := e * D.len * C B G a.top₁ H i G a.top₂ H i ν d
@@ -1673,7 +1671,7 @@ section
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {d r}
 section
-variable {«X» : ι → Type} [Finite.Each «X»] [Nonempty.Each «X»] {A : Cone.Env.Each «X»} {«R» «B» B'
+variable {«X» : TyOn ι} [Finite.Each «X»] [Nonempty.Each «X»] {A : Cone.Env.Each «X»} {«R» «B» B'
     : L₁.Read A}
 def _root_.Ultrafilter.Series.Read.Afford («R» : L₁.Read A) «B» d := R.UB «B» F «u».asymptoticConst
     d

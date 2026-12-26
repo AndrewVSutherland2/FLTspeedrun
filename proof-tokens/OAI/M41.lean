@@ -35,7 +35,6 @@ structure _root_.Patch.Network.Joint (A₁ : Patch.Network «V») («B» : Patch
     «p» r q t where
   first : A₁.Good <| l ++ «p»::r
   second : B.Good <| q::t
-section
 open Classical
 variable {A : Patch.Network «V»} {«B» : Patch.Network «W»} {l r «p» q t} («J» : A.Joint «B» l «p» r
     q t)
@@ -153,7 +152,6 @@ theorem _root_.Patch.Network.Joint.eval_graft [Finite «V»] [Finite «W»] {I :
   intro j _ hj
   rw [ite_eq_right <| show ¬ B.Legal .. from J, MulZeroClass.mul_zero]
   exact ν h hj p inj (List.cons.inj h.boundary).1.symm.trans hi.symm
-end
 end
 abbrev _root_.Nat.Msg «w» := «w».crossingLabel × Nat.crossingLabel «w»
 abbrev _root_.Nat.Bdy «w» s := Fin s → Nat.Msg «w»
@@ -344,7 +342,7 @@ theorem _root_.LE.le.spanned_of_small_family {l} {I : Type} [Fintype I] (a : I �
 theorem _root_.Patch.card_bdy : Fintype.card F «w».Bdy s = J B M M 2 «w» s := by
   simp [two_mul, pow_mul, pow_add]
 end
-variable {N₁ w₁} (chord : ℕ → ℕ → Prop)
+variable {N₁ w₁} (chord : ℕ → FnP ℕ)
 /-! ## Interval trees of cheap cuts
 
 This is the elementary polygon triangulation idea (see also the
@@ -651,7 +649,7 @@ structure _root_.Nat.Quad N where
   bc : b < c
   cd : c < d
   bound : d < N
-variable {k₁} (q₁ : Nat.Quad N₁) (f₁ : N₁.Edge → ℕ) {«P» : Nat.Polygon N₁ w₁ s}
+variable {k₁} (q₁ : Nat.Quad N₁) (f₁ : FnN N₁.Edge) {«P» : Nat.Polygon N₁ w₁ s}
 def _root_.Nat.Quad.e13 : N₁.Edge := ⟨q₁.a, q₁.c, q₁.ab.trans q₁.bc, q₁.cd.trans q₁.bound⟩
 def _root_.Nat.Quad.e24 : N₁.Edge := .«mk» q₁.b q₁.d F q₁.bc.trans q₁.cd q₁.bound
 def _root_.Nat.Quad.e12 : N₁.Edge := .«mk» q₁.a q₁.b q₁.ab.le w q₁.bc.trans q₁.cd.trans q₁.bound

@@ -217,7 +217,6 @@ end
 structure _root_.Nat.Port N where
   level : Fin N → ℝ
   slope : N.Fin → ℝ
-section
 variable («p» : N₁.Port) (c₁ : Nat.Curve N₁)
 def _root_.Nat.Port.line j r := p.level j + p.slope j / r
 section
@@ -253,7 +252,6 @@ def _root_.Nat.Port.Valid.radial_depth (hc : c₁.Valid) :=
   Real.Radial.radial_listen F hp.level j F hp.slope j <| p.radial_channel lower j hc
 theorem _root_.Nat.Port.Valid.line_nonneg : OVal r → Z p.line j r := ν hr add_nonneg F hp.level j <|
     div_nonneg F hp.slope j hr.le
-end
 end
 structure _root_.WindowPrice.BareTap («X» : Type) where
   Y : Type
@@ -381,7 +379,7 @@ structure _root_.Nat.Trajectory (N : ℕ) where
   large : N ≤ off
   top : Fin _ → ℝ
   last : top N.last = 0
-variable (z : Nat.Trajectory N₁) (γ : Fin u N₁ → ℝ) («σ» : N₁.Fin → ℝ) {«K» a}
+variable (z : Nat.Trajectory N₁) (γ : Fin u N₁ → ℝ) («σ» : FnR N₁.Fin) {«K» a}
 def _root_.Nat.Trajectory.curve (γ : Fin u N₁ → ℝ) : ℝ → N₁.Curve := ν «T» ⟨z.h * μ «T», z.h * μ
     «T» *
     z.B.lo, ν j C z.off j.val * M z.h «T» + z.top j, ν j z.B.sensorRate j.val * M z.h «T» + γ j⟩

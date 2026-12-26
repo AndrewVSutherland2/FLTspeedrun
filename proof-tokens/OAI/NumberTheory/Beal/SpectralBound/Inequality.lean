@@ -13,7 +13,7 @@ noncomputable section
 section
 open BigOperators
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {I : Type} [Fintype I] [DecidableEq I] {«X» : I → Type} [Fintype.Each «X»] [Nonempty.Each
+variable {I : Type} [Fintype I] [DecidableEq I] {«X» : TyOn I} [Fintype.Each «X»] [Nonempty.Each
     «X»] (i) (f : «X» i → ℝ)
 def _root_.Degree.Segre.split (g : FnR <| ∀ j : {j // j ≠ i}, «X» j) : 𝔼 x : Q j «X» j, f F x i * g
     (x ·) = (𝔼 y, f y) * 𝔼 z, g z := by
@@ -167,7 +167,7 @@ def _root_.Spectral.Input.Row.bwd := s.actNeg r.U r.t r.T
 local notation "μ" => Module.finrank ℚ «K»
 local notation "k" => «L».Read k A
 section
-variable [FiniteNE «X»] (a) (h : s.m.calibrationLetter → ℝ) (m : ℕ)
+variable [FiniteNE «X»] (a) (h : FnR s.m.calibrationLetter) (m : ℕ)
 def _root_.Spectral.Input.Row.taps : k := Finset.univ.sup ν i r.c.tapMod F h i m (r.ans a · i)
 def _root_.Spectral.Input.Row.path : k := r.taps a (r.d + a.h ·) 0
 def _root_.Spectral.Input.Row.endpt : k := r.path a ⊔ r.taps a r.H m

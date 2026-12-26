@@ -499,7 +499,7 @@ theorem _root_.Profile.Shape.weighted_sub_le (hu : «L».av «u» ≤ 1) (x y : 
   rw [map_sub, hx , hy , map_sub, map_sub]
 variable {m n}
 end
-variable {«L» : Nat.Primes.LocalModel «B» «p»} {i «u» s} {a c} {«S» : Profile.Shape} {I}
+variable {«L» : Nat.Primes.LocalModel «B» «p»} {i «u» s a c} {«S» : Profile.Shape} {I}
 section
 variable («L» : p.LocalModel «B»)
 theorem _root_.Nat.Primes.LocalModel.int_scl : Z s → F w «L».av «L».lab.scl s :=
@@ -648,14 +648,12 @@ noncomputable def _root_.Nat.Primes.LocalModel.approxStage («L» : p.LocalModel
   intro x
   classical
   exact if h : x ∈ «L».S i then .«mk» x h else 0
-section
 variable {y} (hy : y ∈ «L».S i)
 include hy
 def _root_.Membership.mem.approxStage_val : «L».approxStage i y = y := by
   simp [Nat.Primes.LocalModel.approxStage, hy]
 def _root_.Membership.mem.π_approxStage : «L».π i G «L».approxStage i y = «L».red i y := by
   rw [← Nat.Primes.LocalModel.red_coe, hy.approxStage_val]
-end
 end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
@@ -669,7 +667,7 @@ def _root_.Nat.Primes.seedLoss «p» h b s :=
     h.boseCost s
 section
 open Classical
-variable («F» : ℝ → ℝ)
+variable («F» : FnR ℝ)
 def _root_.Function.cdf := if h : Monotone <| deriv «F» then h.stieltjesFunction else .const ℝ 0
 def _root_.Function.boseDistZoom b := if OVal b then «F».cdf.measure.map (b / ·) else 0
 end
@@ -736,7 +734,7 @@ class _root_.Bose where
       Nat.Primes.LocalModel «B» «p») I (hb : z.Tendsto b Filter.atTop) {f} :
       Profile.logHaar.Integrable f → Filter.Tendsto (ν i ∫ r, f r ∂ V «L» i «μ» I F b i) z (𝓝 <|
       I.mass * ∫ r, f r ∂Profile.logHaar)
-  tends_seed_loss {«Z» : Type} {z} «p» h {b s : «Z» → ℝ} (hb : z.Tendsto b Filter.atTop) {c} : OVal
+  tends_seed_loss {«Z» : Type} {z} «p» h {b s : FnR «Z»} (hb : z.Tendsto b Filter.atTop) {c} : OVal
       c → (tail i z c ≤ b i * s i) → z.Tendsto (names i W Nat.Primes.seedLoss «p» h F b i s) mk 𝓝
 def _root_.Nat.Primes.LocalModel.bose [Bose] («L» : Nat.Primes.LocalModel «B» «p») := Bose.laws «L»
 end
@@ -878,7 +876,7 @@ structure _root_.Nat.Primes.LocalModel.Extn [AddCommGroup «R»] where
   f : «X» →+ «R»
 instance [AddCommGroup «R»] [AddCommGroup «X»] : Nonempty <| Nat.Primes.LocalModel.Extn «R» «X» :=
     ⟨.«mk» 0⟩
-theorem _root_.Nat.Primes.LocalModel.extn_aux {m} {i} {c : m.Fin → «L».R i} {«Z» : AddSubgroup _}
+theorem _root_.Nat.Primes.LocalModel.extn_aux {m i} {c : m.Fin → «L».R i} {«Z» : AddSubgroup _}
     (hz
     : E j K c j) (hadd : R x y E z c x + c y - c z ∈ «Z») (hinj : Pairwise μ x y c x - c y ∉
     «Z») : ∃ e : Nat.Primes.LocalModel.Extn _ <| Fin m × «Z», R j y e.f fee j y = c j +
@@ -997,7 +995,7 @@ def _root_.Nat.Packet.taps («B» : Matrix A A <| 𝓞 «K») (h : FnR A) (m := 
 end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {ι «u»} {«L» : Ultrafilter.Series «u»} {«W» : «L».World} {«X» Y : ι → Type} {A :
+variable {ι «u»} {«L» : Ultrafilter.Series «u»} {«W» : «L».World} {«X» Y : TyOn ι} {A :
     Cone.Env.Each «X»} {«B» : Cone.Env.Each Y} [Finite.Each «X»] [Nonempty.Each «X»] [Finite.Each
     Y] [Nonempty.Each Y] {z} {«R» : «L».Read A}
 theorem _root_.Ultrafilter.Series.World.sees_left : W.Sees F R.left «B» z ↔ W.Assigns (ν i A i K
@@ -1007,10 +1005,8 @@ variable {«S» : «L».Read «B»}
 theorem _root_.Ultrafilter.Series.World.sees_right : W.Sees F S.right A z ↔ W.Assigns (ν i A i K
     prod «B» i) z ∧ W.Sees «S» μ i «w» z i «w» |>.2 := Filter.Eventually.sees_comap L .of_forall
         Cone.Env.local_snd
-section
-variable («R» «S»)
+variable («R» «S») in
 def _root_.Ultrafilter.Series.Read.prod := R.left «B» ⊔ S.right A
-end
 theorem _root_.Ultrafilter.Series.World.sees_prod :
     W.Sees F R.prod «S» z ↔ W.Sees «R» μ i «w» z i «w» |>.1 ∧ W.Sees «S» μ i «w» z i «w» |>.2:= by
   rw [Ultrafilter.Series.Read.prod, Ultrafilter.Series.World.sees_sup,
@@ -1021,12 +1017,11 @@ theorem _root_.Ultrafilter.Series.World.sees_prod :
 variable («R» «S»)
 theorem _root_.Ultrafilter.Series.Read.prod_cost : V R.prod «S» cost = R.cost + S.cost :=
   Ultrafilter.Series.Read.cost_prod ..
-variable {κ} [Fintype κ] {«X» : κ → ι → Type} [R j i Finite G «X» j i] [R j i Nonempty G «X» j
+variable {κ} [Fintype κ] {«X» : κ → TyOn ι} [R j i Finite G «X» j i] [R j i Nonempty G «X» j
     i] {A : R j i Cone.Env G «X» j i} («R» : Q j «L».Read F A j)
 def _root_.Ultrafilter.Series.Read.pi : «L».Read ν i Function.Each.envPi J F A i :=
   Finset.univ.sup ν j «R» j |>.comap μ _ x x j
-section
-variable {«R»}
+variable {«R»} in
 theorem _root_.Ultrafilter.Series.World.sees_pi {x} :
     W.Sees F Ultrafilter.Series.Read.pi «R» x ↔ Q j W.Sees F «R» j μ i «w» x i «w» j := by
   rw [Ultrafilter.Series.Read.pi, Ultrafilter.Series.Read.sup_pi, Ultrafilter.Series.World.sees_mk,
@@ -1035,7 +1030,6 @@ theorem _root_.Ultrafilter.Series.World.sees_pi {x} :
     enter [j]
     rw [← Ultrafilter.Series.Read.mk_rep <| «R» j, Ultrafilter.Series.World.sees_mk]
   grind
-end
 theorem _root_.Ultrafilter.Series.Read.pi_cost : V Ultrafilter.Series.Read.pi «R» cost = S j V «R»
     j cost := Ultrafilter.Series.Read.cost_pi «R»
 theorem _root_.Ultrafilter.Series.Read.cost_tap_id_pi a :
@@ -1056,7 +1050,6 @@ theorem _root_.LE.le.cost_tap_id_atom_up {I «X»} [FiniteNE «X»] {h} : Z h �
   simp [Ultrafilter.Series.Read.cost_tap_atom, Ultrafilter.Asymptotic.mk_const, hh]
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
-section
 -- Revised for ShortFLT9, adapted from OpenAI.
 open BigOperators
 lemma _root_.Beal.expect_pi_eval {ι : Type*} [Fintype ι] {«X» : ι → Type*}
@@ -1134,11 +1127,10 @@ lemma _root_.Nat.Packet.fee_marker_le h {ε} : V P.leaf a Shaped ε → let D :=
   apply X div_le_div_of_nonneg_right this By.norm_num trans
   rwa [Finset.expect_add_distrib, Finset.univ_nonempty.expect_const]
 end
-end
 -- Revised for ShortFLT6, adapted from OpenAI.
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {ι «u»} {«L» : Ultrafilter.Series «u»} {«W» : «L».World} {«X» Y «Z» : ι → Type}
+variable {ι «u»} {«L» : Ultrafilter.Series «u»} {«W» : «L».World} {«X» Y «Z» : TyOn ι}
     [Finite.Each
     «X»] [AddCommGroup.Each «X»] [Finite.Each Y] [AddCommGroup.Each Y] [Finite.Each «Z»]
     [AddCommGroup.Each «Z»] {I a} {«P» : Cone.Sector.Probe «L» I «X»} {«Q» x y} {f : Q i «X» i →+ Y
@@ -1312,8 +1304,7 @@ lemma _root_.Real.Radial.cost_eq_sub : E = Function.gCost «μ» (f ⊔ g) a - g
   refine MeasureTheory.integral_congr_ae F MeasureTheory.Measure.Spectrum.positive.mono J
   grind [Pi.sup_apply]
 end
-section
-variable [Bose]
+variable [Bose] in
 instance : MeasureTheory.Measure.Spectrum <| «L».μShape I «S» b where
   positive := MeasureTheory.Measure.ae_sum_iff.mpr k MeasureTheory.ae_mono P «L».bose.μ_le_logHaar
       Profile.logHaar_ae_pos
@@ -1322,7 +1313,6 @@ instance : MeasureTheory.Measure.Spectrum <| «L».μShape I «S» b where
     rw [Nat.Primes.LocalModel.μShape, MeasureTheory.Measure.sum_apply _ measurableSet_Ici,
         tsum_fintype]
     exact ENNReal.sum_lt_top.mpr cap P «L».bose.μ_Ici_lt_top hl
-end
 abbrev _root_.Nat.Primes.LocalModel.gQ («L» : p.LocalModel «B») I «S» (a b s : ℝ) : «L».Screen I «S»
     :=
     «L».query I «S» a.coneUp b.coneUp s
@@ -1429,7 +1419,7 @@ section
 -- Revised for ShortFLT9, adapted from OpenAI.
 open scoped Topology
 variable {«B»} [FieldZero «B»] {«p»} {«L» : Nat.Primes.LocalModel «B» «p»} {I «J» «S»} {a
-  b h «k» s : ℝ} {f g : ℝ → ℝ} {c} {«P» «R» : «L».Screen I «S»}
+  b h «k» s : ℝ} {f g : FnR ℝ} {c} {«P» «R» : «L».Screen I «S»}
 local notation "ΣK" => Nat.Primes.LocalModel.gQ «L» I «S»
 local notation "G" => «L».μShape I «S» 1
 lemma _root_.Real.Radial.gTendsto_cost «μ» [MeasureTheory.Measure.Spectrum «μ»] {α} {l : Filter α}
@@ -1872,7 +1862,7 @@ include hf
 end
 variable («μ») [MeasureTheory.Measure.Spectrum «μ»] {ε}
 section
-variable (hf : a.Radial f) («p» : (ℝ → ℝ) → Prop)
+variable (hf : a.Radial f) («p» : (FnR ℝ) → Prop)
 include hf
 lemma _root_.LT.lt.approx_of_countable (hsup : ∀ {g h}, a.Radial g → a.Radial h → «p» g → «p» h → p
     «p» g ⊔ h) {α : Type*} [Countable α] [Nonempty α] (g : α → FnR ℝ) : (Q i a.Radial F g i ∧ «p»
@@ -2084,11 +2074,9 @@ def _root_.Real.Radial.local_tent (hf' : LowerSemicontinuous f) {r} : OVal r →
 end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
-section
-variable {n} {«F» : Type*} [NonUnitalNonAssocSemiring «F»]
+variable {n} {«F» : Type*} [NonUnitalNonAssocSemiring «F»] in
 def _root_.Function.segreCoeff (x : Bool × Fin n → «F») («k» : ℕ) := ∑ i : n.Fin, ∑ j : n.Fin, W B i
     j «k» M F x fee Bool.false i F x fee Bool.true j
-end
 section
 abbrev _root_.Angle.segreEnv (g : Angle) n «R» : Cone.Env <| Bool × Fin n → «R» :=
   Function.Each.envPi ν i Cone.Sector.atom F g.side i.1 «R»
@@ -2109,7 +2097,7 @@ def _root_.Ultrafilter.Series.Saturated := ∀ g (n : ℕ) «F» [Field «F»] [
 end
 section
 variable {ι} {«u» : Ultrafilter ι} {«L» : «u».Series} {«W» : «L».World}
-  (g : Angle) (n : ℕ) {«R» : ι → Type} [CommRing.Each «R»] [Finite.Each «R»]
+  (g : Angle) (n : ℕ) {«R» : TyOn ι} [CommRing.Each «R»] [Finite.Each «R»]
 abbrev _root_.Angle.envs («R» : TyOn ι) := (Angle.segreEnv g n <| «R» ·)
 abbrev _root_.Ultrafilter.Series.Sides («L»: «u».Series) (g: Angle) «R» [CommRing.Each «R»]
     [Finite.Each «R»] := Q b Cone.Sector.Probe «L» F g.side b «R»
@@ -2182,7 +2170,7 @@ lemma _root_.Segre.has_coeff_diff (h : R i j W.Has «P» <| «W».segreGet x fee
   tauto
   simp
 end
-variable {ι «u»} {«L» : Ultrafilter.Series «u»} {g : Angle} {«R» «S» : ι → Type} [CommRing.Each «R»]
+variable {ι «u»} {«L» : Ultrafilter.Series «u»} {g : Angle} {«R» «S» : TyOn ι} [CommRing.Each «R»]
   [Finite.Each «R»] [CommRing.Each «S»] [Finite.Each «S»]
 variable («W» : «L».World)
 abbrev _root_.Ultrafilter.Series.World.segreBase «J» x := W.Has (Plane.probeTap 0 :
@@ -2199,7 +2187,7 @@ structure _root_.Nat.Twin n (A : «L».Sides g «R») («B» : «L».Sides g «S
   descend «W» (y : Ultrafilter.Series.World.Vector «W» ..) («k» : Fin fee ν n) : W.Assigns G
       g.envs
     n «S» y → W.Has «Q» G «W».prodCoeff y «k» → W.Has «P» G «W».prodCoeff G «W».labelAll label y «k»
-variable {n A} {«B» «P»} {«Q»: g.all.Probe «L» «S»} {label: Q i «S» i → «R» i}
+variable {n A «B» «P»} {«Q»: g.all.Probe «L» «S»} {label: Q i «S» i → «R» i}
       (h: Nat.Twin n A «B» «P» «Q» label)
 include h
 theorem _root_.Nat.Twin.compare : X g.outputs n «P» cost ≤ X g.outputs n «Q» cost := by
@@ -2371,9 +2359,8 @@ theorem _root_.Cone.Env.Mux.rig_typed b : P.rig e h «T» live b |>.Typed P.sect
   simp [Cone.Env.Mux.carrier, P.win i K typed hxy.1 _]
   exact congrArg (_ * Real.Seed.value «F» ·) p eK hxy.2 P.win i |>.cut.partition_parts.le a.property
 end
-section
 variable (g d hd h «T»)
-  [Fintype «J»] [Fintype D] (live b)
+  [Fintype «J»] [Fintype D] (live b) in
 theorem _root_.Cone.Env.Mux.rig_scale : (P.scale g d hd).rig e M g h «T» live b = (P.rig e h «T»
     live b).scale g := by
   apply Function.Rig.ext
@@ -2394,7 +2381,6 @@ theorem _root_.Cone.Env.Mux.rig_scale : (P.scale g d hd).rig e M g h «T» live 
   exact funext k mul_assoc ..
   funext i t x
   rcases t with ⟨j, _|a⟩ <;> rfl
-end
 variable {h «T»}
 theorem _root_.Cone.Env.Mux.eventually_floorScore_lt [Finite D] {h} (hh : OVal h) δ β : tail «T»
     Filter.atTop R i t P.floorScore h «T» i < P.score h «T» δ β i t := by
@@ -2439,7 +2425,7 @@ structure _root_.Width.Family.Good (c : Width.Cost «K») (g : OAI.NumberTheory.
         (t * 2 * Module.finrank ℚ «K» * V F.leaf n width - g.r (-10000)) ≤
       c G P.taps 1 t
   step {A : Type} [Fintype A] [DecidableEq A] n «B» (hB : IsUnit «B»)
-      s top (htop : top ≤ g.r 500000) (h : A → ℝ) : (Q a h a ≤ g.r 500000) → let «P» := F.packet n
+      s top (htop : top ≤ g.r 500000) (h : FnR A) : (Q a h a ≤ g.r 500000) → let «P» := F.packet n
     let P' := F.packet ν a n a + 1
     let H := g.r 500000
     c B G P.markers s top G P.taps «B» h + F.angle.ω * F.q * Fintype.card A * C M M M H 2 G

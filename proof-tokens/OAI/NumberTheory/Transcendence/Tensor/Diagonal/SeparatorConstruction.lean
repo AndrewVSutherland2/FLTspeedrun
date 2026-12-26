@@ -111,7 +111,7 @@ theorem _root_.Function.Injective.fiberRoot (hn : n₁.Injective) (hp : Map.Led 
   let receipt y hy hy' := hp.leader x
   use mk y hy.trans x.property, hy'.trans x.property, By.grind
 section
-variable {«B»} («S» : M₁.SumScheme «B») («G» : Map «V») (n p₁ : «V» → M₁.Fin) («w» : «V» → ℕ)
+variable {«B»} («S» : M₁.SumScheme «B») («G» : Map «V») (n p₁ : «V» → M₁.Fin) («w» : FnN «V»)
 def _root_.Nat.SumScheme.Checks (a : «V» → S.alphabet) :=
   X v G S.test w Separator.Block.mask (G.env J tail v p₁ a v) v (n v = p₁ v) «w»
 def _root_.Nat.SumScheme.onFiber i (b : {v // p₁ v = i} → S.alphabet) :=

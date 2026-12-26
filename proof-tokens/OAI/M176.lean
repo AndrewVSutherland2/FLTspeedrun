@@ -433,10 +433,8 @@ theorem _root_.WindowPrice.TapList.realizes : b.read L₁ A₁ |>.Realizes ν «
   rename_i ih kh
   simp
   exact ih.sup kh
-section
-variable [Fintype «J»] [Fintype D]
+variable [Fintype «J»] [Fintype D] in
 abbrev _root_.Cone.Env.Mux.Schedule.Run.hardware «k» := P.rig R.e S.h «T» R.live <| R.b «k»
-end
 section
 def _root_.FinPlace.ScaledModel.Codes («L» : v.ScaledModel κ) «k» x y :=
   x ∈ V «L».lab «k».1 «S» «k».2 ∧ «L».red «k» x = y
@@ -456,7 +454,9 @@ def _root_.Cone.Env.Mux.Schedule.Run.lifted «k» : R.Data «k» → «L».B :=
   R.hardware «k».1 |>.signal R.σ (μ j t R.phase j t «k».1) i
 end
 section
-variable [Fintype «J»] [Fintype D] [FiniteNE «X»] [Profiles] [Bose]
+variable [Fintype «J»]
+section
+variable [Fintype D] [FiniteNE «X»] [Profiles] [Bose]
 open NumberField in
 theorem _root_.Cone.Env.Mux.Schedule.Run.cost_full : V R.transcript R.full cost =
     «L».u.asymptoticOuter _ R.raw := by
@@ -569,13 +569,10 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.cost_full : V R.transcript R.full cost 
     rw [R.av, Real.exp_lt_one_iff, neg_neg_iff_pos]
     exact div_pos (hpos i R R.ok.score_gt ..) F «L».b_pos «k».1).symm
 end
-section
-variable [Fintype «J»]
 def _root_.Cone.Env.Mux.Schedule.Run.pageBill (_R : S.Run «T» «L») := S s «L».U.asymptoticConst w
     A.drift Real.coneUp G S.raiseBy «T» s
 end
 variable [Fintype D]
-section
 def _root_.Cone.Env.Mux.Schedule.Run.space (f : P.Noise → FnR ℝ) := S «u» «L».sensorToll «u».2.2.val
     G R.ear «u» F f «u»
 def _root_.Cone.Env.Mux.Schedule.Run.excess (_R : S.Run «T» «L») := S i S a «L».sensorToll a.val
@@ -606,7 +603,6 @@ theorem _root_.Cone.Env.Mux.Schedule.Run.space_sub [Bose] : R.space R.winMode - 
   grind [Function.sensorListen, Nat.Curve.comp, Nat.Curve.line]
   grind [Function.sensorListen, Nat.Curve.comp]
   exact Local j V Cone.Sector.integral_ready F hf j |>.sub V Cone.Sector.integral_ready F hg j
-end
 variable [Fintype «J»] [FiniteNE «X»] [Profiles]
 theorem _root_.Cone.Env.Mux.Schedule.Run.cost_lower [Bose] :
     V R.pages Bool.true cost + R.noiseBase.cost + R.excess ≤ V R.transcript R.full cost := by

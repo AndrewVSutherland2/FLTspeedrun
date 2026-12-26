@@ -79,7 +79,6 @@ lemma _root_.ExtendedRiemannHypothesis.logBot_mul a b : Real.logBot M a b = a.lo
   split_ifs <;> simp_all [Real.log_mul]
 @[simp] lemma _root_.ExtendedRiemannHypothesis.scaleBot_bot a : Real.scaleBot a ⊥ = ⊥ := rfl
 lemma _root_.Real.scaleBot_coe (a b : ℝ) : a.scaleBot b = ↑ M a b := rfl
-section
 attribute [local simp] Real.scaleBot_coe
 @[simp] lemma _root_.ExtendedRiemannHypothesis.scaleBot_eq_bot : a.scaleBot x = ⊥ ↔ x = ⊥ := by
   induction x <;> simp [-WithBot.coe_mul]
@@ -193,7 +192,6 @@ lemma _root_.LE.le.continuous_soft (hw : Z a) : Continuous <| a.soft (I := I) :=
   have := LT.lt.continuous_scaleBot F inv_pos.mpr hp
   fun_prop
 end
-end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {«K» : Type} [Field «K»] (v : AbsoluteValue «K» ℝ) (hv : IsNonarchimedean v) {a : ℝ} (ha :
@@ -270,7 +268,7 @@ structure _root_.Gauss.Arena where
 variable (a : Gauss.Arena A₁ B₁) («ν» : Type) [Finite «ν»] {A₁ B₁}
 def _root_.Gauss.Arena.scale : ℝ → Gauss.Arena A₁ B₁ := ν g mk a.emb (a.var M g ·)
 def _root_.Gauss.Arena.num : «ν» ↪ ℕ := V V Countable.exists_injective_nat «ν» choose_spec
-variable («w» : «ν» → ℝ) {«ν»}
+variable («w» : FnR «ν») {«ν»}
 def _root_.Gauss.Arena.x j := a.var F «w» j <| Gauss.Arena.num «ν» j
 def _root_.Gauss.Arena.eval := a.emb.eval₂Hom F a.x «w»
 def _root_.Gauss.Arena.Generic («p» : Cone.PriceAt B₁) := R r n p.av G a.var r n = Real.exp L r
@@ -347,7 +345,7 @@ theorem _root_.LE.le.gaussExpand {«P»} {D : Finset _} (h : P.support ⊆ D) (f
 variable {«B» : Type} [Field A] [Field «B»] {«K» X₁ : Type}
 def _root_.Finsupp.gaussCoeff («P» : X₁ → MvPolynomial «K» A) d := ν x «P» x |>.coeff d
 structure _root_.Gauss.Arena.Good (a : Gauss.Arena A «B») «p» where
-  inj {«ν» : Type} [Finite «ν»] («w» : «ν» → ℝ) : Function.Injective <| a.eval «w»
+  inj {«ν» : Type} [Finite «ν»] («w» : FnR «ν») : Function.Injective <| a.eval «w»
   generic : a.Generic «p»
   lower {«ν» «X» : Type} [Finite «ν»] [Finite «X»] «w» {«L» : Layout ..} {s : Finset Plane} (hs :
     s.Nonempty) (hL : «L».supp ⊆ s) {«P» : «X» → MvPolynomial ..} {D : Finset <| «ν» →₀ ℕ} (hD : Q x
@@ -464,12 +462,10 @@ def _root_.Nat.Primes.LocalModel.red_mul : «L».red i M x y = «L».red i x * �
 def _root_.Nat.Primes.LocalModel.red_sub : «L».red i C x y = «L».red i x - «L».red i y := by
   rw [«L».red_of_mem , «L».red_of_mem , «L».red_of_mem]
   exact map_sub F «L».π i J L x hx mk y hy
-section
-include hx
+include hx in
 theorem _root_.Nat.Primes.LocalModel.red_pow n : «L».red i J G x n = «L».red i x ^ n := by
   rw [«L».red_of_mem hx, ← map_pow]
   exact «L».red_of_mem _
-end
 @[simp] theorem _root_.Nat.Primes.LocalModel.red_natCast i (n : ℕ) : «L».red i n = n :=
     V «L».red_coe _ trans Res map_natCast
 theorem _root_.Nat.Primes.LocalModel.lift_aux i x : ∃ y ∈ «L».S i, «L».red i y = x ∧ (x = 0 → K y)
@@ -647,7 +643,7 @@ def _root_.Function.Price.val_add_le «T» U :
     P.val «L» B «T» U ≤ Max.max G P.val «L» «T» G P.val «L» U + ↑(«W» s * Real.log 2) := by
   simpa using P.val_sum_le hs hL («T» := ![«T»,U]) By.simp
 open Topology
-variable {A : Type} [Field A] {I : Type*} {«F» : I → Type} [Field.Each «F»]
+variable {A : Type} [Field A] {I : Type*} {«F» : TyOn I} [Field.Each «F»]
 structure _root_.Filter.Model l (φ : Q i A → «F» i) where
   zero : tail i l φ i 0 = 0
   one : tail i l φ i 1 = 1
@@ -781,7 +777,6 @@ lemma _root_.AbsoluteValue.FlexPrice.Converges.real {«P» : Q i AbsoluteValue.F
   let mk x hx := Function.ne_iff.mp hn
   refine h .. K congr' V m.eq_zero F «T» x mono μ i hi «P» i |>.val_eq_real _ J
   exact Function.ne_iff.mpr mk x hi.not.mpr hx
-section
 variable [Nonempty «S»] {«u» : Ultrafilter I} (m : Filter.Model «u» «φ»)
 include m
 theorem _root_.Filter.Model.price_limit_of_tendsto (tr : Q x Filter.Tendsto (ν i «w» i <| φ i x)
@@ -827,7 +822,6 @@ theorem _root_.Filter.Model.price_limit_of_tendsto (tr : Q x Filter.Tendsto (ν 
     grind
 def _root_.Filter.Model.price_limit (tr : v.Tracks «u» φ «w») («P» : X i «W».Price «w») :=
       m.price_limit_of_tendsto (tendsto_const_nhds.congr' p Filter.EventuallyEq.symm tr ·) «P»
-end
 end
 variable {«S» «K» «X»} [Field «K»] {v : AbsoluteValue «K» ℝ} [Finite «X»] («L») («T» : «X» → «K»)
 def _root_.AbsoluteValue.FlexPrice.pointwise («P» : v.FlexPrice «S») («T» : TensorPrice.Raw «K» «S»)

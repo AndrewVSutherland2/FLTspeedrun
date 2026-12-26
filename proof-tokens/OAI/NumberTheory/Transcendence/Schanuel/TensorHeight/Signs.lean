@@ -440,10 +440,8 @@ theorem _root_.TensorHeight.LocalIndex.LocalBound.pi [DecidableEq Y] {«u» : Y 
       norm_num]
   exact L Finset.prod_le_prod₀ T Function.Price.archEu_nonneg <| By.tauto
 end
-section
-omit [NumberField «K»]
+omit [NumberField «K»] in
 def _root_.Function.IntegralEntries (v : k) := X x F IsIntegral ℤ v
-end
 def _root_.Function.IntegralEntries.fits {v : k} : v.IntegralEntries → E a Q t
     TensorHeight.LocalIndex.LocalBound t v a := by
   intro h
@@ -896,7 +894,7 @@ lemma _root_.Real.Total.sub (hg : b.Total g) : Real.Total (ν v f v - g v) C a b
 lemma _root_.Real.Total.div b : Real.Total (f · / b) <| a / b := by
   simpa [div_eq_inv_mul] using hf.mul _
 end
-variable {f₁ : Nat.Primes → ℝ} («K»)
+variable {f₁ : FnR Nat.Primes} («K»)
 lemma _root_.Weighted.total_resPrime (hf : f₁.HasFiniteSupport) :
     Real.Total J S v F FinPlace «K» F f₁ v.resPrime <| ∑ᶠ «p», f₁ «p» := by
   let g (o : Option Nat.Primes) := o.elim 0 f₁
@@ -945,10 +943,8 @@ theorem _root_.Weighted.sum_overPrimes (f : FnR Nat.Primes) :
   refine rfl.sum_congr By.simp_all R this.symm.trans J
   simp_all
 end
-section
 open NumberField BigOperators Classical
 -- Revised for ShortFLT9, adapted from OpenAI.
-section
 open ComplexConjugate
 variable {«K» : Type} [Field «K»] («σ» : «K» →+* ℂ) (y₁ : S → «K»)
 def _root_.RingHom.bridgeSize := Function.shapeQ J w σ y₁
@@ -995,8 +991,6 @@ lemma _root_.Function.HasFiniteSupport.total_primes {g} : g.HasFiniteSupport →
 variable {«K»}
 def _root_.FinPlace.bridgeCorr «w» z (v : FinPlace «K») := PadicAlgCl.shapeCorr F v.embedding «w»
     <| v.embedding z
-end
-end
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
 theorem _root_.Cyclic.localBridge : Cyclic.LocalBridge := by
@@ -1306,11 +1300,9 @@ theorem _root_.Cyclic.localBridge : Cyclic.LocalBridge := by
     nlinarith
     intro _ h₁ h₂
     exact (hcl.ne <| by cases b <;> simpa [Bool.ε]).elim
-section
-open NumberField nonZeroDivisors
+open NumberField nonZeroDivisors in
 -- Revised for ShortFLT9, adapted from OpenAI.
 abbrev _root_.Arith.FracIdeal «K» [NFld «K»] := FractionalIdeal (𝓞 «K»)⁰ «K»
-end
 section
 open Classical NumberField
 -- Revised for ShortFLT9, adapted from OpenAI.

@@ -1,0 +1,5 @@
+{
+  "submitter": "Deicyde",
+  "models": ["GPT-6 (Codex)"],
+  "summary": "Build on Bortlesboat’s #82 by sharing binder lists, using command-local variables and writing repeated function types with existing aliases where elaboration permits."
+}

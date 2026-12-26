@@ -14,10 +14,12 @@ import OAI.M93
 noncomputable section
 open Classical
 section
-variable {ι «u»} {«L» : Ultrafilter.Series «u»} {«W» : «L».World} {«X» Y : ι → Type} {I «J» a d} {x
+variable {ι «u»} {«L» : Ultrafilter.Series «u»} {«W» : «L».World}
+section
+variable {«X» Y : TyOn ι} {I «J» a d} {x
     : «W».Val «X»} {y : «W».Val Y} [Finite.Each «X»] [AddCommGroup.Each «X»] [Finite.Each Y]
         [AddCommGroup.Each Y]
-structure _root_.Cone.Sector.Probe («L» : «u».Series) I («X» : ι → Type)
+structure _root_.Cone.Sector.Probe («L» : «u».Series) I («X» : TyOn ι)
     [Finite.Each «X»] [AddCommGroup.Each «X»] where
   Cone.Sector.Probe.ofPred ::
   pred : ∀ «W» : «L».World, W.Val «X» → Prop
@@ -103,7 +105,7 @@ def _root_.Cone.Sector.Probe.tapSeq (s : ι → Plane) : μ := I.probeMk F Ultra
 def _root_.Plane.probeTap (a : Plane) : μ := Cone.Sector.Probe.tapSeq a
 variable («P»)
 def _root_.Cone.Sector.Probe.res «J» := Cone.Sector.probeMk «J» P.rep
-def _root_.Cone.Sector.Probe.pi {κ} [Finite κ] {Y : κ → ι → Type}
+def _root_.Cone.Sector.Probe.pi {κ} [Finite κ] {Y : κ → TyOn ι}
     [R j i Finite <| Y j i] [R j i AddCommGroup <| Y j i]
     («Q» : X j F I.Probe «L» Y) : I.Probe «L» ν i Q j Y j i :=
   letI := Fintype.ofFinite
@@ -282,8 +284,7 @@ theorem _root_.Ultrafilter.Series.World.has_sup' {d : Finset a} {hd} {«P» : a 
   simp
   simp_all
 end
-section
-variable {ι «u»} {«L» : Ultrafilter.Series «u»} {«W» : «L».World} {«X» Y «C» : ι → Type}
+variable {«X» Y «C» : TyOn ι}
     [Finite.Each
   «C»] [Nonempty.Each «C»] {I a} [Finite.Each «X»] [AddCommGroup.Each «X»] [Finite.Each Y]
       [AddCommGroup.Each Y] (P₂ : «L».Raw «X»)
@@ -503,8 +504,8 @@ theorem _root_.Ultrafilter.Series.World.Typed.has_of_approx : W.Typed I a → (J
 end
 section
 section
-variable {ι «u»} {«L» : Ultrafilter.Series «u»} {«W» : «L».World} {«X» Y : ι → Type} {A :
-    Cone.Env.Each «X»} {«B» : Cone.Env.Each Y} {I} {D : ι → Type} [Finite.Each D] [Nonempty.Each D]
+variable {ι «u»} {«L» : Ultrafilter.Series «u»} {«W» : «L».World} {«X» Y : TyOn ι} {A :
+    Cone.Env.Each «X»} {«B» : Cone.Env.Each Y} {I} {D : TyOn ι} [Finite.Each D] [Nonempty.Each D]
         {«Γ» : «L».Ctx D}
 section
 theorem _root_.Ultrafilter.Series.Ctx.request_more (Γ : Ultrafilter.Series.Ctx ..) «p»
@@ -781,7 +782,7 @@ theorem _root_.Filter.Eventually.tap_bound a b {f } (hf : tail i «u» V A i Typ
   field_simp
   simp
 end
-variable {ι} {«u» : Ultrafilter ι} {«L» : «u».Series} {«X» Y : ι → Type} {A : Cone.Env.Each «X»} {κ
+variable {ι} {«u» : Ultrafilter ι} {«L» : «u».Series} {«X» Y : TyOn ι} {A : Cone.Env.Each «X»} {κ
     b c D} [Finite.Each D] [Nonempty.Each D] {«Γ» : «L».Ctx D}
 abbrev _root_.Ultrafilter.Series.ProbeRequest.rebody («p» : «L».ProbeRequest «X») {b : Q i
     Cone.PriceModel.Body _ <| p.Y i × p.P.Y i} (h : «L».probeCalculusValid b) : «L».ProbeRequest «X»
@@ -789,7 +790,6 @@ abbrev _root_.Ultrafilter.Series.ProbeRequest.rebody («p» : «L».ProbeRequest
     .«mk» _ {p.P with b , valid := h} p.f
 theorem _root_.ProbeCalculus.mix_eq (t : ℝ) (x : «u».Asymptotic) :
     B t • x + t • x = x := by rw [← add_smul, sub_add_cancel, one_smul]
-section
 variable [Finite.Each «X»] [Nonempty.Each «X»] {R₀ R₁ Rm : «L».Read A} {S₀ S₁ Sm t x}
 structure _root_.Ultrafilter.Series.Read.Blend t R₀ R₁ Rm where
   «p» : Ultrafilter.Series.ProbeRequest ..
@@ -889,10 +889,9 @@ theorem _root_.Ultrafilter.Series.Read.interp_tap (f : J Q i «X» Y i) : c = B 
       2) F ProbeCalculus.valid_tap κ
   simp_all
 end
-end
 variable {a : Plane} {«p»}
 section
-variable {ι «u»} {«L» : Ultrafilter.Series «u»} {«W» : «L».World} {«X» : ι → Type} {A :
+variable {ι «u»} {«L» : Ultrafilter.Series «u»} {«W» : «L».World} {«X» : TyOn ι} {A :
     Cone.Env.Each
   «X»} {I «J» s} {x : «W».Val «X»} [Finite.Each «X»] [AddCommGroup.Each «X»]
 section
@@ -965,25 +964,23 @@ theorem _root_.Cone.Sector.Probe.tap_mono (h : J Local r I r.temp a ≤ r.temp �
   rfl
 @[simp] theorem _root_.Cone.Sector.Probe.cap_zero : P₁.cap 0 = P₁.len := by
     simp [Cone.Sector.Probe.cap]
-theorem _root_.Cone.Sector.Probe.exists_tapSeq_le : ∃ t : ι → ℝ, Cone.Sector.Probe.tapSeq
+theorem _root_.Cone.Sector.Probe.exists_tapSeq_le : ∃ t : FnR ι, Cone.Sector.Probe.tapSeq
     (Real.coneUp <| t ·) ≤ P₁ := by
   obtain ⟨P₁,rfl⟩ := P₁.mk_surjective
   let mk t ht := P₁.port I |>.exists_at
   use t, Cone.Sector.Probe.port_inc_eq_zero («P» :=  _) V
       Ultrafilter.Series.Ctx.supplies_tap.mpr eK
       ht.map inc
-theorem _root_.Cone.Sector.Probe.exists_le_tapSeq : ∃ t : ι → ℝ, P₁ ≤ Cone.Sector.Probe.tapSeq
+theorem _root_.Cone.Sector.Probe.exists_le_tapSeq : ∃ t : FnR ι, P₁ ≤ Cone.Sector.Probe.tapSeq
     (Real.coneUp <| t ·) := by
   obtain ⟨P₁,rfl⟩ := P₁.mk_surjective
   obtain ⟨t,ht⟩ := P₁.exists_high_var _
   use t, Cone.Sector.Probe.mk_le_mk («Q» := _).mpr fun _ _ _ _ _ hx hs
       => ht hx <| Ultrafilter.Series.Ctx.supplies_tap.mp hs
-section
-omit [Finite.Each «X»] [AddCommGroup.Each «X»]
+omit [Finite.Each «X»] [AddCommGroup.Each «X»] in
 theorem _root_.Ultrafilter.Series.World.Assigns.assigns_shift_iff (hx : W.Assigns
     A x) : V W.shift a Assigns A x ↔ W.At J M a x :=
   Ultrafilter.Series.World.assigns_shift (s :=  a) R and_iff_right hx.loc
-end
 theorem _root_.Cone.Sector.Probe.eq_shiftSeq (h : ∀ («W» : «L».World) (x : W.Val «X»), V W.shiftSeq
     s
     Has «P» x ↔ W.Has «Q» x) : «P» = Q.shiftSeq s := by
@@ -1047,7 +1044,7 @@ theorem _root_.Cone.Sector.Probe.defect_eq_mk I («P» : «L».Raw «X») «Q» 
   rfl
 theorem _root_.Cone.Sector.Probe.displacement_le s :
     V P₁.shiftSeq s defect P₁ ≤ V «P».shiftSeq s defect «P» := by
-  let v (t : ι → ℝ) := ν i t i • s i
+  let v (t : FnR ι) := ν i t i • s i
   let «F» t := V P₁.shiftSeq F v t defect P₁ - V «P».shiftSeq F v t defect «P»
   have : «F» 0 = 0
   simp [«F», v, ← Pi.zero_def]
@@ -1089,7 +1086,7 @@ theorem _root_.Cone.Sector.Probe.shift_mono (h : J Local r I r.temp a ≤ r.temp
 end
 variable {b}
 section
-variable {ι «u»} {«L» : Ultrafilter.Series «u»} {«W» : «L».World} {«X» Y : ι → Type} {I «J» «K» s t
+variable {ι «u»} {«L» : Ultrafilter.Series «u»} {«W» : «L».World} {«X» Y : TyOn ι} {I «J» «K» s t
     x} [Finite.Each «X»] [AddCommGroup.Each «X»] [Finite.Each Y] [AddCommGroup.Each Y]
 local notation "S" => «J» ≤ I
 section
@@ -1542,7 +1539,7 @@ theorem _root_.LE.le.has_mask_of_injective (h : S) (f : Q i «X» i →+ Y i) (h
     simpa [Plane.probeMask, V Cone.Sector.Probe.res_ask «k», P Cone.Sector.Probe.res_focus_apart h
         «k» ha] using P key : Plane.probeMask .. ≤ Cone.Sector.Probe.ask ..) F le_rfl.has_ask.mpr mk
         hp hx
-theorem _root_.LE.le.has_mask_pi [Finite «p»] {«X» : «p» → ι → Type} [R j i Finite <| «X» j i] [R j
+theorem _root_.LE.le.has_mask_pi [Finite «p»] {«X» : «p» → TyOn ι} [R j i Finite <| «X» j i] [R j
     i AddCommGroup G «X» j i] (h : S) (x : W.Val ν i Q j «X» ..) : W.Has (a.probeMask «J» b :
   Cone.Sector.Probe «L» I _) x ↔ Q j W.Has (Plane.probeMask «J» a b : I.Probe «L» F «X» j) μ i «w» x
   i «w» j := by
@@ -1556,7 +1553,7 @@ theorem _root_.LE.le.has_mask_pi [Finite «p»] {«X» : «p» → ι → Type} 
   exact Ultrafilter.Series.World.has_sum Local j V hx j mask_map h ν i AddMonoidHom.single («X» · i)
       j
 end
-variable {κ κ₁} (v : Ultrafilter κ) {v₂} {L₁ : κ → Ultrafilter.Series v₂} {X₁ Y₁ : κ → κ₁ → Type}
+variable {κ κ₁} (v : Ultrafilter κ) {v₂} {L₁ : κ → Ultrafilter.Series v₂} {X₁ Y₁ : κ → TyOn κ₁}
     {A₂ : R i j Cone.Env G X₁ i j}
 abbrev _root_.Ultrafilter.probeRequestPack («p» : X i w Ultrafilter.Series.ProbeRequest L₁ i X₁) :
     Ultrafilter.Series.ProbeRequest F v.seriesPack L₁ ν z X₁ z.1 z.2 := G G
@@ -1732,7 +1729,7 @@ theorem _root_.Cone.Sector.Probe.pack_mono (h : tail i v «P» i ≤ «Q» i) : 
 def _root_.Cone.Sector.Probe.pack_congr (h : tail i v «P» i = «Q» i) :=
   le_antisymm w Cone.Sector.Probe.pack_mono h.mono W hi hi.le <| Cone.Sector.Probe.pack_mono F
       h.mono W hi hi.ge
-variable {ι} {«u» : Ultrafilter ι} {«L» : «u».Series} {«W» : «L».World} {«X» Y «Z» : ι → Type} {A :
+variable {ι} {«u» : Ultrafilter ι} {«L» : «u».Series} {«W» : «L».World} {«X» Y «Z» : TyOn ι} {A :
     Cone.Env.Each «X»} {«B» : Cone.Env.Each Y} {I f₁}
 local notation "F" => I.Probe «L» Y
 section
@@ -1819,7 +1816,7 @@ theorem _root_.Ultrafilter.Series.Read.comap_read [Finite.Each «Z»] [AddCommGr
       V hg.and hf mono μ _ h h.1.comp h.2 : tail i «u» V «B» i Typed I ν y g ..),
      hx.map hf]
 end
-variable {L₃ : ι → Ultrafilter.Series v} {X₂ Y₂ : ι → κ → Type} {A₁ : R i j Cone.Env G X₂ i
+variable {L₃ : ι → Ultrafilter.Series v} {X₂ Y₂ : ι → TyOn κ} {A₁ : R i j Cone.Env G X₂ i
   j} [R i j Finite G X₂ i j] [R i j Nonempty G X₂ i j]
 theorem _root_.Ultrafilter.Series.Read.pack_read [R i j Finite <| Y₂ i j] [R i j AddCommGroup <|
     Y₂ i j] («P» : Q i Cone.Sector.Probe _ I _) {f : R i j X₂ .. → Y₂ i j} (hf : tail i «u» tail j

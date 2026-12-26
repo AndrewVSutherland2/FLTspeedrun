@@ -1,7 +1,7 @@
 import OAI.NumberTheory.Beal.Profile.RasterDensity
 noncomputable section
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {ι «u»} {«L» : Ultrafilter.Series «u»} {I} {«X» Y : ι → Type} [Finite.Each «X»]
+variable {ι «u»} {«L» : Ultrafilter.Series «u»} {I} {«X» Y : TyOn ι} [Finite.Each «X»]
     [AddCommGroup.Each «X»] [Finite.Each Y] [AddCommGroup.Each Y] {a} {P₁ : Cone.Sector.Probe «L» I
     «X»} (f : Q i «X» i →+ Y i)
 theorem _root_.LE.le.pull_push_of_kernel : X i Function.Surjective f → a.probeTap ≤ P₁ → (∀ («W» :
@@ -14,7 +14,7 @@ theorem _root_.LE.le.pull_push_of_kernel : X i Function.Surjective f → a.probe
   simpa using (hk «W» _ w ht.sub hy.mono hp μ j ω by
     simpa [sub_eq_zero] using he.symm.congrFun j ω).add hy
 @[ext]
-structure _root_.Ultrafilter.Series.BProbe {ι «u»} «L» I («X» : ι → Type)
+structure _root_.Ultrafilter.Series.BProbe {ι «u»} «L» I («X» : TyOn ι)
     [Finite.Each «X»] [AddCommGroup.Each «X»] where
   raw : Cone.Sector.Probe «L» I «X»
   floor : Plane.probeTap 0 ≤ raw

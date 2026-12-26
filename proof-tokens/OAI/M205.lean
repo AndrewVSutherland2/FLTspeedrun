@@ -373,7 +373,6 @@ open Classical
 variable {b : Nat.Primes.Budget p₁} {g h : b.Strip}
 def _root_.Nat.Primes.Budget.Strip.On.le (hg : g.On D₁) (hle : J Local r D₁ g r ≤ h r) :=
   ν r if hr : r ∈ D₁ then hle r hr else hg hr R h.nonneg _
-section
 variable (hg : g.On D₁) (ht : Z κ)
 include hg ht
 def _root_.Nat.Primes.Budget.Strip.On.tilt_le (hle : J Local r D₁ g r ≤ h r + κ/r) := V hg.of_le F
@@ -386,7 +385,6 @@ theorem _root_.Nat.Primes.Budget.Strip.On.ceil_tilt {v} : Z v → (J Local r D�
   swap
   exact w hg.of_le g.tilt_le κ hr R hv
   exact Nat.Primes.Budget.Strip.tilt_apply g ht F D₁.mem_pos hr ▸ by simp_all
-end
 end
 def _root_.Nat.Primes.ample : Filter <| Nat.Primes.Budget «p» := .comap (ν b fee b.energy fee
     b.shifts b.n) Filter.atTop
@@ -717,7 +715,7 @@ theorem _root_.Ultrafilter.Series.Frame.le_envelope g σ : T.C.star c.a (T.jet I
 end
 variable {I}
 section
-variable {Y : ι → Type} [AddCommGroup.Each Y] [Finite.Each Y] {«X»} [CommRing.Each «X»] [CommRing
+variable {Y : TyOn ι} [AddCommGroup.Each Y] [Finite.Each Y] {«X»} [CommRing.Each «X»] [CommRing
     «R»] («C» : «u».Coeff «R» «X») (f g : Q i Y i →+
   «X» i)
 def _root_.Ultrafilter.Coeff.row x y i := X C.act x i comp F f i + X C.act y i comp F g i
@@ -765,7 +763,6 @@ def _root_.Spectral.Input.Priced («P» : v₁.resPrime.Prism «K») b A U D := 
         β
     «G» C A names V s.flag v₁ «w» → (T.requests α β I s D U).defect «G» ≤ s.remainder v₁ A U D
 end
-section
 variable (b)
 abbrev _root_.Spectral.Input.flagOverlapCoord :=
     s.overlapCoords → b.alphabet «K»
@@ -823,7 +820,6 @@ def _root_.Dvd.dvd.flagOverlapLower : n ∣ n' → ι → («R» → n'.ModO «K
     n := μ h i AddMonoidHom.pi names «k» V h.jetsDown i comp eK Pi.evalAddMonoidHom
 def _root_.Jets.FlagOverlap.mulAll : ℕ → ι → s.flagOverlapCoord b →+ s.flagOverlapCoord b := μ n i
   AddMonoidHom.pi ν «k» NumberField.RingOfIntegers.mulBy n i K comp Pi.evalAddMonoidHom _ «k»
-end
 end
 section
 variable («F» : Nat.Primes.Fontaine «p») {K₁ «p»} [NFld K₁] [IsGalois ℚ K₁]
@@ -1104,7 +1100,7 @@ lemma _root_.LT.lt.buildRealized : Ultrafilter.Series.Frame.Realized <|
 end
 variable {c : Beal.Cut} {d}
 section
-variable {«W» : «L».World} {«X» Y : ι → Type} [Finite.Each
+variable {«W» : «L».World} {«X» Y : TyOn ι} [Finite.Each
     «X»] [AddCommGroup.Each «X»] [Finite.Each Y] [AddCommGroup.Each Y] {«P» «Q»} {«G» : «L».BProbe
         c.J Y} {x : «W».Val «X»} {x₁ : «R» → «W».Val F 𝓞 «K»}
 def _root_.Ultrafilter.Series.World.Gets («W» : «L».World) (c : Beal.Cut) d («P» : «L».BProbe c.J

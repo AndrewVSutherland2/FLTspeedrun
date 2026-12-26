@@ -14,7 +14,7 @@ variable {ι} {«u» : Ultrafilter ι} {«L» : «u».Series} {«W» : «L».Wor
 include hf
 theorem _root_.Cone.Env.Typed.mask_ub_any d ε : OVal ε → E s s.Finite ∧
       ∀ {ι «u»} {«L» : Ultrafilter.Series «u»}
-        {«G» : ι → Type} [Function.Each Finite «G»] [Function.Each AddCommGroup «G»]
+        {«G» : TyOn ι} [Function.Each Finite «G»] [Function.Each AddCommGroup «G»]
         (φ : Q i 𝓞 K₂ →+ «G» i), (tail i «u» Set.InjOn F φ i s) →
         ∀ {H } [Function.Each Finite H] [Function.Each AddCommGroup H]
           (ψ : Q i 𝓞 K₂ →+ H i),
@@ -113,7 +113,7 @@ section
 open NumberField BigOperators Matrix RealInnerProductSpace
 -- Revised for ShortFLT9, adapted from OpenAI.
 structure _root_.Matrix.Residual {«K» : Type} [NFld «K»] {A : Type} [Fintype A]
-    («B» : Matrix A A <| 𝓞 «K») (h «w» : A → ℝ) (len : («K» →+* ℂ) → A → ℝ) where
+    («B» : Matrix A A <| 𝓞 «K») (h «w» : FnR A) (len : («K» →+* ℂ) → FnR A) where
   rank : A → ℕ
   lo : («K» →+* ℂ) → Matrix A A ℂ
   diag : R σ a lo σ a a = 1
@@ -228,7 +228,7 @@ theorem _root_.Function.Aff.sub : f₁.Aff → g₁.Aff → Function.Aff ν b f�
   simpa [sub_eq_add_neg] using hf.add F hg.const_mul ν
 theorem _root_.Function.Aff.div_const (hf : f₁.Aff) c : Function.Aff (f₁ · / c) := by
   simpa [div_eq_inv_mul] using hf.const_mul _
-theorem _root_.Function.Aff.sum s {f : WindowPrice.TestPrice K₁ → D → ℝ} (hf : J Local i s
+theorem _root_.Function.Aff.sum s {f : WindowPrice.TestPrice K₁ → FnR D} (hf : J Local i s
     Function.Aff (f · i)) : Function.Aff (L i s G f · i) := by
   classical
   induction s using Finset.induction_on

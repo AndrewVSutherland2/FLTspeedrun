@@ -14,7 +14,6 @@ structure _root_.Real.Completion a f («P» : «L».Screen I «S») where
   step ε : OVal ε → ∃ g «R», a.Cert g «R» ∧ f.gCost (μ) g ≤ ε ∧ g.gCost (μ) f ≤ ε ∧ R.Close «P» F
       (names) ε
 variable [Bose]
-section
 def _root_.Real.Completion.of_cert : a₁.Cert f₁ «P» → a₁.Completion f₁ «P» := by
   intro hf
   use hf.radial, μ ε hε receipt _ _ mk hf J
@@ -53,7 +52,6 @@ lemma _root_.Real.Completion.uniq : a₁.Completion f₁ «R» → «P» = «R»
   apply le_antisymm
   simpa using hf.defect hg
   simpa using hg.defect hf
-end
 end
 variable {«B»} [FieldZero «B»]
 def _root_.Nat.Primes.LocalModel.raster («L» : Nat.Primes.LocalModel «B» «p») I «S» :
@@ -451,7 +449,6 @@ def _root_.LT.lt.unary_law (g : S₁.Unary m n «S») : Cone.Sector.Law («L» :
     filter_upwards [«L».eventually_mem_S hc.mem] with i hi x
     rw [Nat.Primes.LocalModel.sc, Nat.Primes.LocalModel.sc, «L».red_pow hi, «L».red_pow hi,
         g.f_scale]
-section
 variable (hf : Real.Radial a₁ f₁) (g : Profile.Shape.Unary m n ..)
 include hf
 def _root_.LT.lt.raster_pull_unary_le : X (fee) a₁ f₁ pull a₁.coneUp J k g.f ≤ (S) a₁ (f₁ <| n / m
@@ -538,7 +535,6 @@ def _root_.Real.Radial.raster_pull_unary : g.Reflects → X (fee) a₁ f₁ pull
   intro j receipt hj hj' hc
   apply le_trans F le_rfl.probeDefect_mono hj'
   rwa [this.raster_defect hj, zero_add, Ultrafilter.Asymptotic.const_le]
-end
 end
 section
 open Topology Pointwise
@@ -866,7 +862,7 @@ lemma _root_.Profile.Shape.Bilin.product_lsc {I «J»} [Bose] {«V» D a «u» v
   simpa [s,P Real.rise_of_mem hx]
 end
 -- Revised for ShortFLT9, adapted from OpenAI.
-variable {J₁} [Fintype J₁] [Nonempty J₁] (h₅ s₂ : J₁ → ℝ)
+variable {J₁} [Fintype J₁] [Nonempty J₁] (h₅ s₂ : FnR J₁)
 def _root_.Function.roof r := Finset.univ.sup' Finset.univ_nonempty ν j Max.max 0 <| h₅ j - s₂ j / r
 local notation "F" => h₅.roof s₂
 lemma _root_.Function.hinge_le_roof j r : Max.max 0 (h₅ j - s₂ j / r) ≤ (F) r :=
@@ -967,7 +963,7 @@ lemma _root_.Function.segreExposure (hh : h₅.Injective) j : OVal h₅ j → OV
 structure _root_.Segre.Mesh where
   «J» : Type
   [fin : Fintype «J»] [ne : Nonempty «J»]
-  (h s e : «J» → ℝ)
+  (h s e : FnR «J»)
   inj : h.Injective
   hpos : Q j OVal h j
   spos : Q j OVal s j

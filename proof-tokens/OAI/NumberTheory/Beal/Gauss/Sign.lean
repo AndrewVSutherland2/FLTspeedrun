@@ -7,7 +7,6 @@ abbrev _root_.MvPolynomial.coeff {σ «R»} [CommSemiring «R»] m («p» : MvPo
 -- Revised for ShortFLT9, adapted from OpenAI.
 variable {ν₂} {«J» ν₁ : Type}
 noncomputable section
-section
 def _root_.Gauss.intPoly («ν» A : Type) [Field A] : Subring <| MvPolynomial «ν» A :=
   MvPolynomial.map (integralClosure ℤ A).toSubring.subtype |>.range
 variable [Field «J»] [Finite ν₁] {v : AbsoluteValue «J» ℝ} («p» : v.FlexPrice ν₂) («L») {«T» : ν₁ →
@@ -41,7 +40,6 @@ theorem _root_.Real.tendsto_log_linear : Z «L» → Filter.atTop.Tendsto J S n 
     (Real.tendsto_pow_log_div_mul_add_atTop _ (-«L»⁻¹) 1 h.ne'.inv_ne_zero).comp (P
         Filter.tendsto_atTop_add_const_right
       <| tendsto_natCast_atTop_atTop.atTop_mul_const h : Filter.Tendsto (fun n : ℕ => u M n «L») ..)
-end
 end
 noncomputable section
 variable {A : Type} {B₁ ν₃ «X»} [Field A] [Field B₁] [Finite ν₃] [Finite «X»] {«P» : «X» →
@@ -157,7 +155,7 @@ structure _root_.Gauss.Params («K» «ν» : Type) [NFld «K»] where
   t : ℝ
   ht : OVal t
   «w» : «ν» → ℝ
-  (w₁ w₂ : («K» →+* ℂ) → «ν» → ℝ)
+  (w₁ w₂ : («K» →+* ℂ) → FnR «ν»)
   q : ℝ
   hq : Z q
 variable [NFld K₁] {i : K₁ →+* A}

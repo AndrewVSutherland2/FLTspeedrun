@@ -21,9 +21,8 @@ noncomputable section
 -- Revised for ShortFLT9, adapted from OpenAI.
 open Topology
 variable {A₂ B₁ : Type}
-section
-variable [Field A₂] {I} {«F» : I → Type} [Field.Each «F»] {«φ» : Q i A₂ → «F» i} {«W» : Finset
-  B₁ → ℝ} {«w» : Q i AbsoluteValue F «F» i ℝ}
+variable [Field A₂] {I} {«F» : TyOn I} [Field.Each «F»] {«φ» : Q i A₂ → «F» i} {«W» : Finset
+  B₁ → ℝ} {«w» : Q i AbsoluteValue F «F» i ℝ} in
 theorem _root_.Filter.Model.gaussPrice_limit [Nonempty B₁] {«u» : Ultrafilter I} (m : Filter.Model
     «u» φ) (hbdd : Q x E b tail i «u» «w» i G φ i x ≤ b) («P» : X i «W».Price «w») : E v ∃ «Q» :
     «W».Price v, (Q x Filter.Tendsto (ν i «w» i <| φ i x) «u» w 𝓝 v x) ∧ Q.toFlexPrice.Converges «u»
@@ -37,7 +36,6 @@ theorem _root_.Filter.Model.gaussPrice_limit [Nonempty B₁] {«u» : Ultrafilte
   let mk v hv := m.av_of_tendsto hf
   let := m.price_limit_of_tendsto (v := v) By.grind «P»
   grind
-end
 open BigOperators
 variable {«K» A₁ : Type} [NFld «K»] [FieldZero A₂] [Algebra.IsAlgebraic ℚ A₂]
 theorem _root_.RingHom.gaussDown [Finite A₁] i «T» :
@@ -84,7 +82,7 @@ def _root_.ExtendedRiemannHypothesis.ColdPrice.Box.Covers (b :
     s (Q x V b.lab s av F a₁.emb x = p.av x) ∧ ∀ {«X»} [Finite «X»] «L» («T» : «X» → A₁), V b.lab s
     price.real «L» J W a₁.emb «T» = p.price.real «L» «T»
 structure _root_.ExtendedRiemannHypothesis.ColdPrice.Valid (H : ExtendedRiemannHypothesis.ColdPrice
-    A₁) (a₁ : Gauss.Arena A₁ «B») (g : «B» → ℝ) «p» where
+    A₁) (a₁ : Gauss.Arena A₁ «B») (g : FnR «B») «p» where
   good : a₁.Good «p»
   bdd y : p.av y ≤ g y
   upper {«X» : Type} [Finite «X»] «L»
@@ -149,7 +147,7 @@ def _root_.ExtendedRiemannHypothesis.ColdPrice.gaussExact («p» : Cone.PriceAt 
     [Finite «X»] «L» {«T» : «X» → A₁},
     X x F IsIntegral ℤ «T» → p.price.real «L» J W a₁.emb «T» = H₁.real «L» «T»
 structure _root_.AbsoluteValue.Orthogonal (v : AbsoluteValue A ℝ) «u»
-    (x : I → «ν» → A) («w» : «ν» → ℝ) where
+    (x : I → «ν» → A) («w» : FnR «ν») where
   variable_lim j : Filter.Tendsto (v <| x · j) «u» F 𝓝 w Real.exp «w» j
   mon_lim d : «u».Tendsto (v w d.gaussMon x ·) w 𝓝 Real.exp G Finsupp.gaussWt d «w»
   dom (D : Finset _) (a : D → A) (d : D) c : c < Real.exp G Finsupp.gaussWt d «w» * v F a d → tail i
@@ -430,7 +428,7 @@ end
 variable {ν₁} {«S» : i₁.System} [Fintype «X»] [Nonempty «X»] {«T» : Gauss.Trial A₁ ν₁ «X»}
 section
 variable [Cone.Costs] (hs : «S».Core) [Finite ν₁] {«J»} [Fintype «J»] [Nonempty «J»] {sign : «J» →
-    ν₁ → Bool} {d «M»}
+    FnB ν₁} {d «M»}
 include hs
 theorem _root_.RingHom.System.Core.empirical_pf : T.Arch i₁ d.radius «M» sign →
     «S».PolynomialFormula d («M» · + T.dim) F T.price S.arena G S.coldPrice «T» d.w := by
@@ -535,8 +533,7 @@ theorem _root_.RingHom.System.Core.empirical_pf : T.Arch i₁ d.radius «M» sig
   simp only [← ord, f, Gauss.Trial.stage]
   exact sub_le_sub G P Cone.Costs.ord_batch_le _ hne hcold R le_of_eq <| by ring
 end
-section
-variable [CharZero A₁] [Algebra.IsAlgebraic ℚ A₁] [Cone.Costs]
+variable [CharZero A₁] [Algebra.IsAlgebraic ℚ A₁] [Cone.Costs] in
 theorem _root_.RingHom.System.Core.gaussValid (hs : «S».Core) : S.Valid where
   hom := by
     intro «ν» «X» _ _ _ «T» «w» g hg
@@ -580,7 +577,6 @@ theorem _root_.RingHom.System.Core.gaussValid (hs : «S».Core) : S.Valid where
   pf := by
     intro «ν» «X» _ _ _ «T» «w» «V» t ht «M» w₁ w₂ q hq «J» _ _ sign h
     exact hs.empirical_pf (d := .«mk» «V» _ ht «w» w₁ w₂ q hq) h
-end
 theorem _root_.NoCrossing.existence (hc : NoCrossing) [Cone.Costs] : Gauss.Existence := by
   intro «K» A _ _ _ _ _ i
   let mk H pf := (Function.Price.Tower.grows_project.pf k

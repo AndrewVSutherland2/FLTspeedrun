@@ -19,7 +19,7 @@ theorem _root_.Nat.two_pow_mul_err_add m n : Q m * Nat.diagonalErr B m n = n.dia
 theorem _root_.Real.Near.refl x : Real.Near 0 x x := by
   use 0
   simp
-variable {ε δ x y z} [Fintype D₁] («B» «L» «w» N : ℕ) (d : ℤ) (e : D₁ → ℤ)
+variable {ε δ x y z} [Fintype D₁] («B» «L» «w» N : ℕ) (d : ℤ) (e : FnZ D₁)
 theorem _root_.Real.Near.mono : ε.Near x y → ε ≤ δ → Real.Near δ x y := μ h he mk h.choose
     h.choose_spec.trans he
 theorem _root_.Real.Near.trans : ε.Near x y → δ.Near y z → Real.Near B ε δ x z := by
@@ -450,9 +450,9 @@ structure _root_.Nat.Kit b D extends Nat.Knit b D where
   cheap : Q r |wt r| ≤ 1
 def _root_.Nat.Kit.weight («L» : Nat.Kit b₁ D₁) (m : Multiset «L».R) := m.map «L».wt |>.prod
 structure _root_.CostGate (D : Type) where
-  (slope limit : D → ℤ)
+  (slope limit : FnZ D)
   τ : D
-variable («C» : CostGate D₁) (j) (cost : D₁ → ℤ)
+variable («C» : CostGate D₁) (j) (cost : FnZ D₁)
 def _root_.CostGate.Accept := Q d cost d + C.slope d * j ≤ C.limit d
 def _root_.CostGate.exponent := j + cost C.τ
 def _root_.CostGate.bundleValue {b : FnN Y} (bundle : Q i Nat.Kit F b i D₁)
@@ -502,7 +502,7 @@ structure _root_.Nat.Kit.Tiny («L» : Nat.Kit b₁ D₁) width height where
   records : Nat.card «L».R ≤ J B width
   charge r d : |«L».charge r d| ≤ Q height
 structure _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Compression (s :
-    OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale) z t {A : Type} {b : A → ℕ} («S» : Q a
+    OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale) z t {A : Type} {b : FnN A} («S» : Q a
     Nat.Slab _) where
   D : Type
   [finite : Finite D]
@@ -693,7 +693,7 @@ theorem _root_.Nat.Deck.weight_eq [Finite «V»] (c : «L».Cfg x) {f}
   rfl
 end
 open Classical
-variable [Fintype β] {«X» Y₁ : β → Type} [Fintype.Each «X»] [Fintype.Each Y₁]
+variable [Fintype β] {«X» Y₁ : TyOn β} [Fintype.Each «X»] [Fintype.Each Y₁]
 theorem _root_.Grammar.sum_pi_fiber [AddCommMonoid I₂] (π : J Q i Y₁ «X» i) (g : _ → I₂) : S
     y g y = ∑ x : Q i «X» i, ∑ y : Q i {y // π i y = x i}, g J T y := by
   rw [← (Equiv.sigmaFiberEquiv μ y i π i F y i).sum_comp, Fintype.sum_sigma]
@@ -712,7 +712,7 @@ theorem _root_.Nat.Deck.bundle_eq {b : FnN β} («L» : Q i Nat.Deck ..) («C» 
   have hc i := congrArg J Z c V «L» i cost c.rows («u» i).2.symm
   simp [hc, CostGate.coeff]
 end
-variable {«T» I : Type} {k₁ : I → ℕ} {n} («W» : Nat.Window b₁ n) (w₁ : Q i b₁.Window F k₁ i)
+variable {«T» I : Type} {k₁ : FnN I} {n} («W» : Nat.Window b₁ n) (w₁ : Q i b₁.Window F k₁ i)
 local notation "E" => Socket D₁
 theorem _root_.Map.Match.transfer [Finite β] [Finite I] {H : Map I} {sock :
     «T» → Port → E} {f g} (hf : G₁.Match F sock.onPorts f) (hg : H.Match F sock.onPorts g) (he :
@@ -830,7 +830,7 @@ theorem _root_.Nat.Window.match_glue_iff (φ : W k₁.Stubs) (hinv : φ.Involuti
   intro i d hd
   simpa [V P Function.Involutive.flip_other hd] using hi i d hd
 section
-variable {«k» : «T» → ℕ} («w» : Q t Nat.Window b₁ F «k» t) (edge : Q t Fin F «k» t → Socket D₁) (f
+variable {«k» : FnN «T»} («w» : Q t Nat.Window b₁ F «k» t) (edge : Q t Fin F «k» t → Socket D₁) (f
     : I → «T»)
 def _root_.Grammar.Zipper.rows (t : «T») : Multiset <| Nat.Window.Vert «w» := Function.multisetTab
     <| Sigma.mk t
@@ -1267,7 +1267,6 @@ structure _root_.Nat.CutDeck.Catalog («L» : b.CutDeck D₁ rate «cap») («E�
   count : «L».Desc → ℕ
   alt : Q d Fin F count d → d.Alt
   charge : Q d Fin F count d → «E» → ℤ
-section
 variable («C» : «L».Catalog β)
 abbrev _root_.Nat.CutDeck.Catalog.J d := Fin <| C.count d
 abbrev _root_.Nat.CutDeck.Catalog.Tag := (d : «L».Desc) × C.J d
@@ -1434,7 +1433,6 @@ def _root_.Nat.CutDeck.Catalog.equiv : C.Choices «P» ≃ {«u» // C.back «u�
   exact funext ν i eq_of_heq (Sigma.mk.inj <| P.inj.tab_ext («p» := Sigma.fst) J k rfl J k rfl (by
     rw [← C.pack_after Res C.tags, ← C.pack_after <| C.tags «P» «k»]
     exact congrArg (C.pack ·.val.rows) h : C.tags .. = C.tags ..) i).2
-end
 end
 section
 variable {b D rate₁ K₁ w₁ Z₁ n₁}
@@ -1679,7 +1677,7 @@ def _root_.Nat.Slab.initKit : b.Kit Unit where
   heat _ := 0
   wt r := S.rule r.1 |>.wt r.2
   cheap r := hs.small r.1 |>.wt r.2
-variable {x₁} (c : X «S».initKit hb hs Cfg x₁) [Fintype I₁] {b₁ : I₁ → ℕ} {x : Q i Fin F b₁ i →
+variable {x₁} (c : X «S».initKit hb hs Cfg x₁) [Fintype I₁] {b₁ : FnN I₁} {x : Q i Fin F b₁ i →
     Bool} {«L» : Q i Nat.Knit _ D} {L₁ : Q i Nat.Knit F b₁ i D} («p» : Q i V «L» i Proj F L₁ i)
 theorem _root_.Grammar.Init.rows_map : c.rows.map Sigma.fst = id.multisetTab := by
   let mk m hv := c
@@ -1812,7 +1810,7 @@ theorem _root_.Grammar.Params.gate_ok {«w» N «S»} {«G»: CostGate D₁}: «
   simp [Grammar.Params.gate,Function.four,Fin.forall_fin_succ,h.limit]
   grind
 section
-variable {I : Type} [Fintype I] («w» N «G» j) (old : I → D₁ → ℤ) (m : I → ℕ) (e : I → ℤ)
+variable {I : Type} [Fintype I] («w» N «G» j) (old : I → FnZ D₁) (m : FnN I) (e : FnZ I)
 local notation "G" => S i p.tariff «w» «G» F old i F m i F e i
 theorem _root_.Grammar.Params.exponent_sum : (p.gate «w» N «G»).exponent j G = G.exponent j S i
     old
@@ -2072,7 +2070,7 @@ theorem _root_.Grammar.Params.Correct.factor_count d : Fintype.card F A.J d ≤ 
         omega
 end
 section
-variable {I : Type} {b₁ : I → ℕ} {«L» : Q i Nat.CutDeck F b₁ i D₁ «p».rate «p».K} (A : Q i V «L» i
+variable {I : Type} {b₁ : FnN I} {«L» : Q i Nat.CutDeck F b₁ i D₁ «p».rate «p».K} (A : Q i V «L» i
     Catalog F Grammar.Extended D₁) {x : Q i Fin F b₁ i → Bool} {c : Q i V «L» i Cfg F x i} («P» : Q
         i V «L» i Exhibit F c i) {«p»}
 abbrev _root_.Grammar.Step.Fiber (c : Q i «L» i K Cfg x i) := (i : I) → {«u» // V A i back «u» = c
@@ -2281,7 +2279,7 @@ end
 def _root_.Nat.paramsArea (s : OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale) r := 12^r *
     s.B hd
 variable (t₂) (s₁ : OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale) (m₁ z₁ t₃) (s₂ :
-    OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale) {«X» : Type} {b₁ : «X» → ℕ} («S» :
+    OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale) {«X» : Type} {b₁ : FnN «X»} («S» :
         Nat.Slab.Each b₁)
 def _root_.Nat.paramsWidth r := 4096^r * s₁.B u t₂
 def _root_.Grammar.Params.cap r := B p.K 2^r * s₁.B B t₂ 50
@@ -2499,7 +2497,7 @@ def _root_.Function.lowBits : ℕ → FnZ D₁ → Signals D₁ := μ n x Set.ra
     |>.testBit i
 def _root_.Nat.Low «w» («S» : Signals D₁) «k» n x := Nat.Makes «w» «S» «k» <| Function.lowBits n x
 section
-variable {x y : D₁ → ℤ} (h : Nat.Low «w» «S» «k» n x)
+variable {x y : FnZ D₁} (h : Nat.Low «w» «S» «k» n x)
 local notation "W" => «w».Low «S» «k» n
 theorem _root_.Nat.Low.mono : (W) x → «k» ≤ l → Nat.Low «w» «S» l n x := μ h hk Nat.Makes.mono h hk
 def _root_.Nat.Low.congr (he : Q s x s = y s) := funext he ▸ h
@@ -2647,7 +2645,7 @@ def _root_.Signals.Digits.lt n (hx : Q s V x s natAbs ≤ Q n) (hy : Q s V y s n
   intro s
   rw [testBit_hi F bd s By.omega]
   simp
-variable (t) {z : β → D₁ → ℤ}
+variable (t) {z : β → FnZ D₁}
 theorem _root_.Finset.prod_sign (h : J Local i t «S».Digits «w» «k» F z i) (bd : J Local i t Q s X z
     i s natAbs ≤ 1) : «S».Digits «w» M t.card M 2 B «k» 6 (∏ i ∈ t, z i ·) := by
   apply Signals.Digits.of_low (n:=0)
@@ -2679,10 +2677,8 @@ theorem _root_.Signals.Digits.eq {y} (h : «S».Digits «w» «k» m) (g : «S»
 def _root_.Nat.NDigits «w» «S» «k» (x : FnN D₁) := Signals.Digits «w» «S» «k» (x ·)
 section
 variable {x y} (h : Nat.NDigits «w» «S» «k» x) (g : Nat.NDigits «w» «S» l y)
-section
-include h
+include h in
 theorem _root_.Nat.NDigits.cast : «S».Digits «w» «k» (x ·) := h
-end
 include h g
 theorem _root_.Nat.NDigits.lt n : (Q s x s ≤ Q n) → (Q s y s ≤ Q n) → «w».Test «S» M B n 3 (V) ν s
     x s < y s := by
@@ -2814,7 +2810,7 @@ structure _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup where
   charge : Row → Coord → ℤ
   extCharge : s₁.pid → Bool → Coord → ℤ
   threshold : Coord → Bool
-  (exp weight : Row → ℤ)
+  (exp weight : FnZ Row)
   weight_bound : Q r |weight r| ≤ 1
   «cap» : ℕ
   key : Row → Key
@@ -2891,9 +2887,8 @@ theorem _root_.Diagonal.postAt_apply b z : Int.postAt a₁ z b = W b a₁ z :=
   ext
   simp [Int.postAt]
 def _root_.Function.diagonalLoad (q : FnZ I₂) := Nat.card {a // q a ≠ 0}
-section
 structure _root_.Codec.Emissions (c : Codec D₁) «w» «S» «k»
-    (charge : β → D₁ → ℤ) (I : Type) [Fintype I] where
+    (charge : β → FnZ D₁) (I : Type) [Fintype I] where
   dst : I → β → D₁
   amount : I → β → ℤ
   dst_easy : Q i c.Easy «w» «S» «k» <| dst i
@@ -2902,7 +2897,6 @@ structure _root_.Codec.Emissions (c : Codec D₁) «w» «S» «k»
   spec : Q x charge x = S i Int.postAt G dst i x G amount i x
 def _root_.Codec.Emits (c : Codec D₁) «w» («S» : Signals β) «k» charge := ∃ (I : Type) (_ : Fintype
   I), Fintype.card I ≤ «k» ∧ p Nonempty c.Emissions «w» «S» «k» charge I
-end
 section
 variable {s} (A₁ : OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Soup s)
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.inputCodec : Codec <| s₁.pid × Bool
@@ -3048,7 +3042,7 @@ theorem _root_.Diagonal.load_eq_sum [Fintype X₁] (q : FnZ X₁) : q.diagonalLo
     := by
   rw [← Finset.sum_filter]
   simp [Function.diagonalLoad, Fintype.card_subtype]
-variable [Finite X₁] (q₁ : X₁ → ℤ) {«w» «k» l m}
+variable [Finite X₁] (q₁ : FnZ X₁) {«w» «k» l m}
 theorem _root_.Diagonal.load_zero : K Function.diagonalLoad T 0 F FnZ X₁ := by
   let := Fintype.ofFinite X₁
   simp [Diagonal.load_eq_sum]
@@ -3245,13 +3239,14 @@ structure _root_.Diagonal.Graded.Source.Access («S» : Diagonal.Graded.Source D
     where
   len : c.len ≤ n
   easy : c.Easy S.scale.mesoWidth S.inputs n x
-structure _root_.Diagonal.Graded.Source.Amount («S» : Diagonal.Graded.Source D₁) n (x : D₁ → ℕ)
+structure _root_.Diagonal.Graded.Source.Amount («S» : Diagonal.Graded.Source D₁) n (x : FnN D₁)
     where
   bound : Q s x s ≤ J B n
   digits : S.scale.mesoWidth.NDigits S.inputs n x
 variable {«S» : Diagonal.Graded.Source D₁} {«Q» t : ℕ} {c₁ : Codec β}
 section
 variable {x y}
+section
 local notation "P" => «S».Access «Q» c₁
 theorem _root_.Diagonal.Graded.Source.Access.mono : (P) x → «Q»
     ≤ t → «S».Access t c₁ x := μ h le mk F h.len.trans le h.easy.mono le
@@ -3276,15 +3271,14 @@ theorem _root_.Diagonal.Graded.Source.Access.get [Finite I₁] (h : «S».Access
   exact Nat.card_le_card_of_injective (.«mk» i ·) J P he congrArg (·.2) he
 def _root_.Diagonal.Graded.Source.Access.eq (h : P <| x) (g : «S».Access t c₁ y) :=
   V h.easy.eq g.easy mono eK h.len.mul_le_mul_right
-theorem _root_.Diagonal.Graded.Source.Access.val {«k»} {x} : «S».Access «Q» F Nat.codecFin «k» x →
+theorem _root_.Diagonal.Graded.Source.Access.val {«k» x} : «S».Access «Q» F Nat.codecFin «k» x →
     «S».Amount «Q» J V x val := by
   intro h
   have := h.len
   simp [Nat.clog_le_iff_le_pow] at this
   use By.omega, Codec.easy_fin_iff.mp h.easy
 end
-section
-variable {x y} (h : «S».Amount «Q» x) (g : «S».Amount t y)
+variable (h : «S».Amount «Q» x) (g : «S».Amount t y)
 theorem _root_.Diagonal.Graded.Source.Amount.mono : «S».Amount «Q» x → «Q» ≤ t → «S».Amount t x :=
     μ h
     le ⟨ν s h.bound s R le.pow_le_pow_right By.decide, h.digits.cast.mono le⟩

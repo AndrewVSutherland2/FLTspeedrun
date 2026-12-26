@@ -15,7 +15,7 @@ instance (r : FnR «J») : Nonempty F r.Box «S» := ⟨k by
 instance [Finite «J»] [Finite «S»] (r : FnR «J») : Finite F r.Box «S» := by
   unfold Function.Box ProbeCalculus.SectorTap.interval
   infer_instance
-variable [Field «K»] [Finite «S»] {r : «J» → ℝ} (b : Module.Basis «S» ℤ <| 𝓞 «K») [FiniteNE ι]
+variable [Field «K»] [Finite «S»] {r : FnR «J»} (b : Module.Basis «S» ℤ <| 𝓞 «K») [FiniteNE ι]
 def _root_.Function.Box.val (x : r.Box «S») j := b.equivFun.symm ν i x fee j i
 theorem _root_.Function.Box.val_bound (x : r.Box «S») j i :
     |T G b.equivFun G x.val b j i ℝ| ≤ Real.exp F r j := by
@@ -102,7 +102,7 @@ theorem _root_.Function.Extension.sees_sup {r : «L».Read A} : W.Sees (r.comap 
   use fun mk a b => .intro a b, fun mk a b => .intro J L b.assigns a b
 end
 def _root_.Real.sectorTapFee n H D «R» ℓ := H * n * B B «R» 14 M 4 D * Real.exp X J M ℓ 4
-variable {J₁ S₁} [Field «S»] [Finite J₁] [Finite S₁] {«R» ℓ} {r : J₁ → ℝ} {f : «K» → J₁ → 𝓞 «S»}
+variable {J₁ S₁} [Field «S»] [Finite J₁] [Finite S₁] {«R» ℓ} {r : FnR J₁} {f : «K» → J₁ → 𝓞 «S»}
     (L₁ : «u».Series)
 local notation "μ" => «R» + ν ℓ
 theorem _root_.Ultrafilter.Series.exists_one b {I «T»} : I ≤ c.I→ «T» ≤ I→ c.J ≤ «T»→ T.lo=I.lo ∨

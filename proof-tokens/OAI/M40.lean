@@ -114,7 +114,7 @@ end
 section
 -- Revised for ShortFLT9, adapted from OpenAI.
 open Classical
-structure _root_.Function.RealizationLoom {α : Type} {b} (lab : α → Fin b → Bool) (wt : α → ℤ) n m
+structure _root_.Function.RealizationLoom {α : Type} {b} (lab : α → Fin b → Bool) (wt : FnZ α) n m
     where
   le : b ≤ u m
   Word : Type
@@ -410,7 +410,7 @@ structure _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Loom (s :
   D : Type
   [finiteD : Finite D]
   charge : «R» → D → ℤ
-  (exp weight : «R» → ℤ)
+  (exp weight : FnZ «R»)
   weight_bound : Q r |weight r| ≤ 1
 section
 attribute [instance] OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Loom.finite
@@ -594,7 +594,6 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Loom.CutPara
   congr
   grind
 end
-section
 set_option exponentiation.threshold 6000
 local notation "k" => 1 + Nat.card «L».D
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Loom.CutParams.smallA (hL :
@@ -689,7 +688,6 @@ theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.Loom.CutPara
       using cut.small «k»
   exact receipt le_rfl By.grind By.grind
 end
-end
 section
 variable (s₁)
 theorem _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.neighbor_induct {«P» : FnP
@@ -710,7 +708,7 @@ def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.cableTerm a (i :
 local notation "Q" => Σ _p : s₁.pid, s₁.L.Fin × s₁.n.Fin
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.cableFlip : Q → Q :=
     ν x receipt G s₁.neighbor x.1 x.2.1 x.2.1 x.2.2.rev
-variable {a} {«V» : s₁.pid → Type} {«G» : («p» : s₁.pid) → Map F «V» «p»} {terminal : («p» :
+variable {a} {«V» : TyOn s₁.pid} {«G» : («p» : s₁.pid) → Map F «V» «p»} {terminal : («p» :
     s₁.pid) →
     «V» «p» → Option F Fin B a M s₁.L s₁.n} (hp : Q «p» V «G» «p» Panel F terminal «p»)
 def _root_.OAI.NumberTheory.Transcendence.Tensor.Diagonal.Scale.cableStub «p» (ij : s₁.L.Fin ×

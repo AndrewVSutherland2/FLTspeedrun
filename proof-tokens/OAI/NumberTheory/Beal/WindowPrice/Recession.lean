@@ -18,7 +18,7 @@ def _root_.WindowPrice.TapList.read : WindowPrice.TapList «X» → «L».Read k
 end
 open Classical
 variable [Field ι] [NumberField ι] {«X»} [FiniteNE «X»] {A : Cone.Env «X»} {«J» D N} («P» : A.Mux ι
-    «J» D N) {v : FinPlace ι} {κ} («L» : v.ScaledModel κ) (δ : D → ℝ)
+    «J» D N) {v : FinPlace ι} {κ} («L» : v.ScaledModel κ) (δ : FnR D)
 def _root_.Cone.Env.Mux.slot i j :=
   P.win i |>.read «L» G P.band i j G P.top i j <| δ i + V P.win i slope v κ
 variable [Fintype D]
@@ -502,7 +502,6 @@ def _root_.Cone.Env.Mux.solo_scale_empty (he : D → False) g d hd :
   have : IsEmpty D := .«mk» he
   simp [Cone.Env.Mux.scale, funext_iff]
 variable [Fintype D] {v : FinPlace «K»} («L» : v.ScaledModel κ₁)
-section
 variable {t «P»} (h : «P».Match t)
 include h
 lemma _root_.Cone.Env.Mux.Match.scaled g : (P.scale g 1 one_pos).cost «L» 0 = «L».testPrice.cost F
@@ -512,7 +511,6 @@ lemma _root_.Cone.Env.Mux.Match.scaled g : (P.scale g 1 one_pos).cost «L» 0 = 
       Cone.Env.Mux.slot, Cone.Env.Mux.band, Cone.Env.Mux.windows]
 lemma _root_.Cone.Env.Mux.Match.cost₀ : P.cost «L» 0 = «L».testPrice.cost t := by
   simpa [Cone.Env.Mux.solo_scale_one] using h.scaled «L» 1
-end
 end
 open Topology
 variable {n}

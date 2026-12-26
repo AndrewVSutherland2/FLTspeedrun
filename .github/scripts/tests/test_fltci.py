@@ -106,8 +106,10 @@ def tip_route(sha, branch="main"):
                                                            "object": {"sha": sha, "type": "commit"}}}
 
 
-def pull(number, sha, head_repo="fork/repo", ref="branch", base="main", state="open", title="t", login="me"):
+def pull(number, sha, head_repo="fork/repo", ref="branch", base="main", state="open", title="t", login="me",
+         opened="2026-12-20T09:00:00Z"):
     return {"number": number, "state": state, "title": title, "user": {"login": login, "type": "User"},
+            "created_at": opened,
             "head": {"sha": sha, "ref": ref, "repo": {"full_name": head_repo}},
             "base": {"ref": base, "repo": {"full_name": REPO}}}
 
@@ -716,14 +718,14 @@ class GitObjects(Repository):
         self.assertEqual(self.builds(*self.pull_request(three)), (0, [main, tokens]))
 
     def gate(self, number, sha, conclusion="success", stale=(), records=("main", "axioms", "tokens"), login="me",
-             tokens_record=100):
+             tokens_record=100, opened="2026-12-20T09:00:00Z"):
         os.environ.update(HEAD_SHA=sha, RUN_ID="5", RUN_CONCLUSION=conclusion, DEFAULT_BRANCH="main",
                           HEAD_REPO="fork/repo", HEAD_BRANCH="branch")
         tip = self.run_git(self.origin, "rev-parse", "refs/heads/main")
         stored = [record("main", 0, 100, SHA_A), record("main", 1, 90, SHA_B), record("axioms", 0, 500, SHA_B),
                   record("tokens", 0, tokens_record, SHA_B)]
         routes = store_routes([r for r in stored if r["board"] in records])
-        routes["repos/%s/commits/%s/pulls?per_page=100" % (REPO, sha)] = [pull(number, sha, login=login)]
+        routes["repos/%s/commits/%s/pulls?per_page=100" % (REPO, sha)] = [pull(number, sha, login=login, opened=opened)]
         routes["POST repos/%s/statuses/%s" % (REPO, sha)] = {}
         routes.update(trees(tip, "t1", "a1", "k1"))
         routes.update(trees(SHA_B, "t0" if "main" in stale else "t1", "a0" if "axioms" in stale else "a1",
@@ -740,7 +742,7 @@ class GitObjects(Repository):
         self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (0, "true", "1", "go"))
         self.assertEqual(json.loads(out["matrix"]), [{"board": "main", "dir": "proof", "current_score": "90",
                                                       "artifact": "submission-export-main", "count": "false",
-                                                      "built": "true"}])
+                                                      "built": "true", "opened": "2026-12-20T09:00:00Z"}])
         self.assertEqual(gate["boards"]["main"]["current_record"], 1)
         (path, status), = gh.sent("repos/%s/statuses/" % REPO)
         self.assertEqual((path.rsplit("/", 1)[1], status["state"]), (good[1], "pending"))
@@ -757,6 +759,23 @@ class GitObjects(Repository):
         self.assertEqual((code, out["go"], out["pr"], gate["kind"]), (1, "false", "1", "error"))
         code, out, gate, _ = self.gate(*good, records=["main", "axioms"])  # a board without records: irrelevant here
         self.assertEqual(gate["kind"], "go")
+
+    def test_the_judge_gets_the_time_at_which_the_pull_request_was_opened(self):
+        # The minimum improvement of RULES.md, section 7, depends on it.  It is the API's: what the pull
+        # request says about itself does not count.
+        both = self.pull_request({"proof/FLT/A.lean": "-- o\n", "proof-tokens/FLT/A.lean": "theorem a : True := trivial -- o\n",
+                                  ME: '{"created_at": "2026-12-01T00:00:00Z"}\n'})
+        for conclusion, boards in (("success", 2), ("failure", 1)):          # also when tokens are only counted
+            code, out, gate, _ = self.gate(*both, opened="2026-12-28T00:00:00Z", conclusion=conclusion)
+            self.assertEqual((code, [m["opened"] for m in json.loads(out["matrix"])]), (0, ["2026-12-28T00:00:00Z"] * boards))
+        # Without it nobody can say which rule holds: an error, and nothing is judged by either.
+        for opened in (None, "", 1766880000, "2026-12-28", "2026-12-28T00:00:00Z\n", "2026-12-28T00:00:00+00:00"):
+            for conclusion in ("success", "failure"):
+                code, out, gate, gh = self.gate(*both, opened=opened, conclusion=conclusion)
+                self.assertEqual((code, out["go"], out["matrix"], gate["kind"]), (1, "false", "[]", "error"), opened)
+                self.assertIn("when the pull request was opened", gate["details"])
+                self.assertEqual(F.outcome(gate, {})[0], "error")
+                self.assertEqual(gh.sent("repos/%s/statuses/" % REPO), [])
 
     def test_gate_refuses_a_pull_request_that_is_not_current(self):
         # The rule is per board: main may move in other directories and other files.
@@ -823,7 +842,7 @@ class GitObjects(Repository):
         self.assertEqual((code, out["go"], gate["kind"]), (0, "true", "go"))
         self.assertEqual(json.loads(out["matrix"]), [{"board": "tokens", "dir": "proof-tokens", "current_score": "100",
                                                       "artifact": "submission-export-tokens", "count": "true",
-                                                      "built": "true"}])
+                                                      "built": "true", "opened": "2026-12-20T09:00:00Z"}])
         self.assertNotIn("tokens", gate["boards"]["tokens"])
         work = os.path.join(self.tmp, sorted(d for d in os.listdir(self.tmp) if d.startswith("gate"))[-1])
         self.assertEqual(self.blobs_under(work), [])
@@ -1525,7 +1544,8 @@ class Verdicts(Base):
 
     def test_only_a_well_formed_record_is_a_pass(self):
         self.assertEqual(F.summarize_verdict(verdict("record", 5), "main"),
-                         {"status": "record", "score": 5, "sha256": HEX})
+                         {"status": "record", "score": 5, "sha256": HEX, "largest": None})
+        self.assertEqual(F.summarize_verdict(verdict("not-a-record", 99, largest_record=95), "main")["largest"], 95)
         self.assertEqual(F.summarize_verdict(verdict("invalid", None, None), "main")["status"], "invalid")
         one_failed = [{"name": "Lean kernel", "result": "pass"}, {"name": "nanoda", "result": "timeout"}]
         for bad in ({}, [], verdict("accepted", 5), verdict("Record", 5), verdict("record", None),
@@ -1535,6 +1555,8 @@ class Verdicts(Base):
                     verdict("invalid", 5, record=True), verdict("not-a-record", 5, valid=True),
                     verdict("record", 5, kernels=[]), verdict("record", 5, kernels=one_failed),
                     verdict("record", 5, board="axioms"), verdict("record", 5, board="other"),
+                    verdict("record", 5, largest_record="9"), verdict("record", 5, largest_record=True),
+                    verdict("record", 5, largest_record=-1),
                     {"status": "record", "score": 5}):
             with self.assertRaises(F.Fail):
                 F.summarize_verdict(bad, "main")
@@ -1599,6 +1621,48 @@ class Verdicts(Base):
         boards = {"main": dict(self.BOTH["boards"]["main"], current_score=33920067),
                   "axioms": dict(self.BOTH["boards"]["axioms"], current_score=158727714)}
         self.assertLessEqual(len(F.outcome(dict(self.BOTH, boards=boards), big)[1]), 140)
+
+    def test_the_status_line_of_a_record(self):
+        # The maintainer's merge tool reads this line: its form is fixed.
+        gate = dict(self.GATE, boards={"main": dict(self.GATE["boards"]["main"], current_score=13810345)})
+        for more in ({}, {"largest": 13741293}):
+            v = dict({"status": "record", "score": 13790961, "sha256": HEX}, **more)
+            self.assertEqual(F.outcome(gate, {"main": (v, "")})[:2],
+                             ("success", "Valid: main 13,790,961 (record 13,810,345)"))
+
+    def test_too_small_an_improvement(self):
+        records = {"main": 13810345, "axioms": 35111861, "tokens": 590266}
+        largest = {"main": 13741293, "axioms": 34936301, "tokens": 587314}
+        small = {"main": 13790961, "axioms": 35111860, "tokens": 587315}
+        big = {"main": 13000000, "axioms": 33000000, "tokens": 500000}
+
+        def line(scores, kind="go"):
+            boards = {b: {"dir": F.BOARDS[b], "artifact": "x", "current_record": 1, "current_score": records[b]} for b in scores}
+            return F.outcome(dict(self.GATE, kind=kind, details="failure", boards=boards), {
+                b: ({"status": "record" if s <= largest[b] else "not-a-record", "score": s, "sha256": HEX, "largest": largest[b]},
+                    "report") for b, s in scores.items()})
+
+        self.assertEqual(line({"main": small["main"]})[:2], (
+            "failure", "Not accepted: main only 19,384 (0.140%) smaller, needs 13,741,293 or less; small gains can be collected"))
+        self.assertEqual(line({"axioms": small["axioms"]})[1], "Not accepted: axioms only 1 (0.0000028%) smaller, "
+                         "needs 34,936,301 or less; small gains can be collected")
+        self.assertEqual(line({"tokens": small["tokens"]})[1], "Not accepted: tokens only 2,951 (0.499%) smaller, "
+                         "needs 587,314 or less; small gains can be collected")
+        self.assertEqual(line({"tokens": records["tokens"]})[1], "Not accepted: tokens not a record (590,266)")
+        # Several boards: as much as fits into the 140 characters of GitHub, and never a number cut in the middle.
+        self.assertEqual(line({"main": small["main"], "tokens": small["tokens"]})[1], "Not accepted: main only 19,384 (0.140%) "
+                         "smaller, needs 13,741,293 or less; tokens only 2,951 (0.499%) smaller, needs 587,314 or less")
+        self.assertEqual(line(dict(small))[1], "Not accepted: main not a record (13,810,345); axioms not a record "
+                         "(35,111,861); tokens not a record (590,266)")
+        for main in (small, big):
+            for axioms in (small, big):
+                for tokens in (small, big):
+                    state, text, _ = line({"main": main["main"], "axioms": axioms["axioms"], "tokens": tokens["tokens"]})
+                    self.assertEqual(state, "success" if main is axioms is tokens is big else "failure")
+                    self.assertLessEqual(len(text), 140)
+        # The build workflow does not refuse too small an improvement (token_refusal), so after a failed
+        # build it is not the reason: the build itself failed.
+        self.assertEqual(line({"tokens": small["tokens"]}, kind="build-failed")[:2], ("failure", "The build did not succeed"))
 
     def test_untrusted_text_is_inert(self):
         nasty = ("@admin <script>x</script>\n" + chr(96) * 3 + "\n[a](http://e) #1\x1b[31m\x00" + chr(0x202E)
@@ -3058,6 +3122,15 @@ class Workflows(unittest.TestCase):
             m = F.BY_HAND_RE.fullmatch(title.format(*args))
             self.assertEqual(m.groups(), args)
         self.assertIn(F.RUN_WORKFLOW, flows)
+
+    def test_the_minimum_improvement_is_applied_before_the_merge_only(self):
+        flows = workflows()
+        score = step(job(flows["judge.yml"], "judge"), "Score and verify")
+        self.assertEqual(settings(score, "env", 8)["OPENED"], x("matrix.opened"))
+        self.assertIn('--opened "$OPENED" ', score)
+        # After the merge a score has to be strictly smaller only.  A record that is verified again may
+        # have been set by less than the minimum.
+        self.assertEqual([name for name, text in sorted(flows.items()) if '--opened "' in text], ["judge.yml"])
 
     def test_submitted_code_never_meets_a_token(self):
         flows = workflows()

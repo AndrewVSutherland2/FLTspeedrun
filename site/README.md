@@ -9,9 +9,9 @@ machine-readable `records.json`. GitHub Pages serves the output directory.
     python3 site/build.py --check --strict        # validate only; warnings are errors
     python3 site/test_build.py                    # tests
 
-Python 3.11 or later, standard library only. The output is a pure function of the records and
-of the first five files below (no clock, locale, environment or network), so the same input gives
-byte-identical output.
+Python 3.11 or later, standard library only. The output is a pure function of the records, of
+the first five files below and of the minimum improvement of a record in `judge/config.json` (no
+clock, locale, environment or network), so the same input gives byte-identical output.
 
 | File | Role |
 | --- | --- |
@@ -92,6 +92,10 @@ column each, shown once some record of the board has the number), and three HTML
 work"). The id is the record tag prefix, the directory name and the deep link (`#main`); it is
 never shown. Nothing in `build.py` assumes how many boards there are or what their unit is.
 
+**The next record.** Each tile gives the largest score that would be a new record
+(`judge/improvement.py`, RULES.md, section 7). The rule holds for pull requests opened from a stated
+time on. The page has no clock, so it shows that time in words, before and after it.
+
 No board is shown first by name. The page lists the boards in `boards.order` everywhere, gives
 each the same weight, and on a first visit selects the board whose record changed most
 recently (latest date, then highest pull-request number, then the first in `boards.order`).
@@ -146,10 +150,10 @@ delete the file and measure every export again. Linux only; it needs `zstd`, `bu
 ## The page
 
 From the top: the masthead (the challenge, how to take part, the theorem), one tile per board
-(current record, reduction from the baseline, date, submitter and models), the overview chart
-next to the list of recent records, then the leaderboards under a toggle, then how the scores
-work, how to submit, the background and the footer. The order of the sections is
-`page.sections`.
+(current record, reduction from the baseline, date, submitter and models, and the largest score that
+would be the next record), the overview chart next to the list of recent records, then the
+leaderboards under a toggle, then how the scores work, how to submit, the background and the footer.
+The order of the sections is `page.sections`.
 
 **The toggle.** The leaderboards section holds a tab list (`role="tablist"`, one
 `<button role="tab">` per board with `aria-controls` and `aria-selected`) and one panel per
@@ -294,6 +298,7 @@ placeholders):
 | `{{BOARD_baseline_score}}`, `{{BOARD_baseline_submitter}}`, `{{BOARD_baseline_date_iso}}`, `{{BOARD_baseline_date_long}}` | record 0 of the board |
 | `{{BOARD_reduction_pct}}`, `{{BOARD_record_count}}` | percent below the board's baseline; number of records |
 | `{{repo_url}}`, `{{rules_url}}`, `{{readme_url}}`, `{{records_json}}` | links |
+| `{{minimum_pct}}`, `{{minimum_from}}` | the minimum improvement of a record and the time from which on it holds, from `judge/config.json` |
 | `{{lean_version}}`, `{{lean_url}}`, `{{mathlib_rev}}`, `{{mathlib_url}}` | the frozen base, from `[base]` |
 | `{{checking_lean}}`, `{{checking_machine}}` | in `checking` only: from `instructions.json` |
 

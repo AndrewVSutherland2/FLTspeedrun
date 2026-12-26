@@ -25,8 +25,8 @@ the current record proofs, the judge that checks and scores submissions, and the
   of canonical bytes scores 33,920,067 and 158,727,714 bytes. Record 8 of Source tokens has
   1,046,985 tokens.
 - **To enter.** Open a pull request that makes the proof in [`proof/`](proof),
-  [`proof-axioms/`](proof-axioms) or [`proof-tokens/`](proof-tokens) smaller on its leaderboard.
-  See [How to submit](#how-to-submit). You can
+  [`proof-axioms/`](proof-axioms) or [`proof-tokens/`](proof-tokens) at least 0.5% smaller on its
+  leaderboard. See [How to submit](#how-to-submit). You can
   [reproduce the scores](judge/README.md#reproduce-the-seed-scores) on your own machine first.
 
 People working by hand, with AI systems, or with both are welcome. Any method of finding a proof
@@ -300,9 +300,13 @@ proof needs when it uses only the tactics of the original proof.
 4. Open a pull request against `main`. It may change only Lean files under `proof/`,
    `proof-axioms/` and `proof-tokens/`, and your own file under `submissions/`.
 
-**Every directory you change must beat the record of its own leaderboard.** For example, if your
-proof saves 500 bytes above Mathlib but is 200 bytes larger from the axioms, change only `proof/`.
-A tie with the record of any leaderboard you enter also stops the whole pull request.
+**Every directory you change must beat the record of its own leaderboard by at least 0.5%.** For
+example, if your proof is 1% smaller above Mathlib but only 0.1% smaller from the axioms, change
+only `proof/`: too small an improvement on any leaderboard you enter stops the whole pull request.
+The [leaderboard page](https://andrewvsutherland2.github.io/FLTspeedrun/) gives the largest score
+that would be the next record. Small gains can be collected and submitted together.
+[RULES.md, section 7](RULES.md#7-records) has the exact rule, the time from which on it applies, and
+what holds for pull requests opened before that.
 
 Every contestant has their own file under `submissions/`, so pull requests by different
 contestants conflict only if they change the same lines of Lean. When another submission is
@@ -320,9 +324,10 @@ a time. GitHub refuses a third with a message about permissions that does not me
 The judge builds your proof, scores it and checks it, and reports the result on the pull request.
 A submission to Source tokens that breaks one of the rules of that leaderboard, or does not have
 fewer tokens than its record, is refused within a minute of the start of the judge's run, before
-anything is built. A maintainer reviews the judge's report before merging. The record to beat is
-the one in force when the pull request is merged. Only records are listed, and for the time after
-its merge a submission that is still being verified. The full rules are in [RULES.md](RULES.md).
+anything is built. One that has fewer tokens, but not 0.5% fewer, is built first and then refused.
+A maintainer reviews the judge's report before merging. The record to beat is the one in force when
+the pull request is merged. Only records are listed, and for the time after its merge a submission
+that is still being verified. The full rules are in [RULES.md](RULES.md).
 
 Questions and feedback are welcome in
 [Discussions](https://github.com/AndrewVSutherland2/FLTspeedrun/discussions).
@@ -348,8 +353,8 @@ as text that is never run.
    exactly the type `FermatLastTheorem`, that every declaration with the name of a base
    declaration is identical to it, and that no axioms other than the three standard ones occur.
 5. **Score.** The canonical bytes are computed from the same export. On the two leaderboards of
-   canonical bytes a submission that does not beat the current record stops here. For Source
-   tokens they are reported for information.
+   canonical bytes a submission that does not beat the current record by enough stops here. For
+   Source tokens they are reported for information.
 6. **Kernels.** The export is checked by the Lean kernel, through
    [`lake comparator`](https://github.com/leanprover/comparator), and by the independent kernel
    con-ron. Results of further kernels are reported where they could be run. The leaderboard page
@@ -401,10 +406,10 @@ status 1. `count` prints the score. For record 8 it prints
 tokens: 1046985 in 399 files (keyword 156641, name 421118, symbol 452490, string 293, number 16443, char 0)
 ```
 
-The first number must be smaller than the current record of Source tokens. To check exactly what
-you have committed, rather than the files on disk, replace `--dir proof-tokens` by
-`--repo . --rev HEAD`. To see where the tokens of a file go,
-`python3 judge/flttokens.py tokens FILE` lists them one per line with their cost.
+The first number must be at least 0.5% smaller than the current record of Source tokens
+([RULES.md, section 7](RULES.md#7-records)). To check exactly what you have committed, rather than
+the files on disk, replace `--dir proof-tokens` by `--repo . --rev HEAD`. To see where the tokens of
+a file go, `python3 judge/flttokens.py tokens FILE` lists them one per line with their cost.
 
 The proof must also build in `proof-tokens/` with the commands above, and the judge's build and
 export must finish within 30 minutes on its runner. On four processor cores, record 8 builds and

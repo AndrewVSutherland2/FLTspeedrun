@@ -7,12 +7,14 @@ name: FLTspeedrun CI
 on:
   pull_request:
     paths:
+      - 'RULES.md'
       - 'judge/**'
       - 'site/**'
       - '.github/**'
   push:
     branches: [main]
     paths:
+      - 'RULES.md'
       - 'judge/**'
       - 'site/**'
       - '.github/**'

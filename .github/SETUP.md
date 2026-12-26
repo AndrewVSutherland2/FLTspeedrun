@@ -225,7 +225,7 @@ not below the record, there is nothing to approve.
 Merge when all of these hold:
 
 - the comment by `github-actions[bot]` has a section for each directory the pull request changes,
-  and each says the proof is valid and smaller than the record of its leaderboard,
+  and each says the proof is valid and a new record of its leaderboard,
 - the status `FLTspeedrun judge` is green on the last commit,
 - the pull request is current for each of those directories (section 8.7, where the checks of
   your merge tool are listed),
@@ -245,6 +245,13 @@ its judge again first, section 8.5). Wait for that verdict, but not longer than 
 later pull request could have been merged. A pull request that is waiting for its author (not
 valid, not a record, not current, in conflict) has no claim on the order. After each merge, the
 next pull request of the same leaderboard is usually no longer current, and `stale.yml` marks it.
+
+**The minimum improvement** (RULES.md, section 7). The judge applies it, so nothing has to be checked
+by hand. Its two numbers, 0.5% and the time from which on it holds, are `minimum_improvement` in
+`judge/config.json`. If the time changes, change it in RULES.md too: a test compares the two. For a
+pull request that was opened from that time on and improves a record by too little, the status is a
+failure ("Not accepted: BOARD only ... smaller, needs ... or less"). The record run after the merge
+asks only for a strictly smaller score.
 
 **Between merges.** Two things make the next merge wait.
 

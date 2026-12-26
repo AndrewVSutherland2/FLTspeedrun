@@ -9,10 +9,8 @@ record contains may reach the page as markup, as a link, or as script.
 """
 
 import base64
-import contextlib
 import datetime as dt
 import hashlib
-import io
 import json
 import os
 import shutil
@@ -26,7 +24,6 @@ from pathlib import Path
 SITE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SITE))
 import build  # noqa: E402
-import measure  # noqa: E402
 
 HOSTILE = SITE / "tests" / "hostile"
 CONTENT = SITE / "content.toml"
@@ -1798,7 +1795,7 @@ class PendingEntries(Case):
 
 
 class CheckingCost(Case):
-    """site/instructions.json: the column "Checking cost", for information."""
+    """instructions.json: the column "Checking cost", for information."""
 
     COUNTS = {("main", 0): 1809156712345, ("main", 2): 13749890201476, ("tokens", 1): 950999999}
 
@@ -1818,9 +1815,10 @@ class CheckingCost(Case):
         self._tmp.cleanup()
 
     def build(self, data=None, text=None, **kwargs):
-        path = self.tmp / "instructions.json"
+        """The page with this file of counts next to the records, where fltci.py puts it."""
+        path = self.tmp / "records" / "instructions.json"
         path.write_text(json.dumps(data) if text is None else text, encoding="utf-8")
-        return build_to(self.tmp / "records", self.tmp / "out", instructions=path, **kwargs)
+        return build_to(self.tmp / "records", self.tmp / "out", **kwargs)
 
     def cells(self, page, board):
         """The checking cost column of a board, newest record first: (text, title)."""
@@ -1924,12 +1922,22 @@ class CheckingCost(Case):
                 [sys.executable, "-I", str(SITE / "build.py"), "--records",
                  str(self.tmp / "records"), "--out", str(self.tmp / "out"), *args],
                 capture_output=True, text=True)
-        self.assertEqual((run().returncode, run().stderr), (0, ""))      # with the file beside it
-        missing = ("--instructions", str(self.tmp / "none.json"))
-        done = run(*missing)
+        page = self.tmp / "out" / "index.html"
+        # without the file: record-board.yml checks a new record like this, and the page if
+        # fltci.py could not read the counts (it says so)
+        for args in (("--check", "--strict"), ()):
+            done = run(*args)
+            self.assertEqual((done.returncode, done.stderr), (0, ""))
+        self.absent("Checking cost", page.read_text(encoding="utf-8"))
+        # page.yml: the file is next to the records, and no option names it
+        self.build(self.good)
+        done = run()
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        self.present("Checking cost", page.read_text(encoding="utf-8"))
+        # another file
+        done = run("--strict", "--instructions", str(self.tmp / "none.json"))
         self.assertEqual(done.returncode, 0)
         self.assertIn("warning: none.json: no such file; the page is built without", done.stderr)
-        self.assertEqual(run("--strict", *missing).returncode, 0)
 
     def test_short_numbers(self):
         for n, text in ((1, "0.000 T"), (499999999, "0.000 T"), (500000000, "0.001 T"),
@@ -1939,66 +1947,6 @@ class CheckingCost(Case):
                         (13749890201476, "13.7 T"), (99950000000000, "100 T"),
                         (1234567890123456, "1,235 T")):
             self.assertEqual(build.fmt_trillions(n), text)
-
-    def test_the_file_of_the_repository(self):
-        path = SITE / "instructions.json"
-        data = build.read_instructions(path)
-        self.assertGreater(len(data.exports), 0)
-        self.assertEqual(list(data.exports), sorted(data.exports))
-        copy = self.tmp / "copy.json"
-        measure.write_file(copy, data)                           # as measure.py writes it
-        self.assertEqual(copy.read_text(encoding="utf-8"), path.read_text(encoding="utf-8"))
-
-
-class Measure(Case):
-    """site/measure.py, without Lean and without downloading anything."""
-
-    def test_only_exports_in_a_release_are_measured(self):
-        good = REPO + "/releases/download/main-0001/export.ndjson.zst"
-        self.assertTrue(good.startswith(measure.RELEASES))
-        bad = ["https://evil.example/export.ndjson.zst", "file:///etc/passwd", None,
-               "http" + good[5:], good + "?x=1", good + "\n",
-               good.replace("github.com", "github.com.evil"),
-               REPO + "/releases/download/../../../x/y", REPO + "/releases/download/main-0001/../x",
-               REPO + "/archive/main.zip", good.replace("FLTspeedrun", "other")]
-        records = [{"export": {"sha256": "%064x" % i, "url": url}}
-                   for i, url in enumerate([good] + bad)]
-        records.append({"export": {"sha256": "%064x" % 0, "url": good}})     # a second record of it
-        with contextlib.redirect_stderr(io.StringIO()) as err:
-            found = measure.exports_of({"boards": {"main": records[:2], "axioms": records[2:]}})
-        self.assertEqual(found, {"%064x" % 0: good})
-        self.assertEqual(len(err.getvalue().splitlines()), len(bad))
-        with self.assertRaises(build.BuildError):
-            measure.exports_of({"boards": {"main": [{"export": {"sha256": "x", "url": good}}]}})
-
-    def test_a_count_needs_an_accepted_proof_and_a_counter_that_ran_all_the_time(self):
-        log = "Running Lean default kernel on solution.\n%s\n" % measure.OK_LINE
-        self.assertEqual(measure.checked_count(0, log, 7, 100, 100), 7)
-        for status, text, count, enabled, running in (
-                (1, log, 7, 100, 100), (0, "rejected\n", 7, 100, 100), (0, "", 7, 100, 100),
-                (0, log + "but\n", 7, 100, 100), (0, log, 7, 100, 99), (0, log, 0, 0, 0)):
-            with self.assertRaises(RuntimeError):
-                measure.checked_count(status, text, count, enabled, running)
-
-    def test_the_counter_with_a_stand_in_for_lake(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            lake = Path(tmp) / "lean" / "bin" / "lake"
-            lake.parent.mkdir(parents=True)
-            counts = []
-            for loops in (1000, 200000):
-                # the work is done by a child, as with lake comparator
-                lake.write_text("#!/bin/sh\nsh -c 'i=0; while [ $i -lt %d ]; do i=$((i+1)); done'\n"
-                                "echo '%s'\n" % (loops, measure.OK_LINE))
-                lake.chmod(0o755)
-                work = Path(tmp) / str(loops)
-                work.mkdir()
-                try:
-                    counts.append(measure.measure(work / "export", Path(tmp) / "lean", work))
-                except RuntimeError as err:                      # a virtual machine may have none
-                    if "perf_event_open" in str(err) or "the counter ran for" in str(err):
-                        self.skipTest(str(err))
-                    raise
-        self.assertGreater(counts[1], 10 * counts[0])
 
 
 if __name__ == "__main__":

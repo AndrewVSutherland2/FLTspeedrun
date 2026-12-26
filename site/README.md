@@ -9,23 +9,22 @@ machine-readable `records.json`. GitHub Pages serves the output directory.
     python3 site/build.py --check --strict        # validate only; warnings are errors
     python3 site/test_build.py                    # tests
 
-Python 3.11 or later, standard library only. The output is a pure function of the records and
-of the first five files below (no clock, locale, environment or network), so the same input gives
-byte-identical output.
+Python 3.11 or later, standard library only. The output is a pure function of the records directory
+and of the first four files below (no clock, locale, environment or network), so the same input
+gives byte-identical output.
 
 | File | Role |
 | --- | --- |
 | `build.py` | validation, charts, tables, page assembly |
 | `content.toml` | every piece of fixed prose, every label, the leaderboards and their wording, the repository URL, the frozen base |
 | `style.css`, `site.js` | inlined into the page; the script adds the leaderboard toggle and the chart tooltips |
-| `instructions.json` | the checking cost of the published exports, see below |
-| `measure.py` | completes `instructions.json`; run by hand, not by a workflow |
+| `cost/` | the counter of the checking cost, run by `.github/workflows/cost.yml`, see below |
 | `test_build.py`, `tests/hostile/` | tests, and the hostile records they build from |
 
 Options: `--chart-x record|date` overrides `chart.x` in `content.toml`; `--notice TEXT` puts a
 plain-text banner at the top of the page (used for sample builds); `--content FILE` selects
 another content file (`style.css` and `site.js` are read from beside it); `--instructions FILE`
-selects another file of counts.
+selects another file of checking costs than `instructions.json` in the records directory.
 
 ## Leaderboards
 
@@ -39,14 +38,16 @@ records directory has one subdirectory per leaderboard, named by its id:
 The page shows every board of `boards.order` that has a directory, in that order, and leaves
 out the others: two boards today, three once `records/tokens/` exists. A directory that is not
 a board of `boards.order`, an empty board directory, or no board at all is an error, and so is
-a `.json` file directly in `records/` other than `pending.json`. (`page.yml` builds once any board has a record, and
+a `.json` file directly in `records/` other than `pending.json` and `instructions.json`.
+(`page.yml` builds once any board has a record, and
 writes no directory for a board that has none.) `records/published.txt`, if present, gives the
 time at which the release of each record was created, one line `BOARD-NNNN TIME` each
 (`fltci.py records` writes it from the release listing); it is used only to number the records
-published without an entry number (below). `records/pending.json` is described below as well. Each board numbers its records from `0000` (its baseline) without gaps, and
-each is checked for strict improvement on its own ranked number. A record on one board need
-not be a record on another, but every record carries every measurement it has: the page ranks
-a board by its own number and shows the others as informational columns.
+published without an entry number (below). `records/pending.json` and
+`records/instructions.json` are described below as well. Each board numbers its records from `0000`
+(its baseline) without gaps, and each is checked for strict improvement on its own ranked number. A
+record on one board need not be a record on another, but every record carries every measurement it
+has: the page ranks a board by its own number and shows the others as informational columns.
 
 **Entries.** The record number counts the records of one board, so the same submission can
 have different numbers on different boards (record 19 of Bytes above Mathlib and record 9 of
@@ -117,10 +118,12 @@ judge runs the Lean kernel (`run_lean` in `judge/run_kernels.py`), all its proce
 reading the export and comparing the statement count too. Repeated runs on one machine agreed
 within about 0.05 %. Another processor or another version of Lean gives slightly different numbers,
 so all counts come from one machine and one version. The kernel con-ron is not measured.
+<!-- TODO: this paragraph describes the hardware counter of one machine. Change it with
+     html.checking in content.toml when the counter of site/cost/ is known. -->
 
-The counts are not in the records, which are published before anybody measures them. They are in
-`site/instructions.json`, by the SHA-256 of the export, so records of several boards that share an
-export share its count:
+The counts are not in the records, which are published before anything is counted. They are in the
+file `instructions.json` on the branch `checking-cost`, by the SHA-256 of the export, so records of
+several boards that share an export share its count:
 
     {"lean": "4.36.0", "machine": "...", "unit": "user-space instructions",
      "exports": {"SHA-256 of an export": 3511182520650, ...}}
@@ -130,18 +133,20 @@ No other key is allowed. A count is an integer from 1 to 2^53 - 1. `html.checkin
 without a count shows `labels.not_measured`, a board without any count has no column, and a count
 for an export of no record is ignored.
 
-After new records, a maintainer runs this on the machine that the file names, and commits the file:
+Nobody has to do anything for a new record. `.github/workflows/cost.yml` runs after each record run,
+counts every published export that has no count, adds the numbers to the file and has the page built
+again. `fltci.py records` puts a copy of the file next to the records for `build.py`. If there is
+none, the page has no such column. Section 8.9 of `.github/SETUP.md` says how to remove a wrong
+count.
 
-    python3 site/measure.py --lean ~/.elan/toolchains/leanprover--lean4---v4.36.0 --jobs 4
+To make a count on your own machine, with the same counter (`DIR` is a new directory, `LEAN` is that
+of the judge's Lean toolchain, the one with `bin/lake`; nothing is stored on GitHub):
 
-It reads `records.json` of the public page (or `--records URL|FILE`), downloads each export that has
-no count from its release into a temporary directory (`--scratch DIR` says where), checks its
-SHA-256, runs the kernel on it under the instruction counter of the processor (`perf_event_open`),
-and writes the file after each one. It refuses a run in which the kernel did not accept the proof or
-the counter did not run all the time, and a machine or a version of Lean other than those of the
-file. An export takes from five minutes to more than an hour. To change the machine or the version,
-delete the file and measure every export again. Linux only; it needs `zstd`, `bubblewrap` and
-`kernel.perf_event_paranoid` at most 2.
+    export GITHUB_REPOSITORY=AndrewVSutherland2/FLTspeedrun
+    python3 -I .github/scripts/fltci.py cost-export --tag main-0035 --sha SHA256 --out DIR
+    site/cost/setup.sh DIR/tools
+    python3 -I site/cost/count.py --tools DIR/tools --lean LEAN --challenge judge/challenge \
+        --export DIR/export.ndjson --out DIR/result.json && cat DIR/result.json
 
 ## The page
 
@@ -229,13 +234,13 @@ page must stay buildable whatever a contestant typed. The third concerns no reco
   bidirectional overrides are removed, whitespace is collapsed, long runs of combining marks
   and over-long strings are cut);
 * an `export.url` that is not a link into this repository (the link is left out);
-* an `instructions.json` that is missing or malformed (the page is built without the checking
-  cost).
+* an `instructions.json` that is malformed (the page is built without the checking cost, as it is if
+  there is no such file).
 
 With `--strict` the first two are fatal as well. The third is not, so that a mistake in
-`instructions.json` cannot stop a new record; the tests check the file of the repository. The
-intended use: the workflow that *writes* a record runs `build.py --check --strict` on it (or
-imports `clean_text` and `repo_link` from `build.py` to normalize the fields first), so no record
+`instructions.json` cannot stop a new record. `cost.yml` stores nothing that `build.py` would
+refuse. The intended use: the workflow that *writes* a record runs `build.py --check --strict` on it
+(or imports `clean_text` and `repo_link` from `build.py` to normalize the fields first), so no record
 that warns is ever published; the workflow that *publishes* the page runs without `--strict`.
 
 ## How untrusted text is handled

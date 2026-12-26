@@ -23,8 +23,9 @@ started with an argument list.
                   against), without checking anything out
   fetch-artifact  download and unpack a build artifact under hard size limits
   base-table      download and verify the base table pinned in judge/config.json
-  records         read the record store; optionally write every record.json to a directory, and
-                  with --pending the merged submissions that are not published yet (page.yml)
+  records         read the record store; optionally write every record.json and the checking costs
+                  to a directory, and with --pending the merged submissions that are not published
+                  yet (page.yml)
   plan-record     record.yml: which boards this run is responsible for, and for each the commit
                   that is its submission
   plan-board      record-board.yml: decide what the run has to do for one board, once no other
@@ -36,6 +37,9 @@ started with an argument list.
                   pull request is current
   mark-stale      stale.yml: after a push to the default branch, mark the open pull requests that
                   are no longer current (commits and trees only)
+  cost-plan       cost.yml: the exports of published records whose checking cost is not counted yet
+  cost-export     cost.yml, a job that counts: download one export from its release, as data
+  cost-store      cost.yml: check the counts and add them to the file on the branch checking-cost
 
 There are three leaderboards ("boards"), read from judge/config.json.  Each has its own
 directory, its own record store and its own numbering:
@@ -87,9 +91,11 @@ COMMENT_MARKER = "<!-- fltspeedrun-judge -->"
 # The note on a pull request that is not current, at the top of the judge's comment.
 STALE_START, STALE_END = "<!-- fltspeedrun-stale -->", "<!-- /fltspeedrun-stale -->"
 BOT_LOGIN = "github-actions[bot]"
-RECORD_ASSETS = ("record.json", "export.ndjson.zst", "verdict.json")
+EXPORT_ASSET = "export.ndjson.zst"
+RECORD_ASSETS = ("record.json", EXPORT_ASSET, "verdict.json")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 JUDGE_DIR = os.path.join(ROOT, "judge")
+SITE_DIR = os.path.join(ROOT, "site")
 FLTTOKENS = os.path.join(JUDGE_DIR, "flttokens.py")
 
 
@@ -1429,6 +1435,7 @@ def read_record(repo, board, number, rel, dest=None):
             f.write(raw)
     created = rel.get("created_at")
     return {"board": board, "record": number, "score": score, "commit": commit, "export_sha256": sha,
+            "has_export": any(x["name"] == EXPORT_ASSET for x in rel["assets"]),
             "date": d.get("date"), "entry": entry,
             "created": created if isinstance(created, str) and TIME_RE.fullmatch(created) else None}
 
@@ -1555,12 +1562,15 @@ def sync_records(repo, out):
 
 def cmd_records(a):
     """page.yml.  "ready" says whether some board has a record.  The page shows every board
-    that has one and leaves out a board that has none yet (one that was just added).  With
+    that has one and leaves out a board that has none yet (one that was just added).
+    OUT/instructions.json has the checking costs (save_counts).  With
     --pending, OUT/pending.json lists the merged submissions that are not published yet
     (pending_entries).  If that fails, or takes longer than PENDING_SECONDS, the page is built
     without them: it then shows the records."""
     repo = repo_name()
     stores = sync_records(repo, a.out)
+    if a.out:
+        save_counts(repo, a.out)
     counts = {board: len(records) for board, records in stores.items()}
     if a.pending and any(counts.values()):
         need(a.out, "--pending needs --out")
@@ -2198,6 +2208,184 @@ def pending_entries(repo, branch, stores, work):
 
 
 # ---------------------------------------------------------------------------------------
+# cost.yml and page.yml: the checking cost of an export, which is the number of instructions that
+# Lean's kernel executes to check it
+#
+# It is for information, and is counted after a record is published.  So it is not in the release:
+# the counts are in one file on a branch of its own, by the SHA-256 of the export.  site/build.py
+# defines the form of the file.  The jobs that count run a kernel on files that strangers wrote, so
+# what they hand over is read as data: it is one number, or nothing.
+
+COUNTS_BRANCH = "checking-cost"
+COUNTS_FILE = "instructions.json"
+COUNT_RANGE = (10 ** 9, 10 ** 15)   # what is plausible; records so far: 10^12 to 2 * 10^13
+MAX_COUNT_JSON = 1024               # what one job hands over
+MAX_COUNTED = 40                    # exports in one run (GitHub allows 256 jobs in a matrix)
+COUNT_ARTIFACT = "cost-%s"          # cost.yml uploads one for each export, named by its SHA-256
+
+
+def fetch_counts(repo, retries=len(RETRY_DELAYS)):
+    """(contents, blob id) of the file of counts, as its branch has it now."""
+    try:
+        d = api("repos/%s/contents/%s?ref=%s" % (repo, COUNTS_FILE, COUNTS_BRANCH), retries=retries)
+    except Fail as e:
+        need("HTTP 404" not in str(e), "there is no %s on the branch %s (SETUP.md, section 8.9)"
+             % (COUNTS_FILE, COUNTS_BRANCH))
+        raise
+    need(isinstance(d, dict) and d.get("encoding") == "base64" and SHA_RE.match(d.get("sha") or ""),
+         "%s on the branch %s cannot be read" % (COUNTS_FILE, COUNTS_BRANCH))
+    return base64.b64decode(d["content"]), d["sha"]
+
+
+def save_counts(repo, out):
+    """OUT/instructions.json, the counts for site/build.py, which checks them.  Without the file the
+    page leaves the checking cost out, so a failure is reported and stops nothing."""
+    try:
+        raw, _ = fetch_counts(repo, retries=1)
+        with open(os.path.join(out, COUNTS_FILE), "wb") as f:
+            f.write(raw)
+    except PENDING_ERRORS as e:
+        log("::warning::The page is built without the checking cost: "
+            + "".join(ch if ch.isprintable() else "?" for ch in str(e))[:300])
+
+
+def parse_counts(raw):
+    """The file of counts as a dict.  The check is that of site/build.py (read_instructions), so
+    that nothing is stored that the page would refuse.  Counts of another version of Lean than the
+    judge's cannot be compared with new ones, so they are refused as well."""
+    sys.path.insert(0, SITE_DIR)
+    try:
+        import build
+    finally:
+        sys.path.remove(SITE_DIR)
+    with tempfile.TemporaryDirectory(prefix="counts-", dir=os.environ.get("RUNNER_TEMP")) as tmp:
+        path = build.Path(tmp, COUNTS_FILE)
+        path.write_bytes(raw)
+        try:
+            counts = build.read_instructions(path)
+        except build.BuildError as e:
+            raise Fail("on the branch %s: %s" % (COUNTS_BRANCH, e))
+    lean = read_json(os.path.join(JUDGE_DIR, "config.json"))["judging"]["lean_version"]
+    need(counts.lean == lean, "the counts are those of Lean %s, but the judge has Lean %s "
+         "(SETUP.md, section 8.9)" % (counts.lean, lean))
+    return json.loads(raw.decode("utf-8"))
+
+
+def cmd_cost_plan(a):
+    """cost.yml, first job: the exports of published records that have no count, each with a release
+    that has the file.  (Records 0 to 8 of tokens have none, but main has the same exports.)  ONLY,
+    from a run by hand, names one export.  It is counted even if it has a count, as a check:
+    cost-store does not change a count that exists."""
+    repo, only = repo_name(), os.environ.get("ONLY", "").strip()
+    need(only == "" or HEX64_RE.match(only),
+         "only must be the SHA-256 of an export, 64 lowercase hexadecimal digits")
+    counted = parse_counts(fetch_counts(repo)[0])["exports"]
+    exports = {}
+    for board in BOARDS:
+        for r in read_records(repo, board):
+            if r["has_export"]:
+                exports.setdefault(r["export_sha256"], record_tag(board, r["record"]))
+    need(only == "" or only in exports, "no release of a record has this export")
+    todo = [{"sha": sha, "tag": tag} for sha, tag in exports.items()
+            if (sha == only if only else sha not in counted)]
+    log("%d export(s) of published records, %d to count" % (len(exports), len(todo)))
+    for x in todo[:MAX_COUNTED]:
+        log("  %s  %s" % (x["sha"], x["tag"]))
+    if len(todo) > MAX_COUNTED:
+        log("::notice::This run counts %d of them. Run the workflow again for the others."
+            % MAX_COUNTED)
+    set_outputs(exports=compact(todo[:MAX_COUNTED]))
+
+
+def cmd_cost_export(a):
+    """cost.yml, a job that counts: the export of one release, under the limits that the judge has
+    for it, and only if it is the one that the plan named.  Releases are public: no token."""
+    need(RECORD_TAG_RE.match(a.tag) and HEX64_RE.match(a.sha), "bad release tag or SHA-256")
+    os.makedirs(a.out, exist_ok=True)
+    zst = os.path.join(a.out, EXPORT_ASSET)
+    fetch_url("%s%s/releases/download/%s/%s" % (GIT_HOST, repo_name(), a.tag, EXPORT_ASSET), zst,
+              MAX_ARTIFACT_ZIP)
+    size, sha = zstd_decompress(zst, os.path.join(a.out, "export.ndjson"),
+                                int(read_json(a.config)["export"]["max_bytes"]))
+    os.unlink(zst)
+    need(sha == a.sha, "the export of %s does not have the SHA-256 of its record" % a.tag)
+    log("export: %d bytes, sha256 %s" % (size, sha))
+
+
+def handed_over(raw):
+    """The number that a job hands over: {"instructions": N, "accepted": true}, and nothing else."""
+    try:
+        d = json.loads(raw.decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise Fail("not valid JSON")
+    need(isinstance(d, dict) and sorted(d) == ["accepted", "instructions"]
+         and d["accepted"] is True, "not a count of an accepted export")
+    n = d["instructions"]
+    need(type(n) is int and COUNT_RANGE[0] <= n <= COUNT_RANGE[1], "not a plausible count")
+    return n
+
+
+def store_counts(repo, counts, message):
+    """Adds the counts {SHA-256: number} to the file on the branch, except where it has one already.
+    Says whether something was added.
+
+    GitHub replaces the file only if it is still the one that was read ("sha").  If somebody else
+    changed it meanwhile (HTTP 409), it is read again and the counts are added to what it says
+    then, so nothing is lost.  The branch is never created here."""
+    tried = False
+    for delay in RETRY_DELAYS + (None,):
+        raw, blob = fetch_counts(repo)
+        d = parse_counts(raw)
+        new = {sha: n for sha, n in counts.items() if sha not in d["exports"]}
+        if not new:
+            return tried            # True: an attempt that seemed to fail did store them
+        d["exports"] = dict(sorted({**d["exports"], **new}.items()))
+        raw = (json.dumps(d, indent=1) + "\n").encode("utf-8")
+        parse_counts(raw)
+        tried = True
+        try:
+            api("repos/%s/contents/%s" % (repo, COUNTS_FILE), method="PUT",
+                body={"message": message, "branch": COUNTS_BRANCH, "sha": blob,
+                      "content": base64.b64encode(raw).decode("ascii")})
+            return True
+        except Fail as e:
+            if "HTTP 409" not in str(e) or delay is None:
+                raise
+            log("the branch %s has changed; reading it again" % COUNTS_BRANCH)
+            time.sleep(delay)
+
+
+def cmd_cost_store(a):
+    """cost.yml, the job that may write: the counts of the exports that the plan named (EXPORTS),
+    each from the artifact of its own job.  A job that failed left none.  An unusable one is an
+    error, but only after the others are stored."""
+    repo, run_id = repo_name(), int(env("GITHUB_RUN_ID"))
+    counts, tags, bad = {}, [], []
+    for x in json.loads(env("EXPORTS")):
+        sha, tag = x["sha"], x["tag"]
+        need(HEX64_RE.match(sha) and RECORD_TAG_RE.match(tag), "the plan is damaged")
+        try:
+            files = read_artifact_members(repo, run_id, COUNT_ARTIFACT % sha,
+                                          {"result.json": MAX_COUNT_JSON}, a.work)
+            if files is None:
+                log("::warning::%s: no count, because its job did not finish" % tag)
+                continue
+            counts[sha] = handed_over(files.get("result.json", b""))
+        except Fail as e:
+            bad.append("%s: %s" % (tag, e))
+            continue
+        tags.append(tag)
+        log("%s: %s instructions (%s)" % (tag, number(counts[sha]), sha))
+    before = parse_counts(fetch_counts(repo)[0])["exports"]
+    for sha, n in counts.items():
+        if sha in before:
+            log("::notice::%s has the count %s already, which stays. This run counted %s."
+                % (sha, number(before[sha]), number(n)))
+    set_outputs(stored=store_counts(repo, counts, "Checking cost of " + ", ".join(tags)))
+    need(not bad, "unusable counts: " + "; ".join(bad))
+
+
+# ---------------------------------------------------------------------------------------
 # judge.yml: the comment and the commit status
 
 ZERO_WIDTH_SPACE = chr(0x200B)
@@ -2670,8 +2858,19 @@ def main(argv=None):
     p = sub.add_parser("plan-board")
     p.set_defaults(fn=cmd_plan_board)
 
+    p = sub.add_parser("cost-plan")
+    p.set_defaults(fn=cmd_cost_plan)
+
+    p = sub.add_parser("cost-export")
+    p.add_argument("--tag", required=True, help="the release that has the export")
+    p.add_argument("--sha", required=True, help="its SHA-256, uncompressed")
+    p.add_argument("--out", required=True)
+    p.add_argument("--config", default=os.path.join(judge, "config.json"))
+    p.set_defaults(fn=cmd_cost_export)
+
     for name, fn in (("decide", cmd_decide), ("stage-record", cmd_stage_record), ("publish", cmd_publish),
-                     ("report", cmd_report), ("mark-stale", cmd_mark_stale)):
+                     ("report", cmd_report), ("mark-stale", cmd_mark_stale),
+                     ("cost-store", cmd_cost_store)):
         p = sub.add_parser(name)
         p.add_argument("--work", required=True)
         p.set_defaults(fn=fn)

@@ -78,7 +78,7 @@ recent = 4
 #                       one column each (col) and a line in the chart tooltip
 #                       (tip). A column is shown once some record has the number.
 #                       "kernel_instructions" is not in the records: it comes from
-#                       site/instructions.json, and html.checking explains it.
+#                       instructions.json (README.md), and html.checking explains it.
 #   html                fragments: intro (above the board's chart), notes (below
 #                       its table), method (added to "How the scores work")
 [boards]
@@ -251,7 +251,7 @@ pending_merged_note = "Merged. This entry becomes a record when the judge has ch
 pending_no_score = "The score is not shown here because the judge’s report on it could not be read."
 
 # The checking cost of a record: the unit of the short number, and what stands there until the
-# export has been measured (site/measure.py).
+# export has been measured (cost.yml, after the record is published).
 trillion = "T"
 not_measured = "not yet measured"
 
@@ -358,6 +358,8 @@ boards = '''
 
 # Under the table of every leaderboard that shows the checking cost. Here only, {{checking_lean}}
 # and {{checking_machine}} say with which Lean and on which processor it was counted.
+# TODO: the sentence "It is measured ... on another." is about the hardware counter of one
+# machine. Change it, and "machine" in instructions.json, when the counter of site/cost/ is known.
 checking = '''
 <p class="prose small"><strong>Checking cost</strong> is the number of instructions, in trillions
   (1&#160;T = 10<sup>12</sup>), that are executed when Lean’s kernel checks the proof export,

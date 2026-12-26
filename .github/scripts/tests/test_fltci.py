@@ -6,6 +6,7 @@
 No network and no GitHub token: the gh command is replaced by a table of canned answers.
 Needs the zstd command (as the workflows do).
 """
+import base64
 import hashlib
 import io
 import json
@@ -2787,6 +2788,234 @@ class Pending(Repository):
         self.assertEqual(self.quiet(F.main, ["records", "--out", os.path.join(self.tmp, "plain")])[0], 0)
 
 
+# ------------------------------------------------------------------------------ cost.yml
+
+COUNTS = "repos/%s/contents/instructions.json" % REPO
+E1, E2, E3, E4 = ("%064x" % n for n in range(1, 5))          # exports
+OLD, NEW = 1809156712345, 1738206157811                      # counts
+COUNTED = b'{"instructions": %d, "accepted": true}' % NEW     # what a job hands over
+
+
+class CheckingCost(Base):
+    def file(self, exports, blob="1" * 40, **more):
+        """The API's answer for the file of counts on its branch."""
+        with open(os.path.join(JUDGE, "config.json"), encoding="utf-8") as f:
+            lean = json.load(f)["judging"]["lean_version"]
+        d = {"lean": lean, "machine": "Some CPU 9", "unit": "user-space instructions"}
+        raw = (json.dumps(dict(d, exports=exports, **more), indent=1) + "\n").encode()
+        return {"type": "file", "encoding": "base64", "sha": blob,
+                "content": base64.encodebytes(raw).decode()}
+
+    def routes(self, *files, **more):
+        """Two records of main, one of axioms with the export of main-0001, and two of tokens, the
+        first with the export of main-0000 and none in its release.  files: the file of counts at
+        successive reads."""
+        routes = store_routes([record("main", 0, 100, sha=E1), record("main", 1, 90, sha=E2),
+                               record("axioms", 0, 500, sha=E2), record("tokens", 0, 1000, sha=E1),
+                               record("tokens", 1, 900, sha=E3)])
+        for rel in routes["repos/%s/releases?per_page=100&page=1" % REPO]:
+            if rel["tag_name"] not in ("tokens-0000", "base-v1"):
+                rel["assets"].append({"id": 9, "name": "export.ndjson.zst", "size": 5})
+        if files:
+            routes[COUNTS + "?ref=checking-cost"] = Answers(*files)
+        return dict(routes, **more)
+
+    def plan(self, *files, only=""):
+        os.environ["ONLY"] = only
+        self.fake(self.routes(*files))
+        code, text = self.quiet(F.main, ["cost-plan"])
+        if code:
+            return text
+        return [(x["sha"], x["tag"]) for x in json.loads(self.outputs(text)["exports"])]
+
+    def test_the_plan(self):
+        # each export once, with a release that has it, whatever the boards of its records
+        one, two, three = (E1, "main-0000"), (E2, "main-0001"), (E3, "tokens-0001")
+        self.assertEqual(self.plan(self.file({})), [one, two, three])
+        self.assertEqual(self.plan(self.file({E2: OLD, E4: OLD})), [one, three])
+        self.assertEqual(self.plan(self.file({E1: OLD, E2: OLD, E3: OLD})), [])
+        # one export by hand, also if it has a count
+        for counted in ({}, {E2: OLD}):
+            self.assertEqual(self.plan(self.file(counted), only=" %s " % E2), [two])
+        self.assertIn("no release of a record has this export", self.plan(self.file({}), only=E4))
+        for bad in ("main-0001", E2[:-1], E2 + "0", E2[:-1] + "A", "$(id)", E2 + "\n" + E1):
+            self.assertIn("only must be the SHA-256", self.plan(self.file({}), only=bad))
+        saved, F.MAX_COUNTED = F.MAX_COUNTED, 2
+        try:
+            self.assertEqual(self.plan(self.file({})), [one, two])
+        finally:
+            F.MAX_COUNTED = saved
+
+    def test_nothing_is_counted_for_a_file_that_cannot_take_it(self):
+        self.assertIn("there is no instructions.json on the branch checking-cost", self.plan())
+        good = self.file({})
+        for bad, why in ((self.file({E1: 0}), "exports.%s" % E1),
+                         (self.file({}, unit="cycles"), "unit"),
+                         (self.file({}, more=1), "unknown key"),
+                         (self.file({}, lean="4.35.0"), "those of Lean 4.35.0"),
+                         (dict(good, content="AAAA"), "not valid JSON"),
+                         (dict(good, encoding="none", content=""), "cannot be read"),
+                         ([], "cannot be read")):
+            self.assertIn(why, self.plan(bad))
+
+    def test_the_export_of_a_release(self):
+        def fetch(tag, sha, packed=zstd(EXPORT), limit=len(EXPORT)):
+            def fake_fetch(url, dest, limit, tries=4):
+                self.fetched = url, limit
+                with open(dest, "wb") as f:
+                    f.write(packed)
+
+            config, out = os.path.join(self.tmp, "config.json"), tempfile.mkdtemp(dir=self.tmp)
+            F.write_json(config, {"export": {"max_bytes": limit}})
+            self.fake()                                              # the API is not asked
+            saved, F.fetch_url = F.fetch_url, fake_fetch
+            try:
+                code, text = self.quiet(F.main, ["cost-export", "--tag", tag, "--sha", sha,
+                                                 "--out", out, "--config", config])
+            finally:
+                F.fetch_url = saved
+            return code, text, out
+
+        sha = hashlib.sha256(EXPORT).hexdigest()
+        code, _, out = fetch("main-0001", sha)
+        self.assertEqual((code, os.listdir(out)), (0, ["export.ndjson"]))
+        self.assertEqual(F.sha256_file(os.path.join(out, "export.ndjson")), sha)
+        url = "https://github.com/%s/releases/download/main-0001/export.ndjson.zst" % REPO
+        self.assertEqual(self.fetched, (url, F.MAX_ARTIFACT_ZIP))
+        for args, why in ((("main-0001", E1), "does not have the SHA-256"),
+                          (("base-v1", sha), "bad release tag"),
+                          (("main-0001/../x", sha), "bad release tag"),
+                          (("main-0001", "x"), "bad release tag"),
+                          (("main-0001", sha, b"no zstd"), "not valid zstd data"),
+                          (("main-0001", sha, zstd(EXPORT), len(EXPORT) - 1), "is larger than")):
+            code, text, _ = fetch(*args)
+            self.assertEqual(code, 1)
+            self.assertIn(why, text)
+
+    def test_what_a_job_hands_over(self):
+        self.assertEqual(F.handed_over(b'{"instructions": %d, "accepted": true}' % OLD), OLD)
+        self.assertEqual(F.handed_over(b'{"accepted":true,"instructions":%d}\n' % OLD), OLD)
+        n = str(OLD).encode()
+        for bad in (b"", b"\xff", n, b"[" * F.MAX_COUNT_JSON,
+                    b'[["instructions", %s], ["accepted", true]]' % n,
+                    b'{"instructions": %s}' % n, b'{"instructions": %s, "accepted": false}' % n,
+                    b'{"instructions": %s, "accepted": 1}' % n,
+                    b'{"instructions": %s, "accepted": true, "x": 1}' % n,
+                    b'{"instructions": %s, "accepted": true} x' % n) + tuple(
+                b'{"instructions": %s, "accepted": true}' % v
+                for v in (b"0", b"-" + n, b'"%s"' % n, n + b".0", b"1e12", b"true", b"null", b"NaN",
+                          b"[%s]" % n, b"999999999", b"1000000000000001", b"9" * 900)):
+            with self.assertRaises(F.Fail, msg=bad):
+                F.handed_over(bad)
+
+    def store(self, results, *files, put=({},)):
+        """cost-store for the exports of 'results': {SHA-256: what its job handed over, or None}.
+        put: the answers to the attempts to write.  Returns (exit status, output, what was sent)."""
+        tags = {E1: "main-0000", E2: "main-0001", E3: "tokens-0001"}
+        os.environ["EXPORTS"] = F.compact([{"sha": sha, "tag": tags[sha]} for sha in results])
+
+        def members(repo, run_id, name, wanted, work):
+            raw = results[name[len("cost-"):]]
+            return None if raw is None else {"result.json": raw} if isinstance(raw, bytes) else raw
+
+        gh = self.fake(self.routes(*files, **{"PUT " + COUNTS: Answers(*put)}))
+        saved, F.read_artifact_members = F.read_artifact_members, members
+        try:
+            code, text = self.quiet(F.main, ["cost-store", "--work", self.tmp])
+        finally:
+            F.read_artifact_members = saved
+        self.assertEqual([path for path, _ in gh.sent("repos/")], [COUNTS] * len(gh.sent(COUNTS)))
+        return code, text, [body for _, body in gh.sent(COUNTS)]
+
+    def test_the_counts_are_stored(self):
+        # E1 has a count, which stays; E3 sorts after E2, so the file stays in order
+        old = self.file({E1: OLD, E4: 5}, blob="a" * 40)
+        code, text, sent = self.store({E1: COUNTED, E3: COUNTED, E2: COUNTED}, old)
+        self.assertEqual((code, self.outputs(text)), (0, {"stored": "true"}))
+        self.assertEqual(len(sent), 1)
+        self.assertEqual((sent[0]["branch"], sent[0]["sha"], sorted(sent[0])),
+                         ("checking-cost", "a" * 40, ["branch", "content", "message", "sha"]))
+        raw = base64.b64decode(sent[0]["content"])
+        want = self.file({E1: OLD, E2: NEW, E3: NEW, E4: 5})
+        self.assertEqual(raw, base64.b64decode(want["content"]))      # otherwise as it was
+        self.assertEqual(raw.count(b"\n  "), 4)                           # one line for each export
+        self.assertIn("%s has the count 1,809,156,712,345 already, which stays. "
+                      "This run counted 1,738,206,157,811." % E1, text)
+        # nothing new: nothing is written, and the page is not built
+        code, text, sent = self.store({E1: COUNTED}, old)
+        self.assertEqual((code, self.outputs(text), sent), (0, {"stored": "false"}, []))
+
+    def test_what_is_usable_is_stored_when_other_jobs_failed(self):
+        code, text, sent = self.store({E1: None, E2: COUNTED}, self.file({}))
+        self.assertEqual((code, self.outputs(text), len(sent)), (0, {"stored": "true"}, 1))
+        self.assertIn("::warning::main-0000: no count", text)
+        self.assertEqual(sent[0]["message"], "Checking cost of main-0001")
+        for bad in (b"::error::x", b'{"instructions": 7, "accepted": true}', {}):
+            code, text, sent = self.store({E1: bad, E2: COUNTED}, self.file({}))
+            self.assertEqual((code, self.outputs(text), len(sent)), (1, {"stored": "true"}, 1), bad)
+            self.assertIn("::error::unusable counts: main-0000: not ", text)
+        code, text, sent = self.store({E1: None, E2: b""}, self.file({}))
+        self.assertEqual((code, self.outputs(text), sent), (1, {"stored": "false"}, []))
+
+    def test_the_file_changed_meanwhile(self):
+        conflict = F.Fail("gh api failed: gh: instructions.json does not match x (HTTP 409)")
+        first, second = self.file({}), self.file({E3: 7, E2: OLD}, blob="2" * 40)
+        # (the first read is for the log, the second for the first attempt)
+        code, text, sent = self.store({E1: COUNTED, E2: COUNTED}, first, first, second,
+                                      put=(conflict, {}))
+        self.assertEqual((code, self.outputs(text)["stored"]), (0, "true"))
+        self.assertEqual([b["sha"] for b in sent], ["1" * 40, "2" * 40])
+        exports = json.loads(base64.b64decode(sent[1]["content"]))["exports"]
+        self.assertEqual(exports, {E1: NEW, E2: OLD, E3: 7})
+        # the attempt did store the count, although its answer was lost (gh() repeats a call that
+        # ends with a 5xx, and the second call then meets the new file)
+        code, text, sent = self.store({E1: COUNTED}, first, first, self.file({E1: NEW}),
+                                      put=(conflict,))
+        self.assertEqual((code, self.outputs(text)["stored"], len(sent)), (0, "true", 1))
+        # it never works; it fails for another reason, which is not tried again; the file has gone
+        code, text, sent = self.store({E1: COUNTED}, first, put=(conflict,))
+        self.assertEqual((code, self.outputs(text), len(sent)), (1, {}, 1 + len(F.RETRY_DELAYS)))
+        code, _, sent = self.store({E1: COUNTED}, first, put=(F.Fail("gh: Forbidden (HTTP 403)"),))
+        self.assertEqual((code, len(sent)), (1, 1))
+        code, text, sent = self.store({E1: COUNTED})
+        self.assertEqual((code, sent), (1, []))
+        self.assertIn("there is no instructions.json on the branch checking-cost", text)
+
+    def test_the_page_gets_the_counts(self):
+        sys.path.insert(0, F.SITE_DIR)
+        import build
+        import test_build as T                                      # records the page accepts
+        records = [T.sample_record("main", n, 50000000 - n, 175000000 - n, "2026-12-20", entry=n)
+                   for n in range(2)]
+        counts = self.file({records[1]["export"]["sha256"]: OLD})
+
+        def page(name, *more):
+            """(the page as page.yml builds it, the warnings of fltci.py and of build.py)"""
+            out = os.path.join(self.tmp, name)
+            routes = store_routes(records)
+            routes.update(more)
+            self.fake(routes)
+            code, text = self.quiet(F.main, ["records", "--out", out])
+            self.assertEqual((code, self.outputs(text)["ready"]), (0, "true"))
+            diag = build.build(build.Path(out), build.Path(out + "-site"),
+                               build.SITE_DIR / "content.toml", strict=True)
+            with open(os.path.join(out + "-site", "index.html"), encoding="utf-8") as f:
+                return f.read(), re.findall("::warning::.*", text) + diag.warnings
+
+        address = COUNTS + "?ref=checking-cost"
+        good, warnings = page("good", (address, counts))
+        self.assertEqual((good.count("1.81 T"), warnings), (1, []))
+        with open(os.path.join(self.tmp, "good", "instructions.json"), "rb") as f:
+            self.assertEqual(f.read(), base64.b64decode(counts["content"]))
+        # no branch, no answer, or a bad file: one remark, and the page has no such column
+        for k, answer in enumerate((None, F.Fail("gh: Bad\n::error::x (HTTP 502)"), {"encoding": 5},
+                                    dict(counts, content="AAAA"), self.file({}, lean="<b>"))):
+            text, warnings = page("bad%d" % k, *([(address, answer)] if answer else []))
+            self.assertNotIn("Checking cost", text)
+            self.assertEqual(len(warnings), 1, warnings)
+            self.assertIn("the page is built without the checking cost", warnings[0].lower())
+
+
 # ------------------------------------------------------------------------------ the workflows as text
 
 ALLOWED_ACTIONS = {"actions/checkout", "actions/upload-artifact", "actions/upload-pages-artifact",
@@ -2879,6 +3108,7 @@ class Workflows(unittest.TestCase):
             self.assertEqual(text.count("uses: actions/checkout@"), text.count("persist-credentials: false"), name)
             write[name] = sorted(set(re.findall(r"^\s+([a-z-]+): write\b", text, re.M)))
         self.assertEqual(write, {"build.yml": [], "ci.yml": [], "submission.yml": [],
+                                 "cost.yml": ["contents", "id-token", "pages"],
                                  "judge.yml": ["pull-requests", "statuses"],
                                  "page.yml": ["id-token", "pages"],
                                  "pages.yml": ["id-token", "pages"],
@@ -2890,7 +3120,8 @@ class Workflows(unittest.TestCase):
         # What each job that runs on a runner may do.  (A job that calls another workflow runs
         # nothing: its permissions are a limit for the jobs of that workflow, which state theirs.)
         flows, found, calls = workflows(), {}, {}
-        for name in ("record.yml", "record-board.yml", "page.yml", "pages.yml", "build.yml"):
+        for name in ("record.yml", "record-board.yml", "page.yml", "pages.yml", "build.yml",
+                     "cost.yml"):
             jobs = flows[name][flows[name].index("\njobs:\n") + len("\njobs:"):]
             for key in re.findall(r"(?m)^  ([a-z-]+):$", jobs):
                 text = job(jobs, key)
@@ -2905,10 +3136,13 @@ class Workflows(unittest.TestCase):
             ("record-board.yml", "plan"): {"contents": "read", "pull-requests": "read"},
             ("record-board.yml", "publish"): {"contents": "write", "actions": "read"},
             ("page.yml", "build"): read, ("page.yml", "deploy"): deploy,
-            ("build.yml", "plan"): read, ("build.yml", "build"): read})
+            ("build.yml", "plan"): read, ("build.yml", "build"): read,
+            ("cost.yml", "plan"): read, ("cost.yml", "measure"): read,
+            ("cost.yml", "store"): {"contents": "write", "actions": "read"}})
         self.assertEqual(calls, {
             ("record.yml", "merged"): dict(read, **deploy), ("record-board.yml", "page"): dict(read, **deploy),
-            ("pages.yml", "page"): dict(read, **deploy), ("record-board.yml", "build"): read,
+            ("pages.yml", "page"): dict(read, **deploy), ("cost.yml", "page"): dict(read, **deploy),
+            ("record-board.yml", "build"): read,
             ("record.yml", "record"): dict(deploy, contents="write", actions="read", **{"pull-requests": "read"})})
 
     def test_the_concurrency_of_the_record_workflows(self):
@@ -2931,19 +3165,21 @@ class Workflows(unittest.TestCase):
             ("publish", "publish-" + EXPRESSION + " inputs.board }}", waits), ("page", "page", waits)])
         self.assertEqual(groups("pages.yml"), [("page", "page", waits)])
         self.assertEqual(groups("page.yml"), [("deploy", "pages-deploy", waits)])
+        self.assertEqual(groups("cost.yml"), [("", "cost", waits), ("page", "page", waits)])
         # A job in a group that calls a workflow whose jobs wait for the same group would wait for
         # itself.  The groups of a caller and of what it calls are different.
         for caller, called in (("record.yml", "record-board.yml"), ("record-board.yml", "page.yml"), ("record.yml", "page.yml"),
-                               ("pages.yml", "page.yml"), ("record-board.yml", "build.yml")):
+                               ("pages.yml", "page.yml"), ("record-board.yml", "build.yml"),
+                               ("cost.yml", "page.yml")):
             holding = {g for where, g, _ in groups(caller) 
-                       if "uses: ./.github/workflows/%s\n" % called in job(flows[caller][flows[caller].index("\njobs:"):] + "\n", where)}
+                       if not where or "uses: ./.github/workflows/%s\n" % called in job(flows[caller][flows[caller].index("\njobs:"):] + "\n", where)}
             self.assertFalse(holding & {g for _, g, _ in groups(called)}, (caller, called))
         # every call of page.yml is in the group "page" and has a name of its own within its run
         keys = []
-        for name in ("record.yml", "record-board.yml", "pages.yml"):
+        for name in ("record.yml", "record-board.yml", "pages.yml", "cost.yml"):
             for part in flows[name].split("    uses: ./.github/workflows/page.yml")[1:]:
                 keys.append(re.match(r"\n    with:\n      key: (.*)\n", part).group(1))
-        self.assertEqual(keys, ["merged", EXPRESSION + " inputs.board }}", "page"])
+        self.assertEqual(keys, ["merged", EXPRESSION + " inputs.board }}", "page", "cost"])
         self.assertNotIn("merged", F.BOARDS)
         name = "github-pages-" + EXPRESSION + " inputs.key }}-" + EXPRESSION + " github.run_attempt }}"
         self.assertEqual(flows["page.yml"].count(name), 2)
@@ -3067,7 +3303,8 @@ class Workflows(unittest.TestCase):
             self.assertNotIn("github.token", flows[name], name)
         # elsewhere the token is given to single steps, never to a whole job, and never to
         # the step that runs the kernels on the export
-        for name in ("judge.yml", "record.yml", "record-board.yml", "page.yml", "pages.yml", "stale.yml"):
+        for name in ("judge.yml", "record.yml", "record-board.yml", "page.yml", "pages.yml", "stale.yml",
+                     "cost.yml"):
             for line in flows[name].splitlines():
                 if "GH_TOKEN:" in line:
                     self.assertTrue(line.startswith(" " * 10 + "GH_TOKEN"), "%s: %r" % (name, line))
@@ -3158,6 +3395,53 @@ class Workflows(unittest.TestCase):
         judge = flows["judge.yml"]
         self.assertIn("RUN_CREATED: " + EXPRESSION + " github.event.workflow_run.created_at }}", job(judge, "gate"))
         self.assertIn("DEFAULT_BRANCH: " + EXPRESSION + " github.event.repository.default_branch }}", job(judge, "report"))
+
+    def test_the_checking_cost_is_wired(self):
+        flows = workflows()
+        cost = flows["cost.yml"]
+        # after every record run on main, whatever its outcome, and by hand
+        on = cost[cost.index("\non:"):cost.index("\npermissions:")]
+        self.assertEqual(re.findall(r"^  ([a-z_]+):", on, re.M),
+                         ["workflow_run", "workflow_dispatch"])
+        self.assertEqual(settings(on, "workflow_run", 2),
+                         {"workflows": "[FLTspeedrun record]", "types": "[completed]",
+                          "branches": "[main]"})
+        self.assertIn("\nname: FLTspeedrun record\n", flows["record.yml"])
+        self.assertNotIn("github.event", cost)                       # nothing of that run is used
+        self.assertNotIn("conclusion", cost)
+        self.assertNotIn("ref:", cost)
+        plan, measure, store = job(cost, "plan"), job(cost, "measure"), job(cost, "store")
+        self.assertIn("ONLY: " + x("inputs.only") + "\n", plan)
+        # the kernel reads the export of a stranger in a job without a token
+        self.assertNotIn("token }}", measure)
+        self.assertNotIn("GH_TOKEN", measure)
+        download = step(measure, "Download the export (as data, under size limits)")
+        self.assertEqual(settings(download, "env", 8),
+                         {"TAG": x("matrix.tag"), "SHA": x("matrix.sha")})
+        self.assertIn('site/cost/setup.sh "$RUNNER_TEMP/cost-tools"\n', measure)
+        count = " ".join(step(measure, "Count the instructions").replace("\\\n", " ").split())
+        self.assertIn('python3 -I site/cost/count.py --tools "$RUNNER_TEMP/cost-tools" '
+                      '--lean "$lean" --challenge "$PWD/judge/challenge" '
+                      '--export "$RUNNER_TEMP/cost/export.ndjson" '
+                      '--out "$RUNNER_TEMP/cost/result.json" '
+                      '> "$RUNNER_TEMP/cost/count.log" 2>&1', count)
+        shown = step(measure, "Show the end of the log")
+        order = [shown.index(part) for part in ('echo "::stop-commands::$token"', "count.log",
+                                                'echo "::$token::"')]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(cost.count("count.log"), 2)
+        self.assertIn("name: " + F.COUNT_ARTIFACT % x("matrix.sha") + "\n", measure)
+        self.assertIn("path: " + x("runner.temp") + "/cost/result.json\n", measure)
+        # the job that may write runs our script on what the plan named, and nothing else
+        run = 'python3 -I .github/scripts/fltci.py cost-store --work "$RUNNER_TEMP/cost"'
+        self.assertEqual([b.strip() for b in run_blocks(store)], [run])
+        self.assertIn("EXPORTS: " + x("needs.plan.outputs.exports") + "\n", store)
+        self.assertIn("&& github.ref == 'refs/heads/main' }}", store)
+        self.assertEqual(setting(job(cost, "page"), "if"),
+                         x("!cancelled() && needs.store.outputs.stored == 'true'"))
+        site_cost = os.path.join(F.SITE_DIR, "cost")
+        self.assertTrue(os.access(os.path.join(site_cost, "setup.sh"), os.X_OK))
+        self.assertTrue(os.path.isfile(os.path.join(site_cost, "count.py")))
 
     def test_the_metadata_is_wired(self):
         flows = workflows()
